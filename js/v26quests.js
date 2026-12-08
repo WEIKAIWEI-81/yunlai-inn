@@ -392,7 +392,7 @@ const Ens = {
     if (rw.rep) { G.rep += rw.rep; got.push(`名聲 +${rw.rep}`); }
     if (rw.money) { G.money += rw.money; got.push(`${rw.money} 文`); }
     if (rw.items) for (const i in rw.items) { G.stock[i] = (G.stock[i] || 0) + rw.items[i]; got.push(`${INGREDIENTS[i] ? INGREDIENTS[i].name : i}×${rw.items[i]}`); }
-    for (const id of e.cast) G.companions[id].aff = Math.min(100, G.companions[id].aff + 2);
+    for (const id of e.cast) Aff.add(G.companions[id], 2);
     got.push('參與的夥伴好感 +2');
     st.n++; st.field = false; st.day = G.day;
     const fin = Ens.done(k);

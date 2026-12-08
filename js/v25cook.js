@@ -219,7 +219,7 @@ const Wanderer = {
     for (const id of new Set((D.slots || []).map(s => s.chef))) {
       const c = G.companions[id]; if (!c) continue;
       c.attr.cook = Math.min(100, c.attr.cook + (won ? 2 : 1));
-      if (won && id !== 'player') c.aff = Math.min(100, c.aff + 5);
+      if (won && id !== 'player') Aff.add(c, 5);
     }
     D.sp = null;
     D.result = { won, repDelta: won ? sp.reward.rep : 0, special: true };

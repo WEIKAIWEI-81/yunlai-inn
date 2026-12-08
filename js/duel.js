@@ -609,7 +609,7 @@ const Duel = {
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
       if (rw.relic && typeof Regret !== 'undefined') got.push(Regret.give(rw.relic, 1));   // v15：踢館送後悔寶物
       if (rw.warp && typeof Warp !== 'undefined') got.push(Warp.give(rw.warp));   // v17：踢館送縮地符
-      for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') c.aff = Math.min(100, c.aff + 5); c.attr.cook = Math.min(100, c.attr.cook + 2); }
+      for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') Aff.add(c, 5); c.attr.cook = Math.min(100, c.attr.cook + 2); }
     } else {
       G.stats.duelsLost++;
       G.duelResults[m] = 'lose';

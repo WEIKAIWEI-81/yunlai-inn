@@ -155,7 +155,7 @@ const Delve = {
         const lv0 = State.lv(id), u = State.gainExp(id, exp);
         if (u.length) ups.push(`${State.name(id)} Lv ${State.lv(id)}${Skills.newAt(id, lv0, State.lv(id)).map(s => `・習得「${s.name}」`).join('')}`);
       }
-      if (res !== 'fail') c.aff = Math.min(100, c.aff + 0.5);
+      if (res !== 'fail') Aff.add(c, 0.5);
     }
     G.stats.delves = (G.stats.delves || 0) + 1;
     const names = ids.map(id => State.name(id)).join('、');

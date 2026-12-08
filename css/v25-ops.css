@@ -198,3 +198,8 @@ body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) { max-height: 22
 body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) {
   position: relative; left: auto; right: auto; bottom: auto; margin: 3px 0 0; padding: 3px 16px 3px 6px;
   max-height: 4.2em; background: rgba(20, 12, 8, 0.94); border-radius: 3px; }
+
+/* v30：手機的跑堂、備料等其他時段也一樣——訊息放在畫面正下方，不疊在畫面上 */
+body.ops-m #stage-wrap > #feed:not(.open) {
+  position: relative; left: auto; right: auto; bottom: auto; margin: 3px 0 0; padding: 3px 16px 3px 6px;
+  max-height: 4.2em; background: rgba(20, 12, 8, 0.94); border-radius: 3px; }

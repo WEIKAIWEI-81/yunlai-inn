@@ -250,7 +250,7 @@ const Game = {
       if (!State.available(id)) continue;
       const c = G.companions[id];
       State.restore(id, Math.round(45 * State.maxSta(id) / 100));
-      if (id !== 'player') c.aff = Math.min(100, c.aff + 1);
+      if (id !== 'player') Aff.add(c, 1);
     }
     const bqNote = typeof Banquet !== 'undefined' ? Banquet.onRest() : null;
     const co = State.quickCheckouts();
@@ -330,7 +330,7 @@ const Game = {
     const rank = (id) => (G.partner === id ? 1000 : 0) + (G.companions[id] ? G.companions[id].aff : -1);
     const eps = ids.sort((a, b) => rank(b) - rank(a)).map(id => {
       const e = Story.epilogue(id); if (!e) return '';
-      return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff) : ''}<br>${e.text}</div></li>`;
+      return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff, G.companions[id].affx || 0) : ''}<br>${e.text}</div></li>`;
     }).join('');
     const mains = QUESTS.filter(q => q.kind === 'main').map(q => `<li><b>${q.name}</b> <span class="q-st done ${MR[q.id]}">${RESULT_NAME[MR[q.id]]}</span><br>${q.endText[MR[q.id]]}</li>`).join('');
     const sides = QUESTS.filter(q => q.kind === 'side').map(q => `${q.name}：${RESULT_NAME[q.result()] || q.result() || '未完成'}`).join('・');

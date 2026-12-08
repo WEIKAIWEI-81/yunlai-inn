@@ -39,11 +39,15 @@ const UI = {
     return id ? State.effAttr(id, 'desk').charm : 0;
   },
   toolIcon(t, size = 24) { return iconImg(TOOL_ICON[TOOLS[t].job], size); },
-  hearts(aff) {
-    const n = Math.floor(aff / 20), half = aff % 20 >= 10;
+  hearts(aff, x) {
+    // x：滿心之後累積的情誼（Aff.add 記在 affx）；沒傳就從夥伴資料裡找
+    if (x == null && aff >= 100 && typeof G !== 'undefined' && G && G.companions) { x = 0; for (const k in G.companions) { const c = G.companions[k]; if (c.aff === aff && c.affx > x) x = c.affx; } }
+    x = x || 0;
+    const n = Math.floor(aff / 20), half = aff % 20 >= 10, gold = aff >= 100 ? Math.min(5, Math.floor(x / Aff.step)) : 0;
     let s = '';
-    for (let i = 0; i < 5; i++) s += i < n ? '<i class="h full">♥</i>' : (i === n && half ? '<i class="h half">♥</i>' : '<i class="h">♥</i>');
-    return `<span class="hearts" title="好感 ${Math.round(aff)}">${s}</span>`;
+    for (let i = 0; i < 5; i++) s += i < gold ? '<i class="h gold">♥</i>' : i < n ? '<i class="h full">♥</i>' : (i === n && half ? '<i class="h half">♥</i>' : '<i class="h">♥</i>');
+    const num = aff >= 100 && x >= 1 ? `100<em>+${Math.floor(x)}</em>` : Math.floor(aff);
+    return `<span class="hearts" title="好感 ${Math.round(aff)}${x >= 1 ? '（情誼 +' + Math.floor(x) + '）' : ''}">${s}<b class="hn">${num}</b></span>`;
   },
   bar(v, max, cls = '') { return `<span class="bar ${cls}"><i style="width:${U.clamp(v / max * 100, 0, 100)}%"></i></span>`; },
   money(n) { return `<span class="money">${Math.round(n).toLocaleString()} 文</span>`; },
@@ -479,7 +483,7 @@ const UI = {
       return `<div class="ccard">
         ${Ops.pt(id, 5)}
         <div class="cc-main">
-          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${id !== 'player' ? UI.hearts(c.aff) : ''}</div>
+          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${id !== 'player' ? UI.hearts(c.aff, c.affx || 0) : ''}</div>
           ${G.away && G.away[id] > G.day ? `<div class="away">暫時離開客棧（${G.away[id] - G.day} 天後回來）</div>` : ''}
           <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>${Ops.fatigue(id) < 1 ? `<small class="red"> 疲憊（手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）</small>` : ''}</div>
           <div class="attrs">${attrs}</div>
@@ -847,7 +851,7 @@ const UI = {
       return `<div class="ccard night ${away ? 'away-card' : ''}">
         ${Ops.pt(id, 5)}
         <div class="cc-main">
-          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${isP ? '' : UI.hearts(c.aff)}</div>
+          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${isP ? '' : UI.hearts(c.aff, c.affx || 0)}</div>
           ${isP ? '<div class="sub">打烊後的時間，也可以拿來精進自己。</div>' : `<div class="likes">愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}${next ? `<small>　${c.bonds >= 3 ? '心意事件' : '下個羈絆事件'}：好感 ${next}</small>` : '<small class="g">　感情線已完成</small>'}</div>`}
           <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), c.stamina < 40 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>　經驗 ${UI.bar(State.lv(id) >= State.maxLv() ? 1 : (c.exp || 0), State.lv(id) >= State.maxLv() ? 1 : State.lvNeed(State.lv(id)), 'gold')}<small>　探索技能「${(EX_ROLES[id] || EX_ROLES.player).skill.name}」</small></div>
           ${Skills.html(id, true)}
@@ -936,7 +940,7 @@ const UI = {
   spendAP() { G.nightAP = Math.max(0, G.nightAP - 1); State.spendNight(NIGHT_AP_MIN); },   // v20：一個行動點一小時
   addAff(id, n) {
     const c = G.companions[id];
-    c.aff = U.clamp(c.aff + n, 0, 100);
+    Aff.add(c, n);
   },
   checkBond(id, after) {
     const c = G.companions[id];
@@ -1138,7 +1142,7 @@ const UI = {
     const rels = State.joined().filter(id => id !== 'player').map(id => {
       const c = G.companions[id];
       const stage = c.bonds >= 4 ? (UI.relTag(id) || '<span class="rel conf">知己</span>') : `<small>羈絆 ${Math.min(3, c.bonds)}/3</small>`;
-      return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${UI.hearts(c.aff)}${stage}</div>`;
+      return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${UI.hearts(c.aff, c.affx || 0)}${stage}</div>`;
     }).join('');
     const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
     return `<p class="hint">主線影響年底的結局；支線帶來夥伴、寶物與菜譜。</p>

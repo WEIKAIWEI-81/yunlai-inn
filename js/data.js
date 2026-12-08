@@ -1130,3 +1130,15 @@ const LODGER_EVENTS = [
       { text: '聽得津津有味', fn: () => { x.G.flags.ruinsHint = true; x.sat(5); return '（夜間探索時，可以前往「荒山古墓」探險了）'; } },
     ] }) },
 ];
+
+// v30：好感滿 100 之後，多出來的情誼另外記在 affx（上限 300），讓「五顆心」之間也看得出差別
+const Aff = {
+  max: 300, step: 40,     // 每 40 點情誼，一顆心變成金色
+  add(c, n) {
+    if (!c || !(n === n)) return;
+    const t = (c.aff || 0) + n;
+    c.aff = Math.max(0, Math.min(100, t));
+    if (t > 100) c.affx = Math.min(Aff.max, (c.affx || 0) + (t - 100));
+    else if (n < 0 && c.affx) c.affx = 0;
+  },
+};

@@ -318,7 +318,7 @@ const Tales = {
       B[id + ':' + area] = G.day + 1;
       const t = FIRST_TALK[id] && FIRST_TALK[id][area];
       if (!t) continue;
-      G.companions[id].aff = Math.min(100, G.companions[id].aff + 2);
+      Aff.add(G.companions[id], 2);
       lines.push([id, t]);
       Explore.log(`${State.name(id)}：「${t}」（初次同行，好感 +2）`, 'talk');
     }

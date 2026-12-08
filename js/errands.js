@@ -29,7 +29,7 @@ const ER = {
     const out = [];
     if (o.rep) { G.rep += o.rep; out.push(`名聲 +${o.rep}`); }
     if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { c.attr[k] = Math.min(100, c.attr[k] + n); out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${n}`); } }
-    if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) c.aff = Math.min(100, c.aff + n); }
+    if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) Aff.add(c, n); }
     if (o.relic) for (const [id, n] of o.relic) out.push(Regret.give(id, n));
     if (o.tool) { State.gainTool(o.tool); out.push(`職業道具「${TOOLS[o.tool].name}」`); }
     if (o.money) { G.money += o.money; out.push(`${o.money} 文`); }

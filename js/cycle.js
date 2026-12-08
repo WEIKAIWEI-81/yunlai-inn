@@ -264,11 +264,11 @@ const Cycle = {
       add0.call(this, g, id);
       if (had || !g.ngCarry || !g.companions[id]) return;
       Cycle.grow(g, id);
-      if (id !== 'player' && (g.ngCarry.met || []).includes(id)) g.companions[id].aff = Math.min(100, g.companions[id].aff + 15);
+      if (id !== 'player' && (g.ngCarry.met || []).includes(id)) Aff.add(g.companions[id], 15);
     };
     if (typeof Legends !== 'undefined') {
       const talk0 = Legends.talk;
-      Legends.talk = function (id) { const had = !!G.companions[id]; const r = talk0.call(this, id); if (!had && G.companions[id] && Cycle.met(id)) G.companions[id].aff = Math.min(100, G.companions[id].aff + 15); return r; };
+      Legends.talk = function (id) { const had = !!G.companions[id]; const r = talk0.call(this, id); if (!had && G.companions[id] && Cycle.met(id)) Aff.add(G.companions[id], 15); return r; };
     }
     // 技能：上一輪學會的，這一輪一加入就會
     const ok0 = Skills.ok;

@@ -544,7 +544,7 @@ const Story = {
   set(k, v = true) { G.dungeon.flags[k] = v; },
   boss(id) { return !!G.dungeon.bosses[id]; },
   bonds(id) { const c = G.companions[id]; return c ? c.bonds : 0; },
-  aff(id, n) { const c = G.companions[id]; if (c && id !== 'player') c.aff = U.clamp(c.aff + n, 0, 100); },
+  aff(id, n) { const c = G.companions[id]; if (c && id !== 'player') Aff.add(c, n); },
   st() { return G.story || (G.story = { seen: {}, done: {}, newTab: {}, news: 0 }); },
   seenCount() { return Object.keys(G.dungeon.seen || {}).length; },
   newTales() { return Story.seenCount() - (Story.f('ruyanBase') || 0); },

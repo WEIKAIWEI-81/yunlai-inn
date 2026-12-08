@@ -1243,3 +1243,9 @@ ul.tools .tier { margin: 0 3px 0 0; }
 .tb-bgm .bgm-syn { font-size: 13px; padding: 0 4px; margin-left: 4px; cursor: pointer; border: 1px solid transparent; background: none; opacity: .55; line-height: 1.4; }
 .tb-bgm .bgm-syn.on { opacity: 1; border-color: var(--gold); background: #3a2a1a; }
 .tb-bgm .bgm-syn[hidden] { display: none; }
+
+/* v30：好感數字與金色的心（滿心之後的情誼） */
+.hearts { white-space: nowrap; }
+.hearts .h.gold { color: #f2b620; text-shadow: 0 0 3px rgba(255, 200, 60, 0.7); }
+.hearts .hn { font-weight: normal; font-size: 11px; color: #8a6a4a; margin-left: 3px; }
+.hearts .hn em { font-style: normal; color: #c8900a; }

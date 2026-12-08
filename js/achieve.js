@@ -238,7 +238,7 @@ const PoShop = {
     if (st.lampDay === G.day) return '今天已經點過魂燈了';
     if (Soul.n() < PO_SHOP.lamp.cost) return `魄不夠（要 ${PO_SHOP.lamp.cost}）`;
     G.po -= PO_SHOP.lamp.cost; st.lampDay = G.day;
-    c.aff = Math.min(100, c.aff + PO_SHOP.lamp.aff);
+    Aff.add(c, PO_SHOP.lamp.aff);
     return `替${State.name(cid)}點了一盞魂燈，好感 +${PO_SHOP.lamp.aff}`;
   },
   body(cid, k) {

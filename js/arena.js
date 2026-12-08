@@ -256,7 +256,7 @@ const Arena = {
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
       if (rw.relic && typeof Regret !== 'undefined') got.push(Regret.give(rw.relic, 1));   // v15：踢館送後悔寶物
       if (rw.warp && typeof Warp !== 'undefined') got.push(Warp.give(rw.warp));   // v17：踢館送縮地符
-      for (const id of r.mates) { const c = G.companions[id]; c.aff = Math.min(100, c.aff + 6); }
+      for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, 6); }
     } else {
       G.stats.duelsLost++;
       G.duelResults[m] = 'lose';

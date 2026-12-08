@@ -110,7 +110,7 @@ const MateQuest = {
   give(id, rw) {
     const c = G.companions[id], got = [];
     if (!rw) return got;
-    if (rw.aff) { c.aff = U.clamp(c.aff + rw.aff, 0, 100); got.push(`好感 +${rw.aff}`); }
+    if (rw.aff) { Aff.add(c, rw.aff); got.push(`好感 +${rw.aff}`); }
     if (rw.attr) {
       const [k, n] = rw.attr;
       if (k in c.attr || ['cook', 'speed', 'charm', 'str', 'art'].includes(k)) c.attr[k] = Math.min(100, (c.attr[k] || 0) + n);

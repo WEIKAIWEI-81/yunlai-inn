@@ -224,7 +224,7 @@ const Explore = {
       const share = r.pool0 > 0 ? spent * r.start[id] / r.pool0 : 0;
       c.stamina = defeat ? 0 : U.clamp(Math.round(r.start[id] - share), 0, State.maxSta(id));
     }
-    for (const id of r.mates) { const c = G.companions[id]; c.aff = U.clamp(c.aff + 4 + r.deepest - 1, 0, 100); }
+    for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, 4 + r.deepest - 1); }
     G.exploredTonight = [...r.party];   // 今晚出門的人，明早不會回復體力
     r.spent = spent;
     Explore.summary();
@@ -251,7 +251,7 @@ const Explore = {
         case 'rare': { const id = U.pick(State.rareIds()); Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); break; }
         case 'tool': got.push(Explore.gTreasureTool()); break;
         case 'rumor': { const mr = Secrets.giveRumor('market'); if (mr) { got.push(`祕境傳聞：「${mr}」`); break; } const ru = State.makeRumor(); if (ru) got.push(`傳聞：「${ru.text}」`); break; }
-        case 'aff': for (const id of r.mates) { const c = G.companions[id]; c.aff = U.clamp(c.aff + n, 0, 100); got.push(`${State.name(id)}好感 +${n}`); } break;
+        case 'aff': for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, n); got.push(`${State.name(id)}好感 +${n}`); } break;
       }
     }
     if (got.length) Explore.log(`搜刮到：${got.join('、')}`, 'loot');
@@ -377,7 +377,7 @@ const Explore = {
       has: tag => Explore.has(tag),
       with: id => r.party.includes(id),
       recruited: id => !!G.companions[id],
-      affTo(id, n) { const c = G.companions[id]; if (c && id !== 'player') c.aff = U.clamp(c.aff + n, 0, 100); },
+      affTo(id, n) { const c = G.companions[id]; if (c && id !== 'player') Aff.add(c, n); },
       stone(n) { if (n > 0) Explore.gStone(n); else G.stone = Math.max(0, G.stone + n); },
       money(n) { Explore.gMoney(n); },
       item(id, n) { Explore.gItem(id, n); },
@@ -402,7 +402,7 @@ const Explore = {
         if (k === 'rare') { const id = x.randRare(); Explore.gItem(id, 1); return `${INGREDIENTS[id].name} ×1`; }
         return `古玩「${Explore.gCurio(null, State.month() >= 6 || depth >= 4)}」`;
       },
-      aff(n) { for (const id of r.mates) G.companions[id].aff = U.clamp(G.companions[id].aff + n, 0, 100); },
+      aff(n) { for (const id of r.mates) Aff.add(G.companions[id], n); },
       potion(id, n) { Explore.gPotion(id, n || 1); return POTIONS[id].name; },
       stamina(n) { if (n > 0) Explore.heal(n); else r.pool = Math.max(1, r.pool + n); },
       rep(n) { G.rep = Math.max(0, G.rep + n); },
@@ -958,7 +958,7 @@ const Explore = {
       const full = !on && sel.length >= max;
       return `<button class="chef-card ex-mate ${on ? 'on' : ''}" data-act="ex" data-op="pick" data-who="${id}" ${tired ? 'disabled' : ''}>
         <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
-        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${UI.hearts(c.aff)}${on ? '<span class="ex-on">✔ 同行</span>' : ''}
+        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${UI.hearts(c.aff, c.affx || 0)}${on ? '<span class="ex-on">✔ 同行</span>' : ''}
           ${Skills.html(id).replace(/<button[\s\S]*?<\/button>/g, '')}
           <div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : full ? `（最多帶 ${max} 人，先取消一位）` : ''}</div></div></button>`;
     };

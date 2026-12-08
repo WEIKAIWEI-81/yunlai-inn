@@ -59,7 +59,7 @@ const Hearts = {
     if (won) {
       G.dungeon.flags.yaoDuel = true; H.duel = null;
       G.rep += 150;
-      const c = G.companions.yaoguang; if (c) c.aff = Math.min(100, c.aff + 10);
+      const c = G.companions.yaoguang; if (c) Aff.add(c, 10);
       return [['yaoguang', '姊姊……'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '別哭。北斗少一顆星，天不會塌的。'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '只是——每年七夕，記得做一桌甜品給我們。'], ['narr', '天璇化作一道星光回到了天上。瑤光握著你的手，握得很緊很緊。（瑤光好感 +10、名聲 +150）']];
     }
     H.duel = G.day + 5;
@@ -130,7 +130,7 @@ STORY_DAYS.push(
     now: () => { Hearts.st('yan').start = G.day; } },
   { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.stock.cloudtea || 0) >= 1 && (G.weather === 'snow' || G.day >= SD(12, 1)),
     lines: () => [['narr', '初雪的早上。你用劍心崖的雪煮水，把雲頂仙茶放進壺裡。'], ['narr', '茶香飄出後院的時候，燕無歸正好推門出來。他愣在門口，很久沒有說話。'], ['yan', '……就是這個味道。'], ['yan', '那個人說得沒錯。一個人待久了，連茶都會忘了怎麼喝。'], ['narr', '他喝完了那壺茶，第一次對你笑了。（燕無歸好感 +8）']],
-    now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = true; const c = G.companions.yan; c.aff = Math.min(100, c.aff + 8); } },
+    now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = true; const c = G.companions.yan; Aff.add(c, 8); } },
   { id: 'h_yao_start', cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
     lines: () => [['narr', '夜裡，瑤光坐在屋頂上，數著天上的星星。'], ['yaoguang', '少掌櫃，天上有一條規矩：墜到凡間的星星，除夕那天一定要回去。'], ['yaoguang', '除非……在人間點亮七盞「星燈」。'], ['player', '星燈？'], ['yaoguang', '每跟喜歡的人一起去一個沒去過的地方，心裡就會亮一盞。'], ['yaoguang', '七盞都亮了，就要到人間最高、離天最近的瑤池，讓天上的姊姊們看見。'], ['yaoguang', '……你願意陪我嗎？']],
     now: () => { Hearts.st('yaoguang').start = G.day; } },
@@ -190,7 +190,7 @@ if (typeof Duel !== 'undefined') Duel.finishSpecial = function (won) {
   for (const id of new Set((this.slots || [{ chef: this.chef }]).map(s => s.chef))) {
     const c = G.companions[id];
     c.attr.cook = Math.min(100, c.attr.cook + (won ? 2 : 1));
-    if (won && id !== 'player') c.aff = Math.min(100, c.aff + 5);
+    if (won && id !== 'player') Aff.add(c, 5);
   }
   const sp = this.sp; this.sp = null;
   this.result = { won, repDelta: 0, special: true };

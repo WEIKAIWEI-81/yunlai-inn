@@ -384,7 +384,7 @@ const State = {
       const cost = job.stamina < 0 ? job.stamina * State.maxSta(id) / 100 : job.stamina;
       c.stamina = U.clamp(c.stamina - cost, 0, State.maxSta(id));
       if (job.attr) c.attr[job.attr] = Math.min(100, c.attr[job.attr] + U.rand(0.2, 0.55));
-      if (id !== 'player' && c.job !== 'rest') c.aff = Math.min(100, c.aff + 0.3);
+      if (id !== 'player' && c.job !== 'rest') Aff.add(c, 0.3);
       const xp = State.bizXp(id, s && s.work ? s.work[id] : 0);
       if (xp > 0) {
         const lv0 = State.lv(id), ups = State.gainExp(id, xp);
