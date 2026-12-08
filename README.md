@@ -1696,9 +1696,9 @@ v19 以前，夜探會用掉整晚。v20 起兩者分開算：
 
 ## 線上版、手機全螢幕與音樂（`js/v29ios.js`）
 
-- **線上版**：<https://weikaiwei-81.github.io/yunlai-inn/>（GitHub Pages，原始碼在 <https://github.com/WEIKAIWEI-81/yunlai-inn>）。更新方式：改完檔案後 `git add -A`、`git commit`、`git push`，一兩分鐘後生效。`BGM/`、`docs/` 不上傳（見 `.gitignore`）。
+- **線上版**：<https://weikaiwei-81.github.io/yunlai-inn/>（GitHub Pages，原始碼在 <https://github.com/WEIKAIWEI-81/yunlai-inn>）。更新方式：改完檔案後 `git add -A`、`git commit`、`git push`，一兩分鐘後生效。`docs/` 不上傳（見 `.gitignore`）。
 - **iPhone／iPad 全螢幕**：用 Safari 開啟網址 → 點「分享」→「加入主畫面」，再從主畫面的圖示開啟，就沒有網址列。主畫面版的存檔和 Safari 裡的是分開的。Android、iPad、電腦的觸控裝置右下角另有一顆全螢幕按鈕。
-- **音樂**：線上版沒有 mp3，播放的是程式合成的十七首場景曲。要先點一下畫面才會出聲（瀏覽器規定）。iOS 另外處理了三件事：手指放開才算點擊、mp3 共用一個播放器、靜音鍵撥下去也聽得到（iOS 17 起）。
+- **音樂**：線上版播放 `BGM/` 裡的十七首 mp3；右上角的鈕可以切換成程式合成的版本。要先點一下畫面才會出聲（瀏覽器規定）。iOS 另外處理了三件事：手指放開才算點擊、mp3 共用一個播放器、靜音鍵撥下去也聽得到（iOS 17 起）。
 
 ## 系統一覽
 
