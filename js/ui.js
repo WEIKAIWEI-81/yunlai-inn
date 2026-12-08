@@ -45,7 +45,9 @@ const UI = {
     x = x || 0;
     const n = Math.floor(aff / 20), half = aff % 20 >= 10, gold = aff >= 100 ? Math.min(5, Math.floor(x / Aff.step)) : 0;
     let s = '';
-    for (let i = 0; i < 5; i++) s += i < gold ? '<i class="h gold">♥</i>' : i < n ? '<i class="h full">♥</i>' : (i === n && half ? '<i class="h half">♥</i>' : '<i class="h">♥</i>');
+    // 心用向量圖畫：iPhone 會把「♥」字元畫成彩色表情符號，顏色全部一樣
+    const H = cls => `<i class="h${cls}"><svg viewBox="0 0 16 15" aria-hidden="true"><path d="M8 14.2 1.9 8.1C-.1 6.1.3 2.9 2.6 1.6 4.4.6 6.6 1.1 8 2.9 9.4 1.1 11.6.6 13.4 1.6c2.3 1.3 2.7 4.5.7 6.5z"/></svg></i>`;
+    for (let i = 0; i < 5; i++) s += i < gold ? H(' gold') : i < n ? H(' full') : (i === n && half ? H(' half') : H(''));
     const num = aff >= 100 && x >= 1 ? `100<em>+${Math.floor(x)}</em>` : Math.floor(aff);
     return `<span class="hearts" title="好感 ${Math.round(aff)}${x >= 1 ? '（情誼 +' + Math.floor(x) + '）' : ''}">${s}<b class="hn">${num}</b></span>`;
   },
