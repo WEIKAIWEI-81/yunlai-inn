@@ -193,3 +193,8 @@ body.ops-m #fanfare .ff-name { font-size: 24px; }
 body.ops-m #speech-layer { z-index: 4; }
 body[data-phase="explore"] #ops-strip, body[data-phase="explore"] #rooms-strip, body[data-phase="title"] #rooms-strip, body[data-phase="ending"] #rooms-strip { display: none !important; }
 body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) { max-height: 22%; }
+
+/* v29：手機的夜晚探索——記錄不再疊在戰鬥畫面上，改放在畫面正下方（點一下仍可展開成整面） */
+body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) {
+  position: relative; left: auto; right: auto; bottom: auto; margin: 3px 0 0; padding: 3px 16px 3px 6px;
+  max-height: 4.2em; background: rgba(20, 12, 8, 0.94); border-radius: 3px; }
