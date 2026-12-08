@@ -30,7 +30,7 @@ const Game = {
       <canvas id="title-canvas" width="320" height="180"></canvas>
       <div class="title-box">
         <div class="title-logo">雲來客棧</div>
-        <div class="title-sub">～ 仙俠客棧經營物語 ～</div>
+        <div class="title-sub">～ 仙俠客棧經營物語 ～</div>${window.BUILD ? `<div class="title-ver" style="font-size:11px;opacity:.6;margin-top:2px">版本 ${window.BUILD}</div>` : ''}
         <div class="title-btns">
           ${rec ? `<button class="btn big primary" data-act="ngGame">二周目・第 ${rec.cycle + 1} 輪</button>` : ''}
           <button class="btn big ${rec ? '' : 'primary'}" data-act="newGame">${rec ? '從頭開始（不繼承）' : '開始新遊戲'}</button>
