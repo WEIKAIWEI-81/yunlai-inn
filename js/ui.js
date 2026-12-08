@@ -1,0 +1,1191 @@
+// ============================================================
+//  介面：上方資訊列、準備階段分頁、營業 HUD、夜晚、對話框、彈窗
+// ============================================================
+
+const $ = (s) => document.querySelector(s);
+
+const UI = {
+  tab: 'menu',
+  potSel: [],
+  lastResearch: '',
+
+  init() {
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-act]');
+      if (!el || el.disabled) return;
+      e.preventDefault();
+      UI.act(el.dataset.act, el.dataset, el);
+    });
+    // 觸控：手指一按下就出手，不等 click（QTE 需要精準時機）
+    document.addEventListener('pointerdown', (e) => {
+      if (!(Duel.qte && Duel.qte.running)) return;
+      if (e.target.closest('[data-act="duelHit"], #qte-track')) { e.preventDefault(); Duel.hit(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        if (Duel.qte && Duel.qte.running) { e.preventDefault(); Duel.hit(); return; }
+        if (UI.dlg && !UI.dlg.choices) { e.preventDefault(); UI.dialogNext(); }
+      }
+    });
+  },
+
+  // ---------- 小工具 ----------
+  tagChip(t, hl = false) { return `<span class="tag ${hl ? 'hl' : ''}" style="--c:${TAG_COLORS[t]}">${t}</span>`; },
+  cuChip(cu, hl = false) { const c = CUISINES[cu]; return c ? `<span class="cu ${hl ? 'hl' : ''}" style="--c:${c.color}" title="${c.region}・${c.desc}">${cu}</span>` : ''; },
+  catChip(cat, hl = false) { return `<span class="cat ${hl ? 'hl' : ''}">${cat}</span>`; },
+  specChips(id) { const sp = State.specOf(id); return sp.cu.map(c => UI.cuChip(c)).join('') + sp.cat.map(c => UI.catChip(c)).join(''); },
+  deskCharm() {
+    const id = State.joined().find(i => State.available(i) && G.companions[i].job === 'desk');
+    return id ? State.effAttr(id, 'desk').charm : 0;
+  },
+  toolIcon(t, size = 24) { return iconImg(TOOL_ICON[TOOLS[t].job], size); },
+  hearts(aff) {
+    const n = Math.floor(aff / 20), half = aff % 20 >= 10;
+    let s = '';
+    for (let i = 0; i < 5; i++) s += i < n ? '<i class="h full">♥</i>' : (i === n && half ? '<i class="h half">♥</i>' : '<i class="h">♥</i>');
+    return `<span class="hearts" title="好感 ${Math.round(aff)}">${s}</span>`;
+  },
+  bar(v, max, cls = '') { return `<span class="bar ${cls}"><i style="width:${U.clamp(v / max * 100, 0, 100)}%"></i></span>`; },
+  money(n) { return `<span class="money">${Math.round(n).toLocaleString()} 文</span>`; },
+  toast(msg, cls = '') {
+    const d = document.createElement('div');
+    d.className = 'toast ' + cls; d.innerHTML = msg;
+    $('#toasts').appendChild(d);
+    setTimeout(() => d.classList.add('out'), 2600);
+    setTimeout(() => d.remove(), 3200);
+  },
+
+  // ---------- 彈窗 ----------
+  modal(html, buttons = [], opts = {}) {
+    const root = $('#modal');
+    const btns = buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-act="modalBtn" data-i="${i}" ${b.disabled ? 'disabled' : ''}>${b.text}</button>`).join('');
+    root.innerHTML = `<div class="modal-back"><div class="modal-box ${opts.wide ? 'wide' : ''} ${opts.cls || ''}">
+      ${opts.noClose ? '' : '<button class="modal-x" data-act="modalClose">×</button>'}
+      <div class="modal-body">${html}</div>
+      ${btns ? `<div class="modal-btns">${btns}</div>` : ''}
+    </div></div>`;
+    root.classList.add('show');
+    UI.modalButtons = buttons;
+    UI.modalOnClose = opts.onClose || null;
+  },
+  closeModal() {
+    const root = $('#modal');
+    root.classList.remove('show');
+    root.innerHTML = '';
+    const cb = UI.modalOnClose; UI.modalOnClose = null;
+    cb && cb();
+  },
+  confirm(text, yes, yesText = '確定') {
+    UI.modal(`<p>${text}</p>`, [{ text: '取消' }, { text: yesText, cls: 'primary', fn: yes }]);
+  },
+
+  // ---------- 對話框 ----------
+  dialog(lines, onDone) {
+    UI.dlg = { lines, i: 0, onDone };
+    $('#dialog').classList.add('show');
+    UI.renderDialog();
+  },
+  speaker(who) {
+    if (who === 'narr') return { name: '', look: null };
+    if (typeof who === 'object') return who;
+    if (who === 'uncle') return { name: '雲伯', look: LOOKS.uncle };
+    if (who === 'player') return { name: G.playerName, look: LOOKS.player };
+    if (COMPANIONS[who]) return { name: COMPANIONS[who].name, look: LOOKS[who] };
+    if (typeof NPCS !== 'undefined' && NPCS[who]) return NPCS[who];
+    return { name: who, look: null };
+  },
+  renderDialog() {
+    const d = UI.dlg;
+    const [who, raw, choices] = d.lines[d.i];
+    let sp = UI.speaker(who);
+    const mask = typeof Mask !== 'undefined' && typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && !/加入了/.test(raw);   // v25：探索中還沒加入的隊友一律遮名
+    if (mask && typeof who === 'string' && COMPANIONS[who] && !Mask.known(who)) sp = { name: '？？', look: sp.look };
+    const text = (mask ? Mask.t : (t) => t)(U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
+    d.choices = choices || null;
+    const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn" data-act="dlgChoice" data-i="${i}">${typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text}</button>`).join('')}</div>` : '';
+    $('#dialog').innerHTML = `<div class="dlg-box ${sp.look ? '' : 'narr'}" data-act="${choices ? '' : 'dlgNext'}">
+      ${sp.look ? `<img class="dlg-pt" src="${portraitURL(sp.look, 7)}" alt="">` : ''}
+      <div class="dlg-main">
+        ${sp.name ? `<div class="dlg-name">${U.esc(sp.name)}</div>` : ''}
+        <div class="dlg-text">${text}</div>
+        ${ch}
+        ${choices ? '' : '<div class="dlg-more">▼</div>'}
+      </div>
+    </div>`;
+  },
+  dialogNext() {
+    const d = UI.dlg;
+    if (!d) return;
+    d.i++;
+    if (d.i >= d.lines.length) {
+      UI.dlg = null;
+      $('#dialog').classList.remove('show');
+      $('#dialog').innerHTML = '';
+      d.onDone && d.onDone();
+    } else UI.renderDialog();
+  },
+  // 依序播放多段對話
+  dialogChain(list, onDone) {
+    const next = (i) => {
+      if (i >= list.length) return onDone && onDone();
+      const ev = list[i];
+      if (ev.unlock) return UI.unlockPopup(ev.unlock, () => next(i + 1));
+      UI.dialog(ev.lines, () => { ev.after && ev.after(); next(i + 1); });
+    };
+    next(0);
+  },
+  // —— 劇情／祕境解鎖提示 ——
+  unlockPopup(list, cb) {
+    const ic = { main: '主', side: '支', map: '境' };
+    const rows = list.map(u => `<div class="unlock-row ${u.kind}"><span class="ul-ic">${ic[u.kind] || '新'}</span><b>${u.text}</b></div>`).join('');
+    const tips = [];
+    if (list.some(u => u.kind !== 'map')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
+    if (list.some(u => u.kind === 'map')) tips.push('新的祕境可以從「夜間探索」或「外出」分頁前往。');
+    UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}<p class="hint">${tips.join('<br>')}</p></div>`, [{ text: '知道了', cls: 'primary' }], { onClose: cb, noClose: true });
+  },
+  checkUnlocks(cb) { const un = Story.unlockNotes(); if (un.length) UI.unlockPopup(un, cb); else if (cb) cb(); },
+
+  // ---------- 動作分派 ----------
+  act(a, ds, el) {
+    switch (a) {
+      case 'modalBtn': { const b = UI.modalButtons[+ds.i]; const keep = b.keep; if (!keep) UI.closeModal(); b.fn && b.fn(); break; }
+      case 'modalClose': UI.closeModal(); break;
+      case 'dlgNext': UI.dialogNext(); break;
+      case 'dlgChoice': { const d = UI.dlg, c = d.choices[+ds.i]; d.choices = null; const more = c.fn && c.fn(); if (Array.isArray(more) && more.length) d.lines.splice(d.i + 1, 0, ...more); UI.renderTop(); UI.dialogNext(); break; }
+      case 'tab': {
+        if (!Story.unlocked(ds.tab)) { UI.toast(`🔒 ${Story.TAB_UNLOCK[ds.tab] || '尚未開放'}`); break; }
+        UI.tab = ds.tab; const S = Story.st(); delete S.newTab[ds.tab]; if (ds.tab === 'story') S.news = 0;
+        UI.renderPrep(); break;
+      }
+      // 菜單
+      case 'menuToggle': UI.toggleMenu(ds.id); break;
+      case 'cuFilter': UI.cuFilter = ds.cu || ''; UI.renderTabBody(); break;
+      case 'mktUsed': UI.mktUsed = !UI.mktUsed; UI.renderTabBody(); break;
+      // 採買
+      case 'buy': if (State.buy(ds.id, +ds.n)) { UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足！', 'bad'); break;
+      case 'restock': UI.restock(+ds.n); break;
+      case 'buyScroll': UI.buyScroll(ds.id, +ds.price, ds.src); break;
+      case 'buyRare': UI.buyRare(ds.id); break;
+      case 'buyRelic': if (Regret.buy()) { UI.toast('買下了一顆後悔藥', 'good'); UI.renderTop(); UI.renderTabBody(); } break;
+      case 'buyWarp': if (Warp.buy()) { UI.toast(`買下了一張${WARP.name}（持有 ${Warp.n()}）`, 'good'); UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足！', 'bad'); break;
+      case 'buyTool': UI.buyTool(ds.id); break;
+      // 夥計
+      case 'setJob':
+        if (!State.setJob(ds.id, ds.job)) UI.toast(`「${JOBS[ds.job].name}」名額已滿`, 'bad');
+        UI.renderTabBody(); Game.refreshIdle(); break;
+      case 'setFloor': if (G.companions[ds.id]) G.companions[ds.id].floor = +ds.f === 2 ? 2 : 1; UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命
+      case 'autoJobs': UI.autoJobs(); break;
+      case 'equipJob': UI.equipModal(ds.job); break;
+      case 'equip': if (!State.equip(ds.t)) UI.toast('道具欄已滿，先卸下一件吧', 'bad'); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
+      case 'unequip': State.unequip(ds.t); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
+      // 田園
+      case 'plant': if (State.plant(+ds.i, ds.crop)) { UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足', 'bad'); break;
+      case 'harvest': { const r = State.harvest(+ds.i); if (r) UI.toast(`收成：${r}`, 'good'); UI.renderTabBody(); UI.renderTabs(); break; }
+      case 'harvestAll': { const got = []; G.farm.forEach((p, i) => { const r = State.harvest(i); if (r) got.push(r); }); UI.toast(got.length ? '收成：' + got.join('、') : '沒有可收成的作物'); UI.renderTabBody(); UI.renderTabs(); break; }
+      // 外出
+      case 'explore': UI.chooseExplorer(ds.loc); break;
+      case 'sendExp': State.sendExpedition(ds.who, ds.loc); UI.closeModal(); UI.toast(`${State.name(ds.who)}出發前往${LOCATIONS.find(l => l.id === ds.loc).name}！`, 'good'); UI.renderTabBody(); Game.refreshIdle(); break;
+      // 研發
+      case 'potAdd': if (UI.potSel.length < 4 && !UI.potSel.includes(ds.id)) UI.potSel.push(ds.id); UI.renderTabBody(); break;
+      case 'potDel': UI.potSel = UI.potSel.filter(x => x !== ds.id); UI.renderTabBody(); break;
+      case 'research': UI.doResearch(); break;
+      case 'bookSrc': { const r = RECIPE[ds.id]; if (!r) break; const k = !!G.recipes[r.id]; UI.toast(`${k ? `「${r.name}」` : '「？？？」'}${r.cuisine}・${r.cat}・${'★'.repeat(r.tier)}・難易度 ${r.diff || r.tier}｜${Cookbook.icon(r.id)} ${Cookbook.text(r.id)}`, k ? 'good' : ''); break; }
+      // 客棧
+      case 'upgrade': UI.upgradeInn(); break;
+      case 'buyDecor': UI.buyDecor(ds.id); break;
+      case 'buildRoom': if (State.buildRoom()) { UI.toast('加蓋了一間客房！', 'good'); UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); } break;
+      case 'sellCurio': { const id = G.curios[+ds.i]; const v = State.sellCurio(+ds.i); if (v) UI.toast(`「${CURIOS[id].name}」賣得 ${v} 文`, 'good'); UI.renderTop(); UI.renderTabBody(); break; }
+      case 'restart': UI.confirm('確定要放棄目前進度，重新開始嗎？', () => { State.clearSave(); location.reload(); }, '重新開始'); break;
+      // 營業
+      case 'open': Game.openBusiness(); break;
+      case 'restDay': UI.confirm('今天公休一日？<br>所有夥計休息、恢復體力並稍微增加好感，但今天沒有收入。', () => Game.restDay(), '公休'); break;
+      case 'speed': Sim.speed = +ds.v; UI.renderBusiness(); break;
+      case 'skipDay': Sim.speed = 30; UI.renderBusiness(); break;
+      // 夜晚
+      case 'chat': UI.nightChat(ds.id); break;
+      case 'treat': UI.nightTreat(ds.id); break;
+      case 'treatDish': UI.doTreat(ds.id, ds.rid); break;
+      case 'train': UI.nightTrain(ds.id); break;
+      case 'trainAttr': UI.doTrain(ds.id, ds.attr); break;
+      case 'pskills': UI._pskBack = ds.back === 'mates' && Explore.sel ? () => Explore.openMates(Explore.sel.area) : null; UI.playerSkills(); break;
+      case 'pskillSet': if (Skills.setPlayer(ds.id, ds.slot)) { UI.toast(`少掌櫃${ds.slot === 'free' ? '在自選格' : ''}帶上了「${PLAYER_SKILLS[ds.id].name}」`, 'good'); UI.playerSkills(); if (UI._pskBack) UI.renderTop(); else UI.refreshView(); } break;
+      case 'outing': Explore.openAreas(); break;
+      case 'ex': Explore.act(ds.op, ds); break;
+      case 'lodgerTalk': UI.talkLodger(+ds.id); break;
+      case 'visitorTalk': UI.talkVisitor(ds.id); break;
+      case 'buyPotion': UI.buyPotion(ds.id, +ds.n); break;
+      case 'sleep': Game.sleep(); break;
+      // 踢館
+      case 'duelChef': Duel.pickChef(ds.id); break;
+      case 'duelDish': Duel.pickDish(ds.id); break;
+      case 'duelSlot': Duel.pickSlot(ds.i); break;
+      case 'duelNext': Duel.next(); break;
+      case 'duelSkip': Duel.skipShow(); break;
+      case 'duelFinal': Duel.finalNext(); break;
+      case 'arena': Arena.act(ds.op, ds); break;
+      // 標題
+      case 'newGame': Game.askName(); break;
+      case 'continue': Game.continueGame(); break;
+      case 'howto': UI.showHowTo(); break;
+      case 'startNamed': { const gd = UI._gender === 'f' ? 'f' : 'm', nm = ($('#name-input').value || '').trim() || DEFAULT_NAME[gd]; if (Game._ng) Game.askInherit(nm, gd); else Game.newGame(nm, gd); break; }
+      case 'pickGender': {
+        const gd = ds.g === 'f' ? 'f' : 'm', inp = $('#name-input');
+        if (inp && (!inp.value.trim() || inp.value.trim() === DEFAULT_NAME[UI._gender === 'f' ? 'f' : 'm'])) inp.value = DEFAULT_NAME[gd];
+        UI._gender = gd;
+        document.querySelectorAll('.gpick').forEach(el => el.classList.toggle('on', el.dataset.g === gd));
+        break;
+      }
+      case 'bestiary': Bestiary.open(null); break;
+      case 'journal': Journal.open(); break;
+      case 'bxPick': Bestiary.pick(ds.id); break;
+      case 'toTitle': location.reload(); break;
+      case 'rewind': Regret.ask(+ds.d); break;
+      case 'ngGame': Game.askName(true); break;
+      case 'gallery': Endings.open(); break;
+      case 'endReplay': Endings.replay(ds.id); break;
+    }
+  },
+
+  // ---------- 上方資訊列 ----------
+  renderTop() {
+    if (!G) { $('#topbar').innerHTML = ''; return; }
+    const fest = State.festival();
+    const next = State.nextRepTitle();
+    const prevV = [...REP_TITLES].reverse().find(([v]) => G.rep >= v)[0];
+    const pct = next ? (G.rep - prevV) / (next[0] - prevV) * 100 : 100;
+    const w = WEATHERS[G.weather];
+    $('#topbar').innerHTML = `
+      <div class="logo">雲來客棧</div>
+      <div class="tb-item date"><b>${State.dateStr()}</b><span>${SEASONS[State.season()]}・${w.name}</span>${fest ? `<span class="fest">${fest.name}</span>` : ''}</div>
+      <div class="tb-item">${iconImg('coin', 18)} ${UI.money(G.money)}</div>
+      <div class="tb-item" title="石材：升級客棧用">${iconImg('stone', 18)} <b>${G.stone}</b><small>石材</small></div>
+      <div class="tb-item tb-po" data-act="poShop" title="魄：用來練技能。點一下看其他用途"><span class="po-ic">魄</span> <b>${(G.po || 0).toLocaleString()}</b><small>魄</small></div>
+      <div class="tb-item rep" title="名聲 ${G.rep}${next ? `／下一階「${next[1]}」需 ${next[0]}` : ''}">
+        <span>名聲</span><b>${State.repTitle()}</b>
+        <span class="repbar"><i style="width:${pct}%"></i></span><small>${G.rep}${next ? '/' + next[0] : ''}</small>
+      </div>
+      <div class="tb-item"><span>客棧</span><b>${State.level().name}</b><small>Lv${G.innLevel}</small></div>
+      <div class="tb-item days"><small>距叔父歸來</small><b>${TOTAL_DAYS - G.day} 天</b></div>`;
+  },
+
+  // ---------- 準備階段 ----------
+  renderPrep() {
+    $('#panel').innerHTML = `
+      <div class="tabs" id="tabs"></div>
+      <div class="tab-body" id="tab-body"></div>
+      <div class="actions">
+        <button class="btn" data-act="restDay">今日公休</button>
+        <button class="btn big primary" data-act="open">開門營業 ▶</button>
+      </div>`;
+    UI.renderTabs();
+    UI.renderTabBody();
+    UI.renderFeedPrep();
+  },
+  renderTabs() {
+    const tabs = [['menu', '菜單'], ['market', '採買'], ['staff', '夥計'], ['farm', '田園'], ['explore', '外出'], ['research', '研發'], ['inn', '客棧'], ['story', '劇情']];
+    if (!Story.unlocked(UI.tab)) UI.tab = 'menu';
+    const S = Story.st();
+    const badge = {
+      farm: G.farm.filter(p => p.crop && p.progress >= CROPS[p.crop].days).length,
+      market: G.market && G.market.merchant ? '商' : 0,
+      research: G.rumors.length,
+      story: S.news ? '!' : 0,
+    };
+    for (const k in S.newTab) if (S.newTab[k]) badge[k] = '新';
+    const el = $('#tabs'); if (!el) return;
+    el.innerHTML = tabs.map(([k, n]) => {
+      const lock = !Story.unlocked(k);
+      return `<button class="tab ${UI.tab === k ? 'on' : ''} ${lock ? 'locked' : ''}" data-act="tab" data-tab="${k}" ${lock ? `title="${Story.TAB_UNLOCK[k]}"` : ''}>${lock ? '🔒' : ''}${n}${!lock && badge[k] ? `<i class="badge">${badge[k]}</i>` : ''}</button>`;
+    }).join('');
+  },
+  renderTabBody() {
+    const el = $('#tab-body'); if (!el) return;
+    const st = el.scrollTop;
+    const fn = { menu: UI.tabMenu, market: UI.tabMarket, staff: UI.tabStaff, farm: UI.tabFarm, explore: UI.tabExplore, research: UI.tabResearch, inn: UI.tabInn, story: UI.tabStory }[UI.tab];
+    el.innerHTML = fn.call(UI);
+    el.scrollTop = st;
+  },
+
+  renderFeedPrep() {
+    const est = State.estimateParties();
+    const lv = State.level();
+    const likes = [...SEASON_LIKES[State.season()], ...(State.festival() ? State.festival().likes : [])];
+    const warn = [];
+    if (!State.jobCount('cook')) warn.push('⚠ 沒有人掌勺！');
+    if (!G.menu.length) warn.push('⚠ 菜單是空的！');
+    const empty = G.menu.filter(id => State.servings(id) === 0).map(id => RECIPE[id].name);
+    if (empty.length) warn.push(`⚠ 食材不足：${empty.join('、')}`);
+    if (State.isDuelDay()) warn.push(typeof Arena !== 'undefined' && Arena.is() ? '⚔ 今天似乎會有人來踢館……聽說是來比武的，留幾個能打的在家吧（出外採集的夥伴無法上場）。' : '⚔ 今天似乎會有人來踢館……');
+    if (typeof Hearts !== 'undefined' && Hearts.duelToday()) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
+    if (typeof Banquet !== 'undefined') warn.push(...Banquet.prepNotes());
+    const dueDuel = G.duelDays[State.month()];
+    const rs = State.roomStatus();
+    const leaving = G.lodgers.filter(l => l.checkout).length;
+    if (!State.jobCount('desk') && rs.free + leaving) warn.push('⚠ 櫃檯沒人，今天無法接待投宿的旅客。');
+    if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）——每少一人，大家手腳慢 ${Math.round(STAFF_SHORT * 100)}%。`);
+    if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃，沒有雜役時由跑堂代勞（會分心）。`);
+    $('#feed').innerHTML = `<div class="prep-info">
+      <div>預估客流：約 <b>${est}</b> 桌　｜　桌位 ${lv.tables.length} 張・菜單 ${G.menu.length}/${lv.menu} 道</div>
+      <div>客房 ${rs.total} 間：住客 ${rs.occ}（今天退房 ${leaving}）・空房 ${rs.free}${rs.dirty ? `・<span class="red">待打掃 ${rs.dirty}</span>` : ''}　房價 ${State.roomPrice(UI.deskCharm())} 文／晚</div>
+      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (State.month() === 12 && G.innLevel >= EMPEROR.minInn ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>（評審當天才出題）')}`}</div>
+      ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
+    </div>`;
+  },
+
+  // —— 菜單 ——
+  tabMenu() {
+    const lv = State.level();
+    const allKnown = Object.keys(G.recipes).sort((a, b) => RECIPE[a].tier - RECIPE[b].tier || RECIPE[a].price - RECIPE[b].price);
+    const f = UI.cuFilter || '';
+    const known = f === '拿手' ? allKnown.filter(id => State.bestSpecCook(id)) : f ? allKnown.filter(id => RECIPE[id].cuisine === f || RECIPE[id].cat === f) : allKnown;
+    const slots = G.menu.map(id => {
+      const r = RECIPE[id], n = State.servings(id);
+      return `<div class="mslot" data-act="menuToggle" data-id="${id}" title="點擊移出菜單">${iconImg(id, 28)}<div><b>${r.name}</b><small class="${n === 0 ? 'red' : ''}">可做 ${n} 份</small></div><span class="x">×</span></div>`;
+    }).join('') + Array(Math.max(0, lv.menu - G.menu.length)).fill('<div class="mslot empty">空位</div>').join('');
+    const cards = known.map(id => UI.recipeCard(id, G.menu.includes(id))).join('');
+    const cnt = (k) => allKnown.filter(id => RECIPE[id].cuisine === k).length;
+    const chips = `<button class="fchip ${!f ? 'on' : ''}" data-act="cuFilter" data-cu="">全部</button>`
+      + `<button class="fchip spec ${f === '拿手' ? 'on' : ''}" data-act="cuFilter" data-cu="拿手">★ 掌勺拿手</button>`
+      + CUISINE_ORDER.filter(k => cnt(k)).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="cuFilter" data-cu="${k}" style="--c:${CUISINES[k].color}">${k}<small>${cnt(k)}</small></button>`).join('')
+      + '<span class="fsep"></span>' + DISH_CATS.filter(c => allKnown.some(id => RECIPE[id].cat === c)).map(c => `<button class="fchip cat ${f === c ? 'on' : ''}" data-act="cuFilter" data-cu="${c}">${c}</button>`).join('');
+    const cooks = State.joined().filter(id => State.available(id) && G.companions[id].job === 'cook');
+    const specLine = cooks.length ? cooks.map(id => `<b>${U.esc(State.name(id))}</b> ${UI.specChips(id)}`).join('　') : '<span class="red">目前沒有人掌勺</span>';
+    return `<h3>今日菜單 <small>${G.menu.length}/${lv.menu}</small></h3>
+      <div class="mslots">${slots}</div>
+      <p class="hint">挑選今天要賣的菜。</p>
+      <div class="spec-line">掌勺拿手：${specLine}</div>
+      <h3>已會的菜譜 <small>（${allKnown.length}/${RECIPES.length}）點擊加入／移出菜單</small></h3>
+      <div class="fchips">${chips}</div>
+      <div class="rgrid">${cards || '<p class="hint">這個分類還沒有會做的菜。</p>'}</div>`;
+  },
+  recipeCard(id, on) {
+    const r = RECIPE[id], rec = G.recipes[id], n = State.servings(id);
+    const ing = Object.keys(r.ing).map(k => `<span class="ing ${(G.stock[k] || 0) < r.ing[k] ? 'lack' : ''} ${State.freshN(k) >= r.ing[k] ? 'fresh' : ''}">${iconImg(k, 16)}${r.ing[k] > 1 ? '×' + r.ing[k] : ''}</span>`).join('');
+    const sc = State.bestSpecCook(id);
+    const fr = State.freshOk(id) ? `<span class="rc-fresh" title="用自家新鮮食材：售價 +${Math.round((FARM.freshPrice - 1) * 100)}%、品質 +${FARM.freshQ}">🌱 新鮮</span>` : '';
+    return `<div class="rcard ${on ? 'on' : ''}" data-act="menuToggle" data-id="${id}">
+      <div class="rc-top">${iconImg(id, 32)}<div><b>${r.name}</b><div>${UI.cuChip(r.cuisine)}${UI.catChip(r.cat)}${r.tags.map(t => UI.tagChip(t)).join('')}</div></div></div>
+      ${sc ? `<div class="rc-spec">★ 拿手：${U.esc(State.name(sc.id))}${sc.m >= 2 ? '（菜系＋種類）' : ''}</div>` : ''}
+      <div class="rc-mid"><span>${UI.money(Sim.price(id))}${fr}</span><span class="tier">${'★'.repeat(r.tier)}</span><span class="diff" title="難易度 ${r.diff || r.tier}：掌勺廚藝要 ${18 + (r.diff || r.tier) * 12} 才做得好">難${'●'.repeat(r.diff || r.tier)}</span></div>
+      <div class="rc-ing">${ing}<small class="${n === 0 ? 'red' : ''}">可做 ${n}</small></div>
+      <div class="rc-mastery" title="熟練度 ${Math.floor(rec.mastery)}">熟練 ${UI.bar(rec.mastery, 100, 'gold')}</div>
+    </div>`;
+  },
+  toggleMenu(id) {
+    const i = G.menu.indexOf(id);
+    if (i >= 0) G.menu.splice(i, 1);
+    else {
+      if (G.menu.length >= State.level().menu) { UI.toast('菜單已滿，先移除一道菜吧', 'bad'); return; }
+      G.menu.push(id);
+    }
+    UI.renderTabBody(); UI.renderFeedPrep();
+  },
+
+  // —— 採買 ——
+  tabMarket() {
+    const m = G.market;
+    const usedOf = (id) => G.menu.some(rid => RECIPE[rid].ing[id]);
+    let ids = Object.keys(m.prices).sort((a, b) => usedOf(b) - usedOf(a));
+    if (UI.mktUsed) ids = ids.filter(usedOf);
+    const rows = ids.map(id => {
+      const p = m.prices[id], base = INGREDIENTS[id].price;
+      const trend = p > base * 1.08 ? '<i class="up">▲</i>' : p < base * 0.92 ? '<i class="down">▼</i>' : '';
+      const used = usedOf(id);
+      return `<tr class="${used ? 'used' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
+        <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${G.money < p * n ? 'disabled' : ''}>+${n}</button>`).join('')}</td></tr>`;
+    }).join('');
+    const est = State.estimateParties();
+    let html = `<div class="restock">一鍵備料（依今日菜單，預估客流約 ${est} 桌）：
+        ${[5, 10, 20].map(n => `<button class="btn sm" data-act="restock" data-n="${n}">每道 ${n} 份（${State.restockPlan(n).cost} 文）</button>`).join('')}</div>
+      <div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button></div>
+      <table class="market"><thead><tr><th>食材</th><th>今日價</th><th>庫存</th><th>購買</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="hint">有底色的是今日菜單用得到的食材。</p>`;
+    html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
+    const shopTools = (m.toolShop || []).filter(t => !G.tools.includes(t));
+    if (shopTools.length) html += `<h3>雜貨鋪・職業道具<small>裝備後可提升該職位的能力</small></h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;
+    if (m.shopScrolls && m.shopScrolls.length) {
+      html += `<h3>書肆・菜譜</h3><div class="shop-list">${m.shopScrolls.filter(s => !G.recipes[s.rid]).map(s => UI.scrollItem(s, 'shop')).join('') || '<p class="hint">本月的菜譜都買過了。</p>'}</div>`;
+    }
+    if (m.merchant) {
+      html += `<h3 class="merchant">行商來了！<small>珍稀貨品，錯過要等下次</small></h3><div class="shop-list">`;
+      for (const id in m.rare) {
+        const it = m.rare[id];
+        html += `<div class="shop-item">${iconImg(id, 28)}<div><b>${INGREDIENTS[id].name}</b><small>剩 ${it.qty} 份・庫存 ${G.stock[id] || 0}</small></div>
+          <button class="btn sm" data-act="buyRare" data-id="${id}" ${it.qty <= 0 || G.money < it.price ? 'disabled' : ''}>${it.price} 文</button></div>`;
+      }
+      if (m.relic && m.relic.qty > 0 && typeof RELICS !== 'undefined') { const R = RELICS[m.relic.id]; html += `<div class="shop-item relic-item"><span class="relic-ico">${R.icon}</span><div><b>後悔寶物・${R.name}</b><small>${R.desc}・行商難得帶來・持有 ${Regret.count(m.relic.id)}</small></div><button class="btn sm" data-act="buyRelic" ${G.money < m.relic.price ? 'disabled' : ''}>${m.relic.price} 文</button></div>`; }
+      if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 || G.money < m.warp.price ? 'disabled' : ''}>${m.warp.price} 文</button></div>`;   // v17
+      m.scrolls.filter(s => !G.recipes[s.rid]).forEach(s => html += UI.scrollItem(s, 'merchant'));
+      m.tools.filter(t => !G.tools.includes(t)).forEach(t => html += UI.toolItem(t));
+      html += '</div>';
+    } else {
+      html += `<p class="hint">行商偶爾會來，賣些稀罕東西。</p>`;
+    }
+    return html;
+  },
+  scrollItem(s, src) {
+    const r = RECIPE[s.rid];
+    return `<div class="shop-item">${iconImg(s.rid, 28)}<div><b>${s.old ? '古食譜殘卷' : '菜譜'}・${r.name}</b><small>${r.cuisine}・${r.cat}・${r.tags.join('')}・${'★'.repeat(r.tier)}・售價 ${r.price}</small></div>
+      <button class="btn sm" data-act="buyScroll" data-id="${s.rid}" data-price="${s.price}" data-src="${src}" ${G.money < s.price ? 'disabled' : ''}>${s.price} 文</button></div>`;
+  },
+  toolItem(t) {
+    const d = TOOLS[t];
+    return `<div class="shop-item">${UI.toolIcon(t, 28)}<div><b>${JOBS[d.job].name}・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>
+      <button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+  },
+  restock(n) {
+    const { plan, cost } = State.restockPlan(n);
+    if (!cost) { UI.toast('食材已經足夠了'); return; }
+    if (G.money < cost) { UI.toast(`銀兩不足（需要 ${cost} 文）`, 'bad'); return; }
+    for (const k in plan) State.buy(k, plan[k]);
+    UI.toast(`備料完成，花費 ${cost} 文`, 'good');
+    UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep();
+  },
+  buyScroll(rid, price) {
+    if (G.money < price) return;
+    G.money -= price;
+    State.learn(rid);
+    UI.toast(`學會了新菜「${RECIPE[rid].name}」！`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  },
+  buyRare(id) {
+    const it = G.market.rare[id];
+    if (!it || it.qty <= 0 || G.money < it.price) return;
+    G.money -= it.price; it.qty--;
+    G.stock[id] = (G.stock[id] || 0) + 1;
+    UI.renderTop(); UI.renderTabBody();
+  },
+  buyTool(t) {
+    if (G.money < TOOLS[t].price || G.tools.includes(t)) return;
+    G.money -= TOOLS[t].price; State.gainTool(t);
+    UI.toast(`購得「${TOOLS[t].name}」！${State.isEquipped(t) ? '已自動裝備。' : '道具欄已滿，可到「夥計」頁更換。'}`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  },
+
+  // —— 夥計 ——
+  tabStaff() {
+    const counts = JOB_ORDER.filter(j => j !== 'rest' && (j !== 'perform' || (State.jobMax('perform') > 0 && State.joined().some(x => Stage.can(x))))).map(j => `${JOBS[j].name} ${State.jobCount(j)}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}`).join('・')
+      + `｜<span class="${State.staffShort() ? 'red' : 'g'}">顧店人手 ${State.staffNow()}/${State.staffNeed()}${State.staffShort() ? `（少 ${State.staffShort()} 人）` : ''}</span>`;   // v16
+    const cards = State.joined().map(id => {
+      const c = G.companions[id], def = COMPANIONS[id];
+      const exp = G.expeditions.find(e => e.who === id);
+      const jb = TOOL_JOBS.includes(c.job) ? State.jobTools(c.job).attr : {};
+      const attrs = Object.keys(ATTRS).map(k => `<div class="attr"><span>${ATTRS[k]}</span>${UI.bar(c.attr[k] + (jb[k] || 0), 100)}<b title="個人上限 ${Caps.of(id, k)}">${Caps.disp(c.attr[k])}${jb[k] ? `<small class="g">+${Caps.disp(jb[k])}</small>` : ''}</b></div>`).join('');
+      const jobs = exp ? `<div class="away">外出中：${LOCATIONS.find(l => l.id === exp.loc).name}（還要 ${exp.daysLeft} 天）</div>`
+        : `<div class="jobs">${JOB_ORDER.filter(j => j !== 'perform' || (Stage.can(id) && State.jobMax('perform') > 0)).map(j => {
+          const full = j !== 'rest' && c.job !== j && State.jobCount(j) >= State.jobMax(j);
+          return `<button class="job ${c.job === j ? 'on' : ''} ${full ? 'full' : ''}" data-act="setJob" data-id="${id}" data-job="${j}" title="${JOBS[j].desc}${full ? '（名額已滿：會擠掉最早排進去的人）' : ''}">${JOBS[j].name}</button>`;
+        }).join('')}</div>${(c.job === 'waiter' || c.job === 'perform') && State.has2F() ? `<div class="floor-pick"><small>${c.job === 'perform' ? '表演' : '待命'}</small>${[1, 2].map(f => `<button class="job ${(c.floor === 2 ? 2 : 1) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}" title="${c.job === 'perform' ? (f === 2 ? '在二樓的表演台表演：二樓客人更有耐心' : '在一樓的表演台表演：一樓客人和排隊的人更有耐心') : f === 2 ? '在二樓待命：從拉繩吊籃取菜、送二樓的菜、收二樓的桌子' : '在一樓待命：從出菜口端菜'}">${f === 2 ? '二樓' : '一樓'}</button>`).join('')}</div>` : ''}`;
+      return `<div class="ccard">
+        ${Ops.pt(id, 5)}
+        <div class="cc-main">
+          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${id !== 'player' ? UI.hearts(c.aff) : ''}</div>
+          ${G.away && G.away[id] > G.day ? `<div class="away">暫時離開客棧（${G.away[id] - G.day} 天後回來）</div>` : ''}
+          <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>${Ops.fatigue(id) < 1 ? `<small class="red"> 疲憊（手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）</small>` : ''}</div>
+          <div class="attrs">${attrs}</div>
+          <div class="likes">拿手：${UI.specChips(id)}${def.farmer ? '　<small class="g">★ 農活專家</small>' : ''}</div>
+          ${Skills.html(id)}
+          ${def.likes.length ? `<div class="likes">愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}</div>` : ''}
+          ${jobs}
+        </div>
+      </div>`;
+    }).join('');
+    const equipRows = TOOL_JOBS.map(j => {
+      const list = G.equip[j], n = State.slots(j);
+      const owned = G.tools.filter(t => TOOLS[t].job === j).length;
+      const cells = Array.from({ length: n }, (_, i) => {
+        const t = list[i];
+        return t ? `<span class="eslot full tb${Tier.tool(t)}" title="【${Tier.name(Tier.tool(t))}】${TOOLS[t].name}：${TOOLS[t].desc}">${UI.toolIcon(t, 20)}<small>${TOOLS[t].name}</small></span>` : '<span class="eslot">空</span>';
+      }).join('');
+      const staffed = State.jobCount(j) > 0;
+      return `<button class="erow ${staffed ? '' : 'idle'}" data-act="equipJob" data-job="${j}" title="點擊更換道具">
+        <span class="ejob">${iconImg(TOOL_ICON[j], 20)}<b>${JOBS[j].name}</b><small>${owned} 件</small></span>
+        <span class="eslots">${cells}</span>${staffed ? '' : '<small class="red">無人，不生效</small>'}</button>`;
+    }).join('');
+    const up2 = State.has2F() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
+    const f2hint = up2 < 0 ? '' : up2 ? `<p class="hint">二樓有 ${up2} 位跑堂待命：廚師會把二樓的菜放進<b>拉繩吊籃</b>拉上去，二樓的空盤也由廚師拉下來。</p>`
+      : '<p class="hint red">二樓沒有跑堂待命：二樓的菜要從樓梯一趟一趟端上去，比較慢。在跑堂的卡片上按「待命：二樓」，廚師就會用拉繩吊籃把菜送上去。</p>';
+    return `<div class="staff-top"><span>${counts}</span><button class="btn sm" data-act="autoJobs">自動安排</button></div>
+      ${Ops.boardHTML()}
+      <p class="hint">點格子換人、點休息的人排工作。名額滿了，後排進來的人會擠掉最早排的；體力低於六成，手腳會越來越慢（最多慢 60%）。</p>${f2hint}${typeof Stage !== 'undefined' ? Stage.hint() : ''}
+      <h3>職業道具 <small>裝備的道具對該職位所有人生效；客棧 Lv3、Lv5 各多一格</small></h3>
+      <div class="equip">${equipRows}</div>
+      <h3>夥計詳細 <small>綠色 +N 是道具加成</small></h3>
+      <div class="clist">${cards}</div>`;
+  },
+  equipModal(job) {
+    const owned = G.tools.filter(t => TOOLS[t].job === job);
+    const list = G.equip[job], n = State.slots(job);
+    const b = State.jobTools(job);
+    const sum = [];
+    for (const k in b.attr) sum.push(`${ATTRS[k]} +${b.attr[k]}`);
+    if (b.speed) sum.push(`烹飪速度 +${Math.round(b.speed * 100)}%`);
+    if (b.quality) sum.push(`品質 +${b.quality}`);
+    for (const k in b.cat) sum.push(`${k} -${Math.round(b.cat[k] * 100)}% 時間`);
+    if (b.tagBonus) sum.push(`口味對味 +${Math.round(b.tagBonus * 100)}%`);
+    if (b.carry) sum.push(`一次多端 ${b.carry} 盤`);
+    if (b.tip) sum.push(`小費 +${Math.round(b.tip * 100)}%`);
+    if (b.patience) sum.push(`客人耐心 +${Math.round(b.patience * 100)}%`);
+    if (b.roomPrice) sum.push(`房價 +${Math.round(b.roomPrice * 100)}%`);
+    if (b.lodge) sum.push(`投宿客 +${Math.round(b.lodge * 100)}%`);
+    if (b.sat) sum.push(`食客滿意 +${b.sat}`);
+    if (b.lodgeSat) sum.push(`住客滿意 +${b.lodgeSat}`);
+    if (b.clean) sum.push(`收桌速度 +${Math.round(b.clean * 100)}%`);
+    if (b.room) sum.push(`客房打掃 +${Math.round(b.room * 100)}%`);
+    if (b.grow) sum.push(`作物成長 +${Math.round(b.grow * 100)}%`);
+    if (b.yield) sum.push(`收成 +${b.yield}`);
+    const rows = owned.map(t => {
+      const d = TOOLS[t], on = list.includes(t);
+      return `<div class="shop-item ${on ? 'owned' : ''}">${UI.toolIcon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}${d.treasure ? '<span class="spec-badge">寶物</span>' : ''}${d.unique ? '<span class="spec-badge">專屬</span>' : ''}<small>${d.desc}</small></div>
+        ${on ? `<button class="btn sm" data-act="unequip" data-t="${t}">卸下</button>` : `<button class="btn sm primary" data-act="equip" data-t="${t}" ${list.length >= n ? 'disabled' : ''}>裝備</button>`}</div>`;
+    }).join('');
+    UI.modal(`<h2>${JOBS[job].name}的道具 <small>${list.length}/${n} 格</small></h2>
+      <p class="sub">目前加成：${sum.length ? sum.join('・') : '無'}${State.jobCount(job) ? '' : '<span class="red">（目前沒人擔任此職位，不會生效）</span>'}</p>
+      <div class="shop-list">${rows || '<p class="hint">還沒有這個職位的道具。可在雜貨鋪、行商、外出探索、踢館與夜間外出取得。</p>'}</div>`, [{ text: '完成', cls: 'primary' }], { wide: true });
+  },
+  autoJobs() {
+    const ids = State.joined().filter(id => State.available(id));
+    ids.forEach(id => G.companions[id].job = 'rest');
+    const pool = Ops.autoPool(ids);   // v25：太累的人先休息
+    const take = (job, attr, n) => {
+      pool.sort((a, b) => Ops.autoScore(b, attr) - Ops.autoScore(a, attr));   // v25：能力相近時，體力高的優先
+      for (let i = 0; i < n && pool.length; i++) { const id = pool.shift(); G.companions[id].job = job; Ops.stamp(id); }
+    };
+    const lv = State.level();
+    take('cook', 'cook', Math.min(lv.stoves, Math.max(1, Math.ceil(pool.length / 3))));
+    take('waiter', 'speed', Math.min(3, Math.max(1, Math.floor(pool.length / 2))));
+    take('desk', 'charm', 1);
+    const farmerIdx = pool.findIndex(id => COMPANIONS[id].farmer);
+    if (farmerIdx >= 0 && G.farm.some(p => p.crop)) { const fid = pool.splice(farmerIdx, 1)[0]; G.companions[fid].job = 'farm'; Ops.stamp(fid); }
+    take('cleaner', 'str', Math.min(1, pool.length));
+    if (pool.length) take('waiter', 'speed', Math.min(pool.length, State.jobMax('waiter') - State.jobCount('waiter')));
+    // v16：人手還不夠，再補跑堂和雜役
+    while (pool.length && State.staffShort()) { const j = State.jobCount('waiter') < State.jobMax('waiter') ? 'waiter' : State.jobCount('cleaner') < State.jobMax('cleaner') ? 'cleaner' : null; if (!j) break; take(j, j === 'waiter' ? 'speed' : 'str', 1); }
+    State.autoFloors();   // v21：有二樓時，派一位跑堂上樓待命
+    UI.toast('已依能力與體力自動安排職位');
+    UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep();
+  },
+
+  // —— 田園 ——
+  tabFarm() {
+    const s = State.season();
+    const hasFarmerSkill = State.joined().some(id => COMPANIONS[id].farmer);
+    const ng = typeof Cycle !== 'undefined' && Cycle.ng();
+    const shown = Object.keys(CROPS).filter(k => !CROPS[k].ng || ng);
+    const seedTxt = (c) => c.seedItem ? `${FARM.seedName[c.seedItem]}（有 ${State.seeds(c.seedItem)}）` : `${c.seed}文`;
+    const plots = G.farm.map((p, i) => {
+      if (!p.crop) {
+        const opts = shown.filter(k => CROPS[k].seasons.includes(s) && (!CROPS[k].needFarmer || hasFarmerSkill) && (!CROPS[k].seedItem || State.seeds(CROPS[k].seedItem) > 0));
+        return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed ? 'disabled' : ''}>${iconImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k])}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
+      }
+      const crop = CROPS[p.crop], ready = p.progress >= crop.days;
+      return `<div class="plot ${ready ? 'ready' : ''}"><div class="plot-crop">${iconImg(crop.item, 32)}</div>
+        <div><b>${crop.name}</b><div>${UI.bar(p.progress, crop.days, 'green')} ${Math.floor(p.progress)}/${crop.days} 天</div>
+        ${ready ? `<button class="btn sm primary" data-act="harvest" data-i="${i}">收成</button>` : ''}</div></div>`;
+    }).join('');
+    const legend = shown.map(k => {
+      const c = CROPS[k];
+      const note = [c.needFarmer ? '需青苗' : '', c.seedItem ? '種子只從精英妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
+      return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} ${c.name}</td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td><td>${note}</td></tr>`;
+    }).join('');
+    const fresh = Object.keys(G.fresh || {}).filter(k => State.freshN(k) > 0 && INGREDIENTS[k]);
+    const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${iconImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有新鮮的自家食材。收成後 5 天內都算新鮮。</small>';
+    return `<div class="staff-top"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button></div>
+      <p class="hint">🌱 <b>自家栽種</b>：收成後 ${FARM.freshDays} 天內的食材是「新鮮」的。用到新鮮食材的菜<b>售價 +${Math.round((FARM.freshPrice - 1) * 100)}%、品質 +${FARM.freshQ}</b>，料理踢館每道菜<b>評分 +${FARM.freshDuel}</b>（菜單上標 🌱 的菜）。靈芝、月桂、火鳳椒、雪蓮這些稀有食材行商才偶爾帶，有青苗就能自己種。</p>
+      <div class="fresh-row"><b>新鮮食材</b>${freshHTML}</div>
+      <p class="hint">在後院種作物，成熟後收成。</p>
+      <div class="plots">${plots}</div>
+      <h3>作物一覽</h3>
+      <table class="market small"><thead><tr><th>作物</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${legend}</tbody></table>`;
+  },
+
+  // —— 外出 ——
+  tabExplore() {
+    const m = State.month();
+    const list = LOCATIONS.map(l => {
+      if (l.secret && !Secrets.check('loc', l.id).ok) return Secrets.lockedHTML('loc', l.id);
+      const locked = !l.secret && (m < l.month || (l.repReq && G.rep < l.repReq));
+      const loot = l.loot.map(([id]) => iconImg(id, 18)).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');
+      const busy = G.expeditions.filter(e => e.loc === l.id).map(e => State.name(e.who));
+      return `<div class="loc ${locked ? 'locked' : ''}">
+        <div class="loc-main"><b>${l.name}</b><small>${l.days} 天・建議能力 ${l.req}</small><div class="desc">${l.desc}</div><div class="loot">${loot}</div></div>
+        <div>${locked ? `<small>${l.repReq ? `名聲 ${l.repReq} 解鎖` : `${CN_NUM[l.month]}月開放`}</small>` : busy.length ? `<small>${busy.join('、')}探索中</small>` : `<button class="btn sm primary" data-act="explore" data-loc="${l.id}">派遣</button>`}</div>
+      </div>`;
+    }).join('');
+    const active = G.expeditions.map(e => `<li>${U.esc(State.name(e.who))} → ${LOCATIONS.find(l => l.id === e.loc).name}（剩 ${e.daysLeft} 天）</li>`).join('');
+    const heard = Object.keys(MAP_RUMORS).filter(k => Secrets.heard(k)).map(k => `<li>${MAP_RUMORS[k].text}</li>`).join('');
+    const items = Secrets.items();
+    return `<p class="hint">派夥計外出採集食材，外出期間不在客棧工作。</p>
+      ${active ? `<div class="active-exp"><b>外出中：</b><ul>${active}</ul></div>` : ''}
+      <div class="locs">${list}</div>
+      ${heard ? `<h3>祕境傳聞 <small>${Object.keys(G.mapRumors || {}).length}/${Object.keys(MAP_RUMORS).length}</small></h3><ul class="rumors">${heard}</ul>` : ''}
+      ${items.length ? `<h3>祕境寶物</h3><div class="sec-items">${items.map(n => `<span class="ex-chip sec">${n}</span>`).join('')}</div>` : ''}`;
+  },
+  chooseExplorer(locId) {
+    const l = LOCATIONS.find(x => x.id === locId);
+    const ids = State.joined().filter(id => State.available(id));
+    const rows = ids.map(id => {
+      const c = G.companions[id], pw = Math.round((c.attr.str + c.attr.speed) / 2);
+      return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前：${JOBS[c.job].name}</div></div></button>`;
+    }).join('');
+    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p><div class="chef-list">${rows || '沒有可派遣的夥計'}</div>`, [], { wide: true });
+  },
+
+  // —— 研發 ——
+  tabResearch() {
+    const owned = Object.keys(INGREDIENTS).filter(k => (G.stock[k] || 0) > 0);
+    const pot = [0, 1, 2, 3].map(i => {
+      const id = UI.potSel[i];
+      return id ? `<div class="pot-slot full" data-act="potDel" data-id="${id}">${iconImg(id, 32)}<small>${INGREDIENTS[id].name}</small></div>` : '<div class="pot-slot">＋</div>';
+    }).join('');
+    const need = Ops.rumorNeed();   // v25：點了傳聞，需要的食材亮起來；沒有的也列出來標「不夠」
+    owned.sort((a, b) => need.includes(b) - need.includes(a));
+    const pick = need.filter(k => !owned.includes(k)).map(k => `<span class="ingbtn lack" title="這則傳聞要用，可是手邊沒有">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br><b>不夠</b></small></span>`).join('')
+      + owned.map(k => `<button class="ingbtn ${UI.potSel.includes(k) ? 'on' : ''} ${need.includes(k) ? 'need' : ''}" data-act="${UI.potSel.includes(k) ? 'potDel' : 'potAdd'}" data-id="${k}">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br>${G.stock[k]}</small></button>`).join('');
+    const rumors = Ops.rumorHTML();
+    const book = CUISINE_ORDER.map(cu => {
+      const list = RECIPES.filter(r => r.cuisine === cu);
+      const kn = list.filter(r => G.recipes[r.id]).length;
+      const cells = list.map(r => {
+        const k = !!G.recipes[r.id];
+        const how = Cookbook.text(r.id), dif = r.diff || r.tier;
+        return `<div class="book ${k ? '' : 'unk'}" data-act="bookSrc" data-id="${r.id}" title="${k ? r.name + '（' + r.cat + '・難易度 ' + dif + '）：' + Object.keys(r.ing).map(x => INGREDIENTS[x].name).join('+') : '尚未習得・' + r.cat + '・難易度 ' + dif + '｜取得方式：' + how}">${k ? iconImg(r.id, 24) : '<span class="q">？</span>'}<small>${k ? r.name : '？？？'}</small><i>${'★'.repeat(r.tier)}</i><b class="bsrc">${Cookbook.icon(r.id)}</b></div>`;
+      }).join('');
+      return `<div class="book-cu"><div class="book-head">${UI.cuChip(cu)}<small>${CUISINES[cu].region}・${kn}/${list.length}</small></div><div class="bookgrid">${cells}</div></div>`;
+    }).join('');
+    return `<p class="hint">選 1~4 種食材試做，組合對了就能學會新菜。</p>
+      <div class="pot"><div class="pot-slots">${pot}</div><button class="btn primary" data-act="research" ${UI.potSel.length ? '' : 'disabled'}>試做！</button></div>
+      ${UI.lastResearch ? `<div class="research-res">${UI.lastResearch}</div>` : ''}
+      ${rumors}
+      <div class="ingpick">${pick || '<small>沒有食材，先去採買吧。</small>'}</div>
+      <h3>菜譜圖鑑 <small>${Object.keys(G.recipes).length}/${RECIPES.length}・點一道菜看取得方式</small></h3>
+      ${Cookbook.summaryHTML()}
+      ${book}`;
+  },
+  doResearch() {
+    const res = State.research(UI.potSel);
+    UI.lastResearch = (res.ok ? `<b class="g">✦ ${res.msg}</b>` : res.msg);
+    if (res.ok) UI.toast(res.msg, 'good');
+    UI.potSel = UI.potSel.filter(k => (G.stock[k] || 0) > 0);
+    UI.renderTabBody(); UI.renderTabs();
+  },
+
+  // —— 客棧 ——
+  tabInn() {
+    const lv = State.level();
+    const nx = State.nextLevel(), lockLv = State.lockedLevel();   // v20：第六級要三周目
+    const n2F = (L) => SCENE.n2F ? SCENE.n2F(INN_LEVELS.indexOf(L)) : 0;
+    const info = (L) => `桌 ${L.tables.length}${n2F(L) ? `（二樓 ${n2F(L)} 張）` : ''}・菜單 ${L.menu}・客房 ${L.rooms}・灶台 ${L.stoves}・田地 ${L.plots}・房價 ${L.roomPrice}・顧店人手 ${L.staff}${L === INN_LEVELS[4] ? '・蓋起二樓迴廊' : L === INN_LEVELS[5] ? '・金漆宮燈、紅桌巾圓桌、二樓雅座' : L === INN_LEVELS[6] ? '・雲紋藻井、紫金宮燈，二樓整層雅座' : ''}`;
+    const cost = (money, stone) => `${money ? money + ' 文' : ''}${money && stone ? '＋' : ''}${stone ? `<span class="${G.stone < stone ? 'red' : ''}">石材 ${stone}</span>` : ''}`;
+    const up = nx ? `<div class="upgrade">
+        <div><b>升級為「${nx.name}」</b><div class="sub">${info(nx)}${[3, 5].includes(G.innLevel + 1) ? '・道具欄 +1' : ''}</div><div class="sub">需要：${cost(nx.cost, nx.stone)}、名聲 ${nx.rep}</div></div>
+        <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) ? 'disabled' : ''}>升級</button></div>` : lockLv ? `<p class="hint">客棧已經是這一輪的最高等級。<b>三周目起</b>可以再擴建為「${lockLv.name}」（${info(lockLv)}）。</p>` : '<p class="g">客棧已是最高等級！</p>';
+    const decor = DECORS.map(d => {
+      const own = G.decor[d.id];
+      const lock = G.innLevel < d.lv;
+      return `<div class="shop-item ${own ? 'owned' : ''}"><div><b>${d.name}</b><small>${d.desc}${lock ? `・需客棧 Lv${d.lv}` : ''}</small></div>
+        ${own ? '<span class="g">已擺設</span>' : `<button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lock || G.money < d.cost || G.stone < (d.stone || 0) ? 'disabled' : ''}>${cost(d.cost, d.stone)}</button>`}</div>`;
+    }).join('');
+    const rs = State.roomStatus();
+    const rb = ROOM_BUILDS[G.roomsExtra];
+    const roomCells = G.rooms.map((r, i) => {
+      if (typeof r.occ === 'string' && r.occ.startsWith('L:')) { const lid = r.occ.slice(2); return `<div class="room occ">${iconImg('bed', 20)}<small>${i + 1} 號房</small><b>${U.esc(COMPANIONS[lid] ? COMPANIONS[lid].name : '貴客')}</b><small>傳說來客・入住中</small></div>`; }
+      const l = r.occ ? G.lodgers.find(x => x.id === r.occ) : null;
+      return `<div class="room ${l ? 'occ' : r.dirty ? 'dirty' : ''}">${iconImg('bed', 20)}<small>${i + 1} 號房</small><b>${l ? U.esc(l.name) : r.dirty ? '待打掃' : '空房'}</b>${l ? `<small>${l.checkout ? '今天退房' : `還住 ${l.nights} 晚`}</small>` : ''}</div>`;
+    }).join('');
+    const build = rb ? `<div class="upgrade"><div><b>加蓋客房</b><div class="sub">需要：${cost(rb.cost, rb.stone)}・客棧 Lv${rb.lv}</div></div>
+        <button class="btn" data-act="buildRoom" ${G.money < rb.cost || G.stone < rb.stone || G.innLevel < rb.lv ? 'disabled' : ''}>加蓋</button></div>` : '';
+    const tools = TOOL_JOBS.map(j => {
+      const own = G.tools.filter(t => TOOLS[t].job === j);
+      if (!own.length) return '';
+      return `<li><b>${JOBS[j].name}</b>：${own.map(t => `<span class="${State.isEquipped(t) ? 'g' : 'dim'}" title="${TOOLS[t].desc}">${Tier.toolBadge(t)}${TOOLS[t].name}${State.isEquipped(t) ? '' : '（未裝）'}</span>`).join('、')}</li>`;
+    }).join('') || '<li>尚無道具。可在雜貨鋪、行商、踢館、外出或夜間外出取得。</li>';
+    const curios = G.curios.length ? G.curios.map((k, i) => `<div class="shop-item">${iconImg('curio', 24)}<div><b>${CURIOS[k].name}</b>${Tier.curioBadge(k)}<small>當鋪收購價 ${CURIOS[k].value} 文</small></div>
+        <button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`).join('') : '<p class="hint">還沒有古玩。夜裡去荒山古廟、夜市或狐仙古林，也許能找到寶物。</p>';
+    const st = G.stats;
+    return `<h3>${lv.name} <small>Lv${G.innLevel}</small></h3>
+      <p class="sub">${info(lv)}・石材 ${G.stone}</p>
+      ${up}
+      <h3>客房 <small>${rs.total} 間・住客 ${rs.occ}・待打掃 ${rs.dirty}</small></h3>
+      <div class="rooms">${roomCells}</div>
+      ${build}
+      <h3>裝潢</h3><div class="shop-list">${decor}</div>
+      <h3>道具 <small>到「夥計」頁裝備</small></h3><ul class="tools">${tools}</ul>
+      <h3>古玩 <small>${G.curios.length} 件</small></h3><div class="shop-list">${curios}</div>
+      ${Tier.keptHTML()}
+      <h3>經營紀錄</h3>
+      <div class="stats">接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・單日最高 ${st.bestDay.toLocaleString()} 文<br>
+        踢館 ${st.duelsWon} 勝 ${st.duelsLost} 敗・研發新菜 ${st.discovered} 道・住宿 ${st.lodgers} 人次・退房 ${st.checkouts || 0} 組<br>
+        夜間外出 ${st.outings || 0} 次・尋得寶物 ${st.treasures || 0} 件</div>
+      <p class="hint">遊戲會在每天早上自動存檔。</p>
+      <button class="btn sm danger" data-act="restart">放棄進度、重新開始</button>`;
+  },
+  upgradeInn() {
+    const nx = State.nextLevel();
+    if (!nx || G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0)) return;
+    G.money -= nx.cost;
+    G.stone -= nx.stone || 0;
+    G.innLevel++;
+    while (G.farm.length < nx.plots) G.farm.push({ crop: null, progress: 0 });
+    State.syncRooms();
+    UI.toast(`客棧升級為「${nx.name}」！${[3, 5].includes(G.innLevel) ? '每個職位的道具欄 +1。' : ''}店面變大了，顧店至少要 ${nx.staff} 個人（跑堂最多 ${nx.waiter} 人、雜役最多 ${nx.cleaner} 人）。`, 'good');
+    UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); Game.refreshIdle();
+  },
+  buyDecor(id) {
+    const d = DECOR[id];
+    if (G.decor[id] || G.money < d.cost || G.innLevel < d.lv || G.stone < (d.stone || 0)) return;
+    G.money -= d.cost; G.stone -= d.stone || 0; G.decor[id] = true;
+    UI.toast(`擺上了「${d.name}」`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  },
+
+  // ---------- 營業 ----------
+  renderBusiness() {
+    const sp = [1, 2, 4].map(v => `<button class="btn sm ${Sim.speed === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('');
+    $('#panel').innerHTML = `
+      <div class="biz">
+        <div class="biz-time"><span id="biz-clock">08:00</span><span class="daybar"><i id="biz-daybar"></i></span></div>
+        <div class="biz-speed">速度 ${sp}<button class="btn sm ${Sim.speed > 4 ? 'on' : ''}" data-act="skipDay">快轉 ⏩</button></div>
+        <div class="biz-stats" id="biz-stats"></div>
+        <h3 class="biz-staff-h">夥計</h3><div id="biz-staff" class="biz-staff"></div>
+        <h3>菜單存量</h3><div id="biz-menu" class="biz-menu"></div>
+      </div>`;
+    if (!UI.feedBuilt) {
+      $('#feed').innerHTML = '<div class="feed-log" id="feed-log"></div>';
+      UI.feedBuilt = true;
+      Sim.logs.forEach(l => UI.onSimLog(l));
+    }
+    UI.updateBusinessHUD();
+  },
+  updateBusinessHUD() {
+    if (!Sim.active && !Sim.finished) return;
+    const clock = $('#biz-clock'); if (!clock) return;
+    clock.textContent = Sim.timeStr();
+    UI.hudTick = (UI.hudTick || 0) + 1;
+    if (UI.hudTick % 6 === 0) UI.renderTop();
+    const pct = U.clamp((Sim.t - OPEN_MIN) / (CLOSE_MIN - OPEN_MIN) * 100, 0, 100);
+    $('#biz-daybar').style.width = pct + '%';
+    const s = Sim.stats;
+    const rd = Math.round(s.repDelta);
+    $('#biz-stats').innerHTML = `
+      <div><small>接待</small><b>${s.served}</b><small>桌</small></div>
+      <div><small>流失</small><b class="${s.lost + s.turned ? 'red' : ''}">${s.lost + s.turned}</b><small>桌</small></div>
+      <div><small>營收</small><b>${(s.revenue + s.tips + s.lodging + s.lodgeTips).toLocaleString()}</b><small>文</small></div>
+      <div><small>入住</small><b>${s.lodgeIn}</b><small>組</small></div>
+      <div><small>名聲</small><b class="${rd >= 0 ? 'g' : 'red'}">${rd >= 0 ? '+' : ''}${rd}</b></div>
+      <div><small>排隊</small><b>${Sim.queue.length}</b><small>桌</small></div>`;
+    $('#biz-staff').innerHTML = Sim.workers.map(w => {
+      let st = '待命';
+      if (w.task) {
+        if (w.task.type === 'cook') st = `烹煮「${RECIPE[w.task.order.rid].name}」`;
+        else if (w.task.type === 'hold') st = '出菜口滿了！';
+        else if (w.task.type === 'pickup') st = '取菜中';
+        else if (w.task.type === 'deliver') st = '送菜中';
+        else if (w.task.type === 'clean') st = '擦桌子';
+        else if (w.task.type === 'room') st = '打掃客房';
+        else if (w.task.type === 'home') st = '歸位';
+      } else if (w.job === 'desk') st = Sim.queue.length ? '招呼排隊客人' : '顧櫃檯';
+      const sp = w.task && w.task.type === 'cook' && State.specMatch(w.id, w.task.order.rid) ? '<i class="spec-star">★</i>' : '';
+      st = sp + st;
+      return `<div class="bw"><img src="${portraitURL(w.look, 3)}" alt="" data-mate="${w.id}"><b>${U.esc(w.name)}</b><small>${JOBS[w.job].name}</small><span>${st}</span></div>`;
+    }).join('') || '<small class="red">沒有夥計在店裡工作！</small>';
+    $('#biz-menu').innerHTML = Sim.menu.map(id => { const n = State.servings(id); return `<div class="bm ${n === 0 ? 'out' : ''}">${iconImg(id, 20)}<span>${RECIPE[id].name}</span><b>${n === 0 ? '售罄' : n}</b></div>`; }).join('');
+  },
+  onSimLog(l) {
+    const el = $('#feed-log'); if (!el) return;
+    const d = document.createElement('div');
+    d.className = 'fl ' + l.cls;
+    d.innerHTML = `<i>${Sim.timeStr(l.t)}</i> ${U.esc(l.msg)}`;
+    el.appendChild(d);
+    while (el.children.length > 60) el.firstChild.remove();
+    el.scrollTop = el.scrollHeight;
+  },
+  showBusinessEvent(ev, done) {
+    const ctxChoices = ev.choices.map((c) => {
+      const ok = !c.req || c.req();
+      return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim', fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(`<h2>${ev.title}</h2><p>${r}</p>`, [{ text: '繼續營業', cls: 'primary', fn: () => done(r) }], { noClose: true }); } };
+    });
+    UI.modal(`<h2>⚡ ${ev.title}</h2><p>${ev.text}</p>`, ctxChoices, { noClose: true });
+  },
+
+  // ---------- 打烊結算 ----------
+  showSummary(s, extra, onClose) {
+    const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0);
+    const stars = [5, 4, 3, 2, 1].map(n => `<div class="srow"><span>${'★'.repeat(n)}</span>${UI.bar(s.stars[n], Math.max(1, s.served), 'gold')}<b>${s.stars[n]}</b></div>`).join('');
+    const top = Object.entries(s.dishCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => `<span class="topdish">${iconImg(id, 20)}${RECIPE[id].name}×${n}</span>`).join('');
+    const reviews = U.shuffle([...s.reviews]).slice(0, 3).map(r => `<li><b>${r.who}</b> <span class="stars">${'★'.repeat(r.stars)}</span> ${U.esc(r.text)}</li>`).join('');
+    const events = s.events.map(e => `<li><b>${e.title}</b>：${e.result}</li>`).join('');
+    UI.modal(`<div class="summary">
+      <h2>打烊結算・${State.dateStr()}</h2>
+      <div class="sum-grid">
+        <div><small>接待</small><b>${s.served}</b><small>桌（${s.guests} 位客人上門）</small></div>
+        <div><small>流失</small><b class="${s.lost + s.turned ? 'red' : ''}">${s.lost + s.turned}</b><small>桌</small></div>
+        <div><small>菜錢</small><b>${s.revenue}</b><small>文</small></div>
+        <div><small>小費</small><b>${s.tips}</b><small>文</small></div>
+        <div><small>住宿</small><b>${s.lodging + s.lodgeTips}</b><small>文（入住 ${s.lodgeIn} 組）</small></div>
+        <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
+      </div>
+      <div class="sum-lodge">🛏 入住 ${s.lodgeIn} 組・退房 ${s.checkouts.length} 組${s.checkouts.length ? `（平均 ${s.avgLodgeStars.toFixed(1)} ★）` : ''}${s.lodgeTips ? `・住客小費 ${s.lodgeTips} 文` : ''}${s.lodgeTurned ? `・<span class="red">客房不足婉拒 ${s.lodgeTurned} 組</span>` : ''}${s.roomsCleaned ? `・打掃客房 ${s.roomsCleaned} 間` : ''}<br>
+        🍜 拿手菜出餐 ${s.specCooked} 道・客人吃到家鄉菜 ${s.homeTaste} 次${s.freshDishes ? `・🌱 自家新鮮菜 ${s.freshDishes} 道（多賺 ${s.freshBonus} 文）` : ''}${s.liftUp || s.liftDown ? `<br>🧺 拉繩吊籃：送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤` : ''}${s.teaFee ? `<br>🍵 二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）` : ''}${s.showSeen ? `<br>🎭 表演：${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}` : ''}</div>
+      ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${[['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`).join('・')}</div>` : ''}
+      <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${s.avgStars ? s.avgStars.toFixed(1) : '-'} ★</div>
+      <div class="sum-cols"><div class="stars-dist">${stars}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>
+      ${reviews ? `<h3>客人評語</h3><ul class="reviews">${reviews}</ul>` : ''}
+      ${events ? `<h3>今日大事</h3><ul class="reviews">${events}</ul>` : ''}
+      ${extra || ''}
+    </div>`, [{ text: '進入夜晚 ▶', cls: 'primary', fn: onClose }], { noClose: true, wide: true });
+  },
+
+  // ---------- 夜晚 ----------
+  renderNight() {
+    const ap = '●'.repeat(G.nightAP) + '○'.repeat(Math.max(0, (State.apMax ? State.apMax() : NIGHT_AP) - G.nightAP));
+    const cards = State.joined().map(id => {
+      const c = G.companions[id], def = COMPANIONS[id];
+      const away = !State.available(id);
+      const isP = id === 'player';
+      const next = [30, 60, 90, 95][c.bonds];
+      return `<div class="ccard night ${away ? 'away-card' : ''}">
+        ${Ops.pt(id, 5)}
+        <div class="cc-main">
+          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${isP ? '' : UI.hearts(c.aff)}</div>
+          ${isP ? '<div class="sub">打烊後的時間，也可以拿來精進自己。</div>' : `<div class="likes">愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}${next ? `<small>　${c.bonds >= 3 ? '心意事件' : '下個羈絆事件'}：好感 ${next}</small>` : '<small class="g">　感情線已完成</small>'}</div>`}
+          <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), c.stamina < 40 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>　經驗 ${UI.bar(State.lv(id) >= State.maxLv() ? 1 : (c.exp || 0), State.lv(id) >= State.maxLv() ? 1 : State.lvNeed(State.lv(id)), 'gold')}<small>　探索技能「${(EX_ROLES[id] || EX_ROLES.player).skill.name}」</small></div>
+          ${Skills.html(id, true)}
+          ${away ? '<div class="away">外出中</div>' : `<div class="jobs">
+            ${isP ? '' : `<button class="job" data-act="chat" data-id="${id}" ${!State.apOK() ? 'disabled' : ''}>閒聊</button>
+            <button class="job" data-act="treat" data-id="${id}" ${!State.apOK() ? 'disabled' : ''}>請吃飯</button>`}
+            <button class="job" data-act="train" data-id="${id}" ${!State.apOK() || c.stamina < 12 ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button>
+          </div>`}
+        </div></div>`;
+    }).join('');
+    const outN = State.outSlots(), canOut = !G.outedTonight && outN >= 1;   // v20：外出不用行動點，最晚 02:00 回來
+    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門，最晚 02:00 回來${canOut ? `（還能行動 <b>${outN}</b> 次）` : ''}。</small></div>
+      <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
+    const lodgers = G.lodgers.map(l => {
+      const T = GUEST_TYPES[l.type];
+      const mk = Ops.lodgerMark(l);
+      return `<div class="lcard ${mk ? 'marked' : ''}">
+        <img class="pt" src="${portraitURL(l.look, 4)}" alt="">
+        <div class="lc-main">${Ops.markName(l)}<small>${T ? T.name : ''}・${l.size} 人・${l.room + 1} 號房</small>
+          <div class="sub">家鄉菜：${UI.cuChip(l.home)}・還住 ${l.nights} 晚</div>
+          <div class="sub">心情 ${UI.bar(l.sat, 100, l.sat < 40 ? 'red' : 'green')}</div></div>
+        <button class="btn sm ${mk && !l.talked ? 'primary' : ''}" data-act="lodgerTalk" data-id="${l.id}" ${!State.apOK() || l.talked ? 'disabled' : ''}>${l.talked ? '聊過了' : '交談'}</button>
+      </div>`;
+    }).join('');
+    const visitors = (G.visitors || []).filter(v => !G.companions[v.id]).map(v => {
+      const def = COMPANIONS[v.id], L = LEGENDS[v.id];
+      return `<div class="lcard visitor marked">
+        <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
+        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b><small>${def.title}・${v.recall ? "不知為何，被什麼喚到了這裡" : v.rival ? "踢館輸給你們的對手，今晚上門來了" : "神祕的住客"}</small><div class="sub">${def.bio}</div></div>
+        <button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>
+      </div>`;
+    }).join('');
+    $('#panel').innerHTML = `<div class="night-panel">
+      <h3>夜晚・${State.dateStr()} <span class="ap">🕘 ${State.hm(State.nightNow())}　行動點 ${ap}</span></h3>
+      <p class="hint">打烊後的時間：和夥伴、住客聊天，或出門探索。每個行動花 1 小時，說話最晚到 24:00。${State.apOK() ? '' : `<span class="red">（${State.apWhy()}）</span>`}</p>
+      ${outing}
+      ${visitors ? `<h3>來訪的人 <small>邀請他們加入雲來客棧吧</small></h3><div class="llist">${visitors}</div>` : ''}
+      <h3>今晚的住客 <small>${G.lodgers.length ? G.lodgers.length + ' 組' : '沒有住客'}</small></h3>
+      ${lodgers ? `<div class="llist">${lodgers}</div>` : '<p class="hint">今晚客房空著。</p>'}
+      <h3>夥計</h3>
+      <div class="clist">${cards}</div>
+      ${Ops.potionShopHTML()}
+      <div class="actions"><button class="btn big primary" data-act="sleep">就寢，迎接新的一天 ▶</button></div>
+    </div>`;
+    UI.feedBuilt = false;
+    if (!$('#modal').classList.contains('show') && !$('#dialog').classList.contains('show')) UI.checkUnlocks();
+    $('#feed').innerHTML = `<div class="prep-info"><div>夜深了，客棧裡只剩下燈籠的微光。</div><div>目前持有 ${UI.money(G.money)}・石材 ${G.stone}・住客 ${G.lodgers.length} 組${G.curios.length ? `・古玩 ${G.curios.length} 件` : ''}</div></div>`;
+  },
+  // 需要做選擇的夜間事件（外出、住客）
+  choiceEvent(ev, sp, done) {
+    const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
+    const wrap = (title, text) => `<div class="ev-wrap">${pt}<div><h2>${title}</h2><p>${text}</p></div></div>`;
+    const choices = ev.choices.map(c => {
+      const ok = !c.req || c.req();
+      return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
+        fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(wrap(ev.title, r), [{ text: '繼續', cls: 'primary', fn: done }], { noClose: true }); } };
+    });
+    UI.modal(wrap('✦ ' + ev.title, ev.text), choices, { noClose: true });
+  },
+  // —— 與住客交談 ——
+  talkLodger(id) {
+    const l = G.lodgers.find(x => x.id === id);
+    if (!l || !State.apOK() || l.talked) return;
+    UI.spendAP();
+    const res = State.lodgerTalk(l);
+    UI.renderTop();
+    UI.dialog(res.lines, () => res.event ? UI.choiceEvent(res.event, res.event.who, () => UI.renderNight()) : UI.renderNight());
+  },
+  talkVisitor(id) {
+    if (!State.apOK() || G.companions[id]) return;
+    UI.spendAP();
+    const lines = Legends.talk(id);
+    const joined = !!G.companions[id];
+    UI.renderTop();
+    UI.dialog(lines, () => { if (joined) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); UI.renderNight(); });
+  },
+  buyPotion(k, n) {
+    const p = POTIONS[k];
+    if (!p || !p.price || G.money < p.price * n) return UI.toast('銀兩不足！', 'bad');
+    G.money -= p.price * n;
+    G.potions[k] = (G.potions[k] || 0) + n;
+    UI.toast(`買了${p.name} ×${n}`, 'good');
+    UI.renderTop(); if (Game.phase === 'night') UI.renderNight(); else UI.renderTabBody();
+  },
+  potionIcon(k) { return `<span class="potion-ic ${k}"></span>`; },
+  spendAP() { G.nightAP = Math.max(0, G.nightAP - 1); State.spendNight(NIGHT_AP_MIN); },   // v20：一個行動點一小時
+  addAff(id, n) {
+    const c = G.companions[id];
+    c.aff = U.clamp(c.aff + n, 0, 100);
+  },
+  checkBond(id, after) {
+    const c = G.companions[id];
+    // 傳說夥伴的極難戀愛：任務沒完成前，95 點的心意事件先擋下
+    const hg = typeof Hearts !== 'undefined' ? Hearts.gate(id) : null;
+    if (hg === 'skip') return after();
+    if (hg) return UI.dialog(hg, () => { UI.renderTop(); after(); });
+    const th = [30, 60, 90, 95][c.bonds];
+    if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
+    if (c.bonds === 3) {
+      const hv = Story.heartEvent(id);
+      c.bonds++;
+      if (!hv) return after();
+      return UI.dialog(hv.lines, () => { hv.after && hv.after(); UI.renderTop(); after(); });
+    }
+    const ev = BOND_EVENTS[id][c.bonds];
+    c.bonds++;
+    UI.dialog(ev.lines, () => {
+      const rw = ev.reward || {};
+      const got = [];
+      if (rw.attr) { c.attr[rw.attr[0]] = Math.min(100, c.attr[rw.attr[0]] + rw.attr[1]); got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${rw.attr[1]}`); }
+      if (rw.recipe && State.learn(rw.recipe)) got.push(`學會「${RECIPE[rw.recipe].name}」`);
+      if (rw.items) for (const k in rw.items) { G.stock[k] = (G.stock[k] || 0) + rw.items[k]; got.push(`${INGREDIENTS[k].name}×${rw.items[k]}`); }
+      if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
+      if (rw.spec) { c.specExtra = c.specExtra || []; if (!c.specExtra.includes(rw.spec)) { c.specExtra.push(rw.spec); got.push(`拿手菜系 +${rw.spec}`); } }
+      if (rw.rep) { G.rep += rw.rep; got.push(`名聲 +${rw.rep}`); }
+      UI.toast(`羈絆事件【${State.name(id)} ${'♥'.repeat(c.bonds)}】${got.length ? '：' + got.join('、') : ''}`, 'good');
+      UI.renderTop();
+      after();
+    });
+  },
+  nightChat(id) {
+    if (!State.apOK()) return;
+    UI.spendAP();
+    const first = !G.chattedToday[id];
+    G.chattedToday[id] = true;
+    const gain = first ? 3 : 1;
+    UI.addAff(id, gain);
+    if (id === 'qing' && Story.qingHesitate()) {
+      return UI.dialog(Story.qingTalkLines(), () => { UI.toast(`蘇嵐的好感 +${gain}`, 'good'); UI.checkBond(id, () => UI.renderNight()); });
+    }
+    const line = U.pick(COMPANIONS[id].chat);
+    UI.dialog([[id, line], ['narr', `${COMPANIONS[id].name}的好感 +${gain}${first ? '' : '（今天已經聊過了）'}`]], () => UI.checkBond(id, () => UI.renderNight()));
+  },
+  nightTreat(id) {
+    const def = COMPANIONS[id];
+    const cook = Object.keys(G.recipes).filter(rid => State.canMake(rid));
+    cook.sort((a, b) => {
+      const sa = RECIPE[a].tags.filter(t => def.likes.includes(t)).length, sb = RECIPE[b].tags.filter(t => def.likes.includes(t)).length;
+      return sb - sa || RECIPE[b].tier - RECIPE[a].tier;
+    });
+    const list = cook.map(rid => {
+      const r = RECIPE[rid];
+      const m = r.tags.filter(t => def.likes.includes(t)).length;
+      return `<button class="duel-dish ${m ? 'match' : ''}" data-act="treatDish" data-id="${id}" data-rid="${rid}">${iconImg(rid, 28)}<div class="dn"><b>${r.name}</b><div>${r.tags.map(t => UI.tagChip(t, def.likes.includes(t))).join('')}</div></div><div class="ds">${'★'.repeat(r.tier)}</div></button>`;
+    }).join('');
+    UI.modal(`<h2>請${def.name}吃什麼？</h2><p class="hint">${def.name}愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}。會消耗食材。</p><div class="duel-dishes">${list || '沒有食材可以做菜……'}</div>`, [], { wide: true });
+  },
+  doTreat(id, rid) {
+    if (!State.apOK() || !State.canMake(rid)) return;
+    UI.closeModal();
+    UI.spendAP();
+    State.consume(rid);
+    const def = COMPANIONS[id], r = RECIPE[rid];
+    const m = r.tags.filter(t => def.likes.includes(t)).length;
+    const gain = 3 + m * 4 + r.tier * 2;
+    UI.addAff(id, gain);
+    const react = m >= 2 ? `哇！${r.name}！這是我最喜歡的！` : m === 1 ? `${r.name}……好好吃！謝謝你。` : `${r.name}啊，謝謝招待。`;
+    UI.dialog([[id, react], ['narr', `${def.name}的好感 +${gain}`]], () => UI.checkBond(id, () => UI.renderNight()));
+  },
+  nightTrain(id) {
+    const c = G.companions[id];
+    const btns = Object.keys(ATTRS).map(k => `<button class="chef-card" data-act="trainAttr" data-id="${id}" data-attr="${k}"><div><b>${ATTRS[k]}</b><div class="sub">目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}</div></div></button>`).join('');
+    UI.modal(`<h2>${id === 'player' ? '自修' : '與' + COMPANIONS[id].name + '切磋'}：要練哪一項？</h2><p class="hint">能力 +20~30（不超過個人上限）、經驗 +${Math.round(15 + State.pw(id) * 3)}，消耗體力 12。</p><div class="chef-list">${btns}</div>`, [], {});
+  },
+  doTrain(id, attr) {
+    const c = G.companions[id];
+    if (!State.apOK() || c.stamina < 12) return;
+    UI.closeModal();
+    UI.spendAP();
+    const n = U.randInt(2, 3);
+    c.attr[attr] = Math.min(100, c.attr[attr] + n);
+    c.stamina = Math.max(0, c.stamina - 12);
+    if (id !== 'player') UI.addAff(id, 1);
+    const xp = Math.round(15 + State.pw(id) * 3), lv0 = State.lv(id);
+    const ups = State.gainExp(id, xp);
+    const nsk = Skills.newAt(id, lv0, State.lv(id));
+    UI.toast(`${State.name(id)}的${ATTRS[attr]} +${n * 10}・經驗 +${xp}${ups.length ? `・升到 Lv ${State.lv(id)}！` : ''}${nsk.length ? `・習得技能「${nsk.map(x => x.name).join('、')}」！` : ''}`, 'good');
+    if (id !== 'player') UI.checkBond(id, () => UI.renderNight()); else UI.renderNight();
+  },
+
+  // ---------- 客人頭上的對話氣泡（v7）----------
+  speech: [],
+  syncSpeech() {
+    const wrap = $('#stage-wrap'), cv = $('#scene');
+    if (!wrap || !cv) return;
+    let layer = $('#speech-layer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'speech-layer'; wrap.appendChild(layer); }
+    const mode = Game.phase === 'business' && Sim.speechQ ? 'biz' : Game.phase === 'explore' && typeof Explore !== 'undefined' && Explore.run ? 'ex' : null;
+    if (mode !== UI._speechMode) { UI.speech.forEach(s => s.el.remove()); UI.speech = []; UI._speechMode = mode; }
+    if (!mode) {
+      if (Sim.speechQ) Sim.speechQ.length = 0;
+      if (typeof Explore !== 'undefined' && Explore.speechQ) Explore.speechQ.length = 0;
+      layer.style.display = 'none';
+      return;
+    }
+    const Q = mode === 'biz' ? Sim.speechQ : (Explore.speechQ = Explore.speechQ || []);
+    const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'npc') : t);
+    layer.style.display = '';
+    const W = cv.offsetWidth, H = cv.offsetHeight;
+    layer.style.left = cv.offsetLeft + 'px'; layer.style.top = cv.offsetTop + 'px';
+    layer.style.width = W + 'px'; layer.style.height = H + 'px';
+    layer.style.fontSize = Math.max(10, Math.min(15, W / 34)) + 'px';
+    const now = performance.now();
+    while (Q.length) {
+      const q = Q.shift();
+      const same = UI.speech.find(s => s.m === q.m);
+      if (same) { same.el.textContent = gx(q.text); same.until = now + (q.pri >= 2 ? 3200 : 2600); same.pri = q.pri; same.el.className = 'say' + (q.pri >= 2 ? ' big' : '') + (q.cls ? ' ' + q.cls : ''); continue; }
+      if (UI.speech.length >= 4) {
+        const low = UI.speech.filter(s => s.pri < q.pri).sort((a, b) => a.until - b.until)[0];
+        if (!low) continue;
+        low.el.remove(); UI.speech.splice(UI.speech.indexOf(low), 1);
+      }
+      const el = document.createElement('div');
+      el.className = 'say' + (q.pri >= 2 ? ' big' : '') + (q.cls ? ' ' + q.cls : '');
+      el.textContent = gx(q.text);
+      layer.appendChild(el);
+      UI.speech.push({ m: q.m, el, until: now + (q.pri >= 2 ? 3200 : 2600), pri: q.pri });
+    }
+    UI.speech = UI.speech.filter(s => {
+      const m = s.m;
+      const gone = m.mon ? now - (m.t || 0) > 1600 : ((m.alpha != null && m.alpha <= 0.05) || !Sim.parties.includes(m.party));
+      if (now > s.until || gone) { s.el.remove(); return false; }
+      const f2 = !m.mon && m.x >= SCENE.F2;   // v20：二樓的人只在畫面切到二樓時冒泡泡
+      s.el.style.display = f2 === !!(UI.floor2 && State.has2F()) ? '' : 'none';
+      const x = Math.max(W * 0.1, Math.min(W * 0.9, (m.x - (f2 ? SCENE.F2 : 0)) / 320 * W));
+      const y = (m.y - (m.mon ? 0 : m.bubble ? 33 : 21)) / 180 * H;
+      s.el.style.left = x + 'px'; s.el.style.top = y + 'px';
+      s.el.classList.toggle('fade', s.until - now < 350);
+      return true;
+    });
+  },
+
+  // ---------- 少掌櫃的技能組（v7）----------
+  playerSkills() {
+    const eq = Skills.playerEquip();
+    const slotName = (k) => eq[0] === k ? '主動格' : eq[1] === k ? '被動格' : eq[2] === k ? '自選格' : '';
+    const card = (k) => {
+      const s = PLAYER_SKILLS[k], on = eq.includes(k), can = Skills.pCan(k);
+      const lvOk = State.lv('player') >= (s.lv || 1);
+      const why = !lvOk ? `Lv ${s.lv} 解鎖${s.req ? '・' + Gender.tx(s.reqText) : ''}` : s.req && !s.req() ? Gender.tx(s.reqText) : '';
+      const kindBtn = can && eq[s.kind === 'active' ? 0 : 1] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}">放進${s.kind === 'active' ? '主動' : '被動'}格</button>` : '';
+      const freeBtn = can && eq[0] !== k && eq[1] !== k && eq[2] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}" data-slot="free">放進自選格</button>` : '';
+      return `<div class="chef-card pskill ${on ? 'on' : ''} ${can ? '' : 'lock'}">
+        <div><b>${s.kind === 'active' ? '⚔' : '◆'} ${s.name}</b>${can && typeof Soul !== 'undefined' ? Soul.badge('player', s) : ''}${on ? `<span class="chip g">${slotName(k)}</span>` : can ? '<span class="chip">可換上</span>' : '<span class="chip">🔒</span>'}
+        <div class="sub">${s.desc}</div>${why ? `<div class="sub red">需要：${why}</div>` : ''}<div class="psk-btns">${kindBtn}${freeBtn}${can && typeof Soul !== 'undefined' ? Soul.btn('player', s) : ''}</div></div></div>`;
+    };
+    const keys = Object.keys(PLAYER_SKILLS).filter(k => Skills.pCan(k));   // v23：只列學會的技能
+    const slot = (k, label) => `<div class="psk-slot"><small>${label}</small><b>${k ? PLAYER_SKILLS[k].name : '（空）'}</b></div>`;
+    UI.modal(`<h2>少掌櫃的技能</h2><p class="hint">最多帶 3 個技能：主動、被動、再一格自選。</p>
+      <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
+      <h3>主動技能（自動戰鬥中施放）</h3><div class="chef-list">${keys.filter(k => PLAYER_SKILLS[k].kind === 'active').map(card).join('')}</div>
+      <h3>被動技能</h3><div class="chef-list">${keys.filter(k => PLAYER_SKILLS[k].kind === 'passive').map(card).join('')}</div>`, UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [], { wide: true });
+  },
+  // 依目前階段重畫畫面
+  refreshView() {
+    if (Game.phase === 'night') UI.renderNight();
+    else if (Game.phase === 'prep') UI.renderPrep();
+    else if (Game.phase === 'explore' && Explore.openAreas && !Explore.run) Explore.openAreas();
+    UI.renderTop();
+  },
+
+  // ---------- 劇情分頁 ----------
+  relTag(id) {
+    if (!G || id === 'player') return '';
+    if (G.partner === id) return '<span class="rel love">戀人</span>';
+    if (G.family && G.family[id]) return `<span class="rel fam">${(ROMANCE[id] && ROMANCE[id].famTag) || '家人'}</span>`;
+    if (G.confidant && G.confidant[id]) return '<span class="rel conf">知己</span>';
+    return '';
+  },
+  tabStory() {
+    const card = (q) => {
+      const st = Story.questState(q);
+      const cast = q.cast.map(id => `<img class="pt qcast ${G.companions[id] ? '' : 'unk'}" src="${portraitURL(LOOKS[id], 3)}" alt="" title="${G.companions[id] ? COMPANIONS[id].name : '？？？'}">`).join('');
+      if (st === 'locked') return '';
+      const res = q.result();
+      const label = st === 'done' ? (RESULT_NAME[res] || res) : st === 'fail' ? '未竟' : '進行中';
+      const steps = typeof Veil !== 'undefined' && Veil.on(q) ? Veil.stepsHTML(q, st) : q.steps.filter(s => !s.show || s.show()).map(s => {
+        const d = s.done();
+        return `<li class="${d ? 'ok' : ''}"><i>${d ? '✓' : '○'}</i>${Story.stepText(s)}${!d && s.hint ? `<small>${s.hint}</small>` : ''}</li>`;
+      }).join('');
+      return `<div class="quest ${q.kind} ${st}">
+        <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
+        <div class="sub">${q.desc}</div>
+        <ul class="q-steps">${steps}</ul>
+        ${st === 'done' && q.endText && q.endText[res] ? `<div class="q-end">${q.endText[res]}</div>` : ''}
+      </div>`;
+    };
+    const rels = State.joined().filter(id => id !== 'player').map(id => {
+      const c = G.companions[id];
+      const stage = c.bonds >= 4 ? (UI.relTag(id) || '<span class="rel conf">知己</span>') : `<small>羈絆 ${Math.min(3, c.bonds)}/3</small>`;
+      return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${UI.hearts(c.aff)}${stage}</div>`;
+    }).join('');
+    const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
+    return `<p class="hint">主線影響年底的結局；支線帶來夥伴、寶物與菜譜。</p>
+      <div class="bx-entry"><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><small>已收集 ${typeof Bestiary !== 'undefined' ? Bestiary.killed() : 0}／${typeof Bestiary !== 'undefined' ? Bestiary.ids().length : Object.keys(ENEMIES).length} 種妖物</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}／${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
+      ${typeof Collect !== 'undefined' ? Collect.html() : ''}
+      ${typeof Chronicle !== 'undefined' ? `<details class="ranks-peek"><summary>🏮 年底的客棧評價（五種結局）・目前：${Chronicle.evaluate().rank.name}</summary>${Chronicle.ranksHTML(Chronicle.evaluate())}</details>` : ''}
+      <h3>主線</h3>${QUESTS.filter(q => q.kind === 'main').map(card).join('')}${UI.moreQuests('main')}
+      <h3>支線</h3>${QUESTS.filter(q => q.kind === 'side').map(card).join('')}${UI.moreQuests('side')}
+      <h3>感情線 <small>${G.partner ? `戀人：${COMPANIONS[G.partner].name}` : ''}</small></h3>
+      <div class="rels">${rels}${left}</div>`;
+  },
+
+  // v23：還沒開始的劇情只顯示數量
+  moreQuests(kind) {
+    const n = QUESTS.filter(q => q.kind === kind && Story.questState(q) === 'locked').length;
+    return n ? `<p class="q-more">還有 ${n} 段故事尚未開始……</p>` : '';
+  },
+
+  // ---------- 說明 ----------
+  showHowTo() {
+    UI.modal(`<div class="howto">
+      <h2>遊戲說明</h2>
+      <p>叔父遠行一年，把「雲來客棧」交給了你。十二月初十叔父歸來之前，讓客棧名揚天下吧！</p>
+      <h3>一天</h3>
+      <ul>
+        <li><b>早上</b>：排菜單、採買、排夥計、種田、外出採集、研發新菜、升級客棧。</li>
+        <li><b>營業</b>：客人上門，夥計自動做菜上菜。</li>
+        <li><b>夜晚</b>：和夥伴、住客聊天，或出門夜探祕境。</li>
+      </ul>
+      <h3>夥伴</h3>
+      <ul>
+        <li>夥伴分四系：<b>經營系</b>顧店、<b>表演系</b>上台、<b>戰鬥系</b>夜探、<b>作物系</b>種田採集。</li>
+        <li>品級分<b>布衣、英才、豪傑、傳說</b>。</li>
+        <li>好感越高，越能聽到他們的故事。</li>
+      </ul>
+      <h3>劇情</h3>
+      <ul>
+        <li>主線影響年底的結局；支線帶來夥伴、寶物與菜譜。</li>
+        <li>多和客人、夥伴聊天，留意傳聞。</li>
+      </ul>
+      <h3>夜探</h3>
+      <ul>
+        <li>戰鬥自動進行，頭目蓄力時記得防禦。</li>
+        <li>出門的人當晚不會回復體力。</li>
+      </ul>
+      <h3>結局與成就</h3>
+      <p>一年後叔父歸來，依這一年的經營迎來結局。看過的結局與成就都記在「結局畫廊」。</p>
+    </div>`, [{ text: '知道了', cls: 'primary' }], { wide: true });
+  },
+};

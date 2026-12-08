@@ -1,0 +1,16 @@
+/* v25：多人比武的賽前畫面 */
+.arena-pick .ar-foes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+.arena-pick .ar-foe { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid rgba(200, 120, 90, .45); border-radius: 8px; background: rgba(120, 40, 30, .12); }
+.arena-pick .ar-foe.main { border-color: #d0603a; background: rgba(160, 50, 30, .18); }
+.arena-pick .ar-foe .pt { flex: none; }
+.arena-pick .ar-trait { color: #e0a060; font-size: 12px; margin: 2px 0; }
+.arena-pick .ar-foe .sub { font-size: 12px; opacity: .85; line-height: 1.5; }
+.arena-pick .ar-list { max-height: 38vh; overflow: auto; }
+.arena-pick .ar-card { display: flex; align-items: stretch; gap: 6px; padding: 0; }
+.arena-pick .ar-card .ar-main { flex: 1; display: flex; gap: 8px; align-items: center; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 8px; cursor: pointer; min-width: 0; }
+.arena-pick .ar-card .ar-tools { display: flex; flex-direction: column; gap: 4px; justify-content: center; padding: 6px; }
+.arena-pick .ar-card.on { outline: 2px solid #e0b050; }
+@media (max-width: 760px) {
+  .arena-pick .ar-foes { grid-template-columns: 1fr; }
+  .arena-pick .ar-list { max-height: 34vh; }
+}

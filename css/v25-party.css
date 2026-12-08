@@ -1,0 +1,24 @@
+/* v25 party：冒險隊、古玩童、表演特性 */
+.dv-team { border-style: dashed; }
+.dv-team.empty { opacity: .85; }
+.dv-heads { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
+.dv-head { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.dv-head .pt { width: 24px; height: 24px; border: 1px solid var(--ink); background: #e8ecff; image-rendering: pixelated; }
+.dv-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; }
+.dv-row > span { font-weight: bold; }
+.dv-card.on { outline: 3px solid var(--gold); background: #fff3d8; }
+.dv-odds { margin-top: 8px; padding: 6px 8px; background: #f4efe0; border: 2px solid var(--ink); }
+.kid-modal .kid-say { display: flex; align-items: center; gap: 8px; background: #f3ecff; border: 2px solid #7a5a9a; padding: 6px 8px; }
+.kid-modal .kid-say .pt { width: 36px; height: 36px; image-rendering: pixelated; }
+.kid-item.timed { background: #fff6dc; border-color: var(--gold); }
+.kid-item.sold { opacity: .5; }
+.kid-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 11px; color: #fff; background: #c8502a; border-radius: 2px; }
+.kid-pay { margin-top: 8px; padding: 8px; border: 2px dashed #7a5a9a; background: #faf6ff; }
+.kid-curios { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.kid-sum { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lcard.kid { background: #f3ecff; border-color: #7a5a9a; box-shadow: 0 0 0 2px #c8b0e8; }
+.show-traits { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; }
+.show-trait { padding: 3px 6px; border-left: 3px solid #b0b0b0; background: #f6f2e8; font-size: 12px; }
+.show-trait.on { border-left-color: #d0483a; background: #fff0e8; }
+.show-trait small { display: block; opacity: .8; }
+.rumor.bad { background: #ffeaea; border-color: #c86060; }

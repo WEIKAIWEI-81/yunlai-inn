@@ -1,0 +1,14 @@
+/* v25 balance：法寶 */
+.tb-fabao { cursor: pointer; }
+.fb-chip { display: inline-flex; gap: 2px; }
+.fb-chip i { font-style: normal; display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 12px; border-radius: 4px; background: linear-gradient(#f4dca0, #c89a3c); color: #4a2a08; border: 1px solid #8a6220; box-shadow: 0 0 4px rgba(255, 210, 110, .55); }
+.fb-chip i.lg { background: linear-gradient(#e8d0ff, #9a6ad8); color: #2a0e50; border-color: #5a2ea0; box-shadow: 0 0 5px rgba(190, 140, 255, .7); }
+.fb-list { display: flex; flex-direction: column; gap: 6px; }
+.fb-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid #c89a3c; border-radius: 8px; background: rgba(244, 220, 160, .12); }
+.fb-row.lg { border-color: #9a6ad8; background: rgba(170, 120, 240, .12); }
+.fb-ic { flex: none; width: 32px; height: 32px; line-height: 32px; text-align: center; font-size: 18px; border-radius: 6px; background: linear-gradient(#f4dca0, #c89a3c); color: #4a2a08; border: 1px solid #8a6220; }
+.fb-row.lg .fb-ic { background: linear-gradient(#e8d0ff, #9a6ad8); color: #2a0e50; border-color: #5a2ea0; }
+.fb-row b { display: block; }
+.fb-row em { display: block; font-style: normal; color: #c8862a; font-size: 13px; }
+.fb-row small { display: block; opacity: .75; line-height: 1.5; margin-top: 2px; }
+.fb-night { color: #c8862a; font-weight: normal; }

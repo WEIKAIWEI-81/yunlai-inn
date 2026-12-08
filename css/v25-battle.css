@@ -1,0 +1,16 @@
+/* v25 battle：真氣條、出手順序、回氣藥 */
+.bar.qi i { background: #4a90d8; }
+.ex-pm .ex-qi { display: flex; align-items: center; gap: 4px; }
+.ex-pm .ex-qi small { color: #3a6a9a; }
+.ex-order { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin: 6px 0 2px; font-size: 12px; }
+.ex-order > small { color: var(--ink2, #6a5a40); margin-right: 2px; }
+.ex-order em { font-style: normal; opacity: .4; }
+.ex-order .eo { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 3px; border: 2px solid #8a7a5a; border-radius: 4px; background: #f4ead0; line-height: 1; transition: transform .12s, opacity .12s; }
+.ex-order .eo img.pt { width: 20px; height: 20px; image-rendering: pixelated; border: 0; margin: 0; }
+.ex-order .eo.foe { background: #5a2a2a; color: #ffe0d0; border-color: #3a1616; }
+.ex-order .eo.foe.boss { background: #8a1a1a; border-color: #e0a040; }
+.ex-order .eo.done { opacity: .35; }
+.ex-order .eo.cur { transform: scale(1.18); border-color: #e0a020; box-shadow: 0 0 0 2px rgba(255, 210, 80, .6); z-index: 1; }
+.ex-order .eo i { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 9px; background: #e0a020; color: #fff; border-radius: 6px; padding: 0 2px; }
+.ex-order .eo.last i { background: #6a6a8a; }
+.ex-qipot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; }

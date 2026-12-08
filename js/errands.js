@@ -1,0 +1,354 @@
+// ============================================================
+//  雲來客棧 — v14 支線擴充：六位夥伴的個人支線＋兩條二周目限定支線
+//  （載入順序：… → cookbook → cycle → errands → ui → main）
+// ============================================================
+//  s10 擂台舊約（鐵山）　　s11 花開之時（青苗）　　s12 出師宴（金鈴）
+//  s13 寫給娘的信（阿牛）　s14 老茶館的招牌（孫婆婆）　s15 白狼（墨羽）
+//  s16 食仙的考題（二周目）　s17 輪迴客（二周目：白衣客 → 新夥伴莫回，見 abyss.js）
+// v15：後悔寶物改由行商、踢館、祕境頭目取得，支線獎勵換成銀兩、能力與名聲。
+
+Object.assign(NPCS, {
+  leijiu:   { name: '雷九', look: { skin: '#d8a07a', hair: '#2a2020', style: ['bald', 'beard'], cloth: '#4a4a5a', clothS: '#33333f', accent: '#c03030', pants: '#2a2a30' } },
+  niumom:   { name: '牛大娘', look: { skin: '#e8b890', hair: '#a8a8a8', style: ['bun'], cloth: '#7a6a50', clothS: '#5a4a38', accent: '#c06040', pants: '#4a3a2a' } },
+  wanderer: { name: '白衣客', look: { skin: '#f4e4d8', hair: '#e8e8f0', style: ['long'], cloth: '#f0f0f4', clothS: '#c8c8d8', accent: '#80a0d0', pants: '#a0a0b8' } },
+  shixian:  { name: '雲中食仙', look: CHALLENGERS[11].look },
+});
+
+// 食仙的考題：通過的獎勵
+TOOLS.jadechop = { name: '食仙玉箸', job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 12, speed: 0.1, desc: '廚藝 +8、品質 +12、速度 +10%（雲中食仙的考題獎勵）' };
+
+const ER = {
+  f: (k) => G.dungeon.flags[k],
+  set: (k, v = true) => { G.dungeon.flags[k] = v; },
+  ng: () => typeof Cycle !== 'undefined' && Cycle.ng(),
+  cu: (c) => Object.keys(G.recipes).filter(id => RECIPE[id] && RECIPE[id].cuisine === c).length,
+  cat: (c) => Object.keys(G.recipes).filter(id => RECIPE[id] && RECIPE[id].cat === c).length,
+  lv: (id) => G.companions[id] ? State.lv(id) : 0,
+  // 發獎勵，回傳一句旁白
+  reward(o) {
+    const out = [];
+    if (o.rep) { G.rep += o.rep; out.push(`名聲 +${o.rep}`); }
+    if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { c.attr[k] = Math.min(100, c.attr[k] + n); out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${n}`); } }
+    if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) c.aff = Math.min(100, c.aff + n); }
+    if (o.relic) for (const [id, n] of o.relic) out.push(Regret.give(id, n));
+    if (o.tool) { State.gainTool(o.tool); out.push(`職業道具「${TOOLS[o.tool].name}」`); }
+    if (o.money) { G.money += o.money; out.push(`${o.money} 文`); }
+    return ['narr', `（得到：${out.join('、')}）`];
+  },
+};
+
+// ============================================================
+//  支線定義
+// ============================================================
+QUESTS.push(
+  // ---------- s10 擂台舊約（鐵山） ----------
+  { id: 's10', kind: 'side', name: '擂台舊約', cast: ['shan'], reward: '鐵山的體魄與身法、名聲',
+    teaser: '四月比武之後，會有人寄戰帖來。', desc: '鐵山年輕時是擂台上的常勝將軍，卻在一場比武失手打傷了師弟雷九，從此不再上台。十年後，雷九寄來了一封戰帖。',
+    started: () => !!ER.f('shanLetter'),
+    steps: [
+      { text: '鐵山收到一封戰帖', done: () => !!ER.f('shanLetter') },
+      { text: '鐵山的心結', done: () => Story.bonds('shan') >= 2, hint: '鐵山好感 60 的羈絆事件' },
+      { text: () => `比武（戰鬥系踢館）勝 3 場（${Math.min(3, Skills.arenaWins())}/3）`, done: () => Skills.arenaWins() >= 3, hint: '四、五、七、九、十月的比武' },
+      { text: () => `鐵山練到 Lv 36（目前 Lv ${ER.lv('shan')}）`, done: () => ER.lv('shan') >= 36, hint: '帶鐵山夜間探索、切磋' },
+      { text: '擂台再會', done: () => !!ER.f('shanBout'), hint: '上面都做到之後，雷九會在七月以後上門' },
+    ],
+    result: () => ER.f('shanBout') ? '完成' : null },
+  // ---------- s11 花開之時（青苗） ----------
+  { id: 's11', kind: 'side', name: '花開之時', cast: ['miao'], reward: '青苗的口才、名聲',
+    teaser: '三月，青苗的臉色好像不太好……', desc: '草木精青苗一年要開一次花，開不了花的草木精會慢慢枯萎。她需要田園的靈氣，和一口只在月下湧出的清泉。',
+    started: () => !!ER.f('miaoQuest'),
+    steps: [
+      { text: '青苗說起自己的花期', done: () => !!ER.f('miaoQuest') },
+      { text: () => `田園收成 12 次（${Math.min(12, G.stats.harvests || 0)}/12）`, done: () => (G.stats.harvests || 0) >= 12, hint: '在「田園」分頁種菜、收成' },
+      { text: '帶青苗到桃溪河畔，找到月下清泉', done: () => !!ER.f('miaoWater'), hint: '夜間探索・桃溪河畔，帶青苗同行' },
+      { text: '六月初十前，青苗開花', done: () => !!ER.f('miaoBloom'), hint: '收成和清泉都齊了，隔天早上就會開花' },
+    ],
+    result: () => ER.f('miaoBloom') ? '完成' : (G.day > SD(6, 10) ? '花期已過' : null) },
+  // ---------- s12 出師宴（金鈴） ----------
+  { id: 's12', kind: 'side', name: '出師宴', cast: ['jinling'], reward: '名聲、銀兩',
+    teaser: '公堂對質之後，金鈴似乎有話想說。', desc: '金鈴的廚藝是一位煙水饌老師傅教的。老師傅過世前說過：「等妳能一個人做出一桌煙水饌，就算出師了。」十一月初五，是老師傅的忌日。',
+    started: () => !!ER.f('jlFeast'),
+    steps: [
+      { text: '金鈴想替老師傅辦一場出師宴', done: () => !!ER.f('jlFeast') },
+      { text: () => `學會 5 道煙水饌（${Math.min(5, ER.cu('煙水饌'))}/5）`, done: () => ER.cu('煙水饌') >= 5 || ER.f('jlFeastDone') === 'ok', hint: '研發、住客傳授、書肆、踢館都可能學到煙水饌' },
+      { text: '金鈴的心結', done: () => Story.bonds('jinling') >= 2, hint: '金鈴好感 60 的羈絆事件' },
+      { text: '十一月初五・出師宴', done: () => ER.f('jlFeastDone') === 'ok', hint: '忌日當天，菜和心意都要準備好' },
+    ],
+    result: () => ER.f('jlFeastDone') === 'ok' ? '完成' : ER.f('jlFeastDone') === 'fail' ? '沒能辦成' : null },
+  // ---------- s13 寫給娘的信（阿牛） ----------
+  { id: 's13', kind: 'side', name: '寫給娘的信', cast: ['aniu'], reward: '阿牛的體魄、名聲',
+    teaser: '七月，阿牛想託人寫一封信。', desc: '阿牛不識字。離家三年，他一直想告訴鄉下的娘：自己在鎮上最大的客棧做事，過得很好——好到可以接娘來住幾天。',
+    started: () => !!ER.f('anLetter'),
+    steps: [
+      { text: '阿牛想寫信給娘', done: () => !!ER.f('anLetter') },
+      { text: '阿牛的心事', done: () => Story.bonds('aniu') >= 2, hint: '阿牛好感 60 的羈絆事件' },
+      { text: '客棧升到 3 級「熱鬧酒家」', done: () => G.innLevel >= 3, hint: '讓大娘住得舒服一點' },
+      { text: '中秋或重陽，牛大娘來訪', done: () => !!ER.f('anMom'), hint: '八月初十中秋；錯過的話，九月初九重陽還有一次機會' },
+    ],
+    result: () => ER.f('anMom') ? '完成' : (G.day > SD(9, 9) ? '大娘沒能來' : null) },
+  // ---------- s14 老茶館的招牌（孫婆婆） ----------
+  { id: 's14', kind: 'side', name: '老茶館的招牌', cast: ['sunpo'], reward: '名聲、銀兩',
+    teaser: '重陽回來的那位老客人，心裡還掛著一間老茶館。', desc: '四十年前，孫婆婆的「一壺春」茶館就開在這條街上。茶館收了以後，那塊老招牌下落不明。',
+    started: () => !!G.companions.sunpo,
+    steps: [
+      { text: '孫婆婆加入客棧', done: () => !!G.companions.sunpo },
+      { text: () => `學會 6 道茶酒（${Math.min(6, ER.cat('茶酒'))}/6）`, done: () => ER.cat('茶酒') >= 6 || !!ER.f('spSignHung'), hint: '茶館要有茶單才像樣' },
+      { text: '夜裡帶孫婆婆到桃溪夜市，找回舊招牌', done: () => !!ER.f('spSign'), hint: '夜間探索・桃溪夜市，帶孫婆婆同行' },
+      { text: '把「一壺春」掛回去', done: () => !!ER.f('spSignHung') },
+    ],
+    result: () => ER.f('spSignHung') ? '完成' : null },
+  // ---------- s15 白狼（墨羽） ----------
+  { id: 's15', kind: 'side', name: '白狼', cast: ['moyu'], reward: '墨羽的身法、名聲',
+    teaser: '山中獵戶熟了之後，會說起一頭白色的狼。', desc: '墨羽說，他小時候在荒山上放走過一頭白色的小狼。最近，又有人在古墓附近的林子裡看到了白狼的影子。',
+    started: () => Story.bonds('moyu') >= 1,
+    steps: [
+      { text: '墨羽說起一頭白狼', done: () => Story.bonds('moyu') >= 1 },
+      { text: '在荒山古墓的林子裡，救下受傷的白狼', done: () => !!ER.f('myWolf'), hint: '夜間探索・荒山古墓的「陰森幽林」或「墓園深處」，帶墨羽同行' },
+      { text: '墨羽的心事', done: () => Story.bonds('moyu') >= 2, hint: '墨羽好感 60 的羈絆事件' },
+      { text: '白狼報恩', done: () => !!ER.f('myWolfBack') },
+    ],
+    result: () => ER.f('myWolfBack') ? '完成' : null },
+  // ---------- s16 食仙的考題（二周目） ----------
+  { id: 's16', kind: 'side', name: '食仙的考題', cast: [], ng: true, reward: '食仙玉箸（掌勺道具）、名聲',
+    teaser: '', desc: '雲中食仙寄來一封信：「上一輪的你，菜做得不錯。這一輪，老夫出三道考題，十二月初一親自來嚐。」——上一輪？',
+    started: () => !!ER.f('sxExam'),
+    steps: [
+      { text: '食仙的三道考題', done: () => !!ER.f('sxExam') },
+      { text: '考題一：學會一道二周目才有的新菜', done: () => ER.sxOk(1), hint: '用歸墟海眼或鏡淵的奇材研發（圖鑑上標 🌀 的菜）' },
+      { text: '考題二：學會一道傳說夥伴或新夥伴傳授的菜', done: () => ER.sxOk(2), hint: '思鄉清湯、星落銀河，或二周目新夥伴的羈絆菜' },
+      { text: '考題三：任一道五星菜練到熟練度 100', done: () => ER.sxOk(3), hint: '五星菜多做幾次' },
+      { text: '十二月初一・食仙到訪', done: () => ER.f('sxDone') === 'ok' },
+    ],
+    result: () => ER.f('sxDone') === 'ok' ? '完成' : ER.f('sxDone') === 'fail' ? '沒有通過' : null },
+  // ---------- s17 輪迴客（二周目）：v15 白衣客成為夥伴「莫回」 ----------
+  { id: 's17', kind: 'side', name: '輪迴客', cast: [], ng: true, reward: '鏡中客・莫回（二周目夥伴）、太虛回溯鏡',
+    teaser: '', desc: '一月初九，一位白衣客人坐在角落，笑著對你說：「又見面了。」——可是你從來沒見過他。',
+    started: () => !!ER.f('lhStart'),
+    steps: [
+      { text: '白衣客：「又見面了。」', done: () => !!ER.f('lhStart') },
+      { text: () => `帶回散落的時光碎片（${Math.min(3, ER.shards())}/3）`, done: () => ER.shards() >= 3 || !!G.companions.mohui, hint: '夜間探索・各地區最深的幾層（一個地區最多一片）' },
+      { text: '白衣客說起鏡子的另一半', done: () => (typeof Secrets !== 'undefined' && Secrets.heard('r_jing')) || !!G.companions.mohui, hint: '碎片集齊後的早上，他會在角落等你' },
+      { text: '打倒「千悔之間」的千悔魘', done: () => Story.boss('qianhui') || !!G.companions.mohui, hint: '夜間祕境「鏡淵」第 3 層（名聲 3200 才進得去）。千悔魘每四回合會把時光倒回三回合前' },
+      { text: '邀請白衣客「莫回」加入', done: () => !!G.companions.mohui, hint: '打倒千悔魘的隔天早上，他會住進客棧（要有空房）；晚上找他交談，客棧要是最高級「天下名樓」' },
+    ],
+    result: () => G.companions.mohui ? '加入' : null },
+);
+QUESTS.forEach(q => { QUEST[q.id] = q; });
+
+ER.sxOk = (k) => {
+  if (k === 1) return RECIPES.some(r => G.recipes[r.id] && typeof Cookbook !== 'undefined' && Cookbook.k(r.id) === 'abyss');
+  if (k === 2) return !!(G.recipes.homesoup || G.recipes.starriver || G.recipes.lampcongee || G.recipes.mirrornoodle);
+  if (k === 3) return RECIPES.some(r => r.tier >= 5 && G.recipes[r.id] && (G.recipes[r.id].mastery || 0) >= 100);
+  return false;
+};
+ER.shards = () => Object.keys(G.dungeon.flags).filter(k => /^lhShard_/.test(k)).length;
+const LH_FLOORS = ['q4', 'q5', 'g5', 'g6', 'f4', 'f5', 'y3', 'j3', 'x3', 'h3', 'w3'];
+const LH_AREA = (fid) => Object.keys(DUNGEONS).find(a => DUNGEONS[a].floors.some(f => f.id === fid));
+
+// ============================================================
+//  早上的劇情
+// ============================================================
+STORY_DAYS.push(
+  // —— s10 擂台舊約 ——
+  { id: 'er_shan_letter', day: SD(4, 7), cond: () => !!G.companions.shan,
+    lines: () => [
+      ['narr', '一早，一個跑腿的孩子塞了封信給鐵山，轉身就跑。'],
+      ['shan', '……「十年之約，雲來客棧前院見。雷九」'],
+      ['narr', '鐵山捏著信紙，指節發白。'],
+      ['shan', '少掌櫃，這事跟客棧無關。是俺年輕時欠下的債。'],
+      ['player', '欠了什麼債？'],
+      ['shan', '……一條胳膊。俺在擂台上失手，把師弟的胳膊打斷了。他後來再也拿不起刀。'],
+      ['shan', '這十年，俺一直在等他來討。可俺的拳頭……也已經十年沒上過擂台了。'],
+    ], now: () => ER.set('shanLetter', G.day) },
+  { id: 'er_shan_bout', day: SD(7, 8), cond: () => !!ER.f('shanLetter') && Story.bonds('shan') >= 2 && Skills.arenaWins() >= 3 && ER.lv('shan') >= 36,
+    lines: () => [
+      ['narr', '清晨，客棧前院站著一個獨臂的漢子，袖管空蕩蕩地在風裡晃。'],
+      ['leijiu', '師兄，十年了。'],
+      ['shan', '……師弟。你要討那條胳膊，俺這條給你。'],
+      ['leijiu', '誰要你的胳膊？我是來打擂的！用剩下這隻手，跟你正正經經地打一場。'],
+      ['narr', '兩人在前院擺開架勢。拳風呼呼作響，阿蓮嚇得把鍋鏟都握緊了。'],
+      ['narr', '三十招過後，雷九一拳停在鐵山鼻尖前，鐵山的拳頭也停在雷九胸口。'],
+      ['leijiu', '哈……哈哈哈！平手！師兄，你的拳一點都沒變鈍。'],
+      ['leijiu', '這十年我在碼頭教孩子們打拳，一隻手也教得好好的。我早就不恨你了——我恨的是你躲了十年。'],
+      ['shan', '……師弟。'],
+      ['narr', '那天中午，兩個大男人在後院喝光了一罈酒，抱頭哭得像兩個孩子。'],
+      ER.reward({ attr: [['shan', 'str', 6], ['shan', 'speed', 3]], rep: 80, money: 300, aff: [['shan', 6]] }),
+    ], now: () => ER.set('shanBout', G.day) },
+  // —— s11 花開之時 ——
+  { id: 'er_miao_start', day: SD(3, 1), cond: () => !!G.companions.miao,
+    lines: () => [
+      ['narr', '青苗趴在田埂上，頭頂那片嫩葉軟軟地垂著。'],
+      ['miao', '少掌櫃……我好像，快要開花了。'],
+      ['player', '開花？那是好事吧？'],
+      ['miao', '開得出來才是好事。草木精一年要開一次花，開不出來的話，葉子會一片一片黃掉……'],
+      ['miao', '我需要田裡的靈氣——作物收成得越多越好。還有桃溪河邊，只在月亮底下湧出來的清泉。'],
+      ['miao', '花期最晚到六月初十。過了那天……就來不及了。'],
+    ], now: () => ER.set('miaoQuest', G.day) },
+  { id: 'er_miao_bloom', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !!ER.f('miaoWater') && (G.stats.harvests || 0) >= 12,
+    lines: () => [
+      ['narr', '天剛亮，田園裡飄來一陣淡淡的花香。'],
+      ['narr', '青苗站在田中央，頭頂的嫩葉之間，開出了一朵小小的白花。整片田的菜苗都朝她的方向輕輕彎下了腰。'],
+      ['miao', '開了……真的開了！少掌櫃，你看！'],
+      ['miao', '謝謝你。這朵花，我要記一輩子——草木精的一輩子，可是很長很長的喔。'],
+      ER.reward({ attr: [['miao', 'charm', 5], ['miao', 'cook', 3]], rep: 60, aff: [['miao', 6]] }),
+    ], now: () => ER.set('miaoBloom', G.day) },
+  // —— s12 出師宴 ——
+  { id: 'er_jl_start', day: SD(10, 6), cond: () => !!G.companions.jinling && !!ER.f('m1Trial'),
+    lines: () => [
+      ['narr', '公堂對質的隔天，金鈴一個人坐在後院，手裡攥著一把舊菜刀。'],
+      ['jinling', '這把刀，是教我做菜的老師傅留下的。他是煙水澤人，一輩子只做煙水饌。'],
+      ['jinling', '爹爹只教我怎麼賺錢，是老師傅教我，菜要做給吃的人看，不是做給秤看。'],
+      ['jinling', '他說：「等妳能一個人做出一桌煙水饌，就算出師了。」……可我還沒出師，他就走了。'],
+      ['jinling', '十一月初五是他的忌日。少掌櫃，我想在客棧辦一場出師宴，給他看看。'],
+    ], now: () => ER.set('jlFeast', G.day) },
+  { id: 'er_jl_feast', day: SD(11, 5), until: SD(11, 5), cond: () => !!ER.f('jlFeast'),
+    lines: () => {
+      const ok = ER.cu('煙水饌') >= 5 && Story.bonds('jinling') >= 2;
+      if (!ok) return [
+        ['narr', '十一月初五。金鈴在灶前站了很久，最後只做了一碗陽春麵。'],
+        ['jinling', '……煙水饌我還做不齊。老師傅，再等我一年吧。'],
+        ['narr', '她把麵端到後院的槐樹下，一個人坐到了天黑。'],
+      ];
+      return [
+        ['narr', '十一月初五。後院的槐樹下擺了一張空桌，桌邊多放了一副碗筷。'],
+        ['narr', '金鈴一道一道地上菜：鹽水鴨、大煮乾絲、清燉獅子頭……每一道都切得整整齊齊。'],
+        ['jinling', '老師傅，您嚐嚐。刀工有沒有長進？火候有沒有偷懶？'],
+        ['narr', '一陣風吹過，槐樹葉沙沙作響，像是有人在點頭。'],
+        ['jinling', '……嗯。我出師了。'],
+        ['narr', '那天來吃飯的客人都說，金鈴姑娘做的煙水饌，有種說不出的乾淨味道。'],
+        ER.reward({ rep: 160, money: 600, attr: [['jinling', 'cook', 4]], aff: [['jinling', 8]] }),
+      ];
+    },
+    now: () => ER.set('jlFeastDone', ER.cu('煙水饌') >= 5 && Story.bonds('jinling') >= 2 ? 'ok' : 'fail') },
+  // —— s13 寫給娘的信 ——
+  { id: 'er_an_letter', day: SD(7, 1), cond: () => !!G.companions.aniu,
+    lines: () => [
+      ['narr', '打烊後，阿牛捧著一張皺巴巴的紙走過來，臉漲得通紅。'],
+      ['aniu', '少、少掌櫃，能不能幫俺寫封信？俺不識字……'],
+      ['aniu', '俺想跟娘說，俺在鎮上最大的客棧做事，吃得飽、穿得暖，還有好多朋友。'],
+      ['aniu', '等客棧再體面一點，俺想接娘來住幾天。中秋的時候……她最愛看月亮了。'],
+      ['narr', '你替阿牛寫好了信。他把信紙對著燈看了好幾遍，才小心翼翼地折好。'],
+    ], now: () => ER.set('anLetter', G.day) },
+  ...[SD(8, 10), SD(9, 9)].map((D, i) => ({ id: 'er_an_mom' + i, day: D, until: D,
+    cond: () => !!ER.f('anLetter') && !ER.f('anMom') && Story.bonds('aniu') >= 2 && G.innLevel >= 3,
+    lines: () => [
+      ['narr', `${i ? '重陽' : '中秋'}一早，一個挎著竹籃的老婦人站在客棧門口，仰頭看著招牌。`],
+      ['niumom', '請問……阿牛是在這裡做事嗎？'],
+      ['aniu', '娘！'],
+      ['narr', '阿牛衝出去，一把背起了老婦人，在大堂裡轉了一圈又一圈。'],
+      ['niumom', '放下來、放下來！這麼大個人了……讓掌櫃的笑話。'],
+      ['niumom', '掌櫃的，俺家牛兒笨手笨腳的，給您添麻煩了。這籃雞蛋是自家養的，您別嫌棄。'],
+      ['player', '阿牛是客棧的大功臣，一個人能扛三個人的貨呢。'],
+      ['narr', '那幾天，牛大娘住在最好的客房裡。阿牛每天跑上跑下，笑得合不攏嘴。'],
+      ER.reward({ attr: [['aniu', 'str', 5], ['aniu', 'speed', 3]], rep: 80, aff: [['aniu', 8]] }),
+    ], now: () => ER.set('anMom', G.day) })),
+  // —— s14 老茶館的招牌 ——
+  { id: 'er_sp_hang', cond: () => !!ER.f('spSign') && ER.cat('茶酒') >= 6,
+    lines: () => [
+      ['narr', '一早，夥計們踩著梯子，把一塊斑駁的木招牌掛到了客棧側門上。'],
+      ['narr', '招牌上三個褪了色的大字：「一壺春」。'],
+      ['sunpo', '四十年了……老頭子，你看到了嗎？咱們的茶館，又開張了。'],
+      ['sunpo', '少掌櫃，以後側門這邊就給老婆子泡茶。茶錢算客棧的，招牌算我的，好不好？'],
+      ['narr', '那天起，雲來客棧的側門總飄著茶香。街坊的老人家們又開始在這裡下棋、聊天，一坐就是一下午。'],
+      ER.reward({ rep: 120, money: 500, aff: [['sunpo', 8]] }),
+    ], now: () => ER.set('spSignHung', G.day) },
+  // —— s15 白狼 ——
+  { id: 'er_my_wolfback', cond: () => !!ER.f('myWolf') && Story.bonds('moyu') >= 2,
+    lines: () => [
+      ['narr', '天還沒亮，墨羽就把你搖醒了。'],
+      ['moyu', '你來看。'],
+      ['narr', '客棧門口的石階上，整整齊齊地放著一支千年老參，還帶著山上的露水。遠處的山坡上，一個白色的影子回頭看了你們一眼，就消失在晨霧裡。'],
+      ['moyu', '……那傢伙。小時候我放牠走，牠也是這樣回頭看了一眼。'],
+      ['moyu', '人說狼養不熟。我看，是人自己沒耐心。'],
+      ER.reward({ attr: [['moyu', 'speed', 5], ['moyu', 'str', 3]], rep: 60, aff: [['moyu', 6]] }),
+    ], now: () => ER.set('myWolfBack', G.day) },
+  // —— s16 食仙的考題（二周目） ——
+  { id: 'er_sx_letter', day: SD(1, 10), cond: () => ER.ng(),
+    lines: () => [
+      ['narr', '一隻白鶴落在櫃檯上，嘴裡叼著一封信。'],
+      ['shixian', '「少掌櫃：上一輪的你，菜做得不錯。」'],
+      ['player', '（……上一輪？）'],
+      ['shixian', '「這一輪，老夫出三道考題：一，仙島的仙膳；二，傳說人物親手教的菜；三，一道練到爐火純青的五星菜。」'],
+      ['shixian', '「十二月初一，老夫親自來嚐。」'],
+      ['narr', '白鶴叫了一聲，振翅飛走了。'],
+    ], now: () => ER.set('sxExam', G.day) },
+  { id: 'er_sx_visit', day: SD(12, 1), until: SD(12, 1), cond: () => !!ER.f('sxExam'),
+    lines: () => {
+      const ok = ER.sxOk(1) && ER.sxOk(2) && ER.sxOk(3);
+      if (!ok) return [
+        ['narr', '十二月初一，雲中食仙飄然而至，一一嚐過你端上的菜，搖了搖頭。'],
+        ['shixian', '還差一點。不急，老夫有的是時間——你也有。'],
+      ];
+      return [
+        ['narr', '十二月初一，雲中食仙飄然而至。你端上仙島的仙膳、傳說人物教的菜，還有那道練了不知多少次的五星菜。'],
+        ['shixian', '……嗯。嗯！'],
+        ['shixian', '仙膳有仙氣，故人的菜有人情，五星菜有功夫。三樣都有了，才叫「客似雲來」。'],
+        ['shixian', '這雙玉箸跟了老夫三百年，送你。上一輪沒送出去，這一輪總算送出去了。'],
+        ER.reward({ tool: 'jadechop', rep: 150 }),
+      ];
+    },
+    now: () => ER.set('sxDone', ER.sxOk(1) && ER.sxOk(2) && ER.sxOk(3) ? 'ok' : 'fail') },
+  // —— s17 輪迴客（二周目） ——
+  { id: 'er_lh_start', day: SD(1, 9), cond: () => ER.ng(),
+    lines: () => [
+      ['narr', '客人散去之後，角落裡還坐著一位白衣客，面前的茶已經涼了。'],
+      ['wanderer', '又見面了，少掌櫃。'],
+      ['player', '……我們見過嗎？'],
+      ['wanderer', '見過，也沒見過。上一輪的事，你記得一點點吧？那種「好像在哪裡見過」的感覺。'],
+      ['wanderer', '那是時光留下的碎片。它們散落在各地最深的地方——後山、古墓、狐林，還有那些祕境。'],
+      ['wanderer', '帶三片回來給我。到了十月，我再告訴你我是誰。'],
+    ], now: () => ER.set('lhStart', G.day) },
+  { id: 'er_lh_door', cond: () => !!ER.f('lhStart') && ER.shards() >= 3 && typeof Secrets !== 'undefined' && !Secrets.heard('r_jing'),
+    lines: () => [
+      ['narr', '一早，白衣客又坐在那個角落。你把三片閃著微光的碎片放在他面前。'],
+      ['wanderer', '謝謝。……其實我不是人，是一面鏡子。'],
+      ['wanderer', '很久以前，有個掌櫃一直後悔自己沒能留住某些人、某些事。他對著我許願，想回到過去。'],
+      ['wanderer', '我替他把時光倒了回去，一次、又一次……後來我碎了。我的這一半散落在世上，另一半，掉進了「鏡淵」。'],
+      ['wanderer', '那個掌櫃的悔恨，在鏡淵深處養出了一頭怪物，叫「千悔魘」。它會把時光倒回去——就像我當年做的那樣。'],
+      ['wanderer', '你也回來過一次了，對吧？所以你才看得見我。……幫我把另一半找回來吧。'],
+      ['narr', '（聽到了祕境傳聞：鏡淵）'],
+    ], now: () => { Secrets.hear('r_jing'); } },
+);
+
+// ============================================================
+//  夜間探索的支線事件
+// ============================================================
+Object.assign(EX_EVENTS, {
+  er_miao_spring: { floors: ['river'], weight: 30, flag: 'miaoQuest', noflag: 'miaoWater', with: ['miao'], make: (x) => ({
+    title: '月下清泉', text: '河灣的大石後面，月光照到的地方正汩汩地冒出泉水，水面上浮著一層銀色的霧。青苗的眼睛一下子亮了。',
+    choices: [
+      { text: '讓青苗喝下清泉', fn: () => { x.flag('miaoWater', true); x.exp(15); return '青苗捧起泉水喝了一口，頭頂的葉子刷地挺了起來，泛著一層淡淡的光。「好甜……我覺得，快要開花了！」'; } },
+      { text: '先記下位置', fn: () => '你們在石頭上做了記號。下次再帶她來吧。' },
+    ] }) },
+  er_sp_sign: { floors: ['market'], weight: 30, need: ['sunpo'], with: ['sunpo'], noflag: 'spSign', make: (x) => ({
+    title: '舊貨攤的招牌', text: '夜市角落的舊貨攤上，壓在一堆破鍋爛碗底下的，是一塊斑駁的木板。孫婆婆停下腳步，伸手摸了摸上面的刻痕。',
+    choices: [
+      { text: '問攤主多少錢', fn: () => { x.flag('spSign', true); x.money(-60); return '「這破木頭？給六十文拿走吧。」孫婆婆抱著招牌，一路上都沒說話，只是一直用袖子擦著上面的灰。'; } },
+      { text: '下次再來', fn: () => '孫婆婆看了很久，最後還是放下了。「……下次吧。」' },
+    ] }) },
+  er_my_wolf: { floors: ['g2', 'g3'], weight: 30, with: ['moyu'], noflag: 'myWolf', cond: () => Story.bonds('moyu') >= 1, make: (x) => ({
+    title: '受傷的白狼', text: '林子深處傳來低低的嗚咽。一頭白狼的後腿被捕獸夾夾住，血染紅了一片雪白的毛。墨羽愣住了——牠的耳朵上，有一道小小的缺口。',
+    choices: [
+      { text: '讓墨羽替牠解開捕獸夾、包紮傷口', fn: () => { x.flag('myWolf', true); x.exp(20); x.affTo('moyu', 5); return '墨羽一邊低聲說話，一邊慢慢靠近。白狼齜著牙，卻沒有咬下去。解開夾子後，牠一瘸一拐地走進了黑暗，走之前回頭看了你們一眼。'; } },
+      { text: '別靠近，太危險了', fn: () => '你們退開了。白狼的嗚咽聲，在林子裡迴盪了很久。' },
+    ] }) },
+  er_lh_shard: { floors: LH_FLOORS, weight: 15, flag: 'lhStart', cond: (x) => ER.shards() < 3 && !G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)], make: (x) => ({
+    title: '時光碎片', text: '黑暗中，有一片指甲大小的碎片懸在半空，裡面映著的……竟然是上一輪的客棧。',
+    choices: [
+      { text: '伸手接住碎片', fn: () => { G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)] = G.day; return `碎片落在掌心，冰冰涼涼的。（時光碎片 ${ER.shards()}/3）`; } },
+    ] }) },
+});
+
+// ============================================================
+//  隱晦提示（v10 的 Veil）
+// ============================================================
+Object.assign(SIDE_VEIL, {
+  s10: ['四月比武之後，會有人寄信來。', '他心裡壓著一件舊事，要等你們更熟一些才肯說。', '擂台上的名聲，要靠比武一場一場打出來。', '十年沒上台的拳頭，得先找回力氣。', '一切準備好之後，故人會在夏天上門。'],
+  s11: ['春天來的時候，田裡那位好像沒什麼精神。', '田裡的作物收得越多，靈氣越足。', '月亮底下的河邊，有她要找的東西——帶她一起去。', '花期不等人，夏天之前。'],
+  s12: ['公堂之後，她坐在後院想著一個人。', '一桌像樣的煙水饌，少說也要五道。', '她的心事，要等你們更熟一些才肯說。', '忌日那天，菜和心意都要到。'],
+  s13: ['夏天，他想託你做一件小事。', '他的心事，要等你們更熟一些才肯說。', '客棧要體面一點，娘才住得舒服。', '月圓或登高的日子，會有人來。'],
+  s14: ['老茶館的事，婆婆一提起來就停不下。', '茶館要有茶單才像樣。', '夜市的舊貨攤上，壓著什麼東西——帶婆婆一起去。', '招牌找回來了，掛上去吧。'],
+  s15: ['獵戶說起了一頭白色的狼。', '古墓附近的林子裡，有受傷的嗚咽聲——帶他一起去。', '他的心事，要等你們更熟一些才肯說。', '狼會記得恩情。'],
+  s16: ['一封從天上來的信。', '海的盡頭、鏡子的深處，有人間沒有的食材。', '傳說中的人物，也有拿手菜。', '同一道五星菜，做到閉著眼睛都不會錯。', '十二月初一，他會親自來嚐。'],
+  s17: ['角落裡的白衣客，好像認得你。', '時光的碎片，散落在各地最深的地方。', '碎片湊齊了，他有話要說。', '鏡子的另一半，被一頭會倒轉時光的怪物守著。', '他想留下來——可是要一間配得上他的客棧。'],
+});

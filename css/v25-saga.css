@@ -1,0 +1,6 @@
+/* v25 saga：夜裡上門、與主線有關的客人 */
+.saga-box { margin: 6px 0 10px; }
+.saga-h small { font-weight: normal; opacity: .75; margin-left: 6px; }
+.lcard.saga-guest { border: 1px solid #c8a050; box-shadow: 0 0 0 1px rgba(200,160,80,.25) inset, 0 0 10px rgba(240,200,110,.18); background: linear-gradient(90deg, rgba(200,160,80,.12), transparent 60%); }
+.lcard.saga-guest .pt { outline: 2px solid #e0b860; outline-offset: 1px; border-radius: 4px; }
+.lcard.saga-guest small { color: #e0b860; }

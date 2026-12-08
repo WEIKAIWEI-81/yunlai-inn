@@ -1,0 +1,1132 @@
+// ============================================================
+//  雲來客棧 — 遊戲資料（食材、菜譜、客人、夥計、事件…）
+// ============================================================
+
+const DAYS_PER_MONTH = 10;
+const MONTHS = 12;
+const TOTAL_DAYS = DAYS_PER_MONTH * MONTHS;
+const OPEN_MIN = 8 * 60;    // 辰時開門
+const CLOSE_MIN = 20 * 60;  // 戌時打烊
+
+const TAGS = ['清', '香', '鮮', '辣', '甜', '補', '醇'];
+const TAG_COLORS = { '清': '#5a9a7a', '香': '#b8743a', '鮮': '#3a7ab8', '辣': '#c83a2a', '甜': '#d0607a', '補': '#8a5ab0', '醇': '#9a7a2a' };
+
+const ATTRS = { cook: '廚藝', speed: '身法', charm: '口才', str: '體魄' };
+
+const SEASONS = ['春', '夏', '秋', '冬'];
+
+// ---------------- 食材 ----------------
+// season: 價格倍率 [春,夏,秋,冬]；null 表示該季市集不賣
+const INGREDIENTS = {
+  rice:      { name: '白米',   price: 3 },
+  glutinous: { name: '糯米',   price: 4 },
+  flour:     { name: '麵粉',   price: 3 },
+  veg:       { name: '青菜',   price: 2, season: [1, 0.9, 1, 1.6] },
+  radish:    { name: '蘿蔔',   price: 2, season: [1.1, 1.4, 0.9, 0.7] },
+  lotusroot: { name: '蓮藕',   price: 4, season: [1.3, 0.9, 0.8, 1.2] },
+  bamboo:    { name: '竹筍',   price: 5, season: [0.6, 0.9, 1.3, null] },
+  mushroom:  { name: '香菇',   price: 5, season: [0.9, 1.2, 0.8, 1.1] },
+  tofu:      { name: '豆腐',   price: 3 },
+  egg:       { name: '雞蛋',   price: 3 },
+  pork:      { name: '豬肉',   price: 8 },
+  chicken:   { name: '雞肉',   price: 9 },
+  duck:      { name: '鴨肉',   price: 10 },
+  beef:      { name: '牛肉',   price: 11 },
+  lamb:      { name: '羊肉',   price: 11, season: [1.1, 1.3, 1, 0.85] },
+  ham:       { name: '火腿',   price: 14, season: [1, 1.1, 1, 0.85] },
+  fish:      { name: '鮮魚',   price: 9, season: [1, 0.9, 1, 1.4] },
+  shrimp:    { name: '河蝦',   price: 11, season: [1.1, 0.9, 1, 1.5] },
+  crab:      { name: '螃蟹',   price: 16, season: [1.5, 1.3, 0.75, null] },
+  chili:     { name: '辣椒',   price: 3, season: [1.3, 0.8, 0.8, 1.3] },
+  pepper:    { name: '花椒',   price: 4 },
+  cumin:     { name: '孜然',   price: 5 },
+  vinegar:   { name: '香醋',   price: 3 },
+  sugar:     { name: '糖',     price: 3 },
+  sesame:    { name: '芝麻',   price: 4 },
+  redbean:   { name: '紅豆',   price: 3 },
+  dates:     { name: '紅棗',   price: 5, season: [1.1, 1.2, 0.8, 1] },
+  tea:       { name: '茶葉',   price: 6, season: [0.8, 1, 1.1, 1.3] },
+  wine:      { name: '米酒',   price: 6 },
+  peach:     { name: '仙桃',   price: 8, season: [1.2, 0.7, 1.1, null] },
+  honey:     { name: '野蜂蜜', price: 24, rare: true },
+  lingzhi:   { name: '靈芝',   price: 70, rare: true },
+  lotus:     { name: '雪蓮',   price: 70, rare: true },
+  osmanthus: { name: '月桂花', price: 50, rare: true },
+  firepepper:{ name: '火鳳椒', price: 55, rare: true },
+  spring:    { name: '靈泉水', price: 45, rare: true },
+  ginseng:   { name: '千年人參', price: 80, rare: true },
+  goldcarp:  { name: '金鱗鯉', price: 60, rare: true },
+};
+
+// ---------------- 菜系與菜品種類 ----------------
+const CUISINES = {
+  '家常': { color: '#8a7a5a', region: '鄉下',   desc: '家常小菜，人人吃得慣' },
+  '烈陽饌': { color: '#c83a2a', region: '烈陽嶺',   desc: '麻辣鮮香，一菜一格' },
+  '赤霞饌': { color: '#d8602a', region: '赤霞谷',   desc: '香辣酸爽，臘味一絕' },
+  '南溟饌': { color: '#c89a20', region: '南溟',   desc: '清鮮爽滑，點心燒臘' },
+  '煙水饌': { color: '#4a7ab8', region: '煙水澤',   desc: '刀工精細，清鮮微甜' },
+  '鼎嶽饌': { color: '#8a4a2a', region: '鼎嶽',   desc: '宮廷正宗，湯醇味厚' },
+  '蓬海饌': { color: '#2a8a8a', region: '蓬海',   desc: '湯菜為主，鮮醇甘美' },
+  '雲澤饌': { color: '#3a9a5a', region: '雲澤',   desc: '清鮮脆嫩，酒香入味' },
+  '蒼嶺饌': { color: '#6a6a2a', region: '蒼嶺',   desc: '山珍野味，重油重火' },
+  '沙海饌': { color: '#b0702a', region: '沙海',   desc: '牛羊炙烤，孜然飄香' },
+  '仙膳': { color: '#8a5ab0', region: '仙山',   desc: '仙家珍饈，延年益壽' },
+};
+const CUISINE_ORDER = Object.keys(CUISINES);
+const REGIONAL = ['烈陽饌', '赤霞饌', '南溟饌', '煙水饌', '鼎嶽饌', '蓬海饌', '雲澤饌', '蒼嶺饌', '沙海饌'];
+const DISH_CATS = ['飯麵', '炒菜', '湯羹', '蒸燉', '燒烤', '點心', '甜品', '茶酒'];
+
+// ---------------- 菜譜 ----------------
+// R(id, 名稱, 菜系, 種類, 食材, 售價, 烹飪時間(分), 口味, 階級, 顏色)
+// 注意：研發只看「食材種類」，所以每道菜的食材種類組合都不能重複
+const R = (id, name, cuisine, cat, ing, price, time, tags, tier, color) => ({ id, name, cuisine, cat, ing, price, time, tags, tier, color });
+const RECIPES = [
+  // —— 家常 ——
+  R('noodle',      '陽春麵',     '家常', '飯麵', { flour: 1, veg: 1 }, 16, 10, ['清'], 1, '#f0e0a0'),
+  R('friedrice',   '蛋炒飯',     '家常', '飯麵', { rice: 1, egg: 1 }, 18, 10, ['香'], 1, '#f0d060'),
+  R('greens',      '清炒時蔬',   '家常', '炒菜', { veg: 2 }, 14, 8, ['清'], 1, '#60b050'),
+  R('tea',         '清茶',       '家常', '茶酒', { tea: 1 }, 10, 4, ['清'], 1, '#a0c060'),
+  R('bun',         '鮮肉包',     '家常', '點心', { flour: 1, pork: 1 }, 22, 14, ['香'], 1, '#f4ece0'),
+  R('eggcustard',  '蒸水蛋',     '家常', '蒸燉', { egg: 2 }, 15, 8, ['鮮'], 1, '#f8e080'),
+  R('tofusoup',    '蛋花豆腐羹', '家常', '湯羹', { tofu: 1, egg: 1 }, 22, 10, ['鮮', '清'], 2, '#f0e8b0'),
+  R('warmwine',    '溫米酒',     '家常', '茶酒', { wine: 1 }, 12, 4, ['醇'], 1, '#e8d8a0'),
+  R('ricecake',    '甜米糕',     '家常', '甜品', { rice: 1, sugar: 1 }, 14, 12, ['甜'], 1, '#f8e8f0'),
+  R('vegbun',      '香菇菜包',   '家常', '點心', { flour: 1, mushroom: 1, veg: 1 }, 24, 14, ['香', '清'], 2, '#f0f0e0'),
+  R('friedshrimp', '酥炸河蝦',   '家常', '炒菜', { shrimp: 1, flour: 1 }, 42, 14, ['香', '鮮'], 2, '#f0a040'),
+  R('radishsoup',  '蘿蔔排骨湯', '家常', '湯羹', { radish: 1, pork: 1 }, 30, 20, ['鮮', '補'], 2, '#e8d8b0'),
+  R('datecongee',  '紅棗粥',     '家常', '飯麵', { rice: 1, dates: 1 }, 20, 15, ['甜', '補'], 2, '#e0a0a0'),
+  R('datetea',     '紅棗茶',     '家常', '茶酒', { dates: 1, sugar: 1 }, 16, 6, ['甜', '補'], 2, '#c86050'),
+  // v13 新菜
+  R('mushroomskewer','烤香菇串', '家常', '燒烤', { mushroom: 1 }, 14, 8, ['香'], 1, '#a07040'),
+  R('qingtuan',    '艾草青團',   '家常', '點心', { glutinous: 1, veg: 1, redbean: 1 }, 24, 16, ['清', '甜'], 2, '#6aa050'),
+  R('qiaoguo',     '七夕巧果',   '家常', '點心', { flour: 1, sugar: 1, sesame: 1 }, 22, 14, ['甜', '香'], 2, '#e8c070'),
+  R('chongyangcake','重陽花糕',  '家常', '甜品', { glutinous: 1, dates: 1, sugar: 1 }, 26, 20, ['甜', '補'], 2, '#e8b0a0'),
+  R('labacongee',  '臘八粥',     '家常', '飯麵', { rice: 1, glutinous: 1, redbean: 1, dates: 1 }, 28, 30, ['甜', '補'], 2, '#b06a5a'),
+  R('homesoup',    '思鄉清湯',   '家常', '湯羹', { radish: 1, mushroom: 1, tofu: 1 }, 40, 25, ['清', '鮮'], 3, '#f0ecd8'),
+  // —— 烈陽饌 ——
+  R('mapo',        '麻辣豆腐',   '烈陽饌', '炒菜', { tofu: 1, chili: 1 }, 20, 12, ['辣', '香'], 1, '#d05030'),
+  R('kungpao',     '椒麻雞丁',   '烈陽饌', '炒菜', { chicken: 1, chili: 1, veg: 1 }, 40, 15, ['辣', '香'], 2, '#d06030'),
+  R('spicychicken','辣子雞',     '烈陽饌', '炒菜', { chicken: 1, chili: 2 }, 44, 18, ['辣'], 2, '#c03020'),
+  R('twicepork',   '回鍋肉',     '烈陽饌', '炒菜', { pork: 1, chili: 1, veg: 1 }, 34, 14, ['辣', '香'], 2, '#b05030'),
+  R('dandan',      '擔擔麵',     '烈陽饌', '飯麵', { flour: 1, pork: 1, chili: 1 }, 26, 12, ['辣', '香'], 2, '#d07040'),
+  R('boiledfish',  '水煮魚',     '烈陽饌', '炒菜', { fish: 1, chili: 2 }, 58, 22, ['辣', '鮮'], 3, '#d03020'),
+  R('couplesbeef', '夫妻肺片',   '烈陽饌', '炒菜', { beef: 1, chili: 1, pepper: 1 }, 54, 16, ['辣', '香'], 3, '#a03028'),
+  R('pepperchicken','口水雞',    '烈陽饌', '蒸燉', { chicken: 1, pepper: 1 }, 48, 20, ['辣', '鮮'], 3, '#e0b080'),
+  R('grillfish',   '川味烤魚',   '烈陽饌', '燒烤', { fish: 1, chili: 1, cumin: 1 }, 56, 24, ['辣', '香'], 3, '#c84a2a'),
+  // —— 赤霞饌 ——
+  R('chilipork',   '辣椒炒肉',   '赤霞饌', '炒菜', { pork: 1, chili: 2 }, 30, 12, ['辣', '香'], 2, '#c84a2a'),
+  R('braised',     '紅燒肉',     '赤霞饌', '蒸燉', { pork: 2, sugar: 1 }, 48, 25, ['香', '甜'], 2, '#a03a20'),
+  R('fishhead',    '剁椒魚頭',   '赤霞饌', '蒸燉', { fish: 1, chili: 1, vinegar: 1 }, 62, 24, ['辣', '鮮'], 3, '#d84028'),
+  R('chilibeef',   '小炒黃牛肉', '赤霞饌', '炒菜', { beef: 1, chili: 1, veg: 1 }, 52, 14, ['辣', '香'], 3, '#a84a2a'),
+  R('donganchicken','東安子雞',  '赤霞饌', '炒菜', { chicken: 1, chili: 1, vinegar: 1 }, 48, 18, ['辣', '鮮'], 3, '#e0a060'),
+  R('laweimix',    '臘味合蒸',   '赤霞饌', '蒸燉', { ham: 1, pork: 1 }, 58, 26, ['香', '醇'], 3, '#a04030'),
+  // —— 南溟饌 ——
+  R('steamfish',   '清蒸鮮魚',   '南溟饌', '蒸燉', { fish: 1 }, 36, 18, ['鮮', '清'], 2, '#d8d8c0'),
+  R('redbeansoup', '紅豆沙',     '南溟饌', '甜品', { redbean: 1, sugar: 1 }, 20, 15, ['甜'], 2, '#a04a4a'),
+  R('wonton',      '鮮蝦雲吞',   '南溟饌', '飯麵', { shrimp: 1, flour: 1, pork: 1 }, 52, 18, ['鮮'], 3, '#f8f0e0'),
+  R('hargow',      '水晶蝦餃',   '南溟饌', '點心', { shrimp: 1, flour: 1, bamboo: 1 }, 48, 16, ['鮮'], 3, '#f8f0f0'),
+  R('charsiu',     '蜜汁叉燒',   '南溟饌', '燒烤', { pork: 1, sugar: 1, wine: 1 }, 54, 25, ['香', '甜'], 3, '#c04030'),
+  R('roastduck',   '脆皮燒鴨',   '南溟饌', '燒烤', { duck: 1, sugar: 1 }, 60, 30, ['香', '甜'], 3, '#a05a20'),
+  R('lotusleaf',   '荷葉糯米雞', '南溟饌', '蒸燉', { glutinous: 1, chicken: 1, mushroom: 1 }, 46, 24, ['香', '鮮'], 3, '#80a050'),
+  R('slowsoup',    '老火靚湯',   '南溟饌', '湯羹', { pork: 1, lotusroot: 1, dates: 1 }, 42, 40, ['鮮', '補'], 3, '#d0a070'),
+  R('honeysesame', '蜜汁煎堆',   '南溟饌', '甜品', { honey: 1, glutinous: 1, sesame: 1 }, 64, 16, ['甜', '香'], 3, '#e8b040'),
+  R('honeywings',  '蜜汁烤雞翅', '南溟饌', '燒烤', { chicken: 1, honey: 1 }, 62, 18, ['甜', '香'], 3, '#d88030'),
+  R('mooncake',    '五仁月餅',   '南溟饌', '點心', { flour: 1, sesame: 1, dates: 1, sugar: 1 }, 48, 25, ['甜', '香'], 3, '#d8a050'),
+  // —— 煙水饌 ——
+  R('saltduck',    '鹽水鴨',     '煙水饌', '蒸燉', { duck: 1 }, 38, 25, ['鮮'], 2, '#f0e8d8'),
+  R('sweetfish',   '糖醋魚',     '煙水饌', '炒菜', { fish: 1, sugar: 1 }, 46, 22, ['甜', '鮮'], 2, '#d06040'),
+  R('sugarlotus',  '糯米糖藕',   '煙水饌', '甜品', { lotusroot: 1, glutinous: 1, sugar: 1 }, 34, 30, ['甜'], 2, '#e0a0b0'),
+  R('yangzhou',    '煙水炒飯',   '煙水饌', '飯麵', { rice: 1, egg: 1, shrimp: 1, ham: 1 }, 40, 14, ['香', '鮮'], 3, '#f0d070'),
+  R('lionhead',    '清燉獅子頭', '煙水饌', '蒸燉', { pork: 2, egg: 1, veg: 1 }, 52, 35, ['鮮', '香'], 3, '#d8b090'),
+  R('boiledsilk',  '大煮乾絲',   '煙水饌', '湯羹', { tofu: 1, ham: 1, shrimp: 1 }, 48, 20, ['鮮', '清'], 3, '#f0e0b0'),
+  R('crabbun',     '蟹黃湯包',   '煙水饌', '點心', { crab: 1, flour: 1, pork: 1 }, 96, 22, ['鮮'], 4, '#f8e0b0'),
+  R('osmcake',     '桂花糕',     '煙水饌', '甜品', { osmanthus: 1, flour: 1, sugar: 1 }, 96, 20, ['甜', '香'], 4, '#f8e8a0'),
+  // —— 鼎嶽饌 ——
+  R('jianbing',    '煎餅',       '鼎嶽饌', '飯麵', { flour: 1, egg: 1 }, 16, 8, ['香'], 1, '#e8c070'),
+  R('tofubox',     '鍋塌豆腐',   '鼎嶽饌', '炒菜', { tofu: 1, egg: 1, flour: 1 }, 30, 14, ['香'], 2, '#e8c060'),
+  R('sweetsourpork','糖醋里脊',  '鼎嶽饌', '炒菜', { pork: 1, vinegar: 1, sugar: 1 }, 40, 16, ['甜', '香'], 2, '#d07040'),
+  R('dezhouchicken','德州扒雞',  '鼎嶽饌', '蒸燉', { chicken: 1, sugar: 1 }, 50, 30, ['香'], 3, '#c08040'),
+  R('braisedbeef', '醬牛肉',     '鼎嶽饌', '蒸燉', { beef: 1, wine: 1 }, 50, 35, ['香', '醇'], 3, '#8a3a2a'),
+  R('muttonsoup',  '羊肉湯',     '鼎嶽饌', '湯羹', { lamb: 1, radish: 1 }, 44, 30, ['鮮', '補'], 3, '#f0e8d8'),
+  R('hundredtofu', '百花豆腐',   '鼎嶽饌', '蒸燉', { tofu: 1, shrimp: 1, egg: 1 }, 54, 20, ['鮮', '香'], 3, '#f8e8c0'),
+  R('eightsoup',   '八寶珍湯',   '鼎嶽饌', '湯羹', { mushroom: 1, chicken: 1, shrimp: 1, bamboo: 1 }, 110, 40, ['鮮', '補'], 4, '#e0a050'),
+  // —— 蓬海饌 ——
+  R('porkrice',    '滷肉飯',     '蓬海饌', '飯麵', { rice: 1, pork: 1 }, 28, 14, ['香'], 2, '#8a5030'),
+  R('fishball',    '福州魚丸',   '蓬海饌', '湯羹', { fish: 1, flour: 1 }, 30, 16, ['鮮'], 2, '#f0f0e8'),
+  R('lizhipork',   '荔枝肉',     '蓬海饌', '炒菜', { pork: 1, vinegar: 1 }, 36, 16, ['甜', '香'], 2, '#d84a40'),
+  R('redwinechicken','紅糟雞',   '蓬海饌', '蒸燉', { chicken: 1, wine: 1, dates: 1 }, 54, 28, ['醇', '香'], 3, '#c04a3a'),
+  R('crabcongee',  '海鮮蟹粥',   '蓬海饌', '飯麵', { crab: 1, rice: 1 }, 50, 25, ['鮮'], 3, '#f0c090'),
+  R('fotiaoqiang', '佛跳牆',     '蓬海饌', '湯羹', { chicken: 1, duck: 1, ham: 1, mushroom: 1 }, 260, 60, ['鮮', '補', '醇'], 5, '#b07030'),
+  R('leicha',      '客家擂茶',   '蓬海饌', '茶酒', { tea: 1, sesame: 1, rice: 1 }, 24, 8, ['香', '補'], 2, '#90a860'),
+  R('osmoolong',   '桂花烏龍',   '蓬海饌', '茶酒', { tea: 1, osmanthus: 1 }, 110, 6, ['清', '甜'], 4, '#d8b040'),
+  // —— 雲澤饌 ——
+  R('huangjiu',    '雲澤黃酒',   '雲澤饌', '茶酒', { wine: 1, dates: 1 }, 28, 4, ['醇', '甜'], 2, '#c89040'),
+  R('tangyuan',    '寧波湯圓',   '雲澤饌', '甜品', { glutinous: 1, sesame: 1, sugar: 1 }, 26, 14, ['甜'], 2, '#f8f8f0'),
+  R('teashrimp',   '茶香蝦仁',   '雲澤饌', '炒菜', { shrimp: 1, tea: 1 }, 60, 16, ['鮮', '清'], 3, '#f0c0a0'),
+  R('drunkchicken','醉雞',       '雲澤饌', '蒸燉', { chicken: 1, wine: 1 }, 58, 30, ['醇', '香'], 3, '#f0e0c0'),
+  R('westlakefish','雲澤醋魚',   '雲澤饌', '蒸燉', { fish: 1, vinegar: 1, sugar: 1 }, 54, 22, ['甜', '鮮'], 3, '#c87040'),
+  R('dongpo',      '醉墨燜肉',     '雲澤饌', '蒸燉', { pork: 2, wine: 1 }, 58, 40, ['醇', '香'], 3, '#a03a1a'),
+  R('yanduxian',   '醃篤鮮',     '雲澤饌', '湯羹', { pork: 1, ham: 1, bamboo: 1 }, 58, 40, ['鮮'], 3, '#f0e0c0'),
+  R('beggarchicken','叫化雞',    '雲澤饌', '燒烤', { chicken: 1, mushroom: 1, wine: 1 }, 68, 45, ['香', '醇'], 3, '#a07040'),
+  R('zongzi',      '鹹肉粽',     '雲澤饌', '點心', { glutinous: 1, pork: 1, bamboo: 1 }, 30, 30, ['香'], 2, '#7a9a4a'),
+  R('nuerhong',    '女兒紅',     '雲澤饌', '茶酒', { glutinous: 1, wine: 1, sugar: 1 }, 48, 4, ['醇', '甜'], 3, '#b86a30'),
+  // —— 蒼嶺饌 ——
+  R('bamboopork',  '春筍燒肉',   '蒼嶺饌', '蒸燉', { bamboo: 1, pork: 1 }, 38, 18, ['香', '鮮'], 2, '#c08040'),
+  R('bamboosoup',  '筍菇清湯',   '蒼嶺饌', '湯羹', { bamboo: 1, mushroom: 1 }, 26, 16, ['清', '鮮'], 2, '#d8e0a0'),
+  R('chickensoup', '香菇雞湯',   '蒼嶺饌', '湯羹', { chicken: 1, mushroom: 1 }, 42, 28, ['鮮', '補'], 2, '#e8c070'),
+  R('hairytofu',   '虎皮毛豆腐', '蒼嶺饌', '炒菜', { tofu: 1, chili: 1, veg: 1 }, 30, 14, ['香', '辣'], 2, '#d8b060'),
+  R('hambamboo',   '火腿燉鮮筍', '蒼嶺饌', '蒸燉', { ham: 1, bamboo: 1 }, 52, 30, ['鮮', '醇'], 3, '#e0b080'),
+  R('fishtofu',    '魚頭豆腐煲', '蒼嶺饌', '湯羹', { fish: 1, tofu: 1 }, 44, 30, ['鮮', '補'], 3, '#e8e0d0'),
+  R('yipinguo',    '蒼嶺一品鍋', '蒼嶺饌', '蒸燉', { ham: 1, bamboo: 1, tofu: 1, pork: 1 }, 62, 35, ['鮮', '香'], 3, '#c89060'),
+  // —— 沙海 ——
+  R('naan',        '烤饢',       '沙海饌', '點心', { flour: 1, sesame: 1 }, 14, 10, ['香'], 1, '#d8a050'),
+  R('lambskewer',  '孜然羊肉串', '沙海饌', '燒烤', { lamb: 1, cumin: 1 }, 36, 12, ['香', '辣'], 2, '#a05a30'),
+  R('beefnoodle',  '牛肉拉麵',   '沙海饌', '飯麵', { beef: 1, flour: 1, radish: 1 }, 32, 14, ['鮮'], 2, '#e8d8b0'),
+  R('pilaf',       '手抓飯',     '沙海饌', '飯麵', { rice: 1, lamb: 1, radish: 1 }, 42, 25, ['香'], 2, '#e0b060'),
+  R('cuminbeef',   '孜然牛肉',   '沙海饌', '炒菜', { beef: 1, cumin: 1 }, 52, 14, ['香', '辣'], 3, '#904020'),
+  R('bigplate',    '大盤雞',     '沙海饌', '炒菜', { chicken: 1, chili: 1, flour: 1 }, 58, 25, ['辣', '香'], 3, '#d08030'),
+  R('roastleg',    '烤全羊腿',   '沙海饌', '燒烤', { lamb: 2, cumin: 1, chili: 1 }, 105, 40, ['香', '辣'], 4, '#8a4a20'),
+  R('beefribs',    '炭烤牛肋',   '沙海饌', '燒烤', { beef: 1, cumin: 1, sesame: 1 }, 60, 26, ['香', '辣'], 3, '#8a4020'),
+  // —— 仙膳 ——
+  R('peachwine',   '桃花釀',     '仙膳', '茶酒', { wine: 1, peach: 1 }, 42, 6, ['醇', '甜'], 3, '#f0a0b0'),
+  R('peachcake',   '蜜桃酥',     '仙膳', '點心', { peach: 1, sugar: 1, flour: 1 }, 38, 16, ['甜'], 3, '#f8b8a0'),
+  R('lingzhichicken','靈芝燉雞', '仙膳', '蒸燉', { lingzhi: 1, chicken: 1 }, 160, 45, ['補', '鮮'], 4, '#a04a30'),
+  R('lotussoup',   '雪蓮甜羹',   '仙膳', '甜品', { lotus: 1, sugar: 1 }, 150, 35, ['補', '甜'], 4, '#f0f0ff'),
+  R('moonwine',    '月桂仙釀',   '仙膳', '茶酒', { osmanthus: 1, wine: 1 }, 130, 10, ['醇', '甜'], 4, '#f8e070'),
+  R('phoenixshrimp','火鳳爆蝦',  '仙膳', '炒菜', { firepepper: 1, shrimp: 1 }, 140, 20, ['辣', '鮮'], 4, '#ff6020'),
+  R('springtea',   '靈泉仙茗',   '仙膳', '茶酒', { spring: 1, tea: 1 }, 110, 8, ['清', '補'], 4, '#80d0e0'),
+  R('honeypeach',  '蜜露蟠桃',   '仙膳', '甜品', { honey: 1, peach: 2 }, 120, 15, ['甜', '補'], 4, '#f8a070'),
+  R('springtofu',  '靈泉豆腐',   '仙膳', '蒸燉', { spring: 1, tofu: 1 }, 115, 20, ['清', '鮮'], 4, '#d0f0f8'),
+  R('ginsengchicken','人參燉雞', '仙膳', '湯羹', { ginseng: 1, chicken: 1 }, 175, 50, ['補', '鮮'], 4, '#d8b070'),
+  R('goldcarpsoup','金鯉羹',     '仙膳', '湯羹', { goldcarp: 1, tofu: 1 }, 150, 30, ['鮮', '補'], 4, '#f0c040'),
+  R('dragongate',  '鯉躍龍門',   '仙膳', '炒菜', { goldcarp: 1, sugar: 1, vinegar: 1 }, 180, 30, ['甜', '鮮'], 4, '#f08030'),
+  R('phoenixlamb', '火鳳烤羊',   '仙膳', '燒烤', { firepepper: 1, lamb: 1 }, 165, 35, ['辣', '香'], 4, '#e05020'),
+  R('lotuscongee', '雪蓮八寶粥', '仙膳', '甜品', { lotus: 1, glutinous: 1, dates: 1, redbean: 1 }, 165, 40, ['甜', '補'], 4, '#f0e8f0'),
+  R('starriver',   '星落銀河',   '仙膳', '甜品', { sugar: 1, honey: 1, spring: 1 }, 150, 25, ['甜', '清'], 4, '#c8d0ff'),
+  R('cloudfeast',  '雲霧八珍',   '仙膳', '湯羹', { lingzhi: 1, lotus: 1, spring: 1, mushroom: 1 }, 320, 60, ['補', '鮮', '清'], 5, '#ffe0a0'),
+  R('hundredbirds','百鳥朝鳳',   '仙膳', '蒸燉', { chicken: 1, duck: 1, ginseng: 1, ham: 1 }, 300, 60, ['鮮', '補', '醇'], 5, '#f0b050'),
+  R('peachfeast',  '蟠桃仙宴',   '仙膳', '甜品', { peach: 1, honey: 1, osmanthus: 1, spring: 1 }, 290, 40, ['甜', '補', '清'], 5, '#f8a0a0'),
+];
+const RECIPE = {};
+RECIPES.forEach(r => RECIPE[r.id] = r);
+const START_RECIPES = ['noodle', 'friedrice', 'greens', 'mapo', 'tea', 'bun'];
+
+// ---------------- 客棧等級 ----------------
+// tables: 每張桌的座位數；stone: 升級所需石材
+const INN_LEVELS = [
+  null,
+  { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
+  { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 2, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
+  { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 500,  stone: 20, roomPrice: 60 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 3, plots: 6, cost: 20000, rep: 1500, stone: 40, roomPrice: 80 },
+  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 40000, rep: 3000, stone: 60, roomPrice: 110 },
+  // v20：三周目起才能擴建的第六級；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
+  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 4500, stone: 100, roomPrice: 150, cycle: 3 },
+];
+// v16：店越大要的人手越多——staff：店裡（掌勺、跑堂、櫃檯、雜役）至少要幾個人；waiter／cleaner：這兩個職位最多幾人
+Object.assign(INN_LEVELS[1], { staff: 3, waiter: 3, cleaner: 2 });
+Object.assign(INN_LEVELS[2], { staff: 4, waiter: 3, cleaner: 2 });
+Object.assign(INN_LEVELS[3], { staff: 5, waiter: 4, cleaner: 2 });
+Object.assign(INN_LEVELS[4], { staff: 7, waiter: 5, cleaner: 3 });
+Object.assign(INN_LEVELS[5], { staff: 9, waiter: 6, cleaner: 3 });
+Object.assign(INN_LEVELS[6], { staff: 11, waiter: 7, cleaner: 4 });
+const STAFF_JOBS = ['cook', 'waiter', 'desk', 'cleaner'];
+const STAFF_SHORT = 0.07;   // 每少一個人，大家手腳慢 7%（最多慢 28%）
+// 用石材增建客房（最多兩次）
+const ROOM_BUILDS = [{ cost: 600, stone: 15, lv: 2 }, { cost: 1800, stone: 35, lv: 3 }];
+
+const REP_TITLES = [
+  [0, '無名小店'], [150, '小有名氣'], [500, '鎮上名店'], [1200, '遠近馳名'], [2500, '名動一方'], [5000, '天下第一'],
+];
+
+// ---------------- 裝潢 ----------------
+// lodgeSat：住客滿意度加成
+const DECORS = [
+  { id: 'sign',     name: '新招牌',   cost: 300,   lv: 1, desc: '來客 +10%',            guests: 0.10 },
+  { id: 'plant',    name: '盆景',     cost: 200,   lv: 1, desc: '滿意度 +2',            sat: 2 },
+  { id: 'lantern',  name: '紅燈籠',   cost: 400,   lv: 1, desc: '來客 +5%，滿意度 +1',  guests: 0.05, sat: 1 },
+  { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4 },
+  { id: 'stonelion',name: '石獅子',   cost: 500,   lv: 2, stone: 12, desc: '來客 +8%',          guests: 0.08 },
+  { id: 'painting', name: '山水字畫', cost: 600,   lv: 2, desc: '滿意度 +3',            sat: 3 },
+  { id: 'screen',   name: '花鳥屏風', cost: 900,   lv: 2, desc: '滿意度 +3，富客略增',  sat: 3, rich: 0.1 },
+  { id: 'study',    name: '帳房書齋', cost: 800,   lv: 2, desc: '經營經驗 +15%',        xp: 0.15 },
+  { id: 'shrine',   name: '祖師爺神龕', cost: 2600, lv: 3, desc: '經營經驗 +20%，滿意度 +1', xp: 0.2, sat: 1 },
+  { id: 'storyteller', name: '說書台', cost: 1800, lv: 3, desc: '客人耐心 +30%',        patience: 0.3 },
+  { id: 'vip',      name: '雅座包廂', cost: 3000,  lv: 3, desc: '富客 +30%，住宿 +20%，住客滿意 +4', rich: 0.3, lodge: 0.2, lodgeSat: 4 },
+  { id: 'rockery',  name: '假山庭園', cost: 1500,  lv: 3, stone: 30, desc: '滿意度 +3，住客滿意 +5', sat: 3, lodgeSat: 5 },
+  { id: 'stage',    name: '戲台',     cost: 6500,  lv: 4, stone: 15, desc: '來客 +20%，滿意度 +2', guests: 0.2, sat: 2 },
+  { id: 'hotspring',name: '後院溫泉', cost: 9000,  lv: 4, stone: 40, desc: '房價 +50%，住宿 +20%，住客滿意 +8', roomPrice: 0.5, lodge: 0.2, lodgeSat: 8 },
+  { id: 'goldsign', name: '金字招牌', cost: 16000, lv: 5, desc: '來客 +25%，滿意度 +5', guests: 0.25, sat: 5 },
+];
+const DECOR = {};
+DECORS.forEach(d => DECOR[d.id] = d);
+
+// ---------------- 職業道具 ----------------
+// job：裝備在哪個職位；attr：該職位所有夥計的能力加成；treasure：只能從寶物、探索取得
+const TOOLS = {
+  // —— 掌勺 ——
+  apron:      { name: '錦繡圍裙',   job: 'cook', price: 300,  attr: { cook: 5 }, desc: '廚藝 +5' },
+  steelknife: { name: '精鋼菜刀',   job: 'cook', price: 400,  attr: { cook: 3 }, speed: 0.10, desc: '廚藝 +3、烹飪速度 +10%' },
+  claypot:    { name: '紫砂燉盅',   job: 'cook', price: 500,  cat: { '湯羹': 0.3, '蒸燉': 0.2 }, desc: '湯羹 -30%、蒸燉 -20% 時間' },
+  jadeboard:  { name: '寒玉砧板',   job: 'cook', price: 600,  quality: 5, desc: '料理品質 +5' },
+  jadesteamer:{ name: '青玉蒸籠',   job: 'cook', price: 700,  cat: { '點心': 0.35, '蒸燉': 0.15 }, desc: '點心 -35%、蒸燉 -15% 時間' },
+  ironknife:  { name: '玄鐵菜刀',   job: 'cook', price: 1500, attr: { cook: 6 }, speed: 0.20, desc: '廚藝 +6、烹飪速度 +20%' },
+  firestove:  { name: '風火爐',     job: 'cook', price: 1600, speed: 0.15, cat: { '燒烤': 0.3 }, desc: '速度 +15%、燒烤 -30% 時間' },
+  purplewok:  { name: '紫金鍋',     job: 'cook', price: 1800, quality: 8, cat: { '炒菜': 0.2 }, desc: '品質 +8、炒菜 -20% 時間' },
+  spicebox:   { name: '百味調料盒', job: 'cook', price: 2000, tagBonus: 0.5, desc: '口味對味加成 +50%' },
+  cooknote:   { name: '廚神筆記',   job: 'cook', price: 900,  xp: 0.25, attr: { cook: 2 }, desc: '廚藝 +2；掌勺者經營經驗 +25%' },
+  jadeslip:   { name: '傳功玉簡',   job: 'cook', price: 0, treasure: true, xp: 0.5, quality: 4, desc: '品質 +4；掌勺者經營經驗 +50%' },
+  ladle:      { name: '九轉玲瓏勺', job: 'cook', price: 9999, unique: true, attr: { cook: 10 }, quality: 15, speed: 0.15, desc: '廚藝 +10、品質 +15、速度 +15%' },
+  meteorknife:{ name: '隕鐵菜刀',   job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 6, speed: 0.10, desc: '廚藝 +8、品質 +6、速度 +10%' },
+  tiewok:     { name: '百煉鐵鍋',   job: 'cook', price: 0, unique: true, quality: 8, cat: { '炒菜': 0.25 }, desc: '品質 +8、炒菜 -25% 時間' },
+  firecore:   { name: '赤炎火心爐', job: 'cook', price: 0, unique: true, speed: 0.25, cat: { '燒烤': 0.3, '炒菜': 0.2 }, desc: '速度 +25%、燒烤 -30%、炒菜 -20% 時間' },
+  generalsaber:{ name: '將軍佩刀',  job: 'cook', price: 0, unique: true, attr: { cook: 12 }, speed: 0.20, quality: 5, desc: '廚藝 +12、速度 +20%、品質 +5' },
+  // —— 跑堂 ——
+  clothshoes: { name: '千層布鞋',   job: 'waiter', price: 200,  attr: { speed: 5 }, desc: '身法 +5' },
+  towel:      { name: '雪白汗巾',   job: 'waiter', price: 300,  attr: { charm: 4 }, tip: 0.1, desc: '口才 +4、小費 +10%' },
+  lacquertray:{ name: '漆木托盤',   job: 'waiter', price: 600,  carry: 1, desc: '一次多端 1 道菜' },
+  windboots:  { name: '踏風靴',     job: 'waiter', price: 1300, attr: { speed: 10 }, desc: '身法 +10' },
+  jadetray:   { name: '白玉托盤',   job: 'waiter', price: 1800, carry: 1, attr: { charm: 4 }, desc: '多端 1 道菜、口才 +4' },
+  waiterverse:{ name: '跑堂口訣',   job: 'waiter', price: 600, xp: 0.25, attr: { speed: 2 }, desc: '身法 +2；跑堂者經營經驗 +25%' },
+  cloudboots: { name: '流雲履',     job: 'waiter', price: 0, treasure: true, attr: { speed: 15, str: 5 }, desc: '身法 +15、體魄 +5' },
+  // —— 櫃檯 ——
+  abacus:     { name: '紫檀算盤',   job: 'desk', price: 300,  attr: { charm: 4 }, roomPrice: 0.1, desc: '口才 +4、房價 +10%' },
+  bell:       { name: '迎客銅鈴',   job: 'desk', price: 400,  patience: 0.2, desc: '排隊客人耐心 +20%' },
+  guestbook:  { name: '燙金帳冊',   job: 'desk', price: 700,  lodge: 0.15, desc: '投宿旅客 +15%' },
+  incense:    { name: '沉香爐',     job: 'desk', price: 1500, attr: { charm: 8 }, sat: 2, desc: '口才 +8、滿意度 +2' },
+  jadeseal:   { name: '招財玉印',   job: 'desk', price: 2600, roomPrice: 0.25, tip: 0.1, desc: '房價 +25%、小費 +10%' },
+  oldledger:  { name: '老掌櫃帳本', job: 'desk', price: 800,  xp: 0.3, attr: { charm: 2 }, desc: '口才 +2；櫃檯經營經驗 +30%' },
+  foxbell:    { name: '青丘狐仙鈴', job: 'desk', price: 0, unique: true, attr: { charm: 15 }, lodge: 0.25, lodgeSat: 8, desc: '口才 +15、投宿 +25%、住客滿意 +8' },
+  jadefan:    { name: '玉骨摺扇',   job: 'desk', price: 0, treasure: true, attr: { charm: 12 }, lodgeSat: 5, desc: '口才 +12、住客滿意 +5' },
+  // —— 雜役 ——
+  broom:      { name: '竹掃帚',     job: 'cleaner', price: 150,  attr: { str: 5 }, desc: '體魄 +5' },
+  rag:        { name: '細棉抹布',   job: 'cleaner', price: 250,  clean: 0.25, desc: '收桌速度 +25%' },
+  bucket:     { name: '樟木水桶',   job: 'cleaner', price: 500,  attr: { str: 4 }, room: 0.3, desc: '體魄 +4、打掃客房 +30%' },
+  duster:     { name: '雞毛撢子',   job: 'cleaner', price: 700,  sat: 2, lodgeSat: 2, desc: '店內整潔：滿意度 +2、住客滿意 +2' },
+  pole:       { name: '勤勞扁擔',   job: 'cleaner', price: 500, xp: 0.3, attr: { str: 2 }, desc: '體魄 +2；雜役經營經驗 +30%' },
+  forgehammer: { name: '姜家祖傳鍛鎚', job: 'cleaner', price: 0, unique: true, attr: { str: 10 }, room: 0.4, desc: '體魄 +10、打掃客房 +40%' },
+  dustpearl:  { name: '避塵珠',     job: 'cleaner', price: 0, treasure: true, attr: { str: 8 }, clean: 0.5, room: 0.5, desc: '體魄 +8、收桌與打掃 +50%' },
+  // —— 農活 ——
+  hoe:        { name: '鐵鋤頭',     job: 'farm', price: 300,  grow: 0.2, desc: '作物成長 +20%' },
+  scarecrow:  { name: '稻草人',     job: 'farm', price: 400,  yield: 1, desc: '收成 +1' },
+  gourd:      { name: '竹水瓢',     job: 'farm', price: 500,  grow: 0.15, attr: { str: 3 }, desc: '成長 +15%、體魄 +3' },
+  jadehoe:    { name: '青玉鋤',     job: 'farm', price: 2400, grow: 0.3, yield: 1, desc: '成長 +30%、收成 +1' },
+  spiritsoil: { name: '息壤',       job: 'farm', price: 0, treasure: true, grow: 0.5, desc: '作物成長 +50%' },
+};
+const TOOL_JOBS = ['cook', 'waiter', 'desk', 'cleaner', 'farm'];
+const TOOL_ICON = { cook: 'knife', waiter: 'shoe', desk: 'abacus', cleaner: 'broom', farm: 'hoe' };
+
+// ---------------- 職位 ----------------
+const JOBS = {
+  cook:    { name: '掌勺', attr: 'cook',  stamina: 24, desc: '在灶台做菜' },
+  waiter:  { name: '跑堂', attr: 'speed', stamina: 24, max: 3, desc: '上菜、收桌' },
+  desk:    { name: '櫃檯', attr: 'charm', stamina: 14, max: 1, desc: '招呼排隊客人、辦理住宿' },
+  cleaner: { name: '雜役', attr: 'str',   stamina: 18, max: 2, desc: '擦桌、打掃客房' },
+  farm:    { name: '農活', attr: 'str',   stamina: 16, max: 2, desc: '照顧田園，作物長得更快' },
+  rest:    { name: '休息', attr: null,    stamina: -40, desc: '恢復體力' },
+};
+const JOB_ORDER = ['cook', 'waiter', 'desk', 'cleaner', 'farm', 'rest'];
+
+// ---------------- 角色外觀 ----------------
+// style 可疊加：short long bun twinbuns ponytail topknot hat scholarcap bald foxears flower headband beard sprout
+const LOOKS = {
+  player: { skin: '#f6d3b3', hair: '#2b2230', style: ['topknot'], cloth: '#4a6a8a', clothS: '#38506a', accent: '#c8a050', pants: '#3a2a20' },
+  lian:   { skin: '#f6d3b3', hair: '#3b2a22', style: ['bun', 'flower'], acc: '#f07080', cloth: '#e8dcc0', clothS: '#c8b898', accent: '#b84a3a', pants: '#6a4a3a' },
+  qing:   { skin: '#f3cba8', hair: '#2b2230', style: ['ponytail', 'headband'], acc: '#2a8a7a', cloth: '#5aa08a', clothS: '#3a7a6a', accent: '#e0e0d0', pants: '#2a3a3a' },
+  mo:     { skin: '#f6d3b3', hair: '#2b2230', style: ['scholarcap'], acc: '#3a3a50', cloth: '#e0e0d4', clothS: '#b0b0a8', accent: '#5a6a8a', pants: '#4a4a5a' },
+  miao:   { skin: '#f8e0c0', hair: '#5aa040', style: ['twinbuns', 'sprout'], acc: '#3a8a2a', cloth: '#a8d070', clothS: '#7aa050', accent: '#f0a0b0', pants: '#5a7a3a' },
+  shan:   { skin: '#d39a72', hair: '#3b2a22', style: ['headband', 'beard'], acc: '#8a2a2a', cloth: '#8a5a3a', clothS: '#6a4228', accent: '#c8a050', pants: '#3a2a20' },
+  jiu:    { skin: '#f8e0d0', hair: '#f0eef8', style: ['long', 'foxears'], acc: '#f0eef8', cloth: '#c84a6a', clothS: '#a03a54', accent: '#f0c060', pants: '#7a2a3a' },
+  tie:    { skin: '#f0c8a0', hair: '#5a2a1a', style: ['ponytail', 'headband'], acc: '#e06030', cloth: '#c86a3a', clothS: '#9a4a2a', accent: '#3a3a3a', pants: '#4a3a2a' },
+  xuan:   { skin: '#f6d3b3', hair: '#2b2230', style: ['bun'], acc: '#2b2230', cloth: '#4a6ab0', clothS: '#34508a', accent: '#f0e070', pants: '#2a2a3a' },
+  uncle:  { skin: '#efc39f', hair: '#c8c4bc', style: ['topknot', 'beard'], cloth: '#7a5a3a', clothS: '#5a4028', accent: '#3a2a20', pants: '#3a2a20' },
+  judge:  { skin: '#efc39f', hair: '#e8e4dc', style: ['bald', 'beard'], cloth: '#b8322a', clothS: '#8a2420', accent: '#f0c060', pants: '#3a2a20' },
+};
+
+// ---------------- 夥計 ----------------
+const COMPANIONS = {
+  player: {
+    name: '你', title: '少掌櫃', lv: 1, attr: { cook: 22, speed: 30, charm: 36, str: 30 }, salary: 0, likes: [], spec: { cu: ['家常'], cat: ['飯麵'] },
+    bio: '雲來客棧的少掌櫃，叔父遠行前把整間客棧託付給你。',
+  },
+  lian: {
+    name: '阿蓮', title: '廚娘', lv: 1, attr: { cook: 46, speed: 24, charm: 30, str: 24 }, salary: 60, likes: ['甜', '鮮'], spec: { cu: ['鼎嶽饌'], cat: ['湯羹'] },
+    bio: '客棧的廚娘，出身沒落的御廚世家，刀工了得。說話輕聲細語，一談到料理就停不下來。',
+    chat: ['今天的高湯熬了三個時辰，少掌櫃要不要先嚐一口？', '刀要快，心要靜……這是我爹教我的。', '客人把湯喝乾了，我就覺得今天沒白過。', '少掌櫃，桃花開的時候，我想試試做桃花糕。', '火候差一分，味道就差十分呢。'],
+  },
+  qing: {
+    name: '蘇嵐', title: '劍修', lv: 11, attr: { cook: 12, speed: 48, charm: 30, str: 40 }, salary: 40, likes: ['辣', '香'], spec: { cu: ['烈陽饌'], cat: ['燒烤'] },
+    bio: '青嵐劍派下山歷練的弟子，住店付不出錢，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。',
+    chat: ['跑堂也是修行！今天我又快了半步。', '那個麻辣豆腐……可以再多放點辣嗎？', '師父說劍要穩，可是盤子更難端穩啊！', '要是有人來鬧事，交給我就對了！', '我欠的錢……還剩多少來著？'],
+  },
+  mo: {
+    name: '白墨', title: '書生', lv: 1, attr: { cook: 14, speed: 24, charm: 50, str: 16 }, salary: 70, likes: ['清', '醇'], spec: { cu: ['雲澤饌'], cat: ['茶酒'] },
+    bio: '屢試不第的落榜書生，寫得一手好字，打得一手好算盤。嘴上之乎者也，心腸卻很軟。',
+    chat: ['子曰：食不厭精，膾不厭細。古人誠不我欺。', '今日帳目分毫不差，在下甚是欣慰。', '那位商賈的茶錢……在下替他記上了。', '一壺清茶，一卷閒書，此生足矣。', '掌櫃的，招牌上的字，要不要讓在下重寫？'],
+  },
+  miao: {
+    name: '青苗', title: '草木精', lv: 11, attr: { cook: 20, speed: 32, charm: 40, str: 34 }, salary: 20, likes: ['甜', '清'], farmer: true, spec: { cu: ['蒼嶺饌'], cat: ['甜品'] },
+    bio: '在後院老桃樹下化形的草木精靈，看起來像個孩子，其實已經三百歲了。種什麼長什麼。',
+    chat: ['今天的青菜說它們很開心喔！', '人類為什麼要圍著桌子吃飯呀？', '我在桃樹下睡了三百年，你們好吵……可是好熱鬧。', '辣椒好凶！可是很好吃。', '雨水是甜的，你知道嗎？'],
+  },
+  shan: {
+    name: '鐵山', title: '退隱鏢師', lv: 6, attr: { cook: 30, speed: 20, charm: 20, str: 62 }, salary: 80, likes: ['醇', '香'], spec: { cu: ['沙海饌'], cat: ['蒸燉'] },
+    bio: '走了半輩子鏢的漢子，金盆洗手後想找個地方安頓。力大無窮，粗中有細。',
+    chat: ['當年走鏢，一碗熱酒就是一條命。', '桌子我擦了三遍，連個指印都沒有！', '有人敢在這兒撒野？先問問我這雙拳頭。', '小掌櫃，酒窖裡的米酒是不是又少了？……不是我喝的。', '這日子，比走鏢踏實多了。'],
+  },
+  jiu: {
+    name: '胡九娘', title: '狐仙', lv: 37, attr: { cook: 40, speed: 40, charm: 72, str: 20 }, salary: 150, likes: ['甜', '補'], spec: { cu: ['仙膳'], cat: ['點心'] },
+    bio: '來歷神秘的美艷女子，自稱是遊山玩水的狐仙，對人間的熱鬧情有獨鍾。',
+    chat: ['人間的煙火氣，比仙山上的雲霧香多了。', '小掌櫃，你皺眉的樣子，跟某個人好像。', '那桌客人？我只是對他笑了一下而已。', '五百年了，月亮還是那個月亮。', '給我一壺好酒，我替你招來滿堂客。'],
+  },
+  tie: {
+    name: '姜鐵兒', title: '鑄劍少女', lv: 27, attr: { cook: 28, speed: 30, charm: 26, str: 58 }, salary: 50, likes: ['辣', '香'], spec: { cu: ['赤霞饌'], cat: ['炒菜'] },
+    bio: '鑄劍世家的女兒，為了尋找傳說中的天外隕鐵獨自闖進礦坑，結果被困在地底。掄起大錘比顛勺還順手。',
+    chat: ['少掌櫃，這把菜刀我幫你重新開過鋒了！', '打鐵跟炒菜差不多，都講究火候。', '隕鐵……總有一天，我要親手打出一把神兵。', '這口鍋太薄了，改天我給你打一口新的！', '辣！再辣一點！流汗才痛快！'],
+  },
+  xuan: {
+    name: '玄塵', title: '小道士', lv: 37, attr: { cook: 24, speed: 36, charm: 44, str: 30 }, salary: 40, likes: ['清', '補'], spec: { cu: ['蓬海饌'], cat: ['湯羹'] },
+    bio: '從山上道觀偷溜下山捉妖的小道士，道行不深、膽子不小，在亂葬崗被屍群困了三天三夜。嘴饞，最怕師父的戒尺。',
+    chat: ['師父說，下山不可貪口腹之慾……可是這碗湯真的好香。', '少掌櫃，你印堂發亮，近日必有好事！要不要算一卦？', '畫符最講究心靜，跟熬湯一樣。', '那晚在亂葬崗，要不是你們，我就成了殭屍的宵夜了。', '今天的帳？我用卦算算……啊，算錯了。'],
+  },
+};
+const COMPANION_ORDER = ['player', 'lian', 'qing', 'mo', 'miao', 'shan', 'jiu', 'tie', 'xuan'];
+
+// ---------------- 客人類型 ----------------
+const GUEST_TYPES = {
+  farmer:   { name: '樵夫',   budget: [14, 30],  likes: ['香', '辣'], patience: 85, lodge: 0.0,  weight: 3,   minRep: 0, homes: { '家常': 6, '赤霞饌': 1, '蒼嶺饌': 1 },
+              look: { hair: ['#2b2230', '#3b2a22'], style: [['hat'], ['short']], cloth: ['#8a7a5a', '#6a6a4a'], acc: '#c8a868' } },
+  kid:      { name: '村童',   budget: [8, 20],   likes: ['甜'], patience: 50, lodge: 0.0,  weight: 1.2, minRep: 0, maxParty: 2, homes: { '家常': 1 },
+              look: { hair: ['#2b2230'], style: [['twinbuns'], ['bun']], cloth: ['#e07050', '#5a90c0'], acc: '#2b2230' } },
+  scholar:  { name: '書生',   budget: [18, 45],  likes: ['清', '甜'], patience: 70, lodge: 0.2,  weight: 2.5, minRep: 0, homes: { '雲澤饌': 2, '煙水饌': 2, '蒼嶺饌': 1, '蓬海饌': 1, '家常': 1 },
+              look: { hair: ['#2b2230'], style: [['scholarcap'], ['topknot']], cloth: ['#d8d8cc', '#a8c0d0'], acc: '#3a3a50' } },
+  wanderer: { name: '俠客',   budget: [30, 70],  likes: ['辣', '醇'], patience: 60, lodge: 0.35, weight: 2,   minRep: 0, homes: { '烈陽饌': 2, '赤霞饌': 2, '沙海饌': 2, '鼎嶽饌': 1 },
+              look: { hair: ['#2b2230', '#5a3a28'], style: [['hat'], ['ponytail', 'headband']], cloth: ['#3a3a3a', '#5a3a3a', '#3a4a5a'], acc: '#b8a070' } },
+  taoist:   { name: '道士',   budget: [30, 80],  likes: ['清', '補'], patience: 75, lodge: 0.3,  weight: 1.2, minRep: 100, homes: { '蒼嶺饌': 1, '雲澤饌': 1, '家常': 1, '仙膳': 1 },
+              look: { hair: ['#2b2230', '#c8c4bc'], style: [['bun'], ['bun', 'beard']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230' } },
+  merchant: { name: '商賈',   budget: [50, 130], likes: ['鮮', '醇'], patience: 45, lodge: 0.5,  weight: 1.5, minRep: 150, rich: true, homes: { '南溟饌': 2, '蓬海饌': 2, '煙水饌': 1, '雲澤饌': 1, '沙海饌': 1 },
+              look: { hair: ['#2b2230'], style: [['scholarcap', 'beard'], ['topknot']], cloth: ['#a07a2a', '#7a3a2a'], acc: '#3a2a20' } },
+  lady:     { name: '千金',   budget: [70, 180], likes: ['甜', '鮮'], patience: 40, lodge: 0.4,  weight: 1,   minRep: 400, rich: true, homes: { '煙水饌': 2, '雲澤饌': 2, '南溟饌': 1 },
+              look: { hair: ['#2b2230', '#3b2a22'], style: [['long', 'flower'], ['bun', 'flower']], cloth: ['#e080a0', '#a080c0', '#f0c0c0'], acc: '#f0d060' } },
+  official: { name: '官老爺', budget: [100, 250],likes: ['鮮', '補', '醇'], patience: 35, lodge: 0.6, weight: 0.6, minRep: 1000, rich: true, homes: { '鼎嶽饌': 3, '煙水饌': 2 },
+              look: { hair: ['#2b2230'], style: [['scholarcap', 'beard']], cloth: ['#3a5a8a', '#8a2a2a'], acc: '#1a1a2a' } },
+  traveler: { name: '旅人',   budget: [24, 64],  likes: ['香', '鮮'], patience: 65, lodge: 0.55, weight: 1.6, minRep: 30,
+              look: { hair: ['#2b2230', '#3b2a22', '#5a3a28'], style: [['hat'], ['topknot'], ['short']], cloth: ['#6a5a7a', '#5a6a5a', '#8a6a4a'], acc: '#a08050' } },
+  critic:   { name: '美食家', budget: [80, 200], likes: ['鮮', '香'], patience: 50, lodge: 0.2,  weight: 0.15, minRep: 150, critic: true,
+              look: { hair: ['#9a9490'], style: [['topknot', 'beard']], cloth: ['#4a2a4a'], acc: '#2b2230' } },
+  immortal: { name: '仙客',   budget: [200, 500],likes: ['補', '清'], patience: 60, lodge: 0.3,  weight: 0.15, minRep: 1500, immortal: true, homes: { '仙膳': 1 },
+              look: { hair: ['#f0f0f8'], style: [['long'], ['bun', 'beard']], cloth: ['#e8f0ff'], acc: '#a0c0e0' } },
+};
+const SKIN_TONES = ['#f6d3b3', '#efc39f', '#e3b08a', '#d39a72'];
+
+// ---------------- 田園作物 ----------------
+// seasons: 可種植的季節索引
+// v19：收成量提高；新增雪蓮、火鳳椒（要青苗）與迴光果（二周目，種子只從精英妖物身上掉，長得慢、收得少）
+//   seedItem：種子不用買，要用 G.seeds 裡的種子；slow：農活加成只算一半；fixed：收成不吃體魄與道具加成
+const CROPS = {
+  veg:        { name: '青菜',   seed: 2,  days: 2,  yield: [6, 9], item: 'veg',        seasons: [0, 1, 2] },
+  chili:      { name: '辣椒',   seed: 3,  days: 3,  yield: [6, 9], item: 'chili',      seasons: [1, 2] },
+  mushroom:   { name: '香菇',   seed: 4,  days: 3,  yield: [5, 8], item: 'mushroom',   seasons: [0, 2, 3] },
+  tea:        { name: '茶樹',   seed: 5,  days: 4,  yield: [5, 8], item: 'tea',        seasons: [0, 1] },
+  peach:      { name: '桃樹',   seed: 8,  days: 5,  yield: [5, 8], item: 'peach',      seasons: [0, 1] },
+  lingzhi:    { name: '靈芝',   seed: 45, days: 7,  yield: [2, 3], item: 'lingzhi',    seasons: [0, 1, 2, 3], needFarmer: true },
+  osmanthus:  { name: '月桂',   seed: 40, days: 6,  yield: [2, 3], item: 'osmanthus',  seasons: [2], needFarmer: true },
+  firepepper: { name: '火鳳椒', seed: 45, days: 6,  yield: [1, 2], item: 'firepepper', seasons: [1], needFarmer: true },
+  lotus:      { name: '雪蓮',   seed: 50, days: 8,  yield: [1, 2], item: 'lotus',      seasons: [3], needFarmer: true },
+  huiguang:   { name: '迴光果', seed: 0,  days: 16, yield: [1, 2], item: 'huiguang',   seasons: [0, 1, 2, 3], seedItem: 'huiguang', slow: true, fixed: true, ng: true },
+};
+// v19：自家種的食材收成後「新鮮」幾天：用到新鮮食材的菜售價 +25%、品質 +8，料理踢館每道 +12 分
+const FARM = {
+  freshDays: 5, freshPrice: 1.25, freshQ: 8, freshDuel: 12,
+  seedName: { huiguang: '迴光果種子' },
+  seedDrop: { elite: 0.25, jing: 0.35 },   // 二周目：精英妖物掉迴光果種子（鏡淵的精英機率較高）；頭目不掉
+  eliteSpawn: { ng: 0.05, jing: 0.10 },    // 二周目：祕境裡遇到的妖物有這個機率是「★精英」（一周目只有寶箱怪和劇情戰才有精英）
+};
+
+// ---------------- 外出探索 ----------------
+// loot: [食材, 最少, 最多, 機率]
+const LOCATIONS = [
+  { id: 'bamboo', name: '後山竹林', days: 1, req: 0,  month: 1, desc: '鎮後的竹林，春筍與香菇遍地。',
+    loot: [['bamboo', 2, 4, 1], ['mushroom', 1, 3, 0.8], ['honey', 1, 1, 0.2]] },
+  { id: 'creek',  name: '桃溪下游', days: 1, req: 0,  month: 1, desc: '清澈的溪流，魚蝦肥美。',
+    loot: [['fish', 2, 4, 1], ['shrimp', 1, 3, 0.8], ['spring', 1, 1, 0.12]] },
+  { id: 'mist',   name: '雲霧嶺',   days: 2, req: 35, month: 2, desc: '終年雲霧繚繞的山嶺，傳說有靈芝。',
+    loot: [['lingzhi', 1, 2, 0.5], ['honey', 1, 2, 0.5], ['osmanthus', 1, 1, 0.25]], tools: ['steelknife', 'jadeboard', 'towel', 'bell'], toolChance: 0.18 },
+  { id: 'fire',   name: '赤焰谷',   days: 3, req: 45, month: 4, desc: '熾熱的峽谷，只長得出火鳳椒。',
+    loot: [['firepepper', 1, 3, 0.65], ['chili', 3, 6, 1]], tools: ['firestove', 'ironknife', 'windboots'], toolChance: 0.18 },
+  { id: 'snow',   name: '雪頂峰',   days: 3, req: 50, month: 7, desc: '高聳入雲的雪峰，雪蓮與靈泉的故鄉。',
+    loot: [['lotus', 1, 2, 0.6], ['spring', 1, 2, 0.5]], tools: ['jadesteamer', 'purplewok', 'incense', 'dustpearl'], toolChance: 0.2 },
+  { id: 'cave',   name: '仙人洞府', days: 4, req: 60, month: 1, repReq: 1200, desc: '古仙人隱居之所，奇珍異寶無數。',
+    loot: [['lingzhi', 1, 2, 0.6], ['lotus', 1, 2, 0.6], ['osmanthus', 1, 2, 0.6], ['spring', 1, 3, 0.7]], tools: ['spicebox', 'cloudboots', 'jadefan', 'spiritsoil'], toolChance: 0.3 },
+];
+
+// ---------------- 節慶 ----------------
+const FESTIVALS = {
+  '1-5':  { name: '元宵節',   mult: 1.6, likes: ['甜'] },
+  '3-3':  { name: '上巳踏青', mult: 1.3, likes: ['清'] },
+  '5-5':  { name: '端午節',   mult: 1.6, likes: ['香'] },
+  '7-7':  { name: '七夕',     mult: 1.5, likes: ['甜'] },
+  '8-10': { name: '中秋節',   mult: 1.8, likes: ['甜', '醇'] },
+  '9-9':  { name: '重陽節',   mult: 1.4, likes: ['醇', '補'] },
+  '12-8': { name: '臘八節',   mult: 1.4, likes: ['補'] },
+};
+const SEASON_LIKES = [['清'], ['清', '甜'], ['香'], ['補', '辣', '醇']];
+
+const WEATHERS = {
+  sunny:  { name: '晴', mult: 1.05, lodge: 0 },
+  cloudy: { name: '陰', mult: 1.0,  lodge: 0 },
+  rain:   { name: '雨', mult: 0.8,  lodge: 0.15 },
+  snow:   { name: '雪', mult: 0.75, lodge: 0.2 },
+};
+const WEATHER_TABLE = [
+  [['sunny', 50], ['cloudy', 30], ['rain', 20]],
+  [['sunny', 55], ['cloudy', 15], ['rain', 30]],
+  [['sunny', 60], ['cloudy', 30], ['rain', 10]],
+  [['sunny', 40], ['cloudy', 30], ['snow', 30]],
+];
+
+// ---------------- 踢館挑戰者 ----------------
+const CHALLENGERS = [
+  { name: '王麻子', title: '路邊攤霸主', power: 44, look: { skin: '#e3b08a', hair: '#2b2230', style: ['headband'], acc: '#e0e0d0', cloth: '#8a7a5a', clothS: '#6a5a3a', accent: '#3a2a20', pants: '#3a2a20' },
+    intro: '聽說這兒換了個毛頭小子當家？讓我王麻子來試試你們的斤兩！', winLine: '哼……算你們有兩下子。這張方子送你們！', loseLine: '哈！回去再練個十年吧！',
+    reward: { recipe: 'porkrice', money: 100, rep: 30 } },
+  { name: '甜姑', title: '糖水鋪老闆娘', power: 58, look: { skin: '#f6d3b3', hair: '#5a3a28', style: ['bun', 'flower'], acc: '#f0a0c0', cloth: '#f0b0c0', clothS: '#d090a0', accent: '#ffffff', pants: '#a06070' },
+    intro: '甜的才是人間至味！你們的菜，甜得過我的糖水嗎？', winLine: '哎呀，輸得心服口服～', loseLine: '嘻嘻，下次多放點糖吧！',
+    reward: { recipe: 'redbeansoup', money: 150, rep: 35 } },
+  { name: '鐵鍋李', title: '煙水炒鍋王', power: 72, look: { skin: '#d39a72', hair: '#2b2230', style: ['short'], cloth: '#3a3a3a', clothS: '#2a2a2a', accent: '#c83a2a', pants: '#2a2a2a' },
+    intro: '一口鐵鍋闖江湖，今日特來討教！', winLine: '好火候！李某佩服。', loseLine: '鍋氣不足，火候不夠！',
+    reward: { recipe: 'kungpao', money: 200, rep: 40, tool: 'steelknife' } },
+  { name: '醉仙翁', title: '酒中老饕', power: 82, look: { skin: '#efc39f', hair: '#e8e4dc', style: ['bun', 'beard'], cloth: '#7a6a9a', clothS: '#5a4a7a', accent: '#c8a050', pants: '#3a2a3a' },
+    intro: '嗝……老夫走遍天下酒樓，今日來嚐嚐你們的手藝……', winLine: '妙哉！此菜當浮一大白！', loseLine: '平平無奇，平平無奇……嗝。',
+    reward: { recipe: 'nuerhong', money: 250, rep: 45 } },
+  { name: '辣妹子', title: '炎嶺火鍋傳人', power: 92, look: { skin: '#f3cba8', hair: '#2b2230', style: ['twinbuns'], cloth: '#c83a2a', clothS: '#a02a1a', accent: '#f0c060', pants: '#3a2a20' },
+    intro: '不辣不歡！你們敢跟我比辣嗎？', winLine: '夠勁！姑奶奶服了！', loseLine: '就這？一點都不夠辣！',
+    reward: { recipe: 'boiledfish', money: 300, rep: 50 } },
+  { name: '慧明禪師', title: '素齋大師', power: 98, look: { skin: '#efc39f', hair: '#efc39f', style: ['bald'], cloth: '#d8a040', clothS: '#b88030', accent: '#8a2a2a', pants: '#5a3a20' },
+    intro: '阿彌陀佛。貧僧聽聞施主廚藝不凡，特來切磋。', winLine: '善哉，施主心誠，菜亦誠。', loseLine: '施主心浮氣躁，菜亦浮躁。',
+    reward: { recipe: 'bamboosoup', money: 300, rep: 55, tool: 'jadeboard' } },
+  { name: '海老大', title: '東海船家', power: 112, look: { skin: '#d39a72', hair: '#3b2a22', style: ['headband', 'beard'], acc: '#3a6aa0', cloth: '#3a6aa0', clothS: '#2a4a80', accent: '#f0f0f0', pants: '#2a3a5a' },
+    intro: '哈哈哈！海裡的鮮，你們山裡人懂嗎？', winLine: '好！這鮮味連東海都比不上！', loseLine: '鮮味不夠，回家多吃點魚吧！',
+    reward: { recipe: 'teashrimp', money: 400, rep: 60 } },
+  { name: '御膳房總管', title: '宮廷御廚', power: 118, look: { skin: '#f6d3b3', hair: '#9a9490', style: ['scholarcap'], acc: '#8a2a2a', cloth: '#d0a030', clothS: '#a88020', accent: '#8a2a2a', pants: '#5a3a20' },
+    intro: '咱家奉命微服尋訪民間名廚，你們可別讓咱家失望。', winLine: '民間竟有如此手藝……咱家記下了。', loseLine: '粗茶淡飯，難登大雅之堂。',
+    reward: { recipe: 'eightsoup', money: 500, rep: 70, tool: 'purplewok' } },
+  { name: '月下狐娘', title: '妖市名廚', power: 132, look: { skin: '#f8e0d0', hair: '#e0a040', style: ['long', 'foxears'], acc: '#e0a040', cloth: '#5a3a8a', clothS: '#3a2a6a', accent: '#f0c060', pants: '#3a2a4a' },
+    intro: '人間的廚子？呵呵，讓妖市的手藝給你們開開眼。', winLine: '人類……真有意思。', loseLine: '果然，人類的舌頭太遲鈍了。',
+    reward: { recipe: 'osmcake', money: 500, rep: 80 } },
+  { name: '血手廚魔', title: '魔教御廚', power: 142, look: { skin: '#e8d0c8', hair: '#8a1a1a', style: ['long', 'headband'], acc: '#1a1a1a', cloth: '#2a1a2a', clothS: '#1a0a1a', accent: '#c82a2a', pants: '#1a1a1a' },
+    intro: '本座的菜，吃過的人都說好——因為說不好的都回不去了。', winLine: '……本座竟會輸？有趣，有趣！', loseLine: '螻蟻終究是螻蟻。',
+    reward: { recipe: 'phoenixshrimp', money: 700, rep: 90, tool: 'firestove' } },
+  { name: '天廚子', title: '天下第二名廚', power: 135, look: { skin: '#efc39f', hair: '#2b2230', style: ['topknot'], cloth: '#f0f0f0', clothS: '#c8c8c8', accent: '#3a3a3a', pants: '#3a3a3a' },
+    intro: '天下第一名廚的位子空了許久。今日，我來看看你們夠不夠格。', winLine: '後生可畏……天下第一，或許不遠了。', loseLine: '還差得遠。',
+    reward: { recipe: 'lotussoup', money: 900, rep: 110, tool: 'spicebox' } },
+  { name: '雲中食仙', title: '傳說中的食仙', power: 150, look: { skin: '#f8f0e8', hair: '#f0f0f8', style: ['long', 'beard'], cloth: '#e8f0ff', clothS: '#b8c8e0', accent: '#a0c0e0', pants: '#8a9ab0' },
+    intro: '一年前，有人託我來看看這間客棧。……讓我嚐嚐，你們這一年的心血。', winLine: '好！好！好一個「客似雲來」！', loseLine: '尚欠火候，但心意，我收到了。',
+    reward: { recipe: 'cloudfeast', money: 1500, rep: 200, tool: 'ladle' } },
+];
+const DUEL_JUDGE_LINES = ['評審：「此輪主題——', '評審：「第二輪，請以', '評審：「最後一輪！主題是'];
+
+// ---------------- 營業中隨機事件 ----------------
+// 回傳 { title, text, who, choices:[{text, req?, fn}] }，fn 回傳結果文字
+const BUSINESS_EVENTS = [
+  {
+    id: 'drunk', weight: 3,
+    make: (ctx) => ({
+      title: '醉漢鬧事', who: null,
+      text: '一個喝得醉醺醺的大漢拍桌叫罵，嚇得鄰桌客人坐立難安。',
+      choices: [
+        { text: '請力氣大的夥計「請」他出去', req: () => ctx.bestFloor('str') >= 45, reqText: '需要在場夥計體魄 ≥ 45',
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(4); return `${w}一把拎起醉漢，客客氣氣地把他「送」出了門。客人們紛紛叫好！（名聲 +4）`; } },
+        { text: '送上一碗醒酒湯（-15 文）', fn: () => { ctx.money(-15); return '醉漢喝了湯，迷迷糊糊地睡著了。總算安靜下來。'; } },
+        { text: '不理他', fn: () => { ctx.allSat(-10); return '醉漢鬧了好一陣子才走，在場客人都有些掃興。（在座客人滿意度 -10）'; } },
+      ],
+    }),
+  },
+  {
+    id: 'peddler', weight: 2,
+    make: (ctx) => {
+      const rares = ['honey', 'lingzhi', 'lotus', 'osmanthus', 'firepepper', 'spring'];
+      const id = rares[Math.floor(Math.random() * rares.length)];
+      const n = 2, cost = Math.round(INGREDIENTS[id].price * 1.1) * n;
+      return {
+        title: '行腳商人', text: `一位風塵僕僕的行腳商人掀開包袱：「客官，上好的${INGREDIENTS[id].name}，兩份只要 ${cost} 文！」`,
+        choices: [
+          { text: `買下（-${cost} 文）`, req: () => ctx.G.money >= cost, reqText: '銀兩不足',
+            fn: () => { ctx.money(-cost); ctx.G.stock[id] = (ctx.G.stock[id] || 0) + n; return `買到了 ${INGREDIENTS[id].name} ×${n}。`; } },
+          { text: '婉拒', fn: () => '商人聳聳肩，往下一家去了。' },
+        ],
+      };
+    },
+  },
+  {
+    id: 'storyteller', weight: 2,
+    make: (ctx) => ({
+      title: '說書先生', text: '一位說書先生走進門來：「掌櫃的，讓老朽在此說上一段，只收三十文茶錢，保管客人聽得捨不得走。」',
+      choices: [
+        { text: '請他說書（-30 文）', req: () => ctx.G.money >= 30, reqText: '銀兩不足',
+          fn: () => { ctx.money(-30); ctx.boost(); return '醒木一拍，滿堂喝彩！今天剩下的時間客人更多、也更有耐心了。'; } },
+        { text: '小店地方小，下次吧', fn: () => '說書先生拱拱手離開了。' },
+      ],
+    }),
+  },
+  {
+    id: 'special', weight: 2,
+    make: (ctx) => {
+      const tag = TAGS[Math.floor(Math.random() * TAGS.length)];
+      const r = ctx.findCookable(tag);
+      return {
+        title: '特別點單', text: `一位客人招手：「有沒有什麼${tag}味的菜？菜單上的我都吃膩了。」`,
+        choices: [
+          { text: r ? `破例做一道「${r.name}」` : '破例做一道（沒有合適的菜或食材）', req: () => !!r, reqText: `需要會做且有食材的「${tag}」味菜`,
+            fn: () => { ctx.consume(r); ctx.rep(6); ctx.money(r.price); return `客人吃得眉開眼笑：「這才叫用心！」（+${r.price} 文，名聲 +6）`; } },
+          { text: '抱歉，只供應菜單上的菜', fn: () => { ctx.rep(-1); return '客人有點失望。（名聲 -1）'; } },
+        ],
+      };
+    },
+  },
+  {
+    id: 'cat', weight: 1.5,
+    cond: (ctx) => (ctx.G.stock.fish || 0) + (ctx.G.stock.pork || 0) + (ctx.G.stock.chicken || 0) > 0,
+    make: (ctx) => ({
+      title: '野貓偷食', text: '一隻花貓竄進廚房，叼起一塊肉就往外跑！',
+      choices: [
+        { text: '派腳程快的夥計去追', req: () => ctx.bestFloor('speed') >= 42, reqText: '需要在場夥計身法 ≥ 42',
+          fn: () => { const w = ctx.bestFloorWorker('speed'); return `${w}一個箭步追了出去，把肉搶了回來，還順手摸了摸貓。`; } },
+        { text: '算了，隨牠去吧', fn: () => { const lost = ctx.loseMeat(); return `被叼走了 ${lost}。`; } },
+      ],
+    }),
+  },
+  {
+    id: 'critic', weight: 1, cond: (ctx) => ctx.G.rep >= 100,
+    make: (ctx) => ({
+      title: '神秘客人', text: '櫃檯低聲提醒：「掌櫃的，聽說今天有位美食家微服出巡，可能會來咱們店裡……」',
+      choices: [{ text: '大家打起精神！', fn: () => { ctx.spawnCritic(); return '美食家的評價影響很大，可要好好招待。'; } }],
+    }),
+  },
+  {
+    id: 'brawl', weight: 1.5,
+    make: (ctx) => ({
+      title: '江湖恩怨', text: '兩名俠客一言不合，拔劍就要在店裡動手！',
+      choices: [
+        { text: '上前好言勸解', req: () => ctx.bestFloor('charm') >= 45, reqText: '需要在場夥計口才 ≥ 45',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(5); return `${w}三言兩語化解了恩怨，兩人還坐下來喝了一杯。（名聲 +5）`; } },
+        { text: '以武服人', req: () => ctx.bestFloor('str') >= 55, reqText: '需要在場夥計體魄 ≥ 55',
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(3); return `${w}徒手奪下兩人的劍，眾人看得目瞪口呆。（名聲 +3）`; } },
+        { text: '躲到櫃檯後面', fn: () => { ctx.rep(-4); ctx.dirtyAll(); return '兩人打翻了好幾張桌子才離去……（名聲 -4，桌子全髒了）'; } },
+      ],
+    }),
+  },
+  {
+    id: 'regular', weight: 1.5, cond: (ctx) => ctx.G.rep >= 50,
+    make: (ctx) => ({
+      title: '熟客捧場', text: '隔壁布莊的劉掌櫃帶著一群朋友來捧場：「這家我常來，菜好人好！」',
+      choices: [{ text: '多謝捧場！', fn: () => { ctx.rep(3); ctx.spawnParty(3); return '劉掌櫃替小店美言了幾句。（名聲 +3）'; } }],
+    }),
+  },
+  {
+    id: 'thief', weight: 1,
+    make: (ctx) => ({
+      title: '可疑人影', text: '有個賊眉鼠眼的傢伙在櫃檯附近晃來晃去……',
+      choices: [
+        { text: '讓夥計盯緊他', req: () => ctx.bestFloor('speed') >= 50 || ctx.hasDesk(), reqText: '需要櫃檯有人，或在場夥計身法 ≥ 50',
+          fn: () => '那人見有人盯著，悻悻地走了。' },
+        { text: '應該是我多心了', fn: () => { const n = Math.min(ctx.G.money, Math.round(ctx.G.money * 0.05) + 10); ctx.money(-n); return `打烊時發現錢匣少了 ${n} 文……`; } },
+      ],
+    }),
+  },
+];
+
+// ---------------- 劇情事件 ----------------
+// 對話格式： [說話者id, 文字]；說話者可為 companion id、'uncle'、'narr'（旁白）、或 {name, look}
+const STORY = {
+  prologue: [
+    ['narr', '桃溪鎮，一座依山傍水的小鎮。鎮口那間有些年頭的「雲來客棧」，是你從小長大的地方。'],
+    ['uncle', '{P}，叔父要出一趟遠門。'],
+    ['player', '出遠門？去哪兒？'],
+    ['uncle', '去見一位故人，順便……了結一段舊事。這一走，少說也要一年。'],
+    ['uncle', '客棧就交給你了。這一年裡，若你能讓雲來客棧名揚四方——'],
+    ['uncle', '等我回來，這塊招牌就是你的。'],
+    ['uncle', '阿蓮會幫你掌勺。櫃子裡還有五百文，省著點用。'],
+    ['narr', '叔父背起行囊走了。留下你、一間冷清的客棧，和一塊寫著「客似雲來」的舊匾額。'],
+    ['lian', '少掌櫃……別擔心，灶上的事交給阿蓮。'],
+    ['narr', '就在這時，門口傳來一陣吵嚷——'],
+    ['qing', '什麼？住一晚要三十文？我、我身上只剩三文錢了！'],
+    ['lian', '這位{姑娘|公子}昨夜住了上房，今早想偷偷溜走，被我攔下了……'],
+    ['qing', '我叫蘇嵐，是青嵐劍派下山歷練的弟子！錢我一定會還的！'],
+    ['qing', '不然……我留下來幫忙抵債！我跑得可快了！'],
+    ['player', '好吧，那{妳|你}就先當跑堂吧。'],
+    ['narr', '就這樣，雲來客棧迎來了第一位夥計。'],
+  ],
+  tutorial: [
+    ['narr', '【經營】每天早上：挑菜色、買食材、排夥計。'],
+    ['narr', '準備好就按「開門營業」。營業時客人會自動上門，夥計會自動做菜、上菜、收桌——你只需要觀察，並處理突發事件。'],
+    ['narr', '客人滿意，名聲就會上升。'],
+    ['narr', '一年後（十二月初十），叔父將會回來。加油吧，少掌櫃！'],
+  ],
+  join_mo: [
+    ['narr', '二月初一。一個面黃肌瘦的書生倒在客棧門口。'],
+    ['mo', '在、在下白墨……三日未曾進食……'],
+    ['lian', '快，先喝碗熱湯！'],
+    ['mo', '……活過來了。大恩不言謝！在下無以為報，只會讀書寫字、打打算盤……'],
+    ['mo', '若掌櫃不嫌棄，在下願留下來管帳，月俸隨意便是！'],
+    ['narr', '白墨加入了！'],
+  ],
+  join_miao: [
+    ['narr', '三月初一。春雨過後，後院那棵老桃樹下，冒出了一個綠油油的小傢伙。'],
+    ['miao', '哈啊——睡得好飽。是你們在樹下種菜的吧？好香喔。'],
+    ['player', '你、你是……？'],
+    ['miao', '我是青苗！在這棵桃樹下睡了三百年。你們好吵……可是好熱鬧，我也想玩！'],
+    ['miao', '種菜交給我吧！我種什麼都長得很快喔。'],
+    ['narr', '青苗加入了！'],
+  ],
+  join_shan: [
+    ['narr', '一個身形魁梧的漢子推門進來，往櫃檯上放了一把舊刀。'],
+    ['shan', '俺叫鐵山，走了二十年鏢，如今金盆洗手了。'],
+    ['shan', '聽說雲來客棧最近名聲不錯，缺不缺個幹粗活的？俺力氣大，不怕累。'],
+    ['narr', '鐵山加入了！'],
+  ],
+  join_jiu: [
+    ['narr', '入夜，一陣香風拂過，一位美艷女子倚在門邊，身後似有白尾一閃而過。'],
+    ['jiu', '呵呵，這就是最近名聲大噪的雲來客棧？果然熱鬧。'],
+    ['jiu', '我叫胡九娘，是座山上下來遊玩的……狐仙。小掌櫃，收留我一陣子如何？'],
+    ['jiu', '放心，我不白吃白住。招呼客人，我可是很在行的。'],
+    ['narr', '胡九娘加入了！'],
+  ],
+  letter1: [
+    ['narr', '四月初一，叔父捎來了一封信。'],
+    ['uncle', '「{P}，見字如面。一路向西，見了許多酒樓飯館，才知道一間好客棧，不在菜貴，而在人情。」'],
+    ['uncle', '「聽說客棧如今名聲「{REP}」，{COMMENT}」'],
+    ['uncle', '「照顧好阿蓮他們。叔父一切安好，勿念。」'],
+  ],
+  letter2: [
+    ['narr', '八月初一，叔父又捎來一封信。'],
+    ['uncle', '「{P}，故人已見著了。舊事……也了了大半。」'],
+    ['uncle', '「客棧名聲「{REP}」，{COMMENT}」'],
+    ['uncle', '「年底，我會帶一位老朋友回去。好好準備吧。」'],
+  ],
+  finalDuel: [
+    ['narr', '十二月初九，一位白衣老者踏雪而來，衣袂飄飄，不沾半點塵埃。'],
+  ],
+};
+
+// 好感事件：每位夥計 30 / 60 / 90
+const BOND_EVENTS = {
+  lian: [
+    { lines: [['narr', '夜深了，廚房還亮著燈。阿蓮一個人對著砧板，一刀一刀地切著豆腐。'],
+      ['lian', '啊，少掌櫃……我吵到你了嗎？'],
+      ['lian', '我家以前是御廚世家。後來爺爺做的一道菜觸怒了貴人，家就散了。'],
+      ['lian', '我想……總有一天，要讓大家再吃到我們家的味道。'],
+      ['player', '那就從雲來客棧開始吧。'],
+      ['lian', '……嗯！'],], reward: { attr: ['cook', 3] } },
+    { lines: [['lian', '少掌櫃，這是我家傳的食譜……只剩半本了，被火燒過。'],
+      ['lian', '我照著殘頁，試著做了一道「百花豆腐」。你……願意嚐嚐嗎？'],
+      ['narr', '豆腐入口即化，蝦仁鮮甜，蛋香溫潤。你忍不住多吃了好幾口。'],
+      ['lian', '太好了……爺爺，您的菜，又有人愛吃了。'],], reward: { recipe: 'hundredtofu', attr: ['cook', 3], spec: '煙水饌' } },
+    { lines: [['lian', '少掌櫃，這一年，我做了好多好多菜。'],
+      ['lian', '以前做菜，是為了家族的名聲。現在……是為了看到你吃飯時的表情。'],
+      ['lian', '只要少掌櫃願意吃，阿蓮一輩子都為你做菜。'],], reward: { attr: ['cook', 8] } },
+  ],
+  qing: [
+    { lines: [['narr', '天剛亮，屋頂上傳來破風聲。蘇嵐正在練劍。'],
+      ['qing', '少掌櫃？你也起這麼早？'],
+      ['qing', '其實……我是比武輸了，覺得丟臉，才跑下山的。'],
+      ['qing', '可是在這裡跑堂，好像比練劍還難。腳步要快，手要穩，還要記住每桌點了什麼。'],
+      ['qing', '我覺得……我好像變強了一點點！'],], reward: { attr: ['speed', 3] } },
+    { lines: [['narr', '一名青衣劍客找上門來，說是蘇嵐的師兄，要帶{她|他}回山。'],
+      ['qing', '師兄，我還不能走。我……還沒還完債。'],
+      ['player', '{妳|你}的債，上個月就還清了啊。'],
+      ['qing', '少、少掌櫃！你怎麼當著師兄的面說出來！'],
+      ['qing', '……好啦，我承認。我只是很喜歡這裡而已。'],], reward: { attr: ['speed', 5], spec: '赤霞饌' } },
+    { lines: [['qing', '少掌櫃，這個給你。'],
+      ['narr', '那是{她|他}劍上的劍穗，青色絲線編成，還帶著淡淡的竹香。'],
+      ['qing', '師父說，劍穗要送給最想守護的人。'],
+      ['qing', '以後誰敢來踢館，先過我這關！'],], reward: { attr: ['str', 5], rep: 50 } },
+  ],
+  mo: [
+    { lines: [['narr', '白墨提著毛筆，把今天的菜單重新寫了一遍，字跡清雋飄逸。'],
+      ['mo', '菜好，名字也要寫得好。客人看了心生歡喜，菜也更香三分。'],
+      ['mo', '在下雖然考不上功名，這手字倒還拿得出手。'],], reward: { attr: ['charm', 3] } },
+    { lines: [['mo', '掌櫃可知，在下為何屢試不第？'],
+      ['mo', '那年策論，在下寫了地方官吏如何貪墨賑災糧……考官看了，當場撕了卷子。'],
+      ['mo', '在下不後悔。只是……有時候會想，讀書究竟是為了什麼。'],
+      ['player', '至少在這裡，你的算盤讓大家都吃得上飯。'],
+      ['mo', '……掌櫃此言，勝讀十年書。'],], reward: { attr: ['charm', 4], spec: '蓬海饌' } },
+    { lines: [['mo', '在下決定了，不考了。'],
+      ['mo', '在客棧記帳，記的是人間煙火，是人情冷暖。這本帳，比聖賢書更有意思。'],
+      ['mo', '在下為客棧寫了一首詩，已經請人刻在門口了。'],
+      ['narr', '「雲來雲去皆是客，一飯一茶總關情。」路過的人都忍不住駐足吟誦。'],], reward: { rep: 120 } },
+  ],
+  miao: [
+    { lines: [['miao', '吶吶，人類為什麼要圍著桌子一起吃飯呀？'],
+      ['player', '因為一起吃，比較好吃。'],
+      ['miao', '是這樣嗎？那、那我也要一起吃！'],
+      ['narr', '那天晚上，青苗吃了人生——不，樹生第一碗陽春麵。'],], reward: { attr: ['str', 3] } },
+    { lines: [['miao', '這個給你！是我用三百年的靈氣養出來的喔。'],
+      ['narr', '青苗遞來兩朵靈芝，泛著淡淡的光。'],
+      ['miao', '你們對我很好，所以我也要對你們好！'],], reward: { items: { lingzhi: 2 }, attr: ['str', 3], spec: '南溟饌' } },
+    { lines: [['narr', '後院的老桃樹，在不是花季的時候，忽然開滿了花。'],
+      ['miao', '這棵樹三百年都沒開過花了。是因為大家都在，它很開心。'],
+      ['miao', '我也很開心。可以一直待在這裡嗎？'],
+      ['narr', '那一晚，滿樹的仙桃熟了。'],], reward: { items: { peach: 10, spring: 2 } } },
+  ],
+  shan: [
+    { lines: [['shan', '小掌櫃，喝一杯？'],
+      ['shan', '俺當年走鏢，丟過一趟貨，也丟了一個兄弟。'],
+      ['shan', '從那以後，俺就怕了。怕再失去什麼。'],
+      ['shan', '可在這兒……每天看客人吃飽喝足地走，俺心裡就踏實。'],], reward: { attr: ['str', 3] } },
+    { lines: [['shan', '來，俺教你一道俺老家的菜！'],
+      ['narr', '鐵山把整隻雞泡進米酒裡，蒸得酒香四溢。'],
+      ['shan', '這叫醉雞！俺那兄弟最愛吃這個。'],], reward: { recipe: 'drunkchicken', attr: ['cook', 4], spec: '雲澤饌' } },
+    { lines: [['shan', '小掌櫃，這把刀給你。'],
+      ['narr', '那是一把黝黑沉重的玄鐵刀，刀身上刻著「平安」二字。'],
+      ['shan', '這是俺走鏢時的刀。以後用不著了，就當菜刀吧，切肉剁骨，好使！'],
+      ['shan', '俺這輩子，總算找到落腳的地方了。'],], reward: { tool: 'ironknife' } },
+  ],
+  jiu: [
+    { lines: [['narr', '屋頂上，胡九娘獨自對月飲酒。'],
+      ['jiu', '五百年了，月亮還是那個月亮。人卻換了一代又一代。'],
+      ['jiu', '小掌櫃，你們人類的一輩子這麼短，為什麼還要這麼努力？'],
+      ['player', '正因為短，才要好好過。'],
+      ['jiu', '……呵，說得跟那個人一模一樣。'],], reward: { attr: ['charm', 3] } },
+    { lines: [['jiu', '我在等一個人。'],
+      ['jiu', '很久以前，他在這間客棧請我吃了一碗麵。那時我還是隻受傷的小狐狸。'],
+      ['jiu', '他說：「吃飽了，就不疼了。」'],
+      ['jiu', '你叔父……長得跟他有點像呢。'],], reward: { attr: ['cook', 4], spec: '南溟饌' } },
+    { lines: [['jiu', '小掌櫃，我想了很久。'],
+      ['jiu', '我等的那個人，也許早就不在了。可是這間客棧還在，那碗麵的味道也還在。'],
+      ['jiu', '現在，我想守護的，是你和這裡的大家。'],
+      ['narr', '胡九娘從袖中取出一束月桂花，香氣盈滿整間客棧。'],], reward: { items: { osmanthus: 3 }, rep: 150 } },
+  ],
+  tie: [
+    { lines: [['narr', '後院傳來叮叮噹噹的聲響。姜鐵兒架起了小火爐，正在敲打一塊鐵胚。'],
+      ['tie', '少掌櫃，吵到你了？我睡不著，手癢。'],
+      ['tie', '我爹是鑄劍師，打了一輩子劍，最後那把卻沒能打完。他說，缺的就是一塊天外隕鐵。'],
+      ['tie', '所以我才跑進礦坑……雖然差點回不來。'],
+      ['player', '要找隕鐵的話，我們陪你一起找。'],
+      ['tie', '真的？說好了喔！'],], reward: { attr: ['str', 3] } },
+    { lines: [['tie', '少掌櫃，你看！'],
+      ['narr', '她遞過來一口鍋，鍋身厚實，敲起來聲音清亮。'],
+      ['tie', '我用打劍的法子打了這口鍋，百鍊千錘，炒菜絕對不黏！'],
+      ['tie', '我爹要是知道我拿鑄劍的手藝打鍋，大概會氣得跳腳吧……不過，我覺得這樣也很好。'],], reward: { tool: 'tiewok', attr: ['cook', 4], spec: '烈陽饌' } },
+    { lines: [['tie', '少掌櫃，我想通了。'],
+      ['tie', '劍是用來守護東西的。可我想守護的，就在這裡啊——這間客棧，還有大家。'],
+      ['tie', '所以我不回鑄劍山莊了！我要當雲來客棧的打鐵……呃，打雜的！'],
+      ['narr', '那天晚上，客棧所有的菜刀都被她磨得能削鐵如泥。'],], reward: { attr: ['str', 6], rep: 60 } },
+  ],
+  xuan: [
+    { lines: [['narr', '夜裡，玄塵坐在屋頂上，對著月亮畫符。'],
+      ['xuan', '少掌櫃也睡不著？……貧道在給師父寫信。'],
+      ['xuan', '說是寫信，其實是畫一道傳音符。畫了十幾張，都歪了。'],
+      ['xuan', '貧道從小就是道觀裡最笨的一個，師兄弟都笑我。所以才想下山捉妖，證明給他們看。'],
+      ['player', '你在亂葬崗撐了三天三夜，一點都不笨。'],
+      ['xuan', '……少掌櫃，你人真好。'],], reward: { attr: ['charm', 3] } },
+    { lines: [['xuan', '少掌櫃，貧道今天熬了一鍋湯，是師父教的。'],
+      ['xuan', '師父說，修道先修心，修心先修胃。吃飽了，心才靜得下來。'],
+      ['narr', '湯色清澈，入口卻層層疊疊，鮮得讓人說不出話來。'],
+      ['xuan', '嘿嘿，這可是道觀的不傳之秘！'],], reward: { attr: ['cook', 5], spec: '南溟饌' } },
+    { lines: [['xuan', '師父回信了。'],
+      ['xuan', '他說：「降妖除魔，不在深山，而在人間煙火之中。你既找到了要守護的地方，就留下吧。」'],
+      ['xuan', '所以……貧道要正式拜託少掌櫃，收留貧道！'],
+      ['narr', '從那天起，客棧門口多了一道歪歪扭扭的鎮宅符。據說，真的很靈。'],], reward: { attr: ['charm', 5], rep: 60 } },
+  ],
+};
+
+// 結局後日談
+const EPILOGUES = {
+  lian: '阿蓮的廚藝名滿天下，她重新寫成了家傳的食譜，扉頁上寫著：「獻給雲來客棧」。',
+  qing: '蘇嵐最終沒有回山。{她|他}成了雲來客棧的「護店劍仙」，據說再也沒有人敢在店裡鬧事。',
+  mo: '白墨的帳本成了桃溪鎮的傳說。{她|他}偶爾還會寫詩，寫的都是客棧裡的人間煙火。',
+  miao: '青苗把後院變成了一片四季常青的菜園，老桃樹年年開花，結出的仙桃遠近馳名。',
+  shan: '鐵山在客棧後院收了幾個徒弟，教他們拳腳，也教他們做醉雞。',
+  jiu: '胡九娘依然每晚在屋頂上喝酒賞月。只是現在，身旁多了一個陪她看月亮的人。',
+  tie: '姜鐵兒終於用隕鐵打出了一把神兵——卻是一口鍋。她說，這才是雲來客棧的鎮店之寶。',
+  xuan: '玄塵回山時被師父罰抄了一百遍經書。抄完那天，{她|他}又溜下山來，說是要「降妖除魔」——其實是來吃飯的。',
+};
+
+// ============================================================
+//  夜間外出
+// ============================================================
+// attr：主要影響收穫的能力；event：遇到事件的機率
+
+// 古玩：可以拿到當鋪變賣
+const CURIOS = {
+  oldcoin:   { name: '前朝古錢', value: 90 },
+  sword:     { name: '鏽蝕斷劍', value: 140 },
+  jadepend:  { name: '古玉佩',   value: 200 },
+  statue:    { name: '石雕佛像', value: 220 },
+  bronze:    { name: '青銅鏡',   value: 280 },
+  inkstone:  { name: '端硯',     value: 320 },
+  hairpin:   { name: '金步搖',   value: 380 },
+  scrollart: { name: '名家殘卷', value: 450 },
+  vase:      { name: '青花瓷瓶', value: 560 },
+  foxjade:   { name: '狐尾玉墜', value: 900, rare: true },
+  pearl:     { name: '夜明珠',   value: 1300, rare: true },
+  crystal:   { name: '水晶簇',   value: 360 },
+  meteor:    { name: '天外隕鐵', value: 800, unique: true },
+  tiger:     { name: '將軍虎符', value: 3000, unique: true },
+};
+
+// 外出時夥計的閒話
+const OUTING_TALK = {
+  player: ['夜風好涼。'],
+  lian: ['夜裡出來走走，好像連風都是甜的。', '少掌櫃，下次想做什麼菜，我們邊走邊想吧。', '小時候，爹也常帶我夜裡去市集挑食材。'],
+  qing: ['夜路就交給我！有什麼風吹草動，我第一個衝上去。', '月亮好圓……啊，我不是在發呆！', '少掌櫃，你走慢點，我、我才不是怕黑！'],
+  mo: ['月下漫步，正好吟詩一首……咳，在下獻醜了。', '掌櫃夜裡還這麼有精神，在下佩服。', '「月出驚山鳥」……今夜倒是應景。'],
+  miao: ['晚上的草木都在講悄悄話喔！', '嘿嘿，偷偷溜出來的感覺好刺激！', '螢火蟲說，前面有好東西！'],
+  shan: ['俺走鏢那些年，最常趕的就是夜路。', '小掌櫃跟緊了，俺在，誰也別想動你。', '夜裡的山，比白天老實。'],
+  jiu: ['夜裡才是我的時間呀，小掌櫃。', '呵呵，跟緊點，別被狐狸叼走了。', '五百年前，這條路上也有個人陪我走過。'],
+  tie: ['走！我扛著錘子呢，什麼妖怪都一錘敲扁！', '這附近的石頭成色不錯……啊，我是說，小心腳下！', '跟著我，掉下來的石頭我幫你擋。'],
+  xuan: ['妖氣……不，好像是肉包的香味。', '少掌櫃別怕，貧道的符可靈了！……大概。', '師父要是知道我半夜溜出來，又要罰抄經了。'],
+};
+
+// 夜間外出事件：ctx 由 State.outingCtx() 提供，fn 回傳結果文字
+const NIGHT_EVENTS = [
+  { id: 'rockfall', spots: ['quarry'], weight: 2, make: (x) => ({
+    title: '落石', text: '正搬著石頭，坡上忽然滾下一塊大石！',
+    choices: [
+      { text: `讓${x.name}頂住它`, req: () => x.attr('str') >= 50, reqText: '需要體魄 ≥ 50',
+        fn: () => { x.stone(6); x.aff(3); return `${x.name}大喝一聲，硬生生把大石頂住了，還順手把這塊上好的石料扛了回去！（石材 +6，好感 +3）`; } },
+      { text: '快閃開！', fn: () => { if (x.attr('speed') >= 40) return '兩人一個翻身躲開，大石轟隆隆地滾下山去。好險……'; x.stamina(-15); return `兩人狼狽地滾到一旁，${x.name}被碎石擦傷了。（體力 -15）`; } },
+    ] }) },
+  { id: 'mason', spots: ['quarry'], weight: 1.5, make: (x) => ({
+    title: '月下石匠', text: '一位白髮石匠正在月光下雕刻石獅，見你們來了，笑著招手。',
+    choices: [
+      { text: '幫老人家搬石頭（體力 -10）', fn: () => { x.stamina(-10); x.stone(5); return '老石匠很高興，把多餘的石料都送給了你們。（石材 +5）'; } },
+      { text: '請教雕刻的門道', fn: () => `聊到深夜，老石匠送了你們一件小玩意。（獲得「${x.curio('statue')}」）` },
+    ] }) },
+  { id: 'ghost', spots: ['ruins'], weight: 2, make: (x) => ({
+    title: '祠堂幽魂', text: '破敗的祠堂裡，傳來女子幽幽的哭聲……',
+    choices: [
+      { text: '上前問個究竟', req: () => x.attr('charm') >= 45 || x.who === 'jiu', reqText: '需要口才 ≥ 45',
+        fn: () => { const r = x.recipe(4); if (r) return `原來是前朝宮裡的廚娘，死前最放不下的就是一道「${r}」。她把做法傳給了你們，含笑而去。（學會「${r}」）`; x.rep(5); return '原來是個迷路的廚娘魂魄。你們陪她說了一夜話，她含笑而去。（名聲 +5）'; } },
+      { text: '拔腿就跑', fn: () => { x.aff(2); return `你們一路跑下山，${x.name}笑得喘不過氣：「剛剛你跑得比我還快！」（好感 +2）`; } },
+    ] }) },
+  { id: 'trap', spots: ['ruins'], weight: 2, make: (x) => ({
+    title: '機關', text: `${x.name}踩到一塊鬆動的地磚，四周傳來機括轉動的聲響！`,
+    choices: [
+      { text: '往前撲！', req: () => x.attr('speed') >= 50, reqText: '需要身法 ≥ 50',
+        fn: () => `${x.name}一個翻滾躲過箭雨，竟撞開了一間暗室！（獲得 ${x.treasure()}）` },
+      { text: '原地趴下', fn: () => { x.stamina(-20); return `箭矢擦身而過，兩人灰頭土臉地爬出墓道。（${x.name}體力 -20）`; } },
+    ] }) },
+  { id: 'robbers', spots: ['ruins'], weight: 1.5, make: (x) => ({
+    title: '盜墓賊', text: '幾個鬼鬼祟祟的人影，正在挖掘一座古墳。',
+    choices: [
+      { text: '上前喝止', req: () => x.attr('str') >= 55, reqText: '需要體魄 ≥ 55',
+        fn: () => { x.rep(6); return `${x.name}三拳兩腳打跑了盜墓賊，還撿到他們遺落的東西。（獲得 ${x.treasure()}，名聲 +6）`; } },
+      { text: '下山報官', fn: () => { x.rep(3); return '官府派人抓到了盜墓賊，掌櫃見義勇為的事也傳開了。（名聲 +3）'; } },
+      { text: '當作沒看見', fn: () => '多一事不如少一事……' },
+    ] }) },
+  { id: 'curiostall', spots: ['market'], weight: 2, make: (x) => ({
+    title: '古董攤', text: '一個賊眉鼠眼的攤主神秘兮兮地拿出一只古瓶：「祖傳寶貝，只要 120 文！」',
+    choices: [
+      { text: '買下（-120 文）', req: () => x.G.money >= 120, reqText: '銀兩不足',
+        fn: () => { x.money(-120); if (Math.random() < 0.6) return `回去請白墨鑑定，竟是真貨！（獲得「${x.curio()}」）`; return '回去一看，瓶底印著「桃溪窯，去年製」……被騙了。'; } },
+      { text: `讓${x.name}殺價`, req: () => x.attr('charm') >= 50 && x.G.money >= 60, reqText: '需要口才 ≥ 50（與 60 文）',
+        fn: () => { x.money(-60); if (Math.random() < 0.75) return `${x.name}三言兩語，把價錢砍到 60 文。（獲得「${x.curio()}」）`; return `${x.name}把價錢砍到 60 文……可惜還是假貨。`; } },
+      { text: '不買', fn: () => '攤主撇撇嘴，把古瓶收了回去。' },
+    ] }) },
+  { id: 'raredeal', spots: ['market'], weight: 2, make: (x) => {
+    const id = x.randRare(), cost = Math.round(INGREDIENTS[id].price * 0.6) * 2;
+    return {
+      title: '商隊甩賣', text: `一支遠方來的商隊正在甩賣貨底：「上好的${INGREDIENTS[id].name}，兩份只要 ${cost} 文！」`,
+      choices: [
+        { text: `買下（-${cost} 文）`, req: () => x.G.money >= cost, reqText: '銀兩不足', fn: () => { x.money(-cost); x.item(id, 2); return `買到了 ${INGREDIENTS[id].name} ×2。`; } },
+        { text: '不需要', fn: () => '商隊收拾貨物，往下一個鎮子去了。' },
+      ],
+    };
+  } },
+  { id: 'streetcook', spots: ['market'], weight: 2.5, make: (x) => ({
+    title: '夜市名攤', text: '一家小攤前大排長龍，老闆的手藝看起來非同小可。',
+    choices: [
+      { text: '排隊嚐嚐（-20 文）', req: () => x.G.money >= 20, reqText: '銀兩不足',
+        fn: () => {
+          x.money(-20);
+          if (x.attr('cook') >= 35 || x.who === 'player') { const r = x.recipe(3, U.pick(REGIONAL)); if (r) return `${x.name}嚐了一口就拍案叫絕，回程路上已經琢磨出做法了！（學會「${r}」）`; }
+          const t = x.rumor(); return t ? `吃得很過癮，還從老闆那裡聽來一道配方：「${t}」` : '吃得很過癮！';
+        } },
+      { text: '下次吧', fn: () => '人太多了，改天再來。' },
+    ] }) },
+  { id: 'acrobat', spots: ['market'], weight: 1.5, make: (x) => ({
+    title: '街頭雜耍', text: '噴火、頂碗、走鋼索……雜耍班子演得精彩極了。',
+    choices: [
+      { text: '打賞（-10 文）', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.aff(4); return `${x.name}看得目不轉睛，散場後還意猶未盡。（好感 +4）`; } },
+      { text: '看完就走', fn: () => { x.aff(2); return '熱鬧看完，兩人說說笑笑地回客棧。（好感 +2）'; } },
+    ] }) },
+  { id: 'booking', spots: ['market'], weight: 2, make: (x) => ({
+    title: '尋找住處的旅人', text: '一群風塵僕僕的旅人，正在打聽哪裡有乾淨的客棧。',
+    choices: [
+      { text: `讓${x.name}去招攬`, req: () => x.attr('charm') >= 40, reqText: '需要口才 ≥ 40',
+        fn: () => { x.booking(2); return `${x.name}把雲來客棧誇得天花亂墜，旅人們說明天就來投宿！（明天投宿旅客 +2）`; } },
+      { text: '遞上客棧的名帖', fn: () => { x.booking(1); return '其中一人收下名帖，說明天會來看看。（明天投宿旅客 +1）'; } },
+    ] }) },
+  { id: 'riverlantern', spots: ['river'], weight: 2, make: (x) => ({
+    title: '放河燈', text: '溪畔有人在放河燈，點點燈火順水漂向遠方。',
+    choices: [
+      { text: '一起放一盞', fn: () => { x.aff(6); return `你們各自寫下心願，放入水中。${x.name}偷偷看了你一眼，又很快移開視線。（好感 +6）`; } },
+    ] }) },
+  { id: 'drowning', spots: ['river'], weight: 1.5, make: (x) => ({
+    title: '落水孩童', text: '「救命啊！」一個孩子在溪水裡拚命掙扎！',
+    choices: [
+      { text: `讓${x.name}下水救人`, req: () => x.attr('speed') >= 45 || x.attr('str') >= 50, reqText: '需要身法 ≥ 45 或體魄 ≥ 50',
+        fn: () => { x.rep(12); x.money(80); x.aff(3); return `${x.name}縱身躍入溪中，把孩子救了上來。孩子的爹娘千恩萬謝，硬塞了 80 文謝禮。（名聲 +12）`; } },
+      { text: '大聲呼救', fn: () => { x.rep(3); return '附近的漁夫聞聲趕來，把孩子救了起來。（名聲 +3）'; } },
+    ] }) },
+  { id: 'goldglint', spots: ['river'], weight: 1.5, make: (x) => ({
+    title: '水中金光', text: '月光下，水面閃過一道金色的影子。',
+    choices: [
+      { text: '撲上去抓！', req: () => x.attr('speed') >= 55, reqText: '需要身法 ≥ 55', fn: () => { x.item('goldcarp', 1); return `${x.name}眼明手快，抓到一條金燦燦的鯉魚！（金鱗鯉 ×1）`; } },
+      { text: '撒網試試', fn: () => { if (Math.random() < 0.35) { x.item('goldcarp', 1); return '網子一收——真的是金鱗鯉！（金鱗鯉 ×1）'; } x.item('fish', 2); return '金光一閃就不見了，只網到兩條普通的魚。（鮮魚 ×2）'; } },
+    ] }) },
+  { id: 'foxmarket', spots: ['foxwood'], weight: 2, make: (x) => ({
+    title: '妖市', text: '林間亮起一盞盞狐火，竟是一座只在夜裡開張的妖市。',
+    choices: [
+      { text: '用 10 塊石材交換仙材', req: () => x.G.stone >= 10, reqText: '需要石材 10',
+        fn: () => { x.stone(-10); const id = x.randRare(); x.item(id, 2); return `狸貓掌櫃收下石材，換給你們 ${INGREDIENTS[id].name} ×2。`; } },
+      { text: '用一件古玩交換寶物', req: () => x.G.curios.length > 0, reqText: '需要一件古玩',
+        fn: () => { const old = x.payCurio(); return `用「${old}」換到了 ${x.tool()}！`; } },
+      { text: '只是看看', fn: () => { x.aff(2); return '妖市的奇景讓人目不暇給。（好感 +2）'; } },
+    ] }) },
+  { id: 'foxtrial', spots: ['foxwood'], weight: 1.5, make: (x) => ({
+    title: '白狐的謎題', text: '一隻白狐攔住去路：「答對我的謎題，就送你們一樣好東西。」',
+    choices: [
+      { text: `讓${x.name}回答`, req: () => x.attr('charm') >= 60 || x.who === 'jiu', reqText: '需要口才 ≥ 60',
+        fn: () => (x.who === 'jiu' ? '白狐一見胡九娘，立刻恭恭敬敬地讓開：「原來是九娘娘……這個請收下。」' : `${x.name}對答如流，白狐滿意地點點頭。`) + `（獲得 ${Math.random() < 0.5 ? x.tool() : '「' + x.curio(null, true) + '」'}）` },
+      { text: '繞道而行', fn: () => '白狐哼了一聲，消失在夜色裡。' },
+    ] }) },
+  { id: 'lostspirit', spots: ['foxwood'], weight: 1.5, make: (x) => ({
+    title: '迷路的小妖', text: '一隻小狸貓精哭哭啼啼：「我找不到回家的路了……」',
+    choices: [
+      { text: '送牠回家（體力 -10）', fn: () => { x.stamina(-10); x.aff(3); const id = x.randRare(); x.item(id, 1); return `小狸貓的族人送上了謝禮。（${INGREDIENTS[id].name} ×1，好感 +3）`; } },
+      { text: '給牠一顆包子', fn: () => { x.aff(2); return '小狸貓抱著包子，一蹦一跳地跑走了。（好感 +2）'; } },
+    ] }) },
+];
+
+// ============================================================
+//  住客
+// ============================================================
+const SURNAMES = '趙錢孫李周吳鄭王馮陳褚衛蔣沈韓楊朱秦許何呂施張孔曹嚴華金魏陶姜柳葉蘇方林'.split('');
+const LODGER_TITLE = {
+  farmer: s => `${s}大哥`, kid: s => `${s}小弟`, scholar: s => `${s}書生`, wanderer: s => `${s}大俠`, taoist: s => `${s}道長`,
+  merchant: s => `${s}老闆`, lady: s => `${s}家小姐`, official: s => `${s}大人`, critic: s => `美食家${s}老`,
+  immortal: s => `${s}仙翁`, traveler: s => `旅人${s}三`,
+};
+const LODGER_LINES = {
+  farmer: ['進城賣柴，天黑了回不去，只好住一晚。', '這床太軟了，俺怕睡不著……', '你們家的飯，比俺婆娘煮的還香，可別跟她說。'],
+  kid: ['我第一次住客棧！'],
+  scholar: ['在下進京趕考，路過貴寶地。這一路的盤纏，可全靠省吃儉用。', '貴店的燈火，讓人想起家中的書房。', '十年寒窗……但願這回能金榜題名。'],
+  wanderer: ['江湖路遠，難得有張乾淨的床。', '掌櫃的，這附近不太平，夜裡門窗記得關好。', '這一路上，就屬你這兒的酒最對味。'],
+  taoist: ['貧道雲遊四方，看貴店氣運正旺。', '天地有靈，萬物有情。今晚的月色甚好。', '貧道夜觀星象，近日貴店必有貴客。'],
+  merchant: ['做買賣，最重要的就是誠信二字。', '我這趟貨要運往京城，順道歇歇腳。', '掌櫃的，你這店若開在京城，生意肯定更好！'],
+  lady: ['這裡的被褥好軟，比家裡的還舒服呢。', '小女子第一次獨自出遠門，有點害怕……', '掌櫃的，鎮上有什麼好玩的地方嗎？'],
+  official: ['本官微服出巡，掌櫃不必拘禮。', '民以食為天。一間好客棧，就是一方百姓的福氣。', '這一路上，就屬這裡最有人情味。'],
+  critic: ['老夫吃遍天下，挑剔慣了，掌櫃莫怪。', '一道好菜，要有心。你們的菜，有心。', '明日一早，老夫還想再嚐嚐你們的早點。'],
+  immortal: ['山中方七日，世上已千年。人間的煙火，真是令人懷念。', '小友，你可知這客棧的名字，是誰取的？', '吃飽了，睡好了，比什麼仙丹都管用。'],
+  traveler: ['走了一整天，腳都快斷了。這床真是救命。', '我從很遠的地方來，要去更遠的地方。', '掌櫃的，你們這兒的菜，讓我想家了。'],
+};
+
+// 住客交談事件：ctx 由 State.lodgerCtx() 提供
+const LODGER_EVENTS = [
+  { id: 'loan', types: ['scholar'], weight: 3, make: (x) => ({
+    title: '落難書生', text: `${x.l.name}紅著臉說：「實不相瞞，在下的盤纏被扒手偷了……可否借在下 100 文進京？高中之後，必定加倍奉還！」`,
+    choices: [
+      { text: '借給他（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足',
+        fn: () => {
+          x.money(-100);
+          if (Math.random() < 0.75) x.later(U.randInt(6, 10), { money: 300, rep: 25, text: `${x.l.name}高中了！派人送來 300 文，和一塊題著「慧眼識人」的匾額。（名聲 +25）` });
+          else x.later(10, { text: `${x.l.name}一直沒有消息……也許落榜了吧。` });
+          x.sat(10);
+          return '書生千恩萬謝，說一定會回來報答。';
+        } },
+      { text: '婉拒', fn: () => '書生嘆了口氣，說明早再想想辦法。' },
+    ] }) },
+  { id: 'hideout', types: ['wanderer'], weight: 3, make: (x) => ({
+    title: '仇家追殺', text: `${x.l.name}壓低聲音：「我被仇家追殺，能否讓我再多住兩晚，躲過風頭？房錢照付。」`,
+    choices: [
+      { text: '收留他（多住兩晚）', fn: () => {
+        const paid = x.extend(2);
+        if (Math.random() < 0.65) x.later(2, { tool: true, text: `${x.l.name}臨走前留下一件寶物作為謝禮。` });
+        else x.later(1, { money: -60, text: '半夜仇家找上門來，砸壞了幾張椅子……賠了 60 文。' });
+        return `${x.l.name}抱拳道：「大恩不言謝！」（多收房錢 ${paid} 文）`;
+      } },
+      { text: '小店不想惹麻煩', fn: () => { x.sat(-10); return '俠客點點頭，說明早就走。'; } },
+    ] }) },
+  { id: 'invest', types: ['merchant'], weight: 3, make: (x) => ({
+    title: '合夥生意', text: `${x.l.name}搓著手：「掌櫃的，我有一批南洋香料，你投 300 文，十天後還你 650！」`,
+    choices: [
+      { text: '投資（-300 文）', req: () => x.G.money >= 300, reqText: '銀兩不足',
+        fn: () => { x.money(-300); if (Math.random() < 0.7) x.later(10, { money: 650, text: `${x.l.name}如約送回 650 文！` }); else x.later(10, { text: `${x.l.name}的商船遇上風浪……投資血本無歸。` }); return '兩人擊掌為誓。'; } },
+      { text: '先投 100 文試試', req: () => x.G.money >= 100, reqText: '銀兩不足',
+        fn: () => { x.money(-100); if (Math.random() < 0.75) x.later(10, { money: 210, text: `${x.l.name}送回了 210 文。` }); else x.later(10, { text: `${x.l.name}的生意賠了……100 文打了水漂。` }); return '商人笑道：「掌櫃的果然謹慎。」'; } },
+      { text: '不了，謝謝', fn: () => '商人聳聳肩：「可惜了。」' },
+    ] }) },
+  { id: 'runaway', types: ['lady'], weight: 3, make: (x) => ({
+    title: '逃婚的千金', text: `${x.l.name}眼眶泛紅：「家裡要把我嫁給素未謀面的人……我能在這裡多躲幾天嗎？」`,
+    choices: [
+      { text: '讓她安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。了解原委後答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她破涕為笑：「謝謝掌櫃！」（多收房錢 ${paid} 文）`; } },
+      { text: '勸她回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 45',
+        fn: () => { x.rep(8); return '你耐心開導，她決定回家與父母好好談談。（名聲 +8）'; } },
+    ] }) },
+  { id: 'talisman', types: ['taoist'], weight: 3, make: (x) => ({
+    title: '道長的符籙', text: `${x.l.name}捋著鬍鬚：「貧道觀貴店氣運，可再添三分。只需 80 文香油錢，貧道為你畫一道招財符。」`,
+    choices: [
+      { text: '請道長畫符（-80 文）', req: () => x.G.money >= 80, reqText: '銀兩不足', fn: () => { x.money(-80); x.buff('guests', 0.12, 5); return '符籙貼上門楣，似乎真有一股暖意。（五天內來客 +12%）'; } },
+      { text: '心領了', fn: () => '道長微微一笑：「緣分未到，不可強求。」' },
+    ] }) },
+  { id: 'inspection', types: ['official'], weight: 3, make: (x) => {
+    const r = x.bestDish(3);
+    return {
+      title: '大人的宵夜', text: `${x.l.name}微笑道：「本官想嚐嚐貴店的拿手好菜，當作宵夜。」`,
+      choices: [
+        { text: r ? `端上「${r.name}」` : '端上拿手好菜（需要三星以上的菜與食材）', req: () => !!r, reqText: '沒有可做的三星以上菜色',
+          fn: () => { x.cook(r); const rep = 8 + r.tier * 4, m = r.price * 2; x.rep(rep); x.money(m); x.sat(15); return `${x.l.name}吃得讚不絕口：「好一道${r.name}！」（名聲 +${rep}、賞錢 ${m} 文）`; } },
+        { text: '端上一碗陽春麵', fn: () => { x.sat(5); x.rep(2); return '大人笑道：「樸實無華，倒也難得。」（名聲 +2）'; } },
+      ],
+    };
+  } },
+  { id: 'critictaste', types: ['critic'], weight: 3, make: (x) => {
+    const r = x.bestDish(1, '家常');
+    return {
+      title: '美食家的考題', text: '美食家放下茶盞：「老夫想看看，你們能不能用最普通的食材，做出不普通的味道。」',
+      choices: [
+        { text: r ? `端上「${r.name}」` : '端上家常菜（需要家常菜與食材）', req: () => !!r, reqText: '沒有可做的家常菜',
+          fn: () => { x.cook(r); const m = G.recipes[r.id].mastery; if (m >= 30) { x.rep(20); x.sat(20); return `美食家細細品嚐，良久才道：「這${r.name}，有家的味道。」（名聲 +20）`; } x.rep(6); return `美食家點點頭：「火候還差一點，但心意到了。」（名聲 +6；家常菜熟練度 30 以上評價更高）`; } },
+        { text: '老實說還差得遠', fn: () => { x.rep(4); return '美食家哈哈大笑：「知不足，方能進步。」（名聲 +4）'; } },
+      ],
+    };
+  } },
+  { id: 'immortalgift', types: ['immortal'], weight: 3, make: (x) => ({
+    title: '仙人的饋贈', text: `${x.l.name}笑道：「小友待客至誠，這份小禮，就送你吧。」`,
+    choices: [
+      { text: '收下仙果', fn: () => { const id = x.randRare(); x.item(id, 2); return `獲得 ${INGREDIENTS[id].name} ×2。`; } },
+      { text: '請仙人指點廚藝', fn: () => { const r = x.recipe(5, '仙膳'); if (r) return `仙人以指沾酒，在桌上寫下一道仙膳的做法。（學會「${r}」）`; x.rep(10); return '仙人笑道：「你已經學得夠多了。」（名聲 +10）'; } },
+    ] }) },
+  { id: 'treasuremap', types: ['traveler', 'wanderer'], weight: 2, cond: (x) => !x.G.flags.map, make: (x) => ({
+    title: '藏寶圖', text: `${x.l.name}從懷裡掏出一張泛黃的地圖：「這是我在荒山古墓附近撿的，便宜賣你，80 文。」`,
+    choices: [
+      { text: '買下（-80 文）', req: () => x.G.money >= 80, reqText: '銀兩不足', fn: () => { x.money(-80); x.G.flags.map = true; x.G.flags.ruinsHint = true; return '有了這張圖，下次夜探「荒山古墓」一定能找到寶物！'; } },
+      { text: '不感興趣', fn: () => '旅人把地圖收了回去。' },
+    ] }) },
+  { id: 'mason', types: ['farmer', 'traveler'], weight: 2, make: (x) => ({
+    title: '石匠的好意', text: `${x.l.name}說：「我以前是石匠，後山那邊有片好石料。給我 30 文工錢，我幫你們搬些回來吧。」`,
+    choices: [
+      { text: '雇他（-30 文）', req: () => x.G.money >= 30, reqText: '銀兩不足', fn: () => { x.money(-30); x.stone(8); return '隔天一早，門口多了一堆整整齊齊的石材。（石材 +8）'; } },
+      { text: '謝謝，不用了', fn: () => '「那就好好休息吧。」' },
+    ] }) },
+  { id: 'homesick', types: null, weight: 2, cond: (x) => x.l.home !== '家常', make: (x) => {
+    const r = x.bestDish(1, x.l.home);
+    const region = CUISINES[x.l.home].region;
+    return {
+      title: '思鄉', text: `${x.l.name}望著窗外發呆：「好想念${region}的味道啊……」`,
+      choices: [
+        { text: r ? `做一道「${r.name}」給他` : `做一道${x.l.home}（沒有可做的菜）`, req: () => !!r, reqText: `需要會做且有食材的${x.l.home}`,
+          fn: () => { x.cook(r); x.sat(25); x.rep(5); return `${x.l.name}吃了一口，眼眶都紅了：「就是這個味道！」（名聲 +5、住客滿意大增）`; } },
+        { text: '陪他聊聊家鄉', fn: () => { x.sat(10); return `${x.l.name}說了好多${region}的往事，心情好多了。`; } },
+      ],
+    };
+  } },
+  { id: 'ghoststory', types: null, weight: 1, cond: (x) => !x.G.flags.ruinsHint, make: (x) => ({
+    title: '古墓傳說', text: `${x.l.name}神秘兮兮地說起鎮外荒山古墓的傳說：據說墓裡埋著前朝將軍的寶物，夜裡還有人看見鬼火……`,
+    choices: [
+      { text: '聽得津津有味', fn: () => { x.G.flags.ruinsHint = true; x.sat(5); return '（夜間探索時，可以前往「荒山古墓」探險了）'; } },
+    ] }) },
+];

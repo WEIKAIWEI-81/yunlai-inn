@@ -1,0 +1,979 @@
+// ============================================================
+//  遊戲狀態、存檔、日期與每日推進
+// ============================================================
+
+const SAVE_KEY = 'yunlai_inn_save_v1';
+const SAVE_VER = 8;
+let G = null;
+
+const U = {
+  rand: (a, b) => a + Math.random() * (b - a),
+  randInt: (a, b) => Math.floor(a + Math.random() * (b - a + 1)),
+  pick: (arr) => arr[Math.floor(Math.random() * arr.length)],
+  clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+  weighted(list) { // [[item, weight], ...]
+    const tot = list.reduce((s, x) => s + x[1], 0);
+    let r = Math.random() * tot;
+    for (const [it, w] of list) { if ((r -= w) <= 0) return it; }
+    return list[list.length - 1][0];
+  },
+  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  esc: (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
+};
+
+const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+const CN_DAY = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十'];
+const NIGHT_AP = 3;
+// v20：夜裡的行動點和外出分開算。每個行動點花 1 小時，說話最晚到子時 24:00；外出最晚 02:00 回來
+const NIGHT_START = 21 * 60, NIGHT_TALK_END = 24 * 60, NIGHT_OUT_END = 26 * 60, NIGHT_AP_MIN = 60;
+const MAX_LV = 99;
+const MAX_LV_C3 = 110;                                // v22：三周目起等級上限 110（深層的建議等級 100～109 才有意義）
+// v7：等級上限 99。戰鬥公式用「強度」lvPow（約 1〜20，等於舊版的等級），新等級 = 1 + (舊等級 − 1) × LV_K
+const LV_K = 98 / 19;
+const LV_STEP = 8;                                   // 深入下一層：隊伍平均等級需達「建議等級 − 8」（v25：原本 − 10）
+const lvPow = (lv) => 1 + (lv - 1) / LV_K;
+const lvFromOld = (old) => Math.max(1, Math.round(1 + (old - 1) * LV_K));
+
+const State = {
+  newGame(playerName) {
+    const g = {
+      ver: SAVE_VER,
+      playerName: playerName || '雲生',
+      gender: 'm',
+      bestiary: {},
+      day: 0,
+      money: 500,
+      rep: 0,
+      innLevel: 1,
+      decor: {},
+      tools: [],
+      equip: { cook: [], waiter: [], desk: [], cleaner: [], farm: [] },
+      stone: 0,
+      curios: [],
+      stock: { rice: 6, flour: 8, veg: 8, tofu: 5, egg: 6, pork: 4, chili: 4, tea: 6 },
+      recipes: {},
+      menu: ['noodle', 'friedrice', 'mapo', 'tea'],
+      companions: {},
+      farm: [],
+      expeditions: [],
+      flags: {},
+      rumors: [],
+      weather: 'sunny',
+      market: null,
+      duelDays: {},
+      duelResults: {},
+      stats: { served: 0, revenue: 0, bestDay: 0, duelsWon: 0, duelsLost: 0, lost: 0, discovered: 0, lodgers: 0, checkouts: 0, outings: 0 },
+      history: [],
+      nightAP: NIGHT_AP, nightMin: 0,
+      outedTonight: false,
+      chattedToday: {},
+      lastResult: null,
+      // 住宿
+      rooms: [],
+      roomsExtra: 0,
+      lodgers: [],
+      lodgerSeq: 0,
+      bookings: 0,
+      // 延後發生的事、暫時加成
+      pending: [],
+      buffs: [],
+      // 夜間探索：各地區最深到達層數、事件旗標、已擊敗的頭目
+      dungeon: { reach: {}, flags: {}, bosses: {}, seen: {} }, exploredTonight: [],
+      // 劇情：功能解鎖、劇情進度、戀人、暫離與離開的夥計
+      unlocks: { explore: false, farm: false, research: false },
+      story: { seen: {}, done: {}, newTab: {}, news: 0 },
+      partner: null, away: {}, left: {},
+      // v6：戰鬥藥品、自動補血比例、祕境傳聞、來投宿的傳說人物
+      potions: { salve: 3 }, healAt: 0.5, tactic: 'balanced', mapRumors: {}, visitors: [],
+    };
+    START_RECIPES.forEach(id => g.recipes[id] = { mastery: 0, cooked: 0 });
+    State.addCompanion(g, 'player');
+    State.addCompanion(g, 'lian');
+    State.addCompanion(g, 'qing');
+    g.companions.player.job = 'desk';
+    g.companions.lian.job = 'cook';
+    g.companions.qing.job = 'waiter';
+    for (let i = 0; i < INN_LEVELS[1].plots; i++) g.farm.push({ crop: null, progress: 0 });
+    // 每月踢館日
+    for (let m = 1; m <= 12; m++) g.duelDays[m] = m === 12 ? 9 : U.randInt(3, 8);
+    State.syncRooms(g);
+    return g;
+  },
+
+  addCompanion(g, id) {
+    const def = COMPANIONS[id];
+    g.companions[id] = {
+      id, attr: { ...def.attr }, aff: id === 'player' ? 0 : 20, stamina: Math.round(100 + (lvPow(def.lv || 1) - 1) * 5), v7: 1,
+      job: 'rest', bonds: 0, joinedDay: g.day, giftedToday: false, specExtra: [], lv: def.lv || 1, exp: 0,
+    };
+  },
+
+  // 舊存檔升級
+  migrate(g) {
+    if (g.ver === 1) {
+      g.equip = { cook: [], waiter: [], desk: [], cleaner: [], farm: [] };
+      g.tools = (g.tools || []).filter(t => TOOLS[t]);
+      for (const t of g.tools) { const j = TOOLS[t].job; if (g.equip[j].length < 3) g.equip[j].push(t); }
+      g.stone = 0; g.curios = []; g.rooms = []; g.roomsExtra = 0; g.lodgers = []; g.lodgerSeq = 0; g.bookings = 0;
+      g.pending = []; g.buffs = []; g.outedTonight = false;
+      for (const id in g.companions) {
+        const c = g.companions[id];
+        c.specExtra = [];
+        const be = BOND_EVENTS[id];
+        if (be) for (let i = 0; i < c.bonds; i++) if (be[i].reward && be[i].reward.spec) c.specExtra.push(be[i].reward.spec);
+      }
+      g.stats.checkouts = g.stats.checkouts || 0;
+      g.stats.outings = g.stats.outings || 0;
+      g.ver = 2;
+    }
+    if (g.ver === 2) {
+      for (const id in g.companions) {
+        const c = g.companions[id];
+        if (c.lv == null) { c.lv = (COMPANIONS[id] && COMPANIONS[id].lv) || 1; c.exp = 0; c.v7 = 1; }
+      }
+      g.dungeon = g.dungeon || { reach: {}, flags: {}, bosses: {} };
+      g.ver = 3;
+    }
+    if (g.ver === 3) {
+      // v4（劇情版）：舊存檔直接開放所有功能，已過的固定劇情視為看過，固定加入的夥伴補上
+      g.unlocks = { explore: true, farm: true, research: true };
+      g.story = { seen: {}, done: {}, newTab: {}, news: 0 };
+      g.partner = null; g.away = {}; g.left = {};
+      g.dungeon.seen = g.dungeon.seen || {};
+      const prevG = G; G = g;
+      for (const def of STORY_DAYS) if (def.day != null && def.day < g.day) g.story.seen[def.id] = true;
+      ['m1_duel', 'm1_file', 'qing_choice'].forEach(k => g.story.seen[k] = true);
+      // 新版固定加入日已過：鐵山、青苗、白墨直接補上（舊版加入日期較晚）
+      if (g.day > SD(1, 3)) Story.join('shan');
+      if (g.day > SD(1, 5)) Story.join('miao');
+      if (g.day > SD(1, 8)) Story.join('mo');
+      if (g.day > SD(2, 3)) Story.set('m1Start');
+      if (g.day > SD(2, 8)) { Story.set('m2Start'); Story.join('shenyan'); }
+      if (g.day > SD(4, 6)) { Story.set('m3Start'); Story.join('jiu'); }
+      if (g.day > SD(6, 4)) { Story.join('jinling'); Story.set('m1Ledger'); Story.set('m1Hunt'); }
+      if (g.duelResults[3]) Story.set('m1Duel');
+      if (g.duelResults[8] === 'win') Story.set('m1File');
+      Story.set('qingChoice', 'stay');
+      for (const q of QUESTS) if (q.started()) q.steps.forEach((s, i) => { if (s.done()) g.story.done[q.id + ':' + i] = true; });
+      G = prevG;
+      g.ver = 4;
+    }
+    if (g.ver === 4) {
+      // v6：藥品、自動戰鬥、祕境、劇情解鎖提示
+      g.potions = g.potions || { salve: 3 }; g.healAt = g.healAt || 0.5; g.tactic = g.tactic || 'balanced'; g.mapRumors = g.mapRumors || {}; g.visitors = g.visitors || [];
+      const prevG = G; G = g;
+      if (!g.dungeon.flags.qingChoice && g.companions.qing && g.day > SD(1, 10) + 3) g.dungeon.flags.qingChoice = 'stay'; // 舊版錯過了一月初十的選擇：維持留下
+      if (g.dungeon.flags.qingChoice) g.dungeon.flags.qingMono = true;
+      g.story.qOpen = g.story.qOpen || {};
+      for (const q of QUESTS) if (q.started()) g.story.qOpen[q.id] = g.day;
+      if (g.dungeon.flags.m3Start || (g.dungeon.reach.fox || 0) > 0) g.mapRumors.r_fox = g.day;
+      g.story.mapOpen = g.story.mapOpen || {};
+      if ((g.dungeon.reach.fox || 0) > 0) g.story.mapOpen['area:fox'] = g.day;
+      if (g.mapRumors.r_cave == null && g.rep >= 1200) { g.mapRumors.r_cave = g.day + 1; g.story.mapOpen['loc:cave'] = g.day; }
+      G = prevG;
+      g.ver = 5;
+    }
+    if (g.ver === 5) {
+      // v7：等級換算成 1〜99（保留升級進度的比例）
+      const oldNeed = (lv) => Math.round(25 * Math.pow(lv, 1.6));
+      for (const id in g.companions) {
+        const c = g.companions[id]; if (!c || c.v7) continue;   // 這次升級途中才補進來的夥伴已經是新等級
+        c.v7 = 1;
+        const frac = c.lv >= 20 ? 0 : Math.min(0.99, (c.exp || 0) / oldNeed(c.lv || 1));
+        const exact = 1 + ((c.lv || 1) - 1 + frac) * LV_K;
+        c.lv = Math.min(MAX_LV, Math.floor(exact));
+        c.exp = c.lv >= MAX_LV ? 0 : Math.round((exact - c.lv) * State.lvNeed(c.lv));
+      }
+      g.pskills = g.pskills || null;
+      g.ver = 6;
+    }
+    if (g.ver === 6) {
+      // v8：主角性別、怪物圖鑑
+      g.gender = g.gender || 'm';
+      g.bestiary = g.bestiary || {};
+      // 已打倒的頭目先記進圖鑑；去過的樓層裡的妖物算「遇過」
+      for (const k in (g.dungeon && g.dungeon.bosses) || {}) if (g.dungeon.bosses[k] && ENEMIES[k]) g.bestiary[k] = { s: 1, k: 1, d: { reward: 1 }, f: g.day };
+      for (const ak in (g.dungeon && g.dungeon.reach) || {}) {
+        const A = DUNGEONS[ak]; if (!A) continue;
+        A.floors.slice(0, (g.dungeon.reach[ak] || 0)).forEach(f => (f.enemies || []).forEach(e => { const id = Array.isArray(e) ? e[0] : e; if (ENEMIES[id] && !g.bestiary[id]) g.bestiary[id] = { s: 1, k: 0, d: {} }; }));
+      }
+      g.ver = 7;
+    }
+    if (g.ver === 7) {
+      // v9：首次同行、傳說來客佔房、流霞仙島傳聞、包場
+      g.firstVisit = g.firstVisit || {};
+      g.hearts = g.hearts || {};
+      g.banquets = g.banquets || {};
+      g.mapRumors = g.mapRumors || {};
+      if (g.companions.yaoguang && g.mapRumors.r_xia == null) g.mapRumors.r_xia = g.day;
+      State.syncRooms(g);
+      for (const v of g.visitors || []) if (!g.companions[v.id] && !g.rooms.some(r => r.occ === 'L:' + v.id)) { const r = g.rooms.find(x => !x.occ); if (r) { r.occ = 'L:' + v.id; r.dirty = false; } }
+      g.ver = 8;
+    }
+    State.syncRooms(g);
+    return g;
+  },
+
+  save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; }
+  },
+  load() {
+    try {
+      const s = localStorage.getItem(SAVE_KEY);
+      if (!s) return null;
+      const g = JSON.parse(s);
+      if (!g || !g.ver || g.ver > SAVE_VER) return null;
+      return State.migrate(g);
+    } catch (e) { return null; }
+  },
+  hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } },
+  clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } },
+
+  // —— 日期 ——
+  month(d = G.day) { return Math.floor(d / DAYS_PER_MONTH) + 1; },
+  dom(d = G.day) { return (d % DAYS_PER_MONTH) + 1; },
+  season(d = G.day) { return Math.floor((State.month(d) - 1) / 3); },
+  dateStr(d = G.day) { return `${CN_NUM[State.month(d)]}月${CN_DAY[State.dom(d)]}`; },
+  festival(d = G.day) { return FESTIVALS[`${State.month(d)}-${State.dom(d)}`] || null; },
+  isDuelDay(d = G.day) { return G.duelDays[State.month(d)] === State.dom(d) && !G.duelResults[State.month(d)]; },
+
+  repTitle(rep = G.rep) {
+    let t = REP_TITLES[0][1];
+    for (const [v, name] of REP_TITLES) if (rep >= v) t = name;
+    return t;
+  },
+  nextRepTitle(rep = G.rep) {
+    for (const [v, name] of REP_TITLES) if (rep < v) return [v, name];
+    return null;
+  },
+  level() { return INN_LEVELS[G.innLevel]; },
+  // v20：下一級（第六級要三周目）；二樓有沒有桌子
+  nextLevel() { const nx = INN_LEVELS[G.innLevel + 1]; if (!nx) return null; if (nx.cycle && !(typeof Cycle !== 'undefined' && Cycle.n() >= nx.cycle)) return null; return nx; },
+  lockedLevel() { const nx = INN_LEVELS[G.innLevel + 1]; return nx && nx.cycle && !State.nextLevel() ? nx : null; },
+  has2F(lv = G && G.innLevel) { const L = INN_LEVELS[lv]; return !!L && L.tables.some((_, i) => SCENE.tableSlots[i] && SCENE.tableSlots[i].x >= SCENE.F2); },
+
+  // —— 夥計 ——
+  name(id) { return id === 'player' ? G.playerName : COMPANIONS[id].name; },
+  look(id) { return LOOKS[id]; },
+  joined() { return COMPANION_ORDER.filter(id => G.companions[id]); },
+  available(id) {
+    const c = G.companions[id];
+    return c && !G.expeditions.some(e => e.who === id) && !(G.away && G.away[id] > G.day);
+  },
+  jobCount(job) { return State.joined().filter(id => State.available(id) && G.companions[id].job === job).length; },
+  jobMax(job) {
+    if (job === 'cook') return State.level().stoves;
+    if ((job === 'waiter' || job === 'cleaner') && State.level()[job]) return State.level()[job];   // v16：店越大，跑堂、雜役能排越多人
+    return JOBS[job].max || 99;
+  },
+  // v16：店裡需要的人手（掌勺、跑堂、櫃檯、雜役）
+  staffNeed() { return State.level().staff || 0; },
+  staffNow() { return STAFF_JOBS.reduce((s, j) => s + State.jobCount(j), 0); },
+  staffShort() { return Math.max(0, State.staffNeed() - State.staffNow()); },
+  setJob(id, job) {
+    const c = G.companions[id];
+    if (!c || !State.available(id)) return false;
+    if (c.job === job) return true;
+    if (job !== 'rest' && State.jobCount(job) >= State.jobMax(job)) return false;
+    c.job = job;
+    return true;
+  },
+  fatigue(id) {
+    const s = G.companions[id].stamina;
+    return s < 20 ? 0.6 : s < 40 ? 0.8 : 1;
+  },
+
+  // —— 等級與體力 ——
+  lv(id) { return (G.companions[id] && G.companions[id].lv) || 1; },
+  maxLv(g) { g = g || (typeof G !== 'undefined' ? G : null); return g && (g.cycle || 1) >= 3 ? MAX_LV_C3 : MAX_LV; },
+  pw(id) { return lvPow(State.lv(id)); },
+  maxSta(id) { return Math.round(100 + (State.pw(id) - 1) * 5); },
+  lvNeed(lv) { return Math.max(4, Math.round(25 * Math.pow(lvPow(lv), 1.6) / LV_K)); },
+  restore(id, n) { const c = G.companions[id]; if (c) c.stamina = U.clamp(c.stamina + n, 0, State.maxSta(id)); },
+  // 加經驗，回傳升到的等級清單
+  gainExp(id, n) {
+    const c = G.companions[id];
+    if (!c || n <= 0) return [];
+    const ups = [];
+    c.exp = (c.exp || 0) + n;
+    const cap = State.maxLv();
+    while (c.lv < cap && c.exp >= State.lvNeed(c.lv)) {
+      c.exp -= State.lvNeed(c.lv);
+      const p0 = Math.floor(lvPow(c.lv));
+      c.lv++;
+      if (Math.floor(lvPow(c.lv)) > p0) { c.attr.str = Math.min(100, c.attr.str + 1); c.attr.speed = Math.min(100, c.attr.speed + 1); }
+      c.stamina = Math.min(State.maxSta(id), c.stamina + 2);
+      ups.push(c.lv);
+    }
+    if (c.lv >= cap) c.exp = 0;
+    return ups;
+  },
+
+  // —— 拿手菜系 ——
+  specOf(id) {
+    const def = COMPANIONS[id].spec || { cu: [], cat: [] };
+    const c = G.companions[id];
+    return { cu: [...new Set([...def.cu, ...((c && c.specExtra) || [])])], cat: [...def.cat] };
+  },
+  // 0 = 不拿手；1 = 菜系或種類拿手；2 = 兩者皆拿手
+  specMatch(id, rid) {
+    const s = State.specOf(id), r = RECIPE[rid];
+    return (s.cu.includes(r.cuisine) ? 1 : 0) + (s.cat.includes(r.cat) ? 1 : 0);
+  },
+  // 目前掌勺的人之中，誰最拿手這道菜
+  bestSpecCook(rid) {
+    let best = null, bm = 0;
+    for (const id of State.joined()) {
+      if (!State.available(id) || G.companions[id].job !== 'cook') continue;
+      const m = State.specMatch(id, rid);
+      if (m > bm) { bm = m; best = id; }
+    }
+    return best ? { id: best, m: bm } : null;
+  },
+
+  // —— 職業道具 ——
+  slots(job) { return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0); },
+  emptyBonus() {
+    return { attr: {}, speed: 0, quality: 0, cat: {}, tagBonus: 0, carry: 0, tip: 0, patience: 0, roomPrice: 0, lodge: 0, sat: 0, lodgeSat: 0, clean: 0, room: 0, grow: 0, yield: 0, xp: 0 };
+  },
+  jobTools(job) {
+    const b = State.emptyBonus();
+    for (const t of (G.equip[job] || [])) {
+      const d = TOOLS[t]; if (!d) continue;
+      for (const k in b) if (typeof b[k] === 'number') b[k] += d[k] || 0;
+      if (d.attr) for (const k in d.attr) b.attr[k] = (b.attr[k] || 0) + d.attr[k];
+      if (d.cat) for (const k in d.cat) b.cat[k] = Math.min(0.6, (b.cat[k] || 0) + d.cat[k]);
+    }
+    return b;
+  },
+  // 只有該職位有人時，道具才會生效
+  activeJobTools(job) { return State.jobCount(job) > 0 ? State.jobTools(job) : State.emptyBonus(); },
+  effAttr(id, job) {
+    const a = { ...G.companions[id].attr };
+    const lb = Math.floor((State.lv(id) - 1) / 10);
+    if (lb) for (const k in a) a[k] = a[k] + lb;
+    const sb = Skills.bizAttr(id, job);
+    for (const k in sb) a[k] = a[k] + sb[k];
+    if (job && TOOL_JOBS.includes(job)) {
+      const b = State.jobTools(job).attr;
+      for (const k in b) a[k] = a[k] + b[k];
+    }
+    return a;
+  },
+  toolBonus() { return State.jobTools('cook'); },
+  // —— 經營經驗（v7）：依當天工作量給經驗；經營派全額、戰鬥派四成；被動技能、道具、裝飾可以加成 ——
+  bizXpMul(id, job) {
+    let m = 1 + Skills.bizExpSelf(id) + Skills.bizExpAll();
+    if (job && TOOL_JOBS.includes(job)) m += State.jobTools(job).xp || 0;
+    for (const d of DECORS) if (G.decor[d.id] && d.xp) m += d.xp;
+    return m;
+  },
+  bizXp(id, done) {
+    const c = G.companions[id];
+    if (!c || !c.job || c.job === 'rest') return 0;
+    const base = c.job === 'farm' ? 16 : 8 + (done || 0) * 1.2;
+    const school = Skills.school(id) === 'fight' ? 0.4 : 1;   // v21：表演派也算經營
+    return Math.round(base * school * State.bizXpMul(id, c.job));
+  },
+  // 打烊後：扣體力、能力成長、好感、經營經驗。回傳 [{ id, xp, ups, skills }]
+  applyWork(s) {
+    const out = [];
+    for (const id of State.joined()) {
+      if (!State.available(id)) continue;
+      const c = G.companions[id], job = JOBS[c.job];
+      const cost = job.stamina < 0 ? job.stamina * State.maxSta(id) / 100 : job.stamina;
+      c.stamina = U.clamp(c.stamina - cost, 0, State.maxSta(id));
+      if (job.attr) c.attr[job.attr] = Math.min(100, c.attr[job.attr] + U.rand(0.2, 0.55));
+      if (id !== 'player' && c.job !== 'rest') c.aff = Math.min(100, c.aff + 0.3);
+      const xp = State.bizXp(id, s && s.work ? s.work[id] : 0);
+      if (xp > 0) {
+        const lv0 = State.lv(id), ups = State.gainExp(id, xp);
+        out.push({ id, xp, ups, skills: ups.length ? Skills.newAt(id, lv0, State.lv(id)) : [] });
+      }
+    }
+    return out;
+  },
+  gainTool(t) {
+    if (!TOOLS[t] || G.tools.includes(t)) return false;
+    G.tools.push(t);
+    const j = TOOLS[t].job;
+    if (G.equip[j].length < State.slots(j)) G.equip[j].push(t);
+    return true;
+  },
+  equip(t) {
+    const d = TOOLS[t]; if (!d || !G.tools.includes(t)) return false;
+    const list = G.equip[d.job];
+    if (list.includes(t) || list.length >= State.slots(d.job)) return false;
+    list.push(t);
+    return true;
+  },
+  unequip(t) {
+    const d = TOOLS[t]; if (!d) return;
+    G.equip[d.job] = G.equip[d.job].filter(x => x !== t);
+  },
+  isEquipped(t) { const d = TOOLS[t]; return !!d && G.equip[d.job].includes(t); },
+
+  // —— 食材與菜譜 ——
+  canMake(rid, n = 1) {
+    const r = RECIPE[rid];
+    for (const k in r.ing) if ((G.stock[k] || 0) < r.ing[k] * n) return false;
+    return true;
+  },
+  servings(rid) {
+    const r = RECIPE[rid];
+    let n = Infinity;
+    for (const k in r.ing) n = Math.min(n, Math.floor((G.stock[k] || 0) / r.ing[k]));
+    return n;
+  },
+  // 回傳 true＝用到了自家新鮮食材（v19）
+  consume(rid) {
+    const r = RECIPE[rid];
+    let fresh = false;
+    for (const k in r.ing) {
+      if (State.freshN(k) >= r.ing[k] && State.takeFresh(k, r.ing[k]) > 0) fresh = true;
+      G.stock[k] = (G.stock[k] || 0) - r.ing[k];
+    }
+    return fresh;
+  },
+  learn(rid) {
+    if (G.recipes[rid]) return false;
+    G.recipes[rid] = { mastery: 0, cooked: 0 };
+    G.stats.discovered++;
+    G.rumors = G.rumors.filter(r => r.rid !== rid);
+    return true;
+  },
+  // 隨機學會一道還不會的菜
+  learnRandom(maxTier, cuisine, minTier = 1) {
+    let pool = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxTier && r.tier >= minTier && (!cuisine || r.cuisine === cuisine));
+    if (!pool.length) return null;
+    const r = U.pick(pool);
+    State.learn(r.id);
+    return r;
+  },
+  decorBonus() {
+    const b = { guests: 0, sat: 0, rich: 0, patience: 0, lodge: 0, roomPrice: 0, lodgeSat: 0 };
+    for (const id in G.decor) {
+      const d = DECOR[id]; if (!d) continue;
+      for (const k in b) b[k] += d[k] || 0;
+    }
+    return b;
+  },
+
+  // —— 暫時加成 ——
+  buff(kind) { return (G.buffs || []).filter(b => b.kind === kind && b.until >= G.day).reduce((s, b) => s + b.v, 0); },
+
+  // —— 市集 ——
+  rollMarket() {
+    const s = State.season();
+    const prices = {};
+    for (const id in INGREDIENTS) {
+      const ing = INGREDIENTS[id];
+      if (ing.rare) continue;
+      const sm = ing.season ? ing.season[s] : 1;
+      if (sm === null) continue;
+      prices[id] = Math.max(1, Math.round(ing.price * sm * U.rand(0.85, 1.15)));
+    }
+    // 行商：每月 4、8 日，或節慶
+    const dom = State.dom();
+    const merchant = dom === 4 || dom === 8 || !!State.festival();
+    const m = { prices, merchant, rare: {}, scrolls: [], tools: [] };
+    // 雜貨鋪：每天三樣職業道具
+    const shopPool = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && !G.tools.includes(t) && TOOLS[t].price <= 400 + State.month() * 250);
+    m.toolShop = U.shuffle(shopPool).slice(0, 3);
+    if (merchant) {
+      const rares = Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].rare && !INGREDIENTS[k].xian);
+      U.shuffle(rares).slice(0, 3).forEach(k => m.rare[k] = { price: Math.round(INGREDIENTS[k].price * U.rand(1.1, 1.4)), qty: U.randInt(2, 4) });
+      const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier >= 2 && r.tier <= (State.month() >= 6 ? 4 : 3));
+      U.shuffle(unknown).slice(0, 3).forEach(r => m.scrolls.push({ rid: r.id, price: 80 + r.tier * r.tier * 60 }));
+      const tools = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && !G.tools.includes(t) && !m.toolShop.includes(t) && TOOLS[t].price <= 600 + State.month() * 350);
+      U.shuffle(tools).slice(0, 1).forEach(t => m.tools.push(t));
+    }
+    // 書肆：固定賣二階菜譜卷（每月輪替）
+    const tier2 = RECIPES.filter(r => r.tier === 2 && !G.recipes[r.id]);
+    const seed = State.month() * 7;
+    m.shopScrolls = tier2.filter((r, i) => (i + seed) % 4 === 0).slice(0, 3).map(r => ({ rid: r.id, price: 120 + r.price * 3 }));
+    G.market = m;
+  },
+  buy(id, n) {
+    const p = G.market.prices[id];
+    if (p == null) return false;
+    const cost = p * n;
+    if (G.money < cost) return false;
+    G.money -= cost;
+    G.stock[id] = (G.stock[id] || 0) + n;
+    return true;
+  },
+
+  // 預估今日客流（桌數）
+  estimateParties() {
+    const dec = State.decorBonus();
+    let base = 6 + G.innLevel * 2.5 + 6 * Math.log(1 + Math.max(0, G.rep) / 200);
+    base *= 1 + dec.guests + State.buff('guests');
+    base *= [1.0, 0.95, 1.1, 0.95][State.season()];
+    base *= WEATHERS[G.weather].mult;
+    const f = State.festival(); if (f) base *= f.mult;
+    return Math.round(base);
+  },
+
+  // 一鍵備料：讓每道菜至少能做 n 份
+  restockPlan(perDish) {
+    const need = {};
+    for (const rid of G.menu) {
+      const r = RECIPE[rid];
+      for (const k in r.ing) need[k] = (need[k] || 0) + r.ing[k] * perDish;
+    }
+    const plan = {};
+    let cost = 0;
+    for (const k in need) {
+      const lack = need[k] - (G.stock[k] || 0);
+      if (lack > 0 && G.market.prices[k] != null) { plan[k] = lack; cost += lack * G.market.prices[k]; }
+    }
+    return { plan, cost };
+  },
+
+  // —— 客房與住客 ——
+  syncRooms(g = G) {
+    if (!g.rooms) g.rooms = [];
+    const n = INN_LEVELS[g.innLevel].rooms + (g.roomsExtra || 0);
+    while (g.rooms.length < n) g.rooms.push({ dirty: false, occ: null });
+  },
+  roomStatus() {
+    const r = { total: G.rooms.length, occ: 0, dirty: 0, free: 0 };
+    for (const x of G.rooms) { if (x.occ) r.occ++; else if (x.dirty) r.dirty++; else r.free++; }
+    return r;
+  },
+  lodgerName(type) { return (LODGER_TITLE[type] || (s => `${s}姓客人`))(U.pick(SURNAMES)); },
+  homeFor(type) {
+    const T = GUEST_TYPES[type];
+    if (T && T.homes) return U.weighted(Object.entries(T.homes));
+    return U.pick(REGIONAL);
+  },
+  roomPrice(deskCharm) {
+    const lv = State.level(), dec = State.decorBonus(), jt = State.jobTools('desk');
+    return Math.round(lv.roomPrice * (1 + dec.roomPrice + jt.roomPrice) * (1 + deskCharm / 250));
+  },
+  // 今天大約會有幾組旅客專程來投宿
+  estimateLodgers() {
+    const staying = G.lodgers.filter(l => !l.checkout).length + G.rooms.filter(r => typeof r.occ === 'string' || r.hold).length;   // 傳說來客也佔一間房（含已訂下的）
+    const avail = Math.max(0, G.rooms.length - staying);
+    if (!avail) return 0;
+    const dec = State.decorBonus(), jt = State.jobTools('desk');
+    let d = 0.28 + 0.16 * Math.log(1 + Math.max(0, G.rep) / 150) + WEATHERS[G.weather].lodge + dec.lodge + jt.lodge + State.buff('lodge');
+    if (State.festival()) d += 0.15;
+    return Math.min(avail + 1, Math.round(avail * d * U.rand(0.75, 1.15)));
+  },
+  starsOf(sat) { return sat >= 88 ? 5 : sat >= 72 ? 4 : sat >= 52 ? 3 : sat >= 32 ? 2 : 1; },
+  // 退房評價
+  checkoutRating(l) {
+    const sat = U.clamp(l.sat + U.rand(-4, 4), 0, 100);
+    const stars = State.starsOf(sat);
+    let rep = STAR_REP[stars] * 0.6 * (1 + 0.2 * (l.size - 1));
+    if (rep > 0) rep /= 1 + G.rep / 3000;
+    const tip = stars >= 4 ? Math.round(l.price * 0.12 * (stars - 3)) : 0;
+    return { stars, rep, tip };
+  },
+  removeLodger(l, dirty = true) {
+    G.lodgers = G.lodgers.filter(x => x.id !== l.id);
+    const r = G.rooms[l.room];
+    if (r && r.occ === l.id) { r.occ = null; r.dirty = dirty; }
+  },
+  // 公休日：要退房的住客直接退房，大家順手把客房打掃乾淨
+  quickCheckouts() {
+    const notes = [];
+    let rep = 0;
+    for (const l of G.lodgers.filter(x => x.checkout)) {
+      const res = State.checkoutRating(l);
+      rep += res.rep; G.money += res.tip;
+      State.removeLodger(l, false);
+      G.stats.checkouts++;
+      notes.push(`${l.name}退房 ${'★'.repeat(res.stars)}${res.tip ? `（小費 ${res.tip} 文）` : ''}`);
+    }
+    G.rooms.forEach(r => r.dirty = false);
+    G.rep = Math.max(0, Math.round(G.rep + rep));
+    return notes;
+  },
+  buildRoom() {
+    const b = ROOM_BUILDS[G.roomsExtra];
+    if (!b || G.money < b.cost || G.stone < b.stone || G.innLevel < b.lv) return false;
+    G.money -= b.cost; G.stone -= b.stone; G.roomsExtra++;
+    State.syncRooms();
+    return true;
+  },
+
+  // —— v20：夜晚的時間 ——
+  nightNow() { return NIGHT_START + ((G && G.nightMin) || 0); },
+  hm(min) { const h = Math.floor(min / 60) % 24, m = min % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); },
+  apOK() { return G.nightAP >= 1 && State.nightNow() + NIGHT_AP_MIN <= NIGHT_TALK_END; },
+  apWhy() { return G.nightAP < 1 ? '行動點用完了' : '已經過了子時，大家都睡了'; },
+  outSlots() { return G.outedTonight ? 0 : Math.max(0, Math.floor((NIGHT_OUT_END - State.nightNow()) / 30)); },
+  spendNight(min) { G.nightMin = ((G && G.nightMin) || 0) + min; },
+
+  // —— 開始新的一天 ——
+  dayStart() {
+    const s = State.season();
+    G.weather = U.weighted(WEATHER_TABLE[s]);
+    State.rollMarket();
+    G.nightAP = NIGHT_AP;
+    G.nightMin = 0;
+    G.outedTonight = false;
+    G.chattedToday = {};
+    G.buffs = (G.buffs || []).filter(b => b.until >= G.day);
+    State.syncRooms();
+    for (const id in G.companions) G.companions[id].giftedToday = false;
+    // 修正職位上限
+    for (const job of ['cook', 'waiter', 'desk', 'cleaner', 'farm']) {
+      const ids = State.joined().filter(id => State.available(id) && G.companions[id].job === job);
+      ids.slice(State.jobMax(job)).forEach(id => G.companions[id].job = 'rest');
+    }
+    // 外出中的夥計
+    for (const e of G.expeditions) G.companions[e.who].job = 'rest';
+  },
+
+  // 今日劇情事件（依序播放）
+  todaysStory() { return Story.today(); }, // 劇情全部定義在 story.js
+  letterLines(lines, target) {
+    const comment = G.rep >= target * 1.5 ? '真是出乎我意料，叔父以你為傲！'
+      : G.rep >= target ? '幹得不錯，繼續保持。'
+        : '還得再加把勁啊。記住，客人吃得開心，名聲自然就來了。';
+    return lines.map(([w, t]) => [w, t.replace('{REP}', State.repTitle()).replace('{COMMENT}', comment)]);
+  },
+
+  // —— 結束一天、推進到隔天 ——
+  advanceDay() {
+    const notes = [];
+    // 田園
+    const farmers = State.joined().filter(id => State.available(id) && G.companions[id].job === 'farm');
+    const ft = State.activeJobTools('farm');
+    let growth = 1;
+    if (farmers.length) growth += 0.5 + ft.grow;
+    if (farmers.some(id => COMPANIONS[id].farmer)) growth += 0.5;
+    growth += farmers.reduce((s, id) => s + Skills.bizVal(id, 'farm'), 0);
+    for (const p of G.farm) {
+      if (!p.crop) continue;
+      const crop = CROPS[p.crop];
+      p.progress = Math.min(crop.days, p.progress + (crop.slow ? 1 + (growth - 1) * 0.5 : growth));
+      if (p.progress >= crop.days && !p.notified) { p.notified = true; notes.push(`田園：${crop.name}成熟了，可以收成！`); }
+    }
+    // 外出
+    const back = [];
+    for (const e of G.expeditions) {
+      e.daysLeft--;
+      if (e.daysLeft <= 0) back.push(e);
+    }
+    for (const e of back) {
+      G.expeditions.splice(G.expeditions.indexOf(e), 1);
+      notes.push(State.resolveExpedition(e));
+    }
+    // 住客：住滿天數的明早退房
+    for (const l of G.lodgers) {
+      l.nights--;
+      l.talked = false;
+      if (l.nights <= 0) l.checkout = true;
+    }
+    // 體力
+    // 今晚出門探索的人不會回復體力
+    const tired = (G.exploredTonight || []).filter(id => G.companions[id]);
+    for (const id in G.companions) if (!tired.includes(id)) State.restore(id, Math.round(18 * State.maxSta(id) / 100));
+    if (tired.length) notes.push(`${tired.map(id => State.name(id)).join('、')}昨晚出門探索，今早還很疲倦（沒有回復體力）。`);
+    G.exploredTonight = [];
+    G.day++;
+    State.ageFresh();   // v19：放太久的自家食材不再算新鮮
+    // 延後發生的事
+    const due = (G.pending || []).filter(p => p.day <= G.day);
+    G.pending = (G.pending || []).filter(p => p.day > G.day);
+    for (const p of due) {
+      let t = p.text;
+      if (p.money) G.money = Math.max(0, G.money + p.money);
+      if (p.rep) G.rep = Math.max(0, G.rep + p.rep);
+      if (p.stone) G.stone += p.stone;
+      if (p.tool) t += `（獲得 ${State.treasureTool()}）`;
+      notes.push(t);
+    }
+    // 發月俸
+    if (G.day < TOTAL_DAYS && State.dom() === 1) {
+      let sal = 0;
+      for (const id in G.companions) sal += COMPANIONS[id].salary;
+      if (sal > 0) {
+        if (G.money >= sal) { G.money -= sal; notes.push(`月初發放夥計月俸，共 ${sal} 文。`); }
+        else {
+          notes.push(`月俸 ${sal} 文發不出來……夥計們有些失望。（好感下降）`);
+          G.money = Math.max(0, G.money - Math.floor(sal / 2));
+          for (const id in G.companions) if (id !== 'player') G.companions[id].aff = Math.max(0, G.companions[id].aff - 8);
+        }
+      }
+    }
+    return notes;
+  },
+
+  resolveExpedition(e) {
+    const loc = LOCATIONS.find(l => l.id === e.loc);
+    const c = G.companions[e.who];
+    const power = (c.attr.str + c.attr.speed) / 2;
+    const name = State.name(e.who);
+    let mult = (0.8 + power / 80) * (1 + Skills.bizVal(e.who, 'gather'));
+    let hurt = false;
+    if (power < loc.req && !Skills.bizVal(e.who, 'safe') && Math.random() < 0.45) { hurt = true; mult *= 0.5; c.stamina = 0; }
+    const got = [];
+    for (const [id, a, b, p] of loc.loot) {
+      if (Math.random() < Math.min(1, p * (0.8 + power / 150))) {
+        const fx = typeof FISHY !== 'undefined' && FISHY.includes(id) ? 1 + Skills.bizVal(e.who, 'fishy') : 1;
+        const n = Math.max(1, Math.round(U.randInt(a, b) * mult * fx));
+        G.stock[id] = (G.stock[id] || 0) + n;
+        got.push(`${INGREDIENTS[id].name}×${n}`);
+      }
+    }
+    if (loc.tools && Math.random() < loc.toolChance) {
+      const cand = loc.tools.filter(t => !G.tools.includes(t));
+      if (cand.length) { const t = U.pick(cand); State.gainTool(t); got.push(`道具「${TOOLS[t].name}」`); }
+    }
+    // 祕境：外出的夥伴可能帶回地圖或線索
+    got.push(...Secrets.onExpedition(e.who, loc, power));
+    // 屬性成長
+    c.attr.str = Math.min(100, c.attr.str + 1);
+    c.attr.speed = Math.min(100, c.attr.speed + 1);
+    if (!hurt) c.stamina = Math.max(0, c.stamina - 20);
+    let msg = `${name}從${loc.name}回來了！`;
+    msg += got.length ? `帶回：${got.join('、')}。` : '可惜什麼也沒找到。';
+    if (hurt) msg += `（${name}受了點傷，體力耗盡）`;
+    return msg;
+  },
+
+  sendExpedition(who, locId) {
+    const loc = LOCATIONS.find(l => l.id === locId);
+    if (!State.available(who)) return false;
+    G.expeditions.push({ who, loc: locId, daysLeft: loc.days });
+    G.companions[who].job = 'rest';
+    return true;
+  },
+
+  // —— 田園 ——
+  seeds(k) { return (G.seeds && G.seeds[k]) || 0; },
+  giveSeed(k, n = 1) { G.seeds = G.seeds || {}; G.seeds[k] = State.seeds(k) + n; },
+  plant(i, cropId) {
+    const crop = CROPS[cropId], p = G.farm[i];
+    if (!crop || !p || p.crop || G.money < crop.seed) return false;
+    if (crop.seedItem && State.seeds(crop.seedItem) < 1) return false;
+    if (crop.seedItem) G.seeds[crop.seedItem]--;
+    G.money -= crop.seed;
+    p.crop = cropId; p.progress = 0; p.notified = false;
+    return true;
+  },
+  harvest(i) {
+    const p = G.farm[i];
+    if (!p || !p.crop) return null;
+    const crop = CROPS[p.crop];
+    if (p.progress < crop.days) return null;
+    const farmers = State.joined().filter(id => State.available(id) && G.companions[id].job === 'farm');
+    let n = U.randInt(crop.yield[0], crop.yield[1]);
+    if (!crop.fixed) {
+      if (farmers.some(id => State.effAttr(id, 'farm').str >= 40)) n += 1;
+      n += State.activeJobTools('farm').yield;
+      n += Math.floor(farmers.reduce((s, id) => s + Skills.bizVal(id, 'yield') + (p.crop === 'tea' ? Skills.bizVal(id, 'tea') : 0), 0));
+    }
+    G.stock[crop.item] = (G.stock[crop.item] || 0) + n;
+    State.addFresh(crop.item, n);
+    G.stats.harvests = (G.stats.harvests || 0) + 1;
+    p.crop = null; p.progress = 0;
+    return `${INGREDIENTS[crop.item].name}×${n}`;
+  },
+  // —— v19：自家栽種的新鮮食材（G.fresh[k] = [[收成日, 數量], …]，收成後 FARM.freshDays 天內算新鮮） ——
+  freshN(k) { const L = (G.fresh && G.fresh[k]) || []; return Math.min(G.stock[k] || 0, L.reduce((s, b) => s + b[1], 0)); },
+  freshLeft(k) { const L = (G.fresh && G.fresh[k]) || []; return L.length ? FARM.freshDays - (G.day - L[0][0]) : 0; },
+  addFresh(k, n) { if (n <= 0) return; G.fresh = G.fresh || {}; (G.fresh[k] = G.fresh[k] || []).push([G.day, n]); },
+  takeFresh(k, n) {
+    const L = G.fresh && G.fresh[k];
+    let got = 0;
+    while (L && L.length && got < n) { const b = L[0], t = Math.min(b[1], n - got); b[1] -= t; got += t; if (b[1] <= 0) L.shift(); }
+    if (L && !L.length) delete G.fresh[k];
+    return got;
+  },
+  // 這道菜現在做得出「新鮮」版嗎（有一樣食材是新鮮的、而且夠用）
+  freshOk(rid) { const r = RECIPE[rid]; return !!r && Object.keys(r.ing).some(k => State.freshN(k) >= r.ing[k]); },
+  ageFresh() {
+    if (!G.fresh) return;
+    for (const k of Object.keys(G.fresh)) {
+      const L = G.fresh[k].filter(b => b[1] > 0 && G.day - b[0] < FARM.freshDays);
+      let extra = L.reduce((s, b) => s + b[1], 0) - (G.stock[k] || 0);   // 被拿去用掉（研發、招待…）的部分，先從最舊的扣
+      while (extra > 0 && L.length) { const t = Math.min(L[0][1], extra); L[0][1] -= t; extra -= t; if (L[0][1] <= 0) L.shift(); }
+      if (L.length) G.fresh[k] = L; else delete G.fresh[k];
+    }
+  },
+
+  // —— 研發 ——
+  research(ids) {
+    for (const id of ids) if ((G.stock[id] || 0) < 1) return { ok: false, msg: '食材不足。' };
+    ids.forEach(id => G.stock[id]--);
+    const set = [...new Set(ids)].sort().join(',');
+    const match = RECIPES.find(r => Object.keys(r.ing).sort().join(',') === set);
+    if (match) {
+      if (G.recipes[match.id]) return { ok: false, known: true, msg: `做出了「${match.name}」——這道菜早就會了。` };
+      State.learn(match.id);
+      return { ok: true, rid: match.id, msg: `成功研發出新菜「${match.name}」（${match.cuisine}）！` };
+    }
+    const chosen = new Set(ids);
+    const unknown = RECIPES.filter(r => !G.recipes[r.id]);
+    const sub = unknown.find(r => [...chosen].every(k => r.ing[k]));
+    if (sub) return { ok: false, msg: '味道不錯，但總覺得還少了一味……' };
+    const sup = unknown.find(r => Object.keys(r.ing).every(k => chosen.has(k)));
+    if (sup) return { ok: false, msg: '味道太雜了，也許該少放一兩樣東西。' };
+    return { ok: false, msg: U.pick(['一鍋黑漆漆的……這是什麼？', '阿蓮默默把這盤菜倒掉了。', '連後院的狗都不吃。', '味道……很有創意。']) };
+  },
+  makeRumor() {
+    const m = State.month();
+    const maxT = m >= 8 ? 5 : m >= 5 ? 4 : 3;
+    const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxT && !G.rumors.some(x => x.rid === r.id));
+    if (!unknown.length) return null;
+    const r = U.pick(unknown);
+    const names = Object.keys(r.ing).map(k => INGREDIENTS[k].name);
+    const texts = [
+      `聽說把${names.join('、')}放在一起料理，滋味絕妙。`,
+      `一位老饕說：「${names.join('配')}，那才叫人間美味！」`,
+      `${CUISINES[r.cuisine].region}有道菜用了${names.join('和')}，名叫「${r.name}」。`,
+    ];
+    const rumor = { rid: r.id, text: U.pick(texts) };
+    G.rumors.push(rumor);
+    return rumor;
+  },
+
+  // —— 寶物 ——
+  addCurio(id, rareOk) {
+    if (!id || !CURIOS[id]) {
+      const pool = Object.keys(CURIOS).filter(k => !CURIOS[k].unique && (rareOk || !CURIOS[k].rare));
+      id = U.weighted(pool.map(k => [k, 1000 / CURIOS[k].value]));
+    }
+    G.curios.push(id);
+    G.stats.treasures = (G.stats.treasures || 0) + 1;
+    return CURIOS[id].name;
+  },
+  sellCurio(i) {
+    const id = G.curios[i];
+    if (!id) return 0;
+    G.curios.splice(i, 1);
+    G.money += CURIOS[id].value;
+    return CURIOS[id].value;
+  },
+  // 取得一件寶物道具（沒有就給古玩），回傳描述
+  treasureTool() {
+    let pool = Object.keys(TOOLS).filter(t => TOOLS[t].treasure && !G.tools.includes(t));
+    if (!pool.length) pool = Object.keys(TOOLS).filter(t => !TOOLS[t].unique && !G.tools.includes(t) && TOOLS[t].price >= 600);
+    if (!pool.length) return `古玩「${State.addCurio(null, true)}」`;
+    const t = U.pick(pool);
+    State.gainTool(t);
+    return `道具「${TOOLS[t].name}」`;
+  },
+  rareIds() { return Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].rare); },
+
+  // —— 與住客交談 ——
+  lodgerCtx(l) {
+    const x = {
+      G, l,
+      money(n) { G.money = Math.max(0, G.money + n); },
+      rep(n) { G.rep = Math.max(0, G.rep + n); },
+      sat(n) { l.sat = U.clamp(l.sat + n, 0, 100); },
+      stone(n) { G.stone += n; },
+      item(id, n) { G.stock[id] = (G.stock[id] || 0) + n; },
+      later(days, obj) { G.pending.push({ day: G.day + days, ...obj }); },
+      buff(kind, v, days) { G.buffs.push({ kind, v, until: G.day + days }); },
+      extend(n) { l.nights += n; const paid = l.price * n; G.money += paid; return paid; },
+      randRare() { return U.pick(State.rareIds()); },
+      recipe(maxTier, cuisine) { const r = State.learnRandom(maxTier, cuisine); return r ? r.name : null; },
+      bestDish(minTier, cuisine) {
+        const list = Object.keys(G.recipes).filter(id => RECIPE[id].tier >= minTier && (!cuisine || RECIPE[id].cuisine === cuisine) && State.canMake(id));
+        list.sort((a, b) => RECIPE[b].price - RECIPE[a].price);
+        return list.length ? RECIPE[list[0]] : null;
+      },
+      cook(r) { State.consume(r.id); const rec = G.recipes[r.id]; if (rec) rec.mastery = Math.min(100, rec.mastery + 1); },
+      playerAttr(k) { return G.companions.player.attr[k]; },
+    };
+    return x;
+  },
+  // 回傳 { lines, event }；lines 給對話框，event 為需要選擇的事件
+  lodgerTalk(l) {
+    const sp = { name: l.name, look: l.look };
+    const x = State.lodgerCtx(l);
+    l.talked = true;
+    l.talks = (l.talks || 0) + 1;
+    x.sat(6);
+    const m = State.month();
+    let maxT = m >= 8 ? 5 : m >= 4 ? 4 : 3;
+    if (maxT === 5 && l.type !== 'immortal') maxT = 4;
+    const done = l.events || (l.events = []);
+    const evs = LODGER_EVENTS.filter(e => (!e.types || e.types.includes(l.type)) && (!e.cond || e.cond(x)) && !done.includes(e.id));
+    const typed = evs.filter(e => e.types);
+    const lodgerOk = (r) => typeof Cookbook === 'undefined' || Cookbook.ok(r, 'lodger');   // v13：住客只教「住客傳授」類的家鄉菜
+    const homeRecipes = RECIPES.filter(r => !G.recipes[r.id] && r.cuisine === l.home && r.tier <= maxT && lodgerOk(r));
+    const kind = U.weighted([
+      ['recipe', homeRecipes.length ? 3 : 0.8],
+      ['rumor', 1.6],
+      ['event', evs.length ? (typed.length && l.talks === 1 ? 4 : 2.4) : 0],
+      ['gift', 1],
+      ['chat', 1.4],
+    ]);
+    const region = CUISINES[l.home].region;
+    const lines = [];
+    const line0 = U.pick(LODGER_LINES[l.type] || LODGER_LINES.traveler);
+    if (kind === 'recipe') {
+      let r = homeRecipes.length ? U.pick(homeRecipes) : null;
+      if (!r) { const pool = RECIPES.filter(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q)); r = pool.length ? U.pick(pool) : null; }
+      if (r) {
+        State.learn(r.id);
+        const ings = Object.keys(r.ing).map(k => INGREDIENTS[k].name).join('、');
+        lines.push([sp, `說起我們${CUISINES[r.cuisine].region}，最有名的就是「${r.name}」了。`]);
+        lines.push([sp, `做法嘛，要用${ings}……來，我說給你聽。`]);
+        lines.push(['narr', `學會了新菜「${r.name}」（${r.cuisine}・${r.cat}）！`]);
+        return { lines, event: null };
+      }
+    }
+    if (kind === 'event') {
+      const def = U.weighted((typed.length && l.talks === 1 ? typed : evs).map(e => [e, e.weight]));
+      done.push(def.id);
+      const ev = def.make(x);
+      ev.who = sp;
+      lines.push([sp, line0]);
+      return { lines, event: ev };
+    }
+    if (kind === 'gift') {
+      lines.push([sp, line0]);
+      const r = Math.random();
+      if (r < 0.5) {
+        const ingPool = [...new Set(RECIPES.filter(q => q.cuisine === l.home).flatMap(q => Object.keys(q.ing)).filter(k => !INGREDIENTS[k].rare))];
+        const id = U.pick(ingPool.length ? ingPool : ['rice']), n = U.randInt(2, 3);
+        x.item(id, n);
+        lines.push([sp, '這是我從家鄉帶來的，一點心意，請收下。']);
+        lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×${n}。`]);
+      } else if (r < 0.8) {
+        const n = U.randInt(3, 8) * 10;
+        x.money(n);
+        lines.push([sp, '掌櫃的照顧周到，這點賞錢不成敬意。']);
+        lines.push(['narr', `獲得賞錢 ${n} 文。`]);
+      } else {
+        const id = x.randRare();
+        x.item(id, 1);
+        lines.push([sp, '我在路上得了件好東西，留給懂得料理的人吧。']);
+        lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×1！`]);
+      }
+      return { lines, event: null };
+    }
+    if (kind === 'rumor') {
+      const mr = Secrets.giveRumor('lodger');
+      if (mr) {
+        lines.push([sp, '說到這個——掌櫃的，你聽過這件事嗎？']);
+        lines.push([sp, mr]);
+        lines.push(['narr', '（祕境傳聞已記在「外出」頁，解鎖條件亮起來了）']);
+        return { lines, event: null };
+      }
+      const ru = State.makeRumor();
+      if (ru) {
+        lines.push([sp, `我在路上聽人說：「${ru.text}」`]);
+        lines.push(['narr', '（傳聞已記在「研發」頁）']);
+        return { lines, event: null };
+      }
+    }
+    // 閒聊
+    x.sat(6);
+    lines.push([sp, line0]);
+    if (l.home !== '家常') lines.push([sp, `我是${region}人。有機會的話，真想再吃一口家鄉菜。`]);
+    lines.push(['narr', `${l.name}的心情好多了。（住客滿意度提升）`]);
+    return { lines, event: null };
+  },
+};

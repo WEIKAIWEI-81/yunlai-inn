@@ -1,0 +1,4 @@
+/* v25 sfx：音效開關（在音樂控制鈕旁） */
+.tb-bgm .sfx-btn { font-size: 12px; line-height: 1; padding: 3px 6px; margin-left: 4px; cursor: pointer; border: 1px solid var(--gold); border-radius: 3px; background: #3a2a1a; color: #f0d890; white-space: nowrap; }
+.tb-bgm .sfx-btn.off { opacity: 0.5; text-decoration: line-through; border-color: #7a6a50; color: #b0a080; }
+@media (max-width: 760px) { .tb-bgm .sfx-btn { padding: 4px 5px; margin-left: 2px; } }

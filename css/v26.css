@@ -1,0 +1,16 @@
+/* v26：專屬道具、共同支線 */
+.sig-row{display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 8px;border:1px solid rgba(233,196,106,.45);border-radius:6px;background:rgba(233,196,106,.08);font-size:12px}
+.sig-row.locked{opacity:.6;border-style:dashed}
+.sig-row small{display:block;opacity:.8;font-size:11px}
+.ens-cast{display:flex;gap:2px;flex:none}.ens-cast .pt{width:28px;height:28px}
+.ens-q{display:inline-flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25);border-radius:6px;color:#bbb;font-weight:700}
+.ens-main{margin-left:6px;padding:0 6px;border-radius:8px;background:#8a2a2a;color:#ffe9b0;font-size:11px}
+.ens-bonus{color:#e9c46a}.mq-star.ens{color:#7fd4ff}
+.realm-note{display:block;color:#e9c46a}
+.climate{color:#9fd6a8;font-size:.92em}
+
+/* v27：傳說兵器發光 */
+img.ii.wt5 { filter: drop-shadow(0 0 2px #ffe08a) drop-shadow(0 0 5px rgba(255, 170, 50, .75)); animation: glow27 1.8s ease-in-out infinite alternate; }
+img.ii.wt4 { filter: drop-shadow(0 0 2px rgba(190, 140, 255, .7)); }
+@keyframes glow27 { from { filter: drop-shadow(0 0 1px #ffe08a) drop-shadow(0 0 3px rgba(255, 170, 50, .45)); } to { filter: drop-shadow(0 0 3px #fff2c0) drop-shadow(0 0 8px rgba(255, 180, 60, .95)); } }
+@media (prefers-reduced-motion: reduce) { img.ii.wt5 { animation: none; } }

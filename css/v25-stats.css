@@ -1,0 +1,16 @@
+/* v25 stats：六項戰鬥能力、飾品、裝備視窗、回氣藥 */
+.cbrow.cb6 { gap: 2px 7px; }
+.cbrow .capped b { color: #b06a00; }
+.cbrow .cb-qi b { color: #2f6fc0; }
+.wpn-btn .acc-sep { font-style: normal; color: #b08a50; margin: 0 1px; }
+.wpn-ic.acc { background: #2f7a7a; border-radius: 50%; }
+.wpn-row.nofit { opacity: 0.55; }
+.only-tag { font-size: 10px; padding: 0 4px; border: 1px solid #c8861a; color: #a05a00; background: #fff4d8; border-radius: 2px; }
+.gear-tabs { margin: 6px 0; }
+.gear-head .cbrow { margin-bottom: 4px; }
+.cap-box { font-size: 11px; color: var(--ink2); border: 1px dashed #c8b080; background: #fffaf0; padding: 3px 6px; margin: 4px 0; text-align: left; }
+.cap-box .cap-row { display: flex; flex-wrap: wrap; gap: 1px 8px; }
+.cap-box b { color: var(--ink); }
+.potion-ic.qipill { border-radius: 50%; width: 24px; height: 24px; background: radial-gradient(circle at 35% 35%, #e8f8ff, #40a0e0 60%, #1a5090); }
+.potion-ic.qidew { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; width: 22px; height: 26px; background: radial-gradient(circle at 35% 30%, #ffffff, #70d0e8 55%, #2080a0); }
+.potion-ic.qielixir { border-radius: 50%; width: 24px; height: 24px; background: radial-gradient(circle at 35% 35%, #fff, #60e0d0 55%, #108070); }

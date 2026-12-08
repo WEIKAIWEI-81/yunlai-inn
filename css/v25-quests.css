@@ -1,0 +1,18 @@
+/* v25 quests：專屬支線、✦ 標示、身世 */
+.job.mq-on, button.mq-on { position: relative; border-color: #e0b040 !important; box-shadow: 0 0 0 1px rgba(240, 190, 70, .45), 0 0 10px rgba(240, 190, 70, .35); }
+.mq-star { display: inline-block; margin-left: 4px; color: #f0b830; font-style: normal; font-weight: 700; animation: mqTwinkle 1.4s ease-in-out infinite; text-shadow: 0 0 6px rgba(255, 210, 90, .9); }
+@keyframes mqTwinkle { 0%, 100% { opacity: .55; transform: scale(.9) rotate(0deg); } 50% { opacity: 1; transform: scale(1.25) rotate(20deg); } }
+.mq-row { margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mq-btn { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid #c8a050; background: linear-gradient(#fff6dc, #f3e2b4); color: #6a4a10; cursor: pointer; }
+.mq-btn:hover { filter: brightness(1.05); }
+.mq-prog { font-size: 12px; color: #9a6a10; background: rgba(240, 200, 100, .18); border: 1px dashed rgba(200, 150, 50, .6); border-radius: 10px; padding: 1px 8px; }
+.quest.mq .q-title small { margin-left: 6px; opacity: .75; }
+.quest.mq.locked { opacity: .7; }
+.quest.mq li.dim { opacity: .45; }
+.quest.mq .mq-go { color: #c08a10; font-weight: 700; }
+.mq-story { text-align: left; max-width: 560px; }
+.mq-story .pt { float: right; margin: 0 0 8px 12px; border-radius: 6px; }
+.mq-story h2 { margin-bottom: 2px; }
+.mq-story .mq-sub { font-size: 12px; opacity: .7; margin-bottom: 10px; }
+.mq-story p { line-height: 1.9; text-indent: 2em; margin: 0 0 10px; }
+@media (max-width: 760px) { .mq-story .pt { width: 64px; height: auto; } .mq-story p { font-size: 14px; line-height: 1.75; } }

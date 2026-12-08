@@ -1,0 +1,330 @@
+// ============================================================
+//  v8：怪物圖鑑、怪物的心情氣泡與對話
+// ============================================================
+
+const TAG_NAME = { beast: '野獸', stone: '岩石・機關', spirit: '鬼魅・精怪', undead: '殭屍・亡者', plant: '草木', fire: '火焰' };
+
+// 圖鑑說明
+const BESTIARY_INFO = {
+  // 礦坑
+  rat: '石場裡到處亂竄的大老鼠，專偷礦工的乾糧，偶爾會叼著蘿蔔跑。',
+  bat: '倒掛在坑道頂上的蝙蝠，一受驚就成群撲向火光。',
+  beetle: '背殼硬得像石頭的甲蟲，刀砍上去會冒火星。',
+  lizard: '住在地底暗河邊的蜥蜴，以河魚為食，肚子裡常有沒消化的魚。',
+  cavelord: '穴居蜥的首領，體型大上一倍，鱗片紅得發黑。',
+  crystalgolem: '水晶石窟裡的晶石吸了地氣，自己長出了手腳，走起路來叮叮作響。',
+  scorpion: '尾巴長著紫色晶刺的蠍子，被螫一下會麻上半天。',
+  lavalizard: '在熔岩裡游泳的蜥蜴。據說牠吐出的火，能把辣椒烤成「火鳳椒」。',
+  emberling: '熔岩深淵裡飄蕩的火焰精魂，碰到什麼就燒什麼。',
+  lavagolem: '由岩漿與黑曜石組成的巨人，盤踞在熔岩深淵最深處。',
+  // 古墓
+  wisp: '迷路的亡魂，大多沒有惡意，只是很怕寂寞。',
+  wilddog: '在墓園一帶覓食的野狗，餓急了連人都敢咬。',
+  vine: '吸了陰氣的老藤，會悄悄纏住路人的腳。根部常長著肥美的香菇。',
+  owl: '半夜咕咕叫的貓頭鷹妖，最愛在人背後突然出聲。',
+  zombie: '被陰氣喚醒的死者，一跳一跳地巡著墓園。',
+  ghostfire: '墳頭上飄忽的藍色火焰，看著漂亮，摸了會凍傷。',
+  skeleton: '前朝陪葬的士兵，骨頭裡還記得生前的操練。',
+  ghoul: '吃了腐肉而屍變的野狗，嗅覺比生前更靈。',
+  wraith: '含冤而死的亡魂。心裡的怨氣不散，就永遠困在原地。',
+  horde: '一大群殭屍擠在一起，推也推不動，砍也砍不完。',
+  tombguard: '立在將軍陵前的石人，被封印的力量驅動，忠實地守著陵墓。',
+  boneknight: '鎮北將軍麾下的副將，死後仍穿著金色的骨甲。',
+  zgeneral: '生前身經百戰的猛將，屍變後力大無窮。',
+  zombieking: '前朝鎮北將軍的遺骸。三百年的執念，讓他在墳堂中重新站了起來。',
+  // 狐林
+  tanuki: '愛惡作劇的狸貓精，最喜歡變成路人騙吃騙喝。身上常藏著偷來的仙桃。',
+  wildfox: '狐仙古林裡的普通狐狸，還沒修出靈性，但非常記仇。',
+  bamboospirit: '迷霧竹林裡修行的竹子精，脾氣溫和，惹惱了也會掄起竹竿打人。',
+  mist: '由林間白霧凝成的妖物，會把迷路的人引進更深的霧裡。',
+  foxfire: '妖狐點起的藍色火焰，飄在溪谷上替狐狸們照路。',
+  redfox: '修行百年的赤狐，已經能說人話，最擅長魅惑人心。',
+  foxguard: '守衛青丘祭壇的白狐武士，對玄尾忠心耿耿。',
+  phantom: '妖狐用幻術變出來的影子，會化成你心裡最害怕的模樣。',
+  blackfox: '修行五百年的黑狐，被封印在青丘祭壇之下。',
+  // 祕境
+  cograt: '偃師做來打掃地宮的機關鼠，三百年來一直在掃同一條走廊。',
+  puppet: '偃師打造的木甲護衛，一板一眼地執行最後一道命令：驅逐入侵者。',
+  mechbird: '用竹片與齒輪做成的木鳶，能在地宮裡盤旋三天三夜。',
+  colossus: '偃師工坊的守衛巨像，全身覆滿銅甲。',
+  swordwisp: '古劍的劍意化成的光點，一靠近就發出錚錚劍鳴。',
+  swordghost: '死在劍冢的劍客，至死都在等一個值得出劍的對手。',
+  swordslave: '被劍意操控的白骨，手中的鏽劍比活人還快。',
+  swordsoul: '孤峰劍冢所有劍意的集合。沒有名字，只有劍。',
+  starfox: '摘星台上追逐流星的狐狸，尾巴上沾著星光。',
+  jaderabbit: '據說是從月宮偷跑下來的兔子，身上總帶著月桂花香。',
+  meteorgolem: '天外隕石落在摘星台後化成的傀儡，身上還燒著星火。',
+  skywolf: '天狼星墜地化成的巨狼，一出手就是連環兩爪。',
+  oldsoldier: '千年前死在虎牢關前的士兵，到現在還守著城門。',
+  warhorse: '古戰場上失去主人的戰馬，鬃毛像火一樣燒著。',
+  banneret: '至死不肯放下軍旗的旗手。旗在，人在。',
+  halberdsoul: '虎牢古關上的戰魂，手持一柄月牙長戟，越打越狂。',
+};
+// 只出現在劇情事件裡的妖物
+const BESTIARY_WHERE = { cavelord: ['q3'], horde: ['g4'] };
+
+// 頭目的固定戰利品
+const BOSS_LOOT = {
+  lavagolem: () => [`道具「${TOOLS.firecore.name}」`, '石材 ×30', '名聲 +60'],
+  zombieking: () => [`道具「${TOOLS.generalsaber.name}」`, `古玩「${CURIOS.tiger.name}」`, '千年人參 ×2', '名聲 +100'],
+  blackfox: () => [`道具「${TOOLS.foxbell.name}」`, `古玩「${CURIOS.pearl.name}」`, '仙膳菜譜', '名聲 +120'],
+  colossus: () => ['偃甲心核', '石材 ×40', '回春丹 ×2', '名聲 +80'],
+  swordsoul: () => ['無名斷劍', '回春丹 ×2', '名聲 +100'],
+  skywolf: () => ['瑤光星石', '九轉還魂丹 ×1', '名聲 +100'],
+  halberdsoul: () => ['方天畫戟', '九轉還魂丹 ×1', '名聲 +120'],
+};
+
+// 收集獎勵（擊敗的種類數）
+Object.assign(TOOLS, {
+  monscroll: { name: '百妖圖譜', job: 'desk', price: 0, unique: true, attr: { charm: 8, speed: 4 }, desc: '口才 +8、身法 +4（怪物圖鑑收集 45 種的獎勵）' },
+});
+const BESTIARY_GOALS = [
+  { n: 5, text: '金創藥 ×3', give: () => { G.potions.salve = (G.potions.salve || 0) + 3; } },
+  { n: 15, text: '800 文', give: () => { G.money += 800; } },
+  { n: 25, text: '回春丹 ×2', give: () => { G.potions.pill = (G.potions.pill || 0) + 2; } },
+  { n: 35, text: '九轉還魂丹 ×1、名聲 +80', give: () => { G.potions.elixir = (G.potions.elixir || 0) + 1; G.rep += 80; } },
+  { n: 45, text: '道具「百妖圖譜」', give: () => { State.gainTool('monscroll'); } },
+];
+
+// ---------------- 怪物會說的話 ----------------
+// enc 遇敵｜start 開戰｜hurt 受傷過半｜low 快倒下｜charge 蓄力｜die 被打倒｜flee 我方逃走
+// {男|女}：依主角性別換字
+const MONSTER_TALK = {
+  tanuki: { enc: ['嘿嘿，{小哥|小姑娘}，留下點吃的再走！', '這片林子是本大爺的地盤！', '咦？你們看得見我？'],
+    hurt: ['哎喲，打人不打臉啦！'], low: ['饒命饒命！仙桃分你們一半！'], die: ['下、下次不敢了——'], flee: ['跑什麼嘛，陪我玩玩～'] },
+  redfox: { enc: ['人類……好香的味道。', '嘻嘻，迷路了嗎？跟姊姊走吧。'], hurt: ['竟敢傷我的臉！'], low: ['可惡……可惡！'], die: ['姥姥……救我……'], flee: ['呵呵，膽小鬼。'] },
+  foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不可辱……'], die: ['……玄尾大人……'] },
+  phantom: { enc: ['我是你心裡最害怕的東西。', '猜猜看，哪一個才是真的我？'], hurt: ['嘻嘻，打中的是影子喔。'], die: ['……被看穿了。'] },
+  mist: { enc: ['迷路吧……永遠迷路吧……', '回不去了……回不去了……'], die: ['霧……散了……'] },
+  bamboospirit: { enc: ['這片竹林，不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……是不會輕易折斷的！'], die: ['竹子……明年還會再長出來的……'] },
+  owl: { enc: ['咕咕……今晚的獵物，就是你們。', '咕——回頭看看？'], die: ['咕……'] },
+  vine: { enc: ['餓……好餓……', '沙沙……抓住了……'], die: ['……沙……'] },
+  wraith: { enc: ['好冷……好冷啊……', '為什麼……沒有人來找我……'], hurt: ['痛……好痛……'], low: ['不要……不要再丟下我……'], die: ['……謝謝。終於……可以走了。'] },
+  wisp: { enc: ['……陪我……玩……', '你們……也迷路了嗎……'], die: ['……謝謝……'] },
+  boneknight: { enc: ['將軍有令……擅入者斬！', '陵前三尺，生人止步！'], low: ['末將……還能戰……'], die: ['將軍……末將……先走一步……'] },
+  tombguard: { enc: ['此乃鎮北將軍陵。生人退避。', '……守……陵……'], die: ['……碎……了……'] },
+  zgeneral: { enc: ['吼……北疆……還沒守住……', '誰……敢闖……'], die: ['……北疆……'] },
+  skeleton: { enc: ['（喀啦喀啦）……列陣……列陣……'], die: ['（散成一地白骨）'] },
+  oldsoldier: { enc: ['殺……殺啊……', '城門……守住城門……'], die: ['……終於……可以回家了……'] },
+  banneret: { enc: ['旗在人在！', '軍旗所指，有進無退！'], low: ['旗……不能倒……'], die: ['……旗……交給……你們了……'] },
+  swordghost: { enc: ['拔劍吧。', '三百年了……終於有對手了。'], hurt: ['好劍法。'], die: ['好劍……好劍……'] },
+  puppet: { enc: ['偵測到入侵者。執行驅逐程序。', '此區域……禁止通行。'], low: ['損傷……七成……'], die: ['程序……終止……'] },
+  jaderabbit: { enc: ['搗藥好累，陪我玩！', '不准偷看月宮！'], low: ['嗚嗚，我要告訴嫦娥姊姊！'], die: ['兔、兔子才不會哭呢！'] },
+  emberling: { enc: ['燒吧……燒吧……', '好冷……給我……溫暖……'], die: ['……熄……了……'] },
+  // —— 頭目 ——
+  lavagolem: { start: ['……轟……誰……吵醒……我……', '熔岩……吞噬……一切……'], hurt: ['……痛……'], low: ['……岩漿……冷了……'], charge: ['……轟隆隆隆——！'], die: ['……終於……可以……睡了……'], flee: ['……走……吧……'] },
+  zombieking: { start: ['誰……擾了本將軍的長眠？', '北疆的戰鼓……又響了嗎？'], hurt: ['好！再來！'], low: ['本將軍……還不能倒下……'], charge: ['全軍——衝鋒！'], die: ['……終於……可以卸甲了。'], flee: ['哼，懦夫。'] },
+  blackfox: { start: ['五百年了……又是人類。', '你們身上，有那隻白狐的味道。'], hurt: ['有點本事嘛。'], low: ['不……我不甘心！'], charge: ['看清楚——這才是妖狐的真本事！'], die: ['……月亮，還是那麼亮啊。'], flee: ['逃吧，逃得越遠越好。'] },
+  colossus: { start: ['地宮守衛，第零號。啟動。', '主人的工坊，不容侵犯。'], hurt: ['裝甲受損。啟動修復。'], low: ['主人……命令……無法……完成……'], charge: ['能量充填：百分之百。'], die: ['……主人……您回來了嗎……'] },
+  swordsoul: { start: ['持劍者，報上名來。', '劍冢之中，只論劍，不論生死。'], hurt: ['不錯的一劍。'], low: ['原來……我也會輸……'], charge: ['看劍！'], die: ['……替我，把劍帶出去吧。'], flee: ['劍心不定，回去再練吧。'] },
+  halberdsoul: { start: ['來者何人！報上名來！', '吾之畫戟，久未飲血！'], hurt: ['痛快！痛快！'], low: ['哈哈哈……天下竟還有這等高手！'], charge: ['看吾畫戟——！'], die: ['……好。這一戰，吾輸得心服。'], flee: ['回來！與吾再戰三百回合！'] },
+};
+// 不會說話的妖物：依外形冒出心情或叫聲
+const MONSTER_MOOD = {
+  rat: { enc: ['吱吱！', '❗'], die: ['吱……'] },
+  bat: { enc: ['吱——！', '❗'], die: ['（啪噠）'] },
+  bug: { enc: ['喀喀喀……', '❗'], die: ['（翻肚）'] },
+  lizard: { enc: ['嘶嘶……', '💢'], die: ['嘶……'] },
+  golem: { enc: ['喀啦喀啦……', '……轟。'], die: ['（碎成一地）'] },
+  wisp: { enc: ['（忽明忽暗）', '……'], die: ['（啵）'] },
+  dog: { enc: ['嗚——汪！', '💢'], die: ['嗚嗚……'] },
+  plant: { enc: ['沙沙沙……', '❗'], die: ['（枯萎）'] },
+  bird: { enc: ['嘎——！', '❗'], die: ['（羽毛亂飛）'] },
+  zombie: { enc: ['呃啊——', '吼……'], die: ['……'] },
+  skeleton: { enc: ['（喀啦喀啦）', '❗'], die: ['（散架）'] },
+  ghost: { enc: ['嘻嘻嘻……', '嗚嗚——'], die: ['……'] },
+  soldier: { enc: ['……', '❗'], die: ['（倒地）'] },
+  tanuki: { enc: ['❗'], die: ['嗚……'] },
+  fox: { enc: ['嗷嗚——', '💢'], die: ['嗚……'] },
+};
+const MOOD_ANY = { hurt: ['💢', '💢💢'], low: ['💦', '😵'], charge: ['💢💢💢'], stun: ['💫'], evade: ['嘻～'], flee: ['……？'] };
+// 各情境冒泡的機率（會說話的／只有心情的）
+const MONSTER_TALK_P = { enc: [1, 1], start: [0.9, 0], hurt: [0.7, 0.5], low: [1, 0.8], charge: [1, 1], stun: [0, 0.9], evade: [0, 0.6], die: [1, 0.8], flee: [1, 0.6] };
+
+// ---------------- 圖鑑 ----------------
+const Bestiary = {
+  sel: null,
+  urls: {},
+  ids() { return Object.keys(ENEMIES); },
+  book() { if (!G.bestiary) G.bestiary = {}; return G.bestiary; },
+  get(id) { return (G && G.bestiary && G.bestiary[id]) || null; },
+  rec(id) { const B = Bestiary.book(); return B[id] || (B[id] = { s: 1, k: 0, d: {} }); },
+  seen(id) { if (G && ENEMIES[id]) Bestiary.rec(id).s = 1; },
+  killed() { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => ENEMIES[k] && B[k].k > 0).length; },
+  seenCount() { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => ENEMIES[k]).length; },
+  // 打倒一隻：記錄次數、最高等級與掉落物
+  kill(b, drops) {
+    if (!G || !ENEMIES[b.id]) return;
+    const e = Bestiary.rec(b.id);
+    e.k = (e.k || 0) + 1;
+    e.lv = Math.max(e.lv || 0, b.L || 0);
+    e.d = e.d || {};
+    for (const k of drops) e.d[k] = (e.d[k] || 0) + 1;
+    if (e.k === 1) {
+      e.f = G.day;
+      Explore.log(`📖 怪物圖鑑新增：「${ENEMIES[b.id].name}」（已收集 ${Bestiary.killed()} 種）`, 'up');
+      Bestiary.checkGoals();
+    } else if (e.k === 10 || e.k === 30) Explore.log(`📖 已經打倒 ${e.k} 隻${ENEMIES[b.id].name}，摸清了牠的弱點：對牠的傷害 +${e.k >= 30 ? 10 : 5}%。`, 'up');
+  },
+  checkGoals() {
+    G.bestiaryGoals = G.bestiaryGoals || {};
+    const n = Bestiary.killed();
+    for (const g of BESTIARY_GOALS) {
+      if (n < g.n || G.bestiaryGoals[g.n]) continue;
+      G.bestiaryGoals[g.n] = G.day;
+      g.give();
+      Explore.log(`📖 圖鑑收集 ${g.n} 種！獲得獎勵：${g.text}`, 'up');
+      if (!Explore.headless && typeof UI !== 'undefined' && typeof document !== 'undefined') UI.toast(`📖 怪物圖鑑收集 ${g.n} 種：${g.text}`, 'good');
+    }
+  },
+  // 打得越多越熟悉弱點
+  dmgBonus(id) { const e = Bestiary.get(id); const k = e ? e.k || 0 : 0; return k >= 30 ? 1.1 : k >= 10 ? 1.05 : 1; },
+
+  // —— 出沒地點 ——
+  where(id) {
+    if (!Bestiary._where) {
+      const W = {};
+      const add = (eid, area, f, lv) => { (W[eid] = W[eid] || []).push({ area, floor: f.id, name: f.name, lv }); };
+      for (const ak in DUNGEONS) for (const f of DUNGEONS[ak].floors) {
+        for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, Array.isArray(e) ? e[1] : ENEMIES[eid].L); }
+        for (const k in f.special || {}) { const ev = EX_EVENTS[f.special[k]]; if (ev && ev.boss && ENEMIES[ev.boss]) add(ev.boss, ak, f, ENEMIES[ev.boss].L); }
+      }
+      for (const eid in BESTIARY_WHERE) for (const fid of BESTIARY_WHERE[eid]) for (const ak in DUNGEONS) { const f = DUNGEONS[ak].floors.find(x => x.id === fid); if (f && !(W[eid] || []).some(w => w.floor === fid)) add(eid, ak, f, ENEMIES[eid].L); }
+      Bestiary._where = W;
+    }
+    return Bestiary._where[id] || [];
+  },
+  areaOf(id) { const w = Bestiary.where(id); return w.length ? w[0].area : 'other'; },
+  // —— 可能的掉落物 ——
+  dropList(id) {
+    const d = ENEMIES[id], out = [];
+    if (d.drop) out.push({ k: 'i:' + d.drop[0], name: INGREDIENTS[d.drop[0]].name + '（食材）', rate: Math.round(d.drop[1] * 100) + '%' });
+    out.push({ k: 'money', name: '銅錢', rate: d.boss ? '' : '30%・精英必掉' });
+    if ((d.tags || []).includes('stone')) out.push({ k: 'stone', name: '石材', rate: '50%' });
+    if (d.boss) out.push({ k: 'p:pill', name: POTIONS.pill.name, rate: '必掉' });
+    else out.push({ k: 'p:salve', name: POTIONS.salve.name, rate: '6%・精英 40%' });
+    if (typeof WARP !== 'undefined') out.push({ k: 'warp', name: WARP.name, rate: d.boss ? '必掉' : `${Math.round(WARP.drop.normal * 100)}%・精英 ${Math.round(WARP.drop.elite * 100)}%` });   // v17
+    if (typeof FARM !== 'undefined' && !d.boss && typeof Cycle !== 'undefined' && Cycle.ng()) out.push({ k: 'seed', name: FARM.seedName.huiguang, rate: `二周目・只有精英 ${Math.round(FARM.seedDrop.elite * 100)}%（鏡淵 ${Math.round(FARM.seedDrop.jing * 100)}%）` });   // v19
+    if (BOSS_LOOT[id]) for (const t of BOSS_LOOT[id]()) out.push({ k: 'reward', name: t, rate: '首次擊敗' });
+    return out;
+  },
+  // —— 剋制它的夥伴技能 ——
+  counters(id) {
+    const d = ENEMIES[id], tags = d.tags || [], out = [];
+    for (const cid of COMPANION_ORDER) {
+      if (cid === 'player' || !G.companions[cid] || typeof CHAR_SKILLS === 'undefined' || !CHAR_SKILLS[cid]) continue;
+      for (const s of CHAR_SKILLS[cid].skills) {
+        if (s.vs && tags.some(t => s.vs[t])) out.push(`${COMPANIONS[cid].name}「${s.name}」`);
+        else if (s.broken && (d.def || 1) >= 1.2) out.push(`${COMPANIONS[cid].name}「${s.name}」（破甲）`);
+      }
+    }
+    return out;
+  },
+
+  // ---------- 介面 ----------
+  sprite(id, scale, dark) {
+    const key = id + ':' + scale + (dark ? ':d' : '');
+    if (Bestiary.urls[key]) return Bestiary.urls[key];
+    const src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, ENEMIES[id] && ENEMIES[id].boss ? 40 : 24, 0) : Explore.enemySprite(id);   // v25：新版怪物貼圖
+    const k = Math.max(1, Math.round(16 * scale / src.width));
+    const c = PX.canvas(src.width * k, src.height * k), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0, src.width, src.height, 0, 0, c.width, c.height);
+    if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
+    return (Bestiary.urls[key] = c.toDataURL());
+  },
+  tagChips(id) { return (ENEMIES[id].tags || []).map(t => `<span class="bx-tag ${t}">${TAG_NAME[t] || t}</span>`).join(''); },
+  card(id) {
+    const e = Bestiary.get(id), d = ENEMIES[id];
+    const st = !e ? 'unk' : e.k > 0 ? 'got' : 'seen';
+    const name = st === 'unk' ? '？？？' : d.name;
+    return `<button class="bx-card ${st} ${d.boss ? 'boss' : ''} ${Bestiary.sel === id ? 'on' : ''}" data-act="bxPick" data-id="${id}">
+      <img src="${Bestiary.sprite(id, 3, st === 'unk')}" alt=""><b>${name}</b><small>${st === 'got' ? `×${e.k}` : st === 'seen' ? '未擊敗' : '未遭遇'}</small></button>`;
+  },
+  detail(id) {
+    if (!id) return `<div class="bx-detail empty"><p class="hint">點選下方的妖物查看詳細資料。遭遇過的妖物會留下名字與模樣，打倒之後才會記下習性與掉落物。</p></div>`;
+    const e = Bestiary.get(id), d = ENEMIES[id];
+    if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
+    const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
+    const mech0 = d.boss && BOSS_MECH[d.mech] ? `<div class="bx-mech"><b>頭目特性【${BOSS_MECH[d.mech].name}】</b>${BOSS_MECH[d.mech].tip}</div>` : '';
+    const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>身上映著鏡光，群體攻擊對牠完全無效；只能用單體攻擊打倒。</div>` : '');   // v16
+    const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
+    if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
+      <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
+      <p class="hint">尚未擊敗——打倒之後，才會記下牠的習性與掉落物。</p></div></div>`;
+    const drops = Bestiary.dropList(id).map(x => {
+      const got = e.d && e.d[x.k];
+      return `<li class="${got ? 'ok' : ''}">${got ? x.name : '？？？'}${got && x.rate ? `<small>${x.rate}</small>` : ''}${got && x.k !== 'reward' ? `<i>×${got}</i>` : ''}</li>`;
+    }).join('');
+    const ctr = Bestiary.counters(id);
+    const tips = [];
+    if ((d.def || 1) >= 1.3) tips.push('外殼堅硬：破甲類招式、術法比較有效');
+    if ((d.atk || 1) >= 1.1) tips.push('攻擊兇猛：注意綜合體力');
+    if ((d.hp || 1) >= 1.2) tips.push('特別耐打');
+    const kb = Bestiary.dmgBonus(id);
+    return `<div class="bx-detail">${head}<div>
+      <h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
+      <div class="bx-tags">${Bestiary.tagChips(id)}</div>
+      <p>${BESTIARY_INFO[id] || ''}</p>
+      <div class="bx-row"><b>出沒</b>${where}</div>
+      <div class="bx-row"><b>紀錄</b>打倒 ${e.k} 次・遇過最高 Lv ${e.lv || d.L}・初次擊敗：${e.f != null ? State.dateStr(e.f) : '？'}${kb > 1 ? `<span class="bx-know">熟知弱點・傷害 +${Math.round((kb - 1) * 100)}%</span>` : e.k < 10 && !d.boss ? `<small>（打倒 10 次可摸清弱點）</small>` : ''}</div>
+      ${mech}
+      ${tips.length ? `<div class="bx-row"><b>習性</b>${tips.join('；')}</div>` : ''}
+      ${ctr.length ? `<div class="bx-row"><b>剋制</b>${ctr.join('、')}</div>` : ''}
+      <div class="bx-row"><b>掉落</b><ul class="bx-drops">${drops}</ul></div>
+    </div></div>`;
+  },
+  html() {
+    const ids = Bestiary.ids(), total = ids.length;
+    const groups = {};
+    for (const id of ids) (groups[Bestiary.areaOf(id)] = groups[Bestiary.areaOf(id)] || []).push(id);
+    const order = [...EX_AREA_ORDER, ...Object.keys(DUNGEONS).filter(k => !EX_AREA_ORDER.includes(k)), 'other'].filter(k => groups[k]);
+    const secs = order.map(ak => {
+      const list = groups[ak].sort((a, b) => (ENEMIES[a].boss ? 1 : 0) - (ENEMIES[b].boss ? 1 : 0) || ENEMIES[a].L - ENEMIES[b].L);
+      const any = list.some(id => Bestiary.get(id));
+      const A = DUNGEONS[ak];
+      const nm = !A ? '其他' : (A.secret && !any) ? '？？？（祕境）' : A.name;
+      const got = list.filter(id => (Bestiary.get(id) || {}).k > 0).length;
+      return `<h3 class="bx-area">${nm}<small>${got}/${list.length}</small></h3><div class="bx-grid">${list.map(id => Bestiary.card(id)).join('')}</div>`;
+    }).join('');
+    const done = (G.bestiaryGoals || {});
+    const n = Bestiary.killed();
+    const goals = BESTIARY_GOALS.map(g => `<span class="bx-goal ${done[g.n] != null ? 'ok' : n >= g.n ? 'ok' : ''}">${g.n} 種<small>${g.text}</small></span>`).join('');
+    return `<div class="bestiary">
+      <h2>📖 怪物圖鑑</h2>
+      <div class="bx-sum">遭遇 <b>${Bestiary.seenCount()}</b>／${total}・擊敗 <b>${n}</b>／${total}　${UI.bar(n, total, 'gold')}</div>
+      <div class="bx-goals">${goals}</div>
+      <div id="bx-detail-wrap">${Bestiary.detail(Bestiary.sel)}</div>
+      ${secs}
+    </div>`;
+  },
+  open(id) {
+    if (id !== undefined) Bestiary.sel = id;
+    const keep = document.querySelector('.modal-box .bestiary') ? document.querySelector('.modal-body').scrollTop : 0;
+    UI.modal(Bestiary.html(), [{ text: '關閉' }], { wide: true });
+    const mb = document.querySelector('.modal-body'); if (mb) mb.scrollTop = keep;
+  },
+  pick(id) {
+    Bestiary.sel = id;
+    const w = document.getElementById('bx-detail-wrap');
+    if (!w) return Bestiary.open(id);
+    w.innerHTML = Bestiary.detail(id);
+    document.querySelectorAll('.bx-card.on').forEach(el => el.classList.remove('on'));
+    const c = document.querySelector(`.bx-card[data-id="${id}"]`); if (c) c.classList.add('on');
+    const mb = document.querySelector('.modal-body');
+    if (mb && w.getBoundingClientRect().top < mb.getBoundingClientRect().top) w.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+
+  // ---------- 怪物的氣泡 ----------
+  line(id, ev) {
+    const d = ENEMIES[id]; if (!d) return null;
+    const T = MONSTER_TALK[id], P = MONSTER_TALK_P[ev] || [0, 0];
+    const tx = (s) => (typeof Gender !== 'undefined' ? Gender.tx(s, 'npc') : s);
+    if (T && T[ev] && Math.random() < P[0]) return { text: tx(U.pick(T[ev])), talk: true };
+    if (T && ev === 'start' && T.enc && !d.boss && Math.random() < 0.3) return { text: tx(U.pick(T.enc)), talk: true };
+    if (Math.random() >= P[1]) return null;
+    const M = MONSTER_MOOD[d.spr] || {};
+    const pool = M[ev] || MOOD_ANY[ev];
+    return pool ? { text: U.pick(pool), mood: true } : null;
+  },
+};

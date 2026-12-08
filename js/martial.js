@@ -1,0 +1,320 @@
+// ============================================================
+//  v21：戰鬥能力與兵器
+//  ・能力分兩組：經營（廚藝・口才・身法・體魄・才藝）白天顧店用；戰鬥（武力・靈力・防禦・矯健）夜探用
+//    舊存檔第一次讀到時，用原本的能力換算出戰鬥能力（戰力完全不變），之後兩組各自成長
+//  ・戰鬥能力的成長：升級、打贏戰鬥（實戰經驗）、夜裡切磋、兵器、用魄「煉體」
+//  ・兵器：戰鬥系夥伴（＋少掌櫃、呂布）每人可裝一件，分五個階級（凡品～傳說）
+//    來源：市集的鐵匠鋪（姜鐵兒在客棧時多賣良品）、夜探打倒妖物掉落、頭目第一次倒下必掉一件
+//    周目繼承：珍品以上的兵器會帶到下一輪
+//  （載入順序：… → tiers → bellkeeper → martial → stage → achieve → ui → main）
+// ============================================================
+
+// v25：戰鬥能力六項，刻度 0～999（每個人的上限不同，見 v25stats.js 的 STAT_CAP）。戰鬥公式仍用「舊刻度」＝ 999 刻度 ÷ CB_SCALE
+const CB = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', spd: '迅捷', per: '洞察' };
+const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
+const CB_MAX = 999;
+const CB_SCALE = 10;
+const CB_GROW = 0.011;                                          // 強度每升一段（約每 5 級）：各項 + 個人上限 × 1.1%
+const CB_WIN = { main: 1.2, sub: 0.7, minor: 0.5 };             // 打贏一場戰鬥的實戰經驗（999 刻度）
+const WEAPON_EXTRA = ['player', 'lubu'];                        // （v25 起所有人都能拿兵器，這份清單只留給舊程式參考）
+const WEAPON_MASTERY = { lubu: 1.3 };                            // 兵器專精：呂布「人中呂布」，兵器的加成 ×1.3（單體最強的定位不被高倍率的群攻追上）
+
+// ---------- 兵器 ----------
+// kind：劍 刀 弓 拳 錘 符 鈴 扇 棍 鏢 珠；wu/ling/def/agi：加到戰鬥能力上
+const WEAPONS = {
+  // 凡品：鐵匠鋪
+  ironsword:  { name: '鐵劍',       kind: '劍', tier: 1, wu: 6, price: 120 },
+  pudao:      { name: '樸刀',       kind: '刀', tier: 1, wu: 8, agi: -1, price: 130 },
+  huntbow:    { name: '獵弓',       kind: '弓', tier: 1, wu: 5, agi: 3, price: 140 },
+  peachcharm: { name: '桃木符',     kind: '符', tier: 1, ling: 6, price: 120 },
+  bronzebell: { name: '銅鈴',       kind: '鈴', tier: 1, ling: 5, def: 2, price: 140 },
+  // 良品：鐵匠鋪（姜鐵兒在客棧時）、夜探
+  greensword: { name: '青鋼劍',     kind: '劍', tier: 2, wu: 10, agi: 2, price: 650 },
+  gauntlet:   { name: '鑌鐵護手',   kind: '拳', tier: 2, wu: 9, def: 4, price: 680 },
+  dateCharm:  { name: '雷擊棗木符', kind: '符', tier: 2, ling: 11, price: 700 },
+  ironbow:    { name: '鐵胎弓',     kind: '弓', tier: 2, wu: 9, agi: 4, price: 680 },
+  shanhammer: { name: '鎮山錘',     kind: '錘', tier: 2, wu: 13, agi: -2, price: 720 },
+  // 珍品：夜探（中後段）、一周目的頭目
+  qiushui:    { name: '秋水劍',     kind: '劍', tier: 3, wu: 15, agi: 4 },
+  zidian:     { name: '紫電符',     kind: '符', tier: 3, ling: 16, agi: 2 },
+  xuanhammer: { name: '玄鐵重錘',   kind: '錘', tier: 3, wu: 19, def: 4, agi: -3 },
+  meteordart: { name: '流星鏢',     kind: '鏢', tier: 3, wu: 12, agi: 9 },
+  jadefan:    { name: '白玉骨扇',   kind: '扇', tier: 3, ling: 13, agi: 5 },
+  // 稀世：二周目的隱藏祕境、深層
+  hanguang:   { name: '寒光劍',     kind: '劍', tier: 4, wu: 22, agi: 6 },
+  jiuxiao:    { name: '九霄雷符',   kind: '符', tier: 4, ling: 24, agi: 2 },
+  zhenhai:    { name: '鎮海鐵棍',   kind: '棍', tier: 4, wu: 20, def: 8 },
+  fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10 },
+  // 傳說：三周目的頭目
+  taie:       { name: '太阿劍',     kind: '劍', tier: 5, wu: 30, agi: 8 },
+  hunyuan:    { name: '混元珠',     kind: '珠', tier: 5, ling: 31, def: 6 },
+  lingxiao:   { name: '凌霄弓',     kind: '弓', tier: 5, wu: 26, agi: 14 },
+  zhenyue:    { name: '鎮嶽錘',     kind: '錘', tier: 5, wu: 33, def: 6, agi: -3 },
+};
+for (const k in WEAPONS) { const w = WEAPONS[k]; w.id = k; for (const a in CB) if (w[a]) w[a] *= CB_SCALE; }   // v25：兵器數值換成 999 刻度
+const WEAPON_SHOP = { 1: ['ironsword', 'pudao', 'huntbow', 'peachcharm', 'bronzebell'], 2: ['greensword', 'gauntlet', 'dateCharm', 'ironbow', 'shanhammer'] };
+const WEAPON_DROP = { normal: 0.01, elite: 0.08 };
+const WEAPON_KIND_CLS = { 劍: 'sw', 刀: 'sw', 戟: 'sw', 弓: 'bw', 拳: 'fi', 錘: 'fi', 棍: 'fi', 符: 'mg', 鈴: 'mg', 扇: 'mg', 珠: 'mg', 琴: 'mg', 鏢: 'bw', 針: 'bw' };
+
+const Martial = {
+  // 加入時的戰鬥能力：用經營能力換算（＝v20 以前的戰鬥公式）再放大成 999 刻度；洞察、迅捷沿用原本的矯健；不超過個人上限
+  cap(id, k) { return typeof Caps !== 'undefined' ? Caps.of(id, k) : CB_MAX; },
+  derive(id, c) {
+    const d = COMPANIONS[id] && COMPANIONS[id].cb, a0 = (COMPANIONS[id] && COMPANIONS[id].attr) || {}, a = {};
+    for (const k of ['str', 'speed', 'charm', 'cook']) a[k] = Math.max(c.attr[k] || 0, a0[k] || 0);   // v25：用加入時原本的能力換算（經營能力可能已被個人上限夾過）
+    const o = { wu: a.str * 0.714 + a.speed * 0.286, ling: a.charm * 0.833 + a.cook * 0.167, def: a.str, agi: a.speed };
+    if (d) for (const k in d) o[k] = d[k];
+    const out = Martial.upgrade(id, o);
+    for (const k in out) out[k] = Math.round(Math.min(out[k], Martial.cap(id, k) * 0.92) * 10) / 10;   // 剛加入時最多到個人上限的 92%，留一點成長空間
+    return out;
+  },
+  // 舊刻度（0～100 四項）→ 999 刻度六項
+  upgrade(id, old) {
+    const o = {};
+    for (const k of ['wu', 'ling', 'def', 'agi']) o[k] = (old[k] || 0) * CB_SCALE;
+    o.spd = old.spd != null ? old.spd * CB_SCALE : o.agi;
+    o.per = old.per != null ? old.per * CB_SCALE : o.agi;
+    for (const k in CB) o[k] = Math.round(Math.max(0, Math.min(Martial.cap(id, k), o[k])) * 10) / 10;
+    return o;
+  },
+  // 兵器、飾品
+  gearOf(id) {
+    const c = G.companions[id], w = c && c.weapon && WEAPONS[c.weapon];
+    return w || null;
+  },
+  accOf(id) { const c = G.companions[id]; return (c && c.acc && typeof TRINKETS !== 'undefined' && TRINKETS[c.acc]) || null; },
+  // 999 刻度（含兵器、飾品）——顯示用
+  eff999(id) {
+    const b = State.cb(id), w = Martial.gearOf(id), t = Martial.accOf(id), o = {};
+    const m = Martial.mastery(id);
+    for (const k in CB) { const v = (w && w[k]) || 0; o[k] = b[k] + (v > 0 ? v * m : v) + ((t && t[k]) || 0); }
+    return o;
+  },
+  // 舊刻度——所有戰鬥公式用這個
+  eff(id) { const e = Martial.eff999(id); for (const k in e) e[k] /= CB_SCALE; return e; },
+  mastery(id) { return WEAPON_MASTERY[id] || 1; },
+  gearVal(id, w, k) { const v = (w && w[k]) || 0, t = Martial.accOf(id); return (v > 0 ? Math.round(v * Martial.mastery(id)) : v) + ((t && t[k]) || 0); },
+  buff() { const r = typeof Explore !== 'undefined' && Explore.run; return (r && r.battle && r.battle.buffMul) || 1; },
+  // 主要靠哪一種攻擊（決定實戰經驗加在武力還是靈力）
+  mainStat(id) {
+    const acts = (typeof Skills !== 'undefined' ? Skills.list(id) : []).filter(s => s.kind === 'active' && (s.type === 'atk' || s.type === 'mag'));
+    const ex = EX_ROLES[id] && EX_ROLES[id].skill;
+    const mag = acts.filter(s => s.type === 'mag').length + (ex && ex.type === 'mag' ? 1 : 0), atk = acts.filter(s => s.type === 'atk').length + (ex && ex.type === 'atk' ? 1 : 0);
+    return mag > atk ? 'ling' : 'wu';
+  },
+  // n：999 刻度的點數；不超過個人上限
+  add(id, k, n) {
+    const b = State.cb(id);
+    if (b[k] == null) return 0;
+    b[k] = Math.round(Math.min(Martial.cap(id, k), Math.max(0, b[k] + n)) * 100) / 100;
+    return b[k];
+  },
+  // 打倒一隻妖物：同行的人累積實戰經驗
+  onWin(b) {
+    const r = typeof Explore !== 'undefined' && Explore.run;
+    if (!r || !b) return;
+    const k = r.arena ? 0.5 : 1;
+    for (const id of r.party) {
+      const m = Martial.mainStat(id);
+      Martial.add(id, m, CB_WIN.main * k);
+      Martial.add(id, 'def', CB_WIN.sub * k);
+      Martial.add(id, 'agi', CB_WIN.sub * k);
+      Martial.add(id, 'spd', CB_WIN.minor * k);
+      Martial.add(id, 'per', CB_WIN.minor * k);
+    }
+  },
+  html(id, compact) {
+    if (typeof G === 'undefined' || !G || !G.companions[id]) return '';
+    const b = State.cb(id), w = Martial.gearOf(id), t = Martial.accOf(id);
+    const cell = (k) => { const v = Martial.gearVal(id, w, k), cap = Martial.cap(id, k); return `<span title="${CB[k]}：${CB_TIP[k]}（個人上限 ${cap}）" class="${b[k] >= cap ? 'capped' : ''}">${CB[k]} <b>${Math.round(b[k])}</b>${v ? `<small class="${v > 0 ? 'g' : 'red'}">${v > 0 ? '+' : ''}${v}</small>` : ''}</span>`; };
+    const qi = typeof Qi !== 'undefined' ? `<span class="cb-qi" title="真氣：施放主動技能要消耗真氣">真氣 <b>${Qi.max(id)}</b></span>` : '';
+    const gear = `<button class="wpn-btn" data-act="wpnOpen" data-id="${id}" title="兵器與飾品：加戰鬥能力${Martial.mastery(id) > 1 ? `（兵器專精：兵器加成 ×${Martial.mastery(id)}）` : ''}">${w ? `${Armory.icon(w)}${w.name}` : '⚔ 兵器'}${typeof Gear !== 'undefined' ? `<i class="acc-sep">｜</i>${t ? `${Gear.icon(t)}${t.name}` : '◈ 飾品'}` : ''}</button>`;
+    return `<div class="cbrow cb6"><i class="cb-tag">戰鬥</i>${Object.keys(CB).map(cell).join('')}${qi}${gear}</div>`;
+  },
+};
+
+State.cb = function (id) {
+  const c = G.companions[id];
+  if (!c) return { wu: 0, ling: 0, def: 0, agi: 0, spd: 0, per: 0 };
+  if (!c.cb) { c.cb = Martial.derive(id, c); c.cbV = 25; }
+  else if (c.cbV !== 25) { c.cb = Martial.upgrade(id, c.cb); c.cbV = 25; }   // v25：舊存檔（0～100 四項）換成 999 刻度六項
+  return c.cb;
+};
+
+// ---------- 兵器的取得與裝備 ----------
+const Armory = {
+  can(id) { return !!id; },   // v25：經營、表演、作物系也能裝兵器（外出、冒險隊、比武都用得到）
+  fits(id, w) { const d = WEAPONS[w]; return !!d && (!d.only || d.only.includes(id)); },
+  owned(w) { return (G.gear || []).filter(x => x === w).length; },
+  used(w, except) { return State.joined().filter(id => id !== except && G.companions[id].weapon === w).length; },
+  free(w, except) { return Armory.owned(w) - Armory.used(w, except); },
+  give(w, n = 1) { G.gear = G.gear || []; for (let i = 0; i < n; i++) G.gear.push(w); if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⚔', `得到兵器「${WEAPONS[w].name}」`); return WEAPONS[w].name; },
+  equip(id, w) {
+    const c = G.companions[id];
+    if (!c || !Armory.can(id) || !WEAPONS[w] || !Armory.fits(id, w) || Armory.free(w, id) <= 0) return false;
+    c.weapon = w; return true;
+  },
+  unequip(id) { const c = G.companions[id]; if (c) delete c.weapon; },
+  icon(w) { return `<span class="wpn-ic ${WEAPON_KIND_CLS[w.kind] || 'sw'} wt${w.tier}">${w.kind}</span>`; },
+  statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).join('・'); },
+  pick(tier) { const L = Object.values(WEAPONS).filter(w => w.tier === tier && !w.only); return L.length ? U.pick(L).id : null; },
+  // 依妖物等級決定掉哪一階
+  tierFor(L) { return L < 50 ? U.weighted([[1, 6], [2, 4]]) : L < 90 ? U.weighted([[2, 6], [3, 4]]) : L < 130 ? U.weighted([[3, 6], [4, 3]]) : U.weighted([[4, 8], [3, 3]]); },
+  bossTier(id) {
+    const d = ENEMIES[id] || {};
+    if (id === 'bellsoul') return 5;
+    if (d.c3) return Math.random() < 0.4 ? 5 : 4;
+    if (id === 'guiao' || id === 'qianhui') return 4;
+    return 3;
+  },
+  // 戰鬥勝利時（explore.js 呼叫）
+  drop(b) {
+    const r = typeof Explore !== 'undefined' && Explore.run;
+    if (!r || r.arena || !b) return null;
+    Martial.onWin(b);
+    let w = null;
+    if (b.boss && !G.dungeon.bosses[b.id]) w = Armory.pick(Armory.bossTier(b.id));
+    else if (Math.random() < (b.elite ? WEAPON_DROP.elite : WEAPON_DROP.normal)) w = Armory.pick(Armory.tierFor(b.L || 1));
+    if (!w) return null;
+    Armory.give(w);
+    r.gain.gear = r.gain.gear || []; r.gain.gear.push(w);
+    return `兵器「${WEAPONS[w].name}」（${Tier.name(WEAPONS[w].tier)}）`;
+  },
+  shopList() {
+    const L = [...WEAPON_SHOP[1]];
+    if (G.companions.tie) L.push(...WEAPON_SHOP[2]);
+    return L;
+  },
+  buy(w) {
+    const d = WEAPONS[w];
+    if (!d || !d.price || !Armory.shopList().includes(w)) return false;
+    if (G.money < d.price) return false;
+    G.money -= d.price; Armory.give(w);
+    return true;
+  },
+  // 裝備視窗
+  modal(id) {
+    if (typeof Gear !== 'undefined' && Gear.modal) return Gear.modal(id);   // v25：兵器＋飾品的裝備視窗
+    const c = G.companions[id], cur = Martial.gearOf(id);
+    const kinds = [...new Set(G.gear || [])].filter(w => WEAPONS[w]).sort((a, b) => WEAPONS[b].tier - WEAPONS[a].tier);
+    const rows = kinds.map(w => {
+      const d = WEAPONS[w], fr = Armory.free(w, id), on = c.weapon === w;
+      return `<div class="wpn-row ${on ? 'on' : ''}">${Armory.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Armory.statText(d)}・持有 ${Armory.owned(w)}${fr < Armory.owned(w) - (on ? 1 : 0) ? `（別人在用 ${Armory.used(w, id)}）` : ''}</small></div>${on ? '<button class="btn sm" data-act="wpnOff" data-id="' + id + '">卸下</button>' : `<button class="btn sm" data-act="wpnSet" data-id="${id}" data-w="${w}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
+    }).join('');
+    const main = Martial.mainStat(id);
+    UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的兵器</h2>
+      <p class="hint">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。兵器加的是戰鬥能力，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：${State.name(id)}用起兵器格外順手，兵器的加成 ×${Martial.mastery(id)}。` : ''}</p>
+      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器。市集的鐵匠鋪買得到；夜探打倒妖物有機會掉落，頭目第一次倒下一定會掉一件。</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
+  },
+};
+
+// ---------- 戰鬥公式：改看戰鬥能力 ----------
+(function () {
+  if (typeof Explore === 'undefined') return;
+  Explore.atk = function (id) { const e = Martial.eff(id); return (5 + e.wu * 0.35 + State.pw(id) * 2.4) * Martial.buff(); };
+  Explore.mag = function (id) { const e = Martial.eff(id); return (5 + e.ling * 0.3 + State.pw(id) * 2.4) * Martial.buff(); };
+  Explore.pdef = function (r = Explore.run) { const p = Explore.party(r); return p.reduce((s, id) => s + Martial.eff(id).def * 0.08 + State.pw(id) * 1.1, 0) / p.length; };
+  Explore.critRate = function (id) { return Math.min(0.5, Math.max(0, Martial.eff(id).per) / 300); };     // v25：會心看洞察
+  Explore.dodgeRate = function (id) { return Math.min(0.3, Math.max(0, Martial.eff(id).agi) / 330); };    // v25：矯健＝閃避率（最高 30%）
+  Explore.speedOf = function (id) { return Math.max(0, Martial.eff999(id).spd); };                        // v25：迅捷＝出手順序
+})();
+
+// ---------- 成長：升級時戰鬥能力也長 ----------
+(function () {
+  const ge0 = State.gainExp;
+  State.gainExp = function (id) {
+    const c = G.companions[id];
+    const p0 = c ? Math.floor(State.pw(id)) : 0;
+    if (c) State.cb(id);   // 先用升級前的能力換算，免得升級時體魄、身法多加的那一點算兩次
+    const out = ge0.apply(this, arguments);
+    if (c) { const d = Math.floor(State.pw(id)) - p0; if (d > 0) for (const k in CB) Martial.add(id, k, Martial.cap(id, k) * CB_GROW * d); }
+    return out;
+  };
+  // 周目繼承：戰鬥能力、珍品以上的兵器
+  if (typeof Cycle !== 'undefined') {
+    const rec0 = Cycle.recordClear;
+    Cycle.recordClear = function () {
+      const r = rec0.apply(this, arguments);
+      if (r && r.carry) {
+        for (const id in G.companions) if (r.carry.comps && r.carry.comps[id]) { r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbV = 25; }
+        r.carry.gear = (G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
+        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
+      }
+      return r;
+    };
+    const ap0 = Cycle.apply;
+    Cycle.apply = function (g, rec) {
+      const out = ap0.apply(this, arguments);
+      if (g) g.gear = ((rec && rec.carry && rec.carry.gear) || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
+      return out;
+    };
+    const gr0 = Cycle.grow;
+    Cycle.grow = function (g, id) {
+      gr0.apply(this, arguments);
+      const k = g.ngCarry && g.ngCarry.comps && g.ngCarry.comps[id], c = g.companions[id];
+      if (!k || !c || !k.cb) return;
+      const G0 = typeof G !== 'undefined' ? G : null; G = g;
+      try { const b = State.cb(id), kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb); for (const a in CB) b[a] = Math.max(b[a], Math.min(Martial.cap(id, a), kc[a] || 0)); } finally { G = G0 || g; }
+    };
+  }
+  // 繼承說明與「下一輪會帶走」
+  if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it) it.desc = it.desc.replace('職業道具、藥品、古玩', '職業道具、兵器、藥品、古玩'); const po = INHERIT.find(o => o.id === 'po'); if (po) po.desc += '；戰鬥能力（武力・靈力・防禦・矯健・迅捷・洞察）也照上一輪的'; }
+  if (typeof Tier !== 'undefined') {
+    const kh0 = Tier.keptHTML;
+    Tier.keptHTML = function () {
+      const h = kh0.call(this);
+      const n = (G && G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER).length;
+      return n ? h.replace('會帶到下一輪：', `會帶到下一輪：兵器 ${n} 件・`) : h;
+    };
+  }
+})();
+
+// ---------- 介面 ----------
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined') return;
+  // 技能欄上方：戰鬥能力與兵器（夥計卡、夜裡的夥伴卡都會出現）
+  if (typeof Skills !== 'undefined' && Skills.html) {
+    const sh0 = Skills.html;
+    Skills.html = function (id, compact) { return Martial.html(id, compact) + sh0.apply(this, arguments); };
+  }
+  const act0 = UI.act;
+  UI.act = function (a, ds, el) {
+    if (a === 'wpnOpen') { Armory.modal(ds.id); return; }
+    if (a === 'wpnSet' || a === 'wpnOff') {
+      if (a === 'wpnSet') { if (!Armory.equip(ds.id, ds.w)) UI.toast('這件兵器沒有空的了', 'bad'); else UI.toast(`${State.name(ds.id)}拿起了「${WEAPONS[ds.w].name}」`, 'good'); }
+      else Armory.unequip(ds.id);
+      Armory.modal(ds.id);
+      if (Game.phase === 'night' && UI.renderNight) UI.renderNight(); else if (UI.renderTabBody) UI.renderTabBody();
+      return;
+    }
+    if (a === 'buyWeapon') {
+      if (Armory.buy(ds.id)) { UI.toast(`買下了「${WEAPONS[ds.id].name}」——到夥計卡上的「⚔」裝備`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      else UI.toast('銀兩不足！', 'bad');
+      return;
+    }
+    return act0.apply(this, arguments);
+  };
+  // 市集：鐵匠鋪
+  if (UI.tabMarket) {
+    const tm0 = UI.tabMarket;
+    UI.tabMarket = function () {
+      const h = tm0.apply(this, arguments);
+      const rows = Armory.shopList().map(w => {
+        const d = WEAPONS[w];
+        return `<div class="shop-item">${Armory.icon(d)}<div><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+      }).join('');
+      return h + `<h3>鐵匠鋪・兵器<small>每個人都可以裝一件，加戰鬥能力（外出、冒險隊、比武都用得到）${G.companions.tie ? '・姜鐵兒打的良品也擺出來了' : '・姜鐵兒在客棧的話，會多賣幾件良品'}</small></h3><div class="shop-list">${rows}</div>`;
+    };
+  }
+});
+
+// ---------- 戰鬥平衡：有了兵器，頭目的血量跟著調高（一周目 +3%、三周目 +3%；二周目維持原樣） ----------
+const GEAR_BOSS_HP = { c1: 1.03, c2: 1.0, c3: 1.03 };   // 二周目不加：千悔魘多 2% 血，沒兵器時有燕無歸的隊伍就保不住領先
+(function () {
+  const c3 = typeof C3_BOSSES !== 'undefined' ? C3_BOSSES : [];
+  for (const id in ENEMIES) {
+    const d = ENEMIES[id]; if (!d.boss || d._v21hp) continue;
+    const k = c3.includes(id) || d.c3 ? GEAR_BOSS_HP.c3 : (id === 'guiao' || id === 'qianhui') ? GEAR_BOSS_HP.c2 : GEAR_BOSS_HP.c1;
+    d.hp = Math.round((d.hp || 1) * k * 100) / 100; d._v21hp = true;
+  }
+})();

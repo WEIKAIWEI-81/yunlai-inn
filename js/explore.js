@@ -1,0 +1,2001 @@
+// ============================================================
+//  夜間探索：多層地圖、綜合體力、戰鬥、等級
+// ============================================================
+const EX_SLOTS = 10;           // v20：21:00 出門最多行動 10 次（最晚 02:00 回來）；實際次數看出門的時刻
+const EX_START = 21 * 60;      // 預設 21:00 出門，每次行動 30 分鐘
+const EX_YIELD = [1, 0.8, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15, 0.12];  // 同一層越搜越少
+const Explore = {
+  run: null,
+  headless: false,     // 無頭測試模式：不畫面、不等待
+  t: 0,
+  bg: {},
+  parts: [],
+  floaters: [],
+  fade: 0,
+  shake: 0,
+  anim: {},
+
+  // ---------- 小工具 ----------
+  area(id) { return DUNGEONS[id]; },
+  floorDef(r = Explore.run) { return r && r.area.floors[r.fi]; },
+  party(r = Explore.run) { return r ? r.party : []; },
+  has(tag, r = Explore.run) { return Explore.party(r).some(id => (EX_ROLES[id] || EX_ROLES.player).tags.includes(tag)); },
+  // 隊伍被動技能效果（見 skills.js）
+  fx(key, r = Explore.run) { return Skills.fx(Explore.party(r), key); },
+  maxMates() { return G.innLevel >= 3 ? 2 : 1; },
+  inParty(id) { return Explore.party().includes(id); },
+  avgLv(r = Explore.run) { const p = Explore.party(r); return p.reduce((s, id) => s + State.lv(id), 0) / p.length; },
+  bossNames() { return Object.keys((G && G.dungeon && G.dungeon.bosses) || {}).filter(k => G.dungeon.bosses[k] && ENEMIES[k]).map(k => ENEMIES[k].name); },
+  later(fn, ms) { if (Explore.headless) fn(); else setTimeout(fn, ms); },
+  timeLeft(r = Explore.run) { return r ? (r.maxSlots != null ? r.maxSlots : EX_SLOTS) - r.slots : 0; },
+  clock(slots, r = Explore.run) {
+    const m = (r && r.startMin != null ? r.startMin : EX_START) + slots * 30, h = Math.floor(m / 60) % 24, mm = m % 60;
+    const sc = '子丑寅卯辰巳午未申酉戌亥'[Math.floor(((h + 1) % 24) / 2)];
+    return { sc: sc + '時', hm: String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0') };
+  },
+  yieldNow(r = Explore.run) { return EX_YIELD[Math.min(r.searched, EX_YIELD.length - 1)]; },
+  yieldText(y) { return y >= 0.8 ? '豐富' : y >= 0.55 ? '尚可' : y >= 0.35 ? '漸少' : y >= 0.2 ? '稀少' : '幾乎搜刮一空'; },
+  // 事件出現條件：季節、月份、前置旗標、已招攬的夥伴、同行的夥伴
+  evOK(def, x) {
+    const r = Explore.run;
+    if (def.seasons && !def.seasons.includes(State.season())) return false;
+    if (def.months && !def.months.includes(State.month())) return false;
+    if (def.flag && !G.dungeon.flags[def.flag]) return false;
+    if (def.noflag && G.dungeon.flags[def.noflag]) return false;
+    if (def.need && !def.need.every(id => G.companions[id])) return false;
+    if (def.with && !def.with.some(id => r.party.includes(id))) return false;
+    if (def.cond && !def.cond(x)) return false;
+    return true;
+  },
+  // 某地區所有可能的事件（圖鑑用）
+  areaEvents(areaId) {
+    const ids = new Set(), fl = DUNGEONS[areaId].floors.map(f => f.id);
+    for (const f of DUNGEONS[areaId].floors) for (const k in (f.special || {})) ids.add(f.special[k]);
+    for (const id in EX_EVENTS) if ((EX_EVENTS[id].floors || []).some(f => fl.includes(f))) ids.add(id);
+    for (const id in EVENT_FLOORS) if (EVENT_FLOORS[id].some(f => fl.includes(f))) ids.add(id);
+    return [...ids];
+  },
+
+  unlocked(id) {
+    const a = DUNGEONS[id], m = State.month();
+    if (a.town) return { ok: true };
+    if (a.secret) return Secrets.check('area', id);
+    if (id === 'tomb' && G.flags.ruinsHint) return { ok: true };
+    if (a.month && m < a.month) return { ok: false, why: `${a.month} 月後開放${a.hint ? '（或聽到相關傳聞）' : ''}` };
+    if (a.rep && G.rep < a.rep) return { ok: false, why: `需要名聲 ${a.rep}` };
+    return { ok: true };
+  },
+  moveCost(f, r = Explore.run) { return Math.round(f.cost * (Skills.fx(r.party, 'moveLess') || 1) * (r.party.length > 2 ? 1.25 : 1)); },
+  exploreCost(f, r = Explore.run) { return Math.max(2, Math.round(Explore.moveCost(f, r) / 2)); },
+  // 能否深入下一層：回傳 { ok, why, cost, next }
+  deeperState(r = Explore.run) {
+    const f = r.area.floors[r.fi], next = r.area.floors[r.fi + 1];
+    if (!next) return { ok: false, why: r.area.town ? '' : '這裡已是最深處' };
+    const cost = Explore.moveCost(next, r);
+    if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, next };
+    if (f.gate && !G.dungeon.flags[f.gate]) return { ok: false, why: f.gateText || '前方的路被封住了', cost, next };
+    const need = State.floorNeed ? State.floorNeed(next.lv) : next.lv - LV_STEP;   // v25：門檻集中在 State.floorNeed
+    if (Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均需達 Lv ${need}`, cost, next };
+    if (r.pool <= cost) return { ok: false, why: '體力不足', cost, next };
+    return { ok: true, cost, next };
+  },
+
+  // ---------- 屬性 ----------
+  atk(id) { const c = G.companions[id]; return 5 + c.attr.str * 0.25 + c.attr.speed * 0.1 + State.pw(id) * 2.4; },
+  mag(id) { const c = G.companions[id]; return 5 + c.attr.charm * 0.25 + c.attr.cook * 0.05 + State.pw(id) * 2.4; },
+  pdef(r = Explore.run) { const p = Explore.party(r); return p.reduce((s, id) => s + G.companions[id].attr.str * 0.08 + State.pw(id) * 1.1, 0) / p.length; },
+  role(id) { return EX_ROLES[id] || EX_ROLES.player; },
+
+  // ---------- 開始／結束 ----------
+  begin(areaId, mates, to) {
+    if (G.outedTonight || State.outSlots() < 1) return false;   // v20：外出不用行動點，看還剩多少時間
+    const area = DUNGEONS[areaId];
+    const startMin = State.nightNow(), maxSlots = State.outSlots();
+    if (!Array.isArray(mates)) mates = mates && mates !== 'player' ? [mates] : [];
+    mates = [...new Set(mates)].filter(id => id !== 'player' && G.companions[id]).slice(0, Explore.maxMates());
+    const party = ['player', ...mates];
+    const start = {}; let pool = 0;
+    for (const id of party) { start[id] = Math.round(G.companions[id].stamina); pool += start[id]; }
+    const fi0 = to >= 1 && typeof Warp !== 'undefined' && Warp.check(areaId, to, party).ok ? to : 0;   // v17：縮地符直達去過的樓層
+    if (fi0) Warp.use();
+    G.outedTonight = true;
+    G.stats.outings = (G.stats.outings || 0) + 1;
+    Explore.run = {
+      areaId, area, party, mate: party[1] || null, mates: party.slice(1), start, pool, pool0: pool, startMin, maxSlots,
+      fi: -1, nodes: 0, searched: 0, slots: 0, deepest: 0, buffs: {}, seen: {}, battle: null, encounter: null, pendingFight: null, over: false, fast: false,
+      kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
+    };
+    for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
+    if (!Explore.headless) {
+      Game.phase = 'explore';
+      UI.closeModal();
+    }
+    const ms = Explore.run.mates;
+    Explore.log(ms.length ? `夜深了，你和${ms.map(id => State.name(id)).join('、')}悄悄溜出客棧，前往${area.name}。` : `夜深了，你獨自溜出客棧，前往${area.name}。`);
+    if (!Explore.headless) for (const id of ms) if (OUTING_TALK[id] && (typeof Tales === 'undefined' || Tales.visited(id, areaId))) Explore.log(`${State.name(id)}：「${U.pick(OUTING_TALK[id])}」`, 'talk');
+    if (fi0) Explore.log(`你點燃一張${WARP.name}，青煙一捲，腳下的路縮成了一步——眼前已是第 ${fi0 + 1} 層。（${WARP.name}還剩 ${Warp.n()} 張）`, 'good');
+    if (typeof Tales !== 'undefined') Tales.onBegin(() => Explore.enter(fi0)); else Explore.enter(fi0);
+    return true;
+  },
+
+  enter(fi) {
+    const r = Explore.run, f = r.area.floors[fi];
+    r.pool -= Explore.moveCost(f, r);
+    r.fi = fi; r.nodes = 0; r.searched = 0; r.deepest = Math.max(r.deepest, fi + 1);
+    Explore.fade = 1; Explore.parts = [];
+    Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor');
+    Explore.log(f.desc);
+    const reach = G.dungeon.reach[r.areaId] || 0;
+    if (!r.area.town && fi + 1 > reach) {
+      G.dungeon.reach[r.areaId] = fi + 1;
+      const n = Math.round(10 + lvPow(f.lv) * 3);
+      Explore.log(`首次抵達「${f.name}」！`, 'good');
+      Explore.giveExp(n);
+    }
+    if (!r.area.town && f.enemies.length) {
+      const amb = (f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1);
+      if (Math.random() < amb) {
+        Explore.log('黑暗中有東西撲了過來——遭到埋伏！', 'bad');
+        return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: Explore.yieldNow() });
+      }
+    }
+    Explore.scavenge(f, Explore.yieldNow());
+    r.searched++;
+    Explore.render();
+  },
+
+  explore() {
+    const r = Explore.run, f = Explore.floorDef();
+    if (!r || r.battle || r.encounter || r.over) return;
+    const cost = Explore.exploreCost(f);
+    if (r.pool <= cost || Explore.timeLeft() <= 0) return;
+    r.pool -= cost;
+    r.nodes++;
+    Explore.tick();
+    // 每次探索都會搜刮，但同一層越搜越少；遇到妖物時，要打贏才拿得到這次的收穫
+    const y = Explore.yieldNow();
+    Explore.log(U.pick(['你們仔細搜索了附近一帶……', '翻開碎石與落葉，四處搜索……', '沿著小路往裡走，找到一處隱蔽的角落……']) + `（此地資源：${Explore.yieldText(y)}）`, 'dim');
+    const sp = f.special && f.special[r.nodes];
+    const spDef = sp && EX_EVENTS[sp];
+    const spX = spDef && Explore.ctx();
+    const spOK = spDef && Explore.evOK(spDef, spX) && !(spDef.once && G.dungeon.flags['ev_' + sp]);
+    if (!spOK && !r.area.town && f.enemies.length && Math.random() < (Explore.eventPool(f).length ? 0.42 : 0.6)) {
+      return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: 0.55 * y });
+    }
+    Explore.scavenge(f, 0.55 * y);
+    r.searched++;
+    if (sp) {
+      const def = EX_EVENTS[sp];
+      const x = Explore.ctx();
+      if (def && Explore.evOK(def, x) && !(def.once && G.dungeon.flags['ev_' + sp])) {
+        Explore.log(`你們來到了此層的某處……`, 'mark');
+        return Explore.event(def, sp, x);
+      }
+    }
+    const evs = Explore.eventPool(f);
+    if (r.area.town) {
+      if (evs.length && Math.random() < f.ev) { const e = U.weighted(evs.map(e => [e, e.def.weight || 1])); return Explore.event(e.def, e.id); }
+      return Explore.render();
+    }
+    // 沒遇到妖物：一半機率遇到事件（原本的「戰鬥 42%／事件 30%／無事 28%」）
+    if (evs.length && Math.random() < 0.3 / 0.58) { const e = U.weighted(evs.map(e => [e, e.def.weight || 1])); return Explore.event(e.def, e.id); }
+    Explore.render();
+  },
+
+  descend() {
+    const r = Explore.run;
+    if (!r || r.battle || r.encounter || r.over) return;
+    const d = Explore.deeperState();
+    if (!d.ok) return;
+    Explore.tick();
+    Explore.enter(r.fi + 1);
+  },
+
+  // 時間前進 30 分鐘
+  tick() {
+    const r = Explore.run;
+    r.slots++;
+    const c = Explore.clock(r.slots);
+    if (Explore.timeLeft() === 2) Explore.log(`已經${c.sc}（${c.hm}）了，再一個時辰就得回去。`, 'bad');
+    if (Explore.timeLeft() <= 0) Explore.log(`${c.sc}（${c.hm}）——夜已深，再不回去天就要亮了。`, 'bad');
+  },
+
+  // 結束探索（defeat：體力耗盡）
+  finish(defeat) {
+    const r = Explore.run;
+    if (!r || r.over) return;
+    r.over = true;
+    if (!r.arena && r.startMin != null) G.nightMin = Math.max(G.nightMin || 0, r.startMin + r.slots * 30 - NIGHT_START);   // v20：回到客棧的時刻
+    r.defeat = !!defeat;
+    const lost = [];
+    if (defeat) {
+      const g = r.gain;
+      const ls = Math.floor(g.stone / 2); if (ls) { G.stone = Math.max(0, G.stone - ls); lost.push(`石材 ${ls}`); }
+      const lm = Math.floor(g.money / 2); if (lm) { G.money = Math.max(0, G.money - lm); lost.push(`${lm} 文`); }
+      for (const k in g.items) { const n = Math.floor(g.items[k] / 2); if (n) { G.stock[k] = Math.max(0, (G.stock[k] || 0) - n); lost.push(`${INGREDIENTS[k].name}×${n}`); } }
+      const drop = g.curios.filter((_, i) => i % 2 === 1);
+      for (const id of drop) { const i = G.curios.lastIndexOf(id); if (i >= 0) { G.curios.splice(i, 1); lost.push(CURIOS[id].name); } }
+      r.lost = lost;
+    }
+    // 依出發時的比例分攤消耗
+    const spent = Math.max(0, r.pool0 - Math.max(0, r.pool));
+    for (const id of r.party) {
+      const c = G.companions[id];
+      const share = r.pool0 > 0 ? spent * r.start[id] / r.pool0 : 0;
+      c.stamina = defeat ? 0 : U.clamp(Math.round(r.start[id] - share), 0, State.maxSta(id));
+    }
+    for (const id of r.mates) { const c = G.companions[id]; c.aff = U.clamp(c.aff + 4 + r.deepest - 1, 0, 100); }
+    G.exploredTonight = [...r.party];   // 今晚出門的人，明早不會回復體力
+    r.spent = spent;
+    Explore.summary();
+  },
+
+  // ---------- 搜刮 ----------
+  scavenge(f, mul) {
+    const r = Explore.run, got = [];
+    const luck = r.buffs.luck || 1;
+    const herb = Explore.fx('herb'), trea = Explore.fx('treasure') || 1, stoneMul = Explore.fx('stone') || 1;
+    for (const l of f.loot) {
+      let p = l.p * (l.k === 'aff' ? (mul >= 1 ? 1 : 0) : l.k === 'stone' ? Math.min(1, mul * 1.6) : mul * luck);
+      if (l.k === 'curio' || l.k === 'tool' || l.k === 'rare' || l.k === 'potion') p *= trea;
+      if ((l.k === 'curio' || l.k === 'tool' || l.k === 'rare') && mul < 1) p *= 0.7; // 原地反覆搜刮，珍品更難找
+      if (l.k === 'item' && herb) p *= 1.3;
+      if (Math.random() >= Math.min(0.95, p)) continue;
+      const n = l.n ? U.randInt(l.n[0], l.n[1]) : 1;
+      switch (l.k) {
+        case 'stone': { const s = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)) * stoneMul)); Explore.gStone(s); got.push(`石材 +${s}`); break; }
+        case 'item': { const k = n + (herb && !INGREDIENTS[l.id].rare && Math.random() < 0.5 ? 1 : 0); Explore.gItem(l.id, k); got.push(`${INGREDIENTS[l.id].name}×${k}`); break; }
+        case 'potion': { Explore.gPotion(l.id, n); got.push(`${POTIONS[l.id].name}×${n}`); break; }
+        case 'money': { const m = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)))); Explore.gMoney(m); got.push(`${m} 文`); break; }
+        case 'curio': got.push(`古玩「${Explore.gCurio(l.id)}」`); break;
+        case 'rare': { const id = U.pick(State.rareIds()); Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); break; }
+        case 'tool': got.push(Explore.gTreasureTool()); break;
+        case 'rumor': { const mr = Secrets.giveRumor('market'); if (mr) { got.push(`祕境傳聞：「${mr}」`); break; } const ru = State.makeRumor(); if (ru) got.push(`傳聞：「${ru.text}」`); break; }
+        case 'aff': for (const id of r.mates) { const c = G.companions[id]; c.aff = U.clamp(c.aff + n, 0, 100); got.push(`${State.name(id)}好感 +${n}`); } break;
+      }
+    }
+    if (got.length) Explore.log(`搜刮到：${got.join('、')}`, 'loot');
+    else Explore.log('沒找到什麼值錢的東西。', 'dim');
+  },
+  gStone(n) { G.stone += n; Explore.run.gain.stone += n; },
+  gMoney(n) { G.money = Math.max(0, G.money + n); if (n > 0) Explore.run.gain.money += n; },
+  gItem(id, n) { G.stock[id] = (G.stock[id] || 0) + n; const g = Explore.run.gain.items; g[id] = (g[id] || 0) + n; },
+  gPotion(id, n) { G.potions[id] = (G.potions[id] || 0) + n; const g = Explore.run.gain; g.potions = g.potions || {}; g.potions[id] = (g.potions[id] || 0) + n; },
+  gCurio(id, rareOk) { const before = G.curios.length; const name = State.addCurio(id, rareOk); if (G.curios.length > before) Explore.run.gain.curios.push(G.curios[G.curios.length - 1]); return name; },
+  gTool(t) {
+    if (State.gainTool(t)) { Explore.run.gain.tools.push(t); return `道具「${TOOLS[t].name}」`; }
+    const v = Math.round((TOOLS[t].price || 600) / 2) || 300; Explore.gMoney(v); return `${v} 文（已有「${TOOLS[t].name}」）`;
+  },
+  gTreasureTool() {
+    const before = G.tools.length;
+    const d = State.treasureTool();
+    if (G.tools.length > before) Explore.run.gain.tools.push(G.tools[G.tools.length - 1]);
+    else if (d.startsWith('古玩')) Explore.run.gain.curios.push(G.curios[G.curios.length - 1]);
+    return d;
+  },
+  gRecipe(maxTier, cuisine, minTier) {
+    const r = State.learnRandom(maxTier, cuisine, minTier || 1) || (cuisine ? null : State.learnRandom(maxTier));
+    if (r) Explore.run.gain.recipes.push(r.name);
+    return r ? r.name : null;
+  },
+
+  // ---------- 經驗 ----------
+  giveExp(n, ids) {
+    const r = Explore.run;
+    const gain = Math.round(n);
+    for (const id of (ids || r.party)) {
+      r.exp[id] = (r.exp[id] || 0) + gain;
+      const lv0 = State.lv(id);
+      const ups = State.gainExp(id, gain);
+      if (ups.length) {
+        r.ups[id] = (r.ups[id] || []).concat(ups);
+        const lv = ups[ups.length - 1];
+        Explore.log(`${State.name(id)}升到了 Lv ${lv}！（體魄、身法 +${ups.length}，體力上限 +${ups.length * 5}）`, 'up');
+        for (const s of Skills.newAt(id, lv0, lv)) Explore.log(`${State.name(id)}習得新技能「${s.name}」！（${s.desc}）`, 'up');
+        Explore.float(id, 'LV+' + ups.length, '#ffe060');
+        // 升級時，綜合體力也跟著回復一些
+        Explore.heal(5 * ups.length);
+      }
+    }
+    Explore.log(`經驗 +${gain}`, 'dim');
+  },
+  heal(n) { const r = Explore.run; const before = r.pool; r.pool = Math.min(r.pool0, r.pool + n); return Math.round(r.pool - before); },
+
+  // ---------- 事件 ----------
+  eventPool(f) {
+    const x = Explore.ctx(), out = [];
+    for (const id in EX_EVENTS) {
+      const d = EX_EVENTS[id];
+      if (!d.floors || !d.floors.includes(f.id)) continue;
+      if (d.once && G.dungeon.flags['ev_' + id]) continue;
+      if (Explore.run.seen[id]) continue;
+      if (!Explore.evOK(d, x)) continue;
+      out.push({ id, def: d });
+    }
+    for (const e of NIGHT_EVENTS) {
+      if (!(EVENT_FLOORS[e.id] || []).includes(f.id)) continue;
+      if (Explore.run.seen[e.id]) continue;
+      if (e.cond && !e.cond(x)) continue;
+      out.push({ id: e.id, def: e });
+    }
+    return out;
+  },
+  pickEvent(f) { const evs = Explore.eventPool(f); return evs.length ? U.weighted(evs.map(e => [e, e.def.weight || 1])) : null; },
+  event(def, id, x) {
+    x = x || Explore.ctx();
+    if (def.once) G.dungeon.flags['ev_' + id] = true;
+    Explore.run.seen[id] = true;
+    G.dungeon.seen = G.dungeon.seen || {};
+    G.dungeon.seen[id] = true;
+    const ev = def.make(x);
+    Explore.log(`✦ ${ev.title}：${ev.text}`, 'event');
+    if (def.boss) {
+      ev.extra = Explore.bossTipHTML(def.boss);
+      // 頭目前可以先原地調息一次（花 30 分鐘）
+      const r0 = Explore.run;
+      if (!r0.bossRested && Explore.timeLeft() > 0 && r0.pool < r0.pool0) {
+        ev.choices.unshift({ text: '先原地調息（30 分鐘・綜合體力 +30%）', rest: true, fn: () => {
+          r0.bossRested = true; r0.restAgain = true; r0.slots++;
+          const n = Explore.heal(Math.round(r0.pool0 * 0.3));
+          return `你們退到暗處，屏住氣息調息了一陣，順便商量好怎麼打。（綜合體力 +${n}）`;
+        } });
+      }
+    }
+    Explore.render();
+    Explore.showEvent(ev, (res) => {
+      if (res) Explore.log(res, 'result');
+      if (Explore.run && Explore.run.restAgain) { Explore.run.restAgain = false; return Explore.event(def, id, x); }
+      const pf = Explore.run.pendingFight;
+      if (pf) { Explore.run.pendingFight = null; return Explore.startBattle(pf.id, pf.opts); }
+      if (Explore.run.pool <= 0) return Explore.finish(true);
+      Explore.render();
+    });
+  },
+  // 預設：用彈窗呈現；無頭測試時會被覆寫
+  showEvent(ev, done) {
+    const r = Explore.run;
+    const sp = r.mate ? UI.speaker(r.mate) : null;
+    const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
+    const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'narr') : t);
+    const wrap = (title, text, extra) => `<div class="ev-wrap">${pt}<div><h2>${gx(title)}</h2><p>${gx(text)}</p>${extra || ''}</div></div>`;
+    const choices = ev.choices.map(c => {
+      const ok = !c.req || c.req();
+      return { text: gx(c.text) + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
+        fn: () => { const res = c.fn(); UI.renderTop(); Explore.render(); UI.modal(wrap(ev.title, res), [{ text: '繼續', cls: 'primary', fn: () => done(res) }], { noClose: true }); } };
+    });
+    UI.modal(wrap('✦ ' + ev.title, ev.text, ev.extra), choices, { noClose: true });
+  },
+
+  // 事件可用的操作（相容舊的夜間事件）
+  ctx() {
+    const r = Explore.run;
+    const who = r.mate || 'player', c = G.companions[who];
+    const x = {
+      G, who, c, name: State.name(who), floor: Explore.floorDef(), run: r,
+      attr: k => Math.max(...r.party.map(id => G.companions[id].attr[k])),
+      pattr: k => G.companions.player.attr[k],
+      has: tag => Explore.has(tag),
+      with: id => r.party.includes(id),
+      recruited: id => !!G.companions[id],
+      affTo(id, n) { const c = G.companions[id]; if (c && id !== 'player') c.aff = U.clamp(c.aff + n, 0, 100); },
+      stone(n) { if (n > 0) Explore.gStone(n); else G.stone = Math.max(0, G.stone + n); },
+      money(n) { Explore.gMoney(n); },
+      item(id, n) { Explore.gItem(id, n); },
+      curio(id, rareOk) { return Explore.gCurio(id, rareOk); },
+      payCurio() {
+        if (!G.curios.length) return '一枚銅錢';
+        let bi = 0;
+        G.curios.forEach((k, i) => { if (CURIOS[k].value < CURIOS[G.curios[bi]].value) bi = i; });
+        const id = G.curios.splice(bi, 1)[0];
+        return CURIOS[id].name;
+      },
+      tool() { return Explore.gTreasureTool(); },
+      giveTool(t) { return Explore.gTool(t); },
+      recipe(maxTier, cuisine) { return Explore.gRecipe(maxTier, cuisine, cuisine ? 1 : 2); },
+      rumor() { const ru = State.makeRumor(); return ru ? ru.text : null; },
+      randRare() { return U.pick(State.rareIds()); },
+      treasure() {
+        const depth = r.fi + 1;
+        const k = U.weighted([['curio', 52], ['tool', 10 + depth * 2], ['recipe', 18], ['rare', 15 + depth]]);
+        if (k === 'tool') return Explore.gTreasureTool();
+        if (k === 'recipe') { const name = Explore.gRecipe(State.month() >= 6 || depth >= 4 ? 4 : 3, null, 3); if (name) return `古食譜「${name}」（已學會）`; }
+        if (k === 'rare') { const id = x.randRare(); Explore.gItem(id, 1); return `${INGREDIENTS[id].name} ×1`; }
+        return `古玩「${Explore.gCurio(null, State.month() >= 6 || depth >= 4)}」`;
+      },
+      aff(n) { for (const id of r.mates) G.companions[id].aff = U.clamp(G.companions[id].aff + n, 0, 100); },
+      potion(id, n) { Explore.gPotion(id, n || 1); return POTIONS[id].name; },
+      stamina(n) { if (n > 0) Explore.heal(n); else r.pool = Math.max(1, r.pool + n); },
+      rep(n) { G.rep = Math.max(0, G.rep + n); },
+      booking(n) { G.bookings = (G.bookings || 0) + n; },
+      exp(n) { Explore.giveExp(n); },
+      buff(kind, v) { r.buffs[kind] = v; },
+      flag(k, v) { if (v === undefined) return !!G.dungeon.flags[k]; G.dungeon.flags[k] = v; return v; },
+      boss(id) { return !!G.dungeon.bosses[id]; },
+      fight(id, opts) { r.pendingFight = { id, opts: opts || {} }; },
+    };
+    return x;
+  },
+
+  // ---------- 戰鬥（自動） ----------
+  // v19：二周目的祕境裡，妖物偶爾會以「★精英」身分出現（迴光果種子只從精英身上掉）
+  ngElite() {
+    const r = Explore.run;
+    if (typeof FARM === 'undefined' || !FARM.eliteSpawn || typeof Cycle === 'undefined' || !Cycle.ng() || !r || r.arena || (r.area && r.area.town)) return {};
+    return Math.random() < (r.areaId === 'jing' ? FARM.eliteSpawn.jing : FARM.eliteSpawn.ng) ? { elite: true } : {};
+  },
+  pickEnemy(f) {
+    const e = U.pick(f.enemies);
+    return Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e };
+  },
+  // 遇敵：讓玩家選擇戰鬥或逃走（逃走＝放棄這次探索的收穫，但留在原地）
+  encounter(spec, opts = {}, loot = null) {
+    const r = Explore.run;
+    if (typeof spec === 'string') spec = { id: spec };
+    // v11：一般妖物常常成群出沒（1～3 隻）
+    const f0 = Explore.floorDef();
+    if (!spec.adds && !r.arena && !ENEMIES[spec.id].boss && f0 && f0.enemies && f0.enemies.length) {
+      const n = Math.min(U.weighted(EX_GROUP_W(r.fi)) - 1, opts.elite ? 1 : 2);
+      spec.adds = Array.from({ length: n }, () => Explore.pickEnemy(f0)).filter(m => ENEMIES[m.id] && !ENEMIES[m.id].boss);
+    }
+    r.encounter = { spec, opts, loot };
+    const d = ENEMIES[spec.id];
+    Explore.log(`${(opts.elite ? '★' : '') + d.name}（Lv ${spec.L || d.L}）${(spec.adds || []).length ? `帶著${Explore.groupText(spec.adds)}` : ''}擋住了去路！`, 'fight');
+    if (typeof Bestiary !== 'undefined') { Bestiary.seen(spec.id); for (const m of spec.adds || []) Bestiary.seen(m.id); }
+    Explore.anim.enemyIn = 1;
+    Explore.mon(spec.id, 'enc');
+    if (Explore.headless) return Explore.decide(Explore.headlessPolicy ? Explore.headlessPolicy(r, spec) : 'fight');
+    Explore.render();
+  },
+  decide(kind) {
+    const r = Explore.run, e = r && r.encounter;
+    if (!e || r.over) return;
+    r.encounter = null;
+    if (kind === 'flee') {
+      Explore.mon(e.spec.id, 'flee');
+      Explore.log('你們悄悄退開，避過了這場戰鬥……這一趟什麼也沒撈到。', 'dim');
+      return Explore.render();
+    }
+    Explore.startBattle(e.spec, Object.assign({}, e.opts, { loot: e.loot, fromEnc: true }));
+  },
+  startBattle(spec, opts = {}) {
+    const r = Explore.run;
+    if (typeof spec === 'string') spec = { id: spec };
+    else if (Array.isArray(spec)) spec = { id: spec[0], L: spec[1] };
+    const d = ENEMIES[spec.id];
+    const L = spec.L || d.L, P = lvPow(L);   // P：戰鬥強度（等級換算）
+    const M0 = d.boss ? EX_BOSS : EX_NORMAL;
+    const M = opts.elite && !d.boss ? { hp: M0.hp * EX_ELITE.hp, atk: M0.atk * EX_ELITE.atk, def: M0.def * EX_ELITE.def, exp: M0.exp * EX_ELITE.exp } : M0;
+    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * M.hp * (opts.weak || 1) * (r.party.length > 2 ? 1.4 : 1)); // 三人同行：敵人更耐打
+    r.battle = {
+      id: spec.id, d, L, name: (opts.elite && !d.boss ? '★' : '') + d.name, boss: !!d.boss, elite: !!opts.elite, after: opts.after || null, loot: opts.loot || null,
+      hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
+      exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
+      round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,
+      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? BOSS_POTIONS : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
+      adds: [],
+    };
+    Explore.lastFoes = null;
+    // v11：頭目帶小兵；一般妖物成群
+    if (!r.arena && !d.arena) {
+      const list = d.boss && !opts.noAdds ? Explore.minionsFor(spec.id) : (spec.adds || []);
+      r.battle.adds = list.map((m, i) => Explore.mkFoe(m, d.boss ? EX_MINION : EX_ADD, i));
+      Explore.nameFoes(r.battle);
+      if (d.boss) r.battle.hp = r.battle.hpMax = Math.round(r.battle.hpMax * (r.battle.adds.length ? EX_MINION.bossHp : 1));
+    }
+    r.fast = false;
+    if (typeof Bestiary !== 'undefined') Bestiary.seen(spec.id);
+    if (!opts.fromEnc) Explore.anim.enemyIn = 1;
+    Explore.mon(spec.id, 'start');
+    const ad = r.battle.adds;
+    Explore.log(d.arena ? `【踢館・比武】${d.name}擺開了架勢！` : d.boss ? `【頭目戰】${d.name} 出現了！${ad.length ? `身邊還跟著${ad.map(a => a.name).join('、')}！` : ''}` : `與${r.battle.name}（Lv ${L}）${ad.length ? `等 ${ad.length + 1} 隻妖物` : ''}交戰！`, d.boss ? 'boss' : 'fight');
+    if (d.boss && ad.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理小兵，直取頭目！' : `大家會先收拾小兵——小兵都倒下後，頭目孤立無援，受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%。（「猛攻」會直取頭目）`, 'dim');
+    if (d.boss) Explore.shake = 0.5;
+    if (r.battle.mech) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
+    { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上映著鏡光：群體攻擊對牠無效，只能用單體攻擊一個一個打。`, 'boss'); }   // v16
+    if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${BOSS_POTIONS} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
+    if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
+    Explore.passiveAuras(r.battle);
+    Explore.render();
+    Explore.later(() => Explore.round(), 650);
+  },
+  tactic() { return TACTICS[G.tactic] || TACTICS.balanced; },
+  // 怪物頭上的氣泡：會說話的講台詞，其他的冒出心情
+  mon(id, ev) {
+    if (Explore.headless || typeof document === 'undefined' || typeof Bestiary === 'undefined') return;
+    const t = Bestiary.line(id, ev);
+    if (!t) return;
+    const A = Explore.monAnchor || (Explore.monAnchor = { mon: true, x: 240, y: 110 });
+    A.t = performance.now();
+    Explore.speechQ = Explore.speechQ || [];
+    Explore.speechQ.push({ m: A, text: t.text, pri: ENEMIES[id] && ENEMIES[id].boss ? 2 : 1, cls: t.mood ? 'mood mon' : 'mon' });
+    if (Explore.speechQ.length > 6) Explore.speechQ.shift();
+  },
+  // 打中敵人：回傳傷害，被閃過回傳 -1。o.mag 術法｜o.holy 剋制技能｜o.broken 這一擊無視防禦｜o.counter 反擊
+  hitEnemy(raw, crit, id, o = {}) {
+    const r = Explore.run, b = r.battle, T = Explore.tactic();
+    b.lastReflect = 0;
+    if (b.mech === 'evade' && !o.mag && !o.counter && !o.sure && !o.qi && Math.random() < (G.tactic === 'break' ? 0.12 : 0.45)) {
+      Explore.floatEnemy('閃', '#c8a8ff');
+      Explore.emit('dodge', { foe: true });
+      Explore.anim.lunge = { id, t: 0.25 };
+      Explore.mon(b.id, 'evade');
+      return -1;
+    }
+    const def = b.broken || o.broken || o.pierce ? 0 : b.def;   // v16：pierce 只無視防禦值，不破甲
+    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
+    const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
+    if (!b.broken && !o.broken && b.mech === 'armor' && !o.mag) dmg *= brk ? 0.65 : 0.3;   // 熔岩甲殼：物理傷害 -70%
+    if (!b.broken && !o.broken && b.mech === 'plate') dmg *= brk ? 0.8 : 0.4;              // 偃甲：所有傷害 -60%（v13：破招只剩 -20%）
+    if (b.mech === 'tide' && !o.qi && Explore.tideHigh(b) !== !!o.mag) dmg *= brk ? 0.7 : 0.45;   // v13：劍氣不受潮汐影響    // 潮汐：漲潮物理難傷、退潮術法難傷
+    { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.hit) dmg = MX.hit(b, dmg, o, brk); }   // v15：新頭目特性（abyss.js）
+    if (b.boss && b.adds && b.adds.length && !Explore.liveAdds(b).length) dmg *= EX_MINION.alone;   // v11：小兵都倒了，頭目孤立無援
+    dmg = Math.max(1, Math.round(dmg));
+    b.hp = Math.max(0, b.hp - dmg);
+    if (o.holy) b.holy = true;
+    if (b.hp > 0 && !b.saidLow && b.hp < b.hpMax * 0.25) { b.saidLow = b.saidHurt = true; Explore.mon(b.id, 'low'); }
+    else if (b.hp > 0 && !b.saidHurt && b.hp < b.hpMax * 0.5) { b.saidHurt = true; Explore.mon(b.id, 'hurt'); }
+    if (b.mech === 'reflect' && !o.mag && !o.counter && !o.qi && b.hp > 0) {
+      const back = Math.max(1, Math.round(dmg * 0.3 * T.taken));
+      r.pool -= back; b.lastReflect = back;
+      Explore.float(id, '-' + back, '#ff8080');
+    }
+    Explore.floatEnemy(dmg + '', crit ? '#ffa030' : '#ffffff', crit);
+    Explore.anim.lunge = { id, t: 0.25 };
+    Explore.anim.enemyHit = 0.25;
+    Explore.impact({ crit, dmg, counter: !!o.counter, ko: b.hp <= 0, big: b.boss });
+    if (!o.counter) Explore.hitSpark(b, crit);
+    return dmg;
+  },
+  stunImmune(b) { return !!(b && b.boss && b.stunImm && b.round <= b.stunImm); },
+  reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（綜合體力 -${b.lastReflect}）` : ''; },
+  // 一位隊員出手（依 autoPlan 自動決定）
+  // v25：done(ms) 在這個人出完手之後呼叫（ms＝下一個行動前要停多久）；快轉／無頭時同步跑完
+  memberAct(id, done) {
+    const r = Explore.run, b = r.battle, name = State.name(id);
+    done = done || (() => {});
+    delete b.defend[id]; if (b.guard === id) b.guard = null;   // v25：防禦、護體撐到自己下一次出手為止
+    b.actor = id;
+    if (b.charm && b.charm[id]) {
+      delete b.charm[id];
+      Explore.log(`${name}被魅惑了，呆呆地站著不動……`, 'hurt');
+      return done(Explore.pace('idle'));
+    }
+    const plan = autoPlan(id, b, r);
+    const go = () => {
+      if (Explore.run !== r || r.battle !== b || r.over) return;
+      const info = Explore.memberDo(id, plan) || {};
+      done(Explore.pace(plan.kind, info, plan));
+    };
+    if (Explore.sync(r)) return go();
+    Explore.windup(id, plan);
+    Explore.render();
+    Explore.beat(go, Explore.pace('windup', null, plan));
+  },
+  // 真正出手。回傳 { crit, ko }（給節奏用）
+  memberDo(id, plan) {
+    const r = Explore.run, b = r.battle, name = State.name(id);
+    const info = { crit: false };
+    let crit = Math.random() < (Explore.critRate ? Explore.critRate(id) : G.companions[id].attr.speed / 300) + (Explore.fx('crit') || 0);   // v21：矯健
+    if (plan.kind === 'potion') {
+      const p = POTIONS[plan.potion];
+      G.potions[plan.potion]--;
+      b.potionUsed = true;
+      if (b.potLeft != null) b.potLeft--;
+      Explore.emit('potion', { id, potion: plan.potion });
+      if (p.qi) {   // v25：回氣藥
+        const q = Explore.qiAdd(p.all ? null : id, p.qi, r);
+        Explore.float(id, '+' + q, '#80c0ff');
+        Explore.cast(id, { vfx: 'potion' }, ['party'], true);
+        Explore.log(`${name}趁隙服下「${p.name}」，${p.all ? '全隊' : ''}真氣回復 ${q}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
+        return info;
+      }
+      const n = Explore.heal(Math.round(p.heal * (Explore.fx('potion') || 1)));
+      Explore.float(id, '+' + n, '#60ff80');
+      Explore.cast(id, { vfx: 'potion' }, ['party'], true);
+      Explore.log(`${name}趁隙服下「${p.name}」，綜合體力回復 ${n}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
+      return info;
+    }
+    if (plan.kind === 'defend') { b.defend[id] = true; Explore.emit('guard', { id }); Explore.log(`${name}擺出防禦架勢。`, 'dim'); return info; }
+    const tg = Explore.aimMain(plan, b) ? b : Explore.target(b);
+    const on = Explore.liveAdds(b).length ? b.name : '';
+    info.crit = crit;
+    if (plan.kind === 'attack') {
+      Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * 0.04)), r);   // v25：普攻回一點真氣
+      if (plan.dry) Explore.emit('qiOut', { id });
+      if (tg !== b) {
+        const dmg = Explore.hitAdd(tg, Explore.atk(id) * (crit ? 1.6 : 1), crit, id);
+        Explore.log(`${name}攻擊${tg.name}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}。`);
+        if (tg.hp <= 0) { Explore.addDown(tg); info.ko = true; }
+        return info;
+      }
+      const dmg = Explore.hitEnemy(Explore.atk(id) * (crit ? 1.6 : 1), crit, id);
+      if (dmg < 0) { Explore.log(`${name}攻擊，卻被${b.name}閃了過去！`, 'dim'); return info; }
+      Explore.log(`${name}攻擊${on}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${Explore.reflectNote(b)}。`);
+      info.ko = b.hp <= 0;
+      return info;
+    }
+    const s = plan.skill;
+    { const qc = Explore.qiCost(s); if (qc) { Explore.qiAdd(id, -qc, r); Explore.float(id, '-' + qc, '#80b0ff'); } }   // v25：主動技能耗真氣（不再扣綜合體力）
+    if (s.once) b.used[id + ':' + s.name] = true;
+    if (s.type === 'heal') {
+      const n = Explore.heal(Math.round(s.base + G.companions[id].attr[s.k] * s.mul));
+      Explore.float(id, '+' + n, '#60ff80');
+      Explore.cast(id, s, ['party']);
+      Explore.emit('heal', { id });
+      Explore.log(`${name}使出「${s.name}」，綜合體力回復 ${n}。`, 'good');
+    } else if (s.type === 'guard') {
+      b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6;   // v20：技能等級
+      Explore.cast(id, s, ['party']);
+      Explore.emit('guard', { id, skill: true });
+      Explore.log(`${name}運起「${s.name}」，渾身泛起金光！`, 'good');
+    } else if (s.type === 'buff') {   // v21：樂曲——這場戰鬥全隊出手變重
+      b.buffMul = Math.max(b.buffMul || 1, 1 + (s.amt || 0.15));
+      Explore.cast(id, s, ['party']);
+      Explore.emit('buff', { id });
+      Explore.log(`${name}奏起「${s.name}」，大家的出手重了 ${Math.round((b.buffMul - 1) * 100)}%！`, 'good');
+    } else {
+      const base = s.type === 'mag' ? Explore.mag(id) : Explore.atk(id);
+      if (s.crit) crit = true;
+      info.crit = crit;
+      const duel = r.arena && s.duelMul ? s.duelMul : 1;   // v12：比武加成
+      const vsOn = (tags) => { if (s.vs) for (const t of tags) if (s.vs[t]) return s.vs[t]; return 1; };
+      // v12：全體攻擊——小兵、同夥和主將一起打
+      if (s.aoe) {
+        const adds = Explore.liveAdds(b);
+        Explore.cast(id, s, [...adds, b]);
+        const parts = [], wall = [];   // v16：鏡壁——群體攻擊對身上有鏡面的敵人無效
+        for (const a of adds) {
+          if (Explore.mirror(a)) { wall.push(a.name); Explore.wallFloat(a); continue; }
+          parts.push(`${a.name} ${Explore.hitAdd(a, base * s.mul * vsOn(a.tags) * duel * (crit ? 1.6 : 1), crit, id, { broken: !!s.broken })}`);
+        }
+        const vm = vsOn(b.tags), holy = vm > 1;
+        const conv = !adds.length && s.converge ? s.converge / s.mul : 1;   // v13：萬劍歸宗——只剩一個敵人時，萬劍歸於一處
+        let dmg = null;
+        if (Explore.mirror(b)) { wall.unshift(b.name); Explore.wallFloat(b); }
+        else {
+          dmg = Explore.hitEnemy(base * s.mul * conv * vm * duel * (crit ? 1.6 : 1), crit, id, { mag: s.type === 'mag', holy, broken: !!s.broken, sure: !!s.sure, qi: !!s.qi });
+          parts.unshift(dmg < 0 ? `${b.name}閃了過去` : adds.length ? `${b.name} ${dmg}` : `${dmg}`);
+        }
+        const note = holy && b.mech === 'regen' && dmg != null && dmg >= 0 ? `，${b.name}的屍氣被壓住了` : '';
+        const wn = wall.length ? `${wall.join('、')}身上的鏡壁把招式原封不動地彈開` : '';
+        if (!parts.length) Explore.log(`${name}使出「${s.name}」——可是${wn}，群體攻擊完全無效！（換單體攻擊）`, 'dim');
+        else Explore.log(`${name}使出「${s.name}」！${adds.length ? `${wall.length ? '' : '所有敵人都被打中——'}${parts.join('、')}` : conv > 1 ? `萬劍歸於一處，造成 ${parts[0]}` : `造成 ${parts[0]}`} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}${wn ? `；${wn}` : ''}！`, 'skill');
+        for (const a of adds) if (a.hp <= 0) { Explore.addDown(a); info.ko = true; }
+        if (b.hp <= 0) info.ko = true;
+        return info;
+      }
+      let mul = s.mul * duel, holy = false;
+      if (s.vs) for (const t of tg.tags) if (s.vs[t]) { mul *= s.vs[t]; holy = true; break; }
+      Explore.cast(id, s, [tg]);
+      if (tg !== b) {
+        const dmg = Explore.hitAdd(tg, base * mul * (crit ? 1.6 : 1), crit, id, { broken: !!s.broken || !!s.pierce });
+        let note = Explore.shatter(tg, s);
+        if (s.stun && tg.hp > 0) { tg.stun = true; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
+        Explore.log(`${name}對${tg.name}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}！`, 'skill');
+        if (tg.hp <= 0) { Explore.addDown(tg); info.ko = true; }
+        return info;
+      }
+      const wasBroken = b.broken;
+      const dmg = Explore.hitEnemy(base * mul * (crit ? 1.6 : 1), crit, id, { mag: s.type === 'mag', holy, broken: !!s.broken, pierce: !!s.pierce, sure: !!s.sure, qi: !!s.qi });   // v16：pierce 這一擊無視防禦（不會擊碎護甲）
+      if (dmg < 0) { Explore.log(`${name}使出「${s.name}」，卻被${b.name}閃了過去！`, 'dim'); return info; }
+      let note = (duel > 1 ? '（比武加成）' : '') + Explore.shatter(b, s);
+      if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一招力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
+      if (s.stun) {
+        b.stunTried = true;
+        if (Explore.stunImmune(b)) note += `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
+        else if (!b.boss || Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1)) { b.stun = true; if (b.boss) b.stunImm = b.round + 2; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }
+        else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
+      }
+      if (s.broken && !wasBroken) { b.broken = true; b.brokenAt = b.round; Explore.emit('break', {}); note += b.d.mechInfo && b.d.mechInfo.brk ? b.d.mechInfo.brk : b.mech === 'armor' ? '，熔岩甲殼被敲碎了' : b.mech === 'plate' ? '，銅甲被拆了下來' : '，敵人的防禦被擊碎了'; }
+      if (holy && b.mech === 'regen') note += `，${b.name}的屍氣被壓住了`;
+      Explore.log(`${name}${on ? `對${on}` : ''}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}！`, 'skill');
+      info.ko = b.hp <= 0;
+    }
+    return info;
+  },
+  // v25：一個回合——我方每個人、敵方每個單位依「迅捷」排好順序，輪流出手
+  round() {
+    const r = Explore.run, b = r && r.battle;
+    if (!b || r.over) return;
+    b.potionUsed = false; b.stunnedNow = false;
+    b.order = Explore.buildOrder(b, r); b.oi = -1;
+    Explore.turnStep();
+  },
+  turnStep() {
+    const r = Explore.run, b = r && r.battle;
+    if (!b || r.over) return;
+    b.oi++;
+    while (b.oi < b.order.length && b.order[b.oi].x && b.order[b.oi].x !== b && !(b.order[b.oi].x.hp > 0 && !b.order[b.oi].x.fled)) b.oi++;   // 倒下、逃走的小兵跳過
+    if (b.oi >= b.order.length) return Explore.roundEnd();
+    const u = b.order[b.oi];
+    Explore.castSeq = 0;
+    const after = (ms, foe) => {
+      if (Explore.run !== r || r.battle !== b || r.over) return;
+      if (foe) { if (r.pool <= 0) { r.pool = 0; return Explore.defeat(); } if (b.hp <= 0) return Explore.win(); }
+      else { if (b.hp <= 0) return Explore.win(); if (r.pool <= 0) { r.pool = 0; return Explore.defeat(); } }
+      if (Explore.sync(r)) return Explore.turnStep();
+      Explore.render();
+      Explore.beat(() => Explore.turnStep(), ms);
+    };
+    if (u.id) return Explore.memberAct(u.id, (ms) => after(ms, false));
+    b.actor = null;
+    if (u.x === b) { const heavy = Explore.enemyMain(); after(Explore.pace(heavy ? 'heavy' : 'enemy'), true); }
+    else { Explore.addAttack(u.x); after(Explore.pace('add'), true); }
+  },
+  // 主將的行動（被定身／蓄力／攻擊）。回傳是不是重擊
+  enemyMain() {
+    const r = Explore.run, b = r.battle;
+    let heavy = false;
+    if (b.stun) {
+      b.stunnedNow = true; b.stun = false;
+      Explore.log(`${b.name}被定住了，動彈不得！`, 'good');
+      if (b.charging) Explore.log(`${b.name}蓄起的力量散掉了。`, 'good');
+      b.charging = false; b.stunTried = false;
+    } else if (b.boss && !b.charging && b.round % 3 === 0) {
+      b.charging = true; b.stunTried = false;
+      Explore.mon(b.id, 'charge');
+      Explore.emit('charge', {});
+      Explore.log(`${b.name}正在蓄力……下回合將發出重擊！`, 'boss');
+    } else {
+      heavy = b.charging;
+      b.charging = false;
+      const n = b.mech === 'double' && !heavy ? 2 : 1;
+      let landed = false;
+      for (let i = 0; i < n && r.pool > 0; i++) if (Explore.enemyHit(heavy, n > 1 ? 0.7 : 1, i) !== false) landed = true;
+      // 幻影身法：重擊沒被護體擋下，會魅惑一名沒防禦的隊員
+      if (heavy && landed && b.mech === 'evade' && !b.guard && r.pool > 0) {
+        const cand = r.party.filter(id => !b.defend[id]);
+        const pool = cand.length ? cand : G.tactic === 'guard' ? [] : r.party;
+        if (pool.length) { const t = U.pick(pool); b.charm[t] = true; Explore.log(`${b.name}的眼中閃過一道紫光——${State.name(t)}被魅惑了！`, 'hurt'); }
+      }
+      { const MX = b.mech && BOSS_MECH[b.mech]; if (heavy && landed && !b.guard && r.pool > 0 && MX && MX.heavy) MX.heavy(b, r); }   // v15
+    }
+    b.weak = null;
+    return heavy;
+  },
+  // 舊名稱（相容）：主將＋所有小兵一起動
+  enemyTurn() {
+    const r = Explore.run, b = r.battle;
+    Explore.enemyMain();
+    for (const a of Explore.liveAdds(b)) { if (r.pool <= 0) break; Explore.addAttack(a); }
+  },
+  // 回合結束：頭目特性、回合數 +1，接下一回合
+  roundEnd() {
+    const r = Explore.run, b = r && r.battle;
+    if (!b || r.over) return;
+    const stunned = !!b.stunnedNow;
+    b.actor = null; b.oi = -1;
+    // 回合結束：頭目特性
+    if (b.boss && b.round === BOSS_LATE) Explore.log(`纏鬥太久，${b.name}殺紅了眼——之後每回合攻擊力都會越來越猛！`, 'boss');
+    if (b.mech === 'enrage') { b.rage++; if (b.rage % 3 === 0) Explore.log(`${b.name}越戰越狂，攻擊力 +${b.rage * 12}%！`, 'boss'); }
+    if (b.mech === 'regen' && !b.holy && !stunned && b.hp < b.hpMax) {
+      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.07));
+      b.hp += n; Explore.floatEnemy('+' + n, '#60ff80');
+      Explore.log(`${b.name}吸入墳中屍氣，體力回復 ${n}。`, 'boss');
+    }
+    if (b.mech === 'armor' && b.broken && b.round - b.brokenAt >= 3) { b.broken = false; Explore.log(b.d.mechInfo && b.d.mechInfo.re ? b.d.mechInfo.re.replace('%s', b.name) : `熔岩重新凝固——${b.name}又披上了甲殼！`, 'boss'); }
+    if (b.mech === 'plate' && b.round % 4 === 0 && (stunned || (b.stunImm && b.round <= b.stunImm))) Explore.log(`${b.name}的關節被卡住了，機關轉不動——這回合修不了銅甲！`, 'good');   // v13：定身後兩回合內，修復機關也卡著
+    else if (b.mech === 'plate' && b.round % 4 === 0) {
+      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.1));
+      b.hp += n; b.broken = false;
+      if (n) Explore.floatEnemy('+' + n, '#60ff80');
+      Explore.log(`${b.name}的機關喀喀作響，修好了身上的銅甲（體力 +${n}）！`, 'boss');
+    }
+    { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.end) MX.end(b, stunned); }   // v15：新頭目特性的回合結束
+    b.holy = false;
+    b.round++;
+    for (const x of [b, ...(b.adds || [])]) if (x.shattered && x.hp > 0 && b.round === x.shattered + 1) Explore.log(`${x.name}身上的碎鏡又慢慢拼了回去——鏡壁恢復了。`, 'dim');   // v16
+    if (b.mech === 'tide' && b.round % 2 === 0) Explore.log(Explore.tideHigh(b) ? `潮水漲了上來——${b.name}身前築起水幕，刀劍難傷！` : `潮水退去——${b.name}周身升起霞霧，術法難傷！`, 'boss');
+    if (b.round > 30) {
+      Explore.log(r.arena ? '纏鬥了三十回合，雙方仍分不出高下……' : '雙方纏鬥了許久，你們找到空隙撤了出來。', 'dim');
+      r.battle = null;
+      return Explore.render();
+    }
+    Explore.render();
+    Explore.later(() => Explore.round(), r.fast ? 0 : Explore.pace('round'));
+  },
+  // 敵人的一次攻擊（heavy：蓄力重擊｜mul：連擊時每下的力道）
+  enemyHit(heavy, mul = 1, i = 0) {
+    const r = Explore.run, b = r.battle, T = Explore.tactic();
+    const late = b.boss ? Math.max(0, b.round - BOSS_LATE) * 0.1 : 0;   // 久戰狂暴
+    const MX = b.mech && BOSS_MECH[b.mech];
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1);   // v12：被鎖住手腕｜v15：新頭目特性
+    let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
+    const nDef = Object.keys(b.defend).length;
+    dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
+    const target = U.pick(r.party);
+    Explore.emit('enemyAtk', { heavy: !!heavy });
+    if (Explore.dodged(target, heavy)) {   // v25：矯健——被挑中的那個人閃過了，這一下不扣體力
+      Explore.anim.enemyLunge = 0.3;
+      Explore.log(`${b.name}${heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊'}——${State.name(target)}身形一晃，閃了過去！`, 'good');
+      return false;
+    }
+    r.pool -= dmg;
+    Explore.impact({ foe: true, heavy: !!heavy, dmg });
+    Explore.float(target, '-' + dmg, '#ff5050');
+    Explore.anim.hurt = { id: target, t: 0.3 };
+    Explore.anim.enemyLunge = 0.3;
+    Explore.wardFlash(target, b.tags);
+    Explore.shake = Math.max(Explore.shake, heavy || dmg > 30 ? 0.35 : 0.15);
+    const verb = heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊';
+    Explore.log(`${b.name}${verb}，綜合體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : nDef ? '（防禦減傷）' : ''}。`, 'hurt');
+    if (b.guard && i === 0) {
+      const g = b.guard;
+      const cd = Explore.hitEnemy(Explore.atk(g) * (b.guardC || 0.6), false, g, { counter: true });
+      Explore.floatEnemy(cd + '', '#ffe080');
+      Explore.log(`${State.name(g)}借力反擊，造成 ${cd} 點傷害！`, 'skill');
+    }
+  },
+  // 頭目特性提示（事件彈窗用）與戰鬥中的狀態
+  bossTipHTML(id) {
+    const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
+    if (!m) return '';
+    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS} 次藥品；蓄力後的重擊非常痛，記得帶能定身或護體的夥伴。</small></div>${Explore.tacticHTML()}`;
+  },
+  tideHigh(b) { return Math.floor((b.round || 0) / 2) % 2 === 0; },
+  mechStatus(b) {
+    const m = b.mech && (b.d.mechInfo || BOSS_MECH[b.mech]);
+    if (!m && b.potLeft == null) return '';
+    let st = '';
+    if (b.mech === 'armor') st = b.broken ? '甲殼已碎！' : '甲殼完好（物理難傷）';
+    if (b.mech === 'plate') st = b.broken ? '銅甲已拆！' : '銅甲完好';
+    if (b.mech === 'enrage') st = `攻擊 +${b.rage * 12}%`;
+    if (b.mech === 'tide') st = Explore.tideHigh(b) ? '🌊 漲潮・水幕（物理難傷）' : '🌫 退潮・霞霧（術法難傷）';
+    if (m && m.st) st = m.st(b);
+    return `<div class="sub boss-mech">${m ? `<span class="chip">${m.name}</span> ${st}` : ''}${b.potLeft != null ? `<span class="pot-left">藥品還能用 ${b.potLeft} 次</span>` : ''}</div>`;
+  },
+  tacticHTML() {
+    const cur = TACTICS[G.tactic] ? G.tactic : 'balanced';
+    return `<div class="ex-pp-row ex-tac"><span>戰法：</span>${TACTIC_ORDER.map(k => `<button class="fchip ${cur === k ? 'on' : ''}" data-act="ex" data-op="tactic" data-v="${k}" title="${TACTICS[k].desc}">${TACTICS[k].name}</button>`).join('')}</div><div class="ex-pp-row sub ex-tac-desc">${TACTICS[cur].desc}</div>`;
+  },
+  win() {
+    const r = Explore.run, b = r.battle;
+    r.battle = null;
+    const left = Explore.liveAdds(b);
+    Explore.lastFoes = b;
+    if (left.length) { left.forEach(a => { a.fled = true; }); Explore.log(b.boss ? `${b.name}一倒，${left.map(a => a.name).join('、')}嚇得四散奔逃！` : `${left.map(a => a.name).join('、')}見勢不妙，逃走了。`, 'dim'); }
+    r.kills++;
+    G.stats.kills = (G.stats.kills || 0) + 1;
+    Explore.anim.enemyDie = 0.6;
+    Explore.anim.dying = { id: b.id, elite: b.elite };
+    Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss });
+    Explore.log(`擊退了${b.name}！`, 'good');
+    Explore.giveExp(b.exp);
+    // 打贏才拿得到這次探索的收穫
+    if (b.loot) { Explore.scavenge(b.loot.f, b.loot.mul); r.searched++; }
+    const got = [], dk = [];
+    const d = b.d;
+    if (d.drop && Math.random() < d.drop[1] * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1)) { Explore.gItem(d.drop[0], 1); got.push(`${INGREDIENTS[d.drop[0]].name}×1`); dk.push('i:' + d.drop[0]); }
+    if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (b.tags.includes('stone') && Math.random() < 0.5) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
+    if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06)) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
+    if (typeof FARM !== 'undefined' && b.elite && !b.boss && !r.arena && typeof Cycle !== 'undefined' && Cycle.ng() && Math.random() < (r.areaId === 'jing' ? FARM.seedDrop.jing : FARM.seedDrop.elite)) { State.giveSeed('huiguang', 1); r.gain.seeds = (r.gain.seeds || 0) + 1; got.push(`${FARM.seedName.huiguang}×1`); dk.push('seed'); }   // v19：二周目精英掉迴光果種子
+    if (typeof Warp !== 'undefined' && !r.arena && Math.random() < (b.boss ? WARP.drop.boss : b.elite ? WARP.drop.elite : WARP.drop.normal)) { Warp.give(1); r.gain.warp = (r.gain.warp || 0) + 1; got.push(`${WARP.name}×1`); dk.push('warp'); }   // v17
+    if (typeof Soul !== 'undefined') { const n = Soul.drop(b); if (n) got.push(`魄 +${n}`); }   // v20
+    if (typeof Armory !== 'undefined') { const w = Armory.drop(b); if (w) got.push(w); }   // v21：兵器、實戰經驗
+    if (got.length) Explore.log(`戰利品：${got.join('、')}`, 'loot');
+    if (b.boss && d.reward && !G.dungeon.bosses[b.id]) dk.push('reward');
+    if (typeof Bestiary !== 'undefined') Bestiary.kill(b, dk);
+    Explore.mon(b.id, 'die');
+    const sn = Explore.fx('snack');
+    if (sn) { const n = Explore.heal(sn); if (n) { Explore.log(`隨身的點心派上用場，綜合體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
+    const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); Explore.render(); };
+    if (b.boss) {
+      G.dungeon.bosses[b.id] = true;
+      if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
+      const lines = d.reward ? d.reward(Explore.ctx()) : [];
+      lines.forEach(t => Explore.log(t, 'boss'));
+      UI.renderTop && !Explore.headless && UI.renderTop();
+      return Explore.say(lines.map(t => ['narr', t]), next);
+    }
+    if (b.after && EX_AFTER[b.after]) return EX_AFTER[b.after](next);
+    Explore.later(next, 0);
+  },
+  defeat() {
+    const r = Explore.run;
+    r.battle = null;
+    Explore.emit('lose', {});
+    Explore.log(r.party.length > 1 ? '綜合體力耗盡……大家互相攙扶，跌跌撞撞地逃回了客棧。' : '體力耗盡……你跌跌撞撞地逃回了客棧。', 'bad');
+    Explore.finish(true);
+  },
+
+  // ---------- 對話（無頭時略過） ----------
+  say(lines, done) {
+    if (Explore.headless || !lines.length) return done();
+    UI.dialog(lines, done);
+  },
+
+  // ---------- 記錄 ----------
+  log(text, cls = '') {
+    const r = Explore.run;
+    if (!r) return;
+    r.log.push({ text: typeof Gender !== 'undefined' ? Gender.tx(text, 'narr') : text, cls });
+    if (r.log.length > 80) r.log.shift();
+  },
+
+  // ============================================================
+  //  介面
+  // ============================================================
+  openAreas() {
+    if (G.outedTonight || State.outSlots() < 1) return;
+    const list = EX_AREA_ORDER.map(id => {
+      const a = DUNGEONS[id], u = Explore.unlocked(id);
+      // 隱藏地圖：沒聽過傳聞前一律是「？？？」
+      if (a.secret && !u.ok) return Secrets.lockedHTML('area', id, a.floors.length);
+      const reach = G.dungeon.reach[id] || 0, n = a.floors.length;
+      const depth = a.town ? '' : `<span class="ex-depth">${a.floors.map((f, i) => `<i class="${i < reach ? 'on' : ''} ${f.special && Object.values(f.special).some(e => e.startsWith('boss')) ? 'boss' : ''}"></i>`).join('')}</span>`;
+      const lvs = a.town ? '' : `・建議 Lv ${a.floors[0].lv}～${a.floors[n - 1].lv}`;
+      const evs = Explore.areaEvents(id), seen = evs.filter(k => (G.dungeon.seen || {})[k]).length;
+      const ss = State.season(), m = State.month();
+      const seasonal = evs.some(k => { const d = EX_EVENTS[k]; return d && !(G.dungeon.seen || {})[k] && ((d.seasons && d.seasons.includes(ss)) || (d.months && d.months.includes(m))); });
+      return `<button class="spot ${u.ok ? '' : 'locked'} ${a.secret ? 'secret' : ''}" data-act="ex" data-op="area" data-id="${id}" ${u.ok ? '' : 'disabled'}>
+        ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
+        <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・最深到達第 ${reach} 層 ${depth}`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
+    }).join('');
+    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 02:00 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚不會回復體力。</p><div class="spots">${list}</div>`, [], { wide: true });
+  },
+  openMates(areaId) {
+    const a = DUNGEONS[areaId];
+    const f0 = a.floors[0];
+    const max = Explore.maxMates();
+    if (!Explore.sel || Explore.sel.area !== areaId) Explore.sel = { area: areaId, ids: (Explore.sel && Explore.sel.ids) || [] };
+    const ids = State.joined().filter(id => id !== 'player' && State.available(id));
+    Explore.sel.ids = Explore.sel.ids.filter(id => ids.includes(id) && G.companions[id].stamina >= 15).slice(0, max);
+    const sel = Explore.sel.ids;
+    const p = G.companions.player;
+    const party = ['player', ...sel];
+    const pool = Math.round(party.reduce((s, id) => s + G.companions[id].stamina, 0));
+    // v17：縮地符——直達這張地圖去過的樓層
+    const wf = typeof Warp !== 'undefined' ? Warp.floors(areaId) : [];
+    if (!wf.includes(Explore.sel.warp) || !Warp.check(areaId, Explore.sel.warp, party).ok) Explore.sel.warp = 0;
+    const warpTo = Explore.sel.warp;
+    const low = pool <= Explore.moveCost(a.floors[warpTo] || f0, { party }) + 2;
+    const warpRow = wf.length ? `<div class="ex-pp-row">${WARP.name}（持有 ${Warp.n()} 張）：<button class="fchip ${warpTo ? '' : 'on'}" data-act="ex" data-op="warp" data-v="0">從第 1 層走</button>${wf.map(i => { const c = Warp.check(areaId, i, party); return `<button class="fchip ${warpTo === i ? 'on' : ''}" data-act="ex" data-op="warp" data-v="${i}" ${c.ok ? '' : 'disabled'} title="${U.esc(c.why)}">直達第 ${i + 1} 層</button>`; }).join('')}${Warp.n() ? '' : '<span class="sub">（行商、妖物掉落、踢館與包場的獎品可以拿到）</span>'}</div>` : '';
+    const card = (id) => {
+      const c = G.companions[id];
+      const tired = c.stamina < 15;
+      const on = sel.includes(id);
+      const full = !on && sel.length >= max;
+      return `<button class="chef-card ex-mate ${on ? 'on' : ''}" data-act="ex" data-op="pick" data-who="${id}" ${tired ? 'disabled' : ''}>
+        <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
+        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${UI.hearts(c.aff)}${on ? '<span class="ex-on">✔ 同行</span>' : ''}
+          ${Skills.html(id).replace(/<button[\s\S]*?<\/button>/g, '')}
+          <div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : full ? `（最多帶 ${max} 人，先取消一位）` : ''}</div></div></button>`;
+    };
+    const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、') || '沒有藥品（可到「採買」的藥鋪購買）';
+    const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}">${Math.round(v * 100)}%</button>`).join('');
+    UI.modal(`<h2>帶誰去${a.name}？</h2>
+      <p class="hint">${a.desc}<br>可以帶 <b>${max}</b> 位夥伴同行。</p>
+      <div class="ex-party-pick"><div class="ex-pp-row">${party.map(id => `<img class="pt small" src="${portraitURL(LOOKS[id], 3)}" title="${U.esc(State.name(id))}">`).join('')}<span>綜合體力 <b class="${low ? 'red' : ''}">${pool}</b>${low ? '（體力不足）' : ''}</span></div>
+        <div class="ex-pp-row">自動補血：綜合體力低於 ${heal} 時，先用回復技能，再用藥品</div>
+        ${warpRow}${Explore.tacticHTML()}
+        <div class="ex-pp-row sub">隨身藥品：${pots}</div>
+        <div class="ex-pp-row sub">少掌櫃：${Skills.short('player')} <button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></div></div>
+      <div class="chef-list">${ids.map(card).join('') || '<p class="hint">目前沒有能同行的夥伴。</p>'}</div>`,
+      [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }], { wide: true });
+  },
+
+  act(op, ds) {
+    switch (op) {
+      case 'area': Explore.openMates(ds.id); break;
+      case 'pick': {
+        const s = Explore.sel, id = ds.who;
+        if (s.ids.includes(id)) s.ids = s.ids.filter(x => x !== id);
+        else if (s.ids.length < Explore.maxMates()) s.ids.push(id);
+        else if (Explore.maxMates() === 1) s.ids = [id];
+        Explore.openMates(s.area); break;
+      }
+      case 'healAt': G.healAt = +ds.v; Explore.openMates(Explore.sel.area); break;
+      case 'warp': Explore.sel.warp = +ds.v || 0; Explore.openMates(Explore.sel.area); break;
+      case 'tactic':
+        G.tactic = TACTICS[ds.v] ? ds.v : 'balanced';
+        document.querySelectorAll('[data-op="tactic"]').forEach(el => el.classList.toggle('on', el.dataset.v === G.tactic));
+        document.querySelectorAll('.ex-tac-desc').forEach(el => { el.textContent = TACTICS[G.tactic].desc; });
+        if (Explore.run && Explore.run.battle) Explore.log(`戰法改為「${TACTICS[G.tactic].name}」。`, 'dim');
+        if (Explore.run) Explore.render();
+        break;
+      case 'go': Explore.begin(ds.area, ds.who); break;
+      case 'explore': Explore.explore(); break;
+      case 'deeper': Explore.descend(); break;
+      case 'home': Explore.finish(false); break;
+      case 'fight': Explore.decide('fight'); break;
+      case 'flee': Explore.decide('flee'); break;
+      case 'fast': if (Explore.run) { Explore.run.fast = true; Explore.render(); } break;
+      case 'speed': G.exSpeed = G.exSpeed === 2 ? 1 : 2; if (Explore.run) Explore.render(); break;   // v25：戰鬥節奏
+      case 'qipot': Explore.useQiPotion(ds.id); break;
+    }
+  },
+
+  partyHTML(r) {
+    return r.party.map(id => {
+      const c = G.companions[id], lv = State.lv(id), need = State.lvNeed(lv);
+      const active = r.battle && r.battle.actor === id;
+      return `<div class="ex-pm ${active ? 'active' : ''}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
+        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${lv}</span>
+        <div class="sub">經驗 ${UI.bar(lv >= State.maxLv() ? 1 : c.exp, lv >= State.maxLv() ? 1 : need, 'gold')}</div>
+        <div class="sub ex-qi" title="真氣：施放主動技能要耗真氣；普攻、每次探索行動會回一點">真氣 ${UI.bar(Explore.qiLeft(id, r), Explore.qiMax(id, r), 'qi')}<small>${Math.round(Explore.qiLeft(id, r))}/${Explore.qiMax(id, r)}</small></div>
+        <div class="sub">${Skills.short(id)}</div></div></div>`;
+    }).join('');
+  },
+  render() {
+    if (Explore.headless) return;
+    const r = Explore.run;
+    if (!r || r.over) return;
+    const f = Explore.floorDef();
+    const n = r.area.floors.length;
+    const track = r.area.town ? '' : `<div class="ex-track">${r.area.floors.map((ff, i) => `<span class="${i === r.fi ? 'cur' : i < r.fi ? 'done' : (G.dungeon.reach[r.areaId] || 0) > i ? 'seen' : ''}" title="${ff.name}">${i + 1}</span>`).join('<em>›</em>')}</div>`;
+    const poolPct = r.pool / r.pool0;
+    const poolBar = `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
+    let body = '';
+    const b = r.battle, en = r.encounter;
+    const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).map(t => `<span class="chip">${TAG_NAMES[t] || t}</span>`).join('')}
+          ${hp != null ? `<div class="ex-hp">${UI.bar(hp, hpMax, 'red')} <small>${hp} / ${hpMax}</small></div>` : ''}${extra || ''}</div>`;
+    const addsHTML = (list, tg) => list && list.length ? `<div class="ex-adds">${list.map(a => {
+      const dd = ENEMIES[a.id], LL = a.L || dd.L, live = a.hp == null || a.hp > 0;
+      return `<span class="ex-add ${live ? '' : 'down'} ${a === tg ? 'tg' : ''}"><b>${a.name || dd.name}</b> <small>Lv ${LL}</small>${a.hp != null ? (live ? UI.bar(a.hp, a.hpMax, 'red') : '<small>倒下</small>') : ''}${a.stun && live ? '<small>定身</small>' : ''}</span>`;
+    }).join('')}</div>` : '';
+    if (en) {
+      const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv();
+      const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
+      body = `${enemyBox(d, (en.opts.elite ? '★' : '') + d.name, L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
+        <div class="ex-acts col">
+          <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
+          <button class="btn ex-btn" data-act="ex" data-op="flee"><b>🏃 逃走</b><small>放棄這次探索的收穫，但會留在原地</small></button>
+        </div>
+        <div class="ex-tacbar">${Explore.tacticHTML()}</div>`;
+    } else if (b) {
+      const tg0 = Explore.target(b);
+      body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合重擊——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
+        ${Explore.orderHTML(b)}
+        <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
+        <div class="ex-tacbar">${Explore.tacticHTML()}</div>
+        <div class="ex-acts"><button class="btn" data-act="ex" data-op="fast" ${r.fast ? 'disabled' : ''}>${r.fast ? '快轉中……' : '⏩ 快轉'}</button><button class="btn" data-act="ex" data-op="speed" title="戰鬥的節奏：慢慢看／快一點">節奏 ×${G.exSpeed === 2 ? 2 : 1}</button></div>`;
+    } else {
+      const ec = Explore.exploreCost(f), d = Explore.deeperState(), tl = Explore.timeLeft(), y = Explore.yieldNow();
+      const spec = f.special ? Object.keys(f.special).map(Number) : [];
+      const nodes = Array.from({ length: Math.max(f.nodes, r.nodes) }, (_, i) => {
+        const k = i + 1, done = k <= r.nodes, sp = spec.includes(k);
+        return `<i class="${done ? 'on' : ''} ${sp ? 'sp' : ''}" title="${sp ? '此處似乎有什麼特別的東西' : ''}"></i>`;
+      }).join('');
+      const nextBtn = r.area.town ? '' : (d.next
+        ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>深入：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}・建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
+        : `<button class="btn ex-btn" disabled><b>已是最深處</b><small>${d.why}</small></button>`);
+      body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
+        <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}（每搜一次會變少）</small></div>
+        <div class="ex-acts col">
+          <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${r.pool > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}・${tl > 0 ? '可能遇到戰鬥、事件或寶物' : '<span class="red">夜已深，該回去了</span>'}</small></button>
+          ${nextBtn}
+          <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b><small>帶著收穫回家</small></button>
+        </div>${Explore.qiPotHTML(r)}`;
+    }
+    const ck = Explore.clock(r.slots), tl2 = Explore.timeLeft();
+    const clock = `<div class="ex-clock"><b>${ck.sc}</b><span>${ck.hm}</span><span class="ex-slots">${Array.from({ length: r.maxSlots != null ? r.maxSlots : EX_SLOTS }, (_, i) => `<i class="${i < r.slots ? 'used' : ''}"></i>`).join('')}</span><small>還能行動 <b class="${tl2 <= 2 ? 'red' : ''}">${tl2}</b> 次</small></div>`;
+    const mini = r.log.slice(-3).map(l => `<div class="exl ${l.cls}">${U.esc(l.text)}</div>`).join('');
+    $('#panel').innerHTML = `<div class="night-panel ex-panel">
+      <h3>${r.area.name}・${r.area.town ? f.name : `第 ${r.fi + 1} 層 ${f.name}`} <small>建議 Lv ${f.lv}</small></h3>
+      ${clock}
+      ${track}
+      <div class="ex-party">${Explore.partyHTML(r)}</div>
+      ${poolBar}
+      <p class="hint">${f.desc}</p>
+      <div class="ex-mini feed-log ex-log">${mini}</div>
+      ${body}
+    </div>`;
+    const logs = r.log.slice(-40).map(l => `<div class="exl ${l.cls}">${U.esc(l.text)}</div>`).join('');
+    const feed = $('#feed');
+    feed.innerHTML = `<div class="feed-log ex-log">${logs}</div>`;
+    feed.scrollTop = feed.scrollHeight;
+    UI.feedBuilt = false;
+    UI.renderTop();
+  },
+
+  summary() {
+    const r = Explore.run;
+    const skHTML = Skills.sweepHTML();   // v12：探索中解鎖的技能
+    if (Explore.headless) { Explore.run = null; return; }
+    const g = r.gain, parts = [];
+    if (g.stone) parts.push(`石材 +${g.stone}`);
+    if (g.money) parts.push(`${g.money} 文`);
+    for (const k in g.items) parts.push(`${INGREDIENTS[k].name}×${g.items[k]}`);
+    g.curios.forEach(id => parts.push(`古玩「${CURIOS[id].name}」`));
+    g.tools.forEach(t => parts.push(`道具「${TOOLS[t].name}」`));
+    g.recipes.forEach(n => parts.push(`食譜「${n}」`));
+    for (const k in (g.potions || {})) parts.push(`${POTIONS[k].name}×${g.potions[k]}`);
+    if (g.warp) parts.push(`${WARP.name}×${g.warp}`);
+    if (g.po) parts.push(`魄 +${g.po}`);
+    if (g.seeds) parts.push(`${FARM.seedName.huiguang}×${g.seeds}`);
+    const expRows = r.party.map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 2)}"><span>${U.esc(State.name(id))}：經驗 +${r.exp[id] || 0}${(r.ups[id] || []).length ? `・<b class="g">升到 Lv ${State.lv(id)}！</b>` : `・Lv ${State.lv(id)}`}・體力剩 ${Math.round(G.companions[id].stamina)}</span></li>`).join('');
+    const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
+    const html = `<h2>${title}</h2>
+      <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗綜合體力 ${Math.round(r.spent)}</p>
+      ${r.defeat ? `<p class="red">體力耗盡，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
+      <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
+      <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
+      <p class="hint">回到客棧已是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚不會回復體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
+    UI.renderTop();
+    UI.modal(html, [{ text: '回到客棧 ▶', cls: 'primary', fn: () => Explore.close() }], { noClose: true, wide: true });
+  },
+  close() {
+    const r = Explore.run;
+    Explore.run = null;
+    Explore.floaters = []; Explore.parts = [];
+    Game.toNight();
+    UI.renderTop();
+    if (r && r.mates.length) { const q = [...r.mates]; const nx = () => q.length ? UI.checkBond(q.shift(), nx) : UI.renderNight(); nx(); }
+  },
+
+  // ============================================================
+  //  畫面
+  // ============================================================
+  bgFor(id) {
+    if (Explore.bg[id]) return Explore.bg[id];
+    const c = PX.canvas(320, 180), g = c.getContext('2d');
+    const res = (FLOOR_ART[id] || FLOOR_ART.q1)(g, exRand(id)) || {};
+    return (Explore.bg[id] = { c, L: res.L || [], fx: res.fx || [] });
+  },
+  enemySprite(id) {
+    const key = 'en:' + id;
+    if (PX.cache.has(key)) return PX.cache.get(key);
+    const d = ENEMIES[id];
+    const c = PX.fromRows(ENEMY_SPR[d.spr], d.pal);
+    PX.cache.set(key, c);
+    return c;
+  },
+  float(id, text, color) {
+    const r = Explore.run;
+    if (!r || Explore.headless) return;
+    const i = r.party.indexOf(id);
+    Explore.floaters.push({ x: 50 + Math.max(0, i) * 30, y: 120, text, color, t: 0 });
+  },
+  floatEnemy(text, color, big) {
+    if (Explore.headless) return;
+    Explore.floaters.push({ x: 236 + U.rand(-8, 8), y: 100, text, color, t: 0, big });
+  },
+
+  update(dt) {
+    Explore.t += dt;
+    Explore.fade = Math.max(0, Explore.fade - dt * 1.6);
+    Explore.shake = Math.max(0, Explore.shake - dt);
+    for (const k of ['enemyIn', 'enemyHit', 'enemyLunge', 'enemyDie']) if (Explore.anim[k]) Explore.anim[k] = Math.max(0, Explore.anim[k] - dt * (k === 'enemyIn' ? 2.5 : 1));
+    for (const k of ['lunge', 'hurt', 'windup']) if (Explore.anim[k]) { Explore.anim[k].t -= dt; if (Explore.anim[k].t <= 0) Explore.anim[k] = null; }
+    Explore.floaters.forEach(f => { f.t += dt; f.y -= dt * 22; });
+    Explore.floaters = Explore.floaters.filter(f => f.t < 1.1);
+    if (Explore.updateFx) Explore.updateFx(dt);
+    const r = Explore.run;
+    if (!r) return;
+    const ab = r.battle || Explore.lastFoes;
+    if (ab && ab.adds) for (const a of ab.adds) for (const k of ['dieT', 'hit', 'lunge']) if (a[k]) a[k] = Math.max(0, a[k] - dt);
+    const f = Explore.floorDef();
+    if (!f) return;
+    const fx = Explore.bgFor(f.id).fx;
+    Explore.spawnFx(fx, dt);
+    Explore.parts.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; });
+    Explore.parts = Explore.parts.filter(p => p.t < p.life && p.y < 190 && p.x > -20 && p.x < 340);
+  },
+  spawnFx(fx, dt) {
+    const P = Explore.parts;
+    if (P.length > 140) return;
+    const add = (o) => P.push(Object.assign({ t: 0, vx: 0, vy: 0 }, o));
+    const chance = (rate) => Math.random() < rate * dt;
+    for (const k of fx) {
+      switch (k) {
+        case 'fog': case 'fogPurple': case 'fogRed': case 'fogHeavy':
+          if (chance(k === 'fogHeavy' ? 3 : 1.6)) add({ k: 'fog', x: -60, y: 90 + Math.random() * 80, vx: 6 + Math.random() * 8, life: 60, w: 50 + Math.random() * 70, c: k === 'fogPurple' ? '#9a80c0' : k === 'fogRed' ? '#c06060' : '#d8e0e8', a: k === 'fogHeavy' ? 0.12 : 0.08 });
+          break;
+        case 'fireflies': if (chance(1.5)) add({ k: 'fly', x: Math.random() * 320, y: 80 + Math.random() * 90, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 6, life: 5, c: '#e0ff70' }); break;
+        case 'wisps': case 'wispsGreen': case 'wispsBlue':
+          if (chance(0.9)) add({ k: 'wisp', x: Math.random() * 320, y: 100 + Math.random() * 60, vx: (Math.random() - 0.5) * 6, vy: -3 - Math.random() * 4, life: 6, c: k === 'wispsGreen' ? '#60ff90' : k === 'wispsBlue' ? '#70a0ff' : '#90e8ff' });
+          break;
+        case 'embers': if (chance(10)) add({ k: 'ember', x: Math.random() * 320, y: 134, vx: (Math.random() - 0.5) * 10, vy: -12 - Math.random() * 18, life: 4, c: Math.random() < 0.5 ? '#ffb040' : '#ff6020' }); break;
+        case 'drips': if (chance(2)) add({ k: 'drip', x: Math.random() * 320, y: 10 + Math.random() * 20, vy: 10, g: 140, life: 2, c: '#80b0c8' }); break;
+        case 'sparkles': if (chance(4)) add({ k: 'spark', x: Math.random() * 320, y: 30 + Math.random() * 130, life: 0.8, c: '#ffffff' }); break;
+        case 'petals': if (chance(4)) add({ k: 'petal', x: Math.random() * 360, y: -5, vx: -10 - Math.random() * 8, vy: 12 + Math.random() * 8, life: 14, c: Math.random() < 0.7 ? '#f8e8f0' : '#f09090' }); break;
+        case 'dust': if (chance(2)) add({ k: 'fly', x: Math.random() * 320, y: 100 + Math.random() * 70, vx: 4 + Math.random() * 4, vy: -1, life: 6, c: '#c8b8a0' }); break;
+      }
+    }
+  },
+
+  draw(g) {
+    const r = Explore.run;
+    const fd = r && Explore.floorDef(), fid = fd ? fd.id : null;   // 出發對話期間還沒進第一層（fi = -1）
+    if (!fid) { g.fillStyle = '#0a0810'; g.fillRect(0, 0, 320, 180); return; }
+    const bg = Explore.bgFor(fid);
+    const sx = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 6 * Explore.shake / 0.35) : 0;
+    const sy = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 4 * Explore.shake / 0.35) : 0;
+    g.save();
+    g.translate(sx, sy);
+    g.drawImage(bg.c, 0, 0);
+    const t = Explore.t;
+    // 光源
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const L of bg.L) {
+      const fl = 0.75 + 0.25 * Math.sin(t * 6 + L.x) * Math.sin(t * 3.3 + L.y);
+      g.globalAlpha = 0.09 * fl;
+      g.fillStyle = L.c;
+      for (let k = L.r; k > 1; k -= Math.max(1.5, L.r / 4)) { g.beginPath(); g.arc(L.x, L.y, k * (0.9 + 0.1 * fl), 0, Math.PI * 2); g.fill(); }
+    }
+    g.restore();
+    for (const L of bg.L) if (L.flame) {
+      const h = 3 + Math.round(Math.abs(Math.sin(t * 9 + L.x)) * 2);
+      g.fillStyle = L.fc || '#ffb040'; g.fillRect(L.x - 2, L.y - h + 2, 4, h);
+      g.fillStyle = '#fff0a0'; g.fillRect(L.x - 1, L.y - h + 3, 2, h - 1);
+    }
+    // 粒子（背景層）
+    for (const p of Explore.parts) {
+      const life = p.t / p.life;
+      switch (p.k) {
+        case 'fog': g.globalAlpha = p.a * Math.min(1, p.t / 4) * (1 - Math.max(0, life - 0.8) * 5); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.w, 6); g.fillRect(Math.round(p.x + 8), Math.round(p.y - 3), p.w - 16, 3); break;
+        case 'fly': g.globalAlpha = 0.5 + 0.5 * Math.sin(p.t * 5 + p.x); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
+        case 'wisp': g.globalAlpha = Math.sin(life * Math.PI) * 0.8; g.fillStyle = p.c; g.fillRect(Math.round(p.x + Math.sin(p.t * 2) * 3), Math.round(p.y), 2, 3); g.globalAlpha *= 0.3; g.fillRect(Math.round(p.x + Math.sin(p.t * 2) * 3) - 1, Math.round(p.y) - 1, 4, 5); break;
+        case 'ember': g.globalAlpha = 1 - life; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
+        case 'drip': g.globalAlpha = 0.8; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 2); break;
+        case 'spark': { g.globalAlpha = Math.sin(life * Math.PI); g.fillStyle = p.c; const x = Math.round(p.x), y = Math.round(p.y); g.fillRect(x, y - 1, 1, 3); g.fillRect(x - 1, y, 3, 1); break; }
+        case 'petal': g.globalAlpha = 0.9; g.fillStyle = p.c; g.fillRect(Math.round(p.x + Math.sin(p.t * 3) * 4), Math.round(p.y), 2, 1); break;
+      }
+    }
+    g.globalAlpha = 1;
+    // 夥伴
+    r.party.forEach((id, i) => {
+      const spr = getCharSprite(LOOKS[id]);
+      let x = 46 + i * 30, y = 166 - 36;
+      const bob = Math.round(Math.sin(t * 3 + i) * 0.6);
+      const ln = Explore.anim.lunge, hu = Explore.anim.hurt;
+      if (ln && ln.id === id) x += Math.round(Math.sin((1 - ln.t / 0.25) * Math.PI) * 18);
+      if (hu && hu.id === id) x -= Math.round(Math.sin((1 - hu.t / 0.3) * Math.PI) * 4);
+      { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
+      const walking = !r.battle && Explore.fade > 0.2;
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3);
+      if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
+      if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
+      g.drawImage(walking && Math.floor(t * 6) % 2 ? spr.walk : spr.idle, 0, 0, 12, 18, x, y + bob, 24, 36);
+      g.globalAlpha = 1;
+    });
+    // 敵人
+    const b = r.battle;
+    const dy = Explore.anim.dying;
+    const en = !b && r.encounter && ENEMIES[r.encounter.spec.id] ? r.encounter : null;
+    Explore.drawAdds(g, b, en, t);
+    if (b || en || (dy && Explore.anim.enemyDie > 0)) {
+      const id = b ? b.id : en ? en.spec.id : dy.id, d = ENEMIES[id];
+      const sc = d.boss ? 5 : (b ? b.elite : en ? !!(en.opts && en.opts.elite) : dy.elite) ? 4 : 3;
+      const hum = !!d.look;   // 人形對手（比武）：用角色圖，面向左
+      const spr = hum ? getCharSprite(d.look).idle : Explore.enemySprite(id, 8 * sc);
+      const w = hum ? 36 : 16 * sc, hh = hum ? 54 : w;
+      let x = 240 - w / 2, y = 166 - hh;
+      const fly = ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr);
+      if (fly) y -= 10 + Math.round(Math.sin(t * 3) * 3);
+      x += Math.round((Explore.anim.enemyIn || 0) * 80);
+      if (Explore.anim.enemyLunge) x -= Math.round(Math.sin((1 - Explore.anim.enemyLunge / 0.3) * Math.PI) * 22);
+      if (Explore.anim.enemyHit) x += Math.round(Math.sin(Explore.anim.enemyHit * 40) * 2);
+      if (d.boss && b) {
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 4);
+        g.fillStyle = b.charging ? '#ff3020' : (d.pal.e || '#ff4040');
+        for (let k = w * 0.7; k > 4; k -= w * 0.12) { g.beginPath(); g.arc(240, y + w / 2, k, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+      }
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(240 - w * 0.35, 164, w * 0.7, 3);
+      if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / 0.6;
+      if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
+      if (hum) { g.save(); g.translate(Math.round(x) + w, Math.round(y)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
+      else g.drawImage(spr, 0, 0, spr.width, spr.height, Math.round(x), Math.round(y), w, w);
+      const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
+      A.x = x + w / 2; A.y = y - (b ? 9 : 2); A.t = performance.now();
+      g.globalAlpha = 1;
+      if (b) {
+        const bw = Math.max(36, w * 0.8), bx = Math.round(240 - bw / 2), by = Math.round(y - 8);
+        g.fillStyle = '#1a1010'; g.fillRect(bx - 1, by - 1, bw + 2, 5);
+        g.fillStyle = '#4a1a1a'; g.fillRect(bx, by, bw, 3);
+        g.fillStyle = b.boss ? '#e04040' : '#e06040'; g.fillRect(bx, by, Math.round(bw * b.hp / b.hpMax), 3);
+        if (b.charging && Math.floor(t * 4) % 2) { g.fillStyle = '#1a1010'; g.fillRect(236, by - 13, 9, 10); g.fillStyle = '#ff4040'; for (const ox of [237, 241]) { g.fillRect(ox, by - 12, 3, 5); g.fillRect(ox, by - 6, 3, 2); } }
+      }
+    }
+    if (Explore.drawFx) Explore.drawFx(g, t);   // v12：技能特效
+    // 綜合體力（左上）
+    const pw = 70, pct = Math.max(0, r.pool / r.pool0);
+    g.fillStyle = '#1a1010'; g.fillRect(5, 5, pw + 2, 6);
+    g.fillStyle = '#3a2020'; g.fillRect(6, 6, pw, 4);
+    g.fillStyle = pct < 0.3 ? '#e04040' : '#60c050'; g.fillRect(6, 6, Math.round(pw * pct), 4);
+    drawMiniText(g, Math.max(0, Math.round(r.pool)) + '', 6 + pw + 5, 5, '#f0f0e0');
+    if (!r.area.town) drawMiniText(g, (r.fi + 1) + '', 310 - miniTextWidth((r.fi + 1) + ''), 5, '#f0d080');
+    const hm = Explore.clock(r.slots).hm;
+    if (!r.arena) drawMiniText(g, hm, 160 - Math.round(miniTextWidth(hm) / 2), 5, Explore.timeLeft() <= 2 ? '#ff8060' : '#e0e8ff');
+    // 數字飄字
+    for (const f of Explore.floaters) {
+      g.globalAlpha = Math.min(1, (1.1 - f.t) * 3);
+      const pop = f.t < 0.18 ? Math.round(Math.sin(f.t / 0.18 * Math.PI) * (f.big ? 7 : 4)) : 0;   // v25：數字彈一下
+      if (f.big) { g.save(); g.translate(Math.round(f.x), Math.round(f.y) - pop); g.scale(2, 2); drawMiniText(g, f.text, -Math.round(miniTextWidth(f.text) / 2), -3, f.color); g.restore(); continue; }
+      drawMiniText(g, f.text.replace('LV', ''), Math.round(f.x - miniTextWidth(f.text) / 2), Math.round(f.y) - pop, f.color);
+      if (f.text.startsWith('LV')) { g.fillStyle = f.color; g.fillRect(Math.round(f.x - miniTextWidth(f.text) / 2) - 6, Math.round(f.y) + 1, 3, 3); }
+    }
+    g.globalAlpha = 1;
+    g.restore();
+    if (Explore.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, Explore.fade)})`; g.fillRect(0, 0, 320, 180); }
+  },
+
+  // ============================================================
+  //  v11：成群的妖物／頭目的小兵
+  // ============================================================
+  liveAdds(b) { return b && b.adds ? b.adds.filter(a => a.hp > 0 && !a.fled) : []; },
+  groupText(list) {
+    const cnt = {};
+    for (const m of list) { const n = ENEMIES[m.id].name; cnt[n] = (cnt[n] || 0) + 1; }
+    return Object.entries(cnt).map(([n, k]) => k > 1 ? `${k} 隻${n}` : n).join('、');
+  },
+  // 頭目所在那一層的妖物，就是牠的小兵
+  bossFloor(id) {
+    if (!Explore._bossFloor) {
+      const M = {};
+      for (const ak in DUNGEONS) for (const f of DUNGEONS[ak].floors) for (const ev of Object.values(f.special || {})) { const def = EX_EVENTS[ev]; if (def && def.boss && !M[def.boss]) M[def.boss] = f; }
+      Explore._bossFloor = M;
+    }
+    return Explore._bossFloor[id] || null;
+  },
+  minionsFor(id) {
+    const f = Explore.bossFloor(id) || Explore.floorDef();
+    const list = ((f && f.enemies) || []).map(e => Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e }).filter(m => ENEMIES[m.id] && !ENEMIES[m.id].boss);
+    if (!list.length) return [];
+    return Array.from({ length: EX_MINION.n }, () => Object.assign({}, U.pick(list)));
+  },
+  mkFoe(m, M2, i) {
+    const r = Explore.run, d = ENEMIES[m.id], L = m.L || d.L, P = lvPow(L);
+    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * EX_NORMAL.hp * M2.hp * (r.party.length > 2 ? 1.4 : 1));
+    return { id: m.id, d, L, name: d.name, slot: i, hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * EX_NORMAL.atk * M2.atk,
+      def: 0.8 * P * (d.def || 1) * EX_NORMAL.def * M2.def, exp: Math.round((8 + 5 * P) * EX_NORMAL.exp * M2.exp), tags: d.tags || [], stun: false, add: true };
+  },
+  // 同名的妖物加上甲、乙、丙
+  nameFoes(b) {
+    const all = [b, ...b.adds], seen = {};
+    for (const x of all) seen[x.d.name] = (seen[x.d.name] || 0) + 1;
+    const k = {};
+    for (const x of all) if (seen[x.d.name] > 1) { const n = k[x.d.name] = (k[x.d.name] || 0) + 1; x.name = x.name + '甲乙丙丁'[n - 1]; }
+  },
+  // 出手的目標：先收拾小兵（血最少的先打）；「猛攻」遇到頭目時直取頭目
+  target(b) {
+    const alive = Explore.liveAdds(b);
+    if (!alive.length || (b.boss && G.tactic === 'assault')) return b;
+    return alive.reduce((x, y) => (y.hp < x.hp ? y : x));
+  },
+  // 這招是衝著頭目本身來的（打斷蓄力、擊碎護甲、剋制屍氣）
+  aimMain(plan, b) {
+    if (plan.kind !== 'skill') return false;
+    const s = plan.skill;
+    if (s.type !== 'atk' && s.type !== 'mag') return false;
+    if (s.stun && b.charging) return true;
+    if (s.broken && !b.broken && (b.boss || b.def > 4)) return true;
+    if (b.mech === 'regen' && s.vs && b.tags.some(t => s.vs[t])) return true;
+    return false;
+  },
+  // v16：身上有鏡壁的敵人，群體攻擊打不中（單體攻擊照常）
+  mirror(x) { const b = Explore.run && Explore.run.battle; return !!(x && x.d && x.d.mirror && !(x.shattered && b && b.round <= x.shattered)); },
+  // v16：「轅門射戟」射穿鏡壁——之後群體攻擊也打得到
+  shatter(x, s) {
+    if (!s.shatter || !Explore.mirror(x) || x.hp <= 0) return '';
+    x.shattered = Explore.run.battle.round + 1;
+    if (!x.add) Explore.floatEnemy('鏡碎', '#ffe080');
+    return `，${x.name}的鏡壁被一箭射穿，碎了一地——這回合和下回合群體攻擊打得到`;
+  },
+  wallFloat(x) {
+    if (x && x.add) { if (!Explore.headless) Explore.floaters.push({ x: Explore.addX(x) + U.rand(-4, 4), y: 112, text: '無效', color: '#b8c8ff', t: 0 }); }
+    else Explore.floatEnemy('無效', '#b8c8ff');
+  },
+  hitAdd(a, raw, crit, id, o = {}) {
+    const T = Explore.tactic();
+    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(a.id) : 1) - (o.broken ? 0 : a.def);
+    dmg = Math.max(1, Math.round(dmg));
+    a.hp = Math.max(0, a.hp - dmg);
+    a.hit = 0.25;
+    if (!Explore.headless) Explore.floaters.push({ x: Explore.addX(a) + U.rand(-6, 6), y: 112, text: dmg + '', color: crit ? '#ffa030' : '#ffffff', t: 0, big: crit });
+    Explore.anim.lunge = { id, t: 0.25 };
+    Explore.impact({ crit, dmg, ko: a.hp <= 0 });
+    Explore.hitSpark(a, crit);
+    return dmg;
+  },
+  addDown(a) {
+    const r = Explore.run;
+    r.kills++;
+    G.stats.kills = (G.stats.kills || 0) + 1;
+    a.dieT = 0.6;
+    Explore.emit('ko', { add: true });
+    Explore.lastFoes = r.battle;
+    Explore.log(`${a.name}倒下了！`, 'good');
+    const b = r.battle;
+    if (b && b.boss && !Explore.liveAdds(b).length) Explore.log(`小兵都倒下了——${b.name}孤立無援，破綻大露！（受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%）`, 'boss');
+    Explore.giveExp(a.exp);
+    const got = [], dk = [], d = a.d;
+    if (d.drop && Math.random() < d.drop[1] * 0.8 * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1)) { Explore.gItem(d.drop[0], 1); got.push(`${INGREDIENTS[d.drop[0]].name}×1`); dk.push('i:' + d.drop[0]); }
+    if (Math.random() < 0.2) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (a.tags.includes('stone') && Math.random() < 0.35) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
+    if (typeof Soul !== 'undefined') { const n = Soul.drop(a, true); if (n) got.push(`魄 +${n}`); }   // v20
+    if (got.length) Explore.log(`戰利品：${got.join('、')}`, 'loot');
+    if (typeof Bestiary !== 'undefined') Bestiary.kill(a, dk);
+  },
+  // 受到的傷害：防禦、護體、戰法、護符、三人同行
+  mitigate(dmg, b, tags) {
+    const r = Explore.run, T = Explore.tactic();
+    const nDef = Object.keys(b.defend).length;
+    dmg *= 1 - (G.tactic === 'guard' ? 0.6 : 0.45) * nDef / r.party.length;   // 全隊防禦：-45%（堅守 -60%）
+    if (b.guard) dmg *= (G.tactic === 'guard' ? 0.4 : 0.45) * (b.guardK || 1);
+    dmg *= T.taken;
+    if (r.buffs.ward) dmg *= r.buffs.ward;
+    const ward = Explore.fx('ward');
+    if (ward) for (const t of tags) if (ward[t]) { dmg *= ward[t]; break; }
+    if (ward && ward.all) dmg *= ward.all;
+    if (r.party.length > 2) dmg *= 1.15;   // 三人同行，挨打的機會也多
+    if (r.arena) dmg *= Explore.fx('duelWard') || 1;   // v12：比武的被動
+    return dmg;
+  },
+  addAttack(a) {
+    const r = Explore.run, b = r.battle;
+    b.actor = null;
+    if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
+    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
+    const target = U.pick(r.party);
+    Explore.emit('enemyAtk', { add: true });
+    if (Explore.dodged(target, false)) { a.lunge = 0.3; Explore.log(`${a.name}撲了上來——${State.name(target)}側身閃開了！`, 'good'); return; }
+    r.pool -= dmg;
+    Explore.impact({ foe: true, dmg });
+    Explore.float(target, '-' + dmg, '#ff7050');
+    Explore.anim.hurt = { id: target, t: 0.3 };
+    a.lunge = 0.3;
+    Explore.wardFlash(target, a.tags);
+    Explore.log(`${a.name}撲了上來，綜合體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : Object.keys(b.defend).length ? '（防禦減傷）' : ''}。`, 'hurt');
+  },
+  // 同夥站在主將兩側
+  addX(a) {
+    const r = Explore.run, b = (r && r.battle) || Explore.lastFoes, boss = b && b.boss;
+    const xs = boss ? [168, 300] : [184, 296];
+    return xs[(a.slot || 0) % 2];
+  },
+  drawAdds(g, b, en, t) {
+    const list = b ? b.adds : en ? (en.spec.adds || []).map((m, i) => ({ id: m.id, slot: i })) : (Explore.lastFoes && Explore.lastFoes.adds ? Explore.lastFoes.adds.filter(a => a.dieT > 0) : []);
+    if (!list || !list.length) return;
+    const boss = b ? b.boss : false;
+    for (const a of list) {
+      if (a.hp != null && a.hp <= 0 && !(a.dieT > 0)) continue;
+      if (a.fled) continue;
+      const d = ENEMIES[a.id]; if (!d || !ENEMY_SPR[d.spr]) continue;
+      const sc = boss ? 2 : 3, w = 16 * sc, cx = Explore.addX(a);
+      let x = cx - w / 2, y = 162 - w;
+      if (['bat', 'wisp', 'ghost', 'bird'].includes(d.spr)) y -= 10 + Math.round(Math.sin(t * 3 + a.slot) * 3);
+      x += Math.round((Explore.anim.enemyIn || 0) * 80);
+      if (a.lunge) x -= Math.round(Math.sin((1 - a.lunge / 0.3) * Math.PI) * 18);
+      if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, 162, w * 0.7, 3);
+      g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / 0.6) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
+      { const sp = Explore.enemySprite(a.id, w / 2); g.drawImage(sp, 0, 0, sp.width, sp.height, Math.round(x), Math.round(y), w, w); }
+      g.globalAlpha = 1;
+      if (b && a.hp > 0) {
+        const bw = Math.max(24, w * 0.7), bx = Math.round(cx - bw / 2), by = Math.round(y - 6);
+        g.fillStyle = '#1a1010'; g.fillRect(bx - 1, by - 1, bw + 2, 4);
+        g.fillStyle = '#4a1a1a'; g.fillRect(bx, by, bw, 2);
+        g.fillStyle = '#e08050'; g.fillRect(bx, by, Math.round(bw * a.hp / a.hpMax), 2);
+        if (a.stun) { g.fillStyle = '#ffe060'; g.fillRect(cx - 1, by - 5, 3, 3); }
+        if (Explore.target(b) === a && !Explore.headless) { g.fillStyle = '#ffe060'; g.fillRect(cx - 2, by - 5 + Math.round(Math.sin(t * 6)), 5, 2); }
+      }
+    }
+  },
+};
+
+// v11：成群出沒的機率（第 1 層多半落單，越深越常成群）
+const EX_GROUP_W = (fi) => fi <= 0 ? [[1, 65], [2, 28], [3, 7]] : fi <= 2 ? [[1, 50], [2, 35], [3, 15]] : [[1, 42], [2, 38], [3, 20]];
+const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
+const EX_MINION = { hp: 0.17, atk: 0.15, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）
+
+// 戰鬥後的特殊劇情（救出夥伴）
+const EX_AFTER = {
+  recruit_tie(next) { Explore.recruit('tie', next); },
+  recruit_xuan(next) { Explore.recruit('xuan', next); },
+  qing_sword(next) {
+    const c = G.companions.qing;
+    if (c) c.attr.speed = Math.min(100, c.attr.speed + 3);
+    const name = Explore.gCurio('sword');
+    Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +3、獲得古玩「${name}」）`, 'up');
+    Explore.say([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +3，獲得古玩「${name}」。`]], next);
+  },
+};
+Explore.recruit = function (id, next) {
+  if (G.companions[id]) return next();
+  State.addCompanion(G, id);
+  Explore.log(`${COMPANIONS[id].name}加入了雲來客棧！`, 'up');
+  Explore.say(EX_RECRUIT[id], () => { if (!Explore.headless) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); next(); });
+};
+
+// ============================================================
+//  v12：技能特效（每個主動技能一種動畫；被動技能觸發時也有小特效）
+//  Explore.cast(id, skill, targets) 由 memberAct 呼叫；targets：敵人物件或 'party'
+// ============================================================
+const VFX_LIFE = {
+  slash: 0.55, cloud: 0.75, swords: 1.0, oneSword: 0.95, fire: 0.7, wokfire: 0.8, foxfire: 0.85, foxstorm: 0.95,
+  thunder: 0.6, thunderstorm: 0.9, vine: 0.8, talisman: 0.75, gavel: 0.65, soup: 0.9, tea: 0.95, needleheal: 0.85,
+  potion: 0.7, snack: 0.7, guard: 0.85, wok: 0.75, hammer: 0.65, meteor: 0.9, knife: 0.6, arrow: 0.5, arrowrain: 0.85,
+  scimitar: 0.8, fist: 0.55, halberd: 0.7, needle: 0.55, steam: 0.8, stars: 0.95, starfall: 0.95, chain: 0.65,
+  aura: 0.9, ward: 0.4,
+};
+const VFX_DEFAULT = { heal: 'soup', guard: 'guard', mag: 'fire', atk: 'slash' };
+Object.assign(Explore, {
+  sfx: [], sparks: [], castSeq: 0,
+  memPos(id) { const r = Explore.run, i = Math.max(0, r ? r.party.indexOf(id) : 0); return { x: 58 + i * 30, y: 148 }; },
+  foePos(tg) {
+    const r = Explore.run, b = r && (r.battle || Explore.lastFoes);
+    if (b && tg === b) {
+      const d = ENEMIES[b.id] || {};
+      const hh = d.look ? 54 : 16 * (d.boss ? 5 : b.elite ? 4 : 3);
+      return { x: 240, y: 166 - hh / 2, h: hh };
+    }
+    const w = 16 * (b && b.boss ? 2 : 3);
+    return { x: Explore.addX(tg), y: 162 - w / 2, h: w };
+  },
+  // 施放技能：排進特效佇列（同一回合依序錯開）＋頭上冒出招式名
+  cast(id, s, targets, quiet) {
+    if (Explore.headless || typeof document === 'undefined' || !Explore.run) return;
+    const k = s.vfx || VFX_DEFAULT[s.type] || 'slash';
+    const r = Explore.run;
+    const to = targets.filter(t => t !== 'party').map(t => Explore.foePos(t));
+    const party = r.party.map(p => Explore.memPos(p));
+    Explore.sfx.push({ k, t: 0, d: (Explore.castSeq++) * 0.22, life: VFX_LIFE[k] || 0.7, from: Explore.memPos(id), to, party, seed: Math.random() * 1000, fired: {} });
+    if (Explore.sfx.length > 16) Explore.sfx.shift();
+    if (!quiet && s.name) Explore.callout(id, s.name + '！');
+  },
+  callout(id, text, cls) {
+    if (Explore.headless || typeof document === 'undefined' || !Explore.run) return;
+    Explore.callA = Explore.callA || {};
+    const A = Explore.callA[id] || (Explore.callA[id] = { mon: true });
+    const p = Explore.memPos(id);
+    A.x = p.x; A.y = 128; A.t = performance.now() + (Explore.castSeq - 1) * 220;
+    Explore.speechQ = Explore.speechQ || [];
+    Explore.speechQ.push({ m: A, text, pri: 2, cls: 'mon ' + (cls || 'skill') });
+    if (Explore.speechQ.length > 6) Explore.speechQ.shift();
+  },
+  // 火花：前景粒子
+  burst(x, y, n, colors, sp = 40, life = 0.5, g = 0, size = 1) {
+    if (Explore.headless) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random() * 0.8);
+      Explore.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (g ? sp * 0.4 : 0), g, t: 0, life: life * (0.6 + Math.random() * 0.6), c: colors[i % colors.length], s: size });
+    }
+    if (Explore.sparks.length > 260) Explore.sparks.splice(0, Explore.sparks.length - 260);
+  },
+  // 普通攻擊與會心的命中火花
+  hitSpark(tg, crit) {
+    if (Explore.headless || !Explore.run) return;
+    const p = Explore.foePos(tg);
+    if (crit) { Explore.burst(p.x, p.y, 14, ['#ffe070', '#ff9020', '#ffffff'], 70, 0.45); Explore.sfx.push({ k: 'critstar', t: 0, d: 0, life: 0.35, to: [p], from: p, party: [], fired: {} }); }
+    else Explore.burst(p.x, p.y, 5, ['#ffffff', '#ffe8b0'], 40, 0.25);
+  },
+  // 被動「護體／鎮邪」減傷時的藍色護盾
+  wardFlash(id, tags) {
+    if (Explore.headless || !Explore.run) return;
+    const w = Explore.fx('ward');
+    if (!w || !(w.all || (tags || []).some(t => w[t]))) return;
+    const p = Explore.memPos(id);
+    Explore.sfx.push({ k: 'ward', t: 0, d: 0, life: VFX_LIFE.ward, from: p, to: [], party: [p], fired: {} });
+  },
+  // 開戰時：比武／頭目戰會讓帶著戰鬥被動的人亮一下
+  passiveAuras(b) {
+    if (Explore.headless || !Explore.run || typeof document === 'undefined') return;
+    const r = Explore.run;
+    if (!r.arena && !b.boss) return;
+    Explore.castSeq = 0;
+    for (const id of r.party) {
+      const ps = Skills.learned(id).filter(s => s.kind === 'passive' && s.fx && (s.fx.ward || s.fx.crit || (r.arena && (s.fx.duelDmg || s.fx.duelWard))));
+      if (!ps.length) continue;
+      const p = Explore.memPos(id);
+      const col = ps.some(s => s.fx.duelDmg || s.fx.duelWard) && r.arena ? '#ff7040' : ps.some(s => s.fx.ward) ? '#70b8ff' : '#ffd060';
+      Explore.sfx.push({ k: 'aura', t: 0, d: (Explore.castSeq++) * 0.25, life: VFX_LIFE.aura, from: p, to: [], party: [p], col, fired: {} });
+      Explore.callout(id, ps.map(s => s.name).join('・'), 'passive');
+    }
+  },
+  updateFx(dt) {
+    for (const e of Explore.sfx) e.t += dt;
+    Explore.sfx = Explore.sfx.filter(e => e.t < e.d + e.life);
+    for (const p of Explore.sparks) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; else { p.vx *= 0.92; p.vy *= 0.92; } }
+    Explore.sparks = Explore.sparks.filter(p => p.t < p.life);
+  },
+  drawFx(g, T) {
+    if (!Explore.sfx.length && !Explore.sparks.length) return;
+    let flash = 0, dark = 0;
+    for (const e of Explore.sfx) {
+      if (e.t < e.d) continue;
+      const p = Math.min(1, (e.t - e.d) / e.life);
+      const f = VFX[e.k];
+      if (!f) continue;
+      g.save();
+      const o = f(g, e, p) || {};
+      g.restore();
+      flash = Math.max(flash, o.flash || 0); dark = Math.max(dark, o.dark || 0);
+    }
+    g.globalAlpha = 1;
+    if (dark) { g.fillStyle = `rgba(0,0,10,${dark})`; g.fillRect(0, 0, 320, 180); }
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const s of Explore.sparks) {
+      g.globalAlpha = Math.max(0, 1 - s.t / s.life);
+      g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
+    }
+    g.restore();
+    if (flash) { g.fillStyle = `rgba(255,255,240,${flash})`; g.fillRect(0, 0, 320, 180); }
+    g.globalAlpha = 1;
+  },
+});
+
+// —— 繪圖小工具 ——
+const FX = {
+  line(g, x1, y1, x2, y2, w, c, a = 1) { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); },
+  glow(g, x, y, r, c, a = 0.5) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let k = r; k > 1; k -= Math.max(1.5, r / 4)) { g.globalAlpha = a * 0.35; g.beginPath(); g.arc(x, y, k, 0, Math.PI * 2); g.fill(); } g.restore(); },
+  ring(g, x, y, r, w, c, a = 1, sy = 1) { g.globalAlpha = Math.max(0, a); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.1, r), Math.max(0.1, r * sy), 0, 0, Math.PI * 2); g.stroke(); },
+  star(g, x, y, r, c, a = 1, n = 4) { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const rr = i % 2 ? r * 0.35 : r, an = i * Math.PI / n - Math.PI / 2; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.closePath(); g.fill(); },
+  lerp(a, b, t) { return a + (b - a) * t; },
+  seg(p, a, b) { return Math.max(0, Math.min(1, (p - a) / (b - a))); },
+  once(e, key, fn) { if (!e.fired[key]) { e.fired[key] = true; fn(); } },
+  // 從施放者飛向目標的彈道（中段微微上拋）
+  fly(e, tgt, q) { return { x: FX.lerp(e.from.x, tgt.x, q), y: FX.lerp(e.from.y - 6, tgt.y, q) - Math.sin(q * Math.PI) * 18 }; },
+  heal(g, e, p, cols, cross = true) {
+    for (const m of e.party) {
+      FX.once(e, 'h' + m.x, () => { for (let i = 0; i < 10; i++) Explore.sparks.push({ x: m.x + U.rand(-10, 10), y: m.y + U.rand(-4, 14), vx: U.rand(-4, 4), vy: U.rand(-34, -18), g: 0, t: 0, life: U.rand(0.5, 0.9), c: cols[i % cols.length], s: 1 }); });
+      FX.glow(g, m.x, m.y, 14 * (1 - p * 0.5), cols[0], 0.5 * (1 - p));
+      if (cross) for (let j = 0; j < 3; j++) {
+        const q = FX.seg(p, j * 0.18, j * 0.18 + 0.6); if (q <= 0 || q >= 1) continue;
+        const x = m.x - 8 + j * 8, y = m.y - 4 - q * 22;
+        g.globalAlpha = 1 - q; g.fillStyle = cols[1] || '#ffffff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 3, 3, 7); g.fillRect(Math.round(x) - 3, Math.round(y) - 1, 7, 3);
+      }
+    }
+  },
+  steam(g, x, y, p, c = '#ffffff', n = 3) {
+    for (let j = 0; j < n; j++) {
+      const q = FX.seg(p, j * 0.12, 1); if (q <= 0) continue;
+      g.globalAlpha = 0.55 * (1 - q); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath();
+      for (let k = 0; k <= 10; k++) { const yy = y - k * 2.2 - q * 10, xx = x - 6 + j * 6 + Math.sin(k * 0.8 + q * 6 + j) * 2.5; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
+      g.stroke();
+    }
+  },
+};
+
+const VFX = {
+  // —— 劍與刀 ——
+  slash(g, e, p) {
+    for (const t of e.to) for (let k = 0; k < 3; k++) {
+      const q = FX.seg(p, k * 0.14, k * 0.14 + 0.5); if (q <= 0 || q >= 1) continue;
+      const an = [-0.7, 0.55, -0.15][k], L = 20, w = FX.lerp(-L, L, Math.min(1, q * 2.2));
+      const c = Math.cos(an), s = Math.sin(an);
+      FX.line(g, t.x - c * L, t.y - s * L, t.x + c * w, t.y + s * w, 5 * (1 - q) + 1, '#60d0ff', 0.45 * (1 - q));
+      FX.line(g, t.x - c * L, t.y - s * L, t.x + c * w, t.y + s * w, 2 * (1 - q) + 0.5, '#f0ffff', 1 - q);
+      FX.once(e, 's' + k + t.x, () => Explore.burst(t.x, t.y, 6, ['#c0f0ff', '#ffffff'], 55, 0.35));
+    }
+  },
+  cloud(g, e, p) {
+    for (const t of e.to) {
+      const q = Math.min(1, p * 1.7), a0 = -2.5, a1 = a0 + 3.8 * q, R = 20;
+      g.globalAlpha = 1 - FX.seg(p, 0.6, 1);
+      g.strokeStyle = '#80e0ff'; g.lineWidth = 5; g.beginPath(); g.arc(t.x - 4, t.y, R, a0, a1); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.arc(t.x - 4, t.y, R, a0, a1); g.stroke();
+      for (let j = 0; j < 5; j++) { const an = a0 + (a1 - a0) * j / 4; const cx = t.x - 4 + Math.cos(an) * R, cy = t.y + Math.sin(an) * R; FX.glow(g, cx, cy, 5, '#d8f4ff', 0.4 * (1 - p)); }
+      FX.once(e, 'c' + t.x, () => Explore.burst(t.x, t.y, 10, ['#e0f8ff', '#80d8ff'], 60, 0.5));
+    }
+  },
+  swords(g, e, p) {
+    // 施放者身上的劍氣
+    if (p < 0.35) FX.ring(g, e.from.x, e.from.y, 6 + p * 40, 2, '#ffe080', 1 - p / 0.35, 0.5);
+    e.to.forEach((t, ti) => {
+      for (let j = 0; j < 8; j++) {
+        const st = 0.08 + j * 0.055 + ti * 0.05, q = FX.seg(p, st, st + 0.22);
+        if (q <= 0) continue;
+        const ox = ((Math.sin(e.seed + j * 12.9898 + ti) * 43758.5453) % 1) * 28 - 14;
+        const x = Math.round(t.x + ox), y = Math.round(FX.lerp(-14, t.y + 6 - (j % 3) * 4, q));
+        const a = q >= 1 ? Math.max(0, 1 - FX.seg(p, st + 0.22, st + 0.5)) : 1;
+        if (q < 1) FX.line(g, x, y - 40, x, y - 12, 2, '#80d8ff', 0.35);
+        g.globalAlpha = a;
+        g.fillStyle = '#f4ffff'; g.fillRect(x, y - 12, 1, 12);
+        g.fillStyle = '#a0b8c8'; g.fillRect(x + 1, y - 12, 1, 11);
+        g.fillStyle = '#e0b040'; g.fillRect(x - 2, y - 13, 5, 1);
+        g.fillStyle = '#6a3a20'; g.fillRect(x, y - 16, 1, 3);
+        if (q >= 1) FX.once(e, 'w' + ti + j, () => Explore.burst(x, y, 4, ['#ffffff', '#a0e8ff', '#ffe080'], 45, 0.3));
+      }
+    });
+    if (p > 0.3 && p < 0.38) return { flash: 0.12 };
+  },
+  oneSword(g, e, p) {
+    const t = e.to[0] || e.from;
+    const dark = p < 0.35 ? 0.55 * p / 0.35 : 0.55 * (1 - FX.seg(p, 0.55, 0.9));
+    if (p < 0.4) FX.glow(g, e.from.x, e.from.y - 4, 10 + p * 20, '#ffffff', 0.6);
+    const q = FX.seg(p, 0.38, 0.55);
+    if (q > 0) {
+      const a = 1 - FX.seg(p, 0.55, 0.85);
+      FX.line(g, 0, t.y - 2, 320 * Math.min(1, q * 1.4), t.y + 2, 5 * a + 0.5, '#b0e8ff', 0.5 * a);
+      FX.line(g, 0, t.y - 2, 320 * Math.min(1, q * 1.4), t.y + 2, 1.5, '#ffffff', a);
+      FX.once(e, 'cut', () => { Explore.burst(t.x, t.y, 24, ['#ffffff', '#c0f0ff', '#ffe8a0'], 90, 0.6); Explore.shake = Math.max(Explore.shake, 0.35); });
+    }
+    return { dark, flash: p > 0.45 && p < 0.52 ? 0.35 : 0 };
+  },
+  knife(g, e, p) {
+    for (const t of e.to) for (let k = 0; k < 4; k++) {
+      const q = FX.seg(p, k * 0.1, k * 0.1 + 0.3); if (q <= 0 || q >= 1) continue;
+      const cx = t.x + [-6, 6, -3, 4][k], cy = t.y + [-5, 3, 6, -2][k], L = 9;
+      FX.line(g, cx - L, cy - L, cx + L, cy + L, 2.5 * (1 - q) + 0.5, '#ffe070', 1 - q);
+      FX.line(g, cx + L, cy - L, cx - L, cy + L, 2.5 * (1 - q) + 0.5, '#fff8d0', 1 - q);
+      FX.once(e, 'k' + k + t.x, () => Explore.burst(cx, cy, 4, ['#ffe070', '#ffffff'], 40, 0.25));
+    }
+  },
+  scimitar(g, e, p) {
+    const ys = e.to.length ? e.to.reduce((s, t) => s + t.y, 0) / e.to.length : e.from.y;
+    const q = FX.seg(p, 0, 0.75), x = FX.lerp(e.from.x, 318, q), y = FX.lerp(e.from.y - 4, ys, Math.min(1, q * 2));
+    const rot = p * 30;
+    g.globalAlpha = 1 - FX.seg(p, 0.75, 1);
+    g.strokeStyle = '#e8eef8'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 9, rot, rot + 2.4); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 9, rot + 3.1, rot + 5.5); g.stroke();
+    FX.glow(g, x, y, 10, '#c0d8ff', 0.35);
+    for (const t of e.to) if (Math.abs(x - t.x) < 8) FX.once(e, 'p' + t.x, () => Explore.burst(t.x, t.y, 8, ['#ffffff', '#c8d8ff'], 60, 0.35));
+  },
+  halberd(g, e, p) {
+    for (const t of e.to) {
+      const q = Math.min(1, p * 2.2), a0 = -2.8, a1 = a0 + 3.6 * q, R = 30;
+      const a = 1 - FX.seg(p, 0.5, 1);
+      g.globalAlpha = a; g.strokeStyle = '#ff3a20'; g.lineWidth = 7; g.beginPath(); g.arc(t.x - 12, t.y + 6, R, a0, a1); g.stroke();
+      g.strokeStyle = '#ffd0a0'; g.lineWidth = 2; g.beginPath(); g.arc(t.x - 12, t.y + 6, R, a0, a1); g.stroke();
+      if (q >= 1) FX.once(e, 'h' + t.x, () => { Explore.burst(t.x, t.y, 16, ['#ff4020', '#ffb060', '#ffffff'], 80, 0.5); Explore.shake = Math.max(Explore.shake, 0.3); });
+    }
+  },
+  fist(g, e, p) {
+    for (const t of e.to) {
+      // 衝刺的速度線
+      if (p < 0.3) for (let j = 0; j < 4; j++) FX.line(g, e.from.x + 10, e.from.y - 8 + j * 5, FX.lerp(e.from.x + 10, t.x - 10, p / 0.3), e.from.y - 8 + j * 5, 1, '#ffffff', 0.5);
+      const q = FX.seg(p, 0.2, 0.75);
+      if (q > 0) {
+        FX.star(g, t.x, t.y, 6 + q * 18, '#fff4c0', 1 - q, 8);
+        FX.star(g, t.x, t.y, 3 + q * 10, '#ffffff', 1 - q, 8);
+        FX.ring(g, t.x, t.y, 4 + q * 26, 2, '#ffd060', 1 - q);
+        FX.once(e, 'f' + t.x, () => { Explore.burst(t.x, t.y, 12, ['#ffffff', '#ffd060', '#ff9040'], 70, 0.4); Explore.shake = Math.max(Explore.shake, 0.28); });
+      }
+    }
+  },
+  chain(g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.35);
+      const x2 = FX.lerp(e.from.x + 8, t.x, q), y2 = FX.lerp(e.from.y - 6, t.y, q);
+      const a = 1 - FX.seg(p, 0.6, 1);
+      for (let k = 0; k <= 8; k++) { const x = FX.lerp(e.from.x + 8, x2, k / 8), y = FX.lerp(e.from.y - 6, y2, k / 8); g.globalAlpha = a; g.fillStyle = k % 2 ? '#8a8a96' : '#d0d0dc'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); }
+      if (q >= 1) {
+        for (let k = 0; k < 3; k++) FX.ring(g, t.x, t.y + 2 + (k - 1) * 5, 8, 1.5, '#c8c8d8', a, 0.35);
+        FX.once(e, 'l' + t.x, () => Explore.burst(t.x, t.y, 6, ['#ffffff', '#c8c8d8'], 40, 0.3));
+      }
+    }
+  },
+  // —— 術法 ——
+  fire(g, e, p, n = 1, cols = ['#ff7020', '#ffd040', '#ffffff']) {
+    for (const t of e.to) for (let j = 0; j < n; j++) {
+      const st = j * 0.1, q = FX.seg(p, st, st + 0.45);
+      if (q > 0 && q < 1) {
+        const pt = FX.fly(e, { x: t.x, y: t.y + (j - (n - 1) / 2) * 6 }, q);
+        FX.glow(g, pt.x, pt.y, 7, cols[0], 0.8); FX.glow(g, pt.x, pt.y, 4, cols[1], 0.9);
+        g.globalAlpha = 1; g.fillStyle = cols[2]; g.fillRect(Math.round(pt.x) - 1, Math.round(pt.y) - 1, 2, 2);
+        if (Math.random() < 0.6) Explore.sparks.push({ x: pt.x, y: pt.y, vx: U.rand(-10, 10), vy: U.rand(-10, 4), g: 0, t: 0, life: 0.35, c: cols[Math.floor(Math.random() * 2)], s: 1 });
+      }
+      if (q >= 1) {
+        const r = FX.seg(p, st + 0.45, st + 0.85);
+        FX.ring(g, t.x, t.y, 4 + r * 20, 3 * (1 - r) + 0.5, cols[0], 1 - r);
+        FX.glow(g, t.x, t.y, 14 * (1 - r) + 2, cols[1], 0.7 * (1 - r));
+        FX.once(e, 'x' + j + t.x, () => Explore.burst(t.x, t.y, 16, cols, 75, 0.5));
+      }
+    }
+  },
+  wokfire(g, e, p) {
+    VFX.fire(g, e, p, 3, ['#ff5010', '#ffc030', '#fff8c0']);
+    // 熱油四濺
+    FX.once(e, 'oil', () => { for (let i = 0; i < 14; i++) Explore.sparks.push({ x: e.from.x + 6, y: e.from.y - 10, vx: U.rand(10, 90), vy: U.rand(-80, -30), g: 220, t: 0, life: 0.8, c: i % 2 ? '#ffe070' : '#ffb040', s: 1 }); });
+  },
+  foxfire(g, e, p) {
+    const cols = ['#7080ff', '#b0e0ff', '#d090ff'];
+    for (const t of e.to) for (let j = 0; j < 3; j++) {
+      let x, y;
+      if (p < 0.35) { const an = p * 22 + j * 2.094; x = e.from.x + Math.cos(an) * 11; y = e.from.y - 8 + Math.sin(an) * 5; }
+      else { const q = FX.seg(p, 0.35 + j * 0.05, 0.62 + j * 0.05); if (q >= 1) { FX.once(e, 'b' + j + t.x, () => Explore.burst(t.x, t.y, 10, cols, 65, 0.5)); continue; } const an = 0.35 * 22 + j * 2.094; const sx = e.from.x + Math.cos(an) * 11, sy = e.from.y - 8 + Math.sin(an) * 5; x = FX.lerp(sx, t.x, q); y = FX.lerp(sy, t.y, q) - Math.sin(q * Math.PI) * 14; }
+      FX.glow(g, x, y, 6, cols[0], 0.8); g.globalAlpha = 1; g.fillStyle = cols[1]; g.fillRect(Math.round(x) - 1, Math.round(y) - 2, 2, 3); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
+    }
+    if (p > 0.6) for (const t of e.to) FX.glow(g, t.x, t.y, 16 * (1 - p), '#8090ff', 0.6);
+  },
+  foxstorm(g, e, p) {
+    const cols = ['#6070ff', '#a0e0ff', '#c080ff'];
+    e.to.forEach((t, ti) => {
+      const q = FX.seg(p, ti * 0.06, 0.9);
+      for (let j = 0; j < 7; j++) {
+        const an = j * 0.9 + q * 6, rx = 14 + q * 4;
+        const x = t.x + Math.cos(an) * rx, y = t.y + 10 - q * 26 + Math.sin(an) * 4;
+        g.globalAlpha = 1 - q; g.fillStyle = cols[j % 3]; g.fillRect(Math.round(x) - 1, Math.round(y) - 3, 3, 5); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y) - 2, 1, 2);
+      }
+      FX.glow(g, t.x, t.y, 18 * (1 - q) + 2, '#7080ff', 0.5);
+      if (q > 0.5) FX.once(e, 'z' + ti, () => Explore.burst(t.x, t.y, 12, cols, 70, 0.5));
+    });
+  },
+  thunder(g, e, p, list) {
+    const tl = list || e.to;
+    let fl = 0;
+    tl.forEach((t, ti) => {
+      const st = ti * 0.12, q = FX.seg(p, st + 0.08, st + 0.45);
+      if (p > st && q === 0) FX.glow(g, t.x, t.y, 10, '#a0c0ff', 0.5);
+      if (q > 0 && q < 1) {
+        const a = Math.floor(e.t * 30) % 2 ? 1 : 0.6;
+        const pts = []; let x = t.x + U.rand(-6, 6);
+        for (let y = -4; y < t.y; y += 10) { pts.push([x, y]); x += U.rand(-7, 7); }
+        pts.push([t.x, t.y]);
+        for (const [w, c, al] of [[5, '#6080ff', 0.4], [2, '#ffffff', 1]]) { g.globalAlpha = al * a * (1 - q * 0.5); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); }
+        if (q < 0.25) fl = 0.25;
+        FX.once(e, 't' + ti, () => { Explore.burst(t.x, t.y, 14, ['#ffffff', '#ffff80', '#80a0ff'], 70, 0.45); Explore.shake = Math.max(Explore.shake, 0.18); });
+      }
+    });
+    return { flash: fl };
+  },
+  thunderstorm(g, e, p) { return VFX.thunder(g, e, p); },
+  vine(g, e, p) {
+    for (const t of e.to) for (let j = 0; j < 3; j++) {
+      const hgt = (t.h || 40) * 0.9 * Math.min(1, p * 1.8), base = 166, x0 = t.x - 10 + j * 10;
+      const a = 1 - FX.seg(p, 0.75, 1);
+      g.globalAlpha = a;
+      for (let k = 0; k < hgt; k += 2) {
+        const x = x0 + Math.sin(k * 0.18 + j * 2) * 5, y = base - k;
+        g.fillStyle = '#2a7a2a'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 2);
+        g.fillStyle = '#60d060'; g.fillRect(Math.round(x), Math.round(y), 1, 2);
+        if (k % 10 === 0 && k) { g.fillStyle = '#80e070'; g.fillRect(Math.round(x) + (j % 2 ? 2 : -4), Math.round(y), 3, 2); }
+      }
+    }
+    if (p > 0.5) for (const t of e.to) FX.once(e, 'v' + t.x, () => Explore.burst(t.x, t.y, 8, ['#80ff80', '#c0ffa0'], 40, 0.5));
+  },
+  talisman(g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.45);
+      if (q < 1) {
+        const pt = FX.fly(e, t, q);
+        g.save(); g.translate(pt.x, pt.y); g.rotate(q * 12); g.globalAlpha = 1;
+        g.fillStyle = '#f0d050'; g.fillRect(-3, -5, 6, 10); g.fillStyle = '#d03020'; g.fillRect(-1, -4, 2, 8); g.fillRect(-2, -1, 4, 1);
+        g.restore();
+        FX.glow(g, pt.x, pt.y, 5, '#ffe080', 0.4);
+      } else {
+        const r = FX.seg(p, 0.45, 1);
+        FX.ring(g, t.x, t.y, 5 + r * 18, 2, '#ff4030', 1 - r);
+        FX.ring(g, t.x, t.y, 2 + r * 10, 1, '#ffd060', 1 - r);
+        FX.line(g, t.x - 8, t.y, t.x + 8, t.y, 1.5, '#ff6040', 1 - r); FX.line(g, t.x, t.y - 8, t.x, t.y + 8, 1.5, '#ff6040', 1 - r);
+        FX.once(e, 'g' + t.x, () => Explore.burst(t.x, t.y, 12, ['#ff4030', '#ffd060', '#ffffff'], 60, 0.45));
+      }
+    }
+  },
+  gavel(g, e, p) {
+    if (p < 0.25) { const y = FX.lerp(e.from.y - 26, e.from.y - 14, p / 0.25); g.globalAlpha = 1; g.fillStyle = '#6a3a1a'; g.fillRect(e.from.x - 5, Math.round(y), 10, 4); g.fillStyle = '#a06a3a'; g.fillRect(e.from.x - 5, Math.round(y), 10, 1); }
+    for (const t of e.to) {
+      const q = FX.seg(p, 0.2, 1);
+      if (q <= 0) continue;
+      for (let k = 0; k < 3; k++) { const r = FX.seg(q, k * 0.15, 0.7 + k * 0.1); if (r > 0 && r < 1) FX.ring(g, t.x, t.y, 4 + r * 28, 2, '#ffe0a0', 1 - r); }
+      const a = 1 - FX.seg(q, 0.6, 1); g.globalAlpha = a; g.fillStyle = '#ffe040';
+      g.fillRect(t.x - 1, t.y - (t.h || 40) / 2 - 16, 3, 8); g.fillRect(t.x - 1, t.y - (t.h || 40) / 2 - 6, 3, 3);
+      FX.once(e, 'm', () => { Explore.shake = Math.max(Explore.shake, 0.2); });
+    }
+  },
+  stars(g, e, p) {
+    const DIP = [[-16, -26], [-8, -30], [0, -28], [7, -24], [12, -16], [20, -14], [24, -22]];
+    for (const t of e.to) {
+      DIP.forEach(([dx, dy], i) => {
+        const q = FX.seg(p, i * 0.04, i * 0.04 + 0.15); if (q <= 0) return;
+        const sx = t.x + dx, sy = t.y + dy - 6;
+        const beam = FX.seg(p, 0.45, 0.7);
+        if (beam < 1) { FX.star(g, sx, sy, 3 + Math.sin(e.t * 20 + i) * 0.8, '#fff8c0', q * (1 - beam), 4); FX.glow(g, sx, sy, 4, '#c0b0ff', 0.5 * (1 - beam)); }
+        if (beam > 0 && beam < 1) FX.line(g, sx, sy, FX.lerp(sx, t.x, beam), FX.lerp(sy, t.y, beam), 1.5, '#e8e0ff', 1 - beam * 0.5);
+      });
+      if (p > 0.7) { const r = FX.seg(p, 0.7, 1); FX.ring(g, t.x, t.y, 4 + r * 20, 2, '#c0b0ff', 1 - r); FX.once(e, 'st' + t.x, () => Explore.burst(t.x, t.y, 16, ['#ffffff', '#c0b0ff', '#fff0a0'], 70, 0.5)); }
+    }
+  },
+  starfall(g, e, p) {
+    e.to.forEach((t, ti) => {
+      for (let j = 0; j < 5; j++) {
+        const st = ti * 0.05 + j * 0.08, q = FX.seg(p, st, st + 0.3); if (q <= 0) continue;
+        const ox = (j - 2) * 6, x = FX.lerp(t.x + ox + 30, t.x + ox, q), y = FX.lerp(-10, t.y, q);
+        if (q < 1) { FX.line(g, x + 14, y - 22, x, y, 2, '#a090ff', 0.5); FX.star(g, x, y, 3, '#fff8d0', 1, 4); }
+        else FX.once(e, 'f' + ti + j, () => Explore.burst(t.x + ox, t.y, 6, ['#ffffff', '#c0b0ff', '#fff0a0'], 50, 0.4));
+      }
+    });
+    if (p > 0.3 && p < 0.36) return { flash: 0.1 };
+  },
+  steam(g, e, p) {
+    FX.steam(g, e.from.x, e.from.y - 14, p, '#f0f0f0', 2);
+    for (const t of e.to) {
+      for (let j = 0; j < 5; j++) { const q = FX.seg(p, j * 0.06, 0.8); if (q <= 0) continue; const an = j * 1.26; FX.glow(g, t.x + Math.cos(an) * q * 16, t.y + Math.sin(an) * q * 10, 7 * (1 - q) + 2, '#ffffff', 0.5 * (1 - q)); }
+      FX.once(e, 'gear' + t.x, () => Explore.burst(t.x, t.y, 10, ['#ffb040', '#ffe080', '#ffffff'], 70, 0.45));
+    }
+  },
+  // —— 錘與重擊 ——
+  hammer(g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.18), top = t.y - (t.h || 40) / 2 - 16;
+      if (q < 1) { const y = FX.lerp(top - 24, top + 6, q); g.globalAlpha = 1; g.fillStyle = '#5a5a66'; g.fillRect(t.x - 7, Math.round(y), 14, 8); g.fillStyle = '#a0a0b0'; g.fillRect(t.x - 7, Math.round(y), 14, 2); g.fillStyle = '#7a4a2a'; g.fillRect(t.x - 1, Math.round(y) - 10, 2, 10); continue; }
+      const r = FX.seg(p, 0.18, 1);
+      FX.glow(g, t.x, t.y, 18 * (1 - r) + 2, '#ffffff', 0.8 * (1 - r));
+      FX.ring(g, t.x, 165, 6 + r * 34, 2, '#e0d0b0', 1 - r, 0.25);
+      FX.once(e, 'i' + t.x, () => { Explore.burst(t.x, t.y, 10, ['#ffffff', '#ffe0a0'], 70, 0.35); for (let i = 0; i < 10; i++) Explore.sparks.push({ x: t.x + U.rand(-8, 8), y: 164, vx: U.rand(-50, 50), vy: U.rand(-90, -40), g: 260, t: 0, life: 0.7, c: i % 2 ? '#8a7a6a' : '#c0b0a0', s: 2 }); Explore.shake = Math.max(Explore.shake, 0.3); });
+    }
+  },
+  meteor(g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.4);
+      if (q < 1) {
+        const x = FX.lerp(t.x + 70, t.x, q), y = FX.lerp(-16, t.y, q);
+        for (let k = 1; k <= 6; k++) FX.glow(g, x + k * 5, y - k * 7, 6 - k * 0.7, k < 3 ? '#ffb040' : '#ff5020', 0.6);
+        FX.glow(g, x, y, 8, '#ff8020', 0.9); g.globalAlpha = 1; g.fillStyle = '#4a3a3a'; g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); g.fillStyle = '#ffe080'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+        continue;
+      }
+      const r = FX.seg(p, 0.4, 1);
+      FX.glow(g, t.x, t.y, 26 * (1 - r) + 3, '#ff7020', 0.8);
+      FX.ring(g, t.x, t.y, 6 + r * 34, 3, '#ffb040', 1 - r);
+      FX.ring(g, t.x, 165, 8 + r * 40, 2, '#ff8040', 1 - r, 0.25);
+      FX.once(e, 'boom' + t.x, () => { Explore.burst(t.x, t.y, 26, ['#ff4010', '#ffb040', '#ffffff', '#ffe080'], 100, 0.65); Explore.shake = Math.max(Explore.shake, 0.4); });
+    }
+    if (p > 0.4 && p < 0.47) return { flash: 0.3 };
+  },
+  // —— 弓箭與暗器 ——
+  arrow(g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.35);
+      if (q < 1) {
+        const x = FX.lerp(e.from.x + 10, t.x, q), y = FX.lerp(e.from.y - 8, t.y, q) - Math.sin(q * Math.PI) * 6;
+        FX.line(g, x - 16, y, x - 4, y, 1, '#ffffff', 0.4);
+        g.globalAlpha = 1; g.fillStyle = '#8a5a2a'; g.fillRect(Math.round(x) - 9, Math.round(y), 9, 1); g.fillStyle = '#e8e8f0'; g.fillRect(Math.round(x), Math.round(y) - 1, 2, 3); g.fillStyle = '#f0f0f0'; g.fillRect(Math.round(x) - 10, Math.round(y) - 1, 2, 3);
+      } else FX.once(e, 'a' + t.x, () => Explore.burst(t.x, t.y, 8, ['#ffffff', '#ffe8a0'], 55, 0.35));
+    }
+  },
+  arrowrain(g, e, p) {
+    e.to.forEach((t, ti) => {
+      for (let j = 0; j < 6; j++) {
+        const st = j * 0.07 + ti * 0.04, q = FX.seg(p, st, st + 0.28); if (q <= 0) continue;
+        const ox = (j - 2.5) * 5, x = FX.lerp(t.x + ox - 40, t.x + ox, q), y = FX.lerp(-10, t.y + (j % 3) * 3, q);
+        if (q < 1) { FX.line(g, x - 8, y - 10, x, y, 1, '#c8a070', 1); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 2, 2); }
+        else FX.once(e, 'r' + ti + j, () => Explore.burst(x, y, 3, ['#ffffff', '#ffe0a0'], 35, 0.25));
+      }
+    });
+  },
+  needle(g, e, p) {
+    for (const t of e.to) for (let j = 0; j < 3; j++) {
+      const q = FX.seg(p, j * 0.06, j * 0.06 + 0.25);
+      if (q > 0 && q < 1) { const x = FX.lerp(e.from.x + 8, t.x, q), y = FX.lerp(e.from.y - 10 + j * 4, t.y - 4 + j * 4, q); FX.line(g, x - 10, y, x, y, 1, '#e8f0ff', 0.9); FX.glow(g, x, y, 3, '#ffffff', 0.6); }
+      if (q >= 1) FX.once(e, 'n' + j + t.x, () => Explore.burst(t.x, t.y - 4 + j * 4, 4, ['#ffffff', '#c0e0ff'], 35, 0.3));
+    }
+    if (p > 0.35) for (const t of e.to) { const r = FX.seg(p, 0.35, 1); FX.star(g, t.x, t.y, 5 * (1 - r) + 1, '#ffffff', 1 - r, 4); }
+  },
+  // —— 回復與護體 ——
+  soup(g, e, p) { FX.heal(g, e, p, ['#80ff90', '#e0ffe0', '#ffe080']); FX.steam(g, e.from.x, e.from.y - 18, p, '#ffffff', 3); },
+  tea(g, e, p) { FX.heal(g, e, p, ['#ffc060', '#fff0c0', '#90ff90']); FX.steam(g, e.from.x, e.from.y - 18, p, '#ffe8c0', 3); },
+  needleheal(g, e, p) {
+    for (const m of e.party) for (let j = 0; j < 4; j++) {
+      const an = j * 1.57 + 0.4, q = FX.seg(p, 0, 0.35); if (q >= 1) continue;
+      const x = m.x + Math.cos(an) * 20 * (1 - q), y = m.y - 4 + Math.sin(an) * 14 * (1 - q);
+      FX.line(g, x, y, x + Math.cos(an) * 5, y + Math.sin(an) * 5, 1, '#e8f0ff', 1); FX.glow(g, x, y, 2, '#ffffff', 0.6);
+    }
+    if (p > 0.3) FX.heal(g, e, FX.seg(p, 0.3, 1), ['#80ffb0', '#ffffff', '#c0f0ff']);
+  },
+  potion(g, e, p) { FX.heal(g, e, p, ['#60ff80', '#ffffff'], false); },
+  snack(g, e, p) { FX.heal(g, e, p, ['#ffd060', '#ffffff'], true); },
+  guard(g, e, p) {
+    const xs = e.party.map(m => m.x), cx = (Math.min(...xs) + Math.max(...xs)) / 2, R = 20 + (Math.max(...xs) - Math.min(...xs)) / 2;
+    const a = p < 0.2 ? p / 0.2 : 1 - FX.seg(p, 0.7, 1);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.18 * a; g.fillStyle = '#ffd060'; g.beginPath(); g.ellipse(cx, 166, R, 34, 0, Math.PI, 0); g.fill();
+    g.restore();
+    g.globalAlpha = a; g.strokeStyle = '#ffe080'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, 166, R, 34, 0, Math.PI, 0); g.stroke();
+    for (let k = 0; k < 6; k++) { const an = Math.PI + k * Math.PI / 5 + p * 2; const x = cx + Math.cos(an) * R, y = 166 + Math.sin(an) * 34; FX.star(g, x, y, 2.5, '#fff8d0', a * 0.9, 4); }
+  },
+  wok(g, e, p) {
+    const x = e.from.x + 14, y = e.from.y - 6, a = p < 0.15 ? p / 0.15 : 1 - FX.seg(p, 0.75, 1);
+    g.globalAlpha = a; g.fillStyle = '#2a2a30'; g.beginPath(); g.ellipse(x, y, 6, 13, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#9a9aa8'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 6, 13, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffffff'; g.fillRect(Math.round(x) + 1, Math.round(y) - 8, 1, 5);
+    FX.once(e, 'clang', () => Explore.burst(x + 4, y, 8, ['#ffffff', '#ffe080'], 50, 0.35));
+    VFX.guard(g, e, p);
+  },
+  aura(g, e, p) {
+    const m = e.from, c = e.col || '#ffd060';
+    for (let k = 0; k < 2; k++) FX.ring(g, m.x, 166, 6 + FX.seg(p, k * 0.2, 1) * 18, 1.5, c, 1 - FX.seg(p, k * 0.2, 1), 0.35);
+    FX.glow(g, m.x, m.y - 2, 12, c, 0.5 * (1 - p));
+    FX.once(e, 'u', () => { for (let i = 0; i < 8; i++) Explore.sparks.push({ x: m.x + U.rand(-9, 9), y: 164, vx: 0, vy: U.rand(-40, -20), g: 0, t: 0, life: 0.7, c, s: 1 }); });
+  },
+  ward(g, e, p) {
+    const m = e.from;
+    g.globalAlpha = 0.8 * (1 - p); g.strokeStyle = '#90c8ff'; g.lineWidth = 1;
+    g.beginPath(); for (let i = 0; i <= 6; i++) { const an = i * Math.PI / 3; g.lineTo(m.x + Math.cos(an) * 13, m.y - 2 + Math.sin(an) * 16); } g.stroke();
+    FX.glow(g, m.x, m.y - 2, 12, '#70b0ff', 0.35 * (1 - p));
+  },
+  critstar(g, e, p) { const t = e.to[0]; FX.star(g, t.x, t.y, 6 + p * 12, '#ffe070', 1 - p, 4); FX.star(g, t.x, t.y, 3 + p * 6, '#ffffff', 1 - p, 4); },
+};
