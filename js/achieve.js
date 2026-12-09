@@ -4,7 +4,7 @@
 //  ・完成收集冊（任何一輪都算）之後，開啟「萬象之卷」：連三周目的深層、天闕、鍾晚一起收齊 → 新結局「萬象歸一」
 //  ・新結局：萬象歸一、群魔盡伏（全部隱藏頭目）、前緣再續（連續兩輪同一位戀人）；鍾晚的好感度結局在 bellkeeper.js
 //  ・成就存在 localStorage（跟結局畫廊一樣，重開新遊戲也不會清掉），結局畫廊裡多一個「成就」區
-//  ・魄的去處：技能練滿之後，多的魄可以「煉體」、「魂燈祈福」、「換物」（點頂欄的「魄」打開）
+//  ・魄的去處（點頂欄的「魄」打開）：換物隨時可用；煉體只限技能全部練滿的夥伴（魄不加好感）
 //  （載入順序：… → heaven → rivals → tiers → bellkeeper → achieve → ui → main）
 // ============================================================
 
@@ -205,8 +205,7 @@ const Achv = {
 
 // ---------- 魄的去處：技能練滿之後 ----------
 const PO_SHOP = {
-  body: { cost: 20, gain: 2, cap: 100 },          // 煉體：技能全部 Lv5 的夥伴，某項戰鬥能力 +2（上限 100）
-  lamp: { cost: 20, aff: 4 },                     // 魂燈祈福：每天一次，一位夥伴好感 +4
+  body: { cost: 20, min: 3, max: 8, cap: 999 },  // 煉體：技能全部練滿的夥伴，某項戰鬥能力 +3～8（到個人上限為止）
   goods: [
     { id: 'warp', cost: 15, name: () => (typeof WARP !== 'undefined' ? WARP.name : '縮地符'), icon: '🧭', ok: () => typeof Warp !== 'undefined', give: () => Warp.give(1) },
     { id: 'elixir', cost: 30, name: () => POTIONS.elixir.name, icon: '💊', give: () => { G.potions = G.potions || {}; G.potions.elixir = (G.potions.elixir || 0) + 1; } },
@@ -232,25 +231,17 @@ const PoShop = {
     G.po -= g.cost; st.bought[id] = (st.bought[id] || 0) + 1; g.give();
     return `用 ${g.cost} 個魄換到了「${g.name()}」×1`;
   },
-  lamp(cid) {
-    const st = PoShop.st(), c = G.companions[cid];
-    if (!c || cid === 'player') return '請選一位夥伴';
-    if (st.lampDay === G.day) return '今天已經點過魂燈了';
-    if (Soul.n() < PO_SHOP.lamp.cost) return `魄不夠（要 ${PO_SHOP.lamp.cost}）`;
-    G.po -= PO_SHOP.lamp.cost; st.lampDay = G.day;
-    Aff.add(c, PO_SHOP.lamp.aff);
-    return `替${State.name(cid)}點了一盞魂燈，好感 +${PO_SHOP.lamp.aff}`;
-  },
   body(cid, k) {
     const st = PoShop.st(), c = G.companions[cid];
-    if (!c || !PoShop.maxedIds().includes(cid)) return '技能全部練到 Lv5 的夥伴才能煉體';
+    if (!c || !PoShop.maxedIds().includes(cid)) return '技能全部練滿的夥伴才能煉體';
     if (!ATTR_NAME_21[k]) return '';
     const b = State.cb(cid);
     if (b[k] >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}已經到頂了`;
     if (Soul.n() < PO_SHOP.body.cost) return `魄不夠（要 ${PO_SHOP.body.cost}）`;
     G.po -= PO_SHOP.body.cost; st.body = (st.body || 0) + 1;
-    Martial.add(cid, k, PO_SHOP.body.gain);
-    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]} +${PO_SHOP.body.gain}`;
+    const before = b[k], gain = PO_SHOP.body.min + Math.floor(Math.random() * (PO_SHOP.body.max - PO_SHOP.body.min + 1));
+    const got = Math.round(Martial.add(cid, k, gain) - before);
+    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]} +${got}`;
   },
   html() {
     const st = PoShop.st(), n = Soul.n();
@@ -258,20 +249,23 @@ const PoShop = {
       const used = g.per && (st.bought[g.id] || 0) >= g.per;
       return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} ${g.name()}<small>${used ? '這一輪換過了' : `${g.cost} 魄${g.per ? '・每輪一次' : ''}`}</small></button>`;
     }).join('');
-    const mates = State.joined().filter(id => id !== 'player');
-    const lampDone = st.lampDay === G.day;
-    const lamp = mates.map(id => `<button class="po-mate" data-act="poLamp" data-id="${id}" ${lampDone || n < PO_SHOP.lamp.cost ? 'disabled' : ''} title="${State.name(id)}：好感 ${Math.round(G.companions[id].aff)}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('');
     const maxed = PoShop.maxedIds();
-    const body = maxed.length ? maxed.map(id => {
-      const b = State.cb(id);
-      return `<div class="po-body"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${U.esc(State.name(id))}</b>${Object.keys(ATTR_NAME_21).map(k => `<button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${n < PO_SHOP.body.cost || b[k] >= PO_SHOP.body.cap ? 'disabled' : ''}>${ATTR_NAME_21[k]} ${Math.round(b[k])}${b[k] >= PO_SHOP.body.cap ? '（頂）' : ' +' + PO_SHOP.body.gain}</button>`).join('')}</div>`;
-    }).join('') : '<p class="hint">還沒有夥伴把三個技能都練到 Lv5。</p>';
+    const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有技能全部練滿的夥伴</p>';
     return `<h2><span class="po-ic">魄</span> 魄的去處 <small>持有 ${n.toLocaleString()} 個</small></h2>
-      <p class="hint">魄用來練技能；練滿之後還能這樣用：</p>
-      <div class="po-sec"><h3>💪 煉體 <small>技能全部 Lv5 的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力 +${PO_SHOP.body.gain}（上限 ${PO_SHOP.body.cap}）・已煉 ${st.body || 0} 次</small></h3>${body}</div>
-      <div class="po-sec"><h3>🏮 魂燈祈福 <small>每天一次・${PO_SHOP.lamp.cost} 魄：一位夥伴好感 +${PO_SHOP.lamp.aff}${lampDone ? '・<b>今天點過了</b>' : ''}</small></h3><div class="po-mates">${lamp || '<p class="hint">還沒有夥伴。</p>'}</div></div>
-      <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>`;
+      <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
+      <div class="po-sec"><h3>💪 煉體 <small>技能全部練滿的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
   },
+  // 煉體：點了頭像之後選要練哪一項
+  pickHtml(id) {
+    const n = Soul.n(), b = State.cb(id), cost = PO_SHOP.body.cost;
+    const rows = Object.keys(ATTR_NAME_21).map(k => {
+      const v = Math.round(b[k]), cap = typeof Martial !== 'undefined' && Martial.cap ? Martial.cap(id, k) : PO_SHOP.body.cap, top = v >= cap;
+      const cell = typeof Stat33 !== 'undefined' ? Stat33.cell(ATTR_NAME_21[k], v, v / 999, 'cb33', `${ATTR_NAME_21[k]}：上限 ${cap}`) : `<span>${ATTR_NAME_21[k]} ${v}</span>`;
+      return `<div class="po-up">${cell}<small>/${cap}</small><button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${top || n < cost ? 'disabled' : ''}>${top ? '到頂' : `+${PO_SHOP.body.min}～${PO_SHOP.body.max}`}</button></div>`;
+    }).join('');
+    return `<h2><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""> ${U.esc(State.name(id))}・煉體 <small><span class="po-ic">魄</span> ${n.toLocaleString()}・每次 ${cost}</small></h2><div class="po-ups">${rows}</div>`;
+  },
+  pick(id) { UI.modal(PoShop.pickHtml(id), [{ text: '返回', fn: () => PoShop.open() }], { cls: 'po-shop' }); },
   open() { UI.modal(PoShop.html(), [{ text: '關閉' }], { wide: true, cls: 'po-shop' }); },
 };
 
@@ -281,11 +275,13 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   const act0 = UI.act;
   UI.act = function (a, ds, el) {
     if (a === 'poShop') { if (!G) return; PoShop.open(); return; }
-    if (a === 'poBuy' || a === 'poLamp' || a === 'poBody') {
-      const msg = a === 'poBuy' ? PoShop.buy(ds.id) : a === 'poLamp' ? PoShop.lamp(ds.id) : PoShop.body(ds.id, ds.k);
+    if (a === 'poPick') { PoShop.pick(ds.id); return; }
+    if (a === 'poBuy' || a === 'poBody') {
+      const msg = a === 'poBuy' ? PoShop.buy(ds.id) : PoShop.body(ds.id, ds.k);
       if (msg) UI.toast(msg, /不夠|已經|才能|請選|換不到/.test(msg) ? '' : 'good');
       Achv.check(true);
-      PoShop.open(); if (UI.renderTop) UI.renderTop();
+      if (a === 'poBody') PoShop.pick(ds.id); else PoShop.open();
+      if (UI.renderTop) UI.renderTop();
       return;
     }
     return act0.apply(this, arguments);

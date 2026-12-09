@@ -977,7 +977,7 @@ const Explore = {
         ${warpRow}${Explore.tacticHTML()}
         <div class="ex-pp-row sub">隨身藥品：${pots}</div>
         <div class="ex-pp-row sub">少掌櫃：${Skills.short('player')} <button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></div></div>
-      <div class="chef-list">${ids.map(card).join('') || '<p class="hint">目前沒有能同行的夥伴。</p>'}</div>`,
+      <div class="chef-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div>`,
       [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }], { wide: true });
   },
 

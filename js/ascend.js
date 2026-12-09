@@ -38,13 +38,24 @@ if (typeof State !== 'undefined') State.autoFloors = function () {
   if (typeof G === 'undefined' || !G || !State.has2F()) return 0;
   const ws = State.joined().filter(id => G.companions[id].job === 'waiter' && State.available(id));
   ws.forEach(id => { G.companions[id].floor = 1; });
-  if (ws.length < 2) return 0;
+  if (ws.length < 2 || !State.hasLift()) return 0;
   ws.sort((a, b) => G.companions[b].attr.speed - G.companions[a].attr.speed);
   G.companions[ws[1]].floor = 2;
   if (ws.length >= 4 && G.innLevel >= 5) { G.companions[ws[2]].floor = 2; return 2; }
   return 1;
 };
 if (typeof State !== 'undefined') State.has2F = function (lv = (typeof G !== 'undefined' && G && G.innLevel)) { return (lv || 0) >= F2_FROM && !!INN_LEVELS[lv]; };
+// v35：拉繩吊籃改成裝潢，買了才有；在這之前已經四級以上的存檔直接送一座
+if (typeof State !== 'undefined') {
+  State.hasLift = function () { return State.has2F() && !!(G.decor && G.decor.lift); };
+  const mg35 = State.migrate;
+  State.migrate = function (g) {
+    const out = mg35.apply(this, arguments);
+    try { const s = out || g; if (s && !s.v35lift) { if ((s.innLevel || 1) >= F2_FROM && s.decor) s.decor.lift = true; s.v35lift = 1; } } catch (e) { }
+    return out;
+  };
+}
+const liftOwned = (opts) => !!(((opts && opts.decor) || (typeof G !== 'undefined' && G && G.decor) || {}).lift);
 
 // 吊籃的木架（靜態）；basket：籃子停在這一層時畫出來
 function drawLiftFrame(g, x, y0, y1, gold) {
@@ -158,9 +169,15 @@ function drawInnUpstairs(g, opts) {
     if (gold) { g.fillStyle = '#e0b048'; g.fillRect(sx - 1, sy - 1, 8, 1); }
   };
   // 只在兩張雅座之間立屏風
-  const up = SCENE.slots(Math.min(INN_LEVELS.length - 1, lv)).filter(s => s.x >= SCENE.F2).map(s => [s.x - SCENE.F2, s.y]);
-  const has = (x, y) => up.some(p => p[0] === x && p[1] === y);
-  for (const [sx, a, b] of [[142, 110, 180], [212, 180, 250]]) for (const [ty, sy] of [[88, 76], [138, 126]]) if (has(a, ty) && has(b, ty)) screen(sx, sy);
+  const L = Math.min(INN_LEVELS.length - 1, lv), seatsOf = INN_LEVELS[L].tables;
+  const up = SCENE.slots(L).map((s, i) => ({ x: s.x - SCENE.F2, y: s.y, seats: seatsOf[i] })).filter(t => t.x >= 0);
+  const ext = (t) => typeof Table35 !== 'undefined' ? Table35.ext(t) : { hw: t.seats >= 4 ? 23 : 20 };
+  for (const a of up) {
+    const b = up.filter(t => t.y === a.y && t.x > a.x).sort((p, q) => p.x - q.x)[0];
+    if (!b) continue;
+    const l = a.x + ext(a).hw, r = b.x - ext(b).hw;
+    if (r - l >= 12) screen(Math.round((l + r) / 2) - 3, a.y - 12);
+  }
   // 盆景
   if (decor.plant) for (const [px, py] of [[52, 156], [282, 156]]) {
     g.fillStyle = '#8a4a2a'; g.fillRect(px, py, 10, 8);
@@ -168,8 +185,10 @@ function drawInnUpstairs(g, opts) {
     g.fillStyle = '#3a7a2a'; g.fillRect(px + 1, py - 12, 8, 4);
   }
   // v21：拉繩吊籃（二樓這一頭）
-  drawLiftFrame(g, SCENE.lift2.x - SCENE.F2, 18, 62, gold);
-  if (!opts.live) drawLiftBasket(g, SCENE.lift2.x - SCENE.F2, 52, 0, 0);
+  if (liftOwned(opts)) {
+    drawLiftFrame(g, SCENE.lift2.x - SCENE.F2, 18, 62, gold);
+    if (!opts.live) drawLiftBasket(g, SCENE.lift2.x - SCENE.F2, 52, 0, 0);
+  }
   // 欄杆（前緣，望得見樓下的大堂）
   g.fillStyle = 'rgba(30,18,10,0.35)'; g.fillRect(44, 174, 276, 6);
   g.fillStyle = RC; g.fillRect(44, 170, 276, 2);
@@ -210,7 +229,7 @@ function drawInnUpstairs(g, opts) {
   const base = drawInnBackground;
   drawInnBackground = function (g, opts) {
     base(g, opts);
-    if ((opts.level || 1) < F2_FROM) return;
+    if ((opts.level || 1) < F2_FROM || !liftOwned(opts)) return;
     drawLiftFrame(g, SCENE.lift1.x, 0, 62, (opts.level || 1) >= 5);
     if (!opts.live) drawLiftBasket(g, SCENE.lift1.x, 52, 0, 0);
   };

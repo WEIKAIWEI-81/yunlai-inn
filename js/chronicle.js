@@ -130,7 +130,7 @@ const Journal = {
     const T = Journal.totals();
     return `<h2>📜 經營手札</h2><p class="hint">這一輪每天做過的事都記在這裡；夜探的經過可以點開看。</p>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
       <div class="j-sum">營業 ${T.biz} 天・公休 ${T.rest} 天・夜探 ${T.ex} 次・劇情抉擇 ${T.ch} 次・踢館 ${G.stats.duelsWon} 勝 ${G.stats.duelsLost} 敗・包場成功 ${Chronicle.banquetWins()} 次</div>
-      <div class="journal">${body || '<p class="hint">還沒有任何記錄。</p>'}</div>`;
+      <div class="journal">${body || '<p class="hint">還沒有記錄</p>'}</div>`;
   },
   open() {
     if (!Journal.ok() || typeof UI === 'undefined') return;

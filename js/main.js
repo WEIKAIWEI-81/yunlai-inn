@@ -166,7 +166,7 @@ const Game = {
         const job = G.companions[id].job;
         let pos = null;
         if (job === 'cook' && cook < lv.stoves) pos = SCENE.cookPos[cook++];
-        else if (job === 'waiter') pos = G.companions[id].floor === 2 && State.has2F() && SCENE.waiterIdle2 ? SCENE.waiterIdle2[up2++ % SCENE.waiterIdle2.length] : SCENE.waiterIdle[waiter++ % 3];   // v21
+        else if (job === 'waiter') pos = G.companions[id].floor === 2 && State.hasLift() && SCENE.waiterIdle2 ? SCENE.waiterIdle2[up2++ % SCENE.waiterIdle2.length] : SCENE.waiterIdle[waiter++ % 3];   // v21
         else if (job === 'desk') pos = SCENE.deskPos;
         else if (job === 'cleaner') pos = SCENE.cleanerIdle[cleaner++ % 2];
         else if (job === 'perform' && typeof Stage !== 'undefined' && Stage.on() && Stage.can(id)) { const f2 = G.companions[id].floor === 2 && State.has2F(); pos = (f2 ? SHOW.pos2 : SHOW.pos1)[(f2 ? perf2++ : perf1++) % 2]; }   // v21：表演台

@@ -328,7 +328,7 @@ const UI = {
     const rs = State.roomStatus();
     const leaving = G.lodgers.filter(l => l.checkout).length;
     if (!State.jobCount('desk') && rs.free + leaving) warn.push('⚠ 櫃檯沒人，今天無法接待投宿的旅客。');
-    if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）——每少一人，大家手腳慢 ${Math.round(STAFF_SHORT * 100)}%。`);
+    if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）`);
     if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃，沒有雜役時由跑堂代勞（會分心）。`);
     $('#feed').innerHTML = `<div class="prep-info">
       <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (State.month() === 12 && G.innLevel >= EMPEROR.minInn ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}`}</div>
@@ -360,7 +360,7 @@ const UI = {
       <div class="spec-line">掌勺拿手：${specLine}</div>
       <h3 title="點一下加入或移出菜單">已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
       <div class="fchips">${chips}</div>
-      <div class="rgrid">${cards || '<p class="hint">這個分類還沒有會做的菜。</p>'}</div>`;
+      <div class="rgrid">${cards || '<p class="hint">這個分類還沒有會做的菜</p>'}</div>`;
   },
   recipeCard(id, on) {
     const r = RECIPE[id], rec = G.recipes[id], n = State.servings(id);
@@ -408,7 +408,7 @@ const UI = {
     const shopTools = (m.toolShop || []).filter(t => !G.tools.includes(t));
     if (shopTools.length) html += `<h3 title="裝備後可提升該職位的能力">雜貨鋪・職業道具</h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;
     if (m.shopScrolls && m.shopScrolls.length) {
-      html += `<h3>書肆・菜譜</h3><div class="shop-list">${m.shopScrolls.filter(s => !G.recipes[s.rid]).map(s => UI.scrollItem(s, 'shop')).join('') || '<p class="hint">本月的菜譜都買過了。</p>'}</div>`;
+      html += `<h3>書肆・菜譜</h3><div class="shop-list">${m.shopScrolls.filter(s => !G.recipes[s.rid]).map(s => UI.scrollItem(s, 'shop')).join('') || '<p class="hint">本月的菜譜都買過了</p>'}</div>`;
     }
     if (m.merchant) {
       html += `<h3 class="merchant">行商來了！<small>珍稀貨品，錯過要等下次</small></h3><div class="shop-list">`;
@@ -477,7 +477,7 @@ const UI = {
         : `<div class="jobs">${JOB_ORDER.filter(j => j !== 'perform' || (Stage.can(id) && State.jobMax('perform') > 0)).map(j => {
           const full = j !== 'rest' && c.job !== j && State.jobCount(j) >= State.jobMax(j);
           return `<button class="job ${c.job === j ? 'on' : ''} ${full ? 'full' : ''}" data-act="setJob" data-id="${id}" data-job="${j}" title="${JOBS[j].desc}${full ? '（名額已滿：會擠掉最早排進去的人）' : ''}">${JOBS[j].name}</button>`;
-        }).join('')}</div>${(c.job === 'waiter' || c.job === 'perform') && State.has2F() ? `<div class="floor-pick"><small>${c.job === 'perform' ? '表演' : '待命'}</small>${[1, 2].map(f => `<button class="job ${(c.floor === 2 ? 2 : 1) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}" title="${c.job === 'perform' ? (f === 2 ? '在二樓的表演台表演：二樓客人更有耐心' : '在一樓的表演台表演：一樓客人和排隊的人更有耐心') : f === 2 ? '在二樓待命：從拉繩吊籃取菜、送二樓的菜、收二樓的桌子' : '在一樓待命：從出菜口端菜'}">${f === 2 ? '二樓' : '一樓'}</button>`).join('')}</div>` : ''}`;
+        }).join('')}</div>${(c.job === 'waiter' && State.hasLift()) || (c.job === 'perform' && State.has2F()) ? `<div class="floor-pick"><small>${c.job === 'perform' ? '表演' : '待命'}</small>${[1, 2].map(f => `<button class="job ${(c.floor === 2 ? 2 : 1) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}" title="${c.job === 'perform' ? (f === 2 ? '在二樓的表演台表演：二樓客人更有耐心' : '在一樓的表演台表演：一樓客人和排隊的人更有耐心') : f === 2 ? '在二樓待命：從拉繩吊籃取菜、送二樓的菜、收二樓的桌子' : '在一樓待命：從出菜口端菜'}">${f === 2 ? '二樓' : '一樓'}</button>`).join('')}</div>` : ''}`;
       return Card32.staff(id, attrs, jobs);   // v32：三欄版面
     }).join('');
     const equipRows = TOOL_JOBS.map(j => {
@@ -492,7 +492,7 @@ const UI = {
         <span class="ejob">${iconImg(TOOL_ICON[j], 20)}<b>${JOBS[j].name}</b><small>${owned} 件</small></span>
         <span class="eslots">${cells}</span>${staffed ? '' : '<small class="red">無人，不生效</small>'}</button>`;
     }).join('');
-    const up2 = State.has2F() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
+    const up2 = State.hasLift() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
     const f2hint = up2 < 0 || up2 ? ''
       : '<p class="hint red">二樓沒有跑堂待命，菜得從樓梯端上去。</p>';
     return `<div class="staff-top"><span>${counts}</span><button class="btn sm" data-act="autoJobs">自動安排</button></div>
@@ -531,7 +531,7 @@ const UI = {
     }).join('');
     UI.modal(`<h2>${JOBS[job].name}的道具 <small>${list.length}/${n} 格</small></h2>
       <p class="sub">目前加成：${sum.length ? sum.join('・') : '無'}${State.jobCount(job) ? '' : '<span class="red">（目前沒人擔任此職位，不會生效）</span>'}</p>
-      <div class="shop-list">${rows || '<p class="hint">還沒有這個職位的道具。可在雜貨鋪、行商、外出探索、踢館與夜間外出取得。</p>'}</div>`, [{ text: '完成', cls: 'primary' }], { wide: true });
+      <div class="shop-list">${rows || '<p class="hint">還沒有這個職位的道具</p>'}</div>`, [{ text: '完成', cls: 'primary' }], { wide: true });
   },
   autoJobs() {
     const ids = State.joined().filter(id => State.available(id));
@@ -665,7 +665,7 @@ const UI = {
     const lv = State.level();
     const nx = State.nextLevel(), lockLv = State.lockedLevel();   // v20：第六級要三周目
     const n2F = (L) => SCENE.n2F ? SCENE.n2F(INN_LEVELS.indexOf(L)) : 0;
-    const info = (L) => `桌 ${L.tables.length}${n2F(L) ? `（二樓 ${n2F(L)} 張）` : ''}・菜單 ${L.menu}・客房 ${L.rooms}・灶台 ${L.stoves}・田地 ${L.plots}・房價 ${L.roomPrice}・顧店人手 ${L.staff}${L === INN_LEVELS[4] ? '・蓋起二樓迴廊' : L === INN_LEVELS[5] ? '・金漆宮燈、紅桌巾圓桌、二樓雅座' : L === INN_LEVELS[6] ? '・雲紋藻井、紫金宮燈，二樓整層雅座' : ''}`;
+    const info = (L) => `${typeof Table35 !== 'undefined' ? Table35.desc(L.tables) : '桌 ' + L.tables.length}${n2F(L) ? `（二樓 ${n2F(L)} 張）` : ''}・菜單 ${L.menu}・客房 ${L.rooms}・灶台 ${L.stoves}・田地 ${L.plots}・房價 ${L.roomPrice}・顧店人手 ${L.staff}${L === INN_LEVELS[4] ? '・蓋起二樓迴廊' : L === INN_LEVELS[5] ? '・金漆宮燈、紅桌巾圓桌、二樓雅座' : L === INN_LEVELS[6] ? '・雲紋藻井、紫金宮燈，二樓整層雅座' : ''}`;
     const cost = (money, stone) => `${money ? money + ' 文' : ''}${money && stone ? '＋' : ''}${stone ? `<span class="${G.stone < stone ? 'red' : ''}">石材 ${stone}</span>` : ''}`;
     const up = nx ? `<div class="upgrade">
         <div><b>升級為「${nx.name}」</b><div class="sub">${info(nx)}${[3, 5].includes(G.innLevel + 1) ? '・道具欄 +1' : ''}</div><div class="sub">需要：${cost(nx.cost, nx.stone)}、名聲 ${nx.rep}</div></div>
@@ -689,9 +689,10 @@ const UI = {
       const own = G.tools.filter(t => TOOLS[t].job === j);
       if (!own.length) return '';
       return `<li><b>${JOBS[j].name}</b>：${own.map(t => `<span class="${State.isEquipped(t) ? 'g' : 'dim'}" title="${TOOLS[t].desc}">${Tier.toolBadge(t)}${TOOLS[t].name}${State.isEquipped(t) ? '' : '（未裝）'}</span>`).join('、')}</li>`;
-    }).join('') || '<li>尚無道具</li>';
+    }).join('');
     const curios = G.curios.length ? G.curios.map((k, i) => `<div class="shop-item">${iconImg('curio', 24)}<div><b>${CURIOS[k].name}</b>${Tier.curioBadge(k)}<small>當鋪收購價 ${CURIOS[k].value} 文</small></div>
         <button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`).join('') : '<p class="hint">還沒有古玩</p>';
+    const cnt = n => n ? ` <small>${n} 件</small>` : '';
     const st = G.stats;
     return `<h3>${lv.name} <small>Lv${G.innLevel}</small></h3>
       <p class="sub">${info(lv)}・石材 ${G.stone}</p>
@@ -700,8 +701,8 @@ const UI = {
       <div class="rooms">${roomCells}</div>
       ${build}
       <h3>裝潢</h3><div class="shop-list">${decor}</div>
-      <h3>道具</h3><ul class="tools">${tools}</ul>
-      <h3>古玩 <small>${G.curios.length} 件</small></h3><div class="shop-list">${curios}</div>
+      <h3>道具${cnt(G.tools.length)}</h3>${tools ? `<ul class="tools">${tools}</ul>` : '<p class="hint">還沒有道具</p>'}
+      <h3>古玩${cnt(G.curios.length)}</h3><div class="shop-list">${curios}</div>
       <h3>經營紀錄</h3>
       <div class="stats">接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・單日最高 ${st.bestDay.toLocaleString()} 文<br>
         踢館 ${st.duelsWon} 勝 ${st.duelsLost} 敗・研發新菜 ${st.discovered} 道・住宿 ${st.lodgers} 人次・退房 ${st.checkouts || 0} 組<br>
@@ -861,7 +862,7 @@ const UI = {
       ${outing}
       ${visitors ? `<h3>來訪的人</h3><div class="llist">${visitors}</div>` : ''}
       <h3>今晚的住客 <small>${G.lodgers.length ? G.lodgers.length + ' 組' : '沒有住客'}</small></h3>
-      ${lodgers ? `<div class="llist">${lodgers}</div>` : '<p class="hint">今晚客房空著。</p>'}
+      ${lodgers ? `<div class="llist">${lodgers}</div>` : '<p class="hint">今晚客房空著</p>'}
       <h3>夥計</h3>
       <div class="clist">${cards}</div>
       ${Ops.potionShopHTML()}
@@ -929,7 +930,7 @@ const UI = {
     }
     const ev = BOND_EVENTS[id][c.bonds];
     c.bonds++;
-    UI.dialog(ev.lines, () => {
+    UI.dialog(typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines, () => {
       const rw = ev.reward || {};
       const got = [];
       if (rw.attr) { c.attr[rw.attr[0]] = Math.min(100, c.attr[rw.attr[0]] + rw.attr[1]); got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${rw.attr[1]}`); }

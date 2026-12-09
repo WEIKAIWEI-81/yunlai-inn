@@ -106,7 +106,7 @@ const Sim = {
       if (c.job === 'cook') { w.stove = cookIdx++; w.home = SCENE.cookPos[w.stove]; }
       else if (c.job === 'waiter') {
         // v21：指定在二樓待命的跑堂
-        if (c.floor === 2 && State.has2F() && SCENE.waiterIdle2) { w.floor = 2; w.home = SCENE.waiterIdle2[up2++ % SCENE.waiterIdle2.length]; }
+        if (c.floor === 2 && State.hasLift() && SCENE.waiterIdle2) { w.floor = 2; w.home = SCENE.waiterIdle2[up2++ % SCENE.waiterIdle2.length]; }
         else w.home = SCENE.waiterIdle[waiterIdx++ % SCENE.waiterIdle.length];
       }
       else if (c.job === 'cleaner') { w.home = SCENE.cleanerIdle[cleanerIdx++ % SCENE.cleanerIdle.length]; }
@@ -122,7 +122,7 @@ const Sim = {
     this.cleaners = this.workers.filter(w => w.job === 'cleaner');
     // v21：拉繩吊籃——二樓的菜由廚師拉上去，二樓的空盤也拉下來
     this.waiters2 = this.waiters.filter(w => w.floor === 2);
-    this.lift = State.has2F() && SCENE.lift1 ? { tray: [], plates: 0, down1: 0, down1T: 0, anim: null, claim: null } : null;
+    this.lift = State.hasLift() && SCENE.lift1 ? { tray: [], plates: 0, down1: 0, down1T: 0, anim: null, claim: null } : null;
     this.useLift = !!(this.lift && this.waiters2.length);
     this.stats.liftUp = 0; this.stats.liftDown = 0; this.stats.teaFee = 0;
     this.desk = this.workers.find(w => w.job === 'desk') || null;
@@ -164,7 +164,7 @@ const Sim = {
     if (this.fest) this.log(`今天是${this.fest.name}，街上熱鬧非凡！`, 'sys');
     if (!this.cooks.length) this.log('沒有人掌勺……客人點了菜也沒人做！', 'bad');
     if (!this.desk && this.expectedLodge) this.log('櫃檯沒人，投宿的旅客無法入住！', 'warn');
-    if (this.short > 0) this.log(`人手不足：「${State.level().name}」至少要 ${State.staffNeed()} 個人顧店，今天少了 ${this.short} 個——大家忙得團團轉，手腳慢了 ${Math.round(Math.min(4, this.short) * STAFF_SHORT * 100)}%。`, 'warn');
+    if (this.short > 0) this.log(`人手不足：今天少了 ${this.short} 個人，大家手腳慢了 ${Math.round(Math.min(4, this.short) * STAFF_SHORT * 100)}%。`, 'warn');
   },
 
   sampleArrival(from, to) {

@@ -115,8 +115,7 @@ for (const id in STAT_RAW) Caps.table(id);
   wrapAfter(State, 'advanceDay', () => Caps.clampAll());
   wrapAfter(State, 'migrate', (g) => Caps.clampAll(g));
   if (typeof Cycle !== 'undefined') wrapAfter(Cycle, 'grow', (g, id) => Caps.clamp(id, g));
-  // 煉體：改成 999 刻度（一次 +20），到個人上限就不能再煉
-  if (typeof PO_SHOP !== 'undefined' && PO_SHOP.body && !PO_SHOP.body._v25) { PO_SHOP.body.gain *= CB_SCALE; PO_SHOP.body.cap = CB_MAX; PO_SHOP.body._v25 = true; }
+  // 煉體：到個人上限就不能再煉
   if (typeof PoShop !== 'undefined' && PoShop.body) {
     const b0 = PoShop.body;
     PoShop.body = function (cid, k) {
@@ -319,13 +318,13 @@ const Gear = {
         const d = WEAPONS[w], fr = Armory.free(w, id), on = c.weapon === w, fit = Armory.fits(id, w);
         const others = Armory.used(w, id);
         return `<div class="wpn-row ${on ? 'on' : ''} ${fit ? '' : 'nofit'}">${Armory.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}${d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : ''}<small>${Armory.statText(d)}${d.only ? '' : `・持有 ${Armory.owned(w)}${others ? `（別人在用 ${others}）` : ''}`}</small></div>${on ? `<button class="btn sm" data-act="wpnOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="wpnSet" data-id="${id}" data-w="${w}" ${fit && fr > 0 ? '' : 'disabled'}>${fit ? '裝備' : '不能用'}</button>`}</div>`;
-      }).join('') || '<p class="hint">還沒有兵器。市集的鐵匠鋪買得到；夜探打倒妖物有機會掉落，頭目第一次倒下一定會掉一件。</p>';
+      }).join('') || '<p class="hint">還沒有兵器</p>';
     } else {
       const kinds = [...new Set(Gear.list())].filter(t => TRINKETS[t]).sort((a, b) => TRINKETS[b].tier - TRINKETS[a].tier);
       rows = kinds.map(t => {
         const d = TRINKETS[t], fr = Gear.free(t, id), on = c.acc === t, others = Gear.used(t, id);
         return `<div class="wpn-row ${on ? 'on' : ''}">${Gear.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Gear.statText(d)}・持有 ${Gear.owned(t)}${others ? `（別人在用 ${others}）` : ''}</small></div>${on ? `<button class="btn sm" data-act="accOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="accSet" data-id="${id}" data-t="${t}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
-      }).join('') || '<p class="hint">還沒有飾品。市集的飾品攤買得到；夜探打倒妖物、頭目也會掉。</p>';
+      }).join('') || '<p class="hint">還沒有飾品</p>';
     }
     const main = Martial.mainStat(id);
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>

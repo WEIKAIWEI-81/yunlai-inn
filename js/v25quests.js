@@ -139,7 +139,7 @@ const MateQuest = {
     const q = MATE_QUESTS[id], s = MateQuest.step(id);
     if (!q || !s) return null;
     G.mq = G.mq || {}; G.mqDay = G.mqDay || {};
-    const lines = (typeof s.lines === 'function' ? s.lines() : s.lines).map(l => [...l]);
+    const lines = (typeof Order35 !== 'undefined' ? Order35.lines(s) : typeof s.lines === 'function' ? s.lines() : s.lines).map(l => [...l]);
     const nd = s.need;
     if (nd) {
       if (nd.item) for (const k in nd.item) G.stock[k] = Math.max(0, (G.stock[k] || 0) - nd.item[k]);

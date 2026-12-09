@@ -47,11 +47,14 @@ const NightPlace = {
       for (let i = 0; i < stoves; i++) { const sy = SCENE.stoves[i].y; if (x > 278 && y > sy - 6 && y < sy + 18) return false; }
       return true;
     }
+    return !this.onTable(x, y, tables);
+  },
+  onTable(x, y, tables) {
     for (const t of tables) {
-      const w = t.seats >= 4 ? 26 : 20, big = t.seats >= 4;
-      if (Math.abs(x - t.x) <= w / 2 + 10 && y >= t.y - (big ? 12 : 7) && y <= t.y + (big ? 18 : 11)) return false;
+      const E = typeof Table35 !== 'undefined' ? Table35.ext(t) : t.seats >= 4 ? { hw: 23, top: -12, bot: 18 } : { hw: 20, top: -7, bot: 11 };
+      if (Math.abs(x - t.x) <= E.hw && y >= t.y + E.top && y <= t.y + E.bot) return true;
     }
-    return true;
+    return false;
   },
   grid(tables, stoves) {
     const out = [];
@@ -61,13 +64,13 @@ const NightPlace = {
   // people：[{ id, spot, act }]，照順序排；先讓每個人試自己那一區的位置，剩下的找最近的空地
   place(people, tables, stoves) {
     const seats = [];
-    for (const k of [0, 1, 2, 3]) for (const t of tables) if (k < 2 || t.seats >= 4) seats.push(Sim.seatPos(t, k));
+    for (let k = 0; k < 8; k++) for (const t of tables) if (k < t.seats) seats.push(Sim.seatPos(t, k));
     const placed = [], pos = new Map();
     const ok = (e) => placed.every(o => !this.hit(e, o));
     const prefs = p => p.spot === 'table' || !NIGHT_SPOTS[p.spot] ? seats : NIGHT_SPOTS[p.spot];
     for (const p of people) {
       const bx = this.box(p.act);
-      for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx }; if (ok(e)) { placed.push(e); pos.set(p, e); break; } }
+      for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx }; if (ok(e) && (prefs(p) === seats || !this.onTable(s.x, s.y, tables))) { placed.push(e); pos.set(p, e); break; } }
     }
     const grid = this.grid(tables, stoves);
     for (const p of people) {

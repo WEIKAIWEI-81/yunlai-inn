@@ -45,7 +45,7 @@ const State = {
       money: 500,
       rep: 0,
       innLevel: 1,
-      decor: {},
+      decor: {}, v35lift: 1,
       tools: [],
       equip: { cook: [], waiter: [], desk: [], cleaner: [], farm: [] },
       stone: 0,

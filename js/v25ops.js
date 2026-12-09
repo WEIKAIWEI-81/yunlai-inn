@@ -188,7 +188,7 @@ const Ops = {
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
     const btns = [{ text: '返回', fn: () => Ops.afterAssign() }];
     if (cur) btns.unshift({ text: `讓${State.name(cur)}休息`, fn: () => { G.companions[cur].job = 'rest'; Ops.afterAssign(); } });
-    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list">${rows || '<p class="hint">沒有能排的人。</p>'}</div>`, btns, { wide: true });
+    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true });
   },
   // 點一個人：排去哪
   pickJob(id) {

@@ -5,6 +5,8 @@
 //  ・找不到 mp3（例如線上版）時自動改放程式音樂；玩家用「載入音樂」選了 mp3 就放 mp3
 //  ・音效：點擊、開門營業、出招、會心、受傷、回復、升級、學會技能、遇敵、頭目、勝利、撤退、拾取、成就……
 //  ・音量、靜音跟背景音樂共用同一組控制
+//  ・v28b：整體音色收柔（音樂的高頻壓低、殘響濾暗、琵琶古箏鈸改成比較圓的聲音）；
+//    樂譜多了裝飾音（倚音、顫音、滑音）、三十二分音符、掃弦、輪指；音樂的殘響改成跟著音量走（靜音時不會只剩回音）
 //  （載入順序：… → bgm → synth → v28score → v25sfx → ui → main）
 // ============================================================
 
@@ -17,24 +19,31 @@ const Synth = {
   init() {
     if (Synth.ctx || !Synth.ok()) return !!Synth.ctx;
     try {
-      const C = new (window.AudioContext || window.webkitAudioContext)();
-      Synth.ctx = C;
-      const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(C.destination);
-      Synth.out = C.createGain(); Synth.out.connect(comp);
-      Synth.music = C.createGain(); Synth.music.connect(Synth.out);
-      Synth.sfxBus = C.createGain(); Synth.sfxBus.connect(Synth.out);
-      // 雜訊（鼓、氣聲、鑼）
-      const nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = nb.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      Synth.noise = nb;
-      // 殘響：用衰減的雜訊當作空間
-      const len = Math.floor(C.sampleRate * 2.4), ir = C.createBuffer(2, len, C.sampleRate);
-      for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-      const cv = C.createConvolver(); cv.buffer = ir;
-      Synth.verb = C.createGain(); Synth.verb.gain.value = 0.28; Synth.verb.connect(cv); cv.connect(Synth.out);
+      Synth.build(new (window.AudioContext || window.webkitAudioContext)());
       Synth.vol();
     } catch (e) { Synth.ctx = null; }
     return !!Synth.ctx;
+  },
+  // 接線：音樂 → 柔化 → 總線 → 壓縮 → 喇叭；音效直接進總線。dest 給離線算圖用（試聽室、測試）
+  build(C, dest) {
+    Synth.ctx = C;
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(dest || C.destination);
+    Synth.out = C.createGain(); Synth.out.connect(comp);
+    const shelf = C.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 3600; shelf.gain.value = -7; shelf.connect(Synth.out);   // v28b：高頻壓低，耳朵不刺
+    const top = C.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 8500; top.Q.value = 0.5; top.connect(shelf);
+    Synth.music = C.createGain(); Synth.music.connect(top);
+    Synth.sfxBus = C.createGain(); Synth.sfxBus.connect(Synth.out);
+    // 雜訊（鼓、氣聲、鑼）
+    const nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    Synth.noise = nb;
+    // 殘響：用衰減的雜訊當作空間；尾巴濾暗一點。音樂和音效各一條，音樂那條在音量之後，靜音就一起靜音
+    const len = Math.floor(C.sampleRate * 2.4), ir = C.createBuffer(2, len, C.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const room = (to) => { const g = C.createGain(), cv = C.createConvolver(), lp = C.createBiquadFilter(); g.gain.value = 0.28; cv.buffer = ir; lp.type = 'lowpass'; lp.frequency.value = 3800; g.connect(cv); cv.connect(lp); lp.connect(to); return g; };
+    Synth.verb = room(Synth.out);
+    Synth.mverb = room(Synth.music);
+    return C;
   },
   vol() {
     if (!Synth.ctx || !Synth.music) return;
@@ -59,53 +68,92 @@ const Synth = {
     if (detune) o.detune.value = detune;
     o.connect(dest); o.start(t); o.stop(stop + 0.05); return o;
   },
+  // 每個音的出口；wet 是送進殘響的量。曲子的音會送進那首曲子自己的殘響線（dest._wet），跟著淡出和音量
   bus(dest, wet) {
     const g = Synth.ctx.createGain(); g.connect(dest);
-    if (wet) { const s = Synth.ctx.createGain(); s.gain.value = wet; g.connect(s); s.connect(Synth.verb); }
+    if (wet) { const s = Synth.ctx.createGain(); s.gain.value = wet; g.connect(s); s.connect((dest && dest._wet) || Synth.verb); }
     return g;
   },
   noiseSrc(t, dur, dest, rate) {
-    const s = Synth.ctx.createBufferSource(); s.buffer = Synth.noise; if (rate) s.playbackRate.value = rate;
+    const s = Synth.ctx.createBufferSource(); s.buffer = Synth.noise; s.loop = true; if (rate) s.playbackRate.value = rate;   // 循環：長一點的風聲、浪聲不會斷掉
     s.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05); return s;
   },
   filt(type, f, q, dest) { const b = Synth.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; b.connect(dest); return b; },
+  gn(val, dest) { const g = Synth.ctx.createGain(); g.gain.value = val; g.connect(dest); return g; },
+  vib(oscs, t, stop, rate, depth, delay) {
+    const C = Synth.ctx, l = C.createOscillator(), lg = C.createGain();
+    l.frequency.value = rate; lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + delay * 0.5); lg.gain.linearRampToValueAtTime(depth, t + delay + 0.12);
+    l.connect(lg); oscs.forEach(o => lg.connect(o.frequency)); l.start(t); l.stop(stop + 0.05);
+  },
+  // 一聲很短的敲擊：正弦波從 f0 滑到 f1
+  blip(t, f0, f1, dur, v, dest, type) {
+    const S = Synth, g = S.gn(0, dest); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const o = S.osc(type || 'sine', f0, t, t + dur, g); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  },
+  // 一陣雜訊：type 濾波、起音 a、長度 dur
+  puff(t, type, f, q, a, dur, v, dest, rate) {
+    const S = Synth, g = S.gn(0, dest); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const b = S.filt(type, f, q, g); S.noiseSrc(t, dur, b, rate); return b;
+  },
+  // 裝飾音（樂譜音符後面的記號）：^ 倚音（從上一個音點進來）、~ 顫音、v 從下面滑上來、> 尾巴往下掉
+  // list 是 [振盪器, 倍數]；o.up / o.dn 是五聲音階裡上一個音、下一個音差幾個半音
+  orn(list, t, f, dur, o) {
+    if (!o || !o.k) return false;
+    const k = o.k, U = Math.pow(2, o.up / 12), D = Math.pow(2, -o.dn / 12), end = t + dur;
+    for (const [x, r] of list) {
+      const F = f * r, p = x.frequency; let c = t;
+      p.cancelScheduledValues(t);
+      if (k.includes('v')) { c = t + Math.min(0.16, dur * 0.4); p.setValueAtTime(F * D, t); p.exponentialRampToValueAtTime(F, c); }
+      else if (k.includes('^')) { c = t + 0.07; p.setValueAtTime(F * U, t); p.setValueAtTime(F * U, t + 0.045); p.exponentialRampToValueAtTime(F, c); }
+      else p.setValueAtTime(F, t);
+      if (k.includes('~')) {
+        let i = 0, tt = Math.max(c, t + 0.06);
+        for (; tt < end - 0.08; tt += 0.064, i++) p.setValueAtTime(i % 2 ? F : F * U, tt);
+        p.setValueAtTime(F, Math.max(c, tt));
+      } else if (k.includes('>')) { const s = Math.max(c + 0.02, end - Math.min(0.24, dur * 0.4)); p.setValueAtTime(F, s); p.exponentialRampToValueAtTime(F * D * D, end + 0.06); }
+    }
+    return true;
+  },
 
   inst: {
     // 古箏：撥弦，亮音很快收掉
-    zheng(t, m, dur, v, dest) {
-      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.35), lp = S.filt('lowpass', 3200, 1, g);
-      lp.frequency.setValueAtTime(3600, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.6);
-      const end = t + Math.min(dur, 1.6);
-      S.env(g, t, 0.004, 0.32 * v, 0.9, 0.15, 0.25, end);
-      const o1 = S.osc('sawtooth', f, t, end + 0.3, lp), o2 = S.osc('triangle', f * 2, t, end + 0.3, lp, 4);
-      o1.frequency.setValueAtTime(f * 1.012, t); o1.frequency.exponentialRampToValueAtTime(f, t + 0.05);
-      void o2;
+    zheng(t, m, dur, v, dest, o) {
+      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.35), lp = S.filt('lowpass', 2600, 0.7, g);
+      lp.frequency.setValueAtTime(Math.min(3000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(520, f * 1.5), t + 0.6);   // v28b：亮音收短、不嗡
+      const end = t + Math.min(Math.max(dur, 0.3), 1.6);
+      S.env(g, t, 0.004, 0.32 * v, 0.9, 0.15, 0.3, end);
+      const o1 = S.osc('sawtooth', f, t, end + 0.35, lp), o2 = S.osc('triangle', f * 2, t, end + 0.35, S.gn(0.6, lp), 4), o3 = S.osc('sine', f, t, end + 0.35, S.gn(0.45, g));
+      if (!S.orn([[o1, 1], [o2, 2], [o3, 1]], t, f, dur, o)) { o1.frequency.setValueAtTime(f * 1.012, t); o1.frequency.exponentialRampToValueAtTime(f, t + 0.05); }
     },
-    // 琵琶：比古箏更脆、更短
-    pipa(t, m, dur, v, dest) {
-      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.25), lp = S.filt('lowpass', 4200, 2, g);
-      lp.frequency.setValueAtTime(5000, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.25);
-      const end = t + Math.min(dur, 0.7);
-      S.env(g, t, 0.002, 0.3 * v, 0.35, 0.1, 0.15, end);
-      S.osc('square', f, t, end + 0.2, lp); S.osc('sawtooth', f * 2.001, t, end + 0.2, lp);
+    // 琵琶：比古箏更脆、更短（v28b：改成三角波為主，加一點指甲撥弦聲，不再像電子聲）
+    pipa(t, m, dur, v, dest, o) {
+      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.25), lp = S.filt('lowpass', 2400, 0.8, g);
+      lp.frequency.setValueAtTime(Math.min(3400, f * 7), t); lp.frequency.exponentialRampToValueAtTime(Math.max(600, f * 1.6), t + 0.22);
+      const end = t + Math.min(Math.max(dur, 0.12), 0.7);
+      S.env(g, t, 0.002, 0.4 * v, 0.32, 0.12, 0.14, end);
+      const a = S.osc('triangle', f, t, end + 0.2, lp), b = S.osc('sawtooth', f, t, end + 0.2, S.gn(0.55, lp), 3);
+      S.orn([[a, 1], [b, 1]], t, f, dur, o);
+      S.puff(t, 'bandpass', 2200, 1.5, 0.001, 0.018, 0.05 * v, g);
     },
     // 笛子：明亮的氣音，帶顫音
-    dizi(t, m, dur, v, dest) {
+    dizi(t, m, dur, v, dest, o) {
       const S = Synth, f = S.hz(m), g = S.bus(dest, 0.4), end = t + dur * 0.95;
       S.env(g, t, 0.04, 0.2 * v, 0.1, 0.8, 0.12, end);
-      const o = S.osc('sine', f, t, end + 0.15, g), o2 = S.osc('triangle', f, t, end + 0.15, g);
+      const o1 = S.osc('sine', f, t, end + 0.15, g), o2 = S.osc('triangle', f, t, end + 0.15, S.gn(0.8, g));
       const lfo = S.ctx.createOscillator(), lg = S.ctx.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.008, t + Math.min(0.3, dur));
-      lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency); lfo.start(t); lfo.stop(end + 0.2);
+      lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency); lfo.start(t); lfo.stop(end + 0.2);
+      S.orn([[o1, 1], [o2, 1]], t, f, dur, o);
       const ng = S.ctx.createGain(); ng.gain.setValueAtTime(0.025 * v, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
       S.noiseSrc(t, 0.12, S.filt('bandpass', f * 2, 3, ng)); ng.connect(g);
     },
     // 簫：低沉、柔和
-    xiao(t, m, dur, v, dest) {
+    xiao(t, m, dur, v, dest, o) {
       const S = Synth, f = S.hz(m - 12), g = S.bus(dest, 0.5), end = t + dur * 0.95;
       S.env(g, t, 0.12, 0.24 * v, 0.2, 0.75, 0.25, end);
-      const o = S.osc('sine', f, t, end + 0.3, g);
+      const o1 = S.osc('sine', f, t, end + 0.3, g);
       const lfo = S.ctx.createOscillator(), lg = S.ctx.createGain(); lfo.frequency.value = 4.5; lg.gain.value = f * 0.006;
-      lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(end + 0.3);
+      lfo.connect(lg); lg.connect(o1.frequency); lfo.start(t); lfo.stop(end + 0.3);
+      S.orn([[o1, 1]], t, f, dur, o);
       const ng = S.ctx.createGain(); ng.gain.value = 0.02 * v; S.noiseSrc(t, dur, S.filt('bandpass', f * 3, 2, ng)); ng.connect(g);
     },
     // 鐘、鈴：非整數倍的泛音，長長的尾音
@@ -136,8 +184,8 @@ const Synth = {
       S.osc('sine', f, t, end + 0.5, g); S.osc('triangle', f * 2, t, end + 0.5, g, 3);
     },
     bassSynth(t, m, dur, v, dest) {
-      const S = Synth, f = S.hz(m), g = S.bus(dest), lp = S.filt('lowpass', 700, 4, g), end = t + dur * 0.85;
-      lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(400, t + 0.15);
+      const S = Synth, f = S.hz(m), g = S.bus(dest), lp = S.filt('lowpass', 600, 1, g), end = t + dur * 0.85;
+      lp.frequency.setValueAtTime(1000, t); lp.frequency.exponentialRampToValueAtTime(320, t + 0.15);
       S.env(g, t, 0.005, 0.22 * v, 0.15, 0.5, 0.05, end);
       S.osc('sawtooth', f, t, end + 0.1, lp);
     },
@@ -152,8 +200,8 @@ const Synth = {
       const g2 = S.bus(dest); g2.gain.setValueAtTime(0.18 * v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); S.osc('triangle', 190, t, t + 0.1, g2);
     },
     hat(t, v, dest) {
-      const S = Synth, g = S.bus(dest); g.gain.setValueAtTime(0.09 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      S.noiseSrc(t, 0.06, S.filt('highpass', 7500, 0.7, g));
+      const S = Synth, g = S.bus(dest); g.gain.setValueAtTime(0.06 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      S.noiseSrc(t, 0.05, S.filt('bandpass', 6000, 0.9, g));
     },
     wood(t, v, dest, hi) {
       const S = Synth, g = S.bus(dest, 0.2); g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
@@ -164,9 +212,11 @@ const Synth = {
       const o = S.osc('sine', 95, t, t + 0.62, g); o.frequency.exponentialRampToValueAtTime(52, t + 0.3);
       const g2 = S.bus(dest); g2.gain.setValueAtTime(0.18 * v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); S.noiseSrc(t, 0.14, S.filt('lowpass', 600, 1, g2));
     },
+    // 鈸（鐃鈸）：v28b 改成中頻比較厚、沒有嘶嘶聲的金屬聲
     cymbal(t, v, dest) {
-      const S = Synth, g = S.bus(dest, 0.4); g.gain.setValueAtTime(0.12 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-      S.noiseSrc(t, 0.75, S.filt('highpass', 4500, 0.5, g));
+      const S = Synth, g = S.bus(dest, 0.35); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+      S.noiseSrc(t, 0.9, S.filt('highpass', 900, 0.5, S.filt('bandpass', 2700, 0.6, g)));
+      [523, 838, 1247, 1660].forEach((f, i) => S.blip(t, f, f * 0.99, 0.6 - i * 0.1, 0.03 * v / (1 + i * 0.6), g));
     },
     gong(t, v, dest) {
       const S = Synth, g = S.bus(dest, 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35 * v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
@@ -182,11 +232,15 @@ const Synth = {
     if (Synth.songs[key]) return Synth.songs[key];
     const T = typeof SYN_TRACKS !== 'undefined' && SYN_TRACKS[key]; if (!T) return null;
     const SEMI = [0, 2, 4, 5, 7, 9, 11], u = T.u || 2, ev = [], VEL = { x: 0.8, X: 1, o: 0.45 };
+    const UP = [2, 2, 3, 2, 2, 3, 1], DN = [3, 2, 2, 1, 3, 2, 2];   // 五聲音階裡，往上、往下最近的音差幾個半音（裝飾音用）
+    const TREM = { pipa: 1, yangqin: 1, zheng: 1, ruan: 1 };            // 撥弦、擊弦樂器的 ~ 是輪指（快速反覆），不是顫音
+    const sp = 60 / (T.bpm || 100) / 4, tq = Math.max(0.25, Math.round(0.066 / sp * 4) / 4);   // 輪指大約每 66 毫秒一下
     const cnt = (s, c) => s.split(c).length - 1;
     const pitch = (acc, d, marks) => T.do + SEMI[d - 1] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0) + 12 * (cnt(marks, "'") - cnt(marks, ','));
-    // 和弦：第一個音放在 do 下面，其餘往上疊
-    const chord = (s) => { const tones = []; s.replace(/([#b]?)([1-7])/g, (_, a, d) => { let m = pitch(a, +d, ''); if (!tones.length) { while (m >= T.do) m -= 12; } else while (m <= tones[tones.length - 1]) m += 12; tones.push(m); }); return tones; };
+    // 和弦：第一個音放在 do 下面，其餘往上疊（close：疊在最近的位置，像古箏那樣的五度、八度）
+    const chord = (s) => { const tones = []; s.replace(/([#b]?)([1-7])/g, (_, a, d) => { let m = pitch(a, +d, ''); const pv = tones[tones.length - 1]; if (!tones.length) { while (m >= T.do) m -= 12; } else { while (m <= pv) m += 12; if (T.close) while (m - 12 > pv) m -= 12; } tones.push(m); }); return tones; };
     const tone = (c, i) => c[i % c.length] + 12 * Math.floor(i / c.length);
+    const put = (at, e) => { e.step = at.s + Math.floor(at.o); const fr = at.o - Math.floor(at.o); if (fr > 0.001) e.fr = fr; ev.push(e); };   // 不在格子上的音（三十二分音符、掃弦）記下小數
     let bar0 = 0;
     (T.S || []).forEach((sec, si) => {
       const chs = sec.ch.trim().split(/\s+/).map(chord), n = chs.length, s0 = bar0 * 16;
@@ -195,16 +249,20 @@ const Synth = {
         if (b >= n || !bs.trim()) return;
         let off = 0;
         for (const tok of bs.trim().split(/\s+/)) {
-          const mt = /^([#b]?)([0-7])([',]*)([-./]*)$/.exec(tok);
+          const mt = /^([#b]?)([0-7])([',]*)([-./]*)([~^v>]*)$/.exec(tok);
           if (!mt) { Synth.warn.push(key + ' 段' + si + ' 第' + (b + 1) + '小節 ' + inst + '：看不懂「' + tok + '」'); continue; }
           let len = 1; for (const c of mt[4]) len = c === '/' ? len * 0.5 : c === '-' ? len + 1 : len + 0.5;
           len *= u;
-          if (mt[2] !== '0' && off < 16) ev.push({ step: s0 + b * 16 + Math.floor(off), inst, m: pitch(mt[1], +mt[2], mt[3]) + 12 * oct + (det || 0), len, v: v * (off % 8 === 0 ? 1 : off % 4 === 0 ? 0.93 : 0.85) });
+          if (mt[2] !== '0' && off < 16) {
+            const d = +mt[2], k = mt[5], m = pitch(mt[1], d, mt[3]) + 12 * oct + (det || 0), vel = v * (off % 8 === 0 ? 1 : off % 4 === 0 ? 0.93 : 0.85);
+            if (k.includes('~') && TREM[inst]) { for (let q = 0; q < len - 0.01; q += tq) put({ s: s0 + b * 16, o: off + q }, { inst, m, len: tq, v: vel * (q ? 0.62 + 0.1 * ((q / tq) % 2) : 1) }); }
+            else put({ s: s0 + b * 16, o: off }, { inst, m, len, v: vel, o: k ? { k, up: UP[d - 1], dn: DN[d - 1] } : null });
+          }
           off += len;
         }
-        if (off !== 16) Synth.warn.push(key + ' 段' + si + ' 第' + (b + 1) + '小節 ' + inst + '：長度 ' + off + '（應該是 16）');
+        if (Math.abs(off - 16) > 0.001) Synth.warn.push(key + ' 段' + si + ' 第' + (b + 1) + '小節 ' + inst + '：長度 ' + off + '（應該是 16）');
       });
-      // 伴奏型
+      // 伴奏型（s：掃弦，和弦音一根一根很快地撥下去，最上面再加高八度）
       for (const [inst, v, oct, pats, flag] of sec.a || []) {
         const P = pats.split('|');
         for (let b = 0; b < n; b++) {
@@ -214,6 +272,7 @@ const Synth = {
             let len = 1; while (s + len < 16 && p[s + len] === '-') len++;
             const step = s0 + b * 16 + s;
             if (flag === 'c') c.forEach(m => ev.push({ step, inst, m: m + 12 * oct, len, v }));
+            else if (flag === 's') c.concat([tone(c, c.length)]).forEach((m, i) => put({ s: step, o: i * 0.12 }, { inst, m: m + 12 * oct, len, v: v * (1 - i * 0.07) * (s % 4 ? 0.85 : 1) }));
             else if (flag === 'b') { let r = c[0]; while (r >= 48) r -= 12; while (r < 36) r += 12; ev.push({ step, inst, m: r + (tone(c, +ch) - c[0]) + 12 * oct, len, v: v * (s % 8 ? 0.8 : 1) }); }
             else ev.push({ step, inst, m: tone(c, +ch) + 12 * oct, len, v: v * (s % 4 ? 0.85 : 1) });
           }
@@ -236,7 +295,7 @@ const Synth = {
   },
   playEv(e, T, t, sp, dest) {
     const f = Synth.inst[e.inst]; if (!f) return;
-    return e.d ? f(t, e.v, dest) : f(t, e.m, e.len * sp, e.v, dest);
+    return e.d ? f(t, e.v, dest) : f(t, e.m, e.len * sp, e.v, dest, e.o);
   },
 
   // ---------- 播放：排程器 ----------
@@ -247,10 +306,13 @@ const Synth = {
     Synth.resume();
     if (Synth.cur === key && Synth.track) return;
     const C = Synth.ctx, t = C.currentTime;
-    if (Synth.track) { const old = Synth.track; Synth.pos[Synth.cur] = old.step; old.g.gain.setTargetAtTime(0.0001, t, 0.25); setTimeout(() => { try { old.g.disconnect(); } catch (e) { } }, 1500); }
+    if (Synth.track) { const old = Synth.track; Synth.pos[Synth.cur] = old.step; Synth.fadeOut(old.g, t, 0.25); }
     const song = Synth.compose(key); if (!song || !song.steps.length) return;
     const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(song.T.gain || 1, t + 0.8); g.connect(Synth.music);
-    if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(Synth.verb); }   // 這首多加的殘響（坑道、墓室、深海）
+    // 這首曲子自己的殘響線：跟著淡入淡出（Synth.mverb 在音量之後，靜音時回音也一起靜音）
+    const rv = Synth.mverb || Synth.verb;
+    g._wet = C.createGain(); g._wet.gain.setValueAtTime(0.0001, t); g._wet.gain.linearRampToValueAtTime(song.T.gain || 1, t + 0.8); g._wet.connect(rv);
+    if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(rv); }   // 這首多加的殘響（坑道、墓室、深海）
     const restart = typeof BGM_RESTART !== 'undefined' && BGM_RESTART.includes(key);
     Synth.track = { key, song, g, step: restart ? 0 : (Synth.pos[key] || 0) % song.steps.length, next: t + 0.12 };
     Synth.cur = key;
@@ -260,9 +322,12 @@ const Synth = {
     if (!Synth.track || !Synth.ctx) { Synth.cur = null; return; }
     const old = Synth.track, t = Synth.ctx.currentTime;
     Synth.pos[Synth.cur] = old.step;
-    old.g.gain.setTargetAtTime(0.0001, t, 0.3);
-    setTimeout(() => { try { old.g.disconnect(); } catch (e) { } }, 1500);
+    Synth.fadeOut(old.g, t, 0.3);
     Synth.track = null; Synth.cur = null;
+  },
+  fadeOut(g, t, k) {
+    [g, g._wet].forEach(x => { if (x) x.gain.setTargetAtTime(0.0001, t, k); });
+    setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); } catch (e) { } }, 1500);
   },
   tick() {
     const tr = Synth.track; if (!tr || !Synth.ctx) return;
@@ -270,7 +335,7 @@ const Synth = {
     if (tr.next < C.currentTime - 0.5) tr.next = C.currentTime + 0.05;   // 分頁在背景太久：跳過
     while (tr.next < C.currentTime + 0.15) {
       const swing = (T.swing && tr.step % 2) ? sp * T.swing : 0;
-      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing, sp, tr.g); } catch (err) { } }
+      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing + (e.fr ? e.fr * sp : 0), sp, tr.g); } catch (err) { } }
       tr.step = (tr.step + 1) % tr.song.steps.length;
       tr.next += sp;
     }

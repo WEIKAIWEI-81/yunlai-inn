@@ -204,7 +204,7 @@ const Armory = {
     const main = Martial.mainStat(id);
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的兵器</h2>
       <p class="hint">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。兵器加的是戰鬥能力，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}</p>
-      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器。鐵匠鋪買得到，夜探也會掉；頭目第一次倒下必掉一件。</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
+      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
   },
 };
 

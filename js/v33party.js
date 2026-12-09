@@ -134,7 +134,7 @@ if (typeof Explore !== 'undefined') {
     const top = body0 ? body0.scrollTop : 0;
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <div class="p33">${P33.notes(a)}${team}${set}
-      <div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴。</p>'}</div></div>`,
+      <div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
       [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }],
       { wide: true, cls: 'p33-box' + (again ? ' p33-again' : '') });
     if (typeof document === 'undefined') return;

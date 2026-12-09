@@ -247,16 +247,17 @@ const DECORS = [
   { id: 'lantern',  name: '紅燈籠',   cost: 400,   lv: 1, desc: '來客 +5%，滿意度 +1',  guests: 0.05, sat: 1 },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4 },
   { id: 'stonelion',name: '石獅子',   cost: 500,   lv: 2, stone: 12, desc: '來客 +8%',          guests: 0.08 },
-  { id: 'painting', name: '山水字畫', cost: 600,   lv: 2, desc: '滿意度 +3',            sat: 3 },
-  { id: 'screen',   name: '花鳥屏風', cost: 900,   lv: 2, desc: '滿意度 +3，富客略增',  sat: 3, rich: 0.1 },
-  { id: 'study',    name: '帳房書齋', cost: 800,   lv: 2, desc: '經營經驗 +15%',        xp: 0.15 },
-  { id: 'shrine',   name: '祖師爺神龕', cost: 2600, lv: 3, desc: '經營經驗 +20%，滿意度 +1', xp: 0.2, sat: 1 },
-  { id: 'storyteller', name: '說書台', cost: 1800, lv: 3, desc: '客人耐心 +30%',        patience: 0.3 },
-  { id: 'vip',      name: '雅座包廂', cost: 3000,  lv: 3, desc: '富客 +30%，住宿 +20%，住客滿意 +4', rich: 0.3, lodge: 0.2, lodgeSat: 4 },
-  { id: 'rockery',  name: '假山庭園', cost: 1500,  lv: 3, stone: 30, desc: '滿意度 +3，住客滿意 +5', sat: 3, lodgeSat: 5 },
-  { id: 'stage',    name: '戲台',     cost: 6500,  lv: 4, stone: 15, desc: '來客 +20%，滿意度 +2', guests: 0.2, sat: 2 },
-  { id: 'hotspring',name: '後院溫泉', cost: 9000,  lv: 4, stone: 40, desc: '房價 +50%，住宿 +20%，住客滿意 +8', roomPrice: 0.5, lodge: 0.2, lodgeSat: 8 },
-  { id: 'goldsign', name: '金字招牌', cost: 16000, lv: 5, desc: '來客 +25%，滿意度 +5', guests: 0.25, sat: 5 },
+  { id: 'painting', name: '山水字畫', cost: 800,   lv: 2, desc: '滿意度 +3',            sat: 3 },
+  { id: 'screen',   name: '花鳥屏風', cost: 1200,  lv: 2, desc: '滿意度 +3，富客略增',  sat: 3, rich: 0.1 },
+  { id: 'study',    name: '帳房書齋', cost: 1200,  lv: 2, desc: '經營經驗 +15%',        xp: 0.15 },
+  { id: 'shrine',   name: '祖師爺神龕', cost: 4000, lv: 3, desc: '經營經驗 +20%，滿意度 +1', xp: 0.2, sat: 1 },
+  { id: 'storyteller', name: '說書台', cost: 3000, lv: 3, desc: '客人耐心 +30%',        patience: 0.3 },
+  { id: 'vip',      name: '雅座包廂', cost: 5000,  lv: 3, desc: '富客 +30%，住宿 +20%，住客滿意 +4', rich: 0.3, lodge: 0.2, lodgeSat: 4 },
+  { id: 'rockery',  name: '假山庭園', cost: 3000,  lv: 3, stone: 30, desc: '滿意度 +3，住客滿意 +5', sat: 3, lodgeSat: 5 },
+  { id: 'lift',     name: '拉繩吊籃', cost: 12000, lv: 4, stone: 20, desc: '二樓的菜和空盤用吊籃上下，跑堂可以在二樓待命' },   // v35：原本升四級就有
+  { id: 'stage',    name: '戲台',     cost: 18000, lv: 4, stone: 20, desc: '來客 +20%，滿意度 +2', guests: 0.2, sat: 2 },
+  { id: 'hotspring',name: '後院溫泉', cost: 24000, lv: 4, stone: 40, desc: '房價 +50%，住宿 +20%，住客滿意 +8', roomPrice: 0.5, lodge: 0.2, lodgeSat: 8 },
+  { id: 'goldsign', name: '金字招牌', cost: 50000, lv: 5, desc: '來客 +25%，滿意度 +5', guests: 0.25, sat: 5 },
 ];
 const DECOR = {};
 DECORS.forEach(d => DECOR[d.id] = d);

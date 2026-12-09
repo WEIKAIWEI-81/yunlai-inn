@@ -216,7 +216,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   // 客棧頁：法寶清單
   if (UI.tabInn) {
     const ti0 = UI.tabInn;
-    UI.tabInn = function () { const h = ti0.apply(this, arguments); return h + `<h3>法寶</h3><div class="fb-list">${Fabao.html()}</div>`; };
+    UI.tabInn = function () { const h = ti0.apply(this, arguments); const n = Fabao.list().length; return h + `<h3>法寶${n ? ` <small>${n} 件</small>` : ''}</h3><div class="fb-list">${Fabao.html()}</div>`; };
   }
   // 夜晚頁：夜歸提示
   if (UI.renderNight) {

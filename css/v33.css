@@ -46,3 +46,9 @@
 #tip33[hidden] { display: none; }
 @media (pointer: coarse) { [title] { -webkit-touch-callout: none; } }
 @media (max-width: 480px) { .tab.locked img.pxicon.emo { width: .85em; height: .85em; margin: 0; } .tab.locked { letter-spacing: -.5px; padding-left: 1px; padding-right: 1px; } }
+/* v35：煉體選能力 */
+.po-ups { display: grid; gap: 4px; margin-top: 6px; }
+.po-up { display: grid; grid-template-columns: minmax(0, 1fr) 3em 4.2em; align-items: center; gap: 6px; }
+.po-up > small { color: var(--ink2); font-size: 11px; }
+.po-up .job { margin: 0; padding: 2px 4px; }
+.po-shop h2 .pt.small { vertical-align: middle; }

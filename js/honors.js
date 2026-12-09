@@ -224,7 +224,8 @@ const ACHV_CATS = [
     const g = Achv.load().got;
     const card = (a) => {
       const r = g[a.id], sec = !r && a.secret && a.secret();
-      return `<div class="ac-card ${r ? 'on' : 'off'}"><span class="ac-icon">${r || !sec ? a.icon : '？'}</span><div><b>${r || !sec ? a.name : '？？？'}</b><small>${sec ? '隱藏成就' : Mask.t(a.desc)}</small>${r ? `<i>第 ${r.cy} 周目達成</i>` : ''}</div></div>`;
+      // v35：還沒達成的只露名稱（隱藏成就連名稱也不露），其餘一律？？？
+      return `<div class="ac-card ${r ? 'on' : 'off'}"><span class="ac-icon">${r ? a.icon : '？'}</span><div><b>${r || !sec ? a.name : '？？？'}</b><small>${r ? Mask.t(a.desc) : '？？？'}</small>${r ? `<i>第 ${r.cy} 周目達成</i>` : ''}</div></div>`;
     };
     const secs = ACHV_CATS.map(c => { const L = ACHVS.filter(a => a.cat === c.id); if (!L.length) return ''; return `<h4>${c.name} <small>${L.filter(a => g[a.id]).length}/${L.length}</small></h4><div class="ac-grid">${L.map(card).join('')}</div>`; }).join('');
     return `<div class="eg-sec achv"><h3>🏅 成就 <small>${Achv.count()}/${ACHVS.length}</small></h3>${secs}</div>`;

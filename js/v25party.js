@@ -217,7 +217,7 @@ const Delve = {
       <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${DUNGEONS[a].name}</button>`).join('')}</div>
       <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
       <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
-      <div class="chef-list">${cards || '<p class="hint">沒有可以派出去的夥計。</p>'}</div>
+      <div class="chef-list">${cards || '<p class="hint">沒有可以派出去的夥計</p>'}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
     [{ text: '取消' }, { text: '出發', cls: 'primary', keep: true, fn: () => {
       if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }

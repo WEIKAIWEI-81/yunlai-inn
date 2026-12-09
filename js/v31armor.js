@@ -159,7 +159,7 @@ if (typeof Gear !== 'undefined') {
     const rows = kinds.map(k => {
       const d = ARMORS[k], fr = Armor.free(k, id), on = c.arm === k, others = Armor.used(k, id);
       return `<div class="wpn-row ${on ? 'on' : ''}">${Armor.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Armor.statText(d)}・持有 ${Armor.owned(k)}${others ? `（別人在用 ${others}）` : ''}</small></div>${on ? `<button class="btn sm" data-act="armOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="armSet" data-id="${id}" data-t="${k}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
-    }).join('') || '<p class="hint">還沒有防具。市集的防具鋪買得到；夜探打倒妖物、頭目也會掉。</p>';
+    }).join('') || '<p class="hint">還沒有防具</p>';
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>
       <div class="hint gear-head">${Martial.html(id)}防具加的是防禦，還能減少隊伍受到的傷害（出戰的人取平均）。</div>
       ${Caps.capHTML(id)}
