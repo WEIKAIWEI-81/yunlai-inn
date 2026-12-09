@@ -5,12 +5,83 @@
 // 晚上大堂的位置（場景座標，腳底那一點）
 const NIGHT_SPOTS = {
   kitchen: [{ x: 270, y: 88 }, { x: 290, y: 122 }, { x: 270, y: 152 }, { x: 296, y: 154 }],
-  counter: [{ x: 226, y: 70 }, { x: 226, y: 118 }, { x: 226, y: 134 }, { x: 226, y: 86 }],
-  desk:    [{ x: 66, y: 158 }, { x: 92, y: 158 }, { x: 79, y: 146 }],
-  stairs:  [{ x: 30, y: 84 }, { x: 40, y: 90 }, { x: 22, y: 70 }],
+  counter: [{ x: 226, y: 70 }, { x: 226, y: 92 }, { x: 226, y: 114 }, { x: 226, y: 136 }],
+  desk:    [{ x: 79, y: 153 }, { x: 106, y: 160 }],
+  stairs:  [{ x: 30, y: 84 }, { x: 22, y: 64 }],
   window:  [{ x: 108, y: 56 }, { x: 166, y: 56 }, { x: 136, y: 58 }, { x: 196, y: 57 }],
-  door:    [{ x: 46, y: 168 }, { x: 58, y: 174 }, { x: 44, y: 152 }],
-  corner:  [{ x: 152, y: 170 }, { x: 118, y: 172 }, { x: 204, y: 170 }, { x: 14, y: 124 }],
+  door:    [{ x: 46, y: 168 }, { x: 26, y: 150 }],
+  corner:  [{ x: 152, y: 172 }, { x: 118, y: 172 }, { x: 204, y: 170 }, { x: 16, y: 124 }],
+  open:    [{ x: 150, y: 96 }, { x: 110, y: 130 }, { x: 196, y: 132 }],   // v34：要空間的動作（練劍、彩帶、打拳）
+};
+
+// v34：夜裡不讓人疊在一起
+//  ACT_BOX：每個動作含道具的範圍 [左, 右, 上]（腳底為原點；人本身是 -6..5、-18..0）
+const ACT_BOX = {
+  spice: [-12, 7, -24], gobble: [-5, 8, -17], pound: [-7, 5, -16], pipa: [-7, 10, -26], punch: [-12, 16, -16],
+  lantern: [-10, 11, -26], ribbon: [-16, 13, -18], beads: [-5, 4, -16], carve: [-9, 6, -18], foxfire: [-10, 10, -18],
+  doze: [-5, 10, -26], wok: [-5, 14, -18], halberd: [-10, 8, -19], sprout: [-6, 12, -19], abacus: [-6, 5, -18],
+  mirror: [-6, 16, -19], bow: [-11, 5, -16], sword: [-20, 19, -20], net: [-7, 26, -17], gavel: [-10, 8, -18],
+  jar: [-6, 11, -16], ruler: [-6, 10, -17], hourglass: [-6, 6, -21], brew: [-5, 14, -17], stir: [-7, 5, -16],
+  forge: [-5, 13, -18], juggle: [-7, 6, -23], gear: [-6, 9, -17], fu: [-7, 11, -26], taste: [-9, 8, -20],
+  cool: [-20, 16, -24], stars: [-8, 11, -34], bell: [-6, 15, -17],
+};
+const NightPlace = {
+  box(act) { const b = ACT_BOX[act] || [-6, 5, -18]; return { l: Math.min(-6, b[0]), r: Math.max(5, b[1]), t: Math.min(-18, b[2]) }; },
+  // 甲的整個範圍碰到乙的身體、或乙的範圍碰到甲的身體，就算疊到（道具和道具交錯不算）
+  hit(a, b) {
+    const body = e => ({ l: e.x - 6, r: e.x + 5, t: e.y - 18, b: e.y + 1 });
+    const full = e => ({ l: e.x + e.bx.l, r: e.x + e.bx.r, t: e.y + e.bx.t, b: e.y + 2 });
+    const ov = (p, q) => p.l <= q.r + 1 && q.l <= p.r + 1 && p.t <= q.b && q.t <= p.b;
+    return ov(full(a), body(b)) || ov(body(a), full(b));
+  },
+  // 腳底站不站得下：牆、樓梯、櫃檯、櫃臺桌、門口、灶、桌椅
+  free(x, y, tables, stoves) {
+    if (y < 60 || y > 176 || x < 14 || x > 300) return false;
+    if (x > 222 && x < 252) return false;                       // 出菜櫃檯
+    if (x < 46 && y < 96) return false;                         // 樓梯
+    if (x < 20 && y > 98 && y < 154) return false;              // 左邊的柱子
+    if (x > 56 && x < 102 && y > 146 && y < 176) return false;  // 櫃臺桌
+    if (x > 14 && x < 48 && y > 164) return false;              // 門口
+    if (x >= 252) {                                             // 廚房：灶前不站人
+      if (x > 290) return false;
+      for (let i = 0; i < stoves; i++) { const sy = SCENE.stoves[i].y; if (x > 278 && y > sy - 6 && y < sy + 18) return false; }
+      return true;
+    }
+    for (const t of tables) {
+      const w = t.seats >= 4 ? 26 : 20, big = t.seats >= 4;
+      if (Math.abs(x - t.x) <= w / 2 + 10 && y >= t.y - (big ? 12 : 7) && y <= t.y + (big ? 18 : 11)) return false;
+    }
+    return true;
+  },
+  grid(tables, stoves) {
+    const out = [];
+    for (let y = 60; y <= 176; y += 2) for (let x = 14; x <= 300; x += 3) if (this.free(x, y, tables, stoves)) out.push({ x, y });
+    return out;
+  },
+  // people：[{ id, spot, act }]，照順序排；先讓每個人試自己那一區的位置，剩下的找最近的空地
+  place(people, tables, stoves) {
+    const seats = [];
+    for (const k of [0, 1, 2, 3]) for (const t of tables) if (k < 2 || t.seats >= 4) seats.push(Sim.seatPos(t, k));
+    const placed = [], pos = new Map();
+    const ok = (e) => placed.every(o => !this.hit(e, o));
+    const prefs = p => p.spot === 'table' || !NIGHT_SPOTS[p.spot] ? seats : NIGHT_SPOTS[p.spot];
+    for (const p of people) {
+      const bx = this.box(p.act);
+      for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx }; if (ok(e)) { placed.push(e); pos.set(p, e); break; } }
+    }
+    const grid = this.grid(tables, stoves);
+    for (const p of people) {
+      if (pos.has(p)) continue;
+      const bx = this.box(p.act), pr = prefs(p);
+      const near = s => Math.min(...pr.map(q => Math.hypot(s.x - q.x, (s.y - q.y) * 1.3)));
+      const cand = grid.map(s => ({ s, d: near(s) })).sort((u, v) => u.d - v.d);
+      let got = null;
+      for (const { s } of cand) { const e = { x: s.x, y: s.y, bx }; if (ok(e)) { got = e; break; } }
+      if (!got) continue;   // 真的站不下：先回房間
+      placed.push(got); pos.set(p, got);
+    }
+    return pos;
+  },
 };
 
 // ============================================================
@@ -951,22 +1022,19 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const out = ri0.apply(this, arguments);
     try {
       if (this.phase === 'night' && G && typeof LIFE !== 'undefined') {
-        const used = {}, list = [];
+        const list = [], people = [];
         const sl = SCENE.slots ? SCENE.slots(G.innLevel) : SCENE.tableSlots;
         const tables = State.level().tables.map((seats, i) => ({ x: sl[i].x, y: sl[i].y, seats })).filter(t => t.x < SCENE.F2);
-        let ti = 0, si = 0;
         for (const id of State.joined()) {
           if (!State.available(id)) continue;
           if (id !== 'player' && typeof Life !== 'undefined' && Life.asleep(id)) continue;
           const L = LIFE[id] || { spot: 'table', act: id === 'player' ? 'abacus' : null };
-          let pos = null;
-          const spots = NIGHT_SPOTS[L.spot];
-          if (spots) { const n = used[L.spot] || 0; if (n < spots.length) { pos = spots[n]; used[L.spot] = n + 1; } }
-          if (!pos && tables.length) {
-            const tb = tables[ti]; pos = Sim.seatPos(tb, si); si++;
-            if (si >= Math.min(tb.seats, 2)) { si = 0; ti = (ti + 1) % tables.length; }
-          }
-          if (pos) list.push({ id, look: LOOKS[id], x: pos.x, y: pos.y, moving: false, phase: Math.random() * 10, act: L.act });
+          people.push({ id, spot: L.spot, act: L.act });
+        }
+        const pos = NightPlace.place(people, tables, State.level().stoves || 1);
+        for (const p of people) {
+          const e = pos.get(p);
+          if (e) list.push({ id: p.id, look: LOOKS[p.id], x: e.x, y: e.y, moving: false, phase: Math.random() * 10, act: p.act });
         }
         this.idleWorkers = list;
       } else if (Array.isArray(this.idleWorkers)) {

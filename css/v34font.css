@@ -1,0 +1,16 @@
+/* ============================================================
+   v34：像素字型「俐方體11號」（Cubic 11，ACh-K，授權見 fonts/Cubic_11-OFL.txt）
+   ============================================================ */
+@font-face {
+  font-family: "Cubic11";
+  src: url("../fonts/Cubic_11.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --font: "Cubic11", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif;
+  --serif: "Cubic11", "DFKai-SB", "BiauKai", "KaiTi", "Kaiti TC", "STKaiti", "Microsoft JhengHei", serif;
+}
+body { -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale; font-synthesis: none; }
+input, textarea, select { font-family: var(--font); }
+.tb-item { padding-left: 8px; padding-right: 8px; }
+@media (max-width: 480px) { .tab.locked { font-size: .9em; } }
