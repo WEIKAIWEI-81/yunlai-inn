@@ -194,7 +194,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const d = ARMORS[t];
         return `<div class="shop-item">${Armor.icon(d)}<div><b>防具・${d.name}</b>${Tier.badge(d.tier)}<small>${Armor.statText(d)}${Armor.owned(t) ? `・持有 ${Armor.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button></div>`;
       }).join('');
-      return h + `<h3>防具鋪<small>每個人可以穿一件：加防禦，出戰的人的減傷取平均</small></h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3 title="每人可穿一件：加防禦，出戰的人的減傷取平均">防具鋪</h3><div class="shop-list">${rows}</div>`;
     };
   }
 });

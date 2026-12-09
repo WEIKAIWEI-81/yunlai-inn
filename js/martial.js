@@ -303,7 +303,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const d = WEAPONS[w];
         return `<div class="shop-item">${Armory.icon(d)}<div><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
-      return h + `<h3>鐵匠鋪・兵器<small>每人可裝一件，加戰鬥能力${G.companions.tie ? '・姜鐵兒打的良品也擺出來了' : '・姜鐵兒在的話會多幾件良品'}</small></h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3 title="每人可裝一件，加戰鬥能力${G.companions.tie ? '' : '。姜鐵兒在的話會多幾件良品'}">鐵匠鋪・兵器</h3><div class="shop-list">${rows}</div>`;
     };
   }
 });

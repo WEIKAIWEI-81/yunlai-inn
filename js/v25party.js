@@ -191,7 +191,7 @@ const Delve = {
       }
     }
     const maps = (G.tmaps || []).map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
-    return `<h3>冒險隊 <small>白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫與經驗約是夜裡親自去的一半${max < 2 ? '' : '・可同時兩隊'}</small></h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
+    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫與經驗約是夜裡親自去的一半${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
   },
   openDraft(slot) {
     const t = Delve.today()[slot], areas = Delve.areas();
@@ -596,7 +596,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       if (Kid.here()) {
         const P = document.querySelector('#panel .night-panel');
         const h = P && [...P.querySelectorAll('h3')].find(x => x.textContent.indexOf('今晚的住客') === 0);
-        if (h && !P.querySelector('.lcard.kid')) h.insertAdjacentHTML('beforebegin', `<h3>稀客 <small>雙數月的初六才來</small></h3><div class="llist">${Kid.cardHTML()}</div>`);
+        if (h && !P.querySelector('.lcard.kid')) h.insertAdjacentHTML('beforebegin', `<h3 title="雙數月的初六才來">稀客</h3><div class="llist">${Kid.cardHTML()}</div>`);
       }
       return out;
     };

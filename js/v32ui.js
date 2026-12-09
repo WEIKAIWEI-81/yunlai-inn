@@ -231,8 +231,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           let hud = document.getElementById('ex-hud');
           if (!hud) { hud = document.createElement('div'); hud.id = 'ex-hud'; wrap.appendChild(hud); }
           const nodes = p.querySelector('.ex-nodes'), res = p.querySelector('.ex-res');
-          if (nodes || res) { hud.innerHTML = (nodes ? nodes.outerHTML : '') + (res ? res.outerHTML : ''); if (nodes) nodes.remove(); if (res) res.remove(); hud.hidden = false; }
-          else hud.hidden = true;
+          if (nodes) nodes.remove(); if (res) res.remove();   // v33：改畫在畫布左上角（Hud33）
+          hud.hidden = true;
         }
       } catch (e) { }
       return out;

@@ -422,12 +422,12 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const d = WEAPONS[w];
         return `<div class="shop-item">${Armory.icon(d)}<div><b>專屬兵器・${d.name}</b>${Tier.badge(d.tier)}<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span><small>${Armory.statText(d)}</small></div><button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < d.src.price ? 'disabled' : ''}>${d.src.price} 文</button></div>`;
       }).join('');
-      if (only) h += `<h3>鐵匠鋪・量身打造<small>姜鐵兒替夥伴打的專屬兵器，只有本人能用</small></h3><div class="shop-list">${only}</div>`;
+      if (only) h += `<h3 title="姜鐵兒替夥伴打的專屬兵器，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list">${only}</div>`;
       const rows = Gear.shopList().map(t => {
         const d = TRINKETS[t];
         return `<div class="shop-item">${Gear.icon(d)}<div><b>飾品・${d.name}</b>${Tier.badge(d.tier)}<small>${Gear.statText(d)}${Gear.owned(t) ? `・持有 ${Gear.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyTrinket" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
-      return h + `<h3>飾品攤<small>每個人可以戴一件：加戰鬥能力、真氣，有的能決定出手先後</small></h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3 title="每人可戴一件：加戰鬥能力、真氣，有的能決定出手先後">飾品攤</h3><div class="shop-list">${rows}</div>`;
     };
   }
   // 畫面重畫前：能力夾在個人上限內、把新到手的裝備亮出來

@@ -1,0 +1,48 @@
+/* ============================================================
+   v33：卡片排版第二輪（對齊的能力格、體力真氣並排、技能圖示、性別、睡覺時間）
+   ============================================================ */
+/* 能力格：字｜條｜數字，兩欄對齊 */
+.st33g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; margin: 1px 0 2px; }
+.st33 { display: grid; grid-template-columns: 2.3em minmax(16px, 1fr) 2.4em; align-items: center; gap: 4px; font-size: 12px; line-height: 1.5; min-width: 0; }
+.st33 > span:first-child { color: var(--ink2); white-space: nowrap; }
+.st33 .bar { width: auto; height: 6px; }
+.st33 b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.st33 b.g { color: var(--green); }
+.bar.biz33 i { background: var(--blue); }
+.bar.cb33 i { background: #c8582e; }
+.bar.qi33 i { background: #5a8ae0; }
+/* 體力｜真氣（夜晚多一列經驗） */
+.vit33 { display: grid; grid-template-columns: 2.3em minmax(24px, 1fr) auto 2.3em minmax(24px, 1fr) auto; align-items: center; gap: 2px 4px; font-size: 12px; margin: 2px 0; }
+.vit33 .bar { width: auto; height: 7px; }
+.vit33 b { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; min-width: 2.2em; text-align: right; }
+.vit33 b small { font-weight: normal; color: var(--ink2); }
+.vit33 .v33l { color: var(--ink2); white-space: nowrap; }
+/* 技能前的主動／被動圖示 */
+.sk33i { width: 14px; height: 14px; image-rendering: pixelated; flex-shrink: 0; }
+.c32-sk .c32-lock { margin-left: auto; }
+/* 性別 */
+.sex33 { font-style: normal; font-weight: bold; font-size: 12px; margin: 0 2px 0 1px; }
+.sex33.m { color: #3a6ac8; }
+.sex33.f { color: #d0508a; }
+/* 睡覺時間 */
+.zz33 { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
+.zz33.on { color: var(--blue); font-weight: bold; }
+.zz33 .zz33i { width: 14px; height: 14px; image-rendering: pixelated; }
+/* 窄的時候：能力格改一欄、體力真氣上下排 */
+@container (max-width: 300px) {
+  .st33g { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .vit33 { grid-template-columns: 2.3em minmax(24px, 1fr) auto; }
+}
+/* 圖鑑、手札、畫廊等入口按鈕一樣大 */
+.bx-entry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bx-entry .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+.outing-btns { display: grid; grid-template-columns: repeat(2, 7.4em); gap: 6px; }
+.outing-btns .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+.outing-btns .btn.primary { grid-column: 1 / -1; }
+/* 手機的提示泡泡 */
+#tip33 { position: fixed; z-index: 9999; max-width: min(280px, calc(100vw - 8px)); padding: 5px 8px; background: #2a1a14; color: #fff4dc; border: 2px solid var(--gold); font-size: 13px; line-height: 1.45; pointer-events: none; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+#tip33[hidden] { display: none; }
+@media (pointer: coarse) { [title] { -webkit-touch-callout: none; } }
+@media (max-width: 480px) { .tab.locked img.pxicon.emo { width: .85em; height: .85em; margin: 0; } .tab.locked { letter-spacing: -.5px; padding-left: 1px; padding-right: 1px; } }

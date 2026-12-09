@@ -256,7 +256,7 @@ const Ops = {
       return `<div class="shop-item potion-item">${UI.potionIcon(k)}<div><b>${p.qi ? '回氣' : '傷藥'}・${p.name}</b>${typeof Tier !== 'undefined' && Tier.potionBadge ? Tier.potionBadge(k) : ''}<small>${p.desc}・持有 ${have}</small></div>
         <span class="shop-buys">${[1, 3].map(n => `<button class="btn sm" data-act="buyPotion" data-id="${k}" data-n="${n}" ${G.money < p.price * n ? 'disabled' : ''}>${n > 1 ? `×${n}　` : ''}${p.price * n} 文</button>`).join('')}</span></div>`;
     }).join('');
-    return `<h3>藥鋪<small>夜探、比武時，體力或真氣低於設定比例會自動服用</small></h3><div class="shop-list">${rows}</div>`;
+    return `<h3 title="夜探、比武時，體力或真氣低於設定比例會自動服用">藥鋪</h3><div class="shop-list">${rows}</div>`;
   },
 
   // —— 客房小窗（需求 38） ——

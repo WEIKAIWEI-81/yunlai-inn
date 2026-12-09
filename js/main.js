@@ -58,7 +58,6 @@ const Game = {
         <button class="gpick ${g0 === 'm' ? 'on' : ''}" data-act="pickGender" data-g="m"><img class="pt" src="${portraitURL(PLAYER_LOOKS.m, 5)}" alt=""><span>男</span></button>
         <button class="gpick ${g0 === 'f' ? 'on' : ''}" data-act="pickGender" data-g="f"><img class="pt" src="${portraitURL(PLAYER_LOOKS.f, 5)}" alt=""><span>女</span></button>
       </div>
-      <p class="hint">性別只會改變外觀與部分對話，不影響可以和誰發展感情。</p>
       ${State.hasSave() ? '<p class="hint red">開始新遊戲會覆蓋原本的存檔。</p>' : ''}`,
       [{ text: '取消' }, { text: rec ? '下一步：查看繼承 ▶' : '開始！', cls: 'primary', keep: true, fn: () => UI.act('startNamed', {}) }]);
     UI._gender = g0;

@@ -1017,7 +1017,7 @@ const Explore = {
       const c = G.companions[id], lv = State.lv(id), need = State.lvNeed(lv);
       const active = r.battle && r.battle.actor === id;
       return `<div class="ex-pm ${active ? 'active' : ''}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
-        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${lv}</span>
+        <div><b>${U.esc(State.name(id))}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(id) : ''} <span class="lv">Lv ${lv}</span>
         <div class="sub">經驗 ${UI.bar(lv >= State.maxLv() ? 1 : c.exp, lv >= State.maxLv() ? 1 : need, 'gold')}</div>
         <div class="sub ex-qi" title="真氣：施放主動技能要耗真氣；普攻、每次探索行動會回一點">真氣 ${UI.bar(Explore.qiLeft(id, r), Explore.qiMax(id, r), 'qi')}<small>${Math.round(Explore.qiLeft(id, r))}/${Explore.qiMax(id, r)}</small></div>
         <div class="sub">${Skills.short(id)}</div></div></div>`;
@@ -1300,12 +1300,15 @@ const Explore = {
       }
     }
     if (Explore.drawFx) Explore.drawFx(g, t);   // v12：技能特效
-    // 綜合體力（左上）
+    // 綜合體力（左上）；v33：連同探索進度、此地資源一起畫
+    if (typeof Hud33 !== 'undefined') Hud33.draw(g, r, t);
+    else {
     const pw = 70, pct = Math.max(0, r.pool / r.pool0);
     g.fillStyle = '#1a1010'; g.fillRect(5, 5, pw + 2, 6);
     g.fillStyle = '#3a2020'; g.fillRect(6, 6, pw, 4);
     g.fillStyle = pct < 0.3 ? '#e04040' : '#60c050'; g.fillRect(6, 6, Math.round(pw * pct), 4);
     drawMiniText(g, Math.max(0, Math.round(r.pool)) + '', 6 + pw + 5, 5, '#f0f0e0');
+    }
     if (!r.area.town) drawMiniText(g, (r.fi + 1) + '', 310 - miniTextWidth((r.fi + 1) + ''), 5, '#f0d080');
     const hm = Explore.clock(r.slots).hm;
     if (!r.arena) drawMiniText(g, hm, 160 - Math.round(miniTextWidth(hm) / 2), 5, Explore.timeLeft() <= 2 ? '#ff8060' : '#e0e8ff');

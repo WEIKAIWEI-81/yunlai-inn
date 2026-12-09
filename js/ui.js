@@ -358,7 +358,7 @@ const UI = {
       <div class="mslots">${slots}</div>
       <p class="hint">挑選今天要賣的菜。</p>
       <div class="spec-line">掌勺拿手：${specLine}</div>
-      <h3>已會的菜譜 <small>（${allKnown.length}/${RECIPES.length}）點擊加入／移出菜單</small></h3>
+      <h3 title="點一下加入或移出菜單">已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
       <div class="fchips">${chips}</div>
       <div class="rgrid">${cards || '<p class="hint">這個分類還沒有會做的菜。</p>'}</div>`;
   },
@@ -406,7 +406,7 @@ const UI = {
       <p class="hint">有底色的是今日菜單用得到的食材。</p>`;
     html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
     const shopTools = (m.toolShop || []).filter(t => !G.tools.includes(t));
-    if (shopTools.length) html += `<h3>雜貨鋪・職業道具<small>裝備後可提升該職位的能力</small></h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;
+    if (shopTools.length) html += `<h3 title="裝備後可提升該職位的能力">雜貨鋪・職業道具</h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;
     if (m.shopScrolls && m.shopScrolls.length) {
       html += `<h3>書肆・菜譜</h3><div class="shop-list">${m.shopScrolls.filter(s => !G.recipes[s.rid]).map(s => UI.scrollItem(s, 'shop')).join('') || '<p class="hint">本月的菜譜都買過了。</p>'}</div>`;
     }
@@ -423,7 +423,6 @@ const UI = {
       m.tools.filter(t => !G.tools.includes(t)).forEach(t => html += UI.toolItem(t));
       html += '</div>';
     } else {
-      html += `<p class="hint">行商偶爾會來，賣些稀罕東西。</p>`;
     }
     return html;
   },
@@ -499,7 +498,7 @@ const UI = {
     return `<div class="staff-top"><span>${counts}</span><button class="btn sm" data-act="autoJobs">自動安排</button></div>
       ${Ops.boardHTML()}
       ${f2hint}${typeof Stage !== 'undefined' && /表演中/.test(Stage.hint()) ? Stage.hint() : ''}
-      <h3>職業道具 <small>裝備的道具對該職位所有人生效</small></h3>
+      <h3 title="裝備的道具對該職位所有人生效">職業道具</h3>
       <div class="equip">${equipRows}</div>
       <h3>夥計詳細</h3>
       <div class="clist">${cards}</div>`;
@@ -649,7 +648,7 @@ const UI = {
       ${UI.lastResearch ? `<div class="research-res">${UI.lastResearch}</div>` : ''}
       ${rumors}
       <div class="ingpick">${pick || '<small>沒有食材，先去採買吧。</small>'}</div>
-      <h3>菜譜圖鑑 <small>${Object.keys(G.recipes).length}/${RECIPES.length}・點一道菜看取得方式</small></h3>
+      <h3 title="點一道菜看取得方式">菜譜圖鑑 <small>${Object.keys(G.recipes).length}/${RECIPES.length}</small></h3>
       ${Cookbook.summaryHTML()}
       ${book}`;
   },
@@ -852,7 +851,7 @@ const UI = {
       const def = COMPANIONS[v.id], L = LEGENDS[v.id];
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
-        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b><small>${def.title}・${v.recall ? "不知為何，被什麼喚到了這裡" : v.rival ? "踢館輸給你們的對手，今晚上門來了" : "神祕的住客"}</small><div class="sub">${def.bio}</div></div>
+        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${def.title}・${v.recall ? "不知為何，被什麼喚到了這裡" : v.rival ? "踢館輸給你們的對手，今晚上門來了" : "神祕的住客"}</small><div class="sub">${def.bio}</div></div>
         <button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>
       </div>`;
     }).join('');
@@ -860,7 +859,7 @@ const UI = {
       <h3>夜晚・${State.dateStr()} <span class="ap">🕘 ${State.hm(State.nightNow())}　行動點 ${ap}</span></h3>
       ${State.nightOver() ? `<p class="hint red">${State.apWhy()}</p>` : ''}
       ${outing}
-      ${visitors ? `<h3>來訪的人 <small>邀請他們加入雲來客棧吧</small></h3><div class="llist">${visitors}</div>` : ''}
+      ${visitors ? `<h3>來訪的人</h3><div class="llist">${visitors}</div>` : ''}
       <h3>今晚的住客 <small>${G.lodgers.length ? G.lodgers.length + ' 組' : '沒有住客'}</small></h3>
       ${lodgers ? `<div class="llist">${lodgers}</div>` : '<p class="hint">今晚客房空著。</p>'}
       <h3>夥計</h3>
@@ -1115,7 +1114,7 @@ const UI = {
     const rels = State.joined().filter(id => id !== 'player').map(id => {
       const c = G.companions[id];
       const stage = c.bonds >= 4 ? (UI.relTag(id) || '<span class="rel conf">知己</span>') : `<small>羈絆 ${Math.min(3, c.bonds)}/3</small>`;
-      return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${UI.hearts(c.aff, c.affx || 0)}${stage}</div>`;
+      return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(id) : ''}${UI.hearts(c.aff, c.affx || 0)}${stage}</div>`;
     }).join('');
     const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
     return `<p class="hint">主線影響年底的結局；支線帶來夥伴、寶物與菜譜。</p>
