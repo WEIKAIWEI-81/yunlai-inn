@@ -67,8 +67,8 @@ const DUEL_POWER = {
   c2: 1.0, c3: 1.05, emperor: 1.38, sp: 1.1,
   // 二周目以後各月再乘的倍率（e＝年終御膳房）；有列的月份取代上面的 c2／c3，一周目不受影響
   ng: {
-    2: { 1: 3.25, 2: 1.75, 3: 1.19, 6: 0.91, 8: 0.96, 11: 0.89, e: 0.84 },
-    3: { 1: 3.4, 2: 1.81, 3: 1.23, 6: 0.98, 8: 1.04, 11: 0.92, e: 0.91 },
+    2: { 1: 3.25, 2: 1.75, 3: 1.19, 6: 0.91, 8: 0.96, 11: 0.89, 12: 0.84, e: 0.93 },   // 30m：十二月（季冬）補上周目倍率
+    3: { 1: 3.4, 2: 1.81, 3: 1.23, 6: 0.98, 8: 1.04, 11: 0.92, 12: 0.88, e: 0.97 },
   },
 };
 // 臨場道具：每道菜可以用一件（行商有賣；踢館、包場偶爾會送）
@@ -157,7 +157,7 @@ const Duel = {
     const fight = !this.sp && this.ch.fight && typeof Arena !== 'undefined';
     const pre = this.emperor ? EMPEROR.pre : !this.sp && m === 12 ? STORY.finalDuel : [];
     const lines = [...pre,
-      ['narr', '「砰！」客棧的門被一把推開——'],
+      ...(pre.length ? [] : [['narr', '「砰！」客棧的門被一把推開——']]),
       [{ name: this.ch.name, look: this.ch.look }, this.ch.intro],
       ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！這一回不比廚藝——【戰鬥系踢館】，要比的是拳腳功夫！` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
     ];
@@ -236,7 +236,7 @@ const Duel = {
   score(rid, chef, dm = this.dm, o = {}) {
     const r = RECIPE[rid], rec = G.recipes[rid] || { mastery: 0 }, c = G.companions[chef];
     const tb = State.toolBonus();
-    const cook = c.attr.cook + ((tb.attr && tb.attr.cook) || 0) + (o.kit === 'tonic' ? 12 : 0);
+    const cook = State.effAttr(chef, 'cook').cook + (o.kit === 'tonic' ? 12 : 0);   // 30m：含等級、技能、專屬道具與廚具
     const need = 18 + (r.diff || r.tier) * 12;   // 這道菜要的手藝（v13 看難易度）：難度一 30、難度五 78
     const P = [];
     P.push(['品級', r.tier * 14]);

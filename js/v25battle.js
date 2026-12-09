@@ -59,7 +59,7 @@ Object.assign(Explore, {
   qiCost(s) {
     if (!s || s.kind === 'passive') return 0;
     if (typeof Qi !== 'undefined' && Qi.cost) { const v = Qi.cost(s); if (v != null && v >= 0) return Math.round(v); }
-    return s.qi != null ? s.qi : Math.round(5 + (s.cost || 0) * 1.5);
+    return typeof s.qi === 'number' ? s.qi : Math.round(5 + (s.cost || 0) * 1.5);
   },
   // id 為 null＝全隊；回傳實際增減的量（全隊時是總和）
   qiAdd(id, n, r = Explore.run) {

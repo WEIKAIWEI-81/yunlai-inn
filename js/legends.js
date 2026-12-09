@@ -471,9 +471,9 @@ Object.assign(CHAR_SKILLS, {
   ] },
   lubu: { school: 'biz', max: 4, skills: [
     { name: '人中呂布', kind: 'passive', lv: 1, biz: { job: 'waiter', attr: { speed: 15, str: 10 } }, desc: '跑堂時身法 +15、體魄 +10' },
-    { name: '方天畫戟', kind: 'active', rk: 'aff', req: SKQ.aff('lubu', 25), reqText: '呂布好感 25（願意在你面前拿起畫戟）', type: 'atk', mul: 2.6, duelMul: 1.5, cost: 12, vfx: 'halberd', desc: '攻擊 ×2.6；單挑天下無雙，比武時再 ×1.5' },
+    { name: '方天畫戟', kind: 'active', rk: 'aff', req: SKQ.aff('lubu', 25), reqText: '呂布好感 25（願意在你面前拿起畫戟）', type: 'atk', mul: 2.6, duelMul: 1.5, cost: 12, qi: 20, vfx: 'halberd', desc: '攻擊 ×2.6；單挑天下無雙，比武時再 ×1.5' },
     { name: '天下無雙', kind: 'passive', rk: 'duel', req: SKQ.arena(4), reqText: () => `比武（戰鬥系踢館）勝 4 場（${Math.min(4, Skills.arenaWins())}/4）`, fx: { duelDmg: 1.2, duelWard: 0.9 }, desc: '比武時全隊傷害 +20%、受到的傷害 -10%' },
-    { name: '轅門射戟', kind: 'active', rk: 'aff', req: SKQ.bond('lubu', 1), reqText: '呂布好感 30 的羈絆事件（講起轅門射戟的往事）', type: 'atk', mul: 4.6, sure: true, pierce: true, shatter: true, duelMul: 1.2, cost: 15, vfx: 'halberd', desc: '單體攻擊最強的一擊：一百五十步外一箭正中戟尖，攻擊 ×4.6、必中、無視防禦；只打一個敵人，還能射碎「鏡壁」（這回合和下回合群體攻擊也打得到）' },
+    { name: '轅門射戟', kind: 'active', rk: 'aff', req: SKQ.bond('lubu', 1), reqText: '呂布好感 30 的羈絆事件（講起轅門射戟的往事）', type: 'atk', mul: 4.6, sure: true, pierce: true, shatter: true, duelMul: 1.2, cost: 15, qi: 28, vfx: 'halberd', desc: '單體攻擊最強的一擊：一百五十步外一箭正中戟尖，攻擊 ×4.6、必中、無視防禦；只打一個敵人，還能射碎「鏡壁」（這回合和下回合群體攻擊也打得到）' },
   ] },
   yaoguang: { school: 'fight', skills: [
     { name: '七星劍陣', kind: 'active', lv: 1, type: 'mag', mul: 2.6, cost: 8, vfx: 'stars', desc: '術法 ×2.6' },

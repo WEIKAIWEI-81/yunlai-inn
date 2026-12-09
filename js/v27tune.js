@@ -15,5 +15,9 @@ const TUNE27 = {
 };
 (function () {
   for (const k in ENEMIES) { const e = ENEMIES[k]; if (e && e.L && !e.c3 && !e._L27) { e._L27 = e.L; e.L = TUNE27.map(e.L); } }
-  for (const k in DUNGEONS) for (const f of (DUNGEONS[k].floors || [])) if (f.lv && !f.c3 && !f._lv27) { f._lv27 = f.lv; f.lv = TUNE27.map(f.lv); }
+  for (const k in DUNGEONS) for (const f of (DUNGEONS[k].floors || [])) if (f.lv && !f.c3 && !f._lv27) {
+    f._lv27 = f.lv; f.lv = TUNE27.map(f.lv);
+    // 30m：樓層裡指定等級的怪（['id', 等級]）也跟著樓層挪，保持原本和樓層的差距
+    f.enemies = (f.enemies || []).map(e => Array.isArray(e) ? [e[0], Math.max(1, f.lv + (e[1] - f._lv27))].concat(e.slice(2)) : e);
+  }
 })();

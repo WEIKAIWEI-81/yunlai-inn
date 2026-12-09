@@ -583,7 +583,7 @@ Object.assign(EX_EVENTS, {
   if (typeof ENDINGS !== 'undefined') {
     const cat = END_CATS.find(c => c.id === 'main'); if (cat) cat.sub = '四條主線的結果，與臘月初八的抉擇';
     const E = ENDING;
-    if (E.true) { E.true.desc = '真結局。四條主線都有了交代，名聲傳遍一方。'; E.true.hint = '四條主線都完成，名聲達到 2500';
+    if (E.true) { E.true.desc = '圓滿結局。四條主線都有了交代，名聲傳遍一方。'; E.true.hint = '四條主線都完成，名聲達到 2500';
       E.true.lines = () => [['uncle', '井還在，燈還亮，該來的人都來過了……這一年，你做的比我這輩子做的還多。'], ['uncle', '「客似雲來」——這塊匾，從今以後，名副其實了。'], ['narr', '那一夜，雲來客棧的燈火亮到很晚很晚。']]; }
     if (E.three) { E.three.name = '諸事已了'; E.three.desc = '四件大事都有了交代，只差名聲還沒傳開。'; E.three.hint = '四條主線都完成，但名聲不到 2500'; E.three.cond = (c) => c.done === SAGA_IDS.length && !c.trueEnd;
       E.three.lines = () => [['uncle', '地脈、天門、那兩家的約、還有師父留下的話……四件大事，你全都接住了。'], ['uncle', '只是客棧的名聲，還差那麼一點點。'], ['uncle', '不要緊。事情辦對了，客人自然會來。'], ['narr', '叔父拍了拍那塊舊招牌，笑得像是自己撿到了寶。']]; }

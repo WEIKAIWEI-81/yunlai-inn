@@ -136,7 +136,7 @@ const Qi = {
   // 一招要耗多少真氣：技能可用 s.qi 指定；否則照原本的體力消耗換算
   cost(s) {
     if (!s) return 0;
-    if (s.qi != null) return s.qi;
+    if (typeof s.qi === 'number') return s.qi;   // qi: true 是「劍氣必中」的旗標，不是消耗
     if (s.kind && s.kind !== 'active') return 0;
     return Math.max(8, Math.min(40, Math.round((s.cost != null ? s.cost : 5) * 2.5)));
   },
@@ -147,7 +147,7 @@ const Qi = {
 Object.assign(POTIONS, {
   qipill:   { name: '回氣丹',   qi: 40,  price: 60,  tier: 1, desc: '一人真氣 +40' },
   qidew:    { name: '凝露',     qi: 100, price: 170, tier: 2, desc: '一人真氣 +100' },
-  qielixir: { name: '太清玉液', qi: 999, price: 0,   tier: 4, desc: '全隊真氣全滿（買不到，只能在探索中找到）', all: true },
+  qielixir: { name: '太清玉液', qi: 999, price: 0,   tier: 4, desc: '全隊真氣全滿（買不到；二周目起打倒頭目偶爾掉落）', all: true },
 });
 for (const k of ['qipill', 'qidew', 'qielixir']) if (!POTION_ORDER.includes(k)) POTION_ORDER.push(k);
 

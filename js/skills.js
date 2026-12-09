@@ -51,7 +51,7 @@ const CHAR_SKILLS = {
     { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復體力 3' },
   ] },
   shan: { school: 'fight', skills: [
-    { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -75%，並反擊' },
+    { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },
     { name: '腳力', kind: 'passive', lv: 22, rk: 'lv', fx: { moveLess: 0.85 }, desc: '移動消耗體力 -15%' },
     { name: '崩山拳', kind: 'active', type: 'atk', mul: 1.7, duelMul: 1.6, cost: 6, vfx: 'fist', rk: 'duel', req: SKQ.arena(2), reqText: () => `比武（戰鬥系踢館）勝 2 場（${Math.min(2, Skills.arenaWins())}/2）`, desc: '攻擊 ×1.7；擂台上的老把式，比武時再 ×1.6' },
   ] },
@@ -98,7 +98,7 @@ const QING_GIFT_SKILL = { name: '青嵐劍訣', kind: 'active', lv: 1, type: 'at
 // req：額外學習條件（沒有就只看等級）｜reqText：條件說明
 const PLAYER_SKILLS = {
   camp:    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復體力（每場一次）' },
-  wokguard:{ name: '鐵鍋護身', kind: 'active', lv: 16, type: 'guard', cost: 4, vfx: 'wok', desc: '敵人蓄力時舉起大鐵鍋：受到傷害 -75%，並反擊' },
+  wokguard:{ name: '鐵鍋護身', kind: 'active', lv: 16, type: 'guard', cost: 4, vfx: 'wok', desc: '敵人蓄力時舉起大鐵鍋：受到傷害 -55%（堅守時 -60%），並反擊' },
   qinglan: { ...QING_GIFT_SKILL, req: () => !!(G.dungeon.flags.qingSkill || (G.companions.qing && G.companions.qing.bonds >= 3)), reqText: '蘇嵐傳授（離開時留下劍訣，或留下且羈絆達 3）' },
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
   hammer:  { name: '開山錘', kind: 'active', lv: 27, type: 'atk', mul: 1.5, broken: true, cost: 6, vfx: 'hammer', req: () => !!(G.companions.tie && G.companions.tie.bonds >= 1), reqText: '姜鐵兒羈絆 1（她幫你打一把錘子）', desc: '攻擊 ×1.5，擊碎敵人的防禦' },
@@ -211,6 +211,7 @@ const Skills = {
       if (!s.fx || s.fx[key] == null) continue;
       const x = s.fx[key];
       if (typeof x === 'boolean') v = v || x;
+      else if (typeof x === 'object' && key === 'ward') { v = v || {}; for (const t in x) v[t] = Math.max(0.55, (v[t] == null ? 1 : v[t]) * x[t]); }   // 30m：減傷相乘（最多 -45%）
       else if (typeof x === 'object') { v = v || {}; for (const t in x) v[t] = Math.min(v[t] == null ? 1 : v[t], x[t]); }
       else if (key === 'ambush' || key === 'moveLess' || key === 'duelWard') v = Math.min(v == null ? 1 : v, x);
       else if (key === 'crit' || key === 'snack') v = (v || 0) + x;

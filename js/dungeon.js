@@ -10,7 +10,7 @@ const EX_ROLES = {
   qing:   { skill: { name: '青嵐劍訣', type: 'atk', mul: 1.8, crit: true, cost: 6, desc: '攻擊 ×1.8，必定會心' }, passive: '警覺：遭到埋伏的機率減半', tags: ['agile'] },
   mo:     { skill: { name: '符墨', type: 'mag', mul: 2, vs: { undead: 1.5, spirit: 1.5 }, cost: 6, desc: '術法 ×2，對殭屍鬼魂再 ×1.5' }, passive: '博聞強記：經驗 +15%', tags: ['scholar'] },
   miao:   { skill: { name: '藤蔓纏繞', type: 'mag', mul: 1.2, stun: true, cost: 5, desc: '術法 ×1.2，敵人下回合無法行動' }, passive: '草木知音：採集食材更多', tags: ['herb'] },
-  shan:   { skill: { name: '金鐘罩', type: 'guard', cost: 4, desc: '本回合受到傷害 -75%，並反擊' }, passive: '腳力：移動消耗體力 -15%', tags: ['strong'] },
+  shan:   { skill: { name: '金鐘罩', type: 'guard', cost: 4, desc: '本回合受到傷害 -55%（堅守時 -60%），並反擊' }, passive: '腳力：移動消耗體力 -15%', tags: ['strong'] },
   jiu:    { skill: { name: '狐火', type: 'mag', mul: 2.6, cost: 8, desc: '術法 ×2.6' }, passive: '狐仙之眼：找到寶物的機率 ×1.5', tags: ['spirit'] },
   tie:    { skill: { name: '破甲錘', type: 'atk', mul: 1.4, broken: true, cost: 6, desc: '攻擊 ×1.4，擊碎敵人的防禦' }, passive: '礦脈直覺：石材 ×1.5', tags: ['strong', 'smith'] },
   xuan:   { skill: { name: '五雷正法', type: 'mag', mul: 2, vs: { undead: 2, spirit: 2 }, cost: 7, desc: '術法 ×2，對殭屍鬼魂再 ×2' }, passive: '鎮邪：受到妖邪的傷害 -20%', tags: ['exorcist'] },
@@ -277,7 +277,7 @@ const EX_EVENTS = {
     title: '守墓人', text: '墓園門口的小屋裡住著一位駝背的老守墓人，正就著油燈補衣服。',
     choices: [
       { text: '聽他講古', fn: () => { x.exp(12); x.flag('keeperTold', true); return U.pick([
-        '「墓園深處有塊無字碑，識字的人才看得出門道。」', '「亂葬崗那頭，前陣子有個小道士進去捉妖，到現在還沒出來……」',
+        '「墓園深處有塊無字碑，識字的人才看得出門道。」', '「亂葬崗那頭，前陣子有個{小道姑|小道士}進去捉妖，到現在還沒出來……」',
         '「將軍陵的石門有封印。蠻力、法術、學問……總有一樣能打開它。」', '「殭屍王啊……那是前朝的鎮北將軍，戰死後怨氣不散。要打它，得養足精神，還得懂得防它那一下重擊。」',
         '「幽林裡那棵老槐樹下，常有個穿嫁衣的姑娘在哭。可憐啊，她等的人沒回來。」', '「將軍的親兵就葬在墓園深處和亂葬崗一帶，聽說有人把將軍的家書一起埋了……」']) + '（經驗 +12）'; } },
       { text: '買他的護身符（-50 文）', req: () => x.G.money >= 50, reqText: '銀兩不足',
@@ -303,10 +303,10 @@ const EX_EVENTS = {
       { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `摸了半天，竟真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '摸了半天什麼也沒有，還被石頭刮破了手。（體力 -5）'; } },
     ] }) },
   g_xuan: { cond: (x) => !x.G.companions.xuan, make: (x) => ({
-    title: '被困的小道士', text: '亂葬崗中央，一個小道士站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外，殭屍一層又一層地圍著他……',
+    title: '被困的{小道姑|小道士}', text: '亂葬崗中央，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外，殭屍一層又一層地圍著{她|他}……',
     choices: [
-      { text: '殺進去救人！', fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「小道士，撐住！」'; } },
-      { text: '先撤退，養足精神再來', fn: () => '小道士絕望地看著你們離開……希望他撐得到你們回來。' },
+      { text: '殺進去救人！', fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「{小道姑|小道士}，撐住！」'; } },
+      { text: '先撤退，養足精神再來', fn: () => '{小道姑|小道士}絕望地看著你們離開……希望{她|他}撐得到你們回來。' },
     ] }) },
   g_gate: { cond: (x) => !x.flag('tombGate'), make: (x) => ({
     title: '封印石門', text: '一扇巨大的石門擋住了去路，門上貼滿褪色的符紙，正中刻著一行字：「非勇、非智、非法，不得入。」',
@@ -513,7 +513,7 @@ const EX_EVENTS = {
       { text: '動手搬石頭（體力 -20）', fn: () => { x.stamina(-20); x.rep(8); return '搬了大半個時辰，總算把人救出來了。（名聲 +8）'; } },
     ] }) },
   c_qing_sword: { with: ['qing'], floors: ['g4', 'g5'], weight: 2.5, once: true, make: (x) => ({
-    title: '劍塚', text: '亂石間插著無數斷劍。一縷劍意忽然鎖定了蘇嵐——「拔劍。」',
+    title: '劍冢', text: '亂石間插著無數斷劍。一縷劍意忽然鎖定了蘇嵐——「拔劍。」',
     choices: [
       { text: '讓蘇嵐應戰', fn: () => { x.fight(['boneknight', 42], { elite: true, after: 'qing_sword' }); return '「青嵐劍派蘇嵐，請賜教！」'; } },
       { text: '拉著蘇嵐離開', fn: () => '蘇嵐回頭望了好幾眼。' },

@@ -768,7 +768,7 @@ const State = {
     if (!crop.fixed) {
       if (farmers.some(id => State.effAttr(id, 'farm').str >= 40)) n += 1;
       n += State.activeJobTools('farm').yield;
-      n += Math.floor(farmers.reduce((s, id) => s + Skills.bizVal(id, 'yield') + (p.crop === 'tea' ? Skills.bizVal(id, 'tea') : 0), 0));
+      { const y = farmers.reduce((s, id) => s + Skills.bizVal(id, 'yield') + (p.crop === 'tea' ? Skills.bizVal(id, 'tea') : 0), 0); n += Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); }   // 30m：小數部分照機率多收一份（技能升級才有感）
     }
     G.stock[crop.item] = (G.stock[crop.item] || 0) + n;
     State.addFresh(crop.item, n);

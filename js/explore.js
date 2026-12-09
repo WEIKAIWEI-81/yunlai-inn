@@ -784,6 +784,7 @@ const Explore = {
     { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.end) MX.end(b, stunned); }   // v15：新頭目特性的回合結束
     b.holy = false;
     b.round++;
+    if (typeof Qi !== 'undefined' && Qi.regen && Explore.qiAdd) for (const id of r.party) { const q = Qi.regen(id); if (q) Explore.qiAdd(id, q, r); }   // 飾品：每回合回氣
     for (const x of [b, ...(b.adds || [])]) if (x.shattered && x.hp > 0 && b.round === x.shattered + 1) Explore.log(`${x.name}身上的碎鏡又慢慢拼了回去——鏡壁恢復了。`, 'dim');   // v16
     if (b.mech === 'tide' && b.round % 2 === 0) Explore.log(Explore.tideHigh(b) ? `潮水漲了上來——${b.name}身前築起水幕，刀劍難傷！` : `潮水退去——${b.name}周身升起霞霧，術法難傷！`, 'boss');
     if (b.round > 30) {
@@ -869,6 +870,11 @@ const Explore = {
     if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
     if (b.tags.includes('stone') && Math.random() < 0.5) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06)) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
+    if (!r.arena && typeof POTIONS !== 'undefined' && POTIONS.qipill) {   // 30m：回氣藥也會掉（精英、頭目；二周目起的頭目偶爾掉太清玉液）
+      const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
+      const k = b.boss && ng && Math.random() < 0.25 ? 'qielixir' : (b.boss || (b.elite && Math.random() < 0.15)) ? (ng && Math.random() < 0.5 ? 'qidew' : 'qipill') : null;
+      if (k) { Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
+    }
     if (typeof FARM !== 'undefined' && b.elite && !b.boss && !r.arena && typeof Cycle !== 'undefined' && Cycle.ng() && Math.random() < (r.areaId === 'jing' ? FARM.seedDrop.jing : FARM.seedDrop.elite)) { State.giveSeed('huiguang', 1); r.gain.seeds = (r.gain.seeds || 0) + 1; got.push(`${FARM.seedName.huiguang}×1`); dk.push('seed'); }   // v19：二周目精英掉迴光果種子
     if (typeof Warp !== 'undefined' && !r.arena && Math.random() < (b.boss ? WARP.drop.boss : b.elite ? WARP.drop.elite : WARP.drop.normal)) { Warp.give(1); r.gain.warp = (r.gain.warp || 0) + 1; got.push(`${WARP.name}×1`); dk.push('warp'); }   // v17
     if (typeof Soul !== 'undefined') { const n = Soul.drop(b); if (n) got.push(`魄 +${n}`); }   // v20

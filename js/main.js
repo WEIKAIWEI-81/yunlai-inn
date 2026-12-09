@@ -291,7 +291,7 @@ const Game = {
     const MR = Story.mainResults();
     const SG = typeof Saga !== 'undefined';   // v25：主線改成四條（v25saga.js），舊三條是支線
     const done = SG ? Saga.done(MR) : Object.values(MR).filter(r => r !== 'fail').length;
-    if (MR.m3 === 'fail') lines.push(['uncle', '玄尾的封印，我和食仙總算補上了……咳，只是這把老骨頭，差點就交代在青丘了。']);
+    if (MR.m3 === 'fail') lines.push(['uncle', '玄尾的封印，我總算補上了——食仙老友只能在雲上看著，天規在那裡，一根手指都動不得。……咳，這把老骨頭，差點就交代在青丘了。']);
     else lines.push(['uncle', '回來的路上經過青丘，祭壇上的妖氣竟然散了……是你們做的？哈哈，那我這一年，是白擔心了！']);
     if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', '是我親手了結的。……二十年前你救了我，這次換我了。']);
     if (G.companions.jiu && G.companions.jiu.aff >= 60) {
@@ -339,7 +339,7 @@ const Game = {
       <div class="title-box wide">
         <div class="end-rank">客棧評價 <span class="stars">${Chronicle.starStr(EV.rank.stars)}</span></div>
         <div class="title-logo">${EV.rank.name}</div>
-        <div class="end-story">${trueEnd ? '✦ 真結局・客似雲來 ✦' : `故事結局：四條主線完成 ${typeof Saga !== 'undefined' ? Saga.done(MR) : 0}/4`}</div>
+        <div class="end-story">${trueEnd ? '✦ 圓滿結局・客似雲來 ✦' : `故事結局：四條主線完成 ${typeof Saga !== 'undefined' ? Saga.done(MR) : 0}/4`}</div>
         ${Chronicle.ranksHTML(EV)}
         ${typeof Endings !== 'undefined' ? Endings.endHTML(END) : ''}
         <div class="stats">包場成功 ${EV.st.banquet} 次・踢館守住 ${EV.st.duels}/12<br>最終名聲 ${G.rep}（${State.repTitle()}）・持有 ${G.money.toLocaleString()} 文・客棧 ${State.level().name}<br>

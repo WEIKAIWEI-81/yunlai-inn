@@ -376,7 +376,7 @@ const COMPANIONS = {
   },
   jiu: {
     name: '胡九娘', title: '狐仙', lv: 37, attr: { cook: 40, speed: 40, charm: 72, str: 20 }, salary: 150, likes: ['甜', '補'], spec: { cu: ['仙膳'], cat: ['點心'] },
-    bio: '來歷神秘的美艷女子，自稱是遊山玩水的狐仙，對人間的熱鬧情有獨鍾。',
+    bio: '來歷神祕的美艷女子，自稱是遊山玩水的狐仙，對人間的熱鬧情有獨鍾。',
     chat: ['人間的煙火氣，比仙山上的雲霧香多了。', '小掌櫃，你皺眉的樣子，跟某個人好像。', '那桌客人？我只是對他笑了一下而已。', '五百年了，月亮還是那個月亮。', '給我一壺好酒，我替你招來滿堂客。'],
   },
   tie: {
@@ -599,7 +599,7 @@ const BUSINESS_EVENTS = [
   {
     id: 'critic', weight: 1, cond: (ctx) => ctx.G.rep >= 100,
     make: (ctx) => ({
-      title: '神秘客人', text: '櫃檯低聲提醒：「掌櫃的，聽說今天有位美食家微服出巡，可能會來咱們店裡……」',
+      title: '神祕客人', text: '櫃檯低聲提醒：「掌櫃的，聽說今天有位美食家微服出巡，可能會來咱們店裡……」',
       choices: [{ text: '大家打起精神！', fn: () => { ctx.spawnCritic(); return '美食家的評價影響很大，可要好好招待。'; } }],
     }),
   },
@@ -917,7 +917,7 @@ const NIGHT_EVENTS = [
       { text: '當作沒看見', fn: () => '多一事不如少一事……' },
     ] }) },
   { id: 'curiostall', spots: ['market'], weight: 2, make: (x) => ({
-    title: '古董攤', text: '一個賊眉鼠眼的攤主神秘兮兮地拿出一只古瓶：「祖傳寶貝，只要 120 文！」',
+    title: '古董攤', text: '一個賊眉鼠眼的攤主神祕兮兮地拿出一只古瓶：「祖傳寶貝，只要 120 文！」',
     choices: [
       { text: '買下（-120 文）', req: () => x.G.money >= 120, reqText: '銀兩不足',
         fn: () => { x.money(-120); if (Math.random() < 0.6) return `回去請白墨鑑定，竟是真貨！（獲得「${x.curio()}」）`; return '回去一看，瓶底印著「桃溪窯，去年製」……被騙了。'; } },
@@ -1125,7 +1125,7 @@ const LODGER_EVENTS = [
     };
   } },
   { id: 'ghoststory', types: null, weight: 1, cond: (x) => !x.G.flags.ruinsHint, make: (x) => ({
-    title: '古墓傳說', text: `${x.l.name}神秘兮兮地說起鎮外荒山古墓的傳說：據說墓裡埋著前朝將軍的寶物，夜裡還有人看見鬼火……`,
+    title: '古墓傳說', text: `${x.l.name}神祕兮兮地說起鎮外荒山古墓的傳說：據說墓裡埋著前朝將軍的寶物，夜裡還有人看見鬼火……`,
     choices: [
       { text: '聽得津津有味', fn: () => { x.G.flags.ruinsHint = true; x.sat(5); return '（夜間探索時，可以前往「荒山古墓」探險了）'; } },
     ] }) },
