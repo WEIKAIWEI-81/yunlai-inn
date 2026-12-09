@@ -86,6 +86,7 @@ Object.assign(EPI_TIERS, {
 });
 
 // ---------- 上門（第一次：踢館贏了的那天晚上；之後的周目：自己找來） ----------
+const RIVAL29_AFF = 90;   // v30：上一輪好感到這個數字，勁敵下一輪才會自己回來
 const RIVAL29_RECALL = {
   tiangu: [['narr', '夜裡有人敲門。門外站著一個提著銅鍋的姑娘，一臉茫然。'], ['tiangu', '那個……我本來是要去渡口開鋪子的。走著走著，腳就自己拐到這裡來了。'], ['tiangu', '奇怪，我明明沒來過這間客棧，卻知道灶房在左邊、糖罐放在第二層。'], ['tiangu', '少掌櫃，我們……是不是在哪裡見過？我一看到你，就想張嘴喊你吃糖。'], ['player', '……歡迎回來。'], ['tiangu', '回來？嘻嘻，這兩個字聽起來好順耳。那我就不客氣了！'], ['narr', '甜姑又一次留在了雲來客棧——這一回，沒有誰輸給誰。']],
   hailao: [['narr', '半夜，門板被人敲得震天響。門一開，一個大漢抱著一罈海酒站在那裡，自己也愣住了。'], ['hailao', '怪了。老子的船明明往南開，一覺醒來，人卻站在這座山腳下。'], ['hailao', '像是有人在喊我。不是喊名字——是喊「開飯了」。'], ['hailao', '少掌櫃，我沒見過你。可是不知道為什麼，我這雙拳頭一點都不想跟你打。'], ['player', '那就進來喝酒吧。'], ['hailao', '哈哈哈！這句話我好像等了很久！船讓大副開走了，老子不走了！'], ['narr', '海老大又一次留了下來。他說不出為什麼，只說這裡的床，晃得剛剛好。']],
@@ -249,12 +250,14 @@ const RIVAL29_SUBS = {
 
 const Rival29 = {
   n() { try { return typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : ((G && G.cycle) || 1); } catch (e) { return 1; } },
-  // 以前的周目加入過
+  // 以前的周目加入過，而且上一輪結束時好感夠高
   met(id) {
     try {
       if (typeof G === 'undefined' || !G || Rival29.n() < 2) return false;
       const C = (typeof Cycle !== 'undefined' && Cycle.carry && Cycle.carry()) || {};
-      return (C.met || []).includes(id) || (C.rivalEver || []).includes(id);
+      // v30：上一輪結束時好感要有 90 以上才會自己回來；否則照舊當對手
+      const ever = (C.met || []).includes(id) || (C.rivalEver || []).includes(id);
+      return ever && ((C.rivalAff || {})[id] || 0) >= RIVAL29_AFF;
     } catch (e) { return false; }
   },
   // 這個月的踢館換人了嗎
@@ -339,6 +342,9 @@ const Rival29 = {
       if (r && r.carry) {
         const C0 = (Cycle.carry && Cycle.carry()) || {};
         r.carry.rivalEver = [...new Set([...(C0.rivalEver || []), ...RIVAL_IDS.filter(id => G.companions[id])])];
+        // v30：記下這一輪結束時的好感（這一輪沒加入的，沿用之前的紀錄）
+        r.carry.rivalAff = Object.assign({}, C0.rivalAff || {});
+        for (const id of RIVAL_IDS) if (G.companions[id]) r.carry.rivalAff[id] = Math.round(G.companions[id].aff || 0);
         try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
       return r;
@@ -347,6 +353,7 @@ const Rival29 = {
     Cycle.apply = function (g, rec) {
       const out = ap0.apply(this, arguments);
       if (g && g.ngCarry) g.ngCarry.rivalEver = [...((rec && rec.carry && rec.carry.rivalEver) || [])];
+      if (g && g.ngCarry) g.ngCarry.rivalAff = Object.assign({}, (rec && rec.carry && rec.carry.rivalAff) || {});
       if (g) { g.rivalRecall = {}; g.rivalRecalled = {}; }
       return out;
     };
