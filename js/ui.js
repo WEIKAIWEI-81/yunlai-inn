@@ -322,7 +322,7 @@ const UI = {
     const empty = G.menu.filter(id => State.servings(id) === 0).map(id => RECIPE[id].name);
     if (empty.length) warn.push(`⚠ 食材不足：${empty.join('、')}`);
     if (State.isDuelDay()) warn.push(typeof Arena !== 'undefined' && Arena.is() ? '⚔ 今天似乎會有人來踢館……聽說是來比武的，留幾個能打的在家吧（出外採集的夥伴無法上場）。' : '⚔ 今天似乎會有人來踢館……');
-    if (typeof Hearts !== 'undefined' && Hearts.duelToday()) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
+    if (typeof Hearts !== 'undefined' && (Hearts.yaoToday || Hearts.duelToday).call(Hearts)) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
     if (typeof Banquet !== 'undefined') warn.push(...Banquet.prepNotes());
     const dueDuel = G.duelDays[State.month()];
     const rs = State.roomStatus();

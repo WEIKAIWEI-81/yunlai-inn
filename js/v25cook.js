@@ -266,6 +266,7 @@ STORY_DAYS.push({
   Duel.finishSpecial = function (won) { if (this.sp === QIWEI) return Wanderer.finish(won); return fs0 ? fs0.apply(this, arguments) : undefined; };
   // 開店前的特別挑戰：天璇之後接晏七味
   if (typeof Hearts !== 'undefined') {
+    if (!Hearts.yaoToday) Hearts.yaoToday = Hearts.duelToday;   // 只看天璇（準備畫面的提醒用）
     const dt0 = Hearts.duelToday, d0 = Hearts.duel;
     Hearts.duelToday = function () { return dt0.apply(this, arguments) || Wanderer.today(); };
     Hearts.duel = function (next) {
