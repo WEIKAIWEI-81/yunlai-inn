@@ -157,7 +157,7 @@ const ARENA_RIVAL = {
     },
     // 同伴的敵人定義（暫時登記在 ENEMIES，打完移除）
     pDef(m, p) {
-      return { name: p.name, look: ARENA_LOOKS[p.key], L: Math.max(1, Arena.lv(m) + (p.dL || 0)), tags: ['human'], arena: true, spd: p.spd || 1, mirror: !!p.mirror, pal: {} };
+      return { name: p.name, look: p.look || ARENA_LOOKS[p.key], L: Math.max(1, Arena.lv(m) + (p.dL || 0)), tags: ['human'], arena: true, spd: p.spd || 1, mirror: !!p.mirror, pal: {} };
     },
     mkPartner(m, p, i, party) {
       const key = pKey(m, i), d = Arena.pDef(m, p);
@@ -210,7 +210,7 @@ const ARENA_RIVAL = {
       const foes = foe(ch.look, ch.name, ch.title, L, f.mi.name, f.mi.tip, true) + ps.map(p => {
         const base = p.spec ? p.spec : p, k = base.key; if (seenP[k]) return ''; seenP[k] = 1;
         const cnt = ps.filter(x => x.key === k).length;
-        return foe(ARENA_LOOKS[k], (ARENA_TEAMS[m].find(x => x.key === k) || p).name + (cnt > 1 ? ` ×${cnt}` : ''), p.title, Math.max(1, L + (p.dL || 0)), Arena.fxText(p), p.tip, false);
+        return foe(base.look || ARENA_LOOKS[k], (cnt > 1 ? String(base.name || p.name).replace(/[甲乙丙]$/, '') : (base.name || p.name)) + (cnt > 1 ? ` ×${cnt}` : ''), base.title || p.title, Math.max(1, L + (p.dL || 0)), Arena.fxText(p), p.tip, false);
       }).join('');
       const need = Math.min(n, Arena.pool().length), ok = sel.length === need;
       UI.modal(`<div class="duel arena-pick">

@@ -162,7 +162,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   UI.act = function (a, ds, el) {
     if (a !== 'skUp') return baseAct.apply(this, arguments);
     const L = Soul.up(ds.id, ds.name);
-    if (!L) { UI.toast && UI.toast('魄不夠，或還沒學會這個技能'); return; }
+    if (!L) { UI.toast && UI.toast('魄或銀兩不夠，或還沒學會這個技能'); return; }
     UI.toast && UI.toast(`✨ ${State.name(ds.id)}的「${ds.name}」練到 Lv${L}！`);
     const inModal = el && el.closest && el.closest('.modal');
     if (inModal && ds.id === 'player' && UI.playerSkills) UI.playerSkills();
