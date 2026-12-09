@@ -10,7 +10,11 @@
 //        敲碎 → 真結局：這個一直重來的世界結束，多周目存檔全部刪除（結局畫廊、成就、真結局紀錄留著）
 //        不敲碎 → 結局「沙漏之內」：輪迴繼續、東西照常繼承；拾光自由了，下一輪起每一輪第一天加入；最終主線結束
 //      沒有仙勺 → 沙漏自己翻過來 → 壞結局，輪迴繼續（時砂、線索、仙勺都帶到下一輪）
-//  ・v30k：雲中食仙只在最終主線裡上門比試（迴廊第四層見到拾光之後）；十二月的踢館改成皇帝帶御膳房
+//  ・v30k：雲中食仙只在最終主線裡上門比試（迴廊第四層見到拾光之後）
+//  ・v30l：十二月的踢館——客棧是「天下名樓」：皇帝帶御膳房；還不是：雲中食仙的弟子「季冬」代師父下山
+//          海若（記得上一輪的守燈人）是最終主線的主要角色之一：殘影出現的隔天她會自己上門（還沒加入就加入），
+//          一路陪到最後；見到拾光的隔天早上，步千山和海若說出雲中食仙的傳說。選擇不敲碎的話，海若之後每一輪都還記得拾光
+//          拾光每一輪第一天說的「初次見面」，會依照第幾輪往上數
 //  （載入順序：… → v30lovers → v30looks → v30final → …）
 // ============================================================
 const FINAL_KEY = 'yunlai_inn_final_v1';
@@ -274,7 +278,7 @@ if (typeof EX_EVENTS !== 'undefined') Object.assign(EX_EVENTS, {
   boss_jl5: { boss: 'sisui', cond: (x) => !x.flag('hourglassBroken') && !(G.final && (G.final.done || G.final.bad || G.final.choose || G.final.spared)), make: (x) => {
     const has = Final.key('k4');
     return {
-      title: '司歲', text: `沙漏前站著它的守護靈：一身砂色的長袍，一手握著長杖，一手拿著一張很長的紙，正在上面打勾。「十二月初十，子時，翻轉。第一千零九十五次。」它抬起頭。「閒人勿近。本靈在當值。」拾光站到了你身邊：「就是它。」${has ? '你懷裡那把湯勺，微微地熱了起來。' : '然後它拉了拉你的袖子，聲音壓得很低：「你沒有帶那把湯勺。現在打倒它，沙漏還是會自己翻過來——這一年會直接重來。」'}`,
+      title: '司歲', text: `沙漏前站著它的守護靈：一身砂色的長袍，一手握著長杖，一手拿著一張很長的紙，正在上面打勾。「十二月初十，子時，翻轉。第一千零九十五次。」它抬起頭。「閒人勿近。本靈在當值。」拾光站到了你身邊：「就是它。」${Final.hrInParty() || !COMPANIONS[FINAL_HR] ? '' : '身後亮起一盞燈——海若提著燈跟了上來：「最後這一段，我想親眼看。」'}${has ? '你懷裡那把湯勺，微微地熱了起來。' : '然後它拉了拉你的袖子，聲音壓得很低：「你沒有帶那把湯勺。現在打倒它，沙漏還是會自己翻過來——這一年會直接重來。」'}`,
       choices: [
         { text: has ? '「到今天為止了。」（迎戰；打贏之後要決定敲不敲碎沙漏）' : '還是要打（沒有仙勺：打贏也會進入壞結局，這一年直接重來）', fn: () => { x.fight('sisui'); return '「打擾公務。」司歲把紙摺好，收進袖子裡，長杖往地上一頓。「依規矩，本靈得先請各位離開。」'; } },
         { text: has ? '先撤退，養足精神再來' : '先回去（贏過雲中食仙，拿到仙勺再來）', fn: () => '你們退了出來。司歲低下頭，繼續打它的勾。拾光小聲說：「不急。我等了一千多輪，不差這幾天。」' },
@@ -437,10 +441,10 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
 
 // 雲中食仙：只在最終主線裡上門的特別挑戰者（不算每月踢館）。評審是同樣不在局裡的步千山
 const SX_RETRY = 7;
-const EMP_LOW_POWER = 150;   // 客棧還不是天下名樓時，十二月御膳房的實力（＝舊版十二月雲中食仙）
+const SHIXIAN_LOOK = (typeof NPCS !== 'undefined' && NPCS.shixian && NPCS.shixian.look) || (typeof CHALLENGERS !== 'undefined' && CHALLENGERS[11] && CHALLENGERS[11].look) || { skin: '#f8f0e8', hair: '#f0f0f8', style: ['long', 'beard'], cloth: '#e8f0ff', clothS: '#b8c8e0', accent: '#a0c0e0', pants: '#8a9ab0' };
 const SHIXIAN_DUEL = {
   id: 'shixian', name: '雲中食仙', title: '傳說中的食仙', power: 225, panel: true,
-  look: (typeof CHALLENGERS !== 'undefined' && CHALLENGERS[11] && CHALLENGERS[11].look) || { skin: '#f8f0e8', hair: '#f0f0f8', style: ['long', 'beard'], cloth: '#e8f0ff', clothS: '#b8c8e0', accent: '#a0c0e0', pants: '#8a9ab0' },
+  look: SHIXIAN_LOOK,
   team: ['雲中食仙', '雲上童子・青', '雲上童子・白'],
   judge: { name: '步千山', look: typeof NPCS !== 'undefined' && NPCS.buqian ? NPCS.buqian.look : null },
   intro: '信收到了。下回用好一點的紙——燒起來的煙是苦的。',
@@ -457,6 +461,23 @@ const SHIXIAN_DUEL = {
   reward: { money: 3000, rep: 300, recipe: 'cloudfeast' },
 };
 
+// v30l：十二月的踢館（客棧還不是天下名樓時）——雲中食仙的弟子「季冬」代師父下山。
+//       天規不准仙人插手人間事，連受人之託「替人看看」都算，所以雲伯託付的這一趟，食仙只能派凡人弟子來。
+//       實力、獎勵與舊版十二月相同；客棧升到天下名樓的話，照舊是皇帝帶御膳房（duel.js 的 EMPEROR）
+const JIDONG = {
+  name: '季冬', title: '雲中食仙的弟子', power: 150,
+  look: { skin: '#f6dcc8', hair: '#1e2a44', style: ['ponytail'], acc: '#f6f2ea', cloth: '#b8485a', clothS: '#8a3040', accent: '#f6f2ea', pants: '#4a2a34' },
+  team: ['季冬', '雲上童子・青', '雲上童子・白'],
+  intro: '家師雲中食仙，受雲伯之託，要看看這間客棧這一年長成了什麼樣子。天規不准仙人插手人間事——連替人「看看」都不行，所以派我來。在下季冬，請賜教。',
+  winLine: '……我輸了。師父的筆記第一頁寫著：「輸了，要說服。」——我服。',
+  loseLine: '心意是有的，火候還差一點。這句話我會原封不動帶回去給師父。',
+};
+if (typeof CHALLENGERS !== 'undefined' && CHALLENGERS[11]) Object.assign(CHALLENGERS[11], JIDONG);
+if (typeof STORY !== 'undefined') STORY.finalDuel = [
+  ['narr', '十二月初九，一大早就下起了雪。一位穿梅紅棉袍的姑娘踏雪而來，背上背著一口用白布裹著的鍋，身後跟著兩個梳雙髻的小童。'],
+  ['narr', '她在門口站定，從懷裡掏出一本翻得起毛的筆記，對著招牌看了很久，才把筆記收回去。'],
+];
+
 // 營業時飄過的殘影與記憶閃現
 const FINAL_MEMO = [
   '另一個阿蓮從你身邊走過，端著一道你們還沒學會的菜。你一眨眼，她就不見了。',
@@ -470,6 +491,33 @@ const FINAL_MEMO = [
   '門口的招牌晃了一下。有一瞬間，上面掛的是一塊你沒見過的舊匾。',
   '【記憶閃現】你記起自己曾經把同一道菜燒焦過很多次——多到不像是一年裡燒得完的。',
 ];
+
+// v30l：雲中食仙的傳說（見到拾光的隔天早上，步千山和海若說起；之後在主線任務卡上看得到）
+const FINAL_LEGEND = [
+  '三千年前，凡間有個廚子，一輩子只想熬出一碗讓人「捨得放下碗」的湯。他在雲頂山上熬了三年；湯成那天，雲從鍋裡升起來，連人帶勺把他接上了天。',
+  '從此他住在雲上，不會老，也不入輪迴。天規准他自己下凡吃飯，不准他插手人間事——受人之託、替人辦事，都算插手。走過九州的人都說：被他說過一聲「好」的館子，百年不倒。',
+  '天規裡只有一道縫：凡人自己擺下的賭局，願賭服輸，不算插手。他跟守燈的海若說過，要等哪天有一間客棧的灶，熱到敢跟他賭一局。',
+  '他是雲伯的老朋友。他手上那把湯勺是從雲頂山帶上天的，三千年沒碰過人間的灶，也不在任何一輪裡——所以敲得碎輪迴沙漏。',
+];
+const FINAL_HR = 'haire';   // 海若：記得上一輪的守燈人，最終主線的主要角色之一
+const finCN = (n) => { const d = '零一二三四五六七八九'; n = Math.floor(n); if (n < 10) return d[n]; if (n < 20) return '十' + (n % 10 ? d[n % 10] : ''); if (n < 100) return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : ''); return String(n); };
+
+// v30l：選擇不敲碎之後的每一輪：海若加入的隔天早上，她認出了拾光（海若記得上一輪的事）
+if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({ id: 'fin_hr_sg',
+  cond: () => !!(G.final && (G.final.spared || G.final.broken) && G.companions[FINAL_HR] && G.companions.shiguang),
+  lines: () => {
+    const n = Math.max(1, G.final.n || 1);
+    return [
+      ['narr', '一早，海若提著燈走進大堂，忽然停住了。拾光正踮著腳，擦櫃檯上那只更漏。'],
+      [FINAL_HR, '……拾光。'],
+      ['shiguang', '妳記得？'],
+      [FINAL_HR, n === 1 ? '記得。好久不見——我說過，上岸那天要先跟你說這一句。' : `記得。這是第${finCN(n)}輪了。好久不見。`],
+      ['shiguang', '……嗯。好久不見。'],
+      ['shiguang', '這一年，終於有人不用我從「初次見面」說起了。'],
+      ['player', '你們認識？'],
+      [FINAL_HR, '認識很久了。你忘了，沒關係——我們兩個替你記著。'],
+    ];
+  } });
 
 const Final = {
   on: null, gh: { next: 12, on: 0, acc: 0 },
@@ -551,8 +599,37 @@ const Final = {
     L.say = (id, t) => { if (G.companions[id]) L.push([id, t]); return L; };
     L.n = (t) => { L.push(['narr', t]); return L; };
     L.p = (t) => { L.push(['player', t]); return L; };
+    L.hr = (t) => { if (COMPANIONS[FINAL_HR]) L.push([FINAL_HR, t]); return L; };   // 海若一定在場（最終主線開始後會自己上門）
     return L;
   },
+  // ---------- 海若：殘影出現的隔天自己上門，還沒加入就加入 ----------
+  hrNeed() { return !!(typeof G !== 'undefined' && G && COMPANIONS[FINAL_HR] && !G.companions[FINAL_HR] && (typeof Cycle === 'undefined' || !Cycle.ng || Cycle.ng())); },
+  hrArriveLines(L) {
+    L.n('門口飄來一股燈油的味道。一個穿海青色長衣的女子站在那裡，手裡提著一盞還亮著的燈。');
+    L.hr('少掌櫃。……你不認得我。沒關係，每一輪都是這樣。');
+    L.hr('我叫海若，在歸墟的海眼守燈。歸墟會吞掉時光，所以我記得上一輪的事——上上一輪也記得。三百多輪，我都記得。');
+    L.hr('昨晚燈晃了一整夜，我就知道，有什麼東西鬆了。這一次，我想在你們身邊看著。');
+    L.n('守燈人海若加入了！');
+    return L;
+  },
+  hrJoin() {
+    if (!Final.hrNeed()) return;
+    State.addCompanion(G, FINAL_HR);
+    try {
+      if (G.visitors) G.visitors = G.visitors.filter(v => v.id !== FINAL_HR);
+      for (const r of G.rooms || []) { if (r.occ === 'L:' + FINAL_HR) r.occ = null; if (r.hold === 'L:' + FINAL_HR) r.hold = null; }
+    } catch (e) { }
+    if (G.final) G.final.hrDay = G.day;
+  },
+  // 舊存檔：殘影那天已經過了、海若還沒加入——下一段主線劇情前先讓她上門
+  hrEnsure(lines) {
+    if (!Final.hrNeed()) return lines;
+    const H = Final.hrArriveLines(Final._L());
+    Final.hrJoin();
+    return [...H, ...lines];
+  },
+  // 海若在不在這一趟探索的隊伍裡（不在的話，她提著燈跟到最深處）
+  hrInParty() { try { return !!(typeof Explore !== 'undefined' && Explore.run && (Explore.run.party || []).includes(FINAL_HR)); } catch (e) { return false; } },
   // ---------- 一、全蒐集：慶祝 → 求救 ----------
   celebrateHTML() {
     let chips = '';
@@ -582,7 +659,10 @@ const Final = {
     L.say('lubu', '吾亦見到另一個呂布！端菜端得四平八穩，一滴湯都沒灑。此人定是冒牌貨！');
     L.say('mo', '我看到另一個我在打算盤。我偷看了一眼他的帳——跟我的一模一樣，連算錯的地方都一樣。');
     L.say('mohui', '那不是幻覺。是別的時候的我們，在做同樣的事。鏡子照得出來。');
-    L.say('haire', '歸墟的燈昨晚也晃了一整夜。有什麼東西，鬆了。');
+    if (Final.hrNeed()) Final.hrArriveLines(L);
+    else L.hr('歸墟的燈昨晚也晃了一整夜。有什麼東西，鬆了。');
+    L.hr('還有一件事。每一輪的最後一夜，海眼底下都有人在哭。我聽了三百多輪，一直以為是海浪。');
+    L.hr('你昨天聽到的那個聲音——就是它。它不是在哭，是在喊人。');
     L.p('（還有那些突然冒出來的記憶。我明明沒有過過那樣的冬天。）');
     L.p('先開門吧。客人不會等我們把事情想明白。');
     return L;
@@ -592,8 +672,9 @@ const Final = {
     const L = Final._L(), B = 'buqian';
     L.n('一早，門口站著一位背著大竹筒的客人，竹筒裡插滿了捲起來的紙。他一邊進門，嘴裡一邊數著數。');
     L.push([B, '……一千三百二十六、一千三百二十七。到了。掌櫃的，住店，一間上房，先住十天。'], [B, '在下步千山，畫輿圖的。走到哪、量到哪，天下的路有幾步，在下都記在紙上。']);
-    if (G.companions.mohui) { L.say('mohui', '……少掌櫃。這個人，我沒有見過。'); L.p('新客人，沒見過不是很正常嗎？'); L.say('mohui', '我是說，哪一輪都沒有見過。你才剛把所有人都遇過一遍——他是「多出來的」。'); }
-    else L.n('你翻了翻萬象之卷。上面沒有這個人——可是這本卷明明已經收齊了。他是「多出來的」。');
+    L.hr('……少掌櫃。這個人，我沒有見過。'); L.p('新客人，沒見過不是很正常嗎？');
+    L.hr('三百多輪，桃溪鎮來來去去的每一張臉，我都記得。他不在裡面。');
+    L.n('你翻了翻萬象之卷。上面沒有這個人——可是這本卷明明已經收齊了。他是「多出來的」。');
     L.push([B, '對了，貴寶地這幾天怪得很。在下的步數，對不上了。']);
     L.n('步千山住進了二樓的客房。他好像知道些什麼。');
     L.n('【最終主線「' + FINAL_NAME + '」】向住店的步千山打聽：「劇情」分頁的主線任務卡上有按鈕。');
@@ -607,6 +688,7 @@ const Final = {
       [B, '山不會自己長。多出來的那一步在山腰上——那裡裂了一道縫。縫裡沒有石頭，是一條走廊。在下沒敢進去。'],
       [B, '還有一件怪事。在下這些年每次走到桃溪鎮外三里，就會不知不覺繞開，從來沒想過要進來。這一回是那道縫裂了，在下才「想起來」這裡有個鎮子。']);
     L.p('（外面的人一直進不來，直到裂了一道縫。那個求救的聲音，是從縫裡傳出來的？）');
+    L.hr('一定是。我跟你們去——燈在那種地方，比什麼都有用。');
     L.push([B, '掌櫃的要去看的話，在下把圖給你。別的不求，回來告訴在下裡頭一共幾步就行。']);
     L.n('【碎裂迴廊】夜間祕境多了「碎裂迴廊」。前三層往下各有一道砂牆。');
     return L;
@@ -629,13 +711,14 @@ const Final = {
       L.say('lian', '等一下。那鍋湯——到底有沒有放薑？');
       L.p('它說放了。我輸了。');
       L.say('lian', '我就知道！……奇怪，我明明不記得，為什麼這麼高興。');
-      L.say('mohui', '我記得的輪數算多的，也只有十幾輪。它說一千多輪——它比鏡子記得的還要早。');
+      L.hr('它說一千多輪？……我在燈塔上記了三百多輪，以為已經很久了。');
+      L.hr('原來沙漏底下還有一個，記得比我久三倍。一直一個人。');
       if (G.companions.lubu && G.companions.yan) { L.say('lubu', '記得一千多輪？那吾輸給燕無歸的次數……它也記得？'); L.say('yan', '不用它記。我記得。'); }
       L.n('【昨日之砂】碎裂迴廊第一層的砂牆可以過了。');
     } else if (k === 'k2') {
       L.n('隔天早上。');
       L.say('zhongwan', '我守的那口鐘，原來只是在替沙漏報時。沙漏一翻，鐘就響。……我一直以為是鐘讓一切重來的。認錯了一千多年，對不起。');
-      L.say('haire', '每翻一次，就把那一年的時光留一點在身上。難怪歸墟的燈照不到它——它身上的時光，比歸墟還深。');
+      L.hr('每翻一次，就把那一年的時光留一點在身上。難怪歸墟的燈照不到它——它身上的時光，比歸墟還深。');
       L.say('aniu', '俺不懂。它那麼強，為啥不直接把咱們趕出去？');
       L.say('mohui', '因為它不在乎。它只管翻沙漏。我們做什麼，對它來說隔年都不算數。');
       L.p('那就做一件隔年還算數的事。');
@@ -645,21 +728,39 @@ const Final = {
       L.say('qing', '所以我們這一千多年，是被人當戲看？');
       L.say('lian', '可是……他們看到我端錯菜會笑耶。會笑的人，應該不是壞人吧。');
       L.say('lubu', '有人看吾？看了一千多年？——那吾轅門射戟那一箭，他們可有看到？');
-      L.say('haire', '捨不得結束，所以一再重來。這種心情，守燈的人懂。只是被捨不得的那一邊，哪裡也去不了。');
+      L.hr('捨不得結束，所以一再重來。這種心情，守燈的人懂。只是被捨不得的那一邊，哪裡也去不了。');
+      L.hr('我娘出海那天，我也捨不得。所以我點了三百年的燈，一步都沒有離開過燈塔。……被困住的，其實是我自己。');
       L.p('它說，是因為我們把一切都看完了，沙漏才開始沒力。那就趁現在。');
       L.n('【來日之砂】碎裂迴廊第三層的砂牆可以過了。');
     } else if (k === 'c4') {
+      const B = 'buqian';
       L.n('隔天早上。你說了拾光的事，還有那把湯勺。');
       L.say('lian', '它想看我「第二年」煮什麼？……那我得先想好。我從來沒想過第二年的菜單。');
+      L.hr('……它全都記得？每一輪？');
+      L.hr('我一直以為，記得的只有我一個。每一輪記到最後，大家都忘了，只剩我站在燈塔上。');
+      L.hr('原來它就在沙漏底下，比我還要久。……下次見到它，我想跟它說一聲：辛苦了。');
       L.say('shan', '打倒守護靈不夠，還得有仙人的東西。仙人不入輪迴，原來是唯一不在局裡的人。');
+      L.say('lian', '雲中食仙……叔父的老朋友？我只聽叔父提過名字。他到底是什麼樣的人？');
+      L.push([B, '掌櫃的問到在下的本行了。九州的路，在下走過；路上的傳說，在下也記著。']);
+      L.push([B, '說是三千年前，凡間有個廚子，一輩子只想熬出一碗讓人「捨得放下碗」的湯。他在雲頂山上熬了三年。'],
+        [B, '湯成那天，雲從鍋裡升起來，連人帶勺，把他接上了天。從此人家叫他「雲中食仙」。'],
+        [B, '他不會老，也不入輪迴。天上給他立了規矩：自己下凡吃飯可以，插手人間事不行——受人之託、替人辦事，都算插手。'],
+        [B, '走過九州的人都說，被他說過一聲「好」的館子，百年不倒。在下吃過幾家，確實不倒——就是貴。']);
+      L.hr('我見過他。');
+      L.hr('三百年前的某一輪，一朵雲停在我的燈塔上。下來一個白衣老人，跟我要了一碗燈塔上的粥。');
+      L.hr('他喝完說：「老夫跟妳一樣，每一輪都記得。仙人不入輪迴。」我問他，那為什麼不救救大家。');
+      L.hr('他說：「天規。老夫只能看。」然後又說了一句——「凡人自己擺下的賭局，願賭服輸，不算插手。可惜這三千年，沒有一間館子的灶，熱到敢跟老夫賭。」');
+      L.hr('我等了三百輪，一直沒等到那間館子。');
+      L.p('……現在等到了。');
+      L.hr('嗯。現在等到了。');
       L.say('lubu', '這有何難！吾去把那把勺子搶來！');
-      if (G.companions.lubu) { L.say('mohui', '呂將軍。「賭輸了給的不算插手」，搶來的算。仙人被天規記上一筆，勺子就得收回去。'); L.say('lubu', '……那只好請少掌櫃把菜做好吃一點了。'); }
+      if (G.companions.lubu) { L.hr('呂將軍。賭輸了給的才不算插手，搶來的不算數。仙人被天規記上一筆，勺子就得收回去。'); L.say('lubu', '……那只好請少掌櫃把菜做好吃一點了。'); }
       L.say('lian', '可是要怎麼請一位仙人來比賽？他住在雲上耶。');
       L.say('mo', '燒信。給神仙的信，都是用燒的。');
       L.n('你寫了一封信：「雲來客棧敬邀雲中食仙前輩：三道菜，換一把湯勺。」在灶裡燒了。煙直直地往上飄，飄進了雲裡。');
       if (G.partner && G.companions[G.partner]) L.push([G.partner, '你做菜的時候，我替你顧火。這一桌不能輸。']);
       L.p('不管他什麼時候來，這一桌都不能輸。');
-      L.n('【雲中仙勺】過兩天，雲中食仙會在開店前上門比試料理，把練熟的菜準備好。沒有仙勺也能打守護靈，但沙漏會自己翻過來，這一年直接重來。');
+      L.n('【雲中仙勺】過兩天，雲中食仙會在開店前上門比試料理，把練熟的菜準備好。沒有仙勺也能打守護靈，但沙漏會自己翻過來，這一年直接重來。（雲中食仙的傳說記在主線任務卡上）');
       if (G.final && !Final.key('k4')) G.final.sxNext = G.day + 2;
     }
     return L;
@@ -674,6 +775,10 @@ const Final = {
     L.push([X, '仙人不入輪迴。你們每一輪做了什麼，老夫在雲上都看得見——' + FINAL_ROUNDS + '年，一年也沒漏。'],
       [X, '天規說，仙人不得插手人間事。所以老夫只能看，等你們哪一年自己找到那孩子，自己來跟老夫賭。'],
       [X, '今天的菜，比老夫看過的每一年都好。……拿去吧。敲完記得洗，那是喝湯用的。']);
+    L.n('食仙站起來要走，經過海若身邊的時候停了一下。');
+    L.push([X, '守燈的丫頭。三百年前那碗粥，鹹了一點。']);
+    L.hr('您那天說，要等一間灶夠熱的館子。');
+    L.push([X, '嗯。妳等到了，老夫也等到了。']);
     L.n(Final.keyCount() >= 3 ? '【雲中仙勺】到手了。帶著它到碎裂迴廊的最深處。' : '【雲中仙勺】到手了。砂牆還沒過完；這一年沒走完的路，時砂、線索和仙勺都會帶到下一輪。');
     return L;
   },
@@ -719,7 +824,11 @@ const Final = {
       [S, '你這幾輪攢下來的東西，也會跟著輪迴一起散掉，回不來了。'],
       [S, '不敲也可以。守護靈已經走了，再也沒有人會把我壓回底下——我自由了。沙漏會自己再翻下去，你們會忘了今天，也會忘了我。'],
       [S, '要怎麼做，你決定。這是你們的日子。']);
-    if (G.partner && G.companions[G.partner]) L.push([G.partner, '不管你選哪一邊，我都在。']);
+    L.n('海若把燈放在沙漏旁邊。燈光照在琉璃上，裡面的砂一粒一粒地亮著。');
+    L.hr('敲碎了，我也會跟大家一樣，開始忘記。三百多輪的事，會一點一點淡掉——那樣我就不用再一個人記著了。');
+    L.hr('不敲，我會繼續記得。記得每一輪，也記得拾光。這一次，記得的不只我一個。');
+    L.hr('兩邊我都受得住。你選你想過的日子。');
+    if (G.partner && G.companions[G.partner] && G.partner !== FINAL_HR) L.push([G.partner, '不管你選哪一邊，我都在。']);
     return L;
   },
   chooseHTML() {
@@ -761,6 +870,9 @@ const Final = {
     L.n('沙漏碎了。砂沒有落下來——它們往上飄，像一場倒著下的雪。每一粒裡都有一個日子，亮了一下，就散了。');
     L.n('書庫盡頭那扇窗還亮著。拾光朝著那片光鞠了一個躬。');
     L.push([S, '謝謝你們看了這麼久。接下來的日子，我們想自己過——還是歡迎來吃飯。']);
+    L.n('海若伸手接住一粒往上飄的砂。砂在她掌心亮了一下，散了。');
+    L.hr('……剛才那一粒，是我娘出海的那一天。');
+    L.hr('我記了三百年，現在讓它走。燈可以不用為那一天點了。');
     L.n('（輪迴沙漏，碎了。）');
     return L;
   },
@@ -770,6 +882,11 @@ const Final = {
     L.n('拾光看了你很久，然後點了點頭。');
     L.push([S, '……嗯。'], [S, '因為我尊重你們的選擇，所以我會繼續陪在你們身邊。'],
       [S, '沙漏翻過去以後，你們會忘了今天，也會忘了我。沒關係。'], [S, '我記得就好。我很會記得。']);
+    L.hr('我也會記得。');
+    L.push([S, '……妳？']);
+    L.hr('歸墟會吞掉時光，我一直記得上一輪的事。往後每一輪，我都會記得你，也記得今天。');
+    L.hr('以後記得的，不只你一個了。我們兩個一起記。');
+    L.push([S, '……嗯。一起記。']);
     L.n('最後一粒砂落了下來。沒有人去碰它，沙漏自己翻了過來。這一次，底下沒有人被壓回去。');
     return L;
   },
@@ -801,7 +918,8 @@ const Final = {
     L.say('lubu', '……吾方才眨了一下眼。可有錯過什麼？');
     L.say('mohui', '沒有。什麼都沒有發生。一千多年來，第一次。');
     L.say('zhongwan', '鐘沒有響。……原來沒有鐘聲的子時，是這麼安靜的。');
-    L.say('haire', '我不用再替誰記著了。從今天起，大家都會記得，也都會忘記——像普通人那樣。');
+    L.hr('我不用再替誰記著了。從今天起，大家都會記得，也都會忘記——像普通人那樣。');
+    L.hr('門口那盞燈，今晚本來可以熄了。……還是留著吧。往後它是給晚到的客人點的，不是給我自己。');
     if (G.partner && G.companions[G.partner]) L.push([G.partner, '那明年的今天，你也要在。後年的也是。'], ['player', '嗯。這一次，說了算數。']);
     L.n('天快亮的時候，門外傳來熟悉的腳步聲。');
     L.push(['uncle', '{P}，我回來了。……咦？怎麼全都醒著？還全都在哭？'], ['uncle', '我才出門一年而已。']);
@@ -821,7 +939,9 @@ const Final = {
     L.n('跑出裂痕的時候，天已經亮了——可是亮的不是明天。山腰上的雪在往天上飄，桃樹把花一朵一朵收回了枝頭。');
     L.say('lian', '少掌櫃，我好像……忘了一件很重要的事……');
     L.n('她的話沒有說完，就像被誰輕輕擦掉了。');
+    L.hr('……又翻過去了。三百多輪，我看過這麼多次，還是不習慣。');
     L.push([S, '沒關係。我替你們記著。'], [S, '下一輪，等我叫你。這一次，記得帶湯勺。']);
+    L.hr('我也會記得。下一輪，我會提醒你。');
     L.n('——　壞結局・沙漏翻轉　——');
     return L;
   },
@@ -832,26 +952,45 @@ const Final = {
     L.say('lian', '少掌櫃，我好像……忘了一件很重要的事……');
     L.n('她的話沒有說完，就像被誰輕輕擦掉了。');
     L.push([S, '沒關係。我替你們記著。'], [S, '一月初一，我會去敲門。到時候，你們再認識我一次就好。']);
+    L.n('海若提著燈走在最後面。整條山路上，只有她和拾光的影子沒有變淡。');
+    L.hr('明年在燈塔上，我會先數一數日子。等我上岸那天，再跟你說「好久不見」。');
+    L.push([S, '嗯。到時候換我說「初次見面」以外的話。']);
     L.n('——　結局・沙漏之內　——');
     return L;
   },
   // 選擇不敲碎之後的每一輪第一天：拾光來應徵（大家都不記得它）
+  // v30l：第一次說「初次見面」；之後每一輪照第幾次往上數（大家不記得，拾光記得）
   joinLines() {
-    const L = Final._L(), S = FINAL_MATE, n = (G.final && G.final.n) || 1;
-    if (n <= 1) {
-      L.n('一月初一。你剛掛好招牌，門口站著一個砂金色頭髮的孩子，腳邊沒有影子。');
+    const L = Final._L(), S = FINAL_MATE, n = Math.max(1, (G.final && G.final.n) || 1), N = finCN(n);
+    L.n('一月初一。你剛掛好招牌，門口站著一個砂金色頭髮的孩子，腳邊沒有影子。');
+    L.push([S, '初次見面。我叫拾光。']);
+    if (n === 1) {
       L.push([S, '請問，這裡缺人嗎？擦桌子、端菜、算帳、打架，我都會一點。']);
       L.p('……我們見過嗎？');
-      L.push([S, '嗯……算是吧。']);
+      L.push([S, '沒有。這是第一次。……對你們來說是。']);
       L.say('lian', '好奇怪。我總覺得年夜飯桌上多擺的那副碗筷，就是給這個孩子的。');
       L.push([S, '……說好的事，我會做到。']);
       L.p('說好的？跟誰？');
       L.push([S, '跟一個已經忘記的人。不要緊，我記得就好。']);
     } else {
-      L.n('一月初一。門口又站著那個砂金色頭髮的孩子——你是這麼覺得的，雖然你確定自己從來沒見過它。');
-      L.push([S, '請問，這裡缺人嗎？']);
-      L.p('缺。……奇怪，我一點都不想問你是誰。');
-      L.push([S, '嗯。這樣就好。']);
+      L.n(`（這是拾光第${N}次說「初次見面」。${n === 2 ? '上一次，你們不記得了。' : '前面那幾次，你們都不記得了。'}）`);
+      if (n === 2) {
+        L.push([S, '……這句話說第二次，比第一次順口一點。']);
+        L.p('什麼第二次？');
+        L.push([S, '沒什麼。請問，這裡缺人嗎？擦桌子、端菜、算帳、打架，我都會一點。']);
+      } else if (n === 3) {
+        L.push([S, '請問，這裡缺人嗎？擦桌子、端菜、算帳、打架，我都會一點。'], [S, '……你接下來會問「我們見過嗎」。']);
+        L.p('……我們見過嗎？');
+        L.push([S, '你看。第三次了，每一次都一樣。我不討厭。']);
+      } else if (n < 10) {
+        L.push([S, `第${N}次了。我已經知道，阿蓮會在我說完第三句話之後請我喝茶。`]);
+        L.say('lian', '……要不要先進來喝杯茶？外面冷。');
+        L.push([S, '要。謝謝。……每一次都是這杯茶最好喝。']);
+      } else {
+        L.push([S, `第${N}次的初次見面。我數得很清楚，一次都沒有少。`], [S, '數到現在，我已經不難過了。因為每一次，你們都還是讓我進門。']);
+      }
+      L.say('lian', '好奇怪。我總覺得年夜飯桌上多擺的那副碗筷，就是給這個孩子的。');
+      L.push([S, '說好的事，我會做到。']);
     }
     L.n('沙漏之心「拾光」加入了！（品級：絕世）');
     return L;
@@ -879,7 +1018,7 @@ const Final = {
   reportHTML() {
     const n = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G.cycle || 1);
     const safe = (f, d) => { try { return f(); } catch (e) { return d; } };
-    const comps = State.joined().filter(id => id !== 'player');
+    const comps = State.joined().filter(id => id !== 'player' && id !== FINAL_HR);
     const rel = (id) => G.partner === id ? '戀人' : (G.family && G.family[id]) ? ((ROMANCE[id] && ROMANCE[id].famTag) || '家人') : (G.confidant && G.confidant[id]) ? '知己' : '';
     const col = safe(() => Collect2.items(), []);
     const rows = [
@@ -898,6 +1037,8 @@ const Final = {
     const colHTML = col.map(i => `<span class="fin-chip">${i.name} ${Math.min(i.have, i.total)}/${i.total}</span>`).join('');
     const mates = comps.sort((a, b) => (G.partner === b ? 1e4 : 0) + G.companions[b].aff + (G.companions[b].affx || 0) - ((G.partner === a ? 1e4 : 0) + G.companions[a].aff + (G.companions[a].affx || 0)))
       .map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><div><b>${COMPANIONS[id].name}</b> ${rel(id) ? `<span class="ep-tier">${rel(id)}</span>` : ''} ${UI.hearts(G.companions[id].aff, G.companions[id].affx || 0)}<br>${safe(() => (Story.epilogue(id) || {}).text, '') || ''}</div></li>`).join('');
+    const hc = G.companions[FINAL_HR];
+    const hr = hc ? `<li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_HR], 3), '')}" alt=""><div><b>海若</b> <span class="ep-tier">${rel(FINAL_HR) || '守燈人'}</span> ${UI.hearts(hc.aff, hc.affx || 0)}<br>記了三百多輪的守燈人，開始學著忘記。門口那盞燈她沒有熄，說往後是給晚到的客人點的。</div></li>` : '';
     const mains = safe(() => QUESTS.filter(q => q.kind === 'main').map(q => { const r = q.result() || 'fail'; return `<li><b>${q.name}</b> <span class="q-st done ${r}">${RESULT_NAME[r] || r}</span></li>`; }).join(''), '');
     return `<div class="fin-report">
       <div class="end-rank">真結局</div><div class="title-logo">${FINAL_NAME}</div>
@@ -906,7 +1047,7 @@ const Final = {
       <div class="fin-col"><b>萬象之卷</b>${colHTML}</div>
       <p class="fin-text">「現實」那一邊的人太喜歡這間客棧，捨不得它結束。這個願望落進來，結成了輪迴沙漏：一年流完，守護靈就把它翻過來，一共翻了${FINAL_ROUNDS}次。<br>每翻一次，守護靈就強一點；可是那些翻不掉的心意，也在沙漏底下沉成了拾光。<br>你把這裡的一切都看完之後，沙漏的砂快要流盡，拾光才喊得出聲音。三道時砂開路，一把不在輪迴裡的湯勺，敲碎了它。<br>從今以後，客棧裡發生的事只會發生一次。它會被記得，也會被忘記——像所有真正過完的日子那樣。</p>
       ${mains ? `<h3>四條主線</h3><ul class="fin-mains">${mains}</ul>` : ''}
-      <h3>留在客棧裡的人</h3><ul class="epilogues"><li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_MATE], 3), '')}" alt=""><div><b>拾光</b> <span class="ep-tier">沙漏之心</span><br>過完年自己走來敲門。它說還有一千多年份的「第一次」要補。</div></li>${mates}</ul>
+      <h3>留在客棧裡的人</h3><ul class="epilogues"><li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_MATE], 3), '')}" alt=""><div><b>拾光</b> <span class="ep-tier">沙漏之心</span><br>過完年自己走來敲門。它說還有一千多年份的「第一次」要補。</div></li>${hr}${mates}</ul>
     </div>`;
   },
   badHTML() {
@@ -923,7 +1064,7 @@ const Final = {
       <div class="end-rank">結局</div><div class="title-logo">沙漏之內</div>
       <div class="end-story">輪迴繼續・拾光同行</div>
       <p class="fin-text">守護靈「司歲」下班了，可是你沒有敲碎沙漏。最後一粒砂落下，沙漏自己翻了過來；這一次，底下沒有人被壓回去。<br>大家會忘記這一年，也會忘記拾光。拾光全都記得——它說，因為尊重你們的選擇，所以會繼續陪在你們身邊。<br>從下一輪起，拾光每一年都會來客棧應徵。最終主線到這裡結束，之後不會再有求救的聲音。</p>
-      <table class="fin-tab"><tr><th>帶到下一輪</th><td>照常繼承（等級、能力、銀兩、道具、寶物、菜譜……）</td></tr><tr><th>新夥伴</th><td>拾光（絕世・全能）：每一輪第一天早上加入</td></tr><tr><th>最終主線</th><td>已結束，不能再敲碎沙漏</td></tr></table>
+      <table class="fin-tab"><tr><th>帶到下一輪</th><td>照常繼承（等級、能力、銀兩、道具、寶物、菜譜……）</td></tr><tr><th>新夥伴</th><td>拾光（絕世・全能）：每一輪第一天早上加入</td></tr><tr><th>海若</th><td>記得上一輪的事：之後每一輪加入時，都還記得拾光</td></tr><tr><th>最終主線</th><td>已結束，不能再敲碎沙漏</td></tr></table>
     </div>`;
   },
   // 真結局：多周目的存檔全部刪除（目前存檔、通關紀錄與繼承、後悔寶物的回溯點、上一輪的抉擇）；結局畫廊、成就、真結局紀錄留著
@@ -981,13 +1122,18 @@ const Final = {
   questHTML() {
     if (!Final.started()) return '';
     const F = G.final;
-    if (F.broken) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done best">圓滿</span><small>輪迴沙漏已碎</small></div></div><div class="sub">這一年過完，還有下一年。下一年的事，誰也不知道。</div></div>`;
-    if (F.spared) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done good">已結束</span><small>結局・沙漏之內</small></div></div><div class="sub">你選擇不敲碎沙漏。守護靈已經下班，拾光自由了；輪迴照舊，它每一輪都會來客棧應徵。最終主線不會再開始。</div></div>`;
+    if (F.broken) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done best">圓滿</span><small>輪迴沙漏已碎</small></div></div><div class="sub">這一年過完，還有下一年。下一年的事，誰也不知道。</div>${Final.legendHTML()}</div>`;
+    if (F.spared) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done good">已結束</span><small>結局・沙漏之內</small></div></div><div class="sub">你選擇不敲碎沙漏。守護靈已經下班，拾光自由了；輪迴照舊，它每一輪都會來客棧應徵；海若也記得它。最終主線不會再開始。</div>${Final.legendHTML()}</div>`;
     const done = !!F.done, keys = FINAL_KEYS.map(e => `<span class="fin-key ${Final.key(e.k) ? 'on' : ''}">${e.item ? '🥄' : '⏳'} ${Final.key(e.k) ? e.name : '？？？'}</span>`).join('');
     const ask = F.stage === 'guest' ? '<div class="fin-ask"><button class="btn primary" data-final="ask">向步千山打聽</button></div>' : '';
     return `<div class="quest main ${done ? 'done' : 'open'}"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st ${done ? 'done best' : 'open'}">${done ? '圓滿' : '最終主線'}</span><small>打倒守護靈之後，敲不敲碎沙漏由你決定</small></div></div>
       <div class="sub">「……你聽得到我的聲音嗎……救救我……」<br>${keys}</div>${ask}
-      <ul class="q-steps">${Final.steps().map(s => `<li class="${s.d ? 'ok' : ''}"><i>${s.d ? '✓' : '○'}</i>${s.t}${!s.d && s.h ? `<small>${s.h}</small>` : ''}</li>`).join('')}</ul></div>`;
+      <ul class="q-steps">${Final.steps().map(s => `<li class="${s.d ? 'ok' : ''}"><i>${s.d ? '✓' : '○'}</i>${s.t}${!s.d && s.h ? `<small>${s.h}</small>` : ''}</li>`).join('')}</ul>${Final.legendHTML()}</div>`;
+  },
+  // 雲中食仙的傳說：見到拾光的隔天早上聽過之後，任務卡上可以展開來看
+  legendHTML() {
+    if (!Final.clue('c4') && !Final.key('k4') && !Final.sealed()) return '';
+    return `<details class="fin-legend"><summary>📜 傳說・雲中食仙</summary>${FINAL_LEGEND.map(p => `<p>${p}</p>`).join('')}</details>`;
   },
 };
 
@@ -1029,26 +1175,6 @@ const Final = {
   if (typeof Bestiary !== 'undefined' && Bestiary.killed) Bestiary.killed = function () { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => !/^echo_/.test(k) && ENEMIES[k] && B[k].k > 0).length; };
   if (typeof Warp !== 'undefined') Object.keys(Warp).forEach(k => { if (typeof Warp[k] === 'function') wrap(Warp, k); });
 
-  // v30k：十二月的料理踢館一律是皇帝帶御膳房來。客棧還不是「天下名樓」時，聖上微服、不講「五星才動筷」的規矩，
-  //       實力與獎勵照舊版十二月（雲中食仙那一場）；天下名樓照原本的御膳房
-  if (typeof EMPEROR !== 'undefined' && typeof Duel !== 'undefined') {
-    const TOP = EMPEROR.minInn || 5, top = () => !!(typeof G !== 'undefined' && G && (G.innLevel || 0) >= TOP);
-    EMPEROR.minInn = 0;
-    const J = EMPEROR.judge, PRE_TOP = EMPEROR.pre.slice(), RW_TOP = EMPEROR.reward;
-    const PRE_LOW = [PRE_TOP[0], PRE_TOP[1],
-      [J, '這一年，桃溪鎮的踢館一場接一場，連宮裡都聽說了。朕來看看，是什麼樣的客棧。'],
-      [J, '朕今日是微服，宮裡那套規矩就免了——合朕的口味就好。']];
-    const RW_LOW = { recipe: 'cloudfeast', money: 1500, rep: 200, tool: 'ladle' };
-    Object.defineProperty(EMPEROR, 'pre', { get: () => top() ? PRE_TOP : PRE_LOW, configurable: true });
-    Object.defineProperty(EMPEROR, 'reward', { get: () => top() ? RW_TOP : RW_LOW, configurable: true });
-    const dm0 = EMPEROR.demand;
-    EMPEROR.demand = function () { const d = dm0.apply(this, arguments); if (!top()) { delete d.hint; delete d.special; } return d; };
-    const pw0 = Duel.power;
-    Duel.power = function () {
-      if (this.emperor && !this.sp && !top()) { const c = this.cycleN(), K = DUEL_POWER; return EMP_LOW_POWER * (K.m[12] || 1) * (c >= 3 ? K.c3 : c >= 2 ? K.c2 : 1); }
-      return pw0.apply(this, arguments);
-    };
-  }
   // 雲中食仙的特別挑戰：開店前上門（排在天璇、晏七味之後）
   if (typeof Duel !== 'undefined') {
     const fs0 = Duel.finishSpecial;
@@ -1156,6 +1282,9 @@ const Final = {
     .fin-choice .fc-opt { border: 1px solid #c8a050; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
     .fin-choice .fc-opt > b { font-size: 16px; }
     .fin-choice ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+    .fin-legend { margin: 8px 0 2px; font-size: 13px; }
+    .fin-legend summary { cursor: pointer; color: #8a6a20; font-weight: bold; }
+    .fin-legend p { margin: 6px 0; line-height: 1.7; }
   `;
   document.head.appendChild(css);
 
@@ -1195,16 +1324,19 @@ const Final = {
           const st = F.stage || 'open', ks = FINAL_KEYS.filter(e => Final.key(e.k)).map(e => e.name);
           const sx = st === 'open' && Final.clue('c4') && !Final.key('k4');
           if (sx) F.sxNext = G.day + 3;
-          return UI.dialog([['narr', '一月初一。你剛掛好招牌，那個聲音就來了。'], [FINAL_VOICE, '……這一輪，你還聽得到我嗎？'],
-            ['narr', `【最終主線「${FINAL_NAME}」】${st === 'open' ? '夜間祕境「碎裂迴廊」已開放' : st === 'guest' ? '步千山還住在店裡，可以向他打聽' : '照常營業，過兩天會有客人上門'}${ks.length ? `；上一輪拿到的${ks.join('、')}和線索都還在` : ''}${sx ? `。雲中食仙約在${State.dateStr(F.sxNext)}開店前上門比試料理` : ''}。`]], go);
+          const lines = [['narr', '一月初一。你剛掛好招牌，那個聲音就來了。'], [FINAL_VOICE, '……這一輪，你還聽得到我嗎？']];
+          // 海若記得上一輪的事：主線還沒走完的話，新的一輪第一天她就上門
+          if (st !== 'echo' && Final.hrNeed()) { const H = Final._L(); H.n('不久，門口飄來一股燈油的味道。'); H.hr('少掌櫃。上一輪的事，你忘了，我記得。這一輪，我早點來。'); H.n('守燈人海若加入了！'); lines.push(...H); Final.hrJoin(); }
+          lines.push(['narr', `【最終主線「${FINAL_NAME}」】${st === 'open' ? '夜間祕境「碎裂迴廊」已開放' : st === 'guest' ? '步千山還住在店裡，可以向他打聽' : '照常營業，過兩天會有客人上門'}${ks.length ? `；上一輪拿到的${ks.join('、')}和線索都還在` : ''}${sx ? `。雲中食仙約在${State.dateStr(F.sxNext)}開店前上門比試料理` : ''}。`]);
+          return UI.dialog(lines, go);
         }
         if (F.stage === 'echo') {
           const d = G.day - (F.day || 0);
-          if (d >= 2) { F.stage = 'guest'; return UI.dialog(Final.guestLines(), go); }
-          if (d >= 1 && !F.seen) { F.seen = true; return UI.dialog(Final.echoLines(), go); }
+          if (d >= 2) { F.stage = 'guest'; return UI.dialog(Final.hrEnsure(Final.guestLines()), go); }
+          if (d >= 1 && !F.seen) { F.seen = true; const lines = Final.echoLines(); Final.hrJoin(); return UI.dialog(lines, go); }
         }
         const q = F.q || [];
-        if (Final.open() && q.length) { const lines = []; while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) return UI.dialog(lines, go); }
+        if (Final.open() && q.length) { const lines = []; while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) return UI.dialog(Final.hrEnsure(lines), go); }
       }
       return go();
     };

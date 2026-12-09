@@ -285,8 +285,8 @@ const Game = {
     const fd = G.duelResults[12], emp = G.dungeon.flags.emperorDuel;
     if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，結果在一間小客棧栽了跟頭……是你吧？哈哈哈！']);
     else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房，不丟人——天底下能讓他們出宮的客棧，沒有幾家。']);
-    else if (fd === 'win') lines.push(['uncle', '食仙老友都跟我說了。一年前我託他來看看你……沒想到，你竟然贏了他。']);
-    else if (fd === 'lose') lines.push(['uncle', '食仙老友說，你的菜裡有心意。這比什麼都重要。']);
+    else if (fd === 'win') lines.push(['uncle', '食仙老友來信了。說他那個眼高於頂的徒弟季冬，在你這裡輸了三道菜，回去以後把筆記抄了三遍。……沒想到，你竟然贏了。']);
+    else if (fd === 'lose') lines.push(['uncle', '食仙老友說，他徒弟回去以後一直在講你的菜：火候還差一點，心意是有的。這比什麼都重要。']);
     // 三條主線的結果
     const MR = Story.mainResults();
     const SG = typeof Saga !== 'undefined';   // v25：主線改成四條（v25saga.js），舊三條是支線
