@@ -28,6 +28,12 @@ const Life = {
   },
   // 今晚還醒著的時段（給夜晚卡片的說明用）
   awakeNow(id) { return !Life.asleep(id); },
+  // 現在睡著、但 02:00 前會醒，醒來還來得及做一件事：要等幾分鐘（不行就回傳 -1）
+  waitMin(id) {
+    const L = Life.of(id); if (!L || !L.sleep || !Life.asleep(id) || G.nightAP < 1) return -1;
+    const now = State.nightNow(), w = L.sleep[1] * 60, at = w >= now ? w : w + 24 * 60;
+    return at + NIGHT_AP_MIN <= NIGHT_OUT_END ? at - now : -1;
+  },
 };
 
 const Rest32 = {
@@ -277,7 +283,12 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   for (const k of ['nightChat', 'nightTreat', 'doTreat', 'nightTrain', 'doTrain']) {
     const f0 = UI[k]; if (!f0) continue;
     UI[k] = function (id) {
-      if (id !== 'player' && typeof Life !== 'undefined' && Life.asleep(id)) { UI.toast(`${State.name(id)}已經睡了`); return; }
+      if (id !== 'player' && typeof Life !== 'undefined' && Life.asleep(id)) {
+        // 晚醒的夥伴（燕無歸 01:00、鍾晚 00:00 醒）：可以等到醒來再找
+        const wm = k.startsWith('night') ? Life.waitMin(id) : -1;
+        if (wm > 0) return UI.confirm(`${State.name(id)}要到 ${Life.hh(Life.of(id).sleep[1])} 才會醒。要等到那時候嗎？<br><small>等的這段時間就過去了</small>`, () => { State.spendNight(wm); UI[k](id); }, '等到那時');
+        UI.toast(`${State.name(id)}已經睡了`); return;
+      }
       const prev = State._mate; State._mate = id === 'player' ? null : id;
       try { return f0.apply(this, arguments); } finally { State._mate = prev; }
     };

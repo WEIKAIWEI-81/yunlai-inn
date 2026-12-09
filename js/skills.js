@@ -48,7 +48,7 @@ const CHAR_SKILLS = {
   miao: { school: 'biz', skills: [
     { name: '草木知音', kind: 'passive', lv: 1, biz: { farm: 0.3 }, fx: { herb: true }, desc: '作物成長再 +30%；夜裡採集食材更多' },
     { name: '藤蔓纏繞', kind: 'active', type: 'mag', mul: 1.2, stun: true, cost: 5, vfx: 'vine', rk: 'aff', req: SKQ.bond('miao', 1), reqText: '青苗好感 30 的羈絆事件', desc: '術法 ×1.2，敵人下回合無法行動' },
-    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復體力 3' },
+    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復綜合體力的 1.5%' },
   ] },
   shan: { school: 'fight', skills: [
     { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },
@@ -66,9 +66,9 @@ const CHAR_SKILLS = {
     { name: '隕鐵開天錘', kind: 'active', type: 'atk', mul: 1.9, broken: true, cost: 8, vfx: 'meteor', rk: 'event', req: () => G.tools.includes('forgehammer'), reqText: '取得姜家祖傳鍛鎚', desc: '攻擊 ×1.9，擊碎敵人的防禦' },
   ] },
   xuan: { school: 'fight', skills: [
-    { name: '五雷正法', kind: 'active', lv: 1, type: 'mag', mul: 1.8, vs: { undead: 1.6, spirit: 1.6 }, cost: 7, vfx: 'thunder', desc: '術法 ×1.8，對殭屍鬼魂再 ×1.6' },
+    { name: '五雷正法', kind: 'active', lv: 1, type: 'mag', mul: 1.8, vs: { undead: 1.6, spirit: 1.3 }, cost: 7, vfx: 'thunder', desc: '術法 ×1.8，對殭屍再 ×1.6、對鬼魅再 ×1.3' },
     { name: '鎮邪', kind: 'passive', rk: 'explore', req: SKQ.flag('generalLetter'), reqText: '在荒山古墓深處找到將軍家書', fx: { ward: { undead: 0.8, spirit: 0.8 } }, desc: '受到殭屍、鬼魅的傷害 -20%' },
-    { name: '天罡雷陣', kind: 'active', type: 'mag', mul: 1.1, vs: { undead: 1.5, spirit: 1.5 }, aoe: true, cost: 9, vfx: 'thunderstorm', rk: 'aff', req: SKQ.aff('xuan', 70), reqText: '玄塵好感 70', desc: '術法 ×1.1，雷落所有敵人；對殭屍鬼魂再 ×1.5' },
+    { name: '天罡雷陣', kind: 'active', type: 'mag', mul: 1.1, vs: { undead: 1.5, spirit: 1.25 }, aoe: true, cost: 9, vfx: 'thunderstorm', rk: 'aff', req: SKQ.aff('xuan', 70), reqText: '玄塵好感 70', desc: '術法 ×1.1，雷落所有敵人；對殭屍再 ×1.5、對鬼魅再 ×1.25' },
   ] },
   jinling: { school: 'biz', skills: [
     { name: '天才廚藝', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 8 } }, desc: '掌勺時廚藝 +8' },
@@ -273,7 +273,7 @@ const Skills = {
 const POTIONS = {
   salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '綜合體力 +35' },
   pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '綜合體力 +80' },
-  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '綜合體力全滿（買不到，探索時撿得到）' },
+  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '綜合體力全滿' },
 };
 const POTION_ORDER = ['salve', 'pill', 'elixir'];
 const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
@@ -290,13 +290,13 @@ const TACTIC_ORDER = ['balanced', 'assault', 'guard', 'break'];
 
 // ---------------- 頭目特性（v7）：沒有對策很難打贏 ----------------
 const BOSS_MECH = {
-  armor:   { name: '熔岩甲殼', tip: '物理傷害 -70%，術法不受影響；破防技能能敲碎甲殼，但三回合後會重新凝固。帶術法或破防的夥伴（姜鐵兒、胡九娘……），戰法用「破招」。' },
-  regen:   { name: '屍氣再生', tip: '每回合回復 7% 體力；被剋制殭屍的技能（雷法、符咒、鐵尺）打中或被定身的那一回合，不會再生。帶玄塵、白墨、沈硯；戰法用「猛攻」趁它回復前打倒，或用「破招」定身壓制。' },
-  evade:   { name: '幻影身法', tip: '物理攻擊有 45% 會被閃過，術法必中；蓄力重擊會魅惑一名沒防禦的隊員（下回合無法行動）。戰法用「破招」看穿身法，或多帶術法夥伴。' },
-  plate:   { name: '偃甲修復', tip: '銅甲讓所有傷害 -60%（破招時只剩 -20%），每四回合修復 10% 體力並重新上甲；破防技能能拆掉銅甲，被定身後兩回合內機關卡住、無法修復。戰法用「破招」。' },
-  reflect: { name: '劍意反震', tip: '受到物理攻擊時，會把 30% 的傷害反震回隊伍；術法不會被反震。戰法用「堅守」減輕反震與重擊，或多帶術法夥伴。' },
+  armor:   { name: '熔岩甲殼', tip: '甲殼很硬，物理幾乎打不動，術法不受影響；破防技能能敲碎甲殼，但過幾回合會重新凝固。帶術法或破防的夥伴（姜鐵兒、胡九娘……），戰法用「破招」。' },
+  regen:   { name: '屍氣再生', tip: '每回合會再生；被剋制殭屍的技能（雷法、符咒、鐵尺）打中或被定身的那一回合，不會再生。帶玄塵、白墨、沈硯；戰法用「猛攻」趁它回復前打倒，或用「破招」定身壓制。' },
+  evade:   { name: '幻影身法', tip: '物理攻擊常被閃過，術法必中；蓄力重擊會魅惑一名沒防禦的隊員（下回合無法行動）。戰法用「破招」看穿身法，或多帶術法夥伴。' },
+  plate:   { name: '偃甲修復', tip: '銅甲讓所有傷害大減（「破招」能看穿大半），每四回合修復體力並重新上甲；破防技能能拆掉銅甲，被定身後機關會卡住一陣子、無法修復。戰法用「破招」。' },
+  reflect: { name: '劍意反震', tip: '受到物理攻擊時，會把一部分傷害反震回隊伍；術法不會被反震。戰法用「堅守」減輕反震與重擊，或多帶術法夥伴。' },
   double:  { name: '星獸連擊', tip: '每回合攻擊兩次。戰法用「堅守」穩住陣腳（有護體技能的夥伴最好），備足藥品與回復技能。' },
-  enrage:  { name: '戰魂狂怒', tip: '每過一回合攻擊力 +12%。戰法用「猛攻」速戰速決，帶上定身技能拖住重擊。' },
+  enrage:  { name: '戰魂狂怒', tip: '每過一回合攻擊力就更高。戰法用「猛攻」速戰速決，帶上定身技能拖住重擊。' },
 };
 
 // ---------------- 自動戰鬥：每位隊員這回合要做什麼 ----------------

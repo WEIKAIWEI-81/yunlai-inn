@@ -208,7 +208,7 @@ const PO_SHOP = {
   body: { cost: 20, min: 3, max: 8, cap: 999 },  // 煉體：技能全部練滿的夥伴，某項戰鬥能力 +3～8（到個人上限為止）
   goods: [
     { id: 'warp', cost: 15, name: () => (typeof WARP !== 'undefined' ? WARP.name : '縮地符'), icon: '🧭', ok: () => typeof Warp !== 'undefined', give: () => Warp.give(1) },
-    { id: 'elixir', cost: 30, name: () => POTIONS.elixir.name, icon: '💊', give: () => { G.potions = G.potions || {}; G.potions.elixir = (G.potions.elixir || 0) + 1; } },
+    { id: 'elixir', cost: 30, per: 3, name: () => POTIONS.elixir.name, icon: '💊', give: () => { G.potions = G.potions || {}; G.potions.elixir = (G.potions.elixir || 0) + 1; } },
     { id: 'seed', cost: 40, name: () => (typeof FARM !== 'undefined' ? FARM.seedName.huiguang : '迴光果種子'), icon: '🌱', ok: () => typeof Cycle !== 'undefined' && Cycle.ng() && typeof FARM !== 'undefined', give: () => State.giveSeed('huiguang', 1) },
     { id: 'pill', cost: 120, per: 1, name: () => RELICS.pill.name, icon: RELICS.pill.icon, give: () => Regret.give('pill', 1) },
   ],

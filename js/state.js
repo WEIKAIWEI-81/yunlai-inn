@@ -968,7 +968,7 @@ const State = {
       const ru = State.makeRumor();
       if (ru) {
         lines.push([sp, `我在路上聽人說：「${ru.text}」`]);
-        lines.push(['narr', '（傳聞已記在「研發」頁）']);
+        lines.push(['narr', '（傳聞已記在「製作」頁）']);
         return { lines, event: null };
       }
     }

@@ -62,3 +62,4 @@ if (typeof Cookbook !== 'undefined') {
     return st0.apply(this, arguments);
   };
 }
+

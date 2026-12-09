@@ -192,12 +192,12 @@ const TRINKETS = {
   wolffang:   { name: '狼牙鍊',   tier: 3, wu: 80, per: 40 },
   heartmirror:{ name: '護心鏡',   tier: 3, def: 110 },
   cloudstep:  { name: '踏雲靴',   tier: 3, spd: 100, agi: 40 },
-  vanguard:   { name: '先鋒令',   tier: 3, order: 'first', price: 1800, note: '絕對先手' },
-  rearguard:  { name: '殿後鐵牌', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '絕對後手' },
+  vanguard:   { name: '先鋒令',   tier: 3, order: 'first', firstP: 0.4, price: 1800, note: '先手' },
+  rearguard:  { name: '殿後鐵牌', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
   // 稀世：二周目的隱藏祕境、深層
   icesoul:    { name: '玄冰魄',   tier: 4, ling: 120, qi: 50 },
-  thunderseal:{ name: '驚雷印',   tier: 4, order: 'first', per: 60, note: '絕對先手' },
-  tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 160, note: '絕對後手' },
+  thunderseal:{ name: '驚雷印',   tier: 4, order: 'first', firstP: 0.55, per: 60, note: '先手' },
+  tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 160, note: '後手' },
   phoenix:    { name: '鳳羽',     tier: 4, agi: 120, spd: 80 },
   // 傳說：三周目的頭目
   taixu:      { name: '太虛環',   tier: 5, ling: 100, qi: 120, qiRegen: 8 },
@@ -226,7 +226,7 @@ const Gear = {
     const p = Object.keys(CB).filter(k => t[k]).map(k => `${CB[k]} ${t[k] > 0 ? '+' : ''}${t[k]}`);
     if (t.qi) p.push(`真氣 +${t.qi}`);
     if (t.qiRegen) p.push(`每回合回氣 ${t.qiRegen}`);
-    if (t.order) p.push(t.order === 'first' ? '絕對先手（每回合第一個出手）' : '絕對後手（每回合最後一個出手）');
+    if (t.order) p.push(t.order === 'first' ? '開戰時搶先出手' : '每回合最後出手');
     return p.join('・');
   },
   // 'first' | 'last' | null

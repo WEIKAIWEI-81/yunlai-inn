@@ -108,7 +108,7 @@ Object.assign(Explore, {
   // [{ id }（我方）｜{ x }（敵方單位）]，快的在前
   buildOrder(b, r = Explore.run) {
     const L = [];
-    for (const id of r.party) { const pin = Explore.orderPin(id); L.push({ id, pin, v: Explore.spdOf(id) * U.rand(0.88, 1.12) }); }
+    for (const id of r.party) { const p0 = Explore.orderPin(id), ac = p0 === 'first' && typeof Martial !== 'undefined' ? Martial.accOf(id) : null, pin = p0 === 'first' && b.round > 1 && !(Math.random() < ((ac && ac.firstP) || 0)) ? null : p0; L.push({ id, pin, v: Explore.spdOf(id) * U.rand(0.88, 1.12) }); }
     L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12) });
     for (const a of Explore.liveAdds(b)) L.push({ x: a, v: Explore.foeSpd(a) * U.rand(0.88, 1.12) });
     const rank = (u) => u.pin === 'first' ? 0 : u.pin === 'last' ? 2 : 1;
@@ -119,7 +119,7 @@ Object.assign(Explore, {
     if (!b || !b.order || !b.order.length) return '';
     const cell = (u, i) => {
       const done = i < b.oi, cur = i === b.oi;
-      if (u.id) return `<span class="eo me ${done ? 'done' : ''} ${cur ? 'cur' : ''} ${u.pin || ''}" title="${U.esc(State.name(u.id))}${u.pin === 'first' ? '（飾品：絕對先手）' : u.pin === 'last' ? '（飾品：絕對後手）' : ''}"><img class="pt" src="${portraitURL(LOOKS[u.id], 2)}" alt="">${u.pin === 'first' ? '<i>先</i>' : u.pin === 'last' ? '<i>後</i>' : ''}</span>`;
+      if (u.id) return `<span class="eo me ${done ? 'done' : ''} ${cur ? 'cur' : ''} ${u.pin || ''}" title="${U.esc(State.name(u.id))}${u.pin === 'first' ? '（飾品：先手）' : u.pin === 'last' ? '（飾品：後手）' : ''}"><img class="pt" src="${portraitURL(LOOKS[u.id], 2)}" alt="">${u.pin === 'first' ? '<i>先</i>' : u.pin === 'last' ? '<i>後</i>' : ''}</span>`;
       const dead = u.x !== b && !(u.x.hp > 0 && !u.x.fled);
       return `<span class="eo foe ${done || dead ? 'done' : ''} ${cur ? 'cur' : ''} ${u.x === b && b.boss ? 'boss' : ''}" title="${U.esc(u.x.name)}">${U.esc(u.x.name.replace(/^★/, '').slice(0, 2))}</span>`;
     };

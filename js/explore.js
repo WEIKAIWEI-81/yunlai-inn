@@ -867,6 +867,10 @@ const Explore = {
     const got = [], dk = [];
     const d = b.d;
     if (d.drop && Math.random() < d.drop[1] * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1)) { Explore.gItem(d.drop[0], 1); got.push(`${INGREDIENTS[d.drop[0]].name}×1`); dk.push('i:' + d.drop[0]); }
+    if (!d.drop && !r.arena && Explore.fx('drop')) {   // v36：獵人之眼——本身不掉食材的妖物，也可能從這一層的食材裡剝下一份
+      const fl = r.area && r.area.floors && r.area.floors[r.fi], its = fl && fl.loot ? fl.loot.filter(l => l.k === 'item' && INGREDIENTS[l.id] && !INGREDIENTS[l.id].rare) : [];
+      if (its.length && Math.random() < (b.elite ? 0.5 : 0.25)) { const id = U.pick(its).id; Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); }
+    }
     if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
     if (b.tags.includes('stone') && Math.random() < 0.5) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06)) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
@@ -884,7 +888,7 @@ const Explore = {
     if (typeof Bestiary !== 'undefined') Bestiary.kill(b, dk);
     Explore.mon(b.id, 'die');
     const sn = Explore.fx('snack');
-    if (sn) { const n = Explore.heal(sn); if (n) { Explore.log(`隨身的點心派上用場，綜合體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
+    if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，綜合體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); Explore.render(); };
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
@@ -1106,6 +1110,7 @@ const Explore = {
     g.tools.forEach(t => parts.push(`道具「${TOOLS[t].name}」`));
     g.recipes.forEach(n => parts.push(`食譜「${n}」`));
     for (const k in (g.potions || {})) parts.push(`${POTIONS[k].name}×${g.potions[k]}`);
+    for (const k in (g.herbs || {})) parts.push(`${typeof HERBS !== 'undefined' && HERBS[k] ? HERBS[k].name : k}×${g.herbs[k]}`);   // v37：藥材
     if (g.warp) parts.push(`${WARP.name}×${g.warp}`);
     if (g.po) parts.push(`魄 +${g.po}`);
     if (g.seeds) parts.push(`${FARM.seedName.huiguang}×${g.seeds}`);

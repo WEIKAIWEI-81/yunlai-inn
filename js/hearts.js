@@ -5,7 +5,7 @@
 
 // ---------------- 心魔頭目 ----------------
 Object.assign(ENEMIES, {
-  yandemon: { name: '劍心魔', spr: 'soldier', L: 108, tags: ['spirit'], boss: true, mech: 'double', atk: 1.12, hp: 1.05,
+  yandemon: { name: '劍心魔', spr: 'soldier', L: 108, tags: ['spirit'], boss: true, mech: 'double', atk: 1.34, hp: 1.47,
     pal: { o: '#08060c', a: '#e8e4f0', b: '#8a2a3a', c: '#ff5060', e: '#ff3040', y: '#c8c0d8' },
     reward: (x) => {
       x.flag('yanDemon', true); x.rep(100); x.affTo('yan', 8); x.potion('elixir', 1);

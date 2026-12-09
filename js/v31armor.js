@@ -19,7 +19,7 @@ const ARMORS = {
   scalemail:  { name: '魚鱗甲',   tier: 3, def: 200, agi: -20, guard: 0.08 },
   cloudrobe:  { name: '流雲道袍', tier: 3, def: 120, ling: 60, guard: 0.07 },
   // 稀世：二周目的祕境、深層
-  tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 280, guard: 0.10, note: '絕對後手' },
+  tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 280, guard: 0.10, note: '後手' },
   coldiron:   { name: '寒鐵重鎧', tier: 4, def: 320, spd: -40, guard: 0.10 },
   silkguard:  { name: '天蠶衣',   tier: 4, def: 220, agi: 60, guard: 0.09 },
   // 傳說：三周目的頭目
@@ -45,7 +45,7 @@ const Armor = {
   statText(t) {
     const p = Object.keys(CB).filter(k => t[k]).map(k => `${CB[k]} ${t[k] > 0 ? '+' : ''}${t[k]}`);
     p.push(`減傷 ${Math.round(t.guard * 100)}%`);
-    if (t.order) p.push('絕對後手（每回合最後一個出手）');
+    if (t.order) p.push('每回合最後出手');
     return p.join('・');
   },
   // 出戰的人防具減傷的平均（隊伍共用一條體力）
@@ -161,7 +161,7 @@ if (typeof Gear !== 'undefined') {
       return `<div class="wpn-row ${on ? 'on' : ''}">${Armor.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Armor.statText(d)}・持有 ${Armor.owned(k)}${others ? `（別人在用 ${others}）` : ''}</small></div>${on ? `<button class="btn sm" data-act="armOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="armSet" data-id="${id}" data-t="${k}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
     }).join('') || '<p class="hint">還沒有防具</p>';
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>
-      <div class="hint gear-head">${Martial.html(id)}防具加的是防禦，還能減少隊伍受到的傷害（出戰的人取平均）。</div>
+      <div class="hint gear-head">${Martial.html(id)}防具加防禦，也能減少隊伍受到的傷害。</div>
       ${Caps.capHTML(id)}
       <div class="fchips gear-tabs"><button class="fchip" data-act="gearTab" data-id="${id}" data-tab="weapon">⚔ 兵器</button><button class="fchip" data-act="gearTab" data-id="${id}" data-tab="trinket">◈ 飾品</button><button class="fchip on" data-act="gearTab" data-id="${id}" data-tab="armor">🛡 防具</button></div>
       <div class="wpn-list">${rows}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
@@ -194,7 +194,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const d = ARMORS[t];
         return `<div class="shop-item">${Armor.icon(d)}<div><b>防具・${d.name}</b>${Tier.badge(d.tier)}<small>${Armor.statText(d)}${Armor.owned(t) ? `・持有 ${Armor.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button></div>`;
       }).join('');
-      return h + `<h3 title="每人可穿一件：加防禦，出戰的人的減傷取平均">防具鋪</h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3 title="每人可穿一件">防具鋪</h3><div class="shop-list">${rows}</div>`;
     };
   }
 });

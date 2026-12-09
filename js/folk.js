@@ -112,12 +112,12 @@ Object.assign(EX_ROLES, {
 Object.assign(CHAR_SKILLS, {
   baizhi: { school: 'fight', skills: [
     { name: '銀針回春', kind: 'active', lv: 1, type: 'heal', base: 22, k: 'charm', mul: 0.4, once: true, vfx: 'needleheal', desc: '金針過穴，回復大量體力（每場一次）' },
-    { name: '妙手仁心', kind: 'passive', rk: 'aff', req: SKQ.aff('baizhi', 50), reqText: '白芷好感 50', fx: { potion: 1.3, snack: 4 }, desc: '藥品回復量 +30%；每場戰鬥後替大家包紮，回復體力 4' },
+    { name: '妙手仁心', kind: 'passive', rk: 'aff', req: SKQ.aff('baizhi', 50), reqText: '白芷好感 50', fx: { potion: 1.3, snack: 4 }, desc: '藥品回復量 +30%；每場戰鬥後替大家包紮，回復綜合體力的 2%' },
     { name: '金針封穴', kind: 'active', lv: 47, rk: 'lv', type: 'mag', mul: 1.2, stun: true, stunText: '被金針封住了穴道', stunFail: '震落了金針', cost: 5, vfx: 'needle', desc: '術法 ×1.2，敵人下回合無法行動' },
   ] },
   moyu: { school: 'fight', skills: [
     { name: '穿雲箭', kind: 'active', lv: 1, type: 'atk', mul: 1.9, vs: { beast: 1.4 }, cost: 6, vfx: 'arrow', desc: '攻擊 ×1.9，對野獸再 ×1.4' },
-    { name: '獵人之眼', kind: 'passive', rk: 'explore', req: () => typeof Bestiary !== 'undefined' && Bestiary.killed() >= 20, reqText: () => `怪物圖鑑擊敗 20 種妖物（${typeof Bestiary !== 'undefined' ? Math.min(20, Bestiary.killed()) : 0}/20）`, fx: { drop: 1.6, ambush: 0.6 }, desc: '妖物掉落食材的機率 ×1.6；遭到埋伏的機率 -40%' },
+    { name: '獵人之眼', kind: 'passive', rk: 'explore', req: () => typeof Bestiary !== 'undefined' && Bestiary.killed() >= 20, reqText: () => `怪物圖鑑擊敗 20 種妖物（${typeof Bestiary !== 'undefined' ? Math.min(20, Bestiary.killed()) : 0}/20）`, fx: { drop: 1.6, ambush: 0.6 }, desc: '打倒妖物更容易拿到食材；遭到埋伏的機率 -40%' },
     { name: '連珠箭雨', kind: 'active', lv: 58, rk: 'lv', type: 'atk', mul: 1.1, aoe: true, sure: true, cost: 8, vfx: 'arrowrain', desc: '攻擊 ×1.1，箭雨落向所有敵人，必定命中' },
   ] },
   aniu: { school: 'biz', skills: [

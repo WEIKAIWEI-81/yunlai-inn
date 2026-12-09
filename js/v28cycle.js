@@ -155,7 +155,13 @@ const AreaMemo = {
   if (typeof Skills === 'undefined' || !Skills.arenaWins) return;
   const aw0 = Skills.arenaWins;
   Skills.arenaNow = function () { return aw0.call(Skills); };
-  Skills.arenaWins = function () { return aw0.call(Skills) + ((G && G.arenaPrev) || 0); };
+  // 前幾輪累計的勝場記在 G.arenaWinsPrev（G.arenaPrev 是 v25arena 記「上一場的出賽名單」用的陣列，不能共用）
+  const prevWins = () => {
+    if (!G) return 0;
+    if (typeof G.arenaPrev === 'number' || typeof G.arenaPrev === 'string') { const n = parseInt(G.arenaPrev, 10); if (!(G.arenaWinsPrev > 0)) G.arenaWinsPrev = n > 0 ? n : 0; G.arenaPrev = []; }   // 舊存檔
+    return G.arenaWinsPrev > 0 ? G.arenaWinsPrev : 0;
+  };
+  Skills.arenaWins = function () { return aw0.call(Skills) + prevWins(); };
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
     const rec0 = Cycle.recordClear;
     Cycle.recordClear = function () {
@@ -166,7 +172,7 @@ const AreaMemo = {
     const ap0 = Cycle.apply;
     Cycle.apply = function (g, rec) {
       const out = ap0.apply(this, arguments);
-      if (g) g.arenaPrev = (rec && rec.carry && rec.carry.arenaWins) || 0;
+      if (g) { const n = parseInt(rec && rec.carry && rec.carry.arenaWins, 10); g.arenaWinsPrev = n > 0 ? n : 0; g.arenaPrev = []; }
       return out;
     };
   }

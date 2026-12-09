@@ -227,8 +227,9 @@ const Game = {
     extra += Skills.sweepHTML();   // v12：依好感、劇情、事件解鎖的夥伴技能
     if (Math.random() < 0.4) {
       const r = State.makeRumor();
-      if (r) extra += `<div class="rumor">💬 打烊前，你聽到客人在閒聊：「${U.esc(r.text)}」<small>（已記在「研發」頁）</small></div>`;
+      if (r) extra += `<div class="rumor">💬 打烊前，你聽到客人在閒聊：「${U.esc(r.text)}」<small>（已記在「製作」頁）</small></div>`;
     }
+    { const br = typeof Brew !== 'undefined' ? Brew.dayRumor() : null; if (br) extra += `<div class="rumor">💊 有位走方郎中在店裡歇腳，聊起一帖藥方：「${U.esc(br.text)}」<small>（已記在「製作」頁的配藥）</small></div>`; }   // v37
     const newTitle = State.repTitle();
     if (newTitle !== prevTitle && G.rep > 0) extra += `<div class="rumor good">${s.repDelta >= 0 ? `🎉 客棧名聲提升為「${newTitle}」！` : `📉 客棧名聲跌落為「${newTitle}」……`}</div>`;
     const nx = INN_LEVELS[G.innLevel + 1];

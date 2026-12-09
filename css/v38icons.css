@@ -1,0 +1,41 @@
+/* v38 圖示 */
+img.i38 { image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
+img.i38.in38 { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin: 0 2px 0 0; }
+.ex-add img.i38.in38, .c32-lock img.i38 { width: 14px; height: 14px; }
+/* 原本的色塊、單字徽章換成圖示之後，拿掉底色與外框 */
+.po-ic.i38w, .ul-ic.i38w, .fb-ic.i38w, .fb-chip i.i38w, .relic-ico.i38w, .kit-ico.i38w, .c32-lock.i38w {
+  background: none !important; border: 0 !important; box-shadow: none !important; color: inherit; padding: 0;
+}
+.po-ic.i38w { width: auto; height: auto; border-radius: 0; vertical-align: middle; }
+.po-ic.i38w img { width: 18px; height: 18px; display: block; filter: drop-shadow(0 0 2px rgba(150, 200, 255, .8)); }
+.ul-ic.i38w { width: 28px; height: 28px; }
+.ul-ic.i38w img { width: 26px; height: 26px; }
+.fb-ic.i38w { display: flex; align-items: center; justify-content: center; }
+.fb-ic.i38w img { width: 30px; height: 30px; }
+.fb-chip i.i38w { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; }
+.fb-chip i.i38w img { width: 18px; height: 18px; }
+.fb-chip i.i38w.lg img, .fb-row.lg .fb-ic.i38w img { filter: drop-shadow(0 0 3px rgba(190, 140, 255, .9)); }
+.relic-item .relic-ico.i38w, .relic-ico.i38w { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.relic-ico.i38w img, .kit-ico.i38w img { width: 28px; height: 28px; }
+.c32-lock.i38w { display: inline-flex; align-items: center; }
+/* 藥品 */
+.shop-item > img.pot38, .brew-row > img.pot38 { width: 24px; height: 24px; margin: 0 2px; }
+/* 分頁：每格夠寬就放在字前面，太窄就疊在字上面 */
+#tabs { container-type: inline-size; }
+.tab img.tab38 { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
+@container (max-width: 480px) { .tab img.tab38 { display: block; margin: 0 auto 1px; } }
+/* 出手順序：妖物小圖 */
+.ex-order .eo img.eo38 { width: 22px; height: 22px; image-rendering: pixelated; display: block; }
+.ex-order .eo.foe:has(img.eo38) { padding: 0 1px; }
+/* 古玩、擺設、外出地點 */
+.shop-item > img.dec38 { width: 26px; height: 26px; }
+.loc > img.loc38 { width: 32px; height: 32px; flex: none; align-self: center; margin-right: 6px; }
+/* 沙漏之外：還沒拿到的砂是暗的 */
+.fin-key:not(.on) img.i38 { filter: grayscale(1) brightness(.75); }
+/* 跳出來的大圖 */
+.ff-icon img.ff38 { width: 56px; height: 56px; }
+@media (max-width: 560px) {
+  .tab img.tab38 { display: block; margin: 0 auto 1px; width: 16px; height: 16px; }
+  .loc > img.loc38 { width: 24px; height: 24px; margin-right: 4px; }
+  .tb-item.date img.i38.in38 { width: 13px; height: 13px; margin-right: 1px; }
+}

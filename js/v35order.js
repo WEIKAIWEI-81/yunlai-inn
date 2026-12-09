@@ -240,6 +240,34 @@ Order35.topic('mohui', 2, [
   }
 })();
 
+// ---------- 艾山：好感 90 那次駝隊已經走了，送別宴改成駝隊回程路過 ----------
+Order35.step('aishan', 4, [
+  { when: () => Story.bonds('aishan') >= 3, lines: [
+    ['aishan', '掌櫃的！當年那支駝隊從西邊回來了，在鎮上只歇一晚。今晚烤一隻羊，給兄弟們送行！'],
+    ['narr', '後院的炭火燒到半夜。駝隊的人一邊吃一邊唱，唱到第三段，所有人都跟著艾山的調子走。'],
+    ['aishan', '頭駝的鈴，他們留給我了。說是掛在哪裡，哪裡就是家。'],
+    ['aishan', '那就掛在灶房門口吧！']] },
+]);
+// ---------- 鐵山：黑風口那天的事，專屬支線第三步才說得出口 ----------
+(function () {
+  const R = typeof ROMANCE !== 'undefined' && ROMANCE.shan;
+  if (!R || !Array.isArray(R.family) || R.family.length < 4) return;
+  Order35.romance('shan', 'family', [
+    { when: () => typeof MateQuest !== 'undefined' && MateQuest.n('shan') < 3,
+      lines: R.family.map((l, i) => i === 2 ? ['shan', '那一趟的事，我到現在還說不出口。只說一句：他家裡還有嫂子，還有個剛會走路的娃。'] : [...l]) },
+  ]);
+})();
+// ---------- 青苗：還沒聽清楚桃兒的話之前，不會說自己是那個願望 ----------
+(function () {
+  const R = typeof ROMANCE !== 'undefined' && ROMANCE.miao;
+  if (!R || !Array.isArray(R.family) || R.family.length < 6) return;
+  Order35.romance('miao', 'family', [
+    { when: () => typeof MateQuest !== 'undefined' && MateQuest.n('miao') < 4,
+      lines: R.family.map((l, i) => i === 3 ? ['miao', '可是我不會。我是樹變的，不會長大——我永遠就是這麼高，心也是這麼大。「喜歡一個人」的那種喜歡，我裝不下，也學不會。']
+        : i === 4 ? ['miao', '可是「家人」我懂！我在這裡看了三百年：有人一起吃飯，就是家人。'] : [...l]) },
+  ]);
+})();
+
 // ---------- 接上：心意事件、知己台詞、三選一話題、後日談 ----------
 (function () {
   if (typeof Story === 'undefined') return;

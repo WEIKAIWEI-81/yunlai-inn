@@ -141,7 +141,7 @@ Object.assign(ENEMIES, {
   cograt:     { name: '機關鼠',   spr: 'rat',    L: 53, tags: ['stone'], def: 1.2, pal: { o: '#1a1410', a: '#a07840', b: '#6a4a28', e: '#40e0f0', w: '#d8c8a0' } },
   puppet:     { name: '偃甲傀儡', spr: 'soldier', L: 58, tags: ['stone'], def: 1.3, pal: { o: '#1a1208', a: '#a0784a', b: '#7a5830', c: '#d0a050', e: '#40e0f0', y: '#c8b090' } },
   mechbird:   { name: '機關木鳶', spr: 'bird',   L: 63, tags: ['stone'], pal: { o: '#1a1008', a: '#8a6a40', b: '#5a4028', c: '#c8a060', e: '#40e0f0', w: '#e8d8b0', y: '#f0b030' } },
-  colossus:   { name: '偃甲巨像', spr: 'golem',  L: 78, tags: ['stone'], boss: true, mech: 'plate', def: 1.2, pal: { o: '#140c04', a: '#8a6a3a', b: '#5a4020', c: '#40e0f0', e: '#80ffff' },
+  colossus:   { name: '偃甲巨像', spr: 'golem',  L: 78, tags: ['stone'], boss: true, mech: 'plate', def: 1.2, hp: 1.5, atk: 1.25, pal: { o: '#140c04', a: '#8a6a3a', b: '#5a4020', c: '#40e0f0', e: '#80ffff' },
     reward: (x) => { x.flag('mechCore', true); x.stone(40); x.rep(80); Legends.schedule('xiefu'); x.potion('pill', 2);
       return ['偃甲巨像的齒輪一個接一個停了下來，胸口的艙門「喀」地彈開。', '裡面躺著一顆還在微微發光的青色晶核——「偃甲心核」。', '你把它收進懷裡。它溫溫的，像在跳動。', '（獲得「偃甲心核」、石材 +40、名聲 +80、回春丹 ×2）']; } },
   // 孤峰劍冢
@@ -155,7 +155,7 @@ Object.assign(ENEMIES, {
   starfox:    { name: '星狐',     spr: 'fox',    L: 68, tags: ['spirit', 'beast'], pal: { o: '#0a0820', a: '#7a8aff', e: '#fff080', w: '#e0e8ff' } },
   jaderabbit: { name: '玉兔精',   spr: 'rat',    L: 73, tags: ['beast', 'spirit'], drop: ['osmanthus', 0.3], pal: { o: '#3a3a50', a: '#f0f0ff', b: '#c8c8e0', e: '#ff6080', w: '#ffffff' } },
   meteorgolem:{ name: '隕石傀儡', spr: 'golem',  L: 78, tags: ['stone', 'fire'], def: 1.3, pal: { o: '#100808', a: '#4a3a3a', b: '#2a2020', c: '#ff9040', e: '#ffe080' } },
-  skywolf:    { name: '天狼星獸', spr: 'dog',    L: 94, tags: ['beast', 'spirit'], boss: true, mech: 'double', atk: 1.15, pal: { o: '#06061a', a: '#3a4a9a', b: '#22306a', e: '#f0f0ff', w: '#a0c0ff' },
+  skywolf:    { name: '天狼星獸', spr: 'dog',    L: 94, tags: ['beast', 'spirit'], boss: true, mech: 'double', atk: 1.24, hp: 1.2, pal: { o: '#06061a', a: '#3a4a9a', b: '#22306a', e: '#f0f0ff', w: '#a0c0ff' },
     reward: (x) => { x.flag('starStone', true); x.rep(100); Legends.schedule('yaoguang'); x.potion('elixir', 1);
       return ['天狼星獸仰天長嘯，化作一道銀光，飛回了夜空。', '摘星台的正中央，留下一顆淡藍色的石頭，裡面像裝著一整片星空。', '「瑤光星石」——拿起它的瞬間，北斗七星裡，似乎有一顆暗了一下。', '（獲得「瑤光星石」、名聲 +100、九轉還魂丹 ×1）']; } },
   // 虎牢古關

@@ -72,12 +72,13 @@ const Soul = {
       }
     } else {
       const k = 1 + SOUL.pas * f;
+      const up = (v) => Math.max(Math.round(v * k), v + f);   // 整數效果：每升一級至少 +1（避免 4×1.3、3×1.15 四捨五入後等於沒升）
       if (s.biz) {
         o.biz = Object.assign({}, s.biz);
-        if (s.biz.attr) { o.biz.attr = {}; for (const a in s.biz.attr) o.biz.attr[a] = Math.round(s.biz.attr[a] * k); }
+        if (s.biz.attr) { o.biz.attr = {}; for (const a in s.biz.attr) o.biz.attr[a] = up(s.biz.attr[a]); }
         for (const key in s.biz) if (typeof s.biz[key] === 'number') o.biz[key] = s.biz[key] * k;
       }
-      if (s.duelCook) o.duelCook = Object.assign({}, s.duelCook, { n: Math.round(s.duelCook.n * k) });
+      if (s.duelCook) o.duelCook = Object.assign({}, s.duelCook, { n: up(s.duelCook.n) });
       if (s.bizExp) { o.bizExp = {}; for (const key in s.bizExp) o.bizExp[key] = typeof s.bizExp[key] === 'number' ? s.bizExp[key] * k : s.bizExp[key]; }
       if (s.fx) {
         o.fx = {};
@@ -86,7 +87,7 @@ const Soul = {
           if (typeof x === 'boolean') o.fx[key] = x;
           else if (typeof x === 'object') { o.fx[key] = {}; for (const t in x) o.fx[key][t] = Math.max(0.1, 1 - (1 - x[t]) * k); }
           else if (SOUL_LOWER[key]) o.fx[key] = Math.max(0.1, 1 - (1 - x) * k);
-          else if (key === 'crit' || key === 'snack') o.fx[key] = key === 'crit' ? Math.round(x * k * 100) / 100 : Math.round(x * k);
+          else if (key === 'crit' || key === 'snack') o.fx[key] = key === 'crit' ? Math.round(x * k * 100) / 100 : up(x);
           else o.fx[key] = 1 + (x - 1) * k;
         }
       }

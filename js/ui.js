@@ -152,8 +152,12 @@ const UI = {
   checkUnlocks(cb) { const un = Story.unlockNotes(); if (un.length) UI.unlockPopup(un, cb); else if (cb) cb(); },
 
   // ---------- 動作分派 ----------
+  // v36：長說明收進「？」——畫面上只留一行，按 ？ 跳出完整說明
+  HELP: {},
+  helpLine(k, short, title, full) { UI.HELP[k] = { title, full }; return `<p class="hint help-line"><span>${short}</span><button class="help-q" data-act="helpQ" data-k="${k}" aria-label="說明" title="說明">？</button></p>`; },
   act(a, ds, el) {
     switch (a) {
+      case 'helpQ': { const h = UI.HELP[ds.k]; if (h) { const body = `<h2>${h.title}</h2><div class="help-body">${h.full}</div>`; UI.modal(typeof Mask !== 'undefined' ? Mask.t(body) : body, [{ text: '知道了', cls: 'primary' }], { cls: 'help-modal' }); } break; }
       case 'modalBtn': { const b = UI.modalButtons[+ds.i]; const keep = b.keep; if (!keep) UI.closeModal(); b.fn && b.fn(); break; }
       case 'modalClose': UI.closeModal(); break;
       case 'dlgNext': UI.dialogNext(); break;
@@ -288,13 +292,13 @@ const UI = {
     UI.renderFeedPrep();
   },
   renderTabs() {
-    const tabs = [['menu', '菜單'], ['market', '採買'], ['staff', '夥計'], ['farm', '田園'], ['explore', '外出'], ['research', '研發'], ['inn', '客棧'], ['story', '劇情']];
+    const tabs = [['menu', '菜單'], ['market', '採買'], ['staff', '夥計'], ['farm', '田園'], ['explore', '外出'], ['research', '製作'], ['inn', '客棧'], ['story', '劇情']];
     if (!Story.unlocked(UI.tab)) UI.tab = 'menu';
     const S = Story.st();
     const badge = {
       farm: G.farm.filter(p => p.crop && p.progress >= CROPS[p.crop].days).length,
       market: G.market && G.market.merchant ? '商' : 0,
-      research: G.rumors.length,
+      research: G.rumors.length + ((G.brewRumors && G.brewRumors.length) || 0),
       story: S.news ? '!' : 0,
     };
     for (const k in S.newTab) if (S.newTab[k]) badge[k] = '新';
@@ -559,13 +563,13 @@ const UI = {
   // —— 田園 ——
   tabFarm() {
     const s = State.season();
-    const hasFarmerSkill = State.joined().some(id => COMPANIONS[id].farmer);
+    const hasFarmerSkill = State.joined().some(id => COMPANIONS[id].farmer), hasHerbalist = !!G.companions.baizhi;   // v37：稀有藥材要白芷
     const ng = typeof Cycle !== 'undefined' && Cycle.ng();
     const shown = Object.keys(CROPS).filter(k => !CROPS[k].ng || ng);
     const seedTxt = (c) => c.seedItem ? `${FARM.seedName[c.seedItem]}（有 ${State.seeds(c.seedItem)}）` : `${c.seed}文`;
     const plots = G.farm.map((p, i) => {
       if (!p.crop) {
-        const opts = shown.filter(k => CROPS[k].seasons.includes(s) && (!CROPS[k].needFarmer || hasFarmerSkill) && (!CROPS[k].seedItem || State.seeds(CROPS[k].seedItem) > 0));
+        const opts = shown.filter(k => CROPS[k].seasons.includes(s) && (!CROPS[k].needFarmer || hasFarmerSkill) && (!CROPS[k].needHerbalist || hasHerbalist) && (!CROPS[k].seedItem || State.seeds(CROPS[k].seedItem) > 0));
         return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed ? 'disabled' : ''}>${iconImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k])}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
       }
       const crop = CROPS[p.crop], ready = p.progress >= crop.days;
@@ -573,20 +577,23 @@ const UI = {
         <div><b>${crop.name}</b><div>${UI.bar(p.progress, crop.days, 'green')} ${Math.floor(p.progress)}/${crop.days} 天</div>
         ${ready ? `<button class="btn sm primary" data-act="harvest" data-i="${i}">收成</button>` : ''}</div></div>`;
     }).join('');
-    const legend = shown.map(k => {
+    const legendRows = (keys) => keys.map(k => {
       const c = CROPS[k];
-      const note = [c.needFarmer ? '需青苗' : '', c.seedItem ? '種子只從精英妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
+      const note = [c.needFarmer ? '需青苗' : '', c.needHerbalist ? '需白芷' : '', c.seedItem ? '種子只從精英妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
       return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} ${c.name}</td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td><td>${note}</td></tr>`;
     }).join('');
+    const legend = legendRows(shown.filter(k => !CROPS[k].herb)), herbLegend = legendRows(shown.filter(k => CROPS[k].herb));
     const fresh = Object.keys(G.fresh || {}).filter(k => State.freshN(k) > 0 && INGREDIENTS[k]);
     const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${iconImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有新鮮的自家食材。收成後 5 天內都算新鮮。</small>';
     return `<div class="staff-top"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button></div>
-      <p class="hint">🌱 <b>自家栽種</b>：收成後 ${FARM.freshDays} 天內的食材是「新鮮」的。用到新鮮食材的菜<b>售價 +${Math.round((FARM.freshPrice - 1) * 100)}%、品質 +${FARM.freshQ}</b>，料理踢館每道菜<b>評分 +${FARM.freshDuel}</b>（菜單上標 🌱 的菜）。靈芝、月桂、火鳳椒、雪蓮這些稀有食材行商才偶爾帶，有青苗就能自己種。</p>
+      ${UI.helpLine('farm', `🌱 收成 ${FARM.freshDays} 天內的食材算「新鮮」，做菜有加成`, '🌱 自家栽種',
+        `<p>用新鮮食材做的菜賣得更好，料理踢館也加分（菜單上標 🌱 的菜）。</p><p>靈芝、月桂、火鳳椒、雪蓮這類稀有食材，有青苗就能自己種。</p>`)}
       <div class="fresh-row"><b>新鮮食材</b>${freshHTML}</div>
-      <p class="hint">在後院種作物，成熟後收成。</p>
       <div class="plots">${plots}</div>
       <h3>作物一覽</h3>
-      <table class="market small"><thead><tr><th>作物</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${legend}</tbody></table>`;
+      <table class="market small"><thead><tr><th>作物</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${legend}</tbody></table>
+      ${herbLegend ? `<h3>藥材一覽 <small>收成的藥材在「製作」頁配藥</small></h3>
+      <table class="market small"><thead><tr><th>藥材</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${herbLegend}</tbody></table>` : ''}`;
   },
 
   // —— 外出 ——

@@ -2,7 +2,7 @@
 //  v25 party：白天冒險隊、古玩童、表演者的招牌特性、田園新種子與奇遇
 //  ・冒險隊（Delve）：外出頁派 2～4 人去「到過的祕境樓層」，當天不顧店，打烊時自動結算
 //      G.teams = [{ area, fi, ids, day }]；最多兩隊（第二隊要客棧第三級）；人數上限 2/3/4（客棧 1–2／3–4／5 級起）
-//      收穫大約是少掌櫃夜裡親自去的一半；不打頭目、不觸發事件
+//      只在指定的那一層搜刮兩回、打兩場：收穫約是少掌櫃夜裡親自去的一到四成，經驗約一半；不打頭目、不觸發事件、不撿道具
 //  ・古玩童（Kid）：雙數月的初六來住一晚，夜裡用古玩跟他換東西；「即期」的好貨要指定的古玩才換得到
 //      G.kid = { day, offers: [{ k, left }] }
 //  ・新古玩 15 件（CURIOS，v25: true），散在各祕境的搜刮、冒險隊、田園奇遇
@@ -191,7 +191,7 @@ const Delve = {
       }
     }
     const maps = (G.tmaps || []).map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
-    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫與經驗約是夜裡親自去的一半${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
+    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫比夜裡親自去少${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
   },
   openDraft(slot) {
     const t = Delve.today()[slot], areas = Delve.areas();

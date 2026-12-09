@@ -179,7 +179,7 @@ const ARENA_RIVAL = {
       Arena.m = m; Arena.onDone = onDone; Arena.picking = true;
       const n = Arena.size(m);
       // 沿用上一場的人（還在、還能上場的），不夠再補最能打的
-      const prev = ((G.arenaPrev || []).filter(id => id === 'player' || Arena.mates().includes(id))).slice(0, n);
+      const prev = ((Array.isArray(G.arenaPrev) ? G.arenaPrev : []).filter(id => id === 'player' || Arena.mates().includes(id))).slice(0, n);
       for (const id of Arena.pool()) if (prev.length < n && !prev.includes(id)) prev.push(id);
       Arena.sel = prev;
       const rival = Arena.partners(m).some(p => p.rival);
