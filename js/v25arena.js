@@ -57,7 +57,7 @@ const ARENA_LOOKS = {
 const ARENA_TEAMS = {
   4: [
     { key: 'lihanyi', min: 2, rival: true, name: '厲寒衣', title: '北地刀客', dL: 2, hp: 2.3, atk: 1.25, def: 1, spd: 1.5, afx: { first: 1, opener: 2.6 },
-      tip: '刀還在鞘裡，人已經到了面前。她的第一刀最重——想搶在她前頭，除非身上有「必定先手」的東西；搶到了，就別讓她把刀拔出來。不然，只能讓大家把架勢守穩。',
+      tip: '刀還在鞘裡，人已經到了面前。第一刀最重——身上有「必定先手」的東西才搶得到她前頭；搶不到，就讓大家守穩架勢。',
       enter: '厲寒衣：「得罪。我只出三刀。」', down: '厲寒衣收刀入鞘，退了半步：「……接住了。」' },
   ],
   5: [
@@ -67,7 +67,7 @@ const ARENA_TEAMS = {
   ],
   7: [
     { key: 'tiemao', min: 1, name: '鐵錨', title: '破浪號大副', dL: -2, hp: 2.6, atk: 0.75, def: 1.5, spd: 0.7, afx: { cover: 0.5, hard: 0.55 },
-      tip: '像一支鐵錨一樣擋在船老大身前。皮粗肉厚，刀劍砍上去只是悶響——得用術法，或是把他的架勢敲散。',
+      tip: '像錨一樣釘在船老大身前。皮粗肉厚，刀劍砍上去只是悶響——得用術法，或是把他的架勢敲散。',
       enter: '鐵錨：「老大，後頭交給我。」', down: '鐵錨一屁股坐在地上：「……老大，我盡力了。」' },
     { key: 'haiyan', min: 2, name: '海燕', title: '破浪號瞭望手', dL: -4, hp: 1.3, atk: 1.15, def: 0.8, spd: 1.6, afx: { evade: 0.55 },
       tip: '在桅杆上長大的人，腳不沾地。看得夠準、或是用不會落空的招式，才碰得到她。',
@@ -89,7 +89,7 @@ const ARENA_TEAMS = {
 };
 // 二周目起四月的對手多一個人：醉仙翁帶來的小酒童改成正式登場的厲寒衣（見上）。三周目起四月再多一位酒童
 ARENA_TEAMS[4].push({ key: 'jiutong', min: 3, name: '小葫蘆', title: '醉仙翁的酒童', dL: -8, hp: 1.3, atk: 0.4, def: 0.8, spd: 1, afx: { heal: 0.12 },
-  tip: '抱著酒葫蘆躲在後頭的孩子。隔一陣子就替大人們斟一口酒——喝了酒，傷就好了一截。',
+  tip: '抱著酒葫蘆躲在後頭的孩子。隔一陣子就替大人斟一口酒，喝了傷就好一截。',
   enter: '小葫蘆：「師父，酒、酒在這裡！」', down: '小葫蘆抱著葫蘆跑開了：「我不玩了啦！」' });
 
 // 厲寒衣的刀穗（只有贏過她才拿得到）
@@ -109,9 +109,9 @@ const ARENA_RIVAL = {
   ],
   win: [
     ['narr', '三刀過後，厲寒衣站在原地，看著自己握刀的手，看了很久。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀，是用來守關的。關破那年，他一個人擋在城門口，出了三刀，然後就沒有然後了。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀，是用來守關的。關破那年，他一個人擋在城門口，出了三刀，就再也沒回來。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人，會忘了為什麼要拔刀。要我找一個能讓我「慢下來」的地方。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我原以為他要我找一個對手。……原來是找一扇不必守的門。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我一直以為，他要我找的是對手。……現在想想，他大概只是嫌我喝湯太快。'],
     ['narr', '她解下刀柄上的青穗，放在櫃檯上，又把那碗沒人動過的熱湯端起來，一口一口喝完了。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢，用刀穗抵。明年四月，我再來喝。'],
     ['narr', '獲得飾品「寒衣刀穗」！'],
@@ -216,7 +216,7 @@ const ARENA_RIVAL = {
       UI.modal(`<div class="duel arena-pick">
         <h2>⚔ 戰鬥系踢館 — 比武（${n} 對 ${n}）</h2>
         <div class="ar-foes">${foes}</div>
-        <p class="hint">對方來了 ${n} 個人，我方也派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>主將認輸就算贏</b>；戰法「猛攻」會直取主將，其他戰法先收拾同伴。主將身邊每多一個人，受到的傷害就少 ${Math.round(ARENA_COVER * 100)}%；對面的人彼此照應，一口氣掃過去的招式只剩 ${Math.round(ARENA_AOE_ADD * 10)} 成力道。藥品最多用 ${BOSS_POTIONS} 次。</p>
+        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>主將認輸就算贏</b>；「猛攻」直取主將，其他戰法先收拾同伴。主將身邊每多一人，受到的傷害少 ${Math.round(ARENA_COVER * 100)}%；群攻打在同伴身上只剩 ${Math.round(ARENA_AOE_ADD * 10)} 成。藥品最多用 ${BOSS_POTIONS} 次。</p>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="chef-list ar-list">${cards}</div>
       </div>`, [{ text: ok ? `⚔ 開打（${sel.map(id => State.name(id)).join('、')}）` : `還要再選 ${need - sel.length} 人`, cls: 'primary', disabled: !ok, keep: true, fn: () => Arena.fight() }], { noClose: true, wide: true });
@@ -376,7 +376,7 @@ const ARENA_RIVAL = {
     if (r && r.arena && b && Arena.pend) {
       b.adds = Arena.pend; Arena.pend0 = Arena.pend; Arena.pend = null;
       for (const a of b.adds) { Explore.log(`【${a.spec.title}・${a.name}】${Arena.fxText(a.spec)}。`, 'boss'); if (a.spec.enter && !b._ent) Explore.log(a.spec.enter, 'talk'); if ((a.spec.n || 1) > 1) b._ent = true; }
-      if (b.adds.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理旁人，直取主將！' : '大家會先對付主將身邊的人（血最少的先打）；「猛攻」會直取主將。主將認輸就算贏。', 'dim');
+      if (b.adds.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理旁人，直取主將！' : '先收拾主將身邊的人（血最少的先打）。', 'dim');
     }
     return pa0.apply(this, arguments);
   };

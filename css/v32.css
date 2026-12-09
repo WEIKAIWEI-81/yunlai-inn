@@ -1,0 +1,99 @@
+/* ============ v32：夥計卡、夜晚卡、介面整理 ============ */
+.clist { container-type: inline-size; container-name: clist; }
+
+/* —— 夥計頁：三欄 —— */
+.ccard.c32 { display: grid; grid-template-columns: 82px minmax(0, 1fr) 132px; grid-template-areas: "h h h" "l m r" "j j j"; gap: 4px 8px; align-items: start; }
+.c32-head { grid-area: h; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.c32-head b { font-family: var(--serif); font-size: 16px; }
+.c32-head small { color: var(--ink2); }
+.ccard.c32 .c32-l { grid-area: l; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ccard.c32 .c32-l .pt { width: 76px; height: 76px; align-self: center; }
+.c32-l .mate-tags { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.c32-l .mate-tags > span { margin: 0; }
+.c32-gears { display: flex; flex-direction: column; gap: 3px; }
+.c32-gear { display: flex; gap: 4px; align-items: center; font: inherit; font-size: 11.5px; padding: 2px 4px; background: #fff6dc; border: 1px solid var(--paper3); cursor: pointer; text-align: left; min-width: 0; color: var(--ink2); }
+.c32-gear:hover { border-color: var(--gold); background: #fff0c8; }
+.c32-gear i { font-style: normal; flex-shrink: 0; color: #8a6a4a; }
+.c32-gear span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c32-gear.on span { color: var(--ink); font-weight: bold; }
+.ccard.c32 .c32-m { grid-area: m; min-width: 0; }
+.c32-box { border: 1px solid var(--paper3); padding: 2px 6px 4px; margin-top: 4px; background: rgba(255, 255, 255, .35); }
+.c32-box > i { display: block; font-style: normal; font-size: 11px; color: #8a6a4a; letter-spacing: 1px; }
+.c32-box .attrs { margin: 0; }
+.c32-box .likes { margin: 2px 0 0; }
+.c32-box .cbrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px 6px; margin: 0; }
+.c32-box .cbrow > span { white-space: nowrap; }
+.ccard.c32 .c32-r { grid-area: r; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.c32-aff { display: flex; justify-content: flex-end; }
+.c32-sks { display: flex; flex-direction: column; gap: 3px; }
+.c32-sk { display: flex; align-items: center; gap: 4px; font: inherit; font-size: 12px; padding: 3px 6px; background: #fff6dc; border: 1px solid var(--ink2); cursor: pointer; text-align: left; color: var(--ink); min-width: 0; }
+.c32-sk b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
+.c32-sk.active b { color: var(--red2); }
+.c32-sk small { font-size: 10.5px; color: var(--ink2); flex-shrink: 0; }
+.c32-sk small em { font-style: normal; color: var(--green); margin-left: 1px; }
+.c32-sk.lock { opacity: .55; border-style: dashed; }
+.c32-sk.sw { justify-content: center; background: var(--paper2); }
+.c32-sk:hover { border-color: var(--gold); background: #fff0c8; }
+.c32-lock { font-style: normal; font-size: 10px; padding: 0 2px; border: 1px solid var(--ink2); color: var(--ink2); }
+.ccard.c32 .c32-j { grid-area: j; }
+.ccard.c32 .c32-j .jobs { margin-top: 2px; }
+.c32-r .mq-row { margin: 0; }
+@container clist (max-width: 480px) {
+  .ccard.c32 { grid-template-columns: 82px minmax(0, 1fr); grid-template-areas: "h h" "l m" "r r" "j j"; }
+  .ccard.c32 .c32-r { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .ccard.c32 .c32-sks { flex-direction: row; flex-wrap: wrap; flex: 1; }
+  .c32-box .cbrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* —— 技能視窗 —— */
+.c32-skm h2 small { font-size: 13px; color: var(--ink2); margin-left: 6px; }
+.c32-skm p { margin: 6px 0; line-height: 1.6; }
+.c32-skm-up { margin-top: 8px; }
+.c32-skm-up .sk-up { font-size: 13px; padding: 4px 10px; }
+
+/* —— 夜晚卡 —— */
+.ccard.c32n { display: flex; gap: 8px; }
+.ccard.c32n .c32-l { display: flex; flex-direction: column; gap: 4px; align-items: center; flex-shrink: 0; }
+.c32-eq { font: inherit; font-size: 12px; width: 70px; padding: 2px 0; background: var(--paper2); border: 1px solid var(--ink2); cursor: pointer; }
+.c32-eq:hover { border-color: var(--gold); background: #fff0c8; }
+.ccard.c32n .c32-m { flex: 1; min-width: 0; }
+.c32-sline { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12px; color: var(--ink2); }
+.c32-sline > i { font-style: normal; color: #8a6a4a; }
+.c32-sline b { color: var(--ink); }
+.c32-sline.fight .cbrow { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; }
+.ccard.c32n .c32-sks { flex-direction: row; flex-wrap: wrap; }
+.ccard.c32n .c32-sk { flex: 0 1 auto; }
+.c32-treat { display: inline-flex; align-items: center; gap: 2px; }
+.c32-likes .tag { font-size: 10.5px; padding: 0 3px; }
+.ccard.c32n.asleep { opacity: .72; }
+.c32-zz { font-size: 11px; color: var(--blue); margin-left: 4px; white-space: nowrap; }
+.c32-zz.off { color: var(--ink2); }
+
+/* —— 夜間探索那一條 —— */
+.outing-bar { flex-wrap: wrap; }
+.outing-bar .ob-t { flex: 1 1 160px; min-width: 0; }
+.outing-bar .ob-t small { display: block; }
+.outing-bar .ob-n { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--gold2); white-space: nowrap; }
+.outing-bar .ob-n b { display: inline; font-family: inherit; font-size: 13px; }
+.c32-l .mate-tags > span { width: auto; padding: 0 4px; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.c32-l .mate-tags .role { flex-basis: 100%; text-align: center; border: 0; background: none; color: var(--ink2); font-size: 11px; padding: 0; }
+.c32-l .mate-tags > span.school, .c32-l .mate-tags > span.rar { flex: 0 0 auto; }
+
+/* —— 探索：畫面上方的進度與資源 —— */
+#ex-hud { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 2px; padding: 3px 7px; background: rgba(20, 12, 6, .62); border: 1px solid rgba(240, 200, 120, .45); color: #f0e0c0; pointer-events: none; font-size: 12px; z-index: 2; }
+#ex-hud[hidden], body:not([data-phase="explore"]) #ex-hud { display: none; }
+#ex-hud .ex-nodes, #ex-hud .ex-res { margin: 0; font-size: 12px; gap: 4px; }
+#ex-hud .ex-nodes i { width: 9px; height: 9px; border-width: 1px; }
+#ex-hud .ex-res > span:first-child, #ex-hud .ex-res small, #ex-hud .ex-nodes > span { color: #e8d4b0; }
+#ex-hud .ex-nodes small { color: #ffb0a0; }
+.rumor-need .rn.unk { background: #ece4d4; border-color: #a89878; border-style: dashed; color: #8a7a5a; }
+
+/* 表情符號換成的像素圖示 */
+img.pxicon.emo { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; image-rendering: pixelated; margin: 0 .05em; }
+.tab img.pxicon.emo, .btn img.pxicon.emo { width: 1.05em; height: 1.05em; margin: 0 .1em 0 0; vertical-align: -0.15em; }
+.tab.locked { white-space: nowrap; }
+.pairs32 { margin-top: 6px; display: grid; gap: 4px; }
+.pair32 { display: grid; grid-template-columns: 28px 12px 28px auto 1fr; align-items: center; gap: 4px; padding: 4px 6px; border: 1px dashed #d8b8a0; background: #fff8f0; font-size: 13px; color: #c04a5a; }
+.pair32 b { color: #3a2a1a; white-space: nowrap; }
+.pair32 small { color: #7a6a5a; font-size: 11px; line-height: 1.4; }
+.pair32 .pt { width: 28px; height: 28px; image-rendering: pixelated; }

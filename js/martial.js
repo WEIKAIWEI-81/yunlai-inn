@@ -203,8 +203,8 @@ const Armory = {
     }).join('');
     const main = Martial.mainStat(id);
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的兵器</h2>
-      <p class="hint">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。兵器加的是戰鬥能力，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：${State.name(id)}用起兵器格外順手，兵器的加成 ×${Martial.mastery(id)}。` : ''}</p>
-      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器。市集的鐵匠鋪買得到；夜探打倒妖物有機會掉落，頭目第一次倒下一定會掉一件。</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
+      <p class="hint">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。兵器加的是戰鬥能力，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}</p>
+      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器。鐵匠鋪買得到，夜探也會掉；頭目第一次倒下必掉一件。</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
   },
 };
 
@@ -303,7 +303,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const d = WEAPONS[w];
         return `<div class="shop-item">${Armory.icon(d)}<div><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
-      return h + `<h3>鐵匠鋪・兵器<small>每個人都可以裝一件，加戰鬥能力（外出、冒險隊、比武都用得到）${G.companions.tie ? '・姜鐵兒打的良品也擺出來了' : '・姜鐵兒在客棧的話，會多賣幾件良品'}</small></h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3>鐵匠鋪・兵器<small>每人可裝一件，加戰鬥能力${G.companions.tie ? '・姜鐵兒打的良品也擺出來了' : '・姜鐵兒在的話會多幾件良品'}</small></h3><div class="shop-list">${rows}</div>`;
     };
   }
 });

@@ -133,7 +133,7 @@ const Fabao = {
   restBack() { return Fabao.has('guiyun') ? BAL.rest.relic : BAL.rest.back; },
   html() {
     const L = Fabao.list();
-    return L.length ? L.map(k => `<div class="fb-row${FABAO[k].legend ? ' lg' : ''}"><span class="fb-ic">${FABAO[k].icon}</span><div><b>${FABAO[k].name}</b><em>${FABAO[k].effect}</em><small>${FABAO[k].desc}</small></div></div>`).join('') : '<p class="hint">還沒有法寶。聽說祕境深處的頭目身上，藏著能改變夜晚的東西。</p>';
+    return L.length ? L.map(k => `<div class="fb-row${FABAO[k].legend ? ' lg' : ''}"><span class="fb-ic">${FABAO[k].icon}</span><div><b>${FABAO[k].name}</b><em>${FABAO[k].effect}</em><small>${FABAO[k].desc}</small></div></div>`).join('') : '<p class="hint">還沒有法寶</p>';
   },
   modal() { if (typeof UI !== 'undefined') UI.modal(`<h2>🏺 法寶</h2><div class="fb-list">${Fabao.html()}</div><p class="hint">法寶會帶到下一輪。</p>`, [{ text: '關閉' }], { cls: 'fb-modal' }); },
 };
@@ -216,7 +216,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   // 客棧頁：法寶清單
   if (UI.tabInn) {
     const ti0 = UI.tabInn;
-    UI.tabInn = function () { const h = ti0.apply(this, arguments); return h + `<h3>法寶<small>頭目身上的奇物，效果一直都在</small></h3><div class="fb-list">${Fabao.html()}</div>`; };
+    UI.tabInn = function () { const h = ti0.apply(this, arguments); return h + `<h3>法寶</h3><div class="fb-list">${Fabao.html()}</div>`; };
   }
   // 夜晚頁：夜歸提示
   if (UI.renderNight) {

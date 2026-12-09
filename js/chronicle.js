@@ -14,7 +14,7 @@ const INN_RANKS = [
       ['uncle', '{好小子，|好丫頭，}叔父果然沒看錯人。這塊招牌，就交給你了。']] },
   { r: 3, stars: 3, name: '遠近馳名', req: { duels: 7, inn: 3, rep: 2000 },
     lines: [['uncle', '客棧的名聲都傳到鄰鎮去了，不錯。'],
-      ['uncle', '招牌交給你。往後的路，還長著呢。']] },
+      ['uncle', '招牌交給你。好好幹，別讓叔父在鄰鎮丟臉。']] },
   { r: 4, stars: 2, name: '小有名氣', req: { inn: 2, rep: 800 },
     lines: [['uncle', '嗯……鎮上的人都認得這塊招牌了，比起一年前，總算有點樣子。'],
       ['uncle', '不過嘛，離「客似雲來」還差得遠。明年再加把勁。']] },
@@ -128,7 +128,7 @@ const Journal = {
       }).join('')}</details>`;
     }
     const T = Journal.totals();
-    return `<h2>📜 經營手札</h2><p class="hint">這一輪每天做過的選擇都記在這裡：營業、採買、劇情抉擇、踢館、包場……夜間探索的經過可以再點開。</p>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
+    return `<h2>📜 經營手札</h2><p class="hint">這一輪每天做過的事都記在這裡；夜探的經過可以點開看。</p>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
       <div class="j-sum">營業 ${T.biz} 天・公休 ${T.rest} 天・夜探 ${T.ex} 次・劇情抉擇 ${T.ch} 次・踢館 ${G.stats.duelsWon} 勝 ${G.stats.duelsLost} 敗・包場成功 ${Chronicle.banquetWins()} 次</div>
       <div class="journal">${body || '<p class="hint">還沒有任何記錄。</p>'}</div>`;
   },

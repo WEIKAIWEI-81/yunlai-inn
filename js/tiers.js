@@ -82,7 +82,7 @@ const Tier = {
     if (k.warp) parts.push(`縮地符 ×${k.warp}`);
     if (k.seeds) parts.push(`迴光果種子 ×${k.seeds}`);
     parts.push(`魄 ${k.po}（與技能等級）`);
-    return `<p class="hint tier-hint">↻ 現在通關的話，會帶到下一輪：${parts.join('・')}。<br>道具分五個階級：${[1, 2, 3, 4, 5].map(n => Tier.badge(n)).join(' ')}；<b>珍品以上</b>才會繼承，專屬寶物跟著劇情走，下一輪重新取得。</p>`;
+    return `<p class="hint tier-hint">↻ 現在通關的話，會帶到下一輪：${parts.join('・')}。<br>道具階級：${[1, 2, 3, 4, 5].map(n => Tier.badge(n)).join(' ')}；<b>珍品以上</b>才會繼承（專屬寶物下一輪重新取得）。</p>`;
   },
 };
 
@@ -90,7 +90,7 @@ const Tier = {
 (function () {
   if (typeof INHERIT === 'undefined') return;
   const it = INHERIT.find(o => o.id === 'items');
-  if (it) { it.name = '珍品以上的道具'; it.desc = '珍品、稀世、傳說階級的職業道具、藥品、古玩（專屬寶物跟著劇情走，下一輪重新取得），沒用完的後悔寶物與迴光果種子；凡品、良品不帶走'; }
+  if (it) { it.name = '珍品以上的道具'; it.desc = '珍品、稀世、傳說階級的職業道具、藥品、古玩（專屬寶物下一輪重新取得），以及沒用完的後悔寶物與迴光果種子；凡品、良品不帶走'; }
   const at = INHERIT.findIndex(o => o.id === 'items');
   INHERIT.splice(at + 1, 0,
     { id: 'po', name: '魄與技能等級', desc: '沒用完的魄全部帶走，練過的技能等級（Lv1～5）也保留' },

@@ -88,7 +88,7 @@ const CHAR_SKILLS = {
   aishan: { school: 'biz', skills: [
     { name: '炭火燒烤', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 5, speed: 5 } }, desc: '掌勺時廚藝、身法 +5' },
     { name: '彎刀旋舞', kind: 'active', lv: 32, rk: 'lv', type: 'atk', mul: 1.1, aoe: true, cost: 7, vfx: 'scimitar', desc: '攻擊 ×1.1，旋身一刀掃過所有敵人' },
-    { name: '駝鈴香料', kind: 'passive', rk: 'aff', req: SKQ.bond('aishan', 2), reqText: '艾山好感 60 的羈絆事件', biz: { job: 'cook', attr: { cook: 4 } }, duelCook: { n: 15, cu: '沙海饌', cat: '燒烤' }, desc: '掌勺時廚藝 +4；料理踢館做沙海菜或燒烤時評分 +15' },
+    { name: '駝鈴香料', kind: 'passive', rk: 'aff', req: SKQ.bond('aishan', 2), reqText: '艾山好感 60 的羈絆事件', biz: { job: 'cook', attr: { cook: 4 } }, duelCook: { n: 15, cu: '沙海', cat: '燒烤' }, desc: '掌勺時廚藝 +4；料理踢館做沙海菜或燒烤時評分 +15' },
   ] },
 };
 // 蘇嵐好感夠高時留下的「青嵐心法」
@@ -103,7 +103,7 @@ const PLAYER_SKILLS = {
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
   hammer:  { name: '開山錘', kind: 'active', lv: 27, type: 'atk', mul: 1.5, broken: true, cost: 6, vfx: 'hammer', req: () => !!(G.companions.tie && G.companions.tie.bonds >= 1), reqText: '姜鐵兒羈絆 1（她幫你打一把錘子）', desc: '攻擊 ×1.5，擊碎敵人的防禦' },
   thunder: { name: '掌心雷', kind: 'active', lv: 47, type: 'mag', mul: 2, vs: { undead: 1.5, spirit: 1.5 }, cost: 7, vfx: 'thunder', desc: '術法 ×2，對殭屍鬼魂再 ×1.5' },
-  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜燕無歸為師（一周目的師徒結局；二周目會繼承）', desc: '燕無歸親傳的入門劍訣：劍氣四散，攻擊 ×1.5 打中所有敵人；劍氣必中、不會被反震（鏡壁擋得住）' },
+  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜燕無歸為師（一周目的師徒結局；二周目會繼承）', desc: '燕無歸親傳的入門劍訣：攻擊 ×1.5 打中所有敵人；必中、不會被反震（鏡壁擋得住）' },
   wokfire: { name: '大火爆炒', kind: 'active', lv: 68, type: 'mag', mul: 2.6, cost: 9, vfx: 'wokfire', desc: '熱油四濺的大火，術法 ×2.6' },
   biz:     { name: '生意經', kind: 'passive', lv: 1, bizExp: { self: 0.5, all: 0.1 }, desc: '自己的經營經驗 +50%、全店 +10%' },
   thrift:  { name: '精打細算', kind: 'passive', lv: 27, biz: { job: 'desk', attr: { charm: 6 } }, desc: '站櫃檯時口才 +6' },
@@ -273,7 +273,7 @@ const Skills = {
 const POTIONS = {
   salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '綜合體力 +35' },
   pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '綜合體力 +80' },
-  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '綜合體力全滿（買不到，只能在探索中找到）' },
+  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '綜合體力全滿（買不到，探索時撿得到）' },
 };
 const POTION_ORDER = ['salve', 'pill', 'elixir'];
 const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
@@ -282,21 +282,21 @@ const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
 // dmg 造成傷害倍率｜taken 受到傷害倍率｜heal 自動補血門檻的增減
 const TACTICS = {
   balanced: { name: '均衡', dmg: 1,    taken: 1,    heal: 0,    desc: '攻守兼顧：敵人蓄力時全隊防禦。' },
-  assault:  { name: '猛攻', dmg: 1.15, taken: 1.3,  heal: -0.1, desc: '傷害 +15%、受到傷害 +30%；敵人蓄力時也不停手（護體技能照用）。適合速戰速決，對付會越拖越強的敵人。' },
-  guard:    { name: '堅守', dmg: 0.8,  taken: 0.75, heal: 0.1,  desc: '傷害 -20%、受到傷害 -25%；防禦架勢更穩、提早補血，面對頭目時護體技能每回合都撐著。適合硬碰硬、耗久戰。' },
-  break:    { name: '破招', dmg: 0.95, taken: 1,    heal: 0,    desc: '專找破綻：優先使用破防與剋制技能，甲殼類的減傷減半，看穿閃避身法，定住頭目的機率 50%→80%；但一般傷害 -5%。適合有甲殼、會閃避的頭目。' },
+  assault:  { name: '猛攻', dmg: 1.15, taken: 1.3,  heal: -0.1, desc: '傷害 +15%、受到傷害 +30%；敵人蓄力時也不停手（護體技能照用）。對付越拖越強的敵人。' },
+  guard:    { name: '堅守', dmg: 0.8,  taken: 0.75, heal: 0.1,  desc: '傷害 -20%、受到傷害 -25%；防禦架勢更穩、提早補血，打頭目時護體技能每回合都撐著。適合耗久戰。' },
+  break:    { name: '破招', dmg: 0.95, taken: 1,    heal: 0,    desc: '專找破綻：優先使用破防與剋制技能，甲殼類的減傷減半，看穿閃避身法，定住頭目的機率 50%→80%；但一般傷害 -5%。' },
 };
 const TACTIC_ORDER = ['balanced', 'assault', 'guard', 'break'];
 
 // ---------------- 頭目特性（v7）：沒有對策很難打贏 ----------------
 const BOSS_MECH = {
   armor:   { name: '熔岩甲殼', tip: '物理傷害 -70%，術法不受影響；破防技能能敲碎甲殼，但三回合後會重新凝固。帶術法或破防的夥伴（姜鐵兒、胡九娘……），戰法用「破招」。' },
-  regen:   { name: '屍氣再生', tip: '每回合回復 7% 體力；只有被剋制殭屍的技能（雷法、符咒、鐵尺）打中，或被定身的那一回合不會再生。帶玄塵、白墨、沈硯；戰法用「猛攻」趁它回復前打倒，或用「破招」定身壓制。' },
+  regen:   { name: '屍氣再生', tip: '每回合回復 7% 體力；被剋制殭屍的技能（雷法、符咒、鐵尺）打中或被定身的那一回合，不會再生。帶玄塵、白墨、沈硯；戰法用「猛攻」趁它回復前打倒，或用「破招」定身壓制。' },
   evade:   { name: '幻影身法', tip: '物理攻擊有 45% 會被閃過，術法必中；蓄力重擊會魅惑一名沒防禦的隊員（下回合無法行動）。戰法用「破招」看穿身法，或多帶術法夥伴。' },
   plate:   { name: '偃甲修復', tip: '銅甲讓所有傷害 -60%（破招時只剩 -20%），每四回合修復 10% 體力並重新上甲；破防技能能拆掉銅甲，被定身後兩回合內機關卡住、無法修復。戰法用「破招」。' },
   reflect: { name: '劍意反震', tip: '受到物理攻擊時，會把 30% 的傷害反震回隊伍；術法不會被反震。戰法用「堅守」減輕反震與重擊，或多帶術法夥伴。' },
   double:  { name: '星獸連擊', tip: '每回合攻擊兩次。戰法用「堅守」穩住陣腳（有護體技能的夥伴最好），備足藥品與回復技能。' },
-  enrage:  { name: '戰魂狂怒', tip: '每過一回合攻擊力 +12%，拖得越久越危險。戰法用「猛攻」速戰速決，帶上定身技能拖住重擊。' },
+  enrage:  { name: '戰魂狂怒', tip: '每過一回合攻擊力 +12%。戰法用「猛攻」速戰速決，帶上定身技能拖住重擊。' },
 };
 
 // ---------------- 自動戰鬥：每位隊員這回合要做什麼 ----------------

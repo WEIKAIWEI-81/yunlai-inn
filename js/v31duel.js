@@ -169,7 +169,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           // 比武對手的等級以實際上場的為準
           if (typeof Arena !== 'undefined' && Arena.is(m)) row.innerHTML = row.innerHTML.replace(/對手 Lv \d+/, `對手 Lv ${Arena.lv(m)}`);
           const t = Duel31.tier(m);
-          if (t) row.insertAdjacentHTML('beforeend', ` <small class="${t === 'high' ? 'red' : 'g'}">（${t === 'high' ? (Duel31.isFight(m) ? '夥伴們名頭響亮' : '客棧名聲在外') + '，上門的對手來頭不小；贏了獎勵較多' : (Duel31.isFight(m) ? '夥伴們還嫩' : '客棧還小') + '，上門的對手也還不成氣候；獎勵較少'}）</small>`);
+          if (t) row.insertAdjacentHTML('beforeend', ` <small class="${t === 'high' ? 'red' : 'g'}">${t === 'high' ? '強敵・獎勵多' : '弱敵・獎勵少'}</small>`);
         }
       }
     } catch (e) { }

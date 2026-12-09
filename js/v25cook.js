@@ -11,16 +11,16 @@
 // ---------- 需求 11：仙膳改分 ----------
 const XIAN_MOVE = {
   // 原本的仙膳（data.js）
-  peachwine: '雲澤饌', peachcake: '南溟饌', lingzhichicken: '蒼嶺饌', lotussoup: '沙海饌', moonwine: '煙水饌', phoenixshrimp: '烈陽饌',
-  honeypeach: '煙水饌', springtofu: '煙水饌', ginsengchicken: '鼎嶽饌', goldcarpsoup: '雲澤饌', dragongate: '鼎嶽饌', phoenixlamb: '沙海饌',
-  lotuscongee: '蒼嶺饌', hundredbirds: '蒼嶺饌',
+  peachwine: '雲澤', peachcake: '南溟', lingzhichicken: '蒼嶺', lotussoup: '沙海', moonwine: '煙水', phoenixshrimp: '烈陽',
+  honeypeach: '煙水', springtofu: '煙水', ginsengchicken: '鼎嶽', goldcarpsoup: '雲澤', dragongate: '鼎嶽', phoenixlamb: '沙海',
+  lotuscongee: '蒼嶺', hundredbirds: '蒼嶺',
   // 流霞仙島
-  dragondumpling: '南溟饌', goldeggrice: '蓬海饌', jadeshroomstew: '蒼嶺饌',
+  dragondumpling: '南溟', goldeggrice: '蓬海', jadeshroomstew: '蒼嶺',
   // 二周目奇材
-  guibeisoup: '蓬海饌', icecodsteam: '南溟饌', kelpdumpling: '鼎嶽饌', jinghuacake: '煙水饌', shuiyuetea: '雲澤饌', huiguangwine: '赤霞饌',
-  tidefeast: '蓬海饌', pearlball: '赤霞饌', lampcongee: '蓬海饌', mirrornoodle: '家常',
+  guibeisoup: '蓬海', icecodsteam: '南溟', kelpdumpling: '鼎嶽', jinghuacake: '煙水', shuiyuetea: '雲澤', huiguangwine: '赤霞',
+  tidefeast: '蓬海', pearlball: '赤霞', lampcongee: '蓬海', mirrornoodle: '家常',
   // 三周目奇材
-  emberlamb: '沙海饌', starrootcake: '雲澤饌', cloudearsoup: '蒼嶺饌', thundercustard: '赤霞饌', starearstir: '鼎嶽饌', thunderrice: '赤霞饌',
+  emberlamb: '沙海', starrootcake: '雲澤', cloudearsoup: '蒼嶺', thundercustard: '赤霞', starearstir: '鼎嶽', thunderrice: '赤霞',
 };
 for (const id in XIAN_MOVE) { const r = RECIPE[id]; if (r && r.cuisine === '仙膳' && CUISINES[XIAN_MOVE[id]]) { r.cuisine = XIAN_MOVE[id]; r.xian = true; } }
 // 是不是仙家的菜（仙膳，或用仙材做的各地菜）
@@ -113,7 +113,7 @@ const Kitchen = {
   intelHTML(m = State.month()) {
     if (!Kitchen.upcoming(m)) return '';
     const lv = Kitchen.level(m);
-    if (!lv) return '<div class="duel-intel none">🍳 料理踢館的情報：還沒打聽到。晚上跟住客聊聊，也許有人知道評審團的口味。</div>';
+    if (!lv) return '';   // v32：沒打聽到就不顯示
     const dm = Kitchen.peek(m);
     const bits = [];
     for (const s of dm.side) bits.push(`${DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
@@ -200,7 +200,7 @@ const QIWEI = {
   team: ['晏七味', '葫蘆童子・阿酸', '葫蘆童子・阿辛'],
   intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道——讓我看看，你們這半年長進了多少。',
   narr: '七味行者・晏七味前來踢館！雙方各出三道菜——他只認「味有層次」的菜。',
-  winLine: '……酸甜苦辣鹹鮮香，我背了三十年。原來第八味不在葫蘆裡，在你們這張桌子上。',
+  winLine: '……酸甜苦辣鹹鮮香，我背了三十年。今天這三道，我數不出是幾味。',
   loseLine: '味道是有了，層次還不夠。我在鎮上多住幾天——五天後再來。',
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
     hint: ['我走了三十年，嚐過九州的味道。只有一種味道的菜，我一口就膩。', '一道菜裡有三種滋味互相襯著，那才叫功夫。'],
@@ -232,7 +232,7 @@ const Wanderer = {
       for (const k in sp.reward.kit) got.push(Duel.giveKit(k, sp.reward.kit[k]));
       lines.push(
         [{ name: sp.name, look: sp.look }, '我師弟自稱「天下第二名廚」，因為他說第一的位子要留給師兄。……他不知道，師兄早就不做菜了，只會嚐。'],
-        [{ name: sp.name, look: sp.look }, '這只葫蘆是空的。我原本想裝第八味——找了三十年，沒找到。今天吃了你們的菜，才知道它裝不走。'],
+        [{ name: sp.name, look: sp.look }, '這只葫蘆是空的，本來要裝第八味。找了三十年沒找到——今天才知道，那東西裝不走。'],
         [{ name: sp.name, look: sp.look }, '空葫蘆送你們。往後誰問起第八味，就叫他來雲來客棧坐一坐。'],
         ['narr', `晏七味把第七只葫蘆掛在灶房門口，背起剩下的六只，往北去了。（獲得：${got.join('、')}）`]);
       if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🍶', `贏了七味行者・晏七味 ${D.sumMine}:${D.sumTheirs}`);

@@ -28,10 +28,10 @@ const BESTIARY_INFO = {
   ghoul: '吃了腐肉而屍變的野狗，嗅覺比生前更靈。',
   wraith: '含冤而死的亡魂。心裡的怨氣不散，就永遠困在原地。',
   horde: '一大群殭屍擠在一起，推也推不動，砍也砍不完。',
-  tombguard: '立在將軍陵前的石人，被封印的力量驅動，忠實地守著陵墓。',
+  tombguard: '立在將軍陵前的石人，靠陵裡的封印驅動，除了守陵什麼都不會。',
   boneknight: '鎮北將軍麾下的副將，死後仍穿著金色的骨甲。',
   zgeneral: '生前身經百戰的猛將，屍變後力大無窮。',
-  zombieking: '前朝鎮北將軍的遺骸。三百年的執念，讓他在墳堂中重新站了起來。',
+  zombieking: '前朝鎮北將軍的遺骸。心事放不下，三百年後又在墳堂裡站了起來。',
   // 狐林
   tanuki: '愛惡作劇的狸貓精，最喜歡變成路人騙吃騙喝。身上常藏著偷來的仙桃。',
   wildfox: '狐仙古林裡的普通狐狸，還沒修出靈性，但非常記仇。',
@@ -92,31 +92,31 @@ const BESTIARY_GOALS = [
 const MONSTER_TALK = {
   tanuki: { enc: ['嘿嘿，{小哥|小姑娘}，留下點吃的再走！', '這片林子是本大爺的地盤！', '咦？你們看得見我？'],
     hurt: ['哎喲，打人不打臉啦！'], low: ['饒命饒命！仙桃分你們一半！'], die: ['下、下次不敢了——'], flee: ['跑什麼嘛，陪我玩玩～'] },
-  redfox: { enc: ['人類……好香的味道。', '嘻嘻，迷路了嗎？跟姊姊走吧。'], hurt: ['竟敢傷我的臉！'], low: ['可惡……可惡！'], die: ['姥姥……救我……'], flee: ['呵呵，膽小鬼。'] },
-  foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不可辱……'], die: ['……玄尾大人……'] },
+  redfox: { enc: ['人類……好香的味道。', '嘻嘻，迷路了嗎？跟姊姊走吧。'], hurt: ['竟敢傷我的臉！'], low: ['可惡……可惡！'], die: ['姥姥，救我……'], flee: ['呵呵，膽小鬼。'] },
+  foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不可辱。'], die: ['玄尾大人……'] },
   phantom: { enc: ['我是你心裡最害怕的東西。', '猜猜看，哪一個才是真的我？'], hurt: ['嘻嘻，打中的是影子喔。'], die: ['……被看穿了。'] },
-  mist: { enc: ['迷路吧……永遠迷路吧……', '回不去了……回不去了……'], die: ['霧……散了……'] },
-  bamboospirit: { enc: ['這片竹林，不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……是不會輕易折斷的！'], die: ['竹子……明年還會再長出來的……'] },
+  mist: { enc: ['迷路吧，永遠迷路吧……', '回不去了，回不去了……'], die: ['霧……散了。'] },
+  bamboospirit: { enc: ['這片竹林，不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……是不會輕易折斷的！'], die: ['哼，竹子明年還會再長出來……'] },
   owl: { enc: ['咕咕……今晚的獵物，就是你們。', '咕——回頭看看？'], die: ['咕……'] },
-  vine: { enc: ['餓……好餓……', '沙沙……抓住了……'], die: ['……沙……'] },
-  wraith: { enc: ['好冷……好冷啊……', '為什麼……沒有人來找我……'], hurt: ['痛……好痛……'], low: ['不要……不要再丟下我……'], die: ['……謝謝。終於……可以走了。'] },
-  wisp: { enc: ['……陪我……玩……', '你們……也迷路了嗎……'], die: ['……謝謝……'] },
-  boneknight: { enc: ['將軍有令……擅入者斬！', '陵前三尺，生人止步！'], low: ['末將……還能戰……'], die: ['將軍……末將……先走一步……'] },
-  tombguard: { enc: ['此乃鎮北將軍陵。生人退避。', '……守……陵……'], die: ['……碎……了……'] },
-  zgeneral: { enc: ['吼……北疆……還沒守住……', '誰……敢闖……'], die: ['……北疆……'] },
-  skeleton: { enc: ['（喀啦喀啦）……列陣……列陣……'], die: ['（散成一地白骨）'] },
-  oldsoldier: { enc: ['殺……殺啊……', '城門……守住城門……'], die: ['……終於……可以回家了……'] },
-  banneret: { enc: ['旗在人在！', '軍旗所指，有進無退！'], low: ['旗……不能倒……'], die: ['……旗……交給……你們了……'] },
-  swordghost: { enc: ['拔劍吧。', '三百年了……終於有對手了。'], hurt: ['好劍法。'], die: ['好劍……好劍……'] },
-  puppet: { enc: ['偵測到入侵者。執行驅逐程序。', '此區域……禁止通行。'], low: ['損傷……七成……'], die: ['程序……終止……'] },
+  vine: { enc: ['餓……好餓。', '沙沙……抓住了。'], die: ['……沙。'] },
+  wraith: { enc: ['好冷，好冷啊……', '為什麼沒有人來找我……'], hurt: ['好痛……'], low: ['不要再丟下我……'], die: ['……謝謝。終於可以走了。'] },
+  wisp: { enc: ['陪我……玩。', '你們也迷路了嗎……'], die: ['……謝謝。'] },
+  boneknight: { enc: ['將軍有令……擅入者斬！', '陵前三尺，生人止步！'], low: ['末將……還能戰！'], die: ['將軍，末將先走一步……'] },
+  tombguard: { enc: ['此乃鎮北將軍陵。生人退避。', '……守陵。'], die: ['……碎了。'] },
+  zgeneral: { enc: ['吼……北疆還沒守住。', '誰敢闖……'], die: ['……北疆。'] },
+  skeleton: { enc: ['（喀啦喀啦）……列陣，列陣。'], die: ['（散成一地白骨）'] },
+  oldsoldier: { enc: ['殺啊……', '守住城門……'], die: ['終於可以回家了……'] },
+  banneret: { enc: ['旗在人在！', '軍旗所指，有進無退！'], low: ['旗不能倒……'], die: ['旗……交給你們了。'] },
+  swordghost: { enc: ['拔劍吧。', '三百年了……終於有對手了。'], hurt: ['好劍法。'], die: ['好劍……好劍。'] },
+  puppet: { enc: ['偵測到入侵者。執行驅逐程序。', '此區域……禁止通行。'], low: ['損傷七成……'], die: ['程序……終止。'] },
   jaderabbit: { enc: ['搗藥好累，陪我玩！', '不准偷看月宮！'], low: ['嗚嗚，我要告訴嫦娥姊姊！'], die: ['兔、兔子才不會哭呢！'] },
-  emberling: { enc: ['燒吧……燒吧……', '好冷……給我……溫暖……'], die: ['……熄……了……'] },
+  emberling: { enc: ['燒吧，燒吧……', '好冷……讓我暖一暖。'], die: ['……熄了。'] },
   // —— 頭目 ——
-  lavagolem: { start: ['……轟……誰……吵醒……我……', '熔岩……吞噬……一切……'], hurt: ['……痛……'], low: ['……岩漿……冷了……'], charge: ['……轟隆隆隆——！'], die: ['……終於……可以……睡了……'], flee: ['……走……吧……'] },
-  zombieking: { start: ['誰……擾了本將軍的長眠？', '北疆的戰鼓……又響了嗎？'], hurt: ['好！再來！'], low: ['本將軍……還不能倒下……'], charge: ['全軍——衝鋒！'], die: ['……終於……可以卸甲了。'], flee: ['哼，懦夫。'] },
+  lavagolem: { start: ['……轟。誰吵醒我？', '熔岩……吞掉一切。'], hurt: ['……痛。'], low: ['岩漿……冷了。'], charge: ['轟隆隆隆——！'], die: ['終於……可以睡了。'], flee: ['……走吧。'] },
+  zombieking: { start: ['誰……擾了本將軍的長眠？', '北疆的戰鼓……又響了嗎？'], hurt: ['好！再來！'], low: ['本將軍還不能倒下……'], charge: ['全軍——衝鋒！'], die: ['……終於可以卸甲了。'], flee: ['哼，懦夫。'] },
   blackfox: { start: ['五百年了……又是人類。', '你們身上，有那隻白狐的味道。'], hurt: ['有點本事嘛。'], low: ['不……我不甘心！'], charge: ['看清楚——這才是妖狐的真本事！'], die: ['……月亮，還是那麼亮啊。'], flee: ['逃吧，逃得越遠越好。'] },
-  colossus: { start: ['地宮守衛，第零號。啟動。', '主人的工坊，不容侵犯。'], hurt: ['裝甲受損。啟動修復。'], low: ['主人……命令……無法……完成……'], charge: ['能量充填：百分之百。'], die: ['……主人……您回來了嗎……'] },
-  swordsoul: { start: ['持劍者，報上名來。', '劍冢之中，只論劍，不論生死。'], hurt: ['不錯的一劍。'], low: ['原來……我也會輸……'], charge: ['看劍！'], die: ['……替我，把劍帶出去吧。'], flee: ['劍心不定，回去再練吧。'] },
+  colossus: { start: ['地宮守衛，第零號。啟動。', '主人的工坊，不容侵犯。'], hurt: ['裝甲受損。啟動修復。'], low: ['主人的命令，無法完成……'], charge: ['能量充填：百分之百。'], die: ['……主人，您回來了嗎？'] },
+  swordsoul: { start: ['持劍者，報上名來。', '劍冢之中，只論劍，不論生死。'], hurt: ['不錯的一劍。'], low: ['原來我也會輸……'], charge: ['看劍！'], die: ['……替我，把劍帶出去吧。'], flee: ['劍心不定，回去再練吧。'] },
   halberdsoul: { start: ['來者何人！報上名來！', '吾之畫戟，久未飲血！'], hurt: ['痛快！痛快！'], low: ['哈哈哈……天下竟還有這等高手！'], charge: ['看吾畫戟——！'], die: ['……好。這一戰，吾輸得心服。'], flee: ['回來！與吾再戰三百回合！'] },
 };
 // 不會說話的妖物：依外形冒出心情或叫聲
@@ -242,16 +242,16 @@ const Bestiary = {
       <img src="${Bestiary.sprite(id, 3, st === 'unk')}" alt=""><b>${name}</b><small>${st === 'got' ? `×${e.k}` : st === 'seen' ? '未擊敗' : '未遭遇'}</small></button>`;
   },
   detail(id) {
-    if (!id) return `<div class="bx-detail empty"><p class="hint">點選下方的妖物查看詳細資料。遭遇過的妖物會留下名字與模樣，打倒之後才會記下習性與掉落物。</p></div>`;
+    if (!id) return `<div class="bx-detail empty"><p class="hint">點下方的妖物看詳細資料。遇過的會記下名字和模樣，打倒之後才記下習性與掉落物。</p></div>`;
     const e = Bestiary.get(id), d = ENEMIES[id];
     if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
     const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
     const mech0 = d.boss && BOSS_MECH[d.mech] ? `<div class="bx-mech"><b>頭目特性【${BOSS_MECH[d.mech].name}】</b>${BOSS_MECH[d.mech].tip}</div>` : '';
-    const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>身上映著鏡光，群體攻擊對牠完全無效；只能用單體攻擊打倒。</div>` : '');   // v16
+    const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠無效，只能用單體攻擊。</div>` : '');   // v16
     const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
-      <p class="hint">尚未擊敗——打倒之後，才會記下牠的習性與掉落物。</p></div></div>`;
+      <p class="hint">還沒打倒過。打倒之後才會記下習性與掉落物。</p></div></div>`;
     const drops = Bestiary.dropList(id).map(x => {
       const got = e.d && e.d[x.k];
       return `<li class="${got ? 'ok' : ''}">${got ? x.name : '？？？'}${got && x.rate ? `<small>${x.rate}</small>` : ''}${got && x.k !== 'reward' ? `<i>×${got}</i>` : ''}</li>`;

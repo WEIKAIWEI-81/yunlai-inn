@@ -9,7 +9,7 @@ Object.assign(ENEMIES, {
     pal: { o: '#08060c', a: '#e8e4f0', b: '#8a2a3a', c: '#ff5060', e: '#ff3040', y: '#c8c0d8' },
     reward: (x) => {
       x.flag('yanDemon', true); x.rep(100); x.affTo('yan', 8); x.potion('elixir', 1);
-      return ['白衣的影子一點一點散成了雪。燕無歸收劍入鞘，站了很久很久。', '「……三百年。原來我一直在跟自己打。」', '他彎下腰，從崖邊的積雪裡捧起一把雪，小心地裝進竹筒。', '「劍心崖的雪。泡茶，就差這個了。」', '（燕無歸好感 +8、名聲 +100、九轉還魂丹 ×1）'];
+      return ['白衣的影子一點一點散成了雪。燕無歸收劍入鞘，站了很久。', '「……三百年。原來我一直在跟自己打。」', '他彎下腰，從崖邊的積雪裡捧起一把雪，裝進竹筒。', '「劍心崖的雪。泡茶，就差這個了。」', '（燕無歸好感 +8、名聲 +100、九轉還魂丹 ×1）'];
     } },
 });
 BESTIARY_WHERE.yandemon = ['j3'];
@@ -28,7 +28,7 @@ const TIANXUAN = {
   look: { skin: '#f4e6ec', hair: '#c8d4f0', style: ['long', 'flower'], acc: '#a0e0ff', cloth: '#f4f6ff', clothS: '#b8c4e8', accent: '#5a7ad0', pants: '#4a5a9a' },
   intro: '我是北斗第二星，天璇。瑤光的姊姊。讓我嚐嚐看——人間的味道，值不值得她留下。',
   narr: '北斗星君・天璇前來「踢館」！三局兩勝——輸了，瑤光就要跟她回天上。',
-  winLine: '……這就是人間的味道嗎？暖暖的，有點鹹，又有點甜。我好像，有點懂瑤光了。',
+  winLine: '……人間的菜，原來是這個味道。有點鹹，又有點甜。我好像有點懂瑤光了。',
   loseLine: '還不夠。天上的瓊漿玉露，比這好上百倍。……五天後我再來，最後給你一次機會。',
 };
 
@@ -60,7 +60,7 @@ const Hearts = {
       G.dungeon.flags.yaoDuel = true; H.duel = null;
       G.rep += 150;
       const c = G.companions.yaoguang; if (c) Aff.add(c, 10);
-      return [['yaoguang', '姊姊……'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '別哭。北斗少一顆星，天不會塌的。'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '只是——每年七夕，記得做一桌甜品給我們。'], ['narr', '天璇化作一道星光回到了天上。瑤光握著你的手，握得很緊很緊。（瑤光好感 +10、名聲 +150）']];
+      return [['yaoguang', '姊姊……'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '別哭。北斗少一顆星，天不會塌的。'], [{ name: TIANXUAN.name, look: TIANXUAN.look }, '只是——每年七夕，記得做一桌甜品給我們。'], ['narr', '天璇化作一道星光回到了天上。瑤光握著你的手，握得很緊。（瑤光好感 +10、名聲 +150）']];
     }
     H.duel = G.day + 5;
     return [['yaoguang', '……對不起，都是因為我。'], ['narr', '（五天後的早上，天璇會再來一次。她要的是仙肴——而且要瑤光親手做；把瑤光的廚藝練到 90 以上吧）']];
@@ -166,7 +166,7 @@ QUESTS.push(
     steps: [
       { text: '聽燕無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
       { text: '帶燕無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；燕無歸要同行' },
-      { text: '帶燕無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '燕無歸要同行。劍心魔 Lv102，每回合連擊兩次' },
+      { text: '帶燕無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '燕無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
       { text: '燕無歸的好感達到 95', done: () => !!G.companions.yan && G.companions.yan.aff >= 95, hint: '聊天、送他愛吃的（醇、清）' },
     ] },
@@ -178,7 +178,7 @@ QUESTS.push(
       { text: '聽瑤光說起天上的規矩', done: () => Hearts.st('yaoguang').start != null },
       { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次同行，點亮一盞' },
       { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), hint: '七盞星燈都亮了之後，瑤光要同行' },
-      { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 172，比十二月的踢館還強）；輸了五天後會再來' },
+      { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 205，比十二月的踢館還強）；輸了五天後會再來' },
       { text: '瑤光的好感達到 95', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 95, hint: '聊天、送她愛吃的（甜、清）' },
     ] },
 );

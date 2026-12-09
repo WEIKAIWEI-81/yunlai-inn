@@ -14,7 +14,7 @@ const deepReward = (area, extra, lines) => (x) => {
   // 第一次打倒深層頭目：頭目消散前留下天闕的傳聞
   const heard = typeof Secrets !== 'undefined' && !Secrets.heard('r_yunque') && Secrets.hear('r_yunque');
   return [...lines, `（名聲 +200、九轉還魂丹 ×1${more.length ? '、' + more.join('、') : ''}${po ? `、魄 +${po}` : ''}・深層頭目 ${Heaven.deepBeaten()}/10）`,
-    ...(heard ? ['頭目消散前，往上指了指：「鐘……在雲上……」——你們聽到了「雲海天闕」的傳聞！'] : [])];
+    ...(heard ? ['頭目消散前，往上指了指：「鐘……在雲上。」（聽到了「雲海天闕」的傳聞）'] : [])];
 };
 Object.assign(ENEMIES, {
   // 雲海天闕的妖物
@@ -24,30 +24,30 @@ Object.assign(ENEMIES, {
   chimepuppet: { name: '鐘韻傀儡', spr: 'golem', L: 180, tags: ['stone'], c3: true, hp: 1.1, drop: ['moondew', 0.12], pal: { o: '#100c04', a: '#b89048', b: '#7a5a28', c: '#ffe8a0', e: '#ffffff' } },
   // 十座祕境的深層頭目
   emberwyrm: { name: '燼心地龍', spr: 'lizard', L: 150, tags: ['beast', 'fire'], boss: true, c3: true, mech: 'magma', hp: 1.6, def: 1.1, pal: { o: '#1a0400', a: '#c83a10', b: '#6a1a08', e: '#fff060', w: '#ffb060' },
-    reward: deepReward('quarry', (x) => { x.item('firepepper', 3); x.stone(40); return ['火焰辣椒 ×3', '石材 +40']; }, ['地龍沉進熔爐，岩漿的心跳慢慢緩了下來。', '熔爐底部露出一塊燒得通紅的晶石——後山礦坑最深處的火，原來一直是牠在守著。']) },
+    reward: deepReward('quarry', (x) => { x.item('firepepper', 3); x.stone(40); return ['火焰辣椒 ×3', '石材 +40']; }, ['地龍沉進熔爐，岩漿一漲一落，慢慢緩了下來。', '熔爐底露出一塊燒得通紅的晶石。後山礦坑的火，原來一直是牠在顧。']) },
   ferrylord: { name: '冥河擺渡人', spr: 'ghost', L: 160, tags: ['undead', 'spirit'], boss: true, c3: true, mech: 'soulferry', hp: 2, pal: { o: '#04080a', h: '#1a2a2a', w: '#c8e8e0', e: '#40ffc0', r: '#2a4a48', a: '#a0c8c0', b: '#709890' },
-    reward: deepReward('tomb', (x) => { x.item('ginseng', 2); x.curio(null, true); return ['人參 ×2', '一件古玩']; }, ['擺渡人放下了船槳。「……這一船，渡不過去了嗎。」', '它把船頭那盞青燈交給你。燈火搖了搖，照出河對岸——那裡什麼都沒有，只有一片很安靜的光。']) },
+    reward: deepReward('tomb', (x) => { x.item('ginseng', 2); x.curio(null, true); return ['人參 ×2', '一件古玩']; }, ['擺渡人放下了船槳。「……這一船，渡不過去了嗎。」', '它把船頭那盞青燈交給你。燈一晃，照見了河對岸：什麼也沒有，只有一片光。']) },
   frostfox: { name: '霜尾狐后', spr: 'fox', L: 156, tags: ['spirit'], boss: true, c3: true, mech: 'illusion', hp: 1.85, pal: { o: '#0a1020', a: '#e8f4ff', e: '#60c0ff', w: '#ffffff' },
     reward: deepReward('fox', (x) => { x.item('lingzhi', 2); x.item('osmanthus', 2); return ['靈芝 ×2', '桂花 ×2']; }, ['千百個分身同時散成雪花。狐后的本體輕輕落在地上，九條尾巴收成一條。', '「青丘的雪，很久沒有人來看了。」她說完，化成一陣風，從你耳邊吹了過去。']) },
   tianshu: { name: '萬機天樞', spr: 'golem', L: 148, tags: ['stone'], boss: true, c3: true, mech: 'gearcore', hp: 1.6, def: 1.15, pal: { o: '#0c0a04', a: '#c8a048', b: '#7a6028', c: '#60f0ff', e: '#ffffff' },
     reward: deepReward('mech', (x) => { x.stone(60); const t = x.tool(); return ['石材 +60', t]; }, ['最後一個齒輪咔噠一聲停住。整座地宮的機關同時安靜下來，像是鬆了一口氣。', '天樞胸口的機匣裡，放著一張發黃的圖紙——上面畫的，是一間有兩層樓的客棧。']) },
   skyblade: { name: '天劍遺鋒', spr: 'soldier', L: 150, tags: ['spirit'], boss: true, c3: true, mech: 'swordwill', hp: 1.65, atk: 1.1, pal: { o: '#04060c', a: '#e0e8ff', b: '#6a7aa8', c: '#a0e0ff', e: '#ffffff', y: '#c0c8e0' },
-    reward: deepReward('sword', (x) => { x.item('ginseng', 2); return ['人參 ×2', '古劍一柄（掛在客棧牆上）']; }, ['滿天劍意落回地面，插成一片沉默的劍林。', '劍林正中央那柄斷劍輕輕顫了一下，像是在向你點頭。從此以後，劍冢再也沒有劍鳴了。']) },
+    reward: deepReward('sword', (x) => { x.item('ginseng', 2); return ['人參 ×2', '古劍一柄（掛在客棧牆上）']; }, ['滿天劍意落回地面，插成一片劍林。', '正中央那柄斷劍顫了一下，像在跟你點頭。之後，劍冢再也沒響過劍鳴。']) },
   meteorhound: { name: '隕星天狗', spr: 'dog', L: 158, tags: ['beast', 'spirit'], boss: true, c3: true, mech: 'meteor', hp: 1.8, atk: 1.1, pal: { o: '#0a0410', a: '#3a1a6a', b: '#20103a', e: '#ffd060', w: '#ffb0f0' },
-    reward: deepReward('star', (x) => { x.item('osmanthus', 2); x.item('lingzhi', 2); return ['桂花 ×2', '靈芝 ×2']; }, ['天狗仰頭吞下最後一顆流星，蜷在斷岸邊睡著了。', '天河的水又開始流動。一顆很小的星星落進你手心，暖暖的，像一碗剛煮好的湯。']) },
+    reward: deepReward('star', (x) => { x.item('osmanthus', 2); x.item('lingzhi', 2); return ['桂花 ×2', '靈芝 ×2']; }, ['天狗把最後一顆流星吐了出來，蜷在斷岸邊睡著了。', '天河又流了起來。一顆小星星掉進你手心，還是溫的。']) },
   wargeneral: { name: '破陣鬼將', spr: 'soldier', L: 160, tags: ['undead'], boss: true, c3: true, mech: 'warcry', hp: 1.8, atk: 1.1, pal: { o: '#0a0404', a: '#5a1a10', b: '#2a0a08', c: '#ff6030', e: '#ff3020', y: '#8a6a48' },
     reward: deepReward('hulao', (x) => { x.money(3000); return ['3000 文']; }, ['戰鼓停了。鬼將拄著斷戟，望向千年前的那片戰場。', '「仗……打完了嗎？」它問。你點點頭。萬骨古陣的陰兵一個接一個卸下了甲，往關外走去。']) },
   luanbird: { name: '九霄鸞鳥', spr: 'bird', L: 156, tags: ['beast', 'spirit'], boss: true, c3: true, mech: 'nirvana', hp: 1.8, pal: { o: '#1a0810', a: '#ff9a50', b: '#c8402a', c: '#ffe060', e: '#401040', w: '#fff0c0', y: '#ffd040' },
-    reward: deepReward('xia', (x) => { x.item('xiapeach', 2); x.item('moondew', 2); return ['流霞蟠桃 ×2', '瑤池月露 ×2']; }, ['鸞鳥收起火焰般的翅膀，落在瑤闕的屋簷上，鳴叫了一聲。', '整座仙島的霞光都亮了一瞬間——那聲鳴叫，聽起來像是在說「謝謝」。']) },
+    reward: deepReward('xia', (x) => { x.item('xiapeach', 2); x.item('moondew', 2); return ['流霞蟠桃 ×2', '瑤池月露 ×2']; }, ['鸞鳥收起火焰般的翅膀，落在瑤闕的屋簷上，鳴叫了一聲。', '整座仙島的霞光跟著亮了一下。']) },
   deepwhale: { name: '沉淵古鯨', spr: 'lizard', L: 154, tags: ['beast'], boss: true, c3: true, mech: 'pressure', hp: 1.75, def: 1.05, pal: { o: '#02060c', a: '#1a3050', b: '#0a1830', e: '#a0f0ff', w: '#60a0c0' },
-    reward: deepReward('guixu', (x) => { x.item('guibei', 2); x.item('icecod', 2); return ['歸墟玄貝 ×2', '沉海冰鱈 ×2']; }, ['古鯨長長地吐出一口氣，海眼底下的水壓一下子鬆開了。', '牠緩緩游向更深的黑暗，尾巴輕輕一擺——燈塔的光，第一次照到了海底。']) },
+    reward: deepReward('guixu', (x) => { x.item('guibei', 2); x.item('icecod', 2); return ['歸墟玄貝 ×2', '沉海冰鱈 ×2']; }, ['古鯨長長地吐出一口氣，海眼底下的水壓一下子鬆開了。', '牠往更深的黑暗游去，尾巴一擺，燈塔的光第一次照到了海底。']) },
   wuxiang: { name: '無相鏡主', spr: 'ghost', L: 160, tags: ['spirit'], boss: true, c3: true, mirror: true, mech: 'voidmirror', hp: 1.8, atk: 1.1, pal: { o: '#08080c', h: '#e0e0f0', w: '#ffffff', e: '#202030', r: '#a0a0c0', a: '#f0f0ff', b: '#c8c8e0' },
-    reward: deepReward('jing', (x) => { x.item('huiguang', 2); x.item('jinghua', 2); return ['迴光果 ×2', '鏡花瓣 ×2']; }, ['鏡主的臉上第一次出現了表情——是你的表情。', '「原來，沒有『如果』的人，是這個樣子。」鏡子碎成一地月光，再也拼不回去了。']) },
+    reward: deepReward('jing', (x) => { x.item('huiguang', 2); x.item('jinghua', 2); return ['迴光果 ×2', '鏡花瓣 ×2']; }, ['鏡主的臉上第一次出現了表情——是你的表情。', '「原來，沒有『如果』的人，是這個樣子。」鏡子碎了一地，再也拼不回去。']) },
   bellsoul: { name: '無始鐘靈', spr: 'ghost', L: 162, tags: ['spirit'], boss: true, c3: true, mech: 'bell', hp: 1.85, atk: 1.1, pal: { o: '#100a00', h: '#5a4010', w: '#fff4d0', e: '#ff9020', r: '#a07020', a: '#ffe8a0', b: '#d8b060' },
     reward: (x) => {
       x.flag('bellStopped', true); x.rep(300); x.potion('elixir', 2); x.item('cloudtea', 3); x.item('moondew', 2);
       const po = typeof Soul !== 'undefined' ? Soul.give(50) : 0;
-      return ['鐘靈最後一次撞響了那口鐘。鐘聲很輕，像是有人在很遠的地方說了一聲「歡迎光臨」。', '鐘不響了。雲海靜了下來，天闕的門一扇一扇打開——門後是一間又一間的客棧，每一間都亮著燈。', '你忽然明白了：每一輪重新開張的時候，響起的就是這口鐘。從今以後，雲來客棧的日子，就由你自己往下過。',
+      return ['鐘靈最後撞了一次鐘。鐘聲很輕，像很遠的地方有人喊了一聲「客官裡邊請」。', '鐘不響了。雲海靜下來，天闕的門一扇扇打開，門後是一間又一間亮著燈的客棧。', '每一輪重新開張時響起的，就是這口鐘。往後雲來客棧的日子，由你自己往下過。',
         `（名聲 +300、九轉還魂丹 ×2、雲頂仙茶 ×3、瑤池月露 ×2${po ? `、魄 +${po}` : ''}）`];
     } },
 });
@@ -74,31 +74,31 @@ const C3M = {
 Object.assign(BOSS_MECH, {
   magma: {
     name: '地心熔流',
-    tip: '熔岩甲殼讓物理傷害 -50%（「破招」只剩 -25%；術法、劍氣不受影響）；破防技能能敲碎甲殼兩回合。每三回合地心噴發一次，灼傷全隊（被定身的那回合不會噴發）。帶術法、破防與定身的夥伴。',
+    tip: '熔甲：物理傷害 -50%（「破招」-25%；術法、劍氣不受影響），破防技能能把熔甲敲碎兩回合。每三回合地心噴發一次，灼傷全隊；那回合被定身就噴不出來。',
     hit: (b, dmg, o, brk) => (!o.mag && !o.qi && !o.broken && !b.broken) ? dmg * (brk ? 0.75 : 0.5) : dmg,
     end: (b, stunned) => {
       if (b.broken && b.round - b.brokenAt >= 2) { b.broken = false; Explore.log(`岩漿又爬回${b.name}身上，熔甲重新凝固！`, 'boss'); }
       if (b.round % 3 !== 0) return;
-      if (stunned) { Explore.log(`${b.name}被定住了——地心的噴發硬生生被壓了回去！`, 'good'); return; }
+      if (stunned) { Explore.log(`${b.name}被定住了，這一次噴發被硬壓了回去！`, 'good'); return; }
       C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，綜合體力 -%n。`);
     },
     st: (b) => `${b.broken ? '熔甲已碎！' : '熔甲完好（物理難傷）'}・🌋 第 ${Math.ceil(b.round / 3) * 3} 回合噴發`,
   },
   soulferry: {
     name: '渡魂青燈',
-    tip: '每回合吸取亡魂，回復 6% 體力（剋制亡者的技能打中、或被定身的那一回合不會回復）。蓄力重擊會把一名沒防禦的隊員「渡」到對岸——下回合無法行動。帶雷法、符咒等剋制亡者的夥伴，再加上定身。',
+    tip: '每回合吸亡魂回復 6% 體力；被剋制亡者的技能打中、或被定身的那回合不回復。蓄力重擊會把一名沒防禦的隊員「渡」到對岸，下回合不能動。',
     end: (b, stunned) => {
       if (b.holy || stunned || b.hp >= b.hpMax) return;
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.06));
       b.hp += n; Explore.floatEnemy('+' + n, '#60ffc0');
       Explore.log(`青燈一晃，${b.name}吸入河上的亡魂，體力回復 ${n}。`, 'boss');
     },
-    heavy: (b, r) => C3M.charm(b, r, '青燈照到%s身上——%s的魂被渡到了對岸，愣在原地！'),
+    heavy: (b, r) => C3M.charm(b, r, '青燈照到%s身上，魂被渡到了對岸，人愣在原地！'),
     st: (b) => '🏮 渡魂（剋制亡者／定身可止）',
   },
   illusion: {
     name: '千幻狐影',
-    tip: '身邊繞著三個幻影分身：物理攻擊會先打在分身上（只剩一成傷害）並打散一個；術法與劍氣直接打中本體。每三回合重新化出三個分身（被定身的那回合化不出來）。多帶術法，或用「破招」——破招打中分身也有三成傷害。',
+    tip: '身邊有三個分身：物理攻擊會先打到分身（只剩一成傷害，「破招」三成）並打散一個；術法、劍氣直接打本體。每三回合重新化出三個，那回合被定身就化不出來。',
     hit: (b, dmg, o, brk) => {
       if (b.clones == null) b.clones = 3;
       if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('幻', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的分身全散了——本體露出來了！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
@@ -113,7 +113,7 @@ Object.assign(BOSS_MECH, {
   },
   gearcore: {
     name: '天樞齒輪',
-    tip: '身上嵌著四個齒輪：每個齒輪讓它受到的傷害 -10%（「破招」-6%）、攻擊 +5%。破防技能打中會卸下兩個齒輪，被定身會卡掉一個；每四回合重新裝上一個。用「破招」與破防技能把齒輪拆光。',
+    tip: '身上嵌著四個齒輪，每個讓它受到的傷害 -10%（「破招」-6%）、攻擊 +5%。破防技能打中卸下兩個，被定身卡掉一個；每四回合裝回一個。',
     hit: (b, dmg, o, brk) => {
       if (b.gears == null) b.gears = 4;
       const out = dmg * (1 - (brk ? 0.06 : 0.10) * b.gears);
@@ -130,7 +130,7 @@ Object.assign(BOSS_MECH, {
   },
   swordwill: {
     name: '萬劍朝宗',
-    tip: '身周劍意縱橫：受到物理攻擊時，會把 20% 的傷害反震回隊伍（術法、劍氣不會）。每三回合凝聚一次劍意，下一擊攻擊力 ×1.6——被定身就會打散。用「堅守」或護體技能扛住，術法夥伴主攻，留著定身技能打散劍意。',
+    tip: '受到物理攻擊時，把 20% 的傷害反震回隊伍（術法、劍氣不會）。每三回合凝聚一次劍意，下一擊攻擊力 ×1.6，被定身就會打散。',
     hit: (b, dmg, o) => {
       if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Math.max(1, Math.round(Math.max(1, dmg) * 0.2 * Explore.tactic().taken)); r.pool -= back; b.lastReflect = back; }
       return dmg;
@@ -144,17 +144,17 @@ Object.assign(BOSS_MECH, {
   },
   meteor: {
     name: '流星墜雨',
-    tip: '每回合結束時降下流星雨，灼傷全隊（攻擊力三成；被定身的那一回合不會降下）。蓄力重擊挾著星火，讓一名沒防禦的隊員下回合無法行動。備足回復技能與藥品，多帶定身。',
+    tip: '每回合結束時降下流星雨灼傷全隊（攻擊力三成），被定身的那回合不會降。蓄力重擊讓一名沒防禦的隊員下回合不能動。',
     end: (b, stunned) => {
       if (stunned) { Explore.log(`${b.name}被定住了，天上的流星停在半空中。`, 'good'); return; }
       C3M.burn(b, 0.3, `流星雨落下，綜合體力 -%n。`);
     },
-    heavy: (b, r) => C3M.charm(b, r, '星火燒到了%s身上——%s眼冒金星，動彈不得！'),
+    heavy: (b, r) => C3M.charm(b, r, '星火燒到%s身上，燒得眼冒金星，動彈不得！'),
     st: () => '☄ 流星雨（定身可停）',
   },
   warcry: {
     name: '戰鼓催魂',
-    tip: '戰鼓每回合擂響一聲：攻擊 +10%、受到的傷害 -3%（最多十層）。被定身會讓鼓聲亂掉、層數減半；剋制亡者的技能打中也會震散兩層。用「猛攻」速戰速決，帶定身與剋制亡者的技能。',
+    tip: '戰鼓每回合加一層：攻擊 +10%、受到的傷害 -3%（最多十層）。被定身時鼓點一亂，層數減半；被剋制亡者的技能打中，震散兩層。',
     hit: (b, dmg, o) => {
       const d = b.drum || 0;
       if (o.holy && d > 0) { b.drum = Math.max(0, d - 2); Explore.log(`鼓面被震破了一角——戰鼓少了兩層！（${b.drum} 層）`, 'good'); }
@@ -171,7 +171,7 @@ Object.assign(BOSS_MECH, {
   },
   nirvana: {
     name: '九霄涅槃',
-    tip: '鸞羽隨晝夜流轉：單數回合物理難傷、雙數回合術法難傷（-50%；劍氣不受影響，「破招」只剩 -30%）。體力第一次掉到三成以下時會浴火重生，回復 25% 體力——在那一回合把它定身就能打斷。',
+    tip: '單數回合物理難傷、雙數回合術法難傷（-50%，「破招」-30%；劍氣不受影響）。體力第一次掉到三成以下時浴火重生，回復 25% 體力；那回合被定身就能打斷。',
     hit: (b, dmg, o, brk) => {
       if (o.qi) return dmg;
       const day = b.round % 2 === 1;
@@ -190,7 +190,7 @@ Object.assign(BOSS_MECH, {
   },
   pressure: {
     name: '深淵潮壓',
-    tip: '海底的水壓一層層壓下來：每回合潮壓 +1，頭目攻擊 +8%，全隊還會額外流失體力（攻擊力 6% × 層數）。把它定身，潮壓才會退去一半。古鯨皮厚，物理傷害 -25%。帶定身、回復與術法。',
+    tip: '每回合潮壓 +1 層：頭目攻擊 +8%，全隊再流失體力（攻擊力 6% × 層數）。被定身時潮壓退一半。古鯨皮厚，物理傷害 -25%。',
     hit: (b, dmg, o, brk) => (!o.mag && !o.qi) ? dmg * (brk ? 0.85 : 0.75) : dmg,
     atkMul: (b) => 1 + 0.08 * (b.press || 0),
     end: (b, stunned) => {
@@ -204,7 +204,7 @@ Object.assign(BOSS_MECH, {
   },
   voidmirror: {
     name: '無相映照',
-    tip: '鏡主與它身邊的影子都是鏡子（鏡壁：群體攻擊無效）。它會記住這一回合最痛的那一擊，下一回合結束時，把其中四成照回隊伍——在那一回合把它定身，照回去的光就會碎掉。蓄力重擊會讓一名沒防禦的隊員看見「沒有選擇的自己」，下回合無法行動。',
+    tip: '鏡主和身邊的影子都有鏡壁，群體攻擊無效。它會記住每回合最痛的一擊，下一回合結束時照回四成給隊伍；那回合被定身就照不回來。蓄力重擊讓一名沒防禦的隊員看見「沒有選擇的自己」，下回合不能動。',
     hit: (b, dmg) => { b.maxHit = Math.max(b.maxHit || 0, Math.round(dmg)); return dmg; },
     end: (b, stunned) => {
       const r = Explore.run;
@@ -214,12 +214,12 @@ Object.assign(BOSS_MECH, {
       }
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },
-    heavy: (b, r) => C3M.charm(b, r, '鏡中映出了「沒有選擇的%s」——%s愣住了！'),
+    heavy: (b, r) => C3M.charm(b, r, '鏡中映出了「沒有選擇的%s」，看得人愣在原地！'),
     st: (b) => b.stored ? `🪞 映著 ${b.stored} 點（下回合照回四成）` : '🪞 無相',
   },
   bell: {
     name: '無始鐘鳴',
-    tip: '每三回合鐘聲響起：鐘靈罩上一層「鐘罩」，吸收相當於最大體力 12% 的傷害，攻擊也 +8%（鐘聲越響越強）。破防技能能一擊震碎鐘罩，被定身的那一回合鐘不會響。它的蓄力重擊挾著時光的餘震，打完還會再震全隊一次。',
+    tip: '每三回合鐘響一次：罩上能吸收最大體力 12% 傷害的「鐘罩」，攻擊再 +8%（越響越強）。破防技能一擊就能震碎鐘罩；那回合被定身，鐘就不響。蓄力重擊打完還會再震全隊一次。',
     hit: (b, dmg, o) => {
       if (!b.shield) return dmg;
       if (o.broken) { b.shield = 0; Explore.log(`噹——鐘罩被一擊震碎了！`, 'good'); return dmg; }
@@ -280,7 +280,7 @@ const YUNQUE = { name: '雲海天闕', icon: 'cloudtea', secret: true, c3: true,
   { id: 'yq2', name: '九霄雷閣', lv: 106, cost: 40, nodes: 3, c3: true, desc: '階梯盡頭是一座懸在雷雲裡的樓閣，每一根柱子上都纏著閃電。樓裡的帳簿，記著每一輪的生意。',
     loot: [{ k: 'item', id: 'xiaegg', p: 0.25, n: [1, 1] }, { k: 'item', id: 'cloudtea', p: 0.3, n: [1, 1] }, { k: 'tool', p: 0.14 }, { k: 'curio', id: 'scrollart', p: 0.2 }, { k: 'potion', id: 'elixir', p: 0.03, n: [1, 1] }],
     enemies: [['thunderroc', 174], ['skyguard', 176]], special: { 3: 'yq_ledger' } },
-  { id: 'yq3', name: '無始鐘樓', lv: 109, cost: 44, nodes: 3, c3: true, desc: '雲海最高的地方，一座鐘樓靜靜地立著。樓上那口鐘比客棧還大，鐘面上密密麻麻刻著日期——每一個，都是某一輪開張的第一天。',
+  { id: 'yq3', name: '無始鐘樓', lv: 109, cost: 44, nodes: 3, c3: true, desc: '雲海最高的地方，一座鐘樓立著。樓上那口鐘比客棧還大，鐘面上密密麻麻刻著日期——每一個，都是某一輪開張的第一天。',
     loot: [{ k: 'item', id: 'moondew', p: 0.3, n: [1, 1] }, { k: 'item', id: 'huiguang', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'pearl', rare: true, p: 0.08 }, { k: 'tool', p: 0.14 }, { k: 'potion', id: 'elixir', p: 0.05, n: [1, 1] }],
     enemies: [['skyguard', 178], ['chimepuppet', 180]], special: { 3: 'boss_yq3' } },
 ] };
@@ -301,7 +301,7 @@ Object.assign(EX_EVENTS, {
   yq_steps: { once: true, make: (x) => ({
     title: '刻著客棧名字的台階', text: '台階上刻著的客棧名字，你一個也沒聽過。可是走著走著，你看見了一級很新的台階，上面刻著：「雲來客棧」，後面還空著好多格。',
     choices: [
-      { text: '在空格上刻下今天的日子', fn: () => { x.exp(120); x.rep(60); return '你用小刀在石頭上刻下今天的日子。石頭很硬，可是字刻上去之後，好像在發光。（經驗 +120、名聲 +60）'; } },
+      { text: '在空格上刻下今天的日子', fn: () => { x.exp(120); x.rep(60); return '你用小刀在石頭上刻下今天的日子。石頭硬得要命，刻完手都麻了，字倒是亮了起來。（經驗 +120、名聲 +60）'; } },
       { text: '數一數前面刻了幾格', fn: () => { x.money(500); x.stamina(15); return '你數到第一百二十七格就放棄了。台階縫裡卡著一袋不知道誰留下的錢。（500 文、體力 +15）'; } },
     ] }) },
   yq_ledger: { once: true, make: (x) => ({
@@ -320,7 +320,7 @@ Object.assign(EX_EVENTS, {
     title: '雲上的風', text: '一陣風從雲海底下吹上來，帶著人間的味道——炊煙、桂花、剛出爐的包子。',
     choices: [
       { text: '深深吸一口', fn: () => { x.stamina(30); return '人間的味道。原來從這麼高的地方，也聞得到。（體力 +30）'; } },
-      { text: '順著風往下看', fn: () => { x.aff(4); x.exp(80); return '雲縫裡，桃溪鎮小小的，雲來客棧的燈籠亮著。大家都笑了。（同行夥伴好感 +4、經驗 +80）'; } },
+      { text: '順著風往下看', fn: () => { x.aff(4); x.exp(80); return '雲縫裡，桃溪鎮小小的，雲來客棧的燈籠還亮著。大家搶著指哪一盞是自家的。（同行夥伴好感 +4、經驗 +80）'; } },
     ] }) },
 });
 
@@ -343,17 +343,17 @@ Object.assign(BESTIARY_INFO, {
   bellsoul: '雲海天闕那口大鐘的鐘靈。每一輪重新開張的時候，都是它撞響了鐘——它以為，這樣大家就能一直重來，不必說再見。',
 });
 Object.assign(MONSTER_TALK, {
-  emberwyrm: { enc: ['……誰……在敲……我的……心……'], start: ['熔爐……不能……冷掉……'], hurt: ['好燙……不，是你們……'], low: ['火……要熄了嗎……'], charge: ['——噴——發——'], die: ['……地底下……好安靜……'] },
-  ferrylord: { enc: ['客官，要過河嗎？'], start: ['船錢，就用你的魂來付吧。'], hurt: ['這一船……好重……'], low: ['對岸……到底有什麼……'], charge: ['上船吧。'], die: ['……原來，不用過河……也可以……'] },
-  frostfox: { enc: ['哪一個才是本宮呢？'], start: ['猜錯了，就留在雪裡吧。'], hurt: ['……猜中了一個。'], low: ['雪……要融了……'], charge: ['九尾——齊開。'], die: ['好久……沒有人陪我看雪了……'] },
-  tianshu: { enc: ['偵測到：入侵者。'], start: ['執行：守護指令。主人……還沒回來。'], hurt: ['齒輪……損壞……'], low: ['主人……您在哪裡……'], charge: ['全機關……運轉。'], die: ['指令……結束。……可以……休息了嗎……'] },
+  emberwyrm: { enc: ['……誰在敲我的心？'], start: ['熔爐……不能冷掉。'], hurt: ['好燙……不，燙的是你們。'], low: ['火要熄了嗎……'], charge: ['噴發——！'], die: ['地底下……好安靜。'] },
+  ferrylord: { enc: ['客官，要過河嗎？'], start: ['船錢，就用你的魂來付吧。'], hurt: ['這一船，好重……'], low: ['對岸到底有什麼……'], charge: ['上船吧。'], die: ['……原來，不過河也可以。'] },
+  frostfox: { enc: ['哪一個才是本宮呢？'], start: ['猜錯了，就留在雪裡吧。'], hurt: ['……猜中了一個。'], low: ['雪要融了……'], charge: ['九尾——齊開。'], die: ['好久沒有人陪我看雪了……'] },
+  tianshu: { enc: ['偵測到：入侵者。'], start: ['執行：守護指令。主人……還沒回來。'], hurt: ['齒輪損壞……'], low: ['主人，您在哪裡……'], charge: ['全機關……運轉。'], die: ['指令結束。……可以休息了嗎？'] },
   skyblade: { enc: ['……'], start: ['……（萬劍齊鳴）'], hurt: ['……好劍。'], low: ['……'], charge: ['——萬劍朝宗。'], die: ['……此劍，可以歸鞘了。'] },
   meteorhound: { enc: ['嗷嗚——！'], start: ['（牠舔了舔嘴邊的星火）'], hurt: ['嗚……'], low: ['嗷……'], charge: ['（天上的星星在顫抖）'], die: ['……嗚。（牠把最後一顆流星吐了出來）'] },
-  wargeneral: { enc: ['來將通名！'], start: ['擂鼓！列陣！'], hurt: ['好！再來！'], low: ['援軍……援軍何在……'], charge: ['全軍——突擊！'], die: ['……鳴金……收兵……'] },
+  wargeneral: { enc: ['來將通名！'], start: ['擂鼓！列陣！'], hurt: ['好！再來！'], low: ['援軍何在……'], charge: ['全軍——突擊！'], die: ['……鳴金，收兵。'] },
   luanbird: { enc: ['（一聲清亮的鳴叫，天色變了）'], start: ['（霞火在牠羽毛上流轉）'], hurt: ['（鸞鳥抖落一片火羽）'], low: ['（火焰從牠身上燃起）'], charge: ['（天空同時出現了太陽和月亮）'], die: ['（牠輕輕地鳴叫了一聲，像在道謝）'] },
-  deepwhale: { enc: ['…………（海水在震動）'], start: ['……小……東……西……'], hurt: ['……癢……'], low: ['……燈……好……亮……'], charge: ['…………（整片海都在往下沉）'], die: ['……謝……謝……'] },
-  wuxiang: { enc: ['你的臉，借我用一下。'], start: ['沒有「如果」的人，長什麼樣子呢？'], hurt: ['……為什麼你不後悔？'], low: ['原來……這就是……'], charge: ['看看你沒有選的那條路。'], die: ['……謝謝你的臉。很好看。'] },
-  bellsoul: { enc: ['又到開張的時候了。'], start: ['讓我再撞一次鐘吧。這樣大家都能重來。'], hurt: ['你……不想重來嗎？'], low: ['可是，重來的話……就不用說再見了啊……'], charge: ['噹————'], die: ['……原來，說了再見，日子也會繼續啊。'] },
+  deepwhale: { enc: ['……（海水在震動）'], start: ['……小東西。'], hurt: ['……癢。'], low: ['……燈，好亮。'], charge: ['……（整片海都在往下沉）'], die: ['……謝謝。'] },
+  wuxiang: { enc: ['你的臉，借我用一下。'], start: ['沒有「如果」的人，長什麼樣子呢？'], hurt: ['……為什麼你不後悔？'], low: ['原來這就是……'], charge: ['看看你沒有選的那條路。'], die: ['……謝謝你的臉。很好看。'] },
+  bellsoul: { enc: ['又到開張的時候了。'], start: ['讓我再撞一次鐘吧。這樣大家都能重來。'], hurt: ['你……不想重來嗎？'], low: ['可是重來的話，就不用說再見了啊……'], charge: ['噹————'], die: ['……原來，說了再見，日子也會繼續啊。'] },
   cloudspirit: { die: ['（噗——散成了一朵小雲）'] },
   skyguard: { enc: ['未經允許，不得上樓。'], die: ['……請上樓。'] },
 });
@@ -372,7 +372,7 @@ Object.assign(BOSS_LOOT, {
 });
 
 // ---------------- 傳聞與解鎖條件 ----------------
-MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，闕頂掛著一口鐘——鐘響一次，天下的客棧就重新開張一次。他說，你們家的客棧，已經聽過好幾次鐘聲了。想上去，得先把各地祕境最深處的東西都打倒幾隻。' };
+MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，闕頂掛著一口鐘——鐘響一次，天下的客棧就重新開張一次。他說，你們家的客棧，已經聽過好幾次鐘聲了。想上去，得先打倒幾隻各地祕境最深處的頭目。' };
 SECRETS.area.yunque = { rumor: 'r_yunque', c3: true, conds: [
   { get text() { return `打倒三隻深層頭目（目前 ${typeof G !== 'undefined' && G ? Heaven.deepBeaten() : 0}/3）`; }, ok: () => Heaven.deepBeaten() >= 3 },
   { text: '名聲 4000', ok: () => G.rep >= 4000 },

@@ -1067,7 +1067,7 @@ const Explore = {
         ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>深入：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}・建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
         : `<button class="btn ex-btn" disabled><b>已是最深處</b><small>${d.why}</small></button>`);
       body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
-        <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}（每搜一次會變少）</small></div>
+        <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${r.pool > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}・${tl > 0 ? '可能遇到戰鬥、事件或寶物' : '<span class="red">夜已深，該回去了</span>'}</small></button>
           ${nextBtn}
@@ -1082,7 +1082,6 @@ const Explore = {
       ${clock}
       ${track}
       <div class="ex-party">${Explore.partyHTML(r)}</div>
-      ${poolBar}
       <p class="hint">${f.desc}</p>
       <div class="ex-mini feed-log ex-log">${mini}</div>
       ${body}
@@ -1247,15 +1246,19 @@ const Explore = {
       let x = 46 + i * 30, y = 166 - 36;
       const bob = Math.round(Math.sin(t * 3 + i) * 0.6);
       const ln = Explore.anim.lunge, hu = Explore.anim.hurt;
-      if (ln && ln.id === id) x += Math.round(Math.sin((1 - ln.t / 0.25) * Math.PI) * 18);
+      let fx32 = null;   // v32：每個人有自己的出手動作
+      if (ln && ln.id === id) { if (typeof Life32 !== 'undefined') { fx32 = Life32.lunge(id, 1 - ln.t / 0.25); x += fx32.x; y += fx32.y; } else x += Math.round(Math.sin((1 - ln.t / 0.25) * Math.PI) * 18); }
       if (hu && hu.id === id) x -= Math.round(Math.sin((1 - hu.t / 0.3) * Math.PI) * 4);
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
       const walking = !r.battle && Explore.fade > 0.2;
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3);
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
+      if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
       g.drawImage(walking && Math.floor(t * 6) % 2 ? spr.walk : spr.idle, 0, 0, 12, 18, x, y + bob, 24, 36);
+      if (fx32 && fx32.flip) g.restore();
       g.globalAlpha = 1;
+      if (fx32) Life32.battleFx(g, fx32, x, y + bob);
     });
     // 敵人
     const b = r.battle;

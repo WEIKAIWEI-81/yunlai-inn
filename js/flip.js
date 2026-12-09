@@ -14,7 +14,7 @@ const FLIP = {
   mo: {
     m: { look: { ...LOOKS.mo }, title: '書生', bio: COMPANIONS.mo.bio },
     f: { look: { ...LOOKS.mo, skin: '#f8dcc0', style: ['long', 'scholarcap'] }, title: '女書生',
-      bio: '女扮男裝考了三次科舉、次次落榜的才女。寫得一手好字，打得一手好算盤；嘴上之乎者也，「在下」兩個字改不掉，心腸卻很軟。' },
+      bio: '女扮男裝考了三次科舉，三次落榜。字寫得好，算盤打得更好；滿口之乎者也，「在下」兩個字改不掉，心腸其實很軟。' },
   },
   shenyan: {
     m: { look: { ...LOOKS.shenyan }, title: '捕快', bio: COMPANIONS.shenyan.bio },

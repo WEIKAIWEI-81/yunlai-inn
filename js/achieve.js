@@ -55,7 +55,7 @@ const Collect2 = {
   },
   done() { return Collect2.open() && Collect2.items().every(i => i.have >= i.total); },
   html() {
-    if (!Collect2.open()) return `<div class="collect collect2 locked"><b>📜 萬象之卷・？？？</b><small>完成收集冊（百味圓滿）之後才會打開。哪一輪完成都算。</small></div>`;
+    if (!Collect2.open()) return `<div class="collect collect2 locked"><b>📜 萬象之卷・？？？</b><small>完成收集冊（百味圓滿）後打開，哪一輪完成都算。</small></div>`;
     const it = Collect2.items(), all = it.every(i => i.have >= i.total), c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3;
     return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷 ${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 項完成`}</summary>
       <div class="col-grid">${it.map(i => `<div class="col-item ${i.have >= i.total ? 'ok' : ''}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></div>`).join('')}</div>
@@ -80,14 +80,14 @@ const NEW_ENDINGS_21 = [
       ['uncle', '{P}，一本記人間，一本記天上……雲家祖宗十八代，也沒人記過這麼多東西。'],
       ['narr', '十座祕境的最深處、雲海上的鐘樓、從天上走下來的守鐘人……每一頁都寫得滿滿的，最後一頁，畫著一間亮著燈的客棧。'],
       ['uncle', '冊子記完了。可是客棧的帳，明天還要接著記。'], ['player', '那就再開一本吧。'],
-      ['narr', '那一夜，雲來客棧的燈一直亮到天明。據說從雲海上往下看，那是人間最亮的一盞。']] } },
+      ['narr', '那一夜，叔父把兩本冊子從頭翻到尾，邊翻邊念「這個我聽過」，一直念到天亮。']] } },
   { at: 'bell', e: { id: 'hidden', cat: 'special', name: '群魔盡伏', icon: '👹', desc: '藏在最深處的頭目，一隻不剩。',
     hint: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座祕境的深層、雲海天闕）`,
     cond: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]),
     lines: () => [['narr', '年底，客棧後院堆滿了這一年從祕境深處帶回來的東西：巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛，還有一段撞鐘的木杵。'],
       ['uncle', '這些……全是你打下來的？'], ['player', '大家一起打的。'],
       ['uncle', '叔父年輕時聽說過其中一兩樣，一輩子都沒敢去找。你倒好，一網打盡了。'],
-      ['narr', '從那年起，說書先生多了一段新故事——「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。每次講到這裡，茶館裡都是一片叫好聲。']] } },
+      ['narr', '從那年起，說書先生多了一段新故事——「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。茶館裡回回叫好，沒人計較那其實花了一整年。']] } },
   { at: 'grand', e: { id: 'rekindle', cat: 'special', name: '前緣再續', icon: '💞', desc: '上一輪的那個人，這一輪也牽起了你的手。',
     hint: '連續兩輪，都和同一位夥伴成為戀人',
     cond: () => { const C = Cycle.carry(); return !!(G.partner && C && C.prevPartner === G.partner); },
@@ -97,7 +97,7 @@ const NEW_ENDINGS_21 = [
         [pid, '……好奇怪。我總覺得，好像在哪裡也跟你這樣過了一個除夕。'], ['player', '也許是上一輪吧。'],
         [pid, '上一輪？……那上一輪的我，也是這樣喜歡你嗎？'], ['player', '嗯。一模一樣。'],
         [pid, '那下一輪，也要先找到我喔。不管重來幾次。'],
-        ['narr', '燈芯「噗」的一聲滅了。可是天邊已經亮了起來——那是新的一年，也是你們又一次一起迎來的早晨。']];
+        ['narr', '燈芯「噗」的一聲滅了。天邊已經亮了。']];
     } } },
 ];
 for (const { at, e } of NEW_ENDINGS_21) {
@@ -265,7 +265,7 @@ const PoShop = {
     const body = maxed.length ? maxed.map(id => {
       const b = State.cb(id);
       return `<div class="po-body"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${U.esc(State.name(id))}</b>${Object.keys(ATTR_NAME_21).map(k => `<button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${n < PO_SHOP.body.cost || b[k] >= PO_SHOP.body.cap ? 'disabled' : ''}>${ATTR_NAME_21[k]} ${Math.round(b[k])}${b[k] >= PO_SHOP.body.cap ? '（頂）' : ' +' + PO_SHOP.body.gain}</button>`).join('')}</div>`;
-    }).join('') : '<p class="hint">還沒有夥伴把技能全部練到 Lv5。三個技能都學會、都練滿之後，多出來的魄就能煉進身體裡。</p>';
+    }).join('') : '<p class="hint">還沒有夥伴把三個技能都練到 Lv5。</p>';
     return `<h2><span class="po-ic">魄</span> 魄的去處 <small>持有 ${n.toLocaleString()} 個</small></h2>
       <p class="hint">魄用來練技能；練滿之後還能這樣用：</p>
       <div class="po-sec"><h3>💪 煉體 <small>技能全部 Lv5 的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力 +${PO_SHOP.body.gain}（上限 ${PO_SHOP.body.cap}）・已煉 ${st.body || 0} 次</small></h3>${body}</div>

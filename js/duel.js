@@ -75,16 +75,16 @@ const DUEL_POWER = {
 const DUEL_KIT = {
   spice: { name: '秘製香料', icon: '🧂', price: 600, desc: '這道菜「合口味」的分數再 +50%（沒對到口味也 +6）' },
   plate: { name: '青花瓷盤', icon: '🍽', price: 800, desc: '擺盤 +16 分' },
-  tonic: { name: '醒神茶', icon: '🍵', price: 500, desc: '掌勺的人做這道菜時廚藝視為 +12（也不怕連續掌勺）' },
+  tonic: { name: '醒神茶', icon: '🍵', price: 500, desc: '掌勺的人這道菜廚藝 +12，連續掌勺也不累' },
 };
 const DUEL_KIT_ORDER = ['spice', 'plate', 'tonic'];
 // 副審：fn(x) 回傳加減分。x = { r 菜, mastery 熟練, cook 廚藝, need 這道菜要的手藝, dm 題目, arg }
 const DUEL_JUDGES = {
   gourmet: { name: '老饕', icon: '🥢', pref: '吃的是火候——練熟的菜加分，生疏的扣分', fn: (x) => x.mastery >= 80 ? 14 : x.mastery >= 50 ? 6 : x.mastery < 30 ? -10 : 0 },
-  master: { name: '老師傅', icon: '🔪', pref: '越難的菜越見功夫——做得好難菜加分，太簡單的扣分', fn: (x) => (x.r.diff || x.r.tier) >= 4 && x.cook >= x.need ? 14 : (x.r.diff || x.r.tier) <= 2 ? -8 : 0 },
+  master: { name: '老師傅', icon: '🔪', pref: '越難越見功夫——難菜做得好加分，太簡單的扣分', fn: (x) => (x.r.diff || x.r.tier) >= 4 && x.cook >= x.need ? 14 : (x.r.diff || x.r.tier) <= 2 ? -8 : 0 },
   poet: { name: '文人', icon: '🖌', pref: '不時不食——合時令的加分，不合的扣分', fn: (x) => x.r.tags.some(t => x.dm.season.includes(t)) ? 12 : -6 },
   rich: { name: '富商', icon: '💰', pref: '只看排場——五星、四星加分，二星以下扣分', fn: (x) => x.r.tier >= 5 ? 14 : x.r.tier === 4 ? 6 : x.r.tier <= 2 ? -12 : 0 },
-  folk: { name: '街坊大娘', icon: '🧺', pref: '家常味才是真功夫——家常菜、練到爐火純青的平實菜加分，太花俏的扣分', fn: (x) => x.r.cuisine === '家常' ? 14 : x.r.tier <= 3 && x.mastery >= 80 ? 10 : x.r.tier >= 5 ? -6 : 0 },
+  folk: { name: '街坊大娘', icon: '🧺', pref: '家常菜、練到爐火純青的平實菜加分，太花俏的扣分', fn: (x) => x.r.cuisine === '家常' ? 14 : x.r.tier <= 3 && x.mastery >= 80 ? 10 : x.r.tier >= 5 ? -6 : 0 },
   monk: { name: '行腳僧', icon: '📿', pref: '愛清淡、滋補；怕辣、怕酒氣', fn: (x) => x.r.tags.some(t => t === '清' || t === '補') ? 12 : x.r.tags.some(t => t === '辣' || t === '醇') ? -8 : 0 },
   escort: { name: '鏢頭', icon: '🗡', pref: '要夠味——辣的、香的、醇的加分；清湯寡水扣分', fn: (x) => x.r.tags.some(t => t === '辣' || t === '香' || t === '醇') ? 12 : -6 },
   child: { name: '小童', icon: '🍡', pref: '喜歡甜的，怕辣', fn: (x) => x.r.tags.includes('甜') ? 14 : x.r.tags.includes('辣') ? -10 : 0 },
@@ -159,12 +159,12 @@ const Duel = {
     const lines = [...pre,
       ...(pre.length ? [] : [['narr', '「砰！」客棧的門被一把推開——']]),
       [{ name: this.ch.name, look: this.ch.look }, this.ch.intro],
-      ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！這一回不比廚藝——【戰鬥系踢館】，要比的是拳腳功夫！` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
+      ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！【戰鬥系踢館】這回不比廚藝，比拳腳。` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
     ];
     if (fight) return UI.dialog(lines, () => Arena.pick(m, onDone));
     this.setup();
     const J = this.judge();
-    lines.push([J, '開始之前，先說說今天想吃什麼——'], ...this.hintLines(this.dm).map(t => [J, t]));
+    lines.push([J, '先說說我今天想吃什麼。'], ...this.hintLines(this.dm).map(t => [J, t]));
     UI.dialog(lines, () => this.pickUI());
   },
 
@@ -355,7 +355,7 @@ const Duel = {
         <span class="dslot-chef">${s.chef ? `<img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>` : '<i>選掌勺廚師</i>'}</span>
       </button>${kitAny ? `<button class="dkit ${K ? 'on' : ''}" data-act="duelKit" data-i="${i}" title="${K ? K.desc : '臨場道具：每道菜可以用一件，點一下切換'}">${K ? `${K.icon} ${K.name}` : '＋臨場道具'}</button>` : ''}</div>`;
     }).join('');
-    const sideHTML = (dm.side || []).map(sd => { const J = DUEL_JUDGES[sd.id]; return `<span class="dside ${intel >= 1 ? '' : 'unk'}" title="${intel >= 1 ? '' : '事先跟住客打聽，才知道這位副審的偏好'}">${J.icon} <b>${J.name}</b>${intel >= 1 ? `：${U.esc(this.sidePref(sd))}` : '：偏好？？？'}</span>`; }).join('');
+    const sideHTML = (dm.side || []).map(sd => { const J = DUEL_JUDGES[sd.id]; return `<span class="dside ${intel >= 1 ? '' : 'unk'}" title="${intel >= 1 ? '' : '晚上跟住客打聽，才知道偏好'}">${J.icon} <b>${J.name}</b>${intel >= 1 ? `：${U.esc(this.sidePref(sd))}` : '：偏好？？？'}</span>`; }).join('');
     const ruleHTML = `${dm.taboo ? `<span class="drule bad">🚫 忌口：${UI.tagChip(dm.taboo)}（${DUEL_TABOO} 分）</span>` : ''}${dm.feat ? `<span class="drule">🥇 主題食材：<b>${INGREDIENTS[dm.feat].name}</b>（用了 +${DUEL_FEAT}；三道都沒用，每道 ${DUEL_NOFEAT}）</span>` : ''}`;
     const kitHTML = kitAny ? `<div class="dkit-have">臨場道具：${DUEL_KIT_ORDER.filter(k => this.kitN(k)).map(k => `<span title="${DUEL_KIT[k].desc}">${DUEL_KIT[k].icon} ${DUEL_KIT[k].name} ×${this.kitN(k) - this.slots.filter(x => x.kit === k).length}</span>`).join('')}</div>` : '';
     const usedD = new Set(this.slots.map(s => s.rid).filter(Boolean)), usedC = new Set(this.slots.map(s => s.chef).filter(Boolean));
@@ -378,12 +378,12 @@ const Duel = {
     const ready = this.slots.every(s => s.rid && s.chef);
     const step = this.slots[this.cur] && !this.slots[this.cur].rid ? 'dish' : 'chef';
     UI.modal(`<div class="duel duel2">
-      <h2>🍳 經營系踢館 — 排出三道菜與廚師陣容</h2>
+      <h2>🍳 經營系踢館 — 排菜與廚師</h2>
       <div class="duel-theme"><img class="pt small" src="${portraitURL(J.look, 3)}" alt="">
         <div><small>${U.esc(J.name)}的需求：</small>${this.hintLines(dm).map(t => `<div>「${U.esc(t)}」</div>`).join('')}</div></div>
       ${sideHTML || ruleHTML ? `<div class="duel-panel">${sideHTML ? `<div class="dsides"><small>副審</small>${sideHTML}</div>` : ''}${ruleHTML ? `<div class="drules">${ruleHTML}</div>` : ''}</div>` : ''}
       <div class="duel-opp">對手：${this.opp.map(o => `<span>${U.esc(o.chef)}</span>`).join('、')}${intel >= 2 ? '' : '<small>（招牌菜與弱項：沒打聽到）</small>'}</div>
-      <p class="hint">依序排出開胃、主菜、壓軸三道菜和掌勺的人。壓軸的分數 ×${DUEL_COURSE[2].w}；熟練不到 ${DUEL_MASTERY.raw} 的菜算生疏；三道菜種類別重複。${this.chefs().length >= 3 ? '每位廚師只能掌勺一道。' : '同一個人連續掌勺會累（-15%）。'}</p>
+      <p class="hint">壓軸 ×${DUEL_COURSE[2].w}；熟練不到 ${DUEL_MASTERY.raw} 算生疏；三道種類別重複。${this.chefs().length >= 3 ? '每位廚師只能掌勺一道。' : '同一個人連續掌勺會累（-15%）。'}</p>
       ${kitHTML}
       <div class="dslots">${slotHTML}</div>
       <div class="duel2-cols">
@@ -441,7 +441,7 @@ const Duel = {
     const L = [], R = this.rounds || [], dm = this.dm;
     const P = R.map(rd => Object.fromEntries(rd.sc.parts));
     const avgM = Math.round(R.reduce((s, rd) => s + ((G.recipes[rd.rid] || {}).mastery || 0), 0) / Math.max(1, R.length));
-    if (avgM < 60) L.push(`三道菜的熟練度平均只有 ${avgM}——平常放在菜單上多賣，練熟了再上場（滿熟練每道 +${Math.round(100 * DUEL_MASTERY.k)} 分）。`);
+    if (avgM < 60) L.push(`三道菜平均熟練只有 ${avgM}。平常多放上菜單賣，練熟了再來（滿熟練每道 +${Math.round(100 * DUEL_MASTERY.k)} 分）。`);
     const bad = R.filter((rd, i) => P[i]['手藝不足']).map(rd => `${State.name(rd.chef)}做「${RECIPE[rd.rid].name}」`);
     if (bad.length) L.push(`手藝撐不起菜：${bad.join('、')}。換廚藝更高的人，或選容易一點的菜。`);
     for (const s of dm.side || []) {
@@ -450,11 +450,11 @@ const Duel = {
     }
     if (P.some(p => p['犯忌口'])) L.push(`端了主審忌口的「${dm.taboo}」。`);
     if (P.some(p => p['沒用主題食材'])) L.push(`三道菜都沒用到主題食材「${INGREDIENTS[dm.feat].name}」。`);
-    if (P.some(p => p['菜色重複'])) L.push('有兩道菜是同一種類——三道菜種類、菜系都不同，壓軸還有「一桌三味」加分。');
+    if (P.some(p => p['菜色重複'])) L.push('有兩道菜同種類。三道種類、菜系都不同的話，壓軸另有「一桌三味」加分。');
     const mt = R.reduce((s, rd) => s + RECIPE[rd.rid].tier, 0) / 3, ot = R.reduce((s, rd) => s + RECIPE[rd.opp.rid].tier, 0) / 3;
     if (mt + 0.5 < ot) L.push(`對手端的是平均 ${ot.toFixed(1)} 星的菜，你的是 ${mt.toFixed(1)} 星。`);
-    if (R[2] && R[2].mine < Math.max(R[0].mine, R[1].mine)) L.push('壓軸的分數會 ×1.3——把最有把握的一道留到最後。');
-    if (!this.won && R[dm.sig] && R[dm.weak]) L.push(`對手的招牌菜是第 ${dm.sig + 1} 道、弱項是第 ${dm.weak + 1} 道。${this.intel() < 2 ? '（事先跟住客打聽，就能早點知道）' : ''}`);
+    if (R[2] && R[2].mine < Math.max(R[0].mine, R[1].mine)) L.push('壓軸 ×1.3，最有把握的那道留到最後。');
+    if (!this.won && R[dm.sig] && R[dm.weak]) L.push(`對手的招牌菜是第 ${dm.sig + 1} 道、弱項是第 ${dm.weak + 1} 道。${this.intel() < 2 ? '（事先跟住客打聽得到）' : ''}`);
     return L.slice(0, 5);
   },
   go() {
@@ -468,8 +468,8 @@ const Duel = {
     const rid = mine ? rd.rid : rd.opp.rid, r = RECIPE[rid];
     const sc = mine ? rd.sc : rd.opp, P = Object.fromEntries(sc.parts);
     const score = mine ? rd.mine : rd.theirs, other = mine ? rd.theirs : rd.mine;
-    if (sc.note) return sc.mul > 1 ? `「……這是${sc.note}。${r.name}，入口就像站在星河邊上。」` : `「${sc.note}。${r.name}再好，也不是今天要的。」`;
-    if (P['手藝不足'] && P['手藝不足'] <= -20) return `「${r.name}是好菜，可惜掌勺的手藝還撐不起它，火候差太多了。」`;
+    if (sc.note) return sc.mul > 1 ? `「……${sc.note}。${r.name}這一口，我記住了。」` : `「${sc.note}。${r.name}再好，也不是今天要的。」`;
+    if (P['手藝不足'] && P['手藝不足'] <= -20) return `「${r.name}是好菜，可惜火候差太多。掌勺的還撐不起它。」`;
     if (P['合口味'] >= 36 && P['合種類']) return `「就是這個！${r.name}，正是我今天想吃的。」`;
     if (P['合口味'] && P['合種類']) return `「嗯，${r.name}合我的胃口。」`;
     if (!P['合口味'] && !P['合種類']) return `「${r.name}……味道不壞，可不是我今天想吃的。」`;
@@ -477,11 +477,11 @@ const Duel = {
   },
   // 評審的浮誇反應（依分數）
   reaction(score) {
-    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，背後彷彿綻開萬丈金光！', '評審手中的筷子「啪」地斷成兩截——', '一口下去，評審的衣袍無風自動，眼角泛起了淚光……']), say: U.pick(['這、這是……！我彷彿看見了故鄉的炊煙！', '天上人間，就這一口！', '老夫活了這把歲數，今天才算吃過飯！']) };
-    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛，細細回味了好一會兒。', '滿堂賓客跟著倒抽一口氣——']), say: U.pick(['好！火候、刀工、滋味，無可挑剔！', '妙啊！這一道，有功夫！', '香氣一路鑽進心裡去了。']) };
+    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，差點從椅子上站起來！', '評審手中的筷子「啪」地斷成兩截——', '一口下去，評審眼眶紅了，半天沒說話。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', '老夫活了這把歲數，今天才算吃過飯！']) };
+    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛，細細回味了好一會兒。', '滿堂賓客跟著倒抽一口氣——']), say: U.pick(['好！火候、刀工、滋味，樣樣到位！', '妙啊！這一道，有功夫！', '香得我差點把舌頭吞下去。']) };
     if (score >= 90) return { cls: 'r2', act: U.pick(['評審點了點頭，又夾了第二筷。', '評審輕輕「嗯」了一聲。']), say: U.pick(['不錯，有幾分功夫。', '中規中矩，挑不出大毛病。']) };
     if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下，表情沒什麼變化。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
-    return { cls: 'r0', act: U.pick(['評審皺起眉頭，默默放下了筷子。', '評審的臉色一陣青一陣白……']), say: U.pick(['這……下一道吧。', '可惜了這些好食材。']) };
+    return { cls: 'r0', act: U.pick(['評審皺起眉頭，默默放下了筷子。', '評審的臉一陣青一陣白。']), say: U.pick(['這……下一道吧。', '可惜了這些好食材。']) };
   },
   cookTalk(rid, chefName, bad) {
     const r = RECIPE[rid];
@@ -626,8 +626,8 @@ const Duel = {
     const res = this.settle(), ch = this.ch;
     const lines = [[{ name: ch.name, look: ch.look }, res.won ? ch.winLine : ch.loseLine]];
     if (res.won) lines.push(['narr', `踢館勝利！（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
-    else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點，街坊都說雖敗猶榮，名聲沒有受損。掌勺的廚師們在失敗中略有長進。`]);
-    else lines.push(['narr', `踢館失敗……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的廚師們在失敗中略有長進。`]);
+    else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點，街坊都說雖敗猶榮，名聲沒掉。掌勺的幾位廚藝略有長進。`]);
+    else lines.push(['narr', `踢館失敗……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝略有長進。`]);
     if (this.emperor && res.won) lines.push(['narr', '聖上提筆，題了四個字：「天下一味」。這塊御賜的匾，掛上了雲來客棧的大堂。']);
     const helper = res.chefs.find(id => id !== 'player');
     if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);

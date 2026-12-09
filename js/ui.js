@@ -331,9 +331,7 @@ const UI = {
     if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）——每少一人，大家手腳慢 ${Math.round(STAFF_SHORT * 100)}%。`);
     if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃，沒有雜役時由跑堂代勞（會分心）。`);
     $('#feed').innerHTML = `<div class="prep-info">
-      <div>預估客流：約 <b>${est}</b> 桌　｜　桌位 ${lv.tables.length} 張・菜單 ${G.menu.length}/${lv.menu} 道</div>
-      <div>客房 ${rs.total} 間：住客 ${rs.occ}（今天退房 ${leaving}）・空房 ${rs.free}${rs.dirty ? `・<span class="red">待打掃 ${rs.dirty}</span>` : ''}　房價 ${State.roomPrice(UI.deskCharm())} 文／晚</div>
-      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (State.month() === 12 && G.innLevel >= EMPEROR.minInn ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>（評審當天才出題）')}`}</div>
+      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (State.month() === 12 && G.innLevel >= EMPEROR.minInn ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}`}</div>
       ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
     </div>`;
   },
@@ -470,8 +468,7 @@ const UI = {
 
   // —— 夥計 ——
   tabStaff() {
-    const counts = JOB_ORDER.filter(j => j !== 'rest' && (j !== 'perform' || (State.jobMax('perform') > 0 && State.joined().some(x => Stage.can(x))))).map(j => `${JOBS[j].name} ${State.jobCount(j)}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}`).join('・')
-      + `｜<span class="${State.staffShort() ? 'red' : 'g'}">顧店人手 ${State.staffNow()}/${State.staffNeed()}${State.staffShort() ? `（少 ${State.staffShort()} 人）` : ''}</span>`;   // v16
+    const counts = `<span class="${State.staffShort() ? 'red' : 'g'}">顧店人手 ${State.staffNow()}/${State.staffNeed()}${State.staffShort() ? `（少 ${State.staffShort()} 人）` : ''}</span>`;   // v16
     const cards = State.joined().map(id => {
       const c = G.companions[id], def = COMPANIONS[id];
       const exp = G.expeditions.find(e => e.who === id);
@@ -482,19 +479,7 @@ const UI = {
           const full = j !== 'rest' && c.job !== j && State.jobCount(j) >= State.jobMax(j);
           return `<button class="job ${c.job === j ? 'on' : ''} ${full ? 'full' : ''}" data-act="setJob" data-id="${id}" data-job="${j}" title="${JOBS[j].desc}${full ? '（名額已滿：會擠掉最早排進去的人）' : ''}">${JOBS[j].name}</button>`;
         }).join('')}</div>${(c.job === 'waiter' || c.job === 'perform') && State.has2F() ? `<div class="floor-pick"><small>${c.job === 'perform' ? '表演' : '待命'}</small>${[1, 2].map(f => `<button class="job ${(c.floor === 2 ? 2 : 1) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}" title="${c.job === 'perform' ? (f === 2 ? '在二樓的表演台表演：二樓客人更有耐心' : '在一樓的表演台表演：一樓客人和排隊的人更有耐心') : f === 2 ? '在二樓待命：從拉繩吊籃取菜、送二樓的菜、收二樓的桌子' : '在一樓待命：從出菜口端菜'}">${f === 2 ? '二樓' : '一樓'}</button>`).join('')}</div>` : ''}`;
-      return `<div class="ccard">
-        ${Ops.pt(id, 5)}
-        <div class="cc-main">
-          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${id !== 'player' ? UI.hearts(c.aff, c.affx || 0) : ''}</div>
-          ${G.away && G.away[id] > G.day ? `<div class="away">暫時離開客棧（${G.away[id] - G.day} 天後回來）</div>` : ''}
-          <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>${Ops.fatigue(id) < 1 ? `<small class="red"> 疲憊（手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）</small>` : ''}</div>
-          <div class="attrs">${attrs}</div>
-          <div class="likes">拿手：${UI.specChips(id)}${def.farmer ? '　<small class="g">★ 農活專家</small>' : ''}</div>
-          ${Skills.html(id)}
-          ${def.likes.length ? `<div class="likes">愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}</div>` : ''}
-          ${jobs}
-        </div>
-      </div>`;
+      return Card32.staff(id, attrs, jobs);   // v32：三欄版面
     }).join('');
     const equipRows = TOOL_JOBS.map(j => {
       const list = G.equip[j], n = State.slots(j);
@@ -509,14 +494,14 @@ const UI = {
         <span class="eslots">${cells}</span>${staffed ? '' : '<small class="red">無人，不生效</small>'}</button>`;
     }).join('');
     const up2 = State.has2F() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
-    const f2hint = up2 < 0 ? '' : up2 ? `<p class="hint">二樓有 ${up2} 位跑堂待命：廚師會把二樓的菜放進<b>拉繩吊籃</b>拉上去，二樓的空盤也由廚師拉下來。</p>`
-      : '<p class="hint red">二樓沒有跑堂待命：二樓的菜要從樓梯一趟一趟端上去，比較慢。在跑堂的卡片上按「待命：二樓」，廚師就會用拉繩吊籃把菜送上去。</p>';
+    const f2hint = up2 < 0 || up2 ? ''
+      : '<p class="hint red">二樓沒有跑堂待命，菜得從樓梯端上去。</p>';
     return `<div class="staff-top"><span>${counts}</span><button class="btn sm" data-act="autoJobs">自動安排</button></div>
       ${Ops.boardHTML()}
-      <p class="hint">點格子換人、點休息的人排工作。名額滿了，後排進來的人會擠掉最早排的；體力低於六成，手腳會越來越慢（最多慢 60%）。</p>${f2hint}${typeof Stage !== 'undefined' ? Stage.hint() : ''}
-      <h3>職業道具 <small>裝備的道具對該職位所有人生效；客棧 Lv3、Lv5 各多一格</small></h3>
+      ${f2hint}${typeof Stage !== 'undefined' && /表演中/.test(Stage.hint()) ? Stage.hint() : ''}
+      <h3>職業道具 <small>裝備的道具對該職位所有人生效</small></h3>
       <div class="equip">${equipRows}</div>
-      <h3>夥計詳細 <small>綠色 +N 是道具加成</small></h3>
+      <h3>夥計詳細</h3>
       <div class="clist">${cards}</div>`;
   },
   equipModal(job) {
@@ -705,9 +690,9 @@ const UI = {
       const own = G.tools.filter(t => TOOLS[t].job === j);
       if (!own.length) return '';
       return `<li><b>${JOBS[j].name}</b>：${own.map(t => `<span class="${State.isEquipped(t) ? 'g' : 'dim'}" title="${TOOLS[t].desc}">${Tier.toolBadge(t)}${TOOLS[t].name}${State.isEquipped(t) ? '' : '（未裝）'}</span>`).join('、')}</li>`;
-    }).join('') || '<li>尚無道具。可在雜貨鋪、行商、踢館、外出或夜間外出取得。</li>';
+    }).join('') || '<li>尚無道具</li>';
     const curios = G.curios.length ? G.curios.map((k, i) => `<div class="shop-item">${iconImg('curio', 24)}<div><b>${CURIOS[k].name}</b>${Tier.curioBadge(k)}<small>當鋪收購價 ${CURIOS[k].value} 文</small></div>
-        <button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`).join('') : '<p class="hint">還沒有古玩。夜裡去荒山古廟、夜市或狐仙古林，也許能找到寶物。</p>';
+        <button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`).join('') : '<p class="hint">還沒有古玩</p>';
     const st = G.stats;
     return `<h3>${lv.name} <small>Lv${G.innLevel}</small></h3>
       <p class="sub">${info(lv)}・石材 ${G.stone}</p>
@@ -716,14 +701,12 @@ const UI = {
       <div class="rooms">${roomCells}</div>
       ${build}
       <h3>裝潢</h3><div class="shop-list">${decor}</div>
-      <h3>道具 <small>到「夥計」頁裝備</small></h3><ul class="tools">${tools}</ul>
+      <h3>道具</h3><ul class="tools">${tools}</ul>
       <h3>古玩 <small>${G.curios.length} 件</small></h3><div class="shop-list">${curios}</div>
-      ${Tier.keptHTML()}
       <h3>經營紀錄</h3>
       <div class="stats">接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・單日最高 ${st.bestDay.toLocaleString()} 文<br>
         踢館 ${st.duelsWon} 勝 ${st.duelsLost} 敗・研發新菜 ${st.discovered} 道・住宿 ${st.lodgers} 人次・退房 ${st.checkouts || 0} 組<br>
         夜間外出 ${st.outings || 0} 次・尋得寶物 ${st.treasures || 0} 件</div>
-      <p class="hint">遊戲會在每天早上自動存檔。</p>
       <button class="btn sm danger" data-act="restart">放棄進度、重新開始</button>`;
   },
   upgradeInn() {
@@ -747,11 +730,11 @@ const UI = {
 
   // ---------- 營業 ----------
   renderBusiness() {
-    const sp = [1, 2, 4].map(v => `<button class="btn sm ${Sim.speed === v ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('');
+    const sp = [[1, '1×'], [2, '2×'], [4, '4×'], [30, '快轉']].map(([v, t]) => `<button class="btn sm ${(v > 4 ? Sim.speed > 4 : Sim.speed === v) ? 'on' : ''}" data-act="speed" data-v="${v}">${t}</button>`).join('');   // v32：四個按鈕同一種用法
     $('#panel').innerHTML = `
       <div class="biz">
         <div class="biz-time"><span id="biz-clock">08:00</span><span class="daybar"><i id="biz-daybar"></i></span></div>
-        <div class="biz-speed">速度 ${sp}<button class="btn sm ${Sim.speed > 4 ? 'on' : ''}" data-act="skipDay">快轉 ⏩</button></div>
+        <div class="biz-speed">速度 ${sp}</div>
         <div class="biz-stats" id="biz-stats"></div>
         <h3 class="biz-staff-h">夥計</h3><div id="biz-staff" class="biz-staff"></div>
         <h3>菜單存量</h3><div id="biz-menu" class="biz-menu"></div>
@@ -849,23 +832,10 @@ const UI = {
       const c = G.companions[id], def = COMPANIONS[id];
       const away = !State.available(id);
       const isP = id === 'player';
-      const next = [30, 60, 90, 95][c.bonds];
-      return `<div class="ccard night ${away ? 'away-card' : ''}">
-        ${Ops.pt(id, 5)}
-        <div class="cc-main">
-          <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${isP ? '' : UI.hearts(c.aff, c.affx || 0)}</div>
-          ${isP ? '<div class="sub">打烊後的時間，也可以拿來精進自己。</div>' : `<div class="likes">愛吃：${def.likes.map(t => UI.tagChip(t)).join('')}${next ? `<small>　${c.bonds >= 3 ? '心意事件' : '下個羈絆事件'}：好感 ${next}</small>` : '<small class="g">　感情線已完成</small>'}</div>`}
-          <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), c.stamina < 40 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>　經驗 ${UI.bar(State.lv(id) >= State.maxLv() ? 1 : (c.exp || 0), State.lv(id) >= State.maxLv() ? 1 : State.lvNeed(State.lv(id)), 'gold')}<small>　探索技能「${(EX_ROLES[id] || EX_ROLES.player).skill.name}」</small></div>
-          ${Skills.html(id, true)}
-          ${away ? '<div class="away">外出中</div>' : `<div class="jobs">
-            ${isP ? '' : `<button class="job" data-act="chat" data-id="${id}" ${!State.apOK() ? 'disabled' : ''}>閒聊</button>
-            <button class="job" data-act="treat" data-id="${id}" ${!State.apOK() ? 'disabled' : ''}>請吃飯</button>`}
-            <button class="job" data-act="train" data-id="${id}" ${!State.apOK() || c.stamina < 12 ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button>
-          </div>`}
-        </div></div>`;
+      return Card32.night(id);   // v32
     }).join('');
     const outN = State.outSlots(), canOut = !G.outedTonight && outN >= 1;   // v20：外出不用行動點，最晚 02:00 回來
-    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門，最晚 02:00 回來${canOut ? `（還能行動 <b>${outN}</b> 次）` : ''}。</small></div>
+    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・02:00 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}</div>
       <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
     const lodgers = G.lodgers.map(l => {
       const T = GUEST_TYPES[l.type];
@@ -888,7 +858,7 @@ const UI = {
     }).join('');
     $('#panel').innerHTML = `<div class="night-panel">
       <h3>夜晚・${State.dateStr()} <span class="ap">🕘 ${State.hm(State.nightNow())}　行動點 ${ap}</span></h3>
-      <p class="hint">打烊後的時間：和夥伴、住客聊天，或出門探索。每個行動花 1 小時，說話最晚到 24:00。${State.apOK() ? '' : `<span class="red">（${State.apWhy()}）</span>`}</p>
+      ${State.nightOver() ? `<p class="hint red">${State.apWhy()}</p>` : ''}
       ${outing}
       ${visitors ? `<h3>來訪的人 <small>邀請他們加入雲來客棧吧</small></h3><div class="llist">${visitors}</div>` : ''}
       <h3>今晚的住客 <small>${G.lodgers.length ? G.lodgers.length + ' 組' : '沒有住客'}</small></h3>
@@ -976,6 +946,7 @@ const UI = {
   },
   nightChat(id) {
     if (!State.apOK()) return;
+    if (typeof Chat32 !== 'undefined' && !(id === 'qing' && Story.qingHesitate()) && Chat32.run(id)) return;   // v32：三選一
     UI.spendAP();
     const first = !G.chattedToday[id];
     G.chattedToday[id] = true;
@@ -1154,7 +1125,7 @@ const UI = {
       <h3>主線</h3>${QUESTS.filter(q => q.kind === 'main').map(card).join('')}${UI.moreQuests('main')}
       <h3>支線</h3>${QUESTS.filter(q => q.kind === 'side').map(card).join('')}${UI.moreQuests('side')}
       <h3>感情線 <small>${G.partner ? `戀人：${COMPANIONS[G.partner].name}` : ''}</small></h3>
-      <div class="rels">${rels}${left}</div>`;
+      <div class="rels">${rels}${left}</div>${typeof Love32 !== 'undefined' ? Love32.pairsHTML() : ''}`;
   },
 
   // v23：還沒開始的劇情只顯示數量

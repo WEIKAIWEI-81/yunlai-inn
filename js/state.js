@@ -603,8 +603,11 @@ const State = {
   // —— v20：夜晚的時間 ——
   nightNow() { return NIGHT_START + ((G && G.nightMin) || 0); },
   hm(min) { const h = Math.floor(min / 60) % 24, m = min % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); },
-  apOK() { return G.nightAP >= 1 && State.nightNow() + NIGHT_AP_MIN <= NIGHT_TALK_END; },
-  apWhy() { return G.nightAP < 1 ? '行動點用完了' : '已經過了子時，大家都睡了'; },
+  // v32：住客、訪客子時就睡；夥伴照各自的作息，最晚聊到 02:00（State._mate＝正在找哪位夥伴）
+  apOK() { return State._mate ? State.mateOK(State._mate) : G.nightAP >= 1 && State.nightNow() + NIGHT_AP_MIN <= NIGHT_TALK_END; },
+  mateOK(id) { return G.nightAP >= 1 && State.nightNow() + NIGHT_AP_MIN <= NIGHT_OUT_END && !(typeof Life !== 'undefined' && Life.asleep(id)); },
+  nightOver() { return G.nightAP < 1 || State.nightNow() + NIGHT_AP_MIN > NIGHT_OUT_END; },
+  apWhy() { return G.nightAP < 1 ? '行動點用完了' : '太晚了，大家都睡了'; },
   outSlots() { return G.outedTonight ? 0 : Math.max(0, Math.floor((NIGHT_OUT_END - State.nightNow()) / 30)); },
   spendNight(min) { G.nightMin = ((G && G.nightMin) || 0) + min; },
 

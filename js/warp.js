@@ -10,7 +10,7 @@ const WARP = {
   drop: { normal: 0.02, elite: 0.10, boss: 1 },   // 一般妖物 2%、精英 10%、頭目必掉
   prize: { duel: 1, banquet: 1 },                  // 踢館獲勝、包場成功各送 1 張
   short: '出門時直達這張地圖去過的樓層',
-  desc: '點燃後縮地成寸：夜間探索出門時，直接到這張地圖去過的任何一層，不用一層層走下去，省下沿路的體力和時間',
+  desc: '點燃後縮地成寸：夜間出門時直接到這張地圖去過的任何一層，不必一層層走下去',
 };
 
 const Warp = {
@@ -37,7 +37,7 @@ const Warp = {
     if (fi + 1 > ((G.dungeon.reach || {})[areaId] || 0)) return { ok: false, why: '還沒去過這一層' };
     for (let i = 0; i < fi; i++) { const f = a.floors[i]; if (f.gate && !G.dungeon.flags[f.gate]) return { ok: false, why: f.gateText || '前方的路被封住了' }; }
     const boss = Warp.bossOf(a.floors[fi]);
-    if (boss && !G.dungeon.bosses[boss]) return { ok: false, why: `${ENEMIES[boss].name}的妖氣擾亂了符力——打倒牠之前，要自己走下去` };
+    if (boss && !G.dungeon.bosses[boss]) return { ok: false, why: `${ENEMIES[boss].name}的妖氣擾亂了符力，打倒牠之前只能自己走下去` };
     const need = State.floorNeed ? State.floorNeed(a.floors[fi].lv) : a.floors[fi].lv - LV_STEP;
     if (Explore.avgLv({ party: party || ['player'] }) < need) return { ok: false, why: `等級不足：隊伍平均需達 Lv ${need}` };
     if (Warp.n() < 1) return { ok: false, why: `沒有${WARP.name}` };

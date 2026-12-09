@@ -33,7 +33,7 @@ const ARENA_RELIC = { 7: 'glass', 11: 'glass' };
 
 // ---------------- 二周目的繼承項目（v15：全部自動繼承） ----------------
 const INHERIT = [
-  { id: 'skills',  name: '技能',       desc: '少掌櫃和每位夥伴學會的技能全部保留，夥伴重新加入就會用，夜間探索快很多' },
+  { id: 'skills',  name: '技能',       desc: '少掌櫃和每位夥伴學會的技能全部保留，夥伴重新加入就會用' },
   { id: 'growth',  name: '等級與能力', desc: '少掌櫃和夥伴的等級、四項能力全部保留（夥伴重新加入時套用）' },
   { id: 'stock',   name: '食材',       desc: '倉庫裡的食材全部帶過來' },
   { id: 'money',   name: '銀兩',       desc: '上一輪的銀兩全部帶過來' },
@@ -391,7 +391,7 @@ const Regret = {
   canUseNow() { return typeof Game !== 'undefined' && (Game.phase === 'prep' || Game.phase === 'night') && !(typeof Explore !== 'undefined' && Explore.run); },
   barHTML() {
     const n = RELIC_ORDER.map(id => `<span class="relic ${Regret.count(id) ? '' : 'none'}" title="${RELICS[id].desc}｜${RELICS[id].src}">${RELICS[id].icon} ${RELICS[id].name} ×${Regret.count(id)}</span>`).join('');
-    return `<div class="relic-bar">${n}<small>每天早上會自動留下回溯點。用後悔寶物，就能回到下面任何一天的早上${Regret.canUseNow() ? '' : '（營業、探索中不能用）'}。取得：行商偶爾會賣後悔藥；七月、十一月的踢館送溯光沙漏；祕境頭目也會掉落。</small></div>`;
+    return `<div class="relic-bar">${n}<small>每天早上自動留下回溯點，用後悔寶物就能回到下面任何一天的早上${Regret.canUseNow() ? '' : '（營業、探索中不能用）'}。取得：行商偶爾賣後悔藥；七月、十一月的踢館送溯光沙漏；祕境頭目也會掉。</small></div>`;
   },
   dayBtn(d) {
     if (!Regret.canUseNow() || d > G.day) return '';
@@ -485,14 +485,14 @@ for (const k in BOSS_RELIC) {
 STORY_DAYS.push(
   { id: 'relic_intro', cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
     lines: () => [
-      ['narr', '夜裡，你把白天得來的那件奇物放在櫃檯上端詳。它冰冰涼涼的，摸著摸著，耳邊彷彿響起了昨天的聲音。'],
+      ['narr', '夜裡，你把那件奇物擺在櫃檯上端詳。它冰冰涼涼的，摸久了，耳邊好像響起昨天的聲音。'],
       ['narr', '叔父留下的帳本最後一頁寫著：「世上有幾樣寶物，能讓人回到過去的某個早上。用了，就別再後悔。」'],
       ['narr', '（後悔寶物：在「劇情」分頁的經營手札裡使用，可以回到之前的某一天。）'],
     ] },
   { id: 'ng_intro', day: 0, cond: () => Cycle.ng(),
     lines: () => [
-      ['narr', '推開客棧大門的那一刻，一陣說不出的熟悉感湧了上來。'],
-      ['player', '（……這一幕，好像在哪裡見過。手上的老繭、腦子裡的菜譜、錢袋裡沉甸甸的銀子，全都還在。）'],
-      ['narr', `（第 ${Cycle.n()} 周目。技能、等級與能力、食材、銀兩、傳聞、菜譜和道具都帶過來了；任務要從頭來過。這一輪，會遇見上一輪沒見過的人和地方。）`],
+      ['narr', '推開客棧大門，一股說不上來的熟悉感湧了上來。'],
+      ['player', '（……這一幕好像在哪裡見過。低頭一看，錢袋還是沉甸甸的。）'],
+      ['narr', `（第 ${Cycle.n()} 周目。上一輪的本事和家當都帶過來了，任務從頭來過。）`],
     ] },
 );

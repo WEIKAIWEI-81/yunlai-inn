@@ -230,16 +230,20 @@ const Ops = {
   rumorHTML() {
     if (!G.rumors.length) return '';
     const sel = UI.rumorSel && G.rumors.some(r => r.rid === UI.rumorSel) ? UI.rumorSel : (UI.rumorSel = null);
-    const li = G.rumors.map(r => `<li class="rumor-li ${sel === r.rid ? 'on' : ''}" data-act="rumorSel" data-id="${r.rid}">${U.esc(r.text)}</li>`).join('');
+    const li = G.rumors.map(r => `<li class="rumor-li ${sel === r.rid ? 'on' : ''}" data-act="rumorSel" data-id="${r.rid}">${U.esc(typeof Rumor32 !== 'undefined' ? Rumor32.listText(r) : r.text)}</li>`).join('');
     let need = '';
     if (sel && RECIPE[sel]) {
-      const ks = Object.keys(RECIPE[sel].ing), lack = ks.filter(k => (G.stock[k] || 0) < 1);
-      need = `<div class="rumor-need"><span>這則傳聞要用：</span>${ks.map(k => `<span class="rn ${(G.stock[k] || 0) < 1 ? 'lack' : 'ok'}">${iconImg(k, 20)}${INGREDIENTS[k].name}<small>${(G.stock[k] || 0) < 1 ? '不夠' : '有 ' + G.stock[k]}</small></span>`).join('')}
-        <button class="btn sm ${lack.length ? '' : 'primary'}" data-act="rumorFill" ${ks.length > lack.length ? '' : 'disabled'}>${lack.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${lack.length ? `<small class="red">還缺 ${lack.map(k => INGREDIENTS[k].name).join('、')}</small>` : ''}</div>`;
+      const ks = Ops.rumorNeed(), lack = ks.filter(k => (G.stock[k] || 0) < 1), unk = Object.keys(RECIPE[sel].ing).length - ks.length;   // v32：只看得到打聽到的那幾樣
+      need = `<div class="rumor-need"><span>要用：</span>${ks.map(k => `<span class="rn ${(G.stock[k] || 0) < 1 ? 'lack' : 'ok'}">${iconImg(k, 20)}${INGREDIENTS[k].name}<small>${(G.stock[k] || 0) < 1 ? '不夠' : '有 ' + G.stock[k]}</small></span>`).join('')}${'<span class="rn unk">???</span>'.repeat(Math.max(0, unk))}
+        <button class="btn sm ${lack.length ? '' : 'primary'}" data-act="rumorFill" ${ks.length > lack.length ? '' : 'disabled'}>${lack.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${lack.length ? `<button class="btn sm" data-act="rumorBuy">購買不足的材料</button>` : ''}</div>`;
     }
-    return `<h3>聽來的傳聞 <small>點一則，需要的食材會亮起來</small></h3><ul class="rumors pick">${li}</ul>${need}`;
+    return `<h3>聽來的傳聞</h3><ul class="rumors pick">${li}</ul>${need}`;
   },
-  rumorNeed() { const r = UI.rumorSel && RECIPE[UI.rumorSel]; return r ? Object.keys(r.ing) : []; },
+  rumorNeed() {
+    const r = UI.rumorSel && RECIPE[UI.rumorSel]; if (!r) return [];
+    const ru = G.rumors.find(x => x.rid === UI.rumorSel);
+    return ru && typeof Rumor32 !== 'undefined' ? Rumor32.known(ru) : Object.keys(r.ing);
+  },
 
   // —— 藥鋪（需求 6）：跟行商一樣的貨架 ——
   potionKeys() {
