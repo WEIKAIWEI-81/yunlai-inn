@@ -331,15 +331,7 @@ const Explore = {
     Explore.log(`✦ ${ev.title}：${ev.text}`, 'event');
     if (def.boss) {
       ev.extra = Explore.bossTipHTML(def.boss);
-      // 頭目前可以先原地調息一次（花 30 分鐘）
-      const r0 = Explore.run;
-      if (!r0.bossRested && Explore.timeLeft() > 0 && r0.pool < r0.pool0) {
-        ev.choices.unshift({ text: '先原地調息（30 分鐘・綜合體力 +30%）', rest: true, fn: () => {
-          r0.bossRested = true; r0.restAgain = true; r0.slots++;
-          const n = Explore.heal(Math.round(r0.pool0 * 0.3));
-          return `你們退到暗處，屏住氣息調息了一陣，順便商量好怎麼打。（綜合體力 +${n}）`;
-        } });
-      }
+      // v39：頭目是帶著菜召喚出來的，不再有「先原地調息」
     }
     Explore.render();
     Explore.showEvent(ev, (res) => {

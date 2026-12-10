@@ -74,7 +74,7 @@ const Fit = {
     const s = Fit.staF(id);
     if (s < 0.99) { p *= s; notes.push({ t: '體力不足', bad: true }); }
     const pl = Fit.place(id, 'loc:' + locId);
-    if (pl) { p *= FIT_K.gather[pl.kind]; notes.push({ t: `${pl.kind === 'pro' ? '拿手' : pl.kind === 'like' ? '喜歡' : '不喜歡'}：${pl.why}`, bad: pl.kind === 'dis' }); }
+    if (pl) { p *= FIT_K.gather[pl.kind]; notes.push({ t: pl.kind === 'dis' ? '不擅長' : '擅長', bad: pl.kind === 'dis' }); }
     return { pct: Math.round(U.clamp(p, 0.3, 1.6) * 100) / 100, notes };
   },
   // —— 冒險隊 ——
@@ -102,7 +102,7 @@ const Fit = {
     for (const id of ids) {
       const pl = Fit.place(id, 'area:' + area); if (!pl) continue;
       pb += FIT_K.delve[pl.kind];
-      notes.push({ t: `${State.name(id)}${pl.kind === 'pro' ? '拿手' : pl.kind === 'like' ? '喜歡這裡' : '不喜歡這裡'}`, bad: pl.kind === 'dis' });
+      notes.push({ t: `${State.name(id)}${pl.kind === 'dis' ? '不擅長' : '擅長'}`, bad: pl.kind === 'dis' });
     }
     p *= 1 + U.clamp(pb, FIT_K.delve.min, FIT_K.delve.max);
     return { pct: Math.round(U.clamp(p, 0.3, 1.5) * 100) / 100, notes, lack };
@@ -115,7 +115,7 @@ const Fit = {
   placeText(id) {
     return (PLACE_FIT[id] || []).map(([key, kind, why]) => {
       const [t, k] = key.split(':'), nm = t === 'loc' ? ((LOCATIONS.find(l => l.id === k) || {}).name || k) : ((DUNGEONS[k] || {}).name || k);
-      return `${kind === 'pro' ? '拿手' : kind === 'like' ? '喜歡' : '不喜歡'}${t === 'area' ? '（冒險隊）' : '（採集）'}：${nm}（${why}）`;
+      return `${kind === 'dis' ? '不擅長' : '擅長'}${t === 'area' ? '（冒險隊）' : '（採集）'}：${nm}`;
     });
   },
 };
@@ -189,7 +189,7 @@ const Fit = {
     document.querySelectorAll('#modal .dv-card[data-id]').forEach(el => {
       const id = el.dataset.id, box = el.querySelector('div'); if (!box || !G.companions[id]) return;
       const pl = Fit.place(id, 'area:' + D.area);
-      box.insertAdjacentHTML('beforeend', `<div class="sub fit-st">${need.map(k => { const v = Fit.st(id, k); return `<span class="${v < N * 0.85 ? 'red' : v >= N ? 'g' : ''}">${FIT_STAT[k]} ${v}</span>`; }).join('・')}${pl ? `<i class="fit-tag ${pl.kind === 'dis' ? 'bad' : 'good'}">${pl.kind === 'pro' ? '拿手' : pl.kind === 'like' ? '喜歡' : '不喜歡'}：${U.esc(pl.why)}</i>` : ''}</div>`);
+      box.insertAdjacentHTML('beforeend', `<div class="sub fit-st">${need.map(k => { const v = Fit.st(id, k); return `<span class="${v < N * 0.85 ? 'red' : v >= N ? 'g' : ''}">${FIT_STAT[k]} ${v}</span>`; }).join('・')}${pl ? `<i class="fit-tag ${pl.kind === 'dis' ? 'bad' : 'good'}">${pl.kind === 'dis' ? '不擅長' : '擅長'}</i>` : ''}</div>`);
     });
     return out;
   };
