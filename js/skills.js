@@ -48,7 +48,7 @@ const CHAR_SKILLS = {
   miao: { school: 'biz', skills: [
     { name: '草木知音', kind: 'passive', lv: 1, biz: { farm: 0.3 }, fx: { herb: true }, desc: '作物成長再 +30%；夜裡採集食材更多' },
     { name: '藤蔓纏繞', kind: 'active', type: 'mag', mul: 1.2, stun: true, cost: 5, vfx: 'vine', rk: 'aff', req: SKQ.bond('miao', 1), reqText: '青苗好感 30 的羈絆事件', desc: '術法 ×1.2，敵人下回合無法行動' },
-    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復綜合體力的 1.5%' },
+    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊體力的 1.5%' },
   ] },
   shan: { school: 'fight', skills: [
     { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },
@@ -269,11 +269,11 @@ const Skills = {
 };
 
 // ---------------- 戰鬥藥品 ----------------
-// 自動戰鬥中，綜合體力低於設定比例時會先用回復技能，再用藥品
+// 自動戰鬥中，有人的體力低於設定比例時會先用回復技能，再用藥品
 const POTIONS = {
-  salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '綜合體力 +35' },
-  pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '綜合體力 +80' },
-  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '綜合體力全滿' },
+  salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '體力 +35' },
+  pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '體力 +80' },
+  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '全隊體力全滿' },
 };
 const POTION_ORDER = ['salve', 'pill', 'elixir'];
 const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
@@ -304,7 +304,8 @@ const BOSS_MECH = {
 function autoPlan(id, b, r) {
   const T = TACTICS[G.tactic] ? G.tactic : 'balanced', TT = TACTICS[T];
   const healAt = Math.max(0.15, Math.min(0.85, (G.healAt || 0.5) + TT.heal));
-  const low = r.pool < r.pool0 * (healAt + (b.charging ? 0.15 : 0));   // 敵人蓄力時提早補血
+  const th = healAt + (b.charging ? 0.15 : 0);   // 敵人蓄力時提早補血
+  const low = Explore.hpLow ? Explore.hpLow(r, th) : r.pool < r.pool0 * th;   // v42c：有人掉到門檻以下就補
   // v25：主動技能耗真氣（不夠就放不出來）
   const all = Skills.actives(id).filter(s => !s.once || !b.used[id + ':' + s.name]);
   const qiNow = Explore.qiLeft(id, r);

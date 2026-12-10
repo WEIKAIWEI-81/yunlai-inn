@@ -664,8 +664,9 @@ const MK39 = {
     [[-P.h * 0.72, 3], [P.h * 0.62, -2], [P.h * 0.08, -P.h * 0.42]].forEach(([ox, oy], j) => {
       const q = FX.seg(p, j * 0.1, j * 0.1 + 0.35), a = Math.min(q, 1 - FX.seg(p, 0.7, 1)); if (a <= 0) return;
       const x = Math.round(P.x - sz / 2 + ox * 0.8), y = Math.round(P.y + P.h / 2 - sz + oy * 0.6);
-      g.globalAlpha = 0.28 * a; g.drawImage(spr, 0, 0, spr.width, spr.height, x, y, sz, sz);
-      if (sil) { g.globalAlpha = 0.14 * a; g.drawImage(sil, 0, 0, sil.width, sil.height, x, y, sz, sz); }
+      const qr = MonArt.padRect ? MonArt.padRect(spr, x, y, sz, sz) : [x, y, sz, sz];
+      g.globalAlpha = 0.28 * a; g.drawImage(spr, 0, 0, spr.width, spr.height, qr[0], qr[1], qr[2], qr[3]);
+      if (sil) { g.globalAlpha = 0.14 * a; g.drawImage(sil, 0, 0, sil.width, sil.height, qr[0], qr[1], qr[2], qr[3]); }
       if (q < 1) FX.ring(g, x + sz / 2, y + sz / 2, 4 + q * sz * 0.5, 1, '#e0f4ff', 1 - q);
     });
   },
@@ -938,7 +939,7 @@ const MK39 = {
         const id = tag.get(img);
         if (id !== undefined) {
           let tf = null;
-          try { const x = Mfx39.which(b, id, arguments[5], arguments[7]); tf = x && T.get(x); } catch (e) { }
+          try { const u = MonArt.innerX ? MonArt.innerX(img, arguments[5], arguments[7]) : [arguments[5], arguments[7]]; const x = Mfx39.which(b, id, u[0], u[1]); tf = x && T.get(x); } catch (e) { }
           if (tf) return Mfx39.paint(g, di0, arguments, tf);
         }
       }

@@ -94,7 +94,7 @@ const MateQuest = {
     if (MateQuest.confessReady(id)) return 'confess';
     if (MateQuest.teachReady(id)) return 'teach';
     if (MateQuest.ready(id)) return 'quest';
-    const gain = G.chattedToday && G.chattedToday[id] ? 1 : 3, aff = Math.min(100, c.aff + gain);
+    const gain = G.chattedToday && G.chattedToday[id] ? 1 : (typeof Aff42 !== 'undefined' ? Aff42.amt(3) : 3), aff = Math.min(100, c.aff + gain);
     const th = [30, 60, 90, 95][c.bonds];
     if (th == null || aff < th || typeof BOND_EVENTS === 'undefined' || !BOND_EVENTS[id]) return null;
     if (id === 'qing' && c.bonds >= 1 && typeof Story !== 'undefined' && !Story.f('qingChoice')) return null;

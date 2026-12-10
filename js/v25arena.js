@@ -349,8 +349,9 @@ const ARENA_RIVAL = {
       a.opened = true;
       const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * (open ? fx.opener : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
       // 噬氣的人專挑出招最勤的下手
-      const cast = b.arCast || {}, top = fx.seal ? [...r.party].sort((x, y) => (cast[y] || 0) - (cast[x] || 0))[0] : null;
-      const target = top && cast[top] ? top : U.pick(r.party);
+      const up = typeof HP42 !== 'undefined' && r.hp ? HP42.alive(r) : r.party;   // v42c：只打還站著的人
+      const cast = b.arCast || {}, top = fx.seal ? [...up].sort((x, y) => (cast[y] || 0) - (cast[x] || 0))[0] : null;
+      const target = top && cast[top] ? top : U.pick(up.length ? up : r.party);
       Explore.emit('enemyAtk', { add: true, heavy: !!open });
       if (Explore.dodged(target, !!open)) { a.lunge = 0.3; Explore.log(`${a.name}${open ? '拔刀出鞘' : '攻了上來'}——${State.name(target)}側身閃開了！`, 'good'); return; }
       r.pool -= dmg;
@@ -364,7 +365,7 @@ const ARENA_RIVAL = {
         const q = -Explore.qiAdd(target, -Math.round(Explore.qiMax(target, r) * fx.seal), r);
         if (q > 0) { note += `，${State.name(target)}的真氣被抽走 ${q}`; Explore.emit('qiOut', { id: target }); }
       }
-      Explore.log(`${a.name}${open ? '拔刀出鞘，刀光一閃' : '攻了上來'}，綜合體力 -${dmg}${note}。`, 'hurt');
+      Explore.log(`${a.name}${open ? '拔刀出鞘，刀光一閃' : '攻了上來'}，${State.name(target)}體力 -${dmg}${note}。`, 'hurt');
     },
   });
 

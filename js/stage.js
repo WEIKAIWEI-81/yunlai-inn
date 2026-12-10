@@ -171,7 +171,7 @@ Object.assign(CHAR_SKILLS, {
   haire: { school: 'show', skills: [
     { name: '漁火謠', kind: 'passive', lv: 1, show: { calm: 0.1 }, desc: '在表演台上唱東海的漁歌：同一層樓的客人等菜更有耐心' },
     { name: '潮聲', kind: 'active', rk: 'aff', req: SKQ.aff('haire', 30), reqText: '海若好感 30（願意在夜路上為大家唱歌）', type: 'heal', base: 20, k: 'art', mul: 0.4, once: true, vfx: 'tea', desc: '唱一段潮聲，回復體力（每場一次；看才藝）' },
-    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', show: { calm: 0.06, sat: 3 }, fx: { snack: 4 }, desc: '表演台上點起長明燈：客人更有耐心、滿意度 +3；每場戰鬥後回復綜合體力的 2%' },
+    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', show: { calm: 0.06, sat: 3 }, fx: { snack: 4 }, desc: '表演台上點起長明燈：客人更有耐心、滿意度 +3；每場戰鬥後回復全隊體力的 2%' },
   ] },
   ruyan: { school: 'show', skills: [
     { name: '說書引客', kind: 'passive', lv: 1, show: { calm: 0.1 }, desc: '在表演台上說一段江湖奇聞：同一層樓的客人等菜更有耐心' },

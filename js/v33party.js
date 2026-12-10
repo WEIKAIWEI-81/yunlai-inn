@@ -91,11 +91,11 @@ if (typeof Explore !== 'undefined') {
     };
     const empty = '<span class="p33-slot empty"><i></i></span>'.repeat(Math.max(0, max - sel.length));
     const team = `<div class="p33-team"><div class="p33-slots">${party.map(slot).join('')}${empty}</div>
-      <div class="p33-pool ${low ? 'low' : ''}">綜合體力 <b>${pool}</b>${low ? '<small>體力不足</small>' : ''}</div></div>`;
+      <div class="p33-pool ${low ? 'low' : ''}">體力合計 <b>${pool}</b>${low ? '<small>體力不足</small>' : ''}</div></div>`;
 
     // —— 出發設定 ——
     const tac = TACTICS[G.tactic] ? G.tactic : 'balanced';
-    const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="綜合體力低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
+    const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的體力低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
     const tacs = TACTIC_ORDER.map(k => `<button class="fchip ${tac === k ? 'on' : ''}" data-act="ex" data-op="tactic" data-v="${k}" title="${U.esc(TACTICS[k].desc)}">${TACTICS[k].name}</button>`).join('');
     const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、');
     const warpRow = wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">

@@ -154,7 +154,7 @@ const Bag39 = {
     } else {
       const n = Explore.heal(p.heal >= 999 ? r.pool0 : Math.round(p.heal * (Explore.fx('potion') || 1)));
       Explore.emit('potion', { id: lead, potion: k }); Explore.float(lead, '+' + n, '#60ff80');
-      Explore.log(`大家服下「${p.name}」，綜合體力 +${n}。${left}`, 'good');
+      Explore.log(`大家服下「${p.name}」，全隊體力 +${n}。${left}`, 'good');
     }
     if (!Explore.headless) Explore.render();
     return true;

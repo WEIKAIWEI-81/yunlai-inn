@@ -80,7 +80,7 @@ Object.assign(BOSS_MECH, {
       if (b.broken && b.round - b.brokenAt >= 2) { b.broken = false; Explore.log(`岩漿又爬回${b.name}身上，熔甲重新凝固！`, 'boss'); }
       if (b.round % 3 !== 0) return;
       if (stunned) { Explore.log(`${b.name}被定住了，這一次噴發被硬壓了回去！`, 'good'); return; }
-      C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，綜合體力 -%n。`);
+      C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，全隊體力 -%n。`);
     },
     st: (b) => `${b.broken ? '熔甲已碎！' : '熔甲完好'}・🌋 第 ${Math.ceil(b.round / 3) * 3} 回合噴發`,
   },
@@ -147,7 +147,7 @@ Object.assign(BOSS_MECH, {
     tip: '隕星天狗每回合結束時會降下流星雨，傷到全隊。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
       if (stunned) { Explore.log(`${b.name}被定住了，天上的流星停在半空中。`, 'good'); return; }
-      C3M.burn(b, 0.3, `流星雨落下，綜合體力 -%n。`);
+      C3M.burn(b, 0.3, `流星雨落下，全隊體力 -%n。`);
     },
     heavy: (b, r) => C3M.charm(b, r, '星火燒到%s身上，燒得眼冒金星，動彈不得！'),
     st: () => '☄ 流星雨',
@@ -198,7 +198,7 @@ Object.assign(BOSS_MECH, {
       b.press = (b.press || 0) + 1;
       const r = Explore.run, n = Math.max(1, Math.round(b.atk * 0.06 * b.press));
       r.pool = Math.max(1, r.pool - n);
-      Explore.log(`深淵的水壓又重了一層（${b.press} 層），綜合體力 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
+      Explore.log(`深淵的水壓又重了一層（${b.press} 層），全隊體力 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
     },
     st: (b) => `🌊 潮壓 ${b.press || 0} 層`,
   },
@@ -210,7 +210,7 @@ Object.assign(BOSS_MECH, {
       const r = Explore.run;
       if (b.stored) {
         if (stunned) Explore.log(`${b.name}被定住了，映著的那一擊碎成了光點。`, 'good');
-        else { const n = Math.max(1, Math.min(Math.round(b.stored * 0.4), Math.round(r.pool0 * 0.12))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃——${b.name}把你們的那一擊照了回來，綜合體力 -${n}！`, 'hurt'); }
+        else { const n = Math.max(1, Math.min(Math.round(b.stored * 0.4), Math.round(r.pool0 * 0.12))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃——${b.name}把你們的那一擊照了回來，全隊體力 -${n}！`, 'hurt'); }
       }
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },
@@ -234,7 +234,7 @@ Object.assign(BOSS_MECH, {
       b.tolls = (b.tolls || 0) + 1; b.shield = Math.round(b.hpMax * 0.12);
       Explore.log(`噹————第 ${b.tolls} 聲鐘響。${b.name}罩上了一層金色的鐘罩！`, 'boss');
     },
-    heavy: (b, r) => { C3M.burn(b, 0.4, '時光的餘震一圈圈盪開，綜合體力再 -%n。'); },
+    heavy: (b, r) => { C3M.burn(b, 0.4, '時光的餘震一圈圈盪開，全隊體力再 -%n。'); },
     st: (b) => `🔔 鐘響 ${b.tolls || 0} 聲${b.shield ? `・鐘罩 ${b.shield}` : ''}`,
   },
 });

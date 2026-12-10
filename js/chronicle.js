@@ -216,7 +216,7 @@ const Journal = {
     if (g.curios.length) parts.push(`古玩 ${g.curios.length} 件`);
     if (g.tools.length) parts.push(`道具 ${g.tools.length} 件`);
     if (g.recipes.length) parts.push(`食譜「${g.recipes.join('、')}」`);
-    if (r.defeat) Journal.exLine('✗ 綜合體力耗盡，狼狽逃回客棧（弄丟了一半的收穫）');
+    if (r.defeat) Journal.exLine('✗ 大家都倒下了，狼狽逃回客棧（弄丟了一半的收穫）');
     Journal.ex.t += `・最深第 ${r.deepest} 層・擊倒 ${r.kills} 隻${r.defeat ? '・敗退' : ''}`;
     Journal.exEnd(`收穫：${parts.join('、') || '空手而歸'}｜經驗：${r.party.map(id => `${State.name(id)} +${r.exp[id] || 0}`).join('、')}`);
   });

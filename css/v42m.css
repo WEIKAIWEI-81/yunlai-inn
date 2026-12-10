@@ -84,3 +84,8 @@ body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 
 /* 全螢幕按鈕、加入主畫面的提示（v29ios 用 env() 寫在頁面裡，這裡統一改用上面的變數） */
 body .fs29-btn { right: max(6px, var(--sa-r)); bottom: calc(6px + var(--sa-b)); }
 body .fs29-tip { left: max(8px, var(--sa-l)); right: max(8px, var(--sa-r)); bottom: calc(8px + var(--sa-b)); }
+
+/* v42c 手機直向（ops-m）：「開門營業」「就寢」那一列和分頁固定在上方時，要躲開狀態列；這一列在上面，底下不用留白 */
+body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { top: var(--sa-t); padding-bottom: 4px; }
+body.ops-m #panel > .tabs { top: calc(var(--act43, 47px) + var(--sa-t)); }   /* v43：--act43 是上面那一列的實際高度（js/v43ui.js） */
+body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--act43n, 52px) + var(--sa-t)); z-index: 6; }

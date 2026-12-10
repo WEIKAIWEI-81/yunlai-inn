@@ -11,7 +11,7 @@
 // ============================================================
 
 const Synth = {
-  ctx: null, out: null, music: null, sfxBus: null, verb: null, noise: null,
+  ctx: null, out: null, music: null, sfxBus: null, verb: null, noise: null, noises: null, waves: null, curves: null,
   cur: null, track: null, pos: {}, timer: null, songs: {}, last: {},
 
   ok() { return typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext) && !(typeof Explore !== 'undefined' && Explore.headless); },
@@ -33,16 +33,113 @@ const Synth = {
     const top = C.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 8500; top.Q.value = 0.5; top.connect(shelf);
     Synth.music = C.createGain(); Synth.music.connect(top);
     Synth.sfxBus = C.createGain(); Synth.sfxBus.connect(Synth.out);
-    // 雜訊（鼓、氣聲、鑼）
-    const nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = nb.getChannelData(0);
+    // 雜訊組：白（通用）、粉紅（風火水氣息破空）、棕（雷地鳴重擊低頻）、劈啪（火星碎粒甲殼）、細砂（流砂水霧）、抖動（喉嚨粗糙感與火焰搖曳）
+    const sr = C.sampleRate;
+    const mkBuf = (sec, fn, targetRms) => {
+      const b = C.createBuffer(1, Math.floor(sr * sec), sr), x = b.getChannelData(0);
+      fn(x, sr);
+      let sq = 0, pk = 0;
+      for (let i = 0; i < x.length; i++) { sq += x[i] * x[i]; const a = Math.abs(x[i]); if (a > pk) pk = a; }
+      const rms = Math.sqrt(sq / Math.max(1, x.length));
+      if (targetRms && rms > 1e-5) {
+        const k = targetRms / rms;
+        for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k) * 0.94;
+      } else if (pk > 0.001) {
+        const k = 0.92 / pk;
+        for (let i = 0; i < x.length; i++) x[i] *= k;
+      }
+      return b;
+    };
+    const nb = C.createBuffer(1, sr * 2, sr), d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const pink = mkBuf(3, (x) => {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < x.length; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520; b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+        x[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926;
+      }
+    }, 0.42);
+    const brown = mkBuf(3, (x) => {
+      let y = 0, dc = 0;
+      for (let i = 0; i < x.length; i++) {
+        y = 0.986 * y + (Math.random() * 2 - 1) * 0.14;
+        dc = 0.996 * dc + 0.004 * y;
+        x[i] = y - dc;
+      }
+    }, 0.42);
+    const crackle = mkBuf(2, (x, r) => {
+      const n = Math.floor(r * 2), pops = 260;
+      for (let p = 0; p < pops; p++) {
+        const idx = Math.floor(Math.random() * (n - 96)), amp = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.pow(Math.random(), 1.8) * 0.72);
+        const dec = 0.76 + Math.random() * 0.18, len = Math.min(90, n - idx);
+        let e = amp;
+        for (let k = 0; k < len; k++) { x[idx + k] += e * (k === 0 ? 1 : (Math.random() * 0.65 + 0.35)); e *= dec; }
+      }
+    }, 0.28);
+    const grain = mkBuf(2, (x, r) => {
+      const n = Math.floor(r * 2), cnt = 1650;
+      for (let p = 0; p < cnt; p++) {
+        const idx = Math.floor(Math.random() * (n - 36)), amp = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.8);
+        const dec = 0.6 + Math.random() * 0.28, len = Math.min(32, n - idx);
+        let e = amp;
+        for (let k = 0; k < len; k++) { x[idx + k] += e; e *= -dec; }
+      }
+    }, 0.34);
+    const jitter = mkBuf(2, (x, r) => {
+      const aLp = Math.min(0.95, (2 * Math.PI * 75) / r), aHp = Math.min(0.95, (2 * Math.PI * 14) / r);
+      let l1 = 0, l2 = 0, hp = 0;
+      for (let i = 0; i < x.length; i++) {
+        const w = Math.random() * 2 - 1;
+        l1 += aLp * (w - l1); l2 += aLp * (l1 - l2);
+        hp += aHp * (l2 - hp);
+        x[i] = l2 - hp;
+      }
+    });
     Synth.noise = nb;
-    // 殘響：用衰減的雜訊當作空間；尾巴濾暗一點。音樂和音效各一條，音樂那條在音量之後，靜音就一起靜音
-    const len = Math.floor(C.sampleRate * 2.4), ir = C.createBuffer(2, len, C.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-    const room = (to) => { const g = C.createGain(), cv = C.createConvolver(), lp = C.createBiquadFilter(); g.gain.value = 0.28; cv.buffer = ir; lp.type = 'lowpass'; lp.frequency.value = 3800; g.connect(cv); cv.connect(lp); lp.connect(to); return g; };
-    Synth.verb = room(Synth.out);
-    Synth.mverb = room(Synth.music);
+    Synth.noises = { white: nb, pink, brown, crackle, grain, jitter };
+    // 生物聲帶／樂器波形（取代刺耳的純鋸齒波與方波）
+    const mkWave = (N, fn) => {
+      const re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+      for (let k = 1; k <= N; k++) { const [a, ph] = fn(k); re[k] = a * Math.cos(ph || 0); im[k] = a * Math.sin(ph || 0); }
+      return C.createPeriodicWave(re, im);
+    };
+    Synth.waves = {
+      glottal: mkWave(32, k => [Math.pow(k, -1.62) * (k === 2 ? 0.92 : 1), k * 0.35]),
+      rasp: mkWave(40, k => [Math.pow(k, -1.22) * (k % 2 ? 1.14 : 0.84), k * 0.58]),
+      reed: mkWave(28, k => [Math.pow(k, -1.08) * (0.72 + 0.32 * Math.sin(k * 0.85)), k * 0.42]),
+      hollow: mkWave(18, k => [(k % 2 ? 1 : 0.2) * Math.pow(k, -1.78), 0]),
+    };
+    // 非線性飽和曲線（讓吼聲有喉嚨肉感、重擊有厚實壓迫、金屬有清脆咬合）
+    const mkCurve = (fn) => { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i * 2) / (n - 1) - 1; c[i] = fn(x); } return c; };
+    Synth.curves = {
+      soft: mkCurve(x => Math.tanh(1.9 * x + 0.12 * x * x) / Math.tanh(2.02)),
+      fierce: mkCurve(x => Math.tanh(4.6 * x + 0.35 * x * x) / Math.tanh(4.95)),
+      metal: mkCurve(x => Math.tanh(2.4 * x + 0.22 * Math.sin(4.2 * x)) / Math.tanh(2.62)),
+    };
+    // 殘響：加入早期反射與高頻隨時間自然衰減（空氣吸收），空間感更立體真實
+    const len = Math.floor(sr * 2.2), ir = C.createBuffer(2, len, sr);
+    const er = [[0.011, 0.55, 0.25], [0.019, 0.22, 0.48], [0.031, 0.36, 0.18], [0.047, 0.14, 0.32], [0.068, 0.24, 0.2]];
+    for (let ch = 0; ch < 2; ch++) {
+      const x = ir.getChannelData(ch);
+      for (const [sec, l, r] of er) {
+        const idx = Math.floor(sec * sr);
+        if (idx < len) x[idx] += (ch === 0 ? l : r) * (Math.random() * 0.2 + 0.9);
+      }
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const u = i / len, env = Math.pow(1 - u, 2.9);
+        const w = (Math.random() * 2 - 1) * env;
+        const a = 0.72 * (1 - u * 0.78) + 0.08;
+        lp += a * (w - lp);
+        x[i] += lp * 0.65;
+      }
+    }
+    const room = (to, wet) => { const g = C.createGain(), cv = C.createConvolver(), lp = C.createBiquadFilter(); g.gain.value = wet; cv.buffer = ir; lp.type = 'lowpass'; lp.frequency.value = 4400; g.connect(cv); cv.connect(lp); lp.connect(to); return g; };
+    Synth.verb = room(Synth.out, 0.34);
+    Synth.mverb = room(Synth.music, 0.28);
     return C;
   },
   vol() {
@@ -64,7 +161,10 @@ const Synth = {
     g.gain.exponentialRampToValueAtTime(0.0001, end + rel);
   },
   osc(type, f, t, stop, dest, detune) {
-    const o = Synth.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+    const o = Synth.ctx.createOscillator();
+    if (Synth.waves && Synth.waves[type]) o.setPeriodicWave(Synth.waves[type]);
+    else o.type = type || 'sine';
+    o.frequency.setValueAtTime(Math.max(10, f), t);
     if (detune) o.detune.value = detune;
     o.connect(dest); o.start(t); o.stop(stop + 0.05); return o;
   },
@@ -74,9 +174,22 @@ const Synth = {
     if (wet) { const s = Synth.ctx.createGain(); s.gain.value = wet; g.connect(s); s.connect((dest && dest._wet) || Synth.verb); }
     return g;
   },
-  noiseSrc(t, dur, dest, rate) {
-    const s = Synth.ctx.createBufferSource(); s.buffer = Synth.noise; s.loop = true; if (rate) s.playbackRate.value = rate;   // 循環：長一點的風聲、浪聲不會斷掉
-    s.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05); return s;
+  noiseSrc(t, dur, dest, rate, kind) {
+    const buf = (kind && Synth.noises && Synth.noises[kind]) || Synth.noise;
+    const s = Synth.ctx.createBufferSource(); s.buffer = buf; s.loop = true; if (rate) s.playbackRate.value = rate;   // 循環：長一點的風聲、浪聲不會斷掉
+    s.connect(dest); s.start(t, Math.random() * Math.max(0.1, buf.duration - 0.1)); s.stop(t + dur + 0.05); return s;
+  },
+  drive(kind, dest) {
+    const ws = Synth.ctx.createWaveShaper();
+    ws.curve = (Synth.curves && Synth.curves[kind]) || (Synth.curves && Synth.curves.soft) || null;
+    ws.oversample = 'none';
+    ws.connect(dest); return ws;
+  },
+  // 用低頻隨機抖動取代工整正弦 LFO，讓喉嚨粗糙度、顫音與火焰搖曳更接近自然生物
+  jitter(param, t, dur, amount, rate) {
+    if (!Synth.noises || !Synth.noises.jitter || !amount) return null;
+    const g = Synth.ctx.createGain(); g.gain.setValueAtTime(amount, t); g.connect(param);
+    return Synth.noiseSrc(t, dur, g, rate || 1, 'jitter');
   },
   filt(type, f, q, dest) { const b = Synth.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; b.connect(dest); return b; },
   gn(val, dest) { const g = Synth.ctx.createGain(); g.gain.value = val; g.connect(dest); return g; },
@@ -156,11 +269,14 @@ const Synth = {
       S.orn([[o1, 1]], t, f, dur, o);
       const ng = S.ctx.createGain(); ng.gain.value = 0.02 * v; S.noiseSrc(t, dur, S.filt('bandpass', f * 3, 2, ng)); ng.connect(g);
     },
-    // 鐘、鈴：非整數倍的泛音，長長的尾音
+    // 鐘、鈴：真實銅鈴泛音比例（帶微小雙音拍頻＋敲擊瞬態）
     bell(t, m, dur, v, dest) {
-      const S = Synth, f = S.hz(m + 12), g = S.bus(dest, 0.6), end = t + 0.05;
-      S.env(g, t, 0.002, 0.16 * v, 1.8, 0.01, 0.3, end + 1.8);
-      S.osc('sine', f, t, t + 2.2, g); S.osc('sine', f * 2.76, t, t + 1.0, g); S.osc('sine', f * 5.4, t, t + 0.4, g);
+      const S = Synth, f = S.hz(m + 12), g = S.bus(dest, 0.58), end = t + 0.05;
+      S.env(g, t, 0.002, 0.14 * v, 1.85, 0.01, 0.35, end + 1.85);
+      [[1, 1, 2.2, 0], [1.003, 0.5, 2.0, 0], [2.0, 0.42, 1.3, 0], [2.756, 0.32, 0.9, 0], [5.404, 0.14, 0.32, 0]].forEach(([r, a, d0]) => {
+        S.osc('sine', f * r, t, t + d0, S.gn(a, g));
+      });
+      S.puff(t, 'bandpass', Math.min(7000, f * 3.8), 6, 0.0008, 0.014, 0.055 * v, g);
     },
     // 戰鬥主旋律：方波
     lead(t, m, dur, v, dest) {
@@ -204,24 +320,35 @@ const Synth = {
       S.noiseSrc(t, 0.05, S.filt('bandpass', 6000, 0.9, g));
     },
     wood(t, v, dest, hi) {
-      const S = Synth, g = S.bus(dest, 0.2); g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      S.osc('sine', hi ? 1250 : 820, t, t + 0.09, g); S.osc('triangle', hi ? 2100 : 1500, t, t + 0.03, g);
+      const S = Synth, g = S.bus(dest, 0.2), f0 = hi ? 1180 : 780;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.24 * v, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.068);
+      const o = S.osc('sine', f0 * 1.04, t, t + 0.075, g); o.frequency.exponentialRampToValueAtTime(f0, t + 0.025);
+      S.osc('sine', f0 * 2.22, t, t + 0.026, S.gn(0.32, g));
+      S.puff(t, 'bandpass', f0 * 1.6, 8, 0.0008, 0.016, 0.22 * v, g);
     },
     taiko(t, v, dest) {
-      const S = Synth, g = S.bus(dest, 0.3); g.gain.setValueAtTime(0.75 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-      const o = S.osc('sine', 95, t, t + 0.62, g); o.frequency.exponentialRampToValueAtTime(52, t + 0.3);
-      const g2 = S.bus(dest); g2.gain.setValueAtTime(0.18 * v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); S.noiseSrc(t, 0.14, S.filt('lowpass', 600, 1, g2));
+      const S = Synth, g = S.bus(dest, 0.34), dr = S.drive('soft', g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.72 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      const o = S.osc('sine', 108, t, t + 0.68, dr); o.frequency.exponentialRampToValueAtTime(52, t + 0.28);
+      const o2 = S.osc('triangle', 168, t, t + 0.24, S.gn(0.26, dr)); o2.frequency.exponentialRampToValueAtTime(112, t + 0.18);
+      const g2 = S.bus(dest, 0.18); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.24 * v, t + 0.0015); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      S.noiseSrc(t, 0.15, S.filt('bandpass', 520, 0.9, g2), 1, 'pink');
+      S.puff(t, 'bandpass', 1800, 1.8, 0.001, 0.02, 0.16 * v, dest);
     },
-    // 鈸（鐃鈸）：v28b 改成中頻比較厚、沒有嘶嘶聲的金屬聲
+    // 鈸（鐃鈸）：銅片拍頻泛音＋粉紅雜訊洗音，自然不刺耳
     cymbal(t, v, dest) {
-      const S = Synth, g = S.bus(dest, 0.35); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
-      S.noiseSrc(t, 0.9, S.filt('highpass', 900, 0.5, S.filt('bandpass', 2700, 0.6, g)));
-      [523, 838, 1247, 1660].forEach((f, i) => S.blip(t, f, f * 0.99, 0.6 - i * 0.1, 0.03 * v / (1 + i * 0.6), g));
+      const S = Synth, g = S.bus(dest, 0.38); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.115 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.92);
+      S.noiseSrc(t, 0.95, S.filt('highpass', 1100, 0.6, S.filt('bandpass', 3100, 0.65, g)), 1, 'pink');
+      [523, 531, 838, 1247, 1660, 2390].forEach((f, i) => S.blip(t, f, f * 0.992, 0.68 - i * 0.08, 0.026 * v / (1 + i * 0.45), g));
     },
     gong(t, v, dest) {
-      const S = Synth, g = S.bus(dest, 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35 * v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
-      [98, 147.5, 196.8, 263, 351].forEach((f, i) => { const o = S.osc('sine', f, t, t + 3.6, g); o.frequency.exponentialRampToValueAtTime(f * 0.985, t + 3); void i; });
-      const g2 = S.bus(dest); g2.gain.setValueAtTime(0.1 * v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); S.noiseSrc(t, 1.3, S.filt('bandpass', 700, 1, g2));
+      const S = Synth, g = S.bus(dest, 0.72), dr = S.drive('soft', g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34 * v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+      [[96, 0.55], [97.4, 0.42], [146.5, 0.36], [195.8, 0.28], [261, 0.2], [352, 0.14], [488, 0.08]].forEach(([f, a]) => {
+        const o = S.osc('sine', f, t, t + 3.7, S.gn(a, dr)); o.frequency.exponentialRampToValueAtTime(f * 0.985, t + 3.2);
+      });
+      const g2 = S.bus(dest, 0.45); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.14 * v, t + 0.04); g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      S.noiseSrc(t, 1.45, S.filt('bandpass', 620, 1.1, g2), 1, 'pink');
     },
   },
 
@@ -357,10 +484,10 @@ const Synth = {
       case 'tick': I.wood(t, 0.35, d, true); break;
       case 'open': I.bell(t, 91 - 12, 1, 0.9, d); I.bell(t + 0.16, 88 - 12, 1, 0.8, d); break;
       case 'coin': seq('bell', [84, 91], 0.07, 0.6); break;
-      case 'hit': { const g = S.bus(d); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); S.noiseSrc(t, 0.12, S.filt('bandpass', 1300, 1, g)); const g2 = S.bus(d); g2.gain.setValueAtTime(0.3, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); const o = S.osc('sine', 260, t, t + 0.13, g2); o.frequency.exponentialRampToValueAtTime(90, t + 0.12); break; }
-      case 'crit': { const g = S.bus(d, 0.3); g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); S.noiseSrc(t, 0.16, S.filt('bandpass', 1600, 0.8, g)); const g2 = S.bus(d, 0.4); g2.gain.setValueAtTime(0.12, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); S.osc('square', 1760, t, t + 0.36, S.filt('lowpass', 4000, 1, g2)); S.osc('square', 2637, t + 0.03, t + 0.3, S.filt('lowpass', 5000, 1, g2)); break; }
-      case 'skill': { const g = S.bus(d, 0.4), bp = S.filt('bandpass', 400, 2, g); bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.25); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); S.noiseSrc(t, 0.34, bp); I.zheng(t + 0.06, 79, 0.4, 0.8, d); break; }
-      case 'hurt': { const g = S.bus(d); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); const o = S.osc('sine', 160, t, t + 0.24, g); o.frequency.exponentialRampToValueAtTime(55, t + 0.2); S.noiseSrc(t, 0.12, S.filt('lowpass', 900, 1, g)); break; }
+      case 'hit': { const g = S.bus(d); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); S.noiseSrc(t, 0.12, S.filt('bandpass', 1400, 1.1, g), 1, 'pink'); const g2 = S.bus(d), dr = S.drive('soft', g2); g2.gain.setValueAtTime(0.34, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.13); const o = S.osc('sine', 240, t, t + 0.14, dr); o.frequency.exponentialRampToValueAtTime(75, t + 0.12); break; }
+      case 'crit': { const g = S.bus(d, 0.35); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); S.noiseSrc(t, 0.18, S.filt('bandpass', 1800, 0.85, g), 1, 'pink'); const g2 = S.bus(d, 0.45); g2.gain.setValueAtTime(0.14, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); [1760, 1766, 2642, 4120].forEach((f, i) => S.osc('sine', f, t + (i > 1 ? 0.015 : 0), t + 0.44 - i * 0.06, S.gn(0.45 / (1 + i * 0.5), g2))); break; }
+      case 'skill': { const g = S.bus(d, 0.4), bp = S.filt('bandpass', 420, 2.2, g); bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.25); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.36, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); S.noiseSrc(t, 0.35, bp, 1, 'pink'); I.zheng(t + 0.06, 79, 0.4, 0.8, d); break; }
+      case 'hurt': { const g = S.bus(d), dr = S.drive('soft', g); g.gain.setValueAtTime(0.46, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); const o = S.osc('sine', 155, t, t + 0.25, dr); o.frequency.exponentialRampToValueAtTime(48, t + 0.2); S.noiseSrc(t, 0.14, S.filt('lowpass', 950, 1, g), 1, 'pink'); break; }
       case 'heal': seq('bell', [72, 76, 79, 84], 0.07, 0.7); break;
       case 'levelup': seq('zheng', [67, 69, 72, 74, 76, 79], 0.06, 1); I.bell(t + 0.38, 84, 1, 0.9, d); break;
       case 'learn': seq('bell', [76, 79, 84], 0.1, 0.8); break;

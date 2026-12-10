@@ -168,8 +168,8 @@ Object.assign(EX_EVENTS, {
       { text: '讓瑤光唱歌回應', req: () => x.with('yaoguang'), reqText: '需要瑤光同行',
         fn: () => { x.item('moondew', 2); x.affTo('yaoguang', 3); return '瑤光輕輕哼起天上的歌。巨貝慢慢張開，裡面盛著一汪月光似的露水——「瑤池月露」！（瑤池月露 ×2、瑤光好感 +3）'; } },
       { text: '用力撬開', req: () => x.attr('str') >= 80, reqText: '需要隊伍裡有人體魄 ≥ 80',
-        fn: () => { x.stamina(-15); x.item('dragonshrimp', 2); const c = Math.random() < 0.3 ? x.curio('pearl', true) : null; return `撬了半天，貝殼「啪」地彈開，裡面躲著兩隻龍鬚仙蝦${c ? `，還有一顆「${c}」` : ''}！（龍鬚仙蝦 ×2${c ? `、古玩「${c}」` : ''}、綜合體力 -15）`; } },
-      { text: '不打擾它，靜靜聽完歌', fn: () => { x.exp(80); x.stamina(10); return '歌聲停了，貝殼輕輕開合了一下。大家聽完，精神都好了不少。（經驗 +80、綜合體力 +10）'; } },
+        fn: () => { x.stamina(-15); x.item('dragonshrimp', 2); const c = Math.random() < 0.3 ? x.curio('pearl', true) : null; return `撬了半天，貝殼「啪」地彈開，裡面躲著兩隻龍鬚仙蝦${c ? `，還有一顆「${c}」` : ''}！（龍鬚仙蝦 ×2${c ? `、古玩「${c}」` : ''}、全隊體力 -15）`; } },
+      { text: '不打擾它，靜靜聽完歌', fn: () => { x.exp(80); x.stamina(10); return '歌聲停了，貝殼輕輕開合了一下。大家聽完，精神都好了不少。（經驗 +80、全隊體力 +10）'; } },
     ] }) },
   w_peachtree: { once: true, make: (x) => ({
     title: '蟠桃老樹', text: '林子正中有一棵比客棧還高的老桃樹，樹皮上浮出一張皺巴巴的臉：「三千年開花，三千年結果……人類，又是來偷桃的嗎？」',
@@ -200,13 +200,13 @@ Object.assign(EX_EVENTS, {
   w_crane: { floors: ['w1', 'w2'], weight: 2, make: (x) => ({
     title: '仙鶴引路', text: '一隻白鶴落在你們面前，歪著頭看了看，然後往樹叢裡走了幾步，又回頭看你們。',
     choices: [
-      { text: '跟上去', fn: () => { const k = U.pick(['xiapeach', 'cloudtea', 'dragonshrimp', 'xiaegg']); x.item(k, 1); x.stamina(-6); return `白鶴領著你們繞到一處隱密的角落——那裡長著${INGREDIENTS[k].name}！（${INGREDIENTS[k].name} ×1、綜合體力 -6）`; } },
+      { text: '跟上去', fn: () => { const k = U.pick(['xiapeach', 'cloudtea', 'dragonshrimp', 'xiaegg']); x.item(k, 1); x.stamina(-6); return `白鶴領著你們繞到一處隱密的角落——那裡長著${INGREDIENTS[k].name}！（${INGREDIENTS[k].name} ×1、全隊體力 -6）`; } },
       { text: '不跟了', fn: () => '白鶴失望地拍拍翅膀飛走了。' },
     ] }) },
   w_dew: { floors: ['w3'], weight: 3, make: (x) => ({
     title: '月下仙池', text: '池邊的石頭上凝著一顆顆露珠，月光照下來，每一顆裡面都映著一個小小的月亮。',
     choices: [
       { text: '小心收集露水', fn: () => { x.item('moondew', 1); return '你們用葉子接了大半夜，終於收滿一小瓶。（瑤池月露 ×1）'; } },
-      { text: '在池邊歇一會兒', fn: () => { x.stamina(30); return '池邊的空氣又涼又甜，大家靠著亭柱打了個盹。（綜合體力 +30）'; } },
+      { text: '在池邊歇一會兒', fn: () => { x.stamina(30); return '池邊的空氣又涼又甜，大家靠著亭柱打了個盹。（全隊體力 +30）'; } },
     ] }) },
 });

@@ -150,35 +150,45 @@ const BGM = {
   build() {
     const w = document.createElement('div');
     w.className = 'tb-item tb-bgm';
-    w.innerHTML = '<button type="button" class="bgm-btn" aria-label="靜音"></button><input type="range" class="bgm-vol" min="0" max="100" step="1" aria-label="音量"><button type="button" class="bgm-syn" aria-label="程式音樂">🎹</button><button type="button" class="bgm-load" title="從電腦選音樂檔（BGM 資料夾裡的 mp3）">🎵 載入音樂</button><input type="file" class="bgm-file" accept="audio/*,.mp3" multiple hidden>';
-    const syn = w.querySelector('.bgm-syn'); syn.addEventListener('click', (e) => { e.stopPropagation(); BGM.toggleSyn(); });
-    const btn = w.querySelector('.bgm-btn'), vol = w.querySelector('.bgm-vol'), load = w.querySelector('.bgm-load'), file = w.querySelector('.bgm-file');
+    // v42c：拿掉音量拉桿和 🎹，改成一顆按鈕：靜音 → MP3 → MIDI（程式合成）→ 靜音
+    w.innerHTML = '<button type="button" class="bgm-btn bgm-mode" aria-label="音樂"></button><button type="button" class="bgm-load" title="從電腦選音樂檔（BGM 資料夾裡的 mp3）">🎵 載入音樂</button><input type="file" class="bgm-file" accept="audio/*,.mp3" multiple hidden>';
+    const btn = w.querySelector('.bgm-btn'), load = w.querySelector('.bgm-load'), file = w.querySelector('.bgm-file');
     load.addEventListener('click', (e) => { e.stopPropagation(); file.click(); });
     file.addEventListener('change', () => { BGM.addFiles(file.files); file.value = ''; });
-    btn.addEventListener('click', (e) => { e.stopPropagation(); BGM.toggle(); });
-    vol.addEventListener('input', (e) => { e.stopPropagation(); BGM.unlock(); BGM.setVol(+vol.value / 100); });
-    vol.addEventListener('click', (e) => e.stopPropagation());
-    BGM.ui = { w, btn, vol, load, syn };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); BGM.cycle(); });
+    BGM.ui = { w, btn, load };
     BGM.paint();
     return w;
   },
+  // 現在是哪一種：off／mp3／syn
+  mode() {
+    if (BGM.muted || BGM.vol === 0) return 'off';
+    return (BGM.preferSyn || (BGM.missing[BGM.cur || 'inn'] && !BGM.custom[BGM.cur || 'inn'])) ? 'syn' : 'mp3';
+  },
+  cycle() {
+    const m = BGM.mode(), k = BGM.cur || 'inn';
+    const hasMp3 = !BGM.missing[k] || !!BGM.custom[k], hasSyn = typeof Synth !== 'undefined';
+    const next = m === 'off' ? (hasMp3 ? 'mp3' : hasSyn ? 'syn' : 'off') : m === 'mp3' ? (hasSyn ? 'syn' : 'off') : 'off';
+    const syn0 = !!BGM.preferSyn;
+    if (next === 'off') BGM.muted = true;
+    else { BGM.muted = false; if (BGM.vol < 0.05) BGM.vol = 0.5; BGM.preferSyn = next === 'syn'; }
+    for (const key in BGM.audio) BGM.audio[key].muted = BGM.muted;   // iOS 不能調音量，至少要能靜音
+    BGM.unlock();
+    if (syn0 !== !!BGM.preferSyn && BGM.cur) BGM.play(BGM.cur);
+    else { const a = BGM.cur && BGM.audio[BGM.cur]; if (a && !a.paused) BGM.fadeTo(a, BGM.level()); }
+    if (typeof Synth !== 'undefined') Synth.vol();
+    BGM.save(); BGM.paint();
+  },
   paint() {
     const u = BGM.ui; if (!u) return;
-    const allGone = !!BGM.missing[BGM.cur || 'inn'];
-    const off = BGM.muted || BGM.vol === 0;
-    u.btn.textContent = off ? '🔇' : BGM.vol < 0.4 ? '🔈' : '🔊';
-    u.btn.title = off ? '開啟音樂' : (allGone || BGM.preferSyn) ? '靜音（目前播放程式合成的音樂）' : '靜音';
-    u.btn.setAttribute('aria-pressed', off ? 'true' : 'false');
-    if (+u.vol.value !== Math.round(BGM.vol * 100)) u.vol.value = Math.round(BGM.vol * 100);
-    u.vol.title = `音量 ${Math.round(BGM.vol * 100)}%`;
-    u.w.classList.toggle('off', off);
+    const k = BGM.cur || 'inn', allGone = !!BGM.missing[k] && !BGM.custom[k];
+    const m = BGM.mode();
+    u.btn.textContent = m === 'off' ? '🔇 靜音' : m === 'syn' ? '🎹 MIDI' : '🎵 MP3';
+    const nx = m === 'off' ? (allGone ? 'MIDI' : 'MP3') : m === 'mp3' ? 'MIDI' : '靜音';
+    u.btn.title = `音樂：${m === 'off' ? '靜音' : m === 'syn' ? 'MIDI（程式合成）' : 'MP3'}（點一下換成${nx}）`;
+    u.btn.dataset.mode = m;
+    u.w.classList.toggle('off', m === 'off');
     u.load.hidden = !allGone;
-    if (u.syn) {   // 有 mp3 可放的時候才需要這顆切換鈕
-      u.syn.hidden = allGone || typeof Synth === 'undefined';
-      u.syn.classList.toggle('on', !!BGM.preferSyn);
-      u.syn.setAttribute('aria-pressed', BGM.preferSyn ? 'true' : 'false');
-      u.syn.title = BGM.preferSyn ? '現在放的是程式合成的音樂（點一下改回 mp3）' : '現在放的是 mp3（點一下改聽程式合成的音樂）';
-    }
   },
   mount() {
     if (typeof document === 'undefined') return;

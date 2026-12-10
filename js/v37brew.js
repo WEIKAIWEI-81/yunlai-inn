@@ -50,7 +50,7 @@ Object.assign(CROPS, {
 
 // 妖物讓隊員陷入的狀態（戰鬥結束就消失）
 const BREW_STATUS = {
-  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '每回合扣綜合體力' },
+  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '每回合扣中毒那個人的體力' },
   weak:   { name: '虛弱', turns: 3, mul: 0.75, hit: '被吸走了力氣，陷入虛弱！',   desc: '造成的傷害變低' },
   seal:   { name: '封氣', turns: 2,            hit: '的經脈被封住，放不出招式！', desc: '不能放招式，只能普攻' },
 };
@@ -95,6 +95,7 @@ const BREWS = [
   { id: 'tiangang', ing: { qixing: 1, shouwu: 1, ginseng: 1 },               say: '服下之後一招一式都帶著罡氣' },
   { id: 'jinshen',  ing: { qixing: 1, tianma: 1, lotus: 1 },                 say: '服下之後如金身護體' },
   { id: 'taiyi',    ing: { longxue: 1, qixing: 1, ginseng: 1, shouwu: 1 },   say: '是傳說中的仙丹，攻守兼備、百邪不侵' },
+  { id: 'revive',   ing: { shouwu: 1, changpu: 1, danggui: 1 },              say: '倒下的人聞一聞、灌一口，就能醒過來' },   // v42c：還陽散（藥品本身在 v42hp.js）
 ];
 
 const Brew = {
@@ -196,11 +197,13 @@ const Brew = {
   tick(r, b) {
     for (const id of Object.keys(b.mst || {})) {
       const m = b.mst[id];
-      if (m.poison > 0 && r.pool > 1) {
-        const d = Math.min(r.pool - 1, Math.max(1, Math.round(r.pool0 * BREW_STATUS.poison.per)));
-        r.pool -= d;
+      if (r.hp && r.down && r.down[id]) { delete b.mst[id]; continue; }   // v42c：倒下的人身上的狀態解除
+      const own = r.hp && r.hp[id] != null;   // v42c：毒只傷中毒的那個人，不會毒倒人
+      if (m.poison > 0 && (own ? r.hp[id] >= 2 : r.pool > 1)) {
+        const d = Math.min(Math.floor((own ? r.hp[id] : r.pool) - 1), Math.max(1, Math.round(r.pool0 * BREW_STATUS.poison.per)));
+        if (own) r.hp[id] -= d; else r.pool -= d;
         if (Explore.float) Explore.float(id, '-' + d, '#a060e0');
-        Explore.log(`${State.name(id)}毒性發作，綜合體力 -${d}。`, 'hurt');
+        Explore.log(`${State.name(id)}毒性發作，體力 -${d}。`, 'hurt');
       }
       for (const k of Object.keys(m)) { m[k]--; if (m[k] <= 0) delete m[k]; }
       if (!Object.keys(m).length) delete b.mst[id];

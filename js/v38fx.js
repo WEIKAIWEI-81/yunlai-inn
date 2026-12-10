@@ -997,98 +997,103 @@
   //  音效（Sfx.lib）：wu_＝前搖起手音，x_＝特效裡各個瞬間
   // ============================================================
   const addSounds = () => {
-    const L = Sfx.lib, nz = Sfx.nz, tone = Sfx.tone, clang = Sfx.clang, whoosh = Sfx.whoosh, thump = Sfx.thump, notes = Sfx.notes;
+    const L = Sfx.lib, nz = Sfx.nz, tone = Sfx.tone, clang = Sfx.clang, modal = Sfx.modal, whoosh = Sfx.whoosh, thump = Sfx.thump, bubble = Sfx.bubble, notes = Sfx.notes;
     const I = () => Synth.inst, hz = (m) => Synth.hz(m);
+    const rnd = (a, b) => a + Math.random() * (b - a);
     // —— 起手 ——
-    L.wu_blade = (t, d) => { whoosh(d, t, 0.3, 600, 3000, 0.12, 2); clang(d, t + 0.22, 2600, 0.3, 0.05, 0.4, [1, 1.5, 2.76]); };          // 拔刀出鞘
-    L.wu_qi = (t, d) => { tone(d, t, 0.5, { f0: 220, f1: 880, v: 0.1, wet: 0.5, a: 0.3, type: 'triangle' }); nz(d, t, 0.5, { type: 'highpass', f0: 3000, f1: 7000, v: 0.06, a: 0.3 }); };   // 劍氣嗡鳴
-    L.wu_fist = (t, d) => { nz(d, t, 0.3, { type: 'lowpass', f0: 300, f1: 900, v: 0.2, a: 0.2 }); thump(d, t + 0.25, 90, 50, 0.12, 0.25); };   // 運勁
-    L.wu_heavy = (t, d) => { whoosh(d, t, 0.4, 120, 500, 0.25, 0.8); thump(d, t + 0.05, 70, 40, 0.3, 0.2); };
-    L.wu_cook = (t, d) => { clang(d, t, 620, 0.25, 0.08, 0.2, [1, 2.3, 3.7]); nz(d, t + 0.05, 0.4, { type: 'highpass', f0: 3500, v: 0.08, a: 0.05 }); };   // 鍋鏟一敲
+    L.wu_blade = (t, d) => { whoosh(d, t, 0.28, 700, 3200, 0.13, 2); nz(d, t + 0.18, 0.04, { f0: 4400, q: 4, v: 0.1, a: 0.002, kind: 'white' }); clang(d, t + 0.22, 2600, 0.32, 0.05, 0.42, [1, 1.5, 2.76]); };          // 拔刀出鞘
+    L.wu_qi = (t, d) => { tone(d, t, 0.5, { type: 'hollow', f0: 220, f1: 880, v: 0.095, wet: 0.52, a: 0.3 }); nz(d, t, 0.5, { type: 'highpass', f0: 3000, f1: 6800, v: 0.06, a: 0.3, kind: 'pink' }); };   // 劍氣嗡鳴
+    L.wu_fist = (t, d) => { nz(d, t, 0.3, { type: 'lowpass', f0: 280, f1: 860, v: 0.22, a: 0.2, kind: 'pink' }); thump(d, t + 0.25, 92, 48, 0.13, 0.26); };   // 運勁
+    L.wu_heavy = (t, d) => { whoosh(d, t, 0.4, 120, 480, 0.25, 0.8); nz(d, t, 0.38, { type: 'lowpass', f0: 260, v: 0.22, a: 0.15, kind: 'brown' }); thump(d, t + 0.05, 72, 38, 0.3, 0.22); };
+    L.wu_cook = (t, d) => { clang(d, t, 560, 0.26, 0.08, 0.22, [1, 2.3, 3.7]); nz(d, t + 0.05, 0.42, { type: 'highpass', f0: 3200, v: 0.12, a: 0.04, kind: 'crackle' }); };   // 鍋鏟一敲＋油鍋滋滋
     L.wu_heal = (t, d) => notes(d, t, 'bell', [84, 88, 91], 0.09, 0.5);
-    L.wu_water = (t, d) => { nz(d, t, 0.5, { type: 'lowpass', f0: 400, f1: 1400, v: 0.16, a: 0.25 }); tone(d, t, 0.4, { f0: 400, f1: 700, v: 0.06, wet: 0.4 }); };
-    L.wu_clock = (t, d) => { for (let i = 0; i < 4; i++) I().wood(t + i * 0.09, 0.3, d, i % 2); };
-    L.wu_sand = (t, d) => nz(d, t, 0.5, { type: 'highpass', f0: 2500, f1: 5000, v: 0.12, a: 0.2, rate: 0.7 });
-    L.wu_bell = (t, d) => clang(d, t, 520, 0.6, 0.07, 0.5, [1, 2.4, 3.9]);
+    L.wu_water = (t, d) => { nz(d, t, 0.5, { type: 'lowpass', f0: 380, f1: 1450, v: 0.18, a: 0.24, kind: 'pink' }); for (let i = 0; i < 4; i++) bubble(d, t + 0.08 + i * 0.09, rnd(360, 780), 0.07); };
+    L.wu_clock = (t, d) => { for (let i = 0; i < 4; i++) modal(d, t + i * 0.09, [[i % 2 ? 1820 : 1280, 20, 1.1], [i % 2 ? 3900 : 2850, 16, 0.7]], 0.42, 0.24, 0.0035); };
+    L.wu_sand = (t, d) => { nz(d, t, 0.5, { type: 'highpass', f0: 2400, f1: 5200, v: 0.24, a: 0.16, kind: 'grain', rate: 0.8 }); nz(d, t, 0.5, { f0: 3200, q: 1.0, v: 0.14, a: 0.18, kind: 'pink' }); };
+    L.wu_bell = (t, d) => clang(d, t, 520, 0.65, 0.075, 0.52, [1, 2.0, 2.76, 4.1]);
     L.wu_music = (t, d) => notes(d, t, 'pipa', [67, 71, 74], 0.07, 0.6);
-    L.wu_steam = (t, d) => { for (let i = 0; i < 3; i++) clang(d, t + i * 0.1, 900 + i * 120, 0.08, 0.06, 0, [1, 2.7]); nz(d, t + 0.1, 0.4, { type: 'highpass', f0: 4000, v: 0.08, a: 0.1 }); };
-    L.wu_ink = (t, d) => { nz(d, t, 0.25, { f0: 1800, q: 3, v: 0.1, a: 0.08 }); tone(d, t + 0.1, 0.4, { f0: 660, f1: 990, v: 0.07, wet: 0.5, fm: [3.5, 1] }); };
-    L.wu_vine = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.07, 0.06, { f0: 400 + i * 200, q: 5, v: 0.14 }); nz(d, t, 0.4, { type: 'lowpass', f0: 600, v: 0.1, a: 0.2 }); };
-    L.wu_fire = (t, d) => nz(d, t, 0.45, { f0: 400, f1: 1600, q: 0.8, v: 0.18, a: 0.3 });
-    L.wu_thunder = (t, d) => { nz(d, t, 0.5, { type: 'lowpass', f0: 200, f1: 600, v: 0.2, a: 0.3, wet: 0.3 }); for (let i = 0; i < 3; i++) nz(d, t + 0.1 + i * 0.1, 0.03, { type: 'highpass', f0: 4000, v: 0.12 }); };
-    L.wu_star = (t, d) => [96, 100, 103].forEach((m, i) => tone(d, t + i * 0.08, 0.5, { f0: hz(m), v: 0.06, wet: 0.6, fm: [3.01, 0.5] }));
-    L.wu_bow = (t, d) => { tone(d, t, 0.4, { type: 'sawtooth', f0: 90, f1: 140, v: 0.05, lp: 600, a: 0.3 }); nz(d, t, 0.35, { f0: 900, q: 4, v: 0.06, a: 0.3 }); };   // 弓弦繃緊
-    L.wu_mirror = (t, d) => tone(d, t, 0.6, { f0: 1320, f1: 1760, v: 0.06, wet: 0.6, fm: [2.5, 1.5, 0.2], a: 0.2 });
+    L.wu_steam = (t, d) => { for (let i = 0; i < 3; i++) modal(d, t + i * 0.1, [[950 + i * 140, 20, 1], [2600 + i * 220, 18, 0.7]], 0.24, 0.12, 0.003); nz(d, t + 0.1, 0.4, { type: 'highpass', f0: 3600, v: 0.14, a: 0.08, kind: 'white' }); };
+    L.wu_ink = (t, d) => { nz(d, t, 0.26, { f0: 1700, q: 1.8, v: 0.22, a: 0.05, kind: 'pink' }); tone(d, t + 0.1, 0.4, { type: 'hollow', f0: 660, f1: 990, v: 0.1, wet: 0.52 }); };
+    L.wu_vine = (t, d) => { for (let i = 0; i < 3; i++) modal(d, t + i * 0.07, [[420 + i * 180, 10, 1.1], [1150 + i * 220, 12, 0.7]], 0.28, 0.14, 0.006); nz(d, t, 0.4, { type: 'bandpass', f0: 3000, q: 0.9, v: 0.22, a: 0.14, kind: 'grain' }); };
+    L.wu_fire = (t, d) => { nz(d, t, 0.45, { f0: 380, f1: 1600, q: 0.8, v: 0.22, a: 0.26, kind: 'brown', jit: [140, 0.5] }); nz(d, t + 0.08, 0.36, { type: 'highpass', f0: 2600, v: 0.18, a: 0.08, kind: 'crackle' }); };
+    L.wu_thunder = (t, d) => { nz(d, t, 0.5, { type: 'lowpass', f0: 180, f1: 580, v: 0.26, a: 0.28, wet: 0.35, kind: 'brown' }); nz(d, t + 0.08, 0.38, { type: 'highpass', f0: 3200, v: 0.2, a: 0.04, kind: 'crackle' }); };
+    L.wu_star = (t, d) => [96, 100, 103].forEach((m, i) => clang(d, t + i * 0.08, hz(m), 0.52, 0.045, 0.62, [1, 2.0, 3.01]));
+    L.wu_bow = (t, d) => { for (let i = 0; i < 5; i++) modal(d, t + i * 0.075, [[320 + i * 35, 14, 1.1], [860 + i * 65, 14, 0.8]], 0.3, 0.12, 0.006); nz(d, t, 0.38, { f0: 950, f1: 1550, q: 2.5, v: 0.14, a: 0.26, kind: 'pink' }); };   // 弓臂木頭嘎吱拉滿
+    L.wu_mirror = (t, d) => clang(d, t, 1320, 0.62, 0.06, 0.62, [1, 1.5, 2.75]);
     // —— 回復、樂曲 ——
-    L.x_campfire = (t, d) => { nz(d, t, 0.6, { f0: 600, f1: 1800, q: 0.7, v: 0.16, a: 0.2 }); for (let i = 0; i < 4; i++) nz(d, t + 0.1 + i * 0.11, 0.02, { type: 'highpass', f0: 3000, v: 0.14 }); };   // 柴火劈啪
-    L.x_heal_warm = (t, d) => { notes(d, t, 'zheng', [67, 72, 76, 79], 0.08, 0.7); tone(d, t, 0.8, { f0: hz(60), v: 0.05, wet: 0.5, a: 0.2 }); };
-    L.x_herbdrop = (t, d) => { for (let i = 0; i < 5; i++) tone(d, t + i * 0.06, 0.08, { f0: 600 + i * 90, f1: 300, v: 0.08 }); };
-    L.x_bubble = (t, d) => { for (let i = 0; i < 6; i++) tone(d, t + i * 0.07, 0.07, { f0: 300 + (i % 3) * 120, f1: 700 + i * 40, v: 0.08 }); };
-    L.x_heal_herb = (t, d) => { notes(d, t, 'zheng', [69, 72, 76, 81], 0.08, 0.7); nz(d, t, 0.5, { type: 'highpass', f0: 5000, v: 0.04, a: 0.2 }); };
-    L.x_needles = (t, d) => { for (let i = 0; i < 3; i++) { whoosh(d, t + i * 0.04, 0.08, 4000, 8000, 0.1, 4); clang(d, t + 0.06 + i * 0.04, 3800 + i * 300, 0.12, 0.04, 0.3); } };
+    L.x_campfire = (t, d) => { nz(d, t, 0.64, { type: 'lowpass', f0: 520, f1: 1100, v: 0.2, a: 0.18, kind: 'brown', jit: [120, 0.45] }); nz(d, t + 0.04, 0.6, { type: 'highpass', f0: 2500, v: 0.22, a: 0.05, kind: 'crackle' }); };   // 真實柴火劈啪
+    L.x_heal_warm = (t, d) => { notes(d, t, 'zheng', [67, 72, 76, 79], 0.08, 0.7); tone(d, t, 0.8, { type: 'hollow', f0: hz(60), v: 0.05, wet: 0.52, a: 0.2 }); };
+    L.x_herbdrop = (t, d) => { for (let i = 0; i < 5; i++) { bubble(d, t + i * 0.065, rnd(480, 920), 0.08, 0.25); modal(d, t + i * 0.065, [[1400 + i * 180, 12, 0.7]], 0.1, 0.15, 0.004); } };
+    L.x_bubble = (t, d) => { for (let i = 0; i < 8; i++) bubble(d, t + i * 0.055 + Math.random() * 0.02, rnd(280, 960), rnd(0.07, 0.13), 0.2); };
+    L.x_heal_herb = (t, d) => { notes(d, t, 'zheng', [69, 72, 76, 81], 0.08, 0.7); nz(d, t, 0.5, { type: 'highpass', f0: 4600, v: 0.05, a: 0.2, kind: 'grain' }); };
+    L.x_needles = (t, d) => { for (let i = 0; i < 3; i++) { whoosh(d, t + i * 0.04, 0.08, 4000, 8200, 0.1, 4); clang(d, t + 0.06 + i * 0.04, 3800 + i * 300, 0.14, 0.04, 0.35); } };
     L.x_heal_chime = (t, d) => notes(d, t, 'bell', [79, 84, 88, 91], 0.07, 0.6);
-    L.x_pour = (t, d) => nz(d, t, 0.5, { f0: 1200, f1: 600, q: 2, v: 0.14, a: 0.05 });
-    L.x_tide = (t, d) => { nz(d, t, 0.9, { type: 'lowpass', f0: 300, f1: 1600, v: 0.2, a: 0.4, sw: 0.5, wet: 0.3 }); notes(d, t + 0.1, 'zheng', [74, 76, 79, 81], 0.12, 0.5); };
-    L.x_syrup = (t, d) => { for (let i = 0; i < 4; i++) tone(d, t + i * 0.1, 0.1, { f0: 900 - i * 60, f1: 500, v: 0.07, wet: 0.3 }); };
-    L.x_lotus = (t, d) => { I().bell(t, 79, 1.2, 0.5, d); I().bell(t + 0.15, 86, 1, 0.35, d); tone(d, t, 1, { f0: hz(55), v: 0.05, wet: 0.6, a: 0.3 }); };
-    L.x_tickback = (t, d) => { for (let i = 0; i < 6; i++) I().wood(t + i * 0.05, 0.25 + i * 0.03, d, i % 2); };
-    L.x_rewind = (t, d) => { tone(d, t, 0.6, { type: 'triangle', f0: 1200, f1: 300, v: 0.07, wet: 0.5 }); nz(d, t, 0.6, { f0: 4000, f1: 1000, q: 2, v: 0.06, a: 0.3 }); };
-    L.x_goldbell = (t, d) => { clang(d, t, 330, 1.4, 0.18, 0.55, [1, 2.4, 3.9, 5.1]); thump(d, t, 90, 50, 0.3, 0.3); };
-    L.x_thud = (t, d) => { thump(d, t, 110, 40, 0.3, 0.5); nz(d, t, 0.2, { type: 'lowpass', f0: 500, v: 0.3 }); clang(d, t + 0.02, 400, 0.25, 0.06, 0.1, [1, 2.7]); };
+    L.x_pour = (t, d) => { nz(d, t, 0.54, { f0: 1350, f1: 680, q: 1.8, v: 0.16, a: 0.04, kind: 'pink', jit: [220, 0.7] }); for (let i = 0; i < 7; i++) bubble(d, t + 0.04 + i * 0.065, rnd(340, 860), 0.07, 0.18); };
+    L.x_tide = (t, d) => { nz(d, t, 0.9, { type: 'lowpass', f0: 280, f1: 1550, v: 0.22, a: 0.35, sw: 0.5, wet: 0.32, kind: 'brown' }); nz(d, t + 0.25, 0.6, { type: 'bandpass', f0: 1400, q: 1.0, v: 0.14, a: 0.15, kind: 'pink' }); notes(d, t + 0.1, 'zheng', [74, 76, 79, 81], 0.12, 0.5); };
+    L.x_syrup = (t, d) => { for (let i = 0; i < 4; i++) bubble(d, t + i * 0.1, 460 - i * 45, 0.11, 0.28); nz(d, t, 0.42, { f0: 780, q: 2.2, v: 0.09, a: 0.06, kind: 'pink' }); };
+    L.x_lotus = (t, d) => { I().bell(t, 79, 1.2, 0.5, d); I().bell(t + 0.15, 86, 1, 0.35, d); tone(d, t, 1, { type: 'hollow', f0: hz(55), v: 0.05, wet: 0.6, a: 0.3 }); };
+    L.x_tickback = (t, d) => { for (let i = 0; i < 6; i++) modal(d, t + i * 0.05, [[i % 2 ? 1900 : 1380, 22, 1], [3600, 18, 0.55]], 0.22 + i * 0.02, 0.2, 0.003); };
+    L.x_rewind = (t, d) => { tone(d, t, 0.6, { type: 'hollow', f0: 1180, f1: 310, v: 0.07, wet: 0.52 }); nz(d, t, 0.6, { f0: 3800, f1: 900, q: 2, v: 0.08, a: 0.28, kind: 'pink' }); };
+    L.x_goldbell = (t, d) => { clang(d, t, 330, 1.5, 0.18, 0.58, [1, 2.0, 2.4, 3.9, 5.1]); thump(d, t, 90, 48, 0.3, 0.32); };
+    L.x_thud = (t, d) => { thump(d, t, 110, 38, 0.32, 0.52); nz(d, t, 0.22, { type: 'lowpass', f0: 480, v: 0.32, kind: 'brown' }); clang(d, t + 0.02, 400, 0.26, 0.06, 0.12, [1, 2.7]); };
     L.x_war = (t, d) => { I().taiko(t, 0.7, d); I().taiko(t + 0.16, 0.5, d); notes(d, t + 0.05, 'pipa', [62, 67, 69, 74], 0.07, 0.7); };
-    L.x_dance = (t, d) => { whoosh(d, t, 0.3, 800, 2400, 0.1, 1.2); notes(d, t + 0.05, 'dizi', [76, 79, 81], 0.1, 0.5); };
+    L.x_dance = (t, d) => { whoosh(d, t, 0.3, 800, 2400, 0.11, 1.2); notes(d, t + 0.05, 'dizi', [76, 79, 81], 0.1, 0.5); };
     // —— 刀劍拳腳 ——
-    L.x_dash = (t, d) => whoosh(d, t, 0.18, 500, 2600, 0.18, 1.2);
-    L.x_slash = (t, d) => { whoosh(d, t, 0.1, 1500, 6500, 0.2, 2.5); clang(d, t + 0.06, 2400, 0.18, 0.05, 0.3, [1, 1.5, 2.76]); };
-    L.x_slashBig = (t, d) => { whoosh(d, t, 0.16, 800, 6000, 0.3, 2); clang(d, t + 0.08, 1900, 0.4, 0.1, 0.45, [1, 1.5, 2.76, 4.1]); };
-    L.x_cloud = (t, d) => nz(d, t, 0.5, { f0: 700, f1: 2200, q: 0.8, v: 0.12, a: 0.25 });
-    L.x_jingle = (t, d) => { for (let i = 0; i < 4; i++) clang(d, t + i * 0.045, 3000 + (i % 2) * 400, 0.25, 0.05, 0.3, [1, 2.4]); };
-    L.x_ruler = (t, d) => { clang(d, t, 700, 0.3, 0.14, 0.2, [1, 2.2, 3.4]); thump(d, t, 140, 60, 0.15, 0.4); };
-    L.x_lock = (t, d) => { clang(d, t, 1600, 0.12, 0.08, 0.1, [1, 2.7]); clang(d, t + 0.08, 1200, 0.15, 0.08, 0.1, [1, 2.7]); };
-    L.x_spin = (t, d) => { for (let i = 0; i < 4; i++) whoosh(d, t + i * 0.08, 0.1, 600 + i * 200, 2400 + i * 300, 0.12, 1.4); };
-    L.x_shimmer = (t, d) => [100, 103, 107, 108, 112].forEach((m, i) => tone(d, t + i * 0.04, 0.5, { f0: hz(m), v: 0.035, wet: 0.6 }));
-    L.x_converge = (t, d) => { whoosh(d, t, 0.2, 6000, 800, 0.2, 1.5); clang(d, t + 0.16, 1800, 0.9, 0.16, 0.6, [1, 1.5, 2.76, 4.1]); thump(d, t + 0.16, 90, 35, 0.5, 0.5); };
-    L.x_hum = (t, d) => tone(d, t, 0.8, { f0: 440, f1: 1760, v: 0.06, wet: 0.5, a: 0.5, type: 'triangle' });
-    L.x_boomdeep = (t, d) => { thump(d, t, 80, 28, 0.9, 0.6); nz(d, t, 0.9, { type: 'lowpass', f0: 900, f1: 80, v: 0.35, a: 0.01, wet: 0.4 }); };
-    L.x_quake = (t, d) => { thump(d, t, 70, 30, 0.6, 0.6); nz(d, t, 0.6, { type: 'lowpass', f0: 300, v: 0.35, a: 0.01 }); for (let i = 0; i < 4; i++) nz(d, t + 0.08 + i * 0.07, 0.05, { f0: 600 + i * 200, q: 2, v: 0.15 }); };
-    L.x_grab = (t, d) => { nz(d, t, 0.06, { f0: 1200, q: 2, v: 0.2 }); thump(d, t, 160, 90, 0.08, 0.25); };
+    L.x_dash = (t, d) => whoosh(d, t, 0.19, 480, 2800, 0.28, 1.2);
+    L.x_slash = (t, d) => { whoosh(d, t, 0.1, 1500, 6500, 0.2, 2.5); clang(d, t + 0.06, 2400, 0.2, 0.055, 0.32, [1, 1.5, 2.76]); };
+    L.x_slashBig = (t, d) => { whoosh(d, t, 0.16, 800, 6000, 0.3, 2); clang(d, t + 0.08, 1900, 0.42, 0.1, 0.48, [1, 1.5, 2.76, 4.1]); };
+    L.x_cloud = (t, d) => nz(d, t, 0.52, { f0: 680, f1: 2200, q: 0.85, v: 0.22, a: 0.22, kind: 'pink' });
+    L.x_jingle = (t, d) => { for (let i = 0; i < 4; i++) clang(d, t + i * 0.045, 3000 + (i % 2) * 400, 0.26, 0.05, 0.35, [1, 2.4]); };
+    L.x_ruler = (t, d) => { clang(d, t, 700, 0.32, 0.14, 0.24, [1, 2.2, 3.4]); thump(d, t, 140, 58, 0.16, 0.42); };
+    L.x_lock = (t, d) => { modal(d, t, [[1550, 20, 1.1], [3600, 18, 0.9]], 0.45, 0.14, 0.0035); modal(d, t + 0.08, [[1180, 20, 1.1], [2900, 18, 0.9]], 0.48, 0.16, 0.0035); };
+    L.x_spin = (t, d) => { for (let i = 0; i < 4; i++) whoosh(d, t + i * 0.08, 0.1, 600 + i * 200, 2400 + i * 300, 0.13, 1.4); };
+    L.x_shimmer = (t, d) => [100, 103, 107, 108, 112].forEach((m, i) => clang(d, t + i * 0.04, hz(m), 0.52, 0.032, 0.62, [1, 2.0]));
+    L.x_converge = (t, d) => { whoosh(d, t, 0.2, 5800, 750, 0.22, 1.5); clang(d, t + 0.16, 1800, 0.92, 0.16, 0.62, [1, 1.5, 2.76, 4.1]); thump(d, t + 0.16, 90, 32, 0.52, 0.54); };
+    L.x_hum = (t, d) => tone(d, t, 0.8, { type: 'hollow', f0: 440, f1: 1760, v: 0.06, wet: 0.55, a: 0.48 });
+    L.x_boomdeep = (t, d) => { thump(d, t, 82, 26, 0.92, 0.64); nz(d, t, 0.95, { type: 'lowpass', f0: 820, f1: 72, v: 0.4, a: 0.01, wet: 0.45, kind: 'brown', drive: 'soft' }); };
+    L.x_quake = (t, d) => { thump(d, t, 72, 28, 0.62, 0.64); nz(d, t, 0.68, { type: 'lowpass', f0: 320, f1: 95, v: 0.4, a: 0.01, kind: 'brown' }); for (let i = 0; i < 6; i++) modal(d, t + 0.06 + i * 0.065, [[460 + i * 110, 10, 1], [1180 + i * 140, 12, 0.6]], 0.2, 0.18, 0.004); };
+    L.x_grab = (t, d) => { nz(d, t, 0.055, { f0: 1200, q: 1.6, v: 0.22, kind: 'pink' }); thump(d, t, 160, 86, 0.08, 0.26); };
     L.x_throw = (t, d) => whoosh(d, t, 0.35, 300, 1600, 0.22, 1);
-    L.x_slam = (t, d) => { thump(d, t, 100, 30, 0.5, 0.65); nz(d, t, 0.35, { type: 'lowpass', f0: 600, v: 0.4, a: 0.005 }); };
-    L.x_palm = (t, d) => { thump(d, t, 130, 45, 0.35, 0.6); nz(d, t, 0.25, { type: 'lowpass', f0: 1000, f1: 200, v: 0.3, a: 0.005 }); tone(d, t, 0.5, { f0: 110, f1: 55, v: 0.1, type: 'sawtooth', lp: 400 }); };
-    L.x_anvil = (t, d) => { clang(d, t, 520, 0.5, 0.2, 0.3, [1, 2.3, 3.7, 5.2]); thump(d, t, 120, 40, 0.3, 0.5); };
-    L.x_skysplit = (t, d) => { nz(d, t, 0.6, { f0: 3000, f1: 400, q: 1.5, v: 0.18, a: 0.2, wet: 0.4 }); tone(d, t, 0.6, { f0: 900, f1: 200, v: 0.06, wet: 0.5 }); };
-    L.x_gear = (t, d) => { for (let i = 0; i < 6; i++) I().wood(t + i * 0.06, 0.2, d, 1); clang(d, t, 1100, 0.1, 0.04, 0, [1, 2.7]); };
-    L.x_steambuild = (t, d) => { nz(d, t, 0.6, { type: 'highpass', f0: 2000, f1: 6000, v: 0.12, a: 0.5 }); tone(d, t, 0.6, { f0: 300, f1: 900, v: 0.05, type: 'square', lp: 1200, a: 0.4 }); };
-    L.x_steamblast = (t, d) => { nz(d, t, 0.7, { type: 'highpass', f0: 1500, v: 0.35, a: 0.01 }); thump(d, t, 110, 40, 0.3, 0.45); tone(d, t, 0.3, { f0: 880, f1: 660, v: 0.08, type: 'square', lp: 2000 }); };
+    L.x_slam = (t, d) => { thump(d, t, 102, 28, 0.52, 0.68); nz(d, t, 0.38, { type: 'lowpass', f0: 620, f1: 140, v: 0.42, a: 0.004, kind: 'brown', drive: 'soft' }); };
+    L.x_palm = (t, d) => { thump(d, t, 132, 42, 0.36, 0.62); nz(d, t, 0.26, { type: 'lowpass', f0: 1050, f1: 180, v: 0.34, a: 0.004, kind: 'pink', drive: 'soft' }); tone(d, t, 0.48, { type: 'glottal', f0: 108, f1: 52, v: 0.12, lp: 380, drive: 'soft' }); };
+    L.x_anvil = (t, d) => { clang(d, t, 520, 0.55, 0.2, 0.34, [1, 2.3, 3.7, 5.2]); thump(d, t, 120, 38, 0.32, 0.52); };
+    L.x_skysplit = (t, d) => { nz(d, t, 0.6, { f0: 3000, f1: 400, q: 1.5, v: 0.2, a: 0.18, wet: 0.42, kind: 'pink' }); tone(d, t, 0.6, { type: 'hollow', f0: 900, f1: 200, v: 0.06, wet: 0.5 }); };
+    L.x_gear = (t, d) => { for (let i = 0; i < 6; i++) modal(d, t + i * 0.058, [[1400 + (i % 2) * 350, 22, 1], [3400, 18, 0.7]], 0.2, 0.12, 0.003); clang(d, t, 1100, 0.12, 0.045, 0.1, [1, 2.7]); };
+    L.x_steambuild = (t, d) => { nz(d, t, 0.6, { type: 'highpass', f0: 2200, f1: 5800, v: 0.15, a: 0.46, kind: 'white' }); nz(d, t, 0.58, { f0: 850, f1: 1800, q: 2.2, v: 0.12, a: 0.45, kind: 'pink', jit: [160, 0.8] }); };
+    L.x_steamblast = (t, d) => { nz(d, t, 0.72, { type: 'highpass', f0: 1700, v: 0.36, a: 0.008, kind: 'white' }); nz(d, t, 0.6, { f0: 980, f1: 420, q: 1.0, v: 0.24, a: 0.01, kind: 'pink' }); thump(d, t, 110, 38, 0.32, 0.46); };
     // —— 術法、弓、水沙 ——
-    L.x_brush = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.1, 0.09, { f0: 2500, f1: 1200, q: 2, v: 0.1, a: 0.03 }); };
-    L.x_seal = (t, d) => { thump(d, t, 150, 70, 0.15, 0.4); tone(d, t + 0.02, 0.6, { f0: 880, f1: 1320, v: 0.1, wet: 0.5, fm: [3.5, 1.2] }); };
-    L.x_rustle = (t, d) => nz(d, t, 0.4, { f0: 2000, q: 1, v: 0.12, a: 0.1, rate: 0.6 });
-    L.x_foxcry = (t, d) => { tone(d, t, 0.35, { f0: 900, f1: 1500, v: 0.07, wet: 0.5, fm: [1.01, 2, 0.5] }); whoosh(d, t, 0.3, 800, 3000, 0.12, 2); };
-    L.x_firewave = (t, d) => { nz(d, t, 1.0, { f0: 300, f1: 1800, q: 0.7, v: 0.3, a: 0.2, sw: 0.6 }); thump(d, t, 90, 40, 0.5, 0.3); };
-    L.x_boomfire = (t, d) => { L.spell_fire && L.spell_fire(t, d); thump(d, t, 80, 30, 0.4, 0.45); };
-    L.x_rumble = (t, d) => nz(d, t, 0.8, { type: 'lowpass', f0: 160, f1: 320, v: 0.25, a: 0.3, wet: 0.3 });
-    L.x_zap = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.04, 0.03, { type: 'highpass', f0: 3500, v: 0.22 }); tone(d, t, 0.15, { type: 'sawtooth', f0: 1800, f1: 300, v: 0.05, lp: 3000 }); };
-    L.x_formation = (t, d) => { I().gong(t, 0.25, d); tone(d, t, 0.8, { f0: 110, f1: 220, v: 0.08, wet: 0.5, a: 0.4 }); };
-    L.x_bigthunder = (t, d) => { L.spell_thunder && L.spell_thunder(t, d); thump(d, t + 0.02, 60, 25, 1.0, 0.5); nz(d, t + 0.1, 1.2, { type: 'lowpass', f0: 600, f1: 60, v: 0.3, wet: 0.5 }); };
-    L.x_rise = (t, d) => whoosh(d, t, 0.4, 200, 900, 0.15, 1);
-    L.x_bowdraw = (t, d) => { tone(d, t, 0.5, { type: 'sawtooth', f0: 70, f1: 120, v: 0.06, lp: 500, a: 0.4 }); nz(d, t, 0.45, { f0: 700, f1: 1400, q: 5, v: 0.06, a: 0.4 }); };
-    L.x_thunk = (t, d) => { thump(d, t, 260, 120, 0.08, 0.3); nz(d, t, 0.05, { f0: 1500, q: 2, v: 0.2 }); };
+    L.x_brush = (t, d) => { for (let i = 0; i < 3; i++) { nz(d, t + i * 0.1, 0.1, { f0: 2400, f1: 1200, q: 1.2, v: 0.32, a: 0.02, kind: 'grain' }); nz(d, t + i * 0.1, 0.09, { f0: 1900, f1: 900, q: 1.4, v: 0.16, a: 0.02, kind: 'pink' }); } };
+    L.x_seal = (t, d) => { thump(d, t, 150, 68, 0.16, 0.42); clang(d, t + 0.02, 880, 0.62, 0.09, 0.52, [1, 2.0, 3.01]); };
+    L.x_rustle = (t, d) => nz(d, t, 0.42, { f0: 2600, q: 0.85, v: 0.34, a: 0.08, kind: 'grain', rate: 0.75 });
+    L.x_foxcry = (t, d) => {
+      const f = 820;
+      tone(d, t, 0.28, { type: 'glottal', f0: f, f1: f * 1.38, sw: 0.11, v: 0.15, lp: 2800, wet: 0.5, jit: [0.025, 0.8] });
+      nz(d, t, 0.26, { f0: 1500, f1: 2800, q: 2.0, v: 0.18, a: 0.05, kind: 'pink', wet: 0.4 });
+    };
+    L.x_firewave = (t, d) => { nz(d, t, 1.0, { f0: 320, f1: 1700, q: 0.75, v: 0.32, a: 0.18, sw: 0.58, kind: 'brown', jit: [150, 0.45] }); nz(d, t + 0.06, 0.85, { type: 'highpass', f0: 2400, v: 0.2, a: 0.08, kind: 'crackle' }); thump(d, t, 88, 38, 0.52, 0.34); };
+    L.x_boomfire = (t, d) => { L.spell_fire && L.spell_fire(t, d); thump(d, t, 80, 28, 0.42, 0.48); };
+    L.x_rumble = (t, d) => nz(d, t, 0.82, { type: 'lowpass', f0: 150, f1: 310, v: 0.3, a: 0.28, wet: 0.35, kind: 'brown' });
+    L.x_zap = (t, d) => { nz(d, t, 0.15, { type: 'highpass', f0: 2400, v: 0.44, a: 0.0008, kind: 'crackle', drive: 'fierce' }); nz(d, t, 0.1, { type: 'bandpass', f0: 2100, q: 1.1, v: 0.34, a: 0.001, kind: 'white' }); };
+    L.x_formation = (t, d) => { I().gong(t, 0.25, d); tone(d, t, 0.8, { type: 'hollow', f0: 110, f1: 220, v: 0.08, wet: 0.52, a: 0.38 }); };
+    L.x_bigthunder = (t, d) => { L.spell_thunder && L.spell_thunder(t, d); thump(d, t + 0.02, 58, 24, 1.05, 0.54); nz(d, t + 0.1, 1.25, { type: 'lowpass', f0: 540, f1: 58, v: 0.34, wet: 0.52, kind: 'brown' }); };
+    L.x_rise = (t, d) => whoosh(d, t, 0.4, 200, 960, 0.24, 1);
+    L.x_bowdraw = (t, d) => { for (let i = 0; i < 6; i++) modal(d, t + i * 0.075, [[280 + i * 32, 14, 1.1], [760 + i * 55, 14, 0.8]], 0.28, 0.12, 0.006); nz(d, t, 0.45, { f0: 760, f1: 1550, q: 2.5, v: 0.14, a: 0.34, kind: 'pink' }); };
+    L.x_thunk = (t, d) => { modal(d, t, [[340, 9, 1.2], [880, 12, 0.9], [1950, 10, 0.5]], 0.32, 0.12, 0.004); thump(d, t, 240, 105, 0.075, 0.3); };
     L.x_thunkmany = (t, d) => { for (let i = 0; i < 6; i++) L.x_thunk(t + i * 0.045 + (i % 3) * 0.008, d); };
-    L.x_whistle = (t, d) => { tone(d, t, 0.25, { f0: 2400, f1: 1600, v: 0.07 }); whoosh(d, t, 0.25, 3000, 7000, 0.15, 3); };
-    L.x_goldboom = (t, d) => { clang(d, t, 880, 1.0, 0.16, 0.6, [1, 1.5, 2.76, 4.1]); thump(d, t, 90, 30, 0.6, 0.55); nz(d, t, 0.5, { type: 'lowpass', f0: 1500, f1: 200, v: 0.3, a: 0.005 }); };
-    L.x_mirror = (t, d) => { tone(d, t, 0.8, { f0: 1760, f1: 2640, v: 0.06, wet: 0.7, a: 0.3 }); tone(d, t + 0.1, 0.7, { f0: 2217, v: 0.04, wet: 0.7, a: 0.2 }); };
-    L.x_lockon = (t, d) => { for (let i = 0; i < 3; i++) tone(d, t + i * 0.08, 0.06, { type: 'square', f0: 1400 + i * 200, v: 0.04, lp: 3000 }); };
-    L.x_beam = (t, d) => { tone(d, t, 0.4, { type: 'sawtooth', f0: 600, f1: 2400, v: 0.06, lp: 4000 }); nz(d, t, 0.4, { type: 'highpass', f0: 4000, v: 0.12, a: 0.02 }); };
-    L.x_splash = (t, d) => { nz(d, t, 0.5, { type: 'lowpass', f0: 2600, f1: 400, v: 0.35, a: 0.005 }); nz(d, t + 0.05, 0.4, { type: 'highpass', f0: 3000, v: 0.14, a: 0.02 }); thump(d, t, 140, 60, 0.15, 0.25); };
-    L.x_bigbell = (t, d) => { clang(d, t, 196, 2.0, 0.2, 0.6, [1, 2.4, 3.9, 5.1, 6.7]); thump(d, t, 80, 40, 0.4, 0.35); };
-    L.x_reel = (t, d) => { for (let i = 0; i < 8; i++) I().wood(t + i * 0.035, 0.12, d, 1); whoosh(d, t, 0.3, 1800, 600, 0.1, 2); };
-    L.x_brushswing = (t, d) => whoosh(d, t, 0.3, 400, 1800, 0.2, 1);
-    L.x_inkfly = (t, d) => { for (let i = 0; i < 4; i++) tone(d, t + i * 0.05, 0.1, { f0: 300 + i * 40, f1: 900, v: 0.05 }); };
-    L.x_splat = (t, d) => { for (let i = 0; i < 5; i++) nz(d, t + i * 0.05, 0.12, { type: 'lowpass', f0: 1200, f1: 300, v: 0.25, a: 0.003 }); thump(d, t, 120, 50, 0.2, 0.3); };
-    L.x_sand = (t, d) => nz(d, t, 0.9, { f0: 3500, q: 0.8, v: 0.12, a: 0.1, rate: 0.6 });
-    L.x_sink = (t, d) => { nz(d, t, 0.7, { type: 'lowpass', f0: 800, f1: 150, v: 0.3, a: 0.05 }); thump(d, t, 100, 35, 0.5, 0.4); };
-    L.x_wokclang = (t, d) => clang(d, t, 440, 0.8, 0.2, 0.4, [1, 2.3, 3.7, 5.2]);
+    L.x_whistle = (t, d) => { tone(d, t, 0.25, { type: 'hollow', f0: 2400, f1: 1550, v: 0.065, jit: [0.015, 0.8] }); whoosh(d, t, 0.25, 3000, 7200, 0.16, 3); };
+    L.x_goldboom = (t, d) => { clang(d, t, 880, 1.05, 0.16, 0.62, [1, 1.5, 2.76, 4.1]); thump(d, t, 90, 28, 0.62, 0.58); nz(d, t, 0.52, { type: 'lowpass', f0: 1400, f1: 180, v: 0.32, a: 0.004, kind: 'brown' }); };
+    L.x_mirror = (t, d) => { clang(d, t, 1760, 0.82, 0.055, 0.72, [1, 1.5, 2.65]); clang(d, t + 0.1, 2217, 0.72, 0.04, 0.72, [1, 2.01]); };
+    L.x_lockon = (t, d) => { for (let i = 0; i < 3; i++) modal(d, t + i * 0.08, [[1400 + i * 240, 20, 1.1], [3200 + i * 320, 18, 0.75]], 0.34, 0.18, 0.0035); };
+    L.x_beam = (t, d) => { tone(d, t, 0.42, { type: 'reed', f0: 560, f1: 1900, v: 0.12, lp: 3200, wet: 0.42, jit: [0.025, 0.9] }); nz(d, t, 0.42, { type: 'bandpass', f0: 2600, f1: 5400, q: 1.4, v: 0.22, a: 0.03, kind: 'white' }); };
+    L.x_splash = (t, d) => { nz(d, t, 0.52, { type: 'lowpass', f0: 2400, f1: 380, v: 0.34, a: 0.005, kind: 'pink' }); nz(d, t + 0.04, 0.4, { type: 'highpass', f0: 2800, v: 0.15, a: 0.02, kind: 'grain' }); for (let i = 0; i < 7; i++) bubble(d, t + 0.04 + Math.random() * 0.3, rnd(340, 1150), 0.08); thump(d, t, 138, 56, 0.16, 0.26); };
+    L.x_bigbell = (t, d) => { clang(d, t, 196, 2.1, 0.2, 0.62, [0.5, 1, 1.183, 2.0, 2.756, 4.1]); thump(d, t, 82, 38, 0.4, 0.36); };
+    L.x_reel = (t, d) => { for (let i = 0; i < 8; i++) modal(d, t + i * 0.035, [[1650, 18, 1.1], [3500, 16, 0.7]], 0.26, 0.12, 0.003); whoosh(d, t, 0.3, 1800, 600, 0.16, 2); };
+    L.x_brushswing = (t, d) => whoosh(d, t, 0.3, 380, 1850, 0.28, 1);
+    L.x_inkfly = (t, d) => { for (let i = 0; i < 5; i++) bubble(d, t + i * 0.045, rnd(320, 680), 0.08); nz(d, t, 0.24, { f0: 1400, f1: 600, q: 1.5, v: 0.1, a: 0.02, kind: 'pink' }); };
+    L.x_splat = (t, d) => { for (let i = 0; i < 5; i++) { nz(d, t + i * 0.045, 0.12, { type: 'lowpass', f0: 1200, f1: 280, v: 0.24, a: 0.003, kind: 'pink' }); bubble(d, t + i * 0.045 + 0.02, rnd(260, 620), 0.08); } thump(d, t, 118, 48, 0.2, 0.32); };
+    L.x_sand = (t, d) => { nz(d, t, 0.9, { f0: 3400, q: 0.85, v: 0.28, a: 0.1, kind: 'grain', rate: 0.7 }); nz(d, t, 0.88, { f0: 2100, q: 0.8, v: 0.14, a: 0.12, kind: 'pink' }); };
+    L.x_sink = (t, d) => { nz(d, t, 0.72, { type: 'lowpass', f0: 760, f1: 135, v: 0.32, a: 0.05, kind: 'brown' }); nz(d, t, 0.6, { f0: 3200, q: 1.1, v: 0.1, a: 0.06, kind: 'grain' }); thump(d, t, 98, 32, 0.52, 0.42); };
+    L.x_wokclang = (t, d) => clang(d, t, 440, 0.82, 0.2, 0.42, [1, 2.3, 3.7, 5.2]);
     Object.assign(Sfx.GAP, { x_thunk: 45, x_slash: 45, x_zap: 45 });
   };
 

@@ -356,13 +356,13 @@ Object.assign(EX_ROLES, {
 Object.assign(CHAR_SKILLS, {
   haire: { school: 'fight', skills: [
     { name: '潮聲', kind: 'active', lv: 1, type: 'mag', mul: 1.5, aoe: true, cost: 9, vfx: 'starfall', desc: '術法 ×1.5，海潮沖刷所有敵人' },
-    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', fx: { ward: { all: 0.88 }, snack: 4 }, desc: '全隊受到的傷害 -12%；每場戰鬥後回復綜合體力的 2%' },
+    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', fx: { ward: { all: 0.88 }, snack: 4 }, desc: '全隊受到的傷害 -12%；每場戰鬥後回復全隊體力的 2%' },
     { name: '歸墟引', kind: 'active', rk: 'story', req: SKQ.boss('qianhui'), reqText: '打倒鏡淵深處的千悔魘（她說，那是另一種「歸墟」）', type: 'mag', mul: 2.4, stun: true, cost: 11, vfx: 'thunder', desc: '術法 ×2.4，把敵人拉進漩渦裡，下回合無法行動' },
   ] },
   mohui: { school: 'biz', skills: [
     { name: '鏡花水月', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 12 } }, bizExp: { all: 0.1 }, desc: '站櫃檯時口才 +12；全店經營經驗 +10%' },
     { name: '照影', kind: 'active', rk: 'aff', req: SKQ.aff('mohui', 50), reqText: '莫回好感 50（願意替你照出敵人的破綻）', type: 'mag', mul: 2.2, sure: true, cost: 8, vfx: 'stars', desc: '術法 ×2.2，照出敵人的破綻，必定命中' },
-    { name: '別回頭', kind: 'passive', rk: 'aff', req: SKQ.bond('mohui', 3), reqText: '莫回好感 90 的羈絆事件', fx: { snack: 6, crit: 0.1 }, duelCook: { n: 8 }, desc: '每場戰鬥後回復綜合體力的 3%；全隊會心率 +10%；料理踢館掌勺評分 +8' },
+    { name: '別回頭', kind: 'passive', rk: 'aff', req: SKQ.bond('mohui', 3), reqText: '莫回好感 90 的羈絆事件', fx: { snack: 6, crit: 0.1 }, duelCook: { n: 8 }, desc: '每場戰鬥後回復全隊體力的 3%；全隊會心率 +10%；料理踢館掌勺評分 +8' },
   ] },
 });
 Object.assign(BOND_EVENTS, {

@@ -1,5 +1,5 @@
 // ============================================================
-//  夜間探索：多層地圖、綜合體力、戰鬥、等級
+//  夜間探索：多層地圖、體力（v42c 起每人各自一條）、戰鬥、等級
 // ============================================================
 const EX_SLOTS = 10;           // v20：21:00 出門最多行動 10 次（最晚 02:00 回來）；實際次數看出門的時刻
 const EX_START = 21 * 60;      // 預設 21:00 出門，每次行動 30 分鐘
@@ -115,6 +115,7 @@ const Explore = {
       kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
     };
     for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
+    if (typeof HP42 !== 'undefined') HP42.init(Explore.run);   // v42c：每個人各自的體力
     if (!Explore.headless) {
       Game.phase = 'explore';
       UI.closeModal();
@@ -238,10 +239,11 @@ const Explore = {
       for (const id of drop) { const i = G.curios.lastIndexOf(id); if (i >= 0) { G.curios.splice(i, 1); lost.push(CURIOS[id].name); } }
       r.lost = lost;
     }
-    // 依出發時的比例分攤消耗
+    // v42c：每個人帶著自己剩下的體力回家（倒下被扶起來的人只剩一點）
     const spent = Math.max(0, r.pool0 - Math.max(0, r.pool));
     for (const id of r.party) {
       const c = G.companions[id];
+      if (r.hp && r.hp[id] != null) { c.stamina = defeat ? 0 : U.clamp(Math.round(r.down && r.down[id] ? 0 : r.hp[id]), 0, State.maxSta(id)); continue; }
       const share = r.pool0 > 0 ? spent * r.start[id] / r.pool0 : 0;
       c.stamina = defeat ? 0 : U.clamp(Math.round(r.start[id] - share), 0, State.maxSta(id));
     }
@@ -314,13 +316,13 @@ const Explore = {
         Explore.log(`${State.name(id)}升到了 Lv ${lv}！（體魄、身法 +${ups.length}，體力上限 +${ups.length * 5}）`, 'up');
         for (const s of Skills.newAt(id, lv0, lv)) Explore.log(`${State.name(id)}習得新技能「${s.name}」！（${s.desc}）`, 'up');
         Explore.float(id, 'LV+' + ups.length, '#ffe060');
-        // 升級時，綜合體力也跟著回復一些
+        // 升級時，體力也跟著回復一些
         Explore.heal(5 * ups.length);
       }
     }
     Explore.log(`經驗 +${gain}`, 'dim');
   },
-  heal(n) { const r = Explore.run; const before = r.pool; r.pool = Math.min(r.pool0, r.pool + n); return Math.round(r.pool - before); },
+  heal(n) { const r = Explore.run; if (r.hp && typeof HP42 !== 'undefined') return Math.round(HP42.healSplit(r, n)); const before = r.pool; r.pool = Math.min(r.pool0, r.pool + n); return Math.round(r.pool - before); },
 
   // ---------- 事件 ----------
   eventPool(f) {
@@ -472,6 +474,7 @@ const Explore = {
   },
   startBattle(spec, opts = {}) {
     const r = Explore.run;
+    if (typeof HP42 !== 'undefined') HP42.init(r);
     if (typeof spec === 'string') spec = { id: spec };
     else if (Array.isArray(spec)) spec = { id: spec[0], L: spec[1] };
     const d = ENEMIES[spec.id];
@@ -560,7 +563,7 @@ const Explore = {
     return dmg;
   },
   stunImmune(b) { return !!(b && b.boss && b.stunImm && b.round <= b.stunImm); },
-  reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（綜合體力 -${b.lastReflect}）` : ''; },
+  reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${b.actor ? State.name(b.actor) : ''}體力 -${b.lastReflect}）` : ''; },
   // 一位隊員出手（依 autoPlan 自動決定）
   // v25：done(ms) 在這個人出完手之後呼叫（ms＝下一個行動前要停多久）；快轉／無頭時同步跑完
   memberAct(id, done) {
@@ -602,10 +605,14 @@ const Explore = {
         Explore.log(`${name}趁隙服下「${p.name}」，${p.all ? '全隊' : ''}真氣回復 ${q}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
         return info;
       }
+      if (r.hp && typeof HP42 !== 'undefined') {   // v42c：單體的藥給傷得最重的人，全體的分給大家
+        HP42.potionHeal(id, plan.potion, plan.target, `（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`);
+        return info;
+      }
       const n = Explore.heal(Math.round(p.heal * (Explore.fx('potion') || 1)));
       Explore.float(id, '+' + n, '#60ff80');
       Explore.cast(id, { vfx: 'potion' }, ['party'], true);
-      Explore.log(`${name}趁隙服下「${p.name}」，綜合體力回復 ${n}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
+      Explore.log(`${name}趁隙服下「${p.name}」，體力回復 ${n}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
       return info;
     }
     if (plan.kind === 'defend') { b.defend[id] = true; Explore.emit('guard', { id }); Explore.log(`${name}擺出防禦架勢。`, 'dim'); return info; }
@@ -630,12 +637,14 @@ const Explore = {
     const s = plan.skill;
     { const qc = Explore.qiCost(s); if (qc) { Explore.qiAdd(id, -qc, r); Explore.float(id, '-' + qc, '#80b0ff'); } }   // v25：主動技能耗真氣（不再扣綜合體力）
     if (s.once) b.used[id + ':' + s.name] = true;
-    if (s.type === 'heal') {
+    if (s.type === 'heal' && r.hp && typeof HP42 !== 'undefined') {   // v42c：單體／全體回復
+      HP42.healSkill(id, s, Math.round(s.base + G.companions[id].attr[s.k] * s.mul), plan);
+    } else if (s.type === 'heal') {
       const n = Explore.heal(Math.round(s.base + G.companions[id].attr[s.k] * s.mul));
       Explore.float(id, '+' + n, '#60ff80');
       Explore.cast(id, s, ['party']);
       Explore.emit('heal', { id });
-      Explore.log(`${name}使出「${s.name}」，綜合體力回復 ${n}。`, 'good');
+      Explore.log(`${name}使出「${s.name}」，大家的體力回復 ${n}。`, 'good');
     } else if (s.type === 'guard') {
       b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6;   // v20：技能等級
       Explore.cast(id, s, ['party']);
@@ -718,9 +727,11 @@ const Explore = {
     const r = Explore.run, b = r && r.battle;
     if (!b || r.over) return;
     b.oi++;
+    if (r.hp) r.aim = null;   // v42c：上一個人挨的打不要算到回合結束的全隊傷害上
     while (b.oi < b.order.length && b.order[b.oi].x && b.order[b.oi].x !== b && !(b.order[b.oi].x.hp > 0 && !b.order[b.oi].x.fled)) b.oi++;   // 倒下、逃走的小兵跳過
     if (b.oi >= b.order.length) return Explore.roundEnd();
     const u = b.order[b.oi];
+    if (u.id && r.hp && r.down && r.down[u.id]) return Explore.turnStep();   // v42c：倒下的人不能出手
     Explore.castSeq = 0;
     const after = (ms, foe) => {
       if (Explore.run !== r || r.battle !== b || r.over) return;
@@ -748,7 +759,8 @@ const Explore = {
       b.charging = true; b.stunTried = false;
       Explore.mon(b.id, 'charge');
       Explore.emit('charge', {});
-      Explore.log(`${b.name}正在蓄力……下回合將發出重擊！`, 'boss');
+      { const ms = Explore.skillOf ? Explore.skillOf(b) : null;   // v42c：說出要使的招式，群體的會掃向全隊
+        Explore.log(ms ? `${b.name}正在蓄力……下回合將使出「${ms.name}」${ms.aoe ? '，掃向全隊' : ''}！` : `${b.name}正在蓄力……下回合將發出重擊！`, 'boss'); }
     } else {
       heavy = b.charging;
       b.charging = false;
@@ -757,8 +769,9 @@ const Explore = {
       for (let i = 0; i < n && r.pool > 0; i++) if (Explore.enemyHit(heavy, n > 1 ? 0.7 : 1, i) !== false) landed = true;
       // 幻影身法：重擊沒被護體擋下，會魅惑一名沒防禦的隊員
       if (heavy && landed && b.mech === 'evade' && !b.guard && r.pool > 0) {
-        const cand = r.party.filter(id => !b.defend[id]);
-        const pool = cand.length ? cand : G.tactic === 'guard' ? [] : r.party;
+        const up = r.party.filter(id => !(r.down && r.down[id]));
+        const cand = up.filter(id => !b.defend[id]);
+        const pool = cand.length ? cand : G.tactic === 'guard' ? [] : up;
         if (pool.length) { const t = U.pick(pool); b.charm[t] = true; Explore.log(`${b.name}的眼中閃過一道紫光——${State.name(t)}被魅惑了！`, 'hurt'); }
       }
       { const MX = b.mech && BOSS_MECH[b.mech]; if (heavy && landed && !b.guard && r.pool > 0 && MX && MX.heavy) MX.heavy(b, r); }   // v15
@@ -803,6 +816,7 @@ const Explore = {
     if (b.round > 30) {
       Explore.log(r.arena ? '纏鬥了三十回合，雙方仍分不出高下……' : '雙方纏鬥了許久，你們找到空隙撤了出來。', 'dim');
       r.battle = null;
+      if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);
       return Explore.render();
     }
     Explore.render();
@@ -813,15 +827,17 @@ const Explore = {
     const r = Explore.run, b = r.battle, T = Explore.tactic();
     const late = b.boss ? Math.max(0, b.round - BOSS_LATE) * 0.1 : 0;   // 久戰狂暴
     const MX = b.mech && BOSS_MECH[b.mech];
-    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1);   // v12：被鎖住手腕｜v15：新頭目特性
+    const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1);   // v12：被鎖住手腕｜v15：新頭目特性
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
     dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
-    const target = U.pick(r.party);
+    const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     Explore.emit('enemyAtk', { heavy: !!heavy });
     if (Explore.dodged(target, heavy)) {   // v25：矯健——被挑中的那個人閃過了，這一下不扣體力
       Explore.anim.enemyLunge = 0.3;
-      Explore.log(`${b.name}${heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊'}——${State.name(target)}身形一晃，閃了過去！`, 'good');
+      if (sk && sk.res) sk.res.push({ id: target, dodge: true });
+      else Explore.log(`${b.name}${sk ? sk.verb : heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊'}——${State.name(target)}身形一晃，閃了過去！`, 'good');
       return false;
     }
     r.pool -= dmg;
@@ -831,8 +847,9 @@ const Explore = {
     Explore.anim.enemyLunge = 0.3;
     Explore.wardFlash(target, b.tags);
     Explore.shake = Math.max(Explore.shake, heavy || dmg > 30 ? 0.35 : 0.15);
-    const verb = heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊';
-    Explore.log(`${b.name}${verb}，綜合體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : nDef ? '（防禦減傷）' : ''}。`, 'hurt');
+    const verb = sk ? sk.verb : heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊';
+    if (sk && sk.res) sk.res.push({ id: target, dmg });
+    else Explore.log(`${b.name}${verb}，${State.name(target)}體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : nDef ? '（防禦減傷）' : ''}。`, 'hurt');
     if (b.guard && i === 0) {
       const g = b.guard;
       const cd = Explore.hitEnemy(Explore.atk(g) * (b.guardC || 0.6), false, g, { counter: true });
@@ -900,8 +917,9 @@ const Explore = {
     if (b.boss && d.reward && !G.dungeon.bosses[b.id]) dk.push('reward');
     if (typeof Bestiary !== 'undefined') Bestiary.kill(b, dk);
     Explore.mon(b.id, 'die');
+    if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);   // v42c：打贏了，倒下的人被扶起來
     const sn = Explore.fx('snack');
-    if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，綜合體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
+    if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); Explore.render(); };
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
@@ -918,7 +936,7 @@ const Explore = {
     const r = Explore.run;
     r.battle = null;
     Explore.emit('lose', {});
-    Explore.log(r.party.length > 1 ? '綜合體力耗盡……大家互相攙扶，跌跌撞撞地逃回了客棧。' : '體力耗盡……你跌跌撞撞地逃回了客棧。', 'bad');
+    Explore.log(r.party.length > 1 ? '大家都倒下了……醒過來後，你們互相攙扶，跌跌撞撞地逃回了客棧。' : '體力耗盡……你跌跌撞撞地逃回了客棧。', 'bad');
     Explore.finish(true);
   },
 
@@ -989,8 +1007,8 @@ const Explore = {
     const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}">${Math.round(v * 100)}%</button>`).join('');
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <p class="hint">${a.desc}<br>可以帶 <b>${max}</b> 位夥伴同行。</p>
-      <div class="ex-party-pick"><div class="ex-pp-row">${party.map(id => `<img class="pt small" src="${portraitURL(LOOKS[id], 3)}" title="${U.esc(State.name(id))}">`).join('')}<span>綜合體力 <b class="${low ? 'red' : ''}">${pool}</b>${low ? '（體力不足）' : ''}</span></div>
-        <div class="ex-pp-row">自動補血：綜合體力低於 ${heal} 時，先用回復技能，再用藥品</div>
+      <div class="ex-party-pick"><div class="ex-pp-row">${party.map(id => `<img class="pt small" src="${portraitURL(LOOKS[id], 3)}" title="${U.esc(State.name(id))}">`).join('')}<span>體力合計 <b class="${low ? 'red' : ''}">${pool}</b>${low ? '（體力不足）' : ''}</span></div>
+        <div class="ex-pp-row">自動補血：有人的體力低於 ${heal} 時，先用回復技能，再用藥品。倒下的人會先用救人的技能或還陽散救起來</div>
         ${warpRow}${Explore.tacticHTML()}
         <div class="ex-pp-row sub">隨身藥品：${pots}</div>
         <div class="ex-pp-row sub">少掌櫃：${Skills.short('player')} <button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></div></div>
@@ -1049,7 +1067,7 @@ const Explore = {
     const n = r.area.floors.length;
     const track = r.area.town ? '' : `<div class="ex-track">${r.area.floors.map((ff, i) => `<span class="${i === r.fi ? 'cur' : i < r.deepest ? 'done' : (G.dungeon.reach[r.areaId] || 0) > i ? 'seen' : ''}" title="${ff.name}">${i + 1}</span>`).join('<em>›</em>')}</div>`;
     const poolPct = r.pool / r.pool0;
-    const poolBar = `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
+    const poolBar = r.hp && typeof HP42 !== 'undefined' ? HP42.barHTML(r) : `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
     let body = '';
     const b = r.battle, en = r.encounter;
     const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).map(t => `<span class="chip">${TAG_NAMES[t] || t}</span>`).join('')}
@@ -1069,7 +1087,7 @@ const Explore = {
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>`;
     } else if (b) {
       const tg0 = Explore.target(b);
-      body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合重擊——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
+      body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合${(() => { const ms = Explore.skillOf ? Explore.skillOf(b) : null; return ms ? `使出「${ms.name}」${ms.aoe ? '（群體）' : '（單體）'}` : '重擊'; })()}——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
         ${Explore.orderHTML(b)}
         <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
@@ -1137,7 +1155,7 @@ const Explore = {
     const expRows = r.party.map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 2)}"><span>${U.esc(State.name(id))}：經驗 +${r.exp[id] || 0}${(r.ups[id] || []).length ? `・<b class="g">升到 Lv ${State.lv(id)}！</b>` : `・Lv ${State.lv(id)}`}・體力剩 ${Math.round(G.companions[id].stamina)}</span></li>`).join('');
     const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
     const html = `<h2>${title}</h2>
-      <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗綜合體力 ${Math.round(r.spent)}</p>
+      <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗體力 ${Math.round(r.spent)}</p>
       ${r.defeat ? `<p class="red">體力耗盡，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
       <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
@@ -1312,7 +1330,7 @@ const Explore = {
       if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / 0.6;
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
       if (hum) { g.save(); g.translate(Math.round(x) + w, Math.round(y)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
-      else g.drawImage(spr, 0, 0, spr.width, spr.height, Math.round(x), Math.round(y), w, w);
+      else { const q = MonArt.padRect ? MonArt.padRect(spr, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); }   // v43：圖有留白
       const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
       A.x = x + w / 2; A.y = y - (b ? 9 : 2); A.t = performance.now();
       g.globalAlpha = 1;
@@ -1466,17 +1484,19 @@ const Explore = {
     const r = Explore.run, b = r.battle;
     b.actor = null;
     if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
-    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
-    const target = U.pick(r.party);
+    const sk = a.sk42 || null;   // v42c：小兵也有招式
+    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
+    const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     Explore.emit('enemyAtk', { add: true });
-    if (Explore.dodged(target, false)) { a.lunge = 0.3; Explore.log(`${a.name}撲了上來——${State.name(target)}側身閃開了！`, 'good'); return; }
+    if (Explore.dodged(target, false)) { a.lunge = 0.3; if (sk && sk.res) sk.res.push({ id: target, dodge: true }); else Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}——${State.name(target)}側身閃開了！`, 'good'); return false; }
     r.pool -= dmg;
     Explore.impact({ foe: true, dmg });
     Explore.float(target, '-' + dmg, '#ff7050');
     Explore.anim.hurt = { id: target, t: 0.3 };
     a.lunge = 0.3;
     Explore.wardFlash(target, a.tags);
-    Explore.log(`${a.name}撲了上來，綜合體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : Object.keys(b.defend).length ? '（防禦減傷）' : ''}。`, 'hurt');
+    if (sk && sk.res) { sk.res.push({ id: target, dmg }); return; }
+    Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，${State.name(target)}體力 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : Object.keys(b.defend).length ? '（防禦減傷）' : ''}。`, 'hurt');
   },
   // 同夥站在主將兩側
   addX(a) {
@@ -1500,7 +1520,7 @@ const Explore = {
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, 162, w * 0.7, 3);
       g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / 0.6) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
-      { const sp = Explore.enemySprite(a.id, w / 2); g.drawImage(sp, 0, 0, sp.width, sp.height, Math.round(x), Math.round(y), w, w); }
+      { const sp = Explore.enemySprite(a.id, w / 2), q = MonArt.padRect ? MonArt.padRect(sp, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]); }
       g.globalAlpha = 1;
       if (b && a.hp > 0) {
         const bw = Math.max(24, w * 0.7), bx = Math.round(cx - bw / 2), by = Math.round(y - 6);

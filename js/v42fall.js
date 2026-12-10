@@ -50,7 +50,7 @@ const Fall42 = {
     Explore.anim.lunge = null; Explore.anim.windup = null;
     Explore.shake = Math.max(Explore.shake || 0, 0.6);
     try { Explore.emit('lose', {}); } catch (e) { }
-    Explore.log(r.arena ? '腳下一軟，再也撐不住了……' : '綜合體力見底，大家再也撐不住了……', 'bad');
+    Explore.log(r.arena ? '腳下一軟，再也撐不住了……' : r.party.length > 1 ? '最後一個人也倒下了……' : '體力見底，再也撐不住了……', 'bad');
     try { Explore.render(); } catch (e) { }
     // 擋住畫面上的按鈕；點一下可以直接看結算
     const blk = document.createElement('div');
@@ -140,7 +140,7 @@ const Fall42 = {
         g.textAlign = 'center';
         g.font = '9px Cubic11, "Microsoft JhengHei", serif';
         g.fillStyle = `rgba(232,200,176,${Math.min(1, (bt - 0.6) / 0.3)})`;
-        g.fillText(r.arena ? '這一場輸了' : '綜合體力耗盡', W / 2, y0 + 33);
+        g.fillText(r.arena ? '這一場輸了' : r.party.length > 1 ? '全員倒下' : '體力耗盡', W / 2, y0 + 33);
       }
       g.restore();
     }

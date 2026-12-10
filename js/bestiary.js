@@ -226,10 +226,18 @@ const Bestiary = {
     const key = id + ':' + scale + (dark ? ':d' : '');
     if (Bestiary.urls[key]) return Bestiary.urls[key];
     const src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, ENEMIES[id] && ENEMIES[id].boss ? 40 : 24, 0) : Explore.enemySprite(id);   // v25：新版怪物貼圖
-    const k = Math.max(1, Math.round(16 * scale / src.width));
-    const c = PX.canvas(src.width * k, src.height * k), g = c.getContext('2d');
+    // v43：新圖四邊有留白，裁到身體實際的範圍（正方形），圖鑑裡才不會變小
+    let sx = 0, sy = 0, sw = src.width;
+    if (src.pad43) {
+      const W = src.width, d = src.getContext('2d').getImageData(0, 0, W, W).data, base = W - 2 * src.pad43;
+      let x0 = W, x1 = -1, y0 = W, y1 = -1;
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0) { sw = Math.min(W, Math.max(base, x1 - x0 + 1, y1 - y0 + 1)); sx = Math.max(0, Math.min(W - sw, Math.round((x0 + x1 + 1 - sw) / 2))); sy = Math.max(0, Math.min(W - sw, Math.round((y0 + y1 + 1 - sw) / 2))); }
+    }
+    const k = Math.max(1, Math.round(16 * scale / sw));
+    const c = PX.canvas(sw * k, sw * k), g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.drawImage(src, 0, 0, src.width, src.height, 0, 0, c.width, c.height);
+    g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
     if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
     return (Bestiary.urls[key] = c.toDataURL());
   },
@@ -269,6 +277,7 @@ const Bestiary = {
       <div class="bx-row"><b>出沒</b>${where}</div>
       <div class="bx-row"><b>紀錄</b>打倒 ${e.k} 次・遇過最高 Lv ${e.lv || d.L}・初次擊敗：${e.f != null ? State.dateStr(e.f) : '？'}${kb > 1 ? `<span class="bx-know">熟知弱點・傷害 +${Math.round((kb - 1) * 100)}%</span>` : e.k < 10 && !d.boss ? `<small>（打倒 10 次可摸清弱點）</small>` : ''}</div>
       ${mech}
+      ${typeof MSK42 !== 'undefined' ? MSK42.row(id) : ''}
       ${tips.length ? `<div class="bx-row"><b>習性</b>${tips.join('；')}</div>` : ''}
       ${ctr.length ? `<div class="bx-row"><b>剋制</b>${ctr.join('、')}</div>` : ''}
       <div class="bx-row"><b>掉落</b><ul class="bx-drops">${drops}</ul></div>

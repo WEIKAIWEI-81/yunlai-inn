@@ -12,28 +12,28 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>雲來客棧</title>
-<link rel="stylesheet" href="css/style.css?v=42b">
-<link rel="stylesheet" href="css/v25-stats.css?v=42b">
-<link rel="stylesheet" href="css/v25-battle.css?v=42b">
-<link rel="stylesheet" href="css/v25-ops.css?v=42b">
-<link rel="stylesheet" href="css/v25-party.css?v=42b">
-<link rel="stylesheet" href="css/v25-cook.css?v=42b">
-<link rel="stylesheet" href="css/v25-quests.css?v=42b">
-<link rel="stylesheet" href="css/v25-questsb.css?v=42b">
-<link rel="stylesheet" href="css/v25-saga.css?v=42b">
-<link rel="stylesheet" href="css/v25-arena.css?v=42b">
-<link rel="stylesheet" href="css/v25-balance.css?v=42b">
-<link rel="stylesheet" href="css/v25-art.css?v=42b">
-<link rel="stylesheet" href="css/v25-sfx.css?v=42b">
-<link rel="stylesheet" href="css/v26.css?v=42b">
-<link rel="stylesheet" href="css/v32.css?v=42b">
-<link rel="stylesheet" href="css/v33.css?v=42b">
-<link rel="stylesheet" href="css/v33party.css?v=42b">
-<link rel="stylesheet" href="css/v34font.css?v=42b">
-<link rel="stylesheet" href="css/v38icons.css?v=42b">
-<link rel="stylesheet" href="css/v39ui.css?v=42b">
-<link rel="stylesheet" href="css/v42.css?v=42b">
-<link rel="stylesheet" href="css/v42m.css?v=42b">
+<link rel="stylesheet" href="css/style.css?v=42c">
+<link rel="stylesheet" href="css/v25-stats.css?v=42c">
+<link rel="stylesheet" href="css/v25-battle.css?v=42c">
+<link rel="stylesheet" href="css/v25-ops.css?v=42c">
+<link rel="stylesheet" href="css/v25-party.css?v=42c">
+<link rel="stylesheet" href="css/v25-cook.css?v=42c">
+<link rel="stylesheet" href="css/v25-quests.css?v=42c">
+<link rel="stylesheet" href="css/v25-questsb.css?v=42c">
+<link rel="stylesheet" href="css/v25-saga.css?v=42c">
+<link rel="stylesheet" href="css/v25-arena.css?v=42c">
+<link rel="stylesheet" href="css/v25-balance.css?v=42c">
+<link rel="stylesheet" href="css/v25-art.css?v=42c">
+<link rel="stylesheet" href="css/v25-sfx.css?v=42c">
+<link rel="stylesheet" href="css/v26.css?v=42c">
+<link rel="stylesheet" href="css/v32.css?v=42c">
+<link rel="stylesheet" href="css/v33.css?v=42c">
+<link rel="stylesheet" href="css/v33party.css?v=42c">
+<link rel="stylesheet" href="css/v34font.css?v=42c">
+<link rel="stylesheet" href="css/v38icons.css?v=42c">
+<link rel="stylesheet" href="css/v39ui.css?v=42c">
+<link rel="stylesheet" href="css/v42.css?v=42c">
+<link rel="stylesheet" href="css/v42m.css?v=42c">
 </head>
 <body>
 <div id="app">
@@ -53,7 +53,7 @@
 
 <script>
 // 版本檢查：手機（特別是加入主畫面的版本）會一直用舊檔；發現線上有新版就自動換到新版網址
-window.BUILD = "42b";
+window.BUILD = "42c";
 (function () {
   try {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -65,120 +65,131 @@ window.BUILD = "42b";
   } catch (e) { }
 })();
 </script>
-<script src="js/data.js?v=42b"></script>
-<script src="js/sprites.js?v=42b"></script>
-<script src="js/state.js?v=42b"></script>
-<script src="js/sim.js?v=42b"></script>
-<script src="js/duel.js?v=42b"></script>
-<script src="js/dungeon.js?v=42b"></script>
-<script src="js/explore.js?v=42b"></script>
-<script src="js/story.js?v=42b"></script>
-<script src="js/skills.js?v=42b"></script>
-<script src="js/legends.js?v=42b"></script>
-<script src="js/folk.js?v=42b"></script>
-<script src="js/bestiary.js?v=42b"></script>
-<script src="js/flip.js?v=42b"></script>
-<script src="js/isle.js?v=42b"></script>
-<script src="js/tales.js?v=42b"></script>
-<script src="js/hearts.js?v=42b"></script>
-<script src="js/banquet.js?v=42b"></script>
-<script src="js/arena.js?v=42b"></script>
-<script src="js/veil.js?v=42b"></script>
-<script src="js/chronicle.js?v=42b"></script>
-<script src="js/cookbook.js?v=42b"></script>
-<script src="js/cycle.js?v=42b"></script>
-<script src="js/errands.js?v=42b"></script>
-<script src="js/abyss.js?v=42b"></script>
-<script src="js/warp.js?v=42b"></script>
-<script src="js/endings.js?v=42b"></script>
-<script src="js/ascend.js?v=42b"></script>
-<script src="js/soul.js?v=42b"></script>
-<script src="js/heaven.js?v=42b"></script>
-<script src="js/rivals.js?v=42b"></script>
-<script src="js/tiers.js?v=42b"></script>
-<script src="js/bellkeeper.js?v=42b"></script>
-<script src="js/martial.js?v=42b"></script>
-<script src="js/stage.js?v=42b"></script>
-<script src="js/achieve.js?v=42b"></script>
-<script src="js/summit.js?v=42b"></script>
-<script src="js/roster.js?v=42b"></script>
-<script src="js/honors.js?v=42b"></script>
-<script src="js/v25stats.js?v=42b"></script>
-<script src="js/v25battle.js?v=42b"></script>
-<script src="js/v25ops.js?v=42b"></script>
-<script src="js/v25party.js?v=42b"></script>
-<script src="js/v25cook.js?v=42b"></script>
-<script src="js/v25quests.js?v=42b"></script>
-<script src="js/v25questsb.js?v=42b"></script>
-<script src="js/v25saga.js?v=42b"></script>
-<script src="js/v25arena.js?v=42b"></script>
-<script src="js/v25balance.js?v=42b"></script>
-<script src="js/v25art.js?v=42b"></script>
-<script src="js/v26core.js?v=42b"></script>
-<script src="js/v27tune.js?v=42b"></script>
-<script src="js/v26quests.js?v=42b"></script>
-<script src="js/v27quests.js?v=42b"></script>
-<script src="js/v28cycle.js?v=42b"></script>
-<script src="js/v29rivals.js?v=42b"></script>
-<script src="js/v30bonds.js?v=42b"></script>
-<script src="js/v30lovers.js?v=42b"></script>
-<script src="js/v30looks.js?v=42b"></script>
-<script src="js/v30final.js?v=42b"></script>
-<script src="js/v30fix.js?v=42b"></script>
-<script src="js/v31levels.js?v=42b"></script>
-<script src="js/v31armor.js?v=42b"></script>
-<script src="js/v31money.js?v=42b"></script>
-<script src="js/v31cast.js?v=42b"></script>
-<script src="js/v31castb.js?v=42b"></script>
-<script src="js/v31duel.js?v=42b"></script>
-<script src="js/v32life.js?v=42b"></script>
-<script src="js/v32chat.js?v=42b"></script>
-<script src="js/v32chatb.js?v=42b"></script>
-<script src="js/v32love.js?v=42b"></script>
-<script src="js/v32qdish.js?v=42b"></script>
-<script src="js/v32core.js?v=42b"></script>
-<script src="js/v32ui.js?v=42b"></script>
-<script src="js/v32anim.js?v=42b"></script>
-<script src="js/v33ui.js?v=42b"></script>
-<script src="js/v33party.js?v=42b"></script>
-<script src="js/v26world.js?v=42b"></script>
-<script src="js/v26art.js?v=42b"></script>
-<script src="js/v32icons.js?v=42b"></script>
-<script src="js/v27art.js?v=42b"></script>
-<script src="js/v32emo.js?v=42b"></script>
-<script src="js/bgm.js?v=42b"></script>
-<script src="js/synth.js?v=42b"></script>
-<script src="js/v28score.js?v=42b"></script>
-<script src="js/v33music.js?v=42b"></script>
-<script src="js/v35order.js?v=42b"></script>
-<script src="js/v35inn.js?v=42b"></script>
-<script src="js/v42path.js?v=42b"></script>
-<script src="js/v37brew.js?v=42b"></script>
-<script src="js/v37team.js?v=42b"></script>
-<script src="js/v38herb.js?v=42b"></script>
-<script src="js/v38bal.js?v=42b"></script>
-<script src="js/v38fx.js?v=42b"></script>
-<script src="js/v38icons.js?v=42b"></script>
-<script src="js/v39floors.js?v=42b"></script>
-<script src="js/v39bal.js?v=42b"></script>
-<script src="js/v39cook.js?v=42b"></script>
-<script src="js/v39shop.js?v=42b"></script>
-<script src="js/v39hint.js?v=42b"></script>
-<script src="js/v39ui.js?v=42b"></script>
-<script src="js/v39orb.js?v=42b"></script>
-<script src="js/v39dish.js?v=42b"></script>
-<script src="js/v39bag.js?v=42b"></script>
-<script src="js/v39pose.js?v=42b"></script>
-<script src="js/v39mfx.js?v=42b"></script>
-<script src="js/v25sfx.js?v=42b"></script>
-<script src="js/v41voice.js?v=42b"></script>
-<script src="js/v29ios.js?v=42b"></script>
-<script src="js/ui.js?v=42b"></script>
-<script src="js/v42chest.js?v=42b"></script>
-<script src="js/v42note.js?v=42b"></script>
-<script src="js/v42fall.js?v=42b"></script>
-<script src="js/main.js?v=42b"></script>
-<script src="js/v42time.js?v=42b"></script>
-<script src="js/v42m.js?v=42b"></script>
+<script src="js/data.js?v=42c"></script>
+<script src="js/sprites.js?v=42c"></script>
+<script src="js/state.js?v=42c"></script>
+<script src="js/sim.js?v=42c"></script>
+<script src="js/duel.js?v=42c"></script>
+<script src="js/dungeon.js?v=42c"></script>
+<script src="js/explore.js?v=42c"></script>
+<script src="js/story.js?v=42c"></script>
+<script src="js/skills.js?v=42c"></script>
+<script src="js/legends.js?v=42c"></script>
+<script src="js/folk.js?v=42c"></script>
+<script src="js/bestiary.js?v=42c"></script>
+<script src="js/flip.js?v=42c"></script>
+<script src="js/isle.js?v=42c"></script>
+<script src="js/tales.js?v=42c"></script>
+<script src="js/hearts.js?v=42c"></script>
+<script src="js/banquet.js?v=42c"></script>
+<script src="js/arena.js?v=42c"></script>
+<script src="js/veil.js?v=42c"></script>
+<script src="js/chronicle.js?v=42c"></script>
+<script src="js/cookbook.js?v=42c"></script>
+<script src="js/cycle.js?v=42c"></script>
+<script src="js/errands.js?v=42c"></script>
+<script src="js/abyss.js?v=42c"></script>
+<script src="js/warp.js?v=42c"></script>
+<script src="js/endings.js?v=42c"></script>
+<script src="js/ascend.js?v=42c"></script>
+<script src="js/soul.js?v=42c"></script>
+<script src="js/heaven.js?v=42c"></script>
+<script src="js/rivals.js?v=42c"></script>
+<script src="js/tiers.js?v=42c"></script>
+<script src="js/bellkeeper.js?v=42c"></script>
+<script src="js/martial.js?v=42c"></script>
+<script src="js/stage.js?v=42c"></script>
+<script src="js/achieve.js?v=42c"></script>
+<script src="js/summit.js?v=42c"></script>
+<script src="js/roster.js?v=42c"></script>
+<script src="js/honors.js?v=42c"></script>
+<script src="js/v25stats.js?v=42c"></script>
+<script src="js/v25battle.js?v=42c"></script>
+<script src="js/v25ops.js?v=42c"></script>
+<script src="js/v25party.js?v=42c"></script>
+<script src="js/v25cook.js?v=42c"></script>
+<script src="js/v25quests.js?v=42c"></script>
+<script src="js/v25questsb.js?v=42c"></script>
+<script src="js/v25saga.js?v=42c"></script>
+<script src="js/v25arena.js?v=42c"></script>
+<script src="js/v25balance.js?v=42c"></script>
+<script src="js/v25art.js?v=42c"></script>
+<script src="js/v26core.js?v=42c"></script>
+<script src="js/v27tune.js?v=42c"></script>
+<script src="js/v26quests.js?v=42c"></script>
+<script src="js/v27quests.js?v=42c"></script>
+<script src="js/v28cycle.js?v=42c"></script>
+<script src="js/v29rivals.js?v=42c"></script>
+<script src="js/v30bonds.js?v=42c"></script>
+<script src="js/v30lovers.js?v=42c"></script>
+<script src="js/v30looks.js?v=42c"></script>
+<script src="js/v30final.js?v=42c"></script>
+<script src="js/v30fix.js?v=42c"></script>
+<script src="js/v31levels.js?v=42c"></script>
+<script src="js/v31armor.js?v=42c"></script>
+<script src="js/v31money.js?v=42c"></script>
+<script src="js/v31cast.js?v=42c"></script>
+<script src="js/v31castb.js?v=42c"></script>
+<script src="js/v31duel.js?v=42c"></script>
+<script src="js/v32life.js?v=42c"></script>
+<script src="js/v32chat.js?v=42c"></script>
+<script src="js/v32chatb.js?v=42c"></script>
+<script src="js/v32love.js?v=42c"></script>
+<script src="js/v32qdish.js?v=42c"></script>
+<script src="js/v32core.js?v=42c"></script>
+<script src="js/v32ui.js?v=42c"></script>
+<script src="js/v32anim.js?v=42c"></script>
+<script src="js/v33ui.js?v=42c"></script>
+<script src="js/v33party.js?v=42c"></script>
+<script src="js/v26world.js?v=42c"></script>
+<script src="js/v26art.js?v=42c"></script>
+<script src="js/v32icons.js?v=42c"></script>
+<script src="js/v27art.js?v=42c"></script>
+<script src="js/v32emo.js?v=42c"></script>
+<script src="js/bgm.js?v=42c"></script>
+<script src="js/synth.js?v=42c"></script>
+<script src="js/v28score.js?v=42c"></script>
+<script src="js/v33music.js?v=42c"></script>
+<script src="js/v35order.js?v=42c"></script>
+<script src="js/v35inn.js?v=42c"></script>
+<script src="js/v42path.js?v=42c"></script>
+<script src="js/v37brew.js?v=42c"></script>
+<script src="js/v37team.js?v=42c"></script>
+<script src="js/v38herb.js?v=42c"></script>
+<script src="js/v38bal.js?v=42c"></script>
+<script src="js/v38fx.js?v=42c"></script>
+<script src="js/v38icons.js?v=42c"></script>
+<script src="js/v39floors.js?v=42c"></script>
+<script src="js/v43bg.js?v=42c"></script>
+<script src="js/v39bal.js?v=42c"></script>
+<script src="js/v39cook.js?v=42c"></script>
+<script src="js/v39shop.js?v=42c"></script>
+<script src="js/v39hint.js?v=42c"></script>
+<script src="js/v39ui.js?v=42c"></script>
+<script src="js/v39orb.js?v=42c"></script>
+<script src="js/v39dish.js?v=42c"></script>
+<script src="js/v39bag.js?v=42c"></script>
+<script src="js/v39pose.js?v=42c"></script>
+<script src="js/v39mfx.js?v=42c"></script>
+<script src="js/v43mon.js?v=42c"></script>
+<script src="js/v43char.js?v=42c"></script>
+<script src="js/v25sfx.js?v=42c"></script>
+<script src="js/v41voice.js?v=42c"></script>
+<script src="js/v29ios.js?v=42c"></script>
+<script src="js/ui.js?v=42c"></script>
+<script src="js/v42chest.js?v=42c"></script>
+<script src="js/v42note.js?v=42c"></script>
+<script src="js/v42fall.js?v=42c"></script>
+<script src="js/main.js?v=42c"></script>
+<script src="js/v42time.js?v=42c"></script>
+<script src="js/v42m.js?v=42c"></script>
+<script src="js/v42night.js?v=42c"></script>
+<script src="js/v42aff.js?v=42c"></script>
+<script src="js/v42inn.js?v=42c"></script>
+<script src="js/v42top.js?v=42c"></script>
+<script src="js/v42talk.js?v=42c"></script>
+<script src="js/v42menu.js?v=42c"></script>
+<script src="js/v42hp.js?v=42c"></script>
+<script src="js/v42skill.js?v=42c"></script><script src="js/v43ui.js?v=42c"></script>
 </body>
 </html>

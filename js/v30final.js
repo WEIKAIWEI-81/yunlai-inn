@@ -142,7 +142,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
       if (stunned) { b.pot = 0; Explore.log(`${b.name}被定住了——這一次「昨日」沒有重演。`, 'good'); return; }
       const dmg = Math.max(1, Math.min(Math.round(r.pool0 * 0.3), Math.round((b.pot || 0) * 0.5)));
       b.pot = 0; r.pool = Math.max(1, r.pool - dmg);
-      Explore.log(`「昨日——重現。」剛才打出去的招式原樣落回自己身上，綜合體力 -${dmg}。`, 'hurt');
+      Explore.log(`「昨日——重現。」剛才打出去的招式原樣落回自己身上，全隊體力 -${dmg}。`, 'hurt');
     },
     st: (b) => `⏪ 昨日 ${b.pot || 0}・第 ${Math.ceil(b.round / 3) * 3} 回合重演`,
   },
@@ -187,14 +187,14 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     tip: '司歲每隔幾回合會把沙漏翻轉一次，恢復體力並提高攻擊力，而且一次比一次強。體力剩一半時，它會重創全隊一次。蓄力後的重擊打完，還會再震傷全隊一次。',
     atkMul: (b) => 1 + 0.07 * (b.loops || 0),
     end: (b, stunned) => {
-      if (!b.billed && b.hp <= b.hpMax * 0.5) { b.billed = true; C3M.burn(b, 0.8, '「提前結算。」一年份的砂一口氣壓了下來，綜合體力 -%n。'); }
+      if (!b.billed && b.hp <= b.hpMax * 0.5) { b.billed = true; C3M.burn(b, 0.8, '「提前結算。」一年份的砂一口氣壓了下來，全隊體力 -%n。'); }
       if (b.round % 4 !== 0) return;
       if (stunned) { Explore.log(`${b.name}被定住了——這一次沒能翻轉。`, 'good'); return; }
       b.loops = (b.loops || 0) + 1;
       const heal = Math.round(b.hpMax * 0.06); b.hp = Math.min(b.hpMax, b.hp + heal);
       Explore.log(`沙漏翻了過來——第 ${b.loops} 次「翻轉」。${b.name}回復了 ${heal} 點體力，出手更重了！`, 'boss');
     },
-    heavy: (b, r) => { C3M.burn(b, 0.35, '「同一刻，再來一次。」同樣的一擊又落了下來，綜合體力再 -%n。'); },
+    heavy: (b, r) => { C3M.burn(b, 0.35, '「同一刻，再來一次。」同樣的一擊又落了下來，全隊體力再 -%n。'); },
     st: (b) => `⌛ 翻轉 ${b.loops || 0} 次${b.billed ? '・已結算' : ''}`,
   },
 });
@@ -390,7 +390,7 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
   if (typeof EX_ROLES !== 'undefined') finHide(EX_ROLES, id, { skill: { name: '流沙', type: 'mag', mul: 1.5, stun: true, bossStun: 1.2, stunText: '陷進了流沙', cost: 9, desc: '術法 ×1.5，敵人陷進流沙，下回合無法行動' }, passive: '', tags: ['spirit'] });
   if (typeof CHAR_SKILLS !== 'undefined') finHide(CHAR_SKILLS, id, { school: 'fight', skills: [
     { name: '流沙', kind: 'active', lv: 1, type: 'mag', mul: 1.5, stun: true, bossStun: 1.2, stunText: '陷進了流沙', stunFail: '從流沙裡掙了出來', cost: 9, vfx: 'starfall', desc: '腳下的地變成流沙：術法 ×1.5，敵人下回合無法行動（頭目也比較容易陷住）' },
-    { name: '昨日重現', kind: 'active', rk: 'aff', req: SKQ.aff(id, 50), reqText: '拾光好感 50（他願意把撿起來的時光借給大家）', type: 'heal', base: 30, k: 'charm', mul: 0.5, once: true, vfx: 'tea', desc: '把大家剛才受的傷換回「昨天的樣子」：回復體力（每場一次）' },
+    { name: '昨日重現', kind: 'active', rk: 'aff', req: SKQ.aff(id, 50), reqText: '拾光好感 50（他願意把撿起來的時光借給大家）', type: 'heal', base: 30, k: 'charm', mul: 0.5, once: true, vfx: 'tea', all: true, desc: '把大家剛才受的傷換回「昨天的樣子」，全隊回復體力（每場一次）' },
     { name: '千年同心', kind: 'passive', rk: 'aff', req: SKQ.bond(id, 3), reqText: '拾光好感 90 的羈絆事件（替你記得）', biz: { job: 'waiter', attr: { charm: 10 } }, duelCook: { n: 10 }, fx: { ward: { all: 0.88 }, ambush: 0.5 }, desc: '跑堂時口才 +10；料理踢館掌勺評分 +10；全隊受到的傷害 -12%；遭到埋伏的機率減半' },
   ] });
   if (typeof BOND_EVENTS !== 'undefined') finHide(BOND_EVENTS, id, [

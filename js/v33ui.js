@@ -186,11 +186,23 @@ const Hud33 = {
     // 體力
     const pw = 60, pct = Math.max(0, r.pool / r.pool0);
     Hud33.icon(g, 4, 2, Hud33.ICON.sta);
+    if (r.hp && typeof HP42 !== 'undefined') {
+      // v43：每個人一小條，不再只看全隊加起來的總數
+      const ids = HP42.ids(r), n = Math.max(1, ids.length), sw = Math.max(14, Math.floor((pw + 20 - (n - 1) * 3) / n));
+      ids.forEach((id, i) => {
+        const x = 12 + i * (sw + 3), m = r.hpMax[id] || 1, dn = HP42.down(r, id), p = dn ? 0 : Math.max(0, Math.min(1, (r.hp[id] || 0) / m));
+        g.fillStyle = dn ? '#802020' : '#1a1010'; g.fillRect(x - 1, 4, sw + 2, 6);
+        g.fillStyle = '#3a2020'; g.fillRect(x, 5, sw, 4);
+        g.fillStyle = p < 0.3 ? '#e04040' : '#60c050'; g.fillRect(x, 5, Math.round(sw * p), 4);
+        g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, 5, Math.round(sw * p), 1);
+      });
+    } else {
     g.fillStyle = '#1a1010'; g.fillRect(11, 4, pw + 2, 6);
     g.fillStyle = '#3a2020'; g.fillRect(12, 5, pw, 4);
     g.fillStyle = pct < 0.3 ? '#e04040' : '#60c050'; g.fillRect(12, 5, Math.round(pw * pct), 4);
     g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(12, 5, Math.round(pw * pct), 1);
     drawMiniText(g, Math.max(0, Math.round(r.pool)) + '', 12 + pw + 4, 4, '#f0f0e0');
+    }
     // 打鬥中、城鎮裡不顯示進度
     const f = Explore.floorDef(r);
     if (r.battle || r.over || !f || !f.nodes || r.area.town) return;
