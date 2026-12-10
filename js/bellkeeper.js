@@ -22,7 +22,7 @@ Object.assign(COMPANIONS, {
 });
 COMPANION_ORDER.push(...C3_MATES);
 Object.assign(OUTING_TALK, {
-  zhongwan: ['夜路比雲階好走。至少，每一步都不一樣。', '從天上看，這條路只是一條細線。原來走起來這麼長。', '有妖物的話，我搖一下鈴——它們都很怕鐘聲。'],
+  zhongwan: ['夜路比雲階好走。至少，每一步都不一樣。', '從天上看，這條路只是一條細線。原來走起來這麼長。', '有妖物的話，交給我——它們都很怕鐘聲。'],
 });
 Object.assign(EX_ROLES, {
   zhongwan: { skill: { name: '晨鐘', type: 'mag', mul: 1.4, stun: true, bossStun: 1.3, stunText: '被鐘聲震得動彈不得', cost: 9, desc: '術法 ×1.4，鐘聲震住敵人，下回合無法行動' }, passive: '', tags: ['spirit'] },
@@ -95,7 +95,7 @@ Object.assign(HEART_ENDINGS, {
 // ---------- 上門與加入 ----------
 Object.assign(LEGENDS, {
   zhongwan: { arrive: 1, need: () => G.innLevel >= 5, needText: '客棧升到第五級「天下名樓」',
-    intro: [['narr', '鐘停的隔天早上，桃溪鎮起了一層薄薄的雲霧。客棧門口站著一位穿著月白長衫的女子，腰間掛著一枚小銅鈴。'],
+    intro: [['narr', '鐘停之後的一個早上，桃溪鎮起了一層薄薄的雲霧。客棧門口站著一位穿著月白長衫的女子，腰間掛著一枚小銅鈴。'],
       ['zhongwan', '……早。這是我第一次，在「第二天」跟你說早安。'], ['player', '你是……？'],
       ['zhongwan', '雲海天闕的守鐘人，鍾晚。那口鐘，是我守的。每一輪的第一天，我都在雲上看著你開門。'],
       ['zhongwan', '鐘停了，我不知道接下來要做什麼。可以讓我住幾天嗎？我想看看一年的「後面」。'], ['narr', '守鐘人鍾晚住了下來。晚上可以去和她談談。']],

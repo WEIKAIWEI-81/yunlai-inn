@@ -233,7 +233,7 @@ STORY_DAYS.push(
     cond: () => !!ER.f('anLetter') && !ER.f('anMom') && Story.bonds('aniu') >= 2 && G.innLevel >= 3,
     lines: () => [
       ['narr', `${i ? '重陽' : '中秋'}一早，一個挎著竹籃的老婦人站在客棧門口，仰頭看著招牌。`],
-      ['niumom', '請問……阿牛是在這裡做事嗎？'],
+      Story.bonds('aniu') >= 3 ? ['niumom', '牛兒，娘又來看你了。'] : ['niumom', '請問……阿牛是在這裡做事嗎？'],
       ['aniu', '娘！'],
       ['narr', '阿牛衝出去，一把背起了老婦人，在大堂裡轉了一圈又一圈。'],
       ['niumom', '放下來、放下來！這麼大個人了……讓掌櫃的笑話。'],
@@ -315,7 +315,7 @@ STORY_DAYS.push(
 // ============================================================
 Object.assign(EX_EVENTS, {
   er_miao_spring: { floors: ['river'], weight: 30, flag: 'miaoQuest', noflag: 'miaoWater', with: ['miao'], make: (x) => ({
-    title: '月下清泉', text: '河灣的大石後面，月光照到的地方正汩汩地冒出泉水，水面上浮著一層銀色的霧。青苗的眼睛一下子亮了。',
+    title: '月下清泉', text: '河灣的大石後面，正汩汩地冒出泉水，水面上浮著一層銀色的霧。青苗的眼睛一下子亮了。',
     choices: [
       { text: '讓青苗喝下清泉', fn: () => { x.flag('miaoWater', true); x.exp(15); return '青苗捧起泉水喝了一口，頭頂的葉子刷地挺了起來，還微微發亮。「好甜……我覺得，快要開花了！」'; } },
       { text: '先記下位置', fn: () => '你們在石頭上做了記號。下次再帶她來吧。' },

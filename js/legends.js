@@ -124,7 +124,7 @@ LOCATIONS.find(l => l.id === 'cave').secret = true;
   const now0 = ev.now;
   ev.now = function () { if (now0) now0.apply(this, arguments); Secrets.hear('r_fox'); };
   const lines0 = ev.lines;
-  ev.lines = function () { const L = lines0.apply(this, arguments); return [...L, ['jiu', '對了，小掌櫃——鎮北林子裡那條石燈籠小徑，六月以後才會亮。等你的名聲夠響亮了，我帶你去看看青丘。'], ['narr', '（聽到了祕境傳聞：狐仙古林）']]; };
+  ev.lines = function () { const L = lines0.apply(this, arguments); return [...L, ['jiu', '對了，小掌櫃——鎮北林子裡那條石燈籠小徑，盡頭就是青丘。哪天我帶你去看看。'], ['narr', '（聽到了祕境傳聞：狐仙古林）']]; };
 })();
 
 // ---------------- 新的白天採集地 ----------------

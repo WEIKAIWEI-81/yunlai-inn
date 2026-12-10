@@ -303,7 +303,7 @@ const Game = {
     else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事，明年得好好查一查。']);
     if (MR.m1 === 'best') lines.push(['uncle', '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
     else if (MR.m1 === 'good') lines.push(['uncle', '林家的冤屈，總算有人替他們說話了。剩下的，叔父陪你們慢慢討。']);
-    else lines.push(['uncle', '錢萬金那個老狐狸……阿蓮，林家的事，叔父不會忘的。']);
+    else lines.push(['uncle', '金大福那個老狐狸……阿蓮，林家的事，叔父不會忘的。']);
     if (G.partner && G.companions[G.partner]) {
       lines.push(['uncle', `對了……${COMPANIONS[G.partner].name}，怎麼一直站在你身邊？`]);
       lines.push([G.partner, '……雲伯好。']);

@@ -259,7 +259,7 @@ STORY_DAYS.push(
     ], now: () => { G.stock.fish = (G.stock.fish || 0) + 6; Story.join('qiushui'); } },
   { id: 'v23_xiaoqi', day: SD(7, 15), cond: () => !G.companions.xiaoqi,
     lines: () => [
-      ['narr', '中元節的夜市散了。一個少年頂著一疊碗，搖搖晃晃地走進客棧。'],
+      ['narr', '中元過後，夜市散了。一個少年頂著一疊碗，搖搖晃晃地走進客棧。'],
       ['xiaoqi', '掌櫃的！賞口飯吃，我給你們變個把戲！'],
       ['narr', '他把五個碗拋上半空，接住、疊好，一個都沒摔。大堂裡響起一片叫好聲。'],
       ['xiaoqi', '嘿嘿，夜市的攤位被收了。你們這兒熱鬧，我能留下嗎？'],

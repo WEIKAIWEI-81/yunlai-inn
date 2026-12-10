@@ -15,7 +15,7 @@ const QUEST_DISHES = {
   'aishan.2':    { name: '沙海羊腿',   ing: { lamb: 3, cumin: 2 },      serve: '整隻烤羊腿抹滿孜然，請鎮上年過六十的老人來吃。' },
   'baizhi.1':    { name: '參棗湯',     ing: { dates: 3, ginseng: 1 },   serve: '燉好的參棗湯，一碗給孩子，一碗塞進白芷手裡。' },
   'baizhi.3':    { name: '靈芝夜茶',   ing: { lingzhi: 1 },             serve: '一壺靈芝茶，擱在白芷寫書的硯台旁邊。' },
-  'moyu.2':      { name: '雪夜溫酒',   ing: { wine: 2 },                serve: '兩壺溫酒，陪墨羽在雪地裡守一整夜。' },
+  'moyu.2':      { name: '守夜溫酒',   ing: { wine: 2 },                serve: '兩壺溫酒，陪墨羽在舊屋後守一整夜。' },
   'aniu.3':      { name: '兩文陽春麵', ing: { flour: 3, veg: 2 },       serve: '照阿牛頭一回來的樣子，下一碗兩文錢的陽春麵。' },
   // ---- v25questsb.js ----
   'sunpo.1':     { name: '聽雨軒焙茶', ing: { tea: 4 },                 serve: '照聽雨軒「三揀三焙」的法子焙的茶，頭一杯給婆婆。' },

@@ -929,6 +929,7 @@ const UI = {
     if (hg) return UI.dialog(hg, () => { UI.renderTop(); after(); });
     const th = [30, 60, 90, 95][c.bonds];
     if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
+    if (id === 'qing' && c.bonds >= 1 && !Story.f('qingChoice')) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果
     if (c.bonds === 3) {
       const hv = Story.heartEvent(id);
       c.bonds++;
