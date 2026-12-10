@@ -165,18 +165,18 @@ const Dish39 = {
     const id = Dish39.lairBoss(); if (!id) return;
     const nm = ENEMIES[id].name, want = Dish39.favOf(id);
     if (!Dish39.avail(id)) { Explore.log(`${nm}已經不在這裡了，四下空蕩蕩的。`, 'dim'); return 'render'; }
-    Explore.log(`這裡是${nm}的地盤。四下一片死寂，什麼也找不到。`, 'mark');
+    Explore.log('此地妖氣森森，暗處似有一頭大妖蟄伏……', 'mark');   // 還沒現身前不說是哪個頭目
     if (r.dish39 && r.dish39 === want) {
       if (Explore.headless) { if (Dish39.autoSummon(id)) Dish39.summon(); return; }
       setTimeout(() => Dish39.ask(), 0);
-    } else if (Dish39.known(id)) Explore.log(`聽說${nm}愛吃『${Dish39.name(want)}』。`, 'dim');
-    else Explore.log(`${nm}不肯現身。也許要帶著牠愛吃的東西來，才引得出來。`, 'dim');
+    } else if (Dish39.known(id)) Explore.log(`聽說盤踞在這裡的大妖愛吃『${Dish39.name(want)}』。`, 'dim');
+    else Explore.log('那頭大妖始終不肯現身。也許要帶著牠愛吃的東西來，才引得出來。', 'dim');
     return 'render';
   },
   ask() {
     const r = Explore.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return;
     const id = Dish39.lairBoss(); if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return;
-    UI.modal(`<h2>${ENEMIES[id].name}</h2><p>是否要用『${Dish39.name(r.dish39)}』召喚${ENEMIES[id].name}？</p>`,
+    UI.modal(`<h2>大妖的氣息</h2><p>是否要用『${Dish39.name(r.dish39)}』把牠引出來？</p>`,
       [{ text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }, { text: '先不要' }], { cls: 'd39-ask' });
   },
   summon() {
@@ -431,7 +431,7 @@ const DISH_STORY39 = {
     }
     const evs = E.eventPool(f).filter((e) => Dish39.story(e.id, e.def));
     if (evs.length && Math.random() < 0.5) { const e = U.weighted(evs.map((e) => [e, e.def.weight || 1])); return E.event(e.def, e.id); }
-    E.log(`四下翻找了一陣，除了${ENEMIES[f.lair39].name}留下的痕跡，什麼也沒有。`, 'dim');
+    E.log('四下翻找了一陣，除了大妖留下的痕跡，什麼也沒有。', 'dim');
     if (!E.headless) E.render();
   };
   // ---------- 回程：沒用上的菜 ----------

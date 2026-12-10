@@ -497,6 +497,8 @@ ul.tools .dim { color: #9a8a6a; }
 .ex-btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 6px 10px; }
 .ex-btn b { font-family: var(--serif); font-size: 16px; }
 .ex-btn small { font-size: 12px; opacity: 0.9; }
+.ex-floorbtn { display: flex; gap: 6px; }
+.ex-floorbtn .ex-btn { flex: 1 1 0; min-width: 0; }
 .ex-enemy { padding: 6px 8px; background: #2a1a1a; color: #f6ecd2; border: 2px solid var(--ink); margin: 6px 0; }
 .ex-enemy.boss { background: linear-gradient(90deg, #4a1010, #2a0a14); border-color: var(--gold); }
 .ex-enemy b { font-family: var(--serif); font-size: 17px; color: var(--gold2); }

@@ -330,7 +330,7 @@ const DISH_TALK39 = {
   Dish39.ask = function () {
     const r = E.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return;
     const id = Dish39.lairBoss(); if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return;
-    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(r.dish39, 40)}<div><h2>${ENEMIES[id].name}</h2><small>用『${Dish39.name(r.dish39)}』召喚？</small></div></div></div>`,
+    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(r.dish39, 40)}<div><h2>大妖的氣息</h2><small>用『${Dish39.name(r.dish39)}』把牠引出來？</small></div></div></div>`,
       [{ text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }, { text: '先不要' }], { cls: 'b39-modal' });
   };
 })();

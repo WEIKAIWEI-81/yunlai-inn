@@ -79,6 +79,15 @@ const Explore = {
     if (r.pool <= cost) return { ok: false, why: '體力不足', cost, next };
     return { ok: true, cost, next };
   },
+  // v42：能否回到上一層：回傳 { ok, why, cost, prev }（走過的路不看等級）
+  upState(r = Explore.run) {
+    const prev = r.fi > 0 ? r.area.floors[r.fi - 1] : null;
+    if (!prev) return { ok: false, why: '' };
+    const cost = Explore.moveCost(prev, r);
+    if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, prev };
+    if (r.pool <= cost) return { ok: false, why: '體力不足', cost, prev };
+    return { ok: true, cost, prev };
+  },
 
   // ---------- 屬性 ----------
   atk(id) { const c = G.companions[id]; return 5 + c.attr.str * 0.25 + c.attr.speed * 0.1 + State.pw(id) * 2.4; },
@@ -121,10 +130,14 @@ const Explore = {
   enter(fi) {
     const r = Explore.run, f = r.area.floors[fi];
     r.pool -= Explore.moveCost(f, r);
-    r.fi = fi; r.nodes = 0; r.searched = 0; r.deepest = Math.max(r.deepest, fi + 1);
+    // v42：可以往回走，所以每一層的探索進度記在這趟裡，回到走過的樓層接著原本的進度（搜過的地方不會又變豐富）
+    r.floorSt = r.floorSt || {};
+    if (r.fi >= 0) r.floorSt[r.fi] = { nodes: r.nodes, searched: r.searched };
+    const back = r.floorSt[fi];
+    r.fi = fi; r.nodes = back ? back.nodes : 0; r.searched = back ? back.searched : 0; r.deepest = Math.max(r.deepest, fi + 1);
     Explore.fade = 1; Explore.parts = [];
-    Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor');
-    Explore.log(f.desc);
+    if (back) Explore.log(`—— 回到第 ${fi + 1} 層・${f.name} ——`, 'floor');
+    else { Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor'); Explore.log(f.desc); }
     const reach = G.dungeon.reach[r.areaId] || 0;
     if (!r.area.town && fi + 1 > reach) {
       G.dungeon.reach[r.areaId] = fi + 1;
@@ -189,6 +202,14 @@ const Explore = {
     if (!d.ok) return;
     Explore.tick();
     Explore.enter(r.fi + 1);
+  },
+  // v42：回到上一層
+  ascend() {
+    const r = Explore.run;
+    if (!r || r.battle || r.encounter || r.over) return;
+    if (!Explore.upState().ok) return;
+    Explore.tick();
+    Explore.enter(r.fi - 1);
   },
 
   // 時間前進 30 分鐘
@@ -999,6 +1020,7 @@ const Explore = {
       case 'go': Explore.begin(ds.area, ds.who); break;
       case 'explore': Explore.explore(); break;
       case 'deeper': Explore.descend(); break;
+      case 'up': Explore.ascend(); break;
       case 'home': Explore.finish(false); break;
       case 'fight': Explore.decide('fight'); break;
       case 'flee': Explore.decide('flee'); break;
@@ -1025,7 +1047,7 @@ const Explore = {
     if (!r || r.over) return;
     const f = Explore.floorDef();
     const n = r.area.floors.length;
-    const track = r.area.town ? '' : `<div class="ex-track">${r.area.floors.map((ff, i) => `<span class="${i === r.fi ? 'cur' : i < r.fi ? 'done' : (G.dungeon.reach[r.areaId] || 0) > i ? 'seen' : ''}" title="${ff.name}">${i + 1}</span>`).join('<em>›</em>')}</div>`;
+    const track = r.area.town ? '' : `<div class="ex-track">${r.area.floors.map((ff, i) => `<span class="${i === r.fi ? 'cur' : i < r.deepest ? 'done' : (G.dungeon.reach[r.areaId] || 0) > i ? 'seen' : ''}" title="${ff.name}">${i + 1}</span>`).join('<em>›</em>')}</div>`;
     const poolPct = r.pool / r.pool0;
     const poolBar = `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
     let body = '';
@@ -1059,9 +1081,15 @@ const Explore = {
         const k = i + 1, done = k <= r.nodes, sp = spec.includes(k);
         return `<i class="${done ? 'on' : ''} ${sp ? 'sp' : ''}" title="${sp ? '此處似乎有什麼特別的東西' : ''}"></i>`;
       }).join('');
-      const nextBtn = r.area.town ? '' : (d.next
-        ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>深入：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}・建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
-        : `<button class="btn ex-btn" disabled><b>已是最深處</b><small>${d.why}</small></button>`);
+      // v42：樓層按鈕分成兩半，左邊往上一層、右邊往下一層
+      const u = Explore.upState();
+      const upBtn = u.prev
+        ? `<button class="btn ex-btn" data-act="ex" data-op="up" ${u.ok ? '' : 'disabled'}><b>往上：${u.prev.name}</b><small>30 分鐘・體力 -${u.cost}${u.ok ? '' : `<br><span class="red">${u.why}</span>`}</small></button>`
+        : `<button class="btn ex-btn" disabled><b>已是第一層</b></button>`;
+      const downBtn = d.next
+        ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>往下：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}<br>建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
+        : `<button class="btn ex-btn" disabled><b>已是最深處</b></button>`;
+      const nextBtn = r.area.town ? '' : `<div class="ex-floorbtn">${upBtn}${downBtn}</div>`;
       body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
         <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">

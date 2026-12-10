@@ -1,0 +1,67 @@
+/* v42：怪物圖鑑的寶箱 */
+.bxc { background: none; border: 0; padding: 0 2px; margin: 0; display: inline-flex; flex-direction: column; align-items: center; cursor: pointer; color: var(--ink); font: inherit; position: relative; z-index: 1; }
+.bxc img { width: 32px; height: 26px; image-rendering: pixelated; display: block; }
+.bxc small { font-size: 11px; line-height: 1.2; margin-top: 1px; }
+.bxc.lock img { filter: grayscale(0.55) brightness(0.8); opacity: 0.85; }
+.bxc.lock small { color: var(--ink2); }
+.bxc.done img { opacity: 0.6; }
+.bxc.done small { color: var(--ink2); }
+.bxc.ready img { animation: bxcBob 0.9s ease-in-out infinite; filter: drop-shadow(0 0 3px #ffe070) drop-shadow(0 0 6px #ffcf40); }
+.bxc.ready small { color: var(--red); font-weight: bold; }
+.bxc.mini { float: right; flex-direction: row; margin-top: -2px; }
+.bxc.mini img { width: 24px; height: 20px; }
+@keyframes bxcBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+.bxc-track { margin: 6px 0 8px; padding: 6px 8px 4px; background: var(--paper2); border: 2px solid var(--ink2); }
+.bxc-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 4px; }
+.bxc-head b { font-family: var(--serif); font-size: 15px; }
+.bxc-head small { font-size: 12px; color: var(--ink2); flex: 1 1 200px; }
+.bxc-head .btn { margin-left: auto; }
+.bxc-rail { position: relative; padding: 0 2px; }
+.bxc-line { position: absolute; left: 18px; right: 18px; top: 11px; height: 6px; background: #4a3a28; border: 1px solid var(--ink); }
+.bxc-line i { display: block; height: 100%; background: linear-gradient(#ffe070, #d8a020); }
+.bxc-row { display: flex; justify-content: space-between; }
+
+.bxc-info { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; padding: 6px 8px; background: #fff8e4; border: 2px solid var(--ink2); font-size: 13px; }
+.bxc-info img { width: 48px; height: 39px; image-rendering: pixelated; flex: none; }
+.bxc-info b { font-family: var(--serif); font-size: 15px; }
+.bxc-info p { margin: 2px 0 4px; }
+.bxc-info ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 3px; }
+.bxc-info li { padding: 1px 6px; background: var(--paper2); border: 1px solid var(--ink2); font-size: 12px; }
+
+/* 開箱 */
+.bxc-modal .modal-body { text-align: center; }
+.bxc-open { overflow: hidden; }
+.bxc-open h2 { font-family: var(--serif); margin: 0 0 6px; }
+.bxc-boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 4px 0 8px; }
+.bxc-one { display: flex; flex-direction: column; align-items: center; }
+.bxc-one small { font-size: 11px; color: var(--ink2); }
+.bxc-stage { position: relative; width: 112px; height: 100px; display: flex; align-items: flex-end; justify-content: center; }
+.bxc-open.many .bxc-stage { width: 64px; height: 58px; }
+.bxc-box { width: 96px; height: 78px; image-rendering: pixelated; position: relative; z-index: 1; animation: bxcShake 0.9s ease-in-out; }
+.bxc-open.many .bxc-box { width: 48px; height: 39px; }
+.bxc-burst { position: absolute; left: 50%; top: 52%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff6c0 0%, #ffd850 35%, rgba(255, 200, 60, 0) 70%); }
+.bxc-open.opened .bxc-burst { animation: bxcBurst 0.9s ease-out forwards; }
+.bxc-open.opened .bxc-box { animation: bxcPop 0.35s ease-out; }
+.bxc-got { list-style: none; margin: 4px auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 420px; }
+.bxc-got li { padding: 2px 8px; background: #fff3c8; border: 2px solid #c89a30; font-size: 13px; opacity: 0; animation: bxcItem 0.35s ease-out forwards; }
+@keyframes bxcShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  10% { transform: translateX(-2px) rotate(-3deg); } 20% { transform: translateX(2px) rotate(3deg); }
+  30% { transform: translateX(-3px) rotate(-4deg); } 40% { transform: translateX(3px) rotate(4deg); }
+  50% { transform: translateX(-3px) rotate(-5deg); } 60% { transform: translateX(3px) rotate(5deg); }
+  70% { transform: translateX(-2px) rotate(-3deg); } 80% { transform: translateX(2px) rotate(3deg); } 90% { transform: translateY(-4px); }
+}
+@keyframes bxcPop { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes bxcBurst { 0% { opacity: 1; transform: scale(1); } 60% { opacity: 0.9; transform: scale(14); } 100% { opacity: 0; transform: scale(18); } }
+@keyframes bxcItem { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
+
+/* 圖鑑按鈕上的寶箱數 */
+[data-act="bestiary"][data-bxc] { position: relative; overflow: visible; }
+.bxc-badge { position: absolute; top: -9px; right: -6px; z-index: 2; display: inline-flex; align-items: center; gap: 1px; padding: 0 4px 0 2px; font-style: normal; font-size: 11px; line-height: 15px; font-weight: bold; color: #fff6e0; background: var(--red); border: 1px solid var(--ink); pointer-events: none; animation: bxcBob 1.2s ease-in-out infinite; }
+.bxc-badge img { width: 16px; height: 13px; image-rendering: pixelated; }
+
+@media (max-width: 600px) {
+  .bxc img { width: 28px; height: 23px; }
+  .bxc-line { left: 15px; right: 15px; top: 9px; }
+}
