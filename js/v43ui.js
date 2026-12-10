@@ -10,6 +10,8 @@
 //  ・開門前的提醒直接附「補食材」「自動安排夥計」
 //  ・菜單篩選多「可做」「時令」
 //  ・請吃飯時，聽說過頭目愛吃的菜會標出來
+//  ・存檔：除了每天早上，晚上開始時也存一次（夜探回來不再存）；「繼續遊戲」讀到晚上的存檔就從那天晚上開始
+//    晚上這次不留回溯點，後悔寶物照樣回到某一天的早上
 //  （載入順序：放在最後）
 // ============================================================
 
@@ -74,7 +76,7 @@ const Set43 = {
   b64e(s) { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(t); },
   b64d(s) { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return new TextDecoder().decode(b); },
   pack() {
-    try { if (typeof State !== 'undefined' && State.save && typeof G !== 'undefined' && G) State.save(); } catch (e) { }
+    // 只匯出已經存好的檔（每天早上、晚上各存一次），不在這裡另外存：白天中途存會多出一個回溯點
     const keys = {}; for (const k of Set43.keys()) keys[k] = localStorage.getItem(k);
     return 'YUNLAI1:' + Set43.b64e(JSON.stringify({ game: 'yunlai', v: 1, t: Date.now(), keys }));
   },
@@ -365,6 +367,35 @@ const Stick43 = {
     if (typeof Explore !== 'undefined' && Explore.render) {
       const er0 = Explore.render;
       Explore.render = function () { const out = er0.apply(this, arguments); try { Ex43.after(); } catch (e) { } return out; };
+    }
+
+    // 晚上存檔：每天第一次進入晚上時存（夜探回來也會經過這裡，不再重存）
+    if (typeof Game !== 'undefined' && Game.toNight && typeof State !== 'undefined') {
+      const tn0 = Game.toNight;
+      Game.toNight = function () {
+        try {
+          if (G && G.day != null && G._nsv !== G.day && !(typeof Explore !== 'undefined' && Explore.run)) {
+            G._nsv = G.day; G.savedPhase = 'night';
+            localStorage.setItem(SAVE_KEY, JSON.stringify(G));   // 不經過 State.save：不留回溯點
+          }
+        } catch (e) { }
+        if (G) delete G.savedPhase;
+        return tn0.apply(this, arguments);
+      };
+      const sv0 = State.save;
+      State.save = function () { if (typeof G !== 'undefined' && G) delete G.savedPhase; return sv0.apply(this, arguments); };
+      const cg0 = Game.continueGame;
+      if (cg0) Game.continueGame = function () {
+        const out = cg0.apply(this, arguments);
+        try {
+          if (G && G.savedPhase === 'night') {
+            delete G.savedPhase;
+            Game.toNight();
+            UI.renderTop();
+          }
+        } catch (e) { console.error(e); }
+        return out;
+      };
     }
 
     // 手機固定列

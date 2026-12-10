@@ -344,3 +344,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* v43：出發設定的「縮地符」名稱旁加了圖示後，張數被擠出格子：張數改放到名稱下面 */
+.p33-k small { display: block; margin: 1px 0 0; font-size: 11px; line-height: 1.2; }

@@ -500,7 +500,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         finally { getCharSprite = gc0; if (own) g.drawImage = di0; else delete g.drawImage; }   // eslint-disable-line no-global-assign
       } else out = d0.apply(this, arguments);
       // 頭上的小體力條
-      if (!inFall) try {
+      if (!inFall && r.fi >= 0) try {   // 出發對話時還沒有人站在畫面上，不畫頭上的體力條
         g.save();
         const sx = g.canvas && g.canvas.width ? g.canvas.width / 320 : 1;
         g.setTransform(sx, 0, 0, sx, 0, 0);

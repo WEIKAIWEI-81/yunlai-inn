@@ -115,6 +115,7 @@ const Explore = {
       kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
     };
     for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
+    Explore.run.next = fi0;   // v43：出發對話時先把要去的那一層畫出來（調暗），不要整片黑
     if (typeof HP42 !== 'undefined') HP42.init(Explore.run);   // v42c：每個人各自的體力
     if (!Explore.headless) {
       Game.phase = 'explore';
@@ -1246,7 +1247,13 @@ const Explore = {
   draw(g) {
     const r = Explore.run;
     const fd = r && Explore.floorDef(), fid = fd ? fd.id : null;   // 出發對話期間還沒進第一層（fi = -1）
-    if (!fid) { g.fillStyle = '#0a0810'; g.fillRect(0, 0, 320, 180); return; }
+    if (!fid) {
+      let ok = false;
+      const nf = r && r.area && r.area.floors && r.area.floors[r.next || 0];
+      if (nf) try { const b0 = Explore.bgFor(nf.id); if (b0 && b0.c) { g.drawImage(b0.c, 0, 0); g.fillStyle = 'rgba(10,8,16,0.6)'; g.fillRect(0, 0, 320, 180); ok = true; } } catch (e) { }
+      if (!ok) { g.fillStyle = '#0a0810'; g.fillRect(0, 0, 320, 180); }
+      return;
+    }
     const bg = Explore.bgFor(fid);
     const sx = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 6 * Explore.shake / 0.35) : 0;
     const sy = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 4 * Explore.shake / 0.35) : 0;

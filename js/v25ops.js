@@ -67,7 +67,7 @@ const Fanfare = {
       <div class="ff-mid">${pt}<span class="ff-icon">${icon}</span></div>
       <div class="ff-name">${U.esc(esc(o.name))}</div>
       ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
-      ${o.desc ? `<div class="ff-desc">${U.esc(esc(o.desc))}</div>` : ''}
+      ${o.desc ? `<div class="ff-desc">${U.esc(esc(o.desc)).replace(/&lt;br\s*\/?&gt;/g, '<br>')}</div>` : ''}
       <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
     if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { } }
     Fanfare.openAt = Date.now();
