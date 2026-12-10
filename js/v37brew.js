@@ -90,7 +90,7 @@ const BREWS = [
   { id: 'jingang',  ing: { huangqi: 1, tianma: 1 },                          say: '吃了筋骨硬得像鐵' },
   { id: 'xingshen', ing: { bohe: 1, changpu: 1 },                            say: '吃了眼明手快，專打要害' },
   { id: 'lieyang',  ing: { shouwu: 1, danggui: 1, firepepper: 1 },           say: '藥性猛烈，出手更重' },
-  { id: 'xuangui',  ing: { tianma: 1, huangqi: 1, lingzhi: 1 },              say: '吃了刀劍難傷' },
+  { id: 'xuangui',  ing: { tianma: 1, huangqi: 1, lingzhi: 1 },              say: '吃了不容易受傷' },
   { id: 'baicao',   ing: { qiye: 1, changpu: 1, jinyin: 1 },                 say: '百毒不侵，邪氣也近不了身' },
   { id: 'tiangang', ing: { qixing: 1, shouwu: 1, ginseng: 1 },               say: '服下之後一招一式都帶著罡氣' },
   { id: 'jinshen',  ing: { qixing: 1, tianma: 1, lotus: 1 },                 say: '服下之後如金身護體' },

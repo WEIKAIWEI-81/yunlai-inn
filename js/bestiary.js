@@ -247,7 +247,7 @@ const Bestiary = {
     if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
     const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
     const mech0 = d.boss && BOSS_MECH[d.mech] ? `<div class="bx-mech"><b>頭目特性【${BOSS_MECH[d.mech].name}】</b>${BOSS_MECH[d.mech].tip}</div>` : '';
-    const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠無效，只能用單體攻擊。</div>` : '');   // v16
+    const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '');   // v16
     const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
@@ -258,8 +258,8 @@ const Bestiary = {
     }).join('');
     const ctr = Bestiary.counters(id);
     const tips = [];
-    if ((d.def || 1) >= 1.3) tips.push('外殼堅硬：破甲類招式、術法比較有效');
-    if ((d.atk || 1) >= 1.1) tips.push('攻擊兇猛：注意綜合體力');
+    if ((d.def || 1) >= 1.3) tips.push('外殼堅硬');
+    if ((d.atk || 1) >= 1.1) tips.push('攻擊兇猛');
     if ((d.hp || 1) >= 1.2) tips.push('特別耐打');
     const kb = Bestiary.dmgBonus(id);
     return `<div class="bx-detail">${head}<div>

@@ -74,7 +74,7 @@ const C3M = {
 Object.assign(BOSS_MECH, {
   magma: {
     name: '地心熔流',
-    tip: '熔甲：物理難傷（「破招」好一些；術法、劍氣不受影響），破防技能能把熔甲敲碎兩回合。每三回合地心噴發一次，灼傷全隊；那回合被定身就噴不出來。',
+    tip: '燼心地龍身上有一層熔甲，刀劍拳腳很難打穿。每隔幾回合，牠會噴發一次地火，傷到全隊。',
     hit: (b, dmg, o, brk) => (!o.mag && !o.qi && !o.broken && !b.broken) ? dmg * (brk ? 0.75 : 0.5) : dmg,
     end: (b, stunned) => {
       if (b.broken && b.round - b.brokenAt >= 2) { b.broken = false; Explore.log(`岩漿又爬回${b.name}身上，熔甲重新凝固！`, 'boss'); }
@@ -82,11 +82,11 @@ Object.assign(BOSS_MECH, {
       if (stunned) { Explore.log(`${b.name}被定住了，這一次噴發被硬壓了回去！`, 'good'); return; }
       C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，綜合體力 -%n。`);
     },
-    st: (b) => `${b.broken ? '熔甲已碎！' : '熔甲完好（物理難傷）'}・🌋 第 ${Math.ceil(b.round / 3) * 3} 回合噴發`,
+    st: (b) => `${b.broken ? '熔甲已碎！' : '熔甲完好'}・🌋 第 ${Math.ceil(b.round / 3) * 3} 回合噴發`,
   },
   soulferry: {
     name: '渡魂青燈',
-    tip: '每回合吸亡魂回復體力；被剋制亡者的技能打中、或被定身的那回合不回復。蓄力重擊會把一名沒防禦的隊員「渡」到對岸，下回合不能動。',
+    tip: '冥河擺渡人每回合都會吸收亡魂來恢復體力。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
       if (b.holy || stunned || b.hp >= b.hpMax) return;
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.06));
@@ -94,11 +94,11 @@ Object.assign(BOSS_MECH, {
       Explore.log(`青燈一晃，${b.name}吸入河上的亡魂，體力回復 ${n}。`, 'boss');
     },
     heavy: (b, r) => C3M.charm(b, r, '青燈照到%s身上，魂被渡到了對岸，人愣在原地！'),
-    st: (b) => '🏮 渡魂（剋制亡者／定身可止）',
+    st: (b) => '🏮 渡魂',
   },
   illusion: {
     name: '千幻狐影',
-    tip: '身邊有三個分身：物理攻擊會先打到分身（幾乎沒傷害，「破招」好一些）並打散一個；術法、劍氣直接打本體。每三回合重新化出三個，那回合被定身就化不出來。',
+    tip: '霜尾狐后身邊有三個分身，刀劍拳腳常常會先打到分身。分身被打散後，過幾回合又會重新出現。',
     hit: (b, dmg, o, brk) => {
       if (b.clones == null) b.clones = 3;
       if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('幻', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的分身全散了——本體露出來了！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
@@ -113,7 +113,7 @@ Object.assign(BOSS_MECH, {
   },
   gearcore: {
     name: '天樞齒輪',
-    tip: '身上嵌著四個齒輪，每個都讓它更難傷、更會打。破防技能打中卸下兩個，被定身卡掉一個；每四回合裝回一個。',
+    tip: '萬機天樞身上嵌著四個齒輪，齒輪越多，它的防禦和攻擊就越強。掉下來的齒輪，過幾回合會再裝回去。',
     hit: (b, dmg, o, brk) => {
       if (b.gears == null) b.gears = 4;
       const out = dmg * (1 - (brk ? 0.06 : 0.10) * b.gears);
@@ -130,7 +130,7 @@ Object.assign(BOSS_MECH, {
   },
   swordwill: {
     name: '萬劍朝宗',
-    tip: '受到物理攻擊時，會把一部分傷害反震回隊伍（術法、劍氣不會）。每三回合凝聚一次劍意，下一擊特別重，被定身就會打散。',
+    tip: '天劍遺鋒有劍意護身，被刀劍拳腳打中時，會把一部分傷害反彈回隊伍。每隔幾回合，它會凝聚一次劍意，下一擊會特別重。',
     hit: (b, dmg, o) => {
       if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Math.max(1, Math.round(Math.max(1, dmg) * 0.2 * Explore.tactic().taken)); r.pool -= back; b.lastReflect = back; }
       return dmg;
@@ -140,21 +140,21 @@ Object.assign(BOSS_MECH, {
       if (b.focus) { if (stunned) Explore.log(`${b.name}被定住——凝聚的劍意散了！`, 'good'); b.focus = false; }
       if (b.round % 3 === 0 && !stunned) { b.focus = true; Explore.log(`萬千劍意朝${b.name}匯聚而去——下一擊會非常重！`, 'boss'); }
     },
-    st: (b) => b.focus ? '⚔ 劍意凝聚！（下一擊 ×1.6）' : '⚔ 劍意反震（物理）',
+    st: (b) => b.focus ? '⚔ 劍意凝聚！' : '⚔ 劍意護身',
   },
   meteor: {
     name: '流星墜雨',
-    tip: '每回合結束時降下流星雨灼傷全隊，被定身的那回合不會降。蓄力重擊讓一名沒防禦的隊員下回合不能動。',
+    tip: '隕星天狗每回合結束時會降下流星雨，傷到全隊。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
       if (stunned) { Explore.log(`${b.name}被定住了，天上的流星停在半空中。`, 'good'); return; }
       C3M.burn(b, 0.3, `流星雨落下，綜合體力 -%n。`);
     },
     heavy: (b, r) => C3M.charm(b, r, '星火燒到%s身上，燒得眼冒金星，動彈不得！'),
-    st: () => '☄ 流星雨（定身可停）',
+    st: () => '☄ 流星雨',
   },
   warcry: {
     name: '戰鼓催魂',
-    tip: '戰鼓每回合加一層，越打越兇、越難傷。被定身時鼓點一亂，層數減半；被剋制亡者的技能打中，震散兩層。',
+    tip: '破陣鬼將的戰鼓每回合都會多響一聲，鼓聲越多，它的攻擊和防禦就越強。',
     hit: (b, dmg, o) => {
       const d = b.drum || 0;
       if (o.holy && d > 0) { b.drum = Math.max(0, d - 2); Explore.log(`鼓面被震破了一角——戰鼓少了兩層！（${b.drum} 層）`, 'good'); }
@@ -171,7 +171,7 @@ Object.assign(BOSS_MECH, {
   },
   nirvana: {
     name: '九霄涅槃',
-    tip: '單數回合物理難傷、雙數回合術法難傷（「破招」好一些；劍氣不受影響）。體力第一次快見底時浴火重生，回復一大截體力；那回合被定身就能打斷。',
+    tip: '九霄鸞鳥會在日相和月相之間輪流轉換，兩種狀態要用不同方式克制。體力快耗盡時，牠會浴火重生一次。',
     hit: (b, dmg, o, brk) => {
       if (o.qi) return dmg;
       const day = b.round % 2 === 1;
@@ -186,11 +186,11 @@ Object.assign(BOSS_MECH, {
       b.hp = Math.min(b.hpMax, b.hp + n); Explore.floatEnemy('+' + n, '#ffb040');
       Explore.log(`${b.name}全身燃起烈火——浴火重生了！（體力 +${n}）`, 'boss');
     },
-    st: (b) => `${b.round % 2 === 1 ? '☀ 物理難傷' : '🌙 術法難傷'}${b.reborn ? '' : '・🔥 尚未涅槃'}`,
+    st: (b) => `${b.round % 2 === 1 ? '☀ 日相' : '🌙 月相'}${b.reborn ? '' : '・🔥 尚未涅槃'}`,
   },
   pressure: {
     name: '深淵潮壓',
-    tip: '潮壓每回合加一層：古鯨越打越兇，全隊也跟著流失體力。被定身時潮壓退一半。古鯨皮厚，物理比較難傷。',
+    tip: '沉淵古鯨的潮壓每回合都會增加，古鯨會越打越強，全隊也會一直損失體力。古鯨的皮很厚，刀劍拳腳不容易打傷牠。',
     hit: (b, dmg, o, brk) => (!o.mag && !o.qi) ? dmg * (brk ? 0.85 : 0.75) : dmg,
     atkMul: (b) => 1 + 0.08 * (b.press || 0),
     end: (b, stunned) => {
@@ -204,7 +204,7 @@ Object.assign(BOSS_MECH, {
   },
   voidmirror: {
     name: '無相映照',
-    tip: '鏡主和身邊的影子都有鏡壁，群體攻擊無效。它會記住每回合最痛的一擊，下一回合結束時照回給隊伍；那回合被定身就照不回來。蓄力重擊讓一名沒防禦的隊員看見「沒有選擇的自己」，下回合不能動。',
+    tip: '無相鏡主和身邊的影子都有鏡壁，群體攻擊對它們沒有作用。鏡主會記住每回合受到最重的一擊，之後反彈到隊伍身上。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     hit: (b, dmg) => { b.maxHit = Math.max(b.maxHit || 0, Math.round(dmg)); return dmg; },
     end: (b, stunned) => {
       const r = Explore.run;
@@ -215,11 +215,11 @@ Object.assign(BOSS_MECH, {
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },
     heavy: (b, r) => C3M.charm(b, r, '鏡中映出了「沒有選擇的%s」，看得人愣在原地！'),
-    st: (b) => b.stored ? `🪞 映著 ${b.stored} 點（下回合照回四成）` : '🪞 無相',
+    st: (b) => b.stored ? `🪞 映著 ${b.stored} 點` : '🪞 無相',
   },
   bell: {
     name: '無始鐘鳴',
-    tip: '每三回合鐘響一次：罩上一層會吸收傷害的「鐘罩」，攻擊也更高（越響越強）。破防技能一擊就能震碎鐘罩；那回合被定身，鐘就不響。蓄力重擊打完還會再震全隊一次。',
+    tip: '無始鐘靈每隔幾回合會敲一次鐘，罩上一層能吸收傷害的鐘罩，攻擊力也會跟著提高。蓄力後的重擊打完，還會再震傷全隊一次。',
     hit: (b, dmg, o) => {
       if (!b.shield) return dmg;
       if (o.broken) { b.shield = 0; Explore.log(`噹——鐘罩被一擊震碎了！`, 'good'); return dmg; }

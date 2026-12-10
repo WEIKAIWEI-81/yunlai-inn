@@ -480,10 +480,10 @@ const Explore = {
     Explore.mon(spec.id, 'start');
     const ad = r.battle.adds;
     Explore.log(d.arena ? `【踢館・比武】${d.name}擺開了架勢！` : d.boss ? `【頭目戰】${d.name} 出現了！${ad.length ? `身邊還跟著${ad.map(a => a.name).join('、')}！` : ''}` : `與${r.battle.name}（Lv ${L}）${ad.length ? `等 ${ad.length + 1} 隻妖物` : ''}交戰！`, d.boss ? 'boss' : 'fight');
-    if (d.boss && ad.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理小兵，直取頭目！' : `大家會先收拾小兵——小兵都倒下後，頭目孤立無援，受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%。（「猛攻」會直取頭目）`, 'dim');
+    if (d.boss && ad.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理小兵，直取頭目！' : '大家先收拾頭目身邊的小兵。', 'dim');
     if (d.boss) Explore.shake = 0.5;
     if (r.battle.mech) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
-    { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上映著鏡光：群體攻擊對牠無效，只能用單體攻擊一個一個打。`, 'boss'); }   // v16
+    { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上有鏡壁，群體攻擊沒有作用。`, 'boss'); }   // v16
     if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${BOSS_POTIONS} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
     Explore.passiveAuras(r.battle);
@@ -650,7 +650,7 @@ const Explore = {
         }
         const note = holy && b.mech === 'regen' && dmg != null && dmg >= 0 ? `，${b.name}的屍氣被壓住了` : '';
         const wn = wall.length ? `${wall.join('、')}身上的鏡壁把招式原封不動地彈開` : '';
-        if (!parts.length) Explore.log(`${name}使出「${s.name}」——可是${wn}，群體攻擊完全無效！（換單體攻擊）`, 'dim');
+        if (!parts.length) Explore.log(`${name}使出「${s.name}」——可是${wn}，群體攻擊完全無效！`, 'dim');
         else Explore.log(`${name}使出「${s.name}」！${adds.length ? `${wall.length ? '' : '所有敵人都被打中——'}${parts.join('、')}` : conv > 1 ? `萬劍歸於一處，造成 ${parts[0]}` : `造成 ${parts[0]}`} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}${wn ? `；${wn}` : ''}！`, 'skill');
         for (const a of adds) if (a.hp <= 0) { Explore.addDown(a); info.ko = true; }
         if (b.hp <= 0) info.ko = true;
@@ -778,7 +778,7 @@ const Explore = {
     b.round++;
     if (typeof Qi !== 'undefined' && Qi.regen && Explore.qiAdd) for (const id of r.party) { const q = Qi.regen(id); if (q) Explore.qiAdd(id, q, r); }   // 飾品：每回合回氣
     for (const x of [b, ...(b.adds || [])]) if (x.shattered && x.hp > 0 && b.round === x.shattered + 1) Explore.log(`${x.name}身上的碎鏡又慢慢拼了回去——鏡壁恢復了。`, 'dim');   // v16
-    if (b.mech === 'tide' && b.round % 2 === 0) Explore.log(Explore.tideHigh(b) ? `潮水漲了上來——${b.name}身前築起水幕，刀劍難傷！` : `潮水退去——${b.name}周身升起霞霧，術法難傷！`, 'boss');
+    if (b.mech === 'tide' && b.round % 2 === 0) Explore.log(Explore.tideHigh(b) ? `潮水漲了上來，${b.name}身前升起一道水幕！` : `潮水退了下去，${b.name}身邊升起一片霞霧！`, 'boss');
     if (b.round > 30) {
       Explore.log(r.arena ? '纏鬥了三十回合，雙方仍分不出高下……' : '雙方纏鬥了許久，你們找到空隙撤了出來。', 'dim');
       r.battle = null;
@@ -823,17 +823,17 @@ const Explore = {
   bossTipHTML(id) {
     const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
     if (!m) return '';
-    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS} 次藥品；蓄力後的重擊非常痛，記得帶能定身或護體的夥伴。</small></div>${Explore.tacticHTML()}`;
+    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS} 次藥品。</small></div>${Explore.tacticHTML()}`;
   },
   tideHigh(b) { return Math.floor((b.round || 0) / 2) % 2 === 0; },
   mechStatus(b) {
     const m = b.mech && (b.d.mechInfo || BOSS_MECH[b.mech]);
     if (!m && b.potLeft == null) return '';
     let st = '';
-    if (b.mech === 'armor') st = b.broken ? '甲殼已碎！' : '甲殼完好（物理難傷）';
+    if (b.mech === 'armor') st = b.broken ? '甲殼已碎！' : '甲殼完好';
     if (b.mech === 'plate') st = b.broken ? '銅甲已拆！' : '銅甲完好';
     if (b.mech === 'enrage') st = `攻擊 +${b.rage * 12}%`;
-    if (b.mech === 'tide') st = Explore.tideHigh(b) ? '🌊 漲潮・水幕（物理難傷）' : '🌫 退潮・霞霧（術法難傷）';
+    if (b.mech === 'tide') st = Explore.tideHigh(b) ? '🌊 漲潮・水幕' : '🌫 退潮・霞霧';
     if (m && m.st) st = m.st(b);
     return `<div class="sub boss-mech">${m ? `<span class="chip">${m.name}</span> ${st}` : ''}${b.potLeft != null ? `<span class="pot-left">藥品還能用 ${b.potLeft} 次</span>` : ''}</div>`;
   },
