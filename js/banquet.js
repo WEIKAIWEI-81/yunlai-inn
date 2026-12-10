@@ -175,7 +175,7 @@ for (const b of BANQUETS) {
     if (p.bq) {
       const t = this.findTable(p.size);
       if (t && !this.queue.length) { this.seatParty(p, t); return true; }
-      p.state = 'queue'; this.queue.push(p); this.layoutQueue(); return true;
+      p.state = 'queue'; this.queue.push(p); this.layoutQueue(); this.trySeatQueue(); return true;
     }
     return tryDine.call(this, p);
   };

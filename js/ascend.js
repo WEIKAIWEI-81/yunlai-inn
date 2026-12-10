@@ -125,8 +125,8 @@ function drawInnUpstairs(g, opts) {
   const win = (wx) => {
     g.fillStyle = '#2a1a10'; g.fillRect(wx - 2, 6, 36, 26);
     g.fillStyle = sky; g.fillRect(wx, 8, 32, 22);
-    if (weather === 'rain') { g.fillStyle = '#7a8aa0'; g.fillRect(wx, 8, 32, 22); g.fillStyle = '#c0d0e0'; for (let i = 0; i < 6; i++) g.fillRect(wx + ((i * 5 + Math.floor(min * 2)) % 32), 8 + ((i * 7 + Math.floor(min * 3)) % 20), 1, 2); }
-    else if (weather === 'snow') { g.fillStyle = '#c8d0e0'; g.fillRect(wx, 8, 32, 22); g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(wx + ((i * 4 + Math.floor(min)) % 32), 8 + ((i * 6 + Math.floor(min * 1.5)) % 20), 1, 1); }
+    if (weather === 'rain') { g.fillStyle = '#7a8aa0'; g.fillRect(wx, 8, 32, 22); g.fillStyle = '#c0d0e0'; for (let i = 0; i < 6; i++) g.fillRect(wx + ((i * 5 + Math.floor(ANIM.t * 10)) % 32), 8 + ((i * 7 + Math.floor(ANIM.t * 16)) % 20), 1, 2); }
+    else if (weather === 'snow') { g.fillStyle = '#c8d0e0'; g.fillRect(wx, 8, 32, 22); g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(wx + ((i * 4 + Math.floor(ANIM.t * 2)) % 32), 8 + ((i * 6 + Math.floor(ANIM.t * 4)) % 20), 1, 1); }
     else if (night) { g.fillStyle = '#f8f0c0'; g.fillRect(wx + 24, 11, 3, 3); g.fillStyle = '#d8d8f0'; g.fillRect(wx + 6, 12, 1, 1); g.fillRect(wx + 15, 10, 1, 1); }
     else { g.fillStyle = season === 0 ? '#f0b0c0' : season === 2 ? '#e0a040' : season === 3 ? '#f0f0f0' : '#70b060'; g.fillRect(wx + 1, 24, 10, 6); g.fillRect(wx + 20, 26, 11, 4); }
     if (xian) {   // 雲海

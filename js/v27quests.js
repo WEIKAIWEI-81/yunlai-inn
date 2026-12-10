@@ -76,7 +76,7 @@ const MQTask = {
     const t = MQTask.cur(id), s = MQTask.st(id), need = MQTask.need(t);
     if (s.c >= need) return;
     s.c = Math.min(need, s.c + n);
-    if (s.c >= need && typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') UI.toast(`✦ ${State.name(id)}的專屬支線：事情辦妥了，夜裡找${State.name(id)}聊聊`, 'good');
+    if (s.c >= need && typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') { if (typeof Note42 !== 'undefined') Note42.mateTask(id, MATE_QUESTS[id] ? MATE_QUESTS[id].title : ''); else UI.toast(`✦ ${State.name(id)}的專屬支線：事情辦妥了，夜裡找${State.name(id)}聊聊`, 'good'); }
   },
   each(type, fn) { if (!G) return; for (const id in MQ27_TASKS) { if (!MQTask.live(id)) continue; const t = MQTask.cur(id); if (t.type === type || (type === 'fight' && (t.type === 'hunt' || t.type === 'area'))) fn(id, t); } },
   // 夜探打贏一場

@@ -494,7 +494,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     E.openMates = function () {
       const m0 = UI.modal;
       UI.modal = function (html) {
-        const a = [].slice.call(arguments), mk = '<div class="p33-row"><span class="p33-k">藥品</span>';
+        const a = [].slice.call(arguments), mk = '<details class="p33-set"';   // v42：放在隊伍下面、出發設定上面
         if (typeof html === 'string' && html.includes(mk)) a[0] = html.replace(mk, Dish39.rowHTML() + mk);
         return m0.apply(UI, a);
       };
@@ -503,7 +503,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   }
   if (typeof P33 !== 'undefined' && P33.sumText) {
     const st0 = P33.sumText;
-    P33.sumText = function () { const s = st0.apply(this, arguments), rid = E.sel && E.sel.dish39; return rid ? `${s}・帶『${Dish39.name(rid)}』` : s; };
+    P33.sumText = function () { return st0.apply(this, arguments); };   // v42：隨身菜已經單獨一條，摘要不再重複
   }
   // 打烊時聽到的傳聞
   if (UI.showSummary) {

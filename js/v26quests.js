@@ -382,7 +382,7 @@ const Ens = {
       const s = Ens.step(k); if (!s || !s.field || Ens.done(k) || !Ens.all(k)) continue;
       if (r.areaId === s.field.area && ENSEMBLES[k].cast.filter(id => r.party.includes(id)).length >= Math.min(ENSEMBLES[k].cast.length, Ens.partyMax()) && !Ens.st(k).field) {
         Ens.st(k).field = true;
-        if (typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') UI.toast(`✦ 共同支線「${ENSEMBLES[k].name}」：今晚的事，回去之後找他們聊聊`, 'good');
+        if (typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') { if (typeof Note42 !== 'undefined') Note42.ensTalk(ENSEMBLES[k].name); else UI.toast(`✦ 共同支線「${ENSEMBLES[k].name}」：今晚的事，回去之後找他們聊聊`, 'good'); }
       }
     }
   },
@@ -410,11 +410,11 @@ const Ens = {
     const tail = []; if (r.need) tail.push(`交出了 ${r.need}`); if (r.got.length) tail.push(r.got.join('、'));
     UI.dialog(r.lines.concat([['narr', `（${tail.join('；')}）`]]), () => {
       UI.renderTop();
-      if (!r.fin) { UI.toast(`✦ 共同支線「${e.name}」 ${Ens.n(k)}/${e.steps.length}`, 'good'); return after && after(); }
+      if (!r.fin) { if (typeof Note42 !== 'undefined') Note42.ens(e.name, Ens.n(k), e.steps.length); else UI.toast(`✦ 共同支線「${e.name}」 ${Ens.n(k)}/${e.steps.length}`, 'good'); return after && after(); }
       const fin = () => after && after();
       const names = e.cast.map(id => State.name(id)).join('、');
       if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'quest', title: '共同支線完成', name: e.name, sub: names, desc: `${names}之間有了默契：有兩位以上同隊時戰鬥能力 +6%，當天全員都上工時經營能力 +3%。${e.main ? '<br>這件事也改變了主線的走向。' : ''}`, icon: '✦' }, fin);
-      else { UI.toast(`✦ 共同支線「${e.name}」完成！`, 'good'); fin(); }
+      else { if (typeof Note42 !== 'undefined') Note42.ensDone(e.name); else UI.toast(`✦ 共同支線「${e.name}」完成！`, 'good'); fin(); }
     });
   },
   // 默契：這個人身上生效的倍率

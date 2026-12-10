@@ -363,6 +363,7 @@ const Game = {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     if (document.body.dataset.phase !== this.phase) document.body.dataset.phase = this.phase; // 給手機版面判斷目前階段
+    if (typeof ANIM !== 'undefined') ANIM.t += dt;   // v42：小動畫的現實時間
     try {
       if (this.phase === 'explore') {
         Explore.update(dt);

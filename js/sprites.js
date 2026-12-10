@@ -323,6 +323,10 @@ function miniTextWidth(text) {
 }
 
 // ---------------- 場景 ----------------
+// v42：畫面上的小動畫（走路、吃飯、灶火、雨雪、蒸氣）用現實時間計秒。
+//   原本跟著營業的遊戲時間跑，1 倍速就是每秒 6 分鐘，換格換得太快，看起來像在抖。
+const ANIM = { t: 0 };
+
 const SCENE = {
   W: 320, H: 180,
   door: { x: 30, y: 176 },
@@ -433,11 +437,11 @@ function drawInnBackground(g, opts) {
     if (weather === 'rain') {
       g.fillStyle = '#7a8aa0'; g.fillRect(wx, wy, 28, wh);
       g.fillStyle = '#c0d0e0';
-      for (let i = 0; i < 6; i++) { const rx = wx + ((i * 5 + Math.floor(min * 2)) % 28); const ry = wy + ((i * 7 + Math.floor(min * 3)) % (wh - 2)); g.fillRect(rx, ry, 1, 2); }
+      for (let i = 0; i < 6; i++) { const rx = wx + ((i * 5 + Math.floor(ANIM.t * 10)) % 28); const ry = wy + ((i * 7 + Math.floor(ANIM.t * 16)) % (wh - 2)); g.fillRect(rx, ry, 1, 2); }
     } else if (weather === 'snow') {
       g.fillStyle = '#c8d0e0'; g.fillRect(wx, wy, 28, wh);
       g.fillStyle = '#ffffff';
-      for (let i = 0; i < 7; i++) { const rx = wx + ((i * 4 + Math.floor(min)) % 28); const ry = wy + ((i * 6 + Math.floor(min * 1.5)) % (wh - 1)); g.fillRect(rx, ry, 1, 1); }
+      for (let i = 0; i < 7; i++) { const rx = wx + ((i * 4 + Math.floor(ANIM.t * 2)) % 28); const ry = wy + ((i * 6 + Math.floor(ANIM.t * 4)) % (wh - 1)); g.fillRect(rx, ry, 1, 1); }
     } else if (min > 17 * 60 + 30 || min < 6 * 60) {
       g.fillStyle = '#f8f0c0'; g.fillRect(wx + 20, wy + 3, 3, 3);
     } else {
@@ -560,7 +564,7 @@ function drawInnBackground(g, opts) {
     g.fillStyle = gold ? '#c88040' : '#4a4a4a'; g.fillRect(s.x - 5, s.y - 3, 12, 2);
     g.fillStyle = '#3a1a10'; g.fillRect(s.x - 4, s.y + 5, 10, 6); // 灶口
     if (stoveFire && stoveFire[i]) {
-      const f = Math.floor(min * 4) % 2;
+      const f = Math.floor(ANIM.t * 6 + i) % 2;
       g.fillStyle = '#f08020'; g.fillRect(s.x - 3, s.y + 7 - f, 8, 4 + f);
       g.fillStyle = '#f8d040'; g.fillRect(s.x - 1, s.y + 8, 4, 3);
     }

@@ -358,8 +358,10 @@ const Sim = {
 
   // 找位子坐，沒位子就排隊；連隊都排不下回傳 false
   tryDine(p) {
+    // v42：先讓排隊的人坐；剩下的空桌排隊的人都坐不下，才輪到剛進門的
+    if (this.queue.length) this.trySeatQueue();
     const t = this.findTable(p.size);
-    if (t && !this.queue.length) { this.seatParty(p, t); return true; }
+    if (t) { this.seatParty(p, t); return true; }
     if (this.queue.length < SCENE.queue.length) { p.state = 'queue'; this.queue.push(p); this.layoutQueue(); return true; }
     return false;
   },
@@ -645,7 +647,7 @@ const Sim = {
       const p = this.queue[i];
       const t = this.findTable(p.size);
       if (t) { this.queue.splice(i, 1); this.seatParty(p, t); this.layoutQueue(); return this.trySeatQueue(); }
-      break; // 先來先坐
+      // v42：排前面的人數多、坐不下時，後面坐得下的先坐（照排隊順序挑）
     }
   },
 
@@ -1139,10 +1141,10 @@ const Sim = {
       this.cooks.forEach(w => {
         if (!w.task || w.task.type !== 'cook') return;
         const s = SCENE.stoves[w.stove];
-        const ph = (min * 3) % 6;
+        const ph = Math.floor(ANIM.t * 5) % 6, sw = ANIM.t * 1.5;   // v42：蒸氣用現實時間
         g.fillStyle = 'rgba(255,255,255,0.6)';
-        g.fillRect(s.x - 2 + Math.round(Math.sin(min) * 2), s.y - 10 - ph, 2, 2);
-        g.fillRect(s.x + 3 + Math.round(Math.cos(min) * 2), s.y - 13 - ((ph + 3) % 6), 2, 2);
+        g.fillRect(s.x - 2 + Math.round(Math.sin(sw) * 2), s.y - 10 - ph, 2, 2);
+        g.fillRect(s.x + 3 + Math.round(Math.cos(sw) * 2), s.y - 13 - ((ph + 3) % 6), 2, 2);
         const pr = 1 - w.task.left / w.task.total;
         g.fillStyle = '#1a1010'; g.fillRect(w.x - 7, w.y - 24, 14, 3);
         g.fillStyle = w.task.order.spec ? '#80e070' : '#f0c040'; g.fillRect(w.x - 6, w.y - 23, Math.round(12 * pr), 1);
@@ -1153,7 +1155,7 @@ const Sim = {
         if ((w.x >= F2) !== v2) return;
         if (w.task && w.task.type === 'clean' && !w.path.length) {
           g.fillStyle = '#ffffff';
-          if (Math.floor(min * 4) % 2) g.fillRect(w.x + 5, w.y - 10, 1, 1); else g.fillRect(w.x - 6, w.y - 12, 1, 1);
+          if (Math.floor(ANIM.t * 4) % 2) g.fillRect(w.x + 5, w.y - 10, 1, 1); else g.fillRect(w.x - 6, w.y - 12, 1, 1);
         }
       });
     }
@@ -1187,10 +1189,13 @@ const Sim = {
   drawEntity(g, e, min) {
     if (e.alpha != null && e.alpha <= 0) return;
     const spr = getCharSprite(e.look);
-    const walking = e.moving && Math.floor(e.phase * 2) % 2 === 1;
+    // v42：走路換腳、吃飯點頭用現實時間（每個人錯開一點），倍速時腳步稍快，不再一秒換十幾次
+    const off = e.phase0 != null ? e.phase0 : (e.phase0 = Math.random() * 10);
+    const step = Math.floor((ANIM.t + off) * ((this.speed || 1) >= 2 ? 6 : 4)) % 2;
+    const walking = e.moving && step === 1;
     const img = walking ? spr.walk : spr.idle;
-    let bob = e.moving ? (Math.floor(e.phase * 2) % 2) : 0;
-    if (e.party && e.party.state === 'eating') bob = Math.floor((min + e.phase) * 1.5) % 2;
+    let bob = e.moving ? step : 0;
+    if (e.party && e.party.state === 'eating') bob = Math.floor((ANIM.t + off) * 1.4) % 2;
     if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
     // 影子
     g.fillStyle = 'rgba(0,0,0,0.25)';

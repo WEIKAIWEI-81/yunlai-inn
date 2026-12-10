@@ -246,8 +246,10 @@ const Bag39 = {
     const S = Explore.sel || {};
     if (S.dish39 && !Dish39.canCook(S.dish39)) S.dish39 = null;
     const rid = S.dish39;
-    const inner = rid ? `${Bag39.dishImg(rid, 20)}<span>${Dish39.name(rid)}</span>${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}` : '<span>不帶</span>';
-    return `<div class="p33-row"><span class="p33-k">隨身菜</span><span class="p33-v"><button class="fchip b39-row ${rid ? 'on' : ''}" data-act="dish39pick">${inner} ▾</button></span></div>`;
+    // v42：從「出發設定」裡拿出來，放在隊伍下面，單獨一條
+    const v = rid ? `${Bag39.dishImg(rid, 28)}<span class="b42d-n"><b>${Dish39.name(rid)}</b><span class="b42d-st">${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}</span></span>`
+      : '<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑一道帶在身上</small></span>';
+    return `<button class="b42d ${rid ? 'on' : ''}" data-act="dish39pick"><span class="b42d-k">🍲<i>隨身菜</i></span>${v}<span class="b42d-go">${rid ? '換一道' : '挑選'} ▸</span></button>`;
   },
   // ---------- 頭目出現：說明縮短 ----------
   bossTip(id) {

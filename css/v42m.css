@@ -1,0 +1,86 @@
+/* ============================================================
+   v42：手機的安全區與捲動
+   ・iPhone 的瀏海、動態島、底部橫條：從主畫面開啟（全螢幕）時，畫面會延伸到狀態列底下；
+     橫拿時左右兩邊也會被擋住。所有貼邊的東西都讓出 safe-area 的距離。
+   ・往上捲的時候，內容不會從狀態列（時間、動態島）底下透出來。
+   ・整頁不會被拉出彈跳，也不會往下拉就重新整理；彈出視窗裡捲到底不會帶著後面的頁面一起捲。
+   ・測試時可以覆寫 --sa-t／--sa-r／--sa-b／--sa-l 來模擬各種機型。
+   ============================================================ */
+:root {
+  --sa-t: env(safe-area-inset-top, 0px);
+  --sa-r: env(safe-area-inset-right, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px);
+}
+html, body { overscroll-behavior-y: none; }
+html { touch-action: manipulation; }
+
+/* ---------- 整個版面讓出安全區 ---------- */
+#app { padding: max(8px, var(--sa-t)) max(10px, var(--sa-r)) max(10px, var(--sa-b)) max(10px, var(--sa-l)); }
+/* 狀態列那一條：內容捲上去時蓋住，不從時間、動態島底下透出來 */
+body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: var(--sa-t); background: var(--bg); z-index: 25; pointer-events: none; }
+
+/* ---------- 彈出視窗 ---------- */
+.modal-back { padding: max(12px, var(--sa-t)) max(12px, var(--sa-r)) max(12px, var(--sa-b)) max(12px, var(--sa-l)); overscroll-behavior: contain; }
+.modal-box { max-height: calc(100vh - max(12px, var(--sa-t)) - max(12px, var(--sa-b))); }
+@supports (height: 100dvh) { .modal-box { max-height: calc(100dvh - max(12px, var(--sa-t)) - max(12px, var(--sa-b))); } }
+.modal-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ---------- 對話框、提示、卡片 ---------- */
+#dialog { padding: 0 max(12px, var(--sa-r)) calc(14px + var(--sa-b)) max(12px, var(--sa-l)); }
+#toasts { top: calc(70px + var(--sa-t)); }
+.qn42 { bottom: calc(96px + var(--sa-b)); }
+.tb-bgm.float { top: calc(10px + var(--sa-t)); right: calc(10px + var(--sa-r)); }
+#fanfare { padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l); }
+#fanfare .ff-card { width: min(420px, calc(100vw - 28px - var(--sa-l) - var(--sa-r))); }
+
+/* ---------- 標題、結局：內容比畫面長時從頭捲得到 ---------- */
+/* 從狀態列下面開始，捲動時字不會跑到時間、動態島底下（背景圖是 fixed，照樣鋪滿整個螢幕） */
+.title-screen { top: var(--sa-t); align-items: flex-start; padding: 10px var(--sa-r) calc(var(--sa-b) + 10px) var(--sa-l); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.title-screen > .title-box { margin-top: auto; margin-bottom: auto; }
+
+/* ---------- 可以捲的清單：捲到底不帶動後面 ---------- */
+#feed, .journal, .ih-list, .duel-dishes, .duel-chefs, .d39-list, .b39-grid, .arena-pick .ar-list, #stage-wrap > #feed.open { overscroll-behavior: contain; }
+
+/* ---------- 觸控：按鈕、分頁不會被長按選到字、跳出存圖選單 ---------- */
+@media (pointer: coarse) {
+  button, .btn, .tab, [data-act] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img.pt, img.pxicon, img.ii, canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+
+/* ---------- 直向（平板、手機）：單欄 ---------- */
+@media (max-width: 960px) and (min-height: 541px), (max-width: 960px) and (orientation: portrait) {
+  #app { padding: max(6px, var(--sa-t)) max(6px, var(--sa-r)) max(10px, var(--sa-b)) max(6px, var(--sa-l)); }
+  body[data-phase="explore"] #stage-wrap, body[data-phase="business"] #stage-wrap { top: calc(6px + var(--sa-t)); }
+  /* 手機版把紀錄疊進遊戲畫面時（ops-m）原本改成 relative，畫面就不會固定在上方；sticky 一樣能讓裡面的紀錄對齊 */
+  body.ops-m[data-phase="explore"] #stage-wrap, body.ops-m[data-phase="business"] #stage-wrap { position: sticky; }
+  .tabs { top: var(--sa-t); }
+  #panel .actions { padding-bottom: calc(8px + var(--sa-b)); }
+}
+
+/* ---------- 手機 ---------- */
+@media (max-width: 760px) {
+  #app { padding: max(2px, var(--sa-t)) max(2px, var(--sa-r)) max(8px, var(--sa-b)) max(2px, var(--sa-l)); }
+  body[data-phase="explore"] #stage-wrap, body[data-phase="business"] #stage-wrap { top: calc(4px + var(--sa-t)); }
+  .modal-back { padding: max(6px, var(--sa-t)) max(6px, var(--sa-r)) max(6px, var(--sa-b)) max(6px, var(--sa-l)); }
+  .modal-box { max-height: calc(100vh - max(6px, var(--sa-t)) - max(6px, var(--sa-b))); }
+  @supports (height: 100dvh) { .modal-box { max-height: calc(100dvh - max(6px, var(--sa-t)) - max(6px, var(--sa-b))); } }
+  #dialog { padding: 0 max(4px, var(--sa-r)) calc(6px + var(--sa-b)) max(4px, var(--sa-l)); }
+  #toasts { top: calc(8px + var(--sa-t)); width: calc(100% - 16px - var(--sa-l) - var(--sa-r)); }
+}
+@media (max-width: 700px) {
+  .qn42 { bottom: calc(76px + var(--sa-b)); }
+}
+
+/* ---------- 手機橫拿：左右是瀏海／動態島 ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  #app { padding: max(2px, var(--sa-t)) max(6px, var(--sa-r)) max(4px, var(--sa-b)) max(6px, var(--sa-l)); }
+  .modal-back { padding: max(4px, var(--sa-t)) max(4px, var(--sa-r)) max(4px, var(--sa-b)) max(4px, var(--sa-l)); }
+  .modal-box { max-height: calc(100vh - max(4px, var(--sa-t)) - max(4px, var(--sa-b))); }
+  @supports (height: 100dvh) { .modal-box { max-height: calc(100dvh - max(4px, var(--sa-t)) - max(4px, var(--sa-b))); } }
+  #dialog { padding: 0 max(8px, var(--sa-r)) max(6px, var(--sa-b)) max(8px, var(--sa-l)); }
+}
+
+/* 全螢幕按鈕、加入主畫面的提示（v29ios 用 env() 寫在頁面裡，這裡統一改用上面的變數） */
+body .fs29-btn { right: max(6px, var(--sa-r)); bottom: calc(6px + var(--sa-b)); }
+body .fs29-tip { left: max(8px, var(--sa-l)); right: max(8px, var(--sa-r)); bottom: calc(8px + var(--sa-b)); }
