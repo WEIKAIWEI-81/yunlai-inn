@@ -317,7 +317,7 @@ QUESTS.push({
   started: () => (typeof Heaven === 'undefined' || Heaven.n() >= 3) && ((G.dungeon.reach || {}).xia || 0) >= 3,
   result: () => G.companions.guqu ? '加入' : null,
   steps: [
-    { text: '打倒「瑤闕」深層的九霄鸞鳥', done: () => Story.boss('luanbird') || !!G.companions.guqu, hint: '三周目：夜間祕境「流霞仙島」最深處（要先打倒流霞蛟王）' },
+    { text: '打倒「瑤闕」深層的九霄鸞鳥', done: () => Story.boss('luanbird') || !!G.companions.guqu, hint: '三周目：夜間祕境「流霞仙島」第 6 層「瑤闕正殿」' },
     { text: '等待樂師上門', done: () => Legends.visiting('guqu') || !!G.companions.guqu, hint: '打倒鸞鳥的隔天早上；客棧要有空房' },
     { text: '邀請顧曲加入', done: () => !!G.companions.guqu, hint: '晚上找他交談；客棧要升到第四級「大客棧」' },
   ],

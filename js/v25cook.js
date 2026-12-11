@@ -105,7 +105,7 @@ const Kitchen = {
       if (dm.feat) L.push(`還聽說，這回的主題食材是${INGREDIENTS[dm.feat].name}。`);
       if (!dm.side.length && !dm.taboo && !dm.feat) lv = 2;
     } else lv = 2;
-    if (lv >= 2) L.push(`${ch.name}那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
+    if (lv >= 2) L.push(`${ch.name}那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, dm.want ? `主審想吃的，開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。` : `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
     G.duelIntel[m] = lv;
     return L;
   },
@@ -119,7 +119,7 @@ const Kitchen = {
     for (const s of dm.side) bits.push(`${DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
     if (dm.taboo) bits.push(`🚫 主審忌口「${dm.taboo}」`);
     if (dm.feat) bits.push(`🥇 主題食材 <b>${INGREDIENTS[dm.feat].name}</b>`);
-    if (lv >= 2) bits.push(`主審想吃 <b>${dm.cat}</b>・${dm.tags.map(t => UI.tagChip(t)).join('')}`, `對手的招牌菜：第 ${dm.sig + 1} 道・弱項：第 ${dm.weak + 1} 道`);
+    if (lv >= 2) bits.push(`主審想吃 <b>${dm.want ? dm.want.join('、') : dm.cat}</b>・${dm.tags.map(t => UI.tagChip(t)).join('')}`, `對手的招牌菜：第 ${dm.sig + 1} 道・弱項：第 ${dm.weak + 1} 道`);
     return `<div class="duel-intel">🍳 料理踢館的情報（${lv >= 2 ? '打聽清楚了' : '還能再打聽'}）：${bits.map(b => `<span>${b}</span>`).join('')}</div>`;
   },
   // 行商帶的臨場道具

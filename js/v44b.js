@@ -325,10 +325,11 @@
 
   // ---------- 菜譜：過濾和排序 ----------
   //  ・第一列是「顯示哪些」：全部、可做、時令、拿手
-  //  ・第二列三個下拉選單：菜系、種類、排序；旁邊的箭頭切換由低到高或由高到低
+  //  ・第二列三個選單：菜系、種類、排序（自己畫的，不用瀏覽器的下拉選單）；旁邊的箭頭切換由低到高或由高到低
   //  ・三種條件一起算
   const Mf44 = {
     st: { show: '', cu: '', cat: '', sort: 'tier', dir: 1 },
+    open: '',          // 現在打開的是哪一個選單（cu｜cat｜sort）
     SORTS: [['tier', '品級'], ['price', '價格'], ['diff', '難度'], ['mastery', '熟練度'], ['n', '可做份數']],
     likes() { return [...SEASON_LIKES[State.season()], ...(State.festival() ? State.festival().likes : [])]; },
     val(id, k) {
@@ -355,17 +356,22 @@
       const S = Mf44.st, all = Object.keys(G.recipes).filter(id => RECIPE[id]), likes = Mf44.likes();
       const cntS = (v) => all.filter(id => Mf44.okShow(id, v, likes)).length;
       const chip = (v, label, n) => `<button class="fchip ${S.show === v ? 'on' : ''}" data-act="mf44" data-k="show" data-v="${v}">${label}${n != null ? `<small>${n}</small>` : ''}</button>`;
-      const opt = (v, label, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${label}</option>`;
       const cus = CUISINE_ORDER.filter(k => all.some(id => RECIPE[id].cuisine === k));
       const cats = DISH_CATS.filter(c => all.some(id => RECIPE[id].cat === c));
       if (S.cu && !cus.includes(S.cu)) S.cu = '';
       if (S.cat && !cats.includes(S.cat)) S.cat = '';
+      // 自己畫的選單：一顆按鈕寫著現在選的，點了在下面展開清單
+      const dd = (k, label, opts) => {
+        const cur = opts.find(o => o[0] === S[k]) || opts[0], on = Mf44.open === k;
+        const menu = on ? `<div class="mf44-menu" role="listbox">${opts.map(([v, name, n]) => `<button class="mf44-opt ${v === S[k] ? 'on' : ''}" role="option" data-act="mf44" data-k="${k}" data-v="${v}">${name}${n != null ? `<small>${n}</small>` : ''}</button>`).join('')}</div>` : '';
+        return `<span class="mf44-dd ${on ? 'open' : ''}"><span class="mf44-lab">${label}</span><button class="mf44-pick ${S[k] && k !== 'sort' ? 'set' : ''}" data-act="mf44" data-k="open" data-v="${k}" aria-expanded="${on}">${cur[1]}<i></i></button>${menu}</span>`;
+      };
       return `<div class="mf44">
         <div class="mf44-row">${chip('', '全部', all.length)}${chip('can', '可做', cntS('can'))}${chip('season', '時令', cntS('season'))}${chip('spec', '拿手', cntS('spec'))}</div>
         <div class="mf44-row sel">
-          <label>菜系<select data-mf44="cu">${opt('', '全部', S.cu)}${cus.map(k => opt(k, `${k}（${all.filter(id => RECIPE[id].cuisine === k).length}）`, S.cu)).join('')}</select></label>
-          <label>種類<select data-mf44="cat">${opt('', '全部', S.cat)}${cats.map(c => opt(c, `${c}（${all.filter(id => RECIPE[id].cat === c).length}）`, S.cat)).join('')}</select></label>
-          <label>排序<select data-mf44="sort">${Mf44.SORTS.map(([k, n]) => opt(k, n, S.sort)).join('')}</select></label>
+          ${dd('cu', '菜系', [['', '全部', all.length], ...cus.map(k => [k, k, all.filter(id => RECIPE[id].cuisine === k).length])])}
+          ${dd('cat', '種類', [['', '全部', all.length], ...cats.map(c => [c, c, all.filter(id => RECIPE[id].cat === c).length])])}
+          ${dd('sort', '排序', Mf44.SORTS.map(([k, n]) => [k, n, null]))}
           <button class="mf44-dir ${S.dir < 0 ? 'desc' : ''}" data-act="mf44" data-k="dir" title="${S.dir < 0 ? '由高到低' : '由低到高'}" aria-label="${S.dir < 0 ? '由高到低' : '由低到高'}"><i></i></button>
         </div>
       </div>`;
@@ -381,8 +387,12 @@
     },
     set(k, v) {
       const S = Mf44.st;
-      if (k === 'dir') S.dir = -S.dir; else S[k] = v || '';
-      if (k === 'sort') S.dir = (v === 'tier' || v === 'diff') ? 1 : -1;   // 品級、難度先看低的；價格、熟練度、份數先看高的
+      if (k === 'open') Mf44.open = Mf44.open === v ? '' : v;
+      else {
+        if (k === 'dir') S.dir = -S.dir; else S[k] = v || '';
+        if (k === 'sort') S.dir = (v === 'tier' || v === 'diff') ? 1 : -1;   // 品級、難度先看低的；價格、熟練度、份數先看高的
+        Mf44.open = '';
+      }
       if (typeof UI !== 'undefined' && UI.renderTabBody) UI.renderTabBody();
     },
   };
@@ -428,7 +438,8 @@
       UI.tabMenu = function () { UI.cuFilter = ''; const html = tm0.apply(this, arguments); try { return Mf44.wrap(html); } catch (e) { return html; } };
       const act0 = UI.act;
       if (act0) UI.act = function (a, ds) { if (a === 'mf44') return Mf44.set(ds.k, ds.v); return act0.apply(this, arguments); };
-      document.addEventListener('change', (e) => { const el = e.target; if (el && el.dataset && el.dataset.mf44) Mf44.set(el.dataset.mf44, el.value); });
+      // 點到選單外面就收起來
+      document.addEventListener('click', (e) => { if (!Mf44.open || (e.target.closest && e.target.closest('.mf44-dd'))) return; Mf44.open = ''; if (document.querySelector('.mf44-menu') && UI.renderTabBody) UI.renderTabBody(); });
     }
     if (typeof UI !== 'undefined' && UI.renderTabBody) {
       const tb0 = UI.renderTabBody;

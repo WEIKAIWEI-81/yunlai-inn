@@ -69,12 +69,26 @@ body.ops-m #ops-strip { position: static; max-width: none; margin: 0; padding: 3
 .mf44 { margin: 2px 0 8px; }
 .mf44-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
 .mf44-row.sel { gap: 4px 10px; }
-.mf44-row label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink2, #6a5a48); }
-.mf44-row select { font: inherit; font-size: 12px; padding: 2px 4px; color: var(--ink, #2a2018); background: #fffaea; border: 2px solid var(--paper3, #c9b68a); border-radius: 0; max-width: 108px; }
+/* 自己畫的選單（菜系、種類、排序） */
+.mf44-dd { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.mf44-lab { font-size: 12px; color: var(--ink2, #6a5a48); }
+.mf44-pick { font: inherit; font-size: 12px; padding: 1px 6px; min-width: 64px; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--ink, #2a2018); background: #fffaea; border: 2px solid var(--paper3, #c9b68a); cursor: pointer; }
+.mf44-pick:hover, .mf44-dd.open .mf44-pick { border-color: var(--ink2, #6a5a48); }
+.mf44-pick.set { background: var(--ink, #2a2018); color: var(--paper, #f4e8c8); border-color: var(--ink, #2a2018); }
+.mf44-pick i { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid currentColor; opacity: .75; }
+.mf44-dd.open .mf44-pick i { transform: rotate(180deg); }
+.mf44-menu { position: absolute; top: calc(100% + 2px); left: 0; z-index: 40; min-width: 100%; max-height: 264px; overflow-y: auto; display: flex; flex-direction: column; background: #fffaea; border: 2px solid var(--ink2, #6a5a48); box-shadow: 3px 3px 0 rgba(40, 28, 16, .28); }
+.mf44-dd:last-of-type .mf44-menu { left: auto; right: 0; }
+.mf44-opt { font: inherit; font-size: 12px; padding: 3px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; text-align: left; color: var(--ink, #2a2018); background: transparent; border: 0; border-bottom: 1px dashed var(--paper3, #c9b68a); cursor: pointer; }
+.mf44-opt:last-child { border-bottom: 0; }
+.mf44-opt:hover { background: #f1e3bd; }
+.mf44-opt.on { background: var(--ink, #2a2018); color: var(--paper, #f4e8c8); }
+.mf44-opt small { font-size: 10.5px; color: var(--ink2, #6a5a48); }
+.mf44-opt.on small { color: var(--paper3, #c9b68a); }
 .mf44-dir { width: 26px; height: 24px; padding: 0; background: #fffaea; border: 2px solid var(--paper3, #c9b68a); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .mf44-dir i { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid #5a4a38; }
 .mf44-dir.desc i { transform: rotate(180deg); }
-@media (max-width: 760px) { .mf44-row select { padding: 4px 4px; } .mf44-dir { height: 28px; } }
+@media (max-width: 760px) { .mf44-pick { padding: 4px 6px; } .mf44-opt { padding: 6px 10px; } .mf44-dir { height: 28px; } }
 
 /* ---------- v45：切換看客棧的五個地方 ---------- */
 #floorBtn { display: none !important; }

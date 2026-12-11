@@ -1,0 +1,98 @@
+/* v46 料理踢館：排菜畫面（三道菜各三格）＋選單 */
+.dp46 .duel-theme { margin: 6px 0 4px; }
+.dp46 .duel-theme small { display: block; color: var(--ink2); }
+
+/* 副審、忌口、主題食材：一人一列，三欄對齊 */
+.dp46-panel { display: grid; grid-template-columns: 22px max-content 1fr; gap: 3px 8px; align-items: start; margin: 6px 0; padding: 6px 8px; border: 2px solid var(--paper3); background: #fff8e4; font-size: 13px; }
+.dp46-pt { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; color: #8a6a3a; }
+.dp46-row { display: contents; }
+.dp46-row > * { padding: 2px 0; line-height: 1.45; }
+.dp46-row > b { white-space: nowrap; }
+.dp46-row.unk > span:last-child { color: #8a8070; }
+.dp46-row.bad > b { color: var(--red2); }
+.dp46-ico { display: inline-flex; align-items: center; justify-content: center; width: 22px; }
+.dp46-ico img, .dp46-ico canvas { width: 18px; height: 18px; }
+
+/* 三道菜 */
+.dp46-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px; }
+.dp46-card { border: 2px solid var(--ink2); background: #fffaea; display: flex; flex-direction: column; min-width: 0; }
+.dp46-card.full { border-color: var(--gold); }
+.dp46-ch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 4px 7px; background: #f1e2bd; border-bottom: 2px solid var(--paper3); font-size: 12.5px; font-weight: 700; }
+.dp46-ch em { font-style: normal; }
+.dp46-want { font-weight: 400; color: var(--ink2); padding: 0 6px; background: #fffaea; border: 1px solid #c9a868; }
+.dp46-want b { color: var(--red2); }
+.dp46-cells { display: grid; grid-template-columns: 1fr; gap: 5px; padding: 6px; }
+.dp46-cell { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 4px 7px 5px; text-align: left; background: #fffdf4; border: 2px dashed var(--paper3); color: var(--ink); cursor: pointer; min-width: 0; }
+.dp46-cell.set { border-style: solid; border-color: var(--ink2); background: #fff6dc; }
+.dp46-cell:hover { border-color: var(--red); }
+.dp46-cell > small { font-size: 10.5px; color: #8a6a3a; letter-spacing: 1px; }
+.dp46-cell > i { font-style: normal; color: #a08a6a; font-size: 13px; }
+.dp46-cell.chef, .dp46-cell.kit { min-height: 44px; }
+.dp46-v { display: flex; align-items: center; gap: 5px; font-size: 13.5px; min-width: 0; max-width: 100%; }
+.dp46-v b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp46-v .pt.small { width: 24px; height: 24px; flex: none; }
+.dp46-sub { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.dp46-sub .tier { color: #c89030; }
+.dp46 .chip.hit, .dp46-sheet .chip.hit { background: #ffe9b0; border-color: var(--gold); color: #5a3a10; font-weight: 700; }
+
+/* 選單 */
+.dp46-sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 6, 4, 0.55); padding: max(12px, var(--sa-t, 0px)) 12px max(12px, var(--sa-b, 0px)); }
+.dp46-box { width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--paper, #f6ead0); border: 3px solid var(--ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35); }
+.dp46-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: #f1e2bd; border-bottom: 2px solid var(--ink2); }
+.dp46-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.dp46-head b { font-size: 16px; color: var(--red2); }
+.dp46-head span { font-size: 12.5px; }
+.dp46-head span em { font-style: normal; }
+.dp46-head .dp46-want b { font-size: 12.5px; }
+.dp46-x { font: inherit; font-size: 20px; line-height: 1; width: 34px; height: 34px; flex: none; background: #fffaea; border: 2px solid var(--ink2); color: var(--ink); cursor: pointer; }
+.dp46-x:hover { border-color: var(--red); color: var(--red); }
+.dp46-bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 10px 0; }
+.dp46-bar .fchip { padding: 3px 9px; font-size: 12.5px; }
+.dp46-bar .fchip.on { background: var(--ink); color: #fff6dc; border-color: var(--ink); }
+.dp46-bar .fchip.on small { color: #e8d6a8; }
+.dp46-bar .fchip.want { border-left-color: var(--red); }
+.dp46-list { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 10px; display: grid; gap: 5px; align-content: start; }
+.dp46-list.dishes { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.dp46-list.chefs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.dp46-list .duel-dish.cur, .dp46-list .chef-card.cur, .dp46-kit.cur { border-color: var(--red); background: #fff1d8; }
+.dp46-list .chef-card em, .dp46-list .duel-dish em { font-style: normal; }
+.dp46-at { margin-left: 5px; padding: 0 5px; font-size: 11px; background: #e9dcc0; border: 1px solid #b89a5a; color: #6a5030; }
+.dp46-kit { font: inherit; display: grid; grid-template-columns: 26px max-content 1fr auto; align-items: center; gap: 8px; padding: 9px 10px; text-align: left; background: #fffaea; border: 2px solid var(--paper3); color: var(--ink); cursor: pointer; }
+.dp46-kit:first-child { grid-template-columns: 1fr; }
+.dp46-kit:hover { border-color: var(--red); }
+.dp46-kit:disabled { opacity: 0.45; cursor: not-allowed; }
+.dp46-kit small { color: var(--ink2); font-size: 12px; }
+.dp46-kit em { font-style: normal; font-size: 12px; color: #7a5a2a; white-space: nowrap; }
+.dp46-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 7px 10px; border-top: 2px solid var(--paper3); }
+.dp46-foot .btn { padding: 4px 14px; }
+
+@media (max-width: 760px) {
+  .dp46-cards { grid-template-columns: 1fr; gap: 6px; }
+  .dp46-cells { grid-template-columns: 1.5fr 1fr 1fr; }
+  .dp46-cell, .dp46-cell.chef, .dp46-cell.kit { min-height: 62px; }
+  .dp46-v { font-size: 12.5px; }
+  .dp46-cell.chef .dp46-v, .dp46-cell.kit .dp46-v { flex-wrap: wrap; }
+  .dp46-panel { font-size: 12px; }
+  .dp46-sheet { align-items: flex-end; padding: max(12px, var(--sa-t, 0px)) 0 0; }
+  .dp46-box { width: 100%; max-height: 86%; border-width: 3px 0 0; padding-bottom: var(--sa-b, 0px); }
+  .dp46-list.dishes, .dp46-list.chefs { grid-template-columns: 1fr; }
+  .dp46-kit { grid-template-columns: 26px 1fr auto; }
+  .dp46-kit small { grid-column: 2 / -1; }
+  .dp46-bar .fchip { padding: 5px 10px; }
+}
+.modal-box.dp46-again { animation: none; }
+.dp46-sheet[data-kind="dish"] .dp46-box { height: min(640px, 100%); }
+@media (max-width: 760px) { .dp46-sheet[data-kind="dish"] .dp46-box { height: 86%; } }
+@media (min-width: 761px) { .dp46-cards.tags .dp46-ch { min-height: 50px; align-content: flex-start; } }
+@media (max-width: 760px) {
+  .modal-body .dp46 h2 { font-size: 18px; margin-bottom: 4px; }
+  .dp46.duel2 .duel-theme { font-size: 13px; padding: 5px 7px; gap: 7px; margin: 4px 0; }
+  .dp46 .duel-opp { font-size: 12px; margin: 2px 0; }
+  .dp46-panel { margin: 4px 0; padding: 4px 7px; }
+  .dp46-cards { margin: 6px 0 2px; }
+  .dp46-ch { padding: 3px 6px; font-size: 12px; }
+  .dp46-cells { padding: 5px; }
+  .dp46-cell, .dp46-cell.chef, .dp46-cell.kit { min-height: 52px; padding: 3px 6px 4px; }
+  .dp46 .hint { font-size: 11.5px; margin: 4px 0 0; }
+}
+.dp46-v .chip { flex: none; font-size: 11px; padding: 0 4px; border: 1px solid var(--gold); }

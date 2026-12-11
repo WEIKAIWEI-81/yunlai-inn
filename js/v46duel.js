@@ -1,0 +1,208 @@
+// ============================================================
+//  v46 料理踢館：排菜畫面重做、評審的提示、賽前介紹評審
+//  ・排菜畫面：三道菜各一張卡，卡上三格（菜／掌勺／臨場道具），點哪一格就開那一格的選單
+//  ・副審一人一列，名字和偏好對齊
+//  ・主審對開胃、主菜、壓軸各點一個種類（Duel.makeWant，評分在 duel.js 的 catFit）
+//    時令那句話每季三種說法，同一季的三場不重複
+//  ・賽前由主審介紹今天的副審，說明為什麼請這個人（第一次和再次上場各一句）
+//  （載入順序：… → v45pact → v46duel）
+// ============================================================
+
+// 時令：SEASON_LIKES 春 清｜夏 清、甜｜秋 香｜冬 補、辣、醇
+const SEASON_TALK46 = [
+  ['開春了，嘴裡想來點清清淡淡的。', '春天的菜剛冒頭，清爽的最對時候。', '春雨下個不停，吃太重的會悶，清一點好。'],
+  ['天這麼熱，吃不下油膩的，最好清清爽爽、帶點甜。', '暑氣正盛，清的、甜的才下得了肚。', '這個天坐著都出汗，來點清爽帶甜的吧。'],
+  ['秋高氣爽，聞到香味就走不動了。', '入秋了，胃口開了，香的東西多來一點。', '秋風一吹，就想吃香噴噴的。'],
+  ['天寒地凍的，得吃點補的、辣的、醇的暖暖身子。', '外頭下著雪，補身子的、辣的、醇厚的都好。', '冬天手腳冰，想吃滋補、帶辣或者醇厚的。'],
+];
+
+// 副審為什麼坐在評審席上：[第一次上場, 再次上場]
+const JUDGE_WHY46 = {
+  gourmet: ['鎮上的館子，他家家都有賒帳。幾位老闆商量好了，請他來評一場，抵一筆。', '上回那筆帳抵掉了。他轉頭又賒了新的，所以今天又來了。'],
+  master: ['他掌了四十年的勺，退下來以後看誰做菜都想插手。他家裡人求我給他找點事做。', '他家裡人說，上回評完，他在家安靜了三天。所以又送來了。'],
+  poet: ['他在寫一本談吃的書，寫到第三章，發現自己沒錢下館子。評審管飯，他就來了。', '他的書寫到第四章，又沒錢了。'],
+  rich: ['評審席這套桌椅是他出的錢。條件只有一個，他也要坐上來。', '桌椅還是他的，所以人也還是他。'],
+  folk: ['她一早就在門口排第一個，以為今天發米。人都來了，總不能讓她空著手回去。', '她這回知道不是發米了，還是排第一個。'],
+  monk: ['他路過化緣，化到評審席前面。我想，出家人不打誑語，他說好吃就是真的好吃。', '他說上回吃完還沒走遠，聞到香味又折回來了。'],
+  escort: ['前年有一場比試，輸的那邊把評審席掀了。從那以後，席上都要坐一位掀不動的。', '有他坐著，這張桌子到現在都好好的。'],
+  child: ['大人吃到難吃的，會說還不錯。他不會，難吃他就吐出來。這種評審很難得。', '上回他吐了一道菜，那位廚師回去苦練了一個月。我看很有用。'],
+  doctor: ['去年有位評審吃得太撐，是抬出去的。今年乾脆把郎中請到席上來，省得再跑一趟。', '有他在，上回一個都沒抬出去。'],
+  sailor: ['我托他運的一船貨遲了半個月。他不敢回碼頭見貨主，說坐在評審席上最沒人找得到。', '貨到了。可他說坐這裡比跑船舒服，不肯走。'],
+  tea: ['連吃六道菜，嘴裡的味道會打架。請他來，是讓他在兩道菜中間給大家沏茶的。既然坐下了，就一起評。', '茶還是他沏。上回大家都說，沒有他，第四道以後根本吃不出味道。'],
+  homesick: ['他是來問路的，問到我這裡。我想，兩家的菜他都沒吃過，再沒有比他更不偏心的人了。', '他還沒找到路。'],
+  herbal: ['他的鼻子靈，隔著三條街聞得出誰家的藥熬糊了。我請他來，是怕有人往菜裡多加東西。', '上回他聞出一道菜多放了兩錢甘草。廚師說那是故意放的，兩個人吵到天黑。'],
+};
+
+if (typeof Duel !== 'undefined') Object.assign(Duel, {
+  // ---------- 評審的提示 ----------
+  seasonLine() { const L = SEASON_TALK46[State.season()] || []; return L[(State.month() - 1) % L.length] || SEASON_TALK[State.season()]; },
+  hintLines(dm) {
+    if (dm.hint) return dm.hint.concat(this.ruleLines(dm));
+    const L = [];
+    if (dm.want) {
+      L.push(`開胃想要${CAT_WORDS[dm.want[0]]}，主菜要${CAT_WORDS[dm.want[1]]}，壓軸用${CAT_WORDS[dm.want[2]]}收尾。`);
+      L.push(`三道菜的口味，要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
+    } else L.push(`今天想吃${CAT_WORDS[dm.cat]}——要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
+    L.push(this.seasonLine());
+    if (dm.fest) L.push(`今天是${dm.fest.name}，應個景也不錯。`);
+    return L.concat(this.ruleLines(dm));
+  },
+  // 排菜畫面上的提示：每道菜點的種類寫在那張卡上，這裡不重複
+  panelLines(dm) { const L = this.hintLines(dm); return dm.want && !dm.hint ? L.slice(1) : L; },
+
+  // ---------- 賽前介紹評審 ----------
+  introLines() {
+    if (this.ch && this.ch.judge) return [];   // 聖上、步千山自己有開場
+    const J = this.judge(), dm = this.dm || {}, L = [];
+    const seen = G.judge46 = G.judge46 || {};
+    if (!seen.main) {
+      seen.main = 1;
+      L.push([J, '照規矩，我先報個來歷。踢館要找評審，請誰來，輸的那一方都說那是對方的熟人。']);
+      L.push([J, '我在桃溪鎮沒有一個熟人，吃飯又從來不給好臉色。兩邊都放心，就請了我。']);
+    }
+    const side = (dm.side || []).filter(s => JUDGE_WHY46[s.id]);
+    if (side.length) {
+      L.push([J, `今天評審席上還多${side.length >= 2 ? '兩' : '一'}位，是我請來的。`]);
+      for (const s of side) {
+        const n = seen[s.id] || 0;
+        L.push([J, `${n ? '這位大家見過，' : '這位是'}${this.sideName(s)}。${JUDGE_WHY46[s.id][n ? 1 : 0]}`]);
+        seen[s.id] = n + 1;
+      }
+    }
+    return L;
+  },
+
+  // ---------- 排菜畫面 ----------
+  sheet: null,            // 開著的選單 { i 第幾道, kind 'dish'|'chef'|'kit', cat 種類篩選 }
+  kitLeft(k, i) { return this.kitN(k) - this.slots.filter((x, j) => j !== i && x.kit === k).length; },
+  courseHead(i) {
+    const C = DUEL_COURSE[i], dm = this.dm;
+    return `第 ${i + 1} 道・${C.name}${C.w !== 1 ? `<em class="dk-w">×${C.w}</em>` : ''}${dm.want ? `<span class="dp46-want">想吃 <b>${dm.want[i]}</b></span>` : ''}`;
+  },
+  pickUI() {
+    const dm = this.dm, J = this.judge(), intel = this.intel();
+    const many = this.chefs().length >= 3;
+    const cards = this.slots.map((s, i) => {
+      const r = s.rid && RECIPE[s.rid], K = s.kit && DUEL_KIT[s.kit];
+      const oppTag = intel >= 2 ? (dm.sig === i ? '<em class="dk-sig">對手的招牌菜</em>' : dm.weak === i ? '<em class="dk-weak">對手的弱項</em>' : '') : '';
+      const hit = r && dm.want && r.cat === dm.want[i];
+      return `<div class="dp46-card ${r && s.chef ? 'full' : ''}">
+        <div class="dp46-ch">${this.courseHead(i)}${oppTag}</div>
+        <div class="dp46-cells">
+          <button class="dp46-cell dish ${r ? 'set' : ''}" data-act="dp46" data-k="open" data-v="dish" data-i="${i}"><small>菜</small>${r ? `<span class="dp46-v">${iconImg(s.rid, 28)}<b>${r.name}</b></span><span class="dp46-sub"><span class="tier">${'★'.repeat(r.tier)}</span><span class="chip ${hit ? 'hit' : ''}">${r.cat}</span></span>` : '<i>選一道菜</i>'}</button>
+          <button class="dp46-cell chef ${s.chef ? 'set' : ''}" data-act="dp46" data-k="open" data-v="chef" data-i="${i}"><small>掌勺</small>${s.chef ? `<span class="dp46-v"><img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>${r && State.specMatch(s.chef, s.rid) ? '<span class="chip hit">拿手</span>' : ''}</span>` : '<i>選廚師</i>'}</button>
+          <button class="dp46-cell kit ${K ? 'set' : ''}" data-act="dp46" data-k="open" data-v="kit" data-i="${i}"><small>道具</small>${K ? `<span class="dp46-v">${K.icon}<b>${K.name}</b></span>` : '<i>不用</i>'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    const sideRows = (dm.side || []).map(sd => { const S = DUEL_JUDGES[sd.id]; return `<div class="dp46-row ${intel >= 1 ? '' : 'unk'}"><span class="dp46-ico">${S.icon}</span><b>${S.name}</b><span>${intel >= 1 ? U.esc(this.sidePref(sd)) : '偏好還沒打聽到（晚上可以跟住客打聽）'}</span></div>`; }).join('');
+    const ruleRows = `${dm.taboo ? `<div class="dp46-row bad"><span class="dp46-ico">🚫</span><b>忌口</b><span>${UI.tagChip(dm.taboo)} 端上來會扣分</span></div>` : ''}${dm.feat ? `<div class="dp46-row"><span class="dp46-ico">🥇</span><b>主題食材</b><span>${INGREDIENTS[dm.feat].name}，三道裡至少一道要用到</span></div>` : ''}`;
+    const ready = this.slots.every(s => s.rid && s.chef);
+    const box = document.querySelector('#modal .modal-body'), top = box ? box.scrollTop : 0;
+    const again = !!document.querySelector('#modal.show .dp46');   // 已經開著：重畫時不要再跳一次
+    UI.modal(`<div class="duel duel2 dp46">
+      <h2>🍳 經營系踢館 — 排菜與廚師</h2>
+      <div class="duel-theme"><img class="pt small" src="${portraitURL(J.look, 3)}" alt="">
+        <div><small>${U.esc(J.name)}的需求</small>${this.panelLines(dm).map(t => `<div>「${U.esc(t)}」</div>`).join('')}</div></div>
+      ${sideRows || ruleRows ? `<div class="dp46-panel">${sideRows ? `<div class="dp46-pt">副審</div>${sideRows}` : ''}${ruleRows}</div>` : ''}
+      <div class="duel-opp">對手：${this.opp.map(o => `<span>${U.esc(o.chef)}</span>`).join('、')}${intel >= 2 ? '' : '<small>（招牌菜與弱項還沒打聽到）</small>'}</div>
+      <div class="dp46-cards ${intel >= 2 ? 'tags' : ''}">${cards}</div>
+      <p class="hint">點格子選菜、廚師和臨場道具。三道菜的種類不要重複，熟練不到 ${DUEL_MASTERY.raw} 的菜算生疏。${many ? '每位廚師只能掌勺一道。' : '同一個人連續掌勺會累。'}</p>
+    </div>`, [{ text: ready ? '🍽 上菜！' : `還差 ${this.slots.filter(s => !s.rid || !s.chef).length} 道沒排好`, cls: 'primary', disabled: !ready, fn: () => { this.sheet = null; this.go(); } }], { noClose: true, wide: true, cls: again ? 'dp46-again' : '' });
+    const nb = document.querySelector('#modal .modal-body'); if (nb && top) nb.scrollTop = top;
+    if (this.sheet) this.drawSheet();
+  },
+  // 選單（蓋在排菜畫面上面）
+  drawSheet() {
+    const root = document.getElementById('modal'), sh = this.sheet; if (!root || !sh) return;
+    const i = sh.i, s = this.slots[i], dm = this.dm;
+    const at = (j) => `<em class="dp46-at">第 ${j + 1} 道</em>`;
+    let title = '', bar = '', list = '';
+    if (sh.kind === 'dish') {
+      title = '選菜';
+      const known = Object.keys(G.recipes).sort((a, b) => RECIPE[b].tier - RECIPE[a].tier || G.recipes[b].mastery - G.recipes[a].mastery);
+      const cats = DUEL_CATS.filter(c => known.some(id => RECIPE[id].cat === c));
+      if (sh.cat && !cats.includes(sh.cat)) sh.cat = '';
+      const want = dm.want ? dm.want[i] : dm.cat;
+      bar = `<div class="dp46-bar">${[['', '全部', known.length], ...cats.map(c => [c, c, known.filter(id => RECIPE[id].cat === c).length])].map(([v, name, n]) => `<button class="fchip ${(sh.cat || '') === v ? 'on' : ''} ${v && v === want ? 'want' : ''}" data-act="dp46" data-k="cat" data-v="${v}">${name}<small>${n}</small></button>`).join('')}</div>`;
+      list = `<div class="dp46-list dishes">${known.filter(id => !sh.cat || RECIPE[id].cat === sh.cat).map(id => {
+        const r = RECIPE[id], m = G.recipes[id].mastery, j = this.slots.findIndex(x => x.rid === id);
+        return `<button class="duel-dish ${j === i ? 'cur' : ''}" data-act="dp46" data-k="dish" data-v="${id}">
+          ${iconImg(id, 28)}
+          <div class="dn"><b>${r.name}</b> <span class="tier">${'★'.repeat(r.tier)}</span>${j >= 0 && j !== i ? at(j) : ''}${dm.taboo && r.tags.includes(dm.taboo) ? '<em class="dk-weak">忌口</em>' : ''}${dm.feat && r.ing[dm.feat] ? '<em class="dk-sig">主題食材</em>' : ''}<div>${r.tags.map(t => UI.tagChip(t, dm.tags.includes(t))).join('')}${UI.cuChip(r.cuisine)}<span class="chip ${r.cat === want ? 'hit' : ''}">${r.cat}</span></div></div>
+          <div class="ds ${m < DUEL_MASTERY.raw ? 'raw' : m >= 80 ? 'ripe' : ''}">熟練<br><b>${Math.floor(m)}</b></div>
+        </button>`; }).join('') || '<p class="hint">這個種類還沒有學會的菜。</p>'}</div>`;
+    } else if (sh.kind === 'chef') {
+      title = '選掌勺廚師';
+      list = `<div class="dp46-list chefs">${this.chefs().map(id => {
+        const c = G.companions[id], sp = State.specOf(id), j = this.slots.findIndex(x => x.chef === id);
+        return `<button class="chef-card ${j === i ? 'cur' : ''}" data-act="dp46" data-k="chef" data-v="${id}">
+          <img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
+          <div><b>${U.esc(State.name(id))}</b>${j >= 0 && j !== i ? at(j) : ''}${s.rid && State.specMatch(id, s.rid) ? '<em class="dk-sig">拿手</em>' : ''}<div class="sub">廚藝 <b>${Math.round(c.attr.cook * 10)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、') || '沒有'}</div></div>
+        </button>`; }).join('')}</div>`;
+    } else {
+      title = '選臨場道具';
+      const have = DUEL_KIT_ORDER.filter(k => this.kitN(k) > 0);
+      list = `<div class="dp46-list kits">
+        <button class="dp46-kit ${s.kit ? '' : 'cur'}" data-act="dp46" data-k="kit" data-v=""><b>不用</b></button>
+        ${have.map(k => { const d = DUEL_KIT[k], left = this.kitLeft(k, i); return `<button class="dp46-kit ${s.kit === k ? 'cur' : ''}" data-act="dp46" data-k="kit" data-v="${k}" ${left > 0 ? '' : 'disabled'}><span class="dp46-ico">${d.icon}</span><b>${d.name}</b><small>${d.desc}</small><em>剩 ${Math.max(0, left)}</em></button>`; }).join('')}
+        ${have.length ? '' : '<p class="hint">手上沒有臨場道具。行商來的時候有賣；每月的料理踢館贏了，評審也會送一件。</p>'}
+      </div>`;
+    }
+    const filled = sh.kind === 'dish' ? s.rid : sh.kind === 'chef' ? s.chef : null;
+    const old = root.querySelector('.dp46-sheet'), keep = old && old.dataset.kind === sh.kind ? (old.querySelector('.dp46-list') || {}).scrollTop || 0 : 0;
+    if (old) old.remove();
+    root.insertAdjacentHTML('beforeend', `<div class="dp46-sheet" data-kind="${sh.kind}"><div class="dp46-box">
+      <div class="dp46-head"><div><b>${title}</b><span>${this.courseHead(i)}</span></div><button class="dp46-x" data-act="dp46" data-k="close" aria-label="關閉">×</button></div>
+      ${bar}${list}
+      <div class="dp46-foot">${filled ? `<button class="btn" data-act="dp46" data-k="clear">清空這一格</button>` : ''}<button class="btn" data-act="dp46" data-k="close">返回</button></div>
+    </div></div>`);
+    const nl = root.querySelector('.dp46-sheet .dp46-list'); if (nl && keep && sh.keep) nl.scrollTop = keep;
+    sh.keep = false;
+  },
+  act46(ds) {
+    const k = ds.k, sh = this.sheet;
+    if (k === 'open') { this.sheet = { i: +ds.i, kind: ds.v, cat: '' }; return this.drawSheet(); }
+    if (!sh) return;
+    const s = this.slots[sh.i];
+    if (k === 'close') { this.sheet = null; return this.pickUI(); }
+    if (k === 'cat') { sh.cat = ds.v || ''; return this.drawSheet(); }
+    if (k === 'clear') { if (sh.kind === 'dish') delete s.rid; else if (sh.kind === 'chef') delete s.chef; this.sheet = null; return this.pickUI(); }
+    if (k === 'dish') {
+      const j = this.slots.findIndex(x => x.rid === ds.v);
+      if (j >= 0 && j !== sh.i) { if (s.rid) this.slots[j].rid = s.rid; else delete this.slots[j].rid; }   // 別道已經選了：兩道對調
+      s.rid = ds.v;
+      this.sheet = s.chef ? null : { i: sh.i, kind: 'chef', cat: '' };   // 還沒選廚師就接著選
+      return this.pickUI();
+    }
+    if (k === 'chef') {
+      const j = this.slots.findIndex(x => x.chef === ds.v);
+      if (j >= 0 && j !== sh.i && this.chefs().length >= 3) { if (s.chef) this.slots[j].chef = s.chef; else delete this.slots[j].chef; }
+      s.chef = ds.v;
+      this.sheet = null;
+      return this.pickUI();
+    }
+    if (k === 'kit') {
+      if (ds.v && this.kitLeft(ds.v, sh.i) <= 0) return;
+      if (ds.v) s.kit = ds.v; else delete s.kit;
+      this.sheet = null;
+      return this.pickUI();
+    }
+  },
+});
+
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined' || typeof Duel === 'undefined') return;
+  const act0 = UI.act;
+  UI.act = function (a, ds) {
+    if (a === 'dp46') { Duel.act46(ds); return; }
+    return act0.apply(this, arguments);
+  };
+  // 點到選單外面的暗處就收起來
+  document.addEventListener('click', (e) => {
+    if (Duel.sheet && e.target.classList && e.target.classList.contains('dp46-sheet')) { Duel.sheet = null; Duel.pickUI(); }
+  });
+  // 關掉畫面（上菜）時，選單也一起收掉
+  const cm0 = UI.closeModal;
+  UI.closeModal = function () { Duel.sheet = null; return cm0.apply(this, arguments); };
+});

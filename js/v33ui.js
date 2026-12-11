@@ -79,14 +79,14 @@ const Clock33 = {
     };
   }
   if (typeof Card32 === 'undefined') return;
-  const kindIcon = (s) => typeof ItemIcon === 'undefined' ? '' : s.kind === 'active'
+  const kindIcon = (s, id) => typeof SKI47 !== 'undefined' ? SKI47.img(s, id, 20) : typeof ItemIcon === 'undefined' ? '' : s.kind === 'active'
     ? `<img class="pxicon sk33i" src="${ItemIcon.url('bolt:4', 2)}" alt="主動" title="主動技能">`
     : `<img class="pxicon sk33i" src="${ItemIcon.url('shield:2', 2)}" alt="被動" title="被動技能">`;
   Card32.skills = function (id) {
     const L = Skills.list(id);
     const btn = (s, i) => {
       const ok = Skills.ok(id, s), lv = ok && typeof Soul !== 'undefined' ? Soul.lv(id, s.name) : 0;
-      return `<button class="c32-sk ${ok ? '' : 'lock'} ${s.kind}" data-act="sk32" data-id="${id}" data-i="${i}" title="${s.kind === 'active' ? '主動' : '被動'}：${U.esc(s.desc || '')}">${kindIcon(s)}<b>${U.esc(s.name)}</b>${lv ? `<small>Lv${lv}${Card32.boost(id) ? '<em>+1</em>' : ''}</small>` : ''}${ok ? '' : '<i class="c32-lock">鎖</i>'}</button>`;
+      return `<button class="c32-sk ${ok ? '' : 'lock'} ${s.kind}" data-act="sk32" data-id="${id}" data-i="${i}" title="${s.kind === 'active' ? '主動' : '被動'}：${U.esc(s.desc || '')}">${kindIcon(s, id)}<b>${U.esc(s.name)}</b>${lv ? `<small>Lv${lv}${Card32.boost(id) ? '<em>+1</em>' : ''}</small>` : ''}${ok ? '' : '<i class="c32-lock">鎖</i>'}</button>`;
     };
     const sw = id === 'player' ? '<button class="c32-sk sw" data-act="pskills">切換技能</button>' : '';
     return `<div class="c32-sks">${L.map(btn).join('')}${sw}</div>`;

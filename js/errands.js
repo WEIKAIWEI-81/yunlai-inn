@@ -126,10 +126,10 @@ QUESTS.push(
     started: () => !!ER.f('lhStart'),
     steps: [
       { text: '白衣客：「又見面了。」', done: () => !!ER.f('lhStart') },
-      { text: () => `帶回散落的時光碎片（${Math.min(3, ER.shards())}/3）`, done: () => ER.shards() >= 3 || !!G.companions.mohui, hint: '夜間探索・各地區最深的幾層（一個地區最多一片）' },
+      { text: () => `帶回散落的時光碎片（${Math.min(3, ER.shards())}/3）`, done: () => ER.shards() >= 3 || !!G.companions.mohui, hint: '夜間探索・各地區第 3 層以後（一個地區最多一片）' },
       { text: '白衣客說起鏡子的另一半', done: () => (typeof Secrets !== 'undefined' && Secrets.heard('r_jing')) || !!G.companions.mohui, hint: '碎片集齊後的早上，他會在角落等你' },
       { text: '打倒「千悔之間」的千悔魘', done: () => Story.boss('qianhui') || !!G.companions.mohui, hint: '夜間祕境「鏡淵」第 3 層（名聲 3200 才進得去）。千悔魘每四回合會把時光倒回三回合前' },
-      { text: '邀請白衣客「莫回」加入', done: () => !!G.companions.mohui, hint: '打倒千悔魘的隔天早上，他會住進客棧（要有空房）；晚上找他交談，客棧要是最高級「天下名樓」' },
+      { text: '邀請白衣客「莫回」加入', done: () => !!G.companions.mohui, hint: '打倒千悔魘的隔天早上，他會住進客棧（要有空房）；晚上找他交談，客棧要升到第五級「天下名樓」' },
     ],
     result: () => G.companions.mohui ? '加入' : null },
 );

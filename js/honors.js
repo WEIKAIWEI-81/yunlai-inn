@@ -24,7 +24,17 @@ const Mask = {
   known(id) {
     if (id === 'player') return true;
     if (typeof G !== 'undefined' && G && ((G.companions && G.companions[id]) || (G.left && G.left[id]))) return true;
+    if (Mask.faced(id)) return true;
     return !!Mask.met()[id];
+  },
+  // v45：上門踢過館的人已經報過名字了，不管輸贏，之後就不再遮名（金鈴三月；甜姑、海老大、慧明、血手廚魔各自的月份）
+  faced(id) {
+    if (typeof G === 'undefined' || !G) return false;
+    const D = G.duelResults || {};
+    if (id === 'jinling') return D[3] != null || (typeof Story !== 'undefined' && Story.f && !!Story.f('m1Duel'));
+    const r = typeof RIVALS !== 'undefined' ? RIVALS.find(x => x.id === id) : null;
+    if (!r || D[r.m] == null) return false;
+    return typeof Rival29 === 'undefined' || !Rival29.n || Rival29.n() >= (r.min || 1);
   },
   t(s) {
     if (typeof s !== 'string' || !s) return s;

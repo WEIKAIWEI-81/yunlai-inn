@@ -557,11 +557,11 @@
         const roleTag = s.role ? `<span class="chip psk44-role">${s.role}</span>` : '';
         const mateTag = mate ? `<span class="psk44-mate">${mate.name}親傳</span>${typeof Love45 !== 'undefined' && s.love45 && Love45.on(s) ? '<span class="psk44-mate psk45-love">戀人</span>' : ''}` : `<span class="psk44-mate">${s.self ? (s.src || '自學') : '天生'}</span>`;
         return `<div class="chef-card pskill psk44-card ${on ? 'on' : ''} ${can ? '' : 'lock'}">
-          ${pic}<div><b>${s.kind === 'active' ? '⚔' : '◆'} ${s.name}</b>${roleTag}${mateTag}${can && typeof Soul !== 'undefined' ? Soul.badge('player', s) : ''}${on ? `<span class="chip g">${slotName(k)}</span>` : can ? '<span class="chip">可換上</span>' : '<span class="chip">🔒</span>'}
+          ${pic}<div><b>${typeof SKI47 !== 'undefined' ? SKI47.img(s, 'player', 28, 'ski47-card') : (s.kind === 'active' ? '⚔' : '◆')} ${s.name}</b>${roleTag}${mateTag}${can && typeof Soul !== 'undefined' ? Soul.badge('player', s) : ''}${on ? `<span class="chip g">${slotName(k)}</span>` : can ? '<span class="chip">可換上</span>' : '<span class="chip">🔒</span>'}
           <div class="sub">${s.desc}</div>${affNote ? `<div class="sub red">需要：${affNote}</div>` : ''}<div class="psk-btns">${kindBtn}${freeBtn}${can && typeof Soul !== 'undefined' ? Soul.btn('player', s) : ''}</div></div></div>`;
       };
 
-      const slot = (k, label) => `<div class="psk-slot"><small>${label}</small><b>${k && PLAYER_SKILLS[k] ? PLAYER_SKILLS[k].name : '（空）'}</b></div>`;
+      const slot = (k, label) => `<div class="psk-slot"><small>${label}</small><b>${k && PLAYER_SKILLS[k] ? (typeof SKI47 !== 'undefined' ? SKI47.img(PLAYER_SKILLS[k], 'player', 22) + ' ' : '') + PLAYER_SKILLS[k].name : '（空）'}</b></div>`;
       const tabs = [
         ['learned', `已學會（${learnedCount}）`],
         ['active', '主動技'],
@@ -572,7 +572,7 @@
       UI.modal(`<h2>少掌櫃的技能 <small>已領悟 ${learnedCount} 招</small></h2>
         <p class="hint">可以帶 3 個技能（主動、被動、自選各一格）。少掌櫃自己會練成八招（升級五招，主線、探索、踢館各一招），其他要等夥伴的<b>心意事件</b>（好感 95），由對方親自傳授。</p>
         <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
-        <div class="psk44-tabs">${tabs}</div>
+        ${typeof SKI47 !== 'undefined' ? SKI47.legendHTML() : ''}<div class="psk44-tabs">${tabs}</div>
         <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>`,
         UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [], { wide: true, cls: 'psk44-modal' });
     };

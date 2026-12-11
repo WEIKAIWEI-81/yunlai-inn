@@ -41,7 +41,7 @@ const Card32 = {
     const up = ok && typeof Soul !== 'undefined' ? Soul.btn(id, s) : '';
     const why = ok ? '' : `<p class="red">${U.esc(Skills.reqText(s))}</p>`;
     const bo = Card32.boost(id) ? `<p class="g">戴著專屬飾品：效果多算一級</p>` : '';
-    UI.modal(`<div class="c32-skm"><h2>${U.esc(s.name)} <small>${s.kind === 'active' ? '主動' : '被動'}${lv ? `・Lv${lv}` : ''}</small></h2>
+    UI.modal(`<div class="c32-skm"><h2>${typeof SKI47 !== 'undefined' ? SKI47.img(s, id, 44, 'ski47-h') : ''}${U.esc(s.name)} <small>${typeof SKI47 !== 'undefined' ? SKI47.label(s, id).split('・')[0] + '・' : ''}${s.kind === 'active' ? '主動' : '被動'}${lv ? `・Lv${lv}` : ''}</small></h2>
       <p>${s.desc || ''}</p>${why}${bo}<div class="c32-skm-up">${up}</div></div>`, [{ text: '關閉', cls: 'primary' }]);
   },
   staff(id, attrs, jobs) {

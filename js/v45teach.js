@@ -3,7 +3,7 @@
 //   ・原本：夥伴好感到 90 就自動學會。
 //   ・現在：好感 95 的心意事件結束時，對方把這一招教給你。結果是戀人、知己、結義（師徒、道友…）都會教。
 //     當晚選了戀人，學到的直接是加強版（js/v45love.js）。
-//   ・燕無歸、瑤光：任務還沒完成時，好感 95 那一晚的心意事件會先被擋下；那一晚照樣教。
+//   ・燕無歸、瑤光：好感 95 的專屬事件裡教（成為師徒／知己的那一晚），見 js/v45pact.js。
 //   ・蘇嵐：心意事件之後接她原本那段親手教劍的對話；離店時留下劍訣也算。
 //   ・舊存檔：改版前已經學會的，全部保留（記在 G.pskKeep）。
 //   （載入順序：… → v44rebal → v45love → v45teach）
@@ -17,14 +17,13 @@ const Teach45 = {
   },
   // 這位夥伴教的技能
   of(id) { const out = []; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate === id && !s.self) out.push(k); } return out; },
-  // 心意事件那一晚過了沒（戀人、知己、結義都算；燕無歸和瑤光被擋下的那一晚也算）
+  // 心意事件那一晚過了沒（戀人、知己、結義都算）
   night(id) {
     if (typeof G === 'undefined' || !G) return false;
     const c = G.companions && G.companions[id];
     if (c && c.bonds >= 4) return true;
     if (G.partner === id || (G.family && G.family[id]) || (G.confidant && G.confidant[id])) return true;
-    const H = G.hearts && G.hearts[id];
-    return !!(H && H.wait != null);
+    return false;
   },
   // 舊存檔：第一次讀到時，把照舊條件已經學會的記下來
   keep(k) {
@@ -50,8 +49,8 @@ const Teach45 = {
       if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'skill', title: '習得新招式', name: s.name, sub: `${n}親手傳授`, desc: s.desc, who: 'player', icon: s.kind === 'active' ? '⚔' : '◆' }, fin);
       else { UI.toast(`少掌櫃學會了「${s.name}」`, 'good'); fin(); }
     };
-    // 燕無歸的拜師那一段，對話裡已經教了這一招，不必再說一次
-    if (id === 'yan' && G.family && G.family.yan) return next(0);
+    // 燕無歸、瑤光：專屬事件的對話裡已經教了（js/v45pact.js），不必再說一次
+    if (typeof HEART_Q !== 'undefined' && HEART_Q[id]) return next(0);
     UI.dialog([['narr', `那一晚，${Teach45.how[id] || n + '把看家的本事教給了你'}。`]], () => next(0));
   },
 };

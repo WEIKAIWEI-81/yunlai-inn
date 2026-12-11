@@ -9,6 +9,9 @@ const TASTE_WORDS = { 清: '清爽不膩', 香: '香氣撲鼻', 鮮: '鮮得掉�
 const CAT_WORDS = { 飯麵: '一碗紮實的飯或麵', 炒菜: '鍋氣十足的炒菜', 茶酒: '一壺好茶或好酒', 點心: '精巧的點心', 蒸燉: '燉得軟爛入味的菜', 湯羹: '一碗熱湯', 甜品: '飯後的甜品', 燒烤: '炭火烤出來的菜' };
 const SEASON_TALK = ['開春了，嘴裡想來點清清淡淡的。', '天這麼熱，吃不下油膩的，最好清清爽爽、帶點甜。', '秋高氣爽，聞到香味就走不動了。', '天寒地凍的，得吃點補的、辣的、醇的暖暖身子。'];
 const DUEL_CATS = ['飯麵', '炒菜', '茶酒', '點心', '蒸燉', '湯羹', '甜品', '燒烤'];
+// v46：三道菜各有想吃的種類（開胃／主菜／壓軸各自適合的種類）；對上一道 +DUEL_CATFIT
+const DUEL_COURSE_CATS = [['湯羹', '點心', '茶酒', '炒菜'], ['飯麵', '炒菜', '蒸燉', '燒烤'], ['甜品', '點心', '茶酒', '湯羹']];
+const DUEL_CATFIT = 14;
 
 // 每月挑戰者的出題範圍（評審會從這裡挑口味與菜的種類）
 const DUEL_DEMAND = {
@@ -112,7 +115,22 @@ const Duel = {
     if (base.taboo === undefined) base.taboo = !plain && (ng ? m >= 3 : m >= 6) ? U.pick(TAGS.filter(t => !base.tags.includes(t))) : null;
     if (base.feat === undefined) base.feat = !plain && (ng ? m >= 6 : m >= 8) ? U.pick(DUEL_FEAT_ING) : null;
     if (base.sig == null) { base.sig = U.randInt(0, 2); base.weak = (base.sig + U.randInt(1, 2)) % 3; }
+    // v46：每道菜各點一個種類（自己有一套說法或特殊規則的題目照舊，只看 base.cat）
+    if (base.want === undefined) base.want = plain || base.hint || base.special || !base.cat ? null : this.makeWant(base, m);
     return base;
+  },
+  makeWant(base, m) {
+    const D = DUEL_DEMAND[m] || DUEL_DEMAND[12], W = [null, null, null];
+    const put = (c) => { if (W.includes(c)) return; const i = [1, 0, 2].find(k => !W[k] && DUEL_COURSE_CATS[k].includes(c)); if (i != null) W[i] = c; };
+    put(base.cat);
+    for (const c of U.shuffle(D.cats.filter(c => c !== base.cat))) put(c);
+    for (let i = 0; i < 3; i++) if (!W[i]) W[i] = U.pick(DUEL_COURSE_CATS[i].filter(c => !W.includes(c)));
+    return W;
+  },
+  // 這道菜的種類有沒有對上（i：第幾道；沒指定第幾道時，三道裡有人點就算）
+  catFit(r, dm, i) {
+    if (dm.want) return (i != null ? dm.want[i] === r.cat : dm.want.includes(r.cat)) ? DUEL_CATFIT : 0;
+    return r.cat === dm.cat ? 20 : 0;
   },
   sideName(s) { return DUEL_JUDGES[s.id].name; },
   sidePref(s) { const p = DUEL_JUDGES[s.id].pref; return typeof p === 'function' ? p(s.arg) : p; },
@@ -164,6 +182,7 @@ const Duel = {
     if (fight) return UI.dialog(lines, () => Arena.pick(m, onDone));
     this.setup();
     const J = this.judge();
+    if (this.introLines) lines.push(...this.introLines());   // v46：介紹今天的評審
     lines.push([J, '先說說我今天想吃什麼。'], ...this.hintLines(this.dm).map(t => [J, t]));
     UI.dialog(lines, () => this.pickUI());
   },
@@ -185,16 +204,21 @@ const Duel = {
     const want = Math.min(5, Math.max(1, Math.round(P / 45)));   // v25：對手端幾星的菜，看加成後的實力
     let pool = RECIPES.filter(r => Math.abs(r.tier - want) <= 1 && (!dm.special || dm.special(r, null, 0).mul >= 1 || r.tier >= 5));
     if (dm.taboo) { const ok = pool.filter(r => !r.tags.includes(dm.taboo)); if (ok.length >= 3) pool = ok; }   // 對手也知道主審的忌口
-    const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (r.cat === dm.cat ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + Math.random();
+    const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (this.catFit(r, dm) ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + Math.random();
     const picks = [...pool].sort((a, b) => fit(b) - fit(a)).slice(0, 3);
     while (picks.length < 3) picks.push(U.pick(RECIPES));
+    if (dm.want) {   // v46：對手也照每道菜點的種類出菜（找得到合適的才換）
+      const F = new Map(pool.map(r => [r, fit(r)])), sorted = [...pool].sort((a, b) => F.get(b) - F.get(a)), out = [];
+      for (let i = 0; i < 3; i++) { const r = sorted.find(x => !out.includes(x) && x.cat === dm.want[i]) || sorted.find(x => !out.includes(x)); if (r) out.push(r); }
+      if (out.length === 3) picks.splice(0, 3, ...out);
+    }
     const team = this.ch.team || [this.ch.name, `${this.ch.name}的大徒弟`, `${this.ch.name}的二徒弟`];
     const cook = Math.min(100, 30 + P * 0.42), mastery = Math.min(100, 35 + P * 0.4);
     return picks.map((r, i) => {
       // 招牌菜特別強、弱項比較弱；副審也會替對手的菜打分
       const k = i === dm.sig ? 1.15 : i === dm.weak ? 0.86 : 1;
       const base = Math.round(P * k * U.rand(0.95, 1.05));
-      const o = Object.assign({ rid: r.id, chef: team[i], sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P));
+      const o = Object.assign({ rid: r.id, chef: team[i], sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P, i));
       if (o.sig) o.parts.push(['招牌菜', 0]);
       let score = base;
       const add = (k2, v) => { if (v) { o.parts.push([k2, v]); score += v; } };
@@ -207,13 +231,13 @@ const Duel = {
     });
   },
   // v12：對手每道菜也由評審逐項評分（明細加起來正好是它的分數）
-  oppParts(r, score, P) {
+  oppParts(r, score, P, i) {
     const dm = this.dm, parts = [];
     parts.push(['品級', r.tier * 14]);
     const tm = r.tags.filter(t => dm.tags.includes(t)).length; if (tm) parts.push(['合口味', tm * 18]);
     const sm = r.tags.filter(t => dm.season.includes(t)).length; if (sm) parts.push(['合時令', sm * 8]);
     const fm = dm.fest ? r.tags.filter(t => dm.fest.likes.includes(t)).length : 0; if (fm) parts.push(['應節', fm * 10]);
-    if (r.cat === dm.cat) parts.push(['合種類', 20]);
+    const cf = this.catFit(r, dm, i); if (cf) parts.push(['合種類', cf]);
     const cook = Math.min(100, 30 + P * 0.42);
     let mul = 1, note = '';
     if (dm.special) { const s = dm.special(r, null, cook); mul = s.mul; note = s.note; }
@@ -248,7 +272,7 @@ const Duel = {
     if (sm) P.push(['合時令', sm * 8]);
     const fm = dm.fest ? r.tags.filter(t => dm.fest.likes.includes(t)).length : 0;
     if (fm) P.push(['應節', fm * 10]);
-    if (r.cat === dm.cat) P.push(['合種類', 20]);
+    const cf = this.catFit(r, dm, o.i); if (cf) P.push(['合種類', cf]);
     P.push([o.kit === 'tonic' ? '廚藝（醒神茶）' : '廚藝', Math.round(cook * 0.35)]);
     if (cook < need) P.push(['手藝不足', -Math.round((need - cook) * 1.3)]);
     const sp = State.specMatch(chef, rid); if (sp) P.push(['拿手', sp * 10]);
@@ -315,6 +339,15 @@ const Duel = {
     if (!top) return top;
     // 最好的一道放壓軸；手上有臨場道具就用上（壓軸優先）
     top.sort((p, q) => S[p.rid + '|' + p.chef] - S[q.rid + '|' + q.chef]);
+    if (dm.want) {   // v46：每道菜點的種類不同，六種順序都算一次
+      let best = top, bv = -1e9;
+      for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+        const sl = o.map(k => top[k]), O = this.lineupOpts(sl, dm);
+        const v = sl.reduce((a, x, i) => a + this.score(x.rid, x.chef, dm, Object.assign({}, O[i], so)).total, 0);
+        if (v > bv) { bv = v; best = sl; }
+      }
+      top = best;
+    }
     const left = {}; for (const k of DUEL_KIT_ORDER) left[k] = this.kitN(k);
     for (const i of [2, 1, 0]) {
       const r = RECIPE[top[i].rid], tm = r.tags.filter(t => dm.tags.includes(t)).length;

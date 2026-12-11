@@ -124,7 +124,7 @@ if (typeof Explore !== 'undefined') {
           <span class="p33-l1"><b>${name(id)}</b>${sex(id)}<span class="lv">Lv ${State.lv(id)}</span>${P33.quest(id, areaId)}${st}</span>
           <span class="p33-sta"><em>體力</em>${staBar(id)}<small>${Math.round(c.stamina)}</small></span>
           <span class="p33-cb">${P33.stats(id)}</span>
-          ${sk ? `<span class="p33-sk ${sk.kind}">${sk.kind === 'active' ? '⚔' : '◆'} ${sk.name}</span>` : ''}
+          ${sk ? `<span class="p33-sk ${sk.kind}">${typeof SKI47 !== 'undefined' ? SKI47.img(sk, id, 18) : (sk.kind === 'active' ? '⚔' : '◆')} ${sk.name}</span>` : ''}
         </span></button>`;
     };
 
