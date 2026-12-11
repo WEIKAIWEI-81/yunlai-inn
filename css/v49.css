@@ -35,3 +35,97 @@ img.pxicon.mski49 { flex: none; image-rendering: pixelated; image-rendering: cri
   .w49-card .w49-t { flex-direction: column; align-items: flex-start; gap: 0; padding: 14px 6px 4px; }
   .w49-card .w49-t b { max-width: 100%; font-size: 14px; }
 }
+
+/* v49：戰鬥體力一排 */
+.ex-pool.hp42-row.hp49 { flex-wrap: nowrap; gap: 4px 8px; }
+.hp49 .hp49-k { flex: none; display: inline-flex; align-items: center; }
+.hp49 .hp49-k img { width: 18px; height: 18px; image-rendering: pixelated; }
+.hp49 .hp42 { flex: 1 1 0; min-width: 0; gap: 3px; }
+.hp49 .hp42 img.pt { flex: none; }
+.hp49 .hp42 .bar { flex: 1 1 auto; width: auto; min-width: 14px; max-width: 120px; }
+.hp49 .hp42 > b { flex: none; font-size: 13px; }
+@media (max-width: 760px) { .hp49 .hp42 .bar { width: auto; } }
+
+/* v49：這一層還剩什麼 */
+.ex44-left.x49 { gap: 5px 8px; margin: 0 0 4px; padding: 0; }
+.x49-left { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); }
+.x49-left.on { color: #2f6a24; }
+.x49-left b { font-size: 15px; }
+.x49-steps { display: inline-flex; gap: 3px; }
+.x49-steps i { width: 9px; height: 9px; border: 2px solid #4a8a3a; background: #f4ffe0; transform: rotate(45deg); margin: 0 2px; animation: x49pulse 1.6s steps(2) infinite; }
+.x49-steps i.done { border-color: #8a7458; background: #8a7458; animation: none; opacity: 0.75; }
+.x49-sp { position: relative; display: inline-flex; align-items: center; gap: 3px; padding: 1px 16px 1px 5px; font-size: 12.5px; font-weight: bold; color: #fff8dc; background: linear-gradient(100deg, #8a1c4a 0%, #c03870 45%, #e06898 52%, #c03870 59%, #8a1c4a 100%); background-size: 260% 100%; border: 2px solid #5a1030; border-right: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); animation: x49shine 2.6s linear infinite; text-shadow: 1px 1px 0 #5a1030; }
+.x49-sp img { width: 16px; height: 16px; image-rendering: pixelated; }
+.x49-y { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 4px; background: #fffaea; border: 2px solid var(--yc, #6a9a30); box-shadow: inset 0 0 0 1px #fffaea, inset 0 0 0 2px rgba(0, 0, 0, 0.08); font-size: 12.5px; }
+.x49-y img { width: 16px; height: 16px; image-rendering: pixelated; }
+.x49-y b { color: var(--yc, #6a9a30); filter: brightness(0.85); }
+.x49-pips { display: inline-flex; gap: 2px; }
+.x49-pips i { width: 6px; height: 10px; background: #e4d8b8; border: 1px solid #b8a880; }
+.x49-pips i.on { background: var(--yc, #6a9a30); border-color: rgba(0, 0, 0, 0.45); }
+.x49-y.y4 { --yc: #d89a10; background: #fff6cc; animation: x49glow 1.8s ease-in-out infinite; }
+.x49-y.y3 { --yc: #6a9a30; }
+.x49-y.y2 { --yc: #b08a20; }
+.x49-y.y1 { --yc: #c06a28; }
+.x49-y.y0 { --yc: #8a4a3a; background: #efe6d6; }
+@keyframes x49pulse { 50% { background: #b8e890; } }
+@keyframes x49shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@keyframes x49glow { 50% { box-shadow: inset 0 0 0 1px #fffaea, 0 0 0 2px rgba(240, 190, 40, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .x49-steps i, .x49-sp, .x49-y.y4 { animation: none; } }
+
+/* v49：配藥視窗 */
+.b49-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.b49-head b { font-size: 16px; }
+.b49-head small { display: block; color: var(--ink2); font-size: 12px; }
+.b49-ing { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.b49-ing li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 3px 6px; background: #fffaea; border: 2px solid var(--paper3); font-size: 13px; }
+.b49-ing li.lack { border-color: #c98a7a; background: #fff1ea; }
+.b49-ing li .b49-q { margin-left: auto; color: var(--ink2); white-space: nowrap; }
+.b49-ing li small { flex-basis: 100%; text-align: right; font-size: 11.5px; }
+.b49-ing li small.b49-buy { color: #8a5a10; }
+.b49-ing li small.b49-no { color: var(--red); }
+.b49-ing.b49-shop li small { flex-basis: auto; min-width: 4.5em; color: var(--red2, #a3221c); font-weight: bold; }
+.b49-note { margin: 4px 0; font-size: 12.5px; color: #8a5a10; }
+.b49-note.bad, .b49-sum.bad b { color: var(--red); }
+.b49-step { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 8px; font-size: 13px; }
+.b49-step > span { color: var(--ink2); margin-right: 4px; }
+.b49-step .b49-pm { width: 44px; height: 40px; padding: 0; font-size: 20px; font-weight: bold; line-height: 1; }
+.b49-step .b49-n { min-width: 2.2em; text-align: center; font-size: 24px; }
+.b49-go { display: block; width: 100%; padding: 8px 0; font-size: 15px; }
+.b49-sum { margin: 6px 0 0; text-align: right; font-size: 14px; }
+.b49-sum b { font-size: 18px; color: var(--red2, #a3221c); }
+.b49-sum small { margin-left: 8px; color: var(--ink2); }
+
+/* v49：熟練度練滿的菜 */
+.ms49f { position: relative; display: inline-block; flex: none; padding: 2px; line-height: 0; background: linear-gradient(#fff8d0, #ffe690); border: 2px solid #d9a520; box-shadow: 0 0 0 1px #6a4a08, inset 0 0 0 1px #fffbe6; }
+.ms49f::before, .ms49f::after { content: ''; position: absolute; width: 3px; height: 3px; background: #c0281c; box-shadow: 0 0 0 1px #6a4a08; }
+.ms49f::before { top: -3px; left: -3px; }
+.ms49f::after { bottom: -3px; right: -3px; }
+.ms49f > img.pxicon { display: block; }
+.mg42c.ms49 .ms49f { margin: 1px 0 2px; }
+.mslot .ms49f { margin-right: 2px; }
+@media (max-width: 520px) {
+  .ex44-left.x49 { gap: 5px 6px; }
+  .x49-left { gap: 4px; }
+  .x49-steps i { margin: 0 1px; }
+  .x49-y { padding: 1px 5px; gap: 3px; }
+  .x49-y img { display: none; }
+  .x49-pips i { width: 5px; }
+  .x49-sp { padding-left: 4px; padding-right: 14px; }
+}
+
+/* v49：頂列——音樂、音效的開關收進「設定」；名聲、歸期縮小，法寶放得下兩個 */
+.tb-bgm .bgm-btn.bgm-mode, .tb-bgm .sfx-btn:not(.set43-btn) { display: none !important; }
+#topbar.top42 .tb-fabao { flex: none; }
+#topbar.top42 .tb-item.days { gap: 3px; }
+#topbar.top42 .tb-item.days small { font-size: 11px; opacity: 0.85; }
+@media (max-width: 760px) {
+  /* 第一行：日期、錢、石材、魄；第二行：法寶、客棧、名聲、餘、設定 */
+  #topbar.top42::before { content: ''; flex: 0 0 100%; height: 0; margin: -1px 0; order: 4; }
+  #topbar.top42 > .tb-fabao { order: 5; padding: 1px 4px; }
+  #topbar.top42 > .t42-inn { order: 6; flex: 0 0 auto; }
+  #topbar.top42 > .rep { order: 7; flex: 1 1 auto; min-width: 0; padding: 1px 5px; gap: 4px; }
+  #topbar.top42 > .rep b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topbar.top42 > .days { order: 8; flex: 0 0 auto; padding: 1px 4px; }
+  #topbar.top42 > .tb-bgm { order: 9; margin-left: auto; }
+  #topbar.top42 .repbar { width: 26px; flex: none; }
+}

@@ -42,7 +42,7 @@ const Top42 = {
       } else if (el.classList.contains('days')) {
         const b = el.querySelector('b');
         el.title = `距叔父歸來還有 ${b ? b.textContent : ''}`;
-        const s = el.querySelector('small'); if (s) s.textContent = '歸期';
+        const s = el.querySelector('small'); if (s) s.textContent = '餘';
         if (b) b.textContent = b.textContent.replace(/\s+/g, '');
       } else if (el.classList.contains('tb-fabao')) {
         drop(el, ':scope > small');
