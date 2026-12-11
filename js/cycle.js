@@ -142,6 +142,7 @@ const Cycle = {
       for (const id in G.companions) {
         const c = G.companions[id];
         comps[id] = { lv: c.lv, exp: Math.round(c.exp || 0), attr: { ...c.attr }, sk: id === 'player' ? [] : Cycle.learnedSk(id) };
+        if (c.hpUp) comps[id].hpUp = c.hpUp;   // v48：吃過的丹藥（戰鬥體力上限）
       }
       const met = [...new Set([...(C0.met || []), ...Object.keys(G.companions).filter(id => id !== 'player'), ...Object.keys(G.left || {})])];
       const bosses = [...new Set([...(C0.bosses || []), ...Object.keys(G.dungeon.bosses || {}).filter(k => G.dungeon.bosses[k])])];
@@ -200,6 +201,7 @@ const Cycle = {
     const lv = Math.min(State.maxLv ? State.maxLv(g) : MAX_LV, k.lv || 1);
     if (lv > c.lv) { c.lv = lv; c.exp = k.exp || 0; }
     for (const a in c.attr) c.attr[a] = Math.max(c.attr[a], Math.min(100, (k.attr || {})[a] || 0));
+    if (k.hpUp) c.hpUp = Math.max(c.hpUp || 0, k.hpUp);
     c.stamina = Math.round(100 + (lvPow(c.lv) - 1) * 5);
   },
   // 二周目開場：繼承了什麼

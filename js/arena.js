@@ -148,7 +148,7 @@ const Arena = {
       return `<button class="chef-card ${on ? 'on' : ''}" data-act="arena" data-op="pick" data-id="${id}" ${id === 'player' ? 'title="少掌櫃一定要上場"' : ''}>
         <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
         <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${on ? ` <span class="chip g">${id === 'player' ? '必定出戰' : '出戰'}</span>` : ''}
-        <div class="sub">${SCHOOL_NAME[Skills.school(id)] || ''}・體力上限 ${State.maxSta(id)}</div>
+        <div class="sub">${SCHOOL_NAME[Skills.school(id)] || ''}・戰鬥體力 ${typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)}</div>
         <div class="sub">${Skills.short(id)}</div></div></button>`;
     }).join('');
     const avg = Arena.sel.reduce((s, id) => s + State.lv(id), 0) / Arena.sel.length;

@@ -1,0 +1,18 @@
+/* v48：戰鬥體力和體力分開 */
+.vit33 .v48row { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; }
+.vit33 .v48row .bar { flex: 1; }
+.bar.hp48 > i, .bar.hp48 .fill { background: #c8503c; }
+.p33-sta.p48-hp em { white-space: nowrap; }
+.p33-sta.p48-hp small { margin-left: 2px; }
+.ex-pool.sta48-row { margin: 2px 0 4px; font-weight: normal; font-size: 13px; }
+.ex-pool.sta48-row .bar { height: 8px; }
+.ex-pool.sta48-row b { font-size: 14px; color: var(--ink); }
+.ex-pool.sta48-row small { color: var(--ink2); }
+body.ops-m .ex-panel > .ex-pool.sta48-row { order: -6; margin: 0 0 6px; padding: 2px 6px; }
+/* v48b：服丹 */
+.c48-pill { margin-left: 4px; padding: 0 6px; font: inherit; font-size: 12px; line-height: 18px; color: #7a2a1c; background: #f6e3c8; border: 1px solid #b0803c; border-radius: 3px; cursor: pointer; }
+.c48-pill:hover { background: #fff0d8; }
+.pill48-now { margin: 4px 0 8px; }
+.pill48-row.none { opacity: 0.55; }
+.shop-list.pill48-list { display: grid; grid-template-columns: 1fr; }
+.pill48-row small { white-space: nowrap; }

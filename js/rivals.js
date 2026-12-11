@@ -35,13 +35,13 @@ Object.assign(OUTING_TALK, {
   hailao: ['夜裡看星星認路，是船老大的本事！跟我走！', '這條路沒浪，走起來真不習慣，哈哈哈！', '有妖怪？正好，老子的拳頭癢了！'],
 });
 Object.assign(EX_ROLES, {
-  tiangu: { skill: { name: '桂花糖水', type: 'heal', base: 18, k: 'cook', mul: 0.45, once: true, desc: '回復體力（每場一次）' }, passive: '', tags: ['cook'] },
+  tiangu: { skill: { name: '桂花糖水', type: 'heal', base: 18, k: 'cook', mul: 0.45, once: true, desc: '回復戰鬥體力（每場一次）' }, passive: '', tags: ['cook'] },
   hailao: { skill: { name: '左右開弓', type: 'atk', mul: 2.0, sure: true, cost: 7, desc: '攻擊 ×2.0，必定命中' }, passive: '', tags: ['strong'] },
 });
 Object.assign(CHAR_SKILLS, {
   tiangu: { school: 'biz', skills: [
     { name: '十年糖水', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 7 } }, desc: '掌勺時廚藝 +7' },
-    { name: '桂花糖水', kind: 'active', rk: 'aff', req: SKQ.aff('tiangu', 40), reqText: '甜姑好感 40（她開始替大家熬甜湯）', type: 'heal', base: 18, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一碗溫熱的桂花糖水，回復體力（每場一次）' },
+    { name: '桂花糖水', kind: 'active', rk: 'aff', req: SKQ.aff('tiangu', 40), reqText: '甜姑好感 40（她開始替大家熬甜湯）', type: 'heal', base: 18, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一碗溫熱的桂花糖水，回復戰鬥體力（每場一次）' },
     { name: '甜言蜜語', kind: 'passive', rk: 'aff', req: SKQ.bond('tiangu', 3), reqText: '甜姑好感 90 的羈絆事件（雲來分號）', biz: { job: 'waiter', attr: { charm: 10 } }, duelCook: { n: 8 }, desc: '跑堂時口才 +10；料理踢館掌勺評分 +8' },
   ] },
   hailao: { school: 'fight', skills: [

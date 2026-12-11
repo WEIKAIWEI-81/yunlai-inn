@@ -103,16 +103,16 @@ Object.assign(OUTING_TALK, {
   sunpo: ['老婆子年輕時，也常走這條夜路去挑山泉水。', '慢慢走，慢慢走，急什麼。'],
 });
 Object.assign(EX_ROLES, {
-  baizhi: { skill: { name: '銀針回春', type: 'heal', cost: 0, desc: '回復體力' }, passive: '', tags: ['scholar'] },
+  baizhi: { skill: { name: '銀針回春', type: 'heal', cost: 0, desc: '回復戰鬥體力' }, passive: '', tags: ['scholar'] },
   moyu:   { skill: { name: '穿雲箭', type: 'atk', mul: 1.8, vs: { beast: 1.4 }, cost: 6, desc: '攻擊 ×1.8，對野獸再 ×1.4' }, passive: '', tags: ['agile'] },
   aniu:   { skill: { name: '鐵肩硬扛', type: 'guard', cost: 4, desc: '替大家扛下重擊' }, passive: '', tags: ['strong'] },
-  sunpo:  { skill: { name: '薑母茶', type: 'heal', cost: 0, desc: '回復體力' }, passive: '', tags: ['cook', 'scholar'] },
+  sunpo:  { skill: { name: '薑母茶', type: 'heal', cost: 0, desc: '回復戰鬥體力' }, passive: '', tags: ['cook', 'scholar'] },
 });
 // 技能：兩位戰鬥派（補師、獵人）、兩位經營派（雜役、櫃檯）
 Object.assign(CHAR_SKILLS, {
   baizhi: { school: 'fight', skills: [
-    { name: '銀針回春', kind: 'active', lv: 1, type: 'heal', base: 22, k: 'charm', mul: 0.4, once: true, vfx: 'needleheal', desc: '金針過穴，回復大量體力（每場一次）' },
-    { name: '妙手仁心', kind: 'passive', rk: 'aff', req: SKQ.aff('baizhi', 50), reqText: '白芷好感 50', fx: { potion: 1.3, snack: 4 }, desc: '藥品回復量 +30%；每場戰鬥後替大家包紮，回復全隊體力的 2%' },
+    { name: '銀針回春', kind: 'active', lv: 1, type: 'heal', base: 22, k: 'charm', mul: 0.4, once: true, vfx: 'needleheal', desc: '金針過穴，回復大量戰鬥體力（每場一次）' },
+    { name: '妙手仁心', kind: 'passive', rk: 'aff', req: SKQ.aff('baizhi', 50), reqText: '白芷好感 50', fx: { potion: 1.3, snack: 4 }, desc: '藥品回復量 +30%；每場戰鬥後替大家包紮，回復全隊戰鬥體力的 2%' },
     { name: '金針封穴', kind: 'active', lv: 47, rk: 'lv', type: 'mag', mul: 1.2, stun: true, stunText: '被金針封住了穴道', stunFail: '震落了金針', cost: 5, vfx: 'needle', desc: '術法 ×1.2，敵人下回合無法行動' },
   ] },
   moyu: { school: 'fight', skills: [
@@ -127,7 +127,7 @@ Object.assign(CHAR_SKILLS, {
   ] },
   sunpo: { school: 'biz', skills: [
     { name: '老茶婆', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 5 } }, bizExp: { all: 0.12 }, desc: '站櫃檯時口才 +5；逢人就教，全店經營經驗 +12%' },
-    { name: '薑母茶', kind: 'active', rk: 'event', req: () => State.month() >= 10, reqText: '入冬（十月起），婆婆開始煮薑母茶', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, vfx: 'tea', desc: '一碗熱騰騰的薑母茶，回復大量體力（每場一次）' },
+    { name: '薑母茶', kind: 'active', rk: 'event', req: () => State.month() >= 10, reqText: '入冬（十月起），婆婆開始煮薑母茶', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, vfx: 'tea', desc: '一碗熱騰騰的薑母茶，回復大量戰鬥體力（每場一次）' },
     { name: '四十年茶經', kind: 'passive', rk: 'aff', req: SKQ.aff('sunpo', 60), reqText: '孫婆婆好感 60', biz: { job: 'desk', attr: { charm: 5 } }, duelCook: { n: 15, cat: '茶酒' }, desc: '站櫃檯時口才再 +5；料理踢館做茶酒時評分 +15' },
   ] },
 });

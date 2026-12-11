@@ -214,7 +214,7 @@ const Dish39 = {
     if (k === 'luck') r.buffs.luck = Math.max(r.buffs.luck || 1, V.luck[big]);
     if (k === 'aff' && typeof Aff !== 'undefined') for (const id of r.mates) Aff.add(G.companions[id], V.aff[big]);
     if (k === 'calm' && Explore.qiAdd && Explore.qiMax) for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * V.calm[big]), r);
-    Explore.log(`大家分著吃了『${Dish39.name(rid)}』，全隊體力 +${n}。${DISH_FX39[k][big]}。`, 'good');
+    Explore.log(`大家分著吃了『${Dish39.name(rid)}』，全隊戰鬥體力 +${n}。${DISH_FX39[k][big]}。`, 'good');
     if (!Explore.headless) Explore.render();
     return true;
   },
@@ -437,8 +437,8 @@ const DISH_STORY39 = {
     const r = E.run, f = r && E.floorDef(r);
     if (!r || !f || !f.lair39 || r.battle || r.encounter || r.over) return ex0.apply(this, arguments);
     const cost = E.exploreCost(f);
-    if (r.pool <= cost || E.timeLeft() <= 0) return;
-    r.pool -= cost; r.nodes++; E.tick();
+    if (E.staLeft(r) <= cost || E.timeLeft() <= 0) return;
+    E.spend(cost, r); r.nodes++; E.tick();
     const sp = f.special && f.special[r.nodes], spDef = sp && EX_EVENTS[sp];
     if (spDef && Dish39.story(sp, spDef)) {
       const x = E.ctx();

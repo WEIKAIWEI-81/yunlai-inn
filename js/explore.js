@@ -67,6 +67,9 @@ const Explore = {
   },
   moveCost(f, r = Explore.run) { return Math.round(f.cost * (Skills.fx(r.party, 'moveLess') || 1) * (r.party.length > 2 ? 1.25 : 1)); },
   exploreCost(f, r = Explore.run) { return Math.max(2, Math.round(Explore.moveCost(f, r) / 2)); },
+  // v48：走路、探索用的是「體力」，和戰鬥體力分開（js/v48hp.js）；沒有那個檔就照舊扣在一起
+  staLeft(r = Explore.run) { return r && !r.arena && typeof HP48 !== 'undefined' ? HP48.left(r) : r.pool; },
+  spend(n, r = Explore.run) { if (r && !r.arena && typeof HP48 !== 'undefined') HP48.spend(r, n); else r.pool -= n; },
   // 能否深入下一層：回傳 { ok, why, cost, next }
   deeperState(r = Explore.run) {
     const f = r.area.floors[r.fi], next = r.area.floors[r.fi + 1];
@@ -76,7 +79,7 @@ const Explore = {
     if (f.gate && !G.dungeon.flags[f.gate]) return { ok: false, why: f.gateText || '前方的路被封住了', cost, next };
     const need = State.floorNeed ? State.floorNeed(next.lv) : next.lv - LV_STEP;   // v25：門檻集中在 State.floorNeed
     if (Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均需達 Lv ${need}`, cost, next };
-    if (r.pool <= cost) return { ok: false, why: '體力不足', cost, next };
+    if (Explore.staLeft(r) <= cost) return { ok: false, why: '體力不足', cost, next };
     return { ok: true, cost, next };
   },
   // v42：能否回到上一層：回傳 { ok, why, cost, prev }（走過的路不看等級）
@@ -85,7 +88,7 @@ const Explore = {
     if (!prev) return { ok: false, why: '' };
     const cost = Explore.moveCost(prev, r);
     if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, prev };
-    if (r.pool <= cost) return { ok: false, why: '體力不足', cost, prev };
+    if (Explore.staLeft(r) <= cost) return { ok: false, why: '體力不足', cost, prev };
     return { ok: true, cost, prev };
   },
 
@@ -131,7 +134,7 @@ const Explore = {
 
   enter(fi) {
     const r = Explore.run, f = r.area.floors[fi];
-    r.pool -= Explore.moveCost(f, r);
+    Explore.spend(Explore.moveCost(f, r), r);
     // v42：可以往回走，所以每一層的探索進度記在這趟裡，回到走過的樓層接著原本的進度（搜過的地方不會又變豐富）
     r.floorSt = r.floorSt || {};
     if (r.fi >= 0) r.floorSt[r.fi] = { nodes: r.nodes, searched: r.searched };
@@ -163,8 +166,8 @@ const Explore = {
     const r = Explore.run, f = Explore.floorDef();
     if (!r || r.battle || r.encounter || r.over) return;
     const cost = Explore.exploreCost(f);
-    if (r.pool <= cost || Explore.timeLeft() <= 0) return;
-    r.pool -= cost;
+    if (Explore.staLeft(r) <= cost || Explore.timeLeft() <= 0) return;
+    Explore.spend(cost, r);
     r.nodes++;
     Explore.tick();
     // 每次探索都會搜刮，但同一層越搜越少；遇到妖物時，要打贏才拿得到這次的收穫
@@ -244,13 +247,14 @@ const Explore = {
     const spent = Math.max(0, r.pool0 - Math.max(0, r.pool));
     for (const id of r.party) {
       const c = G.companions[id];
+      if (r.sta && typeof HP48 !== 'undefined') { c.stamina = HP48.home(r, id, defeat); continue; }   // v48：體力和戰鬥體力分開
       if (r.hp && r.hp[id] != null) { c.stamina = defeat ? 0 : U.clamp(Math.round(r.down && r.down[id] ? 0 : r.hp[id]), 0, State.maxSta(id)); continue; }
       const share = r.pool0 > 0 ? spent * r.start[id] / r.pool0 : 0;
       c.stamina = defeat ? 0 : U.clamp(Math.round(r.start[id] - share), 0, State.maxSta(id));
     }
     for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, 4 + r.deepest - 1); }
     G.exploredTonight = [...r.party];   // 今晚出門的人，明早不會回復體力
-    r.spent = spent;
+    r.spent = r.sta && typeof HP48 !== 'undefined' ? r.party.reduce((t, id) => t + Math.max(0, (r.sta0[id] || 0) - Math.max(0, r.sta[id] || 0)), 0) : spent;   // v48：走路和探索用掉的體力
     Explore.summary();
   },
 
@@ -421,7 +425,7 @@ const Explore = {
       },
       aff(n) { for (const id of r.mates) Aff.add(G.companions[id], n); },
       potion(id, n) { Explore.gPotion(id, n || 1); return POTIONS[id].name; },
-      stamina(n) { if (n > 0) Explore.heal(n); else r.pool = Math.max(1, r.pool + n); },
+      stamina(n) { if (!r.arena && typeof HP48 !== 'undefined') return HP48.event(r, n); if (n > 0) Explore.heal(n); else r.pool = Math.max(1, r.pool + n); },
       rep(n) { G.rep = Math.max(0, G.rep + n); },
       booking(n) { G.bookings = (G.bookings || 0) + n; },
       exp(n) { Explore.giveExp(n); },
@@ -927,7 +931,7 @@ const Explore = {
     Explore.mon(b.id, 'die');
     if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);   // v42c：打贏了，倒下的人被扶起來
     const sn = Explore.fx('snack');
-    if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
+    if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的戰鬥體力 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); Explore.render(); };
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
@@ -1016,7 +1020,7 @@ const Explore = {
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <p class="hint">${a.desc}<br>可以帶 <b>${max}</b> 位夥伴同行。</p>
       <div class="ex-party-pick"><div class="ex-pp-row">${party.map(id => `<img class="pt small" src="${portraitURL(LOOKS[id], 3)}" title="${U.esc(State.name(id))}">`).join('')}<span>體力合計 <b class="${low ? 'red' : ''}">${pool}</b>${low ? '（體力不足）' : ''}</span></div>
-        <div class="ex-pp-row">自動補血：有人的體力低於 ${heal} 時，先用回復技能，再用藥品。倒下的人會先用救人的技能或還陽散救起來</div>
+        <div class="ex-pp-row">自動補血：有人的戰鬥體力低於 ${heal} 時，先用回復技能，再用藥品。倒下的人會先用救人的技能或還陽散救起來</div>
         ${warpRow}${Explore.tacticHTML()}
         <div class="ex-pp-row sub">隨身藥品：${pots}</div>
         <div class="ex-pp-row sub">少掌櫃：${Skills.short('player')} <button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></div></div>
@@ -1089,7 +1093,7 @@ const Explore = {
       const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
       body = `${enemyBox(d, (en.opts.elite ? '★' : '') + d.name, L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
-          <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
+          <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；戰鬥體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
           <button class="btn ex-btn" data-act="ex" data-op="flee"><b>🏃 逃走</b><small>放棄這次探索的收穫，但會留在原地</small></button>
         </div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>`;
@@ -1097,7 +1101,7 @@ const Explore = {
       const tg0 = Explore.target(b);
       body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合${(() => { const ms = Explore.skillOf ? Explore.skillOf(b) : null; return ms ? `使出「${ms.name}」${ms.aoe ? '（群體）' : '（單體）'}` : '重擊'; })()}——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
         ${Explore.orderHTML(b)}
-        <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
+        <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（戰鬥體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="ex-acts"><button class="btn" data-act="ex" data-op="fast" ${r.fast ? 'disabled' : ''}>${r.fast ? '快轉中……' : '⏩ 快轉'}</button><button class="btn" data-act="ex" data-op="speed" title="戰鬥的節奏：慢慢看／快一點">節奏 ×${G.exSpeed === 2 ? 2 : 1}</button></div>`;
     } else {
@@ -1119,7 +1123,7 @@ const Explore = {
       body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
         <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">
-          <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${r.pool > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}・${tl > 0 ? '可能遇到戰鬥、事件或寶物' : '<span class="red">夜已深，該回去了</span>'}</small></button>
+          <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${Explore.staLeft(r) > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}・${tl > 0 ? '可能遇到戰鬥、事件或寶物' : '<span class="red">夜已深，該回去了</span>'}</small></button>
           ${nextBtn}
           <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b><small>帶著收穫回家</small></button>
         </div>${Explore.qiPotHTML(r)}`;
@@ -1164,7 +1168,7 @@ const Explore = {
     const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
     const html = `<h2>${title}</h2>
       <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗體力 ${Math.round(r.spent)}</p>
-      ${r.defeat ? `<p class="red">體力耗盡，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
+      ${r.defeat ? `<p class="red">${r.party.length > 1 ? '全員倒下' : '撐不住了'}，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
       <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
       <p class="hint">回到客棧已是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚不會回復體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;

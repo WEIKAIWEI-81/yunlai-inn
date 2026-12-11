@@ -51,7 +51,7 @@ Object.assign(OUTING_TALK, {
 });
 
 Object.assign(EX_ROLES, {
-  jinling: { skill: { name: '金鈴快刀', type: 'atk', mul: 2.2, cost: 8, desc: '攻擊 ×2.2' }, passive: '隨身小點：每場戰鬥後回復體力 3', tags: ['cook'], snack: 3 },
+  jinling: { skill: { name: '金鈴快刀', type: 'atk', mul: 2.2, cost: 8, desc: '攻擊 ×2.2' }, passive: '隨身小點：每場戰鬥後回復戰鬥體力 3', tags: ['cook'], snack: 3 },
   shenyan: { skill: { name: '鐵尺鎖拿', type: 'atk', mul: 1.7, vs: { beast: 1.3, undead: 1.3 }, cost: 6, desc: '攻擊 ×1.7，對野獸殭屍再 ×1.3' }, passive: '捕快直覺：遭到埋伏的機率減半', tags: ['agile'] },
   ruyan:   { skill: { name: '驚堂木', type: 'mag', mul: 1.1, stun: true, stunText: '被唬得愣在原地', stunFail: '沒被唬住', cost: 5, desc: '術法 ×1.1，敵人下回合無法行動' }, passive: '見多識廣：經驗 +15%', tags: ['scholar'] },
   aishan:  { skill: { name: '彎刀旋舞', type: 'atk', mul: 1.9, cost: 7, desc: '攻擊 ×1.9' }, passive: '駝隊老手：移動消耗體力 -15%', tags: ['strong'], moveLess: true },

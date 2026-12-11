@@ -51,6 +51,12 @@ const Stat33 = {
       const maxed = State.lv(id) >= State.maxLv();
       h += row('經驗', UI.bar(maxed ? 1 : (c.exp || 0), maxed ? 1 : State.lvNeed(State.lv(id)), 'gold'), maxed ? '滿' : `${Math.floor((c.exp || 0) / State.lvNeed(State.lv(id)) * 100)}%`);
     }
+    if (typeof HP48 !== 'undefined') {   // v48：戰鬥體力（看等級和體魄；太累的時候出門會變少）
+      const hm = HP48.max(id), hs = HP48.start(id);
+      const tip = HP48.tip ? HP48.tip(id) : '戰鬥體力：戰鬥裡挨打扣的是這一條。等級和體魄越高越多；體力不到六成時出門，戰鬥體力會跟著變少';
+      const pill = typeof Pill48 !== 'undefined' && Pill48.any() ? `<button class="c48-pill" data-act="pill48" data-id="${id}">服丹</button>` : '';
+      h += `<span class="v48row" title="${tip}"><span class="v33l">戰鬥體力</span>${UI.bar(hs, hm, hs < hm ? 'red' : 'hp48')}<b>${hs < hm ? `${hs}<small>/${hm}</small>` : hm}</b>${pill}</span>`;
+    }
     return `<div class="vit33">${h}</div>`;
   },
 };

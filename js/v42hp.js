@@ -11,7 +11,7 @@
 // ============================================================
 
 const HP42 = {
-  RISE: 0.1,          // 打贏後倒下的人被扶起來，體力回到一成
+  RISE: 0.1,          // 打贏後倒下的人被扶起來，戰鬥體力回到一成
   ids(r) { return (r && r.party) || []; },
   ensure(r) {
     if (!r.hp) return;
@@ -110,7 +110,7 @@ const HP42 = {
   barHTML(r) {
     const rows = HP42.ids(r).map(id => {
       const dn = HP42.down(r, id), v = Math.max(0, Math.round(r.hp[id] || 0)), m = r.hpMax[id] || 1, pc = v / m;
-      return `<span class="hp42 ${dn ? 'dn' : pc < 0.3 ? 'low' : ''}" title="${U.esc(State.name(id))}：${dn ? '倒下了' : `體力 ${v} / ${m}`}"><img class="pt" src="${portraitURL(LOOKS[id], 2)}" alt="">${dn ? '<b class="dn">倒下</b>' : `${UI.bar(v, m, pc < 0.3 ? 'red' : 'green')}<b>${v}</b>`}</span>`;
+      return `<span class="hp42 ${dn ? 'dn' : pc < 0.3 ? 'low' : ''}" title="${U.esc(State.name(id))}：${dn ? '倒下了' : `戰鬥體力 ${v} / ${m}`}"><img class="pt" src="${portraitURL(LOOKS[id], 2)}" alt="">${dn ? '<b class="dn">倒下</b>' : `${UI.bar(v, m, pc < 0.3 ? 'red' : 'green')}<b>${v}</b>`}</span>`;
     }).join('');
     return `<div class="ex-pool hp42-row"><span>體力</span>${rows}</div>`;
   },
@@ -140,7 +140,7 @@ const HP42 = {
   healEach(r, n) { return HP42.alive(r).map(id => ({ id, n: HP42.healOne(r, id, n) })); },
   healText(got) {
     const g = got.filter(x => x.n > 0);
-    return g.length ? g.map(x => `${State.name(x.id)}體力 +${x.n}`).join('、') : '可是大家的體力都是滿的';
+    return g.length ? g.map(x => `${State.name(x.id)}體力 +${x.n}`).join('、') : '可是大家的戰鬥體力都是滿的';
   },
   floats(got) { for (const x of got) if (x.n > 0) Explore.float(x.id, '+' + x.n, '#60ff80'); },
   // 回復技能是單體還是全體（技能上有標記就照標記，沒有就看名字，再沒有就當全體）
@@ -208,15 +208,15 @@ const HP42 = {
 
 // ---------- 藥品：還陽散；九轉還魂丹也能讓人站起來 ----------
 if (typeof POTIONS !== 'undefined') {
-  POTIONS.revive = { name: '還陽散', revive: 0.4, price: 260, desc: '讓一位倒下的隊友站起來，體力回到四成' };
-  if (POTIONS.elixir) { POTIONS.elixir.reviveAll = true; POTIONS.elixir.all = true; POTIONS.elixir.desc = '全隊體力全滿，倒下的人也會站起來'; }
+  POTIONS.revive = { name: '還陽散', revive: 0.4, price: 260, desc: '讓一位倒下的隊友站起來，戰鬥體力回到四成' };
+  if (POTIONS.elixir) { POTIONS.elixir.reviveAll = true; POTIONS.elixir.all = true; POTIONS.elixir.desc = '全隊戰鬥體力全滿，倒下的人也會站起來'; }
   // 單體、全體的回復藥
-  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友體力 +35';
-  if (POTIONS.pill) POTIONS.pill.desc = '一位隊友體力 +80';
+  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友戰鬥體力 +35';
+  if (POTIONS.pill) POTIONS.pill.desc = '一位隊友戰鬥體力 +80';
   Object.assign(POTIONS, {
-    xuming: { name: '續命丹',   heal: 180, price: 320, desc: '一位隊友體力 +180' },
-    ganlin: { name: '甘霖散',   heal: 25,  price: 90,  all: true, desc: '全隊每人體力 +25' },
-    yulu:   { name: '春風玉露', heal: 60,  price: 250, all: true, desc: '全隊每人體力 +60' },
+    xuming: { name: '續命丹',   heal: 180, price: 320, desc: '一位隊友戰鬥體力 +180' },
+    ganlin: { name: '甘霖散',   heal: 25,  price: 90,  all: true, desc: '全隊每人戰鬥體力 +25' },
+    yulu:   { name: '春風玉露', heal: 60,  price: 250, all: true, desc: '全隊每人戰鬥體力 +60' },
   });
   if (typeof POTION_ORDER !== 'undefined') {
     for (const k of ['xuming', 'ganlin', 'yulu', 'revive']) { const i = POTION_ORDER.indexOf(k); if (i >= 0) POTION_ORDER.splice(i, 1); }
@@ -247,22 +247,22 @@ if (typeof ICON38 !== 'undefined') {
 
 // ---------- 技能：讓倒下的隊友站起來 ----------
 if (typeof PLAYER_SKILLS !== 'undefined') {
-  // 慧明禪師好感 90 的回禮：一次讓倒下的人站起來，體力回到七成
-  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，體力回到七成（每場一次）' };
+  // 慧明禪師好感 90 的回禮：一次讓倒下的人站起來，戰鬥體力回到七成
+  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，戰鬥體力回到七成（每場一次）' };
   if (typeof PLAYER_FREE_AUTO !== 'undefined' && !PLAYER_FREE_AUTO.includes('rouse')) PLAYER_FREE_AUTO.push('rouse');
 }
 // 回復技能分成單體（補一個人，量多）和全體（每個人都補一些）
 {
   const DESC = {
-    '野炊': '就地煮一鍋熱湯，全隊回復體力（每場一次）',
-    '藥膳': '端一碗藥膳給傷得最重的人，回復大量體力（每場一次）',
-    '銀針回春': '金針過穴，替一位隊友回復大量體力（每場一次）',
-    '薑母茶': '一大壺熱騰騰的薑母茶，全隊回復體力（每場一次）',
-    '潮聲': '唱一段潮聲，全隊回復體力（每場一次；看才藝）',
-    '桂花糖水': '一碗溫熱的桂花糖水，替一位隊友回復體力（每場一次）',
-    '光陰回溯': '把大家剛才受的傷倒回一點點，全隊回復體力（每場一次）',
-    '甘露齋湯': '一缽清湯，喝下去心就定了。替一位隊友回復體力（每場一次）',
-    '昨日重現': '把大家剛才受的傷換回「昨天的樣子」，全隊回復體力（每場一次）',
+    '野炊': '就地煮一鍋熱湯，全隊回復戰鬥體力（每場一次）',
+    '藥膳': '端一碗藥膳給傷得最重的人，回復大量戰鬥體力（每場一次）',
+    '銀針回春': '金針過穴，替一位隊友回復大量戰鬥體力（每場一次）',
+    '薑母茶': '一大壺熱騰騰的薑母茶，全隊回復戰鬥體力（每場一次）',
+    '潮聲': '唱一段潮聲，全隊回復戰鬥體力（每場一次；看才藝）',
+    '桂花糖水': '一碗溫熱的桂花糖水，替一位隊友回復戰鬥體力（每場一次）',
+    '光陰回溯': '把大家剛才受的傷倒回一點點，全隊回復戰鬥體力（每場一次）',
+    '甘露齋湯': '一缽清湯，喝下去心就定了。替一位隊友回復戰鬥體力（每場一次）',
+    '昨日重現': '把大家剛才受的傷換回「昨天的樣子」，全隊回復戰鬥體力（每場一次）',
   };
   const mark = (s) => { if (!s || s.type !== 'heal') return; const k = HP42.healKind(s); s[k === 'one' ? 'one' : 'all'] = true; if (DESC[s.name]) s.desc = DESC[s.name]; };
   HP42.markHeal = mark;
@@ -392,7 +392,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       if (r && r.hp && p && p.heal && !p.qi && !p.brew && !r.over && (G.potions[it.pk] || 0) > 0 && !(p.reviveAll && HP42.fallen(r).length)) {
         const b = r.battle;
         if (b && b.potLeft != null && b.potLeft <= 0) return '這場不能再用藥了';
-        return HP42.alive(r).some(id => r.hp[id] < r.hpMax[id] - 0.5) ? '' : '大家的體力都是滿的';
+        return HP42.alive(r).some(id => r.hp[id] < r.hpMax[id] - 0.5) ? '' : '大家的戰鬥體力都是滿的';
       }
       return why0.apply(this, arguments);
     };
@@ -449,7 +449,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     return out.replace(/<div class="sub ex-qi"/g, (m) => {
       const id = r.party[i++]; if (!id) return m;
       const dn = HP42.down(r, id), v = Math.max(0, Math.round(r.hp[id] || 0)), mx = r.hpMax[id] || 1;
-      return `<div class="sub hp42-pm ${dn ? 'dn' : v / mx < 0.3 ? 'low' : ''}">體力 ${dn ? '<b class="red">倒下了</b>' : `${UI.bar(v, mx, v / mx < 0.3 ? 'red' : 'green')}<small>${v}/${mx}</small>`}</div>` + m;
+      return `<div class="sub hp42-pm ${dn ? 'dn' : v / mx < 0.3 ? 'low' : ''}">戰鬥體力 ${dn ? '<b class="red">倒下了</b>' : `${UI.bar(v, mx, v / mx < 0.3 ? 'red' : 'green')}<small>${v}/${mx}</small>`}</div>` + m;
     });
   };
   // 補血門檻：還站著的人裡，只要有一個人掉到門檻以下就補

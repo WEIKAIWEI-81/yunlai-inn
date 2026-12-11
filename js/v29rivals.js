@@ -36,13 +36,13 @@ Object.assign(OUTING_TALK, {
   xueshou: ['夜裡正好。本座的手，在暗處比較不嚇人。', '有妖物？留活口。本座想知道牠是什麼味道——聞的，只是聞。', '跟緊本座。本座說「跟丟了就別回來」，意思是：別跟丟。'],
 });
 Object.assign(EX_ROLES, {
-  huiming: { skill: { name: '甘露齋湯', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, desc: '回復體力（每場一次）' }, passive: '', tags: ['cook'] },
+  huiming: { skill: { name: '甘露齋湯', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, desc: '回復戰鬥體力（每場一次）' }, passive: '', tags: ['cook'] },
   xueshou: { skill: { name: '血手印', type: 'atk', mul: 2.0, sure: true, cost: 7, desc: '攻擊 ×2.0，必定命中' }, passive: '', tags: ['strong'] },
 });
 Object.assign(CHAR_SKILLS, {
   huiming: { school: 'biz', skills: [
     { name: '以素仿葷', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 7 } }, desc: '掌勺時廚藝 +7' },
-    { name: '甘露齋湯', kind: 'active', rk: 'aff', req: SKQ.aff('huiming', 40), reqText: '慧明禪師好感 40（他開始替大家熬齋湯）', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一缽清湯，喝下去心就定了：回復體力（每場一次）' },
+    { name: '甘露齋湯', kind: 'active', rk: 'aff', req: SKQ.aff('huiming', 40), reqText: '慧明禪師好感 40（他開始替大家熬齋湯）', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一缽清湯，喝下去心就定了：回復戰鬥體力（每場一次）' },
     { name: '一缽千家', kind: 'passive', rk: 'aff', req: SKQ.bond('huiming', 3), reqText: '慧明禪師好感 90 的羈絆事件（那一塊肉）', biz: { job: 'waiter', attr: { charm: 8 } }, duelCook: { n: 8 }, fx: { ward: { undead: 0.85, spirit: 0.85 } }, desc: '跑堂時口才 +8；料理踢館掌勺評分 +8；受到亡者、鬼魅的傷害 -15%' },
   ] },
   xueshou: { school: 'fight', skills: [
