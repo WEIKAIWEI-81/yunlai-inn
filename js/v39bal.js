@@ -5,7 +5,7 @@
 // ============================================================
 const BAL39 = { moneyCarry: typeof process !== 'undefined' && process.env && process.env.MC39 ? +process.env.MC39 : 0.5 };
 
-// ---------- 周目繼承：銀兩三分之一 ----------
+// ---------- 周目繼承：銀兩一半 ----------
 (function () {
   const it = INHERIT.find(o => o.id === 'money');
   if (it) it.desc = '上一輪銀兩的一半，加上開店本錢';

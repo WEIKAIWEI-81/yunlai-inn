@@ -388,7 +388,8 @@ const Explore = {
     const who = r.mate || 'player', c = G.companions[who];
     const x = {
       G, who, c, name: State.name(who), floor: Explore.floorDef(), run: r,
-      attr: k => Math.max(...r.party.map(id => G.companions[id].attr[k])),
+      // 事件檢定用面板上「本身」的能力（隊伍裡最高的那一位），和畫面上看到的數字一致
+      attr: k => Math.max(...r.party.map(id => (G.companions[id] && G.companions[id].attr && G.companions[id].attr[k]) || 0)),
       pattr: k => G.companions.player.attr[k],
       has: tag => Explore.has(tag),
       with: id => r.party.includes(id),
@@ -488,7 +489,7 @@ const Explore = {
       hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
       exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
       round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,
-      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? BOSS_POTIONS : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
+      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? BOSS_POTIONS + (Explore.fx('potMore', r) || 0) : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
       adds: [],
     };
     Explore.lastFoes = null;
@@ -509,7 +510,7 @@ const Explore = {
     if (d.boss) Explore.shake = 0.5;
     if (r.battle.mech) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
     { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上有鏡壁，群體攻擊沒有作用。`, 'boss'); }   // v16
-    if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${BOSS_POTIONS} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
+    if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${BOSS_POTIONS + (Explore.fx('potMore') || 0)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
     Explore.passiveAuras(r.battle);
     Explore.render();
@@ -647,7 +648,7 @@ const Explore = {
       Explore.emit('heal', { id });
       Explore.log(`${name}使出「${s.name}」，大家的體力回復 ${n}。`, 'good');
     } else if (s.type === 'guard') {
-      b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6;   // v20：技能等級
+      { const gm = (s.gW ? s.gW[0] : 0.45) * (s.gK || 1); if (!b.guard || b.guardM == null || gm <= b.guardM) { b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6; b.guardW = s.gW || null; b.guardM = gm; } }   // v20：技能等級
       Explore.cast(id, s, ['party']);
       Explore.emit('guard', { id, skill: true });
       Explore.log(`${name}運起「${s.name}」，渾身泛起金光！`, 'good');
@@ -702,12 +703,18 @@ const Explore = {
       const dmg = Explore.hitEnemy(base * mul * (crit ? 1.6 : 1), crit, id, { mag: s.type === 'mag', holy, broken: !!s.broken, pierce: !!s.pierce, sure: !!s.sure, qi: !!s.qi });   // v16：pierce 這一擊無視防禦（不會擊碎護甲）
       if (dmg < 0) { Explore.log(`${name}使出「${s.name}」，卻被${b.name}閃了過去！`, 'dim'); return info; }
       let note = (duel > 1 ? '（比武加成）' : '') + Explore.shatter(b, s);
+      if (s.weak && b.hp > 0 && !(s.weakDuel && r.arena)) { b.weak = Math.min(b.weak || 1, s.weak); note += `，看穿了${b.name}的招路（下一招力道 -${Math.round((1 - s.weak) * 100)}%）`; }
       if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一招力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
       if (s.stun) {
         b.stunTried = true;
         if (Explore.stunImmune(b)) note += `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
-        else if (!b.boss || Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1)) { b.stun = true; if (b.boss) b.stunImm = b.round + 2; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }
+        else if (!b.boss || Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1)) { b.stun = true; if (b.boss) b.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2); note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }
         else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
+      }
+      if (s.interrupt && b.boss && b.charging && b.hp > 0) {   // v44：打斷蓄力
+        b.stunTried = true;
+        if (Math.random() < s.interrupt) { b.charging = false; note += `，${b.name}蓄起的力量被打散了`; }
+        else note += `，沒能打斷${b.name}的蓄力`;
       }
       if (s.broken && !wasBroken) { b.broken = true; b.brokenAt = b.round; Explore.emit('break', {}); note += b.d.mechInfo && b.d.mechInfo.brk ? b.d.mechInfo.brk : b.mech === 'armor' ? '，熔岩甲殼被敲碎了' : b.mech === 'plate' ? '，銅甲被拆了下來' : '，敵人的防禦被擊碎了'; }
       if (holy && b.mech === 'regen') note += `，${b.name}的屍氣被壓住了`;
@@ -862,7 +869,7 @@ const Explore = {
   bossTipHTML(id) {
     const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
     if (!m) return '';
-    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS} 次藥品。</small></div>${Explore.tacticHTML()}`;
+    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS + (Explore.fx('potMore') || 0)} 次藥品。</small></div>${Explore.tacticHTML()}`;
   },
   tideHigh(b) { return Math.floor((b.round || 0) / 2) % 2 === 0; },
   mechStatus(b) {
@@ -1205,8 +1212,8 @@ const Explore = {
     Explore.t += dt;
     Explore.fade = Math.max(0, Explore.fade - dt * 1.6);
     Explore.shake = Math.max(0, Explore.shake - dt);
-    for (const k of ['enemyIn', 'enemyHit', 'enemyLunge', 'enemyDie']) if (Explore.anim[k]) Explore.anim[k] = Math.max(0, Explore.anim[k] - dt * (k === 'enemyIn' ? 2.5 : 1));
-    for (const k of ['lunge', 'hurt', 'windup']) if (Explore.anim[k]) { Explore.anim[k].t -= dt; if (Explore.anim[k].t <= 0) Explore.anim[k] = null; }
+    for (const k of ['enemyIn', 'enemyHit', 'enemyLunge', 'enemyDie', 'foeDodge']) if (Explore.anim[k]) Explore.anim[k] = Math.max(0, Explore.anim[k] - dt * (k === 'enemyIn' ? 2.5 : 1));
+    for (const k of ['lunge', 'hurt', 'windup', 'dodge']) if (Explore.anim[k]) { Explore.anim[k].t -= dt; if (Explore.anim[k].t <= 0) Explore.anim[k] = null; }
     Explore.floaters.forEach(f => { f.t += dt; f.y -= dt * 22; });
     Explore.floaters = Explore.floaters.filter(f => f.t < 1.1);
     if (Explore.updateFx) Explore.updateFx(dt);
@@ -1218,8 +1225,9 @@ const Explore = {
     if (!f) return;
     const fx = Explore.bgFor(f.id).fx;
     Explore.spawnFx(fx, dt);
+    if (Explore.ambient) Explore.ambient(f, fx, dt);   // v45：照季節、天氣、時辰多出來的動態（js/v45amb.js）
     Explore.parts.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; });
-    Explore.parts = Explore.parts.filter(p => p.t < p.life && p.y < 190 && p.x > -20 && p.x < 340);
+    Explore.parts = Explore.parts.filter(p => p.t < p.life && p.y < 190 && p.x > -220 && p.x < 340);   // v45：霧是從畫面左邊外面飄進來的，原本 -20 會把它一產生就清掉
   },
   spawnFx(fx, dt) {
     const P = Explore.parts;
@@ -1229,7 +1237,7 @@ const Explore = {
     for (const k of fx) {
       switch (k) {
         case 'fog': case 'fogPurple': case 'fogRed': case 'fogHeavy':
-          if (chance(k === 'fogHeavy' ? 3 : 1.6)) add({ k: 'fog', x: -60, y: 90 + Math.random() * 80, vx: 6 + Math.random() * 8, life: 60, w: 50 + Math.random() * 70, c: k === 'fogPurple' ? '#9a80c0' : k === 'fogRed' ? '#c06060' : '#d8e0e8', a: k === 'fogHeavy' ? 0.12 : 0.08 });
+          if (chance(k === 'fogHeavy' ? 1.1 : 0.6)) add({ k: 'fog', x: -130, y: 90 + Math.random() * 80, vx: 6 + Math.random() * 8, life: 60, w: 50 + Math.random() * 70, c: k === 'fogPurple' ? '#9a80c0' : k === 'fogRed' ? '#c06060' : '#d8e0e8', a: k === 'fogHeavy' ? 0.12 : 0.08 });
           break;
         case 'fireflies': if (chance(1.5)) add({ k: 'fly', x: Math.random() * 320, y: 80 + Math.random() * 90, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 6, life: 5, c: '#e0ff70' }); break;
         case 'wisps': case 'wispsGreen': case 'wispsBlue':
@@ -1287,6 +1295,7 @@ const Explore = {
         case 'drip': g.globalAlpha = 0.8; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 2); break;
         case 'spark': { g.globalAlpha = Math.sin(life * Math.PI); g.fillStyle = p.c; const x = Math.round(p.x), y = Math.round(p.y); g.fillRect(x, y - 1, 1, 3); g.fillRect(x - 1, y, 3, 1); break; }
         case 'petal': g.globalAlpha = 0.9; g.fillStyle = p.c; g.fillRect(Math.round(p.x + Math.sin(p.t * 3) * 4), Math.round(p.y), 2, 1); break;
+        default: if (Explore.drawPart) Explore.drawPart(g, p, life);
       }
     }
     g.globalAlpha = 1;
@@ -1299,6 +1308,8 @@ const Explore = {
       let fx32 = null;   // v32：每個人有自己的出手動作
       if (ln && ln.id === id) { if (typeof Life32 !== 'undefined') { fx32 = Life32.lunge(id, 1 - ln.t / 0.25); x += fx32.x; y += fx32.y; } else x += Math.round(Math.sin((1 - ln.t / 0.25) * Math.PI) * 18); }
       if (hu && hu.id === id) x -= Math.round(Math.sin((1 - hu.t / 0.3) * Math.PI) * 4);
+      const x0 = 46 + i * 30, dg = Explore.anim.dodge, dgK = dg && dg.id === id ? 1 - dg.t / dg.d : -1;   // v44：閃避——往後一閃再回位
+      if (dgK >= 0) { x -= Math.round(Math.sin(dgK * Math.PI) * 13); y -= Math.round(Math.sin(dgK * Math.PI) * 3); }
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
       const walking = !r.battle && Explore.fade > 0.2;
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3);
@@ -1307,6 +1318,9 @@ const Explore = {
       if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
       g.drawImage(walking && Math.floor(t * 6) % 2 ? spr.walk : spr.idle, 0, 0, 12, 18, x, y + bob, 24, 36);
       if (fx32 && fx32.flip) g.restore();
+      // v44：殘影——閃避、衝上去出手時，身後留下幾個漸淡的影子
+      if (dgK >= 0) { for (let j = 1; j <= 3; j++) { const kk = dgK - j * 0.14; if (kk <= 0) break; g.globalAlpha = 0.34 - j * 0.08; g.drawImage(spr.idle, 0, 0, 12, 18, x0 - Math.round(Math.sin(kk * Math.PI) * 13), 166 - 36 - Math.round(Math.sin(kk * Math.PI) * 3) + bob, 24, 36); } }
+      else if (ln && ln.id === id && typeof Life32 !== 'undefined') { for (let j = 1; j <= 2; j++) { const kk = (1 - ln.t / 0.25) - j * 0.13; if (kk <= 0) break; const q = Life32.lunge(id, kk); g.globalAlpha = 0.3 - j * 0.1; g.drawImage(spr.idle, 0, 0, 12, 18, x0 + q.x, 166 - 36 + q.y + bob, 24, 36); } }
       g.globalAlpha = 1;
       if (fx32) Life32.battleFx(g, fx32, x, y + bob);
     });
@@ -1327,6 +1341,8 @@ const Explore = {
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
       if (Explore.anim.enemyLunge) x -= Math.round(Math.sin((1 - Explore.anim.enemyLunge / 0.3) * Math.PI) * 22);
       if (Explore.anim.enemyHit) x += Math.round(Math.sin(Explore.anim.enemyHit * 40) * 2);
+      const xf0 = x, yf0 = y, fdg = Explore.anim.foeDodge ? 1 - Explore.anim.foeDodge / 0.34 : -1;   // v44：敵人閃開
+      if (fdg >= 0) { x += Math.round(Math.sin(fdg * Math.PI) * 15); y -= Math.round(Math.sin(fdg * Math.PI) * 4); }
       if (d.boss && b) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 4);
         g.fillStyle = b.charging ? '#ff3020' : (d.pal.e || '#ff4040');
@@ -1336,8 +1352,17 @@ const Explore = {
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(240 - w * 0.35, 164, w * 0.7, 3);
       if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / 0.6;
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
-      if (hum) { g.save(); g.translate(Math.round(x) + w, Math.round(y)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
-      else { const q = MonArt.padRect ? MonArt.padRect(spr, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); }   // v43：圖有留白
+      const paintFoe = (px, py) => {
+        if (hum) { g.save(); g.translate(Math.round(px) + w, Math.round(py)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
+        else { const q = MonArt.padRect ? MonArt.padRect(spr, Math.round(px), Math.round(py), w, w) : [Math.round(px), Math.round(py), w, w]; g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); }   // v43：圖有留白
+      };
+      {   // v44：殘影——閃開、撲上來的時候
+        const a0 = g.globalAlpha;
+        if (fdg >= 0) { for (let j = 3; j >= 1; j--) { const kk = fdg - j * 0.14; if (kk > 0) { g.globalAlpha = a0 * (0.34 - j * 0.08); paintFoe(xf0 + Math.round(Math.sin(kk * Math.PI) * 15), yf0 - Math.round(Math.sin(kk * Math.PI) * 4)); } } }
+        else if (Explore.anim.enemyLunge) { const lk = 1 - Explore.anim.enemyLunge / 0.3; for (let j = 2; j >= 1; j--) { const kk = lk - j * 0.13; if (kk > 0) { g.globalAlpha = a0 * (0.3 - j * 0.1); paintFoe(x + Math.round(Math.sin(lk * Math.PI) * 22) - Math.round(Math.sin(kk * Math.PI) * 22), y); } } }
+        g.globalAlpha = a0;
+      }
+      paintFoe(x, y);
       const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
       A.x = x + w / 2; A.y = y - (b ? 9 : 2); A.t = performance.now();
       g.globalAlpha = 1;
@@ -1477,7 +1502,7 @@ const Explore = {
     const r = Explore.run, T = Explore.tactic();
     const nDef = Object.keys(b.defend).length;
     dmg *= 1 - (G.tactic === 'guard' ? 0.6 : 0.45) * nDef / r.party.length;   // 全隊防禦：-45%（堅守 -60%）
-    if (b.guard) dmg *= (G.tactic === 'guard' ? 0.4 : 0.45) * (b.guardK || 1);
+    if (b.guard) { const W = b.guardW || (typeof MSK42 !== 'undefined' && MSK42.GUARD ? MSK42.GUARD : [0.45, 0.4]); dmg *= (G.tactic === 'guard' ? W[1] : W[0]) * (b.guardK || 1); }
     dmg *= T.taken;
     if (r.buffs.ward) dmg *= r.buffs.ward;
     const ward = Explore.fx('ward');
@@ -1554,8 +1579,8 @@ const EX_AFTER = {
     const c = G.companions.qing;
     if (c) c.attr.speed = Math.min(100, c.attr.speed + 3);
     const name = Explore.gCurio('sword');
-    Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +3、獲得古玩「${name}」）`, 'up');
-    Explore.say([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +3，獲得古玩「${name}」。`]], next);
+    Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +30、獲得古玩「${name}」）`, 'up');
+    Explore.say([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +30，獲得古玩「${name}」。`]], next);
   },
 };
 Explore.recruit = function (id, next) {

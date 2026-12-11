@@ -76,7 +76,7 @@ const BOSS_LOOT = {
 
 // 收集獎勵（擊敗的種類數）
 Object.assign(TOOLS, {
-  monscroll: { name: '百妖圖譜', job: 'desk', price: 0, unique: true, attr: { charm: 8, speed: 4 }, desc: '口才 +8、身法 +4（怪物圖鑑收集 45 種的獎勵）' },
+  monscroll: { name: '百妖圖譜', job: 'desk', price: 0, unique: true, attr: { charm: 8, speed: 4 }, desc: '口才 +80、身法 +40（怪物圖鑑收集 45 種的獎勵）' },
 });
 const BESTIARY_GOALS = [
   { n: 5, text: '金創藥 ×3', give: () => { G.potions.salve = (G.potions.salve || 0) + 3; } },
@@ -108,7 +108,7 @@ const MONSTER_TALK = {
   oldsoldier: { enc: ['殺啊……', '守住城門……'], die: ['終於可以回家了……'] },
   banneret: { enc: ['旗在人在！', '軍旗所指，有進無退！'], low: ['旗不能倒……'], die: ['旗……交給你們了。'] },
   swordghost: { enc: ['拔劍吧。', '三百年了……終於有對手了。'], hurt: ['好劍法。'], die: ['好劍……好劍。'] },
-  puppet: { enc: ['偵測到入侵者。執行驅逐程序。', '此區域……禁止通行。'], low: ['損傷七成……'], die: ['程序……終止。'] },
+  puppet: { enc: ['外客闖宮，依陣逐客。', '此地禁行，速退。'], low: ['機身受損七成……'], die: ['機關……停轉。'] },
   jaderabbit: { enc: ['搗藥好累，陪我玩！', '不准偷看月宮！'], low: ['嗚嗚，我要告訴嫦娥姊姊！'], die: ['兔、兔子才不會哭呢！'] },
   emberling: { enc: ['燒吧，燒吧……', '好冷……讓我暖一暖。'], die: ['……熄了。'] },
   // —— 頭目 ——
@@ -189,7 +189,7 @@ const Bestiary = {
         for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, Array.isArray(e) ? e[1] : ENEMIES[eid].L); }
         for (const k in f.special || {}) { const ev = EX_EVENTS[f.special[k]]; if (ev && ev.boss && ENEMIES[ev.boss]) add(ev.boss, ak, f, ENEMIES[ev.boss].L); }
       }
-      for (const eid in BESTIARY_WHERE) for (const fid of BESTIARY_WHERE[eid]) for (const ak in DUNGEONS) { const f = DUNGEONS[ak].floors.find(x => x.id === fid); if (f && !(W[eid] || []).some(w => w.floor === fid)) add(eid, ak, f, ENEMIES[eid].L); }
+      for (const eid in BESTIARY_WHERE) { if (!ENEMIES[eid]) continue; for (const fid of BESTIARY_WHERE[eid]) for (const ak in DUNGEONS) { const f = DUNGEONS[ak].floors.find(x => x.id === fid); if (f && !(W[eid] || []).some(w => w.floor === fid)) add(eid, ak, f, ENEMIES[eid].L); } }
       Bestiary._where = W;
     }
     return Bestiary._where[id] || [];

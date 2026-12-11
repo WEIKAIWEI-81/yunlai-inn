@@ -512,7 +512,7 @@ const UI = {
     const list = G.equip[job], n = State.slots(job);
     const b = State.jobTools(job);
     const sum = [];
-    for (const k in b.attr) sum.push(`${ATTRS[k]} +${b.attr[k]}`);
+    for (const k in b.attr) sum.push(`${ATTRS[k]} +${b.attr[k] * 10}`);
     if (b.speed) sum.push(`烹飪速度 +${Math.round(b.speed * 100)}%`);
     if (b.quality) sum.push(`品質 +${b.quality}`);
     for (const k in b.cat) sum.push(`${k} -${Math.round(b.cat[k] * 100)}% 時間`);
@@ -941,7 +941,7 @@ const UI = {
     UI.dialog(typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines, () => {
       const rw = ev.reward || {};
       const got = [];
-      if (rw.attr) { c.attr[rw.attr[0]] = Math.min(100, c.attr[rw.attr[0]] + rw.attr[1]); got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${rw.attr[1]}`); }
+      if (rw.attr) { c.attr[rw.attr[0]] = Math.min(100, c.attr[rw.attr[0]] + rw.attr[1]); got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${rw.attr[1] * 10}`); }
       if (rw.recipe && State.learn(rw.recipe)) got.push(`學會「${RECIPE[rw.recipe].name}」`);
       if (rw.items) for (const k in rw.items) { G.stock[k] = (G.stock[k] || 0) + rw.items[k]; got.push(`${INGREDIENTS[k].name}×${rw.items[k]}`); }
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
@@ -1114,7 +1114,7 @@ const UI = {
         return `<li class="${d ? 'ok' : ''}"><i>${d ? '✓' : '○'}</i>${Story.stepText(s)}${!d && s.hint ? `<small>${s.hint}</small>` : ''}</li>`;
       }).join('');
       return `<div class="quest ${q.kind} ${st}">
-        <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
+        <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward && q.kind !== 'side' ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
         <div class="sub">${q.desc}</div>
         <ul class="q-steps">${steps}</ul>
         ${st === 'done' && q.endText && q.endText[res] ? `<div class="q-end">${q.endText[res]}</div>` : ''}

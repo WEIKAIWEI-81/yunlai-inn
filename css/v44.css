@@ -1,0 +1,95 @@
+/* v44：主角 33 招好感 90 親傳技能欄與防呆提示樣式 */
+.psk44-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.psk44-grid { max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+.psk44-card { align-items: flex-start; gap: 8px; }
+.psk44-card.lock { opacity: 0.78; }
+.psk44-role { background: #5a3a1e; color: #f8e8c8; margin-left: 4px; font-size: 11px; }
+.psk44-mate { display: inline-block; margin-left: 5px; font-size: 11px; color: #8a6434; font-weight: normal; }
+.warn44 { margin: 0 0 8px; padding: 7px 10px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; background: #fff3cd; border: 1px solid #d4a024; color: #6a4408; }
+.warn44.bad { background: #fde8e8; border-color: #c83a3a; color: #8a1a1a; font-weight: bold; }
+.warn44.tip { background: #f3f7ec; border-color: #82a85a; color: #345218; }
+
+/* 探索：這一層還剩什麼 */
+.ex44-left { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 2px; padding: 0 2px; font-size: 13px; line-height: 1.4; color: var(--ink2, #6a5238); }
+.ex44-left .e44-a.on { color: #2f6a24; }
+.ex44-left .e44-a b { font-size: 15px; }
+.ex44-left .e44-sp { padding: 0 6px; border-radius: 8px; background: #b03068; color: #fff; font-size: 12px; }
+.ex44-left .e44-y { margin-left: auto; }
+.ex44-left .e44-y b { margin-left: 4px; padding: 0 6px; border-radius: 8px; color: #fff; background: #3f8a34; font-size: 12px; }
+.ex44-left .e44-y.y3 b { background: #6a9a30; }
+.ex44-left .e44-y.y2 b { background: #b08a20; }
+.ex44-left .e44-y.y1 b { background: #c06a28; }
+.ex44-left .e44-y.y0 b { background: #8a4a3a; }
+
+/* 手機：夥計小頭像從遊戲畫面上移到畫面正下方，不再蓋住客人頭上的對話 */
+body.ops-m #ops-strip { position: static; max-width: none; margin: 0; padding: 3px 6px 6px; gap: 4px; border-radius: 0; background: #20140c; }
+
+/* v44b：手機版「回到最上面」 */
+#top44 { position: fixed; right: max(6px, var(--sa-r, 0px)); bottom: calc(6px + var(--sa-b, 0px)); z-index: 24; width: 34px; height: 34px; padding: 0;
+  border: 2px solid #c9a24a; border-radius: 6px; background: rgba(42, 26, 20, 0.7); opacity: 0.62; display: none; -webkit-tap-highlight-color: transparent; }
+#top44.show { display: block; }
+#top44.up { bottom: calc(54px + var(--sa-b, 0px)); }
+#top44:active { opacity: 1; }
+#top44 i { display: block; position: relative; margin: 3px auto 0; width: 0; height: 0; border: 7px solid transparent; border-top: 0; border-bottom: 9px solid #f0d890; }
+#top44 i::before { content: ''; position: absolute; left: -7px; top: -5px; width: 14px; height: 2px; background: #f0d890; }
+
+/* ---------- 做完的支線：收起來，右上角一個箭頭 ---------- */
+.quest.fold44 { position: relative; }
+.quest.fold44 > .q-head { align-items: center; padding-right: 30px; }
+.quest.fold44:not(.open44) > :not(.q-head) { display: none; }
+.q-fold44 { position: absolute; right: 4px; top: 4px; width: 26px; height: 26px; margin: 0; padding: 0; background: none; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.q-fold44 i { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid #8a6a3a; transition: transform .12s; }
+.quest.open44 .q-fold44 i { transform: rotate(90deg); }
+.q-fold44:hover i { border-left-color: var(--red2, #a03020); }
+
+/* ---------- 劇情卡：箋紙配布幡 ---------- */
+/* 左邊一條垂下來的布幡（主線朱紅、支線靛青），下緣剪成燕尾；狀態是一面小令旗 */
+.quest { position: relative; margin: 8px 0 10px; padding: 7px 9px 7px 20px; background: #fbf4dc; border: 1px solid #b89a5e; border-left: 0; box-shadow: inset 0 0 0 2px #fffaea, inset 0 0 0 3px #e4d2a0; }
+.quest.main, .quest.side { border-left: 0; }
+.quest::before { content: ''; position: absolute; left: 3px; top: -3px; bottom: -6px; width: 10px; background: linear-gradient(#e8c050, #e8c050) 0 4px / 100% 1px no-repeat, linear-gradient(#e8c050, #e8c050) 0 7px / 100% 1px no-repeat, linear-gradient(90deg, rgba(0,0,0,.22) 0 1px, transparent 1px calc(100% - 1px), rgba(0,0,0,.22) calc(100% - 1px)), #8a6a3a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%); }
+.quest::after { content: ''; position: absolute; left: 1px; top: -4px; width: 14px; height: 2px; background: #5a3a1c; }
+.quest.main::before { background-color: #a8322a; }
+.quest.side::before { background-color: #2f4a78; }
+.quest.locked::before { background-color: #8a8478; }
+.quest.nglock::before { background-color: #5a3a8a; }
+.quest.locked { border-style: dashed; }
+.quest.done { background: #f6f6e0; }
+.quest.fail { background: #f8ece4; }
+.quest .q-title b { letter-spacing: 1px; }
+.quest .q-st { position: relative; font-family: var(--serif, serif); font-size: 12px; line-height: 17px; padding: 0 12px 0 6px; border: 0; background: #7a7468; color: #fff6dc; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%); box-shadow: inset 0 1px 0 rgba(255,236,170,.55), inset 0 -1px 0 rgba(0,0,0,.25); letter-spacing: 1px; }
+.quest .q-st.active { background: #c8922a; color: #2a1a10; }
+.quest .q-st.done { background: #a8322a; color: #ffe9a8; }
+.quest .q-st.done.good { background: #2f4a78; color: #e8f0ff; }
+.quest .q-st.done.fail, .quest .q-st.fail { background: #6a5048; color: #f0e0d0; }
+.quest.nglock .q-st { background: #5a3a8a; color: #fff; }
+.quest .q-end { background: #fff8e2; border: 0; border-top: 1px solid #d8c088; border-bottom: 1px solid #d8c088; }
+.tk42-chip { display: none; }
+
+/* ---------- 菜譜的過濾和排序 ---------- */
+.mf44 { margin: 2px 0 8px; }
+.mf44-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
+.mf44-row.sel { gap: 4px 10px; }
+.mf44-row label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink2, #6a5a48); }
+.mf44-row select { font: inherit; font-size: 12px; padding: 2px 4px; color: var(--ink, #2a2018); background: #fffaea; border: 2px solid var(--paper3, #c9b68a); border-radius: 0; max-width: 108px; }
+.mf44-dir { width: 26px; height: 24px; padding: 0; background: #fffaea; border: 2px solid var(--paper3, #c9b68a); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.mf44-dir i { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid #5a4a38; }
+.mf44-dir.desc i { transform: rotate(180deg); }
+@media (max-width: 760px) { .mf44-row select { padding: 4px 4px; } .mf44-dir { height: 28px; } }
+
+/* ---------- v45：切換看客棧的五個地方 ---------- */
+#floorBtn { display: none !important; }
+#view45 { position: absolute; right: 8px; top: 8px; z-index: 5; display: flex; gap: 2px; }
+#view45 button { position: relative; font: inherit; font-size: 12px; line-height: 1.4; padding: 2px 7px; background: rgba(42, 26, 16, 0.85); color: #f0e0c0; border: 1px solid #8a6a3a; border-radius: 3px; cursor: pointer; }
+#view45 button:hover { background: #5a3820; }
+#view45 button.on { background: #2a5a5a; border-color: #8ad0c0; color: #ffffff; }
+#view45 button i { font-style: normal; }
+#view45 button i:not(:empty) { position: absolute; right: -3px; top: -6px; min-width: 12px; padding: 0 2px; font-size: 9px; line-height: 12px; text-align: center; background: #b8281c; color: #fff; border-radius: 6px; }
+#stage-wrap.v45out #speech-layer { display: none; }
+#stage-wrap.v45out canvas { cursor: pointer; }
+@media (max-width: 720px) {
+  #view45 { right: 4px; top: 4px; }
+  #view45 button { font-size: 11px; padding: 3px 6px; }
+}
+
+/* v45：戀人親傳的標記 */
+.psk45-love { background: #f6d6dc; color: #9a2a44; border-color: #d98a9c; margin-left: 4px; }

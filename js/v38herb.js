@@ -101,6 +101,7 @@ Brew.src = function (k) {
 RECIPE_SRC_LIST.lodger.push('mintlamb', 'dangguiduck');
 RECIPE_SRC_LIST.shop.push('shouwupork');
 RECIPE_SRC_LIST.explore.push('tianmafish', 'qixingsoup');
+if (RECIPE_SRC_LIST.research) RECIPE_SRC_LIST.research.push('aiyeegg', 'mintea', 'jinyintea', 'gancaobean', 'huangqichicken', 'changpuwine', 'shiquan');
 // 青團本來就該用艾草
 if (RECIPE.qingtuan) RECIPE.qingtuan.ing = { glutinous: 1, aicao: 1, redbean: 1 };
 Cookbook.build();

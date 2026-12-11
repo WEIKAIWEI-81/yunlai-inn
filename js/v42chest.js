@@ -76,7 +76,15 @@ const Chest42 = {
     return (Chest42._img[k] = PX.fromRows(BXC_ROWS[open ? 'open' : 'shut'], BXC_PAL[tier]).toDataURL());
   },
   got(id) { const e = G && G.bestiary && G.bestiary[id]; return !!(e && e.k > 0); },
-  ids() { return Bestiary.ids().filter((id) => !/^echo_/.test(id)); },
+  ids() {
+    const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
+    const ngOnlyAreas = ['mech', 'hulao', 'guixu', 'jing'];
+    return Bestiary.ids().filter((id) => {
+      if (/^echo_/.test(id)) return false;
+      if (!ng && ngOnlyAreas.includes(Bestiary.areaOf(id))) return false;
+      return true;
+    });
+  },
   total() { return Chest42.ids().length; },
   miles() { const t = Chest42.total(); return BX_MILES.filter((m) => m.n <= t); },
   // 有寶箱的祕境：照圖鑑的排列順序

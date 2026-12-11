@@ -22,7 +22,7 @@ const SHOP39 = {
 
 // ---------- 隕鐵菜刀 ----------
 if (typeof TOOLS !== 'undefined' && TOOLS.meteorknife) {
-  Object.assign(TOOLS.meteorknife, { tier: 3, attr: { cook: 5 }, quality: 4, speed: 0.10, desc: '廚藝 +5、品質 +4、速度 +10%' });
+  Object.assign(TOOLS.meteorknife, { tier: 3, attr: { cook: 5 }, quality: 4, speed: 0.10, desc: '廚藝 +50、品質 +4、速度 +10%' });
 }
 
 const Shop39 = {

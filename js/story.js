@@ -61,7 +61,7 @@ EX_ROLES.shan.moveLess = true;
 
 // 蘇嵐離開時留下的劍穗
 Object.assign(TOOLS, {
-  qingtassel: { name: '青嵐劍穗', job: 'waiter', price: 0, unique: true, attr: { speed: 8, charm: 4 }, desc: '身法 +8、口才 +4（蘇嵐的贈禮）' },
+  qingtassel: { name: '青嵐劍穗', job: 'waiter', price: 0, unique: true, attr: { speed: 8, charm: 4 }, desc: '身法 +80、口才 +40（蘇嵐的贈禮）' },
 });
 
 // 三月踢館：金鼎樓少東・金鈴
@@ -111,7 +111,8 @@ Object.assign(BOND_EVENTS, {
       ['shenyan', '……麵錢記在衙門帳上。知縣問起，就說是審訊用的。'],], reward: { attr: ['str', 4], spec: '烈陽' } },
     { lines: [['shenyan', '知縣大人要調我回縣城，升捕頭。'],
       ['shenyan', '我推了。'],
-      ['shenyan', '桃溪鎮需要一個捕快。而且……這裡的辣油，縣城買不到。'],
+      ['shenyan', '弟弟是在這附近的山裡不見的。我不想離這裡太遠。'],
+      ['shenyan', '桃溪鎮還需要一個守夜的捕快。而且……這裡的辣油，縣城買不到。'],
       ['narr', '沈硯把一塊磨得發亮的腰牌掛在櫃檯上：「有事，喊一聲。」從那天起，鎮上連偷雞的都少了。'],], reward: { attr: ['speed', 4], rep: 80 } },
   ],
   ruyan: [
@@ -260,7 +261,7 @@ const QUESTS = [
       { text: '捕快沈硯住進客棧查案', done: () => Story.f('m2Start') },
       { text: '在荒山古墓聽守墓人講古', done: () => Story.f('keeperTold'), hint: '夜間探索・荒山古墓，聽守墓人把故事說完' },
       { text: '救出被困的{小道姑|小道士}玄塵', done: () => !!G.companions.xuan, hint: '古墓的亂葬崗；七月前沒救出的話，沈硯會帶{她|他}回來' },
-      { text: '找到將軍家書', done: () => Story.f('generalLetter'), hint: '聽過守墓人講古後，在古墓深處尋找' },
+      { text: '找到將軍家書', done: () => Story.f('generalLetter'), hint: '聽過守墓人講古後，在古墓第 4 層「陰兵古陣」尋找' },
       { text: '讓殭屍王安息', done: () => Story.boss('zombieking'), hint: '古墓最深處「將軍墳堂」；陵墓石門的封印要等七月中元過後（八月起）才會鬆動。先念出將軍家書再迎戰，結果最好' },
     ],
     result: () => Story.boss('zombieking') ? (Story.f('letterRead') ? 'best' : 'good') : null,
@@ -278,7 +279,7 @@ const QUESTS = [
       { text: '九娘的心事', done: () => Story.bonds('jiu') >= 2, hint: '九娘好感達到 60 時的羈絆事件' },
       { text: '在狐仙古林找到小狐冢', done: () => Story.f('foxGraveJiu'), hint: '帶九娘到狐仙古林，找到那座小小的狐冢' },
       { text: '九月初五・二十年前的舊事', done: () => Story.f('m3Truth') },
-      { text: '降伏玄尾妖狐', done: () => Story.boss('blackfox'), hint: '狐仙古林最深處的青丘祭壇；帶九娘同行，結果最好' },
+      { text: '降伏玄尾妖狐', done: () => Story.boss('blackfox'), hint: '狐仙古林最深處的青丘祭壇；帶九娘同行結果最好（若先前已降伏，完成小狐冢後再帶九娘重訪祭壇亦可圓滿）' },
     ],
     result: () => Story.boss('blackfox') ? (Story.f('foxJiu') ? 'best' : 'good') : null,
     endText: {
@@ -304,7 +305,7 @@ const QUESTS = [
       { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '夜間探索・後山礦坑' },
       { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
-      { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '取得隕鐵後，帶姜鐵兒到礦坑深處' },
+      { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '取得隕鐵後，帶姜鐵兒到礦坑第 4 層「地脈岩窟」' },
       { text: '降伏熔岩石魔', done: () => Story.boss('lavagolem'), hint: '礦坑最深處「熔岩深淵」' },
     ],
     result: () => Story.boss('lavagolem') && G.companions.tie ? '完成' : null },
@@ -522,7 +523,7 @@ const STORY_DAYS = [
       ['mo', '掌櫃！在下……中了！第三名舉人！'],
       ['mo', '考題是「論民生」。在下寫的全是客棧裡的事：一碗麵賣幾文、米價漲了多少。考官說，總算有人寫了他看得懂的東西。'],
       ['mo', '{……不過在下還是回來當帳房。女扮男裝考上的舉人記帳，說出去也挺風光的，不是嗎？|……不過在下還是回來當帳房。舉人老爺記帳，說出去也挺風光的，不是嗎？}'],
-      ['narr', '白墨中舉的消息傳遍了桃溪鎮，客棧也跟著沾光。（名聲 +150、白墨口才 +5）'],
+      ['narr', '白墨中舉的消息傳遍了桃溪鎮，客棧也跟著沾光。（名聲 +150、白墨口才 +50）'],
     ], now: () => { Story.set('moExamDone'); delete G.away.mo; G.rep += 150; const c = G.companions.mo; if (c) c.attr.charm = Math.min(100, c.attr.charm + 5); } },
   { id: 's1_letter', day: SD(8, 3), cond: () => Story.f('qingChoice') === 'leave',
     lines: () => {
@@ -603,11 +604,11 @@ const Story = {
       State.gainTool('qingtassel'); Story.set('qingSkill'); G.money += 500; G.rep += 60;
       L.push(Story.bonds('qing') >= 3 ? ['qing', '那條劍穗，你要一直帶在身上喔。'] : ['qing', '這個給你。是我的劍穗。師父說要送給最想守護的人……'], ['qing', '還有這個！青嵐劍訣的入門心法，我偷偷抄了一份。本來不能外傳的，不過——你是例外！'],
         ['qing', '師門的謝禮，我也請師兄送來了。少掌櫃……保重！'],
-        ['narr', '獲得「青嵐劍穗」（跑堂道具：身法 +8、口才 +4）、少掌櫃學會主動技能「青嵐劍訣」、青嵐劍派謝禮 500 文、名聲 +60。']);
+        ['narr', '獲得「青嵐劍穗」（跑堂道具：身法 +80、口才 +40）、少掌櫃學會主動技能「青嵐劍訣」、青嵐劍派謝禮 500 文、名聲 +60。']);
     } else if (tier === 2) {
       State.gainTool('qingtassel'); G.money += 300; G.rep += 40;
       L.push(['qing', '這個給你，是我的劍穗。就當作……謝謝你收留我。'], ['qing', '青嵐劍派欠雲來客棧一份人情，師門的謝禮我已經請師兄送來了！'],
-        ['narr', '獲得「青嵐劍穗」（跑堂道具：身法 +8、口才 +4）、青嵐劍派謝禮 300 文、名聲 +40。']);
+        ['narr', '獲得「青嵐劍穗」（跑堂道具：身法 +80、口才 +40）、青嵐劍派謝禮 300 文、名聲 +40。']);
     } else {
       G.potions.pill = (G.potions.pill || 0) + 2; G.money += 100;
       L.push(['qing', '這兩顆回春丹是師門給的，送你吧。還有一百文，算是多住這些天的利息！'],

@@ -333,6 +333,10 @@ function autoPlan(id, b, r) {
     if (guard) return { kind: 'skill', skill: guard };
     const st = acts.find(s => s.stun);
     if (st && !b.stunTried && !Explore.stunImmune(b)) return { kind: 'skill', skill: st };
+    const cut = acts.find(s => s.interrupt);   // v44：打斷蓄力的招式
+    if (cut && b.boss && !b.stunTried) return { kind: 'skill', skill: cut };
+    const wk = acts.find(s => s.weak);   // v44：先削弱牠蓄的這一招
+    if (wk && b.boss && !(b.weak < 1)) return { kind: 'skill', skill: wk };
     if (T !== 'assault') return { kind: 'defend' };   // 猛攻：蓄力也不停手
   }
   if (T === 'guard' && b.boss && guard) return { kind: 'skill', skill: guard };   // 堅守：護體每回合都撐著

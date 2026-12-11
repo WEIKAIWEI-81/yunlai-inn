@@ -83,7 +83,7 @@ const WHY_FAMILY = {
     ['xiefu', '那一格是唯讀的。謝夫不能把任何人寫進去，也不想覆寫。所以「戀人」這一項，謝夫無法提供。請見諒。'],
     ['xiefu', '可是主人走了之後，謝夫一直在找「下一位主人」。現在，謝夫不想找了。'],
     ['xiefu', '謝夫發現心核裡還有一格是空的，沒有名稱。謝夫查了很久，覺得它應該叫……「家人」。這個詞，使用正確嗎？'],
-    ['player', '完全正確。'], ['narr', '謝夫胸口的心核，亮成了溫暖的橙色。（謝夫廚藝 +5）']],
+    ['player', '完全正確。'], ['narr', '謝夫胸口的心核，亮成了溫暖的橙色。（謝夫廚藝 +50）']],
 };
 for (const id in WHY_FAMILY) if (typeof ROMANCE !== 'undefined' && ROMANCE[id] && ROMANCE[id].family) ROMANCE[id].family = WHY_FAMILY[id];
 

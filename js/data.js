@@ -266,51 +266,51 @@ DECORS.forEach(d => DECOR[d.id] = d);
 // job：裝備在哪個職位；attr：該職位所有夥計的能力加成；treasure：只能從寶物、探索取得
 const TOOLS = {
   // —— 掌勺 ——
-  apron:      { name: '錦繡圍裙',   job: 'cook', price: 300,  attr: { cook: 5 }, desc: '廚藝 +5' },
-  steelknife: { name: '精鋼菜刀',   job: 'cook', price: 400,  attr: { cook: 3 }, speed: 0.10, desc: '廚藝 +3、烹飪速度 +10%' },
+  apron:      { name: '錦繡圍裙',   job: 'cook', price: 300,  attr: { cook: 5 }, desc: '廚藝 +50' },
+  steelknife: { name: '精鋼菜刀',   job: 'cook', price: 400,  attr: { cook: 3 }, speed: 0.10, desc: '廚藝 +30、烹飪速度 +10%' },
   claypot:    { name: '紫砂燉盅',   job: 'cook', price: 500,  cat: { '湯羹': 0.3, '蒸燉': 0.2 }, desc: '湯羹 -30%、蒸燉 -20% 時間' },
   jadeboard:  { name: '寒玉砧板',   job: 'cook', price: 600,  quality: 5, desc: '料理品質 +5' },
   jadesteamer:{ name: '青玉蒸籠',   job: 'cook', price: 700,  cat: { '點心': 0.35, '蒸燉': 0.15 }, desc: '點心 -35%、蒸燉 -15% 時間' },
-  ironknife:  { name: '玄鐵菜刀',   job: 'cook', price: 1500, attr: { cook: 6 }, speed: 0.20, desc: '廚藝 +6、烹飪速度 +20%' },
+  ironknife:  { name: '玄鐵菜刀',   job: 'cook', price: 1500, attr: { cook: 6 }, speed: 0.20, desc: '廚藝 +60、烹飪速度 +20%' },
   firestove:  { name: '風火爐',     job: 'cook', price: 1600, speed: 0.15, cat: { '燒烤': 0.3 }, desc: '速度 +15%、燒烤 -30% 時間' },
   purplewok:  { name: '紫金鍋',     job: 'cook', price: 1800, quality: 8, cat: { '炒菜': 0.2 }, desc: '品質 +8、炒菜 -20% 時間' },
   spicebox:   { name: '百味調料盒', job: 'cook', price: 2000, tagBonus: 0.5, desc: '口味對味加成 +50%' },
-  cooknote:   { name: '廚神筆記',   job: 'cook', price: 900,  xp: 0.25, attr: { cook: 2 }, desc: '廚藝 +2；掌勺者經營經驗 +25%' },
+  cooknote:   { name: '廚神筆記',   job: 'cook', price: 900,  xp: 0.25, attr: { cook: 2 }, desc: '廚藝 +20；掌勺者經營經驗 +25%' },
   jadeslip:   { name: '傳功玉簡',   job: 'cook', price: 0, treasure: true, xp: 0.5, quality: 4, desc: '品質 +4；掌勺者經營經驗 +50%' },
-  ladle:      { name: '九轉玲瓏勺', job: 'cook', price: 9999, unique: true, attr: { cook: 10 }, quality: 15, speed: 0.15, desc: '廚藝 +10、品質 +15、速度 +15%' },
-  meteorknife:{ name: '隕鐵菜刀',   job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 6, speed: 0.10, desc: '廚藝 +8、品質 +6、速度 +10%' },
+  ladle:      { name: '九轉玲瓏勺', job: 'cook', price: 9999, unique: true, attr: { cook: 10 }, quality: 15, speed: 0.15, desc: '廚藝 +100、品質 +15、速度 +15%' },
+  meteorknife:{ name: '隕鐵菜刀',   job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 6, speed: 0.10, desc: '廚藝 +80、品質 +6、速度 +10%' },
   tiewok:     { name: '百煉鐵鍋',   job: 'cook', price: 0, unique: true, quality: 8, cat: { '炒菜': 0.25 }, desc: '品質 +8、炒菜 -25% 時間' },
   firecore:   { name: '赤炎火心爐', job: 'cook', price: 0, unique: true, speed: 0.25, cat: { '燒烤': 0.3, '炒菜': 0.2 }, desc: '速度 +25%、燒烤 -30%、炒菜 -20% 時間' },
-  generalsaber:{ name: '將軍佩刀',  job: 'cook', price: 0, unique: true, attr: { cook: 12 }, speed: 0.20, quality: 5, desc: '廚藝 +12、速度 +20%、品質 +5' },
+  generalsaber:{ name: '將軍佩刀',  job: 'cook', price: 0, unique: true, attr: { cook: 12 }, speed: 0.20, quality: 5, desc: '廚藝 +120、速度 +20%、品質 +5' },
   // —— 跑堂 ——
-  clothshoes: { name: '千層布鞋',   job: 'waiter', price: 200,  attr: { speed: 5 }, desc: '身法 +5' },
-  towel:      { name: '雪白汗巾',   job: 'waiter', price: 300,  attr: { charm: 4 }, tip: 0.1, desc: '口才 +4、小費 +10%' },
+  clothshoes: { name: '千層布鞋',   job: 'waiter', price: 200,  attr: { speed: 5 }, desc: '身法 +50' },
+  towel:      { name: '雪白汗巾',   job: 'waiter', price: 300,  attr: { charm: 4 }, tip: 0.1, desc: '口才 +40、小費 +10%' },
   lacquertray:{ name: '漆木托盤',   job: 'waiter', price: 600,  carry: 1, desc: '一次多端 1 道菜' },
-  windboots:  { name: '踏風靴',     job: 'waiter', price: 1300, attr: { speed: 10 }, desc: '身法 +10' },
-  jadetray:   { name: '白玉托盤',   job: 'waiter', price: 1800, carry: 1, attr: { charm: 4 }, desc: '多端 1 道菜、口才 +4' },
-  waiterverse:{ name: '跑堂口訣',   job: 'waiter', price: 600, xp: 0.25, attr: { speed: 2 }, desc: '身法 +2；跑堂者經營經驗 +25%' },
-  cloudboots: { name: '流雲履',     job: 'waiter', price: 0, treasure: true, attr: { speed: 15, str: 5 }, desc: '身法 +15、體魄 +5' },
+  windboots:  { name: '踏風靴',     job: 'waiter', price: 1300, attr: { speed: 10 }, desc: '身法 +100' },
+  jadetray:   { name: '白玉托盤',   job: 'waiter', price: 1800, carry: 1, attr: { charm: 4 }, desc: '多端 1 道菜、口才 +40' },
+  waiterverse:{ name: '跑堂口訣',   job: 'waiter', price: 600, xp: 0.25, attr: { speed: 2 }, desc: '身法 +20；跑堂者經營經驗 +25%' },
+  cloudboots: { name: '流雲履',     job: 'waiter', price: 0, treasure: true, attr: { speed: 15, str: 5 }, desc: '身法 +150、體魄 +50' },
   // —— 櫃檯 ——
-  abacus:     { name: '紫檀算盤',   job: 'desk', price: 300,  attr: { charm: 4 }, roomPrice: 0.1, desc: '口才 +4、房價 +10%' },
+  abacus:     { name: '紫檀算盤',   job: 'desk', price: 300,  attr: { charm: 4 }, roomPrice: 0.1, desc: '口才 +40、房價 +10%' },
   bell:       { name: '迎客銅鈴',   job: 'desk', price: 400,  patience: 0.2, desc: '排隊客人耐心 +20%' },
   guestbook:  { name: '燙金帳冊',   job: 'desk', price: 700,  lodge: 0.15, desc: '投宿旅客 +15%' },
-  incense:    { name: '沉香爐',     job: 'desk', price: 1500, attr: { charm: 8 }, sat: 2, desc: '口才 +8、滿意度 +2' },
+  incense:    { name: '沉香爐',     job: 'desk', price: 1500, attr: { charm: 8 }, sat: 2, desc: '口才 +80、滿意度 +2' },
   jadeseal:   { name: '招財玉印',   job: 'desk', price: 2600, roomPrice: 0.25, tip: 0.1, desc: '房價 +25%、小費 +10%' },
-  oldledger:  { name: '老掌櫃帳本', job: 'desk', price: 800,  xp: 0.3, attr: { charm: 2 }, desc: '口才 +2；櫃檯經營經驗 +30%' },
-  foxbell:    { name: '青丘狐仙鈴', job: 'desk', price: 0, unique: true, attr: { charm: 15 }, lodge: 0.25, lodgeSat: 8, desc: '口才 +15、投宿 +25%、住客滿意 +8' },
-  jadefan:    { name: '玉骨摺扇',   job: 'desk', price: 0, treasure: true, attr: { charm: 12 }, lodgeSat: 5, desc: '口才 +12、住客滿意 +5' },
+  oldledger:  { name: '老掌櫃帳本', job: 'desk', price: 800,  xp: 0.3, attr: { charm: 2 }, desc: '口才 +20；櫃檯經營經驗 +30%' },
+  foxbell:    { name: '青丘狐仙鈴', job: 'desk', price: 0, unique: true, attr: { charm: 15 }, lodge: 0.25, lodgeSat: 8, desc: '口才 +150、投宿 +25%、住客滿意 +8' },
+  jadefan:    { name: '玉骨摺扇',   job: 'desk', price: 0, treasure: true, attr: { charm: 12 }, lodgeSat: 5, desc: '口才 +120、住客滿意 +5' },
   // —— 雜役 ——
-  broom:      { name: '竹掃帚',     job: 'cleaner', price: 150,  attr: { str: 5 }, desc: '體魄 +5' },
+  broom:      { name: '竹掃帚',     job: 'cleaner', price: 150,  attr: { str: 5 }, desc: '體魄 +50' },
   rag:        { name: '細棉抹布',   job: 'cleaner', price: 250,  clean: 0.25, desc: '收桌速度 +25%' },
-  bucket:     { name: '樟木水桶',   job: 'cleaner', price: 500,  attr: { str: 4 }, room: 0.3, desc: '體魄 +4、打掃客房 +30%' },
+  bucket:     { name: '樟木水桶',   job: 'cleaner', price: 500,  attr: { str: 4 }, room: 0.3, desc: '體魄 +40、打掃客房 +30%' },
   duster:     { name: '雞毛撢子',   job: 'cleaner', price: 700,  sat: 2, lodgeSat: 2, desc: '店內整潔：滿意度 +2、住客滿意 +2' },
-  pole:       { name: '勤勞扁擔',   job: 'cleaner', price: 500, xp: 0.3, attr: { str: 2 }, desc: '體魄 +2；雜役經營經驗 +30%' },
-  forgehammer: { name: '姜家祖傳鍛鎚', job: 'cleaner', price: 0, unique: true, attr: { str: 10 }, room: 0.4, desc: '體魄 +10、打掃客房 +40%' },
-  dustpearl:  { name: '避塵珠',     job: 'cleaner', price: 0, treasure: true, attr: { str: 8 }, clean: 0.5, room: 0.5, desc: '體魄 +8、收桌與打掃 +50%' },
+  pole:       { name: '勤勞扁擔',   job: 'cleaner', price: 500, xp: 0.3, attr: { str: 2 }, desc: '體魄 +20；雜役經營經驗 +30%' },
+  forgehammer: { name: '姜家祖傳鍛鎚', job: 'cleaner', price: 0, unique: true, attr: { str: 10 }, room: 0.4, desc: '體魄 +100、打掃客房 +40%' },
+  dustpearl:  { name: '避塵珠',     job: 'cleaner', price: 0, treasure: true, attr: { str: 8 }, clean: 0.5, room: 0.5, desc: '體魄 +80、收桌與打掃 +50%' },
   // —— 農活 ——
   hoe:        { name: '鐵鋤頭',     job: 'farm', price: 300,  grow: 0.2, desc: '作物成長 +20%' },
   scarecrow:  { name: '稻草人',     job: 'farm', price: 400,  yield: 1, desc: '收成 +1' },
-  gourd:      { name: '竹水瓢',     job: 'farm', price: 500,  grow: 0.15, attr: { str: 3 }, desc: '成長 +15%、體魄 +3' },
+  gourd:      { name: '竹水瓢',     job: 'farm', price: 500,  grow: 0.15, attr: { str: 3 }, desc: '成長 +15%、體魄 +30' },
   jadehoe:    { name: '青玉鋤',     job: 'farm', price: 2400, grow: 0.3, yield: 1, desc: '成長 +30%、收成 +1' },
   spiritsoil: { name: '息壤',       job: 'farm', price: 0, treasure: true, grow: 0.5, desc: '作物成長 +50%' },
 };
@@ -536,7 +536,7 @@ const BUSINESS_EVENTS = [
       title: '醉漢鬧事', who: null,
       text: '一個喝得醉醺醺的大漢拍桌叫罵，嚇得鄰桌客人坐立難安。',
       choices: [
-        { text: '請力氣大的夥計「請」他出去', req: () => ctx.bestFloor('str') >= 45, reqText: '需要在場夥計體魄 ≥ 45',
+        { text: '請力氣大的夥計「請」他出去', req: () => ctx.bestFloor('str') >= 45, reqText: '需要在場夥計體魄 ≥ 450',
           fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(4); return `${w}一把拎起醉漢，客客氣氣地把他「送」出了門。客人們紛紛叫好！（名聲 +4）`; } },
         { text: '送上一碗醒酒湯（-15 文）', fn: () => { ctx.money(-15); return '醉漢喝了湯，迷迷糊糊地睡著了。總算安靜下來。'; } },
         { text: '不理他', fn: () => { ctx.allSat(-10); return '醉漢鬧了好一陣子才走，在場客人都有些掃興。（在座客人滿意度 -10）'; } },
@@ -591,7 +591,7 @@ const BUSINESS_EVENTS = [
     make: (ctx) => ({
       title: '野貓偷食', text: '一隻花貓竄進廚房，叼起一塊肉就往外跑！',
       choices: [
-        { text: '派腳程快的夥計去追', req: () => ctx.bestFloor('speed') >= 42, reqText: '需要在場夥計身法 ≥ 42',
+        { text: '派腳程快的夥計去追', req: () => ctx.bestFloor('speed') >= 42, reqText: '需要在場夥計身法 ≥ 420',
           fn: () => { const w = ctx.bestFloorWorker('speed'); return `${w}一個箭步追了出去，把肉搶了回來，還順手摸了摸貓。`; } },
         { text: '算了，隨牠去吧', fn: () => { const lost = ctx.loseMeat(); return `被叼走了 ${lost}。`; } },
       ],
@@ -609,9 +609,9 @@ const BUSINESS_EVENTS = [
     make: (ctx) => ({
       title: '江湖恩怨', text: '兩名俠客一言不合，拔劍就要在店裡動手！',
       choices: [
-        { text: '上前好言勸解', req: () => ctx.bestFloor('charm') >= 45, reqText: '需要在場夥計口才 ≥ 45',
+        { text: '上前好言勸解', req: () => ctx.bestFloor('charm') >= 45, reqText: '需要在場夥計口才 ≥ 450',
           fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(5); return `${w}三言兩語化解了恩怨，兩人還坐下來喝了一杯。（名聲 +5）`; } },
-        { text: '以武服人', req: () => ctx.bestFloor('str') >= 55, reqText: '需要在場夥計體魄 ≥ 55',
+        { text: '以武服人', req: () => ctx.bestFloor('str') >= 55, reqText: '需要在場夥計體魄 ≥ 550',
           fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(3); return `${w}徒手奪下兩人的劍，眾人看得目瞪口呆。（名聲 +3）`; } },
         { text: '躲到櫃檯後面', fn: () => { ctx.rep(-4); ctx.dirtyAll(); return '兩人打翻了好幾張桌子才離去……（名聲 -4，桌子全髒了）'; } },
       ],
@@ -629,7 +629,7 @@ const BUSINESS_EVENTS = [
     make: (ctx) => ({
       title: '可疑人影', text: '有個賊眉鼠眼的傢伙在櫃檯附近晃來晃去……',
       choices: [
-        { text: '讓夥計盯緊他', req: () => ctx.bestFloor('speed') >= 50 || ctx.hasDesk(), reqText: '需要櫃檯有人，或在場夥計身法 ≥ 50',
+        { text: '讓夥計盯緊他', req: () => ctx.bestFloor('speed') >= 50 || ctx.hasDesk(), reqText: '需要櫃檯有人，或在場夥計身法 ≥ 500',
           fn: () => '那人見有人盯著，悻悻地走了。' },
         { text: '應該是我多心了', fn: () => { const n = Math.min(ctx.G.money, Math.round(ctx.G.money * 0.05) + 10); ctx.money(-n); return `打烊時發現錢匣少了 ${n} 文……`; } },
       ],
@@ -885,10 +885,10 @@ const NIGHT_EVENTS = [
   { id: 'rockfall', spots: ['quarry'], weight: 2, make: (x) => ({
     title: '落石', text: '正搬著石頭，坡上忽然滾下一塊大石！',
     choices: [
-      { text: `讓${x.name}頂住它`, req: () => x.attr('str') >= 50, reqText: '需要體魄 ≥ 50',
+      { text: `讓${x.name}頂住它`, req: () => x.attr('str') >= 25, reqText: '需要體魄 ≥ 250',
         fn: () => { x.stone(6); x.aff(3); return `${x.name}大喝一聲，硬生生把大石頂住了，還順手把這塊上好的石料扛了回去！（石材 +6，好感 +3）`; } },
-      { text: '快閃開！', fn: () => { if (x.attr('speed') >= 40) return '兩人一個翻身躲開，大石轟隆隆地滾下山去。好險……'; x.stamina(-15); return `兩人狼狽地滾到一旁，${x.name}被碎石擦傷了。（體力 -15）`; } },
-      { text: `「這裡交給${x.name}了！」（自己先跑）`, req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(-4); if (x.attr('speed') >= 40) return `你拔腿就跑。${x.name}一個翻身躲開大石，拍著滿身的土追上來：「……我記住了。」（好感 -4）`; x.stamina(-15); return `你拔腿就跑。${x.name}來不及躲，被碎石擦傷了，一路上都沒跟你說話。（體力 -15，好感 -4）`; } },
+      { text: '快閃開！', fn: () => { if (x.attr('speed') >= 25) return '兩人一個翻身躲開，大石轟隆隆地滾下山去。好險……'; x.stamina(-15); return `兩人狼狽地滾到一旁，${x.name}被碎石擦傷了。（體力 -15）`; } },
+      { text: `「這裡交給${x.name}了！」（自己先跑）`, req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(-4); if (x.attr('speed') >= 25) return `你拔腿就跑。${x.name}一個翻身躲開大石，拍著滿身的土追上來：「……我記住了。」（好感 -4）`; x.stamina(-15); return `你拔腿就跑。${x.name}來不及躲，被碎石擦傷了，一路上都沒跟你說話。（體力 -15，好感 -4）`; } },
     ] }) },
   { id: 'mason', spots: ['quarry'], weight: 1.5, make: (x) => ({
     title: '月下石匠', text: '一位白髮石匠正在月光下雕刻石獅，見你們來了，笑著招手。',
@@ -899,7 +899,7 @@ const NIGHT_EVENTS = [
   { id: 'ghost', spots: ['ruins'], weight: 2, make: (x) => ({
     title: '祠堂幽魂', text: '破敗的祠堂裡，傳來女子幽幽的哭聲……',
     choices: [
-      { text: '上前問個究竟', req: () => x.attr('charm') >= 45 || x.who === 'jiu', reqText: '需要口才 ≥ 45',
+      { text: '上前問個究竟', req: () => x.attr('charm') >= 40 || x.who === 'jiu', reqText: '需要口才 ≥ 400',
         fn: () => { const r = x.recipe(4); if (r) return `原來是前朝宮裡的廚娘，死前最放不下的就是一道「${r}」。她把做法傳給了你們，含笑而去。（學會「${r}」）`; x.rep(5); return '原來是個迷路的廚娘魂魄。你們陪她說了一夜話，她含笑而去。（名聲 +5）'; } },
       { text: '拔腿就跑', fn: () => { x.aff(2); return `你們一路跑下山，${x.name}笑得喘不過氣：「剛剛你跑得比我還快！」（好感 +2）`; } },
       { text: `把${x.name}推到前面去`, req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(-5); return `${x.name}被推了個踉蹌，回頭瞪你：「怎麼不自己去？」哭聲一下子停了，祠堂裡靜得嚇人。兩人只好摸黑下山。（好感 -5）`; } },
@@ -907,14 +907,14 @@ const NIGHT_EVENTS = [
   { id: 'trap', spots: ['ruins'], weight: 2, make: (x) => ({
     title: '機關', text: `${x.name}踩到一塊鬆動的地磚，四周傳來機括轉動的聲響！`,
     choices: [
-      { text: '往前撲！', req: () => x.attr('speed') >= 50, reqText: '需要身法 ≥ 50',
+      { text: '往前撲！', req: () => x.attr('speed') >= 45, reqText: '需要身法 ≥ 450',
         fn: () => `${x.name}一個翻滾躲過箭雨，竟撞開了一間暗室！（獲得 ${x.treasure()}）` },
       { text: '原地趴下', fn: () => { x.stamina(-20); return `箭矢擦身而過，兩人灰頭土臉地爬出墓道。（${x.name}體力 -20）`; } },
     ] }) },
   { id: 'robbers', spots: ['ruins'], weight: 1.5, make: (x) => ({
     title: '盜墓賊', text: '幾個鬼鬼祟祟的人影，正在挖掘一座古墳。',
     choices: [
-      { text: '上前喝止', req: () => x.attr('str') >= 55, reqText: '需要體魄 ≥ 55',
+      { text: '上前喝止', req: () => x.attr('str') >= 40, reqText: '需要體魄 ≥ 400',
         fn: () => { x.rep(6); return `${x.name}三拳兩腳打跑了盜墓賊，還撿到他們遺落的東西。（獲得 ${x.treasure()}，名聲 +6）`; } },
       { text: '下山報官', fn: () => { x.rep(3); return '官府派人抓到了盜墓賊，掌櫃見義勇為的事也傳開了。（名聲 +3）'; } },
       { text: '當作沒看見', fn: () => '多一事不如少一事……' },
@@ -924,7 +924,7 @@ const NIGHT_EVENTS = [
     choices: [
       { text: '買下（-120 文）', req: () => x.G.money >= 120, reqText: '銀兩不足',
         fn: () => { x.money(-120); if (Math.random() < 0.6) return `回去請懂行的人鑑定，竟是真貨！（獲得「${x.curio()}」）`; return '回去一看，瓶底印著「桃溪窯，去年製」……被騙了。'; } },
-      { text: `讓${x.name}殺價`, req: () => x.attr('charm') >= 50 && x.G.money >= 60, reqText: '需要口才 ≥ 50（與 60 文）',
+      { text: `讓${x.name}殺價`, req: () => x.attr('charm') >= 25 && x.G.money >= 60, reqText: '需要口才 ≥ 250（與 60 文）',
         fn: () => { x.money(-60); if (Math.random() < 0.75) return `${x.name}三言兩語，把價錢砍到 60 文。（獲得「${x.curio()}」）`; return `${x.name}把價錢砍到 60 文……可惜還是假貨。`; } },
       { text: '不買', fn: () => '攤主撇撇嘴，把古瓶收了回去。' },
     ] }) },
@@ -944,7 +944,7 @@ const NIGHT_EVENTS = [
       { text: '排隊嚐嚐（-20 文）', req: () => x.G.money >= 20, reqText: '銀兩不足',
         fn: () => {
           x.money(-20);
-          if (x.attr('cook') >= 35 || x.who === 'player') { const r = x.recipe(3, U.pick(REGIONAL)); if (r) return `${x.name}嚐了一口就拍案叫絕，回程路上已經琢磨出做法了！（學會「${r}」）`; }
+          if (x.attr('cook') >= 25 || x.who === 'player') { const r = x.recipe(3, U.pick(REGIONAL)); if (r) return `${x.name}嚐了一口就拍案叫絕，回程路上已經琢磨出做法了！（學會「${r}」）`; }
           const t = x.rumor(); return t ? `吃得很過癮，還從老闆那裡聽來一道配方：「${t}」` : '吃得很過癮！';
         } },
       { text: '下次吧', fn: () => '人太多了，改天再來。' },
@@ -959,7 +959,7 @@ const NIGHT_EVENTS = [
   { id: 'booking', spots: ['market'], weight: 2, make: (x) => ({
     title: '尋找住處的旅人', text: '一群風塵僕僕的旅人，正在打聽哪裡有乾淨的客棧。',
     choices: [
-      { text: `讓${x.name}去招攬`, req: () => x.attr('charm') >= 40, reqText: '需要口才 ≥ 40',
+      { text: `讓${x.name}去招攬`, req: () => x.attr('charm') >= 25, reqText: '需要口才 ≥ 250',
         fn: () => { x.booking(2); return `${x.name}把雲來客棧誇得天花亂墜，旅人們說明天就來投宿！（明天投宿旅客 +2）`; } },
       { text: '遞上客棧的名帖', fn: () => { x.booking(1); return '其中一人收下名帖，說明天會來看看。（明天投宿旅客 +1）'; } },
     ] }) },
@@ -972,14 +972,14 @@ const NIGHT_EVENTS = [
   { id: 'drowning', spots: ['river'], weight: 1.5, make: (x) => ({
     title: '落水孩童', text: '「救命啊！」一個孩子在溪水裡拚命掙扎！',
     choices: [
-      { text: `讓${x.name}下水救人`, req: () => x.attr('speed') >= 45 || x.attr('str') >= 50, reqText: '需要身法 ≥ 45 或體魄 ≥ 50',
+      { text: `讓${x.name}下水救人`, req: () => x.attr('speed') >= 25 || x.attr('str') >= 25, reqText: '需要身法 ≥ 250 或體魄 ≥ 250',
         fn: () => { x.rep(12); x.money(80); x.aff(3); return `${x.name}縱身躍入溪中，把孩子救了上來。孩子的爹娘千恩萬謝，硬塞了 80 文謝禮。（名聲 +12）`; } },
       { text: '大聲呼救', fn: () => { x.rep(3); return '附近的漁夫聞聲趕來，把孩子救了起來。（名聲 +3）'; } },
     ] }) },
   { id: 'goldglint', spots: ['river'], weight: 1.5, make: (x) => ({
     title: '水中金光', text: '月光下，水面閃過一道金色的影子。',
     choices: [
-      { text: '撲上去抓！', req: () => x.attr('speed') >= 55, reqText: '需要身法 ≥ 55', fn: () => { x.item('goldcarp', 1); return `${x.name}眼明手快，抓到一條金燦燦的鯉魚！（金鱗鯉 ×1）`; } },
+      { text: '撲上去抓！', req: () => x.attr('speed') >= 25, reqText: '需要身法 ≥ 250', fn: () => { x.item('goldcarp', 1); return `${x.name}眼明手快，抓到一條金燦燦的鯉魚！（金鱗鯉 ×1）`; } },
       { text: '撒網試試', fn: () => { if (Math.random() < 0.35) { x.item('goldcarp', 1); return '網子一收——真的是金鱗鯉！（金鱗鯉 ×1）'; } x.item('fish', 2); return '金光一閃就不見了，只網到兩條普通的魚。（鮮魚 ×2）'; } },
     ] }) },
   { id: 'foxmarket', spots: ['foxwood'], weight: 2, make: (x) => ({
@@ -995,7 +995,7 @@ const NIGHT_EVENTS = [
   { id: 'foxtrial', spots: ['foxwood'], weight: 1.5, make: (x) => ({
     title: '白狐的謎題', text: '一隻白狐攔住去路：「答對我的謎題，就送你們一樣好東西。」',
     choices: [
-      { text: `讓${x.name}回答`, req: () => x.attr('charm') >= 60 || x.who === 'jiu', reqText: '需要口才 ≥ 60',
+      { text: `讓${x.name}回答`, req: () => x.attr('charm') >= 45 || x.who === 'jiu', reqText: '需要口才 ≥ 450',
         fn: () => (x.who === 'jiu' ? '白狐一見胡九娘，立刻恭恭敬敬地讓開：「原來是九娘娘……這個請收下。」' : `${x.name}對答如流，白狐滿意地點點頭。`) + `（獲得 ${Math.random() < 0.5 ? x.tool() : '「' + x.curio(null, true) + '」'}）` },
       { text: '繞道而行', fn: () => '白狐哼了一聲，消失在夜色裡。' },
     ] }) },
@@ -1071,7 +1071,7 @@ const LODGER_EVENTS = [
     title: '逃婚的千金', text: `${x.l.name}眼眶泛紅：「家裡要把我嫁給素未謀面的人……我能在這裡多躲幾天嗎？」`,
     choices: [
       { text: '讓她安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。了解原委後答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她破涕為笑：「謝謝掌櫃！」（多收房錢 ${paid} 文）`; } },
-      { text: '勸她回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 45',
+      { text: '勸她回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 450',
         fn: () => { x.rep(8); return '你耐心開導，她決定回家與父母好好談談。（名聲 +8）'; } },
     ] }) },
   { id: 'talisman', types: ['taoist'], weight: 3, make: (x) => ({

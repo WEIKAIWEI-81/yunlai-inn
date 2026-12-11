@@ -110,9 +110,7 @@ const Talk42 = {
     root.querySelectorAll('.quest').forEach(card => {
       const k = Talk42.keyOf(card); if (!k) return;
       card.dataset.q42 = k;
-      const n = L.filter(e => e.q.includes(k)).length;
-      const h = card.querySelector('.q-title');
-      if (h && !h.querySelector('.tk42-chip')) h.insertAdjacentHTML('beforeend', `<span class="tk42-chip" title="點卡片看對話紀錄">💬${n ? ' ' + n : ''}</span>`);
+      if (L.some(e => e.q.includes(k))) card.title = '點一下看這段故事的對話紀錄';
     });
   },
   lineHTML(l) {

@@ -200,7 +200,7 @@ const FIRST_TALK = {
     xia: '雲頂仙茶……老婆子這輩子就想喝一口。今天，總算圓了。',
   },
   xiefu: {
-    market: '偵測到：食物，四十七種。人類密度：過高。謝夫，有點興奮。',
+    market: '這條街上少說四十七樣吃食，人擠得水洩不通。謝夫，有點高興。',
     river: '水質分析：清澈。適合，煮湯。',
     quarry: '礦石成分：鐵、銅、水晶。謝夫的零件，可以補充。',
     tomb: '溫度下降五度。謝夫，不怕鬼。謝夫，沒有魂。',
@@ -208,7 +208,7 @@ const FIRST_TALK = {
     mech: '……這裡，是謝夫出生的地方。主人的工坊……還在。',
     sword: '劍的數量：無法計算。主人說過：劍客的心跟料理一樣，要磨。',
     star: '星星的位置，與三百年前相比：偏移零點三度。謝夫，記錄。',
-    hulao: '偵測到：大量金屬殘骸。年代：一千兩百年以上。',
+    hulao: '滿地都是千年古兵器的殘鐵，煞氣重得很。',
     xia: '未知食材，六種。謝夫的資料庫……需要擴充。非常，期待。',
   },
   yaoguang: {
@@ -263,7 +263,7 @@ const COMBO_TALK = [
     reward: (x) => { x.item('osmanthus', 2); x.affTo('jiu', 4); x.affTo('yaoguang', 4); return '頭目情報「玄尾妖狐」：對牠的傷害 +10%、月桂花 ×2、胡九娘與瑤光好感 +4'; } },
   { key: 'sword_lineage', ids: ['yan', 'qing'], area: 'sword', intel: 'swordsoul',
     lines: [['yan', '蘇嵐。把劍拔出來。'], ['qing', '欸？是、是！'], ['yan', '……青嵐劍派。三百年前，開山祖師在這裡跟我討教過一招。'], ['yan', '他那一招的破綻，就在這裡。看好了——'], ['narr', '燕無歸只動了一根手指，蘇嵐的劍就停在半空。可是下一刻，{她|他}好像懂了什麼。']],
-    reward: (x) => { const c = x.G.companions.qing; if (c) { c.attr.speed = Math.min(100, c.attr.speed + 4); c.attr.str = Math.min(100, c.attr.str + 2); } x.affTo('qing', 5); return '頭目情報「無名劍魄」：對牠的傷害 +10%、蘇嵐身法 +4、體魄 +2、好感 +5'; } },
+    reward: (x) => { const c = x.G.companions.qing; if (c) { c.attr.speed = Math.min(100, c.attr.speed + 4); c.attr.str = Math.min(100, c.attr.str + 2); } x.affTo('qing', 5); return '頭目情報「無名劍魄」：對牠的傷害 +10%、蘇嵐身法 +40、體魄 +20、好感 +5'; } },
   { key: 'mech_forge', ids: ['tie', 'xiefu'], area: 'mech', intel: 'colossus', cond: () => !Story.boss('colossus'),
     lines: [['tie', '謝夫謝夫！這座爐子是謝夫主人的嗎？'], ['xiefu', '是。主人的鍛爐。溫度：仍保持在，三百度。'], ['tie', '三百年都沒熄……太厲害了！我可以用嗎？'], ['xiefu', '主人說過：「爐子，要給懂它的人。」……姜鐵兒，請。'], ['narr', '姜鐵兒在偃師的鍛爐前敲了一整夜，打出一件寶物；謝夫也把巨像的弱點畫在地上。']],
     reward: (x) => { const t = x.tool(); x.affTo('tie', 5); x.affTo('xiefu', 5); return `頭目情報「偃甲巨像」：對它的傷害 +10%、${t ? `寶物「${t}」、` : ''}姜鐵兒與謝夫好感 +5`; } },
@@ -296,7 +296,7 @@ const COMBO_TALK = [
     reward: (x) => { x.stone(30); x.affTo('shan', 4); x.affTo('aniu', 4); return '石材 +30、鐵山與阿牛好感 +4'; } },
   { key: 'quarry_blade', ids: ['qing', 'tie'], area: 'quarry',
     lines: [['tie', '蘇嵐，劍拿來我看看。……刃口崩了三處，怎麼不早說！'], ['qing', '我、我怕你罵我嘛……'], ['tie', '這裡的石頭正好磨刀。坐好，一刻鐘就好！'], ['narr', '姜鐵兒就地生了一堆火，把蘇嵐的劍重新磨了一遍。劍身亮得能照出人影。']],
-    reward: (x) => { const c = x.G.companions.qing; if (c) c.attr.str = Math.min(100, c.attr.str + 4); x.affTo('qing', 4); x.affTo('tie', 4); return '蘇嵐體魄 +4、蘇嵐與姜鐵兒好感 +4'; } },
+    reward: (x) => { const c = x.G.companions.qing; if (c) c.attr.str = Math.min(100, c.attr.str + 4); x.affTo('qing', 4); x.affTo('tie', 4); return '蘇嵐體魄 +40、蘇嵐與姜鐵兒好感 +4'; } },
   { key: 'star_caravan', ids: ['aishan', 'moyu'], area: 'star',
     lines: [['aishan', '墨羽，看那顆星。駝隊叫它「不動的釘子」。'], ['moyu', '山裡的獵人叫它「北邊的眼睛」。……一樣的星星。'], ['aishan', '跟著它走，下面那片雲裡，好像有東西在發光。'], ['narr', '兩人循著星星的方向，在雲海邊找到一叢沒人見過的花。']],
     reward: (x) => { x.item('lingzhi', 1); x.item('osmanthus', 2); x.affTo('aishan', 4); x.affTo('moyu', 4); return '靈芝 ×1、月桂花 ×2、艾山與墨羽好感 +4'; } },
@@ -314,10 +314,13 @@ const Tales = {
     const r = Explore.run, area = r.areaId, B = Tales.book();
     const lines = [];
     for (const id of r.mates) {
-      if (B[id + ':' + area]) continue;
-      B[id + ':' + area] = G.day + 1;
+      // v45：後來才補上的台詞（TALK45），舊存檔已經去過的地方也補說一次
+      const late = typeof TALK45 !== 'undefined' && TALK45[id] && TALK45[id][area] && !B['t45:' + id + ':' + area];
+      if (B[id + ':' + area] && !late) continue;
+      B[id + ':' + area] = B[id + ':' + area] || G.day + 1;
       const t = FIRST_TALK[id] && FIRST_TALK[id][area];
       if (!t) continue;
+      if (late) B['t45:' + id + ':' + area] = 1;
       Aff.add(G.companions[id], 2);
       lines.push([id, t]);
       Explore.log(`${State.name(id)}：「${t}」（初次同行，好感 +2）`, 'talk');

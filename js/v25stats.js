@@ -168,7 +168,7 @@ const ONLY_WEAPONS = {
   tiechi:    { name: '官府鐵尺',   kind: '棍', tier: 3, wu: 150, def: 60, per: 60,  only: ['shenyan'],  src: { quest: 1 }, lore: '量過無數案子的鐵尺。' },
   zhenyuan:  { name: '鎮遠鏢旗',   kind: '棍', tier: 3, wu: 120, def: 160,          only: ['shan'],     src: { aff: 60 },  lore: '鏢局散了，旗還在。旗桿是實心的鐵。' },
   xuanhu:    { name: '懸壺金針',   kind: '針', tier: 3, ling: 150, per: 90,         only: ['baizhi'],   src: { quest: 1 }, lore: '救人的針，也認得出人身上的死穴。' },
-  tiesuan:   { name: '鐵算盤',     kind: '珠', tier: 3, wu: 100, ling: 100, per: 60, only: ['player'],  src: { shop: 4, price: 3500 }, lore: '叔父留在櫃檯下的算盤，珠子是鐵打的，沉得很。' },
+  tiesuan:   { name: '鐵算盤',     kind: '珠', tier: 4, wu: 240, ling: 240, def: 45, agi: 45, per: 95, only: ['player'], src: { shop: 4, price: 4800 }, lore: '叔父留在櫃檯下的算盤，珠子是玄鐵打的，撥起來叮噹作響，敲妖撥帳皆是一絕。' },
 };
 for (const k in ONLY_WEAPONS) { if (!WEAPONS[k]) { WEAPONS[k] = ONLY_WEAPONS[k]; WEAPONS[k].id = k; WEAPONS[k].unique = true; } }
 

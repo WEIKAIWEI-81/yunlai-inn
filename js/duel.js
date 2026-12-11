@@ -75,7 +75,7 @@ const DUEL_POWER = {
 const DUEL_KIT = {
   spice: { name: '秘製香料', icon: '🧂', price: 600, desc: '這道菜「合口味」的分數再 +50%（沒對到口味也 +6）' },
   plate: { name: '青花瓷盤', icon: '🍽', price: 800, desc: '擺盤 +16 分' },
-  tonic: { name: '醒神茶', icon: '🍵', price: 500, desc: '掌勺的人這道菜廚藝 +12，連續掌勺也不累' },
+  tonic: { name: '醒神茶', icon: '🍵', price: 500, desc: '掌勺的人這道菜廚藝 +120，連續掌勺也不累' },
 };
 const DUEL_KIT_ORDER = ['spice', 'plate', 'tonic'];
 // 副審：fn(x) 回傳加減分。x = { r 菜, mastery 熟練, cook 廚藝, need 這道菜要的手藝, dm 題目, arg }
@@ -372,7 +372,7 @@ const Duel = {
       const c = G.companions[id], sp = State.specOf(id);
       return `<button class="chef-card ${usedC.has(id) ? 'used' : ''}" data-act="duelChef" data-id="${id}" ${usedC.has(id) && this.chefs().length >= 3 ? 'disabled' : ''}>
         <img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
-        <div><b>${U.esc(State.name(id))}</b><div class="sub">廚藝 <b>${Math.round(c.attr.cook)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、')}</div></div>
+        <div><b>${U.esc(State.name(id))}</b><div class="sub">廚藝 <b>${Math.round(c.attr.cook * 10)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、')}</div></div>
       </button>`;
     }).join('');
     const ready = this.slots.every(s => s.rid && s.chef);

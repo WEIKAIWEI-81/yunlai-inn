@@ -34,8 +34,11 @@ const HP42 = {
     const f = p0 > 0 ? Math.max(0, Math.min(1, p / p0)) : 1;
     r.hp = {}; r.hpMax = {}; r.down = {}; r.aim = null;
     for (const id of HP42.ids(r)) {
-      const m = Math.max(1, Math.round((r.start && r.start[id] != null) ? r.start[id] : State.maxSta(id)));
-      r.hpMax[id] = m; r.hp[id] = m * f;
+      // v44：體力上限採角色真實上限 State.maxSta(id)，出發時剩餘體力只影響初始血量，避免低體力進場後血量上限鎖死在 1 補不回來
+      const cap = Math.max(1, Math.round(State.maxSta(id)));
+      const cur0 = (r.start && r.start[id] != null) ? Math.round(r.start[id]) : cap;
+      r.hpMax[id] = cap;
+      r.hp[id] = Math.max(1, Math.min(cap, Math.round(cur0 * f)));
     }
     delete r.pool; delete r.pool0;
     Object.defineProperty(r, 'pool', { configurable: true, enumerable: true, get() { return HP42.sum(r); }, set(v) { HP42.set(r, v); } });
@@ -244,8 +247,8 @@ if (typeof ICON38 !== 'undefined') {
 
 // ---------- 技能：讓倒下的隊友站起來 ----------
 if (typeof PLAYER_SKILLS !== 'undefined') {
-  // 慧明禪師好感 95 的回禮：一次讓倒下的人站起來，體力回到七成
-  PLAYER_SKILLS.rouse = { name: '醒神湯', kind: 'active', lv: 1, rk: 'aff', req: SKQ.aff('huiming', 95), reqText: '慧明禪師好感 95（他把醒神的方子傳給你）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神湯，體力回到七成（每場一次）' };
+  // 慧明禪師好感 90 的回禮：一次讓倒下的人站起來，體力回到七成
+  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，體力回到七成（每場一次）' };
   if (typeof PLAYER_FREE_AUTO !== 'undefined' && !PLAYER_FREE_AUTO.includes('rouse')) PLAYER_FREE_AUTO.push('rouse');
 }
 // 回復技能分成單體（補一個人，量多）和全體（每個人都補一些）
@@ -361,9 +364,15 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
           if (want) plan = { kind: 'skill', skill: want };
           if (HP42.healKind(plan.skill) === 'one') plan.target = HP42.mostHurt(r);
         } else if (isHealPot || (potOK && Explore.hpLow(r, th) && (plan.kind === 'attack' || plan.kind === 'defend' || (plan.kind === 'skill' && plan.skill && plan.skill.type !== 'guard' && !plan.skill.stun)))) {
-          // 原本的流程只認得金創藥、回春丹、九轉還魂丹；這裡改成依傷勢挑單體或全體的藥
-          const k = potOK ? HP42.pickPotion(r, th) : null;
-          if (k) plan = { kind: 'potion', potion: k, target: HP42.isAllPot(POTIONS[k]) ? null : HP42.mostHurt(r) };
+          // v44：頭目戰僅剩最後 1 次用藥機會時，非瀕危（<25%）不浪費在輕傷補血，優先留給救人或關鍵續命
+          const saveLast = b.boss && b.potLeft != null && b.potLeft <= 1 && HP42.lowest(r) >= 0.25 && ((G.potions.revive || 0) > 0 || (G.potions.elixir || 0) > 0);
+          if (saveLast) {
+            if (isHealPot) plan = b.charging ? { kind: 'defend' } : { kind: 'attack' };
+          } else {
+            // 原本的流程只認得金創藥、回春丹、九轉還魂丹；這裡改成依傷勢挑單體或全體的藥
+            const k = potOK ? HP42.pickPotion(r, th) : null;
+            if (k) plan = { kind: 'potion', potion: k, target: HP42.isAllPot(POTIONS[k]) ? null : HP42.mostHurt(r) };
+          }
         }
       }
       return plan;
@@ -449,6 +458,29 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     const a = HP42.alive(r), m = a.reduce((s, id) => s + r.hpMax[id], 0);
     return HP42.lowest(r) < th || (m > 0 && HP42.sum(r) < m * th);   // 倒下的人另外救，不算在補血的門檻裡
   };
+  // v44：個人體力條模式下的減傷平衡（修正減員時防禦稀釋、移除舊共用血池的 3 人 1.15 倍懲罰、單體頭目蓄力重擊對個人血條適度調校）
+  const mit0 = Explore.mitigate;
+  if (mit0) {
+    Explore.mitigate = function (dmg, b, tags) {
+      const r = Explore.run;
+      if (!r || !r.hp || !b) return mit0.apply(this, arguments);
+      let out = mit0.apply(this, arguments);
+      // 修正舊版「三人同行挨打 ×1.15」係數（個人血條拆分後已各自吃招，不應再額外懲罰）
+      if (r.party.length > 2) out /= 1.15;
+      // 有人倒下時，防禦分母應看還站著的人數
+      const aliveN = Math.max(1, HP42.alive(r).length);
+      const nDef = Object.keys(b.defend || {}).length;
+      if (aliveN < r.party.length && nDef > 0) {
+        const k = G.tactic === 'guard' ? 0.6 : 0.45;
+        const oldF = Math.max(0.1, 1 - k * nDef / r.party.length);
+        const newF = Math.max(0.1, 1 - k * Math.min(nDef, aliveN) / aliveN);
+        out *= newF / oldF;
+      }
+      // 頭目單體蓄力重擊原本按全隊血池設計，改為個人血條後調校為 0.78 倍，讓有防禦／高血量的非鐵鍋流派也能撐住反打
+      if (b.boss && b.charging && !(b.sk42 && b.sk42.aoe)) out *= (typeof MSK42 !== 'undefined' && MSK42.BOSS_ONE) || 0.78;
+      return out;
+    };
+  }
 })();
 
 // ---------- 畫面：倒下的人躺在地上、每個人頭上一條小體力條（只在瀏覽器） ----------

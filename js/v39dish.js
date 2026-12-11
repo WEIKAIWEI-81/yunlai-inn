@@ -164,6 +164,21 @@ const Dish39 = {
     const r = Explore.run; if (!r || r.over || r.battle || r.encounter) return;
     const id = Dish39.lairBoss(); if (!id) return;
     const nm = ENEMIES[id].name, want = Dish39.favOf(id);
+    // v44：修正二周目提早擊敗玄尾妖狐導致主線 m3「狐仙舊約」無法圓滿的死結——帶九娘（已完成小狐冢）重返祭壇可了結殘怨
+    if (id === 'blackfox' && !Dish39.avail(id) && G.dungeon.bosses.blackfox && !Story.f('foxJiu') && Explore.inParty('jiu') && Story.f('foxGraveJiu')) {
+      G.dungeon.flags.foxJiu = true;
+      const lines = [
+        '祭壇上妖氣早已散去，只剩一縷淡淡的黑煙還繞著殘碑不肯散。',
+        '胡九娘走上前去，指尖輕點眉心，一滴赤金色的狐血落在碑上。',
+        '「……黑尾，別再守著舊仇了。當年那個小狐狸，早就長大了。」',
+        '黑煙微微一顫，化作漫天青火隨風散盡。山風吹過青丘，再也沒有半點怨氣。',
+        '（主線「狐仙舊約」心結已了——圓滿！胡九娘好感 +10、名聲 +80）',
+      ];
+      G.rep += 80;
+      if (G.companions.jiu && typeof Aff !== 'undefined') Aff.add(G.companions.jiu, 10);
+      for (const t of lines) Explore.log(t, 'good');
+      return 'render';
+    }
     if (!Dish39.avail(id)) { Explore.log(`${nm}已經不在這裡了，四下空蕩蕩的。`, 'dim'); return 'render'; }
     Explore.log('此地妖氣森森，暗處似有一頭大妖蟄伏……', 'mark');   // 還沒現身前不說是哪個頭目
     if (r.dish39 && r.dish39 === want) {

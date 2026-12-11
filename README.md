@@ -2002,3 +2002,33 @@ js/main.js        主流程與繪製迴圈
 - **出發畫面**（`js/explore.js`、`js/v42hp.js`）：出發時的對話還沒進第一層，畫面原本是整片黑，只有隊員頭上的小體力條浮在半空（綠色，體力低的是紅色）。現在先把要去的那一層畫出來（調暗），頭上的體力條等真的站進那一層才出現。
 - **縮地符張數**（`css/v42.css`）：出發設定的「縮地符」名稱前多了圖示後，張數被擠出格子。張數改放到名稱下面。
 - **專屬道具的視窗**（`js/v25ops.js`）：說明文字整段跳脫，`<br>` 被直接顯示出來。現在把它換回換行（專屬道具、共同支線完成兩處用到）。
+
+### v44（42e）：少掌櫃的技能改由夥伴傳授、夥伴技能加強、頭目調整
+
+這一版的大部分內容由 Gemini（Antigravity）改寫，之後再修正和測試。完整清單在 `docs/v44-Gemini改動報告.md`。
+
+- **少掌櫃的技能**（`js/v44rebal.js`）：38 招。
+  - 天生 2 招：野炊、生意經。
+  - 自學 3 招（`self: true`，升級就會）：菜刀快斬 Lv8（攻擊 ×1.5）、掌櫃眼力 Lv18（全隊會心 +6%、戰利品銅錢 ×1.2）、猛火快炒 Lv32（術法 ×1.9）。
+  - 其餘 33 招要夥伴好感 90 才由對方傳授。
+  - 舊存檔：第一次讀檔時，照舊規則（`OLD44`）已經會的技能記在 `G.pskKeep`，之後一直能用。新遊戲 `G.v44 = 1`，不走這段。
+- **經營能力的數字**：面板顯示的是存檔數值 ×10（`Caps.disp`），計算用存檔數值。技能和道具的 `biz.attr`、`attr` 一律寫存檔數值（例如 8），說明文字寫面板數值（+80）。這一版把職業道具、事件條件、獎勵文字都改成面板數值；Gemini 新技能誤寫成面板數值的 11 處改回存檔數值。
+- **探索提示**（`js/v44rebal.js` 的 Explore.render 包裝、`css/v44.css` 的 `.ex44-left`）：「留在此地探索」上方顯示這一層還有幾處沒探過、有沒有特別的地點、資源剩多少。巢穴層和戰鬥中不顯示。
+- **手機版夥計頭像**（`css/v44.css`）：`body.ops-m #ops-strip` 改成 `position: static`，排在畫面和訊息列下面，不再蓋住對話氣泡。
+- **夥伴技能、頭目**：20 招夥伴技能加強、怪物技能倍率下修、三人隊的加壓拿掉、最終主線可以帶 2 位夥伴。細節看報告。
+- **測試結果**（同等級頭目各 30 場，數字在報告的「戰鬥平衡測試」「經營平衡測試」）：親傳技能到位（定身符、鐵布衫、鐵鍋護身）時，頭目平均勝率 42d 62～79% → 42e 89～99%；只有自學三招時一周目 55%、三周目約一成；一般戰鬥和經營收入與 42d 相同；經營親傳技能讓一天營收多 0～10%。
+- **第二輪（同樣是 42e）**
+  - 事件能力需求照樓層等級排（存檔數值約 `27 + 0.38 × 樓層等級`，取 5 的倍數；只看少掌櫃的少 5；市集和清溪 20～25）。`Explore.ctx().attr` 用面板上的本身能力。
+  - `js/v44b.js`：`Work44`（掌勺依菜的分類換八種動作、跑堂擦桌）、`Top44`（手機版回到頂端按鈕）、`Fold44`（完成的支線預設收起）。
+  - 技能視窗不列還沒學到的親傳技能。
+  - 鐵鍋護身 `gW: [0.6, 0.55]`（擋下 40%／45%）；菜刀快斬 `interrupt: 0.5`（頭目蓄力時有機會打散）；五雷定身符 `mul: 1.25, bossStun: 0.7`。
+  - `MSK42` 新增 `BOSS_ONE`、`GUARD`、`STUN`、`STUN_IMM` 四個可調數字。
+  - 頭目平均勝率（同等級，帶齊定身符、鐵布衫、鐵鍋護身）：一周目 93%、二周目 78%／72%、三周目 72%／72%。只帶自學三招是 66%、55%／48%、34%／29%。
+- **第三輪（同樣是 42e）**
+  - 少掌櫃自學八招（`js/v44rebal.js`，`self: true`、`src` 是來源）：升級 `p_knife` Lv10、`p_eye` Lv30、`p_fry` Lv60、`p_calm` Lv90（`fx.potMore`）、`p_feast` Lv110（`mul` 是 getter，`P44.feastMul()`）；主線 `p_plaque`（`sgCellar`）；探索 `p_grill`（`ev_f_hermit`）；踢館 `p_read`（`weak: 0.7`，贏 3 場）。條件用 `P44.latch` 記住。
+  - `js/v44b.js`：`Mf44`（菜譜過濾與排序）、`Work44` 新增 `w_towel`、`w_call`、`c_sweep`、`k_pull`、`k_rest`、`d_ledger`、`d_greet` 和走動時的行頭 `Work44.prop`、`Fold44` 改箭頭。
+  - `js/v44move.js`：`Move44`（兵器的光），閃避和衝刺的殘影畫在 `explore.js`（`Explore.anim.dodge`、`foeDodge`）。
+  - 劇情卡樣式在 `css/v44.css`；支線不寫獎勵（`ui.js`），對話符號拿掉（`v42talk.js`）。
+- **第四輪（同樣是 42e）**：`js/v45view.js`（`View45`）——準備和營業時切換看門前、一樓、二樓、後院、田地。`View45.v` 是目前的地方，`UI.floor2` 跟著它；`UI.syncFloor` 改成 `View45.sync()`。門前的客人用 `Sim.arrivals` 提早決定長相（`Front.preroll`），`Sim.spawnParty`、`Sim.makeGuestLook`、`Sim.remove` 各包了一層。後院用 `LIFE[id].act`，田地的動作是 `f_hoe`、`f_water`、`f_weed`、`f_look`。
+- **第五輪（同樣是 42e）**：`js/v45amb.js`（`Amb45`，背景粒子：季節、天氣、時辰、各祕境特色；`Explore.ambient`／`Explore.drawPart` 兩個掛點；踢館場地 `Explore.bgFor('arena')` → `View45.arenaBg()`）；`js/v45love.js`（`LOVE_SKILL` 戀人教的技能加強版，用 getter 掛在 `PLAYER_SKILLS` 上，`G.partner === s.mate` 時生效；`Love45.FX` 心意相通併進 `Combo.of`；`Love45.EVENTS` 七種同行事件，包在 `Explore.explore` 外面，一趟一次）；`js/v45talk.js`（`TALK45` 補齊 180 句初訪台詞，舊存檔補說一次，記在 `G.firstVisit['t45:id:area']`）。修掉祕境的霧從來沒出現的舊問題（粒子的左邊界 -20 → -220）。
+- **第六輪（同樣是 42e）**：`js/v45teach.js`（`Teach45`）——親傳技能從「好感 90 自動學會」改成「好感 95 心意事件那一晚學會」。`Teach45.night(id)`：`bonds >= 4`、戀人／家人／知己、或 `G.hearts[id].wait`（燕無歸、瑤光被擋下的那一晚）。`UI.checkBond` 包一層，事件後播一句旁白再 `Fanfare.show`。蘇嵐走 `MateQuest.teach`。舊存檔照舊條件已學會的記進 `G.pskKeep`（旗標 `G.v45t`）。

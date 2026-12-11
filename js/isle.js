@@ -167,7 +167,7 @@ Object.assign(EX_EVENTS, {
     choices: [
       { text: '讓瑤光唱歌回應', req: () => x.with('yaoguang'), reqText: '需要瑤光同行',
         fn: () => { x.item('moondew', 2); x.affTo('yaoguang', 3); return '瑤光輕輕哼起天上的歌。巨貝慢慢張開，裡面盛著一汪月光似的露水——「瑤池月露」！（瑤池月露 ×2、瑤光好感 +3）'; } },
-      { text: '用力撬開', req: () => x.attr('str') >= 80, reqText: '需要隊伍裡有人體魄 ≥ 80',
+      { text: '用力撬開', req: () => x.attr('str') >= 55, reqText: '需要隊伍裡有人體魄 ≥ 550',
         fn: () => { x.stamina(-15); x.item('dragonshrimp', 2); const c = Math.random() < 0.3 ? x.curio('pearl', true) : null; return `撬了半天，貝殼「啪」地彈開，裡面躲著兩隻龍鬚仙蝦${c ? `，還有一顆「${c}」` : ''}！（龍鬚仙蝦 ×2${c ? `、古玩「${c}」` : ''}、全隊體力 -15）`; } },
       { text: '不打擾它，靜靜聽完歌', fn: () => { x.exp(80); x.stamina(10); return '歌聲停了，貝殼輕輕開合了一下。大家聽完，精神都好了不少。（經驗 +80、全隊體力 +10）'; } },
     ] }) },
@@ -176,7 +176,7 @@ Object.assign(EX_EVENTS, {
     choices: [
       { text: '讓青苗跟老樹說話', req: () => x.with('miao'), reqText: '需要青苗同行',
         fn: () => { x.item('xiapeach', 3); x.affTo('miao', 5); return '「老爺爺！」青苗撲上去抱住樹幹。老樹沉默了好久，笑得滿樹的花都在抖：「三百歲的小苗苗……好，好啊。」（流霞蟠桃 ×3、青苗好感 +5）'; } },
-      { text: '請它嚐嚐人間的點心', req: () => x.pattr('cook') >= 60, reqText: '需要少掌櫃廚藝 ≥ 60',
+      { text: '請它嚐嚐人間的點心', req: () => x.pattr('cook') >= 50, reqText: '需要少掌櫃廚藝 ≥ 500',
         fn: () => { x.item('xiapeach', 2); x.item('cloudtea', 1); return '你掏出隨身帶的桃花酥。老樹嚐了一口，枝葉沙沙作響：「人間的桃子……也做得這麼好吃？」它抖下幾顆蟠桃，還送了一把樹下的仙茶。（流霞蟠桃 ×2、雲頂仙茶 ×1）'; } },
       { text: '老實道歉，不摘桃', fn: () => { x.exp(90); x.rep(20); return '「……難得有懂規矩的人類。」老樹哼了一聲，地上卻多了幾片會發光的花瓣，照亮了下山的路。（經驗 +90、名聲 +20）'; } },
     ] }) },

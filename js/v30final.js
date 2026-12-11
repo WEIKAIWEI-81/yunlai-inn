@@ -52,7 +52,7 @@ const FINAL_AREA = { name: '碎裂迴廊', icon: 'cloudtea', fin: true, gain: '�
     desc: '一間和雲來客棧一模一樣的屋子，桌椅、櫃檯、灶台都在，只是一個人也沒有。灶是冷的，可是每一張桌子都擦得很乾淨。',
     loot: [{ k: 'item', id: 'moondew', p: 0.3, n: [1, 2] }, { k: 'item', id: 'cloudtea', p: 0.3, n: [1, 2] }, { k: 'curio', id: 'pearl', rare: true, p: 0.08 }, { k: 'potion', id: 'elixir', p: 0.08, n: [1, 1] }, { k: 'tool', p: 0.15 }],
     enemies: [['regretwisp', 184]], special: { 2: 'jl_room' } },
-  { id: 'jl5', name: '最深處・沙漏之心', lv: 110, cost: 48, nodes: 3, desc: '長廊的盡頭只剩一個門框。門後懸著一座比客棧還高的沙漏，上半的砂快要流盡了。沙漏前站著它的守護靈，正在一張很長的紙上打勾。',
+  { id: 'jl5', name: '最深處・沙漏之心', lv: 110, cost: 48, nodes: 3, desc: '長廊的盡頭只剩一個門框。門後懸著一座比客棧還高的沙漏，上半的砂快要流盡了。沙漏前站著它的守護靈，正在一卷長長的歲簿上劃記。',
     loot: [{ k: 'item', id: 'huiguang', p: 0.3, n: [1, 2] }, { k: 'curio', id: 'pearl', rare: true, p: 0.1 }, { k: 'potion', id: 'elixir', p: 0.08, n: [1, 1] }, { k: 'tool', p: 0.15 }],
     enemies: [['regretwisp', 186]], special: { 1: 'boss_jl5' } },
 ] };
@@ -92,20 +92,20 @@ const FINAL_ENEMIES = {
     reward: (x) => {
       x.rep(500);
       if (Final.key('k4')) {
-        // 有仙勺：司歲認了「有人能叫停」，自己下班；敲不敲碎沙漏，交給玩家決定（離開戰鬥後跳出抉擇）
+        // 有仙勺：司歲認了「有人能叫停」，交差卸任；敲不敲碎沙漏，交給玩家決定（離開戰鬥後跳出抉擇）
         if (G.final) G.final.choose = 'pending';
-        return ['司歲手裡那張紙掉在地上。它沒有去撿，皺著眉想了一會。「本靈只是照規矩辦事。一年為限，期滿翻轉。……從來沒有人告訴本靈，要翻到什麼時候為止。」',
+        return ['司歲手裡那卷歲簿掉在地上。它沒有去撿，皺著眉想了一會。「本靈只是照規矩當差。一年為限，期滿翻轉。……從來沒有人告訴本靈，要翻到什麼時候為止。」',
           '「到有人能叫停的時候為止。」拾光說。你懷裡那把湯勺熱得發燙。',
-          '司歲盯著那把湯勺看了很久。「……仙人的東西。」它把長紙摺好，收進袖子裡。「規矩是給『沒有人能叫停』的時候訂的。現在有人能叫停了，本靈的差事，到此為止。」',
-          '它把那盞更漏燈放在地上，很認真地吹熄了。「' + finRounds() + '年，沒有休過一天假。本靈下班了。」司歲的身影像砂一樣散開，沒有落地。',
+          '司歲盯著那把湯勺看了很久。「……仙家之物。」它把歲簿摺好，收進袖子裡。「規矩是給『沒有人能叫停』的時候訂的。現在有人能叫停了，本靈的差事，到此為止。」',
+          '它把那盞更漏燈放在地上，很認真地吹熄了。「當差' + finRounds() + '年，沒歇過一日。本靈這就交差卸任了。」司歲的身影像砂一樣散開，沒有落地。',
           '沙漏還懸在那裡，上半只剩薄薄一層砂。你握著湯勺，拾光站在你旁邊。',
-          '（名聲 +500。守護靈「司歲」下班了。）'];
+          '（名聲 +500。守護靈「司歲」交差卸任了。）'];
       }
       if (G.final) G.final.bad = true;
       return ['司歲倒下了。可是沙漏紋風不動。你一劍砍上去，連一道白痕都沒有留下。',
         '「沒有用的。」拾光的聲音很小。「它是那邊的願望做的。這個世界的東西，傷不了它。」',
         '最後一粒砂落了下來。沒有人去碰它——沙漏自己翻了過來。',
-        '司歲從地上坐起來，撿起那張紙，在上面打了一個勾。「第' + finBig(1095 + finN()) + '次。……本靈方才，是不是睡著了？」',
+        '司歲從地上坐起來，撿起那卷歲簿，在上面劃下一筆。「第' + finBig(1095 + finN()) + '次。……本靈方才，是不是打盹了？」',
         '「沒關係。」拾光說。他的身影已經開始變淡。「時砂和線索翻不掉，我也翻不掉。下一輪，帶著那把湯勺，再來找我。」',
         '（名聲 +500。沙漏翻轉——這一年，要重來了。）'];
     } },
@@ -114,13 +114,13 @@ const FINAL_INFO = {
   shazuo: '守護靈從自己身上分出來的第一道砂，胸口嵌著一面倒著走的日晷。它認為「昨日已定，不得更改」，所以把打在自己身上的事原樣重演回去。',
   shaci: '守護靈分出來的第二道砂，雙手捧著一座不會動的鐘擺。它待的地方，雨停在半空、鳥停在枝頭。它認為只要沒有下一刻，就不會有任何東西結束。',
   shalai: '守護靈分出來的第三道砂，一座越堆越高的砂丘，頂上露出半張臉。它什麼都不急，因為它相信「來日方長」——只要那個來日永遠不要來。',
-  sisui: '輪迴沙漏的守護靈。每年十二月初十子時把沙漏翻過來，一千多年沒遲到過，也沒休過假。每翻一次，那一年的時光就有一點留在它身上。',
+  sisui: '輪迴沙漏的守護靈。每年十二月初十子時把沙漏翻過來，一千多年從沒誤過時辰，也沒歇過一日。每翻一次，那一年的時光就有一點留在它身上。',
 };
 const FINAL_TALK = {
   shazuo: { enc: ['昨日已定，不得更改。'], start: ['你們方才那一步，本衛看過一千次了。', '退回去。'], hurt: ['這一下，昨天也挨過。'], low: ['日晷……怎麼往前走了……'], charge: ['昨日——重現。'], die: ['原來，今天和昨天不一樣。'] },
   shaci: { enc: ['此刻即是全部。'], start: ['不必有下一刻。', '停下。'], hurt: ['……動了？'], low: ['鐘擺在晃。不該晃的。'], charge: ['凝。'], die: ['下一刻……是這個樣子的。'] },
   shalai: { enc: ['來日方長。不急。'], start: ['永遠不必急。', '慢慢來，反正還有明年。'], hurt: ['砂掉了，再堆就是。'], low: ['堆不起來了……'], charge: ['積砂成山。'], die: ['……原來，是有「來日」的。'] },
-  sisui: { enc: ['閒人勿近。本靈在當值。'], start: ['子時未到，請勿催促。', '打擾公務，記你一筆。'], hurt: ['這不合規矩。'], low: ['……' + finRounds() + '年來，頭一回有人打到這裡。'], charge: ['期滿——翻轉。'], die: ['本靈……可以下班了嗎？'] },
+  sisui: { enc: ['閒人勿近。本靈在當值。'], start: ['子時未到，請勿催促。', '妨礙當值，記你一筆。'], hurt: ['這不合規矩。'], low: ['……' + finRounds() + '年來，頭一回有人打到這裡。'], charge: ['期滿——翻轉。'], die: ['本靈……終於能交差歇息了嗎？'] },
 };
 // 迴廊裡的小怪：以前打倒過的每一隻祕境頭目（含隱藏頭目）碎在迴廊裡的殘影——不是頭目，沒有特性與獎勵
 const FINAL_ECHO_TALK = { enc: ['……又是你？', '我不是已經被你打倒過了嗎。', '這是第幾輪的事了？'], start: ['……又回到這一刻了。', '同一招，不會輸兩次。'], hurt: ['這一劍，我記得。'], low: ['果然……又是這個結局……'], charge: ['這一招……上一次，沒能放完。'], die: ['這一輪，也到此為止。', '下次……沒有下次了吧。'] };
@@ -285,10 +285,10 @@ if (typeof EX_EVENTS !== 'undefined') Object.assign(EX_EVENTS, {
   boss_jl5: { boss: 'sisui', cond: (x) => !x.flag('hourglassBroken') && !(G.final && (G.final.done || G.final.bad || G.final.choose || G.final.spared)), make: (x) => {
     const has = Final.key('k4');
     return {
-      title: '司歲', text: `沙漏前站著它的守護靈：一身砂色的長袍，一手握著長杖，一手拿著一張很長的紙，正在上面打勾。「十二月初十，子時，翻轉。第${finBig(1095 + finN())}次。」它抬起頭。「閒人勿近。本靈在當值。」拾光站到了你身邊：「就是它。」${Final.hrInParty() || !COMPANIONS[FINAL_HR] ? '' : '身後亮起一盞燈——海若提著燈跟了上來：「最後這一段，我想親眼看。」'}${has ? '你懷裡那把湯勺，微微地熱了起來。' : '然後他拉了拉你的袖子，聲音壓得很低：「你沒有帶那把湯勺。現在打倒它，沙漏還是會自己翻過來——這一年會直接重來。」'}`,
+      title: '司歲', text: `沙漏前站著它的守護靈：一身砂色的長袍，一手握著長杖，一手拿著一卷長長的歲簿，正在上面劃記。「十二月初十，子時，翻轉。第${finBig(1095 + finN())}次。」它抬起頭。「閒人勿近。本靈在當值。」拾光站到了你身邊：「就是它。」${Final.hrInParty() || !COMPANIONS[FINAL_HR] ? '' : '身後亮起一盞燈——海若提著燈跟了上來：「最後這一段，我想親眼看。」'}${has ? '你懷裡那把湯勺，微微地熱了起來。' : '然後他拉了拉你的袖子，聲音壓得很低：「你沒有帶那把湯勺。現在打倒它，沙漏還是會自己翻過來——這一年會直接重來。」'}`,
       choices: [
-        { text: has ? '「到今天為止了。」（迎戰；打贏之後要決定敲不敲碎沙漏）' : '還是要打（沒有仙勺：打贏也會進入壞結局，這一年直接重來）', fn: () => { x.fight('sisui'); return '「打擾公務。」司歲把紙摺好，收進袖子裡，長杖往地上一頓。「依規矩，本靈得先請各位離開。」'; } },
-        { text: has ? '先撤退，養足精神再來' : '先回去（贏過雲中食仙，拿到仙勺再來）', fn: () => '你們退了出來。司歲低下頭，繼續打它的勾。拾光小聲說：「不急。我等了一千多輪，不差這幾天。」' },
+        { text: has ? '「到今天為止了。」（迎戰；打贏之後要決定敲不敲碎沙漏）' : '還是要打（沒有仙勺：打贏也會進入壞結局，這一年直接重來）', fn: () => { x.fight('sisui'); return '「妨礙當值。」司歲把歲簿摺好，收進袖子裡，長杖往地上一頓。「依規矩，本靈得先請各位離開。」'; } },
+        { text: has ? '先撤退，養足精神再來' : '先回去（贏過雲中食仙，拿到仙勺再來）', fn: () => '你們退了出來。司歲低下頭，繼續在歲簿上劃記。拾光小聲說：「不急。我等了一千多輪，不差這幾天。」' },
       ] };
   } },
 });
@@ -1070,7 +1070,7 @@ const Final = {
     return `<div class="fin-report">
       <div class="end-rank">結局</div><div class="title-logo">沙漏之內</div>
       <div class="end-story">輪迴繼續・拾光同行</div>
-      <p class="fin-text">守護靈「司歲」下班了，可是你沒有敲碎沙漏。最後一粒砂落下，沙漏自己翻了過來；這一次，底下沒有人被壓回去。<br>大家會忘記這一年，也會忘記拾光。拾光全都記得——他說，因為尊重你們的選擇，所以會繼續陪在你們身邊。<br>從下一輪起，拾光每一年都會來客棧應徵。最終主線到這裡結束，之後不會再有求救的聲音。</p>
+      <p class="fin-text">守護靈「司歲」交差卸任了，可是你沒有敲碎沙漏。最後一粒砂落下，沙漏自己翻了過來；這一次，底下沒有人被壓回去。<br>大家會忘記這一年，也會忘記拾光。拾光全都記得——他說，因為尊重你們的選擇，所以會繼續陪在你們身邊。<br>從下一輪起，拾光每一年都會來客棧應徵。最終主線到這裡結束，之後不會再有求救的聲音。</p>
       <table class="fin-tab"><tr><th>帶到下一輪</th><td>照常繼承（等級、能力、銀兩、道具、寶物、菜譜……）</td></tr><tr><th>新夥伴</th><td>拾光（絕世・全能）：每一輪第一天早上加入</td></tr><tr><th>海若</th><td>記得上一輪的事：之後每一輪加入時，都還記得拾光</td></tr><tr><th>最終主線</th><td>已結束，不能再敲碎沙漏</td></tr></table>
     </div>`;
   },
@@ -1113,7 +1113,7 @@ const Final = {
     const S = [
       ['照常營業：客棧裡出現別的時空的殘影', st !== 'echo', '營業兩天；第三天早上會有一位從沒見過的客人來住店'],
       ['向住店的輿圖師步千山打聽', st === 'open', '按這張任務卡上的「向步千山打聽」（營業和探索中不能按）'],
-      ['夜間祕境「碎裂迴廊」第一層：查看往上流的砂牆', C('c1') || K('k1'), '夜晚外出探索，清單最後一個地點；在第一層探索到第二次'],
+      ['夜間祕境「碎裂迴廊」第一層：查看往上流的砂牆', C('c1') || K('k1'), '夜晚外出探索，清單最後一個地點；在第一層探索到第二次（迴廊與砂衛極為凶險，建議召齊主力幫手、備妥自釀靈藥再深入）'],
       ['到熔岩深淵打倒「砂衛・昨日」，拿到昨日之砂', K('k1'), '後山礦坑第五層「熔岩深淵」，一進去探索就會遇到'],
       ['迴廊第二層「不散的宴席」：找到那個空位', C('c2') || K('k2'), '在第二層探索到第二次'],
       ['到倒影城打倒「砂衛・此刻」，拿到此刻之砂', K('k2'), '鏡淵第二層「倒影城」，一進去探索就會遇到'],
@@ -1130,7 +1130,7 @@ const Final = {
     if (!Final.started()) return '';
     const F = G.final;
     if (F.broken) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done best">圓滿</span><small>輪迴沙漏已碎</small></div></div><div class="sub">這一年過完，還有下一年。下一年的事，誰也不知道。</div>${Final.legendHTML()}</div>`;
-    if (F.spared) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done good">已結束</span><small>結局・沙漏之內</small></div></div><div class="sub">你選擇不敲碎沙漏。守護靈已經下班，拾光自由了；輪迴照舊，他每一輪都會來客棧應徵；海若也記得他。最終主線不會再開始。</div>${Final.legendHTML()}</div>`;
+    if (F.spared) return `<div class="quest main done"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st done good">已結束</span><small>結局・沙漏之內</small></div></div><div class="sub">你選擇不敲碎沙漏。守護靈已經交差卸任，拾光自由了；輪迴照舊，他每一輪都會來客棧應徵；海若也記得他。最終主線不會再開始。</div>${Final.legendHTML()}</div>`;
     const done = !!F.done, keys = FINAL_KEYS.map(e => `<span class="fin-key ${Final.key(e.k) ? 'on' : ''}">${e.item ? '🥄' : '⏳'} ${Final.key(e.k) ? e.name : '？？？'}</span>`).join('');
     const ask = F.stage === 'guest' ? '<div class="fin-ask"><button class="btn primary" data-final="ask">向步千山打聽</button></div>' : '';
     return `<div class="quest main ${done ? 'done' : 'open'}"><div class="q-head"><div class="q-title"><b>${FINAL_NAME}</b><span class="q-st ${done ? 'done best' : 'open'}">${done ? '圓滿' : '最終主線'}</span><small>打倒守護靈之後，敲不敲碎沙漏由你決定</small></div></div>
@@ -1150,6 +1150,9 @@ const Final = {
     ['openAreas', 'deeperState', 'explore', 'descend', 'areaEvents'].forEach(k => wrap(Explore, k));
     const un0 = Explore.unlocked;
     Explore.unlocked = function (id) { Final.sync(); if (id === 'jie') return Final.open() ? { ok: true } : { ok: false, why: '？？？' }; return un0.apply(this, arguments); };
+    // v44：最終主線開啟後，跨周目出戰碎裂迴廊與砂衛不受客棧 Lv1 僅能帶 1 人的限制，直接允許帶 2 名夥伴（3 人小隊）
+    const mm0 = Explore.maxMates;
+    if (mm0) Explore.maxMates = function () { return Final.open() ? 2 : mm0.apply(this, arguments); };
     // 迴廊走熟了：從去過的最深一層（最多第四層）直接進去，不用縮地符
     const begin0 = Explore.begin;
     Explore.begin = function (areaId, mates, to) {

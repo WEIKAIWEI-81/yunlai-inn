@@ -15,7 +15,7 @@ Object.assign(NPCS, {
 });
 
 // 食仙的考題：通過的獎勵
-TOOLS.jadechop = { name: '食仙玉箸', job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 12, speed: 0.1, desc: '廚藝 +8、品質 +12、速度 +10%（雲中食仙的考題獎勵）' };
+TOOLS.jadechop = { name: '食仙玉箸', job: 'cook', price: 0, unique: true, attr: { cook: 8 }, quality: 12, speed: 0.1, desc: '廚藝 +80、品質 +12、速度 +10%（雲中食仙的考題獎勵）' };
 
 const ER = {
   f: (k) => G.dungeon.flags[k],
@@ -28,7 +28,7 @@ const ER = {
   reward(o) {
     const out = [];
     if (o.rep) { G.rep += o.rep; out.push(`名聲 +${o.rep}`); }
-    if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { c.attr[k] = Math.min(100, c.attr[k] + n); out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${n}`); } }
+    if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { c.attr[k] = Math.min(100, c.attr[k] + n); out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${n * 10}`); } }
     if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) Aff.add(c, n); }
     if (o.relic) for (const [id, n] of o.relic) out.push(Regret.give(id, n));
     if (o.tool) { State.gainTool(o.tool); out.push(`職業道具「${TOOLS[o.tool].name}」`); }
