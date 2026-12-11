@@ -98,7 +98,7 @@ if (typeof Explore !== 'undefined') {
     const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的戰鬥體力低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
     const tacs = TACTIC_ORDER.map(k => `<button class="fchip ${tac === k ? 'on' : ''}" data-act="ex" data-op="tactic" data-v="${k}" title="${U.esc(TACTICS[k].desc)}">${TACTICS[k].name}</button>`).join('');
     const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、');
-    const warpRow = wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
+    const warpRow = wf.length && typeof Warp49 !== 'undefined' ? Warp49.rowHTML(areaId, warpTo) : wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
       <button class="fchip ${warpTo ? '' : 'on'}" data-act="ex" data-op="warp" data-v="0">從第 1 層</button>${wf.map(i => { const c = Warp.check(areaId, i, party); return `<button class="fchip ${warpTo === i ? 'on' : ''}" data-act="ex" data-op="warp" data-v="${i}" ${c.ok ? '' : `disabled title="${U.esc(c.why || '')}"`}>直達第 ${i + 1} 層</button>`; }).join('')}</span></div>` : '';
     const set = `<details class="p33-set" ${P33.open ? 'open' : ''}><summary><b>出發設定</b><span class="p33-sum">${P33.sumText()}</span></summary><div class="p33-rows">
       <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v">${heal}</span></div>
