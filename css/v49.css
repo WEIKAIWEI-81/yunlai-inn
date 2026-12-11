@@ -1,0 +1,8 @@
+/* v49：妖物招式的方牌 */
+img.pxicon.mski49 { flex: none; image-rendering: pixelated; image-rendering: crisp-edges; vertical-align: middle; }
+.bx-row.mski49-row { display: flex; align-items: flex-start; gap: 0; }
+.bx-row.mski49-row > b { flex: none; line-height: 24px; }
+.mski49-list { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.mski49-it { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mski49-strip { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.ex-enemy .warn img.mski49 { margin: -3px 3px 0 2px; }

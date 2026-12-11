@@ -1082,7 +1082,7 @@ const Explore = {
     const poolBar = r.hp && typeof HP42 !== 'undefined' ? HP42.barHTML(r) : `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
     let body = '';
     const b = r.battle, en = r.encounter;
-    const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).map(t => `<span class="chip">${TAG_NAMES[t] || t}</span>`).join('')}
+    const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).map(t => `<span class="chip">${TAG_NAMES[t] || t}</span>`).join('')}${typeof MSKI49 !== 'undefined' ? MSKI49.strip(d) : ''}
           ${hp != null ? `<div class="ex-hp">${UI.bar(hp, hpMax, 'red')} <small>${hp} / ${hpMax}</small></div>` : ''}${extra || ''}</div>`;
     const addsHTML = (list, tg) => list && list.length ? `<div class="ex-adds">${list.map(a => {
       const dd = ENEMIES[a.id], LL = a.L || dd.L, live = a.hp == null || a.hp > 0;
@@ -1099,7 +1099,7 @@ const Explore = {
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>`;
     } else if (b) {
       const tg0 = Explore.target(b);
-      body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合${(() => { const ms = Explore.skillOf ? Explore.skillOf(b) : null; return ms ? `使出「${ms.name}」${ms.aoe ? '（群體）' : '（單體）'}` : '重擊'; })()}——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
+      body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合${(() => { const ms = Explore.skillOf ? Explore.skillOf(b) : null; return ms ? `使出${typeof MSKI49 !== 'undefined' ? MSKI49.img(ms, b.id, 22) : ''}「${ms.name}」${ms.aoe ? '（群體）' : '（單體）'}` : '重擊'; })()}——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
         ${Explore.orderHTML(b)}
         <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（戰鬥體力低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
