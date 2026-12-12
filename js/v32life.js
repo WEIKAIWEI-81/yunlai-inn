@@ -13,7 +13,7 @@ const LIFE = {
   huiming:  { sleep: [22, 3],  why: '寅時要上早課，亥時就熄燈',       spot: 'corner',  act: 'beads',    doing: '閉目撥念珠', idle: 'nod',    battle: 'cast' },
   // —— 半夜才醒的 ——
   yan:      { sleep: [21, 1],  why: '劍冢裡沒日夜，睡兩個時辰就醒',   spot: 'corner',  act: 'cool',     doing: '閉著眼靠在柱邊，不知在想什麼',   idle: 'still',  battle: 'dash' },
-  zhongwan: { sleep: [21, 0],  why: '半夜醒來，總覺得少了一聲鐘',     spot: 'window',  act: 'bell',     doing: '輕輕敲鐘，聽聲音散開',       idle: 'still',  battle: 'heavy' },
+  zhongwan: { sleep: [21, 0],  why: '更夫當久了，半夜總會醒來報更',   spot: 'window',  act: 'bell',     doing: '輕輕搖一下銅鈴，報一聲更',       idle: 'still',  battle: 'heavy' },
   baizhi:   { sleep: [23, 1],  why: '半夜總會醒一次，醒了就碾藥',     spot: 'corner',  act: 'pound',    doing: '搗藥',   idle: 'bob',    battle: 'throw' },
   // —— 亥時、子時睡的 ——
   qing:     { sleep: [23, 6],  why: '師門規矩，卯時要練劍',           spot: 'open',    act: 'sword',    doing: '在後院練劍，一招接一招', idle: 'fidget', battle: 'flurry' },

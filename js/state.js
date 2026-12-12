@@ -947,12 +947,12 @@ const State = {
       } else if (r < 0.8) {
         const n = U.randInt(3, 8) * 10;
         x.money(n);
-        lines.push([sp, '掌櫃的照顧周到，這點賞錢不成敬意。']);
+        lines.push([sp, '掌櫃的把我照顧得這麼周到，這點賞錢請你一定要收下。']);
         lines.push(['narr', `獲得賞錢 ${n} 文。`]);
       } else {
         const id = x.randRare();
         x.item(id, 1);
-        lines.push([sp, '我在路上得了件好東西，留給懂得料理的人吧。']);
+        lines.push([sp, '我在路上得到一件好東西，還是留給懂料理的人吧。']);
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×1！`]);
       }
       return { lines, event: null };
@@ -962,7 +962,7 @@ const State = {
       if (mr) {
         lines.push([sp, '說到這個——掌櫃的，你聽過這件事嗎？']);
         lines.push([sp, mr]);
-        lines.push(['narr', '（祕境傳聞已記在「外出」頁，解鎖條件亮起來了）']);
+        lines.push(['narr', '（祕境傳聞已記在「外出」頁，如今已可按圖索驥）']);
         return { lines, event: null };
       }
       const ru = State.makeRumor();

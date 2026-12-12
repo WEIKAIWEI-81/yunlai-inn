@@ -14,29 +14,29 @@ const PACT = {
   yan: {
     lines: [
       ['narr', '夜裡，你端著茶到後院。燕無歸正在練劍，看見你，收了劍，把那柄無名斷劍橫放在石桌上。'],
-      ['yan', '我在孤峰上待了三百年。來求劍的人不少，我一個也沒收。'],
-      ['yan', '他們要的是劍仙的名號。你不一樣，你想的只有把這間店守好。'],
-      ['yan', '我那位故人也是這樣。菜刀拿得比誰都穩，一輩子沒想過要贏誰。'],
-      ['yan', '劍是拿來護住東西的。這個道理我想了三百年，你一開始就懂。'],
+      ['yan', '我在孤峰上待了三百年。來向我求劍的人不少，可是我一個也沒有收。'],
+      ['yan', '他們要的是劍仙的名號。你跟他們不一樣，你心裡想的只有把這間店守好。'],
+      ['yan', '我那位故人也是這樣。他菜刀拿得比誰都穩，可是一輩子都沒想過要贏過誰。'],
+      ['yan', '劍是拿來護住東西的。這個道理我想了三百年才想通，你卻從一開始就懂了。'],
       ['narr', '燕無歸把斷劍推到你面前。'],
-      ['yan', '收下它，就是我的弟子。叫一聲師父。'],
+      ['yan', '你收下它，就是我的弟子了。叫我一聲師父吧。'],
       ['player', '師父。'],
-      ['yan', '……嗯。記住，往後不准叫老前輩。'],
-      ['yan', '既然是我的弟子，總得會一招像樣的。看好了，這一式叫「劍氣縱橫」。我只演一遍。'],
+      ['yan', '……嗯。既已拜師，先立第一條門規：往後再讓我聽見「老前輩」三個字，後院的柴就歸你一個人劈。'],
+      ['yan', '既然你是我的弟子，總得會一招像樣的劍法。你看好了，這一式叫「劍氣縱橫」，我只演一遍。'],
       ['narr', '劍氣掃過整個後院。院子裡的落葉全被掃到了牆邊，石桌上那杯茶連一圈波紋也沒有。'],
     ],
     // 二周目起，「茶約」還沒做完
     quest: [['yan', '茶約是另一件事。等那壺茶泡成了，我再跟你說。']],
     tail: [['narr', '你成了白髮劍仙唯一的弟子。（少掌櫃體魄、身法 +50）']],
-    c1tail: [['narr', '（一周目的傳說夥伴不能成為戀人。二周目起，燕無歸會提起一個三百年前的約定。）']],
+    c1tail: [['narr', '（初次結緣的這一輪，只能成為師徒。待下周目重逢起，燕無歸才會提起一個三百年前的約定。）']],
     done() { G.family = G.family || {}; G.family.yan = true; const R = ROMANCE.yan; if (R && R.gift) R.gift(); },
     note: '師徒【燕無歸】',
   },
   yaoguang: {
     lines: [
       ['narr', '夜裡，瑤光拉著你爬上屋頂，指著北斗的方向。'],
-      ['yaoguang', '少掌櫃，你看，勺柄最尾端的那個位置，以前是我。'],
-      ['yaoguang', '在天上的時候，我每天照著一樣的路走。沒有人問過我今天過得好不好。'],
+      ['yaoguang', '{P}，你看，勺柄最尾端的那個位置，以前是我。'],
+      ['yaoguang', '在天上的時候，我每天照著一樣的路轉圈圈。天樞姊姊只盯著皇帝發脾氣，天璇姊姊整天算著誰家欠因果，從來沒人問過我「今天過得好不好、晚飯想吃什麼」。'],
       ['yaoguang', '來到這裡以後，你每天都問。我一開始不知道要怎麼回答，後來才發現，我每天都有事情想告訴你。'],
       ['player', '往後也可以每天說。'],
       ['yaoguang', '嗯！鎮上的人說，這樣的人叫「知己」。'],
@@ -50,7 +50,7 @@ const PACT = {
       ['yaoguang', '所以有一句話，我留到下一次再說。到時候，我一定先找到你。'],
     ],
     tail: [['narr', '瑤光成了你最信賴的知己。']],
-    c1tail: [['narr', '（一周目的傳說夥伴不能成為戀人。二周目起，瑤光會說起天上的一條規矩。）']],
+    c1tail: [['narr', '（初次結緣的這一輪，只能成為知己。待下周目重逢起，瑤光才會說起天上的一條規矩。）']],
     done() { G.confidant = G.confidant || {}; G.confidant.yaoguang = true; },
     note: '知己【瑤光】',
   },
@@ -60,15 +60,15 @@ const PACT = {
 const PACT_LOVE = {
   yan: {
     ask: [
-      ['narr', '下雪的夜裡，燕無歸在後院泡了一壺茶。是那天剩下的雲頂仙茶。'],
-      ['yan', '三百年前，有個人說要用這茶給我泡一壺。他沒等到。'],
-      ['yan', '我以為，我會一個人喝這壺茶，喝到天荒地老。'],
-      ['yan', '……那壺歸來茶，是你泡成的。'],
-      ['yan', '師父對弟子，不該說這種話，所以我只問一次。往後的茶，你願不願意都陪我喝？'],
+      ['narr', '下雪的夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'],
+      ['yan', '三百年前，有個人說要用這種茶替我泡一壺。可是他沒有等到我。'],
+      ['yan', '我本來以為，我會一個人喝這壺茶，一直喝到天荒地老。'],
+      ['yan', '……可是那壺歸來茶，最後是你泡成的。'],
+      ['yan', '做師父的，本來不該對弟子說這種話，所以我只問一次。往後的茶，你願不願意都陪我一起喝？'],
     ],
     yesText: '「願意。」（成為戀人）', noText: '「師父。」（維持師徒）',
-    yes: [['yan', '……傻子。我比你大三百歲。'], ['yan', '算了。往後的茶，都由你來泡。'], ['narr', '雪落在兩隻茶杯裡，很快就化了。']],
-    no: [['yan', '……也好。'], ['yan', '那就還是師父。這一聲，我聽不膩。'], ['narr', '你們仍是師徒。']],
+    yes: [['yan', '……傻子。我比你大三百歲。'], ['yan', '算了，反正你沏茶的手藝也就勉強及格，只好留在身邊慢慢調教了。往後的茶，就都歸你泡吧。'], ['narr', '雪落在兩隻茶杯裡，很快就化了。']],
+    no: [['yan', '……也好。'], ['yan', '那我就還是你的師父。你叫的這一聲師父，我聽不膩。'], ['narr', '你們仍是師徒。']],
     // 那一晚沒有下雪
     dry: [['下雪的夜裡，燕無歸在後院泡了一壺茶。', '夜裡，燕無歸在後院泡了一壺茶。'], ['雪落在兩隻茶杯裡，很快就化了。', '兩隻茶杯裡的茶，冒著一樣的熱氣。']],
     keep: 'family',
@@ -76,9 +76,9 @@ const PACT_LOVE = {
   yaoguang: {
     ask: [
       ['narr', '流星雨的夜晚，瑤光拉著你爬上客棧的屋頂。'],
-      ['yaoguang', '少掌櫃，天上的姊姊們說，只要我願意，隨時可以回去。'],
+      ['yaoguang', '{P}，天上的姊姊們說，只要我願意，隨時可以回去。'],
       ['yaoguang', '可是我想留在這裡。留在……你身邊。'],
-      ['yaoguang', '人間的人，說喜歡一個人的時候，要怎麼說？是這樣嗎——我喜歡你。'],
+      ['yaoguang', '我偷翻了鎮上說書人的話本子，人間說喜歡一個人的時候，好像都是這樣講的——「我喜歡你」。……欸，是這樣嗎？我沒念反吧？'],
     ],
     yesText: '回應這份心意（成為戀人）', noText: '珍惜彼此，維持知己',
     yes: [['yaoguang', '……原來被人喜歡，臉會這麼燙。天上可沒有這種事。'], ['narr', '那一夜，瑤光在屋頂上一直笑，笑到流星雨都下完了。']],
@@ -90,6 +90,7 @@ if (typeof GenderText !== 'undefined') GenderText.add(PACT, PACT_LOVE);
 
 const Pact45 = {
   ng() { return typeof Cycle === 'undefined' || Cycle.ng(); },
+  canLove(id) { return typeof Cycle === 'undefined' || Cycle.met(id); },
   flag(k, v) { const F = G.dungeon.flags; if (v === undefined) return F['pact45' + k]; F['pact45' + k] = v; },
   // 專屬事件過了沒（改版前的拜師、知己也算）
   done(id) { return !!((G.family && G.family[id]) || (G.confidant && G.confidant[id])); },
@@ -100,17 +101,17 @@ const Pact45 = {
   copy(a) { return (a || []).map(l => [...l]); },
   // 專屬事件（好感 95 的那一晚）
   event(id) {
-    const P = PACT[id], ng = Pact45.ng();
+    const P = PACT[id], canLove = Pact45.canLove(id);
     const lines = Pact45.copy(P.lines);
-    if (!ng) lines.push(...Pact45.copy(P.c1));
+    if (!canLove) lines.push(...Pact45.copy(P.c1));
     else if (!Hearts.ready(id) && !Pact45.taken(id) && Hearts.st(id).start != null) lines.push(...Pact45.copy(P.quest));
     lines.push(...Pact45.copy(P.tail));
-    if (!ng) lines.push(...Pact45.copy(P.c1tail));
+    if (!canLove) lines.push(...Pact45.copy(P.c1tail));
     return { lines, after: () => { P.done(); Pact45.flag('_' + id, G.day); }, note: P.note };
   },
-  // 戀人事件現在會不會出現
+  // 戀人事件現在會不會出現（需於先前周目已邀入隊，下周目重逢起才能成為戀人）
   loveReady(id) {
-    if (typeof G === 'undefined' || !G || typeof HEART_Q === 'undefined' || !HEART_Q[id] || !PACT_LOVE[id] || !G.companions[id] || !Pact45.ng()) return false;
+    if (typeof G === 'undefined' || !G || typeof HEART_Q === 'undefined' || !HEART_Q[id] || !PACT_LOVE[id] || !G.companions[id] || !Pact45.canLove(id)) return false;
     if (!Pact45.done(id) || !Hearts.ready(id) || Pact45.asked(id) || G.partner || Pact45.taken(id)) return false;
     const d = Pact45.flag('_' + id);
     if (d != null && G.day <= d) return false;          // 專屬事件的同一個晚上不問
@@ -143,7 +144,7 @@ const Pact45 = {
   const over0 = Hearts.over;
   Hearts.over = function (id) {
     if (!HEART_Q[id] || !PACT[id]) return over0.apply(this, arguments);
-    if (!Pact45.ng()) return over0.apply(this, arguments);      // 一周目沒有這兩個任務
+    if (!Pact45.canLove(id)) return over0.apply(this, arguments);      // 初次取得的周目沒有這兩個戀愛任務
     return G.partner === id || Pact45.asked(id) || (Pact45.done(id) && Hearts.ready(id) && Pact45.taken(id));
   };
 
@@ -179,11 +180,11 @@ const Pact45 = {
   if (typeof QUEST !== 'undefined') {
     const fix = (qid, id, rel) => {
       const q = QUEST[qid]; if (!q) return;
-      q.result = () => G.partner === id ? '戀人' : (Pact45.ng() && Hearts.over(id)) ? rel : null;
+      q.result = () => G.partner === id ? '戀人' : (Pact45.canLove(id) && Hearts.over(id)) ? rel : null;
       const last = q.steps[q.steps.length - 1];
       if (last) {
         last.text = `晚上找${COMPANIONS[id].name}聊聊`;
-        last.done = () => G.partner === id || (Pact45.ng() && Hearts.over(id));
+        last.done = () => G.partner === id || (Pact45.canLove(id) && Hearts.over(id));
         last.hint = `${COMPANIONS[id].name}的好感要有 95`;
       }
     };

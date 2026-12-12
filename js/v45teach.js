@@ -4,7 +4,7 @@
 //   ・現在：好感 95 的心意事件結束時，對方把這一招教給你。結果是戀人、知己、結義（師徒、道友…）都會教。
 //     當晚選了戀人，學到的直接是加強版（js/v45love.js）。
 //   ・燕無歸、瑤光：好感 95 的專屬事件裡教（成為師徒／知己的那一晚），見 js/v45pact.js。
-//   ・蘇嵐：心意事件之後接她原本那段親手教劍的對話；離店時留下劍訣也算。
+//   ・蘇嵐：心意事件之後接她親手教劍的對話（v52：教的是她自創的蘇嵐劍訣；離店時只留下劍穗，不傳招）。
 //   ・舊存檔：改版前已經學會的，全部保留（記在 G.pskKeep）。
 //   （載入順序：… → v44rebal → v45love → v45teach）
 // ============================================================
@@ -14,6 +14,7 @@ const Teach45 = {
   HOW: {        // 原本的說明不適合直接當旁白的幾位
     yan: '燕無歸把一式劍氣傳給了你',
     shiguang: '拾光把這些年看會的本事，一樣一樣說給你聽',
+    zhongwan: '鍾晚把她報更的手法教給了你，鐘聲很輕，卻能讓人停下腳步',
   },
   // 這位夥伴教的技能
   of(id) { const out = []; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate === id && !s.self) out.push(k); } return out; },
@@ -67,7 +68,7 @@ const Teach45 = {
     Teach45.how[id] = Teach45.HOW[id] || (m && !/^或/.test(m[1]) ? m[1] : null);
     if (k === 'qinglan') {
       s.req = () => Teach45.keep(k) || !!(G.dungeon && G.dungeon.flags && G.dungeon.flags.qingSkill);
-      s.reqText = '蘇嵐的心意事件之後親手傳授（或蘇嵐離店時留下劍訣）';
+      s.reqText = '蘇嵐的心意事件之後親手傳授';
     } else {
       s.req = () => Teach45.keep(k) || Teach45.night(id);
       s.reqText = `${name}的心意事件（好感 95）`;

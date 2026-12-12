@@ -284,19 +284,19 @@ const Game = {
     ];
     const fd = G.duelResults[12], emp = G.dungeon.flags.emperorDuel;
     if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，結果在一間小客棧栽了跟頭……是你吧？哈哈哈！']);
-    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房，不丟人——天底下能讓他們出宮的客棧，沒有幾家。']);
-    else if (fd === 'win') lines.push(['uncle', '食仙老友來信了。說他那個眼高於頂的徒弟季冬，在你這裡輸了三道菜，回去以後把筆記抄了三遍。……沒想到，你竟然贏了。']);
-    else if (fd === 'lose') lines.push(['uncle', '食仙老友說，他徒弟回去以後一直在講你的菜：火候還差一點，心意是有的。這比什麼都重要。']);
+    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房不丟人，因為天底下能讓他們出宮的客棧沒有幾家。']);
+    else if (fd === 'win') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他那個誰都看不上眼的徒弟季冬，昨兒在你這裡輸了三道菜，氣得在雲上把筆記抄了三遍。……你竟然贏得了他，叔父真的沒想到。']);
+    else if (fd === 'lose') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟回去一路都在講你的菜，說火候還差一點，可是心意是有的。有心意比什麼都重要。']);
     // 三條主線的結果
     const MR = Story.mainResults();
     const SG = typeof Saga !== 'undefined';   // v25：主線改成四條（v25saga.js），舊三條是支線
     const done = SG ? Saga.done(MR) : Object.values(MR).filter(r => r !== 'fail').length;
-    if (MR.m3 === 'fail') lines.push(['uncle', '玄尾的封印，我總算補上了——食仙老友只能在雲上看著，天規在那裡，一根手指都動不得。……咳，這把老骨頭，差點就交代在青丘了。']);
-    else lines.push(['uncle', '回來的路上經過青丘，祭壇上的妖氣竟然散了……是你們做的？哈哈，那我這一年，是白擔心了！']);
-    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', '是我親手了結的。……二十年前你救了我，這次換我了。']);
+    if (MR.m3 === 'fail') lines.push(['uncle', '從西邊雪山回來的路上，我順道繞去青丘，總算把玄尾的封印補上了。我那個老朋友食仙只能在雲上看著，因為有天規在，他連一根手指都不能動。……咳，我這把老骨頭，差點就交代在那裡了。']);
+    else lines.push(['uncle', '從西邊雪山回來的路上，我順道經過青丘，祭壇上的妖氣竟然散了……是你們做的嗎？哈哈，那我這一年算是白擔心了！']);
+    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
     if (G.companions.jiu && G.companions.jiu.aff >= 60) {
       lines.push(['jiu', '……是你。']);
-      lines.push(['uncle', '小狐狸？……好久不見了。吃飽了，還疼嗎？']);
+      lines.push(['uncle', '小狐狸？……好久不見了。有沒有吃飽？傷口還疼嗎？']);
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
     if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安安靜靜的，鎮上的人說，再也沒聽過夜哭聲了。']);
@@ -314,7 +314,7 @@ const Game = {
     const rec = typeof Cycle !== 'undefined' ? Cycle.recordClear(EV, trueEnd) : null;   // v14：通關紀錄（二周目用）
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...EV.rank.lines);
-    if (trueEnd) lines.push(['uncle', '井還在，燈還亮，該來的人都來過了……這一年，你做的比我這輩子做的還多。'], ['uncle', '「客似雲來」——這塊匾，從今以後，名副其實了。']);
+    if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，四根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);
     lines.push(['narr', '那一夜，雲來客棧的燈火亮到很晚很晚。']);
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;
@@ -349,7 +349,7 @@ const Game = {
         <p class="hint">支線　${sides}</p>
         <h3>後日談</h3><ul class="epilogues">${eps}</ul>
         ${typeof Collect !== 'undefined' ? Collect.html() : ''}
-        ${rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，任務從頭來過。${rec.cycle === 1 ? '<br>二周目才有的：傳說夥伴謝夫與呂布、「茶約」「星願」兩段戀情、兩座新祕境與它們的主人、十二道新菜，還有只在二周目出現的支線。' : ''}</div>` : ''}
+        ${rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、曾入隊的燕無歸／瑤光可開啟「茶約」「星願」戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}
         <div class="title-btns"><button class="btn big" data-act="journal">📜 經營手札</button>${typeof Endings !== 'undefined' ? '<button class="btn big" data-act="gallery">🎞 結局畫廊</button>' : ''}<button class="btn big primary" data-act="toTitle">回到標題</button></div>
       </div>
     </div>`;

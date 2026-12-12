@@ -42,7 +42,7 @@ LOCATIONS.push({ id: 'xia', name: '流霞仙島', days: 4, req: 70, month: 1, se
   loot: [['xiapeach', 1, 2, 0.45], ['cloudtea', 1, 2, 0.45], ['dragonshrimp', 1, 2, 0.4], ['xiaegg', 1, 2, 0.35], ['moondew', 1, 1, 0.3], ['jadeshroom', 1, 1, 0.15]],
   tools: ['jadesteamer', 'dustpearl', 'spiritsoil', 'jadefan', 'cloudboots'], toolChance: 0.15 });
 const XIA_JOIN_LINES = [
-  ['yaoguang', '對了，少掌櫃——在天上的時候，我最喜歡看東海外的一座小島。'],
+  ['yaoguang', '對了，{P}。我在天上的時候，最喜歡看東海外面的一座小島。'],
   ['yaoguang', '那裡的晚霞，到了半夜也不會散。島上的桃子會發光，茶葉長在雲裡，連蝦子都長著金色的鬍鬚。'],
   ['yaoguang', '我記得航路。下次……我們一起去好不好？'],
   ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
@@ -166,23 +166,23 @@ Object.assign(EX_EVENTS, {
     title: '霞光巨貝', text: '沙灘上躺著一隻比水缸還大的貝殼。殼縫裡透出粉色的光，還有細細的歌聲飄出來。',
     choices: [
       { text: '讓瑤光唱歌回應', req: () => x.with('yaoguang'), reqText: '需要瑤光同行',
-        fn: () => { x.item('moondew', 2); x.affTo('yaoguang', 3); return '瑤光輕輕哼起天上的歌。巨貝慢慢張開，裡面盛著一汪月光似的露水——「瑤池月露」！（瑤池月露 ×2、瑤光好感 +3）'; } },
+        fn: () => { x.item('moondew', 2); x.affTo('yaoguang', 3); return '瑤光輕輕哼起天上的歌。巨貝慢慢張開，裡面盛著一汪像月光一樣的露水，是「瑤池月露」！（瑤池月露 ×2、瑤光好感 +3）'; } },
       { text: '用力撬開', req: () => x.attr('str') >= 55, reqText: '需要隊伍裡有人體魄 ≥ 550',
-        fn: () => { x.stamina(-15); x.item('dragonshrimp', 2); const c = Math.random() < 0.3 ? x.curio('pearl', true) : null; return `撬了半天，貝殼「啪」地彈開，裡面躲著兩隻龍鬚仙蝦${c ? `，還有一顆「${c}」` : ''}！（龍鬚仙蝦 ×2${c ? `、古玩「${c}」` : ''}、全隊體力 -15）`; } },
+        fn: () => { x.stamina(-15); x.item('dragonshrimp', 2); const c = Math.random() < 0.3 ? x.curio('pearl', true) : null; return `你們撬了半天，貝殼才「啪」地一聲彈開，裡面躲著兩隻龍鬚仙蝦${c ? `，還有一顆「${c}」` : ''}！（龍鬚仙蝦 ×2${c ? `、古玩「${c}」` : ''}、全隊體力 -15）`; } },
       { text: '不打擾它，靜靜聽完歌', fn: () => { x.exp(80); x.stamina(10); return '歌聲停了，貝殼輕輕開合了一下。大家聽完，精神都好了不少。（經驗 +80、全隊體力 +10）'; } },
     ] }) },
   w_peachtree: { once: true, make: (x) => ({
-    title: '蟠桃老樹', text: '林子正中有一棵比客棧還高的老桃樹，樹皮上浮出一張皺巴巴的臉：「三千年開花，三千年結果……人類，又是來偷桃的嗎？」',
+    title: '蟠桃老樹', text: '林子正中有一棵比客棧還高的老桃樹，樹皮上浮出一張皺巴巴的臉：「我三千年才開一次花，再三千年才結一次果……人類，你們又是來偷桃子的嗎？」',
     choices: [
       { text: '讓青苗跟老樹說話', req: () => x.with('miao'), reqText: '需要青苗同行',
-        fn: () => { x.item('xiapeach', 3); x.affTo('miao', 5); return '「老爺爺！」青苗撲上去抱住樹幹。老樹沉默了好久，笑得滿樹的花都在抖：「三百歲的小苗苗……好，好啊。」（流霞蟠桃 ×3、青苗好感 +5）'; } },
+        fn: () => { x.item('xiapeach', 3); x.affTo('miao', 5); return '「老爺爺！」青苗撲上去抱住樹幹。老樹沉默了好久，然後笑得滿樹的花都在抖：「三百歲的小苗苗……好，好啊。」（流霞蟠桃 ×3、青苗好感 +5）'; } },
       { text: '請它嚐嚐人間的點心', req: () => x.pattr('cook') >= 50, reqText: '需要少掌櫃廚藝 ≥ 500',
-        fn: () => { x.item('xiapeach', 2); x.item('cloudtea', 1); return '你掏出隨身帶的桃花酥。老樹嚐了一口，枝葉沙沙作響：「人間的桃子……也做得這麼好吃？」它抖下幾顆蟠桃，還送了一把樹下的仙茶。（流霞蟠桃 ×2、雲頂仙茶 ×1）'; } },
+        fn: () => { x.item('xiapeach', 2); x.item('cloudtea', 1); return '你掏出隨身帶的桃花酥。老樹嚐了一口，枝葉沙沙作響：「人間的桃花……也能做成這麼好吃的東西？」它抖下幾顆蟠桃，還送了一把樹下的仙茶。（流霞蟠桃 ×2、雲頂仙茶 ×1）'; } },
       { text: '老實道歉，不摘桃', fn: () => { x.exp(90); x.rep(20); return '「……難得有懂規矩的人類。」老樹哼了一聲，地上卻多了幾片會發光的花瓣，照亮了下山的路。（經驗 +90、名聲 +20）'; } },
     ] }) },
-  boss_w3: { boss: 'xiadragon', cond: (x) => !x.boss('xiadragon'), make: bossEvent('xiadragon', '池水忽然翻騰起來，一條鱗片泛著粉光的巨蛟從瑤池裡抬起頭，四周的雲海跟著它的呼吸一漲一落——流霞蛟王！') },
+  boss_w3: { boss: 'xiadragon', cond: (x) => !x.boss('xiadragon'), make: bossEvent('xiadragon', '池水忽然翻騰起來，一條鱗片泛著粉光的巨蛟從瑤池裡抬起頭，四周的雲海跟著它的呼吸一漲一落。是流霞蛟王！') },
   w_fisher: { floors: ['w1'], weight: 3, make: (x) => ({
-    title: '仙島漁翁', text: '礁石上坐著一個戴斗笠的老漁翁，釣竿上沒有餌，魚卻一條接一條地跳上來。「年輕人，拿點人間的東西，跟老夫換幾隻仙蝦？」',
+    title: '仙島漁翁', text: '礁石上坐著一個戴斗笠的老漁翁，釣竿上沒有餌，魚卻一條接一條地跳上來。「年輕人，要不要拿點人間的東西，跟老夫換幾隻仙蝦？」',
     choices: [
       { text: '用一件古玩交換', req: () => x.G.curios.length > 0, reqText: '身上沒有古玩',
         fn: () => { const c = x.payCurio(); x.item('dragonshrimp', 2); x.item('xiaegg', 1); return `老漁翁拿著「${c}」端詳了半天，笑著把魚簍推了過來。（龍鬚仙蝦 ×2、霞鳥金蛋 ×1）`; } },
@@ -192,7 +192,7 @@ Object.assign(EX_EVENTS, {
     title: '雲頂茶仙', text: '雲霧裡，一個穿綠衣的小姑娘正踮著腳採茶，看到你們嚇了一跳：「你、你們怎麼上來的？這片茶是要給天上喝的！」',
     choices: [
       { text: '讓燕無歸跟她聊茶', req: () => x.with('yan'), reqText: '需要燕無歸同行',
-        fn: () => { x.item('cloudtea', 3); x.affTo('yan', 3); return '燕無歸只看了一眼她手裡的茶芽：「頭採，一芽一葉，晨露未乾——好茶。」茶仙驚喜得臉都紅了，硬是塞了三包給他。（雲頂仙茶 ×3、燕無歸好感 +3）'; } },
+        fn: () => { x.item('cloudtea', 3); x.affTo('yan', 3); return '燕無歸只看了一眼她手裡的茶芽：「這是頭採的茶，一芽一葉，早上的露水都還沒乾。是好茶。」茶仙高興得臉都紅了，硬是塞了三包給他。（雲頂仙茶 ×3、燕無歸好感 +3）'; } },
       { text: '付 300 文買一些', req: () => x.G.money >= 300, reqText: '需要 300 文',
         fn: () => { x.money(-300); x.item('cloudtea', 2); return '「人間的錢……好吧，拿去買糖葫蘆也好。」（雲頂仙茶 ×2、-300 文）'; } },
       { text: '說聲打擾了', fn: () => { x.exp(50); return '茶仙鬆了一口氣，偷偷朝你們揮了揮手。（經驗 +50）'; } },
@@ -200,7 +200,7 @@ Object.assign(EX_EVENTS, {
   w_crane: { floors: ['w1', 'w2'], weight: 2, make: (x) => ({
     title: '仙鶴引路', text: '一隻白鶴落在你們面前，歪著頭看了看，然後往樹叢裡走了幾步，又回頭看你們。',
     choices: [
-      { text: '跟上去', fn: () => { const k = U.pick(['xiapeach', 'cloudtea', 'dragonshrimp', 'xiaegg']); x.item(k, 1); x.stamina(-6); return `白鶴領著你們繞到一處隱密的角落——那裡長著${INGREDIENTS[k].name}！（${INGREDIENTS[k].name} ×1、全隊體力 -6）`; } },
+      { text: '跟上去', fn: () => { const k = U.pick(['xiapeach', 'cloudtea', 'dragonshrimp', 'xiaegg']); x.item(k, 1); x.stamina(-6); return `白鶴帶著你們繞到一個隱密的角落，那裡長著${INGREDIENTS[k].name}！（${INGREDIENTS[k].name} ×1、全隊體力 -6）`; } },
       { text: '不跟了', fn: () => '白鶴失望地拍拍翅膀飛走了。' },
     ] }) },
   w_dew: { floors: ['w3'], weight: 3, make: (x) => ({

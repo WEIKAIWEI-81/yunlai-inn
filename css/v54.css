@@ -1,0 +1,17 @@
+/* v54：雲端存檔 */
+.cl54 h3 { margin: 10px 0 4px; }
+.s43 > .cl54 { border-top: 1px dashed rgba(120, 90, 40, .35); margin-top: 10px; padding-top: 2px; }
+.cl54-em { word-break: break-all; font-weight: normal; }
+.cl54-st { color: var(--ink2); }
+.cl54-bak { flex: 1; min-width: 0; font-size: 13px; }
+.cl54-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+.cl54-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid rgba(120, 90, 40, .45); border-radius: 6px; background: rgba(255, 250, 235, .5); }
+.cl54-card > b { font-size: 15px; margin-bottom: 2px; }
+.cl54-card > small { color: var(--ink2); margin-top: 2px; }
+.cl54-card.hi { border-color: #b07020; box-shadow: 0 0 0 2px rgba(176, 112, 32, .22); }
+.cl54-form label { display: block; margin: 8px 0; }
+.cl54-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 7px 8px; font: inherit; font-size: 16px; border: 1px solid rgba(120, 90, 40, .5); border-radius: 4px; background: #fffdf6; }
+.cl54-err { min-height: 1.3em; margin: 4px 0 0; }
+.cl54-tst { margin-top: 8px; font-size: 12px; opacity: .8; word-break: break-all; }
+.cl54-tst:empty { display: none; }
+@media (max-width: 440px) { .cl54-pick { grid-template-columns: 1fr; } }

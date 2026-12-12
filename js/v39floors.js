@@ -189,7 +189,7 @@ const FLOORS39 = {
     loot: [{ k: 'item', id: 'jinghua', p: 0.25, n: [1, 1] }, { k: 'item', id: 'shuiyue', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'scrollart', p: 0.15 }, { k: 'tool', p: 0.1 }, { k: 'potion', id: 'pill', p: 0.08, n: [1, 1] }],
     enemies: [['maskshade', 1], ['regretwisp', 0], ['shadowblade', -1]], special: {} } },
   yunque: { boss: 'boss_yq3', f: { id: 'yq2b', name: '漏刻長廊', nodes: 3, c3: true,
-    desc: '雷閣到鐘樓之間，是一條掛滿漏壺的長廊。每一只銅壺都在滴水，記的是天下每一間客棧開張以來的日子。',
+    desc: '雷閣到望更樓之間，是一條掛滿漏壺的長廊。大部分的漏壺早就乾了，壺底結著厚厚的水垢，只有幾只還在一滴一滴地滴，像是每天晚上都有人來添水。',
     loot: [{ k: 'item', id: 'cloudtea', p: 0.3, n: [1, 1] }, { k: 'item', id: 'moondew', p: 0.2, n: [1, 1] }, { k: 'money', p: 0.3, n: [200, 400] }, { k: 'tool', p: 0.12 }, { k: 'potion', id: 'elixir', p: 0.03, n: [1, 1] }],
     enemies: [['clockturtle', 1], ['skyguard', 0], ['thunderroc', -1]], special: {} } },
 };
@@ -240,8 +240,8 @@ const Floors39 = {
     }
   }
   // 九霄樂師：要走到流霞仙島頭目那一層才開始
-  if (typeof QUEST !== 'undefined' && QUEST.c3_gq) QUEST.c3_gq.started = () => (typeof Heaven === 'undefined' || Heaven.n() >= 3) &&
-    ((G.dungeon.reach || {}).xia || 0) >= Floors39.bossIndex(DUNGEONS.xia.floors, 'boss_w3') + 1;
+  if (typeof QUEST !== 'undefined' && QUEST.c3_gq) QUEST.c3_gq.started = () => ((typeof Heaven === 'undefined' || Heaven.n() >= 3) &&
+    ((G.dungeon.reach || {}).xia || 0) >= Floors39.bossIndex(DUNGEONS.xia.floors, 'boss_w3') + 1) || !!G.companions.guqu;
 
   // ---------- 存檔 ----------
   if (typeof State === 'undefined') return;

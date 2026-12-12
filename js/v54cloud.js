@@ -1,0 +1,576 @@
+// ============================================================
+//  v54：雲端存檔（Google 或電子郵件帳號，Firebase）
+//  ・登入後自動同步：主存檔、通關紀錄、結局、成就、終章紀錄、相識、上一輪抉擇、遊戲時間
+//  ・回溯點、音樂與畫面設定留在各自的裝置
+//  ・兩邊都有新進度時，列出兩份讓玩家挑；沒選的那份留在雲端備份，可以換回來
+//  ・登入用 Firebase Auth（網頁版 SDK，用到才載入）；存檔走 Firestore REST，一個帳號一份文件 saves/{uid}
+// ============================================================
+const FB54 = {
+  apiKey: 'AIzaSyAkhC0SMjcinUnswKOJPSgfDsjERUaG6wQ',
+  authDomain: 'yunlai-inn.firebaseapp.com',
+  projectId: 'yunlai-inn',
+  storageBucket: 'yunlai-inn.firebasestorage.app',
+  messagingSenderId: '565563460784',
+  appId: '1:565563460784:web:36e96c371b4cff1b4fff75',
+};
+
+const Cloud54 = {
+  SDK: 'https://www.gstatic.com/firebasejs/13.5.0/',
+  META: 'inncloud54',            // 不用 yunlai_ 開頭：匯出／匯入存檔時不會帶到
+  DEV: 'inncloud54_dev',
+  LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1'],
+  PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
+  GAP: 30000,                     // 兩次上傳至少隔 30 秒（切到背景時例外）
+  user: null, auth: null, ready: null,
+  busy: false, again: false, hold: false, pend: null,
+  st: 'off', err: '', lastPut: 0, timer: 0, bak: undefined, failN: 0,
+
+  // ---------- 本機記錄 ----------
+  meta() { try { return JSON.parse(localStorage.getItem(Cloud54.META) || 'null') || {}; } catch (e) { return {}; } },
+  setMeta(o) { const m = Object.assign(Cloud54.meta(), o); try { localStorage.setItem(Cloud54.META, JSON.stringify(m)); } catch (e) { } return m; },
+  dev() {
+    let d = null; try { d = localStorage.getItem(Cloud54.DEV); } catch (e) { }
+    if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem(Cloud54.DEV, d); } catch (e) { } }
+    return d;
+  },
+
+  // ---------- 要同步的資料 ----------
+  keys() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k)) out.push(k); }
+    return out.sort();
+  },
+  hash(keys) {
+    let h = 0x811c9dc5, n = 0;
+    for (const k of Object.keys(keys).filter(k => k !== Cloud54.PLAY).sort()) {
+      const s = k + '\u0001' + keys[k] + '\u0002'; n += s.length;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    }
+    return (h >>> 0).toString(36) + '.' + n.toString(36);
+  },
+  collect() {
+    const keys = {}; let has = false;
+    for (const k of Cloud54.keys()) { const v = localStorage.getItem(k); if (v != null) { keys[k] = v; if (k !== Cloud54.PLAY) has = true; } }
+    return { keys, h: Cloud54.hash(keys), empty: !has };
+  },
+  infoOf(keys) {
+    const o = { has: false, name: '', cycle: 1, day: 0, play: 0, clr: 0 };
+    let g = null;
+    try { g = keys.yunlai_inn_save_v1 ? JSON.parse(keys.yunlai_inn_save_v1) : null; } catch (e) { g = null; }
+    if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; }
+    try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { }
+    try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { }
+    return o;
+  },
+
+  // ---------- 壓縮與編碼 ----------
+  async zip(str) {
+    if (typeof CompressionStream === 'undefined') return null;
+    const s = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  },
+  async unzip(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('old');
+    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(s).text();
+  },
+  b64(u8) { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); },
+  unb64(s) { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; },
+  enc(v) {
+    if (v == null) return { nullValue: null };
+    if (typeof v === 'string') return { stringValue: v };
+    if (typeof v === 'boolean') return { booleanValue: v };
+    if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    if (v.__b64 != null) return { bytesValue: v.__b64 };
+    const f = {}; for (const [k, x] of Object.entries(v)) f[k] = Cloud54.enc(x);
+    return { mapValue: { fields: f } };
+  },
+  dec(f) {
+    if (!f) return null;
+    if ('stringValue' in f) return f.stringValue;
+    if ('integerValue' in f) return Number(f.integerValue);
+    if ('doubleValue' in f) return f.doubleValue;
+    if ('booleanValue' in f) return f.booleanValue;
+    if ('bytesValue' in f) return { __b64: f.bytesValue };
+    if ('mapValue' in f) { const o = {}; for (const [k, x] of Object.entries(f.mapValue.fields || {})) o[k] = Cloud54.dec(x); return o; }
+    return null;
+  },
+
+  // ---------- Firestore REST ----------
+  url(path) { return `https://firestore.googleapis.com/v1/projects/${FB54.projectId}/databases/(default)/documents/${path}`; },
+  mainPath() { return 'saves/' + Cloud54.user.uid; },
+  bakPath() { return 'saves/' + Cloud54.user.uid + '/bak/last'; },
+  async req(method, path, body, q, keep) {
+    let tok = await Cloud54.user.getIdToken();
+    const go = () => fetch(Cloud54.url(path) + (q || ''), {
+      method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body || undefined, keepalive: !!(keep && body && body.length < 60000),
+    });
+    let r = await go();
+    if (r.status === 401) { tok = await Cloud54.user.getIdToken(true); r = await go(); }
+    return r;
+  },
+  async get(path) {
+    const r = await Cloud54.req('GET', path);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('讀取失敗 ' + r.status);
+    const d = await r.json(), f = d.fields || {}, o = {};
+    for (const [k, x] of Object.entries(f)) o[k] = Cloud54.dec(x);
+    o.upd = d.updateTime; o.raw = f;
+    return o;
+  },
+  // pre：'new' = 只能新建；updateTime 字串 = 雲端要還是那一版才寫入；不給 = 直接覆蓋
+  async put(path, fields, pre, keep) {
+    const q = pre === 'new' ? '?currentDocument.exists=false' : pre ? '?currentDocument.updateTime=' + encodeURIComponent(pre) : '';
+    const body = JSON.stringify({ fields });
+    const r = await Cloud54.req('PATCH', path, body, q, keep);
+    if (r.status === 409 || r.status === 412 || r.status === 400) {
+      let e = null; try { e = await r.json(); } catch (x) { }
+      const s = e && e.error && e.error.status;
+      if (r.status !== 400 || s === 'FAILED_PRECONDITION' || s === 'ALREADY_EXISTS') { const x = new Error('conflict'); x.conflict = true; throw x; }
+      throw new Error('寫入失敗 ' + r.status);
+    }
+    if (!r.ok) throw new Error('寫入失敗 ' + r.status);
+    return (await r.json()).updateTime;
+  },
+  async fieldsOf(local) {
+    const json = JSON.stringify({ keys: local.keys });
+    const z = await Cloud54.zip(json);
+    const f = { v: 1, t: Date.now(), dev: Cloud54.dev(), h: local.h, info: Cloud54.infoOf(local.keys), n: json.length };
+    if (z) f.z = { __b64: Cloud54.b64(z) }; else f.j = json;
+    const out = {}; for (const [k, x] of Object.entries(f)) out[k] = Cloud54.enc(x);
+    return out;
+  },
+  async payload(doc) {
+    const json = doc.z ? await Cloud54.unzip(Cloud54.unb64(doc.z.__b64)) : doc.j;
+    const o = JSON.parse(json || '{}');
+    return o.keys || {};
+  },
+
+  // ---------- 載入登入元件 ----------
+  script(src) {
+    return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
+  },
+  load() {
+    if (Cloud54.ready) return Cloud54.ready;
+    Cloud54.ready = (async () => {
+      if (typeof firebase === 'undefined' || !firebase.auth) {
+        await Cloud54.script(Cloud54.SDK + 'firebase-app-compat.js');
+        await Cloud54.script(Cloud54.SDK + 'firebase-auth-compat.js');
+      }
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB54);
+      const auth = app.auth(); auth.languageCode = 'zh-TW';
+      Cloud54.auth = auth;
+      auth.onAuthStateChanged((u) => Cloud54.onUser(u));
+      return auth;
+    })();
+    Cloud54.ready.catch(() => { Cloud54.ready = null; });
+    return Cloud54.ready;
+  },
+  onUser(u) {
+    const had = Cloud54.user && u && Cloud54.user.uid === u.uid;
+    Cloud54.user = u || null;
+    if (u) {
+      Cloud54.setMeta({ on: true, email: u.email || '' });
+      if (!had) { Cloud54.hold = false; Cloud54.bak = undefined; Cloud54.sync('login'); }
+    } else {
+      Cloud54.st = 'off';
+      if (Cloud54.meta().on) Cloud54.setMeta({ on: false });   // 登入過期或在別處登出了：下次開遊戲不必再載入登入元件
+    }
+    Cloud54.refresh();
+  },
+
+  // ---------- 同步 ----------
+  // 有沒有在玩到一半：彈窗、對話、探索、營業中都先不跳出選擇
+  idle() {
+    if (typeof document === 'undefined') return false;
+    const m = document.getElementById('modal'), d = document.getElementById('dialog');
+    if (m && m.classList.contains('show') && !m.querySelector('.cl54, .s43')) return false;
+    if (d && d.classList.contains('show')) return false;
+    if (typeof Explore !== 'undefined' && Explore.run) return false;
+    const ph = typeof Game !== 'undefined' ? Game.phase : 'title';
+    return ph === 'title' || ph === 'prep' || ph === 'night';
+  },
+  whenIdle(fn) {
+    clearTimeout(Cloud54.pend);
+    if (Cloud54.idle()) fn(); else Cloud54.pend = setTimeout(() => Cloud54.whenIdle(fn), 2000);
+  },
+  poke(ms) { clearTimeout(Cloud54.timer); Cloud54.timer = setTimeout(() => Cloud54.check(), ms == null ? 4000 : ms); },
+  // 進度有變就上傳（先不讀雲端，直接帶「雲端還是上次那一版」的條件寫入；不是的話再整個比對）
+  async check(why) {
+    if (!Cloud54.user || Cloud54.hold || Cloud54.busy) return;
+    const m = Cloud54.meta(), local = Cloud54.collect(), uid = Cloud54.user.uid;
+    if (m.uid === uid && m.h === local.h) return;
+    if (m.h !== local.h && m.uid === uid) Cloud54.setMeta({ lt: Date.now() });
+    if (local.empty || m.uid !== uid || !m.synced) return Cloud54.sync(why);
+    const wait = Cloud54.GAP - (Date.now() - Cloud54.lastPut);
+    if (why !== 'hide' && wait > 0) return Cloud54.poke(wait + 200);
+    Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
+    try {
+      const upd = await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), m.upd || 'new', why === 'hide');
+      Cloud54.done(upd, local.h);
+    } catch (e) {
+      Cloud54.busy = false;
+      if (e.conflict) return Cloud54.sync('conflict');
+      return Cloud54.fail(e);
+    }
+    Cloud54.busy = false;
+  },
+  done(upd, h) {
+    Cloud54.setMeta({ uid: Cloud54.user.uid, upd: upd || null, h, synced: true, at: Date.now() });
+    Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0;
+    Cloud54.refresh();
+  },
+  fail(e) {
+    Cloud54.st = 'err'; Cloud54.err = String((e && e.message) || e || '');
+    if (Cloud54.failN++ === 0 && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上，稍後會自動再試', 'bad');
+    Cloud54.refresh();
+    Cloud54.poke(60000);
+  },
+  async sync(why) {
+    if (!Cloud54.user) return;
+    if (Cloud54.busy) { Cloud54.again = true; return; }
+    Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
+    try {
+      const uid = Cloud54.user.uid;
+      const remote = await Cloud54.get(Cloud54.mainPath());
+      const local = Cloud54.collect(), m = Cloud54.meta(), same = m.uid === uid && m.synced;
+      if (!remote) {
+        if (local.empty) Cloud54.done(null, local.h);
+        else Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), 'new'), local.h);
+      } else if (remote.h === local.h) {
+        Cloud54.done(remote.upd, local.h);
+      } else if (!local.empty && same && m.upd === remote.upd) {
+        Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), remote.upd), local.h);
+      } else if (local.empty || (same && m.h === local.h)) {
+        // 這台沒有新進度，雲端比較新
+        if (Cloud54.atTitle()) await Cloud54.pull(remote, '已載入雲端的存檔');
+        else Cloud54.ask(remote, local, 'cloud');
+      } else {
+        Cloud54.ask(remote, local, '');
+      }
+    } catch (e) {
+      Cloud54.busy = false;
+      if (e.conflict) { Cloud54.again = false; return Cloud54.sync('again'); }
+      return Cloud54.fail(e);
+    }
+    Cloud54.busy = false;
+    if (Cloud54.again) { Cloud54.again = false; Cloud54.poke(1000); }
+  },
+  atTitle() {
+    return typeof Game !== 'undefined' && Game.phase === 'title' && Cloud54.idle() && !!document.querySelector('#overlay .title-screen');
+  },
+  // 換成雲端的存檔，重新整理
+  async pull(doc, msg, metaOver) {
+    const keys = await Cloud54.payload(doc);
+    Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(keys), synced: true, at: Date.now(), lt: doc.t || Date.now() }, metaOver || {}));
+    for (const k of Cloud54.keys()) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') localStorage.setItem(k, v);
+    try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { }
+    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
+    const si = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
+    location.reload();
+  },
+
+  // ---------- 兩份進度不同：讓玩家挑 ----------
+  ask(remote, local, prefer) {
+    Cloud54.hold = true; Cloud54.st = 'hold'; Cloud54.refresh();
+    Cloud54.whenIdle(() => {
+      const li = Cloud54.infoOf(local.keys), m = Cloud54.meta();
+      const head = prefer === 'cloud'
+        ? '<h3>雲端有比較新的進度</h3><p>這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。</p>'
+        : '<h3>有兩份不同的進度</h3><p>這台裝置和雲端各有一份進度，請選要用哪一份。</p>';
+      UI.modal(`<div class="cl54">${head}
+        <div class="cl54-pick">${Cloud54.card(li, '這台裝置', m.lt, prefer === '')}${Cloud54.card(remote.info || {}, '雲端', remote.t, prefer === 'cloud')}</div>
+        <p class="hint">沒選的那份會留在雲端當備份，之後可以在「設定」裡換回來。</p></div>`,
+        [{ text: '先不要', fn: () => { Cloud54.st = 'hold'; Cloud54.refresh(); } }]
+          .concat(local.empty ? [] : [{ text: '用這台裝置的', cls: prefer === 'cloud' ? '' : 'primary', fn: () => Cloud54.keepLocal(remote) }])
+          .concat([{ text: '用雲端的', cls: prefer === 'cloud' ? 'primary' : '', fn: () => Cloud54.takeCloud(remote) }]),
+        { cls: 's43-modal', noClose: true });
+    });
+  },
+  async keepLocal(remote) {
+    Cloud54.hold = false; Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
+    try {
+      await Cloud54.put(Cloud54.bakPath(), remote.raw);
+      Cloud54.bak = undefined;
+      const local = Cloud54.collect();
+      Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), remote.upd), local.h);
+      UI.toast('已把這台裝置的進度存到雲端');
+    } catch (e) {
+      Cloud54.busy = false;
+      if (e.conflict) return Cloud54.sync('again');
+      return Cloud54.fail(e);
+    }
+    Cloud54.busy = false;
+  },
+  async takeCloud(remote) {
+    Cloud54.hold = false; Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
+    try {
+      const local = Cloud54.collect();
+      if (!local.empty) await Cloud54.put(Cloud54.bakPath(), await Cloud54.fieldsOf(local));
+      await Cloud54.pull(remote, Game.phase === 'title' ? '已換成雲端的存檔' : '已換成雲端的存檔，按「繼續遊戲」接著玩');
+    } catch (e) { Cloud54.busy = false; Cloud54.fail(e); }
+  },
+  card(o, label, t, hi) {
+    const date = o.has && typeof State !== 'undefined' ? State.dateStr(o.day) : '';
+    const play = o.play && typeof Play42 !== 'undefined' ? Play42.fmt(o.play) : '';
+    return `<div class="cl54-card ${hi ? 'hi' : ''}"><b>${label}</b>
+      ${o.has ? `<span>${U.esc(o.name)}・第 ${o.cycle} 周目</span><span>${date}</span>` : '<span>沒有進行中的存檔</span>'}
+      ${o.clr ? `<span>已走完 ${o.clr} 輪</span>` : ''}
+      ${play ? `<span>遊戲時間 ${play}</span>` : ''}
+      ${t ? `<small>最後存檔 ${Cloud54.when(t)}</small>` : ''}</div>`;
+  },
+  when(t) {
+    const d = new Date(t), p = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  },
+  ago(t) {
+    if (!t) return '';
+    const s = (Date.now() - t) / 1000;
+    if (s < 60) return '剛剛';
+    if (s < 3600) return `${Math.floor(s / 60)} 分鐘前`;
+    if (s < 86400) return `${Math.floor(s / 3600)} 小時前`;
+    return Cloud54.when(t);
+  },
+
+  // ---------- 畫面：設定裡的「雲端存檔」 ----------
+  statusText() {
+    if (!Cloud54.user) return '';
+    const m = Cloud54.meta();
+    if (Cloud54.st === 'sync') return '同步中……';
+    if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選';
+    if (Cloud54.st === 'err') return '暫時連不上，稍後會再試';
+    return m.at ? `已同步（${Cloud54.ago(m.at)}）` : '已登入';
+  },
+  hasPw() { return !!(Cloud54.user && Cloud54.user.providerData.some(p => p.providerId === 'password')); },
+  standalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); },
+  html() {
+    const u = Cloud54.user;
+    if (!u) {
+      const loading = Cloud54.meta().on && !Cloud54.auth && !!Cloud54.ready;
+      return `<div class="cl54"><h3>雲端存檔</h3>
+        ${loading ? '<p class="hint">正在確認登入狀態……</p>' : `<div class="s43-row"><span>帳號</span><span class="s43-seg"><button class="btn sm" data-act="cl54google">Google 登入</button><button class="btn sm" data-act="cl54mail">電子郵件登入</button></span></div>
+        <p class="hint">登入後，進度會自動存到雲端。換手機或電腦時，登入同一個帳號就能接著玩。</p>
+        ${Cloud54.standalone() ? '<p class="hint">主畫面版有時跳不出 Google 登入視窗。遇到這種情況，可以先在 Safari 用 Google 登入，到「設定」設一組登入密碼，再回來這裡用電子郵件登入。</p>' : ''}`}
+      </div>`;
+    }
+    const bak = Cloud54.bak;
+    return `<div class="cl54"><h3>雲端存檔</h3>
+      <div class="s43-row"><span>帳號</span><b class="cl54-em">${U.esc(u.email || '（沒有電子郵件）')}</b></div>
+      <div class="s43-row"><span>狀態</span><span class="cl54-st">${Cloud54.statusText()}</span></div>
+      <div class="s43-row"><span></span><span class="s43-seg"><button class="btn sm" data-act="cl54sync">立即同步</button>${Cloud54.hasPw() ? '' : '<button class="btn sm" data-act="cl54pw">設定登入密碼</button>'}<button class="btn sm" data-act="cl54out">登出</button></span></div>
+      ${Cloud54.hasPw() ? '' : '<p class="hint">設了登入密碼，在不能用 Google 登入的地方（例如 iPhone 主畫面版）也能用電子郵件登入。</p>'}
+      ${bak ? `<div class="s43-row"><span>備份</span><span class="cl54-bak">${Cloud54.bakText(bak)}</span><button class="btn sm" data-act="cl54bak">換回這份</button></div>
+      <p class="hint">上次選進度時沒選的那一份。</p>` : ''}
+    </div>`;
+  },
+  bakText(b) {
+    const o = b.info || {};
+    const s = o.has ? `${U.esc(o.name)}・第 ${o.cycle} 周目・${typeof State !== 'undefined' ? State.dateStr(o.day) : ''}` : '沒有進行中的存檔';
+    return `${s}${b.t ? `（${Cloud54.when(b.t)}）` : ''}`;
+  },
+  refresh() {
+    if (typeof document === 'undefined') return;
+    const b = document.querySelector('#modal .cl54:not(.cl54-x)');
+    if (b && !b.querySelector('.cl54-pick')) b.outerHTML = Cloud54.html();
+    Cloud54.titleLine();
+  },
+  open() {
+    Cloud54.load().catch(() => Cloud54.refresh());
+    UI.modal(`<div class="s43">${Cloud54.html()}</div>`, [{ text: '關閉', cls: 'primary' }], { cls: 's43-modal' });
+    Cloud54.loadBak();
+  },
+  async loadBak() {
+    if (!Cloud54.user || Cloud54.bak !== undefined) return;
+    try { Cloud54.bak = await Cloud54.get(Cloud54.bakPath()); } catch (e) { Cloud54.bak = undefined; return; }
+    Cloud54.refresh();
+  },
+  titleLine() {
+    const box = document.querySelector('#overlay .title-screen .title-box');
+    if (!box || box.closest('.ending')) return;
+    let el = box.querySelector('.cl54-tst');
+    if (!el) { const b = box.querySelector('.title-btns'); if (!b) return; b.insertAdjacentHTML('afterend', '<div class="cl54-tst"></div>'); el = box.querySelector('.cl54-tst'); }
+    const u = Cloud54.user;
+    el.textContent = u ? `☁ ${u.email || '已登入'}・${Cloud54.statusText()}` : (Cloud54.meta().on && !Cloud54.auth && Cloud54.ready ? '☁ 正在確認雲端存檔……' : '');
+  },
+
+  // ---------- 登入、登出、密碼 ----------
+  ERR: {
+    'auth/invalid-email': '電子郵件的格式不對',
+    'auth/missing-email': '請填電子郵件',
+    'auth/missing-password': '請填密碼',
+    'auth/weak-password': '密碼至少要 6 個字',
+    'auth/invalid-credential': '電子郵件或密碼不對',
+    'auth/invalid-login-credentials': '電子郵件或密碼不對',
+    'auth/wrong-password': '電子郵件或密碼不對',
+    'auth/user-not-found': '電子郵件或密碼不對',
+    'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；當初若是用 Google 登入的，請按 Google 登入',
+    'auth/too-many-requests': '試太多次了，請過一陣子再試',
+    'auth/network-request-failed': '連不上網路，請檢查連線',
+    'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許這個網站跳出視窗後再按一次',
+    'auth/operation-not-supported-in-this-environment': '這裡不能用 Google 登入，請改用電子郵件登入',
+    'auth/web-storage-unsupported': '這個瀏覽器不能保存登入狀態，請關掉無痕模式再試',
+    'auth/unauthorized-domain': '這個網址還不能登入',
+    'auth/requires-recent-login': '登入太久了，請先登出再登入一次，然後再設定密碼',
+    'auth/provider-already-linked': '已經設定過密碼了',
+    'auth/credential-already-in-use': '這個電子郵件已經被另一個帳號用了',
+    'auth/user-disabled': '這個帳號已經停用',
+  },
+  errText(e) {
+    const c = e && e.code;
+    return Cloud54.ERR[c] || `登入失敗${c ? `（${c}）` : ''}`;
+  },
+  google() {
+    if (!Cloud54.auth) { Cloud54.load().then(() => UI.toast('準備好了，請再按一次 Google 登入'), (e) => UI.toast('登入元件載入失敗，請檢查網路', 'bad')); return; }
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    Cloud54.auth.signInWithPopup(p).then(() => UI.toast('已登入'), (e) => {
+      if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
+      UI.toast(Cloud54.errText(e), 'bad');
+    });
+  },
+  mailBox() {
+    Cloud54.load().catch(() => { });
+    UI.modal(`<div class="cl54 cl54-x cl54-form"><h3>用電子郵件登入</h3>
+      <p class="hint">第一次用請按「註冊」。</p>
+      <label>電子郵件<input id="cl54-em" type="email" autocomplete="username" inputmode="email" spellcheck="false"></label>
+      <label>密碼（至少 6 個字）<input id="cl54-pw" type="password" autocomplete="current-password"></label>
+      <p class="cl54-err red"></p></div>`,
+      [{ text: '取消' }, { text: '忘記密碼', keep: true, fn: () => Cloud54.mail('reset') }, { text: '註冊', keep: true, fn: () => Cloud54.mail('new') }, { text: '登入', cls: 'primary', keep: true, fn: () => Cloud54.mail('in') }],
+      { cls: 's43-modal' });
+    setTimeout(() => {
+      const em = document.getElementById('cl54-em'), pw = document.getElementById('cl54-pw');
+      for (const i of [em, pw]) if (i) i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); Cloud54.mail('in'); } });
+      if (em) em.focus();
+    }, 50);
+  },
+  async mail(mode) {
+    const em = (document.getElementById('cl54-em') || {}).value || '', pw = (document.getElementById('cl54-pw') || {}).value || '';
+    const out = document.querySelector('#modal .cl54-err');
+    const say = (t, ok) => { if (out) { out.textContent = t; out.classList.toggle('red', !ok); } };
+    try {
+      say('請稍候……', true);
+      const auth = await Cloud54.load();
+      if (mode === 'reset') {
+        if (!em.trim()) return say('請先填電子郵件');
+        await auth.sendPasswordResetEmail(em.trim());
+        return say('如果這個電子郵件有註冊過，會收到一封重設密碼的信。', true);
+      }
+      if (mode === 'new') await auth.createUserWithEmailAndPassword(em.trim(), pw);
+      else await auth.signInWithEmailAndPassword(em.trim(), pw);
+      UI.closeModal();
+      UI.toast(mode === 'new' ? '已註冊並登入' : '已登入');
+    } catch (e) { say(Cloud54.errText(e)); }
+  },
+  pwBox() {
+    const u = Cloud54.user; if (!u) return;
+    UI.modal(`<div class="cl54 cl54-x cl54-form"><h3>設定登入密碼</h3>
+      <p>之後也可以用 <b>${U.esc(u.email || '')}</b> 加這組密碼登入同一個帳號。</p>
+      <input type="email" autocomplete="username" value="${U.esc(u.email || '')}" hidden>
+      <label>密碼（至少 6 個字）<input id="cl54-pw" type="password" autocomplete="new-password"></label>
+      <p class="cl54-err red"></p></div>`,
+      [{ text: '取消' }, { text: '設定', cls: 'primary', keep: true, fn: () => Cloud54.setPw() }], { cls: 's43-modal' });
+    setTimeout(() => { const pw = document.getElementById('cl54-pw'); if (pw) { pw.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); Cloud54.setPw(); } }); pw.focus(); } }, 50);
+  },
+  async setPw() {
+    const u = Cloud54.user, pw = (document.getElementById('cl54-pw') || {}).value || '';
+    const out = document.querySelector('#modal .cl54-err');
+    try {
+      if (!u || !u.email) throw { code: 'auth/missing-email' };
+      await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
+      UI.closeModal(); UI.toast('已設定登入密碼');
+    } catch (e) { if (out) out.textContent = Cloud54.errText(e); }
+  },
+  signOut() {
+    UI.confirm('要登出雲端存檔嗎？這台裝置上的進度會留著，只是不再自動同步。', async () => {
+      try { await Cloud54.check('hide'); } catch (e) { }
+      try { if (Cloud54.auth) await Cloud54.auth.signOut(); } catch (e) { }
+      Cloud54.user = null; Cloud54.hold = false; Cloud54.bak = undefined;
+      try { localStorage.removeItem(Cloud54.META); } catch (e) { }
+      Cloud54.titleLine();
+      UI.toast('已登出');
+    }, '登出');
+  },
+  syncNow() {
+    if (!Cloud54.user) return;
+    Cloud54.hold = false;
+    Cloud54.sync('manual');
+  },
+  restoreBak() {
+    const b = Cloud54.bak; if (!b || !Cloud54.user) return;
+    UI.confirm(`要換回備份的進度（${Cloud54.bakText(b)}）嗎？<br>目前的進度會改存成備份。`, async () => {
+      try {
+        Cloud54.busy = true; Cloud54.hold = true;
+        const cur = await Cloud54.get(Cloud54.mainPath());
+        const local = Cloud54.collect();
+        await Cloud54.put(Cloud54.bakPath(), await Cloud54.fieldsOf(local));
+        // 重新整理後會把備份的內容當成「這台的新進度」傳上雲端
+        await Cloud54.pull(b, '已換回備份的進度', { upd: cur ? cur.upd : null, h: 'restore', synced: true });
+      } catch (e) { Cloud54.busy = false; Cloud54.hold = false; Cloud54.fail(e); }
+    }, '換回這份');
+  },
+};
+
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  // 設定視窗多一段「雲端存檔」
+  if (typeof Set43 !== 'undefined') {
+    const h0 = Set43.html;
+    Set43.html = function () { return h0.apply(this, arguments).replace(/<\/div>\s*$/, Cloud54.html() + '</div>'); };
+    // 先把登入元件載好：按 Google 登入時要立刻跳視窗，不然會被瀏覽器擋
+    const o0 = Set43.open;
+    Set43.open = function () { const r = o0.apply(this, arguments); Cloud54.load().catch(() => Cloud54.refresh()); Cloud54.loadBak(); return r; };
+  }
+
+  // 標題畫面：「雲端存檔」按鈕和狀態
+  if (typeof Game !== 'undefined' && Game.showTitle) {
+    const t0 = Game.showTitle;
+    Game.showTitle = function () {
+      const r = t0.apply(this, arguments);
+      try {
+        const c = document.querySelector('#overlay .title-btns [data-act="continue"]');
+        if (c && !document.querySelector('#overlay [data-act="cl54open"]')) c.insertAdjacentHTML('afterend', '<button class="btn big" data-act="cl54open">☁ 雲端存檔</button>');
+        Cloud54.titleLine();
+      } catch (e) { }
+      return r;
+    };
+  }
+
+  // 存檔後提醒檢查
+  if (typeof State !== 'undefined' && State.save) {
+    const s0 = State.save;
+    State.save = function () { const r = s0.apply(this, arguments); Cloud54.poke(); return r; };
+  }
+
+  const act0 = UI.act;
+  UI.act = function (a, ds) {
+    switch (a) {
+      case 'cl54open': return Cloud54.open();
+      case 'cl54google': return Cloud54.google();
+      case 'cl54mail': return Cloud54.mailBox();
+      case 'cl54sync': return Cloud54.syncNow();
+      case 'cl54out': return Cloud54.signOut();
+      case 'cl54pw': return Cloud54.pwBox();
+      case 'cl54bak': return Cloud54.restoreBak();
+    }
+    return act0.apply(this, arguments);
+  };
+
+  setInterval(() => Cloud54.poke(0), 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!Cloud54.user) return;
+    if (document.visibilityState === 'hidden') Cloud54.check('hide');
+    else if (!Cloud54.hold) Cloud54.sync('back');
+  });
+  window.addEventListener('pagehide', () => { if (Cloud54.user) Cloud54.check('hide'); });
+
+  const boot = () => {
+    let msg = null; try { msg = sessionStorage.getItem('cl54msg'); sessionStorage.removeItem('cl54msg'); } catch (e) { }
+    if (msg && typeof UI !== 'undefined') setTimeout(() => UI.toast('☁ ' + msg, 'good'), 600);
+    if (Cloud54.meta().on) { Cloud54.load().catch(() => { Cloud54.titleLine(); }); Cloud54.titleLine(); }
+  };
+  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+})();

@@ -37,7 +37,9 @@ const EMPEROR = {
   judge: { name: '黃衣貴客', look: { skin: '#f3cba8', hair: '#1a1a24', style: ['topknot', 'beard'], acc: '#f0c040', cloth: '#e8b828', clothS: '#c09018', accent: '#c83a2a', pants: '#6a4a20' } },
   pre: [
     ['narr', '十二月初九，一隊車馬停在雲來客棧門口。下車的貴客一身黃衣，身後跟著三位繫著明黃圍裙的廚子。'],
-    ['narr', '鎮上的人遠遠跪了一地——是當今聖上，微服出巡。'],
+    ['narr', '鎮上的人遠遠地跪了一地。原來這位貴客，就是微服出巡的當今聖上。'],
+    ['narr', '聖上擺了擺手叫大家起來，說他今天不是來巡視的，是來吃飯的。'],
+    ['narr', '那三位廚子已經捲好了袖子，在門口站成一排，等著進灶房。'],
   ],
   intro: '咱家奉旨。聖上聽說桃溪鎮有間「雲來客棧」名滿一方，今日特地帶御膳房來討教。',
   narr: '御膳房主廚們前來踢館！聖上親自品評——雙方各出三道菜。',
@@ -175,7 +177,7 @@ const Duel = {
     const fight = !this.sp && this.ch.fight && typeof Arena !== 'undefined';
     const pre = this.emperor ? EMPEROR.pre : !this.sp && m === 12 ? STORY.finalDuel : [];
     const lines = [...pre,
-      ...(pre.length ? [] : [['narr', '「砰！」客棧的門被一把推開——']]),
+      ...(pre.length ? [] : [['narr', '「砰！」的一聲，客棧的門被人一把推開了。']]),
       [{ name: this.ch.name, look: this.ch.look }, this.ch.intro],
       ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！【戰鬥系踢館】這回不比廚藝，比拳腳。` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
     ];
@@ -609,7 +611,7 @@ const Duel = {
     const rows = this.rounds.map((rd, i) => `<tr class="${rd.mine >= rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>（${U.esc(State.name(rd.chef))}）</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>（${U.esc(rd.opp.chef)}）</small></td></tr>`).join('');
     const conf = won ? `<div class="ds-confetti">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 97) % 100}%;animation-delay:${(i % 9) * 0.18}s;background:${['#e8b828', '#d84a3a', '#5aa0e0', '#60c060', '#e070c0'][i % 5]}"></i>`).join('')}</div>` : '';
     UI.modal(`<div class="dshow final ${won ? 'won' : 'lost'}">${conf}
-      <div class="ds-banner"><span>${won ? '踢館勝利！' : this.close ? '惜敗……' : '敗北……'}</span></div>
+      <div class="ds-banner"><span>${won ? '守館勝利！' : this.close ? '惜敗……' : '敗北……'}</span></div>
       <div class="ds-final"><div><small>雲來客棧</small><b class="ds-count" data-n="${this.sumMine}">0</b></div><i>:</i><div><small>${U.esc(ch.name)}</small><b class="ds-count" data-n="${this.sumTheirs}">0</b></div></div>
       <table class="ds-table"><tr><th></th><th>我方</th><th>分</th><th>分</th><th>對手</th></tr>${rows}</table>
       ${rev.length ? `<div class="ds-review"><b>${won ? '評審講評' : this.close ? '只差一點——評審講評' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
@@ -658,9 +660,9 @@ const Duel = {
     if (this.sp && this.finishSpecial) return this.finishSpecial(this.won);
     const res = this.settle(), ch = this.ch;
     const lines = [[{ name: ch.name, look: ch.look }, res.won ? ch.winLine : ch.loseLine]];
-    if (res.won) lines.push(['narr', `踢館勝利！（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
-    else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點，街坊都說雖敗猶榮，名聲沒掉。掌勺的幾位廚藝略有長進。`]);
-    else lines.push(['narr', `踢館失敗……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝略有長進。`]);
+    if (res.won) lines.push(['narr', `守館勝利！（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
+    else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點就贏了，街坊都說你們輸得很漂亮，所以名聲沒有掉。掌勺的幾位廚藝進步了一點。`]);
+    else lines.push(['narr', `守館失利……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝進步了一點。`]);
     if (this.emperor && res.won) lines.push(['narr', '聖上提筆，題了四個字：「天下一味」。這塊御賜的匾，掛上了雲來客棧的大堂。']);
     const helper = res.chefs.find(id => id !== 'player');
     if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);

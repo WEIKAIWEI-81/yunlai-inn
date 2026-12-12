@@ -41,7 +41,7 @@ const MQ27_TASKS = {
   mohui:    { 2: { type: 'area', area: 'jing', n: 3, text: '那句話要在鏡淵裡說：帶他去' } },
   tiangu:   { 2: { type: 'sell', cat: '甜品', n: 25, text: '藏著的那一手，她想先在客人的碗裡試過' } },
   hailao:   { 2: { type: 'visit', area: 'river', n: 3, text: '信上約在河口碰頭：帶他去桃溪河畔' } },
-  zhongwan: { 2: { type: 'work', n: 10, text: '銅鈴要換用處，得先陪客棧過完十個尋常的日子' } },
+  zhongwan: { 2: { type: 'work', n: 10, text: '答應要陪她回天闕，得先把客棧這幾天的事忙完' } },
   guqu:     { 1: { type: 'serve', n: 300, text: '{他|他}要聽夠三百位客人的聲音' }, 2: { type: 'work', n: 6, text: '斷弦拿出來了——{他|他}想在台上再坐幾天' } },
 };
 

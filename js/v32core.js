@@ -325,12 +325,15 @@ const Chat32 = {
     const L = A[id] || B[id];
     return L && L.length ? L : null;
   },
-  // 輪著聊，聊完一輪再從頭
+  // 輪著聊，聊完一輪再從頭（會略過條件未達成的話題，例如提及尚未入隊夥伴的閒聊）
   pick(id, T) {
     G.chatSeen = G.chatSeen || {};
     let seen = G.chatSeen[id] || [];
-    if (seen.length >= T.length) seen = [];
-    const left = T.map((_, i) => i).filter(i => !seen.includes(i));
+    const ok = (i) => { const c = T[i] && T[i].cond; return !c || !!c(); };
+    const avail = T.map((_, i) => i).filter(ok);
+    const pool = avail.length ? avail : T.map((_, i) => i);
+    let left = pool.filter(i => !seen.includes(i));
+    if (!left.length) { seen = seen.filter(i => !pool.includes(i)); left = pool; }
     const i = U.pick(left);
     G.chatSeen[id] = seen.concat(i);
     return T[i];

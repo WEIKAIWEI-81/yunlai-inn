@@ -8,8 +8,8 @@
 const FLIP_IDS = ['qing', 'mo', 'shenyan', 'xuan'];
 const FLIP = {
   qing: {
-    f: { look: { ...LOOKS.qing }, title: '劍修', bio: '青嵐劍派下山歷練的女弟子，住店付不出錢，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
-    m: { look: { ...LOOKS.qing, skin: '#e8b890', style: ['topknot', 'headband'] }, title: '劍修', bio: '青嵐劍派下山歷練的少年弟子，住店付不出錢，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
+    f: { look: { ...LOOKS.qing }, title: '劍修', bio: '青嵐劍派下山歷練的女弟子，打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
+    m: { look: { ...LOOKS.qing, skin: '#e8b890', style: ['topknot', 'headband'] }, title: '劍修', bio: '青嵐劍派下山歷練的少年弟子，打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
   },
   mo: {
     m: { look: { ...LOOKS.mo }, title: '書生', bio: COMPANIONS.mo.bio },

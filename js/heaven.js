@@ -1,6 +1,6 @@
 // v20：三周目以後才有的內容
 //   ・十座祕境各多一層「深層」，各有一隻新頭目（每隻都有自己的頭目特性）
-//   ・新祕境「雲海天闕」（三層），頭目「無始鐘靈」——每輪重新開張時響起的那口鐘
+//   ・新祕境「雲海天闕」：仙人搬走後留下的空城，頭目「雷閣舊主」（仙人留下看家的雷獸；敵人 id 沿用 bellsoul）
 //   ・三周目以前完全看不到：樓層與地圖在 Heaven.sync() 時才接上，收集冊、圖鑑也不算
 //   （載入順序：… → endings → ascend → soul → heaven → rivals → ui → main）
 
@@ -14,7 +14,7 @@ const deepReward = (area, extra, lines) => (x) => {
   // 第一次打倒深層頭目：頭目消散前留下天闕的傳聞
   const heard = typeof Secrets !== 'undefined' && !Secrets.heard('r_yunque') && Secrets.hear('r_yunque');
   return [...lines, `（名聲 +200、九轉還魂丹 ×1${more.length ? '、' + more.join('、') : ''}${po ? `、魄 +${po}` : ''}・深層頭目 ${Heaven.deepBeaten()}/10）`,
-    ...(heard ? ['頭目消散前，往上指了指：「鐘……在雲上。」（聽到了「雲海天闕」的傳聞）'] : [])];
+    ...(heard ? ['頭目倒下的時候，抬頭望了望天。很高很高的雲上，好像有人在輕輕地敲鐘。（聽到了「雲海天闕」的傳聞）'] : [])];
 };
 Object.assign(ENEMIES, {
   // 雲海天闕的妖物
@@ -26,7 +26,7 @@ Object.assign(ENEMIES, {
   emberwyrm: { name: '燼心地龍', spr: 'lizard', L: 150, tags: ['beast', 'fire'], boss: true, c3: true, mech: 'magma', hp: 1.6, def: 1.1, pal: { o: '#1a0400', a: '#c83a10', b: '#6a1a08', e: '#fff060', w: '#ffb060' },
     reward: deepReward('quarry', (x) => { x.item('firepepper', 3); x.stone(40); return ['火焰辣椒 ×3', '石材 +40']; }, ['地龍沉進熔爐，岩漿一漲一落，慢慢緩了下來。', '熔爐底露出一塊燒得通紅的晶石。後山礦坑的火，原來一直是牠在顧。']) },
   ferrylord: { name: '冥河擺渡人', spr: 'ghost', L: 160, tags: ['undead', 'spirit'], boss: true, c3: true, mech: 'soulferry', hp: 2, pal: { o: '#04080a', h: '#1a2a2a', w: '#c8e8e0', e: '#40ffc0', r: '#2a4a48', a: '#a0c8c0', b: '#709890' },
-    reward: deepReward('tomb', (x) => { x.item('ginseng', 2); x.curio(null, true); return ['人參 ×2', '一件古玩']; }, ['擺渡人放下了船槳。「……這一船，渡不過去了嗎。」', '它把船頭那盞青燈交給你。燈一晃，照見了河對岸：什麼也沒有，只有一片光。']) },
+    reward: deepReward('tomb', (x) => { x.item('ginseng', 2); return ['人參 ×2']; /* v53：古玩改由 v52loot.js 照難度隨機給一件 */ }, ['擺渡人放下了船槳。「……這一船，渡不過去了嗎。」', '它把船頭那盞青燈交給你。燈一晃，照見了河對岸：什麼也沒有，只有一片光。']) },
   frostfox: { name: '霜尾狐后', spr: 'fox', L: 156, tags: ['spirit'], boss: true, c3: true, mech: 'illusion', hp: 1.85, pal: { o: '#0a1020', a: '#e8f4ff', e: '#60c0ff', w: '#ffffff' },
     reward: deepReward('fox', (x) => { x.item('lingzhi', 2); x.item('osmanthus', 2); return ['靈芝 ×2', '桂花 ×2']; }, ['千百個分身同時散成雪花。狐后的本體輕輕落在地上，九條尾巴收成一條。', '「青丘的雪，很久沒有人來看了。」她說完，化成一陣風，從你耳邊吹了過去。']) },
   tianshu: { name: '萬機天樞', spr: 'golem', L: 148, tags: ['stone'], boss: true, c3: true, mech: 'gearcore', hp: 1.6, def: 1.15, pal: { o: '#0c0a04', a: '#c8a048', b: '#7a6028', c: '#60f0ff', e: '#ffffff' },
@@ -43,11 +43,11 @@ Object.assign(ENEMIES, {
     reward: deepReward('guixu', (x) => { x.item('guibei', 2); x.item('icecod', 2); return ['歸墟玄貝 ×2', '沉海冰鱈 ×2']; }, ['古鯨長長地吐出一口氣，海眼底下的水壓一下子鬆開了。', '牠往更深的黑暗游去，尾巴一擺，燈塔的光第一次照到了海底。']) },
   wuxiang: { name: '無相鏡主', spr: 'ghost', L: 160, tags: ['spirit'], boss: true, c3: true, mirror: true, mech: 'voidmirror', hp: 1.44, atk: 0.94, pal: { o: '#08080c', h: '#e0e0f0', w: '#ffffff', e: '#202030', r: '#a0a0c0', a: '#f0f0ff', b: '#c8c8e0' },
     reward: deepReward('jing', (x) => { x.item('huiguang', 2); x.item('jinghua', 2); return ['迴光果 ×2', '鏡花瓣 ×2']; }, ['鏡主的臉上第一次出現了表情——是你的表情。', '「原來，沒有『如果』的人，是這個樣子。」鏡子碎了一地，再也拼不回去。']) },
-  bellsoul: { name: '無始鐘靈', spr: 'ghost', L: 162, tags: ['spirit'], boss: true, c3: true, mech: 'bell', hp: 1.67, atk: 1.05, pal: { o: '#100a00', h: '#5a4010', w: '#fff4d0', e: '#ff9020', r: '#a07020', a: '#ffe8a0', b: '#d8b060' },
+  bellsoul: { name: '雷閣舊主', spr: 'ghost', L: 162, tags: ['spirit'], boss: true, c3: true, mech: 'bell', hp: 1.67, atk: 1.05, pal: { o: '#100a00', h: '#5a4010', w: '#fff4d0', e: '#ff9020', r: '#a07020', a: '#ffe8a0', b: '#d8b060' },
     reward: (x) => {
       x.flag('bellStopped', true); x.rep(300); x.potion('elixir', 2); x.item('cloudtea', 3); x.item('moondew', 2);
       const po = typeof Soul !== 'undefined' ? Soul.give(50) : 0;
-      return ['鐘靈最後撞了一次鐘。鐘聲很輕，像很遠的地方有人喊了一聲「客官裡邊請」。', '鐘不響了。雲海靜下來，天闕的門一扇扇打開，門後是一間又一間亮著燈的客棧。', '每一輪重新開張時響起的，就是這口鐘。往後雲來客棧的日子，由你自己往下過。',
+      return ['雷雲一層一層散開了。雷閣舊主退到雷閣的角落趴下來，不再擋著下樓的路。', '天闕第一次安靜得聽得見風聲。',
         `（名聲 +300、九轉還魂丹 ×2、雲頂仙茶 ×3、瑤池月露 ×2${po ? `、魄 +${po}` : ''}）`];
     } },
 });
@@ -273,54 +273,54 @@ const DEEP = {
     enemies: [['echopuppet', 164], ['regretwisp', 162], ['shadowblade', 164]], special: { 3: 'boss_jy4' } },
 };
 const DEEP_BOSS = { quarry: 'emberwyrm', tomb: 'ferrylord', fox: 'frostfox', mech: 'tianshu', sword: 'skyblade', star: 'meteorhound', hulao: 'wargeneral', xia: 'luanbird', guixu: 'deepwhale', jing: 'wuxiang' };
-const YUNQUE = { name: '雲海天闕', icon: 'cloudtea', secret: true, c3: true, gain: '雲上奇材、魄、寶物', desc: '雲海之上有一座天闕，傳說闕頂掛著一口鐘。鐘響一次，天下的客棧就重新開張一次。', floors: [
-  { id: 'yq1', name: '雲階千級', lv: 104, cost: 36, nodes: 3, ambush: 0.25, c3: true, desc: '一道白玉階梯從雲海裡長出來，一級一級往上，看不到盡頭。每一級台階上，都刻著一間客棧的名字。',
+const YUNQUE = { name: '雲海天闕', icon: 'cloudtea', secret: true, c3: true, gain: '雲上奇材、魄、寶物', desc: '雲海之上有一座天闕，聽說以前住過仙人。現在每到夜裡，雲上都會傳來很輕的鐘聲。', floors: [
+  { id: 'yq1', name: '雲階千級', lv: 104, cost: 36, nodes: 3, ambush: 0.25, c3: true, desc: '一道白玉階梯從雲海裡長出來，一級一級往上，看不到盡頭。每一級台階旁都有一盞燈，一盞也沒有點。',
     loot: [{ k: 'item', id: 'cloudtea', p: 0.35, n: [1, 2] }, { k: 'item', id: 'moondew', p: 0.2, n: [1, 1] }, { k: 'money', p: 0.35, n: [200, 400] }, { k: 'curio', id: 'jadepend', p: 0.2 }, { k: 'potion', id: 'pill', p: 0.15, n: [1, 1] }],
     enemies: [['cloudspirit', 170], ['thunderroc', 172]], special: { 2: 'yq_steps' } },
-  { id: 'yq2', name: '九霄雷閣', lv: 106, cost: 40, nodes: 3, c3: true, desc: '階梯盡頭是一座懸在雷雲裡的樓閣，每一根柱子上都纏著閃電。樓裡的帳簿，記著每一輪的生意。',
+  { id: 'yq2', name: '九霄雷閣', lv: 106, cost: 40, nodes: 3, c3: true, desc: '階梯盡頭是一座懸在雷雲裡的樓閣，每一根柱子上都纏著閃電。樓裡空空的，只有桌上擺著一盤沒下完的棋。',
     loot: [{ k: 'item', id: 'xiaegg', p: 0.25, n: [1, 1] }, { k: 'item', id: 'cloudtea', p: 0.3, n: [1, 1] }, { k: 'tool', p: 0.14 }, { k: 'curio', id: 'scrollart', p: 0.2 }, { k: 'potion', id: 'elixir', p: 0.03, n: [1, 1] }],
     enemies: [['thunderroc', 174], ['skyguard', 176]], special: { 3: 'yq_ledger' } },
-  { id: 'yq3', name: '無始鐘樓', lv: 109, cost: 44, nodes: 3, c3: true, desc: '雲海最高的地方，一座鐘樓立著。樓上那口鐘比客棧還大，鐘面上密密麻麻刻著日期——每一個，都是某一輪開張的第一天。',
+  { id: 'yq3', name: '望更樓', lv: 109, cost: 44, nodes: 3, c3: true, desc: '雲海最高的地方立著一座望更樓，樓裡一盞燈也沒有亮。樓頂搭著一座木架，是用來掛小鐘的。',
     loot: [{ k: 'item', id: 'moondew', p: 0.3, n: [1, 1] }, { k: 'item', id: 'huiguang', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'pearl', rare: true, p: 0.08 }, { k: 'tool', p: 0.14 }, { k: 'potion', id: 'elixir', p: 0.05, n: [1, 1] }],
     enemies: [['skyguard', 178], ['chimepuppet', 180]], special: { 3: 'boss_yq3' } },
 ] };
 
 // ---------------- 事件 ----------------
 Object.assign(EX_EVENTS, {
-  boss_q6: { boss: 'emberwyrm', cond: (x) => !x.boss('emberwyrm'), make: bossEvent('emberwyrm', '熔爐中央的岩漿忽然隆起——一條全身燃著火的地龍探出頭來，牠每呼吸一次，整座熔爐就跟著跳一下。') },
+  boss_q6: { boss: 'emberwyrm', cond: (x) => !x.boss('emberwyrm'), make: bossEvent('emberwyrm', '熔爐中央的岩漿忽然隆了起來，一條全身燃著火的地龍探出頭來。牠每呼吸一次，整座熔爐就跟著跳一下。') },
   boss_g7: { boss: 'ferrylord', cond: (x) => !x.boss('ferrylord'), make: bossEvent('ferrylord', '渡船無聲無息地靠了岸。船尾站著一個撐篙的影子，青燈照不到它的臉。「客官，要過河嗎？」') },
   boss_f6: { boss: 'frostfox', cond: (x) => !x.boss('frostfox'), make: bossEvent('frostfox', '雪停了。林子深處走出一隻雪白的狐狸，九條尾巴在身後展開，每一條尾巴尖上都站著一個一模一樣的她。') },
   boss_y4: { boss: 'tianshu', cond: (x) => !x.boss('tianshu'), make: bossEvent('tianshu', '所有的齒輪同時停了一拍。機巢正中央，一座由千萬個機關拼成的巨人慢慢站了起來，胸口的齒輪亮起青光。') },
-  boss_j4: { boss: 'skyblade', cond: (x) => !x.boss('skyblade'), make: bossEvent('skyblade', '浮在空中的斷劍一齊轉了過來，指向你們。劍光聚成一道人影——它沒有臉，只有一身縱橫交錯的劍意。') },
-  boss_x4: { boss: 'meteorhound', cond: (x) => !x.boss('meteorhound'), make: bossEvent('meteorhound', '斷岸邊趴著一隻比房子還大的黑犬，嘴裡叼著一顆還在燃燒的流星。牠看見你們，把流星吞了下去——天上又掉下一顆。') },
-  boss_h4: { boss: 'wargeneral', cond: (x) => !x.boss('wargeneral'), make: bossEvent('wargeneral', '破鼓越擂越響。陰兵的陣勢裂開一條路，一員披著殘甲的鬼將策馬而出，斷戟一指：「來將通名！」') },
+  boss_j4: { boss: 'skyblade', cond: (x) => !x.boss('skyblade'), make: bossEvent('skyblade', '浮在空中的斷劍一齊轉了過來，指向你們。劍光聚成了一個人影。它沒有臉，全身只有縱橫交錯的劍意。') },
+  boss_x4: { boss: 'meteorhound', cond: (x) => !x.boss('meteorhound'), make: bossEvent('meteorhound', '斷岸邊趴著一隻比房子還大的黑犬，嘴裡叼著一顆還在燃燒的流星。牠看見你們，就把流星吞了下去，天上馬上又掉下來一顆。') },
+  boss_h4: { boss: 'wargeneral', cond: (x) => !x.boss('wargeneral'), make: bossEvent('wargeneral', '破鼓越敲越響。陰兵的陣勢讓開了一條路，一個披著破損鎧甲的鬼將騎著馬走了出來，用斷戟指著你們：「來將通名！」') },
   boss_w4: { boss: 'luanbird', cond: (x) => !x.boss('luanbird'), make: bossEvent('luanbird', '瑤闕的屋頂上，一隻渾身燃著霞火的鸞鳥展開翅膀，天空瞬間從白天變成黃昏，又從黃昏變成白天。') },
-  boss_gx4: { boss: 'deepwhale', cond: (x) => !x.boss('deepwhale'), make: bossEvent('deepwhale', '那隻巨大的眼睛又眨了一下。這一次，你們看清楚了——那是一頭古鯨，牠只要翻個身，整片海都要跟著倒過來。') },
+  boss_gx4: { boss: 'deepwhale', cond: (x) => !x.boss('deepwhale'), make: bossEvent('deepwhale', '那隻巨大的眼睛又眨了一下。這一次你們看清楚了，那是一頭古鯨。牠只要翻個身，整片海都要跟著倒過來。') },
   boss_jy4: { boss: 'wuxiang', cond: (x) => !x.boss('wuxiang'), make: bossEvent('wuxiang', '白茫茫的地上站著一個人，沒有臉，沒有影子。它朝你走過來，每走一步，就更像你一點。') },
-  boss_yq3: { boss: 'bellsoul', cond: (x) => !x.boss('bellsoul'), make: bossEvent('bellsoul', '鐘自己晃了一下，發出一聲很低很低的嗡鳴。鐘裡飄出一個金色的影子，手裡握著撞鐘的木杵：「又到開張的時候了。」') },
+  boss_yq3: { boss: 'bellsoul', cond: (x) => !x.boss('bellsoul'), make: bossEvent('bellsoul', '雷雲裡亮起兩隻眼睛。一頭渾身纏著閃電的雷獸從樓閣頂上站起來，抖了抖鬃毛，整座天闕的柱子都跟著響。牠低頭看著你們，像在看闖進窩裡的蟲子。') },
   yq_steps: { once: true, make: (x) => ({
-    title: '刻著客棧名字的台階', text: '台階上刻著的客棧名字，你一個也沒聽過。可是走著走著，你看見了一級很新的台階，上面刻著：「雲來客棧」，後面還空著好多格。',
+    title: '沒有人點的燈', text: '台階上每一級都放著一盞燈，沒有一盞是亮的。你看見有一級的燈倒了，燈罩滾到了一邊。台階倒是很乾淨，像是有人掃過。',
     choices: [
-      { text: '在空格上刻下今天的日子', fn: () => { x.exp(120); x.rep(60); return '你用小刀在石頭上刻下今天的日子。石頭硬得要命，刻完手都麻了，字倒是亮了起來。（經驗 +120、名聲 +60）'; } },
-      { text: '數一數前面刻了幾格', fn: () => { x.money(500); x.stamina(15); return '你數到第一百二十七格就放棄了。台階縫裡卡著一袋不知道誰留下的錢。（500 文、體力 +15）'; } },
+      { text: '把燈扶好，點起來試試', fn: () => { x.exp(120); x.rep(60); return '你把燈扶正，添了一點自己帶的燈油。火苗晃了兩下才站穩，把這一段台階都照亮了。（經驗 +120、名聲 +60）'; } },
+      { text: '數一數這一段有幾盞燈', fn: () => { x.money(500); x.stamina(15); return '你數到第一百二十七盞便靠在石階上歇了口氣，順道養足了精神，起身時還發現一盞燈座底下壓著一袋不知誰留下的碎銀。（500 文、體力 +15）'; } },
     ] }) },
   yq_ledger: { once: true, make: (x) => ({
-    title: '天上的帳簿', text: '樓閣裡堆滿了帳簿，每一本封面上都寫著一間客棧的名字。最上面那本，是「雲來客棧」——翻開來，每一輪的流水帳都在上面，連你哪天多送了一碗湯都記得清清楚楚。',
+    title: '沒下完的棋', text: '雷閣裡的桌上擺著一盤沒下完的棋，兩邊的棋盒都還開著。柱子上的閃電一閃，棋子就跟著亮一下。看起來輪到黑子了。',
     choices: [
-      { text: '翻到最新的一頁', fn: () => { x.exp(150); if (typeof Soul !== 'undefined') Soul.give(20); return '最新的一頁還是空白的，只在最上面寫著一行字：「這一輪，由掌櫃自己寫。」（經驗 +150、魄 +20）'; } },
-      { text: '讓懂帳的人看看（口才 ≥ 700）', req: () => x.attr('charm') >= 70, reqText: '需要口才 ≥ 700 的人同行', fn: () => { x.money(2000); x.rep(80); return '「這筆帳，天上算錯了！」帳房先生模樣的雲靈慌慌張張地補了一筆錢給你們。（2000 文、名聲 +80）'; } },
+      { text: '替黑子下一步', fn: () => { x.exp(150); if (typeof Soul !== 'undefined') Soul.give(20); return '你放下一顆黑子。等了很久，對面當然沒有人回你，可是你把這盤棋的走法看懂了一些。（經驗 +150、魄 +20）'; } },
+      { text: '跟躲在桌下的雲靈搭話（口才 ≥ 700）', req: () => x.attr('charm') >= 70, reqText: '需要口才 ≥ 700 的人同行', fn: () => { x.money(2000); x.rep(80); return '桌下躲著一個雲靈，說牠一直替主人看著這盤棋。你誇牠看得好，牠高興得把主人留下的賞錢分給了你們。（2000 文、名聲 +80）'; } },
     ] }) },
   deep_echo: { floors: ['q6', 'g7', 'f6', 'y4', 'j4', 'x4', 'h4', 'w4', 'gx4', 'jy4'], weight: 6, make: (x) => ({
-    title: '深層的回聲', text: '這麼深的地方，竟然聽得見客棧的聲音——碗筷相碰、有人在喊「小二，上菜！」。回頭一看，什麼也沒有。',
+    title: '深層的回聲', text: '在這麼深的地方，竟然聽得見客棧的聲音。有碗筷相碰的聲音，還有人在喊「小二，上菜！」。可是回頭一看，什麼也沒有。',
     choices: [
       { text: '循著聲音走一段', fn: () => { x.stamina(25); x.exp(60); return '聲音停了。不知道為什麼，大家都覺得肚子沒那麼餓了。（體力 +25、經驗 +60）'; } },
-      { text: '不理它，繼續往前', fn: () => { const t = x.treasure(); return `你們繞開了那片聲音，在岩縫裡找到了${t}。`; } },
+      { text: '不理它，繼續往前', fn: () => { const t = x.treasure(); return `你們繞開了傳出聲音的地方，在岩縫裡找到了${t}。`; } },
     ] }) },
   yq_wind: { floors: ['yq1', 'yq2', 'yq3'], weight: 6, make: (x) => ({
-    title: '雲上的風', text: '一陣風從雲海底下吹上來，帶著人間的味道——炊煙、桂花、剛出爐的包子。',
+    title: '雲上的風', text: '一陣風從雲海底下吹上來，帶著人間的味道，有炊煙、桂花，還有剛出爐的包子。',
     choices: [
-      { text: '深深吸一口', fn: () => { x.stamina(30); return '人間的味道。原來從這麼高的地方，也聞得到。（體力 +30）'; } },
-      { text: '順著風往下看', fn: () => { x.aff(4); x.exp(80); return '雲縫裡，桃溪鎮小小的，雲來客棧的燈籠還亮著。大家搶著指哪一盞是自家的。（同行夥伴好感 +4、經驗 +80）'; } },
+      { text: '深深吸一口', fn: () => { x.stamina(30); return '這是人間的味道。原來在這麼高的地方也聞得到。（體力 +30）'; } },
+      { text: '順著風往下看', fn: () => { x.aff(4); x.exp(80); return '從雲縫看下去，桃溪鎮變得小小的，雲來客棧的燈籠還亮著。大家搶著指哪一盞是自家的。（同行夥伴好感 +4、經驗 +80）'; } },
     ] }) },
 });
 
@@ -329,7 +329,7 @@ Object.assign(BESTIARY_INFO, {
   cloudspirit: '雲海裡長出來的小精怪，摸起來軟軟涼涼的。牠們最喜歡跟著有炊煙的地方飄。',
   thunderroc: '在雷雲裡築巢的大鵬，羽毛一抖就是一道閃電。據說牠們的蛋，蒸起來比雲還鬆軟。',
   skyguard: '守著天闕大門的石像，盔甲上的金漆是天上的陽光一層層曬出來的。它們不讓還沒準備好的人上樓。',
-  chimepuppet: '用鐘的碎片拼成的傀儡，走路的時候會發出叮叮噹噹的聲音。它們一直在等那口鐘再響一次。',
+  chimepuppet: '仙人留下來掃地、擦窗的傀儡，身上掛滿了小鈴鐺，走路的時候叮叮噹噹地響。仙人搬走以後，它們還是照著從前的時辰，在空樓裡走來走去。',
   emberwyrm: '盤在地心熔爐裡的地龍。後山礦坑所有的火，都是從牠的心跳裡流出來的。',
   ferrylord: '黃泉渡口的擺渡人，渡了幾千年的亡魂，自己卻始終過不了河。',
   frostfox: '青丘雪境的狐后，傳說她的九條尾巴是九場沒有融化的雪。',
@@ -340,7 +340,7 @@ Object.assign(BESTIARY_INFO, {
   luanbird: '九霄瑤闕的鸞鳥，每一千年浴火一次。牠飛過的地方，天空會在白天與黃昏之間來回。',
   deepwhale: '沉在歸墟最底下的古鯨。傳說海眼不是一個洞，是牠張開的嘴。',
   wuxiang: '鏡淵最深處那面鏡子的主人。它沒有自己的臉，只能借看著它的人的臉。',
-  bellsoul: '雲海天闕那口大鐘的鐘靈。每一輪重新開張的時候，都是它撞響了鐘——它以為，這樣大家就能一直重來，不必說再見。',
+  bellsoul: '仙人搬走時留下來看家的雷獸，背上背著一圈雷鼓。仙人走了很多年，牠還守在雷閣裡，把整座天闕當成自己的窩，誰也不讓上樓，也不讓下樓。',
 });
 Object.assign(MONSTER_TALK, {
   emberwyrm: { enc: ['……誰在敲我的心？'], start: ['熔爐……不能冷掉。'], hurt: ['好燙……不，燙的是你們。'], low: ['火要熄了嗎……'], charge: ['噴發——！'], die: ['地底下……好安靜。'] },
@@ -372,7 +372,7 @@ Object.assign(BOSS_LOOT, {
 });
 
 // ---------------- 傳聞與解鎖條件 ----------------
-MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，闕頂掛著一口鐘——鐘響一次，天下的客棧就重新開張一次。他說，你們家的客棧，已經聽過好幾次鐘聲了。想上去，得先打倒幾隻各地祕境最深處的頭目。' };
+MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，以前住過仙人。他在山頂過夜的時候，聽見雲上打了一整夜的雷，雷聲停下來的空檔，還有人在很輕地敲鐘報更。想上去，得先打倒幾隻各地祕境最深處的頭目。' };
 SECRETS.area.yunque = { rumor: 'r_yunque', c3: true, conds: [
   { get text() { return `打倒三隻深層頭目（目前 ${typeof G !== 'undefined' && G ? Heaven.deepBeaten() : 0}/3）`; }, ok: () => Heaven.deepBeaten() >= 3 },
   { text: '名聲 4000', ok: () => G.rep >= 4000 },

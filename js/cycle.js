@@ -282,21 +282,21 @@ const Cycle = {
       if (q.id === 'l_xiefu' || q.id === 'l_lubu') q.ng = true;
       if (/^h_/.test(q.id)) { q.ng = true; q.heart = true; }
     }
-    for (const id of ['h_yan_start', 'h_yao_start']) {
-      const ev = STORY_DAYS.find(e => e.id === id); if (!ev) continue;
-      const c0 = ev.cond; ev.cond = () => Cycle.ng() && c0();
+    for (const [evId, cid] of [['h_yan_start', 'yan'], ['h_yao_start', 'yaoguang']]) {
+      const ev = STORY_DAYS.find(e => e.id === evId); if (!ev) continue;
+      const c0 = ev.cond; ev.cond = () => Cycle.met(cid) && c0();
     }
-    // 一周目：傳說夥伴不能成為戀人（燕無歸拜師、瑤光成為知己）
+    // 首次取得的周目：燕無歸與瑤光只能成為師徒／知己，下周目重逢起才能成為戀人
     if (typeof Hearts !== 'undefined') {
       const gate0 = Hearts.gate;
-      Hearts.gate = function (id) { if (!Cycle.ng() && C1_LEGENDS.includes(id)) return null; return gate0.call(this, id); };
+      Hearts.gate = function (id) { if (C1_LEGENDS.includes(id) && !Cycle.met(id)) return null; return gate0.call(this, id); };
     }
     const he0 = Story.heartEvent;
     Story.heartEvent = function (id) {
-      if (Cycle.ng() || !C1_LEGENDS.includes(id)) return he0.call(Story, id);
-      const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（傳說夥伴在一周目不能成為戀人。二周目完成「${id === 'yan' ? '茶約' : '星願'}」，就能聽到${nm}真正想說的話。）`];
+      if (!C1_LEGENDS.includes(id) || Cycle.met(id)) return he0.call(Story, id);
+      const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（初遇此輪，與${nm}尚無結為戀人之機。待下周目重逢並完成「${id === 'yan' ? '茶約' : '星願'}」，便能聽見${nm}藏在心底的話。）`];
       if (id === 'yan') return { lines: [...R.family.map(l => [...l]), tail], after: () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); }, note: `${R.famTag || '師徒'}【${nm}】` };
-      return { lines: [['yaoguang', '少掌櫃，天上的姊姊們說，這一世，墜下來的星星還不能說「喜歡」。'], ['yaoguang', '所以……我們當最好的朋友，好不好？等下一次，我一定會先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
+      return { lines: [['yaoguang', '{P}，天上的姊姊們說，這一世，墜下來的星星還不能說「喜歡」。'], ['yaoguang', '所以……我們當最好的朋友，好不好？等下一次，我一定會先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
         after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${nm}】` };
     };
   },
@@ -307,7 +307,7 @@ const Cycle = {
 // ============================================================
 const BOSS_IDS = ['lavagolem', 'zombieking', 'blackfox', 'colossus', 'swordsoul', 'skywolf', 'halberdsoul', 'xiadragon', 'yandemon'];
 const SIDE_FULL = {
-  s1: () => G.dungeon.flags.qingChoice === 'stay' && Story.bonds('qing') >= 2,
+  s1: () => G.dungeon.flags.qingChoice === 'stay' && (Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))),
   s4: () => !!G.companions.aishan,
   s5: () => !!(G.dungeon.flags.moExamDone || G.dungeon.flags.moExam === 'stay'),
 };
@@ -488,13 +488,14 @@ STORY_DAYS.push(
   { id: 'relic_intro', cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
     lines: () => [
       ['narr', '夜裡，你把那件奇物擺在櫃檯上端詳。它冰冰涼涼的，摸久了，耳邊好像響起昨天的聲音。'],
-      ['narr', '叔父留下的帳本最後一頁寫著：「世上有幾樣寶物，能讓人回到過去的某個早上。用了，就別再後悔。」'],
+      ['narr', '叔父留下的帳本最後一頁寫著：「這世上有幾樣寶物，能讓人回到過去的某一個早上。可是用過之後，就不要再後悔了。」'],
       ['narr', '（後悔寶物：在「劇情」分頁的經營手札裡使用，可以回到之前的某一天。）'],
     ] },
   { id: 'ng_intro', day: 0, cond: () => Cycle.ng(),
     lines: () => [
       ['narr', '推開客棧大門，一股說不上來的熟悉感湧了上來。'],
-      ['player', '（……這一幕好像在哪裡見過。低頭一看，錢袋還是沉甸甸的。）'],
+      ['narr', '你低頭一看，腰間的錢袋還是沉甸甸的。'],
+      ['player', '（……奇怪，這一幕我好像在哪裡見過。）'],
       ['narr', `（第 ${Cycle.n()} 周目。上一輪的本事和家當都帶過來了，任務從頭來過。）`],
     ] },
 );

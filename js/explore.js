@@ -142,7 +142,7 @@ const Explore = {
     r.fi = fi; r.nodes = back ? back.nodes : 0; r.searched = back ? back.searched : 0; r.deepest = Math.max(r.deepest, fi + 1);
     Explore.fade = 1; Explore.parts = [];
     if (back) Explore.log(`—— 回到第 ${fi + 1} 層・${f.name} ——`, 'floor');
-    else { Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor'); Explore.log(f.desc); }
+    else { Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor'); Explore.log(f.desc); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
     const reach = G.dungeon.reach[r.areaId] || 0;
     if (!r.area.town && fi + 1 > reach) {
       G.dungeon.reach[r.areaId] = fi + 1;

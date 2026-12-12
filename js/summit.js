@@ -2,7 +2,7 @@
 //  v22：三周目的新高度
 //  ・等級上限：一、二周目 99；三周目起 110（state.js 的 State.maxLv）。99 以後每一級要的經驗多好幾倍（突破瓶頸）
 //  ・深層與雲海天闕的小怪跟著變強，三周目的頭目也稍微調高等級（隊伍能練到 110 了）
-//  ・三周目的新奇材四種、新菜八道：六道研發、一道打倒無始鐘靈、一道顧曲入住時教你
+//  ・三周目的新奇材四種、新菜八道：六道研發、一道打倒雷閣舊主（敵人 id bellsoul）、一道顧曲入住時教你
 //  （載入順序：… → stage → achieve → summit → bgm → ui → main）
 // ============================================================
 
@@ -50,7 +50,7 @@ const C3_ING_SRC = {
   dixinsalt: '深層・地心熔爐、萬骨古陣；燼心地龍',
   starroot: '深層・天河斷岸、九霄瑤闕；隕星天狗',
   cloudear: '深層・千狐雪境；雲海天闕・雲階千級；天闕守衛',
-  thunderegg: '雲海天闕・九霄雷閣、無始鐘樓；雷翼鵬',
+  thunderegg: '雲海天闕・九霄雷閣、望更樓；雷翼鵬',
 };
 (function () {
   const add = (floor, list) => { if (floor && floor.loot && !floor._v22i) { floor.loot.unshift(...list); floor._v22i = true; } };
@@ -97,7 +97,7 @@ const C3_RECIPES = [
   R('starearstir',    '星藕炒雲耳',   '仙膳', '炒菜', { starroot: 1, cloudear: 1 }, 400, 20, ['清', '鮮', '補'], 5, '#e0e8f8'),
   R('thunderrice',    '火鹽鳳卵飯',   '仙膳', '飯麵', { dixinsalt: 1, thunderegg: 1, rice: 1 }, 420, 30, ['香', '鮮', '補'], 5, '#ffc860'),
   // 頭目、夥伴
-  R('wushifeast',     '無始宴',       '仙膳', '蒸燉', { dixinsalt: 1, starroot: 1, cloudear: 1, thunderegg: 1 }, 1000, 90, ['鮮', '香', '補', '醇'], 5, '#ffe8b0'),
+  R('wushifeast',     '九霄雷宴',       '仙膳', '蒸燉', { dixinsalt: 1, starroot: 1, cloudear: 1, thunderegg: 1 }, 1000, 90, ['鮮', '香', '補', '醇'], 5, '#ffe8b0'),
   R('nichangsoup',    '霓裳羽衣羹',   '仙膳', '湯羹', { cloudear: 1, starroot: 1, moondew: 1, xiapeach: 1 }, 820, 60, ['甜', '清', '補'], 5, '#ffd0f0'),
 ];
 C3_RECIPES.forEach(r => { if (!RECIPE[r.id]) { RECIPES.push(r); RECIPE[r.id] = r; } });
@@ -105,7 +105,7 @@ SRC_KIND.summit = { icon: '☁️', name: '奇材研發（三周目）' };
 if (!SRC_ORDER.includes('summit')) SRC_ORDER.push('summit');
 RECIPE_SRC_LIST.summit = ['emberlamb', 'starrootcake', 'cloudearsoup', 'thundercustard', 'starearstir', 'thunderrice'];
 Object.assign(STORY_SRC, {
-  wushifeast: '三周目・雲海天闕：打倒無始鐘樓的無始鐘靈',
+  wushifeast: '三周目・雲海天闕：打倒望更樓的雷閣舊主',
   nichangsoup: '三周目：九霄樂師顧曲加入時，照著他在天上彈過的曲子教你做',
 });
 Object.assign(RECIPE_DIFF, { starrootcake: 4, cloudearsoup: 4, emberlamb: 4, thundercustard: 5, starearstir: 5, thunderrice: 5, wushifeast: 5, nichangsoup: 5 });
@@ -121,7 +121,7 @@ Object.assign(RECIPE_DIFF, { starrootcake: 4, cloudearsoup: 4, emberlamb: 4, thu
 })();
 Cookbook.build();
 
-// 打倒無始鐘靈：學會「無始宴」
+// 打倒雷閣舊主（bellsoul）：學會「九霄雷宴」
 (function () {
   const B = ENEMIES.bellsoul;
   if (!B || !B.reward) return;
@@ -130,11 +130,11 @@ Cookbook.build();
     const out = r0.apply(this, arguments);
     if (typeof G !== 'undefined' && G && !G.recipes.wushifeast) {
       State.learn('wushifeast');
-      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '鐘樓的灶台上留著一張泛黃的單子，寫著四樣只有雲上才找得到的東西——學會了「無始宴」！');
+      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '雷閣角落的櫃子裡留著一張泛黃的菜單，是仙人搬走時忘了帶走的，上面寫著四樣只有雲上才找得到的東西——學會了「九霄雷宴」！');
     }
     return out;
   };
-  if (typeof BOSS_LOOT !== 'undefined' && BOSS_LOOT.bellsoul) { const l0 = BOSS_LOOT.bellsoul; BOSS_LOOT.bellsoul = () => { const a = l0(); a.splice(Math.max(0, a.length - 1), 0, '菜譜「無始宴」'); return a; }; }
+  if (typeof BOSS_LOOT !== 'undefined' && BOSS_LOOT.bellsoul) { const l0 = BOSS_LOOT.bellsoul; BOSS_LOOT.bellsoul = () => { const a = l0(); a.splice(Math.max(0, a.length - 1), 0, '菜譜「九霄雷宴」'); return a; }; }
 })();
 // 顧曲加入：學會「霓裳羽衣羹」
 (function () {

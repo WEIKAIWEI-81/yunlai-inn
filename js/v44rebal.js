@@ -233,11 +233,11 @@
       p_feast:     { name: '百味歸一', kind: 'active', lv: 110, role: '戰鬥', self: true, src: '升級', type: 'mag', cost: 8, vfx: 'wokfire',
         get mul() { return P44.feastMul(); },
         get desc() { return `把學來的本事融成一招：術法 ×1.5，每學會一招夥伴親傳的技能再 +0.03（現在 ×${P44.feastMul().toFixed(2)}）`; } },
-      // 主線「雲來舊事」讀到祖師手札
+      // 主線「雲來舊事」讀到雲來子的手札
       p_plaque:    { name: '客似雲來', kind: 'passive', lv: 1, role: '掌櫃', self: true, src: '主線',
         req: () => P44.latch('pskPlaque', () => typeof Story !== 'undefined' && !!Story.f('sgCellar')), reqText: '主線「雲來舊事」途中',
         biz: { job: 'desk', attr: { charm: 4 } }, bizExp: { all: 0.08 },
-        desc: '祖師手札裡寫的待客之道：站櫃檯時口才 +40；全店經營經驗 +8%' },
+        desc: '雲來子手札裡寫的待客之道：站櫃檯時口才 +40；全店經營經驗 +8%' },
       // 探索：狐林溪谷遇見隱士
       p_grill:     { name: '溪谷烤魚', kind: 'active', lv: 1, role: '特殊', self: true, src: '探索', type: 'heal', one: true, base: 26, k: 'cook', mul: 0.4, cost: 6, vfx: 'soup',
         req: () => P44.latch('pskGrill', () => !!(G.dungeon && G.dungeon.flags && G.dungeon.flags.ev_f_hermit)), reqText: '探索時遇見一位會烤魚的老人',

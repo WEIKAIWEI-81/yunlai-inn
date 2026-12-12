@@ -201,7 +201,7 @@ const AreaMemo = {
     if (d0) UI.dialog = function (lines, cb) {
       UI.dialog = d0;
       const res = self.result;
-      if (res && res.pity && Array.isArray(lines)) lines.push(['narr', `${self.ch.name}臨走前把一張方子壓在碗底：「下回練好了再比。」——學會了菜譜「${res.pity}」。`]);
+      if (res && res.pity && Array.isArray(lines)) lines.push(['narr', `${self.ch.name}臨走之前把一張方子壓在碗底，說：「等你們練好了，下回再比。」學會了菜譜「${res.pity}」。`]);
       return d0.call(UI, lines, cb);
     };
     try { return f0.apply(this, arguments); } finally { if (d0 && UI.dialog !== d0) UI.dialog = d0; }

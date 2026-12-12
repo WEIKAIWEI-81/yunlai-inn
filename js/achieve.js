@@ -76,9 +76,9 @@ const NEW_ENDINGS_21 = [
   { at: 'bell', e: { id: 'collect2', cat: 'special', name: '萬象歸一', icon: '📜', desc: '萬象之卷一頁不缺——連天上的事都記下來了。',
     hint: '完成「百味圓滿」之後打開的萬象之卷，全部收齊（三周目起）',
     cond: () => Collect2.done(),
-    lines: () => [['narr', '臘月最後一夜，櫃檯上並排放著兩本冊子。一本翻得卷了邊，一本還很新，封面上寫著「萬象」。'],
+    lines: () => [['narr', '十二月初十的雪夜，櫃檯上並排放著兩本冊子。一本翻得卷了邊，一本還很新，封面上寫著「萬象」。'],
       ['uncle', '{P}，一本記人間，一本記天上……雲家祖宗十八代，也沒人記過這麼多東西。'],
-      ['narr', '十座祕境的最深處、雲海上的鐘樓、從天上走下來的守鐘人……每一頁都寫得滿滿的，最後一頁，畫著一間亮著燈的客棧。'],
+      ['narr', '冊子裡記著十座祕境的最深處、雲海上的空城，還有從天上走下來的更夫。每一頁都寫得滿滿的，最後一頁則畫著一間亮著燈的客棧。'],
       ['uncle', '冊子記完了。可是客棧的帳，明天還要接著記。'], ['player', '那就再開一本吧。'],
       ['narr', '那一夜，叔父把兩本冊子從頭翻到尾，邊翻邊念「這個我聽過」，一直念到天亮。']] } },
   { at: 'bell', e: { id: 'hidden', cat: 'special', name: '群魔盡伏', icon: '👹', desc: '藏在最深處的頭目，一隻不剩。',
@@ -93,11 +93,12 @@ const NEW_ENDINGS_21 = [
     cond: () => { const C = Cycle.carry(); return !!(G.partner && C && C.prevPartner === G.partner); },
     lines: (r) => {
       const pid = (r && r.pid) || (typeof G !== 'undefined' && G && G.partner) || 'lian';
-      return [['narr', '除夕夜，大家都去前廳守歲了。後院只剩下你們兩個人，和一盞快燒完的燈。'],
-        [pid, '……好奇怪。我總覺得，好像在哪裡也跟你這樣過了一個除夕。'], ['player', '也許是上一輪吧。'],
+      return [['narr', '十二月初十的雪夜，大家都在前廳圍爐歡笑。後院只剩下你們兩個人，和一盞快燒完的燈。'],
+        [pid, '……好奇怪。我總覺得，好像在哪裡也跟你這樣過了一個雪夜。'], ['player', '也許是上一輪吧。'],
         [pid, '上一輪？……那上一輪的我，也是這樣喜歡你嗎？'], ['player', '嗯。一模一樣。'],
         [pid, '那下一輪，也要先找到我喔。不管重來幾次。'],
-        ['narr', '燈芯「噗」的一聲滅了。天邊已經亮了。']];
+        ['player', '好。到時候就算認不出我也沒關係，我認得出來。'],
+        ['narr', '燈芯「噗」的一聲滅了。遠處彷彿傳來極輕的一聲沙漏翻轉，雪又靜靜落了下來。']];
     } } },
 ];
 for (const { at, e } of NEW_ENDINGS_21) {
@@ -139,7 +140,7 @@ const ACHVS = [
     test: () => Collect2.done() || !!Endings.got('collect2') },
   { id: 'hidden', icon: '👹', name: '群魔盡伏', desc: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座深層、雲海天闕）`,
     test: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]) },
-  { id: 'bell', icon: '🔔', name: '鐘停之後', desc: '三周目：打倒雲海天闕的無始鐘靈',
+  { id: 'bell', icon: '⚡', name: '雷息之後', desc: '三周目：打倒雲海天闕的雷閣舊主',
     test: () => !!G.dungeon.bosses.bellsoul },
   { id: 'zhongwan', icon: '🎐', name: '守鐘人下凡', desc: '三周目：請到傳說夥伴鍾晚',
     test: () => !!G.companions.zhongwan },

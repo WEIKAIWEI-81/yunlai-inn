@@ -6,7 +6,7 @@ const SOUL = {
   name: '魄',
   max: 5,
   cost: [0, 10, 20, 40, 80],              // cost[L]：從 Lv L 升到 L+1 要幾個魄（全滿共 150）
-  drop: { normal: [1, 2], add: 0.5, elite: [4, 7], boss: [15, 25], ng: 1.25, c3: 1.5 },
+  drop: { normal: [1, 2], add: 0.5, elite: [4, 7], boss: [15, 25], ng: 1.25, c3: 1.5, mul: 1.2 },   // v52：打怪拿到的魄整體 ×1.2
   act: 0.08,     // 主動攻擊：每級倍率 +8%（Lv5 ×1.32）
   heal: 0.12,    // 回復：每級 +12%
   pas: 0.15,     // 被動：每級效果 +15%（Lv5 ×1.6）
@@ -117,6 +117,10 @@ const Soul = {
     const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
     const c3 = !!(r.area && (r.area.c3 || (r.area.floors && r.area.floors[r.fi] && r.area.floors[r.fi].c3)));
     n = Math.round(n * (ng ? SOUL.drop.ng : 1) * (c3 ? SOUL.drop.c3 : 1));
+    // v52：再乘上 mul；小數的部分照機率多給一個，平均下來剛好是原本的 1.2 倍（一般妖物只掉 1～2 個，直接四捨五入會看不出差別）
+    const x = n * (SOUL.drop.mul || 1);
+    n = Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0);
+    if (!n) return 0;
     Soul.give(n);
     r.gain.po = (r.gain.po || 0) + n;
     return n;
