@@ -2,7 +2,7 @@
 //  雲來客棧 — v14／v15 二周目：繼承、二周目限定內容、收集冊、後悔寶物
 //  （載入順序：… → cookbook → cycle → errands → abyss → ui → main）
 // ============================================================
-// v15：一周目能請到兩位傳說夥伴（燕無歸、瑤光），但傳說夥伴在一周目不能成為戀人；
+// v15：一周目能請到兩位傳說夥伴（劍無歸、瑤光），但傳說夥伴在一周目不能成為戀人；
 //      謝夫、呂布的傳聞要到二周目才聽得到，「茶約」「星願」兩條戀愛任務也是二周目限定。
 //      二周目還有兩座新祕境（歸墟海眼、鏡淵）、兩位新夥伴、十二道新菜（見 abyss.js）。
 // 結局時記下「通關紀錄」，回到標題可以開始二周目：技能、等級與能力、食材、銀兩、傳聞、菜譜、道具全部自動繼承，
@@ -286,7 +286,7 @@ const Cycle = {
       const ev = STORY_DAYS.find(e => e.id === evId); if (!ev) continue;
       const c0 = ev.cond; ev.cond = () => Cycle.met(cid) && c0();
     }
-    // 首次取得的周目：燕無歸與瑤光只能成為師徒／知己，下周目重逢起才能成為戀人
+    // 首次取得的周目：劍無歸與瑤光只能成為師徒／知己，下周目重逢起才能成為戀人
     if (typeof Hearts !== 'undefined') {
       const gate0 = Hearts.gate;
       Hearts.gate = function (id) { if (C1_LEGENDS.includes(id) && !Cycle.met(id)) return null; return gate0.call(this, id); };

@@ -548,7 +548,7 @@ const Explore = {
       Explore.mon(b.id, 'evade');
       return -1;
     }
-    const def = b.broken || o.broken || o.pierce ? 0 : b.def;   // v16：pierce 只無視防禦值，不破甲
+    const def = b.broken || o.broken || o.pierce ? 0 : b.def * (typeof Res65 !== 'undefined' ? Res65.defK(b) : 1);   // v16：pierce 只無視防禦值，不破甲｜v65：弱化時防禦下降
     let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
     const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
     if (!b.broken && !o.broken && b.mech === 'armor' && !o.mag) dmg *= brk ? 0.65 : 0.3;   // 熔岩甲殼：物理傷害 -70%
@@ -693,6 +693,7 @@ const Explore = {
         const wn = wall.length ? `${wall.join('、')}身上的鏡壁把招式彈開了` : '';
         if (!parts.length) Explore.log(`${name}使出「${s.name}」，可是${wn}，這一招沒有打中任何人。`, 'dim');
         else Explore.log(`${name}使出「${s.name}」！${adds.length ? `${wall.length ? '' : '所有敵人都被打中，'}${parts.join('、')}` : conv > 1 ? `劍氣全落在同一個敵人身上，造成 ${parts[0]}` : `造成 ${parts[0]}`} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}${wn ? `；${wn}` : ''}！`, 'skill');
+        if (typeof Res65 !== 'undefined' && parts.length) Res65.afterSkill(s, [...adds.filter((a) => a.hp > 0 && !wall.includes(a.name)), ...(dmg != null && dmg >= 0 && b.hp > 0 ? [b] : [])], id);   // v65：中毒、弱化
         for (const a of adds) if (a.hp <= 0) { Explore.addDown(a); info.ko = true; }
         if (b.hp <= 0) info.ko = true;
         return info;
@@ -703,8 +704,12 @@ const Explore = {
       if (tg !== b) {
         const dmg = Explore.hitAdd(tg, base * mul * (crit ? 1.6 : 1), crit, id, { broken: !!s.broken || !!s.pierce });
         let note = Explore.shatter(tg, s);
-        if (s.stun && tg.hp > 0) { tg.stun = true; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
+        if (s.stun && tg.hp > 0) {
+          if (typeof Res65 !== 'undefined' && !Res65.stunOk(tg)) note = `，但${tg.name}沒被定住`;   // v65：抗定
+          else { tg.stun = true; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
+        }
         Explore.log(`${name}對${tg.name}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}！`, 'skill');
+        if (typeof Res65 !== 'undefined' && tg.hp > 0) Res65.afterSkill(s, [tg], id);   // v65：中毒、弱化
         if (tg.hp <= 0) { Explore.addDown(tg); info.ko = true; }
         return info;
       }
@@ -717,7 +722,7 @@ const Explore = {
       if (s.stun) {
         b.stunTried = true;
         if (Explore.stunImmune(b)) note += `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
-        else if (!b.boss || Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1)) { b.stun = true; if (b.boss) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }
+        else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (b.boss) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
         else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
       }
       if (s.interrupt && b.boss && b.charging && b.hp > 0) {   // v44：打斷蓄力
@@ -728,6 +733,7 @@ const Explore = {
       if (s.broken && !wasBroken) { b.broken = true; b.brokenAt = b.round; Explore.emit('break', {}); note += b.d.mechInfo && b.d.mechInfo.brk ? b.d.mechInfo.brk : b.mech === 'armor' ? '，熔岩甲殼被敲碎了' : b.mech === 'plate' ? '，銅甲被拆了下來' : '，敵人的防禦被擊碎了'; }
       if (holy && b.mech === 'regen') note += `，${b.name}的屍氣被壓住了`;
       Explore.log(`${name}${on ? `對${on}` : ''}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}！`, 'skill');
+      if (typeof Res65 !== 'undefined' && b.hp > 0) Res65.afterSkill(s, [b], id);   // v65：中毒、弱化
       info.ko = b.hp <= 0;
     }
     return info;
@@ -796,7 +802,8 @@ const Explore = {
       }
       { const MX = b.mech && BOSS_MECH[b.mech]; if (heavy && landed && !b.guard && r.pool > 0 && MX && MX.heavy) MX.heavy(b, r); }   // v15
     }
-    b.weak = null;
+    b.weak = undefined;   // v70：原本是 null，可是 null < 1 成立，自動戰鬥會以為頭目一直被削弱著
+    if (typeof Res65 !== 'undefined') Res65.spent(b);   // v65：弱化只到這一次出手
     return heavy;
   },
   // 舊名稱（相容）：主將＋所有小兵一起動
@@ -829,6 +836,7 @@ const Explore = {
     }
     { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.end) MX.end(b, stunned); }   // v15：新頭目特性的回合結束
     b.holy = false;
+    if (typeof Res65 !== 'undefined' && Res65.tick(b, r)) { Explore.render(); return Explore.win(); }   // v65：中毒發作（毒倒了就算贏）
     b.round++;
     if (typeof Qi !== 'undefined' && Qi.regen && Explore.qiAdd) for (const id of r.party) { const q = Qi.regen(id); if (q) Explore.qiAdd(id, q, r); }   // 飾品：每回合回氣
     for (const x of [b, ...(b.adds || [])]) if (x.shattered && x.hp > 0 && b.round === x.shattered + 1) Explore.log(`${x.name}身上的碎鏡拼了回去，鏡壁又恢復了。`, 'dim');   // v16
@@ -848,7 +856,7 @@ const Explore = {
     const late = b.boss ? Math.max(0, b.round - BOSS_LATE) * 0.1 : 0;   // 久戰狂暴
     const MX = b.mech && BOSS_MECH[b.mech];
     const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
-    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1);   // v12：被鎖住手腕｜v15：新頭目特性
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1);   // v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
     dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
@@ -1396,6 +1404,7 @@ const Explore = {
         g.fillStyle = '#1a1010'; g.fillRect(bx - 1, by - 1, bw + 2, 5);
         g.fillStyle = '#4a1a1a'; g.fillRect(bx, by, bw, 3);
         g.fillStyle = b.boss ? '#e04040' : '#e06040'; g.fillRect(bx, by, Math.round(bw * b.hp / b.hpMax), 3);
+        if (typeof Res65 !== 'undefined') Res65.draw(g, b, bx + bw + 3, by - 2);   // v65：中毒、弱化的小標記
         const wx = Math.round(bc) - 4;
         if (b.charging && Math.floor(t * 4) % 2) { g.fillStyle = '#1a1010'; g.fillRect(wx, by - 13, 9, 10); g.fillStyle = '#ff4040'; for (const ox of [wx + 1, wx + 5]) { g.fillRect(ox, by - 12, 3, 5); g.fillRect(ox, by - 6, 3, 2); } }
       }
@@ -1495,7 +1504,7 @@ const Explore = {
   },
   hitAdd(a, raw, crit, id, o = {}) {
     const T = Explore.tactic();
-    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(a.id) : 1) - (o.broken ? 0 : a.def);
+    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(a.id) : 1) - (o.broken ? 0 : a.def * (typeof Res65 !== 'undefined' ? Res65.defK(a) : 1));   // v65：弱化時防禦下降
     dmg = Math.max(1, Math.round(dmg));
     a.hp = Math.max(0, a.hp - dmg);
     a.hit = 0.25;
@@ -1542,9 +1551,10 @@ const Explore = {
   addAttack(a) {
     const r = Explore.run, b = r.battle;
     b.actor = null;
+    const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, true) : 1;   // v65：弱化只到這一次出手
     if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
     const sk = a.sk42 || null;   // v42c：小兵也有招式
-    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
+    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     Explore.emit('enemyAtk', { add: true });
     if (Explore.dodged(target, false)) { a.lunge = 0.3; if (sk && sk.res) sk.res.push({ id: target, dodge: true }); else Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，被${State.name(target)}側身閃開了！`, 'good'); return false; }
@@ -1599,6 +1609,7 @@ const Explore = {
         g.fillStyle = '#1a1010'; g.fillRect(bx - 1, by - 1, bw + 2, 4);
         g.fillStyle = '#4a1a1a'; g.fillRect(bx, by, bw, 2);
         g.fillStyle = '#e08050'; g.fillRect(bx, by, Math.round(bw * a.hp / a.hpMax), 2);
+        if (typeof Res65 !== 'undefined') Res65.draw(g, a, bx + bw + 2, by - 3);   // v65
         if (a.stun) { g.fillStyle = '#ffe060'; g.fillRect(cx - 1, by - 5, 3, 3); }
         if (Explore.target(b) === a && !Explore.headless) { g.fillStyle = '#ffe060'; g.fillRect(cx - 2, by - 5 + Math.round(Math.sin(t * 6)), 5, 2); }
       }

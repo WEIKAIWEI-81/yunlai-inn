@@ -495,7 +495,7 @@
         put(g, 2, 1, 'g'); put(g, 9, 1, 'g'); // 狐耳內側粉白毛
         break;
       case 'backsword':
-        // 燕無歸：左肩後露出一截冷冽古劍柄＋白玉劍穗！
+        // 劍無歸：左肩後露出一截冷冽古劍柄＋白玉劍穗！
         put(g, 10, 8, 'v'); put(g, 11, 7, 'B'); put(g, 10, 9, 'b'); put(g, 11, 9 + sw, 'w');
         break;
       case 'swordhilt':

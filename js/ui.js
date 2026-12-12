@@ -615,7 +615,7 @@ const UI = {
     return `<p class="hint">派夥計外出採集食材，外出期間不在客棧工作。</p>
       ${active ? `<div class="active-exp"><b>外出中：</b><ul>${active}</ul></div>` : ''}
       <div class="locs">${list}</div>
-      ${heard ? `<h3>祕境傳聞 <small>${Object.keys(G.mapRumors || {}).length}/${Object.keys(MAP_RUMORS).length}</small></h3><ul class="rumors">${heard}</ul>` : ''}
+      ${heard ? `<h3>祕境傳聞 <small>${Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && Secrets.heard(k)).length}/${Object.keys(MAP_RUMORS).filter(k => !(MAP_RUMORS[k].c3 && (typeof Heaven === 'undefined' || Heaven.n() < 3))).length}</small></h3><ul class="rumors">${heard}</ul>` : ''}
       ${items.length ? `<h3>祕境寶物</h3><div class="sec-items">${items.map(n => `<span class="ex-chip sec">${n}</span>`).join('')}</div>` : ''}`;
   },
   chooseExplorer(locId) {
@@ -847,12 +847,17 @@ const UI = {
     const lodgers = G.lodgers.map(l => {
       const T = GUEST_TYPES[l.type];
       const mk = Ops.lodgerMark(l);
-      return `<div class="lcard ${mk ? 'marked' : ''}">
+      // v67：名字和按鈕一行，其餘資料在下面分段換行（卡片窄的時候不會一兩個字一行）
+      return `<div class="lcard lc67 ${mk ? 'marked' : ''}">
         <img class="pt" src="${portraitURL(l.look, 4)}" alt="">
-        <div class="lc-main">${Ops.markName(l)}<small>${T ? T.name : ''}・${l.size} 人・${l.room + 1} 號房</small>
-          <div class="sub">家鄉菜：${UI.cuChip(l.home)}・還住 ${l.nights} 晚</div>
-          <div class="sub">心情 ${UI.bar(l.sat, 100, l.sat < 40 ? 'red' : 'green')}</div></div>
+        <div class="lc-name">${Ops.markName(l)}<small>${T ? T.name : ''}</small></div>
         <button class="btn sm ${mk && !l.talked ? 'primary' : ''}" data-act="lodgerTalk" data-id="${l.id}" ${!State.apOK() || l.talked ? 'disabled' : ''}>${l.talked ? '聊過了' : '交談'}</button>
+        <div class="lc-info">
+          <span class="lc-u">${l.size} 人・${l.room + 1} 號房・還住 ${l.nights} 晚</span>
+          <span class="lc-u">家鄉菜 ${UI.cuChip(l.home)}</span>
+          <span class="lc-u">心情 ${UI.bar(l.sat, 100, l.sat < 40 ? 'red' : 'green')}</span>
+          ${typeof Hint64 !== 'undefined' ? Hint64.html(l) : ''}
+        </div>
       </div>`;
     }).join('');
     const visitors = (G.visitors || []).filter(v => !G.companions[v.id]).map(v => {

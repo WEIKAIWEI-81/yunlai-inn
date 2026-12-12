@@ -3,7 +3,7 @@
 //   ・原本：夥伴好感到 90 就自動學會。
 //   ・現在：好感 95 的心意事件結束時，對方把這一招教給你。結果是戀人、知己、結義（師徒、道友…）都會教。
 //     當晚選了戀人，學到的直接是加強版（js/v45love.js）。
-//   ・燕無歸、瑤光：好感 95 的專屬事件裡教（成為師徒／知己的那一晚），見 js/v45pact.js。
+//   ・劍無歸、瑤光：好感 95 的專屬事件裡教（成為師徒／知己的那一晚），見 js/v45pact.js。
 //   ・蘇嵐：心意事件之後接她親手教劍的對話（v52：教的是她自創的蘇嵐劍訣；離店時只留下劍穗，不傳招）。
 //   ・舊存檔：改版前已經學會的，全部保留（記在 G.pskKeep）。
 //   （載入順序：… → v44rebal → v45love → v45teach）
@@ -12,7 +12,7 @@ const Teach45 = {
   old: {},      // 改版前的學會條件（只用來替舊存檔保留）
   how: {},      // 教的那一晚的旁白
   HOW: {        // 原本的說明不適合直接當旁白的幾位
-    yan: '燕無歸把一式劍氣傳給了你',
+    yan: '劍無歸把一式劍氣傳給了你',
     shiguang: '拾光把這些年看會的本事，一樣一樣說給你聽',
     zhongwan: '鍾晚把她報更的手法教給了你，鐘聲很輕，卻能讓人停下腳步',
   },
@@ -50,7 +50,7 @@ const Teach45 = {
       if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'skill', title: '習得新招式', name: s.name, sub: `${n}親手傳授`, desc: s.desc, who: 'player', icon: s.kind === 'active' ? '⚔' : '◆' }, fin);
       else { UI.toast(`少掌櫃學會了「${s.name}」`, 'good'); fin(); }
     };
-    // 燕無歸、瑤光：專屬事件的對話裡已經教了（js/v45pact.js），不必再說一次
+    // 劍無歸、瑤光：專屬事件的對話裡已經教了（js/v45pact.js），不必再說一次
     if (typeof HEART_Q !== 'undefined' && HEART_Q[id]) return next(0);
     UI.dialog([['narr', `那一晚，${Teach45.how[id] || n + '把看家的本事教給了你'}。`]], () => next(0));
   },

@@ -30,7 +30,7 @@ Object.assign(HAIR_STYLES, {
 });
 
 const LOOKS30 = {
-  // 莫回：一面碎成兩半的鏡子——黑白各半的長髮、深色長袍（原本和燕無歸一樣是白髮白衣）
+  // 莫回：一面碎成兩半的鏡子——黑白各半的長髮、深色長袍（原本和劍無歸一樣是白髮白衣）
   mohui:    { hair: '#eef0fa', style: ['long', 'split'], acc: '#221c34', cloth: '#2c2646', clothS: '#1a1630', accent: '#c8d0e8', pants: '#15122a' },
   // 海老大：紅頭巾、獨眼罩（原本和鐵山一樣是頭帶加鬍子）
   hailao:   { style: ['bandana', 'beard', 'eyepatch'], acc: '#b83030' },

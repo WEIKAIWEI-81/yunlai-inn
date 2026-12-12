@@ -15,7 +15,7 @@
   const ALIAS = {
     lian: ['阿蓮'], qing: ['蘇嵐'], mo: ['白墨'], miao: ['青苗'], shan: ['鐵山'],
     jiu: ['胡九娘', '九娘'], tie: ['姜鐵兒', '鐵兒'], xuan: ['玄塵'], jinling: ['金鈴'],
-    shenyan: ['沈硯'], ruyan: ['柳如煙', '如煙'], aishan: ['艾山'], yan: ['燕無歸'],
+    shenyan: ['沈硯'], ruyan: ['柳如煙', '如煙'], aishan: ['艾山'], yan: ['劍無歸'],
     xiefu: ['謝夫'], lubu: ['呂布'], yaoguang: ['瑤光'], baizhi: ['白芷'], moyu: ['墨羽'],
     aniu: ['阿牛'], sunpo: ['孫婆婆'], haire: ['海若'], mohui: ['莫回'], tiangu: ['甜姑'],
     hailao: ['海老大'], zhongwan: ['鍾晚'], guqu: ['顧曲'], hongxiao: ['紅綃'],

@@ -1,0 +1,34 @@
+/* ============================================================
+   v64：遊戲裡的字不能被選取；客房內景小窗；夜晚住客的閒聊提示
+   ============================================================ */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, select, [contenteditable=""], [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* 客房內景：疊在遊戲畫面右下角 */
+#room64 {
+  position: absolute; z-index: 9; display: none; pointer-events: none; box-sizing: border-box;
+  padding: 2px; background: #2a1a12; border: 2px solid #1a100a;
+  box-shadow: 0 0 0 1px #c8a050, 0 4px 12px rgba(0, 0, 0, 0.6);
+  transform-origin: 100% 100%;
+}
+#room64.on { display: block; animation: r64in 0.14s ease-out; }
+@keyframes r64in { from { transform: scale(0.86); opacity: 0; } to { transform: none; opacity: 1; } }
+#room64 .r64-h { color: #ffe3a0; font-size: 1em; line-height: 1.1; padding: 1px 4px 3px; text-align: center; letter-spacing: 1px; text-shadow: 0 1px 0 #000; white-space: nowrap; }
+#room64 canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid #120a06; box-sizing: border-box; }
+#room64 .r64-c { color: #fff3d8; font-size: 0.9em; line-height: 1.25; padding: 3px 3px 1px; text-align: center; }
+#rooms-strip .rm[data-ri] { cursor: zoom-in; -webkit-touch-callout: none; }
+#rooms-strip .rm.r64on { outline: 2px solid #ffd84a; outline-offset: -2px; }
+
+/* 夜晚住客名單（v67 重排）：頭像｜名字＋按鈕，下面資料一段一段換行，一句觀察放最後一行 */
+.lcard .lc-main { min-width: 0; }
+.lcard.lc67 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pt name btn" "pt info info"; column-gap: 8px; row-gap: 2px; align-items: center; }
+.lc67 > .pt { grid-area: pt; align-self: start; }
+.lc67 > .lc-name { grid-area: name; min-width: 0; font-size: 13.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc67 > .lc-name > small { margin-left: 6px; font-size: 12px; color: var(--ink2); }
+.lc67 > .btn { grid-area: btn; align-self: start; }
+.lc67 > .lc-info { grid-area: info; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 1px 12px; font-size: 12px; line-height: 1.55; color: var(--ink); }
+.lc67 .lc-u { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.lc67 .lc-u .cu { margin: 0; }
+.lc67 .lc-u .bar { width: 56px; }
+.lc67 .lc-say { flex: 1 1 100%; }
+.lc67 .lh64 { flex: 1 1 100%; font-size: 12px; line-height: 1.4; color: #8a6a4c; padding-top: 2px; border-top: 1px dashed #c8cce0; }

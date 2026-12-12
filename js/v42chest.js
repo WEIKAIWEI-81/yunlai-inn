@@ -135,7 +135,7 @@ const Chest42 = {
     if (k === 'money') return `${a} 文`;
     if (k === 'potion') return `${POTIONS[a].name} ×${b}`;
     if (k === 'warp') return `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×${a}`;
-    if (k === 'po') return `魄 ×${a}`;
+    if (k === 'po') return `魄 ×${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(a) : a}`;
     if (k === 'rep') return `名聲 +${a}`;
     if (k === 'relic') return `${RELICS[a].name} ×${b}`;
     if (k === 'tool') return `道具「${TOOLS[a].name}」`;

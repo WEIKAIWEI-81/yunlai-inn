@@ -94,7 +94,7 @@ if (typeof State !== 'undefined') { Aff42.rawWrap(State, 'applyWork'); }
       const n0 = Note42.show;
       Note42.show = function (o) { if (o && o.sub) o.sub = Aff42.txt(o.sub); return n0.apply(this, arguments); };
     }
-    // 怪物圖鑑點開頭目時直接換 innerHTML，不經過彈窗（例：劍心魔的「燕無歸好感 +8」）
+    // 怪物圖鑑點開頭目時直接換 innerHTML，不經過彈窗（例：劍心魔的「劍無歸好感 +8」）
     if (typeof Bestiary !== 'undefined' && Bestiary.detail) {
       const bd0 = Bestiary.detail;
       Bestiary.detail = function () { const h = bd0.apply(this, arguments); return typeof h === 'string' ? Aff42.txt(h) : h; };

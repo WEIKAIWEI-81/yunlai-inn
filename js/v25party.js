@@ -142,7 +142,7 @@ const Delve = {
       if (d.drop && INGREDIENTS[d.drop[0]] && Math.random() < d.drop[1]) { G.stock[d.drop[0]] = (G.stock[d.drop[0]] || 0) + 1; got[INGREDIENTS[d.drop[0]].name] = (got[INGREDIENTS[d.drop[0]].name] || 0) + 1; }
       if (Math.random() < 0.3) { const n = U.randInt(Math.round(P * 3), Math.round(P * 6)); G.money += n; got['文'] = (got['文'] || 0) + n; }
       if ((d.tags || []).includes('stone') && Math.random() < 0.5) { const n = U.randInt(2, 4); G.stone += n; got['石材'] = (got['石材'] || 0) + n; }
-      if (typeof SOUL !== 'undefined' && G.po != null) { const n = U.randInt(SOUL.drop.normal[0], SOUL.drop.normal[1]); G.po = (G.po || 0) + n; got['魄'] = (got['魄'] || 0) + n; }
+      if (typeof SOUL !== 'undefined' && G.po != null) { const n = Math.round(U.randInt(SOUL.drop.normal[0], SOUL.drop.normal[1]) * (SOUL.gain || 1)); G.po = (G.po || 0) + n; got['魄'] = (got['魄'] || 0) + n; }
     }
     if (res === 'fail') exp = foes.length ? Math.round((8 + 5 * lvPow(f.lv)) * EX_NORMAL.exp * 0.3) : 0;
     if (res === 'win' && AREA_CURIO[t.area] && Math.random() < 0.06) { const id = U.pick(AREA_CURIO[t.area]); got[`古玩「${State.addCurio(id)}」`] = 1; }

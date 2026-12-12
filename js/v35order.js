@@ -117,22 +117,22 @@ Order35.topic('mohui', 2, [
     ] },
 ]);
 
-// ====== fork D：燕無歸、謝夫、呂布、瑤光、甜姑、海老大、慧明、血手、季冬／最終主線 ======
+// ====== fork D：劍無歸、謝夫、呂布、瑤光、甜姑、海老大、慧明、血手、季冬／最終主線 ======
 (function () {
   const swap = (L, from, to) => L.map(l => (l[1] === from ? [l[0], to] : l));
   const bondsOf = (id) => ((G.companions[id] || {}).bonds || 0);
   const recalled = (id) => typeof Rival29 !== 'undefined' && Rival29.recalled(id);
   const snow = () => G.weather === 'snow';
 
-  // （燕無歸羈絆二：原文改寫後已經不提呂布，不用再換）
+  // （劍無歸羈絆二：原文改寫後已經不提呂布，不用再換）
 
-  // ---------- 燕無歸：初雪的茶、心意事件不一定碰上下雪天 ----------
+  // ---------- 劍無歸：初雪的茶、心意事件不一定碰上下雪天 ----------
   Order35.day('h_yan_tea', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('初雪的早上。') ? ['narr', l[1].replace('初雪的早上。', '這天早上。')] : l)));
   const HA = typeof HEART_ASK !== 'undefined' && HEART_ASK.yan;
   if (HA) {
     let ask0 = HA.ask, yes0 = HA.yes;
     Object.defineProperty(HA, 'ask', { configurable: true, enumerable: true, set(v) { ask0 = v; },
-      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。', '夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'); } });
+      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，劍無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。', '夜裡，劍無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'); } });
     Object.defineProperty(HA, 'yes', { configurable: true, enumerable: true, set(v) { yes0 = v; },
       get() { return snow() ? yes0 : swap(yes0, '雪落在兩隻茶杯裡，很快就化了。', '兩隻茶杯裡的茶，冒著一樣的熱氣。'); } });
   }

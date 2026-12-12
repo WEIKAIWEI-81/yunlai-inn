@@ -103,7 +103,7 @@ const PLAYER_SKILLS = {
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
   hammer:  { name: '開山錘', kind: 'active', lv: 27, type: 'atk', mul: 1.5, broken: true, cost: 6, vfx: 'hammer', req: () => !!(G.companions.tie && G.companions.tie.bonds >= 1), reqText: '姜鐵兒羈絆 1（她幫你打一把錘子）', desc: '攻擊 ×1.5，擊碎敵人的防禦' },
   thunder: { name: '掌心雷', kind: 'active', lv: 47, type: 'mag', mul: 2, vs: { undead: 1.5, spirit: 1.5 }, cost: 7, vfx: 'thunder', desc: '術法 ×2，對殭屍鬼魂再 ×1.5' },
-  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜燕無歸為師（一周目的師徒結局；二周目會繼承）', desc: '燕無歸親傳的入門劍訣：攻擊 ×1.5 打中所有敵人；必中、不會被反震（鏡壁擋得住）' },
+  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜劍無歸為師（一周目的師徒結局；二周目會繼承）', desc: '劍無歸親傳的入門劍訣：攻擊 ×1.5 打中所有敵人；必中、不會被反震（鏡壁擋得住）' },
   wokfire: { name: '大火爆炒', kind: 'active', lv: 68, type: 'mag', mul: 2.6, cost: 9, vfx: 'wokfire', desc: '熱油四濺的大火，術法 ×2.6' },
   biz:     { name: '生意經', kind: 'passive', lv: 1, bizExp: { self: 0.5, all: 0.1 }, desc: '自己的經營經驗 +50%、全店 +10%' },
   thrift:  { name: '精打細算', kind: 'passive', lv: 27, biz: { job: 'desk', attr: { charm: 6 } }, desc: '站櫃檯時口才 +6' },

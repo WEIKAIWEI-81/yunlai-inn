@@ -1,5 +1,5 @@
 // ============================================================
-//  v9：傳說夥伴的「極難」戀愛任務（燕無歸「茶約」、瑤光「星願」）
+//  v9：傳說夥伴的「極難」戀愛任務（劍無歸「茶約」、瑤光「星願」）
 //       ＋ 傳說夥伴要等客棧有空房才會入住
 // ============================================================
 
@@ -9,17 +9,17 @@ Object.assign(ENEMIES, {
     pal: { o: '#08060c', a: '#e8e4f0', b: '#8a2a3a', c: '#ff5060', e: '#ff3040', y: '#c8c0d8' },
     reward: (x) => {
       x.flag('yanDemon', true); x.rep(100); x.affTo('yan', 8); x.potion('elixir', 1);
-      return ['白衣的影子一點一點散成了雪。燕無歸收劍入鞘，站了很久。', '「……三百年。原來我一直在跟自己打。」', '他彎下腰，從崖邊的積雪裡捧起一把雪，裝進竹筒。', '「劍心崖的雪。泡茶，就差這個了。」', '（燕無歸好感 +8、名聲 +100、九轉還魂丹 ×1）'];
+      return ['白衣的影子一點一點散成了雪。劍無歸收劍入鞘，站了很久。', '「……三百年。原來我一直在跟自己打。」', '他彎下腰，從崖邊的積雪裡捧起一把雪，裝進竹筒。', '「劍心崖的雪。泡茶，就差這個了。」', '（劍無歸好感 +8、名聲 +100、九轉還魂丹 ×1）'];
     } },
 });
 BESTIARY_WHERE.yandemon = ['j3'];
-BESTIARY_INFO.yandemon = '燕無歸在劍心崖上留下的心魔。白衣、白髮，劍法和他一模一樣——只是出劍更快、更狠，連一點猶豫都沒有。';
-BOSS_LOOT.yandemon = () => ['劍心崖的雪（茶約）', '九轉還魂丹 ×1', '燕無歸好感 +8', '名聲 +100'];
+BESTIARY_INFO.yandemon = '劍無歸在劍心崖上留下的心魔。白衣、白髮，劍法和他一模一樣——只是出劍更快、更狠，連一點猶豫都沒有。';
+BOSS_LOOT.yandemon = () => ['劍心崖的雪（茶約）', '九轉還魂丹 ×1', '劍無歸好感 +8', '名聲 +100'];
 MONSTER_TALK.yandemon = { enc: ['……你終於帶人來了。'], start: ['三百年了，還想著那壺茶？', '放下吧。'], hurt: ['你的劍，變鈍了。'], low: ['原來……你已經不是一個人了……'], charge: ['一劍封山——'], die: ['……去喝你的茶吧。'] };
 
 // ---------------- 任務資料 ----------------
 const HEART_Q = {
-  yan: { qid: 'h_yan', name: '茶約・燕無歸' },
+  yan: { qid: 'h_yan', name: '茶約・劍無歸' },
   yaoguang: { qid: 'h_yao', name: '星願・瑤光' },
 };
 const YAO_LAMPS = 7;
@@ -68,14 +68,14 @@ const Hearts = {
   },
 };
 
-// 第 95 點好感時，任務還沒完成：燕無歸可以先拜師；瑤光說心願還沒完成
+// 第 95 點好感時，任務還沒完成：劍無歸可以先拜師；瑤光說心願還沒完成
 const HEART_WAIT = {
   yan: () => {
     const c = G.companions.yan, R = ROMANCE.yan;
-    return [['narr', '月下，燕無歸把那柄無名斷劍放在你手裡。'], ['yan', '這三百年來，我沒有收過徒弟。'], ['yan', '你守著這間客棧的樣子，跟我那位故人守著茶攤的時候一模一樣。所以，你就叫我一聲師父吧。'], ['yan', '還是說，你想要的不是這個？', [
+    return [['narr', '月下，劍無歸把那柄無名斷劍放在你手裡。'], ['yan', '這三百年來，我沒有收過徒弟。'], ['yan', '你守著這間客棧的樣子，跟我那位故人守著茶攤的時候一模一樣。所以，你就叫我一聲師父吧。'], ['yan', '還是說，你想要的不是這個？', [
       C('「師父。」（拜師，成為師徒）', () => { G.family = G.family || {}; G.family.yan = true; c.bonds = 4; if (R.gift) R.gift();
-        return [...R.family.slice(3), ['narr', `師徒【燕無歸】`]]; }),
-      C('「我想要的，不只是當你的徒弟。」（繼續「茶約」）', () => [['yan', '……'], ['yan', '在那壺茶泡成之前，你先別說這種話。'], ['narr', '他轉身走了，耳根卻有點紅。（完成「茶約・燕無歸」之後，才能聽到他的回答）']]),
+        return [...R.family.slice(3), ['narr', `師徒【劍無歸】`]]; }),
+      C('「我想要的，不只是當你的徒弟。」（繼續「茶約」）', () => [['yan', '……'], ['yan', '在那壺茶泡成之前，你先別說這種話。'], ['narr', '他轉身走了，耳根卻有點紅。（完成「茶約・劍無歸」之後，才能聽到他的回答）']]),
     ]]];
   },
   yaoguang: () => {
@@ -91,7 +91,7 @@ const HEART_WAIT = {
 // 任務完成後的告白
 const HEART_ASK = {
   yan: {
-    ask: [['narr', '下雪的夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'], ['yan', '三百年前，有個人說要用這種茶替我泡一壺。可是他沒有等到我。'], ['yan', '我本來以為，我會一個人喝這壺茶，一直喝到天荒地老。'], ['yan', '……可是那壺歸來茶，最後是你泡成的。你那天說的心意，現在還算數嗎？']],
+    ask: [['narr', '下雪的夜裡，劍無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'], ['yan', '三百年前，有個人說要用這種茶替我泡一壺。可是他沒有等到我。'], ['yan', '我本來以為，我會一個人喝這壺茶，一直喝到天荒地老。'], ['yan', '……可是那壺歸來茶，最後是你泡成的。你那天說的心意，現在還算數嗎？']],
     yes: [['yan', '……傻子。我比你大三百歲。'], ['yan', '算了。那往後的茶，就都由你來泡吧。'], ['narr', '雪落在兩隻茶杯裡，很快就化了。']],
     no: [['yan', '……也好。'], ['yan', '那你就叫我一聲師父。這一聲，我等了三百年。'], ['narr', '你成了白髮劍仙唯一的弟子。（少掌櫃體魄、身法 +50）']],
   },
@@ -110,29 +110,29 @@ Hearts.gate = function (id) {
   const baseHeart = Story.heartEvent;
   Story.heartEvent = function (id) {
     if (id !== 'yan') return baseHeart.call(Story, id);
-    // 燕無歸：任務完成且沒有戀人 → 告白；否則照舊拜師
+    // 劍無歸：任務完成且沒有戀人 → 告白；否則照舊拜師
     const c = G.companions.yan, R = ROMANCE.yan, A = HEART_ASK.yan;
     if (!Hearts.ready('yan') || (G.partner && G.partner !== 'yan')) return baseHeart.call(Story, id);
     const lines = A.ask.map(l => [...l]);
     lines[lines.length - 1] = [...lines[lines.length - 1], [
       C('「算數。」（成為戀人）', () => { G.partner = 'yan'; c.aff = 100; for (const k in c.attr) c.attr[k] = Math.min(100, c.attr[k] + 3); G.rep += 50;
-        return [...A.yes, ['narr', '你與燕無歸成為了戀人。（燕無歸全能力 +3、名聲 +50）']]; }),
+        return [...A.yes, ['narr', '你與劍無歸成為了戀人。（劍無歸全能力 +3、名聲 +50）']]; }),
       C('「師父。」（成為師徒）', () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); return [...A.no]; }),
     ]];
     return { lines, note: '心意事件' };
   };
 })();
-EPI_TIERS.yan.love = '燕無歸沒有再回孤峰劍冢。每年初雪，雲來客棧的後院都會擺出兩隻茶杯——江湖上的人都說，白髮劍仙泡的茶，只給一個人喝。';
+EPI_TIERS.yan.love = '劍無歸沒有再回孤峰劍冢。每年初雪，雲來客棧的後院都會擺出兩隻茶杯——江湖上的人都說，白髮劍仙泡的茶，只給一個人喝。';
 
 // ---------------- 早上的劇情 ----------------
 STORY_DAYS.push(
   { id: 'h_yan_start', cond: () => { const c = G.companions.yan; return !!c && c.bonds >= 2 && !Hearts.over('yan'); },
-    lines: () => [['narr', '清晨，後院飄著茶香。燕無歸一個人坐在石桌前，桌上擺著兩隻茶杯。'], ['player', '在等人嗎？'], ['yan', '……三百年前，山下擺茶攤的那位故人跟我約好，要用流霞仙島的雲頂茶和劍心崖的雪水，替我泡一壺「歸來茶」。'], ['yan', '他說：「等你哪天不想再一個人了，就回來喝。」'], ['yan', '可等我封了劍冢山門、再下山尋他時，山腳的茶攤早已空了。那壺茶，終究沒能喝上。'], ['yan', '流霞仙島，凡人是上不去的。至於劍心崖……那裡有我不想見到的東西。'],
+    lines: () => [['narr', '清晨，後院飄著茶香。劍無歸一個人坐在石桌前，桌上擺著兩隻茶杯。'], ['player', '在等人嗎？'], ['yan', '……三百年前，山下擺茶攤的那位故人跟我約好，要用流霞仙島的雲頂茶和劍心崖的雪水，替我泡一壺「歸來茶」。'], ['yan', '他說：「等你哪天不想再一個人了，就回來喝。」'], ['yan', '可等我封了劍冢山門、再下山尋他時，山腳的茶攤早已空了。那壺茶，終究沒能喝上。'], ['yan', '流霞仙島，凡人是上不去的。至於劍心崖……那裡有我不想見到的東西。'],
     ['player', '劍心崖那裡有什麼？'], ['narr', '他把第二隻茶杯推到你面前，裡面是空的。']],
     now: () => { Hearts.st('yan').start = G.day; } },
   { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.stock.cloudtea || 0) >= 1 && (G.weather === 'snow' || G.day >= SD(12, 1)),
-    lines: () => [['narr', '初雪的早上。你取出從劍心崖封存帶回的寒雪融水煮沸，再把雲頂仙茶輕輕投入壺中。'], ['narr', '茶香飄出後院的時候，燕無歸正好推門出來。他愣在門口，很久沒有說話。'], ['yan', '……就是這個味道。水溫高了半分，茶葉也多放了兩片……不過，還算湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶要怎麼喝都會忘記。'],
-    ['player', '往後你想喝，說一聲就好。雪水我存了好幾罈。'], ['narr', '他喝完了那壺茶，第一次對你笑了。（燕無歸好感 +8）']],
+    lines: () => [['narr', '初雪的早上。你取出從劍心崖封存帶回的寒雪融水煮沸，再把雲頂仙茶輕輕投入壺中。'], ['narr', '茶香飄出後院的時候，劍無歸正好推門出來。他愣在門口，很久沒有說話。'], ['yan', '……就是這個味道。水溫高了半分，茶葉也多放了兩片……不過，還算湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶要怎麼喝都會忘記。'],
+    ['player', '往後你想喝，說一聲就好。雪水我存了好幾罈。'], ['narr', '他喝完了那壺茶，第一次對你笑了。（劍無歸好感 +8）']],
     now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = true; const c = G.companions.yan; Aff.add(c, 8); } },
   { id: 'h_yao_start', cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
     lines: () => [['narr', '夜裡，瑤光坐在屋頂上，晃著腿數天上的星星。'], ['yaoguang', '{P}，天上的規矩煩死人了，連我出門忘關星門都要被天璇姊姊唸三天……最麻煩的一條是，墜到凡間的星星，到了歲末那天一定要回去。'], ['yaoguang', '除非……在人間點亮七盞「星燈」。'], ['player', '星燈？'], ['yaoguang', '只要跟心裡最在乎的人一起去一個沒去過的地方，我的心口就會亮起一盞。'], ['yaoguang', '等七盞都亮了，還要到人間最高、離天最近的瑤池去，讓天上的姊姊們看見。'], ['yaoguang', '……你願意陪我嗎？']],
@@ -142,15 +142,15 @@ STORY_DAYS.push(
 // ---------------- 探索中的事件 ----------------
 Object.assign(EX_EVENTS, {
   h_yan_leaf: { floors: ['w2'], weight: 40, cond: (x) => x.with('yan') && Hearts.st('yan').start != null && !x.flag('yanTeaLeaf'), make: (x) => ({
-    title: '雲頂老茶樹', text: '桃林最深處，一棵老茶樹從雲裡長出來，樹幹上刻著兩個模糊的字。燕無歸站在樹下，伸手摸了摸那兩個字。',
+    title: '雲頂老茶樹', text: '桃林最深處，一棵老茶樹從雲裡長出來，樹幹上刻著兩個模糊的字。劍無歸站在樹下，伸手摸了摸那兩個字。',
     choices: [
-      { text: '陪他摘下新芽', fn: () => { x.flag('yanTeaLeaf', true); x.item('cloudtea', 1); x.affTo('yan', 5); return '「……是他的名字。」燕無歸小心地摘下幾片新芽，用布包好。（茶約：取得雲頂老茶樹的新芽、雲頂仙茶 ×1、燕無歸好感 +5）'; } },
+      { text: '陪他摘下新芽', fn: () => { x.flag('yanTeaLeaf', true); x.item('cloudtea', 1); x.affTo('yan', 5); return '「……是他的名字。」劍無歸小心地摘下幾片新芽，用布包好。（茶約：取得雲頂老茶樹的新芽、雲頂仙茶 ×1、劍無歸好感 +5）'; } },
     ] }) },
   h_yan_demon: { floors: ['j3'], weight: 40, boss: 'yandemon', cond: (x) => x.with('yan') && Hearts.st('yan').start != null && x.flag('yanTeaLeaf') && !x.boss('yandemon'), make: (x) => ({
-    title: '劍心魔', text: '崖邊的巨劍前面，站著一個白衣白髮的人影，長得和燕無歸一模一樣。燕無歸停下腳步：「三百年前，我就是在這裡把自己的心封進劍裡的。那是我留下來的心魔。」',
+    title: '劍心魔', text: '崖邊的巨劍前面，站著一個白衣白髮的人影，長得和劍無歸一模一樣。劍無歸停下腳步：「三百年前，我就是在這裡把自己的心封進劍裡的。那是我留下來的心魔。」',
     choices: [
-      { text: '「我們陪你一起。」（迎戰）', fn: () => { x.fight('yandemon'); return '燕無歸拔出了劍。這一次，他不是一個人。'; } },
-      { text: '先撤退，養足精神再來', fn: () => '人影沒有追上來。它只是站在原地，看著燕無歸。' },
+      { text: '「我們陪你一起。」（迎戰）', fn: () => { x.fight('yandemon'); return '劍無歸拔出了劍。這一次，他不是一個人。'; } },
+      { text: '先撤退，養足精神再來', fn: () => '人影沒有追上來。它只是站在原地，看著劍無歸。' },
     ] }) },
   h_yao_pool: { floors: ['w3'], weight: 40, cond: (x) => x.with('yaoguang') && Hearts.on('yaoguang') && Hearts.lamps() >= YAO_LAMPS && !x.flag('yaoPool'), make: (x) => ({
     title: '瑤池星影', text: '池水靜得像一面鏡子，北斗七星倒映在水面上，可是只有六顆。瑤光蹲在池邊，水裡的倒影忽然變成了另一個少女。',
@@ -162,16 +162,16 @@ Object.assign(EX_EVENTS, {
 
 // ---------------- 任務 ----------------
 QUESTS.push(
-  { id: 'h_yan', kind: 'side', name: HEART_Q.yan.name, cast: ['yan'], reward: '燕無歸的心意', teaser: '',
-    desc: '三百年前，有人跟燕無歸約好，要用流霞仙島的雲頂茶、劍心崖的雪水泡一壺「歸來茶」。可是那個人沒有等到他。',
+  { id: 'h_yan', kind: 'side', name: HEART_Q.yan.name, cast: ['yan'], reward: '劍無歸的心意', teaser: '',
+    desc: '三百年前，有人跟劍無歸約好，要用流霞仙島的雲頂茶、劍心崖的雪水泡一壺「歸來茶」。可是那個人沒有等到他。',
     started: () => Hearts.st('yan').start != null,
     result: () => G.partner === 'yan' ? '戀人' : G.family && G.family.yan ? '師徒' : G.confidant && G.confidant.yan ? '知己' : null,
     steps: [
-      { text: '聽燕無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
-      { text: '帶燕無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；燕無歸要同行' },
-      { text: '帶燕無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '燕無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
+      { text: '聽劍無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
+      { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；劍無歸要同行' },
+      { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
-      { text: '燕無歸的好感達到 95', done: () => !!G.companions.yan && G.companions.yan.aff >= 95, hint: '聊天、送他愛吃的（醇、清）' },
+      { text: '劍無歸的好感達到 95', done: () => !!G.companions.yan && G.companions.yan.aff >= 95, hint: '聊天、送他愛吃的（醇、清）' },
     ] },
   { id: 'h_yao', kind: 'side', name: HEART_Q.yaoguang.name, cast: ['yaoguang'], reward: '瑤光的心意', teaser: '',
     desc: '墜到凡間的星星，除夕一定要回到天上。除非她在人間點亮七盞星燈，再讓天上的姊姊們看見。',

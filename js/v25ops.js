@@ -284,7 +284,7 @@ const Ops = {
     const st = State.roomStatus();
     return `<div class="rm-head"><b>客房</b><small>住 ${st.occ}/${st.total}${st.dirty ? `・<span class="red">待掃 ${st.dirty}</span>` : ''}</small>
       ${pages > 1 ? `<span class="rm-nav"><button class="rm-btn" data-act="roomPage" data-d="-1" ${Ops.roomPage <= 0 ? 'disabled' : ''}>◀</button><i>${Ops.roomPage + 1}/${pages}</i><button class="rm-btn" data-act="roomPage" data-d="1" ${Ops.roomPage >= pages - 1 ? 'disabled' : ''}>▶</button></span>` : ''}</div>
-      <div class="rm-list">${R.slice(from, from + OPS_ROOMS_PER_PAGE).map((r, i) => cell(r, from + i)).join('')}</div>`;
+      <div class="rm-list">${R.slice(from, from + OPS_ROOMS_PER_PAGE).map((r, i) => cell(r, from + i).replace('<div class="rm', `<div data-ri="${from + i}" class="rm`)).join('')}</div>`;
   },
   // —— 手機：疊在遊戲畫面裡的夥計位置小圖示列 ——
   stripHTML() {

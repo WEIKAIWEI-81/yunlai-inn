@@ -567,7 +567,7 @@ const Final = {
       for (const h of FINAL_HIDDEN) { const f = floorOf(h); if (f) { f.special = f.special || {}; if (!f.special[1]) f.special[1] = h.ev; } }
       if (typeof BESTIARY_WHERE !== 'undefined') Object.assign(BESTIARY_WHERE, { shazuo: ['q5'], shaci: ['jy2'], shalai: ['f5'], sisui: ['jl5'] });
       if (typeof BESTIARY_INFO !== 'undefined') Object.assign(BESTIARY_INFO, FINAL_INFO);
-      if (typeof BOSS_LOOT !== 'undefined') { for (const e of FINAL_KEYS.slice(0, 3)) BOSS_LOOT[FINAL_HIDDEN.find(h => h.key === e.k).id] = () => [`「${e.name}」`, '名聲 +150', '魄 +30']; BOSS_LOOT.sisui = () => ['名聲 +500', '有仙勺：真結局', '沒有仙勺：壞結局']; }
+      if (typeof BOSS_LOOT !== 'undefined') { for (const e of FINAL_KEYS.slice(0, 3)) BOSS_LOOT[FINAL_HIDDEN.find(h => h.key === e.k).id] = () => [`「${e.name}」`, '名聲 +150', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`]; BOSS_LOOT.sisui = () => ['名聲 +500', '有仙勺：真結局', '沒有仙勺：壞結局']; }
       if (typeof MONSTER_TALK !== 'undefined') Object.assign(MONSTER_TALK, FINAL_TALK);
     } else {
       for (const k in FINAL_ENEMIES) delete ENEMIES[k];
@@ -723,7 +723,7 @@ const Final = {
       L.say('lian', '我就知道！……奇怪，我明明不記得這件事，為什麼會這麼高興。');
       L.hr('他說一千多年？……我在燈塔上記了三百年，還以為那已經很久了。');
       L.hr('原來沙漏底下還有一個人，他記的時間是我的三倍，而且一直是一個人。');
-      if (G.companions.lubu && G.companions.yan) { L.say('lubu', '他記得一千多年的事？那吾輸給燕無歸的次數……他也都記得嗎？'); L.say('yan', '不用他記。我記得。'); }
+      if (G.companions.lubu && G.companions.yan) { L.say('lubu', '他記得一千多年的事？那吾輸給劍無歸的次數……他也都記得嗎？'); L.say('yan', '不用他記。我記得。'); }
       L.n('【昨日之砂】碎裂迴廊第一層的砂牆可以過了。');
     } else if (k === 'k2') {
       L.n('隔天早上。');

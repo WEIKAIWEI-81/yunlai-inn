@@ -307,7 +307,7 @@ Object.assign(EX_EVENTS, {
   yq_ledger: { once: true, make: (x) => ({
     title: '沒下完的棋', text: '雷閣裡的桌上擺著一盤沒下完的棋，兩邊的棋盒都還開著。柱子上的閃電一閃，棋子就跟著亮一下。看起來輪到黑子了。',
     choices: [
-      { text: '替黑子下一步', fn: () => { x.exp(150); if (typeof Soul !== 'undefined') Soul.give(20); return '你放下一顆黑子。等了很久，對面當然沒有人回你，可是你把這盤棋的走法看懂了一些。（經驗 +150、魄 +20）'; } },
+      { text: '替黑子下一步', fn: () => { x.exp(150); const po = typeof Soul !== 'undefined' ? Soul.give(20) : 0; return `你放下一顆黑子。等了很久，對面當然沒有人回你，可是你把這盤棋的走法看懂了一些。（經驗 +150${po ? `、魄 +${po}` : ''}）`; } },
       { text: '跟躲在桌下的雲靈搭話（口才 ≥ 700）', req: () => x.attr('charm') >= 70, reqText: '需要口才 ≥ 700 的人同行', fn: () => { x.money(2000); x.rep(80); return '桌下躲著一個雲靈，說牠一直替主人看著這盤棋。你誇牠看得好，牠高興得把主人留下的賞錢分給了你們。（2000 文、名聲 +80）'; } },
     ] }) },
   deep_echo: { floors: ['q6', 'g7', 'f6', 'y4', 'j4', 'x4', 'h4', 'w4', 'gx4', 'jy4'], weight: 6, make: (x) => ({
@@ -358,17 +358,17 @@ Object.assign(MONSTER_TALK, {
   skyguard: { enc: ['未經允許，不得上樓。'], die: ['……請上樓。'] },
 });
 Object.assign(BOSS_LOOT, {
-  emberwyrm: () => ['火焰辣椒 ×3', '石材 +40', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  ferrylord: () => ['人參 ×2', '古玩', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  frostfox: () => ['靈芝 ×2', '桂花 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  tianshu: () => ['石材 +60', '道具', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  skyblade: () => ['人參 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  meteorhound: () => ['桂花 ×2', '靈芝 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  wargeneral: () => ['3000 文', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  luanbird: () => ['流霞蟠桃 ×2', '瑤池月露 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  deepwhale: () => ['歸墟玄貝 ×2', '沉海冰鱈 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  wuxiang: () => ['迴光果 ×2', '鏡花瓣 ×2', '九轉還魂丹 ×1', '魄 +30', '名聲 +200'],
-  bellsoul: () => ['雲頂仙茶 ×3', '瑤池月露 ×2', '九轉還魂丹 ×2', '魄 +50', '名聲 +300'],
+  emberwyrm: () => ['火焰辣椒 ×3', '石材 +40', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  ferrylord: () => ['人參 ×2', '古玩', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  frostfox: () => ['靈芝 ×2', '桂花 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  tianshu: () => ['石材 +60', '道具', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  skyblade: () => ['人參 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  meteorhound: () => ['桂花 ×2', '靈芝 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  wargeneral: () => ['3000 文', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  luanbird: () => ['流霞蟠桃 ×2', '瑤池月露 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  deepwhale: () => ['歸墟玄貝 ×2', '沉海冰鱈 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  wuxiang: () => ['迴光果 ×2', '鏡花瓣 ×2', '九轉還魂丹 ×1', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(30) : 30}`, '名聲 +200'],
+  bellsoul: () => ['雲頂仙茶 ×3', '瑤池月露 ×2', '九轉還魂丹 ×2', `魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(50) : 50}`, '名聲 +300'],
 });
 
 // ---------------- 傳聞與解鎖條件 ----------------

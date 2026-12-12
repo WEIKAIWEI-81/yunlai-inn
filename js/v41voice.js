@@ -94,6 +94,7 @@ const Voice41 = {
 
   live() { return typeof Explore !== 'undefined' && !Explore.headless && typeof Sfx !== 'undefined' && Sfx.on && typeof Synth !== 'undefined'; },
   spd() { return typeof G !== 'undefined' && G && G.exSpeed === 2 ? 2 : 1; },
+  rand() { return Math.random(); },   // 只給聲音用（v66 重播不會拿它去算戰鬥）
   uid(x) { if (!x || typeof x !== 'object') return String(x); if (!x._v41) x._v41 = ++Voice41.uidN; return x.id + '#' + x._v41; },
   hash(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; },
 
@@ -1147,9 +1148,9 @@ const Voice41 = {
       const r = run(), b = r && r.battle;
       if (b && V.live() && !r.fast && !r.over) {
         V.lead = b;
-        if (b.round - V.stateR >= 2 && Math.random() < 0.45) {
+        if (b.round - V.stateR >= 2 && V.rand() < 0.45) {
           const xs = [b, ...(b.adds || []).filter(a => a.hp > 0 && !a.fled)].filter(x => { const vx = V.lib && V.lib.VOX[V.voiceOf(x.id)]; return vx && vx.state; });
-          if (xs.length) { V.stateR = b.round; V.say(xs[Math.floor(Math.random() * xs.length)], 'state', 0.05); }
+          if (xs.length) { V.stateR = b.round; V.say(xs[Math.floor(V.rand() * xs.length)], 'state', 0.05); }
         }
       }
     } catch (e) { }

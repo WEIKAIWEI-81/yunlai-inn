@@ -313,7 +313,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 });
 
 // ---------- 戰鬥平衡：有了兵器，頭目的血量跟著調高（一周目 +3%、三周目 +3%；二周目維持原樣） ----------
-const GEAR_BOSS_HP = { c1: 1.03, c2: 1.0, c3: 1.03 };   // 二周目不加：千悔魘多 2% 血，沒兵器時有燕無歸的隊伍就保不住領先
+const GEAR_BOSS_HP = { c1: 1.03, c2: 1.0, c3: 1.03 };   // 二周目不加：千悔魘多 2% 血，沒兵器時有劍無歸的隊伍就保不住領先
 (function () {
   const c3 = typeof C3_BOSSES !== 'undefined' ? C3_BOSSES : [];
   for (const id in ENEMIES) {

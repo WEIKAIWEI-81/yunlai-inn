@@ -1,0 +1,6 @@
+/* v72：頭目殺招 */
+.warn.k72 { color: #ff6a50; border-left: 3px solid #ff4020; padding-left: 6px; animation: k72pulse 1.1s ease-in-out infinite; }
+@keyframes k72pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.boss-tip.k72 { border-color: #c03020; background: rgba(120, 20, 10, 0.18); }
+.boss-tip.k72 b { color: #ff7050; margin-right: 6px; }
+.bx-row.k72 b { color: #ff7050; }

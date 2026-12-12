@@ -941,28 +941,48 @@ const State = {
     };
     return x;
   },
-  // 回傳 { lines, event }；lines 給對話框，event 為需要選擇的事件
-  lodgerTalk(l) {
-    const sp = { name: l.name, look: l.look };
+  // 這位住客聊下去會是哪一種結果的機率（talksNow：算上這一次是第幾次聊）
+  lodgerOdds(l, talksNow) {
     const x = State.lodgerCtx(l);
-    l.talked = true;
-    l.talks = (l.talks || 0) + 1;
-    x.sat(6);
     const m = State.month();
     let maxT = m >= 8 ? 5 : m >= 4 ? 4 : 3;
     if (maxT === 5 && l.type !== 'immortal') maxT = 4;
-    const done = l.events || (l.events = []);
+    const done = l.events || [];
     const evs = LODGER_EVENTS.filter(e => (!e.types || e.types.includes(l.type)) && (!e.cond || e.cond(x)) && !done.includes(e.id));
     const typed = evs.filter(e => e.types);
     const lodgerOk = (r) => typeof Cookbook === 'undefined' || Cookbook.ok(r, 'lodger');   // v13：住客只教「住客傳授」類的家鄉菜
     const homeRecipes = RECIPES.filter(r => !G.recipes[r.id] && r.cuisine === l.home && r.tier <= maxT && lodgerOk(r));
-    const kind = U.weighted([
-      ['recipe', homeRecipes.length ? 3 : 0.8],
+    // 一道菜都教不了的時候，原本擲到「菜譜」也會變成閒聊；直接算進閒聊，先擲好的結果才不會落空
+    const anyRecipe = homeRecipes.length > 0 || RECIPES.some(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q));
+    const odds = [
+      ['recipe', homeRecipes.length ? 3 : anyRecipe ? 0.8 : 0],
       ['rumor', 1.6],
-      ['event', evs.length ? (typed.length && l.talks === 1 ? 4 : 2.4) : 0],
+      ['event', evs.length ? (typed.length && talksNow === 1 ? 4 : 2.4) : 0],
       ['gift', 1],
-      ['chat', 1.4],
-    ]);
+      ['chat', anyRecipe ? 1.4 : 2.2],
+    ];
+    return { x, maxT, evs, typed, lodgerOk, homeRecipes, odds };
+  },
+  // v64：今晚聊下去的結果先擲好記在住客身上，夜晚名單才能給一句模糊的提示；交談時照這個結果走
+  lodgerKind(l) {
+    if (!G || !l || l.talked) return null;
+    if (l.tk && l.tkDay === G.day) return l.tk;
+    l.tk = U.weighted(State.lodgerOdds(l, (l.talks || 0) + 1).odds);
+    l.tkDay = G.day;
+    return l.tk;
+  },
+  // 回傳 { lines, event }；lines 給對話框，event 為需要選擇的事件
+  lodgerTalk(l) {
+    const sp = { name: l.name, look: l.look };
+    const pre = l.tkDay === G.day ? l.tk : null;
+    l.tk = null;
+    State.lodgerCtx(l).sat(6);
+    l.talked = true;
+    l.talks = (l.talks || 0) + 1;
+    const done = l.events || (l.events = []);
+    const { x, maxT, evs, typed, lodgerOk, homeRecipes, odds } = State.lodgerOdds(l, l.talks);
+    const preOk = pre && odds.some(o => o[0] === pre && o[1] > 0);   // 擲好以後情況變了（例如事件已經不成立），就重擲
+    const kind = preOk ? pre : U.weighted(odds);
     const region = CUISINES[l.home].region;
     const lines = [];
     const line0 = U.pick(LODGER_LINES[l.type] || LODGER_LINES.traveler);

@@ -6,9 +6,10 @@ const SOUL = {
   name: '魄',
   max: 5,
   cost: [0, 10, 20, 40, 80],              // cost[L]：從 Lv L 升到 L+1 要幾個魄（全滿共 150）
-  drop: { normal: [1, 2], add: 0.5, elite: [4, 7], boss: [15, 25], ng: 1.25, c3: 1.5, mul: 1.2 },   // v52：打怪拿到的魄整體 ×1.2
+  drop: { normal: [1, 2], add: 0.5, elite: [4, 7], boss: [15, 25], ng: 1.25, c3: 1.5, mul: 1.5 },   // v52：打怪拿到的魄整體 ×1.2｜v70：加了第四招，再 ×1.25（共 ×1.5）
   act: 0.08,     // 主動攻擊：每級倍率 +8%（Lv5 ×1.32）
   heal: 0.12,    // 回復：每級 +12%
+  gain: 1.25,    // v70：打怪以外拿到的魄（任務、寶箱、劇情）×1.25
   pas: 0.15,     // 被動：每級效果 +15%（Lv5 ×1.6）
   guard: 0.06,   // 護體：每級再少受 6% 傷害、反擊 +0.1
   stun: 0.05,    // 定身：對頭目成功率每級 +5%
@@ -19,7 +20,9 @@ const SOUL_LOWER = { ambush: 1, moveLess: 1, duelWard: 1, ward: 1 };
 const Soul = {
   _c: {},
   n() { return (G && G.po) || 0; },
-  give(n) { if (!G || !(n > 0)) return 0; G.po = (G.po || 0) + n; return n; },
+  // v70：任務、寶箱、劇情給的魄 ×gain（raw = 已經算好的數量，例如打怪掉落）
+  amt(n) { return Math.round(n * (SOUL.gain || 1)); },
+  give(n, raw) { if (!G || !(n > 0)) return 0; if (!raw) n = Soul.amt(n); G.po = (G.po || 0) + n; return n; },
   lv(id, name) { return Math.max(1, Math.min(SOUL.max, (G && G.skLv && G.skLv[id] && G.skLv[id][name]) || 1)); },
   costOf(L) { return SOUL.cost[L] || 0; },
   // 能不能升：要先學會這個技能
@@ -121,7 +124,7 @@ const Soul = {
     const x = n * (SOUL.drop.mul || 1);
     n = Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0);
     if (!n) return 0;
-    Soul.give(n);
+    Soul.give(n, true);
     r.gain.po = (r.gain.po || 0) + n;
     return n;
   },
