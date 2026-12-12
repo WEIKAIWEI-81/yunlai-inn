@@ -50,7 +50,7 @@ const Fall42 = {
     Explore.anim.lunge = null; Explore.anim.windup = null;
     Explore.shake = Math.max(Explore.shake || 0, 0.6);
     try { Explore.emit('lose', {}); } catch (e) { }
-    Explore.log(r.arena ? '腳下一軟，再也撐不住了……' : r.party.length > 1 ? '最後一個人也倒下了……' : '體力見底，再也撐不住了……', 'bad');
+    Explore.log(r.arena ? '腳下一軟，再也撐不住了……' : r.party.length > 1 ? '最後一個人也倒下了……' : '生命見底，再也撐不住了……', 'bad');
     try { Explore.render(); } catch (e) { }
     // 擋住畫面上的按鈕；點一下可以直接看結算
     const blk = document.createElement('div');
@@ -106,7 +106,7 @@ const Fall42 = {
     r.party.forEach((id, i) => {
       const land = T.fall0 + i * T.gap + T.fall, dt = t - land;
       if (dt < 0 || dt > 0.5) return;
-      const x = 46 + i * 30 - 18, y = 166, a = 1 - dt / 0.5;
+      const x = Explore.px(i) - 18, y = 166, a = 1 - dt / 0.5;
       g.fillStyle = `rgba(200,190,170,${0.7 * a})`;
       for (let k = 0; k < 6; k++) { const dx = (k - 2.5) * (6 + dt * 30), dy = -dt * 14 * (1 + (k % 2)); g.fillRect(Math.round(x + dx), Math.round(y + dy), 2, 2); }
     });
@@ -140,7 +140,7 @@ const Fall42 = {
         g.textAlign = 'center';
         g.font = '9px Cubic11, "Microsoft JhengHei", serif';
         g.fillStyle = `rgba(232,200,176,${Math.min(1, (bt - 0.6) / 0.3)})`;
-        g.fillText(r.arena ? '這一場輸了' : r.party.length > 1 ? '全員倒下' : '體力耗盡', W / 2, y0 + 33);
+        g.fillText(r.arena ? '這一場輸了' : r.party.length > 1 ? '全員倒下' : '生命耗盡', W / 2, y0 + 33);
       }
       g.restore();
     }
@@ -304,7 +304,7 @@ const Fall42 = {
     const gc0 = getCharSprite, own = Object.prototype.hasOwnProperty.call(g, 'drawImage'), di0 = g.drawImage;
     getCharSprite = function (look) {   // eslint-disable-line no-global-assign
       const spr = gc0.apply(this, arguments);
-      if (who.has(look) && spr) { map.set(spr.idle, who.get(look)); map.set(spr.walk, who.get(look)); }
+      if (who.has(look) && spr) { map.set(spr.idle, who.get(look)); map.set(spr.walk, who.get(look)); if (spr.walk2) map.set(spr.walk2, who.get(look)); }   // 走路有兩張圖（v43）
       return spr;
     };
     g.drawImage = function (img) {

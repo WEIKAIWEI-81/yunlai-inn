@@ -143,6 +143,7 @@
     ethereal: { swordsman: 1, swordwisp: 1, ghost: 1, wisp: 1, cloud: 1, shard: 1, jelly: 1, ferry: 1, mirror: 1, voidmirror: 1, fin_past: 1, fin_now: 1, fin_next: 1 },
     ruin:     { fin_keeper: 1 },
   };
+  MonArt.MAT43 = MAT;   // v57：新造型要加材質時用
   function materialOf(id, form, tags) {
     if (MAT.ruin[form]) return 'ruin';
     if (id === 'puppet' || id === 'chimepuppet' || id === 'echopuppet' || id === 'gearspider' || MAT.wood[form]) return 'wood';
@@ -168,6 +169,8 @@
     const isFerry = (form === 'ferry');
     const isRuin = (mat === 'ruin');
 
+    const lumOf = (h) => { const [r, gr, b] = C43.hex(h); return (0.299 * r + 0.587 * gr + 0.114 * b) / 255; };
+
     let x0 = S, x1 = 0, y0 = S, y1 = 0;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       if (this.at(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -180,12 +183,12 @@
       let hex = col(p.L);
       const relY = (y - y0) / bh, relX = (x - x0) / bw;
 
-      // 劍靈／時空三砂衛／幽靈／擺渡人下擺「蒼虛感」：底部與邊緣以經典棋盤像素抖動漸隱消散成靈煙！
-      if ((isSwordSpirit || isFerry) && relY > (isTimeWraith ? 0.72 : 0.78)) {
-        const start = isTimeWraith ? 0.72 : 0.78;
+      // 劍靈／時空三砂衛／幽靈／擺渡人下擺「蒼虛感」：僅於最底端極微幅抖動（不破壞輪廓清晰度）
+      if ((isSwordSpirit || isFerry) && relY > (isTimeWraith ? 0.84 : 0.88)) {
+        const start = isTimeWraith ? 0.84 : 0.88;
         const fade = (relY - start) / (1 - start);
-        if (fade > 0.62 && ((x + y) % 2 === 0)) continue;
-        if (fade > 0.30 && ((x + y * 3) % 4 === 0)) continue;
+        const onEdge = !filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1);
+        if (!onEdge && fade > 0.65 && ((x + y) % 2 === 0)) continue;
       }
 
       if (!p.ns && hex) {
@@ -245,10 +248,10 @@
           if (sy === 0 && sx === 0 && step >= 0) step = Math.min(2, step + 1);
           else if (sy === 1 && sx === 2) step = Math.max(-2, step - 1);
         } else if (mat === 'ethereal') {
-          const startFade = isFerry ? 0.58 : (isTimeWraith ? 0.36 : 0.44);
-          if (relY > startFade && ((x + y) % 2 === 0)) hex = C43.mix(hex, auraHex, isFerry ? 0.22 : (isTimeWraith ? 0.34 : 0.28));
-          if (!isFerry && (up || lt)) step = 2;
-          else if (dn && relY > 0.62) step = 0;
+          const startFade = isFerry ? 0.62 : (isTimeWraith ? 0.48 : 0.54);
+          if (relY > startFade && ((x + y) % 2 === 0)) hex = C43.mix(hex, auraHex, isFerry ? 0.18 : (isTimeWraith ? 0.24 : 0.20));
+          if (!isFerry && (up || lt) && !(dn && rt)) step = Math.min(2, step + 1);
+          else if (dn && relY > 0.72 && step < -1) step = -1;
         }
 
         if (step === 2) hex = C43.shade(hex, 0.34);
@@ -261,18 +264,16 @@
       g.fillRect(x, y, 1, 1);
     }
 
-    // 2. 經典遊戲像素 1px 輪廓描邊
-    const outCol = (form === 'wisp' || form === 'swordwisp' || form === 'cloud')
-      ? C43.mix('#182038', auraHex, 0.36)
-      : isSwordSpirit
-        ? C43.mix(pal.o || '#141828', auraHex, isTimeWraith ? 0.36 : 0.28)
-        : (pal.o || '#14101a');
+    // 2. 經典遊戲像素 1px 輪廓描邊（維持高對比深色墨線，絕不把魂系／火焰／鬼魅描邊洗成淺灰！）
+    let outBase = pal.o || '#14101a';
+    if (lumOf(outBase) > 0.18) outBase = C43.shade(outBase, -0.58);
+    const isGlowType = (form === 'wisp' || form === 'swordwisp' || form === 'cloud' || isSwordSpirit || mat === 'ethereal');
+    const outCol = isGlowType ? C43.mix(outBase, C43.shade(auraHex, -0.55), 0.24) : outBase;
     g.fillStyle = outCol;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       if (this.at(x, y)) continue;
       if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
-        if ((isSwordSpirit || isFerry) && (y - y0) / bh > (isTimeWraith ? 0.78 : 0.84) && ((x + y) & 1)) continue;
-        if (isRuin && ((x * 5 + y * 7) % 19 === 0)) continue; // 沙漏之靈外框偶帶崩缺感
+        if (isRuin && ((x * 5 + y * 7) % 29 === 0)) continue; // 沙漏之靈外框微帶崩缺感
         g.fillRect(x, y, 1, 1);
       }
     }
@@ -1014,13 +1015,37 @@
 
   // ---------- 4. 經典遊戲像素氛圍後製（維持純淨 1–2px 像素靈光、原汁原味像素光輪與動作招式弧）----------
   const BOSS_IDS_EXTRA = { shazuo: 1, shaci: 1, shalai: 1, sisui: 1 };
-  const PAD43 = 8;   // 留白（以 24 格為準）：身體最多伸出約 6 格，再加光暈
+  const PAD43 = 13;   // 留白（以 24 格為準）：長兵器、蓄勢舉矛、巨龍撲擊完整不剪裁（畫面大小不變，見 MonArt.padRect）
+  // 依怪物屬性與主色挑出真正的靈氣色（不再誤拿牙齒／反光的純白 pal.w！）
+  const AURA_BY_ID = {
+    emberling: '#ff8a30', lavalizard: '#ff7028', lavagolem: '#ff7a28', emberwyrm: '#ff8030', meteorgolem: '#ff9040',
+    foxfire: '#64a0ff', ghostfire: '#58ccff', wisp: '#6cf0c0', xiawisp: '#ff90d0',
+    wraith: '#c088ff', mist: '#80c8e8', phantom: '#d480ff', swordghost: '#78b8ff', jiaoghost: '#58e8ff', regretwisp: '#f078b8',
+    swordwisp: '#78d0ff', swordsoul: '#88d4ff', shadowblade: '#90b4ff', maskshade: '#d4a8ff',
+    blackfox: '#b470ff', yandemon: '#ff4868', wargeneral: '#ff5030', zombieking: '#78e890',
+    ferrylord: '#48ffc8', qianhui: '#f070b4', wuxiang: '#b8d4ff', bellsoul: '#70dcff',
+    meteorhound: '#c078ff', deepwhale: '#58c8ff', skywolf: '#88b8ff', luanbird: '#ffa050',
+    frostfox: '#80dcff', skyblade: '#a0e0ff', shisuilong: '#ffd068', sisui: '#ffe088',
+  };
+  const isNearWhite = (h) => { if (!h) return true; const [r, g, b] = C43.hex(h); return r > 235 && g > 235 && b > 235; };
+  const SELF_ATK_FORM = {
+    king58: 1, soul58: 1, halb58: 1, heart58: 1, regret58: 1, headless58: 1, void58: 1, thunder58: 1,
+    swordsman: 1, golem: 1, drum: 1, cloud: 1, shard: 1, plant: 1, wood_golem: 1,
+    lava57: 1, wyrm57: 1, luan57: 1, frost57: 1, black57: 1, wolf57: 1, hound57: 1, snake57: 1,
+    turtle57: 1, whale57: 1, ferry57: 1, blade57: 1, orrery57: 1, colossus57: 1, hour57: 1,
+  };
 
   const MonFx43 = {
     isBoss(id, d) { return !!(d && (d.boss || BOSS_IDS_EXTRA[id])); },
     auraHex(id, d) {
+      if (AURA_BY_ID[id]) return AURA_BY_ID[id];
       const p = (d && d.pal) || {}, t = (d && d.tags) || [];
-      return p.w || (t.includes('fire') ? '#ff9040' : t.includes('undead') ? '#8ce878' : t.includes('spirit') ? '#98ccff' : t.includes('stone') ? '#7ce8ff' : t.includes('plant') ? '#c4f088' : p.e || '#ffd070');
+      if (t.includes('fire')) return '#ff8a30';
+      if (t.includes('undead')) return (!isNearWhite(p.e) && p.e) || '#7ce890';
+      if (t.includes('spirit')) return (!isNearWhite(p.e) && p.e && C43.hex(p.e)[0] + C43.hex(p.e)[1] + C43.hex(p.e)[2] > 180 ? p.e : null) || (!isNearWhite(p.w) && p.w) || '#88ccff';
+      if (t.includes('stone')) return (!isNearWhite(p.e) && p.e) || '#7ce8ff';
+      if (t.includes('plant')) return '#b8f078';
+      return (!isNearWhite(p.w) && p.w) || p.e || '#ffd070';
     },
     rgba(rgb, a) { return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${C43.clamp(a, 0, 1).toFixed(3)})`; },
 
@@ -1060,23 +1085,28 @@
       }
     },
 
-    // 經典遊戲像素動作殘影（在 24/32/40 原生像素網格直接畫俐落 1px 劍氣／爪痕／聚氣！）
+    // 經典遊戲像素動作殘影（所有像素嚴格收在留白內，絕不碰到畫布邊緣造成直線剪裁！）
     drawPoseOverlay(g, id, d, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame) {
       if (!pose || pose === 'idle') return;
       const boss = MonFx43.isBoss(id, d);
+      const form = MonArt.formOf(id);
       const st = typeof Mfx39 !== 'undefined' && Mfx39.style ? Mfx39.style({ id }) : 'claw';
       const hot = boss ? [255, 118, 60] : rgb;
+      const inBox = (px, py) => px >= 2 && py >= 2 && px < S - 2 && py < S - 2;
 
       if (pose === 'wind') {
-        const qx = Math.max(3, Math.round(x0 + (x1 - x0) * 0.25)), qy = Math.round(y0 + (y1 - y0) * 0.42);
+        const S0 = MonFx43._s0 || S;
+        const maxR = Math.min(S0 * (boss ? 0.28 : 0.24), Math.max(4, Math.min(x0 + (x1 - x0) * 0.28, S - 5) - 3));
+        const qx = C43.clamp(Math.round(x0 + (x1 - x0) * 0.25), Math.ceil(maxR) + 2, S - Math.ceil(maxR) - 3);
+        const qy = C43.clamp(Math.round(y0 + (y1 - y0) * 0.42), Math.ceil(maxR) + 2, S - Math.ceil(maxR) - 3);
         for (let i = 0; i < 8; i++) {
           const a = i * (Math.PI / 4) + (frame ? 0.35 : 0);
-          const S0 = MonFx43._s0 || S, r0 = S0 * 0.12, r1 = S0 * (boss ? 0.35 : 0.28);
+          const r0 = Math.max(2, maxR * 0.36), r1 = maxR;
           for (let k = 0; k < 3; k++) {
             const u = k / 2;
             const px = Math.round(qx + Math.cos(a) * (r0 + (r1 - r0) * u));
             const py = Math.round(qy + Math.sin(a) * (r0 + (r1 - r0) * u));
-            if (px >= 0 && py >= 0 && px < S && py < S) {
+            if (inBox(px, py)) {
               g.fillStyle = k === 0 ? '#ffffff' : MonFx43.rgba(hot, 0.85);
               g.fillRect(px, py, 1, 1);
             }
@@ -1084,20 +1114,32 @@
         }
         g.fillStyle = '#ffffff'; g.fillRect(qx, qy, 1, 1);
         g.fillStyle = MonFx43.rgba(hot, 0.9);
-        g.fillRect(qx - 1, qy, 1, 1); g.fillRect(qx + 1, qy, 1, 1); g.fillRect(qx, qy - 1, 1, 1); g.fillRect(qx, qy + 1, 1, 1);
+        if (inBox(qx - 1, qy)) g.fillRect(qx - 1, qy, 1, 1);
+        if (inBox(qx + 1, qy)) g.fillRect(qx + 1, qy, 1, 1);
+        if (inBox(qx, qy - 1)) g.fillRect(qx, qy - 1, 1, 1);
+        if (inBox(qx, qy + 1)) g.fillRect(qx, qy + 1, 1, 1);
         return;
       }
 
       if (pose === 'atk') {
-        const ax = Math.max(2, Math.round(x0 + (x1 - x0) * 0.14)), ay = Math.round(cy);
-        const rad = Math.max(6, Math.round((MonFx43._s0 || S) * (boss ? 0.38 : 0.32)));
+        // v57／v58 重繪怪物已各自手繪專屬攻擊光弧／雷電／劍影，不再疊第二層會被切邊的通用錐光，只補一個俐落亮點
+        if (SELF_ATK_FORM[form]) {
+          const gx = C43.clamp(Math.round(x0 + (x1 - x0) * 0.16), 4, S - 5);
+          const gy = C43.clamp(Math.round(cy - (y1 - y0) * 0.08), 4, S - 5);
+          g.fillStyle = '#ffffff'; g.fillRect(gx, gy, 1, 1);
+          g.fillStyle = MonFx43.rgba(rgb, 0.85);
+          g.fillRect(gx - 1, gy, 1, 1); g.fillRect(gx + 1, gy, 1, 1); g.fillRect(gx, gy - 1, 1, 1); g.fillRect(gx, gy + 1, 1, 1);
+          return;
+        }
+        const ax = C43.clamp(Math.round(x0 + (x1 - x0) * 0.16), 5, S - 6), ay = C43.clamp(Math.round(cy), 5, S - 6);
+        const rad = Math.max(5, Math.min(Math.round((MonFx43._s0 || S) * (boss ? 0.30 : 0.26)), ax - 3, ay - 3, S - ay - 4));
         if (st === 'claw') {
           for (const off of [-3, 0, 3]) {
             for (let t = 0; t <= 12; t++) {
               const u = t / 12, ang = -1.1 + u * 2.2;
-              const px = Math.round(ax + Math.cos(ang) * rad * 0.52 - 2);
-              const py = Math.round(ay + Math.sin(ang) * rad * 0.8 + off);
-              if (px >= 0 && py >= 0 && px < S && py < S) {
+              const px = Math.round(ax + Math.cos(ang) * rad * 0.52 - 1);
+              const py = Math.round(ay + Math.sin(ang) * rad * 0.78 + off);
+              if (inBox(px, py)) {
                 g.fillStyle = (t > 3 && t < 9) ? '#ffffff' : MonFx43.rgba(rgb, 0.95);
                 g.fillRect(px, py, 1, 1);
               }
@@ -1105,25 +1147,27 @@
           }
         } else if (st === 'slash' || st === 'sweep' || st === 'sword') {
           for (let t = 0; t <= 18; t++) {
-            const u = t / 18, ang = -1.25 + u * 2.5;
-            const px = Math.round(ax + Math.cos(ang) * rad * 0.6 - 1);
-            const py = Math.round(ay + Math.sin(ang) * rad * 0.95);
-            if (px >= 0 && py >= 0 && px < S && py < S) {
+            const u = t / 18, ang = -1.2 + u * 2.4;
+            const px = Math.round(ax + Math.cos(ang) * rad * 0.56);
+            const py = Math.round(ay + Math.sin(ang) * rad * 0.9);
+            if (inBox(px, py)) {
               g.fillStyle = '#ffffff'; g.fillRect(px, py, 1, 1);
-              if (px + 1 < S) { g.fillStyle = MonFx43.rgba(rgb, 0.9); g.fillRect(px + 1, py, 1, 1); }
-              if (boss && px + 2 < S) { g.fillStyle = MonFx43.rgba(rgb, 0.55); g.fillRect(px + 2, py, 1, 1); }
+              if (inBox(px + 1, py)) { g.fillStyle = MonFx43.rgba(rgb, 0.9); g.fillRect(px + 1, py, 1, 1); }
+              if (boss && inBox(px + 2, py)) { g.fillStyle = MonFx43.rgba(rgb, 0.55); g.fillRect(px + 2, py, 1, 1); }
             }
           }
         } else if (st === 'breath' || st === 'spit' || st === 'beam' || st === 'spell' || st === 'wave') {
-          for (let k = 0; k < rad; k++) {
-            const u = k / rad, px = ax - k + 3, spread = Math.round(1 + u * (boss ? 5 : 3));
-            if (px < 0 || px >= S) continue;
+          const maxK = Math.max(4, Math.min(rad, ax - 3));
+          for (let k = 0; k < maxK; k++) {
+            const u = k / maxK, px = ax - k + 1, spread = Math.round(1 + u * (boss ? 4 : 3));
+            if (px < 2 || px >= S - 2) continue;
+            const edgeFade = 1 - Math.max(0, (u - 0.65) / 0.35);
             for (let dy = -spread; dy <= spread; dy++) {
               const py = ay + dy;
-              if (py < 0 || py >= S) continue;
+              if (!inBox(px, py)) continue;
               const core = Math.abs(dy) <= Math.max(0, Math.floor(spread * 0.35));
               if (core || ((px + py) & 1) === 0) {
-                g.fillStyle = core ? '#fff8d8' : MonFx43.rgba(rgb, 0.85 - u * 0.3);
+                g.fillStyle = core ? `rgba(255,248,216,${(0.95 * edgeFade).toFixed(3)})` : MonFx43.rgba(rgb, (0.85 - u * 0.3) * edgeFade);
                 g.fillRect(px, py, 1, 1);
               }
             }
@@ -1131,9 +1175,9 @@
         } else {
           for (let t = 0; t <= 14; t++) {
             const u = t / 14, ang = -1.1 + u * 2.2;
-            const px = Math.round(ax + Math.cos(ang) * rad * 0.55 - 1);
-            const py = Math.round(ay + Math.sin(ang) * rad * 0.82);
-            if (px >= 0 && py >= 0 && px < S && py < S) {
+            const px = Math.round(ax + Math.cos(ang) * rad * 0.55);
+            const py = Math.round(ay + Math.sin(ang) * rad * 0.8);
+            if (inBox(px, py)) {
               g.fillStyle = (t > 4 && t < 10) ? '#ffffff' : MonFx43.rgba(rgb, 0.92);
               g.fillRect(px, py, 1, 1);
             }
@@ -1162,26 +1206,39 @@
       const auraHex = MonFx43.auraHex(id, d), rgb = C43.hex(auraHex);
       const boss = MonFx43.isBoss(id, d), tags = d.tags || [], h = C43.hash(id);
 
-      let x0 = S, x1 = 0, y0 = S, y1 = 0, sx = 0, sy = 0, n = 0;
+      let x0 = S, x1 = 0, y0 = S, y1 = 0, sx = 0, sy = 0, n = 0, lumSum = 0;
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        if (A(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; sx += x; sy += y; n++; }
+        const i = (y * S + x) * 4;
+        if (px[i + 3]) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          sx += x; sy += y; n++;
+          lumSum += (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+        }
       }
       if (!n) return src;
-      const cx = sx / n, cy = sy / n;
+      const cx = sx / n, cy = sy / n, avgLum = lumSum / n;
+      const isSpiritFireGhost = tags.includes('spirit') || tags.includes('fire') || tags.includes('undead') || form === 'wisp' || form === 'ghost' || form === 'swordwisp';
+      const isDarkBody = avgLum < 0.32;
 
       // 1. 頭目經典遊戲像素法相光輪（保留原版神祕氛圍；沙漏之靈為崩碎時空環！）
-      if (boss) MonFx43.drawBossHalo(g, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame, form);
+      if (boss && !(MonFx43.noHalo && MonFx43.noHalo[form])) MonFx43.drawBossHalo(g, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame, form);   // v57：只露出一部分的巨獸不畫光輪
 
-      // 2. 經典 1–2px 靈氣外光暈（清晰像素顆粒，與原版氛圍一脈相承且更乾淨！）
+      // 2. 經典 1–2px 靈氣輪廓分離光（暗體、魂系、火焰、鬼魅加強 1px 輪廓勾光，在暗背景一樣一眼看清！）
+      const rimA1 = isDarkBody
+        ? (boss ? (pose === 'wind' ? 0.84 : 0.72) : 0.62)
+        : isSpiritFireGhost
+          ? (boss ? (pose === 'wind' ? 0.78 : 0.64) : 0.48)
+          : (boss ? (pose === 'wind' ? 0.68 : 0.54) : 0.34);
+      const rimA2 = isDarkBody ? (boss ? 0.34 : 0.24) : isSpiritFireGhost ? (boss ? 0.32 : 0.20) : (boss ? 0.28 : 0.14);
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
         if (A(x, y)) continue;
         let near = 9;
         for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (A(x + i, y + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
         if (near === 1) {
-          g.fillStyle = MonFx43.rgba(rgb, boss ? (pose === 'wind' ? 0.68 : 0.54) : 0.34);
+          g.fillStyle = MonFx43.rgba(rgb, rimA1);
           g.fillRect(x, y, 1, 1);
-        } else if (near === 2 && (boss || (x + y + frame) % 2 === 0)) {
-          g.fillStyle = MonFx43.rgba(rgb, boss ? 0.28 : 0.14);
+        } else if (near === 2 && (boss || isDarkBody || (x + y + frame) % 2 === 0)) {
+          g.fillStyle = MonFx43.rgba(rgb, rimA2);
           g.fillRect(x, y, 1, 1);
         }
       }
@@ -1256,10 +1313,11 @@
   };
 
   // ---------- 5. 維持原版 24/32/40 經典遊戲像素網格（精準 2× 整數放大，像素感 100% 保留！）----------
+  MonArt.DETAIL43 = DETAIL_OVERLAY;   // v58：重繪過的造型要關掉細節疊圖
   MonArt.poseSprite = function (id, size = 24, pose = 'idle', frame = 0) {
-    const key = 'en43c:' + id + ':' + size + ':' + pose + ':' + frame;
+    const form = MonArt.formOf(id), key = 'en43c:' + id + ':' + form + ':' + size + ':' + pose + ':' + frame;   // v57：同一隻在戰場與圖鑑可能是不同造型
     if (PX.cache.has(key)) return PX.cache.get(key);
-    const d = ENEMIES[id], form = MonArt.formOf(id), fn = MON_DRAW[form];
+    const d = ENEMIES[id], fn = MON_DRAW[form];
     let c;
     if (!d || !fn) {
       c = MonArt.old(id);

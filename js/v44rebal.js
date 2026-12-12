@@ -102,7 +102,7 @@
     desc: '攻擊 ×1.7，必定命中且必定會心（專剋高閃避妖物）',
   });
   patchSkill('hongxiao', '劍器舞', {
-    buff: 1.15,
+    amt: 0.15,   // 出手加成看的是 amt（原本寫成 buff: 1.15，沒有被讀到）
     desc: '紅袖翻飛振奮士氣：這場戰鬥全隊出手 +15%（每場一次）',
   });
 
@@ -214,7 +214,7 @@
     // 全部 38 招（2 天生 + 3 自學 + 32 夥伴好感 90 + 1 隱藏夥伴拾光好感 90）
     const ALL_PSK = {
       // —— 天生基礎技能（Lv1 預設持有） ——
-      camp:        { name: '野炊', kind: 'active', lv: 1, role: '特殊', type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, all: true, vfx: 'soup', desc: '就地煮一鍋熱湯，全隊回復戰鬥體力（每場一次）' },
+      camp:        { name: '野炊', kind: 'active', lv: 1, role: '特殊', type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, all: true, vfx: 'soup', desc: '就地煮一鍋熱湯，全隊回復生命（每場一次）' },
       biz:         { name: '生意經', kind: 'passive', lv: 1, role: '掌櫃', bizExp: { self: 0.5, all: 0.1 }, desc: '自己的經營經驗 +50%、全店 +10%' },
 
       // —— 少掌櫃自己的八招（不必靠誰教）——
@@ -241,7 +241,7 @@
       // 探索：狐林溪谷遇見隱士
       p_grill:     { name: '溪谷烤魚', kind: 'active', lv: 1, role: '特殊', self: true, src: '探索', type: 'heal', one: true, base: 26, k: 'cook', mul: 0.4, cost: 6, vfx: 'soup',
         req: () => P44.latch('pskGrill', () => !!(G.dungeon && G.dungeon.flags && G.dungeon.flags.ev_f_hermit)), reqText: '探索時遇見一位會烤魚的老人',
-        desc: '照隱士的手法烤一條魚，讓一名隊友回復戰鬥體力（一場可以用好幾次）' },
+        desc: '照隱士的手法烤一條魚，讓一名隊友回復生命（一場可以用好幾次）' },
       // 事件：踢館贏三場（比武、料理都算）
       p_read:      { name: '見招拆招', kind: 'active', lv: 1, role: '戰鬥', self: true, src: '踢館', type: 'atk', mul: 1.2, sure: true, weak: 0.7, cost: 5, vfx: 'slash',
         req: () => P44.latch('pskRead', () => P44.duelWins() >= 3), reqText: '踢館贏 3 場',
@@ -308,7 +308,7 @@
       ps_baizhi:   { name: '杏林妙手', kind: 'passive', lv: 1, rk: 'aff', mate: 'baizhi', role: '田園',
         req: aff90('baizhi'), reqText: '白芷好感 90（白芷教你認草煉藥的功夫）',
         fx: { potion: 1.35, snack: 4 }, biz: { herbGrow: 0.30 },
-        desc: '戰鬥用藥回復量 +35%、戰後全隊回戰鬥體力 2%；田園藥材成長 +30%' },
+        desc: '戰鬥用藥回復量 +35%、戰後全隊回生命 2%；田園藥材成長 +30%' },
       sharp:       { name: '獵鷹眼力', kind: 'passive', lv: 1, rk: 'aff', mate: 'moyu', role: '採集',
         req: aff90('moyu'), reqText: '墨羽好感 90（獵戶教你辨蹤看破綻的眼力）',
         fx: { crit: 0.14 }, biz: { gather: 0.20 }, delve: { loot: 0.20 },
@@ -323,7 +323,7 @@
         desc: '田園茶葉與藥材每次收成 +1；料理踢館茶酒類評分 +15；全店經營經驗 +10%' },
       ps_haire:    { name: '潮聲長明', kind: 'active', lv: 1, rk: 'aff', mate: 'haire', role: '表演', type: 'heal', base: 26, k: 'charm', mul: 0.45, once: true, all: true, vfx: 'wave',
         req: aff90('haire'), reqText: '海若好感 90（守燈人教你一段安神漁歌）',
-        desc: '借東海漁歌潮聲撫慰傷疲：全隊回復大量戰鬥體力（每場一次）' },
+        desc: '借東海漁歌潮聲撫慰傷疲：全隊回復大量生命（每場一次）' },
       ps_mohui:    { name: '鏡照破綻', kind: 'active', lv: 1, rk: 'aff', mate: 'mohui', role: '戰鬥', type: 'mag', mul: 2.25, sure: true, pierce: true, cost: 7, vfx: 'mirror',
         req: aff90('mohui'), reqText: '莫回好感 90（莫回教你從鏡影裡看穿虛實）',
         desc: '照見對手破綻：術法 ×2.25，必定命中且無視防禦' },
@@ -337,7 +337,7 @@
       ps_zhongwan: { name: '止水鐘意', kind: 'active', lv: 1, rk: 'aff', mate: 'zhongwan', role: '戰鬥', type: 'mag', mul: 1.55, stun: true, bossStun: 1.25, stunText: '被鐘聲震住身形', stunFail: '硬扛住了鐘聲', cost: 8, vfx: 'bell',
         req: aff90('zhongwan'), reqText: '鍾晚好感 90（守鐘人指點你凝時一響）',
         desc: '鐘聲餘韻凝住敵手：術法 ×1.55，定住敵人下回合無法行動（對頭目亦容易生效）' },
-      ps_guqu:     { name: '九霄破陣曲', kind: 'active', lv: 1, rk: 'aff', mate: 'guqu', role: '表演', type: 'buff', buff: 1.20, once: true, cost: 5, vfx: 'aura',
+      ps_guqu:     { name: '九霄破陣曲', kind: 'active', lv: 1, rk: 'aff', mate: 'guqu', role: '表演', type: 'buff', amt: 0.20, once: true, cost: 5, vfx: 'aura',
         req: aff90('guqu'), reqText: '顧曲好感 90（樂師教你以曲入戰的鼓氣法）',
         desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +20%（每場一次）' },
       ps_hongxiao: { name: '紅袖添香', kind: 'passive', lv: 1, rk: 'aff', mate: 'hongxiao', role: '表演',
@@ -358,7 +358,7 @@
         desc: '田園每次收成 +1；田園奇遇機率加倍（更容易翻出古玩與藏寶圖）' },
       rouse:       { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', role: '戰鬥', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup',
         req: aff90('huiming'), reqText: '慧明禪師好感 90（禪師把醒神禪湯的方子傳給你）',
-        desc: '扶起倒下的隊友並灌下醒神禪湯，戰鬥體力回到七成（每場一次）' },
+        desc: '扶起倒下的隊友並灌下醒神禪湯，生命回到七成（每場一次）' },
       thunder:     { name: '血煞魔焰掌', kind: 'active', lv: 1, rk: 'aff', mate: 'xueshou', role: '戰鬥', type: 'atk', mul: 2.35, broken: true, duelMul: 1.25, cost: 8, vfx: 'crimson',
         req: aff90('xueshou'), reqText: '血手廚魔好感 90（廚魔見你火候夠了，傳你一記赤焰掌）',
         desc: '掌帶紅麴烈焰震碎護甲：攻擊 ×2.35 並擊碎敵方防禦（比武時再 ×1.25）' },

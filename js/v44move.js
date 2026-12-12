@@ -24,6 +24,7 @@
     hammer: 'ring', staff: 'ring', fist: 'ring', palm: 'ring', ruler: 'ring', ladle: 'ring', bigPunch: 'ring',
   };
   const COL = { thin: ['#ffffff', '#a8e8ff'], wide: ['#ffffff', '#ffd878'], sweep: ['#ffffff', '#d8e0f0'], line: ['#ffffff', '#fff0a0'], ring: ['#fff4d0', '#ffb860'] };
+  const EL_COL = { jin: '#ffe468', mu: '#7cf0a8', shui: '#70d8ff', huo: '#ff8838', tu: '#e8b868', xian: '#e4ccff', mo: '#ff5878' };
   const Move44 = {
     fx: [],
     kindOf(id) {
@@ -31,13 +32,26 @@
       try { m = typeof Pose39 !== 'undefined' && Pose39.atkMotion ? Pose39.atkMotion(id) : null; } catch (e) { }
       return m ? (KIND[m] || null) : 'ring';
     },
+    colOf(id, kind) {
+      const base = COL[kind] || COL.ring;
+      try {
+        if (typeof EL56 !== 'undefined' && EL56.WEAPON && typeof G !== 'undefined' && G && G.companions && G.companions[id]) {
+          const w = G.companions[id].weapon, el = w && EL56.WEAPON[w];
+          if (el && EL_COL[el]) return [base[0], EL_COL[el]];
+        }
+        if (typeof Char43 !== 'undefined' && Char43.CHAR_SPEC && Char43.CHAR_SPEC[id] && Char43.CHAR_SPEC[id].fx) {
+          return [base[0], Char43.CHAR_SPEC[id].fx];
+        }
+      } catch (e) { }
+      return base;
+    },
     slash(id, tg, crit) {
       const r = Explore.run; if (!r || !r.party || !r.party.includes(id) || !tg) return;
       const kind = Move44.kindOf(id); if (!kind) return;
       let p = null; try { p = Explore.foePos(tg); } catch (e) { }
       if (!p) return;
       const seed = Math.random();
-      Move44.fx.push({ kind, x: p.x, y: p.y, h: p.h || 48, t0: now(), d: crit ? 0.42 : 0.32, crit: !!crit, seed, flip: seed < 0.5 });
+      Move44.fx.push({ kind, cols: Move44.colOf(id, kind), x: p.x, y: p.y, h: p.h || 48, t0: now(), d: crit ? 0.46 : 0.34, crit: !!crit, seed, flip: seed < 0.5 });
       if (Move44.fx.length > 12) Move44.fx.shift();
     },
     // 一道月牙：從 a0 掃到 a1，頭粗尾細，畫到 k 為止的部分，之後整道淡掉
@@ -52,8 +66,17 @@
       }
     },
     one(g, e, k) {
-      const fade = k < 0.4 ? 1 : Math.max(0, 1 - (k - 0.4) / 0.6), cols = COL[e.kind], R = e.h * 0.5, s = e.flip ? -1 : 1;
+      const fade = k < 0.4 ? 1 : Math.max(0, 1 - (k - 0.4) / 0.6), cols = e.cols || COL[e.kind], R = Math.min(44, e.h * 0.5), s = e.flip ? -1 : 1;
       const D2R = Math.PI / 180;
+      if (k < 0.34) {   // 命中瞬間的俐落十字閃星與微光
+        const fa = (1 - k / 0.34) * (e.crit ? 0.95 : 0.72), sr = Math.round((e.crit ? 8 : 5) * (0.4 + k * 2));
+        g.globalAlpha = fa * 0.6; g.fillStyle = cols[1];
+        g.fillRect(Math.round(e.x) - sr, Math.round(e.y) - 1, sr * 2 + 1, 3);
+        g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - sr, 3, sr * 2 + 1);
+        g.globalAlpha = fa; g.fillStyle = '#ffffff';
+        g.fillRect(Math.round(e.x) - Math.max(2, sr - 2), Math.round(e.y), Math.max(5, sr * 2 - 3), 1);
+        g.fillRect(Math.round(e.x), Math.round(e.y) - Math.max(2, sr - 2), 1, Math.max(5, sr * 2 - 3));
+      }
       if (e.kind === 'thin') {
         Move44.arc(g, e.x + 4, e.y, R * 1.05, R * 0.8, (-150 * s) * D2R, (-20 * s) * D2R, 2, k, fade, cols);
         if (e.crit) Move44.arc(g, e.x - 4, e.y, R * 1.05, R * 0.8, (160 * s) * D2R, (30 * s) * D2R, 2, Math.max(0, k - 0.15), fade, cols);

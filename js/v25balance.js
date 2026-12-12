@@ -53,7 +53,7 @@ const Balance = {
       const k = 1 + Gp.hp * g; x.hp = Math.round(x.hp * k); x.hpMax = Math.round(x.hpMax * k);
       x.over = g;
     }
-    if (b.over && !Explore.headless) Explore.log(`${b.name}的氣息遠在你們之上——這一仗會很吃力。`, 'bad');
+    if (b.over && !Explore.headless) Explore.log(`${b.name}的等級遠在你們平均之上，這會是一場硬戰。`, 'bad');
   },
 };
 
@@ -73,12 +73,23 @@ const Balance = {
       Balance.ctxL = b && !r.arena ? b.L : null;
       try { return w0.apply(this, arguments); } finally { Balance.ctxL = null; }
     };
+    // 小兵、同夥、召喚出來的也一樣（看牠自己的等級）
+    const ad0 = Explore.addDown;
+    if (ad0) Explore.addDown = function (a) {
+      const r = Explore.run;
+      Balance.ctxL = a && r && !r.arena ? a.L : null;
+      try { return ad0.apply(this, arguments); } finally { Balance.ctxL = null; }
+    };
     const ge0 = Explore.giveExp;
     Explore.giveExp = function (n, ids) {
       if (Balance.ctxL != null && Explore.run) {
         const L = Balance.ctxL; Balance.ctxL = null;   // 只算這一筆（擊倒的經驗），之後的首次抵達等照常
         const k = Balance.decay(Explore.avgLv() - L);
-        if (k < 1) { n = Math.max(1, n * k); if (k <= 0.5) Explore.log('這些妖物對你們來說太弱了，學不到什麼。', 'dim'); }
+        if (k < 1) {
+          n = Math.max(1, n * k);
+          const b = Explore.run.battle;   // 一場只提醒一次
+          if (k <= 0.5 && !(b && b.weakLog25)) { Explore.log('這些妖物對你們來說太弱了，學不到什麼。', 'dim'); if (b) b.weakLog25 = true; }
+        }
       }
       return ge0.call(this, n, ids);
     };
@@ -166,7 +177,7 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
     Explore.win = function () {
       const r = Explore.run, b = r && r.battle, first = b && b.boss && !r.arena && !G.dungeon.bosses[b.id];
       const out = w0.apply(this, arguments);
-      if (first && G.dungeon.bosses[b.id]) for (const k in FABAO) if (FABAO[k].boss === b.id && Fabao.give(k, Explore.headless)) { if (r.gain && r.gain.other) r.gain.other.push(`法寶「${FABAO[k].name}」`); Explore.log(`在${b.name}倒下的地方，你們找到了法寶「${FABAO[k].name}」——${FABAO[k].effect}！`, 'boss'); }
+      if (first && G.dungeon.bosses[b.id]) for (const k in FABAO) if (FABAO[k].boss === b.id && Fabao.give(k, Explore.headless)) { if (r.gain && r.gain.other) r.gain.other.push(`法寶「${FABAO[k].name}」`); Explore.log(`在${b.name}倒下的地方，你們找到了法寶「${FABAO[k].name}」。${FABAO[k].effect}！`, 'boss'); }
       return out;
     };
   }

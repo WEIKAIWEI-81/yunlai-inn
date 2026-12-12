@@ -95,7 +95,7 @@ if (typeof Explore !== 'undefined') {
 
     // —— 出發設定 ——
     const tac = TACTICS[G.tactic] ? G.tactic : 'balanced';
-    const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的戰鬥體力低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
+    const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的生命低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
     const tacs = TACTIC_ORDER.map(k => `<button class="fchip ${tac === k ? 'on' : ''}" data-act="ex" data-op="tactic" data-v="${k}" title="${U.esc(TACTICS[k].desc)}">${TACTICS[k].name}</button>`).join('');
     const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、');
     const warpRow = wf.length && typeof Warp49 !== 'undefined' ? Warp49.rowHTML(areaId, warpTo) : wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
@@ -123,7 +123,7 @@ if (typeof Explore !== 'undefined') {
         <span class="p33-info">
           <span class="p33-l1"><b>${name(id)}</b>${sex(id)}<span class="lv">Lv ${State.lv(id)}</span>${P33.quest(id, areaId)}${st}</span>
           <span class="p33-sta"><em>體力</em>${staBar(id)}<small>${Math.round(c.stamina)}</small></span>
-          ${typeof HP48 !== 'undefined' ? `<span class="p33-sta p48-hp"><em>戰鬥體力</em><small>${HP48.start(id) < HP48.max(id) ? `<b class="red">${HP48.start(id)}</b>/${HP48.max(id)}` : HP48.max(id)}</small></span>` : ''}
+          ${typeof HP48 !== 'undefined' ? `<span class="p33-sta p48-hp"><em>生命</em><small>${HP48.start(id) < HP48.max(id) ? `<b class="red">${HP48.start(id)}</b>/${HP48.max(id)}` : HP48.max(id)}</small></span>` : ''}
           <span class="p33-cb">${P33.stats(id)}</span>
           ${sk ? `<span class="p33-sk ${sk.kind}">${typeof SKI47 !== 'undefined' ? SKI47.img(sk, id, 18) : (sk.kind === 'active' ? '⚔' : '◆')} ${sk.name}</span>` : ''}
         </span></button>`;

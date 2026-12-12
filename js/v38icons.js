@@ -402,7 +402,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', function () {
     const k = x.k, h = k.startsWith('i:') ? iconImg(k.slice(2), 16, 'in38') : k === 'money' ? iconImg('coin', 16, 'in38') : k === 'stone' ? iconImg('stone', 16, 'in38') : k.startsWith('p:') ? H(potKey(k.slice(2)), 16, 'in38') : k === 'warp' ? H('warp38', 16, 'in38') : k === 'seed' ? H('seed38', 16, 'in38') : '';
     pre(el, h);
   });
-  // 魄的去處：換物
+  // 魄商店：換物
   rule('button.po-good', (el) => { const k = { warp: 'warp38', elixir: 'pot:elixir', seed: 'seed38', pill: 'r38:pill' }[el.dataset.id]; if (k) { dropLead(el); pre(el, H(k, 18, 'in38')); } });
   // 出發設定：隨身藥品、縮地符
   rule('.p33-row', (el) => {

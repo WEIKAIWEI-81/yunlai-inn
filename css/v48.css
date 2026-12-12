@@ -16,3 +16,4 @@ body.ops-m .ex-panel > .ex-pool.sta48-row { order: -6; margin: 0 0 6px; padding:
 .pill48-row.none { opacity: 0.55; }
 .shop-list.pill48-list { display: grid; grid-template-columns: 1fr; }
 .pill48-row small { white-space: nowrap; }
+.pill48-row .tier { margin-right: 6px; }

@@ -27,12 +27,12 @@ const SKQ = {
 };
 const CHAR_SKILLS = {
   player: { school: 'biz', skills: [
-    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復戰鬥體力（每場一次）' },
+    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復生命（每場一次）' },
     { name: '精打細算', kind: 'passive', lv: 27, biz: { job: 'desk', attr: { charm: 6 } }, desc: '站櫃檯時口才 +6' },
   ] },
   lian: { school: 'biz', skills: [
     { name: '家傳刀工', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 6 } }, desc: '掌勺時廚藝 +6' },
-    { name: '藥膳', kind: 'active', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, vfx: 'soup', rk: 'aff', req: SKQ.aff('lian', 40), reqText: '阿蓮好感 40（她開始替大家燉湯）', desc: '回復大量戰鬥體力（每場一次）' },
+    { name: '藥膳', kind: 'active', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, vfx: 'soup', rk: 'aff', req: SKQ.aff('lian', 40), reqText: '阿蓮好感 40（她開始替大家燉湯）', desc: '回復大量生命（每場一次）' },
     { name: '林家刀譜', kind: 'passive', rk: 'story', req: SKQ.flag('m1Trial'), reqText: '主線「林家沉冤」公堂對質之後', biz: { job: 'cook', attr: { cook: 6, speed: 4 } }, duelCook: { n: 8 }, desc: '掌勺時廚藝 +6、身法 +4；料理踢館掌勺評分 +8' },
   ] },
   qing: { school: 'fight', skills: [
@@ -48,7 +48,7 @@ const CHAR_SKILLS = {
   miao: { school: 'biz', skills: [
     { name: '草木知音', kind: 'passive', lv: 1, biz: { farm: 0.3 }, fx: { herb: true }, desc: '作物成長再 +30%；夜裡採集食材更多' },
     { name: '藤蔓纏繞', kind: 'active', type: 'mag', mul: 1.2, stun: true, cost: 5, vfx: 'vine', rk: 'aff', req: SKQ.bond('miao', 1), reqText: '青苗好感 30 的羈絆事件', desc: '術法 ×1.2，敵人下回合無法行動' },
-    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊戰鬥體力的 1.5%' },
+    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊生命的 1.5%' },
   ] },
   shan: { school: 'fight', skills: [
     { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },
@@ -97,7 +97,7 @@ const QING_GIFT_SKILL = { name: '青嵐劍訣', kind: 'active', lv: 1, type: 'at
 // ---------------- 少掌櫃的技能組：學會的技能裡，挑一個主動、一個被動，再加一格自選（v12：最多 3 個） ----------------
 // req：額外學習條件（沒有就只看等級）｜reqText：條件說明
 const PLAYER_SKILLS = {
-  camp:    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復戰鬥體力（每場一次）' },
+  camp:    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復生命（每場一次）' },
   wokguard:{ name: '鐵鍋護身', kind: 'active', lv: 16, type: 'guard', cost: 4, vfx: 'wok', desc: '敵人蓄力時舉起大鐵鍋：受到傷害 -55%（堅守時 -60%），並反擊' },
   qinglan: { ...QING_GIFT_SKILL, req: () => !!(G.dungeon.flags.qingSkill || (G.companions.qing && G.companions.qing.bonds >= 3)), reqText: '蘇嵐傳授（離開時留下劍訣，或留下且羈絆達 3）' },
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
@@ -271,9 +271,9 @@ const Skills = {
 // ---------------- 戰鬥藥品 ----------------
 // 自動戰鬥中，有人的體力低於設定比例時會先用回復技能，再用藥品
 const POTIONS = {
-  salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '戰鬥體力 +35' },
-  pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '戰鬥體力 +80' },
-  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '全隊戰鬥體力全滿' },
+  salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '生命 +35' },
+  pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '生命 +80' },
+  elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '全隊生命全滿' },
 };
 const POTION_ORDER = ['salve', 'pill', 'elixir'];
 const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
@@ -291,7 +291,7 @@ const TACTIC_ORDER = ['balanced', 'assault', 'guard', 'break'];
 // ---------------- 頭目特性（v7）：沒有對策很難打贏 ----------------
 const BOSS_MECH = {
   armor:   { name: '熔岩甲殼', tip: '熔岩石魔身上有一層熔岩甲殼，刀劍拳腳很難打穿。甲殼被打碎後，過幾回合會重新長回來。' },
-  regen:   { name: '屍氣再生', tip: '殭屍王每回合都會恢復一些體力。' },
+  regen:   { name: '屍氣再生', tip: '殭屍王每回合都會恢復一些生命。' },
   evade:   { name: '幻影身法', tip: '玄尾妖狐的身法很快，攻擊常常會被牠閃開。牠蓄力後的重擊會魅惑隊員，被魅惑的人下一回合不能行動。' },
   plate:   { name: '偃甲修復', tip: '偃甲巨像全身包著銅甲，受到的傷害會大幅減少。每隔幾回合，它會修好身體，重新裝上銅甲。' },
   reflect: { name: '劍意反震', tip: '無名劍魄有劍意護身，被刀劍拳腳打中時，會把一部分傷害反彈回隊伍。' },

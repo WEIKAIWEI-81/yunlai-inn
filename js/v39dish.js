@@ -180,7 +180,7 @@ const Dish39 = {
       return 'render';
     }
     if (!Dish39.avail(id)) { Explore.log(`${nm}已經不在這裡了，四下空蕩蕩的。`, 'dim'); return 'render'; }
-    Explore.log('此地妖氣森森，暗處似有一頭大妖蟄伏……', 'mark');   // 還沒現身前不說是哪個頭目
+    Explore.log('這裡妖氣很重，暗處好像躲著一頭大妖。', 'mark');   // 還沒現身前不說是哪個頭目
     if (r.dish39 && r.dish39 === want) {
       if (Explore.headless) { if (Dish39.autoSummon(id)) Dish39.summon(); return; }
       setTimeout(() => Dish39.ask(), 0);
@@ -214,7 +214,7 @@ const Dish39 = {
     if (k === 'luck') r.buffs.luck = Math.max(r.buffs.luck || 1, V.luck[big]);
     if (k === 'aff' && typeof Aff !== 'undefined') for (const id of r.mates) Aff.add(G.companions[id], V.aff[big]);
     if (k === 'calm' && Explore.qiAdd && Explore.qiMax) for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * V.calm[big]), r);
-    Explore.log(`大家分著吃了『${Dish39.name(rid)}』，全隊戰鬥體力 +${n}。${DISH_FX39[k][big]}。`, 'good');
+    Explore.log(`大家分著吃了『${Dish39.name(rid)}』，全隊生命 +${n}。${DISH_FX39[k][big]}。`, 'good');
     if (!Explore.headless) Explore.render();
     return true;
   },

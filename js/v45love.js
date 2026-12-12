@@ -20,15 +20,15 @@ const LOVE_SKILL = {
   ps_jiu:      { set: { mul: 2.65 }, desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.65，無視敵方防禦' },
   ps_mohui:    { set: { mul: 2.55 }, desc: '照見對手破綻：術法 ×2.55，必定命中且無視防禦' },
   ps_zhongwan: { set: { mul: 1.8 }, desc: '鐘聲餘韻凝住敵手：術法 ×1.8，定住敵人下回合無法行動（對頭目亦容易生效）' },
-  ps_guqu:     { set: { buff: 1.25 }, desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +25%（每場一次）' },
-  ps_haire:    { set: { base: 32, mul: 0.55 }, desc: '借東海漁歌潮聲撫慰傷疲：全隊回復更多戰鬥體力（每場一次）' },
+  ps_guqu:     { set: { amt: 0.25 }, desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +25%（每場一次）' },
+  ps_haire:    { set: { base: 32, mul: 0.55 }, desc: '借東海漁歌潮聲撫慰傷疲：全隊回復更多生命（每場一次）' },
   thrift:      { set: { biz: { job: 'desk', attr: { charm: 10 } }, bizExp: { all: 0.15 } }, desc: '站櫃檯時口才 +100；全店經營經驗 +15%；每月自動多探聽一層踢館情報' },
   sharp:       { set: { fx: { crit: 0.18 }, biz: { gather: 0.25 }, delve: { loot: 0.25 } }, desc: '全隊會心率 +18%；外出採集與冒險隊帶回食材 +25%' },
   fortune:     { set: { fx: { money: 1.5, treasure: 1.35, ambush: 0.5 }, delve: { curio: 0.07 } }, desc: '戰利品銅錢 ×1.5、尋寶 ×1.35、遭埋伏機率減半；冒險隊古玩率提升' },
   ps_jinling:  { set: { biz: { job: 'cook', attr: { cook: 10, speed: 5 } }, duelCook: { n: 15 } }, desc: '掌勺時廚藝 +100、身法 +50；料理踢館掌勺評分 +15' },
   ps_ruyan:    { set: { biz: { job: 'desk', attr: { charm: 9 } }, bizExp: { all: 0.1 }, showBill: 0.07 }, desc: '站櫃檯時口才 +90；全店經營經驗 +10%；客棧營業菜錢額外 +7%' },
   ps_yaoguang: { set: { fx: { ward: { all: 0.85 } }, expMul: 1.2 }, desc: '全隊受到的傷害 -15%；夜間探索獲得經驗 +20%' },
-  ps_baizhi:   { set: { fx: { potion: 1.45, snack: 4 }, biz: { herbGrow: 0.4 } }, desc: '戰鬥用藥回復量 +45%、戰後全隊回戰鬥體力 2%；田園藥材成長 +40%' },
+  ps_baizhi:   { set: { fx: { potion: 1.45, snack: 4 }, biz: { herbGrow: 0.4 } }, desc: '戰鬥用藥回復量 +45%、戰後全隊回生命 2%；田園藥材成長 +40%' },
   ps_hongxiao: { set: { showTip: 0.13, fx: { crit: 0.1 } }, desc: '營業全店小費 +13%；全隊會心率 +10%' },
   ps_qiushui:  { set: { biz: { fishy: 0.5, safe: 1 }, delve: { loot: 0.25 } }, desc: '外出採集魚蝦蟹 +50% 且不會受傷而歸；冒險隊搜刮 +25%' },
   ps_shiguang: { set: { fx: { ward: { all: 0.87 } }, duelCook: { n: 13 }, bizExp: { all: 0.18 } }, desc: '全隊受到的傷害 -13%；料理踢館掌勺評分 +13；全店經營經驗 +18%' },
@@ -109,7 +109,7 @@ const Love45 = {
     if (e.mood) lines.push([id, LOVE_LINES[id][e.mood]]);
     lines.push(['narr', e.b(n, r)]);
     const got = [];
-    if (e.heal) { const v = Explore.heal(Math.round(r.pool0 * e.heal)); if (v > 0) got.push(`戰鬥體力回復 ${v}`); }
+    if (e.heal) { const v = Explore.heal(Math.round(r.pool0 * e.heal)); if (v > 0) got.push(`生命回復 ${v}`); }
     if (e.loot) { try { Explore.scavenge(Explore.floorDef(), e.loot); } catch (err) { } }
     Aff.add(c, e.aff);
     got.push(`${n}的好感 +${e.aff}`);

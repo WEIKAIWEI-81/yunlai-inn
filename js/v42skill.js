@@ -102,8 +102,9 @@ const MSK42 = {
         if (o !== false) { landed = true; out = o; }
       });
     } finally { MSK42.buf = null; }
-    const parts = sk.res.map(e => e.dodge ? `${State.name(e.id)}閃開了` : `${State.name(e.id)}體力 -${e.dmg}`);
-    if (parts.length) Explore.log(`${x.name}${sk.verb}，掃向全隊——${parts.join('、')}${landed ? guardTail() : ''}。`, landed ? 'hurt' : 'good');
+    const parts = sk.res.map(e => e.dodge ? `${State.name(e.id)}閃開了` : `${State.name(e.id)}生命 -${e.dmg}`);
+    { const li = sk.res.map(e => !e.dodge).lastIndexOf(true); if (landed && li >= 0) parts[li] += guardTail(); }   // 減傷的字跟在最後一個挨打的人後面
+    if (parts.length) Explore.log(`${x.name}${sk.verb}打向全隊，${parts.join('、')}。`, landed ? 'hurt' : 'good');
     for (const [t, c] of buf) (MSK42.lg0 || Explore.log).call(Explore, t, c);   // 外層的掛鉤當時已經看過這些字了
     return landed ? out : false;
   },

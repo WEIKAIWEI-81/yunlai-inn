@@ -76,7 +76,7 @@ Object.assign(CHALLENGERS[9], {
   fight: {
     L: 64, hp: 0.9, atk: 1.2, aura: '#d02020', mech: 'armor',
     mi: { name: '血煞護體', tip: '身上罩著一層血色罡氣，刀劍拳腳很難打穿。罡氣被打散後，過幾回合會重新凝聚。',
-      brk: '，血煞罡氣被打散了', re: '血色罡氣重新凝聚——%s又罩上了護體！', st: (b) => (b.broken ? '罡氣已散！' : '罡氣護體') },
+      brk: '，血煞罡氣被打散了', re: '血色罡氣重新凝聚，%s又罩上了護體！', st: (b) => (b.broken ? '罡氣已散！' : '罡氣護體') },
     talk: {
       enc: ['本座手癢了，誰先來？', '放心，本座會留你們一口氣。'],
       hurt: ['……有意思。'], low: ['本座……竟被逼到這一步？'],
@@ -89,7 +89,7 @@ TAG_NAMES.human = '武人';
 
 // 比武的場地：客棧前院（早上）
 const ARENA_AREA = { name: '客棧前院', town: true, floors: [{ id: 'arena', name: '比武擂台', lv: 1, nodes: 1,
-  desc: '街坊鄰居圍了一圈看熱鬧。比武點到為止：雙方都以全盛體力開打，輸了不會受傷，但會掉名聲。' }] };
+  desc: '街坊鄰居圍了一圈看熱鬧。比武點到為止：雙方都是滿生命開打，輸了不會受傷，但會掉名聲。' }] };
 
 FLOOR_ART.arena = function (g, R) {
   BGX.vgrad(g, 0, 96, '#8ab8e0', '#f0e0c0');
@@ -148,7 +148,7 @@ const Arena = {
       return `<button class="chef-card ${on ? 'on' : ''}" data-act="arena" data-op="pick" data-id="${id}" ${id === 'player' ? 'title="少掌櫃一定要上場"' : ''}>
         <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
         <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${on ? ` <span class="chip g">${id === 'player' ? '必定出戰' : '出戰'}</span>` : ''}
-        <div class="sub">${SCHOOL_NAME[Skills.school(id)] || ''}・戰鬥體力 ${typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)}</div>
+        <div class="sub">${SCHOOL_NAME[Skills.school(id)] || ''}・生命 ${typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)}</div>
         <div class="sub">${Skills.short(id)}</div></div></button>`;
     }).join('');
     const avg = Arena.sel.reduce((s, id) => s + State.lv(id), 0) / Arena.sel.length;
@@ -212,7 +212,7 @@ const Arena = {
     else if (!r.over) {   // 纏鬥三十回合：看誰還站得比較穩
       const b = Arena.b;
       const won = b.hp / b.hpMax < Math.max(0, r.pool) / r.pool0;
-      Explore.log(`街坊們看得目不轉睛——論氣力，${won ? '客棧這邊略勝一籌' : `${b.name}略勝一籌`}。`, 'dim');
+      Explore.log(`時間到了，街坊們比了比雙方剩下的力氣，${won ? '客棧這邊略勝一籌' : `${b.name}略勝一籌`}。`, 'dim');
       return Arena.end(won);
     }
     if (Explore.headless || r.over) return;
@@ -239,7 +239,7 @@ const Arena = {
     r.over = true; r.won = won;
     if (won) { r.battle = null; Explore.anim.enemyDie = 0.6; Explore.anim.dying = { id: b.id }; Explore.mon(b.id, 'die'); }
     else if (r.battle) r.battle.actor = null;
-    Explore.log(won ? `${b.name}收住架勢，拱手認輸！` : `大家的力氣見底了……${b.name}收手一笑。`, won ? 'good' : 'bad');
+    Explore.log(won ? `${b.name}收住架勢，拱手認輸！` : `大家的力氣都用完了，${b.name}收手笑了笑。`, won ? 'good' : 'bad');
     const exp = Math.round(b.exp * (won ? 1 : 0.3));
     Explore.giveExp(exp);
     // 比武耗掉的力氣：損失的四成，依各人體力上限分攤
@@ -256,6 +256,7 @@ const Arena = {
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
       if (rw.relic && typeof Regret !== 'undefined') got.push(Regret.give(rw.relic, 1));   // v15：踢館送後悔寶物
       if (rw.warp && typeof Warp !== 'undefined') got.push(Warp.give(rw.warp));   // v17：踢館送縮地符
+      if (rw.pill && typeof Exp56 !== 'undefined') got.push(Exp56.give(rw.pill));   // v56：踢館送悟道丹
       for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, 6); }
     } else {
       G.stats.duelsLost++;

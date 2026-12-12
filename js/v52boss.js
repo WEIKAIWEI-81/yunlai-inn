@@ -111,19 +111,19 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
         break;
       }
       if (b.round % 3 !== 0) return;
-      if (stunned) { Explore.log(`${b.name}被定住了——背上的雷鼓這一回沒有響。`, 'good'); return; }
+      if (stunned) { Explore.log(`${b.name}被定住了，背上的雷鼓這一回沒有響。`, 'good'); return; }
       b.drums = (b.drums || 0) + 1;
-      C3M.burn(b, 0.35, `咚、咚、咚——第 ${b.drums} 通雷鼓。一道落雷劈在隊伍中間，全隊體力 -%n！`);
+      C3M.burn(b, 0.35, `第 ${b.drums} 通雷鼓響了，一道落雷劈在隊伍中間，全隊生命 -%n！`);
     },
-    heavy: (b, r) => C3M.charm(b, r, '雷光一閃，%s渾身發麻——下回合無法行動！'),
+    heavy: (b, r) => C3M.charm(b, r, '雷光一閃，%s渾身發麻，下回合不能行動！'),
     st: (b) => `⚡ 雷鼓 ${b.drums || 0} 通${b.cloud ? '・躲在雷雲裡' : ''}`,
   },
   devour: {
     name: '吞歲',
-    tip: '蝕歲龍專吃過去的日子，身上的「飽足」會擋掉一部分傷害。每隔幾回合，牠會吞下一天，體力回到前兩回合的樣子，出手也跟著變重。體力剩一半時，牠會把吃下去的舊日子一口氣吐出來，重創全隊。蓄力後的重擊會吞掉一名隊員的這一刻，讓他下一回合不能行動。',
+    tip: '蝕歲龍專吃過去的日子，身上的「飽足」會擋掉一部分傷害。每隔幾回合，牠會吞下一天，生命回到前兩回合的樣子，出手也跟著變重。生命剩一半時，牠會把吃下去的舊日子一口氣吐出來，重創全隊。蓄力後的重擊會吞掉一名隊員的這一刻，讓他下一回合不能行動。',
     hit: (b, dmg, o, brk) => {
       if (b.full == null) b.full = 3;
-      if (o.broken && b.full > 0) { b.full--; Explore.log(`${b.name}被打得吐出了一天——飽足剩 ${b.full} 層。`, 'good'); }
+      if (o.broken && b.full > 0) { b.full--; Explore.log(`${b.name}被打得吐出了一天，飽足剩 ${b.full} 層。`, 'good'); }
       return dmg * (1 - 0.06 * b.full * (brk ? 0.75 : 1));
     },
     atkMul: (b) => 1 + 0.05 * (b.meals || 0),
@@ -132,21 +132,21 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
       b.hist = b.hist || [];
       if (!b.spat && b.hp > 0 && b.hp <= b.hpMax * 0.5) {
         b.spat = true;
-        C3M.burn(b, 0.8, '牠把吃下去的舊日子一口氣吐了出來。一千多輪的砂壓在大家身上，全隊體力 -%n！');
+        C3M.burn(b, 0.8, '牠把吃下去的舊日子一口氣吐了出來。一千多輪的砂壓在大家身上，全隊生命 -%n！');
       }
       if (b.round % 4 === 0) {
-        if (stunned) Explore.log(`${b.name}被定住了——這一口沒能吞下去。`, 'good');
+        if (stunned) Explore.log(`${b.name}被定住了，這一口沒能吞下去。`, 'good');
         else {
           b.meals = (b.meals || 0) + 1; b.full = Math.min(3, b.full + 1);
           const back = b.hist.length >= 2 ? b.hist[b.hist.length - 2] : b.hp;
           const heal = Math.max(0, Math.min(Math.round(b.hpMax * 0.06), back - b.hp));
           if (heal > 0) b.hp = Math.min(b.hpMax, b.hp + heal);
-          Explore.log(heal > 0 ? `${b.name}吞下了一天。牠的傷倒回了兩回合前的樣子，回復 ${heal} 點體力，出手更重了！` : `${b.name}吞下了一天，出手更重了！`, 'boss');
+          Explore.log(heal > 0 ? `${b.name}吞下了一天。牠的傷倒回了兩回合前的樣子，回復 ${heal} 點生命，出手更重了！` : `${b.name}吞下了一天，出手更重了！`, 'boss');
         }
       }
       b.hist.push(b.hp); if (b.hist.length > 4) b.hist.shift();
     },
-    heavy: (b, r) => C3M.charm(b, r, '牠一口吞掉了%s的這一刻——下回合無法行動！'),
+    heavy: (b, r) => C3M.charm(b, r, '%s的這一刻被牠一口吞掉了，下回合不能行動！'),
     st: (b) => `⏳ 飽足 ${b.full == null ? 3 : b.full} 層・吞了 ${b.meals || 0} 天${b.spat ? '・舊日已吐出' : ''}`,
   },
 });

@@ -39,7 +39,7 @@ const Inn42 = {
     l.innerHTML = list.map(e => {
       const vis = !!e.visitor, rid = vis ? e.id.slice(2) : e.id, m = vis ? null : Inn42.mark(e.id);
       const nm = U.esc(Inn42.name(rid));
-      const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找他閒聊會有特別的事）` : nm;
+      const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
       const box = `<button class="p42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y + 1, 180)}"></button>`;
       const bub = vis ? `<button class="m42 vis" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">來訪</button>`
         : m ? `<button class="m42" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">✦</button>` : '';

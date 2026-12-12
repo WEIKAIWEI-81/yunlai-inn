@@ -4,7 +4,7 @@
 //  ・完成收集冊（任何一輪都算）之後，開啟「萬象之卷」：連三周目的深層、天闕、鍾晚一起收齊 → 新結局「萬象歸一」
 //  ・新結局：萬象歸一、群魔盡伏（全部隱藏頭目）、前緣再續（連續兩輪同一位戀人）；鍾晚的好感度結局在 bellkeeper.js
 //  ・成就存在 localStorage（跟結局畫廊一樣，重開新遊戲也不會清掉），結局畫廊裡多一個「成就」區
-//  ・魄的去處（點頂欄的「魄」打開）：換物隨時可用；煉體只限技能全部練滿的夥伴（魄不加好感）
+//  ・魄商店（點頂欄的「魄」打開）：換物隨時可用；煉體只限技能全部練滿的夥伴（魄不加好感）
 //  （載入順序：… → heaven → rivals → tiers → bellkeeper → achieve → ui → main）
 // ============================================================
 
@@ -204,7 +204,7 @@ const Achv = {
   Endings.html = function () { return h0.call(this).replace(/(<\/p>)/, `$1${Achv.html()}`); };
 })();
 
-// ---------- 魄的去處：技能練滿之後 ----------
+// ---------- 魄商店：技能練滿之後 ----------
 const PO_SHOP = {
   body: { cost: 20, min: 3, max: 8, cap: 999 },  // 煉體：技能全部練滿的夥伴，某項戰鬥能力 +3～8（到個人上限為止）
   goods: [
@@ -248,11 +248,11 @@ const PoShop = {
     const st = PoShop.st(), n = Soul.n();
     const goods = PO_SHOP.goods.filter(g => !g.ok || g.ok()).map(g => {
       const used = g.per && (st.bought[g.id] || 0) >= g.per;
-      return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} ${g.name()}<small>${used ? '這一輪換過了' : `${g.cost} 魄${g.per ? '・每輪一次' : ''}`}</small></button>`;
+      return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} ${g.name()}<small>${used ? '這一輪換過了' : `${g.cost} 魄${g.per ? (g.per > 1 ? `・這一輪還能換 ${g.per - (st.bought[g.id] || 0)} 個` : '・每輪一次') : ''}`}</small></button>`;
     }).join('');
     const maxed = PoShop.maxedIds();
     const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有技能全部練滿的夥伴</p>';
-    return `<h2><span class="po-ic">魄</span> 魄的去處 <small>持有 ${n.toLocaleString()} 個</small></h2>
+    return `<h2><span class="po-ic">魄</span> 魄商店 <small>持有 ${n.toLocaleString()} 個</small></h2>
       <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
       <div class="po-sec"><h3>💪 煉體 <small>技能全部練滿的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
   },

@@ -185,16 +185,12 @@ const World = {
   const mc0 = Explore.moveCost;
   Explore.moveCost = function (f, r = Explore.run) { const v = mc0.apply(this, arguments), c = r ? World.at(r.areaId) : null; return c && c.cost ? Math.round(v * c.cost) : v; };
   // —— 夜探：妖物等級 ——
-  const en0 = Explore.encounter;
-  Explore.encounter = function (spec, opts, loot) {
+  // （改包 Explore.lvSpec：遇敵時帶頭的、同夥，還有劇情引發的戰鬥都會經過這裡）
+  const lv0 = Explore.lvSpec;
+  Explore.lvSpec = function (m) {
+    m = lv0.apply(this, arguments);
     const r = Explore.run, c = r && !r.arena ? World.at(r.areaId) : null;
-    if (c && c.lv) {
-      const up = (m) => (m && ENEMIES[m.id] && !ENEMIES[m.id].boss ? Object.assign({}, m, { L: Math.max(1, (m.L || ENEMIES[m.id].L || 1) + c.lv) }) : m);
-      if (typeof spec === 'string') spec = { id: spec };
-      spec = up(spec); if (spec.adds) spec.adds = spec.adds.map(up);
-      arguments[0] = spec;
-    }
-    return en0.apply(this, arguments);
+    return c && c.lv && m && ENEMIES[m.id] && !ENEMIES[m.id].boss ? Object.assign({}, m, { L: Math.max(1, (m.L || ENEMIES[m.id].L || 1) + c.lv) }) : m;
   };
   // —— 白天採集 ——
   const re0 = State.resolveExpedition;

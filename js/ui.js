@@ -12,7 +12,7 @@ const UI = {
   init() {
     document.addEventListener('click', (e) => {
       const el = e.target.closest('[data-act]');
-      if (!el || el.disabled) return;
+      if (!el || el.disabled || !el.dataset.act) return;   // data-act="" 是刻意不接（例如對話框有選項時點框本身）
       e.preventDefault();
       UI.act(el.dataset.act, el.dataset, el);
     });

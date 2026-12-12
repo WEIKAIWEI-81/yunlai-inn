@@ -53,13 +53,11 @@ const Set43 = {
 
   setMusic(next) {
     if (typeof BGM === 'undefined') return;
-    const syn0 = !!BGM.preferSyn;
     if (next === 'off') BGM.muted = true;
     else { BGM.muted = false; if (BGM.vol < 0.05) BGM.vol = 0.5; BGM.preferSyn = next === 'syn'; }
     for (const k in BGM.audio) BGM.audio[k].muted = BGM.muted;
     BGM.unlock();
-    if (syn0 !== !!BGM.preferSyn && BGM.cur) BGM.play(BGM.cur);
-    else { const a = BGM.cur && BGM.audio[BGM.cur]; if (a && !a.paused) BGM.fadeTo(a, BGM.level()); }
+    if (BGM.cur) BGM.play(BGM.cur);   // 換成靜音就真的停下；換回來在點擊當下就開始放
     if (typeof Synth !== 'undefined') Synth.vol();
     BGM.save(); BGM.paint();
   },
@@ -75,9 +73,10 @@ const Set43 = {
   keys() { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^yunlai_/.test(k)) out.push(k); } return out.sort(); },
   b64e(s) { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(t); },
   b64d(s) { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return new TextDecoder().decode(b); },
+  SKIP: ['yunlai_inn_snaps_v1'],   // 回溯點很大，又只對這台裝置有用：不匯出
   pack() {
     // 只匯出已經存好的檔（每天早上、晚上各存一次），不在這裡另外存：白天中途存會多出一個回溯點
-    const keys = {}; for (const k of Set43.keys()) keys[k] = localStorage.getItem(k);
+    const keys = {}; for (const k of Set43.keys()) if (!Set43.SKIP.includes(k)) keys[k] = localStorage.getItem(k);
     return 'YUNLAI1:' + Set43.b64e(JSON.stringify({ game: 'yunlai', v: 1, t: Date.now(), keys }));
   },
   unpack(code) {
@@ -133,8 +132,12 @@ const Set43 = {
       [{ text: '取消' }, { text: '換成這份存檔', cls: 'primary', fn: () => Set43.apply(o) }], { cls: 's43-modal' });
   },
   apply(o) {
-    for (const k of Set43.keys()) localStorage.removeItem(k);
-    for (const [k, v] of Object.entries(o.keys)) if (/^yunlai_/.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+    // 先整組換掉主要的資料（原本的回溯點一起清掉，騰出空間）；空間不夠就全部還原，什麼都不動
+    const keys = {}, snaps = {};
+    for (const [k, v] of Object.entries(o.keys)) if (/^yunlai_/.test(k) && typeof v === 'string') (Set43.SKIP.includes(k) ? snaps : keys)[k] = v;
+    if (!State.swapStore(keys, Set43.keys())) { UI.toast('匯入失敗了，瀏覽器的儲存空間不夠。原本的進度沒有變動。', 'bad'); return; }
+    // 舊版匯出的檔可能帶著回溯點：放得下才放
+    for (const [k, v] of Object.entries(snaps)) { try { localStorage.setItem(k, v); } catch (e) { } }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
     const si = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
@@ -292,23 +295,7 @@ const Stick43 = {
     const tm0 = UI.tabMarket;
     if (tm0) UI.tabMarket = function () { const html = tm0.apply(this, arguments); try { return Mk43.wrap(html); } catch (e) { return html; } };
 
-    // 菜單篩選：可做、時令
-    const likes = () => [...SEASON_LIKES[State.season()], ...(State.festival() ? State.festival().likes : [])];
-    const okF = (id, f) => f === '可做' ? State.servings(id) > 0 : f === '時令' ? RECIPE[id].tags.some(t => likes().includes(t)) : true;
-    const tmenu0 = UI.tabMenu, rc0 = UI.recipeCard;
-    if (tmenu0) UI.tabMenu = function () {
-      const f = UI.cuFilter, special = f === '可做' || f === '時令';
-      let html;
-      if (special) {
-        const rc = UI.recipeCard;
-        UI.cuFilter = ''; UI.recipeCard = function (id) { return okF(id, f) ? rc.apply(this, arguments) : ''; };
-        try { html = tmenu0.apply(this, arguments); } finally { UI.cuFilter = f; UI.recipeCard = rc; }
-        html = html.replace('class="fchip on" data-act="cuFilter" data-cu=""', 'class="fchip" data-act="cuFilter" data-cu=""');
-      } else html = tmenu0.apply(this, arguments);
-      const all = Object.keys(G.recipes), nOk = all.filter(id => okF(id, '可做')).length, nSe = all.filter(id => okF(id, '時令')).length;
-      const add = `<button class="fchip ok43 ${f === '可做' ? 'on' : ''}" data-act="cuFilter" data-cu="可做">可做<small>${nOk}</small></button><button class="fchip ok43 ${f === '時令' ? 'on' : ''}" data-act="cuFilter" data-cu="時令">時令<small>${nSe}</small></button>`;
-      return html.replace(/(<button class="fchip spec[^>]*>[^<]*<\/button>)/, '$1' + add);
-    };
+    // （菜單的「可做／時令」篩選已經移到 v44b.js 的篩選選單 Mf44，這裡原本那段刪掉了）
 
     // 開門前的提醒：直接附上補救的按鈕
     if (typeof Game !== 'undefined' && Game.openBusiness) {
@@ -376,7 +363,8 @@ const Stick43 = {
         try {
           if (G && G.day != null && G._nsv !== G.day && !(typeof Explore !== 'undefined' && Explore.run)) {
             G._nsv = G.day; G.savedPhase = 'night';
-            localStorage.setItem(SAVE_KEY, JSON.stringify(G));   // 不經過 State.save：不留回溯點
+            // 不經過 State.save：不留回溯點。空間不夠的處理和雲端上傳照樣要做
+            if (State.write(G) && typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke();
           }
         } catch (e) { }
         if (G) delete G.savedPhase;

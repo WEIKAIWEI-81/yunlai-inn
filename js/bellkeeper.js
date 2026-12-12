@@ -30,7 +30,7 @@ Object.assign(EX_ROLES, {
 Object.assign(CHAR_SKILLS, {
   zhongwan: { school: 'fight', skills: [
     { name: '晨鐘', kind: 'active', lv: 1, type: 'mag', mul: 1.4, stun: true, bossStun: 1.3, stunText: '被鐘聲震得動彈不得', stunFail: '撐過了鐘聲', cost: 9, vfx: 'bell', desc: '術法 ×1.4，鐘聲震住敵人，下回合無法行動（頭目也比較容易被震住）' },
-    { name: '報平安', kind: 'active', rk: 'aff', req: SKQ.aff('zhongwan', 60), reqText: '鍾晚好感 60（願意替大家報一聲平安）', type: 'heal', base: 24, k: 'charm', mul: 0.42, once: true, vfx: 'tea', desc: '輕輕敲一下小鐘，替大家報一聲平安，回復戰鬥體力（每場一次）' },
+    { name: '報平安', kind: 'active', rk: 'aff', req: SKQ.aff('zhongwan', 60), reqText: '鍾晚好感 60（願意替大家報一聲平安）', type: 'heal', base: 24, k: 'charm', mul: 0.42, once: true, vfx: 'tea', desc: '輕輕敲一下小鐘，替大家報一聲平安，回復生命（每場一次）' },
     { name: '巡更', kind: 'passive', rk: 'aff', req: SKQ.bond('zhongwan', 3), reqText: '鍾晚好感 90 的羈絆事件（門口的銅鈴）', fx: { ward: { all: 0.9 }, ambush: 0.5 }, desc: '全隊受到的傷害 -10%；遭到埋伏的機率減半' },
   ] },
 });

@@ -3,6 +3,7 @@
 // ============================================================
 
 const SAVE_KEY = 'yunlai_inn_save_v1';
+const SAVE_BAD_KEY = 'yunlai_inn_save_v1_bad';   // 讀不出來的存檔備份（不上傳雲端）
 const SAVE_VER = 8;
 let G = null;
 
@@ -141,6 +142,7 @@ const State = {
       g.partner = null; g.away = {}; g.left = {};
       g.dungeon.seen = g.dungeon.seen || {};
       const prevG = G; G = g;
+      try {
       for (const def of STORY_DAYS) if (def.day != null && def.day < g.day) g.story.seen[def.id] = true;
       ['m1_duel', 'm1_file', 'qing_choice'].forEach(k => g.story.seen[k] = true);
       // 新版固定加入日已過：鐵山、青苗、白墨直接補上（舊版加入日期較晚）
@@ -155,13 +157,14 @@ const State = {
       if (g.duelResults[8] === 'win') Story.set('m1File');
       Story.set('qingChoice', 'stay');
       for (const q of QUESTS) if (q.started()) q.steps.forEach((s, i) => { if (s.done()) g.story.done[q.id + ':' + i] = true; });
-      G = prevG;
+      } finally { G = prevG; }
       g.ver = 4;
     }
     if (g.ver === 4) {
       // v6：藥品、自動戰鬥、祕境、劇情解鎖提示
       g.potions = g.potions || { salve: 3 }; g.healAt = g.healAt || 0.5; g.tactic = g.tactic || 'balanced'; g.mapRumors = g.mapRumors || {}; g.visitors = g.visitors || [];
       const prevG = G; G = g;
+      try {
       if (!g.dungeon.flags.qingChoice && g.companions.qing && g.day > SD(1, 10) + 3) g.dungeon.flags.qingChoice = 'stay'; // 舊版錯過了一月初十的選擇：維持留下
       if (g.dungeon.flags.qingChoice) g.dungeon.flags.qingMono = true;
       g.story.qOpen = g.story.qOpen || {};
@@ -170,7 +173,7 @@ const State = {
       g.story.mapOpen = g.story.mapOpen || {};
       if ((g.dungeon.reach.fox || 0) > 0) g.story.mapOpen['area:fox'] = g.day;
       if (g.mapRumors.r_cave == null && g.rep >= 1200) { g.mapRumors.r_cave = g.day + 1; g.story.mapOpen['loc:cave'] = g.day; }
-      G = prevG;
+      } finally { G = prevG; }
       g.ver = 5;
     }
     if (g.ver === 5) {
@@ -214,17 +217,65 @@ const State = {
     return g;
   },
 
-  save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; }
+  save() { return State.write(G); },
+  // 寫主存檔。空間不夠時先刪掉最舊的回溯點再試（主存檔優先）；真的寫不進去就提醒玩家
+  write(g) {
+    let s;
+    try { s = JSON.stringify(g); } catch (e) { console.error(e); State.saveFail(); return false; }
+    for (let k = 0; k < 60; k++) {
+      try { localStorage.setItem(SAVE_KEY, s); State.saveErr = 0; return true; }
+      catch (e) { if (!(typeof Regret !== 'undefined' && Regret.trim && Regret.trim())) break; }
+    }
+    State.saveFail();
+    return false;
+  },
+  saveFail() {
+    State.saveErr = (State.saveErr || 0) + 1;
+    if (State.saveErr === 1 && typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以到「設定」匯出存檔，先留一份備份。', 'bad');
+  },
+  // 開寶箱、吃丹藥之後補存一次。只在讀檔後能原樣接回去的時候存：準備階段，或晚上沒有外出的時候；不另留回溯點
+  saveNow() {
+    if (!G || typeof Game === 'undefined') return false;
+    const ph = Game.phase;
+    if ((ph !== 'prep' && ph !== 'night') || (typeof Explore !== 'undefined' && Explore.run)) return false;
+    if (ph === 'night') G.savedPhase = 'night';
+    const ok = State.write(G);
+    delete G.savedPhase;
+    if (ok && typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke();
+    return ok;
   },
   load() {
+    State.loadErr = null;
+    let s = null;
+    try { s = localStorage.getItem(SAVE_KEY); } catch (e) { s = null; }
+    if (!s) return null;
     try {
-      const s = localStorage.getItem(SAVE_KEY);
-      if (!s) return null;
       const g = JSON.parse(s);
-      if (!g || !g.ver || g.ver > SAVE_VER) return null;
+      if (!g || !g.ver) throw new Error('存檔格式不對');
+      if (g.ver > SAVE_VER) { State.loadErr = 'newer'; return null; }
       return State.migrate(g);
-    } catch (e) { return null; }
+    } catch (e) {
+      // 讀不出來的存檔另外留一份，玩家開新遊戲時才不會連同它一起蓋掉
+      console.error(e);
+      State.loadErr = 'broken';
+      try { if (localStorage.getItem(SAVE_BAD_KEY) !== s) localStorage.setItem(SAVE_BAD_KEY, s); } catch (x) { }
+      return null;
+    }
+  },
+  // 把 own 這幾個 key 整組換成 keys（匯入存檔、換成雲端存檔用）。寫到一半空間不夠，就整組還原成原本的，回傳 false
+  swapStore(keys, own) {
+    const old = {};
+    for (const k of own) { try { old[k] = localStorage.getItem(k); } catch (e) { old[k] = null; } }
+    try {
+      for (const k of own) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v);
+      return true;
+    } catch (e) {
+      console.error(e);
+      for (const k of Object.keys(keys)) { try { localStorage.removeItem(k); } catch (x) { } }
+      for (const [k, v] of Object.entries(old)) { if (v != null) try { localStorage.setItem(k, v); } catch (x) { } }
+      return false;
+    }
   },
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } },
   clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } },

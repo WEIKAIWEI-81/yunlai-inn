@@ -50,7 +50,7 @@ Object.assign(CROPS, {
 
 // 妖物讓隊員陷入的狀態（戰鬥結束就消失）
 const BREW_STATUS = {
-  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '每回合扣中毒那個人的體力' },
+  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '每回合扣中毒那個人的生命' },
   weak:   { name: '虛弱', turns: 3, mul: 0.75, hit: '被吸走了力氣，陷入虛弱！',   desc: '造成的傷害變低' },
   seal:   { name: '封氣', turns: 2,            hit: '的經脈被封住，放不出招式！', desc: '不能放招式，只能普攻' },
 };
@@ -203,7 +203,7 @@ const Brew = {
         const d = Math.min(Math.floor((own ? r.hp[id] : r.pool) - 1), Math.max(1, Math.round(r.pool0 * BREW_STATUS.poison.per)));
         if (own) r.hp[id] -= d; else r.pool -= d;
         if (Explore.float) Explore.float(id, '-' + d, '#a060e0');
-        Explore.log(`${State.name(id)}毒性發作，體力 -${d}。`, 'hurt');
+        Explore.log(`${State.name(id)}毒性發作，生命 -${d}。`, 'hurt');
       }
       for (const k of Object.keys(m)) { m[k]--; if (m[k] <= 0) delete m[k]; }
       if (!Object.keys(m).length) delete b.mst[id];
@@ -232,7 +232,7 @@ const Brew = {
       if (!Brew.hasAny(b, p.cure)) { say('現在沒有人需要'); return false; }
       G.potions[k]--;
       Brew.cure(b, p.cure);
-      Explore.log(`服下「${p.name}」——${Brew.cureText(p.cure)}（剩 ${G.potions[k]} 個）`, 'good');
+      Explore.log(`服下「${p.name}」，${Brew.cureText(p.cure)}（剩 ${G.potions[k]} 個）`, 'good');
       Explore.render();
       return true;
     }
@@ -241,7 +241,7 @@ const Brew = {
     G.potions[k]--;
     r.brew = { dmg: Math.max(c.dmg || 1, p.dmg || 1), taken: Math.min(c.taken || 1, p.taken || 1), crit: Math.max(c.crit || 0, p.crit || 0), immune: !!(c.immune || p.immune) };
     if (p.immune && r.battle) r.battle.mst = {};
-    Explore.log(`大家服下「${p.name}」——${p.desc.replace('今晚外出：', '今晚')}。（剩 ${G.potions[k]} 個）`, 'good');
+    Explore.log(`大家服下「${p.name}」，${p.desc.replace('今晚外出：', '今晚')}。（剩 ${G.potions[k]} 個）`, 'good');
     Explore.render();
     return true;
   },
@@ -375,7 +375,7 @@ Brew.dayRumor = function () { return Brew.on() && Math.random() < 0.2 ? Brew.mak
     if (b.potLeft != null) b.potLeft--;
     if (E.emit) E.emit('potion', { id, potion: plan.potion });
     Brew.cure(b, p.cure || []);
-    E.log(`${State.name(id)}拿出「${p.name}」分給大家——${Brew.cureText(p.cure)}（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
+    E.log(`${State.name(id)}拿出「${p.name}」分給大家，${Brew.cureText(p.cure)}（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
     return { crit: false };
   };
   const w0 = E.win;

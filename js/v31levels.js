@@ -73,8 +73,8 @@ State.maxLv = function (g) {
       x.over = g; worst = Math.max(worst, g);
     }
     if (worst > 0 && !Explore.headless) Explore.log(worst >= 4
-      ? `隊伍還沒到這裡的建議等級（差了約 ${Math.ceil(worst)} 級）——${b.name}的氣息遠在你們之上，硬闖幾乎過不去。`
-      : `隊伍還差一點才到建議等級，${b.name}比平常難纏。`, 'bad');
+      ? `你們比這裡的建議等級低了大約 ${Math.ceil(worst)} 級。${b.name}的等級遠在你們平均之上，這會是一場硬戰。`
+      : `你們還差一點才到這裡的建議等級，${b.name}會比平常難纏。`, 'bad');
   };
 })();
 

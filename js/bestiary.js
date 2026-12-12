@@ -164,7 +164,7 @@ const Bestiary = {
       e.f = G.day;
       Explore.log(`📖 怪物圖鑑新增：「${ENEMIES[b.id].name}」（已收集 ${Bestiary.killed()} 種）`, 'up');
       Bestiary.checkGoals();
-    } else if (e.k === 10 || e.k === 30) Explore.log(`📖 已經打倒 ${e.k} 隻${ENEMIES[b.id].name}，摸清了牠的弱點：對牠的傷害 +${e.k >= 30 ? 10 : 5}%。`, 'up');
+    } else if (e.k === 10 || e.k === 30) Explore.log(`📖 已經打倒 ${e.k} 隻${ENEMIES[b.id].name}，摸清了牠的弱點，之後對牠的傷害 +${e.k >= 30 ? 10 : 5}%。`, 'up');
   },
   checkGoals() {
     G.bestiaryGoals = G.bestiaryGoals || {};
@@ -225,7 +225,7 @@ const Bestiary = {
   sprite(id, scale, dark) {
     const key = id + ':' + scale + (dark ? ':d' : '');
     if (Bestiary.urls[key]) return Bestiary.urls[key];
-    const src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, ENEMIES[id] && ENEMIES[id].boss ? 40 : 24, 0) : Explore.enemySprite(id);   // v25：新版怪物貼圖
+    const src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, ENEMIES[id] && ENEMIES[id].boss ? 40 : (Explore.foeW ? Math.max(24, Explore.foeW(id) / 2) : 24), 0) : Explore.enemySprite(id);   // v25：新版怪物貼圖
     // v43：新圖四邊有留白，裁到身體實際的範圍（正方形），圖鑑裡才不會變小
     let sx = 0, sy = 0, sw = src.width;
     if (src.pad43) {

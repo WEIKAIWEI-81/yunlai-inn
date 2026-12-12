@@ -124,10 +124,7 @@ Order35.topic('mohui', 2, [
   const recalled = (id) => typeof Rival29 !== 'undefined' && Rival29.recalled(id);
   const snow = () => G.weather === 'snow';
 
-  // ---------- 燕無歸：呂布是二周目才有的夥伴，一周目就可能聽到「你那個呂布」 ----------
-  const yb1 = BOND_EVENTS.yan && BOND_EVENTS.yan[1];
-  if (yb1) Order35.bond('yan', 1, [{ when: () => !G.companions.lubu,
-    lines: swap(yb1.lines, '跑堂也是一樣。……你那個呂布，就是太快，才老是撞翻桌子。', '跑堂也是一樣。光求快，盤子就容易翻。') }]);
+  // （燕無歸羈絆二：原文改寫後已經不提呂布，不用再換）
 
   // ---------- 燕無歸：初雪的茶、心意事件不一定碰上下雪天 ----------
   Order35.day('h_yan_tea', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('初雪的早上。') ? ['narr', l[1].replace('初雪的早上。', '這天早上。')] : l)));
@@ -135,7 +132,7 @@ Order35.topic('mohui', 2, [
   if (HA) {
     let ask0 = HA.ask, yes0 = HA.yes;
     Object.defineProperty(HA, 'ask', { configurable: true, enumerable: true, set(v) { ask0 = v; },
-      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，燕無歸在後院泡了一壺茶。是那天剩下的雲頂仙茶。', '夜裡，燕無歸在後院泡了一壺茶。是那天剩下的雲頂仙茶。'); } });
+      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。', '夜裡，燕無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'); } });
     Object.defineProperty(HA, 'yes', { configurable: true, enumerable: true, set(v) { yes0 = v; },
       get() { return snow() ? yes0 : swap(yes0, '雪落在兩隻茶杯裡，很快就化了。', '兩隻茶杯裡的茶，冒著一樣的熱氣。'); } });
   }
@@ -169,9 +166,9 @@ Order35.topic('mohui', 2, [
     lines: swap(hq[2].lines, '……回去告訴大副，老子要在這裡再學半年。等老子學會了怎麼當一個「不闖礁門也不丟臉」的老大，就回去。', '……回去告訴大副：舵，他先替老子握著。等老子學會怎麼當個「不闖礁門也不丟臉」的老大，再說。') }]);
   const hf = ROMANCE.hailao && ROMANCE.hailao.family;
   if (hf) {
-    const f1 = swap(hf, '少掌櫃，老子艙房裡掛著七塊木牌，你見過。', '少掌櫃，老子艙房裡掛著七塊木牌。');
+    const f1 = swap(hf, '少掌櫃，老子艙房裡掛的那七塊木牌，你是見過的。', '少掌櫃，老子艙房裡掛了七塊木牌。');
     Order35.romance('hailao', 'family', [
-      { when: () => MateQuest.n('hailao') < 1, lines: f1.map(l => (l[1].startsWith('礁門那一回，') ? [l[0], l[1].replace('礁門那一回，', '十二年前闖礁門，')] : l)) },
+      { when: () => MateQuest.n('hailao') < 1, lines: f1.map(l => (l[1].startsWith('礁門那一次，') ? [l[0], l[1].replace('礁門那一次，', '十二年前闖礁門，')] : l)) },
       { when: () => MateQuest.n('hailao') < 3, lines: f1 },
     ]);
   }
@@ -181,32 +178,19 @@ Order35.topic('mohui', 2, [
   if (hm && hm[1]) Order35.bond('huiming', 1, [{ when: () => MateQuest.n('huiming') >= 2,
     lines: swap(swap(swap(hm[1].lines,
       '貧僧出家前，俗家姓屠。家父是鎮上的屠戶，燒得一手好肉。', '家父燒的肉，就是這個顏色。醬多糖少，肥的那一面朝上。'),
-      '七歲那年鬧饑荒，他把最後一塊肉燒了給我，自己喝湯。隔年他走了，我進了寺門。', '那年他把肉都給了我，自己喝湯。隔年他走了，我進了寺門。'),
-      '貧僧做了三十年的素肉，想找回的，就是那一塊的味道。', '貧僧做的素肉，像的很多。可是聞著這一碗，貧僧還是想起他。') }]);
-  if (hm && hm[2]) Order35.bond('huiming', 2, [{ when: () => !(State.month() === 12 && State.dom() === 8),
-    lines: hm[2].lines.map((l, i) => (i === 0 ? ['narr', l[1].replace('臘八那天，', '這天，')] : l)) }]);
+      '七歲那年鬧饑荒，他把家裡最後一塊肉燒給了我，自己只喝湯。隔年他就走了，我也進了寺門。', '那年他把肉都留給了我，自己只喝湯。隔年他就走了，我也進了寺門。'),
+      '貧僧做了三十年的素肉，就是想把那一塊肉的味道找回來。', '貧僧做的素肉，像的很多。可是聞著這一碗，貧僧還是想起他。') }]);
+  // （慧明羈絆三：原文改寫後已經不寫「臘八那天」，不用再換）
   const hmq = MATE_QUESTS.huiming && MATE_QUESTS.huiming.steps;
   if (hmq && hmq[1]) Order35.step('huiming', 1, [{ when: () => bondsOf('huiming') >= 2,
     lines: swap(swap(hmq[1].lines,
       '鬧饑荒那年，他把最後一塊肉燒給了貧僧。那是貧僧這輩子最後一口葷。', '那年他燒給貧僧的最後一塊，就是這道菜。那是貧僧這輩子最後一口葷。'),
       '所以禪師一直在找那個味道。', '這一盤，找到了嗎？') }]);
 
-  // ---------- 血手廚魔：教主的「好吃」可能先由食盒帶回來；不一定在除夕前 ----------
+  // ---------- 血手廚魔：教主的「好吃」可能先由食盒帶回來（原文改寫後已經不寫「除夕前」，日期不用再換） ----------
   const xs2 = BOND_EVENTS.xueshou && BOND_EVENTS.xueshou[2];
-  if (xs2) {
-    const mk = (date, met) => {
-      let L = xs2.lines;
-      if (date) L = L.map((l, i) => (i === 0 ? ['narr', l[1].replace('除夕前，', '這天，')] : l));
-      if (met) L = swap(L, '二十年了。要等到本座離開，他才肯寫這兩個字。', '上回寫在字條上。這回，他自己來了。');
-      return L;
-    };
-    const late = () => State.month() !== 12, met = () => MateQuest.n('xueshou') >= 4;
-    Order35.bond('xueshou', 2, [
-      { when: () => late() && met(), lines: mk(true, true) },
-      { when: () => met(), lines: mk(false, true) },
-      { when: () => late(), lines: mk(true, false) },
-    ]);
-  }
+  if (xs2) Order35.bond('xueshou', 2, [{ when: () => MateQuest.n('xueshou') >= 4,
+    lines: swap(xs2.lines, '二十年了。要等到本座離開，他才肯寫這兩個字。', '上回寫在字條上。這回，他自己來了。') }]);
   const xq = MATE_QUESTS.xueshou && MATE_QUESTS.xueshou.steps;
   if (xq && xq[2]) Order35.step('xueshou', 2, [{ when: () => bondsOf('xueshou') >= 3,
     lines: swap(xq[2].lines, '替本座帶一句話給教主。「好不好吃，要說一聲。不說的話，下次就沒有了。」', '替本座帶一句話給教主。「想吃，自己來。不來的話，下次就沒有了。」') }]);
@@ -286,27 +270,29 @@ Order35.step('aishan', 4, [
 
   // ---------- 沈硯：弟弟的事，專屬支線第一步已經說過了 ----------
   const s0 = cp(BOND_EVENTS.shenyan && BOND_EVENTS.shenyan[0]);
-  if (s0 && s0.length >= 6) Order35.bond('shenyan', 0, [{ when: () => mq('shenyan') >= 1,
-    lines: s0.map((l, i) => (i === 2 ? ['shenyan', '我一閉上眼睛，看見的就是那把柴刀。'] : l)) }]);
+  // （用句子開頭找，不看第幾句：劇情工具裡增刪別句也不會換錯）
+  if (s0 && s0.some(l => String(l[1]).startsWith('七年前我弟弟上荒山砍柴'))) Order35.bond('shenyan', 0, [{ when: () => mq('shenyan') >= 1,
+    lines: s0.map(l => (String(l[1]).startsWith('七年前我弟弟上荒山砍柴') ? ['shenyan', '我一閉上眼睛，看見的就是那把柴刀。'] : l)) }]);
   // 好感 90 已經推過一次調職，年底再推一次
-  Order35.heartEnd('shenyan', (L) => (bondsOf('shenyan') >= 3 ? swap(L, '縣衙要調我回城。我……推了。', '縣衙又要調我回城。我……又推了。') : L));
+  Order35.heartEnd('shenyan', (L) => (bondsOf('shenyan') >= 3 ? swap(L, '縣衙要調我回城裡。可是我……推掉了。', '縣衙又要調我回城裡。可是我……又推掉了。') : L));
   // 腰牌是好感 90 那次才掛上櫃檯的
   Order35.epi('shenyan', (tier, text) => ((tier === '摯友' || tier === '知己') && bondsOf('shenyan') < 3
     ? text.replace('櫃檯上那塊腰牌，成了比門神還靈的護身符。', '有沈捕頭在，鎮上連偷雞的都少了。') : text));
 
   // ---------- 柳如煙：戲班的事專屬支線先說了；「收集故事」其實是在找人 ----------
   const r0 = cp(BOND_EVENTS.ruyan && BOND_EVENTS.ruyan[0]);
-  if (r0 && r0.length >= 6) Order35.bond('ruyan', 0, [{ when: () => mq('ruyan') >= 1,
-    lines: r0.filter((l, i) => i !== 2).map((l, i) => (i === 2 ? ['ruyan', '我自己的故事……好像一直停在台塌的那天。'] : l)) }]);
+  const rA = '我是在戲班裡長大的。', rB = '可是我自己的故事……';
+  if (r0 && r0.some(l => String(l[1]).startsWith(rA)) && r0.some(l => String(l[1]).startsWith(rB))) Order35.bond('ruyan', 0, [{ when: () => mq('ruyan') >= 1,
+    lines: r0.filter(l => !String(l[1]).startsWith(rA)).map(l => (String(l[1]).startsWith(rB) ? ['ruyan', '我自己的故事……好像一直停在台塌的那天。'] : l)) }]);
   const r2 = cp(BOND_EVENTS.ruyan && BOND_EVENTS.ruyan[2]);
   if (r2) Order35.bond('ruyan', 2, [{ when: () => mq('ruyan') >= 2,
     lines: swap(r2, '我本來打算，等故事收集夠了就離開。', '我本來打算，等戲單上的名字都圈上了就離開。') }]);
 
-  // ---------- 金鈴：好感 90 已經回絕過金鼎樓一次；「有味道了」是她娘說的 ----------
+  // ---------- 金鈴：好感 90 已經回絕過金鼎樓一次；娘的字條是專屬支線第三步才收到的 ----------
   Order35.heartEnd('jinling', (L) => {
     let out = L;
     if (bondsOf('jinling') >= 3) out = swap(out, '金鼎樓派人來請金鈴回去掌勺，帶來的聘書比菜單還厚。', '金鼎樓又派人來請金鈴回去掌勺，這回帶來的聘書比菜單還厚。');
-    if (mq('jinling') >= 3) out = swap(out, '這一年，有人說我的菜「有味道了」。……是誰說的，你自己清楚。不准得意！', '這一年，我娘說我的菜「有味道了」。……味道是打哪兒來的，你自己清楚。不准得意！');
+    if (mq('jinling') < 3) out = swap(out, '娘留字條說我如今的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！', '這一年，有人說我的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！');
     return out;
   });
 
@@ -336,7 +322,7 @@ Order35.step('aishan', 4, [
     if (w === 'rain') L = swap(L, '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。', '九月初五，入夜，雨剛停。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。');
     else if (w !== 'sunny') L = swap(L, '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。', '九月初五，入夜，月亮躲在雲後面。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。');
     if (Story.boss('blackfox') && Order35.f('foxJiu')) {
-      L = L.filter(l => l[1] !== '你告訴九娘，玄尾早就被你們收拾了。九娘愣了半晌，又哭又笑：「……白操心了。」');
+      L = L.filter(l => l[1] !== '你輕輕按住她的手背，把青丘祭壇上玄尾已伏誅的事細細說了一遍。九娘怔了好半晌，眼角泛起水光，隨即又嗤地笑出聲來：「……虧我提心吊膽這許久，倒是我白操心了。」');
       L = swap(L, '所以……在他回來之前，我想親手了結玄尾。小掌櫃，你願意陪我嗎？', '所以在他回來之前，我非親手了結玄尾不可。……那一天，謝謝你陪我。');
       L.push(['narr', '九娘這才舉起酒杯，一口喝乾。']);
     }
@@ -379,16 +365,13 @@ Order35.step('aishan', 4, [
   // ---------- 海若：上一輪住過客棧的話不是「第一個」冬天；自己上門的那一輪，戀人結局的燈塔 ----------
   Order35.heartEnd('haire', (L) => {
     let out = L;
-    if (met('haire')) out = swap(out, '少掌櫃，你知道嗎？這是第一個不用一個人守的冬天。', '少掌櫃，你知道嗎？今年冬天，又不用一個人守了。');
+    if (met('haire')) out = swap(out, '{P}，你知道嗎？這是第一個不用一個人守的冬天。', '{P}，你知道嗎？今年冬天，又不用一個人守了。');
     if (hrSelf()) out = swap(out, '這一次不一樣。這一次，是你走到燈塔下面，抬頭看見了我。', '這一次不一樣。這一次，是我自己走到了你的門口。');
     if (!Story.boss('guiao')) out = swap(out, '海若帶你登上燈塔的最頂層。燈還亮著，海眼已經不再轉了。', '海若帶你登上燈塔的最頂層。燈還亮著，海眼在底下慢慢地轉。');
     return out;
   });
 
-  // ---------- 莫回：鏡子「第一次照出他」，羈絆事件和專屬支線各說一次 ----------
-  const mb2 = BOND_EVENTS.mohui && BOND_EVENTS.mohui[2];
-  if (mb2) Order35.bond('mohui', 2, [{ when: () => mqN('mohui') >= 3,
-    lines: swap(mb2.lines, '那天，櫃檯後的鏡子第一次照出了莫回自己。他對著鏡子看了很久，伸手把頭髮撥好。', '那天，莫回對著櫃檯後的鏡子看了很久，伸手把頭髮撥好。') }]);
+  // ---------- 莫回：鏡子「第一次照出他」只在專屬支線說（羈絆三的原文改寫後已經不這樣寫，不用再換） ----------
   const ms = MATE_QUESTS.mohui && MATE_QUESTS.mohui.steps;
   if (ms && ms[2] && Array.isArray(ms[2].lines)) Order35.step('mohui', 2, [{ when: () => bondsOf('mohui') >= 3,
     lines: swap(ms[2].lines, '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡，第一次映出了一個白衣人的身影——有些模糊，但確實在那裡。', '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡那個白衣人的身影，比平常清楚了一些。')
@@ -465,14 +448,14 @@ Order35.bond('mo', 1, [
 
 // ---------- A1：白墨——七月初三的告示：之前已經說過「不考了」或「考場已經考完了」 ----------
 Order35.day('s5_exam', (L) => (Story.bonds('mo') >= 3 || MateQuest.n('mo') >= 4)
-  ? L.map(l => (l[1] === '掌櫃，在下……想再考一次。這回不抄聖賢書了，想寫寫在客棧裡看到的東西。'
+  ? L.map(l => (l[1] === '掌櫃，在下……想再考一次。這一回在下不抄聖賢書了，想寫一寫在客棧裡看到的東西。'
     ? ['mo', '掌櫃，在下說過不再考了。可是看到這張告示……在下還是想再考一次。這一回在下不抄聖賢書了，想寫一寫在客棧裡看到的東西。'] : l))
   : L);
 
 // ---------- A1：白墨的好感結局——七月秋闈中了舉人，就不是「從沒上過榜」 ----------
 Order35.heartEnd('mo', (L) => (Story.f('moExamDone')
-  ? L.map(l => (l[1] === '在下考了三次科舉，名字從沒上過榜。可這塊招牌底下……在下想留個名字。可以嗎？'
-    ? ['mo', '在下考了四回科舉，名字上過一回榜。可是在這塊招牌底下……在下也想留個名字。可以嗎？']
+  ? L.map(l => (l[1] === '在下考了三次科舉，名字從來沒有上過榜。可是在這副對聯上……在下想留一個名字。可以嗎？'
+    ? ['mo', '在下考了四次科舉，名字上過一次榜。可是在這副對聯上……在下也想留一個名字。可以嗎？']
     : l[1] === '……落第書生白墨，今年終於有一張榜，上面寫著在下的名字了。'
       ? ['mo', '……秋闈那張榜，在下看過一眼就收起來了。這一張，在下要掛在門口。'] : l))
   : L));
@@ -492,7 +475,7 @@ Order35.heartEnd('mo', (L) => (Story.f('moExamDone')
   // ---------- 胡九娘：主線九月初五已經說過，請她吃麵的是叔父 ----------
   const jb1 = BOND_EVENTS.jiu && BOND_EVENTS.jiu[1];
   if (jb1) Order35.bond('jiu', 1, [{ when: () => Order35.f('m3Truth'),
-    lines: swap(jb1.lines.filter(l => !String(l[1]).startsWith('很久以前，他在這間客棧請我吃了一碗麵。')), [
+    lines: swap(jb1.lines.filter(l => !String(l[1]).startsWith('二十年前，他在這間客棧請我吃了一碗麵。')), [
       ['我在等一個人。', '我在等你叔父回來。'],
       ['他說：「吃飽了，就不疼了。」', '那碗麵端到我面前的時候，他說：「吃飽了，就不疼了。」'],
       ['那個人就是你叔父，二十年前他還在這間客棧的灶房掌勺。說來也巧，他端碗遞麵的架勢，跟五百年前的那個人簡直一個模子刻出來的。', '那時候的他，比你現在還年輕呢。'],

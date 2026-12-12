@@ -105,7 +105,12 @@ const Game = {
 
   continueGame() {
     const g = State.load();
-    if (!g) { UI.toast('找不到存檔', 'bad'); return; }
+    if (!g) {
+      if (State.loadErr === 'newer') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔是用比較新的版本存的。請重新整理頁面，更新到最新版以後再按「繼續遊戲」。</p>', [{ text: '知道了', cls: 'primary' }]);
+      else if (State.loadErr === 'broken') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔可能壞掉了。原本的存檔已經另外留了一份，就算開始新遊戲也不會被蓋掉。</p><p class="hint">可以到「設定」匯出存檔，把整串文字傳給作者看看能不能救回來。</p>', [{ text: '知道了', cls: 'primary' }]);
+      else UI.toast('找不到存檔', 'bad');
+      return;
+    }
     G = g;
     Gender.apply(G);
     $('#overlay').classList.remove('show');
@@ -374,13 +379,22 @@ const Game = {
         this.hudT += dt;
         if (this.hudT > 0.15) { this.hudT = 0; UI.updateBusinessHUD(); }
       } else if (G) {
-        const min = this.phase === 'night' || this.phase === 'evening' ? 21 * 60 : this.phase === 'title' || this.phase === 'ending' ? 19 * 60 + 10 : 7 * 60 + 40;
+        const min = this.phase === 'night' || this.phase === 'evening' ? 21 * 60 : this.phase === 'title' && typeof Title55 !== 'undefined' && Title55.on ? Title55.min() : this.phase === 'title' || this.phase === 'ending' ? 19 * 60 + 10 : 7 * 60 + 40;   // v55：標題照現實的鐘
         const ctx = (this.phase === 'title' || this.phase === 'ending') && this.titleCtx ? this.titleCtx : this.ctx;
         Sim.draw(ctx, { min, idleWorkers: this.idleWorkers });
       }
       UI.syncSpeech();
       if (UI.syncFloor) UI.syncFloor();   // v20：一樓／二樓切換鈕
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      // 畫到一半出錯時，平移、透明度可能沒還原，下一格會整片偏掉：把畫布狀態重設
+      for (const c of [this.ctx, this.titleCtx]) {
+        if (!c) continue;
+        try { if (c.reset) c.reset(); else c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; } catch (x) { }
+      }
+      // 同一個錯誤每格都會再發生，只記第一次
+      const k = String((e && e.stack) || e);
+      if (k !== this.lastErr) { this.lastErr = k; console.error(e); }
+    }
     requestAnimationFrame((t) => this.loop(t));
   },
 };

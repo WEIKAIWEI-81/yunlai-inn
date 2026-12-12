@@ -60,18 +60,14 @@ const LV39 = {
 
 // 二周目起：一周目祕境的妖物再往上
 (function () {
-  if (typeof Explore === 'undefined' || !Explore.encounter) return;
-  const en0 = Explore.encounter;
-  Explore.encounter = function (spec, opts, loot) {
+  if (typeof Explore === 'undefined' || !Explore.lvSpec) return;
+  // （改包 Explore.lvSpec：遇敵時帶頭的、同夥，還有劇情引發的戰鬥都會經過這裡）
+  const lv0 = Explore.lvSpec;
+  Explore.lvSpec = function (m) {
+    m = lv0.apply(this, arguments);
     const r = Explore.run, c = (typeof G !== 'undefined' && G && G.cycle) || 1;
     const k = c >= 2 && r && !r.arena && LV39.c1areas.includes(r.areaId) ? (LV39.ng[Math.min(3, c)] || 0) : 0;
     const f = r && r.area && r.area.floors && r.area.floors[r.fi];
-    if (k && !(f && f.c3)) {
-      const up = (m) => (m && ENEMIES[m.id] && !ENEMIES[m.id].boss ? Object.assign({}, m, { L: Math.max(1, (m.L || ENEMIES[m.id].L || 1) + k) }) : m);
-      if (typeof spec === 'string') spec = { id: spec };
-      spec = up(spec); if (spec.adds) spec.adds = spec.adds.map(up);
-      arguments[0] = spec;
-    }
-    return en0.apply(this, arguments);
+    return k && !(f && f.c3) && m && ENEMIES[m.id] && !ENEMIES[m.id].boss ? Object.assign({}, m, { L: Math.max(1, (m.L || ENEMIES[m.id].L || 1) + k) }) : m;
   };
 })();

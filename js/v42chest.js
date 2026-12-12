@@ -241,7 +241,7 @@ const Chest42 = {
       const o = document.querySelector('.bxc-open'); if (o) o.classList.add('opened');
     }, 900);
     Chest42.badge();
-    if (typeof Game !== 'undefined' && Game.save) try { Game.save(); } catch (e) { }
+    try { State.saveNow(); } catch (e) { console.error(e); }
   },
   back(keep) {
     Bestiary.open();

@@ -46,6 +46,11 @@ const Play42 = {
     Play42.sync();
     G.playMs += dt;
     Play42.rid = G.rid42; Play42.ms = G.playMs;
+    if (t - (Play42.wrote || 0) >= 10000) Play42.flush();   // 每 10 秒記一次；切到背景、關頁面時也會記
+  },
+  flush() {
+    if (typeof G === 'undefined' || !G || !G.rid42 || G.playMs == null) return;
+    Play42.wrote = Play42.now();
     try { localStorage.setItem(Play42.KEY, JSON.stringify({ rid: G.rid42, ms: Math.round(G.playMs) })); } catch (e) { }
   },
   cycleMs() { return (typeof G !== 'undefined' && G && G.playMs) || 0; },
@@ -88,7 +93,8 @@ const Play42 = {
   Play42.last = Play42.input = Play42.now();
   const poke = () => { Play42.input = Play42.now(); };
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) window.addEventListener(ev, poke, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', () => { Play42.last = Play42.now(); });
+  document.addEventListener('visibilitychange', () => { Play42.last = Play42.now(); if (document.hidden) Play42.flush(); });
+  window.addEventListener('pagehide', () => Play42.flush());
   setInterval(Play42.tick, 1000);
 
   const wrap = (obj, k, mk) => { const f0 = obj && obj[k]; if (typeof f0 === 'function') obj[k] = mk(f0); };

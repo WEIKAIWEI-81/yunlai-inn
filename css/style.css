@@ -547,6 +547,7 @@ ul.tools .dim { color: #9a8a6a; }
 .ex-yield i.on { background: var(--green); border-color: var(--ink); }
 .ex-mini { margin: 6px 0; padding: 4px 8px; background: var(--paper2); border: 2px solid var(--paper3); font-size: 12.5px; line-height: 1.5; max-height: 6.4em; overflow: hidden; }
 .ex-mini:empty { display: none; }
+.ex-panel > * { flex-shrink: 0; }   /* 面板內容超出高度時改成捲動，不要把紀錄框、出手順序壓扁 */
 .ex-chip { display: inline-block; margin-left: 6px; padding: 0 5px; font-family: var(--font); font-size: 11px; line-height: 16px; color: #fff; background: var(--green); border: 1px solid var(--ink); vertical-align: 2px; }
 .ex-evc { display: inline-block; margin-left: 6px; font-family: var(--font); font-size: 11.5px; color: #6a3a8a; }
 .spot .ex-evc + small { display: block; margin-top: 1px; }
@@ -1165,7 +1166,7 @@ ul.tools .tier { margin: 0 3px 0 0; }
 .tier-hint { border-left: 3px solid #2f6fc0; padding-left: 8px; }
 .floor-pick { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 .floor-pick small { color: #7a6a50; margin-right: 2px; }
-/* v21：萬象之卷、成就、魄的去處 */
+/* v21：萬象之卷、成就、魄商店 */
 .collect2 { border-color: #c8a0e0; background: #fbf6ff; }
 .collect2 .col-item.ok { border-color: #8a3fc0; }
 .collect2.locked { display: flex; flex-direction: column; gap: 2px; color: #7a6a80; border-style: dashed; padding: 6px 8px; }

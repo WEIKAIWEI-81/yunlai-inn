@@ -60,7 +60,7 @@ const BGM = {
     if (BGM.audio[key]) return BGM.audio[key];
     const a = new Audio();
     a.loop = true; a.preload = 'auto'; a.volume = 0;
-    a.addEventListener('error', () => { if (BGM.custom[key] && a.src === BGM.custom[key]) return; BGM.missing[key] = true; BGM.paint(); if (BGM.cur === key) BGM.play(key); });
+    a.addEventListener('error', () => { if (a.dropped || (BGM.custom[key] && a.src === BGM.custom[key])) return; BGM.missing[key] = true; BGM.paint(); if (BGM.cur === key) BGM.play(key); });
     a.src = BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
     return (BGM.audio[key] = a);
   },
@@ -82,11 +82,20 @@ const BGM = {
     for (const k in BGM.audio) {
       const a = BGM.audio[k];
       if (k === except || a.paused) continue;
-      BGM.fadeTo(a, 0, () => { if (BGM.cur !== k || BGM.hidden) a.pause(); });
+      BGM.fadeTo(a, 0, () => { if (BGM.cur !== k || BGM.hidden) a.pause(); if (BGM.cur !== k) BGM.drop(k); });
     }
+  },
+  // 每次都從頭放的曲子（戰鬥、頭目、踢館）停了就放掉，不一直佔著記憶體；客棧和祕境的曲子要接著放，留著
+  drop(k) {
+    const a = BGM.audio[k];
+    if (!a || !a.paused || !BGM_RESTART.includes(k) || typeof a.removeAttribute !== 'function') return;
+    delete BGM.audio[k];
+    a.dropped = true;
+    try { a.removeAttribute('src'); a.load(); } catch (e) { }
   },
   play(key) {
     const syn = typeof Synth !== 'undefined';
+    if (BGM.silent()) { BGM.halt(); return; }   // 靜音：真的停下來，不要在背後無聲地放（手機上省電）
     if (BGM.syn(key)) {   // 沒有 mp3（或玩家指定）：改放程式合成的音樂
       BGM.stopAll();
       if (syn && BGM.unlocked && !BGM.hidden) Synth.play(key);
@@ -105,10 +114,17 @@ const BGM = {
     }
     BGM.fadeTo(a, BGM.level());
   },
+  silent() { return BGM.muted || BGM.vol === 0; },
+  // 全部停下：mp3 暫停、合成器不再排音符
+  halt() {
+    for (const k in BGM.audio) { const a = BGM.audio[k]; BGM.fades = BGM.fades.filter(f => f.a !== a); if (!a.paused) a.pause(); }
+    if (typeof Synth !== 'undefined') Synth.stop();
+  },
   update() {
     if (!BGM.ready) return;
     const s = BGM.scene();
     if (s !== BGM.cur) { BGM.cur = s; BGM.play(s); }
+    else if (BGM.silent()) BGM.halt();
     else if (BGM.unlocked && !BGM.hidden && BGM.syn(s)) { if (typeof Synth !== 'undefined' && Synth.cur !== s) BGM.play(s); }
     else if (BGM.unlocked && !BGM.hidden && !BGM.missing[s] && !BGM.preferSyn) {
       const a = BGM.audio[s];
@@ -128,8 +144,7 @@ const BGM = {
     if (!BGM.muted && BGM.vol === 0) BGM.vol = 0.5;
     for (const k in BGM.audio) BGM.audio[k].muted = BGM.muted;   // iOS 不能調音量，至少要能靜音
     BGM.unlock();
-    const a = BGM.cur && BGM.audio[BGM.cur];
-    if (a && !a.paused) BGM.fadeTo(a, BGM.level());
+    if (BGM.cur) BGM.play(BGM.cur);   // 在點擊當下就停／放（iOS 要在點擊裡才能開始放）
     if (typeof Synth !== 'undefined') Synth.vol();
     BGM.save(); BGM.paint();
   },
@@ -169,13 +184,11 @@ const BGM = {
     const m = BGM.mode(), k = BGM.cur || 'inn';
     const hasMp3 = !BGM.missing[k] || !!BGM.custom[k], hasSyn = typeof Synth !== 'undefined';
     const next = m === 'off' ? (hasMp3 ? 'mp3' : hasSyn ? 'syn' : 'off') : m === 'mp3' ? (hasSyn ? 'syn' : 'off') : 'off';
-    const syn0 = !!BGM.preferSyn;
     if (next === 'off') BGM.muted = true;
     else { BGM.muted = false; if (BGM.vol < 0.05) BGM.vol = 0.5; BGM.preferSyn = next === 'syn'; }
     for (const key in BGM.audio) BGM.audio[key].muted = BGM.muted;   // iOS 不能調音量，至少要能靜音
     BGM.unlock();
-    if (syn0 !== !!BGM.preferSyn && BGM.cur) BGM.play(BGM.cur);
-    else { const a = BGM.cur && BGM.audio[BGM.cur]; if (a && !a.paused) BGM.fadeTo(a, BGM.level()); }
+    if (BGM.cur) BGM.play(BGM.cur);   // 換成靜音就真的停下；換回來在點擊當下就開始放
     if (typeof Synth !== 'undefined') Synth.vol();
     BGM.save(); BGM.paint();
   },

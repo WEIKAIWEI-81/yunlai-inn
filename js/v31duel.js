@@ -149,8 +149,8 @@ if (typeof Arena !== 'undefined') {
     if (!P) return out;
     return out.map(p => {
       const o = P[p.key]; if (!o) return p;
-      const suf = /[甲乙丙]$/.test(p.name || '') && (ARENA_TEAMS[m] || []).some(x => x.key === p.key && (x.n || 1) > 1) ? p.name.slice(-1) : '';
-      return Object.assign({}, p, o, { name: (o.name || p.name.replace(/[甲乙丙]$/, '')) + suf, base31: o.name || null });
+      const suf = /・?[甲乙丙]$/.test(p.name || '') && (ARENA_TEAMS[m] || []).some(x => x.key === p.key && (x.n || 1) > 1) ? '・' + p.name.slice(-1) : '';
+      return Object.assign({}, p, o, { name: (o.name || p.name.replace(/・?[甲乙丙]$/, '')) + suf, base31: o.name || null });
     });
   };
 }

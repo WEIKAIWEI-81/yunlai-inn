@@ -42,7 +42,7 @@ Object.assign(DISH_FX39, {
 
 // ---------- 效果的小圖示（9×9 點陣） ----------
 const STAT39 = {
-  heal:     { name: '體力', pal: { o: '#1c3a1c', g: '#58c05a', w: '#e8ffe0' }, rows: ['.........', '...ggg...', '...gwg...', '.gggwggg.', '.gwwwwwg.', '.gggwggg.', '...gwg...', '...ggg...', '.........'] },
+  heal:     { name: '生命', pal: { o: '#1c3a1c', g: '#58c05a', w: '#e8ffe0' }, rows: ['.........', '...ggg...', '...gwg...', '.gggwggg.', '.gwwwwwg.', '.gggwggg.', '...gwg...', '...ggg...', '.........'] },
   atk:      { name: '攻擊', pal: { a: '#c8d0dc', b: '#ffffff', y: '#e8b038', o: '#5a3a20' }, rows: ['........b', '.......ba', '......ba.', '.....ba..', '.y..ba...', '..yba....', '..oy.....', '.o..y....', 'o........'] },
   crit:     { name: '會心', pal: { y: '#f4cc48', w: '#fffbe0' }, rows: ['....y....', '....y....', '.y.yyy.y.', '..yywyy..', 'yyywwwyyy', '..yywyy..', '.y.yyy.y.', '....y....', '....y....'] },
   ward:     { name: '防禦', pal: { a: '#2a4a8a', b: '#5a8ce0', w: '#cfe2ff' }, rows: ['.aaaaaaa.', 'abbbbbbba', 'abwbbbbba', 'abwbbbbba', 'abbbbbbba', '.abbbbba.', '.abbbbba.', '..abbba..', '....a....'] },
@@ -135,7 +135,7 @@ const Bag39 = {
     }
     if (b && b.potLeft != null && b.potLeft <= 0) return '這場不能再用藥了';
     if (p.qi) { if (!p.all && r.party.every((id) => Explore.qiLeft(id, r) >= Explore.qiMax(id, r))) return '大家的真氣都是滿的'; return ''; }
-    if (p.heal) return r.pool >= r.pool0 ? '戰鬥體力是滿的' : '';
+    if (p.heal) return r.pool >= r.pool0 ? '生命是滿的' : '';
     return '';
   },
   use(k) {
@@ -154,7 +154,7 @@ const Bag39 = {
     } else {
       const n = Explore.heal(p.heal >= 999 ? r.pool0 : Math.round(p.heal * (Explore.fx('potion') || 1)));
       Explore.emit('potion', { id: lead, potion: k }); Explore.float(lead, '+' + n, '#60ff80');
-      Explore.log(`大家服下「${p.name}」，全隊戰鬥體力 +${n}。${left}`, 'good');
+      Explore.log(`大家服下「${p.name}」，全隊生命 +${n}。${left}`, 'good');
     }
     if (!Explore.headless) Explore.render();
     return true;
@@ -183,7 +183,7 @@ const Bag39 = {
       const rid = it.rid, big = Dish39.big(rid);
       head = Bag39.dishImg(rid, 48); sub = `${DISH_CLS39[Dish39.cls(rid)].name}・隨身菜`;
       st = Bag39.stats(Bag39.dishStats(rid), big, true);
-      txt = `回復戰鬥體力・${Dish39.fxText(rid)}`;
+      txt = `回復生命・${Dish39.fxText(rid)}`;
       const fav = Object.keys(BOSS_DISH39).filter((b) => BOSS_DISH39[b][0] === rid && Dish39.known(b));
       if (fav.length) note = `${fav.map((b) => ENEMIES[b].name).join('、')}愛吃`;
       btn.push({ text: why ? `吃掉<small>（${why}）</small>` : '吃掉', cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(), 0) });
@@ -237,7 +237,7 @@ const Bag39 = {
       const note = can ? '' : G.recipes[rid] ? `缺：${Dish39.missing(rid).join('、')}` : '還不會做';
       det = `<div class="b39-det">${Bag39.dishImg(rid, 40)}<div><b>${RECIPE[rid].name}</b><small>${DISH_CLS39[Dish39.cls(rid)].name}</small>
         <div class="b39-ps">${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}</div>
-        <small>回復戰鬥體力・${Dish39.fxText(rid)}</small>${fb.length ? `<small class="b39-fav">${fb.map((b) => ENEMIES[b].name).join('、')}愛吃</small>` : ''}${note ? `<small class="red">${note}</small>` : ''}</div></div>`;
+        <small>回復生命・${Dish39.fxText(rid)}</small>${fb.length ? `<small class="b39-fav">${fb.map((b) => ENEMIES[b].name).join('、')}愛吃</small>` : ''}${note ? `<small class="red">${note}</small>` : ''}</div></div>`;
     }
     return `<h2>帶哪一道菜？</h2><div class="b39-filt">${filters}</div>
       <div class="b39-grid"><button class="b39-tile none ${!S.dish39 ? 'on' : ''}" data-act="dish39set" data-id=""><span class="b39-no">✕</span><i>不帶</i></button>${shown.map(tile).join('')}</div>${det}`;

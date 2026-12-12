@@ -37,7 +37,7 @@ const ARENA_FX = {
   cover: (v) => v ? `人還站著，主將受到的傷害 -${Math.round(v * 100)}%` : '影子護不了本尊',
   hard: (v) => `刀劍拳腳只傷得了 ${Math.round(v * 100)}%`,
   evade: (v) => `刀劍拳腳有 ${Math.round(v * 100)}% 落空`,
-  heal: (v) => `隔一回合替同伴回復 ${Math.round(v * 100)}% 體力`,
+  heal: (v) => `隔一回合替同伴回復 ${Math.round(v * 100)}% 生命`,
   seal: (v) => `專挑出招最勤的人下手，打中就抽走 ${Math.round(v * 100)}% 真氣`,
   drum: (v) => `每回合全隊力道 +${Math.round(v * 100)}%`,
 };
@@ -144,7 +144,7 @@ const ARENA_RIVAL = {
       for (const p of ARENA_TEAMS[m] || []) {
         if (cyc() < (p.min || 1)) continue;
         const n = p.n || 1;
-        for (let i = 0; i < n; i++) out.push(Object.assign({}, p, { name: n > 1 ? p.name + '甲乙丙'[i] : p.name }));
+        for (let i = 0; i < n; i++) out.push(Object.assign({}, p, { name: n > 1 ? p.name + '・' + '甲乙丙'[i] : p.name }));
       }
       return out.slice(0, 2);
     },
@@ -214,7 +214,7 @@ const ARENA_RIVAL = {
       const foes = foe(ch.look, ch.name, ch.title, L, f.mi.name, f.mi.tip, true) + ps.map(p => {
         const base = p.spec ? p.spec : p, k = base.key; if (seenP[k]) return ''; seenP[k] = 1;
         const cnt = ps.filter(x => x.key === k).length;
-        return foe(base.look || ARENA_LOOKS[k], (cnt > 1 ? String(base.name || p.name).replace(/[甲乙丙]$/, '') : (base.name || p.name)) + (cnt > 1 ? ` ×${cnt}` : ''), base.title || p.title, Math.max(1, L + (p.dL || 0)), Arena.fxText(p), p.tip, false);
+        return foe(base.look || ARENA_LOOKS[k], (cnt > 1 ? String(base.name || p.name).replace(/・?[甲乙丙]$/, '') : (base.name || p.name)) + (cnt > 1 ? ` ×${cnt}` : ''), base.title || p.title, Math.max(1, L + (p.dL || 0)), Arena.fxText(p), p.tip, false);
       }).join('');
       const need = Math.min(n, Arena.pool().length), ok = sel.length === need;
       UI.modal(`<div class="duel arena-pick">
@@ -324,7 +324,7 @@ const ARENA_RIVAL = {
     addAct(a) {
       const r = Explore.run, b = r.battle, fx = a.afx || {};
       b.actor = null;
-      if (a.stun) { a.stun = false; const cut = fx.opener && !a.opened; if (cut) a.opened = true; Explore.log(cut ? `${a.name}被定住了——蓄了半天的刀勢，就這麼散了！` : `${a.name}被定住了，動彈不得！`, 'good'); return; }
+      if (a.stun) { a.stun = false; const cut = fx.opener && !a.opened; if (cut) a.opened = true; Explore.log(cut ? `${a.name}被定住了，蓄了半天的刀勢就這麼散了！` : `${a.name}被定住了，動彈不得！`, 'good'); return; }
       if (fx.heal) {
         a.cd = (a.cd || 0) - 1;
         const hurt = [b, ...Explore.liveAdds(b)].filter(x => x.hp > 0 && x.hp < x.hpMax * 0.85).sort((x, y) => x.hp / x.hpMax - y.hp / y.hpMax)[0];
@@ -333,7 +333,7 @@ const ARENA_RIVAL = {
           hurt.hp += n; a.cd = 2;
           if (hurt === b) Explore.floatEnemy('+' + n, '#60ff80');
           Explore.emit('heal', { foe: true });
-          Explore.log(`${a.name}替${hurt.name}斟了一口酒——${hurt.name}的體力回復 ${n}！`, 'boss');
+          Explore.log(`${a.name}替${hurt.name}倒了一口酒，${hurt.name}的生命回復 ${n}！`, 'boss');
           return;
         }
       }
@@ -341,12 +341,12 @@ const ARENA_RIVAL = {
         b.drums = (b.drums || 0) + 1;
         for (const x of [b, ...b.adds]) x.atk *= 1 + fx.drum;
         Explore.emit('buff', { foe: true });
-        Explore.log(`${a.name}擂起戰鼓——對面的力道又重了一分！（第 ${b.drums} 通鼓）`, 'boss');
+        Explore.log(`${a.name}擂起戰鼓，對面出手又重了一些。（第 ${b.drums} 通鼓）`, 'boss');
         return;
       }
       if (fx.fan && b.round % 2 === 0) {
         b.rage = (b.rage || 0) + 1;
-        Explore.log(`${a.name}在旁邊搧風點火——${b.name}的火氣更旺了！（攻擊 +${b.rage * 12}%）`, 'boss');
+        Explore.log(`${a.name}在旁邊搧風點火，${b.name}的火氣更大了！（攻擊 +${b.rage * 12}%）`, 'boss');
         return;
       }
       const open = fx.opener && !a.opened;
@@ -357,7 +357,7 @@ const ARENA_RIVAL = {
       const cast = b.arCast || {}, top = fx.seal ? [...up].sort((x, y) => (cast[y] || 0) - (cast[x] || 0))[0] : null;
       const target = top && cast[top] ? top : U.pick(up.length ? up : r.party);
       Explore.emit('enemyAtk', { add: true, heavy: !!open });
-      if (Explore.dodged(target, !!open)) { a.lunge = 0.3; Explore.log(`${a.name}${open ? '拔刀出鞘' : '攻了上來'}——${State.name(target)}側身閃開了！`, 'good'); return; }
+      if (Explore.dodged(target, !!open)) { a.lunge = 0.3; Explore.log(`${a.name}${open ? '拔刀出鞘' : '攻了上來'}，被${State.name(target)}側身閃開了！`, 'good'); return; }
       r.pool -= dmg;
       Explore.impact({ foe: true, heavy: !!open, dmg });
       Explore.float(target, '-' + dmg, '#ff7050');
@@ -369,7 +369,7 @@ const ARENA_RIVAL = {
         const q = -Explore.qiAdd(target, -Math.round(Explore.qiMax(target, r) * fx.seal), r);
         if (q > 0) { note += `，${State.name(target)}的真氣被抽走 ${q}`; Explore.emit('qiOut', { id: target }); }
       }
-      Explore.log(`${a.name}${open ? '拔刀出鞘，刀光一閃' : '攻了上來'}，${State.name(target)}體力 -${dmg}${note}。`, 'hurt');
+      Explore.log(`${a.name}${open ? '拔刀出鞘，刀光一閃' : '攻了上來'}，${State.name(target)}生命 -${dmg}${note}。`, 'hurt');
     },
   });
 
@@ -381,7 +381,7 @@ const ARENA_RIVAL = {
     if (r && r.arena && b && Arena.pend) {
       b.adds = Arena.pend; Arena.pend0 = Arena.pend; Arena.pend = null;
       for (const a of b.adds) { Explore.log(`【${a.spec.title}・${a.name}】${Arena.fxText(a.spec)}。`, 'boss'); if (a.spec.enter && !b._ent) Explore.log(a.spec.enter, 'talk'); if ((a.spec.n || 1) > 1) b._ent = true; }
-      if (b.adds.length) Explore.log(G.tactic === 'assault' ? '「猛攻」：大家不理旁人，直取主將！' : '先收拾主將身邊的人（血最少的先打）。', 'dim');
+      if (b.adds.length) Explore.log(G.tactic === 'assault' ? '戰法是「猛攻」，大家不理旁人，直接打主將。' : '大家先收拾主將身邊的人。', 'dim');
     }
     return pa0.apply(this, arguments);
   };
@@ -401,7 +401,7 @@ const ARENA_RIVAL = {
           if (!Explore.headless) Explore.floaters.push({ x: Explore.addX(a) + U.rand(-4, 4), y: 112, text: '閃', color: '#c8a8ff', t: 0 });
           Explore.emit('dodge', { foe: true });
           Explore.anim.lunge = { id, t: 0.25 };
-          Explore.log(`${a.name}身形一晃——${State.name(id)}這一下落空了！`, 'dim');
+          Explore.log(`${a.name}身形一晃，${State.name(id)}這一下打空了！`, 'dim');
           return 0;
         }
       }
@@ -432,7 +432,7 @@ const ARENA_RIVAL = {
     Explore.lastFoes = r.battle;
     Explore.log(a.spec && a.spec.down ? a.spec.down : `${a.name}退下了擂台！`, 'good');
     const b = r.battle;
-    if (b && !Explore.liveAdds(b).length) Explore.log(`${b.name}身邊已經沒有人了——破綻大露！（受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%）`, 'boss');
+    if (b && !Explore.liveAdds(b).length) Explore.log(`${b.name}身邊已經沒有幫手了。（受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%）`, 'boss');
   };
   // 出手順序：「絕對先手」的對手排在最前面（只輸給我方戴著先手飾品的人）
   if (Explore.buildOrder) {

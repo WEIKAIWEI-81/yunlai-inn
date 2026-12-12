@@ -114,10 +114,11 @@ const AreaMemo = {
 
 // ---------- 數值 ----------
 (function () {
-  const mul = (id, k, v) => { const e = ENEMIES[id]; if (e && !e['_v28' + k]) { e['_v28' + k] = true; e[k] = +(((e[k] || 1) * v).toFixed(3)); } };
-  if (typeof C3_BOSSES !== 'undefined') for (const id of C3_BOSSES) { mul(id, 'hp', 0.88); mul(id, 'atk', 0.95); }
-  for (const id of ['wuxiang', 'deepwhale', 'tianshu', 'ferrylord']) { mul(id, 'hp', 0.9); mul(id, 'atk', 0.93); }
-  for (const id of ['guiao', 'qianhui']) { mul(id, 'hp', 0.85); mul(id, 'atk', 0.94); }
+  // 每一行用自己的記號：同一隻在兩行都有時，兩次削弱都要算（共用記號的話第二行會被跳過）
+  const mul = (id, k, v, tag) => { const e = ENEMIES[id], f = '_v28' + k + tag; if (e && !e[f]) { e[f] = true; e[k] = +(((e[k] || 1) * v).toFixed(3)); } };
+  if (typeof C3_BOSSES !== 'undefined') for (const id of C3_BOSSES) { mul(id, 'hp', 0.88, 'a'); mul(id, 'atk', 0.95, 'a'); }
+  for (const id of ['wuxiang', 'deepwhale', 'tianshu', 'ferrylord']) { mul(id, 'hp', 0.9, 'b'); mul(id, 'atk', 0.93, 'b'); }
+  for (const id of ['guiao', 'qianhui']) { mul(id, 'hp', 0.85, 'c'); mul(id, 'atk', 0.94, 'c'); }
   if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v28) { DUEL_POWER.m[2] *= 0.93; DUEL_POWER._v28 = true; }
 })();
 
@@ -145,8 +146,8 @@ const AreaMemo = {
       x.over = g; worst = Math.max(worst, g);
     }
     if (worst > 0 && !Explore.headless) Explore.log(worst >= 4
-      ? `隊伍還沒到這裡的建議等級（差了約 ${Math.ceil(worst)} 級）——${b.name}的氣息遠在你們之上，硬闖幾乎過不去。`
-      : `隊伍還差一點才到建議等級，${b.name}比平常難纏。`, 'bad');
+      ? `你們比這裡的建議等級低了大約 ${Math.ceil(worst)} 級。${b.name}的等級遠在你們平均之上，這會是一場硬戰。`
+      : `你們還差一點才到這裡的建議等級，${b.name}會比平常難纏。`, 'bad');
   };
 })();
 

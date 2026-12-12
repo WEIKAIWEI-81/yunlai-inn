@@ -42,8 +42,8 @@ const MFX39 = {
     dune: ['#e0c080', 'sand'],
   },
   mlife: {
-    aoe: 1.0, absorb: 0.9, reshell: 0.8, shatter: 0.7, tideHi: 1.0, tideLo: 1.0, clones: 0.9, gear: 0.8, focus: 0.8, charm: 0.9,
-    rage: 0.8, pulse: 0.7, summon: 0.9, charge: 0.8, fizzle: 0.6, stun: 0.9, fheal: 0.8, fbuff: 0.7, reflect: 0.45, status: 0.8,
+    aoe: 1.25, absorb: 0.95, reshell: 0.85, shatter: 0.75, tideHi: 1.1, tideLo: 1.05, clones: 0.95, gear: 0.85, focus: 0.9, charm: 0.95,
+    rage: 0.85, pulse: 0.8, summon: 0.95, charge: 0.9, fizzle: 0.65, stun: 0.9, fheal: 0.85, fbuff: 0.75, reflect: 0.5, status: 0.8,
   },
 };
 
@@ -96,9 +96,13 @@ const Mfx39 = {
   // 位置：中心、高度、嘴（朝左）、頭頂、腳底
   pos(x) {
     const r = Explore.run, b = r && (r.battle || Explore.lastFoes), d = ENEMIES[x.id] || {};
-    const p = Explore.foePos(x), fly = ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr);
+    const L57 = x === b && d.boss && !d.look && typeof BOSS57 !== 'undefined' ? BOSS57.get(x.id) : null;   // v57：頭目各自的大小
+    const p = Explore.foePos(x), fly = ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(L57 && L57.ground);
     const h = p.h, y = p.y - (fly ? 10 : 0);
-    return { x: p.x, y, h, S: Math.max(0.6, Math.min(1.8, h / 48)), fx: p.x - h * 0.34, fy: y - h * 0.08, top: y - h / 2, feet: x === b ? 166 : 162 };
+    const o = { x: p.x, y, h, S: Math.max(0.6, Math.min(1.8, h / 48)), fx: p.x - h * 0.34, fy: y - h * 0.08, top: y - h / 2, feet: x === b ? 166 : Explore.addFoot ? Explore.addFoot(b && b.boss) : 162 };
+    if (L57 && L57.mouth) { o.fx = L57.mouth[0]; o.fy = L57.mouth[1]; }
+    if (L57) o.top = L57.top;
+    return o;
   },
   charmed(b) { return Object.keys(b.charm || {}).filter(k => b.charm[k]); },
   push(e) {
@@ -170,10 +174,10 @@ const Mfx39 = {
     const big = !!(heavy && x === b), boss = !!(x === b && b.boss);
     Mfx39.strk.set(x, { t0: Mfx39.now() + (i || 0) * 140 / Mfx39.spd(), d: 190 / Mfx39.spd(), heavy: big });
     const P = Mfx39.pos(x), st = Mfx39.style(x), C = Mfx39.cols(x, st), m = Explore.memPos(id);
-    const S = Math.min(2.6, P.S * (big ? 1.5 : 1));
-    const tp = miss ? { x: m.x - 12, y: m.y - 5 } : { x: m.x, y: m.y - 2 };
-    const from = st === 'sting' ? { x: P.x - P.h * 0.12, y: P.top + 3 } : st === 'sword' ? { x: P.x - P.h * 0.1, y: P.top - 4 } : { x: P.fx, y: P.fy };
-    Mfx39.push({ k: 'm39', ty: 'hit', st, t: 0, d: (i || 0) * 0.14, life: (MFX39.life[st] || 0.5) * (big ? 1.35 : 1), from, to: [tp], tp,
+    const S = Math.min(2.2, P.S * (big ? 1.4 : 1));
+    const tp = miss ? { x: Math.max(20, m.x - 12), y: m.y - 5 } : { x: m.x, y: m.y - 2 };
+    const from = st === 'sting' ? { x: P.x - P.h * 0.12, y: Math.max(18, P.top + 3) } : st === 'sword' ? { x: P.x - P.h * 0.1, y: Math.max(20, P.top - 2) } : { x: P.fx, y: P.fy };
+    Mfx39.push({ k: 'm39', ty: 'hit', st, t: 0, d: (i || 0) * 0.14, life: (MFX39.life[st] || 0.5) * (big ? 1.55 : 1.12), from, to: [tp], tp,
       party: r.party.map(p => Explore.memPos(p)), S, C, heavy: big, boss, miss: !!miss, seed: Mfx39.seed(), fired: {} });
     if (big) Explore.shake = Math.max(Explore.shake || 0, boss ? 0.6 : 0.45);
   },
@@ -226,8 +230,9 @@ const Mfx39 = {
     const d = ENEMIES[id]; if (!d || d.look) return null;
     const cx = dx + dw / 2 - Math.round((Explore.anim.enemyIn || 0) * 80);
     let best = null, bd = 40;
-    if (b.id === id && dw === 16 * (d.boss ? 5 : b.elite ? 4 : 3)) { const k = Math.abs(cx - 240); if (k < bd) { bd = k; best = b; } }
-    if (dw === 16 * (b.boss ? 2 : 3)) for (const a of b.adds || []) if (a.id === id && a.hp > 0) { const k = Math.abs(cx - Explore.addX(a)); if (k < bd) { bd = k; best = a; } }
+    const L57 = d.boss && typeof BOSS57 !== 'undefined' ? BOSS57.get(id) : null;   // v57：頭目的大小、位置各不相同
+    if (b.id === id && dw === (L57 ? L57.w : d.boss ? 80 : Explore.foeW(id, b.elite))) { const k = Math.abs(cx - (L57 ? L57.x : 240)); if (k < bd) { bd = k; best = b; } }
+    if (dw === Explore.addW(id, b.boss)) for (const a of b.adds || []) if (a.id === id && a.hp > 0) { const k = Math.abs(cx - Explore.addX(a)); if (k < bd) { bd = k; best = a; } }
     return best;
   },
   paint(g, di0, args, tf) {
@@ -244,36 +249,43 @@ const Mfx39 = {
     return out;
   },
 
-  // ---------- 前搖時的預兆、蓄力中的氣 ----------
+  // ---------- 前搖時的預兆、蓄力中的氣（座標收在 320×180 畫面內不剪裁） ----------
   tele(g, x, w, k, tf) {
     if (w.kind === 'charge') return;
-    const P = Mfx39.pos(x), st = w.st, C = Mfx39.cols(x, st), big = w.kind === 'heavy', S = P.S * (big ? 1.35 : 1);
-    const ox = tf ? tf.ox : 0, oy = tf ? tf.oy : 0, fx = P.fx + ox, fy = P.fy + oy;
-    if (big) FX.glow(g, P.x + ox, P.y, P.h * 0.55, '#ff2a10', 0.35 * k);
+    const P = Mfx39.pos(x), st = w.st, C = Mfx39.cols(x, st), big = w.kind === 'heavy', S = Math.min(2.0, P.S * (big ? 1.3 : 1));
+    const ox = tf ? tf.ox : 0, oy = tf ? tf.oy : 0;
+    const fx = Math.max(12, Math.min(308, P.fx + ox)), fy = Math.max(18, Math.min(168, P.fy + oy));
+    if (big) FX.glow(g, P.x + ox, P.y, Math.min(54, P.h * 0.5), '#ff2a10', 0.38 * k);
     if (MFX39.ranged[st]) {
       const rr = (1 + 3 * k) * S, q = Math.max(1, Math.round(rr * 0.7));
-      FX.glow(g, fx, fy, rr * 2.4, C[1], 0.6 * k);
+      FX.glow(g, fx, fy, rr * 2.5, C[1], 0.65 * k);
       g.globalAlpha = k; g.fillStyle = '#ffffff'; g.fillRect(Math.round(fx - q / 2), Math.round(fy - q / 2), q, q);
-      for (let j = 0; j < 5; j++) { const an = j * 1.2566 + k * 3, R = (1 - k) * 14 * S + 2; g.globalAlpha = k * 0.8; g.fillStyle = C[1]; g.fillRect(Math.round(fx + Math.cos(an) * R), Math.round(fy + Math.sin(an) * R), 1, 1); }
-      if (st === 'spell' || st === 'beam') FX.ring(g, P.x + ox, P.feet + 1, P.h * 0.45 * (0.6 + 0.4 * k), 1, C[1], 0.6 * k, 0.3);
+      for (let j = 0; j < 5; j++) { const an = j * 1.2566 + k * 3, R = (1 - k) * 13 * S + 2; g.globalAlpha = k * 0.85; g.fillStyle = C[1]; g.fillRect(Math.round(fx + Math.cos(an) * R), Math.round(fy + Math.sin(an) * R), 1, 1); }
+      if (st === 'spell' || st === 'beam') FX.ring(g, Math.min(286, P.x + ox), Math.min(168, P.feet + 1), Math.min(44, P.h * 0.42) * (0.6 + 0.4 * k), 1.2, C[1], 0.65 * k, 0.28);
     } else if (st === 'slam' || st === 'tail' || st === 'rush') {
-      for (let j = 0; j < 6; j++) { const q = (k * 1.6 + j * 0.17) % 1; g.globalAlpha = (1 - q) * k; g.fillStyle = j % 2 ? '#d8ccb8' : C[1]; g.fillRect(Math.round(P.x + ox - P.h * 0.4 + j * P.h * 0.16), Math.round(P.feet - q * 8 * S), 2, 2); }
-      FX.star(g, st === 'rush' ? fx + 2 : P.x + ox - P.h * 0.25, st === 'rush' ? fy - 2 : P.top + P.h * 0.3 + oy, (1.5 + 3 * k) * S, '#ffffff', k, 4);
-    } else if (st === 'sting') FX.star(g, P.x - P.h * 0.12 + ox, P.top + 3 + oy, (1.5 + 2.5 * k) * S, C[0], k, 4);
-    else if (st === 'sword') { for (let j = 0; j < 3; j++) { const x0 = P.x + ox + (j - 1) * 8 * S, y0 = P.top - 4 - j * 4 * S - k * 3; FX.line(g, x0, y0, x0 - 4 * S, y0 + 5 * S, 1.4, '#ffffff', k); FX.line(g, x0 + 1.5 * S, y0 - 2 * S, x0, y0, 1, C[1], k); } }
-    else if (st === 'vine') FX.glow(g, P.x + ox, P.feet, P.h * 0.4, C[1], 0.4 * k);
-    else FX.star(g, fx + 2, P.top + P.h * 0.2 + oy, (1.5 + 3 * k) * S, '#ffffff', k, 4);
+      for (let j = 0; j < 6; j++) { const q = (k * 1.6 + j * 0.17) % 1; g.globalAlpha = (1 - q) * k; g.fillStyle = j % 2 ? '#d8ccb8' : C[1]; g.fillRect(Math.max(6, Math.min(312, Math.round(P.x + ox - P.h * 0.35 + j * P.h * 0.14))), Math.round(Math.min(172, P.feet) - q * 8 * S), 2, 2); }
+      FX.star(g, st === 'rush' ? fx + 2 : Math.max(14, P.x + ox - P.h * 0.24), Math.max(18, st === 'rush' ? fy - 2 : P.top + P.h * 0.3 + oy), (1.5 + 3 * k) * S, '#ffffff', k, 4);
+    } else if (st === 'sting') FX.star(g, Math.max(14, P.x - P.h * 0.12 + ox), Math.max(18, P.top + 3 + oy), (1.5 + 2.5 * k) * S, C[0], k, 4);
+    else if (st === 'sword') {
+      const baseY = Math.max(24, P.top - 2);
+      for (let j = 0; j < 3; j++) { const x0 = Math.max(18, Math.min(308, P.x + ox + (j - 1) * 8 * S)), y0 = Math.max(16, baseY - j * 3 * S - k * 2); FX.line(g, x0, y0, x0 - 4 * S, y0 + 5 * S, 1.4, '#ffffff', k); FX.line(g, x0 + 1.5 * S, y0 - 2 * S, x0, y0, 1, C[1], k); }
+    }
+    else if (st === 'vine') FX.glow(g, P.x + ox, Math.min(168, P.feet), Math.min(36, P.h * 0.38), C[1], 0.45 * k);
+    else FX.star(g, fx + 2, Math.max(18, P.top + P.h * 0.2 + oy), (1.5 + 3 * k) * S, '#ffffff', k, 4);
   },
   chargeAura(g, b) {
     const P = Mfx39.pos(b), t = Explore.t || 0, c = '#ff3a20';
-    FX.glow(g, P.x, P.feet - 3, P.h * 0.5, c, 0.22 + 0.08 * Math.sin(t * 8));
+    const maxR = Math.min(P.h * 0.72, P.y - 16, 174 - P.y, 312 - P.x + 28, 62);
+    FX.glow(g, P.x, Math.min(166, P.feet - 3), Math.min(48, P.h * 0.46), c, 0.26 + 0.09 * Math.sin(t * 8));
     for (let j = 0; j < 16; j++) {
-      const u = t * 0.9 + j / 16, ph = u - Math.floor(u), an = j * 2.39996 + Math.floor(u) * 1.7, R = P.h * (1.05 - 0.85 * ph);
+      const u = t * 0.9 + j / 16, ph = u - Math.floor(u), an = j * 2.39996 + Math.floor(u) * 1.7, R = Math.max(8, maxR) * (1.0 - 0.82 * ph);
+      const px = Math.round(P.x + Math.cos(an) * R), py = Math.round(P.y + Math.sin(an) * R * 0.78);
+      if (px < 4 || px > 316 || py < 12 || py > 176) continue;
       g.globalAlpha = Math.sin(ph * Math.PI) * 0.9; g.fillStyle = j % 4 ? '#ff7050' : '#ffffff';
-      g.fillRect(Math.round(P.x + Math.cos(an) * R), Math.round(P.y + Math.sin(an) * R * 0.8), 2, 2);
+      g.fillRect(px, py, 2, 2);
     }
     const ph = (t * 1.3) % 1;
-    FX.ring(g, P.x, P.y, P.h * 0.8 * (1 - ph) + 3, 1.4, c, 0.55 * ph, 0.85);
+    FX.ring(g, P.x, P.y, Math.max(8, maxR * 0.85) * (1 - ph) + 3, 1.5, c, 0.58 * ph, 0.82);
   },
   layer(g) {
     const r = Explore.run, b = r && r.battle;
@@ -295,17 +307,20 @@ const Mfx39 = {
     for (const s of T) { g.save(); f(g, s, p); g.restore(); }
     return e.heavy ? Mfx39.heavyX(g, e, p) : {};
   },
-  // 頭目重擊：出手處爆光、地面震波、全畫面閃白
+  // 頭目重擊：出手處爆光、地面反光震波、全畫面閃白（嚴格收在畫面內絕不切底／切左）
   heavyX(g, e, p) {
-    const t = e.tp, S = e.S, C = e.C, q = FX.seg(p, 0.05, 0.7), a = 1 - q, o = FX.seg(p, 0, 0.4);
-    if (o < 1) FX.glow(g, e.from.x, e.from.y, 9 * S * (1 - o * 0.5), C[1], 0.6 * (1 - o));
-    FX.ring(g, t.x, 165, 8 + q * 40 * S, 3 * a + 0.5, C[1], a, 0.3);
-    FX.ring(g, t.x, t.y, 6 + q * 20 * S, 2 * a + 0.5, '#ffffff', a * 0.8);
+    const t = e.tp, S = Math.min(2.0, e.S), C = e.C, q = FX.seg(p, 0.05, 0.72), a = 1 - q, o = FX.seg(p, 0, 0.4);
+    if (o < 1) FX.glow(g, Math.max(12, Math.min(308, e.from.x)), Math.max(18, Math.min(168, e.from.y)), Math.min(26, 9 * S) * (1 - o * 0.5), C[1], 0.65 * (1 - o));
+    const rxMax = Math.min(t.x - 4, 316 - t.x, 54 * S), rx = 8 + q * Math.max(18, rxMax - 8);
+    const sy = Math.min(0.24, 12 / Math.max(1, rx));
+    FX.glow(g, t.x, 165, Math.min(28, 12 + q * 16), C[1], 0.34 * a);
+    FX.ring(g, t.x, 165, rx, 2.8 * a + 0.5, C[1], a, sy);
+    FX.ring(g, t.x, t.y, 6 + q * Math.min(34, 18 * S), 2 * a + 0.5, '#ffffff', a * 0.82);
     FX.once(e, 'hv', () => {
-      if (!e.miss) Explore.burst(t.x, t.y, 22, ['#ffffff', C[0], C[1], C[2]], 90, 0.6);
-      Explore.burst(t.x, 164, 10, ['#d8ccb8', C[2]], 50, 0.6, 80, 2);
+      if (!e.miss) Explore.burst(t.x, t.y, 22, ['#ffffff', C[0], C[1], C[2]], 85, 0.6);
+      Explore.burst(t.x, 164, 10, ['#d8ccb8', C[2]], 48, 0.6, 80, 2);
     });
-    return { flash: p < 0.08 ? 0.35 * (1 - p / 0.08) : 0 };
+    return { flash: p < 0.08 ? 0.32 * (1 - p / 0.08) : 0, dark: p < 0.3 ? 0.18 * (1 - p / 0.3) : 0 };
   },
 };
 
@@ -314,35 +329,41 @@ const Mfx39 = {
 // ============================================================
 const MD39 = {
   claw(g, e, p) {
-    const t = e.tp, S = e.S, C = e.C, L = 11 * S;
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, L = Math.min(20, 11 * S);
+    g.save(); g.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 3; k++) {
       const q = FX.seg(p, k * 0.05, k * 0.05 + 0.28), a = 1 - FX.seg(p, 0.35, 0.95);
       if (q <= 0 || a <= 0) continue;
-      const ox = (k - 1) * 4.5 * S, x1 = t.x + ox + L * 0.55, y1 = t.y - L, x2 = t.x + ox - L * 0.55, y2 = t.y + L * 0.85;
+      const ox = (k - 1) * 4.2 * S, x1 = t.x + ox + L * 0.55, y1 = Math.max(14, t.y - L), x2 = t.x + ox - L * 0.55, y2 = Math.min(174, t.y + L * 0.85);
       const xe = FX.lerp(x1, x2, q), ye = FX.lerp(y1, y2, q);
-      FX.line(g, x1, y1, xe, ye, 2.8 * S * a + 0.6, C[1], 0.5 * a);
-      FX.line(g, x1, y1, xe, ye, 1.1 * S * a + 0.4, '#ffffff', a);
+      FX.line(g, x1, y1, xe, ye, 3.0 * S * a + 0.8, C[1], 0.55 * a);
+      FX.line(g, x1, y1, xe, ye, 1.2 * S * a + 0.4, '#ffffff', a);
     }
+    if (p > 0.12 && p < 0.45) FX.glow(g, t.x, t.y, 12 * S * (1 - p), C[1], 0.38);
+    g.restore();
     if (p > 0.12) Mfx39.pop(e, t, 6);
   },
   bite(g, e, p) {
-    const t = e.tp, S = e.S, C = e.C, w = 9 * S, close = FX.seg(p, 0, 0.26), a = 1 - FX.seg(p, 0.5, 1);
+    const t = e.tp, S = Math.min(1.8, e.S), C = e.C, w = Math.min(16, 9 * S), close = FX.seg(p, 0, 0.26), a = 1 - FX.seg(p, 0.5, 1);
     if (a <= 0) return;
-    const gap = (1 - close * close) * 11 * S + 1.5 * S;
-    g.globalAlpha = a * 0.7; g.fillStyle = C[2];
-    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(t.x, t.y + s * (gap + 2.5 * S), w + 1.5 * S, 2.6 * S, 0, 0, Math.PI * 2); g.fill(); }
+    const maxGap = Math.min(11 * S, 174 - t.y - 3.5 * S);
+    const gap = (1 - close * close) * Math.max(5, maxGap) + 1.5 * S;
+    g.globalAlpha = a * 0.72; g.fillStyle = C[2];
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(t.x, Math.min(176, t.y + s * (gap + 2.2 * S)), w + 1.4 * S, 2.4 * S, 0, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = a; g.fillStyle = '#ffffff';
     for (const s of [-1, 1]) for (let j = 0; j < 4; j++) {
-      const x0 = t.x - w + j * (w / 2), y0 = t.y + s * gap;
-      g.beginPath(); g.moveTo(x0, y0 + s * 1.5 * S); g.lineTo(x0 + w / 2, y0 + s * 1.5 * S); g.lineTo(x0 + w / 4, y0 - s * 3 * S); g.closePath(); g.fill();
+      const x0 = t.x - w + j * (w / 2), y0 = Math.min(174, t.y + s * gap);
+      g.beginPath(); g.moveTo(x0, y0 + s * 1.4 * S); g.lineTo(x0 + w / 2, y0 + s * 1.4 * S); g.lineTo(x0 + w / 4, y0 - s * 2.8 * S); g.closePath(); g.fill();
     }
-    if (close >= 1) Mfx39.pop(e, t, 7);
+    if (close >= 1) { FX.glow(g, t.x, t.y, 10 * S * a, C[1], 0.4 * a); Mfx39.pop(e, t, 7); }
   },
   slam(g, e, p) {
-    const t = e.tp, S = e.S, C = e.C, fy = 165, q = FX.seg(p, 0, 0.6), a = 1 - q;
-    FX.ring(g, t.x, fy, 4 + q * 22 * S, 2.5 * a + 0.5, C[1], a, 0.28);
-    FX.ring(g, t.x, fy, 2 + q * 13 * S, 1.2, '#ffffff', a * 0.8, 0.28);
-    const s = FX.seg(p, 0, 0.12), sa = 1 - FX.seg(p, 0.1, 0.35);
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, fy = 165, q = FX.seg(p, 0, 0.62), a = 1 - q;
+    const rx = Math.min(t.x - 4, 4 + q * 22 * S), sy = Math.min(0.28, 12 / Math.max(1, rx));
+    FX.glow(g, t.x, fy, Math.min(26, 8 + q * 14 * S), C[1], 0.32 * a);
+    FX.ring(g, t.x, fy, rx, 2.5 * a + 0.5, C[1], a, sy);
+    FX.ring(g, t.x, fy, rx * 0.6, 1.2, '#ffffff', a * 0.85, sy);
+    const s = FX.seg(p, 0, 0.14), sa = 1 - FX.seg(p, 0.12, 0.38);
     if (sa > 0) FX.star(g, t.x, t.y, Math.min(16, (5 + 7 * s) * S), '#ffffff', sa, 4);
     FX.once(e, 'dust', () => Explore.burst(t.x, fy - 1, Math.round(8 * S), [C[1], C[2], '#d8ccb8'], 38 * S, 0.5, 70, 2));
     if (p > 0.04) Mfx39.pop(e, t, 4);
@@ -476,39 +497,45 @@ const MD39 = {
     if (p > 0.3) Mfx39.pop(e, t, 5);
   },
   breath(g, e, p) {
-    const f = e.from, S = e.S, C = e.C, T = e.heavy ? e.party.map(m => ({ x: m.x, y: m.y - 2 })) : [e.tp];
+    const f = e.from, S = Math.min(1.9, e.S), C = e.C, T = e.heavy ? e.party.map(m => ({ x: m.x, y: m.y - 2 })) : [e.tp];
     g.globalCompositeOperation = 'lighter';
-    for (const t of T) for (let j = 0; j < 16; j++) {
-      const q = FX.seg(p, j * 0.018, j * 0.018 + 0.34); if (q <= 0 || q >= 1) continue;
-      const sp = Math.sin(j * 12.9898 + e.seed), x = FX.lerp(f.x, t.x, q), y = FX.lerp(f.y, t.y, q) + sp * q * 7 * S, rr = Math.max(1, Math.round((1.5 + q * 2.5) * S));
-      g.globalAlpha = 0.85 * (1 - q * 0.6); g.fillStyle = C[j % 3];
+    FX.glow(g, f.x, f.y, 10 * S * (1 - p * 0.5), C[1], 0.55 * (1 - p * 0.6));
+    for (const t of T) for (let j = 0; j < 18; j++) {
+      const q = FX.seg(p, j * 0.016, j * 0.016 + 0.36); if (q <= 0 || q >= 1) continue;
+      const sp = Math.sin(j * 12.9898 + e.seed), x = FX.lerp(f.x, t.x, q), y = Math.max(14, Math.min(174, FX.lerp(f.y, t.y, q) + sp * q * 7 * S)), rr = Math.max(1, Math.round((1.6 + q * 2.4) * S));
+      g.globalAlpha = 0.88 * (1 - q * 0.55); g.fillStyle = C[j % 3];
       g.fillRect(Math.round(x - rr / 2), Math.round(y - rr / 2), rr, rr);
+      if (j % 3 === 0) { g.globalAlpha = 0.45 * (1 - q); g.fillStyle = C[0]; g.fillRect(Math.round(x - rr), Math.round(y - rr), rr * 2, rr * 2); }
     }
-    if (p > 0.3) T.forEach((t, j) => FX.once(e, 'b' + j, () => { if (!e.miss) Explore.burst(t.x, t.y, Math.round(7 * S), [C[0], C[1], C[2]], 45 * S, 0.45); }));
+    if (p > 0.3) T.forEach((t, j) => { FX.glow(g, t.x, 165, 14 * (1 - p), C[1], 0.25); FX.once(e, 'b' + j, () => { if (!e.miss) Explore.burst(t.x, t.y, Math.round(7 * S), [C[0], C[1], C[2]], 45 * S, 0.45); }); });
   },
   sword(g, e, p) {
-    const f = e.from, t = e.tp, S = e.S, C = e.C;
+    const f = e.from, t = e.tp, S = Math.min(1.8, e.S), C = e.C;
     for (let j = 0; j < 3; j++) {
       const q = FX.seg(p, j * 0.07, j * 0.07 + 0.24); if (q <= 0) continue;
-      const sx = f.x + (j - 1) * 8 * S, sy = f.y - j * 4 * S, tx = t.x + (j - 1) * 4, ty = t.y + (j - 1) * 3;
+      const sx = Math.max(16, Math.min(308, f.x + (j - 1) * 8 * S)), sy = Math.max(16, f.y - j * 3 * S), tx = t.x + (j - 1) * 4, ty = t.y + (j - 1) * 3;
       if (q < 1) {
         const x = FX.lerp(sx, tx, q), y = FX.lerp(sy, ty, q), an = Math.atan2(ty - sy, tx - sx), L = 7 * S, c = Math.cos(an), s = Math.sin(an);
-        FX.line(g, x - c * L * 2.2, y - s * L * 2.2, x - c * L, y - s * L, 1.2 * S, C[1], 0.35);
+        FX.line(g, x - c * L * 2.2, y - s * L * 2.2, x - c * L, y - s * L, 1.3 * S, C[1], 0.42);
         FX.line(g, x - c * L, y - s * L, x, y, 1.6 * S, '#ffffff', 1);
         FX.line(g, x - c * L - s * 2 * S, y - s * L + c * 2 * S, x - c * L + s * 2 * S, y - s * L - c * 2 * S, 1, C[1], 1);
-      } else FX.once(e, 'w' + j, () => { if (!e.miss) Explore.burst(tx, ty, 4, ['#ffffff', C[1]], 40 * S, 0.3); });
+      } else FX.once(e, 'w' + j, () => { if (!e.miss) Explore.burst(tx, ty, 5, ['#ffffff', C[1]], 42 * S, 0.35); });
     }
   },
   beam(g, e, p) {
-    const f = e.from, t = e.tp, S = e.S, C = e.C, on = FX.seg(p, 0, 0.06), a = 1 - FX.seg(p, 0.3, 0.55);
+    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C, on = FX.seg(p, 0, 0.06), a = 1 - FX.seg(p, 0.34, 0.62);
     if (a > 0) {
-      const fl = 0.8 + 0.2 * Math.sin(p * 90), x = FX.lerp(f.x, t.x, on), y = FX.lerp(f.y, t.y, on);
-      FX.glow(g, f.x, f.y, 7 * S * fl, C[1], 0.6 * a);
-      FX.line(g, f.x, f.y, x, y, 4 * S * a * fl + 0.6, C[1], 0.5 * a);
-      FX.line(g, f.x, f.y, x, y, 1.4 * S * a + 0.4, '#ffffff', a);
+      const fl = 0.82 + 0.18 * Math.sin(p * 90), x = FX.lerp(f.x, t.x, on), y = FX.lerp(f.y, t.y, on);
+      g.save(); g.globalCompositeOperation = 'lighter';
+      FX.glow(g, f.x, f.y, 8 * S * fl, C[1], 0.65 * a);
+      FX.star(g, f.x, f.y, 5 * S * fl, '#ffffff', a * 0.9, 4);
+      FX.line(g, f.x, f.y, x, y, 4.4 * S * a * fl + 0.8, C[1], 0.55 * a);
+      FX.line(g, f.x, f.y, x, y, 1.5 * S * a + 0.5, '#ffffff', a);
+      if (on >= 1) FX.star(g, t.x, t.y, 6 * S * fl, '#ffffff', a * 0.85, 4);
+      g.restore();
     }
     if (on < 1) return;
-    const s = FX.seg(p, 0.05, 0.6); if (s < 1) FX.ring(g, t.x, t.y, 3 + s * 12 * S, 1.5 * (1 - s) + 0.4, C[1], 1 - s);
+    const s = FX.seg(p, 0.05, 0.65); if (s < 1) FX.ring(g, t.x, t.y, 3 + s * 13 * S, 1.5 * (1 - s) + 0.4, C[1], 1 - s);
     Mfx39.pop(e, t, 7);
   },
 };
@@ -681,14 +708,15 @@ const MK39 = {
     g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(x, y, R * 0.3, 0, Math.PI * 2); g.fill();
     if (q >= 1) FX.once(e, 'clk', () => Explore.burst(x, y, 12, ['#ffffff', '#ffe080', c], 55, 0.4));
   },
-  // 凝聚劍意：小劍從四面往頭頂收攏
+  // 凝聚劍意：小劍從四面往頭頂收攏（嚴格收在 HUD 下方，不飛出畫面上緣）
   focus(g, e, p) {
-    const P = e.P, c = e.c, cx = P.x, cy = P.top - 8, a = 1 - FX.seg(p, 0.7, 1);
+    const P = e.P, c = e.c, cx = Math.min(284, P.x), cy = Math.max(38, P.top - 2), a = 1 - FX.seg(p, 0.7, 1);
+    const maxR = Math.min(34 * P.S, cy - 16, 312 - cx + 10);
     if (a > 0) for (let j = 0; j < 6; j++) {
       const q = FX.seg(p, j * 0.04, j * 0.04 + 0.5); if (q <= 0) continue;
-      const an = j * Math.PI / 3 + e.seed, k = 1 - (1 - q) * (1 - q), R = FX.lerp(42, 6, k) * P.S, x = cx + Math.cos(an) * R, y = cy + Math.sin(an) * R * 0.6, c1 = Math.cos(an), s1 = Math.sin(an);
-      FX.line(g, x, y, x + c1 * 7, y + s1 * 4.2, 1.5, '#ffffff', a);
-      FX.line(g, x + c1 * 7, y + s1 * 4.2, x + c1 * 11, y + s1 * 6.6, 1.2, c, a * 0.7);
+      const an = j * Math.PI / 3 + e.seed, k = 1 - (1 - q) * (1 - q), R = FX.lerp(Math.max(16, maxR), 6, k), x = cx + Math.cos(an) * R, y = cy + Math.sin(an) * R * 0.48, c1 = Math.cos(an), s1 = Math.sin(an);
+      FX.line(g, x, y, x + c1 * 6, y + s1 * 3.2, 1.5, '#ffffff', a);
+      FX.line(g, x + c1 * 6, y + s1 * 3.2, x + c1 * 10, y + s1 * 5.4, 1.2, c, a * 0.75);
     }
     const s = FX.seg(p, 0.5, 0.9); if (s > 0 && s < 1) FX.star(g, cx, cy, 3 + s * 6, '#ffffff', 1 - s, 4);
   },
@@ -742,28 +770,31 @@ const MK39 = {
     if (s > 0 && s < 1) { const w = Math.round(rx * 1.2 * (1 - s * 0.5)); g.globalAlpha = 0.45 * (1 - s); g.fillStyle = c; g.fillRect(Math.round(P.x - w / 2), Math.round(fy - P.h * 1.3), w, Math.round(P.h * 1.3)); }
     if (p > 0.3) FX.once(e, 'b', () => Explore.burst(P.x, P.y, 12, ['#ffffff', c], 45, 0.5));
   },
-  // 開始蓄力：一圈紅光往身上收，再吼一聲盪開
+  // 開始蓄力：一圈紅光往身上收，再吼一聲盪開（半徑收在畫面內不剪裁）
   charge(g, e, p) {
     const P = e.P, c = '#ff3a20', q = FX.seg(p, 0, 0.55);
-    if (q < 1) FX.ring(g, P.x, P.y, FX.lerp(P.h * 1.5, P.h * 0.3, q * q), 2.5 * q + 0.5, c, 0.9 * Math.sin(q * Math.PI) + 0.1, 0.8);
+    const maxR = Math.min(P.h * 0.85, P.y - 14, 174 - P.y, 76);
+    if (q < 1) FX.ring(g, P.x, P.y, FX.lerp(Math.max(24, maxR), Math.min(18, P.h * 0.25), q * q), 2.5 * q + 0.5, c, 0.9 * Math.sin(q * Math.PI) + 0.1, 0.78);
     const s = FX.seg(p, 0.5, 1);
-    if (s > 0 && s < 1) { FX.ring(g, P.x, P.y, P.h * (0.4 + s * 1.4), 3 * (1 - s) + 0.5, '#ffffff', 1 - s, 0.7); FX.glow(g, P.x, P.y, P.h * 0.6, c, 0.5 * (1 - s)); }
-    if (p > 0.5) FX.once(e, 'roar', () => { Explore.shake = Math.max(Explore.shake || 0, 0.3); Explore.burst(P.x, P.y, 16, ['#ffffff', '#ff8060', c], 70, 0.5); });
-    return { dark: 0.14 * Math.sin(Math.min(1, p / 0.6) * Math.PI) };
+    if (s > 0 && s < 1) { FX.ring(g, P.x, P.y, Math.min(24, P.h * 0.3) + s * Math.max(24, maxR * 0.95), 3 * (1 - s) + 0.5, '#ffffff', 1 - s, 0.7); FX.glow(g, P.x, P.y, Math.min(54, P.h * 0.55), c, 0.55 * (1 - s)); }
+    if (p > 0.5) FX.once(e, 'roar', () => { Explore.shake = Math.max(Explore.shake || 0, 0.32); Explore.burst(P.x, P.y, 16, ['#ffffff', '#ff8060', c], 66, 0.5); });
+    return { dark: 0.16 * Math.sin(Math.min(1, p / 0.6) * Math.PI) };
   },
   // 蓄起的力量、特性被打散
   fizzle(g, e, p) {
     const P = e.P, q = FX.seg(p, 0, 0.9);
     for (let j = 0; j < 14; j++) {
-      const an = j * 0.4488 + e.seed, R = (6 + q * 30) * P.S;
+      const an = j * 0.4488 + e.seed, R = (6 + q * 28) * Math.min(1.5, P.S);
+      const px = Math.round(P.x + Math.cos(an) * R), py = Math.round(P.y + Math.sin(an) * R * 0.75 - q * 5);
+      if (px < 4 || px > 316 || py < 12 || py > 176) continue;
       g.globalAlpha = (1 - q) * 0.8; g.fillStyle = j % 2 ? '#a0a0a8' : '#e0d8d0';
-      g.fillRect(Math.round(P.x + Math.cos(an) * R), Math.round(P.y + Math.sin(an) * R * 0.8 - q * 6), 2, 2);
+      g.fillRect(px, py, 2, 2);
     }
   },
-  // 被定住：頭上轉圈的星星
+  // 被定住：頭上轉圈的星星（不蓋到頂端 HUD）
   stun(g, e, p) {
-    const P = e.P, a = 1 - FX.seg(p, 0.75, 1);
-    for (let j = 0; j < 3; j++) { const an = p * 9 + j * 2.094; FX.star(g, P.x + Math.cos(an) * 10 * P.S, P.top - 16 + Math.sin(an) * 3, 3.4, '#ffe060', a * (0.65 + 0.35 * Math.sin(an)), 4); }
+    const P = e.P, a = 1 - FX.seg(p, 0.75, 1), sy = Math.max(20, P.top - 10);
+    for (let j = 0; j < 3; j++) { const an = p * 9 + j * 2.094; FX.star(g, P.x + Math.cos(an) * Math.min(18, 10 * P.S), sy + Math.sin(an) * 3, 3.4, '#ffe060', a * (0.65 + 0.35 * Math.sin(an)), 4); }
   },
   // 比武：對面的人回復、助陣
   fheal(g, e, p) {

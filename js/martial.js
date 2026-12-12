@@ -213,7 +213,11 @@ const Armory = {
   if (typeof Explore === 'undefined') return;
   Explore.atk = function (id) { const e = Martial.eff(id); return (5 + e.wu * 0.35 + State.pw(id) * 2.4) * Martial.buff(); };
   Explore.mag = function (id) { const e = Martial.eff(id); return (5 + e.ling * 0.3 + State.pw(id) * 2.4) * Martial.buff(); };
-  Explore.pdef = function (r = Explore.run) { const p = Explore.party(r); return p.reduce((s, id) => s + Martial.eff(id).def * 0.08 + State.pw(id) * 1.1, 0) / p.length; };
+  // 全隊防禦：只算還站著的人（倒下的人不能再幫大家擋）
+  Explore.pdef = function (r = Explore.run) {
+    const all = Explore.party(r), up = all.filter(id => !(r && r.down && r.down[id])), p = up.length ? up : all;
+    return p.length ? p.reduce((s, id) => s + Martial.eff(id).def * 0.08 + State.pw(id) * 1.1, 0) / p.length : 0;
+  };
   Explore.critRate = function (id) { return Math.min(0.5, Math.max(0, Martial.eff(id).per) / 300); };     // v25：會心看洞察
   Explore.dodgeRate = function (id) { return Math.min(0.3, Math.max(0, Martial.eff(id).agi) / 330); };    // v25：矯健＝閃避率（最高 30%）
   Explore.speedOf = function (id) { return Math.max(0, Martial.eff999(id).spd); };                        // v25：迅捷＝出手順序

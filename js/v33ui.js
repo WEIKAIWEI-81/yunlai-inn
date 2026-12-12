@@ -53,9 +53,9 @@ const Stat33 = {
     }
     if (typeof HP48 !== 'undefined') {   // v48：戰鬥體力（看等級和體魄；太累的時候出門會變少）
       const hm = HP48.max(id), hs = HP48.start(id);
-      const tip = HP48.tip ? HP48.tip(id) : '戰鬥體力：戰鬥裡挨打扣的是這一條。等級和體魄越高越多；體力不到六成時出門，戰鬥體力會跟著變少';
+      const tip = HP48.tip ? HP48.tip(id) : '生命';
       const pill = typeof Pill48 !== 'undefined' && Pill48.any() ? `<button class="c48-pill" data-act="pill48" data-id="${id}">服丹</button>` : '';
-      h += `<span class="v48row" title="${tip}"><span class="v33l">戰鬥體力</span>${UI.bar(hs, hm, hs < hm ? 'red' : 'hp48')}<b>${hs < hm ? `${hs}<small>/${hm}</small>` : hm}</b>${pill}</span>`;
+      h += `<span class="v48row" title="${tip}"><span class="v33l">生命</span>${UI.bar(hs, hm, hs < hm ? 'red' : 'hp48')}<b>${hs < hm ? `${hs}<small>/${hm}</small>` : hm}</b>${pill}</span>`;
     }
     return `<div class="vit33">${h}</div>`;
   },
@@ -189,20 +189,11 @@ const Hud33 = {
   },
   icon(g, x, y, rows) { rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = row[i]; if (c !== '.') { g.fillStyle = Hud33.PAL[c]; g.fillRect(x + i, y + j, 1, 1); } } }); },
   draw(g, r, t) {
-    // 體力
+    // 體力；v59：每個人頭上已經有自己的生命條（js/v42hp.js），左上角就不再畫一排，進度和資源往上補位
     const pw = 60, pct = Math.max(0, r.pool / r.pool0);
+    const own = !!(r.hp && typeof HP42 !== 'undefined'), dy = own ? -10 : 0;
+    if (!own) {
     Hud33.icon(g, 4, 2, Hud33.ICON.sta);
-    if (r.hp && typeof HP42 !== 'undefined') {
-      // v43：每個人一小條，不再只看全隊加起來的總數
-      const ids = HP42.ids(r), n = Math.max(1, ids.length), sw = Math.max(14, Math.floor((pw + 20 - (n - 1) * 3) / n));
-      ids.forEach((id, i) => {
-        const x = 12 + i * (sw + 3), m = r.hpMax[id] || 1, dn = HP42.down(r, id), p = dn ? 0 : Math.max(0, Math.min(1, (r.hp[id] || 0) / m));
-        g.fillStyle = dn ? '#802020' : '#1a1010'; g.fillRect(x - 1, 4, sw + 2, 6);
-        g.fillStyle = '#3a2020'; g.fillRect(x, 5, sw, 4);
-        g.fillStyle = p < 0.3 ? '#e04040' : '#60c050'; g.fillRect(x, 5, Math.round(sw * p), 4);
-        g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, 5, Math.round(sw * p), 1);
-      });
-    } else {
     g.fillStyle = '#1a1010'; g.fillRect(11, 4, pw + 2, 6);
     g.fillStyle = '#3a2020'; g.fillRect(12, 5, pw, 4);
     g.fillStyle = pct < 0.3 ? '#e04040' : '#60c050'; g.fillRect(12, 5, Math.round(pw * pct), 4);
@@ -214,9 +205,9 @@ const Hud33 = {
     if (r.battle || r.over || !f || !f.nodes || r.area.town) return;
     const spec = f.special ? Object.keys(f.special).map(Number) : [];
     const n = Math.max(f.nodes, r.nodes);
-    Hud33.icon(g, 5, 13, Hud33.ICON.flag);
+    Hud33.icon(g, 5, 13 + dy, Hud33.ICON.flag);
     for (let i = 0; i < n; i++) {
-      const k = i + 1, done = k <= r.nodes, sp = spec.includes(k), x = 12 + i * 7, y = 14;
+      const k = i + 1, done = k <= r.nodes, sp = spec.includes(k), x = 12 + i * 7, y = 14 + dy;
       if (sp) {   // 特別的地點：菱形
         const col = done ? '#f0c040' : (Math.floor(t * 3) % 2 ? '#ff90c0' : '#d05090');
         g.fillStyle = '#1a1010'; g.fillRect(x + 1, y - 1, 3, 7); g.fillRect(x, y, 5, 5);
@@ -228,9 +219,9 @@ const Hud33 = {
     }
     // 此地資源（越搜越少）
     const y0 = Explore.yieldNow(r), on = EX_YIELD.slice(0, 5).filter(w => y0 >= w - 0.001).length;
-    Hud33.icon(g, 5, 23, Hud33.ICON.ore);
+    Hud33.icon(g, 5, 23 + dy, Hud33.ICON.ore);
     for (let i = 0; i < 5; i++) {
-      const x = 12 + i * 6, y = 23;
+      const x = 12 + i * 6, y = 23 + dy;
       g.fillStyle = '#1a1010'; g.fillRect(x, y, 5, 5);
       g.fillStyle = i < on ? (on <= 1 ? '#e08040' : '#60c050') : '#2e3a2e'; g.fillRect(x + 1, y + 1, 3, 3);
     }

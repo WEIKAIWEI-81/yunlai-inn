@@ -1,0 +1,36 @@
+/* v63：五格存檔 */
+.sv63-modal .modal-box { max-width: 560px; }
+.sv63 h3 { margin: 0 0 4px; }
+.sv63 > .hint { margin: 2px 0 0; }
+.sv63-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.sv63-slot { display: grid; grid-template-columns: 38px 40px 1fr auto; align-items: center; gap: 8px; padding: 7px 9px 7px 6px; border: 1px solid rgba(120, 90, 40, .45); border-radius: 6px; background: rgba(255, 250, 235, .55); }
+.sv63-slot.auto { border-color: #b07020; background: rgba(255, 238, 200, .6); }
+.sv63-slot.empty { background: rgba(255, 250, 235, .25); border-style: dashed; }
+.sv63-slot.empty .sv63-info { grid-column: 2 / 4; }
+.sv63-no { display: flex; flex-direction: column; align-items: center; line-height: 1.1; color: var(--ink2); }
+.sv63-no b { font-size: 20px; color: #7a4a10; }
+.sv63-no small { font-size: 11px; }
+.sv63-pt { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 4px; background: rgba(120, 90, 40, .12); object-fit: contain; }
+.sv63-info { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.35; }
+.sv63-info > div { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.sv63-l1 b { font-size: 15px; }
+.sv63-l1 span, .sv63-l3 span { color: var(--ink2); }
+.sv63-l2 b { color: #8a3a10; }
+.sv63-l4 { font-size: 12px; color: var(--ink2); }
+.sv63-none { color: var(--ink2); padding: 10px 0; }
+.sv63-btns { display: flex; flex-direction: column; gap: 4px; }
+.sv63-btns .btn { white-space: nowrap; }
+.sv63-ask .sv63-brief { display: flex; flex-direction: column; padding: 6px 10px; border: 1px solid rgba(120, 90, 40, .4); border-radius: 6px; background: rgba(255, 250, 235, .5); }
+.sv63-ask .sv63-brief small { color: var(--ink2); }
+/* 頂端列「存檔」鈕：跟「設定」同一種樣子 */
+.tb-bgm .sv63-btn { font-size: 12px; line-height: 1; padding: 3px 6px; margin-left: 4px; cursor: pointer; border: 1px solid var(--gold); border-radius: 3px; background: #3a2a1a; color: #f0d890; white-space: nowrap; }
+#topbar.top42 .tb-bgm .sv63-btn { font-size: 11px; padding: 2px 5px; }
+@media (max-width: 760px) { .tb-bgm .sv63-btn { padding: 4px 5px; margin-left: 2px; } }
+@media (max-width: 480px) {
+  .sv63-slot { grid-template-columns: 30px 34px 1fr; padding: 6px 7px 6px 4px; gap: 6px; }
+  .sv63-pt { width: 34px; height: 34px; }
+  .sv63-btns { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; flex-wrap: wrap; }
+  .sv63-slot.empty { grid-template-columns: 30px 1fr auto; }
+  .sv63-slot.empty .sv63-info { grid-column: 2; }
+  .sv63-slot.empty .sv63-btns { grid-column: 3; }
+}

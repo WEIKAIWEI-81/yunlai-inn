@@ -129,7 +129,7 @@ BOSS_MECH.abyss = {
 };
 BOSS_MECH.regret = {
   name: '千悔回溯',
-  tip: '千悔魘每隔幾回合會讓時間倒流，體力也會回到之前的樣子。蓄力後的重擊會讓一名隊員陷入「後悔」，下一回合不能行動。千悔魘和回聲傀儡都有鏡壁，群體攻擊對它們沒有作用。',
+  tip: '千悔魘每隔幾回合會讓時間倒流，生命也會回到之前的樣子。蓄力後的重擊會讓一名隊員陷入「後悔」，下一回合不能行動。千悔魘和回聲傀儡都有鏡壁，群體攻擊對它們沒有作用。',
   end: (b, stunned) => {
     b.hist = b.hist || {};
     b.hist[b.round] = b.hp;
@@ -140,14 +140,14 @@ BOSS_MECH.regret = {
     const n = Math.min(prev - b.hp, Math.round(b.hpMax * 0.2));
     b.hp += n;
     Explore.floatEnemy('+' + n, '#c080ff');
-    Explore.log(`${b.name}周圍的鏡片一齊倒轉——時光回到三回合前（體力 +${n}）！`, 'boss');
+    Explore.log(`${b.name}周圍的鏡片一齊倒轉，身上的傷回到了三回合前。（生命 +${n}）`, 'boss');
   },
   heavy: (b, r) => {
     const cand = r.party.filter(id => !b.defend[id]);
     const pool = cand.length ? cand : G.tactic === 'guard' ? [] : r.party;
     if (!pool.length) return;
     const t = U.pick(pool); b.charm[t] = true;
-    Explore.log(`鏡中映出${State.name(t)}最後悔的那件事——${State.name(t)}愣在原地！`, 'hurt');
+    Explore.log(`鏡子裡映出${State.name(t)}最後悔的那件事，${State.name(t)}看得愣住了！`, 'hurt');
   },
   st: (b) => `⏳ 第 ${Math.max(4, Math.ceil(b.round / 4) * 4)} 回合回溯`,
 };
@@ -356,13 +356,13 @@ Object.assign(EX_ROLES, {
 Object.assign(CHAR_SKILLS, {
   haire: { school: 'fight', skills: [
     { name: '潮聲', kind: 'active', lv: 1, type: 'mag', mul: 1.5, aoe: true, cost: 9, vfx: 'starfall', desc: '術法 ×1.5，海潮沖刷所有敵人' },
-    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', fx: { ward: { all: 0.88 }, snack: 4 }, desc: '全隊受到的傷害 -12%；每場戰鬥後回復全隊戰鬥體力的 2%' },
+    { name: '長明燈', kind: 'passive', rk: 'aff', req: SKQ.bond('haire', 2), reqText: '海若好感 60 的羈絆事件（燈塔的燈）', fx: { ward: { all: 0.88 }, snack: 4 }, desc: '全隊受到的傷害 -12%；每場戰鬥後回復全隊生命的 2%' },
     { name: '歸墟引', kind: 'active', rk: 'story', req: SKQ.boss('qianhui'), reqText: '打倒鏡淵深處的千悔魘（她說，那是另一種「歸墟」）', type: 'mag', mul: 2.4, stun: true, cost: 11, vfx: 'thunder', desc: '術法 ×2.4，把敵人拉進漩渦裡，下回合無法行動' },
   ] },
   mohui: { school: 'biz', skills: [
     { name: '鏡花水月', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 12 } }, bizExp: { all: 0.1 }, desc: '站櫃檯時口才 +12；全店經營經驗 +10%' },
     { name: '照影', kind: 'active', rk: 'aff', req: SKQ.aff('mohui', 50), reqText: '莫回好感 50（願意替你照出敵人的破綻）', type: 'mag', mul: 2.2, sure: true, cost: 8, vfx: 'stars', desc: '術法 ×2.2，照出敵人的破綻，必定命中' },
-    { name: '別回頭', kind: 'passive', rk: 'aff', req: SKQ.bond('mohui', 3), reqText: '莫回好感 90 的羈絆事件', fx: { snack: 6, crit: 0.1 }, duelCook: { n: 8 }, desc: '每場戰鬥後回復全隊戰鬥體力的 3%；全隊會心率 +10%；料理踢館掌勺評分 +8' },
+    { name: '別回頭', kind: 'passive', rk: 'aff', req: SKQ.bond('mohui', 3), reqText: '莫回好感 90 的羈絆事件', fx: { snack: 6, crit: 0.1 }, duelCook: { n: 8 }, desc: '每場戰鬥後回復全隊生命的 3%；全隊會心率 +10%；料理踢館掌勺評分 +8' },
   ] },
 });
 Object.assign(BOND_EVENTS, {

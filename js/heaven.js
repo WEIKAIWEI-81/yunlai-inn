@@ -80,18 +80,18 @@ Object.assign(BOSS_MECH, {
       if (b.broken && b.round - b.brokenAt >= 2) { b.broken = false; Explore.log(`岩漿又爬回${b.name}身上，熔甲重新凝固！`, 'boss'); }
       if (b.round % 3 !== 0) return;
       if (stunned) { Explore.log(`${b.name}被定住了，這一次噴發被硬壓了回去！`, 'good'); return; }
-      C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，全隊體力 -%n。`);
+      C3M.burn(b, 0.9, `地心噴發！滾燙的岩漿濺了一身，全隊生命 -%n。`);
     },
     st: (b) => `${b.broken ? '熔甲已碎！' : '熔甲完好'}・🌋 第 ${Math.ceil(b.round / 3) * 3} 回合噴發`,
   },
   soulferry: {
     name: '渡魂青燈',
-    tip: '冥河擺渡人每回合都會吸收亡魂來恢復體力。蓄力後的重擊會讓一名隊員下一回合不能行動。',
+    tip: '冥河擺渡人每回合都會吸收亡魂來恢復生命。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
       if (b.holy || stunned || b.hp >= b.hpMax) return;
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.06));
       b.hp += n; Explore.floatEnemy('+' + n, '#60ffc0');
-      Explore.log(`青燈一晃，${b.name}吸入河上的亡魂，體力回復 ${n}。`, 'boss');
+      Explore.log(`青燈一晃，${b.name}吸入河上的亡魂，生命回復 ${n}。`, 'boss');
     },
     heavy: (b, r) => C3M.charm(b, r, '青燈照到%s身上，魂被渡到了對岸，人愣在原地！'),
     st: (b) => '🏮 渡魂',
@@ -101,7 +101,7 @@ Object.assign(BOSS_MECH, {
     tip: '霜尾狐后身邊有三個分身，刀劍拳腳常常會先打到分身。分身被打散後，過幾回合又會重新出現。',
     hit: (b, dmg, o, brk) => {
       if (b.clones == null) b.clones = 3;
-      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('幻', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的分身全散了——本體露出來了！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
+      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('幻', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的分身全散了，本體露了出來！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
       return dmg;
     },
     end: (b, stunned) => {
@@ -117,7 +117,7 @@ Object.assign(BOSS_MECH, {
     hit: (b, dmg, o, brk) => {
       if (b.gears == null) b.gears = 4;
       const out = dmg * (1 - (brk ? 0.06 : 0.10) * b.gears);
-      if (o.broken && b.gears > 0) { b.gears = Math.max(0, b.gears - 2); Explore.log(`喀啦——${b.name}的齒輪被敲掉了兩個！（剩 ${b.gears} 個）`, 'good'); }
+      if (o.broken && b.gears > 0) { b.gears = Math.max(0, b.gears - 2); Explore.log(`${b.name}的齒輪被敲掉了兩個！（剩 ${b.gears} 個）`, 'good'); }
       return out;
     },
     atkMul: (b) => 1 + 0.05 * (b.gears == null ? 4 : b.gears),
@@ -137,8 +137,8 @@ Object.assign(BOSS_MECH, {
     },
     atkMul: (b) => b.focus ? 1.6 : 1,
     end: (b, stunned) => {
-      if (b.focus) { if (stunned) Explore.log(`${b.name}被定住——凝聚的劍意散了！`, 'good'); b.focus = false; }
-      if (b.round % 3 === 0 && !stunned) { b.focus = true; Explore.log(`萬千劍意朝${b.name}匯聚而去——下一擊會非常重！`, 'boss'); }
+      if (b.focus) { if (stunned) Explore.log(`${b.name}被定住了，聚起來的劍意散了！`, 'good'); b.focus = false; }
+      if (b.round % 3 === 0 && !stunned) { b.focus = true; Explore.log(`四周的劍意都往${b.name}身上聚過去，下一擊會非常重！`, 'boss'); }
     },
     st: (b) => b.focus ? '⚔ 劍意凝聚！' : '⚔ 劍意護身',
   },
@@ -147,7 +147,7 @@ Object.assign(BOSS_MECH, {
     tip: '隕星天狗每回合結束時會降下流星雨，傷到全隊。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
       if (stunned) { Explore.log(`${b.name}被定住了，天上的流星停在半空中。`, 'good'); return; }
-      C3M.burn(b, 0.3, `流星雨落下，全隊體力 -%n。`);
+      C3M.burn(b, 0.3, `流星雨落下，全隊生命 -%n。`);
     },
     heavy: (b, r) => C3M.charm(b, r, '星火燒到%s身上，燒得眼冒金星，動彈不得！'),
     st: () => '☄ 流星雨',
@@ -157,21 +157,21 @@ Object.assign(BOSS_MECH, {
     tip: '破陣鬼將的戰鼓每回合都會多響一聲，鼓聲越多，它的攻擊和防禦就越強。',
     hit: (b, dmg, o) => {
       const d = b.drum || 0;
-      if (o.holy && d > 0) { b.drum = Math.max(0, d - 2); Explore.log(`鼓面被震破了一角——戰鼓少了兩層！（${b.drum} 層）`, 'good'); }
+      if (o.holy && d > 0) { b.drum = Math.max(0, d - 2); Explore.log(`鼓面被震破了一角，戰鼓少了兩層。（剩 ${b.drum} 層）`, 'good'); }
       return dmg * (1 - 0.03 * d);
     },
     atkMul: (b) => 1 + 0.1 * (b.drum || 0),
     end: (b, stunned) => {
-      if (stunned) { if (b.drum) { b.drum = Math.floor(b.drum / 2); Explore.log(`${b.name}被定住了，鼓點一亂——戰鼓剩 ${b.drum} 層。`, 'good'); } return; }
+      if (stunned) { if (b.drum) { b.drum = Math.floor(b.drum / 2); Explore.log(`${b.name}被定住了，鼓點亂掉，戰鼓剩 ${b.drum} 層。`, 'good'); } return; }
       if ((b.drum || 0) >= 10) return;
       b.drum = (b.drum || 0) + 1;
-      if (b.drum % 3 === 0) Explore.log(`咚、咚、咚——戰鼓已經擂到 ${b.drum} 層，${b.name}殺氣騰騰！`, 'boss');
+      if (b.drum % 3 === 0) Explore.log(`戰鼓已經擂到第 ${b.drum} 層，${b.name}出手越來越重。`, 'boss');
     },
     st: (b) => `🥁 戰鼓 ${b.drum || 0}/10 層`,
   },
   nirvana: {
     name: '九霄涅槃',
-    tip: '九霄鸞鳥會在日相和月相之間輪流轉換，兩種狀態要用不同方式克制。體力快耗盡時，牠會浴火重生一次。',
+    tip: '九霄鸞鳥會在日相和月相之間輪流轉換，兩種狀態要用不同方式克制。生命快耗盡時，牠會浴火重生一次。',
     hit: (b, dmg, o, brk) => {
       if (o.qi) return dmg;
       const day = b.round % 2 === 1;
@@ -181,16 +181,16 @@ Object.assign(BOSS_MECH, {
     end: (b, stunned) => {
       if (b.reborn || b.hp >= b.hpMax * 0.3) return;
       b.reborn = true;
-      if (stunned) { Explore.log(`${b.name}想浴火重生，卻被定住了——火焰熄滅了！`, 'good'); return; }
+      if (stunned) { Explore.log(`${b.name}想浴火重生，可是被定住了，火焰熄了下去。`, 'good'); return; }
       const n = Math.round(b.hpMax * 0.25);
       b.hp = Math.min(b.hpMax, b.hp + n); Explore.floatEnemy('+' + n, '#ffb040');
-      Explore.log(`${b.name}全身燃起烈火——浴火重生了！（體力 +${n}）`, 'boss');
+      Explore.log(`${b.name}全身燒了起來，浴火重生！（生命 +${n}）`, 'boss');
     },
     st: (b) => `${b.round % 2 === 1 ? '☀ 日相' : '🌙 月相'}${b.reborn ? '' : '・🔥 尚未涅槃'}`,
   },
   pressure: {
     name: '深淵潮壓',
-    tip: '沉淵古鯨的潮壓每回合都會增加，古鯨會越打越強，全隊也會一直損失體力。古鯨的皮很厚，刀劍拳腳不容易打傷牠。',
+    tip: '沉淵古鯨的潮壓每回合都會增加，古鯨會越打越強，全隊也會一直損失生命。古鯨的皮很厚，刀劍拳腳不容易打傷牠。',
     hit: (b, dmg, o, brk) => (!o.mag && !o.qi) ? dmg * (brk ? 0.85 : 0.75) : dmg,
     atkMul: (b) => 1 + 0.08 * (b.press || 0),
     end: (b, stunned) => {
@@ -198,7 +198,7 @@ Object.assign(BOSS_MECH, {
       b.press = (b.press || 0) + 1;
       const r = Explore.run, n = Math.max(1, Math.round(b.atk * 0.06 * b.press));
       r.pool = Math.max(1, r.pool - n);
-      Explore.log(`深淵的水壓又重了一層（${b.press} 層），全隊體力 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
+      Explore.log(`深淵的水壓又重了一層（${b.press} 層），全隊生命 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
     },
     st: (b) => `🌊 潮壓 ${b.press || 0} 層`,
   },
@@ -210,7 +210,7 @@ Object.assign(BOSS_MECH, {
       const r = Explore.run;
       if (b.stored) {
         if (stunned) Explore.log(`${b.name}被定住了，映著的那一擊碎成了光點。`, 'good');
-        else { const n = Math.max(1, Math.min(Math.round(b.stored * 0.4), Math.round(r.pool0 * 0.12))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃——${b.name}把你們的那一擊照了回來，全隊體力 -${n}！`, 'hurt'); }
+        else { const n = Math.max(1, Math.min(Math.round(b.stored * 0.4), Math.round(r.pool0 * 0.12))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃，${b.name}把你們剛才那一擊照了回來，全隊生命 -${n}！`, 'hurt'); }
       }
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },
@@ -222,7 +222,7 @@ Object.assign(BOSS_MECH, {
     tip: '無始鐘靈每隔幾回合會敲一次鐘，罩上一層能吸收傷害的鐘罩，攻擊力也會跟著提高。蓄力後的重擊打完，還會再震傷全隊一次。',
     hit: (b, dmg, o) => {
       if (!b.shield) return dmg;
-      if (o.broken) { b.shield = 0; Explore.log(`噹——鐘罩被一擊震碎了！`, 'good'); return dmg; }
+      if (o.broken) { b.shield = 0; Explore.log(`鐘罩被這一擊震碎了！`, 'good'); return dmg; }
       const a = Math.min(b.shield, dmg); b.shield -= a;
       if (!b.shield) Explore.log(`鐘罩撐不住，碎了！`, 'good');
       return Math.max(0, dmg - a);
@@ -230,11 +230,11 @@ Object.assign(BOSS_MECH, {
     atkMul: (b) => 1 + 0.08 * (b.tolls || 0),
     end: (b, stunned) => {
       if (b.round % 3 !== 0) return;
-      if (stunned) { Explore.log(`${b.name}被定住了——這一聲鐘沒有響。`, 'good'); return; }
+      if (stunned) { Explore.log(`${b.name}被定住了，這一聲鐘沒有響。`, 'good'); return; }
       b.tolls = (b.tolls || 0) + 1; b.shield = Math.round(b.hpMax * 0.12);
-      Explore.log(`噹————第 ${b.tolls} 聲鐘響。${b.name}罩上了一層金色的鐘罩！`, 'boss');
+      Explore.log(`第 ${b.tolls} 聲鐘響了，${b.name}身上罩起一層金色的鐘罩！`, 'boss');
     },
-    heavy: (b, r) => { C3M.burn(b, 0.4, '時光的餘震一圈圈盪開，全隊體力再 -%n。'); },
+    heavy: (b, r) => { C3M.burn(b, 0.4, '鐘聲的餘震傳開來，全隊生命再 -%n。'); },
     st: (b) => `🔔 鐘響 ${b.tolls || 0} 聲${b.shield ? `・鐘罩 ${b.shield}` : ''}`,
   },
 });

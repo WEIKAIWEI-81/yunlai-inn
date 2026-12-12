@@ -177,7 +177,7 @@ const V52Bell = {
     if (heal) {
       heal.name = '報平安';
       heal.reqText = '鍾晚好感 60（願意替大家報一聲平安）';
-      heal.desc = hp42 ? '輕輕敲一下小鐘，替大家報一聲平安，全隊回復戰鬥體力（每場一次）' : '輕輕敲一下小鐘，替大家報一聲平安，回復戰鬥體力（每場一次）';
+      heal.desc = hp42 ? '輕輕敲一下小鐘，替大家報一聲平安，全隊回復生命（每場一次）' : '輕輕敲一下小鐘，替大家報一聲平安，回復生命（每場一次）';
       if (hp42) { heal.all = true; delete heal.one; if (HP42.KIND) HP42.KIND['報平安'] = 'all'; }
       if (hasVfx('baoping')) heal.vfx = 'baoping'; else if (hasVfx('huisu')) heal.vfx = 'huisu';
     }

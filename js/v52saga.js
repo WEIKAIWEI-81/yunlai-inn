@@ -361,11 +361,15 @@ const Saga52 = {
   fourLines() {
     const L = Saga52.L('nd-5-5'), T = SAGA52_FOUR;
     const left = SAGA_NAILS.length - Saga.nails();
-    if (left >= 3 || left < 0 || L.length !== 9) return L;
+    if (left >= 3 || left < 0) return L;
+    // 用句子開頭找要換的三句（在劇情工具裡增刪別句也不會換錯；這三句被改寫了就照原文演）
+    const at = (s) => L.findIndex((l) => typeof l[1] === 'string' && l[1].startsWith(s));
+    const iFirst = at('熱熱的那個塞子已經不漏了。'), iGuess = at('我猜另外三根釘子的旁邊'), iAsk = at('那我們就一根一根去把它插緊。');
+    if (iFirst < 0 || iGuess < 0 || iAsk < 0) return L;
     const early = ['blackfox', 'swordsoul', 'skywolf'].filter((k) => G.dungeon.bosses[k] && !Story.f('svNail_' + k));
-    L[0] = [L[0][0], T.first[left]];
-    if (T.ask[left]) L[7] = [L[7][0], T.ask[left]];
-    L.splice(6, 1, ...early.map((k) => ['player', T.seen[k]]), ...(T.rest[left] ? [['miao', T.rest[left]]] : []));
+    L[iFirst] = [L[iFirst][0], T.first[left]];
+    if (T.ask[left]) L[iAsk] = [L[iAsk][0], T.ask[left]];
+    L.splice(iGuess, 1, ...early.map((k) => ['player', T.seen[k]]), ...(T.rest[left] ? [['miao', T.rest[left]]] : []));
     return L;
   },
   // 舊存檔：步驟換過編號，已經做到的步驟當成報過了，免得隔天早上重報
@@ -534,7 +538,7 @@ const Saga52 = {
   // 真結局播完：問一次要不要重新開始（重新開始才刪多周目的存檔）
   askRestart(cb) {
     if (typeof UI === 'undefined' || !UI.modal) return cb(false);
-    UI.modal('<h2>要重新開始嗎？</h2><p>重新開始的話，多周目的存檔會全部刪除，從第一輪重新開始。</p><p class="hint">結局畫廊、成就和這次的真結局紀錄都會留著。</p>', [
+    UI.modal('<h2>要重新開始嗎？</h2><p>重新開始的話，第一格的多周目存檔會刪除，從第一輪重新開始。</p><p class="hint">第二到第五格的手動存檔、結局畫廊、成就和這次的真結局紀錄都會留著。</p>', [
       { text: '不用了', fn: () => cb(false) },
       { text: '重新開始', cls: 'primary', fn: () => { try { Final.wipe(); } catch (e) { } cb(true); } },
     ], { noClose: true });
@@ -782,7 +786,7 @@ function V52_DRAGON_REWARD(x) {
       if (typeof document === 'undefined') return;
       Final.showReport(html, 'good');
       const foot = document.querySelector('#overlay .title-foot');
-      if (foot) foot.textContent = wiped ? '多周目的存檔已經刪除。回到主畫面後，從新遊戲重新開始。結局畫廊、成就和這份真結局紀錄都還在。' : '多周目的存檔都還在。回到主畫面後，可以接著開始下一輪。';
+      if (foot) foot.textContent = wiped ? '第一格的多周目存檔已經刪除。回到主畫面後，從新遊戲重新開始。手動存檔、結局畫廊、成就和這份真結局紀錄都還在。' : '多周目的存檔都還在。回到主畫面後，可以接著開始下一輪。';
     });
   };
   const qh0 = Final.questHTML;

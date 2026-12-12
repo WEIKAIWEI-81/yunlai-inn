@@ -2142,19 +2142,28 @@
     return men.map(s => ({ x: s.x, y: s.y, text: `<b>${State.name(s.id)}</b>　${s.moving ? '正走去另一塊田' : ACT_TEXT[s.act] || '在田裡忙'}` }));
   };
 
-  // 田裡的四個動作（畫法同 v32anim 的 ACT32：座標以腳底為原點）
+  // 田裡的四個動作（畫法同 v32anim 的 ACT32：座標以腳底為原點，平滑緩動＋Ｑ版自然手比例）
   const FARM_ACTS = {
     f_hoe: {
       P: 1.4,
-      body(k) { const dn = k > 0.45; return { hide: 'LR', lx: dn ? 1 : 0, ly: dn && k < 0.75 ? 1 : 0 }; },
+      body(k) { const dn = k > 0.48; return { hide: 'LR', lx: dn && k < 0.78 ? 1 : 0, ly: dn && k < 0.74 ? 1 : 0 }; },
       front(d) {
         const lx = d.p.lx;
-        if (d.k < 0.45) {
-          const q = d.k / 0.45, hx = 6 - R(q * 2), hy = -14 - R(q * 7);
-          d.ln('#8a6238', 1, -8, hx, hy, 'u'); d.u('#9aa0a8', hx - 1, hy - 1, 4, 2); d.arm('L', 1, -8); d.arm('R', 3, -11);
+        if (d.k < 0.48) {
+          const raw = d.k / 0.48, q = raw * raw * (3 - 2 * raw);
+          const hx = R(5 - q * 1.5), hy = R(-12 - q * 5);
+          const [la, lb] = d.arm('L', -1, R(-7 - q * 1.5));
+          const [ra, rb] = d.arm('R', R(3 + q * 1), R(-8 - q * 2));
+          d.ln('#8a6238', la, lb, hx, hy, 'u'); d.u('#9aa0a8', hx - 1, hy - 1, 4, 2);
+          d.u(d.skin, la, lb); d.u(d.skin, ra, rb);
         } else {
-          d.ln('#8a6238', 2, -7, 9 - lx, -2, 'u'); d.u('#9aa0a8', 8 - lx, -2, 2, 3); d.arm('L', 2, -7); d.arm('R', 5, -5);
-          if (d.k < 0.62) { d.u('#6a4a2e', 11 - lx, -3); d.u('#6a4a2e', 7 - lx, -4); d.u('#8a6a46', 12 - lx, -1); }
+          const hit = seg(d.k, 0.48, 0.62);
+          const [la, lb] = d.arm('L', -1, -7);
+          const [ra, rb] = d.arm('R', 5, -5);
+          d.ln('#8a6238', la, lb, 8 - lx, R(-12 + hit * 10), 'u');
+          d.u('#9aa0a8', 7 - lx, R(-12 + hit * 10), 2, 3);
+          d.u(d.skin, la, lb); d.u(d.skin, ra, rb);
+          if (d.k > 0.54 && d.k < 0.72) { d.u('#6a4a2e', 10 - lx, -3); d.u('#6a4a2e', 6 - lx, -4); d.u('#8a6a46', 11 - lx, -1); }
         }
       },
     },
@@ -2162,30 +2171,39 @@
       P: 2.4,
       body(k) { return { hide: 'R', lx: k < 0.3 ? 1 : 0, ly: k < 0.3 ? 1 : 0 }; },
       front(d) {
-        const lx = d.p.lx;
-        d.f('#7a5230', 7, -5, 5, 5); d.f('#5a3a20', 7, -4, 5, 1); d.f('#5a3a20', 7, -1, 5, 1); d.f('#6ab0d8', 8, -5, 3, 1);
-        if (d.k < 0.3) { d.arm('R', 8 - lx, -7); d.u('#c8a868', 8 - lx, -7, 3, 2); }
-        else {
-          const hy = -7 - R(seg(d.k, 0.3, 0.45) * 3);
-          d.arm('R', 9, hy); d.u('#c8a868', 10, hy - 1, 3, 2);
-          if (d.k > 0.45 && d.k < 0.92) { for (let i = 0; i < 3; i++) { const w = ((d.t * 2.2) + i / 3) % 1; d.al(0.9 - w * 0.5); d.u('#8ad0f0', 13 + (i % 2), hy + 1 + R(w * (-hy - 2))); } d.al(1); }
+        d.f('#7a5230', 6, -5, 5, 5); d.f('#5a3a20', 6, -4, 5, 1); d.f('#5a3a20', 6, -1, 5, 1); d.f('#6ab0d8', 7, -5, 3, 1);
+        const u = d.k < 0.25 ? 0 : d.k < 0.45 ? (function (x) { return x * x * (3 - 2 * x); })(seg(d.k, 0.25, 0.45)) : d.k < 0.88 ? 1 : 1 - seg(d.k, 0.88, 1);
+        const [hx, hy] = d.arm('R', 6, R(-6 - u * 3));
+        d.u('#c8a868', hx + 1, hy - (u > 0.5 ? 1 : 0), 3, 2);
+        if (d.k > 0.45 && d.k < 0.90) {
+          for (let i = 0; i < 3; i++) {
+            const w = ((d.t * 2.2) + i / 3) % 1;
+            d.al(0.9 - w * 0.5);
+            d.u('#8ad0f0', hx + 4 + (i % 2), hy + 1 + R(w * (-hy - 2)));
+          }
+          d.al(1);
         }
       },
     },
     f_weed: {
       P: 1.8,
-      body(k) { return { hide: 'LR', lx: 1, ly: k > 0.55 && k < 0.8 ? 1 : 2 }; },
+      body(k) { return { hide: 'LR', lx: 1, ly: 1, hy: k < 0.55 ? 1 : 0 }; },
       front(d) {
-        const pull = d.k > 0.55, hy = pull ? -5 : -3;
-        d.arm('L', 4, hy); d.arm('R', 6, hy);
-        if (!pull) { d.f('#5a9a3c', 8, -3, 1, 3); d.f('#7ac050', 9, -2, 1, 2); d.f('#5a9a3c', 7, -2, 1, 2); }
+        const pull = d.k > 0.52, u = pull ? Math.min(1, seg(d.k, 0.52, 0.72)) : 0;
+        const hy = R(-4 - u * 2);
+        d.arm('L', -2, hy); d.arm('R', 5, hy);
+        if (!pull) { d.f('#5a9a3c', 7, -3, 1, 3); d.f('#7ac050', 8, -2, 1, 2); d.f('#5a9a3c', 6, -2, 1, 2); }
         else { d.u('#5a9a3c', 5, hy - 2, 1, 2); d.u('#7ac050', 6, hy - 3, 1, 3); d.u('#6a4a2e', 5, hy, 2, 1); }
       },
     },
     f_look: {
       P: 4,
-      body(k) { return { hide: 'R', hy: k > 0.8 ? 1 : 0 }; },
-      front(d) { d.arm('R', 3, -15); d.u(d.sleeve, 2, -16, 3, 1); },
+      body(k) { return { hide: 'R', hy: k > 0.82 ? 1 : 0 }; },
+      front(d) {
+        const u = d.k < 0.14 ? seg(d.k, 0, 0.14) : d.k < 0.86 ? 1 : 1 - seg(d.k, 0.86, 1);
+        const [hx, hy] = d.arm('R', R(3 - u), R(-6 - u * 4));
+        if (u > 0.7) d.u(d.skin, hx - 2, hy, 2, 1);
+      },
     },
   };
 

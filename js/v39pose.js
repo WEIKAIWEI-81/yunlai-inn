@@ -126,11 +126,14 @@ const Pose39 = {
       back(fn) { const l0 = layer; layer = 'b'; try { fn(); } finally { layer = l0; } },
       glow(fn, a = 0.6) { const a0 = alpha, g0 = add; alpha = a; add = true; try { fn(); } finally { alpha = a0; add = g0; } },
       fade(fn, a) { const a0 = alpha; alpha = a; try { fn(); } finally { alpha = a0; } },
-      // 手臂：從肩膀畫到手；hide 表示手藏在身後
+      // 手臂：從肩膀畫到手（限制最大長度 4.2 格，維持Ｑ版比例）；hide 表示手藏在身後
       armTo(side, x, y, hide, hand) {
-        const sx = side === 'L' ? 3 : 8, sy = 11;
+        const sx = side === 'L' ? 3 : 8, sy = 11, MAX = 4.2;
+        let dx0 = x - sx, dy0 = y - sy;
+        const L0 = Math.hypot(dx0, dy0);
+        if (L0 > MAX) { x = sx + dx0 / L0 * MAX; y = sy + dy0 / L0 * MAX; }
         x = R(x); y = R(y);
-        const dx = x - sx, dy = y - sy, n = Math.max(Math.abs(dx), Math.abs(dy)), pts = [];
+        const dx = x - sx, dy = y - sy, n = Math.max(1, Math.abs(dx), Math.abs(dy)), pts = [];
         for (let i = 0; i < n; i++) pts.push([R(sx + dx * i / n), R(sy + dy * i / n)]);
         const ol = d.outline;
         for (const [a, b] of pts) { d.px(ol, a, b + 1); d.px(ol, a + (dx >= 0 ? 1 : -1), b); }   // 深色描邊，手臂疊在衣服上也看得出來
@@ -169,8 +172,15 @@ const P39 = {
   ease: (k) => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)),
   out: (k) => 1 - (1 - k) * (1 - k),
   seg: (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a))),
-  // 關鍵格：[[k, v], …] 之間線性內插
-  kf(k, keys) { for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) { const [k0, v0] = keys[i - 1], [k1, v1] = keys[i]; return P39.lerp(v0, v1, k1 > k0 ? (k - k0) / (k1 - k0) : 1); } return keys[keys.length - 1][1]; },
+  // 關鍵格：[[k, v], …] 之間以 smoothstep 平滑緩動內插
+  kf(k, keys) {
+    for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) {
+      const [k0, v0] = keys[i - 1], [k1, v1] = keys[i];
+      const u = k1 > k0 ? P39.clamp((k - k0) / (k1 - k0)) : 1;
+      return P39.lerp(v0, v1, u * u * (3 - 2 * u));
+    }
+    return keys[keys.length - 1][1];
+  },
   // 手的位置關鍵格：[[k, x, y], …]
   kp(k, keys) { return { x: P39.kf(k, keys.map(a => [a[0], a[1]])), y: P39.kf(k, keys.map(a => [a[0], a[2]])) }; },
 };
@@ -218,12 +228,12 @@ const P39I = {
 
 // ---------- 動作 ----------
 // 每個動作 (d, k, ph)：ph = 'wind' 前搖（k 0→1）、'act' 出手／招式（k 0→1）
+// 所有手臂目標皆維持在肩膀 L(3,11) / R(8,11) 半徑 ≤4.2 格的Ｑ版自然比例內
 const POSE39_MOTIONS = {
-  // 規則：正面的小人頭很大，手舉高時要放在頭的右邊（x ≥ 11），否則會被臉蓋住看不出來
-  // —— 揮砍類：舉到頭的右上方 → 往前劈 → 收到右下 ——
+  // —— 揮砍類：舉到肩右上方 → 往前劈 → 收到右下 ——
   _swing(d, k, ph, o) {
-    const W = [[0, 9, 12], [1, 11, 5]], WA = [[0, 90], [1, -85]];
-    const A = o.keys || [[0, 11, 5], [0.3, 13, 9], [0.55, 12, 13], [1, 12, 12]], AA = o.ang || [[0, -85], [0.3, -5], [0.55, 40], [1, 30]];
+    const W = [[0, 9, 12], [1, 10, 7]], WA = [[0, 90], [1, -85]];
+    const A = o.keys || [[0, 10, 7], [0.3, 12, 10], [0.55, 11, 13], [1, 11, 12]], AA = o.ang || [[0, -85], [0.3, -5], [0.55, 40], [1, 30]];
     const at = (q) => (ph === 'wind' ? { h: P39.kp(q, W), a: P39.kf(q, WA) } : { h: P39.kp(q, A), a: P39.kf(q, AA) });
     const kk = ph === 'wind' ? P39.ease(k) : k, cur = at(kk);
     d.armTo('L', ph === 'wind' ? 2 : 1, 12);
@@ -240,17 +250,17 @@ const POSE39_MOTIONS = {
   scimitar(d, k, ph) { POSE39_MOTIONS._swing(d, k, ph, { len: 5, draw: (h, a) => { const t = P39I.blade(d, h, a, 5, true); d.px(d.C.steel, t.x, t.y + 1); } }); },
   staff(d, k, ph) { POSE39_MOTIONS._swing(d, k, ph, { len: 8, draw: (h, a) => P39I.shaft(d, h, a, 2, 8, d.C.wood) }); },
   hammer(d, k, ph) {
-    POSE39_MOTIONS._swing(d, k, ph, { len: 6, keys: [[0, 11, 5], [0.35, 13, 10], [0.6, 13, 13], [1, 13, 13]], ang: [[0, -80], [0.35, 0], [0.6, 60], [1, 55]],
+    POSE39_MOTIONS._swing(d, k, ph, { len: 6, keys: [[0, 10, 7], [0.35, 12, 10], [0.6, 12, 13], [1, 12, 12]], ang: [[0, -80], [0.35, 0], [0.6, 60], [1, 55]],
       draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 5, d.C.woodD); P39I.hammerHead(d, t, a); } });
-    if (ph === 'act' && k > 0.55 && k < 0.85) d.glow(() => { d.px('#e0d0b0', 15, 16); d.px('#e0d0b0', 18, 15); d.px('#e0d0b0', 20, 16); }, 0.8);
+    if (ph === 'act' && k > 0.55 && k < 0.85) d.glow(() => { d.px('#e0d0b0', 14, 16); d.px('#e0d0b0', 17, 15); d.px('#e0d0b0', 19, 16); }, 0.8);
   },
   bigHammer(d, k, ph) {
-    POSE39_MOTIONS._swing(d, k, ph, { len: 7, keys: [[0, 11, 5], [0.35, 11, 3], [0.6, 13, 13], [1, 13, 13]], ang: [[0, -80], [0.35, -88], [0.6, 60], [1, 55]],
+    POSE39_MOTIONS._swing(d, k, ph, { len: 7, keys: [[0, 10, 7], [0.35, 10, 7], [0.6, 12, 13], [1, 12, 12]], ang: [[0, -80], [0.35, -92], [0.6, 60], [1, 55]],
       draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 6, d.C.woodD); P39I.hammerHead(d, t, a); if (ph === 'act' && k < 0.4) P39I.sparks(d, t.x, t.y, k, '#ffb040', 4, 3); } });
-    if (ph === 'act' && k > 0.58) d.glow(() => { for (let i = 0; i < 5; i++) d.px('#ffd070', 13 + i * 2, 17 - (i % 2)); }, 0.9 * (1 - k));
+    if (ph === 'act' && k > 0.58) d.glow(() => { for (let i = 0; i < 5; i++) d.px('#ffd070', 12 + i * 2, 17 - (i % 2)); }, 0.9 * (1 - k));
   },
   cleaver(d, k, ph) {
-    POSE39_MOTIONS._swing(d, k, ph, { len: 3, keys: [[0, 11, 6], [0.3, 13, 11], [0.5, 11, 7], [0.75, 13, 11], [1, 12, 11]], ang: [[0, -70], [0.3, 20], [0.5, -60], [0.75, 20], [1, 10]],
+    POSE39_MOTIONS._swing(d, k, ph, { len: 3, keys: [[0, 10, 8], [0.3, 12, 11], [0.5, 10, 8], [0.75, 12, 11], [1, 11, 11]], ang: [[0, -70], [0.3, 20], [0.5, -60], [0.75, 20], [1, 10]],
       draw: (h, a) => { d.ray(d.C.woodD, h.x, h.y, a + 180, 1, 1); const p = d.at(h.x, h.y, a, 1), q = d.at(h.x, h.y, a, 3); d.line(d.C.steel, p.x, p.y, q.x, q.y); d.line(d.C.steelD, p.x, p.y + 1, q.x, q.y + 1); } });
   },
   chop(d, k, ph) { return POSE39_MOTIONS.cleaver(d, ph === 'wind' ? k : (k * 2) % 1, ph); },
@@ -259,101 +269,100 @@ const POSE39_MOTIONS = {
   },
   ruler(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', 10, 12) : d.armTo('R', P39.kf(k, [[0, 10], [0.3, 14], [1, 13]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
+    const h = ph === 'wind' ? d.armTo('R', 10, 12) : d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 11]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
     const t = P39I.shaft(d, h, 0, 1, ph === 'wind' ? 3 : 5, d.C.iron); d.px(d.C.ironL, t.x, t.y);
-    if (ph === 'act' && k > 0.3) d.glow(() => d.line('#c0c8d0', t.x + 1, t.y, t.x + 1 + Math.round(6 * P39.seg(k, 0.3, 0.8)), t.y + 1), 0.6);   // 鎖鏈
+    if (ph === 'act' && k > 0.3) d.glow(() => d.line('#c0c8d0', t.x + 1, t.y, t.x + 1 + Math.round(6 * P39.seg(k, 0.3, 0.8)), t.y + 1), 0.6);
   },
-  // —— 戟：雙手握桿，往後收 → 往前刺 ——
+  // —— 戟：雙手自然握桿，往後收 → 往前刺 ——
   halberd(d, k, ph) {
-    const hx = ph === 'wind' ? P39.lerp(10, 9, k) : P39.kf(k, [[0, 9], [0.3, 14], [1, 13]]), hy = ph === 'wind' ? 12 : P39.kf(k, [[0, 12], [0.3, 11], [1, 11]]);
-    const h = d.armTo('R', hx, hy); d.armTo('L', hx - 4, hy);
+    const hx = ph === 'wind' ? P39.lerp(10, 9, k) : P39.kf(k, [[0, 9], [0.3, 12], [1, 11]]), hy = ph === 'wind' ? 12 : P39.kf(k, [[0, 12], [0.3, 11], [1, 11]]);
+    const lx = ph === 'wind' ? P39.lerp(6, 5, k) : P39.kf(k, [[0, 5], [0.3, 7], [1, 6]]);
+    const h = d.armTo('R', hx, hy); d.armTo('L', lx, hy);
     const t = P39I.shaft(d, h, 0, 6, ph === 'wind' ? 7 : 9, d.C.woodD); P39I.halberdHead(d, t, 0);
     if (ph === 'act' && k < 0.5) d.glow(() => d.line('#ffffff', t.x - 9, t.y - 1, t.x - 3, t.y - 1), 0.45);
   },
   halberdSweep(d, k, ph) {
-    POSE39_MOTIONS._swing(d, k, ph, { len: 12, trail: '#ffe0a0', keys: [[0, 11, 5], [0.35, 13, 9], [0.6, 12, 13], [1, 12, 12]], ang: [[0, -95], [0.35, 0], [0.6, 50], [1, 40]],
+    POSE39_MOTIONS._swing(d, k, ph, { len: 11, trail: '#ffe0a0', keys: [[0, 10, 7], [0.35, 12, 10], [0.6, 11, 13], [1, 11, 12]], ang: [[0, -95], [0.35, 0], [0.6, 50], [1, 40]],
       draw: (h, a) => { const t = P39I.shaft(d, h, a, 3, 10, d.C.woodD); P39I.halberdHead(d, t, a); } });
   },
   fork(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 6, k)) : d.armTo('R', P39.kf(k, [[0, 11], [0.3, 14], [1, 13]]), P39.kf(k, [[0, 6], [0.3, 10], [1, 10]]));
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 11]]), P39.kf(k, [[0, 8], [0.3, 10], [1, 10]]));
     const a = ph === 'wind' ? P39.lerp(0, -30, k) : P39.kf(k, [[0, -30], [0.3, 0]]);
     const t = P39I.shaft(d, h, a, 3, 8, d.C.wood); P39I.forkHead(d, t, a);
-    if (ph === 'act' && k > 0.2 && k < 0.7) d.glow(() => { d.px('#a8e0ff', t.x + 2, t.y - 1); d.px('#a8e0ff', t.x + 1, t.y + 2); }, 0.8);   // 水花
+    if (ph === 'act' && k > 0.2 && k < 0.7) d.glow(() => { d.px('#a8e0ff', t.x + 2, t.y - 1); d.px('#a8e0ff', t.x + 1, t.y + 2); }, 0.8);
   },
   // —— 扇 ——
   fan(d, k, ph) {
     d.armTo('L', ph === 'wind' ? 2 : 1, 12);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 6, k)); P39I.fan(d, h, -80, false); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 11], [0.45, 13], [1, 13]]), P39.kf(k, [[0, 6], [0.45, 10], [1, 11]]));
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)); P39I.fan(d, h, -80, false); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.45, 12], [1, 11]]), P39.kf(k, [[0, 8], [0.45, 10], [1, 11]]));
     P39I.fan(d, h, P39.kf(k, [[0, -80], [0.45, 0], [1, 10]]), true);
     if (k > 0.3 && k < 0.85) d.glow(() => { for (let i = 0; i < 3; i++) d.px('#e8f4ff', h.x + 4 + i * 2 + Math.round(k * 6), h.y - 1 + i); }, 0.6);
   },
   fanCast(d, k, ph) {
-    // 胡九娘：一手把扇子舉在頭邊，一手往前推出狐火
-    const L = d.armTo('L', 0, 6); P39I.fan(d, L, -120, true);
+    // 胡九娘：一手把扇子舉在身側偏上，一手往前推出狐火
+    const L = d.armTo('L', 1, 8); P39I.fan(d, L, -120, true);
     const f = Math.floor(k * 20) % 2 ? '#ffb050' : '#ff7030';
     if (ph === 'wind') { const h = d.armTo('R', 10, 11); d.glow(() => d.px(f, h.x + 1, h.y - 1), 0.4 + 0.5 * k); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 14], [1, 14]]), P39.kf(k, [[0, 11], [0.3, 10], [1, 10]]));
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 11], [0.3, 10], [1, 10]]));
     d.glow(() => { d.px(f, h.x + 1, h.y - 1, 2, 2); d.px('#ffe0a0', h.x + 1, h.y - 1); }, 0.9);
   },
   // —— 符 ——
   talisman(d, k, ph) {
-    d.armTo('L', 6, 11); d.px(d.skin, 6, 10);   // 另一手劍指在胸前
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 9, k)); P39I.paper(d, h.x + 1, h.y - 1, k); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 11], [0.3, 14], [1, 14]]), P39.kf(k, [[0, 9], [0.3, 10], [1, 10]]));
+    d.armTo('L', 6, 11); d.px(d.skin, 6, 10);
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 9, k)); P39I.paper(d, h.x + 1, h.y - 1, k); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 9], [0.3, 10], [1, 10]]));
     if (k < 0.45) P39I.paper(d, h.x + 1, h.y - 1, 1);
     else { const s = P39.seg(k, 0.45, 1); d.fade(() => P39I.paper(d, h.x + 2 + s * 10, h.y - 1 - s * 2, 1), 1 - s); }
   },
   talismanUp(d, k, ph) {
-    // 玄塵：符舉過頭頂右邊，另一手劍指；出手時往前一指，符上冒雷光
     d.armTo('L', 6, 11); d.px(d.skin, 6, 10);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, P39.ease(k)), P39.lerp(12, 4, P39.ease(k))); P39I.paper(d, h.x, h.y - 2, k); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 11], [0.25, 13], [1, 13]]), P39.kf(k, [[0, 4], [0.25, 7], [1, 7]]));
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))); P39I.paper(d, h.x, h.y - 2, k); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.25, 12], [1, 11]]), P39.kf(k, [[0, 7], [0.25, 8], [1, 8]]));
     P39I.paper(d, h.x + 1, h.y - 2, 1);
     if (Math.floor(k * 14) % 2 === 0) d.glow(() => { d.line('#fff8a0', h.x + 2, h.y - 4, h.x + 4, h.y - 7); d.line('#fff8a0', h.x + 4, h.y - 7, h.x + 3, h.y - 9); d.px('#ffffff', h.x + 3, h.y - 3); }, 0.95);
   },
   // —— 珠 ——
   orb(d, k, ph) {
     if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); P39I.orb(d, 6, 11, k > 0.5 ? 1 : 0, '#c8e0ff'); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 8], [0.3, 13], [1, 13]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
+    const h = d.armTo('R', P39.kf(k, [[0, 8], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
     d.armTo('L', 1, 12);
     P39I.orb(d, h.x + 1, h.y - 1, k < 0.6 ? 2 : 1, '#c8e0ff');
   },
   orbUp(d, k, ph) {
-    // 瑤光：雙手往兩邊揚起，星珠升到頭頂上
+    // 瑤光：雙手往兩邊輕揚（自然短臂比例），星珠升到頭頂上
     const q = ph === 'wind' ? P39.ease(k) : 1;
-    d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 4, q)); d.armTo('L', P39.lerp(2, -1, q), P39.lerp(12, 4, q));
-    const oy = P39.lerp(11, -2, q);
+    d.armTo('R', P39.lerp(9, 11, q), P39.lerp(12, 8, q)); d.armTo('L', P39.lerp(2, 0, q), P39.lerp(12, 8, q));
+    const oy = P39.lerp(11, -1, q);
     P39I.orb(d, 5, oy, ph === 'wind' ? 1 : 2, '#d8d0ff');
     if (ph === 'act') P39I.sparks(d, 5, oy, k, '#fff0a0', 5, 6);
   },
   // —— 針 ——
   needle(d, k, ph) {
     d.armTo('L', ph === 'wind' ? 2 : 1, 12);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 7, k)); d.px(d.C.steel, h.x, h.y - 1); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 11], [0.3, 14], [1, 14]]), P39.kf(k, [[0, 7], [0.3, 10], [1, 10]]));
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)); d.px(d.C.steel, h.x, h.y - 1); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 8], [0.3, 10], [1, 10]]));
     if (k > 0.2) { const s = P39.seg(k, 0.2, 1); d.glow(() => { for (const o of [-1, 0, 1]) d.ray('#e8f0ff', h.x + 2 + s * 12, h.y + o * 2, 0, 0, 1); }, 1 - s * 0.6); }
   },
   needleHeal(d, k, ph) {
-    // 白芷：指間夾針往上一彈，銀針往身後的同伴飛
     d.armTo('L', 2, 12);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 8, k)); d.px(d.C.steel, h.x, h.y - 1); return; }
-    const h = d.armTo('R', 11, P39.kf(k, [[0, 8], [0.3, 3], [1, 3]]));
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)); d.px(d.C.steel, h.x, h.y - 1); return; }
+    const h = d.armTo('R', 10, P39.kf(k, [[0, 8], [0.3, 7], [1, 7]]));
     const s = P39.seg(k, 0.2, 1);
-    d.glow(() => { for (const o of [0, 1, 2]) d.px(o === 1 ? '#a8ffc8' : '#e8f0ff', h.x - s * 10 - o * 2, h.y - 2 - s * 3 + o); }, 0.9 * (1 - s * 0.5));
+    d.glow(() => { for (const o of [0, 1, 2]) d.px(o === 1 ? '#a8ffc8' : '#e8f0ff', h.x - s * 10 - o * 2, h.y - 3 - s * 3 + o); }, 0.9 * (1 - s * 0.5));
   },
   // —— 弓：前手持弓，後手拉弦 ——
   bow(d, k, ph) {
     const h = d.armTo('R', 12, 11);
     const drawn = ph === 'wind' || k < 0.08;
-    const pull = ph === 'wind' ? d.armTo('L', P39.lerp(9, 5, P39.ease(k)), 11) : drawn ? d.armTo('L', 5, 11) : d.armTo('L', 0, 10);
+    const pull = ph === 'wind' ? d.armTo('L', P39.lerp(7, 4, P39.ease(k)), 11) : drawn ? d.armTo('L', 4, 11) : d.armTo('L', 1, 10);
     P39I.bow(d, h, drawn ? pull : null);
     if (drawn) { d.line(d.C.wood, pull.x + 1, pull.y, h.x + 3, h.y); d.px(d.C.steel, h.x + 4, h.y); }
   },
   bowRapid(d, k, ph) {
     if (ph === 'wind') return POSE39_MOTIONS.bow(d, k, ph);
-    const c = (k * 4) % 1;   // 連發四箭
+    const c = (k * 4) % 1;
     return POSE39_MOTIONS.bow(d, c < 0.55 ? c / 0.55 : 0.5, c < 0.55 ? 'wind' : 'act');
   },
   // —— 飛鏢、飛刀 ——
@@ -361,232 +370,219 @@ const POSE39_MOTIONS = {
   throwMany(d, k, ph) { POSE39_MOTIONS._throw(d, k, ph, 3); },
   _throw(d, k, ph, n) {
     d.armTo('L', 1, 12);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, P39.ease(k)), P39.lerp(12, 5, P39.ease(k))); d.px(d.C.steel, h.x + 1, h.y - 1); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 11], [0.3, 14], [1, 13]]), P39.kf(k, [[0, 5], [0.3, 10], [1, 11]]));
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))); d.px(d.C.steel, h.x + 1, h.y - 1); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 11]]), P39.kf(k, [[0, 7], [0.3, 10], [1, 11]]));
     if (k > 0.25 && k < 0.9) { const s = P39.seg(k, 0.25, 0.9); for (let i = 0; i < n; i++) d.ray(d.C.steel, h.x + 2 + s * 12, h.y - (n > 1 ? (i - 1) * 2 : 0), 0, 0, 1); }
   },
   // —— 拳 ——
   fist(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 9, 13); d.armTo('L', 6, 11); return; }
-    const q = P39.kf(k, [[0, 0], [0.3, 1], [1, 0.75]]), h = d.armTo('R', P39.lerp(9, 14, q), P39.lerp(13, 11, q));
-    d.px(d.skin, h.x + 1, h.y); d.armTo('L', 6, 11);
-    if (k > 0.15 && k < 0.6) d.glow(() => { d.px('#ffffff', h.x - 3, h.y - 1); d.px('#ffffff', h.x - 4, h.y + 1); }, 0.5);
+    if (ph === 'wind') { d.armTo('R', 9, 12); d.armTo('L', 6, 11); return; }
+    const q = P39.kf(k, [[0, 0], [0.3, 1], [1, 0.75]]), h = d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 11, q));
+    d.px(d.skin, h.x + 1, h.y); d.armTo('L', 5, 11);
+    if (k > 0.15 && k < 0.6) d.glow(() => { d.px('#ffffff', h.x - 2, h.y - 1); d.px('#ffffff', h.x - 3, h.y + 1); }, 0.5);
   },
   punchRapid(d, k, ph) {
-    // 海老大：左右開弓，兩手輪流打出去
+    // 海老大：左右開弓，兩手自然比例輪流打出
     if (ph === 'wind') return POSE39_MOTIONS.fist(d, k, ph);
     const i = Math.floor(k * 4), e = Math.sin(((k * 4) % 1) * Math.PI), right = i % 2 === 0;
-    const a = d.armTo('R', right ? P39.lerp(9, 14, e) : 9, right ? 11 : 13), b = d.armTo('L', right ? 6 : P39.lerp(6, 13, e), right ? 11 : 12);
+    const a = d.armTo('R', right ? P39.lerp(9, 12, e) : 9, right ? 11 : 12), b = d.armTo('L', right ? 5 : P39.lerp(5, 7, e), right ? 11 : 12);
     const f = right ? a : b; d.px(d.skin, f.x + 1, f.y);
     d.glow(() => d.px('#ffffff', f.x - 2, f.y), 0.6 * e);
   },
   bigPunch(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 7, k), 13); d.armTo('L', P39.lerp(2, 11, k), P39.lerp(12, 10, k)); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(7, 15, q), P39.lerp(13, 11, q));
+    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 7, k), 12); d.armTo('L', P39.lerp(2, 7, k), P39.lerp(12, 11, k)); return; }
+    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(7, 12, q), P39.lerp(12, 11, q));
     d.px(d.skin, h.x + 1, h.y, 1, 2); d.px(d.skin, h.x, h.y + 1); d.armTo('L', 2, 11);
     if (k > 0.25) { const s = P39.seg(k, 0.25, 1); d.glow(() => { const r = 1 + s * 5; for (let a = -60; a <= 60; a += 30) { const p = d.at(h.x + 2, h.y, a, r); d.px('#ffe0a0', p.x, p.y); } }, 0.8 * (1 - s)); }
   },
   grabThrow(d, k, ph) {
-    // 阿牛：過肩摔——雙手往前抓住，往上一扛，從頭上甩到身後
-    const x = ph === 'wind' ? P39.lerp(9, 13, k) : P39.kf(k, [[0, 13], [0.4, 11], [1, 11]]), y = ph === 'wind' ? P39.lerp(12, 10, k) : P39.kf(k, [[0, 10], [0.4, 3], [1, 3]]);
-    d.armTo('R', x, y); d.armTo('L', x - 1, y + 2);
+    const rx = ph === 'wind' ? P39.lerp(9, 12, k) : P39.kf(k, [[0, 12], [0.4, 10], [1, 10]]);
+    const ry = ph === 'wind' ? P39.lerp(12, 10, k) : P39.kf(k, [[0, 10], [0.4, 7], [1, 7]]);
+    const lx = ph === 'wind' ? P39.lerp(5, 7, k) : P39.kf(k, [[0, 7], [0.4, 5], [1, 5]]);
+    const ly = ph === 'wind' ? P39.lerp(12, 10, k) : P39.kf(k, [[0, 10], [0.4, 8], [1, 8]]);
+    d.armTo('R', rx, ry); d.armTo('L', lx, ly);
     if (ph === 'act' && k > 0.35) { const s = P39.seg(k, 0.35, 0.9); d.glow(() => { for (let i = 0; i <= 8; i++) { const a = -40 - i * 18; if (i / 8 > s) break; const p = d.at(5.5, 6, a, 8); d.px('#ffe8c0', p.x, p.y); } }, 0.6); }
     if (ph === 'act' && k > 0.8) d.glow(() => { d.px('#e0d0b0', -1, 17); d.px('#e0d0b0', -3, 16); d.px('#e0d0b0', 1, 16); }, 0.8);
   },
   // —— 鈴、琴、鏡 ——
   bell(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 6, k)) : d.armTo('R', 12, 7);
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', 11, 8);
     const sw = ph === 'act' ? Math.round(Math.sin(k * 40)) : 0;
     d.px(d.C.gold, h.x + sw, h.y + 1, 2, 2); d.px('#a07020', h.x + sw, h.y + 3, 2, 1);
     if (ph === 'act') POSE39_MOTIONS._rings(d, h.x + 1, h.y + 2, k, '#ffe8a0');
   },
   bellRing(d, k, ph) {
-    // 鍾晚：舉起銅鐘一搖，鐘聲一圈圈散開
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 5, k)) : d.armTo('R', 11, 5);
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 7, k)) : d.armTo('R', 10, 7);
     const sw = ph === 'act' ? Math.round(Math.sin(k * 30) * 1.2) : 0;
     d.px(d.C.gold, h.x + sw, h.y - 4, 3, 3); d.px('#a07020', h.x + sw, h.y - 1, 3, 1); d.px(d.C.gold, h.x + 1 + sw, h.y - 5);
     if (ph === 'act') POSE39_MOTIONS._rings(d, h.x + 1, h.y - 3, k, '#ffe8a0');
   },
   _rings(d, x, y, k, col) { d.glow(() => { for (let i = 0; i < 2; i++) { const r = 2 + ((k * 2 + i * 0.5) % 1) * 8; for (let a = -75; a <= 75; a += 25) { const p = d.at(x, y, a, r); d.px(col, p.x, p.y); } } }, 0.65); },
   qin(d, k, ph) {
-    // 顧曲：琵琶斜抱在身前，右手撥弦
-    P39I.qin(d, 9, 12);
-    d.armTo('L', 12, 8);
-    const st = ph === 'act' ? Math.round(Math.sin(k * 36) * 1.2) : 0;
-    d.armTo('R', 9, 12 + st);
-    if (ph === 'act') d.glow(() => { for (let i = 0; i < 3; i++) { const s = (k * 2 + i / 3) % 1; d.px('#ffe8a0', 13 + s * 10, 9 - s * 4 + i); } }, 0.85);
+    P39I.qin(d, 7, 12);
+    d.armTo('L', 6, 9);
+    const st = ph === 'act' ? Math.round(Math.sin(k * 36) * 1.1) : 0;
+    d.armTo('R', 8, 12 + st);
+    if (ph === 'act') d.glow(() => { for (let i = 0; i < 3; i++) { const s = (k * 2 + i / 3) % 1; d.px('#ffe8a0', 11 + s * 10, 9 - s * 4 + i); } }, 0.85);
   },
   mirror(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 8, k)) : d.armTo('R', 13, 9);
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', 12, 9);
     d.px('#8a6a3a', h.x, h.y - 2, 3, 3); d.px('#e0ecf8', h.x + 1, h.y - 1);
     if (ph === 'act') d.glow(() => { const l = Math.round(4 + k * 10); d.line('#e0f0ff', h.x + 3, h.y - 1, h.x + 3 + l, h.y - 1 - Math.round(l / 6)); d.line('#e0f0ff', h.x + 3, h.y, h.x + 3 + l, h.y + Math.round(l / 5)); }, 0.55);
   },
   // —— 劍指：燕無歸（另一手負在身後） ——
-  swordfinger(d, k, ph) { POSE39_MOTIONS._finger(d, k, ph, [[0, 12, 6], [0.15, 13, 6], [0.5, 14, 10], [0.75, 13, 7], [1, 14, 9]]); },   // 萬劍歸宗：指尖由上往下一掃，劍雨跟著落下
-  swordpoint(d, k, ph) { POSE39_MOTIONS._finger(d, k, ph, [[0, 12, 6], [0.15, 14, 9], [0.72, 14, 9], [0.85, 15, 9], [1, 15, 9]]); },   // 無名一劍：指定一點，最後往前一送
+  swordfinger(d, k, ph) { POSE39_MOTIONS._finger(d, k, ph, [[0, 10, 8], [0.15, 11, 8], [0.5, 12, 10], [0.75, 11, 8], [1, 12, 9]]); },
+  swordpoint(d, k, ph) { POSE39_MOTIONS._finger(d, k, ph, [[0, 10, 8], [0.15, 12, 9], [0.72, 12, 9], [0.85, 12, 10], [1, 12, 10]]); },
   _finger(d, k, ph, keys) {
     let h, dir;
-    if (ph === 'wind') { const q = P39.ease(k); h = d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 6, q)); dir = -90; }   // 劍指豎起，舉在頭的右邊
+    if (ph === 'wind') { const q = P39.ease(k); h = d.armTo('R', P39.lerp(9, 10, q), P39.lerp(12, 8, q)); dir = -90; }
     else {
-      const p = P39.kp(k, keys), tr = k > 0.15 && k < 0.7 ? Math.round(Math.sin(k * 40) * 0.6) : 0;
+      const p = P39.kp(k, keys), tr = k > 0.15 && k < 0.7 ? Math.round(Math.sin(k * 36) * 0.6) : 0;
       h = d.armTo('R', p.x, p.y + tr);
-      dir = Math.atan2(h.y - 11, h.x - 8) * 180 / Math.PI;
+      dir = Math.atan2(h.y - 11, Math.max(1, h.x - 8)) * 180 / Math.PI;
     }
     const f1 = d.at(h.x, h.y, dir, 1), tip = d.at(h.x, h.y, dir, 2), dk = PX.shade(d.skin, -0.45);
     const side = d.at(0, 0, dir + 90, 1);
-    d.px(dk, f1.x + side.x, f1.y + side.y); d.px(dk, tip.x + side.x, tip.y + side.y);   // 手指的描邊
-    d.px(d.skin, f1.x, f1.y); d.px(d.skin, tip.x, tip.y);   // 併攏的兩指
+    d.px(dk, f1.x + side.x, f1.y + side.y); d.px(dk, tip.x + side.x, tip.y + side.y);
+    d.px(d.skin, f1.x, f1.y); d.px(d.skin, tip.x, tip.y);
     const pulse = 0.5 + 0.5 * Math.sin((ph === 'wind' ? k : k * 3) * Math.PI * 2);
     d.glow(() => { const e = d.at(tip.x, tip.y, dir, 1); d.px('#dff4ff', e.x, e.y); d.px('#9fd8ff', e.x - 1, e.y); d.px('#9fd8ff', e.x + 1, e.y); d.px('#9fd8ff', e.x, e.y - 1); d.px('#9fd8ff', e.x, e.y + 1); }, ph === 'wind' ? 0.25 + 0.6 * k : 0.55 + 0.45 * pulse);
-    if (ph === 'act' && k > 0.08 && k < 0.95) d.glow(() => d.ray('#9fd8ff', tip.x, tip.y, dir, 2, 10), 0.25 + 0.15 * pulse);   // 指尖牽著的一縷劍氣
+    if (ph === 'act' && k > 0.08 && k < 0.95) d.glow(() => d.ray('#9fd8ff', tip.x, tip.y, dir, 2, 10), 0.25 + 0.15 * pulse);
   },
   // —— 蘇嵐：劍招連轉 ——
   swordDance(d, k, ph) {
     d.armTo('L', 6, 11); d.px(d.skin, 6, 10);
-    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 11, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))); P39I.blade(d, h, -90, 7); return; }
-    POSE39_MOTIONS._swing(d, k, ph, { len: 7, trail: '#c8f0e0', keys: [[0, 11, 5], [0.2, 13, 10], [0.4, 11, 6], [0.6, 13, 12], [0.8, 12, 7], [1, 13, 10]], ang: [[0, -90], [0.2, 0], [0.4, -70], [0.6, 30], [0.8, -50], [1, 0]],
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 8, P39.ease(k))); P39I.blade(d, h, -90, 7); return; }
+    POSE39_MOTIONS._swing(d, k, ph, { len: 7, trail: '#c8f0e0', keys: [[0, 10, 7], [0.2, 12, 10], [0.4, 10, 8], [0.6, 12, 12], [0.8, 11, 8], [1, 12, 10]], ang: [[0, -90], [0.2, 0], [0.4, -70], [0.6, 30], [0.8, -50], [1, 0]],
       draw: (h, a) => P39I.blade(d, h, a, 7) });
   },
   dance(d, k, ph) {
-    // 紅綃：劍器舞——兩手輪流揚起，彩帶跟著飄
     const s = ph === 'wind' ? P39.ease(k) * 0.25 : k * 2, a = (Math.sin(s * Math.PI * 2) + 1) / 2;
-    const R = d.armTo('R', P39.lerp(13, 11, a), P39.lerp(11, 4, a)), L = d.armTo('L', P39.lerp(-1, -2, 1 - a), P39.lerp(4, 11, a));
+    const R = d.armTo('R', P39.lerp(12, 10, a), P39.lerp(11, 8, a)), L = d.armTo('L', P39.lerp(1, -1, 1 - a), P39.lerp(8, 11, a));
     d.glow(() => { for (let i = 1; i <= 5; i++) { d.px(d.accent, R.x + i, R.y + Math.round(Math.sin(s * 9 + i) * 1.5)); d.px(d.acc, L.x - i, L.y + Math.round(Math.cos(s * 9 + i) * 1.5)); } }, 0.9);
   },
   ribbon(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 5, k)) : d.armTo('R', P39.kf(k, [[0, 11], [0.45, 13], [1, 13]]), P39.kf(k, [[0, 5], [0.45, 10], [1, 11]]));
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', P39.kf(k, [[0, 10], [0.45, 12], [1, 11]]), P39.kf(k, [[0, 8], [0.45, 10], [1, 11]]));
     d.glow(() => { for (let i = 1; i <= 7; i++) d.px(d.accent, h.x + i, h.y + Math.round(Math.sin(k * 12 + i * 0.9) * 2)); }, 0.9);
   },
   scimitarSpin(d, k, ph) {
-    // 艾山：兩手各一把彎刀往兩邊張開，原地旋轉（身體翻面由 v32 的 spin 負責）
     if (ph === 'wind') return POSE39_MOTIONS.scimitar(d, k, ph);
-    const R = d.armTo('R', 13, 10), L = d.armTo('L', -2, 10);
+    const R = d.armTo('R', 12, 10), L = d.armTo('L', -1, 10);
     P39I.blade(d, R, 0, 4, true); P39I.blade(d, L, 180, 4, true);
     d.glow(() => { for (let a = 0; a < 360; a += 30) { const p = d.at(5.5, 11, a + k * 720, 10); d.px('#ffffff', p.x, p.y * 0.4 + 6.6); } }, 0.35);
   },
   gavel(d, k, ph) {
-    // 柳如煙：驚堂木舉高，往下一拍
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 11, P39.ease(k)), P39.lerp(12, 5, P39.ease(k))) : d.armTo('R', P39.kf(k, [[0, 11], [0.2, 12], [1, 12]]), P39.kf(k, [[0, 5], [0.2, 13], [1, 13]]));
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))) : d.armTo('R', P39.kf(k, [[0, 10], [0.2, 11], [1, 11]]), P39.kf(k, [[0, 7], [0.2, 13], [1, 13]]));
     d.px(d.C.woodD, h.x - 1, h.y - 1, 3, 2);
     if (ph === 'act' && k > 0.18) { const s = P39.seg(k, 0.18, 1); d.glow(() => { const r = 2 + s * 4; for (const a of [-160, -120, -60, -20]) { const p = d.at(h.x, h.y, a, r); d.px('#fff0c0', p.x, p.y); } }, 0.9 * (1 - s)); }
   },
   brush(d, k, ph) {
-    // 白墨：提筆在空中寫字，墨點跟著筆畫
     d.armTo('L', 1, 12);
     const pen = (h) => { d.line(d.C.wood, h.x, h.y, h.x + 1, h.y - 2); d.px(d.C.ink, h.x + 1, h.y - 3); };
-    if (ph === 'wind') { pen(d.armTo('R', P39.lerp(9, 11, k), P39.lerp(12, 8, k))); return; }
-    const P = (q) => P39.kp(q, [[0, 11, 8], [0.25, 14, 9], [0.5, 12, 11], [0.75, 15, 12], [1, 13, 13]]);
+    if (ph === 'wind') { pen(d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k))); return; }
+    const P = (q) => P39.kp(q, [[0, 10, 8], [0.25, 12, 9], [0.5, 10, 11], [0.75, 12, 12], [1, 11, 13]]);
     const p = P(k); pen(d.armTo('R', p.x, p.y));
     for (let q = 0; q < k; q += 0.06) { const o = P(q); d.px(d.C.ink, o.x + 2, o.y - 3); }
   },
   groundPalm(d, k, ph) {
-    // 青苗：雙手往前下按，地上冒出藤蔓
-    const x = ph === 'wind' ? P39.lerp(9, 11, k) : 13, y = ph === 'wind' ? P39.lerp(12, 11, k) : 14;
-    d.armTo('R', x, y); d.armTo('L', x - 3, y);
-    if (ph === 'act') for (let i = 0; i < 3; i++) { const hgt = Math.round(P39.seg(k, i * 0.15, 0.6 + i * 0.1) * 3); for (let j = 0; j < hgt; j++) d.px(j === hgt - 1 ? '#a0e070' : '#4a9a3a', 15 + i * 3, 17 - j); }
+    const rx = ph === 'wind' ? P39.lerp(9, 10, k) : 11, ry = ph === 'wind' ? P39.lerp(12, 11, k) : 13;
+    const lx = ph === 'wind' ? P39.lerp(4, 5, k) : 6;
+    d.armTo('R', rx, ry); d.armTo('L', lx, ry);
+    if (ph === 'act') for (let i = 0; i < 3; i++) { const hgt = Math.round(P39.seg(k, i * 0.15, 0.6 + i * 0.1) * 3); for (let j = 0; j < hgt; j++) d.px(j === hgt - 1 ? '#a0e070' : '#4a9a3a', 14 + i * 3, 17 - j); }
   },
   palm(d, k, ph) {
-    // 雙掌推出（術法的預設）
     if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); P39I.orb(d, 6, 11, k > 0.5 ? 1 : 0, '#c8e0ff'); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 13, q), P39.lerp(12, 10, q));
-    d.armTo('L', P39.lerp(4, 12, q), 12);
+    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 12, q), P39.lerp(12, 10, q));
+    d.armTo('L', P39.lerp(4, 7, q), 12);
     d.glow(() => d.px('#c8e0ff', h.x + 1, h.y, 1, 3), 0.75 * (1 - P39.seg(k, 0.6, 1)));
   },
   redPalm(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 9, 13); d.armTo('L', 2, 11); d.glow(() => d.px('#ff4040', 9, 12, 2, 2), 0.5 * k); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(9, 14, q), P39.lerp(13, 11, q));
+    if (ph === 'wind') { d.armTo('R', 9, 12); d.armTo('L', 2, 11); d.glow(() => d.px('#ff4040', 9, 12, 2, 2), 0.5 * k); return; }
+    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 11, q));
     d.armTo('L', 1, 11);
     d.px('#c02020', h.x, h.y - 1, 2, 3); d.glow(() => d.px('#ff5050', h.x - 1, h.y - 2, 4, 5), 0.55 * (1 - P39.seg(k, 0.5, 1)));
   },
   splash(d, k, ph) {
     d.armTo('L', 1, 12);
-    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 14, k)); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.4, 13], [1, 13]]), P39.kf(k, [[0, 14], [0.4, 6], [1, 7]]));
+    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 13, k)); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.4, 12], [1, 11]]), P39.kf(k, [[0, 13], [0.4, 8], [1, 9]]));
     if (k > 0.25) { const s = P39.seg(k, 0.25, 1); for (let i = 0; i < 4; i++) d.px(i % 2 ? '#c02030' : '#e04050', h.x + 2 + s * (6 + i * 3), h.y - 3 + i * 2 + s * s * 4); }
   },
   steamPush(d, k, ph) {
     if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); d.glow(() => d.px('#d0d8e0', 6, 10 - Math.round(k * 3)), 0.5); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 13, q), P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(4, 12, q), 12);
+    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 12, q), P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(4, 7, q), 12);
     d.glow(() => { for (let i = 0; i < 4; i++) { const s = (k * 1.5 + i * 0.25) % 1; d.px('#d8e0e8', h.x + 2 + s * 10, h.y - 1 + i - s * 3, 2, 2); } }, 0.5);
   },
   wok(d, k, ph) {
-    // 炒鍋往上一拋，鍋裡竄火
     const toss = ph === 'act' ? Math.abs(Math.sin(k * Math.PI * 2)) : 0;
-    const h = d.armTo('R', 12, 12 - Math.round(toss * 2)); d.armTo('L', 1, 12);
+    const h = d.armTo('R', 11, 12 - Math.round(toss * 2)); d.armTo('L', 1, 12);
     d.px('#3a3a42', h.x, h.y - 1, 4, 1); d.px('#3a3a42', h.x + 1, h.y, 2, 1);
     if (ph === 'act') d.glow(() => { d.px(Math.floor(k * 20) % 2 ? '#ffb040' : '#ff6020', h.x + 1, h.y - 2 - Math.round(toss * 2), 2, 1); d.px('#ffe080', h.x + 2, h.y - 3 - Math.round(toss * 3)); }, 0.9);
   },
   // —— 護體、助陣 ——
   brace(d, k, ph) {
-    // 雙臂交叉擋在胸前；出手時全身一圈光
     const q = ph === 'wind' ? P39.ease(k) : 1;
-    d.armTo('R', P39.lerp(9, 4, q), P39.lerp(12, 13, q)); d.armTo('L', P39.lerp(2, 7, q), P39.lerp(12, 13, q));
+    d.armTo('R', P39.lerp(9, 5, q), P39.lerp(12, 12, q)); d.armTo('L', P39.lerp(2, 6, q), P39.lerp(12, 12, q));
     if (ph === 'act') { const a = 0.55 + 0.35 * Math.sin(k * 20); d.glow(() => { d.px('#ffe070', -1, 3, 1, 14); d.px('#ffe070', 12, 3, 1, 14); d.px('#ffe070', 0, 1, 12, 1); }, a); }
   },
   braceShoulder(d, k, ph) {
-    // 阿牛：鐵肩硬扛——雙拳收在胸前，肩膀往前頂
     const q = ph === 'wind' ? P39.ease(k) : 1;
-    d.armTo('R', P39.lerp(9, 10, q), P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(2, 7, q), P39.lerp(12, 11, q));
+    d.armTo('R', P39.lerp(9, 10, q), P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(2, 6, q), P39.lerp(12, 11, q));
     if (ph === 'act') d.glow(() => { d.px('#d8c8a0', 11, 8, 1, 5); d.px('#d8c8a0', 12, 9, 1, 3); }, 0.6);
   },
   rally(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = d.armTo('R', ph === 'wind' ? P39.lerp(9, 11, P39.ease(k)) : 11, ph === 'wind' ? P39.lerp(12, 4, P39.ease(k)) : 3);
-    if (ph === 'act') P39I.sparks(d, h.x, h.y - 1, k, '#fff0a0', 3, 3);
+    const h = d.armTo('R', ph === 'wind' ? P39.lerp(9, 10, P39.ease(k)) : 10, ph === 'wind' ? P39.lerp(12, 7, P39.ease(k)) : 7);
+    if (ph === 'act') P39I.sparks(d, h.x, h.y - 2, k, '#fff0a0', 3, 3);
   },
   waveArms(d, k, ph) {
-    // 雙臂往外張開往上揚（潮聲、翻江倒海）
     const q = ph === 'wind' ? P39.ease(k) * 0.5 : 0.5 + 0.5 * Math.abs(Math.sin(k * Math.PI * 1.5));
-    const R = d.armTo('R', P39.lerp(10, 14, q), P39.lerp(13, 7, q)), L = d.armTo('L', P39.lerp(1, -3, q), P39.lerp(13, 7, q));
+    const R = d.armTo('R', P39.lerp(10, 12, q), P39.lerp(12, 9, q)), L = d.armTo('L', P39.lerp(1, -1, q), P39.lerp(12, 9, q));
     if (ph === 'act') d.glow(() => { d.px('#a8dcff', R.x + 1, R.y - 1); d.px('#a8dcff', L.x - 1, L.y - 1); }, 0.8);
     if (ph === 'act') d.glow(() => { for (let i = 0; i < 7; i++) { const x = -3 + i * 3 + Math.round(k * 6) % 3; d.px('#80c8ff', x, 16 - Math.round(Math.abs(Math.sin(k * 8 + i)) * 2)); } }, 0.75);
   },
   prayer(d, k, ph) {
-    // 雙手合十，頭上一圈光
     const q = ph === 'wind' ? P39.ease(k) : 1;
     d.armTo('R', P39.lerp(9, 6, q), P39.lerp(12, 11, q)); d.armTo('L', P39.lerp(2, 5, q), P39.lerp(12, 11, q));
     d.px(d.skin, 5, 10, 2, 1);
     if (ph === 'act') d.glow(() => { for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; d.px('#fff4c0', 5.5 + Math.cos(r + k * 3) * 4, 0 + Math.sin(r + k * 3) * 1); } }, 0.6);
   },
   offer(d, k, ph) {
-    // 回復的預設：雙手捧著一團綠光往前送
-    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(9, 12, q), y = P39.lerp(12, 10, q);
-    d.armTo('R', x + 1, y); d.armTo('L', x - 2, y + 1);
+    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(8, 10, q), y = P39.lerp(12, 10, q);
+    d.armTo('R', x + 2, y); d.armTo('L', x - 3, y + 1);
     P39I.orb(d, x, y - 1, 1, '#a8f0b0');
     if (ph === 'act') P39I.sparks(d, x, y - 2, k, '#d0ffd8', 3, 4);
   },
   bowl(d, k, ph) {
-    // 捧著一碗熱湯往前遞
-    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(10, 12, q), y = P39.lerp(12, 10, q);
-    d.armTo('R', x + 2, y); d.armTo('L', x - 1, y + 1);
+    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(8, 10, q), y = P39.lerp(12, 10, q);
+    d.armTo('R', x + 2, y); d.armTo('L', x - 3, y + 1);
     P39I.bowl(d, x, y - 1, null, ph === 'act' ? k : 0);
   },
   bowlSweet(d, k, ph) {
-    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(10, 12, q), y = P39.lerp(12, 10, q);
-    d.armTo('R', x + 2, y); d.armTo('L', x - 1, y + 1);
+    const q = ph === 'wind' ? P39.ease(k) : 1, x = P39.lerp(8, 10, q), y = P39.lerp(12, 10, q);
+    d.armTo('R', x + 2, y); d.armTo('L', x - 3, y + 1);
     P39I.bowl(d, x, y - 1, '#f8c8d8', ph === 'act' ? k : 0);
   },
   cup(d, k, ph) {
-    // 孫婆婆：端一杯薑母茶往前遞
-    const q = ph === 'wind' ? P39.ease(k) : 1, h = d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 10, q));
-    d.armTo('L', P39.lerp(2, 9, q), 12);
+    const q = ph === 'wind' ? P39.ease(k) : 1, h = d.armTo('R', P39.lerp(9, 11, q), P39.lerp(12, 10, q));
+    d.armTo('L', P39.lerp(2, 6, q), 12);
     d.px('#e8e0d0', h.x, h.y - 2, 2, 2); d.px('#c88a40', h.x, h.y - 2, 2, 1);
     if (ph === 'act') d.glow(() => { const s = k * 6; d.px(d.C.steam, h.x + Math.round(Math.sin(s)), h.y - 3 - Math.floor(s % 2)); }, 0.5);
   },
   drink(d, k, ph) {
-    // 拿葫蘆往嘴邊一湊
-    const q = ph === 'wind' ? k : P39.kf(k, [[0, 0], [0.3, 1], [0.8, 1], [1, 0]]);
-    const h = d.armTo('R', P39.lerp(9, 9, q), P39.lerp(12, 9, q)); d.armTo('L', 2, 12);
-    d.px('#c87a30', h.x - 1, h.y - 2, 2, 2); d.px('#e8a050', h.x - 1, h.y - 3);
+    // 拿葫蘆平滑舉到嘴邊啜飲
+    const q = ph === 'wind' ? P39.ease(k) : P39.kf(k, [[0, 0], [0.28, 1], [0.78, 1], [1, 0]]);
+    const h = d.armTo('R', P39.lerp(9, 8, q), P39.lerp(12, 9, q)); d.armTo('L', 2, 12);
+    d.px('#c87a30', h.x - 1, h.y - 2, 2, 2); d.px('#e8a050', h.x - 1 - (q > 0.7 ? 1 : 0), h.y - 3);
   },
   eat(d, k, ph) {
-    const q = ph === 'wind' ? k : P39.kf(k, [[0, 0], [0.3, 1], [0.6, 0.6], [0.8, 1], [1, 0]]);
-    const h = d.armTo('R', 9, P39.lerp(12, 9, q)); d.armTo('L', 2, 12);
+    const q = ph === 'wind' ? P39.ease(k) : P39.kf(k, [[0, 0], [0.28, 1], [0.55, 0.5], [0.78, 1], [1, 0]]);
+    const h = d.armTo('R', P39.lerp(9, 8, q), P39.lerp(12, 9, q)); d.armTo('L', 2, 12);
     d.px('#f0e0b0', h.x - 1, h.y - 1, 2, 1);
   },
 };

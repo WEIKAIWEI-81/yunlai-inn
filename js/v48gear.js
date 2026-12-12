@@ -41,7 +41,8 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
   HP48.max = function (id) { return HP48.body(id) + HP48.gear(id) + HP48.pill(id); };
   HP48.tip = function (id) {
     const g = HP48.gear(id), p = HP48.pill(id);
-    return `戰鬥體力：戰鬥裡挨打扣的是這一條。本身 ${HP48.body(id)}${g ? `・裝備 +${g}` : ''}${p ? `・丹藥 +${p}` : ''}。體力不到六成時出門，戰鬥體力會跟著變少`;
+    const add = `${g ? `・裝備 +${g}` : ''}${p ? `・丹藥 +${p}` : ''}`;
+    return add ? `生命 ${HP48.max(id)}（本身 ${HP48.body(id)}${add}）` : `生命 ${HP48.max(id)}`;
   };
 
   // —— 裝備說明多一段「戰鬥體力 +N」 ——
@@ -50,7 +51,7 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
     const s0 = obj.statText;
     obj.statText = function (d) {
       const out = s0.apply(this, arguments);
-      return d && d.hp && !d.sig ? [out, `戰鬥體力 +${d.hp}`].filter(Boolean).join('・') : out;
+      return d && d.hp && !d.sig ? [out, `生命 +${d.hp}`].filter(Boolean).join('・') : out;
     };
   };
   wrap(typeof Armory !== 'undefined' ? Armory : null);
@@ -59,9 +60,9 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
 
   // —— 丹藥 ——
   if (typeof POTIONS !== 'undefined') Object.assign(POTIONS, {
-    zhuanggu: { name: '壯骨丸', tier: 2, hpUp: 4,  desc: `一位夥伴的戰鬥體力上限永久 +4（每人合計最多 +${HP_PILL48_MAX}）` },
-    peiyuan:  { name: '培元丹', tier: 3, hpUp: 8,  desc: `一位夥伴的戰鬥體力上限永久 +8（每人合計最多 +${HP_PILL48_MAX}）` },
-    xisui:    { name: '洗髓丹', tier: 4, hpUp: 15, desc: `一位夥伴的戰鬥體力上限永久 +15（每人合計最多 +${HP_PILL48_MAX}）` },
+    zhuanggu: { name: '壯骨丸', tier: 2, hpUp: 4,  desc: `一位夥伴的生命上限永久 +4（每人合計最多 +${HP_PILL48_MAX}）` },
+    peiyuan:  { name: '培元丹', tier: 3, hpUp: 8,  desc: `一位夥伴的生命上限永久 +8（每人合計最多 +${HP_PILL48_MAX}）` },
+    xisui:    { name: '洗髓丹', tier: 4, hpUp: 15, desc: `一位夥伴的生命上限永久 +15（每人合計最多 +${HP_PILL48_MAX}）` },
   });
   if (typeof BREWS !== 'undefined' && !BREWS.some(f => f.id === 'zhuanggu')) BREWS.push(
     { id: 'zhuanggu', ing: { shouwu: 1, huangqi: 1 },             say: '吃了筋骨結實，比以前耐打' },
@@ -88,13 +89,12 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
       const rows = HP_PILLS48.map(k => {
         const p = POTIONS[k], n = Pill48.have(k), add = Math.min(p.hpUp, Pill48.room(id));
         const ic = typeof UI.potionIcon === 'function' ? UI.potionIcon(k) : '';
-        return `<div class="shop-item potion-item pill48-row ${n ? '' : 'none'}">${ic}<div><b>${p.name}</b>${typeof Tier !== 'undefined' && Tier.potionBadge ? Tier.potionBadge(k) : ''}<small>戰鬥體力上限 +${p.hpUp}・持有 ${n}</small></div>
+        return `<div class="shop-item potion-item pill48-row ${n ? '' : 'none'}">${ic}<div><b>${p.name}</b>${typeof Tier !== 'undefined' && Tier.badge ? Tier.badge(Tier.potion(k)) : ''}<small>生命上限 +${p.hpUp}・持有 ${n}</small></div>
           <button class="btn sm" data-act="pill48use" data-id="${id}" data-k="${k}" ${n > 0 && !full ? '' : 'disabled'}>${full ? '已滿' : add < p.hpUp ? `服用（+${add}）` : '服用'}</button></div>`;
       }).join('');
       const html = `<h2><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""> ${U.esc(State.name(id))}・服用丹藥</h2>
-        <p class="pill48-now">戰鬥體力上限 <b>${HP48.max(id)}</b>　丹藥已加 <b>${used}</b> / ${HP_PILL48_MAX}</p>
-        <div class="shop-list pill48-list">${rows}</div>
-        <p class="hint">丹藥在「製作」頁用藥材配，頭目第一次倒下時也會留下一顆。</p>`;
+        <p class="pill48-now">生命上限 <b>${HP48.max(id)}</b>　丹藥已加 <b>${used}</b> / ${HP_PILL48_MAX}</p>
+        <div class="shop-list pill48-list">${rows}</div>`;
       UI.modal(html, [{ text: '關閉' }]);
     },
   };
@@ -122,9 +122,9 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
       if (a === 'pill48use') {
         const add = Pill48.use(ds.id, ds.k);
         if (add > 0) {
-          if (UI.toast) UI.toast(`${State.name(ds.id)}服下「${POTIONS[ds.k].name}」，戰鬥體力上限 +${add}`);
-          if (typeof Game !== 'undefined' && Game.save) try { Game.save(); } catch (e) { }
-          try { if (UI.render) UI.render(); } catch (e) { }
+          if (UI.toast) UI.toast(`${State.name(ds.id)}服下「${POTIONS[ds.k].name}」，生命上限 +${add}`);
+          try { State.saveNow(); } catch (e) { console.error(e); }
+          try { UI.refreshView(); } catch (e) { console.error(e); }
         }
         Pill48.modal(ds.id);
         return;
@@ -153,7 +153,7 @@ const STA_POTS48 = ['xingjun', 'jianbu', 'shenxing'];
     { id: 'shenxing', ing: { tianma: 1, shouwu: 1, bohe: 1 },    say: '吃了走一整夜山路也不喘' },
   );
   if (typeof STAT39 !== 'undefined') {
-    if (STAT39.heal) STAT39.heal.name = '戰鬥體力';
+    if (STAT39.heal) STAT39.heal.name = '生命';
     STAT39.sta = { name: '體力', pal: { n: '#58c05a', k: '#1c3a1c' }, rows: (STAT39.move || STAT39.heal).rows };
   }
   if (typeof Bag39 === 'undefined') return;

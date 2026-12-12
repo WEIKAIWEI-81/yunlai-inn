@@ -1,0 +1,33 @@
+/* v56：屬性 */
+.el56 { display: inline-block; font-style: normal; font-weight: bold; font-size: 11px; line-height: 13px; min-width: 13px; text-align: center; padding: 0 2px; margin-left: 4px; border: 1px solid rgba(20, 12, 8, .75); color: #1a1410; vertical-align: 2px; text-shadow: none; }
+.el56.el-jin { background: #e8c838; }
+.el56.el-mu { background: #58b048; }
+.el56.el-shui { background: #4a90e0; color: #fff; }
+.el56.el-huo { background: #e85030; color: #fff; }
+.el56.el-tu { background: #b08040; color: #fff; }
+.el56.el-xian { background: #bfeef4; }
+.el56.el-mo { background: #9050c0; color: #fff; }
+.el56.el-wu { background: #a8a8a8; }
+.el56.big { font-size: 13px; line-height: 16px; min-width: 16px; margin: 0 6px 0 0; }
+.ex-add .el56 { font-size: 10px; line-height: 12px; min-width: 12px; margin-left: 2px; vertical-align: 0; }
+/* 頭目卡：弱／抗 */
+.rs56-row { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 3px 0 2px; font-size: 11px; color: #e8d8c0; }
+.rs56-g { display: inline-flex; align-items: center; gap: 1px; }
+.rs56-g.up { font-size: inherit; }   /* 共用的 .up 會把字縮成 10px */
+.rs56-g em { font-style: normal; margin-right: 1px; }
+.rs56-g.up em { color: #ffb070; }
+.rs56-g.dn em { color: #a8c0e8; }
+.rs56-g.zero em { color: #c8c8d8; }
+.rs56-g .el56 { margin-left: 2px; }
+/* 圖鑑 */
+.rs56-bx { align-items: center; flex-wrap: wrap; }
+.rs56-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 8px; }
+.rs56 { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
+.rs56 .el56 { margin-left: 0; }
+.rs56 b { font-weight: normal; min-width: 24px; }
+.rs56.up b { color: #c0401c; font-weight: bold; }
+.rs56.dn b { color: #3a64a8; }
+.rs56.zero b { color: #808080; text-decoration: line-through; }
+
+/* 服丹視窗：悟道丹 */
+.exp56-h { margin: 12px 0 4px; font-size: 14px; color: #6a4a2a; border-top: 1px dashed #d8c8a8; padding-top: 8px; }

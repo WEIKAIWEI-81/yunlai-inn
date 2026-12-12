@@ -2,6 +2,13 @@
 //  v32：每個人的待機動作、戰鬥動作，晚上在大堂的位置與小動作（資料在 v32life.js 的 LIFE）
 //  v33：晚上的小動作改成「招牌動作」——身體會動（踏步、轉身、彎腰、點頭、閉眼），手上拿著道具
 // ============================================================
+// v55：手臂固定長度。從肩膀到手最多 ARM_MAX 格（Ｑ版 12×18 角色手短，4 格為自然伸展上限）
+const ARM_MAX = 4;
+function armReach(side, a, b) {
+  const sx = side === 'L' ? -4 : 3, sy = -7, dx = a - sx, dy = b - sy, L = Math.hypot(dx, dy);
+  if (L <= ARM_MAX) return [Math.round(a), Math.round(b)];
+  return [Math.round(sx + dx / L * ARM_MAX), Math.round(sy + dy / L * ARM_MAX)];
+}
 // 晚上大堂的位置（場景座標，腳底那一點）
 const NIGHT_SPOTS = {
   kitchen: [{ x: 270, y: 88 }, { x: 290, y: 122 }, { x: 270, y: 152 }, { x: 296, y: 154 }],
@@ -98,13 +105,16 @@ const NightPlace = {
 // ============================================================
 const ACT32 = (() => {
   const R = Math.round, PI = Math.PI;
-  // 關鍵影格：keys = [[k, {...}], ...]，數字內插，其他取前一格
+  const ease = (u) => u * u * (3 - 2 * u);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  // 關鍵影格：keys = [[k, {...}], ...]，數字以 smoothstep 緩動內插，動作更流暢
   const kf = (keys, k) => {
     let i = 0;
     while (i < keys.length - 1 && keys[i + 1][0] <= k) i++;
     const A = keys[i][1], nx = keys[i + 1];
     if (!nx) return Object.assign({}, A);
-    const u = (k - keys[i][0]) / (nx[0] - keys[i][0]), B = nx[1], o = {};
+    const raw = (k - keys[i][0]) / Math.max(1e-5, nx[0] - keys[i][0]);
+    const u = ease(Math.max(0, Math.min(1, raw))), B = nx[1], o = {};
     for (const key in A) o[key] = typeof A[key] === 'number' && typeof B[key] === 'number' ? A[key] + (B[key] - A[key]) * u : A[key];
     return o;
   };
@@ -123,47 +133,51 @@ const ACT32 = (() => {
       P: 3.2,
       keys: [
         [0.00, { x: 0, lx: 0, st: 0, ra: 4, rb: -6, ang: 95, la: -4, lb: -6, flip: false }],
-        [0.10, { x: 0, lx: 0, st: 0, ra: 4, rb: -12, ang: -100, la: -5, lb: -8, flip: false }],
-        [0.19, { x: 1, lx: 1, st: 1, ra: 7, rb: -8, ang: 50, la: -6, lb: -10, flip: false }],
-        [0.26, { x: 2, lx: 1, st: 1, ra: 8, rb: -8, ang: 0, la: -6, lb: -10, flip: false }],
-        [0.40, { x: 2, lx: 1, st: 1, ra: 8, rb: -8, ang: 0, la: -6, lb: -10, flip: false }],
+        [0.10, { x: 0, lx: 0, st: 0, ra: 4, rb: -10, ang: -100, la: -5, lb: -8, flip: false }],
+        [0.19, { x: 1, lx: 1, st: 1, ra: 6, rb: -8, ang: 50, la: -6, lb: -9, flip: false }],
+        [0.26, { x: 2, lx: 1, st: 1, ra: 7, rb: -8, ang: 0, la: -6, lb: -9, flip: false }],
+        [0.40, { x: 2, lx: 1, st: 1, ra: 7, rb: -8, ang: 0, la: -6, lb: -9, flip: false }],
         [0.46, { x: 0, lx: 0, st: 0, ra: 4, rb: -10, ang: -80, la: -4, lb: -7, flip: true }],
-        [0.56, { x: -1, lx: 1, st: 1, ra: 7, rb: -11, ang: -40, la: -6, lb: -6, flip: true }],
-        [0.64, { x: -2, lx: 1, st: 1, ra: 8, rb: -9, ang: -8, la: -6, lb: -6, flip: true }],
-        [0.76, { x: -2, lx: 1, st: 1, ra: 8, rb: -9, ang: -8, la: -6, lb: -6, flip: true }],
+        [0.56, { x: -1, lx: 1, st: 1, ra: 6, rb: -10, ang: -40, la: -6, lb: -6, flip: true }],
+        [0.64, { x: -2, lx: 1, st: 1, ra: 7, rb: -8, ang: -8, la: -6, lb: -6, flip: true }],
+        [0.76, { x: -2, lx: 1, st: 1, ra: 7, rb: -8, ang: -8, la: -6, lb: -6, flip: true }],
         [0.86, { x: 0, lx: 0, st: 0, ra: 4, rb: -6, ang: 95, la: -4, lb: -6, flip: false }],
         [1.00, { x: 0, lx: 0, st: 0, ra: 4, rb: -6, ang: 95, la: -4, lb: -6, flip: false }],
       ],
       body(k) { const o = kf(this.keys, k); o.hide = 'LR'; return o; },
       front(d) {
         const p = d.p;
-        // 劍光殘影
+        d.arm('L', p.la, p.lb);
+        const [ra, rb] = d.arm('R', p.ra, p.rb);
+        // 劍光殘影（對齊實際手部座標）
         for (const [dk, al] of [[0.03, 0.25], [0.015, 0.5]]) {
           const q = kf(this.keys, (d.k - dk + 1) % 1);
           if (!!q.flip !== !!p.flip || Math.abs(q.ang - p.ang) < 10) continue;
-          d.al(al); d.ray('#bfe4ff', p.ra, p.rb, q.ang, 2, 8);
+          d.al(al); d.ray('#bfe4ff', ra, rb, q.ang, 2, 8);
         }
         d.al(1);
-        d.arm('L', p.la, p.lb);
-        d.ray('#5a3a20', p.ra, p.rb, p.ang + 180, 1, 1);
-        d.ray('#e8c050', p.ra, p.rb, p.ang, 1, 1);
-        d.ray('#e4ecf4', p.ra, p.rb, p.ang, 2, 7);
-        d.ray('#ffffff', p.ra, p.rb, p.ang, 8, 8);
-        d.arm('R', p.ra, p.rb);
+        d.ray('#5a3a20', ra, rb, p.ang + 180, 1, 1);
+        d.ray('#e8c050', ra, rb, p.ang, 1, 1);
+        d.ray('#e4ecf4', ra, rb, p.ang, 2, 7);
+        d.ray('#ffffff', ra, rb, p.ang, 8, 8);
+        d.u(d.skin, ra, rb);
       },
     },
 
-    // —— 阿蓮：翻鍋。手腕一抖，菜在空中翻個身落回鍋裡 ——
+    // —— 阿蓮：翻鍋。手腕平滑一抖，菜在空中翻個身落回鍋裡 ——
     wok: {
       P: 1.5,
-      body(k) { return { hide: 'R', lx: k > 0.14 && k < 0.3 ? 1 : 0, ly: k > 0.66 && k < 0.76 ? 1 : 0 }; },
+      body(k) { return { hide: 'R', lx: k > 0.14 && k < 0.3 ? 1 : 0, ly: k > 0.66 && k < 0.78 ? 1 : 0 }; },
       front(d) {
-        const k = d.k, up = k > 0.14 && k < 0.3, dip = k > 0.66 && k < 0.76;
-        const ha = up ? 5 : 4, hb = up ? -9 : dip ? -7 : -8, W = '#2a2a32', Wl = '#c0c0cc';
-        d.arm('R', ha, hb);
+        const k = d.k;
+        const lift = k > 0.08 && k < 0.34 ? wave(seg(k, 0.08, 0.34)) : 0;
+        const dip = k > 0.64 && k < 0.80 ? wave(seg(k, 0.64, 0.80)) : 0;
+        const up = lift > 0.55;
+        const [ha, hb] = d.arm('R', R(4 + lift * 1.2), R(-8 - lift * 1.4 + dip * 1.1));
+        const W = '#2a2a32', Wl = '#c0c0cc';
         d.u('#6a4a2a', ha + 1, hb);                                   // 鍋柄
-        d.u(Wl, ha + 2, hb - 1); d.u(W, ha + 3, hb, 4, 1); d.u('#18181e', ha + 4, hb + 1, 2, 1); d.u(Wl, ha + 7, hb - (up ? 2 : 1));   // 鍋（黑鐵鍋、亮邊）
-        if (up) { d.u('#ffd060', ha + 7, hb - 4); d.u('#ff8030', ha + 8, hb - 3); d.u('#ff8030', ha + 6, hb - 3); }   // 鍋氣竄起
+        d.u(Wl, ha + 2, hb - 1); d.u(W, ha + 3, hb, 4, 1); d.u('#18181e', ha + 4, hb + 1, 2, 1); d.u(Wl, ha + 7, hb - (up ? 2 : 1));
+        if (up) { d.u('#ffd060', ha + 7, hb - 4); d.u('#ff8030', ha + 8, hb - 3); d.u('#ff8030', ha + 6, hb - 3); }
         const F = ['#7ad050', '#f08a3a', '#fff4dc', '#e04a3a'];
         for (let i = 0; i < 4; i++) {
           const u = (k - 0.18 - i * 0.025) / 0.48;
@@ -177,11 +191,11 @@ const ACT32 = (() => {
     // —— 青苗：掌心催芽。種子冒芽、長葉、開花，花瓣飄走 ——
     sprout: {
       P: 3.4,
-      body(k) { return { hide: 'LR', y: k > 0.6 && k < 0.66 ? -1 : 0 }; },
+      body(k) { return { hide: 'R', y: k > 0.6 && k < 0.66 ? -1 : 0 }; },
       front(d) {
-        // 雙手捧到身側，芽從掌心往上長（避開綠衣服，長在背景上才看得清）
+        // 手托到身側，芽從掌心往上長（避開綠衣服，長在背景上才看得清）
         const k = d.k, G = '#3a9a30', Lf = '#8ae060', Pk = '#ff9cc0', a = 5;
-        d.arm('L', a - 1, -8); d.arm('R', a, -8); d.u(d.skin, a + 1, -9);
+        d.arm('R', a, -8); d.u(d.skin, a + 1, -9);
         if (k < 0.16) d.u('#7a5030', a, -9);
         else {
           const n = Math.min(4, 1 + Math.floor((k - 0.16) / 0.07));
@@ -259,14 +273,14 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 鍾晚：搖銅鈴，閉眼聽鈴聲散開 ——
+    // —— 鍾晚：平滑舉起搖銅鈴，閉眼聽鈴聲散開 ——
     bell: {
       P: 3,
-      body(k) { return { hide: 'R', shut: k > 0.32 && k < 0.95 }; },
+      body(k) { return { hide: 'R', shut: k > 0.34 && k < 0.94 }; },
       front(d) {
-        const k = d.k, ring = k < 0.3, sw = ring ? R(Math.sin(d.t * 22)) : 0;
-        const ha = 5, hb = ring ? -11 : -9;
-        d.arm('R', ha, hb);
+        const k = d.k, ring = k < 0.32, sw = ring ? R(Math.sin(d.t * 20)) : 0;
+        const u = k < 0.06 ? ease(seg(k, 0, 0.06)) : k < 0.30 ? 1 : k < 0.42 ? 1 - ease(seg(k, 0.30, 0.42)) : 0;
+        const [ha, hb] = d.arm('R', 5, R(lerp(-8, -10, u)));
         d.u('#6a4a20', ha, hb + 1);
         d.u('#f0c45a', ha - 1, hb + 2, 3, 1); d.u('#c8861a', ha - 1 + sw, hb + 3, 3, 1);
         if (ring) d.u('#4a3010', ha + sw, hb + 4);
@@ -281,27 +295,29 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 白芷：搗藥。藥杵慢慢舉起、重重落下，藥渣蹦出來 ——
+    // —— 白芷：搗藥。藥杵平滑舉起、俐落落下，藥渣蹦出來 ——
     pound: {
       P: 1.1,
-      body(k) { return { hide: 'R', ly: k > 0.5 && k < 0.62 ? 1 : 0 }; },
+      body(k) { return { hide: 'R', ly: k > 0.50 && k < 0.64 ? 1 : 0 }; },
       front(d) {
-        const k = d.k, ph = k < 0.42 ? R(k / 0.42 * 3) : k < 0.5 ? R((0.5 - k) / 0.08 * 3) : 0;
-        d.u('#6a6a72', -4, -5); d.u('#6a6a72', 0, -5); d.u('#4a9a30', -3, -5, 3, 1);
-        d.u('#55555e', -4, -4, 5, 1); d.u('#3e3e46', -3, -3, 3, 1);           // 藥臼
-        d.u('#8a5a30', -2, -9 - ph, 1, 4); d.u('#a87a48', -2, -9 - ph);        // 藥杵
-        d.arm('R', -1, -9 - ph);
+        const k = d.k;
+        const ph = k < 0.42 ? ease(seg(k, 0, 0.42)) * 2.2 : k < 0.50 ? (1 - seg(k, 0.42, 0.50)) * 2.2 : 0;
+        const py = R(ph);
+        d.u('#6a6a72', -2, -5); d.u('#6a6a72', 2, -5); d.u('#4a9a30', -1, -5, 3, 1);
+        d.u('#55555e', -2, -4, 5, 1); d.u('#3e3e46', -1, -3, 3, 1);
+        d.u('#8a5a30', 0, -8 - py, 1, 4); d.u('#a87a48', 0, -8 - py);
+        d.arm('R', 1, -7 - py);
         if (k > 0.5 && k < 0.85) {
           const u = seg(k, 0.5, 0.85), h = Math.sin(u * PI);
-          d.u('#8ad060', -4 - R(u * 3), -6 - R(h * 4)); d.u('#6ab040', 1 + R(u * 3), -6 - R(h * 3));
+          d.u('#8ad060', -2 - R(u * 3), -6 - R(h * 4)); d.u('#6ab040', 3 + R(u * 3), -6 - R(h * 3));
         }
       },
     },
 
-    // —— 呂布：舞方天畫戟。胸前轉兩圈，往身邊一插，挺胸亮相 ——
+    // —— 呂布：舞方天畫戟。胸前轉兩圈，平滑往身邊一插，挺胸亮相 ——
     halberd: {
       P: 3.4,
-      body(k) { return { hide: 'LR', ly: k > 0.53 && k < 0.6 ? 1 : 0, y: k > 0.66 && k < 0.72 ? -1 : 0 }; },
+      body(k) { return { hide: 'LR', ly: k > 0.54 && k < 0.62 ? 1 : 0, y: k > 0.66 && k < 0.72 ? -1 : 0 }; },
       ji(d, ga, gb, ang) {
         const r = ang * PI / 180, c = Math.cos(r), s = Math.sin(r);
         const P = (l, w) => [ga + c * l - s * w, gb + s * l + c * w];
@@ -319,50 +335,71 @@ const ACT32 = (() => {
           d.arm('L', -2, -8); d.arm('R', 0, -8);
           this.ji(d, -1, -8, ang);
         } else {
-          const u = seg(k, 0.5, 0.55);
+          const u = ease(seg(k, 0.5, 0.58));
           d.arm('L', -4, -6);
-          this.ji(d, R(-1 + u * 6), -8, -90);
-          d.arm('R', R(-1 + u * 6), -9);
-          if (k > 0.53 && k < 0.64) { d.f('#c8b8a0', 3, -1); d.f('#c8b8a0', 7, -1); d.f('#c8b8a0', 2, -2); d.f('#c8b8a0', 8, -2); }
+          const gx = R(lerp(-1, 5, u));
+          this.ji(d, gx, -8, -90);
+          d.arm('R', gx, -9);
+          if (k > 0.55 && k < 0.66) { d.f('#c8b8a0', 3, -1); d.f('#c8b8a0', 7, -1); d.f('#c8b8a0', 2, -2); d.f('#c8b8a0', 8, -2); }
         }
       },
     },
 
-    // —— 墨羽：拉弓。舉弓、搭箭、滿弦、穩住，慢慢鬆回來（屋裡不放箭）——
+    // —— 墨羽：拉弓。舉弓、搭箭、滿弦、穩住，慢慢鬆回來（雙手自然比例不穿胸）——
     bow: {
       P: 3.2,
-      keys: [[0, { r: 0, pull: 0 }], [0.14, { r: 1, pull: 0 }], [0.44, { r: 1, pull: 1 }], [0.74, { r: 1, pull: 1 }], [0.86, { r: 1, pull: 0 }], [1, { r: 0, pull: 0 }]],
+      keys: [[0, { r: 0, pull: 0 }], [0.16, { r: 1, pull: 0 }], [0.46, { r: 1, pull: 1 }], [0.74, { r: 1, pull: 1 }], [0.88, { r: 1, pull: 0 }], [1, { r: 0, pull: 0 }]],
       body(k) { const o = kf(this.keys, k); return { hide: 'LR', st: o.r > 0.5 ? 1 : 0, r: o.r, pull: o.pull }; },
       front(d) {
-        const { r, pull } = d.p, ba = R(-5 - r * 4), bb = R(-6 - r * 2), W = '#a8743e';
+        const { r, pull } = d.p;
+        const [ba, bb] = d.arm('L', R(-5 - r * 2), R(-6 - r * 2));
+        const W = '#a8743e';
         d.ln(W, ba, bb - 4, ba, bb + 4); d.u(W, ba + 1, bb - 5); d.u(W, ba + 2, bb - 6); d.u(W, ba + 1, bb + 5); d.u(W, ba + 2, bb + 6);
-        const da = R(ba + 2 + pull * 8), db = bb;
+        let da = ba + 2, db = bb;
+        if (r > 0.45) {
+          const [ra, rb] = d.arm('R', R(lerp(0, 3, pull)), bb);
+          da = ra; db = rb;
+        } else d.arm('R', 3, -6);
         d.al(0.8); d.ln('#f0e8d8', ba + 2, bb - 6, da, db); d.ln('#f0e8d8', da, db, ba + 2, bb + 6); d.al(1);
-        if (r > 0.5) { d.ln('#d8b880', ba - 1, bb, da, db); d.u('#eef2f6', ba - 2, bb); d.u('#e04030', da - 1, db - 1); }
-        d.arm('L', ba, bb); d.arm('R', da, db);
+        if (r > 0.45) { d.ln('#d8b880', ba - 1, bb, da, db); d.u('#eef2f6', ba - 2, bb); d.u('#e04030', da - 1, db - 1); }
       },
     },
 
-    // —— 阿牛：扒飯。捧碗猛扒，吃完把碗疊到腳邊，一疊疊到第五碗 ——
+    // —— 阿牛：扒飯。捧碗流暢扒飯（筷隨手動、頭不閃爍），吃完把碗平順疊到腳邊 ——
     gobble: {
-      P: 2.4,
-      body(k, t) { const eat = k < 0.7; return { hide: 'LR', hy: eat && Math.floor(t * 7) % 2 ? 1 : 0, y: k > 0.78 && k < 0.84 ? -1 : 0 }; },
+      P: 2.6,
+      body(k, t) {
+        const eat = k < 0.68;
+        const scoop = eat && Math.sin(t * 14) > 0.2;
+        return { hide: 'LR', hy: scoop ? 1 : 0, ly: k > 0.72 && k < 0.82 ? 1 : 0 };
+      },
       front(d) {
-        const k = d.k, eat = k < 0.7, n = Math.floor(d.t / this.P) % 5 + (k > 0.74 ? 1 : 0);
+        const k = d.k, eat = k < 0.68, place = k >= 0.68 && k < 0.84;
+        const cyc = Math.floor(d.t / this.P) % 5;
+        const n = cyc + (k >= 0.80 ? 1 : 0);
         for (let i = 0; i < n; i++) { d.f(i % 2 ? '#e0dccc' : '#f4f0e4', 5, -2 - i, 4, 1); }
         if (n) d.f('#5a7ab0', 5, -2 - (n - 1), 4, 1);
-        if (k < 0.74 || k > 0.84) {
-          const bb = eat ? -8 : -6, full = k > 0.84;
+        if (place) {
+          // 碗從手中平滑放到右側碗疊上
+          const u = ease(seg(k, 0.68, 0.80));
+          const bx = R(lerp(-3, 5, u)), by = R(lerp(-8, -2 - cyc, u));
+          d.arm('L', -4, -6);
+          d.arm('R', R(lerp(3, 5, u)), R(lerp(-7, -4, u)));
+          if (k < 0.80) { d.u('#f4f0e4', bx, by, 4, 1); d.u('#5a7ab0', bx, by, 4, 1); }
+        } else {
+          const lift = k >= 0.84 ? ease(seg(k, 0.84, 0.96)) : 1;
+          const bb = R(lerp(-6, -8, lift));
           d.arm('L', -4, bb + 1);
           d.u('#f4f0e4', -3, bb, 4, 1); d.u('#5a7ab0', -3, bb, 4, 1); d.u('#f4f0e4', -2, bb + 1, 2, 1);
-          if (eat || full) d.u('#ffffff', -2, bb - 1, 2, 1);
-        } else d.arm('L', -4, -6);
-        if (eat) {
-          const up = Math.floor(d.t * 7) % 2;
-          d.ln('#4a2a14', 3, -7, -1, up ? -10 : -9); d.ln('#4a2a14', 3, -6, 0, up ? -9 : -8);
-          d.arm('R', 3, -6);
-          if (up) d.u('#ffffff', -3 + (Math.floor(d.t * 5) % 4), -12 + (Math.floor(d.t * 3) % 2));
-        } else d.arm('R', 3, -6);
+          d.u('#ffffff', -2, bb - 1, 2, 1);
+          if (eat) {
+            const sc = (Math.sin(d.t * 14) + 1) * 0.5;
+            const [ra, rb] = d.arm('R', R(lerp(3, 2, sc)), R(lerp(-6, -8, sc)));
+            d.ln('#4a2a14', ra, rb, -1, R(lerp(-8, -10, sc)));
+            d.ln('#4a2a14', ra, rb + 1, 0, R(lerp(-7, -9, sc)));
+            if (sc > 0.72) d.u('#ffffff', -2 + (Math.floor(d.t * 4) % 3), -10);
+          } else d.arm('R', 3, -6);
+        }
       },
     },
 
@@ -393,64 +430,65 @@ const ACT32 = (() => {
     net: {
       P: 3.2,
       keys: [
-        [0, { ha: 4, hb: -6, lx: 0, st: 0 }], [0.22, { ha: 4, hb: -4, lx: -1, st: 0 }], [0.3, { ha: 7, hb: -11, lx: 1, st: 1 }],
-        [0.62, { ha: 7, hb: -10, lx: 1, st: 1 }], [0.9, { ha: 4, hb: -7, lx: 0, st: 0 }], [1, { ha: 4, hb: -6, lx: 0, st: 0 }],
+        [0, { ha: 4, hb: -6, lx: 0, st: 0 }], [0.22, { ha: 4, hb: -5, lx: -1, st: 0 }], [0.3, { ha: 6, hb: -9, lx: 1, st: 1 }],
+        [0.62, { ha: 6, hb: -8, lx: 1, st: 1 }], [0.9, { ha: 4, hb: -7, lx: 0, st: 0 }], [1, { ha: 4, hb: -6, lx: 0, st: 0 }],
       ],
       body(k) { const o = kf(this.keys, k); o.hide = 'R'; return o; },
       front(d) {
         const k = d.k, p = d.p, N = '#e0d8b8';
-        const r = k < 0.3 ? 0 : k < 0.46 ? seg(k, 0.3, 0.46) * 8 : k < 0.62 ? 8 : k < 0.9 ? 8 * (1 - seg(k, 0.62, 0.9)) : 0;
-        if (r < 1.5) { d.u('#b8b098', p.ha, p.hb + 1, 2, 2); d.arm('R', p.ha, p.hb); return; }
-        // 網在空中張開，再落到地上
-        const drop = seg(k, 0.36, 0.5), ca = p.ha + 2 + r, cb = R((p.hb + 2) * (1 - drop) + (-1 - p.ly) * drop), rh = r * 0.7;
+        const r = k < 0.3 ? 0 : k < 0.46 ? ease(seg(k, 0.3, 0.46)) * 8 : k < 0.62 ? 8 : k < 0.9 ? 8 * (1 - ease(seg(k, 0.62, 0.9))) : 0;
+        const [ha, hb] = d.arm('R', p.ha, p.hb);
+        if (r < 1.5) { d.u('#b8b098', ha, hb + 1, 2, 2); return; }
+        const drop = ease(seg(k, 0.36, 0.5)), ca = ha + 2 + r, cb = R((hb + 2) * (1 - drop) + (-1 - p.ly) * drop), rh = r * 0.7;
         d.al(0.9);
         for (let i = 0; i <= 8; i++) { const an = PI + i * PI / 8; d.u(N, R(ca + Math.cos(an) * r), R(cb + Math.sin(an) * rh)); }
         d.ln(N, R(ca), R(cb - rh), R(ca - r / 2), cb); d.ln(N, R(ca), R(cb - rh), R(ca + r / 2), cb);
         for (let a = -Math.floor(r); a <= r; a += 2) d.u('#5a5a60', R(ca + a), cb);
-        d.ln('#c8b890', p.ha, p.hb, R(ca), R(cb - rh));
+        d.ln('#c8b890', ha, hb, R(ca), R(cb - rh));
         d.al(1);
-        d.arm('R', p.ha, p.hb);
       },
     },
 
-    // —— 鐵山：單手拎起腳邊的大酒罈，湊到嘴邊灌一口，咚一聲放下，抹嘴 ——
+    // —— 鐵山：單手平滑拎起腳邊的大酒罈，湊到嘴邊灌一口，咚一聲放下，抹嘴 ——
     jar: {
       P: 3.8,
-      body(k) { return { hide: 'R', shut: k > 0.32 && k < 0.64, ly: (k > 0.1 && k < 0.18) || (k > 0.68 && k < 0.76) ? 1 : 0 }; },
+      body(k) { return { hide: 'R', shut: k > 0.34 && k < 0.64, ly: (k > 0.1 && k < 0.18) || (k > 0.68 && k < 0.76) ? 1 : 0 }; },
       front(d) {
         const k = d.k, B = '#9a6236', Bh = '#c08048', Bd = '#5a3a20', Rd = '#d03a2a';
-        if (k > 0.24 && k < 0.68) {
-          // 斜著湊到嘴邊：罈底朝右上、罈口抵著嘴
-          d.f(Bd, 5, -16, 2, 1); d.f(B, 4, -15, 4, 1); d.f(B, 3, -14, 4, 1); d.f(Bh, 3, -14); d.f(B, 2, -13, 4, 1); d.f(Bd, 1, -12, 2, 1);
-          if (k > 0.3 && k < 0.62 && Math.floor(d.t * 6) % 2) d.f('#f0d070', 0, -11);
-          d.arm('R', 6, -13);
-        } else if (k > 0.18 && k <= 0.24 || k >= 0.68 && k < 0.72) {
-          // 拎起來／放下去的半路
-          d.f(Rd, 6, -10, 3, 1); d.f(B, 5, -9, 5, 3); d.f(Bh, 6, -9); d.f(Bd, 6, -6, 3, 1);
-          d.arm('R', 5, -10);
+        const lift = k < 0.14 ? 0 : k < 0.28 ? ease(seg(k, 0.14, 0.28)) : k < 0.64 ? 1 : k < 0.74 ? 1 - ease(seg(k, 0.64, 0.74)) : 0;
+        if (lift > 0.78) {
+          const [ha, hb] = d.arm('R', 5, -10);
+          d.f(Bd, 5, -14, 2, 1); d.f(B, 4, -13, 4, 1); d.f(B, 3, -12, 4, 1); d.f(Bh, 3, -12); d.f(B, 2, -11, 4, 1); d.f(Bd, 1, -10, 2, 1);
+          if (k > 0.32 && k < 0.60 && Math.floor(d.t * 6) % 2) d.f('#f0d070', 0, -9);
+          d.u(d.skin, ha, hb);
+        } else if (lift > 0.05) {
+          const jy = R(lerp(-5, -10, lift)), jx = R(lerp(5, 4, lift));
+          d.f(Rd, jx + 1, jy - 1, 3, 1); d.f(B, jx, jy, 5, 3); d.f(Bh, jx + 1, jy); d.f(Bd, jx + 1, jy + 3, 3, 1);
+          d.arm('R', R(lerp(5, 5, lift)), R(lerp(-6, -10, lift)));
         } else {
-          d.f(Rd, 6, -6, 3, 1); d.f(B, 5, -5, 5, 3); d.f(Bh, 6, -5); d.f(Bd, 6, -2, 3, 1);   // 放在腳邊的酒罈
-          if (k > 0.78 && k < 0.88) d.arm('R', 0, -9);                                     // 抹嘴
-          else d.arm('R', 5, -6);
+          d.f(Rd, 6, -6, 3, 1); d.f(B, 5, -5, 5, 3); d.f(Bh, 6, -5); d.f(Bd, 6, -2, 3, 1);
+          const wipe = k > 0.76 && k < 0.90 ? wave(seg(k, 0.76, 0.90)) : 0;
+          d.arm('R', R(lerp(5, 1, wipe)), R(lerp(-6, -9, wipe)));
           if (k >= 0.72 && k < 0.78) { d.f('#c8b8a0', 4, -1); d.f('#c8b8a0', 10, -1); d.f('#c8b8a0', 3, -2); d.f('#c8b8a0', 11, -2); }
         }
-        if (k > 0.86) { const u = seg(k, 0.86, 1); d.al(0.6 * (1 - u)); d.u('#ffffff', -3 - R(u * 4), -10 - R(u * 2), 2, 1); d.al(1); }
+        if (k > 0.86) { const u = seg(k, 0.86, 1); d.al(0.6 * (1 - u)); d.h('#ffffff', -3 - R(u * 4), -10 - R(u * 2), 2, 1); d.al(1); }
       },
     },
 
     // —— 姜鐵兒：掄錘打鐵。大錘高舉、砸在燒紅的鐵條上，火星四濺 ——
     forge: {
       P: 1.3,
-      keys: [[0, { ang: 35, ha: 4, hb: -8 }], [0.5, { ang: -115, ha: 3, hb: -13 }], [0.58, { ang: 35, ha: 4, hb: -8 }], [1, { ang: 35, ha: 4, hb: -8 }]],
+      keys: [[0, { ang: 35, ha: 4, hb: -8 }], [0.48, { ang: -115, ha: 4, hb: -10 }], [0.58, { ang: 35, ha: 5, hb: -8 }], [1, { ang: 35, ha: 4, hb: -8 }]],
       body(k) { const o = kf(this.keys, k); o.hide = 'R'; o.ly = k > 0.56 && k < 0.7 ? 1 : 0; o.lx = k > 0.56 && k < 0.7 ? 1 : 0; return o; },
       front(d) {
         const k = d.k, p = d.p, hot = Math.floor(d.t * 4) % 2 ? '#ff8a3a' : '#ffb860';
-        d.f('#70707a', 5, -5, 5, 1); d.f('#4a4a54', 6, -4, 3, 2); d.f('#5a5a64', 5, -2, 5, 1);   // 鐵砧
-        d.f(hot, 6, -6, 3, 1);                                                                     // 燒紅的鐵條
-        const r = p.ang * PI / 180, ea = R(p.ha + Math.cos(r) * 4), eb = R(p.hb + Math.sin(r) * 4);
-        d.ln('#8a5a2a', R(p.ha), R(p.hb), R(p.ha + Math.cos(r) * 3), R(p.hb + Math.sin(r) * 3));
+        d.f('#70707a', 5, -5, 5, 1); d.f('#4a4a54', 6, -4, 3, 2); d.f('#5a5a64', 5, -2, 5, 1);
+        d.f(hot, 6, -6, 3, 1);
+        const [ha, hb] = d.arm('R', R(p.ha), R(p.hb));
+        const r = p.ang * PI / 180, ea = R(ha + Math.cos(r) * 4), eb = R(hb + Math.sin(r) * 4);
+        d.ln('#8a5a2a', ha, hb, R(ha + Math.cos(r) * 3), R(hb + Math.sin(r) * 3));
         d.u('#5a5a62', ea - 1, eb - 1, 2, 2); d.u('#9a9aa4', ea - 1, eb - 1);
-        d.arm('R', R(p.ha), R(p.hb));
+        d.u(d.skin, ha, hb);
         if (k > 0.57 && k < 0.88) {
           const u = seg(k, 0.57, 0.88);
           d.al(1 - u * 0.7);
@@ -460,28 +498,31 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 玄塵：踏罡步斗、祭符。左右踏步，舉符一亮，符紙飛起化成金光 ——
+    // —— 玄塵：踏罡步斗、祭符。左右踏步，平滑舉符一亮，符紙飛起化成金光 ——
     fu: {
       P: 2.8,
       body(k) { const s = Math.floor(k / 0.1); return { hide: 'LR', x: k < 0.4 ? [-1, 0, 1, 0][s] : 0, y: k < 0.4 && k % 0.1 < 0.04 ? -1 : 0 }; },
       front(d) {
         const k = d.k, Y = '#f4e070', Rd = '#c83a2a';
         d.arm('L', -2, -8); d.u(d.skin, -2, -9);
-        if (k < 0.4) { d.arm('R', 3, -6); d.u(Y, 3, -5, 2, 3); d.u(Rd, 3, -4); }
+        if (k < 0.4) { const [ha, hb] = d.arm('R', 3, -6); d.u(Y, ha, hb + 1, 2, 3); d.u(Rd, ha, hb + 2); }
         else if (k < 0.55) {
-          const u = seg(k, 0.4, 0.55), ha = 3 + R(u * 2), hb = -6 - R(u * 6);
-          d.arm('R', ha, hb); d.u(Y, ha, hb - 3, 2, 3); d.u(Rd, ha, hb - 2); if (u > 0.6) { d.al(0.5); d.u('#fff8c0', ha - 1, hb - 4, 4, 5); d.al(1); }
+          const u = ease(seg(k, 0.4, 0.55));
+          const [ha, hb] = d.arm('R', R(lerp(3, 5, u)), R(lerp(-6, -10, u)));
+          d.u(Y, ha, hb - 3, 2, 3); d.u(Rd, ha, hb - 2);
+          if (u > 0.6) { d.al(0.5); d.u('#fff8c0', ha - 1, hb - 4, 4, 5); d.al(1); }
         } else {
-          d.arm('R', 5, -12);
+          const back = k > 0.86 ? ease(seg(k, 0.86, 1)) : 0;
+          const [ha, hb] = d.arm('R', R(lerp(5, 3, back)), R(lerp(-10, -6, back)));
           const u = seg(k, 0.55, 1);
           if (u < 0.5) {
-            const fb = R(-15 - u * 14);
+            const fb = R(-14 - u * 14);
             d.al(0.5); d.u('#fff8c0', 4, fb - 1, 4, 5); d.al(1);
             d.u(u < 0.25 ? Y : '#fff8d0', 5, fb, 2, 3); d.u(Rd, 5, fb + 1);
           } else {
             const v = (u - 0.5) * 2;
             d.al(1 - v);
-            for (let i = 0; i < 6; i++) { const an = i * PI / 3 + 0.3; d.u('#ffe080', R(6 + Math.cos(an) * (1 + v * 5)), R(-22 + Math.sin(an) * (1 + v * 4))); }
+            for (let i = 0; i < 6; i++) { const an = i * PI / 3 + 0.3; d.u('#ffe080', R(6 + Math.cos(an) * (1 + v * 5)), R(-21 + Math.sin(an) * (1 + v * 4))); }
             d.al(1);
           }
         }
@@ -502,7 +543,7 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 柳如煙：說書。搖扇子說著說著，醒木一拍，再攤手接著講 ——
+    // —— 柳如煙：說書。搖扇子說著說著，醒木一拍，再攤手接著講（手部比例緊湊） ——
     gavel: {
       P: 3.6,
       body(k, t) { return { hide: 'LR', ly: k > 0.66 && k < 0.74 ? 1 : 0, hx: k < 0.55 ? R(Math.sin(t * 2)) : 0 }; },
@@ -516,83 +557,92 @@ const ACT32 = (() => {
         if (k < 0.55) {
           d.arm('L', -4, -6);
           const w = R(Math.sin(d.t * 9) * 0.7);
-          this.fan(d, 5, -9, w); d.arm('R', 5, -9);
+          const [ra, rb] = d.arm('R', 5, -9);
+          this.fan(d, ra, rb, w);
         } else if (k < 0.66) {
-          const u = seg(k, 0.55, 0.62);
-          d.arm('R', 4, -7); d.u('#8a6a3a', 4, -11, 1, 4);                   // 扇子收起
-          const la = -4 - R(u * 2), lb = -6 - R(u * 6);
-          d.u(Wd, la - 1, lb - 2, 3, 2); d.arm('L', la, lb);
+          const u = ease(seg(k, 0.55, 0.64));
+          d.arm('R', 4, -7); d.u('#8a6a3a', 4, -11, 1, 4);
+          const [la, lb] = d.arm('L', R(lerp(-4, -6, u)), R(lerp(-6, -10, u)));
+          d.u(Wd, la - 1, lb - 2, 3, 2);
         } else {
           d.arm('R', 4, -7); d.u('#8a6a3a', 4, -11, 1, 4);
           if (k < 0.8) {
-            d.u(Wd, -6, -5, 3, 2); d.arm('L', -5, -5);
+            const [la, lb] = d.arm('L', -5, -5);
+            d.u(Wd, la - 1, lb, 3, 2);
             if (k < 0.74) { d.al(0.85); d.u('#ffffff', -9, -7); d.u('#ffffff', -10, -8); d.u('#ffffff', -2, -7); d.u('#ffffff', -1, -8); d.u('#ffffff', -5, -8); d.u('#ffffff', -5, -9); d.al(1); }
-          } else { d.u(Wd, -6, -3, 3, 2); d.arm('L', -8, -9); d.u(d.skin, -9, -10); }
+          } else {
+            const u = ease(seg(k, 0.8, 0.92));
+            d.u(Wd, -6, -3, 3, 2);
+            d.arm('L', R(lerp(-5, -7, u)), R(lerp(-5, -8, u)));
+          }
         }
       },
     },
 
-    // —— 艾山：高抬手撒孜然。左手一把羊肉串，右手高高撒香料，邊撒邊哼歌 ——
+    // —— 艾山：高抬手撒孜然。左手一把羊肉串，右手自然抬起撒香料，邊撒邊哼歌 ——
     spice: {
       P: 2.4,
       body(k, t) { return { hide: 'LR', x: R(Math.sin(t * 1.6) * 0.8) }; },
       front(d) {
         const k = d.k, t = d.t;
-        d.ln('#d8b880', -12, -9, -6, -9);
-        for (const a of [-11, -9, -7]) { d.u('#a04a20', a, -10, 1, 2); d.u('#c87038', a, -10); }
-        d.arm('L', -5, -9);
-        const sp = k > 0.15 && k < 0.85, ha = 5 + (sp ? R(Math.sin(t * 14) * 0.7) : 0), hb = sp ? -15 : -10;
-        d.arm('R', ha, hb);
+        const [la, lb] = d.arm('L', -6, -8);
+        d.ln('#d8b880', la - 6, lb, la, lb);
+        for (const a of [la - 5, la - 3, la - 1]) { d.u('#a04a20', a, lb - 1, 1, 2); d.u('#c87038', a, lb - 1); }
+        const sp = k > 0.15 && k < 0.85;
+        const u = k < 0.15 ? ease(seg(k, 0, 0.15)) : k < 0.85 ? 1 : 1 - ease(seg(k, 0.85, 1));
+        const [ha, hb] = d.arm('R', R(lerp(4, 5, u)) + (sp ? R(Math.sin(t * 14) * 0.6) : 0), R(lerp(-7, -10, u)));
         if (sp) for (let i = 0; i < 5; i++) {
-          const u = (t * 1.8 + i / 5) % 1;
-          d.u(i % 2 ? '#c8602a' : '#e8c060', R(ha - 1 + (-9 - ha) * u), R(hb + 1 + (-11 - hb) * u + Math.sin(u * PI) * -2));
+          const q = (t * 1.8 + i / 5) % 1;
+          d.u(i % 2 ? '#c8602a' : '#e8c060', R(ha - 1 + (la - 3 - ha) * q), R(hb + 1 + (lb - 1 - hb) * q + Math.sin(q * PI) * -2));
         }
-        if (Math.floor(t * 2) % 3 === 0) { d.al(0.5); d.u('#c8c8c8', -9 + (Math.floor(t * 4) % 2), -12 - (Math.floor(t * 4) % 3)); d.al(1); }
+        if (Math.floor(t * 2) % 3 === 0) { d.al(0.5); d.u('#c8c8c8', la - 3 + (Math.floor(t * 4) % 2), lb - 3 - (Math.floor(t * 4) % 3)); d.al(1); }
       },
       top(d) { const q = (d.t * 0.5) % 1; if (q < 0.6) { d.al(1 - q / 0.6); note(d, '#f0d070', -6 - R(q * 3), -20 - R(q * 8)); d.al(1); } },
     },
 
-    // —— 孫婆婆：搧爐煮茶。彎腰搧小火爐，壺嘴冒煙 ——
+    // —— 孫婆婆：搧爐煮茶。彎腰平滑搧小火爐，壺嘴冒煙 ——
     brew: {
       P: 2.4,
       body(k) { return { hide: 'R', ly: 1, hy: k > 0.7 && k < 0.8 ? 1 : 0 }; },
       front(d) {
         const t = d.t, fire = Math.floor(t * 6) % 2;
-        d.f('#a04a30', 6, -5, 4, 4); d.f('#7a3020', 6, -1, 4, 1); d.f(fire ? '#ff9a30' : '#ffcc50', 7, -3, 2, 1);   // 紅泥小火爐
-        d.f('#4a4a50', 6, -7, 4, 2); d.f('#2a2a30', 7, -8, 2, 1); d.f('#4a4a50', 10, -8); d.f('#4a4a50', 11, -9);   // 水壺
-        const sw = Math.floor(t * 5) % 2;                                       // 扇子一前一後
-        d.arm('R', 4, -3 + sw);
-        d.u('#d8c080', 5, -6 + sw, 2, 3); d.u('#b8a060', 4, -4 + sw);
+        d.f('#a04a30', 6, -5, 4, 4); d.f('#7a3020', 6, -1, 4, 1); d.f(fire ? '#ff9a30' : '#ffcc50', 7, -3, 2, 1);
+        d.f('#4a4a50', 6, -7, 4, 2); d.f('#2a2a30', 7, -8, 2, 1); d.f('#4a4a50', 10, -8); d.f('#4a4a50', 11, -9);
+        const sw = R(Math.sin(t * 10) * 0.8);
+        const [ha, hb] = d.arm('R', 4, -4 + sw);
+        d.u('#d8c080', ha + 1, hb - 2, 2, 3); d.u('#b8a060', ha, hb);
         const q = (t * 0.8) % 1;
         d.al(0.7 * (1 - q)); d.f('#ffffff', 11 + R(q * 2), -10 - R(q * 6)); d.f('#ffffff', 12 + R(q * 3), -12 - R(q * 6)); d.al(1);
-        if (fire) { d.al(0.8); d.f('#ffb050', 8 + (Math.floor(t * 3) % 2), -6); d.al(1); }   // 爐口竄出的火苗
+        if (fire) { d.al(0.8); d.f('#ffb050', 8 + (Math.floor(t * 3) % 2), -6); d.al(1); }
       },
     },
 
-    // —— 海老大：打空拳。右直拳、左直拳，蓄勁一記重拳 ——
+    // —— 海老大：打空拳。右直拳、左直拳，蓄勁一記重拳（出拳比例緊實、拳頭緊接手腕） ——
     punch: {
       P: 2,
       keys: [
         [0.00, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
-        [0.07, { x: 1, lx: 1, st: 1, ra: 8, rb: -8, la: -2, lb: -8 }],
-        [0.15, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
+        [0.08, { x: 1, lx: 1, st: 1, ra: 7, rb: -8, la: -2, lb: -8 }],
+        [0.16, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
         [0.30, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
-        [0.37, { x: -1, lx: -1, st: 1, ra: 1, rb: -8, la: -9, lb: -8 }],
-        [0.45, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
+        [0.38, { x: -1, lx: -1, st: 1, ra: 1, rb: -8, la: -8, lb: -8 }],
+        [0.46, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
         [0.58, { x: -1, lx: -1, st: 1, ra: 2, rb: -7, la: -2, lb: -8 }],
-        [0.66, { x: 2, lx: 1, st: 1, ra: 9, rb: -9, la: -3, lb: -7 }],
-        [0.80, { x: 2, lx: 1, st: 1, ra: 9, rb: -9, la: -3, lb: -7 }],
+        [0.66, { x: 2, lx: 1, st: 1, ra: 7, rb: -8, la: -3, lb: -7 }],
+        [0.80, { x: 2, lx: 1, st: 1, ra: 7, rb: -8, la: -3, lb: -7 }],
         [0.90, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
         [1.00, { x: 0, lx: 0, st: 0, ra: 1, rb: -8, la: -2, lb: -8 }],
       ],
       body(k) { const o = kf(this.keys, k); o.hide = 'LR'; return o; },
       front(d) {
-        const k = d.k, p = d.p, ra = R(p.ra), rb = R(p.rb), la = R(p.la), lb = R(p.lb);
-        d.arm('L', la, lb); d.u(d.skin, la - 1, lb);
-        d.arm('R', ra, rb); d.u(d.skin, ra + 1, rb); d.u(d.skin, ra, rb - 1);
-        d.al(0.6);
-        if (ra >= 7) d.u('#ffffff', ra - 6, rb + 1, 3, 1);
-        if (la <= -8) d.u('#ffffff', la + 4, lb + 1, 3, 1);
+        const k = d.k, p = d.p;
+        const [la, lb] = d.arm('L', R(p.la), R(p.lb));
+        d.u(d.skin, la - 1, lb);
+        const [ra, rb] = d.arm('R', R(p.ra), R(p.rb));
+        d.u(d.skin, ra + 1, rb); d.u(d.skin, ra, rb - 1);
+        d.al(0.65);
+        if (ra >= 6) d.u('#ffffff', ra - 4, rb + 1, 2, 1);
+        if (la <= -7) d.u('#ffffff', la + 3, lb + 1, 2, 1);
         if (k > 0.66 && k < 0.76) { d.u('#ffffff', ra + 3, rb); d.u('#ffffff', ra + 2, rb - 2); d.u('#ffffff', ra + 2, rb + 2); d.u('#ffffff', ra + 4, rb - 1); d.u('#ffffff', ra + 4, rb + 1); }
         d.al(1);
       },
@@ -608,8 +658,8 @@ const ACT32 = (() => {
         d.u(B, -2, -9, 2, 1); d.u(B, -3, -8, 4, 2); d.u(B, -3, -6, 4, 1); d.u(B, -2, -5, 2, 1);
         d.u(F, -2, -8, 2, 2);
         d.al(0.6); d.ln('#fff4d8', -1, -6, 1, -10); d.al(1);
-        d.arm('R', 2, -11);
-        const tr = Math.floor(d.t * 12) % 2;
+        d.arm('R', 2, -10);
+        const tr = Math.floor(d.t * 10) % 2;
         d.arm('L', -3 + tr, -6 - tr);
       },
       top(d) {
@@ -637,31 +687,30 @@ const ACT32 = (() => {
           d.u(Bd, x0 + 1 + c, -5);
         }
         d.arm('L', x0 - 1, -6);
-        if (k < 0.82) { const c = tick % 5; d.arm('R', x0 + 1 + c, -10 + (Math.floor(t * 12) % 2)); }
-        else d.arm('R', x0 + 7, -6);
+        if (k < 0.82) { const c = 2 + tick % 3; d.arm('R', x0 + 1 + c, -8 + (Math.floor(t * 10) % 2)); }
+        else d.arm('R', x0 + 6, -6);
       },
     },
 
-    // —— 金鈴：快刀雕花。蘿蔔在手上越削越小，變成一朵花，舉起來給人看 ——
+    // —— 金鈴：快刀雕花。蘿蔔在手上越削越小，平滑舉起雕好的花給人看 ——
     carve: {
       P: 2.6,
       body(k) { return { hide: 'LR', y: k > 0.6 && k < 0.66 ? -1 : 0 }; },
       front(d) {
-        const k = d.k, t = d.t, done = k > 0.58;
+        const k = d.k, t = d.t, done = k > 0.56;
         if (!done) {
-          // 腰前削蘿蔔
           d.arm('L', -2, -6);
           d.u('#fbf6ea', -3, -9, 2, 3); d.u('#5aa040', -3, -10); d.u('#7ad050', -2, -11);
-          const P = [[2, -9], [2, -7], [3, -8], [1, -8]][Math.floor(t * 10) % 4];
+          const P = [[2, -8], [2, -7], [3, -8], [1, -8]][Math.floor(t * 10) % 4];
           d.u('#eef2f6', P[0] - 2, P[1], 2, 1); d.u('#3a2a20', P[0] + 1, P[1]);
           d.arm('R', P[0], P[1] + 1);
           if (Math.floor(t * 10) % 2) { d.u('#ffffff', P[0] - 2, P[1] - 1); d.u('#fbf6ea', 4 + Math.floor(t * 7) % 3, -9 + Math.floor(t * 5) % 4); }
         } else {
-          // 雕好的花舉到頭邊給人看
-          d.arm('L', -7, -10);
-          d.u('#f04a5a', -9, -13, 3, 2); d.u('#f04a5a', -8, -14); d.u('#ffb8c0', -8, -13); d.u('#5aa040', -8, -11);
+          const u = k < 0.66 ? ease(seg(k, 0.56, 0.66)) : k > 0.90 ? 1 - ease(seg(k, 0.90, 1)) : 1;
+          const [la, lb] = d.arm('L', R(lerp(-3, -6, u)), R(lerp(-6, -10, u)));
+          d.u('#f04a5a', la - 2, lb - 3, 3, 2); d.u('#f04a5a', la - 1, lb - 4); d.u('#ffb8c0', la - 1, lb - 3); d.u('#5aa040', la - 1, lb - 1);
           d.arm('R', 3, -6);
-          if (Math.floor(t * 4) % 2) twinkle(d, '#fff0a0', -5, -17, true);
+          if (u > 0.8 && Math.floor(t * 4) % 2) twinkle(d, '#fff0a0', la + 1, lb - 6, true);
         }
       },
     },
@@ -683,22 +732,21 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 紅綃：綵帶舞。踮腳旋身，兩條綵帶繞著身子飛，停下來擺個身段 ——
+    // —— 紅綃：綵帶舞。踮腳旋身，兩條綵帶緊接雙手飛舞，停下來擺個身段 ——
     ribbon: {
       P: 2.8,
-      body(k, t) { const spin = k < 0.45; return { hide: 'LR', flip: spin ? Math.floor(k * 22) % 2 === 1 : false, y: spin ? -1 : 0, x: spin ? 0 : R(Math.sin(t * 2) * 0.8) }; },
+      body(k, t) { const spin = k < 0.45; return { hide: 'LR', flip: spin ? Math.floor(k * 20) % 2 === 1 : false, y: spin ? -1 : 0, x: spin ? 0 : R(Math.sin(t * 2) * 0.8) }; },
       rib(d, a0, b0, dir, t, amp, droop, c) {
         for (let i = 1; i <= 10; i++) d.u(c, R(a0 + dir * i * 0.8), R(b0 + Math.sin(t * 7 - i * 0.6) * amp + i * droop));
       },
       front(d) {
         const k = d.k, t = d.t, C1 = '#e84060', C2 = '#f0c040';
-        if (k < 0.45) {
-          this.rib(d, -6, -10, -1, t, 2, 0.5, C1); this.rib(d, 5, -10, 1, t + 1, 2, 0.5, C2);
-          d.arm('L', -6, -10); d.arm('R', 5, -10);
-        } else {
-          this.rib(d, 5, -14, 1, t * 0.6, 2.5, 0.6, C2); this.rib(d, -7, -8, -1, t * 0.6 + 2, 1.5, 0.7, C1);
-          d.arm('R', 5, -14); d.arm('L', -7, -8);
-        }
+        const pose = k < 0.45 ? 0 : k < 0.55 ? ease(seg(k, 0.45, 0.55)) : 1;
+        const [la, lb] = d.arm('L', R(lerp(-6, -7, pose)), R(lerp(-9, -8, pose)));
+        const [ra, rb] = d.arm('R', R(lerp(5, 6, pose)), R(lerp(-9, -9, pose)));
+        const spd = lerp(1, 0.6, pose);
+        this.rib(d, la, lb, -1, t * spd + 2 * pose, lerp(2, 1.5, pose), lerp(0.5, 0.7, pose), C1);
+        this.rib(d, ra, rb, 1, t * spd + (1 - pose), lerp(2, 2.5, pose), lerp(0.5, 0.6, pose), C2);
       },
     },
 
@@ -720,30 +768,30 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 血手廚魔：持勺試味。閉眼嚐一口，皺眉搖頭，身上冒出一股煞氣（其實只是不滿意）——
+    // —— 血手廚魔：持勺試味。平滑舉勺嚐一口，皺眉搖頭，身上冒出一股煞氣 ——
     taste: {
       P: 3.2,
-      body(k, t) { const shake = k > 0.62 && k < 0.84; return { hide: 'LR', shut: k > 0.42 && k < 0.62, hx: shake ? (Math.floor(t * 9) % 2 ? 1 : -1) : 0 }; },
+      body(k, t) { const shake = k > 0.62 && k < 0.84; return { hide: 'LR', shut: k > 0.40 && k < 0.62, hx: shake ? (Math.floor(t * 8) % 2 ? 1 : -1) : 0 }; },
       front(d) {
         const k = d.k, t = d.t, Hd = '#d0302a', St = '#d0d4dc', Sh = '#ffffff';
         d.arm('L', -4, -6, Hd);
-        // 湯勺：平時垂在身側（勺裡有湯冒煙），舉到嘴邊嚐
-        const up = k > 0.24 && k < 0.84;
-        if (up) {
-          const ha = 4, hb = k < 0.3 ? -6 : -7;
-          d.ln(St, ha - 1, hb - 1, 1, -9); d.u(St, -1, -10, 2, 1); d.u('#e8b040', 0, -10);
-          d.arm('R', ha, hb, Hd);
+        const u = k < 0.18 ? 0 : k < 0.32 ? ease(seg(k, 0.18, 0.32)) : k < 0.62 ? 1 : k < 0.72 ? lerp(1, 0.45, ease(seg(k, 0.62, 0.72))) : k < 0.84 ? 0.45 : k < 0.94 ? lerp(0.45, 0, ease(seg(k, 0.84, 0.94))) : 0;
+        const [ha, hb] = d.arm('R', R(lerp(3, 4, u)), R(lerp(-6, -8, u)), Hd);
+        if (u > 0.25) {
+          const sx = R(lerp(ha + 2, 0, u)), sy = R(lerp(hb + 2, -9, u));
+          d.ln(St, ha, hb, sx + 1, sy);
+          d.u(St, sx - 1, sy - 1, 2, 1); d.u('#e8b040', sx, sy - 1);
+          d.u(Hd, ha, hb);
         } else {
-          d.ln(St, 4, -5, 6, -2); d.u(St, 5, -2, 3, 1); d.u(St, 6, -1); d.u('#e8b040', 6, -2);
-          d.arm('R', 3, -6, Hd);
+          d.ln(St, ha + 1, hb + 1, ha + 3, hb + 4); d.u(St, ha + 2, hb + 4, 3, 1); d.u(St, ha + 3, hb + 5); d.u('#e8b040', ha + 3, hb + 4);
+          d.u(Hd, ha, hb);
           const q = (t * 0.9) % 1; d.al(0.55 * (1 - q)); d.f(Sh, 6 + R(Math.sin(q * 6)), -4 - R(q * 6)); d.al(1);
         }
-        // 皺眉搖頭時，身上冒出一股煞氣
         if (k > 0.6) {
-          const u = seg(k, 0.6, 1);
-          d.al(0.8 * (1 - u * u));
+          const v = seg(k, 0.6, 1);
+          d.al(0.8 * (1 - v * v));
           for (let i = 0; i < 8; i++) {
-            const s = i % 2 ? 1 : -1, q = (u * 1.6 + i * 0.13) % 1;
+            const s = i % 2 ? 1 : -1, q = (v * 1.6 + i * 0.13) % 1;
             d.u(i % 3 ? '#a01828' : '#e0303a', s > 0 ? 6 + (i % 3) : -7 - (i % 3), R(-3 - q * 17), 1, 2);
           }
           d.al(1);
@@ -757,8 +805,8 @@ const ACT32 = (() => {
       body(k, t) { return { hide: 'R', shut: k > 0.3 && k < 0.9, lx: R(Math.sin(t * 1.2) * 0.6) }; },
       front(d) {
         const t = d.t, sw = R(Math.sin(t * 2.2) * 0.8), pulse = 0.2 + 0.1 * Math.sin(t * 3);
-        const ha = 6, hb = -10, la = ha + sw;
-        d.arm('R', ha, hb);
+        const [ha, hb] = d.arm('R', 5, -9);
+        const la = ha + sw;
         d.ln('#5a3a20', ha, hb + 1, la, hb + 2);
         d.al(pulse); d.u('#ffe0a0', la - 3, hb + 2, 7, 5); d.u('#ffe0a0', la - 2, hb + 1, 5, 7); d.al(1);
         d.u('#5a3a20', la - 1, hb + 3, 3, 1); d.u('#f0c050', la - 1, hb + 4, 3, 2); d.u('#fff0b0', la, hb + 4, 1, 2); d.u('#5a3a20', la - 1, hb + 6, 3, 1);
@@ -774,7 +822,6 @@ const ACT32 = (() => {
       P: 3,
       body(k, t) { return { hide: 'R', x: R(Math.sin(t * 1.3) * 0.6) }; },
       back(d) {
-        // 三條尾巴從身後往左邊扇開、尾尖往上翹，輪流擺動
         const t = d.t, F = d.hair, Tp = '#ffffff', Bs = '#d8c4d8';
         [[165, 0], [195, 2.1], [222, 4.2]].forEach(([base, ph]) => {
           const ang = base + Math.sin(t * 2.4 + ph) * 10;
@@ -804,7 +851,7 @@ const ACT32 = (() => {
         const tg = k < 0.62 && n > 0 ? S[n - 1] : null;
         if (tg) {
           const side = tg[0] >= 0 ? 'R' : 'L', sa = side === 'R' ? 3 : -4, va = tg[0] - sa, vb = tg[1] - (-7), l = Math.hypot(va, vb);
-          d.arm(side, R(sa + va / l * 6), R(-7 + vb / l * 6));
+          d.arm(side, R(sa + va / l * 3.6), R(-7 + vb / l * 3.6));
           d.arm(side === 'R' ? 'L' : 'R', side === 'R' ? -4 : 3, -6);
         } else { d.arm('L', -4, -6); d.arm('R', 3, -6); }
         if (k > 0.66 && k < 0.92) {
@@ -827,16 +874,18 @@ const ACT32 = (() => {
       },
     },
 
-    // —— 謝夫：機關臂。手肘一轉，前臂換成齒輪嘎嘎轉，胸口心核一明一暗，關節冒蒸氣 ——
+    // —— 謝夫：機關臂。平滑抬起前臂換成齒輪嘎嘎轉，胸口心核一明一暗，關節冒蒸氣 ——
     gear: {
       P: 2.4,
       body(k) { return { hide: 'R', hx: k > 0.86 && k < 0.94 ? 1 : 0 }; },
       front(d) {
-        const k = d.k, t = d.t, up = k > 0.35 && k < 0.8;
+        const k = d.k, t = d.t;
+        const u = k < 0.28 ? 0 : k < 0.40 ? ease(seg(k, 0.28, 0.40)) : k < 0.76 ? 1 : k < 0.88 ? 1 - ease(seg(k, 0.76, 0.88)) : 0;
+        const up = u > 0.65;
         const pulse = 0.55 + 0.45 * Math.sin(t * 4);
-        d.al(0.3 * pulse); d.u('#40e0f0', -2, -8, 4, 3); d.al(0.6 + 0.4 * pulse); d.u('#40e0f0', -1, -7, 2, 1); d.al(1);   // 心核
-        const ga = up ? 6 : 5, gb = up ? -11 : -6;
-        d.arm('R', ga - 1, gb + 1, '#8a949e');
+        d.al(0.3 * pulse); d.u('#40e0f0', -2, -8, 4, 3); d.al(0.6 + 0.4 * pulse); d.u('#40e0f0', -1, -7, 2, 1); d.al(1);
+        const [ha, hb] = d.arm('R', 5, R(lerp(-6, -9, u)), '#8a949e');
+        const ga = ha + 1, gb = hb - 1;
         const fr = Math.floor(t * (up ? 16 : 8)) % 2, M = '#c8a050', Dk = '#6a5a3a';
         d.u(M, ga - 1, gb - 1, 3, 3); d.u(Dk, ga, gb);
         if (fr) { d.u(M, ga, gb - 2); d.u(M, ga, gb + 2); d.u(M, ga - 2, gb); d.u(M, ga + 2, gb); }
@@ -887,9 +936,9 @@ const Life32 = {
     switch (style) {
       case 'bob': return { x: 0, y: Math.floor(t * 1.5) % 2 };
       case 'bounce': { const k = (t * 0.8) % 2.4; return { x: 0, y: k < 0.4 ? -Math.round(Math.sin(k / 0.4 * Math.PI) * 3) : 0 }; }
-      case 'sway': return { x: Math.round(Math.sin(t * 1.6)), y: 0 };
+      case 'sway': return { x: 0, y: Math.floor(t * 1.2) % 3 === 0 ? 1 : 0 };   // v55：不再整個人左右挪
       case 'float': return { x: 0, y: -2 + Math.round(Math.sin(t * 2) * 1.5), shadow: true };
-      case 'fidget': { const k = Math.floor(t * 2) % 7; return { x: k === 3 ? 1 : k === 5 ? -1 : 0, y: 0 }; }
+      case 'fidget': { const k = Math.floor(t * 2) % 7; return { x: 0, y: k === 3 ? -1 : 0 }; }
       case 'nod': { const k = (t * 0.7) % 3; return { x: 0, y: k > 2.6 ? 1 : 0 }; }
       default: { const k = (t * 0.5) % 4; return { x: 0, y: k > 3.7 ? 1 : 0 }; }   // still：偶爾吸一口氣
     }
@@ -917,6 +966,9 @@ const Life32 = {
     const R = Math.round, k = (((t % A.P) + A.P) % A.P) / A.P;
     const p = Object.assign({ x: 0, y: 0, lx: 0, ly: 0, hx: 0, hy: 0, st: 0, flip: false, shut: false, hide: '' }, A.body ? A.body.call(A, k, t) : {});
     for (const f of ['x', 'y', 'lx', 'ly', 'hx', 'hy', 'st']) p[f] = R(p[f]) || 0;
+    if (p.hx < -1) p.hx = -1; else if (p.hx > 1) p.hx = 1;
+    if (p.hy < 0) p.hy = 0; else if (p.hy > 1) p.hy = 1;
+    if (p.ly < 0) p.ly = 0;
     const ex = R(e.x), ey = R(e.y), cx = ex + p.x, fy = ey + p.y, ux = cx + p.lx, uy = fy + p.ly, hx = ux + p.hx, hy = uy + p.hy;
     const look = e.look, cloth = look.cloth || '#6a6a6a';
     const put = (ox, oy) => (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(ox + R(a), oy + R(b), w, h); };
@@ -936,7 +988,7 @@ const Life32 = {
         const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
         d.ln(c, a + cs * l0, b + sn * l0, a + cs * l1, b + sn * l1, base);
       },
-      arm(side, a, b, hand) { d.ln(d.sleeve, side === 'L' ? -4 : 3, -7, a, b); d.u(hand || d.skin, a, b); },
+      arm(side, a, b, hand) { [a, b] = armReach(side, a, b); d.ln(d.sleeve, side === 'L' ? -4 : 3, -7, a, b); d.u(hand || d.skin, a, b); return [a, b]; },
     };
     d.spr0 = getCharSprite(look).idle;
     // 影子留在地上
@@ -1004,9 +1056,11 @@ const Life32 = {
     if (!plain && e.act && Life32.ACTS[e.act]) {
       try { if (Life32.drawAct(g, e, Life32.now() + (e.phase || 0))) { g.globalAlpha = 1; return; } } catch (err) { g.globalAlpha = 1; }
     }
-    const L = Life32.L(e && e.id);
+    const L = Life32.L(e && e.id) || (e && e.id === 'player' ? { idle: 'still' } : null);
     if (!L || plain) return de0.apply(this, arguments);
     const t = Life32.now() + (e.phase || 0);
+    // v55：待命改成頭、身體、腳分開動，腳不再左右滑
+    if (Life32.drawIdle && Life32.drawIdle(g, e, L.idle, t)) return;
     const o = Life32.idleOff(L.idle, t);
     const spr = getCharSprite(e.look);
     g.fillStyle = o.shadow ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.25)';

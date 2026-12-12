@@ -225,7 +225,7 @@ Object.assign(Explore, {
       if (i >= 0 && typeof getCharSprite === 'function') {
         const spr = getCharSprite(LOOKS[dg.id]), k = dg.t / 0.3;
         g.save(); g.globalAlpha = 0.45 * k; g.globalCompositeOperation = 'lighter';
-        g.drawImage(spr.idle, 0, 0, 12, 18, 46 + i * 30 - Math.round((1 - k) * 14), 166 - 36, 24, 36);
+        g.drawImage(spr.idle, 0, 0, 12, 18, Explore.px(i) - Math.round((1 - k) * 14), 166 - 36, 24, 36);
         g.restore();
       }
     }

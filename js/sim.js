@@ -1134,6 +1134,7 @@ const Sim = {
     ents.forEach(e => items.push({ y: e.y, draw: () => this.drawEntity(g, e, min) }));
     items.sort((a, b) => a.y - b.y);
     if (v2) { g.save(); g.translate(-F2, 0); }
+    try {   // 中途出錯也要把二樓的平移還原
     items.forEach(it => it.draw());
 
     // 灶上蒸氣與進度條
@@ -1159,18 +1160,19 @@ const Sim = {
         }
       });
     }
-    if (v2) g.restore();
+    } finally { if (v2) g.restore(); }
     if (!v2) drawLanterns(g, decor, min);   // 二樓的燈畫在 drawInnUpstairs 裡
     drawAmbient(g, min);
     // 泡泡與飄字（二樓的也在平移後的座標畫）
     if (v2) { g.save(); g.translate(-F2, 0); }
-    for (const e of ents) if (e.bubble && (e.alpha == null || e.alpha > 0.3)) this.drawBubble(g, e);
-    if (live) for (const f of this.floaters) {
-      if ((f.x >= F2) !== v2) continue;
-      const w = miniTextWidth(f.text);
-      drawMiniText(g, f.text, Math.round(f.x - w / 2), Math.round(f.y), f.color);
-    }
-    if (v2) g.restore();
+    try {
+      for (const e of ents) if (e.bubble && (e.alpha == null || e.alpha > 0.3)) this.drawBubble(g, e);
+      if (live) for (const f of this.floaters) {
+        if ((f.x >= F2) !== v2) continue;
+        const w = miniTextWidth(f.text);
+        drawMiniText(g, f.text, Math.round(f.x - w / 2), Math.round(f.y), f.color);
+      }
+    } finally { if (v2) g.restore(); }
   },
 
   // v21：吊籃——送菜上樓時一樓的籃子往上升、二樓的籃子從地板口冒上來
@@ -1188,19 +1190,32 @@ const Sim = {
 
   drawEntity(g, e, min) {
     if (e.alpha != null && e.alpha <= 0) return;
-    const spr = getCharSprite(e.look);
-    // v42：走路換腳、吃飯點頭用現實時間（每個人錯開一點），倍速時腳步稍快，不再一秒換十幾次
+    const spr = getCharSprite(e.look, e.id);
+    // 4 拍左右交替走路（idle → 左腳 → idle → 右腳），流暢不跛腳；吃飯時雙腳穩踩原地、僅上身與頭微微點頭咀嚼
     const off = e.phase0 != null ? e.phase0 : (e.phase0 = Math.random() * 10);
-    const step = Math.floor((ANIM.t + off) * ((this.speed || 1) >= 2 ? 6 : 4)) % 2;
-    const walking = e.moving && step === 1;
-    const img = walking ? spr.walk : spr.idle;
-    let bob = e.moving ? step : 0;
-    if (e.party && e.party.state === 'eating') bob = Math.floor((ANIM.t + off) * 1.4) % 2;
+    const rate = (this.speed || 1) >= 2 ? 7.2 : 5.2;
+    const phase = Math.floor((ANIM.t + off) * rate) % 4;
+    let img = spr.idle;
+    let bob = 0;
+    if (e.moving) {
+      if (phase === 1) { img = spr.walk; bob = 1; }
+      else if (phase === 3) { img = spr.walk2 || spr.walk; bob = 1; }
+    }
+    const eating = !!(e.party && e.party.state === 'eating');
     if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
+    const rx = Math.round(e.x), ry = Math.round(e.y);
     // 影子
     g.fillStyle = 'rgba(0,0,0,0.25)';
-    g.fillRect(Math.round(e.x - 4), Math.round(e.y - 1), 8, 2);
-    g.drawImage(img, Math.round(e.x - 6), Math.round(e.y - 18 - bob));
+    g.fillRect(rx - 4, ry - 1, 8, 2);
+    if (eating && !e.moving) {
+      const chew = Math.floor((ANIM.t + off) * 2.2) % 2;
+      const sx = rx - 6, sy = ry - 18;
+      g.drawImage(spr.idle, 0, 16, 12, 2, sx, sy + 16, 12, 2);
+      g.drawImage(spr.idle, 0, 10, 12, 6, sx, sy + 10, 12, 6);
+      g.drawImage(spr.idle, 0, 0, 12, 10, sx, sy + chew, 12, 10);
+    } else {
+      g.drawImage(img, rx - 6, ry - 18 - bob);
+    }
     g.globalAlpha = 1;
     // 端菜
     if (e.carry && e.carry.length) {

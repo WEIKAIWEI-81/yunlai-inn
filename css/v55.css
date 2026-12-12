@@ -1,0 +1,91 @@
+/* ============================================================
+   v55：頭目倒下的卡、戰利品頁、探索事件的頭目圖、隊伍卡對齊
+   ============================================================ */
+
+/* —— 頭目倒下 —— */
+.ex-enemy.ko55 .ex-hp .bar i { width: 0 !important; }
+.ex-enemy.ko55 > b, .ex-enemy.ko55 .lv { opacity: .55; text-decoration: line-through; text-decoration-thickness: 2px; }
+.ko55-tag { display: inline-block; margin-top: 4px; padding: 1px 10px; background: #2a1010; color: #f0d080; border: 2px solid #8a1a18; font-weight: bold; letter-spacing: 2px; }
+#blk55 { position: fixed; inset: 0; z-index: 900; background: transparent; cursor: pointer; }
+
+/* —— 戰利品頁 —— */
+.lt55-box .modal-body { padding-top: 4px; }
+.lt55-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px;
+  background: linear-gradient(90deg, #2a1410, #4a2418 60%, #2a1410); border: 2px solid #c89a40; box-shadow: inset 0 0 0 2px #2a1410, 0 2px 0 #1a0a08; color: #f6e6c0; }
+.lt55-head h2 { margin: 0; color: #ffe8a0; font-size: 22px; text-shadow: 2px 2px 0 #1a0a08; }
+.lt55-head small { color: #d8c09a; }
+.lt55-boss { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; filter: grayscale(.6) brightness(.85); transform: rotate(-8deg); }
+.lt55-tag { display: inline-block; padding: 0 8px; margin-bottom: 2px; background: #c83a2a; color: #fff4d0; font-size: 12px; letter-spacing: 2px; border: 1px solid #ffd080; }
+.lt55 h3 { margin: 8px 0 4px; font-size: 15px; border-bottom: 2px solid var(--gold2, #c89a40); }
+.lt55-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.lt55-it { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #fffaea; border: 2px solid var(--ink2, #8a6a4a); min-width: 0; animation: lt55in .35s ease-out both; }
+.lt55-it > div { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lt55-it b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt55-it b em { font-style: normal; color: #8a5a20; margin-left: 3px; }
+.lt55-it small { color: #8a7a60; font-size: 11px; }
+.lt55-it .pxicon, .lt55-it .potion-ic, .lt55-it img { width: 30px; height: 30px; flex: none; image-rendering: pixelated; }
+.lt55-it.rare { border-color: #c89a40; background: linear-gradient(135deg, #fff6d8, #ffe8b0); box-shadow: 0 0 0 2px #f0d080 inset; position: relative; overflow: hidden; }
+.lt55-it.rare::after { content: ''; position: absolute; top: 0; bottom: 0; width: 24px; left: -40px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: skewX(-20deg); animation: lt55shine 2.4s ease-in-out .5s infinite; }
+.lt55-dot { width: 30px; height: 30px; flex: none; background: radial-gradient(circle, #f0d080 0 4px, transparent 5px); }
+.lt55-grid .lt55-it:nth-child(2) { animation-delay: .06s; } .lt55-grid .lt55-it:nth-child(3) { animation-delay: .12s; }
+.lt55-grid .lt55-it:nth-child(4) { animation-delay: .18s; } .lt55-grid .lt55-it:nth-child(5) { animation-delay: .24s; }
+.lt55-grid .lt55-it:nth-child(n+6) { animation-delay: .3s; }
+@keyframes lt55in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes lt55shine { 0% { left: -40px; } 60%, 100% { left: 110%; } }
+.lt55-exs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.lt55-ex { display: flex; align-items: center; gap: 6px; }
+.lt55-ex .pt.small { width: 28px; height: 28px; }
+.lt55-ex b { color: #3a6a2a; }
+.lt55-ex em { font-style: normal; color: #c83a2a; font-weight: bold; }
+
+/* —— 探索事件：頭目的圖 —— */
+.ev-wrap .ev-pt.ev-mon { object-fit: contain; image-rendering: pixelated; background: #2a1a14; }
+
+/* —— 隊伍卡：字和條排齊 —— */
+.ex-pm > div { flex: 1; min-width: 0; }
+/* 頭像只放在名字、技能兩列旁邊，數值條用整張卡的寬度（桌機兩張卡並排時才不會擠成一小格） */
+.ex-pm.c55 { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 6px; row-gap: 1px; align-items: center; }
+.ex-pm.c55 > .pt { grid-column: 1; grid-row: 1 / span 2; width: 34px; height: 34px; align-self: start; }
+.ex-pm.c55 > div { display: contents; }
+.ex-pm.c55 > div > * { grid-column: 1 / -1; }
+.ex-pm.c55 > div > .hd55 { grid-column: 2; grid-row: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-pm.c55 > div > .sk55 { grid-column: 2; grid-row: 2; margin-top: 0; }
+.ex-pm .sub.r55 { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 4.3em; align-items: center; column-gap: 3px; line-height: 1.4; }
+.ex-pm .r55 > small { font-size: .92em; }
+.ex-pm .r55 .l55 { white-space: nowrap; }
+.ex-pm .r55 .bar { width: auto; min-width: 0; }
+.ex-pm .r55 > small { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-pm .r55 > b.red { grid-column: 2 / 4; }
+.ex-pm .sk55 { display: flex; flex-wrap: nowrap; gap: 3px; margin-top: 3px; height: 18px; overflow: hidden; }
+.ex-pm .sk55 img { width: 18px; height: 18px; flex: none; }
+.ex-pm .sk55 img.lock { opacity: .35; filter: grayscale(1); }
+.lt55-fic { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
+.lt55-fic img { width: 30px !important; height: 30px !important; }
+
+/* v55 說明框：取代瀏覽器內建的 title 小框 */
+#tip33 { white-space: pre-line; border-radius: 0; box-shadow: 0 0 0 2px #1a0e08, 3px 3px 0 2px rgba(0, 0, 0, .35); }
+#tip33.t55 { font-size: 12.5px; }
+
+/* v55 名聲條：跟著名聲那一格的寬度走（大約是原本的兩倍） */
+#topbar.top42 > .rep b { white-space: nowrap; }
+#topbar.top42 > .rep .repbar { width: 112px; flex: 0 1 112px; min-width: 40px; }
+@media (max-width: 760px) {
+  #topbar.top42 > .rep .repbar { width: clamp(32px, 17%, 120px); flex: none; min-width: 0; }
+}
+
+/* v55 戰鬥結算：數字前的像素小圖示 */
+.bt42-chips span { display: inline-flex; align-items: center; gap: 2px; }
+.bt42-chips span b { margin-left: 3px; }
+.bt42-chips img.ic55 { width: 13px; height: 13px; image-rendering: pixelated; flex: none; }
+
+/* 頭目卡下面的小兵：一隻一格，排整齊 */
+.ex-enemy .ex-adds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 12px; margin-top: 6px; }
+.ex-enemy .ex-add { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11px; line-height: 1.3; color: #e8d8c0; white-space: nowrap; }
+.ex-enemy .ex-add b { font-size: 13px; color: #f0c860; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ex-enemy .ex-add small { font-size: 10px; color: #c8b8a0; flex: none; }
+.ex-enemy .ex-add .bar { flex: 1 1 40px; min-width: 28px; max-width: 72px; width: auto; height: 6px; }
+.ex-enemy .ex-add.tg b { color: #ffe890; text-decoration: underline; text-underline-offset: 2px; }
+.ex-enemy .ex-add.down { opacity: .5; }
+.ex-enemy .ex-add.down b { text-decoration: line-through; }
+.ex-enemy .ex-add.fled55 { opacity: .6; }
+.ex-enemy .ex-add .fl55 { color: #d8b890; }

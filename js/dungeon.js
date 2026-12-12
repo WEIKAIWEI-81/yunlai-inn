@@ -5,8 +5,8 @@
 // ---------------- 角色的探索技能 ----------------
 // type: heal 回復體力｜atk 物理｜mag 術法｜guard 護體
 const EX_ROLES = {
-  player: { skill: { name: '野炊', type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, desc: '就地煮一鍋熱湯，回復戰鬥體力（每場一次）' }, passive: '', tags: [] },
-  lian:   { skill: { name: '藥膳', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, desc: '回復大量戰鬥體力（每場一次）' }, passive: '隨身點心：每場戰鬥後回復戰鬥體力 4', tags: ['cook'] },
+  player: { skill: { name: '野炊', type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, desc: '就地煮一鍋熱湯，回復生命（每場一次）' }, passive: '', tags: [] },
+  lian:   { skill: { name: '藥膳', type: 'heal', base: 20, k: 'cook', mul: 0.4, once: true, desc: '回復大量生命（每場一次）' }, passive: '隨身點心：每場戰鬥後回復生命 4', tags: ['cook'] },
   qing:   { skill: { name: '青嵐劍訣', type: 'atk', mul: 1.8, crit: true, cost: 6, desc: '攻擊 ×1.8，必定會心' }, passive: '警覺：遭到埋伏的機率減半', tags: ['agile'] },
   mo:     { skill: { name: '符墨', type: 'mag', mul: 2, vs: { undead: 1.5, spirit: 1.5 }, cost: 6, desc: '術法 ×2，對殭屍鬼魂再 ×1.5' }, passive: '博聞強記：經驗 +15%', tags: ['scholar'] },
   miao:   { skill: { name: '藤蔓纏繞', type: 'mag', mul: 1.2, stun: true, cost: 5, desc: '術法 ×1.2，敵人下回合無法行動' }, passive: '草木知音：採集食材更多', tags: ['herb'] },
@@ -325,7 +325,7 @@ const EX_EVENTS = {
     title: '殭屍王', text: '墳堂正中，青銅巨棺慢慢打開。一具身披殘甲的殭屍坐了起來，額頭上的符紙沒有風卻自己燒了起來。牠就是前朝的鎮北將軍，殭屍王！',
     choices: [
       { text: '念出將軍家書，再迎戰', req: () => x.flag('generalLetter'), reqText: '需要「將軍家書」',
-        fn: () => { x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王的動作停住了，眼睛裡的血光也暗了一些……（殭屍王的體力 -30%）'; } },
+        fn: () => { x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王的動作停住了，眼睛裡的血光也暗了一些……（殭屍王的生命 -30%）'; } },
       { text: '迎戰！', fn: () => { x.fight('zombieking'); return '「上吧！」'; } },
       { text: '先撤退，養足精神再來', fn: () => '你們悄悄退了回來。' },
     ] }) },

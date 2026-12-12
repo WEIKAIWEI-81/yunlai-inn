@@ -446,6 +446,7 @@ const Synth = {
     if (!Synth.timer) Synth.timer = setInterval(Synth.tick, 25);
   },
   stop() {
+    if (Synth.timer) { clearInterval(Synth.timer); Synth.timer = null; }   // 沒有曲子在放，排程器也停下（play 會再開）
     if (!Synth.track || !Synth.ctx) { Synth.cur = null; return; }
     const old = Synth.track, t = Synth.ctx.currentTime;
     Synth.pos[Synth.cur] = old.step;
@@ -524,7 +525,7 @@ const Synth = {
         else if (/擊退了/.test(text) && cls === 'good') s = 'win';
         else if (/倒下了！/.test(text)) s = 'kill';
         else if (/蓄力/.test(text)) s = 'charge';
-        else if (/體力耗盡/.test(text)) s = 'lose';
+        else if (/(?:生命|體力)耗盡/.test(text)) s = 'lose';
         else if (cls === 'hurt') s = 'hurt';
         else if (/回復/.test(text) && cls === 'good') s = 'heal';
         else if (cls === 'skill') s = /會心/.test(text) ? 'crit' : 'skill';
@@ -549,11 +550,20 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
   const t0 = UI.toast;
   UI.toast = function (msg, cls) { const out = t0.apply(this, arguments); if (cls === 'good') Synth.sfx('chime'); return out; };
-  const a0 = UI.act;
-  UI.act = function (a) {
+  const clickSfx = (a) => {
+    Synth.actSounded = true;
     if (a === 'open') Synth.sfx('open');
     else if (a === 'buy' || a === 'sell' || a === 'sellCurio' || a === 'upgrade') Synth.sfx('coin');
     else Synth.sfx('tick');
-    return a0.apply(this, arguments);
   };
+  const a0 = UI.act;
+  UI.act = function (a) { clickSfx(a); return a0.apply(this, arguments); };
+  // 外層的掛鉤先處理掉、沒有傳到這一層的按鈕（配藥、寶珠、服丹、選單格……）也要有點擊聲：
+  // 點擊一開始先歸零，按鈕處理完以後還沒響過就補響
+  window.addEventListener('click', () => { Synth.actSounded = false; }, true);
+  window.addEventListener('click', (e) => {
+    if (Synth.actSounded) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (el && !el.disabled && el.dataset.act) clickSfx(el.dataset.act);
+  });
 });

@@ -207,10 +207,12 @@ const Duel = {
     let pool = RECIPES.filter(r => Math.abs(r.tier - want) <= 1 && (!dm.special || dm.special(r, null, 0).mul >= 1 || r.tier >= 5));
     if (dm.taboo) { const ok = pool.filter(r => !r.tags.includes(dm.taboo)); if (ok.length >= 3) pool = ok; }   // 對手也知道主審的忌口
     const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (this.catFit(r, dm) ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + Math.random();
-    const picks = [...pool].sort((a, b) => fit(b) - fit(a)).slice(0, 3);
+    // 每道菜先算好一次分數再排（分數裡有亂數，在比較時才算會排不準）
+    const F = new Map(pool.map(r => [r, fit(r)])), sorted = [...pool].sort((a, b) => F.get(b) - F.get(a));
+    const picks = sorted.slice(0, 3);
     while (picks.length < 3) picks.push(U.pick(RECIPES));
     if (dm.want) {   // v46：對手也照每道菜點的種類出菜（找得到合適的才換）
-      const F = new Map(pool.map(r => [r, fit(r)])), sorted = [...pool].sort((a, b) => F.get(b) - F.get(a)), out = [];
+      const out = [];
       for (let i = 0; i < 3; i++) { const r = sorted.find(x => !out.includes(x) && x.cat === dm.want[i]) || sorted.find(x => !out.includes(x)); if (r) out.push(r); }
       if (out.length === 3) picks.splice(0, 3, ...out);
     }
@@ -644,6 +646,7 @@ const Duel = {
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
       if (rw.relic && typeof Regret !== 'undefined') got.push(Regret.give(rw.relic, 1));   // v15：踢館送後悔寶物
       if (rw.warp && typeof Warp !== 'undefined') got.push(Warp.give(rw.warp));   // v17：踢館送縮地符
+      if (rw.pill && typeof Exp56 !== 'undefined') got.push(Exp56.give(rw.pill));   // v56：踢館送悟道丹
       for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') Aff.add(c, 5); c.attr.cook = Math.min(100, c.attr.cook + 2); }
     } else {
       G.stats.duelsLost++;

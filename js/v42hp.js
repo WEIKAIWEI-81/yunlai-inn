@@ -103,16 +103,16 @@ const HP42 = {
     const ds = HP42.ids(r).filter(id => HP42.down(r, id));
     if (!ds.length || !HP42.alive(r).length) return;
     for (const id of ds) { r.down[id] = false; r.hp[id] = Math.max(1, Math.round(r.hpMax[id] * HP42.RISE)); }
-    Explore.log(`${ds.map(id => State.name(id)).join('、')}被扶了起來，還能勉強走路，只是體力所剩不多。`, 'dim');
+    Explore.log(`${ds.map(id => State.name(id)).join('、')}被扶了起來，還能勉強走路，只是生命所剩不多。`, 'dim');
   },
   pick(r) { const a = HP42.alive(r); return U.pick(a.length ? a : HP42.ids(r)); },
   // 探索畫面上方：每個人一條體力
   barHTML(r) {
     const rows = HP42.ids(r).map(id => {
       const dn = HP42.down(r, id), v = Math.max(0, Math.round(r.hp[id] || 0)), m = r.hpMax[id] || 1, pc = v / m;
-      return `<span class="hp42 ${dn ? 'dn' : pc < 0.3 ? 'low' : ''}" title="${U.esc(State.name(id))}：${dn ? '倒下了' : `戰鬥體力 ${v} / ${m}`}"><img class="pt" src="${portraitURL(LOOKS[id], 2)}" alt="">${dn ? '<b class="dn">倒下</b>' : `${UI.bar(v, m, pc < 0.3 ? 'red' : 'green')}<b>${v}</b>`}</span>`;
+      return `<span class="hp42 ${dn ? 'dn' : pc < 0.3 ? 'low' : ''}" title="${U.esc(State.name(id))}：${dn ? '倒下了' : `生命 ${v} / ${m}`}"><img class="pt" src="${portraitURL(LOOKS[id], 2)}" alt="">${dn ? '<b class="dn">倒下</b>' : `${UI.bar(v, m, pc < 0.3 ? 'red' : 'green')}<b>${v}</b>`}</span>`;
     }).join('');
-    return `<div class="ex-pool hp42-row"><span>體力</span>${rows}</div>`;
+    return `<div class="ex-pool hp42-row"><span>生命</span>${rows}</div>`;
   },
   flush(r) {
     if (!r || !r.koq || !r.koq.length || HP42._fl) return;
@@ -140,7 +140,7 @@ const HP42 = {
   healEach(r, n) { return HP42.alive(r).map(id => ({ id, n: HP42.healOne(r, id, n) })); },
   healText(got) {
     const g = got.filter(x => x.n > 0);
-    return g.length ? g.map(x => `${State.name(x.id)}體力 +${x.n}`).join('、') : '可是大家的戰鬥體力都是滿的';
+    return g.length ? g.map(x => `${State.name(x.id)}生命 +${x.n}`).join('、') : '可是大家的生命都是滿的';
   },
   floats(got) { for (const x of got) if (x.n > 0) Explore.float(x.id, '+' + x.n, '#60ff80'); },
   // 回復技能是單體還是全體（技能上有標記就照標記，沒有就看名字，再沒有就當全體）
@@ -157,7 +157,7 @@ const HP42 = {
       if (t) Explore.float(t, '+' + n, '#60ff80');
       Explore.cast(id, s, ['party']);
       Explore.emit('heal', { id });
-      Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}體力 +${n}。` : `${name}使出「${s.name}」。`, 'good');
+      Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}生命 +${n}。` : `${name}使出「${s.name}」。`, 'good');
       return n;
     }
     const got = HP42.healEach(r, Math.round(raw * HP42.ALL));
@@ -175,14 +175,14 @@ const HP42 = {
       const got = HP42.healEach(r, amt);
       HP42.floats(got);
       Explore.cast(id, { vfx: 'potion' }, ['party'], true);
-      Explore.log(p.heal >= 999 ? `${name}拿出「${p.name}」，大家的體力全滿了。${tail}` : `${name}拿出「${p.name}」分給大家，${HP42.healText(got)}。${tail}`, 'good');
+      Explore.log(p.heal >= 999 ? `${name}拿出「${p.name}」，大家的生命全滿了。${tail}` : `${name}拿出「${p.name}」分給大家，${HP42.healText(got)}。${tail}`, 'good');
       return got.reduce((a, x) => a + x.n, 0);
     }
     const t = HP42.validTarget(r, target) || HP42.mostHurt(r);
     const n = HP42.healOne(r, t, amt);
     if (t) Explore.float(t, '+' + n, '#60ff80');
     Explore.cast(id, { vfx: 'potion' }, ['party'], true);
-    Explore.log(t === id ? `${name}趁隙服下「${p.name}」，體力 +${n}。${tail}` : `${name}把「${p.name}」遞給${State.name(t)}，${State.name(t)}體力 +${n}。${tail}`, 'good');
+    Explore.log(t === id ? `${name}趁隙服下「${p.name}」，生命 +${n}。${tail}` : `${name}把「${p.name}」遞給${State.name(t)}，${State.name(t)}生命 +${n}。${tail}`, 'good');
     return n;
   },
   // 自動戰鬥挑哪一種回復藥：兩個人以上需要補就先用全體的，否則挑剛好夠補傷得最重那個人的單體藥
@@ -208,15 +208,15 @@ const HP42 = {
 
 // ---------- 藥品：還陽散；九轉還魂丹也能讓人站起來 ----------
 if (typeof POTIONS !== 'undefined') {
-  POTIONS.revive = { name: '還陽散', revive: 0.4, price: 260, desc: '讓一位倒下的隊友站起來，戰鬥體力回到四成' };
-  if (POTIONS.elixir) { POTIONS.elixir.reviveAll = true; POTIONS.elixir.all = true; POTIONS.elixir.desc = '全隊戰鬥體力全滿，倒下的人也會站起來'; }
+  POTIONS.revive = { name: '還陽散', revive: 0.4, price: 260, desc: '讓一位倒下的隊友站起來，生命回到四成' };
+  if (POTIONS.elixir) { POTIONS.elixir.reviveAll = true; POTIONS.elixir.all = true; POTIONS.elixir.desc = '全隊生命全滿，倒下的人也會站起來'; }
   // 單體、全體的回復藥
-  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友戰鬥體力 +35';
-  if (POTIONS.pill) POTIONS.pill.desc = '一位隊友戰鬥體力 +80';
+  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友生命 +35';
+  if (POTIONS.pill) POTIONS.pill.desc = '一位隊友生命 +80';
   Object.assign(POTIONS, {
-    xuming: { name: '續命丹',   heal: 180, price: 320, desc: '一位隊友戰鬥體力 +180' },
-    ganlin: { name: '甘霖散',   heal: 25,  price: 90,  all: true, desc: '全隊每人戰鬥體力 +25' },
-    yulu:   { name: '春風玉露', heal: 60,  price: 250, all: true, desc: '全隊每人戰鬥體力 +60' },
+    xuming: { name: '續命丹',   heal: 180, price: 320, desc: '一位隊友生命 +180' },
+    ganlin: { name: '甘霖散',   heal: 25,  price: 90,  all: true, desc: '全隊每人生命 +25' },
+    yulu:   { name: '春風玉露', heal: 60,  price: 250, all: true, desc: '全隊每人生命 +60' },
   });
   if (typeof POTION_ORDER !== 'undefined') {
     for (const k of ['xuming', 'ganlin', 'yulu', 'revive']) { const i = POTION_ORDER.indexOf(k); if (i >= 0) POTION_ORDER.splice(i, 1); }
@@ -248,21 +248,21 @@ if (typeof ICON38 !== 'undefined') {
 // ---------- 技能：讓倒下的隊友站起來 ----------
 if (typeof PLAYER_SKILLS !== 'undefined') {
   // 慧明禪師好感 90 的回禮：一次讓倒下的人站起來，戰鬥體力回到七成
-  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，戰鬥體力回到七成（每場一次）' };
+  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，生命回到七成（每場一次）' };
   if (typeof PLAYER_FREE_AUTO !== 'undefined' && !PLAYER_FREE_AUTO.includes('rouse')) PLAYER_FREE_AUTO.push('rouse');
 }
 // 回復技能分成單體（補一個人，量多）和全體（每個人都補一些）
 {
   const DESC = {
-    '野炊': '就地煮一鍋熱湯，全隊回復戰鬥體力（每場一次）',
-    '藥膳': '端一碗藥膳給傷得最重的人，回復大量戰鬥體力（每場一次）',
-    '銀針回春': '金針過穴，替一位隊友回復大量戰鬥體力（每場一次）',
-    '薑母茶': '一大壺熱騰騰的薑母茶，全隊回復戰鬥體力（每場一次）',
-    '潮聲': '唱一段潮聲，全隊回復戰鬥體力（每場一次；看才藝）',
-    '桂花糖水': '一碗溫熱的桂花糖水，替一位隊友回復戰鬥體力（每場一次）',
-    '光陰回溯': '把大家剛才受的傷倒回一點點，全隊回復戰鬥體力（每場一次）',
-    '甘露齋湯': '一缽清湯，喝下去心就定了。替一位隊友回復戰鬥體力（每場一次）',
-    '昨日重現': '把大家剛才受的傷換回「昨天的樣子」，全隊回復戰鬥體力（每場一次）',
+    '野炊': '就地煮一鍋熱湯，全隊回復生命（每場一次）',
+    '藥膳': '端一碗藥膳給傷得最重的人，回復大量生命（每場一次）',
+    '銀針回春': '金針過穴，替一位隊友回復大量生命（每場一次）',
+    '薑母茶': '一大壺熱騰騰的薑母茶，全隊回復生命（每場一次）',
+    '潮聲': '唱一段潮聲，全隊回復生命（每場一次；看才藝）',
+    '桂花糖水': '一碗溫熱的桂花糖水，替一位隊友回復生命（每場一次）',
+    '光陰回溯': '把大家剛才受的傷倒回一點點，全隊回復生命（每場一次）',
+    '甘露齋湯': '一缽清湯，喝下去心就定了。替一位隊友回復生命（每場一次）',
+    '昨日重現': '把大家剛才受的傷換回「昨天的樣子」，全隊回復生命（每場一次）',
   };
   const mark = (s) => { if (!s || s.type !== 'heal') return; const k = HP42.healKind(s); s[k === 'one' ? 'one' : 'all'] = true; if (DESC[s.name]) s.desc = DESC[s.name]; };
   HP42.markHeal = mark;
@@ -303,13 +303,13 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         const up = fallen.filter(t => HP42.revive(r, t, 1));
         const n = HP42.healSplit(r, 99999);
         if (Explore.cast) Explore.cast(id, { vfx: 'potion' }, ['party'], true);
-        Explore.log(`${name}拿出「${p.name}」${up.length ? `，${up.map(State.name).join('、')}站了起來` : ''}，大家的體力全滿了。${tail}`, 'good');
+        Explore.log(`${name}拿出「${p.name}」${up.length ? `，${up.map(State.name).join('、')}站了起來` : ''}，大家的生命全滿了。${tail}`, 'good');
         return { crit: false, n };
       }
       const t = plan.target && HP42.down(r, plan.target) ? plan.target : fallen[0];
       const v = t ? HP42.revive(r, t, p.revive) : 0;
       if (Explore.cast) Explore.cast(id, { vfx: 'potion' }, [t || 'party'], true);
-      Explore.log(t ? `${name}把「${p.name}」餵給${State.name(t)}——${State.name(t)}站了起來（體力 ${v}）。${tail}` : `${name}拿出「${p.name}」，可是沒有人需要。${tail}`, 'good');
+      Explore.log(t ? `${name}把「${p.name}」餵給${State.name(t)}，${State.name(t)}站了起來。（生命 ${v}）${tail}` : `${name}拿出「${p.name}」，可是沒有人需要。${tail}`, 'good');
       return { crit: false };
     }
     const s = plan.skill;
@@ -320,7 +320,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     const v = t ? HP42.revive(r, t, s.pct || 0.3) : 0;
     if (Explore.cast) Explore.cast(id, s, ['party']);
     if (Explore.emit) Explore.emit('heal', { id });
-    Explore.log(t ? `${name}使出「${s.name}」——${State.name(t)}站了起來（體力 ${v}）！` : `${name}使出「${s.name}」。`, 'good');
+    Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}站了起來！（生命 ${v}）` : `${name}使出「${s.name}」。`, 'good');
     return { crit: false };
   };
   const md0 = Explore.memberDo;
@@ -392,7 +392,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       if (r && r.hp && p && p.heal && !p.qi && !p.brew && !r.over && (G.potions[it.pk] || 0) > 0 && !(p.reviveAll && HP42.fallen(r).length)) {
         const b = r.battle;
         if (b && b.potLeft != null && b.potLeft <= 0) return '這場不能再用藥了';
-        return HP42.alive(r).some(id => r.hp[id] < r.hpMax[id] - 0.5) ? '' : '大家的戰鬥體力都是滿的';
+        return HP42.alive(r).some(id => r.hp[id] < r.hpMax[id] - 0.5) ? '' : '大家的生命都是滿的';
       }
       return why0.apply(this, arguments);
     };
@@ -449,7 +449,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     return out.replace(/<div class="sub ex-qi"/g, (m) => {
       const id = r.party[i++]; if (!id) return m;
       const dn = HP42.down(r, id), v = Math.max(0, Math.round(r.hp[id] || 0)), mx = r.hpMax[id] || 1;
-      return `<div class="sub hp42-pm ${dn ? 'dn' : v / mx < 0.3 ? 'low' : ''}">戰鬥體力 ${dn ? '<b class="red">倒下了</b>' : `${UI.bar(v, mx, v / mx < 0.3 ? 'red' : 'green')}<small>${v}/${mx}</small>`}</div>` + m;
+      return `<div class="sub hp42-pm ${dn ? 'dn' : v / mx < 0.3 ? 'low' : ''}">生命 ${dn ? '<b class="red">倒下了</b>' : `${UI.bar(v, mx, v / mx < 0.3 ? 'red' : 'green')}<small>${v}/${mx}</small>`}</div>` + m;
     });
   };
   // 補血門檻：還站著的人裡，只要有一個人掉到門檻以下就補
@@ -477,8 +477,20 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         out *= newF / oldF;
       }
       // 頭目單體蓄力重擊原本按全隊血池設計，改為個人血條後調校為 0.78 倍，讓有防禦／高血量的非鐵鍋流派也能撐住反打
-      if (b.boss && b.charging && !(b.sk42 && b.sk42.aoe)) out *= (typeof MSK42 !== 'undefined' && MSK42.BOSS_ONE) || 0.78;
+      // （重擊打出去之前「蓄力中」就已經關掉了，所以看的是這一下是不是重擊，不是 b.charging）
+      if (b.boss && b.heavy42 && !(b.sk42 && b.sk42.aoe)) out *= (typeof MSK42 !== 'undefined' && MSK42.BOSS_ONE) || 0.78;
       return out;
+    };
+  }
+  // 記下現在這一下是不是蓄力重擊，給上面的減傷看
+  const eh0 = Explore.enemyHit;
+  if (eh0) {
+    Explore.enemyHit = function (heavy) {
+      const r = Explore.run, b = r && r.battle;
+      if (!b) return eh0.apply(this, arguments);
+      const keep = b.heavy42;
+      b.heavy42 = !!heavy;
+      try { return eh0.apply(this, arguments); } finally { b.heavy42 = keep; }
     };
   }
 })();
@@ -512,7 +524,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         const gc0 = getCharSprite, own = Object.prototype.hasOwnProperty.call(g, 'drawImage'), di0 = g.drawImage;
         getCharSprite = function (look) {   // eslint-disable-line no-global-assign
           const spr = gc0.apply(this, arguments);
-          if (who.has(look) && spr) { imgs.add(spr.idle); imgs.add(spr.walk); }
+          if (who.has(look) && spr) { imgs.add(spr.idle); imgs.add(spr.walk); if (spr.walk2) imgs.add(spr.walk2); }   // 走路有兩張圖（v43）
           return spr;
         };
         g.drawImage = function (img) {
@@ -538,7 +550,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         g.setTransform(sx, 0, 0, sx, 0, 0);
         r.party.forEach((id, i) => {
           if (HP42.down(r, id)) return;
-          const x = 46 + i * 30 + 2, y = 124;
+          const x = Explore.px(i) + 2, y = 124;
           const pc = Math.max(0, Math.min(1, r.hp[id] / (r.hpMax[id] || 1)));
           g.fillStyle = '#1a1010'; g.fillRect(x, y, 20, 3);
           g.fillStyle = '#3a2020'; g.fillRect(x + 1, y + 1, 18, 1);

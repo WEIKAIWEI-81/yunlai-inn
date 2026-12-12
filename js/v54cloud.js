@@ -18,7 +18,7 @@ const Cloud54 = {
   SDK: 'https://www.gstatic.com/firebasejs/13.5.0/',
   META: 'inncloud54',            // 不用 yunlai_ 開頭：匯出／匯入存檔時不會帶到
   DEV: 'inncloud54_dev',
-  LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1'],
+  LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1', 'yunlai_inn_save_v1_bad'],
   PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
   GAP: 30000,                     // 兩次上傳至少隔 30 秒（切到背景時例外）
   user: null, auth: null, ready: null,
@@ -218,14 +218,17 @@ const Cloud54 = {
   },
   done(upd, h) {
     Cloud54.setMeta({ uid: Cloud54.user.uid, upd: upd || null, h, synced: true, at: Date.now() });
-    Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0;
+    Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0; Cloud54.waitTo = 0;
     Cloud54.refresh();
   },
+  // 連不上時越等越久再試：1、2、4、8 分鐘……最多 10 分鐘（每 30 秒的例行檢查也會等到這個時間）
   fail(e) {
     Cloud54.st = 'err'; Cloud54.err = String((e && e.message) || e || '');
     if (Cloud54.failN++ === 0 && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上，稍後會自動再試', 'bad');
     Cloud54.refresh();
-    Cloud54.poke(60000);
+    const wait = Math.min(600000, 60000 * Math.pow(2, Cloud54.failN - 1));
+    Cloud54.waitTo = Date.now() + wait;
+    Cloud54.poke(wait);
   },
   async sync(why) {
     if (!Cloud54.user) return;
@@ -262,10 +265,17 @@ const Cloud54 = {
   },
   // 換成雲端的存檔，重新整理
   async pull(doc, msg, metaOver) {
-    const keys = await Cloud54.payload(doc);
-    Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(keys), synced: true, at: Date.now(), lt: doc.t || Date.now() }, metaOver || {}));
-    for (const k of Cloud54.keys()) localStorage.removeItem(k);
-    for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') localStorage.setItem(k, v);
+    const keys = await Cloud54.payload(doc), put = {};
+    for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') put[k] = v;
+    // 整組換掉；空間不夠就還原成原本的，也先不上傳（不然會拿舊進度蓋掉雲端）
+    if (!State.swapStore(put, Cloud54.keys())) {
+      Cloud54.busy = false; Cloud54.hold = true; Cloud54.st = 'hold';
+      if (typeof UI !== 'undefined') UI.toast('換成雲端存檔失敗了，瀏覽器的儲存空間不夠。這台裝置的進度沒有變動。', 'bad');
+      Cloud54.refresh();
+      return false;
+    }
+    // 換好了才記「已同步」：換到一半失敗的話，不能讓它以為雲端和這台一樣
+    Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now() }, metaOver || {}));
     try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
     const si = Storage.prototype.setItem;
@@ -340,7 +350,7 @@ const Cloud54 = {
     if (!Cloud54.user) return '';
     const m = Cloud54.meta();
     if (Cloud54.st === 'sync') return '同步中……';
-    if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選';
+    if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選，按「立即同步」再選一次';
     if (Cloud54.st === 'err') return '暫時連不上，稍後會再試';
     return m.at ? `已同步（${Cloud54.ago(m.at)}）` : '已登入';
   },
@@ -559,7 +569,7 @@ const Cloud54 = {
     return act0.apply(this, arguments);
   };
 
-  setInterval(() => Cloud54.poke(0), 30000);
+  setInterval(() => { if (Date.now() >= (Cloud54.waitTo || 0)) Cloud54.poke(0); }, 30000);
   document.addEventListener('visibilitychange', () => {
     if (!Cloud54.user) return;
     if (document.visibilityState === 'hidden') Cloud54.check('hide');

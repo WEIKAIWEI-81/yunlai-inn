@@ -54,7 +54,7 @@ const V49 = {
     const ic = V49.pix('hp49', ['#d8483c', '#c8d4e0', '#ffffff'], 18, 'hp49-i');
     if (!ic) return out;
     return out.replace('class="ex-pool hp42-row"', 'class="ex-pool hp42-row hp49"')
-      .replace(/<span>(?:戰鬥體力|體力)<\/span>/, `<span class="hp49-k" title="戰鬥體力">${ic}</span>`);
+      .replace(/<span>(?:生命|戰鬥體力)<\/span>/, `<span class="hp49-k" title="生命">${ic}</span>`);
   };
 })();
 

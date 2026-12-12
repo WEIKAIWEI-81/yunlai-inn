@@ -106,7 +106,7 @@ Object.assign(EX_ROLES, {
   hongxiao: { skill: { name: '劍器舞', type: 'buff', amt: 0.12, cost: 6, once: true, desc: '這場戰鬥全隊出手 +12%' }, passive: '', tags: ['agile'] },
   xiaoqi: { skill: { name: '飛刀', type: 'atk', mul: 1.4, cost: 5, desc: '攻擊 ×1.4' }, passive: '', tags: ['agile'] },
   qiushui: { skill: { name: '漁叉', type: 'atk', mul: 1.4, cost: 5, desc: '攻擊 ×1.4' }, passive: '', tags: ['strong'] },
-  laohuai: { skill: { name: '果子', type: 'heal', cost: 0, desc: '回復戰鬥體力' }, passive: '', tags: ['strong'] },
+  laohuai: { skill: { name: '果子', type: 'heal', cost: 0, desc: '回復生命' }, passive: '', tags: ['strong'] },
 });
 const FISHY = ['fish', 'shrimp', 'crab', 'goldcarp', 'dragonshrimp', 'icecod'];
 Object.assign(CHAR_SKILLS, {

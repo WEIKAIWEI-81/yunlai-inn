@@ -630,15 +630,20 @@
     const bodyRows = OUTFIT_BODY[sp.outfit] || OUTFIT_BODY.innkeeper;
     for (let i = 0; i < 6; i++) g[10 + i] = bodyRows[i].split('');
 
-    // 2. 套用立體褲腳與靴子（待機 vs 動態跨步行走！）
-    if (walk) {
-      // 活潑跨步走路：左腳邁前、右腳抬起，且雙臂一前一後擺動、下擺微微搖曳！
+    // 2. 套用立體褲腳與靴子（待機 vs 左右交替動態跨步行走！）
+    if (walk === 2) {
+      // 跨步第二拍：右腳邁前、左腳抬起，右手前擺、左手微後收
+      g[16] = '.oopo..oPpo.'.split('');
+      g[17] = '..oo...oFfo.'.split('');
+      put(g, 10, 11, 'o'); put(g, 9, 11, 's'); put(g, 9, 12, 'C');
+      put(g, 2, 12, 'C'); put(g, 2, 13, 's');
+      put(g, 10, 15, '.'); put(g, 1, 15, 'o');
+    } else if (walk) {
+      // 跨步第一拍：左腳邁前、右腳抬起，左手前擺、右手微後收
       g[16] = '..oPpo.opoo.'.split('');
       g[17] = '..oFfo..oo..'.split('');
-      // 雙臂前後擺動（左手抬至 row 11、右手微後收）
       put(g, 1, 11, 'o'); put(g, 2, 11, 's'); put(g, 2, 12, 'C');
       put(g, 9, 12, 'C'); put(g, 9, 13, 's');
-      // 衣擺微動
       put(g, 1, 15, '.'); put(g, 10, 15, 'o');
     } else {
       g[16] = '..oPpo.oPpo.'.split('');
@@ -703,7 +708,8 @@
     const pal = charPalette(look, cid || undefined);
     const spr = {
       idle: PX.fromRows(buildCharGrid(look, false, cid || undefined), pal),
-      walk: PX.fromRows(buildCharGrid(look, true, cid || undefined), pal),
+      walk: PX.fromRows(buildCharGrid(look, 1, cid || undefined), pal),
+      walk2: PX.fromRows(buildCharGrid(look, 2, cid || undefined), pal),
     };
     PX.cache.set(key, spr);
     return spr;
@@ -711,10 +717,10 @@
 
   // ---------- 5. 強化夜晚日常動作（v32anim.js / Life32：無縫承接新服飾與立體袖臂！）----------
   if (typeof Life32 !== 'undefined') {
-    // 升級 Life32.spr：保留全部新角色服飾與細節，僅乾淨移除垂手位置讓動作手臂自然接上！
-    Life32.spr = function (look, hide) {
-      const cid = charIdOf(look) || '';
-      const key = 'l32_43:' + cid + ':' + (hide || '') + ':' + JSON.stringify(look);
+    // 升級 Life32.spr：保留全部新角色服飾與細節，支援乾淨閉眼與移除垂手讓動作手臂自然接上！
+    Life32.spr = function (look, hide, shut, explicitId) {
+      const cid = explicitId || charIdOf(look) || '';
+      const key = 'l32_43:' + cid + ':' + (hide || '') + ':' + (shut ? '1' : '0') + ':' + JSON.stringify(look);
       if (PX.cache.has(key)) return PX.cache.get(key);
       const rows = buildCharGrid(look, false, cid || undefined).map(r => r.split(''));
       const drop = (c, o) => {
@@ -726,12 +732,20 @@
       };
       if (hide && hide.includes('L')) drop(2, 1);
       if (hide && hide.includes('R')) drop(9, 10);
+      if (shut) {
+        const isEye = ch => ch === 'e' || ch === 'E' || ch === 'y', cells = [];
+        for (const r of [7, 8]) for (const c of [4, 7]) if (isEye(rows[r][c])) cells.push([r, c]);
+        if (cells.some(x => x[1] === 4) && cells.some(x => x[1] === 7)) {
+          for (const [r, c] of cells) rows[r][c] = 's';
+          rows[8][4] = 'd'; rows[8][7] = 'd';
+        }
+      }
       const c = PX.fromRows(rows.map(r => r.join('')), charPalette(look, cid || undefined));
       PX.cache.set(key, c);
       return c;
     };
 
-    // 升級 Life32.drawAct：讓招牌動作中的角色手臂也帶深色描邊與袖口亮邊，更有層次感！
+    // 升級 Life32.drawAct：嚴格整數對齊＋防頭身分離＋精準腕口立體袖臂！
     const origDrawAct = Life32.drawAct;
     if (origDrawAct) {
       Life32.drawAct = function (g, e, t) {
@@ -739,7 +753,12 @@
         if (!A) return false;
         const R = Math.round;
         const k = (((t || 0) % A.P) + A.P) % A.P / A.P;
-        const p = Object.assign({ x: 0, y: 0, lx: 0, ly: 0, hx: 0, hy: 0, st: 0, flip: false, shut: false, hide: '' }, A.body ? A.body(k, t) : null);
+        const p = Object.assign({ x: 0, y: 0, lx: 0, ly: 0, hx: 0, hy: 0, st: 0, flip: false, shut: false, hide: '' }, A.body ? A.body.call(A, k, t) : null);
+        // 必須先取整並防呆，避免浮點數造成像素模糊或頭身分離
+        for (const f of ['x', 'y', 'lx', 'ly', 'hx', 'hy', 'st']) p[f] = R(p[f]) || 0;
+        if (p.hx < -1) p.hx = -1; else if (p.hx > 1) p.hx = 1;
+        if (p.hy < 0) p.hy = 0; else if (p.hy > 1) p.hy = 1;
+        if (p.ly < 0) p.ly = 0;
         const ex = R(e.x), ey = R(e.y), cx = ex + p.x, fy = ey + p.y, ux = cx + p.lx, uy = fy + p.ly, hx = ux + p.hx, hy = uy + p.hy;
         const look = e.look, cloth = look.cloth || '#6a6a6a';
         const sleeveBase = look.clothS || CH43.tone(cloth, -0.26);
@@ -762,13 +781,20 @@
             const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
             d.ln(c, a + cs * l0, b + sn * l0, a + cs * l1, b + sn * l1, base);
           },
-          // 升級立體袖臂：深色描邊＋主袖色＋腕口微飾
+          // 升級立體袖臂：深色描邊＋主袖色＋精準落在倒數第二格的腕口飾（不偏出斜線）
           arm(side, a, b, hand) {
+            if (typeof armReach === 'function') [a, b] = armReach(side, a, b);
+            a = R(a); b = R(b);
             const sx = side === 'L' ? -4 : 3, sy = -7;
             d.ln(sleeveOut, sx, sy + 1, a, b + 1);
             d.ln(cloth, sx, sy, a, b);
-            d.u(cuffCol, a - (a > sx ? 1 : a < sx ? -1 : 0), b);
+            const dist = Math.max(Math.abs(a - sx), Math.abs(b - sy));
+            if (dist >= 2) {
+              const wx = R(sx + (a - sx) * (dist - 1) / dist), wy = R(sy + (b - sy) * (dist - 1) / dist);
+              d.u(cuffCol, wx, wy);
+            }
             d.u(hand || d.skin, a, b);
+            return [a, b];
           },
         };
         d.spr0 = getCharSprite(look, e.id).idle;
@@ -777,45 +803,23 @@
         if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
         try {
           if (A.back) A.back(d);
-          const spr = Life32.spr(look, p.hide), sx = cx - 6, sy = fy - 18;
+          const spr = Life32.spr(look, p.hide, p.shut, e.id), sx = cx - 6, sy = fy - 18;
           if (p.st) { g.drawImage(spr, 0, 16, 6, 2, sx - p.st, sy + 16, 6, 2); g.drawImage(spr, 6, 16, 6, 2, sx + 6 + p.st, sy + 16, 6, 2); }
           else g.drawImage(spr, 0, 16, 12, 2, sx, sy + 16, 12, 2);
           g.drawImage(spr, 0, 10, 12, 6, sx + p.lx, sy + 10 + p.ly, 12, 6);
           g.drawImage(spr, 0, 0, 12, 10, sx + p.lx + p.hx, sy + p.ly + p.hy, 12, 10);
-          if (p.shut) {
-            const lash = CH43.tone(d.skin, -0.55);
-            d.h(d.skin, -2, -11); d.h(d.skin, 1, -11);
-            d.h(lash, -3, -10, 2, 1); d.h(lash, 1, -10, 2, 1);
-          }
-          if (A.front) A.front(d);
-          // 夜晚招牌武藝動作補上俐落經典像素「刀光劍影／火花／靈氣流弧」！
+          if (A.front) A.front.call(A, d);
+          // 招牌動作柔和靈光點綴（只保留與動作節拍同步的微光，不再亂疊錯位火花）
           const actName = e.act, fx = (specOf(look, e.id).fx) || '#ffe088';
-          if (actName === 'sword' || actName === 'halberd' || actName === 'carve' || actName === 'ruler') {
-            if ((k > 0.14 && k < 0.34) || (k > 0.52 && k < 0.72)) {
-              const rad = (actName === 'sword' || actName === 'halberd') ? 8.2 : 5.8;
-              d.al(0.85);
-              for (let i = 0; i <= 7; i++) {
-                const a = (-72 + i * 20) * Math.PI / 180;
-                d.u(i > 1 && i < 6 ? '#ffffff' : fx, 4 + Math.cos(a) * rad, -9 + Math.sin(a) * (rad * 0.85));
-                d.u(fx, 4 + Math.cos(a) * (rad - 1.2), -9 + Math.sin(a) * ((rad - 1.2) * 0.85));
-              }
-              d.al(1);
-            }
-          } else if (actName === 'punch' || actName === 'forge') {
-            if (k > 0.2 && k < 0.55) {
-              d.al(0.85);
-              d.u('#ffffff', 8, -10); d.u(fx, 9, -11); d.u(fx, 9, -8); d.u('#ffffff', 10, -9);
-              d.al(1);
-            }
-          } else if (actName === 'ribbon' || actName === 'foxfire' || actName === 'fu') {
-            d.al(0.75);
+          if (actName === 'ribbon' || actName === 'foxfire' || actName === 'fu') {
+            d.al(0.7);
             d.u('#ffffff', Math.round(Math.cos(k * Math.PI * 2) * 8), -12 + Math.round(Math.sin(k * Math.PI * 2) * 3));
             d.u(fx, Math.round(Math.cos(k * Math.PI * 2 + 1.8) * 9), -9 + Math.round(Math.sin(k * Math.PI * 2 + 1.8) * 3));
             d.al(1);
           }
         } catch (err) { }
         g.restore();
-        if (A.top) { try { A.top(d); } catch (err) { } g.globalAlpha = 1; }
+        if (A.top) { try { A.top.call(A, d); } catch (err) { } g.globalAlpha = 1; }
         return true;
       };
     }
@@ -983,9 +987,12 @@
         back(fn) { const l0 = layer; layer = 'b'; try { fn(); } finally { layer = l0; } },
         glow(fn, a = 0.6) { const a0 = alpha, g0 = add; alpha = a; add = true; try { fn(); } finally { alpha = a0; add = g0; } },
         fade(fn, a) { const a0 = alpha; alpha = a; try { fn(); } finally { alpha = a0; } },
-        // 立體 2 階袖臂＋腕飾＋深描邊
+        // 立體 2 階袖臂＋腕飾＋深描邊（限制最大臂長 4.2 格，維持Ｑ版自然比例）
         armTo(side, x, y, hide, hand) {
-          const sx = side === 'L' ? 3 : 8, sy = 11;
+          const sx = side === 'L' ? 3 : 8, sy = 11, MAX = 4.2;
+          let dx0 = x - sx, dy0 = y - sy;
+          const L0 = Math.hypot(dx0, dy0);
+          if (L0 > MAX) { x = sx + dx0 / L0 * MAX; y = sy + dy0 / L0 * MAX; }
           x = R(x); y = R(y);
           const dx = x - sx, dy = y - sy, n = Math.max(1, Math.abs(dx), Math.abs(dy)), pts = [];
           for (let i = 0; i < n; i++) pts.push([R(sx + dx * i / n), R(sy + dy * i / n)]);
@@ -1044,7 +1051,7 @@
         }, 0.85);
       }
 
-      if (st.ph === 'act' && st.k > 0.05 && st.k < 0.88) {
+      if (st.ph === 'act' && st.k > 0.05 && st.k < 0.85) {
         // 1. 身後動態衝刺速度線
         d.back(() => {
           d.glow(() => {
@@ -1053,48 +1060,48 @@
             d.px(fxCol, -1, 15, 2, 1);
           }, 0.65 * (1 - st.k * 0.6));
         });
-        // 2. 前方經典像素「刀光劍影」月牙斬弧／突刺破風／拳氣靈波！
-        const fade = Math.max(0.25, 1 - st.k * 0.75);
+        // 2. 前方經典像素「刀光劍影」月牙斬弧／突刺破風／拳氣靈波（隨 st.k 漸進掃過，更流暢！）
+        const sweepHead = Math.min(1, st.k / 0.45);
+        const sweepTail = Math.max(0, (st.k - 0.35) / 0.5);
+        const fade = Math.max(0.2, 1 - st.k * 0.8);
         if (SLASH_M[st.m]) {
-          // 銳利雙層月牙刀光劍影（純白刃芒＋角色專屬劍氣色＋星點飛屑！）
           d.glow(() => {
-            const rad = (st.m === 'halberdSweep' || st.m === 'bigHammer' || st.m === 'swordDance') ? 10.5 : 8.5;
+            const rad = (st.m === 'halberdSweep' || st.m === 'bigHammer' || st.m === 'swordDance') ? 9.5 : 7.8;
             for (let i = 0; i <= 14; i++) {
-              const u = i / 14, ang = (-82 + u * 148) * Math.PI / 180;
-              const px = 11 + Math.cos(ang) * rad, py = 10 + Math.sin(ang) * rad;
-              const pxIn = 11 + Math.cos(ang) * (rad - 1.5), pyIn = 10 + Math.sin(ang) * (rad - 1.5);
-              d.px(u > 0.25 && u < 0.82 ? '#ffffff' : fxCol, px, py);
+              const u = i / 14;
+              if (u > sweepHead || u < sweepTail) continue;
+              const ang = (-82 + u * 148) * Math.PI / 180;
+              const px = 10 + Math.cos(ang) * rad, py = 10 + Math.sin(ang) * rad;
+              const pxIn = 10 + Math.cos(ang) * (rad - 1.4), pyIn = 10 + Math.sin(ang) * (rad - 1.4);
+              d.px(u > sweepHead - 0.35 ? '#ffffff' : fxCol, px, py);
               d.px(fxCol, pxIn, pyIn);
             }
-            // 劍氣尾端小星點
-            d.px('#ffffff', 19, 6); d.px(fxCol, 20, 13);
-          }, 0.88 * fade);
-        } else if (THRUST_M[st.m]) {
-          // 突刺／射箭／飛劍破風三道寒芒線！
-          d.glow(() => {
-            d.line('#ffffff', 14, 10, 22, 10);
-            d.line(fxCol, 13, 8, 20, 8);
-            d.line(fxCol, 13, 12, 20, 12);
-            d.px('#ffffff', 22, 9); d.px('#ffffff', 22, 11);
           }, 0.85 * fade);
-        } else if (IMPACT_M[st.m]) {
-          // 拳掌震擊月牙衝擊波！
+        } else if (THRUST_M[st.m]) {
+          const reach = Math.round(6 * sweepHead);
           d.glow(() => {
-            for (let i = -4; i <= 4; i++) {
-              const ox = 18 - Math.round(Math.abs(i) * 0.45);
+            d.line('#ffffff', 13, 10, 14 + reach, 10);
+            d.line(fxCol, 12, 8, 13 + Math.max(1, reach - 1), 8);
+            d.line(fxCol, 12, 12, 13 + Math.max(1, reach - 1), 12);
+          }, 0.82 * fade);
+        } else if (IMPACT_M[st.m]) {
+          const push = Math.round(st.k * 3);
+          d.glow(() => {
+            for (let i = -3; i <= 3; i++) {
+              const ox = 15 + push - Math.round(Math.abs(i) * 0.45);
               d.px(Math.abs(i) <= 1 ? '#ffffff' : fxCol, ox, 10 + i);
               d.px(fxCol, ox - 1, 10 + i);
             }
-          }, 0.82 * fade);
+          }, 0.80 * fade);
         } else if (ARC_M[st.m]) {
-          // 扇風／彩帶／琴音／符法／星珠／古鏡的仙俠靈波流弧！
           d.glow(() => {
             for (let i = 0; i <= 10; i++) {
-              const u = i / 10, ang = (-60 + u * 120) * Math.PI / 180;
-              d.px(i % 2 ? '#ffffff' : fxCol, 12 + Math.cos(ang) * 7.5, 10 + Math.sin(ang) * 6.5);
+              const u = i / 10;
+              if (u > sweepHead || u < sweepTail) continue;
+              const ang = (-60 + u * 120) * Math.PI / 180;
+              d.px(i % 2 ? '#ffffff' : fxCol, 11 + Math.cos(ang) * 7.0, 10 + Math.sin(ang) * 6.0);
             }
-            d.px('#ffffff', 17, 5); d.px(fxCol, 19, 13);
-          }, 0.78 * fade);
+          }, 0.75 * fade);
         }
       }
       return ops;

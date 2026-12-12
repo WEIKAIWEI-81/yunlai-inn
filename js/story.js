@@ -51,7 +51,7 @@ Object.assign(OUTING_TALK, {
 });
 
 Object.assign(EX_ROLES, {
-  jinling: { skill: { name: '金鈴快刀', type: 'atk', mul: 2.2, cost: 8, desc: '攻擊 ×2.2' }, passive: '隨身小點：每場戰鬥後回復戰鬥體力 3', tags: ['cook'], snack: 3 },
+  jinling: { skill: { name: '金鈴快刀', type: 'atk', mul: 2.2, cost: 8, desc: '攻擊 ×2.2' }, passive: '隨身小點：每場戰鬥後回復生命 3', tags: ['cook'], snack: 3 },
   shenyan: { skill: { name: '鐵尺鎖拿', type: 'atk', mul: 1.7, vs: { beast: 1.3, undead: 1.3 }, cost: 6, desc: '攻擊 ×1.7，對野獸殭屍再 ×1.3' }, passive: '捕快直覺：遭到埋伏的機率減半', tags: ['agile'] },
   ruyan:   { skill: { name: '驚堂木', type: 'mag', mul: 1.1, stun: true, stunText: '被唬得愣在原地', stunFail: '沒被唬住', cost: 5, desc: '術法 ×1.1，敵人下回合無法行動' }, passive: '見多識廣：經驗 +15%', tags: ['scholar'] },
   aishan:  { skill: { name: '彎刀旋舞', type: 'atk', mul: 1.9, cost: 7, desc: '攻擊 ×1.9' }, passive: '駝隊老手：移動消耗體力 -15%', tags: ['strong'], moveLess: true },
@@ -768,7 +768,7 @@ EX_EVENTS.boss_g6.make = (x) => ({
   title: '殭屍王', text: '墳堂正中，青銅巨棺的棺蓋一寸一寸挪開。一具身披殘甲的殭屍坐了起來，額上的符紙無風自燃——前朝鎮北將軍，殭屍王！',
   choices: [
     { text: '念出將軍家書，再迎戰', req: () => x.flag('generalLetter'), reqText: '需要「將軍家書」',
-      fn: () => { x.flag('letterRead', true); x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王的動作停住了，眼中的血光黯淡了幾分……（殭屍王的體力 -30%）'; } },
+      fn: () => { x.flag('letterRead', true); x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王的動作停住了，眼中的血光黯淡了幾分……（殭屍王的生命 -30%）'; } },
     { text: '迎戰！', fn: () => { x.flag('letterRead', false); x.fight('zombieking'); return '「上吧！」'; } },
     { text: '先撤退，養足精神再來', fn: () => '你們悄悄退了回來。' },
   ] });
@@ -777,7 +777,7 @@ EX_EVENTS.boss_f5.make = (x) => ({
   title: ENEMIES.blackfox.name, text: '祭壇上的神木無風自動，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著數條尾巴的巨狐從樹影中走出——「人類……也敢踏進青丘？」',
   choices: [
     { text: '讓胡九娘出面', req: () => x.with('jiu'), reqText: '需要胡九娘同行',
-      fn: () => { x.fight('blackfox', { weak: 0.8 }); return '「玄尾，二十年了。」胡九娘踏前一步，身後的白尾一條條展開。「這一次，由我來了結你。」巨狐發出一聲怒嚎，身上的妖氣竟弱了幾分。（玄尾妖狐的體力 -20%）'; } },
+      fn: () => { x.fight('blackfox', { weak: 0.8 }); return '「玄尾，二十年了。」胡九娘踏前一步，身後的白尾一條條展開。「這一次，由我來了結你。」巨狐發出一聲怒嚎，身上的妖氣竟弱了幾分。（玄尾妖狐的生命 -20%）'; } },
     { text: '迎戰！', fn: () => { x.fight('blackfox'); return '「上吧！」'; } },
     { text: '先撤退，養足精神再來', fn: () => '你們悄悄退了回來。' },
   ] });

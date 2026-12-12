@@ -123,7 +123,7 @@ const HP48 = {
   HP42.barHTML = function (r) {
     let out = bar0.apply(this, arguments);
     if (typeof out !== 'string') return out;
-    out = out.replace('<span>體力</span>', '<span>戰鬥體力</span>').replace(/：體力 (\d+ \/ \d+)/g, '：戰鬥體力 $1');
+    out = out.replace(/<span>(?:戰鬥體力|體力)<\/span>/, '<span>生命</span>').replace(/：(?:戰鬥體力|體力) (\d+ \/ \d+)/g, '：生命 $1');
     return r && !r.arena ? out + HP48.staHTML(r) : out;
   };
 })();

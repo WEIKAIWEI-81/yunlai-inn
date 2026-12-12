@@ -36,13 +36,13 @@ Object.assign(OUTING_TALK, {
   xueshou: ['夜裡正好。本座的手，在暗處比較不嚇人。', '有妖物？留活口。本座想知道牠是什麼味道——聞的，只是聞。', '跟緊本座。本座說「跟丟了就別回來」，意思是：別跟丟。'],
 });
 Object.assign(EX_ROLES, {
-  huiming: { skill: { name: '甘露齋湯', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, desc: '回復戰鬥體力（每場一次）' }, passive: '', tags: ['cook'] },
+  huiming: { skill: { name: '甘露齋湯', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, desc: '回復生命（每場一次）' }, passive: '', tags: ['cook'] },
   xueshou: { skill: { name: '血手印', type: 'atk', mul: 2.0, sure: true, cost: 7, desc: '攻擊 ×2.0，必定命中' }, passive: '', tags: ['strong'] },
 });
 Object.assign(CHAR_SKILLS, {
   huiming: { school: 'biz', skills: [
     { name: '以素仿葷', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 7 } }, desc: '掌勺時廚藝 +7' },
-    { name: '甘露齋湯', kind: 'active', rk: 'aff', req: SKQ.aff('huiming', 40), reqText: '慧明禪師好感 40（他開始替大家熬齋湯）', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一缽清湯，喝下去心就定了：回復戰鬥體力（每場一次）' },
+    { name: '甘露齋湯', kind: 'active', rk: 'aff', req: SKQ.aff('huiming', 40), reqText: '慧明禪師好感 40（他開始替大家熬齋湯）', type: 'heal', base: 20, k: 'cook', mul: 0.45, once: true, vfx: 'soup', desc: '一缽清湯，喝下去心就定了：回復生命（每場一次）' },
     { name: '一缽千家', kind: 'passive', rk: 'aff', req: SKQ.bond('huiming', 3), reqText: '慧明禪師好感 90 的羈絆事件（那一塊肉）', biz: { job: 'waiter', attr: { charm: 8 } }, duelCook: { n: 8 }, fx: { ward: { undead: 0.85, spirit: 0.85 } }, desc: '跑堂時口才 +8；料理踢館掌勺評分 +8；受到亡者、鬼魅的傷害 -15%' },
   ] },
   xueshou: { school: 'fight', skills: [
@@ -247,7 +247,7 @@ const RIVAL29_SUBS = {
     winLine: '……罷了。能讓那個啞巴廚子開口說話的地方，奴家拆不動。這張方子，替教主賞你們的。', loseLine: '就憑這樣，也想留住魔教的人？奴家連刀都還沒拿穩呢。',
     fight: { aura: '#c0c0e0',
       mi: { name: '白骨罡氣', tip: '身上罩著一層慘白的罡氣，刀劍拳腳很難打穿。罡氣被打散後，過幾回合會重新凝聚。',
-        brk: '，白骨罡氣被打散了', re: '慘白的罡氣重新凝聚——%s又罩上了護體！' },
+        brk: '，白骨罡氣被打散了', re: '慘白的罡氣重新凝聚，%s又罩上了護體！' },
       talk: { enc: ['讓奴家看看，你們的骨頭有幾兩重。', '放心，奴家下刀很準。'], hurt: ['哎呀，會疼呢。'], low: ['呵……有幾根硬骨頭。'], charge: ['剔骨——三十六刀！'], stun: ['這點把戲，困不住奴家多久。'], die: ['好，奴家認輸。人，你們留著吧。'] } },
     partners: {
       xuegu: { enter: '血鼓使：「咚——咚——為刑堂主助威！」' } } },

@@ -359,16 +359,39 @@ const Regret = {
     if (!st || st.run !== G.runId) st = { run: G.runId, days: {} };
     return (Regret.st = st);
   },
+  // 回溯點最少留 10 天；超過 10 天時，要替明天的主存檔留出空位，不夠就從最舊的刪起
   persist(st) {
     for (let k = 0; k < 130; k++) {
-      try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); return true; }
-      catch (e) {
-        const ds = Object.keys(st.days).map(Number).sort((a, b) => a - b);
-        if (ds.length <= 10) return false;
-        delete st.days[ds[0]];
-      }
+      let ok = false;
+      try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); ok = true; } catch (e) { }
+      const ds = Object.keys(st.days).map(Number).sort((a, b) => a - b);
+      if (ok && (ds.length <= 10 || Regret.room())) return true;
+      if (ds.length <= 10) return false;
+      let freed = 0;
+      const need = ok ? Regret.need() : 1;
+      while (ds.length > 10 && freed < need) { const d = ds.shift(); freed += ((st.days[d] && st.days[d].z) || '').length + 1; delete st.days[d]; }
     }
     return false;
+  },
+  PROBE: 'inn_probe',   // 試寫用的暫存（不用 yunlai_ 開頭：不會被匯出或上傳）
+  need() { let n = 0; try { n = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { } return Math.max(120000, n * 2 + 60000); },
+  // 還有沒有空位：試寫一塊比主存檔大一倍的暫存，寫得進去才算夠
+  room() {
+    try { localStorage.setItem(Regret.PROBE, 'x'.repeat(Regret.need())); localStorage.removeItem(Regret.PROBE); return true; }
+    catch (e) { try { localStorage.removeItem(Regret.PROBE); } catch (x) { } return false; }
+  },
+  // 主存檔寫不進去時騰位置：刪掉最舊的四分之一回溯點（至少一天）。沒有可刪的就回傳 false
+  trim() {
+    let raw = null, st = null;
+    try { raw = localStorage.getItem(SNAP_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try { st = JSON.parse(raw); } catch (e) { st = null; }
+    Regret.st = null;
+    const ds = st && st.days ? Object.keys(st.days).map(Number).sort((a, b) => a - b) : [];
+    if (ds.length <= 1) { try { localStorage.removeItem(SNAP_KEY); } catch (e) { } return true; }
+    for (const d of ds.slice(0, Math.max(1, Math.ceil(ds.length / 4)))) delete st.days[d];
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) { try { localStorage.removeItem(SNAP_KEY); } catch (x) { } }
+    return true;
   },
   // 每天早上存檔時，順手留一份回溯點（不含經營手札）
   snap() {
