@@ -5,6 +5,7 @@
 //    換他擔子裡平常買不到的東西（每次四樣，換掉就沒了）
 //  ・你給的東西算七成的價錢，他的東西照原價；夠了就能換，給多了不找錢
 //  ・夜晚畫面「來訪的人」多一張貨郎的卡片
+//  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；每次來只能換一擔，錢直接給腳夫
 // ============================================================
 const BARTER65 = {
   from: 8, p: 0.22, gap: 8,
@@ -18,6 +19,7 @@ const BARTER65 = {
     ['elixir', 2, 1], ['qielixir', 2, 1], ['xisui', 2, 1], ['tiangang', 2, 1], ['jinshen', 2, 1],
     ['taiyi', 3, 1],
   ],
+  refresh: { early: 300, c1: 1500, c2: 6000, c3: 20000 },   // v75：雇腳夫換一擔貨的錢（第一輪前 40 天／第一輪／第二輪／第三輪起）
   autoKeep: 3,                                         // 「幫我挑」先只拿每種藥超過 3 個的部分
   // 「幫我挑」不會拿的東西
   keep: ['elixir', 'qielixir', 'revive', 'wudao', 'zhuanggu', 'peiyuan', 'xisui', 'taiyi', 'tiangang', 'jinshen'],
@@ -42,21 +44,41 @@ const Barter65 = {
     return false;
   },
   // 進貨：三樣藥、一件裝備
-  roll(key) {
-    const R = Barter65.rng(key * 40503 + 7), c = Barter65.cyc(), early = c === 1 && G.day < 40;
+  roll(key, salt, avoid) {
+    const R = Barter65.rng(key * 40503 + 7 + (salt || 0) * 977), c = Barter65.cyc(), early = c === 1 && G.day < 40;
+    const no = new Set(avoid || []);
     const maxT = c >= 3 ? 5 : c === 2 ? 4 : early ? 2 : 3;
     const pots = BARTER65.pots.filter(([id, cy]) => POTIONS[id] && c >= cy && Tier.potion(id) <= maxT);
+    // v75：換來的那一擔先挑原本沒有的藥，不夠才拿重複的
+    const fresh = pots.filter(([id]) => !no.has('p:' + id)), seen = pots.filter(([id]) => no.has('p:' + id));
     const out = [];
-    while (out.length < 3 && pots.length) { const [id, , n] = pots.splice(Math.floor(R() * pots.length), 1)[0]; out.push({ k: 'p', id, n }); }
+    for (const L of [fresh, seen]) while (out.length < 3 && L.length) { const [id, , n] = L.splice(Math.floor(R() * L.length), 1)[0]; out.push({ k: 'p', id, n }); }
     const gt = c >= 3 ? (R() < 0.25 ? 5 : 4) : c === 2 ? (R() < 0.3 ? 4 : 3) : early ? 2 : 3;
     const defs = { w: WEAPONS, t: TRINKETS, a: typeof ARMORS !== 'undefined' ? ARMORS : {} };
     const ok = (d) => d && d.tier === gt && !d.only && !d.unique && !d.sig && !d.order && !d.arenaOnly && !d.curioOnly;
     const kinds = ['w', 't', 'a'].sort(() => R() - 0.5);
     for (const k of kinds) {
-      const ids = Object.keys(defs[k]).filter(id => ok(defs[k][id]) && !/^sig_/.test(id));
+      let ids = Object.keys(defs[k]).filter(id => ok(defs[k][id]) && !/^sig_/.test(id));
+      { const fresh = ids.filter(id => !no.has(k + ':' + id)); if (fresh.length) ids = fresh; }
       if (ids.length) { out.push({ k, id: ids[Math.floor(R() * ids.length)], n: 1 }); break; }
     }
     return out;
+  },
+  // —— v75：雇腳夫換一擔貨 ——
+  refreshCost() { const c = Barter65.cyc(), T = BARTER65.refresh; return c >= 3 ? T.c3 : c === 2 ? T.c2 : G.day < 40 ? T.early : T.c1; },
+  canRefresh() { const S = Barter65.st(); return !!S.day && S.ref !== S.day; },
+  reroll() {
+    const S = Barter65.st(); if (!Barter65.canRefresh()) return Barter65.open();
+    const cost = Barter65.refreshCost();
+    if ((G.money || 0) < cost) { if (UI.toast) UI.toast(`身上的錢不夠，雇腳夫要 ${cost.toLocaleString()} 文。`, 'bad'); return; }
+    G.money -= cost;
+    S.stock = Barter65.roll(S.day, 1, S.stock.map(o => o.k + ':' + o.id));
+    S.ref = S.day;
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⇄', `花 ${cost.toLocaleString()} 文雇腳夫，把夜行貨郎的另一擔貨挑上來`);
+    try { State.saveNow(); } catch (e) { console.error(e); }
+    try { if (UI.renderTop) UI.renderTop(); } catch (e) { }
+    try { UI.renderNight(); } catch (e) { console.error(e); }
+    Barter65.open('「腳夫把另一擔貨挑上來了，剛剛那一擔讓他挑回去。你們看看這些。」');
   },
   def(k, id) { return k === 'p' ? POTIONS[id] : k === 'w' ? WEAPONS[id] : k === 't' ? TRINKETS[id] : (typeof ARMORS !== 'undefined' ? ARMORS[id] : null); },
   // 一個東西的原價
@@ -136,14 +158,19 @@ const Barter65 = {
     const left = S.stock.map((o, i) => ({ o, i })).filter(x => !x.o.done);
     const head = `<div class="bt65-head"><img class="pt" src="${portraitURL(BARTER65.look, 4)}" alt=""><div class="bt65-say">${say || (left.length
       ? '「我都是晚上趕路，身上不敢帶錢，怕被人搶，所以我不收錢，只跟人換東西。」<br>「你們用不到的藥、兵器、飾品、防具，都可以拿來跟我換，我會帶到下一個鎮上去賣。」<br>「不過我也要賺點路費，你們的東西我只能算七成的價錢。要是給多了，我身上沒錢可以找你們。」'
-      : '「東西都換完了。過幾天我還會再經過這裡。」')}</div></div>`;
+      : '「東西都換完了。過幾天我還會再經過這裡。」') + (!say && Barter65.canRefresh() ? `<br>「我還有一擔貨寄在山腳下的農家。你們要是願意出 ${Barter65.refreshCost().toLocaleString()} 文雇個腳夫，我讓他把那一擔挑上來，換掉這一擔。錢你們直接給腳夫，我身上還是不帶錢。」` : '')}</div></div>`;
     const rows = left.map(({ o, i }) => {
       const d = Barter65.def(o.k, o.id);
       return `<div class="shop-item bt65-offer">${Barter65.icon(o.k, o.id)}<div><b>${Barter65.kindName(o.k)}・${d.name}${o.n > 1 ? ` ×${o.n}` : ''}</b>${Barter65.badge(o.k, o.id)}
         <small>${Barter65.desc(o.k, o.id)}</small><small class="bt65-cost">要拿值 ${Barter65.money(Barter65.need(o))} 的東西來換</small></div>
         <button class="btn sm primary" data-act="bt65pick" data-i="${i}">換這個</button></div>`;
     }).join('');
-    UI.modal(`<h3>夜行貨郎</h3>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, [{ text: '離開' }], { wide: true, cls: 'bt65-modal' });
+    const btns = [{ text: '離開' }];
+    if (Barter65.canRefresh()) {
+      const cost = Barter65.refreshCost();
+      btns.unshift({ text: `雇腳夫換一擔（${cost.toLocaleString()} 文）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
+    }
+    UI.modal(`<h3>夜行貨郎</h3>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, btns, { wide: true, cls: 'bt65-modal' });
   },
   desc(k, id) {
     const d = Barter65.def(k, id); if (!d) return '';
