@@ -1,0 +1,41 @@
+/* v84：圖鑑的抗性說法、屬性百分比與掉落格子、夥伴卡的技能四格、聽來的藥方 */
+
+/* —— 圖鑑：抗性（方塊＋說法） —— */
+.bx-row.res65 { display: flex; align-items: flex-start; }
+.bx-row.res65 > b { flex: none; }
+.res84s { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; }
+.res84 { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.res84 .el56 { margin-left: 0; vertical-align: 0; }
+/* 只有框線的方塊：戰鬥畫面是深底，圖鑑是紙色底，框線和字改深一點 */
+.res84 .el56.st65-stun.part { color: #9a7010; border-color: #b08a28; }
+.res84 .el56.st65-psn.part { color: #4a7a2a; border-color: #5a8a3a; }
+.res84 .el56.st65-wk.part { color: #6a4aa8; border-color: #7a5ab8; }
+
+/* —— 圖鑑：屬性每格直接寫傷害百分比，顏色照弱、抗分 —— */
+.rs56-bx .rs56 b.rs84p { min-width: 34px; font-weight: normal; text-decoration: none; color: var(--ink2); white-space: nowrap; }
+.rs56-bx .rs56.up b.rs84p { color: #c0401c; font-weight: bold; }
+.rs56-bx .rs56.dn b.rs84p { color: #3a64a8; }
+.rs56-bx .rs56.zero b.rs84p { color: #808080; }
+
+/* —— 圖鑑：掉落 —— */
+.bx-row.bxd > b { display: block; }
+.bxd-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 3px 10px; margin: 0; padding: 0; list-style: none; }
+.bxd-l li { display: flex; align-items: center; gap: 5px; min-width: 0; line-height: 1.35; }
+.bxd-l li.wide { grid-column: 1 / -1; }
+.bxd-l li.unk { color: #a89878; }
+.bxd-ic { flex: none; display: inline-flex; width: 16px; height: 16px; }
+.bxd-ic img { width: 16px; height: 16px; margin: 0; }
+.bxd-l li.unk .bxd-ic { box-sizing: border-box; border: 1px dashed #c8b898; }
+.bxd-n { min-width: 0; }
+.bxd-n small { margin-left: 4px; font-size: 11px; color: var(--ink2); }
+.bxd-l li.wide small { display: block; margin-left: 0; }
+.bxd-n i { margin-left: 3px; font-style: normal; font-size: 11px; color: var(--ink2); }
+.bxd-h { margin: 6px 0 3px; padding-top: 3px; border-top: 1px dashed rgba(120, 90, 40, .35); font-size: 12px; color: #8a6a4a; letter-spacing: 1px; }
+
+/* —— 夥伴卡：技能固定兩欄四格，左右一樣寬；「切換技能」自己一整列 —— */
+.ccard .c32-sks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.ccard .c32-sks > .c32-sk { width: 100%; min-width: 0; box-sizing: border-box; }
+.ccard .c32-sks > .c32-sk.sw { grid-column: 1 / -1; }
+
+/* —— 聽來的藥方：選中的那一則 —— */
+.rumors .rumor-li.on { outline: 2px solid var(--gold); background: #fff3c4; }

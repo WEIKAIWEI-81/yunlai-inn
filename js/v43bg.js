@@ -1427,6 +1427,7 @@
       g.fillStyle = ironHi; g.fillRect(cx - 5, cy - 5, 1, 1); g.fillRect(cx + 4, cy - 5, 1, 1);
     },
   };
+  window.BG43 = P;   // v89：後來加的背景（v89bg.js）用同一套畫法
 
   // ---------- 2. 全面升級 BGX / XGX / HGX 基礎元件（全 66 層自動受惠）----------
   BGX.vgrad = function (g, y0, y1, c0, c1) {

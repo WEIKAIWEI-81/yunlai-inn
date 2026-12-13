@@ -4,6 +4,7 @@
 //  ・現在的經營能力、戰鬥能力、生命，和一加入就會的技能
 //  ・遊戲進行中才跳；開新局、讀檔、換周目時一起回來的人不跳
 //  ・同一個人一輪只跳一次；跟加入時的對話一起出現時，等對話說完才跳
+//  ・v84：開場就在店裡的阿蓮、蘇嵐，開場對話說完也各跳一張，教學說完就出現（阿蓮本來就是客棧的廚娘，寫「留下來掌勺了」）
 // ============================================================
 const Join75 = {
   esc(t) { return typeof U !== 'undefined' && U.esc ? U.esc(String(t == null ? '' : t)) : String(t == null ? '' : t); },
@@ -37,14 +38,21 @@ const Join75 = {
       <div class="jn75-h">一加入就會的技能</div>${Join75.skills(id)}
     </div>`;
   },
-  show(id) {
-    const d = COMPANIONS[id]; if (!d || id === 'player' || typeof Fanfare === 'undefined') return;
+  show(id, title, onClose) {
+    const d = COMPANIONS[id];
+    if (!d || id === 'player' || typeof Fanfare === 'undefined') { if (onClose) onClose(); return; }
     const name = State.name(id);
     let lv = 1; try { lv = State.lv(id); } catch (e) { }
     Fanfare.once(`join75:${id}`, {
-      kind: 'mate', who: id, title: `${name} 成為夥伴了！`, name, icon: '',
+      kind: 'mate', who: id, title: title || `${name} 成為夥伴了！`, name, icon: '',
       sub: `${d.title || ''}　Lv ${lv}`, desc: d.bio || '', mate75: id,
-    });
+    }, onClose);
+  },
+  // v84：開場對話說完，店裡原本就有的阿蓮、蘇嵐也跳卡（作者 2026-12-13）。卡片排進佇列，有對話在跑就等對話說完
+  // 二周目以後兩人改成一月初一早上上門（v52return），加入時照一般的卡跳，這裡找不到人就不跳
+  starters() {
+    if (typeof Fanfare === 'undefined' || !Fanfare.live() || typeof G === 'undefined' || !G || !G.companions) return;
+    for (const id of ['lian', 'qing']) if (G.companions[id]) Join75.show(id, id === 'lian' ? `${State.name('lian')} 留下來掌勺了！` : null);
   },
 };
 if (typeof window !== 'undefined') window.Join75 = Join75;

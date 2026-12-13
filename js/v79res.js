@@ -101,11 +101,7 @@ const Res79 = {
   },
   // 抗性方塊：跟頭目卡（Res65.parts）同一套門檻。[種類, 字, 說明, 0 框線｜1 塗滿｜2 打叉]
   parts(x, m) {
-    const st = Res79.get(x, 'stun', m), ps = Res79.get(x, 'poison', m), wk = Res79.get(x, 'weak', m), out = [];
-    if (ps >= 1) out.push(['psn', '毒', '不會中毒', 2]); else if (ps >= 0.5) out.push(['psn', '毒', '不太容易中毒', 0]);
-    if (st >= 1) out.push(['stun', '定', '不會被定住', 2]); else if (st >= 0.6) out.push(['stun', '定', '很難被定住', 1]); else if (st >= 0.4) out.push(['stun', '定', '不容易被定住', 1]); else if (st >= 0.2) out.push(['stun', '定', '有時定不住', 0]);
-    if (wk >= 1) out.push(['wk', '弱', '不會被弱化', 2]); else if (wk >= 0.4) out.push(['wk', '弱', '不容易被弱化', 1]); else if (wk >= 0.2) out.push(['wk', '弱', '有時不受弱化', 0]);
-    return out;
+    return Res65.partsOf(Res79.get(x, 'stun', m), Res79.get(x, 'poison', m), Res79.get(x, 'weak', m));   // v84：三級說法跟頭目卡共用
   },
   chips(x, m) {
     const P = Res79.parts(x, m);

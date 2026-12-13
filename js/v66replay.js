@@ -10,6 +10,8 @@
 //  ・亂數：只有戰鬥邏輯（出手、敵人行動、回合）用種子亂數；畫面、音效、台詞照舊用一般亂數，
 //    所以音效開關、快轉與否不影響結果。萬一還是對不上，每一拍把亂數、每次出手後把生命拉回紀錄的值
 //  ・只在備料或夜裡（還沒出門）的時候能看
+//  ・重播時不檢查成就，也不跳成就通知（存檔被擋住，成就記不下來）
+//  ・重播時也不跳「怪物圖鑑裡有寶箱可以打開了」（打倒小兵時圖鑑數量會再跨過一次門檻）
 //  （載入順序：放在最後；load 之後 400ms 才包，包在所有模組外層）
 // ============================================================
 
@@ -523,6 +525,13 @@ RP66.install = function () {
     return f0.apply(this, arguments);
   });
   wrap(E, 'close', (f0) => function () { if (E.run && E.run.rp66) return; return f0.apply(this, arguments); });
+  // 成就：重播時 G 是錄的那一刻的存檔，存檔也被擋住，成就記不下來，同一個成就會每隔幾秒重跳一次。重播時不檢查、不給
+  if (typeof Achv !== 'undefined') {
+    wrap(Achv, 'check', (f0) => function () { if (RP66.real) return []; return f0.apply(this, arguments); });
+    wrap(Achv, 'give', (f0) => function () { if (RP66.real) return false; return f0.apply(this, arguments); });
+  }
+  // 圖鑑寶箱：重播時打倒小兵，圖鑑數量會從錄的那一刻再跨過一次門檻，又跳「怪物圖鑑裡有寶箱可以打開了」。重播時不通知
+  if (typeof Chest42 !== 'undefined') wrap(Chest42, 'notify', (f0) => function () { if (RP66.real) return; return f0.apply(this, arguments); });
 
   // —— 中途換戰法、用藥：錄下來；重播時照紀錄做，玩家不能動 ——
   const watching = () => (RP66.mode === 'play' || RP66.mode === 'done') && !RP66.applying && E.run && E.run.rp66;

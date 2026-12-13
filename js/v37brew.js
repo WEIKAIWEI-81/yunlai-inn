@@ -2,6 +2,7 @@
 // ・田園多了藥材：普通的直接種，稀有的要白芷；藥材也是食材（放在同一個庫存，v38 起取得方式見 v38herb.js）
 // ・「製作」頁：同一個鍋子試做，食材＋藥材配對了學會新菜或藥方；藥方之後照方配製
 // ・客人的傳聞會提到藥方
+//   （v84：點聽來的藥方會列出要用的材料，跟研發的傳聞一樣可以「把有的放進鍋裡」「購買不足的材料」）
 // ・妖物會讓隊員中毒、虛弱、封氣；功能性的藥在夜探時從「藥囊」服用，今晚外出有效
 
 const HERBS = {
@@ -287,7 +288,41 @@ const Brew = {
   },
   rumorHTML() {
     Brew.g();
-    return G.brewRumors.length ? `<h3>聽來的藥方</h3><ul class="rumors pick">${G.brewRumors.map(r => `<li class="rumor-li" data-act="brewRumor" data-id="${r.id}">${U.esc(r.text)}</li>`).join('')}</ul>` : '';
+    if (!G.brewRumors.length) return '';
+    const sel = UI.brewSel && G.brewRumors.some(r => r.id === UI.brewSel) ? UI.brewSel : (UI.brewSel = null);
+    const li = G.brewRumors.map(r => `<li class="rumor-li ${sel === r.id ? 'on' : ''}" data-act="brewRumor" data-id="${r.id}">${U.esc(r.text)}</li>`).join('');
+    // v84：點了藥方，列出要用的材料；缺的可以買（跟研發的傳聞一樣）
+    let need = '';
+    const f = sel && Brew.def(sel);
+    if (f) {
+      const ks = Object.keys(f.ing), L = Brew.rumorLack(sel), has = ks.filter(k => Brew.have(k) > 0);
+      const chip = (k) => { const n = f.ing[k], h = Brew.have(k), lack = h < n; return `<span class="rn ${lack ? 'lack' : 'ok'}">${iconImg(k, 20)}${Brew.name(k)}${n > 1 ? `×${n}` : ''}<small>${lack ? '不夠' : '有 ' + h}</small></span>`; };
+      need = `<div class="rumor-need"><span>要用：</span>${ks.map(chip).join('')}
+        <button class="btn sm ${L.length ? '' : 'primary'}" data-act="brewRumorFill" ${has.length ? '' : 'disabled'}>${L.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${L.length ? '<button class="btn sm" data-act="brewRumorBuy">購買不足的材料</button>' : ''}</div>`;
+    }
+    return `<h3>聽來的藥方</h3><ul class="rumors pick">${li}</ul>${need}`;
+  },
+  // v84：照藥方配一份還缺的材料：[{ k, lack, price, ok, rare }]。市集的不限量；行商的貨要夠
+  rumorLack(id) {
+    const f = Brew.def(id); if (!f) return [];
+    const m = G.market || {};
+    return Object.keys(f.ing).map(k => ({ k, lack: Math.max(0, f.ing[k] - Brew.have(k)) })).filter(x => x.lack > 0).map(x => {
+      const pr = m.prices && m.prices[x.k] != null ? m.prices[x.k] : null, rr = m.rare && m.rare[x.k];
+      if (pr != null) return Object.assign(x, { price: pr, ok: true, rare: false });
+      if (rr && rr.qty >= x.lack) return Object.assign(x, { price: rr.price, ok: true, rare: true });
+      return Object.assign(x, { price: null, ok: false, rare: false });
+    });
+  },
+  // 把缺的材料買齊：回傳 { can, no, cost }；錢不夠就什麼都不買（cost 為 -1）
+  buyLack(id) {
+    const L = Brew.rumorLack(id), can = L.filter(x => x.ok), no = L.filter(x => !x.ok);
+    const cost = can.reduce((t, x) => t + x.price * x.lack, 0);
+    if (can.length && G.money < cost) return { can, no, cost: -1 };
+    for (const x of can) {
+      if (!x.rare) State.buy(x.k, x.lack);
+      else { const it = G.market.rare[x.k]; G.money = Math.max(0, G.money - it.price * x.lack); it.qty -= x.lack; Brew.give(x.k, x.lack); }
+    }
+    return { can, no, cost };
   },
   switchHTML() {
     const sub = UI.makeSub === 'brew' ? 'brew' : 'cook', kn = BREWS.filter(f => Brew.known(f.id)).length;
@@ -478,7 +513,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (j >= 0) h = h.slice(0, j) + Brew.switchHTML() + (UI.makeSub === 'brew' ? Brew.listHTML() : h.slice(j));
     return h;
   };
-  UI.onAct(['makeSub', 'brewMake', 'brewRumor'], function (a, ds, el, next) {
+  UI.onAct(['makeSub', 'brewMake', 'brewRumor', 'brewRumorFill', 'brewRumorBuy'], function (a, ds, el, next) {
     switch (a) {
       case 'makeSub': UI.makeSub = ds.v === 'brew' ? 'brew' : 'cook'; UI.renderTabBody(); return;
       case 'brewMake': {
@@ -486,12 +521,27 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         if (Brew.make(ds.id, n)) UI.toast(`配好了「${POTIONS[ds.id].name}」×${n}`, 'good'); else UI.toast('藥材不夠', 'bad');
         UI.renderTabBody(); return;
       }
+      // v84：點藥方只是選起來，下面列出材料（跟研發的傳聞一樣）
       case 'brewRumor': {
-        const f = Brew.def(ds.id); if (!f) return;
-        const ks = Object.keys(f.ing), have = ks.filter(k => Brew.have(k) > 0);
-        UI.potSel = have.slice(0, 4);
-        if (have.length < ks.length) UI.toast(`還缺：${ks.filter(k => !have.includes(k)).map(Brew.name).join('、')}`, 'bad');
+        if (!Brew.def(ds.id)) return;
+        UI.brewSel = UI.brewSel === ds.id ? null : ds.id;
         UI.renderTabBody(); return;
+      }
+      case 'brewRumorFill': {
+        const f = UI.brewSel && Brew.def(UI.brewSel); if (!f) return;
+        const have = Object.keys(f.ing).filter(k => Brew.have(k) > 0);
+        if (have.length) { UI.potSel = have.slice(0, 4); UI.renderTabBody(); }
+        return;
+      }
+      case 'brewRumorBuy': {
+        if (!UI.brewSel || !Brew.def(UI.brewSel)) return;
+        const r = Brew.buyLack(UI.brewSel);
+        const nm = (L) => L.map(x => Brew.name(x.k) + (x.lack > 1 ? `×${x.lack}` : '')).join('、');
+        if (!r.can.length && !r.no.length) { UI.toast('材料都有了'); return; }
+        if (r.cost < 0) { UI.toast('銀兩不足！', 'bad'); return; }
+        if (r.can.length) UI.toast(`買了${nm(r.can)}，花了 ${r.cost} 文${r.no.length ? `。${nm(r.no)}今天買不到` : ''}`, r.no.length ? 'bad' : 'good');
+        else UI.toast(`${nm(r.no)}今天買不到`, 'bad');
+        UI.renderTop(); UI.renderTabBody(); return;
       }
     }
     return next();

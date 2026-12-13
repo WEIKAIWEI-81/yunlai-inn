@@ -6,12 +6,12 @@
 
 ## 一、整體
 
-- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 210 支程式和 `css/` 的 38 支樣式表，網址後面都帶版本號 `?v=42o`。
+- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 231 支程式和 `css/` 的 41 支樣式表，網址後面都帶版本號 `?v=42p`。
 - 程式之間共用全域變數，沒有模組系統。這一輪的存檔資料是全域的 `G`（state.js 的 `let G`，所以不是 `window.G`）。
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
-- 全部程式約 6.4 MB、9 萬 1 千行。本機載入約 0.2 秒，瓶頸不在檔案大小。
+- 全部程式約 6.6 MB、9 萬 4 千行。本機載入約 0.2 秒，瓶頸不在檔案大小。
 
 ## 二、載入順序與「包一層」
 
@@ -22,7 +22,7 @@ const old = Explore.win;
 Explore.win = function () { /* 新功能 */ return old.apply(this, arguments); };
 ```
 
-所以一個函式真正跑起來是什麼樣子，要把包它的每一層一起看。有 78 支檔案把包裝放在 `window.addEventListener('load', ...)` 或 setTimeout 裡，真正的順序是「裝上去的順序」，不一定是檔案順序。要查某個函式被誰包、照什麼順序，用 `tools/patch-trace.js`（第七節）。
+所以一個函式真正跑起來是什麼樣子，要把包它的每一層一起看。有 79 支檔案把包裝放在 `window.addEventListener('load', ...)` 或 setTimeout 裡，真正的順序是「裝上去的順序」，不一定是檔案順序。要查某個函式被誰包、照什麼順序，用 `tools/patch-trace.js`（第七節）。
 
 | 載入範圍 | 內容 |
 |---|---|
@@ -120,7 +120,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | `Explore.hitEnemy` | 14 | 用 `__traceReport('Explore.hitEnemy')` 查 |
 | `Explore.render` | 13 | 同上 |
 | `Explore.memberDo` | 13 | 同上 |
-| `Explore.draw` | 12 | v25battle、v26world、v39pose、v39mfx、v43char、v42fall、v52travel、v55env、v62bar、v78ko、v42hp、v79finish |
+| `Explore.draw` | 14 | v25battle、v26world、v39pose、v39mfx、v43char、v42fall、v52travel、v55env、v62bar、v78ko、v85stance、v42hp、v79finish、v87entry（load 後 300ms，最外層） |
+| `Explore.startBattle` | 6 | v42fall、v55boss、v72boss、v86elite、v87entry、v66replay（load 後 400ms，最外層） |
 | `UI.renderNight` | 12 | rivals、v25stats、v25ops、v25party、v25quests、v25saga、v25balance、v32anim、v42night、v42talk、v65barter、v46bond |
 | `Explore.log`、`Explore.addAttack` | 11 | 用 `__traceReport` 查 |
 | `UI.renderTop` | 10 | v63slots、bgm、heaven、stage、achieve、v25balance、v30final、v42top、v43ui、v66replay |
@@ -130,15 +131,20 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | `Sim.init` | 7 | banquet、stage、v25party、v44rebal、v52events、v70skill、v75stage |
 | `UI.modal` | 7 | 用 `__traceReport` 查 |
 | `Game.toNight` | 5 | v32core（七夕）、v30final（食仙）、v43ui（晚上存檔）、v52events（住客事件）、v52return（回來的夥伴晚上上門，load 後 100ms，最外層） |
+| `Game.beginDay` | 4 | v30final（最終主線的早晨劇情）、v52saga、v85keep（萬象之卷收齊、一月初一提示、三月初一開始最終主線，要在 v30final 外面，所以 load 時才包）、v46bond（load 後 90ms，最外層） |
+| `Game.ending` | 2 | v52saga、v85keep（年底拾光求救；要在 `Cycle.recordClear` 之前設好 `G.final`） |
 
 其他五層以上的還有：hitAdd、enemyHit、roundEnd、enemyMain、State.addCompanion、Explore.begin、addDown、Story.heartEvent、passiveAuras、mitigate、Explore.enter、State.rollMarket、Armory.drop、Explore.cast、partyHTML、dodged、Fanfare.show、UI.tabMarket、State.newGame、Skills.html、giveExp、Sim.drawEntity、Sim.draw、MonArt.sprite、Explore.fx、Story.today、UI.toast、Game.showTitle、Bestiary.detail、UI.nightChat。
 
 ### 改的時候容易出錯的地方
 
-- **戰鬥**：`mitigate`（減傷）在挑目標和判定閃避之前就跑了，被閃掉的攻擊也會先扣到減傷類效果（v69fourth 的木甲傀儡已經另外補回）。`Explore.win` 裡有好幾層用 setTimeout 排先後，加新的勝利處理要注意跟對話、戰利品頁的順序。全域的 `autoPlan` 被 7 支檔案重新指定。頭目倍率分散在 6 支檔案，妖物等級也在 6 支以上的檔案改寫。
+- **戰鬥**：`mitigate`（減傷）在挑目標和判定閃避之前就跑了，被閃掉的攻擊也會先扣到減傷類效果（v69fourth 的木甲傀儡已經另外補回）。`Explore.win` 裡有好幾層用 setTimeout 排先後，加新的勝利處理要注意跟對話、戰利品頁的順序。全域的 `autoPlan` 被 7 支檔案重新指定。頭目倍率分散在 6 支檔案，妖物等級也在 6 支以上的檔案改寫。一般妖物的生命、攻擊倍率有三層：v25balance 的 `BAL.mob`（改 `EX_NORMAL`，比武也會用到）、v56mob（Lv50 以上照等級加）、v84mob（一周目照等級加，二周目加三成五），後兩層都只在祕境裡、不碰頭目和比武。精英戰都乘 `EX_ELITE`。有異種的妖物（v86elite 的 `ELITE86.N`、`ELITE86.OWN`，每個祕境兩三種）以精英身分出手時標成異種（`opts.el86`、`battle.el86`）；其中隨機遇到和寶箱跳出來的（沒有 `opts.after`）另外再乘 `ELITE86.MUL`，劇情精英戰不乘。名字由 `Explore.foeName` 決定（v86 起名字前面不再加 ★）。v99hp 在 passiveAuras 最外面（load 後 700ms 才包）照「那一帶頭目的生命」再縮一次：帶頭的一般妖物最多頭目的一半、異種和精英最多四分之三，生命被縮的攻擊稍微加回來。那一帶的頭目生命和縮放寫死在 `HP99.Z`，由 `docs/怪物生命-工具/measure.js --table` 產生，所以**改了妖物或頭目的等級、倍率（包括 `LV97.TUNE`），要重跑一次換掉這張表**，不然縮放會對不上。
 - **暫時換掉全域函式**：v43ui 換 `UI.confirm`、v39ui 和 v39dish 換 `UI.modal`、v52saga 換 `UI.dialog` 和 `Chronicle.evaluate`、v28cycle 換 `UI.dialog`、v38herb 換食材資料。這種寫法一定要用 try/finally 換回來。
-- **載入時直接改資料**：Heaven.sync、Dish39.syncDeep、v39dish 會改寫 `DUNGEONS`；v31duel 把踢館對手改成 getter。查資料時看到的不一定是 dungeon.js 裡寫的。
-- **畫面**：v62bar 靠比對 fillRect 的顏色找血條；v62aura 會暫時換掉 `PX.cache` 的方法；MonArt.sprite 有 5 層包裝又會切換 `MON_FORM`。canvas 的 save／restore 一定要成對，中間出錯也要 restore（用 try/finally）。
+- **載入時直接改資料**：Heaven.sync、Dish39.syncDeep、v39dish、v89deep（`DEEP89.sync`，三周目在深層和頭目地盤中間再插一層）會改寫 `DUNGEONS`，所以三周目深層以後的樓層編號跟一二周目不一樣；v31duel 把踢館對手改成 getter。查資料時看到的不一定是 dungeon.js 裡寫的。
+- **頭目登場**：v87entry 在 `Explore.startBattle` 執行的那段時間把 `Explore.later` 換掉，攔下第一回合，等登場播完（或點畫面跳過）才放出去；頭目第一句台詞（`Explore.mon` 的 start／enc）也先收著。頭目還沒現身時，畫面那一層暫時把 `r.battle` 換成只有頭目一隻的遇敵狀態（`fake87`），所以 draw 裡的程式在那段時間看到的是遇敵，不是戰鬥。v66 錄頭目戰時，開打那一刻的亂數是種子亂數，所以 `Entry87.begin` 不能呼叫 `Math.random`。新的頭目要登場動作，在 `ENTRY87.T` 加一筆，沒寫的會用 `_default`。
+- **頭目戰重播的亂數**：v66 只有在戰鬥邏輯裡（`RP66.lg > 0`）而且不在畫面函式裡（`RP66.vis === 0`）時，`Math.random` 才換成種子亂數。`windup`、`impact`、`render`、`cast`、`float`、`burst`、`passiveAuras`、`mon`、`emit` 這些都被當成畫面，裡面的亂數不會錄下來。掛在這些函式底下、會影響戰鬥結果的擲骰，要把 `RP66.vis` 暫時歸零（v69fourth 的獸夾就是這樣，2026-12-13 修好），不然重看時結果會和實際打的不一樣。重播時（`RP66.real` 有值）存檔被擋住，`Achv.check`／`Achv.give` 也不跑，不然記不下來的成就會一直重跳。`Chest42.notify`（「怪物圖鑑裡有寶箱可以打開了」）也不跑：重播的存檔是錄的那一刻，打倒小兵時圖鑑數量會再跨過一次門檻。
+- **畫面**：v62bar 靠比對 fillRect 的顏色找血條；v62aura 會暫時換掉 `PX.cache` 的方法；MonArt.sprite 有 5 層包裝又會切換 `MON_FORM`。v85stance 在戰鬥中沒有出招的人身上回傳假的動作 `s85`（備戰站姿），包了 `Pose39.state/body/ops/paint`；原本的動作（出招、受傷、倒地）一律優先，改 v39pose、v43char 的姿勢要一起看。canvas 的 save／restore 一定要成對，中間出錯也要 restore（用 try/finally）。
+- **無頭模擬和瀏覽器不一樣的地方**：無頭時（`Explore.headless`）整場戰鬥在 `startBattle` 裡就同步打完，包在 startBattle 外面、回傳之後才做的事都晚了一步。v55boss 回傳之後才設 `b.s55`，所以無頭模擬的頭目從來不召喚小兵（2026-12-13 頭目最低等級測試發現，那份工具在第一回合前自己打開；之前的無頭頭目報告都沒有召喚）。v42fall 的戰鬥統計 `st42` 也一樣，無頭時是空的。另外 explore.js 的 `hitAdd` 在非無頭時會為飄字位置多取一次亂數；v42chest 在無頭時第一次打倒新的妖物種類會自動打開圖鑑寶箱（多擲古玩的亂數），瀏覽器不會。v66 用無頭錄的頭目戰要在瀏覽器重播得一模一樣，這兩處都要照瀏覽器的做法。
 - **存檔**：「擋住 yunlai_ 寫入再重新整理」這段邏輯有兩份（v54cloud、v63slots），改一份要看另一份。
 - **劇情產生器已經過期**：v52saga.js 的 `SAGA52_TXT`、v52chatdata.js、v52traveldata.js、v52eventsdata.js、v52bell.js 開頭寫著「由 gen52_*.js 從 story.json 產生」，但之後 js 被直接改過很多次。現在重跑 `docs/story-tool/build/gen52_*.js` 會蓋掉這些修改，所以劇情請直接改 js。
 - **已經不會播的文字**：`FIRST_TALK`（tales.js、v45talk.js、bellkeeper.js、abyss.js 裡的初次同行單句）在出門時會被 v52travel.js 清空，改那裡的句子遊戲裡看不到。v27quests.js 的任務文字在遊戲裡被 `HINT39_PEND` 取代，只有內容清單用得到。
@@ -152,6 +158,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | `docs/程式碼精查-工具/` | 見各檔開頭 | 本機的檢查工具：無頭模擬一年、劇情錨點、劇情旗標、不存在的函式呼叫（docs/ 不進版本控制） |
 | `docs/v63-戰鬥工具/sim63.js` | `NG=1 C3=1 C4=1 node sim63.js 專案路徑` | 電腦玩家從一周目玩到四周目，約幾分鐘。大改之後拿來確認整段遊戲還跑得完 |
 | `docs/v75-比武工具/` | 見 README.md | 比武勝率與重播 |
+| `docs/怪物生命-工具/measure.js` | `node measure.js [--table] [--raw]` | 量每一周目、每一帶的一般妖物、異種、頭目開打時的生命；`--table` 印出 v99hp.js 的 `HP99.Z`，`--raw` 連縮放一起算，檢查還有沒有比頭目高的（2026-12-14） |
+| `docs/頭目最低等級-工具/` | 見 README.md | 每隻頭目找穩定打贏的組合、往下壓出最低等級，錄下打贏的一場在瀏覽器重播（2026-12-13） |
 
 ## 八、檔案索引（照載入順序）
 
@@ -163,12 +171,12 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 4 | sim.js | 61 | 營業模擬：客人、夥計、出菜與結帳 |
 | 5 | duel.js | 50 | 每月料理踢館的出題、評分與結算 |
 | 6 | dungeon.js | 86 | 夜探資料，祕境樓層、妖物、探索技能、事件 |
-| 7 | explore.js | 144 | 夜探主流程，進出祕境、戰鬥回合、勝負結算 |
+| 7 | explore.js | 144 | 夜探主流程，進出祕境、戰鬥回合、勝負結算（v89：打贏時掉食材交給 `Explore.ingDrop`，除了 `drop` 還會看 `drops` 裡另外的食材；隨機遇到的異種掉食材的機會乘 `EX_ELITE_DROP`，劇情精英戰只掉原本那一樣；v90：機會再乘照妖物等級算的倍數 `EX_DROP_LV`，稀有食材低等很難掉、高等比較好掉，算法在 `Explore.ingRate`，打贏和同夥倒下時把那一隻的等級傳進 `ingDrop`） |
 | 8 | story.js | 75 | 主線支線、早晨劇情、羈絆告白資料 |
 | 9 | skills.js | 30 | 技能資料、戰法、頭目特性和自動出招 |
 | 10 | legends.js | 63 | 祕境傳聞、地圖與四位傳說夥伴入夥 |
 | 11 | folk.js | 35 | 主角性別與白芷、墨羽、阿牛、孫婆婆 |
-| 12 | bestiary.js | 25 | 怪物圖鑑、擊殺紀錄、熟悉後加傷害 |
+| 12 | bestiary.js | 25 | 怪物圖鑑、擊殺紀錄、熟悉後加傷害（v84 掉落清單分成平常掉落和首次擊敗兩組，附圖示：`Bestiary.dropsHTML`；v89 起 `drops` 裡另外的食材也列出來；v90 機會照這一輪出沒的等級寫：`Bestiary.curLv`、`Bestiary.ingRateText`，`v86elite.js` 的異種掉落也用它；v91 弱點解析：`BX_WEAK` 打倒 5 隻完成（+5%）、每隻 +20%，15 隻 +10%，`Bestiary.weakPct`，萬象之卷的 `BX85_NEED` 跟著它） |
 | 13 | flip.js | 4 | 性別跟主角相反的四位夥伴、{a／b} 句子換性別 |
 | 14 | isle.js | 20 | 流霞仙島的採集地、仙材與夜探地圖 |
 | 15 | tales.js | 29 | 初次同行單句（已停用）與組合對話 |
@@ -247,14 +255,14 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 88 | v35order.js | 42 | 依事件先後替換台詞 |
 | 89 | v35inn.js | 6 | 各級客棧的桌子配置與大桌客人 |
 | 90 | v42path.js | 5 | 店內走路繞開桌子的路線 |
-| 91 | v37brew.js | 30 | 藥材、配藥、妖物異狀與藥效 |
+| 91 | v37brew.js | 30 | 藥材、配藥、妖物異狀與藥效（v84 藥方點了才選取，缺的材料可以直接買：`Brew.rumorLack`、`Brew.buyLack`） |
 | 92 | v37team.js | 23 | 外出組合效果和挑人畫面 |
 | 93 | v38herb.js | 7 | 藥材的取得地點與藥膳菜譜 |
 | 94 | v38bal.js | 2 | 個別頭目加強、幾個祕境樓層等級上調 |
 | 95 | v38fx.js | 118 | 技能特效與出手命中節奏 |
 | 96 | v38icons.js | 42 | 藥品狀態法寶等補上點陣圖示 |
 | 97 | v39floors.js | 31 | 祕境補一層，頭目至少在第四層 |
-| 98 | v43bg.js | 257 | 祕境與客棧窗景背景重製 |
+| 98 | v43bg.js | 257 | 祕境與客棧窗景背景重製（v89 起畫法工具開放成 `window.BG43`，後來加的背景用同一套） |
 | 99 | v39bal.js | 4 | 周目帶錢減半、一周目祕境等級表 |
 | 100 | v39cook.js | 3 | 舊菜改用藥材、藥鋪掌櫃副審 |
 | 101 | v39shop.js | 7 | 每日兵器飾品防具店與行商貨 |
@@ -271,7 +279,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 112 | v41voice.js | 95 | 妖物叫聲與頭目技能音 |
 | 113 | v29ios.js | 7 | 手機（iOS）全螢幕與音樂 |
 | 114 | ui.js | 88 | 介面本體：上方列、分頁、營業、夜晚、對話框、彈窗；按鈕登記表 UI.onAct |
-| 115 | v42chest.js | 19 | 怪物圖鑑里程碑與地區寶箱 |
+| 115 | v42chest.js | 19 | 怪物圖鑑里程碑與地區寶箱（v84 標題改成「怪物圖鑑進度獎勵」；這次的樣式在 css/v84.css） |
 | 116 | v42note.js | 3 | 支線進度提示卡 |
 | 117 | v42fall.js | 18 | 全隊倒下的動畫和戰鬥結算統計 |
 | 118 | main.js | 25 | 主流程：標題、每日循環、年底結局 |
@@ -285,7 +293,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 126 | v42menu.js | 6 | 菜單頁小格子、選單圖示格 |
 | 127 | v42hp.js | 35 | 每位隊員各自的生命、倒下、復活、用藥 |
 | 128 | v42skill.js | 11 | 妖物的單體和群體招式、傷害分配 |
-| 129 | v43ui.js | 17 | 設定、市場子分頁、菜卡等介面整理（v83 拿掉存檔匯出匯入） |
+| 129 | v43ui.js | 17 | 設定、市場子分頁、菜卡等介面整理（v83 拿掉存檔匯出匯入；v84 遊戲中的設定多一顆「回到開始畫面」：`Set43.home`、`Set43.goHome`） |
 | 130 | v44rebal.js | 42 | 角色平衡、冒險隊專長、主角親傳技能 |
 | 131 | v44b.js | 26 | 經營工作動作、回到頂端、支線收合 |
 | 132 | v44move.js | 9 | 出手殘影和兵器劃光的畫面效果 |
@@ -309,13 +317,13 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 150 | v52travel.js | 11 | 播放初次同行、組合與帶菜台詞 |
 | 151 | v52chatdata.js | 106 | 新閒聊話題與回歸場景資料 |
 | 152 | v52chat.js | 3 | 新閒聊話題併入輪替 |
-| 153 | v52return.js | 17 | 二周目起夥伴分批回歸 |
+| 153 | v52return.js | 17 | 二周目起夥伴分批回歸（v84 蘇嵐回來時多一句既視感台詞，新世界不說：`R52_DEJA`、`R52.deja`） |
 | 154 | v52eventsdata.js | 85 | 各地奇遇與客人事件的文字資料 |
 | 155 | v52events.js | 19 | 把奇遇和客人事件接進遊戲 |
 | 156 | v52saga.js | 64 | 主線改稿、主結局與沙漏真假結局 |
 | 157 | v52bell.js | 16 | 天闕改稿：鍾晚顧曲登場與改名 |
 | 158 | v52boss.js | 23 | 雷閣舊主、蝕歲龍的頭目特性 |
-| 159 | v52loot.js | 13 | 頭目首殺和喚回再打倒的掉落表 |
+| 159 | v52loot.js | 13 | 頭目首殺和喚回再打倒的掉落表（v84 裝備和古玩各縮成一行） |
 | 160 | v52retalt.js | 9 | 提早回歸者的主線替代台詞 |
 | 161 | v54cloud.js | 31 | 雲端存檔（Firebase） |
 | 162 | v55idle.js | 6 | 待命動作重做 |
@@ -325,15 +333,15 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 166 | v55boss.js | 9 | 頭目帶小兵、戰鬥中召喚小兵 |
 | 167 | v55env.js | 24 | 頭目戰的場景粒子與畫面邊緣 |
 | 168 | v55sum.js | 2 | 戰鬥結算加小圖示與用語 |
-| 169 | v55talk.js | 22 | 每隻頭目各自的戰鬥台詞 |
+| 169 | v55talk.js | 22 | 每隻頭目各自的戰鬥台詞（v96 改成合乎頭目身分的口吻，使用者同意頭目說話可以不白話；劍心魔對劍無歸說話寫 `{你}`） |
 | 170 | v55tip.js | 4 | 遊戲自己的說明框 |
 | 171 | v56tune.js | 3 | 部分技能倍率微調，說明文字跟著改 |
 | 172 | v56elem.js | 15 | 屬性相剋的傷害、防具抗性、自動換招 |
 | 173 | v56mob.js | 1 | 一般妖物的生命攻擊隨等級提高 |
-| 174 | v56ui.js | 9 | 屬性方塊與弱／抗顯示 |
+| 174 | v56ui.js | 9 | 屬性方塊與弱／抗顯示（v84 圖鑑每個屬性直接寫傷害百分比，例如 水 140%，不寫弱／抗；戰鬥中不寫數字） |
 | 175 | v56exp.js | 9 | 悟道丹，吃了升一級，還有取得來源 |
 | 176 | v57boss.js | 32 | 頭目戰場大小位置與巨獸造型 |
-| 177 | v57beast.js | 43 | 鸞鳥狐后天狼等巨型戰鬥造型 |
+| 177 | v57beast.js | 43 | 鸞鳥狐后天狼等巨型戰鬥造型（隕星天狗貼圖裡的裂隙在 `BOSS57.rift93` 打開時不畫，交給 v93entry2.js） |
 | 178 | v57giant.js | 46 | 另外六隻巨型戰鬥造型與霧帶 |
 | 179 | v58mon.js | 107 | 一般妖物重繪與各造型大小 |
 | 180 | v58boss.js | 47 | 八隻舊頭目改畫全身戰鬥造型 |
@@ -346,7 +354,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 187 | v63slots.js | 19 | 五格存檔 |
 | 188 | v64hint.js | 1 | 夜晚住客旁的一句觀察提示 |
 | 189 | v64room.js | 49 | 長按客房看房裡情形的小窗 |
-| 190 | v65bal.js | 22 | 抗定身、中毒、弱化和頭目數值調整 |
+| 190 | v65bal.js | 22 | 抗定身、中毒、弱化和頭目數值調整（v84 抗性分三段說法，圖鑑和戰鬥都只寫說法、不寫百分比：`Res65.partsOf`、`Res65.resHTML`） |
 | 191 | v65barter.js | 20 | 夜行貨郎以物換物 |
 | 192 | v65shop.js | 2 | 魄商店商品的說明提示 |
 | 193 | v66replay.js | 29 | 錄下頭目戰，在圖鑑裡重播 |
@@ -359,11 +367,35 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 200 | v74fx.js | 62 | 第四招、被動、殺招的特效圖示 |
 | 201 | v75stage.js | 5 | 表演第二招改成加成其他職位 |
 | 202 | v75desc.js | 28 | 統一所有技能的說明文字 |
-| 203 | v75join.js | 5 | 新夥伴加入時的介紹卡 |
+| 203 | v75join.js | 5 | 新夥伴加入時的介紹卡（v84 開新遊戲時阿蓮、蘇嵐也跳卡，由 main.js 的 newGame 呼叫 `Join75.starters`） |
 | 204 | v76bond.js | 14 | 招式習得等級、羈絆事件教招台詞 |
 | 205 | v77arena.js | 36 | 比武後依出戰組合說的對話 |
 | 206 | v79finish.js | 23 | 最後一擊慢動作和「擊敗」字樣，對手倒下時的台詞浮到字的上面 |
-| 207 | v79res.js | 19 | 比武對手的抗性和屬性 |
+| 207 | v79res.js | 19 | 比武對手的抗性和屬性（v84 抗性提示改用 `Res65.partsOf`，跟祕境同一套說法） |
 | 208 | v78ko.js | 7 | 比武要把對手全部打倒才算贏 |
 | 209 | v80sfx.js | 17 | 技能效果與被動的音效補齊 |
 | 210 | v81cursor.js | 2 | 古風劍形游標 |
+| 211 | v84mob.js | 3 | 一般妖物變強：一周目照等級加生命攻擊（越前期加越多），二周目加三成五，三周目不變 |
+| 212 | v85stance.js | 38 | 戰鬥備戰站姿：遇敵時每個人擺自己的架勢（劍無歸閉眼抱胸、呂布拄戟叉腰等，表在 `ST85`），隔一陣子做一個小動作，出招完回到站姿，戰鬥結束收回。包 `Pose39.state/body/ops/paint`、`Explore.draw`，只改畫面 |
+| 213 | v85keep.js | 5 | 支線做完一次就保留到之後每一輪（劇情不再發生、結果旗標放回去，表在 `KEEP85`）；萬象之卷的頭目兩項改成怪物圖鑑（一般妖物打倒 10 次、頭目 1 次）；最終主線改成收齊那年年底拾光求救（`G.final.stage = 'call'`），下一輪一月初一出現任務卡、三月初一開始。包 `Game.beginDay`、`Game.ending`（都在 load 時，排在 v30final、v52saga 外面）、`Final.ready/haunt/steps/celebrateHTML`、`Collect.sideDone/items`、`Collect2.items/html` |
+| 214 | v86elite.js | 43 | 異種（以前的「★精英」）：每個祕境兩三種（表在 `ELITE86.N`；赤鱗蜥王、百屍陣整種都算，在 `ELITE86.OWN`），墨羽、蘇嵐、姜鐵兒、玄塵事件裡的精英戰也是異種；一周目也會遇到（3%），隨機遇到的比一般精英再強一些（`ELITE86.MUL`）；戰場上和圖鑑裡外面一圈紫色妖氣；異種有自己的配色和小特徵（`ELITE86.ART`，畫法在 `FX86`；包 `MonArt.poseSprite`，只在 `Elite86.drawEl` 是這一隻的時候換圖，同類的快取不動）；圖鑑裡異種接在同類後面、紫色外框，頭目粗金框加四角金飾、四邊鑲古寶石（css/v86.css），遇到一次就解開；異種戰放 BGM/異種戰鬥.mp3（包 `BGM.scene`，只換一般戰鬥那三級，key 是 `elite86`）；圖鑑只列這一輪會遇到的妖物（一周目不列 `NG_AREAS`）
+| 215 | v87entry.js | 99 | 頭目登場的特別動作和「強敵襲來」警告：頭目、異種出現前先跳一段照鼓點走的警告（一筆墨刷過去，大小不一的四個字一拍一個從不同方向飛進來拼成一幅字，蓋朱印、寫名字，最後一道刀光把整幅字劈成兩半滑開；頭目紅金色、異種紫色，樣式在 css/v87.css，拍子表 `ENTRY87.W`、字的排法 `ENTRY87.CH`）；27 隻頭目各有一套登場（表在 `ENTRY87.T`，例如燼心地龍從岩漿柱裡衝出來、殭屍王從地底掙出來、隕星天狗從撕開的異空間鑽出來），現身那一下才出現血條、小兵、戰場變化和頭目曲；登場播完才開始第一回合，點畫面可以跳過；無頭模擬、快轉、比武、重播都不放。包 `Explore.startBattle/encounter/mon`、`BGM.scene`、`Synth.sfx`，load 後 300ms 再包 `Explore.draw/drawFx/update` |
+| 216 | v88deep.js | 26 | 三周目深層十層換上新妖物：每層兩種、一共二十種（`DEEP88.M`，層的分配在 `DEEP88.FLOOR`），等級比原本那層最高的再高 2～4 級（`DEEP88.LV`），生命、攻擊也高一些；借舊妖物的身形（`ref`）換顏色，再用掛在 `MonArt.DETAIL43[身形]` 的疊圖畫上自己的特徵（姿勢不同時照身體重心挪動），身形照代號分樣子的（植物、骷髏、石像……）畫身體時交給 `ref` 那一隻；資料接進 ENEMIES（`c3`、`deep88`）、C3_ENEMIES、BESTIARY_INFO、SIZE58.byId、EL56.MON、MSK42.T |
+| 217 | v89drop.js | 5 | 一般妖物掉食材：原本沒有掉落的一般妖物照出沒的地方補上一樣食材（`DROP89.MAIN`，只補沒有 `drop` 的、頭目不動），一二周目的一般妖物另外有 2～3% 掉一點稀有食材（`DROP89.RARE`，放在 `drops`）；劇情裡才出現的（`ELITE86.OWN`）不加 |
+| 218 | v89deep.js | 35 | 三周目深層頭目前面多一層：十座祕境的深層和頭目地盤中間各接一層（`DEEP89.A[祕境].f`，包 `Heaven.sync`，接在 v39dish 的地盤之前），妖物是深層那兩種（等級由 v90mon 照隱藏王重排，另外多一種 v90 的新妖物）；每層有那一帶才有的稀有食材（`DEEP89.ING`，十種，`rare`＋`xian`＋`c3`，人間買不到）、一個只在那裡發生的事件（`e89_*`）和十層共用的「深處的灶」；六道新菜放進 `C3_RECIPES`（收集冊不算、萬象之卷算）；名字沒聽過傳聞時是「？？？」（照 `DEEP73`）；舊存檔到過的層數往後挪一層（`G.f89`）；同行對話 `Travel52.floorKey` 對新樓層回 null；食材、菜的圖示畫在 `Icon51.ING`、`DishIcon.SPECS` |
+| 219 | v89bg.js | 28 | 那十層的背景（`FLOOR_ART`），用 `window.BG43` 的畫法 |
+| 220 | v90mon.js | 18 | 三周目深層一帶的新妖物和異種：十座祕境的新樓層各多一種那座祕境從來沒有的類型（`MON90.M`，借別種的身形，疊圖掛在 `DEEP88` 上），每種都有異種（`ELITE86.N`／`ART`）；深層和新樓層的妖物等級照隱藏王往下排（`MON90.LV`、`MON90.relevel`），不比隱藏王高 |
+| 221 | v90boss.js | 2 | 蝕歲龍比司歲強：讀檔時把 `FINAL_ENEMIES.shisuilong` 的等級、生命、攻擊、防禦、定身抗性照司歲往上調一次（`BOSS90`，`_v90` 記號） |
+| 222 | v92gather.js | 12 | 白天採集多兩張地圖：望潮灣（二周目起，傳聞 `r_tide` 放進 `NG_RUMORS`）、斷雲天梯（三周目起，傳聞 `r_ladder` 跟天闕傳聞一起聽到，三周目以前卡片不出現）；舊地圖二三周目多的食材 `GATHER92.EXTRA`，在 `State.resolveExpedition`、`UI.tabExplore` 呼叫時暫時接在 loot 後面；`Brew.src`、`NG_ING_SRC`、`C3_ING_SRC` 寫上採集地點；圖示 `lc:tide`、`lc:ladder`；`PLACE_FIT` 加幾位夥伴 |
+| 223 | v93lava.js | 19 | 熔岩石魔（`lavagolem`）的新登場和位置：戰鬥時整個身體連血條往上 6 px（改 `BOSS57.T.lavagolem`，記在 `LIFT62.lavagolem`）；登場換成岩漿鼓起、往外噴散，石塊從下往上一塊一塊凝結（貼圖切成 16×16 格，`S.tiles`），最後全身冒岩漿，停在泡在岩漿裡的戰鬥姿勢（`ENTRY87.T.lavagolem`）；包 `Entry87.paint` 在身體上疊每一格的熱度；新聲音 `x_lavaerupt93`、`x_lavagush93`、`x_rockform93`、`x_rockclack93` |
+| 224 | v93entry.js | 28 | 其他頭目登場加強：天狼星獸滿天流星墜落、流霞蛟王從粉色迷霧裡現身再被一陣風吹散、霜尾狐后從暴風雪裡現身、雷閣舊主幾十道雷、無名劍魄劍雨變多（直接換掉 `ENTRY87.T` 裡這幾隻）；其餘頭目（不含 `_default`、`_elite`）震動、粒子、現身那一下的衝擊波和光芒加強一點（包各自的 `tick/onHit/front`，`_v93` 記號）；新聲音 `x_meteor93`、`x_gust93`、`x_blizzard93` |
+| 225 | v94death.js | 40 | 每隻妖物倒下的聲音：一般妖物在原本的倒下叫聲（v41voice）後面接一段照身體材質的倒地或散掉的聲音（野獸倒地、石像崩成碎石、機關齒輪越轉越慢、鬼魂散掉、火靈熄滅、骷髏頭滾開……；種類照叫聲分在 `DEATH94.KIND`，個別指定在 `DEATH94.ID`，聲音在 `DEATH94.FX`，體型照 `SIZE58`）；27 隻頭目各有一段自己的死亡音效（`DEATH94.BOSS`，例如殭屍王的王冠掉地彈幾下、無名劍魄斷劍的鳴聲久久不散）；音量表 `DEATH94.KV`／`BV` 用 docs/死亡音效-工具/measure.js 離線量過。只跟著 ko 事件響（打王時是最後一擊劈開那一下），Explore.mon(…,'die') 那條路不再出聲；走自己的出口不會被擠掉；比武照舊。包 `Voice41.say`（只攔 'die'） |
+| 226 | v93entry2.js | 49 | 頭目登場加強第二批：破陣鬼將黑霧加很多（霧柱、貼地黑霧、霧裡先亮紅眼）、九霄鸞鳥改成火漩渦登場（前半圈畫在身前、後半圈畫在身後）、隕星天狗的裂縫重畫成撕開的鋸齒形，一開始就撕在身後右上方，天狗從那裡跳出來、畫在裂縫前面，裂縫不移動；玄溟巨鰲的大漩渦（水環、旋臂、白沫、往外擴散的波紋）、冥河擺渡人改陰森（褪色、鬼火、紙錢、霧裡伸出的手、燈火熄滅時一次次逼近）、畫戟戰魂拖地和頓地的碎石（鸞鳥、天狗、巨鰲、擺渡人整套換掉 `ENTRY87.T`，鬼將、畫戟包原本的，`_v93b` 記號）；隕星天狗戰鬥中身後的裂縫也換成同一種：設 `BOSS57.rift93` 讓 v57beast.js 的 `hound57` 貼圖不畫原本的裂隙，改由 `BOSS57.fx.meteorhound` 在身後那一層畫；新聲音 `x_firevortex93`、`x_whirlpool93`、`x_ghost93`、`x_rubble93`；放在 index.html 最後（v93entry.js 之後） |
+| 227 | v95tower.js | 17 | 歸墟海眼「海眼燈塔」（`FLOOR_ART.gx3`）的背景重畫：紅白條紋的西式燈塔換成立在漩渦正中央礁石上的白玉燈樓（八角四層、朱紅柱、青琉璃飛簷翹角掛風鈴，頂層燈亭供長明燈，塔剎上綁兩條長幡），放射靈光、海上的蓮花燈、右上的大月亮、左下給隊伍站的濕石棧道和石燈籠；燈樓放在 x 98（隊伍和頭目中間），巨鰲的頭目戰不會擋住；用 `window.BG43` 的畫法，海眼之底（gx4）不受影響 |
+| 228 | v97boss.js | 9 | 二三周目的頭目和祕境等級重排（完整戰鬥平衡 2026-12-13，說明見 docs/完整戰鬥平衡調整-2026-12-13.md）：一周目八座祕境在二周目的妖物等級改成 86～110、頭目那一層建議等級 100～107，三周目改成 96～113、頭目那一層比同一座祕境隱藏王那一層低 2 級（直接改 `LV72.AREA`／`LV72.BOSS`，`LV72.BONUS`、`LV72.BOSSB` 清空）；歸墟海眼、鏡淵上面幾層和玄溟巨鰲、千悔魘在三周目往上（`LV97.C3UP`，樓層 lv 改成 getter、包 `Explore.lvSpec`）；頭目等級一定不低於同一座祕境的妖物：雲海天闕的妖物往下挪到比雷閣舊主低（`LV97.yq`，挪了幾級記在樓層的 `_y97`，開打時用 `LV97.yqFix` 把生命、攻擊、防禦、經驗補回原本的強度），司歲、蝕歲龍高過碎裂迴廊最深處的回聲（`LV97.FIN`）、劍心魔 Lv105；三周目十隻隱藏王的開場小兵和召喚改成深層到頭目地盤之間新增的妖物（`LV97.ADDS` 寫進 `BOSS55.T`）；`LV97.TUNE[頭目][周目] = [生命, 攻擊]` 是頭目強弱的最後一層倍率（三周目以後都用 3），在 `Explore.passiveAuras` 套上，數字由 docs/戰鬥平衡-工具 的勝率模擬決定 |
+| 229 | v97var.js | 9 | 二三周目舊祕境頭目的新被動（`VAR97.T`）：一周目六隻頭目在二周目、三周目各一種變化，偃甲巨像、畫戟戰魂在三周目一種；可以換屬性（包 `EL56.monEl`）、改抗性（包 `EL56.res`，圖鑑跟著這一輪寫）、術法／刀劍拳腳／群體／單體打中的倍率、單體打在幻影上、被打時濺回或震回、每回合全隊掉血、比較難定住（包 `Res65.stun`）；`mech: 'none'` 會拿掉原本的機制（熔岩甲殼、劍意反震）；開打寫一行【變化名】、出發前的頭目提示和圖鑑在這一輪打過以後寫出樣子（`rec.v97`）；包 `Explore.startBattle/passiveAuras/hitEnemy/roundEnd/mechStatus/bossTipHTML`、`MSK42.row`；比武不算。v99：碰上第幾輪的變化，就把那一輪和之前每一輪的一起記進圖鑑（二周目沒打、三周目才打也會解開二周目那一種），之後輪次的不會先記；圖鑑頁（`Bestiary.detail` 最外面，load 後 650ms 包，期間 `VAR97.dex`）的屬性、抗性只照見過的最後一種寫（`VAR97.known`），還沒碰上這一輪的變化就不會先露出弱點 |
+| 230 | v97skill.js | 9 | 夥伴技能平衡，讓強弱的人數接近常態分布（`SK97.SET['夥伴|技能名'] = { 欄位: 新值 }`，欄位可以是 `fx69.hot` 這種被動數值的路徑）：倍率改了說明裡的「×N」自動跟著換，其他說明文字寫在 `SK97.TXT`；同時改技能的 desc 和 v75desc 的 `DESC75`；原本的數值留在 `s.sk97`；數字由 docs/戰鬥平衡-工具 的配對矩陣決定，改了什麼寫在 docs/完整戰鬥平衡調整-2026-12-13.md |
+| 231 | v98arena.js | 14 | 頭目戰場地修正（說明見 docs/戰鬥特效與頭目場地-2026-12-13.md）：包 `Explore.bgFor`，背景第一次畫好時用固定的算式改四張圖（`Arena98.FIX`）：雲頂瑤池（w3）水池延伸到右邊、左邊加一座白玉平台給隊伍站；歸墟之眼（gx5）左邊加一條石棧道；斷劍之底（j5）加一片碎石地和插在地上的斷劍；瑤闕正殿（w5）右邊改成雲海；流霞蛟王（`BOSS57.fx.xiadragon` 的 front 層）身體前面多一層水面；燼心地龍、熔岩石魔的岩漿高度改用 `Arena98.crest` 找岩漿河最亮的那一排（包 `Env55.T.*.calm/rage/burst`，原本的 lavaY 把河面上方的橘光當成河面）；包 `Explore.drawPart`，岩漿柱底部多畫鼓起的岩漿；這四層的一般戰鬥、走路也是同一張圖 |
+| 232 | v98fx.js | 37 | 技能和頭目的特效加強（只動畫面，不用亂數）：包 `VFX[k]`，五雷正法、天罡雷陣、掌心雷、穿雲箭、連珠箭雨、青嵐劍訣、劍氣縱橫、飛刀、金鈴快刀、萬劍歸宗、轅門射戟在原本的動畫上再畫一層（時間跟 v38fx 一樣）；包 `VFX.m39`，頭目蓄力重擊加光柱、地裂、碎石、畫面泛色（吐息加扇形火、光束加粗、群體掃擊加弧光），全隊招每個人腳下一圈光，開始蓄力時腳下法陣收緊；殺招蓄勢時包 `Explore.drawFx` 畫轉動的殺陣和往上竄的氣，包 `VFX.kill74`／`break74`／`rise74` 加大出手、破解、站起來的特效；`KILL72.T` 裡沒有掛 v74 出手特效的新殺招，開打時自動補掛 |
+| 233 | v99quarry.js | 5 | 後山礦坑一周目的建議等級改成 1～40（五層 1、8、19、30、40，`QUARRY99.FLOOR`），妖物跟著往上（`QUARRY99.MOB`，赤鱗蜥王 `QUARRY99.STORY`），熔岩石魔 Lv42、一周目倍率 0.5（`QUARRY99.TUNE`，寫進 `LV97.TUNE`）；二三周目不變：礦坑樓層的 lv 換成 getter（二周目起用以前的一周目等級算），`LV72.map` 對礦坑先用 `QUARRY99.back` 換回以前的一周目等級再換算；圖鑑上的等級跟著重算 |
+| 234 | v99hp.js | 7 | 一般妖物、異種的生命不再比那一帶的頭目高：帶頭的最多頭目的 `HP99.RN`（一半）、異種和精英最多 `HP99.RE`（四分之三），同夥最多四分之一；每一帶照最耐打的那一隻算一個縮放（`HP99.Z` 的 kn、ke，誰比較耐打的順序不變），再加一道上限（劇情精英戰只照這道，不跟著縮）；生命被縮的攻擊乘縮放的 −`HP99.ATK`（0.3）次方；越級懲罰照舊疊上；頭目、小兵、比武不動。包 `Explore.passiveAuras`（load 後 700ms，最外面）；表由 docs/怪物生命-工具/measure.js 產生 |

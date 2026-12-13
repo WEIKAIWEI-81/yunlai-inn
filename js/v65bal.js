@@ -8,6 +8,7 @@
 //  ・殭屍王生命 -8%（v71 再把生命、攻擊各 -3%）；冥河擺渡人生命、攻擊 +15%；終章五位頭目生命、攻擊 +20%
 //  ・最挑隊伍的六隻頭目各多一個小弱點（120%）
 //  ・敵人的抗定、抗毒（Res65）；抗定在 explore.js 的定身判斷裡用
+//    （v84：抗性說法統一成三級「不會被定住／很難定住／有點難定住」，中毒、弱化同樣三級；圖鑑和戰鬥都只寫說法，不寫百分比）
 //  ・悟道丹：不再直接升一級，改成固定經驗 +50；魄商店不限次數
 // ============================================================
 const BAL65 = {
@@ -171,15 +172,31 @@ const Res65 = {
       g.fillStyle = '#b080f0'; g.fillRect(ox + 2, py, 1, 3); g.fillRect(ox + 1, py + 2, 3, 1); g.fillRect(ox + 2, py + 3, 1, 1);
     }
   },
-  // 圖鑑上的描述（不寫數字）
-  resText(id) {
-    const d = Res65.def({ id }); if (!d) return '';
-    const x = { id, boss: !!d.boss, d, tags: d.tags || [] }, out = [];
-    const st = Res65.stun(x), ps = Res65.poison(x), wk = Res65.weak(x);
-    if (st >= 0.6) out.push('很難被定住'); else if (st >= 0.4) out.push('不容易被定住'); else if (st >= 0.2) out.push('有時定不住');
-    if (ps >= 1) out.push('不會中毒'); else if (ps >= 0.5) out.push('不太容易中毒');
-    if (wk >= 0.4) out.push('不容易被弱化'); else if (wk >= 0.2) out.push('有時不受弱化');
-    return out.join('，');
+  // v84：抗性分三級（作者 2026-12-13）。圖鑑和戰鬥都只寫說法，不寫百分比
+  //   2 完全不受影響（方塊打叉）｜1 很難（塗滿）｜0 有點難（框線）｜-1 沒有抗性
+  TXT: { stun: ['有點難定住', '很難定住', '不會被定住'], poison: ['有點難中毒', '很難中毒', '不會中毒'], weak: ['有點難弱化', '很難弱化', '不會被弱化'] },
+  tier(r) { return r >= 1 ? 2 : r >= 0.4 ? 1 : r > 0 ? 0 : -1; },
+  // [種類, 方塊的字, 說法, 級別, 抗性]，照定身、中毒、弱化排
+  partsOf(st, ps, wk) {
+    const out = [];
+    for (const [k, cls, ch, r] of [['stun', 'stun', '定', st], ['poison', 'psn', '毒', ps], ['weak', 'wk', '弱', wk]]) {
+      const t = Res65.tier(r);
+      if (t >= 0) out.push([cls, ch, Res65.TXT[k][t], t, r]);
+    }
+    return out;
+  },
+  of(id) {
+    const d = Res65.def({ id }); if (!d) return null;
+    const x = { id, boss: !!d.boss, d, tags: d.tags || [] };
+    return [Res65.stun(x), Res65.poison(x), Res65.weak(x)];
+  },
+  // 圖鑑上的描述（純文字）
+  resText(id) { const v = Res65.of(id); return v ? Res65.partsOf(...v).map(p => p[2]).join('，') : ''; },
+  // 圖鑑：方塊和說法（不寫百分比，百分比只寫在屬性那一列）
+  resHTML(id) {
+    const v = Res65.of(id); if (!v) return '';
+    const LV = ['part', '', 'x65'];
+    return Res65.partsOf(...v).map(([k, ch, t, lv]) => `<span class="res84"><i class="el56 st65c st65-${k} ${LV[lv]}">${ch}</i>${t}</span>`).join('');
   },
 };
 // 舊名稱
@@ -197,6 +214,9 @@ const SKILL65 = {
   xueshou: {
     '血手印': { psn65: { k: 0.4 }, desc: '一掌按下去，五指印是紅的：攻擊 ×2.3，必定命中；掌上帶毒，被打中的敵人會中毒' },
     '紅麴潑墨': { mul: 1.4, wk65: true, desc: '掌風潑出一片紅霧：攻擊 ×1.4，打中所有敵人，敵人看不清楚（弱化）' },
+  },
+  yaoguang: {
+    '星河倒懸': { wk65: true },   // 2026-12-13 使用者調整：倍率不變（×1.5），打中的敵人弱化一回合
   },
   shenyan: {
     '鐵尺鎖拿': { wk65: true, desc: '攻擊 ×2.2，對野獸殭屍再 ×1.3；鐵尺鎖住敵人手腕（弱化）；比武時鎖住對手手腕，下一招力道 -35%' },
@@ -342,10 +362,10 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
     Bestiary.detail = function (id) {
       const h = bd0.apply(this, arguments);
       try {
-        const t = Res65.resText(id);
+        const t = Res65.resHTML(id);
         if (!t || typeof h !== 'string' || !Bestiary.get(id)) return h;
         const at = '<div class="bx-row"><b>出沒</b>';
-        return h.includes(at) ? h.replace(at, `<div class="bx-row res65"><b>抗性</b>${t}</div>` + at) : h;
+        return h.includes(at) ? h.replace(at, `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>` + at) : h;
       } catch (e) { return h; }
     };
   }
@@ -354,15 +374,7 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
 // ---------- 戰鬥中的敵人卡：中毒、定身、弱化的抗性，放在「抗」屬性那一組的後面 ----------
 // 一個字的小方塊：完全不受影響的打叉，抗得多的塗滿顏色，只抗一部分的只有框線；滑鼠停上去有圖鑑那樣的說明
 // 屬性「無效」的也併進「抗」那一組，方塊上打叉
-Res65.parts = function (id) {
-  const d = Res65.def({ id }); if (!d) return [];
-  const x = { id, boss: !!d.boss, d, tags: d.tags || [] }, out = [];
-  const st = Res65.stun(x), ps = Res65.poison(x), wk = Res65.weak(x);
-  if (ps >= 1) out.push(['psn', '毒', '不會中毒', 2]); else if (ps >= 0.5) out.push(['psn', '毒', '不太容易中毒', 0]);
-  if (st >= 1) out.push(['stun', '定', '不會被定住', 2]); else if (st >= 0.6) out.push(['stun', '定', '很難被定住', 1]); else if (st >= 0.4) out.push(['stun', '定', '不容易被定住', 1]); else if (st >= 0.2) out.push(['stun', '定', '有時定不住', 0]);
-  if (wk >= 1) out.push(['wk', '弱', '不會被弱化', 2]); else if (wk >= 0.4) out.push(['wk', '弱', '不容易被弱化', 1]); else if (wk >= 0.2) out.push(['wk', '弱', '有時不受弱化', 0]);
-  return out;
-};
+Res65.parts = function (id) { const v = Res65.of(id); return v ? Res65.partsOf(...v) : []; };
 (function () {
   if (typeof Explore === 'undefined' || typeof document === 'undefined' || !Explore.render) return;
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

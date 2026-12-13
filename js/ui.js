@@ -577,7 +577,7 @@ const UI = {
     }).join('');
     const legendRows = (keys) => keys.map(k => {
       const c = CROPS[k];
-      const note = [c.needFarmer ? '需青苗' : '', c.needHerbalist ? '需白芷' : '', c.seedItem ? '種子只從精英妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
+      const note = [c.needFarmer ? '需青苗' : '', c.needHerbalist ? '需白芷' : '', c.seedItem ? '種子只從異種妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
       return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} ${c.name}</td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td><td>${note}</td></tr>`;
     }).join('');
     const legend = legendRows(shown.filter(k => !CROPS[k].herb)), herbLegend = legendRows(shown.filter(k => CROPS[k].herb));

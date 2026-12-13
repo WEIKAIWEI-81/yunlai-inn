@@ -86,7 +86,11 @@ const Game = {
     this.refreshIdle();
     $('#panel').innerHTML = '';
     $('#feed').innerHTML = '';
-    UI.dialog(STORY.prologue, () => rec ? this.beginDay([]) : UI.dialog(STORY.tutorial, () => this.beginDay([])));   // 二周目跳過教學
+    // 二周目跳過教學；v84：開場說完，阿蓮、蘇嵐的加入卡排進佇列（v75join.js），等教學說完就跳，不擋流程
+    UI.dialog(STORY.prologue, () => {
+      try { if (typeof Join75 !== 'undefined' && Join75.starters) Join75.starters(); } catch (e) { console.error(e); }
+      return rec ? this.beginDay([]) : UI.dialog(STORY.tutorial, () => this.beginDay([]));
+    });
   },
 
   // v14：用後悔寶物回到某天早上之後

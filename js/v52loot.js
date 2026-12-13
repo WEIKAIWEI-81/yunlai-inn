@@ -128,15 +128,11 @@ const Loot52 = {
   // 圖鑑裡「首次擊敗」多出來的幾行（名字裡不放頓號：內容清單用頓號切開）
   lines(id) {
     const T = LOOT52[id]; if (!T) return [];
-    const tn = (n) => (typeof Tier !== 'undefined' ? Tier.name(n) : n);
     const out = [];
     const C = [['w', '兵器'], ['t', '飾品'], ['a', '防具']].filter(([k]) => T[k]);
-    if (C.length) {
-      const same = C.every(([k]) => T[k] === T[C[0][0]]);
-      const name = same ? `${tn(T[C[0][0]])}的${C.map(c => c[1]).join('／')}其中一件` : `${C.map(([k, n]) => `${n}（${tn(T[k])}）`).join('／')}其中一件`;
-      out.push({ name, rate: '首次擊敗多半會掉，喚回再打倒偶爾會掉' });
-    }
-    out.push({ name: '隨機古玩一件', rate: '首次擊敗' });
+    // v84：寫法精簡，不寫階級（作者 2026-12-13）
+    if (C.length) out.push({ name: `${C.map(c => c[1]).join('・')}其中一件`, rate: '喚回再打倒也可能掉', ic: 'gear', wide: 1 });
+    out.push({ name: '古玩一件', rate: '首次擊敗', ic: 'curio' });
     if (T.p && typeof POTIONS !== 'undefined' && POTIONS[T.p]) out.push({ name: `丹藥「${POTIONS[T.p].name}」`, rate: '首次擊敗' });
     return out;
   },
@@ -204,10 +200,10 @@ const Loot52 = {
     let out = l0.apply(this, arguments);
     const add = Loot52.lines(id);
     if (!add.length) return out;
-    // 舊的「古玩」那幾行（殭屍王、玄尾妖狐、冥河擺渡人）拿掉，改成一行「隨機古玩一件」
+    // 舊的「古玩」那幾行（殭屍王、玄尾妖狐、冥河擺渡人）拿掉，改成一行「古玩一件」
     out = out.filter(x => !(x.k === 'reward' && /^古玩/.test(x.name)));
     const at = out.findIndex(x => x.k === 'reward');
-    const rows = add.filter(t => !out.some(x => x.name === t.name)).map(t => ({ k: 'reward', name: t.name, rate: t.rate }));
+    const rows = add.filter(t => !out.some(x => x.name === t.name)).map(t => ({ k: 'reward', name: t.name, rate: t.rate, ic: t.ic, wide: t.wide }));
     out.splice(at < 0 ? out.length : at, 0, ...rows);
     return out;
   };

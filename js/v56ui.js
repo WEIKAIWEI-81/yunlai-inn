@@ -3,6 +3,7 @@
 //  ・戰鬥的敵人卡：名字旁邊一個屬性小方塊，頭目卡多一行「弱／抗」
 //    （滑過去或點一下看各屬性的抗性）
 //  ・妖物圖鑑：遇過的妖物多一行屬性與各屬性的抗性
+//    （v84：圖鑑每格直接寫傷害百分比，例如「水 140%」「火 60%」，不寫弱／抗；戰鬥中不寫數字）
 //  ・技能圖示右下角一個屬性色點；技能說明寫出屬性
 //  ・兵器、防具的能力文字後面寫出屬性
 // ============================================================
@@ -34,10 +35,13 @@ const EL56UI = {
     return `<div class="rs56-row">${part('弱', G.up, 'up')}${part('抗', G.dn, 'dn')}${part('無效', G.zero, 'zero')}</div>`;
   },
   // 圖鑑：八個屬性的抗性
+  // v84：每格直接寫這個屬性打牠的傷害百分比（例如 水 140%、火 60%，無效是 0%），不寫弱／抗。顏色照弱、抗分。戰鬥中仍然只有弱／抗
   grid(id) {
     const R = EL56.res(id);
-    const LAB = { up: '弱', dn: '抗', zero: '無效', '': '' };
-    const cells = EL56.KEYS.map((k) => { const t = EL56UI.kind(id, k, R); return `<span class="rs56 ${t}">${EL56UI.chip(k)}<b>${LAB[t]}</b></span>`; }).join('');
+    const cells = EL56.KEYS.map((k) => {
+      const t = EL56UI.kind(id, k, R), v = Math.round(Number.isFinite(R[k]) ? R[k] : 100);
+      return `<span class="rs56 ${t}">${EL56UI.chip(k)}<b class="rs84p">${v}%</b></span>`;
+    }).join('');
     return `<div class="bx-row rs56-bx"><b>屬性</b>${EL56UI.chip(EL56.monEl(id), 'big')}<div class="rs56-grid">${cells}</div></div>`;
   },
   // 敵人卡加上屬性

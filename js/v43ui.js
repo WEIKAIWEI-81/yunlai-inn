@@ -4,6 +4,7 @@
 //  ・採買分成子分頁：食材／藥鋪雜貨／兵器裝備／行商（行商來了有記號），記得上次看的那頁
 //  ・彈窗：Esc 或點外面的暗處就能關（有 × 的彈窗才行）
 //  ・頂端列多一顆「設定」：音樂來源、音樂音量、音效開關與音量、字型
+//    （v84：遊戲中多一顆「回到開始畫面」，能存檔的時候先存進第一格，再重新整理回到開始畫面）
 //    （v83：存檔匯出匯入拿掉了，只留雲端存檔，免得玩家改存檔文字裡的數值）
 //  ・音效音量和音樂分開（音樂關掉，音效照樣有）
 //  ・手機上「開門營業」那一列的高度變了，下面固定的分頁列跟著移，不會疊在一起或留縫
@@ -46,7 +47,25 @@ const Set43 = {
       <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
     </div>`;
   },
-  open() { UI.modal(Set43.html(), [{ text: '關閉', cls: 'primary' }], { cls: 's43-modal' }); },
+  open() {
+    const btns = [{ text: '關閉', cls: 'primary' }];
+    if (typeof Game !== 'undefined' && Game.phase && Game.phase !== 'title') btns.unshift({ text: '回到開始畫面', cls: 's84-home', fn: () => Set43.home() });   // v84：遊戲中才有
+    UI.modal(Set43.html(), btns, { cls: 's43-modal' });
+  },
+  // v84：回到開始畫面。開店前、晚上能存檔的時候先存進第一格；其他時候從上一次自動存檔接著玩
+  home() {
+    const why = typeof Slot63 !== 'undefined' && Slot63.why ? Slot63.why() : '現在不能存檔。';
+    const txt = !why ? '<p>現在的進度會先存進第一格（自動存檔），之後按「繼續遊戲」就能接著玩。</p>'
+      : `<p>${why}</p><p class="red">回到開始畫面以後，會從上一次自動存檔的地方接著玩，這之後的進度會不見。</p>`;
+    UI.modal(`<h2>要回到開始畫面嗎？</h2>${txt}`, [{ text: '取消', fn: () => Set43.open() }, { text: '回到開始畫面', cls: 'primary', fn: () => Set43.goHome(!why) }], { cls: 's43-modal' });
+  },
+  goHome(save) {
+    if (save && typeof Slot63 !== 'undefined' && Slot63.pack) { try { Slot63.pack(''); } catch (e) { console.error(e); } }
+    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每 10 秒會存一次）。重新整理後就是開始畫面
+    const si = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
+    location.reload();
+  },
   refresh() { const b = document.querySelector('#modal .s43'); if (b) b.outerHTML = Set43.html(); },
 
   setMusic(next) {

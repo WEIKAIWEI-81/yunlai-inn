@@ -1,6 +1,7 @@
 // ============================================================
 //  v52return：二周目以後，前幾輪加入過的夥伴分批回來（作者決定第 34～36 條，以「36 補」為準）
 //  ・自己上門：一月初一～初十，一天最多兩位，打烊以後播 nr-<id>-0 後加入（阿蓮、蘇嵐一月初一早上就來，不然第一天沒人掌勺、跑堂）
+//    （v84：蘇嵐上門時多一句「以前好像發生過」，真結局之後的新世界不說）
 //      阿蓮、蘇嵐（一月初一，客棧開張的第一個早上）、白墨、鐵山、金鈴、沈硯、柳如煙、阿牛、孫婆婆、白芷
 //      鐵山不晚於一月初三、白墨不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
 //      血手廚魔三～四月、慧明禪師五～六月（各自某一天的晚上）
@@ -143,6 +144,14 @@ const R52_STAY = {
   'nr-xueshou-0': [['narr', '快打烊的時候，那個雙手通紅的人又站在灶房門口，這一次手裡多了一個包袱。'], ['xueshou', '本座想過了。總壇的灶房太遠，你們的鍋又燒得太乾，所以本座留下來顧這口鍋。意思是，本座要在這裡掌勺。']],
 };
 R52.stay = function (key) { return (R52_STAY[key] || []).map((l) => l.slice()); };
+// v84：二周目起蘇嵐一月初一上門時，覺得這一幕好像發生過（作者 2026-12-13）。真結局之後的新世界沒有人記得以前的事，不播
+const R52_DEJA = {
+  'nr-qing-0': [['qing', '……咦？我怎麼覺得以前也發生過一樣的事？一樣跑到滿頭大汗，一樣是你叫我自己倒茶……是錯覺嗎？']],
+};
+R52.deja = function (key) {
+  if (typeof G !== 'undefined' && G && G.final && G.final.broken) return [];
+  return (R52_DEJA[key] || []).map((l) => l.slice());
+};
 // 晚上上門：無頭模擬（Explore.headless）不會進入晚上，照舊在早上加入
 R52.eveOn = function () { return !(typeof Explore !== 'undefined' && Explore.headless); };
 R52.evening = function (id) { return !R52_MORNING.includes(id) && R52.eveOn(); };
@@ -161,7 +170,7 @@ R52.eveDue = function () {
 for (const id of [...R52_SELF, ...Object.keys(R52_LATE)]) {
   STORY_DAYS.push({ id: 'r52_self_' + id,
     cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]); },
-    lines: () => [...R52.lines(`nr-${id}-0`), ...R52.stay(`nr-${id}-0`), R52.joinLine(id)],
+    lines: () => [...R52.lines(`nr-${id}-0`), ...R52.deja(`nr-${id}-0`), ...R52.stay(`nr-${id}-0`), R52.joinLine(id)],
     now: () => { R52.join(id); } });
 }
 for (const id of Object.keys(R52_NIGHT)) {
@@ -303,7 +312,7 @@ R52.install();
           const due = R52.eveDue();
           if (due.length) {
             const lines = [];
-            for (const [id, k] of due) lines.push(...R52.lines(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id));
+            for (const [id, k] of due) lines.push(...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id));
             return UI.dialog(lines, () => {
               for (const [id] of due) { try { R52.join(id); } catch (e) { console.error(e); } }
               try { UI.renderTop(); } catch (e) { }

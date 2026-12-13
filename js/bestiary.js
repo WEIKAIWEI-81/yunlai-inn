@@ -1,5 +1,7 @@
 // ============================================================
 //  v8：怪物圖鑑、怪物的心情氣泡與對話
+//  （v84：掉落分成「平常會掉」和「首次擊敗」兩組，每格一個圖示，排成整齊的格子）
+//  （v91：怪物變多了，弱點解析改成打倒 5 隻就完成，每打倒一隻進度 +20%，見 BX_WEAK）
 // ============================================================
 
 const TAG_NAME = { beast: '野獸', stone: '岩石・機關', spirit: '鬼魅・精怪', undead: '殭屍・亡者', plant: '草木', fire: '火焰' };
@@ -142,6 +144,9 @@ const MOOD_ANY = { hurt: ['💢', '💢💢'], low: ['💦', '😵'], charge: ['
 const MONSTER_TALK_P = { enc: [1, 1], start: [0.9, 0], hurt: [0.7, 0.5], low: [1, 0.8], charge: [1, 1], stun: [0, 0.9], evade: [0, 0.6], die: [1, 0.8], flee: [1, 0.6] };
 
 // ---------------- 圖鑑 ----------------
+// v91：弱點解析。打倒 need 隻就摸清弱點（傷害 +5%），打倒 deep 隻更熟（傷害 +10%，原本 30 隻）；萬象之卷的圖鑑也照 need 算（v85keep 的 BX85_NEED）
+const BX_WEAK = { need: 5, deep: 15 };
+
 const Bestiary = {
   sel: null,
   urls: {},
@@ -160,11 +165,14 @@ const Bestiary = {
     e.lv = Math.max(e.lv || 0, b.L || 0);
     e.d = e.d || {};
     for (const k of drops) e.d[k] = (e.d[k] || 0) + 1;
+    const nm = ENEMIES[b.id].name, boss = !!ENEMIES[b.id].boss;
     if (e.k === 1) {
       e.f = G.day;
-      Explore.log(`📖 怪物圖鑑新增：「${ENEMIES[b.id].name}」（已收集 ${Bestiary.killed()} 種）`, 'up');
+      Explore.log(`📖 怪物圖鑑新增：「${nm}」（已收集 ${Bestiary.killed()} 種${boss ? '' : `・弱點解析 ${Bestiary.weakPct(b.id)}%`}）`, 'up');
       Bestiary.checkGoals();
-    } else if (e.k === 10 || e.k === 30) Explore.log(`📖 已經打倒 ${e.k} 隻${ENEMIES[b.id].name}，摸清了牠的弱點，之後對牠的傷害 +${e.k >= 30 ? 10 : 5}%。`, 'up');
+    } else if (e.k === BX_WEAK.need) Explore.log(`📖 ${nm}的弱點解析完成，之後對牠的傷害 +5%。`, 'up');
+    else if (e.k === BX_WEAK.deep) Explore.log(`📖 已經打倒 ${e.k} 隻${nm}，對牠的弱點瞭如指掌，之後對牠的傷害 +10%。`, 'up');
+    else if (!boss && e.k < BX_WEAK.need) Explore.log(`📖 ${nm}的弱點解析 ${Bestiary.weakPct(b.id)}%`, 'up');
   },
   checkGoals() {
     G.bestiaryGoals = G.bestiaryGoals || {};
@@ -178,7 +186,9 @@ const Bestiary = {
     }
   },
   // 打得越多越熟悉弱點
-  dmgBonus(id) { const e = Bestiary.get(id); const k = e ? e.k || 0 : 0; return k >= 30 ? 1.1 : k >= 10 ? 1.05 : 1; },
+  dmgBonus(id) { const e = Bestiary.get(id); const k = e ? e.k || 0 : 0; return k >= BX_WEAK.deep ? 1.1 : k >= BX_WEAK.need ? 1.05 : 1; },
+  // v91：弱點解析的進度（%），每打倒一隻加一格，need 隻就是 100%
+  weakPct(id) { const e = Bestiary.get(id); const k = e ? e.k || 0 : 0; return Math.min(100, Math.round(k * 100 / BX_WEAK.need)); },
 
   // —— 出沒地點 ——
   where(id) {
@@ -196,17 +206,86 @@ const Bestiary = {
   },
   areaOf(id) { const w = Bestiary.where(id); return w.length ? w[0].area : 'other'; },
   // —— 可能的掉落物 ——
+  // v90：這一輪出沒的等級（二周目起一周目祕境的妖物會往上挪，跟遇敵時一樣算）
+  curLv(w) {
+    const A = DUNGEONS[w.area], f = A && A.floors && A.floors.find(x => x.id === w.floor);
+    return typeof LV72 !== 'undefined' && LV72.map && !(f && f.c3) ? LV72.map(w.area, w.lv) : w.lv;
+  },
+  // v90：食材掉落的機會照等級算；出沒的地方等級不一樣時寫成範圍。k 是另外的倍數（異種）
+  ingRateText(id, it, k = 1) {
+    const W = Bestiary.where(id) || [], lvs = W.length ? W.map(w => Bestiary.curLv(w)) : [(ENEMIES[id] && ENEMIES[id].L) || 1];
+    const pct = (L) => Math.max(1, Math.round(Math.min(0.9, Explore.ingRate(it, L) * k) * 100));
+    const a = pct(Math.min.apply(null, lvs)), b = pct(Math.max.apply(null, lvs));
+    return a === b ? a + '%' : a + '～' + b + '%';
+  },
   dropList(id) {
     const d = ENEMIES[id], out = [];
-    if (d.drop) out.push({ k: 'i:' + d.drop[0], name: INGREDIENTS[d.drop[0]].name + '（食材）', rate: Math.round(d.drop[1] * 100) + '%' });
-    out.push({ k: 'money', name: '銅錢', rate: d.boss ? '' : '30%・精英必掉' });
+    if (d.drop && INGREDIENTS[d.drop[0]]) out.push({ k: 'i:' + d.drop[0], name: INGREDIENTS[d.drop[0]].name + '（食材）', rate: Bestiary.ingRateText(id, d.drop) });
+    for (const x of d.drops || []) if (INGREDIENTS[x[0]] && !out.some(o => o.k === 'i:' + x[0])) out.push({ k: 'i:' + x[0], name: INGREDIENTS[x[0]].name + '（食材）', rate: Bestiary.ingRateText(id, x) });   // v89：另外的食材
+    // v86：異種（精英）的掉落寫在圖鑑的「異種」那一頁（Elite86.dropList），這裡只寫一般的；迴光果種子只有異種會掉
+    out.push({ k: 'money', name: '銅錢', rate: d.boss ? '' : '30%' });
     if ((d.tags || []).includes('stone')) out.push({ k: 'stone', name: '石材', rate: '50%' });
     if (d.boss) out.push({ k: 'p:pill', name: POTIONS.pill.name, rate: '必掉' });
-    else out.push({ k: 'p:salve', name: POTIONS.salve.name, rate: '6%・精英 40%' });
-    if (typeof WARP !== 'undefined') out.push({ k: 'warp', name: WARP.name, rate: d.boss ? '必掉' : `${Math.round(WARP.drop.normal * 100)}%・精英 ${Math.round(WARP.drop.elite * 100)}%` });   // v17
-    if (typeof FARM !== 'undefined' && !d.boss && typeof Cycle !== 'undefined' && Cycle.ng()) out.push({ k: 'seed', name: FARM.seedName.huiguang, rate: `二周目・只有精英 ${Math.round(FARM.seedDrop.elite * 100)}%（鏡淵 ${Math.round(FARM.seedDrop.jing * 100)}%）` });   // v19
+    else out.push({ k: 'p:salve', name: POTIONS.salve.name, rate: '6%' });
+    if (typeof WARP !== 'undefined') out.push({ k: 'warp', name: WARP.name, rate: d.boss ? '必掉' : `${Math.round(WARP.drop.normal * 100)}%` });   // v17
     if (BOSS_LOOT[id]) for (const t of BOSS_LOOT[id]()) out.push({ k: 'reward', name: t, rate: '首次擊敗' });
     return out;
+  },
+  // —— v84：圖鑑的掉落格子 ——
+  // 平常會掉的一組（寫機率和打到幾個），首次擊敗的一組（不再每格重寫「首次擊敗」）
+  dropsHTML(id, e) {
+    const L = Bestiary.dropList(id), d = (e && e.d) || {};
+    const cell = (x) => {
+      const got = d[x.k];
+      if (!got) return '<li class="unk"><span class="bxd-ic"></span><span class="bxd-n">？？？</span></li>';
+      let ic = '', name = x.name;
+      try { const r = Bestiary.dropIcon(x); ic = r.ic; name = r.name; } catch (er) { }
+      const rate = x.rate && x.rate !== '首次擊敗' ? x.rate : '';
+      return `<li class="got${x.wide ? ' wide' : ''}"><span class="bxd-ic">${ic}</span><span class="bxd-n">${name}${rate ? `<small>${rate}</small>` : ''}${x.k !== 'reward' ? `<i>×${got}</i>` : ''}</span></li>`;
+    };
+    const norm = L.filter(x => x.k !== 'reward'), first = L.filter(x => x.k === 'reward');
+    return `<div class="bxd-w"><ul class="bxd-l">${norm.map(cell).join('')}</ul>${first.length ? `<div class="bxd-h">首次擊敗</div><ul class="bxd-l">${first.map(cell).join('')}</ul>` : ''}</div>`;
+  },
+  // 掉落物的圖示；首次擊敗的獎勵只有文字，照名字找
+  dropIcon(x) {
+    const S = 16, k = x.k, II = (key) => (typeof ItemIcon !== 'undefined' && ItemIcon.img ? ItemIcon.img(key, S, 'in38') : '');
+    const I8 = (key) => (typeof I38 !== 'undefined' && I38.has(key) ? I38.img(key, S, 'in38') : '');
+    const ICO = (key) => (typeof iconImg === 'function' ? iconImg(key, S, 'in38') : '');
+    const pot = (pk) => I8('pot:' + pk) || II('p:' + pk);
+    const find = (T, nm) => T ? Object.keys(T).find(t => T[t] && T[t].name === nm) : null;
+    if (k.startsWith('i:')) return { ic: ICO(k.slice(2)), name: x.name };
+    if (k === 'money') return { ic: ICO('coin'), name: x.name };
+    if (k === 'stone') return { ic: ICO('stone'), name: x.name };
+    if (k.startsWith('p:')) return { ic: pot(k.slice(2)), name: x.name };
+    if (k === 'warp') return { ic: I8('warp38'), name: x.name };
+    if (k === 'seed') return { ic: I8('seed38'), name: x.name };
+    if (k !== 'reward') return { ic: '', name: x.name };
+    let nm = String(x.name), m;
+    if (x.ic === 'gear') return { ic: II('swords:3'), name: nm };
+    if (x.ic === 'curio') return { ic: II('vase:3'), name: nm };
+    if ((m = nm.match(/^道具「(.+)」$/))) { const t = find(typeof TOOLS !== 'undefined' ? TOOLS : null, m[1]); return { ic: t && typeof UI !== 'undefined' && UI.toolIcon ? UI.toolIcon(t, S) : II('box:3'), name: m[1] }; }
+    if ((m = nm.match(/^丹藥「(.+)」$/))) { const t = find(typeof POTIONS !== 'undefined' ? POTIONS : null, m[1]); return { ic: t ? pot(t) : '', name: m[1] }; }
+    if (/^石材 /.test(nm)) return { ic: ICO('stone'), name: nm };
+    if (/^名聲 /.test(nm)) return { ic: II('medal:3'), name: nm };
+    if (/^魄 /.test(nm)) return { ic: I8('po38'), name: nm };
+    // 後悔寶物：名字前面帶一個表情符號
+    const bare = nm.replace(/^[^\u3400-\u9fff「]+\s*/, '');
+    const rl = find(typeof RELICS !== 'undefined' ? RELICS : null, bare);
+    if (rl) return { ic: I8('r38:' + rl) || II('r:' + rl), name: bare };
+    if ((m = bare.match(/^(.+?) ×\d+$/))) {
+      const p = find(typeof POTIONS !== 'undefined' ? POTIONS : null, m[1]);
+      if (p) return { ic: pot(p), name: bare };
+      // 食材：名字對不上時，找名字收在尾巴的（千年人參 → 人參）
+      const IN = typeof INGREDIENTS !== 'undefined' ? INGREDIENTS : {};
+      const t = find(IN, m[1]) || Object.keys(IN).filter(k => IN[k].name && (m[1].endsWith(IN[k].name) || IN[k].name.endsWith(m[1]))).sort((a, b) => IN[b].name.length - IN[a].name.length)[0];
+      if (t) return { ic: ICO(t), name: bare };
+    }
+    if (/^\d+ 文$/.test(nm)) return { ic: ICO('coin'), name: nm };
+    if (/菜譜/.test(nm)) return { ic: II('book:3'), name: nm };
+    if (/好感/.test(nm)) return { ic: II('heart:3'), name: nm };
+    const w = find(typeof WEAPONS !== 'undefined' ? WEAPONS : null, bare);
+    if (w) return { ic: II('w:' + w), name: bare };
+    return { ic: '', name: nm };
   },
   // —— 剋制它的夥伴技能 ——
   counters(id) {
@@ -260,10 +339,7 @@ const Bestiary = {
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
       <p class="hint">還沒打倒過。打倒之後才會記下習性與掉落物。</p></div></div>`;
-    const drops = Bestiary.dropList(id).map(x => {
-      const got = e.d && e.d[x.k];
-      return `<li class="${got ? 'ok' : ''}">${got ? x.name : '？？？'}${got && x.rate ? `<small>${x.rate}</small>` : ''}${got && x.k !== 'reward' ? `<i>×${got}</i>` : ''}</li>`;
-    }).join('');
+    const drops = Bestiary.dropsHTML(id, e);
     const ctr = Bestiary.counters(id);
     const tips = [];
     if ((d.def || 1) >= 1.3) tips.push('外殼堅硬');
@@ -275,12 +351,13 @@ const Bestiary = {
       <div class="bx-tags">${Bestiary.tagChips(id)}</div>
       <p>${BESTIARY_INFO[id] || ''}</p>
       <div class="bx-row"><b>出沒</b>${where}</div>
-      <div class="bx-row"><b>紀錄</b>打倒 ${e.k} 次・遇過最高 Lv ${e.lv || d.L}・初次擊敗：${e.f != null ? State.dateStr(e.f) : '？'}${kb > 1 ? `<span class="bx-know">熟知弱點・傷害 +${Math.round((kb - 1) * 100)}%</span>` : e.k < 10 && !d.boss ? `<small>（打倒 10 次可摸清弱點）</small>` : ''}</div>
+      <div class="bx-row"><b>紀錄</b>打倒 ${e.k} 次・遇過最高 Lv ${e.lv || d.L}・初次擊敗：${e.f != null ? State.dateStr(e.f) : '？'}${kb > 1 ? `<span class="bx-know">熟知弱點・傷害 +${Math.round((kb - 1) * 100)}%</span>` : ''}</div>
+      ${!d.boss && e.k < BX_WEAK.need ? `<div class="bx-row"><b>解析</b><span class="bx-weak"><i style="width:${Bestiary.weakPct(id)}%"></i></span><small>弱點解析 ${Bestiary.weakPct(id)}%</small></div>` : ''}
       ${mech}
       ${typeof MSK42 !== 'undefined' ? MSK42.row(id) : ''}
       ${tips.length ? `<div class="bx-row"><b>習性</b>${tips.join('；')}</div>` : ''}
       ${ctr.length ? `<div class="bx-row"><b>剋制</b>${ctr.join('、')}</div>` : ''}
-      <div class="bx-row"><b>掉落</b><ul class="bx-drops">${drops}</ul></div>
+      <div class="bx-row bxd"><b>掉落</b>${drops}</div>
     </div></div>`;
   },
   html() {

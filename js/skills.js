@@ -48,7 +48,7 @@ const CHAR_SKILLS = {
   miao: { school: 'biz', skills: [
     { name: '草木知音', kind: 'passive', lv: 1, biz: { farm: 0.3 }, fx: { herb: true }, desc: '作物成長再 +30%；夜裡採集食材更多' },
     { name: '藤蔓纏繞', kind: 'active', type: 'mag', mul: 1.2, stun: true, cost: 5, vfx: 'vine', rk: 'aff', req: SKQ.bond('miao', 1), reqText: '青苗好感 30 的羈絆事件', desc: '術法 ×1.2，敵人下回合無法行動' },
-    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 3 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊生命的 1.5%' },
+    { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 10 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊生命的 5%' },
   ] },
   shan: { school: 'fight', skills: [
     { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },

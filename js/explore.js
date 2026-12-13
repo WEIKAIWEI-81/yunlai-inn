@@ -4,6 +4,15 @@
 const EX_SLOTS = 10;           // v20：21:00 出門最多行動 10 次（最晚 02:00 回來）；實際次數看出門的時刻
 const EX_START = 21 * 60;      // 預設 21:00 出門，每次行動 30 分鐘
 const EX_YIELD = [1, 0.8, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15, 0.12];  // 同一層越搜越少
+const EX_ELITE_DROP = 2.5;     // v89：隨機遇到的異種掉食材的機會（乘在每一樣食材上，最多 90%）
+// v90：食材掉落的機會跟著妖物的等級走（乘在每一樣食材原本的機會上）
+//   稀有食材（rare／xian）：低等的妖物很少掉，越高等越多（Lv 1 約 0.3 倍、Lv 70 約 0.9 倍、Lv 150 以上 1.6 倍）
+//   一般食材：整體多一點，也隨等級慢慢變多（1.1～1.5 倍）
+//   二周目起一周目祕境的妖物等級會往上挪（v72boss），掉的機會也就跟著變高
+const EX_DROP_LV = {
+  rare: (L) => Math.min(1.6, Math.max(0.3, 0.25 + L / 110)),
+  common: (L) => 1.1 + Math.min(0.4, Math.max(0, L) / 400),
+};
 const Explore = {
   run: null,
   headless: false,     // 無頭測試模式：不畫面、不等待
@@ -288,6 +297,25 @@ const Explore = {
   gStone(n) { G.stone += n; Explore.run.gain.stone += n; },
   gMoney(n) { G.money = Math.max(0, G.money + n); if (n > 0) Explore.run.gain.money += n; },
   gItem(id, n) { G.stock[id] = (G.stock[id] || 0) + n; const g = Explore.run.gain.items; g[id] = (g[id] || 0) + n; },
+  // v89：打倒妖物時掉的食材。d.drop 是牠平常帶的那一樣，d.drops 是另外的（大多是一點點稀有食材，extra 為 false 時不擲）
+  // k：機率倍數（隨機異種 EX_ELITE_DROP、小兵 0.8）；每一樣各擲一次，最多 90%
+  // v90：一樣食材 [代號, 原本的機會] 在這個等級掉的機會（還沒乘技能、異種的倍數）
+  ingRate(it, L) {
+    const g = it && INGREDIENTS[it[0]]; if (!g) return 0;
+    const lv = Number.isFinite(L) ? L : 1;
+    return it[1] * (g.rare || g.xian ? EX_DROP_LV.rare(lv) : EX_DROP_LV.common(lv));
+  },
+  // lv：這隻妖物這一場的等級（v90，沒給就用圖鑑上的等級）
+  ingDrop(d, got, dk, k = 1, extra = true, lv) {
+    const m = k * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1);
+    const L = (d.drop ? [d.drop] : []).concat(extra && Array.isArray(d.drops) ? d.drops : []);
+    const LV = Number.isFinite(lv) ? lv : (d.L || 1);
+    for (const it of L) {
+      const id = it && it[0];
+      if (!INGREDIENTS[id] || Math.random() >= Math.min(0.9, Explore.ingRate(it, LV) * m)) continue;
+      Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); dk.push('i:' + id);
+    }
+  },
   gPotion(id, n) { G.potions[id] = (G.potions[id] || 0) + n; const g = Explore.run.gain; g.potions = g.potions || {}; g.potions[id] = (g.potions[id] || 0) + n; },
   gCurio(id, rareOk) { const before = G.curios.length; const name = State.addCurio(id, rareOk); if (G.curios.length > before) Explore.run.gain.curios.push(G.curios[G.curios.length - 1]); return name; },
   gTool(t) {
@@ -448,6 +476,10 @@ const Explore = {
     const e = U.pick(f.enemies);
     return Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e };
   },
+  // v86：妖物在畫面上叫什麼（以前精英在名字前面加 ★；v86elite.js 換成異種自己的名字）
+  foeName(id, opts) { const d = ENEMIES[id]; return d ? d.name : String(id); },
+  // v86：遇敵畫面判斷危險程度用的等級（v86elite.js 讓異種看起來高幾級）
+  dangerLv(en, L) { return L; },
   // 一隻妖物這次的等級（傳入、傳回都是 { id, L }）。二周目以後、某些地區會再往上：v26world、v39bal 包這一個
   lvSpec(m) { return m; },
   // 遇敵：讓玩家選擇戰鬥或逃走（逃走＝放棄這次探索的收穫，但留在原地）
@@ -465,7 +497,7 @@ const Explore = {
     if (spec.adds) spec.adds = spec.adds.map((m) => Explore.lvSpec(m));
     r.encounter = { spec, opts, loot };
     const d = ENEMIES[spec.id];
-    Explore.log(`${(opts.elite ? '★' : '') + d.name}（Lv ${spec.L || d.L}）${(spec.adds || []).length ? `帶著${Explore.groupText(spec.adds)}` : ''}擋住了去路！`, 'fight');
+    Explore.log(`${Explore.foeName(spec.id, opts)}（Lv ${spec.L || d.L}）${(spec.adds || []).length ? `帶著${Explore.groupText(spec.adds)}` : ''}擋住了去路！`, 'fight');
     if (typeof Bestiary !== 'undefined') { Bestiary.seen(spec.id); for (const m of spec.adds || []) Bestiary.seen(m.id); }
     Explore.anim.enemyIn = 1;
     Explore.mon(spec.id, 'enc');
@@ -494,7 +526,7 @@ const Explore = {
     const M = opts.elite && !d.boss ? { hp: M0.hp * EX_ELITE.hp, atk: M0.atk * EX_ELITE.atk, def: M0.def * EX_ELITE.def, exp: M0.exp * EX_ELITE.exp } : M0;
     const hp = Math.round((20 + 12 * P) * (d.hp || 1) * M.hp * (opts.weak || 1) * (r.party.length > 2 ? 1.4 : 1)); // 三人同行：敵人更耐打
     r.battle = {
-      id: spec.id, d, L, name: (opts.elite && !d.boss ? '★' : '') + d.name, boss: !!d.boss, elite: !!opts.elite, after: opts.after || null, loot: opts.loot || null,
+      id: spec.id, d, L, name: d.boss ? d.name : Explore.foeName(spec.id, opts), boss: !!d.boss, elite: !!opts.elite, after: opts.after || null, loot: opts.loot || null,
       hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
       exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
       round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,
@@ -925,7 +957,7 @@ const Explore = {
     if (b.loot) { Explore.scavenge(b.loot.f, b.loot.mul); r.searched++; }
     const got = [], dk = [];
     const d = b.d;
-    if (d.drop && Math.random() < d.drop[1] * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1)) { Explore.gItem(d.drop[0], 1); got.push(`${INGREDIENTS[d.drop[0]].name}×1`); dk.push('i:' + d.drop[0]); }
+    Explore.ingDrop(d, got, dk, b.elite && !b.after ? EX_ELITE_DROP : 1, !r.arena && !b.after, b.L);   // v89：隨機異種掉得多；劇情精英戰只掉原本那一樣
     if (!d.drop && !r.arena && Explore.fx('drop')) {   // v36：獵人之眼——本身不掉食材的妖物，也可能從這一層的食材裡剝下一份
       const fl = r.area && r.area.floors && r.area.floors[r.fi], its = fl && fl.loot ? fl.loot.filter(l => l.k === 'item' && INGREDIENTS[l.id] && !INGREDIENTS[l.id].rare) : [];
       if (its.length && Math.random() < (b.elite ? 0.5 : 0.25)) { const id = U.pick(its).id; Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); }
@@ -1106,9 +1138,9 @@ const Explore = {
       return `<span class="ex-add ${live ? '' : 'down'} ${a === tg ? 'tg' : ''}"><b>${a.name || dd.name}</b> <small>Lv ${LL}</small>${a.hp != null ? (live ? UI.bar(a.hp, a.hpMax, 'red') : '<small>倒下</small>') : ''}${a.stun && live ? '<small>定身</small>' : ''}</span>`;
     }).join('')}</div>` : '';
     if (en) {
-      const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv();
-      const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
-      body = `${enemyBox(d, (en.opts.elite ? '★' : '') + d.name, L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
+      const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv(), Ld = Explore.dangerLv(en, L);
+      const danger = Ld >= avg + 15 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
+      body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
           <button class="btn ex-btn" data-act="ex" data-op="flee"><b>🏃 逃走</b><small>放棄這次探索的收穫，但會留在原地</small></button>
@@ -1526,7 +1558,7 @@ const Explore = {
     if (b && b.boss && !Explore.liveAdds(b).length) Explore.log(`小兵都倒下了，${b.name}身邊已經沒有幫手。（受到的傷害 +${Math.round((EX_MINION.alone - 1) * 100)}%）`, 'boss');
     Explore.giveExp(a.exp);
     const got = [], dk = [], d = a.d;
-    if (d.drop && Math.random() < d.drop[1] * 0.8 * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1)) { Explore.gItem(d.drop[0], 1); got.push(`${INGREDIENTS[d.drop[0]].name}×1`); dk.push('i:' + d.drop[0]); }
+    Explore.ingDrop(d, got, dk, 0.8, !r.arena, a.L);
     if (Math.random() < 0.2) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
     if (a.tags.includes('stone') && Math.random() < 0.35) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (typeof Soul !== 'undefined') { const n = Soul.drop(a, true); if (n) got.push(`魄 +${n}`); }   // v20

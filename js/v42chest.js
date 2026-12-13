@@ -196,7 +196,7 @@ const Chest42 = {
     const pct = M.length > 1 ? Math.min(100, (pos / (M.length - 1)) * 100) : (k >= M[0].n ? 100 : 0);
     const ready = Chest42.readyKeys();
     return `<div class="bxc-track">
-      <div class="bxc-head"><b>收集寶箱</b><small>打倒的妖物種類到了，就能打開寶箱。一個祕境的妖物全部打倒過，標題旁的寶箱也能打開。</small>${ready.length ? `<button class="btn sm primary" data-act="bxChestAll">全部打開（${ready.length}）</button>` : ''}</div>
+      <div class="bxc-head"><b>怪物圖鑑進度獎勵</b>${ready.length ? `<button class="btn sm primary" data-act="bxChestAll">全部打開（${ready.length}）</button>` : ''}</div>
       <div class="bxc-rail"><div class="bxc-line"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bxc-row">${M.map((m) => Chest42.chestBtn('m' + m.n)).join('')}</div></div>
     </div>`;
   },

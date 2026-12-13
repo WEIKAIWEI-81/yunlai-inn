@@ -11,6 +11,7 @@
 //      sweet 隊友危急時有機會馬上補血｜tea 每回合回一點血和氣｜lamp 隊友倒下時有機會喚醒
 //  ・主動技能的新種類 type：critUp 全隊會心｜dodgeUp 全隊閃避｜rout 十面埋伏（削弱全體、打散蓄力）
 //    攻擊招的附加效果寫在 sk69：net 群體定身機率｜exec 斬殺｜hits 多段｜drain 傷害分給隊友｜clean 回血時解除異狀
+//  ・開場的獸夾擲骰時，頭目戰重播（v66）要用種子亂數，重看時誰踩中才會和實際打的一樣
 //  （載入順序：排在 js/v68skill.js 後面）
 // ============================================================
 
@@ -493,7 +494,11 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   };
   const pa0 = E.passiveAuras;
   E.passiveAuras = function (b) {
-    try { SK69.open(b); } catch (e) { if (typeof console !== 'undefined') console.warn('v69 open', e); }
+    // 獸夾要擲骰，是戰鬥邏輯。頭目戰重播（v66）把 passiveAuras 當成畫面（RP66.vis），裡面的 Math.random 不會錄下來，
+    // 同一場重播每次誰踩中都不一樣。開場這一段把 vis 暫時歸零，錄的時候和播的時候都用種子亂數
+    const R = typeof RP66 !== 'undefined' ? RP66 : null, vis = R ? R.vis : 0;
+    if (R) R.vis = 0;
+    try { SK69.open(b); } catch (e) { if (typeof console !== 'undefined') console.warn('v69 open', e); } finally { if (R) R.vis = vis; }
     return pa0 ? pa0.apply(this, arguments) : undefined;
   };
 
