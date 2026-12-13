@@ -524,14 +524,13 @@
     UI.playerSkills = function () {
       const eq = Skills.playerEquip();
       let tab = UI._pskTab || 'learned';
-      if (tab === 'all') tab = 'learned';
+      if (tab === 'all' || tab === 'locked') tab = 'learned';
       const slotName = (k) => eq[0] === k ? '主動格' : eq[1] === k ? '被動格' : eq[2] === k ? '自選格' : '';
       const allKeys = Object.keys(PLAYER_SKILLS).filter(k => {
         const s = PLAYER_SKILLS[k];
         if (!s) return false;
-        // 還沒學會的招式只列自己練得成的；夥伴傳授的要學到了才出現
-        if (!Skills.pCan(k) && !s.self) return false;
-        return true;
+        // v75：只列已經練成的招式，還沒練成的（自己練的、夥伴傳授的）都不顯示
+        return Skills.pCan(k);
       });
       const learnedCount = allKeys.filter(k => Skills.pCan(k)).length;
       const shown = allKeys.filter(k => {
@@ -539,7 +538,6 @@
         if (tab === 'learned') return can;
         if (tab === 'active') return can && s.kind === 'active';
         if (tab === 'passive') return can && s.kind === 'passive';
-        if (tab === 'locked') return !can;
         return true;
       });
 
@@ -566,7 +564,6 @@
         ['learned', `已學會（${learnedCount}）`],
         ['active', '主動技'],
         ['passive', '被動技'],
-        ...(allKeys.length > learnedCount ? [['locked', `還沒練成（${allKeys.length - learnedCount}）`]] : []),
       ].map(([id, label]) => `<button class="fchip ${tab === id ? 'on' : ''}" data-act="pskTab44" data-tab="${id}">${label}</button>`).join('');
 
       UI.modal(`<h2>少掌櫃的技能 <small>已領悟 ${learnedCount} 招</small></h2>
