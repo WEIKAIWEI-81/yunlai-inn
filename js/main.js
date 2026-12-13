@@ -107,7 +107,7 @@ const Game = {
     const g = State.load();
     if (!g) {
       if (State.loadErr === 'newer') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔是用比較新的版本存的。請重新整理頁面，更新到最新版以後再按「繼續遊戲」。</p>', [{ text: '知道了', cls: 'primary' }]);
-      else if (State.loadErr === 'broken') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔可能壞掉了。原本的存檔已經另外留了一份，就算開始新遊戲也不會被蓋掉。</p><p class="hint">可以到「設定」匯出存檔，把整串文字傳給作者看看能不能救回來。</p>', [{ text: '知道了', cls: 'primary' }]);
+      else if (State.loadErr === 'broken') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔可能壞掉了。原本的存檔已經另外留了一份，就算開始新遊戲也不會被蓋掉。</p>', [{ text: '知道了', cls: 'primary' }]);
       else UI.toast('找不到存檔', 'bad');
       return;
     }
@@ -278,7 +278,6 @@ const Game = {
   // ---------- 結局 ----------
   ending() {
     this.phase = 'ending';
-    State.clearSave();
     const rep = G.rep;
     const EV = Chronicle.evaluate();
     const lines = [
@@ -317,6 +316,8 @@ const Game = {
     if (SG) lines.push(...Saga.endingLines(MR));
     const trueEnd = done === (SG ? SAGA_IDS.length : 3) && rep >= 2500;
     const rec = typeof Cycle !== 'undefined' ? Cycle.recordClear(EV, trueEnd) : null;   // v14：通關紀錄（二周目用）
+    // 通關紀錄寫好了才刪存檔：萬一紀錄出錯，存檔還在，重新整理可以再過一次年底
+    if (rec || typeof Cycle === 'undefined') State.clearSave();
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...EV.rank.lines);
     if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，四根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);

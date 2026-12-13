@@ -16,7 +16,7 @@ const FB54 = {
 
 const Cloud54 = {
   SDK: 'https://www.gstatic.com/firebasejs/13.5.0/',
-  META: 'inncloud54',            // 不用 yunlai_ 開頭：匯出／匯入存檔時不會帶到
+  META: 'inncloud54',            // 不用 yunlai_ 開頭：不會被當成存檔上傳
   DEV: 'inncloud54_dev',
   LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1', 'yunlai_inn_save_v1_bad'],
   PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
@@ -555,8 +555,7 @@ const Cloud54 = {
     State.save = function () { const r = s0.apply(this, arguments); Cloud54.poke(); return r; };
   }
 
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['cl54open', 'cl54google', 'cl54mail', 'cl54sync', 'cl54out', 'cl54pw', 'cl54bak'], function (a, ds, _el, next) {
     switch (a) {
       case 'cl54open': return Cloud54.open();
       case 'cl54google': return Cloud54.google();
@@ -566,8 +565,8 @@ const Cloud54 = {
       case 'cl54pw': return Cloud54.pwBox();
       case 'cl54bak': return Cloud54.restoreBak();
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v54cloud.js');
 
   setInterval(() => { if (Date.now() >= (Cloud54.waitTo || 0)) Cloud54.poke(0); }, 30000);
   document.addEventListener('visibilitychange', () => {

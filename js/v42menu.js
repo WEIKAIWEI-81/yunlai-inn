@@ -76,11 +76,10 @@ const Menu42 = {
     UI.recipeCard._m42 = true;
     const tm0 = UI.tabMenu;
     UI.tabMenu = function () { return tm0.apply(this, arguments).replace('<div class="rgrid">', '<div class="rgrid mg42">').replace('title="點一下加入或移出菜單"', 'title="點一道菜看詳細；右上角的按鈕直接加入或移出"'); };
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct('menu42', function (a, ds, _el, next) {
       if (a === 'menu42') return Menu42.show(ds.id);
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v42menu.js');
   };
   window.addEventListener('load', () => setTimeout(install, 0));
 })();

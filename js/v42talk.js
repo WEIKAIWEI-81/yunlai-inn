@@ -206,11 +206,10 @@ const Talk42 = {
       } catch (e) { }
       return rd0.apply(this, arguments);
     };
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct('dlgChoice', function (a, ds, _el, next) {
       if (a === 'dlgChoice') { try { const d = UI.dlg, c = d && d.choices && d.choices[+ds.i]; if (d && d._t42 && c) d._t42.l.push(['>', String(c.text).replace(/<[^>]+>/g, '')]); } catch (e) { } }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v42talk.js');
 
     // —— 夜探事件、夜晚住客的抉擇 ——
     const evWrap = (ev, pre, done) => {

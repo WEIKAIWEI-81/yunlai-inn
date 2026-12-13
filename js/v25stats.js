@@ -359,21 +359,14 @@ if (typeof Roster !== 'undefined') {
   State.dayStart = function () { const out = ds0.apply(this, arguments); try { Gear.affCheck(); } catch (e) { } return out; };
   // 離開的人把裝備留下
   if (typeof Cycle !== 'undefined') {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry) {
         r.carry.trinkets = (G.trinkets || []).filter(t => TRINKETS[t] && TRINKETS[t].tier >= INHERIT_TIER);
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    }, 'v25stats.js');
+    Cycle.onApply(function (g, rec) {
       if (g) g.trinkets = ((rec && rec.carry && rec.carry.trinkets) || []).filter(t => TRINKETS[t] && TRINKETS[t].tier >= INHERIT_TIER);
-      return out;
-    };
+    }, 'v25stats.js');
   }
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it && !/飾品/.test(it.desc)) it.desc = it.desc.replace('兵器', '兵器、飾品'); }
   if (typeof Tier !== 'undefined' && Tier.keptHTML) {
@@ -389,8 +382,7 @@ if (typeof Roster !== 'undefined') {
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['gearTab', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
     if (a === 'gearTab') { Gear.modal(ds.id, ds.tab); return; }
     if (a === 'accSet' || a === 'accOff') {
       if (a === 'accSet') { if (!Gear.equip(ds.id, ds.t)) UI.toast('這件飾品沒有空的了', 'bad'); else UI.toast(`${State.name(ds.id)}戴上了「${TRINKETS[ds.t].name}」`, 'good'); }
@@ -410,8 +402,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       return;
     }
     if (a === 'wpnOpen') Gear.tab = 'weapon';
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v25stats.js');
   // 市集：飾品攤、姜鐵兒的專屬兵器
   if (UI.tabMarket) {
     const tm0 = UI.tabMarket;

@@ -244,7 +244,7 @@ const RIVAL29_SUBS = {
       haiyan: { name: '飛魚', title: '逐浪號瞭望手', tip: '在桅杆上長大的瞭望手，身手很輕，攻擊常常會被閃開。', enter: '飛魚：「嘿，看得見我嗎？」', down: '飛魚從半空摔了下來：「哎喲！」' } } },
   10: { name: '剔骨娘', title: '魔教刑堂主', look: { skin: '#f0e4e0', hair: '#e8e8f0', style: ['long'], acc: '#8a1a3a', cloth: '#3a2a4a', clothS: '#2a1a3a', accent: '#e0e0f0', pants: '#1a1a2a' },
     intro: '教主三個月沒吃過一頓像樣的飯，瘦了一圈。奴家奉命來請御廚回去——他不肯走，奴家只好先把留他的人，一根一根拆開來看看。',
-    winLine: '……罷了。能讓那個啞巴廚子開口說話的地方，奴家拆不動。這張方子，替教主賞你們的。', loseLine: '就憑這樣，也想留住魔教的人？奴家連刀都還沒拿穩呢。',
+    winLine: '……罷了。能讓那個啞巴廚子開口說話的地方，奴家拆不動。這張方子，替教主賞你們的。', loseLine: '就憑這樣，也想留住玄冥宗的人？奴家連刀都還沒拿穩呢。',
     fight: { aura: '#c0c0e0',
       mi: { name: '白骨罡氣', tip: '身上罩著一層慘白的罡氣，刀劍拳腳很難打穿。罡氣被打散後，過幾回合會重新凝聚。',
         brk: '，白骨罡氣被打散了', re: '慘白的罡氣重新凝聚，%s又罩上了護體！' },
@@ -341,27 +341,20 @@ const Rival29 = {
   }
   // 記下「加入過的勁敵」，帶到下一輪
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry) {
         const C0 = (Cycle.carry && Cycle.carry()) || {};
         r.carry.rivalEver = [...new Set([...(C0.rivalEver || []), ...RIVAL_IDS.filter(id => G.companions[id])])];
         // v30：記下這一輪結束時的好感（這一輪沒加入的，沿用之前的紀錄）
         r.carry.rivalAff = Object.assign({}, C0.rivalAff || {});
         for (const id of RIVAL_IDS) if (G.companions[id]) r.carry.rivalAff[id] = Math.round(G.companions[id].aff || 0);
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    }, 'v29rivals.js');
+    Cycle.onApply(function (g, rec) {
       if (g && g.ngCarry) g.ngCarry.rivalEver = [...((rec && rec.carry && rec.carry.rivalEver) || [])];
       if (g && g.ngCarry) g.ngCarry.rivalAff = Object.assign({}, (rec && rec.carry && rec.carry.rivalAff) || {});
       if (g) { g.rivalRecall = {}; g.rivalRecalled = {}; }
-      return out;
-    };
+    }, 'v29rivals.js');
   }
 })();
 

@@ -542,15 +542,13 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const od0 = Delve.openDraft;
     Delve.openDraft = function () { const out = od0.apply(this, arguments); if (fixDv()) Delve.modal(); return out; };
   }
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  // dish39pick／dish39set（挑隨身菜）由 v39bag.js 處理，它比這裡晚登記，所以先拿到
+  UI.onAct(['dish39eat', 'dish39sum', 'dvArea'], function (a, ds, _el, next) {
     ds = ds || {};
-    if (a === 'dish39pick') { UI.modal(Dish39.pickHTML(), [{ text: '返回', fn: () => E.openMates(E.sel.area) }], { wide: true, cls: 'd39-modal' }); return; }
-    if (a === 'dish39set') { if (E.sel) E.sel.dish39 = ds.id || null; E.openMates(E.sel.area); return; }
     if (a === 'dish39eat') { Dish39.eat(); return; }
     if (a === 'dish39sum') { Dish39.summon(); return; }
-    const out = act0.apply(this, arguments);
+    const out = next();
     if (a === 'dvArea' && fixDv()) Delve.modal();
     return out;
-  };
+  }, 'v39dish.js');
 });

@@ -183,18 +183,12 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
   }
   // 周目繼承
   if (typeof Cycle !== 'undefined' && Cycle.recordClear && Cycle.apply) {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
-      if (r && r.carry) { r.carry.fabao = Object.assign({}, G.fabao || {}); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
+      if (r && r.carry) { r.carry.fabao = Object.assign({}, G.fabao || {}); }
+    }, 'v25balance.js');
+    Cycle.onApply(function (g, rec) {
       if (g && rec && rec.carry && rec.carry.fabao) { g.fabao = {}; for (const k in rec.carry.fabao) if (FABAO[k]) g.fabao[k] = 1; g.nightAP = NIGHT_AP + (g.fabao.xugeng ? 1 : 0); }
-      return out;
-    };
+    }, 'v25balance.js');
     if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it && !/法寶/.test(it.desc)) it.desc += '；法寶（續更香爐等）也會帶走'; }
   }
   // 古玩童：二周目起也換得到踏月歸雲履
@@ -222,8 +216,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     return out;
   };
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) { if (a === 'fabao') { Fabao.modal(); return; } return act0.apply(this, arguments); };
+  UI.onAct('fabao', function (a, ds, el, next) { if (a === 'fabao') { Fabao.modal(); return; } return next(); }, 'v25balance.js');
   // 客棧頁：法寶清單
   if (UI.tabInn) {
     const ti0 = UI.tabInn;

@@ -270,8 +270,12 @@ const Arena = {
     const lines = [[{ name: ch.name, look: ch.look }, won ? ch.winLine : ch.loseLine]];
     lines.push(['narr', won ? `比武勝利！獲得：${got.join('、')}。名聲 +${repDelta}` : `比武落敗……名聲 ${repDelta}。`]);
     lines.push(['narr', `出戰的人經驗 +${exp}${ups.length ? `（${ups.join('、')}）` : ''}。打了一場，大家都有點累了。`]);
-    if (won && r.mates.length) lines.push([r.mates[0], U.pick(['贏了！少掌櫃，咱們配合得不錯吧？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧不好惹了！'])]);
-    if (!won) lines.push(['player', U.pick(['……下次一定贏回來。', '輸了就是輸了，晚上再去練練。'])]);
+    // v77：出戰的每個人各說一句，依組合而不同（js/v77arena.js）
+    if (typeof ArenaTalk !== 'undefined') lines.push(...ArenaTalk.lines(r.party, won));
+    else {
+      if (won && r.mates.length) lines.push([r.mates[0], U.pick(['贏了！少掌櫃，咱們配合得不錯吧？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧不好惹了！'])]);
+      if (!won) lines.push(['player', U.pick(['……下次一定贏回來。', '輸了就是輸了，晚上再去練練。'])]);
+    }
     Arena.renderEnd();
     setTimeout(() => UI.dialog(lines, () => Arena.finish()), 900);
   },

@@ -53,22 +53,15 @@ const AreaMemo = {
     return out;
   };
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry) {
         const C0 = (Cycle.carry && Cycle.carry()) || {}, M = AreaMemo.map();
         r.carry.areas = [...new Set([...(C0.areas || []), ...AreaMemo.all(), ...(r.carry.bosses || []).map(b => M[b]).filter(Boolean)])];
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    }, 'v28cycle.js');
+    Cycle.onApply(function (g, rec) {
       if (g) { g.areaPrev = {}; g.areaSeen = {}; for (const id of ((rec && rec.carry && rec.carry.areas) || [])) g.areaPrev[id] = true; }
-      return out;
-    };
+    }, 'v28cycle.js');
   }
   // 地點說明：提醒樓層要重走
   for (const k in DUNGEONS) {
@@ -164,18 +157,12 @@ const AreaMemo = {
   };
   Skills.arenaWins = function () { return aw0.call(Skills) + prevWins(); };
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
-      if (r && r.carry) { r.carry.arenaWins = Skills.arenaWins(); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
+      if (r && r.carry) { r.carry.arenaWins = Skills.arenaWins(); }
+    }, 'v28cycle.js');
+    Cycle.onApply(function (g, rec) {
       if (g) { const n = parseInt(rec && rec.carry && rec.carry.arenaWins, 10); g.arenaWinsPrev = n > 0 ? n : 0; g.arenaPrev = []; }
-      return out;
-    };
+    }, 'v28cycle.js');
   }
 })();
 

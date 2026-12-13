@@ -313,7 +313,7 @@ const KI74 = {
   const PMID = (e) => { const xs = XS(e); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: e.from.y }; };
   const P = (g, x, y, w, h, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const ELL = (g, x, y, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, PI * 2); g.fill(); };
-  const LIT = (g, fn) => { g.save(); g.globalCompositeOperation = 'lighter'; fn(); g.restore(); };
+  const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };   // 出錯也要 restore，不然畫布會一直偏移
   const AT = (e, p, at, k, fn) => { if (p >= at) FX.once(e, k, fn); };
   const quiet = () => typeof Sfx === 'undefined' || !!(E.run && E.run.fast);
   const SAT = (e, p, at, name, k) => { if (p >= at) FX.once(e, '♪' + (k || name + '@' + at), () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { } }); };
@@ -854,6 +854,7 @@ const KI74 = {
     const pos = E.foePos(b), h = pos.h || 60, [c1, c2] = kc(b.id), tt = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     const pulse = 0.5 + 0.5 * Math.sin(tt * 6);
     g.save();
+    try {
     // 腳下的殺陣
     RING(g, pos.x, GY, h * 0.55 + 4 * pulse, 1.6, c1, 0.55, 0.22);
     RING(g, pos.x, GY, h * 0.4, 1, c2, 0.35 + 0.3 * pulse, 0.22);
@@ -892,7 +893,7 @@ const KI74 = {
       g.lineTo(320, 180); g.closePath(); g.fill();
       for (let x = 0; x <= 320; x += 12) P(g, x, GY + 5 - lvl + Math.sin(x * 0.06 + tt * 3) * 2, 3, 1, '#d8f4ff', 0.55);
     }
-    g.restore();
+    } finally { g.restore(); }
   };
   // 玄尾妖狐的幻影：本體的半透明複本，左右各一
   const drawIllusions = (g, b, n, tt) => {

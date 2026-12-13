@@ -51,21 +51,15 @@ const isXian = (r) => !!r && (r.cuisine === '仙膳' || !!r.xian);
 (function () {
   if (typeof Cycle === 'undefined') return;
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'recipes'); if (it) it.desc = '學會的菜和熟練度全部照舊'; }
-  const rec0 = Cycle.recordClear;
-  Cycle.recordClear = function () {
-    const r = rec0.apply(this, arguments);
-    if (r && r.carry) { r.carry.duelKit = { ...(G.duelKit || {}) }; try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-    return r;
-  };
-  const ap0 = Cycle.apply;
-  Cycle.apply = function (g, rec) {
-    const out = ap0.apply(this, arguments), C = (rec && rec.carry) || {};
+  Cycle.onRecord(function (r) {
+    if (r && r.carry) { r.carry.duelKit = { ...(G.duelKit || {}) }; }
+  }, 'v25cook.js');
+  Cycle.onApply(function (g, rec) { const C = (rec && rec.carry) || {};
     if (g) {
       for (const id in (C.recipes || {})) if (RECIPE[id] && g.recipes[id]) g.recipes[id].mastery = Math.max(g.recipes[id].mastery || 0, Math.min(100, C.recipes[id] || 0));
       if (C.duelKit) { g.duelKit = g.duelKit || {}; for (const k in C.duelKit) if (DUEL_KIT[k] && C.duelKit[k] > 0) g.duelKit[k] = (g.duelKit[k] || 0) + C.duelKit[k]; }
     }
-    return out;
-  };
+  }, 'v25cook.js');
 })();
 
 // ---------- 客棧評價：料理踢館變難了，門檻跟著調（12 → 11、10 → 8、7 → 5） ----------
@@ -282,16 +276,15 @@ STORY_DAYS.push({
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['duelKit', 'buyKit'], function (a, ds, el, next) {
     if (a === 'duelKit') { Duel.pickKit(ds.i); return; }
     if (a === 'buyKit') {
       if (Kitchen.buy(ds.id)) { UI.toast(`買下了「${DUEL_KIT[ds.id].name}」——料理踢館排菜時可以用`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v25cook.js');
   if (UI.tabMarket) { const tm0 = UI.tabMarket; UI.tabMarket = function () { return tm0.apply(this, arguments) + Kitchen.shopHTML(); }; }
   if (UI.renderFeedPrep) {
     const rf0 = UI.renderFeedPrep;

@@ -18,7 +18,7 @@
     'jiu:狐火': 'foxflame', 'jiu:狐火燎原': 'liaoyuan', 'tie:破甲錘': 'pojia', 'tie:隕鐵開天錘': 'kaitian',
     'xuan:五雷正法': 'wulei', 'xuan:天罡雷陣': 'tiangang', 'jinling:金鈴快刀': 'kuaidao', 'shenyan:鐵尺鎖拿': 'suona',
     'ruyan:驚堂木': 'jingtang', 'aishan:彎刀旋舞': 'xuanwu', 'yan:萬劍歸宗': 'wanjian', 'yan:無名一劍': 'wuming',
-    'xiefu:蒸汽過載': 'zhengqi', 'lubu:方天畫戟': 'fangtian', 'lubu:轅門射戟': 'yuanmen', 'yaoguang:七星劍陣': 'qixing',
+    'xiefu:蒸汽過載': 'zhengqi', 'lubu:方天畫戟': 'fangtian', 'lubu:轅門射戟': 'yuanmen', 'yaoguang:北斗落星': 'qixing',
     'yaoguang:星河倒懸': 'xinghe', 'baizhi:銀針回春': 'yinzhen', 'moyu:穿雲箭': 'chuanyun', 'moyu:連珠箭雨': 'lianzhu',
     'aniu:鐵肩硬扛': 'tiejian', 'aniu:過肩摔': 'guojian', 'sunpo:薑母茶': 'jiangcha', 'haire:潮聲': 'chaosheng',
     'mohui:照影': 'zhaoying', 'tiangu:桂花糖水': 'tangshui', 'hailao:左右開弓': 'zuoyou', 'hailao:翻江倒海': 'fanjiang',
@@ -47,7 +47,7 @@
   const DOME = (g, cx, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.beginPath(); g.ellipse(cx, GY, Math.max(0.1, rx), Math.max(0.1, ry), 0, Math.PI, 0); g.fill(); };
   const ARC = (g, x, y, r, a0, a1, w, c, a = 1) => { g.globalAlpha = CL(a); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, Math.max(0.1, r), a0, a1); g.stroke(); };
   const BEAM = (g, x1, y1, x2, y2, w, c, a = 1) => { LINE(g, x1, y1, x2, y2, w, c, 0.45 * CL(a)); LINE(g, x1, y1, x2, y2, Math.max(1, w / 3), '#ffffff', CL(a)); };
-  const LIT = (g, fn) => { g.save(); g.globalCompositeOperation = 'lighter'; fn(); g.restore(); };
+  const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };   // 出錯也要 restore，不然畫布會一直偏移
   const SPR = (g, rows, pal, x, y, s = 1, a = 1, flip = false) => {
     const h = rows.length, w = rows[0].length, ox = Math.round(x - w * s / 2), oy = Math.round(y - h * s / 2);
     g.globalAlpha = CL(a);
@@ -766,24 +766,58 @@
     }
     return { flash: r > 0 && r < 0.04 ? 0.2 : 0 };
   });
-  def('qixing', 2.0, 0.55, 'wu_star', (g, e, p, imp) => {          // 七星劍陣：北斗七星一顆顆亮起、連成勺子、每顆星落下一把光劍
-    const t = TG(e), a = 1 - seg(p, 0.85, 1), top = TOP(t);
-    DARK(g, 0.3 * seg(p, 0, 0.2) * a);
-    const S = [[-28, -26], [-18, -30], [-8, -28], [0, -22], [2, -10], [16, -8], [18, -20]].map(([dx, dy]) => [t.x + dx, top + dy]);
-    S.forEach(([x, y], k) => { const o = seg(p, 0.05 + k * 0.04, 0.12 + k * 0.04); if (o > 0) LIT(g, () => { STAR(g, x, y, 3 + o * 2 + Math.sin(e.t * 12 + k), '#fff4c0', a, 4); GLOW(g, x, y, 5, '#ffe080', 0.6 * a); }); });
-    SAT(e, p, 0.05, 'spell_star'); SAT(e, p, 0.33, 'x_shimmer');
-    const ln = seg(p, 0.33, 0.48) * 7;
-    if (ln > 0) { g.globalAlpha = 0.7 * a; g.strokeStyle = '#ffe8a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(S[0][0], S[0][1]); for (let k = 1; k < 8 && k - 1 < ln; k++) { const A0 = S[k - 1], B0 = S[k % 7 === 0 ? 3 : k], u = Math.min(1, ln - (k - 1)); g.lineTo(lerp(A0[0], B0[0], u), lerp(A0[1], B0[1], u)); } g.stroke(); }
+  def('qixing', 2.0, 0.55, 'wu_star', (g, e, p, imp) => {          // 北斗落星：天上的北斗七星一顆顆亮起、連成勺子，七顆星接連化成流星斜斜砸在敵人身上
+    const t = TG(e), a = 1 - seg(p, 0.85, 1), sp = (t.h || 40) * 0.4;
+    DARK(g, 0.35 * seg(p, 0, 0.2) * a);
+    // 星斗掛在敵人左上方的天空，流星才有一段斜斜落下的路
+    const cx = Math.max(52, Math.min(250, t.x - 92));
+    const S = [[-28, -26], [-18, -30], [-8, -28], [0, -22], [2, -10], [16, -8], [18, -20]].map(([dx, dy]) => [cx + dx * 1.2, 14 + (dy + 30) * 1.2]);
+    const H = S.map((_, k) => [t.x + (R(e, k) - 0.5) * 16, t.y + (R(e, k + 20) - 0.5) * sp]);   // 每顆流星落點
+    const FL = 0.09, ST = (k) => imp - FL + k * 0.035;   // 第一顆剛好在命中那一刻落地
+    // 星星：亮起 → 出發前閃一下 → 化成流星飛走，天上只剩一點殘光
     S.forEach(([x, y], k) => {
-      const st = imp + k * 0.035, q = seg(p, st, st + 0.08), tx = t.x + (k - 3) * 3;
-      if (k % 2 === 0) SAT(e, p, st, 'x_slash', 'f' + k);
-      if (q > 0 && q < 1) { const sx = lerp(x, tx, q), sy = lerp(y, t.y + 6, IN(q)); LIT(g, () => LINE(g, x, y, sx, sy, 2, '#ffe8a0', 0.5)); swordDown(g, sx, sy, 1); }
-      AT(e, p, st + 0.08, 'h' + k, () => { BURST(tx, t.y + 6, 6, ['#ffffff', '#ffe080'], 50, 0.35); SHAKE(0.08); });
+      const o = seg(p, 0.05 + k * 0.04, 0.12 + k * 0.04); if (o <= 0) return;
+      const st = ST(k), fl = seg(p, st - 0.06, st), al = a * (1 - seg(p, st, st + 0.03) * 0.8);
+      LIT(g, () => { STAR(g, x, y, 3 + o * 2 + fl * 3 + Math.sin(e.t * 12 + k), '#fff4c0', al, 4); GLOW(g, x, y, 5 + fl * 5, '#ffe080', 0.6 * al); });
+    });
+    SAT(e, p, 0.05, 'spell_star'); SAT(e, p, 0.33, 'x_shimmer');
+    const ln = seg(p, 0.33, 0.48) * 7, la = 0.7 * a * (1 - seg(p, imp, imp + 0.25) * 0.7);
+    if (ln > 0) { g.globalAlpha = la; g.strokeStyle = '#ffe8a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(S[0][0], S[0][1]); for (let k = 1; k < 8 && k - 1 < ln; k++) { const A0 = S[k - 1], B0 = S[k % 7 === 0 ? 3 : k], u = Math.min(1, ln - (k - 1)); g.lineTo(lerp(A0[0], B0[0], u), lerp(A0[1], B0[1], u)); } g.stroke(); }
+    SAT(e, p, ST(0), 'spell_starfall');
+    // 七顆流星
+    S.forEach(([x, y], k) => {
+      const st = ST(k), q = seg(p, st, st + FL), [hx, hy] = H[k];
+      const dx = hx - x, dy = hy - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      if (k === 2 || k === 5) SAT(e, p, st, 'x_whistle', 'w' + k);
+      if (q > 0 && q < 1) {
+        const u = q * (0.45 + 0.55 * q);   // 越落越快
+        const mx = lerp(x, hx, u), my = lerp(y, hy, u), tl = Math.min(50, d * u + 6);
+        LIT(g, () => {
+          LINE(g, mx - ux * tl, my - uy * tl, mx, my, 5, '#7080ff', 0.3);
+          LINE(g, mx - ux * tl * 0.7, my - uy * tl * 0.7, mx, my, 3, '#ffb860', 0.6);
+          LINE(g, mx - ux * tl * 0.4, my - uy * tl * 0.4, mx, my, 2, '#ffffff', 0.9);
+          for (let j = 1; j <= 7; j++) { const b = j / 7; GLOW(g, mx - ux * tl * b, my - uy * tl * b, 6.5 - j * 0.7, j < 3 ? '#fff0b0' : j < 5 ? '#ffb860' : '#8890ff', 0.6 * (1 - b)); }
+          GLOW(g, mx, my, 10, '#ffe080', 0.9);
+          STAR(g, mx, my, 6 + Math.sin(e.t * 30 + k) * 1.5, '#ffffff', 1, 4);
+        });
+        P(g, mx - 2, my - 2, 4, 4, '#ffffff', 1);
+      }
+      AT(e, p, st + FL * 0.5, 't' + k, () => {   // 尾巴甩出的火星
+        const u = 0.36, sx = lerp(x, hx, u), sy = lerp(y, hy, u);
+        for (let i = 0; i < 3; i++) SPK(sx, sy, -ux * 30 + U.rand(-20, 20), -uy * 30 + U.rand(-20, 10), 120, U.rand(0.3, 0.5), ['#ffe0a0', '#ffb860', '#a8b0ff'][i], 1);
+      });
+      AT(e, p, st + FL, 'h' + k, () => {
+        BURST(hx, hy, 10, ['#ffffff', '#ffe080', '#ffb050', '#a8a0ff'], 70, 0.4); SHAKE(0.12);
+        for (let i = 0; i < 5; i++) SPK(hx, hy, U.rand(-70, 70), U.rand(-110, -30), 260, U.rand(0.4, 0.7), ['#ffe080', '#ffb050', '#ffffff'][i % 3], 1);
+      });
+      if (k % 2 === 0) SAT(e, p, st + FL, 'x_thud', 'd' + k);
+      const r = seg(p, st + FL, st + FL + 0.12);
+      if (r > 0 && r < 1) LIT(g, () => { GLOW(g, hx, hy, 15 * (1 - r) + 2, '#fff4c0', 0.85 * (1 - r)); RING(g, hx, hy, 4 + r * 20, 2, '#ffe8a0', 1 - r); });
     });
     const f = seg(p, 0.85, 1);
     if (f > 0) { STAR(g, t.x, t.y, 10 + f * 30, '#ffffff', 1 - f, 7); RING(g, t.x, t.y, 6 + f * 40, 2, '#ffe080', 1 - f); }
-    SAT(e, p, 0.84, 'x_converge'); AT(e, p, 0.85, 'fin', () => { SHAKE(0.3); BURST(t.x, t.y, 20, ['#ffffff', '#ffe080'], 90, 0.6); });
-    return { flash: f > 0 && f < 0.06 ? 0.3 : 0 };
+    SAT(e, p, 0.84, 'x_converge'); AT(e, p, 0.85, 'fin', () => { SHAKE(0.3); BURST(t.x, t.y, 20, ['#ffffff', '#ffe080', '#ffb050'], 90, 0.6); });
+    return { flash: (f > 0 && f < 0.06 ? 0.3 : 0) || (p >= imp && p < imp + 0.02 ? 0.15 : 0) };
   });
   def('xinghe', 2.8, 0.52, 'wu_star', (g, e, p, imp) => {          // 星河倒懸：天色轉暗、一條銀河斜掛天上、整條倒過來灑落在敵人身上
     const list = LIST(e), a = 1 - seg(p, 0.88, 1), o = seg(p, 0.08, 0.32), tilt = seg(p, 0.32, 0.5);

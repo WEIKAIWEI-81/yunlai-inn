@@ -292,19 +292,20 @@ const Mfx39 = {
     if (!b) return;
     const now = Mfx39.now();
     g.save();
-    for (const [x, w] of Mfx39.wind) {
-      if (w.b !== b || now < w.t0 || (x !== b && !(x.hp > 0))) continue;
-      Mfx39.tele(g, x, w, Math.min(1, (now - w.t0) / w.d), Mfx39.tf(x, now));
-    }
-    if (b.charging) Mfx39.chargeAura(g, b);
-    g.restore();
+    try {
+      for (const [x, w] of Mfx39.wind) {
+        if (w.b !== b || now < w.t0 || (x !== b && !(x.hp > 0))) continue;
+        Mfx39.tele(g, x, w, Math.min(1, (now - w.t0) / w.d), Mfx39.tf(x, now));
+      }
+      if (b.charging) Mfx39.chargeAura(g, b);
+    } finally { g.restore(); }
   },
   // 特效佇列的畫法（VFX.m39）
   fx(g, e, p) {
     if (e.ty === 'mech') { const f = MK39[e.kind]; return (f && f(g, e, p)) || {}; }
     const f = MD39[e.st] || MD39.claw;
     const T = e.heavy && MFX39.wide[e.st] ? (e.subs || (e.subs = e.party.map(m => Object.assign({}, e, { tp: { x: m.x, y: m.y - 2 }, to: [m], fired: {}, subs: null })))) : [e];
-    for (const s of T) { g.save(); f(g, s, p); g.restore(); }
+    for (const s of T) { g.save(); try { f(g, s, p); } finally { g.restore(); } }
     return e.heavy ? Mfx39.heavyX(g, e, p) : {};
   },
   // 頭目重擊：出手處爆光、地面反光震波、全畫面閃白（嚴格收在畫面內絕不切底／切左）

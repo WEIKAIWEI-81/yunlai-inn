@@ -163,8 +163,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
       };
       try { return m0.apply(this, arguments); } finally { UI.modal = um; }
     };
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct('exp56use', function (a, ds, _el, next) {
       if (a === 'exp56use') {
         const res = Exp56.use(ds.id);
         if (res && UI.toast) {
@@ -177,7 +176,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
         Pill48.modal(ds.id);
         return;
       }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v56exp.js');
   });
 })();

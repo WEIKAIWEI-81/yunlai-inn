@@ -116,7 +116,7 @@ const MQ26_STEPS = {
     ['aishan', '頭駝的鈴，他們留給我了。他們說這只鈴掛在哪裡，哪裡就是我的家。'],
     ['aishan', '那就掛在灶房門口吧！']] }],
   baizhi: [{ hint: '師父沒配完的那張方子', aff: 88, need: { item: { ginseng: 2, lingzhi: 2 } }, reward: { aff: 5, attr: ['ling', 20] }, lines: [
-    ['baizhi', '師父的針包夾層裡除了那封信，還壓著半張沒寫完的殘方。我這三年試過好多回，總覺得還缺兩味君藥。'],
+    ['baizhi', '師父的針包夾層裡除了那封信，還壓著半張沒寫完的殘方。這幾個月我試過好多回，總覺得還缺兩味君藥。'],
     ['baizhi', '少掌櫃，我想我知道缺的是哪兩味了。陪我熬一鍋？'],
     ['narr', '兩人連著試配了七回，終於熬出溫潤澄澈的一碗藥湯。白芷把第一碗朝著師父墳墓的方向灑在地上，第二碗自己端起來一飲而盡。'],
     ['baizhi', '不苦。師父，這回一點都不苦。']] }],
@@ -501,18 +501,12 @@ const Ens = {
   if (typeof Saga !== 'undefined' && Saga.nails) { const n0 = Saga.nails; Saga.nails = function () { return Math.min(3, n0.apply(this, arguments) + (G && G.ens && Ens.done('m1') ? 1 : 0)); }; }
   // 周目繼承：專屬道具帶到下一輪
   if (typeof Cycle !== 'undefined') {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
-      if (r && r.carry) { r.carry.sig = Object.keys(SIGNATURE).filter(id => Sig.has(id)); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
+      if (r && r.carry) { r.carry.sig = Object.keys(SIGNATURE).filter(id => Sig.has(id)); }
+    }, 'v26quests.js');
+    Cycle.onApply(function (g, rec) {
       if (g) { g.sig = {}; for (const id of ((rec && rec.carry && rec.carry.sig) || [])) g.sig[id] = true; }
-      return out;
-    };
+    }, 'v26quests.js');
   }
 })();
 

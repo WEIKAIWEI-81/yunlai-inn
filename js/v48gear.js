@@ -116,8 +116,7 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
 
   if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (typeof UI === 'undefined' || !UI.act) return;
-    const act0 = UI.act;
-    UI.act = function (a, ds, el) {
+    UI.onAct(['pill48', 'pill48use'], function (a, ds, el, next) {
       if (a === 'pill48') { Pill48.modal(ds.id); return; }
       if (a === 'pill48use') {
         const add = Pill48.use(ds.id, ds.k);
@@ -129,8 +128,8 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
         Pill48.modal(ds.id);
         return;
       }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v48gear.js');
   });
 })();
 

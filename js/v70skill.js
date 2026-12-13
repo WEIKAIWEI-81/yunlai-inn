@@ -124,7 +124,7 @@ const SK70 = {
     try {
       const d = this.desk, pid = d && (d.id || d.cid);
       const on = pid === 'player' && typeof Skills !== 'undefined' && Skills.learned('player').some(s => s.plaque70);
-      if (on && Array.isArray(this.arrivals) && this.sampleArrival) {
+      if (on && !this.bq && Array.isArray(this.arrivals) && this.sampleArrival) {   // 包場那天不接散客，不加人
         const n = Math.max(1, Math.round((this.expected || 0) * SK70.PLAQUE));
         for (let i = 0; i < n; i++) this.arrivals.push({ t: this.sampleArrival(OPEN_MIN, CLOSE_MIN - 30) });
         this.arrivals.sort((a, b) => a.t - b.t);

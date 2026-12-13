@@ -3,7 +3,8 @@
 //  ・探索：手機上每個人的體力列放在最上面；體力剩三成以下的人加紅框
 //  ・採買分成子分頁：食材／藥鋪雜貨／兵器裝備／行商（行商來了有記號），記得上次看的那頁
 //  ・彈窗：Esc 或點外面的暗處就能關（有 × 的彈窗才行）
-//  ・頂端列多一顆「設定」：音樂來源、音樂音量、音效開關與音量、字型、存檔匯出匯入
+//  ・頂端列多一顆「設定」：音樂來源、音樂音量、音效開關與音量、字型
+//    （v83：存檔匯出匯入拿掉了，只留雲端存檔，免得玩家改存檔文字裡的數值）
 //  ・音效音量和音樂分開（音樂關掉，音效照樣有）
 //  ・手機上「開門營業」那一列的高度變了，下面固定的分頁列跟著移，不會疊在一起或留縫
 //  ・頂端列可以點的格子看得出來；準備階段點「客棧 Lv」直接到客棧頁
@@ -43,9 +44,6 @@ const Set43 = {
       <h3>字型</h3>
       <div class="s43-row"><span>文字</span>${seg('s43font', [['px', '像素字'], ['clear', '清晰字']], Set43.font)}</div>
       <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
-      <h3>存檔</h3>
-      <div class="s43-row"><span>備份</span><span class="s43-seg"><button class="btn sm" data-act="s43export">匯出存檔</button><button class="btn sm" data-act="s43import">匯入存檔</button></span></div>
-      <p class="hint">換手機、換瀏覽器，或從 Safari 搬到主畫面版時，先在舊的地方匯出，再到新的地方匯入。</p>
     </div>`;
   },
   open() { UI.modal(Set43.html(), [{ text: '關閉', cls: 'primary' }], { cls: 's43-modal' }); },
@@ -67,81 +65,6 @@ const Set43 = {
     Sfx.setOn(on);
     if (on && Set43.sfxV() < 0.05) { Set43.sfxVol = 0.5; Set43.save(); }
     if (typeof Synth !== 'undefined') Synth.vol();
-  },
-
-  // ---------- 存檔匯出／匯入 ----------
-  keys() { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^yunlai_/.test(k)) out.push(k); } return out.sort(); },
-  b64e(s) { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(t); },
-  b64d(s) { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return new TextDecoder().decode(b); },
-  SKIP: ['yunlai_inn_snaps_v1'],   // 回溯點很大，又只對這台裝置有用：不匯出
-  pack() {
-    // 只匯出已經存好的檔（每天早上、晚上各存一次），不在這裡另外存：白天中途存會多出一個回溯點
-    const keys = {}; for (const k of Set43.keys()) if (!Set43.SKIP.includes(k)) keys[k] = localStorage.getItem(k);
-    return 'YUNLAI1:' + Set43.b64e(JSON.stringify({ game: 'yunlai', v: 1, t: Date.now(), keys }));
-  },
-  unpack(code) {
-    code = String(code || '').trim();
-    if (code[0] === '{') { const o = JSON.parse(code); return o.keys ? o : null; }
-    const m = code.replace(/\s+/g, '').match(/^YUNLAI1:(.+)$/);
-    if (!m) return null;
-    const o = JSON.parse(Set43.b64d(m[1]));
-    return o && o.game === 'yunlai' && o.keys ? o : null;
-  },
-  exportBox() {
-    const code = Set43.pack(), has = !!localStorage.getItem('yunlai_inn_save_v1');
-    UI.modal(`<h3>匯出存檔</h3>
-      ${has ? '' : '<p class="red">目前沒有遊戲進度，匯出的只有設定和收藏。</p>'}
-      <p>把下面這串文字複製起來（或下載成檔案），到新的地方按「匯入存檔」貼上。</p>
-      <textarea class="s43-code" readonly rows="5">${code}</textarea>`,
-      [{ text: '複製', keep: true, fn: () => Set43.copy(code) }, { text: '下載檔案', keep: true, fn: () => Set43.download(code) }, { text: '關閉', cls: 'primary' }], { cls: 's43-modal' });
-    setTimeout(() => { const t = document.querySelector('#modal .s43-code'); if (t) { t.focus(); t.select(); } }, 30);
-  },
-  copy(code) {
-    const done = () => UI.toast('已複製存檔文字');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => Set43.copyOld());
-    else Set43.copyOld();
-  },
-  copyOld() { const t = document.querySelector('#modal .s43-code'); if (t) { t.focus(); t.select(); try { document.execCommand('copy'); UI.toast('已複製存檔文字'); } catch (e) { UI.toast('請長按文字框，全選後複製', 'bad'); } } },
-  download(code) {
-    const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const name = `雲來客棧存檔-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  },
-  importBox() {
-    UI.modal(`<h3>匯入存檔</h3>
-      <p>貼上匯出的存檔文字，或選擇下載的存檔檔案。</p>
-      <textarea class="s43-code" rows="5" placeholder="YUNLAI1:……"></textarea>
-      <p><label class="btn sm s43-file">選擇檔案<input type="file" accept=".txt,.json,text/plain,application/json" hidden></label></p>
-      <p class="red">匯入後，這裡目前的進度會被換掉。</p>`,
-      [{ text: '取消' }, { text: '匯入', cls: 'primary', keep: true, fn: () => Set43.tryImport() }], { cls: 's43-modal' });
-    setTimeout(() => {
-      const f = document.querySelector('#modal .s43-file input'); if (!f) return;
-      f.addEventListener('change', () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => { const ta = document.querySelector('#modal .s43-code'); if (ta) ta.value = t.trim(); }); });
-    }, 30);
-  },
-  tryImport() {
-    const ta = document.querySelector('#modal .s43-code');
-    let o = null; try { o = Set43.unpack(ta && ta.value); } catch (e) { o = null; }
-    if (!o) { UI.toast('看不懂這串存檔文字，請確認有完整複製', 'bad'); return; }
-    const save = o.keys.yunlai_inn_save_v1;
-    let info = '';
-    try { const s = save && JSON.parse(save); if (s) info = `${s.innName || ''}${s.day != null ? `・第 ${s.day} 天` : ''}`; } catch (e) { }
-    const when = o.t ? new Date(o.t).toLocaleString() : '';
-    UI.modal(`<h3>確定要匯入嗎？</h3><p>這份存檔${when ? `匯出於 ${U.esc(when)}` : ''}${info ? `（${U.esc(info)}）` : ''}。</p><p class="red">這裡目前的進度、收藏和設定都會被換成這份存檔，原本的無法復原。</p>`,
-      [{ text: '取消' }, { text: '換成這份存檔', cls: 'primary', fn: () => Set43.apply(o) }], { cls: 's43-modal' });
-  },
-  apply(o) {
-    // 先整組換掉主要的資料（原本的回溯點一起清掉，騰出空間）；空間不夠就全部還原，什麼都不動
-    const keys = {}, snaps = {};
-    for (const [k, v] of Object.entries(o.keys)) if (/^yunlai_/.test(k) && typeof v === 'string') (Set43.SKIP.includes(k) ? snaps : keys)[k] = v;
-    if (!State.swapStore(keys, Set43.keys())) { UI.toast('匯入失敗了，瀏覽器的儲存空間不夠。原本的進度沒有變動。', 'bad'); return; }
-    // 舊版匯出的檔可能帶著回溯點：放得下才放
-    for (const [k, v] of Object.entries(snaps)) { try { localStorage.setItem(k, v); } catch (e) { } }
-    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
-    const si = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
-    location.reload();
   },
 };
 
@@ -336,19 +259,16 @@ const Stick43 = {
     };
 
     // 動作
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct(['set43', 's43music', 's43sfx', 's43font', 'mk43'], function (a, ds, _el, next) {
       switch (a) {
         case 'set43': return Set43.open();
         case 's43music': Set43.setMusic(ds.v); return Set43.refresh();
         case 's43sfx': Set43.setSfx(ds.v === 'on'); return Set43.refresh();
         case 's43font': Set43.font = ds.v === 'clear' ? 'clear' : 'px'; Set43.save(); Set43.applyFont(); return Set43.refresh();
-        case 's43export': return Set43.exportBox();
-        case 's43import': return Set43.importBox();
         case 'mk43': Mk43.sub = ds.v || 'food'; return UI.renderTabBody();
       }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v43ui.js');
 
     // 探索畫面
     if (typeof Explore !== 'undefined' && Explore.render) {

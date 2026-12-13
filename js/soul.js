@@ -166,17 +166,16 @@ const Soul = {
 // ---------- 介面掛鉤 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const baseAct = UI.act;
-  UI.act = function (a, ds, el) {
-    if (a !== 'skUp') return baseAct.apply(this, arguments);
+  UI.onAct('skUp', function (a, ds, el, next) {
+    if (a !== 'skUp') return next();
     const L = Soul.up(ds.id, ds.name);
     if (!L) { UI.toast && UI.toast('魄或銀兩不夠，或還沒學會這個技能'); return; }
     UI.toast && UI.toast(`✨ ${State.name(ds.id)}的「${ds.name}」練到 Lv${L}！`);
-    const inModal = el && el.closest && el.closest('.modal');
+    const inModal = el && el.closest && el.closest('.psk44-modal');   // 在少掌櫃的技能視窗裡按的：重開那個視窗，數字才會更新
     if (inModal && ds.id === 'player' && UI.playerSkills) UI.playerSkills();
     else if (Game.phase === 'explore' && Explore.sel && Explore.openMates) Explore.openMates(Explore.sel.area);
     else if (Game.phase === 'prep' && UI.renderTabBody) { UI.renderTabBody(); UI.renderTop(); }
     else if (Game.phase === 'night' && UI.renderNight) { UI.renderNight(); UI.renderTop(); }
     else UI.refreshView && UI.refreshView();
-  };
+  }, 'soul.js');
 });

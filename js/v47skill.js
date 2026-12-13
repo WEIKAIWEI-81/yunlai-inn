@@ -285,7 +285,7 @@
       P.l(10.6, 9.6, 17.4, 15.6, 'e', 1.3, true).l(7.4, 12, 13.4, 17.6, 'b', 1.3, true);
       star4(P, 17.6, 6.4, 2.4, 'e');
     },
-    // 七星劍陣：北斗七星連線發光
+    // 北斗落星：北斗七星連線發光
     sk_sevenstars(P) {
       const pts = [[3.6, 7], [8.2, 6], [11.6, 9], [14.6, 12.6], [19.6, 12.4], [19, 18.4], [13.4, 18.4]];
       for (let i = 0; i < pts.length - 1; i++) P.l(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 'b', 1.2, true);
@@ -624,7 +624,7 @@ const SKI47 = {
     // —— 呂布 ——
     人中呂布: ['arm'], 方天畫戟: ['halberd', 1, ['#c8d0d8', '#b03030', '#e8c860']], 天下無雙: ['trophy'], 轅門射戟: ['sk_shoothalberd', 0, ['#c83830', '#f0c850', '#ffffff']], 無雙戰意: ['sk_warspirit', 0, ['#d83830', '#f4c848', '#fff8c0']],
     // —— 瑤光 ——
-    七星劍陣: ['sk_sevenstars', 0, ['#f4d850', '#6098e8', '#ffffff']], 瑤光護體: ['sk_starward', 0, ['#5e76d8', '#f4dc78', '#ffffff']], 星河倒懸: ['shootstar'], 星輝垂護: ['sk_starveil', 0, ['#4c68c8', '#f8e080', '#ffffff']],
+    北斗落星: ['sk_sevenstars', 0, ['#f4d850', '#6098e8', '#ffffff']], 瑤光護體: ['sk_starward', 0, ['#5e76d8', '#f4dc78', '#ffffff']], 星河倒懸: ['shootstar'], 星輝垂護: ['sk_starveil', 0, ['#4c68c8', '#f8e080', '#ffffff']],
     // —— 白芷 ——
     銀針回春: ['sk_healneedle', 0, ['#dce4ec', '#58c068', '#ffffff']], 妙手仁心: ['pill'], 辨藥: ['flask'], 回魂針: ['sk_soulneedle', 0, ['#f0c850', '#58d8c8', '#ffffff']], 杏林妙手: ['sk_apricotpill', 0, ['#e86a48', '#f8a8c0', '#70d080']],
     // —— 墨羽 ——

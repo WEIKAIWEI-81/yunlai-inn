@@ -387,6 +387,24 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
       '你們忘記的事，我替你們記著。不用還。', '有時候你們會突然停下來，說「這件事好像做過」。那是我一年裡最喜歡的時候。', '我不用領工錢。我有一千多年份的團圓飯要補吃，請從那裡扣。'],
   });
   if (typeof OUTING_TALK !== 'undefined') finHide(OUTING_TALK, id, ['這條路我陪你們走過很多次了。前面那棵樹，你每次經過都會說「長得真怪」。……說了。', '前面轉角有東西會跳出來。這個我一定會說——有些事不知道比較好玩，這件不是。', '夜裡的風是涼的。沙漏裡沒有風。']);
+  // 真結局之後再開一輪是新的平行世界：簡介、閒聊、出門的話都不提以前的事（作者 2026-12-13 第 53、54 題）
+  const NEW_WORLD = {
+    bio: '輪迴沙漏裡生出來的寶靈：砂金色頭髮，看不出年紀，說起話來比叔父還老成。他不記得自己是怎麼來的，一月初一那天就站在客棧門口，說要來應徵。他沒有像人那樣慢慢長大，走路一直不太穩，可是擦桌子、端菜、算帳、打架都會一點。',
+    chat: ['阿蓮剛才打翻了醬油，可是她一打翻就笑了。我想再多看幾次。', '你問我是誰，我說「來應徵的」。其實我自己也還在想這個問題。', '以前我只能在沙漏底下看。現在可以站在旁邊看，還可以幫忙端菜。差很多。', '呂將軍說要教我射箭。他第一箭就射歪了，我決定以後站遠一點。',
+      '你們做的每一件事，我都是第一次看到，所以我想全部記下來。', '我走路還是不太穩。沙漏裡沒有地，我也沒有像人那樣一點一點長大。', '我不用領工錢。我想吃很多很多頓團圓飯，請從那裡扣。'],
+    out: ['這條路我是第一次走。前面那棵樹長得真怪。', '前面轉角好像有東西。走慢一點比較好。', '夜裡的風是涼的。沙漏裡沒有風。'],
+  };
+  const newWorld = () => !!(typeof G !== 'undefined' && G && G.final && G.final.broken);
+  const sgDef = COMPANIONS[id];
+  // 別的檔案暫時換掉再換回來（例如 v25quests 的閒聊）：換成別的值就照用，換回原本的值就回到看世界決定
+  const worldProp = (obj, k, nwKey, enumerable) => {
+    const v0 = obj[k]; let ov;
+    Object.defineProperty(obj, k, { configurable: true, enumerable,
+      get: () => (ov !== undefined ? ov : newWorld() ? NEW_WORLD[nwKey] : v0),
+      set: (v) => { ov = (v === v0 || v === NEW_WORLD[nwKey]) ? undefined : v; } });
+  };
+  if (sgDef) { worldProp(sgDef, 'bio', 'bio', true); worldProp(sgDef, 'chat', 'chat', true); }
+  if (typeof OUTING_TALK !== 'undefined' && OUTING_TALK[id]) worldProp(OUTING_TALK, id, 'out', false);
   if (typeof EX_ROLES !== 'undefined') finHide(EX_ROLES, id, { skill: { name: '流沙', type: 'mag', mul: 1.5, stun: true, bossStun: 1.2, stunText: '陷進了流沙', cost: 9, desc: '術法 ×1.5，敵人陷進流沙，下回合無法行動' }, passive: '', tags: ['spirit'] });
   if (typeof CHAR_SKILLS !== 'undefined') finHide(CHAR_SKILLS, id, { school: 'fight', skills: [
     { name: '流沙', kind: 'active', lv: 1, type: 'mag', mul: 1.5, stun: true, bossStun: 1.2, stunText: '陷進了流沙', stunFail: '從流沙裡掙了出來', cost: 9, vfx: 'starfall', desc: '腳下的地變成流沙：術法 ×1.5，敵人下回合無法行動（頭目也比較容易陷住）' },
@@ -513,7 +531,8 @@ const finCN = (n) => { const d = '零一二三四五六七八九'; n = Math.floo
 
 // v30l：選擇不敲碎之後的每一輪：海若加入的隔天早上，她認出了拾光（海若記得上一輪的事）
 if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({ id: 'fin_hr_sg',
-  cond: () => !!(G.final && (G.final.spared || G.final.broken) && G.companions[FINAL_HR] && G.companions.shiguang),
+  // 真結局之後再開一輪是新的世界，海若也不記得他，這段不播（作者 2026-12-13 第 53 題）
+  cond: () => !!(G.final && G.final.spared && !G.final.broken && G.companions[FINAL_HR] && G.companions.shiguang),
   lines: () => {
     const n = Math.max(1, G.final.n || 1);
     return [
@@ -923,7 +942,7 @@ const Final = {
   endLines() {
     const L = Final._L(), S = FINAL_MATE;
     L.n('你們從裂痕裡走出來的時候，山腰上那道縫正在慢慢合起來。拾光走在最後面，走得很慢。');
-    L.push([S, '等我一下。沙漏裡沒有地，我不太會走路。']);
+    L.push([S, '等我一下。我是沙漏裡生出來的，沒有像人那樣一步一步學過走路，到現在還是走不太穩。']);
     L.n('回到客棧已經是深夜。沒有人去睡。所有人擠在大堂裡，盯著櫃檯上那只更漏。');
     L.say('lian', '子時……快到了。');
     L.n('十二月初十，子時。');
@@ -975,6 +994,7 @@ const Final = {
   // 選擇不敲碎之後的每一輪第一天：拾光來應徵（大家都不記得他）
   // v30l：第一次說「初次見面」；之後每一輪照第幾次往上數（大家不記得，拾光記得）
   joinLines() {
+    if (G.final && G.final.broken) return Final.newWorldJoin();
     const L = Final._L(), S = FINAL_MATE, n = Math.max(1, (G.final && G.final.n) || 1), N = finCN(n);
     L.n('一月初一。你剛掛好招牌，門口站著一個砂金色頭髮的人，看不出年紀，腳邊沒有影子。');
     L.push([S, '初次見面。我叫拾光。']);
@@ -1006,6 +1026,18 @@ const Final = {
       L.say('lian', '好奇怪。我總覺得雲伯回來的那一頓飯，桌上該多擺一副碗筷，而且那一副是給你的。');
       L.push([S, '說好的事，我會做到。']);
     }
+    L.n('沙漏之心「拾光」加入了！（品級：絕世）');
+    return L;
+  },
+  // 真結局之後再開一輪＝新的平行世界，所有人（包括拾光）都從零開始，沒有人記得以前的事（作者 2026-12-13 第 53 題）
+  newWorldJoin() {
+    const L = Final._L(), S = FINAL_MATE;
+    L.n('一月初一。你剛掛好招牌，門口站著一個砂金色頭髮的人，看不出年紀，腳邊沒有影子。');
+    L.push([S, '初次見面。我叫拾光。'], [S, '請問，這裡缺人嗎？擦桌子、端菜、算帳、打架，我都會一點。']);
+    L.p('你是從哪裡來的？');
+    L.push([S, '我也說不太清楚。醒過來的時候，我就站在鎮口了，只知道要往有燈的地方走。']);
+    L.say('lian', '外面冷，先進來喝杯茶吧。');
+    L.push([S, '……謝謝。這杯茶很好喝。']);
     L.n('沙漏之心「拾光」加入了！（品級：絕世）');
     return L;
   },
@@ -1062,7 +1094,7 @@ const Final = {
       <div class="fin-col"><b>萬象之卷</b>${colHTML}</div>
       <p class="fin-text">「現實」那一邊的人太喜歡這間客棧，捨不得它結束。這個願望落進來，結成了輪迴沙漏：一年流完，守護靈就把它翻過來，一共翻了${finRounds()}次。<br>每翻一次，守護靈就強一點；可是那些翻不掉的心意，也在沙漏底下沉成了拾光。<br>你把這裡的一切都看完之後，沙漏的砂快要流盡，拾光才喊得出聲音。三道時砂開路，一把不在輪迴裡的湯勺，敲碎了它。<br>從今以後，客棧裡的事只會發生一次。</p>
       ${mains ? `<h3>四條主線</h3><ul class="fin-mains">${mains}</ul>` : ''}
-      <h3>留在客棧裡的人</h3><ul class="epilogues"><li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_MATE], 3), '')}" alt=""><div><b>拾光</b> <span class="ep-tier">沙漏之心</span><br>過完年自己走來敲門。他說還有一千多年份的「第一次」要補。</div></li>${hr}${mates}</ul>
+      <h3>留在客棧裡的人</h3><ul class="epilogues"><li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_MATE], 3), '')}" alt=""><div><b>拾光</b> <span class="ep-tier">沙漏之心</span><br>他留了下來，說要先從過年開始學。還有一千多年份的「第一次」要補。</div></li>${hr}${mates}</ul>
     </div>`;
   },
   badHTML() {
@@ -1211,24 +1243,17 @@ const Final = {
   // 帶到下一輪：沒敲碎沙漏，時砂、線索、仙勺、去過的層數都留著；選擇不敲碎就記下「沙漏之內」（拾光每一輪都加入）
   // 敲碎了（真結局）不會走到這裡：多周目的存檔直接刪除
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry && typeof G !== 'undefined' && G && G.final) {
         const F = G.final;
         r.carry.final = F.spared || F.broken ? { spared: true, n: (F.n || 0) + 1 } : { stage: F.stage || 'open', keys: { ...(F.keys || {}) }, clues: { ...(F.clues || {}) }, reach: F.reach || 0 };
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    }, 'v30final.js');
+    Cycle.onApply(function (g, rec) {
       const F = rec && rec.carry && rec.carry.final;
       // v30j 的舊紀錄（真結局後的「新的一年」）比照「沙漏之內」：拾光照樣加入
       if (g && F) g.final = F.spared || F.broken ? { spared: true, n: F.n || 1, shown: true, spareShown: true } : { carried: true, stage: F.stage || 'open', keys: { ...(F.keys || {}) }, clues: { ...(F.clues || {}) }, reach: F.reach || 0, q: [], day: 0 };
-      return out;
-    };
+    }, 'v30final.js');
   }
 
   // 營業時：別的時空的夥計殘影、記憶閃現

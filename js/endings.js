@@ -50,7 +50,7 @@ const ENDINGS = [
   { id: 'mirror', cat: 'special', name: '往前走', icon: '🪞', desc: '鏡中客看見了一個不回頭的掌櫃。',
     hint: '二周目：莫回在客棧、打倒千悔魘，而且這一輪一次都沒用過後悔寶物',
     cond: () => !!(G.companions.mohui && G.dungeon.bosses.qianhui && !((G.stats && G.stats.rewinds) > 0)),
-    lines: () => [['narr', '十二月初十的雪夜，櫃檯後那面古鏡，忽然發出淡淡的光。'], ['mohui', '少掌櫃。這一輪，你一次都沒有回頭。'],
+    lines: () => [['narr', '十二月初十的雪夜，櫃檯後那面古鏡，忽然發出淡淡的光。'], ['mohui', '少掌櫃。這一年，你一次都沒有回頭。'],
       ['mohui', '沙漏、後悔藥、鏡子……你一樣都沒用。就算選錯了，你也只是說一句「那明天再想辦法」。'], ['mohui', '那位掌櫃到最後都沒學會的事，你一開始就會了。'],
       ['player', '我也後悔過。只是後悔完了，隔天還是得開門。'],
       ['narr', '鏡面輕輕一響，沒有碎，像冰面化開那樣，變成一片清清的水光。'], ['mohui', '……從今天起，這面鏡子不照過去了。它只照明天。']] },
@@ -108,7 +108,7 @@ const HEART_ENDINGS = {
       ['narr', '灶膛裡的火劈啪一響，像是在偷笑。']] },
   qing: { name: '劍與托盤',
     lines: [['narr', '雪夜，蘇嵐在後院練劍。劍光一停，{她|他}把劍收回鞘裡，回頭朝你咧嘴一笑。'], ['qing', '{P}！師父來信了，他說我下山歷練的期限已經滿了，可以回青嵐山了。'],
-      ['qing', '不過我仔細一算，當年欠客棧的債，早就被你戳破還清了，如今連個賴著的藉口都沒了。'], ['qing', '不成！我自願再賒十年茶飯錢！跑堂也是磨心性，我這門修行還沒修完呢！'],
+      ['qing', '不過我仔細一算，欠客棧的三百文花瓶錢，早就用跑堂還清了，如今連個賴著的藉口都沒了。'], ['qing', '不成！我自願再賒十年茶飯錢！跑堂也是磨心性，我這門修行還沒修完呢！'],
       ['narr', '{她|他}把一封回信塞進你手裡，上面寫著：「弟子蘇嵐，已經在桃溪鎮找到自己的劍道了。」']],
     love: [['narr', '蘇嵐把劍往肩上一扛，裝作很輕鬆的樣子，清了清喉嚨。'], ['qing', '對了{P}，其實還有一句話，我沒有寫進信裡。'],
       ['player', '哪一句？'], ['qing', '我的劍道……就是守著你。'],
@@ -288,6 +288,11 @@ const Endings = {
     return f;
   },
   label(e) { return e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.cat === 'special' ? `特殊結局・${e.name}` : e.cat === 'rank' ? `客棧評價・${e.name}` : `主結局・${e.name}`; },
+  // 「明年再來」說明天一起開門：主結局已經說客棧要關門（封脈、開脈的三種結局）時不播，畫廊照樣記下（作者 2026-12-13）
+  skipSpecial(id) {
+    if (id !== 'again' || typeof Saga === 'undefined' || !Saga.route) return false;
+    try { const k = Saga.route().kind; return k === 'chose' || k === 'lost' || k === 'none'; } catch (e) { return false; }
+  },
   // 年底結算：算出這一輪達成的結局、存進畫廊，回傳要接著播的對話
   evaluate(EV, MR, trueEnd) {
     MR = MR || Story.mainResults();
@@ -304,7 +309,7 @@ const Endings = {
       st.got[id] = r;
     }
     Endings.save(st);
-    const special = SPECIAL_ORDER.find(id => got.includes(id)) || null;
+    const special = SPECIAL_ORDER.find(id => got.includes(id) && !Endings.skipSpecial(id)) || null;
     const hid = Endings.heartOrder()[0] || null, heart = hid ? 'h_' + hid : null;
     const lines = [];
     const play = (id) => { const e = ENDING[id]; lines.push(['narr', `——　${Endings.label(e)}　——`], ...e.lines(Endings.flags(e))); };

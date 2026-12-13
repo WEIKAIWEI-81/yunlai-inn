@@ -574,11 +574,10 @@
         UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [], { wide: true, cls: 'psk44-modal' });
     };
 
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct('pskTab44', function (a, ds, _el, next) {
       if (a === 'pskTab44') { UI._pskTab = (ds && ds.tab) || 'learned'; UI.playerSkills(); return; }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v44rebal.js');
 
     // 2. 出門準備介面：主角低體力醒目警示（防止 1 HP 陷阱）
     if (typeof Explore !== 'undefined' && Explore.openMates) {

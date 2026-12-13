@@ -193,11 +193,10 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
 
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined' || typeof Duel === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct('dp46', function (a, ds, _el, next) {
     if (a === 'dp46') { Duel.act46(ds); return; }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v46duel.js');
   // 點到選單外面的暗處就收起來
   document.addEventListener('click', (e) => {
     if (Duel.sheet && e.target.classList && e.target.classList.contains('dp46-sheet')) { Duel.sheet = null; Duel.pickUI(); }

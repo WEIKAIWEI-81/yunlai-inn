@@ -266,9 +266,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   }
   if (typeof UI === 'undefined') return;
   // 研發：買齊傳聞裡缺的食材
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
-    if (a !== 'rumorBuy') return act0.apply(this, arguments);
+  UI.onAct('rumorBuy', function (a, ds, el, next) {
+    if (a !== 'rumorBuy') return next();
     const lack = Ops.rumorNeed().filter(k => (G.stock[k] || 0) < 1);
     if (!lack.length) { UI.toast('材料都有了'); return; }
     const no = lack.filter(k => G.market.prices[k] == null), can = lack.filter(k => G.market.prices[k] != null);
@@ -278,7 +277,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買!`, 'bad');
     else UI.toast(`買了${Rumor32.names(can)}，花了 ${cost} 文`, 'good');
     UI.renderTop(); UI.renderTabBody();
-  };
+  }, 'v32core.js');
   // 找夥伴做事的時候，用夥伴的作息判斷
   for (const k of ['nightChat', 'nightTreat', 'doTreat', 'nightTrain', 'doTrain']) {
     const f0 = UI[k]; if (!f0) continue;

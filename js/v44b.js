@@ -440,8 +440,7 @@
     if (typeof UI !== 'undefined' && UI.tabMenu) {
       const tm0 = UI.tabMenu;
       UI.tabMenu = function () { UI.cuFilter = ''; const html = tm0.apply(this, arguments); try { return Mf44.wrap(html); } catch (e) { return html; } };
-      const act0 = UI.act;
-      if (act0) UI.act = function (a, ds) { if (a === 'mf44') return Mf44.set(ds.k, ds.v); return act0.apply(this, arguments); };
+      UI.onAct('mf44', function (a, ds, _el, next) { if (a === 'mf44') return Mf44.set(ds.k, ds.v); return next(); }, 'v44b.js');
       // 點到選單外面就收起來
       document.addEventListener('click', (e) => { if (!Mf44.open || (e.target.closest && e.target.closest('.mf44-dd'))) return; Mf44.open = ''; if (document.querySelector('.mf44-menu') && UI.renderTabBody) UI.renderTabBody(); });
     }

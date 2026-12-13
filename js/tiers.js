@@ -97,18 +97,12 @@ const Tier = {
     { id: 'warp', name: '縮地符', desc: '沒用完的縮地符全部帶走' });
   if (typeof Cycle === 'undefined') return;
   // 寫通關紀錄時先篩一次
-  const rec0 = Cycle.recordClear;
-  if (rec0) Cycle.recordClear = function () {
-    const r = rec0.apply(this, arguments);
-    if (r && r.carry) { Tier.filterCarry(r.carry); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-    return r;
-  };
+  Cycle.onRecord(function (r) { Tier.filterCarry(r.carry); }, 'tiers.js');
   // 開始新的一輪時再篩一次（v20 以前留下的紀錄也照新規則）
-  const ap0 = Cycle.apply;
-  Cycle.apply = function (g, rec) {
+  Cycle.onApplyRec(function (rec) {
     if (rec && rec.carry) { rec = JSON.parse(JSON.stringify(rec)); Tier.filterCarry(rec.carry); }
-    return ap0.call(this, g, rec);
-  };
+    return rec;
+  }, 'tiers.js');
   const sum0 = Cycle.summaryHTML;
   Cycle.summaryHTML = function (rec) {
     const C = (rec && rec.carry) ? Tier.filterCarry(JSON.parse(JSON.stringify(rec.carry))) : {};

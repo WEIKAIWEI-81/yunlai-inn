@@ -574,12 +574,11 @@ const SHOW_TRAIT = {
 // ============================================================
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(/^(?:dv|kid)[A-Z]/, function (a, ds, el, next) {
     if (/^dv[A-Z]/.test(a)) return Delve.act(a, ds || {});
     if (/^kid[A-Z]/.test(a)) return Kid.act(a, ds || {});
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v25party.js');
   if (UI.tabExplore) {
     const te0 = UI.tabExplore;
     UI.tabExplore = function () {

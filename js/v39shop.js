@@ -114,14 +114,13 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const tm0 = UI.tabMarket;
     UI.tabMarket = function () { return tm0.apply(this, arguments) + Shop39.merchantHTML(); };
   }
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct('buyGear39', function (a, ds, _el, next) {
     if (a === 'buyGear39') {
       const x = G.market && G.market.gear39;
       if (Shop39.buyMerchant()) { UI.toast(`向行商買下了「${Shop39.defs[x.kind]()[x.id].name}」`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v39shop.js');
 });

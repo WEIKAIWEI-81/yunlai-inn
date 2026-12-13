@@ -56,7 +56,8 @@ const Barter65 = {
     const gt = c >= 3 ? (R() < 0.25 ? 5 : 4) : c === 2 ? (R() < 0.3 ? 4 : 3) : early ? 2 : 3;
     const defs = { w: WEAPONS, t: TRINKETS, a: typeof ARMORS !== 'undefined' ? ARMORS : {} };
     const ok = (d) => d && d.tier === gt && !d.only && !d.unique && !d.sig && !d.order && !d.arenaOnly && !d.curioOnly;
-    const kinds = ['w', 't', 'a'].sort(() => R() - 0.5);
+    const kinds = ['w', 't', 'a'];
+    for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }   // 公平洗牌（每台瀏覽器結果一樣）
     for (const k of kinds) {
       let ids = Object.keys(defs[k]).filter(id => ok(defs[k][id]) && !/^sig_/.test(id));
       { const fresh = ids.filter(id => !no.has(k + ':' + id)); if (fresh.length) ids = fresh; }
@@ -87,6 +88,19 @@ const Barter65 = {
     if (k === 'p') return d.price > 0 ? d.price : BARTER65.potTier[Tier.potion(id)] || 200;
     return d.price > 0 ? d.price : BARTER65.gearTier[d.tier] || 500;
   },
+  // 你拿出來換的藥：自己配得出來、又沒有售價的，照藥材的錢算。
+  // 不這樣的話，用幾文錢的藥材配一配，就能照階級價換走悟道丹之類的貴重東西
+  myPotValue(id) {
+    const d = POTIONS[id]; if (!d) return 0;
+    if (d.price > 0) return d.price;
+    const f = typeof Brew !== 'undefined' && Brew.def ? Brew.def(id) : null;
+    if (f && f.ing) {
+      let s = 0;
+      for (const k in f.ing) s += ((typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k] && INGREDIENTS[k].price) || 0) * (+f.ing[k] || 1);
+      if (s > 0) return s;
+    }
+    return Barter65.value('p', id);
+  },
   tierOf(k, id) { const d = Barter65.def(k, id); return k === 'p' ? Tier.potion(id) : (d && d.tier) || 1; },
   icon(k, id) {
     const d = Barter65.def(k, id); if (!d) return '';
@@ -103,7 +117,7 @@ const Barter65 = {
     const out = [], R = BARTER65.rate;
     for (const id in (G.potions || {})) {
       const n = G.potions[id] || 0; if (n <= 0 || !POTIONS[id]) continue;
-      out.push({ k: 'p', id, max: n, val: Math.max(1, Math.floor(Barter65.value('p', id) * R)) });
+      out.push({ k: 'p', id, max: n, val: Math.max(1, Math.floor(Barter65.myPotValue(id) * R)) });
     }
     const gear = [
       ['w', [...new Set(G.gear || [])], (id) => Armory.free(id), WEAPONS],
@@ -111,7 +125,7 @@ const Barter65 = {
       ['a', [...new Set(typeof Armor !== 'undefined' ? Armor.list() : [])], (id) => Armor.free(id), typeof ARMORS !== 'undefined' ? ARMORS : {}],
     ];
     for (const [k, ids, free, D] of gear) for (const id of ids) {
-      const d = D[id]; if (!d || d.only || d.unique || d.sig || /^sig_/.test(id)) continue;
+      const d = D[id]; if (!d || d.only || d.unique || d.sig || d.arenaOnly || d.curioOnly || /^sig_/.test(id)) continue;   // 比武、古玩童才拿得到的信物不收
       const n = free(id); if (n <= 0) continue;
       out.push({ k, id, max: n, val: Math.max(1, Math.floor(Barter65.value(k, id) * R)) });
     }
@@ -286,13 +300,12 @@ if (typeof window !== 'undefined') window.Barter65 = Barter65;
     };
     UI.renderNight._bt65 = true;
     for (const k in rn0) if (!(k in UI.renderNight)) UI.renderNight[k] = rn0[k];
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct(['bt65open', 'bt65pick', 'bt65d'], function (a, ds, _el, next) {
       if (a === 'bt65open') return Barter65.open();
       if (a === 'bt65pick') return Barter65.pick(+ds.i);
       if (a === 'bt65d') return Barter65.adj(+ds.g, +ds.d);
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v65barter.js');
   };
   // 夜晚畫面有些檔案等到 load 才包，這裡排在它們後面
   window.addEventListener('load', () => setTimeout(install, 5));

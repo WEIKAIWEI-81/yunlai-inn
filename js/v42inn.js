@@ -97,11 +97,10 @@ const Inn42 = {
     if (typeof UI !== 'undefined') {
       const ss0 = UI.syncSpeech;
       UI.syncSpeech = function () { const out = ss0.apply(this, arguments); try { Inn42.sync(); } catch (e) { } return out; };
-      const act0 = UI.act;
-      UI.act = function (a, ds) {
+      UI.onAct('inn42', function (a, ds, _el, next) {
         if (a === 'inn42') { Inn42.jump(ds.id); return; }
-        return act0.apply(this, arguments);
-      };
+        return next();
+      }, 'v42inn.js');
     }
   };
   window.addEventListener('load', () => setTimeout(install, 0));

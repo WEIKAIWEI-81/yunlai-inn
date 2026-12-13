@@ -409,8 +409,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
   const inExplore = () => typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && typeof Mask !== 'undefined';
 
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['opsSlot', 'opsMate', 'opsAssign', 'opsStrip', 'opsBoard', 'roomPage', 'rumorSel', 'rumorFill', 'setJob', 'autoJobs', 'setFloor', 'sendExp', 'buildRoom', 'upgrade'], function (a, ds, el, next) {
     switch (a) {
       case 'opsSlot': Ops.pickFor(ds.job, +ds.i); return;
       case 'opsMate': Ops.pickJob(ds.id); return;
@@ -432,10 +431,10 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         return;
       }
     }
-    const out = act0.apply(this, arguments);
+    const out = next();
     if (a === 'autoJobs' || a === 'setFloor' || a === 'sendExp' || a === 'buildRoom' || a === 'upgrade') Ops.refresh();
     return out;
-  };
+  }, 'v25ops.js');
 
   // 階段切換時更新客房小窗與小圖示列
   for (const fn of ['renderPrep', 'renderNight', 'renderBusiness', 'renderFeedPrep']) {

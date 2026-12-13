@@ -111,18 +111,12 @@ SPECIAL_ORDER.push(...ENDINGS.filter(e => e.cat === 'special').map(e => e.id));
 
 // 通關紀錄記下這一輪的戀人 → 下一輪判斷「前緣再續」
 (function () {
-  const rec0 = Cycle.recordClear;
-  Cycle.recordClear = function () {
-    const r = rec0.apply(this, arguments);
-    if (r && r.carry) { r.carry.partner = G.partner || null; try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-    return r;
-  };
-  const ap0 = Cycle.apply;
-  Cycle.apply = function (g, rec) {
-    const out = ap0.apply(this, arguments);
+  Cycle.onRecord(function (r) {
+    if (r && r.carry) { r.carry.partner = G.partner || null; }
+  }, 'achieve.js');
+  Cycle.onApply(function (g, rec) {
     if (g && g.ngCarry) g.ngCarry.prevPartner = (rec && rec.carry && rec.carry.partner) || null;
-    return out;
-  };
+  }, 'achieve.js');
   const ev0 = Endings.evaluate;
   Endings.evaluate = function () {
     const out = ev0.apply(this, arguments);
@@ -273,8 +267,7 @@ const PoShop = {
 // ---------- 介面掛鉤 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['poShop', 'poPick', 'poBuy', 'poBody'], function (a, ds, el, next) {
     if (a === 'poShop') { if (!G) return; PoShop.open(); return; }
     if (a === 'poPick') { PoShop.pick(ds.id); return; }
     if (a === 'poBuy' || a === 'poBody') {
@@ -285,7 +278,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       if (UI.renderTop) UI.renderTop();
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'achieve.js');
   if (UI.renderTop) { const rt0 = UI.renderTop; UI.renderTop = function () { const out = rt0.apply(this, arguments); try { Achv.check(); } catch (e) { } return out; }; }
 });

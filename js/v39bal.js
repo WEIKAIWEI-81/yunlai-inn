@@ -13,8 +13,8 @@ const BAL39 = { moneyCarry: typeof process !== 'undefined' && process.env && pro
     if (!rec || !rec.carry || rec._v39m) return rec;
     return Object.assign({}, rec, { _v39m: true, carry: Object.assign({}, rec.carry, { money: Math.floor(Math.max(0, rec.carry.money || 0) * BAL39.moneyCarry) }) });
   };
-  const ap0 = Cycle.apply, sum0 = Cycle.summaryHTML;
-  Cycle.apply = function (g, rec) { return ap0.call(this, g, cut(rec)); };
+  const sum0 = Cycle.summaryHTML;
+  Cycle.onApplyRec(cut, 'v39bal.js');
   Cycle.summaryHTML = function (rec) { return sum0.call(this, cut(rec)); };
 })();
 

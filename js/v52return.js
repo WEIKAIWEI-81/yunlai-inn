@@ -1,10 +1,11 @@
 // ============================================================
 //  v52return：二周目以後，前幾輪加入過的夥伴分批回來（作者決定第 34～36 條，以「36 補」為準）
-//  ・自己上門：一月初一～初十，一天最多兩位，早上播 nr-<id>-0 後加入
+//  ・自己上門：一月初一～初十，一天最多兩位，打烊以後播 nr-<id>-0 後加入（阿蓮、蘇嵐一月初一早上就來，不然第一天沒人掌勺、跑堂）
 //      阿蓮、蘇嵐（一月初一，客棧開張的第一個早上）、白墨、鐵山、金鈴、沈硯、柳如煙、阿牛、孫婆婆、白芷
 //      鐵山不晚於一月初三、白墨不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
-//      血手廚魔三～四月、慧明禪師五～六月（各自某一天的早上）
-//  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天早上播 nr-<id>-1 後加入；一次遇到幾位就幾位都排隔天
+//      血手廚魔三～四月、慧明禪師五～六月（各自某一天的晚上）
+//  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天打烊以後播 nr-<id>-1 後加入；一次遇到幾位就幾位都排隔天
+//  ・晚上上門（作者 2026-12-13 第 59 題）：進入夜晚之前播，走進來的理由每個人不一樣；無頭模擬沒有晚上，照舊早上加入
 //      夜市 陸小七、甜姑、紅綃、艾山／河畔 秋水、海老大／礦坑 姜鐵兒／古墓 玄塵、墨羽／狐林 胡九娘／地宮 謝夫
 //      他們一直待在那裡等到 R52_DEADLINE（三月底，暫定）；截止前沒去，這一輪就不會加入
 //      （玄塵、胡九娘跟主線綁在一起：錯過了，就照一周目的主線劇情加入）
@@ -19,6 +20,7 @@
 const R52_DEADLINE = SD(3, 10);   // 夜探遇到的人等到這天（三月底，暫定）
 const R52_SELF = ['lian', 'qing', 'mo', 'shan', 'jinling', 'shenyan', 'ruyan', 'aniu', 'sunpo', 'baizhi'];
 const R52_SELF_DAYS = [SD(1, 1), SD(1, 10)];
+const R52_MORNING = ['lian', 'qing'];   // 一月初一早上就要有人掌勺、跑堂，這兩位照舊早上來
 const R52_SELF_BY = { shan: SD(1, 3), mo: SD(1, 8) };   // 這兩位帶來新功能，不晚於一周目加入的那天
 const R52_SELF_BUSY = { [SD(1, 5)]: 1 };                // 一月初五青苗也會來，這天最多再一位
 const R52_LATE = { xueshou: [SD(3, 1), SD(4, 10)], huiming: [SD(5, 1), SD(6, 10)] };
@@ -136,22 +138,35 @@ const R52 = {
 // 場景裡沒有說要留下來的四位：最後補他們自己說要留下來的話（v53，作者決定）
 const R52_STAY = {
   'nr-tiangu-1': [['narr', '第五趟的時候，她直接走進了客棧，把銅鍋往櫃檯上一放。'], ['tiangu', '嘻嘻，我不往東邊走了。你們的灶房還缺一個煮甜湯的人吧？我就留在這裡煮給你們喝！']],
-  'nr-hailao-1': [['narr', '第三天早上，船老大乾脆把船交給大副看管，自己扛著那罈海酒上了岸，大步跨進客棧。'], ['hailao', '算了算了，這趟水路不順心，老子懶得跟自個兒較勁！先在你這兒住下，等老子想明白到底忘了啥再說！']],
-  'nr-huiming-0': [['narr', '天黑以後，他又走了回來，在門口雙手合十。'], ['huiming', '阿彌陀佛。貧僧在岔路口想了很久，往北的路並不急，倒是貴店灶火裡那股待客如親的暖意，令貧僧生出幾分親近。如果施主不嫌棄，貧僧想在這裡掛單數日，幫著燒火做齋。']],
-  'nr-xueshou-0': [['narr', '隔天一早，那個雙手通紅的人又站在灶房門口，這一次手裡多了一個包袱。'], ['xueshou', '本座想過了。總壇的灶房太遠，你們的鍋又燒得太乾，所以本座留下來顧這口鍋。意思是，本座要在這裡掌勺。']],
+  'nr-hailao-1': [['narr', '天黑以後，船老大乾脆把船交給大副看管，自己扛著那罈海酒上了岸，大步跨進客棧。'], ['hailao', '算了算了，這趟水路不順心，老子懶得跟自個兒較勁！先在你這兒住下，等老子想明白到底忘了啥再說！']],
+  'nr-huiming-0': [['narr', '天黑以後，他又走了回來，在門口雙手合十。'], ['huiming', '阿彌陀佛。貧僧在岔路口想了很久，往北的路並不急。倒是貴店的灶火，讓貧僧覺得像回到了自己的寺裡。如果施主不嫌棄，貧僧想在這裡掛單幾天，幫忙燒火做齋。']],
+  'nr-xueshou-0': [['narr', '快打烊的時候，那個雙手通紅的人又站在灶房門口，這一次手裡多了一個包袱。'], ['xueshou', '本座想過了。總壇的灶房太遠，你們的鍋又燒得太乾，所以本座留下來顧這口鍋。意思是，本座要在這裡掌勺。']],
 };
 R52.stay = function (key) { return (R52_STAY[key] || []).map((l) => l.slice()); };
+// 晚上上門：無頭模擬（Explore.headless）不會進入晚上，照舊在早上加入
+R52.eveOn = function () { return !(typeof Explore !== 'undefined' && Explore.headless); };
+R52.evening = function (id) { return !R52_MORNING.includes(id) && R52.eveOn(); };
+// 今天打烊以後該上門的人：[id, 場景編號]
+R52.eveDue = function () {
+  const P = R52.P(), out = [];
+  if (!P || !R52.eveOn()) return out;
+  for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]) out.push([id, 0]);
+  for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]) out.push([id, 1]);
+  // 同一晚來好幾位：照場景開頭寫的時間排，傍晚的先、天黑的次之、打烊前的最後
+  const when = ([id, k]) => { const t = (R52.lines(`nr-${id}-${k}`)[0] || [])[1] || ''; return /打烊/.test(t) ? 2 : /天黑|夜/.test(t) ? 1 : 0; };
+  return out.sort((a, b) => when(a) - when(b));
+};
 
-// ---------- 早上的上門 ----------
+// ---------- 早上的上門（阿蓮、蘇嵐；無頭模擬時全部） ----------
 for (const id of [...R52_SELF, ...Object.keys(R52_LATE)]) {
   STORY_DAYS.push({ id: 'r52_self_' + id,
-    cond: () => { const P = R52.P(); return !!(P && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]); },
+    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]); },
     lines: () => [...R52.lines(`nr-${id}-0`), ...R52.stay(`nr-${id}-0`), R52.joinLine(id)],
     now: () => { R52.join(id); } });
 }
 for (const id of Object.keys(R52_NIGHT)) {
   STORY_DAYS.push({ id: 'r52_next_' + id,
-    cond: () => { const P = R52.P(); return !!(P && P.met[id] != null && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]); },
+    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.met[id] != null && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]); },
     lines: () => [...R52.lines(`nr-${id}-1`), ...R52.stay(`nr-${id}-1`), R52.joinLine(id)],
     now: () => { R52.join(id); } });
 }
@@ -196,12 +211,9 @@ R52.install();
 (function () {
   // 新的一輪
   if (typeof Cycle !== 'undefined' && Cycle.apply) {
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    Cycle.onApply(function (g, rec) {
       try { if (g && g.cycle >= 2) R52.setup(g); } catch (e) { }
-      return out;
-    };
+    }, 'v52return.js');
   }
   // 早上的劇情：主線事件裡「某某加入了！」拿掉
   if (typeof Story !== 'undefined' && Story.today) {
@@ -277,6 +289,32 @@ R52.install();
       });
     };
   }
+  // 晚上上門：打烊以後、進入夜晚之前播（等 v52events 的住客事件、v43ui 的晚上存檔都掛好再掛在最外層，加入以後才存檔）
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => {
+    if (typeof Game === 'undefined' || !Game.toNight || Game._r52eve || typeof UI === 'undefined') return;
+    Game._r52eve = true;
+    const tn0 = Game.toNight;
+    Game.toNight = function () {
+      const self = this, args = arguments;
+      try {
+        // 夜探回來也會經過這裡：一天只看一次
+        if (R52.on() && G.r52eve !== G.day && !(typeof Explore !== 'undefined' && Explore.run)) {
+          G.r52eve = G.day;
+          const due = R52.eveDue();
+          if (due.length) {
+            const lines = [];
+            for (const [id, k] of due) lines.push(...R52.lines(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id));
+            return UI.dialog(lines, () => {
+              for (const [id] of due) { try { R52.join(id); } catch (e) { console.error(e); } }
+              try { UI.renderTop(); } catch (e) { }
+              return tn0.apply(self, args);
+            });
+          }
+        }
+      } catch (e) { console.error(e); }
+      return tn0.apply(this, arguments);
+    };
+  }, 100));
   // 開場：阿蓮、蘇嵐這一輪要等到早上才上門，開場對話停在叔父出門
   if (typeof Game !== 'undefined' && Game.newGame && typeof UI !== 'undefined' && UI.dialog) {
     const ng0 = Game.newGame;

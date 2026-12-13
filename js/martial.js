@@ -236,22 +236,15 @@ const Armory = {
   };
   // 周目繼承：戰鬥能力、珍品以上的兵器
   if (typeof Cycle !== 'undefined') {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry) {
         for (const id in G.companions) if (r.carry.comps && r.carry.comps[id]) { r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbV = 25; }
         r.carry.gear = (G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    }, 'martial.js');
+    Cycle.onApply(function (g, rec) {
       if (g) g.gear = ((rec && rec.carry && rec.carry.gear) || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
-      return out;
-    };
+    }, 'martial.js');
     const gr0 = Cycle.grow;
     Cycle.grow = function (g, id) {
       gr0.apply(this, arguments);
@@ -281,8 +274,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const sh0 = Skills.html;
     Skills.html = function (id, compact) { return Martial.html(id, compact) + sh0.apply(this, arguments); };
   }
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['wpnOpen', 'wpnSet', 'wpnOff', 'buyWeapon'], function (a, ds, el, next) {
     if (a === 'wpnOpen') { Armory.modal(ds.id); return; }
     if (a === 'wpnSet' || a === 'wpnOff') {
       if (a === 'wpnSet') { if (!Armory.equip(ds.id, ds.w)) UI.toast('這件兵器沒有空的了', 'bad'); else UI.toast(`${State.name(ds.id)}拿起了「${WEAPONS[ds.w].name}」`, 'good'); }
@@ -296,8 +288,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'martial.js');
   // 市集：鐵匠鋪
   if (UI.tabMarket) {
     const tm0 = UI.tabMarket;

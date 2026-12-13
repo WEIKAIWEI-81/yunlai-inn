@@ -90,7 +90,7 @@ const VOICE41 = {
 //  合成
 // ============================================================
 const Voice41 = {
-  last: {}, recent: [], atkQ: [], koQ: [], lead: null, hitWho: null, cried: {}, dead: {}, stateR: 0, uidN: 0,
+  last: {}, lastN: 0, recent: [], atkQ: [], koQ: [], lead: null, hitWho: null, cried: {}, dead: {}, stateR: 0, uidN: 0,
 
   live() { return typeof Explore !== 'undefined' && !Explore.headless && typeof Sfx !== 'undefined' && Sfx.on && typeof Synth !== 'undefined'; },
   spd() { return typeof G !== 'undefined' && G && G.exSpeed === 2 ? 2 : 1; },
@@ -132,6 +132,7 @@ const Voice41 = {
       Sfx.recent = Sfx.recent.filter(x => now - x < 140);
       const n = Sfx.recent.length;
       if (n >= 8) return false;
+      if (++Voice41.lastN > 400) { Voice41.last = {}; Voice41.lastN = 0; }   // 每隻妖物的鍵都不一樣，太多就整個清掉
       Voice41.last[key] = now; Voice41.recent.push(now); Sfx.recent.push(now);
       const C = Synth.ctx, g = C.createGain();
       g.gain.value = (vol == null ? 1 : vol) / Math.sqrt(1 + n * 0.6);

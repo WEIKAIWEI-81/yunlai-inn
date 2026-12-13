@@ -100,18 +100,16 @@ const Play42 = {
   const wrap = (obj, k, mk) => { const f0 = obj && obj[k]; if (typeof f0 === 'function') obj[k] = mk(f0); };
   if (typeof Cycle !== 'undefined') {
     // 一輪結束：把時間寫進通關紀錄
-    wrap(Cycle, 'recordClear', (f0) => function () { return Play42.stamp(f0.apply(this, arguments)); });
+    Cycle.onRecord(function (r) { Play42.stamp(r); }, 'v42time.js');
     // 下一輪開始：接著累計
-    wrap(Cycle, 'apply', (f0) => function (g, rec) {
-      const out = f0.apply(this, arguments), t = out || g;
+    Cycle.onApply(function (t, rec) {
       if (t && rec) {
         t.playMs = 0; t.playPart = false; delete t.rid42;
         t.playPrev = rec.totalMs != null ? rec.totalMs : (rec.playMs || 0);
         t.playLog = Array.isArray(rec.times) ? rec.times.slice() : [];
         t.playPrevPart = rec.totalMs == null || !!rec.timePart;
       }
-      return out;
-    });
+    }, 'v42time.js');
   }
   // 年底結算
   if (typeof Game !== 'undefined') wrap(Game, 'showEnding', (f0) => function (EV, trueEnd, MR, rec) {

@@ -61,11 +61,10 @@ const Night42 = {
       if (typeof Game !== 'undefined' && Game.phase === 'night' && !document.getElementById('tab-body')) { try { Night42.refresh(); } catch (e) { } return; }
       return tb0.apply(this, arguments);
     };
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct('nt42', function (a, ds, _el, next) {
       if (a === 'nt42') { Night42.pick(ds.tab); return; }
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v42night.js');
   };
   // 其他檔案有些等到 load 才包夜晚畫面，這裡排在它們之後
   window.addEventListener('load', () => setTimeout(install, 0));

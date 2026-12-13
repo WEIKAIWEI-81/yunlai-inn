@@ -318,8 +318,7 @@ const Chest42 = {
     </div>`;
   };
   if (typeof UI !== 'undefined' && UI.act) {
-    const act0 = UI.act;
-    UI.act = function (a, ds) {
+    UI.onAct(['bxChest', 'bxChestAll'], function (a, ds, _el, next) {
       ds = ds || {};
       if (a === 'bxChest') {
         const k = ds.key; if (!k) return;
@@ -328,8 +327,8 @@ const Chest42 = {
         return;
       }
       if (a === 'bxChestAll') return Chest42.open(Chest42.readyKeys());
-      return act0.apply(this, arguments);
-    };
+      return next();
+    }, 'v42chest.js');
   }
   // 圖鑑按鈕重畫之後補上寶箱數
   if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {

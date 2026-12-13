@@ -497,7 +497,7 @@ const CHALLENGERS = [
   { name: '鐵鍋李', title: '煙水炒鍋王', power: 72, look: { skin: '#d39a72', hair: '#2b2230', style: ['short'], cloth: '#3a3a3a', clothS: '#2a2a2a', accent: '#c83a2a', pants: '#2a2a2a' },
     intro: '一口鐵鍋闖江湖，今日特來討教！', winLine: '好火候！李某佩服。', loseLine: '鍋氣不足，火候不夠！',
     reward: { recipe: 'kungpao', money: 200, rep: 40, tool: 'steelknife' } },
-  { name: '醉仙翁', title: '酒中老饕', power: 82, look: { skin: '#efc39f', hair: '#e8e4dc', style: ['bun', 'beard'], cloth: '#7a6a9a', clothS: '#5a4a7a', accent: '#c8a050', pants: '#3a2a3a' },
+  { name: '醉武公', title: '酒中老饕', power: 82, look: { skin: '#efc39f', hair: '#e8e4dc', style: ['bun', 'beard'], cloth: '#7a6a9a', clothS: '#5a4a7a', accent: '#c8a050', pants: '#3a2a3a' },
     intro: '嗝……老夫走遍天下酒樓，今日來嚐嚐你們的手藝……', winLine: '妙哉！此菜當浮一大白！', loseLine: '平平無奇，平平無奇……嗝。',
     reward: { recipe: 'nuerhong', money: 250, rep: 45 } },
   { name: '辣妹子', title: '炎嶺火鍋傳人', power: 92, look: { skin: '#f3cba8', hair: '#2b2230', style: ['twinbuns'], cloth: '#c83a2a', clothS: '#a02a1a', accent: '#f0c060', pants: '#3a2a20' },

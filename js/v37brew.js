@@ -430,19 +430,13 @@ if (typeof autoPlan === 'function') {
 
 // —— 周目繼承：學會的藥方都還記得 ——
 if (typeof Cycle !== 'undefined') {
-  const rec0 = Cycle.recordClear;
-  Cycle.recordClear = function () {
-    const r = rec0.apply(this, arguments);
-    if (r && r.carry) { r.carry.brewKnown = { ...(G.brewKnown || {}) }; try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-    return r;
-  };
-  const ap0 = Cycle.apply;
-  Cycle.apply = function (g, rec) {
-    const out = ap0.apply(this, arguments);
+  Cycle.onRecord(function (r) {
+    if (r && r.carry) { r.carry.brewKnown = { ...(G.brewKnown || {}) }; }
+  }, 'v37brew.js');
+  Cycle.onApply(function (g, rec) {
     const c = (rec && rec.carry) || {};
     if (g && c.brewKnown) g.brewKnown = { salve: 1, jiedu: 1, ...c.brewKnown };
-    return out;
-  };
+  }, 'v37brew.js');
 }
 
 // —— 圖示 ——
@@ -484,8 +478,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (j >= 0) h = h.slice(0, j) + Brew.switchHTML() + (UI.makeSub === 'brew' ? Brew.listHTML() : h.slice(j));
     return h;
   };
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['makeSub', 'brewMake', 'brewRumor'], function (a, ds, el, next) {
     switch (a) {
       case 'makeSub': UI.makeSub = ds.v === 'brew' ? 'brew' : 'cook'; UI.renderTabBody(); return;
       case 'brewMake': {
@@ -501,6 +494,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         UI.renderTabBody(); return;
       }
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v37brew.js');
 });

@@ -630,7 +630,7 @@ Object.assign(EX_EVENTS, {
       { id: 'sx_xian', cat: 'main', name: '太清封脈', icon: '☁', desc: '井封了。桃溪從此平安，也從此尋常。', hint: '臘月初八，站在仙盟那一邊',
         cond: () => G.dungeon.flags.sxChoice === 'xian',
         lines: () => [['narr', '臘月初十的雪夜，地窖裡那口井安安靜靜的，再也沒有傳來過一點水聲。鎮上的老人喝過今天的井水，都說味道沒有以前甜了。'], ['narr', '不過這幾天夜裡，山裡頭一隻妖物也沒有下來。孩子們傍晚竟也敢跑到溪邊去玩了。'],
-          ['wei', '掌櫃，給我一杯茶。'], ['player', '衛大人怎麼又回來了？'], ['wei', '……盟裡說我封得不夠徹底，罰我下山巡視十年。我選了桃溪。'],
+          ['wei', '掌櫃，給我一杯茶。'], ['player', '衛大人怎麼又回來了？'], ['wei', '……盟裡怕這道封印日後出什麼變故，要我下山巡視十年。我選了桃溪。'],
           ['player', '那只要這間店還開著，我每天都會替你留一壺熱茶。'], ['narr', '他坐在靠窗的老位子上。窗外下著安靜的雪。'],
           ['narr', '我想，等明年開春，田裡的秧苗大概會比往年矮上一截吧；過沒幾年，沒事就想往桃溪走的客人，恐怕也會一天比一天少了。']] },
       { id: 'sx_mo', cat: 'main', name: '玄冥開脈', icon: '🔥', desc: '井開了。歸墟有了水聲，桃溪多了要守的門。', hint: '臘月初八，站在玄冥宗那一邊',
@@ -674,9 +674,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     } catch (e) { }
     return out;
   };
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct('sagaTalk', function (a, ds, el, next) {
     if (a === 'sagaTalk') { Saga.talk(ds.id); return; }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v25saga.js');
 });

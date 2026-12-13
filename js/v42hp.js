@@ -151,6 +151,8 @@ const HP42 = {
   // 回復技能出手
   healSkill(id, s, raw, plan) {
     const r = Explore.run, name = State.name(id);
+    // 外出組合的「療傷招式 +X%」（v37team 的 Combo）：每個人有各自的生命以後，療傷都走這裡，不經過 Explore.heal
+    if (typeof Combo !== 'undefined' && Combo.heal && Combo.fx) { const fx = Combo.fx(r); if (fx && fx.heal) raw = raw * (1 + fx.heal); }
     if (HP42.healKind(s) === 'one') {
       const t = HP42.validTarget(r, plan && plan.target) || HP42.mostHurt(r);
       const n = HP42.healOne(r, t, Math.round(raw * HP42.ONE));

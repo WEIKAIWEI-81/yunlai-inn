@@ -126,7 +126,7 @@ const SAGA52_TXT = {
     ["narr","我想，等明年開春以後，上門的客人大概會一天比一天少吧。說不定熬不到夏天，雲來客棧就得上門板，叔姪倆抬著那塊舊匾額，慢慢走出桃溪鎮了。"],
   ],
   "nd-5-15": [
-    ["narr","叔父在門口站了很久才進來。門楣上的老匾額安安靜靜的，這一年從頭到尾都沒顯過靈。"],
+    ["narr","叔父抬頭看了門楣很久。那塊老匾額安安靜靜的，這一年從頭到尾都沒顯過靈。"],
     ["uncle","臘月初八那一天的事，我在路上就聽說了。……你是在什麼都不知道的情況下，選了要把井交給哪一邊的吧。"],
     ["player","我只知道二十年的約滿了，井一定要交給其中一邊。至於別的事，從來沒有人告訴過我。"],
     ["uncle","是叔父不好。我以為你爹留下的話會自己傳到你耳朵裡，可店裡還不夠熱鬧，老匾額一直沒起反應。"],
@@ -147,7 +147,7 @@ const SAGA52_TXT = {
     ["narr","我想，等明年開春以後，往桃溪來的客人大概會一天比一天少吧。過沒多久，雲來客棧怕是要上了門板，再也不會卸下來了。"],
   ],
   "nz-4-3": [
-    ["narr","叔父進門以前，先在後院站了一會兒。菜圃裡的菜才幾天沒人管，已經長到了膝蓋。"],
+    ["narr","叔父放下行囊，先到後院站了一會兒。菜圃裡的菜才幾天沒人管，已經長到了膝蓋。"],
     ["uncle","四根釘子你都插緊了，你的靈脈也順了。這口井你明明鎮得住，為什麼最後沒自己守下來呢？"],
     ["player","我是鎮得住。可是如果由我來守，井水就只能慢慢放，歸墟那邊的孩子等不了那麼久。"],
     ["player","所以我把整口井都給了他們。這是我自己選的，沒有人逼我。"],
@@ -240,8 +240,8 @@ const SAGA52_TXT = {
     ["aniu","俺、俺可以添第六碗嗎？俺娘說過年不算碗數！"],
     ["mohui","我剛才用鏡子照了一下。鏡子裡已經照不到別的時候的我們了，只照得到今天這一桌人。"],
     ["narr","飯吃完了，碗盤疊得老高。大堂慢慢安靜下來，雲伯端著半杯酒，抬頭看了匾額一會。"],
-    ["uncle","要是大哥也在這一桌，他一定是第一個喊著要添飯的人。"],
-    ["uncle","我能在西邊的雪山找到他，還是季冬那孩子告訴我的。大哥見到我的第一句話，就是問店裡的灶還熱不熱。"],
+    ["uncle","要是你爹也在這一桌，他一定是第一個喊著要添飯的人。"],
+    ["uncle","我這一年出門，其實是去西邊的雪山找你爹。他在那裡的消息，是季冬那孩子告訴我的。你爹見到我的第一句話，就是問店裡的灶還熱不熱。"],
     ["player","灶還熱著，明年也一樣會熱著。"],
     ["narr","快到子時的時候，鍾晚走到門邊，把她那枚小銅鈴敲了一下。鈴聲很輕，可是整個大堂的人都抬起了頭。"],
     ["zhongwan","子時到了。我替雲來客棧報這一年的最後一更。"],
@@ -431,7 +431,18 @@ const Saga52 = {
     if (R.kind === 'well') return ENDING.three ? ENDING.three.lines() : [];
     if (R.kind === 'chose') return Saga52.L(R.k === 'xian' ? 'nz-4-2' : 'nz-4-3');
     if (R.kind === 'lost') return Saga52.L('nd-5-14');
-    if (R.kind === 'none') return Saga52.L('nd-5-15');
+    if (R.kind === 'none') {
+      const L = Saga52.L('nd-5-15');
+      // 讀過八月那封信：不說「什麼都不知道」，改成知道該做什麼卻來不及（作者 2026-12-13 第 51 題）
+      if (Saga.f('sgTruth')) {
+        const i = L.findIndex((l) => /你是在什麼都不知道的情況下/.test(l[1]));
+        if (i >= 0 && L.length > i + 2) L.splice(i, 3,
+          ['uncle', '臘月初八那一天的事，我在路上就聽說了。你讀過我的信，知道四根釘子和那口井的事，可是到了那一天，還是只能選一邊。'],
+          ['player', '信上的事我都知道了。可是釘子沒插齊，靈脈也一直是亂的，我鎮不住它，只能把井交給其中一邊。'],
+          ['uncle', '是叔父不好。信裡寫不下的話，你爹留在了老匾額裡，想親口告訴你。可是店裡還不夠熱鬧，匾額一直沒起反應。']);
+      }
+      return L;
+    }
     return [];
   },
   // 評價後的話：封脈／開脈分有沒有聽過父親的聲音；守井一生只有一種
@@ -626,6 +637,8 @@ function V52_DRAGON_REWARD(x) {
       const R = Saga.route();
       // 守井一生：老匾額沒喚醒，「護陣已經喚醒了」那三句不說
       if (R.kind === 'well') { const i = L.findIndex((l) => /老匾額裡的護陣已經喚醒了/.test(l[1])); if (i >= 0) L = L.slice(0, i); }
+      // 封脈、開脈的三種主結局：叔父的反應都寫在主結局裡，前面「換成我也會這樣選」那段不說（作者 2026-12-13 第 50 題）
+      if (R.kind === 'chose' || R.kind === 'lost' || R.kind === 'none') { const i = L.findIndex((l) => /封脈的事，我在回來的路上|回來的路上，我看到西北邊那條乾掉的河/.test(l[1])); if (i >= 0) L = L.slice(0, i); }
       return [...L, ...Saga52.mainEnd(R)];
     } catch (e) { return L; }
   };
@@ -812,24 +825,16 @@ function V52_DRAGON_REWARD(x) {
 
   // ---------- 帶到下一輪 ----------
   if (typeof Cycle !== 'undefined' && Cycle.recordClear) {
-    const rc0 = Cycle.recordClear;
-    Cycle.recordClear = function (EV, trueEnd) {
-      const a = [...arguments];
-      if (Saga52.inEnding) a[1] = Saga52.lastTrue;
-      const r = rc0.apply(this, a);
-      try {
-        const F = typeof G !== 'undefined' && G && G.final, cf = r && r.carry && r.carry.final;
-        if (F && cf) {
-          if (F.broken) cf.broken = true;
-          else if ((F.fake || 0) > 0) { cf.fake = F.fake; cf.n = (F.n || 0) + 1; if (F.dragonSeen) cf.dragonSeen = true; }
-          localStorage.setItem(CLEAR_KEY, JSON.stringify(r));
-        }
-      } catch (e) { }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    // 年底結局由這裡判定真結局，換掉 main.js 傳進來的 trueEnd
+    Cycle.onRecordArgs(function (a) { if (Saga52.inEnding) a[1] = Saga52.lastTrue; }, 'v52saga.js');
+    Cycle.onRecord(function (r) {
+      const F = typeof G !== 'undefined' && G && G.final, cf = r.carry.final;
+      if (F && cf) {
+        if (F.broken) cf.broken = true;
+        else if ((F.fake || 0) > 0) { cf.fake = F.fake; cf.n = (F.n || 0) + 1; if (F.dragonSeen) cf.dragonSeen = true; }
+      }
+    }, 'v52saga.js');
+    Cycle.onApply(function (g, rec) {
       try {
         const cf = rec && rec.carry && rec.carry.final;
         if (g && cf && g.final) {
@@ -839,8 +844,7 @@ function V52_DRAGON_REWARD(x) {
           g.final.v52 = true;
         }
       } catch (e) { }
-      return out;
-    };
+    }, 'v52saga.js');
   }
 })();
 
@@ -900,11 +904,10 @@ Saga52.hookDay = function () {
   };
   // 假結局：拾光的獨白平常已經接在年底結局後面播了；沒播到的話（例如舊的結算畫面），按「回到標題」時補播
   if (typeof UI !== 'undefined' && UI && typeof UI.act === 'function') {
-    const act0 = UI.act;
-    UI.act = function (k) {
-      if (k === 'toTitle' && Saga52.mono) { const L = Saga52.mono, self = this, a = arguments; Saga52.mono = null; return UI.dialog(L, () => act0.apply(self, a)); }
-      return act0.apply(this, arguments);
-    };
+    UI.onAct('toTitle', function (k, _ds, _el, next) {
+      if (k === 'toTitle' && Saga52.mono) { const L = Saga52.mono, self = this, a = arguments; Saga52.mono = null; return UI.dialog(L, () => next()); }
+      return next();
+    }, 'v52saga.js');
   }
   return true;
 };

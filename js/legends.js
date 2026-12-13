@@ -13,7 +13,7 @@ const MAP_RUMORS = {
   r_mech:  { month: 5, src: ['lodger', 'market'], text: '三百年前有位偃師在後山底下蓋了一座地宮，做出來的機關人會自己炒菜。' },
   r_sword: { month: 6, src: ['lodger', 'market'], text: '雲霧嶺最深處，有一座插滿古劍的「孤峰劍冢」。' },
   r_lubu:  { month: 6, src: ['lodger', 'market'], text: '北邊的「北原古道」上，常有人看見一匹赤紅色的野馬，跑起來像一團火。古道盡頭是座廢棄的古關，牧馬人說關裡夜夜有人在練戟。' },
-  r_star:  { month: 7, src: ['lodger', 'market'], text: '前些日子有顆流星落在雪頂峰後頭，落點附近冒出一座「摘星台」。' },
+  r_star:  { month: 7, src: ['lodger', 'market'], text: '前些日子有顆流星落在雪頂峰後頭，雲霧散開，露出了一座「摘星台」。' },
 };
 
 // ---------------- 隱藏地圖與解鎖條件 ----------------
@@ -191,7 +191,7 @@ Object.assign(DUNGEONS, {
       loot: [{ k: 'curio', id: 'scrollart', p: 0.15 }, { k: 'tool', p: 0.1 }, { k: 'item', id: 'ginseng', p: 0.1, n: [1, 1] }, { k: 'potion', id: 'pill', p: 0.08, n: [1, 1] }],
       enemies: [['swordslave', 89], ['swordghost', 89]], special: { 3: 'boss_j3' } },
   ] },
-  star: { name: '摘星台', icon: 'star', secret: true, gain: '仙材、星石、稀世寶物', desc: '流星墜落後，雪頂峰後頭冒出的古老高台。站在台上，星星近得伸手可及。', floors: [
+  star: { name: '摘星台', icon: 'star', secret: true, gain: '仙材、星石、稀世寶物', desc: '流星墜落後，雪頂峰後頭被雲霧遮住的古老高台。站在台上，星星近得伸手可及。', floors: [
     { id: 'x1', name: '觀星古道', lv: 68, cost: 24, nodes: 3, desc: '一級級白玉台階通往天際，兩旁的石燈籠裡，燒的竟然是星光。',
       loot: [{ k: 'item', id: 'osmanthus', p: 0.3, n: [1, 1] }, { k: 'item', id: 'lotus', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'crystal', p: 0.2 }],
       enemies: ['starfox', 'jaderabbit'], special: { 2: 'x_star' } },
@@ -457,7 +457,7 @@ Object.assign(EX_ROLES, {
   yan:      { skill: { name: '萬劍歸宗', type: 'atk', mul: 2, converge: 3, aoe: true, qi: true, cost: 9, desc: '全體攻擊 ×2；單一敵人 ×3，劍氣必中' }, passive: '', tags: ['agile'] },
   xiefu:    { skill: { name: '蒸汽過載', type: 'atk', mul: 1.8, broken: true, cost: 6, desc: '攻擊 ×1.8，擊碎防禦' }, passive: '', tags: ['cook', 'smith'] },
   lubu:     { skill: { name: '方天畫戟', type: 'atk', mul: 2.6, cost: 12, desc: '攻擊 ×2.6，比武時再 ×1.5' }, passive: '', tags: ['strong'] },
-  yaoguang: { skill: { name: '七星劍陣', type: 'mag', mul: 2.6, cost: 8, desc: '術法 ×2.6' }, passive: '', tags: ['spirit', 'scholar'] },
+  yaoguang: { skill: { name: '北斗落星', type: 'mag', mul: 2.6, cost: 8, desc: '術法 ×2.6' }, passive: '', tags: ['spirit', 'scholar'] },
 });
 Object.assign(CHAR_SKILLS, {
   yan: { school: 'fight', skills: [
@@ -477,7 +477,7 @@ Object.assign(CHAR_SKILLS, {
     { name: '轅門射戟', kind: 'active', rk: 'aff', req: SKQ.bond('lubu', 1), reqText: '呂布好感 30 的羈絆事件（講起轅門射戟的往事）', type: 'atk', mul: 4.6, sure: true, pierce: true, shatter: true, duelMul: 1.2, cost: 15, qi: 28, vfx: 'halberd', desc: '單體攻擊最強的一擊：一百五十步外一箭正中戟尖，攻擊 ×4.6、必中、無視防禦；只打一個敵人，還能射碎「鏡壁」（這回合和下回合群體攻擊也打得到）' },
   ] },
   yaoguang: { school: 'fight', skills: [
-    { name: '七星劍陣', kind: 'active', lv: 1, type: 'mag', mul: 2.6, cost: 8, vfx: 'stars', desc: '術法 ×2.6' },
+    { name: '北斗落星', kind: 'active', lv: 1, type: 'mag', mul: 2.6, cost: 8, vfx: 'stars', desc: '術法 ×2.6' },
     { name: '瑤光護體', kind: 'passive', rk: 'explore', req: () => typeof Hearts !== 'undefined' && Hearts.lamps() >= 7, reqText: () => `帶瑤光走過七個地方，點亮七盞星燈（${typeof Hearts !== 'undefined' ? Math.min(7, Hearts.lamps()) : 0}/7）`, fx: { ward: { all: 0.85 } }, desc: '全隊受到的傷害 -15%' },
     { name: '星河倒懸', kind: 'active', rk: 'story', req: () => typeof Hearts !== 'undefined' && Hearts.f('yaoDuel'), reqText: '「星願」：料理對決贏過天璇', type: 'mag', mul: 1.5, aoe: true, cost: 10, vfx: 'starfall', desc: '術法 ×1.5，星河傾落所有敵人' },
   ] },

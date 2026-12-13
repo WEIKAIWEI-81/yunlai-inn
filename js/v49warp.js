@@ -58,10 +58,9 @@ const Warp49 = {
 
 (function () {
   if (typeof UI === 'undefined' || !UI.act) return;
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['warp49pick', 'warp49set'], function (a, ds, _el, next) {
     if (a === 'warp49pick') { Warp49.open(); return; }
     if (a === 'warp49set') { Warp49.set((ds || {}).v); return; }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v49warp.js');
 })();

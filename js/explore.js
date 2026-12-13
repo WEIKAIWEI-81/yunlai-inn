@@ -792,7 +792,7 @@ const Explore = {
       const n = b.mech === 'double' && !heavy ? 2 : 1;
       let landed = false;
       b.hit56 = [];
-      for (let i = 0; i < n && r.pool > 0; i++) if (Explore.enemyHit(heavy, n > 1 ? 0.7 : 1, i) !== false) landed = true;
+      for (let i = 0; i < n && r.pool > 0 && b.hp > 0; i++) if (Explore.enemyHit(heavy, n > 1 ? 0.7 : 1, i) !== false) landed = true;   // 第一下被反擊打倒就不再出第二下
       // 幻影身法：重擊沒被護體擋下，會魅惑一名沒防禦、也沒閃開的隊員
       if (heavy && landed && b.mech === 'evade' && !b.guard && r.pool > 0) {
         const up = r.party.filter(id => !(r.down && r.down[id]) && b.hit56.includes(id));
@@ -1345,7 +1345,7 @@ const Explore = {
       if (dgK >= 0) { for (let j = 1; j <= 3; j++) { const kk = dgK - j * 0.14; if (kk <= 0) break; g.globalAlpha = 0.34 - j * 0.08; g.drawImage(spr.idle, 0, 0, 12, 18, x0 - Math.round(Math.sin(kk * Math.PI) * 13), 166 - 36 - Math.round(Math.sin(kk * Math.PI) * 3) + bob, 24, 36); } }
       else if (ln && ln.id === id && typeof Life32 !== 'undefined') { for (let j = 1; j <= 2; j++) { const kk = (1 - ln.t / 0.25) - j * 0.13; if (kk <= 0) break; const q = Life32.lunge(id, kk); g.globalAlpha = 0.3 - j * 0.1; g.drawImage(spr.idle, 0, 0, 12, 18, x0 + q.x, 166 - 36 + q.y + bob, 24, 36); } }
       g.globalAlpha = 1;
-      if (fx32) Life32.battleFx(g, fx32, x, y + bob);
+      if (fx32) Life32.battleFx(g, fx32, x, y + bob, id);   // id：v43char 用來挑每個人自己的光色
     });
     // 敵人
     const b = r.battle;

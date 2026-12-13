@@ -331,7 +331,6 @@ body.ops-m .ex-panel > .ex-pool.hp42-row { display: flex; order: -6; margin: 0 0
 .s43-v { flex: 0 0 2.4em; text-align: right; }
 .s43-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .s43 .hint { margin: 2px 0 0; }
-.s43-code { width: 100%; box-sizing: border-box; font-family: Consolas, Menlo, monospace; font-size: 11px; line-height: 1.35; word-break: break-all; resize: vertical; }
 .s43-modal .modal-box { max-width: 460px; }
 
 /* 清晰字 */

@@ -1,0 +1,161 @@
+/* ============================================================
+   v79：打王、比武最後一擊之後的「擊敗」（js/v79finish.js）
+   墨痕一掃 → 金字砸下 → 劍光劃過 → 蓋上「雲來」朱印 → 對手名字
+   ============================================================ */
+#fin79 { position: fixed; inset: 0; z-index: 950; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; background: transparent; }
+.f79-box {
+  --f79k: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "STKaiti", "KaiTi", "TW-Kai", "Hiragino Mincho ProN", "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+  position: fixed; pointer-events: none; overflow: visible;
+}
+.f79-box.out { animation: f79out .38s ease-in forwards; }
+.f79-box.out-q { animation: f79out .2s ease-in forwards; }
+@keyframes f79out { to { opacity: 0; transform: scale(1.05); filter: blur(2px); } }
+
+/* 墨痕：從左往右一筆掃過去 */
+.f79-ink {
+  position: absolute; left: 7%; width: 86%; top: 25%; height: 42%;
+  -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0);
+  animation: f79sweep .32s cubic-bezier(.3, .8, .3, 1) forwards;
+  filter: drop-shadow(0 0 calc(var(--w) * .012) rgba(0, 0, 0, .55));
+}
+.f79-ink svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes f79sweep { to { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); } }
+
+/* 金字 */
+.f79-word {
+  position: absolute; left: 0; right: 0; top: 25%; height: 42%;
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--w) * .035);
+}
+.f79-c {
+  position: relative; display: inline-block; font-family: var(--f79k); font-weight: normal;
+  font-size: calc(var(--w) * .155); line-height: 1; opacity: 0;
+  animation: f79slam .46s cubic-bezier(.18, 1.3, .4, 1) forwards; animation-delay: calc(.12s + var(--i) * .16s);
+}
+.f79-c i { display: block; font-style: normal; }
+.f79-c .o {
+  color: #1a0c04; -webkit-text-stroke: .1em #1a0c04;
+  filter: drop-shadow(0 0 calc(var(--w) * .014) rgba(255, 186, 60, .6)) drop-shadow(calc(var(--w) * .004) calc(var(--w) * .006) 0 rgba(0, 0, 0, .7));
+}
+.f79-c .f {
+  position: absolute; left: 0; top: 0;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffeaa0 26%, #f2bc46 50%, #c27a1e 74%, #ffe39a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+@keyframes f79slam {
+  0% { opacity: 0; transform: scale(2.6) translateY(-6%); filter: blur(4px) brightness(2.2); }
+  55% { opacity: 1; transform: scale(.9); filter: blur(0) brightness(1.6); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
+
+/* 劍光：斜斜劃過兩個字 */
+.f79-slash {
+  position: absolute; left: 10%; width: 80%; top: 45%; height: max(2px, calc(var(--w) * .005));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 30%, #ffe6a0 70%, rgba(255, 255, 255, 0));
+  box-shadow: 0 0 calc(var(--w) * .014) rgba(255, 228, 150, .95);
+  transform-origin: left center; transform: rotate(-9deg) scaleX(0); opacity: 0;
+  animation: f79slash .5s ease-out .44s forwards;
+}
+@keyframes f79slash {
+  0% { opacity: 1; transform: rotate(-9deg) scaleX(0); }
+  35% { opacity: 1; transform: rotate(-9deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-9deg) scaleX(1); }
+}
+
+/* 朱印「雲來」 */
+.f79-seal {
+  position: absolute; left: calc(50% + var(--w) * .19); top: 56%;
+  width: calc(var(--w) * .06); height: calc(var(--w) * .06);
+  display: flex; align-items: center; justify-content: center;
+  background: #b8322a; border-radius: calc(var(--w) * .004);
+  box-shadow: inset 0 0 0 calc(var(--w) * .0035) #b8322a, inset 0 0 0 calc(var(--w) * .006) #f6dcc4, 0 0 calc(var(--w) * .01) rgba(0, 0, 0, .5);
+  opacity: 0; transform: rotate(-8deg);
+  animation: f79seal .32s cubic-bezier(.3, 1.6, .5, 1) .68s forwards;
+}
+.f79-seal b {
+  font-family: var(--f79k); font-weight: normal; color: #fbeee0; line-height: 1;
+  font-size: calc(var(--w) * .023); writing-mode: vertical-rl; letter-spacing: 0;
+}
+@keyframes f79seal {
+  0% { opacity: 0; transform: rotate(-8deg) scale(2.2); }
+  70% { opacity: .95; transform: rotate(-8deg) scale(.92); }
+  100% { opacity: .92; transform: rotate(-8deg) scale(1); }
+}
+
+/* 對手名字 */
+.f79-name { position: absolute; left: 0; right: 0; top: 70%; text-align: center; opacity: 0; animation: f79fade .4s ease-out .82s forwards; }
+.f79-name span {
+  display: inline-flex; align-items: center; gap: calc(var(--w) * .02);
+  font-size: calc(var(--w) * .034); line-height: 1.2; color: #f8ecd0; letter-spacing: .25em; padding-left: .25em;
+  text-shadow: 0 2px 0 #1a0c04, 0 0 6px rgba(0, 0, 0, .85);
+}
+.f79-name span::before, .f79-name span::after { content: ''; width: calc(var(--w) * .09); height: max(1px, calc(var(--w) * .003)); }
+.f79-name span::before { background: linear-gradient(90deg, rgba(240, 200, 96, 0), #f0c860); }
+.f79-name span::after { background: linear-gradient(90deg, #f0c860, rgba(240, 200, 96, 0)); }
+@keyframes f79fade { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
+
+/* 金色光點往上飄 */
+.f79-m {
+  position: absolute; width: max(2px, calc(var(--w) * .006)); height: max(2px, calc(var(--w) * .006));
+  background: #ffe08a; box-shadow: 0 0 4px #ffc040; opacity: 0;
+  animation: f79mote 1.6s ease-out forwards;
+}
+@keyframes f79mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+/* v82：對手倒下時說的話，從頭上冒出來，「擊敗」跳出來時往上浮到字的上面（Fin79.say）
+   樣子跟戰鬥畫面裡頭目的台詞泡泡一樣；排在 .f79-box 上面 */
+.f79-say {
+  position: fixed; z-index: 2; pointer-events: none;
+  transform: translate(-50%, -100%); width: max-content;
+  background: #ffe4dc; color: #4a1010; border: 2px solid #6a1a1a; border-radius: 7px; padding: 1px 7px 2px;
+  line-height: 1.3; font-weight: bold; text-align: center; white-space: normal;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 12px rgba(0, 0, 0, .5);
+  transition: opacity .3s ease-in;
+  animation: f79sayPop .18s ease-out, f79sayUp .55s cubic-bezier(.2, .8, .3, 1) var(--wait, 0s) both;
+}
+.f79-say::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #6a1a1a; border-bottom: 0; }
+.f79-say.mood { padding: 0 6px 1px; border-radius: 10px; }
+.f79-say.out { opacity: 0; }
+.f79-say.out-q { opacity: 0; transition-duration: .18s; }
+@keyframes f79sayPop {
+  from { transform: translate(-50%, -75%) scale(.6); opacity: 0; }
+  to { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+}
+@keyframes f79sayUp { from { margin-top: var(--dy, 0px); } to { margin-top: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .f79-say { animation-duration: .01s; }
+}
+
+/* 整個畫框跟著震 */
+#stage-wrap.shk79 { animation: f79shk .55s cubic-bezier(.36, .07, .19, .97); }
+@keyframes f79shk {
+  0% { transform: translate(0, 0); }
+  8% { transform: translate(-7px, 4px); }
+  18% { transform: translate(6px, -5px); }
+  28% { transform: translate(-5px, -3px); }
+  40% { transform: translate(4px, 3px); }
+  54% { transform: translate(-3px, 2px); }
+  70% { transform: translate(2px, -1px); }
+  85% { transform: translate(-1px, 1px); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage-wrap.shk79 { animation: none; }
+}
+
+/* v79b：比武對手的抗性小方塊（js/v79res.js）：跟頭目卡同一套，選人畫面是淺底，框線換深一點的顏色 */
+.arena-pick .ar-res { margin: 1px 0 3px; color: inherit; }
+.arena-pick .ar-res .rs56-g.dn em { color: #3f6a8e; }
+.arena-pick .ar-res .rs56-g.up em { color: #b0501a; }
+.arena-pick .ar-foe .el56:not(.st65c) { vertical-align: 1px; }
+.arena-pick .el56.st65-psn.part { color: #3f7a1a; border-color: #3f7a1a; }
+.arena-pick .el56.st65-stun.part { color: #9a6a08; border-color: #9a6a08; }
+.arena-pick .el56.st65-wk.part { color: #6a4aa8; border-color: #6a4aa8; }
+.ex-enemy .ex-add .rs56-g.st79 { margin-left: 0; gap: 1px; flex: none; }
+.ex-enemy .ex-add .rs56-g.st79 .el56 { margin-left: 0; }
+/* 比武同伴多了屬性和抗性方塊：名字不縮，讓血條變短 */
+.ex-enemy .ex-add:has(.st79) b { flex: none; }
+.ex-enemy .ex-add:has(.st79) .bar { min-width: 18px; }

@@ -83,8 +83,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const i = h.indexOf(mk);
     return i >= 0 ? h.slice(0, i) + x + h.slice(i) : h + x;
   };
-  const act0 = UI.act;
-  UI.act = function (a) {
+  UI.onAct('orbUse39', function (a, _ds, _el, next) {
     if (a === 'orbUse39') {
       const r = Orb39.use();
       UI.toast(r.msg, r.ok ? 'good' : '');
@@ -92,6 +91,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       if (UI.renderTop) UI.renderTop();
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v39orb.js');
 });

@@ -141,7 +141,8 @@ const KILL72 = {
     if (b.hp > b.hpMax * th) return;
     k.n++;
     k.cur = { left: t.rounds, held: 0, armed: false };
-    k.imm0 = b.stunImm || 0; b.stunImm = 9999;
+    // 剛被定住、還沒停手（stunImm 是 Infinity 佔位）時，那次定身會被殺招吃掉，結束後不該留下定身冷卻
+    k.imm0 = Number.isFinite(b.stunImm) ? b.stunImm : 0; b.stunImm = 9999;
     b.charging = false; b.stun = false; b.sk42plan = null;
     const rc = KILL72.rec(b.id); if (rc) rc.k72 = 1;
     Explore.shake = Math.max(Explore.shake || 0, 0.5);
@@ -252,7 +253,9 @@ Object.assign(KILL72.T, {
     },
     release(b, r) {
       const up = KILL72.alive(r);
-      const pick = up.sort(() => Math.random() - 0.5).slice(0, 2);
+      const pick = up.slice();
+      for (let i = pick.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pick[i], pick[j]] = [pick[j], pick[i]]; }   // 公平洗牌
+      pick.length = Math.min(2, pick.length);
       for (const t of pick) b.charm[t] = true;
       if (pick.length) KILL72.log(`【殺招】「${this.name}」！${pick.map(t => State.name(t)).join('、')}被魅惑了！`, 'boss');
       if (r.pool > 0) KILL72.strike(b, { name: this.name, aoe: false, mul: 2.0 });
@@ -386,11 +389,11 @@ Object.assign(KILL72.T, {
         c.left--; c.held++;
         if (t.tick) t.tick(b, r, c, K.strong(b));
         K.log(c.left ? `${b.name}還在蓄勢，再 ${c.left} 次就要使出「${t.name}」！` : `${b.name}的「${t.name}」蓄滿了，下一次出手就會打出來！`, 'boss');
-        if (!c.left) { b.charging = true; b.weak = undefined; return false; }   // 蓄滿的這一次停手，和平常的蓄力一樣
+        if (!c.left) { b.charging = true; b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b); return false; }   // 蓄滿的這一次停手，和平常的蓄力一樣
         // 還在蓄勢：照常出手（一般攻擊，不會另外蓄力）
         b.hit56 = [];
         const n = b.mech === 'double' ? 2 : 1;
-        for (let i = 0; i < n && r.pool > 0; i++) Explore.enemyHit(false, n > 1 ? 0.7 : 1, i);
+        for (let i = 0; i < n && r.pool > 0 && b.hp > 0; i++) Explore.enemyHit(false, n > 1 ? 0.7 : 1, i);
         b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b);
         return false;
       }

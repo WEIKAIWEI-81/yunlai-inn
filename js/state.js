@@ -231,7 +231,7 @@ const State = {
   },
   saveFail() {
     State.saveErr = (State.saveErr || 0) + 1;
-    if (State.saveErr === 1 && typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以到「設定」匯出存檔，先留一份備份。', 'bad');
+    if (State.saveErr === 1 && typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
   },
   // 開寶箱、吃丹藥之後補存一次。只在讀檔後能原樣接回去的時候存：準備階段，或晚上沒有外出的時候；不另留回溯點
   saveNow() {
@@ -262,7 +262,7 @@ const State = {
       return null;
     }
   },
-  // 把 own 這幾個 key 整組換成 keys（匯入存檔、換成雲端存檔用）。寫到一半空間不夠，就整組還原成原本的，回傳 false
+  // 把 own 這幾個 key 整組換成 keys（換成雲端存檔用）。寫到一半空間不夠，就整組還原成原本的，回傳 false
   swapStore(keys, own) {
     const old = {};
     for (const k of own) { try { old[k] = localStorage.getItem(k); } catch (e) { old[k] = null; } }

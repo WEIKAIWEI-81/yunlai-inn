@@ -96,7 +96,7 @@ const MSK42 = {
     let landed = false, out;
     try {
       ids.forEach((id, j) => {
-        if (!(r.pool > 0) || r.over) return;
+        if (!(r.pool > 0) || r.over || (x && !(x.hp > 0))) return;   // 出招的妖物被反擊打倒，後面的人就不再挨打
         sk.target = id; sk.j = j;
         const o = call(j);
         if (o !== false) { landed = true; out = o; }

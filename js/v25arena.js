@@ -2,8 +2,8 @@
 //  v25：多人比武踢館
 //  ・對手 1～3 人（隨月份、周目增加），我方要派出一樣多的人（少掌櫃不一定要上場）
 //  ・主將沿用原本的招式特性；同伴各有各的本事（ARENA_FX），每一場都得換人、換兵器飾品、換戰法
-//  ・主將認輸就算贏——同伴不必全打倒；「猛攻」直取主將，其他戰法先打同伴（血最少的先打）
-//  ・二周目起，四月的醉仙翁會帶著師姪「厲寒衣」上門（新的比武勁敵，不加入；接得住她的刀，就留下刀穗）
+//  ・對面全部打倒才算贏（v78ko.js；以前是主將認輸就算贏）；「猛攻」先打主將，其他戰法先打同伴（血最少的先打）
+//  ・二周目起，四月的醉武公會帶著師姪「厲寒衣」上門（新的比武勁敵，不加入；接得住她的刀，就留下刀穗）
 //  （載入順序：… v25saga → v25arena → v25balance …；包裝 arena.js 的 Arena 與 explore.js 的幾個函式）
 // ============================================================
 
@@ -89,8 +89,8 @@ const ARENA_TEAMS = {
       enter: '噬氣使：「你們的真氣……聞起來很香。」', down: '噬氣使捂著胸口退了下去：「……撐著了。」' },
   ],
 };
-// 二周目起四月的對手多一個人：醉仙翁帶來的小酒童改成正式登場的厲寒衣（見上）。三周目起四月再多一位酒童
-ARENA_TEAMS[4].push({ key: 'jiutong', min: 3, name: '小葫蘆', title: '醉仙翁的酒童', dL: -8, hp: 1.3, atk: 0.4, def: 0.8, spd: 1, afx: { heal: 0.12 },
+// 二周目起四月的對手多一個人：醉武公帶來的小酒童改成正式登場的厲寒衣（見上）。三周目起四月再多一位酒童
+ARENA_TEAMS[4].push({ key: 'jiutong', min: 3, name: '小葫蘆', title: '醉武公的酒童', dL: -8, hp: 1.3, atk: 0.4, def: 0.8, spd: 1, afx: { heal: 0.12 },
   tip: '抱著酒葫蘆躲在後頭的孩子。隔一陣子就替大人斟一口酒，喝了傷就好一截。',
   enter: '小葫蘆：「師父，酒、酒在這裡！」', down: '小葫蘆抱著葫蘆跑開了：「我不玩了啦！」' });
 
@@ -103,11 +103,11 @@ if (typeof TRINKETS !== 'undefined') {
 
 const ARENA_RIVAL = {
   intro: [
-    ['narr', '醉仙翁的身後還站著一個人。那個人穿著白衣、帶著一把長刀，刀柄上繫著一截褪了色的青穗。'],
-    [{ name: '醉仙翁', look: null }, '嗝……這是老夫的師姪，叫厲寒衣。她是從北地來的，話很少，刀很快。'],
+    ['narr', '醉武公的身後還站著一個人。那個人穿著白衣、帶著一把長刀，刀柄上繫著一截褪了色的青穗。'],
+    [{ name: '醉武公', look: null }, '嗝……這是老夫的師姪，叫厲寒衣。她是從北地來的，話很少，刀很快。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父臨終前跟我說，如果找到接得住我三刀的人，就把刀穗交給他。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年。……可是沒有人接得住第一刀。'],
-    [{ name: '醉仙翁', look: null }, '嗝……老夫跟她說這裡有人接得住，她就一路跟來了。你們可別讓老夫丟臉。'],
+    [{ name: '醉武公', look: null }, '嗝……老夫跟她說這裡有人接得住，她就一路跟來了。你們可別讓老夫丟臉。'],
     ['player', '那今天，就請姑娘出刀。'],
   ],
   win: [
@@ -179,6 +179,16 @@ const ARENA_RIVAL = {
     mates() { return State.joined().filter(id => id !== 'player' && State.available(id)); },
     pool() { return ['player', ...Arena.mates()].sort((a, b) => Arena.score(b) - Arena.score(a)); },
     suggest(n) { return Arena.pool().slice(0, n == null ? 2 : n); },
+    // 技能：方牌＋名字，兩欄排齊；還沒學會的淡掉，滑鼠停上去（手機點一下）看說明
+    skRow(id) {
+      const K = typeof SKI47 !== 'undefined' ? SKI47 : null;
+      return `<div class="ar-sk">${(Skills.list(id) || []).map(s => {
+        const ok = Skills.ok(id, s);
+        const tip = K && K.tip ? K.tip(s, id, ok ? '' : '・還沒學會') : s.name + (ok ? '' : '（還沒學會）');
+        const im = K ? K.img(s, id, 18).replace(/ title="[^"]*"/, '') : '';
+        return `<span class="ar-ski${ok ? '' : ' lock'}" title="${U.esc(tip)}">${im || '<i class="ar-skx"></i>'}<span>${U.esc(s.name)}</span></span>`;
+      }).join('')}</div>`;
+    },
 
     // ---------- 賽前 ----------
     pick(m, onDone) {
@@ -201,13 +211,16 @@ const ARENA_RIVAL = {
       const cards = Arena.pool().map(id => {
         const on = sel.includes(id), w = typeof Martial !== 'undefined' && Martial.gearOf ? Martial.gearOf(id) : null, ac = typeof Martial !== 'undefined' && Martial.accOf ? Martial.accOf(id) : null;
         const pin = typeof Gear !== 'undefined' && Gear.order ? Gear.order(id) : null;
+        const sch = SCHOOL_NAME[Skills.school(id)] || '';
+        // 卡片三段：頭像＋名字／技能方牌兩欄對齊／裝備和按鈕
         return `<div class="chef-card ar-card ${on ? 'on' : ''}">
           <button class="ar-main" data-act="arena" data-op="pick" data-id="${id}">
             <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
-            <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${on ? ' <span class="chip g">出戰</span>' : ''}
-            <div class="sub">${SCHOOL_NAME[Skills.school(id)] || ''}・${Skills.short(id)}</div>
-            <div class="sub">⚔ ${w ? U.esc(w.name) : '空手'}　◈ ${ac ? U.esc(ac.name) : '無'}${pin === 'first' ? ' <b class="g">先手</b>' : pin === 'last' ? ' <b>後手</b>' : ''}</div></div></button>
-          <span class="ar-tools"><button class="btn sm" data-act="arena" data-op="gear" data-id="${id}">裝備</button>${id === 'player' ? '<button class="btn sm" data-act="arena" data-op="psk">配招</button>' : ''}</span></div>`;
+            <div class="ar-hd"><div class="ar-nm"><b>${U.esc(State.name(id))}</b>${on ? '<span class="chip g">出戰</span>' : ''}</div>
+              <div class="ar-sub"><span class="lv">Lv ${State.lv(id)}</span>${sch ? `<span>${sch}</span>` : ''}${pin === 'first' ? '<b class="g">先手</b>' : pin === 'last' ? '<b>後手</b>' : ''}</div></div>
+            ${Arena.skRow(id)}</button>
+          <div class="ar-foot"><div class="ar-eq"><span><i>⚔</i>${w ? U.esc(w.name) : '空手'}</span><span><i>◈</i>${ac ? U.esc(ac.name) : '無'}</span></div>
+            <span class="ar-tools"><button class="btn sm" data-act="arena" data-op="gear" data-id="${id}">裝備</button>${id === 'player' ? '<button class="btn sm" data-act="arena" data-op="psk">配招</button>' : ''}</span></div></div>`;
       }).join('');
       const avg = sel.length ? sel.reduce((s, id) => s + State.lv(id), 0) / sel.length : 0;
       const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
@@ -222,7 +235,7 @@ const ARENA_RIVAL = {
       UI.modal(`<div class="duel arena-pick">
         <h2>⚔ 戰鬥系踢館 — 比武（${n} 對 ${n}）</h2>
         <div class="ar-foes">${foes}</div>
-        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>主將認輸就算贏</b>；「猛攻」直取主將，其他戰法先收拾同伴。主將身邊每多一人，受到的傷害少 ${Math.round(ARENA_COVER * 100)}%；群攻打在同伴身上只剩 ${Math.round(ARENA_AOE_ADD * 10)} 成。藥品最多用 ${BOSS_POTIONS} 次。</p>
+        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>對面全部打倒才算贏</b>；「猛攻」先打主將，其他戰法先收拾同伴。主將身邊每多一人，受到的傷害少 ${Math.round(ARENA_COVER * 100)}%；群攻打在同伴身上只剩 ${Math.round(ARENA_AOE_ADD * 10)} 成。藥品最多用 ${BOSS_POTIONS} 次。</p>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="chef-list ar-list">${cards}</div>
       </div>`, [{ text: ok ? `⚔ 開打（${sel.map(id => State.name(id)).join('、')}）` : `還要再選 ${need - sel.length} 人`, cls: 'primary', disabled: !ok, keep: true, fn: () => Arena.fight() }], { noClose: true, wide: true });

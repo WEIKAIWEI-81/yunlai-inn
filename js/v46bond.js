@@ -66,26 +66,20 @@ const Bond46 = {
   if (typeof Cycle === 'undefined') return;
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'bonds'); if (it) it.desc = '上一輪加入過的夥伴，重新加入時好感 +15；接受過心意事件的夥伴好感從 90 開始，做完的專屬支線不用再解；打倒過頭目的傳說祕境免名聲門檻，地圖一定找得到'; }
   // ---------- 通關時記下來 ----------
-  const rec0 = Cycle.recordClear;
-  Cycle.recordClear = function () {
+  Cycle.onRecord(function (r) {
     const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
     let h = [], q = [], hq = [];
     try { h = uni(Object.keys(G.heart46 || {}), Bond46.nowHeart(G)); q = uni(Object.keys(G.mq46 || {}), Bond46.nowQuest()); hq = uni(Object.keys(G.hq46 || {}), Bond46.nowHeartQuest(G)); } catch (e) { }
-    const r = rec0.apply(this, arguments);
-    if (r && r.carry) { r.carry.heart46 = h; r.carry.mq46 = q; r.carry.hq46 = hq; try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-    return r;
-  };
+    r.carry.heart46 = h; r.carry.mq46 = q; r.carry.hq46 = hq;
+  }, 'v46bond.js');
   // ---------- 新的一輪 ----------
-  const ap0 = Cycle.apply;
-  Cycle.apply = function (g, rec) {
-    const out = ap0.apply(this, arguments), C = (rec && rec.carry) || {};
+  Cycle.onApply(function (g, rec) { const C = (rec && rec.carry) || {};
     if (g) {
       const obj = (a) => Object.fromEntries((a || []).map(id => [id, true]));
       g.heart46 = obj(C.heart46); g.mq46 = obj(C.mq46); g.hq46 = obj(C.hq46); g.b46 = {};
       Bond46.syncQuests(g); Bond46.sync(g);
     }
-    return out;
-  };
+  }, 'v46bond.js');
 })();
 
 (function () {

@@ -342,8 +342,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   const E = Explore;
   const back = () => E.openMates(E.sel.area);
   const pick = () => UI.modal(Bag39.pickHTML(), [{ text: '確定', cls: 'primary', fn: back }], { wide: true, cls: 'd39-modal b39-pick', noClose: true });
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['bag39', 'bag39on', 'dish39pick', 'dish39filt', 'dish39set'], function (a, ds, _el, next) {
     ds = ds || {};
     if (a === 'bag39') { Bag39.open(ds.k); return; }
     if (a === 'bag39on') { Bag39.openOn(); return; }
@@ -356,6 +355,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       else { if (E.sel) E.sel.dish39 = null; Bag39.peek = id; }
       pick(); return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v39bag.js');
 });

@@ -175,8 +175,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   }
 
   // ---------- 按鈕 ----------
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(/^(?:v39(?:dv|fresh|seed|seedAll|plant|it)$|dv[A-Z])/, function (a, ds, el, next) {
     ds = ds || {};
     if (a === 'v39dv') { V39UI.dvPop = V39UI.dvPop === ds.p ? null : ds.p; return Delve.modal(); }
     if (/^dv[A-Z]/.test(a)) V39UI.dvPop = null;
@@ -185,6 +184,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (a === 'v39seedAll') { V39UI.seedAll = !V39UI.seedAll; return seedModal(V39UI.seedI); }
     if (a === 'v39plant') return plant(ds.crop);
     if (a === 'v39it') { V39UI.sel = isSel(ds.k, ds.id) ? null : { k: ds.k, id: ds.id }; return UI.renderTabBody(); }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v39ui.js');
 });

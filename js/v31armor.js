@@ -119,15 +119,10 @@ const Armor = {
   State.newGame = function () { const g = ng0.apply(this, arguments); if (g) { g.armors = g.armors || []; g._arm31 = true; } return g; };
   // 繼承：珍品以上
   if (typeof Cycle !== 'undefined') {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
-      if (r && r.carry) { r.carry.armors = (G.armors || []).filter(t => ARMORS[t] && ARMORS[t].tier >= INHERIT_TIER); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { } }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g, rec) {
-      const out = ap0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
+      if (r && r.carry) { r.carry.armors = (G.armors || []).filter(t => ARMORS[t] && ARMORS[t].tier >= INHERIT_TIER); }
+    }, 'v31armor.js');
+    Cycle.onApply(function (g, rec) {
       if (g) {
         const c = (rec && rec.carry) || {};
         // 舊的通關紀錄：防具還混在飾品裡
@@ -136,8 +131,7 @@ const Armor = {
         g.trinkets = (g.trinkets || []).filter(t => !ARMOR_MOVED.includes(t));
         g._arm31 = true;
       }
-      return out;
-    };
+    }, 'v31armor.js');
   }
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it && !/防具/.test(it.desc)) it.desc = it.desc.replace('飾品', '飾品、防具'); }
 })();
@@ -170,8 +164,7 @@ if (typeof Gear !== 'undefined') {
 
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['armSet', 'armOff', 'buyArmor'], function (a, ds, _el, next) {
     if (a === 'armSet' || a === 'armOff') {
       if (a === 'armSet') { if (!Armor.equip(ds.id, ds.t)) UI.toast('這件防具沒有空的了', 'bad'); else UI.toast(`${State.name(ds.id)}穿上了「${ARMORS[ds.t].name}」`, 'good'); }
       else Armor.unequip(ds.id);
@@ -184,8 +177,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v31armor.js');
   if (UI.tabMarket) {
     const tm0 = UI.tabMarket;
     UI.tabMarket = function () {

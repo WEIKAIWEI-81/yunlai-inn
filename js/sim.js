@@ -855,6 +855,8 @@ const Sim = {
   findWork(w) {
     if (w.job === 'cook') {
       if (this.lift && this.lift.plates >= LIFT_CAP && this.goLift(w, null)) return true;   // v21：吊籃裝滿空盤，先拉下來
+      // 沒有跑堂時，出菜台快滿了就先端菜：不然下一道做好放不上去，廚子會站著等空位（hold），客人也等不到菜
+      if (!this.waiters.length && this.pass.filter(Boolean).length >= this.pass.length - 1 && this.tryDeliver(w)) return true;
       if (this.kq.length) { this.startCooking(w); return true; }
       if (this.lift && this.lift.plates > 0 && this.goLift(w, null)) return true;
       if (!this.waiters.length && this.tryDeliver(w)) return true;
@@ -1048,7 +1050,7 @@ const Sim = {
     return {
       G,
       rep(n) { self.stats.repDelta += n; },
-      money(n) { G.money += n; self.stats.eventMoney += n; },
+      money(n) { const d = Math.max(-G.money, n); G.money += d; self.stats.eventMoney += d; },   // 錢不會扣到負的（v52events 也一樣）
       allSat(n) { self.parties.forEach(p => { if (p.table) p.penalty -= n; }); },
       bestFloor(attr) { return self.workers.reduce((m, w) => Math.max(m, w.attr[attr]), 0); },
       bestFloorWorker(attr) { let b = null; self.workers.forEach(w => { if (!b || w.attr[attr] > b.attr[attr]) b = w; }); return b ? b.name : '夥計'; },

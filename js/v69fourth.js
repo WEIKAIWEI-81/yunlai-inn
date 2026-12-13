@@ -437,12 +437,25 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   if (mi0) E.mitigate = function (dmg, b) {
     let v = mi0.apply(this, arguments);
     const p = b && b.pup69;
+    if (p) { p.last = 0; p.lastNote = null; }
     if (p && p.hp > 0 && v > 0) {
       const cut = Math.min(p.hp, v * 0.7);   // 傀儡擋得住大半，剩下的照樣打到人
-      p.hp -= cut; v -= cut;
-      if (p.hp <= 0.5) { p.hp = 0; (SK69.notes = SK69.notes || []).push(`${State.name(p.by)}的木甲傀儡被打散了。`); }
+      p.hp -= cut; v -= cut; p.last = cut;
+      if (p.hp <= 0.5) { p.hp = 0; p.lastNote = `${State.name(p.by)}的木甲傀儡被打散了。`; (SK69.notes = SK69.notes || []).push(p.lastNote); }
     }
     return v;
+  };
+  // 這一下被閃開了：傷害是先算好才挑人、判定閃避的，傀儡剛才替這一下擋掉的要還回去
+  const dg0 = E.dodged;
+  if (dg0) E.dodged = function () {
+    const out = dg0.apply(this, arguments);
+    const b = E.run && E.run.battle, p = b && b.pup69;
+    if (out && p && p.last > 0) {
+      p.hp += p.last;
+      if (p.lastNote && SK69.notes) { const i = SK69.notes.lastIndexOf(p.lastNote); if (i >= 0) SK69.notes.splice(i, 1); }
+    }
+    if (p) { p.last = 0; p.lastNote = null; }
+    return out;
   };
 
   // 開打：獸夾、開場白、木甲傀儡、趁熱打鐵（startBattle 排出手順序之前會呼叫 passiveAuras）

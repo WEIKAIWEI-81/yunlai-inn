@@ -162,9 +162,8 @@ const Cycle = {
           bestiary: JSON.parse(JSON.stringify(G.bestiary || {})),
         },
       };
-      localStorage.setItem(CLEAR_KEY, JSON.stringify(rec));
-      return rec;
-    } catch (e) { return null; }
+      return rec;   // 寫入在下面的 Cycle.recordClear 登記表最後做一次（Cycle.writeClear）
+    } catch (e) { console.error('通關紀錄整理失敗：', e); return null; }
   },
   // ---------- 開始二周目：全部自動繼承 ----------
   apply(g, rec) {
@@ -303,6 +302,53 @@ const Cycle = {
 };
 
 // ============================================================
+//  通關紀錄、下一輪繼承的登記表
+//  各功能要把東西帶到下一輪，用這幾個登記，不要再把 recordClear／apply 包一層：
+//    Cycle.onRecord(fn)       寫通關紀錄時補上自己的欄位。fn(rec, EV, trueEnd)，rec.carry 一定有。
+//    Cycle.onApply(fn)        新的一輪開始時放回去。fn(g, rec)。
+//    Cycle.onRecordArgs(fn)   寫紀錄之前改參數。fn(args)，args = [EV, trueEnd]，直接改陣列。
+//    Cycle.onApplyRec(fn)     開始新的一輪之前先處理通關紀錄（例如篩掉不繼承的東西）。fn(rec) 回傳新的 rec。
+//  onRecord、onApply 照登記順序跑；onRecordArgs、onApplyRec 越晚登記越先跑。
+//  每一項自己包 try/catch，一項出錯只跳過那一項。通關紀錄最後只寫一次（Cycle.writeClear）。
+// ============================================================
+Cycle.recordSteps = []; Cycle.applySteps = []; Cycle.recordArgSteps = []; Cycle.applyRecSteps = [];
+(function () {
+  const src = () => { try { const m = String(new Error().stack).split('\n').slice(3, 4).join('').match(/js\/([\w.-]+\.js):(\d+)/); return m ? m[1] + ':' + m[2] : '?'; } catch (e) { return '?'; } };
+  Cycle.onRecord = (fn, s) => Cycle.recordSteps.push({ fn, src: s || src() });
+  Cycle.onApply = (fn, s) => Cycle.applySteps.push({ fn, src: s || src() });
+  Cycle.onRecordArgs = (fn, s) => Cycle.recordArgSteps.push({ fn, src: s || src() });
+  Cycle.onApplyRec = (fn, s) => Cycle.applyRecSteps.push({ fn, src: s || src() });
+  const run = (list, label, call) => { for (const s of list) { try { call(s.fn); } catch (e) { console.error(`${label}（${s.src}）出錯：`, e); } } };
+  // 寫不進去時先刪最舊的後悔藥回溯點再試（年底本來就要清掉）
+  Cycle.writeClear = function (rec) {
+    let s; try { s = JSON.stringify(rec); } catch (e) { console.error(e); return false; }
+    for (let k = 0; k < 60; k++) {
+      try { localStorage.setItem(CLEAR_KEY, s); return true; }
+      catch (e) { if (!(typeof Regret !== 'undefined' && Regret.trim && Regret.trim())) break; }
+    }
+    console.error('通關紀錄寫不進去：瀏覽器的儲存空間不夠');
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('通關紀錄存不進去，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
+    return false;
+  };
+  const recBase = Cycle.recordClear, apBase = Cycle.apply;
+  Cycle.recordClear = function (EV, trueEnd) {
+    const args = [EV, trueEnd];
+    run(Cycle.recordArgSteps.slice().reverse(), '通關紀錄參數', (fn) => fn(args));
+    const r = recBase.apply(this, args);
+    if (!r || !r.carry) return r;
+    run(Cycle.recordSteps, '通關紀錄', (fn) => fn(r, args[0], args[1]));
+    Cycle.writeClear(r);
+    return r;
+  };
+  Cycle.apply = function (g, rec) {
+    run(Cycle.applyRecSteps.slice().reverse(), '繼承紀錄', (fn) => { rec = fn(rec); });
+    const out = apBase.call(this, g, rec);
+    run(Cycle.applySteps, '繼承', (fn) => fn(g, rec));
+    return out;
+  };
+})();
+
+// ============================================================
 //  收集冊：二周目 120 天內可以全部完成
 // ============================================================
 const BOSS_IDS = ['lavagolem', 'zombieking', 'blackfox', 'colossus', 'swordsoul', 'skywolf', 'halberdsoul', 'xiadragon', 'yandemon'];
@@ -373,7 +419,7 @@ const Regret = {
     }
     return false;
   },
-  PROBE: 'inn_probe',   // 試寫用的暫存（不用 yunlai_ 開頭：不會被匯出或上傳）
+  PROBE: 'inn_probe',   // 試寫用的暫存（不用 yunlai_ 開頭：不會被上傳）
   need() { let n = 0; try { n = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { } return Math.max(120000, n * 2 + 60000); },
   // 還有沒有空位：試寫一塊比主存檔大一倍的暫存，寫得進去才算夠
   room() {

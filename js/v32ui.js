@@ -165,36 +165,30 @@ const SigT = {
     return out;
   };
   if (typeof Cycle !== 'undefined') {
-    const rec0 = Cycle.recordClear;
-    Cycle.recordClear = function () {
-      const r = rec0.apply(this, arguments);
+    Cycle.onRecord(function (r) {
       if (r && r.carry) {
         r.carry.sig = Object.keys(SIGNATURE).filter(id => SigT.owned(id));
         if (r.carry.trinkets) r.carry.trinkets = r.carry.trinkets.filter(t => !/^sig_/.test(t));
-        try { localStorage.setItem(CLEAR_KEY, JSON.stringify(r)); } catch (e) { }
       }
-      return r;
-    };
-    const ap0 = Cycle.apply;
-    Cycle.apply = function (g) { const out = ap0.apply(this, arguments); SigT.fix(g); return out; };
+    }, 'v32ui.js');
+    Cycle.onApply(function (g, rec) { SigT.fix(g); }, 'v32ui.js');
   }
 })();
 
 // ---------- 介面掛鉤 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  const act0 = UI.act;
-  UI.act = function (a, ds, el) {
+  UI.onAct(['gear32', 'sk32', 'skUp'], function (a, ds, el, next) {
     if (a === 'gear32') { Gear.modal(ds.id, ds.tab); return; }
     if (a === 'sk32') { Card32.skillModal(ds.id, +ds.i); return; }
     if (a === 'skUp' && el && el.closest && el.closest('.c32-skm')) {
       const s = Skills.list(ds.id).findIndex(x => x.name === ds.name);
-      const out = act0.apply(this, arguments);
-      if (s >= 0 && !(ds.id === 'player' && UI.playerSkills && document.querySelector('.modal .pskills'))) Card32.skillModal(ds.id, s);
+      const out = next();
+      if (s >= 0 && !(ds.id === 'player' && UI.playerSkills && document.querySelector('.psk44-modal'))) Card32.skillModal(ds.id, s);
       return out;
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v32ui.js');
   // 劇情頁：拿掉說明、評價表；專屬支線與共同支線併進「支線」
   if (UI.tabStory) {
     const ts0 = UI.tabStory;

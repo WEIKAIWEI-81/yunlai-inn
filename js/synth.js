@@ -439,7 +439,7 @@ const Synth = {
     // 這首曲子自己的殘響線：跟著淡入淡出（Synth.mverb 在音量之後，靜音時回音也一起靜音）
     const rv = Synth.mverb || Synth.verb;
     g._wet = C.createGain(); g._wet.gain.setValueAtTime(0.0001, t); g._wet.gain.linearRampToValueAtTime(song.T.gain || 1, t + 0.8); g._wet.connect(rv);
-    if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(rv); }   // 這首多加的殘響（坑道、墓室、深海）
+    if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(rv); g._w = w; }   // 這首多加的殘響（坑道、墓室、深海）
     const restart = typeof BGM_RESTART !== 'undefined' && BGM_RESTART.includes(key);
     Synth.track = { key, song, g, step: restart ? 0 : (Synth.pos[key] || 0) % song.steps.length, next: t + 0.12 };
     Synth.cur = key;
@@ -455,7 +455,7 @@ const Synth = {
   },
   fadeOut(g, t, k) {
     [g, g._wet].forEach(x => { if (x) x.gain.setTargetAtTime(0.0001, t, k); });
-    setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); } catch (e) { } }, 1500);
+    setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); if (g._w) g._w.disconnect(); } catch (e) { } }, 1500);
   },
   tick() {
     const tr = Synth.track; if (!tr || !Synth.ctx) return;
@@ -556,8 +556,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     else if (a === 'buy' || a === 'sell' || a === 'sellCurio' || a === 'upgrade') Synth.sfx('coin');
     else Synth.sfx('tick');
   };
-  const a0 = UI.act;
-  UI.act = function (a) { clickSfx(a); return a0.apply(this, arguments); };
+  UI.onAct(null, function (a, _ds, _el, next) { clickSfx(a); return next(); }, 'synth.js');
   // 外層的掛鉤先處理掉、沒有傳到這一層的按鈕（配藥、寶珠、服丹、選單格……）也要有點擊聲：
   // 點擊一開始先歸零，按鈕處理完以後還沒響過就補響
   window.addEventListener('click', () => { Synth.actSounded = false; }, true);

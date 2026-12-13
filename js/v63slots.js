@@ -6,7 +6,7 @@
 //  ・讀取手動存檔：把那一份換到第一格接著玩，之後的自動存檔都存在第一格
 //    遊戲中讀檔會重新整理頁面再接著玩（不留下前一份進度的任何東西）
 //  ・每格顯示：存檔時間、第幾天與日期、夥計人數，還有掌櫃名字、周目、客棧、銀兩、名聲、遊戲時間
-//  ・手動存檔放在 yunlai_slotN_v1：跟著匯出／匯入、雲端存檔一起走（一個帳號五格）
+//  ・手動存檔放在 yunlai_slotN_v1：跟著雲端存檔一起走（一個帳號五格）
 //    後悔寶物的回溯點不放進手動存檔（太大，只留在這台裝置）；讀回同一場遊戲時，存檔那天以前的回溯點照樣能用
 //  ・真結局選「重新開始」只刪第一格，手動存檔不動
 //  （載入順序：放在最後）
@@ -166,7 +166,7 @@ const Slot63 = {
     const go = () => {
       const s = Slot63.pack(why);
       if (!s) { UI.toast('第一格沒有存檔可以複製', 'bad'); return; }
-      if (!Slot63.put(Slot63.key(n), s)) { UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，或到「設定」匯出備份。', 'bad'); return Slot63.after(); }
+      if (!Slot63.put(Slot63.key(n), s)) { UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，空出一些位置。', 'bad'); return Slot63.after(); }
       Slot63.after(`已存到第 ${n} 格`);
     };
     const old = Slot63.info(Slot63.read(n));
@@ -280,14 +280,6 @@ const Slot63 = {
     };
   }
 
-  // 設定視窗的「存檔」那段多一列
-  if (typeof Set43 !== 'undefined' && Set43.html) {
-    const h0 = Set43.html;
-    Set43.html = function () {
-      return h0.apply(this, arguments).replace('<div class="s43-row"><span>備份</span>', '<div class="s43-row"><span>存讀</span><span class="s43-seg"><button class="btn sm" data-act="sv63open">打開存檔（五格）</button></span></div><div class="s43-row"><span>備份</span>');
-    };
-  }
-
   // 雲端存檔選進度時：卡片上多寫有幾格手動存檔
   if (typeof Cloud54 !== 'undefined' && Cloud54.infoOf && Cloud54.card) {
     const i0 = Cloud54.infoOf;
@@ -303,18 +295,17 @@ const Slot63 = {
     };
   }
 
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['sv63open', 'sv63save', 'sv63load', 'sv63del'], function (a, ds, _el, next) {
     switch (a) {
       case 'sv63open': return Slot63.open();
       case 'sv63save': return Slot63.save(+ds.n);
       case 'sv63load': return Slot63.load(+ds.n);
       case 'sv63del': return Slot63.del(+ds.n);
     }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v63slots.js');
 
-  // 頂端列：「設定」左邊放一顆「存檔」
+  // 頂端列：「設定」左邊放一顆「存檔」；標題畫面不放（那裡已有「讀取存檔」）
   const mount = () => {
     if (typeof BGM === 'undefined' || !BGM.ui || !BGM.ui.w) return;
     const w = BGM.ui.w, set = w.querySelector('.set43-btn');
@@ -326,10 +317,15 @@ const Slot63 = {
     }
     if (set && b.nextSibling !== set) w.insertBefore(b, set);
     else if (!set && !b.parentNode) w.appendChild(b);
+    b.style.display = typeof Game !== 'undefined' && Game.phase === 'title' ? 'none' : '';
   };
   if (typeof UI !== 'undefined' && UI.renderTop) {
     const rt0 = UI.renderTop;
     UI.renderTop = function () { const out = rt0.apply(this, arguments); try { mount(); } catch (e) { } return out; };
+  }
+  if (typeof Game !== 'undefined' && Game.showTitle) {
+    const st0 = Game.showTitle;
+    Game.showTitle = function () { const out = st0.apply(this, arguments); try { mount(); } catch (e) { } return out; };
   }
 
   const boot = () => {

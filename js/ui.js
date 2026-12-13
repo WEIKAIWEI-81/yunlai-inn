@@ -180,9 +180,7 @@ const UI = {
       case 'buyWarp': if (Warp.buy()) { UI.toast(`買下了一張${WARP.name}（持有 ${Warp.n()}）`, 'good'); UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足！', 'bad'); break;
       case 'buyTool': UI.buyTool(ds.id); break;
       // 夥計
-      case 'setJob':
-        if (!State.setJob(ds.id, ds.job)) UI.toast(`「${JOBS[ds.job].name}」名額已滿`, 'bad');
-        UI.renderTabBody(); Game.refreshIdle(); break;
+      // setJob（排班）由 v25ops.js 的 UI.onAct 處理：名額滿了會擠掉最早排的人
       case 'setFloor': if (G.companions[ds.id]) G.companions[ds.id].floor = +ds.f === 2 ? 2 : 1; UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命
       case 'autoJobs': UI.autoJobs(); break;
       case 'equipJob': UI.equipModal(ds.job); break;
@@ -1178,4 +1176,37 @@ const UI = {
       <p>一年後叔父歸來，依這一年的經營迎來結局。看過的結局與成就都記在「結局畫廊」。</p>
     </div>`, [{ text: '知道了', cls: 'primary' }], { wide: true });
   },
+};
+
+// ---------- 按鈕動作登記表 ----------
+// 新功能要接 data-act 按鈕時，呼叫 UI.onAct(名稱, 處理函式)，不要再把 UI.act 包一層。
+//   名稱：一個字串、字串陣列、正規表示式，或 null（每個動作都經過，例如點擊音效）。
+//   處理函式收到 (a, ds, el, next)。不是自己要處理的情況就 return next()，交給比較早登記的那一個；
+//   要先做事再交下去、或交下去之後再補做事，都可以。next(新名稱, 新ds) 可以換成別的動作再往下傳。
+// 越晚登記的越先拿到；全部都不處理時才跑上面 UI 物件裡 act() 的 switch（UI.actBase）。
+// 除錯：UI.whoHandles('名稱') 列出會經過哪些登記（由外到內）。
+UI.actBase = UI.act;
+UI.acts = [];
+UI.onAct = function (names, fn, src) {
+  let test = null;
+  if (typeof names === 'string') test = (a) => a === names;
+  else if (Array.isArray(names)) { const set = new Set(names); test = (a) => set.has(a); }
+  else if (names instanceof RegExp) test = (a) => names.test(a);
+  if (!src) { try { const m = String(new Error().stack).split('\n').slice(2, 3).join('').match(/js\/([\w.-]+\.js):(\d+)/); if (m) src = m[1] + ':' + m[2]; } catch (e) { } }
+  UI.acts.push({ names, test, fn, src: src || '?' });
+};
+UI.act = function (a, ds, el) {
+  const list = UI.acts, self = this;
+  let i = list.length;
+  const next = function (a2, ds2, el2) {
+    if (arguments.length) { a = a2; if (ds2 !== undefined) ds = ds2; if (el2 !== undefined) el = el2; }
+    while (--i >= 0) { const h = list[i]; if (!h.test || h.test(a)) return h.fn.call(self, a, ds, el, next); }
+    return UI.actBase.call(self, a, ds, el);
+  };
+  return next();
+};
+UI.whoHandles = function (a) {
+  const out = UI.acts.filter(h => !h.test || h.test(a)).reverse().map(h => h.src + (h.test ? '' : '（每個動作）'));
+  out.push('ui.js UI.actBase');
+  return out;
 };

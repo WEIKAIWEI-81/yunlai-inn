@@ -236,15 +236,24 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     };
   };
   // 劇情對話裡的抉擇
-  wrapUI(UI, 'act', (a, ds) => {
-    if (a !== 'dlgChoice' || !UI.dlg || !UI.dlg.choices) return {};
-    const line = UI.dlg.lines[UI.dlg.i] || [], c = UI.dlg.choices[+ds.i];
-    const sp = line[0] ? UI.speaker(line[0]) : null;
-    return { choice: c ? c.text : null, q: line[1] || '', who: sp && sp.name ? sp.name : '' };
-  }, (pre, [a]) => {
-    const gx = (t, w) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(t, w) : t);
-    if (a === 'dlgChoice' && pre.choice) Journal.add('💭', `${pre.who ? pre.who + '：' : ''}「${Journal.short(gx(pre.q, 'narr'), 30)}」→ 你選擇「${Journal.clean(gx(pre.choice, 'player'))}」`);
-  });
+  UI.onAct('dlgChoice', function (a, ds, el, next) {
+    let pre = null;
+    try {
+      if (Journal.ok() && UI.dlg && UI.dlg.choices) {
+        const line = UI.dlg.lines[UI.dlg.i] || [], c = UI.dlg.choices[+ds.i];
+        const sp = line[0] ? UI.speaker(line[0]) : null;
+        pre = { choice: c ? c.text : null, q: line[1] || '', who: sp && sp.name ? sp.name : '' };
+      }
+    } catch (e) { pre = null; }
+    const res = next();
+    if (pre && pre.choice) {
+      try {
+        const gx = (t, w) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(t, w) : t);
+        Journal.add('💭', `${pre.who ? pre.who + '：' : ''}「${Journal.short(gx(pre.q, 'narr'), 30)}」→ 你選擇「${Journal.clean(gx(pre.choice, 'player'))}」`);
+      } catch (e) { }
+    }
+    return res;
+  }, 'chronicle.js');
   // 營業中的突發事件
   if (UI.showBusinessEvent) {
     const base = UI.showBusinessEvent;

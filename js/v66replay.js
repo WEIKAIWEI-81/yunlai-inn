@@ -382,9 +382,10 @@ const RP66 = {
       const pic = typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[m.id] ? `<img class="pt small" src="${portraitURL(LOOKS[m.id], 2)}" alt="">` : '';
       const gear = [['w', m.w, typeof WEAPONS !== 'undefined' ? WEAPONS : null, '兵器'], ['a', m.a, typeof ARMORS !== 'undefined' ? ARMORS : null, '防具'], ['t', m.t, typeof TRINKETS !== 'undefined' ? TRINKETS : null, '飾品']]
         .filter(([, k, T]) => k && T && T[k]).map(([p, k, T, label]) => gearIc(p + ':' + k, `${label}「${T[k].name}」`)).join('');
-      const sk = (m.sk || []).map(([n, lv]) => {
+      const sk = (m.sk || []).map(([n0, lv]) => {
+        const n = (typeof RENAME65 !== 'undefined' && RENAME65[m.id] && RENAME65[m.id][n0]) || n0;   // 舊紀錄裡改過名的招式
         const s = typeof SKI47 !== 'undefined' && SKI47.find ? SKI47.find(m.id, n) : null;
-        const u = (m.used || {})[n] || 0;
+        const u = (m.used || {})[n0] || (m.used || {})[n] || 0;
         const ic = s ? SKI47.img(s, m.id, 22) : '';
         return `<span class="rp66-sk ${u ? 'used' : ''}" title="${esc(n)}${lv > 1 ? `（Lv ${lv}）` : ''}${u ? `，這一場用了 ${u} 次` : '，這一場沒用到'}">${ic || `<em>${esc(n)}</em>`}${u ? `<i>×${u}</i>` : ''}</span>`;
       }).join('');

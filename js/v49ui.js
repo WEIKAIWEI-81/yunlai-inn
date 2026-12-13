@@ -167,14 +167,13 @@ const Brew49 = {
     return out.replace(/<span class="shop-buys">(?:\s*<button class="btn sm" data-act="brewMake" data-id="([^"]+)"[^>]*>[^<]*<\/button>)+\s*<\/span>/g,
       (m, id) => `<span class="shop-buys"><button class="btn sm" data-act="brew49" data-id="${id}">配藥</button></span>`);
   };
-  const act0 = UI.act;
-  UI.act = function (a, ds) {
+  UI.onAct(['brew49', 'brew49n', 'brew49go'], function (a, ds, _el, next) {
     ds = ds || {};
     if (a === 'brew49') { Brew49.open(ds.id, 1); return; }
     if (a === 'brew49n') { Brew49.step(ds.d); return; }
     if (a === 'brew49go') { Brew49.go(); return; }
-    return act0.apply(this, arguments);
-  };
+    return next();
+  }, 'v49ui.js');
 })();
 
 // ---------- 4. 熟練度練滿的菜：圖示外面一圈金框 ----------

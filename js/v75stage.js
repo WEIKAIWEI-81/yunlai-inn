@@ -89,7 +89,7 @@ if (typeof window !== 'undefined') { window.STAGE75 = STAGE75; window.Stage75 = 
       try {
         let k = 0;
         for (const w of this.perfs || []) for (const s of Skills.learned(w.id)) if (s.crowd75) k += s.crowd75 * Stage75.mul(w.id, s);
-        if (k > 0 && Array.isArray(this.arrivals) && this.sampleArrival) {
+        if (k > 0 && !this.bq && Array.isArray(this.arrivals) && this.sampleArrival) {   // 包場那天不接散客，不加人
           const n = Math.max(1, Math.round((this.expected || 0) * k));
           for (let i = 0; i < n; i++) this.arrivals.push({ t: this.sampleArrival(OPEN_MIN, CLOSE_MIN - 30) });
           this.arrivals.sort((a, b) => a.t - b.t);
