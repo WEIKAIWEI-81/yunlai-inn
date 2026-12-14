@@ -69,7 +69,7 @@ const Hearts = {
   },
 };
 
-// 第 95 點好感時，任務還沒完成：劍無歸可以先拜師；瑤光說心願還沒完成
+// 第 100 點好感時（v103 以前是 95），任務還沒完成：劍無歸可以先拜師；瑤光說心願還沒完成
 const HEART_WAIT = {
   yan: () => {
     const c = G.companions.yan, R = ROMANCE.yan;
@@ -98,10 +98,10 @@ const HEART_ASK = {
   },
 };
 
-// 第 95 點好感：任務沒完成就先擋下（UI.checkBond 一開頭會問這裡；回傳要播的對話，或 'skip'，或 null＝照常）
+// 第 100 點好感（v103 以前是 95）：任務沒完成就先擋下（UI.checkBond 一開頭會問這裡；回傳要播的對話，或 'skip'，或 null＝照常）
 Hearts.gate = function (id) {
   const c = G.companions[id];
-  if (!HEART_Q[id] || !c || c.bonds !== 3 || c.aff < 95 || Hearts.over(id) || Hearts.ready(id) || (G.partner && G.partner !== id)) return null;
+  if (!HEART_Q[id] || !c || c.bonds !== 3 || c.aff < 100 || Hearts.over(id) || Hearts.ready(id) || (G.partner && G.partner !== id)) return null;
   const H = Hearts.st(id);
   if (H.wait != null) return 'skip';
   H.wait = G.day;
@@ -172,7 +172,7 @@ QUESTS.push(
       { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；劍無歸要同行' },
       { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
-      { text: '劍無歸的好感達到 95', done: () => !!G.companions.yan && G.companions.yan.aff >= 95, hint: '聊天、送他愛吃的（醇、清）' },
+      { text: '劍無歸的好感達到 100', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
     ] },
   { id: 'h_yao', kind: 'side', name: HEART_Q.yaoguang.name, cast: ['yaoguang'], reward: '瑤光的心意', teaser: '',
     desc: '墜到凡間的星星，除夕一定要回到天上。除非她在人間點亮七盞星燈，再讓天上的姊姊們看見。',
@@ -183,7 +183,7 @@ QUESTS.push(
       { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次同行，點亮一盞' },
       { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), hint: '七盞星燈都亮了之後，瑤光要同行' },
       { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 205，比十二月的踢館還強）；輸了五天後會再來' },
-      { text: '瑤光的好感達到 95', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 95, hint: '聊天、送她愛吃的（甜、清）' },
+      { text: '瑤光的好感達到 100', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 100, hint: '聊天、送她愛吃的（甜、清）' },
     ] },
 );
 QUEST.h_yan = QUESTS[QUESTS.length - 2];

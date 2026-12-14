@@ -9,6 +9,7 @@
 //  ・副審在排菜畫面、比賽畫面、準備畫面的情報列都用頭像；比賽時評到自己那一項會點頭或皺眉（Duel.sideReact）
 //  ・每一類客人有好幾種樣子（GUEST_TYPES[k].looks，sim.js 的 makeGuestLook 照它挑）
 //    looks 每一項：w 權重；hair、cloth、acc、accent、skin 可以是陣列（隨機挑一個）；
+//    g 是男女（'m'／'f'），t 是住店時的稱呼（{s} 換成姓，沒寫就照 LODGER_TITLE），n 是名單、紀錄上的身分（沒寫就用類型名稱）；這三個是 v104 加的
 //    style 是「髮型組合」的陣列，例如 [['hat'], ['topknot', 'beard']]；fig 是 v43char.js 的畫法（outfit、bangs、eye、eyeCol、trait）
 //  ・畫法的入口在 v43char.js：外觀帶 fig 就照 fig 畫（specOf），Char43.OUTFIT／Char43.TRAIT 給這裡登記，配飾用的固定色 G Y n N t T
 //  （載入順序：index.html 最後面，v100bgm 之後）
@@ -201,68 +202,68 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
 // ---------- 5. 客人的樣子 ----------
 const GUEST_LOOK101 = {
   farmer: [
-    { w: 3, hair: ['#2b2230', '#3b2a22'], style: [['hat'], ['short']], cloth: ['#8a7a5a', '#6a6a4a'], acc: '#c8a868', fig: { outfit: 'short', bangs: 'spiky', trait: 'axe' } },                                                   // 樵夫
-    { w: 2, hair: ['#2b2230', '#4a3a28'], style: [['kerchief'], ['short', 'mustache']], cloth: ['#6a7a4a', '#8a7a5a', '#5a6a7a'], acc: ['#e8e0cc', '#7a8a5a'], fig: { outfit: 'short', bangs: 'neat', trait: 'hoe' } },         // 農夫
-    { w: 2, hair: ['#2b2230', '#3b2a22'], style: [['kerchief', 'sidebraid'], ['bun', 'kerchief']], cloth: ['#7a8a5a', '#a87a5a', '#8a5a5a'], acc: ['#c85a4a', '#4a7ab0', '#d8b860'], fig: { outfit: 'apron', bangs: 'soft', eye: 'smile', trait: 'basket' } },   // 農婦
-    { w: 1, hair: ['#c8c4bc', '#a8a49c'], style: [['hat', 'beard'], ['topknot', 'beard']], cloth: ['#7a6a4a', '#6a5a48'], acc: '#c8a868', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'pipe' } },             // 老農
+    { w: 3, g: 'm', hair: ['#2b2230', '#3b2a22'], style: [['hat'], ['short']], cloth: ['#8a7a5a', '#6a6a4a'], acc: '#c8a868', fig: { outfit: 'short', bangs: 'spiky', trait: 'axe' } },                                                   // 樵夫
+    { w: 2, g: 'm', n: '農夫', hair: ['#2b2230', '#4a3a28'], style: [['kerchief'], ['short', 'mustache']], cloth: ['#6a7a4a', '#8a7a5a', '#5a6a7a'], acc: ['#e8e0cc', '#7a8a5a'], fig: { outfit: 'short', bangs: 'neat', trait: 'hoe' } },         // 農夫
+    { w: 2, g: 'f', n: '農婦', t: '{s}大嫂', hair: ['#2b2230', '#3b2a22'], style: [['kerchief', 'sidebraid'], ['bun', 'kerchief']], cloth: ['#7a8a5a', '#a87a5a', '#8a5a5a'], acc: ['#c85a4a', '#4a7ab0', '#d8b860'], fig: { outfit: 'apron', bangs: 'soft', eye: 'smile', trait: 'basket' } },   // 農婦
+    { w: 1, g: 'm', n: '老農', t: '{s}老伯', hair: ['#c8c4bc', '#a8a49c'], style: [['hat', 'beard'], ['topknot', 'beard']], cloth: ['#7a6a4a', '#6a5a48'], acc: '#c8a868', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'pipe' } },             // 老農
   ],
   kid: [
-    { w: 2, hair: ['#2b2230'], style: [['topknot'], ['twinbuns']], cloth: ['#e07050', '#5a90c0', '#6aa060'], acc: '#2b2230', fig: { outfit: 'kid', bangs: 'fringe', trait: 'candy' } },                                       // 男孩
-    { w: 2, hair: ['#2b2230', '#3b2a22'], style: [['twintails'], ['twinbuns', 'flower'], ['ponytail']], cloth: ['#e890a8', '#f0b060', '#90c0e0'], acc: ['#e05070', '#f0c040'], fig: { outfit: 'kid', bangs: 'soft', trait: 'baozi' } },   // 女孩
-    { w: 1, hair: ['#2b2230'], style: [['hat']], cloth: ['#6a8a5a', '#8a7a5a'], acc: '#c8a868', fig: { outfit: 'short', bangs: 'spiky', trait: null } },                                                                   // 放牛娃
+    { w: 2, g: 'm', hair: ['#2b2230'], style: [['topknot'], ['twinbuns']], cloth: ['#e07050', '#5a90c0', '#6aa060'], acc: '#2b2230', fig: { outfit: 'kid', bangs: 'fringe', trait: 'candy' } },                                       // 男孩
+    { w: 2, g: 'f', t: '{s}小妹', hair: ['#2b2230', '#3b2a22'], style: [['twintails'], ['twinbuns', 'flower'], ['ponytail']], cloth: ['#e890a8', '#f0b060', '#90c0e0'], acc: ['#e05070', '#f0c040'], fig: { outfit: 'kid', bangs: 'soft', trait: 'baozi' } },   // 女孩
+    { w: 1, g: 'm', n: '放牛娃', hair: ['#2b2230'], style: [['hat']], cloth: ['#6a8a5a', '#8a7a5a'], acc: '#c8a868', fig: { outfit: 'short', bangs: 'spiky', trait: null } },                                                                   // 放牛娃
   ],
   scholar: [
-    { w: 3, hair: ['#2b2230'], style: [['scholarcap'], ['topknot']], cloth: ['#d8d8cc', '#a8c0d0', '#c8d8c0'], acc: '#3a3a50', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', trait: 'fan' } },                     // 書生
-    { w: 1.5, hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['long', 'bun']], cloth: ['#d8c8e8', '#c8e0d8', '#e8e0c8'], acc: '#d0b070', fig: { outfit: 'scholar', bangs: 'soft', eye: 'gentle', trait: 'book' } },   // 女書生
-    { w: 1, hair: ['#c8c4bc', '#a8a49c'], style: [['scholarcap', 'goatee'], ['topknot', 'goatee']], cloth: ['#a8a090', '#8a9aa8'], acc: '#3a3a50', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'brush' } },   // 老秀才
-    { w: 0.6, hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#8ab0c8', '#c8b88a'], acc: '#8a6a4a', fig: { outfit: 'kid', bangs: 'fringe', trait: 'bundle' } },                                                          // 書僮
+    { w: 3, g: 'm', hair: ['#2b2230'], style: [['scholarcap'], ['topknot']], cloth: ['#d8d8cc', '#a8c0d0', '#c8d8c0'], acc: '#3a3a50', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', trait: 'fan' } },                     // 書生
+    { w: 1.5, g: 'f', n: '女書生', t: '{s}姑娘', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['long', 'bun']], cloth: ['#d8c8e8', '#c8e0d8', '#e8e0c8'], acc: '#d0b070', fig: { outfit: 'scholar', bangs: 'soft', eye: 'gentle', trait: 'book' } },   // 女書生
+    { w: 1, g: 'm', n: '秀才', t: '{s}老秀才', hair: ['#c8c4bc', '#a8a49c'], style: [['scholarcap', 'goatee'], ['topknot', 'goatee']], cloth: ['#a8a090', '#8a9aa8'], acc: '#3a3a50', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'brush' } },   // 老秀才
+    { w: 0.6, g: 'm', n: '書僮', t: '書僮小{s}', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#8ab0c8', '#c8b88a'], acc: '#8a6a4a', fig: { outfit: 'kid', bangs: 'fringe', trait: 'bundle' } },                                                          // 書僮
   ],
   wanderer: [
-    { w: 3, hair: ['#2b2230', '#5a3a28'], style: [['hat'], ['ponytail', 'headband']], cloth: ['#3a3a3a', '#5a3a3a', '#3a4a5a'], acc: '#b8a070', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', trait: 'saber' } },    // 刀客
-    { w: 2, hair: ['#2b2230', '#3b2a22'], style: [['ponytail', 'headband'], ['long', 'bun', 'pin'], ['bun']], cloth: ['#c84a4a', '#3a5a6a', '#e8e0d0'], acc: ['#c83a3a', '#3a8a7a'], fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'sharp', trait: 'backsword' } },   // 女俠
-    { w: 1.5, hair: ['#2b2230', '#1a1a24'], style: [['long'], ['long', 'headband']], cloth: ['#e0e0d8', '#4a4a5a', '#5a4a6a'], acc: '#8a8aa0', fig: { outfit: 'wuxia', bangs: 'swept', eye: 'cool', eyeCol: '#384868', trait: 'swordhilt' } },   // 劍客
-    { w: 1, hair: ['#2b2230', '#4a3020'], style: [['topknot', 'eyepatch', 'beard'], ['topknot', 'brows', 'beard']], skin: ['#d39a72', '#e3b08a'], cloth: ['#5a4030', '#3a3a3a'], acc: '#8a2a2a', fig: { outfit: 'armor', bangs: 'spiky', eye: 'sharp', trait: 'gourd' } },   // 浪人
+    { w: 3, g: 'm', n: '刀客', hair: ['#2b2230', '#5a3a28'], style: [['hat'], ['ponytail', 'headband']], cloth: ['#3a3a3a', '#5a3a3a', '#3a4a5a'], acc: '#b8a070', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', trait: 'saber' } },    // 刀客
+    { w: 2, g: 'f', n: '女俠', t: '{s}女俠', hair: ['#2b2230', '#3b2a22'], style: [['ponytail', 'headband'], ['long', 'bun', 'pin'], ['bun']], cloth: ['#c84a4a', '#3a5a6a', '#e8e0d0'], acc: ['#c83a3a', '#3a8a7a'], fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'sharp', trait: 'backsword' } },   // 女俠
+    { w: 1.5, g: 'm', n: '劍客', hair: ['#2b2230', '#1a1a24'], style: [['long'], ['long', 'headband']], cloth: ['#e0e0d8', '#4a4a5a', '#5a4a6a'], acc: '#8a8aa0', fig: { outfit: 'wuxia', bangs: 'swept', eye: 'cool', eyeCol: '#384868', trait: 'swordhilt' } },   // 劍客
+    { w: 1, g: 'm', n: '浪人', hair: ['#2b2230', '#4a3020'], style: [['topknot', 'eyepatch', 'beard'], ['topknot', 'brows', 'beard']], skin: ['#d39a72', '#e3b08a'], cloth: ['#5a4030', '#3a3a3a'], acc: '#8a2a2a', fig: { outfit: 'armor', bangs: 'spiky', eye: 'sharp', trait: 'gourd' } },   // 浪人
   ],
   taoist: [
-    { w: 3, hair: ['#2b2230', '#c8c4bc'], style: [['bun'], ['bun', 'beard']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'daoist', bangs: 'neat', eye: 'gentle', trait: 'whisk' } },                       // 道士
-    { w: 1.5, hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun'], ['bun', 'pin']], cloth: ['#e0d8c0', '#5a6aa0', '#8aa0c0'], acc: '#c8b070', fig: { outfit: 'daoist', bangs: 'soft', eye: 'gentle', trait: 'whisk' } },   // 道姑
-    { w: 0.8, hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'kid', bangs: 'fringe', eye: 'bright', trait: 'pouch' } },                                           // 小道童
-    { w: 1, hair: ['#c8c4bc', '#2b2230'], style: [['hat', 'beard']], cloth: ['#6a7a8a', '#7a6a5a'], acc: '#c8a868', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'gourd' } },                              // 雲遊道人
+    { w: 3, g: 'm', hair: ['#2b2230', '#c8c4bc'], style: [['bun'], ['bun', 'beard']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'daoist', bangs: 'neat', eye: 'gentle', trait: 'whisk' } },                       // 道士
+    { w: 1.5, g: 'f', n: '道姑', t: '{s}仙姑', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun'], ['bun', 'pin']], cloth: ['#e0d8c0', '#5a6aa0', '#8aa0c0'], acc: '#c8b070', fig: { outfit: 'daoist', bangs: 'soft', eye: 'gentle', trait: 'whisk' } },   // 道姑
+    { w: 0.8, g: 'm', n: '道童', t: '{s}小道長', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'kid', bangs: 'fringe', eye: 'bright', trait: 'pouch' } },                                           // 小道童
+    { w: 1, g: 'm', n: '道人', hair: ['#c8c4bc', '#2b2230'], style: [['hat', 'beard']], cloth: ['#6a7a8a', '#7a6a5a'], acc: '#c8a868', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'gourd' } },                              // 雲遊道人
   ],
   merchant: [
-    { w: 2, hair: ['#2b2230'], style: [['scholarcap', 'mustache'], ['scholarcap', 'beard']], cloth: ['#a07a2a', '#7a3a2a', '#8a5a2a'], acc: '#3a2a20', fig: { outfit: 'stout', bangs: 'neat', eye: 'smile', trait: 'ingot' } },   // 胖商人
-    { w: 1.5, hair: ['#2b2230', '#4a3a28'], style: [['topknot'], ['bandana']], cloth: ['#7a5a3a', '#5a6a4a'], acc: ['#5a3a2a', '#a07a4a'], fig: { outfit: 'wuxia', bangs: 'neat', eye: 'bright', trait: 'bundle' } },         // 行商
-    { w: 1.2, hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin'], ['bun', 'flower']], cloth: ['#a83a4a', '#7a4a8a', '#3a6a7a'], acc: '#f0c060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'smile', trait: 'coin' } },   // 女掌櫃
-    { w: 1, hair: ['#2b2230', '#4a2a1a'], style: [['turban', 'beard']], skin: ['#d39a72', '#c88a5a'], cloth: ['#3a6a8a', '#8a3a5a'], acc: ['#f0ead8', '#c84a3a'], accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 胡商
+    { w: 2, g: 'm', hair: ['#2b2230'], style: [['scholarcap', 'mustache'], ['scholarcap', 'beard']], cloth: ['#a07a2a', '#7a3a2a', '#8a5a2a'], acc: '#3a2a20', fig: { outfit: 'stout', bangs: 'neat', eye: 'smile', trait: 'ingot' } },   // 胖商人
+    { w: 1.5, g: 'm', n: '行商', hair: ['#2b2230', '#4a3a28'], style: [['topknot'], ['bandana']], cloth: ['#7a5a3a', '#5a6a4a'], acc: ['#5a3a2a', '#a07a4a'], fig: { outfit: 'wuxia', bangs: 'neat', eye: 'bright', trait: 'bundle' } },         // 行商
+    { w: 1.2, g: 'f', n: '老闆娘', t: '{s}老闆娘', hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin'], ['bun', 'flower']], cloth: ['#a83a4a', '#7a4a8a', '#3a6a7a'], acc: '#f0c060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'smile', trait: 'coin' } },   // 女掌櫃
+    { w: 1, g: 'm', n: '胡商', hair: ['#2b2230', '#4a2a1a'], style: [['turban', 'beard']], skin: ['#d39a72', '#c88a5a'], cloth: ['#3a6a8a', '#8a3a5a'], acc: ['#f0ead8', '#c84a3a'], accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 胡商
   ],
   lady: [
-    { w: 2.5, hair: ['#2b2230', '#3b2a22'], style: [['long', 'flower'], ['bun', 'flower']], cloth: ['#e080a0', '#a080c0', '#f0c0c0'], acc: '#f0d060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'pendant' } },   // 千金
-    { w: 1.5, hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['bun', 'pin']], cloth: ['#f0d8e0', '#d8e8f0', '#e8d8f0'], acc: ['#e06080', '#80a0d0', '#d8a040'], fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'parasol' } },   // 撐傘的千金
-    { w: 1, hair: ['#2b2230'], style: [['hat', 'veil']], cloth: ['#c88aa8', '#8aa0c8'], acc: '#e8e0d0', fig: { outfit: 'dancer', bangs: 'soft', eye: 'gentle', trait: 'shawl' } },                                          // 戴帷帽的千金
-    { w: 1.2, hair: ['#2b2230', '#3b2a22'], style: [['twinbuns'], ['twinbuns', 'flower']], cloth: ['#80b0a0', '#e0a080', '#a0b8d8'], acc: '#e07080', fig: { outfit: 'innkeeper', bangs: 'fringe', eye: 'bright', trait: 'scarf' } },   // 丫鬟
-    { w: 1, hair: ['#2b2230'], style: [['topknot', 'guan']], cloth: ['#e8e0f0', '#c0d8f0', '#f0e8d0'], acc: '#e0c060', accent: '#e0c060', fig: { outfit: 'scholar', bangs: 'swept', eye: 'gentle', trait: 'fan' } },          // 小公子
+    { w: 2.5, g: 'f', hair: ['#2b2230', '#3b2a22'], style: [['long', 'flower'], ['bun', 'flower']], cloth: ['#e080a0', '#a080c0', '#f0c0c0'], acc: '#f0d060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'pendant' } },   // 千金
+    { w: 1.5, g: 'f', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['bun', 'pin']], cloth: ['#f0d8e0', '#d8e8f0', '#e8d8f0'], acc: ['#e06080', '#80a0d0', '#d8a040'], fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'parasol' } },   // 撐傘的千金
+    { w: 1, g: 'f', hair: ['#2b2230'], style: [['hat', 'veil']], cloth: ['#c88aa8', '#8aa0c8'], acc: '#e8e0d0', fig: { outfit: 'dancer', bangs: 'soft', eye: 'gentle', trait: 'shawl' } },                                          // 戴帷帽的千金
+    { w: 1.2, g: 'f', n: '丫鬟', t: '丫鬟小{s}', hair: ['#2b2230', '#3b2a22'], style: [['twinbuns'], ['twinbuns', 'flower']], cloth: ['#80b0a0', '#e0a080', '#a0b8d8'], acc: '#e07080', fig: { outfit: 'innkeeper', bangs: 'fringe', eye: 'bright', trait: 'scarf' } },   // 丫鬟
+    { w: 1, g: 'm', n: '公子', t: '{s}家公子', hair: ['#2b2230'], style: [['topknot', 'guan']], cloth: ['#e8e0f0', '#c0d8f0', '#f0e8d0'], acc: '#e0c060', accent: '#e0c060', fig: { outfit: 'scholar', bangs: 'swept', eye: 'gentle', trait: 'fan' } },          // 小公子
   ],
   official: [
-    { w: 2.5, hair: ['#2b2230'], style: [['wusha', 'beard'], ['wusha', 'mustache']], cloth: ['#3a5a8a', '#8a2a2a', '#3a6a4a'], acc: '#1a1a2a', fig: { outfit: 'official', bangs: 'neat', eye: 'sharp', trait: 'badge' } },   // 官老爺
-    { w: 1.2, hair: ['#2b2230', '#6a6058'], style: [['scholarcap', 'goatee']], cloth: ['#5a5a6a', '#6a7a5a'], acc: '#2a2a3a', fig: { outfit: 'scholar', bangs: 'part', eye: 'sharp', trait: 'fan' } },                     // 師爺
-    { w: 1.2, hair: ['#2b2230'], style: [['hat'], ['cap']], cloth: ['#3a3a4a', '#8a3a2a'], acc: ['#2a2a2a', '#8a2a2a'], fig: { outfit: 'constable', bangs: 'spiky', eye: 'sharp', trait: 'saber' } },                      // 衙役
-    { w: 0.8, hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin', 'flower']], cloth: ['#8a3a6a', '#3a5a8a'], acc: '#f0c060', fig: { outfit: 'dancer', bangs: 'soft', eye: 'gentle', trait: 'shawl' } },                    // 官夫人
+    { w: 2.5, g: 'm', hair: ['#2b2230'], style: [['wusha', 'beard'], ['wusha', 'mustache']], cloth: ['#3a5a8a', '#8a2a2a', '#3a6a4a'], acc: '#1a1a2a', fig: { outfit: 'official', bangs: 'neat', eye: 'sharp', trait: 'badge' } },   // 官老爺
+    { w: 1.2, g: 'm', n: '師爺', t: '{s}師爺', hair: ['#2b2230', '#6a6058'], style: [['scholarcap', 'goatee']], cloth: ['#5a5a6a', '#6a7a5a'], acc: '#2a2a3a', fig: { outfit: 'scholar', bangs: 'part', eye: 'sharp', trait: 'fan' } },                     // 師爺
+    { w: 1.2, g: 'm', n: '捕快', t: '{s}捕頭', hair: ['#2b2230'], style: [['hat'], ['cap']], cloth: ['#3a3a4a', '#8a3a2a'], acc: ['#2a2a2a', '#8a2a2a'], fig: { outfit: 'constable', bangs: 'spiky', eye: 'sharp', trait: 'saber' } },                      // 衙役
+    { w: 0.8, g: 'f', n: '官夫人', t: '{s}夫人', hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin', 'flower']], cloth: ['#8a3a6a', '#3a5a8a'], acc: '#f0c060', fig: { outfit: 'dancer', bangs: 'soft', eye: 'gentle', trait: 'shawl' } },                    // 官夫人
   ],
   traveler: [
-    { w: 2.5, hair: ['#2b2230', '#3b2a22', '#5a3a28'], style: [['hat'], ['topknot'], ['short']], cloth: ['#6a5a7a', '#5a6a5a', '#8a6a4a'], acc: '#a08050', fig: { outfit: 'wuxia', bangs: 'neat', trait: 'bundle' } },   // 旅人
-    { w: 1.5, hair: ['#2b2230', '#3b2a22'], style: [['hat', 'veil'], ['kerchief', 'sidebraid'], ['hood']], cloth: ['#7a6a8a', '#8a6a4a', '#5a7a7a'], acc: ['#8a7a5a', '#a05a4a'], fig: { outfit: 'wuxia', bangs: 'soft', eye: 'bright', trait: 'bundle' } },   // 女旅人
-    { w: 1.2, hair: ['#2b2230', '#4a3a28'], style: [['short', 'headband'], ['bandana']], skin: ['#d39a72', '#e3b08a'], cloth: ['#6a6a5a', '#5a5a6a'], acc: '#e8e0cc', fig: { outfit: 'short', bangs: 'spiky', trait: 'towel' } },   // 挑夫
-    { w: 0.8, hair: ['#c8c4bc', '#a8a49c'], style: [['hat', 'beard'], ['hood', 'beard']], cloth: ['#7a6a5a', '#5a5a5a'], acc: '#8a7a5a', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'cane' } },          // 老旅人
-    { w: 0.6, hair: ['#2b2230'], style: [['turban']], skin: ['#d39a72', '#c88a5a'], cloth: ['#c88a3a', '#8a5a3a'], acc: '#f0ead8', accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 西域旅人
+    { w: 2.5, g: 'm', hair: ['#2b2230', '#3b2a22', '#5a3a28'], style: [['hat'], ['topknot'], ['short']], cloth: ['#6a5a7a', '#5a6a5a', '#8a6a4a'], acc: '#a08050', fig: { outfit: 'wuxia', bangs: 'neat', trait: 'bundle' } },   // 旅人
+    { w: 1.5, g: 'f', n: '旅人', t: '{s}姑娘', hair: ['#2b2230', '#3b2a22'], style: [['hat', 'veil'], ['kerchief', 'sidebraid'], ['hood']], cloth: ['#7a6a8a', '#8a6a4a', '#5a7a7a'], acc: ['#8a7a5a', '#a05a4a'], fig: { outfit: 'wuxia', bangs: 'soft', eye: 'bright', trait: 'bundle' } },   // 女旅人
+    { w: 1.2, g: 'm', n: '挑夫', t: '{s}大哥', hair: ['#2b2230', '#4a3a28'], style: [['short', 'headband'], ['bandana']], skin: ['#d39a72', '#e3b08a'], cloth: ['#6a6a5a', '#5a5a6a'], acc: '#e8e0cc', fig: { outfit: 'short', bangs: 'spiky', trait: 'towel' } },   // 挑夫
+    { w: 0.8, g: 'm', n: '旅人', t: '{s}老伯', hair: ['#c8c4bc', '#a8a49c'], style: [['hat', 'beard'], ['hood', 'beard']], cloth: ['#7a6a5a', '#5a5a5a'], acc: '#8a7a5a', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'cane' } },          // 老旅人
+    { w: 0.6, g: 'm', n: '西域旅人', hair: ['#2b2230'], style: [['turban']], skin: ['#d39a72', '#c88a5a'], cloth: ['#c88a3a', '#8a5a3a'], acc: '#f0ead8', accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 西域旅人
   ],
   critic: [
-    { w: 2, hair: ['#9a9490'], style: [['topknot', 'beard']], cloth: ['#4a2a4a'], acc: '#2b2230', fig: { outfit: 'scholar', bangs: 'part', eye: 'sharp', trait: 'book' } },                                                // 美食家
-    { w: 1, hair: ['#9a9490', '#2b2230'], style: [['long', 'bun', 'pin']], cloth: ['#4a2a4a', '#2a3a4a'], acc: '#c8b070', fig: { outfit: 'scholar', bangs: 'sideL', eye: 'sharp', trait: 'book' } },                             // 女美食家
+    { w: 2, g: 'm', hair: ['#9a9490'], style: [['topknot', 'beard']], cloth: ['#4a2a4a'], acc: '#2b2230', fig: { outfit: 'scholar', bangs: 'part', eye: 'sharp', trait: 'book' } },                                                // 美食家
+    { w: 1, g: 'f', n: '美食家', hair: ['#9a9490', '#2b2230'], style: [['long', 'bun', 'pin']], cloth: ['#4a2a4a', '#2a3a4a'], acc: '#c8b070', fig: { outfit: 'scholar', bangs: 'sideL', eye: 'sharp', trait: 'book' } },                             // 女美食家
   ],
   immortal: [
-    { w: 1.5, hair: ['#f0f0f8'], style: [['bun', 'beard'], ['long', 'beard']], cloth: ['#e8f0ff', '#f0f0e0'], acc: '#a0c0e0', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'whisk' } },                   // 仙翁
-    { w: 1.5, hair: ['#f0f0f8', '#c8d8f0', '#2b2230'], style: [['long', 'halo'], ['long', 'bun', 'pin']], cloth: ['#e8f0ff', '#f0e0f0'], acc: ['#a0c0e0', '#f0e0a0'], fig: { outfit: 'dancer', bangs: 'soft', eye: 'mystic', eyeCol: '#5878c8', trait: 'shawl' } },   // 仙子
-    { w: 0.8, hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#e8f0ff', '#f0d0d0'], acc: '#a0c0e0', fig: { outfit: 'kid', bangs: 'fringe', eye: 'mystic', eyeCol: '#5878c8', trait: 'peach' } },                        // 仙童
+    { w: 1.5, g: 'm', n: '仙翁', hair: ['#f0f0f8'], style: [['bun', 'beard'], ['long', 'beard']], cloth: ['#e8f0ff', '#f0f0e0'], acc: '#a0c0e0', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'whisk' } },                   // 仙翁
+    { w: 1.5, g: 'f', n: '仙子', t: '{s}仙子', hair: ['#f0f0f8', '#c8d8f0', '#2b2230'], style: [['long', 'halo'], ['long', 'bun', 'pin']], cloth: ['#e8f0ff', '#f0e0f0'], acc: ['#a0c0e0', '#f0e0a0'], fig: { outfit: 'dancer', bangs: 'soft', eye: 'mystic', eyeCol: '#5878c8', trait: 'shawl' } },   // 仙子
+    { w: 0.8, g: 'm', n: '仙童', t: '{s}仙童', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#e8f0ff', '#f0d0d0'], acc: '#a0c0e0', fig: { outfit: 'kid', bangs: 'fringe', eye: 'mystic', eyeCol: '#5878c8', trait: 'peach' } },                        // 仙童
   ],
 };
 if (typeof GUEST_TYPES !== 'undefined') for (const k in GUEST_LOOK101) if (GUEST_TYPES[k]) GUEST_TYPES[k].looks = GUEST_LOOK101[k];

@@ -354,7 +354,7 @@ function autoPlan(id, b, r) {
     const val = (s) => {
       const live = Explore.liveAdds(b), mir = (x) => Explore.mirror ? Explore.mirror(x) : false;
       let m = (s.converge && !live.length ? s.converge : (s.mul || 1)) * vsOf(s);   // v13：萬劍歸宗對單一敵人
-      if (s.crit) m *= 1.6;                                            // v13：必會心
+      if (s.crit) m *= s.crit === true ? 1.6 : 1 + 0.6 * s.crit;      // v13：必會心（v102：寫數字就照會心的機會算）
       if (r.arena && s.duelMul) m *= s.duelMul;                       // v12：比武加成
       if (s.aoe) m *= (mir(b) ? 0 : 1) + 0.8 * live.filter(a => !mir(a)).length;   // v12：全體攻擊（v16：鏡壁擋下的不算）
       else if (live.length && G.tactic !== 'assault' ? mir(Explore.target(b)) : mir(b)) m *= 1.15;   // v16：鏡壁只能靠單體攻擊打破

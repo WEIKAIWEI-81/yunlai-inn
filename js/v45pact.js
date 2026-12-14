@@ -1,6 +1,6 @@
 // ============================================================
 //  v45pact：劍無歸、瑤光——專屬事件和戀人事件分開
-//   ・專屬事件（PACT）：好感 95 的那一晚。劍無歸收徒、教「劍氣縱橫」；瑤光成為知己、教「星輝垂護」。
+//   ・專屬事件（PACT）：好感 100 的那一晚（v103 以前是 95）。劍無歸收徒、教「劍氣縱橫」；瑤光成為知己、教「星輝垂護」。
 //       不必做任務，一周目就有。
 //   ・「茶約」「星願」（劍心魔、天璇的對決）照舊是二周目起的任務，是通往戀人的那一條，強度不變。
 //   ・戀人事件（PACT_LOVE）：二周目起，專屬事件過了、任務也做完之後，晚上找對方聊才會出現（當時沒有別的戀人）。
@@ -99,7 +99,7 @@ const Pact45 = {
   // 這一輪已經不可能成為戀人（少掌櫃另有戀人，或對方和別人湊成一對）
   taken(id) { return !!(G.partner && G.partner !== id) || !!(typeof Love32 !== 'undefined' && Love32.pairOf && Love32.pairOf(id)); },
   copy(a) { return (a || []).map(l => [...l]); },
-  // 專屬事件（好感 95 的那一晚）
+  // 專屬事件（好感 100 的那一晚）
   event(id) {
     const P = PACT[id], canLove = Pact45.canLove(id);
     const lines = Pact45.copy(P.lines);
@@ -115,7 +115,7 @@ const Pact45 = {
     if (!Pact45.done(id) || !Hearts.ready(id) || Pact45.asked(id) || G.partner || Pact45.taken(id)) return false;
     const d = Pact45.flag('_' + id);
     if (d != null && G.day <= d) return false;          // 專屬事件的同一個晚上不問
-    return G.companions[id].aff >= 95 && State.available(id);
+    return G.companions[id].aff >= 100 && State.available(id);   // v103：95 → 100
   },
   love(id, after) {
     const L = PACT_LOVE[id], c = G.companions[id], n = State.name(id);
@@ -148,7 +148,7 @@ const Pact45 = {
     return G.partner === id || Pact45.asked(id) || (Pact45.done(id) && Hearts.ready(id) && Pact45.taken(id));
   };
 
-  // ---------- 好感 95：不再擋下來，直接是專屬事件 ----------
+  // ---------- 好感 100：不再擋下來，直接是專屬事件 ----------
   Hearts.gate = function () { return null; };
   if (typeof Story !== 'undefined' && Story.heartEvent) {
     const he0 = Story.heartEvent;
@@ -168,11 +168,11 @@ const Pact45 = {
     MateQuest.mark = function (id) {
       const m = mk0.apply(this, arguments);
       if (m != null || !HEART_Q[id] || !PACT[id]) return m;
-      // 改版前被擋下來過的存檔：好感 95 的那一晚照樣有專屬事件
+      // 改版前被擋下來過的存檔：好感 100 的那一晚照樣有專屬事件
       const c = G && G.companions[id];
       if (!c || c.bonds !== 3 || Pact45.done(id) || !State.available(id)) return m;
       const gain = G.chattedToday && G.chattedToday[id] ? 1 : (typeof Aff42 !== 'undefined' ? Aff42.amt(3) : 3);
-      return Math.min(100, c.aff + gain) >= 95 ? 'heart' : m;
+      return Math.min(100, c.aff + gain) >= 100 ? 'heart' : m;
     };
   }
 
@@ -185,7 +185,7 @@ const Pact45 = {
       if (last) {
         last.text = `晚上找${COMPANIONS[id].name}聊聊`;
         last.done = () => G.partner === id || (Pact45.canLove(id) && Hearts.over(id));
-        last.hint = `${COMPANIONS[id].name}的好感要有 95`;
+        last.hint = `${COMPANIONS[id].name}的好感要有 100`;
       }
     };
     fix('h_yan', 'yan', '師徒');

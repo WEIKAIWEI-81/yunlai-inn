@@ -548,7 +548,7 @@
         const pic = s.mate && typeof LOOKS !== 'undefined' && LOOKS[s.mate] && typeof portraitURL === 'function'
           ? `<img class="pt small" src="${portraitURL(LOOKS[s.mate], 2)}" alt="">` : '';
         const affNote = !can && mate
-          ? (mc ? `${mate.name}的心意事件（好感 ${Math.floor(mc.aff || 0)}/95）` : `結識${mate.name}，等到心意事件`)
+          ? (mc ? `${mate.name}的心意事件（好感 ${Math.floor(mc.aff || 0)}/100）` : `結識${mate.name}，等到心意事件`)
           : (!can ? Skills.reqText(s) : '');
         const kindBtn = can && eq[s.kind === 'active' ? 0 : 1] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}">放進${s.kind === 'active' ? '主動' : '被動'}格</button>` : '';
         const freeBtn = can && eq[0] !== k && eq[1] !== k && eq[2] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}" data-slot="free">放進自選格</button>` : '';

@@ -4842,17 +4842,23 @@
       const t = typeof ANIM !== 'undefined' ? ANIM.t : 0;
       for (let i = 0; i < 7; i++) g.fillRect(wx + ((i * 4 + Math.floor(t * 2)) % ww), wy + ((i * 6 + Math.floor(t * 4)) % Math.max(2, wh - 1)), 1, 1);
     } else if (night) {
-      g.fillStyle = '#faf4d0'; g.fillRect(wx + ww - 8, wy + 2, 3, 3);
-      g.fillStyle = '#d4e2ff'; g.fillRect(wx + 4, wy + 3, 1, 1); g.fillRect(wx + 12, wy + 2, 1, 1);
-    } else if (dusk) {
-      g.fillStyle = '#ffe8a8'; g.fillRect(wx + ww - 8, wy + 3, 3, 2);
+      // v102：一排窗戶看出去是同一片天，月亮只在其中一扇（opts.body），星星每扇位置不同
+      if (opts.body !== false) { g.fillStyle = '#faf4d0'; g.fillRect(wx + ww - 8, wy + 2, 3, 3); }
+      const sx = (wx * 7) % 9;
+      g.fillStyle = '#d4e2ff'; g.fillRect(wx + 3 + sx, wy + 3, 1, 1); g.fillRect(wx + 12 + (sx >> 1), wy + 2 + (sx & 1), 1, 1);
+    } else if (dusk && opts.body !== false) {
+      // v102：太陽只有一個：傍晚落在西邊（最右邊那扇），清早在東邊（最左邊那扇），貼近山頭
+      const sunX = min >= 12 * 60 ? wx + ww - 9 : wx + 5;
+      g.fillStyle = '#ffd890'; g.fillRect(sunX - 1, wy + wh - Math.round(wh * 0.5) - 1, 5, 4);
+      g.fillStyle = '#ffe8a8'; g.fillRect(sunX, wy + wh - Math.round(wh * 0.5) - 2, 3, 6);
     }
     // 窗外青綠遠山剪影（兩層仙俠小峰）
     const mFar = night ? '#1c2c4c' : dusk ? '#6a4a6e' : season === 3 ? '#b0c0d4' : '#6c98a8';
     const mNear = night ? '#142632' : dusk ? '#423048' : season === 0 ? '#5c946e' : season === 2 ? '#8e6c44' : season === 3 ? '#8c9eb4' : '#3c7450';
     for (let dx = 0; dx < ww; dx++) {
-      const h1 = Math.max(2, Math.round(wh * 0.28 + Math.sin(dx * 0.28 + 1) * (wh * 0.16)));
-      const h2 = Math.max(1, Math.round(wh * 0.18 + Math.cos(dx * 0.36 + 2) * (wh * 0.1)));
+      const X = wx + dx;   // v102：用畫面上的位置算山形，幾扇窗看出去是同一排山
+      const h1 = Math.max(2, Math.round(wh * 0.28 + Math.sin(X * 0.28 + 1) * (wh * 0.16)));
+      const h2 = Math.max(1, Math.round(wh * 0.18 + Math.cos(X * 0.36 + 2) * (wh * 0.1)));
       g.fillStyle = mFar; g.fillRect(wx + dx, wy + wh - h1, 1, h1);
       g.fillStyle = mNear; g.fillRect(wx + dx, wy + wh - h2, 1, h2);
     }
@@ -4895,14 +4901,16 @@
     const lv = opts.level || 1, min = opts.min || 600, decor = opts.decor || {};
     const twoF = lv >= 4, night = min > 18 * 60 || min < 6 * 60, dusk = min > 16 * 60 + 30 || min < 7 * 60;
     // 1. 升級窗景為仙俠山水小窗
+    // v102：太陽、月亮只畫在其中一扇窗：月亮在最左邊那扇；太陽傍晚在最右邊、清早在最左邊
+    const one = (L, i) => { const last = L.length - 1; return night ? i === 0 : min >= 12 * 60 ? i === last : i === 0; };
     if (isUpstairs) {
-      for (const wx of [92, 168, 244]) drawMiniLandscapeWindow(g, wx, 8, 32, 22, Object.assign({}, opts, { xian: lv >= 6 }));
+      [92, 168, 244].forEach((wx, i, L) => drawMiniLandscapeWindow(g, wx, 8, 32, 22, Object.assign({}, opts, { xian: lv >= 6, body: one(L, i) })));
       if (decor.painting) drawMiniScroll(g, 132, 6, 22, 28);
     } else if (!twoF) {
-      for (const wx of [96, 160]) drawMiniLandscapeWindow(g, wx, 8, 28, 20, opts);
+      [96, 160].forEach((wx, i, L) => drawMiniLandscapeWindow(g, wx, 8, 28, 20, Object.assign({}, opts, { body: one(L, i) })));
       if (decor.painting) drawMiniScroll(g, 60, 6, 18, 26);
     } else {
-      for (const wx of [94, 158]) drawMiniLandscapeWindow(g, wx, 2, 28, 12, opts);
+      [94, 158].forEach((wx, i, L) => drawMiniLandscapeWindow(g, wx, 2, 28, 12, Object.assign({}, opts, { body: one(L, i) })));
       if (decor.painting) drawMiniScroll(g, 134, 1, 18, 14);
     }
     // 2. 牆根環境光遮蔽陰影（讓空間更有立體層次）

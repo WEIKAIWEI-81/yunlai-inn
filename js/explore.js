@@ -702,7 +702,7 @@ const Explore = {
       Explore.log(`${name}奏起「${s.name}」，大家的出手重了 ${Math.round((b.buffMul - 1) * 100)}%！`, 'good');
     } else {
       const base = s.type === 'mag' ? Explore.mag(id) : Explore.atk(id);
-      if (s.crit) crit = true;
+      if (s.crit === true || (typeof s.crit === 'number' && Math.random() < s.crit)) crit = true;   // v102：crit 寫數字就是會心的機會（蘇嵐的青嵐劍訣 0.5）
       info.crit = crit;
       const duel = r.arena && s.duelMul ? s.duelMul : 1;   // v12：比武加成
       const vsOn = (tags) => { if (s.vs) for (const t of tags) if (s.vs[t]) return s.vs[t]; return 1; };
@@ -1036,7 +1036,7 @@ const Explore = {
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
         <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・最深到達第 ${reach} 層 ${depth}`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
     }).join('');
-    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 02:00 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚不會回復體力。</p><div class="spots">${list}</div>`, [], { wide: true });
+    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚不會回復體力。</p><div class="spots">${list}</div>`, [], { wide: true });
   },
   openMates(areaId) {
     const a = DUNGEONS[areaId];

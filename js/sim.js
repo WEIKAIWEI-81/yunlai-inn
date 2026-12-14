@@ -254,6 +254,7 @@ const Sim = {
       if (T.critic) continue;
       let w = T.weight;
       if (T.rich) w *= 1 + this.dec.rich;
+      if (typeof Guest104 !== 'undefined') w *= Guest104.richW(T);   // v104：客棧等級越高，有錢的客人越常來
       list.push([k, w]);
     }
     return U.weighted(list);
@@ -265,6 +266,7 @@ const Sim = {
       if (G.rep < T.minRep || T.critic || !T.lodge) continue;
       let w = T.weight * T.lodge;
       if (T.rich) w *= 1 + this.dec.rich;
+      if (typeof Guest104 !== 'undefined') w *= Guest104.richW(T);
       list.push([k, w]);
     }
     return U.weighted(list);
@@ -279,8 +281,14 @@ const Sim = {
       cloth: one(V.cloth, U.pick(T.look.cloth)), acc: one(V.acc, T.look.acc), accent: one(V.accent, '#c8a050'), pants: one(V.pants, '#3a2a20'),
     };
     if (V.fig) look.fig = V.fig;
+    if (V.g) look.g = V.g;   // v104：男女、住店時的稱呼（State.lodgerName 讀 look.t）
+    if (V.t) look.t = V.t;
+    if (V.n) look.n = V.n;
     return look;
   },
+
+  // v104：名單、紀錄、評語上的身分：外觀有自己的身分（look.n，例如千金裡的公子、丫鬟）就用它
+  gname(p) { const lk = p.members && p.members[0] && p.members[0].look; return (lk && lk.n) || p.T.name; },
 
   // opts: { intent: 'dine'|'lodge', lodger, from: 'door'|'stairs', state }
   spawnParty(type, size, opts = {}) {
@@ -380,6 +388,7 @@ const Sim = {
       const t = m.party && GUEST_LINES_BY_TYPE[m.party.type];
       lines = (t && t[key] && Math.random() < 0.6) ? t[key] : GUEST_LINES[key];
     }
+    if (lines && m.look && m.look.g && typeof Guest104 !== 'undefined') lines = Guest104.fit(lines, m.look, Array.isArray(key) ? null : GUEST_LINES[key]);   // v104：女客人不說「俺婆娘」這類話
     if (!lines || !lines.length) return;
     let text = U.pick(lines);
     if (opt.dish) text = text.split('{dish}').join(opt.dish);
@@ -399,14 +408,14 @@ const Sim = {
               this.stats.lodgeTurned++;
               this.leave(p, 'dots');
               this.speak(lead, this.desk ? 'noRoom' : 'noDesk', { pri: 2 });
-              this.log(this.desk ? `一組${p.T.name}想投宿，可惜沒有空房了。` : `一組${p.T.name}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
+              this.log(this.desk ? `一組${this.gname(p)}想投宿，可惜沒有空房了。` : `一組${this.gname(p)}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
             } else { p.room = room; this.goDesk(p); }
           } else if (!this.tryDine(p)) {
             this.stats.turned++;
             if (this.turnPenalty < 8) { this.turnPenalty++; this.stats.repDelta -= 1; }
             this.leave(p, 'dots');
             this.speak(lead, 'full', { pri: 2 });
-            this.log(`客滿，一桌${p.T.name}掉頭走了。`, 'warn');
+            this.log(`客滿，一桌${this.gname(p)}掉頭走了。`, 'warn');
           }
         }
         break;
@@ -433,7 +442,7 @@ const Sim = {
           this.lodgerSat(p, -8);
           this.exitParty(p, 'angry');
           this.speak(lead, 'queueQuit', { pri: 2 });
-          this.log(`${p.T.name}等不及，氣呼呼地走了。`, 'bad');
+          this.log(`${this.gname(p)}等不及，氣呼呼地走了。`, 'bad');
         } else if (p.queueWait * decay > p.patience * 0.6 && !lead.bubble) {
           lead.bubble = 'sweat'; lead.bubbleT = 15;
           this.speak(lead, 'queueWait');
@@ -460,7 +469,7 @@ const Sim = {
           this.lodgerSat(p, -15);
           this.exitParty(p, 'angry');
           this.speak(lead, 'foodQuit', { pri: 2 });
-          this.log(`${p.T.name}等菜等太久，拍桌走人了！`, 'bad');
+          this.log(`${this.gname(p)}等菜等太久，拍桌走人了！`, 'bad');
         } else {
           const next = p.orders.find(o => o.state !== 'served');
           if (next && !lead.bubble) { lead.bubble = 'dish:' + next.rid; lead.bubbleT = 999; }
@@ -533,7 +542,7 @@ const Sim = {
     let sat = 48 + this.deskCharm / 8 + this.dec.sat * 0.5 + this.dec.lodgeSat + this.jt.desk.lodgeSat + this.jt.cleaner.lodgeSat + this.buffs.sat + bad + U.rand(-5, 5);
     if (p.mealSat != null) sat += (p.mealSat - 50) * 0.3;
     const l = {
-      id: ++G.lodgerSeq, type: p.type, name: State.lodgerName(p.type), home: p.home,
+      id: ++G.lodgerSeq, type: p.type, name: State.lodgerName(p.type, p.members[0].look), home: p.home,
       look: p.members[0].look, looks: p.members.map(m => m.look), size: p.size,
       nights, price, sat: U.clamp(sat, 0, 100), room: p.room, talked: false, talks: 0, checkout: false, ate: p.mealSat != null,
     };
@@ -618,14 +627,15 @@ const Sim = {
       this.lodgerSat(p, -6);
       this.exitParty(p, 'question');
       this.speak(p.members[0], 'noMenu', { pri: 2 });
-      this.log(`${p.T.name}看了看菜單，沒有想吃（或吃得起）的菜，走了。`, 'warn');
+      this.log(`${this.gname(p)}看了看菜單，沒有想吃（或吃得起）的菜，走了。`, 'warn');
       return;
     }
     p.state = 'waitFood';
     p.orders.forEach(o => this.kq.push(o));
     this.speak(p.members[0], 'order', { p: 0.6, dish: RECIPE[p.orders[0].rid].name });
+    if (typeof React104 !== 'undefined') React104.ordered(this, p);
     const names = p.orders.map(o => RECIPE[o.rid].name).join('、');
-    this.log(`${p.lodger ? '住客' : ''}${p.T.name}點了：${names}`);
+    this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}點了：${names}`);
   },
 
   newOrder(p, rid, fresh) { return { id: this.nextId++, party: p, rid, state: 'queued', quality: 0, slot: -1, fresh: !!fresh }; },
@@ -700,8 +710,9 @@ const Sim = {
     this.speak(p.members[0], p.T.critic ? 'critic' : home && stars >= 3 ? 'home' : 'star' + stars, { pri: 2 });
     // 評語
     this.makeReview(p, stars, avgQ, matched, home);
+    if (typeof React104 !== 'undefined') React104.paid(this, p, stars, avgQ);   // v104：小店端出好菜、大店只有小菜時，客人的反應
     if (p.T.critic) this.log(`美食家給了 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} 的評價！（名聲 ${rep >= 0 ? '+' : ''}${Math.round(rep)}）`, stars >= 4 ? 'good' : 'bad');
-    else this.log(`${p.lodger ? '住客' : ''}${p.T.name}結帳 ${total + tip} 文 ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
+    else this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}結帳 ${total + tip} 文 ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
     if (p.T.immortal && stars >= 4) {
       const gift = U.pick(['lingzhi', 'lotus', 'spring', 'osmanthus', 'ginseng']);
       G.stock[gift] = (G.stock[gift] || 0) + 1;
@@ -722,7 +733,7 @@ const Sim = {
 
   makeReview(p, stars, avgQ, matched, home) {
     const dish = RECIPE[U.pick(p.orders.filter(o => o.state === 'served')).rid].name;
-    const T = p.lodger ? p.lodger.name : p.T.name;
+    const T = p.lodger ? p.lodger.name : this.gname(p);
     let text;
     if (stars >= 5) text = U.pick([`「${dish}簡直是人間美味！」`, `「下次一定還要再來！」`, `「這家客棧，名不虛傳。」`, home ? `「${dish}……跟家鄉的一模一樣！」` : `「${dish}的味道，讓我想起了家。」`]);
     else if (stars === 4) text = U.pick([`「${dish}很不錯。」`, `「吃得很滿足。」`, `「店小二很勤快。」`, `「價錢公道，味道實在。」`, ...(home ? [`「沒想到在這裡吃得到家鄉菜。」`] : [])]);

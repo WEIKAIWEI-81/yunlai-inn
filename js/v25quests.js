@@ -1,7 +1,7 @@
 // ============================================================
 //  v25：夥伴的專屬支線、知己與戀人、夜晚閒聊的「✦」標示、追加對話
 //  ・每位夥伴一條專屬支線（MATE_QUESTS）：夜裡找他閒聊就會往下走一步（一天最多一步），補上他的身世
-//  ・專屬支線沒走完之前，好感 95 的心意事件只能成為「知己」；走完之後再聊一次，才會聽到真正的告白
+//  ・專屬支線沒走完之前，好感 100 的心意事件只能成為「知己」（v103 以前是 95）；走完之後再聊一次，才會聽到真正的告白
 //  ・夜晚的夥伴卡：今晚找他聊會有特別的事（支線、羈絆事件、告白…），「閒聊」鈕上會亮起 ✦
 //  ・CHAT_MORE：夜晚閒聊追加台詞；LODGER_LINES_MORE：住客追加台詞
 //  ・修正：蘇嵐留在客棧、羈絆到 3 時，少掌櫃會「無聲無息」學會青嵐劍訣 → 改成蘇嵐夜裡親自傳授的一段劇情
@@ -70,7 +70,7 @@ const MateQuest = {
   // 專屬支線完成後，補上之前沒說出口的告白
   confessReady(id) {
     const c = G && G.companions[id];
-    return !!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && !G.partner && c.aff >= 95 && State.available(id) && !(typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)));
+    return !!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && !G.partner && c.aff >= 100 && State.available(id) && !(typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)));
   },
   // 蘇嵐留下、羈絆到 3：夜裡親自傳授她自創的劍招（v52 改名「蘇嵐劍訣」，id 仍是 qinglan）
   teachReady(id) {
@@ -95,7 +95,7 @@ const MateQuest = {
     if (MateQuest.teachReady(id)) return 'teach';
     if (MateQuest.ready(id)) return 'quest';
     const gain = G.chattedToday && G.chattedToday[id] ? 1 : (typeof Aff42 !== 'undefined' ? Aff42.amt(3) : 3), aff = Math.min(100, c.aff + gain);
-    const th = [30, 60, 90, 95][c.bonds];
+    const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
     if (th == null || aff < th || typeof BOND_EVENTS === 'undefined' || !BOND_EVENTS[id]) return null;
     if (id === 'qing' && c.bonds >= 1 && typeof Story !== 'undefined' && !Story.f('qingChoice')) return null;
     if (c.bonds < 3) return 'bond';

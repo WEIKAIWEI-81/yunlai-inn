@@ -9,7 +9,7 @@ const BAL38 = {
   // 頭目／妖物：體力、攻擊倍率
   mul: { lavagolem: { hp: 1.25, atk: 1.1 }, blackfox: { hp: 1.1, atk: 1.05 } },
   // 頭目等級
-  lv: { zombieking: 64, skywolf: 72 },
+  lv: { zombieking: 60, skywolf: 72 },   // v103：殭屍王 64 → 60（使用者決定）
   // 祕境樓層的等級往上調（數字＝每一層加幾級；陣列＝逐層）
   floorUp: { fox: 8, sword: [8, 8, 0], star: [8, 8, 0] },
 };

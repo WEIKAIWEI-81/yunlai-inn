@@ -18,6 +18,8 @@
 //            客人事件裡是少掌櫃自己的體力
 //      住客滿意大增／下降：目前每一組住客的滿意 +15／-10（原本住客事件的級距）
 //      選項或結果要花錢的，錢不夠時那個選項不能選（銀兩不足）
+//  ・v104：住客事件要真的住著對得上的客人才會出現（V52Ev.WHO，例如「書生被隔壁吵醒」要住著書生和另一位男客人），
+//    營業中提到某種在座客人的事件，要店裡坐著那種客人（V52Ev.SEAT）；v104guest.js 的住客事件也從這裡一起抽（V52Ev.extra）
 //  ・新的存檔欄位 G.v52ev = { d: { 各時段今天擲過骰的日子 }, bag: { 類別: [這一輪出現過的 key] } }，舊存檔沒有就從空的開始
 //  （載入順序：v52eventsdata → v52events；Game／UI 的掛鉤在 window load 之後、v43ui 掛完之後才裝）
 // ============================================================
@@ -27,13 +29,36 @@ const V52Ev = {
   BIZ_K: 0.6,                                   // 營業中：新事件的權重是原本營業事件平均的 0.6 倍
   OPEN: [5, 45], CLOSE: [2, 25],                // 開門後幾分鐘、打烊前幾分鐘
   AM: { n_otterkid: 1, n_donkey: 1, n_feverchild: 1, n_gourd: 1 },   // 住客事件裡寫明是早上的
+  // v104：住客事件要住著誰（每一格要有一組住客對得上：t 類型，f 另外的條件；兩格要是不同組）
+  WHO: {
+    n_snore: [{ t: ['scholar'] }, { t: null, f: (l) => l.type !== 'kid' && !(l.look && l.look.g === 'f') }],
+    n_sleepwalk: [{ t: ['taoist'], f: (l) => l.size >= 2 || V52Ev.kidLook(l) }],
+    n_coldknees: [{ t: ['elder'], f: (l) => !!(l.look && l.look.g === 'f') }],
+    n_escortbox: [{ t: ['escort'] }],
+    n_nightsong: [{ t: ['artist'], f: (l) => l.size >= 2 }],
+    n_otterkid: [{ t: ['yao'], f: (l) => l.size === 1 && V52Ev.kidLook(l) }],
+    n_donkey: [{ t: ['merchant'] }],
+    n_homeletter: [{ t: ['soldier'] }],
+    n_feverchild: [{ t: ['merchant', 'traveler'], f: (l) => l.size >= 2 }],
+    n_gourd: [{ t: ['taoist'] }],
+  },
+  // v104：營業中的事件寫到「已經坐在店裡的某種客人」的，要店裡真的坐著那種客人
+  SEAT: {
+    d_saltyoldman: { t: ['elder', 'official', 'merchant'], f: (p) => !(p.members[0].look && p.members[0].look.g === 'f') },
+    d_hiddentail: { t: ['yao'] },
+    d_oldcouple: { t: ['elder'], f: (p) => p.size >= 2 },
+    d_fastingmonk: { t: ['taoist'] },
+    d_noodlebet: { t: ['farmer', 'traveler', 'escort', 'soldier'], f: (p) => p.size >= 2 },
+    d_painter: { t: ['artist', 'scholar'] },
+  },
+  extra: [],   // v104guest.js 加的住客事件：{ key, cat: '住客', am, who: [...], make(l) }
   TITLE: { '早上開門': '早上開門', '營業中': '營業中', '打烊前': '打烊前', '住客': '住客' },
   // 每件事件的短標題（v53）；彈窗、營業日誌都用這個
   NAME: {
     d_escort: '趕路的鏢師', d_tanuki: '狸精換粥', d_watchman: '睡著的更夫', d_softporridge: '熬爛一點的粥', d_swordrider: '冒煙的飛劍', d_bridalparty: '迎親的隊伍',
     d_matchmeal: '相親宴', d_saltyoldman: '多了半撮鹽', d_lostchild: '走丟的孩子', d_painter: '用畫抵帳', d_hiddentail: '斗笠下的尾巴', d_noodlebet: '比吃麵',
     d_bugscam: '碗裡的蟲', d_rainshelter: '躲雨的路人', d_oldcouple: '分一碗麵', d_fastingmonk: '辟穀的修士',
-    n_lastbowl: '最後一碗麵', n_fortyyears: '成親四十年', n_hiddentail: '山裡來的客人', n_abacus: '押在櫃檯的算盤', n_lanterngirl: '三文錢的宵夜', n_leftovers: '挑嘴的老饕',
+    n_lastbowl: '最後一碗麵', n_fortyyears: '離鄉三十年', n_hiddentail: '山裡來的客人', n_abacus: '押在櫃檯的算盤', n_lanterngirl: '三文錢的宵夜', n_leftovers: '挑嘴的老饕',
     n_snore: '打呼像打雷', n_sleepwalk: '夢遊的道童', n_coldknees: '一盆熱水', n_escortbox: '窗外的人影', n_nightsong: '半夜吊嗓子', n_otterkid: '鵝卵石房錢',
     n_donkey: '啃菜的驢子', n_homeletter: '一封家書', n_feverchild: '發燒的孩子', n_gourd: '忘了帶走的酒葫蘆',
   },
@@ -75,6 +100,26 @@ const V52Ev = {
     const S = V52Ev.st(), used = S.bag[cat] || [], all = V52Ev.byCat[cat] || [];
     if (all.length && all.every((e) => used.includes(e.key))) { S.bag[cat] = []; return true; }
     return !used.includes(key);
+  },
+
+  // —— v104：住客、在座客人對不對得上 ——
+  kidLook(l) { return !!(l && l.look && l.look.fig && l.look.fig.outfit === 'kid'); },
+  // 回傳對得上的住客（每一格一組，不重複）；對不上回傳 null
+  whoMatch(need) {
+    if (!need) return [];
+    const L = (G.lodgers || []).filter((l) => !l.checkout), used = [];
+    for (const w of need) {
+      const l = L.find((x) => !used.includes(x) && (!w.t || w.t.includes(x.type)) && (!w.f || w.f(x)));
+      if (!l) return null;
+      used.push(l);
+    }
+    return used;
+  },
+  seatOK(key) {
+    const w = V52Ev.SEAT[key];
+    if (!w) return true;
+    if (typeof Sim === 'undefined' || !Sim.parties) return false;
+    return Sim.parties.some((p) => p.table && ['toSeat', 'ordering', 'waitFood', 'eating'].includes(p.state) && w.t.includes(p.type) && (!w.f || w.f(p)));
   },
 
   // ============ 奇遇 ============
@@ -257,7 +302,7 @@ const V52Ev = {
       BUSINESS_EVENTS.push({
         id: 'ng_' + ev.key, v52: ev.key,
         get weight() { try { return wNow(); } catch (e) { return w; } },
-        cond: () => V52Ev.bagOK('營業中', ev.key),
+        cond: () => V52Ev.seatOK(ev.key) && V52Ev.bagOK('營業中', ev.key),
         make: (ctx) => { V52Ev.mark('營業中', ev.key); const sim = typeof Sim !== 'undefined' && Sim.active ? Sim : null; return V52Ev.makeGuest(ev, V52Ev.gctx(sim), true); },
       });
     }
@@ -274,11 +319,19 @@ const V52Ev = {
     return V52Ev.fireLodge(when, then);
   },
   fireLodge(when, then, ev) {
-    ev = ev || V52Ev.pick('住客', (e) => !!V52Ev.AM[e.key] === (when === 'am'));
+    // v104：只挑住客對得上的事件（V52Ev.WHO）；v104guest.js 的住客事件（V52Ev.extra）一起抽
+    const am = (e) => (e.make ? !!e.am : !!V52Ev.AM[e.key]) === (when === 'am');
+    ev = ev || V52Ev.pick('住客', (e) => am(e) && !!V52Ev.whoMatch(e.make ? e.who : V52Ev.WHO[e.key]));
     if (!ev) return false;
     V52Ev.st().d.lodge = G.day;
     V52Ev.mark('住客', ev.key);
-    const e = V52Ev.makeGuest(ev, V52Ev.gctx(null), false);
+    let e;
+    if (ev.make) {
+      const who = V52Ev.whoMatch(ev.who) || [];
+      e = ev.make(who[0] || (G.lodgers || [])[0], who);
+      if (!e) return false;
+      e.v52 = ev.key;
+    } else e = V52Ev.makeGuest(ev, V52Ev.gctx(null), false);
     e.icon = '🛏';
     V52Ev.show(e, () => { if (then) then(); }, '繼續');
     return true;

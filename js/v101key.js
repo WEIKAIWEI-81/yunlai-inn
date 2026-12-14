@@ -4,7 +4,7 @@
 //  ・深層的鑰匙在前面樓層最強的那一種異種身上；底層的鑰匙在深層和底層之間那一種異種身上（KEY101.CARRIER）
 //    雲海天闕只有底層（雷閣舊主），鑰匙在前面樓層最強的異種身上
 //  ・別的異種不帶鑰匙。打倒帶鑰匙的異種就拿到，之後每一輪都有效，不用再找（使用者 2026-12-14 決定）
-//  ・還沒拿到鑰匙時，帶鑰匙的那種異種遇到的機會加倍（別的異種不變）；拿到以後回到原本的機會
+//  ・還沒拿到鑰匙時，在牠出沒的樓層每一場有 25% 是牠（v102，KEY101.P；原本是加倍，同一層有兩種異種時只到一成左右）；拿到以後回到原本的機會
 //  ・沒有鑰匙：往下走（Explore.deeperState）、縮地符（Warp.check）都過不去
 //  ・圖鑑：帶鑰匙的異種卡右上角有一把鑰匙，詳細頁寫「這隻異種身上好像有通往某處的鑰匙......」，掉落多一格「鑰匙」
 //  ・不封：城鎮、碎裂迴廊（最終主線）
@@ -32,6 +32,7 @@ const KEY101 = {
     d: '通往深層的路被封住了。這一帶好像有哪隻異種身上帶著鑰匙。',
     b: '通往底層的路被封住了。這一帶好像有哪隻異種身上帶著鑰匙。',
   },
+  P: 0.25,   // v102：還沒拿到鑰匙時，每一場遇到帶鑰匙異種的機會（異香丹不影響這個數字）
   TIP: '這隻異種身上好像有通往某處的鑰匙……',
   skip: ['jie'],
   bossOf(f) { return (f && f.lair39) || (typeof Warp !== 'undefined' && Warp.bossOf ? Warp.bossOf(f) : null); },
@@ -117,34 +118,53 @@ const KEY101 = {
     };
   }
 
-  // ---------- 還沒拿到鑰匙：帶鑰匙的異種遇到的機會加倍 ----------
-  // 原本這一次沒抽中異種時，再用 p/(1-p) 抽一次；抽中而且這次的異種剛好是帶鑰匙的那種，就讓牠出來。
-  // 這樣帶鑰匙的那種剛好變兩倍，別的異種的機會不變。
+  // ---------- 還沒拿到鑰匙：每一場有 25% 是帶鑰匙的異種（v102） ----------
+  // 原本（v101）是沒抽中異種時再抽一次讓機會加倍，但同一層有兩種異種時，帶鑰匙的那種只分到一半，
+  // 量起來每場大約一成。v102 改成先決定這一場是不是牠：25% 是牠；另外 75% 照原本的機會遇異種，但不會是牠。
   if (Explore.ngElite && Explore.encounter) {
     const ng0 = Explore.ngElite;
     Explore.ngElite = function () {
       const o = ng0.apply(this, arguments);
       try {
-        if (o && o.el86) return o;
         const r = Explore.run, cid = KEY101.want(r);
         if (!cid || typeof Elite86 === 'undefined') return o;
-        const p = Elite86.chance(r), x = p >= 1 ? 0 : Math.min(1, p / (1 - p));
-        if (Math.random() < x) return Object.assign({}, o, { k101: cid });
+        return Object.assign({}, o, { k101: cid, k101on: Math.random() < KEY101.P });
       } catch (e) { warn(e); }
       return o;
+    };
+    // 這一層寫的帶鑰匙異種（等級照這一層的寫法）
+    const specOf = (cid) => {
+      const f = Explore.floorDef ? Explore.floorDef() : null;
+      const e = ((f && f.enemies) || []).find(x => (Array.isArray(x) ? x[0] : (x && x.id) || x) === cid);
+      return e ? (Array.isArray(e) ? { id: e[0], L: e[1] } : { id: cid }) : null;
+    };
+    // 這一層別的異種（不挑 cid）
+    const otherPick = (cid) => {
+      const f = Explore.floorDef ? Explore.floorDef() : null;
+      const L = ((f && f.enemies) || []).map(x => (Array.isArray(x) ? { id: x[0], L: x[1] } : { id: x }))
+        .filter(m => m.id !== cid && Elite86.isVar(m.id));
+      return L.length ? Object.assign({}, U.pick(L)) : null;
     };
     const enc0 = Explore.encounter;
     Explore.encounter = function (spec, opts, loot) {
       if (!opts || !opts.k101) return enc0.apply(this, arguments);
-      const cid = opts.k101, o = Object.assign({}, opts);
-      delete o.k101;
-      let pick = null;
+      const cid = opts.k101, on = !!opts.k101on;
+      let o = Object.assign({}, opts);
+      delete o.k101; delete o.k101on;
       try {
-        const id = typeof spec === 'string' ? spec : spec && spec.id;
-        if (Elite86.isVar(id)) { if (id === cid) pick = spec; }
-        else { const alt = Elite86.floorPick(); if (alt && alt.id === cid) pick = alt; }
+        if (on) {
+          const pick = specOf(cid);
+          if (pick) return enc0.call(this, pick, Object.assign(o, { elite: true, el86: true }), loot);
+        } else if (o.el86) {
+          // 這一場照原本的機會是異種：換成這一層別的異種，沒有就當一般妖物
+          const id = typeof spec === 'string' ? spec : spec && spec.id;
+          if (id === cid || !Elite86.isVar(id)) {
+            const alt = otherPick(cid);
+            if (alt) spec = alt;
+            else { delete o.el86; delete o.elite; }
+          }
+        }
       } catch (e) { warn(e); }
-      if (pick) return enc0.call(this, pick, Object.assign(o, { elite: true, el86: true }), loot);
       return enc0.call(this, spec, o, loot);
     };
   }

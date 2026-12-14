@@ -1,0 +1,27 @@
+/* v104：小店端出好菜時，客人頭上飄出的大字（React104.pop） */
+#yum104 { position: absolute; pointer-events: none; overflow: visible; z-index: 4; }
+#yum104 .yum {
+  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+  font-family: var(--serif); font-weight: bold; font-size: 2.1em; letter-spacing: 1px; line-height: 1;
+  animation: yum104Up 2.2s ease-out forwards;
+}
+#yum104 .yum span {
+  display: inline-block; color: #ffe070;
+  text-shadow: 2px 0 0 #6a1a08, -2px 0 0 #6a1a08, 0 2px 0 #6a1a08, 0 -2px 0 #6a1a08,
+    2px 2px 0 #6a1a08, -2px 2px 0 #6a1a08, 2px -2px 0 #6a1a08, -2px -2px 0 #6a1a08, 0 4px 0 rgba(0, 0, 0, 0.35);
+  animation: yum104Hop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+@keyframes yum104Up {
+  0% { opacity: 0; margin-top: 6px; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; margin-top: -26px; }
+}
+@keyframes yum104Hop {
+  0% { transform: scale(0.2) translateY(10px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #yum104 .yum, #yum104 .yum span { animation-duration: 0.01s; }
+  #yum104 .yum { animation: none; }
+}

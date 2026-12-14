@@ -1044,7 +1044,7 @@ const LODGER_EVENTS = [
   { id: 'loan', types: ['scholar'], weight: 3, make: (x) => ({
     title: '落難書生', text: `${x.l.name}紅著臉說：「不瞞您說，在下的盤纏被扒手偷走了……能不能借在下 100 文進京趕考？等在下高中之後，一定加倍奉還！」`,
     choices: [
-      { text: '借給他（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足',
+      { text: '借錢給對方（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足',
         fn: () => {
           x.money(-100);
           if (Math.random() < 0.75) x.later(U.randInt(6, 10), { money: 300, rep: 25, text: `${x.l.name}高中了！派人送來 300 文，和一塊題著「慧眼識人」的匾額。（名聲 +25）` });
@@ -1057,7 +1057,7 @@ const LODGER_EVENTS = [
   { id: 'hideout', types: ['wanderer'], weight: 3, make: (x) => ({
     title: '仇家追殺', text: `${x.l.name}壓低聲音：「我正被仇家追殺，能不能讓我再多住兩晚，躲過這陣風頭？房錢我照付。」`,
     choices: [
-      { text: '收留他（多住兩晚）', fn: () => {
+      { text: '收留對方（多住兩晚）', fn: () => {
         const paid = x.extend(2);
         // v32：謝禮在他真的退房那天早上才給（以前固定兩天後，人還沒走就說「臨走前」）
         if (Math.random() < 0.65) x.later(x.l.nights, { tool: true, text: `${x.l.name}今早退房，臨走前留下一件寶物作為謝禮。` });
@@ -1075,12 +1075,12 @@ const LODGER_EVENTS = [
         fn: () => { x.money(-100); if (Math.random() < 0.75) x.later(10, { money: 210, text: `${x.l.name}送回了 210 文。` }); else x.later(10, { text: `${x.l.name}的生意賠了……100 文打了水漂。` }); return '商人笑道：「掌櫃的果然謹慎。」'; } },
       { text: '不了，謝謝', fn: () => '商人聳聳肩：「可惜了。」' },
     ] }) },
-  { id: 'runaway', types: ['lady'], weight: 3, make: (x) => ({
+  { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => !(x.l.look && x.l.look.g === 'm'), make: (x) => ({
     title: '逃婚的千金', text: `${x.l.name}眼眶泛紅：「家裡要把我嫁給一個我從來沒見過的人……我能在這裡多躲幾天嗎？」`,
     choices: [
-      { text: '讓她安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。他們弄清楚事情的經過以後，答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她破涕為笑：「謝謝掌櫃！」（多收房錢 ${paid} 文）`; } },
-      { text: '勸她回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 450',
-        fn: () => { x.rep(8); return '你耐心開導，她決定回家跟父母好好談談。（名聲 +8）'; } },
+      { text: '讓對方安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。他們弄清楚事情的經過以後，答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她破涕為笑：「謝謝掌櫃！」（多收房錢 ${paid} 文）`; } },
+      { text: '勸對方回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 450',
+        fn: () => { x.rep(8); return `你耐心開導，${x.l.name}決定回家跟父母好好談談。（名聲 +8）`; } },
     ] }) },
   { id: 'talisman', types: ['taoist'], weight: 3, make: (x) => ({
     title: '道長的符籙', text: `${x.l.name}捋著鬍鬚：「貧道看貴店的氣運，還可以再添三分。只要 80 文香油錢，貧道就替你畫一道招財符。」`,
@@ -1134,9 +1134,9 @@ const LODGER_EVENTS = [
     return {
       title: '思鄉', text: `${x.l.name}望著窗外發呆：「好想念${region}的味道啊……」`,
       choices: [
-        { text: r ? `做一道「${r.name}」給他` : `做一道${x.l.home}（沒有可做的菜）`, req: () => !!r, reqText: `需要會做且有食材的${x.l.home}`,
+        { text: r ? `做一道「${r.name}」` : `做一道${x.l.home}（沒有可做的菜）`, req: () => !!r, reqText: `需要會做且有食材的${x.l.home}`,
           fn: () => { x.cook(r); x.sat(25); x.rep(5); return `${x.l.name}吃了一口，眼眶都紅了：「就是這個味道！」（名聲 +5、住客滿意大增）`; } },
-        { text: '陪他聊聊家鄉', fn: () => { x.sat(10); return `${x.l.name}說了好多${region}的往事，心情好多了。`; } },
+        { text: '陪對方聊聊家鄉', fn: () => { x.sat(10); return `${x.l.name}說了好多${region}的往事，心情好多了。`; } },
       ],
     };
   } },

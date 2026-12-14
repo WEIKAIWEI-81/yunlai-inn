@@ -840,7 +840,7 @@ const UI = {
       return Card32.night(id);   // v32
     }).join('');
     const outN = State.outSlots(), canOut = !G.outedTonight && outN >= 1;   // v20：外出不用行動點，最晚 02:00 回來
-    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・02:00 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}</div>
+    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}</div>
       <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
     const lodgers = G.lodgers.map(l => {
       const T = GUEST_TYPES[l.type];
@@ -848,7 +848,7 @@ const UI = {
       // v67：名字和按鈕一行，其餘資料在下面分段換行（卡片窄的時候不會一兩個字一行）
       return `<div class="lcard lc67 ${mk ? 'marked' : ''}">
         <img class="pt" src="${portraitURL(l.look, 4)}" alt="">
-        <div class="lc-name">${Ops.markName(l)}<small>${T ? T.name : ''}</small></div>
+        <div class="lc-name">${Ops.markName(l)}<small>${(l.look && l.look.n) || (T ? T.name : '')}</small></div>
         <button class="btn sm ${mk && !l.talked ? 'primary' : ''}" data-act="lodgerTalk" data-id="${l.id}" ${!State.apOK() || l.talked ? 'disabled' : ''}>${l.talked ? '聊過了' : '交談'}</button>
         <div class="lc-info">
           <span class="lc-u">${l.size} 人・${l.room + 1} 號房・還住 ${l.nights} 晚</span>
@@ -926,11 +926,11 @@ const UI = {
   },
   checkBond(id, after) {
     const c = G.companions[id];
-    // 傳說夥伴的極難戀愛：任務沒完成前，95 點的心意事件先擋下
+    // 傳說夥伴的極難戀愛：任務沒完成前，心意事件先擋下（v103 起心意事件在好感 100）
     const hg = typeof Hearts !== 'undefined' ? Hearts.gate(id) : null;
     if (hg === 'skip') return after();
     if (hg) return UI.dialog(hg, () => { UI.renderTop(); after(); });
-    const th = [30, 60, 90, 95][c.bonds];
+    const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
     if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
     if (id === 'qing' && c.bonds >= 1 && !Story.f('qingChoice')) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果
     if (c.bonds === 3) {

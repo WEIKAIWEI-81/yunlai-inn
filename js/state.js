@@ -593,7 +593,8 @@ const State = {
     for (const x of G.rooms) { if (x.occ) r.occ++; else if (x.dirty) r.dirty++; else r.free++; }
     return r;
   },
-  lodgerName(type) { return (LODGER_TITLE[type] || (s => `${s}姓客人`))(U.pick(SURNAMES)); },
+  // v104：外觀有自己的稱呼（look.t，例如女俠、小公子）就照它叫
+  lodgerName(type, look) { const s = U.pick(SURNAMES); if (look && look.t) return look.t.split('{s}').join(s); return (LODGER_TITLE[type] || (x => `${x}姓客人`))(s); },
   homeFor(type) {
     const T = GUEST_TYPES[type];
     if (T && T.homes) return U.weighted(Object.entries(T.homes));
@@ -659,7 +660,9 @@ const State = {
   mateOK(id) { return G.nightAP >= 1 && State.nightNow() + NIGHT_AP_MIN <= NIGHT_OUT_END && !(typeof Life !== 'undefined' && Life.asleep(id)); },
   nightOver() { return G.nightAP < 1 || State.nightNow() + NIGHT_AP_MIN > NIGHT_OUT_END; },
   apWhy() { return G.nightAP < 1 ? '行動點用完了' : '太晚了，大家都睡了'; },
-  outSlots() { return G.outedTonight ? 0 : Math.max(0, Math.floor((NIGHT_OUT_END - State.nightNow()) / 30)); },
+  outSlots() { return G.outedTonight ? 0 : Math.max(0, Math.floor((State.outEnd() - State.nightNow()) / 30)); },
+  // v102：外出最晚幾點要回來（一天中的分鐘數）；不歸香爐會往後延（v102out.js 包這一個）
+  outEnd() { return NIGHT_OUT_END; },
   spendNight(min) { G.nightMin = ((G && G.nightMin) || 0) + min; },
 
   // —— 開始新的一天 ——
@@ -985,7 +988,7 @@ const State = {
     const kind = preOk ? pre : U.weighted(odds);
     const region = CUISINES[l.home].region;
     const lines = [];
-    const line0 = U.pick(LODGER_LINES[l.type] || LODGER_LINES.traveler);
+    const line0 = U.pick((State.lodgerLines && State.lodgerLines(l)) || LODGER_LINES[l.type] || LODGER_LINES.traveler);   // v104：照外觀的男女挑話
     if (kind === 'recipe') {
       let r = homeRecipes.length ? U.pick(homeRecipes) : null;
       if (!r) { const pool = RECIPES.filter(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q)); r = pool.length ? U.pick(pool) : null; }
