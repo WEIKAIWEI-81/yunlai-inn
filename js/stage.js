@@ -112,7 +112,7 @@ const Stage = {
       else { this.calm1 += pw.calm; this.perfSat1 += pw.sat; this.perfTip1 += pw.tip; }
     }
     this.calm1 = Math.min(SHOW.cap, this.calm1); this.calm2 = Math.min(SHOW.cap, this.calm2);
-    if (this.perfs.length) this.log(`🎭 ${this.perfs.map(w => w.name).join('、')}登上表演台——客人等菜的時候有好戲看了。`, 'sys');
+    if (this.perfs.length) this.log(`🎭 ${this.perfs.map(w => w.name).join('、')}登上表演台，客人等菜的時候有好戲看了。`, 'sys');
     return out;
   };
   const st0 = Sim.step;
@@ -161,7 +161,7 @@ function drawShowStage(g, x0, y0) {
 // ============================================================
 Object.assign(COMPANIONS.haire.attr, { art: ART_BASE.haire });
 Object.assign(COMPANIONS.ruyan.attr, { art: ART_BASE.ruyan });
-COMPANIONS.haire.bio += '她在燈塔上唱的漁歌，能讓整條船在風浪裡安靜下來——到了客棧，她站上表演台，大堂也跟著靜了。';
+COMPANIONS.haire.bio += '她在燈塔上唱的漁歌，能讓整條船在風浪裡安靜下來。到了客棧，她站上表演台，大堂也跟著靜了。';
 COMPANIONS.ruyan.bio += '她也會站上表演台說書：說到緊要處，驚堂木一拍，整個大堂都屏住了氣，連跑堂都忘了上菜。';
 Object.assign(EX_ROLES, {
   haire: { skill: { name: '潮聲', type: 'heal', base: 20, k: 'art', mul: 0.4, once: true, desc: '唱一段潮聲，回復生命（每場一次）' }, passive: '', tags: ['spirit'] },
@@ -190,7 +190,7 @@ Object.assign(COMPANIONS, {
   guqu: {
     name: '顧曲', title: '九霄樂師', lv: 108, c3: true, attr: { cook: 30, speed: 64, charm: 76, str: 40, art: 98 }, cb: { wu: 30, ling: 64, def: 38, agi: 66 },
     salary: 240, likes: ['甜', '清'], spec: { cu: ['仙膳'], cat: ['甜品'] },
-    bio: '九霄瑤闕的樂師，懷裡抱著一把斷了一根弦的琵琶。三百年來，他每天傍晚都得替九霄鸞鳥奏同一首曲子，天空才會從白天變成黃昏。鸞鳥倒下之後，天上第一次沒有晚霞——他也第一次，可以彈自己想彈的曲子。',
+    bio: '九霄瑤闕的樂師，懷裡抱著一把斷了一根弦的琵琶。三百年來，他每天傍晚都得替九霄鸞鳥奏同一首曲子，天空才會從白天變成黃昏。鸞鳥倒下之後，天上第一次沒有晚霞，他也第一次可以彈自己想彈的曲子。',
     chat: ['同一首曲子彈了三百年，手指都記住了。現在得教它們點新的。', '客人吃飯的聲音、碗筷的聲音、跑堂喊「上菜」的聲音……這是我聽過最好的合奏。', '斷掉的那根弦，我不打算接回去。少一根弦，曲子才會不一樣。', '少掌櫃，你打算盤的節奏很好。要不要考慮來打鼓？', '曲有誤，我會回頭看。不過在這裡，好像沒人在意彈錯。'],
   },
 });
@@ -212,7 +212,7 @@ Object.assign(CHAR_SKILLS, {
 });
 Object.assign(BOND_EVENTS, {
   guqu: [
-    { lines: [['narr', '打烊後，大堂裡傳來一段琵琶聲——斷斷續續的，像是有人在試著彈一首沒聽過的曲子。'], ['guqu', '……啊，吵到你了？'], ['player', '這是什麼曲子？'],
+    { lines: [['narr', '打烊後，大堂裡傳來一段琵琶聲，斷斷續續的，像是有人在試著彈一首沒聽過的曲子。'], ['guqu', '……啊，吵到你了？'], ['player', '這是什麼曲子？'],
       ['guqu', '還沒有名字。三百年來我只彈過一首曲子，現在想寫一首新的，才發現手指不聽話。'], ['guqu', '你今天在櫃檯哼的那段小調，我偷偷記下來了。可以借我用嗎？'],
       ['player', '拿去用吧。我自己都不記得哼了什麼。'],
       ['narr', '那天晚上，琵琶聲一直響到很晚。你的小調，被他彈成了一段很好聽的旋律。']], reward: { attr: ['art', 3] } },
@@ -220,14 +220,14 @@ Object.assign(BOND_EVENTS, {
       ['guqu', '我那時候以為，那就是最好看的黃昏。……可是人間的不一樣，明天會是什麼顏色，連我也猜不到。'], ['player', '那明天，我們一起來看。'],
       ['narr', '顧曲笑了，隨手撥了一下琵琶，撥錯了一個音。他也沒改。']], reward: { attr: ['charm', 4] } },
     { lines: [['narr', '一早，顧曲把大家叫到大堂，抱著琵琶坐上了表演台。'], ['guqu', '新的曲子寫好了。這是三百年來的第一首。'], ['guqu', '曲名叫「雲來」。裡面有灶台的火聲、跑堂的腳步聲、客人的笑聲……還有你們每一個人。'],
-      ['narr', '琵琶聲一響，大家都笑了：中間那一段，分明是灶房在剁菜。'], ['narr', '「雲來客棧有一首自己的曲子」——這件事，很快就傳遍了整條商道。']], reward: { rep: 200 } },
+      ['narr', '琵琶聲一響，大家都笑了：中間那一段，分明是灶房在剁菜。'], ['narr', '「雲來客棧有一首自己的曲子」，這件事很快就傳遍了整條商道。']], reward: { rep: 200 } },
   ],
 });
 Object.assign(ROMANCE, {
   guqu: {
     ask: [['narr', '打烊後，顧曲把琵琶放在膝上，卻遲遲沒有彈。'], ['guqu', '少掌櫃，三百年來，我的曲子都是彈給天看的。'], ['guqu', '可是這些日子，我寫的每一首新曲子，都只想彈給一個人聽。'], ['guqu', '……以後，可以讓我只為你彈嗎？']],
     yes: [['guqu', '……那這把琵琶，從今以後就是你的了。曲子也是。'], ['narr', '他彈了一首很短的曲子。曲名還沒有，他說要等你們一起過完很多個黃昏，再慢慢取。']],
-    no: [['guqu', '……沒關係。知音難覓，能遇到你這樣一位，已是三生幸事。'], ['guqu', '那我就繼續為客棧彈琵琶吧。每一首，你都會是第一個聽的人。']],
+    no: [['guqu', '……沒關係。知音難覓，能遇到你這樣一位，已經是三生有幸了。'], ['guqu', '那我就繼續為客棧彈琵琶吧。每一首，你都會是第一個聽的人。']],
   },
 });
 Object.assign(EPILOGUES, {
@@ -235,8 +235,8 @@ Object.assign(EPILOGUES, {
 });
 Object.assign(EPI_TIERS, {
   guqu: { low: '某天傍晚，表演台上只留下一把斷了一根弦的琵琶。天邊的晚霞紅得特別久，像是有人在很高的地方，彈完了最後一曲。',
-    mid: '顧曲每天傍晚都在表演台上彈琵琶。他說，人間的曲子不必彈得完美，彈錯了，客人會笑——那比天上的掌聲好聽多了。',
-    love: '顧曲沒有再回九霄。他寫了很多新曲子，每一首的第一個聽眾都是你。每年的歲末雪夜，他都會彈一遍「雲來」，然後偷偷在最後加上一小段——那一段，只有你聽得懂。' },
+    mid: '顧曲每天傍晚都在表演台上彈琵琶。他說，人間的曲子不必彈得完美，彈錯了，客人會笑，那比天上的掌聲好聽多了。',
+    love: '顧曲沒有再回九霄。他寫了很多新曲子，每一首的第一個聽眾都是你。每年的歲末雪夜，他都會彈一遍「雲來」，然後偷偷在最後加上一小段。那一段只有你聽得懂。' },
 });
 if (typeof FIRST_TALK !== 'undefined') Object.assign(FIRST_TALK, {
   guqu: { market: '這麼多聲音混在一起……叫賣聲、笑聲、鍋鏟聲。這才叫合奏。', river: '水聲是最好的節拍。我在天上，從來沒聽過河。',
@@ -259,16 +259,16 @@ Object.assign(HEART_ENDINGS, {
 (function () {
   const H = HEART_ENDINGS.guqu;
   const e = { id: 'h_guqu', cat: 'heart', cid: 'guqu', name: H.name, icon: '♥', desc: '',
-    hint: `三周目：${COMPANIONS.guqu.name}（打倒瑤闕深層的九霄鸞鳥後上門）在客棧，好感 ${END_HEART_AFF} 以上迎來年底`,
+    hint: `三周目：${COMPANIONS.guqu.name}（打倒瑤闕底層的九霄鸞鳥後上門）在客棧，好感 ${END_HEART_AFF} 以上迎來年底`,
     cond: () => !!(G.companions.guqu && G.companions.guqu.aff >= END_HEART_AFF),
     lines: (r) => [...H.lines, ...(r && r.love && H.love ? H.love : []), ...(r && r.fam && H.fam ? H.fam : [])].map(l => [...l]) };
   ENDINGS.push(e); ENDING[e.id] = e;
 })();
 Object.assign(LEGENDS, {
   guqu: { arrive: 1, need: () => G.innLevel >= SHOW.lv, needText: '客棧升到第四級「大客棧」（有地方擺表演台）',
-    intro: [['narr', '一早，客棧門口響起一陣清越的琵琶聲。一位抱著琵琶的青衣人站在晨光裡，琴面上竟少了一根弦。'],
+    intro: [['narr', '一早，客棧門口響起一陣清亮的琵琶聲。一位抱著琵琶的青衣人站在晨光裡，琴面上居然少了一根弦。'],
       ['guqu', '早。請問這裡是……打倒九霄鸞鳥的人住的地方嗎？'], ['player', '……是我們。你是？'],
-      ['guqu', '我是瑤闕的樂師，顧曲。這三百年來，我每天傍晚都得替那隻鸞鳥彈同一首曲子——整整十萬多遍，連這根琵琶弦都聽膩了，前天自己繃斷了。'], ['guqu', '鸞鳥倒下的那天，天上頭一回沒有晚霞。我終於不用再彈那首曲子了，可一時之間，倒也不知道接下來該彈什麼。'],
+      ['guqu', '我是瑤闕的樂師，顧曲。這三百年來，我每天傍晚都得替那隻鸞鳥彈同一首曲子，整整十萬多遍，連這根琵琶弦都聽膩了，前天自己繃斷了。'], ['guqu', '鸞鳥倒下的那天，天上頭一回沒有晚霞。我終於不用再彈那首曲子了，可一時之間，倒也不知道接下來該彈什麼。'],
       ['guqu', '聽說人間的客棧每天都很吵。可以讓我住幾天，聽聽看嗎？'], ['narr', '九霄樂師顧曲住了下來。晚上可以去和他談談。']],
     yes: [['guqu', '這幾天，我把客棧的聲音全記下來了。'], ['guqu', '早上卸門板的聲音、中午的叫菜聲、晚上打烊時大家說的「明天見」……'],
       ['guqu', '我想把這些寫成曲子。讓我留下來吧。我可以在表演台上彈給客人聽，這樣你們忙不過來的時候，客人也不會等得不耐煩。'], ['narr', '九霄樂師顧曲加入了！']],
@@ -318,7 +318,7 @@ QUESTS.push({
   started: () => ((typeof Heaven === 'undefined' || Heaven.n() >= 3) && ((G.dungeon.reach || {}).xia || 0) >= 3) || !!G.companions.guqu,
   result: () => G.companions.guqu ? '加入' : null,
   steps: [
-    { text: '打倒「瑤闕」深層的九霄鸞鳥', done: () => Story.boss('luanbird') || !!G.companions.guqu, hint: '三周目：夜間祕境「流霞仙島」第 6 層「瑤闕正殿」' },
+    { text: '打倒「瑤闕」底層的九霄鸞鳥', done: () => Story.boss('luanbird') || !!G.companions.guqu, hint: '三周目：夜間祕境「流霞仙島」第 6 層「瑤闕正殿」' },
     { text: '等待樂師上門', done: () => Legends.visiting('guqu') || !!G.companions.guqu, hint: '打倒鸞鳥的隔天早上；客棧要有空房' },
     { text: '邀請顧曲加入', done: () => !!G.companions.guqu, hint: '晚上找他交談；客棧要升到第四級「大客棧」' },
   ],

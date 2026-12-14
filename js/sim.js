@@ -44,7 +44,7 @@ const GUEST_LINES_BY_TYPE = {
   merchant: { chatter: ['這價錢……還算公道。', '最近銀兩不好賺啊。'] },
   official: { arrive: ['本官微服出巡。'], chatter: ['嗯，有點意思。'] },
   traveler: { chatter: ['走了三天三夜……', '這兒的風景真好。'] },
-  immortal: { arrive: ['此間有仙氣。'], chatter: ['人間煙火，別有滋味。'] },
+  immortal: { arrive: ['這裡有仙氣。'], chatter: ['人間煙火，別有滋味。'] },
 };
 
 const Sim = {
@@ -158,7 +158,7 @@ const Sim = {
     if (Math.random() < 0.5) this.eventTime = U.randInt(10 * 60, 17 * 60);
     else this.eventTime = Infinity;
 
-    this.log(`開門營業！今日預估客人約 ${n} 桌${this.expectedLodge ? `，另有約 ${this.expectedLodge} 組旅客投宿` : ''}。`, 'sys');
+    this.log(`開門營業！今天預估客人約 ${n} 桌${this.expectedLodge ? `，另有約 ${this.expectedLodge} 組旅客投宿` : ''}。`, 'sys');
     const co = G.lodgers.filter(l => l.checkout).length;
     if (co) this.log(`今天有 ${co} 組住客要退房。`, 'sys');
     if (this.fest) this.log(`今天是${this.fest.name}，街上熱鬧非凡！`, 'sys');
@@ -270,11 +270,16 @@ const Sim = {
     return U.weighted(list);
   },
 
+  // v101：T.looks 是同一類客人的幾種樣子（男女老少、穿著、隨身東西），先挑一種再挑顏色；沒有就用 T.look
   makeGuestLook(T) {
-    return {
-      skin: U.pick(SKIN_TONES), hair: U.pick(T.look.hair), style: U.pick(T.look.style),
-      cloth: U.pick(T.look.cloth), acc: T.look.acc, accent: '#c8a050', pants: '#3a2a20',
+    const V = T.looks && T.looks.length ? U.weighted(T.looks.map(v => [v, v.w || 1])) : T.look;
+    const one = (x, d) => (Array.isArray(x) ? (x.length ? U.pick(x) : d) : x != null ? x : d);
+    const look = {
+      skin: one(V.skin, U.pick(SKIN_TONES)), hair: one(V.hair, U.pick(T.look.hair)), style: one(V.style, U.pick(T.look.style)),
+      cloth: one(V.cloth, U.pick(T.look.cloth)), acc: one(V.acc, T.look.acc), accent: one(V.accent, '#c8a050'), pants: one(V.pants, '#3a2a20'),
     };
+    if (V.fig) look.fig = V.fig;
+    return look;
   },
 
   // opts: { intent: 'dine'|'lodge', lodger, from: 'door'|'stairs', state }

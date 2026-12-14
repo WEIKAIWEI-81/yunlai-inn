@@ -10,7 +10,8 @@
 //      其他帶夥伴加入的支線（柳如煙、艾山、劍無歸……）本來就由 v52return 接手，不另外處理。
 //      主線（四條）照舊每一輪重來。
 //  ・萬象之卷：拿掉「祕境頭目」「隱藏頭目」兩項，改成怪物圖鑑一項：
-//      一般妖物打倒 BX85_NEED 次（圖鑑上的「弱點解析」完成；v91 起 5 次），頭目打倒 1 次；樓層裡不會一直出現的妖物（只在特別場合遇到）打倒 1 次。
+//      一般妖物打倒 BX85_NEED 次（圖鑑上的「弱點解析」完成；v91 起 5 次，v100 起 3 次），頭目打倒 1 次；樓層裡不會一直出現的妖物（只在特別場合遇到）打倒 1 次。
+//      v100（2026-12-14）：每一種異種（v86，一般妖物的異種）打倒 1 次、頭目在二三周目的每一種變化（v97，VAR97.beaten）打倒 1 次也算進來。
 //      圖鑑跨輪保留，所以打倒過一次的頭目一直算數（劍心魔也是）。
 //      收集冊的「祕境頭目」也改成打倒過就算（以前要同一輪打完）。
 //  ・最終主線「沙漏之外」：
@@ -42,7 +43,7 @@ const KEEP85 = {
 };
 // 沒做成的結果：收集冊照舊算「有結果」，但不保留，下一輪還能再做一次
 const KEEP85_FAIL = ['fail', '離開', '離開・收到來信', '駝隊已離開', '花期已過', '沒能辦成', '大娘沒能來', '沒有通過'];
-const BX85_NEED = typeof BX_WEAK !== 'undefined' ? BX_WEAK.need : 5;   // 一般妖物打倒幾次算摸清弱點（v91：跟著 bestiary.js 的 BX_WEAK.need，5 次）
+const BX85_NEED = typeof BX_WEAK !== 'undefined' ? BX_WEAK.need : 3;   // 一般妖物打倒幾次算摸清弱點（跟著 bestiary.js 的 BX_WEAK.need；v91 5 次，v100 3 次）
 
 const Keep85 = {
   st() { return (typeof G !== 'undefined' && G && G.side85) || null; },
@@ -112,9 +113,17 @@ const Keep85 = {
     return S;
   },
   need(id, farm) { return (ENEMIES[id].boss || !farm.has(id)) ? 1 : BX85_NEED; },
+  // v100：圖鑑一項要收的每一格：妖物、異種、頭目的每一種變化（got：收了沒有）
+  beastList() {
+    const B = G.bestiary || {}, ids = Object.keys(ENEMIES), farm = Keep85.farmable(), out = [];
+    for (const id of ids) out.push({ kind: 'mon', id, name: ENEMIES[id].name, got: ((B[id] && B[id].k) || 0) >= Keep85.need(id, farm) });
+    if (typeof Elite86 !== 'undefined') for (const id of ids) if (Elite86.isVar(id)) { const e = Elite86.get(id); out.push({ kind: 'elite', id, name: Elite86.name(id), got: !!(e && e.k > 0) }); }
+    if (typeof VAR97 !== 'undefined' && VAR97.all) for (const v of VAR97.all()) out.push({ kind: 'var', id: v.id, c: v.c, name: ENEMIES[v.id].name + '・' + v.name, got: VAR97.beaten(v.id, v.c) });
+    return out;
+  },
   beast() {
-    const B = G.bestiary || {}, ids = Object.keys(ENEMIES), farm = Keep85.farmable();
-    return { have: ids.filter(id => ((B[id] && B[id].k) || 0) >= Keep85.need(id, farm)).length, total: ids.length };
+    const L = Keep85.beastList();
+    return { have: L.filter(x => x.got).length, total: L.length };
   },
   // 頭目打倒過沒有（圖鑑跨輪保留）
   beaten(id) { const e = G.bestiary && G.bestiary[id]; return !!((e && e.k > 0) || (G.dungeon && G.dungeon.bosses && G.dungeon.bosses[id])); },
@@ -228,7 +237,7 @@ const Keep85 = {
     const h0 = Collect2.html;
     Collect2.html = function () {
       const h = h0.apply(this, arguments);
-      return typeof h === 'string' ? h.replace('<p class="hint">收集冊之後的第二本冊子。</p>', '<p class="hint">收集冊之後的第二本冊子。圖鑑要摸清每種妖物的弱點，頭目打倒過一次就算。</p>') : h;
+      return typeof h === 'string' ? h.replace('<p class="hint">收集冊之後的第二本冊子。</p>', '<p class="hint">收集冊之後的第二本冊子。圖鑑要摸清每種妖物的弱點；異種、頭目和頭目的變化，打倒過一次就算。</p>') : h;
     };
   }
   // 收集冊的頭目：打倒過就算

@@ -278,7 +278,8 @@ const Draw64 = (() => {
     if (!look) return null;
     if (!bare) return getCharSprite(look).idle;
     const key = JSON.stringify(look);
-    if (!sprCache.has(key)) sprCache.set(key, getCharSprite(Object.assign({}, look, { style: (look.style || ['short']).filter(s => s !== 'hat' && s !== 'scholarcap') })).idle);
+    const ROOM_HATS101 = ['hat', 'scholarcap', 'cap', 'wusha', 'hood', 'veil'];   // v101：新的帽子在房裡也摘下來
+    if (!sprCache.has(key)) sprCache.set(key, getCharSprite(Object.assign({}, look, { style: (look.style || ['short']).filter(s => !ROOM_HATS101.includes(s)) })).idle);
     return sprCache.get(key);
   };
   const skinOf = (look) => look.skin || '#f6d3b3';

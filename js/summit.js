@@ -47,9 +47,9 @@ Object.assign(ICON_DEFS, {
   thunderegg: { rows: ICON_DEFS.egg.rows, pal: { o: '#4a3a8a', w: '#fff0a0', l: '#a0b0ff' } },
 });
 const C3_ING_SRC = {
-  dixinsalt: '深層・地心熔爐、萬骨古陣；燼心地龍',
-  starroot: '深層・天河斷岸、九霄瑤闕；隕星天狗',
-  cloudear: '深層・千狐雪境；雲海天闕・雲階千級；天闕守衛',
+  dixinsalt: '後山礦坑・地心熔爐、虎牢古關・萬骨古陣；燼心地龍',   // v101：「深層」改叫原本的頭目地盤，這裡改寫祕境名
+  starroot: '摘星台・天河斷岸、流霞仙島・九霄瑤闕；隕星天狗',
+  cloudear: '狐仙古林・千狐雪境；雲海天闕・雲階千級；天闕守衛',
   thunderegg: '雲海天闕・九霄雷閣、望更樓；雷翼鵬',
 };
 (function () {
@@ -77,7 +77,7 @@ const C3_ING_SRC = {
     B.reward = function (x) {
       const out = r0.apply(this, arguments);
       if (x && x.item) x.item(ing, n); else if (typeof G !== 'undefined' && G) G.stock[ing] = (G.stock[ing] || 0) + n;
-      if (Array.isArray(out)) { const i = out.findIndex(l => typeof l === 'string' && /^（名聲/.test(l)); if (i >= 0) out[i] = out[i].replace(/(・深層頭目|）$)/, `、${INGREDIENTS[ing].name} ×${n}$1`); }
+      if (Array.isArray(out)) { const i = out.findIndex(l => typeof l === 'string' && /^（名聲/.test(l)); if (i >= 0) out[i] = out[i].replace(/(・底層頭目|）$)/, `、${INGREDIENTS[ing].name} ×${n}$1`); }
       return out;
     };
     B._v22r = true;
@@ -114,7 +114,7 @@ Object.assign(RECIPE_DIFF, { starrootcake: 4, cloudearsoup: 4, emberlamb: 4, thu
   Cookbook.text = function (rid) {
     const c3 = Object.keys((RECIPE[rid] || {}).ing || {}).filter(k => C3_ING_SRC[k]);
     const tail = c3.length ? `｜奇材：${c3.map(k => `${INGREDIENTS[k].name}（${C3_ING_SRC[k]}）`).join('、')}` : '';
-    if (Cookbook.k(rid) === 'summit') return '研發：要用三周目深層、雲海天闕的奇材' + tail;
+    if (Cookbook.k(rid) === 'summit') return '研發：要用三周目底層、雲海天闕的奇材' + tail;
     const t = t0.call(Cookbook, rid);
     return (C3_RECIPES.some(r => r.id === rid) && !/三周目/.test(t) ? `${t}（三周目）` : t) + tail;
   };
@@ -130,7 +130,7 @@ Cookbook.build();
     const out = r0.apply(this, arguments);
     if (typeof G !== 'undefined' && G && !G.recipes.wushifeast) {
       State.learn('wushifeast');
-      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '雷閣角落的櫃子裡留著一張泛黃的菜單，是仙人搬走時忘了帶走的，上面寫著四樣只有雲上才找得到的東西——學會了「九霄雷宴」！');
+      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '雷閣角落的櫃子裡留著一張泛黃的菜單，是仙人搬走時忘了帶走的，上面寫著四樣只有雲上才找得到的東西。學會了「九霄雷宴」！');
     }
     return out;
   };
@@ -144,7 +144,7 @@ Cookbook.build();
     const out = t0.call(Legends, id);
     if (id === 'guqu' && !had && G.companions.guqu && !G.recipes.nichangsoup) {
       State.learn('nichangsoup');
-      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」。我聽了三百年，一直覺得它應該是甜的。'], ['narr', '顧曲照著曲子的段落，一段一段教你下料——學會了「霓裳羽衣羹」！']);
+      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」。我聽了三百年，一直覺得它應該是甜的。'], ['narr', '顧曲照著曲子的段落，一段一段教你下料。學會了「霓裳羽衣羹」！']);
     }
     return out;
   };

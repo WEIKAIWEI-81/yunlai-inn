@@ -159,7 +159,7 @@
       }
       if (out.res === 'win' && b.curio > 0 && typeof AREA_CURIO !== 'undefined' && AREA_CURIO[t.area] && Math.random() < b.curio) {
         const cid = U.pick(AREA_CURIO[t.area]);
-        extras.push(`順手尋獲古玩「${State.addCurio(cid)}」`);
+        extras.push(`順手找到古玩「${State.addCurio(cid)}」`);
       }
       if (out.res !== 'fail' && b.moneyMul > 1) {
         const bonusM = Math.round(U.randInt(40, 90) * lvPow(f.lv || 1) * (b.moneyMul - 1));
@@ -248,9 +248,9 @@
         desc: '跟上門踢館的人過招學來的：攻擊 ×1.2，必定命中，敵人下一招的力道 -30%' },
 
       // —— 32 位夥伴好感 90 親傳技能（與角色定位緊密相扣） ——
-      wokguard:    { name: '鐵鍋護身', kind: 'active', lv: 1, rk: 'aff', mate: 'lian', role: '戰鬥', type: 'guard', gW: [0.6, 0.55], cost: 4, vfx: 'wok',
+      wokguard:    { name: '鐵鍋護身', kind: 'active', lv: 1, rk: 'aff', mate: 'lian', role: '戰鬥', type: 'guard', gW: [0.7, 0.65], gP: 0.5, cost: 4, vfx: 'wok',   // v101：減傷 40%/45% → 30%/35%，反擊改成一半的機會
         req: aff90('lian'), reqText: '阿蓮好感 90（阿蓮教你拿大鐵鍋擋招）',
-        desc: '敵人蓄力時舉起大鐵鍋護在身前：受到傷害 -40%（堅守 -45%），並趁勢反擊' },
+        desc: '敵人蓄力時舉起大鐵鍋護在身前：受到傷害 -30%（堅守 -35%），有時還能趁勢反擊' },
       qinglan:     { name: '青嵐劍訣', kind: 'active', lv: 1, rk: 'aff', mate: 'qing', role: '戰鬥', type: 'atk', mul: 1.85, crit: true, sure: true, cost: 6, vfx: 'slash',
         req: () => !!(G.dungeon.flags.qingSkill || aff90('qing')()), reqText: '蘇嵐好感 90（或蘇嵐離店時留下劍訣）',
         desc: '蘇嵐親授的清風劍路：攻擊 ×1.85，必定命中且必定會心' },
@@ -336,7 +336,7 @@
         desc: '一記破浪重拳必中要害：攻擊 ×2.05（對野獸再 ×1.35、精靈水妖再 ×1.2）' },
       ps_zhongwan: { name: '止水鐘意', kind: 'active', lv: 1, rk: 'aff', mate: 'zhongwan', role: '戰鬥', type: 'mag', mul: 1.55, stun: true, bossStun: 1.25, stunText: '被鐘聲震住身形', stunFail: '硬扛住了鐘聲', cost: 8, vfx: 'bell',
         req: aff90('zhongwan'), reqText: '鍾晚好感 90（守鐘人指點你凝時一響）',
-        desc: '鐘聲餘韻凝住敵手：術法 ×1.55，定住敵人下回合無法行動（對頭目亦容易生效）' },
+        desc: '鐘聲餘韻凝住敵手：術法 ×1.55，定住敵人下回合無法行動（對頭目也容易生效）' },
       ps_guqu:     { name: '九霄破陣曲', kind: 'active', lv: 1, rk: 'aff', mate: 'guqu', role: '表演', type: 'buff', amt: 0.20, once: true, cost: 5, vfx: 'aura',
         req: aff90('guqu'), reqText: '顧曲好感 90（樂師教你以曲入戰的鼓氣法）',
         desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +20%（每場一次）' },

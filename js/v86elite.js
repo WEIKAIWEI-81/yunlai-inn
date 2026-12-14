@@ -3,7 +3,7 @@
 //  ・每個祕境只有兩三種異種（ELITE86.N），各有自己的名字和說明。其他妖物不會變成異種
 //  ・劇情裡本來就是首領的妖物（救姜鐵兒的赤鱗蜥王、救玄塵的百屍陣）也算異種（ELITE86.OWN），名字換成仙俠的寫法
 //  ・墨羽、蘇嵐事件裡的精英戰，打的是三目犬王、玄骨劍將這兩種異種；平常在牠們出沒的樓層也會遇到
-//  ・遇到的機會：一周目 3%；二周目以後照舊 5%、鏡淵 10%（FARM.eliteSpawn）。
+//  ・遇到的機會：一周目 3%；二周目以後照舊 5%、鏡淵 10%（FARM.eliteSpawn）。v100（2026-12-14）：每一輪、每個祕境都改成 10%
 //    擲中了但這次的妖物沒有異種時，換成這一層有異種的那一種；這一層都沒有，就當一般的
 //  ・強度：隨機遇到的、寶箱跳出來的，在原本精英倍率（EX_ELITE）上面再乘 ELITE86.MUL；劇情精英戰（有 after）照舊
 //  ・遇敵畫面的「危險程度」把異種當成高 ELITE86.DANGER 級來看；名字旁邊多一個「異種」小牌子
@@ -12,13 +12,14 @@
 //  ・異種戰放自己的戰鬥曲 BGM/異種戰鬥.mp3（包 BGM.scene，只換一般戰鬥那三級）
 //  ・圖鑑：異種的卡片接在同類後面，紫色外框；頭目的卡片改成粗金框，四角角飾，四邊鑲古寶石（css/v86.css）
 //    遇到一次就記下全部資料。紀錄放在 G.bestiary[妖物].el（赤鱗蜥王、百屍陣用原本那一筆），跟著圖鑑帶到下一輪
+//    v100（2026-12-14）：遇到只記下名字和模樣，打倒一次才記下全部資料（跟一般妖物一樣）；萬象之卷的圖鑑也算每一種異種（v85keep）
 //    打倒異種也算打倒那種妖物一次。原本的收集數、圖鑑寶箱、萬象之卷都不變
 //  ・圖鑑只列這一輪會遇到的妖物：一周目不列偃師地宮、虎牢古關、歸墟海眼、鏡淵（cycle.js 的 NG_AREAS）；
 //    三周目才有的，heaven.js 本來就不列
 //  ・explore.js 的 Explore.foeName、Explore.dangerLv（v86 加的）在這裡換掉；Explore.ngElite 整個換掉
 // ============================================================
 const ELITE86 = {
-  P1: 0.03,                                            // 一周目遇到異種的機會（二周目以後用 FARM.eliteSpawn）
+  P1: 0.10,                                            // 一周目遇到異種的機會（二周目以後用 FARM.eliteSpawn）；v100：3% → 10%
   MUL: { hp: 1.3, atk: 1.15, def: 1.1, exp: 1.2 },     // 疊在 EX_ELITE（生命 ×1.8、攻擊 ×1.1、防禦 ×1.1、經驗 ×2.5）上面
   DANGER: 10,                                          // 遇敵畫面判斷危險程度時多算幾級
   COL: ['#b45cff', '#e6c4ff'],                         // 妖氣：貼著身體那一圈、外面淡淡的那一圈
@@ -29,7 +30,7 @@ const ELITE86 = {
     scorpion: ['晶毒蠍后', '晶毒蠍的蠍后，尾刺上的晶毒顏色一直在變。'],
     // 荒山古墓（另有百屍陣）
     wilddog: ['三目犬王', '額頭裂開第三隻眼的野狗，看得見躲起來的魂魄。墓園一帶的野狗都跟著牠跑。'],
-    boneknight: ['玄骨劍將', '鎮北將軍麾下用劍的副將，骨頭被陵裡的陰氣養得發黑。看見帶劍的人，就要對方拔劍。'],
+    boneknight: ['玄骨劍將', '鎮北將軍手下用劍的副將，骨頭被陵裡的陰氣養得發黑。看見帶劍的人，就要對方拔劍。'],
     // 狐仙古林
     wildfox: ['白眉靈狐', '眉心長了一撮白毛的老狐狸，已經開了靈智，記仇也記得更久。'],
     redfox: ['赤狐夫人', '修了三百年的赤狐，說話輕聲細語，林子裡的狐狸卻沒一隻敢不聽她的。'],
@@ -282,13 +283,13 @@ const Elite86 = {
     if (Elite86.isOwn(id)) { b.s = 1; return b; }
     return b.el || (b.el = { s: 1, k: 0, d: {} });
   },
-  // 遇到了：第一次遇到就記下全部資料
+  // 遇到了：第一次遇到記下名字和模樣（v100：全部資料要打倒才記）
   seen(id) {
     if (typeof G === 'undefined' || !G || !Elite86.has(id) || typeof Bestiary === 'undefined') return false;
     const e = Elite86.rec(id);
     if (e.m != null) return false;
     e.m = G.day;
-    if (typeof Explore !== 'undefined' && Explore.log) Explore.log(`📖 怪物圖鑑記下了異種「${Elite86.name(id)}」（已收集 ${Elite86.seenCount()}／${Elite86.shown().length} 種）`, 'up');
+    if (typeof Explore !== 'undefined' && Explore.log && !(e.k > 0)) Explore.log(`📖 怪物圖鑑記下了異種「${Elite86.name(id)}」的模樣。`, 'up');
     return true;
   },
   // 這一輪圖鑑裡看得到的異種（同類不在這一輪的圖鑑裡，就不列）
@@ -298,6 +299,9 @@ const Elite86 = {
   },
   met(id) { const e = Elite86.get(id); return !!(e && (e.m != null || e.k > 0)); },
   seenCount() { return Elite86.shown().filter((id) => Elite86.met(id)).length; },
+  // v100：打倒過的異種（圖鑑收了幾種）
+  got(id) { const e = Elite86.get(id); return !!(e && e.k > 0); },
+  gotCount() { return Elite86.shown().filter((id) => Elite86.got(id)).length; },
   // 一般妖物的異種被打倒：記次數、等級、掉落物（打倒同類的那一筆由 Bestiary.kill 自己記）
   kill(b, drops) {
     const e = Elite86.rec(b.id);
@@ -306,7 +310,10 @@ const Elite86 = {
     e.lv = Math.max(e.lv || 0, b.L || 0);
     e.d = e.d || {};
     for (const k of drops || []) e.d[k] = (e.d[k] || 0) + 1;
-    if (e.k === 1) e.f = G.day;
+    if (e.k === 1) {
+      e.f = G.day;
+      if (typeof Explore !== 'undefined' && Explore.log) Explore.log(`📖 怪物圖鑑新增異種「${Elite86.name(b.id)}」（已收集 ${Elite86.gotCount()}／${Elite86.shown().length} 種）`, 'up');
+    }
   },
   // 這一場是不是異種（遇敵、開打、剛打倒的那一下都算）
   cur() {
@@ -479,9 +486,9 @@ const Elite86 = {
 
   // ---------- 圖鑑 ----------
   card(id) {
-    const e = Elite86.get(id), met = Elite86.met(id), key = Elite86.key(id);
-    return `<button class="bx-card bx86c ${met ? 'got' : 'unk'} ${Bestiary.sel === key ? 'on' : ''}" data-act="bxPick" data-id="${key}">
-      <img src="${Elite86.sprite(id, 3, !met)}" alt=""><b>${met ? Elite86.name(id) : '？？？'}</b><small>${!met ? '未遭遇' : e.k > 0 ? `×${e.k}` : '已遭遇'}</small></button>`;
+    const e = Elite86.get(id), met = Elite86.met(id), key = Elite86.key(id), st = !met ? 'unk' : e.k > 0 ? 'got' : 'seen';
+    return `<button class="bx-card bx86c ${st} ${Bestiary.sel === key ? 'on' : ''}" data-act="bxPick" data-id="${key}">
+      <img src="${Elite86.sprite(id, 3, !met)}" alt=""><b>${met ? Elite86.name(id) : '？？？'}</b><small>${st === 'unk' ? '未遭遇' : st === 'got' ? `×${e.k}` : '未擊敗'}</small></button>`;
   },
   dropList(id) {
     const d = ENEMIES[id], out = [];
@@ -515,13 +522,21 @@ const Elite86 = {
   detail(id) {
     const e = Elite86.get(id), d = ENEMIES[id];
     if (!Elite86.met(id)) return `<div class="bx-detail bx86d"><img class="bx-big" src="${Elite86.sprite(id, 5, true)}" alt=""><div><h3>？？？<span class="bx86-tag">異種</span></h3><p class="hint">還沒遇過這種異種。</p></div></div>`;
-    const where = Bestiary.where(id).map((w) => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
+    // v100：異種的等級照樓層等級（這一輪的）
+    const flv = (w) => { const f = typeof Elite100 !== 'undefined' && DUNGEONS[w.area] ? (DUNGEONS[w.area].floors || []).find((x) => x && x.id === w.floor) : null; return f && Number.isFinite(f.lv) ? f.lv : w.lv; };
+    const where = Bestiary.where(id).map((w) => `${w.name}<small>Lv ${Elite86.isVar(id) ? flv(w) : w.lv}</small>`).join('、') || '？？？';
     const kin = Elite86.isVar(id) ? `<div class="bx-row"><b>同類</b><button class="bx86-link" data-act="bxPick" data-id="${id}">${Bestiary.get(id) ? d.name : '？？？'}</button></div>` : '';
     let el = '', res = '', msk = '';
     try { if (typeof EL56UI !== 'undefined' && EL56UI.grid) el = EL56UI.grid(id); } catch (er) { }
     try { const t = typeof Res65 !== 'undefined' && Res65.resHTML ? Res65.resHTML(id) : ''; if (t) res = `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>`; } catch (er) { }
-    try { if (typeof MSK42 !== 'undefined' && MSK42.row) msk = MSK42.row(id); } catch (er) { }
+    try { msk = (typeof Elite100 !== 'undefined' && Elite100.row(id)) || (typeof MSK42 !== 'undefined' && MSK42.row ? MSK42.row(id) : ''); } catch (er) { }   // v100：異種寫自己的招式
     const mirror = d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '';
+    // v100：還沒打倒過，只記名字、模樣和出沒的地方
+    if (!(e.k > 0)) return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 5)}" alt=""><div>
+      <h3>${Elite86.name(id)}<span class="bx86-tag">異種</span></h3>
+      <div class="bx-tags">${Bestiary.tagChips(id)}</div>
+      ${kin}<div class="bx-row"><b>出沒</b>${where}</div>${mirror}
+      <p class="hint">還沒打倒過。打倒之後才會記下習性與掉落物。</p></div></div>`;
     const tips = [];
     if ((d.def || 1) >= 1.3) tips.push('外殼堅硬');
     if ((d.atk || 1) >= 1.1) tips.push('攻擊兇猛');
@@ -559,7 +574,7 @@ const Elite86 = {
     const sum = h.indexOf('<div class="bx-sum">');
     if (sum >= 0) {
       const close = h.indexOf('</div>', sum);
-      if (close >= 0) h = h.slice(0, close) + `<span class="bx86-sum">異種 <b>${Elite86.seenCount()}</b>／${Elite86.shown().length}</span>` + h.slice(close);
+      if (close >= 0) h = h.slice(0, close) + `<span class="bx86-sum">異種 <b>${Elite86.gotCount()}</b>／${Elite86.shown().length}</span>` + h.slice(close);
     }
     return h;
   },

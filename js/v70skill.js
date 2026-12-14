@@ -43,7 +43,7 @@ const SK70 = {
   const jj = find('qing', '警覺');
   if (jj) { set(jj, { fx70: { first: true }, desc: '蘇嵐一向比別人早一步察覺動靜。開打的第一回合，全隊都比敵人先出手' }); delete jj.fx; }
   const xg = find('zhongwan', '巡更'); fxSet(xg, null, ['ambush']); set(xg, { fx70: { rise: SK70.RISE }, desc: '全隊受到的傷害 -10%；打完仗時，倒下的隊友被鍾晚扶起來，生命回到三成' });
-  const lr = find('moyu', '獵人之眼'); fxSet(lr, { crit: 0.05 }, ['ambush']); set(lr, { desc: '打倒妖物更易掉食材、全隊會心率 +5%；山林開路：冒險隊成功率 +8%、搜刮 +25%、經驗 +20%' });
+  const lr = find('moyu', '獵人之眼'); fxSet(lr, { crit: 0.05 }, ['ambush']); set(lr, { desc: '打倒妖物更容易掉食材、全隊會心率 +5%；山林開路：冒險隊成功率 +8%、搜刮 +25%、經驗 +20%' });
   const tx = find('shiguang', '千年同心'); fxSet(tx, { snack: 8 }, ['ambush']); set(tx, { desc: '跑堂時口才 +100；料理踢館掌勺評分 +10；全隊受到的傷害 -12%；每場戰鬥後回復全隊生命的 4%' });
 
   // —— 8. 比武受傷 -10% ——

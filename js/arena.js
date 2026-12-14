@@ -25,7 +25,7 @@ Object.assign(CHALLENGERS[3], {
 });
 Object.assign(CHALLENGERS[4], {
   title: '炎嶺火鞭',
-  intro: '不辣不歡！聽說你們客棧的人個個能打？姑奶奶今天不比辣——比鞭子！',
+  intro: '不辣不歡！聽說你們客棧的人個個能打？姑奶奶今天不比辣，比鞭子！',
   winLine: '夠勁！姑奶奶服了！這張方子，給你們！',
   loseLine: '就這？一點都不夠辣！',
   fight: {
@@ -70,7 +70,7 @@ Object.assign(CHALLENGERS[8], {
 });
 Object.assign(CHALLENGERS[9], {
   title: '魔教護法',
-  intro: '本座的菜，吃過的人都說好。今天本座不做菜——聽說這兒的人很能打，本座手癢了。',
+  intro: '本座的菜，吃過的人都說好。今天本座不做菜。聽說這兒的人很能打，本座手癢了。',
   winLine: '……本座竟會輸？有趣，有趣！這張方子和這口爐子，拿去吧。',
   loseLine: '螻蟻終究是螻蟻。',
   fight: {

@@ -28,14 +28,14 @@ const CLIMATE = {
     { s: [0], name: '春融石鬆', text: '凍了一冬的石頭鬆了，好採，也容易落石。', loot: 1.15 },
   ],
   tomb: [
-    { w: ['rain'], name: '陰雨屍氣', text: '雨水把墳土沖開了，古物露了出來——底下的東西也醒得特別快。', loot: 1.25, lv: 2 },
+    { w: ['rain'], name: '陰雨屍氣', text: '雨水把墳土沖開了，古物露了出來，底下的東西也醒得特別快。', loot: 1.25, lv: 2 },
     { s: [3], w: ['snow'], name: '雪掩墳塋', text: '大雪蓋住了山路，一步一個坑；雪下的靈芝卻藏不住香氣。', cost: 1.25, item: { lingzhi: 1.7 } },
     { s: [0], name: '清明時節', text: '山上有人燒紙，亡者安分了些；雨後的菌子冒了頭。', lv: -1, item: { mushroom: 1.6 } },
     { s: [1], name: '鬼月將近', text: '夜裡的磷火比平常多一倍。', lv: 1, loot: 1.1 },
     { s: [2], name: '霜降草枯', text: '墳草枯了，藏在草根下的老參露了頭。', item: { ginseng: 1.8 } },
   ],
   fox: [
-    { w: ['rain'], name: '霧鎖古林', text: '林子裡起了大霧，三步之外不見人；樹根上的靈芝吸飽了水氣。', cost: 1.2, item: { lingzhi: 1.7 } },
+    { w: ['rain'], name: '霧鎖古林', text: '林子裡起了大霧，三步外就看不見人；樹根上的靈芝吸飽了水氣。', cost: 1.2, item: { lingzhi: 1.7 } },
     { s: [3], w: ['snow'], name: '雪狐出沒', text: '雪地上滿是梅花似的腳印。牠們餓了一冬，特別兇。', lv: 2, bonus: [['lotus', 1, 1, 0.35]] },
     { s: [0], name: '桃花滿林', text: '整片林子都是粉色的。', item: { peach: 1.8 }, bonus: [['peach', 1, 2, 0.4]] },
     { s: [1], name: '螢火之夜', text: '螢火蟲多得像星星掉進了林子，連路都照得亮。', item: { honey: 1.6 }, cost: 0.9 },
@@ -60,7 +60,7 @@ const CLIMATE = {
   ],
   hulao: [
     { s: [2], name: '古戰場秋祭', text: '秋風一起，關下的亡兵又列起了陣。', lv: 2, loot: 1.2 },
-    { w: ['snow'], name: '雪擁關山', text: '關前積雪沒膝。', cost: 1.2 },
+    { w: ['snow'], name: '雪擁關山', text: '關前的積雪深到膝蓋。', cost: 1.2 },
     { s: [1], w: ['rain'], name: '雷雨戰鼓', text: '雷聲一響，像是千軍萬馬又擂起了鼓。', lv: 1 },
   ],
   xia: [
@@ -88,7 +88,7 @@ const CLIMATE = {
   'loc:creek': [
     { s: [3], name: '溪面結冰', text: '魚蝦少了；冰下的泉眼卻特別清。', loot: 0.6, item: { spring: 3 } },
     { w: ['rain'], name: '水濁難捕', text: '雨後溪水混濁。', loot: 0.8 },
-    { s: [0], name: '桃花汛', text: '魚群溯溪而上。', item: { fish: 1.5 } },
+    { s: [0], name: '桃花汛', text: '魚群沿著溪往上游。', item: { fish: 1.5 } },
     { s: [1], name: '夏蝦正肥', text: '', item: { shrimp: 1.6 } },
     { s: [2], name: '秋蟹上岸', text: '下游的石灘上都是蟹。', bonus: [['crab', 1, 2, 0.6]] },
   ],

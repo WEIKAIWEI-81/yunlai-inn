@@ -82,12 +82,12 @@ const Explore = {
   // 能否深入下一層：回傳 { ok, why, cost, next }
   deeperState(r = Explore.run) {
     const f = r.area.floors[r.fi], next = r.area.floors[r.fi + 1];
-    if (!next) return { ok: false, why: r.area.town ? '' : '這裡已是最深處' };
+    if (!next) return { ok: false, why: r.area.town ? '' : '這裡已經是最深處' };
     const cost = Explore.moveCost(next, r);
     if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, next };
     if (f.gate && !G.dungeon.flags[f.gate]) return { ok: false, why: f.gateText || '前方的路被封住了', cost, next };
     const need = State.floorNeed ? State.floorNeed(next.lv) : next.lv - LV_STEP;   // v25：門檻集中在 State.floorNeed
-    if (Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均需達 Lv ${need}`, cost, next };
+    if (Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均要到 Lv ${need}`, cost, next };
     if (Explore.staLeft(r) <= cost) return { ok: false, why: '體力不足', cost, next };
     return { ok: true, cost, next };
   },
@@ -136,7 +136,7 @@ const Explore = {
     const ms = Explore.run.mates;
     Explore.log(ms.length ? `夜深了，你和${ms.map(id => State.name(id)).join('、')}悄悄溜出客棧，前往${area.name}。` : `夜深了，你獨自溜出客棧，前往${area.name}。`);
     if (!Explore.headless) for (const id of ms) if (OUTING_TALK[id] && (typeof Tales === 'undefined' || Tales.visited(id, areaId))) Explore.log(`${State.name(id)}：「${U.pick(OUTING_TALK[id])}」`, 'talk');
-    if (fi0) Explore.log(`你點燃一張${WARP.name}，青煙一捲，腳下的路縮成了一步——眼前已是第 ${fi0 + 1} 層。（${WARP.name}還剩 ${Warp.n()} 張）`, 'good');
+    if (fi0) Explore.log(`你點燃一張${WARP.name}，青煙一捲，腳下的路縮成了一步，眼前已經是第 ${fi0 + 1} 層。（${WARP.name}還剩 ${Warp.n()} 張）`, 'good');
     if (typeof Tales !== 'undefined') Tales.onBegin(() => Explore.enter(fi0)); else Explore.enter(fi0);
     return true;
   },
@@ -160,7 +160,7 @@ const Explore = {
       Explore.giveExp(n);
     }
     if (!r.area.town && f.enemies.length) {
-      const amb = (f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1);
+      const amb = Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高
       if (Math.random() < amb) {
         Explore.log('黑暗中有東西撲了過來，你們遭到埋伏！', 'bad');
         return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: Explore.yieldNow() });
@@ -181,12 +181,12 @@ const Explore = {
     Explore.tick();
     // 每次探索都會搜刮，但同一層越搜越少；遇到妖物時，要打贏才拿得到這次的收穫
     const y = Explore.yieldNow();
-    Explore.log(U.pick(['你們仔細搜索了附近一帶……', '翻開碎石與落葉，四處搜索……', '沿著小路往裡走，找到一處隱蔽的角落……']) + `（此地資源：${Explore.yieldText(y)}）`, 'dim');
+    Explore.log(U.pick(['你們仔細搜索了附近一帶……', '翻開碎石與落葉，四處搜索……', '沿著小路往裡走，找到一處隱蔽的角落……']) + `（這裡的資源：${Explore.yieldText(y)}）`, 'dim');
     const sp = f.special && f.special[r.nodes];
     const spDef = sp && EX_EVENTS[sp];
     const spX = spDef && Explore.ctx();
     const spOK = spDef && Explore.evOK(spDef, spX) && !(spDef.once && G.dungeon.flags['ev_' + sp]);
-    if (!spOK && !r.area.town && f.enemies.length && Math.random() < (Explore.eventPool(f).length ? 0.42 : 0.6)) {
+    if (!spOK && !r.area.town && f.enemies.length && Math.random() < Explore.encRate(Explore.eventPool(f).length ? 0.42 : 0.6, f, 'explore')) {
       return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: 0.55 * y });
     }
     Explore.scavenge(f, 0.55 * y);
@@ -195,7 +195,7 @@ const Explore = {
       const def = EX_EVENTS[sp];
       const x = Explore.ctx();
       if (def && Explore.evOK(def, x) && !(def.once && G.dungeon.flags['ev_' + sp])) {
-        Explore.log(`你們來到了此層的某處……`, 'mark');
+        Explore.log(`你們來到了這一層的某個地方……`, 'mark');
         return Explore.event(def, sp, x);
       }
     }
@@ -232,7 +232,7 @@ const Explore = {
     r.slots++;
     const c = Explore.clock(r.slots);
     if (Explore.timeLeft() === 2) Explore.log(`已經${c.sc}（${c.hm}）了，再一個時辰就得回去。`, 'bad');
-    if (Explore.timeLeft() <= 0) Explore.log(`${c.sc}（${c.hm}）——夜已深，再不回去天就要亮了。`, 'bad');
+    if (Explore.timeLeft() <= 0) Explore.log(`${c.sc}（${c.hm}），夜已深，再不回去天就要亮了。`, 'bad');
   },
 
   // 結束探索（defeat：體力耗盡）
@@ -482,6 +482,8 @@ const Explore = {
   dangerLv(en, L) { return L; },
   // 一隻妖物這次的等級（傳入、傳回都是 { id, L }）。二周目以後、某些地區會再往上：v26world、v39bal 包這一個
   lvSpec(m) { return m; },
+  // v100：遇到妖物的機會（埋伏、探索都經過這裡；v100pot.js 的引獸散會包它）
+  encRate(p) { return p; },
   // 遇敵：讓玩家選擇戰鬥或逃走（逃走＝放棄這次探索的收穫，但留在原地）
   encounter(spec, opts = {}, loot = null) {
     const r = Explore.run;
@@ -689,7 +691,7 @@ const Explore = {
       Explore.emit('heal', { id });
       Explore.log(`${name}使出「${s.name}」，大家的生命回復 ${n}。`, 'good');
     } else if (s.type === 'guard') {
-      { const gm = (s.gW ? s.gW[0] : 0.45) * (s.gK || 1); if (!b.guard || b.guardM == null || gm <= b.guardM) { b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6; b.guardW = s.gW || null; b.guardM = gm; } }   // v20：技能等級
+      { const gm = (s.gW ? s.gW[0] : 0.45) * (s.gK || 1); if (!b.guard || b.guardM == null || gm <= b.guardM) { b.guard = id; b.guardName = s.name; b.guardK = s.gK || 1; b.guardC = s.gC || 0.6; b.guardW = s.gW || null; b.guardP = Number.isFinite(s.gP) ? s.gP : 1; b.guardM = gm; } }   // v20：技能等級
       Explore.cast(id, s, ['party']);
       Explore.emit('guard', { id, skill: true });
       Explore.log(`${name}運起「${s.name}」，渾身泛起金光！`, 'good');
@@ -911,7 +913,7 @@ const Explore = {
     const verb = sk ? sk.verb : heavy ? '發出蓄力重擊' : i ? '緊接著又撲了上來' : '發動攻擊';
     if (sk && sk.res) sk.res.push({ id: target, dmg });
     else Explore.log(`${b.name}${verb}，${State.name(target)}生命 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : nDef ? '（防禦減傷）' : ''}。`, 'hurt');
-    if (b.guard && i === 0) {
+    if (b.guard && i === 0 && !(b.guardP < 1 && Math.random() >= b.guardP)) {   // v101：guardP 是反擊的機會（鐵鍋護身一半）
       const g = b.guard;
       const cd = Explore.hitEnemy(Explore.atk(g) * (b.guardC || 0.6), false, g, { counter: true });
       Explore.floatEnemy(cd + '', '#ffe080');
@@ -1220,7 +1222,7 @@ const Explore = {
       ${r.defeat ? `<p class="red">${r.party.length > 1 ? '全員倒下' : '撐不住了'}，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
       <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
-      <p class="hint">回到客棧已是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚不會回復體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
+      <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚不會回復體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
     UI.renderTop();
     UI.modal(html, [{ text: '回到客棧 ▶', cls: 'primary', fn: () => Explore.close() }], { noClose: true, wide: true });
   },
@@ -1528,7 +1530,7 @@ const Explore = {
     if (!s.shatter || !Explore.mirror(x) || x.hp <= 0) return '';
     x.shattered = Explore.run.battle.round + 1;
     if (!x.add) Explore.floatEnemy('鏡碎', '#ffe080');
-    return `，${x.name}的鏡壁被一箭射穿，碎了一地——這回合和下回合群體攻擊打得到`;
+    return `，${x.name}的鏡壁被一箭射穿，碎了一地，這回合和下回合群體攻擊打得到`;
   },
   wallFloat(x) {
     if (x && x.add) { if (!Explore.headless) Explore.floaters.push({ x: Explore.addX(x) + U.rand(-4, 4), y: 112, text: '無效', color: '#b8c8ff', t: 0 }); }

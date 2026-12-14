@@ -42,11 +42,11 @@ const EMPEROR = {
     ['narr', '那三位廚子已經捲好了袖子，在門口站成一排，等著進灶房。'],
   ],
   intro: '咱家奉旨。聖上聽說桃溪鎮有間「雲來客棧」名滿一方，今日特地帶御膳房來討教。',
-  narr: '御膳房主廚們前來踢館！聖上親自品評——雙方各出三道菜。',
+  narr: '御膳房主廚們前來踢館！聖上親自品評，雙方各出三道菜。',
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
     hint: ['朕的御膳房，道道都是五星的珍饈。不夠五星的菜，朕連筷子都不動。'],
     special: (r) => r.tier >= 5 ? { mul: 1, note: '' } : r.tier === 4 ? { mul: 0.6, note: '不夠五星' } : { mul: 0.35, note: '不夠五星' } }),
-  winLine: '……民間竟有這等手藝。聖上說，要給你們題一塊匾。',
+  winLine: '……民間居然有這種手藝。聖上說，要給你們題一塊匾。',
   loseLine: '聖上說，菜是好菜，只是還差了一口氣。來年再來嚐。',
   reward: { recipe: 'cloudfeast', money: 3000, rep: 300, tool: 'ladle' },
 };
@@ -63,6 +63,7 @@ const EMPEROR = {
 // ============================================================
 const DUEL_COURSE = [{ name: '開胃', w: 1 }, { name: '主菜', w: 1 }, { name: '壓軸', w: 1.3 }];
 const DUEL_MASTERY = { k: 0.4, raw: 30, rawK: 0.5 };
+const DUEL_BADHAND = -15;   // v100：手藝不足扣到這裡，廚師會手忙腳亂、評審也會說火候差（兩邊共用）
 const DUEL_VARIETY = { dupCat: -12, three: 12, tired: 0.85 };
 const DUEL_TABOO = -20, DUEL_FEAT = 14, DUEL_NOFEAT = -8, DUEL_CLOSE = 0.92;
 const DUEL_FEAT_ING = ['chicken', 'fish', 'tofu', 'pork', 'shrimp', 'egg', 'mushroom', 'beef', 'duck', 'lamb', 'flour', 'rice'].filter(k => INGREDIENTS[k]);
@@ -85,18 +86,18 @@ const DUEL_KIT = {
 const DUEL_KIT_ORDER = ['spice', 'plate', 'tonic'];
 // 副審：fn(x) 回傳加減分。x = { r 菜, mastery 熟練, cook 廚藝, need 這道菜要的手藝, dm 題目, arg }
 const DUEL_JUDGES = {
-  gourmet: { name: '老饕', icon: '🥢', pref: '吃的是火候——練熟的菜加分，生疏的扣分', fn: (x) => x.mastery >= 80 ? 14 : x.mastery >= 50 ? 6 : x.mastery < 30 ? -10 : 0 },
-  master: { name: '老師傅', icon: '🔪', pref: '越難越見功夫——難菜做得好加分，太簡單的扣分', fn: (x) => (x.r.diff || x.r.tier) >= 4 && x.cook >= x.need ? 14 : (x.r.diff || x.r.tier) <= 2 ? -8 : 0 },
-  poet: { name: '文人', icon: '🖌', pref: '不時不食——合時令的加分，不合的扣分', fn: (x) => x.r.tags.some(t => x.dm.season.includes(t)) ? 12 : -6 },
-  rich: { name: '富商', icon: '💰', pref: '只看排場——五星、四星加分，二星以下扣分', fn: (x) => x.r.tier >= 5 ? 14 : x.r.tier === 4 ? 6 : x.r.tier <= 2 ? -12 : 0 },
+  gourmet: { name: '老饕', icon: '🥢', pref: '吃的是火候。練熟的菜加分，生疏的扣分', fn: (x) => x.mastery >= 80 ? 14 : x.mastery >= 50 ? 6 : x.mastery < 30 ? -10 : 0 },
+  master: { name: '老師傅', icon: '🔪', pref: '越難越見功夫。難菜做得好加分，太簡單的扣分', fn: (x) => (x.r.diff || x.r.tier) >= 4 && x.cook >= x.need ? 14 : (x.r.diff || x.r.tier) <= 2 ? -8 : 0 },
+  poet: { name: '文人', icon: '🖌', pref: '不時不食。合時令的加分，不合的扣分', fn: (x) => x.r.tags.some(t => x.dm.season.includes(t)) ? 12 : -6 },
+  rich: { name: '富商', icon: '💰', pref: '只看排場。五星、四星加分，二星以下扣分', fn: (x) => x.r.tier >= 5 ? 14 : x.r.tier === 4 ? 6 : x.r.tier <= 2 ? -12 : 0 },
   folk: { name: '街坊大娘', icon: '🧺', pref: '家常菜、練到爐火純青的平實菜加分，太花俏的扣分', fn: (x) => x.r.cuisine === '家常' ? 14 : x.r.tier <= 3 && x.mastery >= 80 ? 10 : x.r.tier >= 5 ? -6 : 0 },
   monk: { name: '行腳僧', icon: '📿', pref: '愛清淡、滋補；怕辣、怕酒氣', fn: (x) => x.r.tags.some(t => t === '清' || t === '補') ? 12 : x.r.tags.some(t => t === '辣' || t === '醇') ? -8 : 0 },
-  escort: { name: '鏢頭', icon: '🗡', pref: '要夠味——辣的、香的、醇的加分；清湯寡水扣分', fn: (x) => x.r.tags.some(t => t === '辣' || t === '香' || t === '醇') ? 12 : -6 },
+  escort: { name: '鏢頭', icon: '🗡', pref: '要夠味。辣的、香的、醇的加分；清湯寡水扣分', fn: (x) => x.r.tags.some(t => t === '辣' || t === '香' || t === '醇') ? 12 : -6 },
   child: { name: '小童', icon: '🍡', pref: '喜歡甜的，怕辣', fn: (x) => x.r.tags.includes('甜') ? 14 : x.r.tags.includes('辣') ? -10 : 0 },
-  doctor: { name: '郎中', icon: '🌿', pref: '講究食補——滋補的加分，太辣的扣分', fn: (x) => x.r.tags.includes('補') ? 14 : x.r.tags.includes('辣') ? -6 : 0 },
+  doctor: { name: '郎中', icon: '🌿', pref: '講究食補。滋補的加分，太辣的扣分', fn: (x) => x.r.tags.includes('補') ? 14 : x.r.tags.includes('辣') ? -6 : 0 },
   sailor: { name: '船老大', icon: '⚓', pref: '只認一個「鮮」字', fn: (x) => x.r.tags.includes('鮮') ? 12 : -4 },
   tea: { name: '茶博士', icon: '🫖', pref: '桌上要有一壺好茶或好酒', fn: (x) => x.r.cat === '茶酒' ? 16 : 0 },
-  homesick: { name: '異鄉客', icon: '🧳', pref: (a) => `想念${CUISINES[a] ? CUISINES[a].region : ''}的家鄉味——${a}加分`, fn: (x) => x.r.cuisine === x.arg ? 16 : 0, arg: () => U.pick(REGIONAL) },
+  homesick: { name: '異鄉客', icon: '🧳', pref: (a) => `想念${CUISINES[a] ? CUISINES[a].region : ''}的家鄉味，${a}加分`, fn: (x) => x.r.cuisine === x.arg ? 16 : 0, arg: () => U.pick(REGIONAL) },
 };
 
 const Duel = {
@@ -114,7 +115,8 @@ const Duel = {
       const n = plain ? 0 : ng ? 2 : m <= 1 ? 0 : m === 2 ? 1 : 2;
       base.side = U.shuffle(Object.keys(DUEL_JUDGES)).slice(0, n).map(id => { const J = DUEL_JUDGES[id]; return J.arg ? { id, arg: J.arg() } : { id }; });
     }
-    if (base.taboo === undefined) base.taboo = !plain && (ng ? m >= 3 : m >= 6) ? U.pick(TAGS.filter(t => !base.tags.includes(t))) : null;
+    // v100：忌口不抽時令、節慶喜歡的口味，也不抽「這一類菜幾乎都帶」的口味（例如點了甜品就不忌甜）
+    if (base.taboo === undefined) base.taboo = !plain && (ng ? m >= 3 : m >= 6) ? this.pickTaboo(base, m) : null;
     if (base.feat === undefined) base.feat = !plain && (ng ? m >= 6 : m >= 8) ? U.pick(DUEL_FEAT_ING) : null;
     if (base.sig == null) { base.sig = U.randInt(0, 2); base.weak = (base.sig + U.randInt(1, 2)) % 3; }
     // v46：每道菜各點一個種類（自己有一套說法或特殊規則的題目照舊，只看 base.cat）
@@ -123,11 +125,27 @@ const Duel = {
   },
   makeWant(base, m) {
     const D = DUEL_DEMAND[m] || DUEL_DEMAND[12], W = [null, null, null];
-    const put = (c) => { if (W.includes(c)) return; const i = [1, 0, 2].find(k => !W[k] && DUEL_COURSE_CATS[k].includes(c)); if (i != null) W[i] = c; };
+    const ok = (c) => !this.tabooCat(c, base.taboo);   // v100：忌口的口味佔滿的種類不點
+    const put = (c) => { if (W.includes(c) || !ok(c)) return; const i = [1, 0, 2].find(k => !W[k] && DUEL_COURSE_CATS[k].includes(c)); if (i != null) W[i] = c; };
     put(base.cat);
     for (const c of U.shuffle(D.cats.filter(c => c !== base.cat))) put(c);
-    for (let i = 0; i < 3; i++) if (!W[i]) W[i] = U.pick(DUEL_COURSE_CATS[i].filter(c => !W.includes(c)));
+    for (let i = 0; i < 3; i++) if (!W[i]) { const L = DUEL_COURSE_CATS[i].filter(c => !W.includes(c)); W[i] = U.pick(L.filter(ok).length ? L.filter(ok) : L); }
     return W;
+  },
+  // v100：這一類菜是不是幾乎都帶這個口味（八成以上）
+  tabooCat(cat, tag) {
+    if (!tag || !cat) return false;
+    const L = RECIPES.filter(r => r.cat === cat);
+    return L.length > 0 && L.filter(r => r.tags.includes(tag)).length >= L.length * 0.8;
+  },
+  // v100：挑忌口：不跟題目的口味、時令、當天的節慶撞，也不挑主審點的種類幾乎都帶的口味
+  pickTaboo(base, m) {
+    const season = SEASON_LIKES[Math.floor((m - 1) / 3)] || [];
+    const day = G && G.duelDays ? G.duelDays[m] : null, fest = day != null ? FESTIVALS[`${m}-${day}`] : null;
+    const bad = new Set([...base.tags, ...season, ...((fest && fest.likes) || [])]);
+    let L = TAGS.filter(t => !bad.has(t) && !this.tabooCat(base.cat, t));
+    if (!L.length) L = TAGS.filter(t => !base.tags.includes(t));
+    return L.length ? U.pick(L) : null;
   },
   // 這道菜的種類有沒有對上（i：第幾道；沒指定第幾道時，三道裡有人點就算）
   catFit(r, dm, i) {
@@ -155,13 +173,13 @@ const Duel = {
   hintLines(dm) {
     if (dm.hint) return dm.hint.concat(this.ruleLines(dm));
     const L = [SEASON_TALK[State.season()]];
-    L.push(`今天想吃${CAT_WORDS[dm.cat]}——要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
+    L.push(`今天想吃${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
     if (dm.fest) L.push(`今天是${dm.fest.name}，應個景也不錯。`);
     return L.concat(this.ruleLines(dm));
   },
   ruleLines(dm) {
     const L = [];
-    if (dm.taboo) L.push(`先說好，我今天不碰「${dm.taboo}」的東西——${TASTE_WORDS[dm.taboo]}的菜就別端上來了。`);
+    if (dm.taboo) L.push(`先說好，我今天不碰「${dm.taboo}」的東西。${TASTE_WORDS[dm.taboo]}的菜就別端上來了。`);
     if (dm.feat) L.push(`還有，今天的主題是「${INGREDIENTS[dm.feat].name}」。三道菜裡，總得讓我吃到它。`);
     return L;
   },
@@ -483,7 +501,7 @@ const Duel = {
     if (bad.length) L.push(`手藝撐不起菜：${bad.join('、')}。換廚藝更高的人，或選容易一點的菜。`);
     for (const s of dm.side || []) {
       const k = `〈${this.sideName(s)}〉`, mine = P.reduce((a, p) => a + (p[k] || 0), 0), theirs = R.reduce((a, rd) => a + (Object.fromEntries(rd.opp.parts)[k] || 0), 0);
-      if (mine < theirs || mine <= 0) L.push(`副審${k}給你 ${mine > 0 ? '+' : ''}${mine}、給對手 ${theirs > 0 ? '+' : ''}${theirs}：${this.sidePref(s)}。`);
+      if (mine < theirs || (mine < 0 && mine <= theirs)) L.push(`副審${k}給你 ${mine > 0 ? '+' : ''}${mine}、給對手 ${theirs > 0 ? '+' : ''}${theirs}：${this.sidePref(s)}。`);
     }
     if (P.some(p => p['犯忌口'])) L.push(`端了主審忌口的「${dm.taboo}」。`);
     if (P.some(p => p['沒用主題食材'])) L.push(`三道菜都沒用到主題食材「${INGREDIENTS[dm.feat].name}」。`);
@@ -500,22 +518,40 @@ const Duel = {
     this.showRound();
   },
   // ---------- 評分表演（v12）：兩隊每道菜都由評審逐項評分 ----------
+  // v100：評語跟上面的反應看同一個分數，好壞的口氣不會打架
+  //   hi＝反應是拍案叫絕以上（r3、r4），lo＝反應是普普通通以下（r0、r1）
+  //   犯忌口優先講；主審沒說口味和種類的題目（dm.hint）不講合不合口味
   comment(rd, side = 'me') {
     const mine = side === 'me';
-    const rid = mine ? rd.rid : rd.opp.rid, r = RECIPE[rid];
+    const rid = mine ? rd.rid : rd.opp.rid, r = RECIPE[rid], nm = r.name;
     const sc = mine ? rd.sc : rd.opp, P = Object.fromEntries(sc.parts);
     const score = mine ? rd.mine : rd.theirs, other = mine ? rd.theirs : rd.mine;
-    if (sc.note) return sc.mul > 1 ? `「……${sc.note}。${r.name}這一口，我記住了。」` : `「${sc.note}。${r.name}再好，也不是今天要的。」`;
-    if (P['手藝不足'] && P['手藝不足'] <= -20) return `「${r.name}是好菜，可惜火候差太多。掌勺的還撐不起它。」`;
-    if (P['合口味'] >= 36 && P['合種類']) return `「就是這個！${r.name}，正是我今天想吃的。」`;
-    if (P['合口味'] && P['合種類']) return `「嗯，${r.name}合我的胃口。」`;
-    if (!P['合口味'] && !P['合種類']) return `「${r.name}……味道不壞，可不是我今天想吃的。」`;
-    return score >= other ? `「${r.name}，做得不錯。」` : `「${r.name}稍嫌平淡了些。」`;
+    const cls = this.reactCls(score), hi = cls === 'r3' || cls === 'r4', lo = cls === 'r0' || cls === 'r1';
+    const dm = this.dm || {};
+    if (sc.note) {
+      if (sc.mul > 1) return `「……${sc.note}。${nm}這一口，我記住了。」`;
+      return hi || cls === 'r2' ? `「${nm}的滋味是有的，可惜${sc.note}。」` : `「${sc.note}。${nm}還差了一截。」`;
+    }
+    if (P['犯忌口']) return hi ? `「${nm}做得是好，可我說過，今天不碰「${dm.taboo}」的。」` : `「我說過，今天不碰「${dm.taboo}」的。」`;
+    if (P['手藝不足'] && P['手藝不足'] <= DUEL_BADHAND) return hi ? `「${nm}是好菜。掌勺的手要是再穩一點，會更好。」` : `「${nm}是好菜，可惜火候差太多。掌勺的還撐不起它。」`;
+    if (!dm.hint) {
+      const tm = P['合口味'] || 0, cf = P['合種類'] || 0;
+      if (tm && cf) {
+        if (lo) return `「${nm}是我想吃的，可惜做得不夠好。」`;
+        return tm >= 36 ? `「就是這個！${nm}，正是我今天想吃的。」` : `「嗯，${nm}合我的胃口。」`;
+      }
+      if (!tm && !cf) return hi ? `「${nm}做得真好，只可惜不是我今天點的。」` : lo ? `「${nm}不是我今天想吃的，做得也普通。」` : `「${nm}……味道不壞，可不是我今天想吃的。」`;
+    }
+    if (score >= other) return lo ? `「${nm}比另一道好一些，可也就這樣了。」` : hi ? `「${nm}，好！」` : `「${nm}，做得不錯。」`;
+    return hi ? `「${nm}很好，只是另一道更好。」` : `「${nm}平淡了一點。」`;
   },
+  reactCls(score) { return score >= 160 ? 'r4' : score >= 125 ? 'r3' : score >= 90 ? 'r2' : score >= 60 ? 'r1' : 'r0'; },
   // 評審的浮誇反應（依分數）
-  reaction(score) {
-    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，差點從椅子上站起來！', '評審手中的筷子「啪」地斷成兩截——', '一口下去，評審眼眶紅了，半天沒說話。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', '老夫活了這把歲數，今天才算吃過飯！']) };
-    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛，細細回味了好一會兒。', '滿堂賓客跟著倒抽一口氣——']), say: U.pick(['好！火候、刀工、滋味，樣樣到位！', '妙啊！這一道，有功夫！', '香得我差點把舌頭吞下去。']) };
+  // v100：sc（這道菜的分數明細）有手藝不足、生疏、火候不足時，不說「樣樣到位」；聖上不說「老夫」
+  reaction(score, sc) {
+    const rough = !!(sc && sc.parts && sc.parts.some(([k, v]) => v < 0 && /手藝不足|生疏|火候不足/.test(k)));
+    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，差點從椅子上站起來！', '評審手中的筷子「啪」地斷成兩截！', '一口下去，評審眼眶紅了，半天沒說話。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', ...(this.emperor ? [] : ['老夫活了這把歲數，今天才算吃過飯！'])]) };
+    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛，細細回味了好一會兒。', '滿堂賓客跟著倒抽一口氣。']), say: U.pick([...(rough ? [] : ['好！火候、刀工、滋味，樣樣到位！']), '妙啊！這一道，有功夫！', '香得我差點把舌頭吞下去。']) };
     if (score >= 90) return { cls: 'r2', act: U.pick(['評審點了點頭，又夾了第二筷。', '評審輕輕「嗯」了一聲。']), say: U.pick(['不錯，有幾分功夫。', '中規中矩，挑不出大毛病。']) };
     if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下，表情沒什麼變化。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
     return { cls: 'r0', act: U.pick(['評審皺起眉頭，默默放下了筷子。', '評審的臉一陣青一陣白。']), say: U.pick(['這……下一道吧。', '可惜了這些好食材。']) };
@@ -545,7 +581,7 @@ const Duel = {
     };
     UI.modal(`<div class="dshow">
       <div class="ds-banner"><span>第${num}道・${DUEL_COURSE[i].name}${DUEL_COURSE[i].w !== 1 ? ` ×${DUEL_COURSE[i].w}` : ''}</span></div>
-      ${(this.dm.side || []).length ? `<div class="ds-panel">副審：${this.dm.side.map(sd => `${DUEL_JUDGES[sd.id].icon}${DUEL_JUDGES[sd.id].name}`).join('　')}</div>` : ''}
+      ${this.sidePanel ? this.sidePanel() : ''}
       <div class="ds-stage">
         ${side('me')}
         <div class="ds-mid"><img class="pt ds-judge" src="${portraitURL(J.look, 3)}" alt=""><small>${U.esc(J.name)}</small><div class="ds-say"></div><div class="ds-vs">VS</div></div>
@@ -567,8 +603,8 @@ const Duel = {
       const me = who === 'me', sc = me ? rd.sc : rd.opp, score = me ? rd.mine : rd.theirs;
       const rid = me ? rd.rid : rd.opp.rid;
       const el = () => $m('#ds-' + who);
-      const bad = sc.parts.some(([k, v]) => k === '手藝不足' && v <= -15);
-      const rc = this.reaction(score);
+      const bad = sc.parts.some(([k, v]) => k === '手藝不足' && v <= DUEL_BADHAND);
+      const rc = this.reaction(score, sc);
       at(t, () => { const e = el(); if (!e) return; e.classList.add('in', 'cooking'); e.querySelector('.ds-talk').textContent = this.cookTalk(rid, me ? State.name(rd.chef) : rd.opp.chef, bad); });
       t += 1000;
       at(t, () => { const e = el(); if (!e) return; e.classList.remove('cooking'); e.classList.add('reveal', rc.cls); });
@@ -577,7 +613,7 @@ const Duel = {
       t += 900;
       let run = 0;
       sc.parts.filter(([, v]) => v).forEach(([k, v]) => {
-        at(t, () => { const e = el(); if (!e) return; run += v; e.querySelector('.ds-parts').insertAdjacentHTML('beforeend', `<span class="pp ${v < 0 ? 'neg' : v >= 30 ? 'big' : ''}">${k} ${v > 0 ? '+' : ''}${v}</span>`); e.querySelector('.ds-score span').textContent = Math.max(0, run); });
+        at(t, () => { const e = el(); if (!e) return; run += v; e.querySelector('.ds-parts').insertAdjacentHTML('beforeend', `<span class="pp ${v < 0 ? 'neg' : v >= 30 ? 'big' : ''}">${k} ${v > 0 ? '+' : ''}${v}</span>`); e.querySelector('.ds-score span').textContent = Math.max(0, run); if (this.sideReact) this.sideReact(k, v); });   // v101：副審點頭或皺眉
         t += 170;
       });
       if (sc.mul !== 1) { at(t, () => { const e = el(); if (!e) return; e.querySelector('.ds-parts').insertAdjacentHTML('beforeend', `<span class="pp ${sc.mul < 1 ? 'neg' : 'big'}">${U.esc(sc.note)} ×${sc.mul}</span>`); }); t += 260; }
@@ -587,7 +623,7 @@ const Duel = {
     at(t, () => {
       const win = rd.mine >= rd.theirs ? 'me' : 'opp';
       const e = $m('#ds-' + win); if (e) e.classList.add('win');
-      const s = $m('.ds-say'); if (s) { s.className = 'ds-say on'; s.innerHTML = win === 'me' ? `這一道——<b>雲來客棧</b>勝！（${rd.mine} : ${rd.theirs}）` : `這一道——<b>${U.esc(this.ch.name)}</b>勝。（${rd.mine} : ${rd.theirs}）`; }
+      const s = $m('.ds-say'); if (s) { s.className = 'ds-say on'; s.innerHTML = win === 'me' ? `這一道，<b>雲來客棧</b>勝！（${rd.mine} : ${rd.theirs}）` : `這一道，<b>${U.esc(this.ch.name)}</b>勝。（${rd.mine} : ${rd.theirs}）`; }
       const sk = $m('[data-act="duelSkip"]'); if (sk) sk.hidden = true;
       const nx = $m('.ds-next'); if (nx) nx.hidden = false;
     });
@@ -616,7 +652,7 @@ const Duel = {
       <div class="ds-banner"><span>${won ? '守館勝利！' : this.close ? '惜敗……' : '敗北……'}</span></div>
       <div class="ds-final"><div><small>雲來客棧</small><b class="ds-count" data-n="${this.sumMine}">0</b></div><i>:</i><div><small>${U.esc(ch.name)}</small><b class="ds-count" data-n="${this.sumTheirs}">0</b></div></div>
       <table class="ds-table"><tr><th></th><th>我方</th><th>分</th><th>分</th><th>對手</th></tr>${rows}</table>
-      ${rev.length ? `<div class="ds-review"><b>${won ? '評審講評' : this.close ? '只差一點——評審講評' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
+      ${rev.length ? `<div class="ds-review"><b>${won ? '評審講評' : this.close ? '評審講評：只差一點' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
       <div class="ds-ctrl"><button class="btn big primary" data-act="duelFinal">繼續 ▶</button></div>
     </div>`, [], { noClose: true, wide: true, cls: 'dshow-modal' });
     const els = [...document.querySelectorAll('.dshow .ds-count')];

@@ -1,11 +1,11 @@
 // ============================================================
 //  v56：屬性的畫面
-//  ・戰鬥的敵人卡：名字旁邊一個屬性小方塊，頭目卡多一行「弱／抗」
+//  ・戰鬥的敵人卡：名字旁邊一個屬性小方塊，多一行「弱／抗」（v100：一般妖物也有，原本只有頭目）
 //    （滑過去或點一下看各屬性的抗性）
 //  ・妖物圖鑑：遇過的妖物多一行屬性與各屬性的抗性
 //    （v84：圖鑑每格直接寫傷害百分比，例如「水 140%」「火 60%」，不寫弱／抗；戰鬥中不寫數字）
 //  ・技能圖示右下角一個屬性色點；技能說明寫出屬性
-//  ・兵器、防具的能力文字後面寫出屬性
+//  ・兵器、防具的屬性：v100 起不寫在能力文字裡，改成名字前面一個屬性方塊（v100ui.js），圖示的滑鼠說明寫出屬性
 // ============================================================
 const EL56UI = {
   COL: { jin: '#e8c838', mu: '#58b048', shui: '#4a90e0', huo: '#e85030', tu: '#b08040', xian: '#bfeef4', mo: '#9050c0', wu: '#a8a8a8' },
@@ -59,7 +59,7 @@ const EL56UI = {
       }
       // 「火焰」類妖物本身就是火屬性：名字旁已經有火的屬性方塊，就不再多一個「火」的標籤
       if (EL56.monEl(mainId) === 'huo' && typeof TAG_NAMES !== 'undefined') box.querySelectorAll(':scope > .chip').forEach((c) => { if (c.textContent === TAG_NAMES.fire) c.remove(); });
-      if (ENEMIES[mainId] && ENEMIES[mainId].boss && !box.querySelector('.rs56-row')) {
+      if (ENEMIES[mainId] && !box.querySelector('.rs56-row')) {   // v100：一般妖物也顯示
         const row = EL56UI.weakRow(mainId);
         if (row) { const hp = box.querySelector(':scope > .ex-hp'); if (hp) hp.insertAdjacentHTML('beforebegin', row); else { const ad = box.querySelector('.ex-adds, .sub'); if (ad) ad.insertAdjacentHTML('beforebegin', row); else box.insertAdjacentHTML('beforeend', row); } }
       }
@@ -144,18 +144,20 @@ const EL56UI = {
       const t = st0.apply(this, arguments);
       const k = w && (w.id || Object.keys(WEAPONS).find((x) => WEAPONS[x] === w));
       const el = k && EL56.WEAPON[k];
-      return el && el !== 'wu' ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;
+      return el && el !== 'wu' && EL56UI.gearText ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;   // v100：平常不寫（名字前面有屬性方塊）
     };
   }
-  // 兵器、防具的小圖示：滑鼠移上去看名稱和能力
+  // 兵器、防具的小圖示：滑鼠移上去看名稱、能力和屬性
   const iconTip = (h, name, txt) => (typeof h === 'string' && !/ title=/.test(h) ? h.replace(/^<(\w+)/, `<$1 title="${EL56UI.esc(name + (txt ? '\n' + txt : ''))}"`) : h);
+  const elTxt = (el) => (el && el !== 'wu' ? `・${EL56.NAME[el]}屬性` : '');
+  const keyOf = (D, x) => x && (x.id || (D && Object.keys(D).find((k) => D[k] === x)));
   if (typeof Armory !== 'undefined' && Armory.icon) {
     const ic0 = Armory.icon;
-    Armory.icon = function (w) { const h = ic0.apply(this, arguments); try { return w && w.name ? iconTip(h, w.name, Armory.statText(w)) : h; } catch (e) { return h; } };
+    Armory.icon = function (w) { const h = ic0.apply(this, arguments); try { return w && w.name ? iconTip(h, w.name, Armory.statText(w) + elTxt(EL56.WEAPON[keyOf(WEAPONS, w)])) : h; } catch (e) { return h; } };
   }
   if (typeof Armor !== 'undefined' && Armor.icon) {
     const ia0 = Armor.icon;
-    Armor.icon = function (a) { const h = ia0.apply(this, arguments); try { return a && a.name ? iconTip(h, a.name, Armor.statText ? Armor.statText(a) : '') : h; } catch (e) { return h; } };
+    Armor.icon = function (a) { const h = ia0.apply(this, arguments); try { return a && a.name ? iconTip(h, a.name, (Armor.statText ? Armor.statText(a) : '') + elTxt(EL56.ARMOR[keyOf(typeof ARMORS !== 'undefined' ? ARMORS : null, a)])) : h; } catch (e) { return h; } };
   }
   if (typeof Armor !== 'undefined' && Armor.statText) {
     const sa0 = Armor.statText;
@@ -163,7 +165,7 @@ const EL56UI = {
       const t = sa0.apply(this, arguments);
       const k = a && (a.id || (typeof ARMORS !== 'undefined' && Object.keys(ARMORS).find((x) => ARMORS[x] === a)));
       const el = k && EL56.ARMOR[k];
-      return el && el !== 'wu' ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;
+      return el && el !== 'wu' && EL56UI.gearText ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;   // v100：平常不寫
     };
   }
 })();

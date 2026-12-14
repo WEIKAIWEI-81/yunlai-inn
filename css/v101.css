@@ -1,0 +1,6 @@
+/* v101：異種卡上的妖鑰、魄商店的換銀兩 */
+.bx-card.bx86c { position: relative; }
+.bx-card.bx86c .k101 { position: absolute; top: 1px; right: 1px; filter: drop-shadow(0 0 1px #fff); line-height: 0; pointer-events: none; }
+.k101-ic { display: inline-block; vertical-align: middle; image-rendering: pixelated; }
+.po101-sec .po101 small { color: #8a6a20; }
+.k101-tip { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; color: #8a5a10; }

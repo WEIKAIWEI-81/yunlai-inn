@@ -284,7 +284,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       return;
     }
     if (a === 'buyWeapon') {
-      if (Armory.buy(ds.id)) { UI.toast(`買下了「${WEAPONS[ds.id].name}」——到夥計卡上的「⚔」裝備`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Armory.buy(ds.id)) { UI.toast(`買下了「${WEAPONS[ds.id].name}」，到夥計卡上的「⚔」裝備`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }

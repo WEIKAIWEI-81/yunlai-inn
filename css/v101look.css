@@ -1,0 +1,28 @@
+/* v101：料理評審的頭像（v101look.js 用；原本叫 v101.css，跟別的檔名撞了才改名）（排菜畫面、比賽畫面、準備畫面的情報列） */
+.jf101 { image-rendering: pixelated; flex: none; }
+
+/* 排菜畫面：副審一列，頭像放大 */
+.dp46-panel { grid-template-columns: 34px max-content 1fr; align-items: center; }
+.dp46-ico .jf101 { width: 32px; height: 32px; }
+
+/* 準備畫面的情報列 */
+.duel-intel .jf101 { width: 22px; height: 22px; vertical-align: middle; margin-right: 2px; }
+
+/* 比賽畫面：副審席 */
+.ds-panel.jt101 { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: -2px 0 6px; color: #4a3a20; }
+.ds-panel.jt101 > small { align-self: center; font-size: 11px; color: #8a6a3a; letter-spacing: 2px; }
+.js101 { position: relative; display: flex; flex-direction: column; align-items: center; font-size: 11px; line-height: 1.2; }
+.js101 .jf101 { width: 44px; height: 44px; }
+.js101 b { font-weight: 400; color: #5a4a30; }
+.js101 .jv101 { position: absolute; top: -2px; right: -16px; font-style: normal; font-weight: 700; font-size: 13px; opacity: 0; text-shadow: 0 1px 0 #fff8e4; pointer-events: none; }
+.js101.up .jf101 { animation: js101nod 0.5s ease-out; }
+.js101.down .jf101 { animation: js101shake 0.45s linear; filter: saturate(0.6) brightness(0.92); }
+.js101.up .jv101 { color: #2a8a3a; animation: js101pop 1.4s ease-out forwards; }
+.js101.down .jv101 { color: #c83a2a; animation: js101pop 1.4s ease-out forwards; }
+@keyframes js101nod { 0% { transform: none; } 30% { transform: translateY(3px); } 60% { transform: translateY(-2px); } 100% { transform: none; } }
+@keyframes js101shake { 0%, 100% { transform: none; } 25% { transform: translateX(-2px) rotate(-4deg); } 75% { transform: translateX(2px) rotate(4deg); } }
+@keyframes js101pop { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (max-width: 760px) {
+  .js101 .jf101 { width: 36px; height: 36px; }
+  .ds-panel.jt101 { gap: 12px; }
+}

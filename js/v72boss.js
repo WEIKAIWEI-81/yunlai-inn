@@ -283,8 +283,8 @@ Object.assign(KILL72.T, {
     },
   },
   swordsoul: {
-    home: 1, name: '劍冢埋鋒', rounds: 2, look: '周身劍意大盛，刀劍拳腳打上去，力道全被震了回來。',
-    desc: '劍意大盛，刀劍拳腳打上去力道全被震回；蓄勢之後對最能打的人砍出一劍，護體也擋不住。',
+    home: 1, name: '劍冢埋鋒', rounds: 2, look: '全身的劍意暴漲，刀劍拳腳打上去，力道全被震了回來。',
+    desc: '劍意暴漲，刀劍拳腳打上去力道全被震回；蓄勢之後對最能打的人砍出一劍，護體也擋不住。',
     start(b, r, c) { c.mq = 0; },
     post(b, r, c, dmg, o, id) {
       if (o.mag || o.qi) { if (c.armed) c.mq++; return; }
@@ -350,7 +350,7 @@ Object.assign(KILL72.T, {
       b.hp = Math.round(b.hpMax * 0.3); b.rage = (b.rage || 0) + 5;
       if (strong) b.stunImm = 9999;
       Explore.shake = Math.max(Explore.shake || 0, 0.6);
-      KILL72.log(`【殺招】「${this.name}」！${b.name}倒下以後又站了起來，戰意比剛才更盛${strong ? '，再也定不住了' : ''}！`, 'boss');
+      KILL72.log(`【殺招】「${this.name}」！${b.name}倒下以後又站了起來，戰意比剛才更強${strong ? '，再也定不住了' : ''}！`, 'boss');
       return true;
     },
   },

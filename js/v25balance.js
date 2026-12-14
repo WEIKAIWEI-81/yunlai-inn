@@ -115,7 +115,7 @@ const FABAO = {
   xugeng:  { name: '續更香爐', icon: '爐', boss: 'lavagolem', effect: '每晚行動點 +1',
     desc: '熔岩石魔的心口處嵌著一只巴掌大的銅香爐，爐火被地火煨了不知幾百年。點上一炷，夜好像就長了一截。' },
   wangyan: { name: '忘言茶盞', icon: '盞', boss: 'zombieking', effect: '夜裡說話不耗時間（行動點照扣）',
-    desc: '將軍墳裡陪葬的一只素瓷茶盞。對坐而飲，話說得再久，更漏也像停在原處——「得意而忘言」。' },
+    desc: '將軍墳裡陪葬的一只素瓷茶盞。兩人對坐喝茶，話說得再久，更漏也像停在原處。「得意而忘言」。' },
   guiyun:  { name: '踏月歸雲履', icon: '履', boss: 'guiao', legend: true, effect: '夜探歸來，隔天早上仍回復七成體力',
     desc: '玄溟巨鰲背甲上生出的一雙雲紋軟履。穿著它走夜路，像是踩在月光上，回到客棧時一點也不覺得累。' },
 };
@@ -127,7 +127,7 @@ const Fabao = {
     const d = FABAO[k]; if (!d || Fabao.has(k)) return false;
     Fabao.st()[k] = (G.day || 0) + 1;
     if (k === 'xugeng' && typeof Game !== 'undefined' && Game.phase !== 'prep') G.nightAP = (G.nightAP || 0) + 1;   // 當晚就多一點
-    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🏺', `得到法寶「${d.name}」——${d.effect}`);
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🏺', `得到法寶「${d.name}」：${d.effect}`);
     if (!quiet) {
       if (typeof Fanfare !== 'undefined') Fanfare.show({ kind: 'relic', title: d.legend ? '傳說珍寶' : '獲得法寶', name: d.name, sub: d.effect, desc: d.desc, icon: d.icon });
       else if (typeof UI !== 'undefined' && UI.toast) UI.toast(`獲得法寶「${d.name}」：${d.effect}`, 'good');

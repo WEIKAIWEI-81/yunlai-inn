@@ -131,7 +131,7 @@ const Rumor32 = {
   more(r, k) {
     const d = RECIPE[r.rid], nm = INGREDIENTS[k].name;
     return Rumor32.full(r) ? `上回說的『${d.name}』，最後一樣是${nm}！這下全想起來了。` : U.pick([
-      `上回說的『${d.name}』，我想起來了——還要放${nm}！`,
+      `上回說的『${d.name}』，我想起來了，還要放${nm}！`,
       `對了，『${d.name}』裡還有${nm}。別的嘛……還是想不起來。`,
     ]);
   },
@@ -274,7 +274,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     const cost = can.reduce((s, k) => s + G.market.prices[k], 0);
     if (can.length && G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
     for (const k of can) State.buy(k, 1);
-    if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買!`, 'bad');
+    if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買！`, 'bad');
     else UI.toast(`買了${Rumor32.names(can)}，花了 ${cost} 文`, 'good');
     UI.renderTop(); UI.renderTabBody();
   }, 'v32core.js');

@@ -293,7 +293,7 @@ const Cycle = {
     const he0 = Story.heartEvent;
     Story.heartEvent = function (id) {
       if (!C1_LEGENDS.includes(id) || Cycle.met(id)) return he0.call(Story, id);
-      const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（初遇此輪，與${nm}尚無結為戀人之機。待下周目重逢並完成「${id === 'yan' ? '茶約' : '星願'}」，便能聽見${nm}藏在心底的話。）`];
+      const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（這一輪才剛認識，還沒有機會和${nm}成為戀人。等下周目再見面，完成「${id === 'yan' ? '茶約' : '星願'}」以後，就能聽見${nm}藏在心底的話。）`];
       if (id === 'yan') return { lines: [...R.family.map(l => [...l]), tail], after: () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); }, note: `${R.famTag || '師徒'}【${nm}】` };
       return { lines: [['yaoguang', '{P}，天上的姊姊們說，這一世，墜下來的星星還不能說「喜歡」。'], ['yaoguang', '所以……我們當最好的朋友，好不好？等下一次，我一定會先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
         after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${nm}】` };
@@ -556,7 +556,7 @@ for (const k in BOSS_RELIC) {
 STORY_DAYS.push(
   { id: 'relic_intro', cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
     lines: () => [
-      ['narr', '夜裡，你把那件奇物擺在櫃檯上端詳。它冰冰涼涼的，摸久了，耳邊好像響起昨天的聲音。'],
+      ['narr', '夜裡，你把那件奇物擺在櫃檯上仔細看。它冰冰涼涼的，摸久了，耳邊好像響起昨天的聲音。'],
       ['narr', '叔父留下的帳本最後一頁寫著：「這世上有幾樣寶物，能讓人回到過去的某一個早上。可是用過之後，就不要再後悔了。」'],
       ['narr', '（後悔寶物：在「劇情」分頁的經營手札裡使用，可以回到之前的某一天。）'],
     ] },

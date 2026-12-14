@@ -52,7 +52,7 @@ const Game = {
     this._ng = !!rec;
     const g0 = rec && rec.gender === 'f' ? 'f' : 'm';
     UI.modal(`<h2>${rec ? `第 ${rec.cycle + 1} 周目・` : ''}少掌櫃，請問尊姓大名？</h2>
-      <p class="hint">故事中的你，將以這個名字被大家稱呼。</p>
+      <p class="hint">故事裡，大家會用這個名字叫你。</p>
       <input id="name-input" class="name-input" maxlength="6" value="${rec ? U.esc(rec.name) : '雲生'}" autocomplete="off">
       <div class="gender-pick">
         <button class="gpick ${g0 === 'm' ? 'on' : ''}" data-act="pickGender" data-g="m"><img class="pt" src="${portraitURL(PLAYER_LOOKS.m, 5)}" alt=""><span>男</span></button>
@@ -286,7 +286,7 @@ const Game = {
     const EV = Chronicle.evaluate();
     const lines = [
       ['narr', '十二月初十，打烊之後。雪花靜靜地落在桃溪鎮的屋簷上。'],
-      ['narr', '門外傳來熟悉的腳步聲——'],
+      ['narr', '門外傳來熟悉的腳步聲。'],
       ['uncle', '{P}，我回來了。'],
       ['uncle', '{長高了，也結實了……像個當家的男子漢了。|長大了，也更有主見了……像個當家的掌櫃了。}'],
     ];

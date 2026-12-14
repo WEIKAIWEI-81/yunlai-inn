@@ -265,7 +265,7 @@ const EX_EVENTS = {
     title: '天外隕鐵', text: '石窟盡頭，一塊漆黑的石頭嵌在岩壁裡，表面泛著星光般的細紋。',
     choices: [
       { text: '讓姜鐵兒動手', req: () => x.has('smith'), reqText: '需要姜鐵兒同行',
-        fn: () => { x.flag('meteorTaken', true); x.giveTool('meteorknife'); x.aff(6); return '「天外隕鐵！真的有！」姜鐵兒雙眼發亮，連忙將黑石鑿下裹進布囊。回客棧借了後院爐火叮叮噹噹忙活大半夜，竟真打出一把泛著星芒的菜刀！（獲得道具「隕鐵菜刀」，好感 +6）'; } },
+        fn: () => { x.flag('meteorTaken', true); x.giveTool('meteorknife'); x.aff(6); return '「天外隕鐵！真的有！」姜鐵兒雙眼發亮，連忙把黑石鑿下來，包進布囊。回客棧借了後院的爐火，叮叮噹噹忙了大半夜，居然真的打出一把泛著星芒的菜刀！（獲得道具「隕鐵菜刀」，好感 +6）'; } },
       { text: '用蠻力撬下來（體力 -15）', req: () => x.has('strong') || x.attr('str') >= 35, reqText: '需要體魄 ≥ 350',
         fn: () => { x.flag('meteorTaken', true); x.stamina(-15); x.curio('meteor'); return '費了好大的勁，才把那塊黑石撬了下來。（獲得古玩「天外隕鐵」）'; } },
       { text: '記下位置，改天再來', fn: () => '這石頭不太尋常。下次找個懂打鐵的人來看看。' },
@@ -297,10 +297,10 @@ const EX_EVENTS = {
     title: '無字碑', text: '一塊巨大的石碑立在墓群中央，碑面光滑，一個字也沒有。',
     choices: [
       { text: '讓白墨仔細端詳', req: () => x.has('scholar') || x.pattr('charm') >= 35, reqText: '需要白墨同行或少掌櫃口才 ≥ 350',
-        fn: () => { x.exp(40); return `「這不是無字碑，是古法陰刻的遇水顯紋！」白墨潑上一瓢清水，細若髮絲的刻痕吸飽水色漸漸浮現，暗指碑後藏著暗格。（獲得 ${x.treasure()}，經驗 +40）`; } },
+        fn: () => { x.exp(40); return `「這不是無字碑，是古法陰刻的遇水顯紋！」白墨潑上一瓢清水，細得像頭髮的刻痕吸了水，慢慢浮現出來，指出碑後藏著暗格。（獲得 ${x.treasure()}，經驗 +40）`; } },
       { text: '讓玄塵用符咒照照', req: () => x.has('exorcist'), reqText: '需要玄塵同行',
         fn: () => { x.exp(40); return `符紙一貼，碑面浮出一行金字：「錢財不要外露，藏在石碑後面」。（獲得 ${x.treasure()}，經驗 +40）`; } },
-      { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `摸了半天，竟真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '摸了半天什麼也沒有，還被石頭刮破了手。（體力 -5）'; } },
+      { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `摸了半天，居然真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '摸了半天什麼也沒有，還被石頭刮破了手。（體力 -5）'; } },
     ] }) },
   g_xuan: { cond: (x) => !x.G.companions.xuan, make: (x) => ({
     title: '被困的{小道姑|小道士}', text: '亂葬崗中央，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外，殭屍一層又一層地圍著{她|他}……',
@@ -314,7 +314,7 @@ const EX_EVENTS = {
       { text: '讓玄塵破除封印', req: () => x.has('exorcist'), reqText: '需要玄塵同行',
         fn: () => { x.flag('tombGate', true); x.exp(30); return '玄塵咬破指尖，在門上畫了一道血符：「天地無極，乾坤借法——開！」石門轟然洞開。'; } },
       { text: '讓白墨解開謎題', req: () => x.has('scholar'), reqText: '需要白墨同行',
-        fn: () => { x.flag('tombGate', true); x.exp(30); return '「『非勇、非智、非法』——這六字看似阻人，實是照古陣三才排的生門位。」白墨依序輕推碑側的三處暗紋，石門轟隆一聲向內敞開。'; } },
+        fn: () => { x.flag('tombGate', true); x.exp(30); return '「『非勇、非智、非法』，這六個字看起來是在擋人，其實是照古陣三才排的生門位。」白墨照順序輕輕推了碑側的三處暗紋，石門轟隆一聲向內敞開。'; } },
       { text: '讓胡九娘看看', req: () => x.has('spirit'), reqText: '需要胡九娘同行',
         fn: () => { x.flag('tombGate', true); x.exp(30); return '「這種小把戲，五百年前就見過了。」胡九娘輕輕一推，門後的機關就鬆開了。'; } },
       { text: '用蠻力撞開（體力 -30）', req: () => x.has('strong') || x.attr('str') >= 45, reqText: '需要鐵山、姜鐵兒同行或體魄 ≥ 450',
@@ -356,13 +356,13 @@ const EX_EVENTS = {
       { text: '謝過老人家，吃了魚', fn: () => { x.stamina(20); return '魚肉又鮮又甜，一口吃下去全身都暖洋洋的。你一邊吃一邊看，把老人烤魚的手法記了下來。（體力 +20）'; } },
     ] }) },
   f_grave: { cond: (x) => !x.flag('foxGraveJiu'), make: (x) => ({
-    title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。那字跡……竟和叔父的字一模一樣。',
+    title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。那字跡……居然和叔父的字一模一樣。',
     choices: [
       { text: '問問胡九娘', req: () => x.who === 'jiu', reqText: '需要胡九娘同行',
         fn: () => { x.flag('foxGraveJiu', true); x.aff(10); x.c.attr.charm = Math.min(100, x.c.attr.charm + 3); return '胡九娘在墓前站了很久。「……這是當年他替我立的。那時我受了重傷，他以為我死了。」她輕輕撫過碑上的字。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
       { text: '獻上一炷香', fn: () => { if (Math.random() < 0.35) return `墓前的土裡露出一角玉光。（獲得古玩「${x.curio('foxjade')}」）`; x.exp(15); return '你們恭恭敬敬地拜了三拜。（經驗 +15）'; } },
     ] }) },
-  boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '祭壇上的神木沒有風卻搖了起來，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著數條尾巴的巨狐從樹影中走出——「人類……也敢踏進青丘？」') },
+  boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '祭壇上的神木沒有風卻搖了起來，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著好幾條尾巴的巨狐從樹影中走了出來：「人類……也敢踏進青丘？」') },
 
   // —— 各處隨機事件 ——
   chest: { floors: ['q2', 'q3', 'q4', 'q5', 'g3', 'g4', 'g5', 'g6', 'f3', 'f4', 'f5'], weight: 1.2, make: (x) => ({
@@ -382,7 +382,7 @@ const EX_EVENTS = {
   shrine: { floors: ['q1', 'g1', 'g3', 'f1', 'f4'], weight: 0.8, make: (x) => ({
     title: '小土地廟', text: '路邊有座只有半人高的小土地廟，香爐裡還插著幾根燒完的香。',
     choices: [
-      { text: '投 10 文香油錢，拜一拜', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.buff('luck', 1.5); return '心裡踏實多了。（本次探索找到東西的機率提升）'; } },
+      { text: '投 10 文香油錢，拜一拜', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.buff('luck', 1.5); return '心裡踏實多了。（本次探索更容易找到東西）'; } },
       { text: '坐在廟簷下歇一會', fn: () => { x.stamina(8); return '靠著廟牆休息了一陣子。（體力 +8）'; } },
     ] }) },
   herbalist: { floors: ['q1', 'q2', 'g1', 'g2', 'f1', 'f2'], weight: 0.8, make: (x) => ({
@@ -536,12 +536,12 @@ const EX_EVENTS = {
   c_tie_scrap: { with: ['tie'], floors: ['q1', 'q2'], weight: 2.5, once: true, make: (x) => ({
     title: '廢鐵山', text: '姜鐵兒在一堆廢棄礦具前挽起袖子：「這些都還能回爐！」',
     choices: [
-      { text: '讓她挑', fn: () => { x.stone(10); const t = Math.random() < 0.5 ? x.tool() : null; return `鐵兒挑出一堆好鐵，順手連壓在下頭的幾塊上好青石條也一併搬了回來……（石材 +10${t ? `，還打出了${t}` : ''}）`; } },
+      { text: '讓她挑', fn: () => { x.stone(10); const t = Math.random() < 0.5 ? x.tool() : null; return `鐵兒挑出一堆好鐵，順手連壓在下頭的幾塊上好青石條也一起搬了回來……（石材 +10${t ? `，還打出了${t}` : ''}）`; } },
     ] }) },
   c_duo_mural: { need: ['mo', 'xuan'], with: ['mo', 'xuan'], floors: ['g5', 'g6'], weight: 3, once: true, make: (x) => ({
     title: '陵墓壁畫', text: '墓道兩邊畫滿了壁畫，上面記著鎮北將軍的一生。白墨和玄塵在壁畫前面站了很久。',
     choices: [
-      { text: '仔細研讀', fn: () => { x.exp(100); const r = x.recipe(5); return `最後一幅壁畫畫的是將軍打勝仗回來的慶功宴${r ? `，宴席上的菜式竟被一一記下（學會「${r}」）` : ''}。（經驗 +100）`; } },
+      { text: '仔細研讀', fn: () => { x.exp(100); const r = x.recipe(5); return `最後一幅壁畫畫的是將軍打勝仗回來的慶功宴${r ? `，宴席上的菜式居然一道一道都畫了下來（學會「${r}」）` : ''}。（經驗 +100）`; } },
     ] }) },
 };
 

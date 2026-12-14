@@ -278,7 +278,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   wrapUI(UI, 'doTreat', null, (pre, [id, rid]) => { if (G.nightAP < pre.ap) Journal.add('🍵', `請${nameOf(id)}吃「${RECIPE[rid].name}」`); });
   wrapUI(UI, 'doTrain', null, (pre, [id, attr]) => { if (G.nightAP < pre.ap) Journal.add('💪', id === 'player' ? `夜裡自修${ATTRS[attr]}` : `和${nameOf(id)}切磋${ATTRS[attr]}`); });
   wrapUI(UI, 'talkLodger', (id) => { const l = G.lodgers.find(x => x.id === id); return { ln: l ? l.name : '住客' }; }, (pre) => { if (G.nightAP < pre.ap) Journal.add('🛏', `和住客${pre.ln}聊天`); });
-  wrapUI(UI, 'talkVisitor', null, (pre, [id]) => { if (G.nightAP < pre.ap) Journal.add('🌟', `和來訪的${nameOf(id)}談話${G.companions[id] ? '——對方答應留下來了！' : ''}`); });
+  wrapUI(UI, 'talkVisitor', null, (pre, [id]) => { if (G.nightAP < pre.ap) Journal.add('🌟', `和來訪的${nameOf(id)}談話${G.companions[id] ? '，對方答應留下來了！' : ''}`); });
   wrapUI(UI, 'upgradeInn', null, (pre) => { if (G.innLevel > pre.inn) Journal.add('🏮', `客棧升級為「${INN_LEVELS[G.innLevel].name}」（${pre.money - G.money} 文）`); });
   wrapUI(UI, 'buyDecor', (id) => ({ had: !!G.decor[id] }), (pre, [id]) => { if (!pre.had && G.decor[id]) { const d = DECORS.find(x => x.id === id); Journal.add('🏮', `添購裝潢「${d ? d.name : id}」（${pre.money - G.money} 文）`); } });
   wrapUI(UI, 'buyTool', null, (pre, [t]) => { if (G.tools.length > pre.tools && TOOLS[t]) Journal.add('🛠', `買下道具「${TOOLS[t].name}」（${pre.money - G.money} 文）`); });
@@ -300,6 +300,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       return eb.apply(this, arguments);
     };
     const rd = Game.restDay;
-    Game.restDay = function () { Journal.add('😴', '公休一日，大家好好休息'); return rd.apply(this, arguments); };
+    Game.restDay = function () { Journal.add('😴', '公休一天，大家好好休息'); return rd.apply(this, arguments); };
   }
 });

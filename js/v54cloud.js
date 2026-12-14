@@ -3,6 +3,7 @@
 //  ・登入後自動同步：主存檔、通關紀錄、結局、成就、終章紀錄、相識、上一輪抉擇、遊戲時間
 //  ・回溯點、音樂與畫面設定留在各自的裝置
 //  ・兩邊都有新進度時，列出兩份讓玩家挑；沒選的那份留在雲端備份，可以換回來
+//  ・v101：成就不跟著整份換掉，換存檔時兩邊達成過的合在一起（Cloud54.mergeAchv）
 //  ・登入用 Firebase Auth（網頁版 SDK，用到才載入）；存檔走 Firestore REST，一個帳號一份文件 saves/{uid}
 // ============================================================
 const FB54 = {
@@ -263,10 +264,19 @@ const Cloud54 = {
   atTitle() {
     return typeof Game !== 'undefined' && Game.phase === 'title' && Cloud54.idle() && !!document.querySelector('#overlay .title-screen');
   },
+  // v101：把這台的成就合進 put（要寫進這台的那組資料）裡
+  mergeAchv(put) {
+    if (typeof ACHV_KEY === 'undefined' || typeof Achv === 'undefined' || !Achv.merge) return;
+    let mine = null; try { mine = localStorage.getItem(ACHV_KEY); } catch (e) { }
+    const m = Achv.merge(mine, put[ACHV_KEY]);
+    if (m) put[ACHV_KEY] = m;
+  },
   // 換成雲端的存檔，重新整理
   async pull(doc, msg, metaOver) {
     const keys = await Cloud54.payload(doc), put = {};
     for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') put[k] = v;
+    // v101：成就不跟著換，兩邊合在一起（不然這台達成過的成就會變回沒達成，之後又跳一次通知）
+    Cloud54.mergeAchv(put);
     // 整組換掉；空間不夠就還原成原本的，也先不上傳（不然會拿舊進度蓋掉雲端）
     if (!State.swapStore(put, Cloud54.keys())) {
       Cloud54.busy = false; Cloud54.hold = true; Cloud54.st = 'hold';
@@ -305,6 +315,8 @@ const Cloud54 = {
     try {
       await Cloud54.put(Cloud54.bakPath(), remote.raw);
       Cloud54.bak = undefined;
+      // v101：雲端那份達成過的成就也合進這台，再一起傳上去
+      try { const rk = await Cloud54.payload(remote), one = {}; if (typeof ACHV_KEY !== 'undefined' && rk[ACHV_KEY]) { one[ACHV_KEY] = rk[ACHV_KEY]; Cloud54.mergeAchv(one); localStorage.setItem(ACHV_KEY, one[ACHV_KEY]); } } catch (e) { }
       const local = Cloud54.collect();
       Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), remote.upd), local.h);
       UI.toast('已把這台裝置的進度存到雲端');
@@ -416,7 +428,7 @@ const Cloud54 = {
     'auth/invalid-login-credentials': '電子郵件或密碼不對',
     'auth/wrong-password': '電子郵件或密碼不對',
     'auth/user-not-found': '電子郵件或密碼不對',
-    'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；當初若是用 Google 登入的，請按 Google 登入',
+    'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；當初如果是用 Google 登入的，請按 Google 登入',
     'auth/too-many-requests': '試太多次了，請過一陣子再試',
     'auth/network-request-failed': '連不上網路，請檢查連線',
     'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許這個網站跳出視窗後再按一次',

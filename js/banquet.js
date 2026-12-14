@@ -17,7 +17,7 @@ const BANQUETS = [
     req: [{ cat: '湯羹', n: 1 }, { tag: '清', n: 2 }], served: 0.85, stars: 3.4, pay: 2500, rep: 80, fail: -150,
     host: { name: '周員外', look: { skin: '#efc39f', hair: '#2b2230', style: ['scholarcap', 'beard'], cloth: '#7a5a3a', clothS: '#5a3a20', accent: '#c8a050', pants: '#3a2a20' } },
     look: BQ_LOOK(['#2b2230', '#3b2a22'], [['scholarcap'], ['long', 'flower'], ['bun']], ['#a8d0b0', '#e0c8d8', '#c8d8e8'], '#3a3a50'),
-    offer: ['三月初三上巳節，周某想帶全家老小、親朋好友來貴店吃一頓踏青宴。', '人多，怕擠著別的客人——乾脆把整間店包下來，你看如何？'] },
+    offer: ['三月初三上巳節，周某想帶全家老小、親朋好友來貴店吃一頓踏青宴。', '人多，怕擠著別的客人，乾脆把整間店包下來，你看如何？'] },
   { id: 'duanwu', m: 5, d: 5, lv: 3, name: '龍舟會慶功宴', guest: '龍舟健兒', likes: ['香', '辣'], waves: 3, patience: 70,
     homes: { '赤霞': 2, '烈陽': 1, '家常': 2 },
     req: [{ cat: '點心', n: 1 }, { tag: '香', n: 2 }], served: 0.88, stars: 3.5, pay: 4500, rep: 100, fail: -220,
@@ -29,13 +29,13 @@ const BANQUETS = [
     req: [{ cat: '甜品', n: 1 }, { cat: '湯羹', n: 1 }, { tag: '甜', n: 2 }], served: 0.9, stars: 3.7, pay: 7000, rep: 150, fail: -300,
     host: { name: '許老闆', look: { skin: '#efc39f', hair: '#4a3a30', style: ['topknot'], cloth: '#a03a4a', clothS: '#802a3a', accent: '#f0d060', pants: '#3a2a20' } },
     look: BQ_LOOK(['#2b2230', '#3b2a22'], [['long', 'flower'], ['bun', 'flower'], ['topknot']], ['#e05060', '#f0a0b0', '#c84050'], '#f0d060'),
-    offer: ['小女七夕出嫁，想在貴店擺喜宴。', '一輩子就這麼一次，酒菜、排場都不能馬虎——可千萬別讓賓客餓著、等著！'] },
+    offer: ['小女七夕出嫁，想在貴店擺喜宴。', '一輩子就這麼一次，酒菜、排場都不能馬虎。可千萬別讓賓客餓著、等著！'] },
   { id: 'zhongqiu', m: 8, d: 10, lv: 4, name: '縣太爺的賞月宴', guest: '官府貴客', likes: ['醇', '甜'], waves: 3, patience: 65,
     homes: { '煙水': 2, '雲澤': 1, '鼎嶽': 1 },
     req: [{ cat: '甜品', n: 1 }, { cat: '茶酒', n: 1 }, { tier: 4, n: 1 }], served: 0.9, stars: 3.8, pay: 10000, rep: 200, fail: -400,
     host: { name: '縣衙師爺', look: { skin: '#e8c0a0', hair: '#2b2230', style: ['scholarcap', 'beard'], cloth: '#3a4a7a', clothS: '#2a3a5a', accent: '#c8a050', pants: '#2a2a3a' } },
     look: BQ_LOOK(['#2b2230', '#c8c4bc'], [['scholarcap', 'beard'], ['hat'], ['bun', 'flower']], ['#3a4a7a', '#7a3a2a', '#a07a2a'], '#c8a050'),
-    offer: ['中秋夜，縣太爺要宴請城裡的士紳賞月。大人點名，就要「雲來客棧」。', '來的都是有頭有臉的人物——辦好了，大人面上有光；辦砸了……你自己掂量。'] },
+    offer: ['中秋夜，縣太爺要宴請城裡的士紳賞月。大人點名，就要「雲來客棧」。', '來的都是有頭有臉的人物。辦好了，大人面上有光；辦砸了……你自己掂量。'] },
   { id: 'chongyang', m: 9, d: 9, lv: 3, name: '王老太爺九十壽宴', guest: '壽宴長輩', likes: ['補', '清'], waves: 3, patience: 85,
     homes: { '家常': 2, '蒼嶺': 1, '雲澤': 1 },
     req: [{ cat: '蒸燉', n: 1 }, { tag: '補', n: 2 }], served: 0.9, stars: 3.6, pay: 6000, rep: 150, fail: -300,
@@ -148,7 +148,7 @@ for (const b of BANQUETS) {
   const D = SD(b.m, b.d);
   STORY_DAYS.push({ id: 'bq_offer_' + b.id, day: D - 3, until: D - 1, cond: () => G.innLevel >= b.lv && !Banquet.st()[b.id],
     lines: () => [
-      ['narr', `一位客人在開門前就等在門口——是${b.host.name}。`],
+      ['narr', `一位客人在開門前就等在門口，是${b.host.name}。`],
       ...b.offer.map(t => [{ name: b.host.name, look: b.host.look }, t]),
       ['narr', `【包場委託・${b.name}】${Banquet.terms(b)}`, [
         C('接下包場', () => { Banquet.st()[b.id] = { acc: true, day: G.day }; return [['player', '包在我身上！'], ['narr', `（已接下。${D - G.day} 天後包場，營業準備頁會列出要求）`]]; }),

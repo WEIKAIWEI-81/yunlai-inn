@@ -4,6 +4,7 @@
 .bx-card.bx86c { border-color: #a46ad8; }
 .bx-card.bx86c.got { background: #f7f0ff; }
 .bx-card.bx86c.unk { background: #ece4f2; }
+.bx-card.bx86c.seen { background: #f2ecf7; }   /* v100：遇過、還沒打倒 */
 .bx-card.bx86c.unk b { color: #9a88aa; }
 .bx-card.bx86c:hover { border-color: #7a3ab8; }
 .bx-card.bx86c.on { border-color: #6a2aa8; box-shadow: 0 0 0 2px #d8b8ff inset; }

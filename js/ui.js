@@ -463,7 +463,7 @@ const UI = {
   buyTool(t) {
     if (G.money < TOOLS[t].price || G.tools.includes(t)) return;
     G.money -= TOOLS[t].price; State.gainTool(t);
-    UI.toast(`購得「${TOOLS[t].name}」！${State.isEquipped(t) ? '已自動裝備。' : '道具欄已滿，可到「夥計」頁更換。'}`, 'good');
+    UI.toast(`買下了「${TOOLS[t].name}」！${State.isEquipped(t) ? '已自動裝備。' : '道具欄已滿，可到「夥計」頁更換。'}`, 'good');
     UI.renderTop(); UI.renderTabBody();
   },
 

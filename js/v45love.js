@@ -11,7 +11,7 @@
 // ---------- 一、戀人的親傳技能 ----------
 //  set：成為戀人以後換上的數值；desc：換上的說明
 const LOVE_SKILL = {
-  wokguard:    { set: { gW: [0.52, 0.47] }, desc: '敵人蓄力時舉起大鐵鍋護在身前：受到傷害 -48%（堅守 -53%），並趁勢反擊' },
+  wokguard:    { set: { gW: [0.62, 0.57] }, desc: '敵人蓄力時舉起大鐵鍋護在身前：受到傷害 -38%（堅守 -43%），有時還能趁勢反擊' },   // v101：原本 -48%／-53%
   qinglan:     { set: { mul: 2.1 }, desc: '蘇嵐親授的清風劍路：攻擊 ×2.1，必定命中且必定會心' },
   hammer:      { set: { mul: 2 }, desc: '攻擊 ×2，擊碎敵人的防禦；對石怪與機關再 ×1.35' },
   thunder:     { set: { mul: 2.65 }, desc: '掌帶紅麴烈焰震碎護甲：攻擊 ×2.65 並擊碎敵方防禦（比武時再 ×1.25）' },
@@ -19,7 +19,7 @@ const LOVE_SKILL = {
   wokfire:     { set: { mul: 1.75, converge: 2.6 }, desc: '烈油猛火橫掃全場：術法 ×1.75 打中所有敵人；只剩一名敵人時匯聚為 ×2.6' },
   ps_jiu:      { set: { mul: 2.65 }, desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.65，無視敵方防禦' },
   ps_mohui:    { set: { mul: 2.55 }, desc: '照見對手破綻：術法 ×2.55，必定命中且無視防禦' },
-  ps_zhongwan: { set: { mul: 1.8 }, desc: '鐘聲餘韻凝住敵手：術法 ×1.8，定住敵人下回合無法行動（對頭目亦容易生效）' },
+  ps_zhongwan: { set: { mul: 1.8 }, desc: '鐘聲餘韻凝住敵手：術法 ×1.8，定住敵人下回合無法行動（對頭目也容易生效）' },
   ps_guqu:     { set: { amt: 0.25 }, desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +25%（每場一次）' },
   ps_haire:    { set: { base: 32, mul: 0.55 }, desc: '借東海漁歌潮聲撫慰傷疲：全隊回復更多生命（每場一次）' },
   thrift:      { set: { biz: { job: 'desk', attr: { charm: 10 } }, bizExp: { all: 0.15 } }, desc: '站櫃檯時口才 +100；全店經營經驗 +15%；每月自動多探聽一層踢館情報' },
@@ -182,7 +182,7 @@ const Love45 = {
           const s = PLAYER_SKILLS[k];
           if (!s || s.mate !== G.partner || G.dungeon.flags['lv45s_' + k] || !Skills.pCan(k)) continue;
           G.dungeon.flags['lv45s_' + k] = true;
-          const t = `和${State.name(s.mate)}成為戀人，「${s.name}」更上一層`;
+          const t = `和${State.name(s.mate)}成為戀人，「${s.name}」變得更強了`;
           UI.toast(t);
           if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✨', t);
         }

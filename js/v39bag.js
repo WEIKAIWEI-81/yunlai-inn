@@ -262,7 +262,7 @@ const Bag39 = {
 
 // ---------- 主線要打頭目：有人提醒該帶什麼菜 ----------
 const DISH_TALK39 = {
-  GENERIC: '聽說越是高貴的精怪，想要見到牠們，就必須奉獻上特別的菜品。',
+  GENERIC: '聽說越是高貴的精怪，想要見到牠們，就得獻上特別的菜。',
   quests: { x2: 'miao', m2: 'shenyan', m3: 'jiu' },
 };
 (function () {

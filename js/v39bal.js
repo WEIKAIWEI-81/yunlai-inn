@@ -1,14 +1,14 @@
 // ============================================================
 //  v39 平衡
-//  ・周目繼承：銀兩帶一半，加上開店本錢 500 文
+//  ・周目繼承：銀兩帶一半，加上開店本錢 500 文（2026-12-14 改成全部帶過去）
 //  （載入順序：… → v38icons → v39bal → v39cook → v39shop → v39hint → v39ui）
 // ============================================================
-const BAL39 = { moneyCarry: typeof process !== 'undefined' && process.env && process.env.MC39 ? +process.env.MC39 : 0.5 };
+const BAL39 = { moneyCarry: typeof process !== 'undefined' && process.env && process.env.MC39 ? +process.env.MC39 : 0.5 };   // 2026-12-14：試過全部繼承，使用者決定改回一半（魄商店另外可以換銀兩，見 v101cash.js）
 
-// ---------- 周目繼承：銀兩一半 ----------
+// ---------- 周目繼承：銀兩（BAL39.moneyCarry 是帶過去的比例） ----------
 (function () {
   const it = INHERIT.find(o => o.id === 'money');
-  if (it) it.desc = '上一輪銀兩的一半，加上開店本錢';
+  if (it) it.desc = BAL39.moneyCarry >= 1 ? '上一輪的銀兩全部帶過來，加上開店本錢' : '上一輪銀兩的一半，加上開店本錢';
   const cut = (rec) => {
     if (!rec || !rec.carry || rec._v39m) return rec;
     return Object.assign({}, rec, { _v39m: true, carry: Object.assign({}, rec.carry, { money: Math.floor(Math.max(0, rec.carry.money || 0) * BAL39.moneyCarry) }) });

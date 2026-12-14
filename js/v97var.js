@@ -10,6 +10,9 @@
 //    之後輪次的變化不會先記（同一輪用聚魄寶珠喚回再打，也只記到這一輪）。
 //    圖鑑和其他戰鬥外的畫面只寫見過的樣子：這一輪的變化還沒碰上時，屬性、抗性照見過的最後一種（都沒見過就是原本的樣子），
 //    不會在交手之前就把這一輪改了哪些弱點寫出來
+//  ・v100 圖鑑解鎖改成要打倒（2026-12-14）：
+//    交手時照舊記下見過的變化（rc.v97，出發前的頭目提示用）；打倒以後另外記在 rc.v97k，同樣連之前每一輪的一起記。
+//    圖鑑頁的變化說明、屬性、抗性和萬象之卷都看 rc.v97k（舊存檔沒有 rc.v97k 時，打倒過這隻頭目就照 rc.v97 算）
 //  （載入順序：放在 v97boss 之後）
 // ============================================================
 const VAR97 = {
@@ -64,11 +67,32 @@ const VAR97 = {
     let m = 0; for (const k in rc.v97) if (rc.v97[k]) m = Math.max(m, +k || 0);
     return m;
   },
+  // v100：打倒過哪幾輪的變化（舊存檔沒有 v97k：打倒過這隻頭目，就照見過的算）
+  beatRec(id) {
+    const rc = VAR97.rec(id); if (!rc) return null;
+    if (rc.v97k) return rc.v97k;
+    return rc.k > 0 && rc.v97 ? rc.v97 : null;
+  },
+  beaten(id, c) { const k = VAR97.beatRec(id); return !!(k && k[c]); },
+  beatMax(id) {
+    const k = VAR97.beatRec(id); if (!k) return 0;
+    let m = 0; for (const c in k) if (k[c]) m = Math.max(m, +c || 0);
+    return m;
+  },
+  // v100：打倒了這一場的變化，連之前每一輪的一起記
+  markKill(b) {
+    const v = b && b.v97, rc = v && VAR97.rec(b.id); if (!rc) return;
+    if (!rc.v97k) rc.v97k = Object.assign({}, VAR97.beatRec(b.id) || {});
+    for (const x of VAR97.T[b.id] || []) if (x.c <= v.c) rc.v97k[x.c] = 1;
+  },
+  // 全部的變化（萬象之卷用）
+  all() { const out = []; for (const id in VAR97.T) if (typeof ENEMIES !== 'undefined' && ENEMIES[id]) for (const x of VAR97.T[id]) out.push({ id, c: x.c, name: x.name }); return out; },
   // v99：戰鬥外的畫面用：見過的最後一種，不超過這一輪（都沒見過就 null，照原本的樣子）
+  // v100：圖鑑頁改成打倒過的最後一種
   dex: 0,
   known(id) {
     const L = VAR97.T[id]; if (!L) return null;
-    const c = VAR97.cyc(), m = VAR97.seenMax(id); let v = null;
+    const c = VAR97.cyc(), m = VAR97.beatMax(id); let v = null;
     for (const x of L) if (x.c <= c && x.c <= m) v = x;
     return v;
   },
@@ -210,13 +234,21 @@ const VAR97 = {
   };
 })();
 
-// 圖鑑：這一輪打過以後，招式下面多一行
+// 圖鑑：打倒過那一輪的變化以後，招式下面多一行（v100：原本是交手過就寫）
 (function () {
+  if (typeof Bestiary !== 'undefined' && Bestiary.kill) {
+    const bk0 = Bestiary.kill;
+    Bestiary.kill = function (b) {
+      const out = bk0.apply(this, arguments);
+      try { if (b && b.v97 && typeof G !== 'undefined' && G) VAR97.markKill(b); } catch (e) { if (typeof console !== 'undefined') console.warn('v100 variant kill', e); }
+      return out;
+    };
+  }
   if (typeof MSK42 === 'undefined' || !MSK42.row) return;
   const rw0 = MSK42.row;
   MSK42.row = function (id) {
     const h = rw0.apply(this, arguments);
-    const L = VAR97.T[id], m = VAR97.seenMax(id);
+    const L = VAR97.T[id], m = VAR97.beatMax(id);
     if (!L || !m) return h;
     const rows = L.filter(v => v.c <= m).map(v => `<div class="bx-row v97"><b>${['', '一', '二', '三', '四'][v.c] || ''}周目起</b>${U.esc(v.name)}：${v.look}</div>`);
     return h + rows.join('');

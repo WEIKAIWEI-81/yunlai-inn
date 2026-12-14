@@ -40,7 +40,7 @@ const Orb39 = {
     if (!L.length) return { ok: false, msg: '沒有可以喚回的頭目' };
     G.orb39--;
     const s = Orb39.st(); L.forEach(id => { s[id] = true; });
-    return { ok: true, msg: `寶珠碎成一陣青煙，散進了夜色裡——${L.map(id => ENEMIES[id].name).join('、')}又回到了祕境深處。` };
+    return { ok: true, msg: `寶珠碎成一陣青煙，散進了夜色裡。${L.map(id => ENEMIES[id].name).join('、')}又回到了祕境深處。` };
   },
   html() {
     if (!G || (!Orb39.n() && !Orb39.live().length)) return '';

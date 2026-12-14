@@ -52,5 +52,5 @@ const BREW_REWORK39 = {
 // ---------- 料理踢館：想吃藥膳的副審 ----------
 const isHerbDish = (r) => Object.keys((r && r.ing) || {}).some(k => INGREDIENTS[k] && INGREDIENTS[k].herb);
 if (typeof DUEL_JUDGES !== 'undefined') {
-  DUEL_JUDGES.herbal = { name: '藥鋪掌櫃', icon: '🍲', pref: '想吃藥膳——用了藥材的菜加分', fn: (x) => isHerbDish(x.r) ? 16 : -4 };
+  DUEL_JUDGES.herbal = { name: '藥鋪掌櫃', icon: '🍲', pref: '想吃藥膳。用了藥材的菜加分', fn: (x) => isHerbDish(x.r) ? 16 : -4 };
 }

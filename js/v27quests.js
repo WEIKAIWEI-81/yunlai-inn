@@ -27,14 +27,14 @@ const MQ27_TASKS = {
   aishan:   { 1: { type: 'sell', cu: '沙海', n: 15, text: '夾層縫得很密，他不急著拆，想先讓鎮上嚐嚐沙海的味道' }, 3: { type: 'visit', area: 'river', n: 2, text: '橋頭那戶人家住在河邊：帶他去一趟' } },
   baizhi:   { 2: { type: 'area', area: 'fox', n: 3, text: '師父教她認的第一味藥長在古林裡：帶她去採' } },
   moyu:     { 3: { type: 'hunt', tag: 'beast', n: 8, text: '弓弦要用獸筋來絞：帶他夜探獵獸' } },
-  aniu:     { 1: { type: 'work', n: 6, text: '別讓他半夜再去碼頭——讓他在客棧好好上工' } },
+  aniu:     { 1: { type: 'work', n: 6, text: '別讓他半夜再去碼頭，讓他在客棧好好上工' } },
   sunpo:    { 2: { type: 'sell', cat: '茶酒', n: 25, text: '等客棧的茶賣得熱鬧起來，她才肯把東西拿出來' } },
-  hongxiao: { 1: { type: 'work', n: 5, text: '陪她熬夜之前，先讓她在台上把身段找回來' }, 2: { type: 'serve', n: 200, text: '要一個夠熱鬧的晚上——等客棧的客人多起來' } },
+  hongxiao: { 1: { type: 'work', n: 5, text: '陪她熬夜之前，先讓她在台上把身段找回來' }, 2: { type: 'serve', n: 200, text: '要一個夠熱鬧的晚上，等客棧的客人多起來' } },
   xiaoqi:   { 1: { type: 'visit', area: 'market', n: 3, text: '那個攤子在夜市深處：帶他去看個清楚' }, 2: { type: 'work', n: 5, text: '紙條他還不敢看，先讓他上工分分心' } },
   qiushui:  { 2: { type: 'visit', area: 'river', n: 3, text: '那盞燈要在下游的河面上點：帶她去桃溪河畔' } },
-  laohuai:  { 2: { type: 'work', n: 6, text: '樹要人天天看著——讓他在田裡多待幾天' } },
+  laohuai:  { 2: { type: 'work', n: 6, text: '樹要人天天看著，讓他在田裡多待幾天' } },
   xiefu:    { 2: { type: 'sell', n: 80, text: '要改寫心核裡的做法，它得先記下八十道菜出鍋時客人的表情' } },
-  yaoguang: { 2: { type: 'serve', n: 200, text: '那一頁的答案在客人身上——她想多看一些人吃飯的樣子' } },
+  yaoguang: { 2: { type: 'serve', n: 200, text: '那一頁的答案在客人身上，她想多看一些人吃飯的樣子' } },
   yan:      { 2: { type: 'area', area: 'sword', n: 4, text: '那句話指的是孤峰劍冢：帶他回去一趟' } },
   lubu:     { 2: { type: 'area', area: 'hulao', n: 4, text: '裂口的方向是虎牢古關：帶他去看' } },
   haire:    { 2: { type: 'area', area: 'guixu', n: 3, text: '名冊泡爛的頭幾頁還夾在燈塔的石縫裡：帶她回去取' } },
@@ -42,7 +42,7 @@ const MQ27_TASKS = {
   tiangu:   { 2: { type: 'sell', cat: '甜品', n: 25, text: '藏著的那一手，她想先在客人的碗裡試過' } },
   hailao:   { 2: { type: 'visit', area: 'river', n: 3, text: '信上約在河口碰頭：帶他去桃溪河畔' } },
   zhongwan: { 2: { type: 'work', n: 10, text: '答應要陪她回天闕，得先把客棧這幾天的事忙完' } },
-  guqu:     { 1: { type: 'serve', n: 300, text: '{他|他}要聽夠三百位客人的聲音' }, 2: { type: 'work', n: 6, text: '斷弦拿出來了——{他|他}想在台上再坐幾天' } },
+  guqu:     { 1: { type: 'serve', n: 300, text: '{他|他}要聽夠三百位客人的聲音' }, 2: { type: 'work', n: 6, text: '斷弦拿出來了，{他|他}想在台上再坐幾天' } },
 };
 
 const MQTask = {

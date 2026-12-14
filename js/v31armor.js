@@ -173,7 +173,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       return;
     }
     if (a === 'buyArmor') {
-      if (Armor.buy(ds.id)) { UI.toast(`買下了「${ARMORS[ds.id].name}」——到夥計卡上的裝備鈕穿上`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Armor.buy(ds.id)) { UI.toast(`買下了「${ARMORS[ds.id].name}」，到夥計卡上的裝備鈕穿上`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }

@@ -145,6 +145,8 @@
     return null;
   }
   function specOf(look, explicitId) {
+    // v101：外觀上自己帶了 fig（評審、各種客人），就照它畫
+    if (look && look.fig) return Object.assign({ id: 'guest', outfit: 'innkeeper', bangs: 'neat', eye: 'bright', eyeCol: '#241c20', fx: '#ffe088', trait: null }, look.fig);
     const id = explicitId || charIdOf(look);
     if (id && CHAR_SPEC[id]) return { id, ...CHAR_SPEC[id] };
     // 路人／客人：依髮型與布色自動挑出合適的經典剪裁與眼神，一樣細緻有質感！
@@ -207,6 +209,8 @@
       d: CH43.tone(skin, -0.48),
       j: CH43.tone(acc, -0.54),
       u: '#2a1a14',
+      // v101：配飾用的固定色（G 金、Y 暗金、n 葉綠、N 深綠、t 木頭、T 深木頭）
+      G: '#f2c84a', Y: '#b8862a', n: '#6ab04a', N: '#3e7a30', t: '#9a6a3a', T: '#5e3c1e',
     });
   };
 
@@ -400,6 +404,8 @@
   };
   // 確保每行正好 12 字元
   OUTFIT_BODY.pirate[2] = '.osLBwwBCso.';
+  // v101：讓後來的檔案加新的衣服剪裁（OUTFIT，每套 6 行 × 12 字）和配飾（TRAIT[名稱] = function (g, walk, put)）
+  globalThis.Char43 = { OUTFIT: OUTFIT_BODY, TRAIT: {} };
 
   // 輔助寫入字元陣列
   function put(g, x, y, ch) {
@@ -617,6 +623,11 @@
         // 秋水：漁家麻繩腰結
         put(g, 4, 13, 'B'); put(g, 7, 13, 'B');
         break;
+      default: {
+        // v101：後來的檔案用 Char43.TRAIT 登記的配飾
+        const f = Char43.TRAIT[trait];
+        if (f) f(g, walk, put);
+      }
     }
   }
 
@@ -1144,5 +1155,5 @@
   // 清空先前緩存的頭像與角色圖，確保全遊戲立即套用全新精雕角色像素！
   PX.cache.clear();
   PX.urlCache.clear();
-  globalThis.Char43 = { CHAR_SPEC, specOf, charIdOf, tagLooks };
+  Object.assign(globalThis.Char43, { CHAR_SPEC, specOf, charIdOf, tagLooks });   // v101：上面已經建好 Char43（OUTFIT、TRAIT），這裡補上，不要整個換掉
 })();

@@ -19,7 +19,7 @@ const FLIP = {
   shenyan: {
     m: { look: { ...LOOKS.shenyan }, title: '捕快', bio: COMPANIONS.shenyan.bio },
     f: { look: { ...LOOKS.shenyan, skin: '#f3cba8', style: ['ponytail', 'hat'] }, title: '女捕快',
-      bio: '縣衙派駐桃溪鎮的女捕快，為了查荒山古墓一帶的失蹤案住進客棧。不苟言笑、一板一眼，衙門裡的男捕快都怕她三分。吃麵一定要加兩勺辣油。' },
+      bio: '縣衙派駐桃溪鎮的女捕快，為了查荒山古墓一帶的失蹤案住進客棧。平常不太笑，做事一板一眼，衙門裡的男捕快都怕她三分。吃麵一定要加兩勺辣油。' },
   },
   xuan: {
     m: { look: { ...LOOKS.xuan }, title: '小道士', bio: COMPANIONS.xuan.bio },

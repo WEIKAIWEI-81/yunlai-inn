@@ -82,7 +82,7 @@ const BREW_ORDER = ['jiedu', 'qingxin', 'dali', 'longhu', 'lieyang', 'tiangang',
 // 藥方（id＝藥的代號；ing：藥材或食材 → 份量）
 const BREWS = [
   { id: 'salve',    ing: { aicao: 1, bohe: 1 },                              say: '敷在傷口上，血很快就止住' },
-  { id: 'jiedu',    ing: { gancao: 1, jinyin: 1 },                           say: '能解蛇蠍之毒' },
+  { id: 'jiedu',    ing: { gancao: 1, jinyin: 1 },                           say: '能解蛇蠍的毒' },
   { id: 'dali',     ing: { danggui: 1, aicao: 1 },                           say: '喝了渾身是勁' },
   { id: 'hushen',   ing: { huangqi: 1, gancao: 1 },                          say: '挨了打也不怎麼疼' },
   { id: 'pill',     ing: { huangqi: 1, danggui: 1, gancao: 1 },              say: '比金創藥更補元氣' },
@@ -94,8 +94,8 @@ const BREWS = [
   { id: 'xuangui',  ing: { tianma: 1, huangqi: 1, lingzhi: 1 },              say: '吃了不容易受傷' },
   { id: 'baicao',   ing: { qiye: 1, changpu: 1, jinyin: 1 },                 say: '百毒不侵，邪氣也近不了身' },
   { id: 'tiangang', ing: { qixing: 1, shouwu: 1, ginseng: 1 },               say: '服下之後一招一式都帶著罡氣' },
-  { id: 'jinshen',  ing: { qixing: 1, tianma: 1, lotus: 1 },                 say: '服下之後如金身護體' },
-  { id: 'taiyi',    ing: { longxue: 1, qixing: 1, ginseng: 1, shouwu: 1 },   say: '是傳說中的仙丹，攻守兼備、百邪不侵' },
+  { id: 'jinshen',  ing: { qixing: 1, tianma: 1, lotus: 1 },                 say: '服下之後就像有金身護體' },
+  { id: 'taiyi',    ing: { longxue: 1, qixing: 1, ginseng: 1, shouwu: 1 },   say: '是傳說中的仙丹，能攻能守，百邪不侵' },
   { id: 'revive',   ing: { shouwu: 1, changpu: 1, danggui: 1 },              say: '倒下的人聞一聞、灌一口，就能醒過來' },   // v42c：還陽散（藥品本身在 v42hp.js）
 ];
 
@@ -335,7 +335,7 @@ const Brew = {
   const S = typeof CHAR_SKILLS !== 'undefined' ? CHAR_SKILLS : null; if (!S) return;
   const sk = (id, name) => S[id] && (S[id].skills || []).find(s => s.name === name);
   const bz = sk('baizhi', '辨藥');
-  if (bz) { bz.biz = { herbGrow: 0.4, herbYield: 1, safe: 1 }; bz.desc = '藥材成長 +40%、每次收成藥材 +1；外出不會受傷而歸'; }
+  if (bz) { bz.biz = { herbGrow: 0.4, herbYield: 1, safe: 1 }; bz.desc = '藥材成長 +40%、每次收成藥材 +1；外出不會帶傷回來'; }
   const lh = sk('laohuai', '嫁接');
   if (lh) { lh.biz = { farm: 0.15, herbGrow: 0.4 }; lh.desc = '作物成長 +15%、藥材成長 +40%'; }
   const sp = sk('sunpo', '四十年茶經');

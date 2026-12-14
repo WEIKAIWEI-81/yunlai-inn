@@ -293,7 +293,7 @@ const Oddity = {
       else { const ru = State.makeRumor(); if (ru) t = `鋤頭勾起一片舊菜單，依稀寫著：「${ru.text}」`; }
     }
     if (kind === 'map' || (kind === 'rumor' && !t)) { const m = Oddity.giveMap(); if (m) t = `土裡埋著一只油紙包，裡面是一張${m}`; }
-    if (kind === 'curio') t = `鋤頭敲到了硬東西——是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
+    if (kind === 'curio') t = `鋤頭敲到了硬東西，是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
     if (kind === 'stone') { const n = U.randInt(4, 8); G.stone += n; t = `田埂下挖出幾塊上好的青石（石材 +${n}）`; }
     if (kind === 'seed') { State.giveSeed('huiguang', 1); t = `菜葉底下藏著一顆會發光的種子（${FARM.seedName.huiguang}×1）`; }
     if (!t) { const n = U.randInt(6, 18) * 10; G.money += n; t = `土裡挖出一只前人埋的錢罐（${n} 文）`; }
@@ -318,7 +318,7 @@ const Oddity = {
     const tend = Oddity.farmers().length > 0 && G.farm.some(p => p.crop);
     const out = a0.apply(this, arguments);
     if (tend && Math.random() < FARM_FIND.tend && Array.isArray(out)) out.push(`田園奇遇：${Oddity.find()}。`);
-    if (Kid.day() && Array.isArray(out)) out.push(`門口來了個揹著大木箱的孩子——古玩童${KID.name}今天要在客棧住一晚。（夜裡可以拿古玩跟他換東西）`);
+    if (Kid.day() && Array.isArray(out)) out.push(`門口來了個揹著大木箱的孩子。古玩童${KID.name}今天要在客棧住一晚。（夜裡可以拿古玩跟他換東西）`);
     return out;
   };
   // 帶著藏寶圖到了那一層
@@ -349,7 +349,7 @@ const Oddity = {
 const KID = {
   id: 'curiokid', name: '阿拾', title: '古玩童', dom: 6,
   bio: '揹著一只比人還高的木箱，走遍各州收舊貨的孩子。沒人知道他幾歲，也沒人見過他長大。跟他換東西，光有銀子不行，還得拿出「有故事的東西」。',
-  hello: ['掌櫃的，有沒有「有故事的東西」？我拿好東西跟你換。', '銀子我也收，可光有銀子不行，銀子沒有故事。', '我的箱子裡，什麼都有——就是沒有不講價的東西。', '這一趟我只住一晚。箱子裡有幾樣東西，下回來就沒了。', '你那件古玩，上面有很老很老的手印。我喜歡。'],
+  hello: ['掌櫃的，有沒有「有故事的東西」？我拿好東西跟你換。', '銀子我也收，可光有銀子不行，銀子沒有故事。', '我的箱子裡，什麼都有，就是沒有不講價的東西。', '這一趟我只住一晚。箱子裡有幾樣東西，下回來就沒了。', '你那件古玩，上面有很老很老的手印。我喜歡。'],
   bye: ['成交。它會去一個好地方的。', '嘿嘿，這筆不虧——我是說你不虧。', '好東西要給懂的人。'],
 };
 Object.assign(LOOKS, { curiokid: { skin: '#f6dcc0', hair: '#3a2a20', style: ['twinbuns', 'headband'], acc: '#c8a040', cloth: '#7a5a9a', clothS: '#5a3e78', accent: '#f0d070', pants: '#3a2a48' } });

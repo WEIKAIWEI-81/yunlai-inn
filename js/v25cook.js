@@ -110,7 +110,7 @@ const Kitchen = {
     if (!lv) return '';   // v32：沒打聽到就不顯示
     const dm = Kitchen.peek(m);
     const bits = [];
-    for (const s of dm.side) bits.push(`${DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
+    for (const s of dm.side) bits.push(`${Duel.sideFace ? Duel.sideFace(s.id) : DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
     if (dm.taboo) bits.push(`🚫 主審忌口「${dm.taboo}」`);
     if (dm.feat) bits.push(`🥇 主題食材 <b>${INGREDIENTS[dm.feat].name}</b>`);
     if (lv >= 2) bits.push(`主審想吃 <b>${dm.want ? dm.want.join('、') : dm.cat}</b>・${dm.tags.map(t => UI.tagChip(t)).join('')}`, `對手的招牌菜：第 ${dm.sig + 1} 道・弱項：第 ${dm.weak + 1} 道`);
@@ -175,7 +175,7 @@ Duel.empDemand = function () {
       if (out && !out.event && Kitchen.upcoming() && Kitchen.level() < 2 && Math.random() < KITCHEN_INTEL_P) {
         const sp = { name: l.name, look: l.look };
         const L = Kitchen.learn();
-        out.lines.push([sp, '對了掌櫃的，我在路上聽到一件事，跟你們客棧有關——'], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
+        out.lines.push([sp, '對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。'], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
       }
     } catch (e) { }
     return out;
@@ -192,15 +192,16 @@ const QIWEI = {
   id: 'qiwei', name: '晏七味', title: '七味行者', power: 215, panel: true,
   look: { skin: '#e3b08a', hair: '#3a3a44', style: ['topknot', 'beard'], acc: '#c8a050', cloth: '#5a7a6a', clothS: '#3a5a4a', accent: '#e0c070', pants: '#3a3a30' },
   team: ['晏七味', '葫蘆童子・阿酸', '葫蘆童子・阿辛'],
-  intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道——讓我看看，你們這半年長進了多少。',
-  narr: '七味行者・晏七味前來踢館！雙方各出三道菜——他只認「味有層次」的菜。',
+  intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道。讓我看看，你們這半年長進了多少。',
+  narr: '七味行者・晏七味前來踢館！雙方各出三道菜。他只認「味有層次」的菜。',
   winLine: '……酸甜苦辣鹹鮮香，我背了三十年。今天這三道，我數不出是幾味。',
-  loseLine: '味道是有了，層次還不夠。我在鎮上多住幾天——五天後再來。',
+  loseLine: '味道是有了，層次還不夠。我在鎮上多住幾天，五天後再來。',
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
     hint: ['我走了三十年，嚐過九州的味道。只有一種味道的菜，我一口就膩。', '一道菜裡有三種滋味互相襯著，那才叫功夫。'],
     special: (r) => r.tags.length >= 3 ? { mul: 1.15, note: '味有層次' } : r.tags.length <= 1 ? { mul: 0.85, note: '味道單薄' } : { mul: 1, note: '' } }),
   reward: { money: 2000, rep: 150, tool: 'qiweigourd', kit: { spice: 3 } },
 };
+QIWEI.judge = { name: '晏七味', look: QIWEI.look };   // v100：題目和評分都是晏七味自己，說話的人寫成他
 const Wanderer = {
   MEET: SD(4, 2), DUEL: SD(10, 2), RETRY: 5,
   f(k) { return G.dungeon && G.dungeon.flags && G.dungeon.flags[k]; },
@@ -279,7 +280,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   UI.onAct(['duelKit', 'buyKit'], function (a, ds, el, next) {
     if (a === 'duelKit') { Duel.pickKit(ds.i); return; }
     if (a === 'buyKit') {
-      if (Kitchen.buy(ds.id)) { UI.toast(`買下了「${DUEL_KIT[ds.id].name}」——料理踢館排菜時可以用`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Kitchen.buy(ds.id)) { UI.toast(`買下了「${DUEL_KIT[ds.id].name}」，料理踢館排菜時可以用`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
@@ -294,7 +295,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const box = document.querySelector('#feed .prep-info'); if (!box) return out;
         let h = Kitchen.intelHTML();
         if (Wanderer.today()) h += '<div class="warn">🍶 七味行者・晏七味今天會在開店前上門比試料理。</div>';
-        else if (Wanderer.on() && Wanderer.f('qwMeet') && !Wanderer.f('qwWon') && G.day < TOTAL_DAYS) h += `<div class="duel-intel none">🍶 晏七味約好${State.dateStr(Wanderer.f('qwNext') || Wanderer.DUEL)}上門——他只認「味有層次」（三種口味以上）的菜。</div>`;
+        else if (Wanderer.on() && Wanderer.f('qwMeet') && !Wanderer.f('qwWon') && G.day < TOTAL_DAYS) h += `<div class="duel-intel none">🍶 晏七味約好${State.dateStr(Wanderer.f('qwNext') || Wanderer.DUEL)}上門。他只認「味有層次」（三種口味以上）的菜。</div>`;
         if (h) box.insertAdjacentHTML('beforeend', h);
       } catch (e) { }
       return out;

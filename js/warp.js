@@ -39,7 +39,7 @@ const Warp = {
     const boss = Warp.bossOf(a.floors[fi]);
     if (boss && !G.dungeon.bosses[boss]) return { ok: false, why: `${ENEMIES[boss].name}的妖氣擾亂了符力，打倒牠之前只能自己走下去` };
     const need = State.floorNeed ? State.floorNeed(a.floors[fi].lv) : a.floors[fi].lv - LV_STEP;
-    if (Explore.avgLv({ party: party || ['player'] }) < need) return { ok: false, why: `等級不足：隊伍平均需達 Lv ${need}` };
+    if (Explore.avgLv({ party: party || ['player'] }) < need) return { ok: false, why: `等級不足：隊伍平均要到 Lv ${need}` };
     if (Warp.n() < 1) return { ok: false, why: `沒有${WARP.name}` };
     return { ok: true };
   },

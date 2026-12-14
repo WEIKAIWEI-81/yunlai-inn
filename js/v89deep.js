@@ -118,7 +118,7 @@ const DEEP89 = {
   // 出處（菜譜圖鑑「研發」那一行會寫）
   if (typeof C3_ING_SRC !== 'undefined') for (const a in DEEP89.A) {
     const A = DEEP89.A[a], mons = (typeof DEEP88 !== 'undefined' && DEEP88.FLOOR[a] ? DEEP88.FLOOR[a] : []).map(id => ENEMIES[id] && ENEMIES[id].name).filter(Boolean);
-    C3_ING_SRC[A.ing] = `深層・${A.f.name}${mons.length ? '；' + mons.join('、') : ''}`;
+    C3_ING_SRC[A.ing] = `${(DUNGEONS[a] && DUNGEONS[a].name) || ''}・${A.f.name}${mons.length ? '；' + mons.join('、') : ''}`;
   }
 })();
 

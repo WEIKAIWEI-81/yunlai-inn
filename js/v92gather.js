@@ -92,7 +92,7 @@ MAP_RUMORS.r_ladder = { month: 1, c3: true, src: [], text: '雲遊的道士還�
 if (typeof NG_RUMORS !== 'undefined' && !NG_RUMORS.includes('r_tide')) NG_RUMORS.push('r_tide');
 SECRETS.loc.tide = { rumor: 'r_tide', ng: true, conds: [{ text: '名聲 2600', ok: () => G.rep >= 2600 }] };
 SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
-  { text: '打倒任何一隻深層頭目', ok: () => typeof Heaven !== 'undefined' && Heaven.deepBeaten() >= 1 },
+  { text: '打倒任何一隻底層頭目', ok: () => typeof Heaven !== 'undefined' && Heaven.deepBeaten() >= 1 },
   { text: '名聲 3600', ok: () => G.rep >= 3600 },
 ] };
 

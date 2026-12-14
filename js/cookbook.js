@@ -125,7 +125,7 @@ State.research = function (ids) {
   const canInvent = (r) => Cookbook.ok(r, 'research') || Cookbook.ok(r, 'isle') || Cookbook.ok(r, 'abyss') || Cookbook.ok(r, 'summit');   // v15：二周目奇材研發；v22：三周目奇材研發
   const match = RECIPES.find(r => Object.keys(r.ing).sort().join(',') === set);
   if (match) {
-    if (G.recipes[match.id]) return { ok: false, known: true, msg: `做出了「${match.name}」——這道菜早就會了。` };
+    if (G.recipes[match.id]) return { ok: false, known: true, msg: `做出了「${match.name}」，這道菜早就會了。` };
     if (!canInvent(match)) return { ok: false, msg: `味道很像某道名菜，可是總少了點訣竅……（這道${match.cuisine}的${match.cat}，要靠「${Cookbook.text(match.id)}」才學得會）` };
     State.learn(match.id);
     return { ok: true, rid: match.id, msg: `成功研發出新菜「${match.name}」（${match.cuisine}）！` };
@@ -145,7 +145,7 @@ State.makeRumor = function () {
   const r = U.pick(unknown);
   const names = Object.keys(r.ing).map(k => INGREDIENTS[k].name);
   const texts = [
-    `聽說把${names.join('、')}放在一起料理，滋味絕妙。`,
+    `聽說把${names.join('、')}放在一起料理，味道特別好。`,
     `一位老饕說：「${names.join('配')}，那才叫人間美味！」`,
     `${CUISINES[r.cuisine].region}有道菜用了${names.join('和')}，名叫「${r.name}」。`,
   ];

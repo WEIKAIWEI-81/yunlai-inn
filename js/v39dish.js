@@ -171,8 +171,8 @@ const Dish39 = {
         '祭壇上妖氣早已散去，只剩一縷淡淡的黑煙還繞著殘碑不肯散。',
         '胡九娘走上前去，指尖輕點眉心，一滴赤金色的狐血落在碑上。',
         '「……黑尾，別再守著舊仇了。當年那個小狐狸，早就長大了。」',
-        '黑煙微微一顫，化作漫天青火隨風散盡。山風吹過青丘，再也沒有半點怨氣。',
-        '（主線「狐仙舊約」心結已了——圓滿！胡九娘好感 +10、名聲 +80）',
+        '黑煙微微一顫，化成滿天青火，隨風散了。山風吹過青丘，再也沒有半點怨氣。',
+        '（主線「狐仙舊約」心結解開了，圓滿！胡九娘好感 +10、名聲 +80）',
       ];
       G.rep += 80;
       if (G.companions.jiu && typeof Aff !== 'undefined') Aff.add(G.companions.jiu, 10);
@@ -442,7 +442,7 @@ const DISH_STORY39 = {
     const sp = f.special && f.special[r.nodes], spDef = sp && EX_EVENTS[sp];
     if (spDef && Dish39.story(sp, spDef)) {
       const x = E.ctx();
-      if (E.evOK(spDef, x) && !(spDef.once && G.dungeon.flags['ev_' + sp])) { E.log('你們來到了此層的某處……', 'mark'); return E.event(spDef, sp, x); }
+      if (E.evOK(spDef, x) && !(spDef.once && G.dungeon.flags['ev_' + sp])) { E.log('你們來到了這一層的某處……', 'mark'); return E.event(spDef, sp, x); }
     }
     const evs = E.eventPool(f).filter((e) => Dish39.story(e.id, e.def));
     if (evs.length && Math.random() < 0.5) { const e = U.weighted(evs.map((e) => [e, e.def.weight || 1])); return E.event(e.def, e.id); }

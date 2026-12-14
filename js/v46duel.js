@@ -29,22 +29,28 @@ const JUDGE_WHY46 = {
   doctor: ['去年有位評審吃得太撐，是抬出去的。今年乾脆把郎中請到席上來，省得再跑一趟。', '有他在，上回一個都沒抬出去。'],
   sailor: ['我托他運的一船貨遲了半個月。他不敢回碼頭見貨主，說坐在評審席上最沒人找得到。', '貨到了。可他說坐這裡比跑船舒服，不肯走。'],
   tea: ['連吃六道菜，嘴裡的味道會打架。請他來，是讓他在兩道菜中間給大家沏茶的。既然坐下了，就一起評。', '茶還是他沏。上回大家都說，沒有他，第四道以後根本吃不出味道。'],
-  homesick: ['他是來問路的，問到我這裡。我想，兩家的菜他都沒吃過，再沒有比他更不偏心的人了。', '他還沒找到路。'],
-  herbal: ['他的鼻子靈，隔著三條街聞得出誰家的藥熬糊了。我請他來，是怕有人往菜裡多加東西。', '上回他聞出一道菜多放了兩錢甘草。廚師說那是故意放的，兩個人吵到天黑。'],
+  homesick: ['他是來問路的，問到我這裡。他離家十幾年了，菜裡有沒有家鄉的味道，他一口就吃得出來。這種舌頭不好找。', '他還沒找到路。'],
+  herbal: ['他的鼻子靈，隔著三條街聞得出誰家的藥熬糊了。菜裡放了什麼藥材、放得對不對，他一聞就知道。', '上回他聞出一道菜多放了兩錢甘草。廚師說那是故意放的，兩個人吵到天黑。'],
 };
 
 if (typeof Duel !== 'undefined') Object.assign(Duel, {
   // ---------- 評審的提示 ----------
-  seasonLine() { const L = SEASON_TALK46[State.season()] || []; return L[(State.month() - 1) % L.length] || SEASON_TALK[State.season()]; },
+  // v100：時令那句跟題目對得上才說；時令喜歡的口味剛好是忌口，或題目的口味跟時令都不一樣，就換一種說法
+  seasonLine(dm) {
+    const like = SEASON_LIKES[State.season()] || [];
+    if (dm && dm.taboo && like.includes(dm.taboo)) return '照時令該吃什麼，今天先不管。照我說的來就好。';
+    if (dm && !dm.hint && Array.isArray(dm.tags) && dm.tags.length && !dm.tags.some(t => like.includes(t))) return `照時令該吃${like.map(t => TASTE_WORDS[t]).join('、')}的，不過我今天就想吃剛才說的那些。`;
+    const L = SEASON_TALK46[State.season()] || []; return L[(State.month() - 1) % L.length] || SEASON_TALK[State.season()];
+  },
   hintLines(dm) {
     if (dm.hint) return dm.hint.concat(this.ruleLines(dm));
     const L = [];
     if (dm.want) {
       L.push(`開胃想要${CAT_WORDS[dm.want[0]]}，主菜要${CAT_WORDS[dm.want[1]]}，壓軸用${CAT_WORDS[dm.want[2]]}收尾。`);
       L.push(`三道菜的口味，要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
-    } else L.push(`今天想吃${CAT_WORDS[dm.cat]}——要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
-    L.push(this.seasonLine());
-    if (dm.fest) L.push(`今天是${dm.fest.name}，應個景也不錯。`);
+    } else L.push(`今天想吃${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
+    L.push(this.seasonLine(dm));
+    if (dm.fest && !(dm.taboo && dm.fest.likes.includes(dm.taboo))) L.push(`今天是${dm.fest.name}，應個景也不錯。`);
     return L.concat(this.ruleLines(dm));
   },
   // 排菜畫面上的提示：每道菜點的種類寫在那張卡上，這裡不重複
@@ -66,6 +72,9 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
       for (const s of side) {
         const n = seen[s.id] || 0;
         L.push([J, `${n ? '這位大家見過，' : '這位是'}${this.sideName(s)}。${JUDGE_WHY46[s.id][n ? 1 : 0]}`]);
+        // v101：副審自己接一句（台詞表在 v101look.js）
+        const say = typeof JUDGE_SAY101 !== 'undefined' && JUDGE_SAY101[s.id];
+        if (say) L.push([{ name: this.sideName(s), look: DUEL_JUDGES[s.id].look }, say[n ? 1 : 0]]);
         seen[s.id] = n + 1;
       }
     }
@@ -95,7 +104,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
         </div>
       </div>`;
     }).join('');
-    const sideRows = (dm.side || []).map(sd => { const S = DUEL_JUDGES[sd.id]; return `<div class="dp46-row ${intel >= 1 ? '' : 'unk'}"><span class="dp46-ico">${S.icon}</span><b>${S.name}</b><span>${intel >= 1 ? U.esc(this.sidePref(sd)) : '偏好還沒打聽到（晚上可以跟住客打聽）'}</span></div>`; }).join('');
+    const sideRows = (dm.side || []).map(sd => { const S = DUEL_JUDGES[sd.id]; return `<div class="dp46-row ${intel >= 1 ? '' : 'unk'}"><span class="dp46-ico">${this.sideFace ? this.sideFace(sd.id) : S.icon}</span><b>${S.name}</b><span>${intel >= 1 ? U.esc(this.sidePref(sd)) : '偏好還沒打聽到（晚上可以跟住客打聽）'}</span></div>`; }).join('');
     const ruleRows = `${dm.taboo ? `<div class="dp46-row bad"><span class="dp46-ico">🚫</span><b>忌口</b><span>${UI.tagChip(dm.taboo)} 端上來會扣分</span></div>` : ''}${dm.feat ? `<div class="dp46-row"><span class="dp46-ico">🥇</span><b>主題食材</b><span>${INGREDIENTS[dm.feat].name}，三道裡至少一道要用到</span></div>` : ''}`;
     const ready = this.slots.every(s => s.rid && s.chef);
     const box = document.querySelector('#modal .modal-body'), top = box ? box.scrollTop : 0;
