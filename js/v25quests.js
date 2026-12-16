@@ -1,6 +1,8 @@
 // ============================================================
 //  v25：夥伴的專屬支線、知己與戀人、夜晚閒聊的「✦」標示、追加對話
-//  ・每位夥伴一條專屬支線（MATE_QUESTS）：夜裡找他閒聊就會往下走一步（一天最多一步），補上他的身世
+//  ・每位夥伴一條專屬支線（MATE_QUESTS）：夜裡找他閒聊就會往下走一步，補上他的身世
+//    v108：分兩段。好感 40（少數人 35、45）開始第一段；第一段走完、好感 70 才開始第二段；兩步之間至少隔三天
+//    （MateQuest.split／phase／gateAff／gapOK；同一天不連演好幾段在 v108phase.js）
 //  ・專屬支線沒走完之前，好感 100 的心意事件只能成為「知己」（v103 以前是 95）；走完之後再聊一次，才會聽到真正的告白
 //  ・夜晚的夥伴卡：今晚找他聊會有特別的事（支線、羈絆事件、告白…），「閒聊」鈕上會亮起 ✦
 //  ・CHAT_MORE：夜晚閒聊追加台詞；LODGER_LINES_MORE：住客追加台詞
@@ -42,6 +44,28 @@ const MateQuest = {
     return true;
   },
   step(id) { const q = MATE_QUESTS[id]; return q && q.steps[MateQuest.n(id)] || null; },
+  // ---------- v108：專屬支線分兩段 ----------
+  //  第一段：好感到開頭的門檻（大多是 40）就開始；第二段：第一段走完、好感 70 才開始
+  //  原本每一步各自的好感門檻（55、68、80、88…）不再看；同一個人的兩步之間至少隔 GAP 天
+  //  分段點：原本好感門檻在 70 以下的步驟算第一段；全部都在 70 以下的人，最後一步歸第二段
+  P2_AFF: 70,
+  GAP: 3,
+  split(id) {
+    const q = MATE_QUESTS[id]; if (!q || !q.steps || !q.steps.length) return 0;
+    const st = q.steps; let k = 0;
+    while (k < st.length && (st[k].aff != null ? st[k].aff : 0) < MateQuest.P2_AFF) k++;
+    if (k >= st.length && st.length > 1) k = st.length - 1;
+    return Math.max(1, Math.min(k, st.length));
+  },
+  phase(id, i) { return (i == null ? MateQuest.n(id) : i) < MateQuest.split(id) ? 1 : 2; },
+  // 第 i 步（預設是現在這一步）要的好感
+  gateAff(id, i) {
+    const q = MATE_QUESTS[id]; if (!q) return 0;
+    if (MateQuest.phase(id, i) === 2) return MateQuest.P2_AFF;
+    return q.start && q.start.aff != null ? q.start.aff : 40;
+  },
+  // 上一步之後隔了幾天了沒（不夠的話今晚不會往下走）
+  gapOK(id) { const d = (G && G.mqDay || {})[id]; return d == null || G.day - d >= MateQuest.GAP; },
   needText(s) {
     const nd = s && s.need; if (!nd) return '';
     const p = [];
@@ -61,12 +85,12 @@ const MateQuest = {
   stepOK(id) {
     const c = G && G.companions[id], s = MateQuest.step(id);
     if (!c || !s || id === 'player' || !MateQuest.started(id)) return false;
-    if (s.aff != null && c.aff < s.aff) return false;
+    if (c.aff < MateQuest.gateAff(id)) return false;   // v108：只看這一段的門檻（40／70）
     if (s.cond && !s.cond()) return false;
     return MateQuest.needOK(s);
   },
   // 今晚找他聊，支線會往下走一步
-  ready(id) { return MateQuest.stepOK(id) && !((G.mqDay || {})[id] >= G.day) && State.available(id); },
+  ready(id) { return MateQuest.stepOK(id) && MateQuest.gapOK(id) && State.available(id); },
   // 專屬支線完成後，補上之前沒說出口的告白
   confessReady(id) {
     const c = G && G.companions[id];
@@ -531,7 +555,7 @@ Object.assign(MATE_QUESTS, {
       { hint: '一個揹著刀的少年來投宿，打聽一個人', aff: 55,
         lines: [['narr', '傍晚，一個揹著舊單刀的少年走進客棧，開口就問：「這裡有沒有一個叫鐵山的鏢師？」'], [NPCQ('少年'), '我姓周。我爹十一年前死在鏢路上。鏢局的人說，帶隊的鏢頭丟下他，自己跑了。'],
           ['narr', '鐵山端著的一摞碗，「嘩啦」一聲全碎在地上。'], ['shan', '……是俺。帶隊的是俺。'],
-          [NPCQ('少年'), '我找了你兩年。我要你親口告訴我，那一天到底是怎麼回事。'], ['shan', '小掌櫃，給這孩子開一間上房，房錢記在俺的帳上。……明天，俺會一個字都不漏地告訴他。']],
+          [NPCQ('少年'), '我找了你兩年。我要你親口告訴我，那一天到底是怎麼回事。'], ['shan', '小掌櫃，給這孩子開一間上房，房錢記在俺的帳上。……等俺想好怎麼開口，俺會一個字都不漏地告訴他。']],
         reward: { aff: 3 } },
       { hint: '鐵山要說出那一天的事', aff: 68, need: { item: { wine: 2 } },
         lines: [['narr', '你溫了兩碗米酒，擺在石桌上。鐵山一口都沒有喝。'], ['shan', '那一趟押的是藥材。俺們走到黑風口的時候，遇上了四十多個山賊。東家派來的人先跑了。'],

@@ -2,16 +2,16 @@
 
 改程式之前先讀這份。第一到第五節說明整體結構和規則，第六節列出包了很多層、改之前要先查清楚的地方，第八節是每支檔案的用途。
 
-最後整理：2026-12-13（v42o 之後的程式碼精查）。加了新檔案或改了結構，請一起更新這份清單（見 CLAUDE.md）。
+最後整理：2026-12-13（v42o 之後的程式碼精查）；第八節補到 2026-12-16（v106–v117）。加了新檔案或改了結構，請一起更新這份清單（見 CLAUDE.md）。
 
 ## 一、整體
 
-- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 239 支程式和 `css/` 的 43 支樣式表，網址後面都帶版本號 `?v=42q`。
+- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 268 支程式和 `css/` 的 54 支樣式表，網址後面都帶版本號（目前 `?v=42t`）。
 - 程式之間共用全域變數，沒有模組系統。這一輪的存檔資料是全域的 `G`（state.js 的 `let G`，所以不是 `window.G`）。
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
-- 全部程式約 6.6 MB、9 萬 4 千行。本機載入約 0.2 秒，瓶頸不在檔案大小。
+- 全部程式約 7.6 MB、11 萬 1 千行（2026-12-16）。本機載入約 0.2 秒，瓶頸不在檔案大小。
 
 ## 二、載入順序與「包一層」
 
@@ -116,13 +116,13 @@ UI.onAct('myAct', function (a, ds, el, next) {
 
 | 函式 | 層數 | 包它的檔案（由內到外） |
 |---|---|---|
-| `Explore.win` | 14 | arena、chronicle、v25balance（兩層）、v26quests、v27quests、v37brew、v39orb、v52saga、v69fourth、v78ko、v55win、v79finish、v66replay |
+| `Explore.win` | 14 | arena、chronicle、v25balance（兩層）、v26quests、v27quests、v37brew、v39orb、v52saga、v69fourth、v78ko、v55win、v79finish、v66replay、v113phase（2026-12-16，load 後 900ms，現在最外層；只有頭目最後一階段倒下才往裡傳） |
 | `Explore.hitEnemy` | 14 | 用 `__traceReport('Explore.hitEnemy')` 查 |
 | `Explore.render` | 13 | 同上 |
 | `Explore.memberDo` | 13 | 同上 |
-| `Explore.draw` | 14 | v25battle、v26world、v39pose、v39mfx、v43char、v42fall、v52travel、v55env、v62bar、v78ko、v85stance、v42hp、v79finish、v87entry（load 後 300ms，最外層） |
+| `Explore.draw` | 14 | v25battle、v26world、v39pose、v39mfx、v43char、v42fall、v52travel、v55env、v62bar、v78ko、v85stance、v42hp、v79finish、v87entry（load 後 300ms）、v110pick（選取框）、v113fx（2026-12-16）；`Explore.render` 最外層是 v110pick（load 後 950ms，畫介紹時暫時換掉 `r.battle`） |
 | `Explore.startBattle` | 6 | v42fall、v55boss、v72boss、v86elite、v87entry、v66replay（load 後 400ms，最外層） |
-| `UI.renderNight` | 12 | rivals、v25stats、v25ops、v25party、v25quests、v25saga、v25balance、v32anim、v42night、v42talk、v65barter、v46bond |
+| `UI.renderNight` | 12 | rivals、v25stats、v25ops、v25party、v25quests、v25saga、v25balance、v32anim、v42night、v42talk、v65barter、v46bond、v107visit（load 後 30ms，打開來訪者的交談按鈕） |
 | `Explore.log`、`Explore.addAttack` | 11 | 用 `__traceReport` 查 |
 | `UI.renderTop` | 10 | v63slots、bgm、heaven、stage、achieve、v25balance、v30final、v42top、v43ui、v66replay |
 | `Legends.talk` | 9 | isle、hearts、cycle、abyss、bellkeeper、stage、summit、v42aff、v46bond |
@@ -416,3 +416,23 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | 248 | v103ui.js | 1 | 藥鋪每一格改成上面名字和說明、下面持有／價錢／「購買」（換掉 `Ops.potionShopHTML`），按購買跳出 －／＋ 選份數的視窗，超過今天剩的份數或銀兩不夠會寫原因（`Shop103`，買的時候照樣走 `buyPotion`）；圖鑑一律不寫等級（包 `Bestiary.detail`）。樣式在 css/v103.css（另外夥伴卡夠寬時技能排成一欄四列） |
 | 249 | v104guest.js | 53 | 客人類型、台詞、反應和事件：新增鏢師、老人家、賣藝人、軍爺、郎中、山客六類（`GUEST_TYPES104`，各三種樣子帶男女和稱呼），每一類加進門、閒聊、等菜、吃完的話和住客開場白；外觀是女性就不說「老夫」這類話（`Guest104.fit`）；客棧等級越高，預算高的類型越常來（`Guest104.richW`，`RICH.k` 0.12，一級店不變）；小店端出四星以上好菜時客人稱讚或納悶、頭上飄「美味！」這類大字，大店只賣小菜時被吐槽（`React104`，大字在 `#yum104` 圖層，樣式 css/v104.css）；照住客類型挑的住客事件十五件（`LODGE104` → `V52Ev.extra`）、交談事件六件（推進 `LODGER_EVENTS`）、照店裡客人挑的營業事件十五件（`BIZ104` → `BUSINESS_EVENTS`） |
 | 250 | v105gear.js | 38 | 異種掉落的功能裝備：兵器 7、防具 8、飾品 16（`GEAR105.W`／`A`／`T`，`unique`＋`e105`，每件有 `fx105` 效果和 `note105` 說明），隨機遇到的異種（帶鑰匙的也算）各掉一件、打贏 20%（`GEAR105.DROP`，劇情精英戰、比武、重播不掉）；鐵匠鋪、飾品攤、防具鋪、頭目掉落都抽不到（包 `Armory.pick`、`Gear.pick`、`Armor.pick`、`Loot52.pool`）；效果只在祕境戰鬥算（`Gear105.on`），掛在 `Explore.memberDo`／`hitEnemy`／`hitAdd`／`enemyHit`／`addAttack`／`enemyMain`／`dodged`／`mitigate`／`round`／`roundEnd`／`memberAct`／`qiCost`、`HP42.pick`／`hurt`／`healOne`、`Gear.order`；圖鑑異種掉落多一行（包 `Elite86.dropList`、`Bestiary.dropIcon`、`Bestiary.kill`），圖示借舊圖換色（`Icon51`） |
+| 251 | v106save.js | 11 | 自動存檔變多和手動存檔的雲端確認（2026-12-16）：進夜晚（含外出回來）、每兩分鐘、切到背景前自動存（`Save106.auto`，只在準備時間或晚上不在外面、沒有對話和選擇視窗時；內容沒變不重寫，包 `Game.toNight`、`State.write`），每次先寫本機再 `Cloud54.poke(…, 'save')` 排隊上傳；第二到五格和第一格「立即存檔」（`sv106now`）有登入就跳上傳進度（`Save106.upload` → `Cloud54.flush`），讀回雲端比對過才說已存到雲端，失敗說已存在這台裝置、連上網後自動補傳；左下角雲端小標 `Badge106`（掛在 `Cloud54.onSt`）。待上傳記號存在 `inncloud54` 的 `pend`／`tried`（不跟雲端同步）。v54cloud.js 同時改成背景／關頁直接送出、上線和回前景補傳、兩邊都有新進度時用遊戲存檔時間標「比較新」。樣式在 css/v106.css |
+| 252 | v107visit.js | 5 | 特別的客人（主線夜訪的人、來訪還沒加入的夥伴）今晚沒談過就不能出門，按「出門」跳提示可直接去談；跟來訪夥伴談話不扣行動點（`Visit107`，`UI.onAct('outing')`、`UI.onAct('visitorTalk')`，load 後 30ms 包 renderNight 把交談按鈕打開）。同一批 v107 也改了 v25saga（仙盟第 3 晚、魔教第 6 晚錯開來訪 `sxDay`；主線夜訪不扣行動點；打倒熔岩石魔前看不到鎮脈釘；天門將開改稿，代寫等作者確認）、v65barter（一晚最多刷新五次 300／600／1200／2500／5000 文）、v85keep（最終主線改成客棧六級＋這一輪年底拿到客似雲來 `Keep85.finalReady`，萬象之卷只給成就） |
+| 253 | v108phase.js | 10 | 夥伴專屬支線分兩段（好感 40 第一段、第一段走完好感 70 第二段，同一人兩步至少隔 3 天；門檻在 v25quests 的 `MateQuest.gateAff`／`split`／`phase`／`gapOK`）；同一位夥伴一天只演一段劇情（`Seg108`，包 `MateQuest.mark/play/confess/teach`、`UI.checkBond`、`Ens.ready/play`，load 後 120ms）；劇情頁專屬支線分段顯示、列出有關的任務卡劇情（取代 `MateQuest.storyHTML`）；艾山二周目以後的羈絆事件替代台詞。樣式在 css/v108phase.css |
+| 254 | v108skill.js | 9 | 條件不需要本人在場的 8 招夥伴招式（鎮邪、礦脈直覺、狐火燎原、擒賊擒王、獵人之眼、偃師手記、驚堂木、鐵肩硬扛），條件到了以後要晚上找本人聊（閒聊鈕亮 ✦）、演完 `SK108` 的劇情才學會（`G.sk108`、`Sk108.play`；包招式的 `req`／`reqText`、`MateQuest.mark`、`UI.nightChat`，load 後 130ms） |
+| 255 | v108join.js | 24 | 兩條雙人入隊支線（代寫，等作者確認）：`j1`「散場之後」（紅綃＋陸小七）、`j2`「碼頭的秤」（秋水＋阿牛）；任務卡、早上劇情、夜探事件、隱晦提示、`HINT100_SCENE`、`KEEP85`；走新的路時擋掉原本四人的加入劇情，s8 藏起來、阿牛加入時一起完成（`J108.route`）；包 `Mask.faced`。v27quests 的 `MQTask.absent`：要找的人不在客棧時任務直接算辦妥 |
+| 256 | v109path.js | 51 | 祕境找路：每一層往下的路要先在上一層探索找到（每次 30%、同一層第 5 次一定找到，`PATH109.P`／`MAX`，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 4 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css |
+| 257 | v110bag.js | 14 | 祕境裡的奇袋商：每次探索 2% 遇到（`QD110.P`，包 `Explore.explore`，城鎮、頭目地盤、特別地點不出現），1000 文抽一個袋子，厲害＝兵器、堅實＝防具、穩重＝飾品，品級 60／30／7／2.5／0.5%（`QD110.TIER`，專屬、sig、e105、比武專用、冶煉專用抽不到，`Bag110.pool`），一次相遇每種一個；走 `Explore.event`，抽了跳奇袋動畫（`Anim110`，點畫面跳過），道具用 `Gear.give`／`Armor.give` 給；無頭模擬不跳動畫，5000 文以上抽穩重的袋子。樣式在 css/v110.css |
+| 258 | v110pick.js | 8 | 戰鬥中點妖物（畫布或介紹下面同夥那一排，`UI.onAct('pick110')`），主介紹換成那一隻：load 後 950ms 包 `Explore.render`（最外面），畫的時候把 `r.battle` 暫時換成 `Pick110.view` 的檢視物件，try/finally 換回；包 `Explore.draw` 在選的那隻外面畫四角框；倒下或逃走自動換回帶頭的；比武、頭目登場中、無頭不動 |
+| 259 | v111gear.js | 8 | 裝備整理：拿掉重複的樸刀（→鐵劍）、銅扣護腕（→牛皮短甲），資料留著但列舉不到，再發到手上和讀檔時換成保留的（`GEAR111.GONE`、`Gear111.fix`，包 `Armory.give`、`Armor.give`、`Gear.give`、`State.migrate`、`Cycle.onApplyRec`）；冶煉才有的七件靈力裝備（`GEAR111.W/A/T`，`craft111`＋`unique`，包 `Armory.pick`、`Gear.pick`、`Armor.pick`、`Loot52.pool` 不讓它們被抽到）。v105gear 同批改：帶傳說裝備的五種異種傳說 5%（`DROP_LEG`）、另帶一件稀世 20%（`FROM2`），龍鬚拂塵、冥火鈴改成靈力，新效果 `spell` |
+| 260 | v111forge.js | 32 | 製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabResearch`，包 `Story.unlocked`、`State.research`，換掉 `Brew.on`）；試做一次就把鍋子清空（`UI.onAct('research')`）；礦石 `ORE111`（13 種，`G.ore111`；凡品良品只在後山礦坑，傳說礦石只在頭目身上）和冶煉 `Forge`／`FORGE111`（60 件配方，每次都扣石材，打法存在 `G.forge111.known`）；打法傳聞：打烊時照客棧等級最多到珍品，稀世傳說只在祕境搜刮、採集、冒險隊（包 `Explore.scavenge`、`Explore.ingDrop`、`State.resolveExpedition`、`Delve.resolve`、`UI.showSummary`）；頭目戰利品頁、圖鑑列礦石（包 `Win55.diff`、`Loot52.lines`）；打法、珍品以上礦石帶到下一輪。樣式 css/v111.css |
+| 261 | v112race.js | 20 | 妖物種族重新分類：鬼魅（ghost）、精怪（sprite）、岩石（stone）、機關（machine）拆開，每一種妖物的種族在 `RACE112.TAG`（載入時覆寫 ENEMIES／FINAL_ENEMIES／DEEP88.M 的 tags）；技能的種族加成和被動減傷 `SK112.VS`／`SK112.WARD`（說明裡「對○○再 ×N」照新的 vs 重寫）、外出組合 `SK112.COMBO`；舊鍵 spirit／stone 照 `RACE112.LEGACY_VS` 自動換；精怪抗毒 0.5（`RACE112.NO_POISON` 例外）。load 後 60ms 再套一次（排在 SK97、Desc75、SK102 後面）。異種等級改成「樓層等級和該層一般妖物最高等級取高的 +2」在 v100elite.js |
+| 262 | v112dex.js | 5 | 怪物圖鑑的過濾器：種類、種族、地區、進度四排小按鈕（`Dex112.f`，只存在記憶體），只藏卡片不重畫；包 `Bestiary.html`／`Bestiary.open`，按鈕 `UI.onAct('dex112')`。樣式在 css/v112.css |
+| 263 | v113phase.js | 40 | 頭目變身：二周目起所有頭目有第二階段、司歲和蝕歲龍有三階段；生命掉到門檻時變身（`PH113`：兩階段 50%、三階段 60%／30%；上限、攻擊 ×1.1，多出的上限補進生命；`PH113.REFILL` 改成歸零才變身並補滿），每個新階段一個新殺招（`MOVE113` 29 招，六種 `KIND113`），殺招方牌 `PHI113`；接點在 v72boss 的 hitEnemy／enemyMain／memberDo，另外包 impact、Res65.tick、addAttack、roundEnd、beat、later、skillOf、mechStatus、bossTipHTML、autoPlan、MSK42.row，load 後 900ms 包 Explore.win 當保險（只有最後一階段倒下才算贏）。圖鑑紀錄 `ph113`／`ph113k`／`ph113b`。比武和一周目不套用 |
+| 264 | v113fx.js | 24 | 頭目變身的畫面：變身動畫、第二階段起的鬥氣（`PH113D` 的 aura 粒子）、司歲和蝕歲龍第三階段造型（`FX113.F3`，包 Explore.enemySprite）；包 Explore.drawFx。畫面不用 Math.random（不影響 v66 重播）。樣式 css/v113.css |
+| 265 | v114share.js | 18 | 經營手札分享：分享碼（Pack.zip＋base64url＋校驗碼）、分享連結 `#share=`、分享圖（canvas），別人的手札只能看，不寫存檔。chronicle.js 的手札視窗多兩個鈕 |
+| 266 | v114ui.js | 4 | 手機「到最下面」懸浮按鈕（Bot114）；買藥（buyPotion）後把整頁和夜晚面板的捲動位置放回去（Keep114）。同批 v42top.js 上方列節日最多三個字（`Top42.FEST_SHORT`），v29ios.js 拿掉主畫面開啟時 body 的 safe-area padding（之前跟 v42m 重複讓了一次，手機上方多一排空白） |
+| 267 | v114bal.js | 2 | 姜鐵兒加入等級 Lv27 → Lv20；一周目一、二月料理踢館對手實力 ×0.9（包 Duel.power）；一周目四、五月比武對手生命、攻擊 ×0.92（ARENA_TUNE） |
+| 268 | v115pace.js | 6 | 遊戲節奏：客棧升級多一個「開張滿 N 天」的條件（`INN115.day`：二級 7、三級 20、四級 35、五級 55 天，二周目起減半 `INN115.ng`，`Inn115.ok`；包 `UI.tabInn`、`UI.onAct('upgrade')`、`UI.showSummary`）；連夜出門的疲勞（`FATIGUE115.k`，連著第 2／3／4 晚以後 ×0.9／0.75／0.6，包 `State.advanceDay`、`State.applyWork`，只打折回復的體力，早上有提示；存在 `G.tired115`） |
+| 269 | v116who.js | 4 | 夜探事件用類型判斷同行（懂靈物、懂學問、會打鐵）卻點名某位夥伴時，把選項和結果的名字換成實際跟來的那一位（`WHO116` 事件表、`FIX116` 換人後要改的句子、`Who116`；包 8 個 `EX_EVENTS[事件].make`）。同批 B3 劇情邏輯檢查改了 v25saga、v100hint、v25quests、v76bond、v37team、v35order 的台詞 |
+| 270 | v117tune.js | 6 | 2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 × 周目的生命、攻擊、防禦倍率（開打時乘，疊在 LV97.TUNE／BOSS101／BOSS102 和 v113 變身之後，比武不算）；`ELITE117.STORY` 劇情精英戰的等級上限（百屍陣一周目 28，包 `Elite100.setup`）；`ELITE117.K` 帶鑰匙異種的生命、攻擊倍率。包 `Explore.passiveAuras`。同批 v99hp 的 `HP99.Z` 照 measure.js 換表（一周目後山礦坑那一列保留舊值）。量測方法和每隻頭目的勝率在 `docs/分工-2026-12-16/片段-K平衡.md`，工具在 `docs/分工-2026-12-16/測試/K平衡/` |

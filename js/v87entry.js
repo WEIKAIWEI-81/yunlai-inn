@@ -12,14 +12,16 @@
 //  ・登場播完才開始第一回合，頭目頭上的第一句台詞也等到那時候才冒出來。點一下畫面可以跳過
 //  ・異種：遇敵時（還沒選戰鬥或逃走）先跳紫色警告，牠從一團紫色妖氣裡凝出來；寶箱裡跳出來的、劇情裡的異種戰在開打時跳
 //  ・無頭模擬、快轉、比武、圖鑑重播都不放；戰鬥速度調快時整段一起變快
+//  ・v109：整段放慢 ×1.2（ENTRY87.B 0.2 → 0.24）；遇到異種時照實際遇到的那一隻判斷要不要放（以前抽到沒有異種的妖物、
+//    被 v86 換成異種時不放），對話還開著就等說完再放
 //  ・只改畫面和聲音，不動戰鬥。開打那一刻不呼叫 Math.random（v66 錄頭目戰時，那一刻的亂數是戰鬥用的種子亂數）
 //  （包 Explore.startBattle、encounter、mon、BGM.scene、Synth.sfx；load 後 300ms 再包 Explore.draw、drawFx、update，
 //    排在 v79finish 外面。頭目還沒現身時，畫面那一層暫時把 r.battle 換成只有頭目一隻的遇敵狀態來畫）
 // ============================================================
 
 const ENTRY87 = {
-  B: 0.2,        // 一個八分音符幾秒（150 BPM）
-  OV: 0.6,       // 頭目在警告收掉之前多久開始登場（秒）
+  B: 0.24,       // 一個八分音符幾秒（125 BPM；v109 從 0.2 放慢成 ×1.2）
+  OV: 0.72,      // 頭目在警告收掉之前多久開始登場（秒；v109 跟著 ×1.2）
   LOOK: 0.12,    // 聲音提早多久排進 WebAudio（秒）
   // 警告的拍子（第幾個八分音符）：boom 開場的鼓、ban 朱紅那一筆、chars 四個字落下、crash 鑼鈸（朱印）、
   // slash 刀光劃過、cut 裂開、len 總長
@@ -36,7 +38,7 @@ const ENTRY87 = {
     { x: 72.5, y: 56, s: 0.13, fx: 1.1, fy: 0.3, fr: -14, r: -4 },
   ],
   CUT: [78, 16],  // 刀痕：左端、右端在框高的幾 %
-  ELITE_OV: 0.4,  // 異種在警告收掉之前多久開始凝聚
+  ELITE_OV: 0.48, // 異種在警告收掉之前多久開始凝聚（v109 跟著 ×1.2）
   T: {},          // 每隻頭目的登場（下面填）
 };
 
@@ -1415,8 +1417,8 @@ const P87 = {
   const L = Sfx.lib, S = Sfx, I = () => Synth.inst;
   L.w87_boom = (t, d) => { I().taiko(t, 1.15, d); S.thump(d, t, 74, 30, 0.75, 0.62); S.nz(d, t, 0.55, { type: 'lowpass', f0: 260, f1: 70, v: 0.26, a: 0.006, kind: 'brown' }); };
   L.w87_eboom = (t, d) => { L.w87_boom(t, d); S.tone(d, t, 0.9, { type: 'hollow', f0: 233, f1: 220, v: 0.05, wet: 0.6, a: 0.05 }); };
-  L.w87_drone = (t, d) => { S.tone(d, t, 2.4, { type: 'rasp', f0: 46, f1: 55, v: 0.1, lp: 300, a: 0.3, drive: 'soft' }); S.tone(d, t, 2.4, { type: 'reed', f0: 69, f1: 82, v: 0.045, lp: 420, a: 0.45 }); };
-  L.w87_edrone = (t, d) => { S.tone(d, t, 1.8, { type: 'rasp', f0: 52, f1: 49, v: 0.09, lp: 300, a: 0.25, drive: 'soft' }); S.tone(d, t, 1.8, { type: 'hollow', f0: 311, f1: 294, v: 0.03, wet: 0.6, a: 0.4 }); };
+  L.w87_drone = (t, d) => { S.tone(d, t, 2.9, { type: 'rasp', f0: 46, f1: 55, v: 0.1, lp: 300, a: 0.3, drive: 'soft' }); S.tone(d, t, 2.9, { type: 'reed', f0: 69, f1: 82, v: 0.045, lp: 420, a: 0.45 }); };
+  L.w87_edrone = (t, d) => { S.tone(d, t, 2.2, { type: 'rasp', f0: 52, f1: 49, v: 0.09, lp: 300, a: 0.25, drive: 'soft' }); S.tone(d, t, 2.2, { type: 'hollow', f0: 311, f1: 294, v: 0.03, wet: 0.6, a: 0.4 }); };
   [392, 440, 523, 587].forEach((f, i) => {
     L['w87_c' + (i + 1)] = (t, d) => { I().taiko(t, 0.95 + i * 0.06, d); S.thump(d, t, 128, 48, 0.26, 0.44); S.clang(d, t, f, 0.42, 0.1, 0.3, [1, 2.4, 3.9]); };
   });
@@ -1444,7 +1446,7 @@ const P87 = {
   Entry87.mon0 = mn0;
   E.mon = function (id, ev) {
     const P = Entry87.pre, C = Entry87.cur;
-    const hold = (P && P.id === id) ? P : (C && !C.done && C.id === id ? C : null);
+    const hold = (P && (P.id === id || P.any)) ? P : (C && !C.done && C.id === id ? C : null);
     if (hold && (ev === 'start' || ev === 'enc')) { hold.mons.push([this, arguments]); return; }
     return mn0.apply(this, arguments);
   };
@@ -1470,18 +1472,35 @@ const P87 = {
   };
 
   // 遇敵：異種
+  // v109：抽到的妖物本身沒有異種時，v86 會在裡面換成這一層有異種的那一種，所以進去之前不能用原本的 id 判斷
+  //       （以前這種情況就不放警告，剛到新的一層、只有部分妖物有異種時特別常見）。改成出來以後照實際遇到的那一隻判斷；
+  //       那時候如果對話還開著（同行對話、提示小劇情），等對話說完再放，免得警告被蓋在對話底下
   const enc0 = E.encounter;
   E.encounter = function (spec, opts, loot) {
-    const r = E.run, id = Entry87.idOf(spec), o = opts || {};
-    const want = !!o.el86 && Entry87.live(r) && !Entry87.pre && (typeof Elite86 === 'undefined' || !Elite86.has || Elite86.has(id));
+    const r = E.run, o = opts || {};
+    const want = !!o.el86 && Entry87.live(r) && !Entry87.pre;
     if (!want) return enc0.apply(this, arguments);
-    const P = Entry87.pre = { id, mons: [] };
+    const P = Entry87.pre = { id: Entry87.idOf(spec), any: true, mons: [] };
     let out;
     try { out = enc0.apply(this, arguments); }
     finally { if (Entry87.pre === P) Entry87.pre = null; }
-    const en = r.encounter;
-    if (!(en && en.spec && en.spec.id === id && en.opts && en.opts.el86 && E.run === r)) { Entry87.flushPre(P, []); return out; }
-    Entry87.begin({ kind: 'elite', r, b: null, enc: en, id, held: [], mons: P.mons, name: E.foeName(id, en.opts) });
+    const en = r.encounter, id = en && en.spec && en.spec.id;
+    const ok = () => !!(en && id && en.opts && en.opts.el86 && E.run === r && r.encounter === en && !r.over
+      && (typeof Elite86 === 'undefined' || !Elite86.has || Elite86.has(id)));
+    if (!ok()) { Entry87.flushPre(P, []); return out; }
+    const go = () => Entry87.begin({ kind: 'elite', r, b: null, enc: en, id, held: [], mons: P.mons, name: E.foeName(id, en.opts) });
+    if (typeof UI !== 'undefined' && UI.dlg) {
+      const t0 = Entry87.now();
+      const wait = () => {
+        if (!ok()) return Entry87.flushPre(P, []);
+        if (UI.dlg && Entry87.now() - t0 < 60000) return setTimeout(wait, 150);
+        if (Entry87.cur || !Entry87.live(r)) return Entry87.flushPre(P, []);
+        go();
+      };
+      setTimeout(wait, 150);
+      return out;
+    }
+    go();
     return out;
   };
 

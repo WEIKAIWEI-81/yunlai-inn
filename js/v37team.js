@@ -37,7 +37,7 @@ const PLACE_FIT = {
   baizhi:   [['loc:mist', 'like', '山上好採藥']],
   moyu:     [['area:fox', 'like', '認得獸跡'], ['loc:mist', 'like', '山路熟']],
   aniu:     [['loc:creek', 'like', '碼頭邊長大']],
-  sunpo:    [['loc:mist', 'like', '認得老茶樹'], ['loc:north', 'dis', '走不了遠路']],
+  sunpo:    [['loc:mist', 'like', '認得老茶樹'], ['loc:north', 'dis', '腿腳怕遠路']],
   haire:    [['area:guixu', 'pro', '守了三百年'], ['loc:isle', 'like', '海邊']],
   mohui:    [['area:jing', 'pro', '鏡子的另一半']],
   tiangu:   [['loc:bamboo', 'like', '找野蜂蜜']],

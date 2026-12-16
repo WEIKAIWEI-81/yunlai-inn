@@ -1,0 +1,7 @@
+/* v113：頭目變身階段 */
+.ph113-tag { display: inline-block; margin: 2px 0; padding: 0 6px; color: #f4dcff; background: linear-gradient(90deg, rgba(120, 50, 190, 0.55), rgba(120, 50, 190, 0)); border-left: 3px solid #b070ff; font-weight: bold; letter-spacing: 1px; }
+.warn.k72.ph113 { color: #e0a8ff; border-left-color: #a060f0; }
+.boss-tip.k72.ph113 { border-color: #8040c0; background: rgba(80, 30, 130, 0.18); }
+.boss-tip.k72.ph113 b { color: #d0a0ff; }
+.bx-row.k72.ph113 b { color: #d0a0ff; }
+img.ph113i { vertical-align: middle; image-rendering: pixelated; margin-right: 2px; }

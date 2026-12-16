@@ -274,7 +274,8 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
     try {
       if (out !== 'quest' || id === 'qing') return out;
       const c = G.companions[id], th = [30, 60, 90][c.bonds], s = MateQuest.step(id);
-      if (th != null && c.aff >= th && typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id] && BOND_EVENTS[id][c.bonds] && s && (s.aff || 0) > th) return 'bond';
+      const sa = MateQuest.gateAff ? MateQuest.gateAff(id) : (s && s.aff) || 0;   // v108：用這一段的門檻（40／70）比
+      if (th != null && c.aff >= th && typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id] && BOND_EVENTS[id][c.bonds] && s && sa > th) return 'bond';
     } catch (e) { }
     return out;
   };

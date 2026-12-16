@@ -88,7 +88,7 @@ for (const k in MON_NAME26) if (ENEMIES[k] && !ENEMIES[k]._n26) { ENEMIES[k]._n2
 const MonFx = {
   aura(d) {
     const p = d.pal || {}, t = d.tags || [];
-    return ART26.hex(p.w || (t.includes('fire') ? '#ff9040' : t.includes('undead') ? '#9be07a' : t.includes('spirit') ? '#a8c8ff' : t.includes('stone') ? '#7fe8ff' : t.includes('plant') ? '#c8f090' : p.e || '#ffd070'));
+    return ART26.hex(p.w || (t.includes('fire') ? '#ff9040' : t.includes('undead') ? '#9be07a' : (t.includes('spirit') || t.includes('ghost') || t.includes('sprite')) ? '#a8c8ff' : (t.includes('stone') || t.includes('machine')) ? '#7fe8ff' : t.includes('plant') ? '#c8f090' : p.e || '#ffd070'));
   },
   enhance(id, src, frame) {
     const d = ENEMIES[id]; if (!d || typeof document === 'undefined') return src;
@@ -154,7 +154,7 @@ const MonFx = {
       g.fillStyle = 'rgba(60,40,10,.5)'; g.fillRect(tx - (w >> 1), ty + hh + 1, w, 1);
     }
     // 鬼魅・精怪：兩旁的魂火
-    if (tags.includes('spirit')) for (const [sgn, i] of [[-1, 0], [1, 1]]) {
+    if (tags.includes('spirit') || tags.includes('ghost') || tags.includes('sprite')) for (const [sgn, i] of [[-1, 0], [1, 1]]) {
       const fx = Math.round(sgn < 0 ? Math.max(1, x0 - 2 * k) : Math.min(S - 2, x1 + 1.5 * k)), fy = Math.round(y0 + (y1 - y0) * (0.25 + 0.3 * i)) + ((frame + i) % 2);
       g.fillStyle = rgba(0.95); g.fillRect(fx, fy, 1, 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(fx, fy + 1, 1, 1); g.fillStyle = rgba(0.45); g.fillRect(fx, fy - 1, 1, 1);
     }

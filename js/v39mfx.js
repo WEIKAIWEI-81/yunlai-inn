@@ -83,15 +83,15 @@ const Mfx39 = {
     if (st === 'sting') return ['#f0d0ff', '#b060e0', '#502070'];
     if (tg.includes('undead')) return ['#e8ffc0', ok || '#90e060', '#4a2c5a'];
     if (tg.includes('plant')) return ['#e8ffb0', '#70c840', '#2a6020'];
-    if (tg.includes('spirit')) { const c = ok || '#90e0ff'; return ['#ffffff', c, Mfx39.dim(c, 0.45)]; }
-    if (tg.includes('stone')) return ['#f4ecdc', '#b8a890', '#5a4a3a'];
+    if (tg.includes('spirit') || tg.includes('ghost') || tg.includes('sprite')) { const c = ok || '#90e0ff'; return ['#ffffff', c, Mfx39.dim(c, 0.45)]; }
+    if (tg.includes('stone') || tg.includes('machine')) return ['#f4ecdc', '#b8a890', '#5a4a3a'];
     return ['#ffffff', '#ffd0b8', '#c83030'];
   },
   mc(b) { const m = b && MFX39.mech[b.mech]; return m ? m[0] : Mfx39.cols(b)[1]; },
   aoeKind(b) {
     const m = MFX39.mech[b.mech]; if (m) return m[1];
     const tg = (ENEMIES[b.id] && ENEMIES[b.id].tags) || b.tags || [];
-    return tg.includes('fire') ? 'fire' : tg.includes('stone') ? 'stone' : tg.includes('undead') ? 'miasma' : tg.includes('spirit') ? 'spirit' : 'shock';
+    return tg.includes('fire') ? 'fire' : (tg.includes('stone') || tg.includes('machine')) ? 'stone' : tg.includes('undead') ? 'miasma' : (tg.includes('spirit') || tg.includes('ghost') || tg.includes('sprite')) ? 'spirit' : 'shock';
   },
   // 位置：中心、高度、嘴（朝左）、頭頂、腳底
   pos(x) {

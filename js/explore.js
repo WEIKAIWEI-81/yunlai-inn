@@ -965,7 +965,7 @@ const Explore = {
       if (its.length && Math.random() < (b.elite ? 0.5 : 0.25)) { const id = U.pick(its).id; Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); }
     }
     if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
-    if (b.tags.includes('stone') && Math.random() < 0.5) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
+    if ((b.tags.includes('stone') || b.tags.includes('machine')) && Math.random() < 0.5) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06)) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
     if (!r.arena && typeof POTIONS !== 'undefined' && POTIONS.qipill) {   // 30m：回氣藥也會掉（精英、頭目；二周目起的頭目偶爾掉太清玉液）
       const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
@@ -1562,7 +1562,7 @@ const Explore = {
     const got = [], dk = [], d = a.d;
     Explore.ingDrop(d, got, dk, 0.8, !r.arena, a.L);
     if (Math.random() < 0.2) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
-    if (a.tags.includes('stone') && Math.random() < 0.35) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
+    if ((a.tags.includes('stone') || a.tags.includes('machine')) && Math.random() < 0.35) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (typeof Soul !== 'undefined') { const n = Soul.drop(a, true); if (n) got.push(`魄 +${n}`); }   // v20
     if (got.length) Explore.log(`戰利品：${got.join('、')}`, 'loot');
     if (typeof Bestiary !== 'undefined') Bestiary.kill(a, dk);

@@ -44,6 +44,8 @@ const KEY101 = {
     A.floors.forEach((f, i) => {
       const boss = KEY101.bossOf(f);
       if (!boss || !ENEMIES[boss]) return;
+      // 2026-12-16：最終主線的頭目（fin，例如倒影城的砂衛・此刻）不算鎖，否則鎖會往前移到帶鑰匙異種出不來的樓層
+      if (ENEMIES[boss].fin) return;
       const layer = ENEMIES[boss].c3 ? 'b' : 'd';
       if (C[layer] && !out.some(x => x.layer === layer)) out.push({ layer, fi: i, carrier: C[layer] });
     });

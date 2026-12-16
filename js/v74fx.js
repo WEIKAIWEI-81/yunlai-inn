@@ -716,7 +716,7 @@ const KI74 = {
       let icon = null; try { icon = s && SKI47.canvas ? SKI47.canvas(s, id) : null; } catch (err) { }
       const b = r.battle, to = [];
       try { if (b && b.hp > 0) to.push(E.foePos(b)); if (fx === 'trap') for (const ad of E.liveAdds(b)) to.push(E.foePos(ad)); } catch (err) { }
-      E.sfx.push({ k: 'proc74', t: 0, d: 0, life: 1.25, from: E.memPos(id), to, party: r.party.map(p => E.memPos(p)), fx, icon, seed: Math.random() * 1000, fired: {} });
+      E.sfx.push({ k: 'proc74', t: 0, d: 0, life: 1.25, from: E.memPos(id), to, party: r.party.map(p => E.memPos(p)), fx, icon, seed: (typeof RP66 !== 'undefined' && RP66.native ? RP66.native.call(Math) : Math.random()) * 1000, fired: {} });
       if (E.sfx.length > 16) E.sfx.shift();
     },
     scan(text) { for (const [re, id, name, fx] of PROC) if (re.test(text)) { PROC74.fire(id, name, fx); return; } },
@@ -822,7 +822,7 @@ const KI74 = {
       const L = [];
       try { if (b && live()) for (const x of [b, ...(b.adds || [])]) if (x && x.psn65 && x.hp > 0 && !x.fled) L.push(E.foePos(x)); } catch (err) { }
       const out = tk0.apply(this, arguments);
-      for (const pos of L) { E.sfx.push({ k: 'psn74', t: 0, d: 0, life: 0.9, from: pos, to: [pos], party: [], seed: Math.random() * 1000, fired: {} }); if (E.sfx.length > 16) E.sfx.shift(); }
+      for (const pos of L) { E.sfx.push({ k: 'psn74', t: 0, d: 0, life: 0.9, from: pos, to: [pos], party: [], seed: (typeof RP66 !== 'undefined' && RP66.native ? RP66.native.call(Math) : Math.random()) * 1000, fired: {} }); if (E.sfx.length > 16) E.sfx.shift(); }
       return out;
     };
   }
@@ -987,7 +987,7 @@ const KI74 = {
     if (!live() || !b) return;
     let from; try { from = E.foePos(b); } catch (err) { return; }
     const r = E.run;
-    E.sfx.push(Object.assign({ k, t: 0, d: 0, life: VFX_LIFE[k] || 1, from, to: [], party: r.party.map(p => E.memPos(p)), col: kc(b.id), seed: Math.random() * 1000, fired: {} }, extra || {}));
+    E.sfx.push(Object.assign({ k, t: 0, d: 0, life: VFX_LIFE[k] || 1, from, to: [], party: r.party.map(p => E.memPos(p)), col: kc(b.id), seed: (typeof RP66 !== 'undefined' && RP66.native ? RP66.native.call(Math) : Math.random()) * 1000, fired: {} }, extra || {}));
     if (E.sfx.length > 16) E.sfx.shift();
   };
   for (const id in K.T) {

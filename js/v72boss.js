@@ -19,6 +19,8 @@
 //    ・魄 ×1.5，這一場破解過殺招再打贏 ×2
 //    ・強化版的頭目第一次倒下，培元丹換成洗髓丹
 //  （載入順序：… → v70skill → v71combo → v72boss）
+//  v113：這裡的 hitEnemy／enemyMain／memberDo 也替 v113phase 的變身階段（PH113）開了接點：
+//    打中頭目的倍率與破解條件、生命歸零時變身、頭目回合先問 PH113.turn、蓄勢中打不斷；tryStart 在 v113 蓄勢時不開始
 // ============================================================
 
 // ---------- 一、等級 ----------
@@ -137,6 +139,7 @@ const KILL72 = {
   tryStart(b, r) {
     const t = KILL72.def(b); if (!t || t.revive || !KILL72.on(b, r) || r.over || !(b.hp > 0)) return;
     const k = KILL72.k(b); if (k.cur || b.charging) return;   // 正在蓄平常的重擊：等那一下打完再開始
+    if (b.ph113 && b.ph113.cur) return;   // v113：變身後的殺招正在蓄
     const th = k.n === 0 ? KILL72.HP[0] : k.n === 1 && KILL72.strong(b) ? KILL72.HP[1] : -1;
     if (b.hp > b.hpMax * th) return;
     k.n++;
@@ -377,6 +380,7 @@ Object.assign(KILL72.T, {
   const em0 = E.enemyMain;
   E.enemyMain = function () {
     const r = E.run, b = r && r.battle;
+    if (b && b.boss && typeof PH113 !== 'undefined') { const ph = PH113.turn(b, r); if (ph !== undefined) return ph; }   // v113：變身後的殺招
     if (!b || !b.boss || !K.on(b, r)) return em0.apply(this, arguments);
     const k = K.k(b), t = K.def(b);
     if (b.stun) k.lastStun = b.round;
@@ -409,7 +413,8 @@ Object.assign(KILL72.T, {
 
   // 打中頭目：蓄勢時的減傷、被破解後的增傷、破解條件、開始蓄勢、畫戟戰魂站起來
   const he0 = E.hitEnemy;
-  E.hitEnemy = function (raw, crit, id, o = {}) {
+  // v113：變身階段（倍率、破解條件、生命歸零時變身）包在殺招這一層外面，比這一層外面的都早知道頭目沒倒
+  const hitK = function (raw, crit, id, o = {}) {
     const r = E.run, b = r && r.battle;
     if (!b || !b.boss || !K.on(b, r)) return he0.apply(this, arguments);
     const k = K.k(b), t = K.def(b), c = k.cur;
@@ -423,12 +428,23 @@ Object.assign(KILL72.T, {
     else if (b.hp > 0) { K.check(b, r); K.tryStart(b, r); }
     return dmg;
   };
+  E.hitEnemy = function (raw, crit, id, o = {}) {
+    const r = E.run, b = r && r.battle;
+    const P = b && b.boss && typeof PH113 !== 'undefined' && PH113.st(b, r) ? PH113 : null;
+    if (!P) return hitK.apply(this, arguments);
+    const m = P.pre(b, r, o, id);
+    if (m === -1) return -1;
+    const dmg = hitK.call(this, raw * m, crit, id, o);
+    if (r.battle === b) { P.post(b, r, dmg, o, id); P.shift(b, r); }   // 掉到門檻（或歸零）就變身，PH113.shift 自己判斷
+    return dmg;
+  };
 
   // 隊員出手：記下這一手是不是群體；出手完再看一次破解條件（破甲在傷害之後才標上）
   const md0 = E.memberDo;
   E.memberDo = function (id, plan) {
     const r = E.run, b = r && r.battle;
-    const c = b && b.k72 && b.k72.cur;
+    const pc = b && b.ph113 && b.ph113.cur;   // v113：變身後的殺招一樣打不斷
+    const c = (b && b.k72 && b.k72.cur) || pc;
     if (c) c.armed = true;
     const ch = !!(c && b.charging);
     if (ch) b.charging = false;   // 殺招打不斷
@@ -438,6 +454,7 @@ Object.assign(KILL72.T, {
     finally {
       K.act = a0; K.ill = false;
       if (b && r.battle === b && b.k72 && b.k72.cur && b.hp > 0) { K.check(b, r); if (ch && b.k72.cur) b.charging = true; }
+      else if (pc && b && r.battle === b && b.ph113 && b.ph113.cur === pc && b.hp > 0) { PH113.check(b, r); if (ch && b.ph113.cur) b.charging = true; }
     }
   };
 

@@ -1067,7 +1067,7 @@ const Voice41 = {
   const MECH = {
     aoe(t, d, b, o) { (AOE[o.sub] || AOE.shock)(t, d); },
     absorb(t, d) { const S = Synth, g = S.bus(d, 0.45); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.56); const f = S.filt('bandpass', 2800, 1.5, g); f.frequency.exponentialRampToValueAtTime(380, t + 0.55); S.noiseSrc(t, 0.6, f, 1, 'pink'); tn(d, t + 0.1, 0.5, { type: 'hollow', f0: 300, f1: 680, v: 0.1, a: 0.3, wet: 0.45 }); },
-    reshell(t, d, b) { const st = b && (b.tags || []).includes('stone'); if (st) grind(d, t, 0.52, { p: 1 }, 0.32); else ratchet(d, t, { p: 1, v: 1 }, 6, 0.05); clang(d, t + 0.45, 600, 0.32, 0.1, 0.28, [1, 2.4, 3.7]); thud(d, t + 0.45, 100, 0.3, 0.15); },
+    reshell(t, d, b) { const st = b && (b.tags || []).some(x => x === 'stone' || x === 'machine'); if (st) grind(d, t, 0.52, { p: 1 }, 0.32); else ratchet(d, t, { p: 1, v: 1 }, 6, 0.05); clang(d, t + 0.45, 600, 0.32, 0.1, 0.28, [1, 2.4, 3.7]); thud(d, t + 0.45, 100, 0.3, 0.15); },
     tideHi(t, d) { nz(d, t, 0.8, { type: 'lowpass', f0: 240, f1: 680, v: 0.26, a: 0.45, kind: 'brown' }); splash(d, t + 0.42, 0.34, 1.35); },
     tideLo(t, d) { nz(d, t, 0.9, { type: 'lowpass', f0: 1900, f1: 360, v: 0.22, a: 0.05, kind: 'pink' }); nz(d, t + 0.28, 0.9, { type: 'highpass', f0: 3600, v: 0.08, a: 0.28, kind: 'grain', wet: 0.6 }); },
     clones(t, d) { for (let i = 0; i < 3; i++) W(d, t + i * 0.12, 0.2, 1500, 4500, 0.16, 2); for (let i = 0; i < 3; i++) glassTink(d, t + 0.1 + i * 0.12, 3500 + i * 500, 0.05, 0.72); },

@@ -203,7 +203,7 @@ Order35.topic('mohui', 2, [
       get() {
         try {
           let s = fd0[0][1].replace('十二月初九', State.dateStr());
-          if (!snow()) s = s.replace('一大早就下起了雪。', '一大早，北風颳得緊。').replace('踏雪而來', '迎著風走來');
+          if (!snow()) s = s.replace('一大早就下起了雪。', '一大早，北風颳得緊。').replace('踩著雪走過來', '迎著風走過來');
           return [['narr', s], ...fd0.slice(1)];
         } catch (e) { return fd0; }
       } });

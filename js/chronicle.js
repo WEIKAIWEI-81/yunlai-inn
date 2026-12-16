@@ -134,7 +134,9 @@ const Journal = {
   },
   open() {
     if (!Journal.ok() || typeof UI === 'undefined') return;
-    UI.modal(Journal.html(), [{ text: '闔上手札', cls: 'primary' }], { wide: true });
+    // v114：分享手札、看別人的手札（js/v114share.js）
+    const sh = typeof Share114 !== 'undefined' ? [{ text: '分享手札', fn: () => Share114.openShare() }, { text: '看別人的手札', fn: () => Share114.openImport() }] : [];
+    UI.modal(Journal.html(), [...sh, { text: '闔上手札', cls: 'primary' }], { wide: true });
   },
 };
 

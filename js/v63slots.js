@@ -9,6 +9,8 @@
 //  ・手動存檔放在 yunlai_slotN_v1：跟著雲端存檔一起走（一個帳號五格）
 //    後悔寶物的回溯點不放進手動存檔（太大，只留在這台裝置）；讀回同一場遊戲時，存檔那天以前的回溯點照樣能用
 //  ・真結局選「重新開始」只刪第一格，手動存檔不動
+//  ・v106：手動存檔寫好本機之後，有登入雲端就交給 Save106.upload：上傳、讀回確認，確定存到雲端才說存好了
+//    第一格多一顆「立即存檔」（data-act="sv106now"，在 v106save.js 處理），可以隨時把現在的進度存起來並傳上雲端
 //  （載入順序：放在最後）
 // ============================================================
 const Slot63 = {
@@ -105,6 +107,7 @@ const Slot63 = {
     const btn = (act, text, ok, cls) => `<button class="btn sm ${cls || ''}" data-act="${act}" data-n="${n}" ${ok ? '' : 'disabled'}>${text}</button>`;
     const title = why === 'title';
     const b = [];
+    if (auto && !title && typeof Save106 !== 'undefined') b.push(btn('sv106now', '立即存檔', !why, 'primary'));
     if (!auto) b.push(btn('sv63save', title ? '複製第一格' : '存到這格', title ? has1 : !why, 'primary'));
     if (o) b.push(btn('sv63load', '讀取', !(o.cleared && auto) && !o.newer));
     if (!auto && o) b.push(btn('sv63del', '刪除', true));
@@ -167,6 +170,8 @@ const Slot63 = {
       const s = Slot63.pack(why);
       if (!s) { UI.toast('第一格沒有存檔可以複製', 'bad'); return; }
       if (!Slot63.put(Slot63.key(n), s)) { UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，空出一些位置。', 'bad'); return Slot63.after(); }
+      // v106：有登入雲端就等雲端確認存好了才說存好
+      if (typeof Save106 !== 'undefined' && Save106.upload) return Save106.upload(`第 ${n} 格`, () => setTimeout(() => Slot63.open(), 0));
       Slot63.after(`已存到第 ${n} 格`);
     };
     const old = Slot63.info(Slot63.read(n));

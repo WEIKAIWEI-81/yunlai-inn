@@ -104,7 +104,7 @@ const SIZE58 = {};
   //  狐（山野靈狐、赤狐妖、妖狐衛、星狐、霞尾靈狐）：細腿、白胸、大尾巴；有靈性的狐狸尾尖燃著一團狐火
   // ====================================================================
   MON_DRAW.fox = posed(function (P0, f, pose, d) {
-    const { W, A, H, br } = poseOf(pose, f), b = br, spirit = tagged(d, 'spirit');
+    const { W, A, H, br } = poseOf(pose, f), b = br, spirit = tagged(d, 'spirit') || tagged(d, 'ghost') || tagged(d, 'sprite');
     const P = A ? tf(P0, 17, 23, 1, -1.8, -0.4, -0.1) : H ? tf(P0, 17, 23, 1, 1.0, 0, 0.08) : W ? tf(P0, 17, 23, 1, 0.4, 0.6, 0.02) : P0;
     const tx = 21.8, ty = W ? 4.0 : 5.8 + b;
     fluff(P, 18.2, 15.4 + b, 24.2, 13.2, tx, ty, 2.7, 'a', 'w', 0.74, 22);

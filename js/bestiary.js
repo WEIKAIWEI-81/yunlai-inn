@@ -5,7 +5,8 @@
 //  （v100（2026-12-14）：再改成打倒 3 隻就完成）
 // ============================================================
 
-const TAG_NAME = { beast: '野獸', stone: '岩石・機關', spirit: '鬼魅・精怪', undead: '殭屍・亡者', plant: '草木', fire: '火焰' };
+// v112：鬼魅、精怪拆開，岩石、機關拆開（spirit 是舊的標籤，留著讓舊資料顯示得出來；妖物的分類在 v112race.js 的 RACE112.TAG）
+const TAG_NAME = { beast: '野獸', stone: '岩石', machine: '機關', ghost: '鬼魅', sprite: '精怪', undead: '殭屍・亡者', plant: '草木', fire: '火焰', spirit: '鬼魅・精怪' };
 
 // 圖鑑說明
 const BESTIARY_INFO = {
@@ -226,7 +227,7 @@ const Bestiary = {
     for (const x of d.drops || []) if (INGREDIENTS[x[0]] && !out.some(o => o.k === 'i:' + x[0])) out.push({ k: 'i:' + x[0], name: INGREDIENTS[x[0]].name + '（食材）', rate: Bestiary.ingRateText(id, x) });   // v89：另外的食材
     // v86：異種（精英）的掉落寫在圖鑑的「異種」那一頁（Elite86.dropList），這裡只寫一般的；迴光果種子只有異種會掉
     out.push({ k: 'money', name: '銅錢', rate: d.boss ? '' : '30%' });
-    if ((d.tags || []).includes('stone')) out.push({ k: 'stone', name: '石材', rate: '50%' });
+    if ((d.tags || []).some(t => t === 'stone' || t === 'machine')) out.push({ k: 'stone', name: '石材', rate: '50%' });   // v112：機關也掉石材
     if (d.boss) out.push({ k: 'p:pill', name: POTIONS.pill.name, rate: '必掉' });
     else out.push({ k: 'p:salve', name: POTIONS.salve.name, rate: '6%' });
     if (typeof WARP !== 'undefined') out.push({ k: 'warp', name: WARP.name, rate: d.boss ? '必掉' : `${Math.round(WARP.drop.normal * 100)}%` });   // v17

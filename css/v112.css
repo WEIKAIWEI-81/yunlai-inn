@@ -1,0 +1,24 @@
+/* v112：怪物圖鑑的過濾器（js/v112dex.js）、新的種族標籤顏色（js/v112race.js） */
+.dx112 { margin: 6px 0 8px; padding: 6px 8px; background: #fff8e8; border: 1px solid var(--paper3); }
+.dx112-r { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0; }
+.dx112-r > b { flex: none; width: 2.6em; font-size: 12px; line-height: 28px; color: var(--ink2); font-weight: normal; }
+.dx112-l { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.dx112-b { min-height: 28px; min-width: 40px; padding: 2px 8px; font: inherit; font-size: 12px; color: var(--ink); background: #fffdf6; border: 1px solid var(--paper3); border-radius: 3px; cursor: pointer; }
+.dx112-b:hover { border-color: var(--ink2); }
+.dx112-b.on { background: var(--red2); border-color: var(--red2); color: #fff8e8; }
+.dx112-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.dx112-n { font-size: 12px; color: var(--ink2); margin-right: auto; }
+.dx112-clear { min-height: 28px; padding: 2px 10px; font: inherit; font-size: 12px; background: #fffdf6; border: 1px solid var(--ink2); border-radius: 3px; cursor: pointer; color: var(--ink); }
+.dx112-clear:disabled { opacity: .45; cursor: default; }
+.dx112-hide { display: none !important; }
+/* 地區很多：手機上排成一列可以左右滑 */
+@media (max-width: 640px) {
+  .dx112-r > b { width: 2.4em; }
+  .dx112-b { min-height: 32px; font-size: 13px; }
+  .dx112-l.dx112-scroll, .dx112-r:nth-child(3) .dx112-l { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .dx112-r:nth-child(3) .dx112-b { flex: none; }
+}
+/* 新的種族標籤 */
+.bx-tag.machine { border-color: #7a5a2a; color: #7a5a2a; }
+.bx-tag.ghost { border-color: #5a4aa0; color: #5a4aa0; }
+.bx-tag.sprite { border-color: #2a7a6a; color: #2a7a6a; }

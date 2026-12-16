@@ -5,7 +5,8 @@
 //    換他擔子裡平常買不到的東西（每次四樣，換掉就沒了）
 //  ・你給的東西算七成的價錢，他的東西照原價；夠了就能換，給多了不找錢
 //  ・夜晚畫面「來訪的人」多一張貨郎的卡片
-//  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；每次來只能換一擔，錢直接給腳夫
+//  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；錢直接給腳夫
+//  ・v107：一晚最多換五擔，價錢照次數 300／600／1200／2500／5000 文（存在 G.barter65.rn = { day, n }）；貨郎的話縮短
 // ============================================================
 const BARTER65 = {
   from: 8, p: 0.22, gap: 8,
@@ -19,7 +20,7 @@ const BARTER65 = {
     ['elixir', 2, 1], ['qielixir', 2, 1], ['xisui', 2, 1], ['tiangang', 2, 1], ['jinshen', 2, 1],
     ['taiyi', 3, 1],
   ],
-  refresh: { early: 300, c1: 1500, c2: 6000, c3: 20000 },   // v75：雇腳夫換一擔貨的錢（第一輪前 40 天／第一輪／第二輪／第三輪起）
+  refresh: [300, 600, 1200, 2500, 5000],   // v107：同一晚第幾次雇腳夫換一擔貨的錢（最多五次）
   autoKeep: 3,                                         // 「幫我挑」先只拿每種藥超過 3 個的部分
   // 「幫我挑」不會拿的東西
   keep: ['elixir', 'qielixir', 'revive', 'wudao', 'zhuanggu', 'peiyuan', 'xisui', 'taiyi', 'tiangang', 'jinshen'],
@@ -66,20 +67,23 @@ const Barter65 = {
     return out;
   },
   // —— v75：雇腳夫換一擔貨 ——
-  refreshCost() { const c = Barter65.cyc(), T = BARTER65.refresh; return c >= 3 ? T.c3 : c === 2 ? T.c2 : G.day < 40 ? T.early : T.c1; },
-  canRefresh() { const S = Barter65.st(); return !!S.day && S.ref !== S.day; },
+  // v107：這一晚已經換了幾擔（舊存檔的 S.ref 等於今晚＝換過一擔）
+  refN() { const S = Barter65.st(); if (!S.day) return 0; if (S.rn && S.rn.day === S.day) return S.rn.n || 0; return S.ref === S.day ? 1 : 0; },
+  refreshCost() { const T = BARTER65.refresh, n = Barter65.refN(); return T[Math.min(n, T.length - 1)]; },
+  canRefresh() { const S = Barter65.st(); return !!S.day && Barter65.refN() < BARTER65.refresh.length; },
   reroll() {
     const S = Barter65.st(); if (!Barter65.canRefresh()) return Barter65.open();
     const cost = Barter65.refreshCost();
     if ((G.money || 0) < cost) { if (UI.toast) UI.toast(`身上的錢不夠，雇腳夫要 ${cost.toLocaleString()} 文。`, 'bad'); return; }
-    G.money -= cost;
-    S.stock = Barter65.roll(S.day, 1, S.stock.map(o => o.k + ':' + o.id));
-    S.ref = S.day;
+    const n = Barter65.refN() + 1;
+    G.money = Math.max(0, (G.money || 0) - cost);
+    S.stock = Barter65.roll(S.day, n, S.stock.map(o => o.k + ':' + o.id));
+    S.ref = S.day; S.rn = { day: S.day, n };
     if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⇄', `花 ${cost.toLocaleString()} 文雇腳夫，把夜行貨郎的另一擔貨挑上來`);
     try { State.saveNow(); } catch (e) { console.error(e); }
     try { if (UI.renderTop) UI.renderTop(); } catch (e) { }
     try { UI.renderNight(); } catch (e) { console.error(e); }
-    Barter65.open('「腳夫把另一擔貨挑上來了，剛剛那一擔讓他挑回去。你們看看這些。」');
+    Barter65.open('「新的一擔到了，看看吧。」');
   },
   def(k, id) { return k === 'p' ? POTIONS[id] : k === 'w' ? WEAPONS[id] : k === 't' ? TRINKETS[id] : (typeof ARMORS !== 'undefined' ? ARMORS[id] : null); },
   // 一個東西的原價
@@ -146,7 +150,7 @@ const Barter65 = {
       <div class="lc-name"><b class="lq-name">夜行貨郎</b></div>
       <button class="btn sm ${left.length ? 'primary' : ''}" data-act="bt65open">${left.length ? '看貨' : '道別'}</button>
       <div class="lc-info">
-        <span class="lc-say">路過的貨郎，不收錢，只換東西</span>
+        <span class="lc-say">路過的貨郎，只換東西</span>
         <span class="lc-u bt65-has">${left.length ? `帶來的貨：${items}` : '東西都換完了'}</span>
       </div>
     </div>`;
@@ -171,8 +175,8 @@ const Barter65 = {
     const S = Barter65.st();
     const left = S.stock.map((o, i) => ({ o, i })).filter(x => !x.o.done);
     const head = `<div class="bt65-head"><img class="pt" src="${portraitURL(BARTER65.look, 4)}" alt=""><div class="bt65-say">${say || (left.length
-      ? '「我都是晚上趕路，身上不敢帶錢，怕被人搶，所以我不收錢，只跟人換東西。」<br>「你們用不到的藥、兵器、飾品、防具，都可以拿來跟我換，我會帶到下一個鎮上去賣。」<br>「不過我也要賺點路費，你們的東西我只能算七成的價錢。要是給多了，我身上沒錢可以找你們。」'
-      : '「東西都換完了。過幾天我還會再經過這裡。」') + (!say && Barter65.canRefresh() ? `<br>「我還有一擔貨寄在山腳下的農家。你們要是願意出 ${Barter65.refreshCost().toLocaleString()} 文雇個腳夫，我讓他把那一擔挑上來，換掉這一擔。錢你們直接給腳夫，我身上還是不帶錢。」` : '')}</div></div>`;
+      ? '「我只換東西。用不到的藥、兵器、飾品、防具都能拿來，算七成價。」'
+      : '「東西都換完了，過幾天再來。」') + (!say && Barter65.canRefresh() ? `<br>「山腳下還有貨。出 ${Barter65.refreshCost().toLocaleString()} 文雇腳夫，就換一擔上來。」` : '')}</div></div>`;
     const rows = left.map(({ o, i }) => {
       const d = Barter65.def(o.k, o.id);
       return `<div class="shop-item bt65-offer">${Barter65.icon(o.k, o.id)}<div><b>${Barter65.kindName(o.k)}・${d.name}${o.n > 1 ? ` ×${o.n}` : ''}</b>${Barter65.badge(o.k, o.id)}
@@ -182,7 +186,7 @@ const Barter65 = {
     const btns = [{ text: '離開' }];
     if (Barter65.canRefresh()) {
       const cost = Barter65.refreshCost();
-      btns.unshift({ text: `雇腳夫換一擔（${cost.toLocaleString()} 文）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
+      btns.unshift({ text: `雇腳夫換一擔（${cost.toLocaleString()} 文・今晚還能 ${BARTER65.refresh.length - Barter65.refN()} 次）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
     }
     UI.modal(`<h3>夜行貨郎</h3>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, btns, { wide: true, cls: 'bt65-modal' });
   },
@@ -225,7 +229,7 @@ const Barter65 = {
     Barter65.goods.forEach((g, gi) => { const el = document.getElementById('bt65-c' + gi); if (el) el.textContent = P[g.k + ':' + g.id] || 0; });
     const sum = Barter65.sum(), need = Barter65.need(o), el = document.getElementById('bt65-sum');
     if (el) { el.textContent = Barter65.money(sum); el.classList.toggle('ok', sum >= need); }
-    const ov = document.getElementById('bt65-over'); if (ov) ov.textContent = sum > need ? `（多給了 ${Barter65.money(sum - need)}，他沒錢找）` : '';
+    const ov = document.getElementById('bt65-over'); if (ov) ov.textContent = sum > need ? `（多給了 ${Barter65.money(sum - need)}，不找零）` : '';
     const btn = document.querySelector('#modal .modal-btns button[data-i="2"]'); if (btn) btn.disabled = sum < need;
   },
   // 從便宜的湊起，留下貴重的藥
@@ -283,7 +287,7 @@ const Barter65 = {
     try { State.saveNow(); } catch (e) { console.error(e); }
     try { UI.renderNight(); } catch (e) { console.error(e); }
     if (UI.toast) UI.toast(`換到「${got}」`, 'good');
-    Barter65.open('「謝啦！這些東西拿到下一個鎮上就賣得掉。」');
+    Barter65.open('「謝啦！」');
   },
 };
 if (typeof window !== 'undefined') window.Barter65 = Barter65;

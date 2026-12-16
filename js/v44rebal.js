@@ -74,24 +74,24 @@
 
   // 4. 各類型戰鬥專攻差異化（破甲/必中/對海淵/對機關/表演增傷）
   patchSkill('tie', '破甲錘', {
-    vs: { stone: 1.35 },
-    desc: '攻擊 ×1.4，擊碎敵人防禦；對石怪與機關再 ×1.35',
+    vs: { stone: 1.35, machine: 1.15 },   // v112：岩石、機關拆開
+    desc: '攻擊 ×1.4，擊碎敵人防禦；對岩石再 ×1.35、對機關再 ×1.15',
   });
   patchSkill('tie', '隕鐵開天錘', {
-    vs: { stone: 1.35 },
-    desc: '攻擊 ×1.9，擊碎敵人防禦；對石怪與機關再 ×1.35',
+    vs: { stone: 1.35, machine: 1.15 },
+    desc: '攻擊 ×1.9，擊碎敵人防禦；對岩石再 ×1.35、對機關再 ×1.15',
   });
   patchSkill('xiefu', '蒸汽過載', {
-    vs: { stone: 1.35 },
-    desc: '攻擊 ×1.8，擊碎敵人防禦；對石怪與機關再 ×1.35',
+    vs: { machine: 1.35, stone: 1.15 },   // v112：謝夫最懂機關
+    desc: '攻擊 ×1.8，擊碎敵人防禦；對機關再 ×1.35、對岩石再 ×1.15',
   });
   patchSkill('hailao', '左右開弓', {
-    vs: { beast: 1.3, spirit: 1.2 },
-    desc: '雙拳如槳不停歇：攻擊 ×2.0 必中；對野獸再 ×1.3、對精靈水妖再 ×1.2',
+    vs: { beast: 1.3, sprite: 1.2 },
+    desc: '雙拳如槳不停歇：攻擊 ×2.0 必中；對野獸再 ×1.3、對精怪再 ×1.2',
   });
   patchSkill('hailao', '翻江倒海', {
-    vs: { beast: 1.25, spirit: 1.2 },
-    desc: '一拳掀起浪頭掃過全場：攻擊 ×1.35；對野獸再 ×1.25、對精靈水妖再 ×1.2',
+    vs: { beast: 1.25, sprite: 1.2 },
+    desc: '一拳掀起浪頭掃過全場：攻擊 ×1.35；對野獸再 ×1.25、對精怪再 ×1.2',
   });
   patchSkill('jiu', '狐火', {
     pierce: true,
@@ -269,10 +269,10 @@
       ps_jiu:      { name: '青丘狐火', kind: 'active', lv: 1, rk: 'aff', mate: 'jiu', role: '戰鬥', type: 'mag', mul: 2.35, pierce: true, cost: 8, vfx: 'foxfire',
         req: aff90('jiu'), reqText: '胡九娘好感 90（九娘指點一縷青丘真火）',
         desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.35，無視敵方防禦' },
-      hammer:      { name: '開山破甲錘', kind: 'active', lv: 1, rk: 'aff', mate: 'tie', role: '戰鬥', type: 'atk', mul: 1.75, broken: true, vs: { stone: 1.35 }, cost: 6, vfx: 'hammer',
+      hammer:      { name: '開山破甲錘', kind: 'active', lv: 1, rk: 'aff', mate: 'tie', role: '戰鬥', type: 'atk', mul: 1.75, broken: true, vs: { stone: 1.35, machine: 1.15 }, cost: 6, vfx: 'hammer',
         req: aff90('tie'), reqText: '姜鐵兒好感 90（鐵兒替你打了一柄順手重錘）',
         desc: '攻擊 ×1.75，擊碎敵人的防禦；對石怪與機關再 ×1.35' },
-      charm:       { name: '五雷定身符', kind: 'active', lv: 1, rk: 'aff', mate: 'xuan', role: '戰鬥', type: 'mag', mul: 1.25, vs: { undead: 1.4, spirit: 1.4 }, stun: true, bossStun: 0.7, stunText: '被五雷符定在原地', stunFail: '震開了符咒', cost: 6, vfx: 'talisman',
+      charm:       { name: '五雷定身符', kind: 'active', lv: 1, rk: 'aff', mate: 'xuan', role: '戰鬥', type: 'mag', mul: 1.25, vs: { undead: 1.4, ghost: 1.4 }, stun: true, bossStun: 0.7, stunText: '被五雷符定在原地', stunFail: '震開了符咒', cost: 6, vfx: 'talisman',
         req: aff90('xuan'), reqText: '玄塵好感 90（小道士教你畫鎮邪定身符）',
         desc: '術法 ×1.25（對殭屍鬼魅再 ×1.4），並有機會定住敵人下回合無法行動' },
       ps_jinling:  { name: '金鼎刀法', kind: 'passive', lv: 1, rk: 'aff', mate: 'jinling', role: '掌廚',
@@ -331,7 +331,7 @@
         req: aff90('tiangu'), reqText: '甜姑好感 90（甜姑教你哄客人笑開懷的本事）',
         biz: { job: 'waiter', attr: { charm: 8, speed: 5 } }, duelCook: { n: 12, cat: '甜品' },
         desc: '跑堂時口才 +80、身法 +50；料理踢館做甜品評分 +12' },
-      ps_hailao:   { name: '破浪豪拳', kind: 'active', lv: 1, rk: 'aff', mate: 'hailao', role: '戰鬥', type: 'atk', mul: 2.05, sure: true, vs: { beast: 1.35, spirit: 1.2 }, cost: 7, vfx: 'fist',
+      ps_hailao:   { name: '破浪豪拳', kind: 'active', lv: 1, rk: 'aff', mate: 'hailao', role: '戰鬥', type: 'atk', mul: 2.05, sure: true, vs: { beast: 1.35, sprite: 1.2 }, cost: 7, vfx: 'fist',
         req: aff90('hailao'), reqText: '海老大好感 90（船老大教你壓艙穩馬步的重拳）',
         desc: '一記破浪重拳必中要害：攻擊 ×2.05（對野獸再 ×1.35、精靈水妖再 ×1.2）' },
       ps_zhongwan: { name: '止水鐘意', kind: 'active', lv: 1, rk: 'aff', mate: 'zhongwan', role: '戰鬥', type: 'mag', mul: 1.55, stun: true, bossStun: 1.25, stunText: '被鐘聲震住身形', stunFail: '硬扛住了鐘聲', cost: 8, vfx: 'bell',

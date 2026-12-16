@@ -1042,7 +1042,7 @@
       const p = (d && d.pal) || {}, t = (d && d.tags) || [];
       if (t.includes('fire')) return '#ff8a30';
       if (t.includes('undead')) return (!isNearWhite(p.e) && p.e) || '#7ce890';
-      if (t.includes('spirit')) return (!isNearWhite(p.e) && p.e && C43.hex(p.e)[0] + C43.hex(p.e)[1] + C43.hex(p.e)[2] > 180 ? p.e : null) || (!isNearWhite(p.w) && p.w) || '#88ccff';
+      if (t.includes('spirit') || t.includes('ghost') || t.includes('sprite')) return (!isNearWhite(p.e) && p.e && C43.hex(p.e)[0] + C43.hex(p.e)[1] + C43.hex(p.e)[2] > 180 ? p.e : null) || (!isNearWhite(p.w) && p.w) || '#88ccff';
       if (t.includes('stone')) return (!isNearWhite(p.e) && p.e) || '#7ce8ff';
       if (t.includes('plant')) return '#b8f078';
       return (!isNearWhite(p.w) && p.w) || p.e || '#ffd070';
@@ -1217,7 +1217,7 @@
       }
       if (!n) return src;
       const cx = sx / n, cy = sy / n, avgLum = lumSum / n;
-      const isSpiritFireGhost = tags.includes('spirit') || tags.includes('fire') || tags.includes('undead') || form === 'wisp' || form === 'ghost' || form === 'swordwisp';
+      const isSpiritFireGhost = tags.includes('spirit') || tags.includes('ghost') || tags.includes('sprite') || tags.includes('fire') || tags.includes('undead') || form === 'wisp' || form === 'ghost' || form === 'swordwisp';
       const isDarkBody = avgLum < 0.32;
 
       // 1. 頭目經典遊戲像素法相光輪（保留原版神祕氛圍；沙漏之靈為崩碎時空環！）
@@ -1262,7 +1262,7 @@
 
       // 5. 精緻仙俠像素點綴（魂火、火星、蒼虛飄絲、時空碎晶、靈花孢子）
       const k = S0 / 24;
-      if (tags.includes('spirit') || tags.includes('undead')) {
+      if (tags.includes('spirit') || tags.includes('ghost') || tags.includes('sprite') || tags.includes('undead')) {
         for (const [sgn, i] of [[-1, 0], [1, 1]]) {
           const fx = C43.clamp(Math.round(sgn < 0 ? x0 - 2 * k : x1 + 1.5 * k), 1, S - 2);
           const fy = C43.clamp(Math.round(y0 + (y1 - y0) * (0.25 + 0.32 * i)) + ((frame + i) % 2), 1, S - 3);

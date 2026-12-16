@@ -5,6 +5,9 @@
 //    叫同類來幫忙（一場一次）、回復生命
 //  ・隨機遇到的異種（寶箱跳出來的也算），等級照這一層的樓層等級（ELITE100.LV_UP 可以往上加）；
 //    同一層的一般妖物照舊。劇情精英戰、赤鱗蜥王和百屍陣的等級不變
+//    v112（2026-12-16）：異種等級改成「這一層的樓層等級和這一層一般妖物（照周目調整後）的最高等級，取高的那個，再 +LV_UP」，
+//    所以不會比同一帶的一般妖物低，地區越深越高，二三周目跟著一般妖物一起往上。
+//    劇情精英戰（墨羽、蘇嵐、姜鐵兒、玄塵事件，赤鱗蜥王、百屍陣）也至少拉到這一層一般妖物的最高等級（不加 LV_UP、不乘強度倍率）
 //  ・強度跟著等級差走：出門的人平均等級比異種低，牠就更強；高出越多，牠就越弱（ELITE100.CURVE，中間照線性）
 //  ・圖鑑：打倒過的異種，「招式」那一行寫自己的招式
 //  （載入順序：放在 v42skill、v49mskill、v86elite、v90mon 之後；等級在 load 後再包 Explore.lvSpec，排在最外面）
@@ -55,7 +58,7 @@ const ELITE100 = {
   RAGE: 1.15, RAGE_MAX: 3,   // 越打越兇：每次攻擊 ×1.15，最多三次
   MEND: 0.12,          // 回復：最大生命的幾成
   CALL_LV: 4,          // 叫來的同類比自己低幾級
-  LV_UP: 0,            // 異種等級 = 樓層等級 + LV_UP
+  LV_UP: 2,            // 異種等級 = max(樓層等級, 這一層一般妖物的最高等級) + LV_UP（v112：0 → 2）
   // 等級差（出門的人平均等級 − 異種等級）→ 強度倍率（生命、攻擊都乘）
   // 2026-12-14 用 19 種異種、3 份模擬存檔量過（滿體力、挑最好的兩人加少掌櫃）：
   // 低 10 級約一成、低 5 級約兩成、同級約五成、高 5 級約八成、高 10 級約九成五
@@ -73,8 +76,28 @@ const Elite100 = {
   lv(r) {
     const f = typeof Explore !== 'undefined' && Explore.floorDef ? Explore.floorDef() : null;
     const L = f && Number(f.lv);
-    return Number.isFinite(L) && L > 0 ? Math.max(1, Math.round(L + ELITE100.LV_UP)) : null;
+    if (!(Number.isFinite(L) && L > 0)) return null;
+    return Math.max(1, Math.round(Math.max(L, Elite100.floorMax(f)) + ELITE100.LV_UP));
   },
+  // v112：這一層一般妖物（不算頭目）照周目、季節調整之後的最高等級；不擲骰，重播時也一樣
+  floorMax(f) {
+    if (!f || !Array.isArray(f.enemies) || typeof Explore === 'undefined' || !Explore.lvSpec) return 0;
+    const lead = Elite100.lead; Elite100.lead = false;   // 別讓 lvSpec 把這幾隻當成帶頭的異種
+    let mx = 0;
+    try {
+      for (const e of f.enemies) {
+        const id = Array.isArray(e) ? e[0] : e, d = ENEMIES[id];
+        if (!d || d.boss || d.arena) continue;
+        let m = Array.isArray(e) ? { id, L: e[1] } : { id };
+        try { m = Explore.lvSpec(m) || m; } catch (er) { }
+        const v = Number(m.L) || d.L || 0;
+        if (v > mx) mx = v;
+      }
+    } finally { Elite100.lead = lead; }
+    return mx;
+  },
+  // v112：劇情精英戰的等級至少到這一層一般妖物的最高等級
+  story(b) { return !!(b && b.el86 && b.after && !b.boss && !b.add); },
   // 等級差的強度倍率
   mul(dl) {
     const C = ELITE100.CURVE;
@@ -91,20 +114,29 @@ const Elite100 = {
   wild(b) { return !!(b && b.el86 && !b.boss && !b.after && typeof Elite86 !== 'undefined' && Elite86.isVar(b.id)); },
   // 開打前：等級對到這一層、強度跟著等級差
   setup(b, r) {
-    if (!Elite100.wild(b) || b._e100 || !r || r.arena) return;
+    if (!r || r.arena || b._e100) return;
+    if (!Elite100.wild(b) && Elite100.story(b)) {   // v112：劇情精英戰只拉等級
+      b._e100 = true;
+      const f = Explore.floorDef ? Explore.floorDef() : null, L = Elite100.floorMax(f);
+      if (L > (b.L || 0)) Elite100.relv(b, L);
+      return;
+    }
+    if (!Elite100.wild(b)) return;
     b._e100 = true;
     const L = Elite100.lv(r);
-    if (L && L !== b.L) {
-      const P0 = lvPow(b.L), P1 = lvPow(L);
-      const kh = (20 + 12 * P1) / (20 + 12 * P0), ka = (4 + 2.2 * P1) / (4 + 2.2 * P0), kd = P0 > 0 ? P1 / P0 : 1, ke = (8 + 5 * P1) / (8 + 5 * P0);
-      b.hpMax = Math.max(1, Math.round(b.hpMax * kh)); b.hp = Math.max(1, Math.round(b.hp * kh));
-      b.atk *= ka; b.def *= kd; b.exp = Math.round(b.exp * ke);
-      b.L = L;
-    }
+    if (L && L !== b.L) Elite100.relv(b, L);
     const m = Elite100.mul(Elite100.avgLv(r) - b.L);
     if (m !== 1) { b.hpMax = Math.max(1, Math.round(b.hpMax * m)); b.hp = Math.max(1, Math.round(b.hp * m)); b.atk *= m; }
     b.m100 = m;
     if (typeof G !== 'undefined' && G && typeof Elite86 !== 'undefined') { const e = Elite86.rec(b.id); e.lv = Math.max(e.lv || 0, b.L || 0); }
+  },
+  // 換等級：生命、攻擊、防禦、經驗照等級的比例換算
+  relv(b, L) {
+    const P0 = lvPow(b.L), P1 = lvPow(L);
+    const kh = (20 + 12 * P1) / (20 + 12 * P0), ka = (4 + 2.2 * P1) / (4 + 2.2 * P0), kd = P0 > 0 ? P1 / P0 : 1, ke = (8 + 5 * P1) / (8 + 5 * P0);
+    b.hpMax = Math.max(1, Math.round(b.hpMax * kh)); b.hp = Math.max(1, Math.round(b.hp * kh));
+    b.atk *= ka; b.def *= kd; b.exp = Math.round(b.exp * ke);
+    b.L = L;
   },
   // 招式打完之後的效果：hits = [{ id, dmg }]（閃開的人不在裡面）
   after(b, sk, hits) {

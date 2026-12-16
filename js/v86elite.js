@@ -498,7 +498,7 @@ const Elite86 = {
     const ing = (d.drop ? [d.drop] : []).concat(!own && Array.isArray(d.drops) ? d.drops : []);
     for (const x of ing) if (x && INGREDIENTS[x[0]] && !out.some(o => o.k === 'i:' + x[0])) out.push({ k: 'i:' + x[0], name: INGREDIENTS[x[0]].name + '（食材）', rate: Bestiary.ingRateText(id, x, km) });   // v90：照等級算
     out.push({ k: 'money', name: '銅錢', rate: '必掉' });
-    if ((d.tags || []).includes('stone')) out.push({ k: 'stone', name: '石材', rate: '50%' });
+    if ((d.tags || []).some(t => t === 'stone' || t === 'machine')) out.push({ k: 'stone', name: '石材', rate: '50%' });   // v112：機關也掉石材
     if (typeof POTIONS !== 'undefined') {
       if (POTIONS.salve) out.push({ k: 'p:salve', name: POTIONS.salve.name, rate: '40%' });
       if (POTIONS.qipill) out.push({ k: 'p:qipill', name: POTIONS.qipill.name, rate: ng ? '8%' : '15%' });

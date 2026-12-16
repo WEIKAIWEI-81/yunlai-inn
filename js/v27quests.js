@@ -56,7 +56,9 @@ const MQTask = {
   },
   need(t) { return t.type === 'talk' ? 1 : t.n; },
   count(id) { return G && G.mqT && G.mqT[id] && G.mqT[id].i === MateQuest.n(id) ? G.mqT[id].c : 0; },
-  done(id) { const t = MQTask.cur(id); return !t || MQTask.count(id) >= MQTask.need(t); },
+  // v108：要去問的人（talk）還不在客棧時，不卡住：改成少掌櫃自己去鎮上打聽（台詞在 v25quests 那一步的 alt、v100hint 的替代版）
+  absent(t) { return !!(t && t.type === 'talk' && typeof G !== 'undefined' && G && G.companions && !G.companions[t.who]); },
+  done(id) { const t = MQTask.cur(id); return !t || MQTask.absent(t) || MQTask.count(id) >= MQTask.need(t); },
   // 任務內容（給劇情頁與一覽）
   goal(id, t) {
     const nm = (x) => (typeof State !== 'undefined' && typeof G !== 'undefined' && G ? State.name(x) : (COMPANIONS[x] || {}).name || x);

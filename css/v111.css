@@ -1,0 +1,42 @@
+/* ============================================================
+   v111：製作的三個子分頁、礦石、冶煉（2026-12-16）
+   ============================================================ */
+
+/* —— 子分頁：研發／製藥／冶煉 —— */
+.make-sub.mk111 { flex-wrap: wrap; }
+.make-sub.mk111 .btn small { font-size: 11px; opacity: .8; }
+.make-sub.mk111 .btn.locked { opacity: .55; filter: grayscale(.6); }
+
+/* —— 礦石小圖：一顆照顏色畫的礦塊，外框顏色看品級 —— */
+.ore111 { display: inline-block; flex: none; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px;
+  background: linear-gradient(135deg, #fff8 0 25%, transparent 26%), var(--c, #888);
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35); }
+.ore111.big { width: 26px; height: 26px; }
+.ore111.ot4 { filter: drop-shadow(0 0 2px #b080ff); }
+.ore111.ot5 { filter: drop-shadow(0 0 3px #ffd040); }
+
+/* —— 礦石庫存列 —— */
+.ore111-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 8px; padding: 6px 8px; background: #fffaea; border: 2px solid var(--paper3); }
+.ore111-c { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; background: #fff; border: 1px solid #d8c8a0; font-size: 12px; }
+.ore111-c b { font-size: 13px; }
+.ore111-c.ot2 { border-color: #3f8a46; }
+.ore111-c.ot3 { border-color: #2f6fc0; }
+.ore111-c.ot4 { border-color: #8a3fc0; }
+.ore111-c.ot5 { border-color: #c8861a; background: #fff6dc; }
+
+/* —— 鍛造圖譜：跟藥鋪卡一樣，上面名字和能力，下面材料和按鈕 —— */
+.fg111-cats { display: flex; gap: 6px; margin: 2px 0 6px; flex-wrap: wrap; }
+.shop-list.fg111-list { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.shop-item.fg111 { align-items: stretch; }
+.shop-item.fg111 > .wpn-ic { flex: none; align-self: flex-start; margin-top: 3px; }
+.shop-item.fg111.unk { opacity: .55; }
+.fg111-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fg111-top { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.shop-item .fg111-top b { display: inline; }
+.fg111-st { display: block; line-height: 1.45; }
+.fg111-mat.rumor-need { margin: 3px 0 0; padding: 3px 4px; gap: 3px; font-size: 11.5px; }
+.fg111-mat .rn { padding: 0 4px; }
+.fg111-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; border-top: 1px dashed rgba(120, 90, 40, .3); }
+.fg111-have { flex: 1; min-width: 0; font-size: 12px; color: var(--ink2); }
+.fg111-pop .b49-head small.dim { margin-top: 2px; }

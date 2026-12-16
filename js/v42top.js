@@ -7,6 +7,7 @@
 // ============================================================
 
 const Top42 = {
+  FEST_SHORT: { '上巳踏青': '上巳節' },   // v114：上方列的節日最多三個字
   icon(k, s) { return typeof I38 !== 'undefined' && I38.has && I38.has(k) ? I38.img(k, s || 16, 't42i') : ''; },
   compact() {
     const tb = document.getElementById('topbar');
@@ -32,7 +33,20 @@ const Top42 = {
             sp.className = 't42-wx';
           }
         }
-        const f = el.querySelector('.fest'); if (f) el.title += `・${f.textContent}`;
+        const f = el.querySelector('.fest');
+        if (f) {
+          const full = f.textContent.trim();
+          el.title += `・${full}`;
+          // v114：節日字最多三個（「上巳踏青」太長，手機會把魄擠到下一排）；完整名字留在提示裡。
+          // 縮短的節日自己補圖示（v38icons 是照完整名字找圖示的）
+          if (full.length > 3) {
+            const short = Top42.FEST_SHORT[full] || full.slice(0, 2) + '節';
+            let ic = '';
+            if (typeof FESTIVALS !== 'undefined') for (const k in FESTIVALS) if (FESTIVALS[k].name === full) ic = Top42.icon('fest:' + k, 14);
+            f.innerHTML = `${ic}${U.esc(short)}`;
+            f.title = full;
+          }
+        }
       } else if (el.querySelector('.money')) {
         const m = el.querySelector('.money');
         el.title = `銀兩 ${m.textContent}`;

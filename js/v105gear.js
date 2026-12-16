@@ -3,6 +3,9 @@
 //  ・每一件除了能力，還有一個會改變打法的效果（fx105），說明文字放在 note105
 //    例如普通攻擊吸血、不會中毒、被魅惑馬上清醒、開戰張開護甲、倒下自己站起來、打散頭目蓄力
 //  ・掉落：隨機遇到的異種（寶箱跳出來的、帶鑰匙的也算），每一種異種固定掉一件，打贏 GEAR105.DROP（20%）
+//    v111：帶傳說裝備的五種異種，傳說那件改成 GEAR105.DROP_LEG（5%），另外多帶一件稀世裝備（second: true，GEAR105.DROP 20%），
+//    兩件各擲各的，可以一次拿到兩件（GEAR105.FROM2）
+//    v111：兵器偏武力，龍鬚棍改成龍鬚拂塵、冥火戟改成冥火鈴（靈力）；新的效果 spell（招式的傷害提高，在 dmgK 算）
 //    劇情裡的精英戰（有 after 的）、赤鱗蜥王和百屍陣不掉；比武、頭目戰重播也不掉
 //    沒有分到裝備的異種：萬刃竹王、星袍骨王、狼煙火魁（31 件分給 34 種異種，前期的掉低階、後期的掉高階）
 //  ・這些裝備只從異種身上掉：不進鐵匠鋪、飾品攤、防具鋪、每日進貨、夜行貨郎、古玩童，頭目的掉落表也不抽（e105＋unique）
@@ -18,6 +21,7 @@
 // ============================================================
 const GEAR105 = {
   DROP: 0.2,   // 打贏帶這件裝備的異種時，掉下來的機會
+  DROP_LEG: 0.05,   // v111：傳說裝備的機會（稀世那件照 DROP，各擲各的）
   SLOT: { w: '兵器', a: '防具', t: '飾品' },
   // ---------- 兵器（數值是 999 刻度） ----------
   W: {
@@ -30,18 +34,25 @@ const GEAR105 = {
     zhunu:    { name: '機蛛絲弩', kind: '弓', tier: 3, wu: 120, agi: 40,         el: 'jin', from: 'gearspider',
       fx105: { stun: { p: 0.25, boss: 0.3, txt: '被鋼絲纏住了' } },
       note105: '普通攻擊有機會把對手纏住一回合（頭目很難纏住）', lore: '機蛛母肚子裡的機關改成的弩，射出去的箭拖著一條鋼絲。' },
-    longxu:   { name: '龍鬚棍',   kind: '棍', tier: 3, wu: 140, def: 30, hp: 5,  el: 'shui', from: 'xiacarp',
+    longxu:   { name: '龍鬚拂塵', kind: '扇', tier: 3, ling: 140, def: 30, hp: 5, el: 'shui', from: 'xiacarp',   // v111：龍鬚棍 → 靈力
       fx105: { exec: { hp: 0.3, mul: 1.4 } },
-      note105: '對生命不到三成的對手，傷害 ×1.4', lore: '龍門金鯉頭上的兩根龍鬚，硬得能當棍子用。' },
+      note105: '對生命不到三成的對手，傷害 ×1.4', lore: '龍門金鯉頭上的兩根龍鬚紮成的拂塵，一甩就帶起水氣。' },
     rongmai:  { name: '熔脈重錘', kind: '錘', tier: 4, wu: 190, def: 40, agi: -20, hp: 8, el: 'huo', from: 'oreghoul',
       fx105: { shatter: { p: 0.3, boss: 0.15 } },
       note105: '普通攻擊有機會打碎對手的防禦', lore: '礦脈屍王頭盔上的礦石熔成的錘，錘頭還是燙的。' },
-    minghuo:  { name: '冥火戟',   kind: '戟', tier: 4, wu: 180, spd: 30,         el: 'mo',  from: 'firesteed',
-      fx105: { splash: { mul: 0.6, all: false, txt: '的冥火順勢掃到旁邊' } },
-      note105: '普通攻擊會順勢掃到另一個敵人（六成傷害）', lore: '幽冥角駒的黑角接上長柄，揮起來帶著綠色的火。' },
+    minghuo:  { name: '冥火鈴',   kind: '鈴', tier: 4, ling: 190, spd: 30,       el: 'mo',  from: 'firesteed',   // v111：冥火戟 → 靈力
+      fx105: { spell: 0.15, hitQi: 0.04 },
+      note105: '招式的傷害 +15%；挨打時回一點真氣', lore: '幽冥角駒的黑角掏空做成的鈴，一搖就冒出綠色的火。' },
     jiuxiaoji:{ name: '九霄雷戟', kind: '戟', tier: 5, wu: 250, spd: 60, hp: 8,  el: 'jin', from: 'thunderroc',
       fx105: { splash: { mul: 0.6, all: true, sure: true, txt: '引下的天雷也打中了' }, stun: { p: 0.12, boss: 0.3, txt: '被天雷麻得動不了' } },
       note105: '普通攻擊引下天雷，其他敵人也會被打到（六成傷害），偶爾會把對手麻得動不了（頭目很難）', lore: '九天雷鵬的翎骨打成的戟，一揮就引下天雷。' },
+    // v111：帶傳說裝備的異種多帶一件稀世（second）
+    leiling:  { name: '雷翎符',   kind: '符', tier: 4, ling: 230, per: 40,       el: 'jin', from: 'thunderroc', second: true,
+      fx105: { spell: 0.2 },
+      note105: '招式的傷害 +20%', lore: '九天雷鵬掉下來的小翎毛，夾在符紙裡，畫出來的符都帶著雷聲。' },
+    shanhu:   { name: '赤珊瑚鈴', kind: '鈴', tier: 4, ling: 210, def: 40, hp: 6, el: 'shui', from: 'bloodcoral', second: true,
+      fx105: { drain: 0.06 },
+      note105: '自己打出的傷害，有一點會替傷得最重的隊友回復生命', lore: '血珊瑚旁邊長出來的小枝，掏空了當鈴，搖起來像潮水。' },
   },
   // ---------- 防具 ----------
   A: {
@@ -69,6 +80,9 @@ const GEAR105 = {
     qianlou:  { name: '千漏龜甲', tier: 5, def: 340, guard: 0.11, hp: 15, el: 'tu', from: 'clockturtle',
       fx105: { revive: 0.3 },
       note105: '倒下後，下一回合開始時自己站起來，回復三成生命（每場一次）', lore: '千漏玄龜背上的龜甲，甲上漏壺裡的時間會倒流一次。' },
+    kelou:    { name: '刻漏道袍', tier: 4, def: 170, ling: 70, guard: 0.08, hp: 9, el: 'tu', from: 'clockturtle', second: true,   // v111
+      fx105: { immune: ['seal'], healUp: 0.2 },
+      note105: '不會被封氣，受到的回復 +20%', lore: '用千漏玄龜脫下的舊殼磨成粉，織進布裡做的道袍，穿著心跳都慢下來。' },
   },
   // ---------- 飾品 ----------
   T: {
@@ -120,21 +134,31 @@ const GEAR105 = {
     danxia:   { name: '丹霞火珠', tier: 5, def: 50, agi: 50, qiRegen: 6, from: 'hazenewt',
       fx105: { immune: ['poison', 'weak', 'seal', 'charm'] },
       note105: '不會中毒、虛弱、封氣，被魅惑時馬上清醒過來', lore: '丹霞火蠑王斷尾重生時留下的火珠，什麼邪氣都燒得掉。' },
+    // v111：帶傳說裝備的異種多帶一件稀世（second）
+    youying:  { name: '幽影香',   tier: 4, ling: 70, agi: 40,          from: 'shadowhound', second: true,
+      fx105: { opener: 1.3 },
+      note105: '開戰第一回合搶先出手，這一回合傷害 ×1.3', lore: '影噬犬王窩裡撿到的一截黑香，點起來的煙會貼著地面走。' },
+    huorong:  { name: '火蠑護符', tier: 4, ling: 60, qi: 40,           from: 'hazenewt', second: true,
+      fx105: { immune: ['poison', 'weak'], qiCut: 0.15 },
+      note105: '不會中毒、虛弱；招式耗的真氣 -15%', lore: '丹霞火蠑褪下的皮剪成的護符，摸起來還是溫的。' },
   },
   // 圖示：借舊圖示換顏色 [舊的 id, 換的顏色]
   ICON: {
     w: {
       shuya: ['pudao', { a: '#f0d070' }], chijian: ['hanguang', { a: '#b0a0d0', b: '#5a4a8a' }], zhunu: ['ironbow', { a: '#8a96a8' }],
-      longxu: ['zhenhai', { a: '#e0a830' }], rongmai: ['xuanhammer', { a: '#c8501e' }], minghuo: ['guanhong', { a: '#3ac070' }], jiuxiaoji: ['guanhong', { a: '#ffe060' }],
+      longxu: ['jadefan', { a: '#e0a830' }], rongmai: ['xuanhammer', { a: '#c8501e' }], minghuo: ['bronzebell', { a: '#3ac070' }], jiuxiaoji: ['guanhong', { a: '#ffe060' }],
+      leiling: ['jiuxiao', { a: '#ffe060' }], shanhu: ['bronzebell', { a: '#e05050' }],
     },
     t: {
       xiewei: ['eagleeye', { a: '#9a50d0' }], sanmu: ['icesoul', { a: '#5ab08a' }], baimei: ['swallow', { a: '#e8e8f0' }], chihu: ['redcord', { a: '#f08040' }],
       daoyao: ['jadepei', { a: '#d8ecf8' }], xingsha: ['inkbead', { a: '#8a70d0' }], helin: ['phoenix', { a: '#f0f0f0' }], huozong: ['windbell', { a: '#e86a2a' }],
       canshuai: ['vanguard', { a: '#7a3a8a' }], jiaolei: ['icesoul', { a: '#2a3040' }], mingdeng: ['icesoul', { a: '#f0e060' }], zhinian: ['redcord', { a: '#b02a6a' }],
       tiexin: ['warlord', { a: '#a08a50' }], shiying: ['wolffang', { w: '#6a5a7a' }], xueshan: ['jadepei', { a: '#d02a3a' }], danxia: ['icesoul', { a: '#ff7a30' }],
+      youying: ['inkbead', { a: '#3a3040' }], huorong: ['redcord', { a: '#ff6a30' }],
     },
   },
   FROM: {},   // 異種 id → { k, id, d }（下面填）
+  FROM2: {},  // v111：帶傳說裝備的異種多帶的那件稀世（second: true）
 };
 
 const Gear105 = {
@@ -191,6 +215,7 @@ const Gear105 = {
     if (f.charge && x === b && b.boss && b.charging) k *= f.charge.mul;
     if (f.opener && b.round === 1) k *= f.opener;
     if (f.desperate && Gear105.ratio(r, id) < f.desperate.hp) k *= f.desperate.mul;
+    if (f.spell && Gear105.act && Gear105.act.id === id && Gear105.act.kind === 'skill') k *= 1 + f.spell;   // v111：招式的傷害
     return k;
   },
   markK(x) { return x && x.mk105 && x.mk105.v ? 1 + x.mk105.v : 1; },
@@ -406,16 +431,21 @@ const Gear105 = {
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!r || r.arena || !b || b.boss || !b.el86 || b.after || (b.d && b.d.arena)) return null;
     if (typeof RP66 !== 'undefined' && RP66.real) return null;
-    const s = GEAR105.FROM[b.id];
-    if (!s || !(Math.random() < GEAR105.DROP)) return null;
-    Gear105.give(s.k, s.id);
-    const g = r.gain = r.gain || {};
-    if (s.k === 'w') (g.gear = g.gear || []).push(s.id);
-    else if (s.k === 't') (g.trinkets = g.trinkets || []).push(s.id);
-    else (g.armors = g.armors || []).push(s.id);
-    b._g105 = `g105:${s.k}:${s.id}`;
-    return `${GEAR105.SLOT[s.k]}「${s.d.name}」（${Tier.name(s.d.tier)}）`;
+    // v111：傳說那件 DROP_LEG、其他 DROP；帶傳說的異種另外那件稀世照 DROP，各擲各的
+    const L = [GEAR105.FROM[b.id], GEAR105.FROM2[b.id]].filter(Boolean), out = [];
+    for (const s of L) {
+      if (!(Math.random() < Gear105.rate(s))) continue;
+      Gear105.give(s.k, s.id);
+      const g = r.gain = r.gain || {};
+      if (s.k === 'w') (g.gear = g.gear || []).push(s.id);
+      else if (s.k === 't') (g.trinkets = g.trinkets || []).push(s.id);
+      else (g.armors = g.armors || []).push(s.id);
+      (b._g105 = b._g105 || []).push(`g105:${s.k}:${s.id}`);
+      out.push(`${GEAR105.SLOT[s.k]}「${s.d.name}」（${Tier.name(s.d.tier)}）`);
+    }
+    return out.length ? out.join('、') : null;
   },
+  rate(s) { return s && s.d && s.d.tier >= 5 ? GEAR105.DROP_LEG : GEAR105.DROP; },
   give(k, id) {
     const d = Gear105.def(k, id); if (!d) return null;
     if (k === 'w') Armory.give(id);
@@ -436,7 +466,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     for (const id in src) {
       const d = Object.assign({}, src[id], { id, unique: true, e105: true });
       T[id] = d;
-      GEAR105.FROM[d.from] = { k, id, d };
+      (d.second ? GEAR105.FROM2 : GEAR105.FROM)[d.from] = { k, id, d };
       if (typeof EL56 !== 'undefined' && d.el) { if (k === 'w' && EL56.WEAPON) EL56.WEAPON[id] = d.el; if (k === 'a' && EL56.ARMOR) EL56.ARMOR[id] = d.el; }
     }
   };
@@ -664,7 +694,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
   if (typeof Bestiary !== 'undefined') {
     if (Bestiary.kill) {
       const k0 = Bestiary.kill;
-      Bestiary.kill = function (b, dk) { if (b && b._g105 && Array.isArray(dk) && !dk.includes(b._g105)) dk.push(b._g105); return k0.apply(this, arguments); };
+      Bestiary.kill = function (b, dk) { if (b && b._g105 && Array.isArray(dk)) for (const x of [].concat(b._g105)) if (!dk.includes(x)) dk.push(x); return k0.apply(this, arguments); };
     }
     if (Bestiary.dropIcon) {
       const di0 = Bestiary.dropIcon;
@@ -680,8 +710,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     Elite86.dropList = function (id) {
       const out = dl0.apply(this, arguments);
       try {
-        const s = GEAR105.FROM[id];
-        if (s && Array.isArray(out)) out.push({ k: `g105:${s.k}:${s.id}`, name: `${s.d.name}（${GEAR105.SLOT[s.k]}）`, rate: `${Math.round(GEAR105.DROP * 100)}%` });
+        for (const s of [GEAR105.FROM[id], GEAR105.FROM2[id]]) if (s && Array.isArray(out)) out.push({ k: `g105:${s.k}:${s.id}`, name: `${s.d.name}（${GEAR105.SLOT[s.k]}）`, rate: `${Math.round(Gear105.rate(s) * 100)}%` });
       } catch (e) { }
       return out;
     };

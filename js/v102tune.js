@@ -17,8 +17,8 @@ const SK102 = {
   ADD: {
     'yan|萬劍歸宗': { mul: 0.05, converge: 0.05 },
     'yan|無名一劍': { mul: 0.05 },
-    'xuan|五雷正法': { 'vs.undead': -0.1, 'vs.spirit': -0.1 },
-    'xuan|天罡雷陣': { 'vs.undead': -0.1, 'vs.spirit': -0.1 },
+    'xuan|五雷正法': { 'vs.undead': -0.1, 'vs.ghost': -0.1 },   // v112：鬼魅精怪拆開，玄塵只剋鬼魅（以前是 vs.spirit）
+    'xuan|天罡雷陣': { 'vs.undead': -0.1, 'vs.ghost': -0.1 },
     'hailao|左右開弓': { mul: 0.1 },
     'hailao|翻江倒海': { mul: 0.1 },
     'moyu|毒萃箭': { mul: 0.1 },

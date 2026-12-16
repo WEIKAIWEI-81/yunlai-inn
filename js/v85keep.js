@@ -16,6 +16,8 @@
 //      收集冊的「祕境頭目」也改成打倒過就算（以前要同一輪打完）。
 //  ・最終主線「沙漏之外」：
 //      收齊萬象之卷的隔天早上只有慶祝視窗（Final.ready 不再直接開始最終主線）
+//      v107（2026-12-16）：萬象之卷只是成就（萬象歸一），不再開最終主線。改成年底拿到主結局「客似雲來」（Saga.route().kind === 'good'）
+//        而且客棧是六級（雲來仙樓，G.innLevel >= 6）的那一輪：Keep85.finalReady()。已經在最終主線裡的存檔（有 G.final）照舊
 //      → 那一輪年底結算，結局對話的最後，一個看不清臉的人（拾光）跳出來說「救救我」，G.final.stage = 'call'
 //      → 下一輪一月初一：開場對話播完後一段短提示，任務卡上出現最終主線（營業時還不會有殘影，迴廊也還沒開）
 //      → 同一輪三月初一：那個聲音再出現（stage 'echo'），接下來照原本的鋪陳：殘影 → 海若上門 → 步千山 → 碎裂迴廊
@@ -153,6 +155,12 @@ const Keep85 = {
     const L = Final.voiceLines().map(l => l.slice());
     if (L[0] && L[0][0] === 'narr') L[0] = ['narr', '三月初一。你正要開門，那個聲音又來了，這一次聽得清清楚楚。'];
     return L;
+  },
+  // v107：最終主線的開啟條件：這一輪年底拿到「客似雲來」，而且客棧是六級
+  FINAL_INN: 6,
+  finalReady() {
+    try { return !!(typeof G !== 'undefined' && G && !G.final && (G.innLevel || 0) >= Keep85.FINAL_INN && typeof Saga !== 'undefined' && Saga.route().kind === 'good'); }
+    catch (e) { return false; }
   },
   callStage() { return !!(typeof G !== 'undefined' && G && G.final && G.final.stage === 'call' && !G.final.done && !G.final.broken); },
   // 等開場的對話、視窗都結束（回到準備畫面）再播，跟 Final.joinWhenFree 一樣
@@ -300,12 +308,12 @@ const Keep85 = {
       return go();
     };
 
-    // 年底結算：收齊萬象之卷的這一輪，結局對話的最後拾光跳出來求救；最終主線記成「等待中」帶到下一輪
+    // 年底結算：拿到客似雲來、客棧六級的這一輪（v107 以前是收齊萬象之卷），結局對話的最後拾光跳出來求救；最終主線記成「等待中」帶到下一輪
     const ge0 = Game.ending;
     Game.ending = function () {
       let add = null;
       try {
-        if (typeof G !== 'undefined' && G && !G.final && ((G.c85 && G.c85.cele != null) || (typeof Collect2 !== 'undefined' && Collect2.done()))) {
+        if (Keep85.finalReady()) {
           G.final = { stage: 'call', day: G.day, keys: {}, clues: {}, q: [] };   // 通關紀錄在 ending 裡面寫，要先放好
           add = Keep85.callLines();
         }

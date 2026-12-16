@@ -66,9 +66,8 @@ const IOS29 = {
   // ---------- 全螢幕 ----------
   const css = document.createElement('style');
   css.textContent = `
-    @supports (padding: env(safe-area-inset-top)) {
-      html.pwa29 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
-    }
+    /* v114：從主畫面開啟時，body 原本也讓出一次安全區；v42m 之後 #app 已經讓過了，兩邊加起來上面多出一整排空白。
+       安全區只留 css/v42m.css 那一份（#app、狀態列遮罩、貼邊的按鈕） */
     html.pwa29, html.pwa29 body { overscroll-behavior: none; -webkit-touch-callout: none; }
     .fs29-tip { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 9999; background: #2a1a12; color: #f4e4c0; border: 2px solid #c8a050; border-radius: 8px; padding: 10px 40px 10px 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
     .fs29-tip b { color: #ffd870; }

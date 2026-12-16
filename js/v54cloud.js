@@ -5,6 +5,13 @@
 //  ・兩邊都有新進度時，列出兩份讓玩家挑；沒選的那份留在雲端備份，可以換回來
 //  ・v101：成就不跟著整份換掉，換存檔時兩邊達成過的合在一起（Cloud54.mergeAchv）
 //  ・登入用 Firebase Auth（網頁版 SDK，用到才載入）；存檔走 Firestore REST，一個帳號一份文件 saves/{uid}
+//  ・v106（雲端存檔補強，配合 js/v106save.js）：
+//    - 存檔之後隔幾秒就上傳（why='save'，最少隔 GAP_SAVE），不再等 30 秒；沒網路（navigator.onLine）先不試，連上網（online 事件）馬上補傳
+//    - 還沒上傳的進度在 meta 記 pend（第一次沒傳上的時間），傳上去才清掉；meta 存在 inncloud54，不是 yunlai_ 開頭，不會被當成存檔同步
+//    - 上傳前把要送的內容先準備好（Cloud54.pre），權杖到期時間記在 tokExp：切到背景或關頁時直接用 keepalive 送出（Cloud54.hide），不用再等任何東西
+//    - 每次試著上傳都記下那份的雜湊（meta.tried）：上次送出去其實成功、只是沒收到回應時，下次比對認得出雲端那份是這台自己的，不會誤以為有兩份進度
+//    - Cloud54.flush()：手動存檔用，等前一次上傳結束、立刻上傳、再讀回雲端比對雜湊，回傳 'ok'／'offline'／'hold'／'fail'／'nouser'
+//    - 選進度的卡片照遊戲裡的存檔時間（info.at）寫，比較新的那份標出來
 // ============================================================
 const FB54 = {
   apiKey: 'AIzaSyAkhC0SMjcinUnswKOJPSgfDsjERUaG6wQ',
@@ -21,10 +28,13 @@ const Cloud54 = {
   DEV: 'inncloud54_dev',
   LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1', 'yunlai_inn_save_v1_bad'],
   PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
-  GAP: 30000,                     // 兩次上傳至少隔 30 秒（切到背景時例外）
+  GAP: 30000,                     // 例行檢查：兩次上傳至少隔 30 秒（切到背景時例外）
+  GAP_SAVE: 4000,                 // v106：存檔之後的上傳最少隔 4 秒
+  KEEP: 63000,                    // v106：keepalive 一次最多送 64KB，超過就只能等下次開啟補傳
   user: null, auth: null, ready: null,
   busy: false, again: false, hold: false, pend: null,
   st: 'off', err: '', lastPut: 0, timer: 0, bak: undefined, failN: 0,
+  tok: '', tokExp: 0, pre: null, sentH: '', quiet: false, onSt: [],
 
   // ---------- 本機記錄 ----------
   meta() { try { return JSON.parse(localStorage.getItem(Cloud54.META) || 'null') || {}; } catch (e) { return {}; } },
@@ -58,7 +68,7 @@ const Cloud54 = {
     const o = { has: false, name: '', cycle: 1, day: 0, play: 0, clr: 0 };
     let g = null;
     try { g = keys.yunlai_inn_save_v1 ? JSON.parse(keys.yunlai_inn_save_v1) : null; } catch (e) { g = null; }
-    if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; }
+    if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; o.at = Number.isFinite(g.savedAt) ? g.savedAt : 0; }
     try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { }
     try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { }
     return o;
@@ -101,14 +111,30 @@ const Cloud54 = {
   url(path) { return `https://firestore.googleapis.com/v1/projects/${FB54.projectId}/databases/(default)/documents/${path}`; },
   mainPath() { return 'saves/' + Cloud54.user.uid; },
   bakPath() { return 'saves/' + Cloud54.user.uid + '/bak/last'; },
+  // v106：記下權杖和它的到期時間（關頁時要直接拿來用，不能再等）
+  noteTok(tok) {
+    Cloud54.tok = tok || '';
+    let exp = 0;
+    try { const p = JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); exp = (p.exp || 0) * 1000; } catch (e) { exp = Date.now() + 30 * 60000; }
+    Cloud54.tokExp = exp;
+    return tok;
+  },
+  // 權杖快到期就先換新的（例行檢查時呼叫）
+  freshTok() {
+    const u = Cloud54.user;
+    if (!u || !u.getIdToken) return;
+    const left = Cloud54.tokExp - Date.now();
+    if (Cloud54.tok && left > 10 * 60000) return;
+    Promise.resolve(u.getIdToken(!!Cloud54.tok && left < 10 * 60000)).then(t => Cloud54.noteTok(t), () => { });
+  },
   async req(method, path, body, q, keep) {
-    let tok = await Cloud54.user.getIdToken();
+    let tok = Cloud54.noteTok(await Cloud54.user.getIdToken());
     const go = () => fetch(Cloud54.url(path) + (q || ''), {
       method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}),
       body: body || undefined, keepalive: !!(keep && body && body.length < 60000),
     });
     let r = await go();
-    if (r.status === 401) { tok = await Cloud54.user.getIdToken(true); r = await go(); }
+    if (r.status === 401) { tok = Cloud54.noteTok(await Cloud54.user.getIdToken(true)); r = await go(); }
     return r;
   },
   async get(path) {
@@ -121,9 +147,11 @@ const Cloud54 = {
     return o;
   },
   // pre：'new' = 只能新建；updateTime 字串 = 雲端要還是那一版才寫入；不給 = 直接覆蓋
+  preQ(pre) { return pre === 'new' ? '?currentDocument.exists=false' : pre ? '?currentDocument.updateTime=' + encodeURIComponent(pre) : ''; },
+  // v106：fields 也可以直接給準備好的 JSON 字串（Cloud54.bodyOf 的結果）
   async put(path, fields, pre, keep) {
-    const q = pre === 'new' ? '?currentDocument.exists=false' : pre ? '?currentDocument.updateTime=' + encodeURIComponent(pre) : '';
-    const body = JSON.stringify({ fields });
+    const q = Cloud54.preQ(pre);
+    const body = typeof fields === 'string' ? fields : JSON.stringify({ fields });
     const r = await Cloud54.req('PATCH', path, body, q, keep);
     if (r.status === 409 || r.status === 412 || r.status === 400) {
       let e = null; try { e = await r.json(); } catch (x) { }
@@ -142,6 +170,27 @@ const Cloud54 = {
     const out = {}; for (const [k, x] of Object.entries(f)) out[k] = Cloud54.enc(x);
     return out;
   },
+  // v106：主存檔要送的內容，照雜湊留一份（關頁時直接拿來送）
+  async bodyOf(local) {
+    const p = Cloud54.pre;
+    if (p && p.h === local.h && p.uid === (Cloud54.user && Cloud54.user.uid)) return p.body;
+    const body = JSON.stringify({ fields: await Cloud54.fieldsOf(local) });
+    Cloud54.pre = { h: local.h, body, uid: Cloud54.user && Cloud54.user.uid };
+    return body;
+  },
+  // v106：記下試著上傳過的雜湊（最多 6 份），之後認得出雲端那份是這台送的
+  tried(h) {
+    const m = Cloud54.meta(), t = (m.tried || []).filter(x => x !== h);
+    t.push(h); while (t.length > 6) t.shift();
+    Cloud54.setMeta({ tried: t });
+  },
+  mine(remote) {
+    const m = Cloud54.meta();
+    return !!(remote && remote.dev === Cloud54.dev() && m.uid === (Cloud54.user && Cloud54.user.uid) && (m.tried || []).includes(remote.h));
+  },
+  online() { return !(typeof navigator !== 'undefined' && navigator.onLine === false); },
+  // 這台有沒有還沒傳上雲端的進度（只看記號，不重算雜湊）
+  pending() { const m = Cloud54.meta(); return !!(Cloud54.user && m.pend); },
   async payload(doc) {
     const json = doc.z ? await Cloud54.unzip(Cloud54.unb64(doc.z.__b64)) : doc.j;
     const o = JSON.parse(json || '{}');
@@ -173,9 +222,10 @@ const Cloud54 = {
     Cloud54.user = u || null;
     if (u) {
       Cloud54.setMeta({ on: true, email: u.email || '' });
+      try { Promise.resolve(u.getIdToken()).then(t => Cloud54.noteTok(t), () => { }); } catch (e) { }
       if (!had) { Cloud54.hold = false; Cloud54.bak = undefined; Cloud54.sync('login'); }
     } else {
-      Cloud54.st = 'off';
+      Cloud54.st = 'off'; Cloud54.tok = ''; Cloud54.tokExp = 0; Cloud54.pre = null;
       if (Cloud54.meta().on) Cloud54.setMeta({ on: false });   // 登入過期或在別處登出了：下次開遊戲不必再載入登入元件
     }
     Cloud54.refresh();
@@ -196,36 +246,56 @@ const Cloud54 = {
     clearTimeout(Cloud54.pend);
     if (Cloud54.idle()) fn(); else Cloud54.pend = setTimeout(() => Cloud54.whenIdle(fn), 2000);
   },
-  poke(ms) { clearTimeout(Cloud54.timer); Cloud54.timer = setTimeout(() => Cloud54.check(), ms == null ? 4000 : ms); },
+  // why：'save' = 剛存檔（v106：預設），'tick' = 每 30 秒的例行檢查
+  poke(ms, why) { const w = why || 'save'; clearTimeout(Cloud54.timer); Cloud54.timer = setTimeout(() => Cloud54.check(w), ms == null ? 1500 : ms); },
   // 進度有變就上傳（先不讀雲端，直接帶「雲端還是上次那一版」的條件寫入；不是的話再整個比對）
+  // v106：回傳 'same'（雲端已經是這份）、'ok'、'offline'、'wait'（排隊中）、'hold'、'fail'、'sync'（改走整個比對）
   async check(why) {
-    if (!Cloud54.user || Cloud54.hold || Cloud54.busy) return;
+    if (!Cloud54.user) return 'nouser';
+    if (Cloud54.hold) return 'hold';
+    if (Cloud54.busy) { Cloud54.again = true; return 'wait'; }
     const m = Cloud54.meta(), local = Cloud54.collect(), uid = Cloud54.user.uid;
-    if (m.uid === uid && m.h === local.h) return;
-    if (m.h !== local.h && m.uid === uid) Cloud54.setMeta({ lt: Date.now() });
-    if (local.empty || m.uid !== uid || !m.synced) return Cloud54.sync(why);
-    const wait = Cloud54.GAP - (Date.now() - Cloud54.lastPut);
-    if (why !== 'hide' && wait > 0) return Cloud54.poke(wait + 200);
+    if (m.uid === uid && m.h === local.h) { if (m.pend) { Cloud54.setMeta({ pend: 0 }); Cloud54.refresh(); } return 'same'; }
+    if (m.uid === uid) Cloud54.setMeta({ lt: Date.now(), pend: m.pend || Date.now() });
+    if (!Cloud54.online()) {
+      // 沒網路：先把要送的內容準備好，等連上網（online 事件）再送
+      Cloud54.st = 'net'; Cloud54.refresh();
+      if (!local.empty && m.uid === uid && m.synced) Cloud54.bodyOf(local).catch(() => { });
+      return 'offline';
+    }
+    if (local.empty || m.uid !== uid || !m.synced) { await Cloud54.sync(why); return 'sync'; }
+    const gap = why === 'force' || why === 'hide' || why === 'online' ? 0 : why === 'save' ? Cloud54.GAP_SAVE : Cloud54.GAP;
+    const wait = gap - (Date.now() - Cloud54.lastPut);
+    if (wait > 0) { Cloud54.bodyOf(local).catch(() => { }); Cloud54.poke(wait + 200, why); return 'wait'; }   // 先準備好，等的時候關頁也送得出去
     Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
     try {
-      const upd = await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), m.upd || 'new', why === 'hide');
+      const body = await Cloud54.bodyOf(local);
+      Cloud54.tried(local.h);
+      const upd = await Cloud54.put(Cloud54.mainPath(), body, m.upd || 'new', why === 'hide');
       Cloud54.done(upd, local.h);
     } catch (e) {
       Cloud54.busy = false;
-      if (e.conflict) return Cloud54.sync('conflict');
-      return Cloud54.fail(e);
+      if (e.conflict) { await Cloud54.sync('conflict'); return 'sync'; }
+      Cloud54.fail(e);
+      return 'fail';
     }
     Cloud54.busy = false;
+    if (Cloud54.again) { Cloud54.again = false; Cloud54.poke(1000); }
+    return 'ok';
   },
   done(upd, h) {
-    Cloud54.setMeta({ uid: Cloud54.user.uid, upd: upd || null, h, synced: true, at: Date.now() });
+    const o = { uid: Cloud54.user.uid, upd: upd || null, h, synced: true, at: Date.now() };
+    // v106：傳上去的就是這台現在的進度，才把「待上傳」清掉
+    try { if (Cloud54.collect().h === h) o.pend = 0; } catch (e) { }
+    Cloud54.setMeta(o);
     Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0; Cloud54.waitTo = 0;
     Cloud54.refresh();
   },
   // 連不上時越等越久再試：1、2、4、8 分鐘……最多 10 分鐘（每 30 秒的例行檢查也會等到這個時間）
+  // v106：存檔、連上網、回到前景時不等這個時間，馬上再試
   fail(e) {
     Cloud54.st = 'err'; Cloud54.err = String((e && e.message) || e || '');
-    if (Cloud54.failN++ === 0 && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上，稍後會自動再試', 'bad');
+    if (Cloud54.failN++ === 0 && !Cloud54.quiet && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上，進度已存在這台裝置，連上後會自動補傳', 'bad');
     Cloud54.refresh();
     const wait = Math.min(600000, 60000 * Math.pow(2, Cloud54.failN - 1));
     Cloud54.waitTo = Date.now() + wait;
@@ -234,6 +304,7 @@ const Cloud54 = {
   async sync(why) {
     if (!Cloud54.user) return;
     if (Cloud54.busy) { Cloud54.again = true; return; }
+    if (!Cloud54.online()) { Cloud54.st = 'net'; Cloud54.refresh(); return; }   // v106：連上網（online 事件）再來
     Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
     try {
       const uid = Cloud54.user.uid;
@@ -244,8 +315,10 @@ const Cloud54 = {
         else Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), 'new'), local.h);
       } else if (remote.h === local.h) {
         Cloud54.done(remote.upd, local.h);
-      } else if (!local.empty && same && m.upd === remote.upd) {
-        Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), remote.upd), local.h);
+      } else if (!local.empty && same && (m.upd === remote.upd || Cloud54.mine(remote))) {
+        // 雲端還是上次同步的那份，或是這台後來送上去、只是沒收到回應的那份：這台比較新，直接傳上去
+        Cloud54.tried(local.h);
+        Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.bodyOf(local), remote.upd), local.h);
       } else if (local.empty || (same && m.h === local.h)) {
         // 這台沒有新進度，雲端比較新
         if (Cloud54.atTitle()) await Cloud54.pull(remote, '已載入雲端的存檔');
@@ -285,7 +358,8 @@ const Cloud54 = {
       return false;
     }
     // 換好了才記「已同步」：換到一半失敗的話，不能讓它以為雲端和這台一樣
-    Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now() }, metaOver || {}));
+    Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now(), pend: 0 }, metaOver || {}));
+    Cloud54.pre = null;
     try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
     const si = Storage.prototype.setItem;
@@ -297,12 +371,18 @@ const Cloud54 = {
   ask(remote, local, prefer) {
     Cloud54.hold = true; Cloud54.st = 'hold'; Cloud54.refresh();
     Cloud54.whenIdle(() => {
-      const li = Cloud54.infoOf(local.keys), m = Cloud54.meta();
-      const head = prefer === 'cloud'
-        ? '<h3>雲端有比較新的進度</h3><p>這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。</p>'
+      const li = Cloud54.infoOf(local.keys), m = Cloud54.meta(), ri = remote.info || {};
+      // v106：照遊戲裡最後存檔的時間比，比較新的那份標出來、當成預設
+      const lt = li.at || m.lt || 0, rt = ri.at || remote.t || 0;
+      const head0 = prefer;
+      if (prefer === '' && lt && rt && rt > lt) prefer = 'cloud';
+      const newer = lt && rt && lt !== rt ? (lt > rt ? 'local' : 'cloud') : '';
+      const head = head0 === 'cloud'
+        ?'<h3>雲端有比較新的進度</h3><p>這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。</p>'
         : '<h3>有兩份不同的進度</h3><p>這台裝置和雲端各有一份進度，請選要用哪一份。</p>';
+      const tag = (w) => newer === w ? '（比較新）' : '';
       UI.modal(`<div class="cl54">${head}
-        <div class="cl54-pick">${Cloud54.card(li, '這台裝置', m.lt, prefer === '')}${Cloud54.card(remote.info || {}, '雲端', remote.t, prefer === 'cloud')}</div>
+        <div class="cl54-pick">${Cloud54.card(li, '這台裝置' + tag('local'), lt, prefer === '')}${Cloud54.card(ri, '雲端' + tag('cloud'), rt, prefer === 'cloud')}</div>
         <p class="hint">沒選的那份會留在雲端當備份，之後可以在「設定」裡換回來。</p></div>`,
         [{ text: '先不要', fn: () => { Cloud54.st = 'hold'; Cloud54.refresh(); } }]
           .concat(local.empty ? [] : [{ text: '用這台裝置的', cls: prefer === 'cloud' ? '' : 'primary', fn: () => Cloud54.keepLocal(remote) }])
@@ -363,8 +443,10 @@ const Cloud54 = {
     const m = Cloud54.meta();
     if (Cloud54.st === 'sync') return '同步中……';
     if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選，按「立即同步」再選一次';
-    if (Cloud54.st === 'err') return '暫時連不上，稍後會再試';
-    return m.at ? `已同步（${Cloud54.ago(m.at)}）` : '已登入';
+    if (Cloud54.st === 'err') return '暫時連不上，進度先存在這台裝置，稍後會再試';
+    if (Cloud54.st === 'net') return '沒有網路，進度先存在這台裝置，連上網後會自動上傳';
+    if (m.pend) return '有進度還沒傳上雲端，稍後會自動上傳';
+    return m.at ?`已同步（${Cloud54.ago(m.at)}）` : '已登入';
   },
   hasPw() { return !!(Cloud54.user && Cloud54.user.providerData.some(p => p.providerId === 'password')); },
   standalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); },
@@ -398,6 +480,7 @@ const Cloud54 = {
     const b = document.querySelector('#modal .cl54:not(.cl54-x)');
     if (b && !b.querySelector('.cl54-pick')) b.outerHTML = Cloud54.html();
     Cloud54.titleLine();
+    for (const f of Cloud54.onSt) { try { f(Cloud54.st); } catch (e) { } }   // v106：狀態小標（v106save.js）
   },
   open() {
     Cloud54.load().catch(() => Cloud54.refresh());
@@ -520,6 +603,64 @@ const Cloud54 = {
     Cloud54.hold = false;
     Cloud54.sync('manual');
   },
+
+  // ---------- v106：切到背景、關頁 ----------
+  // 背景裡的程式隨時會被停住，所以不能先等權杖或壓縮：用事先準備好的內容和權杖，當場用 keepalive 送出
+  // 準備不好（內容太大、權杖快到期、還沒跟雲端比對過）就照舊試一次，送不出去的話，下次開遊戲會自動補傳
+  hide() {
+    if (!Cloud54.user || Cloud54.hold) return 'skip';
+    let local; try { local = Cloud54.collect(); } catch (e) { return 'skip'; }
+    const m = Cloud54.meta(), uid = Cloud54.user.uid;
+    if (m.uid === uid && m.h === local.h) return 'same';
+    if (m.uid === uid) Cloud54.setMeta({ lt: Date.now(), pend: m.pend || Date.now() });
+    if (!Cloud54.online()) return 'offline';
+    const p = Cloud54.pre;
+    if (!local.empty && m.uid === uid && m.synced && p && p.uid === uid && p.h === local.h && p.body.length < Cloud54.KEEP
+      && Cloud54.tok && Cloud54.tokExp - Date.now() > 120000 && typeof fetch === 'function') {
+      if (Cloud54.sentH === local.h) return 'sent';
+      Cloud54.sentH = local.h;
+      Cloud54.tried(local.h);
+      try {
+        fetch(Cloud54.url(Cloud54.mainPath()) + Cloud54.preQ(m.upd || 'new'), {
+          method: 'PATCH', keepalive: true, body: p.body,
+          headers: { Authorization: 'Bearer ' + Cloud54.tok, 'Content-Type': 'application/json' },
+        }).then(r => r.ok ? r.json().then(d => { if (Cloud54.user && Cloud54.user.uid === uid) Cloud54.done(d.updateTime, local.h); }) : null).catch(() => { });
+        return 'beacon';
+      } catch (e) { }
+    }
+    Cloud54.check('hide');
+    return 'try';
+  },
+
+  // ---------- v106：手動存檔用：馬上上傳，再讀回雲端確認 ----------
+  // step(k)：'wait' 等前一次上傳、'up' 上傳中、'verify' 確認中
+  async flush(step) {
+    const say = (k) => { try { if (step) step(k); } catch (e) { } };
+    const nap = (ms) => new Promise(r => setTimeout(r, ms));
+    if (!Cloud54.user) return 'nouser';
+    if (!Cloud54.online()) { Cloud54.check('save'); return 'offline'; }
+    if (Cloud54.hold) return 'hold';
+    say('wait');
+    for (let i = 0; i < 150 && Cloud54.busy; i++) await nap(200);
+    Cloud54.failN = 0; Cloud54.waitTo = 0; Cloud54.quiet = true;
+    try {
+      say('up');
+      await Cloud54.check('force');
+      for (let i = 0; i < 150 && Cloud54.busy; i++) await nap(200);
+      if (Cloud54.hold) return 'hold';
+      if (!Cloud54.user) return 'nouser';
+      const uid = Cloud54.user.uid, local = Cloud54.collect(), m = Cloud54.meta();
+      if (!(m.uid === uid && m.synced && m.h === local.h)) return Cloud54.online() ? 'fail' : 'offline';
+      say('verify');
+      const doc = await Cloud54.get(Cloud54.mainPath());
+      // 讀回來的不是剛送的那份：當成還沒同步，下次會重新比對
+      if (!doc || doc.h !== local.h) { Cloud54.setMeta({ pend: m.pend || Date.now(), h: null }); Cloud54.poke(1000); return 'fail'; }
+      return 'ok';
+    } catch (e) {
+      if (Cloud54.st !== 'err') Cloud54.fail(e);
+      return Cloud54.online() ? 'fail' : 'offline';
+    } finally { Cloud54.quiet = false; }
+  },
   restoreBak() {
     const b = Cloud54.bak; if (!b || !Cloud54.user) return;
     UI.confirm(`要換回備份的進度（${Cloud54.bakText(b)}）嗎？<br>目前的進度會改存成備份。`, async () => {
@@ -564,7 +705,7 @@ const Cloud54 = {
   // 存檔後提醒檢查
   if (typeof State !== 'undefined' && State.save) {
     const s0 = State.save;
-    State.save = function () { const r = s0.apply(this, arguments); Cloud54.poke(); return r; };
+    State.save = function () { const r = s0.apply(this, arguments); Cloud54.poke(1500, 'save'); return r; };
   }
 
   UI.onAct(['cl54open', 'cl54google', 'cl54mail', 'cl54sync', 'cl54out', 'cl54pw', 'cl54bak'], function (a, ds, _el, next) {
@@ -580,13 +721,17 @@ const Cloud54 = {
     return next();
   }, 'v54cloud.js');
 
-  setInterval(() => { if (Date.now() >= (Cloud54.waitTo || 0)) Cloud54.poke(0); }, 30000);
+  setInterval(() => { Cloud54.freshTok(); if (Date.now() >= (Cloud54.waitTo || 0)) Cloud54.poke(0, 'tick'); }, 30000);
+  // v106：切到背景、關頁時用 Cloud54.hide()（事先準備好的內容當場送出）；v106save.js 會在這之前先存一次本機
   document.addEventListener('visibilitychange', () => {
     if (!Cloud54.user) return;
-    if (document.visibilityState === 'hidden') Cloud54.check('hide');
-    else if (!Cloud54.hold) Cloud54.sync('back');
+    if (document.visibilityState === 'hidden') Cloud54.hide();
+    else if (!Cloud54.hold) { Cloud54.failN = 0; Cloud54.waitTo = 0; Cloud54.sync('back'); }
   });
-  window.addEventListener('pagehide', () => { if (Cloud54.user) Cloud54.check('hide'); });
+  window.addEventListener('pagehide', () => { if (Cloud54.user) Cloud54.hide(); });
+  // v106：網路恢復就把這台還沒傳上去的進度補傳
+  window.addEventListener('online', () => { if (!Cloud54.user) return; Cloud54.failN = 0; Cloud54.waitTo = 0; if (Cloud54.st === 'net') Cloud54.st = 'ok'; Cloud54.poke(800, 'online'); });
+  window.addEventListener('offline', () => { if (Cloud54.user) { Cloud54.st = 'net'; Cloud54.refresh(); } });
 
   const boot = () => {
     let msg = null; try { msg = sessionStorage.getItem('cl54msg'); sessionStorage.removeItem('cl54msg'); } catch (e) { }

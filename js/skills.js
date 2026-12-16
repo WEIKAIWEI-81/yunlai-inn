@@ -42,7 +42,7 @@ const CHAR_SKILLS = {
   ] },
   mo: { school: 'biz', skills: [
     { name: '能言善道', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 6 } }, bizExp: { all: 0.15 }, desc: '站櫃檯時口才 +6；教大家識字算帳，全店經營經驗 +15%' },
-    { name: '符墨', kind: 'active', type: 'mag', mul: 1.6, vs: { undead: 1.5, spirit: 1.5 }, cost: 6, vfx: 'talisman', rk: 'aff', req: SKQ.aff('mo', 50), reqText: '白墨好感 50（拿詩稿畫成了符）', desc: '術法 ×1.6，對殭屍鬼魂再 ×1.5' },
+    { name: '符墨', kind: 'active', type: 'mag', mul: 1.6, vs: { undead: 1.5, ghost: 1.5 }, cost: 6, vfx: 'talisman', rk: 'aff', req: SKQ.aff('mo', 50), reqText: '白墨好感 50（拿詩稿畫成了符）', desc: '術法 ×1.6，對殭屍、鬼魅再 ×1.5' },
     { name: '文曲星照', kind: 'passive', rk: 'story', req: () => !!(Story.f('moExamDone') || Story.f('moExam') === 'stay'), reqText: '支線「白墨的功名」有了結果', biz: { job: 'desk', attr: { charm: 6 } }, bizExp: { all: 0.08 }, desc: '站櫃檯時口才再 +6；全店經營經驗再 +8%' },
   ] },
   miao: { school: 'biz', skills: [
@@ -66,9 +66,9 @@ const CHAR_SKILLS = {
     { name: '隕鐵開天錘', kind: 'active', type: 'atk', mul: 1.9, broken: true, cost: 8, vfx: 'meteor', rk: 'event', req: () => G.tools.includes('forgehammer'), reqText: '取得姜家祖傳鍛鎚', desc: '攻擊 ×1.9，擊碎敵人的防禦' },
   ] },
   xuan: { school: 'fight', skills: [
-    { name: '五雷正法', kind: 'active', lv: 1, type: 'mag', mul: 1.8, vs: { undead: 1.6, spirit: 1.3 }, cost: 7, vfx: 'thunder', desc: '術法 ×1.8，對殭屍再 ×1.6、對鬼魅再 ×1.3' },
-    { name: '鎮邪', kind: 'passive', rk: 'explore', req: SKQ.flag('generalLetter'), reqText: '在荒山古墓深處找到將軍家書', fx: { ward: { undead: 0.8, spirit: 0.8 } }, desc: '受到殭屍、鬼魅的傷害 -20%' },
-    { name: '天罡雷陣', kind: 'active', type: 'mag', mul: 1.1, vs: { undead: 1.5, spirit: 1.25 }, aoe: true, cost: 9, vfx: 'thunderstorm', rk: 'aff', req: SKQ.aff('xuan', 70), reqText: '玄塵好感 70', desc: '術法 ×1.1，雷落所有敵人；對殭屍再 ×1.5、對鬼魅再 ×1.25' },
+    { name: '五雷正法', kind: 'active', lv: 1, type: 'mag', mul: 1.8, vs: { undead: 1.6, ghost: 1.3 }, cost: 7, vfx: 'thunder', desc: '術法 ×1.8，對殭屍再 ×1.6、對鬼魅再 ×1.3' },
+    { name: '鎮邪', kind: 'passive', rk: 'explore', req: SKQ.flag('generalLetter'), reqText: '在荒山古墓深處找到將軍家書', fx: { ward: { undead: 0.8, ghost: 0.8 } }, desc: '受到殭屍、鬼魅的傷害 -20%' },
+    { name: '天罡雷陣', kind: 'active', type: 'mag', mul: 1.1, vs: { undead: 1.5, ghost: 1.25 }, aoe: true, cost: 9, vfx: 'thunderstorm', rk: 'aff', req: SKQ.aff('xuan', 70), reqText: '玄塵好感 70', desc: '術法 ×1.1，雷落所有敵人；對殭屍再 ×1.5、對鬼魅再 ×1.25' },
   ] },
   jinling: { school: 'biz', skills: [
     { name: '天才廚藝', kind: 'passive', lv: 1, biz: { job: 'cook', attr: { cook: 8 } }, desc: '掌勺時廚藝 +8' },
@@ -102,7 +102,7 @@ const PLAYER_SKILLS = {
   qinglan: { ...QING_GIFT_SKILL, req: () => !!(G.dungeon.flags.qingSkill || (G.companions.qing && G.companions.qing.bonds >= 3)), reqText: '蘇嵐傳授（離開時留下劍訣，或留下且羈絆達 3）' },
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
   hammer:  { name: '開山錘', kind: 'active', lv: 27, type: 'atk', mul: 1.5, broken: true, cost: 6, vfx: 'hammer', req: () => !!(G.companions.tie && G.companions.tie.bonds >= 1), reqText: '姜鐵兒羈絆 1（她幫你打一把錘子）', desc: '攻擊 ×1.5，擊碎敵人的防禦' },
-  thunder: { name: '掌心雷', kind: 'active', lv: 47, type: 'mag', mul: 2, vs: { undead: 1.5, spirit: 1.5 }, cost: 7, vfx: 'thunder', desc: '術法 ×2，對殭屍鬼魂再 ×1.5' },
+  thunder: { name: '掌心雷', kind: 'active', lv: 47, type: 'mag', mul: 2, vs: { undead: 1.5, ghost: 1.5 }, cost: 7, vfx: 'thunder', desc: '術法 ×2，對殭屍、鬼魅再 ×1.5' },
   yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜劍無歸為師（一周目的師徒結局；二周目會繼承）', desc: '劍無歸親傳的入門劍訣：攻擊 ×1.5 打中所有敵人；必中、不會被反震（鏡壁擋得住）' },
   wokfire: { name: '大火爆炒', kind: 'active', lv: 68, type: 'mag', mul: 2.6, cost: 9, vfx: 'wokfire', desc: '熱油四濺的大火，術法 ×2.6' },
   biz:     { name: '生意經', kind: 'passive', lv: 1, bizExp: { self: 0.5, all: 0.1 }, desc: '自己的經營經驗 +50%、全店 +10%' },

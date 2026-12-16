@@ -1,0 +1,86 @@
+/* v110：奇袋商的抽獎動畫（js/v110bag.js）、戰鬥中點選妖物（js/v110pick.js） */
+
+/* ---------- 奇袋動畫 ---------- */
+#qd110 { position: fixed; inset: 0; z-index: 420; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(60, 30, 8, .6), rgba(8, 4, 2, .9)); cursor: pointer; overflow: hidden;
+  touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; animation: qdBack .25s ease-out; --gc: #f4f0e6; }
+@keyframes qdBack { from { opacity: 0; } to { opacity: 1; } }
+#qd110 .qd-stage { position: relative; width: 240px; height: 240px; }
+#qd110 .qd-bag { position: absolute; left: 50%; bottom: 10px; width: 144px; height: 144px; margin-left: -72px; transform-origin: 50% 92%;
+  animation: qdDrop .45s cubic-bezier(.3, 1.6, .5, 1) both; z-index: 3; }
+#qd110 .qd-bagc { width: 144px; height: 144px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+@keyframes qdDrop { from { transform: translateY(-160px); opacity: 0; } to { transform: none; opacity: 1; } }
+#qd110.s-shake .qd-bag { animation: qdDrop .45s cubic-bezier(.3, 1.6, .5, 1) both, qdShake .5s .45s ease-in-out infinite; }
+@keyframes qdShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-7deg); } 45% { transform: rotate(6deg) translateY(-3px); } 70% { transform: rotate(-4deg); } 85% { transform: rotate(2deg); } }
+#qd110.s-open .qd-bag { animation: qdSquash .5s ease-out both; }
+@keyframes qdSquash { 0% { transform: scale(1.08, .9); } 50% { transform: scale(.96, 1.05); } 100% { transform: none; } }
+
+/* 光：袋口往上的光柱、背後的光暈和轉動的光芒（顏色看品級：--gc） */
+#qd110 .qd-glow, #qd110 .qd-rays, #qd110 .qd-beam { position: absolute; pointer-events: none; opacity: 0; }
+#qd110 .qd-glow { left: 50%; top: 50%; width: 260px; height: 260px; margin: -150px 0 0 -130px; border-radius: 50%;
+  background: radial-gradient(circle, var(--gc) 0%, color-mix(in srgb, var(--gc) 45%, transparent) 30%, transparent 68%); z-index: 1; }
+#qd110 .qd-rays { left: 50%; top: 50%; width: 420px; height: 420px; margin: -230px 0 0 -210px; border-radius: 50%; z-index: 0;
+  background: repeating-conic-gradient(from 0deg, var(--gc) 0 8deg, transparent 8deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 66%); mask: radial-gradient(circle, #000 18%, transparent 66%); animation: qdSpin 9s linear infinite; }
+@keyframes qdSpin { to { transform: rotate(360deg); } }
+#qd110 .qd-beam { left: 50%; bottom: 112px; width: 70px; height: 170px; margin-left: -35px; z-index: 2; transform-origin: 50% 100%;
+  background: linear-gradient(to top, var(--gc), color-mix(in srgb, var(--gc) 30%, transparent) 60%, transparent); filter: blur(3px); }
+#qd110.s-glow .qd-glow { animation: qdGlow .6s ease-out forwards, qdPulse 1.6s .6s ease-in-out infinite alternate; }
+#qd110.s-glow .qd-beam { animation: qdBeam .5s ease-out forwards; }
+#qd110.s-glow .qd-rays { opacity: .55; transition: opacity .6s; }
+#qd110.t1.s-glow .qd-rays { opacity: .22; }
+#qd110.t2.s-glow .qd-rays { opacity: .35; }
+#qd110.t5.s-glow .qd-rays { opacity: .8; animation-duration: 5s; }
+@keyframes qdGlow { from { opacity: 0; transform: scale(.3); } to { opacity: .9; transform: none; } }
+@keyframes qdPulse { from { opacity: .75; } to { opacity: 1; } }
+@keyframes qdBeam { from { opacity: 0; transform: scaleY(.1); } to { opacity: .85; transform: none; } }
+
+/* 道具：從袋口跳出來 */
+#qd110 .qd-item { position: absolute; left: 50%; top: 18px; width: 96px; height: 96px; margin-left: -48px; z-index: 4; opacity: 0;
+  display: flex; align-items: center; justify-content: center; }
+#qd110 .qd-ic { width: 96px; height: 96px; image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 0 4px var(--gc)) drop-shadow(0 0 12px var(--gc)); }
+#qd110.s-item .qd-item { animation: qdPop .6s cubic-bezier(.25, 1.7, .45, 1) forwards, qdFloat 2.2s .6s ease-in-out infinite alternate; }
+@keyframes qdPop { 0% { opacity: 0; transform: translateY(110px) scale(.2); } 60% { opacity: 1; transform: translateY(-8px) scale(1.15); } 100% { opacity: 1; transform: none; } }
+@keyframes qdFloat { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+#qd110.fast .qd-bag, #qd110.fast .qd-glow, #qd110.fast .qd-beam { animation-duration: .01s; }
+#qd110.fast .qd-item { animation: qdPop .3s ease-out forwards, qdFloat 2.2s .3s ease-in-out infinite alternate; }
+
+/* 傳說：幾顆亮點往上飄 */
+#qd110 .qd-spark { position: absolute; inset: 0; pointer-events: none; z-index: 5; opacity: 0; }
+#qd110.t5.s-item .qd-spark, #qd110.t4.s-item .qd-spark { opacity: 1;
+  background:
+    radial-gradient(circle, #fff 0 2px, transparent 3px) 30% 70% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--gc) 0 2px, transparent 3px) 70% 60% / 8px 8px no-repeat,
+    radial-gradient(circle, #fff 0 1.5px, transparent 2.5px) 20% 40% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--gc) 0 2px, transparent 3px) 80% 30% / 8px 8px no-repeat,
+    radial-gradient(circle, #fff 0 1.5px, transparent 2.5px) 55% 20% / 6px 6px no-repeat;
+  animation: qdRise 1.8s ease-out infinite; }
+@keyframes qdRise { from { transform: translateY(30px); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
+
+/* 名字 */
+#qd110 .qd-cap { display: flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s;
+  padding: 6px 14px; background: rgba(20, 12, 6, .82); border: 2px solid var(--gc); color: #f6ecd2; font-size: 18px; }
+#qd110 .qd-cap b { color: var(--gc); text-shadow: 0 0 6px color-mix(in srgb, var(--gc) 60%, transparent); }
+#qd110 .qd-cap small { color: #c8b8a0; font-size: 12px; }
+#qd110.s-item .qd-cap { opacity: 1; transform: none; transition-delay: .35s; }
+#qd110.fast .qd-cap { transition-delay: 0s; }
+#qd110 .qd-tip { color: #c8b8a0; font-size: 12px; opacity: .8; }
+#qd110.s-done .qd-tip { animation: qdBlink 1.2s ease-in-out infinite alternate; }
+@keyframes qdBlink { from { opacity: .35; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  #qd110 .qd-rays, #qd110.s-shake .qd-bag, #qd110 .qd-spark { animation: none !important; }
+}
+@media (max-width: 480px) {
+  #qd110 .qd-stage { transform: scale(.85); }
+  #qd110 .qd-cap { font-size: 16px; }
+}
+
+/* ---------- 戰鬥中點選妖物 ---------- */
+.ex-enemy .ex-add.pk110 { cursor: pointer; border-radius: 2px; padding: 0 2px; margin: 0 -2px; }
+.ex-enemy .ex-add.pk110:hover { background: rgba(255, 232, 144, .1); }
+.ex-enemy .ex-add.pk110-lead { box-shadow: inset 0 0 0 1px rgba(240, 200, 96, .45); }
+.ex-enemy.pk110-v { box-shadow: 0 0 0 2px rgba(255, 242, 176, .55); }
+.ex-enemy .pk110-note { display: inline-block; margin-right: 6px; padding: 0 4px; font-size: 10px; line-height: 15px; vertical-align: 2px;
+  color: #1c1420; background: #fff2b0; border: 1px solid #1c1420; }
+#scene { -webkit-tap-highlight-color: transparent; }

@@ -1,0 +1,42 @@
+/* ============================================================
+   v114：到最下面的按鈕（js/v114ui.js）、手札分享（js/v114share.js）
+   ============================================================ */
+
+/* ---------- 手機：到最下面（跟 v44b 的回到最上面同一組樣式，疊在它下面） ---------- */
+#bot114 { position: fixed; right: max(6px, var(--sa-r, 0px)); bottom: calc(6px + var(--sa-b, 0px)); z-index: 24; width: 34px; height: 34px; padding: 0;
+  border: 2px solid #c9a24a; border-radius: 6px; background: rgba(42, 26, 20, 0.7); opacity: 0.62; display: none; -webkit-tap-highlight-color: transparent; }
+#bot114.show { display: block; }
+#bot114.up { bottom: calc(54px + var(--sa-b, 0px)); }
+#bot114:active { opacity: 1; }
+#bot114 i { display: block; position: relative; margin: 6px auto 0; width: 0; height: 0; border: 7px solid transparent; border-bottom: 0; border-top: 9px solid #f0d890; }
+#bot114 i::before { content: ''; position: absolute; left: -7px; top: 3px; width: 14px; height: 2px; background: #f0d890; }
+/* 兩顆都在的時候，回到最上面往上挪一格 */
+body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
+body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
+
+/* ---------- 手札分享 ---------- */
+.sh114-code, .sh114-in { width: 100%; box-sizing: border-box; font-size: 12px; line-height: 1.4; word-break: break-all; resize: vertical;
+  -webkit-user-select: text; user-select: text; background: #fffaf0; border: 2px solid #d8c090; padding: 6px; }
+.sh114-len { margin: 4px 0 8px; }
+.sh114-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 4px; }
+.sh114-btns a.btn { text-decoration: none; }
+.sh114-why { min-height: 1.2em; margin: 4px 0; font-size: 13px; color: var(--red2, #a0301c); }
+.sh114-img { display: block; max-width: 100%; height: auto; margin: 6px auto; border: 2px solid #c9a24a;
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.sh114-card { text-align: left; background: #fffaf0; border: 2px solid #d8c090; padding: 8px 10px; margin-bottom: 8px; }
+.sh114-t b { font-size: 16px; }
+.sh114-t small { display: block; color: #8a6a40; font-size: 12px; }
+.sh114-rk { color: #a0301c; font-weight: bold; margin: 4px 0; }
+.sh114-st { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; font-size: 13px; }
+.sh114-st span { color: #8a6a40; white-space: nowrap; }
+.sh114-st b { color: #3a2a20; margin-left: 4px; }
+.sh114-du { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-top: 6px; font-size: 12px; }
+.sh114-du em, .sh114-pt em { font-style: normal; color: #8a6a40; margin-right: 4px; }
+.sh114-du i { font-style: normal; width: 22px; text-align: center; background: #e8dcc0; color: #6a5a40; }
+.sh114-du i.w { background: #3a7a3a; color: #fff; }
+.sh114-du i.l { background: #a0301c; color: #fff; }
+.sh114-pt { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 6px; font-size: 13px; }
+.sh114-pt small { margin-left: 3px; color: #8a6a40; }
+@media (max-width: 520px) {
+  .sh114-st { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
