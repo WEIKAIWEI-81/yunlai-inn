@@ -1,3 +1,4 @@
+// 用途：道具稀有階級、跨周目繼承的篩選
 // ============================================================
 //  v21：道具的稀有階級——凡品・良品・珍品・稀世・傳說
 //  ・職業道具、藥品、古玩、後悔寶物、縮地符、迴光果種子都有階級
@@ -103,8 +104,8 @@ const Tier = {
     if (rec && rec.carry) { rec = JSON.parse(JSON.stringify(rec)); Tier.filterCarry(rec.carry); }
     return rec;
   }, 'tiers.js');
-  const sum0 = Cycle.summaryHTML;
-  Cycle.summaryHTML = function (rec) {
+  const sum0 = Layers.below('Cycle.summaryHTML', 'tiers', Cycle);
+  Layers.add('Cycle.summaryHTML', 'tiers', function (rec) {
     const C = (rec && rec.carry) ? Tier.filterCarry(JSON.parse(JSON.stringify(rec.carry))) : {};
     let h = sum0.call(this, Object.assign({}, rec, { carry: C }));
     const nItems = `道具 ${(C.tools || []).length} 件・藥品 ${Object.values(C.potions || {}).reduce((s, n) => s + n, 0)} 個・古玩 ${(C.curios || []).length} 件・後悔寶物 ${Object.values(C.relics || {}).reduce((s, n) => s + n, 0)} 個`;
@@ -115,5 +116,5 @@ const Tier = {
       h = h.replace(`<b>✓ ${o.name}</b><span class="ih-cost"></span>`, `<b>✓ ${o.name}</b><span class="ih-cost">${facts[id]}</span>`);
     }
     return h;
-  };
+  }, Cycle);
 })();

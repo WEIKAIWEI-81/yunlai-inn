@@ -1,3 +1,4 @@
+// 用途：成就、萬象之卷與魄的新用途；v101 起達成過的成就不再重跳通知（Achv.mem 記在記憶體、Achv.merge 合併兩份紀錄）
 // ============================================================
 //  v21：成就、萬象之卷（新的全收集）、魄的新用途
 //  ・收集冊（百味圓滿）維持二周目的範圍：三周目新增的頭目、妖物、鍾晚、她的支線都不算進去
@@ -16,8 +17,8 @@ const GALLERY_GOAL = 40;
 
 // ---------- 收集冊：維持二周目的範圍 ----------
 (function () {
-  const ci0 = Collect.items;
-  Collect.items = function () {
+  const ci0 = Layers.below('Collect.items', 'achieve', Collect);
+  Layers.add('Collect.items', 'achieve', function () {
     const out = ci0.call(this);
     const B = G.bestiary || {};
     const comp = out.find(i => i.key === 'comp');
@@ -28,9 +29,9 @@ const GALLERY_GOAL = 40;
       if (boss) { boss.total -= C3_BOSSES.length; boss.have -= C3_BOSSES.filter(k => G.dungeon.bosses[k]).length; }
     }
     return out;
-  };
-  const cs0 = Collect.sides;
-  Collect.sides = function () { return cs0.call(this).filter(q => !q.c3); };
+  }, Collect);
+  const cs0 = Layers.below('Collect.sides', 'achieve', Collect);
+  Layers.add('Collect.sides', 'achieve', function () { return cs0.call(this).filter(q => !q.c3); }, Collect);
 })();
 
 // ---------- 萬象之卷 ----------
@@ -64,12 +65,12 @@ const Collect2 = {
   },
 };
 (function () {
-  const h0 = Collect.html;
-  Collect.html = function () {
+  const h0 = Layers.below('Collect.html', 'achieve', Collect);
+  Layers.add('Collect.html', 'achieve', function () {
     let h = h0.call(this);
     if (typeof Heaven !== 'undefined' && Heaven.n() >= 3) h = h.replace(/<p class="hint">[^<]*<\/p><\/details>$/, '<p class="hint">三周目的新內容收在「萬象之卷」。</p></details>');
     return h + Collect2.html();
-  };
+  }, Collect);
 })();
 
 // ---------- 新結局 ----------
@@ -118,13 +119,13 @@ SPECIAL_ORDER.push(...ENDINGS.filter(e => e.cat === 'special').map(e => e.id));
   Cycle.onApply(function (g, rec) {
     if (g && g.ngCarry) g.ngCarry.prevPartner = (rec && rec.carry && rec.carry.partner) || null;
   }, 'achieve.js');
-  const ev0 = Endings.evaluate;
-  Endings.evaluate = function () {
+  const ev0 = Layers.below('Endings.evaluate', 'achieve', Endings);
+  Layers.add('Endings.evaluate', 'achieve', function () {
     const out = ev0.apply(this, arguments);
     if (out && out.got && out.got.includes('rekindle')) { const st = Endings.load(); if (st.got.rekindle) { st.got.rekindle.pid = G.partner; Endings.save(st); } }
     Achv.check(true);
     return out;
-  };
+  }, Endings);
 })();
 
 // ---------- 成就 ----------
@@ -210,8 +211,8 @@ const Achv = {
   },
 };
 (function () {
-  const h0 = Endings.html;
-  Endings.html = function () { return h0.call(this).replace(/(<\/p>)/, `$1${Achv.html()}`); };
+  const h0 = Layers.below('Endings.html', 'achieve', Endings);
+  Layers.add('Endings.html', 'achieve', function () { return h0.call(this).replace(/(<\/p>)/, `$1${Achv.html()}`); }, Endings);
 })();
 
 // ---------- 魄商店：技能練滿之後 ----------
@@ -296,5 +297,5 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     return next();
   }, 'achieve.js');
-  if (UI.renderTop) { const rt0 = UI.renderTop; UI.renderTop = function () { const out = rt0.apply(this, arguments); try { Achv.check(); } catch (e) { } return out; }; }
+  if (UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'achieve', UI); Layers.add('UI.renderTop', 'achieve', function () { const out = rt0.apply(this, arguments); try { Achv.check(); } catch (e) { } return out; }, UI); }
 });

@@ -1,3 +1,4 @@
+// 用途：夥伴分系品級與紅綃等四位新隊友
 // ============================================================
 //  v23：隊友分四系、四個品級、四位新隊友
 //  ・經營系（客棧裡的活）／表演系（表演台）／戰鬥系（夜探）／作物系（田園、外出採集）
@@ -133,14 +134,14 @@ Object.assign(CHAR_SKILLS, {
 });
 // 作物系的效果：收成、外出（state.js 的 harvest、resolveExpedition 讀 yield／tea／safe／fishy）
 (function () {
-  const a0 = State.advanceDay;
-  State.advanceDay = function () {
+  const a0 = Layers.below('State.advanceDay', 'roster', State);
+  Layers.add('State.advanceDay', 'roster', function () {
     const farmers = State.joined().filter(id => State.available(id) && G.companions[id].job === 'farm');
     const p = farmers.reduce((s, id) => s + Skills.bizVal(id, 'honey'), 0);
     const out = a0.apply(this, arguments);
     if (p > 0 && Math.random() < p) { G.stock.honey = (G.stock.honey || 0) + 1; if (Array.isArray(out)) out.push('田園：蜂箱裡多了一罐蜂蜜。'); }
     return out;
-  };
+  }, State);
 })();
 
 Object.assign(BOND_EVENTS, {
@@ -289,11 +290,11 @@ if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(BOND_EVE
 // ---------- 夥伴卡：品級、系別、職責 ----------
 if (typeof WEAPON_EXTRA !== 'undefined' && !WEAPON_EXTRA.includes('baizhi')) WEAPON_EXTRA.push('baizhi');
 (function () {
-  const h0 = Skills.html;
-  Skills.html = function (id) {
+  const h0 = Layers.below('Skills.html', 'roster', Skills);
+  Layers.add('Skills.html', 'roster', function (id) {
     const out = h0.apply(this, arguments);
     return typeof out === 'string' ? out.replace(/<span class="school [a-z]+">[^<]*<\/span>/, Roster.badge(id)) : out;
-  };
+  }, Skills);
 })();
 
 // ---------- 技能的解鎖條件：不說細節 ----------

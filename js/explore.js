@@ -1,3 +1,4 @@
+// 用途：夜探主流程，進出祕境、戰鬥回合、勝負結算（v89：打贏時掉食材交給 `Explore.ingDrop`，除了 `drop` 還會看 `drops` 裡另外的食材；隨機遇到的異種掉食材的機會乘 `EX_ELITE_DROP`，劇情精英戰只掉原本那一樣；v90：機會再乘照妖物等級算的倍數 `EX_DROP_LV`，稀有食材低等很難掉、高等比較好掉，算法在 `Explore.ingRate`，打贏和同夥倒下時把那一隻的等級傳進 `ingDrop`）
 // ============================================================
 //  夜間探索：多層地圖、體力（v42c 起每人各自一條）、戰鬥、等級
 // ============================================================
@@ -1133,7 +1134,7 @@ const Explore = {
     const poolBar = r.hp && typeof HP42 !== 'undefined' ? HP42.barHTML(r) : `<div class="ex-pool"><span>綜合體力</span>${UI.bar(r.pool, r.pool0, poolPct < 0.3 ? 'red' : 'green')}<b>${Math.max(0, Math.round(r.pool))}</b><small>/ ${r.pool0}</small></div>`;
     let body = '';
     const b = r.battle, en = r.encounter;
-    const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).map(t => `<span class="chip">${TAG_NAMES[t] || t}</span>`).join('')}${typeof MSKI49 !== 'undefined' ? MSKI49.strip(d) : ''}
+    const enemyBox = (d, name, L, hp, hpMax, extra) => `<div class="ex-enemy ${d.boss ? 'boss' : ''}"><b>${name}</b> <span class="lv">Lv ${L}</span>${(d.tags || []).filter(t => TAG_NAMES[t]).map(t => `<span class="chip">${TAG_NAMES[t]}</span>`).join('')}${typeof MSKI49 !== 'undefined' ? MSKI49.strip(d) : ''}
           ${hp != null ? `<div class="ex-hp">${UI.bar(hp, hpMax, 'red')} <small>${hp} / ${hpMax}</small></div>` : ''}${extra || ''}</div>`;
     const addsHTML = (list, tg) => list && list.length ? `<div class="ex-adds">${list.map(a => {
       const dd = ENEMIES[a.id], LL = a.L || dd.L, live = a.hp == null || a.hp > 0;

@@ -1,3 +1,4 @@
+// 用途：戰鬥系踢館（比武）的基本流程
 // ============================================================
 //  v10：踢館分成「經營系」（料理對決）與「戰鬥系」（比武）
 //  戰鬥系：四、五、七、九、十月的挑戰者改用拳腳說話。
@@ -312,13 +313,13 @@ const Arena = {
 
 // 掛到探索引擎上：比武時改走 Arena 的結算與畫面
 (function () {
-  const W = Explore.win, D = Explore.defeat, R = Explore.render;
-  Explore.win = function () { const r = Explore.run; if (r && r.arena) return Arena.end(true); return W.apply(this, arguments); };
-  Explore.defeat = function () { const r = Explore.run; if (r && r.arena) return Arena.end(false); return D.apply(this, arguments); };
-  Explore.render = function () { const r = Explore.run; if (r && r.arena) return Arena.render(R); return R.apply(this, arguments); };
+  const W = Layers.below('Explore.win', 'arena', Explore), D = Layers.below('Explore.defeat', 'arena', Explore), R = Layers.below('Explore.render', 'arena', Explore);
+  Layers.add('Explore.win', 'arena', function () { const r = Explore.run; if (r && r.arena) return Arena.end(true); return W.apply(this, arguments); }, Explore);
+  Layers.add('Explore.defeat', 'arena', function () { const r = Explore.run; if (r && r.arena) return Arena.end(false); return D.apply(this, arguments); }, Explore);
+  Layers.add('Explore.render', 'arena', function () { const r = Explore.run; if (r && r.arena) return Arena.render(R); return R.apply(this, arguments); }, Explore);
   if (typeof Bestiary !== 'undefined') {
-    const S = Bestiary.seen, L = Bestiary.line;
-    Bestiary.seen = function (id) { if (String(id).startsWith('ar_')) return; return S.apply(this, arguments); };
-    Bestiary.line = function (id, ev) { if (String(id).startsWith('ar_')) return Arena.line(id, ev); return L.apply(this, arguments); };
+    const S = Layers.below('Bestiary.seen', 'arena', Bestiary), L = Layers.below('Bestiary.line', 'arena', Bestiary);
+    Layers.add('Bestiary.seen', 'arena', function (id) { if (String(id).startsWith('ar_')) return; return S.apply(this, arguments); }, Bestiary);
+    Layers.add('Bestiary.line', 'arena', function (id, ev) { if (String(id).startsWith('ar_')) return Arena.line(id, ev); return L.apply(this, arguments); }, Bestiary);
   }
 })();

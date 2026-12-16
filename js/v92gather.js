@@ -1,3 +1,4 @@
+// 用途：白天採集多兩張地圖：望潮灣（二周目起，傳聞 `r_tide` 放進 `NG_RUMORS`）、斷雲天梯（三周目起，傳聞 `r_ladder` 跟天闕傳聞一起聽到，三周目以前卡片不出現）；舊地圖二三周目多的食材 `GATHER92.EXTRA`，在 `State.resolveExpedition`、`UI.tabExplore` 呼叫時暫時接在 loot 後面；`Brew.src`、`NG_ING_SRC`、`C3_ING_SRC` 寫上採集地點；圖示 `lc:tide`、`lc:ladder`；`PLACE_FIT` 加幾位夥伴
 // ============================================================
 //  v92：白天採集多兩張地圖，後期食材也採得到，舊地圖二三周目多長一些稀有食材
 //  ・望潮灣（二周目起）：歸墟海眼、鏡淵的奇材（歸墟玄貝、沉海冰鱈、龍涎香藻、鏡花瓣、水月露）；三周目再多玄鐵海參。
@@ -99,53 +100,53 @@ SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
 (function () {
   // ---------- 傳聞 ----------
   if (typeof Secrets !== 'undefined') {
-    const hear0 = Secrets.hear;
-    Secrets.hear = function (rid) {
+    const hear0 = Layers.below('Secrets.hear', 'v92gather', Secrets);
+    Layers.add('Secrets.hear', 'v92gather', function (rid) {
       const t = hear0.apply(this, arguments);
       if (rid === 'r_yunque' && t && GATHER92.cyc() >= 3 && !Secrets.heard('r_ladder')) {
         const t2 = hear0.call(this, 'r_ladder');
         if (t2) return t + t2;
       }
       return t;
-    };
-    const give0 = Secrets.giveRumor;
-    Secrets.giveRumor = function (src) {
+    }, Secrets);
+    const give0 = Layers.below('Secrets.giveRumor', 'v92gather', Secrets);
+    Layers.add('Secrets.giveRumor', 'v92gather', function (src) {
       const before = Secrets.heard('r_ladder');
       const t = give0.apply(this, arguments);
       if (!before && Secrets.heard('r_ladder') && MAP_RUMORS.r_yunque && t === MAP_RUMORS.r_yunque.text) return t + MAP_RUMORS.r_ladder.text;
       return t;
-    };
+    }, Secrets);
     // 三周目以前，斷雲天梯整張卡片不出現
-    const lock0 = Secrets.lockedHTML;
-    Secrets.lockedHTML = function (kind, id) {
+    const lock0 = Layers.below('Secrets.lockedHTML', 'v92gather', Secrets);
+    Layers.add('Secrets.lockedHTML', 'v92gather', function (kind, id) {
       if (kind === 'loc' && GATHER92.NEW[id] >= 3 && GATHER92.cyc() < 3) return '';
       return lock0.apply(this, arguments);
-    };
+    }, Secrets);
   }
 
   // ---------- 派遣結算：這一輪的食材一起算 ----------
-  const re0 = State.resolveExpedition;
-  State.resolveExpedition = function (e) {
+  const re0 = Layers.below('State.resolveExpedition', 'v92gather', State);
+  Layers.add('State.resolveExpedition', 'v92gather', function (e) {
     const loc = LOCATIONS.find(l => l.id === (e && e.loc));
     if (!loc) return re0.apply(this, arguments);
     const self = this, args = arguments;
     return GATHER92.withLoot([loc], () => re0.apply(self, args));
-  };
+  }, State);
 
   // ---------- 採集頁：圖示列出這一輪採得到的食材 ----------
   if (typeof UI !== 'undefined' && UI.tabExplore) {
-    const te0 = UI.tabExplore;
-    UI.tabExplore = function () {
+    const te0 = Layers.below('UI.tabExplore', 'v92gather', UI);
+    Layers.add('UI.tabExplore', 'v92gather', function () {
       GATHER92.sync();
       const self = this, args = arguments;
       return GATHER92.withLoot(LOCATIONS, () => te0.apply(self, args));
-    };
+    }, UI);
   }
 
   // ---------- 食材出處 ----------
   if (typeof Brew !== 'undefined' && Brew.src) {
-    const src0 = Brew.src;
-    Brew.src = function (k) {
+    const src0 = Layers.below('Brew.src', 'v92gather', Brew);
+    Layers.add('Brew.src', 'v92gather', function (k) {
       // 原本的寫法會把新地圖當成一開始就有，先拿掉，下面照周目另外寫
       const idx = [];
       LOCATIONS.forEach((l, i) => { if (GATHER92.NEW[l.id]) idx.push([i, l]); });
@@ -157,7 +158,7 @@ SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
       const w = GATHER92.where(k), parts = [];
       for (const c of [2, 3]) { const ns = w.filter(x => x[1] === c).map(x => x[0]); if (ns.length) parts.push(`採集（${GATHER92.CN[c]}）：${ns.join('、')}`); }
       return [out, ...parts].filter(Boolean).join('；');
-    };
+    }, Brew);
   }
   // 菜譜的「奇材」出處
   for (const M of [typeof NG_ING_SRC !== 'undefined' ? NG_ING_SRC : null, typeof C3_ING_SRC !== 'undefined' ? C3_ING_SRC : null]) {

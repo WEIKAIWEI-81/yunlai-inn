@@ -1,3 +1,4 @@
+// 用途：表演第二招改成加成其他職位
 // ============================================================
 //  v75：表演系的第二招各有不同效果（原本都是客人耐心、滿意度、小費）
 //  ・顧曲「餘音繞樑」：表演時，所有跑堂的人身法 +60
@@ -67,24 +68,24 @@ if (typeof window !== 'undefined') { window.STAGE75 = STAGE75; window.Stage75 = 
 
   // 魄升級：這幾招也算數值型
   if (typeof Soul !== 'undefined' && Soul.scalable) {
-    const sc0 = Soul.scalable;
-    Soul.scalable = function (s) { return !!(s && (s.stage75 || s.crowd75)) || sc0.apply(this, arguments); };
+    const sc0 = Layers.below('Soul.scalable', 'v75stage', Soul);
+    Layers.add('Soul.scalable', 'v75stage', function (s) { return !!(s && (s.stage75 || s.crowd75)) || sc0.apply(this, arguments); }, Soul);
   }
 
   // 能力加成：表演中的人帶給其他職位
   if (typeof State !== 'undefined' && State.effAttr) {
-    const ea0 = State.effAttr;
-    State.effAttr = function (id, job) {
+    const ea0 = Layers.below('State.effAttr', 'v75stage', State);
+    Layers.add('State.effAttr', 'v75stage', function (id, job) {
       const a = ea0.apply(this, arguments);
       try { const b = Stage75.bonus(job); for (const k in b) if (a[k] != null) a[k] += b[k]; } catch (e) { }
       return a;
-    };
+    }, State);
   }
 
   // 營業：陸小七表演時多來幾組客人
   if (typeof Sim !== 'undefined' && Sim.init) {
-    const in0 = Sim.init;
-    Sim.init = function () {
+    const in0 = Layers.below('Sim.init', 'v75stage', Sim);
+    Layers.add('Sim.init', 'v75stage', function () {
       const out = in0.apply(this, arguments);
       try {
         let k = 0;
@@ -98,16 +99,16 @@ if (typeof window !== 'undefined') { window.STAGE75 = STAGE75; window.Stage75 = 
         }
       } catch (e) { if (typeof console !== 'undefined') console.warn('v75 crowd', e); }
       return out;
-    };
+    }, Sim);
   }
 
   // 夥計頁的表演提示多一句加成
   if (typeof Stage !== 'undefined' && Stage.hint) {
-    const h0 = Stage.hint;
-    Stage.hint = function () {
+    const h0 = Layers.below('Stage.hint', 'v75stage', Stage);
+    Layers.add('Stage.hint', 'v75stage', function () {
       const h = h0.apply(this, arguments);
       let n = ''; try { n = Stage75.note(); } catch (e) { }
       return h && n ? h.replace('。</p>', `；${n}。</p>`) : h;
-    };
+    }, Stage);
   }
 })();

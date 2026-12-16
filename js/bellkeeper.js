@@ -1,3 +1,4 @@
+// 用途：三周目夥伴鍾晚的資料與劇情
 // ============================================================
 //  v21：三周目傳說夥伴「鍾晚」——雲海天闕的更夫（v52 改稿：天闕是仙人搬走後的空城，她不知道）
 //  ・三周目登上雲海天闕、打倒「雷閣舊主」（敵人 id 仍是 bellsoul）的隔天早上上門（客棧要有空房），晚上去找她交談
@@ -139,12 +140,12 @@ STORY_DAYS.push({ id: 'legend_zhongwan',
   }
   if (typeof BOSS_LOOT !== 'undefined' && BOSS_LOOT.bellsoul) { const l0 = BOSS_LOOT.bellsoul; BOSS_LOOT.bellsoul = () => [...l0(), '隔天早上：天闕的更夫上門']; }
   // 她一路跟著你們走下雲階：加入時好感從 50 起跳
-  const t0 = Legends.talk;
-  Legends.talk = function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'zhongwan' && !had && G.companions.zhongwan) G.companions.zhongwan.aff = Math.max(G.companions.zhongwan.aff, 50); return out; };
+  const t0 = Layers.below('Legends.talk', 'bellkeeper', Legends);
+  Layers.add('Legends.talk', 'bellkeeper', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'zhongwan' && !had && G.companions.zhongwan) G.companions.zhongwan.aff = Math.max(G.companions.zhongwan.aff, 50); return out; }, Legends);
   // 一、二周目請不到她：「滿堂紅」不算她
   if (typeof Endings !== 'undefined') {
-    const m0 = Endings.mateIds;
-    Endings.mateIds = function () { const out = m0.call(this); return typeof Heaven !== 'undefined' && Heaven.n() >= 3 ? out : out.filter(id => !C3_MATES.includes(id)); };
+    const m0 = Layers.below('Endings.mateIds', 'bellkeeper', Endings);
+    Layers.add('Endings.mateIds', 'bellkeeper', function () { const out = m0.call(this); return typeof Heaven !== 'undefined' && Heaven.n() >= 3 ? out : out.filter(id => !C3_MATES.includes(id)); }, Endings);
   }
 })();
 

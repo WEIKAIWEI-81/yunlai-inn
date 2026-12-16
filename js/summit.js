@@ -1,3 +1,4 @@
+// 用途：三周目升級瓶頸、新食材和新菜
 // ============================================================
 //  v22：三周目的新高度
 //  ・等級上限：一、二周目 99；三周目起 110（state.js 的 State.maxLv）。99 以後每一級要的經驗多好幾倍（突破瓶頸）
@@ -11,8 +12,8 @@ const C3_FOE_L = { deep: 10, yunque: 10, boss: 6 };   // 三周目妖物的等�
 
 // ---------- 等級：99 以後突破瓶頸 ----------
 (function () {
-  const ln0 = State.lvNeed;
-  State.lvNeed = function (lv) { const n = ln0.call(State, lv); return lv >= MAX_LV ? Math.round(n * C3_EXP_K) : n; };
+  const ln0 = Layers.below('State.lvNeed', 'summit', State);
+  Layers.add('State.lvNeed', 'summit', function (lv) { const n = ln0.call(State, lv); return lv >= MAX_LV ? Math.round(n * C3_EXP_K) : n; }, State);
 })();
 
 // ---------- 妖物：深層小怪、雲海天闕、三周目頭目 ----------
@@ -110,14 +111,14 @@ Object.assign(STORY_SRC, {
 });
 Object.assign(RECIPE_DIFF, { starrootcake: 4, cloudearsoup: 4, emberlamb: 4, thundercustard: 5, starearstir: 5, thunderrice: 5, wushifeast: 5, nichangsoup: 5 });
 (function () {
-  const t0 = Cookbook.text;
-  Cookbook.text = function (rid) {
+  const t0 = Layers.below('Cookbook.text', 'summit', Cookbook);
+  Layers.add('Cookbook.text', 'summit', function (rid) {
     const c3 = Object.keys((RECIPE[rid] || {}).ing || {}).filter(k => C3_ING_SRC[k]);
     const tail = c3.length ? `｜奇材：${c3.map(k => `${INGREDIENTS[k].name}（${C3_ING_SRC[k]}）`).join('、')}` : '';
     if (Cookbook.k(rid) === 'summit') return '研發：要用三周目底層、雲海天闕的奇材' + tail;
     const t = t0.call(Cookbook, rid);
     return (C3_RECIPES.some(r => r.id === rid) && !/三周目/.test(t) ? `${t}（三周目）` : t) + tail;
-  };
+  }, Cookbook);
 })();
 Cookbook.build();
 
@@ -138,8 +139,8 @@ Cookbook.build();
 })();
 // 顧曲加入：學會「霓裳羽衣羹」
 (function () {
-  const t0 = Legends.talk;
-  Legends.talk = function (id) {
+  const t0 = Layers.below('Legends.talk', 'summit', Legends);
+  Layers.add('Legends.talk', 'summit', function (id) {
     const had = !!(G.companions || {})[id];
     const out = t0.call(Legends, id);
     if (id === 'guqu' && !had && G.companions.guqu && !G.recipes.nichangsoup) {
@@ -147,15 +148,15 @@ Cookbook.build();
       if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」。我聽了三百年，一直覺得它應該是甜的。'], ['narr', '顧曲照著曲子的段落，一段一段教你下料。學會了「霓裳羽衣羹」！']);
     }
     return out;
-  };
+  }, Legends);
 })();
 // 收集冊維持二周目的範圍：三周目的新菜移到萬象之卷
 (function () {
-  const ci0 = Collect.items;
-  Collect.items = function () {
+  const ci0 = Layers.below('Collect.items', 'summit', Collect);
+  Layers.add('Collect.items', 'summit', function () {
     const out = ci0.call(this);
     const rc = out.find(i => i.key === 'recipe');
     if (rc) { rc.total -= C3_RECIPES.length; rc.have -= C3_RECIPES.filter(r => G.recipes[r.id]).length; }
     return out;
-  };
+  }, Collect);
 })();

@@ -1,3 +1,4 @@
+// 用途：兩條雙人入隊支線（代寫，等作者確認）：`j1`「散場之後」（紅綃＋陸小七）、`j2`「碼頭的秤」（秋水＋阿牛）；任務卡、早上劇情、夜探事件、隱晦提示、`HINT100_SCENE`、`KEEP85`；走新的路時擋掉原本四人的加入劇情，s8 藏起來、阿牛加入時一起完成（`J108.route`）；包 `Mask.faced`。v27quests 的 `MQTask.absent`：要找的人不在客棧時任務直接算辦妥
 // ============================================================
 //  v108：兩條一次牽扯兩位夥伴的入隊支線（跟「林家沉冤」「古墓夜哭」一樣，兩個人的故事接在一起）
 //  ・j1「散場之後」：紅綃（江湖舞娘）＋陸小七（雜耍藝人）
@@ -284,13 +285,13 @@ if (typeof window !== 'undefined') window.J108 = J108;
   if (typeof Keep85 !== 'undefined') { try { Keep85.wrapQuests(); Keep85.wrapEvents(); } catch (e) { } }
   // 遮名：報過名字的就不遮
   if (typeof Mask !== 'undefined' && Mask.faced) {
-    const fc0 = Mask.faced;
-    Mask.faced = function (id) {
+    const fc0 = Layers.below('Mask.faced', 'v108join', Mask);
+    Layers.add('Mask.faced', 'v108join', function (id) {
       if (id === 'hongxiao' && J108.f('j1Start')) return true;
       if (id === 'xiaoqi' && J108.f('j1Seen')) return true;
       if ((id === 'qiushui' || id === 'aniu') && J108.f('j2Start')) return true;
       return fc0.apply(this, arguments);
-    };
+    }, Mask);
   }
   if (typeof GenderText !== 'undefined' && GenderText.add && typeof SIDE_VEIL !== 'undefined') GenderText.add({ j1: SIDE_VEIL.j1, j2: SIDE_VEIL.j2 });
 })();

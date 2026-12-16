@@ -1,3 +1,4 @@
+// 用途：甜姑、海老大踢館入夥與特殊結局
 // ============================================================
 //  v20：踢館輸給客棧的對手，當天晚上會上門——甜姑（二月・料理踢館）、海老大（七月・戰鬥系踢館）
 //  ・踢館贏了的那一晚，對手出現在夜晚畫面的「來訪的人」，花 1 行動點交談就會加入（之後的晚上也還在）
@@ -207,18 +208,18 @@ const Rivals = {
 // 踢館結算後：輸掉的對手當晚上門
 (function () {
   if (typeof Duel !== 'undefined' && Duel.settle) {
-    const s0 = Duel.settle;
-    Duel.settle = function () { const out = s0.apply(this, arguments); Rivals.note(Rivals.check()); return out; };
+    const s0 = Layers.below('Duel.settle', 'rivals', Duel);
+    Layers.add('Duel.settle', 'rivals', function () { const out = s0.apply(this, arguments); Rivals.note(Rivals.check()); return out; }, Duel);
   }
   if (typeof Arena !== 'undefined' && Arena.end) {
-    const e0 = Arena.end;
-    Arena.end = function () { const out = e0.apply(this, arguments); Rivals.note(Rivals.check()); return out; };
+    const e0 = Layers.below('Arena.end', 'rivals', Arena);
+    Layers.add('Arena.end', 'rivals', function () { const out = e0.apply(this, arguments); Rivals.note(Rivals.check()); return out; }, Arena);
   }
 })();
 
 // 介面：夜晚畫面打開前先檢查（舊存檔已經贏過踢館的，也會在晚上出現）
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined' || !UI.renderNight) return;
-  const rn = UI.renderNight;
-  UI.renderNight = function () { if (G) Rivals.check(); return rn.apply(this, arguments); };
+  const rn = Layers.below('UI.renderNight', 'rivals', UI);
+  Layers.add('UI.renderNight', 'rivals', function () { if (G) Rivals.check(); return rn.apply(this, arguments); }, UI);
 });

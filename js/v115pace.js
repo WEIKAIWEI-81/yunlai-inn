@@ -1,3 +1,4 @@
+// 用途：遊戲節奏：客棧升級多一個「開張滿 N 天」的條件（`INN115.day`：二級 7、三級 20、四級 35、五級 55 天，二周目起減半 `INN115.ng`，`Inn115.ok`；包 `UI.tabInn`、`UI.onAct('upgrade')`、`UI.showSummary`）；連夜出門的疲勞（`FATIGUE115.k`，連著第 2／3／4 晚以後 ×0.9／0.75／0.6，包 `State.advanceDay`、`State.applyWork`，只打折回復的體力，早上有提示；存在 `G.tired115`）
 // ============================================================
 //  v115：遊戲節奏，客棧升級要開張滿幾天、連著幾晚出門會累（2026-12-16）
 //  ・客棧升級多一個條件「開張滿 N 天」（INN115.day，照 G.day 算，三月一日是第 0 天）：
@@ -43,8 +44,8 @@ const Tired115 = {
 
   // —— 客棧頁：「需要」那一行加上天數，天數不夠時按鈕不能按 ——
   if (UI.tabInn) {
-    const ti0 = UI.tabInn;
-    UI.tabInn = function () {
+    const ti0 = Layers.below('UI.tabInn', 'v115pace', UI);
+    Layers.add('UI.tabInn', 'v115pace', function () {
       let h = ti0.apply(this, arguments);
       try {
         const nx = State.nextLevel(), lv = (G.innLevel || 1) + 1;
@@ -54,7 +55,7 @@ const Tired115 = {
         }
       } catch (e) { }
       return h;
-    };
+    }, UI);
   }
 
   // —— 升級按鈕：天數不夠就擋下來 ——
@@ -66,8 +67,8 @@ const Tired115 = {
 
   // —— 打烊後的提示：錢和名聲夠了、天數還不夠 ——
   if (UI.showSummary) {
-    const ss0 = UI.showSummary;
-    UI.showSummary = function (s, extra) {
+    const ss0 = Layers.below('UI.showSummary', 'v115pace', UI);
+    Layers.add('UI.showSummary', 'v115pace', function (s, extra) {
       try {
         const lv = (G.innLevel || 1) + 1, nx = INN_LEVELS[lv];
         if (typeof extra === 'string' && nx && !Inn115.ok(lv) && extra.includes('🏮 客棧可以升級為')) {
@@ -77,13 +78,13 @@ const Tired115 = {
         }
       } catch (e) { }
       return ss0.apply(this, arguments);
-    };
+    }, UI);
   }
 
   // —— 白天排「休息」：連夜出門的人回得比較少 ——
   if (State.applyWork) {
-    const aw0 = State.applyWork;
-    State.applyWork = function () {
+    const aw0 = Layers.below('State.applyWork', 'v115pace', State);
+    Layers.add('State.applyWork', 'v115pace', function () {
       const before = {};
       try { for (const id of State.joined()) { const c = G.companions[id]; if (c && c.job === 'rest' && Tired115.k(id) < 1) before[id] = c.stamina; } } catch (e) { }
       const out = aw0.apply(this, arguments);
@@ -94,13 +95,13 @@ const Tired115 = {
         }
       } catch (e) { }
       return out;
-    };
+    }, State);
   }
 
   // —— 睡一覺：先算誰連著出門幾晚，睡完把回的體力打折，早上說一聲 ——
   if (State.advanceDay) {
-    const ad0 = State.advanceDay;
-    State.advanceDay = function () {
+    const ad0 = Layers.below('State.advanceDay', 'v115pace', State);
+    Layers.add('State.advanceDay', 'v115pace', function () {
       let went = [], before = {};
       try {
         const T = Tired115.map();
@@ -125,6 +126,6 @@ const Tired115 = {
         }
       } catch (e) { }
       return notes;
-    };
+    }, State);
   }
 })();

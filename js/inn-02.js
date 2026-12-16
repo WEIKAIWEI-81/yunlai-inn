@@ -1,0 +1,1032 @@
+// 營業第 2 包：原本的 7 支檔案照載入順序合併（2026-12-16，行為沒有變，用 tools/verify.js 比對過）。
+// 每一段開頭有「// ===== [原本的檔名] 用途 =====」，可以直接搜尋 [檔名]，或用 node tools/where.js --section 檔名。
+// 這一包有：v31money、v31cast、v31duel、v32life、v32core、v35inn、v42path
+
+;
+// ===== [v31money.js] 技能升級、古玩童與高階裝備加價 =====
+// ============================================================
+//  v31：銀兩的去處
+//  ・技能升級：除了魄，還要付銀兩（Lv2 400／Lv3 1200／Lv4 3500／Lv5 9000）
+//  ・古玩童：除了古玩，每一樣還要另付銀兩
+//  ・珍品以上的兵器、飾品、寶物道具漲價（防具的價錢寫在 v31armor）
+//  （以前一周目九月起每天淨賺五、六千文，年底存到二十萬，卻沒有東西可買）
+// ============================================================
+const SOUL_MONEY = [0, 400, 1200, 3500, 9000];   // 從 Lv L 升到 L+1 要付的銀兩（index＝L）
+const KID_MONEY_K = 1.2;                         // 古玩童：一般貨另付「古玩價值 ×1.2」文
+const KID_MONEY_WANT = 2000;                     // 古玩童：即期（指定古玩）另付
+const PRICE31 = { 3: 2.5, 4: 3.5 };              // 珍品 ×2.5、稀世 ×3.5（取整到 50 文）
+
+// ---------- 漲價 ----------
+(function () {
+  const r50 = (n) => Math.round(n / 50) * 50;
+  const up = (o, tier) => { if (o && o.price && !o._p31 && PRICE31[tier]) { o._p31 = o.price; o.price = r50(o.price * PRICE31[tier]); } };
+  if (typeof WEAPONS !== 'undefined') for (const k in WEAPONS) { const d = WEAPONS[k]; up(d, d.tier); if (d.src && d.src.price && !d.src._p31 && PRICE31[d.tier]) { d.src._p31 = d.src.price; d.src.price = r50(d.src.price * PRICE31[d.tier]); } }
+  if (typeof TRINKETS !== 'undefined') for (const k in TRINKETS) up(TRINKETS[k], TRINKETS[k].tier);
+  if (typeof TOOLS !== 'undefined' && typeof Tier !== 'undefined') for (const k in TOOLS) { const t = Tier.tool(k); if (TOOLS[k].price < 9000 && PRICE31[t]) { TOOLS[k].tier = TOOLS[k].tier || t; up(TOOLS[k], t); } }
+})();
+
+// ---------- 技能升級要錢 ----------
+if (typeof Soul !== 'undefined') {
+  Soul.moneyOf = (L) => SOUL_MONEY[L] || 0;
+  const cu0 = Layers.below('Soul.canUp', 'v31money', Soul);
+  Layers.add('Soul.canUp', 'v31money', function (id, s) {
+    const q = cu0.apply(this, arguments);
+    const L = Soul.lv(id, s.name), m = Soul.moneyOf(L);
+    if (q.ok && G.money < m) return { ok: false, why: `銀兩不夠（要 ${m} 文）`, cost: q.cost, money: m };
+    return Object.assign(q, { money: m });
+  }, Soul);
+  const up0 = Layers.below('Soul.up', 'v31money', Soul);
+  Layers.add('Soul.up', 'v31money', function (id, name) {
+    const s = Skills.list(id).find(x => x.name === name) || (id === 'player' && typeof PLAYER_SKILLS !== 'undefined' ? Object.values(PLAYER_SKILLS).find(x => x.name === name) : null);
+    const m = s ? Soul.moneyOf(Soul.lv(id, name)) : 0;
+    const L = up0.apply(this, arguments);
+    if (L) G.money -= m;
+    return L;
+  }, Soul);
+  Soul.btn = (function (b0) {
+    return function (id, s) {
+      const h = b0.apply(this, arguments);
+      if (!/sk-up/.test(h)) return h;
+      const L = Soul.lv(id, s.name), c = Soul.costOf(L), m = Soul.moneyOf(L), can = Soul.n() >= c && G.money >= m;
+      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : 'disabled '}title="花 $2 個魄、${m} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m} 文</button>`);
+    };
+  })(Soul.btn);
+}
+
+// ---------- 古玩童：另付銀兩 ----------
+if (typeof Kid !== 'undefined') {
+  Kid.money = function (d) { if (!d) return 0; if (d.money != null) return d.money; return d.want ? KID_MONEY_WANT : Math.round((d.cost || 0) * KID_MONEY_K / 50) * 50; };
+  const def0 = Layers.below('Kid.def', 'v31money', Kid);
+  Layers.add('Kid.def', 'v31money', function (o) {
+    const d = def0.apply(this, arguments); if (!d) return d;
+    const m = Kid.money(d);
+    return Object.assign({}, d, { money: m, desc: (d.desc ? d.desc + '・' : '') + `另付 ${m} 文` });
+  }, Kid);
+  const tr0 = Layers.below('Kid.trade', 'v31money', Kid);
+  Layers.add('Kid.trade', 'v31money', function (i) {
+    const o = Kid.offers()[i], d = o && Kid.def(o);
+    if (!d) return null;
+    if (G.money < d.money) return null;
+    const out = tr0.apply(this, arguments);
+    if (out) G.money -= d.money;
+    return out;
+  }, Kid);
+}
+
+;
+// ===== [v31cast.js] 料理踢館強弱兩版的對手資料 =====
+// ============================================================
+//  v31：踢館依客棧等級換人／換劇情（料理對決的月份）
+//  low：客棧還小；high：客棧已經很有名。中間等級維持原本的挑戰者。
+// ============================================================
+const DUEL_CAST_COOK = {
+  // 一月：王麻子的那一格整個換人
+  1: {
+    // 鎮口新開的滷肉攤，攤主接手爹的滷鍋才三個月
+    low: { name: '麥穗兒', title: '新開張的滷肉攤',
+      look: { skin: '#f0c49c', hair: '#3e2a1e', style: ['ponytail', 'bandana'], acc: '#5a8a3a', cloth: '#d8b458', clothS: '#b08e3a', accent: '#f4ead0', pants: '#5a4630' },
+      team: ['麥穗兒', '賣豆花的小順', '菜攤的胖嬸'],
+      pre: [
+        ['narr', '鎮口新開了一個滷肉攤。攤主麥穗兒從她爹手上接下滷鍋才三個月，生意一直很冷清。'],
+        ['narr', '她聽說雲來客棧也換了個新手當家，就拉上兩個街坊幫忙，扛著滷鍋找上門來了。'],
+        ['narr', '她把滷鍋往地上一放，臉漲得通紅，嗓門卻很大：「都是新手，我們比一比，輸了也不丟人！」'],
+        ['player', '妳連鍋都扛來了，那我們就比一場吧。妳先進來坐，我去生火。'],
+      ],
+      intro: '大家都是新手，誰也別笑誰！今天贏了你們，我的攤子就有名了！請指教！',
+      winLine: '……輸了。這張方子給你們。我爹說過，滷肉的訣竅不在方子上，在灶前守得夠不夠久。',
+      loseLine: '我贏了！你們也別灰心，新手嘛，回去再滷一鍋就是。' },
+    // 州城大酒樓的主廚：客棧換了主人不到一個月，就搶走了州城的客人
+    high: { name: '霍長庚', title: '州城臨波樓主廚',
+      look: { skin: '#e0ad86', hair: '#2a2228', style: ['toque', 'beard'], acc: '#f4f2ea', cloth: '#34527a', clothS: '#243a58', accent: '#e8e2cc', pants: '#262a36' },
+      team: ['霍長庚', '臨波樓・紅案', '臨波樓・白案'],
+      pre: [
+        ['narr', '雲來客棧換人當家還不到一個月，名聲就已經傳進了州城，臨波樓的熟客也因此少了好幾桌。'],
+        ['narr', '臨波樓的主廚霍長庚坐不住了，帶著紅案、白案兩位師傅趕了大半天的路，專程來到桃溪鎮。'],
+        ['narr', '霍長庚進門先把大堂看了一遍，才客客氣氣地拱手：「我想親眼看看，我的客人是被什麼菜留住的。」'],
+      ],
+      intro: '在下州城臨波樓主廚霍長庚。一間鄉下客棧，一個月就搶走州城的客人。今天霍某來看看，憑的是什麼。',
+      winLine: '……憑的是真本事。這張方子，霍某心服口服地奉上。',
+      loseLine: '名聲來得太快，手藝還沒跟上。州城的客人，霍某就先帶回去了。' },
+  },
+
+  // 二月：甜姑（之後會加入，只換劇情）
+  2: {
+    low: { same: true,
+      pre: [
+        ['narr', '渡口的甜姑挑著糖水擔子到鎮上送貨。她路過雲來客棧的時候，聽人說這間小店換了一位少掌櫃。'],
+        ['narr', '她把擔子往門邊一放，連圍裙都沒解，就這麼大搖大擺地走了進來，笑瞇瞇地揚了揚下巴：「貨都送完啦！回渡口前順路瞧瞧新掌櫃的手藝，咱們比一場就走，不耽誤你做生意！」'],
+      ],
+      intro: '嘻嘻，送貨順路，來踢個館！這麼小的店，比完了我還趕得及回渡口開鋪子。',
+      winLine: '哎呀，順路踢館，踢到鐵板了……輸得心服口服～這張紅豆沙的方子，給你們。',
+      loseLine: '嘻嘻，下次多放點糖吧！店小不要緊，甜要甜到心裡喔。' },
+    high: { same: true,
+      pre: [
+        ['narr', '「雲來客棧的甜品，比渡口那家還好吃。」這句話，甜姑已經在自己的鋪子裡聽到第三遍了。'],
+        ['narr', '她讓糖水鋪歇業一天，熬了一整夜的糖底，又帶上渡口最好的蔗糖，登門來踢館。'],
+        ['narr', '這一次她進門臉上沒半點笑意，反手把圍裙帶子勒得死緊：「渡口那家甜品鋪子，就是我開的。今天我可不是順路，我是來親手把招牌贏回去的！」'],
+      ],
+      intro: '我鋪子裡的熟客，都跑來你們這兒吃甜品了！熬了一夜的糖底我全帶來了！甜得過我，才算數！',
+      winLine: '……熬了一整夜，還是輸了。哎呀，輸得心服口服～這張紅豆沙的方子，給你們。',
+      loseLine: '嘻嘻，名氣大，不等於甜得過我！回去多熬幾鍋吧！' },
+  },
+
+  // 三月：金鼎樓少東・金鈴（主線一：隔天她會回來問阿蓮的刀法）
+  3: {
+    low: { same: true,
+      pre: [
+        ['narr', '一個滿身金飾的姑娘晃進了客棧。她身後跟著兩個小徒弟，兩手空空，連一樣食材也沒帶。'],
+        ['narr', '她是縣城金鼎樓的少東金鈴。她聽爹說起這間不肯賣地的小店，剛好閒著沒事，就過來瞧瞧。'],
+        ['narr', '她挑眉把大堂掃了一圈，滿不在乎地揮了揮手：「食材就不用我親自帶了，就用你們灶房裡現成的吧，反正只是隨手玩一場。」'],
+      ],
+      intro: '我是金鼎樓的金鈴。對付這種破客棧，用你們灶房裡的粗料就夠了。讓我看看你們有幾斤幾兩。',
+      winLine: '……怎麼可能？今天是我沒帶自己的刀……這張方子，給你們就是了！',
+      loseLine: '哼，用粗料都贏得了。金鼎樓的門檻，你們摸都摸不到。' },
+    high: { same: true,
+      pre: [
+        ['narr', '金鼎樓的轎子停在門口。少東金鈴下了轎，身後跟著一排挑夫，挑來的全是金鼎樓的上等食材。'],
+        ['narr', '雲來客棧的名聲越來越響，縣城金鼎樓的客人卻一天比一天少。她這一趟來踢館，是她爹親自點頭答應的。'],
+        ['narr', '她今天把袖子高高挽起，滿身金飾也摘掉了大半，沉著臉看向灶房：「金鼎樓的客人叫你們搶走了不少。今天，我要憑這雙手把人全搶回來。」'],
+      ],
+      intro: '我是金鼎樓的金鈴。客棧做得這麼大，總該知道搶了誰的客人。今天，我替金鼎樓把面子討回來。',
+      winLine: '……怎麼可能？金鼎樓最好的食材都帶來了，竟然還是輸了……這張方子，你們拿去。',
+      loseLine: '名氣再大又怎樣？金鼎樓的門檻，你們還是摸不到。' },
+  },
+
+  // 六月：慧明禪師（二周目起贏了會來掛單，只換劇情）
+  6: {
+    low: { same: true,
+      pre: [
+        ['narr', '雲遊四方的慧明禪師托著缽路過桃溪鎮，進門來化一碗齋飯。'],
+        ['narr', '他嚐了一口灶房端出的素麵，放下筷子，輕輕嘆了一句：「可惜了這口灶。」'],
+        ['narr', '他合掌低聲說：「阿彌陀佛。這口灶火候很好，可惜掌灶的人心還浮著。貧僧想留下來切磋一場，請各位看看，普通的素菜到底能做到什麼地步。」'],
+        ['player', '禪師請坐。這口灶可不可惜，我們比過了再說。'],
+      ],
+      intro: '阿彌陀佛。貧僧只是來化緣，什麼也沒備。就借施主灶上現成的材料，隨緣切磋一場吧。',
+      winLine: '善哉。貧僧輕看了這口小灶，是貧僧修行不夠。這張方子，留給施主。',
+      loseLine: '這口灶是好灶，可惜掌灶的心還浮著。心浮，菜也浮。' },
+    high: { same: true,
+      pre: [
+        ['narr', '雲來客棧在這一帶已經很有名，每天客人都坐得滿滿的，後廚宰殺的雞鴨也一天比一天多。'],
+        ['narr', '慧明禪師聽說了這件事，就在山寺裡關起門來，試了三個月的齋菜，然後才背起缽下山。'],
+        ['narr', '他進門先合掌行了一禮，語氣平和，卻帶著幾分嚴肅：「貧僧這次來，不是要勸各位吃素，只是想讓滿堂的客人知道，不用殺生，一桌清齋照樣能做得香氣滿堂。」'],
+      ],
+      intro: '阿彌陀佛。名聲越大，殺生越多。貧僧備了三個月，想請施主嚐嚐，不殺生也能做出一桌好菜。',
+      winLine: '善哉……施主的菜，貧僧挑不出殺生以外的錯處。這張方子，留給施主。',
+      loseLine: '施主的菜不差，只是心思都在賓客盈門上。心浮，菜也浮。' },
+  },
+
+  // 八月：御膳房總管（贏了會交出御膳房存檔，只換劇情）
+  8: {
+    low: { same: true,
+      pre: [
+        ['narr', '一位面白無鬚的老者帶著兩個徒弟進門歇腳，要了一壺茶。他說話細聲細氣的，自稱「咱家」。'],
+        ['narr', '他是微服出京的御膳房總管。在他手上那份民間名廚的名單裡，並沒有這間小店。'],
+        ['narr', '他慢悠悠地喝了半壺茶，鼻子抽動著聞了又聞灶房飄出來的香氣，這才陰柔地笑著說：「名冊上沒記著的小店，偶爾倒也能撞見幾塊璞玉。今天既然進了門，咱家就順手替宮裡試試成色吧。」'],
+      ],
+      intro: '咱家奉命尋訪民間名廚，這間小店本來不在名單上。既然進了門，就順手試試你們的斤兩。',
+      winLine: '名單上沒有的小店，居然有這種手藝……咱家記下了。這張方子，賞你們的。',
+      loseLine: '粗茶淡飯，上不了檯面。咱家還是照著名單走吧。' },
+    high: { same: true,
+      pre: [
+        ['narr', '雲來客棧的名聲傳進了京城。幾輛不起眼的馬車停在門口，車上抬下來一口貼著封條的食材箱。'],
+        ['narr', '下車的是微服出京的御膳房總管。他那份民間名廚的名單，第一行寫的就是這間客棧。'],
+        ['narr', '他親手揭開封條，細聲細氣地說：「咱家這一趟是專程來的。這箱東西，宮外的人一輩子也見不到幾回。」'],
+      ],
+      intro: '咱家奉命微服尋訪民間名廚。你們的名字，京城裡已經有人在說了。可別讓咱家白跑這一趟。',
+      winLine: '名不虛傳……咱家回京，一定如實稟報。這張方子，賞你們的。',
+      loseLine: '名氣傳得比手藝快。宮裡的規矩，名不副實，比沒有名氣更糟。' },
+  },
+
+  // 十一月：天廚子的那一格整個換人
+  11: {
+    // 與天廚子齊名、酒樓毀於大火的老廚子：重開之前，挑一間沒名氣的小店試刀
+    low: { name: '邵遠舟', title: '歸鶴樓舊主',
+      look: { skin: '#d6a27a', hair: '#8a8480', style: ['short', 'beard'], cloth: '#4c4844', clothS: '#34302c', accent: '#d0682e', pants: '#2a2624' },
+      team: ['邵遠舟', '舊徒・阿鈞', '舊徒・阿錚'],
+      pre: [
+        ['narr', '十年前，歸鶴樓的邵遠舟和天廚子齊名。可是一年前的一場大火，把歸鶴樓燒得什麼都不剩。'],
+        ['narr', '現在他打算重開歸鶴樓。開灶之前，他想先找一間沒什麼名氣的小店，悄悄試一試刀。'],
+        ['narr', '他的刀包邊角還留著火場燻出的焦痕。他朝大堂拱了拱手，語氣客氣又誠懇：「邵某歇灶一年，手生得很，今天想借貴寶地的爐火暖一暖刀，請掌櫃成全。」'],
+      ],
+      intro: '在下邵遠舟。歇手一年，刀有些生了，想借貴店試試手。不張揚，你們也別見怪。',
+      winLine: '……是我看輕了小店。這張方子是從火場裡搶出來的，交給你們，比跟著我強。',
+      loseLine: '手感回來了一些，多謝。等歸鶴樓重新開張，請你們來吃第一桌。' },
+    // 二十年不下山的鼎嶽廚門掌門：她說好的館子天下廚子都服，說不好的招牌難保
+    high: { name: '卓青禾', title: '鼎嶽廚門掌門',
+      look: { skin: '#f2dcc6', hair: '#dcdcd8', style: ['bun', 'pin'], acc: '#d8b050', cloth: '#2a5a4a', clothS: '#1c4034', accent: '#efe4c0', pants: '#1a2c26' },
+      team: ['卓青禾', '鼎嶽首徒', '鼎嶽次徒'],
+      pre: [
+        ['narr', '雲來客棧的名聲已經傳遍了九州。鼎嶽廚門的弟子在各地的酒樓掌勺，他們寄回山上的信，十封裡面有三封提到這裡。'],
+        ['narr', '只要是鼎嶽廚門說好的館子，天下的廚子都服氣。被他們說不好的館子，招牌往往掛不到三年。'],
+        ['narr', '二十年沒有下過山的掌門卓青禾，這次帶著兩名得意弟子親自來了。'],
+        ['narr', '卓青禾在門口站了一會，把匾額仔細看過才走進門，聲音沉靜有力：「弟子們信上誇得再好，終究是紙上談兵。雲來客棧到底有幾分成色，老身得親口嚐過才算數。」'],
+      ],
+      intro: '老身卓青禾。信寫得再好，老身也只信自己的舌頭。名聲配不配得上手藝，三道菜就知道。',
+      winLine: '名副其實。這張方子，鼎嶽廚門向來不外傳，老身今天破一回例。',
+      loseLine: '名聲是真的，手藝還差半步。招牌掛得越高，越要站得穩。' },
+  },
+};
+
+;
+// ===== [v31duel.js] 踢館依客棧實力換強弱對手 =====
+// ============================================================
+//  v31：每月踢館依客棧的情況換人／換劇情
+//  ・料理對決（一、二、三、六、八、十一月）看「客棧等級」（含名聲往下一級走了幾成）
+//  ・比武（四、五、七、九、十月）看「客棧裡等級最高的五個人的平均等級」，和這個月比武對手的等級比
+//  ・落後：low（對手弱一些、獎勵少一些）｜持平：原本的挑戰者｜領先：high（對手強、獎勵多）
+//  ・對手資料在 v31cast.js（料理）、v31castb.js（比武）；十二月的季冬／皇上已經依客棧等級分開，不在這裡
+//  ・二周目起被別人頂替的月份（v29：蜜三刀、一粒、浪七娘、剔骨娘）不套用
+// ============================================================
+const DUEL_TIER = {
+  cook: { low: 0.82, high: 1.12 },                         // 料理對手實力
+  fight: { low: { dL: -5, k: 0.9 }, high: { dL: 5, k: 1.12 } },   // 比武對手：等級差、體力與攻擊倍率
+  reward: { low: 0.6, high: 1.5 },                        // 贏了拿到的銀兩、名聲
+  // 料理：客棧分數（等級＋往下一級的名聲進度）低於 [0] 算落後、到 [1] 算領先
+  inn: { 1: [1.25, 2], 2: [1.5, 2.5], 3: [2, 3], 6: [3, 4], 8: [3.5, 4.5], 11: [4, 5] },
+  // 比武：前五人的平均等級 − 這個月的比武等級；≤ low 算落後、≥ high 算領先
+  lv: { low: -10, high: 5 },
+  name: { low: '客棧還小', high: '名聲在外' },
+};
+// 等級上限提高了：二、三周目的比武對手也跟著往上
+if (typeof ARENA_CYCLE_LV !== 'undefined') { ARENA_CYCLE_LV[2] = 32; ARENA_CYCLE_LV[3] = 46; }
+
+const Duel31 = {
+  lock: null,
+  cast(m) { return (typeof DUEL_CAST_COOK !== 'undefined' && DUEL_CAST_COOK[m]) || (typeof DUEL_CAST_FIGHT !== 'undefined' && DUEL_CAST_FIGHT[m]) || null; },
+  isFight(m) { return typeof DUEL_CAST_FIGHT !== 'undefined' && !!DUEL_CAST_FIGHT[m]; },
+  innScore(g) {
+    g = g || G;
+    const L = g.innLevel || 1, a = INN_LEVELS[L], b = INN_LEVELS[L + 1];
+    const lo = (a && a.rep) || 0, hi = b ? b.rep : lo + 1500;
+    return L + Math.max(0, Math.min(0.99, ((g.rep || 0) - lo) / Math.max(1, hi - lo)));
+  },
+  top5() {
+    const L = State.joined().map(id => State.lv(id)).sort((a, b) => b - a).slice(0, 5);
+    return L.length ? L.reduce((s, x) => s + x, 0) / L.length : 1;
+  },
+  raw: {},
+  // 這個月比武對手原本的等級（不經過分級，免得互相呼叫）
+  baseLv(m) {
+    const base = Duel31.raw[m] ? Duel31.raw[m]() : null, f = base && base.fight;
+    if (!f) return 0;
+    const c = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G && G.cycle) || 1;
+    return ((typeof ARENA_LV !== 'undefined' && ARENA_LV[m]) || f.L) + ((typeof ARENA_CYCLE_LV !== 'undefined' && ARENA_CYCLE_LV[Math.min(3, c)]) || 0);
+  },
+  // 'low' | 'high' | null（持平）
+  calc(m) {
+    if (typeof G === 'undefined' || !G || !Duel31.cast(m)) return null;
+    if (Duel31.isFight(m)) {
+      if (typeof Arena === 'undefined') return null;
+      const d = Duel31.top5() - Duel31.baseLv(m);
+      return d <= DUEL_TIER.lv.low ? 'low' : d >= DUEL_TIER.lv.high ? 'high' : null;
+    }
+    const B = DUEL_TIER.inn[m]; if (!B) return null;
+    const s = Duel31.innScore();
+    return s < B[0] ? 'low' : s >= B[1] ? 'high' : null;
+  },
+  // 踢館開始時鎖住（比武途中升級不會換人）
+  tier(m) {
+    const k = Duel31.lock;
+    if (k && k.m === m && typeof G !== 'undefined' && G && k.day === G.day && k.cycle === (G.cycle || 1)) return k.tier;
+    return Duel31.calc(m);
+  },
+  cache: {},
+  make(m, t, base) {
+    const v = (Duel31.cast(m) || {})[t]; if (!v || !base) return base;
+    const key = m + t + (base._sub29 ? 's' : '');
+    const c = Duel31.cache[key];
+    if (c && c._base === base) return c;
+    const o = Object.assign({}, base, v.same ? {} : { name: v.name, title: v.title, look: v.look, team: v.team || null },
+      { intro: v.intro, winLine: v.winLine, loseLine: v.loseLine, pre31: v.pre || [], _tier: t, _base: base });
+    if (v.same) o.team = base.team;
+    if (!o.team) delete o.team;
+    if (!Duel31.isFight(m)) o.power = Math.round(base.power * DUEL_TIER.cook[t]);
+    if (base.reward) {
+      const k = DUEL_TIER.reward[t];
+      o.reward = Object.assign({}, base.reward, { money: Math.round((base.reward.money || 0) * k / 10) * 10, rep: Math.round((base.reward.rep || 0) * k) });
+    }
+    if (base.fight) {
+      o.fight = Object.assign({}, base.fight, v.fight || {});
+      if (v.fight && v.fight.mi) o.fight.mi = Object.assign({}, base.fight.mi, v.fight.mi);
+      if (v.fight && v.fight.talk) o.fight.talk = v.fight.talk;
+      else if (v.talk) o.fight.talk = v.talk;
+    }
+    o.partners31 = v.partners || null;
+    Duel31.cache[key] = o;
+    return o;
+  },
+  // 給介面用：這個月的踢館是哪一級
+  label(m) { const t = Duel31.tier(m); return t ? DUEL_TIER.name[t] : ''; },
+};
+
+// ---------- 把 CHALLENGERS 的那幾格換成「看情況」的 ----------
+(function () {
+  if (typeof CHALLENGERS === 'undefined') return;
+  for (let m = 1; m <= 11; m++) {
+    if (!Duel31.cast(m)) continue;
+    const i = m - 1, d = Object.getOwnPropertyDescriptor(CHALLENGERS, i);
+    if (!d) continue;
+    const get0 = d.get ? d.get : () => d.value;
+    Duel31.raw[m] = () => get0.call(CHALLENGERS);
+    Object.defineProperty(CHALLENGERS, i, { configurable: true, enumerable: true, set() { },
+      get() {
+        const base = get0.call(CHALLENGERS);
+        if (!base || base._sub29) return base;
+        const t = Duel31.tier(m);
+        return t ? Duel31.make(m, t, base) : base;
+      } });
+  }
+})();
+
+// ---------- 踢館開始：鎖住級別、上門前的劇情 ----------
+if (typeof Duel !== 'undefined') {
+  const st0 = Layers.below('Duel.start', 'v31duel', Duel);
+  Layers.add('Duel.start', 'v31duel', function (onDone, sp) {
+    const m = State.month();
+    const emperor = !sp && m === 12;
+    if (sp || emperor) return st0.apply(this, arguments);
+    Duel31.lock = { m, day: G.day, cycle: G.cycle || 1, tier: Duel31.calc(m) };
+    const ch = CHALLENGERS[m - 1], pre = (ch && ch.pre31) || [];
+    if (!pre.length) return st0.apply(this, arguments);
+    const dg0 = UI.dialog;
+    let once = false;
+    UI.dialog = function (lines) {
+      if (!once) { once = true; UI.dialog = dg0; arguments[0] = [...pre, ...lines]; }
+      return dg0.apply(UI, arguments);
+    };
+    try { return st0.apply(this, arguments); } finally { UI.dialog = dg0; }
+  }, Duel);
+}
+
+// ---------- 比武：等級、強度、同伴換人 ----------
+if (typeof Arena !== 'undefined') {
+  Duel31._lv0 = Arena.lv;
+  Arena.lv = function (m = Arena.m) {
+    const t = Duel31.isFight(m) ? Duel31.tier(m) : null, ch = CHALLENGERS[m - 1];
+    const base = Duel31._lv0.call(this, m);
+    return t && ch && ch._tier ? Math.max(1, base + DUEL_TIER.fight[t].dL) : base;
+  };
+  const tu0 = Layers.below('Arena.tune', 'v31duel', Arena);
+  Layers.add('Arena.tune', 'v31duel', function (m = Arena.m) {
+    const T = tu0.apply(this, arguments), ch = CHALLENGERS[m - 1];
+    const t = ch && ch._tier;
+    if (!t || !Duel31.isFight(m)) return T;
+    const k = DUEL_TIER.fight[t].k;
+    return Object.assign({}, T, { hp: (T.hp || 1) * k, atk: (T.atk || 1) * k });
+  }, Arena);
+  const pa0 = Layers.below('Arena.partners', 'v31duel', Arena);
+  Layers.add('Arena.partners', 'v31duel', function (m = Arena.m) {
+    const out = pa0.apply(this, arguments), ch = CHALLENGERS[m - 1], P = ch && ch.partners31;
+    if (!P) return out;
+    return out.map(p => {
+      const o = P[p.key]; if (!o) return p;
+      const suf = /・?[甲乙丙]$/.test(p.name || '') && (ARENA_TEAMS[m] || []).some(x => x.key === p.key && (x.n || 1) > 1) ? '・' + p.name.slice(-1) : '';
+      return Object.assign({}, p, o, { name: (o.name || p.name.replace(/・?[甲乙丙]$/, '')) + suf, base31: o.name || null });
+    });
+  }, Arena);
+}
+
+// ---------- 介面：準備畫面「本月踢館」那一行 ----------
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined' || !UI.renderPrep) return;
+  const rp0 = Layers.below('UI.renderPrep', 'v31duel', UI);
+  Layers.add('UI.renderPrep', 'v31duel', function () {
+    const out = rp0.apply(this, arguments);
+    try {
+      const m = State.month();
+      if (m <= 11 && !G.duelResults[m] && typeof document !== 'undefined') {
+        const row = [...document.querySelectorAll('#feed .prep-info > div')].find(d => /本月踢館：/.test(d.textContent));
+        if (row) {
+          // 比武對手的等級以實際上場的為準
+          if (typeof Arena !== 'undefined' && Arena.is(m)) row.innerHTML = row.innerHTML.replace(/對手 Lv \d+/, `對手 Lv ${Arena.lv(m)}`);
+          const t = Duel31.tier(m);
+          if (t) row.insertAdjacentHTML('beforeend', ` <small class="${t === 'high' ? 'red' : 'g'}">${t === 'high' ? '強敵・獎勵多' : '弱敵・獎勵少'}</small>`);
+        }
+      }
+    } catch (e) { }
+    return out;
+  }, UI);
+});
+
+;
+// ===== [v32life.js] 夥伴作息、夜晚位置與動作資料 =====
+// ============================================================
+//  v32：每個人的作息、晚上在客棧的位置與動作、待機與戰鬥動作
+//  ・sleep: [幾點睡, 幾點醒]，睡著的時段是「睡的那個鐘頭」到「醒的那個鐘頭之前」，會跨過子夜
+//    例：[21, 1] = 21、22、23、0 點睡著，1 點醒著；null = 不睡
+//  ・spot: 晚上在大堂的位置；act: 晚上的招牌動作（畫法見 v32anim.js 的 ACT32）；doing: 滑鼠移上去看到的那句
+//  ・idle: 顧店時站著的樣子；battle: 戰鬥出手的樣子
+// ============================================================
+const LIFE = {
+  // —— 早睡的 ——
+  lian:     { sleep: [22, 5],  why: '天亮前要起來熬高湯',             spot: 'kitchen', act: 'wok',      doing: '翻鍋練手腕，菜在半空翻個身',   idle: 'bob',    battle: 'dash' },
+  miao:     { sleep: [22, 6],  why: '草木跟著日頭作息，天黑就睏',     spot: 'window',  act: 'sprout',   doing: '捧著一株嫩芽，看它開花', idle: 'bounce', battle: 'cast' },
+  laohuai:  { sleep: [22, 4],  why: '莊稼人雞叫就起，亥時就睡',       spot: 'door',    act: 'doze',     doing: '拄著鋤頭打盹，點一下頭又醒',   idle: 'nod',    battle: 'cast' },
+  huiming:  { sleep: [22, 3],  why: '寅時要上早課，亥時就熄燈',       spot: 'corner',  act: 'beads',    doing: '閉目撥念珠', idle: 'nod',    battle: 'cast' },
+  // —— 半夜才醒的 ——
+  yan:      { sleep: [21, 1],  why: '劍冢裡沒日夜，睡兩個時辰就醒',   spot: 'corner',  act: 'cool',     doing: '閉著眼靠在柱邊，不知在想什麼',   idle: 'still',  battle: 'dash' },
+  zhongwan: { sleep: [21, 0],  why: '更夫當久了，半夜總會醒來報更',   spot: 'window',  act: 'bell',     doing: '輕輕搖一下銅鈴，報一聲更',       idle: 'still',  battle: 'heavy' },
+  baizhi:   { sleep: [23, 1],  why: '半夜總會醒一次，醒了就碾藥',     spot: 'corner',  act: 'pound',    doing: '搗藥',   idle: 'bob',    battle: 'throw' },
+  // —— 亥時、子時睡的 ——
+  qing:     { sleep: [23, 6],  why: '師門規矩，卯時要練劍',           spot: 'open',    act: 'sword',    doing: '在後院練劍，一招接一招', idle: 'fidget', battle: 'flurry' },
+  lubu:     { sleep: [23, 5],  why: '軍中作息，五更就起來操練',       spot: 'counter', act: 'halberd',  doing: '耍一圈畫戟，往地上一頓',   idle: 'bounce', battle: 'leap' },
+  moyu:     { sleep: [23, 4],  why: '寅時就要進山，睡得早',           spot: 'corner',  act: 'bow',      doing: '拉弓、瞄準，又慢慢放下',         idle: 'still',  battle: 'shoot' },
+  aniu:     { sleep: [23, 5],  why: '碼頭天沒亮就開工，沾枕就睡',     spot: 'table',   act: 'gobble',   doing: '一碗接一碗扒飯',         idle: 'bob',    battle: 'heavy' },
+  mohui:    { sleep: [23, 7],  why: '鏡子照不了黑處，熄燈就睡',       spot: 'desk',    act: 'mirror',   doing: '鏡子裡的影子走出來又走回去',   idle: 'float',  battle: 'cast' },
+  qiushui:  { sleep: [23, 4],  why: '打魚的人要比魚早起',             spot: 'stairs',  act: 'net',      doing: '撒網、收網',     idle: 'still',  battle: 'throw' },
+  shan:     { sleep: [0, 6],   why: '走鏢守夜慣了，子時前睡不著',     spot: 'door',    act: 'jar',      doing: '單手提起酒罈灌一口', idle: 'still',  battle: 'heavy' },
+  tie:      { sleep: [0, 7],   why: '手一癢就睡不著，總要磨到半夜',   spot: 'table',   act: 'forge',    doing: '在鐵砧上敲打，火星四濺',       idle: 'bounce', battle: 'heavy' },
+  xuan:     { sleep: [0, 6],   why: '子時前得畫完當天的符',           spot: 'table',   act: 'fu',       doing: '踏步畫符，符紙亮了一下',   idle: 'fidget', battle: 'cast' },
+  shenyan:  { sleep: [0, 6],   why: '子時巡完最後一趟才睡',           spot: 'door',    act: 'ruler',    doing: '轉著鐵尺，四下打量',   idle: 'still',  battle: 'dash' },
+  ruyan:    { sleep: [0, 8],   why: '白天說書，夜裡整理故事',         spot: 'table',   act: 'gavel',    doing: '搖扇，拍一下醒木',     idle: 'sway',   battle: 'cast' },
+  aishan:   { sleep: [0, 7],   why: '烤爐的炭火要守到熄才睡',         spot: 'counter', act: 'spice',    doing: '往烤串上撒孜然，一邊哼歌',     idle: 'bob',    battle: 'spin' },
+  sunpo:    { sleep: [0, 5],   why: '老人家覺淺，躺早了也睡不著',     spot: 'table',   act: 'brew',     doing: '搧著茶爐',   idle: 'nod',    battle: 'cast' },
+  hailao:   { sleep: [0, 6],   why: '岸上的床不晃，總要喝到睏',       spot: 'open',    act: 'punch',    doing: '打一套空拳',   idle: 'sway',   battle: 'flurry' },
+  guqu:     { sleep: [0, 9],   why: '黃昏彈了三百年，入夜才算下工',   spot: 'stairs',  act: 'pipa',     doing: '閉眼彈琵琶',   idle: 'nod',    battle: 'cast' },
+  // —— 夜貓子 ——
+  mo:       { sleep: [1, 8],   why: '挑燈夜讀的習慣，落榜了也改不掉', spot: 'desk',    act: 'abacus',   doing: '打算盤',   idle: 'nod',    battle: 'cast' },
+  jinling:  { sleep: [1, 7],   why: '白天嘴硬，半夜偷偷在灶房練菜',   spot: 'kitchen', act: 'carve',    doing: '把蘿蔔刻成一朵花',       idle: 'bob',    battle: 'flurry' },
+  tiangu:   { sleep: [1, 9],   why: '糖水鋪做宵夜生意，丑時才收攤',   spot: 'counter', act: 'stir',     doing: '攪著銅鍋裡的糖水',       idle: 'fidget', battle: 'cast' },
+  hongxiao: { sleep: [1, 9],   why: '跑戲班的人，散了場才吃晚飯',     spot: 'open',    act: 'ribbon',   doing: '甩著彩帶轉圈',         idle: 'bounce', battle: 'spin' },
+  xiaoqi:   { sleep: [2, 10],  why: '夜市的燈不熄，人就不睏',         spot: 'table',   act: 'juggle',   doing: '拋三顆球',   idle: 'fidget', battle: 'throw' },
+  xueshou:  { sleep: [3, 10],  why: '魔教總壇的灶，向來半夜才開',     spot: 'kitchen', act: 'taste',    doing: '嚐一口湯，皺起眉頭', idle: 'still',  battle: 'dash' },
+  haire:    { sleep: [4, 10],  why: '守了三百年燈，夜裡反而清醒',     spot: 'door',    act: 'lantern',  doing: '提著燈，輕輕唱歌', idle: 'sway',   battle: 'cast' },
+  jiu:      { sleep: [5, 12],  why: '狐狸晝伏夜出，天亮才肯睡',       spot: 'window',  act: 'foxfire',  doing: '甩著尾巴，玩一團狐火', idle: 'sway', battle: 'cast' },
+  yaoguang: { sleep: [5, 11],  why: '當了幾千年星星，天亮才睏',       spot: 'window',  act: 'stars',    doing: '數北斗的星，數到第六顆就發亮',   idle: 'float',  battle: 'cast' },
+  // —— 不睡的 ——
+  xiefu:    { sleep: null,     why: '機關人不用睡，只要換機油',       spot: 'kitchen', act: 'gear',     doing: '齒輪手臂轉個不停',       idle: 'still',  battle: 'dash' },
+  shiguang: { sleep: null,     why: '一千多年沒睡過，不知道怎麼睡',   spot: 'desk',    act: 'hourglass', doing: '把沙漏翻過來',       idle: 'float',  battle: 'cast' },
+};
+
+;
+// ===== [v32core.js] 夜晚規矩、作息與幾個系統調整 =====
+// ============================================================
+//  v32：夜晚的規矩與幾個系統調整
+//  ・每個人有自己的作息（LIFE，見 v32life.js）：睡著了就不能聊天、請吃飯、切磋
+//    住客、訪客子時就睡；夥伴醒著的話，最晚聊到 02:00
+//  ・夜歸的體力：21:00 就寢回復 100%，02:00 回來只回復 30%，中間照比例
+//  ・閒聊改成三選一，有加好感也有扣好感的回答（CHAT_TOPICS_A／B）
+//  ・好感扣分先扣情誼（金色愛心），不會一口氣把情誼歸零
+//  ・菜系改成兩個字：舊存檔的菜系名稱自動換掉
+// ============================================================
+const REST32 = { full: 1, last: 0.3, relicLast: 0.65, span: NIGHT_OUT_END - NIGHT_START };
+
+const Life = {
+  of(id) { return typeof LIFE !== 'undefined' ? LIFE[id] || null : null; },
+  hourAt(min) { return Math.floor(min / 60) % 24; },
+  // 某個時刻（一天中的分鐘數，可超過 24:00）睡著了沒
+  asleep(id, min) {
+    const L = Life.of(id); if (!L || !L.sleep) return false;
+    const h = Life.hourAt(min == null ? State.nightNow() : min), [s, w] = L.sleep;
+    return s < w ? (h >= s && h < w) : (h >= s || h < w);
+  },
+  hh(h) { return String(h).padStart(2, '0') + ':00'; },
+  tag(id) {
+    const L = Life.of(id); if (!L) return '';
+    const tip = L.why ? ` title="${U.esc(L.why)}"` : '';
+    if (!L.sleep) return `<span class="c32-zz off"${tip}>不用睡</span>`;
+    if (Life.asleep(id)) return `<span class="c32-zz"${tip}>睡著了・${Life.hh(L.sleep[1])} 醒</span>`;
+    return `<span class="c32-zz off"${tip}>${Life.hh(L.sleep[0])} 睡</span>`;
+  },
+  // 今晚還醒著的時段（給夜晚卡片的說明用）
+  awakeNow(id) { return !Life.asleep(id); },
+  // 現在睡著、但 02:00 前會醒，醒來還來得及做一件事：要等幾分鐘（不行就回傳 -1）
+  waitMin(id) {
+    const L = Life.of(id); if (!L || !L.sleep || !Life.asleep(id) || G.nightAP < 1) return -1;
+    const now = State.nightNow(), w = L.sleep[1] * 60, at = w >= now ? w : w + 24 * 60;
+    return at + NIGHT_AP_MIN <= NIGHT_OUT_END ? at - now : -1;
+  },
+};
+
+const Rest32 = {
+  // t：就寢時刻離 21:00 幾分鐘
+  frac(t) {
+    const relic = typeof Fabao !== 'undefined' && Fabao.has && Fabao.has('guiyun');
+    const last = relic ? REST32.relicLast : REST32.last;
+    const k = Math.max(0, Math.min(1, (t || 0) / REST32.span));
+    return REST32.full - (REST32.full - last) * k;
+  },
+};
+
+(function () {
+  // —— 菜系名稱：舊存檔 ——
+  const CU_OLD = /(烈陽|赤霞|南溟|煙水|鼎嶽|蓬海|雲澤|蒼嶺|沙海)饌/g;
+  const mg0 = Layers.below('State.migrate', 'v32core', State);
+  Layers.add('State.migrate', 'v32core', function (g) {
+    const gg = g || G;
+    try {
+      if (gg) {
+        const s = JSON.stringify(gg);
+        if (CU_OLD.test(s)) { CU_OLD.lastIndex = 0; const n = JSON.parse(s.replace(CU_OLD, '$1')); for (const k of Object.keys(gg)) delete gg[k]; Object.assign(gg, n); }
+        CU_OLD.lastIndex = 0;
+      }
+    } catch (e) { }
+    return mg0.apply(this, arguments);
+  }, State);
+
+  // —— 好感扣分先扣情誼 ——
+  const aa0 = Layers.below('Aff.add', 'v32core', Aff);
+  Layers.add('Aff.add', 'v32core', function (c, n) {
+    if (c && n < 0 && c.affx > 0) { const take = Math.min(c.affx, -n); c.affx -= take; n += take; if (!n) return; }
+    return aa0.call(this, c, n);
+  }, Aff);
+
+  // —— 夜歸的體力 ——
+  const fin0 = Layers.below('Explore.finish', 'v32core', Explore);
+  Layers.add('Explore.finish', 'v32core', function () {
+    const r = Explore.run, was = r && !r.over;
+    const out = fin0.apply(this, arguments);
+    if (was && r && !r.arena && r.party) { G.backAt = G.backAt || {}; for (const id of r.party) G.backAt[id] = G.nightMin || 0; }
+    return out;
+  }, Explore);
+  if (typeof Fabao !== 'undefined' && Fabao.restBack) {
+    const ad0 = Layers.below('State.advanceDay', 'v32core', State);
+    Layers.add('State.advanceDay', 'v32core', function () {
+      const tired = (G.exploredTonight || []).filter(id => G.companions[id]);
+      const back = Object.assign({}, G.backAt || {}), bed = G.nightMin || 0;
+      const rb0 = Fabao.restBack;
+      Fabao.restBack = () => 0;   // 舊的固定比例不算了，下面照時間算
+      let notes;
+      try { notes = ad0.apply(this, arguments); } finally { Fabao.restBack = rb0; }
+      G.backAt = {};
+      const groups = {};
+      for (const id of tired) {
+        const t = id === 'player' ? Math.max(back[id] || 0, bed) : (back[id] != null ? back[id] : bed);
+        const f = Rest32.frac(t);
+        State.restore(id, Math.round(18 * State.maxSta(id) / 100 * f));
+        const key = `${State.hm(NIGHT_START + t)}|${Math.round(f * 100)}`;
+        (groups[key] = groups[key] || []).push(State.name(id));
+      }
+      if (Array.isArray(notes)) {
+        const i = notes.findIndex(n => /昨晚出門探索/.test(n));
+        const txt = Object.keys(groups).map(k => { const [hm, p] = k.split('|'); return `${groups[k].join('、')}昨晚 ${hm} 才睡，體力只回復了 ${p}%。`; });
+        if (i >= 0) notes.splice(i, 1, ...txt); else notes.push(...txt);
+      }
+      return notes;
+    }, State);
+  }
+})();
+
+// ---------- 食材傳聞：一次只聽到一半 ----------
+const Rumor32 = {
+  ings(rid) { return RECIPE[rid] ? Object.keys(RECIPE[rid].ing) : []; },
+  known(r) { const all = Rumor32.ings(r.rid); return r.known ? r.known.filter(k => all.includes(k)) : all; },
+  full(r) { return Rumor32.known(r).length >= Rumor32.ings(r.rid).length; },
+  listText(r) {
+    if (!r.known || !RECIPE[r.rid]) return r.text;
+    const all = Rumor32.ings(r.rid), kn = Rumor32.known(r);
+    return `『${RECIPE[r.rid].name}』的食材有${kn.map(k => INGREDIENTS[k].name).concat(Array(all.length - kn.length).fill('???')).join('、')}`;
+  },
+  names(ks) { return ks.map(k => INGREDIENTS[k].name).join('、'); },
+  // 第一次聽到：說到一半就忘了
+  say(r) {
+    const d = RECIPE[r.rid], kn = Rumor32.names(Rumor32.known(r));
+    if (Rumor32.full(r)) return `『${d.name}』要用${kn}，一樣都不能少。`;
+    return U.pick([
+      `說到這個『${d.name}』的食材呀，有${kn}……咦？還有啥來著？`,
+      `『${d.name}』？我只記得要放${kn}，剩下的……想不起來了。`,
+      `${CUISINES[d.cuisine] ? CUISINES[d.cuisine].region : '外地'}有道『${d.name}』，裡頭有${kn}，還有……算了，下回再說。`,
+      `『${d.name}』嘛，${kn}是一定要的。其他的？那家掌櫃不肯講。`,
+    ]);
+  },
+  // 又聽到同一道菜：多想起一樣
+  more(r, k) {
+    const d = RECIPE[r.rid], nm = INGREDIENTS[k].name;
+    return Rumor32.full(r) ? `上回說的『${d.name}』，最後一樣是${nm}！這下全想起來了。` : U.pick([
+      `上回說的『${d.name}』，我想起來了，還要放${nm}！`,
+      `對了，『${d.name}』裡還有${nm}。別的嘛……還是想不起來。`,
+    ]);
+  },
+};
+(function () {
+  const mr0 = Layers.below('State.makeRumor', 'v32core', State);
+  Layers.add('State.makeRumor', 'v32core', function () {
+    const part = (G.rumors || []).filter(r => r.known && RECIPE[r.rid] && !G.recipes[r.rid] && !Rumor32.full(r));
+    const reveal = () => {
+      const r = U.pick(part), left = Rumor32.ings(r.rid).filter(k => !r.known.includes(k)), k = U.pick(left);
+      r.known.push(k); r.text = Rumor32.more(r, k);
+      return r;
+    };
+    if (part.length && Math.random() < 0.4) return reveal();
+    const ru = mr0.apply(this, arguments);
+    if (!ru) return part.length ? reveal() : null;
+    const all = Rumor32.ings(ru.rid);
+    ru.known = U.shuffle ? U.shuffle(all.slice()).slice(0, Math.max(1, Math.floor(all.length / 2))) : all.slice(0, Math.max(1, Math.floor(all.length / 2)));
+    ru.text = Rumor32.say(ru);
+    return ru;
+  }, State);
+})();
+
+// ---------- 支線裡「帶食材」改成「請吃一道菜」（QUEST_DISHES，見 v32qdish.js） ----------
+(function () {
+  if (typeof QUEST_DISHES === 'undefined' || typeof MATE_QUESTS === 'undefined' || typeof MateQuest === 'undefined') return;
+  for (const key in QUEST_DISHES) {
+    const [id, i] = key.split('.'), q = MATE_QUESTS[id], s = q && q.steps[+i], d = QUEST_DISHES[key];
+    if (!s || !s.need || !s.need.item) continue;
+    const same = Object.keys(d.ing).length === Object.keys(s.need.item).length && Object.keys(d.ing).every(k => s.need.item[k] === d.ing[k]);
+    if (same) s.dish32 = d;
+  }
+  const nt0 = Layers.below('MateQuest.needText', 'v32core', MateQuest);
+  Layers.add('MateQuest.needText', 'v32core', function (s) {
+    if (!s || !s.dish32) return nt0.apply(this, arguments);
+    const nd = s.need, p = [];
+    for (const k in nd.item) p.push(`${INGREDIENTS[k] ? INGREDIENTS[k].name : k}×${nd.item[k]}`);
+    const extra = [nd.stone ? `石材 ${nd.stone}` : '', nd.money ? `${nd.money} 文` : ''].filter(Boolean);
+    return `請吃「${s.dish32.name}」（${p.join('、')}）${extra.length ? '、' + extra.join('、') : ''}`;
+  }, MateQuest);
+  const adv0 = Layers.below('MateQuest.advance', 'v32core', MateQuest);
+  Layers.add('MateQuest.advance', 'v32core', function (id) {
+    const s = MateQuest.step(id), d = s && s.dish32;
+    const r = adv0.apply(this, arguments);
+    if (r && d) {
+      if (d.serve) r.lines.unshift(['narr', d.serve]);
+      const money = s.need.money ? `${s.need.money} 文` : '';
+      r.need = money;
+    }
+    return r;
+  }, MateQuest);
+})();
+
+// ---------- 感情線：拾光、七夕、夥伴自己湊成一對（文字在 v32love.js） ----------
+const Love32 = {
+  pairOf(id) { return (G && G.couple32 && G.couple32[id]) || null; },
+  free(id) { return !!(G.companions[id] && G.partner !== id && !(G.family && G.family[id]) && !(G.confidant && G.confidant[id]) && !Love32.pairOf(id)); },
+  here(id) { return !!(G.companions[id] && State.available(id)); },
+  dayNo(m, d) { return (m - 1) * DAYS_PER_MONTH + (d - 1); },
+  // 劇情頁：已經湊成一對的夥伴
+  pairsHTML() {
+    const done = (G.love32 && G.love32.done) || {};
+    const rows = (typeof COUPLES === 'undefined' ? [] : COUPLES).filter(cp => done[cp.tag]).map(cp => `<div class="pair32"><img class="pt" src="${portraitURL(LOOKS[cp.a], 3)}" alt="">♥<img class="pt" src="${portraitURL(LOOKS[cp.b], 3)}" alt=""><b>${State.name(cp.a)}・${State.name(cp.b)}</b><small>在一起了</small></div>`).join('');
+    return rows ? `<div class="pairs32">${rows}</div>` : '';
+  },
+  // 今晚要播的感情戲（一晚最多一段）
+  tonight() {
+    if (!G) return null;
+    const m = State.month(), d = State.dom();
+    G.love32 = G.love32 || {};
+    // 七夕
+    const p = G.partner;
+    if (m === 7 && d === 7 && p && typeof QIXI !== 'undefined' && QIXI[p] && Love32.here(p) && G.love32.qixi !== G.day) {
+      return { lines: QIXI[p], after: () => { G.love32.qixi = G.day; Aff.add(G.companions[p], 8); UI.toast(`和${State.name(p)}過了七夕`, 'good'); } };
+    }
+    if (typeof COUPLES === 'undefined') return null;
+    for (const cp of COUPLES) {
+      const k = cp.tag;
+      if ((G.love32.done || {})[k] || (G.love32.gone || {})[k]) continue;
+      const both = Love32.here(cp.a) && Love32.here(cp.b);
+      // 期限前玩家已經和其中一位在一起：這一對就不會成了
+      if ((G.companions[cp.a] && !Love32.free(cp.a)) || (G.companions[cp.b] && !Love32.free(cp.b))) { (G.love32.gone = G.love32.gone || {})[k] = true; continue; }
+      if (cp.hint && both && !(G.love32.hint || {})[k] && G.day >= Love32.dayNo(cp.hint.m, cp.hint.d) && G.day < Love32.dayNo(cp.by.m, cp.by.d))
+        return { lines: cp.hint.lines, after: () => { (G.love32.hint = G.love32.hint || {})[k] = true; } };
+      if (both && G.day >= Love32.dayNo(cp.by.m, cp.by.d))
+        return { lines: cp.lines, after: () => {
+          (G.love32.done = G.love32.done || {})[k] = true;
+          G.couple32 = G.couple32 || {}; G.couple32[cp.a] = cp.b; G.couple32[cp.b] = cp.a;
+          if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('♥', `${State.name(cp.a)}和${State.name(cp.b)}在一起了`);
+          UI.toast(`${State.name(cp.a)}和${State.name(cp.b)}在一起了`, 'good');
+        } };
+    }
+    return null;
+  },
+};
+(function () {
+  if (typeof Story === 'undefined' || !Story.heartEvent) return;
+  // 拾光：戀人或家人
+  if (typeof SHIGUANG_LOVE !== 'undefined') {
+    if (typeof EPI_TIERS !== 'undefined' && EPI_TIERS.shiguang && SHIGUANG_LOVE.epi) EPI_TIERS.shiguang.love = SHIGUANG_LOVE.epi;
+  }
+  const he0 = Layers.below('Story.heartEvent', 'v32core', Story);
+  Layers.add('Story.heartEvent', 'v32core', function (id) {
+    const other = typeof G !== 'undefined' && G ? Love32.pairOf(id) : null;
+    if (other) return { lines: [[id, `少掌櫃，謝謝你。可是我心裡已經有${State.name(other)}了。`], ['narr', `${State.name(id)}成了你最信賴的知己。`]],
+      after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${State.name(id)}】` };
+    if (id === 'shiguang' && typeof SHIGUANG_LOVE !== 'undefined' && !(G.partner && G.partner !== id)) {
+      const c = G.companions[id], R = ROMANCE[id] || {};
+      const lines = SHIGUANG_LOVE.ask.map(l => [...l]);
+      lines[lines.length - 1] = [...lines[lines.length - 1], [
+        C('回應這份心意（成為戀人）', () => { G.partner = id; c.aff = 100; for (const k in c.attr) c.attr[k] = Math.min(100, c.attr[k] + 3); G.rep += 50;
+          return [...SHIGUANG_LOVE.yes, ['narr', `你與拾光成為了戀人。（拾光全能力 +3、名聲 +50）`]]; }),
+        C('當彼此的家人', () => { G.family = G.family || {}; G.family[id] = true; if (R.gift) R.gift();
+          return [...(SHIGUANG_LOVE.no || R.family || []), ['narr', '拾光成了你的家人。']]; }),
+      ]];
+      return { lines, note: '心意事件' };
+    }
+    return he0.apply(this, arguments);
+  }, Story);
+})();
+
+// ---------- 介面 ----------
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  // 夜晚開始：七夕、夥伴湊成一對
+  if (typeof Game !== 'undefined' && Game.toNight) {
+    const tn0 = Layers.below('Game.toNight', 'v32core', Game);
+    Layers.add('Game.toNight', 'v32core', function () {
+      const L = Love32.tonight(), self = this, args = arguments;
+      if (L) return UI.dialog(L.lines, () => { try { L.after && L.after(); } catch (e) { } tn0.apply(self, args); });
+      return tn0.apply(this, arguments);
+    }, Game);
+  }
+  if (typeof UI === 'undefined') return;
+  // 研發：買齊傳聞裡缺的食材
+  UI.onAct('rumorBuy', function (a, ds, el, next) {
+    if (a !== 'rumorBuy') return next();
+    const lack = Ops.rumorNeed().filter(k => (G.stock[k] || 0) < 1);
+    if (!lack.length) { UI.toast('材料都有了'); return; }
+    const no = lack.filter(k => G.market.prices[k] == null), can = lack.filter(k => G.market.prices[k] != null);
+    const cost = can.reduce((s, k) => s + G.market.prices[k], 0);
+    if (can.length && G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
+    for (const k of can) State.buy(k, 1);
+    if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買！`, 'bad');
+    else UI.toast(`買了${Rumor32.names(can)}，花了 ${cost} 文`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  }, 'v32core.js');
+  // 找夥伴做事的時候，用夥伴的作息判斷
+  for (const k of ['nightChat', 'nightTreat', 'doTreat', 'nightTrain', 'doTrain']) {
+    if (!UI[k]) continue;
+    Layers.wrap(UI, 'UI', k, 'v32core/asleep', (f0) => function (id) {
+      if (id !== 'player' && typeof Life !== 'undefined' && Life.asleep(id)) {
+        // 晚醒的夥伴（劍無歸 01:00、鍾晚 00:00 醒）：可以等到醒來再找
+        const wm = k.startsWith('night') ? Life.waitMin(id) : -1;
+        if (wm > 0) return UI.confirm(`${State.name(id)}要到 ${Life.hh(Life.of(id).sleep[1])} 才會醒。要等到那時候嗎？<br><small>等的這段時間就過去了</small>`, () => { State.spendNight(wm); UI[k](id); }, '等到那時');
+        UI.toast(`${State.name(id)}已經睡了`); return;
+      }
+      const prev = State._mate; State._mate = id === 'player' ? null : id;
+      try { return f0.apply(this, arguments); } finally { State._mate = prev; }
+    });
+  }
+  // 少掌櫃的自修：住客睡了也能練到 02:00
+  const tr0 = Layers.below('UI.doTrain', 'v32core', UI);
+  Layers.add('UI.doTrain', 'v32core', function (id) {
+    if (id !== 'player') return tr0.apply(this, arguments);
+    const ok0 = State.apOK; State.apOK = () => !State.nightOver();
+    try { return tr0.apply(this, arguments); } finally { State.apOK = ok0; }
+  }, UI);
+
+});
+
+const Chat32 = {
+  run(id) {
+    const T = Chat32.topics(id);
+    if (!T) return false;
+    UI.spendAP();
+    const first = !G.chattedToday[id];
+    G.chattedToday[id] = true;
+    const tp = Chat32.pick(id, T);
+    const lines = tp.say.map(l => l.slice());
+    lines[lines.length - 1][2] = tp.opts.map(o => C(o.t, () => {
+      const n = o.aff > 0 && !first ? 1 : o.aff;
+      UI.addAff(id, n);
+      return [...o.re, ['narr', `${State.name(id)}的好感 ${n >= 0 ? '+' : '−'}${Math.abs(n)}${first || o.aff < 0 ? '' : '（今天已經聊過了）'}`]];
+    }));
+    UI.dialog(lines, () => UI.checkBond(id, () => UI.renderNight()));
+    return true;
+  },
+  topics(id) {
+    const A = typeof CHAT_TOPICS_A !== 'undefined' ? CHAT_TOPICS_A : {}, B = typeof CHAT_TOPICS_B !== 'undefined' ? CHAT_TOPICS_B : {};
+    const L = A[id] || B[id];
+    return L && L.length ? L : null;
+  },
+  // 輪著聊，聊完一輪再從頭（會略過條件未達成的話題，例如提及尚未入隊夥伴的閒聊）
+  pick(id, T) {
+    G.chatSeen = G.chatSeen || {};
+    let seen = G.chatSeen[id] || [];
+    const ok = (i) => { const c = T[i] && T[i].cond; return !c || !!c(); };
+    const avail = T.map((_, i) => i).filter(ok);
+    const pool = avail.length ? avail : T.map((_, i) => i);
+    let left = pool.filter(i => !seen.includes(i));
+    if (!left.length) { seen = seen.filter(i => !pool.includes(i)); left = pool; }
+    const i = U.pick(left);
+    G.chatSeen[id] = seen.concat(i);
+    return T[i];
+  },
+};
+
+;
+// ===== [v35inn.js] 各級客棧的桌子配置與大桌客人 =====
+// ============================================================
+//  v35：每一級的桌子
+//   一級 雙人×3；二級 雙人×3＋四人×1；三級 雙人×3＋四人×3
+//   四級 雙人×4＋四人×4；五級 再加六人長桌×2；六級 再加八人圓桌×2
+//   四級起一半在二樓。每一項：[座位, x, y]（二樓的 x 不含 SCENE.F2）
+// ============================================================
+const TABLE_SETS = {
+  1: { f1: [[2, 88, 72], [2, 136, 72], [2, 184, 72]] },
+  2: { f1: [[2, 88, 72], [2, 136, 72], [2, 184, 72], [4, 136, 114]] },
+  3: { f1: [[2, 88, 72], [2, 136, 72], [2, 184, 72], [4, 88, 114], [4, 136, 114], [4, 184, 114]] },
+  4: { f1: [[2, 104, 72], [2, 168, 72], [4, 80, 108], [4, 192, 108]],
+       f2: [[2, 150, 90], [2, 210, 90], [4, 130, 138], [4, 230, 138]] },
+  5: { f1: [[2, 76, 72], [6, 136, 72], [2, 196, 72], [4, 84, 108], [4, 188, 108]],
+       f2: [[2, 120, 92], [6, 180, 92], [2, 240, 92], [4, 140, 138], [4, 220, 138]] },
+  6: { f1: [[2, 76, 72], [6, 136, 72], [2, 196, 72], [4, 80, 108], [6, 136, 108], [4, 192, 108]],
+       f2: [[8, 135, 94], [8, 225, 94], [2, 100, 140], [4, 152, 140], [4, 208, 140], [2, 260, 140]] },
+};
+
+const Table35 = {
+  list(lv) {
+    const S = TABLE_SETS[Math.max(1, Math.min(6, lv || 1))];
+    return [...S.f1.map(([s, x, y]) => ({ seats: s, x, y })), ...(S.f2 || []).map(([s, x, y]) => ({ seats: s, x: x + SCENE.F2, y }))];
+  },
+  // 六人長桌、八人圓桌的座位（腳底）；雙人、四人桌照舊
+  seats(t) {
+    const { x, y } = t;
+    if (t.seats >= 8) return [{ x: x - 30, y: y + 2 }, { x: x + 30, y: y + 2 }, { x, y: y - 15 }, { x, y: y + 19 },
+      { x: x - 19, y: y - 11 }, { x: x + 19, y: y - 11 }, { x: x - 21, y: y + 15 }, { x: x + 21, y: y + 15 }];
+    if (t.seats >= 6) return [{ x: x - 26, y: y + 4 }, { x: x + 26, y: y + 4 }, { x: x - 10, y: y - 8 }, { x: x + 10, y: y - 8 },
+      { x: x - 10, y: y + 15 }, { x: x + 10, y: y + 15 }];
+    return null;
+  },
+  // 升級畫面用：雙人桌 3、四人桌 1…
+  desc(seats) {
+    const N = { 2: '雙人桌', 4: '四人桌', 6: '六人長桌', 8: '八人圓桌' };
+    return Object.keys(N).map(Number).filter(k => seats.includes(k)).map(k => N[k] + ' ' + seats.filter(x => x === k).length).join('、');
+  },
+  // 桌椅佔的範圍（夜裡排位置用）：半寬、上緣、下緣
+  ext(t) {
+    if (t.seats >= 8) return { hw: 34, top: -18, bot: 21 };
+    if (t.seats >= 6) return { hw: 30, top: -12, bot: 18 };
+    if (t.seats >= 4) return { hw: 23, top: -12, bot: 18 };
+    return { hw: 20, top: -7, bot: 11 };
+  },
+};
+
+// 每一級的座位數、桌子位置都從 TABLE_SETS 來
+for (let lv = 1; lv <= 6; lv++) if (INN_LEVELS[lv]) INN_LEVELS[lv].tables = Table35.list(lv).map(t => t.seats);
+SCENE.slots = function (lv) { return Table35.list(lv).map(t => ({ x: t.x, y: t.y })); };
+
+// 座位
+if (typeof Sim !== 'undefined') {
+  const sp0 = Layers.below('Sim.seatPos', 'v35inn', Sim);
+  Layers.add('Sim.seatPos', 'v35inn', function (t, k) { const S = Table35.seats(t); return S ? S[Math.min(k, S.length - 1)] : sp0.call(this, t, k); }, Sim);
+  // 有六人、八人桌的時候，偶爾來一大群人
+  const sp1 = Layers.below('Sim.spawnParty', 'v35inn', Sim);
+  Layers.add('Sim.spawnParty', 'v35inn', function (type, size, opts = {}) {
+    if (!size && !opts.lodger && (opts.intent || 'dine') === 'dine' && Array.isArray(this.tables)) {
+      const big = Math.max(0, ...this.tables.map(t => t.seats));
+      const r = Math.random();
+      if (big >= 8 && r < 0.04) size = U.randInt(7, 8);
+      else if (big >= 6 && r < 0.12) size = U.randInt(4, 6);
+    }
+    return sp1.call(this, type, size, opts);
+  }, Sim);
+}
+
+// 畫：六人長桌、八人圓桌（雙人、四人桌用原本的畫法）
+if (typeof drawTable === 'function') {
+  const dt0 = drawTable;
+  drawTable = function (g, t) {
+    if (!(t.seats >= 6)) return dt0(g, t);
+    const { x, y, dirty } = t, lv = SCENE.lux || 1, red = lv >= 5;
+    const S = Table35.seats(t);
+    g.fillStyle = 'rgba(30,12,4,0.2)';
+    if (t.seats >= 8) { g.fillRect(x - 18, y + 9, 36, 3); g.fillRect(x - 14, y + 12, 28, 1); }
+    else { g.fillRect(x - 19, y + 7, 38, 3); g.fillRect(x - 17, y + 10, 34, 1); }
+    g.fillStyle = red ? '#6a2a1a' : '#5a3820';
+    for (const s of S) g.fillRect(s.x - 3, s.y - 2, 6, 4);   // 凳子
+    if (t.seats >= 8) {
+      const R = [11, 14, 16, 17, 18, 19, 19, 19, 19, 19, 18, 17, 16, 14, 11];
+      innRows(g, x, y - 9, R, '#2a1a10');
+      innRows(g, x, y - 8, R.slice(1, -1).map(v => v - 1), lv >= 6 ? '#2a6a6a' : '#b02a26');
+      innRows(g, x, y - 7, [11, 13, 14, 15, 15, 15, 14, 13, 11], lv >= 6 ? '#3a8a84' : '#c83a30');
+      g.fillStyle = '#e0b048'; g.fillRect(x - 18, y + 5, 36, 1);
+      g.fillStyle = lv >= 6 ? '#1e4a50' : '#8a1a18'; g.fillRect(x - 17, y + 6, 34, 2);
+      g.fillStyle = '#3a2418'; g.fillRect(x - 10, y + 8, 2, 3); g.fillRect(x + 8, y + 8, 2, 3);
+      if (lv >= 6) { g.fillStyle = '#9ad8c8'; g.fillRect(x - 5, y - 3, 10, 1); g.fillRect(x - 4, y - 4, 4, 1); g.fillRect(x + 1, y - 5, 4, 1); g.fillRect(x - 6, y - 2, 1, 1); }
+    } else {
+      const w = 40;
+      g.fillStyle = '#3a2418'; g.fillRect(x - w / 2, y - 6, w, 12);
+      g.fillStyle = '#8a5e3c'; g.fillRect(x - w / 2 + 1, y - 5, w - 2, 9);
+      g.fillStyle = '#a0704a'; g.fillRect(x - w / 2 + 1, y - 5, w - 2, 2);
+      g.fillStyle = '#6e4a2e'; g.fillRect(x - w / 2 + 1, y + 3, w - 2, 1);
+      g.fillStyle = '#3a2418'; g.fillRect(x - w / 2 + 1, y + 6, 2, 3); g.fillRect(x + w / 2 - 3, y + 6, 2, 3); g.fillRect(x - 1, y + 6, 2, 3);
+      if (lv >= 4) {
+        g.fillStyle = red ? '#b02a26' : '#f0e8d8'; g.fillRect(x - w / 2 + 1, y - 5, w - 2, 8);
+        g.fillStyle = red ? '#8a1a18' : '#d8ccb4'; g.fillRect(x - w / 2 + 1, y + 3, w - 2, 3);
+        g.fillStyle = red ? '#c83a30' : '#a8483a'; g.fillRect(x - w / 2 + 1, y - 5, w - 2, 2);
+        if (red) { g.fillStyle = '#e0b048'; g.fillRect(x - w / 2 + 1, y + 3, w - 2, 1); g.fillRect(x - 2, y - 3, 4, 4); }
+        else { g.fillStyle = '#a8483a'; g.fillRect(x - 2, y - 5, 4, 11); }
+      }
+    }
+    if (dirty) {
+      g.fillStyle = '#e8e0d0'; g.fillRect(x - 8, y - 3, 4, 3); g.fillRect(x + 3, y - 2, 4, 3); g.fillRect(x - 2, y + 1, 4, 2);
+    }
+  };
+}
+
+;
+// ===== [v42path.js] 店內走路繞開桌子的路線 =====
+// ============================================================
+//  v42：跑堂、客人走路要繞開桌子
+//   原本一律「先直走到走道、橫走、再直走到目的地」，頭尾那兩段直走常常穿過別張桌子。
+//   現在每一段都先看會不會碰到桌子（別桌連凳子、客人一起算；自己要去的那桌只算桌面），
+//   挑最短、不碰桌子的走法；一條走道走不到，就從桌子之間的空隙換到另一條走道。
+//   怎麼走都會碰到時，照原本的走法。
+// ============================================================
+const Path42 = {
+  M: 3,          // 人的半寬
+  TURN: 6,       // 多轉一個彎，當作多走幾步（同樣近時少轉彎）
+  // 桌面加桌腳
+  body(t) {
+    const s = t.seats || 2;
+    if (s >= 8) return { l: t.x - 20, r: t.x + 20, t: t.y - 10, b: t.y + 12 };
+    const hw = s >= 6 ? 21 : s >= 4 ? 14 : 11;
+    return { l: t.x - hw, r: t.x + hw, t: t.y - 7, b: t.y + 10 };
+  },
+  // 連凳子、坐著的客人一起算
+  zone(t) {
+    const e = Table35.ext(t);
+    return { l: t.x - e.hw + 1, r: t.x + e.hw - 1, t: t.y + e.top + 1, b: t.y + e.bot - 1 };
+  },
+  inside(R, x, y) { return x > R.l - Path42.M && x < R.r + Path42.M && y > R.t - 1 && y < R.b + 1; },
+  // 這一趟要避開的範圍：起點、終點所在的桌子只算桌面
+  obstacles(tables, up, x0, y0, x1, y1) {
+    const F2 = SCENE.F2, out = [];
+    for (const t of tables) {
+      if ((t.x >= F2) !== up) continue;
+      const Z = Path42.zone(t);
+      out.push(Path42.inside(Z, x0, y0) || Path42.inside(Z, x1, y1) ? Path42.body(t) : Z);
+    }
+    return out;
+  },
+  clearSeg(obs, a, b) {
+    const M = Path42.M;
+    if (Math.abs(a.x - b.x) < 0.5) {
+      const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
+      return !obs.some(R => a.x > R.l - M && a.x < R.r + M && hi > R.t && lo < R.b);
+    }
+    if (Math.abs(a.y - b.y) < 0.5) {
+      const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
+      return !obs.some(R => a.y > R.t - 1 && a.y < R.b + 1 && hi > R.l - M && lo < R.r + M);
+    }
+    // 斜著走（很短的一步）：先直後橫、先橫後直，有一種不碰就算
+    const c1 = { x: a.x, y: b.y }, c2 = { x: b.x, y: a.y };
+    return (Path42.clearSeg(obs, a, c1) && Path42.clearSeg(obs, c1, b)) || (Path42.clearSeg(obs, a, c2) && Path42.clearSeg(obs, c2, b));
+  },
+  // 去掉重複的點，回傳 [點…]（不含起點）
+  tidy(x0, y0, pts) {
+    const out = []; let px = x0, py = y0;
+    for (const p of pts) { if (Math.abs(p.x - px) < 0.5 && Math.abs(p.y - py) < 0.5) continue; out.push({ x: p.x, y: p.y }); px = p.x; py = p.y; }
+    return out;
+  },
+  cost(x0, y0, pts) {
+    let c = 0, px = x0, py = y0;
+    for (const p of pts) { c += Math.abs(p.x - px) + Math.abs(p.y - py) + Path42.TURN; px = p.x; py = p.y; }
+    return c;
+  },
+  ok(obs, x0, y0, pts) {
+    let a = { x: x0, y: y0 };
+    for (const p of pts) { if (!Path42.clearSeg(obs, a, p)) return false; a = p; }
+    return true;
+  },
+  // 同一層樓、同一個廳裡從 (x0,y0) 走到 (x1,y1)
+  plan(x0, y0, x1, y1, lanes, xmin, xmax, tables, up) {
+    const obs = Path42.obstacles(tables, up, x0, y0, x1, y1);
+    let best = null, bc = 1e9;
+    const consider = (raw) => {
+      const pts = Path42.tidy(x0, y0, raw);
+      if (!pts.length) pts.push({ x: x1, y: y1 });
+      const c = Path42.cost(x0, y0, pts);
+      if (c < bc && Path42.ok(obs, x0, y0, pts)) { best = pts; bc = c; }
+    };
+    if (Math.abs(x1 - x0) < 3) consider([{ x: x1, y: y1 }]);
+    consider([{ x: x1, y: y0 }, { x: x1, y: y1 }]);
+    consider([{ x: x0, y: y1 }, { x: x1, y: y1 }]);
+    for (const L of lanes) consider([{ x: x0, y: L }, { x: x1, y: L }, { x: x1, y: y1 }]);
+    if (best) return best;
+    // 從桌子之間的空隙走：換走道，或從旁邊走進（走出）靠牆的座位
+    for (let A = xmin; A <= xmax; A += 2) {
+      consider([{ x: A, y: y0 }, { x: A, y: y1 }, { x: x1, y: y1 }]);
+      for (const L of lanes) {
+        consider([{ x: x0, y: L }, { x: A, y: L }, { x: A, y: y1 }, { x: x1, y: y1 }]);
+        consider([{ x: A, y: y0 }, { x: A, y: L }, { x: x1, y: L }, { x: x1, y: y1 }]);
+        for (const L2 of lanes) if (L2 !== L) consider([{ x: x0, y: L }, { x: A, y: L }, { x: A, y: L2 }, { x: x1, y: L2 }, { x: x1, y: y1 }]);
+      }
+    }
+    if (best) return best;
+    // 兩頭都要從旁邊進出
+    const seg = (ax, ay, bx, by) => Path42.clearSeg(obs, { x: ax, y: ay }, { x: bx, y: by });
+    for (const L of lanes) {
+      const As = [], Bs = [];
+      for (let A = xmin; A <= xmax; A += 2) {
+        if (seg(x0, y0, A, y0) && seg(A, y0, A, L)) As.push(A);
+        if (seg(A, L, A, y1) && seg(A, y1, x1, y1)) Bs.push(A);
+      }
+      for (const A of As) for (const B of Bs) consider([{ x: A, y: y0 }, { x: A, y: L }, { x: B, y: L }, { x: B, y: y1 }, { x: x1, y: y1 }]);
+    }
+    return best;
+  },
+};
+
+if (typeof Sim !== 'undefined' && Sim.makePath) {
+  const mp0 = Path42.orig = Sim.makePath;
+  Sim.makePath = function (x0, y0, x1, y1) {
+    const F2 = SCENE.F2, tables = Array.isArray(this.tables) ? this.tables : null;
+    if (tables && typeof Table35 !== 'undefined') {
+      const a2 = x0 >= F2, b2 = x1 >= F2;
+      let p = null;
+      if (a2 && b2) p = Path42.plan(x0, y0, x1, y1, SCENE.lanes2, F2 + 44, F2 + 300, tables, true);
+      else if (!a2 && !b2 && x0 <= 244 && x1 <= 244) p = Path42.plan(x0, y0, x1, y1, SCENE.lanes, 40, 232, tables, false);
+      if (p) return p;
+    }
+    return mp0.apply(this, arguments);
+  };
+}

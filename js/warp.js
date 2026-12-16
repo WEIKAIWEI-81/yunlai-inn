@@ -1,3 +1,4 @@
+// 用途：縮地符：傳送到去過的樓層
 // ============================================================
 //  v17：縮地符——夜間探索出門時，直接傳送到這張地圖去過的樓層
 //  取得：行商（每次帶 2 張）、地圖妖物掉落、踢館與包場的獎品
@@ -59,12 +60,12 @@ const Warp = {
 
 // 行商每次都帶縮地符
 (function () {
-  const base = State.rollMarket;
-  State.rollMarket = function () {
+  const base = Layers.below('State.rollMarket', 'warp', State);
+  Layers.add('State.rollMarket', 'warp', function () {
     base.apply(State, arguments);
     const m = G.market;
     if (m && m.merchant) m.warp = { qty: WARP.merchantQty, price: WARP.price };
-  };
+  }, State);
 })();
 
 // 踢館獲勝的獎品（包場的獎品寫在 banquet.js 的結算裡）

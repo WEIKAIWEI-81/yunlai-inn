@@ -1,3 +1,4 @@
+// 用途：料理踢館排菜畫面與評審介紹
 // ============================================================
 //  v46 料理踢館：排菜畫面重做、評審的提示、賽前介紹評審
 //  ・排菜畫面：三道菜各一張卡，卡上三格（菜／掌勺／臨場道具），點哪一格就開那一格的選單
@@ -211,6 +212,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (Duel.sheet && e.target.classList && e.target.classList.contains('dp46-sheet')) { Duel.sheet = null; Duel.pickUI(); }
   });
   // 關掉畫面（上菜）時，選單也一起收掉
-  const cm0 = UI.closeModal;
-  UI.closeModal = function () { Duel.sheet = null; return cm0.apply(this, arguments); };
+  const cm0 = Layers.below('UI.closeModal', 'v46duel', UI);
+  Layers.add('UI.closeModal', 'v46duel', function () { Duel.sheet = null; return cm0.apply(this, arguments); }, UI);
 });

@@ -1,3 +1,4 @@
+// 用途：裝備和丹藥增加生命上限
 // ============================================================
 //  v48b：戰鬥體力的其他來源
 //  ・裝備：一部分兵器、防具、飾品帶「戰鬥體力 +N」（HP_GEAR48；防具最多，重兵器和偏防守的飾品次之）
@@ -48,11 +49,10 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
   // —— 裝備說明多一段「戰鬥體力 +N」 ——
   const wrap = (obj) => {
     if (!obj || !obj.statText) return;
-    const s0 = obj.statText;
-    obj.statText = function (d) {
+    Layers.wrapAny(obj, 'statText', 'v48gear/stat', (s0) => function (d) {
       const out = s0.apply(this, arguments);
       return d && d.hp && !d.sig ? [out, `生命 +${d.hp}`].filter(Boolean).join('・') : out;
-    };
+    });
   };
   wrap(typeof Armory !== 'undefined' ? Armory : null);
   wrap(typeof Gear !== 'undefined' ? Gear : null);
@@ -102,8 +102,8 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
 
   // 頭目第一次倒下：留下一顆丹藥
   if (typeof Armory !== 'undefined' && Armory.drop) {
-    const d0 = Armory.drop;
-    Armory.drop = function (b) {
+    const d0 = Layers.below('Armory.drop', 'v48gear', Armory);
+    Layers.add('Armory.drop', 'v48gear', function (b) {
       const r = typeof Explore !== 'undefined' && Explore.run;
       const first = !!(b && b.boss && r && !r.arena && G.dungeon && G.dungeon.bosses && !G.dungeon.bosses[b.id]);
       const out = d0.apply(this, arguments);
@@ -111,7 +111,7 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
       const k = (ENEMIES[b.id] || {}).c3 ? 'xisui' : 'peiyuan';
       G.potions = G.potions || {}; G.potions[k] = (G.potions[k] || 0) + 1;
       return [out, `丹藥「${POTIONS[k].name}」`].filter(Boolean).join('、');
-    };
+    }, Armory);
   }
 
   if (typeof window !== 'undefined') window.addEventListener('load', () => {
@@ -159,24 +159,24 @@ const STA_POTS48 = ['xingjun', 'jianbu', 'shenxing'];
   const isSta = (k) => !!(POTIONS[k] && POTIONS[k].sta);
   const full = (r) => HP48.left(r) >= HP48.total(r) - 0.5;
 
-  const items0 = Bag39.items;
-  Bag39.items = function (r) {
+  const items0 = Layers.below('Bag39.items', 'v48gear', Bag39);
+  Layers.add('Bag39.items', 'v48gear', function (r) {
     const L = items0.apply(this, arguments);
     if (r && !r.arena) for (const k of STA_POTS48) if ((G.potions[k] || 0) > 0 && !L.some(x => x.pk === k)) L.push({ k: 'p:' + k, pk: k });
     return L;
-  };
-  const stats0 = Bag39.potStats;
-  Bag39.potStats = function (k) { return isSta(k) ? ['sta'] : stats0.apply(this, arguments); };
-  const why0 = Bag39.why;
-  Bag39.why = function (it) {
+  }, Bag39);
+  const stats0 = Layers.below('Bag39.potStats', 'v48gear', Bag39);
+  Layers.add('Bag39.potStats', 'v48gear', function (k) { return isSta(k) ? ['sta'] : stats0.apply(this, arguments); }, Bag39);
+  const why0 = Layers.below('Bag39.why', 'v48gear', Bag39);
+  Layers.add('Bag39.why', 'v48gear', function (it) {
     if (!it || !isSta(it.pk)) return why0.apply(this, arguments);
     const r = Explore.run; if (!r || r.over || r.arena) return '不在外面';
     if (!((G.potions[it.pk] || 0) > 0)) return '用完了';
     if (r.battle || r.encounter) return '打完再用';
     return full(r) ? '體力是滿的' : '';
-  };
-  const use0 = Bag39.use;
-  Bag39.use = function (k) {
+  }, Bag39);
+  const use0 = Layers.below('Bag39.use', 'v48gear', Bag39);
+  Layers.add('Bag39.use', 'v48gear', function (k) {
     if (!isSta(k)) return use0.apply(this, arguments);
     const r = Explore.run, p = POTIONS[k];
     if (!r || Bag39.why({ k: 'p:' + k, pk: k })) return false;
@@ -186,5 +186,5 @@ const STA_POTS48 = ['xingjun', 'jianbu', 'shenxing'];
     Explore.log(`大家服下「${p.name}」，全隊體力 +${n}。（剩 ${G.potions[k]} 個）`, 'good');
     if (!Explore.headless) Explore.render();
     return true;
-  };
+  }, Bag39);
 })();

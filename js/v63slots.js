@@ -1,3 +1,4 @@
+// 用途：五格存檔
 // ============================================================
 //  v63：五格存檔
 //  ・第一格是自動存檔：就是原本的主存檔、通關紀錄、上一輪的抉擇，存放的位置沒變（舊存檔直接就是第一格）
@@ -261,43 +262,43 @@ const Slot63 = {
 
   // 第一格的存檔時間：每次寫主存檔都記下來
   if (typeof State !== 'undefined' && State.write) {
-    const w0 = State.write;
-    State.write = function (g) { try { if (g && typeof g === 'object') g.savedAt = Date.now(); } catch (e) { } return w0.apply(this, arguments); };
+    const w0 = Layers.below('State.write', 'v63slots', State);
+    Layers.add('State.write', 'v63slots', function (g) { try { if (g && typeof g === 'object') g.savedAt = Date.now(); } catch (e) { } return w0.apply(this, arguments); }, State);
   }
 
   // 主畫面：「繼續遊戲」下面多一顆「讀取存檔」
   if (typeof Game !== 'undefined' && Game.showTitle) {
-    const t0 = Game.showTitle;
-    Game.showTitle = function () {
+    const t0 = Layers.below('Game.showTitle', 'v63slots', Game);
+    Layers.add('Game.showTitle', 'v63slots', function () {
       const r = t0.apply(this, arguments);
       try {
         const c = document.querySelector('#overlay .title-btns [data-act="continue"]');
         if (c && !document.querySelector('#overlay [data-act="sv63open"]')) c.insertAdjacentHTML('afterend', `<button class="btn big" data-act="sv63open" ${Slot63.any() ? '' : 'disabled'}>讀取存檔</button>`);
       } catch (e) { }
       return r;
-    };
+    }, Game);
     // 開新遊戲的提醒
-    const an0 = Game.askName;
-    if (an0) Game.askName = function () {
+    const an0 = Layers.below('Game.askName', 'v63slots', Game);
+    if (an0) Layers.add('Game.askName', 'v63slots', function () {
       const r = an0.apply(this, arguments);
       try { const h = document.querySelector('#modal .modal-body .hint.red'); if (h && /覆蓋原本的存檔/.test(h.textContent)) h.textContent = '開始新遊戲會覆蓋第一格的自動存檔，第二到第五格不會動。'; } catch (e) { }
       return r;
-    };
+    }, Game);
   }
 
   // 雲端存檔選進度時：卡片上多寫有幾格手動存檔
   if (typeof Cloud54 !== 'undefined' && Cloud54.infoOf && Cloud54.card) {
-    const i0 = Cloud54.infoOf;
-    Cloud54.infoOf = function (keys) {
+    const i0 = Layers.below('Cloud54.infoOf', 'v63slots', Cloud54);
+    Layers.add('Cloud54.infoOf', 'v63slots', function (keys) {
       const o = i0.apply(this, arguments);
       try { o.slots = Object.keys(keys || {}).filter(k => /^yunlai_slot[2-9]_v1$/.test(k)).length; } catch (e) { }
       return o;
-    };
-    const c0 = Cloud54.card;
-    Cloud54.card = function (o) {
+    }, Cloud54);
+    const c0 = Layers.below('Cloud54.card', 'v63slots', Cloud54);
+    Layers.add('Cloud54.card', 'v63slots', function (o) {
       const h = c0.apply(this, arguments);
       return o && o.slots ? h.replace(/(<small>|<\/div>$)/, `<span>手動存檔 ${o.slots} 格</span>$1`) : h;
-    };
+    }, Cloud54);
   }
 
   UI.onAct(['sv63open', 'sv63save', 'sv63load', 'sv63del'], function (a, ds, _el, next) {
@@ -325,12 +326,12 @@ const Slot63 = {
     b.style.display = typeof Game !== 'undefined' && Game.phase === 'title' ? 'none' : '';
   };
   if (typeof UI !== 'undefined' && UI.renderTop) {
-    const rt0 = UI.renderTop;
-    UI.renderTop = function () { const out = rt0.apply(this, arguments); try { mount(); } catch (e) { } return out; };
+    const rt0 = Layers.below('UI.renderTop', 'v63slots', UI);
+    Layers.add('UI.renderTop', 'v63slots', function () { const out = rt0.apply(this, arguments); try { mount(); } catch (e) { } return out; }, UI);
   }
   if (typeof Game !== 'undefined' && Game.showTitle) {
-    const st0 = Game.showTitle;
-    Game.showTitle = function () { const out = st0.apply(this, arguments); try { mount(); } catch (e) { } return out; };
+    const st0 = Layers.below('Game.showTitle', 'v63slots#2', Game);
+    Layers.add('Game.showTitle', 'v63slots#2', function () { const out = st0.apply(this, arguments); try { mount(); } catch (e) { } return out; }, Game);
   }
 
   const boot = () => {

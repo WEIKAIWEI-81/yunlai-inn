@@ -29,12 +29,17 @@
 
 1. **新按鈕**：用 `UI.onAct(名稱, function (a, ds, el, next) {...}, '檔名.js')`。不要再寫 `const old = UI.act; UI.act = function ...`。
 2. **要帶到下一輪的資料**：用 `Cycle.onRecord` 寫進 `r.carry`，用 `Cycle.onApply` 還原。不要包 `Cycle.recordClear`／`Cycle.apply`，也不要自己寫 `CLEAR_KEY`。
-3. **新檔案**：
-   - 放在 `js/vNN名稱.js`（NN 是這次的版本）。
-   - 開頭一定要有註解，第一句寫「vNN：這支檔案做什麼」，後面條列做了哪些事。
-   - 加到 `index.html` 最後面（`<script src="js/xxx.js?v=目前版本">`）。
-   - 在 `ARCHITECTURE.md` 第八節加一行用途。
-4. **包別人的函式**：真的只能包的時候，用 `old.apply(this, arguments)`，把原本的回傳值傳回去；包很多層的函式（ARCHITECTURE.md 第六節）先用 `tools/patch-trace.js` 看順序。
+3. **不要開新檔**（2026-12-16 起）：
+   - 改既有的功能，直接改原本那一段程式，不要再包一層。
+   - 新功能加進所屬領域最後一包（`js/battle-NN.js` 戰鬥、`inn-NN` 營業、`story-NN` 劇情、`ui-NN` 介面、`art-NN` 畫面、`audio-NN` 聲音、`sys-NN` 系統）的最後面，開一段：`// ===== [vNN名稱] 這一段做什麼 =====`，下面接註解條列做了哪些事。
+   - 一包超過 600 KB 才開下一包（`領域-下一個編號.js`），這時才要加到 `index.html` 最後面。
+   - 樣式加進 `css/extra.css`（加在最後面，或相關的那一段裡）。
+   - 段落標題那一行寫清楚用途（太長就在下一行加 `// 用途：完整說明`）；`node tools/where.js --files` 讀的就是這個，不用另外改文件。
+   - 找程式先用 `node tools/where.js`：`--files 關鍵字`（哪一段在做這件事）、`物件.函式 --full`（原本的函式加每一層的完整程式）、直接給文字（找遊戲裡的字）。合併檔很大，不要整支讀，找到行號只讀那一段。
+4. **包別人的函式**：真的只能包的時候，用 `old.apply(this, arguments)`，把原本的回傳值傳回去。
+   - 不要再寫 `const old = X.f; X.f = function ...`。先把這一層的名字加進 `js/layers.js` 的 `LAYER_ORDER['X.f']`（由外到內，放在想要的位置；沒有這一列就新增），再用 `const old = Layers.below('X.f', '名字', X); Layers.add('X.f', '名字', function () {...}, X);`。一次包好幾個函式用 `Layers.wrap`。
+   - 現有的層用 `node tools/where.js X.f` 看；改完用 `node tools/verify.js --layers` 檢查表和實際順序有沒有對上。
+   - 資料表型的物件（`MON_DRAW`、`FLOOR_ART`、`BGX`、`ICON_T`、`VFX`）和 `Explore.emit` 不用分層表，照原本的寫法。
 5. **暫時換掉全域函式**（`UI.modal`、`UI.dialog`、`UI.confirm` 等）一定用 try/finally 換回來。canvas 的 `save()`／`restore()` 要成對，中間可能出錯就用 try/finally。
 6. **洗牌**用 Fisher–Yates，不要用 `arr.sort(() => Math.random() - 0.5)`。要每次一樣的結果就用有種子的亂數。
 7. **錢**不能扣到負數。事件扣錢這樣寫：`const d = Math.max(-G.money, n); G.money += d;`。
@@ -46,7 +51,8 @@
 
 ## 四、改完之後的檢查
 
-1. 每支改過的檔案跑 `node --check js/檔名.js`。
+0. **每次改完都跑 `node tools/check.js`**，要印出「結構檢查通過」。它會擋新檔案、新樣式表、舊寫法的包裝、對不上的分層表。
+1. 每支改過的檔案跑 `node --check js/檔名.js`。只整理結構、不改功能的時候（搬段落、併包裝、調順序），前後用 `node tools/verify.js --save／--compare` 比對，再加 `--whole` 比一次，都要「完全一樣」。
 2. 用預覽伺服器開遊戲（`.claude/launch.json` 的 `inn-audit`，port 8901）。瀏覽器會快取同一個 `?v=` 的檔案，測試前要強制重抓，例如在主控台跑：
    ```js
    await Promise.all([...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => fetch(e.src || e.href, { cache: 'reload' }))); location.reload();
@@ -55,7 +61,7 @@
 4. 動到營業、戰鬥、周目的大改，再跑兩個無頭測試：
    - `node "docs/程式碼精查-工具/無頭模擬-存檔大小.js" .`（營業一整年）
    - `cd docs/v63-戰鬥工具 && NG=1 C3=1 C4=1 node sim63.js 專案路徑`（電腦玩家玩到四周目）
-5. 加了檔案或改了結構，更新 `ARCHITECTURE.md`；`node tools/code-map.js` 可以看檔案統計。
+5. 改了整體結構或規則才需要更新 `ARCHITECTURE.md`（加新功能不用，用途寫在段落標題）。
 
 ## 五、版本、commit、發佈
 

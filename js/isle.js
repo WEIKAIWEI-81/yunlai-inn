@@ -1,3 +1,4 @@
+// 用途：流霞仙島的採集地、仙材與夜探地圖
 // ============================================================
 //  v9：流霞仙島 — 瑤光加入後開放的白天採集地與夜間探索地圖
 //  島上的六種仙材人間買不到（行商也不賣），只能在島上找。
@@ -48,18 +49,18 @@ const XIA_JOIN_LINES = [
   ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
 ];
 (function () {
-  const base = Legends.talk;
-  Legends.talk = function (id) {
+  const base = Layers.below('Legends.talk', 'isle', Legends);
+  Layers.add('Legends.talk', 'isle', function (id) {
     const had = !!G.companions[id];
     const L = base.call(Legends, id);
     if (id === 'yaoguang' && !had && G.companions.yaoguang) { Secrets.hear('r_xia'); L.push(...XIA_JOIN_LINES.map(l => [...l])); }
     return L;
-  };
+  }, Legends);
 })();
 // 行商不賣仙材、寶箱也開不出仙材
 (function () {
-  const base = State.rareIds;
-  State.rareIds = function () { return base.call(State).filter(k => !INGREDIENTS[k].xian); };
+  const base = Layers.below('State.rareIds', 'isle', State);
+  Layers.add('State.rareIds', 'isle', function () { return base.call(State).filter(k => !INGREDIENTS[k].xian); }, State);
 })();
 
 // ---------------- 島上的妖物 ----------------

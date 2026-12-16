@@ -1,3 +1,4 @@
+// 用途：菜譜來源、難易度、研發與傳聞
 // ============================================================
 //  雲來客棧 — v13 菜譜：120 道菜各自的取得方式、難易度、節慶菜
 //  （載入順序：… → chronicle → cookbook → ui → main）
@@ -164,13 +165,13 @@ State.learnRandom = function (maxTier, cuisine, minTier = 1) {
 };
 // 劇情裡隨機送的方子：不拿固定獎勵的菜
 (function () {
-  const base = Story.learnRandom;
-  Story.learnRandom = function (filter) { return base.call(Story, (rid) => Cookbook.loose(rid) && filter(rid)); };
+  const base = Layers.below('Story.learnRandom', 'cookbook', Story);
+  Layers.add('Story.learnRandom', 'cookbook', function (filter) { return base.call(Story, (rid) => Cookbook.loose(rid) && filter(rid)); }, Story);
 })();
 // 書肆、行商：只賣「書肆・行商」類的菜譜卷
 (function () {
-  const base = State.rollMarket;
-  State.rollMarket = function () {
+  const base = Layers.below('State.rollMarket', 'cookbook', State);
+  Layers.add('State.rollMarket', 'cookbook', function () {
     base.apply(State, arguments);
     const m = G.market; if (!m) return;
     const mon = State.month();
@@ -184,5 +185,5 @@ State.learnRandom = function (maxTier, cuisine, minTier = 1) {
       const rare = pool.filter(r => r.tier >= 3 && r.tier <= (mon >= 6 ? 4 : 3) && !m.shopScrolls.some(s => s.rid === r.id));
       U.shuffle(rare).slice(0, mon >= 6 ? 2 : 1).forEach(r => m.scrolls.push({ rid: r.id, price: 80 + r.tier * r.tier * 60 }));
     }
-  };
+  }, State);
 })();

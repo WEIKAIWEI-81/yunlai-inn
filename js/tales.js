@@ -1,3 +1,4 @@
+// 用途：初次同行單句（已停用）與組合對話
 // ============================================================
 //  v9：第一次帶夥伴去某張地圖時的專屬對話，以及特殊組合對話
 //  （組合對話會給情報、寶物或劇情；情報＝頭目弱點，對牠的傷害 +10%）
@@ -341,6 +342,6 @@ const Tales = {
 // 頭目情報：對牠的傷害 +10%
 Bestiary.giveIntel = function (id) { const b = Bestiary.rec(id); b.intel = 1; if (!b.s) b.s = 1; };
 (function () {
-  const base = Bestiary.dmgBonus;
-  Bestiary.dmgBonus = function (id) { const v = base.call(Bestiary, id); const b = Bestiary.book()[id]; return v * (b && b.intel ? 1.1 : 1); };
+  const base = Layers.below('Bestiary.dmgBonus', 'tales', Bestiary);
+  Layers.add('Bestiary.dmgBonus', 'tales', function (id) { const v = base.call(Bestiary, id); const b = Bestiary.book()[id]; return v * (b && b.intel ? 1.1 : 1); }, Bestiary);
 })();

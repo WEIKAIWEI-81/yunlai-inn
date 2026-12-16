@@ -1,3 +1,4 @@
+// 用途：自動存檔變多和手動存檔的雲端確認（2026-12-16）：進夜晚（含外出回來）、每兩分鐘、切到背景前自動存（`Save106.auto`，只在準備時間或晚上不在外面、沒有對話和選擇視窗時；內容沒變不重寫，包 `Game.toNight`、`State.write`），每次先寫本機再 `Cloud54.poke(…, 'save')` 排隊上傳；第二到五格和第一格「立即存檔」（`sv106now`）有登入就跳上傳進度（`Save106.upload` → `Cloud54.flush`），讀回雲端比對過才說已存到雲端，失敗說已存在這台裝置、連上網後自動補傳；左下角雲端小標 `Badge106`（掛在 `Cloud54.onSt`）。待上傳記號存在 `inncloud54` 的 `pend`／`tried`（不跟雲端同步）。v54cloud.js 同時改成背景／關頁直接送出、上線和回前景補傳、兩邊都有新進度時用遊戲存檔時間標「比較新」。樣式在 css/v106.css
 // ============================================================
 //  v106：自動存檔變多、手動存檔等雲端確認、雲端狀態小標
 //  ・自動存檔（只在讀檔後能原樣接回去的時候：準備時間、晚上沒有外出、沒有對話和選擇視窗）：
@@ -176,22 +177,22 @@ const Badge106 = {
   // 別的地方寫主存檔（早上的存檔、吃丹藥後補存）時也記下內容摘要，沒有變就不重寫
   // （重寫會讓雲端那邊事先準備好的內容對不上，關頁時就送不出去）
   if (typeof State !== 'undefined' && State.write) {
-    const w0 = State.write;
-    State.write = function (g) {
+    const w0 = Layers.below('State.write', 'v106save', State);
+    Layers.add('State.write', 'v106save', function (g) {
       const ok = w0.apply(this, arguments);
       try { if (ok && typeof G !== 'undefined' && g === G) Save106.sig = Save106.sigOf(); } catch (e) { }
       return ok;
-    };
+    }, State);
   }
 
   // 進夜晚之後存一次（營業結束、公休、外出回來都會經過這裡；回來後的羈絆對話跑完才存）
   if (typeof Game !== 'undefined' && Game.toNight) {
-    const tn0 = Game.toNight;
-    Game.toNight = function () {
+    const tn0 = Layers.below('Game.toNight', 'v106save', Game);
+    Layers.add('Game.toNight', 'v106save', function () {
       const out = tn0.apply(this, arguments);
       try { Save106.soon('night'); } catch (e) { console.error(e); }
       return out;
-    };
+    }, Game);
   }
 
   // 每兩分鐘

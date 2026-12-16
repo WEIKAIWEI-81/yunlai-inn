@@ -1,3 +1,4 @@
+// 用途：每一輪的遊戲時間
 // ============================================================
 //  v42：遊戲時間
 //   ・每一輪記下實際玩了多久（G.playMs）。標題畫面、結局畫面、分頁切到背景、
@@ -97,7 +98,7 @@ const Play42 = {
   window.addEventListener('pagehide', () => Play42.flush());
   setInterval(Play42.tick, 1000);
 
-  const wrap = (obj, k, mk) => { const f0 = obj && obj[k]; if (typeof f0 === 'function') obj[k] = mk(f0); };
+  const wrap = (obj, k, mk) => { Layers.wrapAny(obj, k, 'v42time/wrap', mk); };
   if (typeof Cycle !== 'undefined') {
     // 一輪結束：把時間寫進通關紀錄
     Cycle.onRecord(function (r) { Play42.stamp(r); }, 'v42time.js');

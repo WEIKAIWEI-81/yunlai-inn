@@ -1,0 +1,3752 @@
+// 戰鬥第 11 包：原本的 14 支檔案照載入順序合併（2026-12-16，行為沒有變，用 tools/verify.js 比對過）。
+// 每一段開頭有「// ===== [原本的檔名] 用途 =====」，可以直接搜尋 [檔名]，或用 node tools/where.js --section 檔名。
+// 這一包有：v101key、v102tune、v102out、v103tomb、v105gear、v108skill、v109path、v110bag、v111gear、v112race、v113phase、v114bal、v116who、v117tune
+
+;
+// ===== [v101key.js] 深層（原本的頭目地盤）、底層（三周目隱藏頭目）要鑰匙：在指定的異種身上（`KEY101.CARRIER`），沒拿到前… =====
+// 用途：深層（原本的頭目地盤）、底層（三周目隱藏頭目）要鑰匙：在指定的異種身上（`KEY101.CARRIER`），沒拿到前在牠的樓層每一場 25% 是牠（v102，`KEY101.P`），拿過就一直有效、帶到下一輪（`G.keys101`、`Cycle.onRecord`／`onApply`）；包 `Explore.deeperState`、`Warp.check`、`ngElite`、`encounter`、`Bestiary.kill`，圖鑑帶鑰匙的異種加鑰匙圖案和說明
+// ============================================================
+//  v101：祕境的深層、底層要鑰匙才進得去（2026-12-14）
+//  ・叫法：每座祕境原本的頭目地盤叫「深層」，三周目隱藏頭目那一層叫「底層」
+//  ・深層的鑰匙在前面樓層最強的那一種異種身上；底層的鑰匙在深層和底層之間那一種異種身上（KEY101.CARRIER）
+//    雲海天闕只有底層（雷閣舊主），鑰匙在前面樓層最強的異種身上
+//  ・別的異種不帶鑰匙。打倒帶鑰匙的異種就拿到，之後每一輪都有效，不用再找（使用者 2026-12-14 決定）
+//  ・還沒拿到鑰匙時，在牠出沒的樓層每一場有 25% 是牠（v102，KEY101.P；原本是加倍，同一層有兩種異種時只到一成左右）；拿到以後回到原本的機會
+//  ・沒有鑰匙：往下走（Explore.deeperState）、縮地符（Warp.check）都過不去
+//  ・圖鑑：帶鑰匙的異種卡右上角有一把鑰匙，詳細頁寫「這隻異種身上好像有通往某處的鑰匙......」，掉落多一格「鑰匙」
+//  ・不封：城鎮、碎裂迴廊（最終主線）
+//  ・記在 G.keys101 = { 祕境: { c: 第幾輪, d: 那一天 }（深層）, '祕境:b': 同上（底層） }；年底寫進通關紀錄（Cycle.onRecord），新的一輪放回去（Cycle.onApply）
+//  ・舊存檔第一次讀到時，這一輪已經走進那一層的直接給鑰匙；繼承畫面多一列「鑰匙」
+// ============================================================
+const KEY101 = {
+  // 帶鑰匙的異種（本體的 id）：d 深層、b 底層
+  // 深層照「前面樓層出現時的等級 × 生命 × 攻擊」挑最強的；月宮兔將和星砂蛾后、九天雷鵬和千漏玄龜差很少
+  CARRIER: {
+    quarry: { d: 'scorpion', b: 'oreghoul' },
+    tomb: { d: 'boneknight', b: 'firesteed' },
+    fox: { d: 'foxguard', b: 'icegolem' },
+    mech: { d: 'puppet', b: 'gearvine' },
+    sword: { d: 'swordghost', b: 'swordbamboo' },
+    star: { d: 'jaderabbit', b: 'starbones' },
+    hulao: { d: 'banneret', b: 'beaconfire' },
+    xia: { d: 'xiacarp', b: 'hazenewt' },
+    guixu: { d: 'lanternfish', b: 'bloodcoral' },
+    jing: { d: 'regretwisp', b: 'shadowhound' },
+    yunque: { b: 'thunderroc' },
+  },
+  LAYER: { d: '深層', b: '底層' },
+  WHY: {
+    d: '通往深層的路被封住了。這一帶好像有哪隻異種身上帶著鑰匙。',
+    b: '通往底層的路被封住了。這一帶好像有哪隻異種身上帶著鑰匙。',
+  },
+  P: 0.25,   // v102：還沒拿到鑰匙時，每一場遇到帶鑰匙異種的機會（異香丹不影響這個數字）
+  TIP: '這隻異種身上好像有通往某處的鑰匙……',
+  skip: ['jie'],
+  bossOf(f) { return (f && f.lair39) || (typeof Warp !== 'undefined' && Warp.bossOf ? Warp.bossOf(f) : null); },
+  // 這座祕境現在有哪幾道鎖：[{ layer, fi, carrier }]（三周目接上底層以後才有底層那一道）
+  locks(areaId) {
+    const A = typeof DUNGEONS !== 'undefined' && DUNGEONS[areaId], C = KEY101.CARRIER[areaId];
+    if (!A || A.town || !C || KEY101.skip.includes(areaId) || !Array.isArray(A.floors)) return [];
+    const out = [];
+    A.floors.forEach((f, i) => {
+      const boss = KEY101.bossOf(f);
+      if (!boss || !ENEMIES[boss]) return;
+      // 2026-12-16：最終主線的頭目（fin，例如倒影城的砂衛・此刻）不算鎖，否則鎖會往前移到帶鑰匙異種出不來的樓層
+      if (ENEMIES[boss].fin) return;
+      const layer = ENEMIES[boss].c3 ? 'b' : 'd';
+      if (C[layer] && !out.some(x => x.layer === layer)) out.push({ layer, fi: i, carrier: C[layer] });
+    });
+    return out;
+  },
+  k(areaId, layer) { return layer === 'b' ? areaId + ':b' : areaId; },
+  st() {
+    if (!G.keys101 || typeof G.keys101 !== 'object') {
+      G.keys101 = {};
+      const reach = (G.dungeon && G.dungeon.reach) || {};
+      for (const a in DUNGEONS) for (const L of KEY101.locks(a)) if ((reach[a] || 0) > L.fi) G.keys101[KEY101.k(a, L.layer)] = KEY101.stamp();
+    }
+    return G.keys101;
+  },
+  has(areaId, layer) { return !!KEY101.st()[KEY101.k(areaId, layer)]; },
+  stamp() { return { c: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G.cycle || 1), d: G.day || 0 }; },
+  count(rec) { const k = rec && rec.carry && rec.carry.keys101; return k && typeof k === 'object' ? Object.keys(k).length : 0; },
+  // 要進第 fi 層（從 0 算）會被哪一道鎖擋住（沒有就回傳 null）
+  blocks(areaId, fi) { return KEY101.locks(areaId).find(L => L.fi === fi && !KEY101.has(areaId, L.layer)) || null; },
+  isCarrier(id) { return Object.values(KEY101.CARRIER).some(c => c.d === id || c.b === id); },
+  // 這一層還沒拿到鑰匙、帶鑰匙的那種異種會出現的話，回傳牠的 id
+  want(r) {
+    if (!r || r.arena || !r.area || r.area.town) return null;
+    const f = r.area.floors && r.area.floors[r.fi];
+    const ids = ((f && f.enemies) || []).map(e => Array.isArray(e) ? e[0] : (e && e.id) || e);
+    const L = KEY101.locks(r.areaId).find(x => x.fi > r.fi && !KEY101.has(r.areaId, x.layer) && ids.includes(x.carrier));
+    return L ? L.carrier : null;
+  },
+  give(areaId, L, b) {
+    if (KEY101.has(areaId, L.layer)) return false;
+    KEY101.st()[KEY101.k(areaId, L.layer)] = KEY101.stamp();
+    const A = DUNGEONS[areaId], where = A.name + KEY101.LAYER[L.layer];
+    const nm = (b && b.name) || (typeof Elite86 !== 'undefined' ? Elite86.name(b.id) : '異種');
+    if (typeof Explore !== 'undefined' && Explore.log) Explore.log(`🗝 ${nm}身上掉下一把鑰匙，通往${where}的路打開了。`, 'good');
+    const r = typeof Explore !== 'undefined' && Explore.run;
+    if (r && r.gain && Array.isArray(r.gain.other)) r.gain.other.push(`鑰匙（${A.name}・${KEY101.LAYER[L.layer]}）`);
+    return true;
+  },
+  // 像素鑰匙（金色，深色描邊）
+  PIX: ['.oooo.......', 'ollggo......', 'og..gooooooo', 'og..gggggggo', 'oggggooogogo', '.oooo..ogogo', '........o.o.'],
+  COL: { o: '#5a3a10', g: '#e8b838', l: '#fff0a0' },
+  icon(px) {
+    const W = 12, H = KEY101.PIX.length, w = px || 14, h = Math.round(w * H / W);
+    let rects = '';
+    KEY101.PIX.forEach((row, y) => [...row].forEach((ch, x) => { if (KEY101.COL[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${KEY101.COL[ch]}"/>`; }));
+    return `<svg class="k101-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  },
+};
+
+(function () {
+  if (typeof Explore === 'undefined' || typeof DUNGEONS === 'undefined') return;
+  const warn = (e) => { if (typeof console !== 'undefined') console.warn('v101key', e); };
+
+  // ---------- 往下走：深層、底層要有鑰匙 ----------
+  const ds0 = Layers.below('Explore.deeperState', 'v101key', Explore);
+  Layers.add('Explore.deeperState', 'v101key', function (r) {
+    const d = ds0.apply(this, arguments);
+    try {
+      const rr = r || Explore.run, L = d && d.ok && rr && !rr.arena ? KEY101.blocks(rr.areaId, rr.fi + 1) : null;
+      if (L) return Object.assign({}, d, { ok: false, why: KEY101.WHY[L.layer], key101: L.layer });
+    } catch (e) { warn(e); }
+    return d;
+  }, Explore);
+
+  // ---------- 縮地符：一樣要有鑰匙 ----------
+  if (typeof Warp !== 'undefined' && Warp.check) {
+    const wc0 = Layers.below('Warp.check', 'v101key', Warp);
+    Layers.add('Warp.check', 'v101key', function (areaId, fi) {
+      const out = wc0.apply(this, arguments);
+      try { const L = out && out.ok ? KEY101.blocks(areaId, fi) : null; if (L) return { ok: false, why: KEY101.WHY[L.layer] }; } catch (e) { warn(e); }
+      return out;
+    }, Warp);
+  }
+
+  // ---------- 還沒拿到鑰匙：每一場有 25% 是帶鑰匙的異種（v102） ----------
+  // 原本（v101）是沒抽中異種時再抽一次讓機會加倍，但同一層有兩種異種時，帶鑰匙的那種只分到一半，
+  // 量起來每場大約一成。v102 改成先決定這一場是不是牠：25% 是牠；另外 75% 照原本的機會遇異種，但不會是牠。
+  if (Explore.ngElite && Explore.encounter) {
+    const ng0 = Layers.below('Explore.ngElite', 'v101key', Explore);
+    Layers.add('Explore.ngElite', 'v101key', function () {
+      const o = ng0.apply(this, arguments);
+      try {
+        const r = Explore.run, cid = KEY101.want(r);
+        if (!cid || typeof Elite86 === 'undefined') return o;
+        return Object.assign({}, o, { k101: cid, k101on: Math.random() < KEY101.P });
+      } catch (e) { warn(e); }
+      return o;
+    }, Explore);
+    // 這一層寫的帶鑰匙異種（等級照這一層的寫法）
+    const specOf = (cid) => {
+      const f = Explore.floorDef ? Explore.floorDef() : null;
+      const e = ((f && f.enemies) || []).find(x => (Array.isArray(x) ? x[0] : (x && x.id) || x) === cid);
+      return e ? (Array.isArray(e) ? { id: e[0], L: e[1] } : { id: cid }) : null;
+    };
+    // 這一層別的異種（不挑 cid）
+    const otherPick = (cid) => {
+      const f = Explore.floorDef ? Explore.floorDef() : null;
+      const L = ((f && f.enemies) || []).map(x => (Array.isArray(x) ? { id: x[0], L: x[1] } : { id: x }))
+        .filter(m => m.id !== cid && Elite86.isVar(m.id));
+      return L.length ? Object.assign({}, U.pick(L)) : null;
+    };
+    const enc0 = Layers.below('Explore.encounter', 'v101key', Explore);
+    Layers.add('Explore.encounter', 'v101key', function (spec, opts, loot) {
+      if (!opts || !opts.k101) return enc0.apply(this, arguments);
+      const cid = opts.k101, on = !!opts.k101on;
+      let o = Object.assign({}, opts);
+      delete o.k101; delete o.k101on;
+      try {
+        if (on) {
+          const pick = specOf(cid);
+          if (pick) return enc0.call(this, pick, Object.assign(o, { elite: true, el86: true }), loot);
+        } else if (o.el86) {
+          // 這一場照原本的機會是異種：換成這一層別的異種，沒有就當一般妖物
+          const id = typeof spec === 'string' ? spec : spec && spec.id;
+          if (id === cid || !Elite86.isVar(id)) {
+            const alt = otherPick(cid);
+            if (alt) spec = alt;
+            else { delete o.el86; delete o.elite; }
+          }
+        }
+      } catch (e) { warn(e); }
+      return enc0.call(this, spec, o, loot);
+    }, Explore);
+  }
+
+  // ---------- 打倒帶鑰匙的異種：拿到鑰匙 ----------
+  if (typeof Bestiary !== 'undefined' && Bestiary.kill) {
+    const k0 = Layers.below('Bestiary.kill', 'v101key', Bestiary);
+    Layers.add('Bestiary.kill', 'v101key', function (b) {
+      const out = k0.apply(this, arguments);
+      try {
+        const r = Explore.run;
+        if (b && b.el86 && r && !r.arena && typeof Elite86 !== 'undefined' && Elite86.isVar(b.id)) {
+          const L = KEY101.locks(r.areaId).find(x => x.carrier === b.id && !KEY101.has(r.areaId, x.layer));
+          if (L) KEY101.give(r.areaId, L, b);
+        }
+      } catch (e) { warn(e); }
+      return out;
+    }, Bestiary);
+  }
+
+  // ---------- 圖鑑：帶鑰匙的異種 ----------
+  if (typeof Elite86 !== 'undefined') {
+    const c0 = Layers.below('Elite86.card', 'v101key', Elite86);
+    Layers.add('Elite86.card', 'v101key', function (id) {
+      const h = c0.apply(this, arguments);
+      if (typeof h !== 'string' || !KEY101.isCarrier(id)) return h;
+      const at = h.lastIndexOf('</button>');
+      return at >= 0 ? h.slice(0, at) + `<i class="k101">${KEY101.icon(18)}</i>` + h.slice(at) : h;
+    }, Elite86);
+    const dt0 = Layers.below('Elite86.detail', 'v101key', Elite86);
+    Layers.add('Elite86.detail', 'v101key', function (id) {
+      const h = dt0.apply(this, arguments);
+      if (typeof h !== 'string' || !KEY101.isCarrier(id)) return h;
+      const at = h.indexOf('</h3>');
+      return at >= 0 ? h.slice(0, at + 5) + `<p class="k101-tip">${KEY101.icon(16)}${KEY101.TIP}</p>` + h.slice(at + 5) : h;
+    }, Elite86);
+    const dl0 = Layers.below('Elite86.dropList', 'v101key', Elite86);
+    Layers.add('Elite86.dropList', 'v101key', function (id) {
+      const out = dl0.apply(this, arguments);
+      if (Array.isArray(out) && KEY101.isCarrier(id) && !out.some(x => x && x.k === 'key101')) out.unshift({ k: 'key101', name: '鑰匙', rate: '' });
+      return out;
+    }, Elite86);
+  }
+  if (typeof Bestiary !== 'undefined' && Bestiary.dropIcon) {
+    const di0 = Layers.below('Bestiary.dropIcon', 'v101key', Bestiary);
+    Layers.add('Bestiary.dropIcon', 'v101key', function (x) {
+      if (x && x.k === 'key101') return { ic: KEY101.icon(16), name: x.name };
+      return di0.apply(this, arguments);
+    }, Bestiary);
+  }
+
+  // ---------- 鑰匙帶到下一輪 ----------
+  if (typeof Cycle !== 'undefined' && Cycle.onRecord && Cycle.onApply) {
+    Cycle.onRecord(function (r) {
+      if (!r || !r.carry || typeof G === 'undefined' || !G) return;
+      r.carry.keys101 = JSON.parse(JSON.stringify(KEY101.st()));
+    }, 'v101key.js');
+    Cycle.onApply(function (g, rec) {
+      const k = rec && rec.carry && rec.carry.keys101;
+      g.keys101 = k && typeof k === 'object' ? JSON.parse(JSON.stringify(k)) : {};
+    }, 'v101key.js');
+    // 繼承畫面：多一列「鑰匙」
+    if (typeof Cycle.summaryHTML === 'function') {
+      const sm0 = Layers.below('Cycle.summaryHTML', 'v101key', Cycle);
+      Layers.add('Cycle.summaryHTML', 'v101key', function (rec) {
+        const h = sm0.apply(this, arguments), n = KEY101.count(rec);
+        if (typeof h !== 'string' || !n) return h;
+        const row = `<div class="ih-row on sum"><b>🗝 鑰匙</b><span class="ih-cost">深層、底層的鑰匙 ${n} 把</span><small>之後每一輪都不用再找</small></div>`;
+        return h.replace(/(<div class="ih-list">[\s\S]*?)(<\/div>\s*<p class="hint">這一輪)/, `$1${row}$2`);
+      }, Cycle);
+    }
+  }
+})();
+
+;
+// ===== [v102tune.js] 技能倍率（`SK102.ADD`／`SET`／`TXT`，照 SK97 的方式改說明裡的 ×N）：劍無歸 +0.05… =====
+// 用途：技能倍率（`SK102.ADD`／`SET`／`TXT`，照 SK97 的方式改說明裡的 ×N）：劍無歸 +0.05、玄塵對殭屍和鬼魅 -0.1、蘇嵐青嵐劍訣一半機會會心（`crit: 0.5`）、沒上場過的戰鬥系 +0.1；三周目十一隻隱藏頭目生命、攻擊、防禦 ×1.3225（`BOSS102.UP`，v103 從 1.05 改成 1.15 再 ×1.15；`BOSS102.EACH` 另外指定破陣鬼將、沉淵古鯨 ×1.265，九霄鸞鳥生命攻擊 ×1.1155、防禦 ×1.15；生命攻擊乘進 `LV97.TUNE` 第三輪，防禦包 `Explore.passiveAuras`）
+// ============================================================
+//  v102：技能倍率和隱藏頭目的調整（2026-12-14，使用者看完鑰匙版完整測試後的決定）
+//  ・劍無歸：萬劍歸宗、無名一劍的倍率各 +0.05（萬劍歸宗「只剩一個敵人時」的倍率也 +0.05）
+//  ・玄塵：五雷正法、天罡雷陣的倍率改回 v97 的 1.3、0.85（寫在 v97skill.js），對殭屍、對鬼魅的加成各 -0.1
+//  ・蘇嵐：青嵐劍訣從「必定會心」改成一半機會會心（crit: 0.5；explore.js、skills.js 認得數字）
+//  ・完整測試裡沒上場過的戰鬥系夥伴，攻擊招式的倍率各 +0.1：
+//    海老大、墨羽、鐵山、沈硯、血手廚魔、瑤光、鍾晚（鍾晚的報平安是補血，不算）
+//  ・三周目的十一隻隱藏頭目：生命、攻擊、防禦再 ×1.3225（v103 先從 1.05 改成 1.15，量過以後再 ×1.15）
+//    破陣鬼將、沉淵古鯨只再 ×1.1（×1.265）；九霄鸞鳥維持 ×1.15，生命和攻擊再降 3%（×1.1155）
+//    生命、攻擊乘進 LV97.TUNE 第三輪那一格，防禦開打時乘（BOSS102.mul）
+//  ・倍率改了，說明裡對應的「×N」跟著換（用 SK97.swap）；別的說明文字寫在 TXT
+//  ・原本的數值留在 s.sk102，方便對照
+//  （載入順序：放在 v97skill、v97boss、v101boss 之後）
+// ============================================================
+const SK102 = {
+  // 加多少：'夥伴代號|技能名' → { 欄位: 加的量 }
+  ADD: {
+    'yan|萬劍歸宗': { mul: 0.05, converge: 0.05 },
+    'yan|無名一劍': { mul: 0.05 },
+    'xuan|五雷正法': { 'vs.undead': -0.1, 'vs.ghost': -0.1 },   // v112：鬼魅精怪拆開，玄塵只剋鬼魅（以前是 vs.spirit）
+    'xuan|天罡雷陣': { 'vs.undead': -0.1, 'vs.ghost': -0.1 },
+    'hailao|左右開弓': { mul: 0.1 },
+    'hailao|翻江倒海': { mul: 0.1 },
+    'moyu|毒萃箭': { mul: 0.1 },
+    'moyu|連珠箭雨': { mul: 0.1 },
+    'shan|崩山拳': { mul: 0.1 },
+    'shenyan|鐵尺鎖拿': { mul: 0.1 },
+    'xueshou|血手印': { mul: 0.1 },
+    'xueshou|紅麴潑墨': { mul: 0.1 },
+    'yaoguang|北斗落星': { mul: 0.1 },
+    'yaoguang|星河倒懸': { mul: 0.1 },
+    'zhongwan|晨鐘': { mul: 0.1 },
+  },
+  // 直接設成這個值
+  SET: {
+    'qing|青嵐劍訣': { crit: 0.5 },
+  },
+  // 其他要換的說明文字 [[舊, 新], ...]
+  TXT: {
+    'xuan|五雷正法': [['對殭屍再 ×1.6、對鬼魅再 ×1.3', '對殭屍再 ×1.5、對鬼魅再 ×1.2']],
+    'xuan|天罡雷陣': [['對殭屍再 ×1.5、對鬼魅再 ×1.25', '對殭屍再 ×1.4、對鬼魅再 ×1.15']],
+    'qing|青嵐劍訣': [['必定命中、必定會心', '必定命中，常常打出會心']],
+  },
+  r3(v) { return Math.round(v * 1000) / 1000; },
+  apply() {
+    if (typeof CHAR_SKILLS === 'undefined' || typeof SK97 === 'undefined') return 0;
+    let n = 0;
+    for (const key of new Set([...Object.keys(SK102.ADD), ...Object.keys(SK102.SET), ...Object.keys(SK102.TXT)])) {
+      const [id, name] = key.split('|');
+      const s = SK97.find(id, name);
+      if (!s || s.sk102) continue;
+      s.sk102 = {};
+      const row = typeof DESC75 !== 'undefined' ? DESC75[key] : null;
+      const fix = (f) => { if (row) { row[0] = f(row[0]); row[1] = f(row[1]); } if (typeof s.desc === 'string') s.desc = f(s.desc); };
+      const change = (path, v) => {
+        const o = SK97.get(s, path);
+        s.sk102[path] = o;
+        SK97.put(s, path, v);
+        if ((path === 'mul' || path === 'converge') && typeof o === 'number' && typeof v === 'number') fix(t => SK97.swap(t, o, v));
+      };
+      const add = SK102.ADD[key] || {};
+      for (const path in add) { const o = SK97.get(s, path); if (typeof o === 'number') change(path, SK102.r3(o + add[path])); }
+      const set = SK102.SET[key] || {};
+      for (const path in set) change(path, set[path]);
+      for (const [a, b] of (SK102.TXT[key] || [])) fix(t => (typeof t === 'string' ? t.split(a).join(b) : t));
+      n++;
+    }
+    if (typeof Desc75 !== 'undefined' && Desc75.apply) Desc75.apply();
+    return n;
+  },
+};
+SK102.apply();
+// SK97 在 load 之後 10ms 會替晚補上的技能再套一次，這裡排在它後面（已經改過的會跳過）
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => { try { SK102.apply(); } catch (e) { console.error(e); } }, 30));
+
+// ---------- 三周目的隱藏頭目再強一點 ----------
+const BOSS102 = {
+  UP: 1.3225,   // v103：原本 1.05 → 1.15 → 再 ×1.15（使用者決定）
+  // 個別頭目另外的倍率（使用者決定）：×1.15 時破陣鬼將勝率 83%、沉淵古鯨 88%，只再 ×1.1；九霄鸞鳥 40%，維持 1.15，生命和攻擊再降 3%
+  EACH: {
+    wargeneral: { hp: 1.265, atk: 1.265, def: 1.265 },
+    deepwhale: { hp: 1.265, atk: 1.265, def: 1.265 },
+    luanbird: { hp: 1.1155, atk: 1.1155, def: 1.15 },
+  },
+  mul(id, k) { const e = BOSS102.EACH[id]; return e && Number.isFinite(e[k]) ? e[k] : BOSS102.UP; },
+  LIST: ['emberwyrm', 'ferrylord', 'frostfox', 'tianshu', 'skyblade', 'meteorhound', 'wargeneral', 'luanbird', 'deepwhale', 'wuxiang', 'bellsoul'],
+  on(id) { return BOSS102.LIST.includes(id); },
+};
+(function () {
+  if (typeof LV97 === 'undefined' || !LV97.TUNE) return;
+  // 生命、攻擊：乘進 TUNE 第三輪那一格（第四輪以後也用這一格）
+  for (const id of BOSS102.LIST) {
+    const T = LV97.TUNE[id] || (LV97.TUNE[id] = {});
+    const v = T[3] || [1, 1];
+    T[3] = [SK102.r3(v[0] * BOSS102.mul(id, 'hp')), SK102.r3(v[1] * BOSS102.mul(id, 'atk'))];
+  }
+  // 防禦：開打時乘（每場只乘一次，比武不算）
+  if (typeof Explore === 'undefined' || !Explore.passiveAuras) return;
+  const pa0 = Layers.below('Explore.passiveAuras', 'v102tune', Explore);
+  Layers.add('Explore.passiveAuras', 'v102tune', function (b) {
+    try {
+      const r = Explore.run;
+      if (b && b.boss && !b._d102 && BOSS102.on(b.id) && r && !r.arena && !(b.d && b.d.arena)) {
+        b._d102 = true;
+        if (Number.isFinite(b.def)) b.def *= BOSS102.mul(b.id, 'def');
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v102tune', e); }
+    return pa0.apply(this, arguments);
+  }, Explore);
+})();
+
+;
+// ===== [v102out.js] 體力藥可以帶出門（包 `Pot100.carryable`、`Bag39.items`） =====
+// ============================================================
+//  v102：外出和圖鑑的三個改動（2026-12-14）
+//  ・體力藥（行軍散、健步丸、神行丹）可以帶出門：算在出門帶的五種藥裡，探索時在道具欄吃，全隊體力回復
+//    （包 Pot100.carryable、Bag39.items；吃的方式照 v48gear 的 Bag39.use，夜晚的「服丹」照舊能吃）
+//  ・新法寶「不眠心核」：二周目起偃甲巨像第一次倒下時拿到，夜間探索可行動次數 +2（最晚回來的時刻往後一個時辰）
+//    （FABAO.bumian；包 State.outEnd、Fabao.give；一周目打倒不給；正在外面時拿到，這一趟就多兩次）
+//    v103 改過：原本叫「不歸香爐」、冥河擺渡人給（FABAO.bugui，沒有發佈過），使用者改成偃甲巨像、二周目才給
+//    圖示 f38:bumian 用 v51 的畫法另外畫一顆齒輪圈裡的晶核
+//  ・圖鑑：還沒遇過的妖物、異種點開，也寫出沒的地方（包 Bestiary.detail）
+//    一周目不寫二周目才開的祕境、三周目以前不寫三周目的樓層；祕境裡一隻都沒遇過時只寫「？？？（祕境）」
+//  （載入順序：放在 v25balance、v48gear、v86elite、v100pot、v101key 之後）
+// ============================================================
+
+// ---------- 體力藥可以帶出門 ----------
+(function () {
+  if (typeof Pot100 === 'undefined' || typeof POTIONS === 'undefined' || typeof POT100 === 'undefined') return;
+  const isSta = (k) => !!(POTIONS[k] && POTIONS[k].sta100);
+  const c0 = Layers.below('Pot100.carryable', 'v102out', Pot100);
+  Layers.add('Pot100.carryable', 'v102out', function (k) { return isSta(k) || c0.apply(this, arguments); }, Pot100);
+  for (const k in POT100.sta) if (POTIONS[k]) POTIONS[k].desc = `體力 +${POT100.sta[k].sta}（夜晚、外出都能吃）`;
+  // v100pot 把體力藥從探索的道具欄拿掉，這裡放回去（沒帶的藥出門時已經收起來，數量是 0，不會出現）
+  if (typeof Bag39 !== 'undefined' && Bag39.items) {
+    const it0 = Layers.below('Bag39.items', 'v102out', Bag39);
+    Layers.add('Bag39.items', 'v102out', function (r) {
+      const L = it0.apply(this, arguments);
+      try {
+        const rr = r || (typeof Explore !== 'undefined' && Explore.run);
+        if (Array.isArray(L) && rr && !rr.arena && G && G.potions) {
+          for (const k in POT100.sta) if ((G.potions[k] || 0) > 0 && !L.some(x => x && x.pk === k)) L.push({ k: 'p:' + k, pk: k });
+        }
+      } catch (e) { if (typeof console !== 'undefined') console.warn('v102out', e); }
+      return L;
+    }, Bag39);
+  }
+})();
+
+// ---------- 法寶「不眠心核」（v103：原本叫不歸香爐、冥河擺渡人給；改成二周目起偃甲巨像給） ----------
+(function () {
+  if (typeof FABAO === 'undefined' || typeof Fabao === 'undefined') return;
+  if (!FABAO.bumian) FABAO.bumian = {
+    name: '不眠心核', icon: '核', boss: 'colossus', effect: '夜間探索可行動次數 +2',
+    desc: '藏在偃甲巨像胸口最深處的一顆小心核，一直嗡嗡地轉，從來沒停過。帶在身上，人也跟著睡不著，走到半夜還是很有精神。',
+  };
+  // 二周目起才給：那時夥伴多了，晚上就算不休息，早上也有人顧店（使用者 2026-12-14 決定）
+  const cyc = () => (typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : ((typeof G !== 'undefined' && G && G.cycle) || 1));
+  // 最晚回來的時刻往後 60 分鐘（每次行動 30 分鐘，等於多兩次）
+  if (typeof State !== 'undefined' && State.outEnd) {
+    const oe0 = Layers.below('State.outEnd', 'v102out', State);
+    Layers.add('State.outEnd', 'v102out', function () { const v = oe0.apply(this, arguments); return Fabao.has('bumian') ? v + 60 : v; }, State);
+  }
+  const give0 = Layers.below('Fabao.give', 'v102out', Fabao);
+  Layers.add('Fabao.give', 'v102out', function (k) {
+    if (k === 'bumian' && cyc() < 2) return false;      // 一周目打倒偃甲巨像不給（v25balance 的 sync、Explore.win 都經過這裡）
+    const out = give0.apply(this, arguments);
+    try {
+      // 正在外面時拿到：這一趟就多兩次
+      const r = typeof Explore !== 'undefined' && Explore.run;
+      if (out && k === 'bumian' && r && !r.arena && !r.over && Number.isFinite(r.maxSlots)) {
+        r.maxSlots += 2;
+        if (!Explore.headless && Explore.render) Explore.render();
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v102out', e); }
+    return out;
+  }, Fabao);
+  // 圖示：銅色齒輪圈裡一顆發青光的晶核（v51 的 24×24 畫法）
+  if (typeof ICON38 !== 'undefined' && !ICON38['f38:bumian']) {
+    if (typeof Icon51 !== 'undefined' && Icon51.renderSpec) {
+      const spec = [(P) => {
+        P.r(10.4, 1.4, 3.2, 3, 'a').r(10.4, 19.6, 3.2, 3, 'a').r(1.4, 10.4, 3, 3.2, 'a').r(19.6, 10.4, 3, 3.2, 'a');
+        P.r(4, 4, 3, 3, 'a').r(17, 4, 3, 3, 'a').r(4, 17, 3, 3, 'a').r(17, 17, 3, 3, 'a');
+        P.e(12, 12, 8.8, 8.8, 'a');
+        P.e(12, 12, 6.2, 6.2, 'b');
+        P.t(12, 5.6, 7.6, 12, 16.4, 12, 'c').t(7.6, 12, 16.4, 12, 12, 18.4, 'C');
+        P.l(11.2, 7.6, 9.2, 11, 'w', 1).l(13.2, 13.4, 14.4, 12.2, 'e', 1);
+      }, { a: '#b8863a', b: '#3a2a20' }, Icon51.fxGlint([[18, 3], [5, 19]], '#c8fbff')];
+      ICON38['f38:bumian'] = { canvas: () => Icon51.renderSpec(spec, 16) };
+    } else if (ICON38['f38:xugeng']) ICON38['f38:bumian'] = ICON38['f38:xugeng'];
+  }
+})();
+
+// ---------- 圖鑑：還沒遇過的也寫出沒地點 ----------
+const Where102 = {
+  cyc() { return typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : ((typeof G !== 'undefined' && G && G.cycle) || 1); },
+  // 這座祕境有沒有遇過任何一隻（跟圖鑑分區標題「？？？（祕境）」的判斷一樣）
+  metArea(a) { return Bestiary.ids().some(id => Bestiary.areaOf(id) === a && Bestiary.get(id)); },
+  // el：異種
+  rows(id, el) {
+    const c = Where102.cyc(), out = [], seen = new Set();
+    for (const w of Bestiary.where(id) || []) {
+      const A = w && typeof DUNGEONS !== 'undefined' ? DUNGEONS[w.area] : null;
+      if (!A) continue;
+      if (c < 2 && typeof NG_AREAS !== 'undefined' && NG_AREAS.includes(w.area)) continue;
+      const f = (A.floors || []).find(x => x && x.id === w.floor);
+      if (f && f.c3 && c < 3) continue;
+      const hide = A.secret && !Where102.metArea(w.area);
+      const txt = hide ? '？？？（祕境）' : w.name;   // v103：圖鑑不寫等級
+      if (seen.has(txt)) continue;
+      seen.add(txt);
+      out.push(txt);
+    }
+    return out;
+  },
+};
+(function () {
+  if (typeof Bestiary === 'undefined' || !Bestiary.detail) return;
+  const d0 = Layers.below('Bestiary.detail', 'v102out', Bestiary);
+  Layers.add('Bestiary.detail', 'v102out', function (id) {
+    const h = d0.apply(this, arguments);
+    try {
+      if (typeof h !== 'string' || !id || h.indexOf('<b>出沒</b>') >= 0) return h;
+      const el = typeof id === 'string' && id.indexOf('el:') === 0, key = el ? id.slice(3) : id;
+      const E = typeof Elite86 !== 'undefined' ? Elite86 : null;
+      if (el ? (E && E.met(key)) : Bestiary.get(key)) return h;
+      const rows = Where102.rows(key, el);
+      if (!rows.length) return h;
+      const row = `<div class="bx-row"><b>出沒</b>${rows.join('、')}</div>`;
+      return h.replace(/<p class="hint">還沒遇過這種(?:妖物|異種)。/, m => row + m);
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v102out', e); return h; }
+  }, Bestiary);
+})();
+
+;
+// ===== [v103tomb.js] 荒山古墓拿掉白骨精兵、屍煞犬，十種妖物照樓層平均排開（`TOMB103.FLOORS`，一周目 18～52） =====
+// ============================================================
+//  v103：荒山古墓重新排妖物，帶鑰匙的異種在頭目前兩張圖都會出現（2026-12-14）
+//  ・荒山古墓拿掉白骨精兵、屍煞犬，剩下十種妖物照樓層平均排開（TOMB103.FLOORS）：
+//    每一層兩種新的，再加上一層的第二種；等級從 18 平均往上到 52（一周目，二三周目照 v72 的表換算）
+//    樓層的建議等級不動（18、25、32、40、48，殭屍王那一層 58）
+//  ・白骨精兵、屍煞犬還留在 ENEMIES 裡，但改成列舉不到（不進圖鑑、萬象之卷也不算）：
+//    白骨精兵的身體還借給三周目的忘川骨卒、望星枯骨畫圖（v88deep、v90mon 用 ENEMIES[ref88]），不能刪；
+//    冥河擺渡人召喚的屍煞犬換成噬魂野犬（BOSS55.T.ferrylord.call）
+//  ・帶鑰匙的異種（KEY101.CARRIER）在鎖住的那一層前面兩張圖都會出現：少的那一張補上牠，
+//    等級照那一張圖原本最強的妖物（異種的等級本來就照樓層算）。三周目的底層要等 Heaven.sync 接上才補
+//  （熔岩石魔 Lv40、炎魂 Lv37 改在 v99quarry.js，殭屍王 Lv60 改在 v38bal.js）
+//  （載入順序：放在 v55boss、v72boss、v88deep、v89deep、v90mon、v101key 之後）
+// ============================================================
+const TOMB103 = {
+  // 樓層 id → [妖物, 一周目等級]
+  FLOORS: {
+    g1: [['wisp', 18], ['wilddog', 22]],
+    g2: [['vine', 25], ['owl', 29], ['wilddog', 25]],
+    g3: [['zombie', 32], ['ghostfire', 36], ['owl', 32]],
+    g4: [['wraith', 40], ['boneknight', 44], ['ghostfire', 40]],
+    g5: [['tombguard', 48], ['zgeneral', 52], ['boneknight', 48]],
+  },
+  GONE: ['skeleton', 'ghoul'],
+  CALL: { ferrylord: { from: 'ghoul', to: 'wilddog' } },
+  added: [],   // 補上帶鑰匙異種的紀錄：'祕境/樓層 id/妖物'
+};
+
+(function () {
+  if (typeof DUNGEONS === 'undefined' || typeof ENEMIES === 'undefined') return;
+  const T = TOMB103, warn = (e) => { if (typeof console !== 'undefined') console.warn('v103tomb', e); };
+  const idOf = (e) => (Array.isArray(e) ? e[0] : (e && e.id) || e);
+
+  // ---------- 一、荒山古墓的妖物 ----------
+  try {
+    const A = DUNGEONS.tomb;
+    for (const f of (A && A.floors) || []) {
+      if (!f || f.c3 || !T.FLOORS[f.id] || f._t103) continue;
+      f._t103 = true;
+      f.enemies = T.FLOORS[f.id].map((e) => e.slice());
+    }
+  } catch (e) { warn(e); }
+
+  // ---------- 二、拿掉的兩種：留著給別的妖物借身體，但列舉不到 ----------
+  for (const id of T.GONE) {
+    if (!Object.prototype.hasOwnProperty.call(ENEMIES, id)) continue;
+    try { Object.defineProperty(ENEMIES, id, { value: ENEMIES[id], enumerable: false, configurable: true, writable: true }); } catch (e) { warn(e); }
+  }
+  if (typeof BOSS55 !== 'undefined' && BOSS55.T) {
+    for (const b in T.CALL) {
+      const t = BOSS55.T[b], c = T.CALL[b];
+      if (!t) continue;
+      for (const k of ['start', 'call']) if (Array.isArray(t[k])) t[k] = t[k].map((x) => (x === c.from ? c.to : x));
+    }
+  }
+
+  // ---------- 三、帶鑰匙的異種：鎖住的那一層前面兩張圖都要有牠 ----------
+  // KEY101.locks 會經過 Warp.bossOf，Warp 的函式又會先叫 Heaven.sync：用 busy 擋住繞回來的那一次
+  let busy = false;
+  T.ensure = function () {
+    if (typeof KEY101 === 'undefined' || busy) return 0;
+    busy = true;
+    try { return T._ensure(); } finally { busy = false; }
+  };
+  T._ensure = function () {
+    let n = 0;
+    for (const a in KEY101.CARRIER) {
+      const A = DUNGEONS[a];
+      if (!A || !Array.isArray(A.floors)) continue;
+      for (const L of KEY101.locks(a)) {
+        for (const fi of [L.fi - 2, L.fi - 1]) {
+          const f = A.floors[fi];
+          if (!f || !Array.isArray(f.enemies) || !f.enemies.length || KEY101.bossOf(f)) continue;
+          if (f.enemies.some((e) => idOf(e) === L.carrier)) continue;
+          const lvs = f.enemies.map((e) => (Array.isArray(e) ? e[1] : ENEMIES[idOf(e)] && ENEMIES[idOf(e)].L)).filter(Number.isFinite);
+          const lv = lvs.length ? Math.max.apply(null, lvs) : (Number.isFinite(f.lv) ? f.lv : (ENEMIES[L.carrier] && ENEMIES[L.carrier].L) || 1);
+          f.enemies = f.enemies.concat([[L.carrier, lv]]);
+          T.added.push(a + '/' + f.id + '/' + L.carrier);
+          n++;
+        }
+      }
+    }
+    if (n && typeof Bestiary !== 'undefined') Bestiary._where = null;
+    return n;
+  };
+  try { T.ensure(); } catch (e) { warn(e); }
+  if (typeof Heaven !== 'undefined' && Heaven.sync) {
+    // 三周目的樓層接上（或拿掉）的時候才需要再補一次
+    const hs0 = Layers.below('Heaven.sync', 'v103tomb', Heaven);
+    let last = null;
+    Layers.add('Heaven.sync', 'v103tomb', function () {
+      const out = hs0.apply(this, arguments);
+      if (Heaven.on !== last && !busy) { last = Heaven.on; try { T.ensure(); } catch (e) { warn(e); } }
+      return out;
+    }, Heaven);
+  }
+  if (typeof Bestiary !== 'undefined') Bestiary._where = null;
+})();
+
+;
+// ===== [v105gear.js] 異種掉落的功能裝備：兵器 7、防具 8、飾品 16（`GEAR105.W`／`A`／`T`，`unique`＋`e1… =====
+// 用途：異種掉落的功能裝備：兵器 7、防具 8、飾品 16（`GEAR105.W`／`A`／`T`，`unique`＋`e105`，每件有 `fx105` 效果和 `note105` 說明），隨機遇到的異種（帶鑰匙的也算）各掉一件、打贏 20%（`GEAR105.DROP`，劇情精英戰、比武、重播不掉）；鐵匠鋪、飾品攤、防具鋪、頭目掉落都抽不到（包 `Armory.pick`、`Gear.pick`、`Armor.pick`、`Loot52.pool`）；效果只在祕境戰鬥算（`Gear105.on`），掛在 `Explore.memberDo`／`hitEnemy`／`hitAdd`／`enemyHit`／`addAttack`／`enemyMain`／`dodged`／`mitigate`／`round`／`roundEnd`／`memberAct`／`qiCost`、`HP42.pick`／`hurt`／`healOne`、`Gear.order`；圖鑑異種掉落多一行（包 `Elite86.dropList`、`Bestiary.dropIcon`、`Bestiary.kill`），圖示借舊圖換色（`Icon51`）
+// ============================================================
+//  v105：異種身上掉的功能裝備（兵器 7、防具 8、飾品 16，2026-12-14）
+//  ・每一件除了能力，還有一個會改變打法的效果（fx105），說明文字放在 note105
+//    例如普通攻擊吸血、不會中毒、被魅惑馬上清醒、開戰張開護甲、倒下自己站起來、打散頭目蓄力
+//  ・掉落：隨機遇到的異種（寶箱跳出來的、帶鑰匙的也算），每一種異種固定掉一件，打贏 GEAR105.DROP（20%）
+//    v111：帶傳說裝備的五種異種，傳說那件改成 GEAR105.DROP_LEG（5%），另外多帶一件稀世裝備（second: true，GEAR105.DROP 20%），
+//    兩件各擲各的，可以一次拿到兩件（GEAR105.FROM2）
+//    v111：兵器偏武力，龍鬚棍改成龍鬚拂塵、冥火戟改成冥火鈴（靈力）；新的效果 spell（招式的傷害提高，在 dmgK 算）
+//    劇情裡的精英戰（有 after 的）、赤鱗蜥王和百屍陣不掉；比武、頭目戰重播也不掉
+//    沒有分到裝備的異種：萬刃竹王、星袍骨王、狼煙火魁（31 件分給 34 種異種，前期的掉低階、後期的掉高階）
+//  ・這些裝備只從異種身上掉：不進鐵匠鋪、飾品攤、防具鋪、每日進貨、夜行貨郎、古玩童，頭目的掉落表也不抽（e105＋unique）
+//  ・效果只在祕境的戰鬥裡算，比武不算（能力照加）。珍品以上一樣帶到下一輪
+//  ・圖鑑：異種的掉落清單多一行這件裝備；圖示借舊的兵器、飾品圖換顏色（Icon51）
+//  ・接法（都在這支檔案載入時包，排在 v66replay 的種子亂數外層之內）：
+//    Explore.memberDo／hitEnemy／hitAdd：出手的加成和打中後的效果
+//    Explore.enemyHit／addAttack／enemyMain／dodged／mitigate、HP42.pick／hurt／healOne：挨打這一邊
+//    Explore.round／roundEnd／memberAct：開戰、回合開始和結束、解除異狀
+//    Explore.qiCost、Gear.order：耗氣、開戰先手
+//    Armory.drop、Elite86.dropList、Bestiary.kill／dropIcon：掉落和圖鑑
+//  （載入順序：放在最後面，要在 v25stats、v31armor、v42hp、v42skill、v56elem、v65bal、v68skill、v86elite 之後）
+// ============================================================
+const GEAR105 = {
+  DROP: 0.2,   // 打贏帶這件裝備的異種時，掉下來的機會
+  DROP_LEG: 0.05,   // v111：傳說裝備的機會（稀世那件照 DROP，各擲各的）
+  SLOT: { w: '兵器', a: '防具', t: '飾品' },
+  // ---------- 兵器（數值是 999 刻度） ----------
+  W: {
+    shuya:    { name: '鼠牙匕',   kind: '刀', tier: 1, wu: 50, spd: 20,          el: 'tu',  from: 'rat',
+      fx105: { pierce: true },
+      note105: '普通攻擊無視防禦', lore: '金齒鼠王的門牙磨成的短刀，礦石都切得開。' },
+    chijian:  { name: '劍痴遺劍', kind: '劍', tier: 2, wu: 85, agi: 15,          el: 'mo',  from: 'swordghost',
+      fx105: { streak: { step: 0.1, max: 5 } },
+      note105: '連著普通攻擊，一下比一下重（最多 +50%）', lore: '劍痴亡魂練了三百年的劍，越揮越順手。' },
+    zhunu:    { name: '機蛛絲弩', kind: '弓', tier: 3, wu: 120, agi: 40,         el: 'jin', from: 'gearspider',
+      fx105: { stun: { p: 0.25, boss: 0.3, txt: '被鋼絲纏住了' } },
+      note105: '普通攻擊有機會把對手纏住一回合（頭目很難纏住）', lore: '機蛛母肚子裡的機關改成的弩，射出去的箭拖著一條鋼絲。' },
+    longxu:   { name: '龍鬚拂塵', kind: '扇', tier: 3, ling: 140, def: 30, hp: 5, el: 'shui', from: 'xiacarp',   // v111：龍鬚棍 → 靈力
+      fx105: { exec: { hp: 0.3, mul: 1.4 } },
+      note105: '對生命不到三成的對手，傷害 ×1.4', lore: '龍門金鯉頭上的兩根龍鬚紮成的拂塵，一甩就帶起水氣。' },
+    rongmai:  { name: '熔脈重錘', kind: '錘', tier: 4, wu: 190, def: 40, agi: -20, hp: 8, el: 'huo', from: 'oreghoul',
+      fx105: { shatter: { p: 0.3, boss: 0.15 } },
+      note105: '普通攻擊有機會打碎對手的防禦', lore: '礦脈屍王頭盔上的礦石熔成的錘，錘頭還是燙的。' },
+    minghuo:  { name: '冥火鈴',   kind: '鈴', tier: 4, ling: 190, spd: 30,       el: 'mo',  from: 'firesteed',   // v111：冥火戟 → 靈力
+      fx105: { spell: 0.15, hitQi: 0.04 },
+      note105: '招式的傷害 +15%；挨打時回一點真氣', lore: '幽冥角駒的黑角掏空做成的鈴，一搖就冒出綠色的火。' },
+    jiuxiaoji:{ name: '九霄雷戟', kind: '戟', tier: 5, wu: 250, spd: 60, hp: 8,  el: 'jin', from: 'thunderroc',
+      fx105: { splash: { mul: 0.6, all: true, sure: true, txt: '引下的天雷也打中了' }, stun: { p: 0.12, boss: 0.3, txt: '被天雷麻得動不了' } },
+      note105: '普通攻擊引下天雷，其他敵人也會被打到（六成傷害），偶爾會把對手麻得動不了（頭目很難）', lore: '九天雷鵬的翎骨打成的戟，一揮就引下天雷。' },
+    // v111：帶傳說裝備的異種多帶一件稀世（second）
+    leiling:  { name: '雷翎符',   kind: '符', tier: 4, ling: 230, per: 40,       el: 'jin', from: 'thunderroc', second: true,
+      fx105: { spell: 0.2 },
+      note105: '招式的傷害 +20%', lore: '九天雷鵬掉下來的小翎毛，夾在符紙裡，畫出來的符都帶著雷聲。' },
+    shanhu:   { name: '赤珊瑚鈴', kind: '鈴', tier: 4, ling: 210, def: 40, hp: 6, el: 'shui', from: 'bloodcoral', second: true,
+      fx105: { drain: 0.06 },
+      note105: '自己打出的傷害，有一點會替傷得最重的隊友回復生命', lore: '血珊瑚旁邊長出來的小枝，掏空了當鈴，搖起來像潮水。' },
+  },
+  // ---------- 防具 ----------
+  A: {
+    xuangu:   { name: '玄骨甲',   tier: 1, def: 45, guard: 0.03, hp: 4,  el: 'mo',  from: 'boneknight',
+      fx105: { immune: ['poison'] },
+      note105: '不會中毒', lore: '玄骨劍將的肋骨串成的甲，陰氣太重，毒氣反而近不了身。' },
+    huwei:    { name: '狐衛銀甲', tier: 2, def: 100, guard: 0.05, hp: 8, el: 'mo',  from: 'foxguard',
+      fx105: { taunt: { w: 2.5, cut: 0.15 } },
+      note105: '容易被妖物盯上；自己受到的傷害 -15%', lore: '白狐衛長守壇時穿的銀甲，穿上它往前一站，妖物的眼睛就只盯著穿甲的人。' },
+    tieyu:    { name: '鐵羽衣',   tier: 2, def: 85, guard: 0.05, hp: 5,  el: 'jin', from: 'swordcrow',
+      fx105: { thorns: 0.2 },
+      note105: '被打中時，兩成的傷害會割回出手的妖物身上', lore: '寒鐵鴉王的羽毛縫成的外衣，每一片都像刀片。' },
+    xuantie:  { name: '玄鐵披甲', tier: 3, def: 150, guard: 0.07, hp: 10, el: 'jin', from: 'puppet',
+      fx105: { shield: 0.2 },
+      note105: '開戰時張開護甲，先替自己擋下生命兩成的傷害', lore: '玄鐵傀儡身上拆下來的玄鐵片，裡面的機關還會自己動。' },
+    pantao:   { name: '蟠桃木甲', tier: 3, def: 110, ling: 40, guard: 0.06, hp: 8, el: 'mu', from: 'peachspirit',
+      fx105: { immune: ['weak'], healUp: 0.3 },
+      note105: '不會虛弱，受到的回復 +30%', lore: '蟠桃樹王的樹皮做的甲，穿久了身上有桃子的香味。' },
+    bingjia:  { name: '萬年冰甲', tier: 4, def: 260, spd: -30, guard: 0.09, hp: 16, el: 'shui', from: 'icegolem',
+      fx105: { heavyCut: 0.35 },
+      note105: '受到蓄力後的重擊時，傷害 -35%', lore: '萬年冰像身上敲下來的冰，怎麼烤都不會化。' },
+    qianjing: { name: '千鏡衣',   tier: 4, def: 190, agi: 50, guard: 0.08, hp: 9, el: 'wu', from: 'mirrorimp',
+      fx105: { aoeCut: 0.3, dodgeCtr: 0.8 },
+      note105: '受到群體招式時傷害 -30%；閃開攻擊時，鏡影會反擊', lore: '千鏡妖身上的碎鏡縫成的衣服，照出來的人每一個都不太一樣。' },
+    qianlou:  { name: '千漏龜甲', tier: 5, def: 340, guard: 0.11, hp: 15, el: 'tu', from: 'clockturtle',
+      fx105: { revive: 0.3 },
+      note105: '倒下後，下一回合開始時自己站起來，回復三成生命（每場一次）', lore: '千漏玄龜背上的龜甲，甲上漏壺裡的時間會倒流一次。' },
+    kelou:    { name: '刻漏道袍', tier: 4, def: 170, ling: 70, guard: 0.08, hp: 9, el: 'tu', from: 'clockturtle', second: true,   // v111
+      fx105: { immune: ['seal'], healUp: 0.2 },
+      note105: '不會被封氣，受到的回復 +20%', lore: '用千漏玄龜脫下的舊殼磨成粉，織進布裡做的道袍，穿著心跳都慢下來。' },
+  },
+  // ---------- 飾品 ----------
+  T: {
+    xiewei:   { name: '蠍尾晶墜', tier: 1, per: 20,                from: 'scorpion',
+      fx105: { psn: { p: 0.3, k: 0.2 } },
+      note105: '普通攻擊有機會讓對手中毒', lore: '晶毒蠍后的尾刺，晶毒還沒退乾淨。' },
+    sanmu:    { name: '三目石',   tier: 1, per: 25,                from: 'wilddog',
+      fx105: { sure: true },
+      note105: '攻擊不會被閃開', lore: '三目犬王額頭上那隻眼睛化成的石頭，看什麼都清清楚楚。' },
+    baimei:   { name: '紫霧菌絲', tier: 2, wu: 30,                 from: 'wildfox',
+      fx105: { steal: 0.15 },
+      note105: '普通攻擊打出的傷害，一成五回到自己身上', lore: '紫霧菇王傘下的菌絲，沾到血就會往裡鑽。' },
+    chihu:    { name: '赤狐香囊', tier: 2, ling: 30, agi: 20,      from: 'redfox',
+      fx105: { immune: ['charm'] },
+      note105: '被魅惑時馬上清醒過來', lore: '赤狐夫人隨身的香囊，聞了頭腦特別清楚。' },
+    daoyao:   { name: '搗藥玉杵', tier: 2, def: 30, hp: 4,         from: 'jaderabbit',
+      fx105: { regen: 0.04 },
+      note105: '每回合結束時，回復自己生命的 4%', lore: '月宮兔將搗藥用的小玉杵，掛在身上會慢慢滲出藥香。' },
+    xingsha:  { name: '星砂囊',   tier: 3, per: 50,                from: 'starmoth',
+      fx105: { weak: { p: 0.35 } },
+      note105: '普通攻擊有機會讓對手弱化', lore: '星砂蛾后翅膀上的星砂，撒出去會迷人眼睛。' },
+    helin:    { name: '仙鶴翎',   tier: 3, agi: 50,                from: 'xiacrane',
+      fx105: { lastStand: true },
+      note105: '受到會倒下的一擊時，留下一口氣（每場一次）', lore: '千歲仙鶴的一根長翎，據說能替人擋一次劫。' },
+    huozong:  { name: '火鬃鈴',   tier: 3, spd: 60,                from: 'warhorse',
+      fx105: { opener: 1.5 },
+      note105: '開戰第一回合搶先出手，這一回合傷害 ×1.5', lore: '火鬃戰駒脖子上的銅鈴，一響就要衝鋒。' },
+    canshuai: { name: '殘帥令',   tier: 3, wu: 40, per: 20,        from: 'banneret',
+      fx105: { mark: 0.15 },
+      note105: '普通攻擊打中的對手會露出破綻，全隊打牠的傷害 +15%，到自己下一次出手為止', lore: '帥旗亡魂懷裡的令牌，上面的字還看得清。' },
+    jiaolei:  { name: '鮫淚黑珠', tier: 4, ling: 70, qi: 30,       from: 'jiaoghost',
+      fx105: { immune: ['seal'], hitQi: 0.05 },
+      note105: '不會被封氣，挨打時回一點真氣', lore: '黑珠鮫后哭出來的黑珍珠，握著它，心裡就靜下來。' },
+    mingdeng: { name: '冥燈墜',   tier: 4, per: 70,                from: 'lanternfish',
+      fx105: { charge: { mul: 1.3, p: 0.35 } },
+      note105: '對正在蓄力的對手傷害 +30%，普通攻擊有機會打散牠蓄起的力量', lore: '冥燈魚王頭上那盞燈，照得出對手藏起來的力氣。' },
+    zhinian:  { name: '執念心結', tier: 4, wu: 50, ling: 50,       from: 'regretwisp',
+      fx105: { desperate: { hp: 0.3, mul: 1.5 } },
+      note105: '生命不到三成時，傷害 ×1.5', lore: '執念打成的結，越是撐不下去，越是放不開。' },
+    tiexin:   { name: '鐵心齒輪', tier: 4, qi: 40, spd: 40,        from: 'gearvine',
+      fx105: { qiCut: 0.3 },
+      note105: '招式耗的真氣 -30%', lore: '鐵心藤王藤心裡的那顆齒輪，轉起來讓人氣息順暢。' },
+    shiying:  { name: '噬影牙',   tier: 5, wu: 90, per: 80,        from: 'shadowhound',
+      fx105: { double: { p: 0.3, mul: 0.8, crit: true, txt: '又追咬了一口' } },
+      note105: '普通攻擊有機會再追咬一下（八成傷害），會心時一定追咬', lore: '影噬犬王的犬牙，咬住了就不鬆口。' },
+    xueshan:  { name: '血珊瑚枝', tier: 5, ling: 80, def: 40, hp: 6, from: 'bloodcoral',
+      fx105: { drain: 0.1 },
+      note105: '自己打出的傷害，一成會替傷得最重的隊友回復生命', lore: '千年血珊瑚的一截枝條，吸進去的血會流給身邊的人。' },
+    danxia:   { name: '丹霞火珠', tier: 5, def: 50, agi: 50, qiRegen: 6, from: 'hazenewt',
+      fx105: { immune: ['poison', 'weak', 'seal', 'charm'] },
+      note105: '不會中毒、虛弱、封氣，被魅惑時馬上清醒過來', lore: '丹霞火蠑王斷尾重生時留下的火珠，什麼邪氣都燒得掉。' },
+    // v111：帶傳說裝備的異種多帶一件稀世（second）
+    youying:  { name: '幽影香',   tier: 4, ling: 70, agi: 40,          from: 'shadowhound', second: true,
+      fx105: { opener: 1.3 },
+      note105: '開戰第一回合搶先出手，這一回合傷害 ×1.3', lore: '影噬犬王窩裡撿到的一截黑香，點起來的煙會貼著地面走。' },
+    huorong:  { name: '火蠑護符', tier: 4, ling: 60, qi: 40,           from: 'hazenewt', second: true,
+      fx105: { immune: ['poison', 'weak'], qiCut: 0.15 },
+      note105: '不會中毒、虛弱；招式耗的真氣 -15%', lore: '丹霞火蠑褪下的皮剪成的護符，摸起來還是溫的。' },
+  },
+  // 圖示：借舊圖示換顏色 [舊的 id, 換的顏色]
+  ICON: {
+    w: {
+      shuya: ['pudao', { a: '#f0d070' }], chijian: ['hanguang', { a: '#b0a0d0', b: '#5a4a8a' }], zhunu: ['ironbow', { a: '#8a96a8' }],
+      longxu: ['jadefan', { a: '#e0a830' }], rongmai: ['xuanhammer', { a: '#c8501e' }], minghuo: ['bronzebell', { a: '#3ac070' }], jiuxiaoji: ['guanhong', { a: '#ffe060' }],
+      leiling: ['jiuxiao', { a: '#ffe060' }], shanhu: ['bronzebell', { a: '#e05050' }],
+    },
+    t: {
+      xiewei: ['eagleeye', { a: '#9a50d0' }], sanmu: ['icesoul', { a: '#5ab08a' }], baimei: ['swallow', { a: '#e8e8f0' }], chihu: ['redcord', { a: '#f08040' }],
+      daoyao: ['jadepei', { a: '#d8ecf8' }], xingsha: ['inkbead', { a: '#8a70d0' }], helin: ['phoenix', { a: '#f0f0f0' }], huozong: ['windbell', { a: '#e86a2a' }],
+      canshuai: ['vanguard', { a: '#7a3a8a' }], jiaolei: ['icesoul', { a: '#2a3040' }], mingdeng: ['icesoul', { a: '#f0e060' }], zhinian: ['redcord', { a: '#b02a6a' }],
+      tiexin: ['warlord', { a: '#a08a50' }], shiying: ['wolffang', { w: '#6a5a7a' }], xueshan: ['jadepei', { a: '#d02a3a' }], danxia: ['icesoul', { a: '#ff7a30' }],
+      youying: ['inkbead', { a: '#3a3040' }], huorong: ['redcord', { a: '#ff6a30' }],
+    },
+  },
+  FROM: {},   // 異種 id → { k, id, d }（下面填）
+  FROM2: {},  // v111：帶傳說裝備的異種多帶的那件稀世（second: true）
+};
+
+const Gear105 = {
+  q: [], thq: [], ctq: [], att: null, forced: null, act: null,
+  // ---------- 查表 ----------
+  on(r) {
+    r = r || (typeof Explore !== 'undefined' ? Explore.run : null);
+    const b = r && r.battle;
+    return !!(b && !r.arena && !(b.d && b.d.arena));
+  },
+  def(k, id) { return k === 'w' ? WEAPONS[id] : k === 't' ? TRINKETS[id] : (typeof ARMORS !== 'undefined' ? ARMORS[id] : null); },
+  // 這個人身上三件裝備的效果合起來；src 記每一種效果是哪一件給的（寫紀錄用）
+  fx(id) {
+    const c = typeof G !== 'undefined' && G && G.companions && G.companions[id];
+    if (!c) return null;
+    const L = [c.weapon && WEAPONS[c.weapon], c.arm && typeof ARMORS !== 'undefined' && ARMORS[c.arm], c.acc && TRINKETS[c.acc]];
+    let o = null;
+    for (const d of L) {
+      if (!d || !d.fx105) continue;
+      o = o || { src: {} };
+      for (const k in d.fx105) {
+        if (k === 'immune') o.immune = [...new Set([...(o.immune || []), ...d.fx105.immune])];
+        else o[k] = d.fx105[k];
+        o.src[k] = d.name;
+      }
+    }
+    return o;
+  },
+  anyone(r, k) { return !!(r && r.party && r.party.some(id => { const f = Gear105.fx(id); return f && f[k]; })); },
+  ratio(r, id) { return r && r.hp && r.hpMax && r.hpMax[id] > 0 ? Math.max(0, r.hp[id]) / r.hpMax[id] : 1; },
+  alive(x) { return !!(x && x.hp > 0 && !x.fled); },
+  down(r, id) { return !!(r && r.down && r.down[id]); },
+  say(t, c) { Gear105.q.push([t, c || 'good']); },
+  // 每場只寫第一次（之後只飄數字）；回傳這次有沒有寫
+  once(b, k, t, c) { if (!b) return false; b.lg105 = b.lg105 || {}; if (b.lg105[k]) return false; b.lg105[k] = true; Gear105.say(t, c); return true; },
+  flush() {
+    if (!Gear105.q.length || typeof Explore === 'undefined') return;
+    const L = Gear105.q; Gear105.q = [];
+    for (const [t, c] of L) Explore.log(t, c);
+  },
+  callout(id, t) { try { if (Explore.callout) Explore.callout(id, t, 'passive'); } catch (e) { } },
+  floatAdd(a, text, color) {   // 小兵頭上的字（不用亂數，無頭和瀏覽器取亂數的次數才一樣）
+    if (Explore.headless || !a) return;
+    try { Explore.floaters.push({ x: Explore.addX(a), y: 112, text, color, t: 0 }); } catch (e) { }
+  },
+  floatFoe(x, text, color) { const b = Explore.run && Explore.run.battle; if (x === b) Explore.floatEnemy(text, color); else Gear105.floatAdd(x, text, color); },
+
+  // ---------- 出手這一邊 ----------
+  // 打出去之前的倍率（x：打的是誰；normal：這一下是不是普通攻擊本身）
+  dmgK(r, b, x, id, f, normal) {
+    let k = 1;
+    if (normal && f.streak) k *= 1 + f.streak.step * Math.min(f.streak.max, (b.st105 && b.st105[id]) || 0);
+    if (f.exec && x && x.hpMax > 0 && x.hp / x.hpMax < f.exec.hp) k *= f.exec.mul;
+    if (f.charge && x === b && b.boss && b.charging) k *= f.charge.mul;
+    if (f.opener && b.round === 1) k *= f.opener;
+    if (f.desperate && Gear105.ratio(r, id) < f.desperate.hp) k *= f.desperate.mul;
+    if (f.spell && Gear105.act && Gear105.act.id === id && Gear105.act.kind === 'skill') k *= 1 + f.spell;   // v111：招式的傷害
+    return k;
+  },
+  markK(x) { return x && x.mk105 && x.mk105.v ? 1 + x.mk105.v : 1; },
+  // 打中之後另外補一下（追咬、掃到旁邊、天雷）：不再算普通攻擊的效果
+  strike(x, id, mul, extra) {
+    const r = Explore.run, b = r && r.battle;
+    if (!b || !Gear105.alive(x)) return null;
+    const o = Object.assign({ e105: true }, extra || {});
+    const raw = Explore.atk(id) * mul;
+    if (x === b) return Explore.hitEnemy(raw, false, id, o);
+    const d = Explore.hitAdd(x, raw, false, id, o);
+    if (x.hp <= 0) Explore.addDown(x);
+    return d;
+  },
+  stun(r, b, x, id, S) {
+    if (!Gear105.alive(x) || x.stun) return;
+    const R = typeof Res65 !== 'undefined' ? Res65 : null;
+    if (x !== b) {
+      if (Math.random() < S.p && (!R || R.stunOk(x))) { x.stun = true; Explore.log(`${x.name}${S.txt}！`, 'good'); Explore.emit('stun', { add: true }); }
+      return;
+    }
+    if (b.boss) {
+      if (Explore.stunImmune(b)) return;
+      const p = S.p * S.boss * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (R ? R.stunK(b) : 1);
+      if (Math.random() < p) { b.stun = true; b.stunImm = Infinity; Explore.log(`${b.name}${S.txt}！`, 'good'); Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }
+      return;
+    }
+    if (Math.random() < S.p && (!R || R.stunOk(b))) { b.stun = true; Explore.log(`${b.name}${S.txt}！`, 'good'); Explore.emit('stun', {}); }
+  },
+  // 一位隊員出完手：普通攻擊打中後的效果、吸血、血珊瑚
+  post(r, b, id, f, plan, A, info) {
+    if (f.streak) { b.st105 = b.st105 || {}; b.st105[id] = plan.kind === 'attack' ? Math.min(f.streak.max, (b.st105[id] || 0) + 1) : 0; }
+    if (r.over || r.battle !== b) return;
+    const nm = State.name(id), R = typeof Res65 !== 'undefined' ? Res65 : null;
+    A.done = true;
+    if (plan.kind === 'attack' && A.hits.length && b.hp > 0) {
+      const x = (A.hits.find(h => h.normal) || A.hits[0]).x;
+      if (f.psn && R && Gear105.alive(x) && Math.random() < f.psn.p) R.afterSkill({ type: 'atk', psn65: { k: f.psn.k } }, [x], id);
+      if (f.weak && R && Gear105.alive(x) && Math.random() < f.weak.p) R.afterSkill({ type: 'atk', wk65: true }, [x], id);
+      if (f.stun) Gear105.stun(r, b, x, id, f.stun);
+      if (f.shatter && x === b && Gear105.alive(b) && !b.broken && Math.random() < (b.boss ? f.shatter.boss : f.shatter.p)) {
+        b.broken = true; b.brokenAt = b.round;
+        Explore.emit('break', {});
+        const brk = b.d && b.d.mechInfo && b.d.mechInfo.brk ? b.d.mechInfo.brk : b.mech === 'armor' ? '，熔岩甲殼被敲碎了' : b.mech === 'plate' ? '，銅甲被拆了下來' : `，${b.name}的防禦被打碎了`;
+        Explore.log(`${nm}的${f.src.shatter}一錘下去${brk}！`, 'good');
+      }
+      if (f.charge && f.charge.p && x === b && b.boss && b.charging && Gear105.alive(b) && Math.random() < f.charge.p) {
+        b.charging = false;
+        Explore.log(`${nm}一擊打散了${b.name}蓄起的力量！`, 'good');
+        Gear105.callout(id, f.src.charge);
+      }
+      if (f.mark && Gear105.alive(x)) {
+        const fresh = !x.mk105log;
+        x.mk105 = { v: f.mark, by: id }; x.mk105log = true;
+        if (fresh) Explore.log(`${x.name}被${nm}打出了破綻。`, 'good');
+      }
+      if (f.double && Gear105.alive(x) && ((f.double.crit && info.crit) || Math.random() < f.double.p)) {
+        const d = Gear105.strike(x, id, f.double.mul);
+        if (d != null) Explore.log(d < 0 ? `${nm}${f.double.txt}，被${x.name}閃開了。` : `${nm}${f.double.txt}，造成 ${d} 點傷害。`, d < 0 ? 'dim' : 'skill');
+      }
+      if (f.splash) {
+        const foes = [b, ...Explore.liveAdds(b)].filter(y => y !== x && Gear105.alive(y) && !Explore.mirror(y));
+        if (foes.length) {
+          let tg = foes;
+          if (!f.splash.all) tg = [foes.includes(b) ? b : foes.reduce((p, q) => (q.hp < p.hp ? q : p))];
+          const parts = [];
+          for (const y of tg) { const d = Gear105.strike(y, id, f.splash.mul, f.splash.sure ? { sure: true } : null); if (d != null) parts.push(d < 0 ? `${y.name}閃開了` : `${y.name} ${d}`); }
+          if (parts.length) Explore.log(`${nm}${f.splash.txt}，${parts.join('、')}${parts.some(p => /\d$/.test(p)) ? ' 點傷害' : ''}。`, 'skill');
+        }
+      }
+    }
+    if (f.steal && plan.kind === 'attack' && A.hits.length && r.hp && typeof HP42 !== 'undefined' && !Gear105.down(r, id)) {
+      const tot = A.hits.filter(h => h.normal).reduce((s, h) => s + h.dmg, 0);
+      const n = tot > 0 ? HP42.healOne(r, id, Math.round(tot * f.steal)) : 0;
+      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'steal:' + id, `${nm}的${f.src.steal}亮了一下，從傷口吸回 ${n} 點生命。`); }
+    }
+    if (f.drain && r.hp && typeof HP42 !== 'undefined') {
+      const tot = A.hits.reduce((s, h) => s + h.dmg, 0), t = HP42.mostHurt(r);
+      const n = t && tot > 0 ? HP42.healOne(r, t, Math.round(tot * f.drain)) : 0;
+      if (n > 0) { Explore.float(t, '+' + n, '#60ff80'); Gear105.once(b, 'drain:' + id, `${nm}的${f.src.drain}把打出去的力氣化成血氣，替${t === id ? '自己' : State.name(t)}回復 ${n} 點生命。`); }
+    }
+  },
+
+  // ---------- 挨打這一邊 ----------
+  // 這一下會打到誰（敵人出手時、扣血之前才問得到）
+  victim(r, b) {
+    const x = Gear105.att, sk = x && x.sk42;
+    if (sk && sk.target) return sk.target;
+    if (typeof MSK42 !== 'undefined' && MSK42.buf) return null;
+    const cv = typeof SK68 !== 'undefined' && SK68.coverOn ? SK68.coverOn(r, b) : null;
+    if (cv) return cv.by;
+    if (!Gear105.forced) Gear105.forced = HP42.pick(r);
+    return Gear105.forced;
+  },
+  cutK(r, b, t) {
+    const f = Gear105.fx(t); if (!f) return 1;
+    const x = Gear105.att;
+    let k = 1;
+    if (f.taunt) k *= 1 - f.taunt.cut;
+    if (f.heavyCut && x === b && b.heavy42) k *= 1 - f.heavyCut;
+    if (f.aoeCut && x && x.sk42 && x.sk42.aoe) k *= 1 - f.aoeCut;
+    return k;
+  },
+  // 扣血那一刻：護甲、留一口氣、反彈、回氣。回傳真的要扣的量
+  onHurt(r, id, n) {
+    const b = r.battle, f = Gear105.fx(id);
+    if (!f || !b) return n;
+    const nm = State.name(id);
+    if (f.shield && b.sh105 && b.sh105[id] > 0) {
+      const a = Math.min(b.sh105[id], n);
+      b.sh105[id] -= a; n -= a;
+      if (a >= 1 && b.sh105[id] < 1) Gear105.say(`${nm}的${f.src.shield}擋下最後 ${Math.round(a)} 點傷害，護甲碎了。`, 'dim');
+      else if (a >= 1) { Gear105.once(b, 'sh:' + id, `${nm}的${f.src.shield}擋下了 ${Math.round(a)} 點傷害。`, 'dim'); Explore.float(id, '擋' + Math.round(a), '#c0d0e0'); }
+    }
+    if (f.lastStand && n > 0 && n >= r.hp[id] - 0.0001 && r.hp[id] >= 1 && !(b.ls105 && b.ls105[id])) {
+      (b.ls105 = b.ls105 || {})[id] = true;
+      n = Math.max(0, r.hp[id] - 1);
+      Gear105.say(`${nm}的${f.src.lastStand}擋了一下，${nm}咬牙撐住，留下一口氣！`);
+      Gear105.callout(id, f.src.lastStand);
+    }
+    if (Gear105.att && n > 0) {
+      if (f.thorns) Gear105.thq.push([Gear105.att, id, n, f]);
+      if (f.hitQi && Explore.qiAdd) {
+        const q = Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * f.hitQi)), r);
+        if (q > 0) Explore.float(id, '+' + q, '#80c0ff');
+      }
+    }
+    return n;
+  },
+  // 敵人一次出手結束：反彈、閃開後的反擊、解除異狀
+  afterFoe(r) {
+    const b = r && r.battle;
+    const th = Gear105.thq, ct = Gear105.ctq;
+    Gear105.thq = []; Gear105.ctq = [];
+    if (!b || r.over) return;
+    for (const [x, id, n, f] of th) {
+      if (!Gear105.alive(x)) continue;
+      const d = Math.max(1, Math.round(n * f.thorns));
+      x.hp = Math.max(0, x.hp - d);
+      Gear105.floatFoe(x, d + '', '#d8d8ff');
+      Gear105.once(b, 'th:' + id, `${State.name(id)}的${f.src.thorns}割傷了${x.name}，造成 ${d} 點傷害。`, 'skill');
+      if (x !== b && x.hp <= 0) Explore.addDown(x);
+    }
+    for (const [x, id, f] of ct) {
+      if (!Gear105.alive(x) || Gear105.down(r, id) || !(r.pool > 0)) continue;
+      const raw = Explore.atk(id) * f.dodgeCtr;
+      const d = x === b ? Explore.hitEnemy(raw, false, id, { counter: true }) : Explore.hitAdd(x, raw, false, id, {});
+      if (d >= 0) Explore.log(`${State.name(id)}閃開之後，${f.src.dodgeCtr}裡的鏡影跟著反擊，對${x.name}造成 ${d} 點傷害。`, 'skill');
+      if (x !== b && x.hp <= 0) Explore.addDown(x);
+    }
+    Gear105.purge(r);
+  },
+  // 身上帶著免疫的人：中了異狀、被魅惑，馬上解掉
+  purge(r) {
+    const b = r && r.battle;
+    if (!b || !Gear105.on(r)) return;
+    for (const id of r.party) {
+      if (Gear105.down(r, id)) continue;
+      const f = Gear105.fx(id);
+      if (!f || !f.immune) continue;
+      const nm = State.name(id), src = f.src.immune, m = b.mst && b.mst[id];
+      if (m) {
+        const gone = f.immune.filter(k => k !== 'charm' && m[k] > 0);
+        if (gone.length) {
+          for (const k of gone) delete m[k];
+          if (!Object.keys(m).length) delete b.mst[id];
+          const nmOf = (k) => (typeof BREW_STATUS !== 'undefined' && BREW_STATUS[k] ? BREW_STATUS[k].name : k);
+          Gear105.say(`${nm}的${src}一亮，身上的${gone.map(nmOf).join('、')}馬上解掉了。`);
+        }
+      }
+      if (f.immune.includes('charm') && b.charm && b.charm[id]) {
+        delete b.charm[id];
+        Gear105.say(`${nm}的${src}一亮，${nm}馬上清醒過來。`);
+      }
+    }
+  },
+  // 回合開始：開戰的護甲、倒下的人自己站起來
+  roundStart(r, b) {
+    if (!b._i105) {
+      b._i105 = true;
+      for (const id of r.party) {
+        const f = Gear105.fx(id);
+        if (!f || !f.shield || !r.hpMax || Gear105.down(r, id)) continue;
+        (b.sh105 = b.sh105 || {})[id] = Math.round(r.hpMax[id] * f.shield);
+        Gear105.say(`${State.name(id)}的${f.src.shield}喀喀作響，張開了一層護甲。`, 'dim');
+        Gear105.callout(id, f.src.shield);
+      }
+    }
+    if (typeof HP42 === 'undefined' || !r.hp) return;
+    for (const id of r.party) {
+      if (!Gear105.down(r, id)) continue;
+      const f = Gear105.fx(id);
+      if (!f || !f.revive || (b.rv105 && b.rv105[id]) || !HP42.alive(r).length) continue;
+      (b.rv105 = b.rv105 || {})[id] = true;
+      const v = HP42.revive(r, id, f.revive);
+      if (v) { Gear105.say(`${State.name(id)}的${f.src.revive}裡，時間倒流了一下，${State.name(id)}又站了起來！（生命 ${v}）`); Gear105.callout(id, f.src.revive); }
+    }
+  },
+  // 回合結束：慢慢回血
+  roundEnd(r, b) {
+    if (typeof HP42 === 'undefined' || !r.hp) return;
+    for (const id of r.party) {
+      if (Gear105.down(r, id)) continue;
+      const f = Gear105.fx(id);
+      if (!f || !f.regen) continue;
+      const n = HP42.healOne(r, id, Math.max(1, Math.round(r.hpMax[id] * f.regen)));
+      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'rg:' + id, `${State.name(id)}的${f.src.regen}散出藥香，生命 +${n}。`); }
+    }
+  },
+
+  // ---------- 掉落 ----------
+  drop(b) {
+    const r = typeof Explore !== 'undefined' && Explore.run;
+    if (!r || r.arena || !b || b.boss || !b.el86 || b.after || (b.d && b.d.arena)) return null;
+    if (typeof RP66 !== 'undefined' && RP66.real) return null;
+    // v111：傳說那件 DROP_LEG、其他 DROP；帶傳說的異種另外那件稀世照 DROP，各擲各的
+    const L = [GEAR105.FROM[b.id], GEAR105.FROM2[b.id]].filter(Boolean), out = [];
+    for (const s of L) {
+      if (!(Math.random() < Gear105.rate(s))) continue;
+      Gear105.give(s.k, s.id);
+      const g = r.gain = r.gain || {};
+      if (s.k === 'w') (g.gear = g.gear || []).push(s.id);
+      else if (s.k === 't') (g.trinkets = g.trinkets || []).push(s.id);
+      else (g.armors = g.armors || []).push(s.id);
+      (b._g105 = b._g105 || []).push(`g105:${s.k}:${s.id}`);
+      out.push(`${GEAR105.SLOT[s.k]}「${s.d.name}」（${Tier.name(s.d.tier)}）`);
+    }
+    return out.length ? out.join('、') : null;
+  },
+  rate(s) { return s && s.d && s.d.tier >= 5 ? GEAR105.DROP_LEG : GEAR105.DROP; },
+  give(k, id) {
+    const d = Gear105.def(k, id); if (!d) return null;
+    if (k === 'w') Armory.give(id);
+    else if (k === 'a') Armor.give(id, true);
+    else { Gear.list().push(id); if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('◈', `得到飾品「${d.name}」`); }
+    const st = k === 'w' ? Armory.statText(d) : k === 'a' ? Armor.statText(d) : Gear.statText(d);
+    if (typeof Gear !== 'undefined' && Gear.news) Gear.news.push({ kind: 'gear', icon: k === 'w' ? '⚔' : k === 'a' ? '🛡' : '◈', title: `得到${GEAR105.SLOT[k]}`, name: d.name, sub: `${Tier.name(d.tier)}・${GEAR105.SLOT[k]}${d.kind ? `・${d.kind}` : ''}`, desc: st + (d.lore ? `<br>${d.lore}` : '') });
+    return d.name;
+  },
+};
+if (typeof window !== 'undefined') window.Gear105 = Gear105;
+
+// ---------- 放進兵器、防具、飾品的表 ----------
+(function () {
+  if (typeof WEAPONS === 'undefined' || typeof TRINKETS === 'undefined') return;
+  const put = (T, k, src) => {
+    if (!T) return;
+    for (const id in src) {
+      const d = Object.assign({}, src[id], { id, unique: true, e105: true });
+      T[id] = d;
+      (d.second ? GEAR105.FROM2 : GEAR105.FROM)[d.from] = { k, id, d };
+      if (typeof EL56 !== 'undefined' && d.el) { if (k === 'w' && EL56.WEAPON) EL56.WEAPON[id] = d.el; if (k === 'a' && EL56.ARMOR) EL56.ARMOR[id] = d.el; }
+    }
+  };
+  put(WEAPONS, 'w', GEAR105.W);
+  put(typeof ARMORS !== 'undefined' ? ARMORS : null, 'a', GEAR105.A);
+  put(TRINKETS, 't', GEAR105.T);
+
+  // 圖示：借舊圖換顏色
+  if (typeof Icon51 !== 'undefined' && Icon51.WEAP && Icon51.TRINK) {
+    const cl = (T, base, pal) => { const s = T[base]; return s ? [s[0], Object.assign({}, s[1] || {}, pal)].concat(s.slice(2)) : null; };
+    for (const id in GEAR105.ICON.w) { const [base, pal] = GEAR105.ICON.w[id]; const s = cl(Icon51.WEAP, base, pal); if (s) Icon51.WEAP[id] = s; }
+    for (const id in GEAR105.ICON.t) { const [base, pal] = GEAR105.ICON.t[id]; const s = cl(Icon51.TRINK, base, pal); if (s) Icon51.TRINK[id] = s; }
+  }
+
+  // 只從異種身上掉：隨機抽兵器、飾品、防具的地方都跳過
+  const skip = (T, id) => !!(id && T && T[id] && T[id].e105);
+  const repick = (T, tier, ok) => { const L = Object.values(T).filter(d => d.tier === tier && !d.e105 && ok(d)); return L.length ? U.pick(L).id : null; };
+  if (typeof Armory !== 'undefined' && Armory.pick) {
+    const p0 = Layers.below('Armory.pick', 'v105gear', Armory);
+    Layers.add('Armory.pick', 'v105gear', function (tier) { const id = p0.apply(this, arguments); return skip(WEAPONS, id) ? repick(WEAPONS, tier, d => !d.only && !d.arenaOnly) : id; }, Armory);
+  }
+  if (typeof Gear !== 'undefined' && Gear.pick) {
+    const p0 = Layers.below('Gear.pick', 'v105gear', Gear);
+    Layers.add('Gear.pick', 'v105gear', function (tier) { const id = p0.apply(this, arguments); return skip(TRINKETS, id) ? repick(TRINKETS, tier, d => !d.only && !d.arenaOnly && !d.sig && !d.curioOnly) : id; }, Gear);
+  }
+  if (typeof Armor !== 'undefined' && Armor.pick) {
+    const p0 = Layers.below('Armor.pick', 'v105gear', Armor);
+    Layers.add('Armor.pick', 'v105gear', function (tier) { const id = p0.apply(this, arguments); return skip(ARMORS, id) ? repick(ARMORS, tier, () => true) : id; }, Armor);
+  }
+  if (typeof Loot52 !== 'undefined' && Loot52.pool) {
+    const p0 = Layers.below('Loot52.pool', 'v105gear', Loot52);
+    Layers.add('Loot52.pool', 'v105gear', function () { const L = p0.apply(this, arguments); return Array.isArray(L) ? L.filter(d => !(d && d.e105)) : L; }, Loot52);
+  }
+
+  // 說明文字：能力後面接效果
+  const note = (obj) => {
+    if (!obj || !obj.statText) return;
+    Layers.wrapAny(obj, 'statText', 'v105gear/note', (s0) => function (d) { const s = s0.apply(this, arguments); return d && d.note105 ? [s, d.note105].filter(Boolean).join('・') : s; });
+  };
+  note(typeof Armory !== 'undefined' ? Armory : null);
+  note(typeof Gear !== 'undefined' ? Gear : null);
+  note(typeof Armor !== 'undefined' ? Armor : null);
+})();
+
+// ---------- 戰鬥 ----------
+(function () {
+  if (typeof Explore === 'undefined') return;
+  const E = Explore, S = Gear105;
+  const warn = (e) => { if (typeof console !== 'undefined') console.warn('v105gear', e); };
+
+  // 出手：記下這個人這次打中了誰、打了多少，出完手再算效果
+  const md0 = Layers.below('Explore.memberDo', 'v105gear', E);
+  Layers.add('Explore.memberDo', 'v105gear', function (id, plan) {
+    const r = E.run, b = r && r.battle;
+    if (!S.on(r) || !plan) return md0.apply(this, arguments);
+    const keep = S.act, A = S.act = { id, kind: plan.kind, hits: [] };
+    let info;
+    try { info = md0.apply(this, arguments); }
+    finally { S.act = keep; }
+    const f = S.fx(id);
+    if (f && r.battle === b) {
+      const aim = r.aim;
+      S.act = A; r.aim = id;   // 補的那幾下被反震，算在出手的人身上
+      try { S.post(r, b, id, f, plan, A, info || {}); } catch (e) { warn(e); }
+      finally { S.act = keep; r.aim = aim; }
+    }
+    S.flush();
+    return info;
+  }, E);
+  const hit = (h0, isAdd) => function () {
+    const args = Array.prototype.slice.call(arguments);
+    const r = E.run, b = r && r.battle;
+    const x = isAdd ? args[0] : b, id = isAdd ? args[3] : args[2];
+    if (!S.on(r) || !id || !r.party.includes(id)) return h0.apply(this, args);
+    const oi = isAdd ? 4 : 3;
+    let o = args[oi] || {};
+    const A = S.act && S.act.id === id ? S.act : null;
+    const plain = !o.counter && !o.e105;
+    const normal = !!(A && A.kind === 'attack' && plain && !A.done && !A.hits.length);
+    const f = S.fx(id);
+    let k = 1;
+    try {
+      if (f && plain) k *= S.dmgK(r, b, x, id, f, normal);
+      if (!o.counter) k *= S.markK(x);
+      if (f && normal && f.pierce) o = Object.assign({}, o, isAdd ? { broken: true } : { pierce: true });
+      if (f && f.sure && !o.counter && !isAdd) o = Object.assign({}, o, { sure: true });
+    } catch (e) { warn(e); }
+    if (isAdd) args[1] = args[1] * k; else args[0] = args[0] * k;
+    args[oi] = o;
+    const d = h0.apply(this, args);
+    if (A && typeof d === 'number' && d >= 0 && !o.counter) A.hits.push({ x, dmg: d, normal });
+    return d;
+  };
+  Layers.wrap(E, 'Explore', 'hitEnemy', 'v105gear/hit', (f) => hit(f, false));
+  Layers.wrap(E, 'Explore', 'hitAdd', 'v105gear/hit', (f) => hit(f, true));
+
+  // 敵人出手：記下是誰在打，扣血時才知道要反彈給誰
+  const foe = (f0) => function () {
+    const r = E.run, b = r && r.battle;
+    if (!S.on(r)) return f0.apply(this, arguments);
+    const x = f0 === aa0 ? arguments[0] : b;
+    const keepA = S.att, keepF = S.forced;
+    S.att = x; S.forced = null;
+    let out;
+    try { out = f0.apply(this, arguments); }
+    finally { S.att = keepA; S.forced = keepF; }
+    if (!keepA) { try { S.afterFoe(r); } catch (e) { warn(e); } S.flush(); }
+    return out;
+  };
+  const eh0 = Layers.below('Explore.enemyHit', 'v105gear/foe', E), aa0 = Layers.below('Explore.addAttack', 'v105gear/foe', E);
+  Layers.add('Explore.enemyHit', 'v105gear/foe', foe(eh0), E);
+  Layers.add('Explore.addAttack', 'v105gear/foe', foe(aa0), E);
+  const em0 = Layers.below('Explore.enemyMain', 'v105gear', E);
+  Layers.add('Explore.enemyMain', 'v105gear', function () {
+    const out = em0.apply(this, arguments);
+    try { const r = E.run; if (S.on(r)) S.purge(r); } catch (e) { warn(e); }
+    S.flush();
+    return out;
+  }, E);
+  // 閃開：鏡影反擊排在這一下後面
+  const dg0 = Layers.below('Explore.dodged', 'v105gear', E);
+  if (dg0) Layers.add('Explore.dodged', 'v105gear', function (id) {
+    const out = dg0.apply(this, arguments);
+    try { if (out && S.att && S.on()) { const f = S.fx(id); if (f && f.dodgeCtr) S.ctq.push([S.att, id, f]); } } catch (e) { warn(e); }
+    return out;
+  }, E);
+  // 減傷：打到身上有這類防具的人才算
+  const mi0 = Layers.below('Explore.mitigate', 'v105gear', E);
+  Layers.add('Explore.mitigate', 'v105gear', function (dmg, b) {
+    const out = mi0.apply(this, arguments);
+    try {
+      const r = E.run;
+      if (!S.att || !S.on(r) || !r.hp || typeof HP42 === 'undefined') return out;
+      if (!S.anyone(r, 'taunt') && !S.anyone(r, 'heavyCut') && !S.anyone(r, 'aoeCut')) return out;
+      const t = S.victim(r, b);
+      return t ? out * S.cutK(r, b, t) : out;
+    } catch (e) { warn(e); return out; }
+  }, E);
+  if (typeof HP42 !== 'undefined') {
+    // 挑誰挨打：先挑好的就用先挑好的；穿狐衛銀甲的人比較常被挑中
+    const pk0 = Layers.below('HP42.pick', 'v105gear', HP42);
+    Layers.add('HP42.pick', 'v105gear', function (r) {
+      if (S.forced && r === E.run) {
+        const t = S.forced; S.forced = null;
+        if (r.party.includes(t) && !HP42.down(r, t)) return t;
+      }
+      try {
+        if (S.on(r) && r.hp) {
+          const a = HP42.alive(r);
+          const w = a.map(id => { const f = S.fx(id); return [id, f && f.taunt ? f.taunt.w : 1]; });
+          if (w.length && w.some(e => e[1] !== 1)) return U.weighted(w);
+        }
+      } catch (e) { warn(e); }
+      return pk0.apply(this, arguments);
+    }, HP42);
+    const hu0 = Layers.below('HP42.hurt', 'v105gear', HP42);
+    Layers.add('HP42.hurt', 'v105gear', function (r, id, n) {
+      try { if (n > 0 && S.on(r) && r.hp && !HP42.down(r, id)) n = S.onHurt(r, id, n); } catch (e) { warn(e); }
+      return hu0.call(this, r, id, n);
+    }, HP42);
+    const ho0 = Layers.below('HP42.healOne', 'v105gear', HP42);
+    Layers.add('HP42.healOne', 'v105gear', function (r, id, n) {
+      try { if (n > 0 && S.on(r)) { const f = S.fx(id); if (f && f.healUp) n = n * (1 + f.healUp); } } catch (e) { warn(e); }
+      return ho0.call(this, r, id, n);
+    }, HP42);
+  }
+  // 回合開始、出手前、回合結束
+  const ro0 = Layers.below('Explore.round', 'v105gear', E);
+  Layers.add('Explore.round', 'v105gear', function () {
+    const r = E.run, b = r && r.battle;
+    if (S.on(r) && b && !r.over) { try { S.roundStart(r, b); } catch (e) { warn(e); } S.flush(); }
+    return ro0.apply(this, arguments);
+  }, E);
+  const ma0 = Layers.below('Explore.memberAct', 'v105gear', E);
+  Layers.add('Explore.memberAct', 'v105gear', function (id) {
+    const r = E.run, b = r && r.battle;
+    if (S.on(r) && b) {
+      try {
+        for (const x of [b, ...(b.adds || [])]) if (x && x.mk105 && x.mk105.by === id) delete x.mk105;
+        S.purge(r);
+      } catch (e) { warn(e); }
+      S.flush();
+    }
+    return ma0.apply(this, arguments);
+  }, E);
+  const re0 = Layers.below('Explore.roundEnd', 'v105gear', E);
+  Layers.add('Explore.roundEnd', 'v105gear', function () {
+    const r = E.run, b = r && r.battle;
+    if (S.on(r) && b && !r.over) { try { S.purge(r); S.roundEnd(r, b); } catch (e) { warn(e); } S.flush(); }
+    return re0.apply(this, arguments);
+  }, E);
+  // 耗氣
+  const qc0 = Layers.below('Explore.qiCost', 'v105gear', E);
+  if (qc0) Layers.add('Explore.qiCost', 'v105gear', function (s) {
+    const v = qc0.apply(this, arguments);
+    try {
+      const r = E.run, b = r && r.battle;
+      if (v > 0 && S.on(r) && b.actor) { const f = S.fx(b.actor); if (f && f.qiCut) return Math.max(1, Math.round(v * (1 - f.qiCut))); }
+    } catch (e) { warn(e); }
+    return v;
+  }, E);
+  // 開戰第一回合搶先出手
+  if (typeof Gear !== 'undefined' && Gear.order) {
+    const go0 = Layers.below('Gear.order', 'v105gear', Gear);
+    Layers.add('Gear.order', 'v105gear', function (id) {
+      const v = go0.apply(this, arguments);
+      try { const r = E.run, b = r && r.battle; if (b && b.round === 1 && S.on(r)) { const f = S.fx(id); if (f && f.opener) return 'first'; } } catch (e) { warn(e); }
+      return v;
+    }, Gear);
+  }
+})();
+
+// ---------- 掉落和圖鑑 ----------
+(function () {
+  if (typeof Armory !== 'undefined' && Armory.drop) {
+    const d0 = Layers.below('Armory.drop', 'v105gear', Armory);
+    Layers.add('Armory.drop', 'v105gear', function (b) {
+      const out = d0.apply(this, arguments);
+      let x = null;
+      try { x = Gear105.drop(b); } catch (e) { if (typeof console !== 'undefined') console.warn('v105gear', e); }
+      return [out, x].filter(Boolean).join('、') || null;
+    }, Armory);
+  }
+  if (typeof Bestiary !== 'undefined') {
+    if (Bestiary.kill) {
+      const k0 = Layers.below('Bestiary.kill', 'v105gear', Bestiary);
+      Layers.add('Bestiary.kill', 'v105gear', function (b, dk) { if (b && b._g105 && Array.isArray(dk)) for (const x of [].concat(b._g105)) if (!dk.includes(x)) dk.push(x); return k0.apply(this, arguments); }, Bestiary);
+    }
+    if (Bestiary.dropIcon) {
+      const di0 = Layers.below('Bestiary.dropIcon', 'v105gear', Bestiary);
+      Layers.add('Bestiary.dropIcon', 'v105gear', function (x) {
+        const m = x && typeof x.k === 'string' && x.k.match(/^g105:([wat]):(.+)$/);
+        if (m && typeof ItemIcon !== 'undefined' && ItemIcon.img) return { ic: ItemIcon.img(`${m[1]}:${m[2]}`, 16, 'in38'), name: x.name };
+        return di0.apply(this, arguments);
+      }, Bestiary);
+    }
+  }
+  if (typeof Elite86 !== 'undefined' && Elite86.dropList) {
+    const dl0 = Layers.below('Elite86.dropList', 'v105gear', Elite86);
+    Layers.add('Elite86.dropList', 'v105gear', function (id) {
+      const out = dl0.apply(this, arguments);
+      try {
+        for (const s of [GEAR105.FROM[id], GEAR105.FROM2[id]]) if (s && Array.isArray(out)) out.push({ k: `g105:${s.k}:${s.id}`, name: `${s.d.name}（${GEAR105.SLOT[s.k]}）`, rate: `${Math.round(Gear105.rate(s) * 100)}%` });
+      } catch (e) { }
+      return out;
+    }, Elite86);
+  }
+})();
+
+;
+// ===== [v108skill.js] 條件不需要本人在場的 8 招夥伴招式（鎮邪、礦脈直覺、狐火燎原、擒賊擒王、獵人之眼、偃師手記、驚堂木、鐵肩硬扛），條… =====
+// 用途：條件不需要本人在場的 8 招夥伴招式（鎮邪、礦脈直覺、狐火燎原、擒賊擒王、獵人之眼、偃師手記、驚堂木、鐵肩硬扛），條件到了以後要晚上找本人聊（閒聊鈕亮 ✦）、演完 `SK108` 的劇情才學會（`G.sk108`、`Sk108.play`；包招式的 `req`／`reqText`、`MateQuest.mark`、`UI.nightChat`，load 後 130ms）
+// ============================================================
+//  v108：靠「某個地方的事件」學會的夥伴招式，改成在那位夥伴自己的事件裡學會
+//  ・原本這幾招只看條件（找到將軍家書、打倒某個頭目、圖鑑打倒幾種妖物…），條件在夥伴加入之前就達成的話，
+//    夥伴一加入就會，玩家看不出是怎麼學的
+//  ・現在條件達成、夥伴也在客棧時，晚上「閒聊」鈕會亮 ✦；去找他聊，演一小段他自己說明的劇情，演完才跳「習得新招式」
+//  ・條件本身不變（SK108 表：夥伴｜招式 → 台詞）；學會的記在 G.sk108['夥伴|招式'] = 那一天
+//  ・舊存檔：已經學會過的（G.skSeen 裡有）照樣算學會；前幾輪學會、跟著周目帶過來的（cycle.js 的 carry）也照舊
+//  ・一天只演一段（跟 v108phase.js 的 Seg108 一起算）；有別的特別事件（支線、羈絆事件…）時先演那些
+//  （載入順序：放在 v108phase.js 後面；req 在載入時包一次、load 後再包一次，排在 load 後 130ms）
+// ============================================================
+const SK108 = {
+  'xuan|鎮邪': {
+    tip: '找到將軍家書之後，玄塵有話想說',
+    lines: [
+      ['narr', '玄塵把你們從古墓帶回來的那封將軍家書借去，在燈下看了一整晚。'],
+      ['xuan', '這封信上帶著很重的念頭。寫信的人一直惦記著家裡，所以墓裡那些東西碰到它，都會往後退。'],
+      ['xuan', '貧道照著那股念頭，改了一道護身的符。以後碰上殭屍跟鬼魅，大家身上帶一張，挨打會輕一些。'],
+      ['player', '{妳|你}在將軍的家書上畫符？'],
+      ['xuan', '沒有沒有！信原封不動，貧道只是照著它的意思畫在黃紙上。在將軍的信上亂畫，師父知道了會打人的。'],
+    ] },
+  'tie|礦脈直覺': {
+    tip: '拿到天外隕鐵之後，姜鐵兒有話想說',
+    lines: [
+      ['narr', '姜鐵兒蹲在後院，拿炭筆在地上畫礦坑的岩層，畫了一大片。'],
+      ['tie', '少掌櫃，礦坑裡那塊天外隕鐵，我後來想通了一件事。'],
+      ['tie', '它卡在水晶石窟那裡不是碰巧。石頭跟鐵都有紋路，順著紋路往下找，就知道好料藏在哪一層。'],
+      ['tie', '以後挖石材叫上我，我看一眼岩壁就知道鎬子該往哪裡下。'],
+      ['player', '聽起來跟挑西瓜差不多。'],
+      ['tie', '差不多啦！挑西瓜要用敲的，挑石頭要用看的。'],
+    ] },
+  'jiu|狐火燎原': {
+    tip: '青丘祭壇的事了結之後，胡九娘有話想說',
+    lines: [
+      ['narr', '夜深了，胡九娘坐在屋頂上，指尖點著一朵青色的火，火光映在瓦片上。'],
+      ['jiu', '青丘祭壇那隻玄尾已經倒了。牠放的那種狐火，姊姊年輕的時候也會，只是好幾百年沒用了。'],
+      ['jiu', '這幾天想起祭壇的事，手又癢了。這火一燒就是一大片，以後碰上成群的東西，交給我吧。'],
+      ['player', '屋頂是木頭搭的，妳小心一點。'],
+      ['jiu', '放心，姊姊的火只燒我想燒的東西。'],
+    ] },
+  'shenyan|擒賊擒王': {
+    tip: '古墓的事了結之後，沈硯有話想說',
+    lines: [
+      ['narr', '沈硯坐在櫃檯邊，拿布擦著那塊舊捕快腰牌。'],
+      ['shenyan', '古墓那個殭屍王倒下以後，我想了好幾天。'],
+      ['shenyan', '以前在縣衙抓人，最怕一窩人圍上來。可是只要先把跟在旁邊的放倒，帶頭的就慌了，下手也沒那麼狠。'],
+      ['shenyan', '那天在墓裡也是這樣。以後再碰上帶著手下的大傢伙，我們先收拾旁邊的，再對付牠。'],
+      ['player', '聽起來是{妳|你}的老本行。'],
+      ['shenyan', '本來就是。'],
+    ] },
+  'moyu|獵人之眼': {
+    tip: '怪物圖鑑記了不少妖物，墨羽有話想說',
+    lines: [
+      ['narr', '墨羽翻著客棧那本怪物圖鑑，一頁一頁看得很慢。'],
+      ['moyu', '這本冊子記了好多種東西。牠們怎麼走、躲在哪裡、從哪一邊撲過來，都寫在上面。'],
+      ['moyu', '山上打獵也是這樣。先認得獵物，才知道箭要往哪裡射，肉要從哪裡下刀。'],
+      ['moyu', '這些我都記下來了。以後出門，我先替大家看。'],
+      ['player', '有你走在前面，大家安心多了。'],
+    ] },
+  'xiefu|偃師手記': {
+    tip: '客棧學會了不少新菜，謝夫有話想說',
+    lines: [
+      ['narr', '深夜的灶房裡，謝夫胸口的心核一閃一閃，像在翻一本看不見的書。'],
+      ['xiefu', '少掌櫃。謝夫在核對心核裡的菜譜。'],
+      ['xiefu', '主人留下的手記缺了很多頁。客棧這些日子學會的新菜，剛好補上了其中好幾頁。'],
+      ['xiefu', '謝夫把補好的手記重新刻進心核。以後掌勺，會照著它來做。'],
+      ['player', '所以是客棧幫你主人把手記寫完了？'],
+      ['xiefu', '是一起寫完的。謝夫這樣記錄。'],
+    ] },
+  'ruyan|驚堂木': {
+    tip: '夜裡帶回來的奇聞多了，柳如煙有話想說',
+    lines: [
+      ['narr', '柳如煙把你們夜裡帶回來的奇聞，一段一段抄進小本子裡。'],
+      ['ruyan', '少掌櫃，這幾段故事太好用了。我昨天在台上說古墓那一段，醒木一拍，前排的客人整個跳了起來。'],
+      ['ruyan', '我在想，嚇得住客人，說不定也嚇得住山裡那些東西。下回出門帶上我，讓我試試看。'],
+      ['player', '妳要對妖怪說書？'],
+      ['ruyan', '說書的本事，就是讓人停下來聽。妖怪停下來那一下，就夠你們動手了。'],
+    ] },
+  'aniu|鐵肩硬扛': {
+    tip: '客棧熱鬧起來以後，阿牛有話想說',
+    lines: [
+      ['narr', '客棧升成了熱鬧酒家，大堂一下子擠滿了人。阿牛一個人把新做的十張桌子扛了進來。'],
+      ['aniu', '少掌櫃，客人一多，什麼人都有。今天有兩個醉漢打起來，板凳差點砸到阿蓮姊。'],
+      ['aniu', '俺就站到前面去，讓板凳砸在俺背上。一點都不痛！'],
+      ['aniu', '以後出門也一樣，有什麼要打到大家的，俺都先站過去。俺皮厚。'],
+      ['player', '皮厚也會痛，別硬撐。'],
+      ['aniu', '嘿嘿，俺知道啦。'],
+    ] },
+};
+
+const Sk108 = {
+  key(id, name) { return id + '|' + name; },
+  // 學會了沒（劇情演過、舊存檔早就會、前幾輪帶過來的在 cycle.js 另外算）
+  got(id, name) {
+    if (typeof G === 'undefined' || !G) return true;
+    if (G.sk108 && G.sk108[Sk108.key(id, name)] != null) return true;
+    if (G.skSeen && Array.isArray(G.skSeen[id]) && G.skSeen[id].includes(name)) return true;
+    return false;
+  },
+  skill(id, name) { const cs = typeof CHAR_SKILLS !== 'undefined' && CHAR_SKILLS[id]; return cs ? cs.skills.find(s => s.name === name) : null; },
+  // 招式的條件外面再包一層：條件到了，還要演過那位夥伴的事件
+  wrap() {
+    for (const k in SK108) {
+      const [id, name] = k.split('|'), s = Sk108.skill(id, name);
+      if (!s || typeof s.req !== 'function' || s.req._k108) continue;
+      const r0 = s.req;
+      const r1 = function () { return !!r0.apply(this, arguments) && Sk108.got(id, name); };
+      r1._k108 = true; r1.base = r0;
+      s.req = r1;
+      // 學會條件的說明後面補一句：之後要找本人聊聊
+      const t0 = s.reqText;
+      s.reqText = function () {
+        const t = typeof t0 === 'function' ? t0.apply(this, arguments) : t0;
+        const nm = typeof State !== 'undefined' && typeof G !== 'undefined' && G ? State.name(id) : (COMPANIONS[id] || {}).name || '';
+        return t ? `${t}，之後找${nm}聊聊` : t;
+      };
+    }
+  },
+  // 條件到了、還沒演：今晚可以演
+  pending(id) {
+    if (typeof G === 'undefined' || !G || !G.companions[id] || id === 'player') return null;
+    for (const k in SK108) {
+      const [cid, name] = k.split('|'); if (cid !== id || Sk108.got(id, name)) continue;
+      const s = Sk108.skill(id, name); if (!s || !s.req || !s.req.base) continue;
+      let ok = false; try { ok = State.lv(id) >= (s.lv || 1) && !!s.req.base(id); } catch (e) { ok = false; }
+      if (ok) return k;
+    }
+    return null;
+  },
+  play(id, after) {
+    const k = Sk108.pending(id); if (!k) return after && after();
+    const L = SK108[k].lines.map(l => [...l]);
+    if (typeof Seg108 !== 'undefined') Seg108.mark(id);
+    UI.dialog(L, () => {
+      G.sk108 = G.sk108 || {}; G.sk108[k] = G.day;
+      // 演完才跳「習得新招式」（Skills.fresh 會記下來並跳卡片）
+      try { if (typeof Skills !== 'undefined' && Skills.fresh) Skills.fresh(id); } catch (e) { }
+      UI.renderTop();
+      after && after();
+    });
+  },
+  install() {
+    if (Sk108._on || typeof MateQuest === 'undefined' || typeof UI === 'undefined') return;
+    Sk108._on = true;
+    Sk108.wrap();
+    const mk0 = Layers.below('MateQuest.mark', 'v108skill', MateQuest);
+    Layers.add('MateQuest.mark', 'v108skill', function (id) {
+      const out = mk0.apply(this, arguments);
+      if (out) return out;
+      try {
+        if (!G || !G.companions[id] || id === 'player' || !State.available(id)) return out;
+        if (typeof Seg108 !== 'undefined' && Seg108.today(id)) return out;
+        if (Sk108.pending(id)) return 'sk108';
+      } catch (e) { }
+      return out;
+    }, MateQuest);
+    MateQuest.MARK_TIP.sk108 = '今晚有話想對你說';
+    const nc0 = Layers.below('UI.nightChat', 'v108skill', UI);
+    Layers.add('UI.nightChat', 'v108skill', function (id) {
+      if (State.apOK() && G.companions[id] && MateQuest.mark(id) === 'sk108') {
+        UI.spendAP();
+        const first = !G.chattedToday[id];
+        G.chattedToday[id] = true;
+        UI.addAff(id, first ? 3 : 1);
+        UI.renderTop();
+        return Sk108.play(id, () => UI.renderNight());
+      }
+      return nc0.apply(this, arguments);
+    }, UI);
+  },
+};
+if (typeof window !== 'undefined') window.Sk108 = Sk108;
+Sk108.wrap();
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => Sk108.install(), 130));
+
+;
+// ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（每次 30%、同一層第 5 次一定找到，`PATH109.P`／`MA… =====
+// 用途：祕境找路：每一層往下的路要先在上一層探索找到（每次 30%、同一層第 5 次一定找到，`PATH109.P`／`MAX`，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 4 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
+// ============================================================
+//  v109：祕境找路——每一層都要先在上一層探索、找到往下的路，才能往下走（2026-12-16）
+//  ・每一層往下的路一開始都是鎖住的。在那一層按「留在此地探索」一次，就有 30% 找到往下的路；
+//    同一層探了 4 次還沒找到，第 5 次一定找到（PATH109.P、PATH109.MAX）。找到的路之後每一輪都記得
+//  ・還沒找到時，往下的按鈕寫「還沒找到前往下層的道路。」，要去的那一層名字是「？？？」
+//  ・先後：先要找到路，再看原本的條件（v101 鑰匙、封印、等級、體力）；三周目深層還沒開（v73 的傳聞＋王房頭目）時不找路
+//  ・找到時：帶出門的夥伴先說一句這一層下面長什麼樣（每位夥伴自己的說法 × 每一層的特徵，PATH109.FEAT／MATE），
+//    兩位夥伴時第二位接一句，只有一位夥伴時少掌櫃接，一個人出門時是旁白＋少掌櫃；
+//    下面是要鑰匙的那一層（深層、底層）而且還沒有鑰匙時，改說石門和鑰匙的那一段（PATH109.DOOR）
+//  ・對話說完跳特別通知（Fanfare 的 map109）：「找到○○的地圖了，可以前往下一層樓了。」
+//  ・打倒帶鑰匙的異種：除了原本那行文字，戰鬥、對話、戰利品頁都結束以後再跳特別通知（Fanfare 的 key109）
+//  ・荒山古墓：殭屍王那一層不再等七月中元過後，也不用封印石門那段事件，拿到鑰匙就能進去（TOMB109）
+//  ・祕境傳聞：舊的幾則補上地方的氣氛，每個祕境另外多兩三則跟環境有關的傳聞（RUMOR109，去過或打聽到那個祕境以後才會聽到，
+//    不會每次都搶在菜譜傳聞前面）
+//  ・存檔：G.path109 = { f: { 樓層 id: { c 第幾輪, d 那一天 } }, t: { 樓層 id: 這一層探了幾次 } }
+//    舊存檔第一次讀到時：這一輪到過的樓層、打倒過的頭目那一層以前、上一輪去過的祕境的頭目那一層以前，都當成已經找到
+//    年底寫進通關紀錄（Cycle.onRecord，carry.path109），新的一輪放回去（Cycle.onApply）
+//  ・無頭模擬：照樣擲骰、照樣鎖，不跳對話和通知，只寫一行紀錄
+//  ・v118（2026-12-16 使用者追加）：支線要在這一層做的那一步還沒做完，往下的路就找不到（已經找到的路也先擋著，
+//    畫面照樣寫「還沒找到前往下層的道路。」）。只擋後山礦坑（天外隕鐵）和荒山古墓（古墓夜哭），狐仙古林不擋（使用者決定）。
+//    條件表在 QGATE109；這一輪已經走到更深、支線做完或保留下來（v85keep）、頭目已經打倒、那一步現在不會發生時都不擋
+//  （包 Explore.deeperState、explore、enter、Secrets.giveRumor、KEY101.give；放在 v73deep、v101key、v103tomb 後面）
+// ============================================================
+
+const PATH109 = {
+  P: 0.3,          // 每次探索找到往下的路的機會
+  MAX: 5,          // 同一層第幾次探索一定找到
+  WHY: '還沒找到前往下層的道路。',
+  HIDE: '？？？',
+  SKIP: ['jie'],   // 碎裂迴廊（最終主線）有自己的砂牆
+  // 每一層（要去的那一層）的特徵：[路, 看到、聽到的]
+  FEAT: {
+    // 後山礦坑
+    q2: ['一條往下的舊坑道，鐵軌一路鋪進去', '裡面還停著礦車，木樑看起來不太牢。'],
+    q3: ['一條通往地下河的石縫', '裡面好暗，只聽得到水在流。'],
+    q4: ['一道透出紫光的岩縫', '裡面整面牆好像都在發亮。'],
+    q5: ['一條越走越熱的斜坡', '底下紅通通的，熱氣一陣一陣往上冒。'],
+    q6: ['熔岩退開以後露出來的一條石縫', '底下傳來一下一下的聲音，像心跳。'],
+    q6b: ['一條從熔爐旁邊岔出去的岩廊', '牆上長滿紅色的晶石，摸起來是溫的。'],
+    q7: ['一條通往熔爐正中的窄路', '越往裡走火聲越大，別的聲音全被蓋掉了。'],
+    // 荒山古墓
+    g2: ['一條穿過墓園、通往老樹林的小路', '樹枝把月光全遮住了，黑漆漆的。'],
+    g3: ['一條往墓園深處去的石板路', '兩邊的墳越來越高，石塔下面有鬼火在飄。'],
+    g4: ['一條通往亂葬崗的土坡路', '那邊的月亮紅得不對勁，烏鴉叫個不停。'],
+    g5: ['一條往地底下去的墓道', '兩邊站著石人石馬，火把照不到盡頭。'],
+    g6: ['墓道盡頭的一扇大石門', '門縫裡透出綠色的火光。'],
+    g7: ['壓在棺材底下的一段石階', '底下有水聲，還有一點青色的燈光。'],
+    g7b: ['一條沿著地下河往下游走的河灘', '河面越來越寬，岸邊開滿白色的蓮花。'],
+    g8: ['河灘盡頭的一條棧橋', '河水靜得一點聲音都沒有。'],
+    // 狐仙古林
+    f2: ['一條鑽進竹林裡的小路', '白霧好濃，每根竹子都長得一樣。'],
+    f3: ['一條往溪谷下去的石階', '谷底飄著一團一團藍色的火。'],
+    f4: ['一條往山坡上去的小徑', '那邊的月亮大得嚇人，地上開滿白色的花。'],
+    f5: ['一條通往懸崖上的石階', '上面掛滿紅繩和燈籠，鈴鐺一直在響。'],
+    f6: ['祭壇後面一條雪白的小路', '路的那頭一直在下雪，雪地上全是狐狸的腳印。'],
+    f6b: ['一條往雪林深處去的小路', '前面好像有一座結冰的湖，亮得像鏡子。'],
+    f7: ['雪林盡頭的一片空地', '雪下得好密，地上卻一個腳印也沒有。'],
+    // 偃師地宮
+    y2: ['一扇會自己轉開的銅門', '門後傳來好大的齒輪聲，整座殿好像在轉。'],
+    y2b: ['一條往下走的鐵梯', '底下有水聲，還有東西在咚、咚地推著。'],
+    y3: ['水車後面的一條窄廊', '裡面有爐火的光，還有敲敲打打的聲音。'],
+    y4: ['工坊地板底下的一個暗口', '底下全是咬在一起的齒輪，聲音像潮水。'],
+    y4b: ['機巢一角的一條小通道', '那邊有花香，還有嗡嗡嗡的聲音。'],
+    y5: ['所有齒輪都朝著轉的那一條路', '最裡面空出一座圓台，好像在等誰。'],
+    // 孤峰劍冢
+    j2: ['一條往大坑邊上去的山路', '坑裡插滿了劍，霧裡一直傳來劍鳴。'],
+    j2b: ['一條往半山腰繞下去的小路', '那邊有一潭水，冷得發藍。'],
+    j3: ['一條往山頂去的陡坡', '上面一整片雲海，崖邊插著一柄比人還高的劍。'],
+    j4: ['劍心崖上的一道裂縫', '底下深得看不到底，斷劍浮在半空中。'],
+    j4b: ['崖壁上裂開的一道山谷', '谷裡長滿竹子，竹葉尖得像劍。'],
+    j5: ['一條往深淵最底下的路', '底下的斷劍全朝著上面，風一吹就嗡嗡響。'],
+    // 摘星台
+    x2: ['一段往下通到湖邊的台階', '湖裡的星星比天上的還多。'],
+    x2b: ['一條貼著崖壁往上繞的白玉棧道', '腳下沒有地，只有一條慢慢流的銀河。'],
+    x3: ['棧道盡頭往上的長階', '最上面有一座圓台，好大的渾天儀在轉。'],
+    x4: ['摘星台頂上往天上延伸的石階', '一直通到天上，好像聽得到河水的聲音。'],
+    x4b: ['一片沿著天河往上游的淺灘', '水只淹到腳踝，水裡有銀色的小魚在游。'],
+    x5: ['天河斷掉的那一頭', '河水在那裡化成星光往下掉。'],
+    // 虎牢古關
+    h2: ['一條往烽火台去的坡道', '上面的火燒得好旺，把整片荒原照得通紅。'],
+    h2b: ['一道通往甕城的城門洞', '裡面四面都是牆，牆頭上還架著弩。'],
+    h3: ['甕城後面通往城樓的馬道', '樓上好像有人在舞戟，風聲呼呼的。'],
+    h4: ['白門樓後門外的一條古道', '外面是一片古戰場，遠遠有破鼓在響。'],
+    h4b: ['古陣後面的一條車轍路', '那邊有一排倉房，地窖口還封著。'],
+    h5: ['通往古陣正中的路', '正中間搭著一頂帥帳，四周靜得嚇人。'],
+    // 流霞仙島
+    w2: ['一條往雲上桃林去的小路', '花瓣一直往下落，香得不得了。'],
+    w2b: ['桃林盡頭的一段石階', '前面有一道金紅色的瀑布從雲上掉下來。'],
+    w3: ['瀑布旁邊一路往上的石階', '最上面有一座白玉亭，池水映著月亮。'],
+    w4: ['瑤池倒影裡的一條路', '踩著水裡的影子往上走，好像真的走得進去。'],
+    w4b: ['瑤闕後面的一道花門', '裡面種滿了好大的白花，還有幾隻玉鶴。'],
+    w5: ['通往正殿的白玉長廊', '殿頂開了一個圓口，霞光從那裡照下來。'],
+    // 歸墟海眼
+    gx2: ['一條順著倒流的海水往上的路', '頭頂上倒掛著一座宮殿，珊瑚燈一盞一盞亮著。'],
+    gx2b: ['一條穿過巨大鯨骨的通道', '肋骨一根一根像拱門，骨縫裡在發光。'],
+    gx3: ['鯨骨盡頭往燈塔去的石階', '海水在那裡轉成好大的漩渦。'],
+    gx4: ['漩渦往下沉的那條水道', '底下的水重得像鐵，好像有一隻大眼睛在看。'],
+    gx4b: ['海眼底下裂開的一道海溝', '溝底黑得連光都沉下去了。'],
+    gx5: ['海溝最深處的一道裂口', '那裡的水完全不動，有東西在很遠的地方呼吸。'],
+    // 鏡淵
+    jy2: ['長廊盡頭的一面大鏡子', '鏡子後面是一座倒過來的小鎮。'],
+    jy2b: ['倒影城盡頭的一條巷子', '巷子那頭有鑼鼓聲，好像有人在唱戲。'],
+    jy3: ['戲台後面的一道裂縫', '裡面什麼都沒有，只有一面裂開的大鏡子。'],
+    jy4: ['巨鏡後面的一片白光', '那邊白茫茫的，連影子都沒有。'],
+    jy4b: ['一條通往白色樹林的小路', '樹是白的，果子也是白的。'],
+    jy5: ['白樹林盡頭的一片空地', '白得什麼都沒有，站久了會忘記自己長什麼樣子。'],
+    // 雲海天闕
+    yq2: ['雲階上頭的一座樓閣', '每根柱子都纏著閃電，雷聲轟隆隆的。'],
+    yq2b: ['雷閣後面的一條長廊', '裡面掛滿漏壺，滴答滴答地響。'],
+    yq3: ['長廊盡頭的一座高樓', '樓裡一盞燈也沒亮，安靜得聽得到風聲。'],
+  },
+  // 要鑰匙的那一層：門長什麼樣
+  DOOR: {
+    q5: '一道被燒得發黑的石門，門縫裡一直冒出熱氣',
+    q7: '一道嵌在黑岩裡的鐵門，被燒得通紅，碰都不能碰',
+    g6: '一道刻滿符文的青銅大石門，門縫裡一直滲出冰冷的陰氣',
+    g8: '一道掛著青燈的石閘門，把整條河都攔住了',
+    f5: '一座刻著九條尾巴的石牌坊，牌坊中間像有一層看不見的牆',
+    f7: '一道用冰砌成的圓門，門上的霜結成一棵樹的形狀，枝枒爬滿了整扇門',
+    y3: '一扇巨大的機關門，上面的鎖眼有拳頭那麼大',
+    y5: '一扇刻著星圖的圓形銅門，鎖孔就在星圖正中間',
+    j3: '一道用斷劍交叉封起來的石關，劍刃上全是寒氣',
+    j5: '一道用上千柄斷劍插成的劍牆，中間只留一個鎖孔',
+    x3: '一道刻滿星宿的白玉門，門上的星星一顆也沒亮',
+    x5: '一道燒得焦黑的星石門，上面滿是爪痕',
+    h3: '一道包著鐵皮的城門，門閂粗得像樹幹',
+    h5: '一道立著帥旗的轅門，門上掛著一把生鏽的大鎖',
+    w3: '一道白玉砌成的月洞門，門上纏著會發光的水草',
+    w5: '一扇金紅色的殿門，門環是兩隻鳥的樣子',
+    gx3: '一道長滿藤壺的鐵柵門，門後面就是漩渦',
+    gx5: '一道用鯨骨和沉鐵拼成的門，門縫裡吹出冰冷的水流',
+    jy3: '一面擋住去路的裂鏡，鏡面上浮著一個鎖孔的影子',
+    jy5: '一道白得幾乎看不見的門，只有鎖孔是黑的',
+    yq3: '一道掛著銅鈴的樓門，門鎖刻成更漏的樣子',
+  },
+  FEAT0: ['一條往下的路', ''],
+  DOOR0: '一道很大的石門，門上掛著鎖',
+  // 每位夥伴：[稱呼, 變成知己或戀人以後還是用這個稱呼, 發現的說法, 接話, 發現石門, 接話（鑰匙）]
+  // {C} 稱呼、{W} 路、{S} 看到聽到的、{D} 門
+  MATE: {
+    lian: ['少掌櫃', false,
+      ['{C}，快來！阿蓮發現{W}！{S}', '{C}，這邊、這邊！這裡有{W}。{S}阿蓮有點怕，可是也好想看看。', '{C}，你看那裡……是{W}吧？{S}'],
+      ['阿蓮跟在{C}後面就好……你走慢一點喔。', '那阿蓮先把乾糧包好，進去以後說不定要待很久。', '嗯！阿蓮也一起去。'],
+      '{C}，你看，{D}……阿蓮推不動，好像要有鑰匙才打得開。',
+      '阿蓮聽說，這附近氣息特別兇的妖物，身上會帶著鑰匙……我們要小心一點。'],
+    qing: ['{P}', true,
+      ['{C}，這邊有{W}。{S}我先走前面，你跟緊一點。', '找到了！{W}。{S}劍修的直覺果然沒錯。', '{C}，過來看，{W}。{S}……我才沒有發抖。'],
+      ['走吧，我的劍已經等不及了。', '我在後面守著，有東西撲過來，我一劍就解決。', '……好，既然找到了，就沒有不下去的道理。'],
+      '{C}，{D}。我用劍撬了一下，動都不動。沒有鑰匙是進不去的。',
+      '我感覺得到，附近有幾隻妖物的氣息特別重。鑰匙要是在誰身上，大概就是牠們。'],
+    mo: ['少掌櫃', false,
+      ['{C}，在下找到{W}了。{S}在下先記下來。', '有了！{W}。{S}跟在下書上看到的不太一樣。', '{C}，請看這邊，{W}。{S}在下的腿有點軟，不過還走得動。'],
+      ['在下把路線畫下來，回去的時候才不會迷路。', '書上寫的路再難走，也比不上親眼看一次。在下跟上。', '在下跟上就是了。'],
+      '{C}，{D}。門上有字，在下看得懂，可是看懂了也打不開。這得要鑰匙。',
+      '在下讀過一本地方志，說這種門的鑰匙常常落在附近最兇的妖物身上。……當然，書也可能寫錯。'],
+    miao: ['少掌櫃', false,
+      ['{C}，吶，這裡有{W}！{S}', '吶吶，草說這邊有{W}，青苗就找到了！{S}', '{C}，青苗發現{W}了！{S}可以一起去嗎？'],
+      ['青苗拉著{C}的衣角走，就不會走丟了。', '吶，底下也有草嗎？青苗想問問它們。', '好！青苗不怕！……只有一點點怕。'],
+      '{C}，{D}。青苗推了好久，它都不動。草說要有鑰匙才行。',
+      '吶，附近的草都在說，有一隻很兇很兇的妖物，身上帶著一個亮亮的東西。'],
+    shan: ['小掌櫃', false,
+      ['{C}，這邊有{W}！{S}俺先下去探探。', '俺找到{W}了。{S}', '{C}快看，{W}！{S}俺走前面。'],
+      ['俺走前頭，{C}跟在俺後面。', '好，俺把傢伙拿好。', '俺不怕。走吧！'],
+      '{C}，{D}！俺撞了兩下，肩膀都麻了，門還是不動。要鑰匙才行。',
+      '俺聽說，附近哪隻妖物最兇，鑰匙就在牠身上。打一架就是了！'],
+    jiu: ['小掌櫃', false,
+      ['{C}，姊姊我聞到了。{W}，{S}', '這裡有{W}。{S}{C}，跟緊姊姊。', '哎呀，{W}。{S}這種地方，姊姊我最喜歡了。'],
+      ['怕什麼，有姊姊我在。', '走吧，姊姊我替{C}看著後面。', '裡面的味道不太乾淨，大家別亂碰東西。'],
+      '{C}，{D}。上面下了禁制，姊姊我也破不開，得找鑰匙。',
+      '這附近有幾隻妖物的氣味特別衝。鑰匙要是被叼走了，就在牠們身上。'],
+    tie: ['少掌櫃', false,
+      ['{C}，這邊有{W}！{S}', '找到了！{W}。{S}我爹說過，這種地方底下常常有好礦。', '{C}，來看，{W}。{S}'],
+      ['走吧，我把錘子拿在手上。', '我先敲敲岩壁，聽聽看結不結實。', '好，我跟上。'],
+      '{C}，{D}。這把鎖是好手藝，硬撬會弄壞，要找鑰匙。',
+      '打鐵的都知道，好鎖配好鑰匙。這附近最兇的那隻妖物，說不定把鑰匙吞下去了。'],
+    xuan: ['少掌櫃', false,
+      ['{C}，貧道找到{W}了。{S}……貧道先唸一段咒再走。', '{C}，這裡、這裡！{W}。{S}', '貧道的符紙在抖……{C}，前面是{W}。{S}'],
+      ['貧道……貧道走在{C}後面就好。', '貧道多畫幾張符，大家一人一張。', '師父說，該走的路總是要走。走吧。'],
+      '{C}，{D}。貧道貼了一張開門符，它理都不理。看來要真的鑰匙。',
+      '貧道算了一下，附近有一股氣特別兇。鑰匙應該就在那股氣的主人身上。'],
+    jinling: ['{P}', true,
+      ['{C}，這邊有{W}。{S}……我才不是想先進去。', '找到了！{W}。{S}哼，我眼睛很好吧。', '{C}，你過來看，{W}。{S}'],
+      ['走就走，誰怕誰。', '鞋子會弄髒……算了，走吧。', '{C}走前面，我、我在後面幫你看著。'],
+      '{C}，{D}。我帶的銀子再多，也買不開這道門。要鑰匙。',
+      '家裡的鏢師說過，這種門的鑰匙，常常在附近最難纏的妖物身上。'],
+    shenyan: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}地上有腳印，以前有人走過。', '找到路了。{W}。{S}我走前面。', '{C}，這邊。{W}，{S}'],
+      ['我走在最後面，有動靜我會先喊。', '路線我記下了，回程不會走錯。', '好。大家把燈拿穩。'],
+      '{C}，{D}。鎖是好的，沒有撬過的痕跡。只能找鑰匙。',
+      '查案常常是這樣，東西不會自己跑掉，一定在某個人身上。附近氣息最重的那幾隻妖物，要多留意。'],
+    ruyan: ['少掌櫃', false,
+      ['{C}！這裡有{W}。{S}這段寫進書裡一定好看。', '找到了，{W}。{S}說書說到這裡，就該拍一下醒木。', '{C}你看，{W}。{S}'],
+      ['走吧，下一回要開講了。', '我先記幾筆，等一下再寫。', '好，我跟緊一點，免得錯過好戲。'],
+      '{C}，{D}。故事到這裡卡住了，得先找到鑰匙，下一回才講得下去。',
+      '照我說書的經驗，鑰匙總是在最兇的那個傢伙手上。這附近氣息最強的妖物，要小心。'],
+    aishan: ['少掌櫃', false,
+      ['{C}，這裡有{W}！{S}', '找到了！{W}。{S}在沙漠裡找到水路也是這種感覺。', '{C}快來，{W}。{S}'],
+      ['走吧，駝隊的人從來不怕走遠路。', '我把水袋裝滿了，走。', '好，我記住回來的方向。'],
+      '{C}，{D}。駝隊遇到關卡也得有通關的牌子才過得去。這得找鑰匙。',
+      '老駝夫說過，沙漠裡最兇的狼，嘴裡常叼著別人掉的東西。這附近最兇的妖物，說不定就叼著鑰匙。'],
+    yan: ['{小子|丫頭}', true,
+      ['{C}，這邊。{W}。{S}', '有路了。{W}。{S}', '……{W}。{S}跟上。'],
+      ['走吧。', '我殿後。', '別離我太遠。'],
+      '{C}，{D}。劍劈得開石頭，劈不開這種禁制。要鑰匙。',
+      '附近有幾股很重的殺氣。鑰匙在誰身上，打過就知道。'],
+    xiefu: ['少掌櫃', true,
+      ['{C}，謝夫發現{W}。{S}', '報告。{W}。{S}謝夫建議，往下走。', '{C}，這裡有{W}。{S}謝夫判斷，可以通行。'],
+      ['謝夫跟上。', '謝夫已記錄路線。', '收到。謝夫走在{C}旁邊。'],
+      '{C}，{D}。謝夫試了三十七種開法，全部失敗。需要鑰匙。',
+      '謝夫推算，鑰匙多半在附近氣息最強的妖物身上。謝夫建議，小心。'],
+    lubu: ['少掌櫃', false,
+      ['{C}！吾找到{W}了！{S}', '哈哈！{W}！{S}吾先下去！', '{C}快看，{W}！{S}這點小路難不倒吾！'],
+      ['有吾在，什麼都不用怕！', '走！吾的戟早就等不及了！', '哼，就算底下有千軍萬馬，吾也照闖！'],
+      '{C}，{D}！吾一戟下去，門沒事，吾的手倒是麻了！要鑰匙！',
+      '吾聞得出來，附近有幾隻妖物特別兇。鑰匙一定在那種傢伙身上！'],
+    yaoguang: ['{P}', true,
+      ['{C}，你看，{W}。{S}', '{C}，這裡有{W}。{S}……我們一起過去好不好？', '找到了，{W}。{S}'],
+      ['嗯，我跟著{C}。', '{C}，拉著我的袖子走，就不會走散了。', '好，我們走吧。'],
+      '{C}，{D}。我摸了一下，好冰。它在等一把鑰匙。',
+      '附近有好強的氣息……{C}，鑰匙大概在牠們身上。我們小心一點。'],
+    baizhi: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}進去之前，大家先喝口水。', '找到了，{W}。{S}', '{C}，來這邊，{W}。{S}裡面的空氣要注意。'],
+      ['我把藥箱揹好了，走吧。', '受了傷要馬上跟我說，不要忍。', '進去以後慢慢走，跌倒最容易傷到筋骨。'],
+      '{C}，{D}。我的針開得了穴道，開不了鎖。要鑰匙。',
+      '採藥的人說過，附近最兇的那幾隻妖物，身上常帶著奇怪的東西。去之前先把傷養好。'],
+    moyu: ['少掌櫃', false,
+      ['……{C}，這裡有{W}。{S}', '{W}。{S}……我先去看看。', '……找到了。{W}。{S}'],
+      ['……我跟上。', '……我走前面。', '……嗯。'],
+      '……{D}。鎖住了。要鑰匙。',
+      '……附近有幾隻妖物的氣息很重。鑰匙應該在牠們身上。'],
+    aniu: ['少掌櫃', true,
+      ['{C}！俺找到{W}了！{S}', '{C}，這邊有{W}！{S}俺有點怕，可是俺會跟著去。', '{C}快看，{W}。{S}'],
+      ['俺跟著{C}走。', '俺幫大家拿東西！', '俺……俺不怕！走吧！'],
+      '{C}，{D}！俺用力推了，推不動。要鑰匙吧？',
+      '村裡的獵戶說，最兇的野獸肚子裡常常有吞下去的怪東西。這附近最兇的妖物，會不會也是？'],
+    sunpo: ['孩子', true,
+      ['{C}，來看，{W}。{S}婆婆這把老骨頭還走得動。', '哎喲，{W}。{S}', '{C}，這邊有{W}。{S}'],
+      ['走吧，婆婆慢慢跟。', '老婆子活了這把年紀，什麼路沒走過。', '你們年輕人走前面，婆婆替你們看後頭。'],
+      '{C}，{D}。老婆子推不開，要鑰匙才行。',
+      '婆婆以前聽人講古，說這種門的鑰匙，都被附近最兇的妖物收著。你們打的時候要當心。'],
+    haire: ['{P}', true,
+      ['{C}，這裡有{W}。{S}', '{C}，找到了。{W}。{S}我先看一眼。', '{W}。{S}{C}，我們走吧。'],
+      ['我走在{C}旁邊。', '我會看著。走吧。', '嗯，我記得回來的路。'],
+      '{C}，{D}。鎖著。這把鎖，要對的鑰匙。',
+      '附近有幾隻妖物的氣息不太一樣，比別的重。鑰匙大概在那裡。'],
+    mohui: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}', '{W}。{S}', '{C}，找到了。{W}。{S}'],
+      ['走吧。', '我殿後。', '……好。'],
+      '{C}，{D}。打不開，要鑰匙。',
+      '附近有幾股很重的氣息。鑰匙在那裡。'],
+    tiangu: ['少掌櫃', true,
+      ['{C}，這邊有{W}耶！{S}', '找到了！{W}。{S}……{C}你走前面嘛。', '{C}快看，{W}。{S}'],
+      ['那我帶幾塊糖，餓了可以吃。', '{C}，你走慢一點嘛。', '好嘛，我跟上。'],
+      '{C}，{D}。推不開耶，好像要鑰匙。',
+      '聽說附近有幾隻很兇的妖物，鑰匙會不會在牠們身上呀？……我不要靠太近喔。'],
+    hailao: ['少掌櫃', false,
+      ['{C}，這邊有{W}！{S}', '找到了。{W}。{S}跑船的人看路，從來不會看錯。', '{C}，過來看，{W}。{S}'],
+      ['走！老子打頭陣。', '老子跑過的大浪多了，這點路算什麼。', '跟緊了，走散了老子可不等人。'],
+      '{C}，{D}。老子撞了一下，門沒事，老子的肩膀倒是有事。要鑰匙。',
+      '海上的規矩，寶貝都在最兇的那條魚肚子裡。這附近最兇的妖物，要當心。'],
+    zhongwan: ['少掌櫃', false,
+      ['{C}，這邊有{W}。{S}', '找到了。{W}。{S}我記下時辰了。', '{C}，這裡有{W}。{S}'],
+      ['好，我替大家看著時辰。', '走吧，夜還長。', '我跟在後面。'],
+      '{C}，{D}。門鎖著，要鑰匙。',
+      '巡夜的時候我聽過，附近氣息最重的那幾隻妖物，身上常帶著什麼東西。去的時候要小心。'],
+    guqu: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}', '找到了。{W}。{S}裡面的回音，像一段沒彈完的曲子。', '{C}，那邊有{W}。{S}'],
+      ['走吧，我把琴背好。', '我跟在後面。', '好。'],
+      '{C}，{D}。沒有鑰匙，這扇門不會開。',
+      '附近有幾股氣息特別重，像曲子裡最響的那幾個音。鑰匙大概在那裡。'],
+    hongxiao: ['少掌櫃', false,
+      ['{C}，這邊有{W}。{S}你走在前面吧。', '找到了，{W}。{S}', '{C}，看那邊，{W}。{S}'],
+      ['走吧，我跟著。', '你走前面，我在後面。', '跳舞的人腳步最穩，我不會掉隊。'],
+      '{C}，{D}。門鎖著，要鑰匙。',
+      '附近有幾隻妖物的氣息特別兇。鑰匙要是被拿走了，大概在牠們那裡。'],
+    xiaoqi: ['少掌櫃', true,
+      ['{C}！這裡有{W}！{S}', '找到了！{W}。{S}小七先翻過去看看！', '{C}快看，{W}。{S}'],
+      ['走吧走吧！', '小七跟著{C}。', '好，小七把繩子準備好。'],
+      '{C}，{D}。小七的開鎖把戲全試過了，打不開！要真的鑰匙。',
+      '小七聽說，附近最兇的妖物身上帶著亮晶晶的東西……說不定就是鑰匙！'],
+    qiushui: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}', '找到了。{W}。{S}', '{C}，過來看，{W}。{S}'],
+      ['走吧，我跟著。', '我記下回來的方向了。', '好。'],
+      '{C}，{D}。鎖住了，要鑰匙。',
+      '水上的人都知道，渡口的鎖一定有人管著。這附近氣息最重的妖物，大概就是管鎖的。'],
+    laohuai: ['少掌櫃', false,
+      ['{C}，這裡有{W}。{S}', '找到了。{W}。{S}老頭子的眼睛還沒花。', '{C}，過來看，{W}。{S}'],
+      ['走吧，老頭子慢慢跟。', '你們年輕人走前面。', '好。'],
+      '{C}，{D}。老頭子推不動，要鑰匙。',
+      '老頭子聽人說過，附近最兇的那幾隻妖物，身上常帶著別人的東西。要當心。'],
+    huiming: ['施主', true,
+      ['阿彌陀佛。{C}，這裡有{W}。{S}', '{C}，貧僧找到{W}了。{S}', '{C}請看，{W}。{S}'],
+      ['阿彌陀佛，貧僧跟上。', '貧僧走在後面，替大家念一段經。', '走吧。'],
+      '{C}，{D}。貧僧推不開，要鑰匙才行。',
+      '阿彌陀佛。附近有幾股很重的戾氣，鑰匙恐怕就在那些妖物身上。'],
+    xueshou: ['{小子|丫頭}', true,
+      ['{C}，本座找到{W}了。{S}', '哼，{W}。{S}', '{C}，過來。{W}。{S}'],
+      ['走吧，本座沒空等。', '哼，本座走前面。', '……嗯。'],
+      '{C}，{D}。本座的刀切得開骨頭，切不開這把鎖。要鑰匙。',
+      '附近有幾隻妖物的氣味特別腥。鑰匙要是在牠們肚子裡，本座替你剖出來。'],
+    shiguang: ['{P}', true,
+      ['{C}，這裡有{W}。{S}', '{C}，找到了，{W}。{S}', '{W}。{S}我們走吧，{C}。'],
+      ['我跟著{C}。', '走吧。', '嗯。'],
+      '{C}，{D}。鎖著。要鑰匙。',
+      '附近有幾隻妖物的氣息特別重。鑰匙在那裡。'],
+  },
+  // 沒寫到的夥伴
+  MATE0: ['少掌櫃', false,
+    ['{C}，這裡有{W}。{S}', '找到了！{W}。{S}', '{C}快來看，{W}。{S}'],
+    ['走吧，我跟上。', '好，大家小心一點。', '嗯，一起去。'],
+    '{C}，{D}。門鎖著，要鑰匙才打得開。',
+    '聽說附近氣息特別兇的妖物，身上會帶著鑰匙。要小心。'],
+  // 少掌櫃接話、一個人出門
+  PLAYER: {
+    reply: ['好，大家小心，我們往下走。', '找得好！準備好了就下去。', '嗯，先記住這條路。'],
+    door: '附近那些氣息特別兇的妖物，說不定有一隻身上帶著鑰匙。我們多在這附近繞繞看吧。',
+    solo: ['你在附近仔細找了一圈，發現了{W}。{S}', '找到了。準備好了再往下走。'],
+    soloDoor: ['你在附近仔細找了一圈，發現了{D}。門是鎖著的。', '要鑰匙啊……附近氣息特別兇的妖物，說不定有一隻帶著。'],
+  },
+  LOG: ['你們找到了往下的路：「{N}」。', '你們找到了往下的路，盡頭是{D}，門還鎖著。'],
+};
+
+// v118：支線擋路。鍵是「要離開的那一層」，值回傳 true 表示還要擋（支線還在這一層等著）
+//   q2 廢棄礦坑→地底暗河：先看到礦工工簿｜q3 地底暗河→水晶石窟：先救出姜鐵兒｜q4 水晶石窟→熔岩深淵：先拿到天外隕鐵
+//   g1 墓園入口→陰森幽林：先聽守墓人講古｜g4 亂葬崗→將軍陵墓：先救出玄塵｜g5 將軍陵墓→將軍墳堂：先找到將軍家書
+const QGATE109 = {
+  q2: { q: 's2', boss: 'lavagolem', need: () => !Path109.fl('tieHint') && !G.companions.tie },
+  q3: { q: 's2', boss: 'lavagolem', need: () => !G.companions.tie && !Path109.r52('q_tie') },
+  q4: { q: 's2', boss: 'lavagolem', need: () => !!G.companions.tie && !Path109.fl('meteorTaken') },
+  g1: { q: 'm2', boss: 'zombieking', need: () => !Path109.fl('keeperTold') },
+  g4: { q: 'm2', boss: 'zombieking', need: () => !G.companions.xuan && !Path109.r52('g_xuan') },
+  g5: { q: 'm2', boss: 'zombieking', need: () => !Path109.fl('generalLetter') },
+};
+const Path109 = {
+  q: [], busy: false,
+  warn(e) { if (typeof console !== 'undefined') console.warn('v109path', e); },
+  cyc() { return typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : ((typeof G !== 'undefined' && G && G.cycle) || 1); },
+  stamp() { return { c: Path109.cyc(), d: (G && G.day) || 0 }; },
+  // ---------- 存檔 ----------
+  st() {
+    if (typeof G === 'undefined' || !G) return { f: {}, t: {} };
+    // 古墓的封印已經拿掉：舊旗標直接設好，還在看這個旗標的程式（例如電腦玩家的「破封印」）才不會一直等
+    if (G.dungeon && G.dungeon.flags && !G.dungeon.flags.tombGate) G.dungeon.flags.tombGate = true;
+    const P = G.path109;
+    if (!P || typeof P !== 'object') { G.path109 = { f: {}, t: {} }; try { Path109.migrate(); } catch (e) { Path109.warn(e); } return G.path109; }
+    if (!P.f || typeof P.f !== 'object') P.f = {};
+    if (!P.t || typeof P.t !== 'object') P.t = {};
+    return P;
+  },
+  // 舊存檔：到過的、打倒過頭目的、上一輪去過的，都當成已經找到
+  migrate() {
+    const P = G.path109, s = Path109.stamp();
+    if (typeof Heaven !== 'undefined' && Heaven.sync) { try { Heaven.sync(); } catch (e) { } }
+    const reach = (G.dungeon && G.dungeon.reach) || {}, beat = Object.assign({}, (G.dungeon && G.dungeon.bosses) || {});
+    const C = (typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng() && Cycle.carry && Cycle.carry()) || {};
+    for (const b of C.bosses || []) beat[b] = true;
+    const prevArea = (a) => !!((G.areaPrev && G.areaPrev[a]) || (C.areas || []).includes(a));
+    const bossOf = (f) => (typeof KEY101 !== 'undefined' ? KEY101.bossOf(f) : (typeof Warp !== 'undefined' ? Warp.bossOf(f) : null));
+    for (const a in DUNGEONS) {
+      const A = DUNGEONS[a];
+      if (!A || A.town || !Array.isArray(A.floors) || PATH109.SKIP.includes(a)) continue;
+      let upto = Math.min(A.floors.length, reach[a] || 0) - 1;
+      A.floors.forEach((f, i) => {
+        const b = bossOf(f);
+        if (b && beat[b]) upto = Math.max(upto, i);
+      });
+      if (prevArea(a)) { const i = A.floors.findIndex((f) => !!bossOf(f)); if (i > upto) upto = i; }
+      for (let i = 1; i <= upto && i < A.floors.length; i++) if (A.floors[i] && A.floors[i].id) P.f[A.floors[i].id] = s;
+    }
+  },
+  found(f) { return !!(f && f.id && Path109.st().f[f.id]); },
+  mark(f) { if (f && f.id && !Path109.found(f)) { Path109.st().f[f.id] = Path109.stamp(); return true; } return false; },
+  // 這一趟要不要管：城鎮、比武、重播、最終主線都不管
+  on(r) { return !!(r && !r.arena && !r.rp66 && r.area && !r.area.town && !r.area.fin && !PATH109.SKIP.includes(r.areaId)); },
+  // 三周目深層還沒開（v73）：不找路，照 v73 的說法
+  v73lock(r, next) {
+    return typeof DEEP73 !== 'undefined' && typeof DEEP !== 'undefined' && DEEP[r.areaId] === next && !DEEP73.open(r.areaId);
+  },
+  next(r) { return r && r.area && r.area.floors ? r.area.floors[r.fi + 1] : null; },
+  // v118：支線擋路（QGATE109）
+  fl(k) { return !!(G.dungeon && G.dungeon.flags && G.dungeon.flags[k]); },
+  r52(id) { try { return typeof R52 !== 'undefined' && R52.on() && R52.blocked(id); } catch (e) { return false; } },
+  quest(r) {
+    try {
+      const f = r && r.area && r.area.floors && r.area.floors[r.fi], Q = f && QGATE109[f.id];
+      if (!Q || !Path109.next(r) || typeof G === 'undefined' || !G) return false;
+      if ((((G.dungeon && G.dungeon.reach) || {})[r.areaId] || 0) >= r.fi + 2) return false;   // 這一輪已經走到更深
+      if (typeof Story !== 'undefined' && Story.boss && Story.boss(Q.boss)) return false;           // 頭目打倒過（喚回頭目）
+      if (typeof Keep85 !== 'undefined' && Keep85.has && Keep85.has(Q.q)) return false;              // 支線保留下來了
+      const q = typeof QUEST !== 'undefined' && QUEST[Q.q];
+      if (!q || (q.started && !q.started())) return false;                                          // 支線還沒開始
+      if (typeof Story !== 'undefined' && Story.questState && Story.questState(q) !== 'active') return false;
+      return !!Q.need();
+    } catch (e) { Path109.warn(e); return false; }
+  },
+  // ---------- 找路 ----------
+  roll(r) {
+    const f = r.area.floors[r.fi], next = Path109.next(r);
+    if (!f || !next || Path109.found(next) || Path109.v73lock(r, next) || Path109.quest(r)) return false;
+    const T = Path109.st().t, n = (T[f.id] || 0) + 1;
+    if (n < PATH109.MAX && Math.random() >= PATH109.P) { T[f.id] = n; return false; }
+    delete T[f.id];
+    Path109.mark(next);
+    let lock = null;
+    try { lock = typeof KEY101 !== 'undefined' ? KEY101.blocks(r.areaId, r.fi + 1) : null; } catch (e) { lock = null; }
+    const it = { kind: 'map', r, fi: r.fi, next, door: !!lock, t0: Date.now() };
+    if (Explore.headless || typeof document === 'undefined') { Path109.logFind(it); return true; }
+    Path109.q.push(it);
+    Path109.pump();
+    return true;
+  },
+  name(next) { return (next && next.name) || ''; },
+  fill(t, o) {
+    return String(t || '').replace(/\{C\}/g, o.C || '少掌櫃').replace(/\{W\}/g, o.W || '').replace(/\{S\}/g, o.S || '').replace(/\{D\}/g, o.D || '').replace(/\{N\}/g, o.N || '');
+  },
+  logFind(it) {
+    if (it.logged) return;
+    it.logged = true;
+    const o = { N: Path109.name(it.next), D: PATH109.DOOR[it.next.id] || PATH109.DOOR0 };
+    try { Explore.log(Path109.fill(PATH109.LOG[it.door ? 1 : 0], o), 'good'); } catch (e) { }
+  },
+  mateDef(id) { return PATH109.MATE[id] || PATH109.MATE0; },
+  call(id) {
+    const M = Path109.mateDef(id);
+    const close = typeof G !== 'undefined' && G && (G.partner === id || (G.confidant && G.confidant[id]));
+    if (close && !M[1] && /掌櫃/.test(M[0])) return '{P}';
+    return M[0];
+  },
+  // 找到時的對話
+  lines(it) {
+    const r = it.r, next = it.next, F = PATH109.FEAT[next.id] || PATH109.FEAT0;
+    const base = { W: F[0], S: F[1], D: PATH109.DOOR[next.id] || PATH109.DOOR0, N: Path109.name(next) };
+    const mates = (r.mates || []).filter((id) => G.companions[id]);
+    const pick = (a) => (Array.isArray(a) ? U.pick(a) : a);
+    if (!mates.length) {
+      const S = it.door ? PATH109.PLAYER.soloDoor : PATH109.PLAYER.solo;
+      return [['narr', Path109.fill(S[0], base)], ['player', Path109.fill(S[1], base)]];
+    }
+    const a = U.pick(mates), b = mates.filter((x) => x !== a)[0] || null;
+    const A = Path109.mateDef(a);
+    const L = [[a, Path109.fill(it.door ? A[4] : pick(A[2]), Object.assign({}, base, { C: Path109.call(a) }))]];
+    if (b) {
+      const B = Path109.mateDef(b);
+      L.push([b, Path109.fill(it.door ? B[5] : pick(B[3]), Object.assign({}, base, { C: Path109.call(b) }))]);
+    } else L.push(['player', Path109.fill(it.door ? PATH109.PLAYER.door : pick(PATH109.PLAYER.reply), base)]);
+    return L;
+  },
+  // ---------- 特別通知 ----------
+  MAPIC: ['..oooooooo..', '.offfofffo..', 'offrfoffffo.', 'offfrrfoffo.', 'offffofrffo.', 'offfffoffro.', '.offofffrfo.', '..oooooooo..'],
+  MAPCOL: { o: '#5a3a10', f: '#f2dfae', r: '#c8302a' },
+  mapIcon(px) {
+    const R = Path109.MAPIC, W = R[0].length, H = R.length, w = px || 56, h = Math.round(w * H / W);
+    let s = '';
+    R.forEach((row, y) => [...row].forEach((ch, x) => { if (Path109.MAPCOL[ch]) s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${Path109.MAPCOL[ch]}"/>`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+  },
+  fanfare(it) {
+    if (typeof Fanfare === 'undefined' || !Fanfare.show) return;
+    if (it.kind === 'key') {
+      Fanfare.show({ kind: 'key109', title: '得到鑰匙', icon: typeof KEY101 !== 'undefined' ? KEY101.icon(56) : '', name: it.name, sub: it.sub });
+      return;
+    }
+    const n = Path109.name(it.next);
+    Fanfare.show({ kind: 'map109', title: '找到新的道路', icon: Path109.mapIcon(56), name: `找到${n}的地圖了`,
+      sub: it.door ? '找到往下的路了，可是門還鎖著。' : '可以前往下一層樓了。' });
+  },
+  // ---------- 等畫面空下來 ----------
+  calm() {
+    if (typeof UI !== 'undefined' && UI.dlg) return false;
+    const m = typeof document !== 'undefined' && document.getElementById ? document.getElementById('modal') : null;
+    if (m && m.classList && m.classList.contains('show')) return false;
+    if (typeof Fanfare !== 'undefined' && Fanfare.cur) return false;
+    if (typeof Fall42 !== 'undefined' && (Fall42.hold || Fall42.cur)) return false;
+    if (typeof Entry87 !== 'undefined' && (Entry87.cur || Entry87.pre)) return false;
+    if (typeof Win55 !== 'undefined' && Win55.cur) return false;
+    if (typeof Fin79 !== 'undefined' && Fin79.cur) return false;
+    return true;
+  },
+  idleRun(r) { return !!(r && Explore.run === r && !r.over && !r.battle && !r.encounter && !r.pendingFight && !r.wait52); },
+  pump() {
+    if (Path109._t) return;
+    Path109._t = setTimeout(() => { Path109._t = null; Path109.step(); }, 300);
+  },
+  step() {
+    if (Path109.busy || !Path109.q.length) return;
+    const it = Path109.q[0], r = it.r, late = Date.now() - it.t0 > 180000;
+    const runOK = it.kind === 'map' ? Path109.idleRun(r) && r.fi === it.fi : !(Explore.run && Explore.run.battle);
+    const gone = it.kind === 'map' && (!r || Explore.run !== r || r.over || r.fi !== it.fi);
+    if (!late && !gone && !(runOK && Path109.calm())) return Path109.pump();
+    if (gone && !late && !Path109.calm()) return Path109.pump();
+    Path109.q.shift();
+    Path109.busy = true;
+    const done = () => { Path109.busy = false; if (Path109.q.length) Path109.pump(); };
+    try {
+      if (it.kind === 'map') {
+        Path109.logFind(it);
+        const show = () => { Path109.fanfare(it); try { if (Explore.run === r && !r.over) Explore.render(); } catch (e) { } done(); };
+        if (!gone && !late && typeof UI !== 'undefined' && UI.dialog) UI.dialog(Path109.lines(it), show);
+        else show();
+      } else { Path109.fanfare(it); done(); }
+    } catch (e) { Path109.warn(e); done(); }
+  },
+};
+
+// ---------- 荒山古墓：殭屍王那一層拿到鑰匙就能進去 ----------
+const TOMB109 = {
+  OLD: /陵墓石門的封印要等七月中元過後（八月起）才會鬆動。?/,
+  NEW: '墳堂的石門鎖著，鑰匙在古墓裡一隻很兇的妖物身上。',
+  XUAN: '墳堂前那道石門鎖得死死的。聽說鑰匙在古墓裡一隻很兇的妖物身上。',
+};
+
+// ---------- 祕境傳聞：每個祕境多幾則跟環境有關的 ----------
+// area：哪一個祕境（去過或能去以後才聽得到）；after：要先聽過哪一則（三周目深層）
+const RUMOR109 = {
+  r109_q1: { area: 'quarry', text: '石場的老石匠說，後山礦坑以前一天挖得出三車好石頭。後來坑道裡的燈一盞一盞自己熄掉，礦工就再也不肯下去了。' },
+  r109_q2: { area: 'quarry', text: '有個挑夫說，他在廢棄礦坑裡聽過礦車自己在鐵軌上滾，一路滾到地底下，滾了很久才停。' },
+  r109_q3: { area: 'quarry', text: '礦坑底下有一條暗河，河邊的蘑菇會發藍光。以前的礦工下工時，都會摘一把回家當燈用。' },
+  r109_g1: { area: 'tomb', text: '鎮上的人說，荒山古墓的霧一年到頭都不散。起霧的晚上，墓園那頭會傳來一陣一陣的哭聲，像是在等人回家。' },
+  r109_g2: { area: 'tomb', text: '老人家說，前朝的鎮北將軍葬在荒山，陪葬的石人石馬一路排到墳堂門口。將軍死的時候，家裡寄來的信還沒拆。' },
+  r109_g3: { area: 'tomb', text: '有個貨郎半夜抄近路經過亂葬崗，說那裡的月亮是紅的，烏鴉一整夜都不睡。他從此寧可多走十里路。' },
+  r109_f1: { area: 'fox', text: '採桂花的姑娘說，狐仙古林的石燈籠會一盞一盞自己亮起來，跟著燈走就不會迷路。可是回頭一看，後面的燈全都熄了。' },
+  r109_f2: { area: 'fox', text: '獵戶說，迷霧竹林的霧濃得化不開，每根竹子都長得一樣。他在裡面繞了一整夜，天亮才發現自己一直在原地打轉。' },
+  r109_f3: { area: 'fox', text: '有人在月下狐冢看過一群狐狸圍著一座小墳坐著，像在守靈。牠們看到人也不跑，就靜靜地看著你。' },
+  r109_y1: { area: 'mech', text: '修鐘的師傅說，偃師地宮的迴廊每走一步，腳下的石板就陷下去半寸。走錯一步，頭頂就會掉東西下來。' },
+  r109_y2: { area: 'mech', text: '有個膽子大的少年溜進過偃師地宮，說裡面的銅人排成兩排，好像在等主人回來開飯。' },
+  r109_y3: { area: 'mech', text: '地宮底下引了一條暗河，推著一座好大的水車。鎮上的人說，後山的井水半夜會輕輕晃動，就是那座水車在轉。' },
+  r109_j1: { area: 'sword', text: '劍客之間流傳一句話：劍斷了，就送上孤峰。劍冢山道兩旁插的，都是主人再也拿不起來的劍。' },
+  r109_j2: { area: 'sword', text: '萬劍坑的白霧裡常常傳出劍鳴。樵夫說，那是坑裡的劍在吵架，吵誰才是天下第一。' },
+  r109_j3: { area: 'sword', text: '半山腰有一方洗劍池，水冷得發藍。以前上山埋劍的人，都會先在那裡把劍洗乾淨，就像替老朋友擦身子。' },
+  r109_x1: { area: 'star', text: '看星象的老先生說，摘星台下的星墜湖是流星砸出來的。湖裡倒映的星星比天上還多，因為有幾顆掉下去就上不來了。' },
+  r109_x2: { area: 'star', text: '雪頂峰的採藥人說，天氣好的晚上，看得到一條白玉棧道貼著崖壁往上繞，腳下流的不是水，是銀河。' },
+  r109_x3: { area: 'star', text: '有人說摘星台頂上的渾天儀從來沒停過。它停下來的那一天，天上就會少一顆星。' },
+  r109_h1: { area: 'hulao', text: '北原的牧馬人說，虎牢古關的烽火台上，一千年前點的火到現在還在燒。晚上遠遠看過去，整片荒原都是紅的。' },
+  r109_h2: { area: 'hulao', text: '老兵說，古關的甕城當年困住了一整營的兵。牆頭上的弩到現在都還架著，一枝箭也沒射出去。' },
+  r109_h3: { area: 'hulao', text: '有人在古關殘道上撿過一截斷掉的戰旗。旗子早就褪了色，可是風一吹，還是會嗚嗚地響。' },
+  r109_w1: { area: 'xia', text: '跑船的人說，流霞仙島的晚霞到半夜也不散，浪花被染成桃紅色。靠岸的時候，連沙子都是暖的。' },
+  r109_w2: { area: 'xia', text: '流霞仙島的蟠桃林長在雲上，花四季都不謝。聽說在林子裡睡一覺，醒來會忘記自己幾歲。' },
+  r109_w3: { area: 'xia', text: '流霞仙島最高的地方有一座瑤池，池邊的仙芝會發光。漁人說，晚上從海上看過去，島頂像點了一盞燈。' },
+  r109_gx1: { area: 'guixu', text: '老漁夫說，歸墟海眼外面全是被漩渦拖進去的船，一艘疊著一艘。有些船艙裡的燈，到現在都還亮著。' },
+  r109_gx2: { area: 'guixu', text: '有個採珠的人說，他在海眼附近看到海水往上流，頭頂上倒掛著一座宮殿。他嚇得趕快浮上來，從此再也不去那片海。' },
+  r109_gx3: { area: 'guixu', text: '海眼燈塔的燈幾百年沒熄過。沒有人知道是誰在添油。' },
+  r109_jy1: { area: 'jing', text: '雲遊的僧人說，鏡淵的長廊兩邊掛滿碎鏡，每走一步，鏡子裡就多一個你。走得越久，越分不清哪一個才是自己。' },
+  r109_jy2: { area: 'jing', text: '有人在鏡淵裡看過一座倒過來的小鎮，屋頂朝下，街道朝天。鎮上居然也有一家客棧，看起來好眼熟。' },
+  r109_jy3: { area: 'jing', text: '鏡淵深處有一座戲台，台上的人影一遍又一遍演同一齣戲。聽過的人說，每一句台詞都像自己以前沒說出口的話。' },
+  r109_yq1: { area: 'yunque', c3: true, text: '雲遊的道士說，雲海天闕的白玉階梯旁邊，每一級都有一盞燈，可是一盞也沒點。他覺得那些燈是在等人回來。' },
+  r109_yq2: { area: 'yunque', c3: true, text: '天闕的雷閣裡擺著一盤沒下完的棋。聽說下棋的兩個人，一個走了，另一個還在等。' },
+  r109_yq3: { area: 'yunque', c3: true, text: '有人說天闕的長廊裡掛滿漏壺，大部分早就乾了，只有幾只還在一滴一滴地滴，像是每天晚上都有人來添水。' },
+  r109_dq: { area: 'quarry', c3: true, after: 'r_deep_quarry', text: '老礦工說，地心熔爐旁邊的岩廊長滿紅色的晶石，晶石裡有岩漿在慢慢流，摸起來是溫的。' },
+  r109_dg: { area: 'tomb', c3: true, after: 'r_deep_tomb', text: '抬棺的腳夫說，黃泉渡口下游有一片河灘，開滿白色的蓮花。那裡照不到太陽，花卻一年到頭都開著。' },
+  r109_df: { area: 'fox', c3: true, after: 'r_deep_fox', text: '獵戶說，千狐雪境裡有一座結冰的湖，冰面亮得像鏡子。每年冬天，狐狸都去那裡過冬。' },
+  r109_dy: { area: 'mech', c3: true, after: 'r_deep_mech', text: '修鐘的師傅說，天樞機巢的一角種著一片花，偃師做了一窩銅蜂替他照顧。人走了幾百年，銅蜂還在釀蜜。' },
+  r109_dj: { area: 'sword', c3: true, after: 'r_deep_sword', text: '斷了劍的劍客說，斷劍天淵的崖壁上長滿竹子，竹葉尖得像劍。竹筍是從斷劍旁邊長出來的。' },
+  r109_dx: { area: 'star', c3: true, after: 'r_deep_star', text: '看星象的老先生說，天河斷岸的上游有一片淺灘，水裡游著銀色的小魚，跟天上的星星一樣亮。' },
+  r109_dh: { area: 'hulao', c3: true, after: 'r_deep_hulao', text: '牧馬人說，萬骨古陣後面有一座糧倉，地窖裡埋著一排酒罈，泥封上寫著「凱旋再開」。到現在都沒有人開過。' },
+  r109_dw: { area: 'xia', c3: true, after: 'r_deep_xia', text: '跑船的人說，九霄瑤闕的後苑種滿瓊花，一朵有碗口那麼大。苑子裡只剩幾隻玉鶴在打理。' },
+  r109_dgx: { area: 'guixu', c3: true, after: 'r_deep_guixu', text: '老漁夫說，海眼之底再往下還有一道海溝，溝底的水重得連光都沉下去。岩壁上趴著黑得發亮的海參。' },
+  r109_djy: { area: 'jing', c3: true, after: 'r_deep_jing', text: '雲遊的僧人說，無鏡之境裡長著一片白色的樹林，樹沒有影子，果子掉在地上也沒有聲音。' },
+};
+// 舊的幾則補上地方的氣氛（只換文字，條件不動）
+const RUMOR109_FIX = {
+  r_fox: '鎮北的林子裡，每逢月圓就有一條石燈籠小徑自己亮起來，盡頭是狐仙的「青丘祭壇」。獵戶說，那條路要到入夏才會出現，而且狐仙只放有名氣的人進去。',
+  r_mech: '後山礦坑的老礦工說，水晶石窟再往裡，夜裡聽得到齒輪轉動的聲音。三百年前有位偃師在山腹裡蓋了一座地宮，他做的機關人會自己炒菜，到現在灶裡的火都還沒熄。',
+  r_sword: '雲霧嶺最深處有一座孤峰，山道兩旁插滿了生鏽的古劍，人稱「孤峰劍冢」。上山砍柴的樵夫說，起大風的晚上，整座山都是劍鳴聲。聽說有人在雲霧嶺撿過一張畫著山路的殘圖。',
+  r_star: '前些日子有顆流星落在雪頂峰後頭，雲霧散開以後，露出了一座「摘星台」。白玉台階一路通到天上，兩旁的石燈籠燒的是星光。山上的採藥人說，雪地裡偶爾撿得到畫著星星的舊紙。',
+};
+const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得菜譜傳聞一直聽不到
+
+(function () {
+  if (typeof Explore === 'undefined' || typeof DUNGEONS === 'undefined') return;
+  const E = Explore, warn = Path109.warn;
+
+  // ---------- 往下走：先要找到路 ----------
+  const ds0 = Layers.below('Explore.deeperState', 'v109path', E);
+  Layers.add('Explore.deeperState', 'v109path', function (r) {
+    const d = ds0.apply(this, arguments);
+    try {
+      const rr = r || E.run;
+      if (!d || !d.next || !Path109.on(rr)) return d;
+      const next = Path109.next(rr);
+      if (!next || (Path109.found(next) && !Path109.quest(rr)) || Path109.v73lock(rr, next)) return d;
+      if (d.why === '夜已深，該回去了') return d;
+      const nx = Object.create(next);
+      Object.defineProperty(nx, 'name', { value: PATH109.HIDE, enumerable: true });
+      return Object.assign({}, d, { ok: false, why: PATH109.WHY, next: nx, p109: true });
+    } catch (e) { warn(e); }
+    return d;
+  }, E);
+
+  // ---------- 走進某一層：那一層的路當然已經找到（縮地符、舊存檔都一致） ----------
+  const en0 = Layers.below('Explore.enter', 'v109path', E);
+  Layers.add('Explore.enter', 'v109path', function (fi) {
+    try { const r = E.run; if (Path109.on(r) && fi >= 1 && r.area.floors[fi]) Path109.mark(r.area.floors[fi]); } catch (e) { warn(e); }
+    return en0.apply(this, arguments);
+  }, E);
+
+  // ---------- 探索：每一次都有機會找到往下的路 ----------
+  const ex0 = Layers.below('Explore.explore', 'v109path', E);
+  Layers.add('Explore.explore', 'v109path', function () {
+    const r = E.run, n0 = r ? r.nodes : 0, fi0 = r ? r.fi : -1;
+    const out = ex0.apply(this, arguments);
+    try { if (Path109.on(r) && r.nodes > n0 && r.fi === fi0 && E.run === r) Path109.roll(r); } catch (e) { warn(e); }
+    return out;
+  }, E);
+
+  // ---------- 打倒帶鑰匙的異種：特別通知 ----------
+  if (typeof KEY101 !== 'undefined' && KEY101.give) {
+    const kg0 = Layers.below('KEY101.give', 'v109path', KEY101);
+    Layers.add('KEY101.give', 'v109path', function (areaId, L, b) {
+      const got = kg0.apply(this, arguments);
+      try {
+        if (got && !Explore.headless && typeof document !== 'undefined' && !(typeof RP66 !== 'undefined' && RP66.real)) {
+          const A = DUNGEONS[areaId], f = A && A.floors && A.floors[L.fi];
+          Path109.q.push({ kind: 'key', t0: Date.now(), name: `${A.name}・${KEY101.LAYER[L.layer]}的鑰匙`, sub: `通往${f && f.name ? f.name : KEY101.LAYER[L.layer]}的門可以打開了。` });
+          Path109.pump();
+        }
+      } catch (e) { warn(e); }
+      return got;
+    }, KEY101);
+  }
+
+  // ---------- 特別通知的樣子 ----------
+  if (typeof Fanfare !== 'undefined' && Fanfare.KIND) {
+    Fanfare.KIND.map109 = { label: '找到新的道路', icon: '' };
+    Fanfare.KIND.key109 = { label: '得到鑰匙', icon: '' };
+  }
+
+  // ---------- 帶到下一輪 ----------
+  if (typeof Cycle !== 'undefined' && Cycle.onRecord && Cycle.onApply) {
+    Cycle.onRecord(function (r) {
+      if (!r || !r.carry || typeof G === 'undefined' || !G) return;
+      r.carry.path109 = { f: JSON.parse(JSON.stringify(Path109.st().f)) };
+    }, 'v109path.js');
+    Cycle.onApply(function (g, rec) {
+      const p = rec && rec.carry && rec.carry.path109;
+      // 舊的通關紀錄沒有這一欄：先不放，讀到時照舊存檔的方式補（看上一輪去過的祕境、打倒的頭目）
+      if (p && p.f && typeof p.f === 'object') g.path109 = { f: JSON.parse(JSON.stringify(p.f)), t: {} };
+      else delete g.path109;
+    }, 'v109path.js');
+  }
+
+  // ---------- 荒山古墓：拿掉七月中元的封印 ----------
+  try {
+    const A = DUNGEONS.tomb;
+    for (const f of (A && A.floors) || []) if (f && f.gate === 'tombGate') { delete f.gate; delete f.gateText; }
+    if (typeof EX_EVENTS !== 'undefined' && EX_EVENTS.g_gate) EX_EVENTS.g_gate.cond = () => false;
+    const q = typeof QUESTS !== 'undefined' ? QUESTS.find((x) => x && x.id === 'm2') : null;
+    const st = q && (q.steps || []).find((s) => s && /殭屍王/.test(s.text || ''));
+    if (st) {
+      // v39bag 把 hint 換成 getter（後面接帶什麼菜），所以只換掉中元那一段，後面接的照舊
+      const d = Object.getOwnPropertyDescriptor(st, 'hint');
+      const base = d && d.get ? d.get : (() => (d ? d.value : ''));
+      Object.defineProperty(st, 'hint', { configurable: true, enumerable: true, get() {
+        const h = String(base.call(this) || '');
+        return h.replace(TOMB109.OLD, TOMB109.NEW);
+      } });
+    }
+    const H = typeof HINT100_SCENE !== 'undefined' && HINT100_SCENE['m2:4'];
+    if (H && Array.isArray(H.lines)) for (const l of H.lines) if (l && /中元/.test(l[1] || '')) l[1] = TOMB109.XUAN;
+  } catch (e) { warn(e); }
+
+  // ---------- 祕境傳聞 ----------
+  if (typeof MAP_RUMORS !== 'undefined') {
+    for (const k in RUMOR109_FIX) if (MAP_RUMORS[k]) MAP_RUMORS[k].text = RUMOR109_FIX[k];
+    for (const k in RUMOR109) if (!MAP_RUMORS[k]) MAP_RUMORS[k] = Object.assign({ month: 1, src: ['lodger', 'market'] }, RUMOR109[k]);
+  }
+  Path109.known = function (a) {
+    if (typeof G === 'undefined' || !G) return false;
+    if (((G.dungeon && G.dungeon.reach) || {})[a] > 0 || (G.areaSeen || {})[a] || (G.areaPrev || {})[a]) return true;
+    try { const u = E.unlocked(a); return !!(u && u.ok); } catch (e) { return false; }
+  };
+  Path109.rumorOK = function (k) {
+    const R = RUMOR109[k];
+    if (!R || !DUNGEONS[R.area]) return false;
+    if (R.c3 && !(typeof DEEP73 !== 'undefined' ? DEEP73.c3() : (typeof Heaven !== 'undefined' && Heaven.n() >= 3))) return false;
+    if (R.after && !(typeof Secrets !== 'undefined' && Secrets.heard(R.after))) return false;
+    return Path109.known(R.area);
+  };
+  if (typeof Secrets !== 'undefined' && Secrets.giveRumor) {
+    const gr0 = Layers.below('Secrets.giveRumor', 'v109path', Secrets);
+    Layers.add('Secrets.giveRumor', 'v109path', function (src) {
+      if (typeof G === 'undefined' || !G) return gr0.apply(this, arguments);
+      G.mapRumors = G.mapRumors || {};
+      const all = Math.random() >= RUMOR109_P;
+      const tmp = Object.keys(RUMOR109).filter((k) => !G.mapRumors[k] && (all || !Path109.rumorOK(k)));
+      tmp.forEach((k) => { G.mapRumors[k] = -1; });
+      try { return gr0.apply(this, arguments); } finally { tmp.forEach((k) => { delete G.mapRumors[k]; }); }
+    }, Secrets);
+  }
+})();
+
+;
+// ===== [v110bag.js] 祕境裡的奇袋商：每次探索 2% 遇到（`QD110.P`，包 `Explore.explore`，城鎮、頭目地盤、特… =====
+// 用途：祕境裡的奇袋商：每次探索 2% 遇到（`QD110.P`，包 `Explore.explore`，城鎮、頭目地盤、特別地點不出現），1000 文抽一個袋子，厲害＝兵器、堅實＝防具、穩重＝飾品，品級 60／30／7／2.5／0.5%（`QD110.TIER`，專屬、sig、e105、比武專用、冶煉專用抽不到，`Bag110.pool`），一次相遇每種一個；走 `Explore.event`，抽了跳奇袋動畫（`Anim110`，點畫面跳過），道具用 `Gear.give`／`Armor.give` 給；無頭模擬不跳動畫，5000 文以上抽穩重的袋子。樣式在 css/v110.css
+// ============================================================
+//  v110：祕境裡偶爾遇到「奇袋商」，花 1000 文抽一個袋子
+//  ・每次在祕境裡「留在此地探索」有 2% 遇到他（`QD110.P`）；城鎮、頭目地盤、這一步剛好是特別地點時不會遇到
+//  ・三種袋子各一個：看起來厲害的袋子＝隨機兵器、看起來堅實的袋子＝隨機防具、看起來穩重的袋子＝隨機飾品
+//    三種的品級機率一樣：凡品 60%、良品 30%、珍品 7%、稀世 2.5%、傳說 0.5%（`QD110.TIER`）
+//    專屬兵器、專屬道具（sig）、異種裝備（v105 的 e105）、比武專用的不會抽到（`Bag110.pool`）
+//  ・一次相遇每種袋子只能抽一次，抽完可以接著抽別種；錢不夠不能抽，扣錢不會扣到負數
+//  ・抽了之後跳出奇袋動畫：袋子晃動→慢慢打開→品級顏色的光→道具圖示跳出來；點畫面可以跳過、再點一下關掉
+//  ・道具用遊戲原本的 Gear.give／Armor.give 給（存檔、圖示、說明照舊），也記進這一趟的收穫 r.gain
+//  ・無頭模擬（Explore.headless）不跳動畫：照樣會遇到，錢有 5000 文以上就抽一個穩重的袋子（`QD110.HL_MIN`），不然直接離開
+//  （包 Explore.explore；樣式在 css/v110.css）
+// ============================================================
+const QD110 = {
+  P: 0.02,          // 每次探索遇到的機會
+  PRICE: 1000,      // 一個袋子的價錢
+  HL_MIN: 5000,     // 無頭模擬：身上至少有這麼多錢才抽
+  HL_KIND: 'acc',   // 無頭模擬抽哪一種
+  TIER: [[1, 60], [2, 30], [3, 7], [4, 2.5], [5, 0.5]],
+  KINDS: ['wpn', 'arm', 'acc'],
+  BAG: {
+    wpn: { name: '看起來厲害的袋子', feel: '摸起來有刀劍的形狀', what: '兵器' },
+    arm: { name: '看起來堅實的袋子', feel: '沉甸甸的，像是護甲', what: '防具' },
+    acc: { name: '看起來穩重的袋子', feel: '很輕，裡面的東西小小的', what: '飾品' },
+  },
+  // 品級的光（凡品白、良品綠、珍品藍、稀世紫、傳說金；顏色跟 tiers.js 的 TIERS 同一個色系，調亮給發光用）
+  GLOW: { 1: '#f4f0e6', 2: '#62d870', 3: '#4fa0ff', 4: '#c070ff', 5: '#ffc640' },
+  // 抽到之後奇袋商說的話（照品級）
+  SAY: {
+    1: ['「嗯……袋子說它盡力了。」', '「別看它樸素，用得順手最要緊。」'],
+    2: ['「不錯不錯，這袋子跟你有緣。」', '「這個好，拿去不吃虧。」'],
+    3: ['「喔？這袋子平常不太理人的。」', '「好東西！我都有點捨不得了。」'],
+    4: ['「哎呀，這袋子我背了三年，原來是在等你。」'],
+    5: ['「……等等，我是不是賣得太便宜了？」'],
+  },
+};
+
+const Bag110 = {
+  // 這種袋子、這個品級能抽到的東西（id 清單）
+  table(kind) { return kind === 'wpn' ? WEAPONS : kind === 'arm' ? ARMORS : TRINKETS; },
+  ok(d) { return !!d && !d.unique && !d.only && !d.sig && !d.e105 && !d.arenaOnly; },
+  pool(kind, tier) {
+    const T = Bag110.table(kind);
+    return Object.keys(T).filter(k => T[k].tier === tier && Bag110.ok(T[k]));
+  },
+  rollTier() { return U.weighted(QD110.TIER); },
+  // 抽一件：回傳 { kind, id, tier }。那一階剛好沒有東西時往下找、再往上找
+  roll(kind) {
+    const t0 = Bag110.rollTier();
+    for (const t of [t0, t0 - 1, t0 - 2, t0 - 3, t0 - 4, t0 + 1, t0 + 2, t0 + 3, t0 + 4]) {
+      if (t < 1 || t > 5) continue;
+      const L = Bag110.pool(kind, t);
+      if (L.length) return { kind, id: L[Math.floor(Math.random() * L.length)], tier: t };
+    }
+    return null;
+  },
+  // 給道具（照遊戲原本的給法），記進這一趟的收穫
+  give(p) {
+    const r = typeof Explore !== 'undefined' && Explore.run;
+    if (p.kind === 'wpn') { Gear.give('weapon', p.id, true); if (r && r.gain) { r.gain.gear = r.gain.gear || []; r.gain.gear.push(p.id); } }
+    else if (p.kind === 'arm') { Armor.give(p.id, true); if (r && r.gain) { r.gain.armors = r.gain.armors || []; r.gain.armors.push(p.id); } }
+    else { Gear.give('trinket', p.id, true); if (r && r.gain) { r.gain.trinkets = r.gain.trinkets || []; r.gain.trinkets.push(p.id); } }
+  },
+  item(p) { return Bag110.table(p.kind)[p.id]; },
+  iconKey(p) { return (p.kind === 'wpn' ? 'w:' : p.kind === 'arm' ? 'a:' : 't:') + p.id; },
+  // 付錢、抽、給。錢不夠回傳 null
+  buy(kind) {
+    if (!QD110.BAG[kind] || !(G.money >= QD110.PRICE)) return null;
+    const p = Bag110.roll(kind); if (!p) return null;
+    const d = Math.max(-G.money, -QD110.PRICE); G.money += d;
+    Bag110.give(p);
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) try { Journal.add('◈', `向奇袋商買了${QD110.BAG[kind].name}（${QD110.PRICE} 文）`); } catch (e) { }
+    return p;
+  },
+
+  // ---------- 相遇 ----------
+  // 這一步能不能遇到（不擲骰）
+  can(r) {
+    if (!r || r.battle || r.encounter || r.over || r.arena || !r.area || r.area.town) return false;
+    const f = Explore.floorDef(); if (!f || !f.enemies || !f.enemies.length || f.lair39) return false;
+    if (f.special && f.special[r.nodes + 1]) return false;   // 這一步是特別地點：讓給劇情
+    return Explore.staLeft(r) > Explore.exploreCost(f) && Explore.timeLeft() > 0;
+  },
+  // 這一步照常花時間體力、搜刮，然後遇到奇袋商
+  meet(r) {
+    const f = Explore.floorDef();
+    Explore.spend(Explore.exploreCost(f), r);
+    r.nodes++;
+    Explore.tick();
+    Explore.scavenge(f, 0.55 * Explore.yieldNow());
+    r.searched++;
+    r.qd110 = { used: {}, n: 0 };
+    r.qd110n = (r.qd110n || 0) + 1;
+    Explore.log('一個背著一大串布袋的矮胖男人從石頭後面探出頭來。', 'mark');
+    if (Explore.headless || typeof document === 'undefined') return Bag110.headless(r);
+    return Explore.event(Bag110.def, 'qd110', Explore.ctx());
+  },
+  headless(r) {
+    const k = QD110.HL_KIND;
+    if (G.money >= QD110.HL_MIN) {
+      const p = Bag110.buy(k);
+      if (p) { r.qd110.used[k] = p; r.qd110.n++; Explore.log(`你們向奇袋商買了${QD110.BAG[k].name}，得到「${Bag110.item(p).name}」（${Tier.name(p.tier)}）。`, 'result'); }
+    } else Explore.log('奇袋商看你們沒什麼興趣，背起袋子走了。', 'dim');
+    Explore.render();
+  },
+  def: {
+    make() {
+      const r = Explore.run, st = (r && r.qd110) || { used: {}, n: 0 };
+      const first = !st.n;
+      const text = first
+        ? '他身上掛的袋子叮叮噹噹響個不停。「別緊張，我是做生意的。三個袋子，一個一千文。裡面裝什麼？老實說我也不知道，袋子會自己挑主人。」'
+        : '奇袋商把剩下的袋子在你面前晃了晃。「還要再挑一個嗎？」';
+      const choices = QD110.KINDS.filter(k => !st.used[k]).map(k => ({
+        text: `${QD110.BAG[k].name}<small>${QD110.PRICE} 文・${QD110.BAG[k].feel}</small>`,
+        req: () => G.money >= QD110.PRICE, reqText: '銀兩不夠',
+        fn: () => Bag110.choose(k),
+      }));
+      choices.push({ text: first ? '不用了' : '這樣就好', fn: () => '奇袋商聳聳肩，把袋子甩回背上。「有緣再見。」一轉眼就不見了。' });
+      return { title: '奇袋商', text, choices };
+    },
+  },
+  choose(kind) {
+    const r = Explore.run;
+    const p = Bag110.buy(kind);
+    if (!p) return '奇袋商搖搖頭。「錢不夠的話，袋子是不會開的。」';
+    if (r && r.qd110) { r.qd110.used[kind] = p; r.qd110.n++; if (QD110.KINDS.some(k => !r.qd110.used[k])) r.restAgain = true; }
+    const d = Bag110.item(p), say = QD110.SAY[p.tier] || QD110.SAY[1];
+    try { Anim110.play(p); } catch (e) { }
+    return `袋口一鬆，掉出了「${d.name}」（${Tier.name(p.tier)}${QD110.BAG[kind].what}）。奇袋商探頭看了一眼：${say[Math.floor(Math.random() * say.length)]}`;
+  },
+};
+
+// ---------- 奇袋動畫 ----------
+const Anim110 = {
+  cur: null,
+  // 袋子的配色：厲害（紅布金繩）、堅實（皮革鐵釦）、穩重（藍布玉珠）
+  PAL: {
+    wpn: { a: '#a8342a', A: '#6a1a14', l: '#d85a48', t: '#f0c850', m: '#ffe9a0' },
+    arm: { a: '#86602f', A: '#54391a', l: '#b48650', t: '#9aa2ac', m: '#dfe4ea' },
+    acc: { a: '#34557e', A: '#1e324e', l: '#5a7eac', t: '#d0ac60', m: '#7ee0a8' },
+  },
+  // 24×24 的像素袋子。f：0 綁緊、1 繩子鬆開、2 袋口半開、3 全開
+  bagCanvas(kind, f) {
+    const S = 24, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const g = c.getContext('2d'), P = Anim110.PAL[kind] || Anim110.PAL.acc;
+    const M = {};   // 'x,y' → 顏色
+    const row = (y, x0, x1, col) => { for (let x = x0; x <= x1; x++) M[x + ',' + y] = col; };
+    // 袋身
+    const body = [[22, 6, 17], [21, 4, 19], [20, 3, 20], [19, 3, 20], [18, 3, 20], [17, 3, 20], [16, 3, 20], [15, 3, 20], [14, 3, 20], [13, 4, 19], [12, 5, 18], [11, 6, 17]];
+    for (const [y, a, b] of body) row(y, a, b, P.a);
+    for (const [y, a, b] of body) { M[b + ',' + y] = P.A; M[(b - 1) + ',' + y] = P.A; if (y >= 21) row(y, a, b, P.A); }
+    for (let y = 13; y <= 17; y++) M['5,' + y] = P.l;
+    M['6,12'] = P.l; M['6,13'] = P.l;
+    // 袋口
+    const neck = f === 0 ? [[10, 8, 15], [9, 9, 14], [8, 9, 14], [7, 8, 15], [6, 7, 16], [5, 7, 9], [5, 11, 12], [5, 14, 16], [4, 7, 8], [4, 15, 16]]
+      : f === 1 ? [[10, 7, 16], [9, 8, 15], [8, 8, 15], [7, 7, 16], [6, 6, 17], [5, 6, 8], [5, 15, 17], [4, 6, 7], [4, 16, 17]]
+      : f === 2 ? [[10, 6, 17], [9, 6, 17], [8, 5, 18], [7, 4, 19], [6, 4, 6], [6, 17, 19]]
+      : [[10, 5, 18], [9, 4, 19], [8, 3, 20], [7, 2, 5], [7, 18, 21], [6, 2, 3], [6, 20, 21]];
+    for (const [y, a, b] of neck) row(y, a, b, P.a);
+    for (const [y, a, b] of neck) { M[a + ',' + y] = P.l; }
+    if (f >= 2) {   // 袋子裡面
+      const inner = f === 2 ? [[8, 7, 16], [9, 8, 15]] : [[8, 5, 18], [9, 6, 17], [10, 8, 15]];
+      for (const [y, a, b] of inner) row(y, a, b, '#1a0f08');
+    }
+    // 繩子
+    if (f === 0) { row(9, 8, 15, P.t); M['16,10'] = P.t; M['17,11'] = P.t; M['16,11'] = P.t; }
+    else if (f === 1) { row(10, 7, 16, P.t); M['17,11'] = P.t; M['18,12'] = P.t; M['18,13'] = P.t; }
+    else { M['19,11'] = P.t; M['20,12'] = P.t; M['20,13'] = P.t; M['21,14'] = P.t; }
+    // 袋上的記號
+    if (kind === 'wpn') { for (let y = 13; y <= 19; y++) M['12,' + y] = P.m; row(15, 10, 14, P.m); M['12,20'] = P.t; }
+    else if (kind === 'arm') { for (const q of ['7,14', '16,14', '7,19', '16,19', '11,16', '12,16']) M[q] = P.m; row(13, 8, 15, P.t); }
+    else { M['11,15'] = P.m; M['12,15'] = P.m; M['11,16'] = P.m; M['12,16'] = P.m; M['11,14'] = P.t; M['12,17'] = P.t; M['10,15'] = P.t; M['13,16'] = P.t; }
+    // 外框
+    const out = {};
+    for (const k in M) { const [x, y] = k.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (x + dx) + ',' + (y + dy); if (!M[q]) out[q] = 1; } }
+    g.fillStyle = '#1c1420'; for (const k in out) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < S && y < S) g.fillRect(x, y, 1, 1); }
+    for (const k in M) { const [x, y] = k.split(',').map(Number); g.fillStyle = M[k]; g.fillRect(x, y, 1, 1); }
+    return c;
+  },
+  // 時間表（毫秒）：晃動 → 開袋（三格）→ 光 → 道具跳出來
+  T: { shake: 0, open1: 1300, open2: 1750, open3: 2200, glow: 2450, item: 2950, done: 3600 },
+  snd(n, d) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(n, d); } catch (e) { } },
+  play(p) {
+    if (typeof document === 'undefined' || (typeof Explore !== 'undefined' && Explore.headless)) return;
+    Anim110.close();
+    const d = Bag110.item(p), col = QD110.GLOW[p.tier] || QD110.GLOW[1];
+    const el = document.createElement('div');
+    el.id = 'qd110';
+    el.className = 'qd110 k-' + p.kind + ' t' + p.tier;
+    el.style.setProperty('--gc', col);
+    let icon = '';
+    try { icon = `<img class="qd-ic" src="${ItemIcon.url(Bag110.iconKey(p), 4)}" alt="">`; } catch (e) { }
+    el.innerHTML = `<div class="qd-stage">
+        <div class="qd-rays"></div><div class="qd-glow"></div><div class="qd-beam"></div>
+        <div class="qd-item">${icon}</div>
+        <div class="qd-bag"></div>
+        <div class="qd-spark"></div>
+      </div>
+      <div class="qd-cap"><span class="tier t${p.tier}">${Tier.name(p.tier)}</span><b>${U.esc ? U.esc(d.name) : d.name}</b><small>${QD110.BAG[p.kind].what}</small></div>
+      <div class="qd-tip">點一下畫面跳過</div>`;
+    document.body.appendChild(el);
+    const frames = [0, 1, 2, 3].map(f => Anim110.bagCanvas(p.kind, f));
+    const bag = el.querySelector('.qd-bag');
+    const setF = (f) => { bag.innerHTML = ''; frames[f].className = 'qd-bagc'; bag.appendChild(frames[f]); };
+    setF(0);
+    const C = { el, p, timers: [], stage: 'run' };
+    Anim110.cur = C;
+    const at = (ms, fn) => C.timers.push(setTimeout(() => { if (Anim110.cur === C) fn(); }, ms));
+    el.classList.add('s-shake'); Anim110.snd('drumroll');
+    at(Anim110.T.open1, () => { el.classList.remove('s-shake'); el.classList.add('s-open'); setF(1); Anim110.snd('swing_charm'); });
+    at(Anim110.T.open2, () => setF(2));
+    at(Anim110.T.open3, () => setF(3));
+    at(Anim110.T.glow, () => { el.classList.add('s-glow'); Anim110.snd('reveal'); });
+    at(Anim110.T.item, () => { el.classList.add('s-item'); Anim110.snd(p.tier >= 5 ? 'levelup' : p.tier >= 3 ? 'fanfare' : 'score_ok'); });
+    at(Anim110.T.done, () => Anim110.finish(C));
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (C.stage === 'run') { Anim110.skip(C, setF); return; }
+      Anim110.close();
+    });
+    el.addEventListener('touchmove', (ev) => ev.preventDefault(), { passive: false });
+  },
+  // 點畫面：直接跳到打開、道具出來的樣子
+  skip(C, setF) {
+    C.timers.forEach(clearTimeout); C.timers = [];
+    setF(3);
+    C.el.classList.remove('s-shake');
+    C.el.classList.add('s-open', 's-glow', 's-item', 'fast');
+    Anim110.snd('reveal');
+    Anim110.finish(C);
+  },
+  finish(C) {
+    if (Anim110.cur !== C) return;
+    C.stage = 'done';
+    C.el.classList.add('s-done');
+    const tip = C.el.querySelector('.qd-tip'); if (tip) tip.textContent = '點一下關閉';
+  },
+  close() {
+    const C = Anim110.cur; Anim110.cur = null;
+    if (!C) return;
+    C.timers.forEach(clearTimeout);
+    if (C.el && C.el.parentNode) C.el.parentNode.removeChild(C.el);
+  },
+};
+
+(function () {
+  if (typeof Explore === 'undefined' || !Explore.explore) return;
+  const ex0 = Layers.below('Explore.explore', 'v110bag', Explore);
+  Layers.add('Explore.explore', 'v110bag', function () {
+    const r = Explore.run;
+    let hit = false;
+    try { hit = Bag110.can(r) && Math.random() < QD110.P; } catch (e) { hit = false; }
+    if (!hit) return ex0.apply(this, arguments);
+    return Bag110.meet(r);
+  }, Explore);
+})();
+
+;
+// ===== [v111gear.js] 裝備整理：拿掉重複的樸刀（→鐵劍）、銅扣護腕（→牛皮短甲），資料留著但列舉不到，再發到手上和讀檔時換成保留的（`GE… =====
+// 用途：裝備整理：拿掉重複的樸刀（→鐵劍）、銅扣護腕（→牛皮短甲），資料留著但列舉不到，再發到手上和讀檔時換成保留的（`GEAR111.GONE`、`Gear111.fix`，包 `Armory.give`、`Armor.give`、`Gear.give`、`State.migrate`、`Cycle.onApplyRec`）；冶煉才有的七件靈力裝備（`GEAR111.W/A/T`，`craft111`＋`unique`，包 `Armory.pick`、`Gear.pick`、`Armor.pick`、`Loot52.pool` 不讓它們被抽到）。v105gear 同批改：帶傳說裝備的五種異種傳說 5%（`DROP_LEG`）、另帶一件稀世 20%（`FROM2`），龍鬚拂塵、冥火鈴改成靈力，新效果 `spell`
+// ============================================================
+//  v111：裝備整理（2026-12-16）
+//  ・拿掉太重複的裝備（GEAR111.GONE）：樸刀（凡品、無屬性、只加武力，跟鐵劍、鼠牙匕重複）→ 鐵劍；
+//    銅扣護腕（凡品純防禦，比牛皮短甲弱、也被玄骨甲取代）→ 牛皮短甲
+//    做法：資料留著但列舉不到（Object.keys／for-in 看不到，舊的直接引用不會壞），商店、掉落、頭目掉落都抽不到；
+//    任何地方再發這兩件（舊支線的獎勵、貨郎、當天已經進的貨）都換成保留的那件（包 Armory.give、Armor.give、Gear.give）；
+//    讀檔時把持有的、身上裝著的一起換掉（包 State.migrate），通關紀錄也換（Cycle.onApplyRec）
+//  ・冶煉才打得出來的新裝備（GEAR111.W／A／T，craft111＋unique）：補上靈力這一邊（靈晶扇、寒玉琴、星紋鈴、九幽魂鈴、
+//    靈紋布袍、星紋法衣、靈晶墜）；商店、掉落、頭目、貨郎、古玩童都抽不到（包 Armory.pick、Gear.pick、Armor.pick、Loot52.pool）
+//  （載入順序：放在 v105gear 之後；v111forge.js 用到這裡的表）
+// ============================================================
+const GEAR111 = {
+  // 拿掉的 → 換成哪一件
+  GONE: { w: { pudao: 'ironsword' }, a: { copperring: 'leather' }, t: {} },
+  // ---------- 冶煉才有的新裝備（數值是 999 刻度） ----------
+  W: {
+    lingshan:  { name: '靈晶扇',   kind: '扇', tier: 2, ling: 100, per: 30,          el: 'xian', icon: ['jadefan', { a: '#9ad8ff' }],
+      lore: '扇骨嵌了幾片靈晶，搧起來帶著涼意。' },
+    hanyuqin:  { name: '寒玉琴',   kind: '琴', tier: 3, ling: 150, spd: 40,          el: 'shui', icon: null,
+      lore: '寒鐵做弦柱、月華銀做琴軫，彈起來像冰塊敲在一起。' },
+    xingling:  { name: '星紋鈴',   kind: '鈴', tier: 4, ling: 220, def: 50, hp: 6,   el: 'jin',  icon: ['bronzebell', { a: '#c8c0ff' }],
+      lore: '鈴身刻滿星紋，一搖，四周的雜音都靜下來。' },
+    jiuyou:    { name: '九幽魂鈴', kind: '鈴', tier: 5, ling: 320, per: 60,          el: 'mo',   icon: ['bronzebell', { a: '#4ae0a0', b: '#1a2a2a' }],
+      lore: '幽冥魂玉鑄的鈴，搖起來沒有聲音，妖物卻全都聽得到。' },
+  },
+  A: {
+    lingpao:   { name: '靈紋布袍', tier: 2, def: 70, ling: 40, guard: 0.05, hp: 5,  el: 'mu',
+      lore: '布裡織進了靈晶的粉，穿著打坐特別容易靜下心。' },
+    xingyi:    { name: '星紋法衣', tier: 4, def: 180, ling: 90, guard: 0.09, hp: 10, el: 'xian',
+      lore: '星紋銀抽成細絲繡的法衣，夜裡會微微發亮。' },
+  },
+  T: {
+    lingzhui:  { name: '靈晶墜',   tier: 3, ling: 80, qi: 30,                        icon: ['inkbead', { a: '#9ad8ff' }],
+      lore: '一塊磨圓的靈晶，貼著胸口戴，氣息比較順。' },
+  },
+};
+
+const Gear111 = {
+  alias(k, id) { const m = GEAR111.GONE[k]; return m && m[id] ? m[id] : id; },
+  gone(k, id) { const m = GEAR111.GONE[k]; return !!(m && m[id]); },
+  craftOnly(d) { return !!(d && d.craft111); },
+  // 舊存檔：持有的、裝著的、今天店裡的貨都換掉
+  fix(g) {
+    if (!g || typeof g !== 'object') return;
+    const W = GEAR111.GONE.w, A = GEAR111.GONE.a, T = GEAR111.GONE.t;
+    const map = (L, m) => Array.isArray(L) ? L.map(x => m[x] || x) : L;
+    g.gear = map(g.gear, W);
+    g.armors = map(g.armors, A);
+    g.trinkets = map(g.trinkets, T);
+    for (const id in g.companions || {}) {
+      const c = g.companions[id]; if (!c) continue;
+      if (c.weapon && W[c.weapon]) c.weapon = W[c.weapon];
+      if (c.arm && A[c.arm]) c.arm = A[c.arm];
+      if (c.acc && T[c.acc]) c.acc = T[c.acc];
+    }
+    const s = g.shop39;
+    if (s) for (const [kind, m] of [['weapon', W], ['armor', A], ['trinket', T]]) if (Array.isArray(s[kind])) s[kind] = [...new Set(s[kind].map(x => m[x] || x))];
+  },
+};
+if (typeof window !== 'undefined') window.Gear111 = Gear111;
+
+// ---------- 拿掉重複的裝備 ----------
+(function () {
+  const hide = (T, id) => { if (T && T[id]) { T[id].gone111 = true; Object.defineProperty(T, id, { value: T[id], enumerable: false, configurable: true, writable: true }); } };
+  for (const id in GEAR111.GONE.w) hide(typeof WEAPONS !== 'undefined' ? WEAPONS : null, id);
+  for (const id in GEAR111.GONE.a) hide(typeof ARMORS !== 'undefined' ? ARMORS : null, id);
+  for (const id in GEAR111.GONE.t) hide(typeof TRINKETS !== 'undefined' ? TRINKETS : null, id);
+  if (typeof WEAPON_SHOP !== 'undefined') for (const t in WEAPON_SHOP) WEAPON_SHOP[t] = WEAPON_SHOP[t].filter(id => !Gear111.gone('w', id));
+
+  // 再發到手上時換成保留的那件
+  if (typeof Armory !== 'undefined' && Armory.give) {
+    const g0 = Layers.below('Armory.give', 'v111gear', Armory);
+    Layers.add('Armory.give', 'v111gear', function (w) { const a = [].slice.call(arguments); a[0] = Gear111.alias('w', w); return g0.apply(this, a); }, Armory);
+  }
+  if (typeof Armor !== 'undefined' && Armor.give) {
+    const g0 = Layers.below('Armor.give', 'v111gear', Armor);
+    Layers.add('Armor.give', 'v111gear', function (id) { const a = [].slice.call(arguments); a[0] = Gear111.alias('a', id); return g0.apply(this, a); }, Armor);
+  }
+  if (typeof Gear !== 'undefined' && Gear.give) {
+    const g0 = Layers.below('Gear.give', 'v111gear', Gear);
+    Layers.add('Gear.give', 'v111gear', function (kind, id) {
+      const a = [].slice.call(arguments);
+      a[1] = kind === 'weapon' ? Gear111.alias('w', id) : kind === 'armor' ? Gear111.alias('a', id) : (typeof ARMORS !== 'undefined' && ARMORS[id] && !TRINKETS[id]) ? Gear111.alias('a', id) : Gear111.alias('t', id);
+      return g0.apply(this, a);
+    }, Gear);
+  }
+  // 讀檔
+  if (typeof State !== 'undefined' && State.migrate) {
+    const mg0 = Layers.below('State.migrate', 'v111gear', State);
+    Layers.add('State.migrate', 'v111gear', function (g) { const out = mg0.apply(this, arguments); try { Gear111.fix(out || g); } catch (e) { if (typeof console !== 'undefined') console.warn('v111gear', e); } return out; }, State);
+  }
+  // 通關紀錄
+  if (typeof Cycle !== 'undefined' && Cycle.onApplyRec) {
+    Cycle.onApplyRec(function (rec) {
+      const c = rec && rec.carry;
+      if (c) { const W = GEAR111.GONE.w, A = GEAR111.GONE.a; if (Array.isArray(c.gear)) c.gear = c.gear.map(x => W[x] || x); if (Array.isArray(c.armors)) c.armors = c.armors.map(x => A[x] || x); }
+      return rec;
+    }, 'v111gear.js');
+  }
+})();
+
+// ---------- 冶煉才有的新裝備 ----------
+(function () {
+  if (typeof WEAPONS === 'undefined' || typeof TRINKETS === 'undefined') return;
+  const put = (T, k, src) => {
+    if (!T) return;
+    for (const id in src) {
+      const d = Object.assign({}, src[id], { id, unique: true, craft111: true });
+      delete d.icon;
+      T[id] = d;
+      if (typeof EL56 !== 'undefined' && d.el) { if (k === 'w' && EL56.WEAPON) EL56.WEAPON[id] = d.el; if (k === 'a' && EL56.ARMOR) EL56.ARMOR[id] = d.el; }
+    }
+  };
+  put(WEAPONS, 'w', GEAR111.W);
+  put(typeof ARMORS !== 'undefined' ? ARMORS : null, 'a', GEAR111.A);
+  put(TRINKETS, 't', GEAR111.T);
+  // 圖示：借舊圖換顏色（沒有寫的照種類自動畫）
+  if (typeof Icon51 !== 'undefined' && Icon51.WEAP && Icon51.TRINK) {
+    const cl = (T, base, pal) => { const s = T[base]; return s ? [s[0], Object.assign({}, s[1] || {}, pal)].concat(s.slice(2)) : null; };
+    for (const id in GEAR111.W) { const ic = GEAR111.W[id].icon; if (ic) { const s = cl(Icon51.WEAP, ic[0], ic[1]); if (s) Icon51.WEAP[id] = s; } }
+    for (const id in GEAR111.T) { const ic = GEAR111.T[id].icon; if (ic) { const s = cl(Icon51.TRINK, ic[0], ic[1]); if (s) Icon51.TRINK[id] = s; } }
+  }
+  // 隨機抽裝備的地方都跳過（只能冶煉）
+  const repick = (T, tier, ok) => { const L = Object.values(T).filter(d => d.tier === tier && !d.e105 && !d.craft111 && ok(d)); return L.length ? U.pick(L).id : null; };
+  const wrapPick = (obj, T, ok) => {
+    if (!obj || !obj.pick || !T) return;
+    Layers.wrapAny(obj, 'pick', 'v111gear/pick', (p0) => function (tier) { const id = p0.apply(this, arguments); return id && T[id] && T[id].craft111 ? repick(T, tier, ok) : id; });
+  };
+  wrapPick(typeof Armory !== 'undefined' ? Armory : null, WEAPONS, d => !d.only && !d.arenaOnly);
+  wrapPick(typeof Gear !== 'undefined' ? Gear : null, TRINKETS, d => !d.only && !d.arenaOnly && !d.sig && !d.curioOnly);
+  wrapPick(typeof Armor !== 'undefined' ? Armor : null, typeof ARMORS !== 'undefined' ? ARMORS : null, () => true);
+  if (typeof Loot52 !== 'undefined' && Loot52.pool) {
+    const p0 = Layers.below('Loot52.pool', 'v111gear', Loot52);
+    Layers.add('Loot52.pool', 'v111gear', function () { const L = p0.apply(this, arguments); return Array.isArray(L) ? L.filter(d => !(d && d.craft111)) : L; }, Loot52);
+  }
+})();
+
+;
+// ===== [v112race.js] 妖物種族重新分類：鬼魅（ghost）、精怪（sprite）、岩石（stone）、機關（machine）拆開，每一種妖… =====
+// 用途：妖物種族重新分類：鬼魅（ghost）、精怪（sprite）、岩石（stone）、機關（machine）拆開，每一種妖物的種族在 `RACE112.TAG`（載入時覆寫 ENEMIES／FINAL_ENEMIES／DEEP88.M 的 tags）；技能的種族加成和被動減傷 `SK112.VS`／`SK112.WARD`（說明裡「對○○再 ×N」照新的 vs 重寫）、外出組合 `SK112.COMBO`；舊鍵 spirit／stone 照 `RACE112.LEGACY_VS` 自動換；精怪抗毒 0.5（`RACE112.NO_POISON` 例外）。load 後 60ms 再套一次（排在 SK97、Desc75、SK102 後面）。異種等級改成「樓層等級和該層一般妖物最高等級取高的 +2」在 v100elite.js
+// ============================================================
+//  v112：妖物種族重新分類（2026-12-16，使用者需求 系統 11～13）
+//  ・「鬼魅・精怪」拆成鬼魅（ghost：幽魂、魂魄、執念）和精怪（sprite：成精的鳥獸草木、山精水怪、器物成精）
+//    「岩石・機關」拆成岩石（stone：石像、礦物）和機關（machine：偃甲、傀儡、齒輪）
+//    舊的 spirit 不再出現在妖物身上；stone 留給岩石（石材掉落照舊看 stone，機關也一樣掉石材）
+//  ・每一種妖物（一般、異種、頭目、二三周目、最終主線）的種族寫在 RACE112.TAG，載入時直接覆寫 ENEMIES／FINAL_ENEMIES 的 tags
+//    （頭目也重新歸類：熔岩石魔只算岩石和火焰、隕星天狗是鬼魅、玄霜木后（v119 以前是霜尾狐后）是草木、雷閣舊主是雷獸……）
+//  ・技能的種族加成（SK112.VS，鍵是「夥伴代號|技能名」，整個 vs 換掉）：
+//    種族拆開以後跟著改（玄塵只剋亡者和鬼魅、姜鐵兒對岩石 1.35 對機關 1.15……），
+//    另外給戰力偏弱的戰鬥夥伴合身分的種族克制（秋水、艾山、金鈴、槐伯、陸小七、柳如煙、鍾晚、墨羽、鐵山、謝夫）
+//    說明文字裡「對○○再 ×N」那一段照新的 vs 重寫（DESC75、DESC75_LOVE、技能本身的 desc）
+//  ・別的檔案還寫著舊 spirit／stone 的地方（外出組合、慧明的被動、舊的探索職能、支線任務、抗性表、畫面和聲音的表）在這裡換成新的
+//  ・圖鑑、戰鬥畫面的種族名稱（TAG_NAME、TAG_NAMES）加上新的四種；舊的 spirit 名稱留著，舊資料顯示得出來
+//  （載入順序：放在 v97skill、v102tune、v75desc 之後；技能在 load 後 60ms 再套一次，排在 SK97／SK102／Desc75 後面）
+// ============================================================
+const RACE112 = {
+  // v119（2026-12-16）：火焰族拿掉、新增水棲（aquatic：魚、蟹、鰻、蛟、龜鰲、鯨、貝）
+  //   'fire' 只剩外觀標記，排在種族後面，給畫面和聲音看（身上的火光、噴火的出手樣子、吼聲）；
+  //   它不是種族：不顯示、沒有技能剋它、也不再抗毒。用 RACE112.races(tags) 取只有種族的部分
+  NAME: { beast: '野獸', aquatic: '水棲', stone: '岩石', machine: '機關', ghost: '鬼魅', sprite: '精怪', undead: '殭屍・亡者', plant: '草木' },
+  SHORT: { beast: '野獸', aquatic: '水棲', stone: '岩石', machine: '機關', ghost: '鬼魅', sprite: '精怪', undead: '殭屍', plant: '草木' },   // 技能說明用
+  ORDER: ['beast', 'aquatic', 'undead', 'ghost', 'sprite', 'stone', 'machine', 'plant'],
+  races(tags) { return (Array.isArray(tags) ? tags : []).filter(t => t !== 'fire'); },
+  // 每一種妖物的種族（第一個是主要的；技能加成照妖物身上的順序找第一個對得上的；'fire' 是外觀標記，一定放最後）
+  TAG: {
+    // 後山礦坑
+    rat: ['beast'], bat: ['beast'], beetle: ['beast', 'stone'], lizard: ['plant'], cavelord: ['beast'], crystalgolem: ['stone'],
+    scorpion: ['beast'], lavalizard: ['beast', 'fire'], emberling: ['sprite', 'fire'], lavagolem: ['stone', 'fire'],
+    // 荒山古墓
+    wisp: ['ghost'], wilddog: ['beast'], vine: ['plant'], owl: ['beast', 'sprite'], zombie: ['undead'], ghostfire: ['ghost'],
+    skeleton: ['undead'], ghoul: ['undead', 'beast'], wraith: ['ghost'], horde: ['undead'], tombguard: ['stone'],
+    boneknight: ['undead'], zgeneral: ['undead'], zombieking: ['undead'],
+    // 狐仙古林
+    tanuki: ['beast', 'sprite'], wildfox: ['plant'], bamboospirit: ['plant', 'sprite'], mist: ['sprite'], foxfire: ['sprite', 'fire'],
+    redfox: ['beast', 'sprite'], foxguard: ['sprite'], phantom: ['sprite'], blackfox: ['sprite'],
+    // 偃師地宮
+    cograt: ['machine'], puppet: ['machine'], mechbird: ['machine'], gearspider: ['machine'], colossus: ['machine'],
+    // 孤峰劍冢
+    swordwisp: ['ghost'], swordghost: ['ghost'], swordslave: ['undead'], swordcrow: ['beast', 'sprite'], swordsoul: ['ghost'],
+    // 摘星台
+    starfox: ['sprite', 'beast'], jaderabbit: ['beast', 'sprite'], meteorgolem: ['stone', 'fire'], starmoth: ['sprite', 'beast'], skywolf: ['beast', 'sprite'],
+    // 虎牢古關
+    oldsoldier: ['undead'], warhorse: ['undead', 'beast'], banneret: ['undead', 'ghost'], wardrum: ['undead'], halberdsoul: ['ghost'],
+    // 流霞仙島
+    xiacrab: ['aquatic', 'stone'], xiacrane: ['beast', 'sprite'], peachspirit: ['plant', 'sprite'], xiafox: ['sprite', 'beast'], xiawisp: ['sprite'],
+    jadegolem: ['stone'], xiacarp: ['aquatic', 'sprite'], xiadragon: ['aquatic', 'sprite'],
+    // 劍心崖
+    yandemon: ['ghost'],
+    // 歸墟海眼
+    wreckbone: ['undead'], jiaoghost: ['ghost'], swirljelly: ['aquatic'], lanternfish: ['aquatic'], deepeel: ['aquatic'], guiao: ['aquatic', 'stone'],
+    // 鏡淵
+    mirrorimp: ['sprite'], shadowblade: ['ghost'], regretwisp: ['ghost'], echopuppet: ['machine'], maskshade: ['ghost'], qianhui: ['ghost'],
+    // 雲海天闕
+    cloudspirit: ['sprite'], thunderroc: ['beast'], skyguard: ['stone'], chimepuppet: ['machine'], clockturtle: ['machine', 'stone'],
+    // 三周目的隱藏頭目
+    emberwyrm: ['beast', 'fire'], ferrylord: ['ghost', 'undead'], frostfox: ['plant', 'sprite'], tianshu: ['machine'], skyblade: ['ghost'],
+    meteorhound: ['ghost'], wargeneral: ['undead'], luanbird: ['beast', 'fire'], deepwhale: ['aquatic', 'sprite'], wuxiang: ['ghost'],
+    bellsoul: ['beast', 'sprite'],
+    // 三周目深層（v88deep、v90mon）
+    veindrake: ['plant', 'fire'], magmacolossus: ['stone', 'fire'], soullamp: ['ghost', 'undead'], letheguard: ['undead'],
+    snowfox: ['plant'], frostmoth: ['beast'], armillspider: ['machine'], goldkite: ['machine'], abysssword: ['ghost'],
+    ninesword: ['sprite'], starcarp: ['aquatic', 'sprite'], starsteed: ['machine'], ghostarmor: ['undead'], bonedrum: ['undead'],
+    jadecrane: ['aquatic', 'sprite'], jadeblossom: ['plant', 'sprite'], abyssjiao: ['aquatic', 'sprite'], abysscrab: ['aquatic', 'stone'],
+    mirrormask: ['ghost'], shardwraith: ['sprite'], oreghoul: ['undead', 'fire'], firesteed: ['undead', 'fire'], icegolem: ['stone'],
+    gearvine: ['plant', 'machine'], swordbamboo: ['plant', 'sprite'], starbones: ['undead'], beaconfire: ['sprite', 'fire'],
+    hazenewt: ['beast', 'fire'], bloodcoral: ['plant', 'sprite'], shadowhound: ['beast'],
+    // 最終主線
+    shazuo: ['stone', 'sprite'], shaci: ['stone', 'sprite'], shalai: ['stone', 'sprite'], sisui: ['sprite'], shisuilong: ['beast', 'sprite'],
+  },
+  // 舊的標籤 → 新的（表上沒寫到的妖物、舊資料用）
+  LEGACY: { spirit: ['ghost'] },
+  // 舊的技能加成鍵 → 新的（表上沒寫到的技能、外出組合用；值照原本的）
+  LEGACY_VS: { spirit: ['ghost', 'sprite'], stone: ['stone', 'machine'] },
+  norm(tags) {
+    if (!Array.isArray(tags)) return tags;
+    const out = [];
+    for (const t of tags) for (const n of (RACE112.LEGACY[t] || [t])) if (!out.includes(n)) out.push(n);
+    return out;
+  },
+  retag() {
+    let n = 0;
+    const put = (T, id) => { if (T && T[id] && !T[id].arena) { T[id].tags = RACE112.TAG[id].slice(); n++; } };
+    for (const id in RACE112.TAG) {
+      if (typeof ENEMIES !== 'undefined') put(ENEMIES, id);
+      if (typeof FINAL_ENEMIES !== 'undefined') put(FINAL_ENEMIES, id);
+      // 三周目深層妖物的資料表（ENEMIES 由它產生）
+      if (typeof DEEP88 !== 'undefined' && DEEP88.M && DEEP88.M[id] && Array.isArray(DEEP88.M[id].tags)) DEEP88.M[id].tags = RACE112.TAG[id].slice();
+    }
+    if (typeof ENEMIES !== 'undefined') for (const id of RACE112.NO_POISON) {
+      const d = ENEMIES[id]; if (!d || (d.res65 && d.res65.poison != null)) continue;
+      d.res65 = Object.assign({}, d.res65 || {}, { poison: 1 });
+    }
+    // 表上沒寫到的（後來加的妖物）：舊標籤照 LEGACY 換
+    const fix = (T) => {
+      if (!T) return;
+      for (const id of Object.getOwnPropertyNames(T)) {
+        const d = T[id];
+        if (!d || d.arena || !Array.isArray(d.tags) || RACE112.TAG[id]) continue;
+        if (d.tags.includes('spirit')) { d.tags = RACE112.norm(d.tags); RACE112.missed.push(id); }
+        const fi = d.tags.indexOf('fire');
+        if (fi >= 0 && fi < d.tags.length - 1) { d.tags = d.tags.filter(t => t !== 'fire'); if (!d.tags.length) d.tags.push('sprite'); d.tags.push('fire'); }
+      }
+    };
+    if (typeof ENEMIES !== 'undefined') fix(ENEMIES);
+    if (typeof FINAL_ENEMIES !== 'undefined') fix(FINAL_ENEMIES);
+    return n;
+  },
+  // 沒有血肉的精怪（霧、幻影、光、雲、鏡子、劍）照舊不會中毒
+  NO_POISON: ['mist', 'phantom', 'xiawisp', 'cloudspirit', 'mirrorimp', 'shardwraith', 'ninesword'],
+  SPRITE_POISON: 0.5,   // 精怪的抗毒（v65bal 的 POISON_TAG；以前鬼魅精怪是 1）
+  missed: [],
+};
+
+// ---------- 技能的種族加成 ----------
+const SK112 = {
+  // '夥伴代號|技能名' → 新的 vs（整個換掉）；player 是少掌櫃，role:代號 是舊的探索職能（EX_ROLES）
+  VS: {
+    // 系統 11：種族拆開以後跟著改
+    'mo|符墨': { undead: 1.5, ghost: 1.5 },
+    'xuan|五雷正法': { undead: 1.5, ghost: 1.2 },
+    'xuan|天罡雷陣': { undead: 1.4, ghost: 1.15 },
+    'tie|破甲錘': { stone: 1.35, machine: 1.15 },
+    'tie|隕鐵開天錘': { stone: 1.35, machine: 1.15 },
+    'hailao|左右開弓': { aquatic: 1.3, sprite: 1.2 },
+    'hailao|翻江倒海': { aquatic: 1.25, sprite: 1.2 },
+    'player|開山破甲錘': { stone: 1.35, machine: 1.15 },
+    'player|五雷定身符': { undead: 1.4, ghost: 1.4 },
+    'player|破浪豪拳': { aquatic: 1.35, sprite: 1.2 },
+    'player|掌心雷': { undead: 1.5, ghost: 1.5 },
+    'role:mo|符墨': { undead: 1.5, ghost: 1.5 },
+    'role:xuan|五雷正法': { undead: 2, ghost: 2 },
+    // 系統 12：戰力偏弱的戰鬥夥伴，照身分給種族克制
+    'xiefu|蒸汽過載': { machine: 1.35, stone: 1.15 },        // 改造過的蒸汽機關，最懂機關的縫在哪裡
+    'qiushui|漁叉': { aquatic: 1.2, sprite: 1.25 },          // 漁家女，叉魚也叉水裡的精怪
+    'qiushui|拋網': { sprite: 1.15, aquatic: 1.15 },
+    'aishan|彎刀旋舞': { beast: 1.2 },                        // 走沙漠商道，跟狼群交手慣了
+    'jinling|庖丁解牛': { beast: 1.3 },                       // 廚子順著筋骨下刀
+    'laohuai|放蜂': { plant: 1.35 },                          // 種了一輩子樹，知道草木的要害；蜂也專叮花木
+    'xiaoqi|飛刀': { machine: 1.3 },                          // 開鎖撬機關的老手，刀專找機括的縫
+    'xiaoqi|漫天花雨': { machine: 1.2 },
+    'ruyan|驚堂木': { ghost: 1.2 },                           // 驚堂木一拍，鬼也嚇一跳
+    'zhongwan|晨鐘': { ghost: 1.2 },                          // 晨鐘破曉，遊魂散去
+    'moyu|連珠箭雨': { beast: 1.2 },                          // 山中獵戶
+    'shan|崩山拳': { stone: 1.2 },                            // 拳頭硬得能崩山
+  },
+  // 被動的「受到○○的傷害 -N%」
+  WARD: {
+    'xuan|鎮邪': { undead: 0.8, ghost: 0.8 },
+    'huiming|一缽千家': { undead: 0.85, ghost: 0.85 },
+  },
+  // 外出組合（v37team 的 COMBO_SOLO／COMBO_PAIR，v71combo 的 CMB71 跟它共用同一份）
+  COMBO: {
+    'solo:jiu': { sprite: 0.06 },
+    'solo:tie': { stone: 0.06, machine: 0.04 },
+    'pair:qing+xuan': { ghost: 0.15, undead: 0.15 },
+    'pair:xuan+huiming': { undead: 0.2, ghost: 0.1 },
+    'pair:tie+xuan': { stone: 0.12, undead: 0.12 },
+    'pair:tie+miao': { stone: 0.12 },
+    'pair:tie+xiefu': { machine: 0.2, stone: 0.1 },
+    'pair:hailao+qiushui': { aquatic: 0.15 },   // 江海同舟：以前是對火焰，v119 改成對水棲
+  },
+  num(v) { return Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(2)); },
+  // vs → 「對野獸再 ×1.3、對精怪再 ×1.2」；數值一樣的併在一起：「對殭屍、鬼魅再 ×1.5」
+  text(vs) {
+    const ks = Object.keys(vs || {}).filter(k => vs[k] > 1);
+    if (!ks.length) return '';
+    const o = RACE112.ORDER;
+    ks.sort((a, b) => vs[b] - vs[a] || o.indexOf(a) - o.indexOf(b));
+    const groups = [];
+    for (const k of ks) { const g = groups.find(x => Math.abs(x.v - vs[k]) < 1e-9); if (g) g.k.push(k); else groups.push({ v: vs[k], k: [k] }); }
+    return groups.map(g => `對${g.k.map(k => RACE112.SHORT[k] || k).join('、')}再 ×${SK112.num(g.v)}`).join('、');
+  },
+  wardText(w) {
+    const ks = Object.keys(w || {}).filter(k => k !== 'all' && w[k] < 1);
+    if (!ks.length) return '';
+    const v = w[ks[0]];
+    return `受到${ks.map(k => RACE112.SHORT[k] === '殭屍' ? '亡者' : (RACE112.SHORT[k] || k)).join('、')}的傷害 -${Math.round((1 - v) * 100)}%`;
+  },
+  // 把說明裡「對○○再 ×N」那一段換成新的；沒有的話接在攻擊倍率後面
+  RE: /對[^，。；]*?再 ?×\d+(?:\.\d+)?(?:、對[^，。；]*?再 ?×\d+(?:\.\d+)?)*/,
+  rewrite(t, vs) {
+    if (typeof t !== 'string' || !t) return t;
+    const nt = SK112.text(vs);
+    if (SK112.RE.test(t)) return t.replace(SK112.RE, nt);
+    if (!nt) return t;
+    const m = /每次 ×\d+(?:\.\d+)?/.exec(t) || /只剩一個敵人時 ×\d+(?:\.\d+)?/.exec(t) || /(?:攻擊|術法) ×\d+(?:\.\d+)?/.exec(t);
+    if (!m) return t.replace(/。?$/, (x) => '，' + nt + x);
+    const at = m.index + m[0].length;
+    return t.slice(0, at) + '，' + nt + t.slice(at);
+  },
+  rewriteWard(t, w) {
+    if (typeof t !== 'string' || !t) return t;
+    const nt = SK112.wardText(w);
+    return nt ? t.replace(/受到[^，。；]*?的傷害 -\d+%/, nt) : t;
+  },
+  // 改一招技能的說明：DESC75 那一列、戀人版、技能本身的 desc
+  fixDesc(id, s, f) {
+    if (!s) return;
+    const key = id + '|' + s.name;
+    if (typeof DESC75 !== 'undefined' && DESC75[key]) { const row = DESC75[key]; const d = Object.getOwnPropertyDescriptor(row, 1); if (!d || d.writable) row[1] = f(row[1]); }
+    if (id === 'player' && typeof DESC75_LOVE !== 'undefined' && DESC75_LOVE[s.name]) DESC75_LOVE[s.name] = f(DESC75_LOVE[s.name]);
+    const d = Object.getOwnPropertyDescriptor(s, 'desc');
+    if (d && (d.writable || d.set)) { try { s.desc = f(s.desc); } catch (e) { } }
+  },
+  find(key) {
+    const [who, name] = key.split('|');
+    if (who === 'player') {
+      if (typeof PLAYER_SKILLS !== 'undefined') for (const k in PLAYER_SKILLS) if (PLAYER_SKILLS[k] && PLAYER_SKILLS[k].name === name) return [who, PLAYER_SKILLS[k]];
+      const C = typeof CHAR_SKILLS !== 'undefined' && CHAR_SKILLS.player;
+      const s = C && (C.skills || []).find(x => x.name === name);
+      return s ? [who, s] : null;
+    }
+    if (who.indexOf('role:') === 0) {
+      const R = typeof EX_ROLES !== 'undefined' && EX_ROLES[who.slice(5)];
+      return R && R.skill && R.skill.name === name ? [who, R.skill] : null;
+    }
+    const C = typeof CHAR_SKILLS !== 'undefined' && CHAR_SKILLS[who];
+    const s = C && (C.skills || []).find(x => x.name === name);
+    return s ? [who, s] : null;
+  },
+  same(a, b) { const ka = Object.keys(a || {}), kb = Object.keys(b || {}); return ka.length === kb.length && ka.every(k => a[k] === b[k]); },
+  apply() {
+    let n = 0;
+    for (const key in SK112.VS) {
+      const hit = SK112.find(key); if (!hit) continue;
+      const [who, s] = hit, vs = SK112.VS[key];
+      if (s.sk112 === undefined) s.sk112 = s.vs ? Object.assign({}, s.vs) : null;   // 原本的數值
+      if (!SK112.same(s.vs, vs)) s.vs = Object.assign({}, vs);
+      SK112.fixDesc(who, s, t => SK112.rewrite(t, s.vs));
+      n++;
+    }
+    for (const key in SK112.WARD) {
+      const hit = SK112.find(key); if (!hit) continue;
+      const [who, s] = hit;
+      s.fx = s.fx || {};
+      if (s.sk112w === undefined) s.sk112w = s.fx.ward ? Object.assign({}, s.fx.ward) : null;
+      s.fx.ward = Object.assign({}, SK112.WARD[key]);
+      SK112.fixDesc(who, s, t => SK112.rewriteWard(t, s.fx.ward));
+      n++;
+    }
+    SK112.legacy();
+    SK112.combo();
+    // 戀人版的說明是 Desc75 套的時候記下來的，改了 DESC75_LOVE 要再套一次（DESC75 那一列已經改好，套完一樣）
+    if (typeof Desc75 !== 'undefined' && Desc75.apply) { try { Desc75.apply(); } catch (e) { } }
+    return n;
+  },
+  // 沒列在表上、還寫著舊鍵的技能：spirit → 鬼魅和精怪、stone → 岩石和機關（數值照原本）
+  conv(o) {
+    if (!o || typeof o !== 'object') return false;
+    let ch = false;
+    for (const old in RACE112.LEGACY_VS) {
+      if (o[old] == null || (old === 'stone' && o.machine != null)) continue;
+      const v = o[old];
+      if (old === 'spirit') delete o.spirit;
+      for (const k of RACE112.LEGACY_VS[old]) if (o[k] == null) o[k] = v;
+      ch = true;
+    }
+    return ch;
+  },
+  legacy() {
+    const each = (who, s) => {
+      if (!s || SK112.VS[who + '|' + s.name] || SK112.WARD[who + '|' + s.name]) return;   // 表上有寫的不再自動換
+      if (s.vs && SK112.conv(s.vs)) { SK112.fixDesc(who, s, t => SK112.rewrite(t, s.vs)); SK112.missed.push(who + '|' + s.name); }
+      if (s.fx && s.fx.ward && s.fx.ward.spirit != null) { SK112.conv(s.fx.ward); SK112.fixDesc(who, s, t => SK112.rewriteWard(t, s.fx.ward)); SK112.missed.push(who + '|' + s.name); }
+    };
+    if (typeof CHAR_SKILLS !== 'undefined') for (const id in CHAR_SKILLS) for (const s of (CHAR_SKILLS[id] && CHAR_SKILLS[id].skills) || []) each(id, s);
+    if (typeof PLAYER_SKILLS !== 'undefined') for (const k in PLAYER_SKILLS) each('player', PLAYER_SKILLS[k]);
+    if (typeof EX_ROLES !== 'undefined') for (const id in EX_ROLES) if (EX_ROLES[id]) each('role:' + id, EX_ROLES[id].skill);
+  },
+  combo() {
+    if (typeof COMBO_SOLO !== 'undefined') for (const id in COMBO_SOLO) {
+      const fx = COMBO_SOLO[id] && COMBO_SOLO[id][2]; if (!fx || !fx.vs) continue;
+      const set = SK112.COMBO['solo:' + id];
+      if (set) fx.vs = Object.assign({}, set); else SK112.conv(fx.vs);
+    }
+    if (typeof COMBO_PAIR !== 'undefined') for (const k in COMBO_PAIR) {
+      const fx = COMBO_PAIR[k] && COMBO_PAIR[k][1]; if (!fx || !fx.vs) continue;
+      const set = SK112.COMBO['pair:' + k] || SK112.COMBO['pair:' + k.split('+').reverse().join('+')];
+      if (set) fx.vs = Object.assign({}, set); else SK112.conv(fx.vs);
+    }
+    if (typeof CMB71 !== 'undefined') for (const T of [CMB71.SOLO, CMB71.PAIR_FX, CMB71.PAIR_NEW]) for (const k in T || {}) {
+      const fx = Array.isArray(T[k]) ? T[k][1] : T[k];
+      if (fx && fx.vs) SK112.conv(fx.vs);
+    }
+  },
+  missed: [],
+};
+
+// ---------- 其他用到種族的表 ----------
+const Race112 = {
+  tables() {
+    // 名稱
+    if (typeof TAG_NAME !== 'undefined') Object.assign(TAG_NAME, RACE112.NAME);
+    if (typeof TAG_NAMES !== 'undefined') Object.assign(TAG_NAMES, { ghost: '鬼魅', sprite: '精怪', machine: '機關', stone: '岩石' });
+    // 夥伴支線「打倒○○」：玄塵的符只對鬼魅有用
+    if (typeof MQ27_TAG !== 'undefined') Object.assign(MQ27_TAG, { ghost: '鬼魅', sprite: '精怪', stone: '岩石', machine: '機關' });
+    if (typeof MQ27_TASKS !== 'undefined') for (const id in MQ27_TASKS) for (const i in MQ27_TASKS[id]) {
+      const t = MQ27_TASKS[id][i];
+      if (t && t.tag === 'spirit') t.tag = 'ghost';
+    }
+    // 抗性：機關跟岩石一樣不容易定住；鬼魅（沒有肉身）、機關不會中毒（跟以前一樣）；
+    // 精怪是成精的鳥獸草木，有血有肉，改成一半（以前跟鬼魅一起算完全不會中毒）
+    if (typeof Res65 !== 'undefined') {
+      if (Res65.STUN_TAG) Res65.STUN_TAG.machine = Res65.STUN_TAG.stone;
+      if (Res65.POISON_TAG) { const P = Res65.POISON_TAG; P.ghost = P.spirit; P.sprite = RACE112.SPRITE_POISON; P.machine = P.stone; delete P.fire; }
+    }
+    // 妖物出手的樣子、聲音、技能圖示的配色
+    if (typeof MFX39 !== 'undefined' && MFX39.tag) {
+      Object.assign(MFX39.tag, { ghost: MFX39.tag.spirit, sprite: MFX39.tag.spirit, machine: MFX39.tag.stone, aquatic: MFX39.tag.beast });
+      Race112.order(MFX39, 'tagOrder');
+    }
+    if (typeof MSKI49 !== 'undefined' && MSKI49.TAG) {
+      Object.assign(MSKI49.TAG, { ghost: MSKI49.TAG.spirit, sprite: ['#9ad8a0', '#b8a0f0', '#ffffff'], machine: ['#c8a870', '#8a7a64', '#f4cc48'], aquatic: ['#6ac8f0', '#3a8ac8', '#e8f8ff'] });
+      Race112.order(MSKI49, 'TAG_ORDER');
+    }
+    if (typeof VOICE41 !== 'undefined' && Array.isArray(VOICE41.tag) && !VOICE41.tag.some(x => x[0] === 'ghost')) {
+      const T = VOICE41.tag, i = T.findIndex(x => x[0] === 'spirit');
+      const add = [['machine', 'rumble'], ['ghost', 'wail'], ['sprite', 'wail'], ['aquatic', 'bark']];
+      if (i >= 0) T.splice(i, 0, ...add); else T.push(...add);
+    }
+  },
+  // 照舊表的順序，在 stone 後面插 machine、在 spirit 的位置放 ghost、sprite
+  order(o, k) {
+    const A = o[k]; if (!Array.isArray(A) || A.includes('ghost')) return;
+    const out = [];
+    for (const t of A) {
+      if (t === 'spirit') out.push('ghost', 'sprite');
+      else if (t === 'beast') out.push('aquatic', 'beast');
+      else { out.push(t); if (t === 'stone') out.push('machine'); }
+    }
+    o[k] = out;
+  },
+};
+
+(function () {
+  try { RACE112.retag(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race retag', e); }
+  try { Race112.tables(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race tables', e); }
+  try { SK112.apply(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race skills', e); }
+  // 有些檔案等到 load 才補技能和妖物；SK97（10ms）、Desc75（20ms）、SK102（30ms）之後再套一次
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => {
+    try { RACE112.retag(); Race112.tables(); SK112.apply(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race', e); }
+  }, 60));
+})();
+
+;
+// ===== [v113phase.js] 頭目變身：二周目起所有頭目有第二階段、司歲和蝕歲龍有三階段 =====
+// ============================================================
+//  v113：頭目變身階段（2026-12-16）
+//  ・二周目起，所有頭目（一周目祕境頭目的加強版、二三周目新祕境的頭目、三周目隱藏王、最終主線的砂衛）
+//    都有第二階段；司歲、蝕歲龍有三階段。一周目打的頭目維持一階段，比武不套用
+//  ・生命掉到三成以下就變身（2026-12-16 使用者追加）：生命上限、攻擊 ×1.1（以上一階段為準，第三階段是原本的 1.21 倍），
+//    生命回到新上限的七成；司歲、蝕歲龍第二階段再掉到三成時變第三階段，回到五成（PH113.CUT／HEAL）。
+//    一下打穿門檻（甚至歸零）時，多出來的傷害被變身吃掉。PH113.REFILL = true 時改成「歸零才變身、生命補滿」
+//    變身時身上的定身、中毒、蓄力、正在蓄的變身殺招都散掉；v72 的殺招照舊（歸零才變身的模式會一起散掉）
+//  ・變身演出（瀏覽器才有，約 5 秒，點畫面跳過）：鏡頭拉近頭目、畫面下方打出頭目的一句話（v118 起不再冒對話氣泡）、爆氣加憤怒吼叫、血條像充值一樣亮著往上充、
+//    鏡頭拉回、浮出「第二階段」；演出期間攔下 Explore.beat／later，戰鬥停住（畫面在 v113fx.js）
+//  ・第二階段起身上一直散發鬥氣（每隻頭目各自的顏色和粒子，例如九霄鸞鳥全身燃起火焰）
+//  ・第三階段（司歲、蝕歲龍）換一套造型：改色、加上新的部件（FX113.form3，在 v113fx.js）
+//  ・每個新階段有一個新的殺招（MOVE113），用法跟 v72 的殺招一樣：蓄勢、照常出手、蓄滿停手、打出來；
+//    做到破解的條件就被破解，之後兩回合受到的傷害 +10%。遊戲裡的文字只寫頭目在做什麼，不寫怎麼破解
+//  ・殺招的方牌圖示（紫框金釘，跟 v74 的殺招方牌分開）放在圖鑑、出發前的頭目提示、戰鬥中的蓄勢提示
+//  ・接點：v72boss.js 的 hitEnemy／enemyMain／memberDo 那一層直接呼叫 PH113（變身判定在最裡面幾層，外面的層看到的是變身後的生命）；
+//    毒發（Res65.tick）、反傷類的飾品（v105 在敵人出手之後扣血）、萬一漏掉時的 Explore.win 也各補一層
+//  ・亂數：戰鬥邏輯只用 Math.random（重播時是種子亂數）；畫面用固定的雜湊，不碰 Math.random
+//  （載入順序：放在 v105gear 之後；Explore.win 的保險在 load 後 900ms 才包，在 v66 重播外面）
+// ============================================================
+
+const PH113 = {
+  UP: 1.1,            // 每進一階段：生命上限、攻擊 ×1.1（以上一階段為準）
+  // 2026-12-16 使用者追加：生命掉到三成以下變身，回到七成（第三階段回到五成）
+  CUT: { 2: [0.3], 3: [0.3, 0.3] },    // 生命掉到上限的幾成時變身（照總階段數；第 i 個是第 i 階段結束的門檻）
+  HEAL: { 2: [0.7], 3: [0.7, 0.5] },   // 變身後生命回到「新上限」的幾成（第 i 個是變成第 i+1 階段時）
+  REFILL: false,      // true：改成歸零才變身、生命補滿（HEAL 不用）
+  FIRST: 1,           // 變身之後，第幾次出手開始蓄新的殺招（0＝變身後第一次出手就開始）
+  EVERY: 4,           // 殺招打出或被破解之後，隔幾次出手再蓄一次
+  VULN: 1.1, VULN_N: 2,
+  CINE: 3.4,          // 變身演出的時間軸長度（秒，v113fx 的時間軸照這個寫），演出期間戰鬥停住，點畫面可以跳過
+  SLOW: 1.5,          // v118：演出放慢幾倍（實際播 CINE × SLOW 秒）
+  THREE: { sisui: 1, shisuilong: 1 },
+  fx: null,           // 正在播的變身演出 { b, n, t0, dur, r0, r1, line, q: 攔下來的下一步 }
+  act: null,
+  cyc() { return (typeof G !== 'undefined' && G && G.cycle) || 1; },
+  now() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); },
+  // 這一場的頭目有沒有變身
+  eligible(b, r) {
+    if (!b || !b.boss || !r || r.arena || (b.d && b.d.arena)) return false;
+    return PH113.cyc() >= 2 || !!PH113.THREE[b.id];
+  },
+  st(b, r) {
+    if (b && b.ph113) return b.ph113;
+    if (!PH113.eligible(b, r)) return null;
+    return (b.ph113 = { n: 1, max: PH113.THREE[b.id] ? 3 : 2, cd: 0, cur: null, vuln: 0, dot: null, imm0: 0 });
+  },
+  can(b, r) { const P = PH113.st(b, r); return !!(P && P.n < P.max); },
+  cut(b) { const P = b.ph113; return PH113.REFILL ? 0 : ((PH113.CUT[P.max] || [])[P.n - 1] || 0); },
+  healTo(b) { const P = b.ph113; return PH113.REFILL ? 1 : ((PH113.HEAL[P.max] || [])[P.n - 1] || 0.7); },
+  // 這一下之後該不該變身
+  need(b, r) { const P = PH113.st(b, r); return !!(P && P.n < P.max && b.hp <= b.hpMax * PH113.cut(b)); },
+  move(b) { const P = b && b.ph113; if (!P || P.n < 2) return null; const L = MOVE113[b.id]; return L ? L[P.n - 2] || null : null; },
+  rec(id) { return typeof Bestiary !== 'undefined' && Bestiary.rec && typeof G !== 'undefined' && G ? Bestiary.rec(id) : null; },
+  log(t, c) { Explore.log(t, c); },
+  // 演出進行到時間軸的第幾秒（已經照 SLOW 放慢）
+  el(F) { return (PH113.now() - F.t0) / 1000 / PH113.SLOW; },
+  // 憤怒吼叫（audio-03 的 v118roar 段；靜音、無頭不出聲）
+  roar(b, dl) { try { if (!Explore.headless && typeof Roar118 !== 'undefined') Roar118.play(b, dl || 0); } catch (e) { } },
+  snd(name) { try { if (!Explore.headless && typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(name); } catch (e) { } },
+
+  // ---------- 變身 ----------
+  shift(b, r) {
+    if (!b || !r || r.over || r.battle !== b || !PH113.need(b, r)) return false;
+    const P = b.ph113, T = PH113.cut(b), HL = PH113.healTo(b), old = b.hpMax;
+    // 正在蓄的變身殺招散掉；v72 的殺招只有在歸零才變身的模式下散掉
+    if (PH113.REFILL && b.k72 && b.k72.cur && typeof KILL72 !== 'undefined') KILL72.end(b);
+    if (P.cur) PH113.end(b, true);
+    P.n++;
+    b.hpMax = Math.round(old * PH113.UP);
+    b.hp = Math.max(1, Math.round(b.hpMax * HL));   // 一下打穿門檻（甚至歸零）也一樣回到這裡
+    b.atk *= PH113.UP;
+    b.charging = false; b.stun = false; b.stunTried = false; b.weak = undefined;
+    b.psn65 = null; b.wk65 = null;
+    b.saidLow = b.saidHurt = false;
+    P.cd = PH113.FIRST; P.vuln = 0;
+    const D = PH113D[b.id] || PH113D._default, ph = P.n, A = (D.ph && D.ph[ph - 2]) || {};
+    const rc = PH113.rec(b.id); if (rc) rc.ph113 = Math.max(rc.ph113 || 1, ph);
+    Explore.shake = Math.max(Explore.shake || 0, 0.9);
+    if (Explore.emit) Explore.emit('charge', {});
+    PH113.log(`【變身】${b.name}${A.tf || '的氣息一下子變了，又站了起來'}！`, 'boss');
+    const nar = !!(A.line && A.line[0] === '（');   // 括號裡的是旁白，不是台詞
+    if (A.line) PH113.log(nar ? A.line : `${b.name}：「${A.line}」`, nar ? 'boss' : 'talk');
+    PH113.log(`${b.name}爆出一股鬥氣，生命回到了${PH113.REFILL ? '全滿' : '零一二三四五六七八九十'[Math.round(HL * 10)] + '成'}，進入第${'一二三四'[ph - 1]}階段，出手也更重。`, 'boss');
+    if (!Explore.headless && typeof document !== 'undefined' && !(Explore.sync && Explore.sync(r))) PH113.cine(b, ph, Math.min(T, 1) * old / b.hpMax, HL, nar ? '' : A.line);
+    else if (!Explore.headless && typeof document !== 'undefined') { PH113.snd('boss_in'); PH113.roar(b); }
+    return true;
+  },
+  // 演出：開始、結束（攔下來的下一步放出去）；點畫面跳過
+  cine(b, n, r0, r1, line) {
+    if (PH113.fx) PH113.release();
+    const F = PH113.fx = { b, n, t0: PH113.now(), dur: PH113.CINE, r0: Math.max(0, r0), r1, line, q: [] };
+    // 台詞只在畫面下方打字幕（v113fx 的 cineFx），不再冒對話氣泡
+    const k = PH113.SLOW * 1000, burst = (typeof FX113 !== 'undefined' && FX113.BURST) || 1.15;
+    PH113.snd('enemy_charge');
+    // 光往身上聚的時候先低吼，爆氣那一下吼出來
+    setTimeout(() => { if (PH113.fx === F) PH113.roar(b); }, Math.max(0, burst * k - 380));
+    setTimeout(() => { if (PH113.fx === F) PH113.snd('boss_in'); }, burst * k);
+    F.timer = setTimeout(() => { if (PH113.fx === F) PH113.release(); }, PH113.CINE * k);
+    if (!PH113._skip && typeof window !== 'undefined' && window.addEventListener) {
+      PH113._skip = true;
+      window.addEventListener('pointerdown', (e) => { const F2 = PH113.fx; if (F2 && e && e.target && e.target.tagName === 'CANVAS' && PH113.now() - F2.t0 > 250) PH113.release(); }, true);
+    }
+  },
+  release() {
+    const F = PH113.fx; if (!F) return;
+    PH113.fx = null;
+    if (F.timer) clearTimeout(F.timer);
+    for (const x of F.q) { try { x.f.call(Explore, x.fn, 0); } catch (e) { if (typeof console !== 'undefined') console.warn('v113 release', e); } }
+    try { Explore.render(); } catch (e) { }
+    return true;
+  },
+
+  // ---------- 殺招 ----------
+  start(b, r, m) {
+    const P = b.ph113;
+    P.cur = { left: m.rounds || 2, held: 0, dealt: 0, mag: 0, magDmg: 0, phys: 0, aoe: 0, lastAct: null };
+    P.imm0 = Number.isFinite(b.stunImm) ? b.stunImm : 0; b.stunImm = 9999;
+    b.charging = false; b.stun = false; b.sk42plan = null;
+    const rc = PH113.rec(b.id); if (rc) { rc.ph113k = rc.ph113k || {}; rc.ph113k[P.n] = 1; }
+    Explore.shake = Math.max(Explore.shake || 0, 0.5);
+    Explore.mon(b.id, 'charge'); if (Explore.emit) Explore.emit('charge', {});
+    PH113.log(`【殺招】${b.name}開始蓄勢，準備使出「${m.name}」！${m.look}`, 'boss');
+  },
+  end(b, quiet) {
+    const P = b.ph113; if (!P) return;
+    P.cur = null; b.stunImm = P.imm0 || 0; b.charging = false; P.cd = PH113.EVERY;
+  },
+  broke(b, r, m, quiet) {
+    const P = b.ph113;
+    if (!quiet) PH113.log(`殺招「${m.name}」被破解了！${b.name}亂了陣腳，露出了破綻。`, 'good');
+    P.vuln = b.round + PH113.VULN_N;
+    const rc = PH113.rec(b.id); if (rc) { rc.ph113b = rc.ph113b || {}; rc.ph113b[P.n] = 1; }
+    PH113.end(b);
+    if (Explore.emit) Explore.emit('stun', {});
+  },
+  check(b, r) {
+    const P = b && b.ph113, c = P && P.cur, m = PH113.move(b);
+    if (!c || !m || !(b.hp > 0)) return;
+    const K = KIND113[m.kind];
+    if (K && K.check && K.check(b, r, c, m)) PH113.broke(b, r, m);
+  },
+  // 打中頭目之前：回傳倍率（-1 沒打到）
+  pre(b, r, o, id) {
+    const P = PH113.st(b, r); if (!P) return 1;
+    let k = 1;
+    if (P.vuln && b.round <= P.vuln) k *= PH113.VULN;
+    const c = P.cur, m = c && PH113.move(b), K = m && KIND113[m.kind];
+    if (K && K.pre) k *= K.pre(b, r, c, m, o || {});
+    return k;
+  },
+  post(b, r, dmg, o, id) {
+    const P = b && b.ph113, c = P && P.cur;
+    if (!c || !(dmg > 0)) return;
+    o = o || {};
+    const mag = !!(o.mag || o.qi);
+    c.dealt += dmg;
+    if (mag) { c.mag++; c.magDmg += dmg; } else c.phys += dmg;
+    const A = typeof KILL72 !== 'undefined' ? KILL72.act : null;
+    if (A && A.aoe && c.lastAct !== A) { c.lastAct = A; c.aoe++; }
+    if (b.hp > 0) PH113.check(b, r);
+  },
+  // 頭目的回合（v72 的 enemyMain 那一層先問這裡）：undefined＝照舊，true／false＝這一手做完了（是不是重擊）
+  turn(b, r) {
+    const P = PH113.st(b, r);
+    if (!P || P.n < 2 || r.over || !(b.hp > 0)) return undefined;
+    if (b.k72 && b.k72.cur) return undefined;   // v72 的殺招正在蓄
+    const m = PH113.move(b); if (!m) return undefined;
+    if (!P.cur) {
+      if (b.charging || b.stun) return undefined;   // 平常的重擊還沒打出、被定住的這一手照舊
+      if (P.cd > 0) { P.cd--; return undefined; }
+      PH113.start(b, r, m);
+    }
+    PH113.check(b, r);
+    const c = P.cur; if (!c) return undefined;
+    b.stun = false; b.charging = false;
+    if (c.left > 0) {
+      c.left--; c.held++;
+      PH113.log(c.left ? `${b.name}還在蓄勢，再 ${c.left} 次就要使出「${m.name}」！` : `${b.name}的「${m.name}」蓄滿了，下一次出手就會打出來！`, 'boss');
+      if (!c.left) { b.charging = true; b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b); return false; }
+      b.hit56 = [];
+      const n = b.mech === 'double' ? 2 : 1;
+      for (let i = 0; i < n && r.pool > 0 && b.hp > 0; i++) Explore.enemyHit(false, n > 1 ? 0.7 : 1, i);
+      b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b);
+      return false;
+    }
+    PH113.end(b);
+    Explore.shake = Math.max(Explore.shake || 0, 0.7);
+    const K = KIND113[m.kind];
+    try { if (K && K.release) K.release(b, r, c, m); }
+    finally { b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b); }
+    return true;
+  },
+  // 頭目對隊伍出手（借 v72 的寫法）
+  strike(b, o) {
+    if (typeof KILL72 !== 'undefined' && KILL72.strike) return KILL72.strike(b, o);
+    const s0 = b.sk42; b.sk42 = { name: o.name, aoe: !!o.aoe, verb: o.verb || `使出殺招「${o.name}」`, mul: o.mul, target: o.target || null };
+    try { return Explore.enemyHit(true, 1, 0); } finally { b.sk42 = s0; }
+  },
+  alive(r) { return typeof HP42 !== 'undefined' && r.hp ? HP42.alive(r) : r.party.slice(); },
+  heal(b, k) {
+    const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * k));
+    if (n > 0) { b.hp += n; Explore.floatEnemy('+' + n, '#60ff80'); }
+    return Math.max(0, n);
+  },
+  seal(b, ids, n) {
+    b.mst = b.mst || {};
+    const got = [];
+    for (const t of ids) { const r = Explore.run; if (r && r.down && r.down[t]) continue; const s = b.mst[t] = b.mst[t] || {}; s.seal = Math.max(s.seal || 0, n); got.push(State.name(t)); }
+    return got;
+  },
+};
+
+// ---------- 殺招的種類（同一類的名字、樣子各頭目不同） ----------
+// check：破解了沒｜pre：蓄勢時打中頭目的倍率｜release：打出來｜want：自動戰鬥蓄勢時優先用的招式
+const KIND113 = {
+  // 群體重擊，之後幾回合持續掉血
+  blast: {
+    check: (b, r, c) => c.dealt >= b.hpMax * 0.2,
+    release(b, r, c, m) {
+      PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.95 });
+      b.ph113.dot = { n: 3, k: 0.03, text: m.dot || '傷口', col: m.col || '#ff8040' };
+    },
+    want: (s) => (s.mul || 0) >= 1.6 && s.type !== 'heal',
+  },
+  // 刺向攻擊最高的人，護體擋不住，被刺中的人放不出招式
+  pierce: {
+    check: (b, r, c) => c.mag >= 3,
+    release(b, r, c, m) {
+      const up = PH113.alive(r); if (!up.length) return;
+      const t = up.slice().sort((x, y) => (Explore.atk(y) || 0) - (Explore.atk(x) || 0))[0];
+      PH113.strike(b, { name: m.name, aoe: false, mul: m.mul || 2.2, target: t, noGuard: true });
+      if (r.pool > 0) { const got = PH113.seal(b, [t], 2); if (got.length) PH113.log(`${got.join('、')}的經脈被封住，放不出招式！`, 'hurt'); }
+    },
+    want: (s) => s.type === 'mag' || !!s.qi,
+  },
+  // 打出來時連打好幾下；那時候有人在防禦或護體，只打得出兩下
+  storm: {
+    release(b, r, c, m) {
+      const ok = !!b.guard || Object.keys(b.defend || {}).length > 0;
+      const n = ok ? 2 : (m.hits || 5);
+      if (ok) PH113.log(`${b.name}的「${m.name}」被擋下了大半，只打出了兩下。`, 'good');
+      else PH113.log(`【殺招】「${m.name}」！`, 'boss');
+      for (let i = 0; i < n && r.pool > 0; i++) PH113.strike(b, { name: m.name, verb: i ? (m.verb2 || '又打了一下') : (m.verb || `使出殺招「${m.name}」`), aoe: false, mul: m.mul || 0.5 });
+      if (ok) PH113.broke(b, r, m, true);
+    },
+  },
+  // 蓄勢時護住全身（傷害減半），打出來時打向全隊並補一些生命
+  ward: {
+    pre: () => 0.5,
+    check: (b, r, c) => c.aoe >= 2,
+    release(b, r, c, m) {
+      PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.85 });
+      const n = PH113.heal(b, 0.1);
+      if (n) PH113.log(`${b.name}趁勢回復了生命（+${n}）。`, 'boss');
+    },
+    want: (s) => !!s.aoe,
+  },
+  // 群體攻擊，吸走生氣補自己
+  drain: {
+    check: (b, r, c) => c.phys >= b.hpMax * 0.15,
+    release(b, r, c, m) {
+      PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.8 });
+      const n = PH113.heal(b, 0.08);
+      if (n) PH113.log(`${b.name}把吸來的生氣吞了下去（生命 +${n}）。`, 'boss');
+    },
+    want: (s) => s.type !== 'mag' && !s.qi && s.type !== 'heal' && (s.mul || 0) > 0,
+  },
+  // 群體攻擊，再封住兩個人的招式
+  curse: {
+    check: (b, r, c) => c.magDmg >= b.hpMax * 0.12,
+    release(b, r, c, m) {
+      PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.7 });
+      if (!(r.pool > 0)) return;
+      const up = PH113.alive(r).slice();
+      for (let i = up.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [up[i], up[j]] = [up[j], up[i]]; }   // Fisher–Yates
+      const got = PH113.seal(b, up.slice(0, 2), 2);
+      if (got.length) PH113.log(`${got.join('、')}被纏住了，一時放不出招式！`, 'hurt');
+    },
+    want: (s) => s.type === 'mag' || !!s.qi,
+  },
+};
+
+// ---------- 每隻頭目各階段的殺招 ----------
+// look：開始蓄勢時看得到的樣子｜desc：圖鑑上的描述（不寫破解方法）｜icon：[圖形, 配色]｜dot：持續傷害寫成什麼
+const MOVE113 = {
+  lavagolem: [{ name: '熔岩怒濤', kind: 'blast', look: '腳下的地面越來越燙，岩漿從裂縫裡冒了出來。', desc: '岩漿從地底湧出淹向全隊，沾上的人之後還會被燒好幾回合。', dot: '岩漿還黏在身上', col: '#ff8040', icon: ['volcano', 'ember'] }],
+  zombieking: [{ name: '屍王號令', kind: 'drain', look: '王冠發出綠光，屍氣一圈一圈往外擴。', desc: '屍氣漫過全隊，吸走大家的生氣補到自己身上。', icon: ['crown', ['#9ad08a', '#2e5a28', '#f4cc48']] }],
+  blackfox: [{ name: '玄尾狐火', kind: 'curse', look: '九條尾巴各點起一團紫火，慢慢圍成一圈。', desc: '狐火燒向全隊，被燒到的人有一陣子放不出招式。', icon: ['m_ninefire', 'shade'] }],
+  colossus: [{ name: '千機連弩', kind: 'storm', hits: 6, mul: 0.45, verb: '胸口射出一排弩箭', verb2: '又射出一排弩箭', look: '胸口的機關打開，露出一整排弩箭。', desc: '一口氣射出好幾排弩箭，打在隊伍各處。', icon: ['m_mechvolley', 'brass'] }],
+  swordsoul: [{ name: '萬劍歸宗', kind: 'pierce', look: '斷劍在它身後排成一圈，劍尖都對準了同一個人。', desc: '所有斷劍一起刺向最能打的那個人，護體也擋不住，被刺中的人有一陣子放不出招式。', icon: ['m_myriadswords', 'steel'] }],
+  skywolf: [{ name: '天狼嘯月', kind: 'storm', hits: 5, mul: 0.5, verb: '踩著星光撲了上來', verb2: '又撲咬了一口', look: '仰頭長嚎，星光聚到了爪子上。', desc: '踩著星光在隊伍裡來回撲咬好幾下。', icon: ['m_starhowl', 'moon'] }],
+  halberdsoul: [{ name: '方天裂地', kind: 'blast', look: '畫戟拖在地上，劃出一道燒紅的弧。', desc: '一戟劈開地面，裂縫裡的戰火燒向全隊，之後還會燒好幾回合。', dot: '戰火還在身上燒著', col: '#ff6040', icon: ['m_skyhalberd', 'blood'] }],
+  xiadragon: [{ name: '霞光覆海', kind: 'ward', rounds: 3, look: '霞光化成一層水幕，把全身包了起來。', desc: '水幕包住全身，打上去的力道會被吃掉一大半；蓄滿之後掀起大浪打向全隊，自己也補回一些生命。', icon: ['m_xiawave', 'water'] }],
+  yandemon: [{ name: '心魔劍獄', kind: 'pierce', look: '黑色的劍氣在它身後排成一圈。', desc: '黑色劍氣刺向最能打的那個人，護體也擋不住，被刺中的人有一陣子放不出招式。', icon: ['m_demonswords', 'shade'] }],
+  guiao: [{ name: '玄甲歸墟', kind: 'ward', rounds: 3, look: '縮進殼裡，殼上的紋路一條一條亮了起來。', desc: '縮進殼裡，打上去的力道會被吃掉一大半；紋路全亮之後撞向全隊，自己也補回一些生命。', icon: ['m_turtleshell', 'deep'] }],
+  qianhui: [{ name: '千悔纏心', kind: 'curse', look: '一張張哭泣的臉繞著它轉，越轉越快。', desc: '把後悔的念頭塞進全隊心裡，被纏上的人有一陣子放不出招式。', icon: ['m_regretspike', 'shade'] }],
+  emberwyrm: [{ name: '燼心焚城', kind: 'blast', look: '胸口的熔核越來越亮，熱氣把四周都扭曲了。', desc: '熔核炸開，火浪掃過全隊，之後還會燒好幾回合。', dot: '火還在身上燒著', col: '#ff7030', icon: ['m_dragonbreath', 'ember'] }],
+  ferrylord: [{ name: '冥河引渡', kind: 'drain', look: '船槳在地上一攪，黑色的河水慢慢漫了上來。', desc: '冥河水漫過全隊，吸走大家的生氣補到自己身上。', icon: ['m_styxwave', 'ghost'] }],
+  frostfox: [{ name: '霜華千枝', kind: 'storm', hits: 6, mul: 0.42, verb: '射出一陣冰晶', verb2: '又射出一陣冰晶', look: '枝頭的冰晶全部豎了起來，對準了你們。', desc: '冰晶像雨一樣射下來，打在隊伍各處。', icon: ['m_icefeather', 'ice'] }],
+  tianshu: [{ name: '天樞轉輪', kind: 'ward', rounds: 3, look: '星盤繞著它飛快轉動，擋在身前。', desc: '星盤繞身擋住攻擊，打上去的力道會被吃掉一大半；轉滿之後放出雷光打向全隊，自己也修好一些。', icon: ['gear', 'thunder'] }],
+  skyblade: [{ name: '天劍斷空', kind: 'pierce', look: '劍光越來越亮，劍尖慢慢轉向一個人。', desc: '一劍斬向最能打的那個人，護體也擋不住，被斬中的人有一陣子放不出招式。', icon: ['m_relicsword', 'gold'] }],
+  meteorhound: [{ name: '隕星連墜', kind: 'storm', hits: 5, mul: 0.5, verb: '叫下一顆流星', verb2: '又落下一顆流星', look: '天上亮起一顆一顆流星，往這裡落了下來。', desc: '流星接連砸下來，打在隊伍各處。', icon: ['m_starfall', 'star'] }],
+  wargeneral: [{ name: '鬼將點兵', kind: 'blast', look: '戰鼓越敲越急，陰兵在它身後列好了陣。', desc: '陰兵一起衝陣撞向全隊，被撞到的人之後好幾回合都被鬼氣纏著。', dot: '鬼氣纏在身上', col: '#c060ff', icon: ['m_ghostcharge', 'blood'] }],
+  luanbird: [{ name: '鸞火焚天', kind: 'blast', look: '火焰在翅膀上越聚越多，整片天都被映紅了。', desc: '張開火翼掃過全隊，被燒到的人之後還會燒好幾回合。', dot: '鸞火還在身上燒著', col: '#ffa030', icon: ['m_fireplume', 'ember'] }],
+  deepwhale: [{ name: '沉淵怒潮', kind: 'drain', look: '張開大口，把四周的海水往肚子裡吸。', desc: '把全隊捲進漩渦，吸走大家的生氣補到自己身上。', icon: ['m_pressure', 'deep'] }],
+  wuxiang: [{ name: '無相鏡獄', kind: 'curse', look: '四周升起一面面鏡子，把你們團團圍住。', desc: '鏡光照向全隊，被照到的人有一陣子放不出招式。', icon: ['mirror', 'ice'] }],
+  bellsoul: [{ name: '雷霆萬鈞', kind: 'blast', look: '雷雲在頭頂越積越厚，雷聲一聲比一聲近。', desc: '落雷劈向全隊，被劈中的人之後幾回合身上還會一直發麻作痛。', dot: '雷勁還在身上竄', col: '#fff080', icon: ['m_thunderdrums', 'thunder'] }],
+  shazuo: [{ name: '昨日重現', kind: 'ward', rounds: 3, look: '砂一層一層堆回身上，把剛才的傷都蓋住了。', desc: '砂堆滿全身，打上去的力道會被吃掉一大半；堆滿之後整座砂身壓向全隊，自己也補回一些生命。', icon: ['m_sandwhirl', 'sand'] }],
+  shaci: [{ name: '此刻凝滯', kind: 'curse', look: '半空中的砂粒排成一圈，慢慢往內收緊。', desc: '把全隊定在這一刻，被定住的人有一陣子放不出招式。', icon: ['hourglass', 'sand'] }],
+  shalai: [{ name: '來日無多', kind: 'storm', hits: 6, mul: 0.45, verb: '刺出一根砂刺', verb2: '又刺出一根砂刺', look: '砂丘上的砂刺越長越高，尖端都對著你們。', desc: '砂刺接連刺出，打在隊伍各處。', icon: ['m_sandthorn', 'sand'] }],
+  sisui: [
+    { name: '歲簿勾銷', kind: 'pierce', look: '歲簿上浮出一個名字，筆尖慢慢落了下去。', desc: '在歲簿上勾掉一個名字，刺向最能打的那個人，護體也擋不住，被勾到的人有一陣子放不出招式。', icon: ['book', 'gold'] },
+    { name: '光陰倒懸', kind: 'blast', mul: 1.05, look: '四周的時光倒著流，連影子都往回走。', desc: '把全隊捲進倒流的時光，之後幾回合身上的傷還會一直裂開。', dot: '傷口在時光倒流裡一直裂開', col: '#a0f0ff', icon: ['loop', ['#a0f0ff', '#4a3a8a', '#ffffff']] },
+  ],
+  shisuilong: [
+    { name: '吞年', kind: 'drain', look: '張開大口，把四周的時光往肚子裡吸。', desc: '吞掉全隊的一段時光，吸走大家的生氣補到自己身上。', icon: ['m_dayeater', ['#ffd068', '#5a2a88', '#fff8e0']] },
+    { name: '蝕盡萬古', kind: 'blast', mul: 1.05, look: '身後那輪黑日越來越大，光一點一點被吃掉。', desc: '黑日炸開，光陰的碎片砸向全隊，之後幾回合身上還會一直發痛。', dot: '黑日的餘燼還在身上燒著', col: '#ff5030', icon: ['m_eclipse', ['#ff5030', '#200818', '#ffd0a0']] },
+  ],
+};
+
+// ---------- 變身的樣子：log 裡的描述、台詞、鬥氣 ----------
+// ph[0]＝第二階段、ph[1]＝第三階段｜tf：變身時的樣子（接在名字後面）｜line：台詞｜aura：鬥氣 { k: 粒子種類, c: [主色, 暗色, 亮色] }
+const PH113D = {
+  _default: { ph: [{ tf: '的氣息一下子變了，又站了起來', aura: { k: ['mist', 'spark'], c: ['#e0c0ff', '#6040a0', '#ffffff'] } }] },
+  lavagolem: { ph: [{ tf: '身上的岩殼一塊塊裂開，底下的岩漿翻滾著湧了出來', line: '區區凡人……竟然把吾逼到這一步！燒吧，全都燒起來！', aura: { k: ['flame', 'ember'], c: ['#ff7a30', '#c02810', '#ffe080'] } }] },
+  zombieking: { ph: [{ tf: '頭上的王冠裂開，一股綠色的屍氣從身體裡衝了出來', line: '本王在墳裡睡了上百年，沒想到要被你們這些小輩逼成這樣！', aura: { k: ['mist', 'wisp'], c: ['#80e060', '#2e6a28', '#e0ffb0'] } }] },
+  blackfox: { ph: [{ tf: '九條尾巴同時點起紫色的狐火，身形拉長了一截', line: '好，好得很。已經好久沒有人讓我認真了。', aura: { k: ['wisp', 'flame'], c: ['#b070ff', '#5a2a98', '#f0d8ff'] } }] },
+  colossus: { ph: [{ tf: '胸口的銅板彈開，裡面的機關全速轉了起來，白煙不停往外噴', line: '損毀……過半。解除……全部限制。', aura: { k: ['steam', 'spark'], c: ['#f0ece0', '#c89040', '#fff0b0'] } }] },
+  swordsoul: { ph: [{ tf: '散落一地的斷劍飛了起來，一把一把插在它身後', line: '劍斷了，劍意還在。……再來！', aura: { k: ['blade', 'spark'], c: ['#c8e8ff', '#6a8ab0', '#ffffff'] } }] },
+  skywolf: { ph: [{ tf: '身上的毛一根根亮起星光，眼睛變成了兩點寒星', line: '嗷嗚——！', aura: { k: ['spark', 'wisp'], c: ['#a8c8ff', '#4a5aa8', '#ffffff'] } }] },
+  halberdsoul: { ph: [{ tf: '身上的戰甲燃起暗紅色的戰火，畫戟上的紅纓整條燒了起來', line: '好！好久沒打得這麼痛快了！本將還沒倒！', aura: { k: ['flame', 'ember'], c: ['#ff5030', '#801810', '#ffd080'] } }] },
+  xiadragon: { ph: [{ tf: '鱗片亮起七彩霞光，海水捲上來繞著牠轉', line: '區區凡人，也配逼本王至此？', aura: { k: ['mist', 'bubble'], c: ['#ff9ec8', '#3a90c8', '#ffffff'] } }] },
+  yandemon: { ph: [{ tf: '背後竄出黑色的劍氣，一道一道排成了劍獄', line: '沒想到你心裡的劍，比我想的還硬。那我就親手把它折斷。', aura: { k: ['blade', 'mist'], c: ['#ff4060', '#401020', '#ffc0c8'] } }] },
+  guiao: { ph: [{ tf: '殼上的古紋亮了起來，四周的海水開始倒著流', line: '嗚——嗡——！', aura: { k: ['bubble', 'mist'], c: ['#60a8ff', '#183878', '#d0f0ff'] } }] },
+  qianhui: { ph: [{ tf: '身邊浮出一張又一張的臉，有的在哭，有的在笑', line: '好痛……這就是後悔的滋味嗎？那就讓你們也嚐一嚐。', aura: { k: ['wisp', 'mist'], c: ['#c090ff', '#402060', '#ffffff'] } }] },
+  emberwyrm: { ph: [{ tf: '胸口的熔核整個亮了起來，岩漿順著鱗片往下流', line: '吼——！！', aura: { k: ['flame', 'ember'], c: ['#ff6020', '#901008', '#ffe060'] } }] },
+  ferrylord: { ph: [{ tf: '斗笠底下冒出青色的鬼火，冥河水從船底漫了出來', line: '幾百年來，還沒有人能讓我停下船槳。……上船吧，這一趟不收錢。', aura: { k: ['wisp', 'mist'], c: ['#80ffd0', '#205a58', '#e0fff8'] } }] },
+  frostfox: { ph: [{ tf: '她睜開眼睛，眼裡亮起青白色的光，枝條上的冰稜一根根長長，四周下起了大雪', line: '竟敢折我的枝……我要你們全都凍成冰雕。', aura: { k: ['snow', 'spark'], c: ['#c8f0ff', '#5ab0e0', '#ffffff'] } }] },
+  tianshu: { ph: [{ tf: '身邊的星盤越轉越快，雷光在齒輪之間跳來跳去', line: '推演有誤……重新推演。這一次，不會再錯。', aura: { k: ['bolt', 'spark'], c: ['#a0d0ff', '#3a5aa0', '#ffffff'] } }] },
+  skyblade: { ph: [{ tf: '劍身上的鏽一片片剝落，露出底下雪亮的劍光', line: '這一劍，等了很久了。', aura: { k: ['blade', 'spark'], c: ['#fff0a0', '#c09030', '#ffffff'] } }] },
+  meteorhound: { ph: [{ tf: '身上燒起流星一樣的火尾，每走一步就落下一串火星', line: '嗷——嗚嗚——！', aura: { k: ['ember', 'spark'], c: ['#ffb040', '#a03010', '#fff0c0'] } }] },
+  wargeneral: { ph: [{ tf: '四面八方響起戰鼓聲，鬼火從盔甲的縫裡燒了出來', line: '沒想到本將會被逼到這種地步……全軍聽令，死戰不退！', aura: { k: ['flame', 'mist'], c: ['#ff4030', '#501010', '#ffb080'] } }] },
+  luanbird: { ph: [{ tf: '全身燃起熊熊烈火，每一根羽毛都變成了火焰', line: '沒想到吾會被逼到這一步……涅槃之火，燒盡一切！', aura: { k: ['flame', 'ember', 'flame'], c: ['#ffa030', '#e03010', '#fff8c0'] } }] },
+  deepwhale: { ph: [{ tf: '背上的噴口噴出一道道水柱，四周的水越壓越重', line: '嗚————嗡！', aura: { k: ['bubble', 'mist'], c: ['#4080d0', '#102040', '#c0e8ff'] } }] },
+  wuxiang: { ph: [{ tf: '身上的鏡面一塊塊翻轉，照出好幾個不一樣的你們', line: '你們看到的我，是哪一個？……都不是。', aura: { k: ['shard', 'spark'], c: ['#e0f0ff', '#7080c0', '#ffffff'] } }] },
+  bellsoul: { ph: [{ tf: '頭頂的雷雲壓得更低，雷光順著身體不停往下竄', line: '本座執掌雷閣上千年，豈容爾等放肆！', aura: { k: ['bolt', 'spark'], c: ['#fff080', '#6070ff', '#ffffff'] } }] },
+  shazuo: { ph: [{ tf: '身上的砂一層層剝落又堆回去，好像在重演剛才的每一下', line: '昨日之傷，本衛記得一清二楚。這一下，不會再挨。', aura: { k: ['sand', 'mist'], c: ['#e8c880', '#8a6a38', '#fff4d0'] } }] },
+  shaci: { ph: [{ tf: '四周的砂粒停在半空，連風都不動了', line: '停下。此刻，不准走。', aura: { k: ['sand', 'spark'], c: ['#f0d890', '#806030', '#ffffff'] } }] },
+  shalai: { ph: [{ tf: '腳下的砂丘不停往上長，長出一根根砂刺', line: '來日方長……可你們沒有來日了。', aura: { k: ['sand', 'ember'], c: ['#d8c070', '#6a5020', '#fff0b0'] } }] },
+  sisui: { ph: [
+    { tf: '手裡的歲簿翻開，一頁一頁飛到身邊繞著轉', line: '妨礙當值到這種地步……本靈只好認真了。', aura: { k: ['sand', 'spark'], c: ['#ffe088', '#a07830', '#fffbe8'] } },
+    { tf: '手上的更漏燈碎了，身上的砂倒著往上流，整個形體換了樣子', line: '那就不照規矩了。這一次，是本靈自己要攔你們。', aura: { k: ['sand', 'spark', 'ring'], c: ['#a0f0ff', '#4a3a8a', '#ffffff'] } },
+  ] },
+  shisuilong: { ph: [
+    { tf: '盤著的身體一圈圈收緊，背後碎掉的沙漏流出金色的砂', line: '吾吞過的歲月，比你們活過的還多。', aura: { k: ['mist', 'sand'], c: ['#ffd068', '#5a2a88', '#fff8e0'] } },
+    { tf: '鱗片一片片轉黑，背脊長出骨刺，身後升起一輪被吃掉一半的太陽', line: '吼啊啊——！全都……吞掉！', aura: { k: ['flame', 'ember', 'ring'], c: ['#ff5030', '#300818', '#ffd0a0'] } },
+  ] },
+};
+
+// ---------- 戰鬥接點 ----------
+(function () {
+  if (typeof Explore === 'undefined') return;
+  const E = Explore, P = PH113;
+  const warn = (e) => { if (typeof console !== 'undefined') console.warn('v113', e); };
+
+  // 擊倒的那一下：還能變身時，不放「擊倒」的頓點和慢動作
+  const im0 = Layers.below('Explore.impact', 'v113phase', E);
+  if (im0) Layers.add('Explore.impact', 'v113phase', function (o) {
+    try {
+      const r = E.run, b = r && r.battle;
+      if (o && o.ko && b && b.boss && b.hp <= 0 && P.can(b, r)) arguments[0] = Object.assign({}, o, { ko: false });
+    } catch (e) { warn(e); }
+    return im0.apply(this, arguments);
+  }, E);
+
+  // 毒發把頭目毒倒：變身
+  if (typeof Res65 !== 'undefined' && Res65.tick) {
+    const tk0 = Layers.below('Res65.tick', 'v113phase', Res65);
+    Layers.add('Res65.tick', 'v113phase', function (b, r) {
+      const out = tk0.apply(this, arguments);
+      if (b && b.boss && P.shift(b, r)) return false;   // 毒到門檻以下也變身（變身後一定還站著）
+      return out;
+    }, Res65);
+  }
+
+  // 敵人出手之後（v105 的反傷飾品在這之後扣血）：頭目被反傷打倒也變身
+  for (const k of ['enemyMain', 'addAttack']) {
+    Layers.wrap(E, 'Explore', k, 'v113phase/shift', (f0) => function () {
+      const out = f0.apply(this, arguments);
+      try { const r = E.run, b = r && r.battle; if (b && b.boss) P.shift(b, r); } catch (e) { warn(e); }
+      return out;
+    });
+  }
+
+  // 回合結束：殺招留下的持續傷害
+  const re0 = Layers.below('Explore.roundEnd', 'v113phase', E);
+  Layers.add('Explore.roundEnd', 'v113phase', function () {
+    const r = E.run, b = r && r.battle;
+    try {
+      const d = b && b.ph113 && b.ph113.dot;
+      if (d && d.n > 0 && b.hp > 0 && !r.over && r.hp && typeof HP42 !== 'undefined') {
+        d.n--;
+        const got = [];
+        for (const t of HP42.alive(r)) {
+          const n = Math.min(Math.round(r.hpMax[t] * d.k), Math.floor(r.hp[t] - 1));
+          if (n > 0) { r.aim = t; r.pool -= n; r.aim = null; got.push(`${State.name(t)}生命 -${n}`); E.float(t, '-' + n, d.col || '#ff8040'); }
+        }
+        if (got.length) P.log(`${d.text}，${got.join('、')}。`, 'hurt');
+        if (d.n <= 0) b.ph113.dot = null;
+      }
+    } catch (e) { warn(e); }
+    return re0.apply(this, arguments);
+  }, E);
+
+  // 變身演出：演出期間戰鬥的下一步先攔下來，演出完（或點畫面跳過）才放出去
+  const gate = () => !!(P.fx && !E.headless && E.run && !(E.sync && E.sync(E.run)));
+  const bt0 = Layers.below('Explore.beat', 'v113phase', E);
+  if (bt0) Layers.add('Explore.beat', 'v113phase', function (fn, ms) {
+    if (gate()) { P.fx.q.push({ f: bt0, fn }); return; }
+    return bt0.call(this, fn, ms);
+  }, E);
+  const lt0 = Layers.below('Explore.later', 'v113phase', E);
+  if (lt0) Layers.add('Explore.later', 'v113phase', function (fn, ms) {
+    if (gate()) { P.fx.q.push({ f: lt0, fn }); return; }
+    return lt0.call(this, fn, ms);
+  }, E);
+
+  // 「正在蓄力」那一行寫殺招名字
+  const so0 = Layers.below('Explore.skillOf', 'v113phase', E);
+  if (so0) Layers.add('Explore.skillOf', 'v113phase', function (b) {
+    const c = b && b.ph113 && b.ph113.cur, m = PH113.move(b);
+    if (c && m && !c.left) return { name: m.name, aoe: m.kind !== 'pierce' && m.kind !== 'storm' };
+    return so0.apply(this, arguments);
+  }, E);
+
+  // 戰鬥畫面的狀態列：第幾階段、蓄勢中
+  const ms0 = Layers.below('Explore.mechStatus', 'v113phase', E);
+  if (ms0) Layers.add('Explore.mechStatus', 'v113phase', function (b) {
+    let h = ms0.apply(this, arguments) || '';
+    try {
+      const Q = b && b.ph113;
+      if (Q && Q.n >= 2) h += `<div class="ph113-tag">第${'一二三四'[Q.n - 1]}階段</div>`;
+      const c = Q && Q.cur, m = PH113.move(b);
+      if (c && m && c.left > 0) h += `<div class="warn k72 ph113">${PHI113.img(b.id, Q.n, 22, 'ki74-warn')}殺招「${U.esc(m.name)}」蓄勢中，還要 ${c.left} 次</div>`;
+    } catch (e) { warn(e); }
+    return h;
+  }, E);
+
+  // 出發前的頭目提示：這一輪會變身（看過才寫殺招）
+  const tp0 = Layers.below('Explore.bossTipHTML', 'v113phase', E);
+  if (tp0) Layers.add('Explore.bossTipHTML', 'v113phase', function (id) {
+    let h = tp0.apply(this, arguments) || '';
+    try {
+      const d = ENEMIES[id];
+      if (!d || !d.boss || d.arena || !(P.cyc() >= 2 || P.THREE[id])) return h;
+      const rc = typeof G !== 'undefined' && G && G.bestiary ? G.bestiary[id] : null;
+      const seen = rc && rc.ph113k ? Object.keys(rc.ph113k).map(Number).filter(n => MOVE113[id] && MOVE113[id][n - 2]) : [];
+      const n = P.THREE[id] ? '兩次' : '一次';
+      h += `<div class="boss-tip k72 ph113"><b>⚠ 變身</b>${seen.length
+        ? `被逼急了會變身${n}，換上新的殺招：` + seen.map(k => `${PHI113.img(id, k, 22, 'ki74-tip')}「${U.esc(MOVE113[id][k - 2].name)}」`).join('')
+        : `這一輪的${U.esc(d.name)}被逼急了會換一副樣子。`}</div>`;
+    } catch (e) { warn(e); }
+    return h;
+  }, E);
+
+  // 自動戰鬥：蓄勢時優先做破解的動作（跟 v72 一樣看戰法）
+  if (typeof autoPlan === 'function') {
+    const ap0 = autoPlan;
+    autoPlan = function (id, b, r) {   // eslint-disable-line no-global-assign
+      const plan = ap0.apply(this, arguments);
+      try {
+        const c = b && b.ph113 && b.ph113.cur, m = PH113.move(b), K = m && KIND113[m.kind];
+        if (!c || !K || !K.want || !plan || r.over) return plan;
+        if (plan.kind !== 'attack' && !(plan.kind === 'skill' && plan.skill && plan.skill.type !== 'heal')) return plan;
+        if (typeof Brew !== 'undefined' && Brew.stOf) { const s = Brew.stOf(b, id); if (s && s.seal > 0) return plan; }
+        if (plan.kind === 'skill' && K.want(plan.skill)) return plan;
+        c.roll = c.roll || {};
+        const R = typeof KILL72 !== 'undefined' ? KILL72.ROLL : { break: 1, balanced: 0.5, guard: 0.5, assault: 0 };
+        if (c.roll[id] == null || c.roll[id].n !== c.held) c.roll[id] = { n: c.held, go: Math.random() < (R[G.tactic] != null ? R[G.tactic] : 0.5) };
+        if (!c.roll[id].go) return plan;
+        const qi = E.qiLeft ? E.qiLeft(id, r) : 999;
+        const L = Skills.actives(id).filter(s => s && K.want(s) && qi >= (E.qiCost ? E.qiCost(s) : 0));
+        if (!L.length) return plan;
+        L.sort((x, y) => (y.mul || 0) - (x.mul || 0));
+        return { kind: 'skill', skill: L[0] };
+      } catch (e) { warn(e); return plan; }
+    };
+  }
+
+  // 保險：萬一有哪條路讓頭目歸零後直接叫了 win，先變身再接著打（load 後 900ms，包在 v66 重播外面）
+  const installWin = () => {
+    const w0 = Layers.below('Explore.win', 'v113phase', E);
+    if (!w0 || w0._ph113) return;
+    Layers.add('Explore.win', 'v113phase', function () {
+      try {
+        const r = E.run, b = r && r.battle;
+        if (b && b.boss && b.hp <= 0 && !r.over && P.can(b, r) && P.shift(b, r)) {
+          if (typeof console !== 'undefined') console.warn('v113：頭目在 win 才變身', b.id);
+          E.render();
+          E.beat(() => E.turnStep(), E.pace ? E.pace('enemy') : 600);
+          return;
+        }
+      } catch (e) { warn(e); }
+      return w0.apply(this, arguments);
+    }, E);
+    Object.keys(w0).forEach((k) => { if (!(k in E.win)) E.win[k] = w0[k]; });
+    E.win._ph113 = true;
+  };
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(installWin, 900));
+})();
+
+// ---------- 圖示：殺招方牌（紫框、金釘） ----------
+(function () {
+  if (typeof MSKI49 === 'undefined' || !MSKI49.GLYPH) return;
+  for (const id in MOVE113) for (const m of MOVE113[id]) if (m.icon && !MSKI49.GLYPH[m.name]) MSKI49.GLYPH[m.name] = [m.icon[0], 0, m.icon[1]];
+})();
+const PHI113 = {
+  canvas(id, n) {
+    const m = MOVE113[id] && MOVE113[id][n - 2];
+    if (!m || typeof MSKI49 === 'undefined' || typeof PX === 'undefined') return null;
+    const ck = 'phi113:' + id + ':' + n;
+    if (PX.cache.has(ck)) return PX.cache.get(ck);
+    const S = 22, c = PX.canvas(S, S), g = c.getContext('2d');
+    const INK = '#120a1a', RIM = '#a060f0', BG = '#24123a', GOLD = '#f2d470', DG = '#a8842c';
+    const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const d = Math.min(x, y, S - 1 - x, S - 1 - y);
+      if ((x === 0 || x === S - 1) && (y === 0 || y === S - 1)) continue;
+      px(x, y, d === 0 ? INK : d === 1 ? RIM : d === 2 ? PX.shade(RIM, -0.45) : BG);
+    }
+    for (let x = 3; x < S - 3; x++) { px(x, 3, PX.shade(BG, 0.22)); px(x, S - 4, PX.shade(BG, -0.3)); }
+    g.drawImage(MSKI49.glyph({ name: m.name, aoe: m.kind !== 'pierce' && m.kind !== 'storm' }, id), 3, 3);
+    for (const [x, y] of [[2, 2], [S - 3, 2], [2, S - 3], [S - 3, S - 3], [10, 1], [11, 1], [10, S - 2], [11, S - 2], [1, 10], [1, 11], [S - 2, 10], [S - 2, 11]]) px(x, y, GOLD);
+    for (const [x, y] of [[1, 2], [2, 1], [S - 2, 2], [S - 3, 1], [1, S - 3], [2, S - 2], [S - 2, S - 3], [S - 3, S - 2]]) px(x, y, DG);
+    // 第三階段的殺招：四邊中間多一顆紫釘
+    if (n >= 3) for (const [x, y] of [[6, 1], [15, 1], [6, S - 2], [15, S - 2]]) px(x, y, '#e0b0ff');
+    PX.cache.set(ck, c);
+    return c;
+  },
+  url(id, n, scale = 2) {
+    const k = 'phi113u:' + id + ':' + n + '@' + scale;
+    if (PX.urlCache && PX.urlCache.has(k)) return PX.urlCache.get(k);
+    const src = PHI113.canvas(id, n); if (!src) return '';
+    const c = PX.canvas(src.width * scale, src.height * scale), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
+    const u = c.toDataURL(); if (PX.urlCache) PX.urlCache.set(k, u); return u;
+  },
+  img(id, n, size = 22, cls = '') {
+    if (typeof document === 'undefined') return '';
+    const m = MOVE113[id] && MOVE113[id][n - 2]; if (!m) return '';
+    try { const u = PHI113.url(id, n, size > 30 ? 3 : 2); return u ? `<img class="pxicon ki74 ph113i ${cls}" src="${u}" width="${size}" height="${size}" alt="" title="殺招「${m.name}」">` : ''; } catch (e) { return ''; }
+  },
+};
+
+// 圖鑑：招式那一行下面加上變身後的殺招（看過才有）
+(function () {
+  if (typeof MSK42 === 'undefined' || !MSK42.row) return;
+  const rw0 = Layers.below('MSK42.row', 'v113phase', MSK42);
+  Layers.add('MSK42.row', 'v113phase', function (id) {
+    let h = rw0.apply(this, arguments) || '';
+    try {
+      const rc = typeof G !== 'undefined' && G && G.bestiary ? G.bestiary[id] : null;
+      if (!rc || !rc.ph113k || !MOVE113[id]) return h;
+      for (const k of Object.keys(rc.ph113k).map(Number).sort()) {
+        const m = MOVE113[id][k - 2]; if (!m) continue;
+        h += `<div class="bx-row k72 ph113"><b>殺招</b>${PHI113.img(id, k, 22, 'ki74-row')}${U.esc(m.name)}<small>（第${'一二三四'[k - 1]}階段${rc.ph113b && rc.ph113b[k] ? '・破解過' : ''}）</small>：${m.desc}</div>`;
+      }
+    } catch (e) { }
+    return h;
+  }, MSK42);
+})();
+
+;
+// ===== [v114bal.js] 姜鐵兒加入等級 Lv27 → Lv20 =====
+// ============================================================
+//  v114：姜鐵兒加入等級、一周目前兩次踢館變簡單一點（2026-12-16）
+//  ・姜鐵兒加入時的等級 Lv27 → Lv20（COMPANIONS.tie.lv；已經加入的人不變）
+//  ・一周目的料理踢館：第一次（一月，王麻子）、第二次（二月，甜姑）對手實力 ×0.9
+//    （包 Duel.power，只看一周目、每月的踢館，特別的對手和御膳房不算）
+//  ・一周目的比武：第一次（四月，醉武公）、第二次（五月，辣妹子＋麻三椒）對手的生命、攻擊各 ×0.92
+//    （改 ARENA_TUNE[4]、[5] 最上層的 hp／atk；二、三周目各自有 c2／c3，不受影響）
+//  ・改完要重跑 docs/v75-比武工具 的比武勝率
+// ============================================================
+const BAL114 = {
+  tieLv: 20,
+  duel: { 1: 0.9, 2: 0.9 },             // 一周目料理踢館：月份 → 對手實力倍率
+  arena: { 4: 0.92, 5: 0.92 },          // 一周目比武：月份 → 生命、攻擊倍率
+};
+
+(function () {
+  // —— 姜鐵兒加入等級 ——
+  const tie = () => { if (typeof COMPANIONS !== 'undefined' && COMPANIONS.tie) COMPANIONS.tie.lv = BAL114.tieLv; };
+  tie();
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(tie, 60));
+
+  // —— 一周目比武：四月、五月 ——
+  if (typeof ARENA_TUNE !== 'undefined' && !ARENA_TUNE._v114) {
+    ARENA_TUNE._v114 = true;
+    for (const m in BAL114.arena) {
+      const T = ARENA_TUNE[m]; if (!T) continue;
+      const k = BAL114.arena[m];
+      T.hp = +((Number.isFinite(T.hp) ? T.hp : 1) * k).toFixed(3);
+      T.atk = +((Number.isFinite(T.atk) ? T.atk : 1) * k).toFixed(3);
+    }
+  }
+
+  // —— 一周目料理踢館：一月、二月 ——
+  if (typeof Duel !== 'undefined' && typeof Duel.power === 'function') {
+    const p0 = Layers.below('Duel.power', 'v114bal', Duel);
+    Layers.add('Duel.power', 'v114bal', function () {
+      const P = p0.apply(this, arguments);
+      try {
+        const k = BAL114.duel[this.m];
+        if (k && !this.sp && !this.emperor && this.cycleN() === 1) return P * k;
+      } catch (e) { }
+      return P;
+    }, Duel);
+  }
+})();
+
+;
+// ===== [v116who.js] 夜探事件用類型判斷同行（懂靈物、懂學問、會打鐵）卻點名某位夥伴時，把選項和結果的名字換成實際跟來的那一位（`WHO1… =====
+// 用途：夜探事件用類型判斷同行（懂靈物、懂學問、會打鐵）卻點名某位夥伴時，把選項和結果的名字換成實際跟來的那一位（`WHO116` 事件表、`FIX116` 換人後要改的句子、`Who116`；包 8 個 `EX_EVENTS[事件].make`）。同批 B3 劇情邏輯檢查改了 v25saga、v100hint、v25quests、v76bond、v37team、v35order 的台詞
+// ============================================================
+//  v116：夜探事件點名的夥伴，換成實際跟來的那一位（2026-12-16 劇情問題 9：不合邏輯的句子）
+//  ・有些夜探事件用「類型」判斷有沒有人會（x.has('spirit') 懂靈物、'scholar' 懂學問、'smith' 會打鐵），
+//    文字卻寫死某一位夥伴（「讓胡九娘帶路」「讓白墨仔細端詳」「讓姜鐵兒動手」）。
+//    同類型還有別人（瑤光、海若、白芷、謝夫……），帶的是別人時，選項和結果卻說胡九娘、白墨做了事，可是他們根本沒來。
+//  ・做法：事件產生時看隊伍裡有沒有被點名的人；沒有的話，換成隊伍裡同類型的第一位（選項文字和結果都換）。
+//    機制（誰能選、拿到什麼）完全不變。
+//  ・WHO116：事件 → [[類型, 文字裡被點名的夥伴, 文字裡寫的名字], …]；FIX116：換成某人時另外要改的句子（自稱、代名詞）
+//  ・包 EX_EVENTS[事件].make（載入時包一層，用 old.apply 回傳原本的物件）
+// ============================================================
+const WHO116 = {
+  q_meteor: [['smith', ['tie'], '姜鐵兒']],
+  g_redrope: [['spirit', ['jiu'], '胡九娘']],
+  g_stele: [['scholar', ['mo'], '白墨']],
+  g_gate: [['scholar', ['mo'], '白墨'], ['spirit', ['jiu'], '胡九娘']],
+  f_wedding: [['spirit', ['jiu'], '胡九娘']],
+  f_maze: [['spirit', ['jiu'], '胡九娘']],
+  y_blueprint: [['scholar', ['mo', 'ruyan'], '白墨或柳如煙']],
+  y_gearlock: [['smith', ['tie'], '姜鐵兒']],
+};
+// 換人之後，原本只適合被點名那位的句子
+const FIX116 = {
+  xiefu: [['「這種鎖我爹做過！」', '「這種鎖，主人以前做過。」'], ['雙眼發亮，連忙', '眼裡的青光一閃，連忙']],
+  mohui: [['回送了她一枚', '回送了他一枚']],
+  guqu: [['回送了她一枚', '回送了他一枚']],
+  any: [['「這種小把戲，五百年前就見過了。」', '「這種小把戲，我見過。」']],
+};
+const Who116 = {
+  // 這一趟隊伍裡誰有這個類型（照隊伍順序）
+  holder(tag) {
+    try {
+      const P = typeof Explore !== 'undefined' && Explore.party ? Explore.party() : [];
+      return P.find(id => id !== 'player' && EX_ROLES[id] && (EX_ROLES[id].tags || []).includes(tag)) || null;
+    } catch (e) { return null; }
+  },
+  inParty(id) { try { return typeof Explore !== 'undefined' && Explore.party().includes(id); } catch (e) { return false; } },
+  name(id) { try { return typeof State !== 'undefined' && State.name ? State.name(id) : COMPANIONS[id].name; } catch (e) { return id; } },
+  // 這一次事件要怎麼換：[[原本的名字, 換成的名字, 換成誰], …]
+  plan(key) {
+    const out = [];
+    for (const [tag, named, label] of WHO116[key] || []) {
+      if (named.some(id => Who116.inParty(id))) continue;
+      const h = Who116.holder(tag);
+      if (h && !named.includes(h)) out.push([label, Who116.name(h), h]);
+    }
+    return out;
+  },
+  swap(s, plan) {
+    if (typeof s !== 'string' || !plan.length) return s;
+    for (const [from, to, h] of plan) {
+      if (!s.includes(from)) continue;
+      s = s.split(from).join(to);
+      for (const [a, b] of (FIX116[h] || []).concat(FIX116.any)) s = s.split(a).join(b);
+    }
+    return s;
+  },
+};
+(function () {
+  if (typeof EX_EVENTS === 'undefined') return;
+  for (const key in WHO116) {
+    const ev = EX_EVENTS[key];
+    if (!ev || typeof ev.make !== 'function') continue;
+    const old = ev.make;
+    ev.make = function () {
+      const o = old.apply(this, arguments);
+      try {
+        const plan = Who116.plan(key);
+        if (!plan.length || !o || !Array.isArray(o.choices)) return o;
+        for (const c of o.choices) {
+          if (!c) continue;
+          c.text = Who116.swap(c.text, plan);
+          if (typeof c.fn === 'function') {
+            const f0 = c.fn;
+            c.fn = function () { return Who116.swap(f0.apply(this, arguments), plan); };
+          }
+        }
+      } catch (e) { }
+      return o;
+    };
+  }
+})();
+
+;
+// ===== [v117tune.js] 2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 … =====
+// 用途：2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 × 周目的生命、攻擊、防禦倍率（開打時乘，疊在 LV97.TUNE／BOSS101／BOSS102 和 v113 變身之後，比武不算）；`ELITE117.STORY` 劇情精英戰的等級上限（百屍陣一周目 28，包 `Elite100.setup`）；`ELITE117.K` 帶鑰匙異種的生命、攻擊倍率。包 `Explore.passiveAuras`。同批 v99hp 的 `HP99.Z` 照 measure.js 換表（一周目後山礦坑那一列保留舊值）。量測方法和每隻頭目的勝率在 `docs/分工-2026-12-16/片段-K平衡.md`，工具在 `docs/分工-2026-12-16/測試/K平衡/`
+// ============================================================
+//  v117：2026-12-16 大批修改之後的頭目強度重調（K 組，戰鬥平衡）
+//  ・頭目變身（v113，二周目起第二階段、司歲和蝕歲龍三階段）、異種等級（v112）、冶煉裝備（v111）、
+//    種族加成（v112race）合併之後，用無頭戰鬥重新量每隻頭目在祕境建議等級的勝率，
+//    調到強隊（那個時點拿得到的夥伴、技能、裝備含冶煉、藥）在建議等級大約四成到七成
+//  ・BOSS117.K：{ 頭目: { 輪: 倍率 } }，輪是 LV97.cyc()（1、2、3；3 也管四周目以後和最終主線）
+//    倍率乘在開打時的生命、攻擊、防禦上（每場只乘一次），疊在 LV97.TUNE、BOSS101、BOSS102 之後；
+//    也可以寫成 { hp, atk, def } 分開給
+//  ・變身每一階段 +10%（PH113.UP）照使用者的決定不動
+//  ・比武、重播以外的頭目戰都算；比武不受影響
+//  ・量測方法、改前改後的勝率在 docs/分工-2026-12-16/片段-K平衡.md
+//  （載入順序：放在 v113phase、v114bal 之後，包 Explore.passiveAuras，排在最外面）
+// ============================================================
+const BOSS117 = {
+  // 頭目 × 輪的倍率（2026-12-16 量測：強隊在建議等級打 60 場，內插到勝率約五成五，見片段檔）
+  // 第二版：v113 變身改成生命三成時變身、回到新上限七成之後，二周目以後全部重量重調
+  K: {
+    bellsoul: { 3: 0.63 },
+    blackfox: { 1: 0.87, 2: 0.73, 3: 0.59 },   // 鎮脈釘的王：各周目放偏容易的那一邊
+    colossus: { 2: 1.1, 3: 0.79 },
+    deepwhale: { 3: 0.63 },
+    emberwyrm: { 3: 0.59 },
+    ferrylord: { 3: 0.48 },
+    frostfox: { 3: 0.52 },
+    guiao: { 2: 0.75, 3: 0.71 },
+    halberdsoul: { 2: 0.74, 3: 0.87 },
+    lavagolem: { 1: 1.3, 2: 0.96, 3: 0.86 },   // 一周目使用者覺得還可以，只加到 1.3；鎮脈釘的王：二周目以後放偏容易的那一邊
+    luanbird: { 3: 0.6 },
+    meteorhound: { 3: 0.71 },
+    qianhui: { 2: 0.75, 3: 0.72 },
+    shaci: { 3: 0.81 },
+    shalai: { 3: 0.72 },
+    shazuo: { 3: 0.62 },
+    shisuilong: { 3: 0.58 },
+    sisui: { 3: 0.46 },
+    skyblade: { 3: 0.7 },
+    skywolf: { 1: 1.01, 2: 0.89, 3: 0.95 },   // 鎮脈釘的王
+    swordsoul: { 1: 1.04, 2: 0.96, 3: 0.8 },   // 鎮脈釘的王
+    tianshu: { 3: 0.68 },
+    wargeneral: { 3: 0.55 },
+    wuxiang: { 3: 0.59 },
+    xiadragon: { 1: 0.99, 2: 1.11, 3: 0.92 },
+    yandemon: { 2: 0.8 },
+    zombieking: { 1: 1.41, 2: 1.27, 3: 0.9 },
+  },
+
+
+
+
+  // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
+  mul(id, c, key) {
+    const e = (BOSS117.K[id] || {})[c];
+    if (Number.isFinite(e)) return e;
+    if (e && Number.isFinite(e[key])) return e[key];
+    return 1;
+  },
+  cyc() { return typeof LV97 !== 'undefined' && LV97.cyc ? LV97.cyc() : Math.min(3, (typeof G !== 'undefined' && G && G.cycle) || 1); },
+};
+
+// ---------- 異種、劇情精英戰 ----------
+//  ・STORY：劇情精英戰（v112 會拉到這一層一般妖物的最高等級）最高只拉到這個等級（{ 妖物: { 輪: 等級 } }），
+//    救玄塵的百屍陣在一周目回到差不多該救的時候打得贏
+//  ・K：帶鑰匙的異種在某一輪的生命、攻擊倍率（{ 妖物: { 輪: 倍率 } }），不讓鑰匙卡住進度
+const ELITE117 = {
+  STORY: { horde: { 1: 28 } },   // 百屍陣：一周目最高 Lv28（v112 會拉到 43）
+  K: { scorpion: { 1: 0.75 }, xiacarp: { 1: 0.92 }, icegolem: { 3: 0.8 } },
+  cap(id, c) { const v = (ELITE117.STORY[id] || {})[c]; return Number.isFinite(v) ? v : null; },
+  mul(id, c) { const v = (ELITE117.K[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
+};
+(function () {
+  if (typeof Elite100 === 'undefined' || !Elite100.setup) return;
+  const st0 = Layers.below('Elite100.setup', 'v117tune', Elite100);
+  Layers.add('Elite100.setup', 'v117tune', function (b, r) {
+    try {
+      if (b && r && !r.arena && !b._e100 && Elite100.story(b) && !Elite100.wild(b)) {
+        const cap = ELITE117.cap(b.id, BOSS117.cyc());
+        if (cap != null) {
+          b._e100 = true;
+          const f = Explore.floorDef ? Explore.floorDef() : null;
+          const L = Math.min(Elite100.floorMax(f), cap);
+          if (L > (b.L || 0)) Elite100.relv(b, L);
+          return;
+        }
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune story', e); }
+    return st0.apply(this, arguments);
+  }, Elite100);
+})();
+
+(function () {
+  if (typeof Explore === 'undefined' || !Explore.passiveAuras) return;
+  const pa0 = Layers.below('Explore.passiveAuras', 'v117tune', Explore);
+  Layers.add('Explore.passiveAuras', 'v117tune', function (b) {
+    try {
+      const r = Explore.run;
+      if (b && b.boss && !b._k117 && r && !r.arena && !(b.d && b.d.arena)) {
+        b._k117 = true;
+        const c = BOSS117.cyc();
+        const kh = BOSS117.mul(b.id, c, 'hp'), ka = BOSS117.mul(b.id, c, 'atk'), kd = BOSS117.mul(b.id, c, 'def');
+        if (kh !== 1) { b.hp = Math.round(b.hp * kh); b.hpMax = Math.round(b.hpMax * kh); }
+        if (ka !== 1 && Number.isFinite(b.atk)) b.atk *= ka;
+        if (kd !== 1 && Number.isFinite(b.def)) b.def *= kd;
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune', e); }
+    const out = pa0.apply(this, arguments);
+    // 帶鑰匙的異種：裡面幾層（v86 標上異種、v100 換等級）做完以後再乘
+    try {
+      const r = Explore.run;
+      if (b && b.el86 && !b.boss && !b._e117 && r && !r.arena) {
+        b._e117 = true;
+        const k = ELITE117.mul(b.id, BOSS117.cyc());
+        if (k !== 1) { b.hpMax = Math.max(1, Math.round(b.hpMax * k)); b.hp = Math.max(1, Math.round(b.hp * k)); b.atk *= k; }
+      }
+    } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune elite', e); }
+    return out;
+  }, Explore);
+})();

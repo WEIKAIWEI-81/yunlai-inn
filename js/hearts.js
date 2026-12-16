@@ -1,3 +1,4 @@
+// 用途：劍無歸「茶約」、瑤光「星願」任務
 // ============================================================
 //  v9：傳說夥伴的「極難」戀愛任務（劍無歸「茶約」、瑤光「星願」）
 //       ＋ 傳說夥伴要等客棧有空房才會入住
@@ -108,8 +109,8 @@ Hearts.gate = function (id) {
   return HEART_WAIT[id]();
 };
 (function () {
-  const baseHeart = Story.heartEvent;
-  Story.heartEvent = function (id) {
+  const baseHeart = Layers.below('Story.heartEvent', 'hearts', Story);
+  Layers.add('Story.heartEvent', 'hearts', function (id) {
     if (id !== 'yan') return baseHeart.call(Story, id);
     // 劍無歸：任務完成且沒有戀人 → 告白；否則照舊拜師
     const c = G.companions.yan, R = ROMANCE.yan, A = HEART_ASK.yan;
@@ -121,7 +122,7 @@ Hearts.gate = function (id) {
       C('「師父。」（成為師徒）', () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); return [...A.no]; }),
     ]];
     return { lines, note: '心意事件' };
-  };
+  }, Story);
 })();
 EPI_TIERS.yan.love = '劍無歸沒有再回孤峰劍冢。每年初雪，雲來客棧的後院都會擺出兩隻茶杯。江湖上的人都說，白髮劍仙泡的茶，只給一個人喝。';
 
@@ -225,22 +226,22 @@ for (const id of Object.keys(LEGENDS)) {
   };
 }
 (function () {
-  const base = Legends.talk;
-  Legends.talk = function (id) {
+  const base = Layers.below('Legends.talk', 'hearts', Legends);
+  Layers.add('Legends.talk', 'hearts', function (id) {
     const out = base.call(Legends, id);
     if (G.companions[id]) for (const r of G.rooms) {
       if (r.occ === 'L:' + id) { r.occ = null; r.dirty = true; }
       if (r.hold === 'L:' + id) delete r.hold;
     }
     return out;
-  };
+  }, Legends);
   // 房客退房：訂下這間房的傳說來客馬上住進去
-  const rm = State.removeLodger;
-  State.removeLodger = function (l, dirty) {
+  const rm = Layers.below('State.removeLodger', 'hearts', State);
+  Layers.add('State.removeLodger', 'hearts', function (l, dirty) {
     rm.call(State, l, dirty);
     const r = G.rooms[l.room];
     if (r && r.hold && !r.occ) { r.occ = r.hold; delete r.hold; r.dirty = false; }
-  };
+  }, State);
 })();
 for (const k of ['l_xiefu', 'l_yan', 'l_yaoguang', 'l_lubu']) {
   const q = QUEST[k]; if (q && q.steps[3]) q.steps[3].hint = '打倒頭目的隔天早上；客棧要有空房才會住進來（客房滿了，就等到有空房的那天）';

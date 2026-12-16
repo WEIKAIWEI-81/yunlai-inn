@@ -1,3 +1,4 @@
+// 用途：兵器、武學能力換算、頭目首殺掉兵器
 // ============================================================
 //  v21：戰鬥能力與兵器
 //  ・能力分兩組：經營（廚藝・口才・身法・體魄・才藝）白天顧店用；戰鬥（武力・靈力・防禦・矯健）夜探用
@@ -225,15 +226,15 @@ const Armory = {
 
 // ---------- 成長：升級時戰鬥能力也長 ----------
 (function () {
-  const ge0 = State.gainExp;
-  State.gainExp = function (id) {
+  const ge0 = Layers.below('State.gainExp', 'martial', State);
+  Layers.add('State.gainExp', 'martial', function (id) {
     const c = G.companions[id];
     const p0 = c ? Math.floor(State.pw(id)) : 0;
     if (c) State.cb(id);   // 先用升級前的能力換算，免得升級時體魄、身法多加的那一點算兩次
     const out = ge0.apply(this, arguments);
     if (c) { const d = Math.floor(State.pw(id)) - p0; if (d > 0) for (const k in CB) Martial.add(id, k, Martial.cap(id, k) * CB_GROW * d); }
     return out;
-  };
+  }, State);
   // 周目繼承：戰鬥能力、珍品以上的兵器
   if (typeof Cycle !== 'undefined') {
     Cycle.onRecord(function (r) {
@@ -245,24 +246,24 @@ const Armory = {
     Cycle.onApply(function (g, rec) {
       if (g) g.gear = ((rec && rec.carry && rec.carry.gear) || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
     }, 'martial.js');
-    const gr0 = Cycle.grow;
-    Cycle.grow = function (g, id) {
+    const gr0 = Layers.below('Cycle.grow', 'martial', Cycle);
+    Layers.add('Cycle.grow', 'martial', function (g, id) {
       gr0.apply(this, arguments);
       const k = g.ngCarry && g.ngCarry.comps && g.ngCarry.comps[id], c = g.companions[id];
       if (!k || !c || !k.cb) return;
       const G0 = typeof G !== 'undefined' ? G : null; G = g;
       try { const b = State.cb(id), kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb); for (const a in CB) b[a] = Math.max(b[a], Math.min(Martial.cap(id, a), kc[a] || 0)); } finally { G = G0 || g; }
-    };
+    }, Cycle);
   }
   // 繼承說明與「下一輪會帶走」
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it) it.desc = it.desc.replace('職業道具、藥品、古玩', '職業道具、兵器、藥品、古玩'); const po = INHERIT.find(o => o.id === 'po'); if (po) po.desc += '；戰鬥能力（武力・靈力・防禦・矯健・迅捷・洞察）也照上一輪的'; }
   if (typeof Tier !== 'undefined') {
-    const kh0 = Tier.keptHTML;
-    Tier.keptHTML = function () {
+    const kh0 = Layers.below('Tier.keptHTML', 'martial', Tier);
+    Layers.add('Tier.keptHTML', 'martial', function () {
       const h = kh0.call(this);
       const n = (G && G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER).length;
       return n ? h.replace('會帶到下一輪：', `會帶到下一輪：兵器 ${n} 件・`) : h;
-    };
+    }, Tier);
   }
 })();
 
@@ -271,8 +272,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
   // 技能欄上方：戰鬥能力與兵器（夥計卡、夜裡的夥伴卡都會出現）
   if (typeof Skills !== 'undefined' && Skills.html) {
-    const sh0 = Skills.html;
-    Skills.html = function (id, compact) { return Martial.html(id, compact) + sh0.apply(this, arguments); };
+    const sh0 = Layers.below('Skills.html', 'martial', Skills);
+    Layers.add('Skills.html', 'martial', function (id, compact) { return Martial.html(id, compact) + sh0.apply(this, arguments); }, Skills);
   }
   UI.onAct(['wpnOpen', 'wpnSet', 'wpnOff', 'buyWeapon'], function (a, ds, el, next) {
     if (a === 'wpnOpen') { Armory.modal(ds.id); return; }
@@ -292,15 +293,15 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   }, 'martial.js');
   // 市集：鐵匠鋪
   if (UI.tabMarket) {
-    const tm0 = UI.tabMarket;
-    UI.tabMarket = function () {
+    const tm0 = Layers.below('UI.tabMarket', 'martial', UI);
+    Layers.add('UI.tabMarket', 'martial', function () {
       const h = tm0.apply(this, arguments);
       const rows = Armory.shopList().map(w => {
         const d = WEAPONS[w];
         return `<div class="shop-item">${Armory.icon(d)}<div><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
       return h + `<h3 title="每人可裝一件，加戰鬥能力${G.companions.tie ? '' : '。姜鐵兒在的話會多幾件良品'}">鐵匠鋪・兵器</h3><div class="shop-list">${rows}</div>`;
-    };
+    }, UI);
   }
 });
 

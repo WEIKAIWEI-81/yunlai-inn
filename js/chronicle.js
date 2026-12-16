@@ -1,3 +1,4 @@
+// 用途：客棧評價結局與經營手札
 // ============================================================
 //  v11：客棧評價（五種結局）＋經營手札
 //  （載入順序：… → veil → chronicle → ui）
@@ -144,13 +145,13 @@ const Journal = {
 (function () {
   const wrap = (obj, name, after) => {
     if (!obj || typeof obj[name] !== 'function') return;
-    const base = obj[name];
-    obj[name] = function (...args) {
+    const mk = (base) => function (...args) {
       const pre = Journal.ok() ? { money: G.money, run: typeof Explore !== 'undefined' ? Explore.run : null } : null;
       const res = base.apply(this, args);
       if (pre) { try { after.call(this, res, args, pre); } catch (e) { /* 手札出錯不影響遊戲 */ } }
       return res;
     };
+    Layers.wrapAny(obj, name, 'chronicle/after', mk);
   };
   const nm = (id) => (INGREDIENTS[id] ? INGREDIENTS[id].name : id);
   wrap(State, 'buy', (ok, [id, n], pre) => { if (ok) Journal.bump('buy', '🛒', nm(id), n, pre.money - G.money); });
@@ -194,8 +195,8 @@ const Journal = {
   // ---------- 夜間探索 ----------
   const E = Explore;
   // 出發前就開好記錄（進第一層會立刻寫進來）
-  const b0 = E.begin;
-  E.begin = function (areaId) {
+  const b0 = Layers.below('Explore.begin', 'chronicle', E);
+  Layers.add('Explore.begin', 'chronicle', function (areaId) {
     let rec = null;
     try { if (Journal.ok() && DUNGEONS[areaId]) { Journal.exStart(`夜探「${DUNGEONS[areaId].name}」`); rec = Journal.ex; } } catch (e) { rec = null; }
     const ok = b0.apply(this, arguments);
@@ -204,7 +205,7 @@ const Journal = {
       else if (rec && E.run) rec.t += E.run.mates.length ? `・同行：${E.run.mates.map(id => State.name(id)).join('、')}` : '・獨自一人';
     } catch (e) { }
     return ok;
-  };
+  }, E);
   wrap(E, 'enter', (_, [fi]) => { const r = E.run; if (r && r.area.floors[fi]) Journal.exLine(r.area.town ? `來到${r.area.floors[fi].name}` : `—— 第 ${fi + 1} 層・${r.area.floors[fi].name}`); });
   wrap(E, 'decide', (_, [kind]) => { if (kind === 'flee') Journal.exLine('🏃 選擇避開戰鬥（放棄這次的收穫）'); });
 
@@ -228,14 +229,13 @@ const Journal = {
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   const wrapUI = (obj, name, before, after) => {
     if (!obj || typeof obj[name] !== 'function') return;
-    const base = obj[name];
-    obj[name] = function (...args) {
+    Layers.wrapAny(obj, name, 'chronicle/ui', (base) => function (...args) {
       let pre = null;
       try { pre = Journal.ok() ? Object.assign({ ap: G.nightAP, money: G.money, inn: G.innLevel, tools: G.tools.length }, before ? before(...args) : {}) : null; } catch (e) { pre = null; }
       const res = base.apply(this, args);
       if (pre) { try { after(pre, args, res); } catch (e) { } }
       return res;
-    };
+    });
   };
   // 劇情對話裡的抉擇
   UI.onAct('dlgChoice', function (a, ds, el, next) {
@@ -258,22 +258,22 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   }, 'chronicle.js');
   // 營業中的突發事件
   if (UI.showBusinessEvent) {
-    const base = UI.showBusinessEvent;
-    UI.showBusinessEvent = function (ev, done) {
+    const base = Layers.below('UI.showBusinessEvent', 'chronicle', UI);
+    Layers.add('UI.showBusinessEvent', 'chronicle', function (ev, done) {
       try { ev = Object.assign({}, ev, { choices: ev.choices.map(c => Object.assign({}, c, { fn: (...a) => { const r = c.fn(...a); Journal.add('⚡', `營業突發「${ev.title}」→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 36)}`); return r; } })) }); } catch (e) { }
       return base.call(this, ev, done);
-    };
+    }, UI);
   }
   // 探索事件的抉擇
   if (Explore.showEvent) {
-    const base = Explore.showEvent;
-    Explore.showEvent = function (ev, done) {
+    const base = Layers.below('Explore.showEvent', 'chronicle', Explore);
+    Layers.add('Explore.showEvent', 'chronicle', function (ev, done) {
       try {
         Journal.exLine(`✦ ${ev.title}`);
         ev.choices = ev.choices.map(c => Object.assign({}, c, { fn: (...a) => { const r = c.fn(...a); Journal.exLine(`→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 44)}`); return r; } }));
       } catch (e) { }
       return base.call(this, ev, done);
-    };
+    }, Explore);
   }
   const nameOf = (id) => (id === 'player' ? G.playerName : COMPANIONS[id] ? COMPANIONS[id].name : id);
   wrapUI(UI, 'nightChat', null, (pre, [id]) => { if (G.nightAP < pre.ap) Journal.add('💬', `夜裡和${nameOf(id)}聊天`); });
@@ -289,8 +289,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   function nm2(id) { return INGREDIENTS[id] ? INGREDIENTS[id].name : id; }
   // 營業／公休
   if (typeof Game !== 'undefined') {
-    const eb = Game.endBusiness;
-    Game.endBusiness = function (s) {
+    const eb = Layers.below('Game.endBusiness', 'chronicle', Game);
+    Layers.add('Game.endBusiness', 'chronicle', function (s) {
       try {
         if (Journal.ok() && s) {
           const total = s.revenue + s.tips + s.lodging + s.lodgeTips;
@@ -300,8 +300,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         }
       } catch (e) { }
       return eb.apply(this, arguments);
-    };
-    const rd = Game.restDay;
-    Game.restDay = function () { Journal.add('😴', '公休一天，大家好好休息'); return rd.apply(this, arguments); };
+    }, Game);
+    const rd = Layers.below('Game.restDay', 'chronicle', Game);
+    Layers.add('Game.restDay', 'chronicle', function () { Journal.add('😴', '公休一天，大家好好休息'); return rd.apply(this, arguments); }, Game);
   }
 });

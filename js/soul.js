@@ -1,3 +1,4 @@
+// 用途：魄：技能升級的材料
 // v20：「魄」——妖物倒下後留下的一縷魂魄精華。收集起來可以把技能從 Lv1 練到 Lv5，等級越高越強。
 //   ・取得：夜探打倒妖物（小兵、精英、頭目），比武、城鎮不掉；二周目以後、三周目新祕境掉得更多
 //   ・用途：夥計卡、夜裡的夥伴卡、少掌櫃技能表上的「⬆」按鈕
@@ -146,8 +147,8 @@ const Soul = {
 // ---------- 掛上技能系統 ----------
 (function () {
   if (typeof Skills === 'undefined') return;
-  const baseList = Skills.list;
-  Skills.list = function (id) { return baseList.call(this, id).map(s => Soul.view(id, s)); };
+  const baseList = Layers.below('Skills.list', 'soul', Skills);
+  Layers.add('Skills.list', 'soul', function (id) { return baseList.call(this, id).map(s => Soul.view(id, s)); }, Skills);
   // 技能條目：加上等級與升級按鈕
   Skills.html = function (id, compact) {
     const sc = Skills.school(id);

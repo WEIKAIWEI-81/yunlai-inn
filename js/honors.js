@@ -1,3 +1,4 @@
+// 用途：特殊結局併入成就、遮名、少提示
 // ============================================================
 //  v23：成就、遮名、少一點提示
 //  ・特殊結局併進成就（年底那一幕照常播，但畫廊只留主結局、客棧評價、好感度結局）
@@ -78,23 +79,23 @@ const MAIN_VEIL = {
 if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(MAIN_VEIL);
 (function () {
   Veil.on = (q) => q.kind === 'side' || q.kind === 'main';
-  const t0 = Veil.text;
-  Veil.text = function (q, s) {
+  const t0 = Layers.below('Veil.text', 'honors', Veil);
+  Layers.add('Veil.text', 'honors', function (q, s) {
     if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t(v || '也許該四處打聽看看……'); }
     return Mask.t(t0.call(Veil, q, s));
-  };
+  }, Veil);
 })();
 
 // ---------- 菜譜來源：還沒學會的菜只說是哪一類 ----------
 (function () {
-  const t0 = Cookbook.text;
-  Cookbook.text = function (rid) {
+  const t0 = Layers.below('Cookbook.text', 'honors', Cookbook);
+  Layers.add('Cookbook.text', 'honors', function (rid) {
     if (typeof G !== 'undefined' && G && G.recipes && !G.recipes[rid]) {
       const k = Cookbook.k(rid);
       return (SRC_KIND[k] && SRC_KIND[k].name) || '？？？';
     }
     return Mask.t(t0.call(Cookbook, rid));
-  };
+  }, Cookbook);
 })();
 
 // ---------- 特殊結局 → 成就 ----------
@@ -213,15 +214,15 @@ const ACHV_CATS = [
   const gal = () => ENDINGS.filter(e => e.cat !== 'special');
   Endings.count = function () { const g = Endings.load().got; return gal().filter(e => g[e.id]).length; };
   Endings.total = function () { return gal().length; };
-  const l0 = Endings.label;
-  Endings.label = function (e) { return e.cat === 'special' ? `成就・${e.name}` : l0.call(this, e); };
-  const c0 = Endings.card;
-  Endings.card = function (e, g) {
+  const l0 = Layers.below('Endings.label', 'honors', Endings);
+  Layers.add('Endings.label', 'honors', function (e) { return e.cat === 'special' ? `成就・${e.name}` : l0.call(this, e); }, Endings);
+  const c0 = Layers.below('Endings.card', 'honors', Endings);
+  Layers.add('Endings.card', 'honors', function (e, g) {
     if (g[e.id]) return Mask.t(c0.call(this, e, g));
     const known = !e.cid || Mask.known(e.cid);
     const pt = e.cid && known && LOOKS[e.cid] ? `<img class="pt small" src="${portraitURL(LOOKS[e.cid], 3)}" alt="">` : `<span class="eg-icon">${e.cid ? '？' : e.icon}</span>`;
     return `<div class="eg-card off">${pt}<div><b>${e.cid && known ? `${COMPANIONS[e.cid].name}・？？？` : '？？？'}</b><small>尚未解鎖</small></div></div>`;
-  };
+  }, Endings);
   Endings.html = function () {
     const g = Endings.load().got;
     return `<h2>🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></h2>
@@ -246,18 +247,18 @@ const ACHV_CATS = [
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
   // 白天各分頁、提示訊息、夜探的地點清單：沒加入過的隊友一律「？？？」
-  const rb0 = UI.renderTabBody;
-  UI.renderTabBody = function () {
+  const rb0 = Layers.below('UI.renderTabBody', 'honors', UI);
+  Layers.add('UI.renderTabBody', 'honors', function () {
     const out = rb0.apply(this, arguments);
     const el = typeof document !== 'undefined' && document.getElementById('tab-body');
     if (el) { const h = el.innerHTML, m = Mask.t(h); if (m !== h) { const st = el.scrollTop; el.innerHTML = m; el.scrollTop = st; } }
     return out;
-  };
-  const to0 = UI.toast;
-  UI.toast = function (msg) { return to0.apply(this, [Mask.t(msg), ...[].slice.call(arguments, 1)]); };
-  const md0 = UI.modal;
-  UI.modal = function (html) { const a = [].slice.call(arguments); if (typeof html === 'string' && /^<h2>(今晚去哪裡|帶誰去)/.test(html)) a[0] = Mask.t(html); return md0.apply(this, a); };
-  const up0 = UI.unlockPopup;
-  UI.unlockPopup = function (list, cb) { return up0.call(this, list.map(u => ({ ...u, text: Mask.t(u.text) })), cb); };
-  if (typeof Collect !== 'undefined' && Collect.html) { const ch0 = Collect.html; Collect.html = function () { return Mask.t(ch0.apply(this, arguments)); }; }
+  }, UI);
+  const to0 = Layers.below('UI.toast', 'honors', UI);
+  Layers.add('UI.toast', 'honors', function (msg) { return to0.apply(this, [Mask.t(msg), ...[].slice.call(arguments, 1)]); }, UI);
+  const md0 = Layers.below('UI.modal', 'honors', UI);
+  Layers.add('UI.modal', 'honors', function (html) { const a = [].slice.call(arguments); if (typeof html === 'string' && /^<h2>(今晚去哪裡|帶誰去)/.test(html)) a[0] = Mask.t(html); return md0.apply(this, a); }, UI);
+  const up0 = Layers.below('UI.unlockPopup', 'honors', UI);
+  Layers.add('UI.unlockPopup', 'honors', function (list, cb) { return up0.call(this, list.map(u => ({ ...u, text: Mask.t(u.text) })), cb); }, UI);
+  if (typeof Collect !== 'undefined' && Collect.html) { const ch0 = Layers.below('Collect.html', 'honors', Collect); Layers.add('Collect.html', 'honors', function () { return Mask.t(ch0.apply(this, arguments)); }, Collect); }
 });

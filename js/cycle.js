@@ -1,3 +1,4 @@
+// 用途：周目紀錄、繼承、收集冊；周目登記表 Cycle.onRecord／onApply
 // ============================================================
 //  雲來客棧 — v14／v15 二周目：繼承、二周目限定內容、收集冊、後悔寶物
 //  （載入順序：… → cookbook → cycle → errands → abyss → ui → main）
@@ -229,23 +230,23 @@ const Cycle = {
   // ---------- 一周目封鎖二周目傳聞 ----------
   hook() {
     if (typeof Secrets === 'undefined') return;
-    const hear0 = Secrets.hear;
-    Secrets.hear = function (rid) { if (!Cycle.ng() && NG_RUMORS.includes(rid)) return null; return hear0.call(this, rid); };
-    const give0 = Secrets.giveRumor;
-    Secrets.giveRumor = function (src) {
+    const hear0 = Layers.below('Secrets.hear', 'cycle', Secrets);
+    Layers.add('Secrets.hear', 'cycle', function (rid) { if (!Cycle.ng() && NG_RUMORS.includes(rid)) return null; return hear0.call(this, rid); }, Secrets);
+    const give0 = Layers.below('Secrets.giveRumor', 'cycle', Secrets);
+    Layers.add('Secrets.giveRumor', 'cycle', function (src) {
       if (Cycle.ng()) return give0.call(this, src);
       G.mapRumors = G.mapRumors || {};
       const tmp = NG_RUMORS.filter(k => !G.mapRumors[k]);
       tmp.forEach(k => { G.mapRumors[k] = -1; });
       try { return give0.call(this, src); } finally { tmp.forEach(k => { delete G.mapRumors[k]; }); }
-    };
-    const lock0 = Secrets.lockedHTML;
-    Secrets.lockedHTML = function (kind, id, floors) {
+    }, Secrets);
+    const lock0 = Layers.below('Secrets.lockedHTML', 'cycle', Secrets);
+    Layers.add('Secrets.lockedHTML', 'cycle', function (kind, id, floors) {
       const h = lock0.call(this, kind, id, floors);
       const d = Secrets.def(kind, id);
       if (!Cycle.ng() && d && (NG_RUMORS.includes(d.rumor) || d.ng)) return h.replace('從沒聽說過的地方。也許哪天，會有人提起它……', '這一輪，還沒有人提起這個地方。（二周目開放）');
       return h;
-    };
+    }, Secrets);
     // 上一輪打倒過頭目的傳說祕境：免名聲門檻；白天外出一定帶回地圖
     for (const a in AREA_BOSS) {
       const d = SECRETS.area[a]; if (!d) continue;
@@ -256,26 +257,26 @@ const Cycle = {
         Object.defineProperty(c, 'text', { configurable: true, get: () => Cycle.beat(AREA_BOSS[a]) ? `${t0}（上一輪打倒過頭目：免）` : t0 });
       }
     }
-    const exp0 = Secrets.onExpedition;
-    Secrets.onExpedition = function (who, loc, power) { return exp0.call(this, who, loc, MAP_AREA[loc.id] && Cycle.beat(AREA_BOSS[MAP_AREA[loc.id]]) ? Infinity : power); };
+    const exp0 = Layers.below('Secrets.onExpedition', 'cycle', Secrets);
+    Layers.add('Secrets.onExpedition', 'cycle', function (who, loc, power) { return exp0.call(this, who, loc, MAP_AREA[loc.id] && Cycle.beat(AREA_BOSS[MAP_AREA[loc.id]]) ? Infinity : power); }, Secrets);
     // 夥伴（重新）加入：套上上一輪的等級、能力；上一輪的夥伴好感 +15
-    const add0 = State.addCompanion;
-    State.addCompanion = function (g, id) {
+    const add0 = Layers.below('State.addCompanion', 'cycle', State);
+    Layers.add('State.addCompanion', 'cycle', function (g, id) {
       const had = !!g.companions[id];
       add0.call(this, g, id);
       if (had || !g.ngCarry || !g.companions[id]) return;
       Cycle.grow(g, id);
       if (id !== 'player' && (g.ngCarry.met || []).includes(id)) Aff.add(g.companions[id], 15);
-    };
+    }, State);
     if (typeof Legends !== 'undefined') {
-      const talk0 = Legends.talk;
-      Legends.talk = function (id) { const had = !!G.companions[id]; const r = talk0.call(this, id); if (!had && G.companions[id] && Cycle.met(id)) Aff.add(G.companions[id], 15); return r; };
+      const talk0 = Layers.below('Legends.talk', 'cycle', Legends);
+      Layers.add('Legends.talk', 'cycle', function (id) { const had = !!G.companions[id]; const r = talk0.call(this, id); if (!had && G.companions[id] && Cycle.met(id)) Aff.add(G.companions[id], 15); return r; }, Legends);
     }
     // 技能：上一輪學會的，這一輪一加入就會
-    const ok0 = Skills.ok;
-    Skills.ok = function (id, s) { const C = Cycle.carry(); if (C && id !== 'player' && C.comps && C.comps[id] && (C.comps[id].sk || []).includes(s.name) && G.companions[id]) return true; return ok0.call(this, id, s); };
-    const pc0 = Skills.pCan;
-    Skills.pCan = function (k) { const C = Cycle.carry(); if (C && (C.psk || []).includes(k) && PLAYER_SKILLS[k]) return true; return pc0.call(this, k); };
+    const ok0 = Layers.below('Skills.ok', 'cycle', Skills);
+    Layers.add('Skills.ok', 'cycle', function (id, s) { const C = Cycle.carry(); if (C && id !== 'player' && C.comps && C.comps[id] && (C.comps[id].sk || []).includes(s.name) && G.companions[id]) return true; return ok0.call(this, id, s); }, Skills);
+    const pc0 = Layers.below('Skills.pCan', 'cycle', Skills);
+    Layers.add('Skills.pCan', 'cycle', function (k) { const C = Cycle.carry(); if (C && (C.psk || []).includes(k) && PLAYER_SKILLS[k]) return true; return pc0.call(this, k); }, Skills);
     // 二周目限定：謝夫、呂布的支線；傳說夥伴的心意任務（戀愛）
     for (const q of QUESTS) {
       if (q.id === 'l_xiefu' || q.id === 'l_lubu') q.ng = true;
@@ -287,17 +288,17 @@ const Cycle = {
     }
     // 首次取得的周目：劍無歸與瑤光只能成為師徒／知己，下周目重逢起才能成為戀人
     if (typeof Hearts !== 'undefined') {
-      const gate0 = Hearts.gate;
-      Hearts.gate = function (id) { if (C1_LEGENDS.includes(id) && !Cycle.met(id)) return null; return gate0.call(this, id); };
+      const gate0 = Layers.below('Hearts.gate', 'cycle', Hearts);
+      Layers.add('Hearts.gate', 'cycle', function (id) { if (C1_LEGENDS.includes(id) && !Cycle.met(id)) return null; return gate0.call(this, id); }, Hearts);
     }
-    const he0 = Story.heartEvent;
-    Story.heartEvent = function (id) {
+    const he0 = Layers.below('Story.heartEvent', 'cycle', Story);
+    Layers.add('Story.heartEvent', 'cycle', function (id) {
       if (!C1_LEGENDS.includes(id) || Cycle.met(id)) return he0.call(Story, id);
       const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（這一輪才剛認識，還沒有機會和${nm}成為戀人。等下周目再見面，完成「${id === 'yan' ? '茶約' : '星願'}」以後，就能聽見${nm}藏在心底的話。）`];
       if (id === 'yan') return { lines: [...R.family.map(l => [...l]), tail], after: () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); }, note: `${R.famTag || '師徒'}【${nm}】` };
       return { lines: [['yaoguang', '{P}，天上的姊姊們說，這一世，墜下來的星星還不能說「喜歡」。'], ['yaoguang', '所以……我們當最好的朋友，好不好？等下一次，我一定會先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
         after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${nm}】` };
-    };
+    }, Story);
   },
 };
 
@@ -502,19 +503,19 @@ const Regret = {
 
 // 存檔時順手留回溯點（遊戲只在每天早上存檔一次）
 (function () {
-  const save0 = State.save;
-  State.save = function () { const ok = save0.call(this); try { Regret.snap(); } catch (e) { } return ok; };
-  const ng0 = State.newGame;
-  State.newGame = function (name) { const g = ng0.call(this, name); g.runId = Regret.newId(); g.cycle = 1; g.relics = {}; return g; };   // v15：開局不送後悔藥
-  const load0 = State.load;
-  State.load = function () { const g = load0.call(this); if (g) { if (!g.runId) g.runId = Regret.newId(); g.cycle = g.cycle || 1; g.relics = g.relics || {}; } return g; };
+  const save0 = Layers.below('State.save', 'cycle', State);
+  Layers.add('State.save', 'cycle', function () { const ok = save0.call(this); try { Regret.snap(); } catch (e) { } return ok; }, State);
+  const ng0 = Layers.below('State.newGame', 'cycle', State);
+  Layers.add('State.newGame', 'cycle', function (name) { const g = ng0.call(this, name); g.runId = Regret.newId(); g.cycle = 1; g.relics = {}; return g; }, State);   // v15：開局不送後悔藥
+  const load0 = Layers.below('State.load', 'cycle', State);
+  Layers.add('State.load', 'cycle', function () { const g = load0.call(this); if (g) { if (!g.runId) g.runId = Regret.newId(); g.cycle = g.cycle || 1; g.relics = g.relics || {}; } return g; }, State);
 })();
 Cycle.hook();
 
 // 二周目：三月起，書肆每月多擺一卷「古食譜殘卷」（還沒學會的夜間探索菜，先給最高星），全收集才排得出計畫
 (function () {
-  const base = State.rollMarket;
-  State.rollMarket = function () {
+  const base = Layers.below('State.rollMarket', 'cycle', State);
+  Layers.add('State.rollMarket', 'cycle', function () {
     base.apply(State, arguments);
     const m = G.market, mon = State.month();
     if (!m) return;
@@ -532,7 +533,7 @@ Cycle.hook();
     if (!rid || G.recipes[rid]) return;
     m.shopScrolls = m.shopScrolls || [];
     if (!m.shopScrolls.some(s => s.rid === rid)) m.shopScrolls.push({ rid, price: 800 + RECIPE[rid].tier * 400, old: true });
-  };
+  }, State);
 })();
 Regret.buy = function () {
   const it = G.market && G.market.relic;

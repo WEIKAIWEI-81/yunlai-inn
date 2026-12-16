@@ -1,3 +1,4 @@
+// 用途：二周目祕境、海若與莫回
 // ============================================================
 //  雲來客棧 — v15 二周目新內容：兩座新祕境、兩位新夥伴、十二道新菜
 //  （載入順序：… → cycle → errands → abyss → ui → main）
@@ -60,14 +61,14 @@ const NG_ING_SRC = {
   jinghua: '鏡淵・碎鏡長廊、千悔之間；碎鏡妖', shuiyue: '鏡淵・碎鏡長廊、倒影城；悔念', huiguang: '鏡淵・倒影城、千悔之間；回聲傀儡',
 };
 (function () {
-  const t0 = Cookbook.text;
-  Cookbook.text = function (rid) {
+  const t0 = Layers.below('Cookbook.text', 'abyss', Cookbook);
+  Layers.add('Cookbook.text', 'abyss', function (rid) {
     const ng = Object.keys((RECIPE[rid] || {}).ing || {}).filter(k => NG_ING_SRC[k]);
     const tail = ng.length ? `｜奇材：${ng.map(k => `${INGREDIENTS[k].name}（${NG_ING_SRC[k]}）`).join('、')}` : '';   // v16：新菜的奇材只在新祕境找得到
     if (Cookbook.k(rid) === 'abyss') return '研發：要用二周目新祕境（歸墟海眼、鏡淵）的奇材' + tail;
     const t = t0.call(Cookbook, rid);
     return (NG_RECIPES.some(r => r.id === rid) && !/二周目/.test(t) ? `${t}（二周目）` : t) + tail;
-  };
+  }, Cookbook);
 })();
 
 // ---------------- 傳聞與解鎖 ----------------
@@ -78,8 +79,8 @@ SECRETS.area.guixu = { rumor: 'r_guixu', ng: true, conds: [{ text: '取得「海
 SECRETS.area.jing = { rumor: 'r_jing', ng: true, conds: [{ text: '時光碎片 3 片（支線「輪迴客」）', ok: () => typeof ER !== 'undefined' && ER.shards() >= 3 }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] };
 LOC_MAPS.isle = { rumor: 'r_guixu', flag: 'mapGuixu', name: '海眼羅盤' };
 (function () {
-  const it0 = Secrets.items;
-  Secrets.items = function () { const out = it0.call(Secrets); if (G.dungeon.flags.mapGuixu) out.push('海眼羅盤'); if (G.dungeon.flags.guixuLamp) out.push('長明燈芯'); if (G.dungeon.flags.mirrorHalf) out.push('半面古鏡'); return out; };
+  const it0 = Layers.below('Secrets.items', 'abyss', Secrets);
+  Layers.add('Secrets.items', 'abyss', function () { const out = it0.call(Secrets); if (G.dungeon.flags.mapGuixu) out.push('海眼羅盤'); if (G.dungeon.flags.guixuLamp) out.push('長明燈芯'); if (G.dungeon.flags.mirrorHalf) out.push('半面古鏡'); return out; }, Secrets);
 })();
 
 // ---------------- 新祕境的妖物 ----------------
@@ -430,8 +431,8 @@ for (const id of NG_MATES) {
 }
 // 莫回加入：支線「輪迴客」完成
 (function () {
-  const t0 = Legends.talk;
-  Legends.talk = function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'mohui' && !had && G.companions.mohui) G.dungeon.flags.lhDone = G.day; return out; };
+  const t0 = Layers.below('Legends.talk', 'abyss', Legends);
+  Layers.add('Legends.talk', 'abyss', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'mohui' && !had && G.companions.mohui) G.dungeon.flags.lhDone = G.day; return out; }, Legends);
 })();
 
 // 兩位新夥伴都到齊的早上：一起想出「輪迴宴」

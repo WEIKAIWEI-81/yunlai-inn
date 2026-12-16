@@ -1,3 +1,4 @@
+// 用途：夜探資料，祕境樓層、妖物、探索技能、事件
 // ============================================================
 //  夜間探索資料：地區、樓層、怪物、技能、事件、場景背景
 // ============================================================
@@ -15,7 +16,7 @@ const EX_ROLES = {
   tie:    { skill: { name: '破甲錘', type: 'atk', mul: 1.4, broken: true, cost: 6, desc: '攻擊 ×1.4，擊碎敵人的防禦' }, passive: '礦脈直覺：石材 ×1.5', tags: ['strong', 'smith'] },
   xuan:   { skill: { name: '五雷正法', type: 'mag', mul: 2, vs: { undead: 2, spirit: 2 }, cost: 7, desc: '術法 ×2，對殭屍鬼魂再 ×2' }, passive: '鎮邪：受到妖邪的傷害 -20%', tags: ['exorcist'] },
 };
-const TAG_NAMES = { beast: '野獸', undead: '殭屍', spirit: '鬼魅', stone: '岩石', plant: '草木', fire: '火' };
+const TAG_NAMES = { beast: '野獸', undead: '殭屍', spirit: '鬼魅', stone: '岩石', plant: '草木', aquatic: '水棲' };
 
 // ---------------- 怪物貼圖（16×16，面向左） ----------------
 const ENEMY_SPR = {
@@ -103,7 +104,7 @@ const ENEMIES = {
   rat:       { name: '山鼠',     spr: 'rat',    L: 1,  tags: ['beast'], drop: ['radish', 0.2], pal: { o: '#2a1a14', a: '#8a7a6a', b: '#5a4a3a', e: '#f04040', w: '#f0f0e0' } },
   bat:       { name: '礦坑蝙蝠', spr: 'bat',    L: 6,  tags: ['beast'], pal: { o: '#1a1020', a: '#5a4a6a', b: '#3a2a48', e: '#ff5050', w: '#f0f0f0' } },
   beetle:    { name: '石甲蟲',   spr: 'bug',    L: 16,  tags: ['beast', 'stone'], def: 1.6, pal: { o: '#1a1a1a', a: '#6a6a7a', b: '#3a3a4a', c: '#a8a8b8', e: '#f0d040' } },
-  lizard:    { name: '穴居蜥',   spr: 'lizard', L: 27,  tags: ['beast'], drop: ['fish', 0.2], pal: { o: '#102010', a: '#5a8a5a', b: '#3a5a3a', e: '#f0e040', w: '#e8f0d0' } },
+  lizard:    { name: '熒光菌妖', spr: 'lizard', L: 27,  tags: ['plant'], drop: ['fish', 0.2], pal: { o: '#0a1a18', a: '#3a9a8a', b: '#1e4a48', k: '#d8cfb0', e: '#f0ff80', w: '#c8fff0', q: '#80ffd0', m: '#1a0a10', g: '#a89a78', n: '#123c36', v: '#5af0c0' } },   // v119：原本是穴居蜥（地脈蜥），畫法用植物（MON_FORM），spr 留著是為了速度不變
   cavelord:  { name: '穴蜥王',   spr: 'lizard', L: 32,  tags: ['beast'], hp: 1.2, pal: { o: '#200a0a', a: '#9a3a2a', b: '#6a2018', e: '#ffe040', w: '#f0e0c0' } },
   crystalgolem: { name: '晶石傀儡', spr: 'golem', L: 42, tags: ['stone'], def: 1.5, pal: { o: '#1a1428', a: '#6a5a8a', b: '#4a3a68', c: '#80f0ff', e: '#80f0ff' } },
   scorpion:  { name: '毒晶蠍',   spr: 'bug',    L: 47, tags: ['beast'], atk: 1.15, pal: { o: '#1a0a20', a: '#8a3aa0', b: '#5a2070', c: '#e080ff', e: '#80ff80' } },
@@ -135,7 +136,7 @@ const ENEMIES = {
     } },
   // —— 狐林 ——
   tanuki:    { name: '狸貓精',   spr: 'tanuki', L: 32,  tags: ['beast', 'spirit'], drop: ['peach', 0.3], pal: { o: '#1a1008', a: '#8a6a40', b: '#3a2a1a', e: '#f0e040', w: '#f0e8d8' } },
-  wildfox:   { name: '野狐',     spr: 'fox',    L: 37,  tags: ['beast'], pal: { o: '#2a1008', a: '#d07a3a', e: '#1a1010', w: '#f8f0e0' } },
+  wildfox:   { name: '迷魂菇',   spr: 'fox',    L: 37,  tags: ['plant'], pal: { o: '#1a0a24', a: '#9a4ad0', b: '#4a1a70', k: '#e8dcc8', e: '#ffe060', w: '#f8eaff', q: '#d8b0ff', m: '#2a0a20', g: '#b8a898', v: '#ff80e0' } },   // v119：原本是野狐（山野靈狐）
   bamboospirit: { name: '竹精',  spr: 'plant',  L: 42,  tags: ['plant', 'spirit'], drop: ['bamboo', 0.4], pal: { o: '#0a1a08', a: '#8ac050', b: '#5a9a3a', e: '#f0f060', w: '#e8f8d0' } },
   mist:      { name: '霧妖',     spr: 'ghost',  L: 47, tags: ['spirit'], pal: { o: '#4a5058', h: '#a8b0b8', w: '#f0f4f8', e: '#3a4a8a', r: '#6a7a9a', a: '#d8e0e8', b: '#b8c0c8' } },
   foxfire:   { name: '狐火',     spr: 'wisp',   L: 53, tags: ['spirit', 'fire'], pal: { o: '#08103a', a: '#5a7aff', c: '#c0d8ff', e: '#08103a', w: '#ffffff' } },
@@ -256,7 +257,7 @@ const EX_EVENTS = {
       { text: '翻開來看', fn: () => { x.exp(15); x.flag('tieHint', true); return '「第三天，暗河那頭傳來叮叮噹噹的打鐵聲，是誰在那裡？」工簿到這裡就斷了。（更深的「地底暗河」好像有人被困）'; } },
     ] }) },
   q_tie: { cond: (x) => !x.G.companions.tie, make: (x) => ({
-    title: '被困的少女', text: '暗河邊傳來叮叮噹噹的聲音。一個綁著頭巾的少女揮著大鐵錘，正被一群穴居蜥團團圍住！',
+    title: '被困的少女', text: '暗河邊傳來叮叮噹噹的聲音。一個綁著頭巾的少女揮著大鐵錘，正被一群大蜥蜴團團圍住！',
     choices: [
       { text: '衝上去救人！', fn: () => { x.fight('cavelord', { elite: true, after: 'recruit_tie' }); return '「撐住！我們來了！」'; } },
       { text: '先撤退，回去搬救兵', fn: () => '你們悄悄退了回去。身後的錘聲還沒停。' },

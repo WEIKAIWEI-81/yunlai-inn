@@ -1,3 +1,4 @@
+// 用途：性別跟主角相反的四位夥伴、{a／b} 句子換性別
 // ============================================================
 //  v9：性別與主角相反的四位夥伴（蘇嵐、白墨、沈硯、玄塵）
 //  主角是男的，這四位是女的；主角是女的，這四位是男的。
@@ -62,8 +63,8 @@ const GenderText = {
 GenderText.add(COMPANIONS, BOND_EVENTS, ROMANCE, EPI_TIERS, EPILOGUES, QUESTS, OUTING_TALK, STORY, EX_RECRUIT, LEGENDS);
 
 (function () {
-  const base = Gender.apply;
-  Gender.apply = function (g) {
+  const base = Layers.below('Gender.apply', 'flip', Gender);
+  Layers.add('Gender.apply', 'flip', function (g) {
     g = g || (typeof G !== 'undefined' ? G : null);
     base.call(Gender, g);
     const f = !!(g && g.gender === 'f');
@@ -74,5 +75,5 @@ GenderText.add(COMPANIONS, BOND_EVENTS, ROMANCE, EPI_TIERS, EPILOGUES, QUESTS, O
       COMPANIONS[id].bio = v.bio;
     }
     GenderText.apply(f);
-  };
+  }, Gender);
 })();

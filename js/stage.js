@@ -1,3 +1,4 @@
+// 用途：表演職位、表演系夥伴與表演台
 // ============================================================
 //  v21：表演型夥伴
 //  ・新的經營能力「才藝」、新的職位「表演」（客棧第四級起；四級 1 人、五級起 2 人，可以選一樓或二樓）
@@ -64,32 +65,32 @@ const Stage = {
 
 // ---------- 職位：名額與資格 ----------
 (function () {
-  const jm0 = State.jobMax;
-  State.jobMax = function (job) { if (job === 'perform') return SHOW.max(G.innLevel); return jm0.apply(this, arguments); };
-  const sj0 = State.setJob;
-  State.setJob = function (id, job) { if (job === 'perform' && !Stage.can(id)) return false; return sj0.apply(this, arguments); };
-  const ac0 = State.addCompanion;
-  if (ac0) State.addCompanion = function (g, id) { const out = ac0.apply(this, arguments); const c = g && g.companions && g.companions[id]; if (c && c.attr && c.attr.art == null) c.attr.art = Stage.artOf(id); return out; };
+  const jm0 = Layers.below('State.jobMax', 'stage', State);
+  Layers.add('State.jobMax', 'stage', function (job) { if (job === 'perform') return SHOW.max(G.innLevel); return jm0.apply(this, arguments); }, State);
+  const sj0 = Layers.below('State.setJob', 'stage', State);
+  Layers.add('State.setJob', 'stage', function (id, job) { if (job === 'perform' && !Stage.can(id)) return false; return sj0.apply(this, arguments); }, State);
+  const ac0 = Layers.below('State.addCompanion', 'stage', State);
+  if (ac0) Layers.add('State.addCompanion', 'stage', function (g, id) { const out = ac0.apply(this, arguments); const c = g && g.companions && g.companions[id]; if (c && c.attr && c.attr.art == null) c.attr.art = Stage.artOf(id); return out; }, State);
   // 技能等級：表演加成跟著變強
   if (typeof Soul !== 'undefined') {
-    const sc0 = Soul.scale;
-    Soul.scale = function (s, L) {
+    const sc0 = Layers.below('Soul.scale', 'stage', Soul);
+    Layers.add('Soul.scale', 'stage', function (s, L) {
       const o = sc0.apply(this, arguments);
       const f = L - 1;
       if (s.show) { o.show = {}; for (const k in s.show) o.show[k] = s.show[k] * (1 + SOUL.pas * f); }
       if (s.type === 'buff' && s.amt) o.amt = s.amt * (1 + 0.1 * f);
       return o;
-    };
-    const gt0 = Soul.gainText;
-    Soul.gainText = function (s, L) { if (s.type === 'buff') return `加力 +${Math.round(10 * (L - 1))}%`; return gt0.apply(this, arguments); };
+    }, Soul);
+    const gt0 = Layers.below('Soul.gainText', 'stage', Soul);
+    Layers.add('Soul.gainText', 'stage', function (s, L) { if (s.type === 'buff') return `加力 +${Math.round(10 * (L - 1))}%`; return gt0.apply(this, arguments); }, Soul);
   }
 })();
 
 // ---------- 營業：表演者站上表演台 ----------
 (function () {
   if (typeof Sim === 'undefined') return;
-  const in0 = Sim.init;
-  Sim.init = function () {
+  const in0 = Layers.below('Sim.init', 'stage', Sim);
+  Layers.add('Sim.init', 'stage', function () {
     Stage.ensure();
     const out = in0.apply(this, arguments);
     this.calm1 = this.calm2 = 0; this.perfSat1 = this.perfSat2 = 0; this.perfTip1 = this.perfTip2 = 0;
@@ -114,24 +115,24 @@ const Stage = {
     this.calm1 = Math.min(SHOW.cap, this.calm1); this.calm2 = Math.min(SHOW.cap, this.calm2);
     if (this.perfs.length) this.log(`🎭 ${this.perfs.map(w => w.name).join('、')}登上表演台，客人等菜的時候有好戲看了。`, 'sys');
     return out;
-  };
-  const st0 = Sim.step;
-  Sim.step = function (dt) {
+  }, Sim);
+  const st0 = Layers.below('Sim.step', 'stage', Sim);
+  Layers.add('Sim.step', 'stage', function (dt) {
     const out = st0.apply(this, arguments);
     if (this.perfs) for (const w of this.perfs) {
       if (w.bubbleT <= 0 && Math.random() < dt * 0.25) { w.bubble = 'note'; w.bubbleT = 2.5; }
       w.moving = false; w.phase += dt * 3;
     }
     return out;
-  };
-  const pl0 = Sim.payAndLeave;
-  Sim.payAndLeave = function (p) {
+  }, Sim);
+  const pl0 = Layers.below('Sim.payAndLeave', 'stage', Sim);
+  Layers.add('Sim.payAndLeave', 'stage', function (p) {
     const out = pl0.apply(this, arguments);
     let seen = false;
     if (this.perfs) for (const w of this.perfs) if ((w.x >= SCENE.F2) === !!p.upstairs) { w.done = (w.done || 0) + 1; seen = true; }   // 表演者的經營經驗
     if (seen) this.stats.showSeen = (this.stats.showSeen || 0) + 1;   // 看過表演的客人（成就「繞樑三日」）
     return out;
-  };
+  }, Sim);
 })();
 
 // ---------- 畫面：表演台 ----------
@@ -308,8 +309,8 @@ STORY_DAYS.push({ id: 'legend_guqu',
     B.reward = function () { if (typeof Legends !== 'undefined' && G && !G.companions.guqu) Legends.schedule('guqu'); return ['瑤闕的屋頂上，好像有人抱著琵琶，朝你們深深鞠了一躬。']; };
   }
   if (typeof BOSS_LOOT !== 'undefined') { const l0 = BOSS_LOOT.luanbird; BOSS_LOOT.luanbird = () => [...(l0 ? l0() : []), '隔天早上：九霄樂師上門']; }
-  const t0 = Legends.talk;
-  Legends.talk = function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'guqu' && !had && G.companions.guqu) { G.companions.guqu.aff = Math.max(G.companions.guqu.aff, 45); if (G.innLevel >= SHOW.lv && State.jobCount('perform') < State.jobMax('perform')) G.companions.guqu.job = 'perform'; } return out; };
+  const t0 = Layers.below('Legends.talk', 'stage', Legends);
+  Layers.add('Legends.talk', 'stage', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'guqu' && !had && G.companions.guqu) { G.companions.guqu.aff = Math.max(G.companions.guqu.aff, 45); if (G.innLevel >= SHOW.lv && State.jobCount('perform') < State.jobMax('perform')) G.companions.guqu.job = 'perform'; } return out; }, Legends);
 })();
 QUESTS.push({
   id: 'c3_gq', kind: 'side', name: '九霄樂師・顧曲', cast: [], c3: true, reward: '三周目傳說表演夥伴「顧曲」',
@@ -332,11 +333,11 @@ if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(LEGENDS,
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  if (UI.renderTop) { const rt0 = UI.renderTop; UI.renderTop = function () { Stage.ensure(); return rt0.apply(this, arguments); }; }
+  if (UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'stage', UI); Layers.add('UI.renderTop', 'stage', function () { Stage.ensure(); return rt0.apply(this, arguments); }, UI); }
   // 一鍵排班：表演系的人有空位就去表演（不會讓顧店人手變少）
   if (UI.autoJobs) {
-    const aj0 = UI.autoJobs;
-    UI.autoJobs = function () {
+    const aj0 = Layers.below('UI.autoJobs', 'stage', UI);
+    Layers.add('UI.autoJobs', 'stage', function () {
       const out = aj0.apply(this, arguments);
       if (Stage.on()) for (const id of State.joined()) {
         if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform') continue;
@@ -346,6 +347,6 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       }
       if (UI.renderTabBody) UI.renderTabBody();
       return out;
-    };
+    }, UI);
   }
 });

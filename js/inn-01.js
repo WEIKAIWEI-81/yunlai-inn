@@ -1,0 +1,1440 @@
+// 營業第 1 包：原本的 3 支檔案照載入順序合併（2026-12-16，行為沒有變，用 tools/verify.js 比對過）。
+// 每一段開頭有「// ===== [原本的檔名] 用途 =====」，可以直接搜尋 [檔名]，或用 node tools/where.js --section 檔名。
+// 這一包有：v25ops、v25party、v25cook
+
+;
+// ===== [v25ops.js] 排班看板、疲勞與客房小窗 =====
+// ============================================================
+//  v25 ops：經營介面與手機版
+//  ・Fanfare：置中的華麗提示框（學會新招式／新菜／得到兵器、法寶…），會排隊
+//  ・Ops：位置安排板（頭像＋姓名＋體力，後點的人擠掉最早排進去的）、客房小窗、
+//         住客的任務標示（Ops.markers）、體力越低手腳越慢、工作中的靈光一閃、
+//         手機版（訊息疊在遊戲畫面內、夥計位置小圖示列、重要按鈕在上方）、頭像說明
+//  （載入順序：… v25battle → v25ops → v25party → …；介面的包裝放在 window load）
+// ============================================================
+
+const OPS_JOB_COLOR = { cook: '#c8503a', waiter: '#3a8ac8', desk: '#c8a030', cleaner: '#7a8a5a', farm: '#4a9a4a', perform: '#b05ac8', rest: '#8a8478' };
+const OPS_JOB_ATTR = { cook: 'cook', waiter: 'speed', desk: 'charm', cleaner: 'str', farm: 'str', perform: 'art' };
+const OPS_ROOMS_PER_PAGE = 4;
+const OPS_FAT = { full: 0.6, min: 0.4 };                  // 體力 60% 以上手腳不受影響；往下線性變慢，體力歸零時只剩 40%（−60%）
+const OPS_SPARK = { p: 0.1, n: [1, 2] };                   // 工作時 10% 機率靈光一閃：對應能力 +1～2（畫面上是 +10～20）
+
+// ---------- 特別的提示框 ----------
+const Fanfare = {
+  q: [], cur: null, seen: {}, mute: 0,
+  KIND: {
+    skill: { label: '習得新招式', icon: '⚔' }, dish: { label: '學會新菜', icon: '🍲' }, gear: { label: '獲得裝備', icon: '🗡' },
+    relic: { label: '獲得法寶', icon: '✦' }, quest: { label: '任務', icon: '📜' },
+  },
+  dom() { return typeof document !== 'undefined' && !(typeof Explore !== 'undefined' && Explore.headless); },
+  // 遊戲進行中才跳（標題、讀檔、繼承時不跳）
+  live() { return Fanfare.dom() && !Fanfare.mute && typeof G !== 'undefined' && !!G && typeof Game !== 'undefined' && !!Game.phase && Game.phase !== 'title' && Game.phase !== 'ending'; },
+  // o：{ kind, title, name, sub, desc, who, icon, rid, key }
+  show(o, onClose) {
+    if (!Fanfare.dom()) { onClose && onClose(); return; }
+    o = Object.assign({ kind: 'quest' }, o || {});
+    Fanfare.q.push({ o, onClose });
+    if (!Fanfare.cur && !Fanfare._t) Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 0);
+  },
+  // 同一件事（同一招、同一道菜）一場遊戲只跳一次
+  once(key, o, onClose) {
+    const k = `${(typeof G !== 'undefined' && G && (G.cycle || 1)) || 0}:${key}`;
+    if (Fanfare.seen[k]) { onClose && onClose(); return; }
+    Fanfare.seen[k] = 1;
+    Fanfare.show(o, onClose);
+  },
+  skill(id, s) {
+    if (!s || !Fanfare.live()) return;
+    const who = typeof State !== 'undefined' && G.companions[id] ? State.name(id) : '';
+    Fanfare.once(`sk:${id}:${s.name}`, { kind: 'skill', who: id, title: `${who} 習得新招式`, name: s.name, icon: s.kind === 'active' ? '⚔' : '◆',
+      sub: `${s.kind === 'active' ? '主動招式' : '被動心法'}${id === 'player' ? '・到「夥計」頁的少掌櫃卡片按「切換技能」帶上' : ''}`, desc: s.desc || '' });
+  },
+  dish(rid) {
+    const r = typeof RECIPE !== 'undefined' && RECIPE[rid];
+    if (!r || !Fanfare.live()) return;
+    Fanfare.once(`dish:${rid}`, { kind: 'dish', rid, title: '學會新菜', name: r.name,
+      sub: `${r.cuisine}・${r.cat}・${'★'.repeat(r.tier)}　售價 ${r.price} 文`,
+      desc: `${(r.tags || []).join('、')}口味。用料：${Object.keys(r.ing).map(k => INGREDIENTS[k].name + (r.ing[k] > 1 ? '×' + r.ing[k] : '')).join('、')}` });
+  },
+  pump() {
+    if (Fanfare.cur || !Fanfare.q.length) return;
+    // 對話還在進行就等它說完，免得蓋住台詞
+    if (typeof UI !== 'undefined' && UI.dlg) { Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 250); return; }
+    const it = Fanfare.cur = Fanfare.q.shift(), o = it.o, K = Fanfare.KIND[o.kind] || Fanfare.KIND.quest;
+    let root = document.getElementById('fanfare');
+    if (!root) { root = document.createElement('div'); root.id = 'fanfare'; document.body.appendChild(root); root.addEventListener('click', (e) => { e.stopPropagation(); Fanfare.close(); }); }
+    const esc = (t) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(String(t || ''), 'narr') : String(t || ''));
+    let icon = o.icon || K.icon;
+    if (o.rid && typeof iconImg === 'function') icon = iconImg(o.rid, 56);
+    const pt = o.who && typeof LOOKS !== 'undefined' && LOOKS[o.who] && typeof portraitURL === 'function' ? `<img class="ff-pt" src="${portraitURL(LOOKS[o.who], 6)}" alt="">` : '';
+    root.className = 'show ff-' + o.kind;
+    root.innerHTML = `<div class="ff-rays"></div><div class="ff-card">
+      <div class="ff-label">${esc(o.title || K.label)}</div>
+      <div class="ff-mid">${pt}<span class="ff-icon">${icon}</span></div>
+      <div class="ff-name">${U.esc(esc(o.name))}</div>
+      ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
+      ${o.desc ? `<div class="ff-desc">${U.esc(esc(o.desc)).replace(/&lt;br\s*\/?&gt;/g, '<br>')}</div>` : ''}
+      <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
+    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { } }
+    Fanfare.openAt = Date.now();
+  },
+  close() {
+    const it = Fanfare.cur;
+    if (!it || Date.now() - (Fanfare.openAt || 0) < 350) return;   // 剛跳出來的瞬間不吃點擊，免得被上一個動作順手點掉
+    Fanfare.cur = null;
+    const root = document.getElementById('fanfare');
+    if (root) { root.className = ''; root.innerHTML = ''; }
+    try { it.onClose && it.onClose(); } finally { Fanfare.pump(); }
+  },
+};
+
+// ---------- 經營面的小工具 ----------
+const Ops = {
+  markers: [],          // fn(l) → 字串（原因）或 true：這位住客跟進行中的主線／支線有關
+  roomPage: 0,
+  // —— 體力與手腳（需求 16） ——
+  staPct(id) { const c = G.companions[id]; return c ? U.clamp(c.stamina / Math.max(1, State.maxSta(id)), 0, 1) : 0; },
+  fatigue(id) { const p = Ops.staPct(id); return p >= OPS_FAT.full ? 1 : OPS_FAT.min + (1 - OPS_FAT.min) * (p / OPS_FAT.full); },
+  // —— 住客的任務標示（需求 12） ——
+  _mk: {},
+  lodgerMark(l) {
+    if (!l) return '';
+    const key = (l.id != null ? l.id : l.name) + ':' + (typeof G !== 'undefined' && G ? G.day : 0) + ':' + (l.talks || 0);
+    if (Ops._mk.k !== (G && G.day)) Ops._mk = { k: G && G.day };
+    if (key in Ops._mk) return Ops._mk[key];
+    let why = '';
+    try {
+      if (l.quest || l.mark) why = typeof (l.quest || l.mark) === 'string' ? (l.quest || l.mark) : '似乎有話想說';
+      for (const fn of Ops.markers) { if (why) break; const r = fn(l); if (r) why = r === true ? '似乎有話想說' : String(r); }
+      if (!why && typeof LODGER_EVENTS !== 'undefined') {
+        const done = l.events || [], x = State.lodgerCtx(l);
+        if (LODGER_EVENTS.some(e => e.quest && (!e.types || e.types.includes(l.type)) && !done.includes(e.id) && (!e.cond || e.cond(x)))) why = '身上似乎帶著一樁事';
+      }
+    } catch (e) { why = ''; }
+    return (Ops._mk[key] = why);
+  },
+  markName(l) { const w = Ops.lodgerMark(l); return w ? `<b class="lq-name" title="${U.esc(w)}">✦ ${U.esc(l.name)}</b>` : `<b>${U.esc(l.name)}</b>`; },
+  // —— 頭像說明（需求 44） ——
+  tip(id) {
+    if (typeof Roster !== 'undefined' && Roster.tip) { try { const t = Roster.tip(id); if (t) return t; } catch (e) { } }
+    const d = COMPANIONS[id]; if (!d) return '';
+    const name = id === 'player' ? G.playerName : d.name;
+    return `<b>${U.esc(name)}</b>　<small>${U.esc(d.title || '')}</small>${typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : ''}<p>${U.esc(typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(d.bio || '', 'narr') : (d.bio || ''))}</p>${(d.likes || []).length ? `<small>愛吃：${d.likes.join('、')}</small>` : ''}`;
+  },
+  pt(id, scale, cls) { return `<img class="pt ${cls || ''}" src="${portraitURL(LOOKS[id], scale)}" alt="" data-mate="${id}">`; },
+  showTip(el) {
+    const id = el && el.dataset.mate; if (!id || !G || !COMPANIONS[id]) return;
+    let t = document.getElementById('ops-tip');
+    if (!t) { t = document.createElement('div'); t.id = 'ops-tip'; document.body.appendChild(t); }
+    t.innerHTML = Ops.tip(id); t.dataset.for = id; t.classList.add('show');
+    const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+    const w = Math.min(300, W - 16); t.style.width = w + 'px';
+    let x = r.right + 8; if (x + w > W - 8) x = Math.max(8, r.left - w - 8); if (x < 8 || r.left - w - 8 < 0 && r.right + 8 + w > W - 8) x = Math.max(8, Math.min(W - w - 8, r.left));
+    t.style.left = x + 'px';
+    const h = t.offsetHeight; let y = x === Math.max(8, Math.min(W - w - 8, r.left)) && (r.right + 8 + w > W - 8) ? r.bottom + 6 : r.top;
+    if (y + h > H - 8) y = Math.max(8, H - h - 8);
+    t.style.top = y + 'px';
+  },
+  hideTip() { const t = typeof document !== 'undefined' && document.getElementById('ops-tip'); if (t) t.classList.remove('show'); },
+
+  // —— 位置安排板（需求 8、9） ——
+  jobs() {
+    return JOB_ORDER.filter(j => j !== 'rest' && JOBS[j] && (j !== 'perform' || (typeof Stage !== 'undefined' && State.jobMax('perform') > 0 && State.joined().some(x => Stage.can(x)))));
+  },
+  canDo(id, job) { return job !== 'perform' || (typeof Stage !== 'undefined' && Stage.can(id)); },
+  occupants(job) { return State.joined().filter(id => State.available(id) && G.companions[id].job === job).sort((a, b) => (G.companions[a].jobAt || 0) - (G.companions[b].jobAt || 0)); },
+  slotsOf(job) { const m = State.jobMax(job); return m > 9 ? Math.max(2, Ops.occupants(job).length + 1) : m; },
+  stamp(id) { G.jobSeq = (G.jobSeq || 0) + 1; G.companions[id].jobAt = G.jobSeq; },
+  // 排進職位；名額滿了就把最早排進去的人擠去休息（replace：指定要換掉的人）。回傳被擠掉的人或 null
+  forceJob(id, job, replace) {
+    const c = G.companions[id];
+    if (!c || !State.available(id) || !JOBS[job] || !Ops.canDo(id, job)) return false;
+    if (job === 'rest') { c.job = 'rest'; return null; }
+    if (c.job === job) { return null; }
+    let out = null;
+    const occ = Ops.occupants(job);
+    if (replace && occ.includes(replace)) out = replace;
+    else if (occ.length >= State.jobMax(job)) out = occ[0];
+    if (out) G.companions[out].job = 'rest';
+    c.job = job; Ops.stamp(id);
+    return out;
+  },
+  slotHTML(job, i, id) {
+    const col = OPS_JOB_COLOR[job] || '#888';
+    if (!id) return `<button class="ops-slot empty" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="點一下選人"><span class="os-plus">＋</span><small>空位</small></button>`;
+    const c = G.companions[id], p = Ops.staPct(id);
+    return `<button class="ops-slot" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="${U.esc(State.name(id))}：體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `（太累，手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）` : ''}・點一下換人">
+      ${Ops.pt(id, 3)}<b>${U.esc(State.name(id))}</b>${UI.bar(c.stamina, State.maxSta(id), p < 0.4 ? 'red' : 'green')}</button>`;
+  },
+  boardHTML() {
+    const rows = Ops.jobs().map(j => {
+      const occ = Ops.occupants(j), n = Math.max(Ops.slotsOf(j), occ.length);
+      const cells = Array.from({ length: n }, (_, i) => Ops.slotHTML(j, i, occ[i])).join('');
+      return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots">${cells}</div></div>`;
+    }).join('');
+    const rest = State.joined().filter(id => State.available(id) && G.companions[id].job === 'rest');
+    const away = State.joined().filter(id => !State.available(id));
+    const chip = (id, off) => { const c = G.companions[id]; return `<button class="ops-chip ${off ? 'off' : ''}" data-act="opsMate" data-id="${id}" ${off ? 'disabled' : ''} title="${U.esc(State.name(id))}${off ? '（外出中）' : '：點一下排工作'}">${Ops.pt(id, 2)}<b>${U.esc(State.name(id))}</b>${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')}</button>`; };
+    return `<div class="ops-board">${rows}
+      <div class="ops-row rest"><span class="ops-job" style="--jc:${OPS_JOB_COLOR.rest}"><b>休息</b><small>${rest.length}</small></span><div class="ops-slots">${rest.map(id => chip(id)).join('') || '<small class="ops-none">沒有人在休息</small>'}${away.map(id => chip(id, true)).join('')}</div></div></div>`;
+  },
+  // 點格子：選誰來
+  pickFor(job, i) {
+    const occ = Ops.occupants(job), cur = occ[i] || null, attr = OPS_JOB_ATTR[job];
+    const ids = State.joined().filter(id => State.available(id) && Ops.canDo(id, job));
+    const val = (id) => (State.effAttr(id, job)[attr] || 0);
+    ids.sort((a, b) => val(b) * Ops.fatigue(b) - val(a) * Ops.fatigue(a));
+    const full = occ.length >= State.jobMax(job);
+    const rows = ids.map(id => {
+      const c = G.companions[id], here = c.job === job;
+      return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>
+        <div class="sub">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b>・目前：${JOBS[c.job].name}${here && id !== cur ? '（已在這個職位）' : ''}</div>
+        <div class="sub">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}${Ops.fatigue(id) < 1 ? `<span class="red">　手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
+    }).join('');
+    const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
+    const btns = [{ text: '返回', fn: () => Ops.afterAssign() }];
+    if (cur) btns.unshift({ text: `讓${State.name(cur)}休息`, fn: () => { G.companions[cur].job = 'rest'; Ops.afterAssign(); } });
+    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true });
+  },
+  // 點一個人：排去哪
+  pickJob(id) {
+    const c = G.companions[id]; if (!c || !State.available(id)) return;
+    const jobs = [...Ops.jobs().filter(j => Ops.canDo(id, j)), 'rest'];
+    const rows = jobs.map(j => {
+      const occ = j === 'rest' ? [] : Ops.occupants(j), full = j !== 'rest' && c.job !== j && occ.length >= State.jobMax(j), attr = OPS_JOB_ATTR[j];
+      return `<button class="chef-card ops-pick ${c.job === j ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${j}"><span class="ops-dot" style="background:${OPS_JOB_COLOR[j]}"></span><div><b>${JOBS[j].name}</b>
+        <div class="sub">${JOBS[j].desc}${attr ? `・${ATTRS[attr]} ${Math.round((State.effAttr(id, j)[attr] || 0) * 10)}` : ''}</div>${full ? `<div class="sub red">名額已滿：會把${U.esc(State.name(occ[0]))}擠去休息</div>` : ''}</div></button>`;
+    }).join('');
+    UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', fn: () => Ops.afterAssign() }], {});
+  },
+  assign(id, job, rep) {
+    const out = Ops.forceJob(id, job, rep || null);
+    if (out === false) { UI.toast('排不進去', 'bad'); return; }
+    if (out) UI.toast(`${State.name(id)}頂上「${JOBS[job].name}」，${State.name(out)}改去休息`);
+    Ops.afterAssign();
+  },
+  afterAssign() {
+    UI.closeModal();
+    if (Ops.inModal) Ops.openBoard();
+    if (Game.phase === 'prep') { UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); }
+    Ops.refresh();
+  },
+  openBoard() {
+    Ops.inModal = true;
+    UI.modal(`<h2>位置安排</h2><p class="hint">點格子換人、點休息的人排工作。名額滿了，後排進來的人會擠掉最早排的。</p>${Ops.boardHTML()}`,
+      [{ text: '自動安排', fn: () => { UI.autoJobs(); Ops.openBoard(); }, keep: true }, { text: '完成', cls: 'primary' }], { wide: true, onClose: () => { Ops.inModal = false; } });
+  },
+
+  // —— 自動安排的排序（需求 7）：能力 × 手腳快慢，體力高的優先；太累的先讓他休息 ——
+  autoScore(id, attr) { const p = Ops.staPct(id); return (G.companions[id].attr[attr] || 0) * Ops.fatigue(id) * (p < 0.4 ? 0.6 : 1) + p * 12; },
+  autoPool(ids) {
+    const ok = ids.filter(id => Ops.staPct(id) >= 0.25);
+    return ok.sort((a, b) => Ops.staPct(b) - Ops.staPct(a));
+  },
+
+  // —— 研發：點傳聞亮顯需要的食材（需求 4） ——
+  rumorHTML() {
+    if (!G.rumors.length) return '';
+    const sel = UI.rumorSel && G.rumors.some(r => r.rid === UI.rumorSel) ? UI.rumorSel : (UI.rumorSel = null);
+    const li = G.rumors.map(r => `<li class="rumor-li ${sel === r.rid ? 'on' : ''}" data-act="rumorSel" data-id="${r.rid}">${U.esc(typeof Rumor32 !== 'undefined' ? Rumor32.listText(r) : r.text)}</li>`).join('');
+    let need = '';
+    if (sel && RECIPE[sel]) {
+      const ks = Ops.rumorNeed(), lack = ks.filter(k => (G.stock[k] || 0) < 1), unk = Object.keys(RECIPE[sel].ing).length - ks.length;   // v32：只看得到打聽到的那幾樣
+      need = `<div class="rumor-need"><span>要用：</span>${ks.map(k => `<span class="rn ${(G.stock[k] || 0) < 1 ? 'lack' : 'ok'}">${iconImg(k, 20)}${INGREDIENTS[k].name}<small>${(G.stock[k] || 0) < 1 ? '不夠' : '有 ' + G.stock[k]}</small></span>`).join('')}${'<span class="rn unk">???</span>'.repeat(Math.max(0, unk))}
+        <button class="btn sm ${lack.length ? '' : 'primary'}" data-act="rumorFill" ${ks.length > lack.length ? '' : 'disabled'}>${lack.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${lack.length ? `<button class="btn sm" data-act="rumorBuy">購買不足的材料</button>` : ''}</div>`;
+    }
+    return `<h3>聽來的傳聞</h3><ul class="rumors pick">${li}</ul>${need}`;
+  },
+  rumorNeed() {
+    const r = UI.rumorSel && RECIPE[UI.rumorSel]; if (!r) return [];
+    const ru = G.rumors.find(x => x.rid === UI.rumorSel);
+    return ru && typeof Rumor32 !== 'undefined' ? Rumor32.known(ru) : Object.keys(r.ing);
+  },
+
+  // —— 藥鋪（需求 6）：跟行商一樣的貨架 ——
+  potionKeys() {
+    const order = typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : [];
+    return [...order, ...Object.keys(POTIONS).filter(k => !order.includes(k))].filter(k => POTIONS[k] && POTIONS[k].price);
+  },
+  potionShopHTML() {
+    const rows = Ops.potionKeys().map(k => {
+      const p = POTIONS[k], have = (G.potions && G.potions[k]) || 0;
+      return `<div class="shop-item potion-item">${UI.potionIcon(k)}<div><b>${p.qi ? '回氣' : p.sta ? '體力' : '傷藥'}・${p.name}</b>${typeof Tier !== 'undefined' && Tier.potionBadge ? Tier.potionBadge(k) : ''}<small>${p.desc}・持有 ${have}</small></div>
+        <span class="shop-buys">${[1, 3].map(n => `<button class="btn sm" data-act="buyPotion" data-id="${k}" data-n="${n}" ${G.money < p.price * n ? 'disabled' : ''}>${n > 1 ? `×${n}　` : ''}${p.price * n} 文</button>`).join('')}</span></div>`;
+    }).join('');
+    return `<h3 title="夜探、比武時，生命或真氣低於設定比例會自動服用">藥鋪</h3><div class="shop-list">${rows}</div>`;
+  },
+
+  // —— 客房小窗（需求 38） ——
+  roomsHTML() {
+    if (!G || !G.rooms) return '';
+    const R = G.rooms, n = R.length, pages = Math.max(1, Math.ceil(n / OPS_ROOMS_PER_PAGE));
+    Ops.roomPage = U.clamp(Ops.roomPage, 0, pages - 1);
+    const from = Ops.roomPage * OPS_ROOMS_PER_PAGE;
+    const cell = (r, i) => {
+      const no = `<i class="rm-no">${i + 1}</i>`;
+      if (typeof r.occ === 'string' && r.occ.startsWith('L:')) {
+        const id = r.occ.slice(2), d = COMPANIONS[id];
+        const nm = d ? (typeof Mask !== 'undefined' ? Mask.t(d.name) : d.name) : '貴客';
+        return `<div class="rm mark" title="一位不尋常的客人">${no}${d && LOOKS[id] ? `<img class="pt" src="${portraitURL(LOOKS[id], 2)}" alt="">` : ''}<span><b class="lq-name">✦ ${U.esc(nm)}</b><small>來訪</small></span></div>`;
+      }
+      const l = r.occ != null ? G.lodgers.find(x => x.id === r.occ) : null;
+      if (l) {
+        const mk = Ops.lodgerMark(l);
+        return `<div class="rm ${mk ? 'mark' : ''} ${l.checkout ? 'out' : ''}" title="${U.esc(l.name)}・${l.size} 人・心情 ${Math.round(l.sat)}${mk ? '・' + U.esc(mk) : ''}">${no}<img class="pt" src="${portraitURL(l.look, 2)}" alt=""><span>${mk ? `<b class="lq-name">✦ ${U.esc(l.name)}</b>` : `<b>${U.esc(l.name)}</b>`}<small>${l.checkout ? '今天退房' : `還住 ${l.nights} 晚`}${l.talked ? '・聊過' : ''}</small></span></div>`;
+      }
+      if (r.hold) return `<div class="rm hold">${no}<span><b>已訂下</b><small>留給貴客</small></span></div>`;
+      if (r.dirty) return `<div class="rm dirty">${no}<span><b>待打掃</b><small>掃完才能住</small></span></div>`;
+      return `<div class="rm free">${no}<span><b>空房</b><small>　</small></span></div>`;
+    };
+    const st = State.roomStatus();
+    return `<div class="rm-head"><b>客房</b><small>住 ${st.occ}/${st.total}${st.dirty ? `・<span class="red">待掃 ${st.dirty}</span>` : ''}</small>
+      ${pages > 1 ? `<span class="rm-nav"><button class="rm-btn" data-act="roomPage" data-d="-1" ${Ops.roomPage <= 0 ? 'disabled' : ''}>◀</button><i>${Ops.roomPage + 1}/${pages}</i><button class="rm-btn" data-act="roomPage" data-d="1" ${Ops.roomPage >= pages - 1 ? 'disabled' : ''}>▶</button></span>` : ''}</div>
+      <div class="rm-list">${R.slice(from, from + OPS_ROOMS_PER_PAGE).map((r, i) => cell(r, from + i).replace('<div class="rm', `<div data-ri="${from + i}" class="rm`)).join('')}</div>`;
+  },
+  // —— 手機：疊在遊戲畫面裡的夥計位置小圖示列 ——
+  stripHTML() {
+    if (!G) return '';
+    const biz = Game.phase === 'business' && typeof Sim !== 'undefined' && Sim.workers;
+    const ids = State.joined().filter(id => State.available(id) && G.companions[id].job !== 'rest');
+    const order = Ops.jobs();
+    ids.sort((a, b) => order.indexOf(G.companions[a].job) - order.indexOf(G.companions[b].job));
+    const rest = State.joined().filter(id => State.available(id) && G.companions[id].job === 'rest').length;
+    const dots = ids.map(id => {
+      const c = G.companions[id], w = biz ? Sim.workers.find(x => x.id === id) : null, busy = w && w.task && w.task.type !== 'home';
+      return `<span class="st-dot ${busy ? 'busy' : ''} ${Ops.staPct(id) < 0.4 ? 'tired' : ''}" style="--jc:${OPS_JOB_COLOR[c.job] || '#888'}" title="${U.esc(State.name(id))}・${JOBS[c.job].name}"><img src="${portraitURL(LOOKS[id], 2)}" alt=""><i>${JOBS[c.job].name[0]}</i></span>`;
+    }).join('');
+    return `${dots}${rest ? `<span class="st-rest">休 ${rest}</span>` : ''}${State.staffShort() ? `<span class="st-warn">缺 ${State.staffShort()}</span>` : ''}`;
+  },
+  bizStaffModal() {
+    const el = document.getElementById('biz-staff');
+    UI.modal(`<h2>夥計在忙什麼</h2><div class="biz-staff ops-bizlist">${el ? el.innerHTML : ''}</div>`, [{ text: '關閉', cls: 'primary' }], {});
+  },
+  ensureDom() {
+    if (typeof document === 'undefined') return false;
+    const wrap = document.getElementById('stage-wrap'); if (!wrap) return false;
+    if (!document.getElementById('ops-strip')) { const s = document.createElement('div'); s.id = 'ops-strip'; s.dataset.act = 'opsStrip'; wrap.appendChild(s); }
+    if (!document.getElementById('rooms-strip')) { const r = document.createElement('div'); r.id = 'rooms-strip'; wrap.insertAdjacentElement('afterend', r); }
+    return true;
+  },
+  refresh() {
+    if (!Ops.ensureDom() || typeof Game === 'undefined') return;
+    const ph = Game.phase, on = !!G && (ph === 'prep' || ph === 'business' || ph === 'evening' || ph === 'night');
+    const rs = document.getElementById('rooms-strip'), st = document.getElementById('ops-strip');
+    const rh = on ? Ops.roomsHTML() : '';
+    if (rs._h !== rh) { rs.innerHTML = rh; rs._h = rh; }
+    rs.style.display = on ? '' : 'none';
+    const sh = on && (ph === 'prep' || ph === 'business') ? Ops.stripHTML() : '';
+    if (st._h !== sh) { st.innerHTML = sh; st._h = sh; }
+    st.style.display = sh ? '' : 'none';
+  },
+  // —— 手機版：把訊息欄搬進遊戲畫面 ——
+  MQ: '(max-width: 760px) and (orientation: portrait), (max-width: 600px)',
+  layout() {
+    if (typeof document === 'undefined' || !window.matchMedia) return;
+    const m = window.matchMedia(Ops.MQ).matches;
+    const feed = document.getElementById('feed'), wrap = document.getElementById('stage-wrap'), col = document.getElementById('stage-col');
+    if (!feed || !wrap || !col) return;
+    document.body.classList.toggle('ops-m', m);
+    if (m && feed.parentNode !== wrap) wrap.appendChild(feed);
+    else if (!m && feed.parentNode !== col) { col.appendChild(feed); feed.classList.remove('open'); }
+    Ops.ensureDom();
+  },
+};
+
+// ---------- 掛到既有系統上 ----------
+(function () {
+  if (typeof State === 'undefined') return;
+  // 體力越低手腳越慢（取代原本 <20 / <40 的兩段式）
+  State.fatigue = function (id) { return Ops.fatigue(id); };
+
+  // 學會新菜
+  const learn0 = Layers.below('State.learn', 'v25ops', State);
+  Layers.add('State.learn', 'v25ops', function (rid) {
+    const ok = learn0.apply(this, arguments);
+    if (ok) Fanfare.dish(rid);
+    return ok;
+  }, State);
+
+  // 工作中的靈光一閃（需求 41）：掌櫃→口才、跑堂→身法、掌勺→廚藝、雜役／農活→體魄、表演→才藝
+  const aw0 = Layers.below('State.applyWork', 'v25ops', State);
+  Layers.add('State.applyWork', 'v25ops', function () {
+    const jobs = {};
+    for (const id of State.joined()) if (State.available(id)) jobs[id] = G.companions[id].job;
+    const out = aw0.apply(this, arguments);
+    Ops.sparks = [];
+    for (const id in jobs) {
+      const k = OPS_JOB_ATTR[jobs[id]], c = G.companions[id];
+      if (!k || !c || c.attr[k] == null || Math.random() >= OPS_SPARK.p) continue;
+      const cap = typeof Caps !== 'undefined' ? Caps.attrMax(id, k) : 100;
+      const n = Math.min(U.randInt(OPS_SPARK.n[0], OPS_SPARK.n[1]), Math.floor(cap - c.attr[k]));
+      if (n <= 0) continue;
+      c.attr[k] = Math.min(cap, c.attr[k] + n);
+      Ops.sparks.push({ id, k, n, job: jobs[id] });
+    }
+    if (Ops.sparks.length && Fanfare.dom() && typeof UI !== 'undefined' && UI.toast) {
+      const list = Ops.sparks;
+      setTimeout(() => { for (const s of list) UI.toast(`✦ ${State.name(s.id)}${JOBS[s.job].name}時靈光一閃：${ATTRS[s.k]} +${s.n * 10}`, 'good'); }, 400);
+    }
+    return out;
+  }, State);
+
+  // 學會新招式：所有來源（升級、好感、劇情、探索）最後都會經過 Skills.fresh／playerNew
+  if (typeof Skills !== 'undefined') {
+    const fr0 = Layers.below('Skills.fresh', 'v25ops', Skills);
+    Layers.add('Skills.fresh', 'v25ops', function (id) {
+      const first = !G || !G.skSeen || !G.skSeen[id];   // 剛加入的人原本就會的招式不算「新學會」
+      const out = fr0.apply(this, arguments);
+      if (!first) for (const s of out) Fanfare.skill(id, s);
+      return out;
+    }, Skills);
+    const pn0 = Layers.below('Skills.playerNew', 'v25ops', Skills);
+    Layers.add('Skills.playerNew', 'v25ops', function () {
+      const first = !G || !G.pskillSeen;
+      const out = pn0.apply(this, arguments);
+      if (!first) for (const s of out) Fanfare.skill('player', s);
+      return out;
+    }, Skills);
+    const na0 = Layers.below('Skills.newAt', 'v25ops', Skills);
+    Layers.add('Skills.newAt', 'v25ops', function (id) {
+      const out = na0.apply(this, arguments);
+      if (id === 'player') for (const s of out) { Fanfare.skill('player', s); if (G) { G.pskillSeen = G.pskillSeen || {}; for (const k in PLAYER_SKILLS) if (PLAYER_SKILLS[k] === s) G.pskillSeen[k] = true; } }
+      return out;
+    }, Skills);
+  }
+
+  // 探索記錄：還沒加入的隊友名字遮起來（需求 31）
+  if (typeof Explore !== 'undefined' && typeof Mask !== 'undefined') {
+    const lg0 = Layers.below('Explore.log', 'v25ops', Explore);
+    Layers.add('Explore.log', 'v25ops', function (text, cls) { return lg0.call(this, Explore.run && !Explore.run.arena && !/加入了/.test(text) ? Mask.t(text) : text, cls); }, Explore);
+  }
+})();
+
+// ---------- 介面 ----------
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined') return;
+  const inExplore = () => typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && typeof Mask !== 'undefined';
+
+  UI.onAct(['opsSlot', 'opsMate', 'opsAssign', 'opsStrip', 'opsBoard', 'roomPage', 'rumorSel', 'rumorFill', 'setJob', 'autoJobs', 'setFloor', 'sendExp', 'buildRoom', 'upgrade'], function (a, ds, el, next) {
+    switch (a) {
+      case 'opsSlot': Ops.pickFor(ds.job, +ds.i); return;
+      case 'opsMate': Ops.pickJob(ds.id); return;
+      case 'opsAssign': Ops.assign(ds.id, ds.job, ds.rep); return;
+      case 'opsStrip': if (Game.phase === 'prep') Ops.openBoard(); else if (Game.phase === 'business') Ops.bizStaffModal(); return;
+      case 'opsBoard': Ops.openBoard(); return;
+      case 'roomPage': Ops.roomPage += +ds.d; Ops.refresh(); return;
+      case 'rumorSel': UI.rumorSel = UI.rumorSel === ds.id ? null : ds.id; UI.renderTabBody(); return;
+      case 'rumorFill': {
+        const ks = Ops.rumorNeed().filter(k => (G.stock[k] || 0) > 0).slice(0, 4);
+        if (ks.length) { UI.potSel = ks; UI.renderTabBody(); }
+        return;
+      }
+      case 'setJob': {   // 名額滿了不再擋：後排的人擠掉最早排的
+        const out = Ops.forceJob(ds.id, ds.job);
+        if (out === false) UI.toast('排不進去', 'bad');
+        else if (out) UI.toast(`${State.name(ds.id)}頂上「${JOBS[ds.job].name}」，${State.name(out)}改去休息`);
+        UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); Ops.refresh();
+        return;
+      }
+    }
+    const out = next();
+    if (a === 'autoJobs' || a === 'setFloor' || a === 'sendExp' || a === 'buildRoom' || a === 'upgrade') Ops.refresh();
+    return out;
+  }, 'v25ops.js');
+
+  // 階段切換時更新客房小窗與小圖示列
+  for (const fn of ['renderPrep', 'renderNight', 'renderBusiness', 'renderFeedPrep']) {
+    if (!UI[fn]) continue;
+    Layers.wrap(UI, 'UI', fn, 'v25ops/refresh', (f0) => function () { const out = f0.apply(this, arguments); Ops.refresh(); return out; });
+  }
+  if (UI.updateBusinessHUD) {
+    const h0 = Layers.below('UI.updateBusinessHUD', 'v25ops', UI);
+    Layers.add('UI.updateBusinessHUD', 'v25ops', function () { const out = h0.apply(this, arguments); Ops._tick = (Ops._tick || 0) + 1; if (Ops._tick % 10 === 0) Ops.refresh(); return out; }, UI);
+  }
+  if (typeof Explore !== 'undefined' && Explore.render) {
+    const er0 = Layers.below('Explore.render', 'v25ops', Explore);
+    Layers.add('Explore.render', 'v25ops', function () { const out = er0.apply(this, arguments); Ops.refresh(); return out; }, Explore);
+  }
+
+  // 探索中的事件視窗、選項：遮住還沒加入的隊友名字
+  const md0 = Layers.below('UI.modal', 'v25ops', UI);
+  Layers.add('UI.modal', 'v25ops', function (html) { const a = [].slice.call(arguments); if (typeof html === 'string' && inExplore() && !/加入了/.test(html)) a[0] = Mask.t(html); return md0.apply(this, a); }, UI);
+
+  // 營業中：有任務相關的住客說話時，氣泡換個樣子；頭上多一顆星
+  if (typeof Sim !== 'undefined') {
+    if (Sim.speak) {
+      const sp0 = Layers.below('Sim.speak', 'v25ops', Sim);
+      Layers.add('Sim.speak', 'v25ops', function (m) {
+        const n0 = this.speechQ ? this.speechQ.length : 0;
+        const out = sp0.apply(this, arguments);
+        if (this.speechQ && this.speechQ.length > n0 && m && m.party && m.party.lodger && Ops.lodgerMark(m.party.lodger)) { const q = this.speechQ[this.speechQ.length - 1]; q.cls = (q.cls ? q.cls + ' ' : '') + 'lq'; q.pri = Math.max(q.pri || 1, 2); }
+        return out;
+      }, Sim);
+    }
+    if (Sim.drawEntity) {
+      const de0 = Layers.below('Sim.drawEntity', 'v25ops', Sim);
+      Layers.add('Sim.drawEntity', 'v25ops', function (g, e) {
+        const out = de0.apply(this, arguments);
+        if (e && e.party && e.party.lodger && (e.alpha == null || e.alpha > 0.3) && Ops.lodgerMark(e.party.lodger)) {
+          const x = Math.round(e.x), y = Math.round(e.y - 24 - (Math.floor(performance.now() / 300) % 2));
+          g.fillStyle = '#3a2408'; g.fillRect(x - 2, y - 1, 5, 3); g.fillRect(x - 1, y - 2, 3, 5);
+          g.fillStyle = '#ffd84a'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3);
+        }
+        return out;
+      }, Sim);
+    }
+  }
+
+  // 頭像說明：滑鼠移上去；手機點一下（再點別處收起）
+  document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('[data-mate]'); if (el) Ops.showTip(el); });
+  document.addEventListener('mouseout', (e) => { const el = e.target.closest && e.target.closest('[data-mate]'); if (el) Ops.hideTip(); });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('[data-mate]');
+    if (el && !el.closest('[data-act]')) { const t = document.getElementById('ops-tip'); if (t && t.classList.contains('show') && t.dataset.for === el.dataset.mate && Ops._tipClick) { Ops.hideTip(); Ops._tipClick = false; } else { Ops.showTip(el); Ops._tipClick = true; } }
+    else { Ops.hideTip(); Ops._tipClick = false; }
+  }, true);
+  document.addEventListener('scroll', () => Ops.hideTip(), true);
+
+  // 手機：點疊在畫面上的訊息欄可以展開／收起
+  document.addEventListener('click', (e) => {
+    if (!document.body.classList.contains('ops-m')) return;
+    const f = e.target.closest && e.target.closest('#feed');
+    if (f && !e.target.closest('[data-act]')) { f.classList.toggle('open'); if (!f.classList.contains('open')) { const lg = f.querySelector('.feed-log'); f.scrollTop = lg ? f.scrollHeight : 0; } }
+  });
+
+  Ops.layout();
+  const mq = window.matchMedia ? window.matchMedia(Ops.MQ) : null;
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', Ops.layout); else if (mq.addListener) mq.addListener(Ops.layout); }
+  window.addEventListener('resize', Ops.layout);
+  Ops.refresh();
+});
+
+;
+// ===== [v25party.js] 白天冒險隊、古玩童、表演者、新種子 =====
+// ============================================================
+//  v25 party：白天冒險隊、古玩童、表演者的招牌特性、田園新種子與奇遇
+//  ・冒險隊（Delve）：外出頁派 2～4 人去「到過的祕境樓層」，當天不顧店，打烊時自動結算
+//      G.teams = [{ area, fi, ids, day }]；最多兩隊（第二隊要客棧第三級）；人數上限 2/3/4（客棧 1–2／3–4／5 級起）
+//      只在指定的那一層搜刮兩回、打兩場：收穫約是少掌櫃夜裡親自去的一到四成，經驗約一半；不打頭目、不觸發事件、不撿道具
+//  ・古玩童（Kid）：雙數月的初六來住一晚，夜裡用古玩跟他換東西；「即期」的好貨要指定的古玩才換得到
+//      G.kid = { day, offers: [{ k, left }] }
+//  ・新古玩 15 件（CURIOS，v25: true），散在各祕境的搜刮、冒險隊、田園奇遇
+//  ・表演者特性（SHOW_TRAIT）＋表演台上各自的動作
+//  ・田園：9 種新種子；收成、照料時有極低機率挖到傳聞、藏寶圖（G.tmaps）、古玩……
+//  （載入順序：… → v25ops → v25party → v25cook → …）
+// ============================================================
+
+// ---------- 新古玩 ----------
+Object.assign(CURIOS, {
+  luban:       { name: '魯班鎖',     value: 340, v25: true },
+  chessjade:   { name: '玉棋子',     value: 300, v25: true },
+  windchime:   { name: '青銅風鈴',   value: 260, v25: true },
+  lacquer:     { name: '漆器食盒',   value: 420, v25: true },
+  swordtassel: { name: '古劍穗',     value: 440, v25: true },
+  oldmenu:     { name: '前朝御膳單', value: 480, v25: true },
+  foxmask:     { name: '狐面儺具',   value: 500, v25: true },
+  sundial:     { name: '日晷殘片',   value: 520, v25: true },
+  tideshell:   { name: '潮音螺',     value: 560, v25: true },
+  herbgourd:   { name: '藥王葫蘆',   value: 600, v25: true },
+  inkpaint:    { name: '殘荷墨寶',   value: 640, v25: true },
+  mechbird:    { name: '木鳶機關',   value: 680, v25: true },
+  soulbell:    { name: '攝魂鈴',     value: 700, rare: true, v25: true },
+  starplate:   { name: '星宿銅盤',   value: 760, rare: true, v25: true },
+  coral:       { name: '紅珊瑚枝',   value: 880, rare: true, v25: true },
+});
+// 各祕境挖得到哪幾件
+const AREA_CURIO = {
+  quarry: ['luban', 'chessjade'], tomb: ['soulbell', 'oldmenu'], fox: ['foxmask', 'inkpaint'], mech: ['mechbird', 'luban'],
+  sword: ['swordtassel', 'windchime'], star: ['starplate', 'sundial'], hulao: ['windchime', 'swordtassel'], xia: ['coral', 'tideshell'],
+  guixu: ['tideshell', 'coral'], jing: ['sundial', 'inkpaint'], yunque: ['starplate', 'chessjade'],
+};
+(function () {
+  if (typeof DUNGEONS === 'undefined') return;
+  for (const a in AREA_CURIO) {
+    const A = DUNGEONS[a]; if (!A || A.town) continue;
+    A.floors.forEach((f, i) => {
+      if (!f.loot || (A.floors.length > 1 && i === 0)) return;
+      const id = AREA_CURIO[a][i % AREA_CURIO[a].length];
+      if (!f.loot.some(l => l.k === 'curio' && l.id === id)) f.loot.push({ k: 'curio', id, p: 0.04 });
+    });
+  }
+})();
+
+// ============================================================
+//  冒險隊
+// ============================================================
+const DELVE = {
+  minSta: 30,
+  size: (lv) => lv >= 5 ? 4 : lv >= 3 ? 3 : 2,
+  teams: (lv) => lv >= 3 ? 2 : 1,
+  loot: { win: [0.8, 0.55], part: [0.45], fail: [0.2] },   // 搜刮倍率（夜探一晚約 2.7）
+  fights: { win: 2, part: 1, fail: 0 },                    // 夜探一晚約 4～5 場
+};
+const Delve = {
+  draft: null, report: [],
+  list() { if (!G.teams) G.teams = []; return G.teams; },
+  today() { return Delve.list().filter(t => t.day === G.day); },
+  inTeam(id) { if (typeof G === 'undefined' || !G || !G.teams) return null; return G.teams.find(t => t.day === G.day && t.ids.includes(id)) || null; },
+  maxSize() { return DELVE.size(G.innLevel); },
+  maxTeams() { return DELVE.teams(G.innLevel); },
+  areas() {
+    const R = (G.dungeon && G.dungeon.reach) || {};
+    return Object.keys(DUNGEONS).filter(k => !DUNGEONS[k].town && (R[k] || 0) > 0 && (typeof Explore === 'undefined' || !Explore.unlocked || Explore.unlocked(k).ok));
+  },
+  floors(area) { const A = DUNGEONS[area], n = Math.min(A.floors.length, (G.dungeon.reach[area] || 0)); return A.floors.slice(0, n); },
+  open() { return typeof G !== 'undefined' && G && G.unlocks && G.unlocks.explore && Delve.areas().length > 0; },
+  // 能派的人：少掌櫃要顧店不能去；體力太低的不去
+  cands(ids = []) { return State.joined().filter(id => id !== 'player' && (ids.includes(id) || (State.available(id) && !Delve.inTeam(id)))); },
+  isHealer(id) { return typeof Skills !== 'undefined' && Skills.learned(id).some(s => s.type === 'heal'); },
+  // 成功率
+  odds(area, fi, ids) {
+    const f = DUNGEONS[area].floors[fi]; if (!f || !ids.length) return 0;
+    const avg = ids.reduce((s, id) => s + State.lv(id), 0) / ids.length;
+    const sc = ids.map(id => Skills.school(id));
+    const fight = sc.filter(s => s === 'fight').length;
+    let gear = 0;
+    if (typeof Martial !== 'undefined') for (const id of ids) { const w = Martial.gearOf(id); gear += (w && w.tier) || 0; if (G.companions[id].acc) gear += 1; }
+    let p = 0.5 + (avg - f.lv) * 0.03 + Math.min(0.18, fight * 0.06) + (ids.some(Delve.isHealer) ? 0.08 : 0) + (new Set(sc).size >= 2 ? 0.04 : 0)
+      + Math.min(0.1, gear * 0.012) + (ids.length - 2) * 0.04;
+    if (ids.some(id => G.companions[id].stamina < 50)) p -= 0.12;
+    return U.clamp(p, 0.05, 0.95);
+  },
+  oddsText(p) { return p >= 0.85 ? '十拿九穩' : p >= 0.65 ? '把握不小' : p >= 0.45 ? '五五之數' : p >= 0.25 ? '有些勉強' : '凶多吉少'; },
+  cost(area, fi) { const f = DUNGEONS[area].floors[fi]; return Math.round((f.cost || 10) * 2 + 14); },
+  send(area, fi, ids, slot) {
+    const L = Delve.list();
+    ids = [...new Set(ids)].filter(id => id !== 'player' && G.companions[id]);
+    if (ids.length < 2 || ids.length > Delve.maxSize()) return false;
+    if (!Delve.areas().includes(area) || fi < 0 || fi >= Delve.floors(area).length) return false;
+    const old = slot != null ? Delve.today()[slot] : null;
+    if (!old && Delve.today().length >= Delve.maxTeams()) return false;
+    for (const id of ids) {
+      const t = Delve.inTeam(id);
+      if (t && t !== old) return false;
+      if (!t && !State.available(id)) return false;
+      if (G.companions[id].stamina < DELVE.minSta) return false;
+    }
+    const team = { area, fi, ids, day: G.day };
+    if (old) L[L.indexOf(old)] = team; else L.push(team);
+    return true;
+  },
+  cancel(slot) { const t = Delve.today()[slot]; if (t) G.teams.splice(G.teams.indexOf(t), 1); },
+  // 沒有 Explore.run 的搜刮
+  scavenge(f, mul, farmK, got) {
+    const add = (k, n) => { got[k] = (got[k] || 0) + n; };
+    for (const l of f.loot || []) {
+      let p = l.p * (l.k === 'stone' ? Math.min(1, mul * 1.6) : mul);
+      if (l.k === 'aff' || l.k === 'rumor' || l.k === 'tool') continue;
+      if (l.k === 'curio' || l.k === 'rare') p *= 0.7;
+      if (Math.random() >= Math.min(0.95, p)) continue;
+      const n = l.n ? U.randInt(l.n[0], l.n[1]) : 1;
+      if (l.k === 'stone') { const s = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)))); G.stone += s; add('石材', s); }
+      else if (l.k === 'item' && INGREDIENTS[l.id]) { const k = Math.max(1, Math.round(n * farmK)); G.stock[l.id] = (G.stock[l.id] || 0) + k; add(INGREDIENTS[l.id].name, k); }
+      else if (l.k === 'potion' && POTIONS[l.id]) { G.potions[l.id] = (G.potions[l.id] || 0) + n; add(POTIONS[l.id].name, n); }
+      else if (l.k === 'money') { const m = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)))); G.money += m; add('文', m); }
+      else if (l.k === 'curio') add(`古玩「${State.addCurio(l.id)}」`, 1);
+      else if (l.k === 'rare') { const id = U.pick(State.rareIds()); G.stock[id] = (G.stock[id] || 0) + 1; add(INGREDIENTS[id].name, 1); }
+    }
+  },
+  resolve(t) {
+    const A = DUNGEONS[t.area], f = A && A.floors[t.fi];
+    const ids = t.ids.filter(id => G.companions[id]);
+    if (!f || !ids.length) return null;
+    const p = Delve.odds(t.area, t.fi, ids), r = Math.random();
+    const res = r < p ? 'win' : r < p + (1 - p) * 0.5 ? 'part' : 'fail';
+    const farmK = 1 + 0.15 * ids.filter(id => Skills.school(id) === 'farm').length;
+    const got = {};
+    for (const m of DELVE.loot[res]) Delve.scavenge(f, m, farmK, got);
+    // 路上打的妖物
+    let exp = 0, kills = 0;
+    const foes = (f.enemies || []).map(e => Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e }).filter(e => ENEMIES[e.id] && !ENEMIES[e.id].boss);
+    for (let i = 0; i < DELVE.fights[res] && foes.length; i++) {
+      const e = U.pick(foes), d = ENEMIES[e.id], L = e.L || d.L || f.lv, P = lvPow(L);
+      exp += Math.round((8 + 5 * P) * EX_NORMAL.exp); kills++;
+      if (typeof Bestiary !== 'undefined' && Bestiary.seen) Bestiary.seen(e.id);
+      if (d.drop && INGREDIENTS[d.drop[0]] && Math.random() < d.drop[1]) { G.stock[d.drop[0]] = (G.stock[d.drop[0]] || 0) + 1; got[INGREDIENTS[d.drop[0]].name] = (got[INGREDIENTS[d.drop[0]].name] || 0) + 1; }
+      if (Math.random() < 0.3) { const n = U.randInt(Math.round(P * 3), Math.round(P * 6)); G.money += n; got['文'] = (got['文'] || 0) + n; }
+      if ((d.tags || []).some(t => t === 'stone' || t === 'machine') && Math.random() < 0.5) { const n = U.randInt(2, 4); G.stone += n; got['石材'] = (got['石材'] || 0) + n; }
+      if (typeof SOUL !== 'undefined' && G.po != null) { const n = Math.round(U.randInt(SOUL.drop.normal[0], SOUL.drop.normal[1]) * (SOUL.gain || 1)); G.po = (G.po || 0) + n; got['魄'] = (got['魄'] || 0) + n; }
+    }
+    if (res === 'fail') exp = foes.length ? Math.round((8 + 5 * lvPow(f.lv)) * EX_NORMAL.exp * 0.3) : 0;
+    if (res === 'win' && AREA_CURIO[t.area] && Math.random() < 0.06) { const id = U.pick(AREA_CURIO[t.area]); got[`古玩「${State.addCurio(id)}」`] = 1; }
+    // 體力、經驗
+    const cost = Delve.cost(t.area, t.fi) + (res === 'fail' ? 25 : 0), ups = [];
+    for (const id of ids) {
+      const c = G.companions[id];
+      c.stamina = Math.max(0, Math.round(c.stamina - cost));
+      if (exp > 0) {
+        const lv0 = State.lv(id), u = State.gainExp(id, exp);
+        if (u.length) ups.push(`${State.name(id)} Lv ${State.lv(id)}${Skills.newAt(id, lv0, State.lv(id)).map(s => `・習得「${s.name}」`).join('')}`);
+      }
+      if (res !== 'fail') Aff.add(c, 0.5);
+    }
+    G.stats.delves = (G.stats.delves || 0) + 1;
+    const names = ids.map(id => State.name(id)).join('、');
+    const loot = Object.keys(got).map(k => k === '文' ? `${got[k]} 文` : k === '石材' || k === '魄' ? `${k} +${got[k]}` : /^古玩/.test(k) ? k : `${k}×${got[k]}`).join('、');
+    const head = { win: '滿載而歸', part: '小有收穫', fail: '鎩羽而歸' }[res];
+    const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : '，兩手空空'}${exp ? `；每人經驗 +${exp}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
+    if (typeof Journal !== 'undefined') Journal.add('🗡', text);
+    return { res, text };
+  },
+  // 打烊：把今天的隊伍結算掉（隊伍先留著，等顧店的結算跑完再清）
+  resolveAll() {
+    Delve.report = [];
+    for (const t of Delve.today()) { if (t.done) continue; t.done = true; const o = Delve.resolve(t); if (o) Delve.report.push(o); }
+    return Delve.report;
+  },
+  clear() { if (G && G.teams) { G.teamPrev = G.teams.filter(t => t.day === G.day).map(t => ({ area: t.area, fi: t.fi, ids: [...t.ids] })); G.teams = []; } },
+  reportHTML() { return Delve.report.map(o => `<div class="rumor ${o.res === 'win' ? 'good' : o.res === 'fail' ? 'bad' : ''}">🗡 ${U.esc(o.text)}</div>`).join(''); },
+  // ---------- 介面 ----------
+  tabHTML() {
+    if (!Delve.open()) return '';
+    const T = Delve.today(), max = Delve.maxTeams();
+    const rows = [];
+    for (let i = 0; i < max; i++) {
+      const t = T[i];
+      if (t) {
+        const A = DUNGEONS[t.area], f = A.floors[t.fi];
+        rows.push(`<div class="loc dv-team"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>${A.name}・第 ${t.fi + 1} 層 ${f.name}（Lv ${f.lv}）</small>
+          <div class="dv-heads">${t.ids.map(id => `<span class="dv-head"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">${U.esc(State.name(id))}</span>`).join('')}</div>
+          <div class="sub">${Delve.oddsText(Delve.odds(t.area, t.fi, t.ids))}・今天不顧店，打烊時回來</div></div>
+          <div><button class="btn sm" data-act="dvOpen" data-i="${i}">調整</button> <button class="btn sm" data-act="dvCancel" data-i="${i}">召回</button></div></div>`);
+      } else if (i === T.length) {
+        rows.push(`<div class="loc dv-team empty"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>還沒出發</small></div><div>${G.teamPrev && G.teamPrev[i] ? `<button class="btn sm" data-act="dvAgain" data-i="${i}">照上次</button> ` : ''}<button class="btn sm primary" data-act="dvOpen" data-i="${i}">編隊</button></div></div>`);
+      }
+    }
+    const maps = (G.tmaps || []).map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
+    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫比夜裡親自去少${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
+  },
+  openDraft(slot) {
+    const t = Delve.today()[slot], areas = Delve.areas();
+    Delve.draft = t ? { slot, area: t.area, fi: t.fi, ids: [...t.ids] } : { slot: null, area: areas[0], fi: 0, ids: [] };
+    Delve.modal();
+  },
+  modal() {
+    const D = Delve.draft; if (!D) return;
+    const areas = Delve.areas();
+    if (!areas.includes(D.area)) { D.area = areas[0]; D.fi = 0; }
+    const fl = Delve.floors(D.area);
+    if (D.fi >= fl.length) D.fi = fl.length - 1;
+    const f = fl[D.fi], max = Delve.maxSize();
+    const cur = D.slot != null ? Delve.today()[D.slot] : null;
+    const cands = State.joined().filter(id => id !== 'player' && (D.ids.includes(id) || (cur && cur.ids.includes(id)) || (State.available(id) && !Delve.inTeam(id))));
+    const cards = cands.map(id => {
+      const c = G.companions[id], on = D.ids.includes(id), tired = c.stamina < DELVE.minSta;
+      const sc = Skills.school(id);
+      return `<button class="chef-card dv-card ${on ? 'on' : ''}" data-act="dvToggle" data-id="${id}" ${tired && !on ? 'disabled' : ''}><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span><div class="sub">${SCHOOL_NAME[sc] || ''}${Delve.isHealer(id) ? '・能療傷' : ''}</div><div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : ''}・${JOBS[c.job] ? JOBS[c.job].name : ''}</div></div></button>`;
+    }).join('');
+    const p = D.ids.length >= 2 ? Delve.odds(D.area, D.fi, D.ids) : 0;
+    UI.modal(`<h2>🗡 冒險隊${D.slot != null ? '・調整' : '・編隊'}</h2>
+      <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${DUNGEONS[a].name}</button>`).join('')}</div>
+      <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
+      <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
+      <div class="chef-list">${cards || '<p class="hint">沒有可以派出去的夥計</p>'}</div>
+      <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
+    [{ text: '取消' }, { text: '出發', cls: 'primary', keep: true, fn: () => {
+      if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }
+      if (!Delve.send(D.area, D.fi, D.ids, D.slot)) { UI.toast('這一隊排不出去', 'bad'); return; }
+      UI.closeModal(); UI.toast(`冒險隊出發前往${DUNGEONS[D.area].name}！`, 'good'); Delve.draft = null; Delve.refresh();
+    } }], { wide: true, cls: 'dv-modal' });
+  },
+  refresh() { if (UI.renderTabBody) UI.renderTabBody(); if (typeof Game !== 'undefined' && Game.refreshIdle) Game.refreshIdle(); if (UI.renderFeedPrep && Game.phase === 'prep') UI.renderFeedPrep(); },
+  act(a, ds) {
+    const D = Delve.draft;
+    if (a === 'dvOpen') return Delve.openDraft(ds.i != null && Delve.today()[+ds.i] ? +ds.i : null);
+    if (a === 'dvCancel') { Delve.cancel(+ds.i); return Delve.refresh(); }
+    if (a === 'dvAgain') {
+      const p = G.teamPrev && G.teamPrev[+ds.i];
+      if (!p || !Delve.send(p.area, p.fi, p.ids.filter(id => G.companions[id]))) UI.toast('上次那一隊現在排不出去（有人不在或太累）', 'bad');
+      return Delve.refresh();
+    }
+    if (!D) return;
+    if (a === 'dvArea') { D.area = ds.a; D.fi = Delve.floors(D.area).length - 1; }
+    if (a === 'dvFloor') D.fi = +ds.f;
+    if (a === 'dvToggle') {
+      if (D.ids.includes(ds.id)) D.ids = D.ids.filter(x => x !== ds.id);
+      else if (D.ids.length >= Delve.maxSize()) UI.toast(`這個規模的客棧，一隊最多 ${Delve.maxSize()} 人`, 'bad');
+      else D.ids.push(ds.id);
+    }
+    Delve.modal();
+  },
+};
+// 在冒險隊裡的人，今天不在客棧
+(function () {
+  const av0 = Layers.below('State.available', 'v25party', State);
+  Layers.add('State.available', 'v25party', function (id) { if (Delve.inTeam(id)) return false; return av0.apply(this, arguments); }, State);
+  const ds0 = Layers.below('State.dayStart', 'v25party', State);
+  Layers.add('State.dayStart', 'v25party', function () { if (G.teams) G.teams = G.teams.filter(t => t.day === G.day && !t.done); return ds0.apply(this, arguments); }, State);
+})();
+
+// ============================================================
+//  田園：新種子、奇遇、藏寶圖
+// ============================================================
+Object.assign(CROPS, {
+  radish:    { name: '蘿蔔', seed: 2,  days: 2, yield: [6, 9], item: 'radish',    seasons: [2, 3] },
+  bamboo:    { name: '竹筍', seed: 4,  days: 3, yield: [4, 7], item: 'bamboo',    seasons: [0] },
+  lotusroot: { name: '蓮藕', seed: 4,  days: 4, yield: [5, 8], item: 'lotusroot', seasons: [1, 2] },
+  redbean:   { name: '紅豆', seed: 3,  days: 3, yield: [6, 9], item: 'redbean',   seasons: [1, 2] },
+  sesame:    { name: '芝麻', seed: 3,  days: 3, yield: [5, 8], item: 'sesame',    seasons: [1, 2] },
+  pepper:    { name: '花椒', seed: 4,  days: 4, yield: [5, 8], item: 'pepper',    seasons: [2, 3] },
+  dates:     { name: '棗樹', seed: 6,  days: 5, yield: [5, 8], item: 'dates',     seasons: [2] },
+  cumin:     { name: '孜然', seed: 5,  days: 4, yield: [4, 7], item: 'cumin',     seasons: [1] },
+  ginseng:   { name: '人參', seed: 60, days: 9, yield: [1, 2], item: 'ginseng',   seasons: [2, 3], needFarmer: true },
+});
+{ // 迴光果留在最後一列
+  const h = CROPS.huiguang; if (h) { delete CROPS.huiguang; CROPS.huiguang = h; }
+}
+const FARM_FIND = { harvest: 0.03, perFarmer: 0.01, cap: 0.06, tend: 0.008 };
+const Oddity = {
+  maps() { if (!G.tmaps) G.tmaps = []; return G.tmaps; },
+  // 藏寶圖：指向一層到過（或就在下一層）的祕境
+  giveMap() {
+    const R = (G.dungeon && G.dungeon.reach) || {}, pool = [];
+    for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
+    if (!pool.length) return null;
+    const m = U.pick(pool); Oddity.maps().push(m);
+    return `藏寶圖（${DUNGEONS[m.a].name}・第 ${m.f + 1} 層）`;
+  },
+  // 回傳一句描述
+  find() {
+    const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
+    const kind = U.weighted([['rumor', 3], ['map', 3], ['curio', 3], ['jar', 3], ['stone', 1], ['seed', ng ? 1 : 0]]);
+    let t = null;
+    if (kind === 'rumor') {
+      const mr = typeof Secrets !== 'undefined' ? Secrets.giveRumor('market') : null;
+      if (mr) t = `土裡翻出一截竹簡，上頭寫著：「${mr}」`;
+      else { const ru = State.makeRumor(); if (ru) t = `鋤頭勾起一片舊菜單，依稀寫著：「${ru.text}」`; }
+    }
+    if (kind === 'map' || (kind === 'rumor' && !t)) { const m = Oddity.giveMap(); if (m) t = `土裡埋著一只油紙包，裡面是一張${m}`; }
+    if (kind === 'curio') t = `鋤頭敲到了硬東西，是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
+    if (kind === 'stone') { const n = U.randInt(4, 8); G.stone += n; t = `田埂下挖出幾塊上好的青石（石材 +${n}）`; }
+    if (kind === 'seed') { State.giveSeed('huiguang', 1); t = `菜葉底下藏著一顆會發光的種子（${FARM.seedName.huiguang}×1）`; }
+    if (!t) { const n = U.randInt(6, 18) * 10; G.money += n; t = `土裡挖出一只前人埋的錢罐（${n} 文）`; }
+    G.stats.oddities = (G.stats.oddities || 0) + 1;
+    if (typeof Journal !== 'undefined') Journal.add('🌱', '田園奇遇：' + t);
+    return t;
+  },
+  farmers() { return State.joined().filter(id => State.available(id) && G.companions[id].job === 'farm'); },
+};
+(function () {
+  const h0 = Layers.below('State.harvest', 'v25party', State);
+  Layers.add('State.harvest', 'v25party', function () {
+    const out = h0.apply(this, arguments);
+    if (out) {
+      const p = Math.min(FARM_FIND.cap, FARM_FIND.harvest + FARM_FIND.perFarmer * Oddity.farmers().filter(id => Skills.school(id) === 'farm').length);
+      if (Math.random() < p) return `${out}　✦ 奇遇：${Oddity.find()}`;
+    }
+    return out;
+  }, State);
+  const a0 = Layers.below('State.advanceDay', 'v25party', State);
+  Layers.add('State.advanceDay', 'v25party', function () {
+    const tend = Oddity.farmers().length > 0 && G.farm.some(p => p.crop);
+    const out = a0.apply(this, arguments);
+    if (tend && Math.random() < FARM_FIND.tend && Array.isArray(out)) out.push(`田園奇遇：${Oddity.find()}。`);
+    if (Kid.day() && Array.isArray(out)) out.push(`門口來了個揹著大木箱的孩子。古玩童${KID.name}今天要在客棧住一晚。（夜裡可以拿古玩跟他換東西）`);
+    return out;
+  }, State);
+  // 帶著藏寶圖到了那一層
+  if (typeof Explore !== 'undefined') {
+    const e0 = Layers.below('Explore.enter', 'v25party', Explore);
+    Layers.add('Explore.enter', 'v25party', function (fi) {
+      const out = e0.apply(this, arguments);
+      const r = Explore.run, L = G.tmaps || [];
+      const i = r && !r.arena ? L.findIndex(m => m.a === r.areaId && m.f === fi) : -1;
+      if (i >= 0) {
+        L.splice(i, 1);
+        const got = [];
+        const cid = AREA_CURIO[r.areaId] ? U.pick(AREA_CURIO[r.areaId]) : null;
+        got.push(`古玩「${Explore.gCurio(cid, true)}」`);
+        const n = Math.round(U.randInt(60, 120) * lvPow(r.area.floors[fi].lv || 1)); Explore.gMoney(n); got.push(`${n} 文`);
+        if (Math.random() < 0.3) got.push(Explore.gTreasureTool());
+        Explore.log(`照著藏寶圖上的記號，你們在角落挖出了一只木箱：${got.join('、')}！`, 'loot');
+        if (!Explore.headless && Explore.render && !r.over) Explore.render();
+      }
+      return out;
+    }, Explore);
+  }
+})();
+
+// ============================================================
+//  古玩童
+// ============================================================
+const KID = {
+  id: 'curiokid', name: '阿拾', title: '古玩童', dom: 6,
+  bio: '揹著一只比人還高的木箱，走遍各州收舊貨的孩子。沒人知道他幾歲，也沒人見過他長大。跟他換東西，光有銀子不行，還得拿出「有故事的東西」。',
+  hello: ['掌櫃的，有沒有「有故事的東西」？我拿好東西跟你換。', '銀子我也收，可光有銀子不行，銀子沒有故事。', '我的箱子裡，什麼都有，就是沒有不講價的東西。', '這一趟我只住一晚。箱子裡有幾樣東西，下回來就沒了。', '你那件古玩，上面有很老很老的手印。我喜歡。'],
+  bye: ['成交。它會去一個好地方的。', '嘿嘿，這筆不虧——我是說你不虧。', '好東西要給懂的人。'],
+};
+Object.assign(LOOKS, { curiokid: { skin: '#f6dcc0', hair: '#3a2a20', style: ['twinbuns', 'headband'], acc: '#c8a040', cloth: '#7a5a9a', clothS: '#5a3e78', accent: '#f0d070', pants: '#3a2a48' } });
+// cost：要付的古玩總價值；want：指定的古玩（即期）
+const KID_GOODS = {
+  warp:    { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×2`, cost: 400, stock: 2, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(2) },
+  pill:    { name: () => `${POTIONS.pill.name} ×2`, cost: 350, stock: 2, cond: () => !!POTIONS.pill, give: () => { G.potions.pill = (G.potions.pill || 0) + 2; } },
+  elixir:  { name: () => `${POTIONS.elixir.name} ×1`, cost: 500, stock: 2, cond: () => !!POTIONS.elixir, give: () => { G.potions.elixir = (G.potions.elixir || 0) + 1; } },
+  qi:      { name: () => `${POTIONS.qipill.name} ×3`, cost: 300, stock: 2, cond: () => !!POTIONS.qipill, give: () => { G.potions.qipill = (G.potions.qipill || 0) + 3; } },
+  rare:    { name: () => '珍稀食材 ×3', cost: 350, stock: 2, give: () => { const got = []; for (let i = 0; i < 3; i++) { const id = U.pick(State.rareIds().filter(k => !INGREDIENTS[k].xian)); G.stock[id] = (G.stock[id] || 0) + 1; got.push(INGREDIENTS[id].name); } return got.join('、'); } },
+  stone:   { name: () => '石材 ×20', cost: 300, stock: 2, give: () => { G.stone += 20; } },
+  po:      { name: () => '魄 ×30', cost: 500, stock: 2, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 30; } },
+  tmap:    { name: () => '藏寶圖 ×1', cost: 450, stock: 1, cond: () => G.unlocks.explore, give: () => Oddity.giveMap() || (G.money += 300, '（沒有新的藏寶處，折成 300 文）') },
+  seed:    { name: () => `${FARM.seedName.huiguang} ×1`, cost: 600, stock: 2, cond: () => typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng(), give: () => State.giveSeed('huiguang', 1) },
+  regret:  { name: () => `${RELICS.pill.name} ×1`, cost: 1200, stock: 1, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('pill', 1) },
+  tool:    { name: () => '寶物道具 ×1', cost: 1500, stock: 1, cond: () => State.month() >= 4, give: () => State.treasureTool() },
+  weapon:  { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}兵器 ×1`, cost: 1400, stock: 1, cond: () => typeof Armory !== 'undefined', give: () => `兵器「${Armory.give(Armory.pick(3))}」` },
+  trinket: { name: () => '隨身飾品 ×1', cost: 900, stock: 1, cond: () => Kid.trinkets(false).length > 0, give: () => Kid.giveTrinket(U.pick(Kid.trinkets(false))) },
+  // —— 即期：只有這一次來訪才有 ——
+  s_glass:  { name: () => `${RELICS.glass.name} ×1`, want: 'sundial', timed: true, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('glass', 1) },
+  s_weapon: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(4) : '稀世'}兵器 ×1`, want: 'swordtassel', timed: true, cond: () => typeof Armory !== 'undefined' && State.month() >= 6, give: () => `兵器「${Armory.give(Armory.pick(4))}」` },
+  s_recipe: { name: () => '古食譜（四階以上）', want: 'oldmenu', timed: true, cond: () => RECIPES.some(r => !G.recipes[r.id] && r.tier >= 4), give: () => { const r = State.learnRandom(5, null, 4); return r ? `學會了「${r.name}」` : null; } },
+  s_herb:   { name: () => '千年人參 ×3', want: 'herbgourd', timed: true, give: () => { G.stock.ginseng = (G.stock.ginseng || 0) + 3; } },
+  s_po:     { name: () => '魄 ×80', want: 'soulbell', timed: true, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 80; } },
+  s_tool:   { name: () => '寶物道具 ×1', want: 'luban', timed: true, give: () => State.treasureTool() },
+  s_warp:   { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×5`, want: 'windchime', timed: true, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(5) },
+  s_map:    { name: () => '藏寶圖 ×2', want: 'chessjade', timed: true, cond: () => G.unlocks.explore, give: () => [Oddity.giveMap(), Oddity.giveMap()].filter(Boolean).join('、') || null },
+};
+const KID_WANTS = ['starplate', 'coral', 'mechbird', 'foxmask', 'inkpaint', 'tideshell', 'lacquer', 'soulbell'];   // 只在這裡換得到的飾品，各指定一件古玩
+const Kid = {
+  sel: null, pay: [],
+  day(d = G.day) { return State.month(d) % 2 === 0 && State.dom(d) === KID.dom; },
+  here() { return typeof G !== 'undefined' && G && Kid.day(); },
+  // 飾品（stats 模組的 TRINKETS）：only=true 只列「只有古玩童有」的
+  trinkets(only) {
+    if (typeof TRINKETS === 'undefined') return [];
+    return Object.keys(TRINKETS).filter(k => !!TRINKETS[k].curioOnly === !!only && !TRINKETS[k].unique && !(only && (G.trinkets || []).includes(k)));
+  },
+  giveTrinket(k) {
+    if (!k || typeof TRINKETS === 'undefined' || !TRINKETS[k]) return null;
+    if (typeof Gear !== 'undefined' && Gear.give) Gear.give('trinket', k); else (G.trinkets = G.trinkets || []).push(k);
+    return `飾品「${TRINKETS[k].name}」`;
+  },
+  wantOf(k, i) { const c = TRINKETS[k].curioOnly; return typeof c === 'string' && CURIOS[c] ? c : KID_WANTS[i % KID_WANTS.length]; },
+  def(o) {
+    if (o.t) { const T = typeof TRINKETS !== 'undefined' && TRINKETS[o.t]; return T ? { name: () => `飾品「${T.name}」`, desc: T.desc || '', want: o.w, timed: true, give: () => Kid.giveTrinket(o.t) } : null; }
+    return KID_GOODS[o.k] || null;
+  },
+  offers() {
+    if (G.kid && G.kid.day === G.day) return G.kid.offers;
+    const ok = (k) => { const d = KID_GOODS[k]; try { return !d.cond || d.cond(); } catch (e) { return false; } };
+    const base = U.shuffle(Object.keys(KID_GOODS).filter(k => !KID_GOODS[k].timed && ok(k))).slice(0, 6);
+    const timed = U.shuffle(Object.keys(KID_GOODS).filter(k => KID_GOODS[k].timed && ok(k)));
+    // 手上剛好有的指定古玩優先排一樣，免得永遠對不上
+    timed.sort((a, b) => (G.curios.includes(KID_GOODS[b].want) ? 1 : 0) - (G.curios.includes(KID_GOODS[a].want) ? 1 : 0));
+    const offers = base.map(k => ({ k, left: KID_GOODS[k].stock || 1 })).concat(timed.slice(0, 2).map(k => ({ k, left: 1 })));
+    const ex = U.shuffle(Kid.trinkets(true)).slice(0, 2);
+    ex.forEach((t, i) => offers.push({ t, w: Kid.wantOf(t, Object.keys(TRINKETS).indexOf(t) + i), left: 1 }));
+    G.kid = { day: G.day, offers, n: ((G.kid && G.kid.n) || 0) + 1 };
+    return offers;
+  },
+  payable() { return G.curios.map((id, i) => ({ id, i })).filter(x => CURIOS[x.id] && !CURIOS[x.id].unique); },
+  sum() { return Kid.pay.reduce((s, i) => s + ((CURIOS[G.curios[i]] || {}).value || 0), 0); },
+  trade(i) {
+    const o = Kid.offers()[i], d = o && Kid.def(o);
+    if (!o || !d || o.left <= 0) return null;
+    if (d.want) {
+      const at = G.curios.indexOf(d.want); if (at < 0) return null;
+      G.curios.splice(at, 1);
+    } else {
+      if (Kid.sum() < d.cost) return null;
+      [...Kid.pay].sort((a, b) => b - a).forEach(j => G.curios.splice(j, 1));
+    }
+    o.left--; Kid.pay = []; Kid.sel = null;
+    const r = d.give();
+    G.stats.kidTrades = (G.stats.kidTrades || 0) + 1;
+    const txt = typeof r === 'string' && r ? r : d.name();
+    if (typeof Journal !== 'undefined') Journal.add('🧸', `跟古玩童換到：${txt}`);
+    return txt;
+  },
+  cardHTML() {
+    return `<div class="lcard visitor kid"><img class="pt" src="${portraitURL(LOOKS.curiokid, 4)}" alt="">
+      <div class="lc-main"><b>${KID.name}</b><small>${KID.title}・只住今晚</small><div class="sub">${KID.bio}</div></div>
+      <button class="btn sm primary" data-act="kidOpen">換東西</button></div>`;
+  },
+  modal(msg) {
+    const offers = Kid.offers();
+    const rows = offers.map((o, i) => {
+      const d = Kid.def(o); if (!d) return '';
+      const sold = o.left <= 0, has = d.want ? G.curios.includes(d.want) : true;
+      const price = d.want ? `要「<b class="${has ? 'g' : 'red'}">${CURIOS[d.want].name}</b>」` : `古玩價值 <b>${d.cost}</b>`;
+      const btn = sold ? '<small>換走了</small>' : d.want ? `<button class="btn sm primary" data-act="kidTrade" data-i="${i}" ${has ? '' : 'disabled'}>交換</button>` : `<button class="btn sm ${Kid.sel === i ? 'primary' : ''}" data-act="kidSel" data-i="${i}">${Kid.sel === i ? '挑古玩中' : '交換'}</button>`;
+      return `<div class="shop-item kid-item ${d.timed ? 'timed' : ''} ${sold ? 'sold' : ''}"><div><b>${d.name()}</b>${d.timed ? '<span class="kid-tag">即期</span>' : ''}<small>${price}${d.desc ? `・${d.desc}` : ''}${!d.timed && o.left > 1 ? `・剩 ${o.left}` : ''}</small></div>${btn}</div>`;
+    }).join('');
+    let payHTML = '';
+    if (Kid.sel != null && offers[Kid.sel] && Kid.def(offers[Kid.sel])) {
+      const d = Kid.def(offers[Kid.sel]), sum = Kid.sum();
+      const list = Kid.payable().map(x => `<button class="fchip ${Kid.pay.includes(x.i) ? 'on' : ''}" data-act="kidPay" data-i="${x.i}">${CURIOS[x.id].name}<small> ${CURIOS[x.id].value}</small></button>`).join('');
+      payHTML = `<div class="kid-pay"><b>拿哪幾件古玩換「${d.name()}」？</b><div class="kid-curios">${list || '<small>身上沒有能換的古玩。</small>'}</div>
+        <div class="kid-sum">已放上 <b class="${sum >= d.cost ? 'g' : 'red'}">${sum}</b> / ${d.cost}（不找零）　<button class="btn sm primary" data-act="kidTrade" data-i="${Kid.sel}" ${sum >= d.cost ? '' : 'disabled'}>成交</button></div></div>`;
+    }
+    UI.modal(`<h2>🧸 古玩童・${KID.name}</h2>
+      <p class="kid-say"><img class="pt" src="${portraitURL(LOOKS.curiokid, 3)}" alt="">「${msg || U.pick(KID.hello)}」</p>
+      <div class="shop-list">${rows}</div>${payHTML}
+      <p class="hint">身上的古玩：${G.curios.length ? G.curios.map(id => CURIOS[id] ? CURIOS[id].name : '').filter(Boolean).join('、') : '一件也沒有'}</p>`, [{ text: '改天再說' }], { wide: true, cls: 'kid-modal' });
+  },
+  act(a, ds) {
+    if (!Kid.here()) return;
+    if (a === 'kidOpen') { Kid.sel = null; Kid.pay = []; return Kid.modal(); }
+    if (a === 'kidSel') { Kid.sel = Kid.sel === +ds.i ? null : +ds.i; Kid.pay = []; return Kid.modal(); }
+    if (a === 'kidPay') { const i = +ds.i; Kid.pay = Kid.pay.includes(i) ? Kid.pay.filter(x => x !== i) : [...Kid.pay, i]; return Kid.modal(); }
+    if (a === 'kidTrade') {
+      const t = Kid.trade(+ds.i);
+      if (!t) { UI.toast('還換不了', 'bad'); return Kid.modal(); }
+      UI.toast(`換到了：${t}`, 'good');
+      if (UI.renderTop) UI.renderTop();
+      if (UI.renderNight && Game.phase === 'night') UI.renderNight();
+      return Kid.modal(U.pick(KID.bye));
+    }
+  },
+};
+
+// ============================================================
+//  表演者的招牌特性與動作
+// ============================================================
+const SHOW_TRAIT = {
+  ruyan:    { name: '欲知後事', act: '說書・拍案', desc: '同一層的客人聽得捨不得走，多點一碟小菜：菜錢 +6%', bill: 0.06 },
+  hongxiao: { name: '紅裙如火', act: '胡旋舞', desc: '同一層的客人看得出手大方：小費 +12%', tip: 0.12 },
+  xiaoqi:   { name: '碗碗相疊', act: '頂碗・拋接', desc: '看得目不轉睛：同一層等菜、排隊的耐心再 +10%', calm: 0.10 },
+  guqu:     { name: '曲高客貴', act: '琵琶', desc: '琵琶聲傳到街上：出手闊綽的客人更常上門', rich: 0.25 },
+  haire:    { name: '潮平夜靜', act: '漁歌', desc: '歌聲飄進客房：住客每天心情 +4', lodge: 4 },
+};
+(function () {
+  if (typeof Sim === 'undefined' || typeof Stage === 'undefined') return;
+  const in0 = Layers.below('Sim.init', 'v25party', Sim);
+  Layers.add('Sim.init', 'v25party', function () {
+    const out = in0.apply(this, arguments);
+    this.showBill1 = this.showBill2 = 0;
+    for (const w of this.perfs || []) {
+      const T = SHOW_TRAIT[w.id]; if (!T) continue;
+      const k = (G.decor && G.decor.stage ? SHOW.stageBonus : 1) * (w.fat == null ? 1 : w.fat), up = w.x >= SCENE.F2;
+      w.trait = T;
+      if (T.bill) { if (up) this.showBill2 += T.bill * k; else this.showBill1 += T.bill * k; }
+      if (T.tip) { if (up) this.perfTip2 += T.tip * k; else this.perfTip1 += T.tip * k; }
+      if (T.calm) { if (up) this.calm2 = Math.min(SHOW.cap + 0.1, this.calm2 + T.calm * k); else this.calm1 = Math.min(SHOW.cap + 0.1, this.calm1 + T.calm * k); }
+      if (T.rich && this.dec) this.dec.rich = (this.dec.rich || 0) + T.rich * k;
+      if (T.lodge) for (const l of G.lodgers) l.sat = U.clamp(l.sat + T.lodge * k, 0, 100);
+      this.log(`🎭 ${w.name}・${T.act}——「${T.name}」`, 'sys');
+    }
+    return out;
+  }, Sim);
+  const pl0 = Layers.below('Sim.payAndLeave', 'v25party', Sim);
+  Layers.add('Sim.payAndLeave', 'v25party', function (p) {
+    const r0 = this.stats.revenue;
+    const out = pl0.apply(this, arguments);
+    const k = p && p.upstairs ? this.showBill2 : this.showBill1;
+    if (k > 0) { const b = Math.round((this.stats.revenue - r0) * k); if (b > 0) { G.money += b; this.stats.revenue += b; this.stats.showBill = (this.stats.showBill || 0) + b; } }
+    return out;
+  }, Sim);
+  // 表演台上的動作（畫在人物之後）
+  const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const note = (g, x, y, c) => { px(g, x, y, 1, 3, c); px(g, x - 1, y + 2, 2, 2, c); px(g, x + 1, y, 1, 1, c); };
+  const SHOW_ANIM = {
+    ruyan(g, e, t) {   // 小桌、驚堂木、摺扇
+      px(g, e.x + 6, e.y - 7, 6, 1, '#7a4a20'); px(g, e.x + 7, e.y - 6, 1, 5, '#5a3418'); px(g, e.x + 10, e.y - 6, 1, 5, '#5a3418');
+      const c = t % 6, up = c < 4.6;
+      px(g, e.x + 8, e.y - (up ? 11 : 9), 3, 2, '#3a2010');
+      if (!up) { px(g, e.x + 5, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 12, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 9, e.y - 12, 1, 1, '#ffffff'); }
+      const open = Math.sin(t * 0.8) > 0;
+      if (open) { px(g, e.x - 8, e.y - 14, 4, 1, '#f0e8d0'); px(g, e.x - 7, e.y - 13, 3, 1, '#e0d0a8'); px(g, e.x - 6, e.y - 12, 2, 1, '#c8a060'); }
+      else px(g, e.x - 6, e.y - 14, 1, 4, '#c8a060');
+    },
+    hongxiao(g, e, t) {   // 轉起來的紅裙與水袖
+      const w = Math.abs(Math.cos(t * 1.4)) * 7 + 3;
+      g.globalAlpha = 0.75; px(g, e.x - w, e.y - 5, w * 2, 2, '#e04858'); px(g, e.x - w + 1, e.y - 3, w * 2 - 2, 1, '#a82838'); g.globalAlpha = 1;
+      const a = t * 1.4;
+      for (let i = 0; i < 5; i++) { const q = a - i * 0.35; px(g, e.x + Math.cos(q) * (8 + i), e.y - 13 + Math.sin(q) * 4, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
+      for (let i = 0; i < 5; i++) { const q = a + Math.PI - i * 0.35; px(g, e.x + Math.cos(q) * (8 + i), e.y - 13 + Math.sin(q) * 4, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
+    },
+    xiaoqi(g, e, t) {   // 拋接三只碗
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 0.9 + i * 2.1) % (Math.PI * 2), bx = e.x + Math.cos(q) * 7, by = e.y - 24 - Math.abs(Math.sin(q)) * 7;
+        px(g, bx - 1, by, 3, 1, '#f4f0e8'); px(g, bx, by + 1, 1, 1, '#b0c8e0');
+      }
+      if (Math.floor(t) % 5 === 0) { px(g, e.x + 8, e.y - 16, 2, 2, '#ff9020'); px(g, e.x + 9, e.y - 18, 1, 2, '#ffe060'); }
+    },
+    guqu(g, e, t) {   // 琵琶與飄起的音符
+      px(g, e.x + 3, e.y - 10, 3, 4, '#8a5a2a'); px(g, e.x + 4, e.y - 14, 1, 4, '#5a3418'); px(g, e.x + 4, e.y - 9, 1, 2, '#e8d0a0');
+      for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i * 0.33) % 1; g.globalAlpha = 1 - q; note(g, e.x + 8 + i * 4 + Math.sin((t + i) * 2) * 2, e.y - 16 - q * 14, ['#9ad8ff', '#ffe890', '#ffffff'][i]); }
+      g.globalAlpha = 1;
+    },
+    haire(g, e, t) {   // 歌聲的波紋
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 0.35 + i / 3) % 1, r = 4 + q * 14;
+        g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = i % 2 ? '#bfe8ff' : '#7ac0f0'; g.lineWidth = 1;
+        g.beginPath(); g.ellipse(Math.round(e.x), Math.round(e.y - 16), r, r * 0.45, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+      }
+      g.globalAlpha = 1;
+      px(g, e.x - 7, e.y - 8, 1, 6, '#6a4a2a'); px(g, e.x - 8, e.y - 10, 3, 3, '#ffd070');   // 手邊一盞漁燈
+    },
+    _(g, e, t) { for (let i = 0; i < 2; i++) { const q = (t * 0.5 + i * 0.5) % 1; g.globalAlpha = 1 - q; note(g, e.x + 7 + i * 4, e.y - 16 - q * 12, '#ffe890'); } g.globalAlpha = 1; },
+  };
+  const de0 = Layers.below('Sim.drawEntity', 'v25party', Sim);
+  Layers.add('Sim.drawEntity', 'v25party', function (g, e, min) {
+    const out = de0.apply(this, arguments);
+    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); } catch (err) { } g.globalAlpha = 1; }
+    return out;
+  }, Sim);
+  // 表演安排的提示：列出每個人的招牌
+  const h0 = Layers.below('Stage.hint', 'v25party', Stage);
+  Layers.add('Stage.hint', 'v25party', function () {
+    let h = h0.apply(this, arguments);
+    if (!Stage.on()) return h;
+    const ps = State.joined().filter(id => Stage.can(id) && SHOW_TRAIT[id]);
+    if (ps.length) h += `<div class="show-traits">${ps.map(id => { const T = SHOW_TRAIT[id], on = G.companions[id].job === 'perform'; return `<span class="show-trait ${on ? 'on' : ''}"><b>${U.esc(State.name(id))}・${T.act}</b>「${T.name}」<small>${T.desc}</small></span>`; }).join('')}</div>`;
+    return h;
+  }, Stage);
+})();
+
+// ============================================================
+//  介面掛載
+// ============================================================
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined') return;
+  UI.onAct(/^(?:dv|kid)[A-Z]/, function (a, ds, el, next) {
+    if (/^dv[A-Z]/.test(a)) return Delve.act(a, ds || {});
+    if (/^kid[A-Z]/.test(a)) return Kid.act(a, ds || {});
+    return next();
+  }, 'v25party.js');
+  if (UI.tabExplore) {
+    const te0 = Layers.below('UI.tabExplore', 'v25party', UI);
+    Layers.add('UI.tabExplore', 'v25party', function () {
+      const h = te0.apply(this, arguments), dv = Delve.tabHTML();
+      if (!dv) return h;
+      const at = h.indexOf('<h3>祕境傳聞');
+      return at >= 0 ? h.slice(0, at) + dv + h.slice(at) : h + dv;
+    }, UI);
+  }
+  if (UI.renderNight) {
+    const rn0 = Layers.below('UI.renderNight', 'v25party', UI);
+    Layers.add('UI.renderNight', 'v25party', function () {
+      const out = rn0.apply(this, arguments);
+      if (Kid.here()) {
+        const P = document.querySelector('#panel .night-panel');
+        const h = P && [...P.querySelectorAll('h3')].find(x => x.textContent.indexOf('今晚的住客') === 0);
+        if (h && !P.querySelector('.lcard.kid')) h.insertAdjacentHTML('beforebegin', `<h3 title="雙數月的初六才來">稀客</h3><div class="llist">${Kid.cardHTML()}</div>`);
+      }
+      return out;
+    }, UI);
+  }
+  // 打烊結算：冒險隊回來
+  if (typeof Game !== 'undefined') {
+    const eb0 = Layers.below('Game.endBusiness', 'v25party', Game);
+    Layers.add('Game.endBusiness', 'v25party', function () {
+      Delve.resolveAll();
+      try { return eb0.apply(this, arguments); } finally { Delve.clear(); Delve.report = []; }
+    }, Game);
+    const ss0 = Layers.below('UI.showSummary', 'v25party', UI);
+    Layers.add('UI.showSummary', 'v25party', function (s, extra, onClose) { return ss0.call(this, s, Delve.reportHTML() + (s && s.showBill ? `<div class="rumor">🎭 說書留客，多賣了 ${s.showBill} 文的小菜。</div>` : '') + (extra || ''), onClose); }, UI);
+    const rd0 = Layers.below('Game.restDay', 'v25party', Game);
+    Layers.add('Game.restDay', 'v25party', function () {
+      Delve.resolveAll();
+      const m0 = UI.modal, html = Delve.reportHTML();
+      if (html) UI.modal = function (h, b, o) { UI.modal = m0; return m0.call(UI, h + html, b, o); };
+      try { return rd0.apply(this, arguments); } finally { UI.modal = m0; Delve.clear(); Delve.report = []; }
+    }, Game);
+  }
+});
+
+;
+// ===== [v25cook.js] 踢館道具、打聽情報、晏七味挑戰 =====
+// ============================================================
+//  v25：料理（cook 模組）
+//  ・需求 11：仙膳太多 → 45 道裡的 33 道改分到各地菜系（r.xian = true 記著它是「仙材入菜」），仙膳只留 12 道
+//  ・需求 14：下一周目，學會的菜和熟練度全部照舊（原本熟練度減半）
+//  ・需求 15／45：料理踢館改版（評審團、開胃／主菜／壓軸、忌口、主題食材、招牌菜與弱項、臨場道具——規則本體在 duel.js）
+//      這裡放：跟住客打聽情報、行商賣臨場道具、周目繼承、準備畫面的情報列、客棧評價的門檻
+//  ・需求 23：二周目起多一位料理對手「七味行者・晏七味」（四月初二先來吃一頓，十月初二上門踢館；不算每月踢館）
+//  （載入順序：… honors → v25stats → v25battle → v25ops → v25party → v25cook → …）
+// ============================================================
+
+// ---------- 需求 11：仙膳改分 ----------
+const XIAN_MOVE = {
+  // 原本的仙膳（data.js）
+  peachwine: '雲澤', peachcake: '南溟', lingzhichicken: '蒼嶺', lotussoup: '沙海', moonwine: '煙水', phoenixshrimp: '烈陽',
+  honeypeach: '煙水', springtofu: '煙水', ginsengchicken: '鼎嶽', goldcarpsoup: '雲澤', dragongate: '鼎嶽', phoenixlamb: '沙海',
+  lotuscongee: '蒼嶺', hundredbirds: '蒼嶺',
+  // 流霞仙島
+  dragondumpling: '南溟', goldeggrice: '蓬海', jadeshroomstew: '蒼嶺',
+  // 二周目奇材
+  guibeisoup: '蓬海', icecodsteam: '南溟', kelpdumpling: '鼎嶽', jinghuacake: '煙水', shuiyuetea: '雲澤', huiguangwine: '赤霞',
+  tidefeast: '蓬海', pearlball: '赤霞', lampcongee: '蓬海', mirrornoodle: '家常',
+  // 三周目奇材
+  emberlamb: '沙海', starrootcake: '雲澤', cloudearsoup: '蒼嶺', thundercustard: '赤霞', starearstir: '鼎嶽', thunderrice: '赤霞',
+};
+for (const id in XIAN_MOVE) { const r = RECIPE[id]; if (r && r.cuisine === '仙膳' && CUISINES[XIAN_MOVE[id]]) { r.cuisine = XIAN_MOVE[id]; r.xian = true; } }
+// 是不是仙家的菜（仙膳，或用仙材做的各地菜）
+const isXian = (r) => !!r && (r.cuisine === '仙膳' || !!r.xian);
+
+(function () {
+  // 拿手仙膳的人（九娘、謝夫、瑤光…）做「仙材入菜」的菜一樣拿手
+  const sm0 = Layers.below('State.specMatch', 'v25cook', State);
+  Layers.add('State.specMatch', 'v25cook', function (id, rid) {
+    const v = sm0.apply(this, arguments), r = RECIPE[rid];
+    if (r && r.xian && State.specOf(id).cu.includes('仙膳')) return Math.min(2, v + 1);
+    return v;
+  }, State);
+  // 天璇要的「仙肴」：仙材入菜的也算
+  if (typeof TIANXUAN !== 'undefined') {
+    const d0 = TIANXUAN.demand;
+    TIANXUAN.demand = () => Object.assign(d0(), { special: (r, chef, cook) => !isXian(r) ? { mul: 0.6, note: '不是仙肴' } : chef === 'yaoguang' && cook > 90 ? { mul: 1.8, note: '星宮的手藝' } : { mul: 1, note: '' } });
+  }
+  // 成就「仙廚」「餐霞飲露」：仙材入菜的也算
+  if (typeof ACHV !== 'undefined') {
+    const n = () => RECIPES.filter(r => G.recipes[r.id] && isXian(r)).length;
+    if (ACHV.xian1) { ACHV.xian1.test = () => n() >= 1; ACHV.xian1.desc = '學會第一道仙膳（或用仙材做的菜）'; }
+    if (ACHV.xian10) { ACHV.xian10.test = () => n() >= 10; ACHV.xian10.desc = '學會 10 道仙膳（用仙材做的菜也算）'; }
+  }
+})();
+
+// ---------- 需求 14：周目繼承——菜譜與熟練度照舊；臨場道具也帶走 ----------
+(function () {
+  if (typeof Cycle === 'undefined') return;
+  if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'recipes'); if (it) it.desc = '學會的菜和熟練度全部照舊'; }
+  Cycle.onRecord(function (r) {
+    if (r && r.carry) { r.carry.duelKit = { ...(G.duelKit || {}) }; }
+  }, 'v25cook.js');
+  Cycle.onApply(function (g, rec) { const C = (rec && rec.carry) || {};
+    if (g) {
+      for (const id in (C.recipes || {})) if (RECIPE[id] && g.recipes[id]) g.recipes[id].mastery = Math.max(g.recipes[id].mastery || 0, Math.min(100, C.recipes[id] || 0));
+      if (C.duelKit) { g.duelKit = g.duelKit || {}; for (const k in C.duelKit) if (DUEL_KIT[k] && C.duelKit[k] > 0) g.duelKit[k] = (g.duelKit[k] || 0) + C.duelKit[k]; }
+    }
+  }, 'v25cook.js');
+})();
+
+// ---------- 客棧評價：料理踢館變難了，門檻跟著調（12 → 11、10 → 8、7 → 5） ----------
+if (typeof INN_RANKS !== 'undefined') {
+  const set = (i, n) => { if (INN_RANKS[i] && INN_RANKS[i].req.duels != null) INN_RANKS[i].req.duels = n; };
+  set(0, 11); set(1, 8); set(2, 5);
+}
+
+// ============================================================
+//  打聽情報、臨場道具的來源
+// ============================================================
+const Kitchen = {
+  // 這個月的料理踢館還沒比、也還沒過期嗎
+  upcoming(m = State.month()) {
+    if (!G || G.duelResults[m] || (typeof Arena !== 'undefined' && Arena.is(m))) return false;
+    return State.dom() <= G.duelDays[m];
+  },
+  emperor(m) { return m === 12 && G.innLevel >= EMPEROR.minInn; },
+  // 這個月的題目（還沒出就先出好；御膳房的題目存在 emp）
+  peek(m = State.month()) {
+    G.duelDemand = G.duelDemand || {};
+    if (Kitchen.emperor(m)) return Duel.empDemand();
+    return Duel.extendDemand(G.duelDemand[m] || (G.duelDemand[m] = Duel.makeDemand(m)), m);
+  },
+  level(m = State.month()) { return (G.duelIntel && G.duelIntel[m]) || 0; },
+  // 打聽到一層：回傳對話用的句子
+  learn(m = State.month()) {
+    const dm = Kitchen.peek(m), ch = Kitchen.emperor(m) ? EMPEROR : CHALLENGERS[m - 1];
+    G.duelIntel = G.duelIntel || {};
+    let lv = Kitchen.level(m);
+    const L = [];
+    if (lv < 1) {
+      lv = 1;
+      L.push(`聽說這個月要上門踢館的是${ch.title}${ch.name}。`);
+      if (dm.side.length) L.push(`評審席上除了主審，還請了${dm.side.map(s => Duel.sideName(s)).join('和')}。${dm.side.map(s => `${Duel.sideName(s)}嘛，${Duel.sidePref(s)}。`).join('')}`);
+      if (dm.taboo) L.push(`主審最近不碰「${dm.taboo}」的東西。`);
+      if (dm.feat) L.push(`還聽說，這回的主題食材是${INGREDIENTS[dm.feat].name}。`);
+      if (!dm.side.length && !dm.taboo && !dm.feat) lv = 2;
+    } else lv = 2;
+    if (lv >= 2) L.push(`${ch.name}那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, dm.want ? `主審想吃的，開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。` : `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
+    G.duelIntel[m] = lv;
+    return L;
+  },
+  // 準備畫面的情報列
+  intelHTML(m = State.month()) {
+    if (!Kitchen.upcoming(m)) return '';
+    const lv = Kitchen.level(m);
+    if (!lv) return '';   // v32：沒打聽到就不顯示
+    const dm = Kitchen.peek(m);
+    const bits = [];
+    for (const s of dm.side) bits.push(`${Duel.sideFace ? Duel.sideFace(s.id) : DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
+    if (dm.taboo) bits.push(`🚫 主審忌口「${dm.taboo}」`);
+    if (dm.feat) bits.push(`🥇 主題食材 <b>${INGREDIENTS[dm.feat].name}</b>`);
+    if (lv >= 2) bits.push(`主審想吃 <b>${dm.want ? dm.want.join('、') : dm.cat}</b>・${dm.tags.map(t => UI.tagChip(t)).join('')}`, `對手的招牌菜：第 ${dm.sig + 1} 道・弱項：第 ${dm.weak + 1} 道`);
+    return `<div class="duel-intel">🍳 料理踢館的情報（${lv >= 2 ? '打聽清楚了' : '還能再打聽'}）：${bits.map(b => `<span>${b}</span>`).join('')}</div>`;
+  },
+  // 行商帶的臨場道具
+  roll() {
+    const m = G.market; if (!m || !m.merchant) return;
+    const ng = (G.cycle || 1) >= 2;
+    if (!ng && State.month() < 3) return;
+    m.kit = {};
+    U.shuffle([...DUEL_KIT_ORDER]).slice(0, 2).forEach(k => { m.kit[k] = ng ? 2 : 1; });
+  },
+  buy(k) {
+    const m = G.market, d = DUEL_KIT[k];
+    if (!m || !m.kit || !(m.kit[k] > 0) || !d || G.money < d.price) return false;
+    G.money -= d.price; m.kit[k]--; Duel.giveKit(k, 1);
+    return true;
+  },
+  shopHTML() {
+    const m = G.market; if (!m || !m.merchant || !m.kit) return '';
+    const rows = DUEL_KIT_ORDER.filter(k => m.kit[k] != null).map(k => {
+      const d = DUEL_KIT[k];
+      return `<div class="shop-item"><span class="kit-ico">${d.icon}</span><div><b>踢館道具・${d.name}</b><small>${d.desc}・剩 ${m.kit[k]} 件・持有 ${Duel.kitN(k)}</small></div><button class="btn sm" data-act="buyKit" data-id="${k}" ${m.kit[k] <= 0 || G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+    }).join('');
+    return rows ? `<h3 class="merchant">行商・踢館用的臨場道具<small>料理踢館時，每道菜可以用一件</small></h3><div class="shop-list">${rows}</div>` : '';
+  },
+};
+
+// 御膳房的題目：資料的部分存起來（才打聽得到、回溯重打也是同一題），暗示與特殊規則每次從 EMPEROR.demand() 拿
+Duel.empDemand = function () {
+  G.duelDemand = G.duelDemand || {};
+  const base = EMPEROR.demand();
+  const K = G.duelDemand.emp || (G.duelDemand.emp = (({ tags, cat, side, taboo, feat, sig, weak }) => ({ tags, cat, side, taboo, feat, sig, weak }))(Duel.extendDemand(base, 12)));
+  return Object.assign(base, K);
+};
+(function () {
+  const s0 = Layers.below('Duel.setup', 'v25cook', Duel);
+  Layers.add('Duel.setup', 'v25cook', function () {
+    if (this.emperor && !this.sp) {
+      this.dm = this.fullDemand(Duel.empDemand());
+      this.slots = [{}, {}, {}]; this.cur = 0; this.opp = this.oppDishes();
+      return;
+    }
+    return s0.apply(this, arguments);
+  }, Duel);
+  // 每月的料理踢館贏了：評審送一件臨場道具
+  const st0 = Layers.below('Duel.settle', 'v25cook', Duel);
+  Layers.add('Duel.settle', 'v25cook', function () {
+    const res = st0.apply(this, arguments);
+    if (res && res.won && !this.sp) res.got.push(Duel.giveKit(U.pick(DUEL_KIT_ORDER), 1));
+    return res;
+  }, Duel);
+  // 行商進貨
+  const rm0 = Layers.below('State.rollMarket', 'v25cook', State);
+  Layers.add('State.rollMarket', 'v25cook', function () { const out = rm0.apply(this, arguments); Kitchen.roll(); return out; }, State);
+  // 晚上跟住客聊天：這個月的料理踢館還沒比，有機會打聽到評審團與對手的事
+  const lt0 = Layers.below('State.lodgerTalk', 'v25cook', State);
+  Layers.add('State.lodgerTalk', 'v25cook', function (l) {
+    const out = lt0.apply(this, arguments);
+    try {
+      if (out && !out.event && Kitchen.upcoming() && Kitchen.level() < 2 && Math.random() < KITCHEN_INTEL_P) {
+        const sp = { name: l.name, look: l.look };
+        const L = Kitchen.learn();
+        out.lines.push([sp, '對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。'], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
+      }
+    } catch (e) { }
+    return out;
+  }, State);
+})();
+const KITCHEN_INTEL_P = 0.4;
+
+// ============================================================
+//  需求 23：二周目起的新料理對手——七味行者・晏七味（不加入；特別的挑戰者，不算每月踢館）
+//  四月初二先來吃一頓，約好十月初二上門；輸了他會在鎮上多留五天再來，直到年底
+// ============================================================
+if (!TOOLS.qiweigourd) TOOLS.qiweigourd = { name: '七味葫蘆', job: 'cook', price: 9999, unique: true, tagBonus: 0.5, quality: 6, desc: '口味對味加成 +50%、品質 +6（晏七味留下的第七只葫蘆）' };
+const QIWEI = {
+  id: 'qiwei', name: '晏七味', title: '七味行者', power: 215, panel: true,
+  look: { skin: '#e3b08a', hair: '#3a3a44', style: ['topknot', 'beard'], acc: '#c8a050', cloth: '#5a7a6a', clothS: '#3a5a4a', accent: '#e0c070', pants: '#3a3a30' },
+  team: ['晏七味', '葫蘆童子・阿酸', '葫蘆童子・阿辛'],
+  intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道。讓我看看，你們這半年長進了多少。',
+  narr: '七味行者・晏七味前來踢館！雙方各出三道菜。他只認「味有層次」的菜。',
+  winLine: '……酸甜苦辣鹹鮮香，我背了三十年。今天這三道，我數不出是幾味。',
+  loseLine: '味道是有了，層次還不夠。我在鎮上多住幾天，五天後再來。',
+  demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
+    hint: ['我走了三十年，嚐過九州的味道。只有一種味道的菜，我一口就膩。', '一道菜裡有三種滋味互相襯著，那才叫功夫。'],
+    special: (r) => r.tags.length >= 3 ? { mul: 1.15, note: '味有層次' } : r.tags.length <= 1 ? { mul: 0.85, note: '味道單薄' } : { mul: 1, note: '' } }),
+  reward: { money: 2000, rep: 150, tool: 'qiweigourd', kit: { spice: 3 } },
+};
+QIWEI.judge = { name: '晏七味', look: QIWEI.look };   // v100：題目和評分都是晏七味自己，說話的人寫成他
+const Wanderer = {
+  MEET: SD(4, 2), DUEL: SD(10, 2), RETRY: 5,
+  f(k) { return G.dungeon && G.dungeon.flags && G.dungeon.flags[k]; },
+  on() { return (G.cycle || 1) >= 2; },
+  // 今天開店前會上門嗎
+  today() { return Wanderer.on() && !!Wanderer.f('qwMeet') && !Wanderer.f('qwWon') && G.day >= (Wanderer.f('qwNext') || Wanderer.DUEL) && G.day < TOTAL_DAYS; },
+  duel(next) { Duel.start(next, QIWEI); },
+  finish(won) {
+    const D = Duel, sp = QIWEI;
+    for (const id of new Set((D.slots || []).map(s => s.chef))) {
+      const c = G.companions[id]; if (!c) continue;
+      c.attr.cook = Math.min(100, c.attr.cook + (won ? 2 : 1));
+      if (won && id !== 'player') Aff.add(c, 5);
+    }
+    D.sp = null;
+    D.result = { won, repDelta: won ? sp.reward.rep : 0, special: true };
+    const lines = [[{ name: sp.name, look: sp.look }, won ? sp.winLine : sp.loseLine], ['narr', `（總分 ${D.sumMine} : ${D.sumTheirs}）`]];
+    if (won) {
+      G.dungeon.flags.qwWon = G.day;
+      G.money += sp.reward.money; G.rep += sp.reward.rep;
+      const got = [`${sp.reward.money} 文`, `名聲 +${sp.reward.rep}`];
+      if (State.gainTool(sp.reward.tool)) got.push(`道具「${TOOLS[sp.reward.tool].name}」`);
+      for (const k in sp.reward.kit) got.push(Duel.giveKit(k, sp.reward.kit[k]));
+      lines.push(
+        [{ name: sp.name, look: sp.look }, '我師弟自稱「天下第二名廚」，因為他說第一的位子要留給師兄。……他不知道，師兄早就不做菜了，只會嚐。'],
+        [{ name: sp.name, look: sp.look }, '這第八只葫蘆是空的，我本來要用它裝第八味。我找了三十年都沒有找到。今天輸給你們，我才知道自己還差得遠。'],
+        [{ name: sp.name, look: sp.look }, '這只空葫蘆先掛在你們灶房門口。等我找到第八味，再回來拿。要是有人問起，就說是晏七味寄放在這裡的。'],
+        ['narr', `晏七味把第八只葫蘆掛在灶房門口，背起剩下的七只，往北邊走了。（獲得：${got.join('、')}）`]);
+      if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🍶', `贏了七味行者・晏七味 ${D.sumMine}:${D.sumTheirs}`);
+    } else {
+      G.dungeon.flags.qwNext = G.day + Wanderer.RETRY;
+      lines.push(['narr', D.close ? '只差一點。晏七味臨走前多看了你們的灶台一眼：「火候到了，差的是搭配。」（五天後他會再來）' : '晏七味搖搖頭，背著葫蘆回鎮上的客店去了。（五天後他會再來）']);
+      if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🍶', `輸給七味行者・晏七味 ${D.sumMine}:${D.sumTheirs}`);
+    }
+    UI.closeModal();
+    UI.dialog(lines, () => { UI.renderTop(); const cb = D.onDone; D.onDone = null; cb && cb(); });
+  },
+};
+STORY_DAYS.push({
+  id: 'v25_qiwei_meet', day: Wanderer.MEET, cond: () => Wanderer.on(),
+  lines: () => {
+    const q = { name: QIWEI.name, look: QIWEI.look };
+    return [
+      ['narr', '一大早，客棧還沒開門，就有一個揹著八只葫蘆的中年人坐在門口的台階上等著。'],
+      [q, '掌櫃的，隨便來一碗飯。……不，不要隨便。把你們最平常的那一碗端來。'],
+      ['narr', '他吃得很慢，每一口都要停一停，像在數裡頭有幾種味道。吃完，他從其中七只葫蘆裡各倒了一點東西在空碗裡，推到你面前。'],
+      [q, '酸、甜、苦、辣、鹹、鮮、香。我叫晏七味，在外面走了三十年，身上就揹著這七樣東西。第八只葫蘆是空的，因為我還沒找到可以裝進去的第八味。'],
+      [q, '你們的飯味道是對的，就是做得太老實了。十月初二我會再來。到時候，你們用最拿手的三道菜，來換我的第八只葫蘆。'],
+      ['player', '好，那就約十月初二，我們會把灶火燒旺了等你來。'],
+      ['narr', '他留下一小包香料當作飯錢，背起葫蘆就走了。（獲得「秘製香料」×1）'],
+      ['narr', '空碗裡那七樣東西混在一起，聞起來竟然一點也不衝。'],
+    ];
+  },
+  now: () => { G.dungeon.flags.qwMeet = G.day; Duel.giveKit('spice', 1); },
+});
+(function () {
+  // 特別挑戰的結算：晏七味走自己的；其他照舊（天璇）
+  const fs0 = Layers.below('Duel.finishSpecial', 'v25cook', Duel);
+  Layers.add('Duel.finishSpecial', 'v25cook', function (won) { if (this.sp === QIWEI) return Wanderer.finish(won); return fs0 ? fs0.apply(this, arguments) : undefined; }, Duel);
+  // 開店前的特別挑戰：天璇之後接晏七味
+  if (typeof Hearts !== 'undefined') {
+    if (!Hearts.yaoToday) Hearts.yaoToday = Hearts.duelToday;   // 只看天璇（準備畫面的提醒用）
+    const dt0 = Layers.below('Hearts.duelToday', 'v25cook', Hearts), d0 = Layers.below('Hearts.duel', 'v25cook', Hearts);
+    Layers.add('Hearts.duelToday', 'v25cook', function () { return dt0.apply(this, arguments) || Wanderer.today(); }, Hearts);
+    Layers.add('Hearts.duel', 'v25cook', function (next) {
+      const after = Wanderer.today() ? () => Wanderer.duel(next) : next;
+      if (dt0.apply(Hearts)) return d0.call(Hearts, after);
+      after();
+    }, Hearts);
+  }
+})();
+
+// ---------- 介面 ----------
+if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof UI === 'undefined') return;
+  UI.onAct(['duelKit', 'buyKit'], function (a, ds, el, next) {
+    if (a === 'duelKit') { Duel.pickKit(ds.i); return; }
+    if (a === 'buyKit') {
+      if (Kitchen.buy(ds.id)) { UI.toast(`買下了「${DUEL_KIT[ds.id].name}」，料理踢館排菜時可以用`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      else UI.toast('銀兩不足！', 'bad');
+      return;
+    }
+    return next();
+  }, 'v25cook.js');
+  if (UI.tabMarket) { const tm0 = Layers.below('UI.tabMarket', 'v25cook', UI); Layers.add('UI.tabMarket', 'v25cook', function () { return tm0.apply(this, arguments) + Kitchen.shopHTML(); }, UI); }
+  if (UI.renderFeedPrep) {
+    const rf0 = Layers.below('UI.renderFeedPrep', 'v25cook', UI);
+    Layers.add('UI.renderFeedPrep', 'v25cook', function () {
+      const out = rf0.apply(this, arguments);
+      try {
+        const box = document.querySelector('#feed .prep-info'); if (!box) return out;
+        let h = Kitchen.intelHTML();
+        if (Wanderer.today()) h += '<div class="warn">🍶 七味行者・晏七味今天會在開店前上門比試料理。</div>';
+        else if (Wanderer.on() && Wanderer.f('qwMeet') && !Wanderer.f('qwWon') && G.day < TOTAL_DAYS) h += `<div class="duel-intel none">🍶 晏七味約好${State.dateStr(Wanderer.f('qwNext') || Wanderer.DUEL)}上門。他只認「味有層次」（三種口味以上）的菜。</div>`;
+        if (h) box.insertAdjacentHTML('beforeend', h);
+      } catch (e) { }
+      return out;
+    }, UI);
+  }
+});

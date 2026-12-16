@@ -1,3 +1,4 @@
+// 用途：長清單收起來（冒險隊編隊等）
 // ============================================================
 //  v39 介面：長清單收起來
 //  ・冒險隊編隊：祕境、樓層各一個按鈕，按下才展開選項（只列這一輪到過的祕境、樓層）；拿掉多餘說明
@@ -34,17 +35,17 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         .replace(/<p class="hint">(?:(?!<\/p>)[\s\S])*少掌櫃要顧店(?:(?!<\/p>)[\s\S])*<\/p>/, '')
         .replace(/(<div class="dv-odds">[\s\S]*?)<\/div>/, `$1<span class="v39-sta">每人體力 -${Delve.cost(D.area, D.fi)}</span></div>`);
     };
-    const md = Delve.modal;
-    Delve.modal = function () {
+    const md = Layers.below('Delve.modal', 'v39ui', Delve);
+    Layers.add('Delve.modal', 'v39ui', function () {
       const m0 = UI.modal;
       UI.modal = function (html) { const a = [].slice.call(arguments); if (typeof html === 'string' && html.includes('data-act="dvArea"')) a[0] = dvHTML(html); return m0.apply(UI, a); };
       try { return md.apply(this, arguments); } finally { UI.modal = m0; }
-    };
-    const od = Delve.openDraft;
-    Delve.openDraft = function () { V39UI.dvPop = null; return od.apply(this, arguments); };
+    }, Delve);
+    const od = Layers.below('Delve.openDraft', 'v39ui', Delve);
+    Layers.add('Delve.openDraft', 'v39ui', function () { V39UI.dvPop = null; return od.apply(this, arguments); }, Delve);
     // 隊伍列：不再寫「今天不顧店」
-    const tb = Delve.tabHTML;
-    Delve.tabHTML = function () { return String(tb.apply(this, arguments) || '').replace(/・今天不顧店，打烊時回來/g, ''); };
+    const tb = Layers.below('Delve.tabHTML', 'v39ui', Delve);
+    Layers.add('Delve.tabHTML', 'v39ui', function () { return String(tb.apply(this, arguments) || '').replace(/・今天不顧店，打烊時回來/g, ''); }, Delve);
   }
 
   // ---------- 田園：新鮮食材庫、播種 ----------
@@ -79,8 +80,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     UI.renderTop(); UI.renderTabBody();
   };
   if (UI.tabFarm) {
-    const tf = UI.tabFarm;
-    UI.tabFarm = function () {
+    const tf = Layers.below('UI.tabFarm', 'v39ui', UI);
+    Layers.add('UI.tabFarm', 'v39ui', function () {
       let h = String(tf.apply(this, arguments));
       const n = freshList().length;
       h = h.replace(/<div class="fresh-row"><b>新鮮食材<\/b>[\s\S]*?<\/div>/, '')
@@ -95,7 +96,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       });
       V39UI.seedOpts = opts || [];
       return h;
-    };
+    }, UI);
   }
 
   // ---------- 客棧：道具、古玩、法寶 ----------
@@ -134,8 +135,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       ${typeof Fabao !== 'undefined' ? `<h3>法寶${cnt(fbL.length)}</h3>${fabao ? `<div class="v39-bag"><div class="v39-cells">${fabao}</div></div>` : '<p class="hint">還沒有法寶</p>'}${insp('fabao')}` : ''}`;
   };
   if (UI.tabInn) {
-    const ti = UI.tabInn;
-    UI.tabInn = function () {
+    const ti = Layers.below('UI.tabInn', 'v39ui', UI);
+    Layers.add('UI.tabInn', 'v39ui', function () {
       let h = String(ti.apply(this, arguments));
       const a = h.indexOf('<h3>道具'), b = h.indexOf('<h3>經營紀錄');
       if (a < 0 || b < a) return h;
@@ -145,7 +146,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         if (s >= 0 && e >= 0) h = h.slice(0, s) + h.slice(e + mk.length);
       }
       return h.slice(0, a) + bagHTML() + h.slice(b);
-    };
+    }, UI);
   }
 
   // ---------- 裝備視窗 ----------
@@ -160,8 +161,8 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       return `<div class="v39-stats">${cells}${qi}</div>`;
     };
     const MK = '@@V39CB@@';
-    const gm = Gear.modal;
-    Gear.modal = function (id) {
+    const gm = Layers.below('Gear.modal', 'v39ui', Gear);
+    Layers.add('Gear.modal', 'v39ui', function (id) {
       const m0 = UI.modal, h0 = Martial.html, c0 = typeof Caps !== 'undefined' ? Caps.capHTML : null;
       Martial.html = function () { return MK; };
       if (c0) Caps.capHTML = function () { return ''; };
@@ -171,7 +172,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         return m0.apply(UI, a);
       };
       try { return gm.apply(this, arguments); } finally { UI.modal = m0; Martial.html = h0; if (c0) Caps.capHTML = c0; }
-    };
+    }, Gear);
   }
 
   // ---------- 按鈕 ----------

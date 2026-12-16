@@ -1,3 +1,4 @@
+// 用途：連續遇怪時戰鬥曲晚播：一般戰鬥的四首打完不丟（包 `BGM.drop`）、開打當下換曲（包 `Explore.startBattle`、`Explore.encounter`）、戰鬥曲淡入 0.3 秒（包 `BGM.tick`）、進祕境先載入這裡的戰鬥曲（包 `Explore.begin`）
 // ============================================================
 //  v100bgm：連續遇怪時，戰鬥曲很晚才開始放
 //  ・原因：戰鬥曲每一場都從頭放，打完淡出以後整個丟掉（BGM.drop 拿掉 src），下一場要重新下載、重新解碼約 4MB 的 mp3；
@@ -38,22 +39,22 @@ const BGM100 = {
   if (typeof BGM === 'undefined') return;
 
   // 一般戰鬥曲打完不丟
-  const dr0 = BGM.drop;
-  BGM.drop = function (k) {
+  const dr0 = Layers.below('BGM.drop', 'v100bgm', BGM);
+  Layers.add('BGM.drop', 'v100bgm', function (k) {
     if (BGM100.KEEP.includes(k)) return;
     return dr0.apply(this, arguments);
-  };
+  }, BGM);
 
   // 戰鬥曲的 audio 標記一下，淡入時走快的
-  const el0 = BGM.el;
-  BGM.el = function (key) {
+  const el0 = Layers.below('BGM.el', 'v100bgm', BGM);
+  Layers.add('BGM.el', 'v100bgm', function (key) {
     const a = el0.apply(this, arguments);
     try { if (a && BGM100.fast(key)) a._fast100 = true; } catch (e) { }
     return a;
-  };
+  }, BGM);
   // 淡入 0.3 秒：把這些淡入換算到原本 1.2 秒的時間軸上，讓原本的 tick 算出同樣的音量
-  const tk0 = BGM.tick;
-  BGM.tick = function () {
+  const tk0 = Layers.below('BGM.tick', 'v100bgm', BGM);
+  Layers.add('BGM.tick', 'v100bgm', function () {
     try {
       const now = performance.now();
       for (const f of BGM.fades) {
@@ -64,27 +65,25 @@ const BGM100 = {
       }
     } catch (e) { }
     return tk0.apply(this, arguments);
-  };
+  }, BGM);
 
   // 開打的那一刻就換曲
   if (typeof Explore !== 'undefined') {
     for (const fn of ['startBattle', 'encounter']) {
-      const f0 = Explore[fn];
-      if (typeof f0 !== 'function') continue;
-      Explore[fn] = function () {
+      Layers.wrap(Explore, 'Explore', fn, 'v100bgm/now', (f0) => function () {
         const out = f0.apply(this, arguments);
         BGM100.now();
         return out;
-      };
+      });
     }
     // 進祕境：先載入這裡的一般戰鬥曲
-    const bg0 = Explore.begin;
+    const bg0 = Layers.below('Explore.begin', 'v100bgm', Explore);
     if (typeof bg0 === 'function') {
-      Explore.begin = function () {
+      Layers.add('Explore.begin', 'v100bgm', function () {
         const out = bg0.apply(this, arguments);
         try { if (Explore.run) BGM100.preload(BGM100.keysFor(Explore.run)); } catch (e) { }
         return out;
-      };
+      }, Explore);
     }
   }
 })();

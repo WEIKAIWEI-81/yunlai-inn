@@ -1,6 +1,7 @@
 // 改版本號：index.html 所有 script／link 的 ?v=、window.BUILD、version.json 一次改齊
 //   用法：node tools/bump-version.js 42p
-//   沒給版本號時只印出目前三個地方的版本，不改檔案。三個地方對不上時也會列出來。
+//   沒給版本號時只印出目前三個地方的版本，不改檔案。
+//   改之前會先跑 tools/check.js（結構檢查），沒過就不改。三個地方對不上時也會列出來。
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const htmlPath = path.join(root, 'index.html'), verPath = path.join(root, 'version.json');
@@ -14,6 +15,12 @@ if (seen.length > 1 || seen[0] !== build || build !== json) console.log('注意�
 
 const next = process.argv[2];
 if (!next) process.exit(0);
+// 改版本號之前先跑結構檢查（新檔案、舊寫法的包裝、分層表），沒過就不改
+{
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'check.js')], { encoding: 'utf8' });
+  process.stdout.write(r.stdout || '');
+  if (r.status !== 0) { console.error('結構檢查沒過，版本號沒有改。先照上面列的修好。'); process.exit(1); }
+}
 if (!/^[0-9A-Za-z._-]+$/.test(next)) { console.error('版本號只能用英數字、點、底線、減號'); process.exit(1); }
 let out = html.replace(/((?:src|href)="[^"]+\?v=)[0-9A-Za-z._-]+(")/g, `$1${next}$2`);
 out = out.replace(/(window\.BUILD\s*=\s*")[^"]*(")/, `$1${next}$2`);

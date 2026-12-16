@@ -1,3 +1,4 @@
+// 用途：二樓雅座、仙樓與一二樓切換
 // v20：雲來仙樓（客棧六級，三周目起）、二樓雅座的畫面、一二樓切換
 //   ・二樓的桌子、客人、店小二都用「x + SCENE.F2」的座標，Sim.draw 切到二樓時平移回畫面
 //   ・桌子放不下一樓（第九張起）就擺到二樓；畫面右上角有「⬆ 二樓／⬇ 一樓」按鈕
@@ -48,12 +49,12 @@ if (typeof State !== 'undefined') State.has2F = function (lv = (typeof G !== 'un
 // v35：拉繩吊籃改成裝潢，買了才有；在這之前已經四級以上的存檔直接送一座
 if (typeof State !== 'undefined') {
   State.hasLift = function () { return State.has2F() && !!(G.decor && G.decor.lift); };
-  const mg35 = State.migrate;
-  State.migrate = function (g) {
+  const mg35 = Layers.below('State.migrate', 'ascend', State);
+  Layers.add('State.migrate', 'ascend', function (g) {
     const out = mg35.apply(this, arguments);
     try { const s = out || g; if (s && !s.v35lift) { if ((s.innLevel || 1) >= F2_FROM && s.decor) s.decor.lift = true; s.v35lift = 1; } } catch (e) { }
     return out;
-  };
+  }, State);
 }
 const liftOwned = (opts) => !!(((opts && opts.decor) || (typeof G !== 'undefined' && G && G.decor) || {}).lift);
 

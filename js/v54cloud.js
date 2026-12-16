@@ -1,3 +1,4 @@
+// 用途：雲端存檔（Firebase）；v101 起換存檔時成就兩邊合併，不整份換掉（Cloud54.mergeAchv）
 // ============================================================
 //  v54：雲端存檔（Google 或電子郵件帳號，Firebase）
 //  ・登入後自動同步：主存檔、通關紀錄、結局、成就、終章紀錄、相識、上一輪抉擇、遊戲時間
@@ -681,17 +682,17 @@ const Cloud54 = {
 
   // 設定視窗多一段「雲端存檔」
   if (typeof Set43 !== 'undefined') {
-    const h0 = Set43.html;
-    Set43.html = function () { return h0.apply(this, arguments).replace(/<\/div>\s*$/, Cloud54.html() + '</div>'); };
+    const h0 = Layers.below('Set43.html', 'v54cloud', Set43);
+    Layers.add('Set43.html', 'v54cloud', function () { return h0.apply(this, arguments).replace(/<\/div>\s*$/, Cloud54.html() + '</div>'); }, Set43);
     // 先把登入元件載好：按 Google 登入時要立刻跳視窗，不然會被瀏覽器擋
-    const o0 = Set43.open;
-    Set43.open = function () { const r = o0.apply(this, arguments); Cloud54.load().catch(() => Cloud54.refresh()); Cloud54.loadBak(); return r; };
+    const o0 = Layers.below('Set43.open', 'v54cloud', Set43);
+    Layers.add('Set43.open', 'v54cloud', function () { const r = o0.apply(this, arguments); Cloud54.load().catch(() => Cloud54.refresh()); Cloud54.loadBak(); return r; }, Set43);
   }
 
   // 標題畫面：「雲端存檔」按鈕和狀態
   if (typeof Game !== 'undefined' && Game.showTitle) {
-    const t0 = Game.showTitle;
-    Game.showTitle = function () {
+    const t0 = Layers.below('Game.showTitle', 'v54cloud', Game);
+    Layers.add('Game.showTitle', 'v54cloud', function () {
       const r = t0.apply(this, arguments);
       try {
         const c = document.querySelector('#overlay .title-btns [data-act="continue"]');
@@ -699,13 +700,13 @@ const Cloud54 = {
         Cloud54.titleLine();
       } catch (e) { }
       return r;
-    };
+    }, Game);
   }
 
   // 存檔後提醒檢查
   if (typeof State !== 'undefined' && State.save) {
-    const s0 = State.save;
-    State.save = function () { const r = s0.apply(this, arguments); Cloud54.poke(1500, 'save'); return r; };
+    const s0 = Layers.below('State.save', 'v54cloud', State);
+    Layers.add('State.save', 'v54cloud', function () { const r = s0.apply(this, arguments); Cloud54.poke(1500, 'save'); return r; }, State);
   }
 
   UI.onAct(['cl54open', 'cl54google', 'cl54mail', 'cl54sync', 'cl54out', 'cl54pw', 'cl54bak'], function (a, ds, _el, next) {

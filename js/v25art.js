@@ -1,3 +1,4 @@
+// 用途：妖物形狀畫法重繪與頭像場景
 // ============================================================
 //  v25：像素美術更新（怪物重繪、頭像、場景潤飾）
 //  ・怪物：改用「形狀＋自動描邊＋自動明暗」的畫法（設計座標 24×24，面向左），
@@ -510,12 +511,12 @@ const MON_FORM = {
   Explore.enemySprite = function (id, size) { return MonArt.sprite(id, size || 24, MonArt.frame()); };
   Explore.monFlying = MonArt.flying;
   // 祕境背景：暗角、地面霧氣、頂光
-  const bg0 = Explore.bgFor;
-  Explore.bgFor = function (id) {
+  const bg0 = Layers.below('Explore.bgFor', 'v25art', Explore);
+  Layers.add('Explore.bgFor', 'v25art', function (id) {
     const had = !!Explore.bg[id], out = bg0.apply(this, arguments);
     if (!had && out && out.c) { try { ArtBg.polish(out.c, id); } catch (e) { } }
     return out;
-  };
+  }, Explore);
 })();
 
 const ArtBg = {

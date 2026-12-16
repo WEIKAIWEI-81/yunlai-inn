@@ -1,3 +1,4 @@
+// 用途：三周目深層、雲海天闕與頭目
 // v20：三周目以後才有的內容
 //   ・十座祕境各多一層「深層」，各有一隻新頭目（每隻都有自己的頭目特性）
 //   ・新祕境「雲海天闕」：仙人搬走後留下的空城，頭目「雷閣舊主」（仙人留下看家的雷獸；敵人 id 沿用 bellsoul）
@@ -27,8 +28,9 @@ Object.assign(ENEMIES, {
     reward: deepReward('quarry', (x) => { x.item('firepepper', 3); x.stone(40); return ['火焰辣椒 ×3', '石材 +40']; }, ['地龍沉進熔爐，岩漿一漲一落，慢慢緩了下來。', '熔爐底露出一塊燒得通紅的晶石。後山礦坑的火，原來一直是牠在顧。']) },
   ferrylord: { name: '冥河擺渡人', spr: 'ghost', L: 160, tags: ['undead', 'spirit'], boss: true, c3: true, mech: 'soulferry', hp: 2, pal: { o: '#04080a', h: '#1a2a2a', w: '#c8e8e0', e: '#40ffc0', r: '#2a4a48', a: '#a0c8c0', b: '#709890' },
     reward: deepReward('tomb', (x) => { x.item('ginseng', 2); return ['人參 ×2']; /* v53：古玩改由 v52loot.js 照難度隨機給一件 */ }, ['擺渡人放下了船槳。「……這一船，渡不過去了嗎。」', '它把船頭那盞青燈交給你。燈一晃，照見了河對岸：什麼也沒有，只有一片光。']) },
-  frostfox: { name: '霜尾狐后', spr: 'fox', L: 156, tags: ['spirit'], boss: true, c3: true, mech: 'illusion', hp: 1.85, pal: { o: '#0a1020', a: '#e8f4ff', e: '#60c0ff', w: '#ffffff' },
-    reward: deepReward('fox', (x) => { x.item('lingzhi', 2); x.item('osmanthus', 2); return ['靈芝 ×2', '桂花 ×2']; }, ['千百個分身同時散成雪花。狐后的本體輕輕落在地上，九條尾巴收成一條。', '「青丘的雪，很久沒有人來看了。」她說完，化成一陣風，從你耳邊吹了過去。']) },
+  // v119：原本是霜尾狐后，改成樹精（spr 留著 fox，出手速度不變）
+  frostfox: { name: '玄霜木后', spr: 'fox', L: 156, tags: ['plant', 'sprite'], boss: true, c3: true, mech: 'illusion', hp: 1.85, pal: { o: '#0a1020', a: '#d4e8f6', e: '#60e0ff', w: '#ffffff' },
+    reward: deepReward('fox', (x) => { x.item('lingzhi', 2); x.item('osmanthus', 2); return ['靈芝 ×2', '桂花 ×2']; }, ['雪地上的冰樹一棵接一棵碎掉。木后垂下頭，又閉上了眼睛，冰從樹皮上一片片剝落。', '「青丘的雪，很久沒有人來看了。」樹梢沙沙響了一陣，就不再動了。']) },
   tianshu: { name: '萬機天樞', spr: 'golem', L: 148, tags: ['stone'], boss: true, c3: true, mech: 'gearcore', hp: 1.6, def: 1.15, pal: { o: '#0c0a04', a: '#c8a048', b: '#7a6028', c: '#60f0ff', e: '#ffffff' },
     reward: deepReward('mech', (x) => { x.stone(60); const t = x.tool(); return ['石材 +60', t]; }, ['最後一個齒輪咔噠一聲停住。整座地宮的機關同時安靜下來，像是鬆了一口氣。', '天樞胸口的機匣裡，放著一張發黃的圖紙，上面畫的是一間有兩層樓的客棧。']) },
   skyblade: { name: '天劍遺鋒', spr: 'soldier', L: 150, tags: ['spirit'], boss: true, c3: true, mech: 'swordwill', hp: 1.65, atk: 1.1, pal: { o: '#04060c', a: '#e0e8ff', b: '#6a7aa8', c: '#a0e0ff', e: '#ffffff', y: '#c0c8e0' },
@@ -97,19 +99,19 @@ Object.assign(BOSS_MECH, {
     st: (b) => '🏮 渡魂',
   },
   illusion: {
-    name: '千幻狐影',
-    tip: '霜尾狐后身邊有三個分身，刀劍拳腳常常會先打到分身。分身被打散後，過幾回合又會重新出現。',
+    name: '千樹冰影',   // v119：玄霜木后（原本叫千幻狐影）
+    tip: '玄霜木后身邊立著三棵一模一樣的冰樹，刀劍拳腳常常會先打到冰樹上。冰樹碎了，過幾回合又會重新長出來。',
     hit: (b, dmg, o, brk) => {
       if (b.clones == null) b.clones = 3;
-      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('幻', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的分身全散了，本體露了出來！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
+      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('碎', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的冰樹全碎了，本體露了出來！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
       return dmg;
     },
     end: (b, stunned) => {
       if (b.round % 3 !== 0) return;
-      if (stunned) { Explore.log(`${b.name}被定住了，化不出新的分身！`, 'good'); return; }
-      b.clones = 3; Explore.log(`雪霧一捲，${b.name}身邊又多了三個分身！`, 'boss');
+      if (stunned) { Explore.log(`${b.name}被定住了，長不出新的冰樹！`, 'good'); return; }
+      b.clones = 3; Explore.log(`雪霧一捲，${b.name}身邊又長出了三棵冰樹！`, 'boss');
     },
-    st: (b) => `🦊 分身 ×${b.clones == null ? 3 : b.clones}`,
+    st: (b) => `❄ 冰樹 ×${b.clones == null ? 3 : b.clones}`,
   },
   gearcore: {
     name: '天樞齒輪',
@@ -289,7 +291,7 @@ const YUNQUE = { name: '雲海天闕', icon: 'cloudtea', secret: true, c3: true,
 Object.assign(EX_EVENTS, {
   boss_q6: { boss: 'emberwyrm', cond: (x) => !x.boss('emberwyrm'), make: bossEvent('emberwyrm', '熔爐中央的岩漿忽然隆了起來，一條全身燃著火的地龍探出頭來。牠每呼吸一次，整座熔爐就跟著跳一下。') },
   boss_g7: { boss: 'ferrylord', cond: (x) => !x.boss('ferrylord'), make: bossEvent('ferrylord', '渡船無聲無息地靠了岸。船尾站著一個撐篙的影子，青燈照不到它的臉。「客官，要過河嗎？」') },
-  boss_f6: { boss: 'frostfox', cond: (x) => !x.boss('frostfox'), make: bossEvent('frostfox', '雪停了。林子深處走出一隻雪白的狐狸，九條尾巴在身後展開，每一條尾巴尖上都站著一個一模一樣的她。') },
+  boss_f6: { boss: 'frostfox', cond: (x) => !x.boss('frostfox'), make: bossEvent('frostfox', '雪停了。林子深處立著一棵通體結冰的老樹，樹幹上長著一個女人的上半身。她慢慢睜開眼睛，四周的雪地裡又長出了幾棵一模一樣的冰樹。') },
   boss_y4: { boss: 'tianshu', cond: (x) => !x.boss('tianshu'), make: bossEvent('tianshu', '所有的齒輪同時停了一拍。機巢正中央，一座由千萬個機關拼成的巨人慢慢站了起來，胸口的齒輪亮起青光。') },
   boss_j4: { boss: 'skyblade', cond: (x) => !x.boss('skyblade'), make: bossEvent('skyblade', '浮在空中的斷劍一齊轉了過來，指向你們。劍光聚成了一個人影。它沒有臉，全身只有縱橫交錯的劍意。') },
   boss_x4: { boss: 'meteorhound', cond: (x) => !x.boss('meteorhound'), make: bossEvent('meteorhound', '斷岸邊趴著一隻比房子還大的黑犬，嘴裡叼著一顆還在燃燒的流星。牠看見你們，就把流星吞了下去，天上馬上又掉下來一顆。') },
@@ -332,7 +334,7 @@ Object.assign(BESTIARY_INFO, {
   chimepuppet: '仙人留下來掃地、擦窗的傀儡，身上掛滿了小鈴鐺，走路的時候叮叮噹噹地響。仙人搬走以後，它們還是照著從前的時辰，在空樓裡走來走去。',
   emberwyrm: '盤在地心熔爐裡的地龍。後山礦坑所有的火，都是從牠的心跳裡流出來的。',
   ferrylord: '黃泉渡口的擺渡人，渡了幾千年的亡魂，自己卻始終過不了河。',
-  frostfox: '青丘雪境的狐后，傳說她的九條尾巴是九場沒有融化的雪。',
+  frostfox: '青丘雪境最老的一棵樹，樹幹上長著一個女人的上半身，眼睛一直閉著。以前狐狸都在她的樹下過冬，後來一隻一隻都走了。',
   tianshu: '偃師留下的最後一件作品，由千萬個機關拼成。它守著地宮，等一個永遠不會回來的主人。',
   skyblade: '天下所有斷掉的劍，劍意最後都流到了這裡，聚成一道沒有臉的人影。',
   meteorhound: '專吃流星的天狗。牠吃下一顆，天上就掉下一顆，所以天河的岸才會斷。',
@@ -345,7 +347,7 @@ Object.assign(BESTIARY_INFO, {
 Object.assign(MONSTER_TALK, {
   emberwyrm: { enc: ['……誰在敲我的心？'], start: ['熔爐……不能冷掉。'], hurt: ['好燙……不，燙的是你們。'], low: ['火要熄了嗎……'], charge: ['噴發——！'], die: ['地底下……好安靜。'] },
   ferrylord: { enc: ['客官，要過河嗎？'], start: ['船錢，就用你的魂來付吧。'], hurt: ['這一船，好重……'], low: ['對岸到底有什麼……'], charge: ['上船吧。'], die: ['……原來，不過河也可以。'] },
-  frostfox: { enc: ['哪一個才是本宮呢？'], start: ['猜錯了，就留在雪裡吧。'], hurt: ['……猜中了一個。'], low: ['雪要融了……'], charge: ['九尾——齊開。'], die: ['好久沒有人陪我看雪了……'] },
+  frostfox: { enc: ['哪一棵才是本宮呢？'], start: ['猜錯了，就留在雪裡吧。'], hurt: ['……猜中了一棵。'], low: ['雪要融了……'], charge: ['千枝——齊開。'], die: ['好久沒有人陪我看雪了……'] },
   tianshu: { enc: ['察覺外客闖入。'], start: ['依舊陣法，驅逐來犯。主人……還沒回來。'], hurt: ['齒輪損壞……'], low: ['主人，您在哪裡……'], charge: ['全機關……運轉。'], die: ['陣法已解。……可以歇下了嗎？'] },
   skyblade: { enc: ['……'], start: ['……（萬劍齊鳴）'], hurt: ['……好劍。'], low: ['……'], charge: ['——萬劍朝宗。'], die: ['……此劍，可以歸鞘了。'] },
   meteorhound: { enc: ['嗷嗚——！'], start: ['（牠舔了舔嘴邊的星火）'], hurt: ['嗚……'], low: ['嗷……'], charge: ['（天上的星星在顫抖）'], die: ['……嗚。（牠把最後一顆流星吐了出來）'] },
@@ -469,30 +471,30 @@ const Heaven = {
   bell() { return !!(typeof G !== 'undefined' && G && G.dungeon && G.dungeon.bosses.bellsoul); },
 };
 (function () {
-  const wrap = (obj, k) => { if (!obj || typeof obj[k] !== 'function') return; const f0 = obj[k]; obj[k] = function () { Heaven.sync(); return f0.apply(this, arguments); }; };
+  const wrap = (obj, k) => { if (!obj || typeof obj[k] !== 'function') return; Layers.wrapAny(obj, k, 'heaven/sync', (f) => function () { Heaven.sync(); return f.apply(this, arguments); }); };
   if (typeof Explore !== 'undefined') ['unlocked', 'begin', 'openAreas', 'deeperState', 'enter', 'bossFloor', 'areaEvents'].forEach(k => wrap(Explore, k));
   if (typeof Warp !== 'undefined') Object.keys(Warp).forEach(k => { if (typeof Warp[k] === 'function') wrap(Warp, k); });
   if (typeof Secrets !== 'undefined') {
     wrap(Secrets, 'newlyOpen');
     // 三周目以前不會聽到天闕的傳聞
-    const hear0 = Secrets.hear;
-    Secrets.hear = function (rid) { if (rid === 'r_yunque' && Heaven.n() < 3) return null; return hear0.call(this, rid); };
-    const give0 = Secrets.giveRumor;
-    Secrets.giveRumor = function (src) {
+    const hear0 = Layers.below('Secrets.hear', 'heaven', Secrets);
+    Layers.add('Secrets.hear', 'heaven', function (rid) { if (rid === 'r_yunque' && Heaven.n() < 3) return null; return hear0.call(this, rid); }, Secrets);
+    const give0 = Layers.below('Secrets.giveRumor', 'heaven', Secrets);
+    Layers.add('Secrets.giveRumor', 'heaven', function (src) {
       if (Heaven.n() >= 3 || !G || (G.mapRumors && G.mapRumors.r_yunque)) return give0.call(this, src);
       G.mapRumors = G.mapRumors || {};
       G.mapRumors.r_yunque = -1;
       try { return give0.call(this, src); } finally { delete G.mapRumors.r_yunque; }
-    };
+    }, Secrets);
   }
   if (typeof Bestiary !== 'undefined') {
-    const ids0 = Bestiary.ids;
-    Bestiary.ids = function () { Heaven.sync(); const out = ids0.call(this); return Heaven.n() >= 3 ? out : out.filter(k => !ENEMIES[k].c3); };
+    const ids0 = Layers.below('Bestiary.ids', 'heaven', Bestiary);
+    Layers.add('Bestiary.ids', 'heaven', function () { Heaven.sync(); const out = ids0.call(this); return Heaven.n() >= 3 ? out : out.filter(k => !ENEMIES[k].c3); }, Bestiary);
     wrap(Bestiary, 'where');
   }
   if (typeof Collect !== 'undefined') {
-    const it0 = Collect.items;
-    Collect.items = function () {
+    const it0 = Layers.below('Collect.items', 'heaven', Collect);
+    Layers.add('Collect.items', 'heaven', function () {
       Heaven.sync();
       const out = it0.call(this);
       const B = G.bestiary || {};
@@ -500,9 +502,9 @@ const Heaven = {
       if (Heaven.n() < 3) { if (beast) { beast.total -= C3_ENEMIES.length; beast.have -= C3_ENEMIES.filter(k => B[k] && B[k].k > 0).length; } }
       else if (boss) { boss.total += C3_BOSSES.length; boss.have += C3_BOSSES.filter(k => G.dungeon.bosses[k]).length; }
       return out;
-    };
+    }, Collect);
   }
 })();
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
-  if (typeof UI !== 'undefined' && UI.renderTop) { const rt0 = UI.renderTop; UI.renderTop = function () { Heaven.sync(); return rt0.apply(this, arguments); }; }
+  if (typeof UI !== 'undefined' && UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'heaven', UI); Layers.add('UI.renderTop', 'heaven', function () { Heaven.sync(); return rt0.apply(this, arguments); }, UI); }
 });

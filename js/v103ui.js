@@ -1,3 +1,4 @@
+// 用途：藥鋪每一格改成上面名字和說明、下面持有／價錢／「購買」（換掉 `Ops.potionShopHTML`），按購買跳出 －／＋ 選份數的視窗，超過今天剩的份數或銀兩不夠會寫原因（`Shop103`，買的時候照樣走 `buyPotion`）；圖鑑一律不寫等級（包 `Bestiary.detail`）。樣式在 css/v103.css（另外夥伴卡夠寬時技能排成一欄四列）
 // ============================================================
 //  v103：藥鋪的版面和買幾份的視窗、圖鑑不寫等級（2026-12-14）
 //  ・藥鋪每一格：上面是名字、品級、說明，下面一列是持有（體力藥加今天剩幾份）、價錢和一個「購買」鈕
@@ -99,13 +100,13 @@ const Shop103 = {
 
   // ---------- 圖鑑不寫等級 ----------
   if (typeof Bestiary !== 'undefined' && Bestiary.detail) {
-    const d0 = Bestiary.detail;
-    Bestiary.detail = function () {
+    const d0 = Layers.below('Bestiary.detail', 'v103ui', Bestiary);
+    Layers.add('Bestiary.detail', 'v103ui', function () {
       const h = d0.apply(this, arguments);
       if (typeof h !== 'string') return h;
       // 同一個地方有兩種等級的（例如同一層出現兩次），拿掉等級以後只留一個
       return h.replace(/<small>Lv \d+<\/small>/g, '').replace(/・遇過最高 Lv \d+/g, '')
         .replace(/(<div class="bx-row"><b>出沒<\/b>)([\s\S]*?)(<\/div>)/, (m, a, body, z) => a + [...new Set(body.split('、'))].join('、') + z);
-    };
+    }, Bestiary);
   }
 })();

@@ -1,8 +1,0 @@
-/* v109：祕境找路的特別通知（找到下一層的地圖、拿到鑰匙），借 v25ops 的 Fanfare 大框，換顏色 */
-#fanfare.ff-map109 .ff-rays { background: repeating-conic-gradient(from 0deg, rgba(140, 220, 170, 0.36) 0deg 7deg, transparent 7deg 20deg); }
-#fanfare.ff-map109 .ff-label { background: linear-gradient(#2f7a4a, #1b5230); }
-#fanfare.ff-map109 .ff-name { color: #1b5230; text-shadow: 0 1px 0 #fff, 0 0 12px rgba(140, 230, 170, 0.8); }
-#fanfare.ff-key109 .ff-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 220, 90, 0.42) 0deg 7deg, transparent 7deg 20deg); }
-#fanfare.ff-key109 .ff-label { background: linear-gradient(#b8861c, #7a5408); }
-#fanfare.ff-key109 .ff-name { color: #6a4304; }
-#fanfare.ff-map109 .ff-icon svg, #fanfare.ff-key109 .ff-icon svg { width: 56px; height: auto; image-rendering: pixelated; }

@@ -1,3 +1,4 @@
+// 用途：怪物圖鑑、擊殺紀錄、熟悉後加傷害（v84 掉落清單分成平常掉落和首次擊敗兩組，附圖示：`Bestiary.dropsHTML`；v89 起 `drops` 裡另外的食材也列出來；v90 機會照這一輪出沒的等級寫：`Bestiary.curLv`、`Bestiary.ingRateText`，`v86elite.js` 的異種掉落也用它；v91 弱點解析：`BX_WEAK` 打倒 5 隻完成（+5%）、每隻 +20%，15 隻 +10%，`Bestiary.weakPct`，萬象之卷的 `BX85_NEED` 跟著它；v100 改成 3 隻完成）
 // ============================================================
 //  v8：怪物圖鑑、怪物的心情氣泡與對話
 //  （v84：掉落分成「平常會掉」和「首次擊敗」兩組，每格一個圖示，排成整齊的格子）
@@ -6,7 +7,7 @@
 // ============================================================
 
 // v112：鬼魅、精怪拆開，岩石、機關拆開（spirit 是舊的標籤，留著讓舊資料顯示得出來；妖物的分類在 v112race.js 的 RACE112.TAG）
-const TAG_NAME = { beast: '野獸', stone: '岩石', machine: '機關', ghost: '鬼魅', sprite: '精怪', undead: '殭屍・亡者', plant: '草木', fire: '火焰', spirit: '鬼魅・精怪' };
+const TAG_NAME = { beast: '野獸', stone: '岩石', machine: '機關', ghost: '鬼魅', sprite: '精怪', undead: '殭屍・亡者', plant: '草木', aquatic: '水棲', spirit: '鬼魅・精怪' };   // 'fire' 是外觀標記，不是種族（v119）
 
 // 圖鑑說明
 const BESTIARY_INFO = {
@@ -14,8 +15,8 @@ const BESTIARY_INFO = {
   rat: '石場裡到處亂竄的大老鼠，專偷礦工的乾糧，偶爾會叼著蘿蔔跑。',
   bat: '倒掛在坑道頂上的蝙蝠，一受驚就成群撲向火光。',
   beetle: '背殼硬得像石頭的甲蟲，刀砍上去會冒火星。',
-  lizard: '住在地底暗河邊的蜥蜴，以河魚為食，肚子裡常有沒消化的魚。',
-  cavelord: '穴居蜥的首領，體型大上一倍，鱗片紅得發黑。',
+  lizard: '地底暗河邊長出來的大菌傘，吸地脈的靈氣長大。傘下的菌絲會發光，常纏著被它困住的河魚。',
+  cavelord: '地底暗河邊的大蜥蜴，體型比人還長，鱗片紅得發黑。',
   crystalgolem: '水晶石窟裡的晶石吸了地氣，自己長出了手腳，走起路來叮叮作響。',
   scorpion: '尾巴長著紫色晶刺的蠍子，被螫一下會麻上半天。',
   lavalizard: '在熔岩裡游泳的蜥蜴。據說牠吐出的火，能把辣椒烤成「火鳳椒」。',
@@ -38,7 +39,7 @@ const BESTIARY_INFO = {
   zombieking: '前朝鎮北將軍的遺骸。心事放不下，三百年後又在墳堂裡站了起來。',
   // 狐林
   tanuki: '愛惡作劇的狸貓精，最喜歡變成路人騙吃騙喝。身上常藏著偷來的仙桃。',
-  wildfox: '狐仙古林裡的普通狐狸，還沒修出靈性，但非常記仇。',
+  wildfox: '長在狐狸窩旁邊的紫色菇群，聞到它的氣味會頭昏、認不得路。古林的狐狸常把偷來的雞藏在菇群裡，靠它擋外人。',
   bamboospirit: '迷霧竹林裡修行的竹子精，脾氣溫和，惹惱了也會掄起竹竿打人。',
   mist: '由林間白霧凝成的妖物，會把迷路的人引進更深的霧裡。',
   foxfire: '妖狐點起的藍色火焰，飄在溪谷上替狐狸們照路。',
@@ -128,7 +129,7 @@ const MONSTER_MOOD = {
   rat: { enc: ['吱吱！', '❗'], die: ['吱……'] },
   bat: { enc: ['吱——！', '❗'], die: ['（啪噠）'] },
   bug: { enc: ['喀喀喀……', '❗'], die: ['（翻肚）'] },
-  lizard: { enc: ['嘶嘶……', '💢'], die: ['嘶……'] },
+  lizard: { enc: ['噗……噗……', '💢'], die: ['（菌傘塌了下去）'] },
   golem: { enc: ['喀啦喀啦……', '……轟。'], die: ['（碎成一地）'] },
   wisp: { enc: ['（忽明忽暗）', '……'], die: ['（啵）'] },
   dog: { enc: ['嗚——汪！', '💢'], die: ['嗚嗚……'] },
@@ -323,7 +324,7 @@ const Bestiary = {
     if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
     return (Bestiary.urls[key] = c.toDataURL());
   },
-  tagChips(id) { return (ENEMIES[id].tags || []).map(t => `<span class="bx-tag ${t}">${TAG_NAME[t] || t}</span>`).join(''); },
+  tagChips(id) { return (ENEMIES[id].tags || []).filter(t => TAG_NAME[t]).map(t => `<span class="bx-tag ${t}">${TAG_NAME[t] || t}</span>`).join(''); },
   card(id) {
     const e = Bestiary.get(id), d = ENEMIES[id];
     const st = !e ? 'unk' : e.k > 0 ? 'got' : 'seen';
