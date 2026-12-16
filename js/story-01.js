@@ -1760,21 +1760,26 @@ const Saga = {
   sxWait(n) { const d = Saga.f('sxDay'); return typeof d !== 'number' || G.day >= d + n; },
   guests() {
     const out = [], f = Saga.f;
-    if (G.day >= SAGA_FINALE && f('sagaFinale')) return out;
-    if (f('sgSign') && !f('sgElder') && G.day >= SD(2, 5)) out.push({ id: 'qinlao', npc: 'qinlao', sub: '在門口站了很久的老人，一直望著那塊匾額', talk: Saga.talkElder });
-    if (f('sxStart') && !f('sxXian1') && Saga.sxWait(3)) out.push({ id: 'wei1', npc: 'wei', sub: '白衣佩玉的客人，獨自坐在靠窗的位子', talk: Saga.talkXian1 });
-    if (f('sxStart') && !f('sxMo1') && Saga.sxWait(6)) out.push({ id: 'yin1', npc: 'yin', sub: '紅衣的客人，把酒杯轉了一圈又一圈', talk: Saga.talkMo1 });
-    if (f('sxOffer') && !f('sxXian2')) out.push({ id: 'wei2', npc: 'wei', sub: '他今晚沒有佩劍', talk: Saga.talkXian2 });
-    if (f('sxOffer') && !f('sxMo2')) out.push({ id: 'yin2', npc: 'yin', sub: '她今晚沒有點酒', talk: Saga.talkMo2 });
-    if (f('stRecord') && f('stEnvoy') !== 'pass' && (G.rep >= 1800 || G.day >= SD(11, 5))) out.push({ id: 'heshi', npc: 'heshi', sub: f('stEnvoy') ? '他又來了，面前還是空的' : '不知何時坐在大堂角落的人，衣上沒有一點塵', talk: Saga.talkEnvoy });
+    if (!(G.day >= SAGA_FINALE && f('sagaFinale'))) {
+      if (f('sgSign') && !f('sgElder') && G.day >= SD(2, 5)) out.push({ id: 'qinlao', npc: 'qinlao', sub: '在門口站了很久的老人，一直望著那塊匾額', talk: Saga.talkElder });
+      if (f('sxStart') && !f('sxXian1') && Saga.sxWait(3)) out.push({ id: 'wei1', npc: 'wei', sub: '白衣佩玉的客人，獨自坐在靠窗的位子', talk: Saga.talkXian1 });
+      if (f('sxStart') && !f('sxMo1') && Saga.sxWait(6)) out.push({ id: 'yin1', npc: 'yin', sub: '紅衣的客人，把酒杯轉了一圈又一圈', talk: Saga.talkMo1 });
+      if (f('sxOffer') && !f('sxXian2')) out.push({ id: 'wei2', npc: 'wei', sub: '他今晚沒有佩劍', talk: Saga.talkXian2 });
+      if (f('sxOffer') && !f('sxMo2')) out.push({ id: 'yin2', npc: 'yin', sub: '她今晚沒有點酒', talk: Saga.talkMo2 });
+      if (f('stRecord') && f('stEnvoy') !== 'pass' && (G.rep >= 1800 || G.day >= SD(11, 5))) out.push({ id: 'heshi', npc: 'heshi', sub: f('stEnvoy') ? '他又來了，面前還是空的' : '不知何時坐在大堂角落的人，衣上沒有一點塵', talk: Saga.talkEnvoy });
+    }
+    // v123：支線的夜客（例如祕境深入調查的獵妖人）登記在 Saga.more：每一個函式回傳 0～n 個同樣格式的客人，
+    //   另外可以有 tag（卡片上那一行小字，沒寫就是「與主線有關」）和 after（對話結束、夜晚畫面重畫以後要做的事）
+    for (const fn of Saga.more) { try { const g = fn(); if (g) out.push(...[].concat(g)); } catch (e) { console.error(e); } }
     return out;
   },
+  more: [],
   guestHTML() {
     const L = Saga.guests();
     if (!L.length) return '';
     return `<h3 class="saga-h">夜裡上門的客人 <small>有些話，只在打烊後說</small></h3><div class="llist">${L.map(g => {
       const N = NPCS[g.npc];
-      return `<div class="lcard saga-guest"><img class="pt" src="${portraitURL(N.look, 4)}" alt=""><div class="lc-main"><b>${N.name}</b><small>✦ 與主線有關</small><div class="sub">${g.sub}</div></div><button class="btn sm primary" data-act="sagaTalk" data-id="${g.id}">交談</button></div>`;
+      return `<div class="lcard saga-guest"><img class="pt" src="${portraitURL(N.look, 4)}" alt=""><div class="lc-main"><b>${N.name}</b><small>${g.tag || '✦ 與主線有關'}</small><div class="sub">${g.sub}</div></div><button class="btn sm primary" data-act="sagaTalk" data-id="${g.id}">交談</button></div>`;
     }).join('')}</div>`;
   },
   talk(id) {
@@ -1783,7 +1788,7 @@ const Saga = {
     if (typeof Visit107 !== 'undefined') Visit107.mark('saga:' + id);
     const lines = g.talk();
     UI.renderTop();
-    UI.dialog(lines, () => { UI.renderTop(); UI.renderNight(); });
+    UI.dialog(lines, () => { UI.renderTop(); UI.renderNight(); if (g.after) try { g.after(); } catch (e) { console.error(e); } });
   },
 
   // —— 雲來舊事：老跑堂 ——

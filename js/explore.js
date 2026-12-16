@@ -533,7 +533,7 @@ const Explore = {
       hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
       exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
       round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,
-      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? BOSS_POTIONS + (Explore.fx('potMore', r) || 0) : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
+      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? Explore.potCap(d, r) : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
       adds: [],
     };
     Explore.lastFoes = null;
@@ -554,7 +554,7 @@ const Explore = {
     if (d.boss) Explore.shake = 0.5;
     if (r.battle.mech) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
     { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上有鏡壁，群體攻擊沒有作用。`, 'boss'); }   // v16
-    if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${BOSS_POTIONS + (Explore.fx('potMore') || 0)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
+    if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${Explore.potCap(d)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
     Explore.passiveAuras(r.battle);
     Explore.render();
@@ -801,6 +801,13 @@ const Explore = {
     };
     if (u.id) return Explore.memberAct(u.id, (ms) => after(ms, false));
     b.actor = null;
+    if (u.x === b && (u.fury || u.twin) && (b.stunnedNow || b.charging || b.hp <= 0)) return Explore.turnStep();   // v121：發狠後的第二次出手，被定住或正在蓄力就跳過｜v124：多出手的那一次也一樣
+    if (u.x === b && u.twin) {   // v124：蝕歲龍、司歲第二階段以後多出手的那一次：只做普通攻擊（不蓄力、不推進殺招、不召喚，見 enemyMain 和 battle-08 v72boss、v55boss），傷害 ×BOSS_TWIN_DMG（enemyHit 看 b.twin124）
+      Explore.log(`${b.name}緊接著又出手！`, 'boss');
+      let heavy = false; b.twin124 = true;
+      try { heavy = Explore.enemyMain(); } finally { b.twin124 = false; }
+      return after(Explore.pace(heavy ? 'heavy' : 'enemy'), true);
+    }
     if (u.x === b) { const heavy = Explore.enemyMain(); after(Explore.pace(heavy ? 'heavy' : 'enemy'), true); }
     else { Explore.addAttack(u.x); after(Explore.pace('add'), true); }
   },
@@ -815,7 +822,7 @@ const Explore = {
       Explore.log(`${b.name}被定住了，動彈不得！`, 'good');
       if (b.charging) Explore.log(`${b.name}蓄起的力量散掉了。`, 'good');
       b.charging = false; b.stunTried = false;
-    } else if (b.boss && !b.charging && b.round % 3 === 0) {
+    } else if (b.boss && !b.charging && !b.twin124 && b.round % 3 === 0) {   // v124：多出手的那一次不開始蓄力
       b.charging = true; b.stunTried = false;
       Explore.mon(b.id, 'charge');
       Explore.emit('charge', {});
@@ -847,6 +854,35 @@ const Explore = {
     Explore.enemyMain();
     for (const a of Explore.liveAdds(b)) { if (r.pool <= 0) break; Explore.addAttack(a); }
   },
+  // v121：頭目生命 ×1.5 以後，比武以外的頭目戰狂暴晚一點開始（BOSS_LATE_HUNT）；比武照舊
+  arenaFight(b) { const r = Explore.run; return !!((r && r.arena) || (b && (b.arena || (b.d && b.d.arena)))); },
+  lateAt(b) { return Explore.arenaFight(b) ? BOSS_LATE : BOSS_LATE_HUNT; },
+  // 打超過幾回合就撤退：比武以外的頭目戰 BOSS_ROUND_CAP（發狠以後還要打得完），其他 30
+  roundCap(b) { return b && b.boss && !Explore.arenaFight(b) ? BOSS_ROUND_CAP : 30; },
+  // v122：頭目戰最多用幾次藥：比武 BOSS_POTIONS，其他頭目戰 BOSS_POTIONS_HUNT，再加飾品的 potMore
+  potCap(d, r) { const ar = (d && d.arena) || (r || Explore.run || {}).arena; return (ar ? BOSS_POTIONS : BOSS_POTIONS_HUNT) + (Explore.fx('potMore', r) || 0); },
+  // v121：比武以外的頭目戰打完第 BOSS_FURY 回合還沒倒，頭目喊話，之後攻擊 ×BOSS_FURY_ATK（enemyHit）、每回合出手兩次（buildOrder 多排一次，turnStep 在被定住或蓄力時跳過）
+  fury(b) {
+    b.fury = true;
+    // 台詞照頭目寫在 TALK55_FURY（battle-08 v55talk）；括號開頭的是動作
+    const F = typeof TALK55_FURY !== 'undefined' ? TALK55_FURY : {}, d = b.d || (typeof ENEMIES !== 'undefined' && ENEMIES[b.id]) || {};
+    let t = F[d.echo || b.id] || F[b.id] || '別再浪費時間了！';
+    if (typeof Gender !== 'undefined' && Gender.tx) t = Gender.tx(t, 'npc');
+    if (t[0] === '（') Explore.log(`${b.name}${t.slice(1, -1).replace(/^牠/, '')}。`, 'boss');
+    else Explore.log(`${b.name}：「${t}」`, 'boss');
+    Explore.log(`${b.name}不想再耗下去，出手變得又快又重！`, 'boss');
+    if (Explore.headless || typeof document === 'undefined') return;
+    const A = Explore.monAnchor || (Explore.monAnchor = { mon: true, x: 240, y: 110 });
+    A.t = performance.now();
+    Explore.speechQ = Explore.speechQ || [];
+    Explore.speechQ.push({ m: A, text: t, pri: 3, cls: 'mood mon' });
+    if (Explore.speechQ.length > 6) Explore.speechQ.shift();
+  },
+  // v124：這一回合頭目多出手一次的機會（BOSS_TWIN：蝕歲龍、司歲第二階段以後）；比武、發狠以後是 0。buildOrder 用
+  twinP(b) {
+    const T = b && b.boss && !b.fury && b.ph113 && b.ph113.n >= 2 && !Explore.arenaFight(b) && BOSS_TWIN[b.id];
+    return T ? (T[Math.min(3, b.ph113.n)] || 0) : 0;
+  },
   // 回合結束：頭目特性、回合數 +1，接下一回合
   roundEnd() {
     const r = Explore.run, b = r && r.battle;
@@ -854,7 +890,8 @@ const Explore = {
     const stunned = !!b.stunnedNow;
     b.actor = null; b.oi = -1;
     // 回合結束：頭目特性
-    if (b.boss && b.round === BOSS_LATE) Explore.log(`這一仗拖得太久，${b.name}越打越凶，之後每回合攻擊力都會再提高。`, 'boss');
+    if (b.boss && !b.fury && b.round >= BOSS_FURY && !Explore.arenaFight(b)) Explore.fury(b);   // v121：拖太久，頭目發狠
+    if (b.boss && b.round === Explore.lateAt(b)) Explore.log(`這一仗拖得太久，${b.name}越打越凶，之後每回合攻擊力都會再提高。`, 'boss');
     if (b.mech === 'enrage') { b.rage++; if (b.rage % 3 === 0) Explore.log(`${b.name}越打越凶，攻擊力 +${b.rage * 12}%！`, 'boss'); }
     if (b.mech === 'regen' && !b.holy && !stunned && b.hp < b.hpMax) {
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.07));
@@ -876,7 +913,7 @@ const Explore = {
     if (typeof Qi !== 'undefined' && Qi.regen && Explore.qiAdd) for (const id of r.party) { const q = Qi.regen(id); if (q) Explore.qiAdd(id, q, r); }   // 飾品：每回合回氣
     for (const x of [b, ...(b.adds || [])]) if (x.shattered && x.hp > 0 && b.round === x.shattered + 1) Explore.log(`${x.name}身上的碎鏡拼了回去，鏡壁又恢復了。`, 'dim');   // v16
     if (b.mech === 'tide' && b.round % 2 === 0) Explore.log(Explore.tideHigh(b) ? `潮水漲了上來，${b.name}身前升起一道水幕！` : `潮水退了下去，${b.name}身邊升起一片霞霧！`, 'boss');
-    if (b.round > 30) {
+    if (b.round > Explore.roundCap(b)) {
       Explore.log(r.arena ? '打了三十回合，雙方還是分不出高下。' : '打了很久都分不出勝負，你們找機會撤了出來。', 'dim');
       r.battle = null;
       if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);
@@ -888,10 +925,10 @@ const Explore = {
   // 敵人的一次攻擊（heavy：蓄力重擊｜mul：連擊時每下的力道）
   enemyHit(heavy, mul = 1, i = 0) {
     const r = Explore.run, b = r.battle, T = Explore.tactic();
-    const late = b.boss ? Math.max(0, b.round - BOSS_LATE) * 0.1 : 0;   // 久戰狂暴
+    const late = b.boss ? Math.max(0, b.round - Explore.lateAt(b)) * 0.1 : 0;   // 久戰狂暴
     const MX = b.mech && BOSS_MECH[b.mech];
     const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
-    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1);   // v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
     dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
@@ -925,7 +962,7 @@ const Explore = {
   bossTipHTML(id) {
     const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
     if (!m) return '';
-    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${BOSS_POTIONS + (Explore.fx('potMore') || 0)} 次藥品。</small></div>${Explore.tacticHTML()}`;
+    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${Explore.potCap(d)} 次藥品。</small></div>${Explore.tacticHTML()}`;
   },
   tideHigh(b) { return Math.floor((b.round || 0) / 2) % 2 === 0; },
   mechStatus(b) {
@@ -1588,6 +1625,7 @@ const Explore = {
     b.actor = null;
     const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, true) : 1;   // v65：弱化只到這一次出手
     if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
+    if (typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
     const sk = a.sk42 || null;   // v42c：小兵也有招式
     const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
@@ -1599,8 +1637,9 @@ const Explore = {
     Explore.anim.hurt = { id: target, t: 0.3 };
     a.lunge = 0.3;
     Explore.wardFlash(target, a.tags);
-    if (sk && sk.res) { sk.res.push({ id: target, dmg }); return; }
+    if (sk && sk.res) { sk.res.push({ id: target, dmg }); if (typeof BOSS55 !== 'undefined') BOSS55.hit(a, b, target); return; }
     Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，${State.name(target)}生命 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : Object.keys(b.defend).length ? '（防禦減傷）' : ''}。`, 'hurt');
+    if (typeof BOSS55 !== 'undefined') BOSS55.hit(a, b, target);   // v122：打中了，有的小兵會讓人中毒
   },
   // 同夥站在主將兩側
   addX(a) {
@@ -1655,7 +1694,7 @@ const Explore = {
 // v11：成群出沒的機率（第 1 層多半落單，越深越常成群）
 const EX_GROUP_W = (fi) => fi <= 0 ? [[1, 65], [2, 28], [3, 7]] : fi <= 2 ? [[1, 50], [2, 35], [3, 15]] : [[1, 42], [2, 38], [3, 20]];
 const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
-const EX_MINION = { hp: 0.17, atk: 0.15, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）
+const EX_MINION = { hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
 
 // 戰鬥後的特殊劇情（救出夥伴）
 const EX_AFTER = {

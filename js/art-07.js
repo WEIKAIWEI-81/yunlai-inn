@@ -5763,6 +5763,8 @@ if (typeof BANQUETS !== 'undefined' && typeof GUEST_TYPES !== 'undefined') {
 //      司歲「逆時之相」：身體轉成靛紫、砂變成青白的光，背後一面碎掉的時晷，身邊浮著砂晶，外框一圈青光
 //      蝕歲龍「蝕盡之相」：鱗片轉黑、裂縫透出赤紅，背脊長出一排骨刺，身後升起一輪被吃掉一半的黑日
 //  ・畫面不用 Math.random（粒子位置用固定的雜湊），不影響重播；無頭模擬不畫
+//  ・v121（2026-12-16 使用者追加）：演出期間每一格都把攻擊的動畫、傷害數字、對話氣泡收掉（FX113.hush）；
+//    台詞字幕太寬就從標點的地方斷成兩行（FX113.split），手機上不會超出畫面
 //  （載入順序：放在 v113phase.js 後面；包 Explore.drawFx、Explore.draw（在 v62bar 外面，所以血條照演出的比例畫）、Explore.enemySprite）
 // ============================================================
 const FX113 = {
@@ -5771,126 +5773,448 @@ const FX113 = {
   rgba(h, a) { const c = FX113.rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`; },
   H(i, s) { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); },
   fr(x) { return x - Math.floor(x); },
-  px(g, x, y, w, h, col, a) { g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); },
-  // 鬥氣的各種粒子：o = { cx, cy, hh, w, t, k, c:[主色, 暗色, 亮色] }
+  px(g, x, y, w, h, col, a) { if (a <= 0.01) return; g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+  // 像素直線（無反鋸齒，維持原本像素風格）
+  line(g, x0, y0, x1, y1, col, a, s = 1) {
+    if (a <= 0.01) return;
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy, lim = dx + dy + 2;
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col;
+    while (lim-- > 0) {
+      g.fillRect(x0, y0, s, s);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = err * 2;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  },
+  // 像素橢圓環（可設虛線、旋轉、缺口）
+  ringPx(g, cx, cy, rx, ry, col, a, opt = {}) {
+    if (a <= 0.01 || rx <= 0 || ry <= 0) return;
+    const steps = Math.max(28, Math.min(200, Math.round(Math.max(rx, ry) * 6.5)));
+    const rot = opt.rot || 0, s = opt.s || 1, dash = opt.dash || 0, gap = opt.gap;
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col;
+    let lx = 1e9, ly = 1e9;
+    for (let i = 0; i < steps; i++) {
+      const u = i / steps, ang = u * 6.2832 + rot;
+      if (dash && (Math.floor(u * dash * 2) % 2)) continue;
+      if (gap && gap(ang, u)) continue;
+      const x = Math.round(cx + Math.cos(ang) * rx), y = Math.round(cy + Math.sin(ang) * ry);
+      if (x !== lx || y !== ly) { g.fillRect(x, y, s, s); lx = x; ly = y; }
+    }
+  },
+  // 像素菱形
+  dia(g, x, y, r, col, a) {
+    if (a <= 0.01) return;
+    x = Math.round(x); y = Math.round(y); r = Math.round(r);
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col;
+    for (let dy = -r; dy <= r; dy++) { const span = r - Math.abs(dy); g.fillRect(x - span, y + dy, span * 2 + 1, 1); }
+  },
+  // 像素十字星芒
+  cross(g, x, y, r, col, a) {
+    if (a <= 0.01) return;
+    x = Math.round(x); y = Math.round(y); r = Math.round(r);
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col;
+    g.fillRect(x - r, y, r * 2 + 1, 1); g.fillRect(x, y - r, 1, r * 2 + 1);
+  },
+  // 鬥氣的各種像素粒子：o = { id, ph, cx, cy, hh, w, box, t, k, c:[主色, 暗色, 亮色], P }
   STYLE: {
-    // 從身體上緣冒出的火舌（o.P：身體上緣的點，畫面座標）
+    // 從身體上緣冒出的像素火舌（o.P：身體上緣的點，畫面座標）
     flame(g, o) {
-      const { t, k, c, P } = o, H = FX113.H, n = Math.round(Math.min(80, 20 + P.length * 0.5) * k), len = Math.min(40, o.hh * 0.3);
+      const { t, k, c, P } = o, H = FX113.H, n = Math.round(Math.min(88, 22 + P.length * 0.55) * k), len = Math.min(42, o.hh * 0.34);
       for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 1.1 * (0.75 + H(i, 1) * 0.6) + H(i, 2));
-        const p = P[Math.floor(H(i, 3) * P.length)], x = p[0] + Math.sin(t * 5 + i) * 1.5 * u, y = p[1] + 2 - u * len * (0.6 + H(i, 4) * 0.8);
-        const s = Math.max(1, Math.round((1 - u) * 4.6)), a = Math.min(1, (1 - u) * 1.1);
-        FX113.px(g, x - s / 2 - 0.5, y - s * 0.6, s + 1, Math.round(s * 1.8), c[1], a * 0.55);
+        const u = FX113.fr(t * 1.15 * (0.75 + H(i, 1) * 0.6) + H(i, 2));
+        const p = P[Math.floor(H(i, 3) * P.length)], x = p[0] + Math.sin(t * 5 + i) * 1.6 * u, y = p[1] + 2 - u * len * (0.6 + H(i, 4) * 0.8);
+        const s = Math.max(1, Math.round((1 - u) * 4.4)), a = Math.min(1, (1 - u) * 1.15);
+        FX113.px(g, x - s / 2 - 0.5, y - s * 0.6, s + 1, Math.round(s * 1.8), c[1], a * 0.58);
         FX113.px(g, x - s / 2, y - s * 0.3, s, Math.round(s * 1.3), u < 0.35 ? c[0] : c[1], a);
         if (u < 0.45) FX113.px(g, x, y, 1, 1, c[2], a);
       }
     },
     ember(g, o) {
-      const { t, k, c, P } = o, H = FX113.H, n = Math.round(22 * k);
+      const { t, k, c, P } = o, H = FX113.H, n = Math.round(28 * k);
       for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 0.9 * (0.7 + H(i, 4) * 0.6) + H(i, 5)), p = P[Math.floor(H(i, 6) * P.length)];
-        const x = p[0] + Math.sin(t * 3 + i * 1.7) * 6 * u, y = p[1] - u * o.hh * 0.7;
-        FX113.px(g, x, y, 1, 1, H(i, 7) < 0.5 ? c[2] : c[0], 1 - u);
+        const u = FX113.fr(t * 0.95 * (0.7 + H(i, 4) * 0.6) + H(i, 5)), p = P[Math.floor(H(i, 6) * P.length)];
+        const x = p[0] + Math.sin(t * 3.5 + i * 1.7) * 7 * u, y = p[1] - u * o.hh * 0.78;
+        const a = 1 - u, big = H(i, 7) < 0.35;
+        FX113.px(g, x, y, big ? 2 : 1, 1, big ? c[2] : c[0], a);
+        if (u < 0.75) FX113.px(g, x, y + 1, 1, 2, c[1], a * 0.45);
       }
     },
     mist(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, n = Math.round(7 * k);
+      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(6 * k);
       for (let i = 0; i < n; i++) {
-        const a = t * 0.45 * (i % 2 ? 1 : -1) + i * 6.2832 / n, x = cx + Math.cos(a) * w * 0.55, y = cy + hh * 0.1 + Math.sin(a) * hh * 0.28, r = hh * (0.16 + 0.05 * Math.sin(t * 1.3 + i));
-        const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, FX113.rgba(c[0], 0.16)); gr.addColorStop(1, FX113.rgba(c[0], 0));
+        const a = t * 0.45 * (i % 2 ? 1 : -1) + i * 6.2832 / n, x = cx + Math.cos(a) * w * 0.55, y = cy + hh * 0.1 + Math.sin(a) * hh * 0.28, r = hh * (0.15 + 0.04 * Math.sin(t * 1.3 + i));
+        const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, FX113.rgba(c[0], 0.14)); gr.addColorStop(1, FX113.rgba(c[0], 0));
         g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // 像素浮霧氣帶（讓霧氣也有清晰的像素層次）
+      const m = Math.round(18 * k);
+      for (let i = 0; i < m; i++) {
+        const u = FX113.fr(t * 0.38 * (0.7 + H(i, 61) * 0.6) + H(i, 62));
+        const x = cx + (H(i, 63) - 0.5) * w * 1.45 + Math.sin(t * 1.8 + i) * 5;
+        const y = cy + hh * 0.38 - u * hh * 0.85, len = 3 + Math.round(H(i, 64) * 5), al = Math.sin(u * Math.PI) * 0.55;
+        FX113.px(g, x, y, len, 1, i % 3 ? c[0] : c[2], al);
+        if (len > 5) FX113.px(g, x + 1, y - 1, len - 2, 1, c[1], al * 0.55);
       }
     },
     wisp(g, o) {
-      const { t, k, c, P } = o, H = FX113.H, n = Math.round(14 * k);
+      const { t, k, c, P } = o, H = FX113.H, n = Math.round(20 * k);
       for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 0.45 * (0.7 + H(i, 8) * 0.6) + H(i, 9)), ph = t * 2.2 + i, p = P[Math.floor(H(i, 10) * P.length)];
-        const x = p[0] + Math.sin(ph) * 5 * u, y = p[1] - u * o.hh * 0.6, a = Math.sin(Math.min(1, u * 1.4) * Math.PI);
-        for (let j = 3; j >= 1; j--) FX113.px(g, x - Math.sin(ph - j * 0.4) * 2, y + j * 2, 1, 1, c[0], a * (0.5 - j * 0.12));
-        FX113.px(g, x - 1, y - 1, 2, 2, c[2], a * 0.9);
+        const u = FX113.fr(t * 0.5 * (0.7 + H(i, 8) * 0.6) + H(i, 9)), ph = t * 2.6 + i * 1.4, p = P[Math.floor(H(i, 10) * P.length)];
+        const x = p[0] + Math.sin(ph) * 6 * u, y = p[1] - u * o.hh * 0.68, a = Math.sin(Math.min(1, u * 1.35) * Math.PI);
+        // 像素鬼火／魂焰：外焰＋亮芯＋飄曳尾點
+        for (let j = 4; j >= 1; j--) FX113.px(g, x - Math.sin(ph - j * 0.45) * 2.2, y + j * 1.8, j <= 2 ? 2 : 1, 1, j <= 2 ? c[0] : c[1], a * (0.6 - j * 0.11));
+        FX113.px(g, x - 1, y - 2, 3, 3, c[0], a * 0.72);
+        FX113.px(g, x, y - 3, 1, 1, c[0], a * 0.65);
+        FX113.px(g, x, y - 1, 1, 2, c[2], a * 0.95);
       }
     },
     spark(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(14 * k);
+      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(20 * k);
       for (let i = 0; i < n; i++) {
-        const a = t * 1.1 * (i % 2 ? 1 : -0.8) + i * 6.2832 / n, r = w * 0.62 * (0.8 + 0.35 * H(i, 11));
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5, tw = 0.5 + 0.5 * Math.sin(t * 7 + i * 3);
+        const a = t * 1.05 * (i % 2 ? 1 : -0.8) + i * 6.2832 / n, r = w * 0.66 * (0.78 + 0.42 * H(i, 11));
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.52 + (H(i, 65) - 0.5) * hh * 0.35;
+        const tw = 0.45 + 0.55 * Math.sin(t * 7 + i * 3.1);
         FX113.px(g, x, y, 1, 1, c[2], tw);
-        if (tw > 0.7) { FX113.px(g, x - 1, y, 3, 1, c[0], tw * 0.6); FX113.px(g, x, y - 1, 1, 3, c[0], tw * 0.6); }
+        if (tw > 0.62) FX113.cross(g, x, y, tw > 0.88 ? 2 : 1, tw > 0.85 ? c[2] : c[0], tw * 0.75);
+      }
+      // 偶發斜向劃過的星芒細線（像素）
+      for (let i = 0; i < Math.round(4 * k); i++) {
+        const u = FX113.fr(t * 0.9 + H(i, 66));
+        if (u > 0.55) continue;
+        const v = u / 0.55, sx = cx + (H(i, 67) - 0.5) * w * 1.4 - v * 12, sy = cy - hh * 0.45 + H(i, 68) * hh * 0.6 + v * 7;
+        FX113.line(g, sx, sy, sx + 5, sy - 3, c[0], (1 - v) * 0.7, 1);
+        FX113.px(g, sx, sy, 2, 1, c[2], 1 - v);
       }
     },
+    // 像素雷電：折線全用 Bresenham 像素點，無模糊細線
     bolt(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, j = Math.floor(t * 8), m = k > 1 ? 4 : 3;
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, j = Math.floor(t * 10), m = k > 1 ? 8 : 6;
       for (let q = 0; q < m; q++) {
-        if (q && H(j * 3 + q, 12) > 0.75) continue;
-        let x = cx + (H(j * 3 + q, 13) - 0.5) * w * 0.8, y = cy + (H(j * 3 + q, 14) - 0.3) * hh * 0.7;
-        const dx = (H(j * 3 + q, 15) - 0.5) * 2;
-        g.globalAlpha = 1; g.lineWidth = 1;
-        const pts = [[x, y]];
-        for (let s = 0; s < 7; s++) { x += dx * 6 + (H(j * 7 + q * 5 + s, 16) - 0.5) * 10; y -= 5 + H(j * 5 + s + q, 17) * 6; pts.push([x, y]); }
-        for (const [lw, col, a] of [[3, c[0], 0.3], [1, c[2], 0.95]]) {
-          g.strokeStyle = FX113.rgba(col, a); g.lineWidth = lw; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-          for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
-          g.stroke();
+        if (q >= 3 && H(j * 3 + q, 12) > 0.78) continue;
+        const p = P.length ? P[Math.floor(H(j * 5 + q, 13) * P.length)] : [cx, cy];
+        let x = p[0] + (H(j * 3 + q, 14) - 0.5) * 10, y = p[1] + (H(j * 3 + q, 15) - 0.25) * 10;
+        const dx = (H(j * 3 + q, 16) - 0.5) * 2.4, pts = [[x, y]];
+        for (let s = 0; s < 6; s++) { x += dx * 5.5 + (H(j * 7 + q * 5 + s, 17) - 0.5) * 12; y -= 5 + H(j * 5 + s + q, 18) * 6; pts.push([x, y]); }
+        for (let s = 0; s < pts.length - 1; s++) {
+          FX113.line(g, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1], c[1], 0.55, 2);
+          FX113.line(g, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1], c[0], 0.92, 2);
+          FX113.line(g, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1], c[2], 0.95, 1);
         }
+        // 電弧分岔
+        const br = pts[2], bx = br[0] + (H(j + q, 69) > 0.5 ? 8 : -8), by = br[1] - 5;
+        FX113.line(g, br[0], br[1], bx, by, c[0], 0.85, 1);
+        FX113.cross(g, pts[0][0], pts[0][1], 3, c[2], 0.95);
       }
     },
     snow(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(22 * k);
+      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(36 * k);
       for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 0.32 * (0.7 + H(i, 18) * 0.6) + H(i, 19));
-        const x = cx + (H(i, 20) - 0.5) * w * 1.7 + Math.sin(t + i) * 5, y = cy - hh * 0.62 + u * hh * 1.1;
-        FX113.px(g, x, y, H(i, 21) < 0.3 ? 2 : 1, 1, c[2], 1 - Math.abs(u - 0.5) * 2);
+        const u = FX113.fr(t * 0.36 * (0.7 + H(i, 18) * 0.6) + H(i, 19));
+        const x = cx + (H(i, 20) - 0.5) * w * 2.0 - u * 18 + Math.sin(t * 1.8 + i) * 5;
+        const y = cy - hh * 0.7 + u * hh * 1.3, a = Math.sin(u * Math.PI);
+        if (H(i, 21) < 0.28) { FX113.cross(g, x, y, 2, c[2], a * 0.95); FX113.px(g, x, y, 1, 1, c[0], a); }
+        else FX113.px(g, x, y, H(i, 21) < 0.6 ? 2 : 1, H(i, 21) < 0.35 ? 2 : 1, i % 3 ? c[2] : c[0], a * 0.92);
       }
+    },
+    // 玄霜寒梅（玄霜木后專屬）：旋舞冰晶稜刺、霜花瓣與上升寒氣
+    frost(g, o) {
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H;
+      // 1. 沿樹身與樹冠升騰的青白寒氣像素氣焰
+      const m = Math.round(Math.min(74, 26 + P.length * 0.48) * k);
+      for (let i = 0; i < m; i++) {
+        const u = FX113.fr(t * 0.85 * (0.7 + H(i, 70) * 0.6) + H(i, 71)), p = P[Math.floor(H(i, 72) * P.length)];
+        const x = p[0] + Math.sin(t * 3.2 + i) * 3.5 * u, y = p[1] - u * hh * 0.36, a = Math.sin(u * Math.PI) * 0.95;
+        const sz = Math.max(1, Math.round((1 - u) * 3.4));
+        FX113.px(g, x - sz / 2, y, sz + 1, sz + 1, c[1], a * 0.55);
+        FX113.px(g, x, y - 1, sz, sz + 1, u < 0.42 ? c[2] : c[0], a);
+      }
+      // 2. 繞身懸浮的八道像素冰稜晶錐
+      const ic = Math.round(8 * k);
+      for (let i = 0; i < ic; i++) {
+        const ang = t * 0.68 + i * 6.2832 / ic, rx = w * 0.86, ry = hh * 0.4;
+        const x = cx + Math.cos(ang) * rx, y = cy - hh * 0.06 + Math.sin(ang) * ry + Math.sin(t * 2.4 + i) * 3;
+        const d = 0.6 + 0.4 * (Math.sin(ang) * 0.5 + 0.5);
+        FX113.px(g, x, y - 5, 1, 11, c[0], d * 0.95);
+        FX113.px(g, x - 1, y - 3, 3, 6, c[1], d * 0.72);
+        FX113.px(g, x, y - 4, 1, 7, c[2], d);
+        if (Math.sin(t * 5 + i * 2) > 0.45) FX113.cross(g, x, y - 2, 2, c[2], d * 0.9);
+      }
+      // 3. 飄飛的淡紫霜花瓣與六角雪星
+      const fl = Math.round(20 * k);
+      for (let i = 0; i < fl; i++) {
+        const u = FX113.fr(t * 0.45 * (0.7 + H(i, 73) * 0.6) + H(i, 74));
+        const x = cx + (H(i, 75) - 0.5) * w * 2.0 + Math.sin(t * 2.2 + i * 1.9) * 9;
+        const y = cy + hh * 0.45 - u * hh * 1.15, a = Math.sin(u * Math.PI);
+        const col = i % 3 === 0 ? '#e0c4ff' : c[2];
+        FX113.px(g, x, y, 2, 2, col, a * 0.95); FX113.px(g, x + 1, y + 1, 2, 1, c[0], a * 0.75);
+      }
+      // 4. 腳下凝結的霜紋六角光圈
+      FX113.ringPx(g, cx, cy + hh * 0.45, w * 0.78, w * 0.18, c[0], 0.75, { rot: t * 0.4, dash: 6, s: 2 });
+      FX113.ringPx(g, cx, cy + hh * 0.45, w * 0.56, w * 0.12, c[2], 0.65, { rot: -t * 0.35 });
     },
     bubble(g, o) {
-      const { t, k, c, P } = o, H = FX113.H, n = Math.round(14 * k);
-      for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 0.42 * (0.7 + H(i, 22) * 0.6) + H(i, 23)), p = P[Math.floor(H(i, 24) * P.length)];
-        const x = p[0] + Math.sin(t * 3 + i) * 2, y = p[1] - u * o.hh * 0.7, r = 1 + Math.round(u * 2), a = 0.8 * (1 - u);
-        FX113.px(g, x - r, y, 1, 1, c[2], a); FX113.px(g, x + r, y, 1, 1, c[2], a); FX113.px(g, x, y - r, 1, 1, c[2], a); FX113.px(g, x, y + r, 1, 1, c[0], a);
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, n = Math.round(24 * k);
+      // 像素上升水氣浪絲
+      const st = Math.round(26 * k);
+      for (let i = 0; i < st; i++) {
+        const u = FX113.fr(t * 0.72 * (0.7 + H(i, 76) * 0.6) + H(i, 77)), p = P[Math.floor(H(i, 78) * P.length)];
+        const x = p[0] + Math.sin(t * 4 + i) * 3.5 * u, y = p[1] - u * hh * 0.44, a = Math.sin(u * Math.PI) * 0.88;
+        FX113.px(g, x, y, 2, 3, c[0], a * 0.75); FX113.px(g, x, y - 1, 1, 2, c[2], a * 0.95);
       }
+      for (let i = 0; i < n; i++) {
+        const u = FX113.fr(t * 0.46 * (0.7 + H(i, 22) * 0.6) + H(i, 23)), p = P[Math.floor(H(i, 24) * P.length)];
+        const x = p[0] + Math.sin(t * 3 + i) * 5, y = p[1] - u * hh * 0.82, r = 1 + Math.round(u * 2.4), a = 0.92 * (1 - u * 0.82);
+        FX113.ringPx(g, x, y, r, r, c[0], a * 0.9);
+        FX113.px(g, x - Math.max(1, r - 1), y - Math.max(1, r - 1), 1, 1, c[2], a);
+      }
+      // 水紋旋弧
+      FX113.ringPx(g, cx, cy + hh * 0.42, w * 0.78, w * 0.17, c[0], 0.62, { rot: t * 1.1, dash: 4, s: 2 });
     },
+    // 繞身飛劍＋升騰像素劍氣
     blade(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, n = k > 1 ? 9 : 6;
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, n = k > 1 ? 10 : 8;
+      // 向上竄起的銳利像素劍氣流
+      const sq = Math.round(30 * k);
+      for (let i = 0; i < sq; i++) {
+        const u = FX113.fr(t * 1.4 * (0.75 + H(i, 79) * 0.5) + H(i, 80)), p = P[Math.floor(H(i, 81) * P.length)];
+        const x = p[0], y = p[1] - u * hh * 0.52, h2 = 5 + Math.round((1 - u) * 9), a = Math.sin(u * Math.PI) * 0.95;
+        FX113.px(g, x - 1, y - h2, 2, h2, c[0], a * 0.65); FX113.px(g, x, y - h2, 1, h2, c[0], a);
+        FX113.px(g, x, y - h2, 1, Math.max(2, Math.round(h2 * 0.5)), c[2], a);
+      }
+      // 繞身懸浮飛劍＋殘影拖尾
       for (let i = 0; i < n; i++) {
-        const a = t * 0.9 + i * 6.2832 / n, x = cx + Math.cos(a) * w * 0.64, y = cy - hh * 0.05 + Math.sin(a) * hh * 0.22, d = 0.45 + 0.55 * (Math.sin(a) * 0.5 + 0.5);
-        FX113.px(g, x, y - 5, 1, 9, c[2], d); FX113.px(g, x - 1, y - 4, 1, 7, c[0], d * 0.6);
-        FX113.px(g, x - 2, y - 6, 5, 1, c[1], d); FX113.px(g, x, y - 8, 1, 2, c[1], d);
+        const a = t * 1.15 + i * 6.2832 / n, rx = w * 0.78, ry = hh * 0.28;
+        const x = cx + Math.cos(a) * rx, y = cy - hh * 0.08 + Math.sin(a) * ry, d = 0.55 + 0.45 * (Math.sin(a) * 0.5 + 0.5);
+        for (let tr = 1; tr <= 3; tr++) {
+          const ta = a - tr * 0.12;
+          FX113.px(g, cx + Math.cos(ta) * rx, cy - hh * 0.08 + Math.sin(ta) * ry - 5, 1, 8, c[0], d * (0.5 - tr * 0.12));
+        }
+        FX113.px(g, x, y - 7, 1, 11, c[2], d); FX113.px(g, x - 1, y - 6, 1, 9, c[0], d * 0.85); FX113.px(g, x + 1, y - 6, 1, 9, c[0], d * 0.6);
+        FX113.px(g, x - 2, y + 3, 5, 1, c[1], d); FX113.px(g, x, y + 4, 1, 2, c[1], d);
       }
     },
+    // 稜鏡碎片與折射光束（無相鏡主）
     shard(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(10 * k);
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, n = Math.round(14 * k);
+      // 身側折射出的光稜細氣
+      for (let i = 0; i < Math.round(20 * k); i++) {
+        const u = FX113.fr(t * 0.9 + H(i, 110)), p = P[Math.floor(H(i, 111) * P.length)];
+        FX113.px(g, p[0] + Math.sin(t * 4 + i) * 3, p[1] - u * hh * 0.34, 1, 3, i % 2 ? c[2] : c[0], (1 - u) * 0.85);
+      }
       for (let i = 0; i < n; i++) {
-        const a = t * 0.7 * (i % 2 ? 1 : -1) + i * 6.2832 / n, r = w * 0.6 * (0.85 + 0.3 * H(i, 25));
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.45, f = Math.abs(Math.sin(t * 2 + i));
-        FX113.px(g, x, y - 2, 1, 5, c[2], 0.5 + 0.5 * f); FX113.px(g, x - 1, y - 1, 3, 3, c[0], 0.35 + 0.4 * f);
+        const a = t * 0.82 * (i % 2 ? 1 : -1) + i * 6.2832 / n, r = w * 0.78 * (0.85 + 0.34 * H(i, 25));
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5 + Math.sin(t * 2 + i) * 3;
+        const f = Math.abs(Math.sin(t * 2.6 + i * 1.3)), al = 0.62 + 0.38 * f, sz = i % 3 === 0 ? 4 : 3;
+        FX113.dia(g, x, y, sz, c[1], al * 0.7);
+        FX113.dia(g, x, y, sz - 1, c[0], al * 0.9);
+        FX113.px(g, x, y - 1, 1, 2, c[2], al);
+        if (f > 0.68) {
+          FX113.cross(g, x, y, 4, c[2], al);
+          FX113.line(g, x, y, cx + (x - cx) * 1.38, cy + (y - cy) * 1.38, c[0], (f - 0.68) * 2.2, 1);
+        }
       }
     },
+    // 旋砂流帶
     sand(g, o) {
-      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(42 * k);
+      const { cx, cy, hh, w, t, k, c } = o, H = FX113.H, n = Math.round(62 * k);
       for (let i = 0; i < n; i++) {
-        const a = t * 0.7 * (0.7 + H(i, 26) * 0.6) + H(i, 27) * 6.2832, r = w * (0.48 + 0.28 * H(i, 28));
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.32 + (H(i, 29) - 0.5) * hh * 0.55;
-        FX113.px(g, x, y, 1, 1, H(i, 30) < 0.3 ? c[2] : c[0], 0.45 + 0.4 * (Math.sin(a) * 0.5 + 0.5));
+        const a = t * 1.05 * (0.7 + H(i, 26) * 0.6) + H(i, 27) * 6.2832, r = w * (0.5 + 0.42 * H(i, 28));
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.32 + (H(i, 29) - 0.5) * hh * 0.78;
+        const al = 0.58 + 0.42 * (Math.sin(a) * 0.5 + 0.5), col = H(i, 30) < 0.35 ? c[2] : c[0];
+        FX113.px(g, x, y, 2, 1, col, al);
+        FX113.px(g, x - Math.sin(a) * 3, y, 2, 1, c[1], al * 0.6);
       }
     },
+    // 像素蒸汽噴團＋銅火花（偃甲巨像）
     steam(g, o) {
-      const { t, k, c, P } = o, H = FX113.H, n = Math.round(9 * k);
+      const { t, k, c, P } = o, H = FX113.H, n = Math.round(24 * k);
       for (let i = 0; i < n; i++) {
-        const u = FX113.fr(t * 0.3 * (0.7 + H(i, 31) * 0.6) + H(i, 32)), p = P[Math.floor(H(i, 33) * P.length)];
-        const x = p[0] + u * 10 * (H(i, 34) > 0.5 ? 1 : -1), y = p[1] - u * o.hh * 0.6, r = 3 + u * 11;
-        const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, FX113.rgba(c[0], 0.26 * (1 - u))); gr.addColorStop(1, FX113.rgba(c[0], 0));
-        g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        const u = FX113.fr(t * 0.48 * (0.7 + H(i, 31) * 0.6) + H(i, 32)), p = P[Math.floor(H(i, 33) * P.length)];
+        const dir = H(i, 34) > 0.5 ? 1 : -1, x = p[0] + dir * u * 19, y = p[1] - u * o.hh * 0.72, a = Math.sin(u * Math.PI) * 0.85;
+        const sz = 3 + Math.round(u * 4);
+        FX113.px(g, x - sz / 2, y - sz / 2, sz, sz - 1, c[0], a * 0.72);
+        FX113.px(g, x - sz / 2 + 1, y - sz / 2 - 1, Math.max(2, sz - 2), sz, c[2], a * 0.62);
+        if (u < 0.42) { FX113.px(g, p[0] + dir * u * 26, p[1] - u * 20, 2, 1, c[1], 0.95); FX113.px(g, p[0] + dir * u * 26, p[1] - u * 20 - 1, 1, 1, c[2], 0.9); }
       }
     },
+    // 像素法陣光環（腳下雙圈＋旋轉符點）
     ring(g, o) {
-      const { cx, cy, hh, w, t, c } = o;
-      for (let j = 0; j < 3; j++) {
-        const u = FX113.fr(t * 0.55 + j / 3), rx = w * 0.3 + u * w * 0.7;
-        g.globalAlpha = 1; g.strokeStyle = FX113.rgba(c[0], (1 - u) * 0.6); g.lineWidth = 1;
-        g.beginPath(); g.ellipse(cx, cy + hh * 0.45, rx, rx * 0.22, 0, 0, Math.PI * 2); g.stroke();
+      const { cx, cy, hh, w, t, c } = o, fy = cy + hh * 0.45;
+      FX113.ringPx(g, cx, fy, w * 0.84, w * 0.2, c[0], 0.78, { rot: t * 0.6, s: 2 });
+      FX113.ringPx(g, cx, fy, w * 0.62, w * 0.14, c[2], 0.62, { rot: -t * 0.9, dash: 8 });
+      for (let i = 0; i < 8; i++) {
+        const a = t * 0.8 + i * 6.2832 / 8;
+        FX113.px(g, cx + Math.cos(a) * w * 0.84, fy + Math.sin(a) * w * 0.2, 2, 2, c[2], 0.92);
+      }
+      for (let j = 0; j < 2; j++) {
+        const u = FX113.fr(t * 0.55 + j * 0.5), rx = w * 0.34 + u * w * 0.78;
+        FX113.ringPx(g, cx, fy, rx, rx * 0.22, j ? c[0] : c[2], (1 - u) * 0.7);
+      }
+    },
+    // ==================== 最終主線專屬像素暴氣特效 ====================
+    // 砂衛・昨日（與司歲三階）：外擴逆轉古日晷輪、醒目朱紅逆向箭簇、倒流記憶砂焰柱、向內收縮的逆時波
+    rewind(g, o) {
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H;
+      const R = Math.min(64, Math.max(w * 1.04, hh * 0.64));
+      // 1. 逆時針轉動的雙層殘缺古日晷外環（刻意比本體光環大一圈，清楚框住全身！）
+      const rot = -t * 0.9;
+      FX113.ringPx(g, cx, cy, R, R * 0.9, c[0], 0.88, { rot, s: 2, gap: (a, u) => (u > 0.16 && u < 0.22) || (u > 0.64 && u < 0.7) });
+      FX113.ringPx(g, cx, cy, R * 0.86, R * 0.77, c[1], 0.72, { rot: -rot * 0.6, dash: 12 });
+      for (let i = 0; i < 12; i++) {
+        const a = rot + i * 6.2832 / 12, r0 = R * (i % 3 ? 0.88 : 0.8), r1 = R * (i % 3 ? 1.04 : 1.12);
+        FX113.line(g, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.9, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.9, i % 3 ? c[0] : c[2], 0.92, i % 3 ? 1 : 2);
+      }
+      // 2. 四道醒目逆時針繞行的朱紅／亮金箭簇
+      for (let i = 0; i < 4; i++) {
+        const a = -t * 1.45 + i * 1.5708, px = cx + Math.cos(a) * (R + 2), py = cy + Math.sin(a) * (R + 2) * 0.9;
+        const tx = Math.sin(a), ty = -Math.cos(a) * 0.9, nx = Math.cos(a), ny = Math.sin(a);
+        FX113.px(g, px + tx * 3, py + ty * 3, 2, 2, c[2], 1);
+        FX113.px(g, px + tx, py + ty, 3, 3, c[1], 1);
+        FX113.px(g, px - tx * 2 + nx * 3, py - ty * 2 + ny * 3, 2, 2, c[1], 0.95);
+        FX113.px(g, px - tx * 2 - nx * 3, py - ty * 2 - ny * 3, 2, 2, c[1], 0.95);
+        FX113.line(g, px - tx * 2, py - ty * 2, px - tx * 9, py - ty * 9, c[0], 0.65, 1);
+      }
+      // 3. 頓挫倒走的朱紅長針與金短針
+      const stepT = Math.floor(t * 5) + FX113.ez(Math.min(1, FX113.fr(t * 5) * 3));
+      const aM = -stepT * 0.52, aH = -t * 0.35 - 1.1;
+      FX113.line(g, cx, cy, cx + Math.cos(aM) * R * 0.82, cy + Math.sin(aM) * R * 0.74, c[1], 0.92, 2);
+      FX113.line(g, cx, cy, cx + Math.cos(aH) * R * 0.54, cy + Math.sin(aH) * R * 0.48, c[2], 0.9, 1);
+      // 4. 向內倒捲的逆時波（從外圈縮回身體！）
+      for (let j = 0; j < 2; j++) {
+        const u = FX113.fr(t * 0.72 + j * 0.5), rr = R * (1.35 - u * 0.95), al = Math.sin(u * Math.PI) * 0.82;
+        FX113.ringPx(g, cx, cy, rr, rr * 0.84, j ? c[1] : c[2], al, { dash: 10 });
+      }
+      // 5. 從身體輪廓和地面筆直向上逆流爆發的記憶金砂焰＋長尾砂帶
+      const n = Math.round(Math.min(76, 30 + P.length * 0.5) * k);
+      for (let i = 0; i < n; i++) {
+        const u = FX113.fr(t * 1.12 * (0.7 + H(i, 82) * 0.6) + H(i, 83)), p = P[Math.floor(H(i, 84) * P.length)];
+        const x = p[0] + (H(i, 85) - 0.5) * 10, y = p[1] + 5 - u * hh * 0.65, a = Math.sin(u * Math.PI);
+        const sz = Math.max(1, Math.round((1 - u) * 3.6)), h2 = 3 + Math.round((1 - u) * 6);
+        FX113.px(g, x - 1, y, sz + 1, h2, i % 3 === 0 ? c[1] : c[0], a * 0.72);
+        FX113.px(g, x, y - 1, Math.max(1, sz - 1), Math.max(2, h2 - 2), u < 0.35 ? c[2] : c[0], a);
+      }
+    },
+    // 砂衛・此刻：外擴靜止銀藍時刻法環、頂端耀眼十二時星、微顫金擺、凝在半空的雨絲與寒銀時氣
+    stasis(g, o) {
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H;
+      const R = Math.min(64, Math.max(w * 1.04, hh * 0.64)), pulse = 0.78 + 0.22 * Math.sin(t * 2.8);
+      // 1. 紋絲不動的銀藍雙層時刻外環＋十二道固定刻度（外圍清楚包覆本體）
+      FX113.ringPx(g, cx, cy, R, R * 0.9, c[0], 0.9 * pulse, { s: 2 });
+      FX113.ringPx(g, cx, cy, R * 0.86, R * 0.78, c[1], 0.75);
+      FX113.ringPx(g, cx, cy, R * 1.14, R * 1.02, c[0], 0.52 * pulse, { dash: 12 });
+      for (let i = 0; i < 12; i++) {
+        const a = -1.5708 + i * 6.2832 / 12, maj = i % 3 === 0;
+        const r0 = R * (maj ? 0.8 : 0.9), r1 = R * (maj ? 1.18 : 1.06);
+        FX113.line(g, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.9, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.9, i === 0 ? c[2] : maj ? c[2] : c[0], i === 0 ? 1 : 0.88, maj ? 2 : 1);
+      }
+      // 2. 頂端「此刻」十二點方位耀眼金星
+      const tx = cx, ty = cy - R * 0.9;
+      FX113.dia(g, tx, ty, 4, c[0], 0.85);
+      FX113.dia(g, tx, ty, 3, c[2], 1);
+      FX113.cross(g, tx, ty, Math.sin(t * 4) > 0 ? 9 : 6, c[2], 1);
+      FX113.px(g, tx, ty, 1, 1, '#ffffff', 1);
+      // 3. 底部極小幅度顫動（被強行定住）的金色鐘擺
+      const jit = Math.sin(t * 26) * 0.045 * (Math.sin(t * 1.8) > 0.2 ? 1 : 0.2);
+      const px0 = cx, py0 = cy + hh * 0.08, pLen = R * 0.72, bx = px0 + Math.sin(jit) * pLen, by = py0 + Math.cos(jit) * pLen * 0.8;
+      FX113.line(g, px0, py0, bx, by, c[2], 0.88, 1);
+      FX113.dia(g, bx, by, 3, c[2], 0.95); FX113.px(g, bx, by - 1, 1, 1, '#ffffff', 1);
+      // 4. 凝滯在半空、紋絲不動的銀白雨絲（加亮雨珠＋週期性時間定格冷光）
+      const gl = Math.max(0, Math.sin(t * 2.6) - 0.6) / 0.4;
+      const rn = Math.round(36 * k);
+      for (let i = 0; i < rn; i++) {
+        const rx = cx + (H(i, 86) - 0.5) * w * 2.35, ry = cy + (H(i, 87) - 0.5) * hh * 1.45;
+        if (Math.hypot((rx - cx) / (w * 0.48), (ry - cy) / (hh * 0.48)) < 0.78) continue;
+        const len = 4 + Math.round(H(i, 88) * 5), tw = 0.5 + 0.5 * Math.sin(t * 4 + i * 2.1);
+        FX113.px(g, rx, ry, 1, len, c[0], 0.7 + gl * 0.3);
+        FX113.px(g, rx, ry + len - 1, 2, 2, c[2], 0.85 + tw * 0.15);
+        if (i % 3 === 0 && tw > 0.72) FX113.cross(g, rx, ry + len, 2, '#ffffff', 0.92);
+      }
+      // 5. 懸浮靜止的時光菱晶＋貼身銀藍定格罡氣
+      for (let i = 0; i < 8; i++) {
+        const a = -1.5708 + i * 6.2832 / 8 + 0.39, r = R * (0.98 + (i % 2) * 0.2);
+        const sx = cx + Math.cos(a) * r, sy = cy + Math.sin(a) * r * 0.88;
+        FX113.dia(g, sx, sy, i % 2 ? 2 : 3, i % 2 ? c[2] : c[0], 0.92);
+        FX113.px(g, sx, sy, 1, 1, '#ffffff', 0.95);
+      }
+      for (let i = 0; i < Math.round(38 * k); i++) {
+        const u = FX113.fr(t * 0.5 + H(i, 112)), p = P[Math.floor(H(i, 113) * P.length)];
+        const a = Math.sin(u * Math.PI) * 0.85;
+        FX113.px(g, p[0] - 1, p[1] - u * 10, 2, 3, c[0], a * 0.7);
+        FX113.px(g, p[0], p[1] - u * 10 - 1, 1, 2, c[2], a);
+      }
+      for (let i = 0; i < Math.round(14 * k); i++) {
+        const p = P[Math.floor(H(i + Math.floor(t * 3) * 19, 89) * P.length)];
+        FX113.px(g, p[0] - 6, p[1], 12, 1, i % 2 ? c[0] : c[2], 0.55 + gl * 0.42);
+      }
+    },
+    // 砂衛・來日／明日：天頂遙不可及的明日孤星、沖霄虛砂漩渦、破地砂刺與金白蜃樓氣焰
+    mirage(g, o) {
+      const { cx, cy, hh, w, box, t, k, c, P } = o, H = FX113.H;
+      const topY = Math.max(8, (box ? box[1] : cy - hh * 0.5) - 7), botY = Math.min(174, (box ? box[3] : cy + hh * 0.5) + 1);
+      // 1. 天頂懸浮的「明日孤星」＋向上散開的晨曦光束＋永遠落不到指尖的斷光砂
+      const sp = 0.78 + 0.22 * Math.sin(t * 4.5);
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI + 0.18 + i * (Math.PI - 0.36) / 8, len = (18 + (i % 2) * 14) * sp;
+        FX113.line(g, cx, topY, cx + Math.cos(a) * len, topY + Math.sin(a) * len * 0.72, i % 2 ? c[2] : c[0], 0.68 * sp, 1);
+      }
+      FX113.dia(g, cx, topY, 4, c[0], 0.92);
+      FX113.dia(g, cx, topY, 2, c[2], 1);
+      FX113.cross(g, cx, topY, Math.sin(t * 6) > 0 ? 9 : 6, c[2], 1);
+      // 垂落卻在半空消散的細碎星光
+      for (let i = 0; i < 6; i++) {
+        const u = FX113.fr(t * 0.85 + i / 6);
+        FX113.px(g, cx + Math.sin(t * 3 + i) * 1.5, topY + 4 + u * 18, 2, 2, u < 0.5 ? c[2] : c[0], (1 - u) * 0.95);
+      }
+      // 2. 下半身翻湧的層層虛砂漩渦環
+      for (let tier = 0; tier < 3; tier++) {
+        const ty = botY - 4 - tier * hh * 0.2, rx = w * (0.98 - tier * 0.14), ry = rx * 0.22;
+        FX113.ringPx(g, cx, ty, rx, ry, tier === 2 ? c[2] : c[0], 0.85 - tier * 0.1, { rot: t * (1.4 + tier * 0.4), dash: 6 + tier * 2, s: tier === 0 ? 2 : 1 });
+      }
+      // 3. 腳邊接連冒出又坍縮的像素金砂尖刺
+      for (let i = 0; i < 9; i++) {
+        const sx = cx + ((i / 8) - 0.5) * w * 1.72, u = FX113.fr(t * 0.75 + H(i, 90));
+        const h2 = Math.round(Math.sin(u * Math.PI) * (11 + H(i, 91) * 11));
+        if (h2 < 2) continue;
+        for (let dy = 0; dy < h2; dy++) {
+          const hw = Math.max(0, Math.round((1 - dy / h2) * 2.5));
+          FX113.px(g, sx - hw, botY - dy, hw * 2 + 1, 1, dy > h2 - 3 ? c[2] : c[0], 0.9);
+        }
+      }
+      // 4. 沿輪廓沖向天頂孤星的金白蜃樓氣焰
+      const n = Math.round(Math.min(88, 32 + P.length * 0.55) * k);
+      for (let i = 0; i < n; i++) {
+        const u = FX113.fr(t * 1.15 * (0.7 + H(i, 92) * 0.6) + H(i, 93)), p = P[Math.floor(H(i, 94) * P.length)];
+        const pull = (cx - p[0]) * u * 0.32, x = p[0] + pull + Math.sin(t * 4.5 + i) * 2.8 * u;
+        const y = p[1] - u * hh * 0.62, a = (1 - u) * 0.98, s = u < 0.4 ? 2 : 1;
+        FX113.px(g, x, y, s, 3 + Math.round((1 - u) * 4), u < 0.32 ? c[2] : c[0], a);
+        FX113.px(g, x, y + 2, 1, 3, c[1], a * 0.55);
+      }
+    },
+    // 司歲專屬：飛旋的歲簿書頁、十二刻度時輪與金青靈焰
+    pages(g, o) {
+      const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, n = Math.round(14 * k);
+      const R = Math.min(64, Math.max(w * 0.96, hh * 0.6));
+      // 十二刻度轉動時輪
+      FX113.ringPx(g, cx, cy, R, R * 0.86, c[0], 0.72, { rot: t * 0.45, dash: 12, s: 2 });
+      // 上升的金色／逆時靈砂焰
+      for (let i = 0; i < Math.round(36 * k); i++) {
+        const u = FX113.fr(t * 0.95 + H(i, 114)), p = P[Math.floor(H(i, 115) * P.length)];
+        const a = Math.sin(u * Math.PI) * 0.9;
+        FX113.px(g, p[0] - 1, p[1] - u * hh * 0.38, 2, 3, c[0], a * 0.7);
+        FX113.px(g, p[0], p[1] - u * hh * 0.38 - 1, 1, 2, c[2], a);
+      }
+      // 翻飛繞行的像素歲簿殘頁（會翻面變寬窄！）
+      for (let i = 0; i < n; i++) {
+        const ang = t * (0.95 + (i % 3) * 0.15) * (i % 2 ? 1 : -0.85) + i * 6.2832 / n;
+        const r = w * (0.74 + 0.34 * H(i, 95)), x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.48 + Math.sin(t * 2.5 + i) * 7;
+        const flip = Math.abs(Math.cos(t * 3.8 + i * 1.7)), pw = Math.max(1, Math.round(1 + flip * 4)), ph = 5;
+        const al = 0.62 + 0.38 * (Math.sin(ang) * 0.5 + 0.5);
+        FX113.px(g, x - pw / 2, y - ph / 2, pw, ph, c[2], al * 0.95);
+        FX113.px(g, x - pw / 2, y - ph / 2, pw, 1, c[0], al);
+        if (pw >= 3) FX113.px(g, x, y - 1, 1, 3, c[1], al * 0.85); // 紙上字跡點
       }
     },
   },
@@ -5939,18 +6263,163 @@ const FX113 = {
     const P = b.ph113, D = PH113D[b.id] || PH113D._default, A = ((D.ph || [])[P.n - 2] || (D.ph || [])[0] || PH113D._default.ph[0]).aura;
     if (!A) return;
     const q = FX113.geo(b, t); if (!q) return;
-    const o = Object.assign({ t, k: P.n >= 3 ? 1.6 : 1, c: A.c }, q);
+    const o = Object.assign({ id: b.id, ph: P.n, t, k: P.n >= 3 ? 1.6 : 1, c: A.c }, q);
     g.save();
     try {
       g.globalCompositeOperation = 'lighter';
-      const pulse = 0.75 + 0.25 * Math.sin(t * 3);
-      const gr = g.createRadialGradient(q.cx, q.cy, q.hh * 0.1, q.cx, q.cy, q.hh * 0.75);
-      gr.addColorStop(0, FX113.rgba(A.c[0], 0.16 * pulse)); gr.addColorStop(1, FX113.rgba(A.c[0], 0));
+      const pulse = 0.78 + 0.22 * Math.sin(t * 3.2);
+      const gr = g.createRadialGradient(q.cx, q.cy, q.hh * 0.1, q.cx, q.cy, q.hh * 0.78);
+      gr.addColorStop(0, FX113.rgba(A.c[0], 0.14 * pulse)); gr.addColorStop(1, FX113.rgba(A.c[0], 0));
       g.fillStyle = gr; g.fillRect(q.cx - q.hh, q.cy - q.hh, q.hh * 2, q.hh * 2);
-      // 身體外緣一圈會呼吸的光（每隻都有），再疊各自的粒子
-      for (let i = 0; i < q.P.length; i++) { const p = q.P[i], a = 0.4 + 0.25 * Math.sin(t * 4 + i * 0.7); FX113.px(g, p[0] - 2, p[1] - 2, 4, 4, A.c[0], a * pulse * 0.6); FX113.px(g, p[0] - 1, p[1] - 1, 2, 2, A.c[2], a * pulse * 0.5); }
+      // 身體外緣一圈流動的像素靈氣（內外雙層＋細小上升氣點），再疊各自的專屬特效
+      for (let i = 0; i < q.P.length; i++) {
+        const p = q.P[i], wv = 0.45 + 0.35 * Math.sin(t * 4.6 + i * 0.65);
+        FX113.px(g, p[0] - 1, p[1] - 1, 3, 3, A.c[0], wv * pulse * 0.48);
+        FX113.px(g, p[0], p[1], 1, 1, A.c[2], wv * pulse * 0.65);
+        if (i % 5 === 0) {
+          const u = FX113.fr(t * 1.1 + FX113.H(i, 96));
+          FX113.px(g, p[0], p[1] - 1 - u * 7, 1, 2, u < 0.4 ? A.c[2] : A.c[0], (1 - u) * 0.68);
+        }
+      }
       for (const k of A.k) { const f = FX113.STYLE[k]; if (f) f(g, o); }
     } finally { g.restore(); }
+  },
+  // ---------- 變身演出裡的頭目專屬像素爆氣（最終主線三砂衛、司歲、蝕歲龍、玄霜木后）----------
+  BURST_FX: {
+    // 砂衛・昨日：巨大逆轉日晷、朱紅倒轉針、全畫面逆流而上的金色記憶砂雨
+    shazuo(g, S, R0, e, eb, c) {
+      const H = FX113.H;
+      if (e >= 0.45 && e < FX113.BURST) {
+        const u = FX113.ez((e - 0.45) / (FX113.BURST - 0.45)), R = R0 * (0.95 - 0.25 * u), rot = -u * 4.2;
+        FX113.ringPx(g, S.x, S.y, R, R * 0.88, c[0], 0.85 * u, { rot, gap: (a, p) => (p > 0.18 && p < 0.25) || (p > 0.66 && p < 0.72) });
+        for (let i = 0; i < 12; i++) {
+          const a = rot + i * 6.2832 / 12;
+          FX113.line(g, S.x + Math.cos(a) * R * 0.82, S.y + Math.sin(a) * R * 0.72, S.x + Math.cos(a) * R * 1.08, S.y + Math.sin(a) * R * 0.95, i % 3 ? c[0] : c[2], 0.85 * u, 1);
+        }
+        FX113.line(g, S.x, S.y, S.x + Math.cos(-u * 11) * R * 0.78, S.y + Math.sin(-u * 11) * R * 0.68, c[1], 0.95, 2);
+        // 記憶砂雨筆直往上倒流
+        for (let i = 0; i < 42; i++) {
+          const v = FX113.fr(u * 1.6 + H(i, 101)), x = H(i, 102) * 320, y = 178 - v * 170;
+          FX113.px(g, x, y, 1, 5, i % 4 === 0 ? c[1] : c[0], 0.8); FX113.px(g, x, y - 1, 1, 1, c[2], 0.95);
+        }
+      }
+      if (eb >= 0 && eb < 0.9) {
+        const u = eb / 0.9, R = R0 * 0.65 + u * 115, a = 1 - u;
+        FX113.ringPx(g, S.x, S.y, R, R * 0.86, c[1], a * 0.9, { rot: -eb * 3.5, dash: 12, s: 2 });
+        FX113.ringPx(g, S.x, S.y, R * 0.78, R * 0.67, c[2], a * 0.85, { rot: -eb * 5 });
+        for (let i = 0; i < 12; i++) {
+          const ang = -eb * 2.4 + i * 6.2832 / 12;
+          FX113.line(g, S.x + Math.cos(ang) * R * 0.78, S.y + Math.sin(ang) * R * 0.67, S.x + Math.cos(ang) * R * 1.06, S.y + Math.sin(ang) * R * 0.91, i % 3 ? c[0] : c[1], a * 0.95, 1);
+        }
+      }
+    },
+    // 砂衛・此刻：全畫面停滯雨絲、收緊定格的銀藍時刻環、十二點耀眼金星十字爆閃
+    shaci(g, S, R0, e, eb, c) {
+      const H = FX113.H;
+      if (e >= 0.45 && e < FX113.BURST + 0.75) {
+        const fade = eb < 0 ? FX113.ez((e - 0.45) / 0.3) : Math.max(0, 1 - eb / 0.75);
+        // 凝滯在整個畫面上的細雨
+        for (let i = 0; i < 46; i++) {
+          const x = H(i, 103) * 320, y = 12 + H(i, 104) * 154, len = 4 + Math.round(H(i, 105) * 5);
+          FX113.px(g, x, y, 1, len, c[0], 0.55 * fade); FX113.px(g, x, y + len, 1, 1, c[2], 0.9 * fade);
+        }
+      }
+      if (e >= 0.5 && e < FX113.BURST) {
+        const u = FX113.ez((e - 0.5) / (FX113.BURST - 0.5)), R = 135 * (1 - u) + R0 * 0.62;
+        FX113.ringPx(g, S.x, S.y, R, R * 0.88, c[0], 0.85, { s: 1 });
+        FX113.ringPx(g, S.x, S.y, R * 0.88, R * 0.77, c[2], 0.6, { dash: 12 });
+        FX113.cross(g, S.x, S.y - R * 0.88, Math.round(3 + u * 6), c[2], 0.95);
+      }
+      if (eb >= 0 && eb < 0.85) {
+        const u = eb / 0.85, a = 1 - u, R = R0 * 0.62 + u * 88;
+        // 銀藍十字定格閃光＋十二方位放射刻線
+        FX113.px(g, 0, S.y - 1, 320, 2, c[0], a * 0.7);
+        FX113.px(g, 0, S.y, 320, 1, c[2], a * 0.95);
+        FX113.px(g, S.x - 1, 0, 2, 180, c[0], a * 0.7);
+        FX113.px(g, S.x, 0, 1, 180, c[2], a * 0.95);
+        FX113.ringPx(g, S.x, S.y, R, R * 0.88, c[0], a * 0.95, { s: 2 });
+        for (let i = 0; i < 12; i++) {
+          const ang = -1.5708 + i * 6.2832 / 12;
+          FX113.line(g, S.x + Math.cos(ang) * R * 0.75, S.y + Math.sin(ang) * R * 0.66, S.x + Math.cos(ang) * R * 1.15, S.y + Math.sin(ang) * R * 1.0, i === 0 ? c[2] : c[0], a, 1);
+        }
+      }
+    },
+    // 砂衛・來日／明日：天頂明日孤星膨脹、沖霄虛砂漩柱、破地砂刺與晨曦扇光
+    shalai(g, S, R0, e, eb, c) {
+      const H = FX113.H, syTop = Math.max(18, S.y - R0 * 0.72);
+      if (e >= 0.45 && e < FX113.BURST) {
+        const u = FX113.ez((e - 0.45) / (FX113.BURST - 0.45));
+        for (let tier = 0; tier < 4; tier++) {
+          const ty = S.y + R0 * 0.45 - tier * R0 * 0.25, rx = R0 * (0.95 - tier * 0.14) * (1.2 - u * 0.3);
+          FX113.ringPx(g, S.x, ty, rx, rx * 0.24, tier % 2 ? c[2] : c[0], 0.75 * u, { rot: u * (5 + tier * 2), dash: 8 });
+        }
+        FX113.dia(g, S.x, syTop, Math.round(2 + u * 4), c[2], 0.95);
+        FX113.cross(g, S.x, syTop, Math.round(4 + u * 14), c[2], 0.95);
+      }
+      if (eb >= 0 && eb < 0.9) {
+        const u = eb / 0.9, a = 1 - u;
+        // 向上爆開的晨曦光扇
+        for (let i = 0; i < 11; i++) {
+          const ang = -Math.PI + 0.15 + i * (Math.PI - 0.3) / 10, len = (45 + (i % 2) * 35) * (0.4 + u * 1.1);
+          FX113.line(g, S.x, syTop, S.x + Math.cos(ang) * len, syTop + Math.sin(ang) * len * 0.75, i % 2 ? c[2] : c[0], a * 0.9, 1);
+        }
+        // 地面一排沖天像素金砂尖刺
+        for (let i = 0; i < 12; i++) {
+          const sx = S.x + (i - 5.5) * 18, h2 = Math.round((16 + H(i, 106) * 28) * Math.sin(u * Math.PI));
+          if (h2 < 2) continue;
+          for (let dy = 0; dy < h2; dy++) {
+            const hw = Math.max(0, Math.round((1 - dy / h2) * 3));
+            FX113.px(g, sx - hw, 168 - dy, hw * 2 + 1, 1, dy > h2 - 4 ? c[2] : c[0], a * 0.9);
+          }
+        }
+        FX113.cross(g, S.x, syTop, Math.round(16 * (1 - u * 0.5)), '#ffffff', a);
+      }
+    },
+    // 司歲：歲簿書頁四散炸飛＋十二刻度巨大時輪
+    sisui(g, S, R0, e, eb, c) {
+      const H = FX113.H;
+      if (eb >= 0 && eb < 0.95) {
+        const u = eb / 0.95, a = 1 - u, R = R0 * 0.55 + u * 120;
+        FX113.ringPx(g, S.x, S.y, R, R * 0.85, c[0], a * 0.9, { rot: u * 1.5, s: 2 });
+        for (let i = 0; i < 12; i++) {
+          const ang = u * 1.5 + i * 6.2832 / 12;
+          FX113.line(g, S.x + Math.cos(ang) * R * 0.82, S.y + Math.sin(ang) * R * 0.7, S.x + Math.cos(ang) * R * 1.08, S.y + Math.sin(ang) * R * 0.92, c[2], a * 0.85, 1);
+        }
+        for (let i = 0; i < 24; i++) {
+          const ang = i * 6.2832 / 24 + H(i, 107) * 0.25, d = R0 * 0.25 + u * (90 + H(i, 108) * 80);
+          const px = S.x + Math.cos(ang) * d, py = S.y + Math.sin(ang) * d * 0.65 - u * 12;
+          const pw = 1 + Math.round(Math.abs(Math.cos(eb * 14 + i)) * 3);
+          FX113.px(g, px, py, pw, 4, c[2], a * 0.95); FX113.px(g, px, py, pw, 1, c[0], a);
+        }
+      }
+    },
+    // 蝕歲龍：碎鐘巨環＋旋捲龍炎星砂
+    shisuilong(g, S, R0, e, eb, c) {
+      const H = FX113.H;
+      if (eb >= 0 && eb < 0.95) {
+        const u = eb / 0.95, a = 1 - u, R = R0 * 0.5 + u * 130;
+        FX113.ringPx(g, S.x, S.y, R, R * 0.8, c[0], a * 0.92, { rot: -u * 2.2, gap: (an, p) => (Math.floor(p * 12) % 3 === 0) && (p * 12 - Math.floor(p * 12) < 0.22), s: 2 });
+        for (let i = 0; i < 28; i++) {
+          const ang = i * 6.2832 / 28 + u * 2.4, d = R0 * 0.2 + u * (70 + H(i, 109) * 85);
+          FX113.px(g, S.x + Math.cos(ang) * d, S.y + Math.sin(ang) * d * 0.6, 3, 2, i % 2 ? c[2] : c[0], a * 0.9);
+        }
+      }
+    },
+    // 玄霜木后：六瓣巨型冰晶雪花陣＋四散冰稜
+    frostfox(g, S, R0, e, eb, c) {
+      if (eb >= 0 && eb < 0.95) {
+        const u = eb / 0.95, a = 1 - u, R = R0 * 0.4 + u * 115;
+        for (let i = 0; i < 6; i++) {
+          const ang = -1.5708 + i * 6.2832 / 6 + u * 0.25;
+          const x1 = S.x + Math.cos(ang) * R, y1 = S.y + Math.sin(ang) * R * 0.82;
+          FX113.line(g, S.x, S.y, x1, y1, c[0], a * 0.85, 2);
+          FX113.line(g, S.x, S.y, x1, y1, c[2], a * 0.95, 1);
+          const bx = S.x + Math.cos(ang) * R * 0.62, by = S.y + Math.sin(ang) * R * 0.51;
+          for (const sg of [-1, 1]) FX113.line(g, bx, by, bx + Math.cos(ang + sg * 0.9) * R * 0.24, by + Math.sin(ang + sg * 0.9) * R * 0.2, c[2], a * 0.85, 1);
+          FX113.dia(g, x1, y1, 3, c[2], a * 0.95);
+        }
+      }
+    },
   },
   // ---------- 變身演出（2026-12-16 使用者追加）----------
   // 時間軸（秒，F.dur 約 3.4；v118 起整段放慢 PH113.SLOW 倍，用 PH113.el 換算）：0～0.6 鏡頭拉近、上下黑邊｜0.35～2.5 台詞字幕｜0.5～1.15 光往身上聚｜1.15 爆氣（閃白、衝擊波、光束）
@@ -6015,35 +6484,39 @@ const FX113 = {
         g.globalAlpha = 1; g.fillStyle = vg; g.fillRect(0, 0, 320, 180);
       }
       g.globalCompositeOperation = 'lighter';
-      // 光往身上聚
+      // 光往身上聚（像素聚氣細光＋像素星點）
       if (e >= 0.5 && e < FX113.BURST) {
         const u = FX113.ez((e - 0.5) / (FX113.BURST - 0.5));
-        for (let i = 0; i < 30; i++) {
-          const a = i * 6.2832 / 30 + FX113.H(i, 40) * 0.4, r0 = 170 * (1 - u) + R0 * 0.25, r1 = r0 + 12 + 16 * (1 - u);
-          g.strokeStyle = FX113.rgba(i % 3 ? c[0] : c[2], 0.25 + 0.6 * u); g.lineWidth = 1;
-          g.beginPath(); g.moveTo(S.x + Math.cos(a) * r0, S.y + Math.sin(a) * r0 * 0.6); g.lineTo(S.x + Math.cos(a) * r1, S.y + Math.sin(a) * r1 * 0.6); g.stroke();
+        for (let i = 0; i < 32; i++) {
+          const a = i * 6.2832 / 32 + FX113.H(i, 40) * 0.35, r0 = 165 * (1 - u) + R0 * 0.22, r1 = r0 + 10 + 16 * (1 - u);
+          FX113.line(g, S.x + Math.cos(a) * r0, S.y + Math.sin(a) * r0 * 0.62, S.x + Math.cos(a) * r1, S.y + Math.sin(a) * r1 * 0.62, i % 3 ? c[0] : c[2], 0.3 + 0.62 * u, 1);
         }
         const R = 8 + R0 * 0.55 * u, gr = g.createRadialGradient(S.x, S.y, 0, S.x, S.y, R);
         gr.addColorStop(0, FX113.rgba(c[2], 0.45 + 0.4 * u)); gr.addColorStop(0.5, FX113.rgba(c[0], 0.3 * u)); gr.addColorStop(1, FX113.rgba(c[0], 0));
         g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(S.x - R, S.y - R, R * 2, R * 2);
       }
-      // 爆氣：閃白、往外衝的光束、兩圈衝擊波
+      // 爆氣：閃白、往外衝的像素光束、像素衝擊波＋四濺火花
       const eb = e - FX113.BURST;
-      if (eb >= 0 && eb < 0.3) { g.globalAlpha = 1; g.fillStyle = FX113.rgba(c[2], 0.8 * (1 - eb / 0.3)); g.fillRect(0, 0, 320, 180); }
-      if (eb >= 0 && eb < 0.7) {
-        const u = eb / 0.7;
-        for (let i = 0; i < 16; i++) {
-          const a = i * 6.2832 / 16 + FX113.H(i, 41) * 0.3, r0 = R0 * (0.2 + 0.5 * u), r1 = r0 + R0 * (0.5 + FX113.H(i, 42) * 0.6) * (1 - u * 0.5);
-          g.strokeStyle = FX113.rgba(i % 2 ? c[0] : c[2], 0.85 * (1 - u)); g.lineWidth = 2;
-          g.beginPath(); g.moveTo(S.x + Math.cos(a) * r0, S.y + Math.sin(a) * r0 * 0.7); g.lineTo(S.x + Math.cos(a) * r1, S.y + Math.sin(a) * r1 * 0.7); g.stroke();
+      if (eb >= 0 && eb < 0.22) { g.globalAlpha = 1; g.fillStyle = FX113.rgba(c[2], 0.45 * (1 - eb / 0.22)); g.fillRect(0, 0, 320, 180); }
+      if (eb >= 0 && eb < 0.72) {
+        const u = eb / 0.72;
+        for (let i = 0; i < 20; i++) {
+          const a = i * 6.2832 / 20 + FX113.H(i, 41) * 0.25, r0 = R0 * (0.2 + 0.55 * u), r1 = r0 + R0 * (0.5 + FX113.H(i, 42) * 0.65) * (1 - u * 0.5);
+          FX113.line(g, S.x + Math.cos(a) * r0, S.y + Math.sin(a) * r0 * 0.7, S.x + Math.cos(a) * r1, S.y + Math.sin(a) * r1 * 0.7, i % 2 ? c[0] : c[2], 0.9 * (1 - u), i % 3 ? 1 : 2);
+        }
+        for (let i = 0; i < 28; i++) {
+          const a = i * 6.2832 / 28 + FX113.H(i, 98) * 0.3, d = R0 * 0.25 + u * (85 + FX113.H(i, 99) * 110);
+          FX113.px(g, S.x + Math.cos(a) * d, S.y + Math.sin(a) * d * 0.65, i % 3 ? 2 : 1, 2, i % 2 ? c[2] : c[0], (1 - u) * 0.95);
         }
       }
       for (let j = 0; j < 2; j++) {
         const u = (eb - j * 0.12) / 0.75; if (u <= 0 || u >= 1) continue;
-        const rx = 10 + u * 240;
-        g.strokeStyle = FX113.rgba(j ? c[0] : c[2], 0.85 * (1 - u)); g.lineWidth = 3 * (1 - u) + 1;
-        g.beginPath(); g.ellipse(S.x, S.y, rx, rx * 0.45, 0, 0, Math.PI * 2); g.stroke();
+        const rx = 10 + u * 230;
+        FX113.ringPx(g, S.x, S.y, rx, rx * 0.45, j ? c[0] : c[2], 0.9 * (1 - u), { s: u < 0.35 ? 2 : 1 });
       }
+      // 專屬像素爆氣演出
+      const bf = FX113.BURST_FX[b.id];
+      if (bf) bf(g, S, R0, e, eb, c);
       // 血條充值：亮光從目前的位置往上充
       if (e >= 1.25 && e < 2.7) {
         const B = FX113.barAt(b, C, t);
@@ -6071,14 +6544,15 @@ const FX113 = {
         }
       }
       g.globalCompositeOperation = 'source-over';
-      // 台詞字幕
+      // 台詞字幕（太寬就斷成兩行）
       if (F.line && e >= 0.35 && e < 2.5) {
         const a = Math.min(1, (e - 0.35) / 0.2, (2.5 - e) / 0.25);
-        g.globalAlpha = a * 0.7; g.fillStyle = '#0a0610'; g.fillRect(0, 138, 320, 20);
-        g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '10px Cubic11, "Microsoft JhengHei", serif';
-        const txt = `${b.name}「${typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(F.line) : F.line}」`;
-        g.fillStyle = '#000'; g.fillText(txt, 161, 149); g.fillStyle = '#fff4e0'; g.fillText(txt, 160, 148);
+        const L = F.lines || (F.lines = FX113.split(g, `${b.name}「${typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(F.line) : F.line}」`, FX113.SUB_W));
+        const lh = 12, y0 = 148 - (L.length - 1) * lh / 2;
+        g.globalAlpha = a * 0.7; g.fillStyle = '#0a0610'; g.fillRect(0, y0 - 10, 320, 20 + (L.length - 1) * lh);
+        g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
+        L.forEach((s, i) => { const y = y0 + i * lh; g.fillStyle = '#000'; g.fillText(s, 161, y + 1); g.fillStyle = '#fff4e0'; g.fillText(s, 160, y); });
       }
       // 第二階段／第三階段
       if (e >= 2.3) {
@@ -6094,6 +6568,38 @@ const FX113 = {
         g.restore();
       }
     } finally { g.restore(); }
+  },
+
+  // ---------- v121：演出期間收掉攻擊的動畫和對話氣泡 ----------
+  // 只動畫面用的東西：招式特效、火花、傷害數字、刀光、出手和受擊的動作、頭目和小兵的前搖、頭上的台詞。
+  // 場景的粒子（Explore.parts）、頭目身上的鬥氣、殺招蓄勢的光、小兵倒下的動作照舊
+  hush(b) {
+    const E = Explore, A = E.anim || {};
+    for (const k of ['sfx', 'sparks', 'floaters']) if (Array.isArray(E[k])) E[k].length = 0;
+    for (const k of ['lunge', 'hurt', 'windup', 'dodge']) if (A[k]) A[k] = null;
+    for (const k of ['enemyHit', 'enemyLunge', 'foeDodge']) if (A[k]) A[k] = 0;
+    for (const a of (b && b.adds) || []) { a.hit = 0; a.lunge = 0; }
+    if (typeof Move44 !== 'undefined' && Move44 && Array.isArray(Move44.fx)) Move44.fx.length = 0;
+    if (typeof Mfx39 !== 'undefined') { Mfx39.wind.clear(); Mfx39.strk.clear(); }
+    if (typeof Pose39 !== 'undefined') { Pose39.cur = {}; Pose39.hold = {}; }
+    if (Array.isArray(E.speechQ)) E.speechQ.length = 0;
+    if (typeof UI !== 'undefined' && UI._speechMode === 'ex' && Array.isArray(UI.speech) && UI.speech.length) { UI.speech.forEach((s) => s.el.remove()); UI.speech.length = 0; }
+  },
+  // 字幕太寬就斷成兩行：挑在標點後面、兩行裡比較寬的那一行最窄的位置；找不到就從中間斷
+  SUB_W: 300,
+  split(g, txt, maxW) {
+    const W = (s) => g.measureText(s).width;
+    if (W(txt) <= maxW) return [txt];
+    const P = '。！？，、…—';
+    let best = null;
+    for (let i = 2; i < txt.length - 1; i++) {
+      const c = txt[i - 1];
+      if (!P.includes(c) || (c === txt[i] && (c === '…' || c === '—'))) continue;
+      const w = Math.max(W(txt.slice(0, i)), W(txt.slice(i)));
+      if (!best || w < best.w) best = { i, w };
+    }
+    const i = best && best.w <= maxW ? best.i : Math.ceil(txt.length / 2);
+    return [txt.slice(0, i), txt.slice(i)];
   },
 
   // ---------- 第三階段的造型 ----------
@@ -6227,6 +6733,7 @@ const FX113 = {
     if (!b || F.b !== b) { PH113.release(); return d0.apply(this, arguments); }
     const e = PH113.el(F);
     if (e > F.dur + 0.5) { PH113.release(); return d0.apply(this, arguments); }
+    try { FX113.hush(b); } catch (er) { }   // v121：演出期間不留攻擊的動畫、對話氣泡
     let C = null, h0 = b.hp, out;
     try { C = FX113.cam(F, e); } catch (er) { }
     g.save();

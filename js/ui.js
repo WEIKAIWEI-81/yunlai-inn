@@ -1142,7 +1142,9 @@ const UI = {
 
   // v23：還沒開始的劇情只顯示數量
   moreQuests(kind) {
-    const n = QUESTS.filter(q => q.kind === kind && Story.questState(q) === 'locked').length;
+    // v123：三周目才有的支線（q.c3）在三周目以前不算
+    const c3 = typeof Heaven !== 'undefined' ? Heaven.n() >= 3 : (G.cycle || 1) >= 3;
+    const n = QUESTS.filter(q => q.kind === kind && (c3 || !q.c3) && Story.questState(q) === 'locked').length;
     return n ? `<p class="q-more">還有 ${n} 段故事尚未開始……</p>` : '';
   },
 

@@ -1013,6 +1013,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 //  ・開場的小怪全倒之後，頭目輪到自己時有機會召喚新的小怪：血越少越常叫，但不會每次都叫
 //  ・召喚不算一回合：先叫出小怪，頭目照樣出招；新叫出來的小怪這回合不動
 //  ・召喚出來的小怪只掉魄，其他東西都不掉
+//  ・v122（2026-12-16）：小兵各帶一種小能力（BOSS55.AB：幫頭目補血、助威、讓人中毒），用在 Explore.addAttack、enemyHit
 // ============================================================
 const BOSS55 = {
   // start：開場帶的兩隻｜call：召喚時從這裡挑｜sk：召喚的招式名
@@ -1089,6 +1090,77 @@ const BOSS55 = {
     Explore.log(`${b.name}使出「${T.sk}」，叫出了${made.map(a => a.name).join('、')}！`, 'boss');
     if (typeof Bestiary !== 'undefined' && Bestiary.seen) for (const a of made) Bestiary.seen(a.id);
   },
+  // v122（2026-12-16 使用者決定）：小兵是頭目的幫手，同一隻頭目的小兵帶同一種小能力
+  //   heal：有時不出手，改幫頭目補一點生命（%s 是頭目的名字）
+  //   cheer：有時不出手，改替頭目助威，頭目下一次出手重一點
+  //   poison：打中人有時讓對方中毒（用夜探原本的中毒 BREW_STATUS.poison：解毒散解得掉、玄骨甲這類防具不會中）；[類型, 中毒的說法]
+  //   （ENEMY_STATUS 裡有的種類，原本打中人就有機會讓人中毒、虛弱、封氣，這個照舊）
+  AB: {
+    lavagolem: ['heal', '把身上的岩漿潑到%s身上'],
+    zombieking: ['poison', '中了屍毒！'],
+    blackfox: ['heal', '把狐火送回%s身上'],
+    swordsoul: ['cheer', '發出一聲劍鳴，替%s助威'],
+    skywolf: ['cheer', '對著天空長嚎，替%s助威'],
+    xiadragon: ['heal', '朝%s噴出一口霞霧'],
+    colossus: ['heal', '爬到%s身上敲敲打打，補好了一處裂縫'],
+    halberdsoul: ['cheer', '高聲吶喊，替%s助威'],
+    yandemon: ['poison', '被魔氣侵入，中了毒！'],
+    guiao: ['poison', '中了海毒！'],
+    qianhui: ['heal', '把一縷悔念送回%s身上'],
+    emberwyrm: ['poison', '吸進了火毒！'],
+    ferrylord: ['poison', '中了陰毒！'],
+    frostfox: ['poison', '中了寒毒！'],
+    tianshu: ['heal', '鑽進%s的機匣，換上新的零件'],
+    skyblade: ['cheer', '劍身嗡嗡作響，替%s助威'],
+    meteorhound: ['cheer', '身上的星火亮了起來，替%s助威'],
+    wargeneral: ['cheer', '擂響戰鼓，替%s助威'],
+    luanbird: ['heal', '銜來一口霞露餵給%s'],
+    deepwhale: ['heal', '貼著%s唱起低低的歌，替牠療傷'],
+    wuxiang: ['cheer', '照出好幾個%s的影子，替牠壯聲勢'],
+    bellsoul: ['cheer', '敲響一聲鐘，替%s助威'],
+    shazuo: ['poison', '中了砂毒！'],
+    shaci: ['cheer', '把砂凝成刀劍舉起來，替%s助威'],
+    shalai: ['cheer', '揚起一陣砂，替%s助威'],
+    sisui: ['heal', '把一段光陰倒轉回%s身上'],
+    shisuilong: ['cheer', '在長廊裡來回打轉，替%s助威'],
+  },
+  AB_P: 0.3,      // heal、cheer：輪到小兵時改用能力的機會
+  HEAL: 0.02,     // 補頭目最大生命的這麼多
+  CHEER: 1.12,    // 頭目下一次出手的攻擊倍率（兩隻一起助威也不疊）
+  POISON_P: 0.35, // 打中人時讓對方中毒的機會
+  MAXUSE: 3,      // v122（使用者決定）：每隻小兵一場最多用幾次能力（補血、助威、讓人中毒都算；新叫出來的小兵重新算）。猛攻時隊伍不打小兵，沒有上限的話能力會用一整場
+  ab(b) {
+    const r = Explore.run;
+    if (!b || !b.boss || !r || r.arena || (b.d && b.d.arena)) return null;
+    return BOSS55.AB[BOSS55.key(b)] || null;
+  },
+  // 小兵輪到自己：回傳 true 就是這次用能力、不攻擊
+  act(a, b) {
+    const A = BOSS55.ab(b); if (!A || !a || !(b.hp > 0) || (a.ab55 || 0) >= BOSS55.MAXUSE) return false;
+    if (A[0] === 'heal' && b.hp < b.hpMax && Math.random() < BOSS55.AB_P) {
+      const n = Math.min(b.hpMax - b.hp, Math.max(1, Math.round(b.hpMax * BOSS55.HEAL)));
+      b.hp += n; Explore.floatEnemy('+' + n, '#60ff80'); a.ab55 = (a.ab55 || 0) + 1;
+      Explore.log(`${a.name}${A[1].replace('%s', b.name)}，${b.name}生命 +${n}。`, 'boss');
+      return true;
+    }
+    if (A[0] === 'cheer' && !b.cheer55 && Math.random() < BOSS55.AB_P) {
+      b.cheer55 = BOSS55.CHEER; Explore.floatEnemy('助威', '#ffb040'); a.ab55 = (a.ab55 || 0) + 1;
+      Explore.log(`${a.name}${A[1].replace('%s', b.name)}，${b.name}下一次出手會更重！`, 'boss');
+      return true;
+    }
+    return false;
+  },
+  // 小兵打中人以後
+  hit(a, b, id) {
+    const A = BOSS55.ab(b), r = Explore.run, st = typeof BREW_STATUS !== 'undefined' && BREW_STATUS.poison;
+    if (!A || A[0] !== 'poison' || !a || !id || !r || !st || (r.brew && r.brew.immune) || (r.down && r.down[id]) || (a.ab55 || 0) >= BOSS55.MAXUSE) return;
+    if (typeof SK68 !== 'undefined' && SK68.zenOn && SK68.zenOn(b)) return;   // 跟 Brew.inflict 一樣：靜心的時候不會中
+    if (Math.random() >= BOSS55.POISON_P) return;
+    b.mst = b.mst || {};
+    const m = b.mst[id] = b.mst[id] || {}, fresh = !(m.poison > 0);
+    m.poison = st.turns; a.ab55 = (a.ab55 || 0) + 1;
+    if (fresh) Explore.log(`${State.name(id)}${A[1]}`, 'hurt');
+  },
 };
 
 (function () {
@@ -1119,8 +1191,10 @@ const BOSS55 = {
   const em0 = Layers.below('Explore.enemyMain', 'v55boss', E);
   Layers.add('Explore.enemyMain', 'v55boss', function () {
     const r = E.run, b = r && r.battle;
-    try { if (BOSS55.want(b, r)) BOSS55.summon(b, r); } catch (e) { }
-    return em0.apply(this, arguments);
+    try { if (!(b && b.twin124) && BOSS55.want(b, r)) BOSS55.summon(b, r); } catch (e) { }   // v124：多出手的那一次（蝕歲龍、司歲）不召喚
+    const out = em0.apply(this, arguments);
+    if (b && b.cheerHit55) { b.cheer55 = 0; b.cheerHit55 = false; }   // v122：助威只算一次出手（連擊的兩下都算這一次）
+    return out;
   }, E);
 
   // 召喚出來的小怪：只掉魄
@@ -1497,6 +1571,38 @@ const TALK55 = {
     die: ['（牠打了一個很長的飽嗝，慢慢鬆開了沙漏）'], flee: ['（牠又閉上了那隻眼睛）'],
   },
 };
+// v121（2026-12-16 使用者決定）：頭目戰打完第 30 回合還沒倒，頭目發狠時說的話（Explore.fury 用）
+//  ・括號開頭的是動作（不說話的頭目），戰鬥紀錄會把開頭的「牠」換成頭目的名字
+//  ・沒寫的頭目說「別再浪費時間了！」
+const TALK55_FURY = {
+  lavagolem: '吵夠了。吾要回去睡了！',
+  zombieking: '拖拖拉拉！本將軍不陪汝等耗了！',
+  blackfox: '本座沒耐性陪汝等玩了。',
+  colossus: '戰鬥逾時。改為殲滅模式。',
+  swordsoul: '劍，不該拖。下一劍分勝負。',
+  skywolf: '凡人，吾的耐性到此為止。',
+  halberdsoul: '磨蹭什麼！吾的畫戟等不及了！',
+  xiadragon: '潮要退了，本王沒空再陪汝等耗！',
+  yandemon: '拖了三百年還不夠？現在就了結。',
+  guiao: '夠了……東海還壓在吾背上。',
+  qianhui: '不要再拖了……拖到最後，又要後悔的。',
+  emberwyrm: '熔爐等不了這麼久！給吾燒乾淨！',
+  ferrylord: '船要開了，老朽不等人。',
+  frostfox: '玩夠了。這場雪，該把汝等埋起來了。',
+  tianshu: '戰鬥時間超出預算。全陣強制運轉。',
+  skyblade: '（萬劍齊鳴，一聲比一聲急）',
+  meteorhound: '（牠不耐煩地甩了甩尾巴，一口把天上的星火全吞了下去）',
+  wargeneral: '拖到天亮，弟兄們就散了！全軍壓上！',
+  luanbird: '（牠尖鳴一聲，翅膀上的霞火燒得比太陽還亮）',
+  deepwhale: '……太久了。都，沉下去。',
+  wuxiang: '猶豫這麼久，還沒選好麼？那吾替汝選。',
+  bellsoul: '（牠一爪拍在棋桌旁，背上的雷鼓一起炸響）',
+  shazuo: '這一步，本衛看過一千次了。不必再拖。',
+  shaci: '夠了。此刻，就此結束。',
+  shalai: '慢慢來？……不，不能再慢慢來了！',
+  sisui: '時辰到了，本靈不能再陪汝等耗。',
+  shisuilong: '（牠不耐煩地張開大嘴，把長廊裡剩下的日子一口吞了下去）',
+};
 // 各情境說話的機會
 const TALK55_P = { enc: 1, start: 1, hurt: 1, rage: 1, low: 1, charge: 0.85, stun: 0.9, evade: 0.7, summon: 1, die: 1, flee: 1 };
 
@@ -1801,7 +1907,10 @@ const EL56 = {
   Layers.add('Explore.hitEnemy', 'v56elem', function (raw, crit, id, o) {
     const r = E.run, b = r && r.battle;
     if (!b || r.arena) return he0.apply(this, arguments);
-    const a = EL56.atkOf(id), kE = EL56.k(b.id, a.el), f = kE * a.syn;
+    const a = EL56.atkOf(id);
+    let kE = EL56.k(b.id, a.el);
+    if (b.ph113 && b.ph113.rs && kE < 1) kE = Math.max(0, kE - b.ph113.rs);   // v121：三周目起頭目進第二階段，原本抵抗的屬性再少吃一點（v113phase 的 PH113.RES_UP）
+    const f = kE * a.syn;
     if (Math.abs(f - 1) < 1e-6) return he0.apply(this, arguments);
     const d0 = b.def;
     b.def = d0 * f;
@@ -2211,10 +2320,12 @@ const Res65 = {
     return Res65.WEAK[k] != null ? Res65.WEAK[k] : Math.round(Res65.stun(b) * Res65.WEAK_K * 100) / 100;
   },
   roll(r) { return r <= 0 || (r < 1 && Math.random() >= r); },
+  // v121：三周目起頭目進第二階段（v113phase 的 P.rs），定身、中毒、弱化判定時抗性再加上去（已經不會中招的照舊；圖鑑照原本的說法）
+  up(b, v) { const P = b && b.ph113; return P && P.rs && v < 1 ? Math.min(1, v + P.rs) : v; },
   // 頭目：原本的定身機率要乘的倍率
-  stunK(b) { return Res65.arena() ? 1 : Math.max(0, 1 - Res65.stun(b)); },
+  stunK(b) { return Res65.arena() ? 1 : Math.max(0, 1 - Res65.up(b, Res65.stun(b))); },
   // 一般妖物、小兵：這一下定不定得住
-  stunOk(b) { return Res65.arena() || Res65.roll(Res65.stun(b)); },
+  stunOk(b) { return Res65.arena() || Res65.roll(Res65.up(b, Res65.stun(b))); },
   // 弱化中的攻擊、防禦倍率；小兵出手時順便把弱化用掉
   atkK(x, use) { const w = x && x.wk65; if (w && use) x.wk65 = null; return w ? Res65.WEAK_ATK : 1; },
   defK(x) { return x && x.wk65 ? Res65.WEAK_DEF : 1; },
@@ -2227,7 +2338,7 @@ const Res65 = {
     for (const x of list) {
       if (!x || !(x.hp > 0)) continue;
       if (s.psn65) {
-        if (Res65.roll(Res65.poison(x))) {
+        if (Res65.roll(Res65.up(x, Res65.poison(x)))) {
           const base = id && G.companions[id] ? (s.type === 'mag' ? Explore.mag(id) : Explore.atk(id)) : 0;
           let n = Math.max(1, Math.round(base * (s.psn65.k || 0.25)));
           if (Res65.isBoss(x) && x.hpMax) n = Math.min(n, Math.max(1, Math.round(x.hpMax * Res65.PSN_BOSS_CAP)));
@@ -2236,7 +2347,7 @@ const Res65 = {
         } else got.psnNo.push(x.name);
       }
       if (s.wk65) {
-        if (Res65.roll(Res65.weak(x))) { x.wk65 = true; got.wk.push(x.name); Res65.float(x, '弱化', '#c090ff'); }
+        if (Res65.roll(Res65.up(x, Res65.weak(x)))) { x.wk65 = true; got.wk.push(x.name); Res65.float(x, '弱化', '#c090ff'); }
         else got.wkNo.push(x.name);
       }
     }
@@ -2546,6 +2657,9 @@ Res65.parts = function (id) { const v = Res65.of(id); return v ? Res65.partsOf(.
 //  ・只在備料或夜裡（還沒出門）的時候能看
 //  ・重播時不檢查成就，也不跳成就通知（存檔被擋住，成就記不下來）
 //  ・重播時也不跳「怪物圖鑑裡有寶箱可以打開了」（打倒小兵時圖鑑數量會再跨過一次門檻）
+//  ・v121（2026-12-16）：只顯示這一份進度打出來的紀錄。開新遊戲時存檔多一個代號 G.rp66L（State.newGame），
+//    進下一輪照舊帶過去（Cycle.onRecord／onApply）；紀錄存的時候記下代號（lin），圖鑑只認代號相同的。
+//    以前沒有代號的存檔和紀錄都算 'old'，所以舊存檔照常看得到以前的紀錄
 //  （載入順序：放在最後；load 之後 400ms 才包，包在所有模組外層）
 // ============================================================
 
@@ -2640,7 +2754,9 @@ const RP66 = {
 
   // ---------- 隊伍紀錄（localStorage） ----------
   all() { let o = null; try { o = JSON.parse(localStorage.getItem(RP66.KEY) || 'null'); } catch (e) { o = null; } return o && typeof o === 'object' ? o : {}; },
-  get(id) { const o = RP66.all()[id]; return o && o.party ? o : null; },
+  // 這一份進度的代號（以前的存檔沒有，算 'old'）
+  lin() { return (typeof G !== 'undefined' && G && G.rp66L) || 'old'; },
+  get(id) { const o = RP66.all()[id]; return o && o.party && (o.lin || 'old') === RP66.lin() ? o : null; },
   save(id, s) { const o = RP66.all(); o[id] = s; try { localStorage.setItem(RP66.KEY, JSON.stringify(o)); } catch (e) { } },
 
   // ---------- 隊伍狀態的複本 ----------
@@ -2711,7 +2827,7 @@ const RP66 = {
         };
       });
       RP66.save(b.id, {
-        v: 1, rid, id: b.id, t: Date.now(), cycle: G.cycle || 1, day: G.day, date: State.dateStr(G.day), area: r.area.name, floor: f ? f.name : '', fi: r.fi,
+        v: 1, rid, lin: RP66.lin(), id: b.id, t: Date.now(), cycle: G.cycle || 1, day: G.day, date: State.dateStr(G.day), area: r.area.name, floor: f ? f.name : '', fi: r.fi,
         L: b.L, adds: (b.adds || []).map((a) => a.name), rounds: b.round || 1, potions: s.potions || 0, tac0: C.tac0, tac: G.tactic || 'balanced',
         secs: Math.round((Date.now() - C.t0) / 1000), party,
       });
@@ -3119,6 +3235,12 @@ RP66.install = function () {
 };
 
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(RP66.install, 400));
+
+// 進下一輪：這份進度的代號帶過去，前幾輪打出來的紀錄照樣看得到（以前的通關紀錄沒有代號，算 'old'）
+if (typeof Cycle !== 'undefined') {
+  Cycle.onRecord(function (r) { if (r && r.carry) r.carry.rp66L = RP66.lin(); }, 'v66replay.js');
+  Cycle.onApply(function (g, rec) { if (g) g.rp66L = (rec && rec.carry && rec.carry.rp66L) || 'old'; }, 'v66replay.js');
+}
 
 ;
 // ===== [v68skill.js] 新技能類型，回血、回氣、淨化、掩護 =====
@@ -4790,6 +4912,7 @@ Object.assign(KILL72.T, {
   const em0 = Layers.below('Explore.enemyMain', 'v72boss', E);
   Layers.add('Explore.enemyMain', 'v72boss', function () {
     const r = E.run, b = r && r.battle;
+    if (b && b.twin124) return em0.apply(this, arguments);   // v124：蝕歲龍、司歲多出手的那一次只做普通攻擊，不算殺招的出手
     if (b && b.boss && typeof PH113 !== 'undefined') { const ph = PH113.turn(b, r); if (ph !== undefined) return ph; }   // v113：變身後的殺招
     if (!b || !b.boss || !K.on(b, r)) return em0.apply(this, arguments);
     const k = K.k(b), t = K.def(b);
@@ -5035,9 +5158,10 @@ Object.assign(KILL72.T, {
 //  v73 三周目的隱藏頭目（深層）要怎麼去（2026-12-13，說明見 docs/v73-三周目隱藏王開啟.md）
 //  ・十座祕境的深層，原本三周目走到王房那一層就能往下走
 //  ・現在要兩件事都做到，往下的路才會開
-//      一、聽過那個深層的傳聞（住客夜談、夜市、田地翻土，和其他祕境傳聞同一套）
+//      一、知道那條路：v123 起改成三周目支線「祕境深入調查」回報過獵妖人（story-09 的 v123probe，Probe123.known），
+//          十座一起知道；以前聽過的深層傳聞照舊算（舊存檔）。十條深層傳聞 r_deep_* 已經拿掉，聽不到了（原文在 docs/v73-三周目隱藏王開啟.md）
 //      二、這一輪打倒了前一個王房的頭目（深層的上一層）
-//  ・還沒聽過傳聞時，深層的名字是「？？？」；聽過以後才看得到名字
+//  ・還不知道路時，深層的名字是「？？？」；知道以後才看得到名字
 //  ・這一輪已經下去過、或已經打倒深層頭目的舊存檔，照舊開著
 //  ・雲海天闕照原本的條件（傳聞、三隻深層頭目、名聲）
 //  （載入順序：… → heaven → … → v72boss → v73deep）
@@ -5070,10 +5194,15 @@ const DEEP73 = {
   NAME_HIDDEN: '？？？',
   DESC_HIDDEN: '再往下的地方，什麼也看不清楚。',
   WHY_UNHEARD: '再往下只有一片漆黑，看不出還有路。',
-  WHY_GUARD: '傳聞裡說的路就在這下面，可是這一層的主人還守著。',
+  WHY_GUARD: '獵妖人說的路就在這下面，可是這一層的主人還守著。',
+  WHY_SEEN: '那條多出來的路走不過去，像是被什麼東西擋住了。',   // v123：找到路、還沒回報獵妖人
   c3() { return typeof Heaven !== 'undefined' ? Heaven.n() >= 3 : ((typeof G !== 'undefined' && G && G.cycle) || 1) >= 3; },
-  rids() { return Object.values(DEEP73.RUMOR); },
-  heard(a) { return typeof Secrets !== 'undefined' && typeof G !== 'undefined' && !!G && Secrets.heard(DEEP73.RUMOR[a]); },
+  // 知不知道這條路：祕境深入調查回報過獵妖人（v123），或以前聽過這個深層的傳聞
+  heard(a) {
+    if (typeof G === 'undefined' || !G) return false;
+    if (typeof Probe123 !== 'undefined' && Probe123.known()) return true;
+    return typeof Secrets !== 'undefined' && Secrets.heard(DEEP73.RUMOR[a]);
+  },
   idx(a) { const A = DUNGEONS[a]; return A && A.floors && typeof DEEP !== 'undefined' ? A.floors.indexOf(DEEP[a]) : -1; },
   // 這一輪已經下去過，或已經打倒深層頭目（舊存檔照舊開著）
   been(a) {
@@ -5086,7 +5215,11 @@ const DEEP73 = {
     if (DEEP73.been(a)) return true;
     return DEEP73.heard(a) && !!(G.dungeon.bosses || {})[DEEP73.GUARD[a]];
   },
-  why(a) { return DEEP73.heard(a) ? DEEP73.WHY_GUARD : DEEP73.WHY_UNHEARD; },
+  why(a) {
+    if (DEEP73.heard(a)) return DEEP73.WHY_GUARD;
+    const P = typeof G !== 'undefined' && G && G.probe123;
+    return P && P.st === 2 && P.area === a ? DEEP73.WHY_SEEN : DEEP73.WHY_UNHEARD;
+  },
   realName(a) { return DEEP73.base[a] ? DEEP73.base[a].name : ''; },
   base: {},
   // 剛開的深層：每一輪只說一次（fromBoss：打倒王房頭目當下說的那一句）
@@ -5103,37 +5236,17 @@ const DEEP73 = {
 };
 
 // ---------- 傳聞 ----------
-// month：三周目最早幾月會聽到（一個月 10 天）｜src：住客夜談、夜市（田地翻土也算夜市）
-Object.assign(MAP_RUMORS, {
-  r_deep_quarry: { month: 1, c3: true, src: ['lodger', 'market'], text: '後山礦坑的老礦工說，熔岩深淵底下還有一層「地心熔爐」。他年輕的時候趴在深淵邊上，聽過地底傳來一下一下的聲音，像心跳。可是熔岩石魔一直守在深淵口，到現在也沒有人下去過。' },
-  r_deep_tomb: { month: 1, c3: true, src: ['lodger', 'market'], text: '一個抬棺的腳夫說，荒山古墓的將軍墳堂底下有一條地下河，河邊停著一艘掛青燈的渡船，老一輩叫那裡「黃泉渡口」。往下的石階就壓在殭屍王的棺材底下，牠不倒，誰也下不去。' },
-  r_deep_fox: { month: 2, c3: true, src: ['lodger', 'market'], text: '山裡的獵戶說，青丘祭壇後面有一條雪白的小路，通往終年下雪的「千狐雪境」。那條路平常看不見，只有玄尾妖狐不在祭壇上的時候才會露出來。' },
-  r_deep_mech: { month: 2, c3: true, src: ['lodger', 'market'], text: '鎮上修鐘的師傅說，他在偃師地宮的工坊裡貼著地板聽過齒輪轉動的聲音，底下應該還有一層，偃師的手記裡叫它「天樞機巢」。入口的機關門歸偃甲巨像看守，巨像不倒，門就不會開。' },
-  r_deep_sword: { month: 3, c3: true, src: ['lodger', 'market'], text: '一個斷了劍的劍客說，孤峰劍冢的劍心崖有一道裂縫，底下是「斷劍天淵」，天下斷掉的劍最後都落到那裡。他想下去找自己的劍，可是無名劍魄守在崖邊，他連靠近都做不到。' },
-  r_deep_star: { month: 3, c3: true, src: ['lodger', 'market'], text: '看星象的老先生說，摘星台頂上還有一段路，通到天河邊的「天河斷岸」，流星就是從那裡掉下來的。天狼星獸守在台頂，只有把牠打退的人，才看得見往上的石階。' },
-  r_deep_hulao: { month: 4, c3: true, src: ['lodger', 'market'], text: '北原來的牧馬人說，白門樓背後是一片古戰場，叫「萬骨古陣」，夜裡常聽見破鼓自己響。只是畫戟戰魂守在樓上，沒有人能從白門樓走過去。' },
-  r_deep_xia: { month: 4, c3: true, src: ['lodger', 'market'], text: '跑船的人說，流霞仙島的瑤池倒映著一座雲上的宮闕，踩著倒影就能走進「九霄瑤闕」。可是池邊盤著流霞蛟王，倒影只有在牠沉下去以後才看得清楚。' },
-  r_deep_guixu: { month: 5, c3: true, src: ['lodger', 'market'], text: '老漁夫說，歸墟海眼的燈塔底下，漩渦的最深處叫「海眼之底」，那裡的海水重得像鐵。玄溟巨鰲一直伏在漩渦口，牠一動，整片海就跟著轉，沒有船能靠近。' },
-  r_deep_jing: { month: 5, c3: true, src: ['lodger', 'market'], text: '一個雲遊的僧人說，鏡淵千悔之間那面巨鏡後面還有地方，叫「無鏡之境」，在那裡連自己的影子都看不見。只是千悔魘守在鏡子前面，想過去的人都被困在自己的後悔裡。' },
-});
+// v123：十條深層傳聞（r_deep_*）拿掉了，改由支線「祕境深入調查」知道路（DEEP73.heard）。以前聽過的照舊記在 G.mapRumors。
 if (MAP_RUMORS.r_yunque) MAP_RUMORS.r_yunque.c3 = true;
 
 (function () {
   if (typeof Secrets === 'undefined' || typeof DEEP === 'undefined') return;
 
-  // 三周目以前聽不到深層的傳聞
+  // 三周目以前聽不到三周目的傳聞（雲海天闕、v109 的三周目環境傳聞）
   const hear0 = Layers.below('Secrets.hear', 'v73deep', Secrets);
   Layers.add('Secrets.hear', 'v73deep', function (rid) {
     if (MAP_RUMORS[rid] && MAP_RUMORS[rid].c3 && !DEEP73.c3()) return null;
     return hear0.call(this, rid);
-  }, Secrets);
-  const give0 = Layers.below('Secrets.giveRumor', 'v73deep', Secrets);
-  Layers.add('Secrets.giveRumor', 'v73deep', function (src) {
-    if (typeof G === 'undefined' || !G || DEEP73.c3()) return give0.call(this, src);
-    G.mapRumors = G.mapRumors || {};
-    const tmp = DEEP73.rids().filter(k => !G.mapRumors[k]);
-    tmp.forEach(k => { G.mapRumors[k] = -1; });
-    try { return give0.call(this, src); } finally { tmp.forEach(k => { delete G.mapRumors[k]; }); }
   }, Secrets);
 
   // 深層和深層頭目地盤（v39dish 接在深層後面的那一層）的名字、介紹：聽過傳聞或已經開了才看得到

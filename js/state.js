@@ -42,6 +42,7 @@ const State = {
       ver: SAVE_VER,
       playerName: playerName || '雲生',
       gender: 'm',
+      rp66L: 'g' + Date.now().toString(36),   // v121：這一份進度的代號，圖鑑的頭目重播只認同一份進度的紀錄（v66replay）；進下一輪會換回上一輪的
       bestiary: {},
       day: 0,
       money: 500,

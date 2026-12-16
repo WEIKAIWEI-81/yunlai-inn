@@ -316,9 +316,12 @@ const QUESTS = [
     result: () => Story.f('qingChoice') === 'leave' ? (Story.f('qingLetter') ? '離開・收到來信' : '離開') : Story.f('qingChoice') === 'stay' ? ((Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))) ? '留下' : null) : null },
   { id: 's2', kind: 'side', name: '天外隕鐵', cast: ['tie'], reward: '夥伴、傳家道具',
     teaser: '後山礦坑的深處，傳來叮叮噹噹的聲音……', desc: '鑄劍世家的女兒為了尋找天外隕鐵，獨自闖進了後山礦坑。',
-    started: () => (G.dungeon.reach.quarry || 0) >= 1,
+    // v123：第一次到後山礦坑，跳出「有人走過的痕跡」（旗標 tieTrace，story-09 的 v123trace）才解鎖。
+    //   姜鐵兒不會被困在礦坑的時候（已經加入，或這一輪會自己上門）照舊：走到礦坑就算
+    started: () => !!(Story.f('tieTrace') || Story.f('tieHint') || (Story.st().qOpen || {}).s2 != null
+      || ((G.dungeon.reach.quarry || 0) >= 1 && (G.companions.tie || (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie'))))),
     steps: [
-      { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '夜間探索・後山礦坑' },
+      { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
       { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
       { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '取得隕鐵後，帶姜鐵兒到礦坑第 4 層「水晶石窟」' },

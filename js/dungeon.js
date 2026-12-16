@@ -154,8 +154,15 @@ const EX_BOSS = { hp: 5.5, atk: 1.6, def: 1.2, exp: 6 };
 // v7：一般妖物更耐打、更痛，單靠一個人很難輕鬆打發
 const EX_NORMAL = { hp: 1.6, atk: 1.05, def: 1.1, exp: 1.3 };
 const BOSS_HEAVY = 3.5;        // 頭目蓄力重擊的倍率
-const BOSS_POTIONS = 3;      // 一場頭目戰最多用幾次藥品
-const BOSS_LATE = 12;        // 頭目戰拖過這個回合後，每回合攻擊力再 +10%（久戰狂暴）
+const BOSS_POTIONS = 3;      // 一場頭目戰最多用幾次藥品；v122 起只有比武用這個
+const BOSS_POTIONS_HUNT = 5; // v122（2026-12-16 使用者決定）：比武以外的頭目戰最多用幾次藥品（原本 3）；用 Explore.potCap 算
+const BOSS_LATE = 12;        // 頭目戰拖過這個回合後，每回合攻擊力再 +10%（久戰狂暴）；比武用這個
+const BOSS_LATE_HUNT = 18;   // v121（2026-12-16）：比武以外的頭目戰。頭目生命 ×1.5（BOSS117.HP）以後戰鬥跟著拉長，狂暴也晚一半才開始
+const BOSS_FURY = 30;        // v121（2026-12-16 使用者決定）：比武以外的頭目戰打完這一回合還沒倒，頭目喊「別再浪費時間了！」，之後攻擊 ×BOSS_FURY_ATK、每回合出手兩次
+const BOSS_FURY_ATK = 1.5;
+const BOSS_TWIN = { sisui: { 2: 0.5, 3: 0.7 }, shisuilong: { 2: 0.5, 3: 0.7 } };   // v124（2026-12-16 使用者決定）：這幾隻頭目進第二階段以後，每回合有機會多出手一次（{ 第幾階段: 機會 }，第三階段以後用 3）；比武、發狠以後不算（發狠已經一回合兩次）；見 Explore.twinP
+const BOSS_TWIN_DMG = { sisui: 0.7, shisuilong: 0.5 };   // v124：多出來的那一次出手，傷害 ×這個｜v125（2026-12-17）：司歲改成 ×0.7（-30%），蝕歲龍維持 ×0.5
+const BOSS_ROUND_CAP = 40;   // v121：比武以外的頭目戰打超過這一回合才撤退（發狠以後再給 10 回合）；一般戰鬥和比武是 30
 const EX_ELITE = { hp: 1.8, atk: 1.1, def: 1.1, exp: 2.5 };
 
 // ---------------- 地區與樓層 ----------------

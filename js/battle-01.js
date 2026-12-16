@@ -198,7 +198,7 @@ const TRINKETS = {
   wolffang:   { name: '狼牙鍊',   tier: 3, wu: 80, per: 40 },
   heartmirror:{ name: '護心鏡',   tier: 3, def: 110 },
   cloudstep:  { name: '踏雲靴',   tier: 3, spd: 100, agi: 40 },
-  vanguard:   { name: '先鋒令',   tier: 3, order: 'first', firstP: 0.4, price: 1800, note: '先手' },
+  vanguard:   { name: '先鋒令',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
   rearguard:  { name: '殿後鐵牌', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
   // 稀世：二周目的隱藏祕境、深層
   icesoul:    { name: '玄冰魄',   tier: 4, ling: 120, qi: 50 },
@@ -206,9 +206,9 @@ const TRINKETS = {
   tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 160, note: '後手' },
   phoenix:    { name: '鳳羽',     tier: 4, agi: 120, spd: 80 },
   // 傳說：三周目的頭目
-  taixu:      { name: '太虛環',   tier: 5, ling: 100, qi: 120, qiRegen: 8 },
+  taixu:      { name: '太虛環',   tier: 5, ling: 150, qi: 120, qiRegen: 8 },   // v125：靈力 100 → 150（原本比 4 品的玄冰魄 120 還低）
   heaveneye:  { name: '天眼通',   tier: 5, per: 200 },
-  noshadow:   { name: '無影步',   tier: 5, spd: 200, agi: 100 },
+  noshadow:   { name: '無影步',   tier: 5, spd: 150, agi: 70 },   // v125：迅捷 200 → 150、矯健 100 → 70（裝備評測比同品高太多）
   warlord:    { name: '霸王扳指', tier: 5, wu: 180, def: 80 },
 };
 for (const k in TRINKETS) TRINKETS[k].id = k;
@@ -552,9 +552,12 @@ Object.assign(Explore, {
     const L = [];
     for (const id of r.party) { const p0 = Explore.orderPin(id), ac = p0 === 'first' && typeof Martial !== 'undefined' ? Martial.accOf(id) : null, pin = p0 === 'first' && b.round > 1 && !(Math.random() < ((ac && ac.firstP) || 0)) ? null : p0; L.push({ id, pin, v: Explore.spdOf(id) * U.rand(0.88, 1.12) }); }
     L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12) });
+    if (b.boss && b.fury) { L[L.length - 1].v *= 1.5; L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12), fury: true }); }
+    else if (b.boss) { const tp = Explore.twinP(b); if (tp > 0 && Math.random() < tp) L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12), twin: true }); }   // v124：蝕歲龍、司歲第二階段以後，有機會多出手一次（傷害減半，見 Explore.twinP、turnStep）   // v121：頭目發狠（Explore.fury）後出手快、一回合兩次
     for (const a of Explore.liveAdds(b)) L.push({ x: a, v: Explore.foeSpd(a) * U.rand(0.88, 1.12) });
     const rank = (u) => u.pin === 'first' ? 0 : u.pin === 'last' ? 2 : 1;
     L.sort((p, q) => rank(p) - rank(q) || q.v - p.v);
+    { const ti = L.findIndex(u => u.twin), bi = L.findIndex(u => u.x === b && !u.twin && !u.fury); if (ti >= 0 && bi > ti) { L[ti].twin = false; L[bi].twin = true; } }   // v124：減半的一定是後面那一次
     return L;
   },
   orderHTML(b) {

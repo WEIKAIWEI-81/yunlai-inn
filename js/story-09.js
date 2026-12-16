@@ -37,7 +37,8 @@ const Hint100 = {
   },
   quests() {
     if (typeof QUESTS === 'undefined' || typeof Veil === 'undefined') return [];
-    return QUESTS.filter(q => Veil.on(q) && !(typeof Keep85 !== 'undefined' && Keep85.has && Keep85.has(q.id)));
+    // v123：noHint100 的支線（祕境深入調查）自己演每一步的對話，這裡不提示
+    return QUESTS.filter(q => Veil.on(q) && !q.noHint100 && !(typeof Keep85 !== 'undefined' && Keep85.has && Keep85.has(q.id)));
   },
   // 目前的進度全部記成看過（第一次用、舊存檔）
   mark() { const H = Story.st().hint100; for (const q of Hint100.quests()) { const j = Hint100.pending(q); if (j >= 0) H[q.id + ':' + j] = 1; } },
@@ -505,4 +506,329 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
     ['aishan', '在沙漠裡，找到有水的地方就該停下來。我已經找到了。'],
     ['narr', '艾山把回信交給商人，回到廚房生起了火。'],
   ] }]);
+})();
+
+;
+// ===== [v123trace] 走到某一層就跳的事件（Arrive123）；第一次到後山礦坑跳出「有人走過的痕跡」，才解鎖支線「天外隕鐵」 =====
+// ============================================================
+//  v123（2026-12-16 使用者要求）
+//  ・以前一走到後山礦坑，「天外隕鐵」支線就直接解鎖。現在改成：第一次到後山礦坑（同行夥伴的初次對話說完以後），
+//    先跳一張事件「有人走過的痕跡」，按「繼續」才跳「支線劇情已解鎖」；任務卡的下一步是「在後山礦坑搜尋線索。」（veil.js）
+//    旗標 tieTrace。姜鐵兒已經加入、或這一輪會自己上門（R52）時不跳（她不在礦坑裡），支線照舊走到礦坑就算（story.js 的 s2）
+//  ・Arrive123：走進某一層、或在這一層按「探索」時，看有沒有要跳的事件（Arrive123.add 登記）。
+//    走進去的時候有同行對話（v52travel、v52return）或遇到埋伏，等對話框、戰鬥、戰利品都結束才跳（跟 Fanfare 一樣隔一下看一次）。
+//    等太久（十分鐘）或已經離開那一層，就留到下一次按「探索」再跳（那一下不探索）。祕境深入調查（v123probe）也用這一套
+//    無頭模擬不跳視窗，只做 now()（記旗標）
+//  （包 Explore.enter（v52return 外面）、Explore.explore（v109path 裡面），順序寫在 js/layers.js）
+// ============================================================
+const Arrive123 = {
+  list: [],
+  // fn(r) 回傳 { title, text, btn, log, now(), after(next) } 或 null
+  add(fn) { Arrive123.list.push(fn); },
+  idle(r) { return !!(r && typeof Explore !== 'undefined' && Explore.run === r && !r.arena && !r.rp66 && !r.over && !r.battle && !r.encounter && r.fi >= 0); },
+  due(r) {
+    if (typeof G === 'undefined' || !G || !Arrive123.idle(r)) return null;
+    for (const fn of Arrive123.list) { try { const e = fn(r); if (e) return e; } catch (err) { console.error(err); } }
+    return null;
+  },
+  ui() { return !Explore.headless && typeof document !== 'undefined' && typeof UI !== 'undefined' && !!UI.modal; },
+  // 跳出事件：先記旗標，再開視窗；按下去以後跑 after（例如解鎖提示），最後 next
+  play(r, e, next) {
+    const done = () => { if (next) next(); };
+    try { e.now(); } catch (err) { console.error(err); }
+    Explore.log(`✦ ${e.title}：${e.log || e.text}`, 'event');
+    if (!Arrive123.ui()) return done();
+    const sp = r.mate ? UI.speaker(r.mate) : null;
+    const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
+    const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'narr') : t);
+    try { Explore.render(); } catch (err) { }
+    // 畫面更新時跳出來的「習得新招式」這類卡片先讓它們播完，免得蓋在事件上面
+    const t0 = Date.now();
+    const open = () => {
+      if (typeof Fanfare !== 'undefined' && (Fanfare.cur || Fanfare.q.length) && Date.now() - t0 < 120000) return setTimeout(open, 200);
+      if (Explore.run !== r || r.over) return done();   // 等的時候已經回客棧了（旗標已經記了，解鎖提示晚上會跳）
+      UI.modal(`<div class="ev-wrap">${pt}<div><h2>✦ ${gx(e.title)}</h2><p>${gx(e.text)}</p></div></div>`, [{ text: gx(e.btn || '繼續'), cls: 'primary', fn: () => {
+        const fin = () => { try { UI.renderTop(); if (Explore.run === r && !r.over) Explore.render(); } catch (err) { } done(); };
+        if (e.after) { try { return e.after(fin); } catch (err) { console.error(err); } }
+        fin();
+      } }], { noClose: true });
+    };
+    open();
+  },
+  // 走進某一層以後：對話框還開著（同行對話、回歸的夥伴）或正在打埋伏，就等它結束；十分鐘還沒結束就留給下一次按「探索」
+  soon(r, fi) {
+    const t0 = Date.now();
+    const tick = () => {
+      if (Explore.run !== r || r.over) return;
+      const md = typeof document !== 'undefined' && document.getElementById('modal');
+      const busy = !!(r.wait52 || r.battle || r.encounter || (typeof UI !== 'undefined' && UI.dlg) || (md && md.classList.contains('show'))
+        || (typeof Fanfare !== 'undefined' && (Fanfare.cur || Fanfare.q.length)));
+      if (busy) { if (Date.now() - t0 < 600000) setTimeout(tick, 200); return; }
+      if (r.fi !== fi) return;   // 已經不在那一層（對話播完沒有走進去、打完就往下走了）
+      const e = Arrive123.due(r);
+      if (e) Arrive123.play(r, e);
+    };
+    if (!Arrive123.ui()) { const e = Arrive123.due(r); if (e) Arrive123.play(r, e); return; }
+    tick();
+  },
+  // 解鎖提示（主線、支線、祕境）：現在就跳，跳完 next
+  unlock(next) {
+    let un = [];
+    try { un = Story.unlockNotes(); } catch (err) { console.error(err); }
+    if (un.length && Arrive123.ui()) return UI.unlockPopup(un, next);
+    if (next) next();
+  },
+};
+if (typeof window !== 'undefined') window.Arrive123 = Arrive123;
+
+// 第一次到後山礦坑（後山石場、廢棄礦坑兩層；第二層的礦工工簿就是「往下走的線索」）
+Arrive123.add(function (r) {
+  if (r.areaId !== 'quarry' || r.fi > 1) return null;
+  const fl = G.dungeon.flags || {};
+  if (fl.tieTrace || fl.tieHint || G.companions.tie) return null;
+  if (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie')) return null;   // 這一輪姜鐵兒會自己上門，不在礦坑裡
+  const s2 = typeof QUEST !== 'undefined' && QUEST.s2;
+  if (s2 && s2.started()) return null;   // 已經解鎖（舊存檔、上一輪做完保留下來的）
+  return {
+    title: '有人走過的痕跡',
+    text: '這個礦道好像有人最近走過的痕跡，應該可以找到往下走的線索。',
+    now() { G.dungeon.flags.tieTrace = true; },
+    after(next) { Arrive123.unlock(next); },
+  };
+});
+
+(function () {
+  if (typeof Explore === 'undefined') return;
+  const E = Explore;
+  // 走進某一層：同行對話（v52travel、v52return）說完、真的進去以後
+  const en0 = Layers.below('Explore.enter', 'v123trace', E);
+  Layers.add('Explore.enter', 'v123trace', function (fi) {
+    const r = E.run;
+    const out = en0.apply(this, arguments);
+    try { if (r && !r.arena && E.run === r) Arrive123.soon(r, fi); } catch (err) { console.error(err); }
+    return out;
+  }, E);
+  // 按「探索」：還有沒跳的事件（例如走進去那一下遇到埋伏）就先跳，這一下不探索
+  const ex0 = Layers.below('Explore.explore', 'v123trace', E);
+  Layers.add('Explore.explore', 'v123trace', function () {
+    try { const r = E.run, e = Arrive123.due(r); if (e) return Arrive123.play(r, e); } catch (err) { console.error(err); }
+    return ex0.apply(this, arguments);
+  }, E);
+})();
+
+;
+// ===== [v123probe] 三周目支線「祕境深入調查」：四月獵妖人夜訪、到王房那一層找到新路、回報後十座祕境深處的頭目一次列出、全部打倒給兩件傳說裝備 =====
+// 用途：取代 v73 的十條深層傳聞，三周目隱藏頭目（深層）改由這條支線知道路；Probe123、PROBE123、NPCS.lieyao、G.probe123
+// ============================================================
+//  v123（2026-12-16 使用者要求）
+//  ・三周目以後（Heaven.n() >= 3），四月初一（第 30 天）起，夜裡上門的客人多一位「獵妖人」（NPCS.lieyao，登記在 Saga.more）。
+//    談過以後解鎖支線「祕境深入調查」（G.probe123.st = 1）
+//  ・到十座祕境任何一座的王房那一層（深層的上一層，DEEP73.idx - 1），走進去或按探索時跳事件「多出來的路」（st = 2，記下是哪一座）
+//  ・獵妖人又出現在夜裡的客人裡，談過＝回報（st = 3）：之後 DEEP73.heard 對十座都成立，「打倒王房頭目就開路」照 v73 的規則；
+//    任務卡一次列出十行「擊倒某祕境深處的「某頭目」」（步驟的 open，veil.js 直接列出來）
+//  ・十隻都打倒過（這一輪打倒的，加上之前幾輪回報以後打倒的 beat）→ 獵妖人第三次來，給兩件傳說裝備（st = 4，支線完成）。
+//    傳說裝備＝兵器、防具、飾品裡傳說階級，不是專屬、不是異種掉落或冶煉才有的（PROBE123.pool，十件）。先挑身上沒有的，不夠兩件再從全部隨機補
+//  ・帶到下一輪（Cycle.onRecord／onApply，carry.probe123）：回報過的（st >= 3）帶 st 和打倒過的頭目，新的一輪不用再等獵妖人，
+//    支線一開始就在十行那一步；做完的（st 4）之後每一輪都算完成。還沒回報的不帶，下一輪四月獵妖人照樣來（他不記得上一輪）
+//  ・這條支線自己帶到下一輪，不走 v85 的保留（noKeep），不算進收集冊和萬象之卷（c3、noKeep）；每一步的對話自己演（noHint100）
+//  ・存檔：G.probe123 { st, area（在哪一座找到路）, met（這一輪見過獵妖人的那天）, beat: { 頭目: 1 }, got: [道具 id], prev（從上一輪帶來） }
+//    舊存檔沒有這個欄位＝還沒開始；第一次要改時才建立
+// ============================================================
+const PROBE123 = {
+  ID: 'c3_probe',
+  DAY: 30,   // 四月初一（一個月 10 天）
+  AREAS: ['quarry', 'tomb', 'fox', 'mech', 'sword', 'star', 'hulao', 'xia', 'guixu', 'jing'],
+  // 可以送的傳說裝備：{ kind: 'weapon'|'armor'|'trinket', id }
+  pool() {
+    const out = [];
+    const T = [['weapon', typeof WEAPONS !== 'undefined' ? WEAPONS : {}], ['armor', typeof ARMORS !== 'undefined' ? ARMORS : {}], ['trinket', typeof TRINKETS !== 'undefined' ? TRINKETS : {}]];
+    for (const [kind, tb] of T) for (const id of Object.keys(tb)) {
+      const d = tb[id];
+      if (d && d.tier === 5 && !d.unique && !d.only && !d.sig && !d.e105 && !d.craft111 && !d.arenaOnly) out.push({ kind, id });
+    }
+    return out;
+  },
+};
+if (typeof NPCS !== 'undefined') NPCS.lieyao = { name: '獵妖人', look: { skin: '#d8a880', hair: '#2a2420', style: ['hat', 'beard'], acc: '#5a4a30', cloth: '#4a4a3c', clothS: '#33332a', accent: '#a04030', pants: '#2a2620' } };
+
+const Probe123 = {
+  P() { if (!G.probe123) G.probe123 = { st: 0, beat: {} }; if (!G.probe123.beat) G.probe123.beat = {}; return G.probe123; },
+  st() { return (typeof G !== 'undefined' && G && G.probe123 && G.probe123.st) || 0; },
+  c3() { return typeof Heaven !== 'undefined' ? Heaven.n() >= 3 : ((typeof G !== 'undefined' && G && G.cycle) || 1) >= 3; },
+  // 回報過獵妖人：十座祕境的深層都知道路了（DEEP73.heard）
+  known() { return Probe123.c3() && Probe123.st() >= 3; },
+  boss(a) { return typeof DEEP_BOSS !== 'undefined' ? DEEP_BOSS[a] : null; },
+  beat(a) {
+    const id = Probe123.boss(a);
+    if (!id || typeof G === 'undefined' || !G) return false;
+    const P = G.probe123;
+    return !!(((G.dungeon && G.dungeon.bosses) || {})[id] || (P && P.beat && P.beat[id]));
+  },
+  all() { return PROBE123.AREAS.every((a) => Probe123.beat(a)); },
+  aName(a) { return (DUNGEONS[a] && DUNGEONS[a].name) || '祕境'; },
+  bName(a) { const id = Probe123.boss(a); return (id && ENEMIES[id] && ENEMIES[id].name) || '？？？'; },
+  // 這一層是不是王房（再往下就是深層）：是的話回傳祕境 id
+  guard(r) {
+    if (!r || !r.area || typeof DEEP73 === 'undefined' || !PROBE123.AREAS.includes(r.areaId)) return null;
+    if (typeof Heaven !== 'undefined') Heaven.sync();
+    const i = DEEP73.idx(r.areaId);
+    return i > 0 && r.fi === i - 1 ? r.areaId : null;
+  },
+
+  // ---------- 兩件傳說裝備 ----------
+  owned(p) {
+    if (p.kind === 'weapon') return typeof Armory !== 'undefined' ? Armory.owned(p.id) : 0;
+    if (p.kind === 'armor') return typeof Armor !== 'undefined' ? Armor.owned(p.id) : 0;
+    return typeof Gear !== 'undefined' ? Gear.owned(p.id) : 0;
+  },
+  shuffle(L) { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; },
+  pick(n) {
+    const all = PROBE123.pool();
+    const out = Probe123.shuffle(all.filter((p) => !Probe123.owned(p))).slice(0, n);
+    const rest = Probe123.shuffle(all.filter((p) => !out.includes(p)));
+    while (out.length < n && rest.length) out.push(rest.shift());
+    return out;
+  },
+  itemName(p) { const T = p.kind === 'weapon' ? WEAPONS : p.kind === 'armor' ? ARMORS : TRINKETS; return T && T[p.id] ? T[p.id].name : p.id; },
+  give(p) {
+    if (p.kind === 'weapon') Gear.give('weapon', p.id);
+    else if (p.kind === 'armor') Armor.give(p.id);
+    else Gear.give('trinket', p.id);
+  },
+
+  // ---------- 夜裡上門的獵妖人（Saga.more） ----------
+  guest() {
+    if (typeof G === 'undefined' || !G || !Probe123.c3() || typeof DEEP === 'undefined') return null;
+    const st = Probe123.st(), P = G.probe123 || {};
+    if (st === 0 && G.day >= PROBE123.DAY) return { id: 'lieyao1', npc: 'lieyao', tag: '✦ 支線', sub: '背著長刀的客人，斗笠上還沾著泥', talk: Probe123.talk1 };
+    if (st === 2) return { id: 'lieyao2', npc: 'lieyao', tag: '✦ 支線・祕境深入調查', sub: '他坐在老位子上，像是在等你的消息', talk: Probe123.talk2 };
+    if (st === 3 && Probe123.all()) {
+      return { id: 'lieyao3', npc: 'lieyao', tag: '✦ 支線・祕境深入調查', sub: P.met != null ? '他又來了，腳邊放著一個用布包著的長包袱' : '背著長刀的客人，腳邊放著一個用布包著的長包袱',
+        talk: Probe123.talk3, after: () => { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } };
+    }
+    return null;
+  },
+  // 第一次：四月的深夜
+  talk1() {
+    const P = Probe123.P(); P.st = 1; P.met = G.day;
+    return [
+      ['narr', '打烊以後，角落還坐著一個背著長刀的男人。他的斗笠上沾著泥，刀鞘也磨得發白。'],
+      ['lieyao', '掌櫃的，打擾了。我是靠獵妖過日子的，附近這幾座祕境，我都下去過。'],
+      ['lieyao', '最近那些地方很不對勁。不管是哪一座祕境，最深的那一層都在騷動。'],
+      ['lieyao', '那裡的妖物變得很焦躁，有的拚命往上層逃，有的整晚對著地底下吼。'],
+      ['player', '底下還有什麼東西嗎？'],
+      ['lieyao', '我也是聽人說的。有人說，祕境的更深處還盤踞著更強的魔物，比守在最深那一層的頭目還要強。'],
+      ['lieyao', '我一個人沒那個本事下去查。可是我聽說，好幾座祕境的頭目，都是你們這間客棧的人打倒的。'],
+      ['lieyao', '能不能請你們找機會，去哪一座祕境最深的那一層看看？不管看到什麼，回來告訴我一聲。'],
+      ['lieyao', '我這陣子住在鎮上，晚上都會來這裡吃飯。'],
+    ];
+  },
+  // 第二次：回報（之後十座的路都知道了）
+  talk2() {
+    const P = Probe123.P(); P.st = 3;
+    const A = P.area ? Probe123.aName(P.area) : '祕境';
+    return [
+      ['player', `我們在${A}最深的那一層，看到一條以前沒有的路。可是往前走沒幾步，就像撞上一堵牆，怎麼也過不去。`],
+      ['lieyao', '果然是這樣。我在別座祕境也看過一樣的路，只是一直不敢走近。'],
+      ['lieyao', '這幾天我到處打聽，總算問出一點眉目。'],
+      ['lieyao', '那些路不是最近才有的，本來就在那裡，只是一直被壓著。壓住路口的，就是守在最深那一層的頭目。'],
+      ['lieyao', '牠們守在那裡，等於是替底下的東西看門。只要打倒那一層的頭目，往下的路就會開。'],
+      ['lieyao', '底下盤踞的是什麼，我把打聽到的都寫在這張紙上了。'],
+      ['narr', '他從懷裡拿出一張摺得皺皺的紙。上面寫著十座祕境的名字，每個名字後面，都跟著一隻妖物的名字。'],
+      ['lieyao', '這些東西，比你們打過的頭目都要兇。要不要下去，你們自己衡量。'],
+      ['lieyao', '我這些年在祕境底下撿了不少好東西，自己已經用不上了。要是你們真能把紙上的東西都收拾掉，我就把它們送給你們。'],
+    ];
+  },
+  // 第三次：十隻都打倒了，送兩件傳說裝備（met：這一輪見過他；從上一輪帶來進度的沒見過）
+  talk3() {
+    const P = Probe123.P(), met = P.met != null;
+    const got = Probe123.pick(2);
+    for (const p of got) Probe123.give(p);
+    P.got = got.map((p) => p.id); P.st = 4;
+    const what = got.map((p) => `「${Probe123.itemName(p)}」`).join('和');
+    const L = met ? [
+      ['lieyao', '掌櫃的，我前幾天又下去看了幾座祕境。最深的那一層安靜下來了，妖物也不再往上逃了。'],
+      ['lieyao', '紙上寫的那些東西，你們真的全都收拾掉了。'],
+      ['lieyao', '說好的東西，我帶來了。'],
+    ] : [
+      ['narr', '打烊以後，一個背著長刀的男人在角落坐了很久，才走到櫃檯前面。'],
+      ['lieyao', '掌櫃的，打擾了。我是靠獵妖過日子的。'],
+      ['lieyao', '這陣子我下了好幾座祕境。最深的那一層底下，那些盤踞了不知道多久的大傢伙，全都不見了。'],
+      ['lieyao', '我在鎮上問了一圈，大家都說，是雲來客棧的人收拾的。'],
+      ['lieyao', '這些年我一直想下去看看，可是一直沒那個本事。你們替我做到了。'],
+    ];
+    if (got.length) L.push(['narr', `他解開布包，裡面是${what}。`]);
+    L.push(['lieyao', '這是我年輕的時候在祕境底下撿到的。我的身手已經配不上它們了，放在你們這裡比較有用。']);
+    L.push(['lieyao', '以後要是又聽到什麼怪事，我再來跟你們說。']);
+    return L;
+  },
+};
+if (typeof window !== 'undefined') window.Probe123 = Probe123;
+
+// 到王房那一層：找到多出來的路
+Arrive123.add(function (r) {
+  if (Probe123.st() !== 1 || !Probe123.c3()) return null;
+  const a = Probe123.guard(r);
+  if (!a) return null;
+  return {
+    title: '多出來的路',
+    text: '這一層的深處，多了一條以前沒有的路。路的另一頭黑漆漆的，有很重的妖氣從裡面透出來。往前走了幾步，就像撞上一堵看不見的牆，怎麼也走不過去。',
+    log: '這一層的深處多了一條以前沒有的路，可是走不過去。',
+    btn: '記下來，回去告訴獵妖人',
+    now() { const P = Probe123.P(); P.st = 2; P.area = a; },
+  };
+});
+
+(function () {
+  if (typeof QUESTS === 'undefined') return;
+  const st = () => Probe123.st();
+  // 十行頭目：回報以後一次列出來（open），打倒過就打勾
+  const lines = PROBE123.AREAS.map((a) => ({
+    text: () => `擊倒${Probe123.aName(a)}深處的「${Probe123.bName(a)}」`,
+    done: () => st() >= 4 || Probe123.beat(a),
+    open: () => st() >= 3,
+    show: () => st() >= 3,
+  }));
+  const q = {
+    id: PROBE123.ID, kind: 'side', name: '祕境深入調查', cast: [], c3: true, noKeep: true, noHint100: true, reward: '兩件傳說裝備', teaser: '',
+    desc: '一個靠獵妖過日子的人深夜來到客棧，說各座祕境最深的地方都在騷動，更深處好像還盤踞著更強的魔物。',
+    started: () => Probe123.c3() && st() >= 1,
+    result: () => (st() >= 4 ? '完成' : null),
+    steps: [
+      { text: '獵妖人說，各座祕境最深的地方都在騷動', done: () => st() >= 1 },
+      { text: '在祕境最深的那一層，發現一條以前沒有的路', done: () => st() >= 2 },
+      { text: '把那條路的事告訴獵妖人', done: () => st() >= 3 },
+      ...lines,
+      { text: '把消息告訴獵妖人', done: () => st() >= 4, show: () => st() >= 4 || (st() >= 3 && Probe123.all()) },
+    ],
+  };
+  QUESTS.push(q);
+  if (typeof QUEST !== 'undefined') QUEST[q.id] = q;
+  // 下一步的提示（只寫已經知道的事和方向）；十行頭目直接列出來，不用提示
+  if (typeof SIDE_VEIL !== 'undefined') SIDE_VEIL[q.id] = ['', '各座祕境最深的那一層都在騷動。找一座去看看吧。', '把那條路的事告訴獵妖人吧。他晚上都會來客棧吃飯。', ...lines.map(() => ''), '紙上寫的妖物都收拾掉了。去告訴獵妖人吧。'];
+  if (typeof Saga !== 'undefined' && Saga.more) Saga.more.push(() => Probe123.guest());
+
+  // ---------- 帶到下一輪 ----------
+  if (typeof Cycle !== 'undefined' && Cycle.onRecord) {
+    Cycle.onRecord(function (r) {
+      if (!r || !r.carry || typeof G === 'undefined' || !G || !G.probe123 || !(G.probe123.st >= 3)) return;
+      const P = G.probe123, beat = Object.assign({}, P.beat || {});
+      for (const a of PROBE123.AREAS) { const id = Probe123.boss(a); if (id && ((G.dungeon && G.dungeon.bosses) || {})[id]) beat[id] = 1; }
+      r.carry.probe123 = { st: P.st >= 4 ? 4 : 3, beat, got: (P.got || []).slice() };
+    }, 'v123probe');
+    Cycle.onApply(function (g, rec) {
+      const c = rec && rec.carry && rec.carry.probe123;
+      if (!g || !c) return;
+      const s4 = c.st >= 4, beat = Object.assign({}, c.beat || {});
+      g.probe123 = { st: s4 ? 4 : 3, beat, got: (c.got || []).slice(), prev: 1 };
+      // 帶過來的進度不要再跳「劇情已解鎖」「步驟完成」（這時候的 G 還是上一輪的，照紀錄自己算）
+      const S = g.story || (g.story = { seen: {}, done: {}, newTab: {}, news: 0 });
+      S.done = S.done || {}; S.qOpen = S.qOpen || {};
+      S.qOpen[PROBE123.ID] = 0;
+      const D = (i) => { S.done[PROBE123.ID + ':' + i] = true; };
+      [0, 1, 2].forEach(D);
+      PROBE123.AREAS.forEach((a, k) => { if (s4 || beat[Probe123.boss(a)]) D(3 + k); });
+      if (s4) D(3 + PROBE123.AREAS.length);
+    }, 'v123probe');
+  }
 })();

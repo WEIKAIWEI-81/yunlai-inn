@@ -28,6 +28,7 @@ const BGM_TRACKS = {
 const BGM_AREA_ALIAS = { star: 'yunque', hulao: 'sword', arena: 'arena' };
 const BGM_RESTART = ['battle', 'boss', 'arena', 'cook', 'emperor'];   // 每次進場都從頭放
 const BGM_FADE = 1200;   // 淡出淡入（毫秒）
+const BGM_FAST = 1.1;    // v122（2026-12-16 使用者決定）：頭目進入第二階段以後，mp3 放快一點（音高不變）；在 BGM.update 裡調
 
 const BGM = {
   vol: 0.5, muted: false,
@@ -135,6 +136,13 @@ const BGM = {
     else if (BGM.unlocked && !BGM.hidden && !BGM.missing[s] && !BGM.preferSyn) {
       const a = BGM.audio[s];
       if (!a || a.paused) BGM.play(s);   // 剛解鎖、或是被瀏覽器暫停了
+    }
+    // v122：現在放的 mp3 要多快：頭目變身進到第二階段以後 BGM_FAST 倍，其他時候 1 倍（只管 mp3，程式合成的音樂不變）
+    // （寫在這裡、不另外開 BGM 的函式：v66replay 會把 BGM 身上每個函式都包一層，新函式會被結構檢查擋下）
+    {
+      const a = BGM.cur && BGM.audio[BGM.cur], r = typeof Explore !== 'undefined' ? Explore.run : null, b = r && r.battle;
+      const v = b && b.boss && !r.over && b.ph113 && b.ph113.n >= 2 ? BGM_FAST : 1;
+      if (a && a.playbackRate !== v) { try { a.playbackRate = v; } catch (e) { } }
     }
     BGM.mount();
   },

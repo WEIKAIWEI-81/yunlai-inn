@@ -689,8 +689,8 @@ const GEAR105 = {
       fx105: { immune: ['charm'] },
       note105: '被魅惑時馬上清醒過來', lore: '赤狐夫人隨身的香囊，聞了頭腦特別清楚。' },
     daoyao:   { name: '搗藥玉杵', tier: 2, def: 30, hp: 4,         from: 'jaderabbit',
-      fx105: { regen: 0.04 },
-      note105: '每回合結束時，回復自己生命的 4%', lore: '月宮兔將搗藥用的小玉杵，掛在身上會慢慢滲出藥香。' },
+      fx105: { regen: 0.02 },   // v125：0.04 → 0.02（裝備評測比同品高太多）
+      note105: '每回合結束時，回復自己生命的 2%', lore: '月宮兔將搗藥用的小玉杵，掛在身上會慢慢滲出藥香。' },
     xingsha:  { name: '星砂囊',   tier: 3, per: 50,                from: 'starmoth',
       fx105: { weak: { p: 0.35 } },
       note105: '普通攻擊有機會讓對手弱化', lore: '星砂蛾后翅膀上的星砂，撒出去會迷人眼睛。' },
@@ -701,8 +701,8 @@ const GEAR105 = {
       fx105: { opener: 1.5 },
       note105: '開戰第一回合搶先出手，這一回合傷害 ×1.5', lore: '火鬃戰駒脖子上的銅鈴，一響就要衝鋒。' },
     canshuai: { name: '殘帥令',   tier: 3, wu: 40, per: 20,        from: 'banneret',
-      fx105: { mark: 0.15 },
-      note105: '普通攻擊打中的對手會露出破綻，全隊打牠的傷害 +15%，到自己下一次出手為止', lore: '帥旗亡魂懷裡的令牌，上面的字還看得清。' },
+      fx105: { mark: 0.10 },   // v125：0.15 → 0.10（裝備評測比同品高太多）
+      note105: '普通攻擊打中的對手會露出破綻，全隊打牠的傷害 +10%，到自己下一次出手為止', lore: '帥旗亡魂懷裡的令牌，上面的字還看得清。' },
     jiaolei:  { name: '鮫淚黑珠', tier: 4, ling: 70, qi: 30,       from: 'jiaoghost',
       fx105: { immune: ['seal'], hitQi: 0.05 },
       note105: '不會被封氣，挨打時回一點真氣', lore: '黑珠鮫后哭出來的黑珍珠，握著它，心裡就靜下來。' },
@@ -2160,7 +2160,8 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
     const R = RUMOR109[k];
     if (!R || !DUNGEONS[R.area]) return false;
     if (R.c3 && !(typeof DEEP73 !== 'undefined' ? DEEP73.c3() : (typeof Heaven !== 'undefined' && Heaven.n() >= 3))) return false;
-    if (R.after && !(typeof Secrets !== 'undefined' && Secrets.heard(R.after))) return false;
+    // v123：深層的傳聞（after: r_deep_*）拿掉了，改成知道那一座的深層（祕境深入調查回報過，或以前聽過傳聞）
+    if (R.after && !(typeof DEEP73 !== 'undefined' ? DEEP73.heard(R.area) : (typeof Secrets !== 'undefined' && Secrets.heard(R.after)))) return false;
     return Path109.known(R.area);
   };
   if (typeof Secrets !== 'undefined' && Secrets.giveRumor) {
@@ -2936,6 +2937,10 @@ const Race112 = {
 //    鏡頭拉回、浮出「第二階段」；演出期間攔下 Explore.beat／later，戰鬥停住（畫面在 v113fx.js）
 //  ・第二階段起身上一直散發鬥氣（每隻頭目各自的顏色和粒子，例如九霄鸞鳥全身燃起火焰）
 //  ・第三階段（司歲、蝕歲龍）換一套造型：改色、加上新的部件（FX113.form3，在 v113fx.js）
+//  ・v121（2026-12-16 使用者追加）：三周目起（PH113.HARD），進第二階段時頭目身上凝起護體罡氣：
+//    原本抵抗的屬性再少吃 5%、抗定身／中毒／弱化 +5%（P.rs，用在 v56elem 的 hitEnemy 和 Res65），一直到打完；
+//    變身那一回合加上之後兩回合，受到的傷害 ×0.6（P.guard，在 PH113.pre；破甲、無視防禦的招式不算）。
+//    頭目的防禦是用減法算的，三周目大多只有每一下的一到兩成，所以不直接加防禦值
 //  ・每個新階段有一個新的殺招（MOVE113），用法跟 v72 的殺招一樣：蓄勢、照常出手、蓄滿停手、打出來；
 //    做到破解的條件就被破解，之後兩回合受到的傷害 +10%。遊戲裡的文字只寫頭目在做什麼，不寫怎麼破解
 //  ・殺招的方牌圖示（紫框金釘，跟 v74 的殺招方牌分開）放在圖鑑、出發前的頭目提示、戰鬥中的蓄勢提示
@@ -2954,6 +2959,9 @@ const PH113 = {
   FIRST: 1,           // 變身之後，第幾次出手開始蓄新的殺招（0＝變身後第一次出手就開始）
   EVERY: 4,           // 殺招打出或被破解之後，隔幾次出手再蓄一次
   VULN: 1.1, VULN_N: 2,
+  HARD: 3,            // v121：第幾周目起，第二階段多一層護體罡氣
+  RES_UP: 0.05,       // 原本的抗性再加多少（屬性抵抗少吃 5%；抗定身、中毒、弱化 +5%）
+  GUARD: 0.6, GUARD_N: 2,   // 護體：受到的傷害 ×0.6（破甲、無視防禦的不算），變身那一回合加上之後兩回合
   CINE: 3.4,          // 變身演出的時間軸長度（秒，v113fx 的時間軸照這個寫），演出期間戰鬥停住，點畫面可以跳過
   SLOW: 1.5,          // v118：演出放慢幾倍（實際播 CINE × SLOW 秒）
   THREE: { sisui: 1, shisuilong: 1 },
@@ -3001,6 +3009,7 @@ const PH113 = {
     b.saidLow = b.saidHurt = false;
     P.cd = PH113.FIRST; P.vuln = 0;
     const D = PH113D[b.id] || PH113D._default, ph = P.n, A = (D.ph && D.ph[ph - 2]) || {};
+    if (ph === 2 && PH113.cyc() >= PH113.HARD) { P.rs = PH113.RES_UP; P.guard = (b.round || 1) + PH113.GUARD_N; }
     const rc = PH113.rec(b.id); if (rc) rc.ph113 = Math.max(rc.ph113 || 1, ph);
     Explore.shake = Math.max(Explore.shake || 0, 0.9);
     if (Explore.emit) Explore.emit('charge', {});
@@ -3008,6 +3017,7 @@ const PH113 = {
     const nar = !!(A.line && A.line[0] === '（');   // 括號裡的是旁白，不是台詞
     if (A.line) PH113.log(nar ? A.line : `${b.name}：「${A.line}」`, nar ? 'boss' : 'talk');
     PH113.log(`${b.name}爆出一股鬥氣，生命回到了${PH113.REFILL ? '全滿' : '零一二三四五六七八九十'[Math.round(HL * 10)] + '成'}，進入第${'一二三四'[ph - 1]}階段，出手也更重。`, 'boss');
+    if (ph === 2 && P.guard) PH113.log(`${b.name}周身凝起一層護體罡氣，接下來兩回合防禦大幅提高，抗性也比之前更強。`, 'boss');
     if (!Explore.headless && typeof document !== 'undefined' && !(Explore.sync && Explore.sync(r))) PH113.cine(b, ph, Math.min(T, 1) * old / b.hpMax, HL, nar ? '' : A.line);
     else if (!Explore.headless && typeof document !== 'undefined') { PH113.snd('boss_in'); PH113.roar(b); }
     return true;
@@ -3066,11 +3076,19 @@ const PH113 = {
     const K = KIND113[m.kind];
     if (K && K.check && K.check(b, r, c, m)) PH113.broke(b, r, m);
   },
+  // v121：護體罡氣過了兩回合就散掉
+  unguard(b) {
+    const P = b && b.ph113;
+    if (!P || !P.guard || !(b.round > P.guard)) return;
+    P.guard = 0;
+    PH113.log(`${b.name}身上的護體罡氣散了。`, 'good');
+  },
   // 打中頭目之前：回傳倍率（-1 沒打到）
   pre(b, r, o, id) {
     const P = PH113.st(b, r); if (!P) return 1;
     let k = 1;
     if (P.vuln && b.round <= P.vuln) k *= PH113.VULN;
+    if (P.guard) { PH113.unguard(b); if (P.guard && !(b.broken || (o && (o.broken || o.pierce)))) k *= PH113.GUARD; }
     const c = P.cur, m = c && PH113.move(b), K = m && KIND113[m.kind];
     if (K && K.pre) k *= K.pre(b, r, c, m, o || {});
     return k;
@@ -3089,6 +3107,7 @@ const PH113 = {
   // 頭目的回合（v72 的 enemyMain 那一層先問這裡）：undefined＝照舊，true／false＝這一手做完了（是不是重擊）
   turn(b, r) {
     const P = PH113.st(b, r);
+    if (P && P.guard) PH113.unguard(b);
     if (!P || P.n < 2 || r.over || !(b.hp > 0)) return undefined;
     if (b.k72 && b.k72.cur) return undefined;   // v72 的殺招正在蓄
     const m = PH113.move(b); if (!m) return undefined;
@@ -3250,37 +3269,37 @@ const MOVE113 = {
 const PH113D = {
   _default: { ph: [{ tf: '的氣息一下子變了，又站了起來', aura: { k: ['mist', 'spark'], c: ['#e0c0ff', '#6040a0', '#ffffff'] } }] },
   lavagolem: { ph: [{ tf: '身上的岩殼一塊塊裂開，底下的岩漿翻滾著湧了出來', line: '區區凡人……竟然把吾逼到這一步！燒吧，全都燒起來！', aura: { k: ['flame', 'ember'], c: ['#ff7a30', '#c02810', '#ffe080'] } }] },
-  zombieking: { ph: [{ tf: '頭上的王冠裂開，一股綠色的屍氣從身體裡衝了出來', line: '本王在墳裡睡了上百年，沒想到要被你們這些小輩逼成這樣！', aura: { k: ['mist', 'wisp'], c: ['#80e060', '#2e6a28', '#e0ffb0'] } }] },
+  zombieking: { ph: [{ tf: '頭上的王冠裂開，一股綠色的屍氣從身體裡衝了出來', line: '本王在墳裡睡了上百年，沒想到要被你們這些小輩逼成這樣！', aura: { k: ['wisp', 'mist', 'ring'], c: ['#7ae858', '#2a6824', '#e4ffb8'] } }] },
   blackfox: { ph: [{ tf: '九條尾巴同時點起紫色的狐火，身形拉長了一截', line: '好，好得很。已經好久沒有人讓我認真了。', aura: { k: ['wisp', 'flame'], c: ['#b070ff', '#5a2a98', '#f0d8ff'] } }] },
-  colossus: { ph: [{ tf: '胸口的銅板彈開，裡面的機關全速轉了起來，白煙不停往外噴', line: '損毀……過半。解除……全部限制。', aura: { k: ['steam', 'spark'], c: ['#f0ece0', '#c89040', '#fff0b0'] } }] },
-  swordsoul: { ph: [{ tf: '散落一地的斷劍飛了起來，一把一把插在它身後', line: '劍斷了，劍意還在。……再來！', aura: { k: ['blade', 'spark'], c: ['#c8e8ff', '#6a8ab0', '#ffffff'] } }] },
-  skywolf: { ph: [{ tf: '身上的毛一根根亮起星光，眼睛變成了兩點寒星', line: '嗷嗚——！', aura: { k: ['spark', 'wisp'], c: ['#a8c8ff', '#4a5aa8', '#ffffff'] } }] },
+  colossus: { ph: [{ tf: '胸口的銅板彈開，裡面的機關全速轉了起來，白煙不停往外噴', line: '損毀……過半。解除……全部限制。', aura: { k: ['steam', 'spark', 'ring'], c: ['#f2ece0', '#c88c38', '#fff4b8'] } }] },
+  swordsoul: { ph: [{ tf: '散落一地的斷劍飛了起來，一把一把插在它身後', line: '劍斷了，劍意還在。……再來！', aura: { k: ['blade', 'spark'], c: ['#b8e4ff', '#587cb0', '#ffffff'] } }] },
+  skywolf: { ph: [{ tf: '身上的毛一根根亮起星光，眼睛變成了兩點寒星', line: '嗷嗚——！', aura: { k: ['spark', 'wisp', 'flame'], c: ['#98c4ff', '#4252a8', '#ffffff'] } }] },
   halberdsoul: { ph: [{ tf: '身上的戰甲燃起暗紅色的戰火，畫戟上的紅纓整條燒了起來', line: '好！好久沒打得這麼痛快了！本將還沒倒！', aura: { k: ['flame', 'ember'], c: ['#ff5030', '#801810', '#ffd080'] } }] },
-  xiadragon: { ph: [{ tf: '鱗片亮起七彩霞光，海水捲上來繞著牠轉', line: '區區凡人，也配逼本王至此？', aura: { k: ['mist', 'bubble'], c: ['#ff9ec8', '#3a90c8', '#ffffff'] } }] },
-  yandemon: { ph: [{ tf: '背後竄出黑色的劍氣，一道一道排成了劍獄', line: '沒想到你心裡的劍，比我想的還硬。那我就親手把它折斷。', aura: { k: ['blade', 'mist'], c: ['#ff4060', '#401020', '#ffc0c8'] } }] },
-  guiao: { ph: [{ tf: '殼上的古紋亮了起來，四周的海水開始倒著流', line: '嗚——嗡——！', aura: { k: ['bubble', 'mist'], c: ['#60a8ff', '#183878', '#d0f0ff'] } }] },
-  qianhui: { ph: [{ tf: '身邊浮出一張又一張的臉，有的在哭，有的在笑', line: '好痛……這就是後悔的滋味嗎？那就讓你們也嚐一嚐。', aura: { k: ['wisp', 'mist'], c: ['#c090ff', '#402060', '#ffffff'] } }] },
+  xiadragon: { ph: [{ tf: '鱗片亮起七彩霞光，海水捲上來繞著牠轉', line: '區區凡人，也配逼本王至此？', aura: { k: ['bubble', 'mist', 'spark'], c: ['#ff98c8', '#3894cc', '#fff4ff'] } }] },
+  yandemon: { ph: [{ tf: '背後竄出黑色的劍氣，一道一道排成了劍獄', line: '沒想到你心裡的劍，比我想的還硬。那我就親手把它折斷。', aura: { k: ['blade', 'flame'], c: ['#ff3858', '#480c20', '#ffd0d8'] } }] },
+  guiao: { ph: [{ tf: '殼上的古紋亮了起來，四周的海水開始倒著流', line: '嗚——嗡——！', aura: { k: ['bubble', 'ring', 'mist'], c: ['#5cb4ff', '#184080', '#dcffff'] } }] },
+  qianhui: { ph: [{ tf: '身邊浮出一張又一張的臉，有的在哭，有的在笑', line: '好痛……這就是後悔的滋味嗎？那就讓你們也嚐一嚐。', aura: { k: ['wisp', 'mist', 'spark'], c: ['#c888ff', '#44206a', '#ffffff'] } }] },
   emberwyrm: { ph: [{ tf: '胸口的熔核整個亮了起來，岩漿順著鱗片往下流', line: '吼——！！', aura: { k: ['flame', 'ember'], c: ['#ff6020', '#901008', '#ffe060'] } }] },
-  ferrylord: { ph: [{ tf: '斗笠底下冒出青色的鬼火，冥河水從船底漫了出來', line: '幾百年來，還沒有人能讓我停下船槳。……上船吧，這一趟不收錢。', aura: { k: ['wisp', 'mist'], c: ['#80ffd0', '#205a58', '#e0fff8'] } }] },
-  frostfox: { ph: [{ tf: '她睜開眼睛，眼裡亮起青白色的光，枝條上的冰稜一根根長長，四周下起了大雪', line: '竟敢折我的枝……我要你們全都凍成冰雕。', aura: { k: ['snow', 'spark'], c: ['#c8f0ff', '#5ab0e0', '#ffffff'] } }] },
-  tianshu: { ph: [{ tf: '身邊的星盤越轉越快，雷光在齒輪之間跳來跳去', line: '推演有誤……重新推演。這一次，不會再錯。', aura: { k: ['bolt', 'spark'], c: ['#a0d0ff', '#3a5aa0', '#ffffff'] } }] },
-  skyblade: { ph: [{ tf: '劍身上的鏽一片片剝落，露出底下雪亮的劍光', line: '這一劍，等了很久了。', aura: { k: ['blade', 'spark'], c: ['#fff0a0', '#c09030', '#ffffff'] } }] },
-  meteorhound: { ph: [{ tf: '身上燒起流星一樣的火尾，每走一步就落下一串火星', line: '嗷——嗚嗚——！', aura: { k: ['ember', 'spark'], c: ['#ffb040', '#a03010', '#fff0c0'] } }] },
-  wargeneral: { ph: [{ tf: '四面八方響起戰鼓聲，鬼火從盔甲的縫裡燒了出來', line: '沒想到本將會被逼到這種地步……全軍聽令，死戰不退！', aura: { k: ['flame', 'mist'], c: ['#ff4030', '#501010', '#ffb080'] } }] },
+  ferrylord: { ph: [{ tf: '斗笠底下冒出青色的鬼火，冥河水從船底漫了出來', line: '幾百年來，還沒有人能讓我停下船槳。……上船吧，這一趟不收錢。', aura: { k: ['wisp', 'mist', 'ring'], c: ['#68ffd0', '#1c5a56', '#e8fff8'] } }] },
+  frostfox: { ph: [{ tf: '她睜開眼睛，眼裡亮起青白色的光，枝條上的冰稜一根根長長，四周下起了大雪', line: '竟敢折我的枝……我要你們全都凍成冰雕。', aura: { k: ['frost', 'snow', 'spark'], c: ['#9ce8ff', '#3a78c8', '#ffffff'] } }] },
+  tianshu: { ph: [{ tf: '身邊的星盤越轉越快，雷光在齒輪之間跳來跳去', line: '推演有誤……重新推演。這一次，不會再錯。', aura: { k: ['bolt', 'ring', 'spark'], c: ['#88d0ff', '#3858a8', '#fff4b8'] } }] },
+  skyblade: { ph: [{ tf: '劍身上的鏽一片片剝落，露出底下雪亮的劍光', line: '這一劍，等了很久了。', aura: { k: ['blade', 'spark', 'ring'], c: ['#ffe888', '#b88428', '#ffffff'] } }] },
+  meteorhound: { ph: [{ tf: '身上燒起流星一樣的火尾，每走一步就落下一串火星', line: '嗷——嗚嗚——！', aura: { k: ['flame', 'ember', 'spark'], c: ['#ffb840', '#7a2898', '#fff6c8'] } }] },
+  wargeneral: { ph: [{ tf: '四面八方響起戰鼓聲，鬼火從盔甲的縫裡燒了出來', line: '沒想到本將會被逼到這種地步……全軍聽令，死戰不退！', aura: { k: ['flame', 'ember', 'mist'], c: ['#ff4030', '#501010', '#ffb880'] } }] },
   luanbird: { ph: [{ tf: '全身燃起熊熊烈火，每一根羽毛都變成了火焰', line: '沒想到吾會被逼到這一步……涅槃之火，燒盡一切！', aura: { k: ['flame', 'ember', 'flame'], c: ['#ffa030', '#e03010', '#fff8c0'] } }] },
-  deepwhale: { ph: [{ tf: '背上的噴口噴出一道道水柱，四周的水越壓越重', line: '嗚————嗡！', aura: { k: ['bubble', 'mist'], c: ['#4080d0', '#102040', '#c0e8ff'] } }] },
-  wuxiang: { ph: [{ tf: '身上的鏡面一塊塊翻轉，照出好幾個不一樣的你們', line: '你們看到的我，是哪一個？……都不是。', aura: { k: ['shard', 'spark'], c: ['#e0f0ff', '#7080c0', '#ffffff'] } }] },
-  bellsoul: { ph: [{ tf: '頭頂的雷雲壓得更低，雷光順著身體不停往下竄', line: '本座執掌雷閣上千年，豈容爾等放肆！', aura: { k: ['bolt', 'spark'], c: ['#fff080', '#6070ff', '#ffffff'] } }] },
-  shazuo: { ph: [{ tf: '身上的砂一層層剝落又堆回去，好像在重演剛才的每一下', line: '昨日之傷，本衛記得一清二楚。這一下，不會再挨。', aura: { k: ['sand', 'mist'], c: ['#e8c880', '#8a6a38', '#fff4d0'] } }] },
-  shaci: { ph: [{ tf: '四周的砂粒停在半空，連風都不動了', line: '停下。此刻，不准走。', aura: { k: ['sand', 'spark'], c: ['#f0d890', '#806030', '#ffffff'] } }] },
-  shalai: { ph: [{ tf: '腳下的砂丘不停往上長，長出一根根砂刺', line: '來日方長……可你們沒有來日了。', aura: { k: ['sand', 'ember'], c: ['#d8c070', '#6a5020', '#fff0b0'] } }] },
+  deepwhale: { ph: [{ tf: '背上的噴口噴出一道道水柱，四周的水越壓越重', line: '嗚————嗡！', aura: { k: ['bubble', 'ring', 'mist'], c: ['#4898e8', '#142c58', '#d0f4ff'] } }] },
+  wuxiang: { ph: [{ tf: '身上的鏡面一塊塊翻轉，照出好幾個不一樣的你們', line: '你們看到的我，是哪一個？……都不是。', aura: { k: ['shard', 'ring', 'spark'], c: ['#d8ecff', '#6a78c4', '#ffffff'] } }] },
+  bellsoul: { ph: [{ tf: '頭頂的雷雲壓得更低，雷光順著身體不停往下竄', line: '本座執掌雷閣上千年，豈容爾等放肆！', aura: { k: ['bolt', 'spark', 'ring'], c: ['#ffec68', '#5070ff', '#ffffff'] } }] },
+  shazuo: { ph: [{ tf: '身上的砂一層層剝落又堆回去，好像在重演剛才的每一下', line: '昨日之傷，本衛記得一清二楚。這一下，不會再挨。', aura: { k: ['rewind', 'sand', 'spark'], c: ['#f4c450', '#c83e22', '#fff6d0'] } }] },
+  shaci: { ph: [{ tf: '四周的砂粒停在半空，連風都不動了', line: '停下。此刻，不准走。', aura: { k: ['stasis', 'spark'], c: ['#8cd4ff', '#3a5e98', '#fff4c4'] } }] },
+  shalai: { ph: [{ tf: '腳下的砂丘不停往上長，長出一根根砂刺', line: '來日方長……可你們沒有來日了。', aura: { k: ['mirage', 'sand', 'spark'], c: ['#ffe078', '#b87a28', '#ffffff'] } }] },
   sisui: { ph: [
-    { tf: '手裡的歲簿翻開，一頁一頁飛到身邊繞著轉', line: '妨礙當值到這種地步……本靈只好認真了。', aura: { k: ['sand', 'spark'], c: ['#ffe088', '#a07830', '#fffbe8'] } },
-    { tf: '手上的更漏燈碎了，身上的砂倒著往上流，整個形體換了樣子', line: '那就不照規矩了。這一次，是本靈自己要攔你們。', aura: { k: ['sand', 'spark', 'ring'], c: ['#a0f0ff', '#4a3a8a', '#ffffff'] } },
+    { tf: '手裡的歲簿翻開，一頁一頁飛到身邊繞著轉', line: '妨礙當值到這種地步……本靈只好認真了。', aura: { k: ['pages', 'sand', 'ring'], c: ['#ffe070', '#a87428', '#fffce8'] } },
+    { tf: '手上的更漏燈碎了，身上的砂倒著往上流，整個形體換了樣子', line: '那就不照規矩了。這一次，是本靈自己要攔你們。', aura: { k: ['pages', 'rewind', 'flame'], c: ['#7ff0ff', '#483498', '#ffffff'] } },
   ] },
   shisuilong: { ph: [
-    { tf: '盤著的身體一圈圈收緊，背後碎掉的沙漏流出金色的砂', line: '吾吞過的歲月，比你們活過的還多。', aura: { k: ['mist', 'sand'], c: ['#ffd068', '#5a2a88', '#fff8e0'] } },
-    { tf: '鱗片一片片轉黑，背脊長出骨刺，身後升起一輪被吃掉一半的太陽', line: '吼啊啊——！全都……吞掉！', aura: { k: ['flame', 'ember', 'ring'], c: ['#ff5030', '#300818', '#ffd0a0'] } },
+    { tf: '盤著的身體一圈圈收緊，背後碎掉的沙漏流出金色的砂', line: '吾吞過的歲月，比你們活過的還多。', aura: { k: ['sand', 'flame', 'ring'], c: ['#ffd060', '#6a2e98', '#fff8d8'] } },
+    { tf: '鱗片一片片轉黑，背脊長出骨刺，身後升起一輪被吃掉一半的太陽', line: '吼啊啊——！全都……吞掉！', aura: { k: ['flame', 'ember', 'ring'], c: ['#ff4a28', '#38081c', '#ffe0a0'] } },
   ] },
 };
 
@@ -3643,6 +3662,9 @@ const Who116 = {
 //    也可以寫成 { hp, atk, def } 分開給
 //  ・變身每一階段 +10%（PH113.UP）照使用者的決定不動
 //  ・比武、重播以外的頭目戰都算；比武不受影響
+//  ・v121（2026-12-16 使用者決定）：所有頭目的生命再 ×1.5（BOSS117.HP）；攻擊另外照量測調（BOSS117.A，{ 頭目: { 輪: 倍率 } }）：
+//    強隊在建議等級打 40 場，一場都沒贏就攻擊 ×0.9、打贏時隊伍平均還剩一半以上的生命就 ×1.1，重打到兩個都不成立
+//    （工具 docs/分工-2026-12-16/測試/K平衡/m121.js，結果寫在 docs 的報告）
 //  ・量測方法、改前改後的勝率在 docs/分工-2026-12-16/片段-K平衡.md
 //  （載入順序：放在 v113phase、v114bal 之後，包 Explore.passiveAuras，排在最外面）
 // ============================================================
@@ -3653,7 +3675,7 @@ const BOSS117 = {
     bellsoul: { 3: 0.63 },
     blackfox: { 1: 0.87, 2: 0.73, 3: 0.59 },   // 鎮脈釘的王：各周目放偏容易的那一邊
     colossus: { 2: 1.1, 3: 0.79 },
-    deepwhale: { 3: 0.63 },
+    deepwhale: { 3: 0.51 },   // v121（2026-12-16）：牠和小兵改成水棲以後剋野獸的招式都用不上，0.63 → 0.51（強隊 青苗＋胡九娘 在建議等級 0.025 → 0.55）
     emberwyrm: { 3: 0.59 },
     ferrylord: { 3: 0.48 },
     frostfox: { 3: 0.52 },
@@ -3676,12 +3698,46 @@ const BOSS117 = {
     wuxiang: { 3: 0.59 },
     xiadragon: { 1: 0.99, 2: 1.11, 3: 0.92 },
     yandemon: { 2: 0.8 },
-    zombieking: { 1: 1.41, 2: 1.27, 3: 0.9 },
+    zombieking: { 1: 1.41, 2: 0.9, 3: 0.9 },   // v121（2026-12-16）：改成土以後二周目打不贏，二周目 1.27 → 0.9（強隊 白墨＋秋水 在建議等級 0 → 0.55）
   },
 
 
 
 
+  HP: 1.5,   // v121：所有頭目的生命再乘這個
+  // v121：攻擊倍率（m121.js 量測：強隊在建議等級全輸 ×0.9、打贏剩一半以上的生命 ×1.1）
+  // v122（2026-12-16 使用者決定）：強隊勝率不到五成的再降 5～10%（全輸降 10%，越接近五成降越少），見 docs/頭目調整與戰力排名-2026-12-16.md
+  // v124（2026-12-16 使用者決定）：照 v122 第三次重跑（r122c）的強隊勝率再調：兩成以下 ×0.9、兩成到四成 ×0.95、八成以上 ×1.05
+  // v125（2026-12-17 使用者決定）：照 v124 同一隊重量（r124s）的勝率，同一個規則再調一次（docs/頭目調整與戰力排名-2026-12-16.md 第九節）
+  A: {
+    bellsoul: { 3: 0.733 },
+    blackfox: { 1: 0.907, 2: 0.907, 3: 0.917 },
+    colossus: { 2: 0.696, 3: 0.731 },
+    deepwhale: { 3: 0.658 },
+    emberwyrm: { 3: 0.731 },
+    ferrylord: { 3: 0.731 },
+    frostfox: { 3: 0.537 },
+    guiao: { 2: 0.826, 3: 0.733 },
+    halberdsoul: { 2: 0.774, 3: 0.731 },
+    lavagolem: { 1: 1.777, 2: 0.434, 3: 0.739 },
+    luanbird: { 3: 0.333 },
+    meteorhound: { 3: 0.817 },
+    qianhui: { 2: 0.737, 3: 0.592 },
+    shaci: { 3: 0.731 },
+    shalai: { 3: 0.539 },
+    shazuo: { 3: 0.907 },
+    shisuilong: { 3: 0.905 },
+    skyblade: { 3: 0.658 },
+    skywolf: { 1: 0.771, 2: 0.732, 3: 0.815 },
+    swordsoul: { 1: 0.733, 2: 0.596, 3: 0.506 },
+    tianshu: { 3: 0.731 },
+    wargeneral: { 3: 0.479 },
+    wuxiang: { 3: 0.533 },
+    xiadragon: { 1: 0.409, 2: 0.433, 3: 0.255 },
+    yandemon: { 2: 0.915 },
+    zombieking: { 1: 0.283, 2: 0.658, 3: 0.298 },
+  },
+  atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
   mul(id, c, key) {
     const e = (BOSS117.K[id] || {})[c];
@@ -3731,7 +3787,7 @@ const ELITE117 = {
       if (b && b.boss && !b._k117 && r && !r.arena && !(b.d && b.d.arena)) {
         b._k117 = true;
         const c = BOSS117.cyc();
-        const kh = BOSS117.mul(b.id, c, 'hp'), ka = BOSS117.mul(b.id, c, 'atk'), kd = BOSS117.mul(b.id, c, 'def');
+        const kh = BOSS117.mul(b.id, c, 'hp') * BOSS117.HP, ka = BOSS117.mul(b.id, c, 'atk') * BOSS117.atkK(b.id, c), kd = BOSS117.mul(b.id, c, 'def');
         if (kh !== 1) { b.hp = Math.round(b.hp * kh); b.hpMax = Math.round(b.hpMax * kh); }
         if (ka !== 1 && Number.isFinite(b.atk)) b.atk *= ka;
         if (kd !== 1 && Number.isFinite(b.def)) b.def *= kd;

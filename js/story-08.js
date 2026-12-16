@@ -807,7 +807,8 @@ const Keep85 = {
   st() { return (typeof G !== 'undefined' && G && G.side85) || null; },
   has(id) { const s = Keep85.st(); return !!(s && s.ids && s.ids[id] != null); },
   res(id) { const s = Keep85.st(); return s && s.ids ? s.ids[id] : null; },
-  sides() { return QUESTS.filter(q => q.kind === 'side' && !q.heart); },
+  // v123：noKeep 的支線（祕境深入調查）自己帶到下一輪，不走這裡，也不算進萬象之卷
+  sides() { return QUESTS.filter(q => q.kind === 'side' && !q.heart && !q.noKeep); },
   // v52return 會不會把這位夥伴帶回來（自己上門、夜探、照劇情，而且還沒錯過）
   r52brings(id) {
     try { return !!(typeof R52 !== 'undefined' && R52.on() && R52.planned(id) && !R52.lost(id)); } catch (e) { return false; }

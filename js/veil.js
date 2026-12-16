@@ -15,7 +15,7 @@ const SIDE_VEIL = {
     '秋天之前，山上會寄來一封信。',
   ],
   s2: [
-    '後山礦坑裡，好像有誰留下了什麼。',
+    '在後山礦坑搜尋線索。',
     '叮噹聲是從礦坑更深、聽得見水聲的地方傳來的。',
     '天上落下的鐵，會躲在閃閃發亮的石頭之間。帶上懂鐵的人。',
     '姜家的東西，還埋在礦坑更深的地方。',
@@ -110,6 +110,8 @@ const Veil = {
     return q.steps.filter(s => !s.show || s.show() || s.done()).map(s => {
       const d = s.done();
       if (d) return `<li class="ok"><i>✓</i>${Story.stepText(s)}</li>`;
+      // v123：同時進行的步驟（祕境深入調查的十隻頭目，s.open）直接列出來，不給提示也不蓋住
+      if (s.open && s.open()) return `<li><i>○</i>${Story.stepText(s)}</li>`;
       if (next) { next = false; return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`; }
       return '<li class="veiled"><i>○</i>？？？</li>';
     }).join('');

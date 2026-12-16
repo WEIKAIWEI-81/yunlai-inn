@@ -344,7 +344,8 @@ const Game = {
       return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff, G.companions[id].affx || 0) : ''}<br>${e.text}</div></li>`;
     }).join('');
     const mains = QUESTS.filter(q => q.kind === 'main').map(q => `<li><b>${q.name}</b> <span class="q-st done ${MR[q.id]}">${RESULT_NAME[MR[q.id]]}</span><br>${q.endText[MR[q.id]]}</li>`).join('');
-    const sides = QUESTS.filter(q => q.kind === 'side').map(q => `${q.name}：${RESULT_NAME[q.result()] || q.result() || '未完成'}`).join('・');
+    // v123：三周目才有的支線（q.c3）沒開始就不列
+    const sides = QUESTS.filter(q => q.kind === 'side' && (!q.c3 || q.started())).map(q => `${q.name}：${RESULT_NAME[q.result()] || q.result() || '未完成'}`).join('・');
     $('#overlay').innerHTML = `<div class="title-screen ending">
       <canvas id="title-canvas" width="320" height="180"></canvas>
       <div class="title-box wide">

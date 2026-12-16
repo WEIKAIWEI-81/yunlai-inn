@@ -266,7 +266,7 @@ const IOS29 = {
       if (BGM.audio[key]) return BGM.audio[key];
       const url = () => BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
       const p = {
-        key, loop: true, _vol: 0, _muted: false,
+        key, loop: true, _vol: 0, _muted: false, _rate: 1,
         get src() { return url(); }, set src(v) { },
         get paused() { return IOS29.cur !== key || real.paused; },
         get volume() { return this._vol; },
@@ -274,6 +274,9 @@ const IOS29 = {
         set volume(v) { this._vol = v; if (IOS29.cur === key) real.muted = this._muted || v <= 0.001 && !BGM.fades.some(f => f.a === p && f.to > 0); },
         get muted() { return this._muted; },
         set muted(v) { this._muted = !!v; if (IOS29.cur === key) real.muted = !!v; },
+        // v122：播放速度（BGM.update 會調，頭目第二階段以後放快一點）；換曲時跟著換
+        get playbackRate() { return this._rate; },
+        set playbackRate(v) { this._rate = v; if (IOS29.cur === key) { try { real.playbackRate = v; } catch (e) { } } },
         get currentTime() { return IOS29.cur === key ? real.currentTime : 0; },
         set currentTime(v) { if (IOS29.cur === key) { try { real.currentTime = v; } catch (e) { } } else p._restart = true; },
         addEventListener(t, fn) { if (t === 'error') errs[key] = fn; },
@@ -283,6 +286,7 @@ const IOS29 = {
             p._restart = false;
           }
           real.muted = p._muted;
+          try { if (real.playbackRate !== p._rate) real.playbackRate = p._rate; } catch (e) { }
           return real.play();
         },
         pause() { if (IOS29.cur === key) real.pause(); },
