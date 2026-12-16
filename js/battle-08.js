@@ -1579,6 +1579,7 @@ TUNE56.apply();
 //  v56：屬性——雷（五行裡的金）、木、水、火、土、仙、魔、無
 //  ・相剋：雷剋木、木剋水、水剋火、火剋土、土剋雷，仙魔互剋，無屬性不受影響
 //  ・妖物：每隻都有屬性和各屬性的抗性（被剋的屬性打 120%、同屬性 80%；頭目 150%／50%；個別妖物另外調）
+//    v121：自己剋的屬性打進來也減一點，90%（頭目也是 90%；仙魔互剋的那一格本來就是弱點，不動）
 //  ・普攻用兵器的屬性；技能用技能自己的屬性
 //    兵器和技能同屬性：技能威力 +10%；兩者相剋（不論誰剋誰）：技能威力 -10%
 //  ・防具：被剋防具屬性的屬性打到 120%，被同屬性打到 80%
@@ -1591,6 +1592,7 @@ const EL56 = {
   // 攻方 → 被剋的一方
   BEAT: { jin: 'mu', mu: 'shui', shui: 'huo', huo: 'tu', tu: 'jin', xian: 'mo', mo: 'xian' },
   K_WEAK: 120, K_SAME: 80,       // 妖物抗性的預設（%）
+  K_BEAT: 90, BOSS_BEAT: 90,     // v121：被自己剋的屬性打（例如土被雷打）
   SYN_UP: 1.1, SYN_DOWN: 0.9,    // 兵器與技能
   ARM_WEAK: 1.2, ARM_SAME: 0.8,  // 防具
 
@@ -1721,6 +1723,8 @@ const EL56 = {
     if (el !== 'wu') {
       R[el] = boss ? EL56.BOSS_SAME : EL56.K_SAME;
       for (const a in EL56.BEAT) if (EL56.BEAT[a] === el) R[a] = boss ? EL56.BOSS_WEAK : EL56.K_WEAK;
+      const bt = EL56.BEAT[el];   // v121：自己剋的屬性；仙魔互剋時那一格已經是弱點，照舊
+      if (bt && R[bt] === 100) R[bt] = boss ? EL56.BOSS_BEAT : EL56.K_BEAT;
     }
     const o = EL56.RES[id] || (d && d.echo && EL56.RES[d.echo]);
     if (o && o.base) for (const k of EL56.KEYS) if (R[k] === 100) R[k] = o.base;   // 弱點以外的屬性都略有抵抗
