@@ -1149,7 +1149,7 @@ const Gear105 = {
     else if (k === 'a') Armor.give(id, true);
     else { Gear.list().push(id); if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('◈', `得到飾品「${d.name}」`); }
     const st = k === 'w' ? Armory.statText(d) : k === 'a' ? Armor.statText(d) : Gear.statText(d);
-    if (typeof Gear !== 'undefined' && Gear.news) Gear.news.push({ kind: 'gear', icon: k === 'w' ? '⚔' : k === 'a' ? '🛡' : '◈', title: `得到${GEAR105.SLOT[k]}`, name: d.name, sub: `${Tier.name(d.tier)}・${GEAR105.SLOT[k]}${d.kind ? `・${d.kind}` : ''}`, desc: st + (d.lore ? `<br>${d.lore}` : '') });
+    if (typeof Gear !== 'undefined' && Gear.news) Gear.news.push({ kind: 'gear', icon: k === 'w' ? '⚔' : k === 'a' ? '🛡' : '◈', title: `得到${GEAR105.SLOT[k]}`, name: d.name, sub: `${Tier.name(d.tier)}・${GEAR105.SLOT[k]}${d.kind ? `・${d.kind}` : ''}`, desc: st });
     return d.name;
   },
 };

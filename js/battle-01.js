@@ -183,33 +183,33 @@ for (const k in ONLY_WEAPONS) { if (!WEAPONS[k]) { WEAPONS[k] = ONLY_WEAPONS[k];
 const TRINKETS = {
   // 凡品：飾品攤
   copperring: { name: '銅指環',   tier: 1, def: 30, price: 160 },
-  redcord:    { name: '紅繩結',   tier: 1, agi: 30, price: 160 },
-  windbell:   { name: '風鈴墜',   tier: 1, spd: 30, price: 180 },
-  inkbead:    { name: '墨玉珠',   tier: 1, ling: 30, qi: 10, price: 200 },
-  tigerclaw:  { name: '虎爪墜',   tier: 1, wu: 30, price: 180 },
+  redcord:    { name: '紅繩結', lore: '娘親給孩子繫的平安結。不值錢，可是每個人小時候都戴過。',   tier: 1, agi: 30, price: 160 },
+  windbell:   { name: '風鈴墜', lore: '小小一串銅鈴，跑起來叮叮噹噹的。',   tier: 1, spd: 30, price: 180 },
+  inkbead:    { name: '墨玉珠', lore: '黑得發亮的玉珠，握久了手心會涼。',   tier: 1, ling: 30, qi: 10, price: 200 },
+  tigerclaw:  { name: '虎爪墜', lore: '山裡獵戶打虎留下的爪子，掛在身上壯膽。',   tier: 1, wu: 30, price: 180 },
   // 良品：飾品攤（三月起）
-  jadepei:    { name: '青玉佩',   tier: 2, ling: 40, qi: 30, price: 720 },
-  eagleeye:   { name: '鷹眼石',   tier: 2, per: 70, price: 700 },
-  lightboots: { name: '輕雲履',   tier: 2, spd: 70, price: 740 },
+  jadepei:    { name: '青玉佩', lore: '刻著雲紋的青玉佩，戴著人也跟著穩重起來。',   tier: 2, ling: 40, qi: 30, price: 720 },
+  eagleeye:   { name: '鷹眼石', lore: '中間有一道金線的石頭，看起來像一隻睜著的眼睛。',   tier: 2, per: 70, price: 700 },
+  lightboots: { name: '輕雲履', lore: '鞋底薄得像紙，走路一點聲音都沒有。',   tier: 2, spd: 70, price: 740 },
   softarmor:  { name: '軟蝟甲片', tier: 2, def: 70, price: 700 },
-  swallow:    { name: '燕羽釵',   tier: 2, agi: 70, price: 700 },
+  swallow:    { name: '燕羽釵', lore: '釵頭是一片燕子的羽毛，插在頭上，人也輕快起來。',   tier: 2, agi: 70, price: 700 },
   // 珍品：夜探、一周目的頭目；先鋒令、殿後鐵牌四月起飾品攤也買得到
-  qigourd:    { name: '聚氣葫蘆', tier: 3, qi: 60, qiRegen: 4 },
-  wolffang:   { name: '狼牙鍊',   tier: 3, wu: 80, per: 40 },
+  qigourd:    { name: '聚氣葫蘆', lore: '巴掌大的葫蘆，打開蓋子能聞到山裡的霧氣。', tier: 3, qi: 60, qiRegen: 4 },
+  wolffang:   { name: '狼牙鍊', lore: '一串狼牙穿成的鍊子，戴上它，眼神都兇了幾分。',   tier: 3, wu: 80, per: 40 },
   heartmirror:{ name: '護心鏡',   tier: 3, def: 110 },
-  cloudstep:  { name: '踏雲靴',   tier: 3, spd: 100, agi: 40 },
-  vanguard:   { name: '先鋒令',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
-  rearguard:  { name: '殿後鐵牌', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
+  cloudstep:  { name: '踏雲靴', lore: '靴底繡著雲紋，跳得比別人高一點。',   tier: 3, spd: 100, agi: 40 },
+  vanguard:   { name: '先鋒令', lore: '軍中先鋒拿的令牌。拿著它，就得第一個衝出去。',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
+  rearguard:  { name: '殿後鐵牌', lore: '撤退時走在最後面的人掛的鐵牌，上面全是刀痕。', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
   // 稀世：二周目的隱藏祕境、深層
-  icesoul:    { name: '玄冰魄',   tier: 4, ling: 120, qi: 50 },
-  thunderseal:{ name: '驚雷印',   tier: 4, order: 'first', firstP: 0.55, per: 60, note: '先手' },
+  icesoul:    { name: '玄冰魄', lore: '一塊永遠不會化的冰，握在手裡也不覺得冷。',   tier: 4, ling: 120, qi: 50 },
+  thunderseal:{ name: '驚雷印', lore: '印面刻著雷紋，蓋下去的時候會劈啪響一聲。',   tier: 4, order: 'first', firstP: 0.55, per: 60, note: '先手' },
   tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 160, note: '後手' },
-  phoenix:    { name: '鳳羽',     tier: 4, agi: 120, spd: 80 },
+  phoenix:    { name: '鳳羽', lore: '一根火紅的長羽，傳說是鳳凰飛過時掉下來的。',     tier: 4, agi: 120, spd: 80 },
   // 傳說：三周目的頭目
-  taixu:      { name: '太虛環',   tier: 5, ling: 150, qi: 120, qiRegen: 8 },   // v125：靈力 100 → 150（原本比 4 品的玄冰魄 120 還低）
-  heaveneye:  { name: '天眼通',   tier: 5, per: 200 },
-  noshadow:   { name: '無影步',   tier: 5, spd: 150, agi: 70 },   // v125：迅捷 200 → 150、矯健 100 → 70（裝備評測比同品高太多）
-  warlord:    { name: '霸王扳指', tier: 5, wu: 180, def: 80 },
+  taixu:      { name: '太虛環', lore: '看不出是什麼做的環。戴上它，四周好像都安靜了下來。',   tier: 5, ling: 150, qi: 120, qiRegen: 8 },   // v125：靈力 100 → 150（原本比 4 品的玄冰魄 120 還低）
+  heaveneye:  { name: '天眼通', lore: '嵌在額前的一枚晶石，看什麼都比別人早一步。',   tier: 5, per: 200 },
+  noshadow:   { name: '無影步', lore: '一雙黑色的軟靴，穿著它走在月光下，也看不到影子。',   tier: 5, spd: 150, agi: 70 },   // v125：迅捷 200 → 150、矯健 100 → 70（裝備評測比同品高太多）
+  warlord:    { name: '霸王扳指', lore: '一枚粗大的玉扳指，聽說是古時一位霸王拉弓用的。', tier: 5, wu: 180, def: 80 },
 };
 for (const k in TRINKETS) TRINKETS[k].id = k;
 const TRINKET_DROP = { normal: 0.012, elite: 0.09, boss: 0.6 };
@@ -243,7 +243,7 @@ const Gear = {
       const d = WEAPONS[id]; if (!d) return null;
       if (d.only && Armory.owned(id) > 0) return null;
       Armory.give(id);
-      if (!quiet) Gear.news.push({ kind: 'gear', icon: '⚔', title: d.only ? '得到專屬兵器' : '得到兵器', name: d.name, sub: `${Tier.name(d.tier)}・${d.kind}${d.only ? `・${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}專用` : ''}`, desc: Armory.statText(d) + (d.lore ? `<br>${d.lore}` : '') });
+      if (!quiet) Gear.news.push({ kind: 'gear', icon: '⚔', title: d.only ? '得到專屬兵器' : '得到兵器', name: d.name, sub: `${Tier.name(d.tier)}・${d.kind}${d.only ? `・${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}專用` : ''}`, desc: Armory.statText(d) });
       return d.name;
     }
     const d = TRINKETS[id]; if (!d) return null;
@@ -312,32 +312,82 @@ const Gear = {
     }
     return out;
   },
-  // 裝備視窗：兵器＋飾品
+  // 裝備視窗：兵器、飾品、防具、全隊
+  // v136：重新排過，讓人一眼看出能不能裝、誰在用
+  //  ・最上面三格是這個人身上的兵器、飾品、防具，點一格就換到那一類（第四格「全隊」看大家裝了什麼）
+  //  ・清單分成：正在用／可以裝備／別人在用（可以直接拿過來）／不能用（收起來，寫原因）
+  //  ・裝備的說明只放在滑鼠提示（data-tip），清單上不寫
+  SLOTS: {
+    weapon: { key: 'weapon', name: '兵器', ic: '⚔', on: 'wpnSet', off: 'wpnOff', arg: 'w',
+      defs: () => WEAPONS, list: () => G.gear || [], fits: (id, k) => Armory.fits(id, k), icon: (d) => Armory.icon(d), stat: (d) => Armory.statText(d), owned: (k) => Armory.owned(k) },
+    trinket: { key: 'acc', name: '飾品', ic: '◈', on: 'accSet', off: 'accOff', arg: 't',
+      defs: () => TRINKETS, list: () => Gear.list(), fits: (id, k) => { const d = TRINKETS[k]; return !!d && (!d.only || d.only.includes(id)); }, icon: (d) => Gear.icon(d), stat: (d) => Gear.statText(d), owned: (k) => Gear.owned(k) },
+    armor: { key: 'arm', name: '防具', ic: '🛡', on: 'armSet', off: 'armOff', arg: 't',
+      defs: () => (typeof ARMORS !== 'undefined' ? ARMORS : {}), list: () => (typeof Armor !== 'undefined' ? Armor.list() : []), fits: (id, k) => typeof ARMORS !== 'undefined' && !!ARMORS[k], icon: (d) => Armor.icon(d), stat: (d) => Armor.statText(d), owned: (k) => Armor.owned(k) },
+  },
+  holders(slot, k, except) { const S = Gear.SLOTS[slot]; return State.joined().filter(h => h !== except && G.companions[h] && G.companions[h][S.key] === k); },
+  tipOf(d) { return Armory.tip(d); },
+  // 一列裝備：圖示、名字、品階、能力；右邊是按鈕
+  rowHTML(id, slot, k, mode) {
+    const S = Gear.SLOTS[slot], d = S.defs()[k], c = G.companions[id];
+    const who = Gear.holders(slot, k, id), n = S.owned(k), left = n - who.length - (c[S.key] === k ? 1 : 0);
+    const only = d.only ? `<span class="only-tag">${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}專用</span>` : '';
+    const inh = typeof INHERIT_TIER !== 'undefined' && d.tier >= INHERIT_TIER;
+    const count = d.only && slot === 'weapon' ? '' : `持有 ${n}${n > 1 && left > 0 && mode !== 'on' ? `・空著 ${left}` : ''}`;
+    const users = who.length ? `<span class="g136-who">${who.map(h => `<i>${U.esc(State.name(h))}</i>`).join('')}${mode === 'on' ? '也在用' : '在用'}</span>` : '';
+    let btn = '';
+    if (mode === 'on') btn = `<button class="btn sm" data-act="${S.off}" data-id="${id}">卸下</button>`;
+    else if (mode === 'free') btn = `<button class="btn sm primary" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
+    else if (mode === 'taken') btn = who.map(h => `<button class="btn sm" data-act="gearTake" data-id="${id}" data-from="${h}" data-slot="${slot}" data-k="${k}">從${U.esc(State.name(h))}拿來</button>`).join('');
+    const why = mode === 'no' ? `<small class="g136-why">${d.only ? `只有${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}能用` : '不能用'}</small>` : '';
+    return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${only}${users}<small>${S.stat(d)}${count ? `・${count}` : ''}</small>${why}</div><div class="g136-btns">${btn}</div></div>`;
+  },
+  // 全隊：每個人身上的三樣
+  teamHTML(cur) {
+    const cell = (slot, h) => {
+      const S = Gear.SLOTS[slot], k = G.companions[h][S.key], d = k && S.defs()[k];
+      return d ? `<span class="g136-cell"${Gear.tipOf(d)}>${S.icon(d)}<b>${d.name}</b></span>` : `<span class="g136-cell none"><em>${S.ic}</em>沒有${S.name}</span>`;
+    };
+    const rows = State.joined().filter(h => G.companions[h]).map(h => `<div class="g136-team ${h === cur ? 'me' : ''}"><button class="btn sm g136-name" data-act="gearTab" data-id="${h}" data-tab="weapon">${U.esc(State.name(h))}</button>${cell('weapon', h)}${cell('trinket', h)}${cell('armor', h)}</div>`).join('');
+    return `<p class="hint">點名字可以換那個人的裝備。</p><div class="g136-teams">${rows}</div>`;
+  },
   modal(id, tab) {
     const c = G.companions[id]; if (!c) return;
-    Gear.tab = tab || Gear.tab || 'weapon';
-    const isW = Gear.tab === 'weapon';
-    let rows = '';
-    if (isW) {
-      const kinds = [...new Set(G.gear || [])].filter(w => WEAPONS[w]).sort((a, b) => (Armory.fits(id, b) ? 1 : 0) - (Armory.fits(id, a) ? 1 : 0) || WEAPONS[b].tier - WEAPONS[a].tier);
-      rows = kinds.map(w => {
-        const d = WEAPONS[w], fr = Armory.free(w, id), on = c.weapon === w, fit = Armory.fits(id, w);
-        const others = Armory.used(w, id);
-        return `<div class="wpn-row ${on ? 'on' : ''} ${fit ? '' : 'nofit'}">${Armory.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}${d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : ''}<small>${Armory.statText(d)}${d.only ? '' : `・持有 ${Armory.owned(w)}${others ? `（別人在用 ${others}）` : ''}`}</small></div>${on ? `<button class="btn sm" data-act="wpnOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="wpnSet" data-id="${id}" data-w="${w}" ${fit && fr > 0 ? '' : 'disabled'}>${fit ? '裝備' : '不能用'}</button>`}</div>`;
-      }).join('') || '<p class="hint">還沒有兵器</p>';
-    } else {
-      const kinds = [...new Set(Gear.list())].filter(t => TRINKETS[t]).sort((a, b) => TRINKETS[b].tier - TRINKETS[a].tier);
-      rows = kinds.map(t => {
-        const d = TRINKETS[t], fr = Gear.free(t, id), on = c.acc === t, others = Gear.used(t, id);
-        return `<div class="wpn-row ${on ? 'on' : ''}">${Gear.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Gear.statText(d)}・持有 ${Gear.owned(t)}${others ? `（別人在用 ${others}）` : ''}</small></div>${on ? `<button class="btn sm" data-act="accOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="accSet" data-id="${id}" data-t="${t}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
-      }).join('') || '<p class="hint">還沒有飾品</p>';
+    const T = ['weapon', 'trinket', 'armor', 'team'];
+    Gear.tab = T.includes(tab) ? tab : T.includes(Gear.tab) ? Gear.tab : 'weapon';
+    const t = Gear.tab;
+    // 最上面：身上的三樣＋全隊
+    const slotBtn = (slot) => {
+      const S = Gear.SLOTS[slot], k = c[S.key], d = k && S.defs()[k];
+      return `<button class="g136-slot ${t === slot ? 'on' : ''}" data-act="gearTab" data-id="${id}" data-tab="${slot}"${d ? Gear.tipOf(d) : ''}><small>${S.ic} ${S.name}</small>${d ? `${S.icon(d)}<b>${d.name}</b>` : '<em>空著</em>'}</button>`;
+    };
+    const slots = `<div class="g136-slots gear-tabs">${slotBtn('weapon')}${slotBtn('trinket')}${slotBtn('armor')}<button class="g136-slot team ${t === 'team' ? 'on' : ''}" data-act="gearTab" data-id="${id}" data-tab="team"><small>👥 全隊</small><b>誰裝了什麼</b></button></div>`;
+    let body = '';
+    if (t === 'team') body = Gear.teamHTML(id);
+    else {
+      const S = Gear.SLOTS[t], defs = S.defs();
+      const kinds = [...new Set(S.list())].filter(k => defs[k]).sort((a, b) => defs[b].tier - defs[a].tier || S.owned(b) - S.owned(a));
+      const on = [], free = [], taken = [], no = [];
+      for (const k of kinds) {
+        if (c[S.key] === k) on.push(k);
+        else if (!S.fits(id, k)) no.push(k);
+        else if (S.owned(k) - Gear.holders(t, k, id).length > 0) free.push(k);
+        else taken.push(k);
+      }
+      const sec = (title, list, mode, note) => list.length ? `<div class="g136-sec g136-sec-${mode}"><h4>${title}<small>${list.length} 件${note ? `・${note}` : ''}</small></h4>${list.map(k => Gear.rowHTML(id, t, k, mode)).join('')}</div>` : '';
+      body = kinds.length ? sec('正在用', on, 'on') + sec('可以裝備', free, 'free') + sec('別人在用', taken, 'taken', '拿過來，對方身上那件就空了')
+        + (no.length ? `<details class="g136-sec g136-sec-no"><summary>不能用的${S.name}<small>${no.length} 件</small></summary>${no.map(k => Gear.rowHTML(id, t, k, 'no')).join('')}</details>` : '')
+        : `<p class="hint">還沒有${S.name}</p>`;
+      if (kinds.length && !on.length && !free.length && !taken.length) body = `<p class="hint">沒有${State.name(id)}能用的${S.name}。</p>` + body;
     }
     const main = Martial.mainStat(id);
+    const head = t === 'armor' ? '防具加防禦，也能減少隊伍受到的傷害。'
+      : `主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。裝備加的是戰鬥能力，外出、冒險隊、比武都算，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}`;
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>
-      <div class="hint gear-head">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。裝備加的是戰鬥能力，外出、冒險隊、比武都算，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}</div>
+      <div class="hint gear-head">${Martial.html(id)}${head}</div>
       ${Caps.capHTML(id)}
-      <div class="fchips gear-tabs"><button class="fchip ${isW ? 'on' : ''}" data-act="gearTab" data-id="${id}" data-tab="weapon">⚔ 兵器</button><button class="fchip ${isW ? '' : 'on'}" data-act="gearTab" data-id="${id}" data-tab="trinket">◈ 飾品</button></div>
-      <div class="wpn-list">${rows}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
+      ${slots}
+      <div class="wpn-list g136-list">${body}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
   },
 };
 
@@ -388,8 +438,18 @@ if (typeof Roster !== 'undefined') {
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  UI.onAct(['gearTab', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
+  UI.onAct(['gearTab', 'gearTake', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
     if (a === 'gearTab') { Gear.modal(ds.id, ds.tab); return; }
+    // v136：別人在用的裝備，直接拿過來（對方那一格變空）
+    if (a === 'gearTake') {
+      const S = Gear.SLOTS[ds.slot], d = S && S.defs()[ds.k], from = G.companions[ds.from], to = G.companions[ds.id];
+      if (!d || !from || !to || from[S.key] !== ds.k || !S.fits(ds.id, ds.k)) { Gear.modal(ds.id, ds.slot); return; }
+      delete from[S.key]; to[S.key] = ds.k;
+      UI.toast(`${State.name(ds.from)}把「${d.name}」交給了${State.name(ds.id)}`, 'good');
+      Gear.modal(ds.id, ds.slot);
+      if (Game.phase === 'night' && UI.renderNight) UI.renderNight(); else if (UI.renderTabBody) UI.renderTabBody();
+      return;
+    }
     if (a === 'accSet' || a === 'accOff') {
       if (a === 'accSet') { if (!Gear.equip(ds.id, ds.t)) UI.toast('這件飾品沒有空的了', 'bad'); else UI.toast(`${State.name(ds.id)}戴上了「${TRINKETS[ds.t].name}」`, 'good'); }
       else Gear.unequip(ds.id);
@@ -417,12 +477,12 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       let h = tm0.apply(this, arguments);
       const only = Gear.onlyShop().map(w => {
         const d = WEAPONS[w];
-        return `<div class="shop-item">${Armory.icon(d)}<div><b>專屬兵器・${d.name}</b>${Tier.badge(d.tier)}<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span><small>${Armory.statText(d)}</small></div><button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < d.src.price ? 'disabled' : ''}>${d.src.price} 文</button></div>`;
+        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>專屬兵器・${d.name}</b>${Tier.badge(d.tier)}<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span><small>${Armory.statText(d)}</small></div><button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < d.src.price ? 'disabled' : ''}>${d.src.price} 文</button></div>`;
       }).join('');
       if (only) h += `<h3 title="姜鐵兒替夥伴打的專屬兵器，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list">${only}</div>`;
       const rows = Gear.shopList().map(t => {
         const d = TRINKETS[t];
-        return `<div class="shop-item">${Gear.icon(d)}<div><b>飾品・${d.name}</b>${Tier.badge(d.tier)}<small>${Gear.statText(d)}${Gear.owned(t) ? `・持有 ${Gear.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyTrinket" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+        return `<div class="shop-item">${Gear.icon(d)}<div${Armory.tip(d)}><b>飾品・${d.name}</b>${Tier.badge(d.tier)}<small>${Gear.statText(d)}${Gear.owned(t) ? `・持有 ${Gear.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyTrinket" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
       return h + `<h3 title="每人可戴一件：加戰鬥能力、真氣，有的能決定出手先後">飾品攤</h3><div class="shop-list">${rows}</div>`;
     }, UI);

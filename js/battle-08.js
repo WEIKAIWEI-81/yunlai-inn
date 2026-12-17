@@ -2968,7 +2968,7 @@ const RP66 = {
       Explore.lastFoes = b;
       if (won) {
         Explore.liveAdds(b).forEach((a) => { a.fled = true; });
-        Explore.anim.enemyDie = 0.6;
+        Explore.anim.enemyDie = EX_DIE_FADE;
         Explore.anim.dying = { id: b.id, elite: b.elite };
         try { Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss }); } catch (e) { }
         try { Explore.mon(b.id, 'die'); } catch (e) { }

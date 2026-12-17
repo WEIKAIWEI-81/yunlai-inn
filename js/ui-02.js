@@ -269,7 +269,31 @@ const Bag39 = {
 // ---------- 主線要打頭目：有人提醒該帶什麼菜 ----------
 const DISH_TALK39 = {
   GENERIC: '聽說越是高貴的精怪，想要見到牠們，就得獻上特別的菜。',
-  quests: { x2: 'miao', m2: 'shenyan', m3: 'jiu' },
+  // v136：仙脈暴走原本由青苗突然講起獵戶、礦工的傳聞，很突兀。改成阿蓮端菜時聽到那一行的客人在聊（主線的提示只用少掌櫃和阿蓮）
+  quests: { x2: 'lian', m2: 'shenyan', m3: 'jiu' },
+  FIRST: '聽說越是厲害的妖物越不肯露面，要先擺出牠愛吃的菜，牠才會出來。',   // 第一次聽到這種傳聞時多說一句
+  LINES: {
+    lavagolem: [
+      ['lian', '{C}，今天店裡來了幾位礦工。阿蓮端菜的時候，聽他們在聊熔岩深淵。'],
+      ['lian', '他們說，深淵裡那個石頭巨人不怕燙，就愛辣。以前工寮一煮麻辣豆腐，牠就會從岩漿裡探出頭來。'],
+      ['player', '麻辣豆腐啊……那下回去礦坑底下，帶一份去試試。'],
+    ],
+    blackfox: [
+      ['lian', '{C}，今天有位獵戶來吃飯。他說他常在狐仙古林的林邊打獵。'],
+      ['lian', '他說林子裡那隻黑狐狸鼻子最靈。哪家燉了香菇雞湯，牠半夜就會跑到祭壇邊轉悠。'],
+      ['player', '祭壇……就是青丘吧。那去的時候，帶一鍋香菇雞湯。'],
+    ],
+    swordsoul: [
+      ['lian', '{C}，今天有位樵夫來吃飯。他說他常在劍心崖底下砍柴。'],
+      ['lian', '他說崖上那位劍客，生前每天晚上都溫一壺黃酒，對著雲海一個人喝。酒香飄上崖頂，劍光就會亮起來。'],
+      ['player', '一個人喝酒啊……上崖的時候，帶一壺黃酒去吧。'],
+    ],
+    skywolf: [
+      ['lian', '{C}，今天有位牧羊人來吃飯，聊到了摘星台。'],
+      ['lian', '他說台上那頭星光巨狼，當年是聞著烤羊肉的味道下來的。孜然一撒，牠就會從天上望過來。'],
+      ['player', '孜然羊肉串……好，到時候帶一把去。'],
+    ],
+  },
 };
 (function () {
   if (typeof QUESTS === 'undefined' || typeof Story === 'undefined') return;
@@ -307,7 +331,15 @@ const DISH_TALK39 = {
   const scene = (t) => {
     const { id } = t, who = G.companions[t.who] ? t.who : 'narr', rid = Dish39.favOf(id), r = RECIPE[rid];
     const q = (s) => (who === 'narr' ? s : `「${s}」`);
-    const lines = [[who, q(DISH_TALK39.GENERIC)], [who, q(BOSS_DISH39[id][1])]];
+    let lines = [[who, q(DISH_TALK39.GENERIC)], [who, q(BOSS_DISH39[id][1])]];
+    // v136：有寫好的小段（DISH_TALK39.LINES）就演那一段；第一次聽到這種傳聞，多說一句為什麼要帶菜
+    const L = DISH_TALK39.LINES[id];
+    if (L && L.every((l) => l[0] === 'player' || l[0] === 'narr' || G.companions[l[0]])) {
+      const C = typeof Path109 !== 'undefined' && Path109.call ? Path109.call(L[0][0]) : '少掌櫃';   // 知己、戀人改叫名字
+      lines = L.map((l) => [l[0], l[1].split('{C}').join(C)]);
+      const heardAny = Object.keys(BOSS_DISH39).some((b) => (G.dishTold39 || {})[b] || Dish39.heard(b));
+      if (!heardAny) lines.splice(2, 0, [L[0][0], DISH_TALK39.FIRST]);
+    }
     const learn = r && !G.recipes[rid];
     lines.push(['narr', `（${ENEMIES[id].name}愛吃『${r ? r.name : ''}』，已記在怪物圖鑑${learn ? '；做法記在「製作」頁' : ''}。）`]);
     return { lines, after: () => { G.dishTold39[id] = G.day || 1; Dish39.hear(id); } };

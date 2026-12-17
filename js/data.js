@@ -440,7 +440,14 @@ const CROPS = {
 // v19：自家種的食材收成後「新鮮」幾天：用到新鮮食材的菜售價 +25%、品質 +8，料理踢館每道 +12 分
 const FARM = {
   freshDays: 5, freshPrice: 1.25, freshQ: 8, freshDuel: 12,
-  seedName: { huiguang: '迴光果種子' },
+  seedName: { huiguang: '迴光果種子',
+    // v136：野外撿得到的種子（只有長在野地的稀有作物才有）。種下去不用花錢，青苗、白芷的條件照舊
+    lingzhi: '靈芝菌種', osmanthus: '月桂苗', firepepper: '火鳳椒種子', lotus: '雪蓮種子', ginseng: '人參種子',
+    h_shouwu: '何首烏種子', h_tianma: '天麻種子', h_qiye: '七葉一枝花種子', h_changpu: '九節菖蒲種子' },
+  // v136：哪裡撿得到野生種子（外出地點、祕境的 id）；outing 是外出回來時撿到一顆的機率，mob／elite 是祕境裡打倒妖物時
+  wildAt: { mist: ['lingzhi', 'osmanthus', 'h_tianma'], fire: ['firepepper'], snow: ['lotus', 'h_tianma'], cave: ['lingzhi', 'osmanthus', 'lotus', 'h_qiye'],
+    north: ['ginseng'], creek: ['h_changpu'], fox: ['lingzhi', 'h_qiye'], tomb: ['h_shouwu'], quarry: ['firepepper'], sword: ['lotus'] },
+  wildChance: { outing: 0.25, mob: 0.04, elite: 0.2 },
   seedDrop: { elite: 0.25, jing: 0.35 },   // 二周目：精英妖物掉迴光果種子（鏡淵的精英機率較高）；頭目不掉
   eliteSpawn: { ng: 0.10, jing: 0.10 },    // v100：二周目以後 5% → 10%（鏡淵本來就是 10%）。二周目：祕境裡遇到的妖物有這個機率是「★精英」（一周目只有寶箱怪和劇情戰才有精英）
 };

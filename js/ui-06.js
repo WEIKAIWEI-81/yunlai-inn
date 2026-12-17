@@ -652,3 +652,81 @@ if (typeof window !== 'undefined') window.Dex128 = Dex128;
     add({ id: 'bossq_' + id, cat: 'boss', icon: '⚡', name: `速戰・${nm}`, desc: `${DEX128.FAST} 回合內打倒${nm}`, secret: () => !seen(), test: () => !Dex128.busy() && Dex128.fast(id) });
   }
 })();
+
+// ===== [v136desk] 電腦版也有「到最上面／到最下面」的懸浮按鈕（Desk136） =====
+// ・2026-12-17 使用者要求：手機直式本來就有 Top44（inn-03）、Bot114（v114ui），電腦版也要能快速往上、往下
+// ・電腦版捲動的是各個面板（右邊的分頁內容、夜晚面板、紀錄、彈出視窗），不是整頁，
+//   所以兩顆按鈕跟著「滑鼠最近停過、可以捲動的那一塊」，貼在那一塊的右下角；還沒停過就用夜晚面板或分頁內容
+// ・開著彈出視窗時只管視窗裡面；離頂端超過 200 才有「往上」，離底部超過 200 才有「往下」
+// ・對話、慶祝畫面、戰鬥和探索畫面開著時不顯示；手機直式（Mob42.portrait）照舊用原本那兩顆
+const Desk136 = {
+  el: null, target: null, GAP: 200,
+  shown(id, cls) { const e = document.getElementById(id); return !!(e && e.classList.contains(cls || 'show')); },
+  canScroll(e) {
+    if (!e || !e.isConnected || !e.offsetParent || e === Desk136.el) return false;
+    const oy = getComputedStyle(e).overflowY;
+    return (oy === 'auto' || oy === 'scroll') && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > 120;
+  },
+  up(node) { for (let e = node; e && e !== document.body && e !== document.documentElement; e = e.parentElement) if (Desk136.canScroll(e)) return e; return null; },
+  pick() {
+    const modal = Desk136.shown('modal') ? document.getElementById('modal') : null;
+    const t = Desk136.target;
+    if (t && Desk136.canScroll(t) && (!modal || modal.contains(t))) return t;
+    if (modal) {
+      let best = null;
+      for (const e of modal.querySelectorAll('.modal-body, .modal-body *')) if (Desk136.canScroll(e) && (!best || e.clientHeight > best.clientHeight)) best = e;
+      return best;
+    }
+    for (const q of ['#panel .night-panel', '#tab-body']) { const e = document.querySelector(q); if (Desk136.canScroll(e)) return e; }
+    return null;
+  },
+  blocked() {
+    if (typeof Mob42 !== 'undefined' && Mob42.portrait()) return true;
+    if (Desk136.shown('dialog') || Desk136.shown('fanfare')) return true;
+    const ov = document.getElementById('overlay');
+    return !!(ov && ov.classList.contains('show') && !Desk136.shown('modal'));
+  },
+  sync() {
+    const b = Desk136.el; if (!b) return;
+    const t = Desk136.blocked() ? null : Desk136.pick();
+    const top = t ? t.scrollTop : 0, left = t ? t.scrollHeight - t.clientHeight - t.scrollTop : 0;
+    const showU = !!t && top > Desk136.GAP, showD = !!t && left > Desk136.GAP;
+    b.classList.toggle('show', showU || showD);
+    b.querySelector('.d136u').classList.toggle('off', !showU);
+    b.querySelector('.d136d').classList.toggle('off', !showD);
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    b.style.right = Math.max(4, Math.round(window.innerWidth - r.right + 10)) + 'px';
+    b.style.bottom = Math.max(4, Math.round(window.innerHeight - Math.min(r.bottom, window.innerHeight) + 10)) + 'px';
+    b.style.zIndex = Desk136.shown('modal') ? '60' : '24';
+    Desk136.cur = t;
+  },
+  go(down) {
+    const t = Desk136.cur; if (!t || !t.isConnected) return;
+    const y = down ? t.scrollHeight : 0;
+    try { t.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { t.scrollTop = y; }
+    // 不支援平滑捲動的瀏覽器，過一下還沒到就直接跳過去
+    setTimeout(() => { if (down ? t.scrollHeight - t.clientHeight - t.scrollTop > 4 : t.scrollTop > 4) t.scrollTop = y; Desk136.sync(); }, 650);
+  },
+  install() {
+    if (Desk136.el || !document.body) return;
+    const b = document.createElement('div');
+    b.id = 'desk136';
+    b.innerHTML = '<button type="button" class="d136u" aria-label="到最上面" data-tip="到最上面"><i></i></button><button type="button" class="d136d" aria-label="到最下面" data-tip="到最下面"><i></i></button>';
+    b.querySelector('.d136u').addEventListener('click', () => Desk136.go(false));
+    b.querySelector('.d136d').addEventListener('click', () => Desk136.go(true));
+    document.body.appendChild(b); Desk136.el = b;
+    const mark = (e) => { if (b.contains(e.target)) return; const t = Desk136.up(e.target); if (t) Desk136.target = t; };
+    document.addEventListener('pointerover', mark, true);
+    document.addEventListener('wheel', mark, { capture: true, passive: true });
+    document.addEventListener('scroll', Desk136.sync, { capture: true, passive: true });
+    window.addEventListener('resize', Desk136.sync);
+    setInterval(Desk136.sync, 400);
+    Desk136.sync();
+  },
+};
+if (typeof window !== 'undefined') {
+  window.Desk136 = Desk136;
+  const start = () => { try { Desk136.install(); } catch (e) { } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+}

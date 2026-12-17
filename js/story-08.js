@@ -792,7 +792,7 @@ const KEEP85 = {
   s2:  { flags: ['tieHint', 'meteorTaken'], tools: ['meteorknife'] },
   s5:  { ev: ['s5_exam', 's5_back'], flags: ['moExam', 'moExamDone'] },
   s10: { ev: ['er_shan_letter', 'er_shan_bout'], flags: ['shanLetter', 'shanBout'] },
-  s11: { ev: ['er_miao_start', 'er_miao_bloom'], flags: ['miaoQuest', 'miaoWater', 'miaoBloom'] },
+  s11: { ev: ['er_miao_start', 'er_miao_soil', 'er_miao_bloom'], flags: ['miaoQuest', 'miaoSoil', 'miaoWater', 'miaoBloom'] },
   s12: { ev: ['er_jl_start', 'er_jl_feast'], flags: ['jlFeast', 'jlFeastDone'] },
   s13: { ev: ['er_an_letter', 'er_an_mom0', 'er_an_mom1'], flags: ['anLetter', 'anMom'] },
   s14: { ev: ['er_sp_hang'], flags: ['spSign', 'spSignHung'] },

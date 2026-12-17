@@ -490,11 +490,12 @@ const Forge = {
   oreBarHTML() {
     Forge.g();
     const ks = FORGE111.ORDER.filter(k => (G.ore111[k] || 0) > 0);
-    const cells = ks.map(k => `<span class="ore111-c ot${ORE111[k].tier}" data-tip="${ORE111[k].name}（${typeof Tier !== 'undefined' ? Tier.name(ORE111[k].tier) : ''}）：${ORE111[k].d}">${Forge.icon(k)}<small>${ORE111[k].name}</small><b>${G.ore111[k]}</b></span>`).join('');
-    return `<div class="ore111-bar"><span class="ore111-c st">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<small>石材</small><b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡挖得到。</small>'}</div>`;
+    const cells = ks.map(k => `<span class="ore111-c ot${ORE111[k].tier}" data-tip="${ORE111[k].name}（${typeof Tier !== 'undefined' ? Tier.name(ORE111[k].tier) : ''}）：${ORE111[k].d}">${Forge.icon(k)}<b>${G.ore111[k]}</b></span>`).join('');   // v136：只放圖示和數量，名稱在提示裡
+    return `<div class="ore111-bar"><span class="ore111-c st" data-tip="石材">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡挖得到。</small>'}</div>`;
   },
   matsHTML(R, big) {
-    const chip = (k, n) => { const h = Forge.have(k), lack = h < n; return `<span class="rn ${lack ? 'lack' : 'ok'}">${Forge.icon(k)}${Forge.name(k)}${k === 'money' ? ` ${n} 文` : ` ${n}`}${big ? `<small>${lack ? `有 ${Math.floor(h)}` : '夠'}</small>` : ''}</span>`; };
+    // v136：材料只放圖示和數量（銀兩寫「文」），名稱和手上有多少放在提示裡，省空間
+    const chip = (k, n) => { const h = Forge.have(k), lack = h < n, tip = `${Forge.name(k)}：要 ${n}${k === 'money' ? ' 文' : ''}，有 ${Math.floor(h)}${k === 'money' ? ' 文' : ''}`; return `<span class="rn fg136 ${lack ? 'lack' : 'ok'}" data-tip="${tip}">${Forge.icon(k)}${k === 'money' ? `${n} 文` : n}${big ? `<small>${lack ? `有 ${Math.floor(h)}` : '夠'}</small>` : ''}</span>`; };
     return Object.keys(R.ore).map(k => chip(k, R.ore[k])).join('') + chip('stone', R.stone) + chip('money', R.money);
   },
   statOf(R) {
@@ -552,7 +553,7 @@ const Forge = {
     const chips = Forge.smithRow(who, sm.length, who ? Forge.rate(R, who, null) : 0);
     const p = who ? Forge.rate(R, who, Forge.catSel) : 0;
     const go = who && !L.length;
-    return `<div class="b49-head">${Forge.iconOf(R)}<div><b>${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(R.tier) : ''}<small>${Forge.statOf(R)}・持有 ${Forge.owned(R)}</small>${d.lore ? `<small class="dim">${U.esc(d.lore)}</small>` : ''}</div></div>
+    return `<div class="b49-head">${Forge.iconOf(R)}<div${Armory.tip(d)}><b>${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(R.tier) : ''}<small>${Forge.statOf(R)}・持有 ${Forge.owned(R)}</small></div></div>
       <ul class="b49-ing">${rows}</ul>${note}
       <h4 class="fg130-h">冶煉師</h4><div class="fg130-sms">${chips || '<small class="dim">現在沒有人能冶煉。</small>'}</div>
       ${who ? `<p class="fg130-who">${Smith130.text(who, R)}</p>` : ''}
@@ -1450,3 +1451,70 @@ const Judge133 = {
     return L;
   },
 };
+
+// ===== [v136farm] 田園「快速種植」：照菜單、季節和庫存，一次把空田種滿 =====
+// ・2026-12-17 使用者要求：田園頁「全部收成」旁邊多一顆「快速種植」（按鈕在 ui.js 的 tabFarm，v39ui 把它放進同一排）
+// ・只挑這一季能種、條件夠（青苗、白芷）、買得起種子或手上有野生種子的作物；迴光果（要特別的種子）和藥材不挑
+// ・菜單上的菜用得到的作物優先：算「庫存加上田裡正在長的，夠做幾份」，挑最少的那樣種一塊，再重算，所以會分散著種
+// ・菜單用不到任何作物時，挑庫存最少的平價作物（不要青苗的那些）
+// ・野生種子（FARM.wildAt，外出和祕境撿到的）照 State.plant 的規則先用，不花錢
+const Farm136 = {
+  avg(c) { return (c.yield[0] + c.yield[1]) / 2; },
+  cands() {
+    const s = State.season(), ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
+    const farmer = State.joined().some(id => COMPANIONS[id] && COMPANIONS[id].farmer), herb = !!(G.companions && G.companions.baizhi);
+    return Object.keys(CROPS).filter(k => {
+      const c = CROPS[k];
+      return !c.seedItem && !c.herb && (!c.ng || ng) && c.seasons.includes(s) && (!c.needFarmer || farmer) && (!c.needHerbalist || herb);
+    });
+  },
+  // 菜單上每道菜做一份要用到的食材
+  need() {
+    const n = {};
+    for (const rid of (G.menu || [])) { const r = RECIPE[rid]; if (!r) continue; for (const k in r.ing) n[k] = (n[k] || 0) + r.ing[k]; }
+    return n;
+  },
+  // 回傳 [[田的編號, 作物], …]，不真的種
+  plan() {
+    const empty = G.farm.map((p, i) => (p.crop ? -1 : i)).filter(i => i >= 0);
+    const cands = Farm136.cands();
+    if (!empty.length || !cands.length) return [];
+    const need = Farm136.need(), have = {}, seeds = {};
+    for (const k of cands) { have[k] = G.stock[CROPS[k].item] || 0; seeds[k] = State.seeds(k); }
+    for (const p of G.farm) if (p.crop && have[p.crop] != null) have[p.crop] += Farm136.avg(CROPS[p.crop]);
+    let money = G.money;
+    const out = [];
+    for (const i of empty) {
+      const ok = cands.filter(k => seeds[k] > 0 || money >= CROPS[k].seed);
+      if (!ok.length) break;
+      const used = ok.filter(k => need[CROPS[k].item] > 0);
+      let pool = used, score;
+      if (used.length) score = (k) => have[k] / need[CROPS[k].item];
+      else { pool = ok.filter(k => !CROPS[k].needFarmer); if (!pool.length) pool = ok; score = (k) => have[k]; }
+      let best = null;
+      for (const k of pool) {
+        if (!best || score(k) < score(best) - 1e-9 || (Math.abs(score(k) - score(best)) < 1e-9 && CROPS[k].seed < CROPS[best].seed)) best = k;
+      }
+      out.push([i, best]);
+      if (seeds[best] > 0) seeds[best]--; else money -= CROPS[best].seed;
+      have[best] += Farm136.avg(CROPS[best]);
+    }
+    return out;
+  },
+  run() {
+    const empty = G.farm.filter(p => !p.crop).length;
+    if (!empty) { UI.toast('田都種滿了'); return; }
+    const plan = Farm136.plan();
+    if (!plan.length) { UI.toast(Farm136.cands().length ? '銀兩不夠買種子' : '這個季節沒有能種的作物', 'bad'); return; }
+    const got = {};
+    let n = 0;
+    for (const [i, k] of plan) { if (!State.plant(i, k)) continue; got[k] = (got[k] || 0) + 1; n++; }
+    if (!n) { UI.toast('銀兩不夠買種子', 'bad'); return; }
+    const list = Object.keys(got).map(k => `${CROPS[k].name}×${got[k]}`).join('、');
+    UI.toast(`種下：${list}${n < empty ? `（還有 ${empty - n} 塊空著，銀兩不夠了）` : ''}`);
+    UI.renderTop(); UI.renderTabBody();
+  },
+};
+if (typeof window !== 'undefined' && typeof UI !== 'undefined' && UI.onAct) {
+  UI.onAct('farmQuick', function () { Farm136.run(); }, 'inn-06.js');
+}

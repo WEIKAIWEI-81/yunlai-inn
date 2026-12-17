@@ -98,9 +98,19 @@ const MateQuest = {
   // 今晚找他聊，支線會往下走一步
   ready(id) { return MateQuest.stepOK(id) && MateQuest.gapOK(id) && State.available(id); },
   // 專屬支線完成後，補上之前沒說出口的告白
+  //   v136：好感 100 時先擋下來的（羈絆還是 3）一定會告白，少掌櫃已經有戀人的話，告白那一段會是當知己的版本；
+  //   改版前先當了知己的存檔（G.confidant 還在）照舊：少掌櫃已經有戀人就不再問
   confessReady(id) {
     const c = G && G.companions[id];
-    return !!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && !G.partner && c.aff >= 100 && State.available(id) && !(typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)));
+    if (!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && c.aff >= 100 && State.available(id))) return false;
+    if (typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)) return false;
+    return G.confidant && G.confidant[id] ? !G.partner : c.bonds === 3;
+  },
+  // v136：好感 100 的心意事件要不要先擋下來（有專屬支線、還沒走完；家人型的夥伴也一樣）。跟現在有沒有戀人無關
+  holdNow(id) {
+    const R = typeof ROMANCE !== 'undefined' && ROMANCE[id];
+    if (!R || !MateQuest.has(id) || MateQuest.done(id)) return false;
+    return !(typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id));
   },
   // 蘇嵐留下、羈絆到 3：夜裡親自傳授她自創的劍招（v52 改名「蘇嵐劍訣」，id 仍是 qinglan）
   teachReady(id) {
@@ -124,6 +134,7 @@ const MateQuest = {
     if (MateQuest.confessReady(id)) return 'confess';
     if (MateQuest.teachReady(id)) return 'teach';
     if (MateQuest.ready(id)) return 'quest';
+    if (c.bonds === 3 && G.mqHold && G.mqHold[id] && MateQuest.holdNow(id)) return null;   // v136：話已經嚥回去一次了，等支線走完
     const gain = G.chattedToday && G.chattedToday[id] ? 1 : (typeof Aff42 !== 'undefined' ? Aff42.amt(3) : 3), aff = Math.min(100, c.aff + gain);
     const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
     if (th == null || aff < th || typeof BOND_EVENTS === 'undefined' || !BOND_EVENTS[id]) return null;
@@ -204,7 +215,7 @@ const MateQuest = {
   holdLines(id) {
     const q = MATE_QUESTS[id], nm = State.name(id);
     const L = q && q.hold ? q.hold.map(l => [...l]) : [['narr', `${nm}看著你，像是有話要說。`], ['narr', '話到嘴邊，又嚥了回去。']];
-    L.push(['narr', `${nm}成了你最信賴的知己。（走完${nm}的專屬支線，再找對方聊聊）`]);
+    L.push(['narr', `（走完${nm}的專屬支線以後，再找對方聊聊。）`]);
     return L;
   },
   // 蘇嵐傳授蘇嵐劍訣（v52：實際播的是 story.json 的 nz-4-9，見 v52bell.js；這裡保留舊句子當備用）
@@ -288,7 +299,7 @@ const MateQuest = {
         <ul class="q-steps">${steps}</ul>${fin ? `<div class="q-end"><button class="btn sm" data-act="mqStory" data-id="${id}">📖 讀${U.esc(State.name(id))}的身世</button></div>` : ''}</div>`;
     }).join('');
     const nDone = ids.filter(id => MateQuest.done(id)).length;
-    return `<h3>夥伴的專屬支線 <small>${nDone}/${ids.length}・夜裡找夥伴閒聊；走完之前，心意事件只能成為知己</small></h3>${cards}`;
+    return `<h3>夥伴的專屬支線 <small>${nDone}/${ids.length}・夜裡找夥伴閒聊；走完之前，對方的心裡話不會說出口</small></h3>${cards}`;
   },
   showStory(id) {
     const q = MATE_QUESTS[id]; if (!q || !MateQuest.done(id)) return;
@@ -314,24 +325,32 @@ const MateQuest = {
   },
 };
 
-// ---------- 心意事件：專屬支線沒完成 → 只能先當知己 ----------
+// ---------- 心意事件：專屬支線沒完成 → 先不發生（v136 起不再先當知己） ----------
+//  好感 100 時，有專屬支線的夥伴（會告白的、家人型的都一樣）如果支線還沒走完，UI.checkBond 只演一次「話到嘴邊又嚥回去」（MateQuest.holdLines），記在 G.mqHold；
+//  支線走完以後，夜裡找對方閒聊就告白（mark 'confess' → MateQuest.confess）：播完整的心意事件（戀人或知己），羈絆記成 4，
+//  接著對方把能教的招式教給你（Teach45.show，有兩三句教學的對話）。
+//  改版前的存檔：已經先當了知己、學到招式的人照舊（G.confidant 還在），走完支線後告白時一樣能選戀人。
 (function () {
   if (typeof Story === 'undefined' || !Story.heartEvent) return;
-  const he0 = Layers.below('Story.heartEvent', 'v25quests', Story);
-  Layers.add('Story.heartEvent', 'v25quests', function (id) {
-    if (MateQuest.has(id) && !MateQuest.done(id) && MateQuest.romantic(id)) {
-      return { lines: MateQuest.holdLines(id), after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; G.mqHold = G.mqHold || {}; G.mqHold[id] = true; }, note: `知己【${State.name(id)}】` };
-    }
-    return he0.apply(this, arguments);
-  }, Story);
-  // 補上的告白：拿掉暫時的「知己」，播原本的心意事件
   MateQuest.confess = function (id, after) {
-    delete G.mqHold[id];
+    const c = G.companions[id];
+    const had = typeof Teach45 !== 'undefined' ? Teach45.of(id).filter(k => { try { return Skills.pCan(k); } catch (e) { return true; } }) : [];
+    if (G.mqHold) delete G.mqHold[id];
     if (G.confidant) delete G.confidant[id];
-    const hv = he0.call(Story, id);
+    const hv = Story.heartEvent(id);
     if (!hv) return after && after();
-    const pre = [['narr', `${State.name(id)}叫住了你。這一次，對方的眼神沒有再躲開。`]];
-    UI.dialog(pre.concat(hv.lines), () => { hv.after && hv.after(); UI.renderTop(); after && after(); });
+    const R = typeof ROMANCE !== 'undefined' && ROMANCE[id];
+    const pre = [['narr', R && R.family ? `${State.name(id)}叫住了你，說上次沒講完的話，今天想好好說。` : `${State.name(id)}叫住了你。這一次，對方的眼神沒有再躲開。`]];
+    UI.dialog(pre.concat(hv.lines), () => {
+      hv.after && hv.after();
+      if (c && c.bonds < 4) c.bonds = 4;
+      UI.renderTop();
+      try { if (typeof Skills !== 'undefined' && Skills.fresh && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { }
+      let fresh = [];
+      try { fresh = Teach45.of(id).filter(k => !had.includes(k) && Skills.pCan(k)); } catch (e) { fresh = []; }
+      if (fresh.length) return Teach45.show(id, fresh, () => after && after());
+      return after && after();
+    });
   };
 })();
 

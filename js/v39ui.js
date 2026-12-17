@@ -55,14 +55,14 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     UI.modal(`<h2>新鮮食材庫</h2>${L.length ? `<div class="v39-frl">${L.map((k) => `<div class="v39-fr">${iconImg(k, 24)}<b>${INGREDIENTS[k].name}</b><span>×${State.freshN(k)}</span><small>還新鮮 ${State.freshLeft(k)} 天</small></div>`).join('')}</div>` : '<p class="hint">現在沒有新鮮的自家食材。</p>'}`,
       [{ text: '關閉' }], { cls: 'v39-fr-modal' });
   };
-  const seedOk = (c) => (c.seedItem ? State.seeds(c.seedItem) > 0 : G.money >= c.seed);
+  const seedOk = (c, k) => (c.seedItem ? State.seeds(c.seedItem) > 0 : G.money >= c.seed || State.seeds(k) > 0);   // v136：野生種子不用錢
   const seedModal = (i) => {
     V39UI.seedI = i;
     const opts = (V39UI.seedOpts || []).filter((k) => CROPS[k]);
     const empty = G.farm.filter((p) => !p.crop).length;
     const row = (k) => {
-      const c = CROPS[k], cost = c.seedItem ? `${FARM.seedName[c.seedItem]} ${State.seeds(c.seedItem)} 顆` : `${c.seed} 文`;
-      return `<button class="v39-seed" data-act="v39plant" data-crop="${k}" ${seedOk(c) ? '' : 'disabled'}>${iconImg(c.item, 24)}<b>${c.name}</b><small>${cost}・${c.days} 天</small></button>`;
+      const c = CROPS[k], cost = c.seedItem ? `${FARM.seedName[c.seedItem]} ${State.seeds(c.seedItem)} 顆` : State.seeds(k) > 0 ? `${FARM.seedName[k]} ${State.seeds(k)} 顆` : `${c.seed} 文`;
+      return `<button class="v39-seed" data-act="v39plant" data-crop="${k}" ${seedOk(c, k) ? '' : 'disabled'}>${iconImg(c.item, 24)}<b>${c.name}</b><small>${cost}・${c.days} 天</small></button>`;
     };
     UI.modal(`<h2>${V39UI.seedAll && empty > 1 ? '空田要種什麼？' : `第 ${i + 1} 塊田要種什麼？`}</h2>
       ${empty > 1 ? `<div class="fchips"><button class="fchip ${V39UI.seedAll ? 'on' : ''}" data-act="v39seedAll">空田全種（${empty} 塊）</button></div>` : ''}
@@ -74,7 +74,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     let n = 0;
     for (const j of idx) { if (!G.farm[j] || G.farm[j].crop) continue; if (!State.plant(j, crop)) break; n++; }
     UI.closeModal();
-    const lack = c.seedItem ? '種子' : '銀兩';
+    const lack = c.seedItem ? '種子' : '銀兩';   // 野生種子用完會改花銀兩，不夠時一樣說銀兩
     if (!n) UI.toast(`${lack}不足`, 'bad');
     else if (n < idx.length) UI.toast(`種了 ${n} 塊，${lack}不夠了`, 'bad');
     UI.renderTop(); UI.renderTabBody();
@@ -87,7 +87,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       h = h.replace(/<div class="fresh-row"><b>新鮮食材<\/b>[\s\S]*?<\/div>/, '')
         .replace('（升級客棧可增加）', '')
         .replace('<button class="btn sm" data-act="harvestAll">', `<span class="v39-top"><button class="btn sm v39-frbtn" data-act="v39fresh">${iconImg('veg', 16)}新鮮食材庫${n ? ` <b>${n}</b>` : ''}</button><button class="btn sm" data-act="harvestAll">`)
-        .replace(/(data-act="harvestAll">[^<]*<\/button>)/, '$1</span>');
+        .replace(/(data-act="harvestAll">[^<]*<\/button>(?:<button[^>]*data-act="farmQuick"[^>]*>[^<]*<\/button>)?)/, '$1</span>');   // v136：快速種植也放進同一排
       let opts = null;
       h = h.replace(/<div class="plot-opts">([\s\S]*?)<\/div>/g, (m, inner) => {
         const mi = inner.match(/data-act="plant" data-i="(\d+)"/); if (!mi) return m;

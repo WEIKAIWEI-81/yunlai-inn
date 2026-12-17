@@ -238,7 +238,7 @@ const Arena = {
     if (!r || !r.arena || r.over) return;
     const b = r.battle || Arena.b, ch = Arena.ch(), m = Arena.m, rw = ch.reward;
     r.over = true; r.won = won;
-    if (won) { r.battle = null; Explore.anim.enemyDie = 0.6; Explore.anim.dying = { id: b.id }; Explore.mon(b.id, 'die'); }
+    if (won) { r.battle = null; Explore.anim.enemyDie = EX_DIE_FADE; Explore.anim.dying = { id: b.id }; Explore.mon(b.id, 'die'); }
     else if (r.battle) r.battle.actor = null;
     Explore.log(won ? `${b.name}收住架勢，拱手認輸！` : `大家的力氣都用完了，${b.name}收手笑了笑。`, won ? 'good' : 'bad');
     const exp = Math.round(b.exp * (won ? 1 : 0.3));

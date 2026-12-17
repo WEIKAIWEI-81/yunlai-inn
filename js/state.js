@@ -787,6 +787,8 @@ const State = {
       const cand = loc.tools.filter(t => !G.tools.includes(t));
       if (cand.length) { const t = U.pick(cand); State.gainTool(t); got.push(`道具「${TOOLS[t].name}」`); }
     }
+    // v136：長在野地的作物，偶爾撿得到種子（FARM.wildAt）
+    { const ws = (FARM.wildAt && FARM.wildAt[loc.id]) || []; if (ws.length && Math.random() < FARM.wildChance.outing) { const k = U.pick(ws); State.giveSeed(k, 1); got.push(`${FARM.seedName[k]}×1`); } }
     // 祕境：外出的夥伴可能帶回地圖或線索
     got.push(...Secrets.onExpedition(e.who, loc, power));
     // 屬性成長
@@ -812,10 +814,11 @@ const State = {
   giveSeed(k, n = 1) { G.seeds = G.seeds || {}; G.seeds[k] = State.seeds(k) + n; },
   plant(i, cropId) {
     const crop = CROPS[cropId], p = G.farm[i];
-    if (!crop || !p || p.crop || G.money < crop.seed) return false;
+    const wild = !!crop && !crop.seedItem && State.seeds(cropId) > 0;   // v136：有撿到的野生種子就先用，不用花錢
+    if (!crop || !p || p.crop || (!wild && G.money < crop.seed)) return false;
     if (crop.seedItem && State.seeds(crop.seedItem) < 1) return false;
     if (crop.seedItem) G.seeds[crop.seedItem]--;
-    G.money -= crop.seed;
+    if (wild) G.seeds[cropId]--; else G.money -= crop.seed;
     p.crop = cropId; p.progress = 0; p.notified = false;
     return true;
   },

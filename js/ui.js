@@ -144,10 +144,10 @@ const UI = {
   // —— 劇情／祕境解鎖提示 ——
   //   v126：kind 'func' 是新功能（例如姜鐵兒加入後的「冶煉」），提示寫在 u.tip
   unlockPopup(list, cb) {
-    const ic = { main: '主', side: '支', map: '境' };
+    const ic = { main: '主', side: '支', map: '境', fabao: '寶' };
     const rows = list.map(u => `<div class="unlock-row ${u.kind}"><span class="ul-ic">${ic[u.kind] || '新'}</span><b>${u.text}</b></div>`).join('');
     const tips = [];
-    if (list.some(u => u.kind !== 'map' && u.kind !== 'func')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
+    if (list.some(u => u.kind !== 'map' && u.kind !== 'func' && u.kind !== 'fabao')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
     if (list.some(u => u.kind === 'map')) tips.push('新的祕境可以從「夜間探索」或「外出」分頁前往。');
     for (const u of list) if (u.tip && !tips.includes(u.tip)) tips.push(u.tip);   // v127：祕境、採集地也可以帶一句
     UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}<p class="hint">${tips.join('<br>')}</p></div>`, [{ text: '知道了', cls: 'primary' }], { onClose: cb, noClose: true });
@@ -565,11 +565,11 @@ const UI = {
     const hasFarmerSkill = State.joined().some(id => COMPANIONS[id].farmer), hasHerbalist = !!G.companions.baizhi;   // v37：稀有藥材要白芷
     const ng = typeof Cycle !== 'undefined' && Cycle.ng();
     const shown = Object.keys(CROPS).filter(k => !CROPS[k].ng || ng);
-    const seedTxt = (c) => c.seedItem ? `${FARM.seedName[c.seedItem]}（有 ${State.seeds(c.seedItem)}）` : `${c.seed}文`;
+    const seedTxt = (c, k) => c.seedItem ? `${FARM.seedName[c.seedItem]}（有 ${State.seeds(c.seedItem)}）` : State.seeds(k) > 0 ? `${FARM.seedName[k]}（有 ${State.seeds(k)}）` : `${c.seed}文`;   // v136：撿到的野生種子先用
     const plots = G.farm.map((p, i) => {
       if (!p.crop) {
         const opts = shown.filter(k => CROPS[k].seasons.includes(s) && (!CROPS[k].needFarmer || hasFarmerSkill) && (!CROPS[k].needHerbalist || hasHerbalist) && (!CROPS[k].seedItem || State.seeds(CROPS[k].seedItem) > 0));
-        return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed ? 'disabled' : ''}>${iconImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k])}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
+        return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed && !(State.seeds(k) > 0 && !CROPS[k].seedItem) ? 'disabled' : ''}>${iconImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k], k)}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
       }
       const crop = CROPS[p.crop], ready = p.progress >= crop.days;
       return `<div class="plot ${ready ? 'ready' : ''}"><div class="plot-crop">${iconImg(crop.item, 32)}</div>
@@ -579,12 +579,12 @@ const UI = {
     const legendRows = (keys) => keys.map(k => {
       const c = CROPS[k];
       const note = [c.needFarmer ? '需青苗' : '', c.needHerbalist ? '需白芷' : '', c.seedItem ? '種子只從異種妖物身上掉' : '', c.slow ? '農活加成減半' : '', c.fixed ? '收成不吃加成' : ''].filter(Boolean).join('・');
-      return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} ${c.name}</td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td><td>${note}</td></tr>`;
+      return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} ${c.name}</td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}${!c.seedItem && State.seeds(k) > 0 ? `<small class="farm-wild">・${FARM.seedName[k]} ${State.seeds(k)}</small>` : ''}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td><td>${note}</td></tr>`;
     }).join('');
     const legend = legendRows(shown.filter(k => !CROPS[k].herb)), herbLegend = legendRows(shown.filter(k => CROPS[k].herb));
     const fresh = Object.keys(G.fresh || {}).filter(k => State.freshN(k) > 0 && INGREDIENTS[k]);
     const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${iconImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有新鮮的自家食材。收成後 5 天內都算新鮮。</small>';
-    return `<div class="staff-top"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button></div>
+    return `<div class="staff-top"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button><button class="btn sm primary" data-act="farmQuick" data-tip="照菜單、季節和庫存，把空田種滿">快速種植</button></div>
       ${UI.helpLine('farm', `🌱 收成 ${FARM.freshDays} 天內的食材算「新鮮」，做菜有加成`, '🌱 自家栽種',
         `<p>用新鮮食材做的菜賣得更好，料理踢館也加分（菜單上標 🌱 的菜）。</p><p>靈芝、月桂、火鳳椒、雪蓮這類稀有食材，有青苗就能自己種。</p>`)}
       <div class="fresh-row"><b>新鮮食材</b>${freshHTML}</div>
@@ -942,6 +942,14 @@ const UI = {
     if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
     if (id === 'qing' && c.bonds >= 1 && !Story.f('qingChoice')) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果
     if (c.bonds === 3) {
+      // v136：有專屬支線的夥伴（會告白的、家人型的都一樣），支線還沒走完時心意事件先不發生（話到嘴邊又嚥回去，只演一次；不會先變成知己）。
+      //   支線走完以後，夜裡閒聊再演心意事件（MateQuest.confess），那時才成為戀人、知己或家人，學到對方教的招式
+      if (typeof MateQuest !== 'undefined' && MateQuest.holdNow && MateQuest.holdNow(id)) {
+        if (G.mqHold && G.mqHold[id]) return after();
+        G.mqHold = G.mqHold || {}; G.mqHold[id] = true;
+        return UI.dialog(MateQuest.holdLines(id), () => { UI.renderTop(); after(); });
+      }
+      if (G.mqHold) delete G.mqHold[id];
       const hv = Story.heartEvent(id);
       c.bonds++;
       if (!hv) return after();

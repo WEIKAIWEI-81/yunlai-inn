@@ -287,8 +287,8 @@ if (typeof LODGER_LINES !== 'undefined') {
   };
   for (const k in more) if (LODGER_LINES[k]) LODGER_LINES[k].push(...more[k]);
 }
-if (typeof ACT64 !== 'undefined') Object.assign(ACT64, {
-  escort: ['sword', 'tea'], elder: ['tea', 'soak'], artist: ['tea', 'soak'], soldier: ['sword', 'tea'], doctor: ['read', 'tea'], yao: ['tea', 'meditate'],
+if (typeof ACT64 !== 'undefined') Object.assign(ACT64, {   // v135：動作名稱見 v64room.js 的 ACTS64
+  escort: ['blade', 'wine', 'mend'], elder: ['tea', 'soak', 'nap'], artist: ['juggle', 'mirror', 'soak', 'tea'], soldier: ['blade', 'wine', 'mend'], doctor: ['herbs', 'read', 'tea'], yao: ['snack', 'meditate', 'tea'],
 });
 
 // ---------- 3. 店裡的對話泡泡：每一類多幾句 ----------

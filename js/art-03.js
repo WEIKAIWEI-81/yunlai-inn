@@ -1249,7 +1249,7 @@
         if (h.r !== r || !r || r.battle !== h.b && !h.then) { HQ.splice(i--, 1); continue; }
         h.at -= dt;
         if (h.at <= 0) { HQ.splice(i--, 1); due.push(h); }
-        else h.pins.forEach(a => { a.dieT = 0.6; });                            // 打中之前，被打倒的小兵還站著
+        else h.pins.forEach(a => { a.dieT = EX_DIE_FADE; });                            // 打中之前，被打倒的小兵還站著
       }
       due.forEach(h => { try { h.fn(); } catch (err) { } if (h.then) h.then(); });
     }

@@ -753,7 +753,7 @@ const Hint39 = {
         <ul class="q-steps">${steps}</ul>${fin ? `<div class="q-end"><button class="btn sm" data-act="mqStory" data-id="${id}">📖 讀${U.esc(State.name(id))}的身世</button></div>` : ''}</div>`;
     }).join('');
     const nDone = ids.filter((id) => MateQuest.done(id)).length;
-    return `<h3>夥伴的專屬支線 <small>${nDone}/${ids.length}・夜裡找夥伴閒聊；走完之前，心意事件只能成為知己</small></h3>${cards}`;
+    return `<h3>夥伴的專屬支線 <small>${nDone}/${ids.length}・夜裡找夥伴閒聊；走完之前，對方的心裡話不會說出口</small></h3>${cards}`;
   },
 
   // ---------- 劇情頁：共同支線（取代 v26 Ens.storyHTML） ----------

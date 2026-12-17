@@ -24,33 +24,33 @@ const WEAPON_MASTERY = { lubu: 1.3 };                            // 兵器專精
 // kind：劍 刀 弓 拳 錘 符 鈴 扇 棍 鏢 珠；wu/ling/def/agi：加到戰鬥能力上
 const WEAPONS = {
   // 凡品：鐵匠鋪
-  ironsword:  { name: '鐵劍',       kind: '劍', tier: 1, wu: 6, price: 120 },
-  pudao:      { name: '樸刀',       kind: '刀', tier: 1, wu: 8, agi: -1, price: 130 },
-  huntbow:    { name: '獵弓',       kind: '弓', tier: 1, wu: 5, agi: 3, price: 140 },
-  peachcharm: { name: '桃木符',     kind: '符', tier: 1, ling: 6, price: 120 },
-  bronzebell: { name: '銅鈴',       kind: '鈴', tier: 1, ling: 5, def: 2, price: 140 },
+  ironsword:  { name: '鐵劍',       kind: '劍', tier: 1, wu: 6, price: 120, lore: '鎮上鐵匠鋪最常見的一把劍，不花俏，砍起來也不會捲刃。' },
+  pudao:      { name: '樸刀',       kind: '刀', tier: 1, wu: 8, agi: -1, price: 130, lore: '刀背厚、刀柄長，走鏢的人最常帶的刀。' },
+  huntbow:    { name: '獵弓',       kind: '弓', tier: 1, wu: 5, agi: 3, price: 140, lore: '山裡獵戶用的竹弓，弓弦拉久了會吱吱作響。' },
+  peachcharm: { name: '桃木符',     kind: '符', tier: 1, ling: 6, price: 120, lore: '後山桃木削成的符牌，掛在門上也能擋擋小鬼。' },
+  bronzebell: { name: '銅鈴',       kind: '鈴', tier: 1, ling: 5, def: 2, price: 140, lore: '道觀換下來的舊銅鈴，聲音有點啞，還是鎮得住邪氣。' },
   // 良品：鐵匠鋪（姜鐵兒在客棧時）、夜探
-  greensword: { name: '青鋼劍',     kind: '劍', tier: 2, wu: 10, agi: 2, price: 650 },
-  gauntlet:   { name: '鑌鐵護手',   kind: '拳', tier: 2, wu: 9, def: 4, price: 680 },
-  dateCharm:  { name: '雷擊棗木符', kind: '符', tier: 2, ling: 11, price: 700 },
-  ironbow:    { name: '鐵胎弓',     kind: '弓', tier: 2, wu: 9, agi: 4, price: 680 },
-  shanhammer: { name: '鎮山錘',     kind: '錘', tier: 2, wu: 13, agi: -2, price: 720 },
+  greensword: { name: '青鋼劍',     kind: '劍', tier: 2, wu: 10, agi: 2, price: 650, lore: '青鋼打的劍，劍身泛著一層淡淡的青光。' },
+  gauntlet:   { name: '鑌鐵護手',   kind: '拳', tier: 2, wu: 9, def: 4, price: 680, lore: '鑌鐵打成的護手，戴上以後拳頭硬得像石頭。' },
+  dateCharm:  { name: '雷擊棗木符', kind: '符', tier: 2, ling: 11, price: 700, lore: '被雷劈過的棗樹做的符，摸起來指尖還會發麻。' },
+  ironbow:    { name: '鐵胎弓',     kind: '弓', tier: 2, wu: 9, agi: 4, price: 680, lore: '弓身裡夾著鐵片，拉得開的人不多。' },
+  shanhammer: { name: '鎮山錘',     kind: '錘', tier: 2, wu: 13, agi: -2, price: 720, lore: '錘頭比人頭還大，砸在地上整條街都聽得到。' },
   // 珍品：夜探（中後段）、一周目的頭目
-  qiushui:    { name: '秋水劍',     kind: '劍', tier: 3, wu: 15, agi: 4 },
-  zidian:     { name: '紫電符',     kind: '符', tier: 3, ling: 16, agi: 2 },
-  xuanhammer: { name: '玄鐵重錘',   kind: '錘', tier: 3, wu: 19, def: 4, agi: -3 },
-  meteordart: { name: '流星鏢',     kind: '鏢', tier: 3, wu: 12, agi: 9 },
-  jadefan:    { name: '白玉骨扇',   kind: '扇', tier: 3, ling: 13, agi: 5 },
+  qiushui:    { name: '秋水劍',     kind: '劍', tier: 3, wu: 15, agi: 4, lore: '劍身亮得像一泓秋水，照得出人影。' },
+  zidian:     { name: '紫電符',     kind: '符', tier: 3, ling: 16, agi: 2, lore: '符紙上的硃砂是紫色的，畫好以後會劈啪作響。' },
+  xuanhammer: { name: '玄鐵重錘',   kind: '錘', tier: 3, wu: 19, def: 4, agi: -3, lore: '玄鐵鑄的錘子，放在桌上，桌腳會往下陷。' },
+  meteordart: { name: '流星鏢',     kind: '鏢', tier: 3, wu: 12, agi: 9, lore: '鏢尾繫著紅綢，射出去像一道流星。' },
+  jadefan:    { name: '白玉骨扇',   kind: '扇', tier: 3, ling: 13, agi: 5, lore: '扇骨是白玉磨的，搧起風來涼颼颼的。' },
   // 稀世：二周目的隱藏祕境、深層
-  hanguang:   { name: '寒光劍',     kind: '劍', tier: 4, wu: 22, agi: 6 },
-  jiuxiao:    { name: '九霄雷符',   kind: '符', tier: 4, ling: 24, agi: 2 },
-  zhenhai:    { name: '鎮海鐵棍',   kind: '棍', tier: 4, wu: 20, def: 8 },
-  fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10 },
+  hanguang:   { name: '寒光劍',     kind: '劍', tier: 4, wu: 22, agi: 6, lore: '一出鞘，四周就冷了下來。' },
+  jiuxiao:    { name: '九霄雷符',   kind: '符', tier: 4, ling: 24, agi: 2, lore: '畫符的人在雷雨夜爬上山頂才畫成，符紙邊緣還有焦痕。' },
+  zhenhai:    { name: '鎮海鐵棍',   kind: '棍', tier: 4, wu: 20, def: 8, lore: '本來是船家壓艙的鐵棍，揮起來帶著海風的聲音。' },
+  fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10, lore: '弓梢綁著一根火紅的長羽，拉弦的時候羽毛會微微發光。' },
   // 傳說：三周目的頭目
-  taie:       { name: '太阿劍',     kind: '劍', tier: 5, wu: 30, agi: 8 },
-  hunyuan:    { name: '混元珠',     kind: '珠', tier: 5, ling: 31, def: 6 },
-  lingxiao:   { name: '凌霄弓',     kind: '弓', tier: 5, wu: 26, agi: 14 },
-  zhenyue:    { name: '鎮嶽錘',     kind: '錘', tier: 5, wu: 33, def: 6, agi: -3 },
+  taie:       { name: '太阿劍',     kind: '劍', tier: 5, wu: 30, agi: 8, lore: '傳說中的古劍，劍身沒有半點鏽，握在手裡像握著一道光。' },
+  hunyuan:    { name: '混元珠',     kind: '珠', tier: 5, ling: 31, def: 6, lore: '一顆渾圓的珠子，裡面像有雲在慢慢轉。' },
+  lingxiao:   { name: '凌霄弓',     kind: '弓', tier: 5, wu: 26, agi: 14, lore: '弓身輕得像沒有重量，箭射出去能一路飛進雲裡。' },
+  zhenyue:    { name: '鎮嶽錘',     kind: '錘', tier: 5, wu: 33, def: 6, agi: -3, lore: '用一整塊山岩煉成的錘，舉得起來的人沒有幾個。' },
 };
 for (const k in WEAPONS) { const w = WEAPONS[k]; w.id = k; for (const a in CB) if (w[a]) w[a] *= CB_SCALE; }   // v25：兵器數值換成 999 刻度
 const WEAPON_SHOP = { 1: ['ironsword', 'pudao', 'huntbow', 'peachcharm', 'bronzebell'], 2: ['greensword', 'gauntlet', 'dateCharm', 'ironbow', 'shanhammer'] };
@@ -157,6 +157,8 @@ const Armory = {
   },
   unequip(id) { const c = G.companions[id]; if (c) delete c.weapon; },
   icon(w) { return `<span class="wpn-ic ${WEAPON_KIND_CLS[w.kind] || 'sw'} wt${w.tier}">${w.kind}</span>`; },
+  // v136：裝備的一句說明，只放在滑鼠提示（data-tip）和圖鑑；兵器、飾品、防具共用
+  tip(w) { return w && (w.lore || w.desc) ? ` data-tip="${U.esc(w.lore || w.desc)}"` : ''; },
   statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).join('・'); },
   pick(tier) { const L = Object.values(WEAPONS).filter(w => w.tier === tier && !w.only); return L.length ? U.pick(L).id : null; },
   // 依妖物等級決定掉哪一階
@@ -298,7 +300,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       const h = tm0.apply(this, arguments);
       const rows = Armory.shopList().map(w => {
         const d = WEAPONS[w];
-        return `<div class="shop-item">${Armory.icon(d)}<div><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
       return h + `<h3 title="每人可裝一件，加戰鬥能力${G.companions.tie ? '' : '。姜鐵兒在的話會多幾件良品'}">鐵匠鋪・兵器</h3><div class="shop-list">${rows}</div>`;
     }, UI);

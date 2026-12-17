@@ -175,21 +175,21 @@ const ARMOR_MOVED = ['copperring', 'softarmor', 'heartmirror', 'tortoise'];
 const ARMORS = {
   // 凡品：防具鋪
   copperring: { name: '銅扣護腕', tier: 1, def: 40, guard: 0.03, price: 220 },
-  leather:    { name: '牛皮短甲', tier: 1, def: 60, guard: 0.04, price: 320 },
+  leather:    { name: '牛皮短甲', lore: '鎮上皮匠用整張牛皮縫的短甲，硬是硬了點，穿久了就合身。', tier: 1, def: 60, guard: 0.04, price: 320 },
   // 良品：防具鋪（三月起）
-  softarmor:  { name: '軟蝟甲',   tier: 2, def: 100, guard: 0.05, price: 1200 },
-  chainmail:  { name: '鎖子甲',   tier: 2, def: 130, agi: -10, guard: 0.06, price: 1600 },
+  softarmor:  { name: '軟蝟甲', lore: '裡面縫滿了細細的倒刺，誰從背後抓過來，誰就倒楣。',   tier: 2, def: 100, guard: 0.05, price: 1200 },
+  chainmail:  { name: '鎖子甲', lore: '一個鐵環扣一個鐵環，要打上萬個才成一件。',   tier: 2, def: 130, agi: -10, guard: 0.06, price: 1600 },
   // 珍品：防具鋪（五月起）、夜探、一周目的頭目
-  heartmirror:{ name: '護心鏡',   tier: 3, def: 170, guard: 0.07, price: 6000 },
-  scalemail:  { name: '魚鱗甲',   tier: 3, def: 200, agi: -20, guard: 0.08 },
-  cloudrobe:  { name: '流雲道袍', tier: 3, def: 120, ling: 60, guard: 0.07 },
+  heartmirror:{ name: '護心鏡', lore: '綁在胸口的一面銅鏡，擦亮了還能拿來照臉。',   tier: 3, def: 170, guard: 0.07, price: 6000 },
+  scalemail:  { name: '魚鱗甲', lore: '甲片一層疊著一層，像魚鱗一樣，彎腰也不會卡住。',   tier: 3, def: 200, agi: -20, guard: 0.08 },
+  cloudrobe:  { name: '流雲道袍', lore: '袖子寬得能兜風，走起路來像踩在雲上。', tier: 3, def: 120, ling: 60, guard: 0.07 },
   // 稀世：二周目的祕境、深層
-  tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 280, guard: 0.10, note: '後手' },
-  coldiron:   { name: '寒鐵重鎧', tier: 4, def: 320, spd: -40, guard: 0.10 },
-  silkguard:  { name: '天蠶衣',   tier: 4, def: 220, agi: 60, guard: 0.09 },
+  tortoise:   { name: '玄龜甲', lore: '老龜脫下的殼磨成的甲片，比鐵還硬，也比鐵還重。',   tier: 4, order: 'last', def: 280, guard: 0.10, note: '後手' },
+  coldiron:   { name: '寒鐵重鎧', lore: '寒鐵打的重鎧，夏天穿著涼快，冬天就難熬了。', tier: 4, def: 320, spd: -40, guard: 0.10 },
+  silkguard:  { name: '天蠶衣', lore: '天蠶絲織的貼身衣，薄得透光，刀卻割不破。',   tier: 4, def: 220, agi: 60, guard: 0.09 },
   // 傳說：三周目的頭目
-  jadeshroud: { name: '金縷玉衣', tier: 5, def: 360, ling: 80, guard: 0.12 },
-  mingwang:   { name: '不動明王甲', tier: 5, def: 440, agi: -40, guard: 0.13 },
+  jadeshroud: { name: '金縷玉衣', lore: '上千片玉用金線串起來，本來是給帝王陪葬用的。', tier: 5, def: 360, ling: 80, guard: 0.12 },
+  mingwang:   { name: '不動明王甲', lore: '甲上刻著明王像，聽說是一座古寺的鎮寺之寶。', tier: 5, def: 440, agi: -40, guard: 0.13 },
 };
 for (const k in ARMORS) ARMORS[k].id = k;
 const ARMOR_DROP = { normal: 0.01, elite: 0.07, boss: 0.45 };
@@ -301,31 +301,7 @@ const Armor = {
   if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'items'); if (it && !/防具/.test(it.desc)) it.desc = it.desc.replace('飾品', '飾品、防具'); }
 })();
 
-// ---------- 裝備視窗：多一個「防具」分頁 ----------
-if (typeof Gear !== 'undefined') {
-  const gm0 = Layers.below('Gear.modal', 'v31armor', Gear);
-  Layers.add('Gear.modal', 'v31armor', function (id, tab) {
-    const t = tab || Gear.tab || 'weapon';
-    if (t !== 'armor') {
-      // 原本的視窗，分頁列加上「防具」
-      const m0 = UI.modal;
-      UI.modal = function (html) { arguments[0] = String(html).replace('data-tab="trinket">◈ 飾品</button>', `data-tab="trinket">◈ 飾品</button><button class="fchip" data-act="gearTab" data-id="${id}" data-tab="armor">🛡 防具</button>`); return m0.apply(UI, arguments); };
-      try { return gm0.call(this, id, t); } finally { UI.modal = m0; }
-    }
-    Gear.tab = 'armor';
-    const c = G.companions[id]; if (!c) return;
-    const kinds = [...new Set(Armor.list())].filter(k => ARMORS[k]).sort((a, b) => ARMORS[b].tier - ARMORS[a].tier);
-    const rows = kinds.map(k => {
-      const d = ARMORS[k], fr = Armor.free(k, id), on = c.arm === k, others = Armor.used(k, id);
-      return `<div class="wpn-row ${on ? 'on' : ''}">${Armor.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Armor.statText(d)}・持有 ${Armor.owned(k)}${others ? `（別人在用 ${others}）` : ''}</small></div>${on ? `<button class="btn sm" data-act="armOff" data-id="${id}">卸下</button>` : `<button class="btn sm" data-act="armSet" data-id="${id}" data-t="${k}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
-    }).join('') || '<p class="hint">還沒有防具</p>';
-    UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>
-      <div class="hint gear-head">${Martial.html(id)}防具加防禦，也能減少隊伍受到的傷害。</div>
-      ${Caps.capHTML(id)}
-      <div class="fchips gear-tabs"><button class="fchip" data-act="gearTab" data-id="${id}" data-tab="weapon">⚔ 兵器</button><button class="fchip" data-act="gearTab" data-id="${id}" data-tab="trinket">◈ 飾品</button><button class="fchip on" data-act="gearTab" data-id="${id}" data-tab="armor">🛡 防具</button></div>
-      <div class="wpn-list">${rows}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
-  }, Gear);
-}
+// 裝備視窗的「防具」分頁：v136 起直接寫在 Gear.modal（battle-01.js）裡
 
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
@@ -350,7 +326,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       const h = tm0.apply(this, arguments);
       const rows = Armor.shopList().map(t => {
         const d = ARMORS[t];
-        return `<div class="shop-item">${Armor.icon(d)}<div><b>防具・${d.name}</b>${Tier.badge(d.tier)}<small>${Armor.statText(d)}${Armor.owned(t) ? `・持有 ${Armor.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button></div>`;
+        return `<div class="shop-item">${Armor.icon(d)}<div${Armory.tip(d)}><b>防具・${d.name}</b>${Tier.badge(d.tier)}<small>${Armor.statText(d)}${Armor.owned(t) ? `・持有 ${Armor.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button></div>`;
       }).join('');
       return h + `<h3 title="每人可穿一件">防具鋪</h3><div class="shop-list">${rows}</div>`;
     }, UI);

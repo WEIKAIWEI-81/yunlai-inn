@@ -45,9 +45,30 @@ const Mask = {
     const key = hide.join('|');
     if (key !== Mask._key) {
       Mask._key = key;
-      Mask._rx = new RegExp(hide.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (n === '莫回' ? '(?!頭)' : '')).join('|'), 'g');
+      const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      Mask._rx = new RegExp(hide.map(n => {
+        const tails = Mask.tails(n);
+        if (n === '莫回') tails.push('頭');
+        return esc(n) + (tails.length ? `(?!${tails.map(esc).join('|')})` : '');
+      }).join('|'), 'g');
     }
     return s.replace(Mask._rx, '？？');   // v25：一律兩個問號
+  },
+  // v136：名字剛好是物品名稱的一部分（秋水劍、莫回頭麵），物品名稱裡的那幾個字不遮
+  //   回傳名字後面接的那一段，例如「秋水」→ ['劍']
+  tails(n) {
+    const out = [];
+    const T = [typeof WEAPONS !== 'undefined' && WEAPONS, typeof ARMORS !== 'undefined' && ARMORS, typeof TRINKETS !== 'undefined' && TRINKETS,
+      typeof CURIOS !== 'undefined' && CURIOS, typeof TOOLS !== 'undefined' && TOOLS, typeof RECIPE !== 'undefined' && RECIPE, typeof INGREDIENTS !== 'undefined' && INGREDIENTS];
+    for (const t of T) {
+      if (!t) continue;
+      for (const k of Object.getOwnPropertyNames(t)) {
+        const nm = t[k] && t[k].name; if (typeof nm !== 'string' || nm === n) continue;
+        const i = nm.indexOf(n);
+        if (i >= 0 && nm.length > i + n.length && !out.includes(nm.slice(i + n.length))) out.push(nm.slice(i + n.length));
+      }
+    }
+    return out;
   },
 };
 

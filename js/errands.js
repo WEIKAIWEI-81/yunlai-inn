@@ -56,11 +56,12 @@ QUESTS.push(
     result: () => ER.f('shanBout') ? '完成' : null },
   // ---------- s11 花開之時（青苗） ----------
   { id: 's11', kind: 'side', name: '花開之時', cast: ['miao'], reward: '青苗的口才、名聲',
-    teaser: '三月，青苗的臉色好像不太好……', desc: '草木精青苗一年要開一次花，開不了花的草木精會慢慢枯萎。她需要田園的靈氣，和一口只在月下湧出的清泉。',
+    teaser: '三月，青苗的臉色好像不太好……', desc: '草木精青苗一年要開一次花，開不了花的草木精會慢慢枯萎。她得先借田園的靈氣。',
     started: () => !!ER.f('miaoQuest'),
     steps: [
       { text: '青苗說起自己的花期', done: () => !!ER.f('miaoQuest') },
-      { text: () => `田園收成 12 次（${Math.min(12, G.stats.harvests || 0)}/12）`, done: () => (G.stats.harvests || 0) >= 12, hint: '在「田園」分頁種菜、收成' },
+      // v136：12 次改 30 次；收成夠了要等隔天早上青苗說靈氣夠了（er_miao_soil）才算完成，那時才提河邊的清泉
+      { text: () => `田園收成 30 次（${Math.min(30, G.stats.harvests || 0)}/30）`, done: () => !!ER.f('miaoSoil') || !!ER.f('miaoWater'), hint: '在「田園」分頁種菜、收成' },
       { text: '帶青苗到桃溪河畔，找到月下清泉', done: () => !!ER.f('miaoWater'), hint: '夜間探索・桃溪河畔，帶青苗同行' },
       { text: '六月初十前，青苗開花', done: () => !!ER.f('miaoBloom'), hint: '收成和清泉都齊了，隔天早上就會開花' },
     ],
@@ -184,11 +185,21 @@ STORY_DAYS.push(
       ['miao', '{P}……我好像，快要開花了。'],
       ['player', '開花？那是好事吧？'],
       ['miao', '開得出來才是好事。草木精一年要開一次花，開不出來的話，葉子會一片一片黃掉……'],
-      ['miao', '光靠我自己撐不過去的……得借咱們田裡的靈氣，菜收得越旺、靈氣就越足；還得喝一口桃溪河邊只在月下湧出來的清泉才行。'],
+      ['miao', '光靠我自己撐不過去的……得借咱們田裡的靈氣。菜收得越旺，靈氣就越足。'],
       ['miao', '我的花期最晚到六月初十。要是過了那一天……就來不及了。'],
-      ['player', '來得及的。田裡的事交給我，泉水我陪妳去找。'],
+      ['player', '來得及的。田裡的事交給我，還缺什麼妳儘管說。'],
     ], now: () => ER.set('miaoQuest', G.day) },
-  { id: 'er_miao_bloom', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !!ER.f('miaoWater') && (G.stats.harvests || 0) >= 12,
+  // v136：收成到 30 次的隔天早上（就算一開始就超過 30 次，也等說起花期的隔天），青苗說靈氣夠了，這時才提河邊的清泉
+  { id: 'er_miao_soil', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !ER.f('miaoSoil') && !ER.f('miaoWater') && (G.stats.harvests || 0) >= 30 && G.day > (Number.isFinite(ER.f('miaoQuest')) ? ER.f('miaoQuest') : 0),
+    lines: () => [
+      ['narr', '青苗蹲在田邊，把手掌貼在土上，閉著眼睛好一會兒。'],
+      ['miao', '……夠了。田裡的靈氣夠了，我感覺得到。'],
+      ['miao', '可是光有靈氣還開不出來。我還得喝一口泉水。'],
+      ['miao', '桃溪河邊有一口泉，只在月亮出來的時候才會冒出來。白天去找，是找不到的。'],
+      ['miao', '{P}，晚上去河邊的時候，帶我一起去好不好？'],
+      ['player', '好，下次夜裡去河邊，就帶妳一起去。'],
+    ], now: () => ER.set('miaoSoil', G.day) },
+  { id: 'er_miao_bloom', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !!ER.f('miaoWater'),
     lines: () => [
       ['narr', '天剛亮，田園裡飄來一陣花香。'],
       ['narr', '青苗站在田中央，頭頂的嫩葉之間，開出了一朵小小的白花。整片田的菜苗都朝她的方向輕輕彎下了腰。'],
@@ -324,7 +335,7 @@ STORY_DAYS.push(
 //  夜間探索的支線事件
 // ============================================================
 Object.assign(EX_EVENTS, {
-  er_miao_spring: { floors: ['river'], weight: 30, flag: 'miaoQuest', noflag: 'miaoWater', with: ['miao'], make: (x) => ({
+  er_miao_spring: { floors: ['river'], weight: 30, flag: 'miaoSoil', noflag: 'miaoWater', with: ['miao'], make: (x) => ({   // v136：青苗說過靈氣夠了、提過清泉以後才找得到
     title: '月下清泉', text: '河灣的大石後面，正汩汩地冒出泉水，水面上浮著一層銀色的霧。青苗的眼睛一下子亮了。',
     choices: [
       { text: '讓青苗喝下清泉', fn: () => { x.flag('miaoWater', true); x.exp(15); return '青苗捧起泉水喝了一口，頭頂的葉子刷地挺了起來，還微微發亮。「好甜……我覺得，快要開花了！」'; } },

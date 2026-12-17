@@ -160,6 +160,11 @@ const Travel52 = {
       out.logs.push([`【特殊組合・${c.ids.map(id => State.name(id)).join('＆')}】${got}`, 'good']);
       out.gifts.push(c);
     }
+    // v136：戀人在某些地方多說幾句（LOVER136，story-09.js）；這一趟已經有別的對話，就留到下次
+    if (!out.lines.length && typeof Lover136 !== 'undefined') {
+      const lv = Lover136.at(r, area, k, B);
+      if (lv) { out.lines.push(...lv.lines); out.logs.push(lv.log); }
+    }
     return out;
   },
   // 進了那一層：寫探索紀錄、給組合的獎勵

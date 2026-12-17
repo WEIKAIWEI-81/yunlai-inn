@@ -378,27 +378,23 @@ const V52Ev = {
 })();
 
 ;
-// ===== [v64hint.js] 夜晚住客旁的一句觀察提示 =====
+// ===== [v64hint.js] 夜晚住客旁的一句話：就是住客這時候在房裡做的事，跟客房小窗畫的同一個動作（`Act64.of`） =====
 // ============================================================
-//  v64 夜晚住客名單：每位住客旁邊一句觀察，暗示今晚聊下去大概會有什麼
-//  ・結果在 State.lodgerKind 先擲好（交談時照這個結果走），這裡只挑一句對應的話
+//  v64 夜晚住客名單：每位住客旁邊一句話，暗示今晚聊下去大概會有什麼
+//  ・結果在 State.lodgerKind 先擲好（交談時照這個結果走）
+//  ・v135：這句話改成住客現在在房裡做的事（Act64.of，見 v64room.js 的 ACTS64），長按客房看到的就是這個動作；
+//    原本那幾句看不出來的樣子（袖口的油漬、對夥計笑）拿掉了，時間往後走、住客睡著了，這句話也跟著換
 //  ・只講看到的樣子，不講會得到什麼
 // ============================================================
-const HINT64 = {
-  recipe: ['吃飯時嚼得特別慢', '往灶房那邊看了好幾眼', '袖口沾著一點油漬', '手指上有燙傷的舊疤'],
-  rumor: ['說話時常壓低聲音', '鞋上沾著外地的泥', '時不時望向窗外', '桌上攤著一張舊地圖'],
-  event: ['眉頭一直沒鬆開', '在房裡走來走去', '好幾次想開口又停住', '一直盯著門口'],
-  gift: ['包袱塞得鼓鼓的', '行李比別人多一件', '摸了摸懷裡的東西', '對夥計笑得很客氣'],
-  chat: ['打了好幾個呵欠', '一個人安靜坐著', '看起來有點累', '揉著發酸的腿'],
-};
 const Hint64 = {
   text(l) {
-    if (!l || l.talked || typeof State === 'undefined' || !State.lodgerKind) return '';
-    let k = null;
-    try { k = State.lodgerKind(l); } catch (e) { return ''; }
-    const pool = HINT64[k];
-    if (!pool) return '';
-    return pool[((l.id || 0) * 31 + ((G && G.day) || 0) * 7) % pool.length];
+    if (!l || l.talked || typeof Act64 === 'undefined' || typeof Room64 === 'undefined' || !G) return '';
+    try {
+      const E = Room64.env();
+      if (E.ph !== 'night') { E.ph = 'night'; E.min = typeof State !== 'undefined' && State.nightNow ? State.nightNow() : 21 * 60; }
+      const A = Act64.of(l, E);
+      return A && A.a ? A.a.t : '';
+    } catch (e) { return ''; }
   },
   html(l) {
     const t = Hint64.text(l);
@@ -407,10 +403,14 @@ const Hint64 = {
 };
 
 ;
-// ===== [v64room.js] 長按客房看房裡情形的小窗 =====
+// ===== [v64room.js] 長按客房看房裡情形的小窗；住客在房裡做什麼（`ACTS64`／`Act64`，夜晚名單那句話也用這個） =====
 // ============================================================
 //  v64 客房內景：按住下方客房欄的一間房，遊戲畫面右下角跳出房裡的樣子
 //  ・住客在房裡做的事跟時間有關：晚上越晚睡著的人越多；白天喝茶、看書、做自己的事
+//  ・v135：動作表 ACTS64（每個動作一句話＋畫在房裡哪裡），Act64.of 算出住客這時候在做什麼，
+//    小窗的畫面、小窗下面那行字、夜晚名單上那句話（Hint64）都用同一個結果
+//    晚上照今晚聊下去會怎樣挑動作（KIND64）；聊過以後、白天、只是閒聊的人做平常會做的事（ACT64 照客人類型）
+//    每個時辰換一個動作，同一個人不連著做同一件事，同一個時辰不同住客盡量不撞；睡相也分好幾種（SLEEP64）
 //  ・家具跟著客棧等級換：一級是破木桌椅和普通木床，越往上越講究
 //  ・手機：按住才顯示、放開就收（按著可以滑到別間）；滑鼠：停在房間上就顯示
 //  ・順便：遊戲裡的字不能被選取（手機上點著不放也不會跳出選取框）
@@ -472,12 +472,191 @@ const TIER64 = [null,
     rug: '#4a3a7a', rugB: '#e0c060', screen: 'crane', cup: '#f4f4ff', cupR: '#a898d8', pot: '#f4f4ff', potR: '#a898d8', shoe: '#5a3a90', deco: ['cloudart', 'incense', 'footstool', 'motes'] },
 ];
 
-// —— 住客在房裡做什麼 ——
-const ACT64 = {
-  scholar: ['read', 'write', 'tea'], wanderer: ['sword', 'tea'], taoist: ['meditate', 'tea'], merchant: ['count', 'tea'],
-  lady: ['embroider', 'tea'], official: ['docs', 'tea'], traveler: ['soak', 'tea'], critic: ['taste', 'write'], immortal: ['meditate', 'tea'],
+// —— 住客在房裡做什麼（v135） ——
+//  t：夜晚名單上那句話，也是小窗下面那行字（前面接住客的名字）
+//  at：畫在房裡哪裡　B 桌子後面　L／R 左右凳子　C 地上打坐　W 在房裡走　V 站在窗邊（背對著看）
+//      E 坐在床沿　S 站在床和桌子中間　T 兩個人對坐聊天　Z 躺在床上
+//  d：跟別的動作共用同一種畫法時，寫那個動作的名字
+const ACTS64 = {
+  // 平常會做的事
+  tea: { t: '在慢慢地喝茶', at: 'B' },
+  read: { t: '在看書', at: 'B' },
+  write: { t: '在寫字', at: 'B' },
+  recite: { t: '搖頭晃腦地背書', at: 'B' },
+  count: { t: '在打算盤', at: 'B' },
+  ledger: { t: '在對帳本', at: 'B' },
+  embroider: { t: '在繡花', at: 'B' },
+  mirror: { t: '對著小鏡子梳頭', at: 'B' },
+  docs: { t: '在看公文', at: 'B' },
+  snack: { t: '在嚐點心', at: 'B', d: 'taste' },
+  wine: { t: '在喝酒', at: 'B' },
+  fu: { t: '在畫符', at: 'B' },
+  herbs: { t: '在分藥材', at: 'B' },
+  mend: { t: '在縫補磨破的衣服', at: 'B' },
+  sword: { t: '在擦劍', at: 'R' },
+  blade: { t: '在擦刀', at: 'R', d: 'sword' },
+  soak: { t: '在泡腳', at: 'R' },
+  meditate: { t: '在打坐', at: 'C' },
+  juggle: { t: '在房裡練拋球', at: 'S' },
+  // 累了、閒著
+  yawn: { t: '一直打呵欠', at: 'L' },
+  rub: { t: '坐在床邊揉腿', at: 'E' },
+  stretch: { t: '站起來伸懶腰', at: 'S' },
+  nap: { t: '趴在桌上打瞌睡', at: 'B' },
+  talk: { t: '和同伴在聊天', at: 'T' },
+  leave: { t: '在收拾行李', at: 'B', d: 'pack' },
+  // 今晚聊了會教菜
+  savor: { t: '慢慢嚐著點心，嚼得很慢', at: 'B', d: 'taste' },
+  menu: { t: '在紙上記著幾道菜', at: 'B', d: 'write' },
+  sniff: { t: '湊近一小包香料聞了又聞', at: 'B' },
+  chop: { t: '用手在桌上比劃，像在切菜', at: 'B' },
+  cleaver: { t: '在擦一把自己帶來的菜刀', at: 'R' },
+  // 會說起外面的事
+  map: { t: '在桌上攤開一張舊地圖', at: 'B' },
+  window: { t: '站在窗邊，一直望著外面', at: 'V' },
+  mud: { t: '坐在床邊，拍掉鞋上的泥', at: 'E' },
+  jot: { t: '翻著一本寫得密密麻麻的小冊子', at: 'B' },
+  // 心裡有事
+  pace: { t: '在房裡走來走去', at: 'W' },
+  door: { t: '坐著不動，一直盯著門口', at: 'L' },
+  letter: { t: '把一封信看了又看', at: 'B' },
+  sigh: { t: '坐在床邊，一直嘆氣', at: 'E' },
+  brush: { t: '拿起筆又放下，一個字也沒寫', at: 'B' },
+  // 帶了東西想送人
+  pack: { t: '在整理塞得鼓鼓的包袱', at: 'B' },
+  wrap: { t: '把一樣小東西用布包了又包', at: 'B' },
+  goods: { t: '把幾樣家鄉土產排在桌上', at: 'B' },
+  feel: { t: '一直摸著懷裡的東西', at: 'R' },
+  // 睡相
+  zsleep: { t: '睡著了', at: 'Z' },
+  zsnore: { t: '睡得很熟，打呼打得很大聲', at: 'Z' },
+  zkick: { t: '睡得很熟，被子都踢開了', at: 'Z' },
+  zchew: { t: '睡著了，嘴巴還一動一動的', at: 'Z' },
+  zdream: { t: '說著夢話，好像在點菜', at: 'Z' },
+  zmap: { t: '睡著了，地圖還攤在被子上', at: 'Z' },
+  zboots: { t: '睡著了，床前那雙鞋沾滿了泥', at: 'Z' },
+  ztoss: { t: '躺在床上翻來覆去', at: 'Z' },
+  zsit: { t: '坐在床上，抱著膝蓋發呆', at: 'Z' },
+  zhug: { t: '抱著包袱睡著了', at: 'Z' },
+  zparcel: { t: '睡著了，身邊擺著一個包好的小布包', at: 'Z' },
 };
-const VERB64 = { tea: '在喝茶', read: '在看書', write: '在寫字', sword: '在擦劍', meditate: '在打坐', count: '在打算盤', embroider: '在繡花', docs: '在看公文', soak: '在泡腳', taste: '在嚐點心', pack: '在收拾行李' };
+// 晚上照今晚聊下去會怎樣挑（State.lodgerKind）；chat 再加上這類客人平常會做的事
+const KIND64 = {
+  recipe: ['savor', 'menu', 'sniff', 'chop', 'cleaver'],
+  rumor: ['map', 'window', 'mud', 'jot'],
+  event: ['pace', 'door', 'letter', 'sigh', 'brush'],
+  gift: ['pack', 'wrap', 'goods', 'feel'],
+  chat: ['yawn', 'rub', 'stretch', 'nap'],
+};
+// 睡相：同一類的住客同時睡著時輪流用不同的（zkick 只在一個人住的時候用）
+const SLEEP64 = { recipe: ['zchew', 'zdream'], rumor: ['zmap', 'zboots'], event: ['ztoss', 'zsit'], gift: ['zhug', 'zparcel'], chat: ['zsnore', 'zkick', 'zsleep'] };
+// 平常會做的事（照客人類型；v104 的新類型在 v104guest.js 補上）
+const ACT64 = {
+  scholar: ['read', 'write', 'recite', 'tea'], wanderer: ['sword', 'wine', 'tea'], taoist: ['meditate', 'fu', 'tea'], merchant: ['count', 'ledger', 'tea'],
+  lady: ['embroider', 'mirror', 'tea'], official: ['docs', 'read', 'tea'], traveler: ['soak', 'mend', 'tea'], critic: ['snack', 'write', 'tea'], immortal: ['meditate', 'wine', 'tea'],
+};
+
+// —— 算出住客這時候在做什麼：小窗和夜晚名單都問這裡 ——
+const Act64 = {
+  day: -1, slots: new Map(), orders: new Map(),
+  h(l) { return Room64.hash((l.id || 1) * 131 + ((G && G.day) || 0) * 17); },
+  n(l) { return Math.max(1, Math.min(3, l.size || (l.looks && l.looks.length) || 1)); },
+  // 今晚聊下去會怎樣（只有晚上才看；聊過就沒有了）
+  kind(l, ph) {
+    if (ph !== 'night' || !l || l.talked || typeof State === 'undefined' || !State.lodgerKind) return null;
+    try { return State.lodgerKind(l) || null; } catch (e) { return null; }
+  },
+  pool(l, kind, n) {
+    if (kind && kind !== 'chat' && KIND64[kind]) return KIND64[kind].slice();
+    const out = (ACT64[l.type] || ['tea']).slice();
+    if (kind === 'chat') out.push(...KIND64.chat); else out.push('stretch');
+    if (n >= 2) out.push('talk');
+    return [...new Set(out)].filter(k => ACTS64[k]);
+  },
+  // 這位住客今天做事的順序：用有種子的亂數洗一次（Fisher–Yates），同一天每次都一樣
+  order(l, kind) {
+    const n = Act64.n(l), key = (l.id || 0) + ':' + (kind || '') + ':' + n;
+    if (Act64.orders.has(key)) return Act64.orders.get(key);
+    const a = Act64.pool(l, kind, n);
+    let x = (Act64.h(l) ^ 0x9e3779b9) >>> 0 || 1;
+    const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    Act64.orders.set(key, a);
+    return a;
+  },
+  // 一個時辰一格：晚上從 21:00 起一小時一格；白天四十五分鐘一格
+  slot(E) {
+    if (E.ph === 'night' || E.ph === 'evening') return { grp: E.ph, s: Math.max(0, Math.floor((E.min - 21 * 60) / 60)), s0: 0 };
+    if (E.ph === 'business') return { grp: 'biz', s: Math.floor(E.min / 45), s0: Math.floor(6 * 60 / 45) };
+    return { grp: E.ph || 'x', s: 0, s0: 0 };
+  },
+  // 這一格所有住客各做什麼：先避開自己上一格做的事，再避開別人這一格已經在做的事
+  // 有人聊過、新住客進來時這一格要重排：已經在做、也還說得通的事照舊，上一格用已經顯示過的結果
+  at(grp, s, s0, E) {
+    const ls = (G.lodgers || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
+    const kinds = ls.map(l => Act64.kind(l, E.ph));
+    const sig = ls.map((l, i) => (l.id || 0) + ':' + (kinds[i] || '') + ':' + Act64.n(l)).join(',');
+    const key = grp + ':' + s, hit = Act64.slots.get(key);
+    if (hit && hit.sig === sig) return hit.map;
+    const shown = s > s0 ? Act64.slots.get(grp + ':' + (s - 1)) : null;
+    const prev = s > s0 ? (shown ? shown.map : Act64.at(grp, s - 1, s0, E)) : null;
+    const used = new Set(), map = {};
+    if (hit) ls.forEach((l, i) => {
+      const old = hit.map[l.id];
+      if (old && !used.has(old) && Act64.order(l, kinds[i]).includes(old)) { used.add(old); map[l.id] = old; }
+    });
+    ls.forEach((l, i) => {
+      if (map[l.id]) return;
+      const ord = Act64.order(l, kinds[i]), len = ord.length;
+      if (!len) return;
+      let gc = 0; for (let c = 0; c < grp.length; c++) gc = gc * 31 + grp.charCodeAt(c);
+      const st = Room64.hash((Act64.h(l) ^ Math.imul(s + 1, 0x9e3779b1) ^ gc) >>> 0) % len, pv = prev ? prev[l.id] : null;   // 每一格從不同的地方開始挑，不會繞圈
+      let pick = null;
+      for (const strict of [2, 1, 0]) {
+        for (let j = 0; j < len && !pick; j++) {
+          const c = ord[(st + j) % len];
+          if (strict >= 1 && len > 1 && c === pv) continue;
+          if (strict >= 2 && used.has(c)) continue;
+          pick = c;
+        }
+        if (pick) break;
+      }
+      used.add(pick); map[l.id] = pick;
+    });
+    Act64.slots.set(key, { sig, map });
+    return map;
+  },
+  // 幾點上床：心裡有事的人睡得晚，累了的人早點睡
+  bedAt(l, kind, h) {
+    return 22 * 60 + (h % 7) * 18 + (l.type === 'traveler' ? -30 : l.type === 'scholar' || l.type === 'critic' ? 25 : 0) + (kind === 'event' ? 45 : kind === 'chat' ? -20 : 0);
+  },
+  // 回傳 { key, a: ACTS64 的那一項, asleep, kind }
+  of(l, E) {
+    if (!G || !l) return null;
+    if (Act64.day !== G.day) { Act64.day = G.day; Act64.slots.clear(); Act64.orders.clear(); }
+    const kind = Act64.kind(l, E.ph), h = Act64.h(l);
+    let asleep = false;
+    if (E.ph === 'night') asleep = E.min >= Act64.bedAt(l, kind, h);
+    else if (E.ph === 'prep') asleep = h % 4 === 0 && !l.checkout;                                // 還在賴床
+    else if (E.ph === 'business') asleep = h % 3 === 0 && E.min >= 13 * 60 && E.min < 14 * 60 + 30;   // 午睡
+    let key;
+    if (asleep) {
+      let arr = E.ph === 'night' && SLEEP64[kind] ? SLEEP64[kind] : ['zsleep'];
+      if (Act64.n(l) > 1) arr = arr.filter(k => k !== 'zkick');
+      // 同一類、已經睡著、比較早入住的住客有幾位：照順序輪，兩個人才不會是同一種睡相
+      let rank = 0;
+      if (E.ph === 'night') for (const o of G.lodgers) {
+        if (o === l || (o.id || 0) >= (l.id || 0)) continue;
+        const ok = Act64.kind(o, E.ph);
+        if (ok === kind && E.min >= Act64.bedAt(o, ok, Act64.h(o))) rank++;
+      }
+      key = arr[(Room64.hash((G.day || 0) * 7 + 3) + rank) % arr.length];
+    } else if (E.ph === 'prep' && l.checkout) key = 'leave';
+    else { const { grp, s, s0 } = Act64.slot(E); key = Act64.at(grp, s, s0, E)[l.id] || 'tea'; }
+    if (!ACTS64[key]) key = 'tea';
+    return { key, a: ACTS64[key], asleep, kind };
+  },
+};
 
 const Room64 = {
   W: 104, H: 66,
@@ -565,7 +744,7 @@ const Room64 = {
       P.state = 'lodger';
       const asleep = E.ph === 'night' && E.min >= 23 * 60 + 30;
       if (look) P.people.push(asleep ? { look, pose: 'bed' } : { look, pose: 'B', act: 'tea' });
-      P.cap = `✦ ${nm}${asleep ? '睡著了' : VERB64.tea}`;
+      P.cap = `✦ ${nm}${asleep ? '睡著了' : ACTS64.tea.t}`;
       return P;
     }
     const l = r.occ != null && G.lodgers ? G.lodgers.find(x => x.id === r.occ) : null;
@@ -583,37 +762,33 @@ const Room64 = {
     if (E.ph === 'business' && typeof Sim !== 'undefined' && Array.isArray(Sim.parties) && Sim.parties.some(p => p && p.lodger && (p.lodger === l || p.lodger.id === l.id))) {
       P.bundle = true; P.cap = `${nm}下樓去了`; return P;
     }
-    const h = Room64.hash((l.id || 1) * 131 + (G.day || 0) * 17);
-    const bed = 22 * 60 + (h % 7) * 18 + (l.type === 'traveler' ? -30 : l.type === 'scholar' || l.type === 'critic' ? 25 : 0);
-    let asleep = false;
-    if (E.ph === 'night') asleep = E.min >= bed;
-    else if (E.ph === 'prep') asleep = h % 4 === 0 && !l.checkout;   // 還在賴床
-    else if (E.ph === 'business') asleep = h % 9 === 0;              // 午睡
-    if (asleep) {
-      for (let i = 0; i < n; i++) P.people.push({ look: lk(i), pose: i < 2 ? 'bed' : 'mat' });
-      P.cap = n > 1 ? `${nm}他們都睡了` : `${nm}睡著了`;
+    // v135：在做什麼由 Act64 決定（夜晚名單那句話也是這個），這裡只排位置
+    const A = Act64.of(l, E), h = Act64.h(l);
+    if (!A) return P;
+    if (A.asleep) {
+      for (let i = 0; i < n; i++) P.people.push({ look: lk(i), pose: i < 2 ? 'bed' : 'mat', z: i === 0 ? A.key : '' });
+      P.cap = `${nm}${A.a.t}${n > 1 ? '，同伴也睡了' : ''}`;
       return P;
     }
-    const pool = ACT64[l.type] || ['tea'];
-    let act = pool[(h >>> 3) % pool.length];
-    if (l.checkout && E.ph === 'prep') act = 'pack';
-    const chat = n >= 2 && act !== 'pack' && (h >>> 6) % 2 === 0;
-    if (chat) {
+    if (A.a.at === 'T') {
       P.people.push({ look: lk(0), pose: 'B', act: 'tea', talk: 0 }, { look: lk(1), pose: 'R', act: 'tea', talk: 1 });
       if (n > 2) P.people.push({ look: lk(2), pose: 'bed' });
-      P.cap = `${nm}和同伴在聊天`;
+      P.cap = `${nm}${A.a.t}`;
       return P;
     }
-    const seat = act === 'meditate' ? 'C' : act === 'sword' || act === 'soak' ? 'R' : 'B';
-    P.people.push({ look: lk(0), pose: seat, act, aura: l.type === 'immortal' ? '#ffe8a0' : '#a8d8ff' });
-    let slept = false, inBed = 0, seatFree = seat === 'R' ? 'B' : 'L';
+    const at = A.a.at;
+    P.people.push({ look: lk(0), pose: at, act: A.key, d: A.a.d || A.key, aura: l.type === 'immortal' ? '#ffe8a0' : '#a8d8ff' });
+    // 同伴：坐下來喝茶、先上床睡，或打地鋪（站著、走來走去、打坐的人旁邊不鋪地鋪）
+    const seats = ['B', 'L', 'R'].filter(s => s !== at && !(at === 'S' && s === 'L'));
+    const noMat = at === 'W' || at === 'C';
+    let slept = false, inBed = 0;
     for (let i = 1; i < n; i++) {
-      if (i === 1 && (h >>> 9) % 2 === 0 && seat !== 'C') { P.people.push({ look: lk(i), pose: seatFree, act: 'tea' }); seatFree = ''; }
+      if (i === 1 && (h >>> 9) % 2 === 0 && seats.length) P.people.push({ look: lk(i), pose: seats.shift(), act: 'tea' });
       else if (inBed < 2) { P.people.push({ look: lk(i), pose: 'bed' }); inBed++; slept = true; }
-      else if (seat !== 'C') P.people.push({ look: lk(i), pose: 'mat' });
-      else if (seatFree) { P.people.push({ look: lk(i), pose: seatFree, act: 'tea' }); seatFree = ''; }
+      else if (!noMat) P.people.push({ look: lk(i), pose: 'mat' });
+      else if (seats.length) P.people.push({ look: lk(i), pose: seats.shift(), act: 'tea' });
     }
-    P.cap = `${nm}${VERB64[act] || VERB64.tea}${slept ? '，同伴先睡了' : ''}`;
+    P.cap = `${nm}${A.a.t}${slept ? '，同伴先睡了' : ''}`;
     return P;
   },
 
@@ -633,7 +808,9 @@ const Room64 = {
     const D = Draw64, W = Room64.W, H = Room64.H;
     const sleepers = PL.people.filter(p => p.pose === 'bed');
     const mat = PL.people.find(p => p.pose === 'mat');
-    const B = PL.people.find(p => p.pose === 'B'), L = PL.people.find(p => p.pose === 'L'), Rr = PL.people.find(p => p.pose === 'R'), C = PL.people.find(p => p.pose === 'C');
+    const who = (k) => PL.people.find(p => p.pose === k);
+    const B = who('B'), L = who('L'), Rr = who('R'), C = who('C');
+    const Wk = who('W'), V = who('V'), Ed = who('E'), S = who('S');   // v135：走來走去、站在窗邊、坐在床沿、站著
     const awake = PL.people.some(p => p.pose !== 'bed' && p.pose !== 'mat');
     const lit = E.night && awake;
     PL.night = E.night;
@@ -648,6 +825,8 @@ const Room64 = {
     D.store(g, T);
     // 床
     D.bed(g, T, PL.state, sleepers, t);
+    if (Ed) D.edge(g, T, Ed, t);
+    if (V) D.atWindow(g, V, t);
     // 桌子：坐在桌子後面的人先畫，再畫桌子蓋住下半身
     if (B) D.sitBehind(g, B, t);
     D.table(g, T);
@@ -657,8 +836,10 @@ const Room64 = {
     D.stool(g, T, 81, 46);
     if (L) D.sitStool(g, T, L, 44, 46, t);
     if (Rr) D.sitStool(g, T, Rr, 81, 46, t);
+    if (S) D.stand(g, T, S, t);
     if (C) D.meditate(g, C, t);
     if (mat) D.mat(g, T, mat, t);
+    if (Wk) D.walker(g, Wk, t);
     // 前景擺設
     D.frontDeco(g, T, t);
     // 光線：晚上暗下來，有人醒著就點燈
@@ -672,8 +853,15 @@ const Room64 = {
     }
     D.lamp(g, T, t, lit, 'flame');
     // 最上層：打呼、說話泡泡、熱氣、亮點
-    sleepers.forEach((p, i) => D.zz(g, sleepers.length === 1 ? 16 : i ? 22 : 11, 18, t + i * 0.7));
+    sleepers.forEach((p, i) => {
+      if (p.z === 'ztoss' || p.z === 'zsit') return;   // 翻來覆去、坐著發呆：還醒著，不打呼
+      const zx = sleepers.length === 1 ? 16 : i ? 22 : 11;
+      if (p.z === 'zdream' && (t % 4) < 2.6) { D.dream(g, zx, t); return; }
+      D.zz(g, zx, 18, t + i * 0.7);
+      if (p.z === 'zsnore') { D.zz(g, zx + 3, 15, t + 1.1); D.zz(g, zx - 2, 13, t + 0.45); }
+    });
     if (mat) D.zz(g, 67, 47, t + 1.3);
+    if (B && B.d === 'nap') D.zz(g, 62, 24, t);
     PL.people.forEach(p => { if (p.talk != null && Math.floor(t / 1.8) % 2 === p.talk) D.bubble(g, p.pose === 'B' ? 66 : 77, p.pose === 'B' ? 20 : 30, t); });
     if (T.deco.includes('motes')) D.motes(g, t);
   },
@@ -691,6 +879,27 @@ const Draw64 = (() => {
     const ROOM_HATS101 = ['hat', 'scholarcap', 'cap', 'wusha', 'hood', 'veil'];   // v101：新的帽子在房裡也摘下來
     if (!sprCache.has(key)) sprCache.set(key, getCharSprite(Object.assign({}, look, { style: (look.style || ['short']).filter(s => !ROOM_HATS101.includes(s)) })).idle);
     return sprCache.get(key);
+  };
+  const setOf = (look) => (look ? getCharSprite(look) : null);   // 待機和走路的畫格
+  // v135：背影（站在窗邊往外看）：頭上的臉、眼睛換成頭髮的顏色；光頭就換成膚色
+  const backCache = new Map();
+  const backOf = (look) => {
+    if (!look) return null;
+    const key = JSON.stringify(look);
+    if (backCache.has(key)) return backCache.get(key);
+    let c = null;
+    try {
+      const bald = (look.style || []).includes('bald');
+      const rows = buildCharGrid(look, false).map(r => r.split(''));
+      for (let y = 0; y < 10; y++) for (let x = 0; x < 12; x++) {
+        const ch = rows[y][x];
+        if ('sSmeEyw'.includes(ch)) rows[y][x] = bald ? 's' : 'h';
+        else if (ch === 'd' && !bald) rows[y][x] = 'q';
+      }
+      c = PX.fromRows(rows.map(r => r.join('')), charPalette(look));
+    } catch (e) { c = sprOf(look); }
+    backCache.set(key, c);
+    return c;
   };
   const skinOf = (look) => look.skin || '#f6d3b3';
   const bobOf = (t, ph) => (Math.floor(t * 0.7 + ph * 3) % 5 === 0 ? 1 : 0);
@@ -885,18 +1094,58 @@ const Draw64 = (() => {
       } else if (n) {
         if (n === 1) pil(9, 15); else { pil(5, 11); pil(18, 11); }
         const cxs = n === 1 ? [16] : [11, 22];
+        // v135：睡相（p.z）：ztoss 翻來覆去（眼睛睜著、頭和被子一直動）、zsit 坐起來抱著膝蓋、zchew／zdream 嘴巴一動一動、
+        //   zmap 地圖攤在被子上、zhug 抱著包袱、zparcel 身邊一個小布包、zkick 被子踢開（只有一個人睡）、zboots 床前的鞋沾滿泥
+        const toss = (p) => (p.z === 'ztoss' ? [0, -1, 0, 1, 1, 0, -1, 0][Math.floor(t * 1.4) % 8] : 0);
+        const z0 = sleepers[0] && sleepers[0].z, mx = cxs[0];
+        if (z0 === 'zparcel') {   // 包好的小布包：一個人睡就放在枕頭邊，兩個人就放在被子上（畫在下面）
+          if (n === 1) { const cl = '#4a6aa8'; P(g, cl, mx + 7, 21, 5, 4); P(g, sh(cl, -0.25), mx + 7, 24, 5, 1); P(g, sh(cl, -0.3), mx + 9, 19, 1, 2); P(g, '#e8c060', mx + 8, 22); }
+        }
         sleepers.forEach((p, i) => {
           const s = sprOf(p.look, true); if (!s) return;
-          const x0 = cxs[i] - 6, y0 = 19;
+          const x0 = cxs[i] - 6 + toss(p);
+          if (p.z === 'zsit') {   // 坐起來，偶爾眨一下眼
+            g.drawImage(s, 0, 0, 12, 14, x0, 14, 12, 14);
+            if ((t % 3.3) < 0.15) shut(g, p.look, x0, 14);
+            return;
+          }
+          const mouth = p.z === 'zchew' || p.z === 'zdream', y0 = mouth ? 18 : 19;
           g.drawImage(s, 0, 0, 12, 10, x0, y0, 12, 10);
-          shut(g, p.look, x0, y0);
+          if (p.z !== 'ztoss') shut(g, p.look, x0, y0);
+          if (mouth && Math.floor(t * 3) % 3 !== 0) P(g, sh(skinOf(p.look), -0.5), x0 + 5, y0 + 9, 2, 1);
         });
         // 被子
         const br = Math.floor(t * 0.6) % 2;
-        P(g, T.quiltD, 4, 30, 26, 15); P(g, T.quilt, 4, 30, 26, 13);
-        D.qpat(g, T, 4, 30, 26, 13);
-        cxs.forEach(cx => { g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(cx - 4, 32 - br, 8, 9 + br); g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(cx - 5, 33, 1, 8); g.fillRect(cx + 4, 33, 1, 8); });
-        P(g, T.sheet, 4, 28, 26, 2); P(g, T.sheetL, 4, 29, 26, 1);
+        if (z0 === 'zkick' && n === 1) {   // 被子踢到床尾捲成一團，手腳攤開
+          const lk0 = sleepers[0].look, cl = lk0.cloth || '#6a6a6a', pants = lk0.pants || '#3a2a20', sk0 = skinOf(lk0);
+          P(g, cl, mx - 4, 29, 8, 9); P(g, sh(cl, -0.2), mx - 4, 37, 8, 1); P(g, sh(cl, 0.15), mx - 1, 29 + br, 2, 8);
+          P(g, cl, mx - 8, 30, 4, 2); P(g, sk0, mx - 9, 30); P(g, cl, mx + 4, 31, 2, 2); P(g, sk0, mx + 5, 33);
+          P(g, pants, mx - 3, 38, 3, 6); P(g, pants, mx + 1, 38, 3, 4); P(g, pants, mx + 3, 41, 2, 2);
+          P(g, sk0, mx - 3, 44, 3, 1); P(g, sk0, mx + 4, 43, 1, 1);
+          P(g, T.quiltD, 18, 38, 12, 7); P(g, T.quilt, 18, 38, 12, 5); D.qpat(g, T, 18, 38, 12, 5); P(g, sh(T.quilt, 0.18), 19, 38, 10, 1);
+        } else {
+          P(g, T.quiltD, 4, 30, 26, 15); P(g, T.quilt, 4, 30, 26, 13);
+          D.qpat(g, T, 4, 30, 26, 13);
+          cxs.forEach((cx, i) => { const dx = sleepers[i] ? toss(sleepers[i]) * 2 : 0; g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(cx - 4 + dx, 32 - br, 8, 9 + br); g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(cx - 5 + dx, 33, 1, 8); g.fillRect(cx + 4 + dx, 33, 1, 8); });
+          P(g, T.sheet, 4, 28, 26, 2); P(g, T.sheetL, 4, 29, 26, 1);
+        }
+        if (z0 === 'zsit') {   // 被子拉到膝蓋，兩手抱著
+          const sk0 = skinOf(sleepers[0].look);
+          P(g, T.quiltD, mx - 5, 26, 10, 5); P(g, T.quilt, mx - 5, 26, 10, 4); P(g, sh(T.quilt, 0.2), mx - 4, 26, 8, 1);
+          P(g, sk0, mx - 5, 27); P(g, sk0, mx + 4, 27);
+        } else if (z0 === 'zparcel' && n > 1) {
+          const cl = '#4a6aa8'; P(g, cl, mx - 2, 37, 5, 4); P(g, sh(cl, -0.25), mx - 2, 40, 5, 1); P(g, sh(cl, -0.3), mx, 35, 1, 2); P(g, '#e8c060', mx - 1, 38);
+        }
+        if (z0 === 'zmap') {   // 看到一半睡著，地圖還攤在胸口
+          const pc = '#e8d8a8', ln = '#8a6a3a';
+          P(g, pc, mx - 4, 31, 9, 5); P(g, sh(pc, -0.2), mx - 4, 35, 9, 1); P(g, sh(pc, -0.25), mx, 31, 1, 5);
+          P(g, ln, mx - 3, 32, 2, 1); P(g, ln, mx - 2, 33); P(g, '#6a9ac8', mx + 2, 32, 1, 3); P(g, '#c83a2a', mx + 3, 33);
+          P(g, skinOf(sleepers[0].look), mx + 5, 33);
+        } else if (z0 === 'zhug') {   // 包袱抱在懷裡
+          const cl = '#5a7a5a';
+          P(g, cl, mx - 3, 30, 7, 5); P(g, sh(cl, -0.25), mx - 3, 34, 7, 1); P(g, sh(cl, 0.2), mx - 2, 30, 5, 1); P(g, sh(cl, -0.3), mx, 28, 2, 2);
+          P(g, skinOf(sleepers[0].look), mx + 4, 32); P(g, skinOf(sleepers[0].look), mx - 4, 32);
+        }
       } else {   // 空房：枕頭擺正、被子疊在床尾
         pil(9, 15);
         P(g, T.quiltD, 6, 36, 22, 8); P(g, T.quilt, 6, 36, 22, 6);
@@ -932,6 +1181,12 @@ const Draw64 = (() => {
       if (n) {
         const fy = T.deco.includes('footstool') ? 51 : 52;
         (n === 1 ? [13] : [8, 19]).forEach(sx => { P(g, T.shoe, sx, fy, 2, 1); P(g, T.shoe, sx + 3, fy, 2, 1); });
+        if (sleepers[0] && sleepers[0].z === 'zboots') {   // 床前那雙鞋沾滿了泥，地上也掉了幾塊
+          const sx = n === 1 ? 13 : 8, mud = '#7a5a32';
+          P(g, T.shoe, sx - 1, fy - 1, 3, 2); P(g, T.shoe, sx + 3, fy - 1, 3, 2);
+          P(g, mud, sx - 1, fy, 2, 1); P(g, mud, sx + 4, fy, 2, 1); P(g, mud, sx, fy - 1); P(g, sh(mud, 0.25), sx + 3, fy - 1);
+          P(g, mud, sx - 3, fy + 1); P(g, mud, sx + 2, fy + 2); P(g, mud, sx + 7, fy + 1); P(g, sh(mud, -0.2), sx + 9, fy + 2);
+        }
       } else if (state === 'dirty') { P(g, T.pillow, 15, 55, 7, 3); P(g, sh(T.pillow, -0.18), 15, 57, 7, 1); P(g, '#e8e0d0', 33, 56, 3, 2); }
     },
     qpat(g, T, x, y, w, h) {
@@ -950,9 +1205,20 @@ const Draw64 = (() => {
     // —— 坐在桌子後面（下半身被桌子擋住） ——
     sitBehind(g, p, t) {
       const s = sprOf(p.look); if (!s) return;
-      const y0 = 21 + bobOf(t, 0);
-      g.drawImage(s, 0, 0, 12, 14, 56, y0, 12, 14);
-      if (p.act === 'read' || p.act === 'docs' || p.act === 'write') P(g, sh(skinOf(p.look), -0.05), 59, y0 + 8, 6, 1);   // 低頭看著桌面
+      const d = p.d || p.act, sk = skinOf(p.look);
+      if (d === 'nap') {   // 趴在桌上：頭低下來枕在手臂上
+        const hb = Math.floor(t * 0.6) % 2;
+        g.drawImage(s, 0, 10, 12, 4, 56, 32, 12, 4);
+        g.drawImage(s, 0, 0, 12, 10, 56, 25 + hb, 12, 10);
+        shut(g, p.look, 56, 25 + hb);
+        return;
+      }
+      let x0 = 56, y0 = 21 + bobOf(t, 0);
+      if (d === 'recite') x0 += Math.round(Math.sin(t * 2.4));                    // 搖頭晃腦
+      if (d === 'sniff' && (t * 0.5) % 1 > 0.3 && (t * 0.5) % 1 < 0.75) y0 = 22;   // 湊過去聞
+      g.drawImage(s, 0, 0, 12, 14, x0, y0, 12, 14);
+      if (['read', 'docs', 'write', 'jot', 'ledger', 'map', 'fu', 'herbs', 'mend', 'brush', 'embroider'].includes(d)) P(g, sh(sk, -0.05), x0 + 3, y0 + 8, 6, 1);   // 低頭看著桌面
+      if (d === 'recite' && Math.floor(t * 4) % 2) P(g, sh(sk, -0.5), x0 + 5, y0 + 9, 2, 1);   // 嘴巴在念
     },
     table(g, T) {
       const x = 50, y = 34, w = 25;
@@ -994,12 +1260,13 @@ const Draw64 = (() => {
         return;
       }
       if (T.lamp === 'oil') { P(g, '#5a4a3a', 51, 33, 3, 1); P(g, '#7a6a5a', 52, 32); }
-      D.teapot(g, T, 69, 34);
+      const bd = B ? B.d || B.act : '';
+      if (!['wine', 'mirror', 'goods', 'map', 'herbs'].includes(bd)) D.teapot(g, T, 69, 34);   // 桌上擺滿東西時收起茶壺
       if (st === 'hold') { P(g, '#c83a2a', 58, 35, 6, 3); P(g, '#f0d070', 60, 36, 2, 1); return; }
       if (PL.bundle) { const cl = '#5a7a5a'; P(g, cl, 57, 33, 8, 4); P(g, sh(cl, -0.25), 57, 36, 8, 1); P(g, sh(cl, -0.3), 60, 31, 2, 2); return; }
       if (!B) { D.cup(g, T, 61, 36); D.cup(g, T, 64, 36); return; }
       const cx = 62, y0 = 21, sk = skinOf(B.look), k = (t * 0.25) % 1;
-      switch (B.act) {
+      switch (bd) {
         case 'read': {
           P(g, '#f4ecd8', cx - 5, 35, 10, 3); P(g, '#d8ccb0', cx - 5, 37, 10, 1); P(g, '#8a6a4a', cx, 35, 1, 3);
           P(g, '#a09880', cx - 4, 35, 3, 1); P(g, '#a09880', cx - 4, 36, 2, 1); P(g, '#a09880', cx + 2, 35, 3, 1); P(g, '#a09880', cx + 2, 36, 2, 1);
@@ -1051,6 +1318,160 @@ const Draw64 = (() => {
           const a = Math.floor(t * 3) % 2; P(g, sk, cx - 2 + a, 32); P(g, sk, cx + 1 - a, 32);
           break;
         }
+        // —— v135 新動作 ——
+        case 'recite': {   // 書闔起來放著，人搖頭晃腦地背（頭在 sitBehind 裡晃）
+          P(g, '#3a4a6a', cx - 4, 35, 8, 3); P(g, '#f0e8d0', cx - 4, 37, 8, 1); P(g, '#c8a040', cx - 3, 35, 1, 2);
+          P(g, sk, cx - 6, 36); P(g, sk, cx + 5, 36);
+          D.cup(g, T, 66, 38);
+          break;
+        }
+        case 'ledger': {   // 帳本攤開，一行一行打勾
+          P(g, '#efe4c8', cx - 6, 35, 11, 3); P(g, '#d8ccb0', cx - 6, 37, 11, 1); P(g, '#7a4a2a', cx - 1, 35, 1, 3);
+          for (let i = 0; i < 2; i++) { P(g, '#5a5048', cx - 5, 35 + i, 3, 1); P(g, '#5a5048', cx + 1, 35 + i, 2, 1); }
+          const row = Math.floor(t * 0.8) % 2;
+          P(g, '#c03020', cx + 4, 35); if (row) P(g, '#c03020', cx + 4, 36);
+          const bx = cx + 5 + (Math.floor(t * 3) % 2);
+          P(g, '#6a4a2a', bx, 32, 1, 3); P(g, '#1a1a1a', bx, 35); P(g, sk, bx + 1, 33); P(g, sk, cx - 7, 36);
+          break;
+        }
+        case 'mirror': {   // 小鏡子立在桌上，梳子從頭頂一下一下梳下來
+          P(g, '#c8a040', cx + 1, 31, 5, 5); P(g, '#d8e8f0', cx + 2, 32, 3, 3); P(g, '#ffffff', cx + 2, 32);
+          P(g, '#8a6a2a', cx + 3, 36); P(g, '#8a6a2a', cx + 2, 37, 3, 1);
+          const u = (t * 0.7) % 1, cy0 = y0 + 2 + Math.round(u * 7);
+          P(g, '#8a5a2a', cx - 7, cy0, 1, 3); P(g, sk, cx - 8, cy0 + 1); P(g, sk, cx - 5, 36);
+          P(g, '#f0c060', cx + 7, 37, 2, 1);   // 髮簪擱在旁邊
+          break;
+        }
+        case 'wine': {   // 酒罈子和一只碗，隔一陣子端起來喝一口
+          const jar = '#7a4a2a', bowl = '#e8e0d0';
+          P(g, jar, cx + 5, 33, 4, 5); P(g, sh(jar, 0.2), cx + 6, 33, 2, 1); P(g, '#d8c8a0', cx + 5, 32, 4, 1); P(g, '#c83a2a', cx + 6, 35, 2, 2);
+          if (k > 0.6 && k < 0.85) { P(g, bowl, cx, y0 + 10, 3, 1); P(g, sk, cx + 2, y0 + 11); }
+          else { P(g, bowl, cx, 36, 3, 1); P(g, sh(bowl, -0.2), cx + 1, 37); P(g, sk, cx + 3, 36); }
+          P(g, sk, cx - 4, 35);
+          break;
+        }
+        case 'fu': {   // 黃紙上用硃砂一筆一筆畫，畫完換一張
+          P(g, '#f0d060', cx - 4, 35, 7, 4); P(g, sh('#f0d060', -0.15), cx - 4, 38, 7, 1);
+          const st5 = [[cx - 3, 35, 5, 1], [cx - 1, 36, 1, 2], [cx - 3, 37, 2, 1], [cx + 1, 37, 2, 1], [cx - 2, 38, 3, 1]];
+          const nS = Math.floor(t * 1.2) % 7;
+          for (let i = 0; i < Math.min(nS, 5); i++) P(g, '#c82020', st5[i][0], st5[i][1], st5[i][2], st5[i][3]);
+          P(g, '#e8e8e8', cx + 5, 37, 3, 2); P(g, '#c82020', cx + 6, 37);   // 硃砂碟
+          const at5 = st5[Math.min(nS, 4)], bx = at5[0] + 1;
+          P(g, '#6a4a2a', bx, at5[1] - 3, 1, 3); P(g, '#c82020', bx, at5[1] - 1); P(g, sk, bx + 1, at5[1] - 2); P(g, sk, cx - 6, 36);
+          break;
+        }
+        case 'herbs': {   // 墊著紙分三小堆藥材，手在堆和堆之間撿
+          P(g, '#e8dcc0', cx - 8, 36, 16, 2);
+          P(g, '#6a8a3a', cx - 7, 35, 4, 1); P(g, '#5a7a2a', cx - 6, 34, 2, 1);
+          P(g, '#8a5a2a', cx - 2, 35, 4, 1); P(g, '#a06a3a', cx - 1, 34, 2, 1);
+          P(g, '#b8403a', cx + 3, 35, 3, 1); P(g, '#d0a050', cx + 4, 34);
+          const u = (t * 0.45) % 1, hx = cx - 6 + Math.round(u * 11);
+          P(g, sk, hx, 33 + (u < 0.1 || u > 0.9 ? 1 : 0)); P(g, sk, cx + 8, 36);
+          P(g, '#c8b890', cx + 6, 33, 3, 3); P(g, sh('#c8b890', -0.25), cx + 6, 35, 3, 1);   // 藥包
+          break;
+        }
+        case 'mend': {   // 衣服攤在桌上，針線一上一下
+          const cl = (B.look && B.look.cloth) || '#6a5a7a';
+          P(g, cl, cx - 7, 35, 11, 3); P(g, sh(cl, -0.2), cx - 7, 37, 11, 1); P(g, sh(cl, 0.3), cx - 4, 35, 4, 2);   // 補丁
+          const ny = 31 + Math.round((Math.sin(t * 3.5) + 1) * 1.5);
+          P(g, '#e8e8f0', cx, ny, 1, 2); P(g, '#d8d0b0', cx - 1, ny + 2, 1, Math.max(0, 35 - ny - 2));
+          P(g, sk, cx + 1, ny + 1); P(g, sk, cx - 8, 36);
+          break;
+        }
+        case 'nap': {   // 趴著睡：手臂枕在桌上
+          const cl = (B.look && (B.look.clothS || B.look.cloth)) || '#6a6a6a';
+          P(g, cl, cx - 6, 34, 12, 2); P(g, sh(cl, -0.25), cx - 6, 35, 12, 1);
+          P(g, sk, cx - 7, 35); P(g, sk, cx + 6, 35);
+          D.cup(g, T, 66, 37);
+          break;
+        }
+        case 'sniff': {   // 打開一小包香料，湊近聞（頭在 sitBehind 往下靠）
+          P(g, '#f2ead6', cx - 3, 35, 6, 3); P(g, '#d8ccb0', cx - 3, 37, 6, 1);
+          P(g, '#b8402a', cx - 2, 35); P(g, '#6a8a3a', cx, 36); P(g, '#c89030', cx + 1, 35); P(g, '#5a3a20', cx - 1, 36);
+          P(g, sk, cx - 4, 36); P(g, sk, cx + 3, 36);
+          for (let i = 0; i < 2; i++) { const q = (t * 0.9 + i * 0.5) % 1; g.globalAlpha = 0.75 * (1 - q); P(g, '#f0e0a0', cx - 1 + i * 2 + Math.round(Math.sin((t + i) * 4)), 34 - Math.round(q * 4)); }
+          g.globalAlpha = 1;
+          break;
+        }
+        case 'chop': {   // 手掌立起來在桌上一下一下剁，邊剁邊往旁邊挪
+          const step = Math.floor(t * 5), up = step % 2, pos = Math.floor(step / 2) % 5, hx = cx + 4 - pos * 2;
+          P(g, sk, hx, 33 - up * 2, 1, 2); P(g, sh(sk, -0.2), hx + 1, 34 - up * 2);
+          P(g, sk, cx - 6, 36, 2, 1);
+          if (!up) P(g, 'rgba(255,255,255,0.5)', hx - 1, 35, 3, 1);
+          D.cup(g, T, 66, 38);
+          break;
+        }
+        case 'map': {   // 舊地圖攤滿半張桌子，手指沿著路線一路點過去
+          const pc = '#e8d8a8';
+          P(g, pc, cx - 9, 34, 18, 5); P(g, sh(pc, -0.18), cx - 9, 38, 18, 1); P(g, sh(pc, -0.25), cx - 9, 34, 1, 5); P(g, sh(pc, -0.25), cx + 8, 34, 1, 5);
+          P(g, '#6a8a6a', cx - 7, 35, 3, 1); P(g, '#6a8a6a', cx - 6, 34); P(g, '#6a9ac8', cx - 1, 34, 1, 2); P(g, '#6a9ac8', cx, 36, 1, 2);
+          const path = [[cx - 6, 37], [cx - 4, 36], [cx - 2, 37], [cx + 1, 36], [cx + 3, 37], [cx + 5, 36]];
+          path.forEach(([a, b]) => P(g, '#8a6a3a', a, b));
+          P(g, '#c83a2a', cx + 6, 35); P(g, '#c83a2a', cx + 7, 36);
+          const pi = Math.floor(t * 1.5) % path.length;
+          P(g, sk, path[pi][0], path[pi][1] - 1); P(g, sk, cx - 10, 36);
+          break;
+        }
+        case 'jot': {   // 小冊子兩頁寫得滿滿的，偶爾翻一頁
+          P(g, '#4a3a2a', cx - 4, 35, 9, 3); P(g, '#efe6d0', cx - 3, 35, 3, 2); P(g, '#efe6d0', cx + 1, 35, 3, 2);
+          for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0 || j === 1) { P(g, '#6a6050', cx - 3 + j, 35 + i); P(g, '#6a6050', cx + 1 + j, 35 + i); }
+          const f = (t * 0.35) % 1; if (f < 0.12) P(g, '#ffffff', cx + Math.round(2 - f / 0.12 * 4), 34, 1, 2);
+          P(g, sk, cx - 5, 36); P(g, sk, cx + 5, 36);
+          D.cup(g, T, 67, 38);
+          break;
+        }
+        case 'letter': {   // 信拿起來看，放下，過一下又拿起來
+          P(g, '#e8dcc0', cx + 4, 36, 5, 2); P(g, '#c03020', cx + 6, 36);   // 拆開的信封
+          const u = (t / 6) % 1;
+          if (u < 0.62) {
+            P(g, '#f6f0e0', cx - 3, 30, 6, 6); for (let i = 0; i < 3; i++) P(g, '#7a7060', cx - 2, 31 + i * 2, 4, 1);
+            P(g, sk, cx - 4, 33); P(g, sk, cx + 3, 33);
+          } else {
+            P(g, '#f6f0e0', cx - 5, 35, 7, 3); P(g, '#7a7060', cx - 4, 36, 5, 1);
+            P(g, sk, cx - 6, 36); P(g, sk, cx + 3, 36);
+          }
+          break;
+        }
+        case 'brush': {   // 白紙一張，筆拿起來停在紙上，又擱回去；紙上一直沒有字
+          P(g, '#f6f0e2', cx - 6, 35, 9, 4);
+          P(g, '#2a2a30', cx + 5, 35, 3, 2); P(g, '#4a4a58', cx + 6, 35);
+          const u = (t / 4.5) % 1;
+          if (u < 0.55) {
+            const by = u > 0.28 && u < 0.4 ? 31 : 29, bx = cx - 2 + (Math.floor(t * 7) % 9 === 0 ? 1 : 0);
+            P(g, '#6a4a2a', bx, by, 1, 3); P(g, '#1a1a1a', bx, by + 3); P(g, sk, bx + 1, by + 1);
+          } else {
+            P(g, '#6a4a2a', cx + 3, 38, 4, 1); P(g, '#1a1a1a', cx + 7, 38); P(g, sk, cx + 3, 36);
+          }
+          P(g, sk, cx - 7, 36);
+          break;
+        }
+        case 'wrap': {   // 小木盒放在花布中間，布角一個一個摺上去，包好了又打開重包
+          const cl = '#5a7ab0', bx = cx - 2;
+          const step = Math.floor(((t / 6) % 1) * 5);
+          if (step < 4) {
+            P(g, cl, cx - 6, 34, 11, 5); P(g, sh(cl, 0.35), cx - 5, 35); P(g, sh(cl, 0.35), cx + 3, 37); P(g, sh(cl, 0.35), cx - 4, 38);
+            P(g, '#8a5a2a', bx, 35, 4, 3); P(g, '#c8a040', bx + 1, 36, 2, 1);
+            if (step >= 1) P(g, sh(cl, -0.15), bx - 1, 35, 3, 3);
+            if (step >= 2) P(g, sh(cl, -0.15), bx + 2, 35, 3, 3);
+            if (step >= 3) P(g, sh(cl, -0.05), bx, 34, 4, 2);
+          } else {
+            P(g, cl, bx - 1, 34, 6, 4); P(g, sh(cl, -0.2), bx - 1, 37, 6, 1); P(g, sh(cl, 0.2), bx, 34, 4, 1); P(g, sh(cl, -0.3), bx + 1, 32, 2, 2);
+          }
+          const a = Math.floor(t * 2) % 2; P(g, sk, cx - 5 + a, 34); P(g, sk, cx + 4 - a, 34);
+          break;
+        }
+        case 'goods': {   // 幾樣土產排一排：小罈子、乾辣椒、綁繩子的紙包、果子；手把其中一樣挪來挪去
+          const items = [
+            (x) => { P(g, '#7a5a3a', x, 35, 3, 3); P(g, '#d8c8a0', x, 34, 3, 1); },
+            (x) => { P(g, '#c83020', x, 35, 1, 2); P(g, '#c83020', x + 1, 36, 1, 2); P(g, '#c83020', x + 2, 35, 1, 2); P(g, '#5a7a2a', x + 1, 34); },
+            (x) => { P(g, '#d8c8a0', x, 35, 3, 3); P(g, '#8a5a2a', x + 1, 35, 1, 3); P(g, '#8a5a2a', x, 36, 3, 1); },
+            (x) => { P(g, '#e8a040', x, 35, 3, 3); P(g, sh('#e8a040', 0.3), x, 35); P(g, '#5a8a3a', x + 1, 34); },
+          ];
+          const mv = Math.floor(t / 2.5) % 4, u = (t / 2.5) % 1, xs = [cx - 8, cx - 3, cx + 2, cx + 7];
+          items.forEach((f, i) => f(xs[i] + (i === mv && u > 0.3 && u < 0.7 ? -1 : 0)));
+          P(g, sk, xs[mv] + 1 - (u > 0.3 && u < 0.7 ? 1 : 0), 33);
+          break;
+        }
         default: {   // 喝茶：每隔一陣子端起來喝一口
           const lift = k > 0.62 && k < 0.86;
           if (lift) { D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
@@ -1072,17 +1493,34 @@ const Draw64 = (() => {
     // —— 坐在凳子上 ——
     sitStool(g, T, p, cx, sy, t) {
       const s = sprOf(p.look); if (!s) return;
-      const b = bobOf(t, cx), y0 = sy - 15 + b, sk = skinOf(p.look);
+      const d = p.d || p.act;
+      const yk = (t % 5.5) / 5.5, yawning = d === 'yawn' && yk > 0.55 && yk < 0.8;
+      const b = d === 'door' ? 0 : yawning ? -1 : bobOf(t, cx), y0 = sy - 15 + b, sk = skinOf(p.look);
       g.drawImage(s, 0, 0, 12, 16, cx - 6, y0, 12, 16);
-      if (p.act !== 'soak') g.drawImage(s, 0, 16, 12, 2, cx - 6, sy + 3, 12, 2);
-      if (p.act === 'sword') {
+      if (d !== 'soak') g.drawImage(s, 0, 16, 12, 2, cx - 6, sy + 3, 12, 2);
+      if (d === 'door') {   // 坐得直直的，眼睛盯著門口，偶爾眨一下
+        if ((t + cx * 0.1) % 3.7 < 0.15) shut(g, p.look, cx - 6, y0);
+        P(g, sk, cx - 4, sy - 1); P(g, sk, cx + 3, sy - 1);
+      } else if (d === 'yawn') {   // 一陣一陣地打呵欠：仰頭、閉眼、張大嘴，手遮一下
+        if (yawning) { shut(g, p.look, cx - 6, y0); P(g, '#5a2a2a', cx - 1, y0 + 9, 2, 1); P(g, sk, cx + 2, y0 + 9); }
+        else P(g, sk, cx - 1, sy - 2, 2, 1);
+      } else if (d === 'feel') {   // 手按在胸口，隔一陣子輕輕拍兩下
+        const pat = (t % 2.6) < 0.6 && Math.floor(t * 6) % 2;
+        P(g, sk, cx - 1, y0 + 11 + (pat ? 1 : 0), 2, 1); P(g, sk, cx - 4, sy - 1);
+      } else if (d === 'cleaver') {   // 擦一把方頭菜刀
+        const by = sy - 5;
+        P(g, '#c8d0d8', cx - 9, by - 2, 6, 3); P(g, '#8a929a', cx - 9, by - 2, 6, 1); P(g, '#6a3a1a', cx - 3, by - 1, 4, 1);
+        P(g, '#ffffff', cx - 9 + (Math.floor(t * 6) % 6), by);
+        P(g, '#e8e0d0', cx - 8 + Math.round((Math.sin(t * 3) + 1) * 2), by - 3, 2, 1);
+        P(g, sk, cx + 1, by - 1);
+      } else if (d === 'sword') {
         const by = sy - 4;
         P(g, '#c8d0d8', cx - 8, by, 12, 1); P(g, '#eef2f6', cx - 8, by - 1, 1, 1);
         P(g, '#c8a040', cx + 4, by - 1, 1, 3); P(g, '#6a3a1a', cx + 5, by, 3, 1);
         P(g, '#ffffff', cx - 8 + (Math.floor(t * 8) % 12), by);
         P(g, '#e8e0d0', cx - 6 + Math.round((Math.sin(t * 3) + 1) * 3), by - 1, 2, 1);
         P(g, sk, cx + 5, by - 1);
-      } else if (p.act === 'soak') {
+      } else if (d === 'soak') {
         P(g, '#7a5030', cx - 5, sy + 1, 10, 5); P(g, '#5a3a20', cx - 5, sy + 5, 10, 1); P(g, '#4a4a4a', cx - 5, sy + 3, 10, 1);
         P(g, '#7ab0d8', cx - 4, sy + 1, 8, 1);
         steam(g, cx - 2, sy + 1, t); steam(g, cx + 2, sy + 1, t + 0.4);
@@ -1108,6 +1546,87 @@ const Draw64 = (() => {
       P(g, pants, cx - 6, 53, 12, 2); P(g, sh(pants, -0.25), cx - 6, 55, 12, 1);
       P(g, '#2a1a14', cx - 6, 54); P(g, '#2a1a14', cx + 5, 54);
       P(g, sk, cx - 1, y0 + 11, 2, 1);
+    },
+    // —— v135：坐在床沿（嘆氣、拍鞋上的泥、揉腿） ——
+    edge(g, T, p, t) {
+      const s = sprOf(p.look); if (!s) return;
+      const d = p.d, cx = 22, sy = 44, y0 = sy - 15, sk = skinOf(p.look);
+      const k = (t % 4.5) / 4.5, hy = d === 'sigh' && k > 0.42 && k < 0.85 ? 1 : 0;
+      g.drawImage(s, 0, 10, 12, 6, cx - 6, y0 + 10, 12, 6);
+      g.drawImage(s, 0, 16, 12, 2, cx - 6, sy + 3, 12, 2);   // 腳垂在床沿
+      g.drawImage(s, 0, 0, 12, 10, cx - 6, y0 + hy, 12, 10);
+      if (d === 'sigh') {   // 低下頭，呼出一口長氣
+        if (hy) shut(g, p.look, cx - 6, y0 + hy);
+        if (k > 0.5 && k < 0.85) {
+          const q = (k - 0.5) / 0.35;
+          g.globalAlpha = 0.7 * (1 - q); P(g, '#e8ecf4', cx - 2 - Math.round(q * 4), y0 + 9 + hy - Math.round(q * 2), 2, 1); g.globalAlpha = 1;
+        }
+        P(g, sk, cx - 3, sy - 1); P(g, sk, cx + 2, sy - 1);
+      } else if (d === 'mud') {   // 一手拿著鞋，一手拍，泥巴往下掉
+        const tap = Math.floor(t * 3) % 2, sx = cx + 4, syy = sy - 4 - tap;
+        P(g, T.shoe, sx, syy, 3, 2); P(g, sh(T.shoe, 0.25), sx, syy, 3, 1);
+        P(g, sk, sx + 3, syy + 1); P(g, sk, cx - 1, sy - 3 + tap);
+        for (let i = 0; i < 3; i++) { const q = (t * 1.6 + i / 3) % 1; g.globalAlpha = 1 - q; P(g, '#9a7a50', sx + i, syy + 2 + Math.round(q * 8)); }
+        g.globalAlpha = 1;
+      } else {   // rub：兩手在大腿上來回揉
+        const a = Math.round(Math.sin(t * 5) * 1.5);
+        P(g, sk, cx - 4 + a, sy, 2, 1); P(g, sk, cx + 1 - a, sy, 2, 1);
+      }
+    },
+    // —— v135：站在窗邊往外看（背影），偶爾換一隻腳站 ——
+    atWindow(g, p, t) {
+      const s = backOf(p.look); if (!s) return;
+      const cx = 48, fy = 28, k = (t % 7) / 7, dx = k > 0.6 && k < 0.85 ? 1 : 0;
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      g.drawImage(s, cx - 6 + dx, fy - 18);
+    },
+    // —— v135：站在床和桌子中間（伸懶腰、練拋球） ——
+    stand(g, T, p, t) {
+      const d = p.d, cx = 40, fy = 41, sk = skinOf(p.look), s = sprOf(p.look);
+      if (!s) return;
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      if (d === 'juggle') {
+        g.drawImage(s, cx - 6, fy - 18);
+        const hy = fy - 6, lx = cx - 5, rx = cx + 4, cols = ['#e04848', '#f0c040', '#4a8ad8'];
+        for (let i = 0; i < 3; i++) {
+          const u = (t * 0.9 + i / 3) % 1;
+          let x, y;
+          if (u < 0.5) { const v = u / 0.5; x = lx + (rx - lx) * v; y = hy - 2 - Math.sin(v * Math.PI) * 13; }
+          else { const v = (u - 0.5) / 0.5; x = rx - (rx - lx) * v; y = hy - 1 - Math.sin(v * Math.PI) * 2; }
+          P(g, cols[i], Math.round(x), Math.round(y), 2, 2);
+        }
+        const a = Math.floor(t * 3.6) % 2; P(g, sk, cx - 4, hy - a); P(g, sk, cx + 3, hy - 1 + a);
+        return;
+      }
+      // stretch：站一會兒，然後踮腳、兩手往上伸、閉眼張嘴
+      const k = (t % 5) / 5;
+      if (k < 0.5 || k > 0.82) { g.drawImage(s, cx - 6, fy - 18); return; }
+      let s2 = s;
+      try { if (typeof Life32 !== 'undefined' && Life32.spr) s2 = Life32.spr(p.look, 'LR') || s; } catch (e) { s2 = s; }
+      const top = fy - 19, sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+      g.drawImage(s2, cx - 6, top);
+      P(g, sl, cx - 6, top + 2, 1, 9); P(g, sl, cx + 5, top + 2, 1, 9);
+      P(g, sk, cx - 6, top + 1); P(g, sk, cx + 5, top + 1);
+      shut(g, p.look, cx - 6, top); P(g, '#5a2a2a', cx - 1, top + 9, 2, 1);
+    },
+    // —— v135：在房裡走來走去：從床邊走到屏風前，停一下，再走回來 ——
+    walker(g, p, t) {
+      const S = setOf(p.look); if (!S) return;
+      const Pd = 14, k = ((t % Pd) + Pd) % Pd, x0 = 36, x1 = 84;
+      let x, moving = true, dir = 1;
+      if (k < 5) x = x0 + (x1 - x0) * k / 5;
+      else if (k < 7) { x = x1; moving = false; }
+      else if (k < 12) { x = x1 - (x1 - x0) * (k - 7) / 5; dir = -1; }
+      else { x = x0; moving = false; dir = -1; }
+      const cx = Math.round(x), fy = 63;
+      const fr = moving ? [S.walk || S.idle, S.idle, S.walk2 || S.walk || S.idle, S.idle][Math.floor(t * 6) % 4] : S.idle;
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      g.save();
+      try {
+        if (dir < 0) { g.translate(cx * 2, 0); g.scale(-1, 1); }
+        g.drawImage(fr, cx - 6, fy - 18);
+      } finally { g.restore(); }
+      if (!moving && (k % 7) > 5.6 && (k % 7) < 6.4) shut(g, p.look, cx - 6, fy - 18);   // 停下來閉一下眼
     },
     // —— 打地鋪（第三個人） ——
     mat(g, T, p, t) {
@@ -1195,6 +1714,13 @@ const Draw64 = (() => {
       const a = Math.round(x + 4 + p * 4), b = Math.round(y - p * 8);
       P(g, c, a, b, 4, 1); P(g, c, a + 2, b + 1); P(g, c, a + 1, b + 2); P(g, c, a, b + 3, 4, 1);
       g.globalAlpha = 1;
+    },
+    dream(g, x, t) {   // v135：說夢話的泡泡，裡面一碗冒著熱氣的飯（x：睡的人的頭）
+      const k = '#2a1a14', bx = x + 2, by = 4;
+      P(g, '#ffffff', x + 1, 16, 1, 1); P(g, '#ffffff', x + 2, 14, 2, 1);
+      P(g, k, bx, by, 11, 8); P(g, '#ffffff', bx + 1, by + 1, 9, 6);
+      P(g, '#e8e0d0', bx + 3, by + 4, 5, 2); P(g, '#c8a070', bx + 4, by + 6, 3, 1); P(g, '#f8f4e8', bx + 3, by + 3, 5, 1);
+      if (Math.floor(t * 3) % 2) P(g, '#b8b8c0', bx + 5, by + 1, 1, 2); else P(g, '#b8b8c0', bx + 4, by + 1, 1, 2);
     },
     bubble(g, x, y, t) {   // x,y：泡泡尾巴的尖端
       const k = '#2a1a14';

@@ -5,6 +5,7 @@
 const EX_SLOTS = 10;           // v20：21:00 出門最多行動 10 次（最晚 02:00 回來）；實際次數看出門的時刻
 const EX_START = 21 * 60;      // 預設 21:00 出門，每次行動 30 分鐘
 const EX_YIELD = [1, 0.8, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15, 0.12];  // 同一層越搜越少
+const EX_DIE_FADE = 0.5;     // v136：打倒的妖物淡出的秒數（原本 0.6）
 const EX_ELITE_DROP = 2.5;     // v89：隨機遇到的異種掉食材的機會（乘在每一樣食材上，最多 90%）
 // v90：食材掉落的機會跟著妖物的等級走（乘在每一樣食材原本的機會上）
 //   稀有食材（rare／xian）：低等的妖物很少掉，越高等越多（Lv 1 約 0.3 倍、Lv 70 約 0.9 倍、Lv 150 以上 1.6 倍）
@@ -989,7 +990,7 @@ const Explore = {
     r.kills++;
     G.stats.kills = (G.stats.kills || 0) + 1;
     if (b.boss && !r.arena && typeof Dex128 !== 'undefined') Dex128.bossWin(b);   // v128：打倒頭目、幾回合打倒（頭目成就）
-    Explore.anim.enemyDie = 0.6;
+    Explore.anim.enemyDie = EX_DIE_FADE;
     Explore.anim.dying = { id: b.id, elite: b.elite };
     Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss });
     Explore.log(`擊退了${b.name}！`, 'good');
@@ -1012,6 +1013,7 @@ const Explore = {
       if (k) { Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
     }
     if (typeof FARM !== 'undefined' && b.elite && !b.boss && !r.arena && typeof Cycle !== 'undefined' && Cycle.ng() && Math.random() < (r.areaId === 'jing' ? FARM.seedDrop.jing : FARM.seedDrop.elite)) { State.giveSeed('huiguang', 1); r.gain.seeds = (r.gain.seeds || 0) + 1; got.push(`${FARM.seedName.huiguang}×1`); dk.push('seed'); }   // v19：二周目精英掉迴光果種子
+    if (typeof FARM !== 'undefined' && FARM.wildAt && !r.arena && !b.boss && (FARM.wildAt[r.areaId] || []).length && Math.random() < (b.elite ? FARM.wildChance.elite : FARM.wildChance.mob)) { const k = U.pick(FARM.wildAt[r.areaId]); State.giveSeed(k, 1); r.gain.wild = r.gain.wild || {}; r.gain.wild[k] = (r.gain.wild[k] || 0) + 1; got.push(`${FARM.seedName[k]}×1`); }   // v136：野生種子
     if (typeof Warp !== 'undefined' && !r.arena && Math.random() < (b.boss ? WARP.drop.boss : b.elite ? WARP.drop.elite : WARP.drop.normal)) { Warp.give(1); r.gain.warp = (r.gain.warp || 0) + 1; got.push(`${WARP.name}×1`); dk.push('warp'); }   // v17
     if (typeof Soul !== 'undefined') { const n = Soul.drop(b); if (n) got.push(`魄 +${n}`); }   // v20
     if (typeof Armory !== 'undefined') { const w = Armory.drop(b); if (w) got.push(w); }   // v21：兵器、實戰經驗
@@ -1254,6 +1256,7 @@ const Explore = {
     if (g.warp) parts.push(`${WARP.name}×${g.warp}`);
     if (g.po) parts.push(`魄 +${g.po}`);
     if (g.seeds) parts.push(`${FARM.seedName.huiguang}×${g.seeds}`);
+    for (const k in (g.wild || {})) parts.push(`${FARM.seedName[k]}×${g.wild[k]}`);   // v136
     const expRows = r.party.map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 2)}"><span>${U.esc(State.name(id))}：經驗 +${r.exp[id] || 0}${(r.ups[id] || []).length ? `・<b class="g">升到 Lv ${State.lv(id)}！</b>` : `・Lv ${State.lv(id)}`}・體力剩 ${Math.round(G.companions[id].stamina)}</span></li>`).join('');
     const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
     const html = `<h2>${title}</h2>
@@ -1454,7 +1457,7 @@ const Explore = {
       if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
       const fx57 = L57 && BOSS57.fx && BOSS57.fx[id];   // v57b：繞在頭目身邊的半透明霧（身後一層、身前一層）
       if (fx57) fx57(g, x, y, w, t, 'back');
-      if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / 0.6;
+      if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / EX_DIE_FADE;
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
       const paintFoe = (px, py) => {
         if (hum) { g.save(); g.translate(Math.round(px) + w, Math.round(py)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
@@ -1591,7 +1594,7 @@ const Explore = {
     const r = Explore.run;
     r.kills++;
     G.stats.kills = (G.stats.kills || 0) + 1;
-    a.dieT = 0.6;
+    a.dieT = EX_DIE_FADE;
     Explore.emit('ko', { add: true });
     Explore.lastFoes = r.battle;
     Explore.log(`${a.name}倒下了！`, 'good');
@@ -1676,7 +1679,7 @@ const Explore = {
       if (a.lunge) x -= Math.round(Math.sin((1 - a.lunge / 0.3) * Math.PI) * 18);
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, ft, w * 0.7, 3);
-      g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / 0.6) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
+      g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
       { const sp = Explore.enemySprite(a.id, w / 2), q = MonArt.padRect ? MonArt.padRect(sp, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]); }
       g.globalAlpha = 1;
       if (b && a.hp > 0) {

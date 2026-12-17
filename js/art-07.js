@@ -3893,7 +3893,7 @@ const P87 = {
         const C = Entry87.cur;
         if (layer !== 'back' || (C && C.id === 'meteorhound' && !C.done)) return out;
         const r = typeof Explore !== 'undefined' ? Explore.run : null, A = typeof Explore !== 'undefined' && Explore.anim;
-        const fade = r && !r.battle && !r.encounter && A ? K.cl((A.enemyDie || 0) / 0.6) : 1;
+        const fade = r && !r.battle && !r.encounter && A ? K.cl((A.enemyDie || 0) / EX_DIE_FADE) : 1;
         if (fade <= 0.01) return out;
         const R = bat(x, y, w);
         g.save();

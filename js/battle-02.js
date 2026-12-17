@@ -448,7 +448,7 @@ const ARENA_RIVAL = {
   Layers.add('Explore.addDown', 'v25arena', function (a) {
     const r = Explore.run;
     if (!(r && r.arena)) return ad0.apply(this, arguments);
-    a.dieT = 0.6;
+    a.dieT = EX_DIE_FADE;
     Explore.emit('ko', { add: true });
     Explore.lastFoes = r.battle;
     Explore.log(a.spec && a.spec.down ? a.spec.down : `${a.name}退下了擂台！`, 'good');
@@ -485,7 +485,7 @@ const ARENA_RIVAL = {
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - 8, 164, 16, 3);
       g.save();
-      g.globalAlpha = a.hp <= 0 ? Math.max(0, a.dieT / 0.6) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : d.mirror && !Explore.mirror(a) ? 0.6 : 1);
+      g.globalAlpha = a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : d.mirror && !Explore.mirror(a) ? 0.6 : 1);
       if (d.mirror) g.globalAlpha *= 0.8 + 0.15 * Math.sin(t * 5 + (a.slot || 0));
       g.translate(Math.round(x) + w, y); g.scale(-1, 1);
       g.drawImage(getCharSprite(d.look).idle, 0, 0, 12, 18, 0, 0, w, hh);
@@ -701,7 +701,7 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
     Layers.add('Explore.win', 'v25balance#2', function () {
       const r = Explore.run, b = r && r.battle, first = b && b.boss && !r.arena && !G.dungeon.bosses[b.id];
       const out = w0.apply(this, arguments);
-      if (first && G.dungeon.bosses[b.id]) for (const k in FABAO) if (FABAO[k].boss === b.id && Fabao.give(k, Explore.headless)) { if (r.gain && r.gain.other) r.gain.other.push(`法寶「${FABAO[k].name}」`); Explore.log(`在${b.name}倒下的地方，你們找到了法寶「${FABAO[k].name}」。${FABAO[k].effect}！`, 'boss'); }
+      if (first && G.dungeon.bosses[b.id]) for (const k in FABAO) if (FABAO[k].boss === b.id && Fabao.give(k, Explore.headless)) { if (r.gain && r.gain.other) r.gain.other.push(`法寶「${FABAO[k].name}」`); Explore.log(`在${b.name}倒下的地方，你們找到了法寶「${FABAO[k].name}」。${FABAO[k].effect}！`, 'boss'); if (typeof Note127 !== 'undefined' && Note127.fabao) Note127.fabao(k); }
       return out;
     }, Explore);
   }
