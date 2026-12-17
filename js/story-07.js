@@ -1683,14 +1683,20 @@ const Saga52 = {
     return L;
   },
   // 舊存檔：步驟換過編號，已經做到的步驟當成報過了，免得隔天早上重報
+  // v133（2026-12-17）：裂隙那一步從第 2 步移到第 4 步（地火 3→2、四個名字 4→3），已報過的步驟和看過的提示跟著換編號
   migrate() {
     const S = Story.st();
-    if (S.x2v52) return;
-    S.x2v52 = true;
+    if (S.x2v52 && S.x2v133) return;
+    S.x2v52 = true; S.x2v133 = true;
     const q = QUEST.x2;
     if (!q || !q.started()) return;
     for (const k in S.done) if (k.startsWith('x2:')) delete S.done[k];
     q.steps.forEach((s, i) => { try { if (s.done()) S.done['x2:' + i] = true; } catch (e) { } });
+    const H = S.hint100;
+    if (H && typeof H === 'object') {
+      const old = { 2: H['x2:2'], 3: H['x2:3'], 4: H['x2:4'] };
+      [[2, 3], [3, 4], [4, 2]].forEach(([n, o]) => { if (old[o]) H['x2:' + n] = old[o]; else delete H['x2:' + n]; });
+    }
   },
 
   // ---------- 臘月初八 ----------
@@ -2450,7 +2456,7 @@ const V52Bell = {
 const R52_ALT = {
   // 二月初三：金大福來買地。阿蓮那幾句前面，多金鈴兩句
   m1_start: {
-    id: 'jinling', after: '呵呵，{年輕人|小姑娘}，話先別說得太滿。這一年還長得很呢。',
+    id: 'jinling', after: '讓鎮上的人都看看，這間客棧的灶配不配得上這塊地。這一年還長得很呢。',
     add: [
       ['narr', '等金大福的轎子走遠了，金鈴才從灶房裡探出頭來，臉色很難看。'],
       ['jinling', '……那個人是我爹。他要是知道我天天在這裡幫忙，一定會氣瘋的。你們千萬別跟他說。'],
@@ -2486,6 +2492,8 @@ const R52_ALT = {
       ['jinling', '我在這裡跟妳一起做了快半年的菜，現在卻不知道該怎麼面對妳。金鼎樓那塊金字招牌……是偷來的。'],
       ['lian', '……下藥的不是妳。這本帳，是妳抱著跑來的。'],
       ['jinling', '我以後不回金鼎樓了，連家裡也不回去了。我要用自己的手，做一道乾乾淨淨的菜。'],
+      ['narr', '天一亮，沈硯就替阿蓮寫了狀紙，送進縣衙。傍晚{她|他}回來說，知縣把案子排在十月初五升堂。'],
+      ['shenyan', '十二年前的舊案，光靠一本帳冊還不夠。十月初五以前，能找到的證據都要找齊。'],
       ['narr', '獲得證據「金家舊帳」。'],
     ],
   },

@@ -154,9 +154,9 @@ const Sim = {
     }
     this.lodgerQ.sort((a, b) => a.t - b.t);
 
-    // 隨機事件
+    // 隨機事件（2026-12-17 使用者覺得營業時事件太多：每天 0.5 → 0.4）
     this.event = null;
-    if (Math.random() < 0.5) this.eventTime = U.randInt(10 * 60, 17 * 60);
+    if (Math.random() < 0.4) this.eventTime = U.randInt(10 * 60, 17 * 60);
     else this.eventTime = Infinity;
 
     this.log(`開門營業！今天預估客人約 ${n} 桌${this.expectedLodge ? `，另有約 ${this.expectedLodge} 組旅客投宿` : ''}。`, 'sys');

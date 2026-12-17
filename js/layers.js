@@ -212,7 +212,7 @@ const LAYER_ORDER = {
   'Explore.showEvent': ['v55win', 'v42talk', 'chronicle', 'v100quest'],
   'Explore.skillOf': ['v113phase', 'v72boss'],
   'Explore.spawnFx': ['v66replay/vis', 'v55env'],
-  'Explore.startBattle': ['v66replay/wrap', 'v100bgm/now', 'v97var', 'v87entry', 'v86elite', 'v72boss', 'v55boss', 'v42fall/wrap'],
+  'Explore.startBattle': ['v66replay/wrap', 'v134retry', 'v100bgm/now', 'v97var', 'v87entry', 'v86elite', 'v72boss', 'v55boss', 'v42fall/wrap'],
   'Explore.tacticHTML': ['v39bag', 'v37brew'],
   'Explore.target': ['v78ko'],
   'Explore.tick': ['v25battle'],

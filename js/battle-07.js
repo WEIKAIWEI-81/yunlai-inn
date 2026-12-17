@@ -421,7 +421,12 @@ const Fall42 = {
     c.done = true;
     clearTimeout(Fall42.timer);
     const blk = document.getElementById('fall42'); if (blk) blk.remove();
-    UI.modal(Fall42.reportHTML(c.r, c.b), [{ text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() }], { noClose: true, wide: true, cls: 'bt42-box' });
+    // v134：打王輸了、王的生命不到四分之一，可以重新挑戰（battle-11.js 的 Retry134）；不挑戰就照原本的流程回客棧
+    const again = typeof Retry134 !== 'undefined' && Retry134.can(c.r, c.b);
+    const btns = again
+      ? [{ text: '重新挑戰', cls: 'primary', fn: () => Retry134.go() }, { text: '回客棧 ▶', fn: () => Fall42.finish() }]
+      : [{ text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() }];
+    UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
   },
   finish() {
     const c = Fall42.cur; Fall42.cur = null;

@@ -3037,3 +3037,9 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .fg132-odd { padding: 0 4px; color: #fff !important; background: #8a6ab0; border-radius: 3px; }
 .fg132-ore .ore111.fg132-oic { width: 30px; height: 30px; margin: 3px 0; }
 .fg132-none { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink2); }
+/* ===== [v134sleep] 電腦版（右邊面板自己捲動的版面）夜晚的「就寢」放到上面：夜晚／劇情分頁正下方，往下捲也一直看得到 ===== */
+/* 用途：2026-12-17 使用者要求「電腦版的就寢也放到上面來」。手機直向（ops-m）原本就在上面，那邊的規則比這裡優先；中等寬度（≤960）照舊固定在下面 */
+@media (min-width: 961px), (orientation: landscape) and (max-height: 540px) {
+  .night-panel > .nt42 { order: -2; }
+  .night-panel > .actions { order: -1; position: sticky; top: -8px; z-index: 6; margin: -6px -12px 6px; padding: 6px 12px; border-top: 0; border-bottom: 3px solid var(--ink); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12); }
+}

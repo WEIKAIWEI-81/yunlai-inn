@@ -228,7 +228,7 @@ if (typeof MQ26_STEPS !== 'undefined') Object.assign(MQ26_STEPS, {
 });
 if (typeof MQ27_TASKS !== 'undefined') Object.assign(MQ27_TASKS, {
   huiming: { 2: { type: 'sell', cat: '湯羹', n: 25, text: '動身之前，他想先把齋湯送到夠多客人的碗裡' } },
-  xueshou: { 2: { type: 'hunt', n: 8, text: '總壇的人在暗處盯著：帶他夜探，把尾巴甩掉' } },
+  xueshou: { 2: { type: 'hunt', n: 8, text: '巷口有人在盯著：帶他夜探，看看是誰' } },
 });
 
 // ---------- 四位替補的踢館對手 ----------

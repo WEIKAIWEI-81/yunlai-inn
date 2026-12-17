@@ -32,6 +32,8 @@ const Cloud54 = {
   GAP: 30000,                     // 例行檢查：兩次上傳至少隔 30 秒（切到背景時例外）
   GAP_SAVE: 4000,                 // v106：存檔之後的上傳最少隔 4 秒
   KEEP: 63000,                    // v106：keepalive 一次最多送 64KB，超過就只能等下次開啟補傳
+  SETTLE: [1000, 2500],           // v133：換成雲端存檔以後，等多久再重新整理（第一次、重試）；馬上重新整理的話，iPhone 主畫面版可能沒把剛寫的存起來
+  landed: null,                   // v133：這次開頁是剛換成雲端存檔、重新整理回來的（網址帶 cl54=第幾次.換進去的主存檔雜湊 Cloud54.fp）
   user: null, auth: null, ready: null,
   busy: false, again: false, hold: false, pend: null,
   st: 'off', err: '', lastPut: 0, timer: 0, bak: undefined, failN: 0,
@@ -59,6 +61,11 @@ const Cloud54 = {
       for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     }
     return (h >>> 0).toString(36) + '.' + n.toString(36);
+  },
+  // v133：換成雲端存檔以後有沒有真的存進去，只比主存檔和通關紀錄（標題畫面可能會補寫成就這類資料，不能整份比）
+  fp(keys) {
+    const S = typeof SAVE_KEY !== 'undefined' ? SAVE_KEY : 'yunlai_inn_save_v1', C = typeof CLEAR_KEY !== 'undefined' ? CLEAR_KEY : 'yunlai_inn_clear_v1';
+    return Cloud54.hash({ s: keys[S] || '', c: keys[C] || '' });
   },
   collect() {
     const keys = {}; let has = false;
@@ -311,7 +318,16 @@ const Cloud54 = {
       const uid = Cloud54.user.uid;
       const remote = await Cloud54.get(Cloud54.mainPath());
       const local = Cloud54.collect(), m = Cloud54.meta(), same = m.uid === uid && m.synced;
-      if (!remote) {
+      // v133：剛換成雲端存檔、重新整理回來。這台的存檔跟換進去的不一樣，表示重新整理時沒存進去：
+      //   第一次就等久一點再換一次；第二次還是沒存進去就停下來讓玩家選（不然會在標題畫面一直自動換、一直重新整理）
+      const L = Cloud54.landed; Cloud54.landed = null;
+      if (remote && L && Cloud54.fp(local.keys) !== L.h) {
+        if (L.n < Cloud54.SETTLE.length) await Cloud54.pull(remote, '已換成雲端的存檔', null, L.n + 1);
+        else {
+          if (typeof UI !== 'undefined') UI.toast('雲端的存檔沒有存進這台裝置。請再選一次，或先用這台的進度。', 'bad');
+          Cloud54.ask(remote, local, 'cloud');
+        }
+      } else if (!remote) {
         if (local.empty) Cloud54.done(null, local.h);
         else Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), 'new'), local.h);
       } else if (remote.h === local.h) {
@@ -322,7 +338,8 @@ const Cloud54 = {
         Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.bodyOf(local), remote.upd), local.h);
       } else if (local.empty || (same && m.h === local.h)) {
         // 這台沒有新進度，雲端比較新
-        if (Cloud54.atTitle()) await Cloud54.pull(remote, '已載入雲端的存檔');
+        // v133：剛換完存檔回來（L）就不再自動換，改成讓玩家選，免得兩邊一直來回
+        if (Cloud54.atTitle() && !L) await Cloud54.pull(remote, '已載入雲端的存檔');
         else Cloud54.ask(remote, local, 'cloud');
       } else {
         Cloud54.ask(remote, local, '');
@@ -346,7 +363,10 @@ const Cloud54 = {
     if (m) put[ACHV_KEY] = m;
   },
   // 換成雲端的存檔，重新整理
-  async pull(doc, msg, metaOver) {
+  // v133（2026-12-17 使用者回報 iPhone 主畫面版按「用雲端的」以後整頁一直重新載入）：
+  //   換好以後先等一下再重新整理（Cloud54.SETTLE），網址帶 cl54=第幾次.換進去的雜湊，回來時在 sync 核對有沒有真的存進去
+  async pull(doc, msg, metaOver, n) {
+    n = Number.isFinite(n) ? n : 1;
     const keys = await Cloud54.payload(doc), put = {};
     for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') put[k] = v;
     // v101：成就不跟著換，兩邊合在一起（不然這台達成過的成就會變回沒達成，之後又跳一次通知）
@@ -362,10 +382,15 @@ const Cloud54 = {
     Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now(), pend: 0 }, metaOver || {}));
     Cloud54.pre = null;
     try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { }
-    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）
+    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）；雲端這邊也先停手（關頁時不再比對、上傳）
     const si = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
-    location.reload();
+    Cloud54.hold = true;
+    if (typeof UI !== 'undefined') UI.modal('<div class="cl54 cl54-x"><h3>正在換成雲端的存檔……</h3><p>畫面會重新整理一次。</p></div>', [], { cls: 's43-modal', noClose: true });
+    const wait = Cloud54.SETTLE[Math.min(n, Cloud54.SETTLE.length) - 1];
+    let url = location.pathname + location.search;
+    try { const u = new URL(location.href); u.searchParams.set('cl54', n + '.' + Cloud54.fp(put)); u.hash = ''; url = u.pathname + u.search; } catch (e) { }
+    setTimeout(() => location.replace(url), wait);
   },
 
   // ---------- 兩份進度不同：讓玩家挑 ----------
@@ -734,6 +759,16 @@ const Cloud54 = {
   window.addEventListener('online', () => { if (!Cloud54.user) return; Cloud54.failN = 0; Cloud54.waitTo = 0; if (Cloud54.st === 'net') Cloud54.st = 'ok'; Cloud54.poke(800, 'online'); });
   window.addEventListener('offline', () => { if (Cloud54.user) { Cloud54.st = 'net'; Cloud54.refresh(); } });
 
+  // v133：剛換成雲端存檔、重新整理回來：記下網址裡的 cl54（第幾次.換進去的雜湊），再從網址拿掉
+  try {
+    const u = new URL(location.href), v = u.searchParams.get('cl54');
+    if (v) {
+      const i = v.indexOf('.'), n = parseInt(v.slice(0, i), 10);
+      if (i > 0 && Number.isFinite(n)) Cloud54.landed = { n, h: v.slice(i + 1) };
+      u.searchParams.delete('cl54');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    }
+  } catch (e) { }
   const boot = () => {
     let msg = null; try { msg = sessionStorage.getItem('cl54msg'); sessionStorage.removeItem('cl54msg'); } catch (e) { }
     if (msg && typeof UI !== 'undefined') setTimeout(() => UI.toast('☁ ' + msg, 'good'), 600);

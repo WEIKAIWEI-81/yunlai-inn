@@ -232,8 +232,8 @@ Order35.topic('mohui', 2, [
 
 // ---------- 艾山：駝隊已經走了（好感 90 那次，或九月起），送別宴改成駝隊回程路過 ----------
 Order35.step('aishan', 4, [
-  { when: () => Story.bonds('aishan') >= 3 || G.day >= SD(9, 1), lines: [
-    ['aishan', '少掌櫃！那支駝隊從西邊回來了，可是他們在鎮上只待一晚。今晚我要烤一隻全羊，替兄弟們餞行！'],
+  { when: () => Story.bonds('aishan') >= 3 || G.day >= SD(9, 1) || (typeof R52 !== 'undefined' && R52.joined52 && R52.joined52('aishan') && !(G.dungeon && G.dungeon.flags && G.dungeon.flags.spiceQuest)), lines: [
+    ['aishan', '少掌櫃！駝隊路過鎮上了，可是他們只待一晚。今晚我要烤一隻全羊，替兄弟們餞行！'],
     ['narr', '後院的炭火燒到半夜。駝隊的人一邊吃一邊唱，唱到第三段，所有人都跟著艾山的調子走。'],
     ['aishan', '頭駝的鈴，他們留給我了。他們說這只鈴掛在哪裡，哪裡就是我的家。'],
     ['aishan', '那就掛在灶房門口吧！']] },

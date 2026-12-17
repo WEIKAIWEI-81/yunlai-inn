@@ -1592,7 +1592,7 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 
 ;
 // ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、第 5 次一定找到，打輸那一次不算… =====
-// 用途：祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、同一層第 5 次一定找到，`PATH109.P`／`STEP`／`MAX`；那一次探索遇到的戰鬥打輸了就不算，v127，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`，往王房而且鑰匙已經先拿到時少掌櫃多說一句 `PATH109.PLAYER.key`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 4 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
+// 用途：祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、同一層第 5 次一定找到，`PATH109.P`／`STEP`／`MAX`；那一次探索遇到的戰鬥打輸了就不算，v127，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`，往王房而且鑰匙已經先拿到時少掌櫃多說一句 `PATH109.PLAYER.key`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 5 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
 // ============================================================
 //  v109：祕境找路——每一層都要先在上一層探索、找到往下的路，才能往下走（2026-12-16）
 //  ・每一層往下的路一開始都是鎖住的。在那一層按「留在此地探索」一次，就有 30% 找到往下的路；
@@ -2195,6 +2195,7 @@ const RUMOR109_FIX = {
   r_fox: '鎮北的林子裡，每逢月圓就有一條石燈籠小徑自己亮起來，盡頭是狐仙的「青丘祭壇」。獵戶說，那條路要到入夏才會出現，而且狐仙只放有名氣的人進去。',
   r_mech: '後山礦坑的老礦工說，水晶石窟再往裡，夜裡聽得到齒輪轉動的聲音。三百年前有位偃師在山腹裡蓋了一座地宮，他做的機關人會自己炒菜，到現在灶裡的火都還沒熄。',
   r_sword: '雲霧嶺最深處有一座孤峰，山道兩旁插滿了生鏽的古劍，人稱「孤峰劍冢」。上山砍柴的樵夫說，起大風的晚上，整座山都是劍鳴聲。聽說有人在雲霧嶺撿過一張畫著山路的殘圖。',
+  r_lubu: '北邊的「北原古道」上，常有人看見一匹赤紅色的野馬，跑起來像一團火。古道盡頭是座廢棄的古關，牧馬人說關裡夜夜有人在練戟。還有人在古道上撿過一張畫著關裡道路的舊圖。',
   r_star: '前些日子有顆流星落在雪頂峰後頭，雲霧散開以後，露出了一座「摘星台」。白玉台階一路通到天上，兩旁的石燈籠燒的是星光。山上的採藥人說，雪地裡偶爾撿得到畫著星星的舊紙。',
 };
 const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得菜譜傳聞一直聽不到
@@ -4027,4 +4028,101 @@ if (typeof window !== 'undefined') window.Pity132 = Pity132;
     } catch (e) { warn(e); }
     return out;
   }, Bestiary);
+})();
+
+// ===== [v134retry] 打王輸了、王的生命不到四分之一：戰鬥結算多一個「重新挑戰」，回到開打前的樣子原地再打一次 =====
+// 用途：2026-12-17 使用者要求「打王輸了、王的血量低於 1/4，看戰報時可以選重新挑戰，恢復到挑戰前的狀態（藥品等），然後原地挑戰一次；不挑戰就回客棧」。
+//  ・Explore.startBattle 的 v134retry 層（在 v66replay 裡面，v100bgm 和其他層外面）：頭目戰開打前記下 G（日誌除外）、
+//    這一趟外出的狀態 Explore.run（地圖、戰鬥、紀錄除外）、這一場的 spec 和 opts。不是頭目戰就清掉
+//  ・戰敗演完的「戰鬥結算」（battle-07.js 的 Fall42.next）問 Retry134.can：頭目還活著、生命不到 RETRY134_HP、
+//    不是比武、不是重播、這一場還沒重新挑戰過，就多一個「重新挑戰」，原本的「繼續」改叫「回客棧」（照原本的流程回去）
+//  ・按重新挑戰（Retry134.go）：G 和外出狀態換回開打前（藥品、生命、體力、真氣、這一趟撿到的東西、經驗都回到那時候），
+//    外出日誌照舊（多寫一行），戰敗時收著的通知丟掉，然後用同樣的 spec、opts 再開打。
+//    原地挑戰一次：重新挑戰的那一場再輸，就只有「繼續」，照常回客棧
+//  ・無頭模擬不演戰敗、不跳結算，也不記開打前的樣子，所以戰鬥工具的結果不受影響
+const RETRY134_HP = 0.25;
+const Retry134 = {
+  snap: null,
+  again: false,   // 正在重新挑戰：這次開打記下的那一份標成用過了
+  SKIP: { area: 1, battle: 1, encounter: 1, log: 1 },
+  clone(v) {
+    if (typeof structuredClone === 'function') return structuredClone(v);
+    return JSON.parse(JSON.stringify(v));
+  },
+  // 外出狀態的複本：只複製一般的值（getter 是算出來的、函式和畫面元素不複製）
+  runCopy(r) {
+    const o = {};
+    for (const k of Object.keys(r)) {
+      if (Retry134.SKIP[k]) continue;
+      const ds = Object.getOwnPropertyDescriptor(r, k);
+      if (!ds || ds.get || ds.set || typeof ds.value === 'function') continue;
+      o[k] = ds.value;
+    }
+    try { return Retry134.clone(o); } catch (e) { }
+    const out = {};
+    for (const k in o) { try { out[k] = Retry134.clone(o[k]); } catch (e) { } }
+    return out;
+  },
+  take(spec, opts) {
+    Retry134.snap = null;
+    const r = Explore.run;
+    if (!r || r.arena || r.rp66 || r.over || Explore.headless || typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
+    const id = typeof spec === 'string' ? spec : Array.isArray(spec) ? spec[0] : spec && spec.id;
+    const d = id && typeof ENEMIES !== 'undefined' ? ENEMIES[id] : null;
+    if (!d || !d.boss || d.arena) return;
+    const g = Object.assign({}, G); delete g.journal;
+    let sp = spec; try { sp = JSON.parse(JSON.stringify(spec)); } catch (e) { }
+    Retry134.snap = { r, id, name: d.name, g: JSON.stringify(g), run: Retry134.runCopy(r), keys: Object.keys(r), spec: sp, opts: Object.assign({}, opts || {}), used: Retry134.again };
+  },
+  can(r, b) {
+    const s = Retry134.snap;
+    if (!s || s.used || !r || !b || s.r !== r || Explore.run !== r || r.arena || r.rp66 || r.over || !b.boss) return false;
+    const hp = Number(b.hp), mx = Number(b.hpMax);
+    return hp > 0 && mx > 0 && hp / mx < RETRY134_HP;
+  },
+  noteHTML(b) {
+    const nm = typeof U !== 'undefined' && U.esc ? U.esc(b.name) : b.name;
+    return `<p class="hint">${nm}只剩一點點生命了。重新挑戰的話，大家會回到開打前的樣子，用掉的藥也會補回來。</p>`;
+  },
+  go() {
+    const s = Retry134.snap, r = Explore.run;
+    if (!s || s.used || !r || s.r !== r) return;
+    s.used = true;
+    UI.closeModal();
+    // 戰敗演出收掉；收著的通知是輸掉那一場的，不放了
+    if (typeof Fall42 !== 'undefined') {
+      clearTimeout(Fall42.timer); clearTimeout(Fall42.relT);
+      Object.assign(Fall42, { cur: null, hold: 0, held: [], wait: false, achv: false, noLose: false });
+      const blk = document.getElementById('fall42'); if (blk) blk.remove();
+    }
+    // G 換回開打前（同一個物件，日誌照舊）
+    const g = JSON.parse(s.g);
+    for (const k of Object.keys(G)) if (k !== 'journal' && !(k in g)) delete G[k];
+    for (const k of Object.keys(g)) if (k !== 'journal') G[k] = g[k];
+    // 外出狀態換回開打前：開打後才多出來的欄位拿掉，其他照複本蓋回去
+    for (const k of Object.keys(r)) {
+      if (Retry134.SKIP[k] || s.keys.includes(k)) continue;
+      const ds = Object.getOwnPropertyDescriptor(r, k);
+      if (ds && (ds.get || ds.set)) continue;
+      delete r[k];
+    }
+    Object.assign(r, Retry134.clone(s.run));
+    r.battle = null; r.encounter = null; r.over = false;
+    try { if (typeof RP66 !== 'undefined') { RP66.clearFx(); RP66.syncG(); } } catch (e) { }
+    Explore.anim.enemyIn = 1;
+    Explore.log(`大家重新整頓好，再一次向${s.name}挑戰！`, 'boss');
+    try { if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`↺ 重新挑戰${s.name}`); } catch (e) { }
+    try { UI.renderTop(); } catch (e) { }
+    Retry134.again = true;
+    try { Explore.startBattle(s.spec, Object.assign({}, s.opts)); }
+    finally { Retry134.again = false; }
+  },
+};
+(function () {
+  if (typeof Explore === 'undefined' || typeof Layers === 'undefined') return;
+  const sb0 = Layers.below('Explore.startBattle', 'v134retry', Explore);
+  Layers.add('Explore.startBattle', 'v134retry', function (spec, opts) {
+    try { Retry134.take(spec, opts); } catch (e) { Retry134.snap = null; if (typeof console !== 'undefined') console.warn('v134retry', e); }
+    return sb0.apply(this, arguments);
+  }, Explore);
 })();

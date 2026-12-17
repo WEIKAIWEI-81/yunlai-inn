@@ -2533,7 +2533,7 @@ const QUEST_DISHES = {
   'zhongwan.1':  { name: '三日酒釀',   ing: { rice: 5 },                serve: '一碗甜酒釀，米粒軟爛，帶一點酒香。' },
   // ---- v26quests.js（MQ26_STEPS 接在後面的步驟） ----
   'qing.4':      { name: '山門年酒',   ing: { wine: 3 },                serve: '三罈年酒用紅繩紮好。師父嘴上不喝，除夕總會偷喝一杯。' },
-  'jiu.4':       { name: '雪蓮月酒',   ing: { lotus: 3, wine: 3 },      serve: '三壺雪蓮酒擺上屋頂，對著後山多放一只杯子。' },
+  'jiu.4':       { name: '雪蓮月酒',   ing: { lotus: 3, wine: 3 },      serve: '三壺雪蓮酒擺上屋頂，對著狐仙古林多放一只杯子。' },
   'xuan.4':      { name: '靈芝齋湯',   ing: { lingzhi: 2 },             serve: '靈芝熬的齋湯，先在荒山上供一碗，剩下的帶回來喝。' },
   'jinling.4':   { name: '金鈴糖人',   ing: { sugar: 6, honey: 3 },     serve: '舊模子印的小糖人擺滿一案板。金鈴吃了兩塊就膩了。' },
   'shenyan.4':   { name: '團圓酒',     ing: { wine: 2 },                serve: '靠窗一桌，三副碗筷，兩壺酒。兩個空位先斟滿。' },
