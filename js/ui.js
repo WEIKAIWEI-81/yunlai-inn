@@ -142,12 +142,14 @@ const UI = {
     next(0);
   },
   // —— 劇情／祕境解鎖提示 ——
+  //   v126：kind 'func' 是新功能（例如姜鐵兒加入後的「冶煉」），提示寫在 u.tip
   unlockPopup(list, cb) {
     const ic = { main: '主', side: '支', map: '境' };
     const rows = list.map(u => `<div class="unlock-row ${u.kind}"><span class="ul-ic">${ic[u.kind] || '新'}</span><b>${u.text}</b></div>`).join('');
     const tips = [];
-    if (list.some(u => u.kind !== 'map')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
+    if (list.some(u => u.kind !== 'map' && u.kind !== 'func')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
     if (list.some(u => u.kind === 'map')) tips.push('新的祕境可以從「夜間探索」或「外出」分頁前往。');
+    for (const u of list) if (u.tip && !tips.includes(u.tip)) tips.push(u.tip);   // v127：祕境、採集地也可以帶一句
     UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}<p class="hint">${tips.join('<br>')}</p></div>`, [{ text: '知道了', cls: 'primary' }], { onClose: cb, noClose: true });
   },
   checkUnlocks(cb) { const un = Story.unlockNotes(); if (un.length) UI.unlockPopup(un, cb); else if (cb) cb(); },
@@ -1173,7 +1175,7 @@ const UI = {
       <h3>夜探</h3>
       <ul>
         <li>戰鬥自動進行，頭目蓄力時記得防禦。</li>
-        <li>出門的人當晚不會回復體力。</li>
+        <li>出門的人當晚只會回復一些體力。</li>
       </ul>
       <h3>結局與成就</h3>
       <p>一年後叔父歸來，依這一年的經營迎來結局。看過的結局與成就都記在「結局畫廊」。</p>

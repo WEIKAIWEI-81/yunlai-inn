@@ -1484,12 +1484,16 @@ Sk108.wrap();
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => Sk108.install(), 130));
 
 ;
-// ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（每次 30%、同一層第 5 次一定找到，`PATH109.P`／`MA… =====
-// 用途：祕境找路：每一層往下的路要先在上一層探索找到（每次 30%、同一層第 5 次一定找到，`PATH109.P`／`MAX`，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 4 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
+// ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、第 5 次一定找到，打輸那一次不算… =====
+// 用途：祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、同一層第 5 次一定找到，`PATH109.P`／`STEP`／`MAX`；那一次探索遇到的戰鬥打輸了就不算，v127，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，往王房且沒鑰匙時改說石門 `PATH109.DOOR`，往王房而且鑰匙已經先拿到時少掌櫃多說一句 `PATH109.PLAYER.key`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 4 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
 // ============================================================
 //  v109：祕境找路——每一層都要先在上一層探索、找到往下的路，才能往下走（2026-12-16）
 //  ・每一層往下的路一開始都是鎖住的。在那一層按「留在此地探索」一次，就有 30% 找到往下的路；
 //    同一層探了 4 次還沒找到，第 5 次一定找到（PATH109.P、PATH109.MAX）。找到的路之後每一輪都記得
+//  ・v127（2026-12-17 使用者要求）：機會改成第一次 30%，每沒找到一次多 5%（35、40、45%），第 5 次一定找到（PATH109.STEP）。
+//    那一次探索遇到妖物、事件，要等戰鬥和事件都結束才擲；打輸了（這一趟倒下回客棧）那一次不算，留到下一次（Path109.tryAt）。
+//    體力或時間不夠、按鈕寫「夜已深」時，還沒找到的那一層照樣寫「？？？」（以前會露出名字）。
+//    往王房那一層的鑰匙在找到路以前就先拿到了：找到時少掌櫃多說一句「之前從○○身上拿到的鑰匙好像可以用」（PATH109.PLAYER.key），通知也照著改
 //  ・還沒找到時，往下的按鈕寫「還沒找到前往下層的道路。」，要去的那一層名字是「？？？」
 //  ・先後：先要找到路，再看原本的條件（v101 鑰匙、封印、等級、體力）；三周目深層還沒開（v73 的傳聞＋王房頭目）時不找路
 //  ・找到時：帶出門的夥伴先說一句這一層下面長什麼樣（每位夥伴自己的說法 × 每一層的特徵，PATH109.FEAT／MATE），
@@ -1511,7 +1515,8 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 // ============================================================
 
 const PATH109 = {
-  P: 0.3,          // 每次探索找到往下的路的機會
+  P: 0.3,          // 第一次探索找到往下的路的機會
+  STEP: 0.05,      // v127：每沒找到一次，下一次的機會多這麼多（30、35、40、45%）
   MAX: 5,          // 同一層第幾次探索一定找到
   WHY: '還沒找到前往下層的道路。',
   HIDE: '？？？',
@@ -1804,8 +1809,10 @@ const PATH109 = {
     door: '附近那些氣息特別兇的妖物，說不定有一隻身上帶著鑰匙。我們多在這附近繞繞看吧。',
     solo: ['你在附近仔細找了一圈，發現了{W}。{S}', '找到了。準備好了再往下走。'],
     soloDoor: ['你在附近仔細找了一圈，發現了{D}。門是鎖著的。', '要鑰匙啊……附近氣息特別兇的妖物，說不定有一隻帶著。'],
+    // v127：往王房的路，鑰匙已經先拿到了（{K}：帶鑰匙的那隻異種）
+    key: '路的盡頭是{D}。之前從{K}身上拿到的那把鑰匙，好像可以用。',
   },
-  LOG: ['你們找到了往下的路：「{N}」。', '你們找到了往下的路，盡頭是{D}，門還鎖著。'],
+  LOG: ['你們找到了往下的路：「{N}」。', '你們找到了往下的路，盡頭是{D}，門還鎖著。', '你們找到了往下的路：「{N}」。盡頭的門，之前從{K}身上拿到的鑰匙好像打得開。'],
 };
 
 // v118：支線擋路。鍵是「要離開的那一層」，值回傳 true 表示還要擋（支線還在這一層等著）
@@ -1882,16 +1889,38 @@ const Path109 = {
     } catch (e) { Path109.warn(e); return false; }
   },
   // ---------- 找路 ----------
-  roll(r) {
-    const f = r.area.floors[r.fi], next = Path109.next(r);
-    if (!f || !next || Path109.found(next) || Path109.v73lock(r, next) || Path109.quest(r)) return false;
+  // v127：同一層第 n 次探索找到路的機會
+  chance(n) { return n >= PATH109.MAX ? 1 : Math.min(1, PATH109.P + PATH109.STEP * Math.max(0, n - 1)); },
+  // v127：探索那一下先不擲，等這一次遇到的戰鬥、事件都結束（Path109.step 裡的 'roll'）；打輸了就不算
+  tryAt(r, fi) {
+    if (Explore.headless || typeof document === 'undefined') {
+      // 無頭模擬的戰鬥、事件當場就跑完了：倒下回客棧的那一次不算
+      if ((r.over && r.defeat) || r.battle || r.encounter || r.pendingFight) return false;
+      return Path109.roll(r, fi);
+    }
+    Path109.q.push({ kind: 'roll', r, fi, t0: Date.now() });
+    Path109.pump();
+    return true;
+  },
+  roll(r, fi) {
+    if (!Number.isFinite(fi)) fi = r.fi;
+    const rf = r.fi === fi ? r : Object.assign(Object.create(r), { fi });   // 擲的那一刻已經換了層（很少見）：照探索的那一層算
+    const f = r.area.floors[fi], next = Path109.next(rf);
+    if (!f || !next || Path109.found(next) || Path109.v73lock(rf, next) || Path109.quest(rf)) return false;
     const T = Path109.st().t, n = (T[f.id] || 0) + 1;
-    if (n < PATH109.MAX && Math.random() >= PATH109.P) { T[f.id] = n; return false; }
+    if (Math.random() >= Path109.chance(n)) { T[f.id] = n; return false; }
     delete T[f.id];
     Path109.mark(next);
-    let lock = null;
-    try { lock = typeof KEY101 !== 'undefined' ? KEY101.blocks(r.areaId, r.fi + 1) : null; } catch (e) { lock = null; }
-    const it = { kind: 'map', r, fi: r.fi, next, door: !!lock, t0: Date.now() };
+    let lock = null, key = null;
+    try {
+      if (typeof KEY101 !== 'undefined') {
+        lock = KEY101.blocks(r.areaId, fi + 1);
+        // v127：往王房的鎖，鑰匙已經先拿到了：記下是從哪一隻身上拿到的
+        const L0 = lock ? null : KEY101.locks(r.areaId).find(L => L.fi === fi + 1 && KEY101.has(r.areaId, L.layer));
+        if (L0) key = typeof Elite86 !== 'undefined' && Elite86.name ? Elite86.name(L0.carrier) : (ENEMIES[L0.carrier] ? ENEMIES[L0.carrier].name : '異種');
+      }
+    } catch (e) { lock = null; key = null; }
+    const it = { kind: 'map', r, fi, next, door: !!lock, key, t0: Date.now() };
     if (Explore.headless || typeof document === 'undefined') { Path109.logFind(it); return true; }
     Path109.q.push(it);
     Path109.pump();
@@ -1899,13 +1928,13 @@ const Path109 = {
   },
   name(next) { return (next && next.name) || ''; },
   fill(t, o) {
-    return String(t || '').replace(/\{C\}/g, o.C || '少掌櫃').replace(/\{W\}/g, o.W || '').replace(/\{S\}/g, o.S || '').replace(/\{D\}/g, o.D || '').replace(/\{N\}/g, o.N || '');
+    return String(t || '').replace(/\{C\}/g, o.C || '少掌櫃').replace(/\{W\}/g, o.W || '').replace(/\{S\}/g, o.S || '').replace(/\{D\}/g, o.D || '').replace(/\{N\}/g, o.N || '').replace(/\{K\}/g, o.K || '');
   },
   logFind(it) {
     if (it.logged) return;
     it.logged = true;
-    const o = { N: Path109.name(it.next), D: PATH109.DOOR[it.next.id] || PATH109.DOOR0 };
-    try { Explore.log(Path109.fill(PATH109.LOG[it.door ? 1 : 0], o), 'good'); } catch (e) { }
+    const o = { N: Path109.name(it.next), D: PATH109.DOOR[it.next.id] || PATH109.DOOR0, K: it.key || '' };
+    try { Explore.log(Path109.fill(PATH109.LOG[it.door ? 1 : it.key ? 2 : 0], o), 'good'); } catch (e) { }
   },
   mateDef(id) { return PATH109.MATE[id] || PATH109.MATE0; },
   call(id) {
@@ -1917,12 +1946,13 @@ const Path109 = {
   // 找到時的對話
   lines(it) {
     const r = it.r, next = it.next, F = PATH109.FEAT[next.id] || PATH109.FEAT0;
-    const base = { W: F[0], S: F[1], D: PATH109.DOOR[next.id] || PATH109.DOOR0, N: Path109.name(next) };
+    const base = { W: F[0], S: F[1], D: PATH109.DOOR[next.id] || PATH109.DOOR0, N: Path109.name(next), K: it.key || '' };
     const mates = (r.mates || []).filter((id) => G.companions[id]);
     const pick = (a) => (Array.isArray(a) ? U.pick(a) : a);
+    const keyLine = !it.door && it.key ? ['player', Path109.fill(PATH109.PLAYER.key, base)] : null;   // v127：鑰匙先拿到了
     if (!mates.length) {
       const S = it.door ? PATH109.PLAYER.soloDoor : PATH109.PLAYER.solo;
-      return [['narr', Path109.fill(S[0], base)], ['player', Path109.fill(S[1], base)]];
+      return [['narr', Path109.fill(S[0], base)], keyLine || ['player', Path109.fill(S[1], base)]];
     }
     const a = U.pick(mates), b = mates.filter((x) => x !== a)[0] || null;
     const A = Path109.mateDef(a);
@@ -1930,7 +1960,8 @@ const Path109 = {
     if (b) {
       const B = Path109.mateDef(b);
       L.push([b, Path109.fill(it.door ? B[5] : pick(B[3]), Object.assign({}, base, { C: Path109.call(b) }))]);
-    } else L.push(['player', Path109.fill(it.door ? PATH109.PLAYER.door : pick(PATH109.PLAYER.reply), base)]);
+      if (keyLine) L.push(keyLine);
+    } else L.push(keyLine || ['player', Path109.fill(it.door ? PATH109.PLAYER.door : pick(PATH109.PLAYER.reply), base)]);
     return L;
   },
   // ---------- 特別通知 ----------
@@ -1950,7 +1981,7 @@ const Path109 = {
     }
     const n = Path109.name(it.next);
     Fanfare.show({ kind: 'map109', title: '找到新的道路', icon: Path109.mapIcon(56), name: `找到${n}的地圖了`,
-      sub: it.door ? '找到往下的路了，可是門還鎖著。' : '可以前往下一層樓了。' });
+      sub: it.door ? '找到往下的路了，可是門還鎖著。' : it.key ? '之前拿到的鑰匙好像可以用，可以前往下一層樓了。' : '可以前往下一層樓了。' });
   },
   // ---------- 等畫面空下來 ----------
   calm() {
@@ -1972,6 +2003,14 @@ const Path109 = {
   step() {
     if (Path109.busy || !Path109.q.length) return;
     const it = Path109.q[0], r = it.r, late = Date.now() - it.t0 > 180000;
+    // v127：探索那一次的找路，等戰鬥、事件結束再擲；這一趟倒下回客棧就不算
+    if (it.kind === 'roll') {
+      if (r && !r.over && Explore.run === r && !(Path109.idleRun(r) && Path109.calm())) return Path109.pump();
+      Path109.q.shift();
+      try { if (r && !(r.over && r.defeat) && (Explore.run === r || r.over)) Path109.roll(r, it.fi); } catch (e) { Path109.warn(e); }
+      if (Path109.q.length) Path109.pump();
+      return;
+    }
     const runOK = it.kind === 'map' ? Path109.idleRun(r) && r.fi === it.fi : !(Explore.run && Explore.run.battle);
     const gone = it.kind === 'map' && (!r || Explore.run !== r || r.over || r.fi !== it.fi);
     if (!late && !gone && !(runOK && Path109.calm())) return Path109.pump();
@@ -2066,9 +2105,10 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
       if (!d || !d.next || !Path109.on(rr)) return d;
       const next = Path109.next(rr);
       if (!next || (Path109.found(next) && !Path109.quest(rr)) || Path109.v73lock(rr, next)) return d;
-      if (d.why === '夜已深，該回去了') return d;
       const nx = Object.create(next);
       Object.defineProperty(nx, 'name', { value: PATH109.HIDE, enumerable: true });
+      // v127：夜已深也要把還沒找到的那一層藏起來（以前直接回傳，按鈕上會露出名字）
+      if (d.why === '夜已深，該回去了') return Object.assign({}, d, { ok: false, next: nx, p109: true });
       return Object.assign({}, d, { ok: false, why: PATH109.WHY, next: nx, p109: true });
     } catch (e) { warn(e); }
     return d;
@@ -2086,7 +2126,7 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
   Layers.add('Explore.explore', 'v109path', function () {
     const r = E.run, n0 = r ? r.nodes : 0, fi0 = r ? r.fi : -1;
     const out = ex0.apply(this, arguments);
-    try { if (Path109.on(r) && r.nodes > n0 && r.fi === fi0 && E.run === r) Path109.roll(r); } catch (e) { warn(e); }
+    try { if (Path109.on(r) && r.nodes > n0 && r.fi === fi0 && E.run === r) Path109.tryAt(r, fi0); } catch (e) { warn(e); }   // v127：等戰鬥、事件結束再擲
     return out;
   }, E);
 
@@ -2458,7 +2498,7 @@ const GEAR111 = {
     lingshan:  { name: '靈晶扇',   kind: '扇', tier: 2, ling: 100, per: 30,          el: 'xian', icon: ['jadefan', { a: '#9ad8ff' }],
       lore: '扇骨嵌了幾片靈晶，搧起來帶著涼意。' },
     hanyuqin:  { name: '寒玉琴',   kind: '琴', tier: 3, ling: 150, spd: 40,          el: 'shui', icon: null,
-      lore: '寒鐵做弦柱、月華銀做琴軫，彈起來像冰塊敲在一起。' },
+      lore: '寒魄鐵做弦柱、月魄銀做琴軫，彈起來像冰塊敲在一起。' },
     xingling:  { name: '星紋鈴',   kind: '鈴', tier: 4, ling: 220, def: 50, hp: 6,   el: 'jin',  icon: ['bronzebell', { a: '#c8c0ff' }],
       lore: '鈴身刻滿星紋，一搖，四周的雜音都靜下來。' },
     jiuyou:    { name: '九幽魂鈴', kind: '鈴', tier: 5, ling: 320, per: 60,          el: 'mo',   icon: ['bronzebell', { a: '#4ae0a0', b: '#1a2a2a' }],
@@ -2468,7 +2508,7 @@ const GEAR111 = {
     lingpao:   { name: '靈紋布袍', tier: 2, def: 70, ling: 40, guard: 0.05, hp: 5,  el: 'mu',
       lore: '布裡織進了靈晶的粉，穿著打坐特別容易靜下心。' },
     xingyi:    { name: '星紋法衣', tier: 4, def: 180, ling: 90, guard: 0.09, hp: 10, el: 'xian',
-      lore: '星紋銀抽成細絲繡的法衣，夜裡會微微發亮。' },
+      lore: '星河秘銀抽成細絲繡的法衣，夜裡會微微發亮。' },
   },
   T: {
     lingzhui:  { name: '靈晶墜',   tier: 3, ling: 80, qi: 30,                        icon: ['inkbead', { a: '#9ad8ff' }],
@@ -2605,7 +2645,7 @@ const RACE112 = {
   // 每一種妖物的種族（第一個是主要的；技能加成照妖物身上的順序找第一個對得上的；'fire' 是外觀標記，一定放最後）
   TAG: {
     // 後山礦坑
-    rat: ['beast'], bat: ['beast'], beetle: ['beast', 'stone'], lizard: ['plant'], cavelord: ['beast'], crystalgolem: ['stone'],
+    rat: ['beast'], bat: ['beast'], beetle: ['beast', 'stone'], lizard: ['plant'], cavelizard: ['beast'], cavelord: ['beast'], crystalgolem: ['stone'],
     scorpion: ['beast'], lavalizard: ['beast', 'fire'], emberling: ['sprite', 'fire'], lavagolem: ['stone', 'fire'],
     // 荒山古墓
     wisp: ['ghost'], wilddog: ['beast'], vine: ['plant'], owl: ['beast', 'sprite'], zombie: ['undead'], ghostfire: ['ghost'],

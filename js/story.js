@@ -236,7 +236,7 @@ STORY.join_mo = [
   ['mo', '……聖賢書墊在最底下防潮。咳，書裡有不少失傳菜式，只是配方都缺了幾味材料。掌櫃要是不嫌棄，在下願意留下來管帳抵工，也陪阿蓮姑娘一道一道試出來。'],
   ['player', '配方缺材料，那試壞的菜要怎麼辦……'],
   ['mo', '掌櫃放心，試壞的都由在下來吃。在下不挑，只要是熟的就行。'],
-  ['narr', '白墨加入了！「製作」解鎖：試做食材組合學新菜，也能配藥。'],
+  ['narr', '白墨加入了！「製作」解鎖：試做食材組合學新菜。'],   // v127：配藥要等白芷（v111 起）
 ];
 STORY.letter2 = [
   ['narr', '八月初一，叔父又捎來一封信。'],
@@ -316,7 +316,7 @@ const QUESTS = [
     result: () => Story.f('qingChoice') === 'leave' ? (Story.f('qingLetter') ? '離開・收到來信' : '離開') : Story.f('qingChoice') === 'stay' ? ((Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))) ? '留下' : null) : null },
   { id: 's2', kind: 'side', name: '天外隕鐵', cast: ['tie'], reward: '夥伴、傳家道具',
     teaser: '後山礦坑的深處，傳來叮叮噹噹的聲音……', desc: '鑄劍世家的女兒為了尋找天外隕鐵，獨自闖進了後山礦坑。',
-    // v123：第一次到後山礦坑，跳出「有人走過的痕跡」（旗標 tieTrace，story-09 的 v123trace）才解鎖。
+    // v123：第一次到後山礦坑，跳出「有人走過的痕跡」（旗標 tieTrace，story-09 的 v123trace）才解鎖。v126 起要走到第二層「廢棄礦坑」才跳
     //   姜鐵兒不會被困在礦坑的時候（已經加入，或這一輪會自己上門）照舊：走到礦坑就算
     started: () => !!(Story.f('tieTrace') || Story.f('tieHint') || (Story.st().qOpen || {}).s2 != null
       || ((G.dungeon.reach.quarry || 0) >= 1 && (G.companions.tie || (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie'))))),
@@ -665,7 +665,13 @@ const Story = {
   },
   unlockNotes() {
     const out = Story.newlyOpened().map(q => ({ kind: q.kind, text: `「${q.name}」${q.kind === 'main' ? '主線' : '支線'}劇情已解鎖！` }));
-    if (typeof Secrets !== 'undefined') for (const x of Secrets.newlyOpen()) out.push({ kind: 'map', text: `新祕境「${x.name}」已解鎖！` });
+    // v127：先聽到傳聞、後來才開的祕境說「開放了」；白天的採集地不叫祕境
+    if (typeof Secrets !== 'undefined') for (const x of Secrets.newlyOpen()) {
+      const loc = x.kind === 'loc';
+      out.push({ kind: 'map', text: x.early ? `${loc ? '採集地' : '祕境'}「${x.name}」開放了！` : loc ? `新的採集地「${x.name}」已解鎖！` : `新祕境「${x.name}」已解鎖！`, tip: x.early ? '之前聽到的傳聞說的那個地方，現在去得了了。' : '' });
+    }
+    if (typeof Note127 !== 'undefined') for (const n of Note127.notes()) out.push(n);   // v127：其他新功能（story-09 的 v127note）
+    if (typeof Forge !== 'undefined' && Forge.newNote) { const n = Forge.newNote(); if (n) out.push(n); }   // v126：姜鐵兒加入，冶煉開放（inn-06 的 v111forge）
     return out;
   },
   // —— 每天早上：回傳要播放的劇情 ——

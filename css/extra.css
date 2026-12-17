@@ -2942,3 +2942,6 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 @media (max-width: 520px) {
   .sh114-st { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* v126：解鎖提示的新功能（姜鐵兒加入後的「冶煉」），圖示底色用爐火的銅色 */
+.unlock-row.func .ul-ic { background: #b0662a; }

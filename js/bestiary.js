@@ -16,6 +16,7 @@ const BESTIARY_INFO = {
   bat: '倒掛在坑道頂上的蝙蝠，一受驚就成群撲向火光。',
   beetle: '背殼硬得像石頭的甲蟲，刀砍上去會冒火星。',
   lizard: '地底暗河邊長出來的大菌傘，吸地脈的靈氣長大。傘下的菌絲會發光，常纏著被它困住的河魚。',
+  cavelizard: '住在地底暗河邊的蜥蜴，以河魚為食，肚子裡常有沒消化的魚。',
   cavelord: '地底暗河邊的大蜥蜴，體型比人還長，鱗片紅得發黑。',
   crystalgolem: '水晶石窟裡的晶石吸了地氣，自己長出了手腳，走起路來叮叮作響。',
   scorpion: '尾巴長著紫色晶刺的蠍子，被螫一下會麻上半天。',
@@ -129,7 +130,8 @@ const MONSTER_MOOD = {
   rat: { enc: ['吱吱！', '❗'], die: ['吱……'] },
   bat: { enc: ['吱——！', '❗'], die: ['（啪噠）'] },
   bug: { enc: ['喀喀喀……', '❗'], die: ['（翻肚）'] },
-  lizard: { enc: ['噗……噗……', '💢'], die: ['（菌傘塌了下去）'] },
+  lizard: { enc: ['嘶嘶……', '💢'], die: ['嘶……'] },
+  mushroom: { enc: ['噗……噗……', '💢'], die: ['（菌傘塌了下去）'] },   // 熒光菌妖、迷魂菇（妖物資料寫 mood: 'mushroom'）
   golem: { enc: ['喀啦喀啦……', '……轟。'], die: ['（碎成一地）'] },
   wisp: { enc: ['（忽明忽暗）', '……'], die: ['（啵）'] },
   dog: { enc: ['嗚——汪！', '💢'], die: ['嗚嗚……'] },
@@ -413,7 +415,10 @@ const Bestiary = {
     if (T && T[ev] && Math.random() < P[0]) return { text: tx(U.pick(T[ev])), talk: true };
     if (T && ev === 'start' && T.enc && !d.boss && Math.random() < 0.3) return { text: tx(U.pick(T.enc)), talk: true };
     if (Math.random() >= P[1]) return null;
-    const M = MONSTER_MOOD[d.spr] || {};
+    // v126：先看妖物自己寫的 mood，再看畫法（v119 起熒光菌妖、地心火蓮的 spr 是 lizard，畫法卻是草木），最後才看 spr。
+    //   以前只看 spr，v119 把 lizard 那組改成菇的台詞，赤鱗蜥王、赤焰螭這些蜥蜴也跟著冒「噗……噗……」
+    const fm = typeof MonArt !== 'undefined' && MonArt.formOf ? MonArt.formOf(id) : d.spr;
+    const M = MONSTER_MOOD[d.mood] || MONSTER_MOOD[fm] || MONSTER_MOOD[d.spr] || {};
     const pool = M[ev] || MOOD_ANY[ev];
     return pool ? { text: U.pick(pool), mood: true } : null;
   },

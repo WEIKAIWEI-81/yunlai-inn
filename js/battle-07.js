@@ -1282,7 +1282,7 @@ const MSK42 = {
   P_MOB: 0.2, P_ELITE: 0.3, P_ADD: 0.15,
   // [招式名, 1＝群體]；頭目兩招
   T: {
-    rat: [['碎石啃咬', 0]], bat: [['血翼亂舞', 1]], beetle: [['甲殼衝撞', 0]], lizard: [['菌絲纏咬', 0]],
+    rat: [['碎石啃咬', 0]], bat: [['血翼亂舞', 1]], beetle: [['甲殼衝撞', 0]], lizard: [['菌絲纏咬', 0]], cavelizard: [['地脈撕咬', 0]],
     cavelord: [['甩尾橫掃', 1]], crystalgolem: [['晶石崩落', 1]], scorpion: [['毒鉤穿刺', 0]], lavalizard: [['噴吐火焰', 1]],
     emberling: [['爆燃', 1]], wisp: [['冷光侵體', 0]], wilddog: [['撲咬咽喉', 0]], vine: [['藤蔓纏身', 0]],
     owl: [['俯衝啄擊', 0]], zombie: [['屍爪撕扯', 0]], ghostfire: [['鬼火四散', 1]], skeleton: [['骨刃劈砍', 0]],

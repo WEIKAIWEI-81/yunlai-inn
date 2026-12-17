@@ -1706,7 +1706,7 @@ const EL56 = {
   MON: {
     // v120（2026-12-16）：殭屍王→土、玄霜木后→木、蝕歲龍→無；一張地圖只有一種元素的，各換一隻：機關木鳶→木、赤色戰馬魂→火、吞舟海鰻→雷（寒髓雪蓮→木在 v88deep 的表）
     // 後山礦坑
-    rat: 'tu', bat: 'mo', beetle: 'tu', lizard: 'tu', cavelord: 'tu', crystalgolem: 'tu', scorpion: 'tu', lavalizard: 'huo', emberling: 'huo', lavagolem: 'huo',
+    rat: 'tu', bat: 'mo', beetle: 'tu', lizard: 'tu', cavelizard: 'tu', cavelord: 'tu', crystalgolem: 'tu', scorpion: 'tu', lavalizard: 'huo', emberling: 'huo', lavagolem: 'huo',
     // 荒山古墓
     wisp: 'mo', wilddog: 'mu', vine: 'mu', owl: 'mo', zombie: 'mo', ghostfire: 'mo', skeleton: 'mo', ghoul: 'mo', wraith: 'mo', horde: 'mo', tombguard: 'tu', boneknight: 'mo', zgeneral: 'mo', zombieking: 'tu',
     // 狐仙古林

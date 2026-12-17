@@ -404,7 +404,7 @@ const QUARRY99 = {
   MOB: {
     q1: { rat: 1, bat: 4 },
     q2: { bat: 6, beetle: 13 },
-    q3: { lizard: 19, beetle: 19 },
+    q3: { lizard: 19, cavelizard: 19, beetle: 19 },   // v126：地脈蜥跟熒光菌妖同級（以前的一周目等級都是 27，二三周目的換算不變）
     q4: { crystalgolem: 30, scorpion: 32, lavalizard: 36, emberling: 37 },   // v103：炎魂 40 → 37
   },
   STORY: { cavelord: 21 },
@@ -1143,7 +1143,7 @@ const ELITE100 = {
     hazenewt: ['斷尾重生', 0, 'mend'],
     bloodcoral: ['血枝吸髓', 0, 'drain'],
     shadowhound: ['噬影', 0, 'seal'],
-    cavelord: ['甩尾震洞', 1, 'call', 'lizard'],   // 尾巴拍地，把洞頂的熒光菌妖震下來
+    cavelord: ['呼喚蜥群', 1, 'call', 'cavelizard'],   // v126：叫來地脈蜥（v119 起 lizard 是熒光菌妖，那時暫改成「甩尾震洞」叫菇）
     horde: ['屍牆', 1, 'shell', 'zombie'],
   },
   DRAIN: 0.6,          // 吸血：打掉的生命有幾成回到自己身上

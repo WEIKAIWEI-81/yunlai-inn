@@ -1038,7 +1038,7 @@ const State = {
       if (mr) {
         lines.push([sp, '說到這個——掌櫃的，你聽過這件事嗎？']);
         lines.push([sp, mr]);
-        lines.push(['narr', '（祕境傳聞已記在「外出」頁，如今已可按圖索驥）']);
+        lines.push(['narr', '（祕境傳聞已記在「外出」頁）']);   // v127：聽到時祕境不一定已經開了，開了會另外跳提示
         return { lines, event: null };
       }
       const ru = State.makeRumor();

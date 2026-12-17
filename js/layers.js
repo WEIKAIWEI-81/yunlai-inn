@@ -476,7 +476,7 @@ const LAYER_ORDER = {
   'UI.renderTabBody': ['v44b', 'v42talk', 'v42night', 'honors'],
   'UI.renderTop': ['v66replay/vis', 'v43ui', 'v42top', 'v30final', 'v25balance', 'achieve', 'stage', 'heaven', 'v63slots'],
   'UI.showBusinessEvent': ['chronicle'],
-  'UI.showSummary': ['v111forge', 'v39dish', 'v25party', 'v115pace'],
+  'UI.showSummary': ['v39dish', 'v25party', 'v115pace'],
   'UI.syncSpeech': ['v42inn'],
   'UI.tabExplore': ['v25party', 'v92gather'],
   'UI.tabFarm': ['v39ui'],

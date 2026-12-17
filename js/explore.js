@@ -263,7 +263,7 @@ const Explore = {
       c.stamina = defeat ? 0 : U.clamp(Math.round(r.start[id] - share), 0, State.maxSta(id));
     }
     for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, 4 + r.deepest - 1); }
-    G.exploredTonight = [...r.party];   // 今晚出門的人，明早不會回復體力
+    G.exploredTonight = [...r.party];   // 今晚出門的人，明早只回一部分體力（照回來的時刻，v32core）
     r.spent = r.sta && typeof HP48 !== 'undefined' ? r.party.reduce((t, id) => t + Math.max(0, (r.sta0[id] || 0) - Math.max(0, r.sta[id] || 0)), 0) : spent;   // v48：走路和探索用掉的體力
     Explore.summary();
   },
@@ -1074,7 +1074,7 @@ const Explore = {
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
         <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・最深到達第 ${reach} 層 ${depth}`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
     }).join('');
-    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚不會回復體力。</p><div class="spots">${list}</div>`, [], { wide: true });
+    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [], { wide: true });
   },
   openMates(areaId) {
     const a = DUNGEONS[areaId];
@@ -1260,7 +1260,7 @@ const Explore = {
       ${r.defeat ? `<p class="red">${r.party.length > 1 ? '全員倒下' : '撐不住了'}，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
       <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
-      <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚不會回復體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
+      <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚只會回復一些體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
     UI.renderTop();
     UI.modal(html, [{ text: '回到客棧 ▶', cls: 'primary', fn: () => Explore.close() }], { noClose: true, wide: true });
   },
@@ -1698,7 +1698,7 @@ const EX_MINION = { hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, a
 
 // 戰鬥後的特殊劇情（救出夥伴）
 const EX_AFTER = {
-  recruit_tie(next) { Explore.recruit('tie', next); },
+  recruit_tie(next) { Explore.recruit('tie', next); if (typeof Forge !== 'undefined' && Forge.soonNote) Forge.soonNote(); },   // v126：加入以後畫面空下來，跳「冶煉」解鎖（inn-06 的 v111forge）
   recruit_xuan(next) { Explore.recruit('xuan', next); },
   qing_sword(next) {
     const c = G.companions.qing;

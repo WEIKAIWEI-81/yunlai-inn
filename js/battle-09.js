@@ -1760,7 +1760,7 @@ const DROP89 = {
   // 另外一點點機會掉的稀有食材：[食材, 機率]
   RARE: {
     // 後山礦坑
-    rat: ['honey', 0.03], bat: ['spring', 0.03], beetle: ['changpu', 0.03], lizard: ['spring', 0.03],
+    rat: ['honey', 0.03], bat: ['spring', 0.03], beetle: ['changpu', 0.03], lizard: ['spring', 0.03], cavelizard: ['spring', 0.03],
     crystalgolem: ['qixing', 0.03], scorpion: ['qixing', 0.03], lavalizard: ['longxue', 0.02], emberling: ['firepepper', 0.03],
     // 荒山古墓
     wisp: ['lingzhi', 0.03], wilddog: ['shouwu', 0.03], vine: ['lingzhi', 0.03], owl: ['honey', 0.03], zombie: ['shouwu', 0.03],

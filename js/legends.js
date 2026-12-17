@@ -98,13 +98,31 @@ const Secrets = {
     return [`祕境線索「${mp.name}」`];
   },
   // 剛滿足條件的祕境（給解鎖提示用）
+  // v127（2026-12-17 使用者要求）：傳聞聽到了、那時候還沒開的，記在 G.story.mapWait；之後開了就標 early，提示改說「祕境「○○」開放了！」。
+  //   荒山古墓不在 SECRETS 裡（二月或聽到鬼故事就開），也在這裡補；同名的（流霞仙島的祕境和採集地）只列一次
   newlyOpen() {
     G.story.mapOpen = G.story.mapOpen || {};
-    const out = [];
+    G.story.mapWait = G.story.mapWait || {};
+    const out = [], names = new Set();
     for (const kind of ['area', 'loc']) for (const id in SECRETS[kind]) {
       const key = kind + ':' + id;
       if (G.story.mapOpen[key] != null) continue;
-      if (Secrets.check(kind, id).ok) { G.story.mapOpen[key] = G.day; out.push({ kind, id, name: Secrets.name(kind, id) }); }
+      const c = Secrets.check(kind, id) || {};
+      if (c.ok) {
+        G.story.mapOpen[key] = G.day;
+        const name = Secrets.name(kind, id);
+        if (names.has(name)) continue;
+        names.add(name);
+        out.push({ kind, id, name, early: G.story.mapWait[key] != null });
+      } else if (!c.hidden && G.story.mapWait[key] == null) G.story.mapWait[key] = G.day;
+    }
+    if (G.story.mapOpen['area:tomb'] == null && typeof Explore !== 'undefined' && DUNGEONS.tomb) {
+      let u = null;
+      try { u = Explore.unlocked('tomb'); } catch (e) { u = null; }
+      if (u && u.ok) {
+        G.story.mapOpen['area:tomb'] = G.day;
+        if (!(((G.dungeon && G.dungeon.reach) || {}).tomb > 0)) out.push({ kind: 'area', id: 'tomb', name: DUNGEONS.tomb.name });   // 舊存檔已經去過的不跳
+      }
     }
     return out;
   },

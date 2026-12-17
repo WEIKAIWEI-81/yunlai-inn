@@ -509,11 +509,13 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 })();
 
 ;
-// ===== [v123trace] 走到某一層就跳的事件（Arrive123）；第一次到後山礦坑跳出「有人走過的痕跡」，才解鎖支線「天外隕鐵」 =====
+// ===== [v123trace] 走到某一層就跳的事件（Arrive123）；第一次走到後山礦坑第二層（廢棄礦坑）跳出「有人走過的痕跡」，才解鎖支線「天外隕鐵」 =====
 // ============================================================
 //  v123（2026-12-16 使用者要求）
 //  ・以前一走到後山礦坑，「天外隕鐵」支線就直接解鎖。現在改成：第一次到後山礦坑（同行夥伴的初次對話說完以後），
 //    先跳一張事件「有人走過的痕跡」，按「繼續」才跳「支線劇情已解鎖」；任務卡的下一步是「在後山礦坑搜尋線索。」（veil.js）
+//    v126（2026-12-17 使用者要求）：改成走到第二層「廢棄礦坑」才跳（第一層後山石場不跳）。礦工工簿也在第二層，
+//    「往下走的線索」就在同一層。萬一沒經過第二層就到了更深的地方，到那裡也照樣跳
 //    旗標 tieTrace。姜鐵兒已經加入、或這一輪會自己上門（R52）時不跳（她不在礦坑裡），支線照舊走到礦坑就算（story.js 的 s2）
 //  ・Arrive123：走進某一層、或在這一層按「探索」時，看有沒有要跳的事件（Arrive123.add 登記）。
 //    走進去的時候有同行對話（v52travel、v52return）或遇到埋伏，等對話框、戰鬥、戰利品都結束才跳（跟 Fanfare 一樣隔一下看一次）。
@@ -581,9 +583,9 @@ const Arrive123 = {
 };
 if (typeof window !== 'undefined') window.Arrive123 = Arrive123;
 
-// 第一次到後山礦坑（後山石場、廢棄礦坑兩層；第二層的礦工工簿就是「往下走的線索」）
+// 第一次走到後山礦坑第二層「廢棄礦坑」（v126 以前是第一層就跳；第二層的礦工工簿就是「往下走的線索」）
 Arrive123.add(function (r) {
-  if (r.areaId !== 'quarry' || r.fi > 1) return null;
+  if (r.areaId !== 'quarry' || r.fi < 1) return null;
   const fl = G.dungeon.flags || {};
   if (fl.tieTrace || fl.tieHint || G.companions.tie) return null;
   if (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie')) return null;   // 這一輪姜鐵兒會自己上門，不在礦坑裡
@@ -832,3 +834,59 @@ Arrive123.add(function (r) {
     }, 'v123probe');
   }
 })();
+
+// ===== [v127note] 新功能開放時跳「解鎖！」提示（製藥、冒險隊、夜探兩人、縮地符、二樓、表演、聚魄寶珠、煉體、迴光果、雲來仙樓、採集地） =====
+// 用途：除了冶煉（inn-06 的 Forge.newNote）以外，其他一開始鎖著的功能開放時，也在「解鎖！」視窗多一行（`NOTE127` 表、`Note127.notes`，接在 story.js 的 Story.unlockNotes）；每一輪各跳一次，記在 `G.note127`
+// ============================================================
+//  v127（2026-12-17 使用者要求「除了冶煉以外，開啟新功能都要跳出訊息通知」）
+//  ・NOTE127 每一列：k 記號、text 視窗裡那一行、tip 視窗下面的說明（可以沒有）、on() 現在開了沒、tab 要在哪個分頁亮「新」字、kind（預設 'func'，採集地用 'map'）
+//  ・Story.unlockNotes 每次被叫（早上的劇情後、夜晚畫面、祕境裡的 Arrive123）就看一遍，on() 成立又還沒跳過的列出來
+//  ・存檔：G.note127 = { k: 那一天 }。舊存檔第一次讀到（沒有這個欄位）時，已經開了的都當成跳過，不會一口氣跳一大串；
+//    新的一輪（Cycle.onApply）清空，夥伴重新加入、客棧重新升級時再跳一次
+//  ・一周目鐵山、青苗、白墨加入的對話已經說了分頁解鎖，這裡照樣跳（二周目起回歸的對話沒有說）
+// ============================================================
+const NOTE127 = [
+  { k: 'tab:explore', text: '「外出」已解鎖！', tip: '可以在準備階段的「外出」分頁派夥伴去採集。', on: () => Story.unlocked('explore') },
+  { k: 'tab:farm', text: '「田園」已解鎖！', tip: '可以在準備階段的「田園」分頁種作物。', on: () => Story.unlocked('farm') },
+  { k: 'tab:research', text: '「製作」已解鎖！', tip: '準備階段多了「製作」分頁。', tab: 'research', on: () => Story.unlocked('research') },
+  { k: 'brew', text: '「製藥」已解鎖！', tip: '可以在「製作」分頁配藥，田園也種得出藥材了。', tab: 'research', on: () => typeof Make111 !== 'undefined' && Make111.open('brew') },
+  { k: 'delve', text: '「冒險隊」已解鎖！', tip: '可以在「外出」分頁派夥伴去去過的祕境。', tab: 'explore', on: () => typeof Delve !== 'undefined' && Delve.open() },
+  { k: 'delve2', text: '冒險隊可以多派一隊了！', tab: 'explore', on: () => typeof Delve !== 'undefined' && Delve.open() && Delve.maxTeams() >= 2 },
+  { k: 'mates2', text: '夜間探索可以帶兩位夥伴了！', on: () => Story.unlocked('explore') && Explore.maxMates() >= 2 },
+  { k: 'warp', text: '「縮地符」可以用了！', tip: '出門時可以直接走到去過的樓層。', on: () => typeof Warp !== 'undefined' && Object.keys(DUNGEONS).some(a => Warp.floors(a).length > 0) },
+  { k: 'f2', text: '「二樓雅座」蓋好了！', tip: '店面畫面可以切換到二樓。', on: () => !!(State.has2F && State.has2F()) },
+  { k: 'stage', text: '「表演」職位開放了！', tip: '會表演的夥伴可以排去表演。', on: () => typeof Stage !== 'undefined' && Stage.on() && State.joined().some(id => Stage.can(id)) },
+  { k: 'orb', text: '「聚魄寶珠」可以買了！', tip: '在「魄」的商店，可以把打倒過的頭目喚回來再打一次。', on: () => typeof Orb39 !== 'undefined' && Orb39.beaten().length > 0 },
+  { k: 'body', text: '「煉體」已解鎖！', tip: '在「魄」的商店。', on: () => typeof PoShop !== 'undefined' && PoShop.maxedIds().length > 0 },
+  { k: 'huiguang', text: '新作物「迴光果」可以種了！', on: () => typeof Cycle !== 'undefined' && Cycle.ng() && Story.unlocked('farm') },
+  { k: 'skyinn', text: '客棧可以擴建成「雲來仙樓」了！', on: () => typeof Cycle !== 'undefined' && Cycle.n && Cycle.n() >= 3 && (G.innLevel || 1) >= 5 },
+];
+// 照月份開放的採集地（雲霧嶺、赤焰谷、雪頂峰；聽傳聞才開的那幾個走 Secrets.newlyOpen）
+if (typeof LOCATIONS !== 'undefined') for (const l of LOCATIONS) {
+  if (!l || !(l.month > 1) || (typeof SECRETS !== 'undefined' && SECRETS.loc && SECRETS.loc[l.id])) continue;
+  NOTE127.push({ k: 'loc:' + l.id, kind: 'map', text: `新的採集地「${l.name}」開放了！`, on: () => Story.unlocked('explore') && State.month() >= l.month });
+}
+const Note127 = {
+  warn(e) { if (typeof console !== 'undefined') console.warn('v127note', e); },
+  ok(n) { try { return !!n.on(); } catch (e) { return false; } },
+  st() {
+    if (!G.note127 || typeof G.note127 !== 'object') {
+      G.note127 = {};
+      for (const n of NOTE127) if (Note127.ok(n)) G.note127[n.k] = G.day || 0;   // 舊存檔：已經開了的當成跳過
+    }
+    return G.note127;
+  },
+  notes() {
+    if (typeof G === 'undefined' || !G) return [];
+    const S = Note127.st(), out = [];
+    for (const n of NOTE127) {
+      if (S[n.k] != null || !Note127.ok(n)) continue;
+      S[n.k] = G.day || 0;
+      if (n.tab) { try { Story.st().newTab[n.tab] = true; } catch (e) { } }
+      out.push({ kind: n.kind || 'func', text: n.text, tip: n.tip || '' });
+    }
+    return out;
+  },
+};
+if (typeof window !== 'undefined') window.Note127 = Note127;
+if (typeof Cycle !== 'undefined' && Cycle.onApply) Cycle.onApply(function (g) { if (g) g.note127 = {}; }, 'v127note');

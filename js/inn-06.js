@@ -106,7 +106,7 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 
 ;
 // ===== [v111forge.js] 製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabRe… =====
-// 用途：製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabResearch`，包 `Story.unlocked`、`State.research`，換掉 `Brew.on`）；試做一次就把鍋子清空（`UI.onAct('research')`）；礦石 `ORE111`（13 種，`G.ore111`；凡品良品只在後山礦坑，傳說礦石只在頭目身上）和冶煉 `Forge`／`FORGE111`（60 件配方，每次都扣石材，打法存在 `G.forge111.known`）；打法傳聞：打烊時照客棧等級最多到珍品，稀世傳說只在祕境搜刮、採集、冒險隊（包 `Explore.scavenge`、`Explore.ingDrop`、`State.resolveExpedition`、`Delve.resolve`、`UI.showSummary`）；頭目戰利品頁、圖鑑列礦石（包 `Win55.diff`、`Loot52.lines`）；打法、珍品以上礦石帶到下一輪。樣式 css/v111.css
+// 用途：製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabResearch`，包 `Story.unlocked`、`State.research`，換掉 `Brew.on`）；試做一次就把鍋子清空（`UI.onAct('research')`）；礦石 `ORE111`（13 種，`G.ore111`；凡品良品只在後山礦坑，傳說礦石只在頭目身上）和冶煉 `Forge`／`FORGE111`（60 件配方，每次都扣石材，會的圖紙存在 `G.forge111.known`）；v127 起鍛造圖紙只從祕境探索、打倒妖物、打倒頭目拿到（`FORGE111.BP`，姜鐵兒加入時先會兩張凡品 `FORGE111.START`），沒拿到的不顯示（包 `Explore.scavenge`、`Explore.ingDrop`、`State.resolveExpedition`、`Delve.resolve`）；頭目戰利品頁列礦石和圖紙、圖鑑列礦石（包 `Win55.diff`、`Loot52.lines`）；圖紙、珍品以上礦石帶到下一輪。樣式 css/v111.css
 // ============================================================
 //  v111：製作分成研發、製藥、冶煉三頁，新增礦石和冶煉（2026-12-16）
 //  ・「製作」分頁上面三顆子分頁：研發（做菜，白墨加入）、製藥（配藥，白芷加入）、冶煉（打造裝備，姜鐵兒加入）
@@ -118,24 +118,33 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 //  ・冶煉（FORGE111）：用礦石＋石材＋銀兩打造兵器、防具、飾品；每次都要石材。配方照品級自動排（越高階礦石越稀有、
 //    石材和銀兩越多），傳說要頭目身上的礦石。打造之前要先打聽到打法（G.forge111.known）：
 //      姜鐵兒加入時會凡品的；客棧打烊時聽到珍品以下（客棧越大上限越高）；稀世、傳說只在祕境搜刮、採集、冒險隊聽到
+//  ・v127（2026-12-17 使用者要求）：
+//    礦石改名（id 不變，存檔照讀）：玄鐵砂、赤銅砂、烏金石、青靈晶、寒魄鐵、月魄銀、紫府玄金、星河秘銀、
+//      玄黃神鐵（原本的天外隕鐵，跟姜鐵兒的支線撞名）、離火赤晶、蒼龍髓、九天星砂、幽冥魂玉
+//    礦石用量：凡品、良品礦石 ×3，珍品、稀世礦石 ×2（FORGE111.COST、LING）；傳說裝備只要 1 塊傳說礦石，加上兩種稀世礦石
+//    打法改叫「鍛造圖紙」，只從祕境探索（搜刮）、打倒妖物、打倒頭目拿到（FORGE111.BP），客棧打烊的鐵匠、白天採集、冒險隊都不給了；
+//      姜鐵兒加入時先會兩張凡品（FORGE111.START：鐵劍、牛皮短甲；舊存檔已經會的照舊）。
+//      還沒拿到的圖紙在冶煉頁不顯示（以前顯示「？？？」）
 //  ・異種掉的裝備、專屬兵器、信物不能打造
 //  ・學會的打法、珍品以上的礦石帶到下一輪（Cycle.onRecord／onApply）
-//  ・存檔欄位：G.ore111 { 礦石: 數量 }、G.forge111 { known: { 配方: 1 }, rumors: [ { id, text } ] }，讀到時補預設值
+//  ・v126（2026-12-17 使用者要求）：姜鐵兒加入以後跳「解鎖！」視窗「「冶煉」已解鎖！」（Forge.newNote，接在 Story.unlockNotes 裡）。
+//    在祕境裡救出她的，等加入的對話、提示、戰利品頁都關掉才跳（Forge.soonNote）；其他時候加入的，回客棧或隔天早上跳
+//  ・存檔欄位：G.ore111 { 礦石: 數量 }、G.forge111 { known: { 配方: 1 }, rumors: [ { id, text } ], note: 冶煉的解鎖提示跳過了沒有（v126） }，讀到時補預設值
 //  （載入順序：放在 v111gear.js 之後；樣式在 css/v111.css）
 // ============================================================
 const ORE111 = {
-  tie:      { name: '鐵礦石',   tier: 1, c: '#8a9098', d: '後山礦坑' },
-  tong:     { name: '銅礦石',   tier: 1, c: '#c8783a', d: '後山礦坑' },
-  wujin:    { name: '烏金礦',   tier: 2, c: '#40404e', d: '後山礦坑深處' },
-  lingjing: { name: '靈晶石',   tier: 2, c: '#78d6f0', d: '後山礦坑深處' },
-  hantie:   { name: '寒鐵',     tier: 3, c: '#a8d0e8', d: '各地祕境' },
-  yuehua:   { name: '月華銀',   tier: 3, c: '#e4e6f6', d: '各地祕境' },
-  xuanjin:  { name: '玄金',     tier: 4, c: '#c8a040', d: '高處的祕境、頭目' },
-  xingyin:  { name: '星紋銀',   tier: 4, c: '#b4a4ff', d: '高處的祕境、頭目' },
-  yuntie:   { name: '天外隕鐵', tier: 5, c: '#6a5a50', d: '土、雷屬性和沒有屬性的頭目' },
-  fentian:  { name: '焚天赤晶', tier: 5, c: '#ff5a2a', d: '火屬性的頭目' },
-  longsui:  { name: '龍髓晶',   tier: 5, c: '#40c0b0', d: '水、木屬性的頭目' },
-  xingchen: { name: '星辰砂',   tier: 5, c: '#fff0a0', d: '仙屬性的頭目' },
+  tie:      { name: '玄鐵砂',   tier: 1, c: '#8a9098', d: '後山礦坑' },
+  tong:     { name: '赤銅砂',   tier: 1, c: '#c8783a', d: '後山礦坑' },
+  wujin:    { name: '烏金石',   tier: 2, c: '#40404e', d: '後山礦坑深處' },
+  lingjing: { name: '青靈晶',   tier: 2, c: '#78d6f0', d: '後山礦坑深處' },
+  hantie:   { name: '寒魄鐵',   tier: 3, c: '#a8d0e8', d: '各地祕境' },
+  yuehua:   { name: '月魄銀',   tier: 3, c: '#e4e6f6', d: '各地祕境' },
+  xuanjin:  { name: '紫府玄金', tier: 4, c: '#c8a040', d: '高處的祕境、頭目' },
+  xingyin:  { name: '星河秘銀', tier: 4, c: '#b4a4ff', d: '高處的祕境、頭目' },
+  yuntie:   { name: '玄黃神鐵', tier: 5, c: '#6a5a50', d: '土、雷屬性和沒有屬性的頭目' },   // v127：原本叫天外隕鐵，跟支線撞名
+  fentian:  { name: '離火赤晶', tier: 5, c: '#ff5a2a', d: '火屬性的頭目' },
+  longsui:  { name: '蒼龍髓',   tier: 5, c: '#40c0b0', d: '水、木屬性的頭目' },
+  xingchen: { name: '九天星砂', tier: 5, c: '#fff0a0', d: '仙屬性的頭目' },
   hunyu:    { name: '幽冥魂玉', tier: 5, c: '#5ae0a0', d: '魔屬性的頭目' },
 };
 const FORGE111 = {
@@ -145,13 +154,15 @@ const FORGE111 = {
   EL5: { huo: 'fentian', shui: 'longsui', mu: 'longsui', tu: 'yuntie', jin: 'yuntie', wu: 'yuntie', xian: 'xingchen', mo: 'hunyu' },
   T5: { taixu: 'xingchen', heaveneye: 'hunyu', noshadow: 'fentian', warlord: 'yuntie' },   // 沒有屬性的傳說飾品
   // 每一階的用量：主礦石、前一階的礦石、石材、銀兩
+  // v127：凡品、良品礦石 ×3，珍品、稀世礦石 ×2；傳說只要 1 塊頭目礦石（原本 1:a3｜2:a2 b3｜3:a3 b2｜4:a3 b3｜5:a2 b4 c2）
   COST: {
-    1: { a: 3, b: 0, stone: 10,  money: 60 },
-    2: { a: 2, b: 3, stone: 25,  money: 300 },
-    3: { a: 3, b: 2, stone: 60,  money: 2000 },
-    4: { a: 3, b: 3, stone: 120, money: 8000 },
-    5: { a: 2, b: 4, c: 2, stone: 250, money: 30000 },   // a：頭目礦石、b：主線稀世礦石、c：另一線稀世礦石
+    1: { a: 9, b: 0, stone: 10,  money: 60 },
+    2: { a: 6, b: 9, stone: 25,  money: 300 },
+    3: { a: 6, b: 6, stone: 60,  money: 2000 },
+    4: { a: 6, b: 6, stone: 120, money: 8000 },
+    5: { a: 1, b: 8, c: 4, stone: 250, money: 30000 },   // a：頭目礦石、b：主線稀世礦石、c：另一線稀世礦石
   },
+  LING: { 1: 3, 2: 3, 3: 2, 4: 2 },   // 有靈力的防具多要的靈力那一路礦石（照那一階礦石的倍數，v127 前都是 1）
   // 礦石掉落
   SEARCH: { quarry: [0.4, 1, 2], other: [0.3, 1, 1] },   // 每次搜刮：機會、最少、最多
   FIGHT: { quarry: 0.12, stone: 0.12, elite: 0.25 },       // 打贏：後山礦坑的妖物、石頭類的妖物、異種
@@ -159,8 +170,10 @@ const FORGE111 = {
   BOSS4: [1, 2],                                             // 頭目一定掉 1～2 塊稀世礦石
   // 每座祕境偏哪一路（另一路也會掉，少一點）
   PREF: { tomb: 'M', fox: 'S', mech: 'M', sword: 'M', star: 'S', hulao: 'M', xia: 'S', guixu: 'S', jing: 'S' },
-  // 傳聞
-  RUMOR: { inn: 0.12, search: 0.02, gather: 0.06, delve: 0.05 },   // 2026-12-16 總負責人調降（原 0.25/0.06/0.15/0.12：模擬二周目一個月內就全部學會）
+  // v127：鍛造圖紙（原本的打法傳聞 RUMOR { inn 0.12, search 0.02, gather 0.06, delve 0.05 } 拿掉）
+  //   search：祕境每次搜刮｜fight：打倒一般妖物｜elite：打倒異種｜boss：第一次打倒頭目｜bossAgain：喚回的頭目再打倒
+  BP: { search: 0.04, fight: 0.02, elite: 0.15, boss: 1, bossAgain: 0.3 },
+  START: ['w:ironsword', 'a:leather'],   // 姜鐵兒加入時先會的兩張凡品
   CAT: { w: '兵器', a: '防具', t: '飾品' },
 };
 
@@ -174,10 +187,35 @@ const Forge = {
     const F = G.forge111;
     if (!F.known || typeof F.known !== 'object') F.known = {};
     if (!Array.isArray(F.rumors)) F.rumors = [];
-    if (Forge.on() && !F.start) { F.start = 1; for (const R of Forge.recipes()) if (R.tier === 1) F.known[R.id] = 1; }   // 姜鐵兒一來就會凡品的打法
+    // v126：note 記「冶煉已解鎖」跳過了沒有。舊存檔裡姜鐵兒早就加入（凡品的打法已經發過，start 有值）的，當成已經跳過
+    if (F.note == null) F.note = Forge.on() && F.start ? 1 : 0;
+    if (Forge.on() && !F.start) { F.start = 1; for (const id of FORGE111.START) if (Forge.get(id)) F.known[id] = 1; }   // 姜鐵兒一來就會兩張凡品圖紙（v127 前是全部凡品）
     return G;
   },
   on() { return !!(typeof G !== 'undefined' && G && G.companions && G.companions.tie); },
+  // v126：姜鐵兒加入以後，解鎖提示（Story.unlockNotes）多一行「冶煉」，「製作」分頁亮一個「新」；一輪跳一次
+  newNote() {
+    if (!Forge.on() || !Forge.g()) return null;
+    const F = G.forge111;
+    if (F.note) return null;
+    F.note = 1;
+    try { Story.st().newTab.research = true; } catch (e) { }
+    return { kind: 'func', text: '「冶煉」已解鎖！', tip: '可以在準備階段的「製作」分頁打造裝備。' };
+  },
+  // v126：在祕境裡救出姜鐵兒以後（explore.js 的 EX_AFTER.recruit_tie 呼叫）：加入的對話、下一步提示、戰利品頁都關掉，
+  //   畫面空下來才跳解鎖提示。十分鐘還沒空下來就算了，回客棧時（UI.checkUnlocks）再跳
+  soonNote() {
+    if ((typeof Explore !== 'undefined' && Explore.headless) || typeof document === 'undefined' || typeof UI === 'undefined' || !UI.checkUnlocks) return;
+    const t0 = Date.now();
+    const tick = () => {
+      if (typeof G === 'undefined' || !G || !Forge.on() || (G.forge111 && G.forge111.note)) return;   // 沒有加入（這一輪她會自己上門）或已經跳過了
+      const r = typeof Explore !== 'undefined' ? Explore.run : null;
+      const calm = typeof Path109 !== 'undefined' && Path109.calm ? Path109.calm() : !UI.dlg;
+      if (!calm || (r && !r.over && (r.battle || r.encounter || r.pendingFight))) { if (Date.now() - t0 < 600000) setTimeout(tick, 250); return; }
+      UI.checkUnlocks(() => { try { UI.renderTop(); if (Explore.run && !Explore.run.over) Explore.render(); } catch (e) { } });
+    };
+    setTimeout(tick, 250);
+  },
   // ---------- 礦石 ----------
   have(k) { if (k === 'stone') return Math.max(0, G.stone || 0); if (k === 'money') return Math.max(0, G.money || 0); Forge.g(); return G.ore111[k] || 0; },
   give(k, n, r) {
@@ -242,7 +280,7 @@ const Forge = {
         if (t <= 4) {
           put(FORGE111[ln][t], C.a);
           if (t >= 2) put(FORGE111[ln][t - 1], C.b);
-          if (k === 'a' && (d.ling || 0) > 0) put(FORGE111.S[Math.min(4, t)], 1);   // 有靈力的防具多一塊靈力那一路的礦石
+          if (k === 'a' && (d.ling || 0) > 0) put(FORGE111.S[Math.min(4, t)], FORGE111.LING[Math.min(4, t)] || 1);   // 有靈力的防具多要靈力那一路的礦石
         } else {
           put(Forge.el5(k, id, d), C.a);
           put(FORGE111[ln][4], C.b);
@@ -274,7 +312,7 @@ const Forge = {
     Forge.g();
     const R = Forge.get(rid);
     if (!R || !Forge.on()) return { ok: false, msg: '現在還不能打造。' };
-    if (!Forge.known(rid)) return { ok: false, msg: '還不知道怎麼打。' };
+    if (!Forge.known(rid)) return { ok: false, msg: '還沒有這張圖紙。' };
     const L = Forge.lacks(R);
     if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${x.need - x.have} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
     for (const k in R.ore) Forge.take(k, R.ore[k]);
@@ -288,32 +326,39 @@ const Forge = {
     return { ok: true, msg: `打好了「${d.name}」！` };
   },
 
-  // ---------- 傳聞（聽到就學會打法） ----------
-  // 客棧打聽得到的上限：一級凡品、二級良品、三級以上珍品
-  innCap() { const lv = (typeof G !== 'undefined' && G && G.innLevel) || 1; return lv >= 3 ? 3 : lv >= 2 ? 2 : 1; },
-  // 祕境、採集、冒險隊聽得到的上限：照那個地方的等級
-  wildCap(L) { const lv = Number.isFinite(L) ? L : 1; return lv >= 85 || Forge.cycle() >= 3 ? 5 : lv >= 55 || Forge.cycle() >= 2 ? 4 : 3; },
-  // hi：是不是只有祕境、採集、冒險隊才聽得到的（會先挑稀世、傳說）
-  rumor(cap, src) {
+  // ---------- 鍛造圖紙（v127：拿到就學會，原本是聽傳聞） ----------
+  // 祕境、妖物給得出的最高品級：後山礦坑前兩層凡品、再往下良品；其他祕境珍品，五十五級以上的地方或二周目起稀世；
+  //   頭目再高一階（最高傳說）
+  bpCap(areaId, L, fi, boss) {
+    let c;
+    if (areaId === 'quarry') c = fi <= 1 ? 1 : 2;
+    else { const lv = Number.isFinite(L) ? L : 1; c = lv >= 55 || Forge.cycle() >= 2 ? 4 : 3; }
+    return Math.min(5, c + (boss ? 1 : 0));
+  },
+  // 學會一張：src 'search'／'fight'／'boss'；r 是這一趟（記進戰利品頁）；亂數不管有沒有東西可以給都擲一次（重播才對得上）
+  learn(cap, src, r, foe) {
     if (!Forge.on()) return null;
     Forge.g();
+    const roll = Math.random();
     const pool = Forge.recipes().filter(R => !Forge.known(R.id) && R.tier <= cap);
     if (!pool.length) return null;
-    const R = U.weighted(pool.map(x => [x, src === 'inn' ? 1 : x.tier]));
+    const w = pool.map(x => src === 'boss' ? x.tier * x.tier : x.tier), tot = w.reduce((a, b) => a + b, 0);
+    let t = roll * tot, R = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) { t -= w[i]; if (t < 0) { R = pool[i]; break; } }
+    if (r && r._rp111) return null;   // 重播：亂數照擲，不給東西
     G.forge111.known[R.id] = 1;
-    const d = Forge.d(R), mats = Object.keys(R.ore).map(Forge.name).join('、');
+    const d = Forge.d(R), who = foe || '妖物';
     const T = {
-      inn: [`一位走江湖的鐵匠在店裡喝酒，說起「${d.name}」的打法：用${mats}，再加些石材。`, `隔壁桌的兩個鏢師在爭「${d.name}」怎麼打，聽起來要用${mats}。`],
-      search: [`在石縫裡找到一張舊圖紙，畫著「${d.name}」的打法，要用${mats}。`, `牆上刻著前人留下的字，寫的是「${d.name}」怎麼打：${mats}。`],
-      gather: [`路上遇到一位採礦的老人，聽他說了「${d.name}」的打法：${mats}。`],
-      delve: [`冒險隊撿回半張鍛造圖，是「${d.name}」的打法：${mats}。`],
-    }[src] || [`聽說「${d.name}」要用${mats}打。`];
+      search: [`在石縫裡找到一張舊圖紙，畫著「${d.name}」的打法。`, `牆角壓著一張發黃的鍛造圖紙，是「${d.name}」。`],
+      fight: [`${who}身上掉出一張鍛造圖紙，畫的是「${d.name}」。`],
+      boss: [`${who}倒下的地方留著一張鍛造圖紙，畫的是「${d.name}」。`],
+    }[src] || [`拿到「${d.name}」的鍛造圖紙。`];
     const text = U.pick(T);
     G.forge111.rumors.unshift({ id: R.id, text });
     G.forge111.rumors = G.forge111.rumors.slice(0, 8);
+    if (r && r.gain) { r.gain.bp111 = r.gain.bp111 || []; r.gain.bp111.push(R.id); }
     return { id: R.id, text, name: d.name };
   },
-  dayRumor() { return Forge.on() && Math.random() < FORGE111.RUMOR.inn ? Forge.rumor(Forge.innCap(), 'inn') : null; },
 
   // ---------- 掉落 ----------
   // 祕境搜刮
@@ -325,9 +370,9 @@ const Forge = {
       const k = Forge.areaOre(r.areaId, L, fi);
       if (k) { const n = U.randInt(S[1], S[2]); Forge.give(k, n, r); Forge.logGot(r, `撿到礦石「${ORE111[k].name}」×${n}。`); }
     }
-    if (!q && Math.random() < FORGE111.RUMOR.search) {
-      const ru = Forge.rumor(Forge.wildCap(L), 'search');
-      if (ru) Forge.logGot(r, `${ru.text}（已記在「製作」的冶煉）`);
+    if (Math.random() < FORGE111.BP.search) {   // v127：鍛造圖紙（後山礦坑也撿得到）
+      const bp = Forge.learn(Forge.bpCap(r.areaId, L, fi, false), 'search', r);
+      if (bp) Forge.logGot(r, `${bp.text}（已記在「製作」的冶煉）`);
     }
   },
   // 打贏一場（explore.js 的 ingDrop 那一刻）
@@ -343,6 +388,10 @@ const Forge = {
       Forge.give(k4, n4, r); got.push(`${ORE111[k4].name}×${n4}`);
       const p = FORGE111.BOSS5[Math.min(3, Forge.cycle()) - 1] + (first ? 0.3 : 0);
       if (Math.random() < p) { const k5 = Forge.bossOre5(b.id); Forge.give(k5, 1, r); got.push(`${ORE111[k5].name}×1`); }
+      if (Math.random() < (first ? FORGE111.BP.boss : FORGE111.BP.bossAgain)) {   // v127：鍛造圖紙
+        const bp = Forge.learn(Forge.bpCap(r.areaId, L, r.fi, true), 'boss', r, b.name || d.name);
+        if (bp) got.push(`鍛造圖紙「${bp.name}」`);
+      }
       return;
     }
     const tags = d.tags || [], el = !isAdd && (b.el86 || b.elite) && !b.after;
@@ -350,6 +399,10 @@ const Forge = {
     if (p > 0 && Math.random() < p) {
       const k = Forge.areaOre(r.areaId, L, r.fi);
       if (k) { Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); }
+    }
+    if (!isAdd && !b.after && Math.random() < (el ? FORGE111.BP.elite : FORGE111.BP.fight)) {   // v127：鍛造圖紙（帶頭的那一隻）
+      const bp = Forge.learn(Forge.bpCap(r.areaId, L, r.fi, false), 'fight', r, b.name || d.name);
+      if (bp) got.push(`鍛造圖紙「${bp.name}」`);
     }
   },
   // 採集（白天派人出去）：回傳要接在訊息後面的字
@@ -362,11 +415,7 @@ const Forge = {
       const t = req >= 60 && Math.random() < 0.3 ? 4 : 3, k = FORGE111[Math.random() < 0.5 ? 'M' : 'S'][t];
       Forge.give(k, 1); out.push(`還找到礦石「${ORE111[k].name}」×1。`);
     }
-    if (Math.random() < FORGE111.RUMOR.gather) {
-      const ru = Forge.rumor(req >= 70 ? 5 : req >= 45 ? 4 : 3, 'gather');
-      if (ru) out.push(ru.text + '（已記在「製作」的冶煉）');
-    }
-    return out.join('');
+    return out.join('');   // v127：採集不再聽到打法
   },
   // 冒險隊
   onDelve(t, res) {
@@ -376,9 +425,7 @@ const Forge = {
     const out = [];
     const p = (t.area === 'quarry' ? FORGE111.SEARCH.quarry[0] : FORGE111.SEARCH.other[0]) * (res === 'win' ? 1 : 0.5);
     if (Math.random() < p) { const k = Forge.areaOre(t.area, f.lv, t.fi); if (k) { const n = t.area === 'quarry' ? U.randInt(1, 2) : 1; Forge.give(k, n); out.push(`礦石「${ORE111[k].name}」×${n}`); } }
-    let ru = null;
-    if (t.area !== 'quarry' && Math.random() < FORGE111.RUMOR.delve * (res === 'win' ? 1 : 0.5)) ru = Forge.rumor(Forge.wildCap(f.lv), 'delve');
-    return (out.length ? `另外帶回${out.join('、')}。` : '') + (ru ? `${ru.text}（已記在「製作」的冶煉）` : '');
+    return out.length ? `另外帶回${out.join('、')}。` : '';   // v127：冒險隊不再帶回打法
   },
 
   // ---------- 畫面 ----------
@@ -405,25 +452,25 @@ const Forge = {
   tabHTML() {
     Forge.g();
     const all = Forge.recipes(), kn = all.filter(R => Forge.known(R.id)).length;
+    // v127：只列拿到的圖紙，沒拿到的不顯示，也不寫總數
     const cats = ['w', 'a', 't'].map(c => {
-      const L = all.filter(R => R.k === c), n = L.filter(R => Forge.known(R.id)).length;
-      return `<button class="fchip ${Forge.cat === c ? 'on' : ''}" data-act="forge111Cat" data-v="${c}">${FORGE111.CAT[c]} ${n}/${L.length}</button>`;
+      const n = all.filter(R => R.k === c && Forge.known(R.id)).length;
+      return `<button class="fchip ${Forge.cat === c ? 'on' : ''}" data-act="forge111Cat" data-v="${c}">${FORGE111.CAT[c]} ${n}</button>`;
     }).join('');
-    const rows = all.filter(R => R.k === Forge.cat).map(R => {
+    const rows = all.filter(R => R.k === Forge.cat && Forge.known(R.id)).map(R => {
       const d = Forge.d(R), badge = typeof Tier !== 'undefined' ? Tier.badge(R.tier, R.tier >= INHERIT_TIER) : '';
-      if (!Forge.known(R.id)) return `<div class="shop-item fg111 unk"><span class="wpn-ic acc wt${R.tier}">？</span><div class="fg111-main"><div class="fg111-top"><b>？？？</b>${badge}</div><small class="dim">還沒打聽到打法</small></div></div>`;
       const L = Forge.lacks(R), own = Forge.owned(R);
       return `<div class="shop-item fg111">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}</div><small class="fg111-st">${Forge.statOf(R)}</small>
         <div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>
         <div class="fg111-foot"><span class="fg111-have">持有 ${own}</span><button class="btn sm ${L.length ? '' : 'primary'}" data-act="forge111" data-id="${R.id}">打造</button></div></div></div>`;
     }).join('');
     const ru = (G.forge111.rumors || []).slice(0, 4).map(x => `<li class="rumor-li">${U.esc(x.text)}</li>`).join('');
-    return `<p class="hint">照打聽到的打法，用礦石、石材和銀兩打造裝備。打好的到夥伴卡上的裝備按鈕換上。</p>
+    return `<p class="hint">照手上的鍛造圖紙，用礦石、石材和銀兩打造裝備。打好的到夥伴卡上的裝備按鈕換上。</p>
       ${Forge.oreBarHTML()}
-      ${ru ? `<h3>最近聽來的打法</h3><ul class="rumors">${ru}</ul>` : ''}
-      <h3>鍛造圖譜 <small>${kn}/${all.length}</small></h3>
+      ${ru ? `<h3>最近拿到的圖紙</h3><ul class="rumors">${ru}</ul>` : ''}
+      <h3>鍛造圖紙 <small>${kn}</small></h3>
       <div class="fg111-cats">${cats}</div>
-      <div class="shop-list fg111-list">${rows}</div>`;
+      <div class="shop-list fg111-list">${rows || '<small class="dim">這一類還沒有圖紙。</small>'}</div>`;
   },
   // 打造視窗（樣子跟配藥視窗一樣）
   sel: null,
@@ -480,7 +527,7 @@ const Make111 = {
   count(k) {
     if (k === 'cook') return `${Object.keys(G.recipes || {}).length}/${RECIPES.length}`;
     if (k === 'brew') return typeof Brew !== 'undefined' ? `${BREWS.filter(f => Brew.known(f.id)).length}/${BREWS.length}` : '';
-    const all = Forge.recipes(); return `${all.filter(R => Forge.known(R.id)).length}/${all.length}`;
+    return `${Forge.recipes().filter(R => Forge.known(R.id)).length}`;   // v127：圖紙不寫總數
   },
   barHTML(cur) {
     const rb = (G.brewRumors && G.brewRumors.length) || 0;
@@ -576,6 +623,9 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
       try {
         const g1 = (W && W.r && W.r.gain && W.r.gain.ore111) || {}, g0 = (W && W.gain0 && W.gain0.ore111) || {};
         for (const k of FORGE111.ORDER) { const n = (g1[k] || 0) - (g0[k] || 0); if (n > 0 && Array.isArray(out)) out.push({ ic: Forge.icon(k, 'big'), name: ORE111[k].name, sub: '礦石', n, rare: ORE111[k].tier >= 4 ? 1 : 0, tip: `冶煉用的礦石。${ORE111[k].d}找得到。` }); }
+        // v127：這一場拿到的鍛造圖紙
+        const b1 = (W && W.r && W.r.gain && W.r.gain.bp111) || [], b0 = (W && W.gain0 && W.gain0.bp111) || [];
+        for (const id of b1.slice(b0.length)) { const R = Forge.get(id), d = R && Forge.d(R); if (d && Array.isArray(out)) out.push({ ic: Forge.iconOf(R), name: d.name, sub: '鍛造圖紙', n: 1, rare: R.tier >= 4 ? 1 : 0, tip: '已記在「製作」的冶煉。' }); }
       } catch (e) { }
       return out;
     }, Win55);
@@ -600,7 +650,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
     Cycle.onApply(function (g, rec) {
       const c = (rec && rec.carry) || {};
       if (!g) return;
-      g.forge111 = { known: Object.assign({}, c.forge111 || {}), rumors: [] };
+      g.forge111 = { known: Object.assign({}, c.forge111 || {}), rumors: [], note: 0 };   // v126：新的一輪，姜鐵兒加入時再跳一次「冶煉已解鎖」
       if (Object.keys(g.forge111.known).length) g.forge111.start = 1;
       g.ore111 = Object.assign({}, c.ore111 || {});
     }, 'v111forge.js');
@@ -610,18 +660,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (typeof UI === 'undefined') return;
-  // 打烊結算：鐵匠的傳聞
-  if (UI.showSummary) {
-    const ss0 = Layers.below('UI.showSummary', 'v111forge', UI);
-    Layers.add('UI.showSummary', 'v111forge', function (s, extra) {
-      const a = [].slice.call(arguments);
-      try {
-        const ru = Forge.dayRumor();
-        if (ru) a[1] = (extra || '') + `<div class="rumor">⚒ ${U.esc(ru.text)}<small>（已記在「製作」頁的冶煉）</small></div>`;
-      } catch (e) { }
-      return ss0.apply(this, a);
-    }, UI);
-  }
+  // v127：打烊結算的鐵匠傳聞拿掉了（原本包 UI.showSummary）
   // 製作分頁
   const tr0 = Layers.below('UI.tabResearch', 'v111forge', UI);
   Layers.add('UI.tabResearch', 'v111forge', function () {

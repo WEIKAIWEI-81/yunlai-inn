@@ -4063,7 +4063,7 @@ const SIZE58 = {};
   // ---------- 大小、細節疊圖、材質 ----------
   Object.assign(SIZE58, { rat: 52, rabbit: 48, fox: 58, tanuki: 58, dog: 64, horse: 76, bird: 62, crane: 70, crow: 58, bat: 56, moth: 64, lizard: 64, crab: 60, scorpion: 62, bug: 56, spider: 66, carp: 60, eel: 70, angler: 60, jelly: 58, clockturtle: 72, zombie: 62, skeleton: 62, ghost: 62, wisp: 50, swordwisp: 60, swordsman: 64, mask: 60, drum: 64, soldier: 66, golem: 74, wood_soldier: 64, wood_golem: 72, shard: 54, cloud: 60, plant: 64 });
   Object.assign(SIZE58, { armill: 70, clam: 64 });   // v119：觀星銅儀、瑤池玉蚌
-  SIZE58.byId = Object.assign(SIZE58.byId || {}, { lizard: 62, wildfox: 60, owl: 60, thunderroc: 74, cavelord: 78, lavalizard: 68, horde: 70, zgeneral: 70, boneknight: 70, skyguard: 70, xiawisp: 56, meteorgolem: 78, peachspirit: 68 });
+  SIZE58.byId = Object.assign(SIZE58.byId || {}, { lizard: 62, cavelizard: 62, wildfox: 60, owl: 60, thunderroc: 74, cavelord: 78, lavalizard: 68, horde: 70, zgeneral: 70, boneknight: 70, skyguard: 70, xiawisp: 56, meteorgolem: 78, peachspirit: 68 });
   const REDRAWN = ['rat', 'dog', 'fox', 'tanuki', 'rabbit', 'horse', 'bird', 'crane', 'crow', 'bat', 'moth', 'lizard', 'crab', 'scorpion', 'bug', 'spider', 'carp', 'eel', 'angler', 'jelly', 'clockturtle', 'zombie', 'skeleton', 'ghost', 'wisp', 'swordwisp', 'swordsman', 'mask', 'drum', 'soldier', 'golem', 'wood_soldier', 'wood_golem', 'shard', 'cloud', 'plant'];
   { const DO = MonArt.DETAIL43 || (typeof DETAIL_OVERLAY !== 'undefined' ? DETAIL_OVERLAY : null); if (DO) for (const f of REDRAWN) delete DO[f]; }
   SIZE58.kit = { tf, quad, leg, poseOf, blade };   // v58b：頭目重畫也用這幾個畫法
