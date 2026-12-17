@@ -393,7 +393,9 @@ const Bestiary = {
   open(id) {
     if (id !== undefined) Bestiary.sel = id;
     const keep = document.querySelector('.modal-box .bestiary') ? document.querySelector('.modal-body').scrollTop : 0;
-    UI.modal(Bestiary.html(), [{ text: '關閉' }], { wide: true });
+    // v128：放進「圖鑑」視窗的怪物分頁（ui-06.js 的 Dex128）；class、id 照舊，圖鑑寶箱、過濾列、重播都照常找得到
+    const body = Bestiary.html();
+    UI.modal(typeof Dex128 !== 'undefined' ? Dex128.frame('mon', body) : body, [{ text: '關閉' }], { wide: true });
     const mb = document.querySelector('.modal-body'); if (mb) mb.scrollTop = keep;
   },
   pick(id) {

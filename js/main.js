@@ -360,7 +360,7 @@ const Game = {
         <h3>主線結局</h3><ul class="epilogues mains">${mains}</ul>
         <p class="hint">支線　${sides}</p>
         <h3>後日談</h3><ul class="epilogues">${eps}</ul>
-        ${typeof Collect !== 'undefined' ? Collect.html() : ''}
+        ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
         ${rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、曾入隊的劍無歸／瑤光可開啟「茶約」「星願」戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}
         <div class="title-btns"><button class="btn big" data-act="journal">📜 經營手札</button>${typeof Endings !== 'undefined' ? '<button class="btn big" data-act="gallery">🎞 結局畫廊</button>' : ''}<button class="btn big primary" data-act="toTitle">回到標題</button></div>
       </div>

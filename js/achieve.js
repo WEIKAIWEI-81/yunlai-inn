@@ -35,49 +35,29 @@ const GALLERY_GOAL = 40;
 })();
 
 // ---------- 萬象之卷 ----------
+// v128（2026-12-17 使用者決定）：收集冊換成萬象之卷，內容就是「圖鑑」視窗的五種圖鑑（夥伴、怪物、道具、裝備、菜餚）。
+// 不用先完成收集冊，一開始就打開；圖鑑累計所有周目，真結局之後的新世界從零開始。名單和紀錄在 ui-06.js 的 Dex128
+// 收集冊不再顯示（劇情分頁、年底畫面都改放萬象之卷），原本接在 Collect.html 後面的那一層也拿掉了
 const Collect2 = {
-  open() { return Achv.has('collect'); },
+  open() { return true; },
   items() {
     if (typeof Heaven !== 'undefined') Heaven.sync();
-    const comp = Object.keys(COMPANIONS).filter(id => id !== 'player');
-    const mains = QUESTS.filter(q => q.kind === 'main');
-    const sides = QUESTS.filter(q => q.kind === 'side' && !q.heart);
-    const enemyIds = Object.keys(ENEMIES);
-    const bosses = [...new Set([...BOSS_IDS, ...C3_BOSSES])];
-    const B = G.bestiary || {};
-    return [
-      { key: 'comp', name: '夥伴', have: comp.filter(id => G.companions[id]).length, total: comp.length },
-      { key: 'main', name: '主線圓滿', have: mains.filter(q => q.result() === 'best').length, total: mains.length },
-      { key: 'side', name: '支線', have: sides.filter(q => Collect.sideDone(q)).length, total: sides.length },
-      { key: 'recipe', name: '菜譜', have: Object.keys(G.recipes).filter(id => RECIPE[id]).length, total: RECIPES.length },
-      { key: 'beast', name: '怪物圖鑑', have: enemyIds.filter(k => B[k] && B[k].k > 0).length, total: enemyIds.length },
-      { key: 'boss', name: '祕境頭目', have: bosses.filter(k => G.dungeon.bosses[k]).length, total: bosses.length },
-      { key: 'hidden', name: '隱藏頭目', have: HIDDEN_BOSSES.filter(k => G.dungeon.bosses[k]).length, total: HIDDEN_BOSSES.length },
-    ];
+    return typeof Dex128 !== 'undefined' ? Dex128.items() : [];
   },
-  done() { return Collect2.open() && Collect2.items().every(i => i.have >= i.total); },
+  done() { const it = Collect2.items(); return it.length > 0 && it.every(i => i.have >= i.total); },
   html() {
-    if (!Collect2.open()) return `<div class="collect collect2 locked"><b>📜 萬象之卷・？？？</b><small>完成收集冊（百味圓滿）後打開，哪一輪完成都算。</small></div>`;
-    const it = Collect2.items(), all = it.every(i => i.have >= i.total), c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3;
-    return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷 ${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 項完成`}</summary>
-      <div class="col-grid">${it.map(i => `<div class="col-item ${i.have >= i.total ? 'ok' : ''}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></div>`).join('')}</div>
-      <p class="hint">收集冊之後的第二本冊子。</p></details>`;
+    const it = Collect2.items(), all = it.length > 0 && it.every(i => i.have >= i.total);
+    return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷 ${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 種圖鑑收齊`}</summary>
+      <div class="col-grid">${it.map(i => `<button class="col-item ${i.have >= i.total ? 'ok' : ''}" data-act="dx128tab" data-k="${i.key}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></button>`).join('')}</div>
+      <p class="hint">點一項打開那一種圖鑑。</p></details>`;
   },
 };
-(function () {
-  const h0 = Layers.below('Collect.html', 'achieve', Collect);
-  Layers.add('Collect.html', 'achieve', function () {
-    let h = h0.call(this);
-    if (typeof Heaven !== 'undefined' && Heaven.n() >= 3) h = h.replace(/<p class="hint">[^<]*<\/p><\/details>$/, '<p class="hint">三周目的新內容收在「萬象之卷」。</p></details>');
-    return h + Collect2.html();
-  }, Collect);
-})();
 
 // ---------- 新結局 ----------
 const NEW_ENDINGS_21 = [
   { at: 'bell', e: { id: 'collect2', cat: 'special', name: '萬象歸一', icon: '📜', desc: '萬象之卷一頁不缺，連天上的事都記下來了。',
-    hint: '完成「百味圓滿」之後打開的萬象之卷，全部收齊（三周目起）',
-    cond: () => Collect2.done(),
+    hint: '萬象之卷的五種圖鑑全部收齊',
+    cond: () => Collect2.done() && !Endings.got('collect2'),   // v128：圖鑑累計所有周目，收齊那一年播一次就好，不然之後每年都會蓋掉別的特殊結局
     lines: () => [['narr', '十二月初十的雪夜，櫃檯上並排放著兩本冊子。一本翻得卷了邊，一本還很新，封面上寫著「萬象」。'],
       ['uncle', '{P}，一本記人間，一本記天上……雲家祖宗十八代，也沒人記過這麼多東西。'],
       ['narr', '冊子裡記著十座祕境的最深處、雲海上的空城，還有從天上走下來的更夫。每一頁都寫得滿滿的，最後一頁則畫著一間亮著燈的客棧。'],
@@ -130,9 +110,8 @@ SPECIAL_ORDER.push(...ENDINGS.filter(e => e.cat === 'special').map(e => e.id));
 
 // ---------- 成就 ----------
 const ACHVS = [
-  { id: 'collect', icon: '📚', name: '百味圓滿', desc: '收集冊全部完成（二周目起辦得到）。完成後打開「萬象之卷」',
-    test: () => Collect.done() || !!Endings.got('collect') },
-  { id: 'collect2', icon: '📜', name: '萬象歸一', desc: '萬象之卷全部完成（三周目起）', secret: () => !Achv.has('collect'),
+  // v128：收集冊（百味圓滿）換成萬象之卷，這個成就拿掉；以前達成過的還留在紀錄裡
+  { id: 'collect2', icon: '📜', name: '萬象歸一', desc: '萬象之卷的五種圖鑑全部收齊',
     test: () => Collect2.done() || !!Endings.got('collect2') },
   { id: 'hidden', icon: '👹', name: '群魔盡伏', desc: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座底層、雲海天闕）`,
     test: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]) },
@@ -174,7 +153,7 @@ const Achv = {
     for (const [k, r] of Object.entries((A || {}).got || {})) if (!got[k] || (r && r.t && got[k].t && r.t < got[k].t)) got[k] = r;
     return JSON.stringify({ v: 1, got });
   },
-  has(id) { return !!Achv.load().got[id] || (id === 'collect' && !!Endings.got('collect')); },
+  has(id) { return !!Achv.load().got[id]; },
   count() { const g = Achv.load().got; return ACHVS.filter(a => g[a.id]).length; },
   give(id) {
     const st = Achv.load();
@@ -183,7 +162,6 @@ const Achv = {
     Achv.save(st);
     if (typeof UI !== 'undefined' && UI.toast) {
       UI.toast(`🏅 達成成就「${ACHV[id].name}」！`, 'good');
-      if (id === 'collect') UI.toast('📜 「萬象之卷」打開了（劇情分頁的收集冊下面）', 'good');
     }
     if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🏅', `達成成就「${ACHV[id].name}」`);
     return true;

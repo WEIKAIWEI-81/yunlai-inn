@@ -669,7 +669,7 @@ const Final = {
     let chips = '';
     try { chips = Collect2.items().map(i => `<span class="fin-chip">${i.name} ${Math.min(i.have, i.total)}/${i.total}</span>`).join(''); } catch (e) { }
     return `<div class="fin-cele"><div class="fin-cele-star">✦ ✦ ✦</div><h2>萬象之卷・全數收齊</h2>
-      <p>夥伴、主線、支線、菜譜、圖鑑、頭目，一樣都沒落下。</p>
+      <p>夥伴、怪物、道具、裝備、菜餚，五種圖鑑一樣都沒落下。</p>
       <div class="fin-col">${chips}</div><p class="fin-cele-sub">恭喜，少掌櫃。</p></div>`;
   },
   voiceLines() {

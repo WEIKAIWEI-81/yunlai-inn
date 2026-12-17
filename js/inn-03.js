@@ -516,7 +516,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     h = h.replace('選 1~4 種食材試做，組合對了就能學會新菜。', '選 1~4 種食材或藥材試做，組合對了就能學會新菜或藥方。');
     const i = h.indexOf('<div class="ingpick">');
     if (i >= 0) h = h.slice(0, i) + Brew.rumorHTML() + h.slice(i);
-    const j = h.indexOf('<h3 title="點一道菜看取得方式">');
+    const j = h.indexOf('<div class="rs128-end">');   // v128：菜譜圖鑑搬走了，改認研發頁最後面的空 div
     if (j >= 0) h = h.slice(0, j) + Brew.switchHTML() + (UI.makeSub === 'brew' ? Brew.listHTML() : h.slice(j));
     return h;
   }, UI);

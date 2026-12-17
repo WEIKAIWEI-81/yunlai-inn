@@ -176,7 +176,6 @@ const UI = {
       case 'mktUsed': UI.mktUsed = !UI.mktUsed; UI.renderTabBody(); break;
       // 採買
       case 'buy': if (State.buy(ds.id, +ds.n)) { UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足！', 'bad'); break;
-      case 'restock': UI.restock(+ds.n); break;
       case 'buyScroll': UI.buyScroll(ds.id, +ds.price, ds.src); break;
       case 'buyRare': UI.buyRare(ds.id); break;
       case 'buyRelic': if (Regret.buy()) { UI.toast('買下了一顆後悔藥', 'good'); UI.renderTop(); UI.renderTabBody(); } break;
@@ -246,7 +245,7 @@ const UI = {
         document.querySelectorAll('.gpick').forEach(el => el.classList.toggle('on', el.dataset.g === gd));
         break;
       }
-      case 'bestiary': Bestiary.open(null); break;
+      case 'bestiary': if (typeof Dex128 !== 'undefined') Dex128.open(); else Bestiary.open(null); break;   // v128：圖鑑視窗（上次看的分頁）
       case 'journal': Journal.open(); break;
       case 'bxPick': Bestiary.pick(ds.id); break;
       case 'toTitle': location.reload(); break;
@@ -361,6 +360,7 @@ const UI = {
     const specLine = cooks.length ? cooks.map(id => `<b>${U.esc(State.name(id))}</b> ${UI.specChips(id)}`).join('　') : '<span class="red">目前沒有人掌勺</span>';
     return `<h3>今日菜單 <small>${G.menu.length}/${lv.menu}</small></h3>
       <div class="mslots">${slots}</div>
+      ${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<div class="mb128-row"><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div>' : ''}
       <p class="hint">挑選今天要賣的菜。</p>
       <div class="spec-line">掌勺拿手：${specLine}</div>
       <h3 title="點一下加入或移出菜單">已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
@@ -403,10 +403,8 @@ const UI = {
       return `<tr class="${used ? 'used' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
         <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${G.money < p * n ? 'disabled' : ''}>+${n}</button>`).join('')}</td></tr>`;
     }).join('');
-    const est = State.estimateParties();
-    let html = `<div class="restock">一鍵備料（依今日菜單，預估客流約 ${est} 桌）：
-        ${[5, 10, 20].map(n => `<button class="btn sm" data-act="restock" data-n="${n}">每道 ${n} 份（${State.restockPlan(n).cost} 文）</button>`).join('')}</div>
-      <div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button></div>
+    // v128：一鍵備料搬到菜單頁的「購買不足的材料」（ui-06.js v128buy）
+    let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button></div>
       <table class="market"><thead><tr><th>食材</th><th>今日價</th><th>庫存</th><th>購買</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="hint">有底色的是今日菜單用得到的食材。</p>`;
     html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
@@ -641,6 +639,15 @@ const UI = {
     const pick = need.filter(k => !owned.includes(k)).map(k => `<span class="ingbtn lack" title="這則傳聞要用，可是手邊沒有">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br><b>不夠</b></small></span>`).join('')
       + owned.map(k => `<button class="ingbtn ${UI.potSel.includes(k) ? 'on' : ''} ${need.includes(k) ? 'need' : ''}" data-act="${UI.potSel.includes(k) ? 'potDel' : 'potAdd'}" data-id="${k}">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br>${G.stock[k]}</small></button>`).join('');
     const rumors = Ops.rumorHTML();
+    return `<p class="hint">選 1~4 種食材試做，組合對了就能學會新菜。</p>
+      <div class="pot"><div class="pot-slots">${pot}</div><button class="btn primary" data-act="research" ${UI.potSel.length ? '' : 'disabled'}>試做！</button></div>
+      ${UI.lastResearch ? `<div class="research-res">${UI.lastResearch}</div>` : ''}
+      ${rumors}
+      <div class="ingpick">${pick || '<small>沒有食材，先去採買吧。</small>'}</div>
+      <div class="rs128-end"></div>`;   // v128：菜譜圖鑑搬到「圖鑑」視窗的菜餚分頁（UI.dishBookHTML）；這個空的 div 是製藥頁接藥方清單的位置
+  },
+  // v128：菜餚圖鑑（原本在研發頁最下面），「圖鑑」視窗的菜餚分頁用。熟練度練滿的菜加金框（跟 v49ui 一樣的 Ms49）
+  dishBookHTML() {
     const book = CUISINE_ORDER.map(cu => {
       const list = RECIPES.filter(r => r.cuisine === cu);
       const kn = list.filter(r => G.recipes[r.id]).length;
@@ -651,14 +658,12 @@ const UI = {
       }).join('');
       return `<div class="book-cu"><div class="book-head">${UI.cuChip(cu)}<small>${CUISINES[cu].region}・${kn}/${list.length}</small></div><div class="bookgrid">${cells}</div></div>`;
     }).join('');
-    return `<p class="hint">選 1~4 種食材試做，組合對了就能學會新菜。</p>
-      <div class="pot"><div class="pot-slots">${pot}</div><button class="btn primary" data-act="research" ${UI.potSel.length ? '' : 'disabled'}>試做！</button></div>
-      ${UI.lastResearch ? `<div class="research-res">${UI.lastResearch}</div>` : ''}
-      ${rumors}
-      <div class="ingpick">${pick || '<small>沒有食材，先去採買吧。</small>'}</div>
-      <h3 title="點一道菜看取得方式">菜譜圖鑑 <small>${Object.keys(G.recipes).length}/${RECIPES.length}</small></h3>
+    const h = `<h3 title="點一道菜看取得方式">菜譜 <small>${Object.keys(G.recipes).filter(id => RECIPE[id]).length}/${RECIPES.length}</small></h3>
       ${Cookbook.summaryHTML()}
       ${book}`;
+    if (typeof Ms49 === 'undefined' || !Ms49.full) return h;
+    return h.replace(/(<div class="book " data-act="bookSrc" data-id="([^"]+)"[^>]*>)(<img class="pxicon[^>]*>)/g,
+      (m, head, id, img) => Ms49.full(id) ? `${head}<span class="ms49f" title="熟練度已滿">${img}</span>` : m);
   },
   doResearch() {
     const res = State.research(UI.potSel);
@@ -844,7 +849,7 @@ const UI = {
     }).join('');
     const outN = State.outSlots(), canOut = !G.outedTonight && outN >= 1;   // v20：外出不用行動點，最晚 02:00 回來
     const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}</div>
-      <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
+      <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
     const lodgers = G.lodgers.map(l => {
       const T = GUEST_TYPES[l.type];
       const mk = Ops.lodgerMark(l);
@@ -1133,8 +1138,8 @@ const UI = {
     }).join('');
     const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
     return `<p class="hint">主線影響年底的結局；支線帶來夥伴、寶物與菜譜。</p>
-      <div class="bx-entry"><button class="btn" data-act="bestiary">📖 怪物圖鑑</button><small>已收集 ${typeof Bestiary !== 'undefined' ? Bestiary.killed() : 0}／${typeof Bestiary !== 'undefined' ? Bestiary.ids().length : Object.keys(ENEMIES).length} 種妖物</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}／${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
-      ${typeof Collect !== 'undefined' ? Collect.html() : ''}
+      <div class="bx-entry"><button class="btn" data-act="bestiary">📖 圖鑑</button><small>已收集 ${typeof Dex128 !== 'undefined' ? Dex128.sum().have : 0}／${typeof Dex128 !== 'undefined' ? Dex128.sum().total : 0}</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}／${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
+      ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
       ${typeof Chronicle !== 'undefined' ? `<details class="ranks-peek"><summary>🏮 年底的客棧評價（五種結局）・目前：${Chronicle.evaluate().rank.name}</summary>${Chronicle.ranksHTML(Chronicle.evaluate())}</details>` : ''}
       <h3>主線</h3>${QUESTS.filter(q => q.kind === 'main').map(card).join('')}${UI.moreQuests('main')}
       <h3>支線</h3>${QUESTS.filter(q => q.kind === 'side').map(card).join('')}${UI.moreQuests('side')}

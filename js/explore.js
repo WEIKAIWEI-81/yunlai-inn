@@ -988,6 +988,7 @@ const Explore = {
     if (left.length) { left.forEach(a => { a.fled = true; }); Explore.log(b.boss ? `${b.name}一倒，${left.map(a => a.name).join('、')}就嚇得逃走了。` : `${left.map(a => a.name).join('、')}見勢不妙，逃走了。`, 'dim'); }
     r.kills++;
     G.stats.kills = (G.stats.kills || 0) + 1;
+    if (b.boss && !r.arena && typeof Dex128 !== 'undefined') Dex128.bossWin(b);   // v128：打倒頭目、幾回合打倒（頭目成就）
     Explore.anim.enemyDie = 0.6;
     Explore.anim.dying = { id: b.id, elite: b.elite };
     Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss });

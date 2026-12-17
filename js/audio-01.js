@@ -27,7 +27,12 @@ const BGM_TRACKS = {
 // 沒有專屬曲子的祕境，借用氣氛最接近的
 const BGM_AREA_ALIAS = { star: 'yunque', hulao: 'sword', arena: 'arena' };
 const BGM_RESTART = ['battle', 'boss', 'arena', 'cook', 'emperor'];   // 每次進場都從頭放
-const BGM_FADE = 1200;   // 淡出淡入（毫秒）
+const BGM_FADE = 1200;   // 淡出淡入（毫秒）；v128 起只當預設值，實際長度看下面
+// v128（2026-12-17 使用者決定）：換曲時先把舊曲淡出、再淡入新曲（接著放的曲子也一樣），不再兩首疊在一起
+const BGM_FADE_OUT = 900, BGM_FADE_IN = 1500;   // 一般換曲：淡出、淡入（毫秒）
+const BGM_FADE_QUICK = [450, 800];               // 換到戰鬥曲：快一點，免得開打很久才聽到
+const BGM_FIGHT = /^(battle\d*|boss|finalboss|elite86|b_.+)$/;   // 戰鬥類的曲子
+const BGM_AFTER = 1000;                          // v128：打完仗先停 1 秒，再換回祕境的曲子
 const BGM_FAST = 1.1;    // v122（2026-12-16 使用者決定）：頭目進入第二階段以後，mp3 放快一點（音高不變）；在 BGM.update 裡調
 
 const BGM = {
@@ -35,6 +40,8 @@ const BGM = {
   cur: null,          // 現在該放的曲子（場景）
   ev: null, evDay: null,   // 踢館、天子品評進行中
   audio: {}, missing: {}, fades: [], custom: {},
+  wait: null,         // v128：等舊曲淡出完才開始放的新曲 { key, t }
+  after: null,        // v128：打完仗停 1 秒 { run, key, t, tm }
   ready: false, unlocked: false, hidden: false, ui: null,
 
   load() {
@@ -65,32 +72,42 @@ const BGM = {
   // ---------- 播放 ----------
   el(key) {
     if (BGM.audio[key]) return BGM.audio[key];
-    const a = new Audio();
-    a.loop = true; a.preload = 'auto'; a.volume = 0;
+    // iOS：全部曲子共用一個播放器（sys-01.js 的 IOS29.player）。v128：檔案合併後 v29ios 比這支早載入、原本的替換沒裝上，改在這裡接
+    const ios = typeof IOS29 !== 'undefined' && IOS29.is && !!IOS29.player && typeof Audio !== 'undefined';
+    const a = ios ? IOS29.player(key) : new Audio();
+    if (!ios) { a.loop = true; a.preload = 'auto'; a.volume = 0; }
     a.addEventListener('error', () => { if (a.dropped || (BGM.custom[key] && a.src === BGM.custom[key])) return; BGM.missing[key] = true; BGM.paint(); if (BGM.cur === key) BGM.play(key); });
-    a.src = BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
+    if (!ios) a.src = BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
     return (BGM.audio[key] = a);
   },
-  fadeTo(a, to, done) {
+  fadeTo(a, to, done, ms) {
     BGM.fades = BGM.fades.filter(f => f.a !== a);
-    BGM.fades.push({ a, from: a.volume, to, t0: performance.now(), done });
+    BGM.fades.push({ a, from: a.volume, to, t0: performance.now(), done, ms: ms || BGM_FADE });
     if (!BGM.timer) BGM.timer = setInterval(BGM.tick, 40);
   },
   tick() {
     const now = performance.now();
     for (const f of BGM.fades.slice()) {
-      const k = Math.min(1, (now - f.t0) / BGM_FADE);
-      f.a.volume = Math.max(0, Math.min(1, f.from + (f.to - f.from) * k));
+      const k = Math.min(1, (now - f.t0) / (f.ms || BGM_FADE));
+      const e = f.to > f.from ? k * k : k;   // v128：淡入前段慢慢起來，聽起來比較順
+      f.a.volume = Math.max(0, Math.min(1, f.from + (f.to - f.from) * e));
       if (k >= 1) { BGM.fades.splice(BGM.fades.indexOf(f), 1); if (f.done) f.done(); }
     }
     if (!BGM.fades.length) { clearInterval(BGM.timer); BGM.timer = null; }
   },
-  stopAll(except) {
+  // 其他曲子淡出；回傳還要多久才全部淡完（毫秒），新曲等這麼久再開始
+  stopAll(except, ms) {
+    let left = 0;
+    const now = performance.now();
     for (const k in BGM.audio) {
       const a = BGM.audio[k];
       if (k === except || a.paused) continue;
-      BGM.fadeTo(a, 0, () => { if (BGM.cur !== k || BGM.hidden) a.pause(); if (BGM.cur !== k) BGM.drop(k); });
+      const f = BGM.fades.find(x => x.a === a && x.to === 0);
+      if (!f) BGM.fadeTo(a, 0, () => { if (BGM.cur !== k || BGM.hidden) a.pause(); if (BGM.cur !== k) BGM.drop(k); }, ms || BGM_FADE_OUT);
+      const g = f || BGM.fades.find(x => x.a === a && x.to === 0);   // 已經在淡出的不重來，照原本的進度
+      if (g && a.volume > 0.001) left = Math.max(left, g.ms - (now - g.t0));
     }
+    return Math.max(0, left);
   },
   // 每次都從頭放的曲子（戰鬥、頭目、踢館）停了就放掉，不一直佔著記憶體；客棧和祕境的曲子要接著放，留著
   drop(k) {
@@ -103,33 +120,57 @@ const BGM = {
   play(key) {
     const syn = typeof Synth !== 'undefined';
     if (BGM.silent()) { BGM.halt(); return; }   // 靜音：真的停下來，不要在背後無聲地放（手機上省電）
+    const quick = BGM_FIGHT.test(String(key));
+    if (BGM.wait && BGM.wait.key !== key) { clearTimeout(BGM.wait.t); BGM.wait = null; }   // 快速連換：還沒開始的那首取消
     if (BGM.syn(key)) {   // 沒有 mp3（或玩家指定）：改放程式合成的音樂
-      BGM.stopAll();
+      BGM.stopAll(null, quick ? BGM_FADE_QUICK[0] : BGM_FADE_OUT);
       if (syn && BGM.unlocked && !BGM.hidden) Synth.play(key);
       return;
     }
     if (syn) Synth.stop();
     const a = BGM.el(key);
-    BGM.stopAll(key);
+    const left = BGM.stopAll(key, quick ? BGM_FADE_QUICK[0] : BGM_FADE_OUT);
     if (!BGM.unlocked || BGM.hidden) return;
     a.muted = BGM.muted;
-    if (a.paused) {
+    const inMs = quick ? BGM_FADE_QUICK[1] : BGM_FADE_IN;
+    if (!a.paused) { BGM.fadeTo(a, BGM.level(), null, inMs); return; }   // 還在放（例如正要淡出又換回來）：從現在的音量淡回去
+    if (BGM.wait) return;   // 已經排好了，等舊曲淡完（update 每 0.4 秒、點一下畫面都會再叫一次）
+    // v128：舊曲淡完才開始；真的出聲（play 成功）才開始算淡入，免得載入的時間把淡入吃掉
+    const start = () => {
+      BGM.wait = null;
+      if (BGM.cur !== key || BGM.hidden || !BGM.unlocked || BGM.silent() || !a.paused) return;
       if (BGM_RESTART.includes(key)) { try { a.currentTime = 0; } catch (e) {} }
       a.volume = 0;
+      const go = () => { if (BGM.cur === key && !a.paused) BGM.fadeTo(a, BGM.level(), null, inMs); };
       const p = a.play();
-      if (p && p.catch) p.catch(err => { if (err && err.name === 'NotAllowedError') BGM.unlocked = false; });
-    }
-    BGM.fadeTo(a, BGM.level());
+      if (p && p.then) p.then(go, err => { if (err && err.name === 'NotAllowedError') BGM.unlocked = false; });
+      else go();
+    };
+    if (left > 0) BGM.wait = { key, t: setTimeout(start, left + 20) };
+    else start();
   },
   silent() { return BGM.muted || BGM.vol === 0; },
   // 全部停下：mp3 暫停、合成器不再排音符
   halt() {
+    if (BGM.wait) { clearTimeout(BGM.wait.t); BGM.wait = null; }
     for (const k in BGM.audio) { const a = BGM.audio[k]; BGM.fades = BGM.fades.filter(f => f.a !== a); if (!a.paused) a.pause(); }
     if (typeof Synth !== 'undefined') Synth.stop();
   },
   update() {
     if (!BGM.ready) return;
-    const s = BGM.scene();
+    let s = BGM.scene();
+    // v128：打完仗（打贏、打輸、撤出）先停 1 秒，再換回祕境的曲子；這 1 秒內又開打就直接接戰鬥曲
+    {
+      const r = typeof Explore !== 'undefined' ? Explore.run : null, fight = (k) => !!k && BGM_FIGHT.test(String(k));
+      if (fight(BGM.cur) && !fight(s) && r && typeof Game !== 'undefined' && Game.phase === 'explore') {
+        const now = performance.now();
+        if (!BGM.after || BGM.after.run !== r || BGM.after.key !== BGM.cur) {
+          if (BGM.after) clearTimeout(BGM.after.tm);
+          BGM.after = { run: r, key: BGM.cur, t: now, tm: setTimeout(() => BGM.update(), BGM_AFTER + 20) };
+        }
+        if (now - BGM.after.t < BGM_AFTER) s = BGM.cur;
+      } else if (BGM.after) { clearTimeout(BGM.after.tm); BGM.after = null; }
+    }
     if (s !== BGM.cur) { BGM.cur = s; BGM.play(s); }
     else if (BGM.silent()) BGM.halt();
     else if (BGM.unlocked && !BGM.hidden && BGM.syn(s)) { if (typeof Synth !== 'undefined' && Synth.cur !== s) BGM.play(s); }
@@ -279,7 +320,7 @@ const BGM = {
     ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, go, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', () => {
       BGM.hidden = document.hidden;
-      if (BGM.hidden) { for (const k in BGM.audio) BGM.audio[k].pause(); if (typeof Synth !== 'undefined') Synth.suspend(); }
+      if (BGM.hidden) { if (BGM.wait) { clearTimeout(BGM.wait.t); BGM.wait = null; } for (const k in BGM.audio) BGM.audio[k].pause(); if (typeof Synth !== 'undefined') Synth.suspend(); }
       else { if (typeof Synth !== 'undefined') Synth.resume(); BGM.cur = null; BGM.update(); }
     });
     setInterval(BGM.update, 400);
@@ -744,15 +785,19 @@ const Synth = {
     Synth.resume();
     if (Synth.cur === key && Synth.track) return;
     const C = Synth.ctx, t = C.currentTime;
-    if (Synth.track) { const old = Synth.track; Synth.pos[Synth.cur] = old.step; Synth.fadeOut(old.g, t, 0.25); }
+    // v128：舊曲先淡出，新曲等一下才淡入（戰鬥曲快一點）
+    const quick = typeof BGM_FIGHT !== 'undefined' && BGM_FIGHT.test(String(key));
+    let t1 = t;
+    if (Synth.track) { const old = Synth.track; Synth.pos[Synth.cur] = old.step; Synth.fadeOut(old.g, t, quick ? 0.12 : 0.22); t1 = t + (quick ? 0.35 : 0.75); }
+    const tIn = t1 + (quick ? 0.6 : 1.3);
     const song = Synth.compose(key); if (!song || !song.steps.length) return;
-    const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(song.T.gain || 1, t + 0.8); g.connect(Synth.music);
+    const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.0001, t1); g.gain.linearRampToValueAtTime(song.T.gain || 1, tIn); g.connect(Synth.music);
     // 這首曲子自己的殘響線：跟著淡入淡出（Synth.mverb 在音量之後，靜音時回音也一起靜音）
     const rv = Synth.mverb || Synth.verb;
-    g._wet = C.createGain(); g._wet.gain.setValueAtTime(0.0001, t); g._wet.gain.linearRampToValueAtTime(song.T.gain || 1, t + 0.8); g._wet.connect(rv);
+    g._wet = C.createGain(); g._wet.gain.setValueAtTime(0.0001, t); g._wet.gain.setValueAtTime(0.0001, t1); g._wet.gain.linearRampToValueAtTime(song.T.gain || 1, tIn); g._wet.connect(rv);
     if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(rv); g._w = w; }   // 這首多加的殘響（坑道、墓室、深海）
     const restart = typeof BGM_RESTART !== 'undefined' && BGM_RESTART.includes(key);
-    Synth.track = { key, song, g, step: restart ? 0 : (Synth.pos[key] || 0) % song.steps.length, next: t + 0.12 };
+    Synth.track = { key, song, g, step: restart ? 0 : (Synth.pos[key] || 0) % song.steps.length, next: t1 + 0.12 };
     Synth.cur = key;
     if (!Synth.timer) Synth.timer = setInterval(Synth.tick, 25);
   },

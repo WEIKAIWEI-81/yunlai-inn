@@ -102,7 +102,7 @@ if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(MAIN_VEI
 const ACHV_CATS = [
   { id: 'biz', name: '經營' }, { id: 'cook', name: '料理' }, { id: 'explore', name: '探索' },
   { id: 'mate', name: '夥伴' }, { id: 'collect', name: '收集' }, { id: 'cycle', name: '輪迴' },
-  { id: 'end', name: '年底' }, { id: 'fun', name: '趣味' },
+  { id: 'end', name: '年底' }, { id: 'boss', name: '頭目' }, { id: 'fun', name: '趣味' },
 ];
 (function () {
   const cat0 = { collect: 'collect', collect2: 'collect', hidden: 'explore', bell: 'explore', zhongwan: 'mate', heart_zw: 'mate', rekindle: 'mate',

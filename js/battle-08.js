@@ -2127,6 +2127,8 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
     const out = d0.apply(this, arguments);
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!b || !b.boss || !r || r.arena || Math.random() >= EXP56.bossRate) return out;
+    // v128：怪物圖鑑的掉落格記下悟道丹（原本只給東西、沒記，那一格永遠不會亮）
+    try { if (typeof Bestiary !== 'undefined' && Bestiary.rec && ENEMIES[b.id]) { const e = Bestiary.rec(b.id); e.d = e.d || {}; e.d['p:' + EXP56.id] = (e.d['p:' + EXP56.id] || 0) + 1; } } catch (er) { }
     return [out, Exp56.give(1).replace(/×1$/, '')].filter(Boolean).join('、');
   }, Armory);
   if (typeof Bestiary !== 'undefined' && Bestiary.dropList) {

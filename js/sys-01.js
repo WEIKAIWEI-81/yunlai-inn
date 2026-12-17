@@ -236,6 +236,68 @@ const IOS29 = {
   is: typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)),
   standalone() { return typeof window !== 'undefined' && ((window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || window.navigator.standalone === true); },
   real: null, cur: null,
+  // ---------- v128：iOS 的背景音樂 ----------
+  // ・全部曲子共用一個播放器（BGM.el 在 audio-01.js 呼叫 IOS29.player）。合併檔案以後這支比 audio-01 早載入，
+  //   原本「載入時把 BGM.el 換掉」的寫法沒裝上，iOS 變成每首各一個播放器、淡入淡出完全沒作用
+  // ・iOS 不能用程式調 <audio> 的音量：接到 WebAudio 的音量節點上（Synth 的 AudioContext），淡入淡出才聽得出來；接不上就照舊（音量歸零當成靜音）
+  // ・共用播放器換曲要換檔案，會從頭放：換走時記下位置，換回來再跳過去，跟電腦上一樣接著放（戰鬥曲照舊從頭）
+  node: null, gain: null, errs: {},
+  ensure() {
+    if (IOS29.real) return IOS29.real;
+    const real = IOS29.real = new Audio();
+    real.loop = true; real.preload = 'auto'; real.setAttribute('playsinline', '');
+    real.addEventListener('error', () => { const k = IOS29.cur; if (k && IOS29.errs[k]) IOS29.errs[k](); });
+    return real;
+  },
+  route() {
+    if (IOS29.node !== null) return;
+    try {
+      if (typeof Synth === 'undefined' || !Synth.init || !Synth.init()) return;   // 還沒有 AudioContext：下次再接
+      const C = Synth.ctx;
+      IOS29.node = C.createMediaElementSource(IOS29.ensure());
+      IOS29.gain = C.createGain(); IOS29.gain.gain.value = 0;
+      IOS29.node.connect(IOS29.gain); IOS29.gain.connect(C.destination);
+    } catch (e) { IOS29.node = false; IOS29.gain = null; }
+  },
+  level(p) {
+    const real = IOS29.ensure();
+    if (IOS29.gain) { real.muted = false; try { IOS29.gain.gain.value = p._muted ? 0 : Math.max(0, Math.min(1, p._vol)); } catch (e) { } return; }
+    real.muted = p._muted || p._vol <= 0.001 && !(typeof BGM !== 'undefined' && BGM.fades.some(f => f.a === p && f.to > 0));
+  },
+  player(key) {
+    const real = IOS29.ensure();
+    const url = () => BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
+    const p = {
+      key, loop: true, _vol: 0, _muted: false, _rate: 1, _pos: 0, _restart: false,
+      get src() { return url(); }, set src(v) { },
+      get paused() { return IOS29.cur !== key || real.paused; },
+      get volume() { return this._vol; },
+      set volume(v) { this._vol = v; if (IOS29.cur === key) IOS29.level(p); },
+      get muted() { return this._muted; },
+      set muted(v) { this._muted = !!v; if (IOS29.cur === key) IOS29.level(p); },
+      // v122：播放速度（BGM.update 會調，頭目第二階段以後放快一點）；換曲時跟著換
+      get playbackRate() { return this._rate; },
+      set playbackRate(v) { this._rate = v; if (IOS29.cur === key) { try { real.playbackRate = v; } catch (e) { } } },
+      get currentTime() { return IOS29.cur === key ? real.currentTime : this._pos; },
+      set currentTime(v) { if (IOS29.cur === key) { try { real.currentTime = v; } catch (e) { } } else { p._pos = v; p._restart = !v; } },
+      addEventListener(t, fn) { if (t === 'error') IOS29.errs[key] = fn; },
+      play() {
+        IOS29.route();
+        if (IOS29.cur !== key || !real.src) {
+          const o = IOS29.cur && typeof BGM !== 'undefined' && BGM.audio[IOS29.cur];
+          if (o && o !== p) { try { o._pos = real.currentTime || 0; } catch (e) { } }
+          IOS29.cur = key; real.src = url();
+          const at = p._restart ? 0 : (p._pos || 0); p._restart = false;
+          if (at > 0) real.addEventListener('loadedmetadata', () => { if (IOS29.cur === key) { try { real.currentTime = at; } catch (e) { } } }, { once: true });
+        }
+        IOS29.level(p);
+        try { if (real.playbackRate !== p._rate) real.playbackRate = p._rate; } catch (e) { }
+        return real.play();
+      },
+      pause() { if (IOS29.cur === key) { try { p._pos = real.currentTime || 0; } catch (e) { } real.pause(); } },
+    };
+    return p;
+  },
 };
 
 (function () {
@@ -256,44 +318,7 @@ const IOS29 = {
   };
   ['touchend', 'click', 'pointerup'].forEach(t => window.addEventListener(t, again, { capture: true, passive: true }));
 
-  // iOS：每個 <audio> 都要各自在點擊當下啟動，而且音量不能用程式調。改成全部曲子共用一個播放器
-  if (IOS29.is && typeof BGM !== 'undefined' && typeof Audio !== 'undefined') {
-    const real = IOS29.real = new Audio();
-    real.loop = true; real.preload = 'auto'; real.setAttribute('playsinline', '');
-    const errs = {};
-    real.addEventListener('error', () => { const k = IOS29.cur; if (k && errs[k]) errs[k](); });
-    BGM.el = function (key) {
-      if (BGM.audio[key]) return BGM.audio[key];
-      const url = () => BGM.custom[key] || (BGM_DIR + encodeURIComponent(BGM_TRACKS[key]) + '.mp3');
-      const p = {
-        key, loop: true, _vol: 0, _muted: false, _rate: 1,
-        get src() { return url(); }, set src(v) { },
-        get paused() { return IOS29.cur !== key || real.paused; },
-        get volume() { return this._vol; },
-        // iOS 調不了音量：音量歸零就當成靜音
-        set volume(v) { this._vol = v; if (IOS29.cur === key) real.muted = this._muted || v <= 0.001 && !BGM.fades.some(f => f.a === p && f.to > 0); },
-        get muted() { return this._muted; },
-        set muted(v) { this._muted = !!v; if (IOS29.cur === key) real.muted = !!v; },
-        // v122：播放速度（BGM.update 會調，頭目第二階段以後放快一點）；換曲時跟著換
-        get playbackRate() { return this._rate; },
-        set playbackRate(v) { this._rate = v; if (IOS29.cur === key) { try { real.playbackRate = v; } catch (e) { } } },
-        get currentTime() { return IOS29.cur === key ? real.currentTime : 0; },
-        set currentTime(v) { if (IOS29.cur === key) { try { real.currentTime = v; } catch (e) { } } else p._restart = true; },
-        addEventListener(t, fn) { if (t === 'error') errs[key] = fn; },
-        play() {
-          if (IOS29.cur !== key || !real.src) {
-            IOS29.cur = key; real.src = url();
-            p._restart = false;
-          }
-          real.muted = p._muted;
-          try { if (real.playbackRate !== p._rate) real.playbackRate = p._rate; } catch (e) { }
-          return real.play();
-        },
-        pause() { if (IOS29.cur === key) real.pause(); },
-      };
-      return (BGM.audio[key] = p);
-    };
-  }
+  // iOS 的 mp3：全部曲子共用一個播放器，v128 起寫在上面的 IOS29.player，由 BGM.el 接上
 
   // ---------- 全螢幕 ----------
   const css = document.createElement('style');

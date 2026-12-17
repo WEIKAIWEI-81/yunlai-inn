@@ -983,28 +983,7 @@ const Keep85 = {
     }, 'v85keep.js');
   }
 
-  // ---------- 萬象之卷：怪物圖鑑一項取代兩項頭目 ----------
-  if (typeof Collect2 !== 'undefined') {
-    Collect2.items = function () {
-      if (typeof Heaven !== 'undefined') Heaven.sync();
-      const comp = Object.keys(COMPANIONS).filter(id => id !== 'player');
-      const mains = QUESTS.filter(q => q.kind === 'main');
-      const sides = Keep85.sides();
-      const bx = Keep85.beast();
-      return [
-        { key: 'comp', name: '夥伴', have: comp.filter(id => G.companions[id]).length, total: comp.length },
-        { key: 'main', name: '主線圓滿', have: mains.filter(q => q.result() === 'best').length, total: mains.length },
-        { key: 'side', name: '支線', have: sides.filter(q => Collect.sideDone(q)).length, total: sides.length },
-        { key: 'recipe', name: '菜譜', have: Object.keys(G.recipes).filter(id => RECIPE[id]).length, total: RECIPES.length },
-        { key: 'beast', name: '怪物圖鑑', have: bx.have, total: bx.total },
-      ];
-    };
-    const h0 = Layers.below('Collect2.html', 'v85keep', Collect2);
-    Layers.add('Collect2.html', 'v85keep', function () {
-      const h = h0.apply(this, arguments);
-      return typeof h === 'string' ? h.replace('<p class="hint">收集冊之後的第二本冊子。</p>', '<p class="hint">收集冊之後的第二本冊子。圖鑑要摸清每種妖物的弱點；異種、頭目和頭目的變化，打倒過一次就算。</p>') : h;
-    }, Collect2);
-  }
+  // v128：萬象之卷改成五種圖鑑（achieve.js 的 Collect2、ui-06.js 的 Dex128），這裡原本換掉的 items 和說明文字拿掉
   // 收集冊的頭目：打倒過就算
   const ci0 = Layers.below('Collect.items', 'v85keep', Collect);
   Layers.add('Collect.items', 'v85keep', function () {
@@ -1023,8 +1002,7 @@ const Keep85 = {
   Final.ready = () => false;   // 收齊之後不再隔天就開始：年底拾光求救，下一輪才開始（下面的 beginDay、ending）
   const hn0 = Layers.below('Final.haunt', 'v85keep', Final);
   Layers.add('Final.haunt', 'v85keep', function () { if (Keep85.callStage()) return false; return hn0.apply(this, arguments); }, Final);
-  const ce0 = Layers.below('Final.celebrateHTML', 'v85keep', Final);
-  Layers.add('Final.celebrateHTML', 'v85keep', function () { const h = ce0.apply(this, arguments); return typeof h === 'string' ? h.replace('菜譜、圖鑑、頭目，', '菜譜、圖鑑，') : h; }, Final);
+  // v128：萬象之卷慶祝視窗的字改在 story-04.js 原本那一句（五種圖鑑），原本換字的那一層拿掉
 
   const install = () => {
     if (Keep85._on || typeof Game === 'undefined' || !Game || typeof Game.beginDay !== 'function' || typeof Game.ending !== 'function') return;
@@ -1046,8 +1024,10 @@ const Keep85 = {
       try {
         if (typeof G !== 'undefined' && G) {
           Keep85.prep();
-          if (!G.final && !(G.c85 && G.c85.cele != null) && typeof Collect2 !== 'undefined' && Collect2.done()) {
+          // v128：萬象之卷改成累計所有周目的圖鑑，慶祝過一次就記在 G.dex128.cele（跟著周目帶走），之後每一輪不再跳
+          if (!G.final && !(G.c85 && G.c85.cele != null) && !(G.dex128 && G.dex128.cele) && typeof Collect2 !== 'undefined' && Collect2.done()) {
             G.c85 = { cele: G.day };
+            G.dex128 = G.dex128 || {}; G.dex128.cele = G.day;
             if (typeof UI !== 'undefined' && UI.modal) return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: go }], { noClose: true });
           }
           const F = G.final;
