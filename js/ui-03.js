@@ -184,7 +184,7 @@ const Set43 = {
 // ---------- 採買分頁 ----------
 const Mk43 = {
   sub: 'food',
-  GROUPS: [['food', '食材'], ['shop', '藥鋪・雜貨'], ['gear', '兵器・裝備'], ['trader', '行商']],
+  GROUPS: [['food', '食材・藥材'], ['shop', '藥鋪・雜貨'], ['gear', '兵器・裝備'], ['trader', '行商']],   // 2026-12-17 使用者要求：食材改成食材・藥材，跟另外兩顆一樣長
   groupOf(h) {
     const t = h.textContent || '';
     if (/行商/.test(t)) return 'trader';

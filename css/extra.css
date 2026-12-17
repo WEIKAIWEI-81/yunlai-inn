@@ -3015,3 +3015,25 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 /* ===== [v131reforge] 冶煉頁的「重鍛」分類 ===== */
 .fg111-cats .fchip.fg131-chip { color: #8a2aa8; border-color: #c98ae8; }
 .fg111-cats .fchip.fg131-chip.on { background: #8a2aa8; color: #fff6ff; border-color: #8a2aa8; }
+/* ===== [v132forge] 冶煉師、副材料的選單（冶煉師用頭像）；視窗裡只放目前選的那一個 ===== */
+.fg132-cur { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px 3px 4px; font: inherit; font-size: 12.5px; text-align: left; color: var(--ink); background: #fffaea; border: 2px solid var(--paper3); cursor: pointer; }
+.fg132-cur:hover { border-color: #c8861a; background: #fff8e0; }
+.fg132-cur img.pt, .fg132-mate img.pt { width: 36px; height: 36px; flex: none; image-rendering: pixelated; background: #e8d8b8; border: 1px solid #a88858; border-radius: 3px; margin: 0; }
+.fg132-cn { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.fg132-cn small { color: var(--ink2); font-size: 11px; }
+.fg132-chg { margin-left: 4px; padding: 1px 6px; font-size: 11px; color: #fff6dc; background: var(--ink); border-radius: 3px; }
+.fg132-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fg132-pick .hint { margin: 2px 0 6px; font-size: 11.5px; }
+.fg132-mates { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+.fg132-mate { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 3px; font: inherit; font-size: 12px; color: var(--ink); background: #fff; border: 2px solid #d8c090; cursor: pointer; min-width: 0; }
+.fg132-mate:hover { border-color: #c8861a; background: #fff8e0; }
+.fg132-mate.on { background: #ffe8b0; border-color: var(--ink); }
+.fg132-mate.good { border-color: #c8903a; box-shadow: inset 0 0 0 1px #e8b860; }
+.fg132-mate b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fg132-mate small { color: var(--ink2); font-size: 10.5px; white-space: nowrap; }
+.fg132-p { font-weight: bold; font-size: 14px; color: #a0501a; }
+.fg132-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; line-height: 1.4; }
+.fg132-sub .tr130 { font-size: 11px; }
+.fg132-odd { padding: 0 4px; color: #fff !important; background: #8a6ab0; border-radius: 3px; }
+.fg132-ore .ore111.fg132-oic { width: 30px; height: 30px; margin: 3px 0; }
+.fg132-none { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink2); }

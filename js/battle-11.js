@@ -3956,3 +3956,75 @@ const ELITE117 = {
     return out;
   }, Explore);
 })();
+
+// ===== [v132pity] 異種的保底：同一種妖物打倒 5 隻以上，下一次在牠出沒的樓層遇怪一定是牠的異種，打倒異種後重新算 =====
+// 用途：2026-12-17 使用者要求「在地圖上已經打死異種的原型 5 隻以上，下一次遇怪必定遇到對應的異種，打死後重置次數」。
+//  ・G.elite132 { 妖物id: 打倒幾隻 }：在祕境打倒有異種的一般妖物（不是異種的那一隻）就 +1；打倒牠的異種歸零（包 Bestiary.kill；比武、重播不算）
+//  ・遇怪時（Explore.ngElite 擲完以後）這一層出沒的妖物裡有累積到 PITY132.N 隻的，這一場一定是牠的異種（好幾種都到了就挑最多的那種）；
+//    包 Explore.encounter 換成那一隻（等級照這一層的寫法），這一場不再擲帶鑰匙異種的 25%（v101key）。不在牠出沒的樓層就照平常遇怪
+//  ・逃走、打輸沒有打倒，次數不歸零，下一次在牠的樓層遇怪還是牠
+//  ・舊存檔沒有 G.elite132，用到時從 0 開始；新的一輪是新的存檔，從 0 開始（不帶過去）
+//  ・無頭模擬（sim63 等）也會走這裡，異種會遇得比較多，戰鬥報告要重跑
+const PITY132 = { N: 5 };
+const Pity132 = {
+  g() {
+    if (typeof G === 'undefined' || !G) return null;
+    if (!G.elite132 || typeof G.elite132 !== 'object') G.elite132 = {};
+    return G.elite132;
+  },
+  live(r) { return !!(r && !r.arena && !(r.area && r.area.town) && !(typeof RP66 !== 'undefined' && RP66.real)); },
+  // 這一層出沒的妖物（等級照這一層的寫法）
+  floorList() {
+    const f = typeof Explore !== 'undefined' && Explore.floorDef ? Explore.floorDef() : null;
+    return ((f && f.enemies) || []).map(x => (Array.isArray(x) ? { id: x[0], L: x[1] } : { id: (x && x.id) || x }));
+  },
+  // 這一層有沒有到保底的：回傳 { id, L } 或 null
+  due(r) {
+    const M = Pity132.g();
+    if (!M || !Pity132.live(r) || typeof Elite86 === 'undefined') return null;
+    let best = null;
+    for (const m of Pity132.floorList()) if (Elite86.isVar(m.id) && (M[m.id] || 0) >= PITY132.N && (!best || M[m.id] > M[best.id])) best = m;
+    return best;
+  },
+};
+if (typeof window !== 'undefined') window.Pity132 = Pity132;
+
+(function () {
+  if (typeof Explore === 'undefined' || typeof Bestiary === 'undefined' || !Explore.ngElite || !Explore.encounter || !Bestiary.kill) return;
+  const warn = (e) => { if (typeof console !== 'undefined') console.warn('v132pity', e); };
+  // 遇怪：擲完平常的異種以後，到保底的這一場記下是哪一種
+  const ng0 = Layers.below('Explore.ngElite', 'v132pity', Explore);
+  Layers.add('Explore.ngElite', 'v132pity', function () {
+    const o = ng0.apply(this, arguments);
+    try { const m = Pity132.due(Explore.run); if (m) return Object.assign({}, o, { p132: m.id }); } catch (e) { warn(e); }
+    return o;
+  }, Explore);
+  // 換成那一種的異種
+  const enc0 = Layers.below('Explore.encounter', 'v132pity', Explore);
+  Layers.add('Explore.encounter', 'v132pity', function (spec, opts, loot) {
+    if (!opts || !opts.p132) return enc0.apply(this, arguments);
+    const o = Object.assign({}, opts), id = o.p132;
+    delete o.p132;
+    try {
+      const m = Pity132.floorList().find(x => x.id === id);
+      if (m) {
+        delete o.k101; delete o.k101on;
+        return enc0.call(this, Object.assign({}, m), Object.assign(o, { elite: true, el86: true }), loot);
+      }
+    } catch (e) { warn(e); }
+    return enc0.call(this, spec, o, loot);
+  }, Explore);
+  // 打倒：一般的那一隻 +1，異種歸零
+  const k0 = Layers.below('Bestiary.kill', 'v132pity', Bestiary);
+  Layers.add('Bestiary.kill', 'v132pity', function (b) {
+    const out = k0.apply(this, arguments);
+    try {
+      const M = Pity132.g();
+      if (b && M && Pity132.live(Explore.run) && typeof Elite86 !== 'undefined' && Elite86.isVar(b.id)) {
+        if (b.el86) M[b.id] = 0;
+        else M[b.id] = (M[b.id] || 0) + 1;
+      }
+    } catch (e) { warn(e); }
+    return out;
+  }, Bestiary);
+})();

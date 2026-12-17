@@ -545,8 +545,11 @@ const Forge = {
     const sm = Smith130.list(R);
     if (!Forge.smith || !sm.some(x => x.id === Forge.smith)) Forge.smith = sm.length ? sm[0].id : null;
     const who = Forge.smith;
-    const chips = sm.map(x => `<button class="fg130-sm ${x.id === who ? 'on' : ''} ${Smith130.of(x.id).good ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}"><b>${U.esc(State.name(x.id))}</b><small>${x.p}%</small></button>`).join('');
     const catRow = Forge.catRow();
+    // v132：冶煉師、副材料改用另外的選單（Forge.pick），這裡只放目前選的那一個
+    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: Forge.smithSub(x.id, R), good: Smith130.of(x.id).good })));
+    if (Forge.pick === 'cat') return Forge.catPickHTML();
+    const chips = Forge.smithRow(who, sm.length, who ? Forge.rate(R, who, null) : 0);
     const p = who ? Forge.rate(R, who, Forge.catSel) : 0;
     const go = who && !L.length;
     return `<div class="b49-head">${Forge.iconOf(R)}<div><b>${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(R.tier) : ''}<small>${Forge.statOf(R)}・持有 ${Forge.owned(R)}</small>${d.lore ? `<small class="dim">${U.esc(d.lore)}</small>` : ''}</div></div>
@@ -560,7 +563,7 @@ const Forge = {
   open(rid) {
     const R = Forge.get(rid); if (!R || !Forge.known(rid)) return;
     if (R.tier > Forge.lv()) { UI.toast(`冶煉爐要升到 ${R.tier} 級才打得出來。`); return; }
-    Forge.sel = rid;
+    Forge.sel = rid; Forge.pick = null;
     UI.modal(`<h2>冶煉</h2><div class="b49 fg111-pop">${Forge.bodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
   },
   redraw() {
@@ -788,7 +791,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     return bar + h;
   }, UI);
-  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up', 'forge131Re', 'forge131Go'], function (a, ds, el, next) {
+  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up', 'forge131Re', 'forge131Go', 'forge132Pick'], function (a, ds, el, next) {
     ds = ds || {};
     switch (a) {
       case 'make111': {
@@ -800,8 +803,9 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       }
       case 'forge111': Forge.open(ds.id); return;
       case 'forge111Go': Forge.go(); return;
-      case 'forge130Smith': if (Smith130.ok(ds.id)) Forge.smith = ds.id; Forge.redraw(); return;   // v130
-      case 'forge130Cat': Forge.catSel = ds.k && ORE111[ds.k] && ORE111[ds.k].cat ? ds.k : null; Forge.redraw(); return;
+      case 'forge130Smith': if (Smith130.ok(ds.id)) Forge.smith = ds.id; Forge.pick = null; Forge.redraw(); return;   // v130（v132：從選單選完回到視窗）
+      case 'forge130Cat': Forge.catSel = ds.k && ORE111[ds.k] && ORE111[ds.k].cat ? ds.k : null; Forge.pick = null; Forge.redraw(); return;
+      case 'forge132Pick': Forge.pick = ds.v === 'smith' || ds.v === 'cat' ? ds.v : null; Forge.redraw(); return;   // v132：打開／關上冶煉師、副材料的選單
       case 'forge130Up': Forge.upGo(); return;
       case 'forge131Re': Forge.reOpen(ds.id); return;   // v131：重鍛
       case 'forge131Go': Forge.reGo(); return;
@@ -823,7 +827,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 //   每次冶煉多選一位冶煉師，姜鐵兒、謝夫、艾山特別適合；每個人加在裝備上的能力不一樣，差距不大，幾位有奇效；姜鐵兒學會趁熱打鐵再加一點。
 // - 使用者決定：冶煉師的效果加在打出來的那一件上；失敗時礦石扣一半（無條件進位），石材、銀兩、副材料照扣；冶煉爐等級帶到下一輪；第三位冶煉師是艾山。
 // - 成功率（%）＝ BASE[冶煉爐等級－裝備品級] ＋ 裝備難易（R.hard，±HARD）＋ 冶煉師（rate）＋ 等級（每級 LV_K，最多 LV_CAP）
-//   ＋ 能力（兵器、飾品看武力或靈力那一路，防具看防禦；每 AB_K 點 +1，最多 AB_CAP）＋ 姜鐵兒的趁熱打鐵（HOT）＋ 少掌櫃的姜家鍛法 ＋ 副材料；夾在 MIN～MAX。
+//   ＋ 體魄（v132：原本看武力、靈力或防禦，改成看體魄；面板數字每 STR_K 點 +1，最多 STR_CAP）＋ 姜鐵兒的趁熱打鐵（HOT）＋ 少掌櫃的姜家鍛法 ＋ 副材料；夾在 MIN～MAX。
 // - 冶煉出來的裝備：id 是「原本的 id~編號」，用 Object.defineProperty 登記成看不見（不能列舉）的欄位，所以商店、掉落、奇袋、圖鑑名單、
 //   冶煉配方都列不到它，用 id 查（裝備、數值、屬性 EL56）照常查得到。讀檔時 State.migrate 登記（Forge.vreg），周目由 v111forge 的 onRecord／onApply 帶。
 //   圖示照原本那一件畫（art-02 的 ItemIcon.url 去掉 ~編號），圖鑑也記原本那一件（ui-06 的 Dex128.scan）。
@@ -844,7 +848,10 @@ const FORGE130 = {
   BASE: [30, 45, 58, 68, 75],   // 冶煉爐比裝備高 0、1、2、3、4 級
   HARD: 5,
   LV_K: 0.125, LV_CAP: 15,
-  AB_K: 50, AB_CAP: 15,
+  STR_K: 40, STR_CAP: 15,   // v132（2026-12-17 使用者要求「能打造的屬性跟成功率跟體魄有關」）：成功率看體魄（原本 AB_K 50／AB_CAP 15 看武力、靈力或防禦）
+  // v132：加在裝備上的點數 ×（STR_BASE ＋ 體魄 ÷ STR_DIV），夾在 STR_MIN～STR_MAX（體魄 400 剛好一倍）；
+  //   有特殊效果的冶煉師（特殊能力 tr，或多打一件、記圖紙、礦石不少、副材料不用掉這四種奇效）點數再 ×SP_MUL（使用者要求「有特殊效果的，增加屬性的能力就降低」）
+  STR_BASE: 0.5, STR_DIV: 800, STR_MIN: 0.7, STR_MAX: 1.5, SP_MUL: 0.7, SP_ODD: ['mirror', 'book', 'fox', 'star'],
   HOT: 5,
   MIN: 5, MAX: 95,
   // 冶煉師加在裝備上的點數（照裝備品級，再乘冶煉師的 k，上下浮動 15%）
@@ -923,7 +930,15 @@ const Smith130 = {
     return ids.map(id => ({ id, p: Forge.rate(R, id, null) })).sort((a, b) => b.p - a.p);
   },
   best(R) { const L = Smith130.list(R); return L.length ? L[0].id : null; },
-  // 能力：兵器、飾品看那一路（武力或靈力），防具看防禦；不算身上的裝備
+  // v132：體魄（面板上的數字，跟戰鬥體力用的一樣）
+  str(id) {
+    if (typeof HP48 !== 'undefined' && HP48.str) return HP48.str(id);
+    const c = G.companions[id]; return c && c.attr ? Math.round((c.attr.str || 0) * 10) : 0;
+  },
+  strMul(id) { const F = FORGE130; return Math.max(F.STR_MIN, Math.min(F.STR_MAX, F.STR_BASE + Smith130.str(id) / F.STR_DIV)); },
+  // v132：有特殊效果（特殊能力，或不是加點數的那幾種奇效）
+  special(id) { const S = Smith130.of(id); return !!(S.tr || FORGE130.SP_ODD.includes(S.odd)); },
+  // 能力：兵器、飾品看那一路（武力或靈力），防具看防禦；不算身上的裝備（v132 起成功率改看體魄，這個沒有再用到）
   ab(id, R) {
     const d = Forge.d(R), k = R.k === 'a' ? 'def' : Forge.lineOf(R.k, d) === 'S' ? 'ling' : 'wu';
     try { const b = State.cb(id); return Math.max(0, (b && b[k]) || 0); } catch (e) { return 0; }
@@ -957,7 +972,7 @@ const Smith130 = {
     const L = (EL56.KEYS || []).filter(k => k !== now);
     return L.length ? { el: L[Math.floor(Math.random() * L.length)] } : {};
   },
-  pts(id, R) { return (FORGE130.ADD[R.tier] || 6) * (Smith130.of(id).k || 1); },
+  pts(id, R) { return (FORGE130.ADD[R.tier] || 6) * (Smith130.of(id).k || 1) * Smith130.strMul(id) * (Smith130.special(id) ? FORGE130.SP_MUL : 1); },   // v132：看體魄，有特殊效果的打七折
   // 打成時加在裝備上的能力（999 刻度）
   add(id, R) {
     const S = Smith130.of(id), st = Smith130.stat(id, R), o = {};
@@ -1010,7 +1025,7 @@ Object.assign(Forge, {
     const sr = S.rateT && F[S.rateT] ? (F[S.rateT][R.tier] || 0) : (S.rate || 0);   // v130b：呂布照品級扣
     let p = F.BASE[Math.min(F.BASE.length - 1, diff)] + (R.hard || 0) + sr;
     p += Math.min(F.LV_CAP, State.lv(who) * F.LV_K);
-    p += Math.min(F.AB_CAP, Smith130.ab(who, R) / F.AB_K);
+    p += Math.min(F.STR_CAP, Smith130.str(who) / F.STR_K);   // v132：看體魄
     if (who === 'tie' && Smith130.hot()) p += F.HOT;
     if (who === 'player') p += Smith130.pskill();
     if (cat && ORE111[cat] && ORE111[cat].cat) p += ORE111[cat].cat;
@@ -1262,10 +1277,14 @@ Object.assign(Forge, {
     }).join('');
   },
   lackNote(L) { return L.length ? `<p class="b49-note bad">還缺：${L.map(x => `${Forge.name(x.k)} ${x.need - x.have}${x.k === 'money' ? ' 文' : ''}`).join('、')}</p>` : ''; },
+  // v132：副材料只放目前選的那一個，點了開另外的選單（Forge.catPickHTML）
+  cats() { return Object.keys(ORE111).filter(k => ORE111[k].cat && Forge.have(k) > 0); },
   catRow() {
     if (Forge.catSel && !(ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0)) Forge.catSel = null;
-    const cats = Object.keys(ORE111).filter(k => ORE111[k].cat && Forge.have(k) > 0);
-    return `<div class="fg130-cats"><button class="fg130-ct ${!Forge.catSel ? 'on' : ''}" data-act="forge130Cat" data-k="">不放</button>${cats.map(k => `<button class="fg130-ct ${Forge.catSel === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k)}${ORE111[k].name}<small>+${ORE111[k].cat}%・有 ${Forge.have(k)}</small></button>`).join('')}</div>`;
+    const k = Forge.catSel, n = Forge.cats().length;
+    if (!n) return '<div class="fg130-cats"><small class="dim">手上沒有副材料。</small></div>';
+    const cur = k ? `${Forge.icon(k)}<span class="fg132-cn"><b>${ORE111[k].name}</b><small>成功率 +${ORE111[k].cat}%・有 ${Forge.have(k)}</small></span>` : `<span class="fg132-cn"><b>不放</b><small>有 ${n} 種可以放</small></span>`;
+    return `<div class="fg130-cats"><button class="fg132-cur" data-act="forge132Pick" data-v="cat">${cur}<span class="fg132-chg">換</span></button></div>`;
   },
   reStat(it) { try { return it.k === 'w' ? Armory.statText(it.d) : it.k === 'a' ? Armor.statText(it.d) : Gear.statText(it.d); } catch (e) { return ''; } },
   reIcon(it) { try { return it.k === 'w' ? Armory.icon(it.d) : it.k === 'a' ? Armor.icon(it.d) : Gear.icon(it.d); } catch (e) { return ''; } },
@@ -1289,8 +1308,10 @@ Object.assign(Forge, {
     const C = Forge.reCost(it), L = Forge.lacks(C), sm = Forge.reSmiths(it);
     if (!Forge.smith || !sm.some(x => x.id === Forge.smith)) Forge.smith = sm.length ? sm[0].id : null;
     const who = Forge.smith, cur = sm.find(x => x.id === who);
-    const chips = sm.map(x => `<button class="fg130-sm ${x.id === who ? 'on' : ''}" data-act="forge130Smith" data-id="${x.id}"><b>${U.esc(State.name(x.id))}</b><small>${x.p}%</small></button>`).join('');
     const catRow = Forge.catRow();   // 先篩掉用完的副材料，成功率才算得對
+    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: x.g.html })));   // v132：另外的選單
+    if (Forge.pick === 'cat') return Forge.catPickHTML();
+    const chips = Forge.smithRow(who, sm.length, cur ? cur.p : 0);
     const p = who ? Forge.rate(Forge.reR(it), who, Forge.catSel) : 0, go = who && !L.length && !it.done;
     return `<div class="b49-head">${Forge.reIcon(it)}<div><b>${it.d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(it.tier) : ''}<small>${Forge.reStat(it)}</small></div></div>
       <ul class="b49-ing">${Forge.needRows(C)}</ul>${Forge.lackNote(L)}
@@ -1304,7 +1325,7 @@ Object.assign(Forge, {
     const it = Forge.reItem(key); if (!it) return;
     if (it.done) { UI.toast('這一件已經重鍛過了。'); return; }
     if (it.tier > Forge.lv()) { UI.toast(`冶煉爐要升到 ${it.tier} 級才能重鍛這一件。`); return; }
-    Forge.reSel = it.key;
+    Forge.reSel = it.key; Forge.pick = null;
     UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
   },
   reGo() {
@@ -1319,5 +1340,49 @@ Object.assign(Forge, {
     UI.toast(out.msg, 'good');
     try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { }
     UI.renderTop(); UI.renderTabBody();
+  },
+});
+
+// ===== [v132forge] 冶煉師、副材料改用另外的選單（冶煉師用頭像）；冶煉師加的點數和成功率看體魄 =====
+// 用途：2026-12-17 使用者要求「選擇鍛造師跟副材料時都開啟另外的選單，用頭像來選擇；有特殊效果的，增加屬性的能力就降低，
+//   能打造的屬性跟成功率跟體魄有關」。
+//  ・打造視窗、重鍛視窗的冶煉師、副材料只放「目前選的那一個」（Forge.smithRow／catRow），點了 Forge.pick 換成選單，選完回到視窗
+//    （同一個視窗裡換內容，不另外疊一層視窗）。冶煉師是頭像卡片：頭像、名字、體魄、成功率，打造時再放加什麼點數和特殊能力，
+//    重鍛時放打好以後的小標籤；副材料是礦石圖示卡片，加上「不放」
+//  ・體魄：Smith130.str（跟戰鬥體力 HP48.str 一樣的面板數字），成功率 FORGE130.STR_K／STR_CAP，點數 Smith130.strMul，
+//    有特殊效果的冶煉師（Smith130.special）點數再打 FORGE130.SP_MUL 折；寫法在 v130forge 那一段的 Smith130.pts、Forge.rate
+Object.assign(Forge, {
+  pick: null,
+  face(id) {
+    try { return typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[id] ? `<img class="pt small fg132-face" src="${portraitURL(LOOKS[id], 3)}" alt="">` : ''; } catch (e) { return ''; }
+  },
+  // 視窗裡「目前選的冶煉師」那一格
+  //   p：這位冶煉師的成功率（不算副材料）
+  smithRow(who, n, p) {
+    if (!who) return '';
+    return `<button class="fg132-cur" data-act="forge132Pick" data-v="smith">${Forge.face(who)}<span class="fg132-cn"><b>${U.esc(State.name(who))}</b><small>體魄 ${Smith130.str(who)}・成功率 ${p}%</small></span>${n > 1 ? '<span class="fg132-chg">換人</span>' : ''}</button>`;
+  },
+  // 打造時冶煉師卡片下面那一行：加什麼點數、特殊能力的小標籤
+  smithSub(id, R) {
+    const S = Smith130.of(id), st = Smith130.stat(id, R), n = Smith130.pts(id, R);
+    const lo = Math.max(1, Math.round(n * 0.85)), hi = Math.max(lo, Math.round(n * 1.15));
+    const T = TRAIT130[S.tr], tr = T && (!T.slot || T.slot.includes(R.k)) ? Smith130.chip(T) : '';
+    return `<small>${CB[st]} +${lo}～${hi}</small>${tr}${S.odd && !tr ? '<small class="fg132-odd">奇效</small>' : ''}`;
+  },
+  // 冶煉師的選單：L [{ id, p, sub, good }]
+  smithPickHTML(L) {
+    const who = Forge.smith;
+    const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${x.good ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b><small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p">${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
+    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選冶煉師</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
+      <p class="hint">百分比是成功率，滑鼠移到小標籤上看特殊能力。</p>
+      <div class="fg132-mates">${cards || '<small class="dim">現在沒有人能冶煉。</small>'}</div></div>`;
+  },
+  // 副材料的選單
+  catPickHTML() {
+    const cur = Forge.catSel;
+    const cards = [`<button class="fg132-mate fg132-ore ${!cur ? 'on' : ''}" data-act="forge130Cat" data-k=""><span class="fg132-none">－</span><b>不放</b></button>`]
+      .concat(Forge.cats().map(k => `<button class="fg132-mate fg132-ore ${cur === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k, 'fg132-oic')}<b>${ORE111[k].name}</b><span class="fg132-p">+${ORE111[k].cat}%</span><small>有 ${Forge.have(k)}</small></button>`)).join('');
+    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選副材料</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
+      <div class="fg132-mates">${cards}</div></div>`;
   },
 });
