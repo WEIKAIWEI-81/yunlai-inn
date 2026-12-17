@@ -285,10 +285,22 @@ const Duel31 = {
     return s < B[0] ? 'low' : s >= B[1] ? 'high' : null;
   },
   // 踢館開始時鎖住（比武途中升級不會換人）
+  // v133：聽到傳聞（Kitchen.learn）或踢館開始時，把這個月是哪一版記在 G.duelWho31[m]（'low'／'high'／'mid'），
+  //   之後客棧升級也照這一版，傳聞說的人和真的上門的人才會一樣；比完以後提到這個月的對手也是同一個人
   tier(m) {
     const k = Duel31.lock;
     if (k && k.m === m && typeof G !== 'undefined' && G && k.day === G.day && k.cycle === (G.cycle || 1)) return k.tier;
-    return Duel31.calc(m);
+    const f = Duel31.fixed(m);
+    return f !== undefined ? f : Duel31.calc(m);
+  },
+  fixed(m) {
+    const f = typeof G !== 'undefined' && G && G.duelWho31 && G.duelWho31[m];
+    return f ? (f === 'mid' ? null : f) : undefined;
+  },
+  fix(m) {
+    if (typeof G === 'undefined' || !G || !Duel31.cast(m)) return;
+    G.duelWho31 = G.duelWho31 || {};
+    if (!G.duelWho31[m]) G.duelWho31[m] = Duel31.calc(m) || 'mid';
   },
   cache: {},
   make(m, t, base) {
@@ -345,7 +357,8 @@ if (typeof Duel !== 'undefined') {
     const m = State.month();
     const emperor = !sp && m === 12;
     if (sp || emperor) return st0.apply(this, arguments);
-    Duel31.lock = { m, day: G.day, cycle: G.cycle || 1, tier: Duel31.calc(m) };
+    Duel31.fix(m);   // v133：聽過傳聞的話照傳聞那一版
+    Duel31.lock = { m, day: G.day, cycle: G.cycle || 1, tier: Duel31.tier(m) };
     const ch = CHALLENGERS[m - 1], pre = (ch && ch.pre31) || [];
     if (!pre.length) return st0.apply(this, arguments);
     const dg0 = UI.dialog;

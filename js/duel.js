@@ -122,6 +122,9 @@ const Duel = {
     if (base.sig == null) { base.sig = U.randInt(0, 2); base.weak = (base.sig + U.randInt(1, 2)) % 3; }
     // v46：每道菜各點一個種類（自己有一套說法或特殊規則的題目照舊，只看 base.cat）
     if (base.want === undefined) base.want = plain || base.hint || base.special || !base.cat ? null : this.makeWant(base, m);
+    // v133：對手的主廚掌勺第幾道（不一定是開胃）、這一場的主審是誰（表在 inn-06.js 的 v133judge）
+    if (base.lead == null) base.lead = typeof Judge133 !== 'undefined' ? Judge133.pickLead() : 0;
+    if (base.mj === undefined) base.mj = typeof Judge133 !== 'undefined' ? Judge133.pick(m) : null;
     return base;
   },
   makeWant(base, m) {
@@ -156,7 +159,8 @@ const Duel = {
   sideName(s) { return DUEL_JUDGES[s.id].name; },
   sidePref(s) { const p = DUEL_JUDGES[s.id].pref; return typeof p === 'function' ? p(s.arg) : p; },
   // 打聽到幾成：0 只知道主審的題目｜1 知道副審的偏好｜2 還知道對手的招牌菜與弱項（特別的對手一律看得到）
-  intel() { return this.sp ? 2 : ((G.duelIntel && G.duelIntel[this.m]) || 0); },
+  //  v133：照 Kitchen.level 算（十二月打聽到的是另一位對手的話，當作沒打聽過）
+  intel() { return this.sp ? 2 : typeof Kitchen !== 'undefined' ? Kitchen.level(this.m) : ((G.duelIntel && G.duelIntel[this.m]) || 0); },
   // 對手的實力（隨月份、周目提高）
   power() {
     const P = this.ch.power, K = DUEL_POWER, c = this.cycleN();
@@ -184,13 +188,31 @@ const Duel = {
     if (dm.feat) L.push(`還有，今天的主題是「${INGREDIENTS[dm.feat].name}」。三道菜裡，總得讓我吃到它。`);
     return L;
   },
-  judge() { return (this.ch && this.ch.judge) || { name: '評審', look: LOOKS.judge }; },
+  // v133：每月的主審輪流換人（MAIN_JUDGE133）；聖上、步千山這種自己帶評審的照舊
+  judge() {
+    if (this.ch && this.ch.judge) return this.ch.judge;
+    const J = typeof MAIN_JUDGE133 !== 'undefined' && this.dm && MAIN_JUDGE133[this.dm.mj];
+    return J || { name: '評審', look: LOOKS.judge };
+  },
+  // v133：十二月是不是聖上帶御膳房來。踢館開始以後才定下來（比過以後也照這一次的人算）；
+  //       傳聞不定下來，十二月的傳聞也不說是誰（Kitchen.learn）
+  isEmperor(m) {
+    if (m !== 12 || typeof G === 'undefined' || !G) return false;
+    const f = G.duelWho31 && G.duelWho31[12];
+    return f ? f === 'emp' : G.innLevel >= EMPEROR.minInn;
+  },
+  fixEmperor() {
+    if (typeof G === 'undefined' || !G) return;
+    G.duelWho31 = G.duelWho31 || {};
+    if (!G.duelWho31[12]) G.duelWho31[12] = this.isEmperor(12) ? 'emp' : 'base';
+  },
 
   start(onDone, sp) {
     const m = State.month();
     this.m = m;
     this.sp = sp || null;   // 特別的挑戰者（不算每月踢館）
-    this.emperor = !sp && m === 12 && G.innLevel >= EMPEROR.minInn;
+    this.emperor = !sp && this.isEmperor(m);
+    if (!sp && m === 12) this.fixEmperor();   // v133：比過以後也照這一次的人算
     this.ch = sp || (this.emperor ? EMPEROR : CHALLENGERS[m - 1]);
     this.onDone = onDone;
     const fight = !this.sp && this.ch.fight && typeof Arena !== 'undefined';
@@ -236,12 +258,16 @@ const Duel = {
       if (out.length === 3) picks.splice(0, 3, ...out);
     }
     const team = this.ch.team || [this.ch.name, `${this.ch.name}的大徒弟`, `${this.ch.name}的二徒弟`];
+    // v133：主廚（team[0]）掌勺第 dm.lead 道，其他兩道照順序給徒弟；徒弟有自己的長相
+    const lead = Number.isFinite(dm.lead) ? dm.lead : 0, who = [0, 1, 2].filter(k => k !== lead);
+    const seat = [0, 1, 2].map(i => (i === lead ? 0 : who.indexOf(i) + 1));
     const cook = Math.min(100, 30 + P * 0.42), mastery = Math.min(100, 35 + P * 0.4);
     return picks.map((r, i) => {
       // 招牌菜特別強、弱項比較弱；副審也會替對手的菜打分
       const k = i === dm.sig ? 1.15 : i === dm.weak ? 0.86 : 1;
       const base = Math.round(P * k * U.rand(0.95, 1.05));
-      const o = Object.assign({ rid: r.id, chef: team[i], sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P, i));
+      const t = seat[i], look = t === 0 || typeof Judge133 === 'undefined' ? this.ch.look : Judge133.helperLook(this.ch, team[t], t);
+      const o = Object.assign({ rid: r.id, chef: team[t], look, lead: t === 0, sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P, i));
       if (o.sig) o.parts.push(['招牌菜', 0]);
       let score = base;
       const add = (k2, v) => { if (v) { o.parts.push([k2, v]); score += v; } };
@@ -382,7 +408,7 @@ const Duel = {
   // 無頭模擬：直接決定勝負並結算（monthly）
   simulate(m, smart = true) {
     this.m = m; this.sp = null;
-    this.emperor = m === 12 && G.innLevel >= EMPEROR.minInn;
+    this.emperor = this.isEmperor(m);
     this.ch = this.emperor ? EMPEROR : CHALLENGERS[m - 1];
     this.onDone = null;
     this.setup();
@@ -549,9 +575,11 @@ const Duel = {
   reactCls(score) { return score >= 160 ? 'r4' : score >= 125 ? 'r3' : score >= 90 ? 'r2' : score >= 60 ? 'r1' : 'r0'; },
   // 評審的浮誇反應（依分數）
   // v100：sc（這道菜的分數明細）有手藝不足、生疏、火候不足時，不說「樣樣到位」；聖上不說「老夫」
+  // v133：輪流的主審照自己的年紀和自稱說（MAIN_JUDGE133 的 self，沒有就是年輕人，不說這一句）
   reaction(score, sc) {
     const rough = !!(sc && sc.parts && sc.parts.some(([k, v]) => v < 0 && /手藝不足|生疏|火候不足/.test(k)));
-    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，差點從椅子上站起來！', '評審手中的筷子「啪」地斷成兩截！', '一口下去，評審眼眶紅了，半天沒說話。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', ...(this.emperor ? [] : ['老夫活了這把歲數，今天才算吃過飯！'])]) };
+    const J = this.judge(), self = this.emperor ? null : J.self !== undefined ? J.self : '老夫';
+    if (score >= 160) return { cls: 'r4', act: U.pick(['評審雙眼放光，差點從椅子上站起來！', '評審手中的筷子「啪」地斷成兩截！', '一口下去，評審眼眶紅了，半天沒說話。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', ...(self ? [`${self}活了這把歲數，今天才算吃過飯！`] : [])]) };
     if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛，細細回味了好一會兒。', '滿堂賓客跟著倒抽一口氣。']), say: U.pick([...(rough ? [] : ['好！火候、刀工、滋味，樣樣到位！']), '妙啊！這一道，有功夫！', '香得我差點把舌頭吞下去。']) };
     if (score >= 90) return { cls: 'r2', act: U.pick(['評審點了點頭，又夾了第二筷。', '評審輕輕「嗯」了一聲。']), say: U.pick(['不錯，有幾分功夫。', '中規中矩，挑不出大毛病。']) };
     if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下，表情沒什麼變化。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
@@ -569,10 +597,11 @@ const Duel = {
     const last = i >= 2, num = ['一', '二', '三'][i];
     const side = (who) => {
       const me = who === 'me', rid = me ? rd.rid : rd.opp.rid, r = RECIPE[rid];
-      const look = me ? LOOKS[rd.chef] : (ch.look || LOOKS.judge);
+      const look = me ? LOOKS[rd.chef] : (rd.opp.look || ch.look || LOOKS.judge);   // v133：徒弟用自己的長相
       const name = me ? State.name(rd.chef) : rd.opp.chef;
+      const tag = me ? '雲來客棧' : rd.opp.lead && rd.opp.chef === ch.name ? '主廚' : ch.name;
       return `<div class="ds-side ${who}" id="ds-${who}">
-        <div class="ds-chef"><div class="ds-flames">${'<i></i>'.repeat(7)}</div><img class="pt" src="${portraitURL(look, 3)}" alt=""><b>${U.esc(name)}</b><small>${me ? '雲來客棧' : U.esc(ch.name)}</small></div>
+        <div class="ds-chef"><div class="ds-flames">${'<i></i>'.repeat(7)}</div><img class="pt" src="${portraitURL(look, 3)}" alt=""><b>${U.esc(name)}</b><small>${U.esc(tag)}</small></div>
         <div class="ds-talk"></div>
         <div class="ds-dish"><div class="ds-rays"></div><div class="ds-plate">${iconImg(rid, 44)}</div><b>${r.name}</b><span class="tier">${'★'.repeat(r.tier)}</span>${!me && rd.opp.sig ? '<em class="dk-sig">招牌菜</em>' : !me && rd.opp.weak ? '<em class="dk-weak">弱項</em>' : ''}${me && rd.kit ? `<em class="dk-kit">${DUEL_KIT[rd.kit].icon}${DUEL_KIT[rd.kit].name}</em>` : ''}</div>
         <div class="ds-parts"></div>
@@ -704,8 +733,12 @@ const Duel = {
     else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點就贏了，街坊都說你們輸得很漂亮，所以名聲沒有掉。掌勺的幾位廚藝進步了一點。`]);
     else lines.push(['narr', `守館失利……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝進步了一點。`]);
     if (this.emperor && res.won) lines.push(['narr', '聖上提筆，題了四個字：「天下一味」。這塊御賜的匾，掛上了雲來客棧的大堂。']);
-    const helper = res.chefs.find(id => id !== 'player');
-    if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);
+    // v133：掌勺的每個人各說一句，寫好的兩人組合先說（台詞在 story-09.js 的 v133talk）
+    if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close));
+    else {
+      const helper = res.chefs.find(id => id !== 'player');
+      if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);
+    }
     UI.closeModal();
     UI.dialog(lines, () => { UI.renderTop(); const cb = this.onDone; this.onDone = null; cb && cb(); });
   },

@@ -1207,35 +1207,65 @@ if (typeof INN_RANKS !== 'undefined') {
 // ============================================================
 //  打聽情報、臨場道具的來源
 // ============================================================
+// v133：傳聞不說挑戰者的名字，只說是什麼樣的人（照 CHALLENGERS 當下那一位的 name 查；強弱兩版、二周目的替補都要有一列）
+//   句子是「聽說這個月要上門踢館的，是○○。」；十二月另外寫在 Kitchen.learn（聖上、季冬都不說）；查不到的照最後的通用說法
+const DUEL_RUMOR133 = {
+  '麥穗兒': '鎮口新開的那個滷肉攤的攤主',
+  '王麻子': '街邊擺攤的那個人，附近幾條街的攤子都得讓他三分',
+  '霍長庚': '州城一家大酒樓的主廚，要專程跑一趟過來',
+  '甜姑': '渡口那家糖水鋪的老闆娘',
+  '蜜三刀': '挑著擔子到處畫糖畫的手藝人',
+  '金鈴': '縣城那家大酒樓老闆的女兒',
+  '慧明禪師': '一位到處雲遊的和尚，素齋做得很好',
+  '一粒': '一個下山來找師父的小和尚',
+  '御膳房總管': '京城來的人，說話細聲細氣的，好像在宮裡當差',
+  '邵遠舟': '一位老廚子，自己的酒樓一年前被大火燒掉了',
+  '天廚子': '一位很有名的廚子，人家都說那手藝排得上天下第二',
+  '卓青禾': '山上一個廚門的老掌門，已經二十年沒下過山了',
+};
 const Kitchen = {
   // 這個月的料理踢館還沒比、也還沒過期嗎
   upcoming(m = State.month()) {
     if (!G || G.duelResults[m] || (typeof Arena !== 'undefined' && Arena.is(m))) return false;
     return State.dom() <= G.duelDays[m];
   },
-  emperor(m) { return m === 12 && G.innLevel >= EMPEROR.minInn; },
+  emperor(m) { return Duel.isEmperor ? Duel.isEmperor(m) : m === 12 && G.innLevel >= EMPEROR.minInn; },   // v133：跟 Duel.start 用同一個判斷
   // 這個月的題目（還沒出就先出好；御膳房的題目存在 emp）
   peek(m = State.month()) {
     G.duelDemand = G.duelDemand || {};
     if (Kitchen.emperor(m)) return Duel.empDemand();
     return Duel.extendDemand(G.duelDemand[m] || (G.duelDemand[m] = Duel.makeDemand(m)), m);
   },
-  level(m = State.month()) { return (G.duelIntel && G.duelIntel[m]) || 0; },
+  // v133：十二月聖上、季冬兩邊的題目不一樣。打聽到的是另一邊的話（G.duelIntelWho[12] 對不上），當作沒打聽過；舊存檔沒有這一欄，照原本的算
+  level(m = State.month()) {
+    const lv = (G.duelIntel && G.duelIntel[m]) || 0;
+    const who = m === 12 && G.duelIntelWho && G.duelIntelWho[12];
+    return who && who !== (Kitchen.emperor(12) ? 'emp' : 'base') ? 0 : lv;
+  },
   // 打聽到一層：回傳對話用的句子
   learn(m = State.month()) {
-    const dm = Kitchen.peek(m), ch = Kitchen.emperor(m) ? EMPEROR : CHALLENGERS[m - 1];
+    // v133：傳聞說了是誰，就把這個月的對手定下來（之後客棧升級、名聲變高也不換人）。
+    //       十二月不定下來：傳聞不說是誰、也不說主審是誰，打聽到的是哪一邊記在 G.duelIntelWho[12]
+    if (m !== 12 && typeof Duel31 !== 'undefined' && Duel31.fix) Duel31.fix(m);
+    const dm = Kitchen.peek(m), emp = Kitchen.emperor(m), ch = emp ? EMPEROR : CHALLENGERS[m - 1];
     G.duelIntel = G.duelIntel || {};
     let lv = Kitchen.level(m);
+    if (m === 12) { G.duelIntelWho = G.duelIntelWho || {}; G.duelIntelWho[12] = emp ? 'emp' : 'base'; }
     const L = [];
     if (lv < 1) {
       lv = 1;
-      L.push(`聽說這個月要上門踢館的是${ch.title}${ch.name}。`);
+      // v133：只說是什麼樣的人，不說名字（DUEL_RUMOR133）
+      const R = DUEL_RUMOR133[ch.name];
+      if (m === 12) L.push('聽說這個月要上門踢館的人來頭不小。到底是誰，鎮上傳了好幾種說法，沒有人說得準。');
+      else L.push(R ? `聽說這個月要上門踢館的，是${R}。` : '聽說這個月有人要上門踢館，是什麼人還打聽不出來。');
+      const MJ = m !== 12 && !ch.judge && typeof MAIN_JUDGE133 !== 'undefined' && MAIN_JUDGE133[dm.mj];
+      if (MJ) L.push(`這回的主審，請的是${MJ.who}。`);
       if (dm.side.length) L.push(`評審席上除了主審，還請了${dm.side.map(s => Duel.sideName(s)).join('和')}。${dm.side.map(s => `${Duel.sideName(s)}嘛，${Duel.sidePref(s)}。`).join('')}`);
       if (dm.taboo) L.push(`主審最近不碰「${dm.taboo}」的東西。`);
       if (dm.feat) L.push(`還聽說，這回的主題食材是${INGREDIENTS[dm.feat].name}。`);
       if (!dm.side.length && !dm.taboo && !dm.feat) lv = 2;
     } else lv = 2;
-    if (lv >= 2) L.push(`${ch.name}那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, dm.want ? `主審想吃的，開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。` : `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
+    if (lv >= 2) L.push(`對方那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, dm.want ? `主審想吃的，開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。` : `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
     G.duelIntel[m] = lv;
     return L;
   },
@@ -1280,7 +1310,8 @@ const Kitchen = {
 Duel.empDemand = function () {
   G.duelDemand = G.duelDemand || {};
   const base = EMPEROR.demand();
-  const K = G.duelDemand.emp || (G.duelDemand.emp = (({ tags, cat, side, taboo, feat, sig, weak }) => ({ tags, cat, side, taboo, feat, sig, weak }))(Duel.extendDemand(base, 12)));
+  const K = G.duelDemand.emp || (G.duelDemand.emp = (({ tags, cat, side, taboo, feat, sig, weak, lead }) => ({ tags, cat, side, taboo, feat, sig, weak, lead }))(Duel.extendDemand(base, 12)));
+  if (K.lead == null) K.lead = typeof Judge133 !== 'undefined' ? Judge133.pickLead() : 0;   // v133：舊存檔補上御膳房總管掌勺第幾道
   return Object.assign(base, K);
 };
 (function () {

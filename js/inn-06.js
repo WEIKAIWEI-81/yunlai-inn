@@ -1386,3 +1386,67 @@ Object.assign(Forge, {
       <div class="fg132-mates">${cards}</div></div>`;
   },
 });
+
+// ===== [v133judge] 料理踢館的主審輪流換人（五位，各有長相和來歷）；對手的主廚不一定掌勺開胃，徒弟有自己的長相 =====
+// 用途：2026-12-17 使用者說「廚藝踢館評審的圖像一直都是同一個人」「踢館主廚不一定在前菜的位置，可以是主菜或壓軸」。
+//  ・MAIN_JUDGE133：每月料理踢館的主審。lao 是原本那位（光頭白鬍子），這一輪的第一場一定是他；之後每場隨機換，不跟上一場同一位
+//    （Judge133.pick，選好存在題目 G.duelDemand[m].mj，打聽情報和踢館當天是同一位）。聖上、步千山這種挑戰者自己帶評審的不換
+//  ・每位主審：name 名字、who 傳聞裡的說法、kid 小童副審對他的稱呼（JUDGE_SAY101.child 的 {J}）、
+//    self 自稱（評審說「○○活了這把歲數」那句；null＝年輕，不說這句）、first 第一次上場報的來歷、again 再次上場說的一句
+//    介紹的順序在 v46duel.js 的 Duel.introLines；Duel.judge（duel.js）照 dm.mj 拿
+//  ・對手的主廚：題目裡的 dm.lead（0 開胃、1 主菜、2 壓軸；Judge133.pickLead，主菜、壓軸比較常見），
+//    Duel.oppDishes 照它把 team[0] 排到那一道，另外兩道照順序給徒弟。招牌菜、弱項跟主廚在哪一道無關，分數不變
+//  ・徒弟的長相：Judge133.helperLook 照名字挑髮型、膚色（名字看得出是女的就挑女生的髮型），衣服跟主廚同一套顏色
+const MAIN_JUDGE133 = {
+  lao: { name: '評審', who: '那位在鎮上一個熟人都沒有的老評審', kid: '評審爺爺', self: '老夫',
+    look: typeof LOOKS !== 'undefined' ? LOOKS.judge : null,
+    first: ['我在桃溪鎮沒有一個熟人，吃飯又從來不給好臉色。兩邊都放心，就請了我。'],
+    again: '又是我。這一年下來，我在鎮上還是沒交到半個朋友。' },
+  yicheng: { name: '驛丞', who: '官道上驛站的驛丞', kid: '驛丞伯伯', self: null,
+    look: { skin: '#e3b08a', hair: '#3a2e28', style: ['scholarcap', 'mustache'], acc: '#2a2a34', cloth: '#3e5a4a', clothS: '#2c4436', accent: '#c8a050', pants: '#2a2a26', fig: { outfit: 'official', bangs: 'neat', eye: 'sharp', eyeCol: '#2a2018', trait: 'book' } },
+    first: ['我管官道上的驛站。南來北往的人都在驛站吃飯，各地的口味，我差不多都嚐過了。', '驛馬換好蹄鐵我就走，在桃溪鎮跟誰都不熟。所以請了我。'],
+    again: '驛馬又在鎮上換蹄鐵了。換好以前，這個位子我再坐一回。' },
+  xiansheng: { name: '女先生', who: '鄰鎮私塾的女先生', kid: '先生', self: null,
+    look: { skin: '#f6d3b3', hair: '#2b2230', style: ['bun', 'pin'], acc: '#c8b070', cloth: '#7a8aa0', clothS: '#5a6a80', accent: '#e8e0cc', pants: '#4a5060', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', eyeCol: '#283a5a', trait: 'book' } },
+    first: ['我在鄰鎮的私塾教書。學生的文章我改了二十年，改之前從來不看是誰寫的。', '今天也一樣。我只吃菜，不問是誰做的。'],
+    again: '學生的文章改完了，我又空出一天。今天的菜，我也照改文章的規矩評。' },
+  jiangyuan: { name: '醬園老東家', who: '州城醬園的老東家', kid: '評審奶奶', self: '我',
+    look: { skin: '#e8c0a0', hair: '#d8d4cc', style: ['bun', 'pin'], acc: '#8a6a3a', cloth: '#6a3a4a', clothS: '#4a2a34', accent: '#d8b060', pants: '#3a2a2a', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', eyeCol: '#2a1a14', trait: 'cane' } },
+    first: ['我是州城醬園的老東家。這一帶的館子，十家有九家跟我買醬。', '兩邊都是我的客人，偏了哪一邊，另一邊就不跟我買醬了。所以我誰也不偏。'],
+    again: '醬園的帳，我讓孫子去收了。今天我專心吃。' },
+  zhangcheng: { name: '米行掌秤', who: '州城米行掌秤的姑娘', kid: '掌秤姊姊', self: null,
+    look: { skin: '#f0c8a0', hair: '#2b2230', style: ['ponytail', 'headband'], acc: '#c83a3a', cloth: '#4a6a7a', clothS: '#344e5c', accent: '#e8d8b0', pants: '#3a3a40', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'bright', eyeCol: '#2a1a10', trait: null } },
+    first: ['我在州城的米行掌秤。一斗米多一把、少一把，我一眼就看得出來。', '秤要是偏了，米行就開不下去。評菜也一樣，我不會偏。'],
+    again: '米行的掌櫃說上回我評得公道，今天又放我出來一天。' },
+};
+
+const Judge133 = {
+  ids: Object.keys(MAIN_JUDGE133),
+  LEAD: [0, 1, 1, 2, 2],   // 主廚掌勺哪一道：開胃 1、主菜 2、壓軸 2 的比重
+  pickLead() { return U.pick(Judge133.LEAD); },
+  // 第 m 個月的主審：這一輪還沒有人當過主審就是原本那位，之後不跟前一場同一位
+  pick(m) {
+    if (typeof G === 'undefined' || !G) return 'lao';
+    const D = G.duelDemand || {};
+    let prev = null;
+    for (let k = m - 1; k >= 1 && !prev; k--) if (D[k] && D[k].mj) prev = D[k].mj;
+    if (!prev && !(G.judge46 && G.judge46.main)) return 'lao';
+    return U.pick(Judge133.ids.filter(id => id !== prev));
+  },
+  // 徒弟的長相：衣服跟主廚同一套顏色，髮型、膚色、髮色照名字固定挑
+  cache: {},
+  helperLook(ch, name, t) {
+    const b = (ch && ch.look) || {}, key = (ch && ch.name) + '|' + name;
+    if (Judge133.cache[key]) return Judge133.cache[key];
+    // 照挑戰者的名字挑一組，第二位徒弟往後錯開，兩位徒弟的髮型、髮色、膚色一定不一樣
+    let h = 7;
+    for (const c of String((ch && ch.name) || name)) h = (h * 31 + c.codePointAt(0)) >>> 0;
+    const girl = /[嬸娘姑妹婆姊姐嫂女妞]/.test(name);
+    const ST = girl ? [['bun'], ['ponytail'], ['twinbuns'], ['bun', 'kerchief'], ['sidebraid']] : [['short'], ['topknot'], ['ponytail'], ['headband'], ['bandana'], ['short', 'brows']];
+    const SKIN = ['#f6d3b3', '#efc39f', '#e3b08a', '#f0c8a0'], HAIR = ['#2b2230', '#3b2a22', '#4a3428', '#1e1a24', '#5a3a28'];
+    const L = { skin: SKIN[((h >>> 9) + t) % SKIN.length], hair: HAIR[((h >>> 3) + t) % HAIR.length], style: ST[((h >>> 6) + t * 2) % ST.length], acc: b.accent || '#e8e0cc',
+      cloth: b.cloth || '#8a7a5a', clothS: b.clothS || b.cloth || '#6a5a3a', accent: b.accent || '#e8e0cc', pants: b.pants || '#3a2a20' };
+    Judge133.cache[key] = L;
+    return L;
+  },
+};

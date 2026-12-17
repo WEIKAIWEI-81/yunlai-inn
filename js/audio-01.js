@@ -335,7 +335,7 @@ const BGM = {
   Layers.add('Duel.start', 'bgm', function (onDone, sp) {
     if (typeof G !== 'undefined' && G) {
       const m = State.month();
-      const emperor = !sp && m === 12 && G.innLevel >= EMPEROR.minInn;
+      const emperor = !sp && Duel.isEmperor(m);   // v133：跟 Duel.start 用同一個判斷
       const ch = sp || (emperor ? EMPEROR : CHALLENGERS[m - 1]);
       const fight = !sp && ch && ch.fight && typeof Arena !== 'undefined';
       BGM.ev = fight ? 'arena' : emperor ? 'emperor' : 'cook'; BGM.evDay = G.day;

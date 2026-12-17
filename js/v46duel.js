@@ -28,7 +28,7 @@ const JUDGE_WHY46 = {
   escort: ['前年有一場比試，輸的那邊把評審席掀了。從那以後，席上都要坐一位掀不動的。', '有他坐著，這張桌子到現在都好好的。'],
   child: ['大人吃到難吃的，會說還不錯。他不會，難吃他就吐出來。這種評審很難得。', '上回他吐了一道菜，那位廚師回去苦練了一個月。我看很有用。'],
   doctor: ['去年有位評審吃得太撐，是抬出去的。今年乾脆把郎中請到席上來，省得再跑一趟。', '有他在，上回一個都沒抬出去。'],
-  sailor: ['我托他運的一船貨遲了半個月。他不敢回碼頭見貨主，說坐在評審席上最沒人找得到。', '貨到了。可他說坐這裡比跑船舒服，不肯走。'],
+  sailor: ['有位貨主托他運的一船貨，遲了半個月還沒到。他不敢回碼頭見貨主，說坐在評審席上最沒人找得到。', '貨到了。可他說坐這裡比跑船舒服，不肯走。'],
   tea: ['連吃六道菜，嘴裡的味道會打架。請他來，是讓他在兩道菜中間給大家沏茶的。既然坐下了，就一起評。', '茶還是他沏。上回大家都說，沒有他，第四道以後根本吃不出味道。'],
   homesick: ['他是來問路的，問到我這裡。他離家十幾年了，菜裡有沒有家鄉的味道，他一口就吃得出來。這種舌頭不好找。', '他還沒找到路。'],
   herbal: ['他的鼻子靈，隔著三條街聞得出誰家的藥熬糊了。菜裡放了什麼藥材、放得對不對，他一聞就知道。', '上回他聞出一道菜多放了兩錢甘草。廚師說那是故意放的，兩個人吵到天黑。'],
@@ -58,11 +58,21 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
   panelLines(dm) { const L = this.hintLines(dm); return dm.want && !dm.hint ? L.slice(1) : L; },
 
   // ---------- 賽前介紹評審 ----------
+  // v133：主審輪流（MAIN_JUDGE133，inn-06.js）。這一輪頭一次有人當主審，先講請評審的規矩；
+  //   每位主審第一次上場報自己的來歷，再上場說一句 again。seen.main 是 v133 以前的存檔（見過原本那位評審）
   introLines() {
     if (this.ch && this.ch.judge) return [];   // 聖上、步千山自己有開場
     const J = this.judge(), dm = this.dm || {}, L = [];
     const seen = G.judge46 = G.judge46 || {};
-    if (!seen.main) {
+    const MJ = typeof MAIN_JUDGE133 !== 'undefined' && MAIN_JUDGE133[dm.mj];
+    if (MJ) {
+      const key = 'mj:' + dm.mj, met = seen[key] || (dm.mj === 'lao' && seen.main ? 1 : 0);
+      if (!seen.main) L.push([J, '照規矩，我先報個來歷。踢館要找評審，請誰來，輸的那一方都說那是對方的熟人。']);
+      else if (!met) L.push([J, '我頭一回坐這個位子，照規矩先報個來歷。']);
+      if (!met) for (const t of MJ.first) L.push([J, t]);
+      else L.push([J, MJ.again]);
+      seen.main = 1; seen[key] = met + 1;
+    } else if (!seen.main) {
       seen.main = 1;
       L.push([J, '照規矩，我先報個來歷。踢館要找評審，請誰來，輸的那一方都說那是對方的熟人。']);
       L.push([J, '我在桃溪鎮沒有一個熟人，吃飯又從來不給好臉色。兩邊都放心，就請了我。']);
@@ -75,7 +85,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
         L.push([J, `${n ? '這位大家見過，' : '這位是'}${this.sideName(s)}。${JUDGE_WHY46[s.id][n ? 1 : 0]}`]);
         // v101：副審自己接一句（台詞表在 v101look.js）
         const say = typeof JUDGE_SAY101 !== 'undefined' && JUDGE_SAY101[s.id];
-        if (say) L.push([{ name: this.sideName(s), look: DUEL_JUDGES[s.id].look }, say[n ? 1 : 0]]);
+        if (say) L.push([{ name: this.sideName(s), look: DUEL_JUDGES[s.id].look }, say[n ? 1 : 0].replace(/\{J\}/g, J.kid || '評審爺爺')]);   // v133：{J} 是副審對主審的稱呼
         seen[s.id] = n + 1;
       }
     }
