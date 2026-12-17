@@ -747,6 +747,44 @@ const GEAR105 = {
       youying: ['inkbead', { a: '#3a3040' }], huorong: ['redcord', { a: '#ff6a30' }],
     },
   },
+  // v130b（2026-12-17 使用者要求）：每一種效果的名字、像素圖示、說明。裝備說明裡不再寫長句，改成「圖示＋名字」的小標籤（Gear105.chips），
+  //   說明放在小標籤的提示裡（滑鼠移上去、手機點一下）。異種裝備、冶煉出來的裝備都用這張表，同一種效果長得一樣。
+  //   ic：[ICON_T 的圖形, 樣式, [主色, 副色, 亮色]]（16×16 像素圖，畫法跟技能方牌一樣）；d(值, 整件的 fx105)：說明，數字照實際的值寫
+  //   原本的 note105 留著當資料說明，畫面上不再顯示。immHeal／immQi 是「不會中毒」那類效果冶煉強化後的變化（inn-06 的 Forge.boost），併在 immune 的小標籤裡
+  FX: {
+    steal:     { name: '飲血', ic: ['m_fang', 0, ['#d83040', '#7a1820', '#ffc8c8']], d: (v) => `普通攻擊打出的傷害，${Gear105.cheng(v)}回到自己身上` },
+    drain:     { name: '渡血', ic: ['hearts', 0, ['#e05070', '#902840', '#ffd0dc']], d: (v) => `自己打出的傷害，${Gear105.cheng(v)}會替傷得最重的隊友回復生命` },
+    regen:     { name: '回春', ic: ['sprout', 0, ['#58b04a', '#2e6a2a', '#e8f8b0']], d: (v) => `每回合結束時，回復自己生命的 ${Gear105.pc(v)}` },
+    revive:    { name: '回生', ic: ['hourglass', 0, ['#d8b060', '#6a4a20', '#fff0c0']], d: (v) => `倒下後，下一回合開始時自己站起來，回復${Gear105.cheng(v)}生命（每場一次）` },
+    lastStand: { name: '護命', ic: ['heart', 0, ['#f07090', '#a03050', '#fff0f4']], d: (v) => `受到會倒下的一擊時，${typeof v === 'number' ? `撐住並留下${Gear105.cheng(v)}生命` : '留下一口氣'}（每場一次）` },
+    shield:    { name: '護身', ic: ['shield', 0, ['#8ab0d8', '#3a5a8a', '#f0f8ff']], d: (v) => `開戰時張開護甲，先替自己擋下生命${Gear105.cheng(v)}的傷害` },
+    heavyCut:  { name: '磐石', ic: ['block', 0, ['#a89880', '#5a4a3a', '#f0e8d8']], d: (v) => `受到蓄力後的重擊時，傷害 -${Gear105.pc(v)}` },
+    aoeCut:    { name: '避鋒', ic: ['sk_parry', 0, ['#a0c8e8', '#4a6a90', '#ffffff']], d: (v) => `受到群體招式時，傷害 -${Gear105.pc(v)}` },
+    taunt:     { name: '誘敵', ic: ['flag', 0, ['#e05a40', '#7a2a1a', '#ffe0a0']], d: (v) => `容易被妖物盯上；自己受到的傷害 -${Gear105.pc(v.cut)}` },
+    thorns:    { name: '反刺', ic: ['m_sandthorn', 0, ['#9aa2ac', '#4a525c', '#f0f4f8']], d: (v) => `被打中時，${Gear105.cheng(v)}的傷害會割回出手的妖物身上` },
+    dodgeCtr:  { name: '閃擊', ic: ['sk74_mirrors', 0, ['#b8d0e8', '#5a7090', '#ffffff']], d: () => '閃開攻擊時，會跟著反擊一下' },
+    immune:    { name: (v) => Gear105.immKind(v)[0], ic: (v) => Gear105.immKind(v)[1], d: (v, fx) => Gear105.immText(v, fx) },
+    immHeal:   { hide: true }, immQi: { hide: true },
+    healUp:    { name: '潤體', ic: ['bottle', 0, ['#f08ab0', '#a04870', '#fff0f8']], d: (v) => `受到的回復 +${Gear105.pc(v)}` },
+    hitQi:     { name: '納氣', ic: ['swirl', 0, ['#5a9ad0', '#2a4a80', '#e0f0ff']], d: () => '挨打時回一點真氣' },
+    qiCut:     { name: '調息', ic: ['cloud', 0, ['#b8d8e8', '#5a8ab0', '#ffffff']], d: (v) => `招式耗的真氣 -${Gear105.pc(v)}` },
+    spell:     { name: '靈威', ic: ['star8', 0, ['#a878e8', '#5a3a98', '#f8f0ff']], d: (v) => `招式的傷害 +${Gear105.pc(v)}` },
+    opener:    { name: '先機', ic: ['bolt', 0, ['#f4cc48', '#a87a18', '#fff8c0']], d: (v) => `開戰第一回合搶先出手，這一回合傷害 ×${v}` },
+    streak:    { name: '劍意', ic: ['swords', 0, ['#68c8b8', '#2e7a78', '#e8fff8']], d: (v) => `連著普通攻擊，一下比一下重（最多 +${Gear105.pc(v.step * v.max)}）` },
+    desperate: { name: '背水', ic: ['anger', 0, ['#e04848', '#802020', '#ffd0c0']], d: (v) => `生命不到${Gear105.cheng(v.hp)}時，傷害 ×${v.mul}` },
+    exec:      { name: '斷命', ic: ['m_cleave', 0, ['#b84050', '#5a1a24', '#ffd8d8']], d: (v) => `對生命不到${Gear105.cheng(v.hp)}的對手，傷害 ×${v.mul}` },
+    mark:      { name: '看破', ic: ['m_eye', 0, ['#f0be38', '#8a6418', '#fff8d0']], d: (v) => `普通攻擊打中的對手會露出破綻，全隊打牠的傷害 +${Gear105.pc(v)}，到自己下一次出手為止` },
+    charge:    { name: '破勢', ic: ['sk_alert', 0, ['#f0e060', '#8a7a20', '#ffffff']], d: (v) => `對正在蓄力的對手傷害 +${Gear105.pc(v.mul - 1)}，普通攻擊有機會打散牠蓄起的力量` },
+    sure:      { name: '必中', ic: ['dart', 0, ['#e05050', '#f0f0f0', '#ffe060']], d: (v) => `攻擊不會被閃開${v && v.mark ? `，打中的對手會露出一點破綻（全隊打牠的傷害 +${Gear105.pc(v.mark)}）` : ''}` },
+    pierce:    { name: '透甲', ic: ['m_swordpierce', 0, ['#c8d0d8', '#5a626c', '#ffffff']], d: () => '普通攻擊無視防禦' },
+    shatter:   { name: '碎甲', ic: ['sk_splithammer', 0, ['#c8501e', '#6a2a10', '#ffd8a0']], d: (v) => `普通攻擊有機會打碎對手的防禦${v.boss < v.p ? '（頭目比較難）' : ''}` },
+    stun:      { name: '定身', ic: ['chain', 0, ['#9aa6b4', '#4e5868', '#e8f0ff']], d: () => '普通攻擊有機會讓對手動不了一回合（頭目很難）' },
+    psn:       { name: '淬毒', ic: ['m_sting', 0, ['#9a50d0', '#4a2070', '#e8c8ff']], d: () => '普通攻擊有機會讓對手中毒' },
+    weak:      { name: '亂心', ic: ['dizzy', 0, ['#c070d0', '#6a3080', '#f8e0ff']], d: () => '普通攻擊有機會讓對手弱化' },
+    double:    { name: '追擊', ic: ['m_xclaw', 0, ['#8a70c8', '#3a2a6a', '#f0e8ff']], d: (v) => `普通攻擊有機會再追擊一下（${Gear105.cheng(v.mul)}傷害）${v.crit ? '，會心時一定追擊' : ''}` },
+    splash:    { name: '餘波', ic: ['wave', 0, ['#4a9ae0', '#1a4a80', '#d8f0ff']], d: (v) => `普通攻擊的餘波會打到${v.all ? '其他敵人' : '另一個敵人'}（${Gear105.cheng(v.mul)}傷害）` },
+  },
+  IMM: { poison: '中毒', weak: '虛弱', seal: '被封氣' },
   FROM: {},   // 異種 id → { k, id, d }（下面填）
   FROM2: {},  // v111：帶傳說裝備的異種多帶的那件稀世（second: true）
 };
@@ -795,6 +833,59 @@ const Gear105 = {
     try { Explore.floaters.push({ x: Explore.addX(a), y: 112, text, color, t: 0 }); } catch (e) { }
   },
   floatFoe(x, text, color) { const b = Explore.run && Explore.run.battle; if (x === b) Explore.floatEnemy(text, color); else Gear105.floatAdd(x, text, color); },
+
+  // ---------- v130b：效果的小標籤（圖示＋名字，說明在提示裡） ----------
+  pc(v) { return `${Math.round(v * 100)}%`; },
+  cheng(v) { const n = Math.round(v * 10); return Math.abs(v * 10 - n) < 1e-6 && n >= 1 && n <= 9 ? `${'一二三四五六七八九'[n - 1]}成` : Gear105.pc(v); },
+  // 不會中毒那一類：照擋得住的異狀取名字和圖示
+  immKind(v) {
+    const a = (v || []).some(k => k === 'poison' || k === 'weak'), b = (v || []).some(k => k === 'charm' || k === 'seal');
+    return a && b ? ['萬邪不侵', ['sk_goldbell', 0, ['#f0be38', '#a8741c', '#fff8c0']]]
+      : a ? ['百毒不侵', ['pill', 0, ['#58c060', '#2a6a30', '#f0fff0']]]
+      : ['定心', ['sk_stillbell', 0, ['#c0a0e8', '#6a4a98', '#ffffff']]];
+  },
+  immText(v, fx) {
+    const L = (v || []).filter(k => k !== 'charm').map(k => GEAR105.IMM[k] || k), ch = (v || []).includes('charm');
+    let t = `${L.length ? `不會${L.join('、')}` : ''}${ch ? `${L.length ? '，' : ''}被魅惑時馬上清醒過來` : ''}`;
+    if (fx && fx.immHeal) t += `；擋下中毒、虛弱的時候，回復 ${Gear105.pc(fx.immHeal)} 生命`;
+    if (fx && fx.immQi) t += '；擋下封氣、魅惑的時候，回一點真氣';
+    return t;
+  },
+  // 16×16 像素圖示（ICON_T 的圖形換顏色）；沒有畫布的環境（無頭測試）回傳空字串
+  icon(spec) {
+    if (typeof document === 'undefined' || !spec || typeof ICON_T === 'undefined' || typeof MonPix === 'undefined' || typeof PX === 'undefined' || !ICON_T[spec[0]]) return '';
+    try {
+      const k = 'fx130:' + JSON.stringify(spec);
+      let u = PX.urlCache.get(k);
+      if (!u) {
+        const P = new MonPix(16);
+        ICON_T[spec[0]](P, spec[1] || 0);
+        const src = P.render(typeof I38 !== 'undefined' ? I38.pal(spec[2]) : { a: spec[2][0], b: spec[2][1], e: spec[2][2] });
+        const c = PX.canvas(32, 32), g = c.getContext('2d');
+        g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, 32, 32);
+        u = c.toDataURL(); PX.urlCache.set(k, u);
+      }
+      return `<img class="pxicon tr130-ic" src="${u}" width="16" height="16" alt="">`;
+    } catch (e) { return ''; }
+  },
+  esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+  // 一個小標籤：up 是冶煉強化後的字（「強」或變化的名字），字的顏色換一種
+  tag(spec, name, tip, up) {
+    return `<span class="tr130${up ? ' up' : ''}" data-tip="${Gear105.esc(tip || '')}">${Gear105.icon(spec)}${name}${up ? `・${up}` : ''}</span>`;
+  },
+  fxName(k, v) { const F = GEAR105.FX[k]; return !F ? k : typeof F.name === 'function' ? F.name(v) : F.name; },
+  fxTag(k, v, fx, up) {
+    const F = GEAR105.FX[k]; if (!F || F.hide) return '';
+    const ic = typeof F.ic === 'function' ? F.ic(v) : F.ic;
+    return Gear105.tag(ic, Gear105.fxName(k, v), `${F.d(v, fx || {})}${up ? '；冶煉強化過' : ''}`, up);
+  },
+  // 一件裝備的所有小標籤：fx105 的每一種效果＋冶煉另外加的（tag130，例如換過屬性）；都沒有就照舊寫 note105
+  chips(d) {
+    if (!d) return '';
+    const fx = d.fx105, up = d.up105 || {};
+    const t = (fx ? Object.keys(fx).map(k => Gear105.fxTag(k, fx[k], fx, up[k])).join('') : '') + (d.tag130 || '');
+    return t || d.note105 || '';
+  },
 
   // ---------- 出手這一邊 ----------
   // 打出去之前的倍率（x：打的是誰；normal：這一下是不是普通攻擊本身）
@@ -857,9 +948,10 @@ const Gear105 = {
         Explore.log(`${nm}一擊打散了${b.name}蓄起的力量！`, 'good');
         Gear105.callout(id, f.src.charge);
       }
-      if (f.mark && Gear105.alive(x)) {
+      const mk105 = f.mark || (f.sure && f.sure.mark);   // v130b：必中・看準（冶煉強化後的變化）也會打出破綻
+      if (mk105 && Gear105.alive(x)) {
         const fresh = !x.mk105log;
-        x.mk105 = { v: f.mark, by: id }; x.mk105log = true;
+        x.mk105 = { v: mk105, by: id }; x.mk105log = true;
         if (fresh) Explore.log(`${x.name}被${nm}打出了破綻。`, 'good');
       }
       if (f.double && Gear105.alive(x) && ((f.double.crit && info.crit) || Math.random() < f.double.p)) {
@@ -922,8 +1014,10 @@ const Gear105 = {
     }
     if (f.lastStand && n > 0 && n >= r.hp[id] - 0.0001 && r.hp[id] >= 1 && !(b.ls105 && b.ls105[id])) {
       (b.ls105 = b.ls105 || {})[id] = true;
-      n = Math.max(0, r.hp[id] - 1);
-      Gear105.say(`${nm}的${f.src.lastStand}擋了一下，${nm}咬牙撐住，留下一口氣！`);
+      // v130b：冶煉強化後（續脈）lastStand 是數字：撐住後留下這麼多生命，不是只剩一口氣
+      const keep = typeof f.lastStand === 'number' && r.hpMax ? Math.max(1, Math.round(r.hpMax[id] * f.lastStand)) : 1;
+      n = Math.max(0, r.hp[id] - keep);
+      Gear105.say(keep > 1 ? `${nm}的${f.src.lastStand}擋了一下，${nm}穩住了氣息！` : `${nm}的${f.src.lastStand}擋了一下，${nm}咬牙撐住，留下一口氣！`);
       Gear105.callout(id, f.src.lastStand);
     }
     if (Gear105.att && n > 0) {
@@ -974,13 +1068,26 @@ const Gear105 = {
           if (!Object.keys(m).length) delete b.mst[id];
           const nmOf = (k) => (typeof BREW_STATUS !== 'undefined' && BREW_STATUS[k] ? BREW_STATUS[k].name : k);
           Gear105.say(`${nm}的${src}一亮，身上的${gone.map(nmOf).join('、')}馬上解掉了。`);
+          // v130b：冶煉強化後的變化（毒療、靜心）：擋下的時候回血、回氣
+          if (f.immHeal && gone.some(k => k === 'poison' || k === 'weak')) Gear105.immBack(r, id, 'hp', f.immHeal);
+          if (f.immQi && gone.includes('seal')) Gear105.immBack(r, id, 'qi', f.immQi);
         }
       }
       if (f.immune.includes('charm') && b.charm && b.charm[id]) {
         delete b.charm[id];
         Gear105.say(`${nm}的${src}一亮，${nm}馬上清醒過來。`);
+        if (f.immQi) Gear105.immBack(r, id, 'qi', f.immQi);
       }
     }
+  },
+  // v130b：毒療、靜心（擋下異狀時回一點生命或真氣）
+  immBack(r, id, k, v) {
+    try {
+      if (k === 'hp' && typeof HP42 !== 'undefined' && r.hpMax) {
+        const n = HP42.healOne(r, id, Math.max(1, Math.round(r.hpMax[id] * v)));
+        if (n > 0) Explore.float(id, '+' + n, '#60ff80');
+      } else if (k === 'qi' && Explore.qiAdd) Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * v)), r);
+    } catch (e) { }
   },
   // 回合開始：開戰的護甲、倒下的人自己站起來
   roundStart(r, b) {
@@ -1091,10 +1198,10 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     Layers.add('Loot52.pool', 'v105gear', function () { const L = p0.apply(this, arguments); return Array.isArray(L) ? L.filter(d => !(d && d.e105)) : L; }, Loot52);
   }
 
-  // 說明文字：能力後面接效果
+  // 說明文字：能力後面接效果（v130b：改成圖示＋名字的小標籤，說明在提示裡，Gear105.chips）
   const note = (obj) => {
     if (!obj || !obj.statText) return;
-    Layers.wrapAny(obj, 'statText', 'v105gear/note', (s0) => function (d) { const s = s0.apply(this, arguments); return d && d.note105 ? [s, d.note105].filter(Boolean).join('・') : s; });
+    Layers.wrapAny(obj, 'statText', 'v105gear/note', (s0) => function (d) { const s = s0.apply(this, arguments), t = Gear105.chips(d); return t ? [s, t].filter(Boolean).join('・') : s; });
   };
   note(typeof Armory !== 'undefined' ? Armory : null);
   note(typeof Gear !== 'undefined' ? Gear : null);
@@ -3749,33 +3856,36 @@ const BOSS117 = {
   // v122（2026-12-16 使用者決定）：強隊勝率不到五成的再降 5～10%（全輸降 10%，越接近五成降越少），見 docs/頭目調整與戰力排名-2026-12-16.md
   // v124（2026-12-16 使用者決定）：照 v122 第三次重跑（r122c）的強隊勝率再調：兩成以下 ×0.9、兩成到四成 ×0.95、八成以上 ×1.05
   // v125（2026-12-17 使用者決定）：照 v124 同一隊重量（r124s）的勝率，同一個規則再調一次（docs/頭目調整與戰力排名-2026-12-16.md 第九節）
+  // v129（2026-12-17 使用者決定）：用全戰鬥模擬器照電腦玩家存檔重量（docs/全戰鬥模擬器-2026-12-17/tools/balance.js）：強隊在建議等級每輪打 10 場，
+  //   贏 4 場以下降攻擊、7 場以上升攻擊（方向反過來時幅度減半，起始 0.2），5～6 場合格；玄溟巨鰲三周目、蝕歲龍降到兩成還打不贏，先不動（docs/頭目攻擊平衡-2026-12-17.md）
   A: {
-    bellsoul: { 3: 0.733 },
-    blackfox: { 1: 0.907, 2: 0.907, 3: 0.917 },
-    colossus: { 2: 0.696, 3: 0.731 },
-    deepwhale: { 3: 0.658 },
-    emberwyrm: { 3: 0.731 },
-    ferrylord: { 3: 0.731 },
-    frostfox: { 3: 0.537 },
-    guiao: { 2: 0.826, 3: 0.733 },
-    halberdsoul: { 2: 0.774, 3: 0.731 },
-    lavagolem: { 1: 1.777, 2: 0.434, 3: 0.739 },
-    luanbird: { 3: 0.333 },
-    meteorhound: { 3: 0.817 },
-    qianhui: { 2: 0.737, 3: 0.592 },
-    shaci: { 3: 0.731 },
-    shalai: { 3: 0.539 },
-    shazuo: { 3: 0.907 },
+    bellsoul: { 3: 0.586 },
+    blackfox: { 1: 0.726, 2: 0.726, 3: 0.791 },
+    colossus: { 2: 0.626, 3: 0.585 },
+    deepwhale: { 3: 0.263 },
+    emberwyrm: { 3: 0.365 },
+    ferrylord: { 3: 0.585 },
+    frostfox: { 3: 0.295 },
+    guiao: { 2: 0.165, 3: 0.733 },
+    halberdsoul: { 2: 0.464, 3: 0.439 },
+    lavagolem: { 1: 0.533, 2: 0.602, 3: 0.739 },
+    luanbird: { 3: 0.2 },
+    meteorhound: { 3: 0.694 },
+    qianhui: { 2: 0.442, 3: 0.237 },
+    shaci: { 3: 0.365 },
+    shalai: { 3: 0.108 },
+    shazuo: { 3: 0.544 },
     shisuilong: { 3: 0.905 },
-    skyblade: { 3: 0.658 },
-    skywolf: { 1: 0.771, 2: 0.732, 3: 0.815 },
-    swordsoul: { 1: 0.733, 2: 0.596, 3: 0.506 },
-    tianshu: { 3: 0.731 },
-    wargeneral: { 3: 0.479 },
-    wuxiang: { 3: 0.533 },
-    xiadragon: { 1: 0.409, 2: 0.433, 3: 0.255 },
-    yandemon: { 2: 0.915 },
-    zombieking: { 1: 0.283, 2: 0.658, 3: 0.298 },
+    sisui: { 3: 0.55 },
+    skyblade: { 3: 0.592 },
+    skywolf: { 1: 0.848, 2: 0.805, 3: 0.693 },
+    swordsoul: { 1: 0.586, 2: 0.477, 3: 0.506 },
+    tianshu: { 3: 0.512 },
+    wargeneral: { 3: 0.383 },
+    wuxiang: { 3: 0.32 },
+    xiadragon: { 1: 0.368, 2: 0.574, 3: 0.51 },
+    yandemon: { 2: 0.686 },
+    zombieking: { 1: 0.17, 2: 0.658, 3: 0.387 },
   },
   atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率

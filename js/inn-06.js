@@ -355,10 +355,12 @@ const Forge = {
       G.stats.forgeFail130 = (G.stats.forgeFail130 || 0) + 1;
       return { ok: false, fail: true, msg: `${wn}沒能打成「${d.name}」……${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}` };
     }
-    const add = Smith130.add(who, R);
-    const give = () => { const vid = Forge.vmake(R, who, add); if (R.k === 'w') Armory.give(vid); else if (R.k === 'a') Armor.give(vid, true); else Gear.give('trinket', vid, true); return vid; };
+    const add = Smith130.add(who, R), ex = Smith130.trait(who, R);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
+    const give = () => { const vid = Forge.vmake(R, who, add, ex); if (R.k === 'w') Armory.give(vid); else if (R.k === 'a') Armor.give(vid, true); else Gear.give('trinket', vid, true); return vid; };
     const vid = give(), more = [];
-    if (S.odd === 'mirror' && Math.random() < FORGE130.MIRROR) { give(); more.push('還多打出一件一模一樣的'); }
+    if (ex.tr) more.push(`還帶上了「${Smith130.name(TRAIT130[ex.tr])}」`);
+    if (ex.el && typeof EL56 !== 'undefined') more.push(`屬性換成了「${EL56.NAME[ex.el] || ex.el}」`);
+    if (S.odd === 'mirror' && Math.random() < (FORGE130.MIRROR[R.tier] || 0)) { give(); more.push('還多打出一件一模一樣的'); }
     if (S.odd === 'book' && Math.random() < FORGE130.BOOK) { const bp = Forge.learn(R.tier, 'book', null, wn); if (bp) more.push(`順手記下了「${bp.name}」的圖紙`); }
     if (keepCat && cat) more.push(`${Forge.name(cat)}沒有用掉`);
     G.stats.forged111 = (G.stats.forged111 || 0) + 1;
@@ -514,7 +516,7 @@ const Forge = {
     const cats = ['w', 'a', 't'].map(c => {
       const n = all.filter(R => R.k === c && Forge.known(R.id)).length;
       return `<button class="fchip ${Forge.cat === c ? 'on' : ''}" data-act="forge111Cat" data-v="${c}">${FORGE111.CAT[c]} ${n}</button>`;
-    }).join('');
+    }).join('') + `<button class="fchip fg131-chip ${Forge.cat === 'r' ? 'on' : ''}" data-act="forge111Cat" data-v="r">重鍛 ${Forge.reList().length}</button>`;   // v131
     const flv = Forge.lv();
     const rows = all.filter(R => R.k === Forge.cat && Forge.known(R.id)).map(R => {
       const d = Forge.d(R), badge = typeof Tier !== 'undefined' ? Tier.badge(R.tier, R.tier >= INHERIT_TIER) : '';
@@ -531,26 +533,20 @@ const Forge = {
       ${ru ? `<h3>最近拿到的圖紙</h3><ul class="rumors">${ru}</ul>` : ''}
       <h3>鍛造圖紙 <small>${kn}</small></h3>
       <div class="fg111-cats">${cats}</div>
-      <div class="shop-list fg111-list">${rows || '<small class="dim">這一類還沒有圖紙。</small>'}</div>`;
+      ${Forge.cat === 'r' ? Forge.reTabHTML() : `<div class="shop-list fg111-list">${rows || '<small class="dim">這一類還沒有圖紙。</small>'}</div>`}`;
   },
   // 打造視窗（樣子跟配藥視窗一樣）
   sel: null,
   bodyHTML() {
     const R = Forge.get(Forge.sel); if (!R) return '';
     const d = Forge.d(R), L = Forge.lacks(R);
-    const rows = [...Object.keys(R.ore).map(k => [k, R.ore[k]]), ['stone', R.stone], ['money', R.money]].map(([k, n]) => {
-      const h = Math.floor(Forge.have(k)), lack = h < n;
-      return `<li class="${lack ? 'lack' : ''}">${Forge.icon(k)}<b>${Forge.name(k)}</b><span class="b49-q">要 ${n}${k === 'money' ? ' 文' : ''}・有 ${h}</span>${lack ? `<small class="b49-no">還缺 ${n - h}${k === 'money' ? ' 文' : ''}${ORE111[k] ? `・${ORE111[k].d}` : ''}</small>` : ''}</li>`;
-    }).join('');
-    const note = L.length ? `<p class="b49-note bad">還缺：${L.map(x => `${Forge.name(x.k)} ${x.need - x.have}${x.k === 'money' ? ' 文' : ''}`).join('、')}</p>` : '';
+    const rows = Forge.needRows(R), note = Forge.lackNote(L);
     // v130：冶煉師、副材料、成功率
     const sm = Smith130.list(R);
     if (!Forge.smith || !sm.some(x => x.id === Forge.smith)) Forge.smith = sm.length ? sm[0].id : null;
-    if (Forge.catSel && !(ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0)) Forge.catSel = null;
     const who = Forge.smith;
     const chips = sm.map(x => `<button class="fg130-sm ${x.id === who ? 'on' : ''} ${Smith130.of(x.id).good ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}"><b>${U.esc(State.name(x.id))}</b><small>${x.p}%</small></button>`).join('');
-    const cats = Object.keys(ORE111).filter(k => ORE111[k].cat && Forge.have(k) > 0);
-    const catRow = `<div class="fg130-cats"><button class="fg130-ct ${!Forge.catSel ? 'on' : ''}" data-act="forge130Cat" data-k="">不放</button>${cats.map(k => `<button class="fg130-ct ${Forge.catSel === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k)}${ORE111[k].name}<small>+${ORE111[k].cat}%・有 ${Forge.have(k)}</small></button>`).join('')}</div>`;
+    const catRow = Forge.catRow();
     const p = who ? Forge.rate(R, who, Forge.catSel) : 0;
     const go = who && !L.length;
     return `<div class="b49-head">${Forge.iconOf(R)}<div><b>${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(R.tier) : ''}<small>${Forge.statOf(R)}・持有 ${Forge.owned(R)}</small>${d.lore ? `<small class="dim">${U.esc(d.lore)}</small>` : ''}</div></div>
@@ -567,7 +563,11 @@ const Forge = {
     Forge.sel = rid;
     UI.modal(`<h2>冶煉</h2><div class="b49 fg111-pop">${Forge.bodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
   },
-  redraw() { const el = typeof document !== 'undefined' && document.querySelector('#modal .fg111-pop'); if (el) el.innerHTML = Forge.bodyHTML(); },
+  redraw() {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector('#modal .fg111-pop'); if (el) el.innerHTML = Forge.bodyHTML();
+    const re = document.querySelector('#modal .fg131-pop'); if (re) re.innerHTML = Forge.reBodyHTML();   // v131：重鍛視窗
+  },
   go() {
     const R = Forge.get(Forge.sel); if (!R) return;
     const out = Forge.make(R.id, { smith: Forge.smith, cat: Forge.catSel });
@@ -788,7 +788,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     return bar + h;
   }, UI);
-  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up'], function (a, ds, el, next) {
+  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up', 'forge131Re', 'forge131Go'], function (a, ds, el, next) {
     ds = ds || {};
     switch (a) {
       case 'make111': {
@@ -803,7 +803,9 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       case 'forge130Smith': if (Smith130.ok(ds.id)) Forge.smith = ds.id; Forge.redraw(); return;   // v130
       case 'forge130Cat': Forge.catSel = ds.k && ORE111[ds.k] && ORE111[ds.k].cat ? ds.k : null; Forge.redraw(); return;
       case 'forge130Up': Forge.upGo(); return;
-      case 'forge111Cat': Forge.cat = ['w', 'a', 't'].includes(ds.v) ? ds.v : 'w'; UI.renderTabBody(); return;
+      case 'forge131Re': Forge.reOpen(ds.id); return;   // v131：重鍛
+      case 'forge131Go': Forge.reGo(); return;
+      case 'forge111Cat': Forge.cat = ['w', 'a', 't', 'r'].includes(ds.v) ? ds.v : 'w'; UI.renderTabBody(); return;
       case 'research': {   // 每試做一次，鍋子裡的東西卸下來
         const out = next();
         UI.potSel = [];
@@ -826,6 +828,10 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 //   冶煉配方都列不到它，用 id 查（裝備、數值、屬性 EL56）照常查得到。讀檔時 State.migrate 登記（Forge.vreg），周目由 v111forge 的 onRecord／onApply 帶。
 //   圖示照原本那一件畫（art-02 的 ItemIcon.url 去掉 ~編號），圖鑑也記原本那一件（ui-06 的 Dex128.scan）。
 // - 少掌櫃的「開山破甲錘」（跟血手廚魔教的血煞魔焰掌重複）換成「姜家鍛法」：少掌櫃當冶煉師時成功率 +15%（戀人 +20%），學會就有用。
+// - v130b（同一天使用者要求）：莫回多打一件、呂布扣的成功率照品級（FORGE130.MIRROR／BOLD）；
+//   二十五位冶煉師各有一種特殊能力（TRAIT130），打成時有時會帶在那一件上（吸血、回血、換屬性等，效果借異種裝備的 fx105）。
+//   顯示成像素圖示＋名字的小標籤（.tr130，battle-11 的 GEAR105.FX／Gear105.chips，異種裝備也一樣），說明在滑鼠移上去的提示裡；
+//   原本那件已經有同一種效果時，改成把原本的效果微微提高，或換成一種變化（Forge.boost，小標籤寫「飲血・強」「百毒不侵・毒療」，字換顏色）。
 const FORGE130 = {
   MAXLV: 5,
   // 冶煉爐升到幾級要的東西
@@ -843,8 +849,11 @@ const FORGE130 = {
   MIN: 5, MAX: 95,
   // 冶煉師加在裝備上的點數（照裝備品級，再乘冶煉師的 k，上下浮動 15%）
   ADD: { 1: 6, 2: 10, 3: 15, 4: 22, 5: 30 },
-  // 奇效的機會
-  FOX: 0.5, MIRROR: 0.2, BOOK: 0.25,
+  // 奇效的機會（v130b：莫回多打一件照品級，凡品 30%～傳說 1%）
+  FOX: 0.5, BOOK: 0.25,
+  MIRROR: { 1: 0.30, 2: 0.15, 3: 0.07, 4: 0.03, 5: 0.01 },
+  // v130b：呂布的成功率照品級扣，凡品 -10%～傳說 -40%
+  BOLD: { 1: -10, 2: -18, 3: -25, 4: -33, 5: -40 },
   // 副材料掉落：qsearch 後山礦坑第三層以下搜刮｜search 其他祕境搜刮｜qfight 後山礦坑第三層以下的妖物｜elite 異種｜boss4 頭目掉天工玉髓｜boss5 頭目掉鴻蒙晶核（第一次打倒再加 boss5First）
   DROP: { qsearch: 0.06, search: 0.04, qfight: 0.03, elite: 0.10, boss4: 0.3, boss5: 0.08, boss5First: 0.12 },
 };
@@ -853,25 +862,57 @@ const SMITH130 = {
   player:   { st: 'main' },
   tie:      { st: 'wu', k: 1.5, rate: 20, good: 1 },
   xiefu:    { st: 'main', rate: 20, good: 1, odd: 'two' },
-  aishan:   { st: 'def', k: 1.2, rate: 15, good: 1 },
-  lubu:     { st: 'wu', k: 2, rate: -10, odd: 'bold' },
+  aishan:   { st: 'def', k: 1.2, rate: 15, good: 1, tr: 'sand' },
+  lubu:     { st: 'wu', k: 2, rateT: 'BOLD', odd: 'bold' },
   mohui:    { st: 'main', odd: 'mirror' },
   mo:       { st: 'per', odd: 'book' },
   jiu:      { st: 'ling', odd: 'fox' },
   yaoguang: { st: 'ling', odd: 'star' },
-  lian: { st: 'spd' }, qing: { st: 'agi' }, miao: { st: 'ling' }, shan: { st: 'def' }, xuan: { st: 'ling' },
-  jinling: { st: 'spd' }, shenyan: { st: 'per' }, ruyan: { st: 'per' }, yan: { st: 'wu' }, baizhi: { st: 'def' },
-  moyu: { st: 'per' }, aniu: { st: 'wu' }, sunpo: { st: 'def' }, haire: { st: 'ling' }, tiangu: { st: 'spd' },
-  hailao: { st: 'wu' }, zhongwan: { st: 'per' }, guqu: { st: 'agi' }, hongxiao: { st: 'agi' }, xiaoqi: { st: 'spd' },
-  qiushui: { st: 'agi' }, laohuai: { st: 'def' }, huiming: { st: 'ling' }, xueshou: { st: 'wu' },
+  // v130b：tr＝有時會讓打出來的裝備帶上的特殊能力（TRAIT130）
+  lian: { st: 'spd', tr: 'sure' }, qing: { st: 'agi', tr: 'grit' }, miao: { st: 'ling', tr: 'vine' }, shan: { st: 'def', tr: 'guard' }, xuan: { st: 'ling', tr: 'elem' },
+  jinling: { st: 'spd', tr: 'heat' }, shenyan: { st: 'per', tr: 'mark' }, ruyan: { st: 'per', tr: 'weak' }, yan: { st: 'wu', tr: 'streak' }, baizhi: { st: 'def', tr: 'regen' },
+  moyu: { st: 'per', tr: 'chase' }, aniu: { st: 'wu', tr: 'heavy' }, sunpo: { st: 'def', tr: 'antidote' }, haire: { st: 'ling', tr: 'tideqi' }, tiangu: { st: 'spd', tr: 'sweet' },
+  hailao: { st: 'wu', tr: 'wave' }, zhongwan: { st: 'per', tr: 'exec' }, guqu: { st: 'agi', tr: 'breath' }, hongxiao: { st: 'agi', tr: 'dance' }, xiaoqi: { st: 'spd', tr: 'first' },
+  qiushui: { st: 'agi', tr: 'net' }, laohuai: { st: 'def', tr: 'root' }, huiming: { st: 'ling', tr: 'calm' }, xueshou: { st: 'wu', tr: 'blood' },
 };
 const SMITH130_ODD = {
   two: '另外再加一點迅捷',
-  bold: '加得特別多，可是比較容易失敗',
-  mirror: '有時會多打出一件一模一樣的',
+  bold: '加得特別多，可是容易失敗，品級越高越難打成',
+  mirror: '有時會多打出一件一模一樣的，品級越高越難得',
   book: '有時會順手記下另一張圖紙',
   fox: '失敗的時候，有時礦石一塊都不會少',
   star: '打成的時候，副材料不會用掉',
+};
+// v130b（2026-12-17 使用者要求）：冶煉師的特殊能力。打成時有 p 的機會讓那一件帶上，效果借異種裝備的 fx105（battle-11 v105gear 的 Gear105 用裝備 id 查，
+//   冶煉出來的那一件一樣查得到；只在祕境的戰鬥算，比武不算）。數值比同效果的異種裝備弱一些。
+//   名字、像素圖示、說明都照 battle-11 的 GEAR105.FX（同一種效果在異種裝備、冶煉裝備上長得一樣：圖示＋名字的小標籤，說明在提示裡）。
+//   elem（玄塵）不是戰鬥效果：把兵器或防具的屬性換成另一種（飾品沒有屬性，不會換），名字和圖示寫在這裡。
+const TRAIT130 = {
+  blood:    { p: 0.15, fx: { steal: 0.1 } },
+  regen:    { p: 0.12, fx: { regen: 0.02 } },
+  elem:     { name: '轉屬', ic: ['loop', 0, ['#a878e8', '#4a8ce0', '#fff4b0']], p: 0.15, slot: 'wa' },
+  guard:    { p: 0.10, fx: { shield: 0.15 } },
+  streak:   { p: 0.10, fx: { streak: { step: 0.06, max: 5 } } },
+  mark:     { p: 0.10, fx: { mark: 0.08 } },
+  chase:    { p: 0.10, fx: { double: { p: 0.2, mul: 0.7, txt: '又追擊了一下' } } },
+  antidote: { p: 0.12, fx: { immune: ['poison', 'weak'] } },
+  root:     { p: 0.08, fx: { lastStand: true } },
+  calm:     { p: 0.12, fx: { immune: ['charm', 'seal'] } },
+  tideqi:   { p: 0.12, fx: { hitQi: 0.04 } },
+  wave:     { p: 0.08, fx: { splash: { mul: 0.3, all: true, sure: true, txt: '帶起的餘勁也打中了' } } },
+  heavy:    { p: 0.12, fx: { heavyCut: 0.25 } },
+  sweet:    { p: 0.12, fx: { healUp: 0.2 } },
+  breath:   { p: 0.12, fx: { qiCut: 0.15 } },
+  first:    { p: 0.12, fx: { opener: 1.2 } },
+  weak:     { p: 0.10, fx: { weak: { p: 0.25 } } },
+  dance:    { p: 0.12, fx: { aoeCut: 0.2 } },
+  sand:     { p: 0.10, fx: { thorns: 0.1 } },
+  vine:     { p: 0.10, fx: { psn: { p: 0.25, k: 0.15 } } },
+  exec:     { p: 0.10, fx: { exec: { hp: 0.3, mul: 1.25 } } },
+  heat:     { p: 0.10, fx: { spell: 0.08 } },
+  net:      { p: 0.08, fx: { stun: { p: 0.15, boss: 0.3, txt: '被網子纏住了' } } },
+  sure:     { p: 0.10, fx: { sure: true } },
+  grit:     { p: 0.10, fx: { desperate: { hp: 0.3, mul: 1.3 } } },
 };
 const Smith130 = {
   of(id) { return SMITH130[id] || { st: 'main' }; },
@@ -898,6 +939,24 @@ const Smith130 = {
     return best || (R.k === 'a' ? 'def' : R.k === 't' ? 'agi' : 'wu');
   },
   stat(id, R) { const S = Smith130.of(id); return S.st === 'main' ? Smith130.main(R) : S.st; },
+  // v130b：特殊能力的小標籤（圖示＋名字，特別的顏色，說明在提示裡）；戰鬥效果照 Gear105.fxTag，換屬性用自己的
+  chip(T) {
+    if (!T) return '';
+    if (!T.fx) return Gear105.tag(T.ic, T.name, '兵器或防具的屬性換成另一種');
+    const k = Object.keys(T.fx)[0];
+    return Gear105.fxTag(k, T.fx[k], T.fx);
+  },
+  name(T) { if (!T) return ''; if (!T.fx) return T.name; const k = Object.keys(T.fx)[0]; return Gear105.fxName(k, T.fx[k]); },
+  // v130b：這一次有沒有帶上特殊能力；回傳 { tr, el }
+  trait(id, R) {
+    const T = TRAIT130[Smith130.of(id).tr];
+    if (!T || (T.slot && !T.slot.includes(R.k)) || Math.random() >= T.p) return {};
+    if (Smith130.of(id).tr !== 'elem') return { tr: Smith130.of(id).tr };
+    if (typeof EL56 === 'undefined') return {};
+    const M = R.k === 'w' ? EL56.WEAPON : EL56.ARMOR, now = M && M[R.item];
+    const L = (EL56.KEYS || []).filter(k => k !== now);
+    return L.length ? { el: L[Math.floor(Math.random() * L.length)] } : {};
+  },
   pts(id, R) { return (FORGE130.ADD[R.tier] || 6) * (Smith130.of(id).k || 1); },
   // 打成時加在裝備上的能力（999 刻度）
   add(id, R) {
@@ -912,6 +971,8 @@ const Smith130 = {
     const lo = Math.max(1, Math.round(n * 0.85)), hi = Math.max(lo, Math.round(n * 1.15));
     const bits = [`打出來的裝備：${CB[st]} +${lo}～${hi}`];
     if (S.odd && SMITH130_ODD[S.odd]) bits.push(SMITH130_ODD[S.odd]);
+    const T = TRAIT130[S.tr];
+    if (T && (!T.slot || T.slot.includes(R.k))) bits.push(`有時會帶上${Smith130.chip(T)}`);
     if (id === 'tie' && Smith130.hot()) bits.push('趁熱打鐵');
     return `<b>${U.esc(State.name(id))}</b>${S.good ? '<span class="fg130-good">擅長冶煉</span>' : ''}：${bits.join('・')}`;
   },
@@ -946,7 +1007,8 @@ Object.assign(Forge, {
     const F = FORGE130, diff = Forge.lv() - R.tier;
     if (diff < 0 || !who) return 0;
     const S = Smith130.of(who);
-    let p = F.BASE[Math.min(F.BASE.length - 1, diff)] + (R.hard || 0) + (S.rate || 0);
+    const sr = S.rateT && F[S.rateT] ? (F[S.rateT][R.tier] || 0) : (S.rate || 0);   // v130b：呂布照品級扣
+    let p = F.BASE[Math.min(F.BASE.length - 1, diff)] + (R.hard || 0) + sr;
     p += Math.min(F.LV_CAP, State.lv(who) * F.LV_K);
     p += Math.min(F.AB_CAP, Smith130.ab(who, R) / F.AB_K);
     if (who === 'tie' && Smith130.hot()) p += F.HOT;
@@ -962,20 +1024,78 @@ Object.assign(Forge, {
   },
   // ---------- 冶煉出來的那一件 ----------
   base(id) { return String(id).split('~')[0]; },
+  // v130c：原本已經有的效果再被冶煉到一次：回傳 { v: 新的值, extra: 另外加的欄位, tag: 小標籤後面的字 }；什麼都不變回傳 null
+  //   有數字的：微微提高，標「強」。機會、比例 ×1.5，最多 +0.1（8%→12%）；倍率多出來的部分 ×5/3，最多 +0.2（×1.3→×1.5）；
+  //     一個效果裡有好幾個數字時只提高最主要的一個（倍率 > 機會 > 每下加多少 > 減傷 > 波及的比例）
+  //   沒有數字的：換成一種變化（使用者要求「加上變化」），戰鬥裡的寫法在 battle-11 的 Gear105（purge、hurt 的護命、hitEnemy 的破綻）
+  //     不會中毒、虛弱 → 毒療：擋下的時候回復 2% 生命（immHeal）｜不會封氣、魅惑 → 靜心：擋下的時候回一點真氣（immQi）｜兩種都有 → 化邪
+  //     留下一口氣 → 續脈：撐住後留下一成生命（lastStand 變成 0.1）｜攻擊不會被閃開 → 看準：打中的對手露出一點破綻（sure 變成 { mark: 0.05 }）
+  //   原本擋不住的異狀，冶煉帶來的擋得住時，直接合在一起（不算強化）
+  boost(k, v, tv) {
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const frac = (x) => r2(Math.min(x * 1.5, x + 0.1, 0.95));
+    const mul = (x) => r2(x + Math.min(0.2, (x - 1) * 2 / 3));
+    if (k === 'immune' && Array.isArray(v)) {
+      const add = (tv || []).filter(x => !v.includes(x));
+      if (add.length) return { v: [...v, ...add] };
+      const a = (tv || []).some(x => x === 'poison' || x === 'weak'), c = (tv || []).some(x => x === 'charm' || x === 'seal');
+      const extra = {};
+      if (a) extra.immHeal = 0.02;
+      if (c) extra.immQi = 0.05;
+      return { v, extra, tag: a && c ? '化邪' : a ? '毒療' : '靜心' };
+    }
+    if (k === 'lastStand') return v === true ? { v: 0.1, tag: '續脈' } : null;
+    if (k === 'sure') return v === true ? { v: { mark: 0.05 }, tag: '看準' } : null;
+    if (typeof v === 'number') {
+      const n = k === 'opener' || v > 1 ? mul(v) : frac(v);
+      return n === v ? null : { v: n, tag: '強' };
+    }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const o = Object.assign({}, v), num = (f) => typeof o[f] === 'number';
+    const f = num('mul') && o.mul > 1 ? 'mul' : ['p', 'step', 'cut', 'mul'].find(num);
+    if (!f) return null;
+    const old = o[f];
+    o[f] = f === 'mul' && old > 1 ? mul(old) : frac(old);
+    return o[f] === old ? null : { v: o, tag: '強' };
+  },
   T(k) { return k === 'w' ? WEAPONS : k === 'a' ? (typeof ARMORS !== 'undefined' ? ARMORS : {}) : TRINKETS; },
   hide(T, id, v) { Object.defineProperty(T, id, { value: v, enumerable: false, configurable: true, writable: true }); },
   // 登記一件：照原本那一件複製，加上冶煉師的加成；不能列舉，商店、掉落、圖鑑名單都看不到
   vput(vid, v) {
+    const T = Forge.T(v.k), d = Forge.vcalc(vid, v);
+    if (!d) return null;
+    Forge.hide(T, vid, d);
+    if (typeof EL56 !== 'undefined') {
+      const M = v.k === 'w' ? EL56.WEAPON : v.k === 'a' ? EL56.ARMOR : null;
+      if (M && (v.el || M[v.b])) Forge.hide(M, vid, v.el || M[v.b]);
+    }
+    return d;
+  },
+  // 算出那一件（不登記）：重鍛視窗預覽打好以後的樣子也用這個（v131）
+  vcalc(vid, v) {
     const T = Forge.T(v.k), b = T && T[v.b];
     if (!b) return null;
     const d = Object.assign({}, b);
     for (const k in v.add || {}) d[k] = (d[k] || 0) + v.add[k];
     d.id = vid; d.name = `${b.name}・${v.nm}鍛`; d.fv = { b: v.b, by: v.by, add: Object.assign({}, v.add || {}) };
-    Forge.hide(T, vid, d);
-    if (typeof EL56 !== 'undefined') {
-      const M = v.k === 'w' ? EL56.WEAPON : v.k === 'a' ? EL56.ARMOR : null;
-      if (M && M[v.b]) Forge.hide(M, vid, M[v.b]);
+    // v130b：特殊能力（效果借異種裝備的 fx105）、玄塵換過的屬性
+    //   效果合進 fx105（原本那件有的留著）；畫面上的小標籤由 battle-11 的 Gear105.chips 照 fx105 畫，up105 記哪幾種是冶煉強化過的（「強」或變化的名字）
+    //   v130c（使用者要求）：原本那件已經有同一種效果時，不另外加，改成把原本的效果微微提高（Forge.boost）；沒有數字的效果改成一種變化
+    //   v131：tr 是打造時帶上的，rt 是重鍛帶上的，依序套上（同一種效果兩次都碰到時，第二次才變強）
+    const trs = [v.tr, v.rt].map(k => k && TRAIT130[k]).filter(t => t && t.fx);
+    if (trs.length) {
+      const fx = b.fx105 ? JSON.parse(JSON.stringify(b.fx105)) : {}, up = Object.assign({}, b.up105 || {});
+      for (const tr of trs) for (const k in tr.fx) {
+        if (fx[k] === undefined) { fx[k] = JSON.parse(JSON.stringify(tr.fx[k])); continue; }
+        const u = Forge.boost(k, fx[k], tr.fx[k]);
+        if (!u) continue;
+        fx[k] = u.v; Object.assign(fx, u.extra || {});
+        if (u.tag) up[k] = u.tag;
+      }
+      d.fx105 = fx; d.up105 = up;
     }
+    if (v.el && typeof EL56 !== 'undefined') { d.el = v.el; d.tag130 = Gear105.tag(TRAIT130.elem.ic, TRAIT130.elem.name, `屬性換成了${EL56.NAME[v.el] || v.el}`); }
+    if (v.rf) d.rf131 = 1;   // v131：重鍛過了
     return d;
   },
   vreg(g) {
@@ -983,11 +1103,13 @@ Object.assign(Forge, {
     if (!F || !F.vars || typeof F.vars !== 'object') return;
     for (const vid in F.vars) { try { Forge.vput(vid, F.vars[vid]); } catch (e) { } }
   },
-  vmake(R, who, add) {
+  vmake(R, who, add, ex) {
     const F = G.forge111;
     F.vn = (F.vn || 0) + 1;
     const vid = `${R.item}~${F.vn}`;
     F.vars[vid] = { k: R.k, b: R.item, by: who, nm: State.name(who), add: Object.assign({}, add) };
+    if (ex && ex.tr) F.vars[vid].tr = ex.tr;   // v130b
+    if (ex && ex.el) F.vars[vid].el = ex.el;
     Forge.vput(vid, F.vars[vid]);
     return vid;
   },
@@ -997,5 +1119,205 @@ Object.assign(Forge, {
     const has = new Set([...(G.gear || []), ...(G.armors || []), ...(G.trinkets || [])]);
     for (const id in G.companions || {}) { const c = G.companions[id]; if (c) { if (c.weapon) has.add(c.weapon); if (c.arm) has.add(c.arm); if (c.acc) has.add(c.acc); } }
     for (const vid of Object.keys(F.vars)) if (!has.has(vid)) delete F.vars[vid];
+  },
+});
+
+// ===== [v131reforge] 重鍛：異種裝備、冶煉過的裝備再交給冶煉師打一次，帶上那位冶煉師的特殊能力 =====
+// 用途：2026-12-17 使用者要求（「加重鍛」）。冶煉的特殊能力碰到原本就有的效果會變強或變化（Forge.boost），可是能冶煉的圖紙都沒有效果，
+//   所以加這條路：把帶效果的異種裝備、或冶煉過的裝備拿去重鍛，強化和變化才遇得到。
+//  ・冶煉頁的分類多一個「重鍛」（Forge.cat = 'r'）：列出手上的異種裝備（e105）和冶煉出來的那幾件（G.forge111.vars 有記的），重鍛過的標出來不能再打
+//  ・選一位有特殊能力的冶煉師（TRAIT130；玄塵換屬性，飾品沒有屬性不能換），打成了一定帶上；原本就有的效果照 Forge.boost 變強或變化，
+//    已經一樣強、什麼都不會變的冶煉師不列出來
+//  ・成功率照冶煉的算法（Forge.rate），品級當作那件裝備的品級，再減 FORGE131.HARD；冶煉爐等級要到那件的品級。副材料照樣能放
+//  ・材料照品級（FORGE131.COST）；失敗時礦石用掉一半，石材、銀兩、副材料照扣，裝備不會壞，可以再試
+//  ・打成時換成一件新的冶煉裝備（新的 ~編號，vars 記 rt＝重鍛的特殊能力、rby＝重鍛的人、rf＝重鍛過了），原本那件從裝備袋換掉；
+//    有人穿著那一件、又沒有別件一樣的時候，穿著的人直接換上新的（Forge.swap）。冶煉出來的那件照原本的寫法存檔、帶到下一輪（vreg、onRecord）
+//  ・異種裝備換成冶煉裝備以後，圖鑑照原本那件算（Dex128.scan 去掉 ~編號），掉落不看手上有沒有，不受影響
+const FORGE131 = {
+  HARD: -10,
+  COST: {
+    1: { ore: { tie: 6, tong: 6 }, stone: 10, money: 100 },
+    2: { ore: { wujin: 5, lingjing: 5 }, stone: 25, money: 500 },
+    3: { ore: { hantie: 4, yuehua: 4 }, stone: 60, money: 3000 },
+    4: { ore: { xuanjin: 4, xingyin: 4 }, stone: 120, money: 10000 },
+    5: { ore: { xuanjin: 6, xingyin: 6 }, stone: 250, money: 30000 },
+  },
+  SLOT: { w: 'weapon', a: 'arm', t: 'acc' },
+};
+Object.assign(Forge, {
+  reSel: null,
+  // 裝備袋：兵器、防具、飾品
+  bag(k) { return k === 'w' ? (G.gear = G.gear || []) : k === 'a' ? Armor.list() : Gear.list(); },
+  // 'k:id' → 那一件的資料；不能重鍛的回傳 null
+  reItem(key) {
+    const m = /^([wat]):(.+)$/.exec(String(key || '')); if (!m) return null;
+    const k = m[1], id = m[2], d = Forge.defOf(k, id);
+    if (!d || d.arenaOnly) return null;
+    Forge.g();
+    const v = (G.forge111.vars || {})[id] || null;
+    if (!v && !(d.e105 && !String(id).includes('~'))) return null;
+    const tier = Math.max(1, Math.min(5, d.tier || 1));
+    return { key: `${k}:${id}`, k, id, d, v, tier, done: !!(v && v.rf) };
+  },
+  reList() {
+    if (typeof G === 'undefined' || !G || !Forge.on()) return [];
+    const out = [];
+    for (const k of ['w', 'a', 't']) {
+      let L; try { L = Forge.bag(k); } catch (e) { continue; }
+      for (const id of [...new Set(L)]) { const it = Forge.reItem(`${k}:${id}`); if (it) out.push(it); }
+    }
+    return out.sort((a, b) => (a.done - b.done) || 'wat'.indexOf(a.k) - 'wat'.indexOf(b.k) || b.tier - a.tier);
+  },
+  reCost(it) { return FORGE131.COST[it.tier]; },
+  reR(it) { return { k: it.k, item: it.id, tier: it.tier, hard: FORGE131.HARD }; },
+  // 重鍛後那一件的紀錄（el：玄塵換的屬性，沒給就照目前的）
+  reEntry(it, who, el) {
+    const S = Smith130.of(who);
+    const e = it.v ? JSON.parse(JSON.stringify(it.v)) : { k: it.k, b: it.id, by: who, nm: State.name(who), add: {} };
+    e.rt = S.tr; e.rby = who; e.rf = 1;
+    if (el) e.el = el;
+    return e;
+  },
+  // 現在的屬性（兵器、防具）
+  elOf(it) {
+    if (typeof EL56 === 'undefined' || it.k === 't') return null;
+    const M = it.k === 'w' ? EL56.WEAPON : EL56.ARMOR;
+    return (M && M[it.id]) || it.d.el || null;
+  },
+  // 這位冶煉師重鍛這一件會得到什麼：{ can, html: 小標籤, name, up, el }
+  reGain(it, who) {
+    const T = TRAIT130[Smith130.of(who).tr];
+    if (!T || (T.slot && !T.slot.includes(it.k))) return { can: false };
+    if (!T.fx) {
+      if (typeof EL56 === 'undefined' || !(EL56.KEYS || []).some(x => x !== Forge.elOf(it))) return { can: false };
+      return { can: true, el: true, name: T.name, html: Gear105.tag(T.ic, T.name, '兵器或防具的屬性換成另一種') };
+    }
+    const d = Forge.vcalc(it.id, Forge.reEntry(it, who)); if (!d) return { can: false };
+    if (JSON.stringify(d.fx105 || {}) === JSON.stringify(it.d.fx105 || {})) return { can: false };   // 已經一樣強，什麼都不會變
+    const k = Object.keys(T.fx)[0], up = (d.up105 || {})[k], nm = Gear105.fxName(k, d.fx105[k]);
+    return { can: true, k, up, had: !!(it.d.fx105 && it.d.fx105[k] !== undefined), name: up ? `${nm}・${up}` : nm, html: Gear105.fxTag(k, d.fx105[k], d.fx105, up) };
+  },
+  reSmiths(it) {
+    const ids = ['player', ...State.joined().filter(id => id !== 'player')].filter(id => Smith130.ok(id));
+    return ids.map(id => ({ id, g: Forge.reGain(it, id), p: Forge.rate(Forge.reR(it), id, null) })).filter(x => x.g.can).sort((a, b) => b.p - a.p);
+  },
+  // 換掉裝備袋裡的一件；有人穿著、又沒有別件一樣的，穿著的人換上新的
+  swap(k, o, n) {
+    const L = Forge.bag(k), i = L.indexOf(o);
+    if (i < 0) return false;
+    L[i] = n;
+    const slot = FORGE131.SLOT[k], left = L.filter(x => x === o).length;
+    const users = Object.keys(G.companions || {}).filter(id => G.companions[id] && G.companions[id][slot] === o);
+    if (users.length > left) G.companions[users[0]][slot] = n;
+    return true;
+  },
+  wearers(k, id) {
+    const slot = FORGE131.SLOT[k];
+    return Object.keys(G.companions || {}).filter(c => G.companions[c] && G.companions[c][slot] === id && (c === 'player' || State.joined().includes(c)));
+  },
+  // 重鍛：回傳 { ok, msg }；失敗時 fail: true
+  reforge(key, opt) {
+    Forge.g();
+    opt = opt || {};
+    const it = Forge.reItem(key);
+    if (!it || !Forge.on()) return { ok: false, msg: '現在還不能重鍛。' };
+    if (it.done) return { ok: false, msg: '這一件已經重鍛過了。' };
+    if (it.tier > Forge.lv()) return { ok: false, msg: `冶煉爐要升到 ${it.tier} 級才能重鍛這一件。` };
+    if (!Forge.bag(it.k).includes(it.id)) return { ok: false, msg: '手上沒有這一件。' };
+    const who = opt.smith;
+    if (!who || !Smith130.ok(who)) return { ok: false, msg: '先選一位冶煉師。' };
+    const g = Forge.reGain(it, who);
+    if (!g.can) return { ok: false, msg: `${State.name(who)}重鍛不了這一件。` };
+    const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
+    const C = Forge.reCost(it), L = Forge.lacks(C);
+    if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${x.need - x.have} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
+    const p = Forge.rate(Forge.reR(it), who, cat), win = Math.random() * 100 < p, wn = State.name(who);
+    for (const k in C.ore) Forge.take(k, win ? C.ore[k] : Math.ceil(C.ore[k] / 2));
+    G.stone = Math.max(0, (G.stone || 0) - C.stone);
+    { const dm = Math.max(-G.money, -C.money); G.money += dm; }
+    if (cat) Forge.take(cat, 1);
+    G.stats = G.stats || {};
+    if (!win) {
+      G.stats.reforgeFail131 = (G.stats.reforgeFail131 || 0) + 1;
+      return { ok: false, fail: true, msg: `${wn}沒能重鍛好「${it.d.name}」……礦石用掉了一半，裝備沒事。` };
+    }
+    let el = null;
+    if (g.el) { const now = Forge.elOf(it), Ls = (EL56.KEYS || []).filter(x => x !== now); el = Ls[Math.floor(Math.random() * Ls.length)]; }
+    const F = G.forge111;
+    F.vn = (F.vn || 0) + 1;
+    const vid = `${Forge.base(it.id)}~${F.vn}`;
+    F.vars[vid] = Forge.reEntry(it, who, el);
+    const d = Forge.vput(vid, F.vars[vid]);
+    Forge.swap(it.k, it.id, vid);
+    Forge.vprune();
+    G.stats.reforged131 = (G.stats.reforged131 || 0) + 1;
+    const what = g.el ? `屬性換成了「${EL56.NAME[el] || el}」` : g.up ? `「${Gear105.fxName(g.k, d.fx105[g.k])}」變成了「${g.name}」` : `帶上了「${g.name}」`;
+    return { ok: true, vid, msg: `${wn}重鍛好了「${d.name}」！${what}。` };
+  },
+  // ---------- 畫面 ----------
+  needRows(C) {
+    return [...Object.keys(C.ore).map(k => [k, C.ore[k]]), ['stone', C.stone], ['money', C.money]].map(([k, n]) => {
+      const h = Math.floor(Forge.have(k)), lack = h < n;
+      return `<li class="${lack ? 'lack' : ''}">${Forge.icon(k)}<b>${Forge.name(k)}</b><span class="b49-q">要 ${n}${k === 'money' ? ' 文' : ''}・有 ${h}</span>${lack ? `<small class="b49-no">還缺 ${n - h}${k === 'money' ? ' 文' : ''}${ORE111[k] ? `・${ORE111[k].d}` : ''}</small>` : ''}</li>`;
+    }).join('');
+  },
+  lackNote(L) { return L.length ? `<p class="b49-note bad">還缺：${L.map(x => `${Forge.name(x.k)} ${x.need - x.have}${x.k === 'money' ? ' 文' : ''}`).join('、')}</p>` : ''; },
+  catRow() {
+    if (Forge.catSel && !(ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0)) Forge.catSel = null;
+    const cats = Object.keys(ORE111).filter(k => ORE111[k].cat && Forge.have(k) > 0);
+    return `<div class="fg130-cats"><button class="fg130-ct ${!Forge.catSel ? 'on' : ''}" data-act="forge130Cat" data-k="">不放</button>${cats.map(k => `<button class="fg130-ct ${Forge.catSel === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k)}${ORE111[k].name}<small>+${ORE111[k].cat}%・有 ${Forge.have(k)}</small></button>`).join('')}</div>`;
+  },
+  reStat(it) { try { return it.k === 'w' ? Armory.statText(it.d) : it.k === 'a' ? Armor.statText(it.d) : Gear.statText(it.d); } catch (e) { return ''; } },
+  reIcon(it) { try { return it.k === 'w' ? Armory.icon(it.d) : it.k === 'a' ? Armor.icon(it.d) : Gear.icon(it.d); } catch (e) { return ''; } },
+  reTabHTML() {
+    const flv = Forge.lv();
+    const rows = Forge.reList().map(it => {
+      const badge = typeof Tier !== 'undefined' ? Tier.badge(it.tier) : '', lock = it.tier > flv;
+      const own = Forge.bag(it.k).filter(x => x === it.id).length, wr = Forge.wearers(it.k, it.id).map(c => State.name(c));
+      const btn = it.done ? '<button class="btn sm" disabled>重鍛過了</button>'
+        : lock ? `<button class="btn sm" disabled>冶煉爐 ${it.tier} 級</button>`
+        : `<button class="btn sm ${Forge.lacks(Forge.reCost(it)).length ? '' : 'primary'}" data-act="forge131Re" data-id="${U.esc(it.key)}">重鍛</button>`;
+      return `<div class="shop-item fg111 ${it.done || lock ? 'fg130-lock' : ''}">${Forge.reIcon(it)}<div class="fg111-main"><div class="fg111-top"><b>${it.d.name}</b>${badge}</div><small class="fg111-st">${Forge.reStat(it)}</small>
+        ${it.done || lock ? '' : `<div class="fg111-mat rumor-need">${Forge.matsHTML(Forge.reCost(it))}</div>`}
+        <div class="fg111-foot"><span class="fg111-have">持有 ${own}${wr.length ? `・${wr.map(U.esc).join('、')}穿著` : ''}</span>${btn}</div></div></div>`;
+    }).join('');
+    return `<p class="hint">把異種裝備或冶煉過的裝備再交給冶煉師打一次，帶上那位冶煉師的特殊能力。每件只能重鍛一次。</p>
+      <div class="shop-list fg111-list">${rows || '<small class="dim">手上還沒有能重鍛的裝備。</small>'}</div>`;
+  },
+  reBodyHTML() {
+    const it = Forge.reItem(Forge.reSel); if (!it) return '';
+    const C = Forge.reCost(it), L = Forge.lacks(C), sm = Forge.reSmiths(it);
+    if (!Forge.smith || !sm.some(x => x.id === Forge.smith)) Forge.smith = sm.length ? sm[0].id : null;
+    const who = Forge.smith, cur = sm.find(x => x.id === who);
+    const chips = sm.map(x => `<button class="fg130-sm ${x.id === who ? 'on' : ''}" data-act="forge130Smith" data-id="${x.id}"><b>${U.esc(State.name(x.id))}</b><small>${x.p}%</small></button>`).join('');
+    const catRow = Forge.catRow();   // 先篩掉用完的副材料，成功率才算得對
+    const p = who ? Forge.rate(Forge.reR(it), who, Forge.catSel) : 0, go = who && !L.length && !it.done;
+    return `<div class="b49-head">${Forge.reIcon(it)}<div><b>${it.d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(it.tier) : ''}<small>${Forge.reStat(it)}</small></div></div>
+      <ul class="b49-ing">${Forge.needRows(C)}</ul>${Forge.lackNote(L)}
+      <h4 class="fg130-h">冶煉師</h4><div class="fg130-sms">${chips || '<small class="dim">現在沒有冶煉師能替這一件帶上新的能力。</small>'}</div>
+      ${cur ? `<p class="fg130-who"><b>${U.esc(State.name(who))}</b>：打好以後${cur.g.html}</p>` : ''}
+      <h4 class="fg130-h">副材料</h4>${catRow}
+      <div class="fg130-rate">成功率 <b>${p}%</b><small>失敗時礦石用掉一半，石材、銀兩、副材料照扣，裝備不會壞。</small></div>
+      <button class="btn primary b49-go" data-act="forge131Go" ${go ? '' : 'disabled'}>重鍛</button>`;
+  },
+  reOpen(key) {
+    const it = Forge.reItem(key); if (!it) return;
+    if (it.done) { UI.toast('這一件已經重鍛過了。'); return; }
+    if (it.tier > Forge.lv()) { UI.toast(`冶煉爐要升到 ${it.tier} 級才能重鍛這一件。`); return; }
+    Forge.reSel = it.key;
+    UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
+  },
+  reGo() {
+    const out = Forge.reforge(Forge.reSel, { smith: Forge.smith, cat: Forge.catSel });
+    if (!out.ok) {
+      UI.toast(out.msg, 'bad');
+      Forge.redraw();
+      if (out.fail) { UI.renderTop(); UI.renderTabBody(); }
+      return;
+    }
+    UI.closeModal();
+    UI.toast(out.msg, 'good');
+    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { }
+    UI.renderTop(); UI.renderTabBody();
   },
 });

@@ -3004,3 +3004,14 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .fg130-rate { margin: 8px 0 6px; font-size: 14px; }
 .fg130-rate b { font-size: 18px; color: #a0501a; }
 .fg130-rate small { display: block; font-size: 11.5px; color: var(--ink2); }
+
+/* ===== [v130b] 裝備效果的小標籤（異種裝備、冶煉的特殊能力）：像素圖示＋名字，紫色的靈紋，滑鼠移上去（手機點一下）看說明；冶煉強化過的（・強、・毒療）字換成金紅色 ===== */
+.tr130 { display: inline-flex; align-items: center; gap: 1px; margin: 0 1px; padding: 0 5px 0 3px; border: 1px solid #c98ae8; border-radius: 8px;
+  background: linear-gradient(90deg, #f6e4ff, #ffe8f4); color: #8a2aa8; font-weight: bold; font-size: .95em; line-height: 1.5; white-space: nowrap; cursor: help;
+  box-shadow: 0 0 4px rgba(200, 120, 240, .45); vertical-align: baseline; }
+.tr130 + .tr130 { margin-left: 3px; }
+.tr130 img.tr130-ic { width: 16px; height: 16px; margin: 0 2px 0 0; vertical-align: -3px; image-rendering: pixelated; flex: none; }
+.tr130.up { color: #c0480a; border-color: #e8a048; background: linear-gradient(90deg, #fff2d0, #ffe2d8); box-shadow: 0 0 4px rgba(240, 160, 60, .5); }
+/* ===== [v131reforge] 冶煉頁的「重鍛」分類 ===== */
+.fg111-cats .fchip.fg131-chip { color: #8a2aa8; border-color: #c98ae8; }
+.fg111-cats .fchip.fg131-chip.on { background: #8a2aa8; color: #fff6ff; border-color: #8a2aa8; }

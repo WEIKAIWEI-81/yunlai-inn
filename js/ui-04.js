@@ -511,7 +511,9 @@ const EL56UI = {
     }, Armory);
   }
   // 兵器、防具的小圖示：滑鼠移上去看名稱、能力和屬性
-  const iconTip = (h, name, txt) => (typeof h === 'string' && !/ title=/.test(h) ? h.replace(/^<(\w+)/, `<$1 title="${EL56UI.esc(name + (txt ? '\n' + txt : ''))}"`) : h);
+  // v130b：說明文字裡可能有帶 data-tip 的小標籤（冶煉的特殊能力），提示是純文字，換成「名字（說明）」，其他標籤拿掉
+  const plain = (t) => String(t || '').replace(/<span[^>]*data-tip="([^"]*)"[^>]*>([\s\S]*?)<\/span>/g, '$2（$1）').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const iconTip = (h, name, txt) => (typeof h === 'string' && !/ title=/.test(h) ? h.replace(/^<(\w+)/, `<$1 title="${EL56UI.esc(name + (txt ? '\n' + plain(txt) : ''))}"`) : h);
   const elTxt = (el) => (el && el !== 'wu' ? `・${EL56.NAME[el]}屬性` : '');
   const keyOf = (D, x) => x && (x.id || (D && Object.keys(D).find((k) => D[k] === x)));
   if (typeof Armory !== 'undefined' && Armory.icon) {

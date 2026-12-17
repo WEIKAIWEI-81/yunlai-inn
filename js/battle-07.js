@@ -1704,7 +1704,8 @@ const MSK42 = {
         desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.35，無視敵方防禦' },
       // v130（2026-12-17 使用者要求）：原本是開山破甲錘（單體物理、擊碎防禦，跟血手廚魔教的血煞魔焰掌重複），換成冶煉的本事；id 不變，舊存檔學會的照舊算學會
       hammer:      { name: '姜家鍛法', kind: 'passive', lv: 1, rk: 'aff', mate: 'tie', role: '特殊', forge: 15,
-        req: aff90('tie'), reqText: '姜鐵兒好感 90（鐵兒把家傳的打鐵手法教給了你）',
+        // 遊戲裡的條件是姜鐵兒的心意事件（好感 100，story-06 的 Teach45 換掉 req 和 reqText）；aff90 只留給改版前的舊存檔，括號裡那句是那一晚的旁白
+        req: aff90('tie'), reqText: '姜鐵兒的心意事件（鐵兒把家傳的打鐵手法教給了你）',
         desc: '姜家傳下來的打鐵手法。少掌櫃當冶煉師時，成功率 +15%。學會就有用，不必帶在身上。' },
       charm:       { name: '五雷定身符', kind: 'active', lv: 1, rk: 'aff', mate: 'xuan', role: '戰鬥', type: 'mag', mul: 1.25, vs: { undead: 1.4, ghost: 1.4 }, stun: true, bossStun: 0.7, stunText: '被五雷符定在原地', stunFail: '震開了符咒', cost: 6, vfx: 'talisman',
         req: aff90('xuan'), reqText: '玄塵好感 90（小道士教你畫鎮邪定身符）',
