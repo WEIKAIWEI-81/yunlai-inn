@@ -390,11 +390,14 @@ if (typeof window !== 'undefined') window.MenuBuy128 = MenuBuy128;
 // - 拿到過的東西靠「把手上有的掃一遍」（Dex128.scan）：開圖鑑、檢查成就（UI.renderTop 重畫時會檢查）、周目結算時都會掃。舊存檔只能從現在手上有的開始記。
 // - 怪物：遇過就算（卡片亮起來），異種也一樣各算一格。最終主線的砂衛、司歲、蝕歲龍不算進怪物圖鑑，但有頭目成就。
 //   v130：數字跟怪物頁上的格子一致；頭目在二三周目的變化寫在頭目的詳細資料裡，沒有自己的格子，不另外算（原本算，打倒才亮）。
+// - 2026-12-17：成為過的關係（戀人、知己、家人和各種 famTag）記在 G.dex128.rel，夥伴卡片右上角有圖示、詳細資料寫「成為過」；舊存檔從結局畫廊補以前的戀人和家人。
 // - 菜餚：學會的菜（G.recipes）；原本研發頁下面的菜譜圖鑑搬到這裡（UI.dishBookHTML）。夥伴：加入過就算（以前幾輪的也算）。
 // - 頭目成就：Explore.win 打倒頭目時呼叫 Dex128.bossWin 記下回合數，比武不算。圖鑑和頭目的成就等戰鬥、對話、視窗都結束才跳。
 const DEX128 = {
   TABS: [['mate', '夥伴'], ['mon', '怪物'], ['item', '道具'], ['gear', '裝備'], ['dish', '菜餚']],
   FAST: 8,   // 幾回合內打倒算「速戰」
+  // 2026-12-17 使用者要求：成為過戀人、知己、家人（各種 famTag）的夥伴，在夥伴圖鑑上各有一個圖示
+  REL: { 戀人: '💕', 知己: '🍵', 家人: '🏡', 師徒: '📜', 祖孫: '🧓', 義父: '🛡', 結義: '🍶', 拜把: '🍻', 搭檔: '🎪', 道友: '☯', 方外之交: '📿' },
 };
 const Dex128 = {
   tab: 'mon', sel: null, _scan: 0,
@@ -402,7 +405,35 @@ const Dex128 = {
     g = g || G;
     const d = g.dex128 || (g.dex128 = {});
     d.item = d.item || {}; d.gear = d.gear || {}; d.mate = d.mate || {};
+    if (!d.rel) { d.rel = {}; Dex128.relBack(d.rel, g); }
     return d;
+  },
+  // ---------- 成為過的關係：rel { 夥伴id: { 戀人: 1, 知己: 1, 師徒: 1 … } }，跟著圖鑑帶到下一輪 ----------
+  relTags(g) {
+    g = g || G;
+    const out = [], R = typeof ROMANCE !== 'undefined' ? ROMANCE : {};
+    if (g.partner && COMPANIONS[g.partner]) out.push([g.partner, '戀人']);
+    for (const id in g.family || {}) if (g.family[id] && COMPANIONS[id]) out.push([id, (R[id] && R[id].famTag) || '家人']);
+    for (const id in g.confidant || {}) if (g.confidant[id] && COMPANIONS[id]) out.push([id, '知己']);
+    return out;
+  },
+  // 這項紀錄加入以前的存檔：以前幾輪的戀人、家人從結局畫廊補（知己沒有記在畫廊裡）；真結局之後的新世界從零開始，不補
+  relBack(rel, g) {
+    try {
+      if (g.final && g.final.broken) return;
+      if (typeof Endings === 'undefined' || typeof ENDING === 'undefined') return;
+      const got = Endings.load().got || {}, R = typeof ROMANCE !== 'undefined' ? ROMANCE : {};
+      for (const k in got) {
+        const e = ENDING[k], r = got[k], id = e && e.cid;
+        if (!id || !COMPANIONS[id] || !r) continue;
+        if (r.love) (rel[id] = rel[id] || {})['戀人'] = 1;
+        if (r.fam) (rel[id] = rel[id] || {})[(R[id] && R[id].famTag) || '家人'] = 1;
+      }
+    } catch (e) { }
+  },
+  relOf(id) { const r = Dex128.st().rel[id]; return r ? Object.keys(r) : []; },
+  relIcons(id) {
+    return Dex128.relOf(id).map(t => `<i title="${U.esc(t)}">${DEX128.REL[t] || DEX128.REL['家人']}</i>`).join('');
   },
   // ---------- 道具、裝備的分類 ----------
   ICATS: [
@@ -504,6 +535,7 @@ const Dex128 = {
     for (const id in G.companions) { put(M, id); const c = G.companions[id]; if (c && c.weapon) put(W, 'w:' + bs(c.weapon)); }
     for (const id in G.left || {}) put(M, id);
     try { const C = typeof Cycle !== 'undefined' && Cycle.carry ? Cycle.carry() : null; for (const id of (C && C.met) || []) put(M, id); } catch (e) { }
+    for (const [id, t] of Dex128.relTags()) { const r = d.rel[id] || (d.rel[id] = {}); if (!r[t]) r[t] = 1; }
   },
   // ---------- 頭目 ----------
   bossIds() {
@@ -540,19 +572,23 @@ const Dex128 = {
       return `<button class="dx128-tab ${k === tab ? 'on' : ''} ${c.total && c.have >= c.total ? 'full' : ''}" data-act="dx128tab" data-k="${k}">${nm}<small>${c.have}/${c.total}</small></button>`;
     }).join('');
     if (tab === 'mon' && typeof body === 'string') body = body.replace(/<h2>📖 怪物圖鑑<\/h2>/, '');
-    return `<div class="dx128"><h2>📖 圖鑑</h2><div class="dx128-tabs">${tabs}</div>${body}</div>`;
+    // 2026-12-17 使用者要求：夥伴、道具、裝備頁的說明欄跟分頁列一起固定在上面，往下滑也看得到，不用滑回去
+    const det = tab === 'mate' || tab === 'item' || tab === 'gear' ? '<div id="dx128-detail"><p class="hint">點一格看詳細。還沒拿到的只會顯示「？？？」。</p></div>' : '';
+    return `<div class="dx128"><h2>📖 圖鑑</h2><div class="dx128-top"><div class="dx128-tabs">${tabs}</div>${det}</div>${body}</div>`;
   },
   card(key, got, ic, nm, extra) {
     return `<button class="dx128-c ${got ? 'got' : 'unk'} ${Dex128.sel === key ? 'on' : ''}" data-act="dx128pick" data-k="${key}">${got ? `<span class="dx128-ic">${ic}</span>` : '<span class="dx128-ic dx128-q">？</span>'}<b>${got ? U.esc(nm) : '？？？'}</b>${extra || ''}</button>`;
   },
   sec(name, L, cards) { return `<h3 class="dx128-h">${name}<small>${L.filter(x => x.got).length}/${L.length}</small></h3><div class="dx128-grid">${cards}</div>`; },
   body(tab) {
-    const hint = '<div id="dx128-detail"><p class="hint">點一格看詳細。還沒拿到的只會顯示「？？？」。</p></div>';
     if (tab === 'dish') return `<div class="dx128-body dx128-dish">${UI.dishBookHTML()}</div>`;
     if (tab === 'mate') {
       const L = Dex128.list('mate');
-      const cards = L.map(x => Dex128.card('m:' + x.id, x.got, typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[x.id] ? `<img class="pt small" src="${portraitURL(LOOKS[x.id], 3)}" alt="">` : '', COMPANIONS[x.id].name)).join('');
-      return `<div class="dx128-body">${hint}<div class="dx128-grid mate">${cards}</div></div>`;
+      const cards = L.map(x => { const ri = x.got ? Dex128.relIcons(x.id) : ''; return Dex128.card('m:' + x.id, x.got, typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[x.id] ? `<img class="pt small" src="${portraitURL(LOOKS[x.id], 3)}" alt="">` : '', COMPANIONS[x.id].name, ri ? `<span class="dx128-rel">${ri}</span>` : ''); }).join('');
+      // 圖示說明：只列出現過的關係
+      const used = [...new Set(L.filter(x => x.got).flatMap(x => Dex128.relOf(x.id)))];
+      const legend = used.length ? `<p class="dx128-relkey">${used.map(t => `${DEX128.REL[t] || DEX128.REL['家人']} ${U.esc(t)}`).join('　')}</p>` : '';
+      return `<div class="dx128-body">${legend}<div class="dx128-grid mate">${cards}</div></div>`;
     }
     if (tab === 'item' || tab === 'gear') {
       const L = Dex128.list(tab), cats = tab === 'item' ? Dex128.ICATS : Dex128.GCATS;
@@ -566,7 +602,7 @@ const Dex128 = {
         }).join('');
         return Dex128.sec(c.name, sub, cards);
       }).join('');
-      return `<div class="dx128-body">${hint}${secs}</div>`;
+      return `<div class="dx128-body">${secs}</div>`;
     }
     return '';
   },
@@ -576,8 +612,9 @@ const Dex128 = {
     const d = Dex128.st();
     if (k === 'm') {
       if (!d.mate[id]) return box('', '？？？', '', '還沒有加入過。');
-      const C = COMPANIONS[id];
-      return box(typeof portraitURL === 'function' && LOOKS[id] ? `<img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">` : '', U.esc(C.name) + (C.title ? `<small>${U.esc(C.title)}</small>` : ''), typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : '', C.bio || '');
+      const C = COMPANIONS[id], rel = Dex128.relOf(id);
+      const relTx = rel.length ? `<div class="dx128-relline">成為過：${rel.map(t => `${DEX128.REL[t] || DEX128.REL['家人']} ${U.esc(t)}`).join('、')}</div>` : '';
+      return box(typeof portraitURL === 'function' && LOOKS[id] ? `<img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">` : '', U.esc(C.name) + (C.title ? `<small>${U.esc(C.title)}</small>` : ''), (typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : '') + relTx, C.bio || '');
     }
     const ic = Dex128.ICATS.find(c => c.k === k);
     if (ic) {

@@ -391,7 +391,9 @@ const Bestiary = {
     </div>`;
   },
   open(id) {
+    const shown = !!document.querySelector('#modal.show .bestiary, #modal.show .dx128');
     if (id !== undefined) Bestiary.sel = id;
+    else if (!shown) Bestiary.sel = null;   // 2026-12-17 使用者要求：關掉圖鑑再打開，點開的怪物收起來（圖鑑開著時重畫、換分頁照舊）
     const keep = document.querySelector('.modal-box .bestiary') ? document.querySelector('.modal-body').scrollTop : 0;
     // v128：放進「圖鑑」視窗的怪物分頁（ui-06.js 的 Dex128）；class、id 照舊，圖鑑寶箱、過濾列、重播都照常找得到
     const body = Bestiary.html();

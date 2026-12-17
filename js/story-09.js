@@ -11,6 +11,7 @@
 //    任務卡上的支線：夜探事件、救人加入之後當場演；其他（早上劇情、營業、打倒頭目）隔天早上演
 //    夥伴專屬支線、共同支線：夜裡那段對話一結束就演
 //    已經提示過的步驟記在 G.story.hint100，不會重複；保留下來的支線（v85keep）不提示
+//    2026-12-17：演出來的小劇情也記進劇情頁那條任務的對話紀錄（Hint100.log → Talk42.note），點任務卡可以重看
 //  ・羈絆事件：支線已經做到後面時，換成不會講錯的台詞（孫婆婆、劍無歸、白墨的好感 90，墨羽、阿牛、姜鐵兒、玄塵、鐵山的好感 30，沈硯的好感 90）
 //    夜裡同時有支線和比較早的羈絆事件可以演時，先演羈絆事件（包 MateQuest.mark）
 //    姜鐵兒專屬支線拿出爹的鐵砧錘時，已經撿到祖傳鍛鎚的話多說一句兩把錘子的分別
@@ -55,6 +56,9 @@ const Hint100 = {
   },
   // 這一步的小劇情；沒有寫、或說話的人不在，就用 fallback
   scene(key, fallback) { return Hint100.pick(key) || fallback; },
+  // 2026-12-17：演出來的提示也記進劇情頁那條任務的對話紀錄（story-06.js 的 Talk42.note），播的時候不再重記
+  log(key, lines) { try { if (typeof Talk42 !== 'undefined' && Talk42.note) Talk42.note(key, lines); } catch (e) { } return lines; },
+  quiet(lines) { try { if (Array.isArray(lines) && typeof Talk42 !== 'undefined' && Talk42.skip) Talk42.skip.add(lines); } catch (e) { } return lines; },
   // 現在在祕境裡嗎：在的話回傳這一趟的隊伍
   party() {
     const r = typeof Explore !== 'undefined' ? Explore.run : null;
@@ -74,9 +78,9 @@ const Hint100 = {
       const L = Hint100.pick(k, party);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
-      out.push(...(L || Hint100.lines(q.name, Veil.text(q, q.steps[j]))));
+      out.push(...Hint100.log('q:' + q.id, L || Hint100.lines(q.name, Veil.text(q, q.steps[j]))));
     }
-    return out;
+    return Hint100.quiet(out);
   },
   // 探索中：演完再往下
   after(next) {
@@ -150,7 +154,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
           const args = arguments, self = this, go = () => after && after.apply(self, args);
           try {
             const q = MATE_QUESTS[id], n = MateQuest.n(id), s = MateQuest.step(id);
-            if (q && s && !MateQuest.done(id)) return UI.dialog(Hint100.scene('mq:' + id + ':' + n, Hint100.lines(q.title, Hint39.next(id, n, s))), go);
+            if (q && s && !MateQuest.done(id)) return UI.dialog(Hint100.quiet(Hint100.log('mq:' + id, Hint100.scene('mq:' + id + ':' + n, Hint100.lines(q.title, Hint39.next(id, n, s))))), go);
           } catch (e) { console.warn('v100quest', e); }
           go();
         });
@@ -163,7 +167,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
           const args = arguments, self = this, go = () => after && after.apply(self, args);
           try {
             const e = ENSEMBLES[k], n = Ens.n(k), s = e && e.steps[n];
-            if (s) { const h = (typeof HINT39_ENS !== 'undefined' && HINT39_ENS[k + '.' + n]) || Hint39.strip(s.hint); const L = Hint100.scene('ens:' + k + ':' + n, h ? Hint100.lines(e.name, h) : null); if (L) return UI.dialog(L, go); }
+            if (s) { const h = (typeof HINT39_ENS !== 'undefined' && HINT39_ENS[k + '.' + n]) || Hint39.strip(s.hint); const L = Hint100.scene('ens:' + k + ':' + n, h ? Hint100.lines(e.name, h) : null); if (L) return UI.dialog(Hint100.quiet(Hint100.log('ens:' + k, L)), go); }
           } catch (e) { console.warn('v100quest', e); }
           go();
         });

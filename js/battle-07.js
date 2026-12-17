@@ -250,7 +250,7 @@ const Chest42 = {
     try { State.saveNow(); } catch (e) { console.error(e); }
   },
   back(keep) {
-    Bestiary.open();
+    Bestiary.open(Bestiary.sel);   // 從寶箱回到圖鑑：原本點開的那一隻照舊（關掉圖鑑再打開才收起來）
     const mb = document.querySelector('.modal-body'); if (mb) mb.scrollTop = keep || 0;
   },
   // 一次開很多個：同樣的東西加在一起

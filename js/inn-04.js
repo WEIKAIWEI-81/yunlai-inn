@@ -1789,14 +1789,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 //  ・夜晚畫面「來訪的人」多一張貨郎的卡片
 //  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；錢直接給腳夫
 //  ・v107：一晚最多換五擔，價錢照次數 300／600／1200／2500／5000 文（存在 G.barter65.rn = { day, n }）；貨郎的話縮短
+//  ・2026-12-17：每次來先挑上一次沒帶過的藥和裝備；擔子裡多五種低階藥（解毒散、大力散、護身散、清心丹、醒神丹）
 // ============================================================
 const BARTER65 = {
   from: 8, p: 0.22, gap: 8,
   rate: 0.7,                                           // 你的東西折幾成
   potTier: { 1: 80, 2: 250, 3: 700, 4: 2000, 5: 5000 }, // 沒有售價的藥照階級算
   gearTier: { 1: 120, 2: 650, 3: 4500, 4: 15000, 5: 40000 },
-  // 擔子裡的藥：[藥, 最早第幾輪, 一次幾個]
+  // 擔子裡的藥：[藥, 最早第幾輪, 一次幾個, 最晚第幾輪（沒寫就不限）]
   pots: [
+    ['jiedu', 1, 2, 1], ['dali', 1, 2, 1], ['hushen', 1, 2, 1], ['qingxin', 1, 2, 1], ['xingshen', 1, 2, 1],   // 2026-12-17：一周目前段只有三種藥可放，每次來都一樣，補五種低階的（第四個數字：只到第幾輪）
     ['zhuanggu', 1, 2], ['peiyuan', 1, 1], ['wudao', 1, 2], ['shenxing', 1, 2],
     ['longhu', 1, 2], ['jingang', 1, 2], ['lieyang', 1, 1], ['xuangui', 1, 1], ['baicao', 1, 1],
     ['elixir', 2, 1], ['qielixir', 2, 1], ['xisui', 2, 1], ['tiangang', 2, 1], ['jinshen', 2, 1],
@@ -1823,7 +1825,8 @@ const Barter65 = {
     S.chk = key;
     if (S.last > key || Math.floor(S.last / 1000) !== Barter65.cyc()) S.last = Barter65.cyc() * 1000 + BARTER65.from - BARTER65.gap;
     const r = Barter65.rng(key * 2654435761)();
-    if (r < BARTER65.p || key - S.last >= BARTER65.gap) { S.day = key; S.last = key; S.stock = Barter65.roll(key); return true; }
+    // 2026-12-17 使用者要求：每次來都換一批貨，先挑上一次沒帶過的
+    if (r < BARTER65.p || key - S.last >= BARTER65.gap) { const prev = (S.stock || []).map(o => o.k + ':' + o.id); S.day = key; S.last = key; S.stock = Barter65.roll(key, 0, prev); return true; }
     return false;
   },
   // 進貨：三樣藥、一件裝備
@@ -1831,7 +1834,7 @@ const Barter65 = {
     const R = Barter65.rng(key * 40503 + 7 + (salt || 0) * 977), c = Barter65.cyc(), early = c === 1 && G.day < 40;
     const no = new Set(avoid || []);
     const maxT = c >= 3 ? 5 : c === 2 ? 4 : early ? 2 : 3;
-    const pots = BARTER65.pots.filter(([id, cy]) => POTIONS[id] && c >= cy && Tier.potion(id) <= maxT);
+    const pots = BARTER65.pots.filter(([id, cy, , cyMax]) => POTIONS[id] && c >= cy && !(cyMax && c > cyMax) && Tier.potion(id) <= maxT);
     // v75：換來的那一擔先挑原本沒有的藥，不夠才拿重複的
     const fresh = pots.filter(([id]) => !no.has('p:' + id)), seen = pots.filter(([id]) => no.has('p:' + id));
     const out = [];

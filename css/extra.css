@@ -2979,6 +2979,16 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .dx128-big { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; }
 .dx128-big .pxicon { width: 40px; height: 40px; }
 .collect2 .col-item { font: inherit; text-align: left; cursor: pointer; }
+/* 2026-12-17：分頁列和說明欄包在 .dx128-top 一起固定在上面（夥伴、道具、裝備頁往下滑也看得到說明） */
+.dx128-top { position: sticky; top: -12px; z-index: 3; background: var(--paper, #fdf6e3); padding: 4px 0 2px; margin: 0 0 8px; }
+.dx128-top > .dx128-tabs { position: static; margin: 0; padding: 0; }
+.dx128-top > #dx128-detail { margin: 6px 0 0; max-height: 32vh; overflow-y: auto; }
+/* 2026-12-17：夥伴圖鑑的關係圖示（戀人、知己、家人……成為過就有） */
+.dx128-c { position: relative; }
+.dx128-rel { position: absolute; top: 1px; right: 2px; display: flex; gap: 1px; font-size: 11px; line-height: 1; }
+.dx128-rel i { font-style: normal; }
+.dx128-relkey { margin: 0 0 6px; font-size: 12px; color: var(--ink2); }
+.dx128-relline { margin-top: 2px; font-size: 12px; color: var(--ink2); }
 
 /* ===== [v130dex] 怪物頁頁首：圖鑑數字、打倒過幾種排在同一行；之後輪迴才遇得到的那一行 ===== */
 .bestiary .bx-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

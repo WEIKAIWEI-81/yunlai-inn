@@ -555,6 +555,7 @@ const V52_RETURN = {
 //    （v84：蘇嵐上門時多一句「以前好像發生過」，真結局之後的新世界不說）
 //      阿蓮、蘇嵐（一月初一，客棧開張的第一個早上）、白墨、鐵山、金鈴、沈硯、柳如煙、阿牛、孫婆婆、白芷
 //      鐵山不晚於一月初三、白墨不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
+//      2026-12-17：上一輪「林家沉冤」沒有圓滿（沒保留下來，這一輪重演）時，金鈴不自己上門，照劇情六月初四加入（R52_REPLAY）
 //      血手廚魔三～四月、慧明禪師五～六月（各自某一天的晚上）
 //  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天打烊以後播 nr-<id>-1 後加入；一次遇到幾位就幾位都排隔天
 //  ・晚上上門（作者 2026-12-13 第 59 題）：進入夜晚之前播，走進來的理由每個人不一樣；無頭模擬沒有晚上，照舊早上加入
@@ -589,6 +590,9 @@ const R52_BLOCK_IF_PLANNED = { s3_start: 'ruyan', s4_start: 'aishan', er_lh_star
 const R52_BLOCK_EX = { q_tie: 'tie', g_xuan: 'xuan', g_hunter: 'moyu' };
 // 主線事件照樣發生，但人已經先回來了：拿掉「某某加入了！」
 const R52_STRIP = { m1_join: 'jinling', m2_start: 'shenyan', m3_start: 'jiu' };
+// 2026-12-17 使用者要求：支線沒有圓滿（上一輪年底沒有保留下來，v85keep），這一輪要重演一次，
+//   跟著支線加入的人不提早自己上門，照一周目的劇情加入（金鈴：三月踢館是對手，六月初四深夜才加入）
+const R52_REPLAY = { jinling: 'm1' };
 
 const R52 = {
   P() { return (typeof G !== 'undefined' && G && G.ret52 && G.ret52.v) ? G.ret52 : null; },
@@ -609,12 +613,18 @@ const R52 = {
     return ((g.ngCarry && g.ngCarry.met) || []).includes(id);
   },
   // ---------- 新的一輪：排好誰什麼時候、在哪裡回來 ----------
-  setup(g) {
+  // 這個人的支線這一輪要重演嗎（上一輪年底沒有保留下來；rec 是通關紀錄，v85keep 寫的 carry.side85）
+  replay(id, rec) {
+    const sid = R52_REPLAY[id]; if (!sid) return false;
+    const ids = rec && rec.carry && rec.carry.side85 && rec.carry.side85.ids;
+    return !(ids && ids[sid] != null);
+  },
+  setup(g, rec) {
     const G0 = typeof G !== 'undefined' ? G : null;
     G = g;
     try {
       const P = { v: 1, self: {}, night: {}, story: {}, met: {}, joined: {} };
-      const self = R52_SELF.filter(id => COMPANIONS[id] && R52.back(g, id));
+      const self = R52_SELF.filter(id => COMPANIONS[id] && R52.back(g, id) && !R52.replay(id, rec));
       const [d0, d1] = R52_SELF_DAYS, cnt = {};
       const put = (id, d) => { P.self[id] = d; cnt[d] = (cnt[d] || 0) + 1; };
       const room = (d) => (cnt[d] || 0) < (R52_SELF_BUSY[d] != null ? R52_SELF_BUSY[d] : 2);
@@ -772,7 +782,7 @@ R52.install();
   // 新的一輪
   if (typeof Cycle !== 'undefined' && Cycle.apply) {
     Cycle.onApply(function (g, rec) {
-      try { if (g && g.cycle >= 2) R52.setup(g); } catch (e) { }
+      try { if (g && g.cycle >= 2) R52.setup(g, rec); } catch (e) { }
     }, 'v52return.js');
   }
   // 早上的劇情：主線事件裡「某某加入了！」拿掉

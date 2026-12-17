@@ -10,6 +10,7 @@
 //  ・從這個版本開始記：每段對話、夜探事件播完時，看哪幾條任務的進度跟著變了，就記在那幾條底下
 //    早上的劇情一段一段分開記（同一個早上有兩段也不會混在一起）
 //  ・存在經營手札裡（G.journal.talk42），每一筆有編號（G.talkSeq42）；用後悔寶物回到過去時，之後的紀錄自動作廢
+//  ・2026-12-17：支線做完一步接著演的提示小劇情（v100quest 的 Hint100）也記進那條任務（Talk42.note）
 //  （載入順序：… → v42top → v42talk）
 // ============================================================
 
@@ -49,6 +50,22 @@ const Talk42 = {
     return Object.keys(b).filter(k => a[k] !== undefined && a[k] !== b[k]);
   },
   check() { if (Talk42.ok()) Talk42.cp = Talk42.sigAll(); },
+
+  // ---------- 提示的小劇情（2026-12-17 使用者要求：遊戲裡演出來的提示也記進劇情頁） ----------
+  // 支線做完一步接著演的那一小段（story-09.js 的 Hint100），演的時候任務進度已經不會再變，對帳記不到，
+  // 所以演之前直接記在那條任務底下（keys：'q:任務id'、'mq:夥伴id'、'ens:代號'），「【支線・…】」那一行不記
+  note(keys, lines) {
+    if (!Array.isArray(lines) || !lines.length) return lines;
+    try {
+      if (Talk42.ok()) {
+        const l = lines.filter(x => Array.isArray(x) && typeof x[1] === 'string' && !(x[0] === 'narr' && /^【(主線|支線)・/.test(x[1]))).map(x => [Talk42.who(x[0]), x[1]]);
+        Talk42.push({ d: G.day, l }, [].concat(keys).filter(Boolean));
+      }
+    } catch (e) { }
+    return lines;
+  },
+  // 用 note 記過的台詞：播的時候對話框那一層不要再記一次
+  skip: typeof WeakSet !== 'undefined' ? new WeakSet() : null,
 
   // ---------- 記一段 ----------
   who(w) {
@@ -191,7 +208,7 @@ const Talk42 = {
             if (prev.closed) { const cl = prev.closed; Talk42.finish(prev, cl); if (!tag) pre = cl; }
             else Talk42.finish(prev);   // 上一段還沒播完就被換掉
           }
-          ent = { d: G.day, l: [], pre, tag };
+          ent = Talk42.skip && Array.isArray(lines) && Talk42.skip.has(lines) ? null : { d: G.day, l: [], pre, tag };
         }
       } catch (e) { ent = null; }
       const done = function () {
