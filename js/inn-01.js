@@ -62,7 +62,7 @@ const Fanfare = {
     if (typeof UI !== 'undefined' && UI.dlg) { Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 250); return; }
     const it = Fanfare.cur = Fanfare.q.shift(), o = it.o, K = Fanfare.KIND[o.kind] || Fanfare.KIND.quest;
     let root = document.getElementById('fanfare');
-    if (!root) { root = document.createElement('div'); root.id = 'fanfare'; document.body.appendChild(root); root.addEventListener('click', (e) => { e.stopPropagation(); Fanfare.close(); }); }
+    if (!root) { root = document.createElement('div'); root.id = 'fanfare'; document.body.appendChild(root); root.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest && e.target.closest('.ff-desc [data-tip]')) return; Fanfare.close(); }); }
     const esc = (t) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(String(t || ''), 'narr') : String(t || ''));
     let icon = o.icon || K.icon;
     if (o.rid && typeof iconImg === 'function') icon = iconImg(o.rid, 56);
@@ -73,10 +73,16 @@ const Fanfare = {
       <div class="ff-mid">${pt}<span class="ff-icon">${icon}</span></div>
       <div class="ff-name">${U.esc(esc(o.name))}</div>
       ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
-      ${o.desc ? `<div class="ff-desc">${U.esc(esc(o.desc)).replace(/&lt;br\s*\/?&gt;/g, '<br>')}</div>` : ''}
+      ${o.desc ? `<div class="ff-desc">${Fanfare.descHTML(esc(o.desc))}</div>` : ''}
       <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
     if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { } }
     Fanfare.openAt = Date.now();
+  },
+  // 說明照字面顯示，只留 <br>；裝備效果的小標籤（Gear105.tag 畫的）照原樣畫，滑過去或點一下看說明
+  descHTML(t) {
+    const keep = [];
+    const s = String(t).replace(/<span class="tr130[^"]*" data-tip="[^"]*">[\s\S]*?<\/span>/g, (m) => { keep.push(m); return `\u0001${keep.length - 1}\u0001`; });
+    return U.esc(s).replace(/&lt;br\s*\/?&gt;/g, '<br>').replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
   },
   close() {
     const it = Fanfare.cur;

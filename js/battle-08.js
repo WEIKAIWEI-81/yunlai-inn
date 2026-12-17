@@ -773,11 +773,12 @@ const Win55 = {
     const II = (key, cls) => (typeof ItemIcon !== 'undefined' && ItemIcon.img ? ItemIcon.img(key, 30, cls || '') : '');
     const tn = (t) => (typeof Tier !== 'undefined' && Tier.name ? Tier.name(t || 1) : '');
     const two = (a, b) => [a, b].filter(Boolean).join('\n');
+    const pl = (s) => (typeof Gear105 !== 'undefined' && Gear105.plain ? Gear105.plain(s) : s);   // 裝備效果的小標籤換成文字
     try {
       switch (kind) {
-        case 'w': { const d = typeof WEAPONS !== 'undefined' && WEAPONS[k]; if (!d) return null; return { ic: II('w:' + k, `wt${d.tier || 1}`), name: d.name, sub: '兵器', rare: 1, tip: two(`${tn(d.tier)}・${d.kind || '兵器'}`, typeof Armory !== 'undefined' && Armory.statText ? Armory.statText(d) : '') }; }
-        case 't': { const d = typeof TRINKETS !== 'undefined' && TRINKETS[k]; if (!d) return null; return { ic: II('t:' + k, `wt${d.tier || 1}`), name: d.name, sub: '飾品', rare: 1, tip: two(`${tn(d.tier)}・飾品`, typeof Gear !== 'undefined' && Gear.statText ? Gear.statText(d) : '') }; }
-        case 'a': { const d = typeof ARMORS !== 'undefined' && ARMORS[k]; if (!d) return null; return { ic: II('a:' + k, `wt${d.tier || 1}`), name: d.name, sub: '防具', rare: 1, tip: two(`${tn(d.tier)}・防具`, typeof Armor !== 'undefined' && Armor.statText ? Armor.statText(d) : '') }; }
+        case 'w': { const d = typeof WEAPONS !== 'undefined' && WEAPONS[k]; if (!d) return null; return { ic: II('w:' + k, `wt${d.tier || 1}`), name: d.name, sub: '兵器', rare: 1, tip: two(`${tn(d.tier)}・${d.kind || '兵器'}`, typeof Armory !== 'undefined' && Armory.statText ? pl(Armory.statText(d)) : '') }; }
+        case 't': { const d = typeof TRINKETS !== 'undefined' && TRINKETS[k]; if (!d) return null; return { ic: II('t:' + k, `wt${d.tier || 1}`), name: d.name, sub: '飾品', rare: 1, tip: two(`${tn(d.tier)}・飾品`, typeof Gear !== 'undefined' && Gear.statText ? pl(Gear.statText(d)) : '') }; }
+        case 'a': { const d = typeof ARMORS !== 'undefined' && ARMORS[k]; if (!d) return null; return { ic: II('a:' + k, `wt${d.tier || 1}`), name: d.name, sub: '防具', rare: 1, tip: two(`${tn(d.tier)}・防具`, typeof Armor !== 'undefined' && Armor.statText ? pl(Armor.statText(d)) : '') }; }
         case 'tool': { const d = typeof TOOLS !== 'undefined' && TOOLS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.toolIcon ? UI.toolIcon(k, 30) : '', name: d.name, sub: '道具', rare: 1, tip: two('客棧用的道具', d.desc) }; }
         case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: II('curio:' + k), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${d.value} 文。` : '古玩。' }; }
         case 'p': { const d = typeof POTIONS !== 'undefined' && POTIONS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.potionIcon ? UI.potionIcon(k) : '', name: d.name, sub: '藥品', tip: d.desc || '' }; }

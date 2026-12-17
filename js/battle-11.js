@@ -879,6 +879,12 @@ const Gear105 = {
     const ic = typeof F.ic === 'function' ? F.ic(v) : F.ic;
     return Gear105.tag(ic, Gear105.fxName(k, v), `${F.d(v, fx || {})}${up ? '；冶煉強化過' : ''}`, up);
   },
+  // 小標籤換成純文字「名字（說明）」，一個一行：給只能放文字的地方用（戰利品頁、圖鑑滑過去的說明框是用 textContent 畫的）
+  plain(s) {
+    const un = (t) => String(t).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    return String(s || '').replace(/・?<span class="tr130[^"]*" data-tip="([^"]*)">([\s\S]*?)<\/span>/g, (m, tip, inner) => `\n${un(inner.replace(/<[^>]*>/g, ''))}（${un(tip)}）`)
+      .replace(/<[^>]*>/g, '').replace(/^\n/, '');
+  },
   // 一件裝備的所有小標籤：fx105 的每一種效果＋冶煉另外加的（tag130，例如換過屬性）；都沒有就照舊寫 note105
   chips(d) {
     if (!d) return '';
