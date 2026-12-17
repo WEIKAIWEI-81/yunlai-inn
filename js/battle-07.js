@@ -115,7 +115,7 @@ const Chest42 = {
   keys() { return [...Chest42.miles().map((m) => 'm' + m.n), ...Chest42.areas().map((a) => 'a:' + a.key)]; },
   readyKeys() { try { return G ? Chest42.keys().filter((k) => Chest42.ready(k)) : []; } catch (e) { return []; } },
   tier(key) { return key[0] === 'm' ? (BX_MILES.find((m) => 'm' + m.n === key) || {}).tier || 'wood' : 'jade'; },
-  title(key) { return key[0] === 'm' ? `收集 ${key.slice(1)} 種` : `${DUNGEONS[key.slice(2)].name}・全部收集`; },
+  title(key) { return key[0] === 'm' ? `打倒 ${key.slice(1)} 種` : `${DUNGEONS[key.slice(2)].name}・全部打倒`; },   // v130：原本寫「收集」，跟圖鑑亮起來的數字分不清
   // 祕境：還沒遇過裡面任何一種妖物的隱藏祕境，名字和內容都不說
   hidden(key) {
     if (key[0] === 'm') return false;
@@ -177,7 +177,7 @@ const Chest42 = {
     const head = typeof Explore !== 'undefined' && Explore.headless;
     if (head || typeof document === 'undefined') { for (const k of keys) Chest42.grant(k); return; }
     for (const k of keys) {
-      const t = k[0] === 'm' ? `📖 圖鑑收集 ${k.slice(1)} 種！怪物圖鑑裡有寶箱可以打開了。` : `📖 ${DUNGEONS[k.slice(2)].name}的妖物全部收集到了！怪物圖鑑裡有寶箱可以打開了。`;
+      const t = k[0] === 'm' ? `📖 打倒過 ${k.slice(1)} 種妖物了！怪物圖鑑裡有寶箱可以打開了。` : `📖 ${DUNGEONS[k.slice(2)].name}的妖物全部打倒過了！怪物圖鑑裡有寶箱可以打開了。`;
       try { if (Explore.run) Explore.log(t, 'up'); } catch (e) { }
     }
     if (typeof UI !== 'undefined') UI.toast('📖 怪物圖鑑裡有寶箱可以打開了', 'good');
@@ -311,16 +311,23 @@ const Chest42 = {
       const any = list.some((id) => Bestiary.get(id));
       const A = DUNGEONS[ak];
       const nm = !A ? '其他' : (A.secret && !any) ? '？？？（祕境）' : A.name;
-      const got = list.filter((id) => (Bestiary.get(id) || {}).k > 0).length;
-      return `<h3 class="bx-area">${nm}<small>${got}/${list.length}</small>${hasChest.has(ak) ? Chest42.chestBtn('a:' + ak, true) : ''}</h3><div class="bx-grid">${list.map((id) => Bestiary.card(id)).join('')}</div>`;
+      // v130：地區旁邊的數字算亮起來（遇過）的格子，異種的格子也算，跟上面「圖鑑」和「圖鑑」視窗的分頁一致；寶箱照舊要全部打倒
+      const els = typeof Elite86 !== 'undefined' ? list.filter((id) => Elite86.isVar(id)) : [];
+      const lit = list.filter((id) => !!Bestiary.get(id)).length + els.filter((id) => Elite86.met(id)).length;
+      return `<h3 class="bx-area">${nm}<small>${lit}/${list.length + els.length}</small>${hasChest.has(ak) ? Chest42.chestBtn('a:' + ak, true) : ''}</h3><div class="bx-grid">${list.map((id) => Bestiary.card(id)).join('')}</div>`;
     }).join('');
     const n = Bestiary.killed();
+    // v130：頁首寫「圖鑑」視窗怪物分頁的同一個數字（Dex128.count），另外寫打倒過幾種（上面的寶箱看這個）；這一輪還遇不到的寫在最下面
+    const dc = typeof Dex128 !== 'undefined' ? Dex128.count('mon') : { have: Bestiary.seenCount(), total };
+    const shown = total + (typeof Elite86 !== 'undefined' ? Elite86.shown().filter((id) => Elite86.isVar(id)).length : 0);
+    const later = Math.max(0, dc.total - shown);
     return `<div class="bestiary">
       <h2>📖 怪物圖鑑</h2>
-      <div class="bx-sum">遭遇 <b>${Bestiary.seenCount()}</b>／${total}・擊敗 <b>${n}</b>／${total}　${UI.bar(n, total, 'gold')}</div>
+      <div class="bx-sum">圖鑑 <b>${dc.have}</b>／${dc.total}　${UI.bar(dc.have, dc.total, 'gold')}<small class="bx-sub">打倒過 ${n} 種</small></div>
       ${Chest42.trackHTML()}
       <div id="bx-detail-wrap">${Bestiary.detail(Bestiary.sel)}</div>
       ${secs}
+      ${later ? `<p class="hint bx-later">還有 ${later} 種，要到之後的輪迴才遇得到。</p>` : ''}
     </div>`;
   };
   if (typeof UI !== 'undefined' && UI.act) {
@@ -1695,9 +1702,10 @@ const MSK42 = {
       ps_jiu:      { name: '青丘狐火', kind: 'active', lv: 1, rk: 'aff', mate: 'jiu', role: '戰鬥', type: 'mag', mul: 2.35, pierce: true, cost: 8, vfx: 'foxfire',
         req: aff90('jiu'), reqText: '胡九娘好感 90（九娘指點一縷青丘真火）',
         desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.35，無視敵方防禦' },
-      hammer:      { name: '開山破甲錘', kind: 'active', lv: 1, rk: 'aff', mate: 'tie', role: '戰鬥', type: 'atk', mul: 1.75, broken: true, vs: { stone: 1.35, machine: 1.15 }, cost: 6, vfx: 'hammer',
-        req: aff90('tie'), reqText: '姜鐵兒好感 90（鐵兒替你打了一柄順手重錘）',
-        desc: '攻擊 ×1.75，擊碎敵人的防禦；對石怪與機關再 ×1.35' },
+      // v130（2026-12-17 使用者要求）：原本是開山破甲錘（單體物理、擊碎防禦，跟血手廚魔教的血煞魔焰掌重複），換成冶煉的本事；id 不變，舊存檔學會的照舊算學會
+      hammer:      { name: '姜家鍛法', kind: 'passive', lv: 1, rk: 'aff', mate: 'tie', role: '特殊', forge: 15,
+        req: aff90('tie'), reqText: '姜鐵兒好感 90（鐵兒把家傳的打鐵手法教給了你）',
+        desc: '姜家傳下來的打鐵手法。少掌櫃當冶煉師時，成功率 +15%。學會就有用，不必帶在身上。' },
       charm:       { name: '五雷定身符', kind: 'active', lv: 1, rk: 'aff', mate: 'xuan', role: '戰鬥', type: 'mag', mul: 1.25, vs: { undead: 1.4, ghost: 1.4 }, stun: true, bossStun: 0.7, stunText: '被五雷符定在原地', stunFail: '震開了符咒', cost: 6, vfx: 'talisman',
         req: aff90('xuan'), reqText: '玄塵好感 90（小道士教你畫鎮邪定身符）',
         desc: '術法 ×1.25（對殭屍鬼魅再 ×1.4），並有機會定住敵人下回合無法行動' },

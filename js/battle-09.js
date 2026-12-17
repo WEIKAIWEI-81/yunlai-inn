@@ -1141,11 +1141,7 @@ const Elite86 = {
       const end = m.index + m[0].length;
       h = h.slice(0, end) + Elite86.card(id) + h.slice(end);
     }
-    const sum = h.indexOf('<div class="bx-sum">');
-    if (sum >= 0) {
-      const close = h.indexOf('</div>', sum);
-      if (close >= 0) h = h.slice(0, close) + `<span class="bx86-sum">異種 <b>${Elite86.gotCount()}</b>／${Elite86.shown().length}</span>` + h.slice(close);
-    }
+    // v130：頁首原本另外插一段「異種 x／y」，手機上會換到第二行；現在異種算在頁首「圖鑑」的數字裡，不另外寫
     return h;
   },
   // 遇敵、戰鬥畫面：名字旁邊的「異種」小牌子

@@ -599,6 +599,28 @@ Arrive123.add(function (r) {
   };
 });
 
+// v130（2026-12-17 使用者要求）：姜家祖傳鍛鎚（隕鐵開天錘的條件）原本是礦坑第 4、5 層的隨機事件 p_tiefather，
+//   運氣不好搜很多次都碰不到。改成拿到天外隕鐵以後，帶姜鐵兒走進「水晶石窟」（或在那裡按「探索」）就一定跳（樓層照 p_tiefather.floors，現在只有 q4）。
+//   條件照 dungeon.js 的 p_tiefather（要姜鐵兒同行、拿到隕鐵），給的東西也照它；跳過就記 ev_p_tiefather，隨機事件不會再出現
+Arrive123.add(function (r) {
+  if (r.areaId !== 'quarry' || typeof EX_EVENTS === 'undefined') return null;
+  const def = EX_EVENTS.p_tiefather, fl = G.dungeon.flags || {};
+  const f = r.area && r.area.floors && r.area.floors[r.fi];
+  if (!def || !f || !def.floors.includes(f.id)) return null;
+  if (fl.ev_p_tiefather || fl.tieFather || (G.tools || []).includes('forgehammer')) return null;
+  if (!Explore.evOK(def, Explore.ctx())) return null;
+  return {
+    title: '父親的鑄劍爐',
+    text: '石窟深處有一座廢棄的鑄劍爐，爐壁上刻著一個「姜」字。姜鐵兒愣住了。',
+    now() {
+      G.dungeon.flags.ev_p_tiefather = true;
+      const x = Explore.ctx(), ev = def.make(x), c = ev && ev.choices && ev.choices[0];
+      const res = c && c.fn ? c.fn() : '';
+      if (res) { this.log = res; this.text = `${this.text}<br><br>${res}`; }
+    },
+  };
+});
+
 (function () {
   if (typeof Explore === 'undefined') return;
   const E = Explore;

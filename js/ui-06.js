@@ -388,7 +388,8 @@ if (typeof window !== 'undefined') window.MenuBuy128 = MenuBuy128;
 // 用途：怪物圖鑑改成「圖鑑」（Dex128.open）；拿到過的道具、裝備、加入過的夥伴記在 G.dex128；每完成一種圖鑑、弱點全解、掉落全解、每隻頭目打倒、8 回合內打倒都有成就
 // - 紀錄 G.dex128 { item: { '分類:id': 1 }, gear: { 'w:id': 1 }, mate: { id: 1 } }，跟著周目帶到下一輪；真結局之後的新世界沒有通關紀錄，從零開始。
 // - 拿到過的東西靠「把手上有的掃一遍」（Dex128.scan）：開圖鑑、檢查成就（UI.renderTop 重畫時會檢查）、周目結算時都會掃。舊存檔只能從現在手上有的開始記。
-// - 怪物：遇過就算（卡片亮起來）；異種、頭目的變化各算一格（打倒過才亮）。最終主線的砂衛、司歲、蝕歲龍不算進怪物圖鑑，但有頭目成就。
+// - 怪物：遇過就算（卡片亮起來），異種也一樣各算一格。最終主線的砂衛、司歲、蝕歲龍不算進怪物圖鑑，但有頭目成就。
+//   v130：數字跟怪物頁上的格子一致；頭目在二三周目的變化寫在頭目的詳細資料裡，沒有自己的格子，不另外算（原本算，打倒才亮）。
 // - 菜餚：學會的菜（G.recipes）；原本研發頁下面的菜譜圖鑑搬到這裡（UI.dishBookHTML）。夥伴：加入過就算（以前幾輪的也算）。
 // - 頭目成就：Explore.win 打倒頭目時呼叫 Dex128.bossWin 記下回合數，比武不算。圖鑑和頭目的成就等戰鬥、對話、視窗都結束才跳。
 const DEX128 = {
@@ -428,10 +429,9 @@ const Dex128 = {
     return Object.keys(ENEMIES).filter(k => !fin[k] && !/^echo_/.test(k) && !ENEMIES[k].arena);
   },
   monList() {
-    const B = (G && G.bestiary) || {}, ids = Dex128.monIds(), fin = typeof FINAL_ENEMIES !== 'undefined' ? FINAL_ENEMIES : {};
+    const B = (G && G.bestiary) || {}, ids = Dex128.monIds();
     const out = ids.map(id => ({ kind: 'mon', id, got: !!B[id] }));
-    if (typeof Elite86 !== 'undefined') for (const id of ids) if (Elite86.isVar(id)) out.push({ kind: 'elite', id, got: !!Elite86.get(id) });
-    if (typeof VAR97 !== 'undefined' && VAR97.all) for (const v of VAR97.all()) if (!fin[v.id]) out.push({ kind: 'var', id: v.id, c: v.c, got: !!VAR97.beaten(v.id, v.c) });
+    if (typeof Elite86 !== 'undefined') for (const id of ids) if (Elite86.isVar(id)) out.push({ kind: 'elite', id, got: Elite86.met(id) });
     return out;
   },
   list(k) {
@@ -497,10 +497,11 @@ const Dex128 = {
     // 專屬信物：G.sig、做完夥伴的個人任務（Sig.has 也這樣認），或飾品袋裡有那一件
     for (const k in G.sig || {}) if (G.sig[k]) put(I, 'sig:' + k);
     if (typeof SIGNATURE !== 'undefined' && typeof MateQuest !== 'undefined') for (const id in G.companions) if (SIGNATURE[id] && MateQuest.has(id) && MateQuest.done(id)) put(I, 'sig:' + id);
-    for (const w of G.gear || []) put(W, 'w:' + w);
-    for (const a of G.armors || []) put(W, 'a:' + a);
-    for (const t of G.trinkets || []) { if (/^sig_/.test(t)) put(I, 'sig:' + t.slice(4)); else put(W, 't:' + t); }
-    for (const id in G.companions) { put(M, id); const c = G.companions[id]; if (c && c.weapon) put(W, 'w:' + c.weapon); }
+    const bs = (x) => String(x).split('~')[0];   // v130：冶煉出來的那一件（原本~編號）記成原本那一件
+    for (const w of G.gear || []) put(W, 'w:' + bs(w));
+    for (const a of G.armors || []) put(W, 'a:' + bs(a));
+    for (const t of G.trinkets || []) { if (/^sig_/.test(t)) put(I, 'sig:' + t.slice(4)); else put(W, 't:' + bs(t)); }
+    for (const id in G.companions) { put(M, id); const c = G.companions[id]; if (c && c.weapon) put(W, 'w:' + bs(c.weapon)); }
     for (const id in G.left || {}) put(M, id);
     try { const C = typeof Cycle !== 'undefined' && Cycle.carry ? Cycle.carry() : null; for (const id of (C && C.met) || []) put(M, id); } catch (e) { }
   },

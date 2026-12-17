@@ -324,6 +324,7 @@ const ItemIcon = {
     return c;
   },
   url(key, scale = 2) {
+    key = String(key).replace(/~\d+$/, '');   // v130：冶煉出來的那一件（id 後面帶 ~編號）照原本那一件畫
     const k = 'iiu:' + key + '@' + scale;
     if (PX.urlCache.has(k)) return PX.urlCache.get(k);
     const src = ItemIcon.canvas(key), c = PX.canvas(src.width * scale, src.height * scale), g = c.getContext('2d');
@@ -345,7 +346,7 @@ const ItemIcon = {
   // iconCanvas：認得 'w:…'、't:…'、'tool:…' 這些 key（iconImg／iconURL 就能直接用）
   if (typeof iconCanvas === 'function') {
     const ic0 = iconCanvas;
-    iconCanvas = function (key) { return typeof key === 'string' && key.includes(':') ? ItemIcon.canvas(key) : ic0.apply(this, arguments); };
+    iconCanvas = function (key) { return typeof key === 'string' && key.includes(':') ? ItemIcon.canvas(key.replace(/~\d+$/, '')) : ic0.apply(this, arguments); };
   }
   if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (typeof UI !== 'undefined' && UI.toolIcon) UI.toolIcon = function (t, size) { return TOOLS[t] ? ItemIcon.img('tool:' + t, size || 24) : ''; };

@@ -113,6 +113,8 @@ const State = {
 
   // 舊存檔升級
   migrate(g) {
+    // v130：冶煉出來的裝備（id「原本~編號」）先登記進 WEAPONS／ARMORS／TRINKETS（inn-06 的 Forge.vreg）
+    if (typeof Forge !== 'undefined' && Forge.vreg) { try { Forge.vreg(g); } catch (e) { } }
     if (g.ver === 1) {
       g.equip = { cook: [], waiter: [], desk: [], cleaner: [], farm: [] };
       g.tools = (g.tools || []).filter(t => TOOLS[t]);

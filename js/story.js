@@ -324,7 +324,7 @@ const QUESTS = [
       { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
       { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
-      { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '取得隕鐵後，帶姜鐵兒到礦坑第 4 層「水晶石窟」' },
+      { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '帶姜鐵兒回礦坑第 4 層「水晶石窟」' },
       { text: '降伏熔岩石魔', done: () => Story.boss('lavagolem'), hint: '礦坑最深處「熔岩深淵」' },
     ],
     result: () => Story.boss('lavagolem') && G.companions.tie ? '完成' : null },

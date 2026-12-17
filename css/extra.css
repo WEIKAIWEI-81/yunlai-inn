@@ -2979,3 +2979,28 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .dx128-big { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; }
 .dx128-big .pxicon { width: 40px; height: 40px; }
 .collect2 .col-item { font: inherit; text-align: left; cursor: pointer; }
+
+/* ===== [v130dex] 怪物頁頁首：圖鑑數字、打倒過幾種排在同一行；之後輪迴才遇得到的那一行 ===== */
+.bestiary .bx-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bestiary .bx-sub { margin-left: 8px; color: var(--ink2); }
+.bestiary .bx-later { margin: 8px 0 2px; text-align: center; }
+
+/* ===== [v130forge] 冶煉爐等級、冶煉師、副材料、成功率 ===== */
+.fg130-lv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 6px; padding: 6px 8px; background: #fff4dc; border: 2px solid var(--paper3); }
+.fg130-lv > div:first-child { display: flex; align-items: baseline; gap: 6px; }
+.fg130-lv small { color: var(--ink2); }
+.fg130-up { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex: 1; min-width: 0; font-size: 12px; }
+.fg130-up .rumor-need { margin: 0; padding: 2px 4px; gap: 3px; font-size: 11.5px; }
+.shop-item.fg111.fg130-lock { opacity: .6; }
+.fg130-h { margin: 8px 0 3px; font-size: 13px; }
+.fg130-sms { display: flex; flex-wrap: wrap; gap: 4px; max-height: 150px; overflow-y: auto; padding: 2px; }
+.fg130-sm, .fg130-ct { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; font: inherit; font-size: 12px; background: #fffaea; border: 2px solid var(--paper3); cursor: pointer; color: var(--ink); }
+.fg130-sm small, .fg130-ct small { color: var(--ink2); font-size: 11px; }
+.fg130-sm.good { border-color: #c8903a; }
+.fg130-sm.on, .fg130-ct.on { background: #ffe8b0; border-color: var(--ink); }
+.fg130-who { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
+.fg130-good { margin: 0 4px; padding: 0 4px; font-size: 11px; background: #c8903a; color: #fff; }
+.fg130-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.fg130-rate { margin: 8px 0 6px; font-size: 14px; }
+.fg130-rate b { font-size: 18px; color: #a0501a; }
+.fg130-rate small { display: block; font-size: 11.5px; color: var(--ink2); }
