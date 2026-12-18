@@ -238,12 +238,18 @@ body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) { max-height: 22
 /* v29：手機的夜晚探索——記錄不再疊在戰鬥畫面上，改放在畫面正下方（點一下仍可展開成整面） */
 body.ops-m[data-phase="explore"] #stage-wrap > #feed:not(.open) {
   position: relative; left: auto; right: auto; bottom: auto; margin: 3px 0 0; padding: 3px 16px 3px 6px;
-  max-height: 4.2em; background: rgba(20, 12, 8, 0.94); border-radius: 3px; }
+  max-height: calc(3 * 16px + 6px); background: rgba(20, 12, 8, 0.94); border-radius: 3px; }   /* v145：剛好三行整行（原本 4.2em，最上面那一行會切一半） */
 
 /* v30：手機的跑堂、備料等其他時段也一樣——訊息放在畫面正下方，不疊在畫面上 */
 body.ops-m #stage-wrap > #feed:not(.open) {
   position: relative; left: auto; right: auto; bottom: auto; margin: 3px 0 0; padding: 3px 16px 3px 6px;
-  max-height: 4.2em; background: rgba(20, 12, 8, 0.94); border-radius: 3px; }
+  max-height: calc(3 * 16px + 6px); background: rgba(20, 12, 8, 0.94); border-radius: 3px; }   /* v145：剛好三行整行（原本 4.2em，最上面那一行會切一半） */
+/* v145：收起來的訊息框剛好放三行整行。原本框高 4.2em、每行 17.05 點，最上面那一行常常只露出下半截（使用者在 iPhone 上看到「Lv 14！」只剩一半）。
+   上面兩段的框高改成三行加上下各 3 點，這裡把每一行的行高固定成 16 點；行裡面的小字、標籤行高設 1，不會把那一行撐高 */
+body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * { line-height: 16px; }
+body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * * { line-height: 1; }
+body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * :is(img, .tag, .cu) { vertical-align: top; max-height: 14px; margin-top: 1px; margin-bottom: 0; }   /* 小圖示、標籤貼著那一行的上緣，不會把行撐高 */
+body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * img { height: 14px; width: auto; }
 
 /* ===== [v25-party.css] ===== */
 /* v25 party：冒險隊、古玩童、表演特性 */
@@ -1293,8 +1299,16 @@ body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 
   /* v144（2026-12-18 使用者要求「遊戲畫面固定住，只有下面可以滑動」）：手機直拿時，準備、夜晚、打烊、開場也一樣把遊戲畫面固定在上方，
      下面的面板往上捲到遊戲畫面底下；夜裡按住客的「交談」、夥伴的「閒聊」時一直看得到畫面。面板裡固定的那幾列排在遊戲畫面正下方（見下面 v42c 那幾行的 --stg144） */
   body.ops-m:not([data-phase="title"]):not([data-phase="ending"]) #stage-wrap {
-    position: sticky; top: calc(4px + var(--sa-t)); z-index: 8;
+    position: sticky; top: calc(var(--tb145, 0px) + 8px + var(--sa-t)); z-index: 8;
     outline: 100vw solid var(--bg); outline-offset: 4px; clip-path: inset(-8px -100vw -8px -100vw);   /* 兩側和下緣補上底色，捲上來的東西不會從旁邊露出來 */
+  }
+  /* v145（2026-12-18 使用者在 iPhone 上看過以後要求「最上方的狀態也一起固定住，避免往上滑的時候眼睛不舒服」）：
+     最上面的狀態列（日期、天氣、銀兩、店名、剩幾天、存檔、設定）也固定在最上面，遊戲畫面接在它下面，捲動時只有下面的面板在動。
+     --tb145 是狀態列的高度加上面留的 2 點（ui-03 的 Stick43 量好放進 body）。停住的位置跟沒捲動時一樣，開始捲的那一下不會跳。
+     上面（含瀏海、動態島那一塊）和兩側補上底色；下面留 2 點給金色的邊 */
+  body.ops-m:not([data-phase="title"]):not([data-phase="ending"]) #topbar {
+    position: sticky; top: calc(2px + var(--sa-t)); z-index: 9;
+    outline: 100vw solid var(--bg); outline-offset: 2px; clip-path: inset(-100vh -100vw -2px -100vw);
   }
   .tabs { top: var(--sa-t); }
   #panel .actions { padding-bottom: calc(8px + var(--sa-b)); }
@@ -1332,6 +1346,12 @@ body .fs29-tip { left: max(8px, var(--sa-l)); right: max(8px, var(--sa-r)); bott
 body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { top: calc(var(--stg144, 0px) + var(--sa-t)); padding-bottom: 4px; }
 body.ops-m #panel > .tabs { top: calc(var(--stg144, 0px) + var(--act43, 47px) + var(--sa-t)); }   /* v43：--act43 是上面那一列的實際高度（js/v43ui.js） */
 body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--stg144, 0px) + var(--act43n, 52px) + var(--sa-t)); z-index: 6; }
+/*   v145：比較矮的手機（直拿、畫面高度 640 以下，例如 iPhone SE 用 Safari 開）：狀態列、遊戲畫面、「開門營業」「就寢」那一列固定以後已經佔掉一大半，
+     下面那排分頁（菜單、採買……／夜晚、劇情）就不固定，跟著面板捲，面板多 54 點可以捲。
+     用畫面高度判斷，網址列縮起來、放大的時候不會跟著換 */
+@media (max-height: 640px) and (orientation: portrait) {
+  body.ops-m #panel > .tabs, body.ops-m #panel .night-panel > .nt42 { position: static; }
+}
 
 /* ===== [v44.css] ===== */
 /* v44：主角 33 招好感 90 親傳技能欄與防呆提示樣式 */
