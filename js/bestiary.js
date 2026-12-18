@@ -245,7 +245,7 @@ const Bestiary = {
       const got = d[x.k];
       if (!got) return '<li class="unk"><span class="bxd-ic"></span><span class="bxd-n">？？？</span></li>';
       let ic = '', name = x.name;
-      try { const r = Bestiary.dropIcon(x); ic = r.ic; name = r.name; } catch (er) { }
+      try { const r = Bestiary.dropIcon(x); ic = r.ic; name = r.name; } catch (er) { Dbg.err(er); }
       const rate = x.rate && x.rate !== '首次擊敗' ? x.rate : '';
       return `<li class="got${x.wide ? ' wide' : ''}"><span class="bxd-ic">${ic}</span><span class="bxd-n">${name}${rate ? `<small>${rate}</small>` : ''}${x.k !== 'reward' ? `<i>×${got}</i>` : ''}</span></li>`;
     };

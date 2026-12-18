@@ -58,7 +58,7 @@ const Tired115 = {
           h = h.replace(/(<div class="sub">需要：[^<]*(?:<span[^>]*>[^<]*<\/span>)?[^<]*名聲 \d+)(<\/div>)/, `$1、${Inn115.text(lv)}$2`);
           if (!Inn115.ok(lv)) h = h.replace(/(<button class="btn primary" data-act="upgrade")(?![^>]*disabled)/, '$1 disabled');
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return h;
     }, UI);
   }
@@ -81,7 +81,7 @@ const Tired115 = {
           args[1] = extra.replace(/<div class="rumor good">🏮 客棧可以升級為「[^」]*」了！到「客棧」頁看看。<\/div>/, `<div class="rumor">🏮 升級成「${nx.name}」的錢和名聲都夠了，客棧開張滿 ${Inn115.need(lv)} 天就能擴建（還要 ${Inn115.left(lv)} 天）。</div>`);
           return ss0.apply(this, args);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return ss0.apply(this, arguments);
     }, UI);
   }
@@ -93,7 +93,7 @@ const Tired115 = {
       try {
         const W = Tired115.worked();
         for (const id of State.joined()) { const c = G.companions[id]; if (c && c.job && c.job !== 'rest' && State.available(id)) W[id] = 1; }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return aw0.apply(this, arguments);
     }, State);
   }
@@ -111,7 +111,7 @@ const Tired115 = {
         for (const id in T) if (!G.companions[id] || !T[id]) delete T[id];
         G.worked115 = {};
         for (const id of went) if (Tired115.k(id) < 1) before[id] = G.companions[id].stamina;
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       const notes = ad0.apply(this, arguments);
       try {
         const hit = [];
@@ -126,7 +126,7 @@ const Tired115 = {
           const who = Object.keys(by).sort((a, b) => b - a).map(n => `${by[n].join('、')}連著 ${n} 天`).join('，');
           notes.push(`${who}白天做事、晚上又出門探索，累積了疲勞，睡覺只能回復一部分體力。白天休息一天，或晚上不出門，就會恢復正常。`);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return notes;
     }, State);
   }

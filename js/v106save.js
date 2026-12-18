@@ -52,7 +52,7 @@ const Save106 = {
       if (night) G.savedPhase = 'night';
       ok = State.write(G);
     } catch (e) { console.error(e); ok = false; }
-    finally { try { delete G.savedPhase; } catch (e) { } }
+    finally { try { delete G.savedPhase; } catch (e) { Dbg.err(e); } }
     if (ok) Save106.sig = Save106.sigOf();
     return ok;
   },
@@ -180,7 +180,7 @@ const Badge106 = {
     const w0 = Layers.below('State.write', 'v106save', State);
     Layers.add('State.write', 'v106save', function (g) {
       const ok = w0.apply(this, arguments);
-      try { if (ok && typeof G !== 'undefined' && g === G) Save106.sig = Save106.sigOf(); } catch (e) { }
+      try { if (ok && typeof G !== 'undefined' && g === G) Save106.sig = Save106.sigOf(); } catch (e) { Dbg.err(e); }
       return ok;
     }, State);
   }
@@ -199,7 +199,7 @@ const Badge106 = {
   setInterval(() => { try { Save106.auto('timer'); } catch (e) { console.error(e); } }, Save106.EVERY);
 
   // 切到背景、關頁：先存本機。掛在 window 的捕獲階段，會比 v54cloud.js 的上傳先跑
-  const bye = (why) => { try { Save106.auto('hide'); } catch (e) { } };
+  const bye = (why) => { try { Save106.auto('hide'); } catch (e) { Dbg.err(e); } };
   window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') bye('hide'); }, true);
   window.addEventListener('pagehide', () => bye('hide'), true);
 
@@ -213,6 +213,6 @@ const Badge106 = {
     }, 'v106save.js');
   }
 
-  const boot = () => { try { Save106.sig = ''; Badge106.show(); } catch (e) { } };
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  const boot = () => { try { Save106.sig = ''; Badge106.show(); } catch (e) { Dbg.err(e); } };
+  if (document.readyState === 'complete') boot(); else Boot.onLoad(boot);
 })();

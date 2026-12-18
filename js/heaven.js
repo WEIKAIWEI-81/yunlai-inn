@@ -505,6 +505,6 @@ const Heaven = {
     }, Collect);
   }
 })();
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI !== 'undefined' && UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'heaven', UI); Layers.add('UI.renderTop', 'heaven', function () { Heaven.sync(); return rt0.apply(this, arguments); }, UI); }
 });

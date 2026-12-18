@@ -168,7 +168,7 @@ const Chest42 = {
     if (key[0] === 'm') { G.bestiaryGoals = G.bestiaryGoals || {}; G.bestiaryGoals[+key.slice(1)] = G.day; }
     else { G.bxChest = G.bxChest || {}; G.bxChest[key.slice(2)] = G.day; }
     const raw = Chest42.gifts(key), got = raw.map((g) => Chest42.give(g));
-    if (typeof Journal !== 'undefined' && Journal.add) try { Journal.add('📖', `打開圖鑑寶箱「${Chest42.title(key)}」：${got.join('、')}`); } catch (e) { }
+    if (typeof Journal !== 'undefined' && Journal.add) try { Journal.add('📖', `打開圖鑑寶箱「${Chest42.title(key)}」：${got.join('、')}`); } catch (e) { Dbg.err(e); }
     return { key, raw, got };
   },
 
@@ -178,7 +178,7 @@ const Chest42 = {
     if (head || typeof document === 'undefined') { for (const k of keys) Chest42.grant(k); return; }
     for (const k of keys) {
       const t = k[0] === 'm' ? `📖 打倒過 ${k.slice(1)} 種妖物了！怪物圖鑑裡有寶箱可以打開了。` : `📖 ${DUNGEONS[k.slice(2)].name}的妖物全部打倒過了！怪物圖鑑裡有寶箱可以打開了。`;
-      try { if (Explore.run) Explore.log(t, 'up'); } catch (e) { }
+      try { if (Explore.run) Explore.log(t, 'up'); } catch (e) { Dbg.err(e); }
     }
     if (typeof UI !== 'undefined') UI.toast('📖 怪物圖鑑裡有寶箱可以打開了', 'good');
     Chest42.badge();
@@ -241,7 +241,7 @@ const Chest42 = {
       <ul class="bxc-got">${list.map((t, i) => `<li style="animation-delay:${(1.05 + i * 0.16).toFixed(2)}s">${t}</li>`).join('')}</ul>
     </div>`;
     UI.modal(html, [{ text: '返回圖鑑', cls: 'primary', fn: () => setTimeout(() => Chest42.back(keep), 0) }], { cls: 'bxc-modal', onClose: null });
-    try { if (typeof Sfx !== 'undefined') { Sfx.play('drumroll'); Sfx.play('levelup', 0.9); } } catch (e) { }
+    try { if (typeof Sfx !== 'undefined') { Sfx.play('drumroll'); Sfx.play('levelup', 0.9); } } catch (e) { Dbg.err(e); }
     setTimeout(() => {
       document.querySelectorAll('.bxc-open .bxc-box').forEach((im) => { im.src = Chest42.img(im.dataset.tier, true); });
       const o = document.querySelector('.bxc-open'); if (o) o.classList.add('opened');
@@ -395,7 +395,7 @@ const Fall42 = {
     Fall42.hold = 0; Fall42.wait = false; clearTimeout(Fall42.relT);
     const L = Fall42.held; Fall42.held = [];
     L.forEach(([fn, self, args], i) => setTimeout(() => { try { fn.apply(self, args); } catch (e) { console.error(e); } }, i * 220));
-    if (Fall42.achv) { Fall42.achv = false; setTimeout(() => { try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(); } catch (e) { } }, L.length * 220 + 100); }
+    if (Fall42.achv) { Fall42.achv = false; setTimeout(() => { try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(); } catch (e) { Dbg.err(e); } }, L.length * 220 + 100); }
   },
 
   // ---------- 戰敗演出 ----------
@@ -405,9 +405,9 @@ const Fall42 = {
     b.fallen42 = true; b.actor = null;
     Explore.anim.lunge = null; Explore.anim.windup = null;
     Explore.shake = Math.max(Explore.shake || 0, 0.6);
-    try { Explore.emit('lose', {}); } catch (e) { }
+    try { Explore.emit('lose', {}); } catch (e) { Dbg.err(e); }
     Explore.log(r.arena ? '腳下一軟，再也撐不住了……' : r.party.length > 1 ? '最後一個人也倒下了……' : '生命見底，再也撐不住了……', 'bad');
-    try { Explore.render(); } catch (e) { }
+    try { Explore.render(); } catch (e) { Dbg.err(e); }
     // 擋住畫面上的按鈕；點一下可以直接看結算
     const blk = document.createElement('div');
     blk.id = 'fall42';
@@ -1140,7 +1140,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
           out.push({ id: 'player', s: PLAYER_SKILLS.rouse });
           if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✨', `${State.name('player')}學會新技能「${PLAYER_SKILLS.rouse.name}」`);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Skills);
   }
@@ -1205,7 +1205,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
 // ---------- 畫面：倒下的人躺在地上、每個人頭上一條小體力條（只在瀏覽器） ----------
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  window.addEventListener('load', () => setTimeout(() => {
+  Boot.onLoad(() => setTimeout(() => {
     if (typeof Explore === 'undefined' || !Explore.draw || Explore.draw._hp42) return;
     // 倒下的人不擺招式姿勢
     if (typeof Pose39 !== 'undefined' && Pose39.state) { const st0 = Layers.below('Pose39.state', 'v42hp', Pose39); Layers.add('Pose39.state', 'v42hp', function (id) { const r = Explore.run; if (r && r.hp && HP42.down(r, id)) return null; return st0.apply(this, arguments); }, Pose39); }
@@ -1264,7 +1264,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
           if (pc > 0) { g.fillStyle = pc < 0.3 ? '#e04040' : '#60c050'; g.fillRect(x + 1, y + 1, Math.max(1, Math.round(18 * pc)), 1); }
         });
         g.restore();
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
     Explore.draw._hp42 = true;
@@ -1646,8 +1646,8 @@ const MSK42 = {
         return ok;
       },
       duelWins() { if (typeof G === 'undefined' || !G || !G.duelResults) return 0; let n = 0; for (let m = 1; m <= 12; m++) if (G.duelResults[m] === 'win') n++; return n; },
-      taughtN() { let n = 0; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate && !s.self) { try { if (Skills.pCan(k)) n++; } catch (e) { } } } return n; },
-      feastMul() { let n = 0; try { n = P44.taughtN(); } catch (e) { } return Math.round((1.5 + 0.03 * n) * 100) / 100; },
+      taughtN() { let n = 0; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate && !s.self) { try { if (Skills.pCan(k)) n++; } catch (e) { Dbg.err(e); } } } return n; },
+      feastMul() { let n = 0; try { n = P44.taughtN(); } catch (e) { Dbg.err(e); } return Math.round((1.5 + 0.03 * n) * 100) / 100; },
     };
     // 全部 38 招（2 天生 + 3 自學 + 32 夥伴好感 90 + 1 隱藏夥伴拾光好感 90）
     const ALL_PSK = {
@@ -1821,7 +1821,7 @@ const MSK42 = {
       if (typeof G === 'undefined' || !G || !G.companions || !G.companions.player) return false;
       if (!G.v44) {
         const lv = G.companions.player.lv || 1, L = [];
-        for (const o in OLD44) { try { if (OLD44[o](G, lv)) L.push(o); } catch (e) { } }
+        for (const o in OLD44) { try { if (OLD44[o](G, lv)) L.push(o); } catch (e) { Dbg.err(e); } }
         G.pskKeep = L; G.v44 = 1;
       }
       return !!(G.pskKeep && G.pskKeep.includes(k));
@@ -1936,7 +1936,7 @@ const MSK42 = {
             }
           }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Skills);
   }
@@ -1956,7 +1956,7 @@ const MSK42 = {
     }, Explore);
   }
 
-  if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => {
+  if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
     if (typeof UI === 'undefined') return;
 
     // 1. 升級主角技能欄 UI（支援分類篩選 + 顯示全部夥伴好感 90 學習進度 + 頭像 + 定位標籤）
@@ -2037,7 +2037,7 @@ const MSK42 = {
                 args[0] = warn + html;
               }
             }
-          } catch (e) { }
+          } catch (e) { Dbg.err(e); }
           return m0.apply(UI, args);
         };
         try { return om0.apply(this, arguments); } finally { UI.modal = m0; }
@@ -2065,7 +2065,7 @@ const MSK42 = {
               box.insertBefore(el, box.firstChild);   // 放在按鈕那一組裡：手機版按鈕會被排到最上面，這行跟著走
             }
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return out;
       }, Explore);
     }
@@ -2079,7 +2079,7 @@ const MSK42 = {
           if (G && G.innLevel <= 2 && (G.menu || []).some(id => RECIPE[id] && (RECIPE[id].time || 15) >= 28)) {
             h = '<div class="warn44 tip">客棧的灶台還不多，菜單上有很花時間的大菜，客人容易等不及。可以搭配幾道快手菜。</div>' + h;
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return h;
       }, UI);
     }

@@ -52,7 +52,7 @@ const Play42 = {
   flush() {
     if (typeof G === 'undefined' || !G || !G.rid42 || G.playMs == null) return;
     Play42.wrote = Play42.now();
-    try { localStorage.setItem(Play42.KEY, JSON.stringify({ rid: G.rid42, ms: Math.round(G.playMs) })); } catch (e) { }
+    try { localStorage.setItem(Play42.KEY, JSON.stringify({ rid: G.rid42, ms: Math.round(G.playMs) })); } catch (e) { Dbg.err(e); }
   },
   cycleMs() { return (typeof G !== 'undefined' && G && G.playMs) || 0; },
   totalMs() { return ((G && G.playPrev) || 0) + Play42.cycleMs(); },
@@ -71,7 +71,7 @@ const Play42 = {
     rec.totalMs = Math.round(Play42.totalMs());
     rec.times = Play42.rounds();
     rec.timePart = Play42.partial();
-    try { if (typeof CLEAR_KEY !== 'undefined') localStorage.setItem(CLEAR_KEY, JSON.stringify(rec)); } catch (e) { }
+    try { if (typeof CLEAR_KEY !== 'undefined') localStorage.setItem(CLEAR_KEY, JSON.stringify(rec)); } catch (e) { Dbg.err(e); }
     return rec;
   },
   note() { return Play42.partial() ? '<small class="pt42-note">這項紀錄加入以前玩的時間沒有算進去</small>' : ''; },
@@ -119,7 +119,7 @@ const Play42 = {
     try {
       const st = document.querySelector('#overlay .title-screen.ending .stats');
       if (st && !document.querySelector('#overlay .pt42')) st.insertAdjacentHTML('afterend', Play42.cycleHTML());
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   });
   // 沙漏的三種結局
@@ -130,6 +130,6 @@ const Play42 = {
     wrap(Final, 'badHTML', (f0) => function () { return after(f0.apply(this, arguments), Play42.cycleHTML()); });
     wrap(Final, 'spareHTML', (f0) => function () { return after(f0.apply(this, arguments), Play42.cycleHTML()); });
     // 真結局刪掉多周目存檔時，旁邊那一份也一起清掉
-    wrap(Final, 'wipe', (f0) => function () { const out = f0.apply(this, arguments); try { localStorage.removeItem(Play42.KEY); } catch (e) { } return out; });
+    wrap(Final, 'wipe', (f0) => function () { const out = f0.apply(this, arguments); try { localStorage.removeItem(Play42.KEY); } catch (e) { Dbg.err(e); } return out; });
   }
 })();

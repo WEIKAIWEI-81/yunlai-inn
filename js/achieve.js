@@ -141,7 +141,7 @@ const Achv = {
   _t: 0,
   // v101：這次開遊戲已經達成的成就也記在記憶體裡。存檔寫不進去（空間滿、無痕模式）時，同一個成就不會每隔幾秒重跳
   mem: {},
-  stored() { try { const s = JSON.parse(localStorage.getItem(ACHV_KEY) || 'null'); if (s && s.got) return s; } catch (e) { } return { v: 1, got: {} }; },
+  stored() { try { const s = JSON.parse(localStorage.getItem(ACHV_KEY) || 'null'); if (s && s.got) return s; } catch (e) { Dbg.err(e); } return { v: 1, got: {} }; },
   load() { const s = Achv.stored(); for (const k in Achv.mem) if (!s.got[k]) s.got[k] = Achv.mem[k]; return s; },
   save(st) { try { localStorage.setItem(ACHV_KEY, JSON.stringify(st)); return true; } catch (e) { return false; } },
   // v101：兩份成就紀錄合在一起（換雲端存檔時用，達成過的不會因為換了存檔又變回沒達成）；回傳 JSON 字串
@@ -260,7 +260,7 @@ const PoShop = {
 };
 
 // ---------- 介面掛鉤 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(['poShop', 'poPick', 'poBuy', 'poBody'], function (a, ds, el, next) {
     if (a === 'poShop') { if (!G) return; PoShop.open(); return; }
@@ -275,5 +275,5 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     return next();
   }, 'achieve.js');
-  if (UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'achieve', UI); Layers.add('UI.renderTop', 'achieve', function () { const out = rt0.apply(this, arguments); try { Achv.check(); } catch (e) { } return out; }, UI); }
+  if (UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'achieve', UI); Layers.add('UI.renderTop', 'achieve', function () { const out = rt0.apply(this, arguments); try { Achv.check(); } catch (e) { Dbg.err(e); } return out; }, UI); }
 });

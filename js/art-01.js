@@ -1073,9 +1073,9 @@ const Life32 = {
         d.h(lash, -3, -10, 2, 1); d.h(lash, 1, -10, 2, 1);
       }
       if (A.front) A.front(d);
-    } catch (err) { }
+    } catch (err) { Dbg.err(err); }
     g.restore();
-    if (A.top) { try { A.top(d); } catch (err) { } g.globalAlpha = 1; }
+    if (A.top) { try { A.top(d); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }
     return true;
   },
   // —— 戰鬥出手：k 從 0 到 1 ——
@@ -1136,7 +1136,7 @@ const Life32 = {
   }, Sim);
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof Game === 'undefined' || !Game.refreshIdle) return;
   // 夜晚：各就各位；睡著的人回房間
   const ri0 = Layers.below('Game.refreshIdle', 'v32anim', Game);
@@ -1164,13 +1164,13 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const byLook = new Map(State.joined().map(id => [LOOKS[id], id]));
         for (const e of this.idleWorkers) if (!e.id && byLook.has(e.look)) e.id = byLook.get(e.look);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Game);
   // 夜裡每做一件事就重新排一次（有人去睡了）
   if (typeof UI !== 'undefined' && UI.renderNight) {
     const rn0 = Layers.below('UI.renderNight', 'v32anim', UI);
-    Layers.add('UI.renderNight', 'v32anim', function () { const out = rn0.apply(this, arguments); try { if (Game.phase === 'night') Game.refreshIdle(); } catch (e) { } return out; }, UI);
+    Layers.add('UI.renderNight', 'v32anim', function () { const out = rn0.apply(this, arguments); try { if (Game.phase === 'night') Game.refreshIdle(); } catch (e) { Dbg.err(e); } return out; }, UI);
   }
 });
 
@@ -1335,7 +1335,7 @@ const World = {
   // —— 說明文字：地點的 desc 後面接上今天的風土 ——
   const hook = (obj, key) => {
     const base = obj.desc; if (obj._v26w) return; obj._v26w = true; obj.desc0 = base;
-    Object.defineProperty(obj, 'desc', { configurable: true, enumerable: true, get() { let n = ''; try { n = World.note(key); } catch (e) { } return n ? `${base}<br><span class="climate">${n}</span>` : base; }, set(v) { } });
+    Object.defineProperty(obj, 'desc', { configurable: true, enumerable: true, get() { let n = ''; try { n = World.note(key); } catch (e) { Dbg.err(e); } return n ? `${base}<br><span class="climate">${n}</span>` : base; }, set(v) { } });
   };
   for (const k in DUNGEONS) if (CLIMATE[k]) hook(DUNGEONS[k], k);
   for (const l of LOCATIONS) if (CLIMATE['loc:' + l.id]) hook(l, 'loc:' + l.id);
@@ -1395,7 +1395,7 @@ const World = {
       else if (s === 2) { for (let i = 0; i < 12; i++) { g.fillStyle = rnd(i, 5) > 0.5 ? 'rgba(220,140,50,.9)' : 'rgba(200,90,40,.9)'; const y = (rnd(i, 2) * 180 + t * (16 + rnd(i, 3) * 10)) % 180, x = (rnd(i, 1) * 320 + t * 20 + Math.sin(t * 1.4 + i) * 10) % 320; g.fillRect(Math.round(x), Math.round(y), 2, 2); } }
       else if (s === 3) { g.fillStyle = 'rgba(200,215,240,.08)'; g.fillRect(0, 0, 320, 180); }
       g.restore();
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
 })();

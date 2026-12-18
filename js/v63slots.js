@@ -32,7 +32,7 @@ const Slot63 = {
       const save = Slot63.json(Slot63.get(sk)), clear = Slot63.json(Slot63.get(ck)), saga = Slot63.get(gk);
       if (!save && !clear) return null;
       let play = 0;
-      try { const p = typeof Play42 !== 'undefined' ? Play42.live() : null; if (p && save && p.rid === save.rid42) play = p.ms || 0; } catch (e) { }
+      try { const p = typeof Play42 !== 'undefined' ? Play42.live() : null; if (p && save && p.rid === save.rid42) play = p.ms || 0; } catch (e) { Dbg.err(e); }
       return { n: 1, t: (save && save.savedAt) || 0, save, clear, saga, play };
     }
     const o = Slot63.json(Slot63.get(Slot63.key(n)));
@@ -88,7 +88,7 @@ const Slot63 = {
     return `${y}${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
   },
   face(o) {
-    try { if (typeof portraitURL !== 'undefined' && typeof PLAYER_LOOKS !== 'undefined') return `<img class="sv63-pt" src="${portraitURL(PLAYER_LOOKS[o.gender], 3)}" alt="">`; } catch (e) { }
+    try { if (typeof portraitURL !== 'undefined' && typeof PLAYER_LOOKS !== 'undefined') return `<img class="sv63-pt" src="${portraitURL(PLAYER_LOOKS[o.gender], 3)}" alt="">`; } catch (e) { Dbg.err(e); }
     return '<span class="sv63-pt"></span>';
   },
   card(n, why, has1) {
@@ -189,7 +189,7 @@ const Slot63 = {
     const o = Slot63.info(Slot63.read(n));
     if (!o) return;
     Slot63.ask(`<p>要刪除第 ${n} 格的存檔嗎？</p>${Slot63.brief(o)}<p class="red">刪除後無法復原。</p>`, '刪除', () => {
-      try { localStorage.removeItem(Slot63.key(n)); } catch (e) { }
+      try { localStorage.removeItem(Slot63.key(n)); } catch (e) { Dbg.err(e); }
       Slot63.after(`已刪除第 ${n} 格`);
     });
   },
@@ -236,20 +236,20 @@ const Slot63 = {
         if (cut) localStorage.setItem(sn, JSON.stringify(st));
       }
       if (typeof Regret !== 'undefined') Regret.st = null;
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return true;
   },
   // 遊戲中讀檔：重新整理頁面後接著玩
   reload(n) {
-    try { sessionStorage.setItem(Slot63.GO, String(n)); } catch (e) { }
+    try { sessionStorage.setItem(Slot63.GO, String(n)); } catch (e) { Dbg.err(e); }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每 10 秒會存一次）
     const si = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
-    try { if (typeof Cloud54 !== 'undefined') Cloud54.hold = true; } catch (e) { }
+    try { if (typeof Cloud54 !== 'undefined') Cloud54.hold = true; } catch (e) { Dbg.err(e); }
     location.reload();
   },
   resume() {
-    let n = null; try { n = sessionStorage.getItem(Slot63.GO); sessionStorage.removeItem(Slot63.GO); } catch (e) { }
+    let n = null; try { n = sessionStorage.getItem(Slot63.GO); sessionStorage.removeItem(Slot63.GO); } catch (e) { Dbg.err(e); }
     if (!n || typeof Game === 'undefined' || Game.phase !== 'title') return;
     if (State.hasSave()) { Game.continueGame(); if (Game.phase !== 'title') UI.toast(n === '1' ? '已讀取第一格的自動存檔' : `已讀取第 ${n} 格`, 'good'); }
     else UI.toast(`已讀取第 ${n} 格`, 'good');
@@ -263,7 +263,7 @@ const Slot63 = {
   // 第一格的存檔時間：每次寫主存檔都記下來
   if (typeof State !== 'undefined' && State.write) {
     const w0 = Layers.below('State.write', 'v63slots', State);
-    Layers.add('State.write', 'v63slots', function (g) { try { if (g && typeof g === 'object') g.savedAt = Date.now(); } catch (e) { } return w0.apply(this, arguments); }, State);
+    Layers.add('State.write', 'v63slots', function (g) { try { if (g && typeof g === 'object') g.savedAt = Date.now(); } catch (e) { Dbg.err(e); } return w0.apply(this, arguments); }, State);
   }
 
   // 主畫面：「繼續遊戲」下面多一顆「讀取存檔」
@@ -274,14 +274,14 @@ const Slot63 = {
       try {
         const c = document.querySelector('#overlay .title-btns [data-act="continue"]');
         if (c && !document.querySelector('#overlay [data-act="sv63open"]')) c.insertAdjacentHTML('afterend', `<button class="btn big" data-act="sv63open" ${Slot63.any() ? '' : 'disabled'}>讀取存檔</button>`);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return r;
     }, Game);
     // 開新遊戲的提醒
     const an0 = Layers.below('Game.askName', 'v63slots', Game);
     if (an0) Layers.add('Game.askName', 'v63slots', function () {
       const r = an0.apply(this, arguments);
-      try { const h = document.querySelector('#modal .modal-body .hint.red'); if (h && /覆蓋原本的存檔/.test(h.textContent)) h.textContent = '開始新遊戲會覆蓋第一格的自動存檔，第二到第五格不會動。'; } catch (e) { }
+      try { const h = document.querySelector('#modal .modal-body .hint.red'); if (h && /覆蓋原本的存檔/.test(h.textContent)) h.textContent = '開始新遊戲會覆蓋第一格的自動存檔，第二到第五格不會動。'; } catch (e) { Dbg.err(e); }
       return r;
     }, Game);
   }
@@ -291,7 +291,7 @@ const Slot63 = {
     const i0 = Layers.below('Cloud54.infoOf', 'v63slots', Cloud54);
     Layers.add('Cloud54.infoOf', 'v63slots', function (keys) {
       const o = i0.apply(this, arguments);
-      try { o.slots = Object.keys(keys || {}).filter(k => /^yunlai_slot[2-9]_v1$/.test(k)).length; } catch (e) { }
+      try { o.slots = Object.keys(keys || {}).filter(k => /^yunlai_slot[2-9]_v1$/.test(k)).length; } catch (e) { Dbg.err(e); }
       return o;
     }, Cloud54);
     const c0 = Layers.below('Cloud54.card', 'v63slots', Cloud54);
@@ -327,18 +327,18 @@ const Slot63 = {
   };
   if (typeof UI !== 'undefined' && UI.renderTop) {
     const rt0 = Layers.below('UI.renderTop', 'v63slots', UI);
-    Layers.add('UI.renderTop', 'v63slots', function () { const out = rt0.apply(this, arguments); try { mount(); } catch (e) { } return out; }, UI);
+    Layers.add('UI.renderTop', 'v63slots', function () { const out = rt0.apply(this, arguments); try { mount(); } catch (e) { Dbg.err(e); } return out; }, UI);
   }
   if (typeof Game !== 'undefined' && Game.showTitle) {
     const st0 = Layers.below('Game.showTitle', 'v63slots#2', Game);
-    Layers.add('Game.showTitle', 'v63slots#2', function () { const out = st0.apply(this, arguments); try { mount(); } catch (e) { } return out; }, Game);
+    Layers.add('Game.showTitle', 'v63slots#2', function () { const out = st0.apply(this, arguments); try { mount(); } catch (e) { Dbg.err(e); } return out; }, Game);
   }
 
   const boot = () => {
-    try { mount(); } catch (e) { }
-    setTimeout(() => { try { mount(); } catch (e) { } }, 600);
+    try { mount(); } catch (e) { Dbg.err(e); }
+    setTimeout(() => { try { mount(); } catch (e) { Dbg.err(e); } }, 600);
     // 其他檔案的包裝（晚上存檔接回晚上等）在載入後 30 毫秒才掛好，等它們掛完再接著玩
     setTimeout(() => { try { Slot63.resume(); } catch (e) { console.error(e); } }, 250);
   };
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  if (document.readyState === 'complete') boot(); else Boot.onLoad(boot);
 })();

@@ -52,7 +52,7 @@ if (typeof State !== 'undefined') {
   const mg35 = Layers.below('State.migrate', 'ascend', State);
   Layers.add('State.migrate', 'ascend', function (g) {
     const out = mg35.apply(this, arguments);
-    try { const s = out || g; if (s && !s.v35lift) { if ((s.innLevel || 1) >= F2_FROM && s.decor) s.decor.lift = true; s.v35lift = 1; } } catch (e) { }
+    try { const s = out || g; if (s && !s.v35lift) { if ((s.innLevel || 1) >= F2_FROM && s.decor) s.decor.lift = true; s.v35lift = 1; } } catch (e) { Dbg.err(e); }
     return out;
   }, State);
 }
@@ -275,7 +275,7 @@ const Floor2 = {
     return Sim.parties.filter(p => p.members && p.members.some(m => m.x >= SCENE.F2)).length;
   },
 };
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.floor2 = false;
   UI.syncFloor = function () {

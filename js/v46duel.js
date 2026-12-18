@@ -211,7 +211,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
   },
 });
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Duel === 'undefined') return;
   UI.onAct('dp46', function (a, ds, _el, next) {
     if (a === 'dp46') { Duel.act46(ds); return; }

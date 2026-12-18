@@ -182,7 +182,7 @@ const SigT = {
 })();
 
 // ---------- 介面掛鉤 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(['gear32', 'sk32', 'skUp'], function (a, ds, el, next) {
     if (a === 'gear32') { Gear.modal(ds.id, ds.tab); return; }
@@ -234,7 +234,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           if (nodes) nodes.remove(); if (res) res.remove();   // v33：改畫在畫布左上角（Hud33）
           hud.hidden = true;
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -406,7 +406,7 @@ const Tip33 = {
   textOf(el) { return el.getAttribute('title') || el.getAttribute('data-tip') || ''; },
   clicky(el) { return !!el.closest('button, a, input, select, textarea, label, [data-act]'); },
 };
-if (typeof window !== 'undefined' && typeof document !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined' && typeof document !== 'undefined') Boot.onLoad(() => {
   let press = null, eat = null;
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;

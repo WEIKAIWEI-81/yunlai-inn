@@ -388,7 +388,7 @@ const MateQuest = {
       hv.after && hv.after();
       if (c && c.bonds < 4) c.bonds = 4;
       UI.renderTop();
-      try { if (typeof Skills !== 'undefined' && Skills.fresh && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { }
+      try { if (typeof Skills !== 'undefined' && Skills.fresh && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { Dbg.err(e); }
       let fresh = [];
       try { fresh = Teach45.of(id).filter(k => !had.includes(k) && Skills.pCan(k)); } catch (e) { fresh = []; }
       if (fresh.length) return Teach45.show(id, fresh, () => after && after());
@@ -410,7 +410,7 @@ const MateQuest = {
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   MateQuest.mergeChat();
   // 夜晚閒聊：有特別的事就先發生；平常的閒聊挑合乎情境的台詞
@@ -2155,7 +2155,7 @@ const Saga = {
   choose(k) {
     const f = Saga.f, n = Saga.nails(), tx = f('sxTX') || 0, tm = f('sxTM') || 0;
     Saga.set('sxChoice', k);
-    try { localStorage.setItem(SAGA_KEY, k); } catch (e) { }
+    try { localStorage.setItem(SAGA_KEY, k); } catch (e) { Dbg.err(e); }
     if (typeof Journal !== 'undefined' && Journal.add) Journal.add('✦', `臘月初八的抉擇：${{ xian: '請仙盟封脈', mo: '讓玄冥宗開脈', ren: '續雲來之約', wait: '沒能做出抉擇' }[k]}`);
     const L = [];
     if (k === 'xian') {
@@ -2629,7 +2629,7 @@ Object.assign(EX_EVENTS, {
 })();
 
 // ---------- 介面：夜晚的客人、劇情頁 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const rn0 = Layers.below('UI.renderNight', 'v25saga', UI);
   Layers.add('UI.renderNight', 'v25saga', function () {
@@ -2641,7 +2641,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         const box = document.createElement('div'); box.className = 'saga-box'; box.innerHTML = h;
         if (bar && bar.nextSibling) panel.insertBefore(box, bar.nextSibling); else panel.appendChild(box);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, UI);
   UI.onAct('sagaTalk', function (a, ds, el, next) {

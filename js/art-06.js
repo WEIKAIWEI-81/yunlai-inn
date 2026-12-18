@@ -119,7 +119,7 @@ const Title55 = {
       if (S.day != null) G.day = S.day;
       if (S.weather) G.weather = S.weather;
       G.gender = S.gender === 'f' ? 'f' : 'm';
-      try { if (typeof Gender !== 'undefined') Gender.apply(G); } catch (e) { }
+      try { if (typeof Gender !== 'undefined') Gender.apply(G); } catch (e) { Dbg.err(e); }
     }
     const ids = S && S.companions ? COMPANION_ORDER.filter(id => S.companions[id]) : ['player', 'qing'];
     for (const id of Object.keys((S && S.companions) || {})) if (!ids.includes(id) && ROUTINE55[id]) ids.push(id);
@@ -295,7 +295,7 @@ const Title55 = {
     return ri0.apply(this, arguments);
   }, Game);
 })();
-window.addEventListener('load', () => {
+Boot.onLoad(() => {
   // 這時候其他檔案的包裝都已經掛好，這一層在最外面
   if (typeof Game !== 'undefined' && Game.refreshIdle) {
     const ri1 = Layers.below('Game.refreshIdle', 'v55title#2', Game);
@@ -313,13 +313,13 @@ window.addEventListener('load', () => {
     }, Sim);
     const dr0 = Layers.below('Sim.draw', 'v55title', Sim);
     Layers.add('Sim.draw', 'v55title', function (g, opts) {
-      if (Title55.on && typeof Game !== 'undefined' && Game.phase === 'title' && opts && opts.idleWorkers === Title55.list) { try { Title55.update(); } catch (err) { } }
+      if (Title55.on && typeof Game !== 'undefined' && Game.phase === 'title' && opts && opts.idleWorkers === Title55.list) { try { Title55.update(); } catch (err) { Dbg.err(err); } }
       return dr0.apply(this, arguments);
     }, Sim);
   }
   // 視窗大小改了，標題框擋住的地方也變了：重排
   let rz = 0;
-  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (Title55.on && typeof Game !== 'undefined' && Game.phase === 'title') { try { Title55.setup(); } catch (e) { } } }, 300); });
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (Title55.on && typeof Game !== 'undefined' && Game.phase === 'title') { try { Title55.setup(); } catch (e) { Dbg.err(e); } } }, 300); });
 });
 
 ;
@@ -493,10 +493,10 @@ const Env55 = (function () {
       Explore.shake = Math.max(Explore.shake, 0.45);
       P.ring(add, BX, BY, T0.tint, { r1: 190, a: 0.7, life: 1.4 });
       P.wash(add, T0.tint, 0.22);
-      if (T0.burst) try { T0.burst(add, c); } catch (e) { }
+      if (T0.burst) try { T0.burst(add, c); } catch (e) { Dbg.err(e); }
       Explore.mon(b.id, 'rage');
     }
-    try { (rage ? T0.rage : T0.calm)(add, ch, c); } catch (e) { }
+    try { (rage ? T0.rage : T0.calm)(add, ch, c); } catch (e) { Dbg.err(e); }
   }
   // 背景圖裡岩漿河的高度（找最亮的那一段橘色；找不到就用 126）
   const LAVA = {};
@@ -510,7 +510,7 @@ const Env55 = (function () {
         let s = 0; for (let x = 0; x < c.width; x += 4) { const i = (y * c.width + x) * 4; if (d[i] > 200 && d[i + 1] > 90 && d[i + 2] < 90) s++; }
         if (s > c.width / 12) { y0 = y; break; }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return (LAVA[fid] = y0 + 1);
   }
 
@@ -627,7 +627,7 @@ const Env55 = (function () {
     const am0 = Layers.below('Explore.ambient', 'v55env', Explore);
     Layers.add('Explore.ambient', 'v55env', function (f, fx, dt) {
       if (am0) am0.apply(this, arguments);
-      if (!Explore.headless) try { spawn(dt); } catch (e) { }
+      if (!Explore.headless) try { spawn(dt); } catch (e) { Dbg.err(e); }
     }, Explore);
     const dp0 = Layers.below('Explore.drawPart', 'v55env', Explore);
     Layers.add('Explore.drawPart', 'v55env', function (g, p, life) {
@@ -652,7 +652,7 @@ const Env55 = (function () {
     const dr0 = Layers.below('Explore.draw', 'v55env', Explore);
     Layers.add('Explore.draw', 'v55env', function (g) {
       const out = dr0.apply(this, arguments);
-      try { const b = live(), T0 = prof(b); if (T0 && b.hp / b.hpMax < RAGE) edge(g, T0, Explore.t); } catch (e) { }
+      try { const b = live(), T0 = prof(b); if (T0 && b.hp / b.hpMax < RAGE) edge(g, T0, Explore.t); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -4854,7 +4854,7 @@ const SIZE58 = {};
   const ONCE = (e, k, fn) => FX.once(e, k, fn);
   const AT = (e, p, at, k, fn) => { if (p >= at) ONCE(e, k, fn); };
   const quiet = () => typeof Sfx === 'undefined' || !!(Explore.run && Explore.run.fast);
-  const SND = (e, k, name) => ONCE(e, '♪' + k, () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { } });
+  const SND = (e, k, name) => ONCE(e, '♪' + k, () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { Dbg.err(err); } });
   const SAT = (e, p, at, name, k) => { if (p >= at) SND(e, k || name + '@' + at, name); };
   const BURST = (x, y, n, cols, sp, life, gr, sz) => Explore.burst(x, y, n, cols, sp, life, gr, sz);
   const SHAKE = (v) => { Explore.shake = Math.max(Explore.shake || 0, v); };
@@ -5456,12 +5456,12 @@ const SIZE58 = {};
     if (typeof CHAR_SKILLS !== 'undefined') for (const id of Object.getOwnPropertyNames(CHAR_SKILLS)) {
       const d = CHAR_SKILLS[id]; if (d && Array.isArray(d.skills)) d.skills.forEach(s => applyVfx(id, s));
     }
-  } catch (e) { }
+  } catch (e) { Dbg.err(e); }
 
   // 掛上前搖音效對照表
   const bindWind = () => { if (typeof SFX_VFX !== 'undefined') Object.assign(SFX_VFX, WIND60); };
   bindWind();
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', bindWind);
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(bindWind);
 
   // ============================================================
   //  5. 補齊所有技能的戰鬥動作（Pose39）＋新增 parry／hourglass 姿勢
@@ -5955,15 +5955,14 @@ const SIZE58 = {};
     if (M.fur) Object.assign(M.fur, { black61: 1, wolf61: 1, hound61: 1 });   // v119：frost61 改成樹，不加毛的質感
   }
   BOSS57.DEX61 = FORMS;
-  const sp0 = MonArt._sp61 || MonArt.sprite;
-  MonArt._sp61 = sp0;
-  MonArt.sprite = function (id) {
+  const sp0 = Layers.below('MonArt.sprite', 'v61dex', MonArt);
+  Layers.add('MonArt.sprite', 'v61dex', function (id) {
     const fm = FORMS[id];
     if (!fm || !MON_DRAW[fm] || typeof MON_FORM === 'undefined') return sp0.apply(this, arguments);
     const had = Object.prototype.hasOwnProperty.call(MON_FORM, id), f0 = MON_FORM[id];
     MON_FORM[id] = fm;
     try { return sp0.apply(this, arguments); } finally { if (had) MON_FORM[id] = f0; else delete MON_FORM[id]; }
-  };
+  }, MonArt);
 })();
 
 ;
@@ -6344,9 +6343,8 @@ const SIZE58 = {};
     for (const k of Object.keys(src)) c[k] = src[k];   // pad43 等
     return c;
   }
-  const sp0 = MonArt._sp62 || MonArt.sprite;
-  MonArt._sp62 = sp0;
-  MonArt.sprite = function (id, size = 24, frame = 0) {
+  const sp0 = Layers.below('MonArt.sprite', 'v62aura', MonArt);
+  Layers.add('MonArt.sprite', 'v62aura', function (id, size = 24, frame = 0) {
     if (!AURA[id] || MonArt._noAura62 || typeof MonFx43 === 'undefined' || !(PX.cache instanceof Map)) return sp0.apply(this, arguments);
     const key = id + ':' + size + ':' + frame;
     if (memo.has(key)) return memo.get(key);
@@ -6361,7 +6359,7 @@ const SIZE58 = {};
     try { if (src && src.getContext && src.pad43) out = withAura(id, src, frame); } catch (e) { out = src; }
     memo.set(key, out);
     return out;
-  };
+  }, MonArt);
   MonArt.AURA62 = AURA;
   MonArt.aura62Clear = () => memo.clear();
   window.__aura62c = memo;
@@ -6889,7 +6887,7 @@ const KI74 = {
   const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };   // 出錯也要 restore，不然畫布會一直偏移
   const AT = (e, p, at, k, fn) => { if (p >= at) FX.once(e, k, fn); };
   const quiet = () => typeof Sfx === 'undefined' || !!(E.run && E.run.fast);
-  const SAT = (e, p, at, name, k) => { if (p >= at) FX.once(e, '♪' + (k || name + '@' + at), () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { } }); };
+  const SAT = (e, p, at, name, k) => { if (p >= at) FX.once(e, '♪' + (k || name + '@' + at), () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { Dbg.err(err); } }); };
   const BURST = (x, y, n, cols, sp, life, gr, sz) => E.burst(x, y, n, cols, sp, life, gr, sz);
   const SHAKE = (v) => { E.shake = Math.max(E.shake || 0, v); };
   const SPK = (x, y, vx, vy, gr, life, c, s = 1) => { if (!E.headless) E.sparks.push({ x, y, vx, vy, g: gr, t: 0, life, c, s }); };
@@ -7092,7 +7090,7 @@ const KI74 = {
     const c = e.from;
     if (!e.tg74) {   // 第一把打向招式的目標，其他三把打向戰場上隨機的敵人
       const r = E.run, b = r && (r.battle || E.lastFoes), L = [];
-      try { if (b) { if (b.hp > 0) L.push(E.foePos(b)); for (const ad of E.liveAdds(b)) L.push(E.foePos(ad)); } } catch (err) { }
+      try { if (b) { if (b.hp > 0) L.push(E.foePos(b)); for (const ad of E.liveAdds(b)) L.push(E.foePos(ad)); } } catch (err) { Dbg.err(err); }
       const pool = L.length ? L : [TG(e)];
       e.tg74 = [TG(e), ...[1, 2, 3].map(i => pool[Math.floor(RND(e, i) * pool.length) % pool.length])];
     }
@@ -7106,7 +7104,7 @@ const KI74 = {
         LIT(g, () => { LINE(g, x - Math.cos(ang) * 5, y - Math.sin(ang) * 5, x + Math.cos(ang) * 3, y + Math.sin(ang) * 3, 2, '#e0e8f0', 1); GLOW(g, x, y, 3, '#ffffff', 0.6); });
       }
       SAT(e, p, t0, 'x_whistle', 'w' + i);
-      AT(e, p, t0 + 0.16, 'k' + i, () => { BURST(t.x, t.y + oy * 0.6, 7, ['#ffffff', '#f890b0', '#e0e8f0'], 50, 0.35); if (i) SHAKE(0.12); try { if (!quiet() && Sfx.play) Sfx.play('x_thunk'); } catch (err) { } });
+      AT(e, p, t0 + 0.16, 'k' + i, () => { BURST(t.x, t.y + oy * 0.6, 7, ['#ffffff', '#f890b0', '#e0e8f0'], 50, 0.35); if (i) SHAKE(0.12); try { if (!quiet() && Sfx.play) Sfx.play('x_thunk'); } catch (err) { Dbg.err(err); } });
     });
     AT(e, p, imp, 'hit', () => SHAKE(0.18));
     return {};
@@ -7219,7 +7217,7 @@ const KI74 = {
       SHAKE(0.25); BURST(t.x, t.y, 14, ['#ffd060', '#ffffff', '#fff0a0'], 70, 0.5);
       // 流回去給生命比例最低的人
       let low = null, lr = 2;
-      try { const r = E.run; if (r && r.hp && typeof HP42 !== 'undefined') for (const id of HP42.alive(r)) { const v = HP42.ratio(r, id); if (v < lr) { lr = v; low = id; } } } catch (err) { }
+      try { const r = E.run; if (r && r.hp && typeof HP42 !== 'undefined') for (const id of HP42.alive(r)) { const v = HP42.ratio(r, id); if (v < lr) { lr = v; low = id; } } } catch (err) { Dbg.err(err); }
       e.dr74 = low ? E.memPos(low) : null;
     });
     SAT(e, p, imp, 'x_rewind');
@@ -7246,7 +7244,7 @@ const KI74 = {
   const applyAll = () => {
     try {
       if (typeof CHAR_SKILLS !== 'undefined') for (const id of Object.getOwnPropertyNames(CHAR_SKILLS)) { const d = CHAR_SKILLS[id]; if (d && Array.isArray(d.skills)) d.skills.forEach(s => apply(id, s)); }
-    } catch (err) { }
+    } catch (err) { Dbg.err(err); }
   };
   applyAll();
   // 戰鬥中拿到的招式物件可能是複本（技能等級加成），出手前再掛一次
@@ -7257,7 +7255,7 @@ const KI74 = {
   if (typeof POSE39 !== 'undefined' && POSE39.skill) Object.assign(POSE39.skill, POSE74);
   const bindWind = () => { if (typeof SFX_VFX !== 'undefined') Object.assign(SFX_VFX, WIND74); };
   bindWind();
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => { bindWind(); applyAll(); });
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { bindWind(); applyAll(); });
 
   // ============================================================
   //  2. 被動技發動：頭上浮出圖示＋小特效
@@ -7286,9 +7284,9 @@ const KI74 = {
       if (PROC74.last[id + name] && now - PROC74.last[id + name] < 400) return;
       PROC74.last[id + name] = now;
       const s = skillOf(id, name);
-      let icon = null; try { icon = s && SKI47.canvas ? SKI47.canvas(s, id) : null; } catch (err) { }
+      let icon = null; try { icon = s && SKI47.canvas ? SKI47.canvas(s, id) : null; } catch (err) { Dbg.err(err); }
       const b = r.battle, to = [];
-      try { if (b && b.hp > 0) to.push(E.foePos(b)); if (fx === 'trap') for (const ad of E.liveAdds(b)) to.push(E.foePos(ad)); } catch (err) { }
+      try { if (b && b.hp > 0) to.push(E.foePos(b)); if (fx === 'trap') for (const ad of E.liveAdds(b)) to.push(E.foePos(ad)); } catch (err) { Dbg.err(err); }
       E.sfx.push({ k: 'proc74', t: 0, d: 0, life: 1.25, from: E.memPos(id), to, party: r.party.map(p => E.memPos(p)), fx, icon, seed: (typeof RP66 !== 'undefined' && RP66.native ? RP66.native.call(Math) : Math.random()) * 1000, fired: {} });
       if (E.sfx.length > 16) E.sfx.shift();
     },
@@ -7359,7 +7357,7 @@ const KI74 = {
   const lg0 = Layers.below('Explore.log', 'v74fx', E);
   Layers.add('Explore.log', 'v74fx', function (text) {
     const out = lg0.apply(this, arguments);
-    try { if (typeof text === 'string' && live()) PROC74.scan(text); } catch (err) { }
+    try { if (typeof text === 'string' && live()) PROC74.scan(text); } catch (err) { Dbg.err(err); }
     return out;
   }, E);
   // 狐火附骨：被動帶出來的毒（沒有招式名字）
@@ -7367,7 +7365,7 @@ const KI74 = {
     const as0 = Layers.below('Res65.afterSkill', 'v74fx', Res65);
     Layers.add('Res65.afterSkill', 'v74fx', function (s, tg, id) {
       const out = as0.apply(this, arguments);
-      try { if (s && !s.name && s.psn65 && id && live()) PROC74.fire(id, '狐火附骨', 'psn'); } catch (err) { }
+      try { if (s && !s.name && s.psn65 && id && live()) PROC74.fire(id, '狐火附骨', 'psn'); } catch (err) { Dbg.err(err); }
       return out;
     }, Res65);
   }
@@ -7376,7 +7374,7 @@ const KI74 = {
     const em0 = E.emit;
     E.emit = function (k) {
       const out = em0.apply(this, arguments);
-      try { const b = E.run && E.run.battle; if (k === 'break' && b && b.hot69 && b.hot69by && live()) PROC74.fire(b.hot69by, '趁熱打鐵', 'counter'); } catch (err) { }
+      try { const b = E.run && E.run.battle; if (k === 'break' && b && b.hot69 && b.hot69by && live()) PROC74.fire(b.hot69by, '趁熱打鐵', 'counter'); } catch (err) { Dbg.err(err); }
       return out;
     };
   }
@@ -7393,7 +7391,7 @@ const KI74 = {
     const tk0 = Layers.below('Res65.tick', 'v74fx', Res65);
     Layers.add('Res65.tick', 'v74fx', function (b, r) {
       const L = [];
-      try { if (b && live()) for (const x of [b, ...(b.adds || [])]) if (x && x.psn65 && x.hp > 0 && !x.fled) L.push(E.foePos(x)); } catch (err) { }
+      try { if (b && live()) for (const x of [b, ...(b.adds || [])]) if (x && x.psn65 && x.hp > 0 && !x.fled) L.push(E.foePos(x)); } catch (err) { Dbg.err(err); }
       const out = tk0.apply(this, arguments);
       for (const pos of L) { E.sfx.push({ k: 'psn74', t: 0, d: 0, life: 0.9, from: pos, to: [pos], party: [], seed: (typeof RP66 !== 'undefined' && RP66.native ? RP66.native.call(Math) : Math.random()) * 1000, fired: {} }); if (E.sfx.length > 16) E.sfx.shift(); }
       return out;
@@ -7443,7 +7441,7 @@ const KI74 = {
     if (b.id === 'lavagolem') {
       for (let k = 0; k < 6; k++) { const u = (tt * 1.3 + k / 6) % 1; P(g, pos.x - h * 0.35 + (k * 37 % 100) / 100 * h * 0.7, GY - 4 - u * h * 0.8, 2, 3, u < 0.5 ? '#ffd060' : '#ff5020', 1 - u); }
     } else if (b.id === 'zombieking') {
-      try { for (const ad of E.liveAdds(b)) { if (!ad.k72) continue; const ap = E.foePos(ad); for (let k = 0; k < 5; k++) { const u = (tt * 0.9 + k / 5) % 1; P(g, lerp(ap.x, pos.x, u), lerp(ap.y, pos.y, u) - Math.sin(u * PI) * 12, 2, 2, '#9ae890', 0.8 * (1 - u * 0.5)); } } } catch (err) { }
+      try { for (const ad of E.liveAdds(b)) { if (!ad.k72) continue; const ap = E.foePos(ad); for (let k = 0; k < 5; k++) { const u = (tt * 0.9 + k / 5) % 1; P(g, lerp(ap.x, pos.x, u), lerp(ap.y, pos.y, u) - Math.sin(u * PI) * 12, 2, 2, '#9ae890', 0.8 * (1 - u * 0.5)); } } } catch (err) { Dbg.err(err); }
     } else if (b.id === 'blackfox' && c.ill > 0) {
       drawIllusions(g, b, c.ill, tt);
     } else if (b.id === 'colossus') {
@@ -7486,11 +7484,11 @@ const KI74 = {
         g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]);
       });
       g.globalAlpha = 1;
-    } catch (err) { }
+    } catch (err) { Dbg.err(err); }
   };
   const df0 = Layers.below('Explore.drawFx', 'v74fx', E);
   Layers.add('Explore.drawFx', 'v74fx', function (g) {
-    try { aura(g); } catch (err) { }
+    try { aura(g); } catch (err) { Dbg.err(err); }
     return df0.apply(this, arguments);
   }, E);
 
@@ -7569,7 +7567,7 @@ const KI74 = {
       const rl0 = t.release; t._v74 = true;
       t.release = function (b, r, c) {
         let tg = null;
-        try { const m = (c && c.mark && c.mark[0]) || null; if (m) tg = E.memPos(m); } catch (err) { }
+        try { const m = (c && c.mark && c.mark[0]) || null; if (m) tg = E.memPos(m); } catch (err) { Dbg.err(err); }
         push('kill74', b, { aoe: !!t.aoe || id === 'zombieking' || id === 'colossus', tg });
         return rl0.apply(this, arguments);
       };
@@ -7617,7 +7615,7 @@ const Fin79 = {
     return !!(r && b && (b.boss || r.arena) && !Explore.headless && !r.fast && typeof document !== 'undefined' && document.body);
   },
   spd() { return typeof G !== 'undefined' && G && G.exSpeed === 2 ? 0.7 : 1; },
-  snd(name, delay) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(name, delay); } catch (e) { } },
+  snd(name, delay) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(name, delay); } catch (e) { Dbg.err(e); } },
   clamp(v, a, b) { return Math.max(a, Math.min(b, v)); },
   ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); },
   out(x) { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) * (1 - x) * (1 - x); },
@@ -7663,10 +7661,10 @@ const Fin79 = {
     try {
       Explore.burst(F.fx, F.fy, 36, ['#ffffff', '#fff0b0', '#ffd060', '#ff9a40'], 130, 0.85);
       Explore.burst(F.fx, F.fy, 14, ['#ffffff', '#e8f4ff'], 200, 0.4);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     Fin79.snd('x_goldboom');
     Fin79.snd('x_slash');
-    try { const ua = navigator.userActivation; if (navigator.vibrate && !(ua && !ua.hasBeenActive)) navigator.vibrate([70, 40, 150]); } catch (e) { }   // 手機震一下（還沒點過畫面時瀏覽器不准震）
+    try { const ua = navigator.userActivation; if (navigator.vibrate && !(ua && !ua.hasBeenActive)) navigator.vibrate([70, 40, 150]); } catch (e) { Dbg.err(e); }   // 手機震一下（還沒點過畫面時瀏覽器不准震）
     const sw = document.getElementById('stage-wrap');
     if (sw) { sw.classList.remove('shk79'); void sw.offsetWidth; sw.classList.add('shk79'); setTimeout(() => sw.classList.remove('shk79'), 650); }
     F.timers.push(setTimeout(() => Fin79.text(F), Fin79.TEXT_AT * 1000));
@@ -7969,9 +7967,9 @@ const Fin79 = {
     Layers.add('Explore.draw', 'v79finish', function (g) {
       const out = d0.apply(this, arguments);
       const F = Fin79.vis;
-      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Fin79.vis = null; try { g.restore(); } catch (x) { } } }
+      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Fin79.vis = null; try { g.restore(); } catch (x) { Dbg.err(x); } } }
       const C = Fin79.cur;   // v82：晚到的台詞也搬上來（主迴圈畫完戰鬥畫面才跑 UI.syncSpeech）
-      if (C && C.struck) { try { Fin79.grab(C); } catch (e) { } }
+      if (C && C.struck) { try { Fin79.grab(C); } catch (e) { Dbg.err(e); } }
       return out;
     }, E);
     Object.keys(d0).forEach((k) => { if (!(k in E.draw)) E.draw[k] = d0[k]; });
@@ -8007,4 +8005,4 @@ const Fin79 = {
 };
 
 // Win55 在 load＋120ms 才包 Explore.win，這裡排在它後面（包在它外面）；v66 重播在 load＋400ms 才包，會在這一層外面
-if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => Fin79.install(), 250));
+if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => Fin79.install(), 250));

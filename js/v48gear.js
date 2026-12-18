@@ -33,9 +33,9 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
   HP48.body = function (id) { return Math.max(1, Math.round(State.maxSta(id) * HP48.k(id))); };
   HP48.gear = function (id) {
     let n = 0;
-    try { const w = typeof Martial !== 'undefined' && Martial.gearOf ? Martial.gearOf(id) : null; if (w && w.hp) n += w.hp; } catch (e) { }
-    try { const a = typeof Armor !== 'undefined' ? Armor.of(id) : null; if (a && a.hp) n += a.hp; } catch (e) { }
-    try { const t = typeof Martial !== 'undefined' && Martial.accOf ? Martial.accOf(id) : null; if (t && t.hp) n += t.hp; } catch (e) { }
+    try { const w = typeof Martial !== 'undefined' && Martial.gearOf ? Martial.gearOf(id) : null; if (w && w.hp) n += w.hp; } catch (e) { Dbg.err(e); }
+    try { const a = typeof Armor !== 'undefined' ? Armor.of(id) : null; if (a && a.hp) n += a.hp; } catch (e) { Dbg.err(e); }
+    try { const t = typeof Martial !== 'undefined' && Martial.accOf ? Martial.accOf(id) : null; if (t && t.hp) n += t.hp; } catch (e) { Dbg.err(e); }
     return n;
   };
   HP48.pill = function (id) { const c = G.companions[id]; return c ? Math.max(0, Math.min(HP_PILL48_MAX, c.hpUp || 0)) : 0; };
@@ -114,7 +114,7 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
     }, Armory);
   }
 
-  if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (typeof UI === 'undefined' || !UI.act) return;
     UI.onAct(['pill48', 'pill48use'], function (a, ds, el, next) {
       if (a === 'pill48') { Pill48.modal(ds.id); return; }
@@ -182,7 +182,7 @@ const STA_POTS48 = ['xingjun', 'jianbu', 'shenxing'];
     if (!r || Bag39.why({ k: 'p:' + k, pk: k })) return false;
     G.potions[k]--;
     const n = HP48.rest(r, p.sta, true), lead = r.party[0];
-    try { Explore.emit('potion', { id: lead, potion: k }); Explore.float(lead, '+' + n, '#b8e060'); } catch (e) { }
+    try { Explore.emit('potion', { id: lead, potion: k }); Explore.float(lead, '+' + n, '#b8e060'); } catch (e) { Dbg.err(e); }
     Explore.log(`大家服下「${p.name}」，全隊體力 +${n}。（剩 ${G.potions[k]} 個）`, 'good');
     if (!Explore.headless) Explore.render();
     return true;

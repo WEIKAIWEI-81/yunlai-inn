@@ -253,7 +253,7 @@ const V52Ev = {
   },
   // 彈窗（樣子跟原本營業事件一樣）；沒有畫面（無頭測試）時用 V52Ev.auto 或第一個能選的
   show(ev, done, btn) {
-    const jr = (c, r) => { try { if (typeof Journal !== 'undefined') Journal.add(ev.icon || '⚡', `${ev.title}「${Journal.short(ev.text, 14)}」→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 36)}`); } catch (e) { } };
+    const jr = (c, r) => { try { if (typeof Journal !== 'undefined') Journal.add(ev.icon || '⚡', `${ev.title}「${Journal.short(ev.text, 14)}」→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 36)}`); } catch (e) { Dbg.err(e); } };
     if (V52Ev.auto || typeof document === 'undefined' || typeof UI === 'undefined' || !UI.modal) {
       const i = V52Ev.auto ? V52Ev.auto(ev) : ev.choices.findIndex((c) => !c.req || c.req());
       const c = ev.choices[i];
@@ -374,7 +374,7 @@ const V52Ev = {
     Layers.add('Sim.step', 'v52events', function () { const out = st0.apply(this, arguments); try { V52Ev.simStep(this); } catch (e) { if (typeof console !== 'undefined') console.error(e); } return out; }, Sim);
   }
   // Game 的掛鉤：等 v43ui（load 後 30ms）掛完再掛，這樣住客事件會先跳出來，原本開門前的提醒、晚上存檔都照舊
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => V52Ev.installGame(), 60));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => V52Ev.installGame(), 60));
 })();
 
 ;
@@ -802,7 +802,7 @@ const Room64 = {
     if (head !== Room64._h) { Room64.el.querySelector('.r64-h').textContent = head; Room64._h = head; }
     if (PL.cap !== Room64._c) { Room64.el.querySelector('.r64-c').textContent = PL.cap; Room64._c = PL.cap; }
     g.clearRect(0, 0, Room64.W, Room64.H);
-    try { Room64.paint(g, T, E, PL, t, Room64.hash(ri * 977 + 13)); } catch (e) { }
+    try { Room64.paint(g, T, E, PL, t, Room64.hash(ri * 977 + 13)); } catch (e) { Dbg.err(e); }
   },
   paint(g, T, E, PL, t, seed) {
     const D = Draw64, W = Room64.W, H = Room64.H;
@@ -1866,7 +1866,7 @@ const Barter65 = {
     S.ref = S.day; S.rn = { day: S.day, n };
     if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⇄', `花 ${cost.toLocaleString()} 文雇腳夫，把夜行貨郎的另一擔貨挑上來`);
     try { State.saveNow(); } catch (e) { console.error(e); }
-    try { if (UI.renderTop) UI.renderTop(); } catch (e) { }
+    try { if (UI.renderTop) UI.renderTop(); } catch (e) { Dbg.err(e); }
     try { UI.renderNight(); } catch (e) { console.error(e); }
     Barter65.open('「新的一擔到了，看看吧。」');
   },
@@ -1896,7 +1896,7 @@ const Barter65 = {
     if (k === 'p') return UI.potionIcon(id);
     try {
       if (typeof ItemIcon !== 'undefined' && ItemIcon.img) { const h = ItemIcon.img(k + ':' + id, 28, 'wt' + (d.tier || 1)); if (h) return h; }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return k === 'w' ? Armory.icon(d) : k === 't' ? Gear.icon(d) : Armor.icon(d);
   },
   kindName(k) { return { p: '藥', w: '兵器', t: '飾品', a: '防具' }[k]; },
@@ -2097,5 +2097,5 @@ if (typeof window !== 'undefined') window.Barter65 = Barter65;
     }, 'v65barter.js');
   };
   // 夜晚畫面有些檔案等到 load 才包，這裡排在它們後面
-  window.addEventListener('load', () => setTimeout(install, 5));
+  Boot.onLoad(() => setTimeout(install, 5));
 })();

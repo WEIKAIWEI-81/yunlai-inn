@@ -365,10 +365,10 @@ const Rival29 = {
 })();
 
 // 每天早上也看一次（不必等到打開夜晚畫面）
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof State === 'undefined' || !State.advanceDay) return;
   const a0 = Layers.below('State.advanceDay', 'v29rivals', State);
-  Layers.add('State.advanceDay', 'v29rivals', function () { const out = a0.apply(this, arguments); try { if (G) Rivals.note(Rivals.check()); } catch (e) { } return out; }, State);
+  Layers.add('State.advanceDay', 'v29rivals', function () { const out = a0.apply(this, arguments); try { if (G) Rivals.note(Rivals.check()); } catch (e) { Dbg.err(e); } return out; }, State);
 });
 
 ;
@@ -425,11 +425,11 @@ const SOLO_STORY = {};     // id → { title, backstory, n }（拿掉的專屬�
 
   if (typeof State !== 'undefined' && State.advanceDay) {
     const a0 = Layers.below('State.advanceDay', 'v30bonds', State);
-    Layers.add('State.advanceDay', 'v30bonds', function () { const out = a0.apply(this, arguments); try { Bonds30.sync(); } catch (e) { } return out; }, State);
+    Layers.add('State.advanceDay', 'v30bonds', function () { const out = a0.apply(this, arguments); try { Bonds30.sync(); } catch (e) { Dbg.err(e); } return out; }, State);
   }
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => {
-    try { Bonds30.sync(true); } catch (e) { }
-    if (typeof UI !== 'undefined' && UI.render) { const r0 = UI.render; UI.render = function () { try { Bonds30.sync(); } catch (e) { } return r0.apply(this, arguments); }; }
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => {
+    try { Bonds30.sync(true); } catch (e) { Dbg.err(e); }
+    if (typeof UI !== 'undefined' && UI.render) { const r0 = UI.render; UI.render = function () { try { Bonds30.sync(); } catch (e) { Dbg.err(e); } return r0.apply(this, arguments); }; }
   });
 })();
 
@@ -683,7 +683,7 @@ const LOVE_PLACE = {
         const s = getCharSprite(look).idle, w = s.width, h = s.height, y = 150 - h;
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(x + w / 2, 150, w * 0.42, 2.5, 0, 0, Math.PI * 2); g.fill();
         if (flip) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(s, 0, 0); g.restore(); } else g.drawImage(s, x, y);
-      } catch (e) { } };
+      } catch (e) { Dbg.err(e); } };
       put(LOOKS.player, 138, false);
       if (LOOKS[cid]) put(LOOKS[cid], 164, true);
       el.appendChild(c);
@@ -692,8 +692,8 @@ const LOVE_PLACE = {
     hide() { if (Scene30.el) Scene30.el.classList.remove('show'); },
   };
 
-  window.addEventListener('load', () => {
-    try { Lovers30.fix(); } catch (e) { }
+  Boot.onLoad(() => {
+    try { Lovers30.fix(); } catch (e) { Dbg.err(e); }
     if (typeof UI === 'undefined' || !UI.renderDialog) return;
     const rd0 = Layers.below('UI.renderDialog', 'v30lovers', UI), dn0 = Layers.below('UI.dialogNext', 'v30lovers', UI);
     Layers.add('UI.renderDialog', 'v30lovers', function () {
@@ -705,6 +705,6 @@ const LOVE_PLACE = {
       }
       return rd0.apply(this, arguments);
     }, UI);
-    Layers.add('UI.dialogNext', 'v30lovers', function () { const out = dn0.apply(this, arguments); if (!UI.dlg) Scene30.hide(); try { Lovers30.fix(); } catch (e) { } return out; }, UI);
+    Layers.add('UI.dialogNext', 'v30lovers', function () { const out = dn0.apply(this, arguments); if (!UI.dlg) Scene30.hide(); try { Lovers30.fix(); } catch (e) { Dbg.err(e); } return out; }, UI);
   });
 })();

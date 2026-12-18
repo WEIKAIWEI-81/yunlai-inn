@@ -163,7 +163,7 @@ const VAR97 = {
   Layers.add('Explore.passiveAuras', 'v97var', function (b) {
     try {
       if (b && V.on(b) && !b.v97) V.mark(b);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return pa0.apply(this, arguments);
   }, E);
 
@@ -274,7 +274,7 @@ const VAR97 = {
     }, Bestiary);
     Bestiary.detail._v99 = true;
   };
-  window.addEventListener('load', () => setTimeout(install, 650));
+  Boot.onLoad(() => setTimeout(install, 650));
 })();
 
 ;
@@ -383,7 +383,7 @@ const SK97 = {
 };
 SK97.apply();
 // 有些技能等到 load 才補上，這裡再套一次（已經改過的會跳過），排在 v75desc 的 load 之前
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => { try { SK97.apply(); } catch (e) { console.error(e); } }, 10));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => { try { SK97.apply(); } catch (e) { console.error(e); } }, 10));
 
 ;
 // ===== [v99quarry.js] 後山礦坑一周目的建議等級改成 1～40（五層 1、8、19、30、40，`QUARRY99.FLOOR`），妖物跟著… =====
@@ -616,7 +616,7 @@ const HP99 = {
     }, Explore);
   };
   // 其他檔案有的在 load 之後才包 passiveAuras：等它們都包完再包，才會排在最外面
-  window.addEventListener('load', () => setTimeout(hook, 700));
+  Boot.onLoad(() => setTimeout(hook, 700));
 })();
 
 ;
@@ -687,7 +687,7 @@ if (typeof BREWS !== 'undefined') for (const b of BREWS) if (POT100.sta[b.id]) b
     let d = 0; for (const k in r.ing) if (old[k] != null) d += (POT100.herb[k] - old[k]) * r.ing[k];
     if (d > 0) r.price = Math.round(r.price + d * POT100.dishAdd);
   }
-  if (typeof Cookbook !== 'undefined' && Cookbook.build) try { Cookbook.build(); } catch (e) { }
+  if (typeof Cookbook !== 'undefined' && Cookbook.build) try { Cookbook.build(); } catch (e) { Dbg.err(e); }
 })();
 
 const Pot100 = {
@@ -966,7 +966,7 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
         out = out.replace(`${POTIONS[k].desc}・持有`, `${POTIONS[k].desc}・今天剩 ${n} 份・持有`);
         if (n < 3) out = out.replace(`data-act="buyPotion" data-id="${k}" data-n="3"`, `data-act="buyPotion" data-id="${k}" data-n="3" disabled`);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Ops);
 })();
@@ -1006,13 +1006,13 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
   // 睡覺到隔天：如果還有收著的藥（中途關掉遊戲之類），一定放回去
   if (typeof State !== 'undefined' && State.advanceDay) {
     const a0 = Layers.below('State.advanceDay', 'v100pot', State);
-    Layers.add('State.advanceDay', 'v100pot', function () { try { if (G && G.potStash100 && !(E.run && !E.run.over)) Pot100.unstash(); } catch (e) { } return a0.apply(this, arguments); }, State);
+    Layers.add('State.advanceDay', 'v100pot', function () { try { if (G && G.potStash100 && !(E.run && !E.run.over)) Pot100.unstash(); } catch (e) { Dbg.err(e); } return a0.apply(this, arguments); }, State);
   }
   if (typeof State !== 'undefined' && State.load) {
     const l0 = Layers.below('State.load', 'v100pot', State);
     Layers.add('State.load', 'v100pot', function () {
       const out = l0.apply(this, arguments);
-      try { if (out && out.potStash100) Pot100.unstash(out); } catch (e) { }   // 外出途中不會存檔：讀到收著的藥就是沒放回去的
+      try { if (out && out.potStash100) Pot100.unstash(out); } catch (e) { Dbg.err(e); }   // 外出途中不會存檔：讀到收著的藥就是沒放回去的
       return out;
     }, State);
   }
@@ -1032,7 +1032,7 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
 // —— 視窗、按鈕（等別的檔案都包好） ——
 (function () {
   if (typeof window === 'undefined') return;
-  window.addEventListener('load', () => {
+  Boot.onLoad(() => {
     if (typeof UI === 'undefined') return;
     if (typeof Pill48 !== 'undefined') {
       const any0 = Layers.below('Pill48.any', 'v100pot', Pill48);
@@ -1081,7 +1081,7 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
         const out = next();
         const got = Pot100.have(ds.id) - before;
         if (got > 0) st[ds.id] = Math.max(0, (st[ds.id] || 0) - got);
-        try { if (Game.phase === 'night') UI.renderNight(); else UI.renderTabBody(); } catch (e) { }
+        try { if (Game.phase === 'night') UI.renderNight(); else UI.renderTabBody(); } catch (e) { Dbg.err(e); }
         return out;
       }
       return next();
@@ -1183,7 +1183,7 @@ const Elite100 = {
         const id = Array.isArray(e) ? e[0] : e, d = ENEMIES[id];
         if (!d || d.boss || d.arena) continue;
         let m = Array.isArray(e) ? { id, L: e[1] } : { id };
-        try { m = Explore.lvSpec(m) || m; } catch (er) { }
+        try { m = Explore.lvSpec(m) || m; } catch (er) { Dbg.err(er); }
         const v = Number(m.L) || d.L || 0;
         if (v > mx) mx = v;
       }
@@ -1286,7 +1286,7 @@ const Elite100 = {
       if (typeof Bestiary !== 'undefined' && Bestiary.seen) Bestiary.seen(a.id);
     }
   },
-  float(t) { try { if (Explore.floatEnemy) Explore.floatEnemy(t, '#7ce070'); } catch (e) { } },
+  float(t) { try { if (Explore.floatEnemy) Explore.floatEnemy(t, '#7ce070'); } catch (e) { Dbg.err(e); } },
   // 圖鑑的「招式」一行
   row(id) {
     const s = Elite100.sk(id); if (!s) return '';
@@ -1375,7 +1375,7 @@ if (typeof window !== 'undefined') window.Elite100 = Elite100;
       return L ? Object.assign({}, m, { L }) : m;
     }, E);
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(hookLv, 800));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(hookLv, 800));
   else hookLv();
 })();
 

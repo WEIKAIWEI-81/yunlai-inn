@@ -113,7 +113,7 @@ for (const id in STAT_RAW) Caps.table(id);
 
 // ---------- 成長都不超過個人上限（各處的 Math.min(100, …) 事後再夾一次） ----------
 (function () {
-  const wrapAfter = (obj, name, fn) => { Layers.wrapAny(obj, name, 'v25stats/after', (f0) => function () { const out = f0.apply(this, arguments); try { fn.apply(this, arguments); } catch (e) { } return out; }); };
+  const wrapAfter = (obj, name, fn) => { Layers.wrapAny(obj, name, 'v25stats/after', (f0) => function () { const out = f0.apply(this, arguments); try { fn.apply(this, arguments); } catch (e) { Dbg.err(e); } return out; }); };
   wrapAfter(State, 'addCompanion', (g, id) => Caps.clamp(id, g));
   wrapAfter(State, 'applyWork', () => Caps.clampAll());
   wrapAfter(State, 'gainExp', (id) => Caps.clamp(id));
@@ -412,7 +412,7 @@ if (typeof Roster !== 'undefined') {
     return [w, ...extra].filter(Boolean).join('、') || null;
   }, Armory);
   const ds0 = Layers.below('State.dayStart', 'v25stats', State);
-  Layers.add('State.dayStart', 'v25stats', function () { const out = ds0.apply(this, arguments); try { Gear.affCheck(); } catch (e) { } return out; }, State);
+  Layers.add('State.dayStart', 'v25stats', function () { const out = ds0.apply(this, arguments); try { Gear.affCheck(); } catch (e) { Dbg.err(e); } return out; }, State);
   // 離開的人把裝備留下
   if (typeof Cycle !== 'undefined') {
     Cycle.onRecord(function (r) {
@@ -436,7 +436,7 @@ if (typeof Roster !== 'undefined') {
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(['gearTab', 'gearTake', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
     if (a === 'gearTab') { Gear.modal(ds.id, ds.tab); return; }

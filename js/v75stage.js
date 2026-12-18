@@ -77,7 +77,7 @@ if (typeof window !== 'undefined') { window.STAGE75 = STAGE75; window.Stage75 = 
     const ea0 = Layers.below('State.effAttr', 'v75stage', State);
     Layers.add('State.effAttr', 'v75stage', function (id, job) {
       const a = ea0.apply(this, arguments);
-      try { const b = Stage75.bonus(job); for (const k in b) if (a[k] != null) a[k] += b[k]; } catch (e) { }
+      try { const b = Stage75.bonus(job); for (const k in b) if (a[k] != null) a[k] += b[k]; } catch (e) { Dbg.err(e); }
       return a;
     }, State);
   }
@@ -107,7 +107,7 @@ if (typeof window !== 'undefined') { window.STAGE75 = STAGE75; window.Stage75 = 
     const h0 = Layers.below('Stage.hint', 'v75stage', Stage);
     Layers.add('Stage.hint', 'v75stage', function () {
       const h = h0.apply(this, arguments);
-      let n = ''; try { n = Stage75.note(); } catch (e) { }
+      let n = ''; try { n = Stage75.note(); } catch (e) { Dbg.err(e); }
       return h && n ? h.replace('。</p>', `；${n}。</p>`) : h;
     }, Stage);
   }

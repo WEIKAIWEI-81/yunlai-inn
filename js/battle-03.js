@@ -279,7 +279,7 @@ const Armor = {
     Layers.add('Armory.drop', 'v31armor', function (b) { const a = Armor.drop(b); const w = d0.apply(this, arguments); return [w, a].filter(Boolean).join('、') || null; }, Armory);
   }
   const mg0 = Layers.below('State.migrate', 'v31armor', State);
-  Layers.add('State.migrate', 'v31armor', function (g) { const out = mg0.apply(this, arguments); try { Armor.fix(out || g); } catch (e) { } return out; }, State);
+  Layers.add('State.migrate', 'v31armor', function (g) { const out = mg0.apply(this, arguments); try { Armor.fix(out || g); } catch (e) { Dbg.err(e); } return out; }, State);
   const ng0 = Layers.below('State.newGame', 'v31armor', State);
   Layers.add('State.newGame', 'v31armor', function () { const g = ng0.apply(this, arguments); if (g) { g.armors = g.armors || []; g._arm31 = true; } return g; }, State);
   // 繼承：珍品以上
@@ -303,7 +303,7 @@ const Armor = {
 
 // 裝備視窗的「防具」分頁：v136 起直接寫在 Gear.modal（battle-01.js）裡
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(['armSet', 'armOff', 'buyArmor'], function (a, ds, _el, next) {
     if (a === 'armSet' || a === 'armOff') {
@@ -334,7 +334,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 });
 
 // ---------- 圖示（v26 的道具圖示；v26art 比這裡晚載入，等頁面載完再接） ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof ItemIcon === 'undefined') return;
   const sp0 = Layers.below('ItemIcon.spec', 'v31armor', ItemIcon);
   Layers.add('ItemIcon.spec', 'v31armor', function (key) {
@@ -342,7 +342,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (k === 'a' && ARMORS[id]) { const n = ARMORS[id].name; return { form: /鏡/.test(n) ? 'mirror' : /袍|衣/.test(n) ? 'cloth' : /護腕/.test(n) ? 'fist' : 'plate', tier: ARMORS[id].tier || 1, seed: id }; }
     return sp0.apply(this, arguments);
   }, ItemIcon);
-  Armor.icon = function (t) { return ItemIcon.img('a:' + t.id, 28, `wt${t.tier}`); };
+  Layers.add('Armor.icon', 'v31armor', function (t) { return ItemIcon.img('a:' + t.id, 28, `wt${t.tier}`); }, Armor);
 });
 
 ;

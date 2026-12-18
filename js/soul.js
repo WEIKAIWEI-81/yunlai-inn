@@ -165,7 +165,7 @@ const Soul = {
 })();
 
 // ---------- 介面掛鉤 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct('skUp', function (a, ds, el, next) {
     if (a !== 'skUp') return next();

@@ -84,7 +84,7 @@ const V49 = {
           + (sp ? `<span class="x49-sp" title="這一層還有特別的地點">${V49.pix('flag49', ['#ffe070', '#fff4d0', '#ffffff'], 16)}有玄機</span>` : '')
           + `<span class="x49-y y${lv}" title="此地資源：${Explore.yieldText(y)}">${ore}<span class="x49-pips">${Array.from({ length: 5 }, (_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><b>${Explore.yieldText(y)}</b></span>`;
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   };
   const rd0 = Layers.below('Explore.render', 'v49ui', Explore);
   Layers.add('Explore.render', 'v49ui', function () {
@@ -443,7 +443,7 @@ const EL56UI = {
   const rn0 = Layers.below('Explore.render', 'v56ui', Explore);
   Layers.add('Explore.render', 'v56ui', function () {
     const out = rn0.apply(this, arguments);
-    try { EL56UI.decorate(); } catch (e) { }
+    try { EL56UI.decorate(); } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
   // —— 妖物圖鑑 ——

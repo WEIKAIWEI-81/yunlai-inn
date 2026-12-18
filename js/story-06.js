@@ -61,7 +61,7 @@ const Talk42 = {
         const l = lines.filter(x => Array.isArray(x) && typeof x[1] === 'string' && !(x[0] === 'narr' && /^【(主線|支線)・/.test(x[1]))).map(x => [Talk42.who(x[0]), x[1]]);
         Talk42.push({ d: G.day, l }, [].concat(keys).filter(Boolean));
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return lines;
   },
   // 用 note 記過的台詞：播的時候對話框那一層不要再記一次
@@ -186,13 +186,13 @@ const Talk42 = {
             const texts = L.slice(0, 6).map(l => Array.isArray(l) ? l[1] : null).filter(Boolean);
             if (keys.length && texts.length) Talk42.tags.push({ texts, keys });
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return out;
       };
     }
     if (typeof Story !== 'undefined' && Story.today) {
       const td0 = Layers.below('Story.today', 'v42talk', Story);
-      Layers.add('Story.today', 'v42talk', function () { Talk42.tags = []; const out = td0.apply(this, arguments); try { Talk42.check(); } catch (e) { } return out; }, Story);
+      Layers.add('Story.today', 'v42talk', function () { Talk42.tags = []; const out = td0.apply(this, arguments); try { Talk42.check(); } catch (e) { Dbg.err(e); } return out; }, Story);
     }
 
     // —— 對話 ——
@@ -212,9 +212,9 @@ const Talk42 = {
         }
       } catch (e) { ent = null; }
       const done = function () {
-        if (ent) { try { ent.closed = Talk42.sigAll(); } catch (e) { } }
+        if (ent) { try { ent.closed = Talk42.sigAll(); } catch (e) { Dbg.err(e); } }
         try { return onDone && onDone.apply(this, arguments); }
-        finally { if (ent && !ent.done) { try { Talk42.finish(ent); } catch (e) { } } }
+        finally { if (ent && !ent.done) { try { Talk42.finish(ent); } catch (e) { Dbg.err(e); } } }
       };
       const out = d0.call(this, lines, done);
       if (ent) { Talk42.cur = ent; if (UI.dlg) UI.dlg._t42 = ent; }
@@ -226,11 +226,11 @@ const Talk42 = {
       try {
         const d = UI.dlg, ent = d && d._t42, l = d && d.lines && d.lines[d.i];
         if (ent && Array.isArray(l) && typeof l[1] === 'string' && ent.at !== d.i) { ent.at = d.i; ent.l.push([Talk42.who(l[0]), l[1]]); }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return rd0.apply(this, arguments);
     }, UI);
     UI.onAct('dlgChoice', function (a, ds, _el, next) {
-      if (a === 'dlgChoice') { try { const d = UI.dlg, c = d && d.choices && d.choices[+ds.i]; if (d && d._t42 && c) d._t42.l.push(['>', String(c.text).replace(/<[^>]+>/g, '')]); } catch (e) { } }
+      if (a === 'dlgChoice') { try { const d = UI.dlg, c = d && d.choices && d.choices[+ds.i]; if (d && d._t42 && c) d._t42.l.push(['>', String(c.text).replace(/<[^>]+>/g, '')]); } catch (e) { Dbg.err(e); } }
       return next();
     }, 'v42talk.js');
 
@@ -247,11 +247,11 @@ const Talk42 = {
           return r;
         };
       });
-      return function () { try { Talk42.finish(ent); } catch (e) { } return done && done.apply(this, arguments); };
+      return function () { try { Talk42.finish(ent); } catch (e) { Dbg.err(e); } return done && done.apply(this, arguments); };
     };
     if (typeof Explore !== 'undefined' && Explore.event && Explore.showEvent) {
       const ee0 = Layers.below('Explore.event', 'v42talk', Explore);
-      Layers.add('Explore.event', 'v42talk', function () { try { if (Talk42.ok()) Talk42.evPre = Talk42.sigAll(); } catch (e) { } return ee0.apply(this, arguments); }, Explore);
+      Layers.add('Explore.event', 'v42talk', function () { try { if (Talk42.ok()) Talk42.evPre = Talk42.sigAll(); } catch (e) { Dbg.err(e); } return ee0.apply(this, arguments); }, Explore);
       const se0 = Layers.below('Explore.showEvent', 'v42talk', Explore);
       Layers.add('Explore.showEvent', 'v42talk', function (ev, done) { const pre = Talk42.evPre; Talk42.evPre = null; return se0.call(this, ev, evWrap(ev, pre, done)); }, Explore);
     }
@@ -264,16 +264,16 @@ const Talk42 = {
     const calm = () => !Talk42.cur && !document.querySelector('#dialog.show') && !document.querySelector('#modal.show');
     for (const k of ['renderNight', 'renderPrep']) {
       if (!UI[k]) continue;
-      Layers.wrap(UI, 'UI', k, 'v42talk/check', (f0) => function () { const out = f0.apply(this, arguments); try { if (calm()) Talk42.check(); } catch (e) { } return out; });
+      Layers.wrap(UI, 'UI', k, 'v42talk/check', (f0) => function () { const out = f0.apply(this, arguments); try { if (calm()) Talk42.check(); } catch (e) { Dbg.err(e); } return out; });
     }
 
     // —— 劇情頁的卡片 ——
     const tb0 = Layers.below('UI.renderTabBody', 'v42talk', UI);
-    Layers.add('UI.renderTabBody', 'v42talk', function () { const out = tb0.apply(this, arguments); try { if (UI.tab === 'story') Talk42.decorate(document.getElementById('tab-body')); } catch (e) { } return out; }, UI);
+    Layers.add('UI.renderTabBody', 'v42talk', function () { const out = tb0.apply(this, arguments); try { if (UI.tab === 'story') Talk42.decorate(document.getElementById('tab-body')); } catch (e) { Dbg.err(e); } return out; }, UI);
     if (typeof Night42 !== 'undefined') {
       const nd0 = Layers.below('Night42.decorate', 'v42talk', Night42), nr0 = Layers.below('Night42.refresh', 'v42talk', Night42);
-      Layers.add('Night42.decorate', 'v42talk', function () { const out = nd0.apply(this, arguments); try { Talk42.decorate(document.querySelector('#panel .night-panel > .ns42')); } catch (e) { } return out; }, Night42);
-      Layers.add('Night42.refresh', 'v42talk', function () { const out = nr0.apply(this, arguments); try { Talk42.decorate(document.querySelector('#panel .night-panel > .ns42')); } catch (e) { } return out; }, Night42);
+      Layers.add('Night42.decorate', 'v42talk', function () { const out = nd0.apply(this, arguments); try { Talk42.decorate(document.querySelector('#panel .night-panel > .ns42')); } catch (e) { Dbg.err(e); } return out; }, Night42);
+      Layers.add('Night42.refresh', 'v42talk', function () { const out = nr0.apply(this, arguments); try { Talk42.decorate(document.querySelector('#panel .night-panel > .ns42')); } catch (e) { Dbg.err(e); } return out; }, Night42);
     }
     document.addEventListener('click', (e) => {
       const card = e.target.closest && e.target.closest('.quest[data-q42]');
@@ -281,7 +281,7 @@ const Talk42 = {
       Talk42.show(card.dataset.q42);
     });
   };
-  window.addEventListener('load', () => setTimeout(install, 0));
+  Boot.onLoad(() => setTimeout(install, 0));
 })();
 
 ;
@@ -666,7 +666,7 @@ const Love45 = {
     lines.push(['narr', e.b(n, r)]);
     const got = [];
     if (e.heal) { const v = Explore.heal(Math.round(r.pool0 * e.heal)); if (v > 0) got.push(`生命回復 ${v}`); }
-    if (e.loot) { try { Explore.scavenge(Explore.floorDef(), e.loot); } catch (err) { } }
+    if (e.loot) { try { Explore.scavenge(Explore.floorDef(), e.loot); } catch (err) { Dbg.err(err); } }
     Aff.add(c, e.aff);
     got.push(`${n}的好感 +${e.aff}`);
     Explore.log(`【同行・${e.title}】${lines[0][1]}（${got.join('，')}）`, 'talk');
@@ -742,7 +742,7 @@ const Love45 = {
           UI.toast(t);
           if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✨', t);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
     }, 2000);
   }
 })();
@@ -938,7 +938,7 @@ const Teach45 = {
     if (typeof G === 'undefined' || !G || !G.companions || !G.companions.player) return false;
     if (!G.v45t) {
       const add = [];
-      for (const o in Teach45.old) { try { if (Teach45.old[o]()) add.push(o); } catch (e) { } }
+      for (const o in Teach45.old) { try { if (Teach45.old[o]()) add.push(o); } catch (e) { Dbg.err(e); } }
       G.pskKeep = [...new Set([...(G.pskKeep || []), ...add])];
       G.v45t = 1;
     }
@@ -1011,13 +1011,13 @@ const Teach45 = {
           if (id === 'qing' && MateQuest.teachReady('qing') && MateQuest.teach) return MateQuest.teach(after);
           const fresh = ks.filter(k => !had.includes(k) && Skills.pCan(k));
           if (fresh.length) return Teach45.show(id, fresh, after);
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return after && after();
       });
     }, UI);
     UI.checkBond._t45 = true;
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(install, 70));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(install, 70));
   else install();
 })();
 
@@ -1271,7 +1271,7 @@ const Bond46 = {
     for (let i = from; i < 3 && i < be.length; i++) {
       const rw = be[i].reward || {};
       if (rw.spec) { c.specExtra = c.specExtra || []; if (!c.specExtra.includes(rw.spec)) c.specExtra.push(rw.spec); }
-      try { if (typeof G !== 'undefined' && g === G) { if (rw.recipe && RECIPE[rw.recipe]) State.learn(rw.recipe); if (rw.tool && TOOLS[rw.tool] && !(G.tools || []).includes(rw.tool)) State.gainTool(rw.tool); } } catch (e) { }
+      try { if (typeof G !== 'undefined' && g === G) { if (rw.recipe && RECIPE[rw.recipe]) State.learn(rw.recipe); if (rw.tool && TOOLS[rw.tool] && !(G.tools || []).includes(rw.tool)) State.gainTool(rw.tool); } } catch (e) { Dbg.err(e); }
     }
   },
   // 專屬支線：上一輪做完的直接算完成
@@ -1295,7 +1295,7 @@ const Bond46 = {
   Cycle.onRecord(function (r) {
     const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
     let h = [], q = [], hq = [];
-    try { h = uni(Object.keys(G.heart46 || {}), Bond46.nowHeart(G)); q = uni(Object.keys(G.mq46 || {}), Bond46.nowQuest()); hq = uni(Object.keys(G.hq46 || {}), Bond46.nowHeartQuest(G)); } catch (e) { }
+    try { h = uni(Object.keys(G.heart46 || {}), Bond46.nowHeart(G)); q = uni(Object.keys(G.mq46 || {}), Bond46.nowQuest()); hq = uni(Object.keys(G.hq46 || {}), Bond46.nowHeartQuest(G)); } catch (e) { Dbg.err(e); }
     r.carry.heart46 = h; r.carry.mq46 = q; r.carry.hq46 = hq;
   }, 'v46bond.js');
   // ---------- 新的一輪 ----------
@@ -1312,12 +1312,12 @@ const Bond46 = {
   const install = () => {
   if (typeof State === 'undefined') return;
   // ---------- 加入的時候 ----------
-  const tell = (ids) => { for (const id of ids) { const t = `${State.name(id)}第一眼看到你，就覺得很親近。（好感 ${BOND46_AFF}）`; try { if (typeof UI !== 'undefined' && UI.toast) UI.toast(t, 'good'); } catch (e) { } } };
+  const tell = (ids) => { for (const id of ids) { const t = `${State.name(id)}第一眼看到你，就覺得很親近。（好感 ${BOND46_AFF}）`; try { if (typeof UI !== 'undefined' && UI.toast) UI.toast(t, 'good'); } catch (e) { Dbg.err(e); } } };
   const add0 = Layers.below('State.addCompanion', 'v46bond', State);
-  Layers.add('State.addCompanion', 'v46bond', function (g, id) { const r = add0.apply(this, arguments); try { const n = Bond46.sync(g); if (g === G) tell(n); } catch (e) { } return r; }, State);
-  if (typeof Legends !== 'undefined' && Legends.talk) { const t0 = Layers.below('Legends.talk', 'v46bond', Legends); Layers.add('Legends.talk', 'v46bond', function (id) { const had = !!(G && G.companions[id]); const r = t0.apply(this, arguments); try { const n = Bond46.sync(G), c = G.companions[id]; if (!had && c && Bond46.had(id)) { if ((c.aff || 0) < BOND46_AFF) c.aff = BOND46_AFF; if (!n.includes(id)) n.push(id); } tell([...new Set(n)]); } catch (e) { } return r; }, Legends); }
-  if (typeof Game !== 'undefined' && Game.beginDay) { const b0 = Layers.below('Game.beginDay', 'v46bond', Game); Layers.add('Game.beginDay', 'v46bond', function () { try { Bond46.syncQuests(G); tell(Bond46.sync(G)); } catch (e) { } return b0.apply(this, arguments); }, Game); }
-  if (typeof UI !== 'undefined' && UI.renderNight) { const n0 = Layers.below('UI.renderNight', 'v46bond', UI); Layers.add('UI.renderNight', 'v46bond', function () { try { Bond46.sync(G); } catch (e) { } return n0.apply(this, arguments); }, UI); }
+  Layers.add('State.addCompanion', 'v46bond', function (g, id) { const r = add0.apply(this, arguments); try { const n = Bond46.sync(g); if (g === G) tell(n); } catch (e) { Dbg.err(e); } return r; }, State);
+  if (typeof Legends !== 'undefined' && Legends.talk) { const t0 = Layers.below('Legends.talk', 'v46bond', Legends); Layers.add('Legends.talk', 'v46bond', function (id) { const had = !!(G && G.companions[id]); const r = t0.apply(this, arguments); try { const n = Bond46.sync(G), c = G.companions[id]; if (!had && c && Bond46.had(id)) { if ((c.aff || 0) < BOND46_AFF) c.aff = BOND46_AFF; if (!n.includes(id)) n.push(id); } tell([...new Set(n)]); } catch (e) { Dbg.err(e); } return r; }, Legends); }
+  if (typeof Game !== 'undefined' && Game.beginDay) { const b0 = Layers.below('Game.beginDay', 'v46bond', Game); Layers.add('Game.beginDay', 'v46bond', function () { try { Bond46.syncQuests(G); tell(Bond46.sync(G)); } catch (e) { Dbg.err(e); } return b0.apply(this, arguments); }, Game); }
+  if (typeof UI !== 'undefined' && UI.renderNight) { const n0 = Layers.below('UI.renderNight', 'v46bond', UI); Layers.add('UI.renderNight', 'v46bond', function () { try { Bond46.sync(G); } catch (e) { Dbg.err(e); } return n0.apply(this, arguments); }, UI); }
 
   // ---------- 心意事件：開頭多兩句 ----------
   if (typeof Story !== 'undefined' && Story.heartEvent) {
@@ -1350,7 +1350,7 @@ const Bond46 = {
     }
   }
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(install, 90));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(install, 90));
   else install();
 })();
 

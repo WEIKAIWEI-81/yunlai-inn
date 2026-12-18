@@ -194,7 +194,7 @@ if (typeof window !== 'undefined') window.Bond76 = Bond76;
   if (typeof CHAR_SKILLS === 'undefined' || typeof SKQ === 'undefined') return;
   Bond76.apply();
   // 有些檔案在 load 時才補招式：load 後再套一次
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => Bond76.apply(), 30));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => Bond76.apply(), 30));
   // 事件結尾接上這次加的對話（替代版本的台詞也一樣接）
   if (typeof Order35 !== 'undefined') {
     const l0 = Layers.below('Order35.lines', 'v76bond', Order35);
@@ -208,7 +208,7 @@ if (typeof window !== 'undefined') window.Bond76 = Bond76;
     const cb0 = Layers.below('UI.checkBond', 'v76bond', UI);
     Layers.add('UI.checkBond', 'v76bond', function (id, after) {
       return cb0.call(this, id, function () {
-        try { if (typeof Skills !== 'undefined' && G && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { }
+        try { if (typeof Skills !== 'undefined' && G && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { Dbg.err(e); }
         return after && after.apply(this, arguments);
       });
     }, UI);
@@ -220,7 +220,7 @@ if (typeof window !== 'undefined') window.Bond76 = Bond76;
       try {
         if (s && id !== 'player' && Bond76.keep.has(id + '|' + s.name) && G && G.companions && G.companions[id]
           && G.skSeen && Array.isArray(G.skSeen[id]) && G.skSeen[id].includes(s.name)) return true;
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return ok0.apply(this, arguments);
     }, Skills);
   }
@@ -858,8 +858,8 @@ const Keep85 = {
         if (S.qOpen[q.id] == null) S.qOpen[q.id] = G.day;
         (q.steps || []).forEach((st, i) => { S.done[q.id + ':' + i] = true; });
       }
-    } catch (e) { }
-    for (const id in s.tools || {}) for (const t of s.tools[id]) { try { State.gainTool(t); } catch (e) { } }
+    } catch (e) { Dbg.err(e); }
+    for (const id in s.tools || {}) for (const t of s.tools[id]) { try { State.gainTool(t); } catch (e) { Dbg.err(e); } }
   },
   // ---------- 怪物圖鑑 ----------
   // 樓層裡會一直出現的妖物（夜探遇得到、打得到好幾次的）
@@ -927,7 +927,7 @@ const Keep85 = {
     let n = 0;
     const tick = () => {
       if (busy()) { if (++n < 1200) setTimeout(tick, 300); return; }
-      UI.dialog(lines, () => { try { UI.renderTop(); if (UI.renderPrep) UI.renderPrep(); } catch (e) { } });
+      UI.dialog(lines, () => { try { UI.renderTop(); if (UI.renderPrep) UI.renderPrep(); } catch (e) { Dbg.err(e); } });
     };
     setTimeout(tick, 300);
   },
@@ -952,9 +952,9 @@ const Keep85 = {
       for (const q of Keep85.sides()) {
         if (out.ids[q.id] != null) continue;
         let ok = false, res = null;
-        try { ok = sd0.call(Collect, q); } catch (e) { }
+        try { ok = sd0.call(Collect, q); } catch (e) { Dbg.err(e); }
         if (!ok) continue;
-        try { res = q.result(); } catch (e) { }
+        try { res = q.result(); } catch (e) { Dbg.err(e); }
         if (KEEP85_FAIL.includes(res)) continue;
         out.ids[q.id] = res == null || res === true ? '完成' : res;
         const K = KEEP85[q.id];
@@ -1063,6 +1063,6 @@ const Keep85 = {
     }, Game);
   };
   // 要包在 v30final、v52saga 的 beginDay 外面（它們在 load 時才包），所以也等 load
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', install);
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(install);
   else install();
 })();

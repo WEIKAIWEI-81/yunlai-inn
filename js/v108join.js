@@ -230,7 +230,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
       const S = Story.st(); S.done = S.done || {}; S.qOpen = S.qOpen || {};
       const q = QUESTS.find(x => x.id === 's8');
       if (q) { (q.steps || []).forEach((s, i) => { S.done['s8:' + i] = true; }); if (S.qOpen.s8 == null) S.qOpen.s8 = G.day; }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   };
 
   // ---------- 夜探事件 ----------
@@ -294,7 +294,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
     s8.started = function () { if (J108.f('j2Start') || J108.route('j2')) return !!(G && G.companions.aniu); return st0.apply(this, arguments); };
   }
   // 支線保留：新加的兩條也要包（v85keep 在載入時已經包過其他支線）
-  if (typeof Keep85 !== 'undefined') { try { Keep85.wrapQuests(); Keep85.wrapEvents(); } catch (e) { } }
+  if (typeof Keep85 !== 'undefined') { try { Keep85.wrapQuests(); Keep85.wrapEvents(); } catch (e) { Dbg.err(e); } }
   // 遮名：報過名字的就不遮
   if (typeof Mask !== 'undefined' && Mask.faced) {
     const fc0 = Layers.below('Mask.faced', 'v108join', Mask);

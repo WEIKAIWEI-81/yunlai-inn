@@ -252,7 +252,7 @@ const Floors39 = {
   // ---------- 存檔 ----------
   if (typeof State === 'undefined') return;
   const mg0 = Layers.below('State.migrate', 'v39floors', State);
-  if (mg0) Layers.add('State.migrate', 'v39floors', function (g) { const out = mg0.apply(this, arguments); try { Floors39.fix(out || g); } catch (e) { } return out; }, State);
+  if (mg0) Layers.add('State.migrate', 'v39floors', function (g) { const out = mg0.apply(this, arguments); try { Floors39.fix(out || g); } catch (e) { Dbg.err(e); } return out; }, State);
   const ng0 = Layers.below('State.newGame', 'v39floors', State);
   if (ng0) Layers.add('State.newGame', 'v39floors', function () { const g = ng0.apply(this, arguments); if (g) g._floors39 = 1; return g; }, State);
 })();

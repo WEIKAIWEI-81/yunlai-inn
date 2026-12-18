@@ -19,6 +19,49 @@
 //  ・主控台：Layers.show('Explore.win') 列出這個函式現在每一層（由外到內）；Layers.check() 檢查實際登記的先後有沒有跟表對不上。
 //  ・找某一層的程式：node tools/where.js Explore.win
 
+// ---------- Dbg：除錯時才出聲的錯誤紀錄（2026-12-18）----------
+// 用途：以前有五百多個空的 catch，出錯時完全沒有聲音。現在都寫成 catch (e) { Dbg.err(e); }。
+//  ・平常什麼都不做，遊戲的行為跟空的 catch 一樣。
+//  ・網址加 ?debug 才會記下來，並印到主控台（同一句錯誤只印前 5 次）。
+//  ・主控台：Dbg.list() 看記了哪些；Dbg.on = true 可以中途打開。
+//  ・新寫的 catch 如果真的可以不管，也寫 Dbg.err(e, '段名')，不要留空的。
+const Dbg = {
+  on: typeof location !== 'undefined' && /[?&]debug\b/.test(location.search || ''),
+  log: [], seen: {},
+  err(e, where) {
+    if (!Dbg.on) return;
+    const msg = (where ? where + '：' : '') + (e && e.message ? e.message : String(e));
+    const n = Dbg.seen[msg] = (Dbg.seen[msg] || 0) + 1;
+    if (Dbg.log.length < 300) Dbg.log.push({ msg, stack: e && e.stack });
+    if (n <= 5 && typeof console !== 'undefined') console.warn('[Dbg]', msg, e);
+  },
+  list() { return Object.keys(Dbg.seen).map(k => Dbg.seen[k] + ' 次　' + k); },
+};
+
+// ---------- Boot：載入完成後要做的事，收成一張照順序跑的清單（2026-12-18）----------
+// 用途：以前有一百多處各自寫 window.addEventListener('load', fn)，先後只能靠猜。現在都寫 Boot.onLoad(fn)。
+//  ・順序跟以前一樣，就是登記的先後（也就是 index.html 的載入順序）。這支檔案最先載入，所以 Boot 排在最前面。
+//  ・一步出錯不會擋住後面的步驟（跟瀏覽器原本的做法一樣），錯誤照樣印到主控台。
+//  ・網頁已經載入完才登記的不會跑（跟以前一樣）。
+//  ・主控台：Boot.show() 列出每一步是哪支檔案登記的、照什麼順序。
+const Boot = {
+  steps: [], done: false,
+  onLoad(fn, label) {
+    const cs = typeof document !== 'undefined' && document.currentScript;
+    Boot.steps.push({ fn, from: label || (cs && cs.src ? cs.src.replace(/^.*\//, '').replace(/\?.*$/, '') : '') });
+  },
+  run(ev) {
+    const list = Boot.steps.slice();
+    Boot.done = true;
+    for (const s of list) {
+      try { s.fn.call(this, ev); }
+      catch (e) { if (typeof console !== 'undefined') console.error(e); }
+    }
+  },
+  show() { return Boot.steps.map((s, i) => (i + 1) + '. ' + s.from + '　' + (s.fn.name || String(s.fn).slice(0, 60).replace(/\s+/g, ' '))); },
+};
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', Boot.run);
+
 // 每個函式的分層，由外到內（最上面那一層最先跑，最下面接原本的函式）。
 // 這張表由工具從實際的包裝順序產生；要加新的一層，把名字插進想要的位置。
 /* LAYER_ORDER:BEGIN */
@@ -28,7 +71,7 @@ const LAYER_ORDER = {
   'Aff.add': ['v42aff', 'v32core'],
   'Arena.addAct': ['v79res#2', 'v79res'],
   'Arena.def': ['v79res'],
-  'Arena.end': ['v79finish', 'rivals', 'chronicle/after'],
+  'Arena.end': ['v79finish', 'v25arena', 'rivals', 'chronicle/after'],
   'Arena.finish': ['v79finish'],
   'Arena.pDef': ['v79res'],
   'Arena.partners': ['v31duel', 'v29rivals'],
@@ -36,7 +79,7 @@ const LAYER_ORDER = {
   'Arena.render': ['v78ko'],
   'Arena.tune': ['v31duel'],
   'Armor.give': ['v111gear'],
-  'Armor.icon': ['v100ui', 'v56ui'],
+  'Armor.icon': ['v100ui', 'v31armor', 'v56ui'],   // v31armor 整個換掉，不往下叫，所以 v56ui 這一層實際上不會跑
   'Armor.pick': ['v111gear/pick', 'v105gear', 'v52loot/pick'],
   'Armor.statText': ['v105gear/note', 'v56ui', 'v48gear/stat'],
   'Armory.bossTier': ['v52loot'],
@@ -228,7 +271,7 @@ const LAYER_ORDER = {
   'Fabao.give': ['v102out'],
   'Fall42.reportHTML': ['v55sum'],
   'Fanfare.pump': ['v75join'],
-  'Fanfare.show': ['v55win', 'v47skill', 'v38icons', 'v42fall/wrap'],
+  'Fanfare.show': ['v55win', 'v47skill', 'v38icons', 'v42fall/wrap', 'v25sfx'],
   'Final.badHTML': ['v42time/wrap'],
   'Final.endLines': ['v52saga', 'v35order'],
   'Final.ending': ['v52saga'],
@@ -318,7 +361,7 @@ const LAYER_ORDER = {
   'Mfx39.mechFx': ['v41voice'],
   'MonArt.flying': ['v39floors'],
   'MonArt.poseSprite': ['v86elite'],
-  'MonArt.sprite': ['v58boss', 'v26art'],
+  'MonArt.sprite': ['v62aura', 'v61dex', 'v58boss', 'v43mon', 'v26art'],   // v43mon 整個換掉，不往下叫，所以 v26art 這一層實際上不會跑
   'Night42.decorate': ['v44b/fold', 'v42talk'],
   'Night42.refresh': ['v44b/fold', 'v42talk'],
   'Note42.show': ['v42aff', 'v42fall/wrap'],
@@ -341,7 +384,7 @@ const LAYER_ORDER = {
   'R52.stay': ['v100quest'],
   'Regret.give': ['v55win'],
   'Regret.snap': ['v66replay/wrap'],
-  'Res65.afterSkill': ['v80sfx', 'v74fx'],
+  'Res65.afterSkill': ['v80sfx', 'v79res', 'v74fx'],
   'Res65.stun': ['v97var'],
   'Res65.tick': ['v113phase', 'v78ko', 'v74fx', 'v72boss'],
   'Rivals.check': ['v52return', 'v29rivals', 'v28cycle'],
@@ -424,7 +467,7 @@ const LAYER_ORDER = {
   'State.plant': ['v37brew', 'chronicle/after'],
   'State.rareIds': ['v38herb', 'isle'],
   'State.removeLodger': ['hearts'],
-  'State.research': ['v111forge', 'v37brew', 'chronicle/after'],
+  'State.research': ['v111forge', 'v37brew', 'cookbook', 'chronicle/after'],   // cookbook 整個換掉，不往下叫，所以 chronicle/after（手札記一筆研發）實際上不會跑
   'State.resolveExpedition': ['v111forge', 'v92gather', 'v37team', 'v26world', 'chronicle/after'],
   'State.rollMarket': ['v39shop', 'v38herb', 'v25cook', 'warp', 'cycle', 'cookbook'],
   'State.save': ['v66replay/wrap', 'v43ui', 'v54cloud', 'cycle'],

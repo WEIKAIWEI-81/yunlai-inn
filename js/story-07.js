@@ -191,7 +191,7 @@ const Travel52 = {
   // ---------- 出發：舊的單句不播（舊組合、舊的「夥伴:地區」照舊） ----------
   const ob0 = Layers.below('Tales.onBegin', 'v52travel', Tales);
   Layers.add('Tales.onBegin', 'v52travel', function () {
-    try { Travel52.book(); } catch (e) { }
+    try { Travel52.book(); } catch (e) { Dbg.err(e); }
     const keep = {};
     if (typeof FIRST_TALK !== 'undefined') for (const k in FIRST_TALK) { keep[k] = FIRST_TALK[k]; delete FIRST_TALK[k]; }
     try { return ob0.apply(this, arguments); } finally { if (typeof FIRST_TALK !== 'undefined') Object.assign(FIRST_TALK, keep); }
@@ -752,7 +752,7 @@ R52.install = function () {
     def._r52 = true;
     const c0 = def.cond;
     def.cond = function () {
-      try { if (R52.on() && ((id && R52.blocked(id)) || (pid && R52.planned(pid)))) return false; } catch (e) { }
+      try { if (R52.on() && ((id && R52.blocked(id)) || (pid && R52.planned(pid)))) return false; } catch (e) { Dbg.err(e); }
       return c0 ? c0.apply(this, arguments) : true;
     };
   }
@@ -762,7 +762,7 @@ R52.install = function () {
     def._r52 = true;
     const id = R52_BLOCK_EX[k], c0 = def.cond;
     def.cond = function () {
-      try { if (R52.on() && R52.blocked(id)) return false; } catch (e) { }
+      try { if (R52.on() && R52.blocked(id)) return false; } catch (e) { Dbg.err(e); }
       return c0 ? c0.apply(this, arguments) : true;
     };
   }
@@ -773,7 +773,7 @@ R52.install = function () {
     q._r52 = true;
     const s0 = q.started;
     q.started = function () {
-      try { if (R52.on() && R52.lost(id)) return false; } catch (e) { }
+      try { if (R52.on() && R52.lost(id)) return false; } catch (e) { Dbg.err(e); }
       return s0.apply(this, arguments);
     };
   }
@@ -784,14 +784,14 @@ R52.install();
   // 新的一輪
   if (typeof Cycle !== 'undefined' && Cycle.apply) {
     Cycle.onApply(function (g, rec) {
-      try { if (g && g.cycle >= 2) R52.setup(g, rec); } catch (e) { }
+      try { if (g && g.cycle >= 2) R52.setup(g, rec); } catch (e) { Dbg.err(e); }
     }, 'v52return.js');
   }
   // 早上的劇情：主線事件裡「某某加入了！」拿掉
   if (typeof Story !== 'undefined' && Story.today) {
     const td0 = Layers.below('Story.today', 'v52return', Story);
     Layers.add('Story.today', 'v52return', function () {
-      try { R52.install(); } catch (e) { }
+      try { R52.install(); } catch (e) { Dbg.err(e); }
       const out = td0.apply(this, arguments);
       try {
         if (R52.on() && Array.isArray(out)) for (const ev of out) {
@@ -806,7 +806,7 @@ R52.install();
             return t.trim() ? [l[0], t.trim(), ...l.slice(2)] : null;
           }).filter(Boolean);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Story);
   }
@@ -814,7 +814,7 @@ R52.install();
   if (typeof Legends !== 'undefined' && Legends.schedule) {
     const sc0 = Layers.below('Legends.schedule', 'v52return', Legends);
     Layers.add('Legends.schedule', 'v52return', function (id) {
-      try { if (R52.on() && R52.blocked(id)) { G.story.arrive = G.story.arrive || {}; return; } } catch (e) { }
+      try { if (R52.on() && R52.blocked(id)) { G.story.arrive = G.story.arrive || {}; return; } } catch (e) { Dbg.err(e); }
       return sc0.apply(this, arguments);
     }, Legends);
   }
@@ -828,7 +828,7 @@ R52.install();
           G.rivalCame = G.rivalCame || {};
           for (const id of R52_RIVAL) if (R52.planned(id) && !G.companions[id] && G.rivalCame[id] == null) { G.rivalCame[id] = -1; mask.push(id); }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       try { return rc0.apply(this, arguments); } finally { for (const id of mask) delete G.rivalCame[id]; }
     }, Rivals);
   }
@@ -836,7 +836,7 @@ R52.install();
   if (typeof Explore !== 'undefined' && Explore.recruit) {
     const er0 = Layers.below('Explore.recruit', 'v52return', Explore);
     Layers.add('Explore.recruit', 'v52return', function (id, next) {
-      try { if (R52.on() && R52.blocked(id)) return next(); } catch (e) { }
+      try { if (R52.on() && R52.blocked(id)) return next(); } catch (e) { Dbg.err(e); }
       return er0.apply(this, arguments);
     }, Explore);
   }
@@ -862,7 +862,7 @@ R52.install();
     }, Explore);
   }
   // 晚上上門：打烊以後、進入夜晚之前播（等 v52events 的住客事件、v43ui 的晚上存檔都掛好再掛在最外層，加入以後才存檔）
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => {
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => {
     if (typeof Game === 'undefined' || !Game.toNight || Game._r52eve || typeof UI === 'undefined') return;
     Game._r52eve = true;
     const tn0 = Layers.below('Game.toNight', 'v52return', Game);
@@ -879,7 +879,7 @@ R52.install();
             if (segs.length > 1) lines.segs = segs;   // v141：同一晚好幾位上門，客棧畫面一位一位演，中間轉場（ui-06 的 Play140.segs）
             return UI.dialog(lines, () => {
               for (const [id] of due) { try { R52.join(id); } catch (e) { console.error(e); } }
-              try { UI.renderTop(); } catch (e) { }
+              try { UI.renderTop(); } catch (e) { Dbg.err(e); }
               return tn0.apply(self, args);
             });
           }
@@ -901,7 +901,7 @@ R52.install();
             const i = lines.findIndex(l => l && l[0] === 'lian');
             lines = (i > 0 ? lines.slice(0, i) : lines.slice()).filter(l => !(l && l[0] === 'uncle' && /阿蓮/.test(l[1])));
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return d0.apply(this, [lines, ...Array.prototype.slice.call(arguments, 1)]);
       };
       UI.dialog = tmp;
@@ -1666,7 +1666,7 @@ const Saga52 = {
         : (COMPANIONS[w] && COMPANIONS[w].name) || (typeof NPCS !== 'undefined' && NPCS[w] && NPCS[w].name) || w;
       s = `${nm}：「${s}」`;
     }
-    try { if (typeof Gender !== 'undefined' && Gender.tx) s = Gender.tx(s, typeof w === 'string' ? w : 'npc'); } catch (e) { }
+    try { if (typeof Gender !== 'undefined' && Gender.tx) s = Gender.tx(s, typeof w === 'string' ? w : 'npc'); } catch (e) { Dbg.err(e); }
     return s.replace(/\{P\}/g, G.playerName);
   },
   // 頭目倒下之後的劇情：Explore.win 只會把獎勵句當旁白播，這裡記下帶說話人的版本，播的時候換上去
@@ -1709,7 +1709,7 @@ const Saga52 = {
     const q = QUEST.x2;
     if (!q || !q.started()) return;
     for (const k in S.done) if (k.startsWith('x2:')) delete S.done[k];
-    q.steps.forEach((s, i) => { try { if (s.done()) S.done['x2:' + i] = true; } catch (e) { } });
+    q.steps.forEach((s, i) => { try { if (s.done()) S.done['x2:' + i] = true; } catch (e) { Dbg.err(e); } });
     const H = S.hint100;
     if (H && typeof H === 'object') {
       const old = { 2: H['x2:2'], 3: H['x2:3'], 4: H['x2:4'] };
@@ -1744,7 +1744,7 @@ const Saga52 = {
   // 走第三條路，匾額卻沒亮過：客棧壓不住井，只能用自己的靈脈去壓（沒有謝禮，年底接守井一生）
   renWell() {
     Saga.set('sxChoice', 'ren');
-    try { localStorage.setItem(SAGA_KEY, 'ren'); } catch (e) { }
+    try { localStorage.setItem(SAGA_KEY, 'ren'); } catch (e) { Dbg.err(e); }
     if (typeof Journal !== 'undefined' && Journal.add) Journal.add('✦', '臘月初八的抉擇：續雲來之約');
     Saga.set('sagaFinale');
     const L = Saga52.L('nd-5-13'), W = SAGA52_WELLSNOW, cp = (a) => a.map((l) => l.slice());
@@ -1827,7 +1827,7 @@ const Saga52 = {
   dragonOn(sync) {
     const F = Saga52.fin();
     if (!F || !((F.fake || 0) > 0) || !Final.open()) return false;
-    if (sync) { try { if (typeof V52Boss !== 'undefined' && V52Boss.sync) V52Boss.sync(); } catch (e) { } }
+    if (sync) { try { if (typeof V52Boss !== 'undefined' && V52Boss.sync) V52Boss.sync(); } catch (e) { Dbg.err(e); } }
     return !!ENEMIES.shisuilong;
   },
   // 假結局之後的輪迴狀態（時砂、線索、仙勺都在，迴廊開著）
@@ -1885,14 +1885,14 @@ const Saga52 = {
       const r = st.got[id] || { n: 0, cy, t: Date.now() };
       r.n++; r.g = G.gender === 'f' ? 'f' : 'm'; r.name = G.playerName; r.last = cy;
       st.got[id] = r; Endings.save(st);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   // 真結局播完：問一次要不要重新開始（重新開始才刪多周目的存檔）
   askRestart(cb) {
     if (typeof UI === 'undefined' || !UI.modal) return cb(false);
     UI.modal('<h2>要重新開始嗎？</h2><p>重新開始的話，第一格的多周目存檔會刪除，從第一輪重新開始。</p><p class="hint">第二到第五格的手動存檔、結局畫廊、成就和這次的真結局紀錄都會留著。</p>', [
       { text: '不用了', fn: () => cb(false) },
-      { text: '重新開始', cls: 'primary', fn: () => { try { Final.wipe(); } catch (e) { } cb(true); } },
+      { text: '重新開始', cls: 'primary', fn: () => { try { Final.wipe(); } catch (e) { Dbg.err(e); } cb(true); } },
     ], { noClose: true });
   },
   // 任務卡最後一步（v39hint 的 HINT39_FINAL[10]）
@@ -1934,7 +1934,7 @@ function V52_DRAGON_REWARD(x) {
       lines: () => Saga52.veinLines(), now: () => Story.set('svVein') },
   );
   const td0 = Layers.below('Story.today', 'v52saga', Story);
-  Layers.add('Story.today', 'v52saga', function () { try { Saga52.migrate(); } catch (e) { } return td0.apply(this, arguments); }, Story);
+  Layers.add('Story.today', 'v52saga', function () { try { Saga52.migrate(); } catch (e) { Dbg.err(e); } return td0.apply(this, arguments); }, Story);
 
   // ---------- 頭目倒下：插緊鎮脈釘的場景、帶說話人的劇情 ----------
   if (typeof Explore !== 'undefined') {
@@ -1942,7 +1942,7 @@ function V52_DRAGON_REWARD(x) {
     Layers.add('Explore.win', 'v52saga', function () {
       const r = Explore.run, b = r && r.battle;
       Saga52.rich = null; Saga52.after = null;
-      try { if (b && b.boss && !r.arena && !G.dungeon.bosses[b.id]) Saga52.after = Saga52.nailScene(b.id); } catch (e) { }
+      try { if (b && b.boss && !r.arena && !G.dungeon.bosses[b.id]) Saga52.after = Saga52.nailScene(b.id); } catch (e) { Dbg.err(e); }
       Saga52.inWin = true;
       try { return w0.apply(this, arguments); } finally { Saga52.inWin = false; Saga52.rich = null; Saga52.after = null; }
     }, Explore);
@@ -1994,7 +1994,7 @@ function V52_DRAGON_REWARD(x) {
         let ch = false;
         for (const id of ['true', 'three', 'sx_xian', 'sx_mo']) if (out && out.got.includes(id) && st.got[id]) { st.got[id].s52 = { kind: R.kind, ward: R.ward, m }; ch = true; }
         if (ch) Endings.save(st);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Endings);
   }
@@ -2112,7 +2112,7 @@ function V52_DRAGON_REWARD(x) {
   Layers.add('Final.joinLines', 'v52saga', function () { return Saga52.sgDate(jl0.apply(this, arguments)); }, Final);
   // 舊存檔：還沒播的「壞結局」改成假結局（這一年照常過完）
   const fe0 = Layers.below('Final.ending', 'v52saga', Final);
-  Layers.add('Final.ending', 'v52saga', function () { try { Saga52.convert(); } catch (e) { } return fe0.apply(this, arguments); }, Final);
+  Layers.add('Final.ending', 'v52saga', function () { try { Saga52.convert(); } catch (e) { Dbg.err(e); } return fe0.apply(this, arguments); }, Final);
   // 真結局：雲伯回來、步千山退房之後，接除夕夜的年夜飯
   const end0 = Layers.below('Final.endLines', 'v52saga', Final);
   Layers.add('Final.endLines', 'v52saga', function () {
@@ -2125,17 +2125,17 @@ function V52_DRAGON_REWARD(x) {
   Layers.add('Final.finish', 'v52saga', function (mode) {
     if (mode === true) mode = 'good';
     if (mode !== 'good') return fin0.apply(this, arguments);
-    try { if (typeof Game !== 'undefined') Game.phase = 'ending'; } catch (e) { }
+    try { if (typeof Game !== 'undefined') Game.phase = 'ending'; } catch (e) { Dbg.err(e); }
     G.final.broken = true;
     Saga52.record('fin_true');
     let html = '';
-    try { html = Final.reportHTML(); } catch (e) { }
-    try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { }
-    try { State.clearSave(); } catch (e) { }
-    try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { }
+    try { html = Final.reportHTML(); } catch (e) { Dbg.err(e); }
+    try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { Dbg.err(e); }
+    try { State.clearSave(); } catch (e) { Dbg.err(e); }
+    try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { Dbg.err(e); }
     // 不重新開始的話，下一輪接著玩（最終主線已經結束，拾光每一輪都會來）
-    try { if (typeof Cycle !== 'undefined') Cycle.recordClear(Chronicle.evaluate(), Saga.route().kind === 'good'); } catch (e) { }
-    try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { }
+    try { if (typeof Cycle !== 'undefined') Cycle.recordClear(Chronicle.evaluate(), Saga.route().kind === 'good'); } catch (e) { Dbg.err(e); }
+    try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { Dbg.err(e); }
     Saga52.askRestart((wiped) => {
       Saga52.restarted = wiped;
       if (typeof document === 'undefined') return;
@@ -2148,7 +2148,7 @@ function V52_DRAGON_REWARD(x) {
   Layers.add('Final.questHTML', 'v52saga', function () { const h = qh0.apply(this, arguments); return typeof h === 'string' ? h.replace('<small>打倒守護靈之後，敲不敲碎沙漏由你決定</small>', '') : h; }, Final);
   const sy0 = Layers.below('Final.sync', 'v52saga', Final);
   Layers.add('Final.sync', 'v52saga', function () {
-    try { Saga52.convert(); } catch (e) { }
+    try { Saga52.convert(); } catch (e) { Dbg.err(e); }
     const out = sy0.apply(this, arguments);
     if (out && typeof BOSS_LOOT !== 'undefined' && BOSS_LOOT.sisui && !BOSS_LOOT.sisui.v52) { const f = () => ['名聲 +500', '有仙勺：真結局', '沒有仙勺：假結局']; f.v52 = true; BOSS_LOOT.sisui = f; }
     return out;
@@ -2185,7 +2185,7 @@ function V52_DRAGON_REWARD(x) {
           if (cf.fake) { g.final.fake = cf.fake; g.final.n = cf.n || 1; if (cf.dragonSeen) g.final.dragonSeen = true; }
           g.final.v52 = true;
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
     }, 'v52saga.js');
   }
 })();
@@ -2196,14 +2196,14 @@ Saga52.hookUI = function () {
   Saga52._ui = true;
   const ge0 = Layers.below('Game.ending', 'v52saga', Game);
   Layers.add('Game.ending', 'v52saga', function () {
-    try { Saga52.yearEndPrep(); } catch (e) { }
+    try { Saga52.yearEndPrep(); } catch (e) { Dbg.err(e); }
     const hasUI = typeof UI !== 'undefined' && UI && typeof UI.dialog === 'function';
     const d0 = hasUI ? UI.dialog : null, ce0 = Chronicle.evaluate;
     let EV = null;
     Chronicle.evaluate = function () { const r = ce0.apply(this, arguments); if (!EV) EV = r; return r; };
     if (hasUI) UI.dialog = function (lines, cb) {
       UI.dialog = d0; Chronicle.evaluate = ce0;
-      let L = lines; try { L = Saga52.yearEnd(lines, EV); } catch (e) { }
+      let L = lines; try { L = Saga52.yearEnd(lines, EV); } catch (e) { Dbg.err(e); }
       // 假結局：拾光的獨白接在年底結局的最後，結算畫面出來以前就播
       if (Saga52.mono) { L = [...L, ...Saga52.mono]; Saga52.mono = null; }
       return d0.call(this, L, cb);
@@ -2254,7 +2254,7 @@ Saga52.hookDay = function () {
   return true;
 };
 Saga52.hookUI();
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => { Saga52.hookUI(); Saga52.hookDay(); });
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { Saga52.hookUI(); Saga52.hookDay(); });
 
 ;
 // ===== [v52bell.js] 天闕改稿：鍾晚顧曲登場與改名 =====
@@ -2416,7 +2416,7 @@ const V52Bell = {
     if (typeof Explore !== 'undefined' && Explore.fxImp) Explore.fxImp.baoping = IMPB;
     const wind = () => { if (typeof SFX_VFX !== 'undefined') SFX_VFX.baoping = 'wu_bell'; };
     wind();
-    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', wind);
+    if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(wind);
   }
   const hasVfx = (k) => typeof VFX !== 'undefined' && !!VFX[k];
   // 少掌櫃的蘇嵐劍訣（說明在戀人時會換成加強版，見 v45love：兩種都換掉開頭）
@@ -2453,7 +2453,7 @@ const V52Bell = {
   // 魄等級：讀到的時候順手搬名字
   if (typeof Soul !== 'undefined' && Soul.lv && !Soul._v52) {
     const lv0 = Layers.below('Soul.lv', 'v52bell', Soul);
-    Layers.add('Soul.lv', 'v52bell', function (id) { try { V52Bell.skMig(id); } catch (e) { } return lv0.apply(this, arguments); }, Soul);
+    Layers.add('Soul.lv', 'v52bell', function (id) { try { V52Bell.skMig(id); } catch (e) { Dbg.err(e); } return lv0.apply(this, arguments); }, Soul);
     Soul._v52 = true;
   }
 
@@ -2580,7 +2580,7 @@ const R52Alt = {
           ev.lines = A.lines(G.duelResults && G.duelResults[3] === 'win');
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Story);
 })();

@@ -1145,7 +1145,7 @@
   try {
     if (typeof CHAR_SKILLS !== 'undefined') for (const id of Object.getOwnPropertyNames(CHAR_SKILLS)) { const d = CHAR_SKILLS[id]; if (d && Array.isArray(d.skills)) d.skills.forEach(s => fixVfx(id, s)); }   // 拾光藏在不可列舉的欄位裡，一樣要掛
     if (typeof PLAYER_SKILLS !== 'undefined') for (const k in PLAYER_SKILLS) fixVfx('player', PLAYER_SKILLS[k]);
-  } catch (err) { }
+  } catch (err) { Dbg.err(err); }
 
   // ============================================================
   //  節奏：等招式打中才冒數字、閃白、震動、出命中音
@@ -1203,7 +1203,7 @@
           if (now.ft > (Explore.flashT || 0)) { Explore.flashT = now.ft; Explore.flashC = now.fc; }
           for (const [a, h] of addHit) a.hit = Math.max(a.hit || 0, h);
           if (monQ.length) { if (Explore.monAnchor) Explore.monAnchor.t = performance.now(); (Explore.speechQ = Explore.speechQ || []).push(...monQ); }
-          snd.forEach(f => { try { f(); } catch (err) { } });
+          snd.forEach(f => { try { f(); } catch (err) { Dbg.err(err); } });
         } };
         HQ.push(item); H.last = item;
       }
@@ -1251,7 +1251,7 @@
         if (h.at <= 0) { HQ.splice(i--, 1); due.push(h); }
         else h.pins.forEach(a => { a.dieT = EX_DIE_FADE; });                            // 打中之前，被打倒的小兵還站著
       }
-      due.forEach(h => { try { h.fn(); } catch (err) { } if (h.then) h.then(); });
+      due.forEach(h => { try { h.fn(); } catch (err) { Dbg.err(err); } if (h.then) h.then(); });
     }
     return out;
   }, Explore);
@@ -1533,7 +1533,7 @@ const I38 = {
 })();
 
 // ---------- 接到畫面上 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', function () {
+if (typeof window !== 'undefined') Boot.onLoad(function () {
   if (typeof document === 'undefined' || typeof ItemIcon === 'undefined') return;
   const H = (k, s, c) => I38.img(k, s, c);
   const frag = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
@@ -1598,7 +1598,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', function () {
       }
       return null;
     };
-    Layers.add('Fanfare.show', 'v38icons', function (o) { try { const ic = big(o); if (ic) arguments[0] = Object.assign({}, o, { icon: ic }); } catch (e) { } return s0.apply(this, arguments); }, Fanfare);
+    Layers.add('Fanfare.show', 'v38icons', function (o) { try { const ic = big(o); if (ic) arguments[0] = Object.assign({}, o, { icon: ic }); } catch (e) { Dbg.err(e); } return s0.apply(this, arguments); }, Fanfare);
   }
 
   // —— 其他：畫面一更新就補上圖示 ——

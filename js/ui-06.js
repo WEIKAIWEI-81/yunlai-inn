@@ -40,7 +40,7 @@ const Pick110 = {
     if (Pick110.b !== b) { Pick110.b = b; Pick110.on = false; }
     Pick110.a = a && a !== b && Pick110.alive(a) ? a : null;
     Pick110.on = true;
-    try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('score_ok'); } catch (e) { }
+    try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('score_ok'); } catch (e) { Dbg.err(e); }
     if (typeof Explore !== 'undefined' && Explore.render) Explore.render();
   },
   // 畫介紹用的檢視物件：被點的那隻當主角，帶頭的放到同夥那一排它的位置
@@ -61,7 +61,7 @@ const Pick110 = {
     const box = document.querySelector('#panel .ex-enemy'); if (!box) return;
     const list = (v || b).adds || [];
     if (v) box.classList.add('pk110-v');
-    let tg = null; try { tg = Explore.target(b); } catch (e) { }
+    let tg = null; try { tg = Explore.target(b); } catch (e) { Dbg.err(e); }
     [...box.querySelectorAll('.ex-adds > .ex-add')].forEach((el, i) => {
       const x = list[i]; if (!x) return;
       const real = x.lead110 ? b : x;
@@ -137,13 +137,13 @@ const Pick110 = {
     Layers.add('Explore.render', 'v110pick', function () {
       const b = Pick110.ok(), r = Explore.run;
       const a = b ? Pick110.cur(b) : null;
-      if (!b || !a) { const out = rn0.apply(this, arguments); try { if (b) Pick110.decorate(b, null); } catch (e) { } return out; }
+      if (!b || !a) { const out = rn0.apply(this, arguments); try { if (b) Pick110.decorate(b, null); } catch (e) { Dbg.err(e); } return out; }
       const v = Pick110.view(b, a);
       let out;
       r.battle = v;
       try { out = rn0.apply(this, arguments); }
       finally { if (r.battle === v) r.battle = b; }
-      try { Pick110.decorate(b, v); } catch (e) { }
+      try { Pick110.decorate(b, v); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   };
@@ -151,7 +151,7 @@ const Pick110 = {
     const dr0 = Layers.below('Explore.draw', 'v110pick', Explore);
     Layers.add('Explore.draw', 'v110pick', function (g) {
       const out = dr0.apply(this, arguments);
-      try { if (g) Pick110.mark(g); } catch (e) { }
+      try { if (g) Pick110.mark(g); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   };
@@ -165,15 +165,15 @@ const Pick110 = {
   Pick110.install = function () {
     if (Pick110.installed) return;
     Pick110.installed = true;
-    try { wrapRender(); } catch (e) { }
-    try { wrapDraw(); } catch (e) { }
+    try { wrapRender(); } catch (e) { Dbg.err(e); }
+    try { wrapDraw(); } catch (e) { Dbg.err(e); }
     try {
       const cv = document.getElementById('scene');
       if (cv && cv.addEventListener) cv.addEventListener('click', (ev) => Pick110.tap(ev));
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   };
   if (typeof window === 'undefined' || !window.addEventListener) return;
-  window.addEventListener('load', () => setTimeout(Pick110.install, 950));
+  Boot.onLoad(() => setTimeout(Pick110.install, 950));
 })();
 
 ;
@@ -202,7 +202,7 @@ const Dex112 = {
     const el = btn.classList.contains('bx86c');
     const st = btn.classList.contains('got') ? 'got' : btn.classList.contains('seen') ? 'seen' : 'unk';
     let area = 'other';
-    try { area = Bestiary.areaOf(id); } catch (e) { }
+    try { area = Bestiary.areaOf(id); } catch (e) { Dbg.err(e); }
     return { id, kind: el ? 'el' : d.boss ? 'boss' : 'norm', st, tags: d.tags || [], area };
   },
   match(x) {
@@ -227,7 +227,7 @@ const Dex112 = {
         const A = DUNGEONS[ak], any = ids.some(id => Bestiary.areaOf(id) === ak && Bestiary.get(id));
         areas.push([ak, !A ? '其他' : (A.secret && !any) ? '？？？' : A.name]);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     const row = (k, name, list) => `<div class="dx112-r"><b>${name}</b><div class="dx112-l">${list.map(([v, t]) => Dex112.btn(k, v, t)).join('')}</div></div>`;
     return `<div class="dx112" id="dx112">
       ${row('kind', '種類', Dex112.KIND)}
@@ -429,7 +429,7 @@ const Dex128 = {
         if (r.love) (rel[id] = rel[id] || {})['戀人'] = 1;
         if (r.fam) (rel[id] = rel[id] || {})[(R[id] && R[id].famTag) || '家人'] = 1;
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   relOf(id) { const r = Dex128.st().rel[id]; return r ? Object.keys(r) : []; },
   relIcons(id) {
@@ -534,7 +534,7 @@ const Dex128 = {
     for (const t of G.trinkets || []) { if (/^sig_/.test(t)) put(I, 'sig:' + t.slice(4)); else put(W, 't:' + bs(t)); }
     for (const id in G.companions) { put(M, id); const c = G.companions[id]; if (c && c.weapon) put(W, 'w:' + bs(c.weapon)); }
     for (const id in G.left || {}) put(M, id);
-    try { const C = typeof Cycle !== 'undefined' && Cycle.carry ? Cycle.carry() : null; for (const id of (C && C.met) || []) put(M, id); } catch (e) { }
+    try { const C = typeof Cycle !== 'undefined' && Cycle.carry ? Cycle.carry() : null; for (const id of (C && C.met) || []) put(M, id); } catch (e) { Dbg.err(e); }
     for (const [id, t] of Dex128.relTags()) { const r = d.rel[id] || (d.rel[id] = {}); if (!r[t]) r[t] = 1; }
   },
   // ---------- 頭目 ----------
@@ -596,8 +596,8 @@ const Dex128 = {
         const sub = L.filter(x => x.c === c.k);
         if (!sub.length) return '';
         const cards = sub.map(x => {
-          if (tab === 'item') { let ic = ''; try { ic = c.ic(x.id); } catch (e) { } return Dex128.card(x.key, x.got, ic, c.nm(x.id)); }
-          const d = c.T()[x.id]; let ic = ''; try { ic = c.ic(d); } catch (e) { }
+          if (tab === 'item') { let ic = ''; try { ic = c.ic(x.id); } catch (e) { Dbg.err(e); } return Dex128.card(x.key, x.got, ic, c.nm(x.id)); }
+          const d = c.T()[x.id]; let ic = ''; try { ic = c.ic(d); } catch (e) { Dbg.err(e); }
           return Dex128.card(x.key, x.got, ic, d.name);
         }).join('');
         return Dex128.sec(c.name, sub, cards);
@@ -619,15 +619,15 @@ const Dex128 = {
     const ic = Dex128.ICATS.find(c => c.k === k);
     if (ic) {
       if (!d.item[key]) return box('', '？？？', ic.name, '還沒拿到過。');
-      let i = ''; try { i = ic.ic(id); } catch (e) { }
-      let tb = ''; try { tb = ic.tb ? ic.tb(id) : ''; } catch (e) { }
+      let i = ''; try { i = ic.ic(id); } catch (e) { Dbg.err(e); }
+      let tb = ''; try { tb = ic.tb ? ic.tb(id) : ''; } catch (e) { Dbg.err(e); }
       return box(i, U.esc(ic.nm(id)), ic.name + ' ' + tb, ic.ds ? ic.ds(id) || '' : '');
     }
     const gc = Dex128.GCATS.find(c => c.k === k);
     if (gc) {
       const g = gc.T()[id];
       if (!g || !d.gear[key]) return box('', '？？？', gc.name, '還沒拿到過。');
-      let i = '', st = ''; try { i = gc.ic(g); st = gc.st(g); } catch (e) { }
+      let i = '', st = ''; try { i = gc.ic(g); st = gc.st(g); } catch (e) { Dbg.err(e); }
       const only = g.only ? '・專屬：' + g.only.map(x => (typeof Mask !== 'undefined' && Mask.known && !Mask.known(x)) ? '？？？' : (COMPANIONS[x] ? COMPANIONS[x].name : x)).join('、') : '';
       return box(i, U.esc(g.name), `${gc.name}${g.kind ? '・' + g.kind : ''}${typeof Tier !== 'undefined' && Tier.badge ? ' ' + Tier.badge(g.tier || 1) : ''}${only}`, [st, g.lore || g.desc || ''].filter(Boolean).join('<br>'));
     }
@@ -764,7 +764,7 @@ const Desk136 = {
 };
 if (typeof window !== 'undefined') {
   window.Desk136 = Desk136;
-  const start = () => { try { Desk136.install(); } catch (e) { } };
+  const start = () => { try { Desk136.install(); } catch (e) { Dbg.err(e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }
 
@@ -1463,7 +1463,7 @@ const Play140 = (function () {
       try {
         const J = Duel.judge();
         if (J && J.name && (!ch || J.name !== ch.name)) { const id = 'o:' + J.name; if (J.look) Stage140.look(id, J.look); R.push(id); }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return { L, R };
     },
     far(p, e) {
@@ -1517,7 +1517,7 @@ const Play140 = (function () {
     //   不演的時候（祕境裡、無頭模擬、關掉演出）照舊接成一個對話框
     segs(all, onDone) {
       const list = all.segs.filter((L) => Array.isArray(L) && L.length);
-      try { if (typeof Talk42 !== 'undefined' && Talk42.skip && Talk42.skip.has(all)) for (const L of list) Talk42.skip.add(L); } catch (e) { }   // 已經記過對話紀錄的，分段播也不重記
+      try { if (typeof Talk42 !== 'undefined' && Talk42.skip && Talk42.skip.has(all)) for (const L of list) Talk42.skip.add(L); } catch (e) { Dbg.err(e); }   // 已經記過對話紀錄的，分段播也不重記
       let i = 0;
       const step = function () {
         const L = list[i++];
@@ -1674,7 +1674,7 @@ const Play140 = (function () {
       return dn0.apply(this, arguments);
     }, UI);
   };
-  if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(install, 500));
+  if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(install, 500));
   return Play140;
 })();
 if (typeof window !== 'undefined') window.Play140 = Play140;
@@ -2393,7 +2393,7 @@ const Skip143 = {
       if (Stage140.S.on) Stage140.reset();
       const tr = document.getElementById('tr140'); if (tr) tr.classList.remove('show', 'out', 'ready');
     } catch (e) { if (typeof console !== 'undefined') console.warn('v143skip', e); }
-    try { if (UI.dlg && !document.querySelector('#dialog .dlg-box')) UI.renderDialog(); } catch (e) { }   // 對話框正收起來等動作：先畫回來
+    try { if (UI.dlg && !document.querySelector('#dialog .dlg-box')) UI.renderDialog(); } catch (e) { Dbg.err(e); }   // 對話框正收起來等動作：先畫回來
     Skip143.tick();
     if (Skip143.on) Skip143.timer = setInterval(Skip143.tick, 100);
   },
@@ -2423,13 +2423,13 @@ const Skip143 = {
     Skip143.on = false; clearInterval(Skip143.timer); Skip143.timer = 0;
     Play140.off = Skip143.prevOff;
     Skip143.flush();
-    try { UI.renderTop(); } catch (e) { }
+    try { UI.renderTop(); } catch (e) { Dbg.err(e); }
   },
   // 跳過的那一句是收穫、解鎖、加入嗎
   note(l) {
     if (!Array.isArray(l) || typeof l[1] !== 'string') return;
     let t = l[1];
-    try { if (typeof Gender !== 'undefined' && Gender.tx) t = Gender.tx(t, typeof l[0] === 'string' ? l[0] : 'npc'); } catch (e) { }
+    try { if (typeof Gender !== 'undefined' && Gender.tx) t = Gender.tx(t, typeof l[0] === 'string' ? l[0] : 'npc'); } catch (e) { Dbg.err(e); }
     t = t.replace(/<[^>]+>/g, '').replace(/\{P\}/g, G ? G.playerName : '').trim();
     if ((/^【[^】]+】./.test(t) && !Skip143.SKIP_TAG.test(t)) || /^（(獲得|得到|名聲|好感|經驗|銀兩|魄)/.test(t) || /加入了[！!]?$/.test(t)) return Skip143.add(t);
     if (l[0] !== 'narr') return;
@@ -2447,7 +2447,7 @@ const Skip143 = {
   snap() {
     if (typeof G === 'undefined' || !G) return null;
     let hint = [];
-    try { hint = Object.keys(Story.st().hint100 || {}); } catch (e) { }
+    try { hint = Object.keys(Story.st().hint100 || {}); } catch (e) { Dbg.err(e); }
     return { money: G.money ?? 0, stone: G.stone ?? 0, po: G.po ?? 0, rep: G.rep ?? 0, pot: Object.assign({}, G.potions || {}), comp: Object.keys(G.companions || {}), hint };
   },
   // 跳過的期間，名聲、銀兩、石材、魄、藥、夥伴、支線提示有什麼變化
@@ -2461,7 +2461,7 @@ const Skip143 = {
     for (const id of Object.keys(b.pot)) { const n = (b.pot[id] ?? 0) - (a.pot[id] ?? 0); if (n > 0 && typeof POTIONS !== 'undefined' && POTIONS[id]) out.push(`${POTIONS[id].name} ×${n}`); }
     for (const id of b.comp) {
       if (a.comp.includes(id)) continue;
-      let nm = id; try { nm = State.name(id); } catch (e) { }
+      let nm = id; try { nm = State.name(id); } catch (e) { Dbg.err(e); }
       if (!Skip143.rows.some((r) => r.includes(nm + '加入了'))) out.push(`${nm}加入了`);
     }
     const Q = typeof QUESTS !== 'undefined' ? QUESTS : [];
@@ -2485,7 +2485,7 @@ const Skip143 = {
     const box = document.getElementById('toasts'); if (!box) return;
     const max = 8, list = rows.slice(0, max);
     let html = `<b>跳過的劇情</b><ul>${list.map((r) => `<li>${U.esc(r)}</li>`).join('')}${rows.length > max ? `<li>……還有 ${rows.length - max} 項</li>` : ''}</ul>`;
-    try { if (typeof Mask !== 'undefined' && Mask.t) html = Mask.t(html); } catch (e) { }
+    try { if (typeof Mask !== 'undefined' && Mask.t) html = Mask.t(html); } catch (e) { Dbg.err(e); }
     const el = document.createElement('div');
     el.className = 'toast skip143'; el.innerHTML = html;
     let gone = false;

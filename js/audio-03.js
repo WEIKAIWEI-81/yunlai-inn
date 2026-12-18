@@ -91,9 +91,9 @@
   //  掛上去
   // ============================================================
   const live = () => !!(!E.headless && E.run && !E.run.fast && Sfx.on);
-  const now = (n, dl) => { try { if (live()) Sfx.play(n, dl || 0); } catch (e) { } };
+  const now = (n, dl) => { try { if (live()) Sfx.play(n, dl || 0); } catch (e) { Dbg.err(e); } };
   // 招式造成的效果：走 emit，讓 v38fx 壓到打中那一刻再響
-  const say = (n, dl) => { try { if (live() && E.emit) E.emit('sfx80', { n, delay: dl || 0 }); } catch (e) { } };
+  const say = (n, dl) => { try { if (live() && E.emit) E.emit('sfx80', { n, delay: dl || 0 }); } catch (e) { Dbg.err(e); } };
   const once = (e, k, fn) => { if (e && e.fired && !e.fired[k]) { e.fired[k] = true; fn(); } };
   const at = (e, p, t, n, dl) => { if (p >= t) once(e, '♪80' + n + '@' + t, () => now(n, dl)); };
 
@@ -115,7 +115,7 @@
   const im0 = Layers.below('Explore.impact', 'v80sfx', E);
   if (im0) Layers.add('Explore.impact', 'v80sfx', function (o) {
     const out = im0.apply(this, arguments);
-    try { if (o && o.foe && !o.counter && live()) { const k = defKind(); if (k) now(k, 0.09); } } catch (e) { }
+    try { if (o && o.foe && !o.counter && live()) { const k = defKind(); if (k) now(k, 0.09); } } catch (e) { Dbg.err(e); }
     return out;
   }, E);
 
@@ -129,7 +129,7 @@
         if (b.cover && b.cover.by === id) k = 'd80_ctr_cover';
         else if (b.guard === id) k = ctrSnd(b.guardName);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     const out = he0.apply(this, arguments);
     if (k && out >= 0) now(k, k === 'd80_ctr_cover' ? 0.32 : 0.2);   // 阿牛那一頂排在護體反擊後面
     return out;
@@ -148,7 +148,7 @@
           if (p) say('s80_poison', 0.04);
           if (w) say('s80_weak', p ? 0.2 : 0.04);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Res65);
   }
@@ -164,7 +164,7 @@
   const lg0 = Layers.below('Explore.log', 'v80sfx', E);
   if (lg0) Layers.add('Explore.log', 'v80sfx', function (text) {
     const out = lg0.apply(this, arguments);
-    try { if (typeof text === 'string' && live()) for (const [re, n, dl] of LOG80) if (re.test(text)) { say(n, dl); break; } } catch (e) { }
+    try { if (typeof text === 'string' && live()) for (const [re, n, dl] of LOG80) if (re.test(text)) { say(n, dl); break; } } catch (e) { Dbg.err(e); }
     return out;
   }, E);
 
@@ -183,7 +183,7 @@
       if (ev === 'down') { if (live()) Sfx.play('s80_down', dl + 0.14); return; }
       if (own) { if (live()) Sfx.play(ev === 'buff' ? 'a80_drum' : 'a80_wine', dl); return; }   // 比武：對面擂起戰鼓／替人倒酒
       if (ev === 'enemyAtk' && r && r.arena && data.add && data.heavy && live()) Sfx.play('wu_blade', 0);   // 比武：對面拔刀出鞘
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return oe.apply(this, arguments);
   }, Sfx);
 
@@ -193,7 +193,7 @@
   const wrapFx = (k, fn) => {
     const f0 = typeof VFX !== 'undefined' && VFX[k];
     if (!f0 || f0._v80) return;
-    const w = function (g, e, p) { try { fn(e, p, true); } catch (err) { } const out = f0.apply(this, arguments); try { fn(e, p, false); } catch (err) { } return out; };
+    const w = function (g, e, p) { try { fn(e, p, true); } catch (err) { Dbg.err(err); } const out = f0.apply(this, arguments); try { fn(e, p, false); } catch (err) { Dbg.err(err); } return out; };
     w._v80 = true; VFX[k] = w;
   };
   const mute = (e, key) => { if (e && e.fired) e.fired[key] = true; };   // 把原本那一聲先標成響過
@@ -239,7 +239,7 @@
     if (typeof SFX_VFX !== 'undefined') SFX_VFX.baoping = 'wu80_watch';
   };
   bindWind();
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', bindWind);
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(bindWind);
 
   if (typeof window !== 'undefined') window.SFX80 = { defKind, LOG80 };
 })();
@@ -763,7 +763,7 @@ const Death94 = {
       g.connect(Sfx.bus);
       fn(C.currentTime + 0.012 + dl, g);
       Sfx.recent.push(now); Voice41.recent.push(now);   // 讓同一刻的其他聲音自己小聲一點
-      setTimeout(() => { try { g.disconnect(); } catch (e) { } }, (keep + dl) * 1000 + 500);
+      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, (keep + dl) * 1000 + 500);
       return true;
     } catch (e) { return false; }
   },
@@ -835,7 +835,7 @@ const Roar118 = {
       nz(d, t, 0.5, { type: 'bandpass', f0: 220 * deep, f1: 420 * deep, q: 1.1, v: 0.18, a: 0.4, kind: 'brown', drive: 'soft' });
       // 吼出來：頭目自己的叫聲放大、拉長
       const t1 = t + 0.36;
-      if (V && V.cry) { try { V.cry(t1, Synth.gn(Math.min(2.6, vol * 1.15), d), o); } catch (e) { } }
+      if (V && V.cry) { try { V.cry(t1, Synth.gn(Math.min(2.6, vol * 1.15), d), o); } catch (e) { Dbg.err(e); } }
       // 胸腔共鳴和往外衝的氣浪
       tone(d, t1, 1.3, { f0: 62 * deep, f1: 38 * deep, v: 0.3, a: 0.05, drive: 'soft' });
       nz(d, t1, 1.2, { type: 'bandpass', f0: 700 * deep, f1: 260 * deep, q: 0.8, v: 0.24, a: 0.06, kind: 'brown', wet: 0.4, drive: 'soft' });

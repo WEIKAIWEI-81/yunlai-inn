@@ -504,7 +504,7 @@ const Ens = {
   // 需求文字：加上「打倒誰／境界」之類的條件（寫在 hint 裡，這裡不用動）
   // 夜探打贏：共同支線的實地步驟
   const win0 = Layers.below('Explore.win', 'v26quests', Explore);
-  Layers.add('Explore.win', 'v26quests', function () { try { Ens.onWin(); } catch (e) { } return win0.apply(this, arguments); }, Explore);
+  Layers.add('Explore.win', 'v26quests', function () { try { Ens.onWin(); } catch (e) { Dbg.err(e); } return win0.apply(this, arguments); }, Explore);
   // 主線：守脈三人完成 → 多算一枚鬆開的釘子
   if (typeof Saga !== 'undefined' && Saga.nails) { const n0 = Layers.below('Saga.nails', 'v26quests', Saga); Layers.add('Saga.nails', 'v26quests', function () { return Math.min(3, n0.apply(this, arguments) + (G && G.ens && Ens.done('m1') ? 1 : 0)); }, Saga); }
   // 周目繼承：專屬道具帶到下一輪
@@ -518,7 +518,7 @@ const Ens = {
   }
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   // 夜晚閒聊：沒有個人的特別事件時，輪到共同支線
   const nc0 = Layers.below('UI.nightChat', 'v26quests', UI);
@@ -692,26 +692,26 @@ const MQTask = {
   // 夜探
   if (typeof Explore !== 'undefined' && Explore.win) {
     const w0 = Layers.below('Explore.win', 'v27quests', Explore);
-    Layers.add('Explore.win', 'v27quests', function () { const b = Explore.run && Explore.run.battle; const out = w0.apply(this, arguments); try { MQTask.onWin(b); } catch (e) { } return out; }, Explore);
+    Layers.add('Explore.win', 'v27quests', function () { const b = Explore.run && Explore.run.battle; const out = w0.apply(this, arguments); try { MQTask.onWin(b); } catch (e) { Dbg.err(e); } return out; }, Explore);
   }
   if (typeof Explore !== 'undefined' && Explore.begin) {
     const b0 = Layers.below('Explore.begin', 'v27quests', Explore);
-    Layers.add('Explore.begin', 'v27quests', function (areaId, mates) { const out = b0.apply(this, arguments); try { if (out !== false && Explore.run && Explore.run.areaId === areaId) MQTask.onBegin(areaId, Explore.run.party || mates); } catch (e) { } return out; }, Explore);
+    Layers.add('Explore.begin', 'v27quests', function (areaId, mates) { const out = b0.apply(this, arguments); try { if (out !== false && Explore.run && Explore.run.areaId === areaId) MQTask.onBegin(areaId, Explore.run.party || mates); } catch (e) { Dbg.err(e); } return out; }, Explore);
   }
   const hook = () => {
     // 打烊
     if (typeof Game !== 'undefined' && Game.endBusiness && !Game._mq27) {
       Game._mq27 = true;
       const e0 = Layers.below('Game.endBusiness', 'v27quests', Game);
-      Layers.add('Game.endBusiness', 'v27quests', function (s) { try { MQTask.onClose(s); } catch (e) { } return e0.apply(this, arguments); }, Game);
+      Layers.add('Game.endBusiness', 'v27quests', function (s) { try { MQTask.onClose(s); } catch (e) { Dbg.err(e); } return e0.apply(this, arguments); }, Game);
     }
     // 夜裡閒聊
     if (typeof UI !== 'undefined' && UI.nightChat && !UI._mq27) {
       UI._mq27 = true;
       const n0 = Layers.below('UI.nightChat', 'v27quests', UI);
-      Layers.add('UI.nightChat', 'v27quests', function (id) { try { MQTask.onChat(id); } catch (e) { } return n0.apply(this, arguments); }, UI);
+      Layers.add('UI.nightChat', 'v27quests', function (id) { try { MQTask.onChat(id); } catch (e) { Dbg.err(e); } return n0.apply(this, arguments); }, UI);
     }
   };
   hook();
-  if (typeof window !== 'undefined') window.addEventListener('load', hook);
+  if (typeof window !== 'undefined') Boot.onLoad(hook);
 })();

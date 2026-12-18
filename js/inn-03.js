@@ -507,7 +507,7 @@ if (typeof Cycle !== 'undefined') {
 })();
 
 // —— 介面：製作頁（做菜、配藥共用一個鍋子；下半部切換菜譜／藥方） ——
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.makeSub = 'cook';
   const tr0 = Layers.below('UI.tabResearch', 'v37brew', UI);
@@ -670,7 +670,7 @@ Cookbook.build();
   const mg0 = Layers.below('State.migrate', 'v38herb', State);
   Layers.add('State.migrate', 'v38herb', function (g) {
     const out = mg0.apply(this, arguments);
-    try { if (g && g.herbs) { g.stock = g.stock || {}; for (const k in g.herbs) if (g.herbs[k] > 0) g.stock[k] = (g.stock[k] || 0) + g.herbs[k]; delete g.herbs; } } catch (e) { }
+    try { if (g && g.herbs) { g.stock = g.stock || {}; for (const k in g.herbs) if (g.herbs[k] > 0) g.stock[k] = (g.stock[k] || 0) + g.herbs[k]; delete g.herbs; } } catch (e) { Dbg.err(e); }
     return out;
   }, State);
 })();
@@ -843,10 +843,10 @@ const Shop39 = {
   wrap(typeof Armor !== 'undefined' ? Armor : null, 'armor');
   // 行商：每次來的時候決定帶不帶稀世裝備
   const rm0 = Layers.below('State.rollMarket', 'v39shop', State);
-  Layers.add('State.rollMarket', 'v39shop', function () { const out = rm0.apply(this, arguments); try { Shop39.rollMerchant(G.market); } catch (e) {} return out; }, State);
+  Layers.add('State.rollMarket', 'v39shop', function () { const out = rm0.apply(this, arguments); try { Shop39.rollMerchant(G.market); } catch (e) { Dbg.err(e); } return out; }, State);
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   if (UI.tabMarket) {
     const tm0 = Layers.below('UI.tabMarket', 'v39shop', UI);
@@ -1297,13 +1297,13 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     if (typeof Life32 !== 'undefined' && Life32.ACTS) for (const k in WORK) if (!Life32.ACTS[k]) Life32.ACTS[k] = WORK[k];
     if (typeof Sim !== 'undefined' && Sim.draw && typeof Life32 !== 'undefined') {
       const dr0 = Layers.below('Sim.draw', 'v44b', Sim);
-      Layers.add('Sim.draw', 'v44b', function () { try { Work44.mark(this); } catch (e) { } return dr0.apply(this, arguments); }, Sim);
+      Layers.add('Sim.draw', 'v44b', function () { try { Work44.mark(this); } catch (e) { Dbg.err(e); } return dr0.apply(this, arguments); }, Sim);
     }
     if (typeof Sim !== 'undefined' && Sim.drawEntity) {
       const de0 = Layers.below('Sim.drawEntity', 'v44b', Sim);
-      Layers.add('Sim.drawEntity', 'v44b', function (g, e) { const out = de0.apply(this, arguments); try { Work44.prop(g, e); } catch (err) { } return out; }, Sim);
+      Layers.add('Sim.drawEntity', 'v44b', function (g, e) { const out = de0.apply(this, arguments); try { Work44.prop(g, e); } catch (err) { Dbg.err(err); } return out; }, Sim);
     }
-    try { Top44.install(); } catch (e) { }
+    try { Top44.install(); } catch (e) { Dbg.err(e); }
     if (typeof UI !== 'undefined' && UI.tabMenu) {
       const tm0 = Layers.below('UI.tabMenu', 'v44b', UI);
       Layers.add('UI.tabMenu', 'v44b', function () { UI.cuFilter = ''; const html = tm0.apply(this, arguments); try { return Mf44.wrap(html); } catch (e) { return html; } }, UI);
@@ -1313,12 +1313,12 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
     }
     if (typeof UI !== 'undefined' && UI.renderTabBody) {
       const tb0 = Layers.below('UI.renderTabBody', 'v44b', UI);
-      Layers.add('UI.renderTabBody', 'v44b', function () { const out = tb0.apply(this, arguments); try { if (UI.tab === 'story') Fold44.decorate(document.getElementById('tab-body')); } catch (e) { } return out; }, UI);
+      Layers.add('UI.renderTabBody', 'v44b', function () { const out = tb0.apply(this, arguments); try { if (UI.tab === 'story') Fold44.decorate(document.getElementById('tab-body')); } catch (e) { Dbg.err(e); } return out; }, UI);
     }
     if (typeof Night42 !== 'undefined') {
       for (const fn of ['decorate', 'refresh']) {
         if (typeof Night42[fn] !== 'function') continue;
-        Layers.wrap(Night42, 'Night42', fn, 'v44b/fold', (f0) => function () { const out = f0.apply(this, arguments); try { Fold44.decorate(document.querySelector('#panel .night-panel')); } catch (e) { } return out; });
+        Layers.wrap(Night42, 'Night42', fn, 'v44b/fold', (f0) => function () { const out = f0.apply(this, arguments); try { Fold44.decorate(document.querySelector('#panel .night-panel')); } catch (e) { Dbg.err(e); } return out; });
       }
     }
     document.addEventListener('click', (e) => {
@@ -1329,5 +1329,5 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       card.classList.toggle('open44', Fold44.open.has(k)); btn.setAttribute('aria-label', Fold44.open.has(k) ? '收起' : '展開'); btn.title = Fold44.open.has(k) ? '收起' : '展開';
     }, true);
   };
-  window.addEventListener('load', () => setTimeout(install, 40));
+  Boot.onLoad(() => setTimeout(install, 40));
 })();

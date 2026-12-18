@@ -159,13 +159,13 @@ const Res79 = {
   R.stunK = function (b) { return Res79.on() ? Math.max(0, 1 - Res79.get(b, 'stun')) : sk0.apply(this, arguments); };
   R.stunOk = function (b) { return Res79.on() ? R.roll(Res79.get(b, 'stun')) : so0.apply(this, arguments); };
   // 中毒、弱化：比武也會上身（Res65.afterSkill 原本一看到比武就不做）
-  const as0 = R.afterSkill;
-  R.afterSkill = function () {
+  const as0 = Layers.below('Res65.afterSkill', 'v79res', R);
+  Layers.add('Res65.afterSkill', 'v79res', function () {
     if (!Res79.on()) return as0.apply(this, arguments);
     const a0 = R.arena;
     R.arena = () => false;
     try { return as0.apply(this, arguments); } finally { R.arena = a0; }
-  };
+  }, R);
 })();
 
 // ---------- 比武同伴：弱化時這一次出手變弱；血條旁的小標記；對手卡上的抗性 ----------
@@ -189,7 +189,7 @@ const Res79 = {
         for (const a of b.adds) {
           if (!(a.hp > 0) || !(a.psn65 || a.wk65)) continue;
           const cx = Explore.addX(a), bx = Math.round(cx - 13), by = 166 - 36 - 6;
-          try { Res65.draw(g, a, bx + 26 + 3, by - 2); } catch (e) { }
+          try { Res65.draw(g, a, bx + 26 + 3, by - 2); } catch (e) { Dbg.err(e); }
         }
       }
       return out;
@@ -210,7 +210,7 @@ const Res79 = {
           const h = Res79.row(x, m, 'ar-res'), box = el.querySelector('.ar-trait');
           if (h && box) box.insertAdjacentHTML('afterend', h);
         });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Arena);
   }
@@ -238,7 +238,7 @@ const Res79 = {
             if (sm) sm.insertAdjacentHTML('afterend', h);
           });
         });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -926,7 +926,7 @@ const Elite86 = {
     g.globalAlpha = 1;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(s, dx, dy);
     g.drawImage(src, 0, 0);
-    for (const k of Object.keys(src)) { try { c[k] = src[k]; } catch (e) { } }
+    for (const k of Object.keys(src)) { try { c[k] = src[k]; } catch (e) { Dbg.err(e); } }
     if (src.pad43 != null) c.pad43 = src.pad43;
     if (C) C.set(src, c);
     return c;
@@ -1084,7 +1084,7 @@ const Elite86 = {
     const cell = (x) => {
       const got = d[x.k];
       let ic = '', name = x.name;
-      try { const r = Bestiary.dropIcon(x); ic = r.ic; name = r.name; } catch (er) { }
+      try { const r = Bestiary.dropIcon(x); ic = r.ic; name = r.name; } catch (er) { Dbg.err(er); }
       return `<li class="got"><span class="bxd-ic">${ic}</span><span class="bxd-n">${name}${x.rate ? `<small>${x.rate}</small>` : ''}${got ? `<i>×${got}</i>` : ''}</span></li>`;
     };
     return `<div class="bxd-w"><ul class="bxd-l">${Elite86.dropList(id).map(cell).join('')}</ul></div>`;
@@ -1097,9 +1097,9 @@ const Elite86 = {
     const where = Bestiary.where(id).map((w) => `${w.name}<small>Lv ${Elite86.isVar(id) ? flv(w) : w.lv}</small>`).join('、') || '？？？';
     const kin = Elite86.isVar(id) ? `<div class="bx-row"><b>同類</b><button class="bx86-link" data-act="bxPick" data-id="${id}">${Bestiary.get(id) ? d.name : '？？？'}</button></div>` : '';
     let el = '', res = '', msk = '';
-    try { if (typeof EL56UI !== 'undefined' && EL56UI.grid) el = EL56UI.grid(id); } catch (er) { }
-    try { const t = typeof Res65 !== 'undefined' && Res65.resHTML ? Res65.resHTML(id) : ''; if (t) res = `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>`; } catch (er) { }
-    try { msk = (typeof Elite100 !== 'undefined' && Elite100.row(id)) || (typeof MSK42 !== 'undefined' && MSK42.row ? MSK42.row(id) : ''); } catch (er) { }   // v100：異種寫自己的招式
+    try { if (typeof EL56UI !== 'undefined' && EL56UI.grid) el = EL56UI.grid(id); } catch (er) { Dbg.err(er); }
+    try { const t = typeof Res65 !== 'undefined' && Res65.resHTML ? Res65.resHTML(id) : ''; if (t) res = `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>`; } catch (er) { Dbg.err(er); }
+    try { msk = (typeof Elite100 !== 'undefined' && Elite100.row(id)) || (typeof MSK42 !== 'undefined' && MSK42.row ? MSK42.row(id) : ''); } catch (er) { Dbg.err(er); }   // v100：異種寫自己的招式
     const mirror = d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '';
     // v100：還沒打倒過，只記名字、模樣和出沒的地方
     if (!(e.k > 0)) return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 5)}" alt=""><div>
@@ -1264,7 +1264,7 @@ const Elite86 = {
   const rn0 = Layers.below('Explore.render', 'v86elite', E);
   Layers.add('Explore.render', 'v86elite', function () {
     const out = rn0.apply(this, arguments);
-    try { Elite86.decorate(); } catch (e) { }
+    try { Elite86.decorate(); } catch (e) { Dbg.err(e); }
     return out;
   }, E);
 })();
@@ -2060,7 +2060,7 @@ const C3_RECIPES89 = [
   if (typeof Heaven !== 'undefined' && Heaven.sync) {
     const hs0 = Layers.below('Heaven.sync', 'v89deep', Heaven);
     Layers.add('Heaven.sync', 'v89deep', function () { const w = hs0.apply(this, arguments); try { DEEP89.sync(); } catch (e) { console.warn('v89：接新樓層失敗', e); } return w; }, Heaven);
-    try { Heaven.sync(); } catch (e) { }
+    try { Heaven.sync(); } catch (e) { Dbg.err(e); }
   }
   // 新遊戲不用轉舊存檔
   if (typeof State !== 'undefined' && State.newGame) {
@@ -2653,7 +2653,7 @@ const LV97 = {
   LV97.yq();
   if (typeof Heaven !== 'undefined' && Heaven.sync) {
     const hs0 = Layers.below('Heaven.sync', 'v97boss', Heaven);
-    Layers.add('Heaven.sync', 'v97boss', function () { const out = hs0.apply(this, arguments); try { LV97.yq(); } catch (e) { } return out; }, Heaven);
+    Layers.add('Heaven.sync', 'v97boss', function () { const out = hs0.apply(this, arguments); try { LV97.yq(); } catch (e) { Dbg.err(e); } return out; }, Heaven);
   }
   // 挪下來的等級把生命、攻擊、防禦、經驗補回原本的樣子
   LV97.yqFix = function (x, d) {
@@ -2698,4 +2698,4 @@ const LV97 = {
 })();
 
 // 載入完（v39floors 等在 load 時才接上的樓層）再挪一次天闕
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', function () { try { LV97.yq && LV97.yq(); } catch (e) { } });
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(function () { try { LV97.yq && LV97.yq(); } catch (e) { Dbg.err(e); } });

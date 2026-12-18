@@ -76,7 +76,7 @@ const AreaMemo = {
     const get = d.get ? d.get.bind(a) : () => d.value;
     Object.defineProperty(a, 'desc', { configurable: true, enumerable: true, get() {
       const s = get();
-      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，這一輪直接能去；樓層要重走，縮地符只到得了這一輪走過的樓層。</span>'; } catch (e) { }
+      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，這一輪直接能去；樓層要重走，縮地符只到得了這一輪走過的樓層。</span>'; } catch (e) { Dbg.err(e); }
       return s;
     } });
   }
@@ -94,7 +94,7 @@ const AreaMemo = {
         const all = Cycle.n() >= 3;   // 三周目起：打過就來，不論輸贏
         for (const r of RIVALS) if ((all || met.includes(r.id)) && G.duelResults[r.m] && G.duelResults[r.m] !== 'win' && !G.companions[r.id]) { fix.push([r.m, G.duelResults[r.m]]); G.duelResults[r.m] = 'win'; }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     const out = c0.apply(this, arguments);
     for (const [m, v] of fix) G.duelResults[m] = v;
     // 三周目起：比武輸了，對手也會留下還沒學過的那道菜
@@ -106,7 +106,7 @@ const AreaMemo = {
           if (typeof UI !== 'undefined' && UI.toast && !(typeof Explore !== 'undefined' && Explore.headless)) UI.toast(`${ch.name}託人送來菜譜「${RECIPE[rc].name}」`);
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Rivals);
 })();
@@ -186,7 +186,7 @@ const AreaMemo = {
         res.pity = nm;
         if (typeof Journal !== 'undefined') Journal.add('📜', `${this.ch.name}臨走留下了「${nm}」的做法：「下回練好了再比。」`);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return res;
   }, Duel);
   const f0 = Layers.below('Duel.finish', 'v28cycle', Duel);
@@ -208,7 +208,7 @@ const AreaMemo = {
   const q0 = Layers.below('Story.qingDecide', 'v28cycle', Story);
   Layers.add('Story.qingDecide', 'v28cycle', function () {
     const c = G.companions.qing; let back = null;
-    try { if (AreaMemo.ng() && c && Story.f('qingTalk') === 'stay' && c.aff >= 35 && c.aff < QING_STAY_AFF) { back = c.aff; c.aff = QING_STAY_AFF; } } catch (e) { }
+    try { if (AreaMemo.ng() && c && Story.f('qingTalk') === 'stay' && c.aff >= 35 && c.aff < QING_STAY_AFF) { back = c.aff; c.aff = QING_STAY_AFF; } } catch (e) { Dbg.err(e); }
     const out = q0.apply(this, arguments);
     if (back != null && c) c.aff = Math.max(back, c.aff - (QING_STAY_AFF - back));
     return out;
@@ -261,7 +261,7 @@ const IOS29 = {
   },
   level(p) {
     const real = IOS29.ensure();
-    if (IOS29.gain) { real.muted = false; try { IOS29.gain.gain.value = p._muted ? 0 : Math.max(0, Math.min(1, p._vol)); } catch (e) { } return; }
+    if (IOS29.gain) { real.muted = false; try { IOS29.gain.gain.value = p._muted ? 0 : Math.max(0, Math.min(1, p._vol)); } catch (e) { Dbg.err(e); } return; }
     real.muted = p._muted || p._vol <= 0.001 && !(typeof BGM !== 'undefined' && BGM.fades.some(f => f.a === p && f.to > 0));
   },
   player(key) {
@@ -277,24 +277,24 @@ const IOS29 = {
       set muted(v) { this._muted = !!v; if (IOS29.cur === key) IOS29.level(p); },
       // v122：播放速度（BGM.update 會調，頭目第二階段以後放快一點）；換曲時跟著換
       get playbackRate() { return this._rate; },
-      set playbackRate(v) { this._rate = v; if (IOS29.cur === key) { try { real.playbackRate = v; } catch (e) { } } },
+      set playbackRate(v) { this._rate = v; if (IOS29.cur === key) { try { real.playbackRate = v; } catch (e) { Dbg.err(e); } } },
       get currentTime() { return IOS29.cur === key ? real.currentTime : this._pos; },
-      set currentTime(v) { if (IOS29.cur === key) { try { real.currentTime = v; } catch (e) { } } else { p._pos = v; p._restart = !v; } },
+      set currentTime(v) { if (IOS29.cur === key) { try { real.currentTime = v; } catch (e) { Dbg.err(e); } } else { p._pos = v; p._restart = !v; } },
       addEventListener(t, fn) { if (t === 'error') IOS29.errs[key] = fn; },
       play() {
         IOS29.route();
         if (IOS29.cur !== key || !real.src) {
           const o = IOS29.cur && typeof BGM !== 'undefined' && BGM.audio[IOS29.cur];
-          if (o && o !== p) { try { o._pos = real.currentTime || 0; } catch (e) { } }
+          if (o && o !== p) { try { o._pos = real.currentTime || 0; } catch (e) { Dbg.err(e); } }
           IOS29.cur = key; real.src = url();
           const at = p._restart ? 0 : (p._pos || 0); p._restart = false;
-          if (at > 0) real.addEventListener('loadedmetadata', () => { if (IOS29.cur === key) { try { real.currentTime = at; } catch (e) { } } }, { once: true });
+          if (at > 0) real.addEventListener('loadedmetadata', () => { if (IOS29.cur === key) { try { real.currentTime = at; } catch (e) { Dbg.err(e); } } }, { once: true });
         }
         IOS29.level(p);
-        try { if (real.playbackRate !== p._rate) real.playbackRate = p._rate; } catch (e) { }
+        try { if (real.playbackRate !== p._rate) real.playbackRate = p._rate; } catch (e) { Dbg.err(e); }
         return real.play();
       },
-      pause() { if (IOS29.cur === key) { try { p._pos = real.currentTime || 0; } catch (e) { } real.pause(); } },
+      pause() { if (IOS29.cur === key) { try { p._pos = real.currentTime || 0; } catch (e) { Dbg.err(e); } real.pause(); } },
     };
     return p;
   },
@@ -304,17 +304,17 @@ const IOS29 = {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   // 把 WebAudio 算成「播放媒體」：iPhone 側邊的靜音鍵撥下去也聽得到
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { Dbg.err(e); }
 
   // 手指放開、點擊也算「點了一下」
   const again = () => {
-    try { if (typeof Synth !== 'undefined' && Synth.init && Synth.init()) { Synth.resume(); Synth.vol(); } } catch (e) { }
+    try { if (typeof Synth !== 'undefined' && Synth.init && Synth.init()) { Synth.resume(); Synth.vol(); } } catch (e) { Dbg.err(e); }
     try {
       if (typeof BGM !== 'undefined' && BGM.ready) {
         if (!BGM.unlocked) BGM.unlock();
         else if (!BGM.hidden && BGM.cur && !BGM.syn(BGM.cur)) { const a = BGM.audio[BGM.cur]; if (!a || a.paused) BGM.play(BGM.cur); }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   };
   ['touchend', 'click', 'pointerup'].forEach(t => window.addEventListener(t, again, { capture: true, passive: true }));
 
@@ -343,17 +343,17 @@ const IOS29 = {
       b.type = 'button'; b.className = 'fs29-btn'; b.textContent = '⛶'; b.setAttribute('aria-label', '全螢幕');
       b.addEventListener('click', () => {
         const d = document, on = d.fullscreenElement || d.webkitFullscreenElement;
-        try { if (on) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { }
+        try { if (on) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { Dbg.err(e); }
       });
       document.body.appendChild(b);
     }
     // iPhone／iPad 的 Safari：提示加入主畫面（只提示一次）
-    let seen = false; try { seen = localStorage.getItem('inn_fs_tip') === '1'; } catch (e) { }
+    let seen = false; try { seen = localStorage.getItem('inn_fs_tip') === '1'; } catch (e) { Dbg.err(e); }
     if (IOS29.is && !IOS29.standalone() && !seen) {
       const t = document.createElement('div');
       t.className = 'fs29-tip';
       t.innerHTML = '想要<b>全螢幕</b>遊玩：點 Safari 下方的<b>分享</b>按鈕 → <b>加入主畫面</b>，再從主畫面的圖示開啟。<br><small>主畫面版的存檔和 Safari 裡的是分開的。</small><button type="button" aria-label="關閉">×</button>';
-      t.querySelector('button').addEventListener('click', () => { t.remove(); try { localStorage.setItem('inn_fs_tip', '1'); } catch (e) { } });
+      t.querySelector('button').addEventListener('click', () => { t.remove(); try { localStorage.setItem('inn_fs_tip', '1'); } catch (e) { Dbg.err(e); } });
       document.body.appendChild(t);
     }
   };

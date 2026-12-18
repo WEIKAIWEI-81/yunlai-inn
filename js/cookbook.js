@@ -120,7 +120,7 @@ for (const key in FESTIVAL_RECIPES) {
 }
 
 // —— 研發只做得出「研發」類的菜；其他菜會提示要去哪裡學 ——
-State.research = function (ids) {
+Layers.add('State.research', 'cookbook', function (ids) {
   for (const id of ids) if ((G.stock[id] || 0) < 1) return { ok: false, msg: '食材不足。' };
   ids.forEach(id => G.stock[id]--);
   const set = [...new Set(ids)].sort().join(',');
@@ -137,7 +137,7 @@ State.research = function (ids) {
   if (unknown.find(r => [...chosen].every(k => r.ing[k]))) return { ok: false, msg: '味道不錯，但總覺得還少了一味……' };
   if (unknown.find(r => Object.keys(r.ing).every(k => chosen.has(k)))) return { ok: false, msg: '味道太雜了，也許該少放一兩樣東西。' };
   return { ok: false, msg: U.pick(['一鍋黑漆漆的……這是什麼？', '阿蓮默默把這盤菜倒掉了。', '連後院的狗都不吃。', '味道……很有創意。']) };
-};
+}, State);
 // 傳聞只講研發得出來的菜
 State.makeRumor = function () {
   const m = State.month();

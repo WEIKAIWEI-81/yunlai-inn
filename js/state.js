@@ -114,7 +114,7 @@ const State = {
   // 舊存檔升級
   migrate(g) {
     // v130：冶煉出來的裝備（id「原本~編號」）先登記進 WEAPONS／ARMORS／TRINKETS（inn-06 的 Forge.vreg）
-    if (typeof Forge !== 'undefined' && Forge.vreg) { try { Forge.vreg(g); } catch (e) { } }
+    if (typeof Forge !== 'undefined' && Forge.vreg) { try { Forge.vreg(g); } catch (e) { Dbg.err(e); } }
     if (g.ver === 1) {
       g.equip = { cook: [], waiter: [], desk: [], cleaner: [], farm: [] };
       g.tools = (g.tools || []).filter(t => TOOLS[t]);
@@ -262,7 +262,7 @@ const State = {
       // 讀不出來的存檔另外留一份，玩家開新遊戲時才不會連同它一起蓋掉
       console.error(e);
       State.loadErr = 'broken';
-      try { if (localStorage.getItem(SAVE_BAD_KEY) !== s) localStorage.setItem(SAVE_BAD_KEY, s); } catch (x) { }
+      try { if (localStorage.getItem(SAVE_BAD_KEY) !== s) localStorage.setItem(SAVE_BAD_KEY, s); } catch (x) { Dbg.err(x); }
       return null;
     }
   },
@@ -276,13 +276,13 @@ const State = {
       return true;
     } catch (e) {
       console.error(e);
-      for (const k of Object.keys(keys)) { try { localStorage.removeItem(k); } catch (x) { } }
-      for (const [k, v] of Object.entries(old)) { if (v != null) try { localStorage.setItem(k, v); } catch (x) { } }
+      for (const k of Object.keys(keys)) { try { localStorage.removeItem(k); } catch (x) { Dbg.err(x); } }
+      for (const [k, v] of Object.entries(old)) { if (v != null) try { localStorage.setItem(k, v); } catch (x) { Dbg.err(x); } }
       return false;
     }
   },
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } },
-  clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } },
+  clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { Dbg.err(e); } },
 
   // —— 日期 ——
   month(d = G.day) { return Math.floor(d / DAYS_PER_MONTH) + 1; },

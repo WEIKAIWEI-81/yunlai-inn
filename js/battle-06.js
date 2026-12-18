@@ -80,7 +80,7 @@ const Orb39 = {
   }, Explore);
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof PoShop === 'undefined') return;
   const h0 = Layers.below('PoShop.html', 'v39orb', PoShop);
   Layers.add('PoShop.html', 'v39orb', function () {
@@ -459,7 +459,7 @@ const DISH_STORY39 = {
         const c = { text: S.text(ok() ? nm : ''), req: ok, reqText: S.reqText || '要隨身帶著一道菜',
           fn: () => { r.dishUsed39 = r.dish39; r.dish39 = null; return S.fn(x); } };
         ev.choices.splice(Math.max(0, ev.choices.length - 1), 0, c);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return ev;
     };
   }
@@ -473,7 +473,7 @@ const DISH_STORY39 = {
         const C = Dish39.rumorCands(), near = C.filter((c) => c.near);
         const pick = near.length ? U.pick(near) : C.length && Math.random() < 0.35 ? U.pick(C) : null;
         if (pick) return Dish39.hear(pick.id);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return mr0.apply(this, arguments);
     }, State);
   }
@@ -485,7 +485,7 @@ const DISH_STORY39 = {
     Layers.add('State.lodgerTalk', 'v39dish', function () {
       Dish39.lastKnown = null;
       const out = lt0.apply(this, arguments);
-      try { if (Dish39.lastKnown && out && Array.isArray(out.lines)) { const L = out.lines; const i = L.findIndex((l) => typeof l[1] === 'string' && l[1].includes(Dish39.lastKnown.slice(0, 12))); if (i >= 0 && L[i + 1] && L[i + 1][0] === 'narr') L[i + 1] = ['narr', '（傳聞已記在怪物圖鑑）']; } } catch (e) { }
+      try { if (Dish39.lastKnown && out && Array.isArray(out.lines)) { const L = out.lines; const i = L.findIndex((l) => typeof l[1] === 'string' && l[1].includes(Dish39.lastKnown.slice(0, 12))); if (i >= 0 && L[i + 1] && L[i + 1][0] === 'narr') L[i + 1] = ['narr', '（傳聞已記在怪物圖鑑）']; } } catch (e) { Dbg.err(e); }
       Dish39.lastKnown = null;
       return out;
     }, State);
@@ -499,7 +499,7 @@ const DISH_STORY39 = {
   // 冒險隊：以前派去頭目那一層的隊伍，改去上一層
   if (typeof Delve !== 'undefined' && Delve.resolve) {
     const rv0 = Layers.below('Delve.resolve', 'v39dish', Delve);
-    Layers.add('Delve.resolve', 'v39dish', function (t) { try { const fl = t && DUNGEONS[t.area] && DUNGEONS[t.area].floors; while (fl && t.fi > 0 && fl[t.fi] && fl[t.fi].lair39) t.fi--; } catch (e) { } return rv0.apply(this, arguments); }, Delve);
+    Layers.add('Delve.resolve', 'v39dish', function (t) { try { const fl = t && DUNGEONS[t.area] && DUNGEONS[t.area].floors; while (fl && t.fi > 0 && fl[t.fi] && fl[t.fi].lair39) t.fi--; } catch (e) { Dbg.err(e); } return rv0.apply(this, arguments); }, Delve);
   }
 
   // ---------- 三周目深層：接上頭目的地盤 ----------
@@ -589,7 +589,7 @@ const DISH_STORY39 = {
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Explore === 'undefined') return;
   const E = Explore;
   // 地盤：拿掉探索進度、此地資源
@@ -605,7 +605,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           const sm = P.querySelector('.ex-btn[data-op="explore"] small'); if (sm) sm.textContent = `30 分鐘・體力 -${E.exploreCost(f)}・這裡什麼也找不到`;
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, E);
   // 出發設定：隨身菜

@@ -45,9 +45,9 @@ const BGM = {
   ready: false, unlocked: false, hidden: false, ui: null,
 
   load() {
-    try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null'); if (s) { BGM.vol = Math.max(0, Math.min(1, +s.vol)); if (isNaN(BGM.vol)) BGM.vol = 0.5; BGM.muted = !!s.muted; BGM.preferSyn = !!s.syn; } } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null'); if (s) { BGM.vol = Math.max(0, Math.min(1, +s.vol)); if (isNaN(BGM.vol)) BGM.vol = 0.5; BGM.muted = !!s.muted; BGM.preferSyn = !!s.syn; } } catch (e) { Dbg.err(e); }
   },
-  save() { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: BGM.preferSyn })); } catch (e) {} },
+  save() { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: BGM.preferSyn })); } catch (e) { Dbg.err(e); } },
   // v28：這首要放程式合成的音樂嗎？（沒有 mp3，或玩家按了 🎹 指定要聽程式音樂）
   syn(key) { return BGM.preferSyn ? (typeof Synth !== 'undefined' && !!Synth.ok()) : !!(BGM.missing[key] && !BGM.custom[key]); },
   level() { return BGM.muted ? 0 : BGM.vol * BGM.vol; },   // 平方：滑桿低段比較好調
@@ -115,7 +115,7 @@ const BGM = {
     if (!a || !a.paused || !BGM_RESTART.includes(k) || typeof a.removeAttribute !== 'function') return;
     delete BGM.audio[k];
     a.dropped = true;
-    try { a.removeAttribute('src'); a.load(); } catch (e) { }
+    try { a.removeAttribute('src'); a.load(); } catch (e) { Dbg.err(e); }
   },
   play(key) {
     const syn = typeof Synth !== 'undefined';
@@ -139,7 +139,7 @@ const BGM = {
     const start = () => {
       BGM.wait = null;
       if (BGM.cur !== key || BGM.hidden || !BGM.unlocked || BGM.silent() || !a.paused) return;
-      if (BGM_RESTART.includes(key)) { try { a.currentTime = 0; } catch (e) {} }
+      if (BGM_RESTART.includes(key)) { try { a.currentTime = 0; } catch (e) { Dbg.err(e); } }
       a.volume = 0;
       const go = () => { if (BGM.cur === key && !a.paused) BGM.fadeTo(a, BGM.level(), null, inMs); };
       const p = a.play();
@@ -183,7 +183,7 @@ const BGM = {
     {
       const a = BGM.cur && BGM.audio[BGM.cur], r = typeof Explore !== 'undefined' ? Explore.run : null, b = r && r.battle;
       const v = b && b.boss && !r.over && b.ph113 && b.ph113.n >= 2 ? BGM_FAST : 1;
-      if (a && a.playbackRate !== v) { try { a.playbackRate = v; } catch (e) { } }
+      if (a && a.playbackRate !== v) { try { a.playbackRate = v; } catch (e) { Dbg.err(e); } }
     }
     BGM.mount();
   },
@@ -273,7 +273,7 @@ const BGM = {
     if (typeof indexedDB === 'undefined') return;
     const rq = indexedDB.open('yunlai_bgm_files', 1);
     rq.onupgradeneeded = () => rq.result.createObjectStore('tracks');
-    rq.onsuccess = () => { try { fn(rq.result); } catch (e) { } };
+    rq.onsuccess = () => { try { fn(rq.result); } catch (e) { Dbg.err(e); } };
   },
   useBlob(key, blob) {
     if (BGM.custom[key]) URL.revokeObjectURL(BGM.custom[key]);
@@ -811,7 +811,7 @@ const Synth = {
   },
   fadeOut(g, t, k) {
     [g, g._wet].forEach(x => { if (x) x.gain.setTargetAtTime(0.0001, t, k); });
-    setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); if (g._w) g._w.disconnect(); } catch (e) { } }, 1500);
+    setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); if (g._w) g._w.disconnect(); } catch (e) { Dbg.err(e); } }, 1500);
   },
   tick() {
     const tr = Synth.track; if (!tr || !Synth.ctx) return;
@@ -819,7 +819,7 @@ const Synth = {
     if (tr.next < C.currentTime - 0.5) tr.next = C.currentTime + 0.05;   // 分頁在背景太久：跳過
     while (tr.next < C.currentTime + 0.15) {
       const swing = (T.swing && tr.step % 2) ? sp * T.swing : 0;
-      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing + (e.fr ? e.fr * sp : 0), sp, tr.g); } catch (err) { } }
+      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing + (e.fr ? e.fr * sp : 0), sp, tr.g); } catch (err) { Dbg.err(err); } }
       tr.step = (tr.step + 1) % tr.song.steps.length;
       tr.next += sp;
     }
@@ -902,7 +902,7 @@ const Synth = {
 })();
 // 瀏覽器規定：要在點擊當下建立／喚醒音訊
 if (typeof window !== 'undefined') ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (Synth.init()) { Synth.resume(); Synth.vol(); } }, { capture: true, passive: true }));
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const t0 = Layers.below('UI.toast', 'synth', UI);
   Layers.add('UI.toast', 'synth', function (msg, cls) { const out = t0.apply(this, arguments); if (cls === 'good') Synth.sfx('chime'); return out; }, UI);
@@ -1767,11 +1767,11 @@ if (typeof SYN_TRACKS !== 'undefined') {
 })();
 
 // 對話：某一句帶著 .bgm 就換曲子；對話結束時放掉
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || !UI.renderDialog) return;
   const rd0 = Layers.below('UI.renderDialog', 'v33music', UI);
   Layers.add('UI.renderDialog', 'v33music', function () {
-    try { const d = UI.dlg, l = d && d.lines[d.i]; if (l && l.bgm !== undefined) { d.bgm = true; BGM.hold(l.bgm); } } catch (e) { }
+    try { const d = UI.dlg, l = d && d.lines[d.i]; if (l && l.bgm !== undefined) { d.bgm = true; BGM.hold(l.bgm); } } catch (e) { Dbg.err(e); }
     return rd0.apply(this, arguments);
   }, UI);
   const dn0 = Layers.below('UI.dialogNext', 'v33music', UI);
@@ -1797,7 +1797,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           const l = out.lines.find(x => x[0] === 'narr' && x[1] === head);
           if (l) l.bgm = 'love';
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Endings);
   }

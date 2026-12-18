@@ -75,7 +75,7 @@ const Fanfare = {
       ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
       ${o.desc ? `<div class="ff-desc">${Fanfare.descHTML(esc(o.desc))}</div>` : ''}
       <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
-    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { } }
+    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { Dbg.err(e); } }
     Fanfare.openAt = Date.now();
   },
   // 說明照字面顯示，只留 <br>；裝備效果的小標籤（Gear105.tag 畫的）照原樣畫，滑過去或點一下看說明
@@ -122,7 +122,7 @@ const Ops = {
   markName(l) { const w = Ops.lodgerMark(l); return w ? `<b class="lq-name" title="${U.esc(w)}">✦ ${U.esc(l.name)}</b>` : `<b>${U.esc(l.name)}</b>`; },
   // —— 頭像說明（需求 44） ——
   tip(id) {
-    if (typeof Roster !== 'undefined' && Roster.tip) { try { const t = Roster.tip(id); if (t) return t; } catch (e) { } }
+    if (typeof Roster !== 'undefined' && Roster.tip) { try { const t = Roster.tip(id); if (t) return t; } catch (e) { Dbg.err(e); } }
     const d = COMPANIONS[id]; if (!d) return '';
     const name = id === 'player' ? G.playerName : d.name;
     return `<b>${U.esc(name)}</b>　<small>${U.esc(d.title || '')}</small>${typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : ''}<p>${U.esc(typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(d.bio || '', 'narr') : (d.bio || ''))}</p>${(d.likes || []).length ? `<small>愛吃：${d.likes.join('、')}</small>` : ''}`;
@@ -417,7 +417,7 @@ const Ops = {
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const inExplore = () => typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && typeof Mask !== 'undefined';
 
@@ -1074,7 +1074,7 @@ const SHOW_TRAIT = {
   const de0 = Layers.below('Sim.drawEntity', 'v25party', Sim);
   Layers.add('Sim.drawEntity', 'v25party', function (g, e, min) {
     const out = de0.apply(this, arguments);
-    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); } catch (err) { } g.globalAlpha = 1; }
+    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }
     return out;
   }, Sim);
   // 表演安排的提示：列出每個人的招牌
@@ -1091,7 +1091,7 @@ const SHOW_TRAIT = {
 // ============================================================
 //  介面掛載
 // ============================================================
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(/^(?:dv|kid)[A-Z]/, function (a, ds, el, next) {
     if (/^dv[A-Z]/.test(a)) return Delve.act(a, ds || {});
@@ -1350,7 +1350,7 @@ Duel.empDemand = function () {
         const L = Kitchen.learn();
         out.lines.push([sp, '對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。'], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, State);
 })();
@@ -1448,7 +1448,7 @@ STORY_DAYS.push({
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.onAct(['duelKit', 'buyKit'], function (a, ds, el, next) {
     if (a === 'duelKit') { Duel.pickKit(ds.i); return; }
@@ -1470,7 +1470,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
         if (Wanderer.today()) h += '<div class="warn">🍶 七味行者・晏七味今天會在開店前上門比試料理。</div>';
         else if (Wanderer.on() && Wanderer.f('qwMeet') && !Wanderer.f('qwWon') && G.day < TOTAL_DAYS) h += `<div class="duel-intel none">🍶 晏七味約好${State.dateStr(Wanderer.f('qwNext') || Wanderer.DUEL)}上門。他只認「味有層次」（三種口味以上）的菜。</div>`;
         if (h) box.insertAdjacentHTML('beforeend', h);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, UI);
   }

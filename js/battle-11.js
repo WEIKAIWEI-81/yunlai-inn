@@ -324,7 +324,7 @@ const SK102 = {
 };
 SK102.apply();
 // SK97 在 load 之後 10ms 會替晚補上的技能再套一次，這裡排在它後面（已經改過的會跳過）
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => { try { SK102.apply(); } catch (e) { console.error(e); } }, 30));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => { try { SK102.apply(); } catch (e) { console.error(e); } }, 30));
 
 // ---------- 三周目的隱藏頭目再強一點 ----------
 const BOSS102 = {
@@ -827,10 +827,10 @@ const Gear105 = {
     const L = Gear105.q; Gear105.q = [];
     for (const [t, c] of L) Explore.log(t, c);
   },
-  callout(id, t) { try { if (Explore.callout) Explore.callout(id, t, 'passive'); } catch (e) { } },
+  callout(id, t) { try { if (Explore.callout) Explore.callout(id, t, 'passive'); } catch (e) { Dbg.err(e); } },
   floatAdd(a, text, color) {   // 小兵頭上的字（不用亂數，無頭和瀏覽器取亂數的次數才一樣）
     if (Explore.headless || !a) return;
-    try { Explore.floaters.push({ x: Explore.addX(a), y: 112, text, color, t: 0 }); } catch (e) { }
+    try { Explore.floaters.push({ x: Explore.addX(a), y: 112, text, color, t: 0 }); } catch (e) { Dbg.err(e); }
   },
   floatFoe(x, text, color) { const b = Explore.run && Explore.run.battle; if (x === b) Explore.floatEnemy(text, color); else Gear105.floatAdd(x, text, color); },
 
@@ -1093,7 +1093,7 @@ const Gear105 = {
         const n = HP42.healOne(r, id, Math.max(1, Math.round(r.hpMax[id] * v)));
         if (n > 0) Explore.float(id, '+' + n, '#60ff80');
       } else if (k === 'qi' && Explore.qiAdd) Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * v)), r);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   // 回合開始：開戰的護甲、倒下的人自己站起來
   roundStart(r, b) {
@@ -1413,7 +1413,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
       const out = dl0.apply(this, arguments);
       try {
         for (const s of [GEAR105.FROM[id], GEAR105.FROM2[id]]) if (s && Array.isArray(out)) out.push({ k: `g105:${s.k}:${s.id}`, name: `${s.d.name}（${GEAR105.SLOT[s.k]}）`, rate: `${Math.round(Gear105.rate(s) * 100)}%` });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Elite86);
   }
@@ -1557,7 +1557,7 @@ const Sk108 = {
     UI.dialog(L, () => {
       G.sk108 = G.sk108 || {}; G.sk108[k] = G.day;
       // 演完才跳「習得新招式」（Skills.fresh 會記下來並跳卡片）
-      try { if (typeof Skills !== 'undefined' && Skills.fresh) Skills.fresh(id); } catch (e) { }
+      try { if (typeof Skills !== 'undefined' && Skills.fresh) Skills.fresh(id); } catch (e) { Dbg.err(e); }
       UI.renderTop();
       after && after();
     });
@@ -1574,7 +1574,7 @@ const Sk108 = {
         if (!G || !G.companions[id] || id === 'player' || !State.available(id)) return out;
         if (typeof Seg108 !== 'undefined' && Seg108.today(id)) return out;
         if (Sk108.pending(id)) return 'sk108';
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, MateQuest);
     MateQuest.MARK_TIP.sk108 = '今晚有話想對你說';
@@ -1594,7 +1594,7 @@ const Sk108 = {
 };
 if (typeof window !== 'undefined') window.Sk108 = Sk108;
 Sk108.wrap();
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => Sk108.install(), 130));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => Sk108.install(), 130));
 
 ;
 // ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（第一次 30%、每沒找到一次多 5%、第 5 次一定找到，打輸那一次不算… =====
@@ -1958,7 +1958,7 @@ const Path109 = {
   // 舊存檔：到過的、打倒過頭目的、上一輪去過的，都當成已經找到
   migrate() {
     const P = G.path109, s = Path109.stamp();
-    if (typeof Heaven !== 'undefined' && Heaven.sync) { try { Heaven.sync(); } catch (e) { } }
+    if (typeof Heaven !== 'undefined' && Heaven.sync) { try { Heaven.sync(); } catch (e) { Dbg.err(e); } }
     const reach = (G.dungeon && G.dungeon.reach) || {}, beat = Object.assign({}, (G.dungeon && G.dungeon.bosses) || {});
     const C = (typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng() && Cycle.carry && Cycle.carry()) || {};
     for (const b of C.bosses || []) beat[b] = true;
@@ -2047,7 +2047,7 @@ const Path109 = {
     if (it.logged) return;
     it.logged = true;
     const o = { N: Path109.name(it.next), D: PATH109.DOOR[it.next.id] || PATH109.DOOR0, K: it.key || '' };
-    try { Explore.log(Path109.fill(PATH109.LOG[it.door ? 1 : it.key ? 2 : 0], o), 'good'); } catch (e) { }
+    try { Explore.log(Path109.fill(PATH109.LOG[it.door ? 1 : it.key ? 2 : 0], o), 'good'); } catch (e) { Dbg.err(e); }
   },
   mateDef(id) { return PATH109.MATE[id] || PATH109.MATE0; },
   call(id) {
@@ -2134,7 +2134,7 @@ const Path109 = {
     try {
       if (it.kind === 'map') {
         Path109.logFind(it);
-        const show = () => { Path109.fanfare(it); try { if (Explore.run === r && !r.over) Explore.render(); } catch (e) { } done(); };
+        const show = () => { Path109.fanfare(it); try { if (Explore.run === r && !r.over) Explore.render(); } catch (e) { Dbg.err(e); } done(); };
         if (!gone && !late && typeof UI !== 'undefined' && UI.dialog) UI.dialog(Path109.lines(it), show);
         else show();
       } else { Path109.fanfare(it); done(); }
@@ -2404,7 +2404,7 @@ const Bag110 = {
     const p = Bag110.roll(kind); if (!p) return null;
     const d = Math.max(-G.money, -QD110.PRICE); G.money += d;
     Bag110.give(p);
-    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) try { Journal.add('◈', `向奇袋商買了${QD110.BAG[kind].name}（${QD110.PRICE} 文）`); } catch (e) { }
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) try { Journal.add('◈', `向奇袋商買了${QD110.BAG[kind].name}（${QD110.PRICE} 文）`); } catch (e) { Dbg.err(e); }
     return p;
   },
 
@@ -2460,7 +2460,7 @@ const Bag110 = {
     if (!p) return '奇袋商搖搖頭。「錢不夠的話，袋子是不會開的。」';
     if (r && r.qd110) { r.qd110.used[kind] = p; r.qd110.n++; if (QD110.KINDS.some(k => !r.qd110.used[k])) r.restAgain = true; }
     const d = Bag110.item(p), say = QD110.SAY[p.tier] || QD110.SAY[1];
-    try { Anim110.play(p); } catch (e) { }
+    try { Anim110.play(p); } catch (e) { Dbg.err(e); }
     return `袋口一鬆，掉出了「${d.name}」（${Tier.name(p.tier)}${QD110.BAG[kind].what}）。奇袋商探頭看了一眼：${say[Math.floor(Math.random() * say.length)]}`;
   },
 };
@@ -2514,7 +2514,7 @@ const Anim110 = {
   },
   // 時間表（毫秒）：晃動 → 開袋（三格）→ 光 → 道具跳出來
   T: { shake: 0, open1: 1300, open2: 1750, open3: 2200, glow: 2450, item: 2950, done: 3600 },
-  snd(n, d) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(n, d); } catch (e) { } },
+  snd(n, d) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(n, d); } catch (e) { Dbg.err(e); } },
   play(p) {
     if (typeof document === 'undefined' || (typeof Explore !== 'undefined' && Explore.headless)) return;
     Anim110.close();
@@ -2524,7 +2524,7 @@ const Anim110 = {
     el.className = 'qd110 k-' + p.kind + ' t' + p.tier;
     el.style.setProperty('--gc', col);
     let icon = '';
-    try { icon = `<img class="qd-ic" src="${ItemIcon.url(Bag110.iconKey(p), 4)}" alt="">`; } catch (e) { }
+    try { icon = `<img class="qd-ic" src="${ItemIcon.url(Bag110.iconKey(p), 4)}" alt="">`; } catch (e) { Dbg.err(e); }
     el.innerHTML = `<div class="qd-stage">
         <div class="qd-rays"></div><div class="qd-glow"></div><div class="qd-beam"></div>
         <div class="qd-item">${icon}</div>
@@ -2935,7 +2935,7 @@ const SK112 = {
     if (typeof DESC75 !== 'undefined' && DESC75[key]) { const row = DESC75[key]; const d = Object.getOwnPropertyDescriptor(row, 1); if (!d || d.writable) row[1] = f(row[1]); }
     if (id === 'player' && typeof DESC75_LOVE !== 'undefined' && DESC75_LOVE[s.name]) DESC75_LOVE[s.name] = f(DESC75_LOVE[s.name]);
     const d = Object.getOwnPropertyDescriptor(s, 'desc');
-    if (d && (d.writable || d.set)) { try { s.desc = f(s.desc); } catch (e) { } }
+    if (d && (d.writable || d.set)) { try { s.desc = f(s.desc); } catch (e) { Dbg.err(e); } }
   },
   find(key) {
     const [who, name] = key.split('|');
@@ -2976,7 +2976,7 @@ const SK112 = {
     SK112.legacy();
     SK112.combo();
     // 戀人版的說明是 Desc75 套的時候記下來的，改了 DESC75_LOVE 要再套一次（DESC75 那一列已經改好，套完一樣）
-    if (typeof Desc75 !== 'undefined' && Desc75.apply) { try { Desc75.apply(); } catch (e) { } }
+    if (typeof Desc75 !== 'undefined' && Desc75.apply) { try { Desc75.apply(); } catch (e) { Dbg.err(e); } }
     return n;
   },
   // 沒列在表上、還寫著舊鍵的技能：spirit → 鬼魅和精怪、stone → 岩石和機關（數值照原本）
@@ -3072,7 +3072,7 @@ const Race112 = {
   try { Race112.tables(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race tables', e); }
   try { SK112.apply(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race skills', e); }
   // 有些檔案等到 load 才補技能和妖物；SK97（10ms）、Desc75（20ms）、SK102（30ms）之後再套一次
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => {
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => {
     try { RACE112.retag(); Race112.tables(); SK112.apply(); } catch (e) { if (typeof console !== 'undefined') console.warn('v112race', e); }
   }, 60));
 })();
@@ -3144,8 +3144,8 @@ const PH113 = {
   // 演出進行到時間軸的第幾秒（已經照 SLOW 放慢）
   el(F) { return (PH113.now() - F.t0) / 1000 / PH113.SLOW; },
   // 憤怒吼叫（audio-03 的 v118roar 段；靜音、無頭不出聲）
-  roar(b, dl) { try { if (!Explore.headless && typeof Roar118 !== 'undefined') Roar118.play(b, dl || 0); } catch (e) { } },
-  snd(name) { try { if (!Explore.headless && typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(name); } catch (e) { } },
+  roar(b, dl) { try { if (!Explore.headless && typeof Roar118 !== 'undefined') Roar118.play(b, dl || 0); } catch (e) { Dbg.err(e); } },
+  snd(name) { try { if (!Explore.headless && typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(name); } catch (e) { Dbg.err(e); } },
 
   // ---------- 變身 ----------
   shift(b, r) {
@@ -3197,7 +3197,7 @@ const PH113 = {
     PH113.fx = null;
     if (F.timer) clearTimeout(F.timer);
     for (const x of F.q) { try { x.f.call(Explore, x.fn, 0); } catch (e) { if (typeof console !== 'undefined') console.warn('v113 release', e); } }
-    try { Explore.render(); } catch (e) { }
+    try { Explore.render(); } catch (e) { Dbg.err(e); }
     return true;
   },
 
@@ -3606,7 +3606,7 @@ const PH113D = {
     Object.keys(w0).forEach((k) => { if (!(k in E.win)) E.win[k] = w0[k]; });
     E.win._ph113 = true;
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(installWin, 900));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(installWin, 900));
 })();
 
 // ---------- 圖示：殺招方牌（紫框、金釘） ----------
@@ -3665,7 +3665,7 @@ const PHI113 = {
         const m = MOVE113[id][k - 2]; if (!m) continue;
         h += `<div class="bx-row k72 ph113"><b>殺招</b>${PHI113.img(id, k, 22, 'ki74-row')}${U.esc(m.name)}<small>（第${'一二三四'[k - 1]}階段${rc.ph113b && rc.ph113b[k] ? '・破解過' : ''}）</small>：${m.desc}</div>`;
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return h;
   }, MSK42);
 })();
@@ -3691,7 +3691,7 @@ const BAL114 = {
   // —— 姜鐵兒加入等級 ——
   const tie = () => { if (typeof COMPANIONS !== 'undefined' && COMPANIONS.tie) COMPANIONS.tie.lv = BAL114.tieLv; };
   tie();
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(tie, 60));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(tie, 60));
 
   // —— 一周目比武：四月、五月 ——
   if (typeof ARENA_TUNE !== 'undefined' && !ARENA_TUNE._v114) {
@@ -3712,7 +3712,7 @@ const BAL114 = {
       try {
         const k = BAL114.duel[this.m];
         if (k && !this.sp && !this.emperor && this.cycleN() === 1) return P * k;
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return P;
     }, Duel);
   }
@@ -3797,7 +3797,7 @@ const Who116 = {
             c.fn = function () { return Who116.swap(f0.apply(this, arguments), plan); };
           }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return o;
     };
   }
@@ -4064,9 +4064,9 @@ const Retry134 = {
       if (!ds || ds.get || ds.set || typeof ds.value === 'function') continue;
       o[k] = ds.value;
     }
-    try { return Retry134.clone(o); } catch (e) { }
+    try { return Retry134.clone(o); } catch (e) { Dbg.err(e); }
     const out = {};
-    for (const k in o) { try { out[k] = Retry134.clone(o[k]); } catch (e) { } }
+    for (const k in o) { try { out[k] = Retry134.clone(o[k]); } catch (e) { Dbg.err(e); } }
     return out;
   },
   take(spec, opts) {
@@ -4077,7 +4077,7 @@ const Retry134 = {
     const d = id && typeof ENEMIES !== 'undefined' ? ENEMIES[id] : null;
     if (!d || !d.boss || d.arena) return;
     const g = Object.assign({}, G); delete g.journal;
-    let sp = spec; try { sp = JSON.parse(JSON.stringify(spec)); } catch (e) { }
+    let sp = spec; try { sp = JSON.parse(JSON.stringify(spec)); } catch (e) { Dbg.err(e); }
     Retry134.snap = { r, id, name: d.name, g: JSON.stringify(g), run: Retry134.runCopy(r), keys: Object.keys(r), spec: sp, opts: Object.assign({}, opts || {}), used: Retry134.again };
   },
   can(r, b) {
@@ -4114,11 +4114,11 @@ const Retry134 = {
     }
     Object.assign(r, Retry134.clone(s.run));
     r.battle = null; r.encounter = null; r.over = false;
-    try { if (typeof RP66 !== 'undefined') { RP66.clearFx(); RP66.syncG(); } } catch (e) { }
+    try { if (typeof RP66 !== 'undefined') { RP66.clearFx(); RP66.syncG(); } } catch (e) { Dbg.err(e); }
     Explore.anim.enemyIn = 1;
     Explore.log(`大家重新整頓好，再一次向${s.name}挑戰！`, 'boss');
-    try { if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`↺ 重新挑戰${s.name}`); } catch (e) { }
-    try { UI.renderTop(); } catch (e) { }
+    try { if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`↺ 重新挑戰${s.name}`); } catch (e) { Dbg.err(e); }
+    try { UI.renderTop(); } catch (e) { Dbg.err(e); }
     Retry134.again = true;
     try { Explore.startBattle(s.spec, Object.assign({}, s.opts)); }
     finally { Retry134.again = false; }

@@ -514,7 +514,7 @@ const MON_FORM = {
   const bg0 = Layers.below('Explore.bgFor', 'v25art', Explore);
   Layers.add('Explore.bgFor', 'v25art', function (id) {
     const had = !!Explore.bg[id], out = bg0.apply(this, arguments);
-    if (!had && out && out.c) { try { ArtBg.polish(out.c, id); } catch (e) { } }
+    if (!had && out && out.c) { try { ArtBg.polish(out.c, id); } catch (e) { Dbg.err(e); } }
     return out;
   }, Explore);
 })();

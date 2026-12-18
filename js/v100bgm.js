@@ -28,10 +28,10 @@ const BGM100 = {
     if (typeof BGM === 'undefined' || !BGM.ready || BGM.silent()) return;
     for (const k of keys) {
       if (!BGM_TRACKS[k] || BGM.syn(k) || BGM.missing[k] || BGM.audio[k]) continue;
-      try { BGM.el(k); } catch (e) { }
+      try { BGM.el(k); } catch (e) { Dbg.err(e); }
     }
   },
-  now() { try { if (typeof BGM !== 'undefined' && BGM.ready) BGM.update(); } catch (e) { } },
+  now() { try { if (typeof BGM !== 'undefined' && BGM.ready) BGM.update(); } catch (e) { Dbg.err(e); } },
 };
 
 (function () {
@@ -58,7 +58,7 @@ const BGM100 = {
     if (typeof bg0 === 'function') {
       Layers.add('Explore.begin', 'v100bgm', function () {
         const out = bg0.apply(this, arguments);
-        try { if (Explore.run) BGM100.preload(BGM100.keysFor(Explore.run)); } catch (e) { }
+        try { if (Explore.run) BGM100.preload(BGM100.keysFor(Explore.run)); } catch (e) { Dbg.err(e); }
         return out;
       }, Explore);
     }

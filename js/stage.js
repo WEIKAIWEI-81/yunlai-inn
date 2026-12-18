@@ -331,7 +331,7 @@ if (typeof SIDE_VEIL !== 'undefined') Object.assign(SIDE_VEIL, {
 if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(LEGENDS, ROMANCE, BOND_EVENTS);
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   if (UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'stage', UI); Layers.add('UI.renderTop', 'stage', function () { Stage.ensure(); return rt0.apply(this, arguments); }, UI); }
   // 一鍵排班：表演系的人有空位就去表演（不會讓顧店人手變少）

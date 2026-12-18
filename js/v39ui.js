@@ -9,7 +9,7 @@
 // ============================================================
 const V39UI = { dvPop: null, sel: null, seedI: 0, seedAll: false, seedOpts: null };
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const esc = (s) => (typeof U !== 'undefined' && U.esc ? U.esc(String(s == null ? '' : s)) : String(s == null ? '' : s));
   const I = (k, n, fb) => (typeof I38 !== 'undefined' && I38.has(k) ? I38.img(k, n) : (fb || ''));

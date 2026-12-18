@@ -35,7 +35,7 @@
     fx: [],
     kindOf(id) {
       let m = null;
-      try { m = typeof Pose39 !== 'undefined' && Pose39.atkMotion ? Pose39.atkMotion(id) : null; } catch (e) { }
+      try { m = typeof Pose39 !== 'undefined' && Pose39.atkMotion ? Pose39.atkMotion(id) : null; } catch (e) { Dbg.err(e); }
       return m ? (KIND[m] || null) : 'ring';
     },
     colOf(id, kind) {
@@ -48,13 +48,13 @@
         if (typeof Char43 !== 'undefined' && Char43.CHAR_SPEC && Char43.CHAR_SPEC[id] && Char43.CHAR_SPEC[id].fx) {
           return [base[0], Char43.CHAR_SPEC[id].fx];
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return base;
     },
     slash(id, tg, crit) {
       const r = Explore.run; if (!r || !r.party || !r.party.includes(id) || !tg) return;
       const kind = Move44.kindOf(id); if (!kind) return;
-      let p = null; try { p = Explore.foePos(tg); } catch (e) { }
+      let p = null; try { p = Explore.foePos(tg); } catch (e) { Dbg.err(e); }
       if (!p) return;
       const seed = Math.random();
       Move44.fx.push({ kind, cols: Move44.colOf(id, kind), x: p.x, y: p.y, h: p.h || 48, t0: now(), d: crit ? 0.46 : 0.34, crit: !!crit, seed, flip: seed < 0.5 });
@@ -127,7 +127,7 @@
       const t = now();
       g.save(); g.globalCompositeOperation = 'lighter';
       Move44.fx = Move44.fx.filter(e => t - e.t0 < e.d);
-      for (const e of Move44.fx) { try { Move44.one(g, e, (t - e.t0) / e.d); } catch (err) { } }
+      for (const e of Move44.fx) { try { Move44.one(g, e, (t - e.t0) / e.d); } catch (err) { Dbg.err(err); } }
       g.restore(); g.globalAlpha = 1;
     },
   };
@@ -139,7 +139,7 @@
     const dg0 = Layers.below('Explore.dodged', 'v44move', Explore);
     Layers.add('Explore.dodged', 'v44move', function (id) {
       const out = dg0.apply(this, arguments);
-      try { if (out && live()) Explore.anim.dodge = { id, t: 0.34, d: 0.34 }; } catch (e) { }
+      try { if (out && live()) Explore.anim.dodge = { id, t: 0.34, d: 0.34 }; } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -147,7 +147,7 @@
   if (Explore.emit) {
     const em0 = Explore.emit;
     Explore.emit = function (ev, data) {
-      try { if (ev === 'dodge' && data && data.foe && live()) Explore.anim.foeDodge = 0.34; } catch (e) { }
+      try { if (ev === 'dodge' && data && data.foe && live()) Explore.anim.foeDodge = 0.34; } catch (e) { Dbg.err(e); }
       return em0.apply(this, arguments);
     };
   }
@@ -156,7 +156,7 @@
     const he0 = Layers.below('Explore.hitEnemy', 'v44move', Explore);
     Layers.add('Explore.hitEnemy', 'v44move', function (raw, crit, id, o) {
       const out = he0.apply(this, arguments);
-      try { if (out >= 0 && live() && !(o && o.mag)) Move44.slash(id, Explore.run.battle, crit); } catch (e) { }
+      try { if (out >= 0 && live() && !(o && o.mag)) Move44.slash(id, Explore.run.battle, crit); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -164,14 +164,14 @@
     const ha0 = Layers.below('Explore.hitAdd', 'v44move', Explore);
     Layers.add('Explore.hitAdd', 'v44move', function (a, raw, crit, id, o) {
       const out = ha0.apply(this, arguments);
-      try { if (out >= 0 && live() && !(o && o.mag)) Move44.slash(id, a, crit); } catch (e) { }
+      try { if (out >= 0 && live() && !(o && o.mag)) Move44.slash(id, a, crit); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
-  window.addEventListener('load', () => setTimeout(() => {
+  Boot.onLoad(() => setTimeout(() => {
     if (!Explore.drawFx) return;
     const f0 = Layers.below('Explore.drawFx', 'v44move', Explore);
-    Layers.add('Explore.drawFx', 'v44move', function (g) { const out = f0.apply(this, arguments); try { Move44.draw(g); } catch (e) { } return out; }, Explore);
+    Layers.add('Explore.drawFx', 'v44move', function (g) { const out = f0.apply(this, arguments); try { Move44.draw(g); } catch (e) { Dbg.err(e); } return out; }, Explore);
   }, 45));
 })();
 
@@ -327,7 +327,7 @@ const Amb45 = (function () {
     const bf0 = Layers.below('Explore.bgFor', 'v45amb', Explore);
     Layers.add('Explore.bgFor', 'v45amb', function (id) {
       if (id === 'arena' && typeof View45 !== 'undefined' && View45.arenaBg && typeof G !== 'undefined' && G) {
-        try { const c = View45.arenaBg(); if (c) return c; } catch (e) { }
+        try { const c = View45.arenaBg(); if (c) return c; } catch (e) { Dbg.err(e); }
       }
       return bf0.apply(this, arguments);
     }, Explore);
@@ -1609,7 +1609,7 @@ const Amb45 = (function () {
       for (let x = 9; x < 316; x += 13 + (hash('g' + x) % 5)) {
         if (Math.abs(x - DX) < m.door.w / 2 + 16) continue;
         const y = GY + 5 + (hash('c' + x) % 6);
-        try { const spr = getCharSprite(Front.look()); b.fillStyle = 'rgba(0,0,0,0.22)'; b.fillRect(x - 4, y - 1, 8, 2); b.drawImage(spr.idle, x - 6, y - 18); } catch (err) { }
+        try { const spr = getCharSprite(Front.look()); b.fillStyle = 'rgba(0,0,0,0.22)'; b.fillRect(x - 4, y - 1, 8, 2); b.drawImage(spr.idle, x - 6, y - 18); } catch (err) { Dbg.err(err); }
       }
       return m;
     });
@@ -1924,7 +1924,7 @@ const Amb45 = (function () {
     if (e.lv >= 3 && typeof BGX !== 'undefined' && BGX.bamboo) {
       const bCol = e.season === 3 ? '#7c9c88' : '#3a7842';
       for (const [bx, bh] of [[5, 58], [11, 46], [16, 52], [22, 34]]) {
-        try { BGX.bamboo(g, Rn, bx, 180, bh + R(Rn() * 10), bCol); } catch (err) { }
+        try { BGX.bamboo(g, Rn, bx, 180, bh + R(Rn() * 10), bCol); } catch (err) { Dbg.err(err); }
       }
     }
     return meta;
@@ -2649,13 +2649,13 @@ const Amb45 = (function () {
         if (View45.cur() === 'front' && p && p.state === 'leaving' && p.members && p.members.length && p.members[0].x < SCENE.F2 && p.members[0].y > 165) {
           Front.leave.push({ looks: p.members.map(m => m.look), s: 0, dir: Math.random() < 0.5 ? 1 : -1, ph: Math.random() * 10 });
         }
-      } catch (err) { }
+      } catch (err) { Dbg.err(err); }
       return rm0.apply(this, arguments);
     }, Sim);
     const cv = document.getElementById('scene');
     if (cv) cv.addEventListener('click', (ev) => View45.tap(ev));
   };
-  window.addEventListener('load', () => setTimeout(install, 60));
+  Boot.onLoad(() => setTimeout(install, 60));
 })();
 
 ;
@@ -3243,7 +3243,7 @@ const SKI47 = {
     if (!list.length) list = [s.kind === 'active' ? 'fight' : 'biz'];
     // 主要用途：少掌櫃的技能看「職責」，夥伴的被動技看自己的系別
     let first = s.role && SKI47.ROLE[s.role];
-    if (!first && s.kind !== 'active' && id && id !== 'player' && typeof Skills !== 'undefined' && Skills.school) { try { first = SKI47.SCHOOL[Skills.school(id)]; } catch (e) { } }
+    if (!first && s.kind !== 'active' && id && id !== 'player' && typeof Skills !== 'undefined' && Skills.school) { try { first = SKI47.SCHOOL[Skills.school(id)]; } catch (e) { Dbg.err(e); } }
     if (first && list.includes(first)) list = [first, ...list.filter(k => k !== first)];
     return list.slice(0, 2);
   },
@@ -3397,7 +3397,7 @@ const SKI47 = {
   },
   // 依名字找技能（夥伴的清單、少掌櫃的清單都找）
   find(id, name) {
-    try { const s = Skills.list(id).find(x => x.name === name); if (s) return s; } catch (e) { }
+    try { const s = Skills.list(id).find(x => x.name === name); if (s) return s; } catch (e) { Dbg.err(e); }
     if (typeof PLAYER_SKILLS !== 'undefined') for (const k in PLAYER_SKILLS) if (PLAYER_SKILLS[k].name === name) return PLAYER_SKILLS[k];
     return null;
   },
@@ -3427,12 +3427,12 @@ const SKI47 = {
             const im = s && SKI47.img(s, o.who || 'player', 66, 'ski47-big');
             if (im) o.icon = im;
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return f0.apply(this, arguments);
       }, Fanfare);
     }
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(install, 120));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(install, 120));
   else install();
 })();
 
@@ -9337,10 +9337,10 @@ Object.assign(Act55, {
         g.drawImage(spr, 0, 0, 12, 10, sx + p.lx + p.hx, sy + p.ly + p.hy, 12, 10);
       }
       if (A.front) A.front.call(A, d);
-    } catch (err) { }
+    } catch (err) { Dbg.err(err); }
     g.restore();
     g.globalAlpha = 1;
-    if (A.top) { try { A.top.call(A, d); } catch (err) { } g.globalAlpha = 1; }
+    if (A.top) { try { A.top.call(A, d); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }
     return true;
   },
   // —— 走路時手上拿的東西（畫在走路貼圖上，已隨人物轉向） ——

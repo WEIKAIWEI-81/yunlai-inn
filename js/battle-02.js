@@ -143,7 +143,10 @@ const ARENA_RIVAL = {
   if (typeof Arena === 'undefined' || typeof Explore === 'undefined') return;
   const cyc = () => (typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G && G.cycle) || 1);
   const pKey = (m, i) => 'ar_' + m + '_' + i;
-  const A0 = { def: Arena.def, end: Arena.end, finish: Arena.finish, cleanup: Arena.cleanup, line: Arena.line };
+  const A0 = { def: Arena.def, finish: Arena.finish, cleanup: Arena.cleanup, line: Arena.line };
+  // Arena.end 走分層表：下面 Object.assign 裡的 _end25 就是這一層的內容
+  const end0 = Layers.below('Arena.end', 'v25arena', Arena);
+  Layers.add('Arena.end', 'v25arena', function () { return Arena._end25.apply(this, arguments); }, Arena);
 
   Object.assign(Arena, {
     // 這個月的同伴（依周目展開；n > 1 的展開成甲、乙）
@@ -306,11 +309,11 @@ const ARENA_RIVAL = {
       if (/^ar_\d+_\d+$/.test(String(id))) return null;
       return A0.line.call(Arena, id, ev);
     },
-    end(won) {
+    _end25(won) {
       const r = Explore.run;
       const live = r && r.arena && !r.over;
       const hadRival = live && (Arena.pend0 || []).some(a => a.spec && a.spec.rival);
-      const out = A0.end.apply(this, arguments);
+      const out = end0.apply(this, arguments);
       if (live && hadRival) {
         G.arenaRival = G.arenaRival || { met: 0, won: 0 };
         G.arenaRival.met++;
@@ -503,7 +506,7 @@ const ARENA_RIVAL = {
 })();
 
 // ---------- 介面：裝備、配招視窗關掉後回到賽前畫面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Arena === 'undefined') return;
   const c0 = Layers.below('UI.closeModal', 'v25arena', UI);
   Layers.add('UI.closeModal', 'v25arena', function () {
@@ -722,7 +725,7 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   // 說話不耗時間
   UI.spendAP = function () { G.nightAP = Math.max(0, G.nightAP - 1); State.spendNight(Fabao.talkMin()); };
@@ -806,7 +809,7 @@ const Realm = {
   if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v26) { DUEL_POWER.m[1] *= 0.94; DUEL_POWER.m[2] *= 0.92; DUEL_POWER._v26 = true; }
   // 舊存檔
   const mg0 = Layers.below('State.migrate', 'v26core', State);
-  Layers.add('State.migrate', 'v26core', function (g) { const out = mg0.apply(this, arguments); try { Realm.fix(g); } catch (e) { } return out; }, State);
+  Layers.add('State.migrate', 'v26core', function (g) { const out = mg0.apply(this, arguments); try { Realm.fix(g); } catch (e) { Dbg.err(e); } return out; }, State);
 })();
 
 ;

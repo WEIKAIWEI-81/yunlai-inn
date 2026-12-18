@@ -780,7 +780,7 @@ const Story = {
     const q = typeof QUEST !== 'undefined' && QUEST.s2;
     if (!q || !q.started()) return;
     for (const k in S.done) if (k.startsWith('s2:')) delete S.done[k];
-    q.steps.forEach((s, i) => { try { if (s.done()) S.done['s2:' + i] = true; } catch (e) { } });
+    q.steps.forEach((s, i) => { try { if (s.done()) S.done['s2:' + i] = true; } catch (e) { Dbg.err(e); } });
     const H = S.hint100;
     if (H && typeof H === 'object') {
       const o3 = H['s2:3'], o4 = H['s2:4'];
@@ -798,7 +798,7 @@ const Story = {
     const q = typeof QUEST !== 'undefined' && QUEST.x1;
     if (!q || !q.started()) return;
     for (const k in S.done) if (k.startsWith('x1:')) delete S.done[k];
-    q.steps.forEach((s, i) => { try { if (s.done()) S.done['x1:' + i] = true; } catch (e) { } });
+    q.steps.forEach((s, i) => { try { if (s.done()) S.done['x1:' + i] = true; } catch (e) { Dbg.err(e); } });
     const H = S.hint100;
     if (H && typeof H === 'object') {
       const o = { 4: H['x1:4'], 5: H['x1:5'], 6: H['x1:6'] };

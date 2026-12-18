@@ -218,7 +218,7 @@ const Rivals = {
 })();
 
 // 介面：夜晚畫面打開前先檢查（舊存檔已經贏過踢館的，也會在晚上出現）
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || !UI.renderNight) return;
   const rn = Layers.below('UI.renderNight', 'rivals', UI);
   Layers.add('UI.renderNight', 'rivals', function () { if (G) Rivals.check(); return rn.apply(this, arguments); }, UI);

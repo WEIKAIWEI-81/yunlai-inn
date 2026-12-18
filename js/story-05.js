@@ -18,7 +18,7 @@
 const Order35 = {
   lines(o) {
     if (!o) return [];
-    for (const a of o.alt || []) { try { if (a.when()) return a.lines; } catch (e) { } }
+    for (const a of o.alt || []) { try { if (a.when()) return a.lines; } catch (e) { Dbg.err(e); } }
     return typeof o.lines === 'function' ? o.lines() : o.lines;
   },
   f(k) { return !!(typeof G !== 'undefined' && G && G.dungeon && G.dungeon.flags && G.dungeon.flags[k]); },
@@ -225,7 +225,7 @@ Order35.topic('mohui', 2, [
         if (State.month() === 12 && State.dom() === DAYS_PER_MONTH) return L;
         const i = L.findIndex(l => l[0] === 'narr' && l[1] === '回到客棧已經是深夜。沒有人去睡。所有人擠在大堂裡，盯著櫃檯上那只更漏。');
         if (i >= 0) L.splice(i, 1, ['narr', '剩下的日子，客棧照常開門。誰也沒有提沙漏的事，可是每個人都在數日子。'], ['narr', '最後一夜，沒有人去睡。所有人擠在大堂裡，盯著櫃檯上那只更漏。']);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return L;
     }, Final);
   }
@@ -550,7 +550,7 @@ Order35.day('m3_truth', (L) => {
     const pk0 = Layers.below('Chat32.pick', 'v35order', Chat32);
     Layers.add('Chat32.pick', 'v35order', function () {
       const tp = pk0.apply(this, arguments);
-      for (const a of (tp && tp.alt) || []) { try { if (a.when()) return Object.assign({}, tp, a); } catch (e) { } }
+      for (const a of (tp && tp.alt) || []) { try { if (a.when()) return Object.assign({}, tp, a); } catch (e) { Dbg.err(e); } }
       return tp;
     }, Chat32);
   }
@@ -559,7 +559,7 @@ Order35.day('m3_truth', (L) => {
     Layers.add('Story.epilogue', 'v35order', function (id) {
       const out = ep0.apply(this, arguments);
       const fs = Order35.EPI[id];
-      if (out && out.text && fs) for (const fn of fs) { try { out.text = fn(out.tier, out.text); } catch (e) { } }
+      if (out && out.text && fs) for (const fn of fs) { try { out.text = fn(out.tier, out.text); } catch (e) { Dbg.err(e); } }
       return out;
     }, Story);
   }
@@ -809,7 +809,7 @@ const Hint39 = {
     }
   },
 };
-if (typeof window !== 'undefined') window.addEventListener('load', () => Hint39.install());
+if (typeof window !== 'undefined') Boot.onLoad(() => Hint39.install());
 
 ;
 // ===== [v42aff.js] 好感上升放慢 =====
@@ -896,7 +896,7 @@ if (typeof State !== 'undefined') { Aff42.rawWrap(State, 'applyWork'); }
             const t = Aff42.txt(l[1]);
             if (t !== l[1]) { const c = l.slice(); for (const k of Object.keys(l)) if (isNaN(+k)) c[k] = l[k]; c[1] = t; d.lines[d.i] = c; }
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return rd0.apply(this, arguments);
       }, UI);
     }
@@ -914,5 +914,5 @@ if (typeof State !== 'undefined') { Aff42.rawWrap(State, 'applyWork'); }
       Layers.add('Bestiary.detail', 'v42aff', function () { const h = bd0.apply(this, arguments); return typeof h === 'string' ? Aff42.txt(h) : h; }, Bestiary);
     }
   };
-  window.addEventListener('load', () => setTimeout(install, 0));
+  Boot.onLoad(() => setTimeout(install, 0));
 })();

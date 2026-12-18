@@ -1219,7 +1219,7 @@ UI.onAct = function (names, fn, src) {
   if (typeof names === 'string') test = (a) => a === names;
   else if (Array.isArray(names)) { const set = new Set(names); test = (a) => set.has(a); }
   else if (names instanceof RegExp) test = (a) => names.test(a);
-  if (!src) { try { const m = String(new Error().stack).split('\n').slice(2, 3).join('').match(/js\/([\w.-]+\.js):(\d+)/); if (m) src = m[1] + ':' + m[2]; } catch (e) { } }
+  if (!src) { try { const m = String(new Error().stack).split('\n').slice(2, 3).join('').match(/js\/([\w.-]+\.js):(\d+)/); if (m) src = m[1] + ':' + m[2]; } catch (e) { Dbg.err(e); } }
   UI.acts.push({ names, test, fn, src: src || '?' });
 };
 UI.act = function (a, ds, el) {

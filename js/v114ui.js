@@ -61,7 +61,7 @@ const Keep114 = {
     if (!k) return;
     Keep114.put(k);
     // 圖示、字型晚一點才排好的，再放一次
-    try { requestAnimationFrame(() => Keep114.put(k)); } catch (e) { }
+    try { requestAnimationFrame(() => Keep114.put(k)); } catch (e) { Dbg.err(e); }
     setTimeout(() => Keep114.put(k), 80);
   },
 };
@@ -72,10 +72,10 @@ if (typeof window !== 'undefined') { window.Bot114 = Bot114; window.Keep114 = Ke
   if (typeof UI !== 'undefined' && UI.onAct) {
     UI.onAct('buyPotion', function (a, ds, el, next) {
       let k = null;
-      try { k = Keep114.save(); } catch (e) { }
-      try { return next(); } finally { try { Keep114.restore(k); } catch (e) { } }
+      try { k = Keep114.save(); } catch (e) { Dbg.err(e); }
+      try { return next(); } finally { try { Keep114.restore(k); } catch (e) { Dbg.err(e); } }
     }, 'v114ui.js');
   }
-  const start = () => { try { Bot114.install(); } catch (e) { } };
-  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+  const start = () => { try { Bot114.install(); } catch (e) { Dbg.err(e); } };
+  if (document.readyState === 'complete') start(); else Boot.onLoad(start);
 })();

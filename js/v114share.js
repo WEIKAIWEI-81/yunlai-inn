@@ -51,7 +51,7 @@ const Share114 = {
     const bad = { ok: false, why: '分享碼不完整或抄錯了。請重新複製一次完整的分享碼或連結。' };
     let s = String(text == null ? '' : text).trim();
     const m = s.match(/[#&?]share=([^&\s]+)/); if (m) s = m[1];
-    try { s = decodeURIComponent(s); } catch (e) { }
+    try { s = decodeURIComponent(s); } catch (e) { Dbg.err(e); }
     s = s.replace(/\s+/g, '');
     if (!s) return { ok: false, why: '請先貼上分享碼或分享連結。' };
     if (s.length > Share114.MAX_CODE) return { ok: false, why: '這段分享碼太長了，打不開。' };
@@ -87,14 +87,14 @@ const Share114 = {
         o.i = e.i; o.t = e.t; return o;
       });
     }
-    let ev = null; try { ev = Chronicle.evaluate(); } catch (e) { }
-    let T = { biz: 0, rest: 0, ex: 0, ch: 0 }; try { T = Journal.totals(); } catch (e) { }
+    let ev = null; try { ev = Chronicle.evaluate(); } catch (e) { Dbg.err(e); }
+    let T = { biz: 0, rest: 0, ex: 0, ch: 0 }; try { T = Journal.totals(); } catch (e) { Dbg.err(e); }
     const party = [];
-    try { for (const id of State.joined()) party.push([State.name(id), State.lv(id)]); } catch (e) { }
+    try { for (const id of State.joined()) party.push([State.name(id), State.lv(id)]); } catch (e) { Dbg.err(e); }
     const duel = {};
     for (let m = 1; m <= 12; m++) { const r = G.duelResults && G.duelResults[m]; if (r) duel[m] = r === 'win' ? 1 : 0; }
     const st = G.stats || {};
-    let inn = ''; try { inn = INN_LEVELS[G.innLevel].name; } catch (e) { }
+    let inn = ''; try { inn = INN_LEVELS[G.innLevel].name; } catch (e) { Dbg.err(e); }
     const now = new Date();
     return {
       v: 1, n: G.playerName || '', c: G.cycle || 1, d: G.day || 0,
@@ -111,7 +111,7 @@ const Share114 = {
   },
   link(code) {
     let base = '';
-    try { base = String(location.href).split('#')[0]; } catch (e) { }
+    try { base = String(location.href).split('#')[0]; } catch (e) { Dbg.err(e); }
     return `${base}#share=${code}`;
   },
 
@@ -164,7 +164,7 @@ const Share114 = {
       const ds = keys.filter(k => k >= (m - 1) * DPM && k < m * DPM && D[k].length);
       if (!ds.length) continue;
       body += `<details class="jm"><summary>${CN_NUM[m]}月 <small>（${ds.length} 天有記錄）</small></summary>${ds.map(k => {
-        let fest = null; try { fest = State.festival(k); } catch (e) { }
+        let fest = null; try { fest = State.festival(k); } catch (e) { Dbg.err(e); }
         return `<div class="jd"><b class="jd-date">第 ${k + 1} 天・${E(Share114.dateOf(k))}${fest ? `・${E(fest.name)}` : ''}</b><ul>${D[k].slice(0, 200).map(li).join('')}</ul></div>`;
       }).join('')}</details>`;
     }
@@ -225,7 +225,7 @@ const Share114 = {
   // ---------- 分享圖 ----------
   font(px, bold) {
     let fam = '"Cubic11", sans-serif';
-    try { const f = getComputedStyle(document.body).fontFamily; if (f) fam = f; } catch (e) { }
+    try { const f = getComputedStyle(document.body).fontFamily; if (f) fam = f; } catch (e) { Dbg.err(e); }
     return `${bold ? 'bold ' : ''}${px}px ${fam}`;
   },
   // 從手札挑出重要的事（夥伴加入、客棧升級、劇情抉擇），最多 n 件
@@ -291,10 +291,10 @@ const Share114 = {
   // ---------- 開啟分享連結 ----------
   fromHash() {
     let h = '';
-    try { h = String(location.hash || ''); } catch (e) { }
+    try { h = String(location.hash || ''); } catch (e) { Dbg.err(e); }
     if (!/^#share=/.test(h)) return;
     const r = Share114.decode(h);
-    try { history.replaceState(null, '', String(location.href).split('#')[0]); } catch (e) { }
+    try { history.replaceState(null, '', String(location.href).split('#')[0]); } catch (e) { Dbg.err(e); }
     if (typeof UI === 'undefined' || !UI.modal) return;
     if (!r.ok) { UI.modal(`<h2>手札分享</h2><p>${Share114.esc(r.why)}</p>`, [{ text: '知道了', cls: 'primary' }]); return; }
     Share114.show(r.data);
@@ -315,7 +315,7 @@ if (typeof window !== 'undefined') window.Share114 = Share114;
     return next();
   }, 'v114share.js');
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('load', () => setTimeout(() => { try { Share114.fromHash(); } catch (e) { } }, 600));
-    window.addEventListener('hashchange', () => { try { Share114.fromHash(); } catch (e) { } });
+    Boot.onLoad(() => setTimeout(() => { try { Share114.fromHash(); } catch (e) { Dbg.err(e); } }, 600));
+    window.addEventListener('hashchange', () => { try { Share114.fromHash(); } catch (e) { Dbg.err(e); } });
   }
 })();

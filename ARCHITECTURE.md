@@ -12,28 +12,30 @@ node tools/check.js                      # 結構檢查：有沒有多開檔案�
 node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後行為有沒有變
 ```
 
-最後整理：2026-12-16（271 支程式併成 101 支、54 支樣式表併成 2 支；函式的包裝改成分層表；加了結構檢查）。
+最後整理：2026-12-16（271 支程式併成 101 支、54 支樣式表併成 2 支；函式的包裝改成分層表；加了結構檢查）。2026-12-18 更新了數字，舊報告的清單在 `docs/索引.md`。
 
 ## 一、整體
 
-- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 101 支程式和 `css/` 的 2 支樣式表（`style.css` 和 `extra.css`），網址後面都帶版本號（目前 `?v=42t`）。2026-12-16 以前是 271 支程式、54 支樣式表，照領域合併過，行為沒有變（用 `tools/verify.js` 比對）。
+- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 101 支程式和 `css/` 的 2 支樣式表（`style.css` 和 `extra.css`），網址後面都帶版本號（目前的版本用 `node tools/bump-version.js` 看）。2026-12-16 以前是 271 支程式、54 支樣式表，照領域合併過，行為沒有變（用 `tools/verify.js` 比對）。
 - 程式之間共用全域變數，沒有模組系統。這一輪的存檔資料是全域的 `G`（state.js 的 `let G`，所以不是 `window.G`）。
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
-- 全部程式約 7.7 MB、11 萬 2 千行（2026-12-16）。
+- 全部程式約 8.9 MB、12 萬 1 千行（2026-12-18）。
 
 ## 二、檔案怎麼分、新東西加在哪
 
 - `js/` 有兩種檔案：
   - 一周目時期的主檔（data.js、state.js、sim.js、explore.js、ui.js、main.js 等）和少數獨立的補丁檔，第一行是 `// 用途：…`。
   - 合併檔 `battle-NN`（戰鬥）、`inn-NN`（營業）、`story-NN`（劇情）、`ui-NN`（介面）、`art-NN`（畫面）、`audio-NN`（聲音）、`sys-NN`（系統）。裡面一段一段，每段開頭是 `// ===== [段名] 用途 =====`，段名就是以前的檔名（v104guest 這種，vNN 是加進遊戲的版本）。
-- `index.html` 照順序載入，後面的段落會改寫前面的函式。`js/layers.js` 最先載入。
+- `index.html` 照順序載入，後面的段落會改寫前面的函式。`js/layers.js` 最先載入，裡面除了分層表還有兩個小工具（2026-12-18）：
+  - `Dbg.err(e, '段名')`：寫在 catch 裡。平常不做事，網址加 `?debug` 才記錄並印到主控台，`Dbg.list()` 看全部。原本五百多個空的 catch 都換成它了。
+  - `Boot.onLoad(fn)`：載入完成後要做的事。照登記的先後跑，一步出錯不擋後面，`Boot.show()` 列出順序。原本一百多處 `window.addEventListener('load', …)` 都換成它了。
 - **新功能**：加進所屬領域編號最大的那一包最後面，開一段新的 `// ===== [vNN名稱] 用途 =====`。那一包超過 600 KB 才開下一包（加在 index.html 最後面）。樣式加進 `css/extra.css`。
 - **改既有的功能**：直接改原本那一段，不要再包一層。
 - **真的要包別人的函式**：用分層表（第六節），不要寫 `X.f = function`。
 - 這幾條由 `node tools/check.js` 檢查，`tools/bump-version.js` 改版本號之前會自動跑，沒過就不能發佈。
-- 合併檔很大（最大 550 KB），不要整支讀。先用 `where.js` 找到第幾行，只讀那一段。
+- 合併檔很大（最大約 570 KB），不要整支讀。先用 `where.js` 找到第幾行，只讀那一段。
 - 只整理結構、不改功能時，做之前 `node tools/verify.js --save 檔名`，做完 `--compare`（再加 `--whole` 比一次）；改包裝寫法時加 `--sim-only`。
 
 ## 三、核心物件
@@ -116,7 +118,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 
 ### 包裝已經改成分層表（2026-12-16）
 
-被包過的函式現在每一層都用 `Layers.add` 登記，順序寫在 `js/layers.js` 最上面的 `LAYER_ORDER`，由外到內。一共 94 個物件、480 個函式、1176 層（`Explore` 95 個函式 402 層、`UI` 45 個 119 層、`State` 32 個 105 層，其餘是 `Bestiary`、`Game`、`Sim`、`Duel`、`Final`、`MateQuest`、`Story` 等）。每一層的程式還是放在原本那一段裡，沒有搬動，行為跟以前完全一樣（用 `tools/verify.js` 比對過）。
+被包過的函式現在每一層都用 `Layers.add` 登記，順序寫在 `js/layers.js` 最上面的 `LAYER_ORDER`，由外到內。2026-12-16 時一共 94 個物件、480 個函式、1176 層，2026-12-18 是 476 個函式（`Explore` 95 個函式 402 層、`UI` 45 個 119 層、`State` 32 個 105 層，其餘是 `Bestiary`、`Game`、`Sim`、`Duel`、`Final`、`MateQuest`、`Story` 等）。每一層的程式還是放在原本那一段裡，沒有搬動，行為跟以前完全一樣（用 `tools/verify.js` 比對過）。
 
 - 看某個函式有哪幾層、各在哪裡：`node tools/where.js UI.renderNight`。遊戲的主控台也可以用 `Layers.show('UI.renderNight')`。
 - 加一層：先把名字（通常是段落名稱）寫進 `LAYER_ORDER` 裡想要的位置，再寫
@@ -134,7 +136,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
   - 一開始就整個換掉、不呼叫舊函式的那一層（它就是分層最裡面的「原本的函式」）。
   - 暫時換掉再還原的寫法（try/finally 那種）本來就不是包裝。
   - v66replay 的 `visObj`（load 之後把 `BGM`、`Sfx`、`Mfx39`、`Pose39` 等整個物件的函式都包一層，用來切換亂數），在最外面。
-  - 中間被舊寫法切開的有 7 個：`State.research`、`Arena.end`、`MonArt.sprite`、`Fanfare.show`、`Armor.icon`、`Res65.afterSkill`、`UI.renderTop`。它們的表只在同一段裡有效，`Layers.show` 會標出「（舊寫法的包裝）」在哪。
+  - 2026-12-18 把原本被舊寫法切開的 6 個函式都搬進表裡了。`verify.js --layers` 現在只會列出 `UI.dialog`，那是暫時換掉再換回來的寫法，不是包裝。
+  - 表裡有三層實際上不會跑，因為上面那一層整個換掉、不往下叫：`State.research` 的 `chronicle/after`（手札記一筆研發）、`Armor.icon` 的 `v56ui`（防具圖示的提示框）、`MonArt.sprite` 的 `v26art`。表裡那三列有註解。要讓它們重新生效，就在上面那一層裡呼叫 `Layers.below` 拿到的函式。
 
 ### 改的時候容易出錯的地方
 
@@ -161,8 +164,12 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | `docs/程式碼精查-工具/` | 見各檔開頭 | 本機的檢查工具：無頭模擬一年、劇情錨點、劇情旗標、不存在的函式呼叫（docs/ 不進版本控制） |
 | `docs/v63-戰鬥工具/sim63.js` | `NG=1 C3=1 C4=1 node sim63.js 專案路徑` | 電腦玩家從一周目玩到四周目，約幾分鐘。大改之後拿來確認整段遊戲還跑得完 |
 | `docs/v75-比武工具/` | 見 README.md | 比武勝率與重播 |
+| `docs/全戰鬥模擬器-2026-12-17/` | 見 `docs/全戰鬥模擬器-2026-12-17.md` | 調數值、無頭跑勝率、重播；數值平衡都用這個 |
+| `docs/全測試工具-2026-12-18/` | 見 `docs/完整遊玩測試-2026-12-18.md` | 電腦玩家完整遊玩測試 |
 | `docs/怪物生命-工具/measure.js` | `node measure.js [--table] [--raw]` | 量每一周目、每一帶的一般妖物、異種、頭目開打時的生命；`--table` 印出 v99hp.js 的 `HP99.Z`，`--raw` 連縮放一起算，檢查還有沒有比頭目高的（2026-12-14） |
-| `docs/頭目最低等級-工具/` | 見 README.md | 每隻頭目找穩定打贏的組合、往下壓出最低等級，錄下打贏的一場在瀏覽器重播（2026-12-13） |
+| `docs/頭目最低等級-工具/` | 見 README.md | 每隻頭目找穩定打贏的組合、往下壓出最低等級，錄下打贏的一場在瀏覽器重播（2026-12-13，數值在頭目生命 ×1.5 之前） |
+
+其他工具資料夾和所有報告的清單在 `docs/索引.md`。
 
 ## 八、檔案索引
 

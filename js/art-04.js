@@ -4948,7 +4948,7 @@
     const baseInn = drawInnBackground;
     drawInnBackground = function (g, opts) {
       const out = baseInn.apply(this, arguments);
-      try { polishInnFloor(g, opts || {}, false); } catch (e) { }
+      try { polishInnFloor(g, opts || {}, false); } catch (e) { Dbg.err(e); }
       return out;
     };
   }
@@ -4956,7 +4956,7 @@
     const baseUp = drawInnUpstairs;
     drawInnUpstairs = function (g, opts) {
       const out = baseUp.apply(this, arguments);
-      try { polishInnFloor(g, opts || {}, true); } catch (e) { }
+      try { polishInnFloor(g, opts || {}, true); } catch (e) { Dbg.err(e); }
       return out;
     };
   }
@@ -5567,7 +5567,7 @@ const POSE39_MOTIONS = {
   Explore.emit = function (ev, data) {
     try {
       if (!Explore.headless && data && data.id && Explore.run && Explore.run.party && Explore.run.party.includes(data.id) && (ev === 'swing' || (ev === 'cast' && data.pre))) Pose39.start(data.id, ev, data);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return em0 ? em0.apply(this, arguments) : undefined;
   };
   // 招式特效：特效飛行的這段時間維持出招的姿勢
@@ -5586,7 +5586,7 @@ const POSE39_MOTIONS = {
           if (m) { const h = { e, m }; Pose39.hold[id] = h; if (c && c.skill && c.m === m) { c.h = h; c.acted = true; } }
         }
       }
-    } catch (err) { }
+    } catch (err) { Dbg.err(err); }
     return out;
   }, Explore);
   // 畫身體時換成沒有手的貼圖，畫完身體馬上補上手臂與兵器
@@ -5596,13 +5596,13 @@ const POSE39_MOTIONS = {
     const r = Explore.run;
     if (!r || Explore.headless || !g || !r.party || typeof getCharSprite !== 'function' || typeof LOOKS === 'undefined' || typeof buildCharGrid !== 'function') return d0.apply(this, arguments);
     const P = new Map();
-    for (const id of r.party) { let st = null; try { st = Pose39.state(id); } catch (e) { } if (st && LOOKS[id]) P.set(LOOKS[id], { id, st }); }
+    for (const id of r.party) { let st = null; try { st = Pose39.state(id); } catch (e) { Dbg.err(e); } if (st && LOOKS[id]) P.set(LOOKS[id], { id, st }); }
     if (!P.size) return d0.apply(this, arguments);
     const gc0 = getCharSprite, used = new Set(), own = Object.prototype.hasOwnProperty.call(g, 'drawImage'), di0 = g.drawImage;
     let pend = null;
     const gcs = function (look) {
       const p = P.get(look);
-      if (p && !used.has(look)) { used.add(look); try { const c = Pose39.body(look); pend = { c, p, look }; return { idle: c, walk: c }; } catch (e) { } }
+      if (p && !used.has(look)) { used.add(look); try { const c = Pose39.body(look); pend = { c, p, look }; return { idle: c, walk: c }; } catch (e) { Dbg.err(e); } }
       return gc0.apply(this, arguments);
     };
     g.drawImage = function (img) {
@@ -5610,7 +5610,7 @@ const POSE39_MOTIONS = {
         const q = pend; pend = null;
         const dx = arguments[5], dy = arguments[6], s = arguments[7] / 12;
         let ops = [];
-        try { ops = Pose39.ops(q.p.id, q.look, q.p.st); } catch (e) { }
+        try { ops = Pose39.ops(q.p.id, q.look, q.p.st); } catch (e) { Dbg.err(e); }
         const plain = g.globalCompositeOperation === 'source-over';
         if (plain) Pose39.paint(g, ops, 'b', dx, dy, s);
         const out = di0.apply(this, arguments);
@@ -6318,7 +6318,7 @@ const MK39 = {
   // 分身：身邊冒出三個殘影
   clones(g, e, p) {
     const P = e.P, sz = Math.round(P.h * 0.6);   // 殘影小一點、淡一點，不要蓋滿戰場
-    let spr = null; try { spr = Explore.enemySprite(e.id, Math.round(P.h / 2)); } catch (x) { }
+    let spr = null; try { spr = Explore.enemySprite(e.id, Math.round(P.h / 2)); } catch (x) { Dbg.err(x); }
     if (!spr) return;
     const sil = Mfx39.sil(spr, '#a8d8ff');
     [[-P.h * 0.72, 3], [P.h * 0.62, -2], [P.h * 0.08, -P.h * 0.42]].forEach(([ox, oy], j) => {
@@ -6486,7 +6486,7 @@ const MK39 = {
   // 前搖：上一個人出手後要等一拍，下一個是妖物的話，在這一拍的最後一段做前搖（不改等待的長短）
   const bt0 = Layers.below('Explore.beat', 'v39mfx', Explore);
   if (bt0) Layers.add('Explore.beat', 'v39mfx', function (fn, ms) {
-    try { if (typeof fn === 'function' && ms > 0 && Mfx39.live() && String(fn).indexOf('turnStep') >= 0) Mfx39.predict(ms); } catch (e) { }
+    try { if (typeof fn === 'function' && ms > 0 && Mfx39.live() && String(fn).indexOf('turnStep') >= 0) Mfx39.predict(ms); } catch (e) { Dbg.err(e); }
     return bt0.apply(this, arguments);
   }, Explore);
   // 誰在出手
@@ -6503,13 +6503,13 @@ const MK39 = {
     if (!Mfx39.live(r) || !r.battle || !a) return aa0.apply(this, arguments);
     const st = !!a.stun, prev = Mfx39.cur; Mfx39.cur = { x: a };
     try { return aa0.apply(this, arguments); }
-    finally { Mfx39.cur = prev; try { Mfx39.wind.delete(a); if (st && r.battle) Mfx39.mechFx(r.battle, 'stun', { at: a }); } catch (e) { } }
+    finally { Mfx39.cur = prev; try { Mfx39.wind.delete(a); if (st && r.battle) Mfx39.mechFx(r.battle, 'stun', { at: a }); } catch (e) { Dbg.err(e); } }
   }, Explore);
   // 挑中目標（閃不閃得過）就是出手的那一刻
   const dg0 = Layers.below('Explore.dodged', 'v39mfx', Explore);
   if (dg0) Layers.add('Explore.dodged', 'v39mfx', function (id, heavy) {
     const out = dg0.apply(this, arguments);
-    try { const c = Mfx39.cur; if (c && !c.done && Mfx39.live()) { c.done = true; Mfx39.strike(c.x, id, !!(heavy || c.heavy), !!out, c.i || 0); } } catch (e) { }
+    try { const c = Mfx39.cur; if (c && !c.done && Mfx39.live()) { c.done = true; Mfx39.strike(c.x, id, !!(heavy || c.heavy), !!out, c.i || 0); } } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
   // 主將這一下：被定住、開始蓄力、蓄力被打散、重擊後的魅惑
@@ -6525,7 +6525,7 @@ const MK39 = {
         if (st) { Mfx39.mechFx(b, 'stun', { c: '#ffe060' }); if (ch) Mfx39.mechFx(b, 'fizzle', { d: 0.1 }); }
         Mfx39.charmed(b).filter(k => !cm.includes(k)).forEach((k, j) => Mfx39.mechFx(b, 'charm', { to: k, d: 0.12 + j * 0.1 }));
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
   // 回合結束：頭目特性發作
@@ -6535,16 +6535,16 @@ const MK39 = {
   if (re0) Layers.add('Explore.roundEnd', 'v39mfx', function () {
     const r = Explore.run, b = r && r.battle;
     if (!Mfx39.live(r) || !b || r.over) return re0.apply(this, arguments);
-    let s0 = null; try { s0 = Mfx39.snap(r, b); } catch (e) { }
+    let s0 = null; try { s0 = Mfx39.snap(r, b); } catch (e) { Dbg.err(e); }
     Mfx39.cap = []; Mfx39.brewDrop = 0;
     try { return re0.apply(this, arguments); }
-    finally { const logs = Mfx39.cap || []; Mfx39.cap = null; try { if (s0) Mfx39.diff(r, b, s0, logs); } catch (e) { } }
+    finally { const logs = Mfx39.cap || []; Mfx39.cap = null; try { if (s0) Mfx39.diff(r, b, s0, logs); } catch (e) { Dbg.err(e); } }
   }, Explore);
   // 反震：打頭目的人被彈回一道光
   const he0 = Layers.below('Explore.hitEnemy', 'v39mfx', Explore);
   if (he0) Layers.add('Explore.hitEnemy', 'v39mfx', function (raw, crit, id) {
     const out = he0.apply(this, arguments);
-    try { const r = Explore.run, b = r && r.battle; if (b && b.lastReflect > 0 && Mfx39.live(r) && r.party.includes(id)) Mfx39.mechFx(b, 'reflect', { to: id }); } catch (e) { }
+    try { const r = Explore.run, b = r && r.battle; if (b && b.lastReflect > 0 && Mfx39.live(r) && r.party.includes(id)) Mfx39.mechFx(b, 'reflect', { to: id }); } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
   // 妖物讓隊員中毒、虛弱、封氣；回合結束毒性發作
@@ -6554,14 +6554,14 @@ const MK39 = {
       const st = typeof ENEMY_STATUS !== 'undefined' ? ENEMY_STATUS[src] : null, t = Explore.anim && Explore.anim.hurt && Explore.anim.hurt.id;
       const was = st && t && b && b.mst && b.mst[t] ? b.mst[t][st] || 0 : 0;
       const out = bi0.apply(this, arguments);
-      try { if (st && t && b && Mfx39.live(r) && b.mst && b.mst[t] && (b.mst[t][st] || 0) > was) Mfx39.mechFx(b, 'status', { to: t, sub: st, d: 0.12 }); } catch (e) { }
+      try { if (st && t && b && Mfx39.live(r) && b.mst && b.mst[t] && (b.mst[t][st] || 0) > was) Mfx39.mechFx(b, 'status', { to: t, sub: st, d: 0.12 }); } catch (e) { Dbg.err(e); }
       return out;
     }, Brew);
     const bk0 = Layers.below('Brew.tick', 'v39mfx', Brew);
     Layers.add('Brew.tick', 'v39mfx', function (r, b) {
       const p0 = r ? r.pool : 0, ps = b && b.mst ? Object.keys(b.mst).filter(id => b.mst[id].poison > 0) : [];
       const out = bk0.apply(this, arguments);
-      try { if (Mfx39.live(r) && b) { Mfx39.brewDrop += Math.max(0, p0 - r.pool); ps.forEach((id, j) => Mfx39.mechFx(b, 'status', { to: id, sub: 'poison', d: j * 0.08 })); } } catch (e) { }
+      try { if (Mfx39.live(r) && b) { Mfx39.brewDrop += Math.max(0, p0 - r.pool); ps.forEach((id, j) => Mfx39.mechFx(b, 'status', { to: id, sub: 'poison', d: j * 0.08 })); } } catch (e) { Dbg.err(e); }
       return out;
     }, Brew);
   }
@@ -6576,14 +6576,14 @@ const MK39 = {
         else if (ev === 'break') Mfx39.mechFx(b, 'shatter');
         else if (d.foe && (ev === 'heal' || ev === 'buff')) { const u = b.order && b.order[b.oi], x = u && u.x ? u.x : b; Mfx39.mechFx(b, ev === 'heal' ? 'fheal' : 'fbuff', { at: x }); }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   };
   // 預兆與蓄力的氣：畫在招式特效那一層的上面
   const df0 = Layers.below('Explore.drawFx', 'v39mfx', Explore);
   Layers.add('Explore.drawFx', 'v39mfx', function (g) {
     const out = df0 ? df0.apply(this, arguments) : undefined;
-    if (Mfx39.live()) { Mfx39.raw = true; try { Mfx39.layer(g); } catch (e) { } finally { Mfx39.raw = false; } }
+    if (Mfx39.live()) { Mfx39.raw = true; try { Mfx39.layer(g); } catch (e) { Dbg.err(e); } finally { Mfx39.raw = false; } }
     return out;
   }, Explore);
   // 畫身體：前搖往後縮、出手拉長、蓄力發抖發紅（只改這一張貼圖畫在哪、畫多大）
@@ -6592,9 +6592,9 @@ const MK39 = {
   Layers.add('Explore.draw', 'v39mfx', function (g) {
     const r = Explore.run, b = r && r.battle;
     if (!g || !b || !Mfx39.live(r)) return d0.apply(this, arguments);
-    try { Mfx39.track(b); } catch (e) { }
+    try { Mfx39.track(b); } catch (e) { Dbg.err(e); }
     const now = Mfx39.now(), T = new Map();
-    try { for (const x of [b, ...(b.adds || [])]) { if (x !== b && !(x.hp > 0)) continue; const t = Mfx39.tf(x, now); if (t) T.set(x, t); } } catch (e) { }
+    try { for (const x of [b, ...(b.adds || [])]) { if (x !== b && !(x.hp > 0)) continue; const t = Mfx39.tf(x, now); if (t) T.set(x, t); } } catch (e) { Dbg.err(e); }
     if (!T.size || !Explore.enemySprite) return d0.apply(this, arguments);
     const es0 = Explore.enemySprite, tag = new Map(), own = Object.prototype.hasOwnProperty.call(g, 'drawImage'), di0 = g.drawImage;
     Explore.enemySprite = function (id) { const c = es0.apply(this, arguments); if (c) tag.set(c, id); return c; };
@@ -6603,7 +6603,7 @@ const MK39 = {
         const id = tag.get(img);
         if (id !== undefined) {
           let tf = null;
-          try { const u = MonArt.innerX ? MonArt.innerX(img, arguments[5], arguments[7]) : [arguments[5], arguments[7]]; const x = Mfx39.which(b, id, u[0], u[1]); tf = x && T.get(x); } catch (e) { }
+          try { const u = MonArt.innerX ? MonArt.innerX(img, arguments[5], arguments[7]) : [arguments[5], arguments[7]]; const x = Mfx39.which(b, id, u[0], u[1]); tf = x && T.get(x); } catch (e) { Dbg.err(e); }
           if (tf) return Mfx39.paint(g, di0, arguments, tf);
         }
       }
@@ -7958,15 +7958,15 @@ const MK39 = {
       const mat = materialOf(id, form, tags);
       c = P.render(d.pal || {}, { boss: MonFx43.isBoss(id, d), tags, form, mat, auraHex: MonFx43.auraHex(id, d) });
       c.pad43 = m;
-      try { c = MonFx43.enhance(id, c, frame, pose); } catch (e) { }
+      try { c = MonFx43.enhance(id, c, frame, pose); } catch (e) { Dbg.err(e); }
     }
     PX.cache.set(key, c);
     return c;
   };
 
-  MonArt.sprite = function (id, size = 24, frame = 0) {
+  Layers.add('MonArt.sprite', 'v43mon', function (id, size = 24, frame = 0) {
     return MonArt.poseSprite(id, size, 'idle', frame);
-  };
+  }, MonArt);
   // 有留白的圖：把「原本要畫成 w×h 的位置」往外擴，讓身體還是一樣大
   MonArt.padRect = function (spr, x, y, w, h) {
     const p = (spr && spr.pad43) || 0; if (!p) return [x, y, w, h];
@@ -8005,7 +8005,7 @@ const MK39 = {
             else if (wd && now >= wd.t0 && now <= wd.t0 + wd.d + 120) pose = 'wind';
           }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return MonArt.poseSprite(id, size || 24, pose, fr);
     }, Explore);
   }
@@ -8119,18 +8119,18 @@ const MK39 = {
         const lk = LOOKS[id];
         if (!lk || typeof lk !== 'object') continue;
         if (!lk._cid) {
-          try { Object.defineProperty(lk, '_cid', { value: id, configurable: true, writable: true, enumerable: false }); } catch (e) { }
+          try { Object.defineProperty(lk, '_cid', { value: id, configurable: true, writable: true, enumerable: false }); } catch (e) { Dbg.err(e); }
         }
         FP_MAP.set(fpKey(lk), id);
       }
     }
     if (typeof PLAYER_LOOKS !== 'undefined') {
       if (PLAYER_LOOKS.m) {
-        try { Object.defineProperty(PLAYER_LOOKS.m, '_cid', { value: 'player', configurable: true, writable: true, enumerable: false }); } catch (e) { }
+        try { Object.defineProperty(PLAYER_LOOKS.m, '_cid', { value: 'player', configurable: true, writable: true, enumerable: false }); } catch (e) { Dbg.err(e); }
         FP_MAP.set(fpKey(PLAYER_LOOKS.m), 'player');
       }
       if (PLAYER_LOOKS.f) {
-        try { Object.defineProperty(PLAYER_LOOKS.f, '_cid', { value: 'player_f', configurable: true, writable: true, enumerable: false }); } catch (e) { }
+        try { Object.defineProperty(PLAYER_LOOKS.f, '_cid', { value: 'player_f', configurable: true, writable: true, enumerable: false }); } catch (e) { Dbg.err(e); }
         FP_MAP.set(fpKey(PLAYER_LOOKS.f), 'player_f');
       }
     }
@@ -8139,7 +8139,7 @@ const MK39 = {
         for (const g of ['m', 'f']) {
           const lk = FLIP[id] && FLIP[id][g] && FLIP[id][g].look;
           if (lk) {
-            try { Object.defineProperty(lk, '_cid', { value: id, configurable: true, writable: true, enumerable: false }); } catch (e) { }
+            try { Object.defineProperty(lk, '_cid', { value: id, configurable: true, writable: true, enumerable: false }); } catch (e) { Dbg.err(e); }
             FP_MAP.set(fpKey(lk), id);
           }
         }
@@ -8846,9 +8846,9 @@ const MK39 = {
             d.u(fx, Math.round(Math.cos(k * Math.PI * 2 + 1.8) * 9), -9 + Math.round(Math.sin(k * Math.PI * 2 + 1.8) * 3));
             d.al(1);
           }
-        } catch (err) { }
+        } catch (err) { Dbg.err(err); }
         g.restore();
-        if (A.top) { try { A.top.call(A, d); } catch (err) { } g.globalAlpha = 1; }
+        if (A.top) { try { A.top.call(A, d); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }
         return true;
       };
     }
@@ -9156,7 +9156,7 @@ const MK39 = {
         const stMap = new Map();
         for (const id of r.party) {
           let st = null;
-          try { st = Pose39.state(id); } catch (e) { }
+          try { st = Pose39.state(id); } catch (e) { Dbg.err(e); }
           if (st && LOOKS[id]) stMap.set(LOOKS[id], { id, ph: st.ph });
         }
         const origBody = Pose39.body;

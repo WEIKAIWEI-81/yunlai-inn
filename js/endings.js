@@ -261,7 +261,7 @@ const SPECIAL_ORDER = ENDINGS.filter(e => e.cat === 'special').map(e => e.id);
 
 const Endings = {
   load() {
-    try { const s = JSON.parse(localStorage.getItem(END_KEY) || 'null'); if (s && s.got) return s; } catch (e) { }
+    try { const s = JSON.parse(localStorage.getItem(END_KEY) || 'null'); if (s && s.got) return s; } catch (e) { Dbg.err(e); }
     return { v: 1, got: {} };
   },
   save(st) { try { localStorage.setItem(END_KEY, JSON.stringify(st)); return true; } catch (e) { return false; } },

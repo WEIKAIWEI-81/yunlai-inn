@@ -25,16 +25,16 @@ const Join75 = {
   // 戰鬥能力（面板數字）
   fight(id) {
     const out = [];
-    try { const e = Martial.eff999(id); for (const k in CB) if (e[k] != null) out.push([CB[k], Math.round(e[k])]); } catch (e) { }
-    try { out.push(['生命', typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)]); } catch (e) { }
+    try { const e = Martial.eff999(id); for (const k in CB) if (e[k] != null) out.push([CB[k], Math.round(e[k])]); } catch (e) { Dbg.err(e); }
+    try { out.push(['生命', typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)]); } catch (e) { Dbg.err(e); }
     return out;
   },
   grid(rows) { return `<div class="jn75-grid">${rows.map(([k, v]) => `<span><i>${Join75.esc(k)}</i><b>${v}</b></span>`).join('')}</div>`; },
   skills(id) {
-    let L = []; try { L = Skills.learned(id); } catch (e) { }
+    let L = []; try { L = Skills.learned(id); } catch (e) { Dbg.err(e); }
     if (!L.length) return '<p class="jn75-none">還沒有學會技能</p>';
     return `<div class="jn75-sk">${L.map(s => {
-      let im = ''; try { im = typeof SKI47 !== 'undefined' && SKI47.img ? SKI47.img(s, id, 26) : ''; } catch (e) { }
+      let im = ''; try { im = typeof SKI47 !== 'undefined' && SKI47.img ? SKI47.img(s, id, 26) : ''; } catch (e) { Dbg.err(e); }
       return `<span title="${Join75.esc(Join75.tx(s.desc))}">${im}<b>${Join75.esc(s.name)}</b><small>${s.kind === 'active' ? '主動' : '被動'}</small></span>`;
     }).join('')}</div>`;
   },
@@ -49,7 +49,7 @@ const Join75 = {
     const d = COMPANIONS[id];
     if (!d || id === 'player' || typeof Fanfare === 'undefined') { if (onClose) onClose(); return; }
     const name = State.name(id);
-    let lv = 1; try { lv = State.lv(id); } catch (e) { }
+    let lv = 1; try { lv = State.lv(id); } catch (e) { Dbg.err(e); }
     Fanfare.once(`join75:${id}`, {
       kind: 'mate', who: id, title: title || `${name} 成為夥伴了！`, name, icon: '',
       sub: `${d.title || ''}　Lv ${lv}`, desc: d.bio || '', mate75: id,
@@ -92,7 +92,7 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
       const out = add0.apply(this, arguments);
       try {
         if (!had && g && typeof G !== 'undefined' && g === G && id !== 'player' && G.companions[id] && Fanfare.live()) setTimeout(() => { if (G && G.companions[id]) Join75.show(id); }, 0);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, State);
     State.addCompanion._jn75 = true;
@@ -127,7 +127,7 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
   const sweep = () => {
     for (const sh of document.styleSheets) {
       if (done.has(sh)) continue;
-      try { fix(sh.cssRules); done.add(sh); } catch (e) { }
+      try { fix(sh.cssRules); done.add(sh); } catch (e) { Dbg.err(e); }
     }
   };
   const C81 = { MAP, sweep };
@@ -143,7 +143,7 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
       if (n.nodeName === 'STYLE' || n.nodeName === 'LINK') sweep();
     }
   }).observe(document.head, { childList: true });
-  window.addEventListener('load', sweep);
+  Boot.onLoad(sweep);
 
   // 畫布上能點的人：游標移上去就換成可點的金劍
   const hot = (cv, ev) => {
@@ -215,10 +215,10 @@ const UI100 = {
     }, Armor);
     Armor.icon._u100 = true;
   };
-  if (typeof window !== 'undefined') window.addEventListener('load', wrapArmor); else wrapArmor();
+  if (typeof window !== 'undefined') Boot.onLoad(wrapArmor); else wrapArmor();
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   // MutationObserver 的回呼在畫面重畫之前就跑，方塊不會先出現在圖示後面再跳過去
-  const run = () => { try { UI100.place(document.body); } catch (e) { } };
+  const run = () => { try { UI100.place(document.body); } catch (e) { Dbg.err(e); } };
   const start = () => { run(); new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

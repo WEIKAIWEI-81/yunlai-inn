@@ -396,7 +396,7 @@ const Game = {
       // 畫到一半出錯時，平移、透明度可能沒還原，下一格會整片偏掉：把畫布狀態重設
       for (const c of [this.ctx, this.titleCtx]) {
         if (!c) continue;
-        try { if (c.reset) c.reset(); else c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; } catch (x) { }
+        try { if (c.reset) c.reset(); else c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; } catch (x) { Dbg.err(x); }
       }
       // 同一個錯誤每格都會再發生，只記第一次
       const k = String((e && e.stack) || e);
@@ -406,4 +406,4 @@ const Game = {
   },
 };
 
-window.addEventListener('load', () => Game.init());
+Boot.onLoad(() => Game.init());

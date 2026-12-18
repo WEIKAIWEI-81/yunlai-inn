@@ -55,7 +55,7 @@ const Sfx = {
       g.gain.value = 1 / Math.sqrt(1 + n * 0.6);
       g.connect(Sfx.bus);
       fn(C.currentTime + 0.012 + Math.max(0, delay || 0), g);
-      setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 4000 + (delay || 0) * 1000);
+      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, 4000 + (delay || 0) * 1000);
       return true;
     } catch (e) { return false; }
   },
@@ -376,7 +376,7 @@ Object.assign(Sfx, {
   },
   setOn(v) {
     Sfx.on = !!v;
-    try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null') || {}; s.sfx = Sfx.on; if (typeof BGM !== 'undefined') { s.vol = BGM.vol; s.muted = BGM.muted; s.syn = !!BGM.preferSyn; } localStorage.setItem('yunlai_bgm', JSON.stringify(s)); } catch (e) { }
+    try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null') || {}; s.sfx = Sfx.on; if (typeof BGM !== 'undefined') { s.vol = BGM.vol; s.muted = BGM.muted; s.syn = !!BGM.preferSyn; } localStorage.setItem('yunlai_bgm', JSON.stringify(s)); } catch (e) { Dbg.err(e); }
     Sfx.paint();
     if (Sfx.on) Sfx.play('drum');
   },
@@ -402,10 +402,10 @@ Object.assign(Sfx, {
 // ---------- 掛接 ----------
 (function () {
   // 設定：讀回音效開關；BGM 存檔時把 sfx 欄位一起寫回去
-  try { const s = JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem('yunlai_bgm')) || 'null'); if (s && s.sfx === false) Sfx.on = false; } catch (e) { }
+  try { const s = JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem('yunlai_bgm')) || 'null'); if (s && s.sfx === false) Sfx.on = false; } catch (e) { Dbg.err(e); }
   if (typeof BGM !== 'undefined') {
     if (BGM.save) {
-      BGM.save = function () { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: !!BGM.preferSyn, sfx: Sfx.on })); } catch (e) { } };   // v42c：連 MIDI 的選擇一起存
+      BGM.save = function () { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: !!BGM.preferSyn, sfx: Sfx.on })); } catch (e) { Dbg.err(e); } };   // v42c：連 MIDI 的選擇一起存
     }
     if (BGM.build) { const b0 = Layers.below('BGM.build', 'v25sfx', BGM); Layers.add('BGM.build', 'v25sfx', function () { const w = b0.apply(this, arguments); Sfx.mountBtn(); return w; }, BGM); }
     if (BGM.mount) { const m0 = Layers.below('BGM.mount', 'v25sfx', BGM); Layers.add('BGM.mount', 'v25sfx', function () { const out = m0.apply(this, arguments); Sfx.mountBtn(); return out; }, BGM); }
@@ -431,7 +431,7 @@ Object.assign(Sfx, {
       const w = function (ev, data) {
         let out;
         try { out = fn ? fn.apply(this, arguments) : undefined; } finally {
-          if (!Explore.headless) { Sfx.emitSeen = true; if (ev === 'swing' || ev === 'cast') Sfx.emitAct = true; try { Sfx.onEmit(ev, data); } catch (e) { } }
+          if (!Explore.headless) { Sfx.emitSeen = true; if (ev === 'swing' || ev === 'cast') Sfx.emitAct = true; try { Sfx.onEmit(ev, data); } catch (e) { Dbg.err(e); } }
         }
         return out;
       };
@@ -450,7 +450,7 @@ Object.assign(Sfx, {
       Layers.add('Explore.cast', 'v25sfx', function (id, s, targets, quiet) {
         const delay = (Explore.castSeq || 0) * 0.22;   // 跟特效的錯開時間一致
         const out = c0.apply(this, arguments);
-        if (!Explore.headless && !Sfx.emitAct) { try { if (Sfx.play(Sfx.forSkill(id, s), delay)) Sfx.castAt = Sfx.now(); } catch (e) { } }
+        if (!Explore.headless && !Sfx.emitAct) { try { if (Sfx.play(Sfx.forSkill(id, s), delay)) Sfx.castAt = Sfx.now(); } catch (e) { Dbg.err(e); } }
         return out;
       }, Explore);
       Explore.cast._sfx = true;
@@ -478,10 +478,11 @@ Object.assign(Sfx, {
 
   // 特別的提示框（學會新招式／新菜…）：出現時響一聲
   const hookFanfare = () => {
-    if (typeof Fanfare === 'undefined' || !Fanfare.show || Fanfare.show._sfx) return;
-    const f0 = Fanfare.show;
-    Fanfare.show = function () { try { Sfx.play('fanfare'); } catch (e) { } return f0.apply(this, arguments); };
-    Fanfare.show._sfx = true;
+    // 2026-12-18：改成分層表的一層。以前靠 Fanfare.show._sfx 判斷包過沒有，別的層包上去之後這個記號就看不到，會再包一次，提示音連響兩聲
+    if (typeof Fanfare === 'undefined' || !Fanfare.show || Sfx._fanfareHooked) return;
+    const f0 = Layers.below('Fanfare.show', 'v25sfx', Fanfare);
+    Layers.add('Fanfare.show', 'v25sfx', function () { try { Sfx.play('fanfare'); } catch (e) { Dbg.err(e); } return f0.apply(this, arguments); }, Fanfare);
+    Sfx._fanfareHooked = true;
   };
   hookFanfare();
 
@@ -517,7 +518,7 @@ Object.assign(Sfx, {
     }
   };
 
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => { hookFanfare(); hookDuel(); Sfx.mountBtn(); });
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { hookFanfare(); hookDuel(); Sfx.mountBtn(); });
 })();
 
 ;
@@ -663,7 +664,7 @@ const Voice41 = {
       g.connect(Sfx.bus);
       const dl = Math.max(0, delay || 0);
       fn(C.currentTime + 0.012 + dl, g);
-      setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 5000 + dl * 1000);
+      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, 5000 + dl * 1000);
       return true;
     } catch (e) { return false; }
   },
@@ -1641,29 +1642,29 @@ const Voice41 = {
       else if (ev === 'hurt' || ev === 'low') V.say(b || id, 'hurt', 0.05);
       else if (ev === 'flee') V.say(id, 'hurt', 0.05);
       else if (ev === 'die') { if (!V.dead[id] || now - V.dead[id] > 1500) { V.dead[id] = now; V.say(id, 'die', 0.05); } }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
   // 誰在出手（emit('enemyAtk') 就在裡面）
   const eh0 = Layers.below('Explore.enemyHit', 'v41voice', Explore);
   if (eh0) Layers.add('Explore.enemyHit', 'v41voice', function (heavy, mul, i) {
-    try { const r = run(); if (V.live() && r && r.battle) { V.atkQ.push({ x: r.battle, heavy: !!heavy, i: i || 0 }); if (V.atkQ.length > 4) V.atkQ.shift(); } } catch (e) { }
+    try { const r = run(); if (V.live() && r && r.battle) { V.atkQ.push({ x: r.battle, heavy: !!heavy, i: i || 0 }); if (V.atkQ.length > 4) V.atkQ.shift(); } } catch (e) { Dbg.err(e); }
     return eh0.apply(this, arguments);
   }, Explore);
   const aa0 = Layers.below('Explore.addAttack', 'v41voice', Explore);
   if (aa0) Layers.add('Explore.addAttack', 'v41voice', function (a) {
-    try { if (V.live() && a && !a.stun) { V.atkQ.push({ x: a, heavy: false, i: 0 }); if (V.atkQ.length > 4) V.atkQ.shift(); } } catch (e) { }
+    try { if (V.live() && a && !a.stun) { V.atkQ.push({ x: a, heavy: false, i: 0 }); if (V.atkQ.length > 4) V.atkQ.shift(); } } catch (e) { Dbg.err(e); }
     return aa0.apply(this, arguments);
   }, Explore);
   // 被打中的是誰（會心一擊時叫一聲）
   const he0 = Layers.below('Explore.hitEnemy', 'v41voice', Explore);
-  if (he0) Layers.add('Explore.hitEnemy', 'v41voice', function () { try { const r = run(); if (r && r.battle) V.hitWho = r.battle; } catch (e) { } return he0.apply(this, arguments); }, Explore);
+  if (he0) Layers.add('Explore.hitEnemy', 'v41voice', function () { try { const r = run(); if (r && r.battle) V.hitWho = r.battle; } catch (e) { Dbg.err(e); } return he0.apply(this, arguments); }, Explore);
   const ha0 = Layers.below('Explore.hitAdd', 'v41voice', Explore);
   if (ha0) Layers.add('Explore.hitAdd', 'v41voice', function (a) { V.hitWho = a; return ha0.apply(this, arguments); }, Explore);
   // 小兵倒下（emit('ko', { add }) 就在裡面）
   const ad0 = Layers.below('Explore.addDown', 'v41voice', Explore);
   if (ad0) Layers.add('Explore.addDown', 'v41voice', function (a) {
-    try { if (V.live() && a) { V.koQ.push(a); if (V.koQ.length > 6) V.koQ.shift(); } } catch (e) { }
+    try { if (V.live() && a) { V.koQ.push(a); if (V.koQ.length > 6) V.koQ.shift(); } } catch (e) { Dbg.err(e); }
     return ad0.apply(this, arguments);
   }, Explore);
   // 每回合開始：偶爾聽見妖物平時的聲響（機關運轉、火苗、水泡、鬼魂低鳴……）
@@ -1678,7 +1679,7 @@ const Voice41 = {
           if (xs.length) { V.stateR = b.round; V.say(xs[Math.floor(V.rand() * xs.length)], 'state', 0.05); }
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return rd0.apply(this, arguments);
   }, Explore);
 
@@ -1717,7 +1718,7 @@ const Voice41 = {
           return out;
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return oe.apply(this, arguments);
   }, Sfx);
 
@@ -1738,7 +1739,7 @@ const Voice41 = {
         if (kind === 'summon') V.play('mech:summon', dl, 300, (t, d) => { Sfx.nz(d, t, 0.5, { f0: 300, f1: 2400, q: 2, v: 0.22, a: 0.3, wet: 0.5 }); }, 0.8);
         if (kind === 'rage' || kind === 'aoe') V.say(o.at || b, 'atk', dl);
         if (kind === 'stun') V.say(o.at || b, 'hurt', dl + 0.05);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Mfx39);
   }

@@ -80,4 +80,10 @@ if (ACCEPT || !base) {
   if (!base) process.exit(0);
 }
 if (bad.length && !ACCEPT) { console.log(`結構檢查沒過，${bad.length} 個問題：`); for (const b of bad) console.log(' - ' + b); process.exit(1); }
+// 提醒（不算沒過）：某個領域的最後一包快到 600 KB 了，下一個大功能要準備開新的一包
+if (!ACCEPT) {
+  const last = {};
+  for (const f of onDisk) { const m = f.match(/^(battle|inn|story|ui|art|audio|sys)-(\d+)\.js$/); if (m && (!last[m[1]] || +m[2] > +last[m[1]].n)) last[m[1]] = { n: m[2], f }; }
+  for (const k of Object.keys(last)) { const kb = Math.round(fs.statSync(path.join(root, 'js', last[k].f)).size / 1024); if (kb >= 500) console.log(`提醒：js/${last[k].f} 已經 ${kb} KB，超過 600 KB 之後新的段落要開 ${k}-${String(+last[k].n + 1).padStart(2, '0')}.js`); }
+}
 if (!ACCEPT) console.log(`結構檢查通過（${onDisk.length} 支程式、2 支樣式表、分層表 ${st ? st.check.match(/\d+/)[0] : '?'} 個函式）`);

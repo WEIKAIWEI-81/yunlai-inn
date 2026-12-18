@@ -20,7 +20,7 @@ const Mask = {
     if (typeof G === 'undefined' || !G || !G.companions) return;
     const m = Mask.met(); let ch = false;
     for (const id in G.companions) if (!m[id]) { m[id] = 1; ch = true; }
-    if (ch) try { localStorage.setItem(MET_KEY, JSON.stringify(m)); } catch (e) { }
+    if (ch) try { localStorage.setItem(MET_KEY, JSON.stringify(m)); } catch (e) { Dbg.err(e); }
   },
   known(id) {
     if (id === 'player') return true;
@@ -265,7 +265,7 @@ const ACHV_CATS = [
 })();
 
 // ---------- 介面掛鉤（ui.js 在這支檔案之後載入） ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   // 白天各分頁、提示訊息、夜探的地點清單：沒加入過的隊友一律「？？？」
   const rb0 = Layers.below('UI.renderTabBody', 'honors', UI);

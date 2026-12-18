@@ -58,8 +58,8 @@ const Hint100 = {
   // 這一步的小劇情；沒有寫、或說話的人不在，就用 fallback
   scene(key, fallback) { return Hint100.pick(key) || fallback; },
   // 2026-12-17：演出來的提示也記進劇情頁那條任務的對話紀錄（story-06.js 的 Talk42.note），播的時候不再重記
-  log(key, lines) { try { if (typeof Talk42 !== 'undefined' && Talk42.note) Talk42.note(key, lines); } catch (e) { } return lines; },
-  quiet(lines) { try { if (Array.isArray(lines) && typeof Talk42 !== 'undefined' && Talk42.skip) Talk42.skip.add(lines); } catch (e) { } return lines; },
+  log(key, lines) { try { if (typeof Talk42 !== 'undefined' && Talk42.note) Talk42.note(key, lines); } catch (e) { Dbg.err(e); } return lines; },
+  quiet(lines) { try { if (Array.isArray(lines) && typeof Talk42 !== 'undefined' && Talk42.skip) Talk42.skip.add(lines); } catch (e) { Dbg.err(e); } return lines; },
   // 現在在祕境裡嗎：在的話回傳這一趟的隊伍
   party() {
     const r = typeof Explore !== 'undefined' ? Explore.run : null;
@@ -69,7 +69,7 @@ const Hint100 = {
   // 新走到的步驟：回傳要演的台詞
   check() {
     if (typeof G === 'undefined' || !G || !G.story) return [];
-    try { if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139(); } catch (e) { }   // v138：舊存檔「天外隕鐵」的步驟換編號（讀檔後還沒過早上就出門也要換）
+    try { if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139(); } catch (e) { Dbg.err(e); }   // v138：舊存檔「天外隕鐵」的步驟換編號（讀檔後還沒過早上就出門也要換）
     const H = Hint100.H(); if (!H) return [];
     const out = [], segs = [], party = Hint100.party();
     for (const q of Hint100.quests()) {
@@ -127,7 +127,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
     const ld0 = Layers.below('State.load', 'v100quest', State);
     Layers.add('State.load', 'v100quest', function () {
       const out = ld0.apply(this, arguments);
-      try { if (out && out.story && !out.story.hint100) { const G0 = G; G = out; try { Hint100.H(); } finally { G = G0; } } } catch (e) { }
+      try { if (out && out.story && !out.story.hint100) { const G0 = G; G = out; try { Hint100.H(); } finally { G = G0; } } } catch (e) { Dbg.err(e); }
       return out;
     }, State);
   }
@@ -152,7 +152,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
 // 夥伴專屬支線、共同支線：那段對話一結束就演下一步
 (function () {
   if (typeof window === 'undefined') return;
-  window.addEventListener('load', () => {
+  Boot.onLoad(() => {
     if (typeof MateQuest !== 'undefined' && MateQuest.play && typeof Hint39 !== 'undefined') {
       const p0 = Layers.below('MateQuest.play', 'v100quest', MateQuest);
       Layers.add('MateQuest.play', 'v100quest', function (id, after) {
@@ -293,7 +293,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
       const c = G.companions[id], th = [30, 60, 90][c.bonds], s = MateQuest.step(id);
       const sa = MateQuest.gateAff ? MateQuest.gateAff(id) : (s && s.aff) || 0;   // v108：用這一段的門檻（40／70）比
       if (th != null && c.aff >= th && typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id] && BOND_EVENTS[id][c.bonds] && s && sa > th) return 'bond';
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, MateQuest);
 })();
@@ -481,7 +481,7 @@ const Seg108 = {
           try {
             const h1 = typeof Hearts !== 'undefined' && typeof HEART_Q !== 'undefined' && HEART_Q[id] ? JSON.stringify(Hearts.st(id) || {}) : '';
             if (c.bonds !== b0 || h1 !== h0) Seg108.mark(id);
-          } catch (e) { }
+          } catch (e) { Dbg.err(e); }
           return after && after.apply(this, arguments);
         });
       }, UI);
@@ -498,7 +498,7 @@ const Seg108 = {
   },
 };
 if (typeof window !== 'undefined') window.Seg108 = Seg108;
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => Seg108.install(), 120));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => Seg108.install(), 120));
 
 // 青苗專屬支線「問問鎮上最老的人」：槐伯還沒來客棧時，不是槐伯指路，是少掌櫃自己在鎮上問到那位老翁
 (function () {
@@ -554,14 +554,14 @@ const Arrive123 = {
     const sp = r.mate ? UI.speaker(r.mate) : null;
     const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
     const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'narr') : t);
-    try { Explore.render(); } catch (err) { }
+    try { Explore.render(); } catch (err) { Dbg.err(err); }
     // 畫面更新時跳出來的「習得新招式」這類卡片先讓它們播完，免得蓋在事件上面
     const t0 = Date.now();
     const open = () => {
       if (typeof Fanfare !== 'undefined' && (Fanfare.cur || Fanfare.q.length) && Date.now() - t0 < 120000) return setTimeout(open, 200);
       if (Explore.run !== r || r.over) return done();   // 等的時候已經回客棧了（旗標已經記了，解鎖提示晚上會跳）
       UI.modal(`<div class="ev-wrap">${pt}<div><h2>✦ ${gx(e.title)}</h2><p>${gx(e.text)}</p></div></div>`, [{ text: gx(e.btn || '繼續'), cls: 'primary', fn: () => {
-        const fin = () => { try { UI.renderTop(); if (Explore.run === r && !r.over) Explore.render(); } catch (err) { } done(); };
+        const fin = () => { try { UI.renderTop(); if (Explore.run === r && !r.over) Explore.render(); } catch (err) { Dbg.err(err); } done(); };
         if (e.after) { try { return e.after(fin); } catch (err) { console.error(err); } }
         fin();
       } }], { noClose: true });
@@ -929,7 +929,7 @@ const Note127 = {
     for (const n of NOTE127) {
       if (S[n.k] != null || !Note127.ok(n)) continue;
       S[n.k] = G.day || 0;
-      if (n.tab) { try { Story.st().newTab[n.tab] = true; } catch (e) { } }
+      if (n.tab) { try { Story.st().newTab[n.tab] = true; } catch (e) { Dbg.err(e); } }
       out.push({ kind: n.kind || 'func', text: n.text, tip: n.tip || '' });
     }
     // v136：打倒頭目拿到的法寶只列在戰利品頁，看完以後再跳一次「解鎖！」說它的效果（G.fabaoNote136 = { 法寶: 0 還沒跳／那一天 }）
@@ -958,7 +958,7 @@ const Note127 = {
       const r = typeof Explore !== 'undefined' ? Explore.run : null;
       const calm = typeof Path109 !== 'undefined' && Path109.calm ? Path109.calm() : !UI.dlg;
       if (!calm || (r && !r.over && (r.battle || r.encounter || r.pendingFight || r.wait52))) { if (Date.now() - t0 < 600000) Note127.timer = setTimeout(tick, 250); return; }
-      UI.checkUnlocks(() => { try { UI.renderTop(); if (Explore.run && !Explore.run.over) Explore.render(); } catch (e) { } });
+      UI.checkUnlocks(() => { try { UI.renderTop(); if (Explore.run && !Explore.run.over) Explore.render(); } catch (e) { Dbg.err(e); } });
     };
     Note127.timer = setTimeout(tick, 250);
   },

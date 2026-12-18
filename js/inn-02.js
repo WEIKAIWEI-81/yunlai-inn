@@ -400,7 +400,7 @@ if (typeof Arena !== 'undefined') {
 }
 
 // ---------- 介面：準備畫面「本月踢館」那一行 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || !UI.renderPrep) return;
   const rp0 = Layers.below('UI.renderPrep', 'v31duel', UI);
   Layers.add('UI.renderPrep', 'v31duel', function () {
@@ -416,7 +416,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           if (t) row.insertAdjacentHTML('beforeend', ` <small class="${t === 'high' ? 'red' : 'g'}">${t === 'high' ? '強敵・獎勵多' : '弱敵・獎勵少'}</small>`);
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, UI);
 });
@@ -533,7 +533,7 @@ const Rest32 = {
         if (CU_OLD.test(s)) { CU_OLD.lastIndex = 0; const n = JSON.parse(s.replace(CU_OLD, '$1')); for (const k of Object.keys(gg)) delete gg[k]; Object.assign(gg, n); }
         CU_OLD.lastIndex = 0;
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return mg0.apply(this, arguments);
   }, State);
 
@@ -729,13 +729,13 @@ const Love32 = {
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   // 夜晚開始：七夕、夥伴湊成一對
   if (typeof Game !== 'undefined' && Game.toNight) {
     const tn0 = Layers.below('Game.toNight', 'v32core', Game);
     Layers.add('Game.toNight', 'v32core', function () {
       const L = Love32.tonight(), self = this, args = arguments;
-      if (L) return UI.dialog(L.lines, () => { try { L.after && L.after(); } catch (e) { } tn0.apply(self, args); });
+      if (L) return UI.dialog(L.lines, () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
       return tn0.apply(this, arguments);
     }, Game);
   }

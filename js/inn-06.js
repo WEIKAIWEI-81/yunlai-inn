@@ -59,7 +59,7 @@ const Visit107 = {
     finally { UI.spendAP = sp0; State.apOK = ok0; }
     try {
       if (typeof Journal !== 'undefined' && Journal.add && COMPANIONS[id]) Journal.add('🌟', `和來訪的${COMPANIONS[id].name}談話${G.companions[id] ? '，對方答應留下來了！' : ''}`);
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   // 出門前的提醒
   remind(L) {
@@ -102,7 +102,7 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
     UI.renderNight._v107 = true;
   };
   // 夜晚畫面有些檔案等到 load 之後才包（v65barter 在 load 後 5ms），這裡排在它們後面
-  window.addEventListener('load', () => setTimeout(install, 30));
+  Boot.onLoad(() => setTimeout(install, 30));
 })();
 
 ;
@@ -209,7 +209,7 @@ const Forge = {
     const F = G.forge111;
     if (F.note) return null;
     F.note = 1;
-    try { Story.st().newTab.research = true; } catch (e) { }
+    try { Story.st().newTab.research = true; } catch (e) { Dbg.err(e); }
     return { kind: 'func', text: '「冶煉」已解鎖！', tip: '可以在準備階段的「製作」分頁打造裝備。' };
   },
   // v126：在祕境裡救出姜鐵兒以後（explore.js 的 EX_AFTER.recruit_tie 呼叫）：加入的對話、下一步提示、戰利品頁都關掉，
@@ -222,7 +222,7 @@ const Forge = {
       const r = typeof Explore !== 'undefined' ? Explore.run : null;
       const calm = typeof Path109 !== 'undefined' && Path109.calm ? Path109.calm() : !UI.dlg;
       if (!calm || (r && !r.over && (r.battle || r.encounter || r.pendingFight))) { if (Date.now() - t0 < 600000) setTimeout(tick, 250); return; }
-      UI.checkUnlocks(() => { try { UI.renderTop(); if (Explore.run && !Explore.run.over) Explore.render(); } catch (e) { } });
+      UI.checkUnlocks(() => { try { UI.renderTop(); if (Explore.run && !Explore.run.over) Explore.render(); } catch (e) { Dbg.err(e); } });
     };
     setTimeout(tick, 250);
   },
@@ -257,7 +257,7 @@ const Forge = {
     return FORGE111.EL5[el] || 'yuntie';
   },
   cycle() { return Math.max(1, (typeof G !== 'undefined' && G && G.cycle) || 1); },
-  logGot(r, txt) { try { if (typeof Explore !== 'undefined' && Explore.run === r && Explore.log) Explore.log(txt, 'loot'); } catch (e) { } },
+  logGot(r, txt) { try { if (typeof Explore !== 'undefined' && Explore.run === r && Explore.log) Explore.log(txt, 'loot'); } catch (e) { Dbg.err(e); } },
 
   // ---------- 配方 ----------
   defOf(k, id) { return k === 'w' ? WEAPONS[id] : k === 'a' ? (typeof ARMORS !== 'undefined' ? ARMORS[id] : null) : TRINKETS[id]; },
@@ -584,7 +584,7 @@ const Forge = {
     }
     UI.closeModal();
     UI.toast(`${out.msg}到夥伴卡上的裝備按鈕換上`, 'good');
-    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { }
+    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
     UI.renderTop(); UI.renderTabBody();
   },
   // 冶煉爐升級（v130）
@@ -719,7 +719,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
         // v127：這一場拿到的鍛造圖紙
         const b1 = (W && W.r && W.r.gain && W.r.gain.bp111) || [], b0 = (W && W.gain0 && W.gain0.bp111) || [];
         for (const id of b1.slice(b0.length)) { const R = Forge.get(id), d = R && Forge.d(R); if (d && Array.isArray(out)) out.push({ ic: Forge.iconOf(R), name: d.name, sub: '鍛造圖紙', n: 1, rare: R.tier >= 4 ? 1 : 0, tip: '已記在「製作」的冶煉。' }); }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Win55);
   }
@@ -728,7 +728,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
     const ln0 = Layers.below('Loot52.lines', 'v111forge', Loot52);
     Layers.add('Loot52.lines', 'v111forge', function (id) {
       const out = ln0.apply(this, arguments);
-      try { if (Array.isArray(out) && out.length) out.push({ name: `礦石「${ORE111[Forge.bossOre5(id)].name}」`, rate: '喚回再打倒也可能掉' }); } catch (e) { }
+      try { if (Array.isArray(out) && out.length) out.push({ name: `礦石「${ORE111[Forge.bossOre5(id)].name}」`, rate: '喚回再打倒也可能掉' }); } catch (e) { Dbg.err(e); }
       return out;
     }, Loot52);
   }
@@ -766,7 +766,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
 })();
 
 // ---------- 介面 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   // v127：打烊結算的鐵匠傳聞拿掉了（原本包 UI.showSummary）
   // 製作分頁
@@ -1118,7 +1118,7 @@ Object.assign(Forge, {
   vreg(g) {
     const F = g && g.forge111;
     if (!F || !F.vars || typeof F.vars !== 'object') return;
-    for (const vid in F.vars) { try { Forge.vput(vid, F.vars[vid]); } catch (e) { } }
+    for (const vid in F.vars) { try { Forge.vput(vid, F.vars[vid]); } catch (e) { Dbg.err(e); } }
   },
   vmake(R, who, add, ex) {
     const F = G.forge111;
@@ -1340,7 +1340,7 @@ Object.assign(Forge, {
     }
     UI.closeModal();
     UI.toast(out.msg, 'good');
-    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { }
+    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
     UI.renderTop(); UI.renderTabBody();
   },
 });

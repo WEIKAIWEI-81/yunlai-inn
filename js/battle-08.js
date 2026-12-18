@@ -91,7 +91,7 @@ const V52_LEIGE_TALK = {
         // Final.sync 打開最終祕境時會把整張 FINAL_ENEMIES 貼進 ENEMIES；蝕歲龍另外判斷
         if (!V52Boss.dragonOn() && ENEMIES.shisuilong && !(Explore.run && Explore.run.battle && Explore.run.battle.id === 'shisuilong')) delete ENEMIES.shisuilong;
         V52Boss.sync();
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Final);
   }
@@ -627,7 +627,7 @@ const Win55 = {
       });
     });
     // 保險：萬一抵達對話的「調暗、只畫背景」狀態還留著，打完就清掉，畫面照常畫出隊伍
-    try { const r = Explore.run; if (r && r.arr52 != null) r.arr52 = null; } catch (e) { }
+    try { const r = Explore.run; if (r && r.arr52 != null) r.arr52 = null; } catch (e) { Dbg.err(e); }
     document.querySelectorAll('.ex-turn').forEach((e) => { e.innerHTML = `⚔ 第 ${b.round || 1} 回合，${Win55.esc(b.name)}倒下了`; });
     document.querySelectorAll('.ex-order, .ex-acts').forEach((e) => { e.style.visibility = 'hidden'; });
   },
@@ -786,7 +786,7 @@ const Win55 = {
         case 'fabao': { const d = typeof FABAO !== 'undefined' && FABAO[k]; if (!d) return null; return { ic: Win55.i38('f38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '法寶', rare: 1, tip: d.effect || d.desc || '' }; }
         case 'relic': { const d = typeof RELICS !== 'undefined' && RELICS[k]; if (!d) return null; return { ic: Win55.i38('r38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '後悔寶物', rare: 1, tip: d.desc || '' }; }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return null;
   },
   TABLES: [['tool', 'TOOLS'], ['w', 'WEAPONS'], ['t', 'TRINKETS'], ['a', 'ARMORS'], ['curio', 'CURIOS'], ['p', 'POTIONS'], ['i', 'INGREDIENTS'], ['fabao', 'FABAO'], ['relic', 'RELICS']],
@@ -852,7 +852,7 @@ const Win55 = {
           if (r.hp0 && r.hp0[id] != null) r.hp0[id] += d;   // 回客棧時算傷勢用的起點也一起墊高，不算成養好的傷
         }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return ups;
   }, State);
   // —— 血量取整數 ——
@@ -884,7 +884,7 @@ const Win55 = {
 // ============================================================
 //  掛上去（等其他檔案都包好再包最外層）
 // ============================================================
-if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(() => {
+if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
   if (typeof Explore === 'undefined') return;
   const E = Explore;
 
@@ -895,7 +895,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => setTime
     if (!b || !b.boss || r.arena || E.headless || typeof document === 'undefined') return w0.apply(this, arguments);
     // 頭目卡先改成倒下的樣子
     b.hp = 0; b.charging = false; b.stun = false;
-    try { E.render(); Win55.koCard(b); } catch (e) { }
+    try { E.render(); Win55.koCard(b); } catch (e) { Dbg.err(e); }
     const W = Win55.cur = {
       r, b, first: !G.dungeon.bosses[b.id], gain0: Win55.clone(r.gain), exp0: Object.assign({}, r.exp), ups0: Win55.clone(r.ups),
       rep0: G.rep, pot0: Object.assign({}, G.potions || {}), soul: 0, relics: [], regrets: [], lootLines: [], said: false,
@@ -964,7 +964,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => setTime
           const pic = Win55.evPic(html);
           html = html.replace(/^<div class="ev-wrap">(<img class="ev-pt"[^>]*>)?/, `<div class="ev-wrap">${pic}`);
           arguments[0] = html;
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
       }
       return m0.apply(this, arguments);
     }, UI);
@@ -980,7 +980,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => setTime
 //   收起時訊息排在畫面下面、佔一塊高度；點開時改成疊在畫面上，那一塊就空出來了，
 //   所以點開時在畫面框的底下補回同樣的高度
 // ============================================================
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   const f = document.getElementById('feed');
   if (!f || typeof MutationObserver === 'undefined') return;
   let h = 0;
@@ -1192,7 +1192,7 @@ const BOSS55 = {
   const em0 = Layers.below('Explore.enemyMain', 'v55boss', E);
   Layers.add('Explore.enemyMain', 'v55boss', function () {
     const r = E.run, b = r && r.battle;
-    try { if (!(b && b.twin124) && BOSS55.want(b, r)) BOSS55.summon(b, r); } catch (e) { }   // v124：多出手的那一次（蝕歲龍、司歲）不召喚
+    try { if (!(b && b.twin124) && BOSS55.want(b, r)) BOSS55.summon(b, r); } catch (e) { Dbg.err(e); }   // v124：多出手的那一次（蝕歲龍、司歲）不召喚
     const out = em0.apply(this, arguments);
     if (b && b.cheerHit55) { b.cheer55 = 0; b.cheerHit55 = false; }   // v122：助威只算一次出手（連擊的兩下都算這一次）
     return out;
@@ -2028,7 +2028,7 @@ const MOB56 = {
         MOB56.apply(b);
         for (const a of b.adds || []) MOB56.apply(a);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return pa0.apply(this, arguments);
   }, Explore);
 })();
@@ -2129,7 +2129,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!b || !b.boss || !r || r.arena || Math.random() >= EXP56.bossRate) return out;
     // v128：怪物圖鑑的掉落格記下悟道丹（原本只給東西、沒記，那一格永遠不會亮）
-    try { if (typeof Bestiary !== 'undefined' && Bestiary.rec && ENEMIES[b.id]) { const e = Bestiary.rec(b.id); e.d = e.d || {}; e.d['p:' + EXP56.id] = (e.d['p:' + EXP56.id] || 0) + 1; } } catch (er) { }
+    try { if (typeof Bestiary !== 'undefined' && Bestiary.rec && ENEMIES[b.id]) { const e = Bestiary.rec(b.id); e.d = e.d || {}; e.d['p:' + EXP56.id] = (e.d['p:' + EXP56.id] || 0) + 1; } } catch (er) { Dbg.err(er); }
     return [out, Exp56.give(1).replace(/×1$/, '')].filter(Boolean).join('、');
   }, Armory);
   if (typeof Bestiary !== 'undefined' && Bestiary.dropList) {
@@ -2187,7 +2187,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
 // —— 服丹視窗、按鈕 ——
 (function () {
   if (typeof window === 'undefined') return;
-  window.addEventListener('load', () => {
+  Boot.onLoad(() => {
     if (typeof Pill48 === 'undefined' || typeof UI === 'undefined') return;
     const any0 = Layers.below('Pill48.any', 'v56exp', Pill48);
     Layers.add('Pill48.any', 'v56exp', function () { return any0.apply(this, arguments) || Exp56.have() > 0; }, Pill48);
@@ -2366,7 +2366,7 @@ const Res65 = {
     try {
       if (x === b) Explore.floatEnemy(text, color);
       else if (Explore.addX) Explore.floaters.push({ x: Explore.addX(x), y: 100, text, color, t: 0 });
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   // 回合結束：毒發。主將被毒倒了回傳 true
   tick(b, r) {
@@ -2474,7 +2474,7 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
             c.stamina = State.maxSta ? State.maxSta(id) : c.stamina;
           } finally { if (G0 !== g) G = G0; }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, State);
   }
@@ -2523,7 +2523,7 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
   };
   if (typeof State !== 'undefined' && State.load) {
     const ld0 = Layers.below('State.load', 'v65bal', State);
-    Layers.add('State.load', 'v65bal', function () { const g = ld0.apply(this, arguments); try { migrate(g); } catch (e) { } return g; }, State);
+    Layers.add('State.load', 'v65bal', function () { const g = ld0.apply(this, arguments); try { migrate(g); } catch (e) { Dbg.err(e); } return g; }, State);
   }
   if (typeof Cycle !== 'undefined' && Cycle.carry) {
     const cr0 = Layers.below('Cycle.carry', 'v65bal', Cycle);
@@ -2532,11 +2532,11 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
       try {
         if (C && C.comps) for (const id in RENAME65) if (C.comps[id] && Array.isArray(C.comps[id].sk)) C.comps[id].sk = C.comps[id].sk.map(n => RENAME65[id][n] || n);
         if (C && C.skLv) migrate({ skLv: C.skLv });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return C;
     }, Cycle);
   }
-  try { if (typeof G !== 'undefined' && G) migrate(G); } catch (e) { }
+  try { if (typeof G !== 'undefined' && G) migrate(G); } catch (e) { Dbg.err(e); }
 
   // —— 戰法、藥 ——
   if (typeof TACTICS !== 'undefined' && TACTICS.guard) TACTICS.guard.heal = BAL65.guardHeal;
@@ -2639,7 +2639,7 @@ Res65.parts = function (id) { const v = Res65.of(id); return v ? Res65.partsOf(.
         if (dn) dn.insertAdjacentHTML('beforeend', chips);
         else row.insertAdjacentHTML('beforeend', `<span class="rs56-g dn"><em>抗</em>${chips}</span>`);
       });
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);
 })();
@@ -2687,7 +2687,7 @@ const IDB66 = {
       try {
         if (typeof indexedDB === 'undefined') return ok(null);
         const q = indexedDB.open(IDB66.NAME, 1);
-        q.onupgradeneeded = () => { try { q.result.createObjectStore(IDB66.STORE); } catch (e) { } };
+        q.onupgradeneeded = () => { try { q.result.createObjectStore(IDB66.STORE); } catch (e) { Dbg.err(e); } };
         q.onsuccess = () => ok(q.result);
         q.onerror = () => ok(null);
         q.onblocked = () => ok(null);
@@ -2760,7 +2760,7 @@ const RP66 = {
   // 這一份進度的代號（以前的存檔沒有，算 'old'）
   lin() { return (typeof G !== 'undefined' && G && G.rp66L) || 'old'; },
   get(id) { const o = RP66.all()[id]; return o && o.party && (o.lin || 'old') === RP66.lin() ? o : null; },
-  save(id, s) { const o = RP66.all(); o[id] = s; try { localStorage.setItem(RP66.KEY, JSON.stringify(o)); } catch (e) { } },
+  save(id, s) { const o = RP66.all(); o[id] = s; try { localStorage.setItem(RP66.KEY, JSON.stringify(o)); } catch (e) { Dbg.err(e); } },
 
   // ---------- 隊伍狀態的複本 ----------
   runJSON(r) {
@@ -2944,8 +2944,8 @@ const RP66 = {
     catch (e) { console.error(e); RP66.stop(false); UI.toast('重播途中出了錯，先停下來', 'bad'); }
   },
   syncG() {
-    try { if (typeof Gender !== 'undefined' && Gender.apply) Gender.apply(G); } catch (e) { }
-    try { if (typeof Heaven !== 'undefined' && Heaven.sync) Heaven.sync(); } catch (e) { }
+    try { if (typeof Gender !== 'undefined' && Gender.apply) Gender.apply(G); } catch (e) { Dbg.err(e); }
+    try { if (typeof Heaven !== 'undefined' && Heaven.sync) Heaven.sync(); } catch (e) { Dbg.err(e); }
   },
   restore() {
     const R = RP66.real; RP66.real = null;
@@ -2971,9 +2971,9 @@ const RP66 = {
         Explore.liveAdds(b).forEach((a) => { a.fled = true; });
         Explore.anim.enemyDie = EX_DIE_FADE;
         Explore.anim.dying = { id: b.id, elite: b.elite };
-        try { Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss }); } catch (e) { }
-        try { Explore.mon(b.id, 'die'); } catch (e) { }
-        try { if (typeof Win55 !== 'undefined' && Win55.koCard) Win55.koCard(b); } catch (e) { }
+        try { Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss }); } catch (e) { Dbg.err(e); }
+        try { Explore.mon(b.id, 'die'); } catch (e) { Dbg.err(e); }
+        try { if (typeof Win55 !== 'undefined' && Win55.koCard) Win55.koCard(b); } catch (e) { Dbg.err(e); }
         const t = `擊退了${b.name}！`;
         Explore.log(t, 'good');
         const fl = document.querySelector('#feed .feed-log');
@@ -3008,7 +3008,7 @@ const RP66 = {
     document.body.classList.remove('rp66');
     const bar = document.getElementById('rp66bar'); if (bar) bar.remove();
     try { UI.refreshView(); } catch (e) { console.error(e); }
-    try { if (Game.phase === 'prep' && UI.renderFeedPrep) UI.renderFeedPrep(); } catch (e) { }
+    try { if (Game.phase === 'prep' && UI.renderFeedPrep) UI.renderFeedPrep(); } catch (e) { Dbg.err(e); }
     if (reopen && id && typeof Bestiary !== 'undefined') Bestiary.open(id);
   },
   // 頂端列換成重播的標題
@@ -3109,7 +3109,7 @@ RP66.install = function () {
   const visWrap = (f) => {
     if (typeof f !== 'function' || f._v66) return f;
     const w = function () { RP66.vis++; try { return f.apply(this, arguments); } finally { RP66.vis--; } };
-    for (const k of Object.keys(f)) { try { w[k] = f[k]; } catch (e) { } }
+    for (const k of Object.keys(f)) { try { w[k] = f[k]; } catch (e) { Dbg.err(e); } }
     w._v66 = true;
     return w;
   };
@@ -3126,7 +3126,7 @@ RP66.install = function () {
   const visObj = (name) => {
     let o = null; try { o = Function(`return typeof ${name} !== 'undefined' ? ${name} : null`)(); } catch (e) { o = null; }
     if (!o || typeof o !== 'object') return;
-    for (const k of Object.keys(o)) { let v; try { v = o[k]; } catch (e) { continue; } if (typeof v === 'function' && !v._v66) { try { o[k] = visWrap(v); } catch (e) { } } }
+    for (const k of Object.keys(o)) { let v; try { v = o[k]; } catch (e) { continue; } if (typeof v === 'function' && !v._v66) { try { o[k] = visWrap(v); } catch (e) { Dbg.err(e); } } }
   };
   ['Sfx', 'Synth', 'BGM', 'Voice41', 'Mfx39', 'Pose39', 'Move44'].forEach(visObj);   // Move44：刀光只在正常速度畫，不能吃種子亂數
 
@@ -3237,7 +3237,7 @@ RP66.install = function () {
   });
 };
 
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(RP66.install, 400));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(RP66.install, 400));
 
 // 進下一輪：這份進度的代號帶過去，前幾輪打出來的紀錄照樣看得到（以前的通關紀錄沒有代號，算 'old'）
 if (typeof Cycle !== 'undefined') {
@@ -5610,13 +5610,13 @@ const Desc75 = {
 // 百味歸一的倍率是算出來的，說明裡顯示現在的倍率
 DESC75['player|百味歸一'] = ['把學來的本事融成一招', ''];
 Object.defineProperty(DESC75['player|百味歸一'], 1, {
-  get() { let m = 1.5; try { m = P44.feastMul(); } catch (e) { } return `單體術法攻擊 ×1.5，每學會一招夥伴親傳的技能再 +0.03（現在 ×${m.toFixed(2)}）`; },
+  get() { let m = 1.5; try { m = P44.feastMul(); } catch (e) { Dbg.err(e); } return `單體術法攻擊 ×1.5，每學會一招夥伴親傳的技能再 +0.03（現在 ×${m.toFixed(2)}）`; },
 });
 if (typeof window !== 'undefined') { window.DESC75 = DESC75; window.Desc75 = Desc75; }
 
 Desc75.apply();
 // 有些檔案等到 load 才補技能，這裡排在它們後面再套一次
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(() => { try { Desc75.apply(); } catch (e) { console.error(e); } }, 20));
+if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => { try { Desc75.apply(); } catch (e) { console.error(e); } }, 20));
 
 // 圖示上的簡短提示：跳過短說明，只顯示效果
 if (typeof SKI47 !== 'undefined' && SKI47.brief) {

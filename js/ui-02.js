@@ -306,7 +306,7 @@ const DISH_TALK39 = {
     Object.defineProperty(s, 'hint', { configurable: true, enumerable: true, get() {
       const h = base.call(this) || '';
       let add = '';
-      try { add = Dish39.known(id) ? `帶『${Dish39.name(Dish39.favOf(id))}』去召喚` : '要帶牠愛吃的菜才見得到，先打聽看看'; } catch (e) { }
+      try { add = Dish39.known(id) ? `帶『${Dish39.name(Dish39.favOf(id))}』去召喚` : '要帶牠愛吃的菜才見得到，先打聽看看'; } catch (e) { Dbg.err(e); }
       return add ? (h ? `${h}；${add}` : add) : h;
     } });
   }
@@ -319,7 +319,7 @@ const DISH_TALK39 = {
       try { if (q.started && !q.started()) continue; } catch (e) { continue; }
       for (const s of q.steps) {
         const id = bossOf(s);
-        let done = false; try { done = !!s.done(); } catch (e) { }
+        let done = false; try { done = !!s.done(); } catch (e) { Dbg.err(e); }
         if (!done && Story.missed(q, s)) continue;   // v139：錯過的步驟跳過
         if (!id) { if (!done) break; continue; }
         if (done) continue;
@@ -348,7 +348,7 @@ const DISH_TALK39 = {
   const td0 = Layers.below('Story.today', 'v39bag', Story);
   Layers.add('Story.today', 'v39bag', function () {
     const out = td0.apply(this, arguments);
-    try { const t = due(); if (t && Array.isArray(out)) out.push(scene(t)); } catch (e) { }
+    try { const t = due(); if (t && Array.isArray(out)) out.push(scene(t)); } catch (e) { Dbg.err(e); }
     return out;
   }, Story);
   DISH_TALK39.due = due;
@@ -376,7 +376,7 @@ const DISH_TALK39 = {
   };
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Explore === 'undefined') return;
   const E = Explore;
   const back = () => E.openMates(E.sel.area);
@@ -562,13 +562,13 @@ const Night42 = {
     const rn0 = Layers.below('UI.renderNight', 'v42night', UI);
     Layers.add('UI.renderNight', 'v42night', function () {
       const out = rn0.apply(this, arguments);
-      try { Night42.decorate(); } catch (e) { }
+      try { Night42.decorate(); } catch (e) { Dbg.err(e); }
       return out;
     }, UI);
     UI.renderNight._n42 = true;
     const tb0 = Layers.below('UI.renderTabBody', 'v42night', UI);
     Layers.add('UI.renderTabBody', 'v42night', function () {
-      if (typeof Game !== 'undefined' && Game.phase === 'night' && !document.getElementById('tab-body')) { try { Night42.refresh(); } catch (e) { } return; }
+      if (typeof Game !== 'undefined' && Game.phase === 'night' && !document.getElementById('tab-body')) { try { Night42.refresh(); } catch (e) { Dbg.err(e); } return; }
       return tb0.apply(this, arguments);
     }, UI);
     UI.onAct('nt42', function (a, ds, _el, next) {
@@ -577,7 +577,7 @@ const Night42 = {
     }, 'v42night.js');
   };
   // 其他檔案有些等到 load 才包夜晚畫面，這裡排在它們之後
-  window.addEventListener('load', () => setTimeout(install, 0));
+  Boot.onLoad(() => setTimeout(install, 0));
 })();
 
 // ---------------- 音樂：每天的結算照常放客棧曲，結局才放結算音樂 ----------------
@@ -689,20 +689,20 @@ const Inn42 = {
           vs.forEach((v, i) => this.idleWorkers.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: Inn42.DOOR.x + i * Inn42.DOOR.dx, y: Inn42.DOOR.y, moving: false, phase: Math.random() * 10, visitor: true }));
         }
         Inn42.rebuild();
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Game);
     Game.refreshIdle._i42 = true;
     if (typeof UI !== 'undefined') {
       const ss0 = Layers.below('UI.syncSpeech', 'v42inn', UI);
-      Layers.add('UI.syncSpeech', 'v42inn', function () { const out = ss0.apply(this, arguments); try { Inn42.sync(); } catch (e) { } return out; }, UI);
+      Layers.add('UI.syncSpeech', 'v42inn', function () { const out = ss0.apply(this, arguments); try { Inn42.sync(); } catch (e) { Dbg.err(e); } return out; }, UI);
       UI.onAct('inn42', function (a, ds, _el, next) {
         if (a === 'inn42') { Inn42.jump(ds.id); return; }
         return next();
       }, 'v42inn.js');
     }
   };
-  window.addEventListener('load', () => setTimeout(install, 0));
+  Boot.onLoad(() => setTimeout(install, 0));
 })();
 
 ;
@@ -783,11 +783,11 @@ const Top42 = {
 
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  window.addEventListener('load', () => setTimeout(() => {
+  Boot.onLoad(() => setTimeout(() => {
     if (typeof UI === 'undefined' || !UI.renderTop || UI.renderTop._t42) return;
     const rt0 = Layers.below('UI.renderTop', 'v42top', UI);
-    Layers.add('UI.renderTop', 'v42top', function () { const out = rt0.apply(this, arguments); try { Top42.compact(); } catch (e) { } return out; }, UI);
+    Layers.add('UI.renderTop', 'v42top', function () { const out = rt0.apply(this, arguments); try { Top42.compact(); } catch (e) { Dbg.err(e); } return out; }, UI);
     UI.renderTop._t42 = true;
-    try { Top42.compact(); } catch (e) { }
+    try { Top42.compact(); } catch (e) { Dbg.err(e); }
   }, 0));
 })();

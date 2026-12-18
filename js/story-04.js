@@ -610,7 +610,7 @@ const Final = {
     return ids.sort((a, b) => (ENEMIES[a].L || 0) - (ENEMIES[b].L || 0));
   },
   echoes() {
-    try { if (typeof Heaven !== 'undefined') Heaven.sync(); } catch (e) { }
+    try { if (typeof Heaven !== 'undefined') Heaven.sync(); } catch (e) { Dbg.err(e); }
     const ids = Final.echoIds(); let i = 0;
     FINAL_AREA.floors.forEach((f, fi) => {
       const part = ids.slice(i, i + FINAL_ECHO_SPLIT[fi]); i += FINAL_ECHO_SPLIT[fi];
@@ -652,7 +652,7 @@ const Final = {
     try {
       if (G.visitors) G.visitors = G.visitors.filter(v => v.id !== FINAL_HR);
       for (const r of G.rooms || []) { if (r.occ === 'L:' + FINAL_HR) r.occ = null; if (r.hold === 'L:' + FINAL_HR) r.hold = null; }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     if (G.final) G.final.hrDay = G.day;
   },
   // 舊存檔：殘影那天已經過了、海若還沒加入——下一段主線劇情前先讓她上門
@@ -667,7 +667,7 @@ const Final = {
   // ---------- 一、全蒐集：慶祝 → 求救 ----------
   celebrateHTML() {
     let chips = '';
-    try { chips = Collect2.items().map(i => `<span class="fin-chip">${i.name} ${Math.min(i.have, i.total)}/${i.total}</span>`).join(''); } catch (e) { }
+    try { chips = Collect2.items().map(i => `<span class="fin-chip">${i.name} ${Math.min(i.have, i.total)}/${i.total}</span>`).join(''); } catch (e) { Dbg.err(e); }
     return `<div class="fin-cele"><div class="fin-cele-star">✦ ✦ ✦</div><h2>萬象之卷・全數收齊</h2>
       <p>夥伴、怪物、道具、裝備、菜餚，五種圖鑑一樣都沒落下。</p>
       <div class="fin-col">${chips}</div><p class="fin-cele-sub">恭喜，少掌櫃。</p></div>`;
@@ -731,10 +731,10 @@ const Final = {
   ask() {
     if (!Final.started() || G.final.stage !== 'guest') return;
     if (typeof Game !== 'undefined' && (Game.phase === 'business' || Game.phase === 'explore')) return UI.toast('打烊之後再去找他');
-    try { UI.closeModal(); } catch (e) { }
+    try { UI.closeModal(); } catch (e) { Dbg.err(e); }
     UI.dialog(Final.askLines(), () => {
       G.final.stage = 'open'; Final.sync();
-      try { UI.renderTop(); if (UI.renderTabBody) UI.renderTabBody(); } catch (e) { }
+      try { UI.renderTop(); if (UI.renderTabBody) UI.renderTabBody(); } catch (e) { Dbg.err(e); }
       UI.toast('夜間祕境「碎裂迴廊」開放了');
     });
   },
@@ -940,7 +940,7 @@ const Final = {
     if (!mode) return false;
     if (mode === 'good') F.shown = true; else if (mode === 'spare') F.spareShown = true; else F.badShown = true;
     if (typeof Explore !== 'undefined') { Explore.run = null; Explore.floaters = []; Explore.parts = []; }
-    try { Game.phase = 'ending'; UI.renderTop(); } catch (e) { }
+    try { Game.phase = 'ending'; UI.renderTop(); } catch (e) { Dbg.err(e); }
     UI.dialog(mode === 'good' ? Final.endLines() : mode === 'spare' ? Final.spareEndLines() : Final.badLines(), () => Final.finish(mode));
     return true;
   },
@@ -1056,7 +1056,7 @@ const Final = {
     const tick = () => {
       if (typeof G === 'undefined' || !G || !G.final || G.companions[FINAL_MATE]) { Final._joining = false; return; }
       if (busy()) { if (++n < 1200) setTimeout(tick, 300); else Final._joining = false; return; }
-      UI.dialog(Final.joinLines(), () => { Final._joining = false; Final.join(); try { UI.renderTop(); if (UI.renderPrep) UI.renderPrep(); } catch (e) { } });
+      UI.dialog(Final.joinLines(), () => { Final._joining = false; Final.join(); try { UI.renderTop(); if (UI.renderPrep) UI.renderPrep(); } catch (e) { Dbg.err(e); } });
     };
     setTimeout(tick, 300);
   },
@@ -1123,23 +1123,23 @@ const Final = {
   // 真結局：多周目的存檔全部刪除（目前存檔、通關紀錄與繼承、後悔寶物的回溯點、上一輪的抉擇）；結局畫廊、成就、真結局紀錄留著
   wipe() {
     const keys = [typeof SAVE_KEY !== 'undefined' ? SAVE_KEY : null, typeof CLEAR_KEY !== 'undefined' ? CLEAR_KEY : null, typeof SNAP_KEY !== 'undefined' ? SNAP_KEY : null, typeof SAGA_KEY !== 'undefined' ? SAGA_KEY : null].filter(Boolean);
-    for (const k of keys) { try { localStorage.removeItem(k); } catch (e) { } }
+    for (const k of keys) { try { localStorage.removeItem(k); } catch (e) { Dbg.err(e); } }
   },
   finish(mode) {
     if (mode === true) mode = 'good'; else if (mode === false || !mode) mode = 'bad';
-    try { if (typeof Game !== 'undefined') Game.phase = 'ending'; } catch (e) { }
+    try { if (typeof Game !== 'undefined') Game.phase = 'ending'; } catch (e) { Dbg.err(e); }
     const good = mode === 'good';
     if (good) G.final.broken = true;
     const html = good ? Final.reportHTML() : mode === 'spare' ? Final.spareHTML() : Final.badHTML();
-    try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { }
-    try { State.clearSave(); } catch (e) { }
+    try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { Dbg.err(e); }
+    try { State.clearSave(); } catch (e) { Dbg.err(e); }
     if (good) {
-      try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { }
+      try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { Dbg.err(e); }
       Final.wipe();
     } else {
-      try { const EV = Chronicle.evaluate(); if (typeof Cycle !== 'undefined') Cycle.recordClear(EV, false); } catch (e) { }
+      try { const EV = Chronicle.evaluate(); if (typeof Cycle !== 'undefined') Cycle.recordClear(EV, false); } catch (e) { Dbg.err(e); }
     }
-    try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { }
+    try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { Dbg.err(e); }
     Final.showReport(html, mode);
   },
   showReport(html, mode) {
@@ -1152,7 +1152,7 @@ const Final = {
       ${foot ? `<div class="title-foot">${foot}</div>` : ''}</div></div>`;
     ov.classList.add('show');
   },
-  home() { try { location.reload(); } catch (e) { } },
+  home() { try { location.reload(); } catch (e) { Dbg.err(e); } },
   // 任務卡：做到哪一步才看得到下一步
   steps() {
     const K = Final.key, C = Final.clue, F = G.final, done = !!F.done, st = F.stage || 'open';
@@ -1222,7 +1222,7 @@ const Final = {
     const rd0 = Layers.below('Explore.render', 'v30final', Explore);
     Layers.add('Explore.render', 'v30final', function () {
       const out = rd0.apply(this, arguments);
-      try { if (!Explore.headless && Explore.run && Final.started() && G.final.choose === 'pending') Final.choose(); } catch (e) { }
+      try { if (!Explore.headless && Explore.run && Final.started() && G.final.choose === 'pending') Final.choose(); } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -1276,7 +1276,7 @@ const Final = {
           H.next -= d;
           if (H.next <= 0) { H.on = 5; H.next = early ? 22 + Math.random() * 18 : 70 + Math.random() * 60; this.log(U.pick(FINAL_MEMO), 'memo'); }
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Sim);
     Layers.add('Sim.draw', 'v30final', function (g, opts) {
@@ -1346,7 +1346,7 @@ const Final = {
     else if (a === 'read') { const r = Final.rec(); if (r) Final.showReport(r.html, ''); }
   });
 
-  window.addEventListener('load', () => {
+  Boot.onLoad(() => {
     if (typeof Game === 'undefined') return;
     const bd0 = Layers.below('Game.beginDay', 'v30final', Game);
     Layers.add('Game.beginDay', 'v30final', function (notes) {
@@ -1411,7 +1411,7 @@ const Final = {
           const b = document.createElement('button'); b.className = 'btn big'; b.dataset.final = 'read'; b.textContent = '📜 真結局紀錄';
           btns.insertBefore(b, btns.children[btns.children.length - 1] || null);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Game);
     // 準備畫面：雲中食仙今天會來／約好哪天來
@@ -1425,13 +1425,13 @@ const Final = {
             box.insertAdjacentHTML('beforeend', Final.sxToday() ? '<div class="warn">☁ 雲中食仙今天會在開店前上門比試料理（賭注：雲中仙勺）。</div>'
               : G.day < F.sxNext && F.sxNext < TOTAL_DAYS ? `<div class="duel-intel none">☁ 雲中食仙約在${State.dateStr(F.sxNext)}開店前上門。練熟的菜（熟練 90 以上）加分，手生的（不到 50）扣分。</div>` : '');
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         return out;
       }, UI);
     }
     if (typeof UI !== 'undefined' && UI.moreQuests) { const mq0 = Layers.below('UI.moreQuests', 'v30final', UI); Layers.add('UI.moreQuests', 'v30final', function (kind) { const h = mq0.apply(this, arguments) || ''; return kind === 'main' ? h + Final.questHTML() : h; }, UI); }
     if (typeof UI !== 'undefined' && UI.renderTop) { const rt0 = Layers.below('UI.renderTop', 'v30final', UI); Layers.add('UI.renderTop', 'v30final', function () { Final.sync(); return rt0.apply(this, arguments); }, UI); }
-    try { const cr = Cycle.clearRec(), cf = cr && cr.carry && cr.carry.final; if (document.querySelector('#overlay .title-screen') && (Final.rec() || (cf && (cf.spared || cf.broken)))) Game.showTitle(); } catch (e) { }
+    try { const cr = Cycle.clearRec(), cf = cr && cr.carry && cr.carry.final; if (document.querySelector('#overlay .title-screen') && (Final.rec() || (cf && (cf.spared || cf.broken)))) Game.showTitle(); } catch (e) { Dbg.err(e); }
   });
 })();
 

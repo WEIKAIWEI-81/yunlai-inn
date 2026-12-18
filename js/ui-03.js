@@ -87,7 +87,7 @@ const Menu42 = {
       return next();
     }, 'v42menu.js');
   };
-  window.addEventListener('load', () => setTimeout(install, 0));
+  Boot.onLoad(() => setTimeout(install, 0));
 })();
 
 ;
@@ -115,9 +115,9 @@ const Set43 = {
   KEY: 'yunlai_set43',
   sfxVol: null, font: 'px',
   load() {
-    try { const s = JSON.parse(localStorage.getItem(Set43.KEY) || 'null'); if (s) { if (typeof s.sfxVol === 'number') Set43.sfxVol = Math.max(0, Math.min(1, s.sfxVol)); if (s.font === 'clear') Set43.font = 'clear'; } } catch (e) { }
+    try { const s = JSON.parse(localStorage.getItem(Set43.KEY) || 'null'); if (s) { if (typeof s.sfxVol === 'number') Set43.sfxVol = Math.max(0, Math.min(1, s.sfxVol)); if (s.font === 'clear') Set43.font = 'clear'; } } catch (e) { Dbg.err(e); }
   },
-  save() { try { localStorage.setItem(Set43.KEY, JSON.stringify({ sfxVol: Set43.sfxVol, font: Set43.font })); } catch (e) { } },
+  save() { try { localStorage.setItem(Set43.KEY, JSON.stringify({ sfxVol: Set43.sfxVol, font: Set43.font })); } catch (e) { Dbg.err(e); } },
   // 音效音量：沒調過就跟音樂一樣（維持原本的聽感）
   sfxV() { return Set43.sfxVol != null ? Set43.sfxVol : (typeof BGM !== 'undefined' ? BGM.vol : 0.5); },
   sfxLevel() { return typeof Sfx !== 'undefined' && Sfx.on ? Set43.sfxV() * Set43.sfxV() : 0; },
@@ -335,7 +335,7 @@ const Stick43 = {
         mount();
         const inn = document.querySelector('#topbar .t42-inn');
         if (inn) { if (typeof Game !== 'undefined' && Game.phase === 'prep') { inn.dataset.act = 'tab'; inn.dataset.tab = 'inn'; } else { delete inn.dataset.act; delete inn.dataset.tab; } }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, UI);
 
@@ -379,7 +379,7 @@ const Stick43 = {
           const dn = b.querySelector('.dn') || b;
           dn.insertAdjacentHTML('beforeend', `<span class="fav43" title="聽說${U.esc(nm)}愛吃這道">${U.esc(nm)}愛吃</span>`);
         });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, UI);
 
@@ -398,7 +398,7 @@ const Stick43 = {
     // 探索畫面
     if (typeof Explore !== 'undefined' && Explore.render) {
       const er0 = Layers.below('Explore.render', 'v43ui', Explore);
-      Layers.add('Explore.render', 'v43ui', function () { const out = er0.apply(this, arguments); try { Ex43.after(); } catch (e) { } return out; }, Explore);
+      Layers.add('Explore.render', 'v43ui', function () { const out = er0.apply(this, arguments); try { Ex43.after(); } catch (e) { Dbg.err(e); } return out; }, Explore);
     }
 
     // 晚上存檔：每天第一次進入晚上時存（夜探回來也會經過這裡，不再重存）
@@ -411,7 +411,7 @@ const Stick43 = {
             // 不經過 State.save：不留回溯點。空間不夠的處理和雲端上傳照樣要做
             if (State.write(G) && typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke();
           }
-        } catch (e) { }
+        } catch (e) { Dbg.err(e); }
         if (G) delete G.savedPhase;
         return tn0.apply(this, arguments);
       }, Game);
@@ -441,7 +441,7 @@ const Stick43 = {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Stick43.set());
     setInterval(() => { if (document.body.classList.contains('ops-m') && !document.hidden) Stick43.set(); }, 1500);   // 保險：系統字放大、換行時也跟上
   };
-  window.addEventListener('load', () => setTimeout(install, 30));
+  Boot.onLoad(() => setTimeout(install, 30));
 })();
 
 ;

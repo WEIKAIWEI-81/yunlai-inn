@@ -1381,7 +1381,7 @@ const Explore = {
     if (!fid) {
       let ok = false;
       const nf = r && r.area && r.area.floors && r.area.floors[r.next || 0];
-      if (nf) try { const b0 = Explore.bgFor(nf.id); if (b0 && b0.c) { g.drawImage(b0.c, 0, 0); g.fillStyle = 'rgba(10,8,16,0.6)'; g.fillRect(0, 0, 320, 180); ok = true; } } catch (e) { }
+      if (nf) try { const b0 = Explore.bgFor(nf.id); if (b0 && b0.c) { g.drawImage(b0.c, 0, 0); g.fillStyle = 'rgba(10,8,16,0.6)'; g.fillRect(0, 0, 320, 180); ok = true; } } catch (e) { Dbg.err(e); }
       if (!ok) { g.fillStyle = '#0a0810'; g.fillRect(0, 0, 320, 180); }
       return;
     }

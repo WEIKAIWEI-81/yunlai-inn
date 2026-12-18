@@ -98,7 +98,7 @@ const Journal = {
   },
   exEnd(t) { Journal.exLine(t); Journal.ex = null; },
   onBattle(b) {
-    try { Journal.exLine(`⚔ ${b.boss ? '頭目戰：' : '遭遇'}${b.name}（Lv ${b.L}）${b.adds && b.adds.length ? `＋${b.adds.map(a => a.name).join('、')}` : ''}・戰法「${Explore.tactic().name}」`); } catch (e) { }
+    try { Journal.exLine(`⚔ ${b.boss ? '頭目戰：' : '遭遇'}${b.name}（Lv ${b.L}）${b.adds && b.adds.length ? `＋${b.adds.map(a => a.name).join('、')}` : ''}・戰法「${Explore.tactic().name}」`); } catch (e) { Dbg.err(e); }
   },
   // ---------- 文字 ----------
   entryText(e) {
@@ -203,7 +203,7 @@ const Journal = {
     try {
       if (rec && !ok) { const L = Journal.list(); L.splice(L.indexOf(rec), 1); if (Journal.ex === rec) Journal.ex = null; }
       else if (rec && E.run) rec.t += E.run.mates.length ? `・同行：${E.run.mates.map(id => State.name(id)).join('、')}` : '・獨自一人';
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return ok;
   }, E);
   wrap(E, 'enter', (_, [fi]) => { const r = E.run; if (r && r.area.floors[fi]) Journal.exLine(r.area.town ? `來到${r.area.floors[fi].name}` : `—— 第 ${fi + 1} 層・${r.area.floors[fi].name}`); });
@@ -226,14 +226,14 @@ const Journal = {
 })();
 
 // ---------- 掛鉤：UI／Game 要等網頁載入完才有 ----------
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   const wrapUI = (obj, name, before, after) => {
     if (!obj || typeof obj[name] !== 'function') return;
     Layers.wrapAny(obj, name, 'chronicle/ui', (base) => function (...args) {
       let pre = null;
       try { pre = Journal.ok() ? Object.assign({ ap: G.nightAP, money: G.money, inn: G.innLevel, tools: G.tools.length }, before ? before(...args) : {}) : null; } catch (e) { pre = null; }
       const res = base.apply(this, args);
-      if (pre) { try { after(pre, args, res); } catch (e) { } }
+      if (pre) { try { after(pre, args, res); } catch (e) { Dbg.err(e); } }
       return res;
     });
   };
@@ -252,7 +252,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       try {
         const gx = (t, w) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(t, w) : t);
         Journal.add('💭', `${pre.who ? pre.who + '：' : ''}「${Journal.short(gx(pre.q, 'narr'), 30)}」→ 你選擇「${Journal.clean(gx(pre.choice, 'player'))}」`);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
     }
     return res;
   }, 'chronicle.js');
@@ -260,7 +260,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
   if (UI.showBusinessEvent) {
     const base = Layers.below('UI.showBusinessEvent', 'chronicle', UI);
     Layers.add('UI.showBusinessEvent', 'chronicle', function (ev, done) {
-      try { ev = Object.assign({}, ev, { choices: ev.choices.map(c => Object.assign({}, c, { fn: (...a) => { const r = c.fn(...a); Journal.add('⚡', `營業突發「${ev.title}」→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 36)}`); return r; } })) }); } catch (e) { }
+      try { ev = Object.assign({}, ev, { choices: ev.choices.map(c => Object.assign({}, c, { fn: (...a) => { const r = c.fn(...a); Journal.add('⚡', `營業突發「${ev.title}」→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 36)}`); return r; } })) }); } catch (e) { Dbg.err(e); }
       return base.call(this, ev, done);
     }, UI);
   }
@@ -271,7 +271,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       try {
         Journal.exLine(`✦ ${ev.title}`);
         ev.choices = ev.choices.map(c => Object.assign({}, c, { fn: (...a) => { const r = c.fn(...a); Journal.exLine(`→ 選擇「${Journal.clean(c.text)}」：${Journal.short(r || '', 44)}`); return r; } }));
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return base.call(this, ev, done);
     }, Explore);
   }
@@ -298,7 +298,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
           for (const id of State.joined()) { const j = G.companions[id].job; if (State.available(id) && j && j !== 'rest' && JOBS[j]) (jobs[j] = jobs[j] || []).push(State.name(id)); }
           Journal.add('🍳', `開門營業：接待 ${s.served} 桌、收入 ${total} 文、名聲 ${s.repDelta >= 0 ? '+' : ''}${s.repDelta}｜菜單：${G.menu.map(id => RECIPE[id].name).join('、')}｜${JOB_ORDER.filter(j => jobs[j]).map(j => `${JOBS[j].name}：${jobs[j].join('、')}`).join('；')}`);
         }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return eb.apply(this, arguments);
     }, Game);
     const rd = Layers.below('Game.restDay', 'chronicle', Game);

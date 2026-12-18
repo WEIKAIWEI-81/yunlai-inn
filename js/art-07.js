@@ -755,7 +755,7 @@ const ST85 = {
   // 身體換成站姿的版本
   const b0 = Layers.below('Pose39.body', 'v85stance', Pose39);
   Layers.add('Pose39.body', 'v85stance', function (look, ph, id) {
-    if (typeof ph === 'string' && ph.startsWith('s85')) { try { return Stance85.body(look, id, ph); } catch (e) { } }
+    if (typeof ph === 'string' && ph.startsWith('s85')) { try { return Stance85.body(look, id, ph); } catch (e) { Dbg.err(e); } }
     return b0.apply(this, arguments);
   }, Pose39);
   // 手臂和兵器
@@ -927,7 +927,7 @@ const Entry87 = {
         if (typeof q.f === 'function') { if (dl > 0.03) setTimeout(q.f, dl * 1000); else q.f(); }
         else if (q.f === 'voice') { if (typeof Voice41 !== 'undefined' && Voice41.say) Voice41.say(C.b || C.id, 'cry', dl); }
         else if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(q.f, dl);
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
     }
     if (!C.hitDone && C.te >= C.T.hit) Entry87.hit(C);
     if (C.e >= C.end) Entry87.finish(C);
@@ -936,7 +936,7 @@ const Entry87 = {
   hit(C) {
     if (C.hitDone) return;
     C.hitDone = true; C.shown = true;
-    if (C.boss && C.b) { C.music = true; try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { } }
+    if (C.boss && C.b) { C.music = true; try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { Dbg.err(e); } }
     Entry87.shake(C.T.shake != null ? C.T.shake : 0.45);
     Entry87.flash(C, C.T.flash || '255,255,255', C.T.flashA != null ? C.T.flashA : 0.55, 0.38);
     try {
@@ -947,7 +947,7 @@ const Entry87 = {
       if (b && b.adds && b.adds.length && Explore.foePos) for (const a of b.adds) { const p = Explore.foePos(a); if (p) P87.puff(p.x, p.y + (p.h || 40) * 0.3, C.boss); }
       else if (!b && C.enc && C.enc.spec && C.enc.spec.adds) C.enc.spec.adds.forEach((m, i) => { const w = Explore.addW(m.id, false); P87.puff(Explore.addX({ slot: i }), Explore.addFoot(false) - w * 0.25, false); });
       void r;
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   },
   // 收尾：拿掉警告、放出等著的台詞和第一回合
   finish(C, abort) {
@@ -958,7 +958,7 @@ const Entry87 = {
     if (!abort && !C.hitDone) Entry87.hit(C);   // 點畫面跳過：直接現身
     C.shown = true; C.music = true;
     if (C.el) { const el = C.el; C.el = null; if (C.box) C.box.classList.add('out'); setTimeout(() => el.remove(), 200); }
-    try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { }
+    try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { Dbg.err(e); }
     const r = Explore.run;
     const same = !!(r && r === C.r && !r.over && (!C.b || r.battle === C.b) && (C.b || !C.enc || r.encounter === C.enc));
     // 頭上的第一句台詞（叫聲在現身時叫過了，這裡不再叫一次）
@@ -966,7 +966,7 @@ const Entry87 = {
     if (same && mons.length) {
       const V = typeof Voice41 !== 'undefined' ? Voice41 : null, say0 = V && V.say;
       if (V) V.say = function () { return false; };
-      try { for (const m of mons) { try { Entry87.mon0.apply(m[0], m[1]); } catch (e) { } } }
+      try { for (const m of mons) { try { Entry87.mon0.apply(m[0], m[1]); } catch (e) { Dbg.err(e); } } }
       finally { if (V) V.say = say0; }
     }
     // 第一回合
@@ -976,7 +976,7 @@ const Entry87 = {
   skip() { const C = Entry87.cur; if (C) Entry87.finish(C); },
   // 決定不放（例如異種被換回一般妖物）：把攔下來的東西照原樣放出去
   flushPre(P, held) {
-    for (const m of P.mons) { try { Entry87.mon0.apply(m[0], m[1]); } catch (e) { } }
+    for (const m of P.mons) { try { Entry87.mon0.apply(m[0], m[1]); } catch (e) { Dbg.err(e); } }
     for (const [fn, ms] of held || []) setTimeout(fn, Math.max(0, ms || 0));
   },
 
@@ -1142,7 +1142,7 @@ const Entry87 = {
         g.fillStyle = gr; g.fillRect(0, 0, 320, 180);
       }
       // 頭目自己的畫面效果（變暗、褪色、反白……）
-      if (C.T.scr && C.te > -0.6) { try { C.T.scr(g, C, C.te, C.B || Entry87.geo(C)); } catch (er) { } }
+      if (C.T.scr && C.te > -0.6) { try { C.T.scr(g, C, C.te, C.B || Entry87.geo(C)); } catch (er) { Dbg.err(er); } }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 閃光
       for (const f of C.fl) {
@@ -1181,7 +1181,7 @@ const Entry87 = {
     const S = C.S || { show: true }, B = C.B || Entry87.geo(C);
     Entry87.raw = true;
     try {
-      if (C.T.back && C.te > -0.6) { try { C.T.back(g, C, C.te, B); } catch (e) { } }
+      if (C.T.back && C.te > -0.6) { try { C.T.back(g, C, C.te, B); } catch (e) { Dbg.err(e); } }
       Entry87.drawParts(g, true);
       if (!S.show) return;
       let img = a[0];
@@ -2365,7 +2365,7 @@ const P87 = {
         if (fx0) fxs[C.id] = fx0;
         if (own) g.drawImage = di0; else delete g.drawImage;
       }
-      try { Entry87.over(g, C); } catch (er) { }
+      try { Entry87.over(g, C); } catch (er) { Dbg.err(er); }
       return out;
     }, E);
     Object.keys(d0).forEach((k) => { if (!(k in E.draw)) E.draw[k] = d0[k]; });
@@ -2377,7 +2377,7 @@ const P87 = {
       const C = Entry87.cur, r = E.run;
       if (g && r && (C ? r === C.r : Entry87.parts.length)) {
         Entry87.raw = true;
-        try { if (C && C.T.front && C.te > -0.6) { try { C.T.front(g, C, C.te, C.B || Entry87.geo(C)); } catch (er) { } } Entry87.drawParts(g, false); }
+        try { if (C && C.T.front && C.te > -0.6) { try { C.T.front(g, C, C.te, C.B || Entry87.geo(C)); } catch (er) { Dbg.err(er); } } Entry87.drawParts(g, false); }
         finally { Entry87.raw = false; }
       }
       return out;
@@ -2393,11 +2393,11 @@ const P87 = {
           if (C && r === C.r && C.T.tick) { C.e = (Entry87.now() - C.t0) / 1000 * C.rate; C.te = C.e - C.e0; if (C.te > -0.6) C.T.tick(C, C.te, d, C.B || Entry87.geo(C)); }
           Entry87.stepParts(d);
         }
-      } catch (er) { }
+      } catch (er) { Dbg.err(er); }
       return out;
     }, E);
   };
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => setTimeout(install, 300));
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(install, 300));
 })();
 
 ;
@@ -2789,13 +2789,13 @@ const P87 = {
   const p0 = Layers.below('Entry87.paint', 'v93lava', Entry87);
   Layers.add('Entry87.paint', 'v93lava', function (g, di0, a, C, tg) {
     const T = C && C.T;
-    if (T && T.pre93) { try { T.pre93(C, a); } catch (e) { } }
+    if (T && T.pre93) { try { T.pre93(C, a); } catch (e) { Dbg.err(e); } }
     const out = p0.apply(this, arguments);
     if (T && T.after93 && C.S && C.S.show) {
       const raw0 = Entry87.raw;
       Entry87.raw = true;
       g.save();
-      try { T.after93(g, di0, a, C, tg); } catch (e) { }
+      try { T.after93(g, di0, a, C, tg); } catch (e) { Dbg.err(e); }
       finally { g.restore(); Entry87.raw = raw0; }
     }
     return out;
@@ -3447,7 +3447,7 @@ const P87 = {
         P87.ring(B.hx, B.ft - 1, B.w * 1.1, `rgba(${col},0.7)`, 0.55, 0.28);
         for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) add({ k: 'smoke', x: B.hx + sd * K.rr(4, 14), y: B.ft - 3, vx: sd * K.rr(50, 120), vy: -K.rr(0, 16), drag: 2.4, life: K.rr(0.45, 0.8), s: K.rr(3, 5), c: '#c8beb4', a: 0.4 });
         add({ k: 'glow', x: B.hx, y: B.hy, s: B.w * 0.6, c: col, life: 0.4, add: true });
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     };
     S.front = function (g, C, t, B) {
@@ -4712,7 +4712,7 @@ const Arena98 = (function () {
     const out = bf0.apply(this, arguments);
     if (out && out.c && FIX[id] && !out.c._v98) {
       out.c._v98 = 1;
-      try { paint(out.c, FIX[id]); } catch (e) { }
+      try { paint(out.c, FIX[id]); } catch (e) { Dbg.err(e); }
     }
     return out;
   }, Explore);
@@ -4743,7 +4743,7 @@ const Arena98 = (function () {
     BOSS57.fx.xiadragon = function (g, x, y, w, t, layer) {
       const out = f0 ? f0.apply(this, arguments) : undefined;
       if (layer === 'front') {
-        let fid = null; try { const fd = Explore.floorDef(); fid = fd && fd.id; } catch (e) { }
+        let fid = null; try { const fd = Explore.floorDef(); fid = fd && fd.id; } catch (e) { Dbg.err(e); }
         if (fid === 'w3') { g.save(); try { waterFront(g, x, w, t); } finally { g.restore(); } }
       }
       return out;
@@ -4763,7 +4763,7 @@ const Arena98 = (function () {
         for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] > 230 && d[i + 1] > 170 && d[i + 2] < 190) n++; }
         if (n > W * 0.6) { y0 = y + 1; break; }
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return (CREST[fid] = y0);
   }
   if (typeof Env55 !== 'undefined' && Env55.T) {
@@ -4777,7 +4777,7 @@ const Arena98 = (function () {
         T[k] = function () {
           const args = Array.prototype.slice.call(arguments), i = args.length - 1, c = args[i];
           if (c && typeof c === 'object' && 'lava' in c) {
-            let fid = null; try { const fd = Explore.floorDef(); fid = fd && fd.id; } catch (e) { }
+            let fid = null; try { const fd = Explore.floorDef(); fid = fd && fd.id; } catch (e) { Dbg.err(e); }
             const y = crest(fid);
             if (y != null) args[i] = Object.assign({}, c, { lava: y });
           }
@@ -4808,7 +4808,7 @@ const Arena98 = (function () {
   const dp0 = Layers.below('Explore.drawPart', 'v98arena', Explore);
   Layers.add('Explore.drawPart', 'v98arena', function (g, p, life) {
     const out = dp0 ? dp0.apply(this, arguments) : undefined;
-    if (p && p.k === 'b55jet') { try { jetBase(g, p, life); } catch (e) { } }
+    if (p && p.k === 'b55jet') { try { jetBase(g, p, life); } catch (e) { Dbg.err(e); } }
     return out;
   }, Explore);
 
@@ -6252,7 +6252,7 @@ const FX113 = {
     return { P, cx: (bx0 + bx1) / 2, cy: (by0 + by1) / 2, hh: Math.max(30, by1 - by0), w: Math.max(24, (bx1 - bx0) * 0.75), box: [bx0, by0, bx1, by1] };
   },
   geo(b, t) {
-    try { const q = FX113.body(b, t || 0); if (q) return q; } catch (e) { }
+    try { const q = FX113.body(b, t || 0); if (q) return q; } catch (e) { Dbg.err(e); }
     const p = Explore.foePos ? Explore.foePos(b) : null;
     if (!p) return null;
     const hh = Math.max(30, p.h || 60), w = hh * 0.75, P = [];
@@ -6733,9 +6733,9 @@ const FX113 = {
     if (!b || F.b !== b) { PH113.release(); return d0.apply(this, arguments); }
     const e = PH113.el(F);
     if (e > F.dur + 0.5) { PH113.release(); return d0.apply(this, arguments); }
-    try { FX113.hush(b); } catch (er) { }   // v121：演出期間不留攻擊的動畫、對話氣泡
+    try { FX113.hush(b); } catch (er) { Dbg.err(er); }   // v121：演出期間不留攻擊的動畫、對話氣泡
     let C = null, h0 = b.hp, out;
-    try { C = FX113.cam(F, e); } catch (er) { }
+    try { C = FX113.cam(F, e); } catch (er) { Dbg.err(er); }
     g.save();
     try {
       b.hp = Math.max(1, Math.round(b.hpMax * FX113.cineHp(F, e)));
@@ -6758,7 +6758,7 @@ const FX113 = {
         if (F && F.b === b && F.n >= 3 && PH113.el(F) < FX113.BURST) return c;
         return FX113.form3(id, c);
       }
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
     return c;
   }, E);
 })();
@@ -6877,7 +6877,7 @@ const Stage140 = (function () {
   // 大堂裡的走法：用營業的路線（繞開桌子、從 y 166 的缺口進出廚房、走樓梯上二樓）
   const route = (x0, y0, x1, y1) => {
     if (OPEN(S.scene)) return [{ x: x1, y: y1 }];
-    try { const c = { tables: tables(), makePath: Sim.makePath }; const p = Sim.makePath.call(c, x0, y0, x1, y1); if (p && p.length) return p.map((q) => ({ x: q.x, y: q.y, tp: q.tp })); } catch (e) { }
+    try { const c = { tables: tables(), makePath: Sim.makePath }; const p = Sim.makePath.call(c, x0, y0, x1, y1); if (p && p.length) return p.map((q) => ({ x: q.x, y: q.y, tp: q.tp })); } catch (e) { Dbg.err(e); }
     return [{ x: x1, y: y1 }];
   };
   const find = (id) => S.ents.find((e) => e.id === id && !e.gone);
@@ -6896,7 +6896,7 @@ const Stage140 = (function () {
     if (Array.isArray(sp) && sp[0] === 'near') { const e = find(sp[1]); const b = e ? (e.path.length && e.target ? e.target : e) : spot('mid'); return { x: b.x + (sp[2] || 0), y: b.y + (sp[3] || 0) }; }
     if (Array.isArray(sp) && (sp[0] === 'seat' || sp[0] === 'seatR')) {   // 第幾個座位（seat 從左邊數、seatR 從右邊數）
       const L = [];
-      try { for (const t of tables()) for (let k = 0; k < t.seats; k++) { const q = Sim.seatPos(t, k); if (q) L.push({ x: q.x, y: q.y }); } } catch (e) { }
+      try { for (const t of tables()) for (let k = 0; k < t.seats; k++) { const q = Sim.seatPos(t, k); if (q) L.push({ x: q.x, y: q.y }); } } catch (e) { Dbg.err(e); }
       L.sort((a, b) => a.x - b.x || a.y - b.y);
       const n = sp[1] || 0, q = sp[0] === 'seat' ? L[n] : L[L.length - 1 - n];
       if (q && L.length >= 2 * (n + 1)) return q;
@@ -7016,7 +7016,7 @@ const Stage140 = (function () {
   ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); };
   ACT.wait = (b, sec) => { const T = typeof sec === 'number' ? sec : 0.6; job(b, (j, dt) => (j.t += dt) >= T); };
   // ---------- v142：小動作和特效 ----------
-  const sfx = (n) => { try { if (S.fast <= 1 && typeof Synth !== 'undefined' && Synth.sfx) Synth.sfx(n); } catch (e) { } };
+  const sfx = (n) => { try { if (S.fast <= 1 && typeof Synth !== 'undefined' && Synth.sfx) Synth.sfx(n); } catch (e) { Dbg.err(e); } };
   ACT.item = (b, who, kind, sec) => {
     const e = find(who); if (!e) return;
     e.act = null; S.props = S.props.filter((m) => m.e !== e && m.to !== e);
@@ -7333,7 +7333,7 @@ const Stage140 = (function () {
       if (S.speaker === 'player') me.talk = talk;
       else if (S.speaker && S.speaker === rm.who) people[0].talk = talk;
       rg.clearRect(0, 0, R6.W, R6.H);
-      try { R6.paint(rg, T, E, { state: 'lodger', people, cap: '' }, t, R6.hash(rm.ri * 977 + 13)); } catch (e) { }
+      try { R6.paint(rg, T, E, { state: 'lodger', people, cap: '' }, t, R6.hash(rm.ri * 977 + 13)); } catch (e) { Dbg.err(e); }
       g.save();
       try { g.imageSmoothingEnabled = false; g.drawImage(rm.cv, 0, 3, R6.W, R6.H - 6, 4, 0, R6.W * 3, (R6.H - 6) * 3); } finally { g.restore(); }
     },
@@ -7557,9 +7557,9 @@ const Stage140 = (function () {
       } finally { g.restore(); }
     }, Sim);
     // 畫面停住（分頁藏起來、預覽窗格關著）超過 1.5 秒：這一批動作直接做完
-    setInterval(() => { try { if (S.on && S.batches.length && now() - S.lastTick > 1.5) Stage140.flushAll(); } catch (e) { } }, 700);
+    setInterval(() => { try { if (S.on && S.batches.length && now() - S.lastTick > 1.5) Stage140.flushAll(); } catch (e) { Dbg.err(e); } }, 700);
   };
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') window.addEventListener('load', () => setTimeout(install, 500));
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') Boot.onLoad(() => setTimeout(install, 500));
   return Stage140;
 })();
 if (typeof window !== 'undefined') window.Stage140 = Stage140;
@@ -7794,7 +7794,7 @@ const Village141 = (function () {
       const s = getCharSprite(look).idle;
       g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(R0(x - 5), R0(y - 1), 10, 2);
       g.drawImage(s, R0(x - s.width / 2), R0(y - s.height));
-    } catch (e) { }
+    } catch (e) { Dbg.err(e); }
   };
   const marketDay = (g, R) => {
     const B = P();

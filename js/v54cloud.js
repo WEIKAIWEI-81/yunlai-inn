@@ -41,10 +41,10 @@ const Cloud54 = {
 
   // ---------- 本機記錄 ----------
   meta() { try { return JSON.parse(localStorage.getItem(Cloud54.META) || 'null') || {}; } catch (e) { return {}; } },
-  setMeta(o) { const m = Object.assign(Cloud54.meta(), o); try { localStorage.setItem(Cloud54.META, JSON.stringify(m)); } catch (e) { } return m; },
+  setMeta(o) { const m = Object.assign(Cloud54.meta(), o); try { localStorage.setItem(Cloud54.META, JSON.stringify(m)); } catch (e) { Dbg.err(e); } return m; },
   dev() {
-    let d = null; try { d = localStorage.getItem(Cloud54.DEV); } catch (e) { }
-    if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem(Cloud54.DEV, d); } catch (e) { } }
+    let d = null; try { d = localStorage.getItem(Cloud54.DEV); } catch (e) { Dbg.err(e); }
+    if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem(Cloud54.DEV, d); } catch (e) { Dbg.err(e); } }
     return d;
   },
 
@@ -77,8 +77,8 @@ const Cloud54 = {
     let g = null;
     try { g = keys.yunlai_inn_save_v1 ? JSON.parse(keys.yunlai_inn_save_v1) : null; } catch (e) { g = null; }
     if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; o.at = Number.isFinite(g.savedAt) ? g.savedAt : 0; }
-    try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { }
-    try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { }
+    try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { Dbg.err(e); }
+    try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { Dbg.err(e); }
     return o;
   },
 
@@ -162,7 +162,7 @@ const Cloud54 = {
     const body = typeof fields === 'string' ? fields : JSON.stringify({ fields });
     const r = await Cloud54.req('PATCH', path, body, q, keep);
     if (r.status === 409 || r.status === 412 || r.status === 400) {
-      let e = null; try { e = await r.json(); } catch (x) { }
+      let e = null; try { e = await r.json(); } catch (x) { Dbg.err(x); }
       const s = e && e.error && e.error.status;
       if (r.status !== 400 || s === 'FAILED_PRECONDITION' || s === 'ALREADY_EXISTS') { const x = new Error('conflict'); x.conflict = true; throw x; }
       throw new Error('寫入失敗 ' + r.status);
@@ -230,7 +230,7 @@ const Cloud54 = {
     Cloud54.user = u || null;
     if (u) {
       Cloud54.setMeta({ on: true, email: u.email || '' });
-      try { Promise.resolve(u.getIdToken()).then(t => Cloud54.noteTok(t), () => { }); } catch (e) { }
+      try { Promise.resolve(u.getIdToken()).then(t => Cloud54.noteTok(t), () => { }); } catch (e) { Dbg.err(e); }
       if (!had) { Cloud54.hold = false; Cloud54.bak = undefined; Cloud54.sync('login'); }
     } else {
       Cloud54.st = 'off'; Cloud54.tok = ''; Cloud54.tokExp = 0; Cloud54.pre = null;
@@ -294,7 +294,7 @@ const Cloud54 = {
   done(upd, h) {
     const o = { uid: Cloud54.user.uid, upd: upd || null, h, synced: true, at: Date.now() };
     // v106：傳上去的就是這台現在的進度，才把「待上傳」清掉
-    try { if (Cloud54.collect().h === h) o.pend = 0; } catch (e) { }
+    try { if (Cloud54.collect().h === h) o.pend = 0; } catch (e) { Dbg.err(e); }
     Cloud54.setMeta(o);
     Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0; Cloud54.waitTo = 0;
     Cloud54.refresh();
@@ -358,7 +358,7 @@ const Cloud54 = {
   // v101：把這台的成就合進 put（要寫進這台的那組資料）裡
   mergeAchv(put) {
     if (typeof ACHV_KEY === 'undefined' || typeof Achv === 'undefined' || !Achv.merge) return;
-    let mine = null; try { mine = localStorage.getItem(ACHV_KEY); } catch (e) { }
+    let mine = null; try { mine = localStorage.getItem(ACHV_KEY); } catch (e) { Dbg.err(e); }
     const m = Achv.merge(mine, put[ACHV_KEY]);
     if (m) put[ACHV_KEY] = m;
   },
@@ -381,7 +381,7 @@ const Cloud54 = {
     // 換好了才記「已同步」：換到一半失敗的話，不能讓它以為雲端和這台一樣
     Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now(), pend: 0 }, metaOver || {}));
     Cloud54.pre = null;
-    try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { }
+    try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { Dbg.err(e); }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）；雲端這邊也先停手（關頁時不再比對、上傳）
     const si = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
@@ -389,7 +389,7 @@ const Cloud54 = {
     if (typeof UI !== 'undefined') UI.modal('<div class="cl54 cl54-x"><h3>正在換成雲端的存檔……</h3><p>畫面會重新整理一次。</p></div>', [], { cls: 's43-modal', noClose: true });
     const wait = Cloud54.SETTLE[Math.min(n, Cloud54.SETTLE.length) - 1];
     let url = location.pathname + location.search;
-    try { const u = new URL(location.href); u.searchParams.set('cl54', n + '.' + Cloud54.fp(put)); u.hash = ''; url = u.pathname + u.search; } catch (e) { }
+    try { const u = new URL(location.href); u.searchParams.set('cl54', n + '.' + Cloud54.fp(put)); u.hash = ''; url = u.pathname + u.search; } catch (e) { Dbg.err(e); }
     setTimeout(() => location.replace(url), wait);
   },
 
@@ -422,7 +422,7 @@ const Cloud54 = {
       await Cloud54.put(Cloud54.bakPath(), remote.raw);
       Cloud54.bak = undefined;
       // v101：雲端那份達成過的成就也合進這台，再一起傳上去
-      try { const rk = await Cloud54.payload(remote), one = {}; if (typeof ACHV_KEY !== 'undefined' && rk[ACHV_KEY]) { one[ACHV_KEY] = rk[ACHV_KEY]; Cloud54.mergeAchv(one); localStorage.setItem(ACHV_KEY, one[ACHV_KEY]); } } catch (e) { }
+      try { const rk = await Cloud54.payload(remote), one = {}; if (typeof ACHV_KEY !== 'undefined' && rk[ACHV_KEY]) { one[ACHV_KEY] = rk[ACHV_KEY]; Cloud54.mergeAchv(one); localStorage.setItem(ACHV_KEY, one[ACHV_KEY]); } } catch (e) { Dbg.err(e); }
       const local = Cloud54.collect();
       Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), remote.upd), local.h);
       UI.toast('已把這台裝置的進度存到雲端');
@@ -506,7 +506,7 @@ const Cloud54 = {
     const b = document.querySelector('#modal .cl54:not(.cl54-x)');
     if (b && !b.querySelector('.cl54-pick')) b.outerHTML = Cloud54.html();
     Cloud54.titleLine();
-    for (const f of Cloud54.onSt) { try { f(Cloud54.st); } catch (e) { } }   // v106：狀態小標（v106save.js）
+    for (const f of Cloud54.onSt) { try { f(Cloud54.st); } catch (e) { Dbg.err(e); } }   // v106：狀態小標（v106save.js）
   },
   open() {
     Cloud54.load().catch(() => Cloud54.refresh());
@@ -616,10 +616,10 @@ const Cloud54 = {
   },
   signOut() {
     UI.confirm('要登出雲端存檔嗎？這台裝置上的進度會留著，只是不再自動同步。', async () => {
-      try { await Cloud54.check('hide'); } catch (e) { }
-      try { if (Cloud54.auth) await Cloud54.auth.signOut(); } catch (e) { }
+      try { await Cloud54.check('hide'); } catch (e) { Dbg.err(e); }
+      try { if (Cloud54.auth) await Cloud54.auth.signOut(); } catch (e) { Dbg.err(e); }
       Cloud54.user = null; Cloud54.hold = false; Cloud54.bak = undefined;
-      try { localStorage.removeItem(Cloud54.META); } catch (e) { }
+      try { localStorage.removeItem(Cloud54.META); } catch (e) { Dbg.err(e); }
       Cloud54.titleLine();
       UI.toast('已登出');
     }, '登出');
@@ -652,7 +652,7 @@ const Cloud54 = {
           headers: { Authorization: 'Bearer ' + Cloud54.tok, 'Content-Type': 'application/json' },
         }).then(r => r.ok ? r.json().then(d => { if (Cloud54.user && Cloud54.user.uid === uid) Cloud54.done(d.updateTime, local.h); }) : null).catch(() => { });
         return 'beacon';
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
     }
     Cloud54.check('hide');
     return 'try';
@@ -661,7 +661,7 @@ const Cloud54 = {
   // ---------- v106：手動存檔用：馬上上傳，再讀回雲端確認 ----------
   // step(k)：'wait' 等前一次上傳、'up' 上傳中、'verify' 確認中
   async flush(step) {
-    const say = (k) => { try { if (step) step(k); } catch (e) { } };
+    const say = (k) => { try { if (step) step(k); } catch (e) { Dbg.err(e); } };
     const nap = (ms) => new Promise(r => setTimeout(r, ms));
     if (!Cloud54.user) return 'nouser';
     if (!Cloud54.online()) { Cloud54.check('save'); return 'offline'; }
@@ -723,7 +723,7 @@ const Cloud54 = {
         const c = document.querySelector('#overlay .title-btns [data-act="continue"]');
         if (c && !document.querySelector('#overlay [data-act="cl54open"]')) c.insertAdjacentHTML('afterend', '<button class="btn big" data-act="cl54open">☁ 雲端存檔</button>');
         Cloud54.titleLine();
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return r;
     }, Game);
   }
@@ -768,11 +768,11 @@ const Cloud54 = {
       u.searchParams.delete('cl54');
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     }
-  } catch (e) { }
+  } catch (e) { Dbg.err(e); }
   const boot = () => {
-    let msg = null; try { msg = sessionStorage.getItem('cl54msg'); sessionStorage.removeItem('cl54msg'); } catch (e) { }
+    let msg = null; try { msg = sessionStorage.getItem('cl54msg'); sessionStorage.removeItem('cl54msg'); } catch (e) { Dbg.err(e); }
     if (msg && typeof UI !== 'undefined') setTimeout(() => UI.toast('☁ ' + msg, 'good'), 600);
     if (Cloud54.meta().on) { Cloud54.load().catch(() => { Cloud54.titleLine(); }); Cloud54.titleLine(); }
   };
-  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+  if (document.readyState === 'complete') boot(); else Boot.onLoad(boot);
 })();

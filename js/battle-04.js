@@ -380,7 +380,7 @@ const Combo = {
 })();
 
 // —— 畫面：採集派人、夜探挑人 ——
-if (typeof window !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.chooseExplorer = function (locId) {
     const l = LOCATIONS.find(x => x.id === locId);

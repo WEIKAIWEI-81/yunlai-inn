@@ -181,7 +181,7 @@ if (typeof MonArt !== 'undefined') {
     const key = 'en26:' + id + ':' + size + ':' + frame;
     if (PX.cache.has(key)) return PX.cache.get(key);
     let c = sp0.apply(this, arguments);
-    try { c = MonFx.enhance(id, c, frame); } catch (e) { }
+    try { c = MonFx.enhance(id, c, frame); } catch (e) { Dbg.err(e); }
     PX.cache.set(key, c);
     return c;
   }, MonArt);
@@ -348,7 +348,7 @@ const ItemIcon = {
     const ic0 = iconCanvas;
     iconCanvas = function (key) { return typeof key === 'string' && key.includes(':') ? ItemIcon.canvas(key.replace(/~\d+$/, '')) : ic0.apply(this, arguments); };
   }
-  if (typeof window !== 'undefined') window.addEventListener('load', () => {
+  if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (typeof UI !== 'undefined' && UI.toolIcon) UI.toolIcon = function (t, size) { return TOOLS[t] ? ItemIcon.img('tool:' + t, size || 24) : ''; };
   });
 })();
@@ -1157,7 +1157,7 @@ const Emo32 = {
   },
 };
 
-if (typeof window !== 'undefined' && typeof document !== 'undefined') window.addEventListener('load', () => {
+if (typeof window !== 'undefined' && typeof document !== 'undefined') Boot.onLoad(() => {
   if (typeof ItemIcon === 'undefined' || !ItemIcon.emojiKey || !Emo32.build()) return;
   Emo32.scan(document.body);
   const mo = new MutationObserver((recs) => {

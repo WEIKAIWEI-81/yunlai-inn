@@ -410,7 +410,7 @@ const Regret = {
   persist(st) {
     for (let k = 0; k < 130; k++) {
       let ok = false;
-      try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); ok = true; } catch (e) { }
+      try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); ok = true; } catch (e) { Dbg.err(e); }
       const ds = Object.keys(st.days).map(Number).sort((a, b) => a - b);
       if (ok && (ds.length <= 10 || Regret.room())) return true;
       if (ds.length <= 10) return false;
@@ -421,11 +421,11 @@ const Regret = {
     return false;
   },
   PROBE: 'inn_probe',   // 試寫用的暫存（不用 yunlai_ 開頭：不會被上傳）
-  need() { let n = 0; try { n = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { } return Math.max(120000, n * 2 + 60000); },
+  need() { let n = 0; try { n = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { Dbg.err(e); } return Math.max(120000, n * 2 + 60000); },
   // 還有沒有空位：試寫一塊比主存檔大一倍的暫存，寫得進去才算夠
   room() {
     try { localStorage.setItem(Regret.PROBE, 'x'.repeat(Regret.need())); localStorage.removeItem(Regret.PROBE); return true; }
-    catch (e) { try { localStorage.removeItem(Regret.PROBE); } catch (x) { } return false; }
+    catch (e) { try { localStorage.removeItem(Regret.PROBE); } catch (x) { Dbg.err(x); } return false; }
   },
   // 主存檔寫不進去時騰位置：刪掉最舊的四分之一回溯點（至少一天）。沒有可刪的就回傳 false
   trim() {
@@ -435,9 +435,9 @@ const Regret = {
     try { st = JSON.parse(raw); } catch (e) { st = null; }
     Regret.st = null;
     const ds = st && st.days ? Object.keys(st.days).map(Number).sort((a, b) => a - b) : [];
-    if (ds.length <= 1) { try { localStorage.removeItem(SNAP_KEY); } catch (e) { } return true; }
+    if (ds.length <= 1) { try { localStorage.removeItem(SNAP_KEY); } catch (e) { Dbg.err(e); } return true; }
     for (const d of ds.slice(0, Math.max(1, Math.ceil(ds.length / 4)))) delete st.days[d];
-    try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) { try { localStorage.removeItem(SNAP_KEY); } catch (x) { } }
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) { try { localStorage.removeItem(SNAP_KEY); } catch (x) { Dbg.err(x); } }
     return true;
   },
   // 每天早上存檔時，順手留一份回溯點（不含經營手札）
@@ -453,7 +453,7 @@ const Regret = {
   },
   has(d) { const st = Regret.load(); return !!st.days[d]; },
   newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
-  clear() { try { localStorage.removeItem(SNAP_KEY); } catch (e) { } Regret.st = null; },
+  clear() { try { localStorage.removeItem(SNAP_KEY); } catch (e) { Dbg.err(e); } Regret.st = null; },
   // 能回到第 d 天嗎？回傳要用的寶物（優先用便宜的）
   which(d) {
     if (d > G.day || d < 0 || !Regret.has(d)) return null;
@@ -504,7 +504,7 @@ const Regret = {
 // 存檔時順手留回溯點（遊戲只在每天早上存檔一次）
 (function () {
   const save0 = Layers.below('State.save', 'cycle', State);
-  Layers.add('State.save', 'cycle', function () { const ok = save0.call(this); try { Regret.snap(); } catch (e) { } return ok; }, State);
+  Layers.add('State.save', 'cycle', function () { const ok = save0.call(this); try { Regret.snap(); } catch (e) { Dbg.err(e); } return ok; }, State);
   const ng0 = Layers.below('State.newGame', 'cycle', State);
   Layers.add('State.newGame', 'cycle', function (name) { const g = ng0.call(this, name); g.runId = Regret.newId(); g.cycle = 1; g.relics = {}; return g; }, State);   // v15：開局不送後悔藥
   const load0 = Layers.below('State.load', 'cycle', State);

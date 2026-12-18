@@ -53,7 +53,7 @@ if (typeof window !== 'undefined') window.Feast100 = Feast100;
     const l0 = Layers.below('State.learn', 'v100feast', State);
     Layers.add('State.learn', 'v100feast', function (id) {
       const out = l0.apply(this, arguments);
-      try { if (Feast100.is(id)) Feast100.fix(); } catch (e) { }
+      try { if (Feast100.is(id)) Feast100.fix(); } catch (e) { Dbg.err(e); }
       return out;
     }, State);
   }
@@ -61,13 +61,13 @@ if (typeof window !== 'undefined') window.Feast100 = Feast100;
     const ld0 = Layers.below('State.load', 'v100feast', State);
     Layers.add('State.load', 'v100feast', function () {
       const out = ld0.apply(this, arguments);
-      try { if (out) Feast100.fix(out); } catch (e) { }
+      try { if (out) Feast100.fix(out); } catch (e) { Dbg.err(e); }
       return out;
     }, State);
   }
   if (State.advanceDay) {
     const a0 = Layers.below('State.advanceDay', 'v100feast', State);
-    Layers.add('State.advanceDay', 'v100feast', function () { const out = a0.apply(this, arguments); try { Feast100.fix(); } catch (e) { } return out; }, State);
+    Layers.add('State.advanceDay', 'v100feast', function () { const out = a0.apply(this, arguments); try { Feast100.fix(); } catch (e) { Dbg.err(e); } return out; }, State);
   }
 })();
 
@@ -85,7 +85,7 @@ if (typeof window !== 'undefined') window.Feast100 = Feast100;
 // 菜單頁的格子和詳細卡（v42menu 的 Menu42 在 load 之後才裝上去）
 (function () {
   if (typeof window === 'undefined') return;
-  window.addEventListener('load', () => {
+  Boot.onLoad(() => {
     if (typeof Menu42 === 'undefined') return;
     const c0 = Layers.below('Menu42.cell', 'v100feast', Menu42);
     Layers.add('Menu42.cell', 'v100feast', function (id) {
@@ -136,7 +136,7 @@ if (typeof window !== 'undefined') window.Feast100 = Feast100;
       try {
         const used = new Set((this.slots || []).map(s => s && s.rid).filter(id => id && Feast100.is(id)));
         for (const id of used) { const r = G.recipes[id]; if (r) r.mastery = Math.min(100, (Number.isFinite(r.mastery) ? r.mastery : 0) + FEAST100.gain); }
-      } catch (e) { }
+      } catch (e) { Dbg.err(e); }
       return out;
     }, Duel);
   }
@@ -182,7 +182,7 @@ const CASH101 = { rate: 50, steps: [1, 10, 100] };
   PoShop.html._c101 = true;
 })();
 
-if (typeof window !== 'undefined') window.addEventListener('load', function () {
+if (typeof window !== 'undefined') Boot.onLoad(function () {
   if (typeof UI === 'undefined' || !UI.onAct || typeof PoShop === 'undefined' || !PoShop.cash) return;
   UI.onAct('po101Cash', function (a, ds) {
     if (!G) return;
