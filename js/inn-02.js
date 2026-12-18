@@ -926,17 +926,26 @@ if (typeof drawTable === 'function') {
 }
 
 ;
-// ===== [v42path.js] 店內走路繞開桌子的路線 =====
+// ===== [v42path.js] 店內走路繞開桌子、櫃檯和家具的路線（v146 起可以斜著走） =====
 // ============================================================
 //  v42：跑堂、客人走路要繞開桌子
-//   原本一律「先直走到走道、橫走、再直走到目的地」，頭尾那兩段直走常常穿過別張桌子。
-//   現在每一段都先看會不會碰到桌子（別桌連凳子、客人一起算；自己要去的那桌只算桌面），
-//   挑最短、不碰桌子的走法；一條走道走不到，就從桌子之間的空隙換到另一條走道。
-//   怎麼走都會碰到時，照原本的走法。
+//  v146：改成格子找路，八個方向都能走
+//   ・一樓（大堂連廚房）、二樓各用一張 4px 一格的格子。擋路的有：牆、門口以外的下緣、樓梯、
+//     候客長凳、櫃檯（帳台）、出菜櫃台、灶台、有擺才算的盆景和屏風、二樓雅座之間的屏風，
+//     還有桌子（連凳子和坐著的客人）。
+//   ・斜著走不切牆角；多轉一個彎算多走一格半，所以一樣近的時候挑少轉彎的走法。
+//   ・自己要去（或正要離開）的那張桌子只算桌面。起點、終點在擋路的東西裡面時，
+//     先走到最近的空格（樓梯就走樓梯口），最後一小步再走過去。
+//   ・上下樓照原本的走法（走到樓梯口、瞬移到另一層），兩層各自用格子找路。
+//   ・格子和找到的路線都記起來，同樣的起點、終點不用再找一次。
+//   ・Path42.zone／body 也給劇情演出排站位用（ui-06 [v140play]）。
 // ============================================================
 const Path42 = {
-  M: 3,          // 人的半寬
-  TURN: 6,       // 多轉一個彎，當作多走幾步（同樣近時少轉彎）
+  M: 3,           // 人的半寬
+  C: 4,           // 一格幾 px
+  GW: 80, GH: 53, // 格子寬、高（320 × 212）
+  TURN: 1.5,      // 多轉一個彎，當作多走幾格
+  EDGE: 0.2,      // 貼著牆或家具走，每一格多算一點（走道有空間時走中間）
   // 桌面加桌腳
   body(t) {
     const s = t.seats || 2;
@@ -950,82 +959,188 @@ const Path42 = {
     return { l: t.x - e.hw + 1, r: t.x + e.hw - 1, t: t.y + e.top + 1, b: t.y + e.bot - 1 };
   },
   inside(R, x, y) { return x > R.l - Path42.M && x < R.r + Path42.M && y > R.t - 1 && y < R.b + 1; },
-  // 這一趟要避開的範圍：起點、終點所在的桌子只算桌面
-  obstacles(tables, up, x0, y0, x1, y1) {
-    const F2 = SCENE.F2, out = [];
+  // 牆：後牆、左右兩邊、門口以外的下緣
+  wall(x, y) { return y < 42 || y >= 212 || x < 4 || x > 316 || (y > 180 && (x < 16 || x > 46)); },
+  // 一樓不會動的東西（腳踩得到的範圍）；exit：站在裡面的人從這裡進出
+  fixed1(decor) {
+    const R = [
+      { l: 4, r: 40, t: 38, b: 77, exit: SCENE.stairsFoot },   // 樓梯
+      { l: 4, r: 10, t: 103, b: 160 },                         // 候客長凳
+      { l: 62, r: 98, t: 157, b: 171 },                        // 櫃檯（帳台）
+      { l: 234, r: 244, t: 38, b: 152 },                       // 出菜櫃台
+    ];
+    for (const s of SCENE.stoves) R.push({ l: s.x - 9, r: s.x + 11, t: s.y - 8, b: s.y + 12 });   // 灶台（沒開的灶也有底座）
+    if (decor && decor.plant) R.push({ l: 205, r: 217, t: 154, b: 164 });   // 盆景
+    if (decor && decor.screen) R.push({ l: 44, r: 58, t: 92, b: 106 });     // 屏風
+    return R;
+  },
+  // 二樓雅座之間的屏風（跟 drawInnUpstairs 同一套算法；座標已經減掉 F2）
+  fixed2(up) {
+    const R = [];
+    for (const a of up) {
+      const b = up.filter(t => t.y === a.y && t.x > a.x).sort((p, q) => p.x - q.x)[0];
+      if (!b) continue;
+      const l = a.x + Table35.ext(a).hw, r = b.x - Table35.ext(b).hw;
+      if (r - l >= 12) { const sx = Math.round((l + r) / 2) - 3; R.push({ l: sx - 1, r: sx + 7, t: a.y - 12, b: a.y + 12 }); }
+    }
+    return R;
+  },
+  free(g, x, y) { return !Path42.wall(x, y) && !g.rects.some(R => Path42.inside(R, x, y)); },
+  cell(x, y) { const C = Path42.C; return Math.floor(y / C) * Path42.GW + Math.floor(x / C); },
+  mid(c, off) { const C = Path42.C, W = Path42.GW; return { x: (c % W) * C + C / 2 + off, y: Math.floor(c / W) * C + C / 2 }; },
+  // 這一趟用的格子（照樓層、桌子、擺設、哪幾張桌子只算桌面記起來）
+  gcache: new Map(),
+  grid(up, tables, x0, y0, x1, y1) {
+    const F2 = SCENE.F2, off = up ? F2 : 0;
+    const decor = !up && typeof G !== 'undefined' && G && G.decor ? G.decor : null;
+    const mine = [];
+    let key = (up ? 'u' : 'd') + (decor && decor.plant ? 'p' : '') + (decor && decor.screen ? 's' : '');
     for (const t of tables) {
       if ((t.x >= F2) !== up) continue;
-      const Z = Path42.zone(t);
-      out.push(Path42.inside(Z, x0, y0) || Path42.inside(Z, x1, y1) ? Path42.body(t) : Z);
+      const Z = Path42.zone(t), own = Path42.inside(Z, x0, y0) || Path42.inside(Z, x1, y1);
+      const R = own ? Path42.body(t) : Z;
+      mine.push({ l: R.l - off, r: R.r - off, t: R.t, b: R.b });
+      key += '|' + t.x + ',' + t.y + ',' + (t.seats || 2) + (own ? '*' : '');
     }
-    return out;
+    let g = Path42.gcache.get(key);
+    if (g) return g;
+    const up2 = up ? tables.filter(t => t.x >= F2).map(t => ({ x: t.x - F2, y: t.y, seats: t.seats })) : null;
+    const rects = [...(up ? Path42.fixed2(up2) : Path42.fixed1(decor)), ...mine];
+    const W = Path42.GW, H = Path42.GH, C = Path42.C, blk = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const cx = i * C + C / 2, cy = j * C + C / 2;
+      if (Path42.wall(cx, cy) || rects.some(R => Path42.inside(R, cx, cy))) blk[j * W + i] = 1;
+    }
+    // 緊貼著擋路東西的格子
+    const near = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      if (blk[j * W + i]) continue;
+      for (let dj = -1; dj <= 1 && !near[j * W + i]; dj++) for (let di = -1; di <= 1; di++) {
+        const a = i + di, b = j + dj;
+        if (a >= 0 && b >= 0 && a < W && b < H && blk[b * W + a]) { near[j * W + i] = 1; break; }
+      }
+    }
+    g = { key, rects, blk, near, off };
+    if (Path42.gcache.size > 64) Path42.gcache.clear();
+    Path42.gcache.set(key, g);
+    return g;
   },
-  clearSeg(obs, a, b) {
-    const M = Path42.M;
-    if (Math.abs(a.x - b.x) < 0.5) {
-      const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
-      return !obs.some(R => a.x > R.l - M && a.x < R.r + M && hi > R.t && lo < R.b);
+  // 起點／終點：站得住就用自己那一格；站在東西裡面就先走到出口或最近的空格
+  snap(g, x, y) {
+    const c = Path42.cell(x, y);
+    if (Path42.free(g, x, y)) return { c, via: null };
+    const R = g.rects.find(R => R.exit && Path42.inside(R, x, y));
+    if (R) { const e = { x: R.exit.x, y: R.exit.y }; return { c: Path42.cell(e.x, e.y), via: { x: e.x + g.off, y: e.y } }; }
+    const W = Path42.GW, H = Path42.GH, ci = c % W, cj = Math.floor(c / W);
+    let best = -1, bd = 1e9;
+    for (let r = 1; r <= 12 && best < 0; r++) {
+      for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+        if (i < 0 || j < 0 || i >= W || j >= H || g.blk[j * W + i]) continue;
+        const m = Path42.mid(j * W + i, 0), d = Math.hypot(m.x - x, m.y - y);
+        if (d < bd) { bd = d; best = j * W + i; }
+      }
     }
-    if (Math.abs(a.y - b.y) < 0.5) {
-      const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
-      return !obs.some(R => a.y > R.t - 1 && a.y < R.b + 1 && hi > R.l - M && lo < R.r + M);
-    }
-    // 斜著走（很短的一步）：先直後橫、先橫後直，有一種不碰就算
-    const c1 = { x: a.x, y: b.y }, c2 = { x: b.x, y: a.y };
-    return (Path42.clearSeg(obs, a, c1) && Path42.clearSeg(obs, c1, b)) || (Path42.clearSeg(obs, a, c2) && Path42.clearSeg(obs, c2, b));
+    if (best < 0) return null;
+    return { c: best, via: Path42.mid(best, g.off) };
   },
-  // 去掉重複的點，回傳 [點…]（不含起點）
+  // 八方向 A*（狀態帶著上一步的方向，轉彎要多算）；回傳轉彎的那幾格
+  DX: [1, 1, 0, -1, -1, -1, 0, 1], DY: [0, 1, 1, 1, 0, -1, -1, -1],
+  buf: null,
+  astar(g, sc, ec) {
+    const W = Path42.GW, H = Path42.GH, N = W * H, S = N * 9, blk = g.blk, near = g.near, TURN = Path42.TURN, EDGE = Path42.EDGE, SQ = Math.SQRT2;
+    // 每次找路共用同一組陣列；st＝這一次看過、cl＝這一次走完（跟 gen 一樣才算數）
+    if (!Path42.buf) Path42.buf = { gs: new Float64Array(S), st: new Uint32Array(S), cl: new Uint32Array(S), par: new Int32Array(S), gen: 0 };
+    const B = Path42.buf; B.gen++;
+    if (B.gen > 4e9) { B.st.fill(0); B.cl.fill(0); B.gen = 1; }
+    const gen = B.gen, gs = B.gs, st = B.st, cl = B.cl, par = B.par;
+    const ex = ec % W, ey = Math.floor(ec / W);
+    const hh = (c) => { const dx = Math.abs(c % W - ex), dy = Math.abs(Math.floor(c / W) - ey); return dx + dy + (SQ - 2) * Math.min(dx, dy); };
+    const pass = (i, j) => i >= 0 && j >= 0 && i < W && j < H && (!blk[j * W + i] || j * W + i === sc || j * W + i === ec);
+    const hf = [], hs = [];
+    const push = (f, s) => {
+      let k = hf.length; hf.push(f); hs.push(s);
+      while (k > 0) { const p = (k - 1) >> 1; if (hf[p] <= f) break; hf[k] = hf[p]; hs[k] = hs[p]; k = p; }
+      hf[k] = f; hs[k] = s;
+    };
+    const pop = () => {
+      const s = hs[0], lf = hf.pop(), ls = hs.pop(), n = hf.length;
+      if (n) {
+        let k = 0;
+        for (;;) {
+          let c = 2 * k + 1; if (c >= n) break;
+          if (c + 1 < n && hf[c + 1] < hf[c]) c++;
+          if (hf[c] >= lf) break;
+          hf[k] = hf[c]; hs[k] = hs[c]; k = c;
+        }
+        hf[k] = lf; hs[k] = ls;
+      }
+      return s;
+    };
+    const s0 = sc * 9 + 8;
+    st[s0] = gen; gs[s0] = 0; par[s0] = -1;
+    push(hh(sc), s0);
+    let end = -1;
+    while (hf.length) {
+      const s = pop();
+      if (cl[s] === gen) continue;
+      cl[s] = gen;
+      const c = (s / 9) | 0, d0 = s % 9;
+      if (c === ec) { end = s; break; }
+      const ci = c % W, cj = (c / W) | 0, g0 = gs[s];
+      for (let d = 0; d < 8; d++) {
+        const ni = ci + Path42.DX[d], nj = cj + Path42.DY[d];
+        if (!pass(ni, nj)) continue;
+        if (d & 1 && (!pass(ni, cj) || !pass(ci, nj))) continue;   // 斜走不切牆角
+        const nc = nj * W + ni, ns = nc * 9 + d;
+        if (cl[ns] === gen) continue;
+        const ng = g0 + (d & 1 ? SQ : 1) + (d0 !== 8 && d0 !== d ? TURN : 0) + (near[nc] ? EDGE : 0);
+        if (st[ns] === gen && gs[ns] <= ng) continue;
+        st[ns] = gen; gs[ns] = ng; par[ns] = s;
+        const h = hh(nc);
+        push(ng + h + h * 1e-3, ns);
+      }
+    }
+    if (end < 0) return null;
+    // 倒回去，只留轉彎的格子（上一步跟下一步方向不同的那一格），最後接終點那一格
+    const cells = [], turns = [];
+    let s = end;
+    while (s >= 0 && par[s] >= 0) {
+      const p = par[s], pd = p % 9;
+      if (pd !== 8 && pd !== s % 9) turns.push((p / 9) | 0);
+      s = p;
+    }
+    for (let i = turns.length - 1; i >= 0; i--) cells.push(turns[i]);
+    cells.push(ec);
+    return cells;
+  },
+  pcache: new Map(),
   tidy(x0, y0, pts) {
     const out = []; let px = x0, py = y0;
     for (const p of pts) { if (Math.abs(p.x - px) < 0.5 && Math.abs(p.y - py) < 0.5) continue; out.push({ x: p.x, y: p.y }); px = p.x; py = p.y; }
     return out;
   },
-  cost(x0, y0, pts) {
-    let c = 0, px = x0, py = y0;
-    for (const p of pts) { c += Math.abs(p.x - px) + Math.abs(p.y - py) + Path42.TURN; px = p.x; py = p.y; }
-    return c;
-  },
-  ok(obs, x0, y0, pts) {
-    let a = { x: x0, y: y0 };
-    for (const p of pts) { if (!Path42.clearSeg(obs, a, p)) return false; a = p; }
-    return true;
-  },
-  // 同一層樓、同一個廳裡從 (x0,y0) 走到 (x1,y1)
-  plan(x0, y0, x1, y1, lanes, xmin, xmax, tables, up) {
-    const obs = Path42.obstacles(tables, up, x0, y0, x1, y1);
-    let best = null, bc = 1e9;
-    const consider = (raw) => {
-      const pts = Path42.tidy(x0, y0, raw);
-      if (!pts.length) pts.push({ x: x1, y: y1 });
-      const c = Path42.cost(x0, y0, pts);
-      if (c < bc && Path42.ok(obs, x0, y0, pts)) { best = pts; bc = c; }
-    };
-    if (Math.abs(x1 - x0) < 3) consider([{ x: x1, y: y1 }]);
-    consider([{ x: x1, y: y0 }, { x: x1, y: y1 }]);
-    consider([{ x: x0, y: y1 }, { x: x1, y: y1 }]);
-    for (const L of lanes) consider([{ x: x0, y: L }, { x: x1, y: L }, { x: x1, y: y1 }]);
-    if (best) return best;
-    // 從桌子之間的空隙走：換走道，或從旁邊走進（走出）靠牆的座位
-    for (let A = xmin; A <= xmax; A += 2) {
-      consider([{ x: A, y: y0 }, { x: A, y: y1 }, { x: x1, y: y1 }]);
-      for (const L of lanes) {
-        consider([{ x: x0, y: L }, { x: A, y: L }, { x: A, y: y1 }, { x: x1, y: y1 }]);
-        consider([{ x: A, y: y0 }, { x: A, y: L }, { x: x1, y: L }, { x: x1, y: y1 }]);
-        for (const L2 of lanes) if (L2 !== L) consider([{ x: x0, y: L }, { x: A, y: L }, { x: A, y: L2 }, { x: x1, y: L2 }, { x: x1, y: y1 }]);
-      }
+  // 同一層樓從 (x0,y0) 走到 (x1,y1)；找不到（或在格子外）回傳 null
+  plan(x0, y0, x1, y1, tables, up) {
+    const off = up ? SCENE.F2 : 0, lx0 = x0 - off, lx1 = x1 - off, Wd = Path42.GW * Path42.C, Hd = Path42.GH * Path42.C;
+    if (!(lx0 >= 0 && lx0 < Wd && lx1 >= 0 && lx1 < Wd && y0 >= 0 && y0 < Hd && y1 >= 0 && y1 < Hd)) return null;
+    const g = Path42.grid(up, tables, x0, y0, x1, y1);
+    const a = Path42.snap(g, lx0, y0), b = Path42.snap(g, lx1, y1);
+    if (!a || !b) return null;
+    const key = g.key + '#' + a.c + '>' + b.c;
+    let cells = Path42.pcache.get(key);
+    if (cells === undefined) {
+      cells = a.c === b.c ? [b.c] : Path42.astar(g, a.c, b.c);
+      if (Path42.pcache.size > 20000) Path42.pcache.clear();
+      Path42.pcache.set(key, cells);
     }
-    if (best) return best;
-    // 兩頭都要從旁邊進出
-    const seg = (ax, ay, bx, by) => Path42.clearSeg(obs, { x: ax, y: ay }, { x: bx, y: by });
-    for (const L of lanes) {
-      const As = [], Bs = [];
-      for (let A = xmin; A <= xmax; A += 2) {
-        if (seg(x0, y0, A, y0) && seg(A, y0, A, L)) As.push(A);
-        if (seg(A, L, A, y1) && seg(A, y1, x1, y1)) Bs.push(A);
-      }
-      for (const A of As) for (const B of Bs) consider([{ x: A, y: y0 }, { x: A, y: L }, { x: B, y: L }, { x: B, y: y1 }, { x: x1, y: y1 }]);
-    }
-    return best;
+    if (!cells) return null;
+    const pts = [];
+    if (a.via) pts.push(a.via);
+    for (let i = 0; i < cells.length - 1; i++) pts.push(Path42.mid(cells[i], off));
+    // 終點站得住就從最後一個轉彎直接走過去；站不住就先到出口或空格
+    if (b.via) pts.push(b.via);
+    pts.push({ x: x1, y: y1 });
+    return Path42.tidy(x0, y0, pts);
   },
 };
 
@@ -1035,9 +1150,7 @@ if (typeof Sim !== 'undefined' && Sim.makePath) {
     const F2 = SCENE.F2, tables = Array.isArray(this.tables) ? this.tables : null;
     if (tables && typeof Table35 !== 'undefined') {
       const a2 = x0 >= F2, b2 = x1 >= F2;
-      let p = null;
-      if (a2 && b2) p = Path42.plan(x0, y0, x1, y1, SCENE.lanes2, F2 + 44, F2 + 300, tables, true);
-      else if (!a2 && !b2 && x0 <= 244 && x1 <= 244) p = Path42.plan(x0, y0, x1, y1, SCENE.lanes, 40, 232, tables, false);
+      const p = a2 === b2 ? Path42.plan(x0, y0, x1, y1, tables, a2) : null;
       if (p) return p;
     }
     return mp0.apply(this, arguments);

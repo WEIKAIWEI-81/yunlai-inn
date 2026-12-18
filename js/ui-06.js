@@ -823,6 +823,8 @@ const Play140 = (function () {
     [/(歪著頭|一臉疑惑|一臉不解|想不通)/, '?'],
   ];
   const QUOTE = /^「[\s\S]*」$/;   // 整句框起來：信、回憶
+  // v146：開頭旁白寫大家本來就在一起（夥計們、你們、大家都在、圍著、剛比完、吃完飯、一起回來……）：說話的人一開始就站在少掌櫃身邊
+  const GATHER = /(夥計們|眾人|所有人|大家都(在|圍|坐|站|聚)|你們|圍(坐|著|在|成|了過來|上來)|湊在一起|坐在一起|聚在|一起(吃|喝|回|坐|收拾|圍)|比完|吃完(了)?飯|飯後|散席|吃飽|酒過三巡|收拾殘局|打退|打跑|趕走了|趕跑了|擺了滿滿|叫到大堂)/;
   // v142（2026-12-18 使用者要求：拿出東西、揮劍、沉默這些地方加上動作、特效、表情）
   //   旁白寫某人做了什麼小動作：做那個動作（Stage140 的 item、give、slash、nod、kneel……）。引號裡說的話不算；一句最多三個。
   //   g：同一個人同一句只做一個同類的動作（hand 手上、face 臉上、body 身體）；pose：會停住不動的動作，這個人這一句已經有別的動作（走出店門之類）就不做
@@ -905,6 +907,8 @@ const Play140 = (function () {
     [/(靠窗|窗邊|窗前|窗下)/, { f1: 'window' }],
     [/(表演台|書台|戲台)/, { f1: { x: 150, y: 144 } }],
     [/(樓梯)/, { f1: 'stairsFoot' }],
+    [/((灶房|廚房)(的)?門口)/, { f1: 'kdoor', kitchen: 'kdoor' }],   // v146：「蹲在灶房門口」原本被當成店門口
+    [/(大堂(的)?(中央|中間|正中))/, { f1: 'midR' }],
     [/(門口|門邊|門檻)/, { f1: 'inside', front: 'door' }],
     [/(井邊|井旁|井口|井欄)/, { rest: 'well', farm: 'well' }],
     [/(樹下|桃樹|樹旁|樹邊)/, { rest: 'tree', mk_gate: 'tree' }],
@@ -1025,7 +1029,13 @@ const Play140 = (function () {
         }
       } else p.scene = s.scene;
       if (p.scene === 'room') p.room = Play140.roomOf(tag);   // v144：住客的客房
+      // v146：一開始就站在一起（演出表寫 gather；沒有演出表的看開頭旁白）
+      if (s && s.gather) p.gather = s.gather;
+      else if (!s && /^(f1|rest|kitchen|farm|front)$/.test(p.scene) && GATHER.test(Play140.opening(lines))) p.gather = true;
       if (!(s && (s.auto === false || s.start)) && p.scene !== 'away' && p.scene !== 'roof') p.placed = Play140.placed(lines, p.scene);
+      // v146：開頭就放好位置的人（開頭旁白寫的、演出表 start 放的）。離少掌櫃很遠時，換少掌櫃走過去，不叫這個人離開原地
+      p.anch = (p.placed || []).map((x) => x[0]);
+      if (s && s.start && !s.start.some((a) => a[0] === 'scene' || Play140.mentions(a, 'player'))) for (const a of s.start) if (a[0] === 'put' && typeof a[1] === 'string' && a[1] !== 'player') p.anch.push(a[1]);
       return p;
     },
     // 這一句要做的動作：{ pre: [], with: [] }
@@ -1041,6 +1051,7 @@ const Play140 = (function () {
         if (p.scene !== 'f1') sw.push(...Play140.sceneIn(p));
         if (s && s.start) sw.push(...s.start);
         for (const [who, at] of p.placed || []) sw.push(['put', who, at]);
+        if (p.gather) sw.push(['call', () => Play140.gather(p)]);   // v146
       }
       // 演出表的 cue
       if (s && s.cue) s.cue.forEach((c, k) => {
@@ -1099,7 +1110,15 @@ const Play140 = (function () {
       if (auto && id && id !== 'player' && !QUOTE.test(t) && !used(id)) {
         const e = Stage140.S.ents.find((x) => x.id === id && !x.gone);
         if (!e) B.pre.push(Play140.enter(p, id));
-        else if (!p.said[id] && !(p.placed || []).some((x) => x[0] === id) && Play140.far(p, e)) B.pre.push(['go', id, Play140.slot(p, id)]);
+        else if (!p.said[id] && Play140.far(p, e)) {
+          if ((p.anch || []).includes(id)) {
+            // v146：這個人照開頭寫的待在原地（坐在櫃檯前、蹲在灶房門口……）：少掌櫃走過去
+            if (Stage140.S.scene === 'f1' && !p.walked && !used('player')) {
+              p.walked = true; p.meet = { x: e.x, y: e.y };
+              B.pre.push(['seq', ['go', 'player', Play140.slot(p, 'player')], ['face', 'player', id], ['face', id, 'player']]);
+            }
+          } else if (!(p.placed || []).some((x) => x[0] === id)) B.pre.push(['go', id, Play140.slot(p, id)]);
+        }
       }
       // 自動：旁白寫某人走到哪裡（你身邊、櫃台、門口、廚房、窗邊、後院、從樓上下來）
       if (auto && w === 'narr' && !QUOTE.test(t)) for (const [rx, place, o] of MOVETO) {
@@ -1365,6 +1384,87 @@ const Play140 = (function () {
       // 都被占了：走道上找一格
       for (let k = 0; k < 12; k++) { const x = 60 + ((k * 37) % 170), y = 140 + (k % 3) * 10; if (!busy(x, y) && !inTable(x, y)) return { x, y }; }
       return { x: c.x + 20, y: c.y };
+    },
+    // v146（2026-12-18 使用者要求「劇情中要講話的人，站的位子要符合一開始的狀況。例如廚藝比賽結束後……應該是要站在一起」）：
+    //   開場時大家已經在一起：第一句之前就把這些人放到少掌櫃身邊，不從各自的崗位走過來
+    //   p.gather：true＝開頭那一段對話裡說話的人；陣列＝這些人；函式＝回傳 { L, R }，分兩邊面對面站（踢館比完：自己人在左邊，對手在右邊）
+    //   回傳動作表（put 少掌櫃、put 每個人、face）
+    gather(p) {
+      const S = Stage140.S, sc = S.scene, g = p.gather;
+      let L = [], R = [];
+      if (typeof g === 'function') { const r = g(p) || {}; L = r.L || []; R = r.R || []; }
+      else R = Array.isArray(g) ? g.slice() : Play140.gatherIds(p);
+      const placed = (p.placed || []).map((x) => x[0]);
+      const ok1 = (id) => id && id !== 'player' && lookOK(id) && !placed.includes(id);
+      L = L.filter(ok1); R = R.filter((id) => ok1(id) && !L.includes(id));
+      if (!L.length && !R.length) return [];
+      const T = Stage140.SPOT[sc] || {}, mid = typeof T.mid === 'function' ? T.mid() : T.mid;
+      const c0 = p.meet || (sc === 'f1' ? { x: 136, y: 150 } : mid);
+      if (!c0) return [];
+      const c = { x: c0.x, y: c0.y }, two = L.length > 0;
+      const offL = [[-18, 0], [-30, 9], [-32, -6], [-44, 3], [-16, 12]];
+      const offR = two ? [[22, 0], [36, -6], [36, 9], [50, 2], [24, 13]]
+        : [[18, 0], [-18, 0], [30, 9], [-30, 9], [32, -6], [-32, -6], [44, 2], [-44, 2], [0, 14]];
+      const bounds = sc === 'f1' ? (c.x > 244 ? [252, 312, 76, 174] : [40, 232, 62, 176]) : sc === 'rest' ? [40, 300, 70, 170] : sc === 'farm' ? [40, 300, 150, 176] : [20, 300, 142, 176];
+      const zones = sc === 'f1' && typeof Path42 !== 'undefined' && typeof Table35 !== 'undefined' ? Stage140.tablesNow().map((t) => Path42.zone(t)) : [];
+      const fixed = sc === 'f1' && typeof Path42 !== 'undefined' ? Path42.fixed1(typeof G !== 'undefined' && G ? G.decor : null) : [];
+      const taken = [{ x: c.x, y: c.y }];
+      const others = S.ents.filter((e) => !e.gone && e.id && e.id !== 'player' && !L.includes(e.id) && !R.includes(e.id));
+      const free = (x, y) => !(x < bounds[0] || x > bounds[1] || y < bounds[2] || y > bounds[3])
+        && !zones.some((Z) => x > Z.l - 5 && x < Z.r + 5 && y > Z.t - 2 && y < Z.b + 14)
+        && !fixed.some((Q) => Path42.inside(Q, x, y))
+        && !taken.some((q) => Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 7)
+        && !others.some((e) => Math.abs(e.x - x) < 11 && Math.abs(e.y - y) < 7);
+      const pick = (offs, side) => {
+        for (const [dx, dy] of offs) if (free(c.x + dx, c.y + dy)) return { x: c.x + dx, y: c.y + dy };
+        let best = null, bd = 1e9;
+        for (let dy = -30; dy <= 30; dy += 5) for (let dx = -60; dx <= 60; dx += 6) {
+          if (side && Math.sign(dx) !== side) continue;
+          const d = Math.hypot(dx, dy * 1.4); if (d < 14 || d >= bd || !free(c.x + dx, c.y + dy)) continue;
+          best = { x: c.x + dx, y: c.y + dy }; bd = d;
+        }
+        return best || { x: c.x + (side || 1) * 20, y: c.y };
+      };
+      const acts = [['put', 'player', c]], at = {};
+      const put = (id, offs, side) => { const q = pick(offs, side); taken.push(q); at[id] = q; acts.push(['put', id, q], ['face', id, q.x < c.x ? 'R' : 'L']); };
+      L.slice(0, 5).forEach((id) => put(id, offL, -1));
+      R.slice(0, two ? 5 : 8).forEach((id) => put(id, offR, two ? 1 : 0));
+      const first = at[R[0]] || at[L[0]];
+      acts.push(['face', 'player', two || !first || first.x >= c.x ? 'R' : 'L']);
+      return acts;
+    },
+    // 開頭那一段對話裡說話的人（有人進門、走掉、換場景以後說話的人不算；最多六個）
+    gatherIds(p) {
+      const out = [];
+      let talk = false;
+      for (let i = 0; i < p.lines.length && i < 14; i++) {
+        const l = p.lines[i], w = who0(l), t = txt(l);
+        if (w === 'narr') { if (talk && (ARRIVE.test(t) || LEAVE.test(t) || SWITCH.some(([, rx]) => rx.test(t)))) break; continue; }
+        talk = true;
+        if (QUOTE.test(t)) continue;
+        const id = idOf(w);
+        if (id && id !== 'player' && !out.includes(id)) out.push(id);
+      }
+      return out.slice(0, 6);
+    },
+    // 第一個人說話之前的旁白（拿掉「」裡的話）
+    opening(lines) {
+      let h = '';
+      for (const l of lines) { if (who0(l) !== 'narr') break; h += txt(l).replace(/「[^」]*」/g, '') + '\n'; }
+      return h;
+    },
+    // 踢館比完：掌勺的人（少掌櫃以外）站在少掌櫃左邊，對手和評審站在右邊
+    duelSides() {
+      const L = [], R = [];
+      if (typeof Duel === 'undefined') return { L, R };
+      const ch = Duel.ch, slots = Duel.slots || (Duel.chef ? [{ chef: Duel.chef }] : []);
+      for (const s of slots) if (s && s.chef && s.chef !== 'player' && !L.includes(s.chef)) L.push(s.chef);
+      if (ch && ch.name) { const id = 'o:' + ch.name; if (ch.look) Stage140.look(id, ch.look); R.push(id); }
+      try {
+        const J = Duel.judge();
+        if (J && J.name && (!ch || J.name !== ch.name)) { const id = 'o:' + J.name; if (J.look) Stage140.look(id, J.look); R.push(id); }
+      } catch (e) { }
+      return { L, R };
     },
     far(p, e) {
       const pl = Stage140.S.ents.find((x) => x.id === 'player' && !x.gone);
@@ -1640,6 +1740,8 @@ const PLAY140 = [
   },
   // —— 踢館開場（duel.js Duel.start）：講完就開始比菜，挑戰者和評審不走出店門 ——
   { when: /前來踢館！/, stay: true },
+  // —— v146 踢館比完（duel.js Duel.finish、inn-01 晏七味、hearts.js 天璇）：剛比完菜，掌勺的人跟少掌櫃站在一起，對手和評審站在對面 ——
+  { when: /（總分 [\d.]+ : [\d.]+）/, gather: () => Play140.duelSides() },
   // —— 坑道塌方救人的隔天早上（story-09.js v140split 的 v140_cavein）：幾個少年的爹娘帶著孩子在門口，一進門就向鐵山道謝 ——
   { tag: 'v140_cavein', when: /原來是昨晚在礦坑裡被救出來的那幾個少年的爹娘/, scene: 'f1',
     cue: [
