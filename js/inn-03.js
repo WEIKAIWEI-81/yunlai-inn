@@ -876,6 +876,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof window === 'undefined') return;
   const R = Math.round, PI = Math.PI;
   const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+  const ease = (u) => u * u * (3 - 2 * u);
+  const lerp = (a, b, u) => a + (b - a) * u;
 
   // ---------- 1. 工作動作 ----------
   //  座標以腳底為原點，人是 x -6..5、y -18..0。掌勺的人站在灶台左邊，灶面大約在 x 11..20、y -10 上下。
@@ -893,12 +895,13 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   };
   const WORK = {
     // v55：手臂固定長度，鍋碗都挪到胸前手搆得到的地方
-    // 炒菜：翻鍋，菜料在空中翻個身，火苗竄上來
+    // 炒菜：翻鍋，手腕平滑抖起、菜料在空中翻個身，火苗竄上來
     k_wok: {
       P: 1.2,
-      body(k) { return { hide: 'R', lx: k > 0.15 && k < 0.35 ? 1 : 0 }; },
+      body(k) { return { hide: 'R', lx: k > 0.14 && k < 0.36 ? 1 : 0 }; },
       front(d) {
-        const k = d.k, up = k > 0.15 && k < 0.35 ? 2 : 0, lx = d.p.lx, X = 9 - lx, Y = -9 - up;
+        const k = d.k, lift = k > 0.10 && k < 0.38 ? Math.sin(seg(k, 0.10, 0.38) * PI) : 0;
+        const up = R(lift * 2), lx = d.p.lx, X = 9 - lx, Y = -9 - up;
         const [hx, hy] = armReach('R', X - 1, Y + 1);
         d.ln('#6a4a2a', hx, hy, X, Y + 1);
         d.u('#d8d8e4', X, Y, 7, 1); d.u('#6a6a78', X, Y + 1, 7, 1); d.u('#4a4a56', X + 1, Y + 2, 5, 1);
@@ -909,7 +912,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
           if (u > 0 && u < 1) d.u(F[i], X + 1 + i + R((i - 1.5) * Math.sin(u * PI) * 1.2), Y - R(4 * u * (1 - u) * 8));
           else d.u(F[i], X + 1 + i, Y - 1);
         }
-        if (up) { d.u('#ffd060', X + 2, Y + 4); d.u('#ff8030', X + 4, Y + 3); d.u('#ff5020', X + 3, Y + 4); d.u('#ffd060', X + 5, Y + 4); }
+        if (lift > 0.55) { d.u('#ffd060', X + 2, Y + 4); d.u('#ff8030', X + 4, Y + 3); d.u('#ff5020', X + 3, Y + 4); d.u('#ffd060', X + 5, Y + 4); }
         else fire(d, X + 1, Y + 3, 5);
       },
     },
@@ -951,18 +954,21 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         } else steam(d, X + 2, -12, 2, 0.4);
       },
     },
-    // 燒烤：拿蒲扇搧炭火，火星往上飄，烤得差不多就翻一下肉串
+    // 燒烤：拿蒲扇搧炭火，火星往上飄，烤得差不多就平滑抬手翻一下肉串
     k_grill: {
       P: 1.6,
       body(k, t) { return { hide: 'R', lx: R(Math.sin(t * PI * 2.5) * 0.6) }; },
       front(d) {
-        const k = d.k, lx = d.p.lx, X = 6 - lx, flip = k > 0.7;
+        const k = d.k, lx = d.p.lx, X = 6 - lx, flip = k > 0.72;
+        const fu = k < 0.64 ? 0 : k < 0.74 ? ease(seg(k, 0.64, 0.74)) : k < 0.90 ? 1 : 1 - ease(seg(k, 0.90, 1));
         d.u('#3a3a42', X, -7, 8, 1); fire(d, X + 1, -6, 6);
         for (let i = 0; i < 3; i++) { d.u('#d8c090', X + 1 + i * 2, -10, 1, 3); d.u(flip ? '#c8703a' : '#a8502a', X + 1 + i * 2, -9, 1, 2); }
-        if (!flip) {
+        if (fu < 0.25) {
           const [hx, hy] = d.arm('R', 5 + R(Math.sin(d.t * PI * 5) * 1.5) - lx, -4);
           d.u('#e8d8a0', hx + 1, hy - 2, 3, 3); d.u('#c0a868', hx + 2, hy - 1);
-        } else d.arm('R', X + 1, -10);
+        } else {
+          d.arm('R', R(lerp(5 - lx, X + 1, fu)), R(lerp(-4, -10, fu)));
+        }
         const q = (d.t * 1.3) % 1;
         d.al(1 - q); d.u('#ffb040', X + 2 + R(Math.sin(q * 9) * 2), -10 - R(q * 6)); d.u('#ffe080', X + 6, -9 - R(((q + 0.5) % 1) * 5)); d.al(1);
       },
@@ -1050,17 +1056,16 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         d.u('#f6f2e6', -1, -5, 3, 2); d.u('#cfc8b4', -1 + (w > 0 ? 1 : 0), -3, 2, 1);
       },
     },
-    // 跑堂吆喝：一手攏在嘴邊招呼客人
+    // 跑堂吆喝：平滑舉手攏在嘴邊招呼客人，再緩緩放下
     w_call: {
       P: 2.4,
-      body(k) { return { hide: 'R', lx: k < 0.7 ? 1 : 0, hy: k > 0.15 && k < 0.6 ? -1 : 0 }; },
+      body(k) { return { hide: 'R', lx: k > 0.08 && k < 0.72 ? 1 : 0, hy: k > 0.16 && k < 0.60 ? -1 : 0 }; },
       front(d) {
         const k = d.k;
+        const u = k < 0.14 ? ease(seg(k, 0, 0.14)) : k < 0.64 ? 1 : k < 0.78 ? 1 - ease(seg(k, 0.64, 0.78)) : 0;
         d.u('#f6f2e6', -5, -9, 2, 4); d.u('#cfc8b4', -5, -5, 2, 1);
-        if (k < 0.7) {
-          d.arm('R', 4, -11);
-          if (k > 0.12 && k < 0.6 && Math.floor(d.t * 6) % 2) { d.al(0.8); d.u('#fff8d0', 7, -13); d.u('#fff8d0', 8, -11); d.u('#fff8d0', 7, -9); d.al(1); }
-        } else d.arm('R', 5, -5);
+        d.arm('R', R(lerp(5, 4, u)), R(lerp(-5, -10, u)));
+        if (k > 0.14 && k < 0.62 && Math.floor(d.t * 6) % 2) { d.al(0.8); d.u('#fff8d0', 7, -13); d.u('#fff8d0', 8, -11); d.u('#fff8d0', 7, -9); d.al(1); }
       },
     },
     // 雜役掃地：掃帚左右掃，帶起一點灰

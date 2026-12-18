@@ -8549,6 +8549,8 @@ const Idle55 = {
         if (eye === 'shut') {
           for (const [r, c] of cells) rows[r][c] = 's';
           for (const c of this.EYE_COLS) rows[8][c] = 'd';
+          if (rows[8][3] === 's' || rows[8][3] === 'S') rows[8][3] = 'd';
+          if (rows[8][8] === 's' || rows[8][8] === 'S') rows[8][8] = 'd';
         } else {
           const dx = eye === 'L' ? -1 : 1;
           for (const [r, c] of cells) rows[r][c] = 's';
@@ -8716,31 +8718,37 @@ const Act55 = (() => {
   };
 
   const A = {
-    // —— 伸懶腰：平滑抬手、撐到耳旁、踮腳打哈欠，再慢慢放下 ——
+    // —— 伸懶腰：平滑抬手、撐到耳旁（維持Ｑ版自然短臂）、踮腳打哈欠，再慢慢放下呼口氣 ——
     stretch: {
       P: 4.6,
       keys: [
         [0.00, { la: -4, lb: -6, ra: 3, rb: -6 }],
-        [0.12, { la: -4, lb: -6, ra: 3, rb: -6 }],
-        [0.24, { la: -6, lb: -8, ra: 5, rb: -8 }],
+        [0.10, { la: -4, lb: -6, ra: 3, rb: -6 }],
+        [0.22, { la: -6, lb: -8, ra: 5, rb: -8 }],
         [0.34, { la: -6, lb: -10, ra: 5, rb: -10 }],
-        [0.52, { la: -6, lb: -10, ra: 5, rb: -10 }],
-        [0.64, { la: -6, lb: -8, ra: 5, rb: -8 }],
-        [0.76, { la: -4, lb: -6, ra: 3, rb: -6 }],
+        [0.54, { la: -6, lb: -10, ra: 5, rb: -10 }],
+        [0.66, { la: -6, lb: -8, ra: 5, rb: -8 }],
+        [0.78, { la: -4, lb: -6, ra: 3, rb: -6 }],
         [1.00, { la: -4, lb: -6, ra: 3, rb: -6 }],
       ],
       body(k) {
-        const up = k > 0.28 && k < 0.54;
-        return { hide: 'LR', y: up ? -1 : 0, shut: k > 0.24 && k < 0.58, ly: k > 0.72 && k < 0.84 ? 1 : 0 };
+        const up = k > 0.30 && k < 0.56;
+        return { hide: 'LR', y: up ? -1 : 0, shut: k > 0.24 && k < 0.60, ly: k > 0.74 && k < 0.86 ? 1 : 0 };
       },
       front(d) {
         const k = d.k, q = kf(this.keys, k);
-        const w = k > 0.34 && k < 0.50 ? R(Math.sin(d.t * 14) * 0.55) : 0;
-        d.arm('L', R(q.la), R(q.lb) - (w > 0 ? 1 : 0));
-        d.arm('R', R(q.ra), R(q.rb) - (w > 0 ? 1 : 0));
-        if (k > 0.26 && k < 0.54) {
+        const w = k > 0.36 && k < 0.52 ? R(Math.sin(seg(k, 0.36, 0.52) * PI * 3) * 0.5) : 0;
+        d.arm('L', R(q.la) - (w > 0 ? 1 : 0), R(q.lb));
+        d.arm('R', R(q.ra) + (w > 0 ? 1 : 0), R(q.rb));
+        if (k > 0.28 && k < 0.56) {
           d.h('#5a2a2a', -1, -9, 2, 1);
-          if (k > 0.32 && k < 0.48) d.h('#5a2a2a', -1, -8, 2, 1);
+          if (k > 0.34 && k < 0.50) d.h('#5a2a2a', -1, -8, 2, 1);
+        }
+        if (k > 0.72 && k < 0.88) {
+          const b = seg(k, 0.72, 0.88);
+          d.al(0.65 * (1 - b));
+          d.h('#ffffff', -3 - R(b * 3), -9, 2, 1);
+          d.al(1);
         }
       },
     },
@@ -9239,7 +9247,11 @@ Object.assign(Act55, {
         for (const r of [7, 8]) for (const c of [4, 7]) if (isEye(rows[r][c])) cells.push([r, c, rows[r][c]]);
         if (cells.some(x => x[1] === 4) && cells.some(x => x[1] === 7)) {
           for (const [r, c] of cells) rows[r][c] = 's';
-          if (eye === 'shut') { rows[8][4] = 'd'; rows[8][7] = 'd'; }
+          if (eye === 'shut') {
+            rows[8][4] = 'd'; rows[8][7] = 'd';
+            if (rows[8][3] === 's' || rows[8][3] === 'S') rows[8][3] = 'd';
+            if (rows[8][8] === 's' || rows[8][8] === 'S') rows[8][8] = 'd';
+          }
           else { const dx = eye === 'L' ? -1 : 1; for (const [r, c, ch] of cells) rows[r][c + dx] = ch; }
         }
       }

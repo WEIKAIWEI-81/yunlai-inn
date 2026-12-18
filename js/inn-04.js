@@ -1496,8 +1496,8 @@ const Draw64 = (() => {
           break;
         }
         default: {   // 喝茶：每隔一陣子端起來喝一口
-          const lift = k > 0.62 && k < 0.86;
-          if (lift) { D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
+          const lift = k > 0.62 && k < 0.86, sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+          if (lift) { P(g, sl, cx + 3, y0 + 12, 1, 2); D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
           else { D.cup(g, T, cx + 3, 35); P(g, sk, cx + 2, 36); if (lit || !PL.night) steam(g, cx + 4, 35, t); }
           P(g, sk, cx - 4, 35);
           D.cup(g, T, 72, 38);
@@ -1525,7 +1525,8 @@ const Draw64 = (() => {
         if ((t + cx * 0.1) % 3.7 < 0.15) shut(g, p.look, cx - 6, y0);
         P(g, sk, cx - 4, sy - 1); P(g, sk, cx + 3, sy - 1);
       } else if (d === 'yawn') {   // 一陣一陣地打呵欠：仰頭、閉眼、張大嘴，手遮一下
-        if (yawning) { shut(g, p.look, cx - 6, y0); P(g, '#5a2a2a', cx - 1, y0 + 9, 2, 1); P(g, sk, cx + 2, y0 + 9); }
+        const sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+        if (yawning) { shut(g, p.look, cx - 6, y0); P(g, '#5a2a2a', cx - 1, y0 + 9, 2, 1); P(g, sl, cx + 3, y0 + 10, 1, 2); P(g, sk, cx + 2, y0 + 9); }
         else P(g, sk, cx - 1, sy - 2, 2, 1);
       } else if (d === 'feel') {   // 手按在胸口，隔一陣子輕輕拍兩下
         const pat = (t % 2.6) < 0.6 && Math.floor(t * 6) % 2;
@@ -1549,8 +1550,8 @@ const Draw64 = (() => {
         steam(g, cx - 2, sy + 1, t); steam(g, cx + 2, sy + 1, t + 0.4);
         P(g, sk, cx - 4, sy - 2); P(g, sk, cx + 3, sy - 2);
       } else {   // 端著茶杯
-        const k = (t * 0.22 + (cx % 7) * 0.13) % 1, lift = k > 0.6 && k < 0.84;
-        if (lift) { D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
+        const k = (t * 0.22 + (cx % 7) * 0.13) % 1, lift = k > 0.6 && k < 0.84, sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+        if (lift) { P(g, sl, cx + 3, y0 + 12, 1, 2); D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
         else { D.cup(g, T, cx + 3, sy - 3); P(g, sk, cx + 2, sy - 2); }
       }
     },
@@ -1621,16 +1622,34 @@ const Draw64 = (() => {
         const a = Math.floor(t * 3.6) % 2; P(g, sk, cx - 4, hy - a); P(g, sk, cx + 3, hy - 1 + a);
         return;
       }
-      // stretch：站一會兒，然後踮腳、兩手往上伸、閉眼張嘴
+      // stretch：平滑抬手伸懶腰（維持Ｑ版自然短臂比例，不拉長過頭）、踮腳打哈欠，再緩緩放下
       const k = (t % 5) / 5;
-      if (k < 0.5 || k > 0.82) { g.drawImage(s, cx - 6, fy - 18); return; }
+      if (k < 0.36 || k > 0.88) { g.drawImage(s, cx - 6, fy - 18); return; }
+      const ease = u => u * u * (3 - 2 * u);
+      const u = k < 0.48 ? ease((k - 0.36) / 0.12) : k < 0.74 ? 1 : 1 - ease((k - 0.74) / 0.14);
       let s2 = s;
       try { if (typeof Life32 !== 'undefined' && Life32.spr) s2 = Life32.spr(p.look, 'LR') || s; } catch (e) { s2 = s; }
-      const top = fy - 19, sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+      const liftY = u > 0.65 ? 1 : 0, top = fy - 18 - liftY;
+      const cl = p.look.cloth || '#6a6a6a', sl = p.look.clothS || sh(cl, -0.25), ol = sh(sl, -0.45), cf = p.look.accent || sh(cl, 0.24);
       g.drawImage(s2, cx - 6, top);
-      P(g, sl, cx - 6, top + 2, 1, 9); P(g, sl, cx + 5, top + 2, 1, 9);
-      P(g, sk, cx - 6, top + 1); P(g, sk, cx + 5, top + 1);
-      shut(g, p.look, cx - 6, top); P(g, '#5a2a2a', cx - 1, top + 9, 2, 1);
+      // 從肩膀 (cx-4, top+11) 與 (cx+3, top+11) 平滑抬到耳旁 (cx-6, top+8) 與 (cx+5, top+8)，臂長 ≤ 3.6 格
+      const R = Math.round, shY = top + 11;
+      const dx = R(u * 2), dy = R(u * 3);
+      const drawArm = (sx, ex, ey) => {
+        const steps = Math.max(1, Math.abs(ex - sx), Math.abs(ey - shY));
+        for (let i = 0; i < steps; i++) {
+          const ax = R(sx + (ex - sx) * i / steps), ay = R(shY + (ey - shY) * i / steps);
+          P(g, ol, ax, ay + 1);
+          P(g, i === steps - 1 && steps >= 2 ? cf : cl, ax, ay);
+        }
+        P(g, ol, ex, ey + 1); P(g, sk, ex, ey);
+      };
+      drawArm(cx - 4, cx - 4 - dx, shY + (u < 0.2 ? 1 : -dy));
+      drawArm(cx + 3, cx + 3 + dx, shY + (u < 0.2 ? 1 : -dy));
+      if (u > 0.5) {
+        shut(g, p.look, cx - 6, top);
+        P(g, '#5a2a2a', cx - 1, top + 9, 2, u > 0.85 ? 2 : 1);
+      }
     },
     // —— v135：在房裡走來走去：從床邊走到屏風前，停一下，再走回來 ——
     walker(g, p, t) {

@@ -8511,16 +8511,18 @@ const MK39 = {
 
   // 角色專屬招牌小配飾（在 12×18 像素內點出靈魂，大輪廓清晰不雜亂！）
   function applyTrait(g, trait, walk) {
-    const sw = walk ? 1 : 0;
+    // 區分左步 (walk===1) 與右步 (walk===2)，讓尾巴、飄帶、翎羽隨步伐交替擺動
+    const sw = walk === 1 ? 1 : 0;
+    const sw2 = walk === 2 ? 1 : 0;
     switch (trait) {
       case 'foxtail':
-        // 胡九娘：右側探出一撮蓬鬆雪白大狐尾！（走路還會輕輕晃動！）
+        // 胡九娘：右側探出一撮蓬鬆雪白大狐尾！（隨左右步伐自然起伏）
         put(g, 10, 14 - sw, 'a'); put(g, 11, 13 - sw, 'w'); put(g, 11, 14 - sw, 'a'); put(g, 10, 15 - sw, 'g');
         put(g, 2, 1, 'g'); put(g, 9, 1, 'g'); // 狐耳內側粉白毛
         break;
       case 'backsword':
         // 劍無歸：左肩後露出一截冷冽古劍柄＋白玉劍穗！
-        put(g, 10, 8, 'v'); put(g, 11, 7, 'B'); put(g, 10, 9, 'b'); put(g, 11, 9 + sw, 'w');
+        put(g, 10, 8, 'v'); put(g, 11, 7, 'B'); put(g, 10, 9, 'b'); put(g, 11, 9 + sw - sw2, 'w');
         break;
       case 'swordhilt':
         // 蘇嵐：腰側佩著青嵐劍柄
@@ -8528,7 +8530,7 @@ const MK39 = {
         break;
       case 'general':
         // 呂布：頭頂雙道霸氣飛揚紅金雉雞翎＋胸甲金扣！
-        put(g, 2, 0 + sw, 'a'); put(g, 3, 1, 'a'); put(g, 9, 0 + (1 - sw), 'a'); put(g, 8, 1, 'a');
+        put(g, 2, 0 + sw, 'a'); put(g, 3, 1, 'a'); put(g, 9, 0 + sw2, 'a'); put(g, 8, 1, 'a');
         put(g, 5, 1, 'B'); put(g, 6, 1, 'B');
         break;
       case 'taiji':
@@ -8559,7 +8561,7 @@ const MK39 = {
         break;
       case 'shawl':
         // 柳如煙／紅綃／孫婆婆：肩側飄逸絲巾披帛
-        put(g, 1, 13 + sw, 'b'); put(g, 10, 13 + (1 - sw), 'b');
+        put(g, 1, 13 + sw, 'b'); put(g, 10, 13 + sw2, 'b');
         break;
       case 'bells':
         // 金鈴：雙馬尾金鈴亮光＋廚袍紅結
@@ -8664,16 +8666,16 @@ const MK39 = {
       // 跨步第二拍：右腳邁前、左腳抬起，右手前擺、左手微後收
       g[16] = '.oopo..oPpo.'.split('');
       g[17] = '..oo...oFfo.'.split('');
-      put(g, 10, 11, 'o'); put(g, 9, 11, 's'); put(g, 9, 12, 'C');
-      put(g, 2, 12, 'C'); put(g, 2, 13, 's');
-      put(g, 10, 15, '.'); put(g, 1, 15, 'o');
+      g[12][10] = '.'; put(g, 10, 11, 'o'); put(g, 9, 11, 's'); put(g, 9, 12, 'C');
+      g[12][1] = '.'; put(g, 1, 13, 'o'); put(g, 2, 12, 'C'); put(g, 2, 13, 's');
+      g[15][10] = '.'; put(g, 1, 15, 'o');
     } else if (walk) {
       // 跨步第一拍：左腳邁前、右腳抬起，左手前擺、右手微後收
       g[16] = '..oPpo.opoo.'.split('');
       g[17] = '..oFfo..oo..'.split('');
-      put(g, 1, 11, 'o'); put(g, 2, 11, 's'); put(g, 2, 12, 'C');
-      put(g, 9, 12, 'C'); put(g, 9, 13, 's');
-      put(g, 1, 15, '.'); put(g, 10, 15, 'o');
+      g[12][1] = '.'; put(g, 1, 11, 'o'); put(g, 2, 11, 's'); put(g, 2, 12, 'C');
+      g[12][10] = '.'; put(g, 10, 13, 'o'); put(g, 9, 12, 'C'); put(g, 9, 13, 's');
+      g[15][1] = '.'; put(g, 10, 15, 'o');
     } else {
       g[16] = '..oPpo.oPpo.'.split('');
       g[17] = '..oFfo.oFfo.'.split('');
@@ -8701,7 +8703,8 @@ const MK39 = {
     if (styles.includes('scholarcap')) { put(g, 4, 1, 'g'); put(g, 5, 1, 'g'); }
     if (styles.includes('toque')) { put(g, 4, 1, 'g'); put(g, 5, 2, 'g'); }
     if (styles.includes('bandana') || styles.includes('kerchief')) { put(g, 4, 3, 'g'); put(g, 5, 3, 'g'); }
-    if (styles.includes('ponytail') && walk) { put(g, 11, 7, 'h'); put(g, 11, 8, 'o'); }
+    if (styles.includes('ponytail') && walk === 1) { put(g, 11, 7, 'h'); put(g, 11, 8, 'o'); }
+    else if (styles.includes('ponytail') && walk === 2) { put(g, 11, 6, 'h'); put(g, 11, 7, 'o'); }
     if (styles.includes('long') && !styles.includes('split')) {
       put(g, 1, 8, 'H'); put(g, 10, 8, 'Z'); put(g, 1, 11, 'Z'); put(g, 10, 11, 'Z');
     }
@@ -8767,6 +8770,8 @@ const MK39 = {
         if (cells.some(x => x[1] === 4) && cells.some(x => x[1] === 7)) {
           for (const [r, c] of cells) rows[r][c] = 's';
           rows[8][4] = 'd'; rows[8][7] = 'd';
+          if (rows[8][3] === 's' || rows[8][3] === 'S') rows[8][3] = 'd';
+          if (rows[8][8] === 's' || rows[8][8] === 'S') rows[8][8] = 'd';
         }
       }
       const c = PX.fromRows(rows.map(r => r.join('')), charPalette(look, cid || undefined));

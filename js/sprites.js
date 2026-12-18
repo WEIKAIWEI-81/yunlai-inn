@@ -225,17 +225,17 @@ const ICON_DEFS = {
   hoe:      { rows: ['.oo.....', 'owwo....', '.owob...', '..o.b...', '.....b..', '......b.', '.......b', '........'], pal: { o: '#3a3a3a', w: '#b0b8c0', b: '#8a5a2a' } },
   bed:      { rows: ['........', 'o.......', 'oww.....', 'owwrrrro', 'orrrrrro', 'oooooooo', 'o......o', '........'], pal: { o: '#5a3018', w: '#f8f8f0', r: '#c84a4a' } },
   moon:     { rows: ['..yyy...', '.yyy....', 'yyy.....', 'yyy.....', 'yyy.....', '.yyy....', '..yyy...', '........'], pal: { y: '#f8e080' } },
-  // 狀態泡泡
-  heart:    { rows: ['.rr.rr.', 'rRrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...', '.......'], pal: { r: '#e83a5a', R: '#ffb0c0' } },
-  angry:    { rows: ['r.....r', '.r...r.', '..r.r..', '.......', '..r.r..', '.r...r.', 'r.....r'], pal: { r: '#e02020' } },
-  dots:     { rows: ['.......', '.......', '.......', 'k.k.k..', '.......', '.......', '.......'], pal: { k: '#3a3a3a' } },
-  question: { rows: ['.kkk...', 'k...k..', '....k..', '...k...', '..k....', '.......', '..k....'], pal: { k: '#3a5ab8' } },
-  note:     { rows: ['...kkk.', '...k.k.', '...k.k.', '...k.k.', '.kkk.k.', 'kkkkkk.', '.kk.kk.'], pal: { k: '#3a3a3a' } },
+  // 狀態泡泡（7×7 / 5×7 精修像素圖示，置中對齊、帶立體高光與陰影）
+  heart:    { rows: ['.rr.rr.', 'rRrrrrd', 'rrrrrrd', '.rrrrd.', '..rrd..', '...d...', '.......'], pal: { r: '#e83a5a', R: '#ffc8d4', d: '#a81e38' } },
+  angry:    { rows: ['..r.r..', '..d.d..', 'rRd.dRr', '.......', 'rrd.drr', '..d.d..', '..r.r..'], pal: { r: '#e02828', R: '#ff7868', d: '#981818' } },
+  dots:     { rows: ['.......', '.......', '.......', '.k.k.k.', '.......', '.......', '.......'], pal: { k: '#4a382c' } },
+  question: { rows: ['..bbb..', '.bB..b.', '.....b.', '...bb..', '...b...', '.......', '...d...'], pal: { b: '#3a62c8', B: '#88b8ff', d: '#24408a' } },
+  note:     { rows: ['..Yyyy.', '..y..y.', '..y..y.', '..y..y.', '.Yy.Yy.', '.yd.yd.', '.......'], pal: { y: '#e08820', Y: '#ffd868', d: '#9a5010' } },
   coin:     { rows: ['.oooo.', 'oyyyyo', 'oyooyo', 'oyooyo', 'oyyyyo', '.oooo.'], pal: { o: '#8a6010', y: '#f0c040' } },
-  star:     { rows: ['...y...', '..yyy..', 'yyyyyyy', '.yyyyy.', '.yy.yy.', 'y.....y', '.......'], pal: { y: '#f0c040' } },
-  zzz:      { rows: ['kkkk...', '..k....', '.k.....', 'kkkk...', '....kkk', '.....k.', '....kkk'], pal: { k: '#5a5a8a' } },
-  bang:     { rows: ['..r..', '..r..', '..r..', '..r..', '.....', '..r..', '.....'], pal: { r: '#e03020' } },
-  sweat:    { rows: ['..b..', '.bb..', '.bbb.', '.bwb.', '..b..'], pal: { b: '#60a0e0', w: '#ffffff' } },
+  star:     { rows: ['...y...', '..yYy..', 'yyYyyyy', '.yyyyy.', '.yd.dy.', 'd.....d', '.......'], pal: { y: '#f0c040', Y: '#fff4a8', d: '#b88218' } },
+  zzz:      { rows: ['zzzz...', '..z....', '.z.....', 'dddd...', '....zzz', '.....z.', '....ddd'], pal: { z: '#5a70c8', d: '#36468a' } },
+  bang:     { rows: ['..r..', '.rRr.', '.rrd.', '..d..', '.....', '.rRd.', '.....'], pal: { r: '#e03028', R: '#ff9080', d: '#981814' } },
+  sweat:    { rows: ['..d..', '.dbd.', 'dbwbd', 'dbbbd', '.ddd.'], pal: { b: '#68b4f8', w: '#ffffff', d: '#285898' } },
 };
 
 // 菜餚類別圖示（f 為食物顏色）
