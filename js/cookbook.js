@@ -115,7 +115,8 @@ for (const key in FESTIVAL_RECIPES) {
   if (D == null) continue;
   STORY_DAYS.push({ id: 'fest_rcp_' + f.rid, day: D, until: D, cond: () => !G.recipes[f.rid],
     lines: () => [['narr', f.line], ['narr', `學會了節慶菜「${RECIPE[f.rid].name}」！（${RECIPE[f.rid].cuisine}・${RECIPE[f.rid].cat}・${'★'.repeat(RECIPE[f.rid].tier)}）`]],
-    now: () => { State.learn(f.rid); } });
+    // 2026-12-18：學會移到對話演完以後（after）。原本在 now（對話開始前）就學會，「學會新菜」的通知比街坊教你的對話先跳出來
+    after: () => { State.learn(f.rid); } });
 }
 
 // —— 研發只做得出「研發」類的菜；其他菜會提示要去哪裡學 ——

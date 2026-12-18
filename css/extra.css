@@ -3108,3 +3108,39 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 }
 /* v136：解鎖視窗裡「得到法寶」那一行 */
 .unlock-row.fabao .ul-ic { background: #a07a1a; }
+/* v139：任務卡上錯過的步驟（打叉）、仙魔之約兩邊的信任、對話裡不能選的選項 */
+.q-steps li.miss { color: var(--ink2); opacity: .75; text-decoration: line-through; text-decoration-color: rgba(160, 60, 50, .45); }
+.q-steps li.miss i { color: #a03c32; font-weight: bold; text-decoration: none; display: inline-block; }
+.q-info { margin: 4px 0 2px; font-size: 12px; color: #6a4a2a; letter-spacing: .5px; }
+.dlg-choices .btn.off { opacity: .55; cursor: not-allowed; }
+.dlg-choices .btn.off small { display: block; font-size: 11px; color: #a03c32; margin-top: 2px; }
+
+/* v140：劇情演出（js/art-07 的 v140stage、js/ui-06 的 v140play）
+   等人物走位時對話框先收起來，只留一層透明的可以點（點了動作加快）；動作還沒做完時不顯示 ▼ */
+#dialog.st140::before { background: rgba(0,0,0,0.06); }
+#dialog .st140-wait { position: fixed; inset: 0; pointer-events: auto; cursor: pointer; }
+.dlg-box.st140-busy .dlg-more { visibility: hidden; }
+#st140 { display: none; position: fixed; inset: 0; z-index: 45; cursor: pointer; }
+#st140.show { display: block; }
+/* 演出的時候藏起「大堂／門前／後院／田地」切換列 */
+#stage-wrap.st140on #view45 { display: none !important; }
+/* 連播好幾段劇情之間的轉場（ui-06 的 Play140.curtain，v141）：遊戲畫面暗下來，中間一行字，再亮起來 */
+#tr140 { display: none; position: fixed; z-index: 38; align-items: center; justify-content: center; cursor: pointer; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(22,14,10,0.84) 0%, rgba(8,5,4,0.94) 62%, rgba(2,1,1,0.98) 100%); }
+#tr140.show { display: flex; animation: tr140in 0.5s ease forwards; }
+#tr140.show.out { animation: tr140out 0.6s ease forwards; }
+#tr140 .tr140-t { color: #f4e4c0; font-size: clamp(14px, 2.1vw, 22px); letter-spacing: 4px; text-shadow: 0 1px 3px #000, 0 0 14px rgba(200,150,80,0.35);
+  display: flex; align-items: center; gap: 14px; padding: 0 16px; opacity: 0; animation: tr140txt 0.7s ease 0.35s forwards; text-align: center; }
+#tr140 .tr140-t::before, #tr140 .tr140-t::after { content: ''; flex: 0 0 auto; width: clamp(24px, 6vw, 64px); height: 1px; background: linear-gradient(90deg, transparent, #c8a050, transparent); }
+@keyframes tr140in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tr140out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tr140txt { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ===== [v143skip] 對話框的「跳過劇情」、跳完的通知 ===== */
+.dlg-skip { position: absolute; top: -34px; right: -3px; z-index: 2; pointer-events: auto; padding: 3px 12px; font-family: inherit; font-size: 13px; line-height: 1.5; color: var(--gold2); background: rgba(36, 22, 12, 0.92); border: 2px solid var(--gold); box-shadow: 0 0 0 2px var(--ink); cursor: pointer; }
+.dlg-skip:hover { color: #fff8e0; background: rgba(70, 44, 20, 0.95); }
+#dialog .st140-skip { position: fixed; top: auto; right: max(14px, var(--sa-r, 0px)); bottom: calc(14px + var(--sa-b, 0px)); }
+.toast.skip143 { pointer-events: auto; cursor: pointer; text-align: left; max-width: min(460px, 92vw); }
+.toast.skip143 b { display: block; margin-bottom: 2px; }
+.toast.skip143 ul { margin: 0; padding-left: 18px; }
+.toast.skip143 li { line-height: 1.6; }

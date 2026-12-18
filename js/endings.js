@@ -287,7 +287,7 @@ const Endings = {
   // 「明年再來」說明天一起開門：主結局已經說客棧要關門（封脈、開脈的三種結局）時不播，畫廊照樣記下（作者 2026-12-13）
   skipSpecial(id) {
     if (id !== 'again' || typeof Saga === 'undefined' || !Saga.route) return false;
-    try { const k = Saga.route().kind; return k === 'chose' || k === 'lost' || k === 'none'; } catch (e) { return false; }
+    try { const k = Saga.route().kind; return k === 'chose' || k === 'lost' || k === 'none' || k === 'wait'; } catch (e) { return false; }   // v139：沒能做出抉擇也一樣
   },
   // 年底結算：算出這一輪達成的結局、存進畫廊，回傳要接著播的對話
   evaluate(EV, MR, trueEnd) {

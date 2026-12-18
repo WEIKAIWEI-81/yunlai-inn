@@ -586,7 +586,7 @@ const BUSINESS_EVENTS = [
       return {
         title: '特別點單', text: `一位客人招手：「有沒有什麼${tag}味的菜？菜單上的我都吃膩了。」`,
         choices: [
-          { text: r ? `破例做一道「${r.name}」` : '破例做一道（沒有合適的菜或食材）', req: () => !!r, reqText: `需要會做且有食材的「${tag}」味菜`,
+          { text: r ? `破例做一道「${r.name}」` : '破例做一道（沒有合適的菜或食材）', req: () => !!r, reqText: `需要會做、有食材、菜單上沒有的「${tag}」味菜`,
             fn: () => { ctx.consume(r); ctx.rep(6); ctx.money(r.price); return `客人吃得眉開眼笑：「這才叫用心！」（+${r.price} 文，名聲 +6）`; } },
           { text: '抱歉，只供應菜單上的菜', fn: () => { ctx.rep(-1); return '客人有點失望。（名聲 -1）'; } },
         ],

@@ -32,6 +32,7 @@ const Hint100 = {
     for (let j = 0; j < q.steps.length; j++) {
       const s = q.steps[j];
       if (s.show && !s.show() && !s.done()) continue;
+      if (!s.done() && Story.missed(q, s)) continue;   // v139：錯過的步驟跳過
       if (!s.done()) return j;
     }
     return -1;
@@ -68,18 +69,23 @@ const Hint100 = {
   // 新走到的步驟：回傳要演的台詞
   check() {
     if (typeof G === 'undefined' || !G || !G.story) return [];
+    try { if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139(); } catch (e) { }   // v138：舊存檔「天外隕鐵」的步驟換編號（讀檔後還沒過早上就出門也要換）
     const H = Hint100.H(); if (!H) return [];
-    const out = [], party = Hint100.party();
+    const out = [], segs = [], party = Hint100.party();
     for (const q of Hint100.quests()) {
       const j = Hint100.pending(q); if (j < 0) continue;
       const k = q.id + ':' + j;
       if (H[k]) continue;
       if (j === 0) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代
+      // v140：寫成在客棧裡說的話（inn: true），在祕境裡不演，留到早上在客棧演
+      if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
       const L = Hint100.pick(k, party);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
-      out.push(...Hint100.log('q:' + q.id, L || Hint100.lines(q.name, Veil.text(q, q.steps[j]))));
+      const S1 = Hint100.log('q:' + q.id, L || Hint100.lines(q.name, Veil.text(q, q.steps[j])));
+      segs.push(S1); out.push(...S1);
     }
+    if (segs.length > 1) out.segs = segs;   // v141：一次好幾段提示，客棧畫面一段一段演，中間轉場（ui-06 的 Play140.segs）
     return Hint100.quiet(out);
   },
   // 探索中：演完再往下
@@ -414,7 +420,8 @@ const Seg108 = {
   wait(id) {
     const c = G.companions[id]; if (!c || MateQuest.done(id) || !MateQuest.started(id)) return '';
     if (c.aff < MateQuest.gateAff(id)) return MateQuest.phase(id) === 2 ? '第二段要等你們交情再深一些（好感 70）' : '要等你們再熟一些';
-    if (!MateQuest.gapOK(id)) return '上一段剛說完，過幾天再找對方聊聊';
+    // v138：間隔改成 2 天；條件都齊了的話，對方會說要準備一下
+    if (!MateQuest.gapOK(id)) { const t = MateQuest.gapLeft(id) <= 1 ? '明天' : '後天'; return MateQuest.stepOK(id) ? `都準備好了，對方說要再想一下，${t}晚上再找對方聊聊` : `上一段剛說完，${t}晚上以後再找對方聊聊`; }
     return '';
   },
   mateHTML() {
@@ -606,6 +613,9 @@ Arrive123.add(function (r) {
 // v130（2026-12-17 使用者要求）：姜家祖傳鍛鎚（隕鐵開天錘的條件）原本是礦坑第 4、5 層的隨機事件 p_tiefather，
 //   運氣不好搜很多次都碰不到。改成拿到天外隕鐵以後，帶姜鐵兒走進「水晶石窟」（或在那裡按「探索」）就一定跳（樓層照 p_tiefather.floors，現在只有 q4）。
 //   條件照 dungeon.js 的 p_tiefather（要姜鐵兒同行、拿到隕鐵），給的東西也照它；跳過就記 ev_p_tiefather，隨機事件不會再出現
+// v138（2026-12-18 使用者要求）：p_tiefather 多了條件，要先在客棧打好隕鐵菜刀、而且隔一天（見 dungeon.js）。
+//   事件關掉以後先演姜鐵兒接下來想做什麼（Hint100），演完才跳「習得新招式：隕鐵開天錘」。
+//   原本事件一關就能打下一場，姜鐵兒在戰鬥裡先用出這一招、通知才跳，她的話也等打完才說
 Arrive123.add(function (r) {
   if (r.areaId !== 'quarry' || typeof EX_EVENTS === 'undefined') return null;
   const def = EX_EVENTS.p_tiefather, fl = G.dungeon.flags || {};
@@ -621,6 +631,11 @@ Arrive123.add(function (r) {
       const x = Explore.ctx(), ev = def.make(x), c = ev && ev.choices && ev.choices[0];
       const res = c && c.fn ? c.fn() : '';
       if (res) { this.log = res; this.text = `${this.text}<br><br>${res}`; }
+    },
+    after(next) {
+      const learn = () => { try { if (typeof Skills !== 'undefined' && Skills.fresh) Skills.fresh('tie'); } catch (e) { console.error(e); } next(); };
+      if (typeof Hint100 !== 'undefined' && Hint100.after) return Hint100.after(learn);
+      learn();
     },
   };
 });
@@ -729,6 +744,11 @@ const Probe123 = {
     if (typeof G === 'undefined' || !G || !Probe123.c3() || typeof DEEP === 'undefined') return null;
     const st = Probe123.st(), P = G.probe123 || {};
     if (st === 0 && G.day >= PROBE123.DAY) return { id: 'lieyao1', npc: 'lieyao', tag: '✦ 支線', sub: '背著長刀的客人，斗笠上還沾著泥', talk: Probe123.talk1 };
+    // v138：每一步都隔一天（找到路的隔天以後才來聽消息；十隻都打倒，第一次發現的隔天以後才來送東西）
+    const after = (d) => !Number.isFinite(d) || G.day > d;
+    if (st === 2 && !after(P.foundDay)) return null;
+    if (st === 3 && Probe123.all() && P.allDay == null) P.allDay = G.day;
+    if (st === 3 && Probe123.all() && !after(P.allDay)) return null;
     if (st === 2) return { id: 'lieyao2', npc: 'lieyao', tag: '✦ 支線・祕境深入調查', sub: '他坐在老位子上，像是在等你的消息', talk: Probe123.talk2 };
     if (st === 3 && Probe123.all()) {
       return { id: 'lieyao3', npc: 'lieyao', tag: '✦ 支線・祕境深入調查', sub: P.met != null ? '他又來了，腳邊放著一個用布包著的長包袱' : '背著長刀的客人，腳邊放著一個用布包著的長包袱',
@@ -796,6 +816,7 @@ if (typeof window !== 'undefined') window.Probe123 = Probe123;
 // 到王房那一層：找到多出來的路
 Arrive123.add(function (r) {
   if (Probe123.st() !== 1 || !Probe123.c3()) return null;
+  { const m = (G.probe123 || {}).met; if (Number.isFinite(m) && G.day <= m) return null; }   // v138：聽獵妖人說完的隔天以後才找得到
   const a = Probe123.guard(r);
   if (!a) return null;
   return {
@@ -803,7 +824,7 @@ Arrive123.add(function (r) {
     text: '這一層的深處，多了一條以前沒有的路。路的另一頭黑漆漆的，有很重的妖氣從裡面透出來。往前走了幾步，就像撞上一堵看不見的牆，怎麼也走不過去。',
     log: '這一層的深處多了一條以前沒有的路，可是走不過去。',
     btn: '記下來，回去告訴獵妖人',
-    now() { const P = Probe123.P(); P.st = 2; P.area = a; },
+    now() { const P = Probe123.P(); P.st = 2; P.area = a; P.foundDay = G.day; },
   };
 });
 
@@ -1456,3 +1477,88 @@ const Lover136 = {
     return { lines: L.map(l => l.slice()), log: [`${State.name(id)}：「${own[1]}」`, 'talk'] };
   },
 };
+
+// ===== [v140split] 祕境裡的劇情說到「隔天」的那一半，改到回客棧以後的早上演 =====
+// 用途：祕境裡只演當下發生的事；講到隔天、回客棧以後的事，拆成早上的劇情（STORY_DAYS）
+// - v140_cavein：坑道塌方讓鐵山撐住橫樑（dungeon.js 的 c_shan_cavein 記 caveinDay），隔天早上少年們的爹娘上門道謝，名聲 +15 在這裡給
+// - 同一批的其他拆法寫在原本那一段：碼頭的秤的 j2_pay（v108join.js）、提示小劇情的 inn: true（story-09.js 的 Hint100.check）、
+//   救人加入的人先自己去客棧（EX_RECRUIT）、二周目以後在祕境遇到就加入的七位（V52_RETURN 的 nr-*-0）、假結局演完就回客棧（explore.js 的 goHome）
+// 存檔：G.dungeon.flags.caveinDay＝救人的那天，caveinThanks＝已經道謝過的那一次（記救人的那天，下一輪再救一次還會再來）
+if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({ id: 'v140_cavein',
+  cond: () => { const F = G.dungeon && G.dungeon.flags; const d = F && F.caveinDay; return typeof d === 'number' && G.day > d && F.caveinThanks !== d; },
+  lines: () => {
+    const shan = !!G.companions.shan;
+    return [
+      ['narr', '一大早，幾對夫婦提著一籃雞蛋和兩袋白米，站在客棧門口。原來是昨晚在礦坑裡被救出來的那幾個少年的爹娘。'],
+      ...(shan ? [
+        ['narr', '他們拉著自家的孩子，一進門就要給鐵山跪下。鐵山連忙把人一個一個扶起來。'],
+        ['shan', '使不得、使不得！俺只是扛了一根木頭。'],
+        ['shan', '倒是這幾個小子，往後別再偷跑進礦坑了。坑道說塌就塌，下回可沒人剛好路過。'],
+      ] : [
+        ['narr', '他們拉著自家的孩子，一進門就連聲道謝，雞蛋和米說什麼也要留下。'],
+      ]),
+      ['narr', '（名聲 +15）'],
+    ];
+  },
+  now: () => { const F = G.dungeon.flags; F.caveinThanks = F.caveinDay; G.rep += 15; } });
+
+// ===== [v141village] 桃溪村內：村口、碼頭才遇得到的夜探事件 =====
+// 用途：2026-12-18 使用者要求「桃溪夜市」改成「桃溪村內」，分成村口、夜市、碼頭三張圖；這裡加村口、碼頭自己的事件
+// - 夜市原本的事件：商隊甩賣、找住處的旅人搬到村口，古董攤搬到碼頭（dungeon.js 的 EVENT_FLOORS）；算命攤搬到村口（story-07 的 V52_EVENTS）
+// - 村口：打更的老周（傳聞）、土地公廟（好感）、半夜的茶棚（茶葉、名聲）
+// - 碼頭：夜船的魚（魚蝦；秋水同行可以挑魚）、卸貨（銅錢；阿牛同行扛得多）、老船夫（傳聞）
+// - 都是一般事件，權重跟夜市原本的事件差不多，每次外出同一個只會遇到一次
+(function () {
+  if (typeof EX_EVENTS === 'undefined') return;
+  const pay = (x, n) => x.G.money >= n;
+  const heard = (x, pre, none) => { const t = x.rumor(); return t ? `${pre}「${t}」` : none; };
+  Object.assign(EX_EVENTS, {
+    // ---------- 桃溪村口 ----------
+    v141_watch: { floors: ['mk_gate'], weight: 2, make: (x) => ({
+      title: '打更的老周', text: '「天乾物燥，小心火燭——」打更的老周提著燈籠，從牌坊底下走過來。他看見你們，就在界碑上坐下來歇腳。',
+      choices: [
+        { text: '請他喝碗茶（-5 文）', req: () => pay(x, 5), reqText: '銀兩不足',
+          fn: () => { x.money(-5); return heard(x, '老周一口氣把茶喝光，說起前幾天一個過路的廚子在茶棚裡講的菜：', '老周一口氣把茶喝光，說了一大堆村裡的閒話，誰家的狗又追了誰家的雞。'); } },
+        { text: '打聲招呼就走', fn: () => '老周點點頭，又敲著梆子往村裡去了。' },
+      ] }) },
+    v141_shrine: { floors: ['mk_gate'], weight: 1.5, make: (x) => ({
+      title: '老榕樹下的土地公', text: '老榕樹底下有一座小小的土地公廟，香爐裡還插著幾支沒燒完的香。廟門兩邊的紅紙已經褪色了。',
+      choices: [
+        { text: '上一炷香（-5 文）', req: () => pay(x, 5), reqText: '銀兩不足',
+          fn: () => { x.money(-5); if (!x.run.mate) return '你拜了三拜。夜風吹過榕樹，香煙一直往上飄。'; x.aff(2); return `${x.name}也跟著拜了三拜。夜風吹過榕樹，香煙一直往上飄。（好感 +2）`; } },
+        { text: '點個頭就走', fn: () => '你朝土地公點了點頭，繼續往前走。' },
+      ] }) },
+    v141_tea: { floors: ['mk_gate'], weight: 2, make: (x) => ({
+      title: '半夜的茶棚', text: '村口的茶棚還沒收。賣茶的老婆婆守著一壺熱水，桌邊坐著兩個背著包袱的旅人，看樣子是在等天亮趕路。',
+      choices: [
+        { text: '跟老婆婆買茶葉（-30 文）', req: () => pay(x, 30), reqText: '銀兩不足',
+          fn: () => { x.money(-30); x.item('tea', 2); return '老婆婆從櫃子底下拿出一包自己炒的茶葉，用油紙包了兩層。（茶葉 ×2）'; } },
+        { text: '跟旅人聊聊', fn: () => { x.rep(2); return '兩個旅人是去府城做買賣的。聽說你在鎮上開客棧，他們說回程的時候一定來住。（名聲 +2）'; } },
+        { text: '不打擾了', fn: () => '你們沒有坐下，從茶棚邊走了過去。' },
+      ] }) },
+    // ---------- 桃溪碼頭 ----------
+    v141_catch: { floors: ['mk_dock'], weight: 2.5, make: (x) => ({
+      title: '夜船的魚', text: '一艘打夜魚的船剛靠岸，船家把魚簍一簍一簍搬上棧道。魚還在簍子裡跳，船家說趁新鮮便宜賣。',
+      choices: [
+        { text: '買一簍（-40 文）', req: () => pay(x, 40), reqText: '銀兩不足',
+          fn: () => { x.money(-40); x.item('fish', 2); x.item('shrimp', 1); return '船家把魚倒進你們的竹簍，又抓了一把河蝦塞進去。（鮮魚 ×2、河蝦 ×1）'; } },
+        { text: '請秋水挑魚（-40 文）', req: () => x.with('qiushui') && pay(x, 40), reqText: '需要秋水同行（與 40 文）',
+          fn: () => { x.money(-40); x.item('fish', 3); x.item('shrimp', 2); x.affTo('qiushui', 2); return '秋水蹲在簍子邊，看看魚鰓，又按按魚肚子，挑出最好的幾條。船家苦笑：「姑娘是行家啊。」（鮮魚 ×3、河蝦 ×2）'; } },
+        { text: '只是看看', fn: () => '船家也不在意，繼續吆喝著搬他的魚。' },
+      ] }) },
+    v141_unload: { floors: ['mk_dock'], weight: 2, make: (x) => ({
+      title: '天亮前的貨船', text: '一艘運米的貨船來晚了，船老大急著要在天亮前卸完。棧道上只剩兩個挑夫，扛得滿頭大汗。',
+      choices: [
+        { text: '捲起袖子幫忙', fn: () => { x.stamina(-10); x.money(20); return '你們跟著挑夫一袋一袋把米扛上岸。船老大塞了一把銅錢過來：「辛苦了，買碗熱湯喝。」（20 文、體力 -10）'; } },
+        { text: '請阿牛幫忙', req: () => x.with('aniu'), reqText: '需要阿牛同行',
+          fn: () => { x.money(40); x.affTo('aniu', 3); return '阿牛一肩扛兩袋，走得比挑夫還快。卸完了，船老大看著他直搖頭：「小兄弟，你這力氣不來碼頭真是可惜了。」阿牛摸摸頭，笑得很開心。（40 文）'; } },
+        { text: '不關我們的事', fn: () => '你們從貨船邊走了過去。身後傳來船老大的催促聲。' },
+      ] }) },
+    v141_ferry: { floors: ['mk_dock'], weight: 2, make: (x) => ({
+      title: '老船夫', text: '棧道盡頭坐著一個老船夫，正就著漁燈補網。他說他在這條河上撐了四十年的船，上游下游發生什麼事，他都聽過。',
+      choices: [
+        { text: '幫他理一理漁網', fn: () => heard(x, '老船夫一邊補網，一邊說起上游有個館子的招牌菜：', '老船夫一邊補網，一邊講他年輕的時候在河上遇過的大風浪，講到天都快亮了。') },
+        { text: '不打擾他了', fn: () => '老船夫頭也沒抬，梭子在網眼裡穿來穿去。' },
+      ] }) },
+  });
+})();

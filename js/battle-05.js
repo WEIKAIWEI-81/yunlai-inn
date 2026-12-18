@@ -425,7 +425,7 @@ const LV39 = {
     hulao: [68, 76, 84, 92],
     xia:   [72, 79, 86, 92],
   },
-  boss: { blackfox: 68, colossus: 64, swordsoul: 76, skywolf: 76 },
+  boss: { blackfox: 68, colossus: 64, swordsoul: 76, skywolf: 76, xiadragon: 96, halberdsoul: 99 },   // 2026-12-18：流霞蛟王 105 → 96、畫戟戰魂 105 → 99（作者決定；一周目上限 99）
   // 二周目起：一周目祕境的妖物（頭目、深層除外）再往上
   ng: { 2: 20, 3: 30 },
   c1areas: ['quarry', 'tomb', 'fox', 'mech', 'sword', 'star', 'hulao', 'xia'],

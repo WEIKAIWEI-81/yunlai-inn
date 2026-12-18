@@ -207,7 +207,7 @@ Object.assign(EX_EVENTS, {
   w_dew: { floors: ['w3'], weight: 3, make: (x) => ({
     title: '月下仙池', text: '池邊的石頭上凝著一顆顆露珠，月光照下來，每一顆裡面都映著一個小小的月亮。',
     choices: [
-      { text: '小心收集露水', fn: () => { x.item('moondew', 1); return '你們用葉子接了大半夜，終於收滿一小瓶。（瑤池月露 ×1）'; } },
+      { text: '小心收集露水', fn: () => { x.item('moondew', 1); return '你們用葉子一滴一滴地接，接了好一陣子，終於收滿一小瓶。（瑤池月露 ×1）'; } },
       { text: '在池邊歇一會兒', fn: () => { x.stamina(30); return '池邊的空氣又涼又甜，大家靠著亭柱打了個盹。（全隊體力 +30）'; } },
     ] }) },
 });

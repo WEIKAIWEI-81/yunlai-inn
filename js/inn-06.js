@@ -42,6 +42,7 @@ const Visit107 = {
         if (!v || !v.id || G.companions[v.id] || typeof COMPANIONS === 'undefined' || !COMPANIONS[v.id]) continue;
         const key = 'vis:' + v.id;
         if (Visit107.talked(key)) continue;
+        if (typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id)) continue;   // v138：剛住下來的傳說夥伴，當晚不提醒
         out.push({ key, name: COMPANIONS[v.id].name, run: () => Visit107.talkVisitor(v.id) });
       }
     } catch (e) { console.error(e); }

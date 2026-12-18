@@ -15,12 +15,14 @@
 //  ・提示：任務卡上的隱晦提示（SIDE_VEIL）、下一步的小劇情（HINT100_SCENE 的 j1:n、j2:n）
 //  ・跨周目：做完就跟其他支線一樣保留（KEEP85.j1／j2），之後每一輪不再發生；人照 v52return 的規則回來
 //  ・遮名：紅綃在端午那天、陸小七在夜市那一晚、秋水和阿牛在六月那天報過名字以後就不遮（包 Mask.faced）
-//  存檔：都是 G.dungeon.flags 的旗標 j1Start、j1Seen、j1Plan、j1Done、j1Wait、j2Start、j2Clue、j2Plan、j2Done、j2AniuWait，舊存檔沒有就是還沒發生
+//  存檔：都是 G.dungeon.flags 的旗標 j1Start、j1Seen、j1Plan、j1Done、j1Wait、j2Start、j2Clue、j2Plan、j2Done、j2Paid（v140：把錢送到碼頭的那天）、j2AniuWait，舊存檔沒有就是還沒發生
 // ============================================================
 const J108 = {
   CAST: { j1: ['hongxiao', 'xiaoqi'], j2: ['qiushui', 'aniu'] },
   f(k) { return !!(typeof G !== 'undefined' && G && G.dungeon && G.dungeon.flags && G.dungeon.flags[k]); },
   set(k, v) { G.dungeon.flags[k] = v == null ? true : v; },
+  // v138：旗標記的是哪一天（j1Start、j1Plan、j2Start、j2Plan），那一天過去了沒；舊存檔記的是 true，算過去了
+  after(k) { const v = G.dungeon.flags[k]; return typeof v !== 'number' || G.day > v; },
   kept(q) { return typeof Keep85 !== 'undefined' && Keep85.has && Keep85.has(q); },
   planned(id) { try { return typeof R52 !== 'undefined' && R52.on() && R52.planned(id); } catch (e) { return false; } },
   // 這一條還會不會發生（保留下來的不再發生）
@@ -56,9 +58,9 @@ if (typeof window !== 'undefined') window.J108 = J108;
       started: () => F('j1Start'),
       steps: [
         { text: '端午散場的舞娘', done: () => F('j1Start') },
-        { text: '夜市裡耍碗的少年', done: () => F('j1Seen'), hint: '夜間探索・桃溪夜市' },
+        { text: '夜市裡耍碗的少年', done: () => F('j1Seen'), hint: '夜間探索・桃溪村內的夜市' },
         { text: '找的是同一個人', done: () => F('j1Plan') },
-        { text: '把賣掉的場子要回來', done: () => F('j1Done'), hint: '夜間探索・桃溪夜市' },
+        { text: '把賣掉的場子要回來', done: () => F('j1Done'), hint: '夜間探索・桃溪村內的夜市' },
         { text: '紅綃、陸小七加入客棧', done: () => J108.both('j1'), hint: '客棧升到 2 級' },
       ],
       result: () => J108.both('j1') ? '完成' : null },
@@ -69,7 +71,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
         { text: '魚販跑了', done: () => F('j2Start') },
         { text: '蘆葦裡的船', done: () => F('j2Clue'), hint: '夜間探索・桃溪河畔' },
         { text: '灌了鉛的秤砣', done: () => F('j2Plan') },
-        { text: '在夜市找到胡老三', done: () => F('j2Done'), hint: '夜間探索・桃溪夜市' },
+        { text: '在夜市找到胡老三', done: () => F('j2Done'), hint: '夜間探索・桃溪村內的夜市' },
         { text: '秋水、阿牛加入客棧', done: () => J108.both('j2'), hint: '客棧升到 2 級' },
       ],
       result: () => J108.both('j2') ? '完成' : null },
@@ -99,7 +101,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
   // 跨周目保留：做完之後，這幾段劇情不再發生
   if (typeof KEEP85 !== 'undefined') {
     KEEP85.j1 = { ev: ['j1_start', 'j1_plan', 'j1_wait', 'j1_join'], flags: ['j1Done'] };
-    KEEP85.j2 = { ev: ['j2_start', 'j2_plan', 'j2_join', 'j2_aniu'], flags: ['j2Done'] };
+    KEEP85.j2 = { ev: ['j2_start', 'j2_plan', 'j2_pay', 'j2_join', 'j2_aniu'], flags: ['j2Done'] };
   }
 
   // ---------- 早上的劇情 ----------
@@ -115,7 +117,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['hongxiao', '……你這裡有空房嗎？先說好，姑奶奶現在身上沒錢，等我把包銀要回來再算房錢。'],
         ['player', '房間有。房錢的事，等妳把人找到再說。'],
         ['hongxiao', '哼，算你會做人。我叫紅綃。你們晚上要是去夜市，幫我留意一個穿綢衫、嘴裡鑲金牙的胖子。'],
-      ], now: () => J108.set('j1Start') },
+      ], now: () => J108.set('j1Start', G.day) },   // v138：記日子，夜市的金牙胖子隔天以後才遇得到
     { id: 'j1_plan', cond: () => J108.live('j1') && F('j1Seen') && !F('j1Plan'),
       lines: () => [
         ['narr', '你把夜市裡聽到的事告訴紅綃。她手裡的茶碗「喀」一聲擱在桌上。'],
@@ -128,9 +130,9 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['xiaoqi', '對。溫管事人不壞，就是看到錢眼睛會發亮。要是讓他知道那筆錢是偷來的，他不敢收。'],
         ['hongxiao', '班主走得急，工錢簿落在戲船上，被我收起來了。每個人該拿多少、包銀一共多少，上面都有他按的手印。'],
         ['hongxiao', '只是……一個散了班的舞娘，拿著一本簿子去說，誰會聽？'],
-        ['player', '那就一起去。晚上我們陪妳到夜市，當面跟溫管事把帳對清楚。'],
+        ['player', '那就一起去。今天先把簿子上的數目一筆一筆對清楚，明天晚上我們陪妳到夜市，當面跟溫管事把帳算明白。'],
         ['xiaoqi', '算我一個！那塊攤位是我的，我也要去討回來。'],
-      ], now: () => J108.set('j1Plan') },
+      ], now: () => J108.set('j1Plan', G.day) },
     { id: 'j1_wait', cond: () => J108.live('j1') && F('j1Done') && G.innLevel < 2 && !J108.both('j1'),
       lines: () => [
         ['hongxiao', '包銀分完了。老徐抓了藥，兩個小徒弟也搭上回家的船了。'],
@@ -168,7 +170,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['qiushui', '我爹的藥錢，就在那三個月的魚錢裡。……我得把錢找回來。'],
         ['player', '你們先別急。我們夜裡常在河邊走，順便幫你們找找。'],
         ['narr', '秋水把兩簍魚留在灶房，說魚錢等事情了了再算。阿牛把米扛進庫房，才跟著她回碼頭去。'],
-      ], now: () => { J108.set('j2Start'); G.stock.fish = (G.stock.fish || 0) + 6; } },
+      ], now: () => { J108.set('j2Start', G.day); G.stock.fish = (G.stock.fish || 0) + 6; } },
     { id: 'j2_plan', cond: () => J108.live('j2') && F('j2Clue') && !F('j2Plan'),
       lines: () => [
         ['narr', '秋水和阿牛一早就來了。阿牛把那顆秤砣放在手心掂了掂，眉頭皺了起來。'],
@@ -180,10 +182,19 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['aniu', '那他一定還會去！俺今晚就去堵他！'],
         ['qiushui', '……不行。碼頭的人他都認得，你一進門，他就從後門跑了。他在水上比誰都滑。'],
         ['qiushui', '客棧的人他也認得，可是他欠的不是你們的錢，不會一看到就跑。'],
-        ['player', '那晚上我們去。把這顆秤砣帶上，你們在碼頭等消息。'],
+        ['player', '我們才翻過他的船，他這一兩天一定躲著不敢露面。明天晚上我們再去，把這顆秤砣帶上，你們在碼頭等消息。'],
         ['aniu', '……好吧。那俺在碼頭守著他的船，他要是往水邊跑，俺就攔下來。'],
-      ], now: () => J108.set('j2Plan') },
-    { id: 'j2_join', cond: () => J108.live('j2') && F('j2Done') && !G.companions.qiushui,
+      ], now: () => J108.set('j2Plan', G.day) },
+    // v140：夜市抓到胡老三的隔天早上，把錢送到碼頭（地點在碼頭，旁白帶過去）
+    { id: 'j2_pay', cond: () => J108.live('j2') && F('j2Done') && typeof G.dungeon.flags.j2Paid !== 'number' && !G.companions.qiushui,
+      lines: () => [
+        ['narr', '天一亮，你就帶著昨晚算好的錢去了碼頭。秋水的魚錢、挑夫們的工錢，一包一包交到秋水和阿牛手上。'],
+        ['aniu', '一、二、三……一文都沒少！俺扛了三個月的簍子，總算拿到該拿的工錢了。'],
+        ['qiushui', '……謝謝。我這就去給我爹抓藥。'],
+        ['narr', '魚行的東家聽說了這件事，當天就把胡老三趕走，換了一桿新秤。'],
+      ], now: () => J108.set('j2Paid', G.day) },
+    // v140：送錢的隔天以後才來（秋水說藥「昨天抓齊了」）；舊存檔沒有 j2Paid，會先演 j2_pay
+    { id: 'j2_join', cond: () => J108.live('j2') && F('j2Done') && typeof G.dungeon.flags.j2Paid === 'number' && G.day > G.dungeon.flags.j2Paid && !G.companions.qiushui,
       lines: () => {
         const big = G.innLevel >= 2;
         const L = [
@@ -224,13 +235,13 @@ if (typeof window !== 'undefined') window.J108 = J108;
 
   // ---------- 夜探事件 ----------
   Object.assign(EX_EVENTS, {
-    j1_market: { floors: ['market'], weight: 20, flag: 'j1Start', noflag: 'j1Seen', cond: () => J108.live('j1'), make: (x) => ({
+    j1_market: { floors: ['market'], weight: 20, flag: 'j1Start', noflag: 'j1Seen', cond: () => J108.live('j1') && J108.after('j1Start'), make: (x) => ({
       title: '空地上的雜耍', text: '夜市角落有一塊空地，一個少年頭頂疊著五只碗，手上還拋著三把小飛刀。圍著看的人不多，地上的破碗裡只有幾枚銅錢。',
       choices: [
         { text: '問他夜市裡有沒有一個鑲金牙的胖子', fn: () => { x.flag('j1Seen', true); return '少年把碗一只一只接住、疊好。「鑲金牙的？你們說賈管事啊。」他擦了把汗。「我叫陸小七，本來在戲台旁邊有個攤位，耍碗耍了三年。最近來了個穿綢衫的胖子，一口氣把夜市賣藝的場子全買下來，說他是新管事，一個攤位每個月收三百文。我交不出來，攤位就被收走了。」他把破碗裡的銅錢倒進手心數了數。「他買場子的錢，是一大包現銀。那麼多錢，誰知道是哪裡來的。」（回去把這件事告訴紅綃吧）'; } },
         { text: '看完雜耍就走', fn: () => '少年朝你們鞠了個躬。你們丟了幾文錢，往夜市深處走去。' },
       ] }) },
-    j1_stage: { floors: ['market'], weight: 20, flag: 'j1Plan', noflag: 'j1Done', cond: () => J108.live('j1'), make: (x) => {
+    j1_stage: { floors: ['market'], weight: 20, flag: 'j1Plan', noflag: 'j1Done', cond: () => J108.live('j1') && J108.after('j1Plan'), make: (x) => {
       const end = '溫管事當場把場子契收了回去，賈長順買場子的現銀，一文一文還給了慶和班。陸小七的攤位也要回來了。紅綃抱著那本工錢簿，站在戲台下面，很久都沒說話。';
       const done = (t) => { x.flag('j1Done', true); x.rep(20); return t + end + '（名聲 +20）'; };
       return {
@@ -244,14 +255,15 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ],
       };
     } },
-    j2_reeds: { floors: ['river'], weight: 20, flag: 'j2Start', noflag: 'j2Clue', cond: () => J108.live('j2'), make: (x) => ({
+    j2_reeds: { floors: ['river'], weight: 20, flag: 'j2Start', noflag: 'j2Clue', cond: () => J108.live('j2') && J108.after('j2Start'), make: (x) => ({
       title: '蘆葦裡的船', text: '月光下，河彎的蘆葦叢裡藏著一條小船。船頭掛著一盞熄掉的燈籠，燈籠上寫著「魚行」兩個字。',
       choices: [
         { text: '上船看看', fn: () => { x.flag('j2Clue', true); return '船艙裡沒有人，只有一桿大秤、一本油膩膩的帳冊，還有一串用紅繩串起來的竹片，竹片上烙著「如意坊」三個字。秤砣拿在手裡，比看起來重得多。（帶回去給秋水和阿牛看看吧）'; } },
         { text: '先記下位置', fn: () => '你們記下了這個河彎，悄悄退回岸上。' },
       ] }) },
-    j2_catch: { floors: ['market'], weight: 20, flag: 'j2Plan', noflag: 'j2Done', cond: () => J108.live('j2'), make: (x) => {
-      const end = '胡老三身上還剩一大半沒輸掉的錢。秋水的魚錢、挑夫們的工錢，當場一筆一筆算清楚，第二天一早送到碼頭，交到秋水和阿牛手上。魚行的東家隔天就把他趕走，換了一桿新秤。';
+    j2_catch: { floors: ['market'], weight: 20, flag: 'j2Plan', noflag: 'j2Done', cond: () => J108.live('j2') && J108.after('j2Plan'), make: (x) => {
+      // v140：送錢、換秤改到隔天早上的 j2_pay 才演（人還在夜市，不講隔天的事）
+      const end = '胡老三身上還剩一大半沒輸掉的錢。秋水的魚錢、挑夫們的工錢，你們當場一筆一筆算清楚，包好收進行囊，等天亮再送去碼頭。';
       const done = (t) => { x.flag('j2Done', true); x.rep(20); return t + end + '（名聲 +20）'; };
       return {
         title: '如意坊的賭桌', text: '如意坊裡擠滿了人，骰子聲響成一片。最裡面那張桌子邊，一個瘦長臉的男人正把一把碎銀推上桌，就是胡老三。你們走到桌邊，他還笑著跟你們打招呼；等你把那顆秤砣掏出來，他的臉一下子就變了，抓起銀子就往後門鑽。',
@@ -302,9 +314,9 @@ if (typeof HS100 === 'function') HS100({
     ['lian', '少掌櫃，那位紅衣姑娘說的胖子，在夜市那種地方，白天大概是找不到的。'],
     ['player', '（夜裡去桃溪夜市走一趟，留意那個鑲金牙的人。）'],
   ] },
-  'j1:3': { lines: [
-    ['lian', '紅綃姑娘把那本工錢簿翻了好幾遍，說今晚就要去。'],
-    ['player', '（晚上陪他們帶著工錢簿去夜市，找溫管事把帳說清楚。）'],
+  'j1:3': { inn: true, lines: [
+    ['lian', '紅綃姑娘把那本工錢簿翻了好幾遍，說要先把每一筆都對清楚，明天晚上再去。'],
+    ['player', '（陪他們帶著工錢簿去夜市，找溫管事把帳說清楚。）'],
   ] },
   'j2:1': { lines: [
     ['lian', '秋水姑娘留下的魚，我先養在水缸裡了。'],
@@ -313,6 +325,6 @@ if (typeof HS100 === 'function') HS100({
   ] },
   'j2:3': { lines: [
     ['lian', '如意坊啊……那間賭坊天黑以後最熱鬧。'],
-    ['player', '（晚上帶著那顆秤砣，去夜市找胡老三吧。）'],
+    ['player', '（等胡老三放下戒心，晚上帶著那顆秤砣，去夜市找他吧。）'],
   ] },
 });

@@ -320,6 +320,7 @@ const DISH_TALK39 = {
       for (const s of q.steps) {
         const id = bossOf(s);
         let done = false; try { done = !!s.done(); } catch (e) { }
+        if (!done && Story.missed(q, s)) continue;   // v139：錯過的步驟跳過
         if (!id) { if (!done) break; continue; }
         if (done) continue;
         if (Dish39.heard(id) || G.dungeon.bosses[id] || G.dishTold39[id] || !Dish39.where(id)) break;

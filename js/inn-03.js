@@ -585,7 +585,7 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
 (function () {
   const it = (id, p, a = 1, b = 2) => ({ k: 'item', id, n: [a, b], p });
   const ADD = {
-    market: { 0: [it('gancao', 0.2), it('bohe', 0.15)] },
+    market: { 1: [it('gancao', 0.2), it('bohe', 0.15)] },   // v141：桃溪村內的第 2 張圖才是夜市（藥攤）
     river:  { 0: [it('changpu', 0.06, 1, 1)] },
     quarry: { 0: [it('aicao', 0.3)], 2: [it('changpu', 0.1, 1, 1)], 3: [it('qixing', 0.06, 1, 1)], 4: [it('qixing', 0.08, 1, 1)] },
     tomb:   { 0: [it('aicao', 0.3)], 1: [it('danggui', 0.25), it('huangqi', 0.2)], 2: [it('shouwu', 0.12, 1, 1)], 3: [it('qiye', 0.12, 1, 1)], 5: [it('longxue', 0.06, 1, 1)] },

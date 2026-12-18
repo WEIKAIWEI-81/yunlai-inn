@@ -52,6 +52,12 @@ const Hearts = {
   // 任務完成，可以告白了
   ready(id) { return id === 'yan' ? Hearts.f('yanTeaDone') : id === 'yaoguang' ? Hearts.f('yaoDuel') : true; },
   lamps() { return typeof Tales !== 'undefined' ? Tales.countWith('yaoguang') : 0; },
+  // v138：第七盞燈是哪一天點亮的（Tales 記的是第一次同行那天 +1）；還沒七盞、或舊存檔記的不是數字就回傳 null
+  lamp7Day() {
+    if (typeof Tales === 'undefined' || typeof TALE_AREAS === 'undefined') return null;
+    const B = Tales.book(), ds = TALE_AREAS.map(a => B['yaoguang:' + a]).filter(Number.isFinite).sort((a, b) => a - b);
+    return ds.length >= YAO_LAMPS ? ds[YAO_LAMPS - 1] - 1 : null;
+  },
   // 天璇今天會上門嗎
   duelToday() { const H = G.hearts && G.hearts.yaoguang; return !!(H && H.duel != null && G.day >= H.duel && !Hearts.f('yaoDuel') && G.companions.yaoguang && !Hearts.over('yaoguang')); },
   duel(next) { Duel.start(next, TIANXUAN); },
@@ -135,7 +141,7 @@ STORY_DAYS.push(
   { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.stock.cloudtea || 0) >= 1 && (G.weather === 'snow' || G.day >= SD(12, 1)),
     lines: () => [['narr', '初雪的早上。你把從劍心崖帶回來、一直封著的雪水煮開，再把雲頂仙茶輕輕放進壺裡。'], ['narr', '茶香飄出後院的時候，劍無歸正好推門出來。他愣在門口，很久沒有說話。'], ['yan', '……就是這個味道。水溫高了半分，茶葉也多放了兩片……不過，還算湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶要怎麼喝都會忘記。'],
     ['player', '往後你想喝，說一聲就好。雪水我存了好幾罈。'], ['narr', '他喝完了那壺茶，第一次對你笑了。（劍無歸好感 +8）']],
-    now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = true; const c = G.companions.yan; Aff.add(c, 8); } },
+    now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = G.day; const c = G.companions.yan; Aff.add(c, 8); } },
   { id: 'h_yao_start', cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
     lines: () => [['narr', '夜裡，瑤光坐在屋頂上，晃著腿數天上的星星。'], ['yaoguang', '{P}，天上的規矩煩死人了，連我出門忘關星門都要被天璇姊姊唸三天……最麻煩的一條是，墜到凡間的星星，到了歲末那天一定要回去。'], ['yaoguang', '除非……在人間點亮七盞「星燈」。'], ['player', '星燈？'], ['yaoguang', '只要跟心裡最在乎的人一起去一個沒去過的地方，我的心口就會亮起一盞。'], ['yaoguang', '等七盞都亮了，還要到人間最高、離天最近的瑤池去，讓天上的姊姊們看見。'], ['yaoguang', '……你願意陪我嗎？']],
     now: () => { Hearts.st('yaoguang').start = G.day; } },
@@ -143,7 +149,8 @@ STORY_DAYS.push(
 
 // ---------------- 探索中的事件 ----------------
 Object.assign(EX_EVENTS, {
-  h_yan_leaf: { floors: ['w2'], weight: 40, cond: (x) => x.with('yan') && Hearts.st('yan').start != null && !x.flag('yanTeaLeaf'), make: (x) => ({
+  // v138：茶約說好的隔天以後才找得到老茶樹；七盞燈點齊、說好去瑤池的隔天以後才看得到星影
+  h_yan_leaf: { floors: ['w2'], weight: 40, cond: (x) => x.with('yan') && Hearts.st('yan').start != null && G.day > Hearts.st('yan').start && !x.flag('yanTeaLeaf'), make: (x) => ({
     title: '雲頂老茶樹', text: '桃林最深處，一棵老茶樹從雲裡長出來，樹幹上刻著兩個模糊的字。劍無歸站在樹下，伸手摸了摸那兩個字。',
     choices: [
       { text: '陪他摘下新芽', fn: () => { x.flag('yanTeaLeaf', true); x.item('cloudtea', 1); x.affTo('yan', 5); return '「……是他的名字。」劍無歸小心地摘下幾片新芽，用布包好。（茶約：取得雲頂老茶樹的新芽、雲頂仙茶 ×1、劍無歸好感 +5）'; } },
@@ -154,7 +161,8 @@ Object.assign(EX_EVENTS, {
       { text: '「我們陪你一起。」（迎戰）', fn: () => { x.fight('yandemon'); return '劍無歸拔出了劍。這一次，他不是一個人。'; } },
       { text: '先撤退，養足精神再來', fn: () => '人影沒有追上來。它只是站在原地，看著劍無歸。' },
     ] }) },
-  h_yao_pool: { floors: ['w3'], weight: 40, cond: (x) => x.with('yaoguang') && Hearts.on('yaoguang') && Hearts.lamps() >= YAO_LAMPS && !x.flag('yaoPool'), make: (x) => ({
+  h_yao_pool: { floors: ['w3'], weight: 40, cond: (x) => x.with('yaoguang') && Hearts.on('yaoguang') && Hearts.lamps() >= YAO_LAMPS && !x.flag('yaoPool')
+      && G.day > (Number.isFinite(Hearts.st('yaoguang').start) ? Hearts.st('yaoguang').start : -1) && G.day > (Number.isFinite(Hearts.lamp7Day()) ? Hearts.lamp7Day() : -1), make: (x) => ({
     title: '瑤池星影', text: '池水靜得像一面鏡子，北斗七星倒映在水面上，可是只有六顆。瑤光蹲在池邊，水裡的倒影忽然變成了另一個少女。',
     choices: [
       { text: '握住瑤光的手', fn: () => { x.flag('yaoPool', true); Hearts.st('yaoguang').duel = G.day + 1; x.affTo('yaoguang', 5);

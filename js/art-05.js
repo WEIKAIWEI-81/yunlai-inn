@@ -346,6 +346,8 @@ const Amb45 = (function () {
 //   ・田地：每塊田照作物和生長進度畫；排「農活」的人在田裡翻土、澆水、拔草、看作物。
 //   ・一樓、二樓還是原本的畫面（UI.floor2）。
 //   只換畫面，不改經營的結果。背景畫在離屏畫布上，天色或等級變了才重畫。
+//   v140：劇情演出（art-07 的 v140stage）畫那一格時會設 View45.force（強制切到門前、後院、田地，夜裡也可以）
+//         和 View45.cast（只畫演出的人，不畫路人、休息和農活的人），畫完就清掉。
 //   像素美術風格對齊 v43bg（仙俠山水像素：Bayer 4×4 抖動漸層、色相偏移明暗、
 //   層巒山嵐、飛簷翹角古建、雕花石燈、錦鯉蓮池、精繪農作與竹籬）。
 // ============================================================
@@ -1509,7 +1511,7 @@ const Amb45 = (function () {
       r(g, x + 5, y - 9, 5, 4, '#b89058'); r(g, x + 5, y - 9, 5, 1, '#8a6a3a'); r(g, x + 6, y - 11, 3, 1, '#8a6a3a');
       r(g, x + 6, y - 10, 1, 1, '#7ab050'); r(g, x + 8, y - 10, 1, 1, '#e06040');
     }
-    if (e.weather === 'rain' || e.weather === 'snow') umbrella(g, x, y, w.um || '#c8442e');
+    if ((e.weather === 'rain' || e.weather === 'snow') && w.um !== false && w.pose !== 'lie') umbrella(g, x, y + ((typeof Stage140 !== 'undefined' && Stage140.lift) ? Stage140.lift(w) : 0), w.um || '#c8442e');   // v140：um 是 false 的人不撐傘；v142：跪下、低頭時傘跟著低下來，躺下就不撐
     else if (isNight(e.min) && w.lamp && w.kind === 'walk') {
       r(g, x + 6, y - 12, 1, 3, '#5a3e28'); r(g, x + 5, y - 9, 3, 4, '#f4c860');
       lamps.push({ x: x + 6, y: y - 7, c: '#ffc870', rad: 10 });
@@ -1564,8 +1566,9 @@ const Amb45 = (function () {
       g.globalAlpha = 1;
     }
     const items = [];
-    for (const w of Front.walkers) items.push(w);
-    for (const p of Front.pend) {
+    if (View45.cast) items.push(...View45.cast);   // v140：劇情演出時只畫演出的人
+    else for (const w of Front.walkers) items.push(w);
+    if (!View45.cast) for (const p of Front.pend) {
       const base = (p.a.t - Sim.t) * 12, fade = clamp((t - p.born) / 0.4, 0, 1);
       for (let j = 0; j < p.size; j++) {
         const s = base + j * 9; if (s <= 0) continue;
@@ -1573,7 +1576,7 @@ const Amb45 = (function () {
         items.push({ look: p.looks[j], x: q.x, y: q.y, moving: f > 0, phase0: p.ph + j * 1.3, alpha: Math.min(fade, s < 7 ? s / 7 : 1), kind: 'walk', um: '#c8442e' });
       }
     }
-    for (const p of Front.leave) for (let j = 0; j < p.looks.length; j++) {
+    if (!View45.cast) for (const p of Front.leave) for (let j = 0; j < p.looks.length; j++) {
       const s = p.s - j * 9; if (s <= 0) continue;
       const q = Front.at(s, p.dir, j);
       items.push({ look: p.looks[j], x: q.x, y: q.y, moving: f > 0, phase0: p.ph + j * 1.3, alpha: s < 7 ? s / 7 : 1, kind: 'walk', um: '#4a7a9a' });
@@ -1989,7 +1992,7 @@ const Amb45 = (function () {
         r(g, fx + (dir > 0 ? -1 : 3), tailY, 1, 1, k ? '#f6d878' : '#f8a878');
       }
     }
-    const ents = Rest.list();
+    const ents = View45.cast ? View45.cast.slice() : Rest.list();   // v140：劇情演出時只畫演出的人
     ents.sort((a, b) => a.y - b.y);
     rustle(g, 284, 48, 22, SEAS[e.season], e);
     for (const p of ents) Sim.drawEntity(g, p, e.min);
@@ -2002,6 +2005,7 @@ const Amb45 = (function () {
       glow(g, 129, 25, 16, '#ffb860', 0.12 * a);
       glow(g, 33, 38, 18, '#ffb860', 0.13 * a);
     }
+    if (View45.cast) return [];
     return ents.map(p => ({ x: p.x, y: p.y, text: `<b>${State.name(p.id)}</b>　${p.text}` }));
   };
 
@@ -2472,12 +2476,14 @@ const Amb45 = (function () {
         }
       } });
     });
-    const men = P.length ? Farm.step(dt, e, P) : [];
+    const cast = View45.cast;   // v140：劇情演出時只畫演出的人
+    const men = cast ? cast : P.length ? Farm.step(dt, e, P) : [];
     for (const s of men) items.push({ y: s.y + 0.5, draw: () => Sim.drawEntity(g, s, e.min) });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
     Amb.step(dt, e, 'farm'); Amb.draw(g);
     weatherFx(g, e); lightFx(g, e);
+    if (cast) return [];
     return men.map(s => ({ x: s.x, y: s.y, text: `<b>${State.name(s.id)}</b>　${s.moving ? '正走去另一塊田' : ACT_TEXT[s.act] || '在田裡忙'}` }));
   };
 
@@ -2551,12 +2557,13 @@ const Amb45 = (function () {
   // ============================================================
   const NAMES = [['front', '門前'], ['f1', '一樓'], ['f2', '二樓'], ['rest', '後院'], ['farm', '田地']];
   const View45 = {
-    v: 'f1', hit: [], last: 0,
+    v: 'f1', hit: [], last: 0, force: null, cast: null,
     ok() {
       const ph = typeof Game !== 'undefined' ? Game.phase : '';
       return !!(typeof G !== 'undefined' && G && (ph === 'prep' || ph === 'business'));
     },
     cur() {
+      if (this.force) return this.force;   // v140：劇情演出時強制切到演出的場景（force、cast 只在 v140stage 畫那一格時設定）
       if (!this.ok()) return 'f1';
       if (this.v === 'f2' && !State.has2F()) return 'f1';
       return this.v;

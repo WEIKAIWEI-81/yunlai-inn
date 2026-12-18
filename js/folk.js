@@ -237,7 +237,7 @@ STORY_DAYS.push(
       ['narr', '幾針下去，商人長長吐出一口氣，臉色慢慢紅潤起來。大堂裡響起一片喝采。'],
       ['baizhi', '舉手之勞罷了，在下白芷，走方行醫的。聽街坊說雲來客棧的掌櫃常帶夥計往後山走動？'],
       ['baizhi', '我找一味「七星草」很久了，它長在後山礦坑深處的岩縫裡，有七片葉子，夜裡會發出微光。要是剛好遇到，麻煩順手幫我採一株。'],
-    ], now: () => Story.set('bzQuest') },
+    ], now: () => { Story.set('bzQuest'); Story.set('bzDay', G.day); } },   // v138：七星草隔天以後才找得到
   { id: 'bz_join', cond: () => Story.f('bzHerb') && !G.companions.baizhi,
     lines: () => [
       ['baizhi', '這是……七星草！連根鬚都完好無損！'],
@@ -309,7 +309,7 @@ STORY_DAYS.push(
 
 // 夜間探索的事件
 Object.assign(EX_EVENTS, {
-  q_herb: { floors: ['q2', 'q3'], weight: 3, flag: 'bzQuest', noflag: 'bzHerb', cond: (x) => !x.G.companions.baizhi, make: (x) => ({
+  q_herb: { floors: ['q2', 'q3'], weight: 3, flag: 'bzQuest', noflag: 'bzHerb', cond: (x) => !x.G.companions.baizhi && Story.dayAfter('bzDay'), make: (x) => ({
     title: '七星草', text: '岩縫深處長著一株小草，七片葉子排成勺子的形狀，在黑暗中泛著微微的星光。這就是白芷說的「七星草」！',
     choices: [
       { text: '小心地連根挖起', fn: () => { x.flag('bzHerb', true); x.exp(20); return '你們用濕布把七星草包好，揣進懷裡。回去交給白芷吧！'; } },
@@ -319,7 +319,7 @@ Object.assign(EX_EVENTS, {
     title: '樹上的獵戶', text: '老樹下躺著一張斷了弦的長弓。一群野狗圍著樹幹狂吠。樹枝上有一個年輕獵戶抱著箭袋，臉色蒼白。',
     choices: [
       { text: '衝上去救人！', fn: () => { x.fight(['wilddog', Math.max(16, (x.floor.lv || 6) + 10)], { elite: true, after: 'recruit_moyu' }); return '「喂——樹下那群畜生，往這邊來！」'; } },
-      { text: '先撤退，回去搬救兵', fn: () => '你們悄悄退了回去……樹上那個人，撐得住嗎？' },
+      { text: '先退到一旁，再想辦法', fn: () => '你們悄悄退開了……樹上那個人，撐得住嗎？' },
     ] }) },
 });
 EX_AFTER.recruit_moyu = (next) => Explore.recruit('moyu', next);
@@ -331,6 +331,9 @@ EX_RECRUIT.moyu = [
   ['moyu', '……好。吃了你們的飯，我這條命就算你們的。以後山裡的路，都由我帶。'],
   ['player', '一頓飯換一條命？我這客棧沒這麼黑心啊……'],
   ['moyu', '……那就多添一碗飯。說過的話，算數。'],
+  // v140：隊伍還要往下走，墨羽先自己去客棧
+  ['player', '我們還要往裡面走一段。你先下山，到桃溪鎮的雲來客棧等我們，跟店裡的人說一聲，就有熱飯吃。'],
+  ['narr', '墨羽點點頭，撿起那張斷了弦的弓，往山下走了。'],
   ['narr', '墨羽加入了！'],
 ];
 

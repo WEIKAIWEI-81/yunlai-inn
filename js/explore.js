@@ -152,8 +152,10 @@ const Explore = {
     const back = r.floorSt[fi];
     r.fi = fi; r.nodes = back ? back.nodes : 0; r.searched = back ? back.searched : 0; r.deepest = Math.max(r.deepest, fi + 1);
     Explore.fade = 1; Explore.parts = [];
-    if (back) Explore.log(`—— 回到第 ${fi + 1} 層・${f.name} ——`, 'floor');
-    else { Explore.log(`—— 第 ${fi + 1} 層・${f.name} ——`, 'floor'); Explore.log(f.desc); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
+    // v141：沒有戰鬥的地方（桃溪村內）不分第幾層，只寫地名
+    const fnm = r.area.town ? f.name : `第 ${fi + 1} 層・${f.name}`;
+    if (back) Explore.log(`—— 回到${fnm} ——`, 'floor');
+    else { Explore.log(`—— ${fnm} ——`, 'floor'); Explore.log(f.desc); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
     const reach = G.dungeon.reach[r.areaId] || 0;
     if (!r.area.town && fi + 1 > reach) {
       G.dungeon.reach[r.areaId] = fi + 1;
@@ -226,6 +228,22 @@ const Explore = {
     if (!Explore.upState().ok) return;
     Explore.tick();
     Explore.enter(r.fi - 1);
+  },
+  // v141：沒有戰鬥的地方（桃溪村內：村口、夜市、碼頭）可以直接走到另一張圖：回傳 { ok, why, cost, to }
+  townState(fi, r = Explore.run) {
+    const to = r && r.area.town ? r.area.floors[fi] : null;
+    if (!to || fi === r.fi) return { ok: false, why: '' };
+    const cost = Explore.moveCost(to, r);
+    if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, to };
+    if (Explore.staLeft(r) <= cost) return { ok: false, why: '體力不足', cost, to };
+    return { ok: true, cost, to };
+  },
+  townGo(fi) {
+    const r = Explore.run;
+    if (!r || r.battle || r.encounter || r.over) return;
+    if (!Explore.townState(fi, r).ok) return;
+    Explore.tick();
+    Explore.enter(fi);
   },
 
   // 時間前進 30 分鐘
@@ -1024,7 +1042,8 @@ const Explore = {
     if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);   // v42c：打贏了，倒下的人被扶起來
     const sn = Explore.fx('snack');
     if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的生命 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
-    const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); Explore.render(); };
+    // v140：goHome＝頭目倒下後的劇情說大家走出去了（假結局），演完就回客棧
+    const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); if (Explore.run.goHome) return Explore.finish(false); Explore.render(); };
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
       if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
@@ -1143,6 +1162,7 @@ const Explore = {
       case 'explore': Explore.explore(); break;
       case 'deeper': Explore.descend(); break;
       case 'up': Explore.ascend(); break;
+      case 'town': Explore.townGo(+ds.fi); break;   // v141：桃溪村內換一張圖
       case 'home': Explore.finish(false); break;
       case 'fight': Explore.decide('fight'); break;
       case 'flee': Explore.decide('flee'); break;
@@ -1211,7 +1231,13 @@ const Explore = {
       const downBtn = d.next
         ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>往下：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}<br>建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
         : `<button class="btn ex-btn" disabled><b>已是最深處</b></button>`;
-      const nextBtn = r.area.town ? '' : `<div class="ex-floorbtn">${upBtn}${downBtn}</div>`;
+      // v141：沒有戰鬥的地方有好幾張圖（桃溪村內）：列出其他幾張圖，直接走過去
+      const townBtn = () => r.area.floors.length < 2 ? '' : `<div class="ex-floorbtn ex-town">${r.area.floors.map((ff, i) => {
+        if (i === r.fi) return '';
+        const s = Explore.townState(i, r);
+        return `<button class="btn ex-btn" data-act="ex" data-op="town" data-fi="${i}" ${s.ok ? '' : 'disabled'}><b>走到${ff.name}</b><small>30 分鐘・體力 -${s.cost}${s.ok ? '' : `<br><span class="red">${s.why}</span>`}</small></button>`;
+      }).join('')}</div>`;
+      const nextBtn = r.area.town ? townBtn() : `<div class="ex-floorbtn">${upBtn}${downBtn}</div>`;
       body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
         <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">

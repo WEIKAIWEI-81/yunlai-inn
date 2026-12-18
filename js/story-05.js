@@ -48,7 +48,8 @@ const Order35 = {
 
 // ---------- 姜鐵兒：天外隕鐵可能在第一次羈絆事件之前就找到了 ----------
 Order35.bond('tie', 0, [
-  { when: () => Order35.f('meteorTaken') && G.tools.includes('meteorknife'), lines: [
+  // v138：姜鐵兒自己把隕鐵帶回來的那一晚，菜刀還沒打好，她正在後院打（台詞照這一段）
+  { when: () => Order35.f('meteorTaken') && (G.tools.includes('meteorknife') || !!Order35.f('meteorTie')), lines: [
     ['narr', '後院傳來叮叮噹噹的聲響。姜鐵兒架起了小火爐，正在敲打一塊鐵胚。'],
     ['tie', '少掌櫃，吵到你了？我睡不著，手癢。'],
     ['tie', '我爹是鑄劍師，他打了一輩子的劍，最後那一把卻沒能打完。他說，還缺一塊天外隕鐵。'],

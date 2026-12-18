@@ -109,8 +109,11 @@ const UI = {
     if (mask && typeof who === 'string' && COMPANIONS[who] && !Mask.known(who)) sp = { name: '？？', look: sp.look };
     const text = (mask ? Mask.t : (t) => t)(U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
     d.choices = choices || null;
-    const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn" data-act="dlgChoice" data-i="${i}">${typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text}</button>`).join('')}</div>` : '';
+    // v139：選項有 off（不能選的原因）就照樣列出來，按鈕不能按，下面寫原因
+    const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn${c.off ? ' off' : ''}" data-act="dlgChoice" data-i="${i}"${c.off ? ' disabled' : ''}>${typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text}${c.off ? `<small>${U.esc(c.off)}</small>` : ''}</button>`).join('')}</div>` : '';
+    // v143：沒有選項的那一句，右上角有「跳過劇情」（ui-06.js 的 Skip143）
     $('#dialog').innerHTML = `<div class="dlg-box ${sp.look ? '' : 'narr'}" data-act="${choices ? '' : 'dlgNext'}">
+      ${choices ? '' : '<button class="dlg-skip" data-act="dlgSkip">跳過劇情 »</button>'}
       ${sp.look ? `<img class="dlg-pt" src="${portraitURL(sp.look, 7)}" alt="">` : ''}
       <div class="dlg-main">
         ${sp.name ? `<div class="dlg-name">${U.esc(sp.name)}</div>` : ''}
@@ -144,6 +147,7 @@ const UI = {
   // —— 劇情／祕境解鎖提示 ——
   //   v126：kind 'func' 是新功能（例如姜鐵兒加入後的「冶煉」），提示寫在 u.tip
   unlockPopup(list, cb) {
+    if (typeof Skip143 !== 'undefined' && Skip143.on) { Skip143.unlock(list); if (cb) cb(); return; }   // v143：跳過劇情時不跳視窗，收進跳完的通知
     const ic = { main: '主', side: '支', map: '境', fabao: '寶' };
     const rows = list.map(u => `<div class="unlock-row ${u.kind}"><span class="ul-ic">${ic[u.kind] || '新'}</span><b>${u.text}</b></div>`).join('');
     const tips = [];
@@ -164,7 +168,7 @@ const UI = {
       case 'modalBtn': { const b = UI.modalButtons[+ds.i]; const keep = b.keep; if (!keep) UI.closeModal(); b.fn && b.fn(); break; }
       case 'modalClose': UI.closeModal(); break;
       case 'dlgNext': UI.dialogNext(); break;
-      case 'dlgChoice': { const d = UI.dlg, c = d.choices[+ds.i]; d.choices = null; const more = c.fn && c.fn(); if (Array.isArray(more) && more.length) d.lines.splice(d.i + 1, 0, ...more); UI.renderTop(); UI.dialogNext(); break; }
+      case 'dlgChoice': { const d = UI.dlg, c = d.choices[+ds.i]; if (!c || c.off) break; d.choices = null; const more = c.fn && c.fn(); if (Array.isArray(more) && more.length) d.lines.splice(d.i + 1, 0, ...more); UI.renderTop(); UI.dialogNext(); break; }
       case 'tab': {
         if (!Story.unlocked(ds.tab)) { UI.toast(`🔒 ${Story.TAB_UNLOCK[ds.tab] || '尚未開放'}`); break; }
         UI.tab = ds.tab; const S = Story.st(); delete S.newTab[ds.tab]; if (ds.tab === 'story') S.news = 0;
@@ -871,7 +875,7 @@ const UI = {
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
         <div class="lc-main"><b class="lq-name">✦ ${def.name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${def.title}・${v.recall ? "不知為何，被什麼喚到了這裡" : v.rival ? "踢館輸給你們的對手，今晚上門來了" : "神祕的住客"}</small><div class="sub">${def.bio}</div></div>
-        <button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>
+        ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? '<button class="btn sm" disabled>剛住下來</button>' : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>`}
       </div>`;
     }).join('');
     $('#panel').innerHTML = `<div class="night-panel">
@@ -912,6 +916,7 @@ const UI = {
   },
   talkVisitor(id) {
     if (!State.apOK() || G.companions[id]) return;
+    if (typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(id)) return UI.toast('對方剛住下來，明天晚上再來聊吧');
     UI.spendAP();
     const lines = Legends.talk(id);
     const joined = !!G.companions[id];
@@ -940,7 +945,7 @@ const UI = {
     if (hg) return UI.dialog(hg, () => { UI.renderTop(); after(); });
     const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
     if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
-    if (id === 'qing' && c.bonds >= 1 && !Story.f('qingChoice')) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果
+    if (id === 'qing' && c.bonds >= 1 && (!Story.f('qingChoice') || !Story.dayAfter('qingChoiceDay'))) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果（v138：而且是隔天以後）
     if (c.bonds === 3) {
       // v136：有專屬支線的夥伴（會告白的、家人型的都一樣），支線還沒走完時心意事件先不發生（話到嘴邊又嚥回去，只演一次；不會先變成知己）。
       //   支線走完以後，夜裡閒聊再演心意事件（MateQuest.confess），那時才成為戀人、知己或家人，學到對方教的招式
@@ -957,6 +962,7 @@ const UI = {
     }
     const ev = BOND_EVENTS[id][c.bonds];
     c.bonds++;
+    c.bondDay = G.day;   // v138：記下這一天，接在羈絆事件後面的支線步驟隔天以後才發生（Story.bondAfter）
     UI.dialog(typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines, () => {
       const rw = ev.reward || {};
       const got = [];
@@ -1128,13 +1134,16 @@ const UI = {
       if (st === 'locked') return '';
       const res = q.result();
       const label = st === 'done' ? (RESULT_NAME[res] || res) : st === 'fail' ? '未竟' : '進行中';
+      // v139：錯過的步驟（Story.missed）打叉，不給提示
       const steps = typeof Veil !== 'undefined' && Veil.on(q) ? Veil.stepsHTML(q, st) : q.steps.filter(s => !s.show || s.show()).map(s => {
-        const d = s.done();
-        return `<li class="${d ? 'ok' : ''}"><i>${d ? '✓' : '○'}</i>${Story.stepText(s)}${!d && s.hint ? `<small>${s.hint}</small>` : ''}</li>`;
+        const d = s.done(), m = !d && Story.missed(q, s);
+        return `<li class="${d ? 'ok' : m ? 'miss' : ''}"><i>${d ? '✓' : m ? '✗' : '○'}</i>${Story.stepText(s)}${!d && !m && s.hint ? `<small>${s.hint}</small>` : ''}</li>`;
       }).join('');
+      const info = q.info ? q.info() : '';
       return `<div class="quest ${q.kind} ${st}">
         <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward && q.kind !== 'side' ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
         <div class="sub">${q.desc}</div>
+        ${info ? `<div class="q-info">${info}</div>` : ''}
         <ul class="q-steps">${steps}</ul>
         ${st === 'done' && q.endText && q.endText[res] ? `<div class="q-end">${q.endText[res]}</div>` : ''}
       </div>`;

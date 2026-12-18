@@ -1079,8 +1079,10 @@ const Sim = {
         self.arrivals.sort((a, b) => a.t - b.t);
         self.parties.forEach(p => p.patience *= 1.2);
       },
+      // 2026-12-18：客人說菜單上的都吃膩了，所以只挑今天菜單上沒有的菜（原本會挑到菜單上就有的）
       findCookable(tag) {
-        const list = Object.keys(G.recipes).filter(id => RECIPE[id].tags.includes(tag) && State.canMake(id));
+        const menu = Array.isArray(G.menu) ? G.menu : [];
+        const list = Object.keys(G.recipes).filter(id => RECIPE[id] && RECIPE[id].tags.includes(tag) && !menu.includes(id) && State.canMake(id));
         list.sort((a, b) => RECIPE[b].price - RECIPE[a].price);
         return list.length ? RECIPE[list[0]] : null;
       },

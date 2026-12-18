@@ -370,11 +370,11 @@ const ENSEMBLES = {
       { hint: '打聽消息要花錢', aff: 58, need: { money: 600 }, lines: [
         ['narr', '白墨抄回來一本帳，沈硯帶回來一疊口供，柳如煙記下了十七個版本的同一個故事。'], ['mo', '少掉的靈石，全都被埋進了仙脈裡。仙盟嘴上說要封住仙脈，其實在二十年之約以前，一直是用靈石在「餵」它。'], ['shenyan', '失蹤的那十一個人，是自己走進仙脈裡去的。在立約以前，玄冥宗一直是拿自己人的命去換時間。'], ['ruyan', '在最老的那個版本裡，仙和魔本來是同一個師門，不過那已經是很多代以前的事了。他們分家的那一天，就是在一間客棧裡。'],
         ['narr', '三個人都沒有說出那間客棧的名字。']], reward: { rep: 60 } },
-      { hint: '把查到的事，當面告訴那兩個人（聽過兩邊的私心之後）', aff: 70, cond: () => !!(Story.f('sxXian2') && Story.f('sxMo2')) && !Story.f('sagaFinale'), lines: [
+      { hint: '把查到的事，當面告訴那兩個人（聽過兩邊的私心之後）', aff: 70, cond: () => !!(Story.f('sxXian2') && Story.f('sxMo2')) && Story.dayAfter('sxPrivDay') && !Story.f('sagaFinale'), lines: [
         ['narr', '衛清商和殷照夜第一次坐在同一張桌子的同一側，看完了桌上的三樣東西。'], ['shenyan', '我辦案只認一個道理。兩邊都沒說實話的時候，真相通常就在中間。'], ['mo', '這筆帳，在下已經替兩位細細算過了。這兩個舊法子當年都撐不過幾年，二十年前，兩邊才會不得已去找雲來子立約。'],
         ['narr', '衛清商沒有反駁。殷照夜把那疊口供翻回第一頁，又看了一遍。'],
         ['mo', '等到臘月初八二十年之約一滿，兩位手上能用的，還是只有這兩個舊辦法。'], ['ruyan', '這個故事的下文要怎麼寫，就要看臘月初八那一天了。……我會把它說成一個好故事的。'],
-        ['narr', '（「仙魔之約」：衛清商與殷照夜對客棧的信任各 +1）']], reward: { rep: 120 } }] },
+        ['narr', '（「仙魔之約」：太清仙盟、玄冥宗的信任各 +1）']], reward: { rep: 120 } }] },
 };
 for (const k in ENSEMBLES) ENSEMBLES[k].id = k;
 
@@ -403,6 +403,8 @@ const Ens = {
     const r = Explore.run; if (!r || !G) return;
     for (const k in ENSEMBLES) {
       const s = Ens.step(k); if (!s || !s.field || Ens.done(k) || !Ens.all(k)) continue;
+      // v138：上一段對話的隔天以後才算數；這一步另有條件（例如熔岩深淵先安靜下來）也要先滿足
+      if (!(Ens.st(k).day < G.day) || (s.cond && !s.cond())) continue;
       if (r.areaId === s.field.area && ENSEMBLES[k].cast.filter(id => r.party.includes(id)).length >= Math.min(ENSEMBLES[k].cast.length, Ens.partyMax()) && !Ens.st(k).field) {
         Ens.st(k).field = true;
         if (typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') { if (typeof Note42 !== 'undefined') Note42.ensTalk(ENSEMBLES[k].name); else UI.toast(`✦ 共同支線「${ENSEMBLES[k].name}」：今晚的事，回去之後找他們聊聊`, 'good'); }

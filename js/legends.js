@@ -41,6 +41,8 @@ const LOC_MAPS = {
 
 const Secrets = {
   heard(rid) { return !!(G.mapRumors && G.mapRumors[rid]); },
+  // v138：聽到傳聞的隔天以後（hear 記的本來就是聽到那天 +1），才找得到地圖
+  heardBefore(rid) { const d = G.mapRumors && G.mapRumors[rid]; return !!d && (!Number.isFinite(d) || G.day >= d); },
   hear(rid) {
     if (!MAP_RUMORS[rid] || Secrets.heard(rid)) return null;
     G.mapRumors[rid] = G.day + 1;
@@ -91,7 +93,7 @@ const Secrets = {
   // 白天外出帶回地圖
   onExpedition(who, loc, power) {
     const mp = LOC_MAPS[loc.id];
-    if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heard(mp.rumor)) return [];
+    if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heardBefore(mp.rumor)) return [];
     if (power < loc.req && Math.random() < 0.5) return [];
     G.dungeon.flags[mp.flag] = true;
     G.story.news = (G.story.news || 0) + 1;
@@ -238,14 +240,14 @@ EX_AREA_ORDER.push('mech', 'sword', 'star', 'hulao');
 // ---------------- 祕境事件 ----------------
 Object.assign(EX_EVENTS, {
   // 取得地圖
-  q_mechmap: { floors: ['q4'], weight: 6, cond: (x) => Secrets.heard('r_mech') && !x.flag('mapMech'), make: (x) => ({
+  q_mechmap: { floors: ['q4'], weight: 6, cond: (x) => Secrets.heardBefore('r_mech') && !x.flag('mapMech'), make: (x) => ({
     title: '晶壁裡的銅匣', text: '一面水晶牆裡，封著一個刻滿齒輪花紋的銅匣。仔細一看，水晶是後來才長上去的。',
     choices: [
       { text: '用力敲開水晶', fn: () => { x.flag('mapMech', true); x.stamina(-8); x.exp(30); return '你敲了半天，水晶終於裂開了。銅匣裡是一卷畫滿機關的圖紙，是「偃師機關圖」！圖上標著礦坑底下還有一層。（體力 -8、經驗 +30）'; } },
       { text: '讓懂行的人找機關', req: () => x.has('smith') || x.has('scholar'), reqText: '需要姜鐵兒、白墨或柳如煙同行',
         fn: () => { x.flag('mapMech', true); x.exp(40); return '「這裡有個暗扣。」夥伴輕輕一按，水晶牆就整片滑開了。銅匣裡是一卷「偃師機關圖」，圖上標著礦坑底下還有一層！（經驗 +40）'; } },
     ] }) },
-  r_bottle: { floors: ['river'], weight: 6, cond: (x) => Secrets.heard('r_isle') && !x.flag('mapIsle'), make: (x) => ({
+  r_bottle: { floors: ['river'], weight: 6, cond: (x) => Secrets.heardBefore('r_isle') && !x.flag('mapIsle'), make: (x) => ({
     title: '漂流瓶', text: '月光下，一個封著蠟的瓷瓶順著溪水漂了過來，卡在你腳邊的石頭縫裡。',
     choices: [
       { text: '撿起來打開', fn: () => { x.flag('mapIsle', true); return '瓶子裡是一張泛黃的「舊海圖」，上頭用硃砂圈出東海外的一座小島，旁邊寫著「蓬萊」。'; } },
@@ -566,7 +568,7 @@ Object.assign(EPI_TIERS, {
 const LEGENDS = {
   xiefu:    { arrive: 2, need: () => G.innLevel >= 4, needText: '客棧升到第四級「大客棧」',
     intro: [['narr', '一大早，客棧門口站著一個渾身銅綠的「人」。它的胸口空著一個圓圓的洞。'], ['xiefu', '謝夫感應到了偃甲心核。它的位置，就在這間屋子裡面。'], ['xiefu', '謝夫想在這裡借住。房錢，謝夫會出力幹活來抵。'],
-    ['player', '（它胸口那個洞的大小，剛好跟那顆心核一樣。）'], ['narr', '機關人謝夫在客棧住了下來。晚上可以去和它談談。']],
+    ['player', '（它胸口那個洞的大小，剛好跟那顆心核一樣。）'], ['narr', '機關人謝夫在客棧住了下來。等它住上一兩天，晚上再去和它談談。']],
     yes: [['xiefu', '這間客棧的廚房……有三座灶台、兩層蒸籠，刀具也齊全。'], ['xiefu', '這間廚房合乎規矩。謝夫，願意在這裡掌勺。'],
     ['player', '等等，所以這幾天是你在檢查我們……'],
     ['xiefu', '是。謝夫檢查過了。只有抹布不合格，謝夫已經換掉了。'], ['narr', '你把偃甲心核放回謝夫的胸口。它亮起青色的光，抬起手，對你行了一個生硬的禮。'], ['narr', '偃甲廚師謝夫加入了！']],
@@ -574,12 +576,12 @@ const LEGENDS = {
   yan:      { arrive: 3, need: () => G.innLevel >= 4, needText: '客棧升到第四級「大客棧」',
     intro: [['narr', '傍晚，一位白髮白衣的劍客走進客棧，要了一壺茶、一間上房。'], ['yan', '聽說，有人從劍冢裡帶走了我的劍。'], ['yan', '……我不急著要回來。我先在這裡住幾天，看看你們是什麼樣的人。'],
     ['player', '那個，劍的事我可以解釋……'],
-    ['yan', '劍的事不急。倒是你剛才端給鄰桌那壺茶，水溫差了三分。我的那壺，別泡老了。'], ['narr', '白髮劍客劍無歸住了下來。晚上可以去和他談談。']],
+    ['yan', '劍的事不急。倒是你剛才端給鄰桌那壺茶，水溫差了三分。我的那壺，別泡老了。'], ['narr', '白髮劍客劍無歸住了下來。等他住上一兩天，晚上再去和他談談。']],
     yes: [['yan', '這幾天，我看著你們開店、打烊，從早到晚吵吵鬧鬧的。'], ['yan', '這間客棧，配得上那柄劍。'], ['yan', '劍你留著吧，我也留下來。不過往後我喝的茶要用最好的茶葉。還有，別叫我「老前輩」。'], ['narr', '白髮劍仙劍無歸加入了！']],
     no: [['yan', '這裡的茶不錯，人也不錯，只是還少了點撐得住江湖風浪的氣勢。'], ['yan', '等你把這間店撐大些，再來請我喝茶吧。']] },
   yaoguang: { arrive: 3, need: () => G.innLevel >= 4 && G.rep >= 3000, needText: '客棧升到第四級「大客棧」、名聲 3000',
     intro: [['narr', '下雪的夜裡，一個穿著星光般衣裳的少女推開客棧大門，手裡緊緊握著一串糖葫蘆。'], ['yaoguang', '請問……這裡有一顆藍色的石頭嗎？那是我的。'], ['yaoguang', '還有，這個紅紅的、甜甜的、會黏牙齒的東西，叫什麼名字？我剛才盯著它看了半個時辰。'],
-    ['player', '那個叫糖葫蘆。石頭的事，妳先進來坐下再說，外頭夜風涼。'], ['narr', '少女瑤光住了下來。晚上可以去和她談談。']],
+    ['player', '那個叫糖葫蘆。石頭的事，妳先進來坐下再說，外頭夜風涼。'], ['narr', '少女瑤光住了下來。等她住上一兩天，晚上再去和她談談。']],
     yes: [['yaoguang', '我在天上看了好久。人間最吵、也最亮的那個光點，就是這裡。'], ['yaoguang', '星石你留著吧。只要它在這裡，我就有理由不回去。'],
     ['player', '等等，那如果我把星石還給妳……'],
     ['yaoguang', '我不收。{P}，就算你把星石還給我，我也會再把它弄丟在這裡的。'], ['narr', '星宮謫仙瑤光加入了！']],
@@ -587,7 +589,7 @@ const LEGENDS = {
   lubu:     { arrive: 3, need: () => G.innLevel >= 5, needText: '客棧升到第五級「天下名樓」',
     intro: [['narr', '「轟」的一聲，客棧大門差點被整扇撞飛。一個頭插雉雞翎的巨漢威風凜凜地站在門口，背後還探進來一顆赤紅色的馬頭。'], ['lubu', '吾乃呂奉先！聽聞吾那桿方天畫戟落在了此處——哼，倒是有點膽量！'], ['lubu', '戟先寄在你這兒！一路趕來腹中雷鳴，先切十斤熟牛肉來，再給赤兔備兩斗上好精料！'],
     ['player', '十斤牛肉？還有，我們的大門快被你撞散架了……'],
-    ['lubu', '門太小了！明天吾幫你拆了門框換扇大的，赤兔也得進來歇腳！牛肉先上！'], ['player', '馬不能進大堂啊！'], ['narr', '自稱呂布的巨漢住了下來。晚上可以去和他談談。']],
+    ['lubu', '門太小了！明天吾幫你拆了門框換扇大的，赤兔也得進來歇腳！牛肉先上！'], ['player', '馬不能進大堂啊！'], ['narr', '自稱呂布的巨漢住了下來。等他住上一兩天，晚上再去和他談談。']],
     yes: [['lubu', '天下名樓！好！好一個天下名樓！'], ['lubu', '吾呂奉先，只在天下第一的地方效力！從今天起，吾就是這裡的跑堂！'], ['player', '……跑堂？不是護院？'], ['lubu', '人中呂布，堂中跑堂！端盤子也要天下無雙！哈哈哈哈！'], ['narr', '「跑堂」呂布加入了！']],
     no: [['lubu', '這間店……太小了！連赤兔轉個身都嫌擠，吾呂奉先豈能委屈在此！'], ['lubu', '等這裡成了「天下名樓」、門夠寬了，吾再考慮考慮！']] },
 };
@@ -597,6 +599,8 @@ const Legends = {
     if (G.story.arrive[id] == null && !G.companions[id]) G.story.arrive[id] = G.day + LEGENDS[id].arrive;
   },
   visiting(id) { return (G.visitors || []).some(v => v.id === id); },
+  // v138：照劇情住下來的傳說夥伴，住下的隔天以後才能邀請（踢館輸了上門的對手、被喚來的人不算）
+  settled(id) { const v = (G.visitors || []).find(x => x.id === id); return !v || !!v.rival || !!v.recall || !LEGENDS[id] || !Number.isFinite(v.since) || G.day > v.since; },
   talk(id) {
     const L = LEGENDS[id];
     if (!L || G.companions[id]) return [];

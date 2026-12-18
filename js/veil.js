@@ -18,7 +18,8 @@ const SIDE_VEIL = {
     '在後山礦坑搜尋線索。',
     '叮噹聲是從礦坑更深、聽得見水聲的地方傳來的。',
     '天上落下的鐵，會躲在閃閃發亮的石頭之間。帶上懂鐵的人。',
-    '隕鐵上有人鑿過的痕跡。帶姜鐵兒回水晶石窟，往深處找找那個人的去向。',
+    '隕鐵帶回客棧了。懂鐵的人，大概忍不住想先試試它的火候。',   // v138：打刀那一步
+    '隕鐵上有姜家的鑿痕。帶姜鐵兒回水晶石窟，往深處找找她爹留下的東西。',
     '礦坑的最底下，有什麼在燃燒。',
   ],
   s3: [
@@ -110,6 +111,8 @@ const Veil = {
     return q.steps.filter(s => !s.show || s.show() || s.done()).map(s => {
       const d = s.done();
       if (d) return `<li class="ok"><i>✓</i>${Story.stepText(s)}</li>`;
+      // v139：錯過的步驟打叉，寫出錯過了什麼
+      if (Story.missed(q, s)) return `<li class="miss"><i>✗</i>${Story.stepText(s)}</li>`;
       // v123：同時進行的步驟（祕境深入調查的十隻頭目，s.open）直接列出來，不給提示也不蓋住
       if (s.open && s.open()) return `<li><i>○</i>${Story.stepText(s)}</li>`;
       if (next) { next = false; return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`; }

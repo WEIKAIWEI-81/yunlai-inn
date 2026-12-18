@@ -55,7 +55,49 @@ const MateQuest = {
   //  原本每一步各自的好感門檻（55、68、80、88…）不再看；同一個人的兩步之間至少隔 GAP 天
   //  分段點：原本好感門檻在 70 以下的步驟算第一段；全部都在 70 以下的人，最後一步歸第二段
   P2_AFF: 70,
-  GAP: 3,
+  GAP: 2,   // v138（2026-12-18 使用者要求）：3 天改成 2 天
+  // v138：這一步的條件都齊了（要準備的東西也備好了）、可是離上一步還不到 GAP 天，那天第一次找本人閒聊時說的話（MateQuest.prep）
+  PREP: {
+    lian: [['lian', '少掌櫃，東西都齊了，謝謝你。可是阿蓮心裡還沒準備好……再給阿蓮一點時間，好不好？']],
+    qing: [['qing', '等、等一下！我還沒準備好啦！再給我一點時間，我想好了就去找你。']],
+    mo: [['mo', '掌櫃的心意，在下收到了。只是在下還有些事得先想清楚，請再等在下一兩天。']],
+    miao: [['miao', '吶，再等一下下。我想先跟老桃樹說說話，想好了再告訴你。']],
+    shan: [['shan', '小掌櫃，俺都瞧見啦。可是俺這心裡還沒擺平，你再等俺一兩天，成不？']],
+    jiu: [['jiu', '急什麼呀，小掌櫃。姊姊總得先打扮打扮，才好往下說。過一陣子再來找我吧。']],
+    tie: [['tie', '少掌櫃，東西我收到了！可是爐子還沒燒熱，我也還沒想好怎麼下錘。再給我一點時間！']],
+    xuan: [['xuan', '少掌櫃先別急。貧道得先打坐一晚，把心靜下來。等貧道準備好了，自然會跟你說。']],
+    jinling: [['jinling', '催什麼催！本小姐……本小姐還沒準備好啦。過兩天再來問！']],
+    shenyan: [['shenyan', '多謝。不過有些事，我得先自己想一想。等我想清楚了，再跟你說。']],
+    ruyan: [['ruyan', '少掌櫃別急，好戲都要先暖場。等我把詞兒順一順，再說給你聽。']],
+    aishan: [['aishan', '少掌櫃，東西都齊了！可是好饢要先醒麵，我這顆心也得醒一醒。再等我一兩天吧！']],
+    baizhi: [['baizhi', '東西我收下了。接下來要怎麼做，我還得先想好。再給我一點時間。']],
+    moyu: [['moyu', '……再等等。我還沒準備好。']],
+    aniu: [['aniu', '少掌櫃，俺、俺還得再想想該怎麼開口……你再等俺一下下！']],
+    sunpo: [['sunpo', '哎喲，你這孩子比婆婆還急。婆婆年紀大了，做什麼都慢，再讓婆婆緩一緩。']],
+    hongxiao: [['hongxiao', '催什麼？姑奶奶還沒準備好。等我想好了，自然會叫你。']],
+    xiaoqi: [['xiaoqi', '嘿嘿，少掌櫃別急嘛！我還得先把肚子裡的話排排隊，過兩天再說！']],
+    qiushui: [['qiushui', '……謝謝。再給我一點時間，我還沒想好。']],
+    laohuai: [['laohuai', '急不得，急不得。種樹要等季節，老頭子的話也得等一等。']],
+    xiefu: [['xiefu', '少掌櫃。謝夫還在準備下一件事，進度尚未完成。請再稍候。']],
+    lubu: [['lubu', '少掌櫃，吾還沒想好。等吾想清楚了，再跟汝說。']],
+    haire: [['haire', '謝謝你。我還得先翻一翻名冊，把該想的想清楚。再等我一兩天吧。']],
+    mohui: [['mohui', '……再等一等。有些話，我得先對著自己照一照，才說得出口。']],
+    tiangu: [['tiangu', '少掌櫃，東西都齊了，可是糖水要慢慢熬。你再等我一兩天吧。']],
+    hailao: [['hailao', '別催別催！出海前也要先看天色。讓我再準備一下，過兩天再說。']],
+    zhongwan: [['zhongwan', '我還沒準備好。讓我再數一數日子，數好了就告訴你。']],
+    guqu: [['guqu', '弦還沒調好。再給我一點時間。']],
+    huiming: [['huiming', '施主有心了。貧僧還得再想一想，過兩天再說吧。']],
+    xueshou: [['xueshou', '……本座的意思是，再給本座一點時間。本座還沒準備好。']],
+  },
+  // 今晚找他閒聊時要不要說「再給我一點準備時間」：條件齊了、只差天數，而且今天還沒說過
+  prep(id) {
+    if (!G || id === 'player' || !MateQuest.PREP[id] || !State.available(id)) return null;
+    if (!MateQuest.stepOK(id) || MateQuest.gapOK(id)) return null;
+    if (G.mqPrep && G.mqPrep[id] === G.day) return null;
+    return MateQuest.PREP[id];
+  },
+  // 還要等幾晚（1＝明天晚上）
+  gapLeft(id) { const d = (G && G.mqDay || {})[id]; return d == null ? 0 : Math.max(0, MateQuest.GAP - (G.day - d)); },
   split(id) {
     const q = MATE_QUESTS[id]; if (!q || !q.steps || !q.steps.length) return 0;
     const st = q.steps; let k = 0;
@@ -103,6 +145,7 @@ const MateQuest = {
   confessReady(id) {
     const c = G && G.companions[id];
     if (!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && c.aff >= 100 && State.available(id))) return false;
+    if (G.mqDay && Number.isFinite(G.mqDay[id]) && G.day <= G.mqDay[id]) return false;   // v138：支線最後一段聊完的隔天以後才告白
     if (typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)) return false;
     return G.confidant && G.confidant[id] ? !G.partner : c.bonds === 3;
   },
@@ -385,6 +428,18 @@ if (typeof window !== 'undefined') window.addEventListener('load', () => {
       if (m === 'confess') return MateQuest.confess(id, () => UI.renderNight());
       if (m === 'teach') return MateQuest.teach(back);
       return MateQuest.play(id, back);
+    }
+    // v138：條件都齊了、只差天數：這一晚的閒聊換成「再給我一點準備時間」（每天只說一次）
+    const prep = m !== 'qing' ? MateQuest.prep(id) : null;
+    if (prep) {
+      UI.spendAP();
+      const first = !G.chattedToday[id];
+      G.chattedToday[id] = true;
+      const gain = first ? 3 : 1;
+      UI.addAff(id, gain);
+      G.mqPrep = G.mqPrep || {}; G.mqPrep[id] = G.day;
+      UI.renderTop();
+      return UI.dialog(prep.map(l => [...l]).concat([['narr', `${State.name(id)}的好感 +${gain}${first ? '' : '（今天已經聊過了）'}`]]), () => UI.checkBond(id, () => UI.renderNight()));
     }
     const def = COMPANIONS[id], saved = def.chat;
     if (m !== 'qing') def.chat = [MateQuest.pickLine(id)];
@@ -1741,6 +1796,9 @@ const SAGA_IDS = ['x1', 'x2', 'x3', 'x4'];
 const SAGA_OLD = ['m1', 'm2', 'm3'];
 const SAGA_NAILS = ['lavagolem', 'blackfox', 'swordsoul', 'skywolf'];   // v52：四根鎮脈釘＝守著它們的頭目
 const SAGA_FINALE = SD(12, 8);
+const SAGA_TRUST = 3;       // v139：臘月初八選仙盟或玄冥宗，那一邊的信任要到這個數
+const SAGA_TRUST_REN = 2;
+const SAGA_WAIT_THINK = '（兩邊都還信不過我。現在不管我說要把井交給誰，都不會有人照做。）';   // v139：只剩第四個選項時，少掌櫃心裡的話   // v139：「自己守這口井」要仙脈暴走圓滿（靈脈恢復），而且兩邊的信任都到這個數
 const SAGA_KEY = 'yunlai_saga_v1';   // 上一輪的抉擇（下一輪會有人覺得似曾相識）
 
 Object.assign(NPCS, {
@@ -1757,6 +1815,62 @@ const Saga = {
   f(k) { return G.dungeon.flags[k]; },
   set(k, v = true) { G.dungeon.flags[k] = v; },
   add(k, n = 1) { G.dungeon.flags[k] = (G.dungeon.flags[k] || 0) + n; },
+  // v139：仙魔之約，兩邊對客棧的信任（sxTX 太清仙盟、sxTM 玄冥宗），可以是負的
+  //   tx/tm：目前的數；trust(x, m)：加減以後回傳要寫在旁白括號裡的字，例如「太清仙盟的信任 +1、玄冥宗的信任 −1」
+  tx() { const v = Saga.f('sxTX'); return Number.isFinite(v) ? v : 0; },
+  tm() { const v = Saga.f('sxTM'); return Number.isFinite(v) ? v : 0; },
+  trust(x, m) {
+    if (x) Saga.add('sxTX', x);
+    if (m) Saga.add('sxTM', m);
+    const s = (n) => (n > 0 ? '+' : '−') + Math.abs(n), a = [];
+    if (x) a.push(`太清仙盟的信任 ${s(x)}`);
+    if (m) a.push(`玄冥宗的信任 ${s(m)}`);
+    return a.join('、');
+  },
+  // 臘月初八能選哪幾個：仙盟／玄冥宗要那一邊的信任到 SAGA_TRUST；自己守井要靈脈恢復，兩邊都到 SAGA_TRUST_REN；
+  //   三個都不能選的時候才有第四個「今天給不了答案」（wait）
+  canChoose(k) {
+    const x = Saga.tx(), m = Saga.tm();
+    if (k === 'xian') return x >= SAGA_TRUST;
+    if (k === 'mo') return m >= SAGA_TRUST;
+    if (k === 'ren') return Saga.thirdWay() && x >= SAGA_TRUST_REN && m >= SAGA_TRUST_REN;
+    if (k === 'wait') return !Saga.canChoose('xian') && !Saga.canChoose('mo') && !Saga.canChoose('ren');
+    return false;
+  },
+  // 荒山古墓的斷劍、殘旗交給了誰（sxSword／sxBanner：wei、yin、keep），第二次夜談照這個說
+  //   舊存檔只記了 sxRelic（兩樣一起看到）：照以前的台詞
+  // 斷劍、殘旗什麼時候找得到：兩次夜談都聽過、隔天以後；七月初六以前；找到一樣以後隔天才找得到另一樣（舊存檔兩樣一起找過的就不再出現）
+  relicOpen(x) {
+    return !!x.flag('sxMo1') && !Story.f('sxBrawl') && !Story.f('sxRelic') && Story.dayAfter('sxHeardDay') && Story.dayAfter('sxRelicDay');
+  },
+  // 找到其中一樣：記下交給誰、哪一天；兩樣都找到了，最後補一句當年的事
+  relicPick(x, key, who, text, tx = 0, tm = 0) {
+    x.flag(key, who); Story.set('sxRelicDay', G.day);
+    const n = who === 'keep' ? 12 : 20; x.exp(n);
+    const t = Saga.trust(tx, tm), both = Story.f('sxSword') && Story.f('sxBanner');
+    return text + (both ? '二十年前的那三天，一邊為了斷妖物的路燒了村子，一邊拿人血去餵仙脈。兩邊的人都有份，兩邊的卷宗裡大概都沒有這一頁。' : '') + `（${t ? t + '、' : ''}經驗 +${n}）`;
+  },
+  relicTalk(who) {
+    const f = Saga.f, sw = f('sxSword'), bn = f('sxBanner'), old = !sw && !bn && !!f('sxRelic');
+    if (who === 'wei') {
+      if (old) return [['wei', '可是林子裡那面殘旗，我前些天去看過了。當年燒掉西村的那一把火，盟裡的卷宗居然一個字都沒有記。']];
+      const L = [];
+      if (sw === 'wei') L.push(['wei', '掌櫃送來的那把斷劍，我收下了。拿人血去餵仙脈的，果然是玄冥宗的人。']);
+      if (sw === 'yin') L.push(['wei', '聽說掌櫃在古墓撿到一把斷劍，卻送去了玄冥宗。那把劍上沾的是誰的血，掌櫃應該很清楚。']);
+      if (bn === 'wei') L.push(['wei', '掌櫃送來的那面殘旗，我也看過了。西村那一把火是盟裡放的，可是盟裡的卷宗一個字都沒有記。']);
+      else if (bn === 'yin') L.push(['wei', '還有古墓裡那面殘旗，聽說到了玄冥宗的手上。旗上寫的事，我回山上查過了。西村那一把火是盟裡放的，卷宗卻一個字都沒有記。']);
+      else L.push(['wei', '可這一年我重翻盟裡的舊卷宗，才發現有些當年的血帳，上頭居然被撕得乾乾淨淨。']);
+      return L;
+    }
+    if (old) return [['yin', '可是林子裡那把斷劍，我前些天去看過了。當年拿人血去餵仙脈的，是我們自己的人。長老從來不提這件事。']];
+    const L = [];
+    if (bn === 'yin') L.push(['yin', '你送來的那面殘旗，我看過了。仙盟燒掉西村七十三口，他們的卷宗裡一個字都沒有。']);
+    if (bn === 'wei') L.push(['yin', '聽說你在古墓撿到一面殘旗，送去給姓衛的了。那上面寫的是仙盟自己做過的事，你倒是很替他們著想。']);
+    if (sw === 'yin') L.push(['yin', '你送來的那把斷劍，我也看過了。當年拿人血去餵仙脈的，是我們自己的人。長老從來不提這件事。']);
+    else if (sw === 'wei') L.push(['yin', '那把斷劍到了仙盟手上，我也聽說了。我不怪你。那把劍上的血，是我們自己的人放的。長老從來不提這件事。']);
+    else L.push(['yin', '可是這一年我在鎮上看著那些賣菜的、挑水的，還有你們店裡這群吵吵鬧鬧的人，我心裡頭反倒沒那麼篤定了。']);
+    return L;
+  },
   nails() { return SAGA_NAILS.filter(k => G.dungeon.bosses[k]).length; },
   ng() { return typeof Cycle !== 'undefined' && Cycle.ng(); },
   done(MR) { MR = MR || Story.mainResults(); return SAGA_IDS.filter(k => MR[k] && MR[k] !== 'fail').length; },
@@ -1766,7 +1880,7 @@ const Saga = {
   // v52：年底的主結局（good 客似雲來／well 守井一生／chose 靈脈恢復卻選了封脈或開脈／lost 匾額亮過、靈脈沒恢復／none 兩樣都沒有）
   route() {
     const k = Saga.f('sxChoice') || null, vein = Saga.vein(), ward = !!Saga.f('sgWard');
-    return { k, vein, ward, kind: k === 'ren' ? (ward ? 'good' : 'well') : (k === 'xian' || k === 'mo') ? (vein ? 'chose' : ward ? 'lost' : 'none') : null };
+    return { k, vein, ward, kind: k === 'ren' ? (ward ? 'good' : 'well') : (k === 'xian' || k === 'mo') ? (vein ? 'chose' : ward ? 'lost' : 'none') : k === 'wait' ? 'wait' : null };   // v139：wait＝沒能做出抉擇（壞結局）
   },
   prev() { try { return localStorage.getItem(SAGA_KEY) || null; } catch (e) { return null; } },
   // 現在做得出來、符合條件的菜裡最好的一道
@@ -1784,11 +1898,14 @@ const Saga = {
     const out = [], f = Saga.f;
     if (!(G.day >= SAGA_FINALE && f('sagaFinale'))) {
       if (f('sgSign') && !f('sgElder') && G.day >= SD(2, 5)) out.push({ id: 'qinlao', npc: 'qinlao', sub: '在門口站了很久的老人，一直望著那塊匾額', talk: Saga.talkElder });
-      if (f('sxStart') && !f('sxXian1') && Saga.sxWait(3)) out.push({ id: 'wei1', npc: 'wei0', sub: '佩著長劍，獨自坐在靠窗的位子', talk: Saga.talkXian1 });
-      if (f('sxStart') && !f('sxMo1') && Saga.sxWait(6)) out.push({ id: 'yin1', npc: 'yin0', sub: '撐黑傘來的那一位，把酒杯轉了一圈又一圈', talk: Saga.talkMo1 });
+      // v139：第一次夜談到十月初八送帖為止，錯過了任務卡上打叉
+      if (f('sxStart') && !f('sxXian1') && !f('sxOffer') && Saga.sxWait(3)) out.push({ id: 'wei1', npc: 'wei0', sub: '佩著長劍，獨自坐在靠窗的位子', talk: Saga.talkXian1 });
+      // v138：同一晚先聽了白衣客的，紅衣客隔天以後才來
+      if (f('sxStart') && !f('sxMo1') && !f('sxOffer') && Saga.sxWait(6) && Story.dayAfter('sxXian1Day')) out.push({ id: 'yin1', npc: 'yin0', sub: '撐黑傘來的那一位，把酒杯轉了一圈又一圈', talk: Saga.talkMo1 });
       if (f('sxOffer') && !f('sxXian2')) out.push({ id: 'wei2', npc: 'wei', sub: '他今晚沒有佩劍', talk: Saga.talkXian2 });
       if (f('sxOffer') && !f('sxMo2')) out.push({ id: 'yin2', npc: 'yin', sub: '她今晚沒有點酒', talk: Saga.talkMo2 });
-      if (f('stRecord') && f('stEnvoy') !== 'pass' && (G.rep >= 1800 || G.day >= SD(11, 5))) out.push({ id: 'heshi', npc: 'heshi', sub: f('stEnvoy') ? '他又來了，面前還是空的' : '不知何時坐在大堂角落的人，衣上沒有一點塵', talk: Saga.talkEnvoy });
+      // v138：讀到縣志的那天不會來，隔天以後才來
+      if (f('stRecord') && Story.dayAfter('stRecordDay') && f('stEnvoy') !== 'pass' && (G.rep >= 1800 || G.day >= SD(11, 5))) out.push({ id: 'heshi', npc: 'heshi', sub: f('stEnvoy') ? '他又來了，面前還是空的' : '不知何時坐在大堂角落的人，衣上沒有一點塵', talk: Saga.talkEnvoy });
     }
     // v123：支線的夜客（例如祕境深入調查的獵妖人）登記在 Saga.more：每一個函式回傳 0～n 個同樣格式的客人，
     //   另外可以有 tag（卡片上那一行小字，沒寫就是「與主線有關」）和 after（對話結束、夜晚畫面重畫以後要做的事）
@@ -1840,7 +1957,7 @@ const Saga = {
   // 2026-12-17 使用者要求：少掌櫃是什麼都不知道的外人，聽到這些事要有自己的反應（會問、會吃驚、會想），不是只會端茶。
   //   照少掌櫃這時候已經知道多少來說：K 0＝只看過匾額背後的名字、1＝聽秦老說過那口井、2＝打開過地窖的石門
   talkXian1() {
-    Saga.set('sxXian1');
+    Saga.set('sxXian1'); Saga.set('sxXian1Day', G.day); Saga.set('sxHeardDay', G.day);   // v138：記下聽到的那天（紅衣客、荒山殘旗都隔天以後）
     const f = Saga.f, K = f('sgCellar') ? 2 : f('sgElder') ? 1 : 0;
     const tea = Saga.dish(r => r.cat === '茶酒' || r.tags.includes('清'));
     const L = [
@@ -1871,16 +1988,19 @@ const Saga = {
       ['player', '（我只是想把這間客棧顧好，怎麼一轉眼，腳底下就多了一口兩家都在搶的井？）'],
     ].filter(Boolean);
     const ch = [];
-    if (tea) ch.push(C(`沏一壺「${tea.name}」給他`, () => { Saga.serve(tea); Saga.add('sxTX'); G.rep += 20;
+    if (tea) ch.push(C(`沏一壺「${tea.name}」給他`, () => { Saga.serve(tea); G.rep += 20;
       return [['narr', '衛清商端起來聞了聞，眉頭鬆開了一點。'], ['wei', '……山上的茶，端到手裡的時候都已經涼了。'],
         ['player', '仙長，二十年前那三天……您也在桃溪嗎？'], ['wei', '……改天吧。今天晚上，我只想把這杯茶喝完。'],
-        ['wei', '這一杯茶，我會記得。'], ['narr', '（仙盟對雲來客棧多了一分敬意。名聲 +20）']]; }));
+        ['wei', '這一杯茶，我會記得。'], ['narr', `（${Saga.trust(1, 0)}、名聲 +20）`]]; }));
     ch.push(C('「這些事，我得自己想一想。」', () => [['wei', '應該的。換作是我，也不會因為一個外人說了幾句話，就點頭答應。'], ['wei', '夜路我已經走慣了，掌櫃不用送。']]));
+    // v139：也可以當面頂回去（仙盟的信任 −1）
+    ch.push(C('「那口井在我們家的地窖裡，要封還是要開，總得先問過我們吧。」', () => [['wei', '……掌櫃說得也有道理。只是盟裡的人不會這樣想。'],
+      ['wei', '今天就先告辭了。'], ['narr', `他把茶錢放在桌上就走了，一文也沒有多給。（${Saga.trust(-1, 0)}）`]]));
     L.push(['narr', '他說完以後，低頭看了看面前那只空杯子。', ch]);
     return L;
   },
   talkMo1() {
-    Saga.set('sxMo1');
+    Saga.set('sxMo1'); Saga.set('sxHeardDay', G.day);   // v138：荒山殘旗隔天以後才找得到
     const f = Saga.f, x = !!f('sxXian1'), K = f('sgCellar') ? 2 : f('sgElder') ? 1 : 0;
     const hot = Saga.dish(r => r.tags.includes('辣') || r.tags.includes('醇'));
     const L = [
@@ -1908,43 +2028,55 @@ const Saga = {
         : ['player', '（封起來，有人活不下去；打開了，又有人會生病。這種事，為什麼要特地來跟我說？）'],
     ].filter(Boolean);
     const ch = [];
-    if (hot) ch.push(C(`端上一份「${hot.name}」`, () => { Saga.serve(hot); Saga.add('sxTM'); G.rep += 20;
+    if (hot) ch.push(C(`端上一份「${hot.name}」`, () => { Saga.serve(hot); G.rep += 20;
       return [['narr', '殷照夜吃了一口，停了很久。'], ['yin', '……歸墟的老人常說，從前家鄉的菜就是這個味道。我一直以為他們是在騙小孩。'],
-        ['player', '歸墟以前也吃得到這種菜？'], ['yin', '以前。很久很久以前。'], ['narr', '（玄冥宗對雲來客棧多了一分好感。名聲 +20）']]; }));
+        ['player', '歸墟以前也吃得到這種菜？'], ['yin', '以前。很久很久以前。'], ['narr', `（${Saga.trust(0, 1)}、名聲 +20）`]]; }));
     ch.push(C('「妳說的這些，我會自己去弄清楚。」', () => [['yin', '儘管去查。我說的話，不怕人查。'], ['narr', '她把酒錢壓在杯子底下，推開門走進了夜色。']]));
+    // v139：也可以當面頂回去（玄冥宗的信任 −1）
+    ch.push(C('「要拿桃溪人的命去換歸墟的命，這種事我沒辦法答應。」', () => [['yin', '……你講話倒是很直接。'],
+      ['yin', '那我也直接說了。到了那一天，不管你答不答應，我都會照我的意思做。'], ['narr', `她沒有付酒錢就走了。（${Saga.trust(0, -1)}）`]]));
     L.push(['narr', '她把喝空的酒杯倒扣在桌上。', ch]);
     return L;
   },
   talkXian2() {
-    Saga.set('sxXian2');
+    Saga.set('sxXian2'); Saga.set('sxPrivDay', G.day);   // v138：三個人當面攤牌（共同支線）隔天以後
     return [
       ['narr', '衛清商把一枚裂成兩半的玉佩放在桌上。'],
       ['player', '這是……？'],
       ['wei', '這是我師父的玉佩。二十年前的那三天，他為了擋住湧進鎮上的妖物，玉碎了，人也沒有回來。'],
       ['wei', '我從小聽到的道理是，封脈是大義，犧牲一個地方可以救更多的地方。這個道理我相信了三十年。'],
-      Saga.f('sxRelic') ? ['wei', '可是林子裡那面殘旗，我前些天去看過了。當年燒掉西村的那一把火，盟裡的卷宗居然一個字都沒有記。'] : ['wei', '可這一年我重翻盟裡的舊卷宗，才發現有些當年的血帳，上頭居然被撕得乾乾淨淨。'],
+      // v139：荒山古墓的斷劍、殘旗交給了誰，台詞跟著變
+      ...Saga.relicTalk('wei'),
       ['wei', '掌櫃，我還是會照盟裡的意思去辦，這是我身為執律使的職責。'],
       ['wei', '只是臘月初八那天，掌櫃要是真的找得出第三條活路，而且不是紙上談兵——'],
       ['wei', '我會把劍收在鞘裡，聽你把話說完。'],
       ['player', '……我現在還不知道那條路在哪裡。'],
-      ['wei', '我也不知道。可是二十年前，這間客棧讓兩家停過一次手。'],
-      Saga.f('sxTX') >= 1 ? ['narr', '他起身的時候在桌上留下了茶錢，比該給的多了一倍。'] : ['narr', '他起身走了，臨出門前又折回來，低頭把那半枚碎玉小心地收進了袖中。'],
+      // v139：回他一句話，仙盟的信任 +1 或 −1
+      ['wei', '我也不知道。可是二十年前，這間客棧讓兩家停過一次手。', [
+        C('「您的師父守護過的地方，我會守護下去。」', () => [['wei', '……好。那我就看掌櫃怎麼做。'], ['narr', `（${Saga.trust(1, 0)}）`]]),
+        C('「盟裡連自己的帳都撕掉了，仙長還要照盟裡的意思去做嗎？」', () => [['wei', '我是執律使，不能只挑自己想守的規矩來守。'], ['wei', '掌櫃的意思，我明白了。'], ['narr', `（${Saga.trust(-1, 0)}）`]]),
+      ]],
+      Saga.tx() >= 1 ? ['narr', '他起身的時候在桌上留下了茶錢，比該給的多了一倍。'] : ['narr', '他起身走了，臨出門前又折回來，低頭把那半枚碎玉小心地收進了袖中。'],
     ];
   },
   talkMo2() {
-    Saga.set('sxMo2');
+    Saga.set('sxMo2'); Saga.set('sxPrivDay', G.day);
     return [
       ['narr', '殷照夜從袖子裡拿出一隻小小的布老虎，放在櫃檯上讓你看。布老虎的針腳歪歪扭扭的。'],
       ['yin', '這是我弟弟的。他今年應該十二歲了，可是看起來只有七歲。'],
       ['yin', '留在歸墟出生的孩子，骨頭裡天生少了一口靈氣。大夫說，再過兩個冬天，他就不會再長了。'],
       ['yin', '宗裡的長老說，開脈是大義，讓一個地方亂一陣子，可以救活我們整族的人。這句話我聽了二十年，從來沒有懷疑過。'],
-      Saga.f('sxRelic') ? ['yin', '可是林子裡那把斷劍，我前些天去看過了。當年拿人血去餵仙脈的，是我們自己的人。長老從來不提這件事。'] : ['yin', '可是這一年我在鎮上看著那些賣菜的、挑水的，還有你們店裡這群吵吵鬧鬧的人，我心裡頭反倒沒那麼篤定了。'],
+      ...Saga.relicTalk('yin'),
       ['yin', '我還是會照宗裡的意思去辦，因為我弟弟等不了。'],
       ['yin', '話說在前頭，臘月初八那天，你要是真端得出別的法子，別拿些哄小孩的空話來敷衍我——'],
       ['yin', '只要走得通，我會讓我的人先把刀放下，聽你把話說完。'],
       ['player', '我會想辦法。可是我不敢跟妳保證，一定找得到。'],
-      ['yin', '至少你沒有拿空話哄我。這樣就夠了。'],
-      Saga.f('sxTM') >= 1 ? ['narr', '她走的時候，把布老虎從櫃檯上拿了回去，收進袖子裡。她說：「現在還不能給你。」'] : ['narr', '她把布老虎收回袖子裡，推開門走進了夜色。'],
+      // v139：回她一句話，玄冥宗的信任 +1 或 −1
+      ['yin', '至少你沒有拿空話哄我。這樣就夠了。', [
+        C('「妳弟弟的事，我會一直放在心上。」', () => [['yin', '你記得就好。我不需要你可憐他。'], ['narr', `（${Saga.trust(0, 1)}）`]]),
+        C('「為了妳弟弟，就要讓桃溪的孩子跟著生病嗎？」', () => [['yin', '……你以為我沒有想過？'], ['yin', '我每天晚上都在想。'], ['narr', `（${Saga.trust(0, -1)}）`]]),
+      ]],
+      Saga.tm() >= 1 ? ['narr', '她走的時候，把布老虎從櫃檯上拿了回去，收進袖子裡。她說：「現在還不能給你。」'] : ['narr', '她把布老虎收回袖子裡，推開門走進了夜色。'],
     ];
   },
   // —— 天門將開：接引使 ——
@@ -1959,6 +2091,8 @@ const Saga = {
     const L = [
       ['narr', '那個人的面前沒有茶，也沒有酒。你不記得有誰替他開過門。'],
       ['heshi', '掌櫃不用想了。門是關著的，我是從上面下來的。'],
+      ...(Story.f('stSky') ? [['player', '我在水晶裡看過那道門的另一邊。沒有仙宮，只有一條往上流的河，源頭就在桃溪。'],
+        ['heshi', '……凡人能看到那條河的不多。對，那就是我們要收回去的東西。']] : []),
       ['heshi', '天門每二十年開一次。門一開，天上就會把地上的仙脈往回拉。二十年前那三天的暴走，就是這樣來的。'],
       ['heshi', '開門之前，照例要有人先下來走一趟，看看這條仙脈還有沒有人守著。沒人守，就整條收回去。'],
       ['heshi', '雲家守這口井守了二十幾代。每一代守井的人身上都有一條跟它相通的靈脈，照規矩，天門開的時候都可以跟我上去。'],
@@ -2002,19 +2136,27 @@ const Saga = {
     if (f('sgWard')) L.push(['narr', '門楣上「客似雲來」四個字一筆一筆地亮了起來。光並不刺眼，像灶膛裡的火。兩邊的人都往後退了半步。']);
     else L.push(['narr', '門楣上的舊匾額一點動靜也沒有。客棧的人氣還不夠，老匾額裡的護陣根本喚不醒。']);
     const third = Saga.thirdWay();
+    // v139：兩邊的信任決定能選哪幾個（Saga.canChoose）；不能選的照樣列出來，按鈕上寫為什麼。三個都不能選，才有第四個選項
+    const off = (o, why) => { o.off = why; return o; };
+    const low = (x, m) => x && m ? '兩邊都還不夠信任你' : x ? '仙盟還不夠信任你' : '玄冥宗還不夠信任你';
     const opts = [
-      C('「請仙盟封脈。」', () => Saga.choose('xian')),
-      C('「讓玄冥宗開脈。」', () => Saga.choose('mo')),
+      Saga.canChoose('xian') ? C('「請仙盟封脈。」', () => Saga.choose('xian')) : off(C('「請仙盟封脈。」', null), '仙盟還不夠信任你'),
+      Saga.canChoose('mo') ? C('「讓玄冥宗開脈。」', () => Saga.choose('mo')) : off(C('「讓玄冥宗開脈。」', null), '玄冥宗還不夠信任你'),
     ];
-    if (third) opts.push(C('「這口井誰都不用讓。你們先進來吃飯。」', () => Saga.choose('ren')));
-    L.push(['narr', third ? '所有人都在等你開口。' : '所有人都在等你開口。（老匾額沒起反應，仙脈也還不穩，客棧現在還扛不起第三條路。）', opts]);
+    if (third) opts.push(Saga.canChoose('ren') ? C('「這口井誰都不用讓。你們先進來吃飯。」', () => Saga.choose('ren'))
+      : off(C('「這口井誰都不用讓。你們先進來吃飯。」', null), low(Saga.tx() < SAGA_TRUST_REN, Saga.tm() < SAGA_TRUST_REN)));
+    const wait = Saga.canChoose('wait');
+    if (wait) { const o = C('「我……沒辦法做出這個抉擇。」', () => Saga.choose('wait')); o.wait = true; opts.push(o); }
+    const say = third ? '所有人都在等你開口。' : '所有人都在等你開口。（老匾額沒起反應，仙脈也還不穩，客棧現在還扛不起第三條路。）';
+    if (wait) L.push(['narr', say], ['player', SAGA_WAIT_THINK, opts]);
+    else L.push(['narr', say, opts]);
     return L;
   },
   choose(k) {
     const f = Saga.f, n = Saga.nails(), tx = f('sxTX') || 0, tm = f('sxTM') || 0;
     Saga.set('sxChoice', k);
     try { localStorage.setItem(SAGA_KEY, k); } catch (e) { }
-    if (typeof Journal !== 'undefined' && Journal.add) Journal.add('✦', `臘月初八的抉擇：${{ xian: '請仙盟封脈', mo: '讓玄冥宗開脈', ren: '續雲來之約' }[k]}`);
+    if (typeof Journal !== 'undefined' && Journal.add) Journal.add('✦', `臘月初八的抉擇：${{ xian: '請仙盟封脈', mo: '讓玄冥宗開脈', ren: '續雲來之約', wait: '沒能做出抉擇' }[k]}`);
     const L = [];
     if (k === 'xian') {
       G.rep += 250; G.potions.elixir = (G.potions.elixir || 0) + 3; G.money += 2000;
@@ -2035,6 +2177,15 @@ const Saga = {
         ['narr', '穿白衣的人御劍離開了。衛清商走在最後面，在門檻外站了一會兒才走。'],
         ['yin', '後院那塊地，明年不管種什麼都會長得很好。這算是歸墟的一點心意。'],
         ['narr', `【主線「仙魔之約」——玄冥開脈】名聲 +120、石材 +40、魄 +${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(300) : 300}、珍稀食材數種。`]);
+    } else if (k === 'wait') {
+      // v139：兩邊都不夠信任少掌櫃，少掌櫃做不出抉擇（作者 2026-12-18 定的走向）：兩邊回去稟告（仙盟的長老、玄冥宗的宗主），約滿以後要用刀劍解決，少掌櫃攔不住（沒有謝禮，年底是壞結局）
+      L.push(['narr', '大堂裡安靜了很久，久到灶上的水都燒乾了。'],
+        ['wei', '……既然少掌櫃做不出抉擇，這件事，終究只能用刀劍來解決了。'],
+        ['yin', '我也是這麼想的。我這就回去稟告宗主，請宗主定奪。'],
+        ['wei', '我也會回山上稟告盟裡的長老。少掌櫃，二十年之約到今天就結束了。往後盟裡要做什麼，你已經攔不住了。'],
+        ['yin', '這頓飯，我們就不吃了。'],
+        ['narr', '穿白衣的人和穿玄紅衣服的人，一前一後走出了雲來客棧的大門，誰也沒有回頭。'],
+        ['narr', '【主線「仙魔之約」——刀劍相向】你沒能做出抉擇，兩邊都沒有留下謝禮。']);
     } else {
       G.rep += 400; G.money += 3000; G.potions.elixir = (G.potions.elixir || 0) + 1; if (typeof Soul !== 'undefined') Soul.give(150); else G.po = (G.po || 0) + 150;
       L.push(['player', '二十年前，我爹雲來子跟兩位的前輩立了約。他說要出去找一個不用封井、也不用開井的辦法。'],
@@ -2066,6 +2217,9 @@ const Saga = {
     if (k === 'xian') L.push(['uncle', '封脈的事，我在回來的路上就感覺到了，腳下的地變安靜了。'], ['uncle', '你爹當年不肯封，是因為他守得住。你把它封起來，是想保護眼前這些人。……換成我站在那裡，大概也會這樣選。']);
     else if (k === 'mo') L.push(['uncle', '回來的路上，我看到西北邊那條乾掉的河又有水了。……是你開的吧。'], ['uncle', '你爹守了一輩子的那口井，你把它打開，讓水流回缺水的地方去了。你的膽子比叔父大多了。往後夜裡山頭不會平靜，叔父會陪著你一起顧。']);
     else if (k === 'ren') L.push(['uncle', '我在鎮口就感覺到了，老匾額裡的護陣已經喚醒了。'], ['uncle', '你爹守了二十年，我也守了二十年，可是我們都只是苦撐著。你是第一個真正把這個約續下去的人。'], ['uncle', '這塊招牌，我可以放心交給你了。']);
+    else if (k === 'wait') L.push(['uncle', '臘月初八那一天的事，我在路上就聽說了。'],   // v139：沒能做出抉擇（作者 2026-12-18 定的走向）
+      ['player', '叔父，兩邊都不肯信我。到了最後，我連一句話都說不出來。'],
+      ['uncle', '你已經盡力了。這件事，本來就不該讓你一個年輕人來扛。']);
     else L.push(['uncle', '仙盟和玄冥宗的人都還在鎮外等著。……這件事，明年我們叔姪兩個得一起扛。']);
     return L;
   },
@@ -2088,18 +2242,22 @@ const SAGA_QUESTS = [
     started: () => !!Story.f('sxStart'),
     steps: [
       { text: '白衣與紅衣的客人同一晚上門', done: () => !!Story.f('sxStart') },
-      { text: '聽衛清商說仙盟的道理', done: () => !!Story.f('sxXian1') },
-      { text: '聽殷照夜說玄冥宗的道理', done: () => !!Story.f('sxMo1') },
-      { text: '荒山上的斷劍與殘旗', done: () => !!Story.f('sxRelic') },
+      // v139：miss＝錯過了（劇情已經往下走），任務卡上打叉
+      { text: '聽衛清商說仙盟的道理', done: () => !!Story.f('sxXian1'), miss: () => !!Story.f('sxOffer') },
+      { text: '聽殷照夜說玄冥宗的道理', done: () => !!Story.f('sxMo1'), miss: () => !!Story.f('sxOffer') },
+      // v139：斷劍和殘旗在荒山古墓的兩個地方，分開找（舊存檔的 sxRelic 算兩樣都找到了）；七月初六以後打叉
+      { text: '陰森幽林裡的斷劍', done: () => !!(Story.f('sxSword') || Story.f('sxRelic')), miss: () => !!Story.f('sxBrawl') },
+      { text: '墓園深處的殘旗', done: () => !!(Story.f('sxBanner') || Story.f('sxRelic')), miss: () => !!Story.f('sxBrawl') },
       { text: '七月初六・大堂裡的刀光', done: () => !!Story.f('sxBrawl') },
-      { text: '兩張帖子，與兩個人的私心', done: () => !!(Story.f('sxXian2') && Story.f('sxMo2')) },
-      { text: '臘月初八・抉擇', done: () => !!Story.f('sxChoice') },
+      { text: '兩張帖子，與兩個人的私心', done: () => !!(Story.f('sxXian2') && Story.f('sxMo2')), miss: () => !!Story.f('sagaFinale') },
+      { text: '臘月初八・抉擇', done: () => !!Story.f('sxChoice'), hint: '那一天能怎麼選，要看兩邊有多信任你' },
     ],
-    result: () => !Story.f('sagaFinale') ? null : (Story.f('sxRelic') && Story.f('sxXian2') && Story.f('sxMo2')) ? 'best' : (Story.f('sxXian1') && Story.f('sxMo1')) ? 'good' : 'fail',
+    info: () => Story.f('sxXian1') || Story.f('sxMo1') ? `太清仙盟的信任 ${Saga.tx()}　玄冥宗的信任 ${Saga.tm()}` : '',
+    result: () => !Story.f('sagaFinale') ? null : ((Story.f('sxRelic') || (Story.f('sxSword') && Story.f('sxBanner'))) && Story.f('sxXian2') && Story.f('sxMo2')) ? 'best' : (Story.f('sxXian1') && Story.f('sxMo1')) ? 'good' : 'fail',
     endText: {
-      best: () => ({ xian: '你聽完了兩邊的話，然後請仙盟封了脈。桃溪從此平安，也從此尋常。往後每個冬天，衛清商大概都會來討一杯熱茶吧。', mo: '你聽完了兩邊的話，然後讓玄冥宗開了脈。歸墟的枯河有了水聲，桃溪的夜裡多了要守的門。', ren: Saga.route().kind === 'well' ? '你聽完了兩邊的話，最後誰也沒幫，硬是靠自己把守井的擔子扛了下來。' : '你聽完了兩邊的話，然後誰也沒幫。雲來之約又續了二十年，白衣和紅衣的人在同一間大堂裡吃了一碗麵。' }[Story.f('sxChoice')] || ''),
-      good: () => ({ xian: '脈封了。你始終沒弄清楚，那位紅衣客人最後回頭時想說什麼。', mo: '脈開了。你始終沒弄清楚，那位白衣客人在門檻外站著時在想什麼。', ren: '約續上了，雖然兩邊的心事你只聽了一半。' }[Story.f('sxChoice')] || ''),
-      fail: '那一天，你替一件自己並不明白的事做了決定。兩邊的人走的時候，都沒有再看客棧一眼。',
+      best: () => ({ xian: '你聽完了兩邊的話，然後請仙盟封了脈。桃溪從此平安，也從此尋常。往後每個冬天，衛清商大概都會來討一杯熱茶吧。', mo: '你聽完了兩邊的話，然後讓玄冥宗開了脈。歸墟的枯河有了水聲，桃溪的夜裡多了要守的門。', ren: Saga.route().kind === 'well' ? '你聽完了兩邊的話，最後誰也沒幫，硬是靠自己把守井的擔子扛了下來。' : '你聽完了兩邊的話，然後誰也沒幫。雲來之約又續了二十年，白衣和紅衣的人在同一間大堂裡吃了一碗麵。', wait: '你聽完了兩邊的話，也找到了當年留下的東西，可是到了臘月初八，兩邊都還不肯讓你作主。二十年之約一滿，剩下的就只能交給刀劍了。' }[Story.f('sxChoice')] || ''),
+      good: () => ({ xian: '脈封了。你始終沒弄清楚，那位紅衣客人最後回頭時想說什麼。', mo: '脈開了。你始終沒弄清楚，那位白衣客人在門檻外站著時在想什麼。', ren: '約續上了，雖然兩邊的心事你只聽了一半。', wait: '你沒能做出抉擇。白衣和紅衣的人各自回去稟告了，二十年之約就這樣到了頭。' }[Story.f('sxChoice')] || ''),
+      fail: () => Story.f('sxChoice') === 'wait' ? '那一天，你什麼也沒能決定。兩邊的人走的時候，都沒有再看客棧一眼。' : '那一天，你替一件自己並不明白的事做了決定。兩邊的人走的時候，都沒有再看客棧一眼。',
     } },
   { id: 'x2', kind: 'main', name: '仙脈暴走', cast: ['miao'],
     teaser: '二月，井水的味道好像變了……',
@@ -2149,9 +2307,9 @@ const SAGA_QUESTS = [
     started: () => !!Story.f('stStart'),
     steps: [
       { text: '夜空裡的裂痕', done: () => !!Story.f('stStart') },
-      { text: '水晶裡映出的另一片天', done: () => !!Story.f('stSky') },
+      { text: '水晶裡映出的另一片天', done: () => !!Story.f('stSky'), miss: () => !!Story.f('stRecord') },
       { text: '縣志：桃溪三日無晝', done: () => !!Story.f('stRecord') },
-      { text: '不請自來的接引使', done: () => !!Story.f('stEnvoy') },
+      { text: '不請自來的接引使', done: () => !!Story.f('stEnvoy'), miss: () => !!Story.f('sagaFinale') },
       { text: '臘月初八・天門開', done: () => !!Story.f('sagaFinale') },
       { text: '（二周目起）雪裡的鐘聲', done: () => !!Story.f('stEcho'), show: () => Saga.ng() || !!Story.f('stEcho') },
     ],
@@ -2166,7 +2324,7 @@ QUESTS.unshift(...SAGA_QUESTS);
 SAGA_QUESTS.forEach(q => { QUEST[q.id] = q; });
 
 if (typeof MAIN_VEIL !== 'undefined') Object.assign(MAIN_VEIL, {
-  x1: ['春天，會有兩位水火不容的客人。', '白衣的那位，夜裡會獨自坐著。', '紅衣的那位，夜裡也會獨自坐著。', '兩邊的話都聽過之後，去荒山的林子和墓地走走。', '夏天，大堂裡會出事。', '深秋的帖子送到之後，夜裡再陪他們坐一次。', '臘月初八。'],
+  x1: ['春天，會有兩位水火不容的客人。', '白衣的那位，夜裡會獨自坐著。', '紅衣的那位，夜裡也會獨自坐著。', '兩邊的話都聽過之後，去荒山古墓的林子裡走走。', '荒山古墓的墓園深處，好像也留著當年的東西。', '夏天，大堂裡會出事。', '深秋的帖子送到之後，夜裡再陪他們坐一次。', '臘月初八。'],
   x2: ['井水的味道變了。', '過幾天，聽聽店裡客人的閒話。', '後山礦坑的最底下，熔岩深淵。', '回客棧睡一晚。', '礦坑的岩壁上，好像還有東西在漏。', '狐仙古林最裡面的祭壇。', '孤峰劍冢的上面，劍心崖。', '摘星這個地方，也許店裡的客人聽說過。', '四根都插緊之後，好好睡一覺。'],
   x3: ['櫃檯上方那塊匾，很久沒人擦了。', '有位老人，夜裡會在門口站著。', '鑰匙在出遠門的人手上，等信。', '手札裡提到河邊的一塊石頭。', '秋天的信，會比春天的長。', '店要夠大、名聲要夠響，老匾額裡的護陣才會甦醒。'],
   x4: ['夏天之前，夜裡的天色不太對。', '會發亮的石頭照得出天上的東西，在礦坑深處，或古林的溪谷。', '入秋，翻翻舊書。', '名聲夠響，或冬天夠深，自然有人來。', '臘月初八。', '……鐘聲？'],
@@ -2199,7 +2357,7 @@ STORY_DAYS.push(
       ['narr', '「我和仙盟、玄冥宗約好了二十年。這二十年裡，客棧的燈不滅、門不關，兩家都不能靠近這口井。我會趁這段時間出去找真正的辦法。」'],
       ['narr', '「約定刻在溪邊的界碑上。以後看到這卷手札的人如果不相信，可以去看。——雲來子」'],
       ['player', '（原來這間客棧不是蓋在井的旁邊，它本身就是井蓋。）'],
-    ], now: () => Story.set('sgCellar') },
+    ], now: () => { Story.set('sgCellar'); Story.set('sgCellarDay', G.day); } },   // v138：河畔界碑隔天以後才找得到
   { id: 'sg_truth', day: SD(8, 2), cond: () => !!Story.f('sgStele'),
     lines: () => [
       ['narr', '收拾櫃檯的時候，你又拿起叔父八月初一寄來的那封厚信封，對著燈火一照，才發現封底壓著暗蠟，裡頭還藏著一張摺得很小的信紙。看來他是怕信在路上被外人看到。'],
@@ -2216,9 +2374,9 @@ STORY_DAYS.push(
       ['uncle', '「可現在我希望的是另一件事：我希望你能把雲來客棧好好發揚下去。」'],
       ['narr', '信的最後一行，墨跡被水暈開了一點：「你爹要我帶句話給你：他沒能陪著你長大，可你現在這副當家的模樣，夠讓他安心、也夠讓他引以為傲了。」'],
       ['player', '（爹這個字，我從小到大沒有對誰叫過。）'],
-    ], now: () => Story.set('sgTruth') },
+    ], now: () => { Story.set('sgTruth'); Story.set('sgTruthDay', G.day); } },   // v138：匾額顯靈不會在同一個早上接著演
   // v53：十二月初八的抉擇做完以後就不會再亮（不然「雲來舊事」年底會在「匾額沒亮」走完之後才算圓滿）
-  { id: 'sg_ward', cond: () => !!Story.f('sgTruth') && G.innLevel >= 3 && G.rep >= 1500 && !Story.f('sagaFinale') && !Story.f('sxChoice'),
+  { id: 'sg_ward', cond: () => !!Story.f('sgTruth') && Story.dayAfter('sgTruthDay') && G.innLevel >= 3 && G.rep >= 1500 && !Story.f('sagaFinale') && !Story.f('sxChoice'),
     lines: () => [
       ['narr', '昨天晚上打烊以後，最後一桌客人很晚才走。你把他們送到門口，轉身正要關門——'],
       ['narr', '門楣上「客似雲來」四個字正透著暖黃的光。燈籠早就熄了，是字自己在發光，像灶膛裡還沒燒完的火。'],
@@ -2290,10 +2448,11 @@ STORY_DAYS.push(
         C('「在雲來客棧，誰先動手，誰洗碗。」', () => { Story.set('sxBrawl', 'both'); G.rep += 80; G.buffs.push({ kind: 'guests', v: 0.06, until: G.day + 20 });
           return [['narr', '大堂安靜了一下。接著不知道是哪一桌的老客人先笑出了聲音。'], ['narr', '半個時辰以後，五個修行人在後院的水井邊挽起袖子，蹲成一排洗碗。穿白衣的嫌穿紅衣的洗不乾淨，穿紅衣的嫌穿白衣的手腳太慢。'],
             ['lian', '少掌櫃……他們把碗洗得比阿蓮洗的還亮呢。'], ['narr', '這件事很快就傳遍了桃溪鎮。大家都說：「在雲來客棧，就算是神仙打架也得先洗碗。」（名聲 +80，接下來二十天客人變多）']]; }),
-        C('請玄冥宗的少年先離開', () => { Story.set('sxBrawl', 'xian'); Saga.add('sxTX'); G.rep += 30;
-          return [['narr', '紅衣少年咬著牙把刀收了起來。他臨走前在門檻上啐了一口，說：「這算什麼中立的地方。」'], ['narr', '穿白衣的年輕人向你拱手道謝，還留下一錠銀子賠碗盤。'], ['narr', '（仙盟記下了這份人情。名聲 +30）']]; }),
-        C('請仙盟的弟子先離開', () => { Story.set('sxBrawl', 'mo'); Saga.add('sxTM'); G.rep += 30;
-          return [['narr', '穿白衣的年輕人臉色鐵青地說：「掌櫃的，你知道你護著的是什麼人嗎？」不過他們還是走了。'], ['narr', '紅衣少年愣了很久。他把身上所有的銅板都掏出來放在桌上，發現不夠賠，又把刀鞘上的玉扣解了下來。'], ['narr', '（玄冥宗記下了這份人情。名聲 +30）']]; }),
+        // v139：請一邊先走，另一邊的信任會掉
+        C('請玄冥宗的少年先離開', () => { Story.set('sxBrawl', 'xian'); G.rep += 30;
+          return [['narr', '紅衣少年咬著牙把刀收了起來。他臨走前在門檻上啐了一口，說：「這算什麼中立的地方。」'], ['narr', '穿白衣的年輕人向你拱手道謝，還留下一錠銀子賠碗盤。'], ['narr', `（仙盟記下了這份人情，玄冥宗也記下了這筆帳。${Saga.trust(1, -1)}、名聲 +30）`]]; }),
+        C('請仙盟的弟子先離開', () => { Story.set('sxBrawl', 'mo'); G.rep += 30;
+          return [['narr', '穿白衣的年輕人臉色鐵青地說：「掌櫃的，你知道你護著的是什麼人嗎？」不過他們還是走了。'], ['narr', '紅衣少年愣了很久。他把身上所有的銅板都掏出來放在桌上，發現不夠賠，又把刀鞘上的玉扣解了下來。'], ['narr', `（玄冥宗記下了這份人情，仙盟也記下了這筆帳。${Saga.trust(-1, 1)}、名聲 +30）`]]; }),
       ]],
     ] },
   { id: 'sx_offer', day: SD(10, 8), cond: () => !!Story.f('sxStart'),
@@ -2318,7 +2477,7 @@ STORY_DAYS.push(
       ...(G.companions.miao && Story.f('svStart') ? [['miao', '{P}，地底下的仙脈本來就漏得很急，這幾天還一直往上跑。'], ['miao', '我原本想不通它要跑去哪裡。現在知道了，是那道線在上面拉它。']] : []),
       ['player', '（為什麼偏偏是我們家的屋頂……）'],
       ['narr', '遠處的山裡，有什麼東西朝著那道光長長地叫了一聲。'],
-    ], now: () => Story.set('stStart') },
+    ], now: () => { Story.set('stStart'); Story.set('stStartDay', G.day); } },   // v138：水晶裡的天隔天以後才看得到
   { id: 'st_record', day: SD(9, 8), cond: () => !!Story.f('stStart'),
     lines: () => [
       ['narr', '九月初八。入秋以後，那道裂痕已經寬到白天也看得見，像是天上多了一彎不會動的月牙。'],
@@ -2329,13 +2488,16 @@ STORY_DAYS.push(
       ['narr', '「那天夜裡有一個人站在井上。從天上下來的人問了他三次，他三次都回答不去，天門就合起來了。」'],
       ['narr', '「天門合起來以後，他跟兩家的人說好：等天門下一次打開，再來決定這口井。」'],
       ['player', '（下一次天門打開……二十年之約，原來是照著天門算的。）'],
+      // v139：看過水晶裡那條往上流的河，這裡會對上
+      Story.f('stSky') ? ['player', '（原來我在水晶裡看到的那條河，二十年前真的往天上流了三天。）'] : null,
       Story.f('sgStele') ? ['player', '（界碑上寫的期滿那天是臘月初八。天門也會在那一天打開。）'] : ['narr', '縣志上寫的是臘月初八。從那一年算起，到今年臘月初八剛好滿二十年，離現在不到三個月。'],
-    ], now: () => Story.set('stRecord') },
+    ].filter(Boolean), now: () => { Story.set('stRecord'); Story.set('stRecordDay', G.day); } },   // v138：接引使隔天以後才來
   // —— 四線匯流 ——
   { id: 'saga_finale', day: SAGA_FINALE,
     lines: () => Saga.finaleLines(), now: () => {} },
   // —— 二周目起：似曾相識 ——
-  { id: 'saga_echo', day: SD(3, 3), cond: () => Saga.ng() && !!Saga.prev() && !!Story.f('sxStart'),
+  // v139：上一輪「今天給不了答案」（wait）的沒有回音
+  { id: 'saga_echo', day: SD(3, 3), cond: () => Saga.ng() && ['xian', 'mo', 'ren'].includes(Saga.prev()) && !!Story.f('sxStart'),
     lines: () => {
       const k = Saga.prev();
       return k === 'xian' ? [['narr', '清早開門，門檻上放著一小罐茶葉，罐底壓著一張沒有署名的字條。'], ['narr', '「昨天晚上第一次見到掌櫃，卻覺得好像在哪裡見過，還覺得欠了貴店一杯茶。冒昧送來，請收下。」'], ['narr', '（獲得茶葉 ×6、回春丹 ×1）']]
@@ -2351,7 +2513,7 @@ STORY_DAYS.push(
 
 // ---------- 夜探事件 ----------
 Object.assign(EX_EVENTS, {
-  sg_stele: { floors: ['river'], flag: 'sgCellar', noflag: 'sgStele', weight: 40, make: (x) => ({
+  sg_stele: { floors: ['river'], flag: 'sgCellar', noflag: 'sgStele', weight: 40, cond: () => Story.dayAfter('sgCellarDay'), make: (x) => ({
     title: '溪畔的界碑', text: '月光下，溪邊的蘆葦叢裡露出半截青石。撥開一看，是一塊齊腰高的石碑，三面都有字，每一面的筆跡都不一樣。',
     choices: [
       { text: '把三面的字都讀完', fn: () => { x.flag('sgStele', true); x.exp(20);
@@ -2367,15 +2529,30 @@ Object.assign(EX_EVENTS, {
       { text: '用石塊把裂縫堵上', fn: () => { x.flag('svCrack', true); x.stone(4);
         return '你們把裂縫旁邊鬆掉的石塊撬下來，一塊一塊塞進去，青光暗了下去。氣散不出去，大概會慢慢滲回地底。多出來的幾塊好石頭，就順手帶回客棧。（石材 +4）'; } },
     ] }) },
-  sx_relic: { floors: ['g2', 'g3'], flag: 'sxXian1', noflag: 'sxRelic', weight: 40, cond: (x) => x.flag('sxMo1'), make: (x) => ({
-    title: '斷劍與殘旗', text: '林子深處有一片寸草不生的空地。焦黑的土裡插著半截斷劍，劍底下壓著一面燒到只剩一角的旗子。',
+  // v139：斷劍在陰森幽林、殘旗在墓園深處，分開找；找到一樣以後，隔天才找得到另一樣。七月初六刀光以後就都找不到了（任務卡上打叉）
+  //   交給衛清商：仙盟 +1、玄冥宗 −1；交給殷照夜：玄冥宗 +1、仙盟 −1；不去動它：不加不減。sxSword／sxBanner 記交給誰（第二次夜談照這個說）
+  sx_sword: { floors: ['g2'], flag: 'sxXian1', noflag: 'sxSword', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
+    title: '林子裡的斷劍', text: '林子深處有一片寸草不生的空地，土是焦黑的。地上插著半截斷劍。劍格上有太清仙盟的雲紋，劍刃上的血槽卻是用來放血的，那是玄冥宗的手法。血槽裡的血早就乾成了黑色。',
     choices: [
-      { text: '把劍和旗都翻過來看', fn: () => { x.flag('sxRelic', true); x.exp(25);
-        return '斷劍的劍格上有太清仙盟的雲紋，劍刃上的血槽卻是用來放血的，那是玄冥宗的手法。殘旗上還認得出幾個字：「……桃溪西村七十三口，為了斷妖物的路，燒掉。」二十年前的那三天，一邊為了斷妖物的路燒了村子，一邊拿人血去餵仙脈。兩邊的卷宗裡，大概都沒有這一頁。（經驗 +25）'; } },
-      { text: '不去驚動，默默記下位置', fn: () => { x.flag('sxRelic', true); x.exp(12);
-        return '你們沒有去動它。可是劍格上的雲紋、血槽的形狀，還有旗角上「燒掉」兩個字，都已經看得清清楚楚。二十年前在這裡發生的事，兩邊的人都有份。（經驗 +12）'; } },
+      { text: '把斷劍帶回去，交給衛清商', fn: () => Saga.relicPick(x, 'sxSword', 'wei',
+        '你用布把斷劍包好帶走。玄冥宗的人拿人血去餵仙脈，這把劍就是證據，仙盟的人一定會想看。', 1, -1) },
+      { text: '把斷劍帶回去，交給殷照夜', fn: () => Saga.relicPick(x, 'sxSword', 'yin',
+        '你用布把斷劍包好帶走。這是玄冥宗自己的人留下的東西，應該讓玄冥宗的人自己來看。', -1, 1) },
+      { text: '不去驚動，默默記下位置', fn: () => Saga.relicPick(x, 'sxSword', 'keep',
+        '你們沒有去動它，只把劍格上的雲紋和血槽的形狀記在心裡。') },
     ] }) },
-  st_sky: { floors: ['q4', 'f3'], flag: 'stStart', noflag: 'stSky', weight: 40, make: (x) => ({
+  sx_banner: { floors: ['g3'], flag: 'sxXian1', noflag: 'sxBanner', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
+    title: '墓園深處的殘旗', text: '墓園深處有一排燒過的舊墳，墳頭的土到現在還是黑的。最後一座墳前壓著一面燒到只剩一角的旗子，是太清仙盟的旗。旗上還認得出幾個字：「……桃溪西村七十三口，為了斷妖物的路，燒掉。」',
+    choices: [
+      { text: '把殘旗帶回去，交給殷照夜', fn: () => Saga.relicPick(x, 'sxBanner', 'yin',
+        '你把殘旗小心捲起來帶走。仙盟燒掉了一整個村子，這面旗就是證據，玄冥宗的人一定會想看。', -1, 1) },
+      { text: '把殘旗帶回去，交給衛清商', fn: () => Saga.relicPick(x, 'sxBanner', 'wei',
+        '你把殘旗小心捲起來帶走。這是仙盟自己留下的東西，應該讓仙盟的人自己來看。', 1, -1) },
+      { text: '不去驚動，默默記下位置', fn: () => Saga.relicPick(x, 'sxBanner', 'keep',
+        '你們沒有去動它。旗角上「燒掉」那兩個字，已經看得清清楚楚。') },
+    ] }) },
+  // v139：九月初八讀到縣志以後就看不到了（任務卡上打叉）
+  st_sky: { floors: ['q4', 'f3'], flag: 'stStart', noflag: 'stSky', weight: 40, cond: () => !Story.f('stRecord') && Story.dayAfter('stStartDay'), make: (x) => ({
     title: '映在裡面的天', text: '這裡每一塊會發光的石頭裡，都映著同一道淡金色的裂痕。可是抬頭一看，頭頂上明明只有岩壁和樹影。',
     choices: [
       { text: '盯著其中最大的一塊看', fn: () => { x.flag('stSky', true); x.exp(25);

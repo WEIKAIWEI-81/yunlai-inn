@@ -258,9 +258,10 @@ const QUESTS = [
     steps: [
       { text: '金鼎樓東家金大福上門，想買下雲來客棧', done: () => Story.f('m1Start') },
       { text: '三月踢館：與金鼎樓少東・金鈴交手', done: () => Story.f('m1Duel'), hint: '三月的踢館日' },
-      { text: '證據一：阿蓮的林家殘譜', done: () => Story.bonds('lian') >= 2, hint: '阿蓮好感達到 60 時的羈絆事件' },
-      { text: '證據二：金家舊帳', done: () => Story.f('m1Ledger'), hint: '六月，有人會帶著它來' },
-      { text: '證據三：御膳房存檔', done: () => Story.f('m1File'), hint: '八月踢館獲勝，或夜裡到桃溪夜市打聽（需要白墨、柳如煙或沈硯同行，或 300 文）' },
+      // v139：公堂對質那天沒拿到的證據打叉（m1Ev 記對質那天三樣證據各有沒有；舊存檔沒有就看現在）
+      { text: '證據一：阿蓮的林家殘譜', done: () => Story.m1Ev(0, () => Story.bonds('lian') >= 2), miss: () => !!Story.f('m1Trial'), hint: '阿蓮好感達到 60 時的羈絆事件' },
+      { text: '證據二：金家舊帳', done: () => Story.m1Ev(1, () => !!Story.f('m1Ledger')), miss: () => !!Story.f('m1Trial'), hint: '六月，有人會帶著它來' },
+      { text: '證據三：御膳房存檔', done: () => Story.m1Ev(2, () => !!Story.f('m1File')), miss: () => !!Story.f('m1Trial'), hint: '八月踢館獲勝，或夜裡到桃溪夜市打聽（需要白墨、柳如煙或沈硯同行，或 300 文）' },
       { text: '十月初五・公堂對質', done: () => Story.f('m1Trial'), hint: '證據越齊全，結果越好' },
     ],
     result: () => Story.f('m1Trial') ? Story.f('m1Result') : null,
@@ -293,7 +294,7 @@ const QUESTS = [
     steps: [
       { text: '狐仙胡九娘來到客棧', done: () => Story.f('m3Start') },
       { text: '九娘的心事', done: () => Story.bonds('jiu') >= 2, hint: '九娘好感達到 60 時的羈絆事件' },
-      { text: '在狐仙古林找到小狐冢', done: () => Story.f('foxGraveJiu'), hint: '帶九娘到狐仙古林，找到那座小小的狐冢' },
+      { text: '在狐仙古林找到小狐冢', done: () => Story.f('foxGraveJiu'), miss: () => !!Story.f('m3Truth'), hint: '帶九娘到狐仙古林，找到那座小小的狐冢' },   // v139：九月初五以後打叉
       { text: '九月初五・二十年前的舊事', done: () => Story.f('m3Truth') },
       { text: '降伏玄尾妖狐', done: () => Story.boss('blackfox'), hint: '狐仙古林最深處的青丘祭壇；帶九娘同行結果最好（如果之前已經降伏，完成小狐冢後再帶九娘去一次祭壇也可以圓滿）' },
     ],
@@ -308,7 +309,7 @@ const QUESTS = [
     started: () => !!(Story.f('qingMono') || Story.f('qingChoice')),
     steps: [
       { text: '蘇嵐快還清花瓶錢了', done: () => !!(Story.f('qingMono') || Story.f('qingChoice')) },
-      { text: '深夜，蘇嵐的心事', done: () => !!Story.f('qingTalk'), hint: '三月初五～初九的夜晚，找蘇嵐閒聊', show: () => !!Story.f('qingTalk') || !Story.f('qingChoice') },
+      { text: '深夜，蘇嵐的心事', done: () => !!Story.f('qingTalk'), hint: '三月初五～初九的夜晚，找蘇嵐閒聊', miss: () => !!Story.f('qingChoice') },   // v139：錯過了打叉，不再藏起來
       { text: '三月初十：還清欠款的那天', done: () => !!Story.f('qingChoice'), hint: '要開口挽留，而且蘇嵐好感達到 50，蘇嵐才會留下；離開時留下的寶物也看好感' },
       { text: '師兄上門', done: () => Story.f('qingChoice') === 'stay' && (Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))), hint: '蘇嵐好感達到 60 時的羈絆事件', show: () => Story.f('qingChoice') === 'stay' },
       { text: '八月初三：來自青嵐山的信', done: () => Story.f('qingLetter'), show: () => Story.f('qingChoice') === 'leave' },
@@ -324,6 +325,9 @@ const QUESTS = [
       { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
       { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
+      // v138（2026-12-18 使用者要求）：隕鐵帶回客棧，隔天早上姜鐵兒打好菜刀（s2_forge），在隕鐵上認出爹的鑿痕，才有下一步。
+      //   舊存檔的步驟編號由 Story.s2v138 換過
+      { text: '隕鐵打成的菜刀', done: () => G.tools.includes('meteorknife') || Story.f('tieForged') != null, hint: '回客棧，等姜鐵兒打好菜刀' },
       { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '帶姜鐵兒回礦坑第 4 層「水晶石窟」' },
       { text: '降伏熔岩石魔', done: () => Story.boss('lavagolem'), hint: '礦坑最深處「熔岩深淵」' },
     ],
@@ -345,6 +349,7 @@ const QUESTS = [
       { text: '找回艾山的香料袋（八月底前）', done: () => Story.f('spiceFound'), hint: '夜間探索・桃溪河畔或後山礦坑的淺層' },
       { text: '艾山加入客棧', done: () => !!G.companions.aishan },
     ],
+    closed: () => !!Story.f('spiceFail') && !G.companions.aishan,   // v139：駝隊走了，沒做到的步驟打叉
     result: () => G.companions.aishan ? '完成' : Story.f('spiceFail') ? '駝隊已離開' : null },
   { id: 's5', kind: 'side', name: '白墨的功名', cast: ['mo'], reward: '名聲',
     teaser: '七月，城裡會貼出秋闈的告示。', desc: '{女扮男裝赴考、|}屢試不第的書生白墨，在客棧待了半年，又想起了考場。',
@@ -380,6 +385,31 @@ const STORY_DAYS = [
     ], now: () => Story.set('qingMono', G.day) },
   { id: 'qing_decide', day: QING_DAY, cond: () => !!G.companions.qing && !Story.f('qingChoice'),
     lines: () => Story.qingDecide() },
+  // —— 支線・天外隕鐵：拿到隕鐵的隔天早上，姜鐵兒在後院打好隕鐵菜刀（v138，2026-12-18 使用者要求） ——
+  //   切隕鐵的時候認出爹的鑿痕，所以知道要回水晶石窟往深處找（下一步的提示在 v100hint.js 的 s2:4）。
+  //   蠻力撬回來的（古玩）也算，打刀時用掉那件古玩；古玩已經不在身上就不演
+  { id: 's2_forge', cond: () => !!Story.f('meteorTaken') && State.available('tie') && !G.tools.includes('meteorknife') && Story.f('tieForged') == null
+      && G.day > (Number.isFinite(Story.f('meteorDay')) ? Story.f('meteorDay') : -1) && (!!Story.f('meteorTie') || (G.curios || []).includes('meteor')),
+    lines: () => [
+      ...(Story.f('meteorTie') ? [['narr', '天剛亮，後院的爐火還沒熄。姜鐵兒從礦坑回來以後就沒睡，守著爐子敲了一整夜。']]
+        : [['narr', '天剛亮，後院的爐火還沒熄。姜鐵兒一看到你們從礦坑撬回來的那塊黑石頭，就說那是天外隕鐵，借去守著爐子敲了一整夜。']]),
+      ['tie', '少掌櫃，你看！我只切了一小塊邊角料，就打出這把菜刀。'],
+      ['narr', '刀身上有一圈一圈的星紋，在晨光底下閃著淡淡的藍光。'],
+      ['player', '真漂亮。妳一整夜都沒睡？'],
+      ['tie', '睡不著嘛。而且切隕鐵的時候，我發現一件事。'],
+      ['narr', '她把剩下的隕鐵翻過來。背面有幾道舊的鑿痕，每一道都斜斜的，三道排成一組。'],
+      ['tie', '這是姜家的鑿法。斜著下鑿，鐵才不會崩。我爹教我的時候說過，這是姜家自己的規矩。'],
+      ['tie', '會這樣鑿的，除了我，就只有我爹。'],
+      ['player', '所以妳爹以前也去過那座礦坑？'],
+      ['tie', '嗯。他找到過這塊隕鐵，鑿了幾下就停了。這件事他從來沒跟我說過。'],
+      ['tie', '爹常說，最好的鐵要在最深的地方鍛。他會不會在石窟更裡面，還留著什麼東西？'],
+    ],
+    now: () => {
+      Story.set('tieForged', G.day);
+      if (!Story.f('meteorTie')) { const i = G.curios.indexOf('meteor'); if (i >= 0) G.curios.splice(i, 1); }
+      State.gainTool('meteorknife');
+      Story.aff('tie', 4);
+    } },
   // —— 主線一 ——
   { id: 'm1_start', day: SD(2, 3),
     lines: () => [
@@ -447,12 +477,12 @@ const STORY_DAYS = [
         ['narr', '不過公堂上發生的事很快就傳遍了全縣。金鼎樓的客人，一夜之間少了一大半。'], ['lian', '……雖然還不夠，但至少大家都知道，林家是被冤枉的了。'], ['narr', '【支線「林家沉冤」了結】名聲 +120。']);
       else L.push(['narr', '因為證據不夠，金大福反咬一口，說是雲來客棧誣告他。知縣不耐煩地揮了揮手：「退堂！」'],
         ['lian', '……沒關係的，少掌櫃。爺爺的冤屈，阿蓮會一直記著。'], ['narr', '【支線「林家沉冤」未竟】']);
-      Story._trial = n;
+      Story._trial = n; Story._trialEv = ev;   // v139：after 裡記下三樣證據各有沒有
       return L;
     },
     now: () => {}, after: () => {
       const n = Story._trial;
-      Story.set('m1Trial'); Story.set('m1Result', n >= 3 ? 'best' : n === 2 ? 'good' : 'fail');
+      Story.set('m1Trial'); Story.set('m1Ev', Array.isArray(Story._trialEv) ? Story._trialEv : null); Story.set('m1Result', n >= 3 ? 'best' : n === 2 ? 'good' : 'fail');
       if (n >= 3) { State.learn('hundredbirds'); G.rep += 300; Story.aff('lian', 10); }
       else if (n === 2) G.rep += 120;
     } },
@@ -500,6 +530,8 @@ const STORY_DAYS = [
       ['player', '我叔父他……以前封印過妖狐嗎？'],
       ['jiu', '嗯。可是那道封印只撐得了二十年。眼看期限就快到了，他這趟出遠門，說不定也跟那道封印有關。'],
       ['jiu', '他年紀大了，如果真的要去青丘，我怕他回不來。'],
+      // v139：找過小狐冢的話，少掌櫃會提起那座墳
+      ...(Story.f('foxGraveJiu') ? [['player', '我一直在想林子裡那座小狐冢。'], ['jiu', '嗯。他以為我死了，還替我立了一座墳。所以這一次，我想替他做點事。']] : []),
       ['jiu', '所以……在他回來之前，我想親手了結玄尾。小掌櫃，你願意陪我嗎？'],
       Story.boss('blackfox') ? ['narr', '你輕輕按住她的手背，把青丘祭壇上玄尾已伏誅的事細細說了一遍。九娘怔了好半晌，眼角泛起水光，隨即又嗤地笑出聲來：「……虧我提心吊膽這許久，倒是我白操心了。」'] : ['narr', '九娘望著古林的方向，很久都沒有說話。'],
     ], now: () => Story.set('m3Truth') },
@@ -527,7 +559,7 @@ const STORY_DAYS = [
       ['aishan', '前幾晚我們在桃溪河畔紮營，我母親留給我的香料袋……不見了。也可能是掉在後山的石場。'],
       ['aishan', '那個袋子對我很重要。駝隊會在鎮上休整到八月底。如果你們夜裡出門，能不能幫我留意一下？'],
       ['aishan', '袋子已經舊了，不值什麼錢。可是我離家以後，身上只剩這一樣她的東西。'],
-    ], now: () => Story.set('spiceQuest') },
+    ], now: () => { Story.set('spiceQuest'); Story.set('spiceDay', G.day); } },   // v138：香料袋隔天以後才撿得到
   { id: 's4_join', cond: () => Story.f('spiceFound') && !G.companions.aishan,
     lines: () => [
       ['aishan', '我的香料袋！你們真的替我找回來了！'],
@@ -537,7 +569,9 @@ const STORY_DAYS = [
       ['player', '那駝隊少了廚子不要緊嗎？領隊不會找我算帳吧……'],
       ['aishan', '哈哈，放心！前兩天我早跟領隊透了口風，他說駝隊少了我頂多大家瘦一圈，騎駱駝還更輕快呢！只要我點頭，行李隨時給我送來！'],
       ['narr', '艾山加入了！學會沙海菜「烤全羊腿」、「手抓飯」，獲得孜然 ×4、羊肉 ×3。'],
-    ], now: () => { Story.join('aishan'); State.learn('roastleg'); State.learn('pilaf'); G.stock.cumin = (G.stock.cumin || 0) + 4; G.stock.lamb = (G.stock.lamb || 0) + 3; } },
+    // 2026-12-18：兩道沙海菜對話演完才學會（after），「學會新菜」的通知才不會比對話先跳
+    ], after: () => { State.learn('roastleg'); State.learn('pilaf'); },
+    now: () => { Story.join('aishan'); G.stock.cumin = (G.stock.cumin || 0) + 4; G.stock.lamb = (G.stock.lamb || 0) + 3; } },
   { id: 's4_fail', day: SD(9, 1), cond: () => Story.f('spiceQuest') && !Story.f('spiceFound'),
     lines: () => [['narr', '沙海駝隊離開了桃溪鎮。艾山的香料袋，最後還是沒有找回來。'],
     ['narr', '臨走前，艾山還是向你道了謝，說這幾個月的飯很好吃。'], ['narr', '【支線「沙海駝隊」結束】']],
@@ -584,6 +618,13 @@ const STORY_DAYS = [
 const Story = {
   f(k) { return G.dungeon.flags[k]; },
   set(k, v = true) { G.dungeon.flags[k] = v; },
+  // v138（2026-12-18 使用者訂的通則：下一步至少隔一天）：旗標 k 記的那一天已經過去了沒。沒記過（舊存檔、沒走那條路）算過去了
+  dayAfter(k) { const d = G.dungeon.flags[k]; return !Number.isFinite(d) || G.day > d; },
+  // 林家沉冤第 i 樣證據：對質過了就看對質那天有沒有（m1Ev），還沒對質就看現在（now）
+  m1Ev(i, now) { const e = G.dungeon.flags.m1Ev; return Story.f('m1Trial') && Array.isArray(e) ? !!e[i] : now(); },
+  // 這位夥伴上一次羈絆事件（UI.checkBond 記的 bondDay）已經過了一天沒；加入那天（joinedDay）也一樣
+  bondAfter(id) { const c = G.companions[id]; return !!c && (!Number.isFinite(c.bondDay) || G.day > c.bondDay); },
+  joinAfter(id) { const c = G.companions[id]; return !!c && (!Number.isFinite(c.joinedDay) || G.day > c.joinedDay); },
   boss(id) { return !!G.dungeon.bosses[id]; },
   bonds(id) { const c = G.companions[id]; return c ? c.bonds : 0; },
   aff(id, n) { const c = G.companions[id]; if (c && id !== 'player') Aff.add(c, n); },
@@ -609,7 +650,8 @@ const Story = {
   // —— 蘇嵐的去留 ——
   qingMonoDay() { const S = Story.st(); if (S.qingMonoDay == null) S.qingMonoDay = U.randInt(QING_MONO_FROM, QING_DAY - 5); return S.qingMonoDay; },
   // 還債前 1~5 天的夜晚，找蘇嵐閒聊會觸發
-  qingHesitate() { return !!G.companions.qing && !!Story.f('qingMono') && !Story.f('qingTalk') && !Story.f('qingChoice') && G.day >= QING_DAY - 5 && G.day < QING_DAY; },
+  // v138：早上的獨白和夜裡的心事不在同一天
+  qingHesitate() { return !!G.companions.qing && !!Story.f('qingMono') && Story.dayAfter('qingMono') && !Story.f('qingTalk') && !Story.f('qingChoice') && G.day >= QING_DAY - 5 && G.day < QING_DAY; },
   qingTalkLines() {
     return [
       ['narr', '夜深了。蘇嵐一個人坐在後院的石階上，手裡捏著那本記帳的小冊子。'],
@@ -630,6 +672,7 @@ const Story = {
   // 三月初十：依深夜的對話與好感決定去留
   qingDecide() {
     const aff = G.companions.qing.aff, talk = Story.f('qingTalk');
+    Story.set('qingChoiceDay', G.day);   // v138：師兄上門（第二個羈絆事件）隔天以後才會發生
     const L = [['narr', '三月初十的清晨，蘇嵐把那本畫滿正字的小冊子攤在櫃檯上，提筆補上最後一劃，來來回回數了三遍。'], ['qing', '三百文……整整三百文！{P}，花瓶的錢我還清了！']];
     if (talk === 'stay' && aff >= QING_STAY_AFF) {
       Story.set('qingChoice', 'stay'); Story.aff('qing', 10);
@@ -679,6 +722,7 @@ const Story = {
   },
   // —— 每天早上：回傳要播放的劇情 ——
   today() {
+    Story.s2v138(); Story.x1v139();
     const S = Story.st(), out = [];
     for (const def of STORY_DAYS) {
       if (S.seen[def.id]) continue;
@@ -700,10 +744,17 @@ const Story = {
   // 新完成的主線／支線步驟
   progress() {
     const S = Story.st(), msg = [];
+    // v139：錯過的步驟報一次「✗」；第一次用（舊存檔）先把已經錯過的記起來，不一次報一大串
+    const quiet = !S.miss;
+    if (quiet) S.miss = {};
     for (const q of QUESTS) {
       if (!q.started()) continue;
       q.steps.forEach((s, i) => {
         const k = q.id + ':' + i;
+        if (!S.done[k] && !S.miss[k] && Story.missed(q, s)) {
+          S.miss[k] = true;
+          if (!quiet) msg.push(`【${q.kind === 'main' ? '主線' : '支線'}・${q.name}】${Story.stepText(s)} ✗（錯過了）`);
+        }
         if (S.done[k] || !s.done()) return;
         S.done[k] = true;
         if (i === 0) return; // 開頭的步驟由劇情本身交代
@@ -714,6 +765,47 @@ const Story = {
     return msg;
   },
   stepText(s) { return typeof s.text === 'function' ? s.text() : s.text; },
+  // v139：這一步錯過了沒（還沒做到，而且劇情已經走過去了）
+  //   步驟上的 miss()：這一步自己的期限過了；任務上的 closed()：整條支線已經結束（期限到了沒辦成），沒做到的都算錯過
+  missed(q, s) {
+    try { return !s.done() && !!((s.miss && s.miss()) || (q && q.closed && q.closed())); } catch (e) { return false; }
+  },
+  // 舊存檔：支線「天外隕鐵」在第 3 步插進「隕鐵打成的菜刀」（v138），後面兩步往後移一號。
+  //   已經做到的步驟當成報過了（免得隔天早上重報），看過的提示跟著換編號（鍛鎚 3→4、熔岩石魔 4→5；新的第 3 步照舊的第 3 步）
+  s2v138() {
+    if (typeof G === 'undefined' || !G) return;
+    const S = Story.st();
+    if (S.s2v138) return;
+    S.s2v138 = true;
+    const q = typeof QUEST !== 'undefined' && QUEST.s2;
+    if (!q || !q.started()) return;
+    for (const k in S.done) if (k.startsWith('s2:')) delete S.done[k];
+    q.steps.forEach((s, i) => { try { if (s.done()) S.done['s2:' + i] = true; } catch (e) { } });
+    const H = S.hint100;
+    if (H && typeof H === 'object') {
+      const o3 = H['s2:3'], o4 = H['s2:4'];
+      if (o4) H['s2:5'] = o4; else delete H['s2:5'];
+      if (o3) H['s2:4'] = o3; else delete H['s2:4'];
+    }
+  },
+  // v139：舊存檔：主線「仙魔之約」第 3 步「荒山上的斷劍與殘旗」拆成「斷劍」「殘旗」兩步，後面三步往後移一號
+  //   已經做到的步驟當成報過了；看過的提示跟著換編號（刀光 4→5、私心 5→6、抉擇 6→7；新的第 4 步「殘旗」沒有看過）
+  x1v139() {
+    if (typeof G === 'undefined' || !G) return;
+    const S = Story.st();
+    if (S.x1v139) return;
+    S.x1v139 = true;
+    const q = typeof QUEST !== 'undefined' && QUEST.x1;
+    if (!q || !q.started()) return;
+    for (const k in S.done) if (k.startsWith('x1:')) delete S.done[k];
+    q.steps.forEach((s, i) => { try { if (s.done()) S.done['x1:' + i] = true; } catch (e) { } });
+    const H = S.hint100;
+    if (H && typeof H === 'object') {
+      const o = { 4: H['x1:4'], 5: H['x1:5'], 6: H['x1:6'] };
+      delete H['x1:4'];
+      for (const i of [4, 5, 6]) { if (o[i]) H['x1:' + (i + 1)] = o[i]; else delete H['x1:' + (i + 1)]; }
+    }
+  },
   questState(q) {
     if (!q.started()) return 'locked';
     const r = q.result();
@@ -761,12 +853,13 @@ const Story = {
 
 // ---------------- 探索中的新事件（支線／主線證據） ----------------
 Object.assign(EX_EVENTS, {
-  s_spicebag: { floors: ['river', 'q1', 'q2'], flag: 'spiceQuest', noflag: 'spiceFound', weight: 4, cond: () => !Story.f('spiceFail') && G.day < SD(9, 1), make: (x) => ({
+  s_spicebag: { floors: ['river', 'q1', 'q2'], flag: 'spiceQuest', noflag: 'spiceFound', weight: 4, cond: () => !Story.f('spiceFail') && G.day < SD(9, 1) && Story.dayAfter('spiceDay'), make: (x) => ({
     title: '繡花布袋', text: '草叢裡卡著一個繡著異國花紋的小布袋，一股濃烈的孜然香撲鼻而來。',
     choices: [
       { text: '收起來帶回去', fn: () => { x.flag('spiceFound', true); x.exp(10); return '是艾山的香料袋！明天一早就拿去還給他。（經驗 +10）'; } },
     ] }) },
-  p_palacefile: { floors: ['market'], flag: 'm1Hunt', noflag: 'm1File', weight: 3, cond: (x) => State.month() >= 7, make: (x) => ({
+  // v139：公堂對質以後就不會再出現
+  p_palacefile: { floors: ['market'], flag: 'm1Hunt', noflag: 'm1File', weight: 3, cond: (x) => State.month() >= 7 && !Story.f('m1Trial'), make: (x) => ({
     title: '舊書攤', text: '夜市角落的舊書攤上，壓著一疊蓋有朱紅官印的泛黃紙張。攤主瞇著眼說：「這是宮裡流出來的，識貨的人就拿去。」',
     choices: [
       { text: '讓懂行的同伴辨認', req: () => x.has('scholar'), reqText: '需要白墨或柳如煙同行',

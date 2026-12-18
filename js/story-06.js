@@ -1140,6 +1140,7 @@ const Pact45 = {
     if (!Pact45.done(id) || !Hearts.ready(id) || Pact45.asked(id) || G.partner || Pact45.taken(id)) return false;
     const d = Pact45.flag('_' + id);
     if (d != null && G.day <= d) return false;          // 專屬事件的同一個晚上不問
+    if (id === 'yan' && G.dungeon.flags.yanTeaDone === G.day) return false;   // v138：泡完歸來茶的那一天不問，隔天以後（yanTeaDone 記的是泡茶那天）
     return G.companions[id].aff >= 100 && State.available(id);   // v103：95 → 100
   },
   love(id, after) {
@@ -1364,7 +1365,7 @@ const Bond46 = {
 const V52_TRAVEL = {
   // 地區 → 作者稿裡每一層的地圖名（樓層序號從 1 起；deep＝三周目最深處那一層）
   areas: {
-    market: {"name":"桃溪夜市","floors":{"1":"桃溪夜市"}},
+    market: {"name":"桃溪村內","floors":{"gate":"桃溪村口","1":"桃溪夜市","dock":"桃溪碼頭"}},   // v141：村口、碼頭是後來加的（Travel52.floorKey）
     river: {"name":"桃溪河畔","floors":{"1":"桃溪河畔"}},
     quarry: {"name":"後山礦坑","floors":{"1":"後山石場","2":"廢棄礦坑","3":"地底暗河","4":"水晶石窟","5":"熔岩深淵","deep":"熔爐之心"}},
     tomb: {"name":"荒山古墓","floors":{"1":"墓園入口","2":"陰森幽林","3":"墓園深處","4":"亂葬崗","5":"將軍陵墓","6":"將軍墳堂","deep":"渡船泊處"}},
@@ -4521,7 +4522,7 @@ const V52_TRAVEL = {
   combo: [
     { key: "a_market_sugar", ids: ["yaoguang","jinling"], area: "market", floor: "1", place: "桃溪夜市",
       lines: [["yaoguang","金鈴，那個人用糖在石板上畫畫。『糖畫』是可以吃的畫嗎？"],["jinling","哼，可以吃。不過這攤的糖熬過頭了，顏色太深，吃起來會苦。"],["yaoguang","……可是那條龍畫得好漂亮呀。"],["jinling","喂，你不准露出那種失望的表情啦。老闆，勺子借我用一下，糖錢我會照付！"],["narr","金鈴重新熬了一小鍋糖，在石板上畫了一顆七個角的星星。"],["yaoguang","這顆星星是甜的。這種時候要說『謝謝招待』，這樣說對嗎？"],["jinling","不、不是特地畫給你的！是糖剛好剩下來而已。"]] },
-    { key: "a_market_fortune", ids: ["xuan","jiu"], area: "market", floor: "1", place: "桃溪夜市",
+    { key: "a_market_fortune", ids: ["xuan","jiu"], area: "market", floor: "gate", place: "桃溪村口",   // v141：算命攤搬到村口
       lines: [["xuan","少掌櫃你看，那個算命攤掛著「鐵口直斷」！貧道去跟他切磋一卦！"],["jiu","呵，小道士，{你}上次算今天會放晴，結果我淋了一路的雨。"],["xuan","那、那是因為天意本來就很難算準嘛！"],["jiu","不如{你}先算算我幾歲。算對了，我請{你}吃烤串。"],["xuan","咳，貧道可不是為了烤串才算的。……看你的面相，應該是二十出頭！"],["jiu","呵呵，{你}差了四百八十年左右。不過這句話我愛聽，所以烤串我照樣請{你}。"],["narr","玄塵拿著烤串想了很久，還是沒弄懂自己到底算對了沒有。"]] },
     { key: "a_market_scale", ids: ["mo","shenyan"], area: "market", floor: "1", place: "桃溪夜市",
       lines: [["mo","掌櫃，在下方才買了一斤栗子，提在手裡總覺得輕了一些。"],["shenyan","那個栗子攤在哪裡？"],["mo","沈捕快且慢。在下借隔壁攤的秤重新秤過，一斤大約少了一兩半。"],["shenyan","嗯，{你}重新秤過就有憑據了，這一筆我會記在他頭上。"],["narr","沈硯走到攤子前面，什麼都還沒說，攤主就自己多抓了兩把栗子放進袋裡。"],["mo","古人說的不怒而威，大概就是沈捕快這個樣子。而且多出來的這些栗子還是熱的。"]] },
