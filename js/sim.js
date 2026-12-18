@@ -80,6 +80,7 @@ const Sim = {
     this.kq = [];
     this.pass = new Array(SCENE.passSlots.length).fill(null);
     this.floaters = [];
+    Work147.reset();   // v147：營業中搞砸的動畫
     this.logs = [];
     this.queuePenalty = 0;
     this.turnPenalty = 0;
@@ -326,7 +327,7 @@ const Sim = {
     }
     if (opts.state) p.state = opts.state;
     this.parties.push(p);
-    if (!L && opts.from !== 'stairs') this.speak(p.members[0], intent === 'lodge' ? 'arriveLodge' : 'arrive', { p: 0.45 });
+    if (!L && opts.from !== 'stairs') { this.speak(p.members[0], intent === 'lodge' ? 'arriveLodge' : 'arrive', { p: 0.45 }); Work147.say(this, Work147.desk(this), 'arrive'); }
     if (!L) this.stats.guests += size;
     return p;
   },
@@ -551,6 +552,7 @@ const Sim = {
     if (G.rooms[p.room]) G.rooms[p.room].occ = l.id;
     this.reserved.delete(p.room);
     p.rec = l;
+    { const dw = Work147.desk(this); if (dw && Work147.oops(this, dw)) l.sat = U.clamp(l.sat - 5, 0, 100); else Work147.say(this, dw, 'checkin'); }   // v147：櫃台口才太低或太累，偶爾算錯帳
     this.addFloater(SCENE.deskPos.x, SCENE.deskPos.y - 22, '+' + total, '#a0e0ff');
     this.log(`${l.name}入住 ${nights} 晚（+${total} 文）。`, 'good');
   },
@@ -697,6 +699,7 @@ const Sim = {
     G.money += total + tip;
     this.stats.revenue += total; this.stats.tips += tip;
     this.stats.served++;
+    Work147.say(this, Work147.desk(this), 'bye');
     this.stats.stars[stars]++;
     if (home) this.stats.homeTaste++;
     let rep = STAR_REP[stars] * (1 + 0.25 * (p.size - 1));
@@ -780,12 +783,20 @@ const Sim = {
           for (const o of task.orders) { if (this.pass[o.slot] === o) this.pass[o.slot] = null; o.slot = -1; o.state = 'carrying'; }
           w.carry = task.orders.filter(o => o.party.state === 'waitFood');
           if (!w.carry.length) { w.task = null; return; }
+          if (w.job === 'waiter') Work147.say(this, w, 'pickup');
           const t = w.carry[0].party.table;
           w.task = { type: 'deliver' };
           w.path = this.makePath(w.x, w.y, t.x + 3, t.y + 14);
           return;
         }
         case 'deliver': {
+          // v147：跑堂身法太低或太累，偶爾摔破碗盤，端的菜回廚房重做
+          if (w.job === 'waiter' && w.carry.some(o => o.party.state === 'waitFood' && o.state !== 'cancelled') && Work147.oops(this, w)) {
+            for (const o of w.carry) if (o.party.state === 'waitFood' && o.state !== 'cancelled') { o.state = 'queued'; o.claimed = false; o.slot = -1; this.kq.unshift(o); }
+            w.carry = []; w.task = null;
+            return;
+          }
+          if (w.carry.length) Work147.say(this, w, 'serve');
           for (const o of w.carry) {
             if (o.party.state === 'waitFood' && o.state !== 'cancelled') {
               o.state = 'served';
@@ -801,7 +812,9 @@ const Sim = {
         case 'clean':
           task.left -= dt;
           if (task.left <= 0) {
+            if (!task.oops && (w.job === 'cleaner' || w.job === 'waiter') && Work147.oops(this, w)) { task.oops = true; task.left = 3; return; }   // v147：打翻水桶（跑堂是摔破碗盤），多收拾一會兒
             task.table.dirty = false; task.table.cleanClaim = null;
+            Work147.say(this, w, 'cleaned');
             w.done = (w.done || 0) + 1;
             w.task = null;
             this.trySeatQueue();
@@ -911,6 +924,12 @@ const Sim = {
   },
 
   finishCooking(w, o) {
+    // v147：廚藝太低或太累，偶爾炒焦，這道菜重做（客人已經走了就不做了）
+    if (Work147.oops(this, w)) {
+      w.task = null;
+      if (o.state !== 'cancelled' && o.party.state === 'waitFood') { o.state = 'queued'; o.spec = 0; this.kq.unshift(o); }
+      return;
+    }
     const r = RECIPE[o.rid], rec = G.recipes[o.rid];
     let q = 22 + w.attr.cook * 0.45 + (rec ? rec.mastery : 0) * 0.18 + this.tool.quality + r.tier * 3 + (o.spec || 0) * 8 + U.rand(-6, 6);
     const dif = r.diff || r.tier, need = 18 + dif * 12;   // v13：難易度——廚藝不到這道菜的要求，品質打折
@@ -924,6 +943,7 @@ const Sim = {
     this.stats.dishCount[o.rid] = (this.stats.dishCount[o.rid] || 0) + 1;
     if (o.state === 'cancelled' || o.party.state !== 'waitFood') { w.task = null; return; }
     if (this.useLift && o.party.table && o.party.table.x >= SCENE.F2) { this.goLift(w, o); return; }   // v21：二樓的菜放進吊籃
+    Work147.say(this, w, 'cooked');
     const slot = this.pass.indexOf(null);
     if (slot < 0) { w.task = { type: 'hold', order: o }; return; }
     this.placeOnPass(w, o, slot);
@@ -1187,6 +1207,7 @@ const Sim = {
     // 泡泡與飄字（二樓的也在平移後的座標畫）
     if (v2) { g.save(); g.translate(-F2, 0); }
     try {
+      if (live) Work147.draw(g, v2);   // v147：炒焦、摔破碗盤這類的動畫
       for (const e of ents) if (e.bubble && (e.alpha == null || e.alpha > 0.3)) this.drawBubble(g, e);
       if (live) for (const f of this.floaters) {
         if ((f.x >= F2) !== v2) continue;

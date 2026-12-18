@@ -53,9 +53,9 @@ const State = {
       equip: { cook: [], waiter: [], desk: [], cleaner: [], farm: [] },
       stone: 0,
       curios: [],
-      stock: { rice: 6, flour: 8, veg: 8, tofu: 5, egg: 6, pork: 4, chili: 4, tea: 6 },
+      stock: { rice: 6, flour: 8, veg: 8, tofu: 5, egg: 8, pork: 4, chili: 2, tea: 6 },   // v147：開店的湯要用蛋，蛋 6 → 8；辣椒 4 → 2
       recipes: {},
-      menu: ['noodle', 'friedrice', 'mapo', 'tea'],
+      menu: ['noodle', 'friedrice', 'tofusoup', 'tea'],
       companions: {},
       farm: [],
       expeditions: [],

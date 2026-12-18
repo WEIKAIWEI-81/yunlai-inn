@@ -272,7 +272,7 @@ const Skills = {
 // ---------------- 戰鬥藥品 ----------------
 // 自動戰鬥中，有人的體力低於設定比例時會先用回復技能，再用藥品
 const POTIONS = {
-  salve:  { name: '金創藥',     heal: 35,  price: 45,  desc: '生命 +35' },
+  salve:  { name: '金創藥',     heal: 40,  price: 45,  desc: '生命 +40' },   // v147：35 → 40（2026-12-18 使用者要求）
   pill:   { name: '回春丹',     heal: 80,  price: 140, desc: '生命 +80' },
   elixir: { name: '九轉還魂丹', heal: 999, price: 0,   desc: '全隊生命全滿' },
 };

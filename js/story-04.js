@@ -2526,7 +2526,7 @@ const QUEST_DISHES = {
   'qiushui.1':   { name: '船頭烤魚',   ing: { fish: 3 },                serve: '三尾魚在船頭烤得焦香，一路分給沿岸人家。' },
   'laohuai.1':   { name: '溫蜜水',     ing: { honey: 2 },               serve: '一碗溫蜜水。槐伯喝了半碗，剩下的抹在樹上。' },
   'xiefu.1':     { name: '無譜蛋餅',   ing: { egg: 3, flour: 3 },       serve: '一塊有點焦的歪蛋餅，哪本食譜上都找不到。' },
-  'lubu.1':      { name: '并州肉餅',   ing: { pork: 3, flour: 3 },      serve: '又厚又硬的并州肉餅，第一塊呂布掰了一半給赤兔。' },
+  'lubu.1':      { name: '行軍肉餅',   ing: { pork: 3, flour: 3 },      serve: '又厚又硬的行軍肉餅，第一塊呂布掰了一半給赤兔。' },
   'haire.1':     { name: '岸上魚湯',   ing: { fish: 2, tofu: 2 },       serve: '鮮魚燉豆腐，湯熬得奶白。海若守著鍋，一步都不肯走。' },
   'tiangu.1':    { name: '蜜熬紅豆',   ing: { honey: 3 },               serve: '野蜂蜜分三回下，紅豆熬到自己起沙。' },
   'hailao.1':    { name: '七碗湯',     ing: { fish: 3, chili: 2 },      serve: '一大鍋辣魚湯，紅得嚇人。先盛七碗，擺在空位上。' },

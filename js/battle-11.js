@@ -2078,8 +2078,11 @@ const Path109 = {
     return L;
   },
   // ---------- 特別通知 ----------
-  MAPIC: ['..oooooooo..', '.offfofffo..', 'offrfoffffo.', 'offfrrfoffo.', 'offffofrffo.', 'offfffoffro.', '.offofffrfo.', '..oooooooo..'],
-  MAPCOL: { o: '#5a3a10', f: '#f2dfae', r: '#c8302a' },
+  // v147：重畫成摺成三折的地圖（中間那一折背光）：綠的是山林、藍的是河、紅點是路，終點打一個叉（以前的圖看不出是地圖）
+  MAPIC: ['ooooooooo.......oooooooo', 'offfffffoooooooooffffffo', 'offfffffowwgggggoffffffo', 'oflllfffogwwggggoflllffo', 'olllllffogwwggggolllllfo', 'oflllfffoggwwgggoflllffo',
+    'offfffffoggwwgggoffffffo', 'offfffffogggwwggoffffffo', 'offffffforggwwggoffffffo', 'offfrfrfoggwwgrgoffffffo', 'ofrfffffoggwwgggorfffffo', 'offfffffogggwwggofrfffro',
+    'offfffffoggggwwgoffrfrfo', 'ofllffffoggggwwgofffrffo', 'olllllffogggggwwoffrfrfo', 'ollllllfogggggwwofrfffro', 'oooooooooggggggwoooooooo', '........ooooooooo.......'],
+  MAPCOL: { o: '#4a2e0c', f: '#f4e2b0', g: '#d9bf86', l: '#6aa84f', w: '#3f86c8', r: '#c8302a' },
   mapIcon(px) {
     const R = Path109.MAPIC, W = R[0].length, H = R.length, w = px || 56, h = Math.round(w * H / W);
     let s = '';

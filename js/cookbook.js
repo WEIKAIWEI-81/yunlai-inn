@@ -22,7 +22,7 @@ const SRC_KIND = {
 };
 const SRC_ORDER = ['start', 'research', 'lodger', 'shop', 'explore', 'festival', 'bond', 'duel', 'story', 'isle'];
 const RECIPE_SRC_LIST = {
-  research: ['eggcustard', 'tofusoup', 'warmwine', 'ricecake', 'vegbun', 'friedshrimp', 'mushroomskewer', 'spicychicken', 'twicepork',
+  research: ['eggcustard', 'mapo', 'warmwine', 'ricecake', 'vegbun', 'friedshrimp', 'mushroomskewer', 'spicychicken', 'twicepork',
     'chilipork', 'braised', 'steamfish', 'honeywings', 'saltduck', 'sweetfish', 'jianbing', 'tofubox', 'sweetsourpork', 'fishball',
     'lizhipork', 'huangjiu', 'bamboopork', 'chickensoup', 'fishtofu', 'naan', 'lambskewer', 'cuminbeef', 'peachwine', 'honeypeach'],
   isle: ['cloudmingtea', 'xiapeachjelly', 'dragondumpling', 'moondewsoup', 'goldeggrice', 'jadeshroomstew'],

@@ -1056,6 +1056,10 @@ body.ops-m .ex-panel > .b39-bag { order: -4; margin: 0 0 6px; }
 #inn42 .m42 { position: absolute; transform: translate(-50%, -100%); z-index: 1; pointer-events: auto; cursor: pointer; margin: 0; padding: 1px 5px 2px; font: inherit; font-size: 1em; line-height: 1.1; color: #c07800; background: #fff4d8; border: 2px solid #2a1a14; border-radius: 8px; box-shadow: 0 0 6px 1px rgba(255, 210, 90, 0.9); animation: m42 1.6s ease-in-out infinite; }
 #inn42 .m42::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1a14; border-bottom: 0; }
 #inn42 .m42.vis { color: #7a2a10; background: #ffe08a; font-size: 0.85em; white-space: nowrap; }
+/* v147：來訪的人站在門外：門口冒「咚咚咚」，敲門聲響的時候晃一下 */
+#inn42 .m42.knock47 { color: #5a2a10; background: #f0d8b0; font-size: 0.8em; white-space: nowrap; letter-spacing: 1px; animation: none; box-shadow: 0 0 5px 1px rgba(255, 190, 110, 0.8); }
+#inn42 .m42.knock47.hit47 { animation: knock47 0.6s steps(2) 1; }
+@keyframes knock47 { 0%, 100% { transform: translate(-50%, -100%); } 17% { transform: translate(calc(-50% - 2px), -100%); } 33% { transform: translate(calc(-50% + 2px), -100%); } 50% { transform: translate(calc(-50% - 2px), -100%); } 67% { transform: translate(calc(-50% + 2px), -100%); } }
 @keyframes m42 { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, calc(-100% - 3px)); } }
 .ccard.hl42, .lcard.hl42 { animation: hl42 1.8s ease-out; }
 @keyframes hl42 { 0%, 45% { box-shadow: 0 0 0 3px #f0b030, 0 0 14px 4px rgba(240, 176, 48, 0.85); } 100% { box-shadow: 0 0 0 0 rgba(240, 176, 48, 0); } }
@@ -3171,3 +3175,12 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .toast.skip143 b { display: block; margin-bottom: 2px; }
 .toast.skip143 ul { margin: 0; padding-left: 18px; }
 .toast.skip143 li { line-height: 1.6; }
+
+/* ===== [v147note] 收成奇遇、搜刮到的傳聞改成跳框 ===== */
+.note147 { margin: 8px 0; padding: 8px 10px; background: #fff7e0; border: 2px solid #d8b870; border-radius: 4px; line-height: 1.6; }
+.note147 b { display: block; margin-bottom: 2px; color: #8a5a10; }
+.note147 small { display: block; margin-top: 2px; color: var(--ink2); }
+
+/* ===== [v147work] 營業中夥伴搞砸時的對話框 ===== */
+#speech-layer .say.oops147 { background: #fde8e0; border-color: #a83a22; color: #6a1a08; }
+#speech-layer .say.oops147::after { border-top-color: #a83a22; }

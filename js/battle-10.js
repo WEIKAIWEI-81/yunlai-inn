@@ -1152,7 +1152,7 @@ const ELITE100 = {
   RAGE: 1.15, RAGE_MAX: 3,   // 越打越兇：每次攻擊 ×1.15，最多三次
   MEND: 0.12,          // 回復：最大生命的幾成
   CALL_LV: 4,          // 叫來的同類比自己低幾級
-  LV_UP: 2,            // 異種等級 = max(樓層等級, 這一層一般妖物的最高等級) + LV_UP（v112：0 → 2）
+  LV_UP: 1,            // 異種等級 = 牠出現的那幾層的平均等級 + LV_UP（v147：一種異種在同一座祕境只有一個等級，見 Elite100.base；2 → 1）
   // 等級差（出門的人平均等級 − 異種等級）→ 強度倍率（生命、攻擊都乘）
   // 2026-12-14 用 19 種異種、3 份模擬存檔量過（滿體力、挑最好的兩人加少掌櫃）：
   // 低 10 級約一成、低 5 級約兩成、同級約五成、高 5 級約八成、高 10 級約九成五
@@ -1166,12 +1166,44 @@ const Elite100 = {
     if (!x || x.boss || x.add || !ELITE100.SK[x.id]) return false;
     return !!(x.el86 || (typeof Elite86 !== 'undefined' && Elite86.isOwn && Elite86.isOwn(x.id)));
   },
-  // 這一層異種的等級
-  lv(r) {
+  // 異種的等級（v147：同一種異種在同一座祕境不管哪一層遇到都一樣，2026-12-18 使用者要求）
+  //   牠出現的那幾層，每一層取「建議等級」和「這一層原生的同種妖物等級」比較高的那個，平均後 +LV_UP；
+  //   再加上這一趟祕境的等級調整（二周目、世界變化，跟一般妖物一樣經過 lvSpec）
+  //   帶鑰匙的異種為了出現補進樓層的那一筆（v103tomb 的 TOMB103.added）不算原生的等級
+  //   原生的同種妖物在下面 lvSpec 那一層壓到「異種等級 − 1」
+  //   找不到牠出現在哪一層（劇情地圖等）時，照舊用這一層的等級
+  lv(r, id) {
+    const B = id && r && r.areaId ? Elite100.base(r.areaId, id) : null;
+    if (B) return Math.max(1, B + Elite100.bump(id));
     const f = typeof Explore !== 'undefined' && Explore.floorDef ? Explore.floorDef() : null;
     const L = f && Number(f.lv);
     if (!(Number.isFinite(L) && L > 0)) return null;
     return Math.max(1, Math.round(Math.max(L, Elite100.floorMax(f)) + ELITE100.LV_UP));
+  },
+  // v147：這種異種在這座祕境的基本等級（還沒加上這一趟的等級調整）；樓層接上、拿掉時重算
+  base(a, id) {
+    const A = DUNGEONS[a];
+    if (!A || A.town || !Array.isArray(A.floors)) return null;
+    const added = TOMB103.added || [], F = [];
+    const C = Elite100._base || (Elite100._base = {}), key = a + '/' + id + '/' + A.floors.length + '/' + added.length;
+    if (key in C) return C[key];
+    for (const f of A.floors) {
+      if (!f || !Array.isArray(f.enemies)) continue;
+      const es = f.enemies.filter((e) => (Array.isArray(e) ? e[0] : e) === id);
+      if (!es.length) continue;
+      const art = added.includes(a + '/' + f.id + '/' + id);
+      const nat = art ? 0 : Math.max.apply(null, es.map((e) => (Array.isArray(e) ? Number(e[1]) : ENEMIES[id] && ENEMIES[id].L) || 0));
+      F.push(Math.max(Number(f.lv) || 0, nat));
+    }
+    return (C[key] = F.length ? Math.round(F.reduce((x, y) => x + y, 0) / F.length) + ELITE100.LV_UP : null);
+  },
+  // v147：這一趟祕境 lvSpec 替一般妖物加上的等級（二周目、世界變化）
+  bump(id) {
+    const lead = Elite100.lead;
+    Elite100.calc = true; Elite100.lead = false;
+    try { const m = Explore.lvSpec({ id, L: 100 }); return (Number(m && m.L) || 100) - 100; }
+    catch (e) { Dbg.err(e, 'v147elite'); return 0; }
+    finally { Elite100.calc = false; Elite100.lead = lead; }
   },
   // v112：這一層一般妖物（不算頭目）照周目、季節調整之後的最高等級；不擲骰，重播時也一樣
   floorMax(f) {
@@ -1217,7 +1249,7 @@ const Elite100 = {
     }
     if (!Elite100.wild(b)) return;
     b._e100 = true;
-    const L = Elite100.lv(r);
+    const L = Elite100.lv(r, b.id);
     if (L && L !== b.L) Elite100.relv(b, L);
     const m = Elite100.mul(Elite100.avgLv(r) - b.L);
     if (m !== 1) { b.hpMax = Math.max(1, Math.round(b.hpMax * m)); b.hp = Math.max(1, Math.round(b.hp * m)); b.atk *= m; }
@@ -1369,9 +1401,15 @@ if (typeof window !== 'undefined') window.Elite100 = Elite100;
     const lv0 = Layers.below('Explore.lvSpec', 'v100elite', E);
     Layers.add('Explore.lvSpec', 'v100elite', function (m) {
       m = lv0.apply(this, arguments);
-      if (!Elite100.lead || !m || !ENEMIES[m.id] || ENEMIES[m.id].boss || typeof Elite86 === 'undefined' || !Elite86.isVar(m.id)) return m;
+      if (!m || !ENEMIES[m.id] || ENEMIES[m.id].boss || typeof Elite86 === 'undefined' || !Elite86.isVar(m.id)) return m;
+      if (!Elite100.lead) {
+        // v147：原生的同種妖物比異種至少低 1 級
+        if (Elite100.calc || !E.run || E.run.arena) return m;
+        const V = Elite100.lv(E.run, m.id), L0 = Number(m.L) || ENEMIES[m.id].L || 1;
+        return V && L0 >= V ? Object.assign({}, m, { L: Math.max(1, V - 1) }) : m;
+      }
       Elite100.lead = false;   // 只有帶頭的那一隻
-      const L = Elite100.lv(E.run);
+      const L = Elite100.lv(E.run, m.id);
       return L ? Object.assign({}, m, { L }) : m;
     }, E);
   };

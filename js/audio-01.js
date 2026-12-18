@@ -861,6 +861,8 @@ const Synth = {
       case 'chime': seq('bell', [79, 84], 0.09, 0.6); break;
       case 'achv': seq('zheng', [72, 76, 79, 84, 88], 0.07, 1); I.bell(t + 0.35, 91, 1, 1, d); I.cymbal(t + 0.35, 0.5, d); break;
       case 'duel': I.gong(t, 0.7, d); I.taiko(t + 0.05, 0.8, d); break;
+      case 'clatter': [0, 0.07, 0.16].forEach((k, i) => { const g = S.bus(d); g.gain.setValueAtTime(0.3 - i * 0.08, t + k); g.gain.exponentialRampToValueAtTime(0.0001, t + k + 0.09); S.noiseSrc(t + k, 0.1, S.filt('bandpass', 4200 - i * 600, 1.4, g), 1); }); break;   // v147：碗盤摔破
+      case 'knock': [0, 0.17, 0.34].forEach((k) => I.wood(t + k, 0.75, d, true)); break;   // v147：咚咚咚的敲門聲（來訪的人站在客棧門外）
     }
   },
 };

@@ -12,8 +12,8 @@
 //  （以前一周目九月起每天淨賺五、六千文，年底存到二十萬，卻沒有東西可買）
 // ============================================================
 const SOUL_MONEY = [0, 400, 1200, 3500, 9000];   // 從 Lv L 升到 L+1 要付的銀兩（index＝L）
-const KID_MONEY_K = 1.2;                         // 古玩童：一般貨另付「古玩價值 ×1.2」文
-const KID_MONEY_WANT = 2000;                     // 古玩童：即期（指定古玩）另付
+const KID_MONEY_K = 1.2;                         // 古玩童：沒寫 money 的貨另付「古玩價值 ×1.2」文（v147 起各樣貨都在 KID_GOODS 寫了 money，只剩法寶用這個）
+const KID_MONEY_WANT = 2000;                     // 古玩童：即期（指定古玩）沒寫 money 時另付
 const PRICE31 = { 3: 2.5, 4: 3.5 };              // 珍品 ×2.5、稀世 ×3.5（取整到 50 文）
 
 // ---------- 漲價 ----------
@@ -60,7 +60,7 @@ if (typeof Kid !== 'undefined') {
   Layers.add('Kid.def', 'v31money', function (o) {
     const d = def0.apply(this, arguments); if (!d) return d;
     const m = Kid.money(d);
-    return Object.assign({}, d, { money: m, desc: (d.desc ? d.desc + '・' : '') + `另付 ${m} 文` });
+    return Object.assign({}, d, { money: m, desc: m > 0 ? (d.desc ? d.desc + '・' : '') + `另付 ${m} 文` : (d.desc || '') });
   }, Kid);
   const tr0 = Layers.below('Kid.trade', 'v31money', Kid);
   Layers.add('Kid.trade', 'v31money', function (i) {

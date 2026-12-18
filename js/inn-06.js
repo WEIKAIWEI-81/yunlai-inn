@@ -1519,3 +1519,154 @@ const Farm136 = {
 if (typeof window !== 'undefined' && typeof UI !== 'undefined' && UI.onAct) {
   UI.onAct('farmQuick', function () { Farm136.run(); }, 'inn-06.js');
 }
+
+// ===== [v147work] 營業中夥伴說話、能力不夠或太累時偶爾搞砸 =====
+// 用途：營業時各崗位的夥伴冒對話氣泡（櫃台招呼、跑堂端菜、廚房出菜、雜役擦桌，每個人說法不一樣）；崗位能力低或體力低偶爾搞砸（炒焦、摔破碗盤、算錯帳、打翻水桶）並畫出動畫。Sim 在 spawnParty／finishCooking／pickup／deliver／checkIn／payAndLeave／擦完桌子時叫 Work147，Sim.draw 最後畫動畫（`Work147.draw`）
+//  ・說話：有事時 35% 機會說一句；同一個人至少隔 30 分鐘、全店至少隔 6 分鐘（遊戲時間），免得滿畫面都是字
+//  ・搞砸：崗位主要能力（廚房廚藝、跑堂身法、櫃台口才、雜役體魄）低於 30（畫面上 300）越低越容易，體力低於 40 也會；最多一成二，同一個人至少隔 45 分鐘
+//    炒焦 → 這道菜重做｜摔破碗盤 → 端的菜回廚房重做｜算錯帳 → 那組住客滿意度 -5｜打翻水桶 → 那張桌子多擦一會兒
+//  ・動畫用現實時間（ANIM.t）：黑煙、碎瓷片、撒出來的銅錢、水花；沒有畫面的無頭測試照樣會搞砸，只是不說話、不畫
+const WORK147 = {
+  P_SAY: 0.35, GAP_ONE: 30, GAP_ALL: 6,
+  LOW: 30, P_MAX: 0.12, GAP_OOPS: 45,
+  ATTR: { cook: 'cook', waiter: 'speed', desk: 'charm', cleaner: 'str' },
+  OOPS: { cook: 'burn', waiter: 'break', desk: 'desk', cleaner: 'spill' },
+  // 一般的說法（沒有自己說法的夥伴、或抽到一般的時候）
+  SAY: {
+    arrive: ['客官請進！', '客官裡面請～', '幾位？這邊請！', '歡迎光臨雲來客棧！', '客官吃飯還是住店？', '外頭風大，快進來坐！'],
+    checkin: ['上房一間，樓梯在那邊～', '房間收拾好了，客官慢慢歇著。', '熱水等一下就送上去！', '鑰匙拿好，二樓左手邊。'],
+    bye: ['多謝惠顧，客官慢走！', '慢走～下回再來！', '路上小心，常來坐坐！', '吃飽了嗎？下回再來喔！'],
+    pickup: ['來哩～', '來了來了！', '菜來囉！', '借過借過～'],
+    serve: ['菜來囉，小心燙！', '客官請慢用～', '您點的菜齊了！', '熱騰騰的，趁熱吃！', '慢用，不夠再叫一聲！'],
+    cooked: ['出菜！', '這盤好了，端走！', '起鍋囉！', '下一道！', '好香，快送過去！'],
+    cleaned: ['桌子擦好了！', '這桌可以坐人了～', '乾乾淨淨！', '收拾好了，下一桌！'],
+  },
+  OOPS_SAY: {
+    burn: ['糟了，燒焦了……重做一盤！', '火太大了……再來一次。', '咳咳……這盤不能端出去。', '鍋底黑了……重來重來！'],
+    break: ['哎呀！盤子……', '對、對不起！馬上重做一份！', '手一滑……', '啪啦……完了。'],
+    desk: ['咦？帳好像算錯了……', '房號寫錯了，等等，我改一下！', '一間、兩間……咦？', '找錯錢了，客官稍等！'],
+    spill: ['水桶打翻了……', '哎呀，地板更濕了。', '腳一絆……水全灑了。'],
+  },
+  TIRED: ['累得手都在抖……', '眼皮好重……', '腿好痠，一不小心就……', '今天真的撐不住了……'],
+  // 各人的說法：沒寫的事件用上面一般的
+  WHO: {
+    player: { arrive: ['客官請進，裡面坐！', '歡迎光臨，今天有好菜！'], serve: ['菜來了，請慢用！'], bye: ['多謝惠顧，路上小心！'], oops: ['哎呀……今天手腳不太俐落。'] },
+    lian: { arrive: ['客官請進，外頭冷吧？'], serve: ['慢慢吃，不夠再叫我呀。'], cooked: ['好了，趁熱送過去吧。', '這道今天火候剛好！', '出菜囉，小心燙手。'], cleaned: ['擦乾淨囉。'], oops: ['哎呀……我怎麼會把它燒焦了……'] },
+    qing: { arrive: ['客官請進！要不要看我舞劍……啊不是，裡面請！'], pickup: ['來哩～看我的身手！'], serve: ['一滴湯都沒灑！', '來哩～熱菜到！'], cooked: ['出菜！火候跟練劍一樣要穩！'], cleaned: ['擦桌子也是在練腕力！'], oops: ['師父說劍要穩，盤子也是……對不起！'] },
+    mo: { arrive: ['客官請進，小店蓬蓽生輝。'], serve: ['佳餚到了，請慢用。'], checkin: ['上房一間，窗外正好看得到月亮。'], cooked: ['這盤色香味都有了，可以寫進詩裡。'], bye: ['客官慢走，有緣再會。'], oops: ['在下一時分神……失禮了。'] },
+    miao: { arrive: ['歡迎光臨喔～'], serve: ['菜來囉～是阿蓮姐姐做的喔！'], cooked: ['菜葉說它準備好了！'], cleaned: ['亮晶晶的！'], oops: ['嗚……它自己跳下去的啦！'] },
+    shan: { arrive: ['客官裡面請，俺給您帶位！'], serve: ['菜來了，俺端得穩當！'], checkin: ['行李俺幫您扛上去！'], cooked: ['出菜！分量俺給足了！'], oops: ['俺這手……拿刀比拿盤子穩。'] },
+    jiu: { arrive: ['呵呵，客官來得正好。'], serve: ['慢用～別吃太急喔。'], checkin: ['樓上清靜，客官睡個好覺吧。'], bye: ['客官慢走，下回再來找九娘聊天。'], oops: ['呵呵……剛剛那個，就當沒看到吧。'] },
+    tie: { arrive: ['客官請進！'], pickup: ['來了來了！'], cooked: ['出菜！這火比打鐵的爐子還旺！'], cleaned: ['擦好了！亮得能照人！'], oops: ['哎呀，我力氣太大了……'] },
+    xuan: { arrive: ['福生無量……客官請進！'], serve: ['菜來了，貧道保證沒在上面畫符。'], cooked: ['出菜！貧道掐指一算，這盤很好吃。'], cleaned: ['桌面乾淨了，邪氣全消。'], oops: ['這……一定是有妖氣作祟！'] },
+    lubu: { arrive: ['客官請進！吾來帶位！'], pickup: ['讓開讓開，吾來送菜！'], serve: ['吾送菜來了！'], cooked: ['出菜！吾的方天畫戟也能翻炒！'], cleaned: ['吾擦過的桌子，桌子都怕了！'], oops: ['吾……吾只是輕輕一碰！'] },
+    xiefu: { arrive: ['歡迎光臨。謝夫，為您服務。'], serve: ['送達。請慢用。'], checkin: ['房間已準備。請上樓。'], cooked: ['出菜。溫度：剛好。'], cleaned: ['清潔完成。光潔度：百分之百。'], oops: ['錯誤。盤子，已經不是盤子了。'] },
+  },
+};
+const Work147 = {
+  fx: [],
+  reset() { Work147.fx = []; },
+  desk(S) { return (S.workers || []).find((w) => w.job === 'desk') || null; },
+  // 說一句（沒有畫面時不說，也不動亂數）
+  say(S, w, ev) {
+    if (!S || !S.speechOn || !w) return false;
+    const t = S.t || 0;
+    if (t - (S.say147 ?? -99) < WORK147.GAP_ALL || t - (w.say147 ?? -99) < WORK147.GAP_ONE) return false;
+    if (Math.random() > WORK147.P_SAY) return false;
+    const own = WORK147.WHO[w.id] && WORK147.WHO[w.id][ev], gen = WORK147.SAY[ev] || [];
+    const L = own && own.length && (Math.random() < 0.6 || !gen.length) ? own : gen;
+    if (!L.length) return false;
+    S.say147 = t; w.say147 = t;
+    S.speak(w, L, { pri: 0 });
+    return true;
+  },
+  // 搞砸的機會
+  chance(w) {
+    const a = Number(w.attr && w.attr[WORK147.ATTR[w.job]]);
+    const low = Number.isFinite(a) ? U.clamp((WORK147.LOW - a) / WORK147.LOW, 0, 1) : 0;
+    const tired = w.fat <= 0.6 ? 1 : w.fat <= 0.8 ? 0.4 : 0;
+    return Math.min(WORK147.P_MAX, low * 0.12 + tired * 0.08);
+  },
+  // 有沒有搞砸：搞砸了回傳種類（burn／break／desk／spill），叫的地方自己處理後果
+  oops(S, w) {
+    const kind = w && WORK147.OOPS[w.job];
+    if (!kind) return null;
+    const t = S.t || 0;
+    if (t - (w.oops147 ?? -99) < WORK147.GAP_OOPS) return null;
+    const p = Work147.chance(w);
+    if (!(p > 0) || Math.random() >= p) return null;
+    w.oops147 = t;
+    S.stats.oops147 = (S.stats.oops147 || 0) + 1;
+    if (S.speechOn) {
+      const own = WORK147.WHO[w.id] && WORK147.WHO[w.id].oops;
+      const L = w.fat <= 0.6 && Math.random() < 0.5 ? WORK147.TIRED : own && Math.random() < 0.6 ? own : WORK147.OOPS_SAY[kind];
+      S.speechQ.push({ m: w, text: U.pick(L), pri: 2, cls: 'oops147' });
+      if (S.speechQ.length > 12) S.speechQ.shift();
+      const st = kind === 'burn' && SCENE.stoves && SCENE.stoves[w.stove], dp = SCENE.deskPos;
+      const at = st ? { x: st.x, y: st.y } : kind === 'desk' && dp ? { x: dp.x, y: dp.y - 6 } : { x: w.x, y: w.y };
+      Work147.fx.push({ kind, x: at.x, y: at.y, t0: ANIM.t, seed: Math.random() * 6 });
+      if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'coin');
+    }
+    return kind;
+  },
+  DUR: { burn: 2.6, break: 2.4, desk: 1.8, spill: 2.4 },
+  draw(g, v2) {
+    if (!Work147.fx.length) return;
+    const now = ANIM.t, F2 = SCENE.F2;
+    Work147.fx = Work147.fx.filter((f) => now - f.t0 < (Work147.DUR[f.kind] || 2));
+    for (const f of Work147.fx) {
+      if ((f.x >= F2) !== !!v2) continue;
+      const a = now - f.t0;
+      try { Work147[f.kind + 'Fx'](g, f, a); } catch (e) { Dbg.err(e, 'v147work'); }
+    }
+  },
+  px(g, c, x, y, w = 1, h = 1) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); },
+  // 黑煙：先冒一下火光，再一團團往上飄
+  burnFx(g, f, a) {
+    const P = Work147.px;
+    if (a < 0.7 && Math.floor(a * 10) % 2 === 0) { P(g, '#ff6a10', f.x - 4, f.y - 10, 8, 3); P(g, '#ffd060', f.x - 2, f.y - 12, 4, 2); }
+    for (let k = 0; k < 8; k++) {
+      const b = a - k * 0.22;
+      if (b < 0 || b > 1.8) continue;
+      const al = Math.max(0, 1 - b / 1.8), x = f.x - 2 + Math.sin(b * 3 + k + f.seed) * 4, y = f.y - 12 - b * 20, s = b < 0.5 ? 3 : 4;
+      g.globalAlpha = al * 0.9;
+      P(g, '#2a2626', x, y, s, s); P(g, '#555050', x + 1, y - 1, 2, 1);
+      g.globalAlpha = 1;
+    }
+  },
+  // 碎瓷片：往四面飛出去，落地後慢慢淡掉；中間一灘菜汁
+  breakFx(g, f, a) {
+    const P = Work147.px, out = Math.min(a, 0.35) / 0.35, al = a > 1.8 ? Math.max(0, 1 - (a - 1.8) / 0.6) : 1;
+    g.globalAlpha = al;
+    P(g, '#a8683a', f.x - 4, f.y, 9, 2); P(g, '#c88a50', f.x - 2, f.y - 1, 5, 1);
+    for (let k = 0; k < 9; k++) {
+      const ang = k * Math.PI * 2 / 9 + f.seed, d = 6 + (k % 3) * 4;
+      const x = f.x + Math.cos(ang) * d * out, y = f.y - 12 * (1 - out) + Math.sin(ang) * d * 0.45 * out - Math.sin(out * Math.PI) * 8;
+      P(g, k % 2 ? '#f8f4ea' : '#4a78c0', x, y, 2, k % 3 ? 1 : 2);
+    }
+    g.globalAlpha = 1;
+  },
+  // 算錯帳：銅錢從櫃台上彈起來又掉下去
+  deskFx(g, f, a) {
+    const P = Work147.px;
+    for (let k = 0; k < 6; k++) {
+      const b = a - k * 0.1; if (b < 0) continue;
+      const u = Math.min(1, b / 0.9), x = f.x - 8 + k * 3 + Math.sin(k + f.seed) * 3 * u, y = f.y - Math.sin(u * Math.PI) * 12 + u * 5;
+      g.globalAlpha = a > 1.4 ? Math.max(0, 1 - (a - 1.4) / 0.4) : 1;
+      P(g, '#7a5a10', x, y, 3, 3); P(g, '#f0c030', x, y, 2, 2);
+      g.globalAlpha = 1;
+    }
+  },
+  // 打翻水桶：水花往外濺，地上留一灘水
+  spillFx(g, f, a) {
+    const P = Work147.px, al = a > 1.8 ? Math.max(0, 1 - (a - 1.8) / 0.6) : 1, u = Math.min(1, a / 0.4);
+    g.globalAlpha = al * 0.85;
+    P(g, '#9ad0f0', f.x - 7 * u, f.y + 1, Math.max(1, Math.round(14 * u)), 3);
+    for (let k = 0; k < 9; k++) {
+      const ang = Math.PI + k * Math.PI / 8, d = 4 + (k % 3) * 3;
+      P(g, '#3a90d8', f.x + Math.cos(ang) * d * u * 1.4, f.y - 2 + Math.sin(ang) * d * u + u * u * 4, 2, 2);
+    }
+    g.globalAlpha = 1;
+  },
+};
+if (typeof window !== 'undefined') window.Work147 = Work147;

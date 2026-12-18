@@ -918,7 +918,7 @@ if (typeof POTIONS !== 'undefined') {
   POTIONS.revive = { name: '還陽散', revive: 0.4, price: 260, desc: '讓一位倒下的隊友站起來，生命回到四成' };
   if (POTIONS.elixir) { POTIONS.elixir.reviveAll = true; POTIONS.elixir.all = true; POTIONS.elixir.desc = '全隊生命全滿，倒下的人也會站起來'; }
   // 單體、全體的回復藥
-  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友生命 +35';
+  if (POTIONS.salve) POTIONS.salve.desc = '一位隊友生命 +40';   // v147：2026-12-18 使用者要求 35 → 40
   if (POTIONS.pill) POTIONS.pill.desc = '一位隊友生命 +80';
   Object.assign(POTIONS, {
     xuming: { name: '續命丹',   heal: 180, price: 320, desc: '一位隊友生命 +180' },

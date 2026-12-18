@@ -54,6 +54,17 @@ const UI = {
   },
   bar(v, max, cls = '') { return `<span class="bar ${cls}"><i style="width:${U.clamp(v / max * 100, 0, 100)}%"></i></span>`; },
   money(n) { return `<span class="money">${Math.round(n).toLocaleString()} 文</span>`; },
+  // v147：收成時挖到奇遇（傳聞、藏寶圖、古玩……）就跳一個框，按了才關；沒有奇遇照舊用小提示（以前奇遇也擠在小提示裡，一下就不見了）
+  harvestNote(list) {
+    const SEP = '　✦ 奇遇：', crops = [], odd = [];
+    for (const t of list) { const i = String(t).indexOf(SEP); if (i < 0) crops.push(t); else { crops.push(t.slice(0, i)); odd.push(t.slice(i + SEP.length)); } }
+    if (!odd.length) { UI.toast('收成：' + crops.join('、'), 'good'); return; }
+    UI.modal(`<h2>收成</h2><p>${U.esc(crops.join('、'))}</p>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${U.esc(t)}</div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+  },
+  // v147：祕境裡搜刮到的傳聞（list：[[標題, 內容, 記在哪裡], ...]）
+  rumorNote(title, list) {
+    UI.modal(`<h2>${U.esc(title)}</h2>${list.map(([h, t, w]) => `<div class="note147"><b>${U.esc(h)}</b>「${U.esc(t)}」<small>（${U.esc(w)}）</small></div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+  },
   toast(msg, cls = '') {
     const d = document.createElement('div');
     d.className = 'toast ' + cls; d.innerHTML = msg;
@@ -194,8 +205,8 @@ const UI = {
       case 'unequip': State.unequip(ds.t); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
       // 田園
       case 'plant': if (State.plant(+ds.i, ds.crop)) { UI.renderTop(); UI.renderTabBody(); } else UI.toast('銀兩不足', 'bad'); break;
-      case 'harvest': { const r = State.harvest(+ds.i); if (r) UI.toast(`收成：${r}`, 'good'); UI.renderTabBody(); UI.renderTabs(); break; }
-      case 'harvestAll': { const got = []; G.farm.forEach((p, i) => { const r = State.harvest(i); if (r) got.push(r); }); UI.toast(got.length ? '收成：' + got.join('、') : '沒有可收成的作物'); UI.renderTabBody(); UI.renderTabs(); break; }
+      case 'harvest': { const r = State.harvest(+ds.i); if (r) UI.harvestNote([r]); UI.renderTabBody(); UI.renderTabs(); break; }
+      case 'harvestAll': { const got = []; G.farm.forEach((p, i) => { const r = State.harvest(i); if (r) got.push(r); }); if (got.length) UI.harvestNote(got); else UI.toast('沒有可收成的作物'); UI.renderTabBody(); UI.renderTabs(); break; }
       // 外出
       case 'explore': UI.chooseExplorer(ds.loc); break;
       case 'sendExp': State.sendExpedition(ds.who, ds.loc); UI.closeModal(); UI.toast(`${State.name(ds.who)}出發前往${LOCATIONS.find(l => l.id === ds.loc).name}！`, 'good'); UI.renderTabBody(); Game.refreshIdle(); break;
@@ -874,7 +885,7 @@ const UI = {
       const def = COMPANIONS[v.id], L = LEGENDS[v.id];
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
-        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${def.title}・${v.recall ? "不知為何，被什麼喚到了這裡" : v.rival ? "踢館輸給你們的對手，今晚上門來了" : "神祕的住客"}</small><div class="sub">${def.bio}</div></div>
+        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${def.title}・${v.recall ? "不知為何來到這裡" : v.rival ? "踢館輸了，今晚上門" : "神祕的住客"}</small><div class="sub">${UI.shortBio(def.bio)}</div></div>
         ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? '<button class="btn sm" disabled>剛住下來</button>' : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>`}
       </div>`;
     }).join('');
@@ -904,6 +915,13 @@ const UI = {
         fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(wrap(ev.title, r), [{ text: '繼續', cls: 'primary', fn: done }], { noClose: true }); } };
     });
     UI.modal(wrap('✦ ' + ev.title, ev.text), choices, { noClose: true });
+  },
+  // v147（2026-12-18 使用者要求「來訪的人的簡介精簡一點」）：只留第一句；第一句還是太長，就留到第一個逗號
+  shortBio(t) {
+    const s = String(t || ''), m = /^[^。！？]*[。！？]/.exec(s), one = m ? m[0] : s;
+    if (one.length <= 42) return one;
+    const k = one.indexOf('，');
+    return k > 6 && k <= 36 ? one.slice(0, k) + '。' : one;
   },
   // —— 與住客交談 ——
   talkLodger(id) {
@@ -1078,7 +1096,7 @@ const UI = {
     }
     UI.speech = UI.speech.filter(s => {
       const m = s.m;
-      const gone = m.mon ? now - (m.t || 0) > 1600 : ((m.alpha != null && m.alpha <= 0.05) || !Sim.parties.includes(m.party));
+      const gone = m.mon ? now - (m.t || 0) > 1600 : ((m.alpha != null && m.alpha <= 0.05) || (m.kind === 'worker' ? !(Sim.workers || []).includes(m) : !Sim.parties.includes(m.party)));   // v147：夥伴也會說話
       if (now > s.until || gone) { s.el.remove(); return false; }
       const f2 = !m.mon && m.x >= SCENE.F2;   // v20：二樓的人只在畫面切到二樓時冒泡泡
       s.el.style.display = f2 === !!(UI.floor2 && State.has2F()) ? '' : 'none';

@@ -775,7 +775,7 @@ if (typeof window !== 'undefined') {
 //   ・只在客棧裡演（準備、夜晚、打烊、開場）；營業中、祕境、比武、標題、結局照舊不演。無頭模擬不演。
 //   ・演出表 PLAY140（下面），用劇情的 id 找（早上的劇情用 STORY_DAYS 的 id；夜裡按按鈕開始的用「按鈕名:id」，例如 sagaTalk:qinlao），
 //     找不到 id 的用台詞裡特別的一句找（when）。每一個演出表：
-//       scene：一開始切到哪個場景（front 門前、rest 後院、farm 田地、kitchen 廚房、f1 大堂；v144 起 room 是住客的客房，夜裡跟住客交談用，見 Play140.roomOf）
+//       scene：一開始切到哪個場景（front 門前、rest 後院、farm 田地、kitchen 廚房、f1 大堂；room 是夜裡跟住客交談：v147 起少掌櫃走上樓，客房小窗顯示房裡，見 Play140.roomOf）
 //       min：演出時畫面用的時間（例如天還沒亮），不寫就照現在
 //       start：第一句之前要做的動作
 //       cue：[[哪一句, 動作表, 'pre'｜'with'], …]。哪一句可以是正規式（比對台詞）、'@人'（這個人第一次說話）、數字（第幾句）。
@@ -982,7 +982,7 @@ const Play140 = (function () {
   const Play140 = {
     P, LEAVE, ARRIVE,
     S: [],   // 演出表（PLAY140）
-    ROOM: { scene: 'room', auto: false },   // v144：在住客的客房演（find 最前面挑這一個）
+    ROOM: { scene: 'room', auto: false },   // v144：跟住客交談（find 最前面挑這一個）；v147 起大堂照舊，少掌櫃上樓，房裡畫在客房小窗（Room64.talkOpen）
     off: false,   // 測試用：設成 true 就不演
     ok() {
       if (Play140.off || typeof Stage140 === 'undefined' || !Stage140.live()) return false;
@@ -1012,7 +1012,18 @@ const Play140 = (function () {
       if (s && s.skip) return null;
       const p = { s, tag, lines, d: null, at: -1, wait: false, fired: {}, said: {}, last: null, meet: null, scene: 'f1', host: false };
       P.extra = [];
+      // v147：上一段剛演完、大家正走回原位（早上連著好幾段劇情）：這一段也要說話的人停在原地，不走回去一半又走回來
+      const cont = Stage140.S.on && Stage140.S.settle;
       if (!Stage140.begin()) return null;
+      p.cont = cont;
+      // v147：來訪的人在待命名單裡叫 'v:id'。這一場是他說話：畫面上那一位就是他，不要再從門口走進來另一個
+      const spk = new Set(lines.map((l) => idOf(who0(l))).filter(Boolean));
+      for (const e of Stage140.S.ents) if (e.id && String(e.id).startsWith('v:') && spk.has(e.id.slice(2))) e.id = e.id.slice(2);
+      if (cont) {
+        const need = new Set(lines.map((l) => idOf(who0(l))).filter((x) => x && x !== 'player'));
+        need.add('player');
+        for (const e of Stage140.S.ents) if (e.id && need.has(e.id) && !e.gone && !e.leaving && e.path.length) { e.path = []; e.target = null; }
+      }
       if (s && s.extras) for (const id in s.extras) Stage140.look(id, s.extras[id]);
       Stage140.S.min = s && s.min != null ? s.min : null;
       // 自動：開頭兩句的旁白寫在哪裡
@@ -1029,10 +1040,26 @@ const Play140 = (function () {
         }
       } else p.scene = s.scene;
       if (p.scene === 'room') p.room = Play140.roomOf(tag);   // v144：住客的客房
+      // v147：站在門外敲門的來訪的人（Inn42.where 是 'out'）：劇情沒寫他走進來、沒寫敲門的，就在門前演（少掌櫃開門出去）
+      const vm = /^visitorTalk:(.+)$/.exec(tag || '');
+      if (vm && Inn42.where(vm[1]) === 'out') {
+        const op = Play140.opening(lines);
+        if ((!s || s.scene == null) && p.scene === 'f1' && !ARRIVE.test(op) && !/(咚|敲)/.test(op)) p.scene = 'front';
+        if (p.scene === 'front') p.visOut = vm[1];
+      }
       // v146：一開始就站在一起（演出表寫 gather；沒有演出表的看開頭旁白）
       if (s && s.gather) p.gather = s.gather;
       else if (!s && /^(f1|rest|kitchen|farm|front)$/.test(p.scene) && GATHER.test(Play140.opening(lines))) p.gather = true;
       if (!(s && (s.auto === false || s.start)) && p.scene !== 'away' && p.scene !== 'roof') p.placed = Play140.placed(lines, p.scene);
+      // v147（2026-12-18 使用者要求「每個角色盡量讓走路時間減少，A 跟 B 單純對話的事件，直接讓兩個講話的人一開始就站一起。
+      //   除非像是 A 正在做菜、B 走過來，或是 A 講一講、B 走去做某件事」）：
+      //   沒有特別寫站位的劇情，住在客棧的人一開始就站在少掌櫃旁邊（Play140.together 挑人）。
+      //   開頭旁白寫某人在哪裡做什麼（p.placed）的，照舊由少掌櫃或別人走過去；旁白寫某人走進來、走過來的，那個人照舊自己走
+      if (!p.gather && !(p.placed && p.placed.length) && /^(f1|rest|kitchen|farm|front|mk_gate|market|mk_dock)$/.test(p.scene)
+        && (!s || (!s.start && s.auto !== false))) {
+        const ids = Play140.together(p);
+        if (ids.length) p.gather = ids;
+      }
       // v146：開頭就放好位置的人（開頭旁白寫的、演出表 start 放的）。離少掌櫃很遠時，換少掌櫃走過去，不叫這個人離開原地
       p.anch = (p.placed || []).map((x) => x[0]);
       if (s && s.start && !s.start.some((a) => a[0] === 'scene' || Play140.mentions(a, 'player'))) for (const a of s.start) if (a[0] === 'put' && typeof a[1] === 'string' && a[1] !== 'player') p.anch.push(a[1]);
@@ -1335,7 +1362,10 @@ const Play140 = (function () {
     // 開場切到別的地方：少掌櫃在中間，其他人說話時才進來
     sceneIn(p) {
       const sc = p.scene;
-      if (sc === 'room') { Stage140.room(p.room); return [['scene', 'room', {}]]; }   // v144：直接切到客房，房裡的人由 Stage140.drawRoom 畫
+      // v147（2026-12-18 使用者要求「進入房間的交談不用放大，像平常一樣顯示房間畫面。雲生先走上樓梯，出現在小視窗的房間中；對話完再走回原位，小視窗恢復原本樣子」）：
+      //   少掌櫃從大堂走上樓梯，走到了才打開這間客房的小窗（Room64.talkOpen：住客坐桌子後面，少掌櫃坐右邊的凳子，說話的人頭上冒泡泡）；
+      //   演完（Play140.finish）關掉小窗，少掌櫃從樓梯走下來回原位
+      if (sc === 'room') { p.roomUp = true; return [['out', 'player', { to: 'stairs' }], ['call', () => { Room64.talkOpen(p.room); return []; }]]; }
       if (sc === 'roof') {   // 屋頂上：切到門前，說話的人一開始就坐在屋頂上
         p.roof = true; p.roofN = 0;
         const place = {}, who = [];
@@ -1352,8 +1382,14 @@ const Play140 = (function () {
       }
       if (sc === 'kitchen') { p.meet = { x: 262, y: 150 }; return [['go', 'player', { x: 262, y: 150 }, { run: true }]]; }
       const place = { player: 'mid' };
+      if (p.visOut && sc === 'front') { place[p.visOut] = 'midR'; return [['scene', sc, place], ['face', p.visOut, 'L']]; }   // v147：門外的來訪的人
       // v141：桃溪村內：開頭那幾句寫到的人（「你看見鐵山在鎮口……」）一開始就在旁邊；演出表有 start 的照 start 放
       if (Stage140.MAP && Stage140.MAP[sc] && !(p.s && p.s.start)) Play140.named(Play140.head(p.lines)).filter((id) => id !== 'player' && lookOK(id)).slice(0, 2).forEach((id, k) => { place[id] = ['midR', 'midL'][k]; });
+      // v147：一開始就站在一起的人（Play140.together）：換場景時一起帶過去，不在新場景裡再從入口走進來
+      if (Array.isArray(p.gather)) {
+        const T = Stage140.SPOT[sc] || {}, free = ['midR', 'midL', 'R1', 'L1', 'R2', 'L2'].filter((k) => T[k] && !Object.values(place).includes(k));
+        for (const id of p.gather) if (!(id in place) && free.length) place[id] = free.shift();
+      }
       return [['scene', sc, place]];
     },
     // 站位：圍在少掌櫃（或這一場的中心）旁邊，避開桌子和別人
@@ -1362,7 +1398,8 @@ const Play140 = (function () {
       const c = p.meet || (pl ? { x: pl.x, y: pl.y } : { x: 140, y: 150 });
       const sc = S.scene, desk = SCENE.deskPos, atDesk = sc === 'f1' && pl && Math.abs(pl.x - desk.x) < 3 && Math.abs(pl.y - desk.y) < 3 && !p.meet;
       const kitchen = sc === 'f1' && c.x > 244;
-      const offs = atDesk ? [[0, 21], [17, 22], [-17, 22], [30, 14], [-28, 14]]
+      // 少掌櫃在櫃檯後面：客人站櫃檯前面；v147：自己人（住在客棧的）站櫃檯右邊，不站到門口那一側（使用者回報「阿蓮總是走到門口跟雲生說話」）
+      const offs = atDesk ? (resident(id) ? [[30, 2], [30, 13], [44, 7], [44, -5]] : [[0, 21], [17, 22], [-17, 22], [30, 14], [-28, 14]])
         : [[16, 0], [-16, 0], [16, 10], [-16, 10], [30, 0], [-30, 0], [30, 10], [-30, 10], [0, 14], [44, 4], [-44, 4]];
       const busy = (x, y) => S.ents.some((e) => !e.gone && e.id !== id && Math.abs((e.target && e.path.length ? e.target.x : e.x) - x) < 11 && Math.abs((e.target && e.path.length ? e.target.y : e.y) - y) < 7);
       const zones = (sc === 'f1' && typeof Path42 !== 'undefined' && typeof Table35 !== 'undefined') ? Stage140.tablesNow().map((t) => Path42.zone(t)) : [];
@@ -1399,7 +1436,9 @@ const Play140 = (function () {
       L = L.filter(ok1); R = R.filter((id) => ok1(id) && !L.includes(id));
       if (!L.length && !R.length) return [];
       const T = Stage140.SPOT[sc] || {}, mid = typeof T.mid === 'function' ? T.mid() : T.mid;
-      const c0 = p.meet || (sc === 'f1' ? { x: 136, y: 150 } : mid);
+      // v147：接著上一段演（大家還在少掌櫃旁邊）、或換了場景（少掌櫃已經站在中間）：圍著少掌櫃現在的位置
+      const pl0 = Play140.ent('player');
+      const c0 = p.meet || (pl0 && (p.cont || sc !== 'f1') ? { x: Math.round(pl0.x), y: Math.round(pl0.y) } : sc === 'f1' ? { x: 136, y: 150 } : mid);
       if (!c0) return [];
       const c = { x: c0.x, y: c0.y }, two = L.length > 0;
       const offL = [[-18, 0], [-30, 9], [-32, -6], [-44, 3], [-16, 12]];
@@ -1425,13 +1464,55 @@ const Play140 = (function () {
         }
         return best || { x: c.x + (side || 1) * 20, y: c.y };
       };
-      const acts = [['put', 'player', c]], at = {};
-      const put = (id, offs, side) => { const q = pick(offs, side); taken.push(q); at[id] = q; acts.push(['put', id, q], ['face', id, q.x < c.x ? 'R' : 'L']); };
+      const acts = [['put', 'player', c]], at = {}, mv = [['player', c]];
+      const put = (id, offs, side) => {
+        // v147：已經站在少掌櫃旁邊的人（上一段剛說完話、換場景時一起帶過來的）不用再挪
+        const e = Play140.ent(id);
+        if (e && e.alpha > 0.5 && !two && Math.hypot(e.x - c.x, e.y - c.y) < 34 && Math.hypot(e.x - c.x, e.y - c.y) > 9 && !taken.some((q) => Math.abs(q.x - e.x) < 10 && Math.abs(q.y - e.y) < 6)) {
+          const q = { x: Math.round(e.x), y: Math.round(e.y) }; taken.push(q); at[id] = q; acts.push(['face', id, q.x < c.x ? 'R' : 'L']); return;
+        }
+        const q = pick(offs, side); taken.push(q); at[id] = q; mv.push([id, q]); acts.push(['put', id, q], ['face', id, q.x < c.x ? 'R' : 'L']);
+      };
       L.slice(0, 5).forEach((id) => put(id, offL, -1));
       R.slice(0, two ? 5 : 8).forEach((id) => put(id, offR, two ? 1 : 0));
       const first = at[R[0]] || at[L[0]];
-      acts.push(['face', 'player', two || !first || first.x >= c.x ? 'R' : 'L']);
-      return acts;
+      const pf = two || !first || first.x >= c.x ? 'R' : 'L';
+      acts.push(['face', 'player', pf]);
+      // v147：誰要挪、挪多遠。有人不在畫面上、或要挪超過 40 點：畫面暗一下再亮（換鏡頭），不讓人瞬間移動；都很近：走過去就好
+      let far = false;
+      for (const [id, q] of mv) { const e = Play140.ent(id); if (!e || e.alpha < 0.5 || Math.hypot(e.x - q.x, e.y - q.y) > 40) far = true; }
+      if (far) return [['cut', ...acts]];
+      const out = [];
+      for (const [id, q] of mv) { const e = Play140.ent(id); if (e && Math.hypot(e.x - q.x, e.y - q.y) > 2) out.push(['go', id, q, { face: id === 'player' ? pf : q.x < c.x ? 'R' : 'L' }]); }
+      return out.concat(acts.filter((a) => a[0] === 'face'));
+    },
+    // v147：一開始就該站在少掌櫃旁邊的人：這一場說話的、住在客棧的人（客人照舊從門口走進來）
+    //   不算：旁白寫他走進來、走過來、從樓上下來的（他自己走）；演出表的 cue 會叫他走動的；換場景以後才說話的
+    together(p) {
+      const out = [], skip = new Set(), L = p.lines;
+      const MOVE = { in: 1, go: 1, out: 1, show: 1, put: 1, fade: 1, fly: 1, hide: 1 };
+      const moved = (a) => { if (!Array.isArray(a)) return; if (a[0] === 'seq' || a[0] === 'cut') return a.slice(1).forEach(moved); if (MOVE[a[0]]) [].concat(a[1]).forEach((x) => { if (typeof x === 'string') skip.add(x); }); };
+      if (p.s && p.s.cue) for (const c of p.s.cue) (c[1] || []).forEach(moved);
+      for (let i = 0; i < L.length && i < 40; i++) {
+        const w = who0(L[i]), t = txt(L[i]);
+        if (w === 'narr') {
+          if (QUOTE.test(t)) continue;
+          if (out.length && SWITCH.some(([, rx]) => rx.test(t))) break;   // 換場景以後說話的不算
+          const walk = ARRIVE.test(t) || MOVETO.some(([rx]) => rx.test(t));
+          if (walk) {
+            const nm = Play140.named(t);
+            nm.forEach((id) => { if (!out.includes(id)) skip.add(id); });
+            if (ARRIVE.test(t) && !nm.filter((x) => x !== 'player').length) { for (let k = i + 1; k < Math.min(L.length, i + 4); k++) { const n = idOf(who0(L[k])); if (n && n !== 'player') { skip.add(n); break; } } }
+          }
+          continue;
+        }
+        if (w === 'scene' || QUOTE.test(t)) continue;
+        const id = idOf(w);
+        if (!id || id === 'player' || skip.has(id) || out.includes(id)) continue;
+        if (!resident(id) && !Play140.ent(id)) continue;   // 客人照舊走進來；已經在畫面上的（來訪的人）一起站
+        out.push(id);
+      }
+      return out.slice(0, 6);
     },
     // 開頭那一段對話裡說話的人（有人進門、走掉、換場景以後說話的人不算；最多六個）
     gatherIds(p) {
@@ -1478,6 +1559,7 @@ const Play140 = (function () {
       if (!S.on) { if (cb) cb(); return; }
       S.speaker = null;
       const acts = [];
+      if (p.roomUp) acts.push(['seq', ['call', () => { Room64.talkClose(); return []; }], ['in', 'player', 'home', { from: 'stairs' }]]);   // v147：從客房下樓
       if (p.s && p.s.end) acts.push(...p.s.end);
       if (!p.s || p.s.auto !== false) {
         const stay = (p.s && p.s.stay) || [];
@@ -1751,14 +1833,14 @@ const PLAY140 = [
         ['go', 'shan', { x: 138, y: 160 }, { face: 'L', d: 0.6 }]]],
       [/一進門就連聲道謝/, [['go', ['o:少年的爹', 'o:少年的娘', 'o:礦坑的少年'], [{ x: 112, y: 160 }, { x: 98, y: 168 }, { x: 124, y: 168 }], { gap: 0.3 }]]],   // 鐵山不在的版本
     ] },
-  // —— 雲來舊事：秦老夜裡來，慢慢走進大堂，摸著櫃檯邊角走進廚房，站在灶台旁邊說二十年前的事；喝完茶走出店門 ——
-  { tag: 'sagaTalk:qinlao', when: /一個老人被招攬進了大堂/, auto: false,
+  // —— 雲來舊事：秦老夜裡送豆腐來，慢慢走進大堂，摸著櫃檯邊角走進廚房，站在灶台旁邊說二十年前的事；喝完茶走出店門 ——
+  { tag: 'sagaTalk:qinlao', when: /秦老挑著明天要用的豆腐進了大堂/, auto: false,
     cue: [
-      [/一個老人被招攬進了大堂/, [['in', 'qinlao', 'counterEnd', { slow: true }], ['go', 'player', { x: 206, y: 162 }, { d: 0.6 }]]],
+      [/秦老挑著明天要用的豆腐進了大堂/, [['in', 'qinlao', 'counterEnd', { slow: true }], ['item', 'qinlao', 'bundle', 2.2], ['go', 'player', { x: 206, y: 162 }, { d: 0.6 }]]],
       [/沿著木頭邊緣輕輕摸了一遍/, [['seq', ['go', 'qinlao', 'kdoor', { slow: true }], ['go', 'qinlao', 'stove', { slow: true }], ['face', 'qinlao', 'R']], ['seq', ['wait', 1.6], ['go', 'player', ['near', 'qinlao', -18, 22]], ['face', 'player', 'qinlao']]]],
       [/雲先生……是指雲來子/, [['face', 'qinlao', 'player']]],
       [/^襁褓裡的孩子/, [['emote', 'player', '!', 1.6]]],   // v142
-      [/喝完一碗熱茶就走了/, [['seq', ['item', 'qinlao', 'cup', 2.2], ['wait', 1.6], ['out', 'qinlao']], ['seq', ['wait', 2.4], ['go', 'player', 'counterEnd']]]],
+      [/秦老喝完一碗熱茶就走了/, [['seq', ['item', 'qinlao', 'cup', 2.2], ['wait', 1.6], ['out', 'qinlao']], ['seq', ['wait', 2.4], ['go', 'player', 'counterEnd']]]],
     ],
   },
   // ======== 以下是一段一段看過以後補的演出表（2026-12-18） ========
@@ -2434,7 +2516,7 @@ const Skip143 = {
     if ((/^【[^】]+】./.test(t) && !Skip143.SKIP_TAG.test(t)) || /^（(獲得|得到|名聲|好感|經驗|銀兩|魄)/.test(t) || /加入了[！!]?$/.test(t)) return Skip143.add(t);
     if (l[0] !== 'narr') return;
     if (/^(獲得|得到)/.test(t)) return Skip143.add(t);
-    // v144：學會新菜（住客交談：「學會了新菜「夫妻肺片」（川味・涼菜）！」）、記下來的情報（「（祕境傳聞已記在「外出」頁）」「（打聽到料理踢館的情報，記在準備畫面上了）」）
+    // v144：學會新菜（住客交談：「學會了新菜「夫妻肺片」（烈陽・涼菜）！」）、記下來的情報（「（祕境傳聞已記在「外出」頁）」「（打聽到料理踢館的情報，記在準備畫面上了）」）
     if (/^學會了/.test(t) || /^（[^）]*記在[^）]*(頁|畫面|手札|圖鑑|紀錄)/.test(t)) return Skip143.add(t.replace(/^（|）$/g, ''));
     // 旁白最後括號裡的收穫：「……（瑤光好感 +10、名聲 +150）」只列括號裡那一段
     const tail = t.match(/（([^（）]*(名聲|好感|獲得|得到|全能力|經驗|銀兩|×\s?\d|[+＋]\s?\d)[^（）]*)）[。！]?$/);

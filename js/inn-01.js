@@ -794,6 +794,7 @@ const FARM_FIND = { harvest: 0.03, perFarmer: 0.01, cap: 0.06, tend: 0.008 };
 const Oddity = {
   maps() { if (!G.tmaps) G.tmaps = []; return G.tmaps; },
   // 藏寶圖：指向一層到過（或就在下一層）的祕境
+  mapLeft() { const R = (G.dungeon && G.dungeon.reach) || {}; let n = 0; for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const c = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < c; f++) if (!Oddity.maps().some(m => m.a === a && m.f === f)) n++; } return n; },   // v147：還有幾處能給藏寶圖
   giveMap() {
     const R = (G.dungeon && G.dungeon.reach) || {}, pool = [];
     for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
@@ -872,30 +873,34 @@ const KID = {
   bye: ['成交。它會去一個好地方的。', '嘿嘿，這筆不虧——我是說你不虧。', '好東西要給懂的人。'],
 };
 Object.assign(LOOKS, { curiokid: { skin: '#f6dcc0', hair: '#3a2a20', style: ['twinbuns', 'headband'], acc: '#c8a040', cloth: '#7a5a9a', clothS: '#5a3e78', accent: '#f0d070', pants: '#3a2a48' } });
-// cost：要付的古玩總價值；want：指定的古玩（即期）
+// cost：要付的古玩總價值；money：另外要付的銀兩；want：指定的古玩（即期）
+// v147（2026-12-18）：價錢重訂。古玩在當鋪能照價變賣，所以「古玩價值＋另付銀兩」就是這樣東西的總價：
+//  ・別處買得到的（縮地符 400、回春丹 140、回氣丹 60、珍稀食材、後悔藥 1500、珍品兵器 4200、珍品飾品 4500）總價壓在市價以下
+//  ・魄（1 魄換 50 文）照市價，免得買來再換錢就賺
+//  ・飾品只換珍品（以前會抽到 160 文的小飾品，也會抽到夥伴的信物）
 const KID_GOODS = {
-  warp:    { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×2`, cost: 400, stock: 2, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(2) },
-  pill:    { name: () => `${POTIONS.pill.name} ×2`, cost: 350, stock: 2, cond: () => !!POTIONS.pill, give: () => { G.potions.pill = (G.potions.pill || 0) + 2; } },
-  elixir:  { name: () => `${POTIONS.elixir.name} ×1`, cost: 500, stock: 2, cond: () => !!POTIONS.elixir, give: () => { G.potions.elixir = (G.potions.elixir || 0) + 1; } },
-  qi:      { name: () => `${POTIONS.qipill.name} ×3`, cost: 300, stock: 2, cond: () => !!POTIONS.qipill, give: () => { G.potions.qipill = (G.potions.qipill || 0) + 3; } },
-  rare:    { name: () => '珍稀食材 ×3', cost: 350, stock: 2, give: () => { const got = []; for (let i = 0; i < 3; i++) { const id = U.pick(State.rareIds().filter(k => !INGREDIENTS[k].xian)); G.stock[id] = (G.stock[id] || 0) + 1; got.push(INGREDIENTS[id].name); } return got.join('、'); } },
-  stone:   { name: () => '石材 ×20', cost: 300, stock: 2, give: () => { G.stone += 20; } },
-  po:      { name: () => '魄 ×30', cost: 500, stock: 2, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 30; } },
-  tmap:    { name: () => '藏寶圖 ×1', cost: 450, stock: 1, cond: () => G.unlocks.explore, give: () => Oddity.giveMap() || (G.money += 300, '（沒有新的藏寶處，折成 300 文）') },
-  seed:    { name: () => `${FARM.seedName.huiguang} ×1`, cost: 600, stock: 2, cond: () => typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng(), give: () => State.giveSeed('huiguang', 1) },
-  regret:  { name: () => `${RELICS.pill.name} ×1`, cost: 1200, stock: 1, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('pill', 1) },
-  tool:    { name: () => '寶物道具 ×1', cost: 1500, stock: 1, cond: () => State.month() >= 4, give: () => State.treasureTool() },
-  weapon:  { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}兵器 ×1`, cost: 1400, stock: 1, cond: () => typeof Armory !== 'undefined', give: () => `兵器「${Armory.give(Armory.pick(3))}」` },
-  trinket: { name: () => '隨身飾品 ×1', cost: 900, stock: 1, cond: () => Kid.trinkets(false).length > 0, give: () => Kid.giveTrinket(U.pick(Kid.trinkets(false))) },
+  warp:    { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×2`, cost: 300, money: 400, stock: 2, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(2) },
+  pill:    { name: () => `${POTIONS.pill.name} ×2`, cost: 140, money: 100, stock: 2, cond: () => !!POTIONS.pill, give: () => { G.potions.pill = (G.potions.pill || 0) + 2; } },
+  elixir:  { name: () => `${POTIONS.elixir.name} ×1`, cost: 400, money: 400, stock: 2, cond: () => !!POTIONS.elixir, give: () => { G.potions.elixir = (G.potions.elixir || 0) + 1; } },
+  qi:      { name: () => `${POTIONS.qipill.name} ×3`, cost: 90, money: 60, stock: 2, cond: () => !!POTIONS.qipill, give: () => { G.potions.qipill = (G.potions.qipill || 0) + 3; } },
+  rare:    { name: () => '珍稀食材 ×3', cost: 140, money: 100, stock: 2, give: () => { const got = []; for (let i = 0; i < 3; i++) { const id = U.pick(State.rareIds().filter(k => !INGREDIENTS[k].xian && INGREDIENTS[k].price >= 50)); G.stock[id] = (G.stock[id] || 0) + 1; got.push(INGREDIENTS[id].name); } return got.join('、'); } },
+  stone:   { name: () => '石材 ×20', cost: 200, money: 100, stock: 2, give: () => { G.stone += 20; } },
+  po:      { name: () => '魄 ×30', cost: 500, money: 1000, stock: 2, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 30; } },
+  tmap:    { name: () => '藏寶圖 ×1', cost: 450, money: 400, stock: 1, cond: () => G.unlocks.explore && Oddity.mapLeft() > 0, give: () => Oddity.giveMap() || (G.money += 850, '（沒有新的藏寶處，退回 850 文）') },
+  seed:    { name: () => `${FARM.seedName.huiguang} ×1`, cost: 600, money: 700, stock: 2, cond: () => typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng(), give: () => State.giveSeed('huiguang', 1) },
+  regret:  { name: () => `${RELICS.pill.name} ×1`, cost: 600, money: 700, stock: 1, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('pill', 1) },
+  tool:    { name: () => '寶物道具 ×1', cost: 1500, money: 1500, stock: 1, cond: () => State.month() >= 4, give: () => State.treasureTool() },
+  weapon:  { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}兵器 ×1`, cost: 1400, money: 1700, stock: 1, cond: () => typeof Armory !== 'undefined', give: () => `兵器「${Armory.give(Armory.pick(3))}」` },
+  trinket: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}飾品 ×1`, cost: 1200, money: 2000, stock: 1, cond: () => Kid.fineTrinkets().length > 0, give: () => Kid.giveTrinket(U.pick(Kid.fineTrinkets())) },
   // —— 即期：只有這一次來訪才有 ——
-  s_glass:  { name: () => `${RELICS.glass.name} ×1`, want: 'sundial', timed: true, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('glass', 1) },
-  s_weapon: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(4) : '稀世'}兵器 ×1`, want: 'swordtassel', timed: true, cond: () => typeof Armory !== 'undefined' && State.month() >= 6, give: () => `兵器「${Armory.give(Armory.pick(4))}」` },
-  s_recipe: { name: () => '古食譜（四階以上）', want: 'oldmenu', timed: true, cond: () => RECIPES.some(r => !G.recipes[r.id] && r.tier >= 4), give: () => { const r = State.learnRandom(5, null, 4); return r ? `學會了「${r.name}」` : null; } },
-  s_herb:   { name: () => '千年人參 ×3', want: 'herbgourd', timed: true, give: () => { G.stock.ginseng = (G.stock.ginseng || 0) + 3; } },
-  s_po:     { name: () => '魄 ×80', want: 'soulbell', timed: true, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 80; } },
-  s_tool:   { name: () => '寶物道具 ×1', want: 'luban', timed: true, give: () => State.treasureTool() },
-  s_warp:   { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×5`, want: 'windchime', timed: true, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(5) },
-  s_map:    { name: () => '藏寶圖 ×2', want: 'chessjade', timed: true, cond: () => G.unlocks.explore, give: () => [Oddity.giveMap(), Oddity.giveMap()].filter(Boolean).join('、') || null },
+  s_glass:  { name: () => `${RELICS.glass.name} ×1`, want: 'sundial', money: 1500, timed: true, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('glass', 1) },
+  s_weapon: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(4) : '稀世'}兵器 ×1`, want: 'swordtassel', money: 2000, timed: true, cond: () => typeof Armory !== 'undefined' && State.month() >= 6, give: () => `兵器「${Armory.give(Armory.pick(4))}」` },
+  s_recipe: { name: () => '古食譜（四階以上）', want: 'oldmenu', money: 1500, timed: true, cond: () => RECIPES.some(r => !G.recipes[r.id] && r.tier >= 4), give: () => { const r = State.learnRandom(5, null, 4); return r ? `學會了「${r.name}」` : null; } },
+  s_herb:   { name: () => '千年人參 ×8', want: 'herbgourd', money: 0, timed: true, give: () => { G.stock.ginseng = (G.stock.ginseng || 0) + 8; } },
+  s_po:     { name: () => '魄 ×80', want: 'soulbell', money: 3300, timed: true, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 80; } },
+  s_tool:   { name: () => '寶物道具 ×1', want: 'luban', money: 1500, timed: true, give: () => State.treasureTool() },
+  s_warp:   { name: () => `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×5`, want: 'windchime', money: 1400, timed: true, cond: () => typeof Warp !== 'undefined', give: () => Warp.give(5) },
+  s_map:    { name: () => '藏寶圖 ×2', want: 'chessjade', money: 1500, timed: true, cond: () => G.unlocks.explore && Oddity.mapLeft() >= 2, give: () => [Oddity.giveMap(), Oddity.giveMap()].filter(Boolean).join('、') || null },
 };
 const KID_WANTS = ['starplate', 'coral', 'mechbird', 'foxmask', 'inkpaint', 'tideshell', 'lacquer', 'soulbell'];   // 只在這裡換得到的飾品，各指定一件古玩
 const Kid = {
@@ -912,6 +917,8 @@ const Kid = {
     if (typeof Gear !== 'undefined' && Gear.give) Gear.give('trinket', k); else (G.trinkets = G.trinkets || []).push(k);
     return `飾品「${TRINKETS[k].name}」`;
   },
+  // v147：古玩童換的飾品只挑珍品、手上還沒有的
+  fineTrinkets() { if (typeof TRINKETS === 'undefined') return []; return Object.keys(TRINKETS).filter(k => { const T = TRINKETS[k]; return T.tier === 3 && T.price > 0 && !T.unique && !T.curioOnly && !(G.trinkets || []).includes(k); }); },
   wantOf(k, i) { const c = TRINKETS[k].curioOnly; return typeof c === 'string' && CURIOS[c] ? c : KID_WANTS[i % KID_WANTS.length]; },
   def(o) {
     if (o.t) { const T = typeof TRINKETS !== 'undefined' && TRINKETS[o.t]; return T ? { name: () => `飾品「${T.name}」`, desc: T.desc || '', want: o.w, timed: true, give: () => Kid.giveTrinket(o.t) } : null; }

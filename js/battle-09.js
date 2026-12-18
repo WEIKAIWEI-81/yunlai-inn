@@ -1217,6 +1217,13 @@ const Elite86 = {
     // 隨機遇到的、寶箱跳出來的才加強；劇情精英戰、本來就是首領的劇情妖物照舊
     Elite86.pend = o.el86 ? { id, mul: !o.after && Elite86.isVar(id) } : null;
     if (o.el86) Elite86.seen(id);
+    // v147：開打前就把等級換好，戰鬥紀錄寫的等級才跟右邊顯示的一樣（以前寶箱跳出來的異種先照樓層寫的等級記，開打後才換）
+    if (o.el86 && !arena && E.run && ENEMIES[id] && !ENEMIES[id].boss) {
+      const s0 = typeof spec === 'string' ? { id: spec } : Array.isArray(spec) ? { id: spec[0], L: spec[1] } : Object.assign({}, spec);
+      const L0 = Number(s0.L) || ENEMIES[id].L || 1;
+      const L = !o.after && Elite86.isVar(id) ? Elite100.lv(E.run, id) : o.after ? Math.max(L0, Elite100.floorMax(E.floorDef ? E.floorDef() : null)) : L0;
+      if (L && L !== L0) { s0.L = L; spec = s0; }
+    }
     try { return sb0.call(this, spec, o); } finally { Elite86.pend = null; }
   }, E);
 

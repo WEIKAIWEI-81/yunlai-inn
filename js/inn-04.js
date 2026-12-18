@@ -626,6 +626,11 @@ const Act64 = {
     Act64.slots.set(key, { sig, map });
     return map;
   },
+  // v147（2026-12-18 使用者回報「已經在床上睡著的客人，卻還是可以交談」）：今晚還能跟他交談（還沒聊過、行動點和時間都夠）就不會睡著
+  awake(l) {
+    if (!l || l.talked) return false;
+    try { return typeof State !== 'undefined' && State.apOK ? !!State.apOK() : true; } catch (e) { Dbg.err(e, 'v64room'); return true; }
+  },
   // 幾點上床：心裡有事的人睡得晚，累了的人早點睡
   bedAt(l, kind, h) {
     return 22 * 60 + (h % 7) * 18 + (l.type === 'traveler' ? -30 : l.type === 'scholar' || l.type === 'critic' ? 25 : 0) + (kind === 'event' ? 45 : kind === 'chat' ? -20 : 0);
@@ -636,7 +641,7 @@ const Act64 = {
     if (Act64.day !== G.day) { Act64.day = G.day; Act64.slots.clear(); Act64.orders.clear(); }
     const kind = Act64.kind(l, E.ph), h = Act64.h(l);
     let asleep = false;
-    if (E.ph === 'night') asleep = E.min >= Act64.bedAt(l, kind, h);
+    if (E.ph === 'night') asleep = E.min >= Act64.bedAt(l, kind, h) && !Act64.awake(l);
     else if (E.ph === 'prep') asleep = h % 4 === 0 && !l.checkout;                                // 還在賴床
     else if (E.ph === 'business') asleep = h % 3 === 0 && E.min >= 13 * 60 && E.min < 14 * 60 + 30;   // 午睡
     let key;
@@ -648,7 +653,7 @@ const Act64 = {
       if (E.ph === 'night') for (const o of G.lodgers) {
         if (o === l || (o.id || 0) >= (l.id || 0)) continue;
         const ok = Act64.kind(o, E.ph);
-        if (ok === kind && E.min >= Act64.bedAt(o, ok, Act64.h(o))) rank++;
+        if (ok === kind && E.min >= Act64.bedAt(o, ok, Act64.h(o)) && !Act64.awake(o)) rank++;
       }
       key = arr[(Room64.hash((G.day || 0) * 7 + 3) + rank) % arr.length];
     } else if (E.ph === 'prep' && l.checkout) key = 'leave';
@@ -702,6 +707,11 @@ const Room64 = {
     if (mode === 'touch' && typeof Tip33 !== 'undefined') Tip33.hide();
     if (!Room64.raf) Room64.raf = requestAnimationFrame(Room64.tick);
   },
+  // v147：夜裡跟住客交談：少掌櫃上樓走進這間房，小窗一直開著，畫房裡的人和少掌櫃（Play140 在劇情演出時呼叫）
+  //   o = { ri 第幾間, looks 房裡的人（第一個是住客本人）, who 住客說話時的 id }；說話的人看 Stage140.S.speaker
+  talk: null,
+  talkOpen(o) { if (!o) return; Room64.talk = o; Room64.show(o.ri, 'talk'); },
+  talkClose() { Room64.talk = null; if (Room64.mode === 'talk') Room64.hide(); },
   hide() {
     clearTimeout(Room64.hoverT);
     Room64.mode = ''; Room64.ri = -1;
@@ -716,6 +726,7 @@ const Room64 = {
     const strip = document.getElementById('rooms-strip');
     if (!strip || !strip.offsetParent || !G) return Room64.hide();
     if (Room64.mode === 'hover' && !document.querySelector('#rooms-strip .rm[data-ri]:hover')) return Room64.hide();
+    if (Room64.mode === 'talk' && !(Room64.talk && typeof Stage140 !== 'undefined' && Stage140.S.on)) { Room64.talk = null; return Room64.hide(); }   // 演出沒正常收尾：小窗也收起來
     const t = Room64.now(), f = Math.floor(t * 10);
     if (f !== Room64.last) { Room64.last = f; Room64.draw(t); if (f % 5 === 0) Room64.place(); }
     Room64.raf = requestAnimationFrame(Room64.tick);
@@ -738,11 +749,23 @@ const Room64 = {
   plan(ri, E) {
     const r = G.rooms[ri], P = { state: 'free', people: [], cap: '空房', bundle: false };
     if (!r) return P;
+    // v147：正在跟這間的住客交談：住客坐桌子後面、同行的人坐左邊凳子和床沿，少掌櫃坐右邊的凳子；說話的人頭上一直有泡泡
+    const TK = Room64.talk;
+    if (TK && TK.ri === ri && Room64.mode === 'talk') {
+      const sp = typeof Stage140 !== 'undefined' ? Stage140.S.speaker : null, on = Math.floor(Room64.now() / 1.8) % 2;
+      P.state = 'lodger';
+      TK.looks.slice(0, 3).forEach((look, i) => P.people.push({ look, pose: ['B', 'L', 'E'][i], act: 'tea', talk: i === 0 && sp && sp === TK.who ? on : null }));
+      P.people.push({ look: LOOKS.player, pose: 'R', act: 'tea', talk: sp === 'player' ? on : null });
+      const nm = TK.who && String(TK.who).startsWith('o:') ? TK.who.slice(2) : (typeof COMPANIONS !== 'undefined' && COMPANIONS[TK.who] ? COMPANIONS[TK.who].name : '住客');
+      P.cap = `和${typeof Mask !== 'undefined' ? Mask.t(nm) : nm}在房裡說話`;
+      return P;
+    }
     if (typeof r.occ === 'string' && r.occ.startsWith('L:')) {   // 傳說人物來訪
       const id = r.occ.slice(2), d = typeof COMPANIONS !== 'undefined' ? COMPANIONS[id] : null, look = typeof LOOKS !== 'undefined' ? LOOKS[id] : null;
       const nm = d ? (typeof Mask !== 'undefined' ? Mask.t(d.name) : d.name) : '貴客';
       P.state = 'lodger';
-      const asleep = E.ph === 'night' && E.min >= 23 * 60 + 30;
+      // v147：今晚還沒跟他談過，就還醒著（交談不花行動點，隨時都能談）
+      const asleep = E.ph === 'night' && E.min >= 23 * 60 + 30 && (typeof Visit107 === 'undefined' || Visit107.talked('vis:' + id) || !(G.visitors || []).some((v) => v && v.id === id));
       if (look) P.people.push(asleep ? { look, pose: 'bed' } : { look, pose: 'B', act: 'tea' });
       P.cap = `✦ ${nm}${asleep ? '睡著了' : ACTS64.tea.t}`;
       return P;
@@ -1749,7 +1772,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     const c = e.target.closest && e.target.closest(sel);
-    if (!c) return;
+    if (!c || R.mode === 'talk') return;   // v147：交談時小窗固定在那一間
     const ri = +c.dataset.ri;
     if (press) clearTimeout(press.t);
     press = { x: e.clientX, y: e.clientY, id: e.pointerId, t: setTimeout(() => { press = null; R.show(ri, 'touch'); }, 260) };
@@ -1763,7 +1786,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   document.addEventListener('pointercancel', end, true);
   document.addEventListener('touchmove', (e) => { if (R.mode === 'touch') e.preventDefault(); }, { passive: false, capture: true });
   document.addEventListener('mouseover', (e) => {
-    if (matchMedia('(pointer: coarse)').matches) return;
+    if (matchMedia('(pointer: coarse)').matches || R.mode === 'talk') return;   // v147：交談時小窗固定在那一間
     const c = e.target.closest && e.target.closest(sel);
     clearTimeout(R.hoverT);
     if (!c) { if (R.mode === 'hover') R.hide(); return; }

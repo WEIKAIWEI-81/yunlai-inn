@@ -289,7 +289,7 @@ const Explore = {
 
   // ---------- 搜刮 ----------
   scavenge(f, mul) {
-    const r = Explore.run, got = [];
+    const r = Explore.run, got = [], heard = [];   // heard：v147 搜刮到的傳聞另外跳一個框，紀錄一下就被擠掉了看不清楚
     const luck = r.buffs.luck || 1;
     const herb = Explore.fx('herb'), trea = Explore.fx('treasure') || 1, stoneMul = Explore.fx('stone') || 1;
     for (const l of f.loot) {
@@ -307,12 +307,13 @@ const Explore = {
         case 'curio': got.push(`古玩「${Explore.gCurio(l.id)}」`); break;
         case 'rare': { const id = U.pick(State.rareIds()); Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); break; }
         case 'tool': got.push(Explore.gTreasureTool()); break;
-        case 'rumor': { const mr = Secrets.giveRumor('market'); if (mr) { got.push(`祕境傳聞：「${mr}」`); break; } const ru = State.makeRumor(); if (ru) got.push(`傳聞：「${ru.text}」`); break; }
+        case 'rumor': { const mr = Secrets.giveRumor('market'); if (mr) { got.push(`祕境傳聞：「${mr}」`); heard.push(['祕境傳聞', mr, '已記在「外出」頁']); break; } const ru = State.makeRumor(); if (ru) { got.push(`傳聞：「${ru.text}」`); heard.push(['傳聞', ru.text, '已記在「製作」頁']); } break; }
         case 'aff': for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, n); got.push(`${State.name(id)}好感 +${n}`); } break;
       }
     }
     if (got.length) Explore.log(`搜刮到：${got.join('、')}`, 'loot');
     else Explore.log('沒找到什麼值錢的東西。', 'dim');
+    if (heard.length && !Explore.headless) UI.rumorNote('翻到一段傳聞', heard);
   },
   gStone(n) { G.stone += n; Explore.run.gain.stone += n; },
   gMoney(n) { G.money = Math.max(0, G.money + n); if (n > 0) Explore.run.gain.money += n; },

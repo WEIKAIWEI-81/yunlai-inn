@@ -276,7 +276,7 @@ const DISH_TALK39 = {
     lavagolem: [
       ['lian', '{C}，今天店裡來了幾位礦工。阿蓮端菜的時候，聽他們在聊熔岩深淵。'],
       ['lian', '他們說，深淵裡那個石頭巨人不怕燙，就愛辣。以前工寮一煮麻辣豆腐，牠就會從岩漿裡探出頭來。'],
-      ['player', '麻辣豆腐啊……那下回去礦坑底下，帶一份去試試。'],
+      ['player', '麻辣豆腐啊……豆腐配辣椒，做起來應該不難。下回去礦坑底下，帶一份去試試。'],
     ],
     blackfox: [
       ['lian', '{C}，今天有位獵戶來吃飯。他說他常在狐仙古林的林邊打獵。'],
@@ -599,6 +599,9 @@ const Night42 = {
 //  v42c：夜晚的客棧畫面
 //  ・今晚找他閒聊會有特別的事（夥伴卡「閒聊」鈕上有 ✦ 的人），頭上亮一個 ✦ 泡泡
 //  ・有人來訪時，來訪的人站在門口，頭上有「來訪」泡泡
+//  ・v147（2026-12-18 使用者要求「拜訪的人照劇情站在正確位置；在客棧外的，大堂裡有咚咚咚的敲門特效與音效」）：
+//      照上門那段劇情的第一句（Inn42.where）：寫在門外、敲門的人不畫在大堂裡，門口冒「咚咚咚」、聽得到敲門聲；
+//      寫在大堂中央、灶前的站在那裡；住進客房的傳說夥伴在樓上自己的房裡，不站門口；今晚談過話的就不在了
 //  ・點畫面上的人（或泡泡），右邊／下面的夜晚頁會捲到他的卡片並閃一下；停在「劇情」分頁時先切回「夜晚」
 //  （載入順序：… → v42aff → v42inn）
 // ============================================================
@@ -619,7 +622,9 @@ const Inn42 = {
     if (typeof Explore !== 'undefined' && Explore.run) return false;
     if (typeof UI !== 'undefined' && UI.floor2 && State.has2F && State.has2F()) return false;
     // v144：劇情演出切到大堂以外的地方（住客的客房、門前、後院、桃溪村內……）：泡泡是照大堂的位置放的，先收起來
-    if (typeof Stage140 !== 'undefined' && Stage140.S && Stage140.S.on && Stage140.S.scene !== 'f1') return false;
+    // v147（2026-12-18 使用者回報「閒聊的人走過去玩家身邊，閒聊標誌還留在原地」）：泡泡是照每個人平常的位置放的，
+    //   劇情演出時（人會走動）一律先收起來，演完回到原位再出現
+    if (typeof Stage140 !== 'undefined' && Stage140.S && Stage140.S.on) return false;
     return true;
   },
   mark(id) {
@@ -627,15 +632,36 @@ const Inn42 = {
     try { return MateQuest.mark(id); } catch (e) { return null; }
   },
   name(id) { try { return State.name(id); } catch (e) { return COMPANIONS[id] ? COMPANIONS[id].name : ''; } },
+  // v147：來訪的人照劇情在哪裡：'room' 住在樓上的客房、'out' 客棧門外、{x, y} 大堂裡的某處、null 就站在門內
+  where(id) {
+    if (typeof G !== 'undefined' && G && (G.rooms || []).some(r => r && r.occ === 'L:' + id)) return 'room';
+    let t = '';
+    try { const y = typeof LEGENDS !== 'undefined' && LEGENDS[id] ? LEGENDS[id].yes : null; t = Array.isArray(y) && y[0] && y[0][0] === 'narr' ? String(y[0][1]) : ''; } catch (e) { Dbg.err(e, 'v42inn'); }
+    if (/(大堂中央|大堂正中)/.test(t)) return { x: 140, y: 152 };
+    if (/(灶前|灶房裡|灶台)/.test(t)) return { x: 262, y: 150 };
+    if (/(門口|門外|門檻外|敲門|敲得|咚、咚|門板)/.test(t)) return 'out';
+    return null;
+  },
+  // 今晚已經談過話（答應了就加入，沒答應就先走了）
+  gone(id) { return typeof Visit107 !== 'undefined' && Visit107.talked('vis:' + id); },
+  // 站在門外敲門的人
+  knockers() {
+    if (typeof G === 'undefined' || !G) return [];
+    return (G.visitors || []).filter(v => v && !G.companions[v.id] && !Inn42.gone(v.id) && Inn42.where(v.id) === 'out');
+  },
   // 畫面上每個人：一個點得到的框，必要時加一個泡泡（位置用百分比，畫面縮放時不用重算）
   rebuild() {
     const l = Inn42.layer(); if (!l || !Inn42.on()) return;
     const list = (Game.idleWorkers || []).filter(e => e && e.id && !e.moving && e.x < SCENE.F2);
-    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) ? 'm' : ''].join(':')).join('|');
+    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) ? 'm' : ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
     if (sig === Inn42.sig && l.childElementCount) return;
     Inn42.sig = sig;
     const pct = (v, n) => (v / n * 100).toFixed(2) + '%';
-    l.innerHTML = list.map(e => {
+    const kn = Inn42.knockers();
+    l.innerHTML = kn.map((v, i) => {   // v147：門外的人：門口冒「咚咚咚」
+      const tip = `${U.esc(Inn42.name(v.id))}在門外敲門`;
+      return `<button class="m42 knock47" data-act="inn42" data-id="v:${v.id}" title="${tip}" aria-label="${tip}" style="left:${pct(30 + i * 16, 320)};top:${pct(150, 180)}">咚咚咚</button>`;
+    }).join('') + list.map(e => {
       const vis = !!e.visitor, rid = vis ? e.id.slice(2) : e.id, m = vis ? null : Inn42.mark(e.id);
       const nm = U.esc(Inn42.name(rid));
       const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
@@ -658,6 +684,19 @@ const Inn42 = {
       l.style.left = box[0] + 'px'; l.style.top = box[1] + 'px'; l.style.width = box[2] + 'px'; l.style.height = box[3] + 'px';
       l.style.fontSize = Math.max(10, Math.min(15, box[2] / 34)) + 'px';
     }
+    Inn42.knockSound();
+  },
+  // v147：有人在門外，敲門聲每 9 秒響一次，一晚最多三次（對話、彈窗開著時不響）
+  knockSound() {
+    const kn = Inn42.knockers(); if (!kn.length) return;
+    const K = Inn42._k && Inn42._k.day === G.day ? Inn42._k : (Inn42._k = { day: G.day, n: 0, t: 0 });
+    const now = Date.now();
+    if (K.n >= 3 || now - K.t < 9000) return;
+    if ((typeof UI !== 'undefined' && UI.dlg) || document.querySelector('#modal.show, .modal.show')) return;
+    K.n++; K.t = now;
+    try { if (typeof Synth !== 'undefined' && Synth.sfx) Synth.sfx('knock'); } catch (e) { Dbg.err(e, 'v42inn'); }
+    const b = document.querySelector('#inn42 .knock47');
+    if (b) { b.classList.remove('hit47'); void b.offsetWidth; b.classList.add('hit47'); }
   },
   // 捲到他的卡片
   jump(eid) {
@@ -685,8 +724,14 @@ const Inn42 = {
       try {
         if (this.phase === 'night' && G && Array.isArray(this.idleWorkers)) {
           this.idleWorkers = this.idleWorkers.filter(e => !(e && e.visitor));
-          const vs = (G.visitors || []).filter(v => v && !G.companions[v.id] && LOOKS[v.id]);
-          vs.forEach((v, i) => this.idleWorkers.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: Inn42.DOOR.x + i * Inn42.DOOR.dx, y: Inn42.DOOR.y, moving: false, phase: Math.random() * 10, visitor: true }));
+          const vs = (G.visitors || []).filter(v => v && !G.companions[v.id] && LOOKS[v.id] && !Inn42.gone(v.id));
+          let k = 0;
+          for (const v of vs) {
+            const w = Inn42.where(v.id);   // v147：門外、樓上客房的人不站在大堂
+            if (w === 'out' || w === 'room') continue;
+            const p = w || { x: Inn42.DOOR.x + (k++) * Inn42.DOOR.dx, y: Inn42.DOOR.y };
+            this.idleWorkers.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: p.x, y: p.y, moving: false, phase: Math.random() * 10, visitor: true });
+          }
         }
         Inn42.rebuild();
       } catch (e) { Dbg.err(e); }
