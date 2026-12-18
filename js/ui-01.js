@@ -343,7 +343,10 @@ const Clock33 = {
       return `<button class="c32-sk ${ok ? '' : 'lock'} ${s.kind}" data-act="sk32" data-id="${id}" data-i="${i}" title="${s.kind === 'active' ? '主動' : '被動'}：${U.esc(s.desc || '')}">${kindIcon(s, id)}<b>${U.esc(s.name)}</b>${lv ? `<small>Lv${lv}${Card32.boost(id) ? '<em>+1</em>' : ''}</small>` : ''}${ok ? '' : '<i class="c32-lock">鎖</i>'}</button>`;
     };
     const sw = id === 'player' ? '<button class="c32-sk sw" data-act="pskills">切換技能</button>' : '';
-    return `<div class="c32-sks">${L.map(btn).join('')}${sw}</div>`;
+    // v149（2026-12-19 使用者要求）：少掌櫃學會就有用、不用放進格子的技能（姜家鍛法這種）另外一排，虛線框、標「常駐」
+    const al = id === 'player' ? Skills.alwaysOn() : [];
+    const alH = al.length ? `<div class="c32-always"><i>常駐</i>${al.map((s) => `<span class="c32-al" title="學會就有用，不用放進技能格：${U.esc(s.desc || '')}">${kindIcon(s, id)}<b>${U.esc(s.name)}</b></span>`).join('')}</div>` : '';
+    return `<div class="c32-sks">${L.map(btn).join('')}${sw}</div>${alH}`;
   };
   const sexTag = (id) => Sex33.tag(id);
   Card32.staff = function (id, attrs, jobs) {

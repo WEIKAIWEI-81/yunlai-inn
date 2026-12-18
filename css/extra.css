@@ -3184,3 +3184,13 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 /* ===== [v147work] 營業中夥伴搞砸時的對話框 ===== */
 #speech-layer .say.oops147 { background: #fde8e0; border-color: #a83a22; color: #6a1a08; }
 #speech-layer .say.oops147::after { border-top-color: #a83a22; }
+
+/* ===== [v149] 少掌櫃學會就有用的技能（不用放進技能格）：夥計卡片另一排、技能視窗另一區 ===== */
+.c32-always { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; font-size: 12px; }
+.c32-always > i { font-style: normal; font-size: 10.5px; color: var(--ink2); padding: 0 3px; border: 1px solid var(--ink2); background: var(--paper2); }
+.c32-al { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px dashed #8a6a2a; background: #fbf3dc; color: var(--ink); cursor: help; }
+.c32-al b { font-weight: normal; }
+.psk149-h { margin: 12px 0 4px; font-size: 15px; }
+.psk149-h small { font-size: 12px; color: var(--ink2); font-weight: normal; margin-left: 4px; }
+.psk44-card.psk149-always { border-style: dashed; background: #fbf3dc; }
+.chip.psk149-on { background: #f0e0b0; border-color: #8a6a2a; color: #5a3a10; }

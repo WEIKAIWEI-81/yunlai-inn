@@ -1868,12 +1868,80 @@ Object.assign(Explore, {
   },
 });
 
-// —— 繪圖小工具 ——
+// —— 繪圖小工具（v148：統一純像素無反鋸齒原語，跟 320×180 像素戰場一致） ——
 const FX = {
-  line(g, x1, y1, x2, y2, w, c, a = 1) { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); },
-  glow(g, x, y, r, c, a = 0.5) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let k = r; k > 1; k -= Math.max(1.5, r / 4)) { g.globalAlpha = a * 0.35; g.beginPath(); g.arc(x, y, k, 0, Math.PI * 2); g.fill(); } g.restore(); },
-  ring(g, x, y, r, w, c, a = 1, sy = 1) { g.globalAlpha = Math.max(0, a); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(0.1, r), Math.max(0.1, r * sy), 0, 0, Math.PI * 2); g.stroke(); },
-  star(g, x, y, r, c, a = 1, n = 4) { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const rr = i % 2 ? r * 0.35 : r, an = i * Math.PI / n - Math.PI / 2; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.closePath(); g.fill(); },
+  disc(g, cx, cy, rx, ry, c, a = 1) {
+    if (a <= 0.004 || rx < 0.4 || ry < 0.4) return;
+    cx = Math.round(cx); cy = Math.round(cy);
+    const R = Math.max(1, Math.round(rx)), H = Math.max(1, Math.round(ry));
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = c;
+    for (let dy = -H; dy <= H; dy++) {
+      const k = 1 - (dy * dy) / (H * H + 0.25);
+      if (k <= 0) continue;
+      const w = Math.max(1, Math.round(R * Math.sqrt(k)));
+      g.fillRect(cx - w, cy + dy, w * 2 + 1, 1);
+    }
+  },
+  line(g, x1, y1, x2, y2, w, c, a = 1) {
+    if (a <= 0.004) return;
+    x1 = Math.round(x1); y1 = Math.round(y1); x2 = Math.round(x2); y2 = Math.round(y2);
+    const s = Math.max(1, Math.min(28, Math.round(w || 1))), off = Math.floor(s / 2);
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = c;
+    const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+    if (dx === 0 && dy === 0) { g.fillRect(x1 - off, y1 - off, s, s); return; }
+    const sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
+    let err = dx - dy, lim = Math.min(480, dx + dy + 2), step = s >= 4 ? Math.max(1, Math.floor(s / 2)) : 1, cnt = 0;
+    while (lim-- > 0) {
+      if (cnt % step === 0 || (x1 === x2 && y1 === y2)) g.fillRect(x1 - off, y1 - off, s, s);
+      if (x1 === x2 && y1 === y2) break;
+      const e2 = err * 2;
+      if (e2 > -dy) { err -= dy; x1 += sx; }
+      if (e2 < dx) { err += dx; y1 += sy; }
+      cnt++;
+    }
+  },
+  glow(g, x, y, r, c, a = 0.5) {
+    if (a <= 0.004 || r < 1) return;
+    g.save();
+    try {
+      g.globalCompositeOperation = 'lighter';
+      const layers = r >= 12 ? 3 : 2;
+      for (let i = 0; i < layers; i++) {
+        const rr = r * (1 - i / (layers + 0.5));
+        FX.disc(g, x, y, rr, rr, c, a * (0.22 + i * 0.14));
+      }
+    } finally { g.restore(); }
+  },
+  ring(g, x, y, r, w, c, a = 1, sy = 1) {
+    if (a <= 0.004 || r < 0.8) return;
+    const rx = Math.max(1, r), ry = Math.max(0.8, r * (sy == null ? 1 : sy));
+    const s = Math.max(1, Math.min(6, Math.round(w || 1))), off = Math.floor(s / 2);
+    const steps = Math.max(16, Math.min(180, Math.round(Math.max(rx, ry) * 5.2)));
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = c;
+    let lx = 1e9, ly = 1e9;
+    for (let i = 0; i < steps; i++) {
+      const an = (i / steps) * 6.283185;
+      const px = Math.round(x + Math.cos(an) * rx), py = Math.round(y + Math.sin(an) * ry);
+      if (px !== lx || py !== ly) { g.fillRect(px - off, py - off, s, s); lx = px; ly = py; }
+    }
+  },
+  star(g, x, y, r, c, a = 1, n = 4) {
+    if (a <= 0.004 || r < 0.8) return;
+    x = Math.round(x); y = Math.round(y);
+    const R = Math.max(1, Math.round(r)), cr = Math.max(1, Math.round(R * 0.34));
+    g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = c;
+    if (n <= 4) {
+      g.fillRect(x - R, y, R * 2 + 1, 1);
+      g.fillRect(x, y - R, 1, R * 2 + 1);
+      for (let dy = -cr; dy <= cr; dy++) { const sp = cr - Math.abs(dy); g.fillRect(x - sp, y + dy, sp * 2 + 1, 1); }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const an = i * Math.PI * 2 / n - Math.PI / 2;
+        FX.line(g, x, y, x + Math.cos(an) * R, y + Math.sin(an) * R, 1, c, a);
+      }
+      FX.disc(g, x, y, cr, cr, c, a);
+    }
+  },
   lerp(a, b, t) { return a + (b - a) * t; },
   seg(p, a, b) { return Math.max(0, Math.min(1, (p - a) / (b - a))); },
   once(e, key, fn) { if (!e.fired[key]) { e.fired[key] = true; fn(); } },
@@ -1893,9 +1961,11 @@ const FX = {
   steam(g, x, y, p, c = '#ffffff', n = 3) {
     for (let j = 0; j < n; j++) {
       const q = FX.seg(p, j * 0.12, 1); if (q <= 0) continue;
-      g.globalAlpha = 0.55 * (1 - q); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath();
-      for (let k = 0; k <= 10; k++) { const yy = y - k * 2.2 - q * 10, xx = x - 6 + j * 6 + Math.sin(k * 0.8 + q * 6 + j) * 2.5; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
-      g.stroke();
+      g.globalAlpha = 0.55 * (1 - q); g.fillStyle = c;
+      for (let k = 0; k <= 10; k++) {
+        const yy = Math.round(y - k * 2.2 - q * 10), xx = Math.round(x - 6 + j * 6 + Math.sin(k * 0.8 + q * 6 + j) * 2.5);
+        g.fillRect(xx, yy, k < 7 ? 2 : 1, 2);
+      }
     }
   },
 };

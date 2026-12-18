@@ -552,7 +552,7 @@ const Sim = {
     if (G.rooms[p.room]) G.rooms[p.room].occ = l.id;
     this.reserved.delete(p.room);
     p.rec = l;
-    { const dw = Work147.desk(this); if (dw && Work147.oops(this, dw)) l.sat = U.clamp(l.sat - 5, 0, 100); else Work147.say(this, dw, 'checkin'); }   // v147：櫃台口才太低或太累，偶爾算錯帳
+    { const dw = Work147.desk(this); if (!(dw && Work147.oops(this, dw))) Work147.say(this, dw, 'checkin'); }   // v147：櫃台口才太低或太累，偶爾算錯帳；v149 起賠 5 文（Work147.oops 裡扣），不再扣住客心情
     this.addFloater(SCENE.deskPos.x, SCENE.deskPos.y - 22, '+' + total, '#a0e0ff');
     this.log(`${l.name}入住 ${nights} 晚（+${total} 文）。`, 'good');
   },
@@ -699,7 +699,7 @@ const Sim = {
     G.money += total + tip;
     this.stats.revenue += total; this.stats.tips += tip;
     this.stats.served++;
-    Work147.say(this, Work147.desk(this), 'bye');
+    { const dw = Work147.desk(this); if (!(dw && Work147.oops(this, dw))) Work147.say(this, dw, 'bye'); }   // v149：客人結帳時櫃台也可能算錯帳，賠 5 文
     this.stats.stars[stars]++;
     if (home) this.stats.homeTaste++;
     let rep = STAR_REP[stars] * (1 + 0.25 * (p.size - 1));

@@ -3,7 +3,7 @@
 //  v21：戰鬥能力與兵器
 //  ・能力分兩組：經營（廚藝・口才・身法・體魄・才藝）白天顧店用；戰鬥（武力・靈力・防禦・矯健）夜探用
 //    舊存檔第一次讀到時，用原本的能力換算出戰鬥能力（戰力完全不變），之後兩組各自成長
-//  ・戰鬥能力的成長：升級、打贏戰鬥（實戰經驗）、夜裡切磋、兵器、用魄「煉體」
+//  ・戰鬥能力的成長：升級、打贏戰鬥（實戰經驗）、夜裡切磋、兵器；用魄「突破上限」可以把個人上限往上推（v149）
 //  ・兵器：戰鬥系夥伴（＋少掌櫃、呂布）每人可裝一件，分五個階級（凡品～傳說）
 //    來源：市集的鐵匠鋪（姜鐵兒在客棧時多賣良品）、夜探打倒妖物掉落、頭目第一次倒下必掉一件
 //    周目繼承：珍品以上的兵器會帶到下一輪
@@ -241,7 +241,10 @@ const Armory = {
   if (typeof Cycle !== 'undefined') {
     Cycle.onRecord(function (r) {
       if (r && r.carry) {
-        for (const id in G.companions) if (r.carry.comps && r.carry.comps[id]) { r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbV = 25; }
+        for (const id in G.companions) if (r.carry.comps && r.carry.comps[id]) {
+          r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbV = 25;
+          if (G.companions[id].capUp) r.carry.comps[id].capUp = { ...G.companions[id].capUp };   // v149：用魄突破的上限
+        }
         r.carry.gear = (G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
       }
     }, 'martial.js');
@@ -254,7 +257,11 @@ const Armory = {
       const k = g.ngCarry && g.ngCarry.comps && g.ngCarry.comps[id], c = g.companions[id];
       if (!k || !c || !k.cb) return;
       const G0 = typeof G !== 'undefined' ? G : null; G = g;
-      try { const b = State.cb(id), kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb); for (const a in CB) b[a] = Math.max(b[a], Math.min(Martial.cap(id, a), kc[a] || 0)); } finally { G = G0 || g; }
+      try {
+        // v149：先還原用魄突破的上限，能力才不會被舊的上限夾掉
+        if (k.capUp) { c.capUp = c.capUp || {}; for (const a in k.capUp) if (Number.isFinite(k.capUp[a])) c.capUp[a] = Math.max(c.capUp[a] || 0, k.capUp[a]); }
+        const b = State.cb(id), kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb); for (const a in CB) b[a] = Math.max(b[a], Math.min(Martial.cap(id, a), kc[a] || 0));
+      } finally { G = G0 || g; }
     }, Cycle);
   }
   // 繼承說明與「下一輪會帶走」

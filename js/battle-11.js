@@ -3225,6 +3225,7 @@ const PH113 = {
     P.vuln = b.round + PH113.VULN_N;
     const rc = PH113.rec(b.id); if (rc) { rc.ph113b = rc.ph113b || {}; rc.ph113b[P.n] = 1; }
     PH113.end(b);
+    if (!quiet && typeof PXFX148 !== 'undefined' && PXFX148.broke) PXFX148.broke(b);
     if (Explore.emit) Explore.emit('stun', {});
   },
   check(b, r) {
@@ -3288,6 +3289,7 @@ const PH113 = {
     }
     PH113.end(b);
     Explore.shake = Math.max(Explore.shake || 0, 0.7);
+    if (typeof PXFX148 !== 'undefined' && PXFX148.fire) PXFX148.fire(b, m);
     const K = KIND113[m.kind];
     try { if (K && K.release) K.release(b, r, c, m); }
     finally { b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b); }

@@ -1496,7 +1496,7 @@ const Draw64 = (() => {
           break;
         }
         default: {   // 喝茶：每隔一陣子端起來喝一口
-          const lift = k > 0.62 && k < 0.86, sl = p.look.clothS || sh(p.look.cloth || '#6a6a6a', -0.25);
+          const lift = k > 0.62 && k < 0.86, sl = B.look.clothS || sh(B.look.cloth || '#6a6a6a', -0.25);   // v149：原本寫成 p.look（這裡沒有 p），一畫就出錯，凳子上的人都沒畫出來
           if (lift) { P(g, sl, cx + 3, y0 + 12, 1, 2); D.cup(g, T, cx + 1, y0 + 10); P(g, sk, cx + 2, y0 + 12); }
           else { D.cup(g, T, cx + 3, 35); P(g, sk, cx + 2, 36); if (lit || !PL.night) steam(g, cx + 4, 35, t); }
           P(g, sk, cx - 4, 35);

@@ -328,7 +328,8 @@ const QUESTS = [
       // v138（2026-12-18 使用者要求）：隕鐵帶回客棧，隔天早上姜鐵兒打好菜刀（s2_forge），在隕鐵上認出爹的鑿痕，才有下一步。
       //   舊存檔的步驟編號由 Story.s2v138 換過
       { text: '隕鐵打成的菜刀', done: () => G.tools.includes('meteorknife') || Story.f('tieForged') != null, hint: '回客棧，等姜鐵兒打好菜刀' },
-      { text: '姜家祖傳鍛鎚', done: () => G.tools.includes('forgehammer'), hint: '帶姜鐵兒回礦坑第 4 層「水晶石窟」' },
+      // v149：不再給祖傳鍛鎚，這一步改成找到爹的鑄劍爐（舊存檔拿過鍛鎚的也算）
+      { text: '爹的鑄劍爐', done: () => !!Story.f('tieFather') || G.tools.includes('forgehammer'), hint: '帶姜鐵兒回礦坑第 4 層「水晶石窟」' },
       { text: '降伏熔岩石魔', done: () => Story.boss('lavagolem'), hint: '礦坑最深處「熔岩深淵」' },
     ],
     result: () => Story.boss('lavagolem') && G.companions.tie ? '完成' : null },
@@ -371,8 +372,11 @@ const STORY_DAYS = [
   // —— 一月：夥伴陸續到來，功能逐步開放 ——
   { id: 'join_shan', day: SD(1, 3), cond: () => !G.companions.shan,
     lines: () => STORY.join_shan, now: () => { Story.join('shan'); Story.unlock('explore'); } },
+  // v149：元宵節早上先演市集（cookbook.js 的 fest_rcp_tangyuan，排在這一段前面）；演過了，開頭那句改成買菜回來，中間轉場寫「回到客棧以後」
   { id: 'join_miao', day: SD(1, 5), cond: () => !G.companions.miao,
-    lines: () => STORY.join_miao, now: () => { Story.join('miao'); Story.unlock('farm'); } },
+    lines: () => (G.day === SD(1, 5) && Story.st().seen.fest_rcp_tangyuan && G.companions.lian ? JOIN_MIAO149() : STORY.join_miao),
+    bridge: (prev) => (prev === 'fest_rcp_tangyuan' && G.companions.lian ? '買完菜，回到客棧以後……' : null),
+    now: () => { Story.join('miao'); Story.unlock('farm'); } },
   { id: 'join_mo', day: SD(1, 8), cond: () => !G.companions.mo,
     lines: () => STORY.join_mo, now: () => { Story.join('mo'); Story.unlock('research'); } },
   { id: 'qing_mono', day: QING_MONO_FROM, cond: () => !!G.companions.qing && !Story.f('qingChoice') && G.day >= Story.qingMonoDay(),
@@ -732,7 +736,7 @@ const Story = {
       S.seen[def.id] = true;
       const lines = def.lines();
       if (def.now) def.now();
-      out.push({ lines, after: def.after, id: def.id });
+      out.push({ lines, after: def.after, id: def.id, bridge: def.bridge });   // v149：bridge＝跟前一段之間的轉場字（ui-06 的 v140play）
       S.news++;
       const un = Story.unlockNotes();
       if (un.length) out.push({ unlock: un });

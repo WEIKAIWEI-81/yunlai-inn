@@ -47,7 +47,7 @@ const Fanfare = {
     if (!s || !Fanfare.live()) return;
     const who = typeof State !== 'undefined' && G.companions[id] ? State.name(id) : '';
     Fanfare.once(`sk:${id}:${s.name}`, { kind: 'skill', who: id, title: `${who} 習得新招式`, name: s.name, icon: s.kind === 'active' ? '⚔' : '◆',
-      sub: `${s.kind === 'active' ? '主動招式' : '被動心法'}${id === 'player' ? '・到「夥計」頁的少掌櫃卡片按「切換技能」帶上' : ''}`, desc: s.desc || '' });
+      sub: `${s.kind === 'active' ? '主動招式' : '被動心法'}${id === 'player' ? (s.always ? '・學會就有用，不用帶上' : '・到「夥計」頁的少掌櫃卡片按「切換技能」帶上') : ''}`, desc: s.desc || '' });   // v149：常駐技能不用帶上
   },
   dish(rid) {
     const r = typeof RECIPE !== 'undefined' && RECIPE[rid];

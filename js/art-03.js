@@ -49,9 +49,9 @@
   const PMID = (e) => { const xs = XS(e); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: e.from.y }; };
   const TOP = (t) => t.y - (t.h || 40) / 2;
   const P = (g, x, y, w, h, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  const ELL = (g, x, y, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); g.fill(); };
-  const DOME = (g, cx, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.beginPath(); g.ellipse(cx, GY, Math.max(0.1, rx), Math.max(0.1, ry), 0, Math.PI, 0); g.fill(); };
-  const ARC = (g, x, y, r, a0, a1, w, c, a = 1) => { g.globalAlpha = CL(a); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, Math.max(0.1, r), a0, a1); g.stroke(); };
+  const ELL = (g, x, y, rx, ry, c, a = 1) => FX.disc ? FX.disc(g, x, y, rx, ry, c, CL(a)) : (g.globalAlpha = CL(a), g.fillStyle = c, g.fillRect(Math.round(x - rx), Math.round(y - ry), Math.max(1, Math.round(rx * 2)), Math.max(1, Math.round(ry * 2))));
+  const DOME = (g, cx, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; const H = Math.max(1, Math.round(ry)); for (let dy = 0; dy <= H; dy++) { const k = 1 - (dy * dy) / (H * H + 0.25); if (k <= 0) continue; const w = Math.max(1, Math.round(rx * Math.sqrt(k))); g.fillRect(Math.round(cx) - w, GY - dy, w * 2 + 1, 1); } };
+  const ARC = (g, x, y, r, a0, a1, w, c, a = 1) => { if (a <= 0.004 || r < 0.5) return; const n = Math.max(6, Math.min(28, Math.round(Math.abs(a1 - a0) * r * 0.6))); let px = x + Math.cos(a0) * r, py = y + Math.sin(a0) * r; for (let i = 1; i <= n; i++) { const an = a0 + (a1 - a0) * (i / n), nx = x + Math.cos(an) * r, ny = y + Math.sin(an) * r; LINE(g, px, py, nx, ny, w, c, CL(a)); px = nx; py = ny; } };
   const BEAM = (g, x1, y1, x2, y2, w, c, a = 1) => { LINE(g, x1, y1, x2, y2, w, c, 0.45 * CL(a)); LINE(g, x1, y1, x2, y2, Math.max(1, w / 3), '#ffffff', CL(a)); };
   const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };   // 出錯也要 restore，不然畫布會一直偏移
   const SPR = (g, rows, pal, x, y, s = 1, a = 1, flip = false) => {
@@ -106,12 +106,14 @@
     g.fillStyle = '#ff3020'; g.fillRect(len / 2 - 6, -2, 2, 4); g.restore();
   };
   const swordDown = (g, x, y, a) => { g.globalAlpha = CL(a); g.fillStyle = '#f4ffff'; g.fillRect(x, y - 12, 1, 12); g.fillStyle = '#a0b8c8'; g.fillRect(x + 1, y - 12, 1, 11); g.fillStyle = '#e0b040'; g.fillRect(x - 2, y - 13, 5, 1); g.fillStyle = '#6a3a20'; g.fillRect(x, y - 16, 1, 3); };
-  const bolt = (g, x0, y0, x1, y1, w, col, sd) => {   // 一道閃電
+  const bolt = (g, x0, y0, x1, y1, w, col, sd) => {   // 一道純像素閃電
     const pts = [[x0, y0]], n = Math.max(3, Math.round((y1 - y0) / 10));
     for (let i = 1; i < n; i++) { const u = i / n; pts.push([lerp(x0, x1, u) + Math.sin(sd * 37 + i * 7.3) * 7, lerp(y0, y1, u)]); }
     pts.push([x1, y1]);
     const fl = Math.floor(sd) % 2 ? 1 : 0.7;
-    for (const [lw, c, al] of [[w, col, 0.45], [Math.max(1, w / 3), '#ffffff', 1]]) { g.globalAlpha = al * fl; g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+    for (const [lw, c, al] of [[w, col, 0.55], [Math.max(1, w / 3), '#ffffff', 1]]) {
+      for (let i = 0; i < pts.length - 1; i++) LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], lw, c, al * fl);
+    }
     GLOW(g, x1, y1, w * 2, col, 0.6);
   };
   const gear = (g, x, y, r, rot, body, hi, a = 1) => { g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = CL(a); g.fillStyle = body; for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillRect(-1.5, -r - 2, 3, 3); } g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.fillStyle = hi; g.beginPath(); g.arc(0, 0, r * 0.45, 0, Math.PI * 2); g.fill(); g.restore(); };
@@ -356,27 +358,34 @@
     if (p > imp) for (let i = 0; i < 6; i++) { const u = seg(p, imp + i * 0.04, 1); if (u <= 0 || u >= 1) continue; const an = u * 8 + i; P(g, t.x + Math.cos(an) * (8 + u * 20), t.y + Math.sin(an) * 8 - u * 20, 2, 1, '#80d080', 1 - u); }
     return { flash: p > 0.62 && p < 0.66 ? 0.18 : 0 };
   });
-  def('liuyun', 1.6, 0.35, 'wu_blade', (g, e, p, imp) => {         // 流雲劍式：雲氣聚劍、流雲彩帶、三道弧光、一刺穿雲
-    const t = TG(e), c = e.from;
+  def('liuyun', 1.6, 0.35, 'wu_blade', (g, e, p, imp) => {         // 流雲劍式：雲氣聚劍、流雲彩帶掃過整排敵人、三道弧光、一刺穿雲
+    const list = LIST(e), m = MID(e), c = e.from;
+    const x0 = Math.min(...list.map(t => t.x)) - 20, x1 = Math.max(...list.map(t => t.x)) + 26;
     if (p < 0.3) for (let i = 0; i < 5; i++) { const an = e.t * 5 + i * 1.26; ELL(g, c.x + 8 + Math.cos(an) * 10, c.y - 12 + Math.sin(an) * 4, 4, 3, '#e8f8ff', 0.5 * (1 - p / 0.3)); }
     const q = seg(p, 0.12, imp);
     if (q > 0 && p < 0.8) {
-      g.globalAlpha = 0.85 * (1 - seg(p, 0.6, 0.8)); g.strokeStyle = '#c8ecff'; g.lineWidth = 4; g.beginPath();
-      for (let k = 0; k <= 24; k++) { const u = k / 24 * q, x = lerp(c.x + 8, t.x, u), y = lerp(c.y - 10, t.y, u) + Math.sin(u * 10 - e.t * 6) * 8; k ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke(); g.lineWidth = 1; g.strokeStyle = '#ffffff'; g.stroke();
+      const al = 0.85 * (1 - seg(p, 0.6, 0.8));
+      let px = c.x + 8, py = c.y - 10;
+      for (let k = 1; k <= 20; k++) {
+        const u = k / 20 * q, nx = lerp(c.x + 8, x1, u), ny = lerp(c.y - 10, m.y, u) + Math.sin(u * 10 - e.t * 6) * 8;
+        LINE(g, px, py, nx, ny, 4, '#c8ecff', al * 0.65); LINE(g, px, py, nx, ny, 1, '#ffffff', al);
+        px = nx; py = ny;
+      }
     }
     SAT(e, p, 0.12, 'x_cloud');
     [imp, imp + 0.14, imp + 0.28].forEach((st, k) => {
       SAT(e, p, st, 'x_slash', 'a' + k);
       const s = seg(p, st, st + 0.22); if (s <= 0 || s >= 1) return;
-      const R0 = 16 + k * 5, a0 = -2.6 + k * 1.3, a1 = a0 + 4 * OUT(s);
-      ARC(g, t.x, t.y, R0, a0, a1, 5, '#80d8ff', 0.5 * (1 - s)); ARC(g, t.x, t.y, R0, a0, a1, 1.5, '#ffffff', 1 - s);
-      AT(e, p, st + 0.05, 'p' + k, () => { BURST(t.x + Math.cos(a1) * R0, t.y + Math.sin(a1) * R0, 8, ['#ffffff', '#c0ecff'], 50, 0.45); SHAKE(0.08); });
+      const R0 = 15 + k * 4, a0 = -2.6 + k * 1.3, a1 = a0 + 4 * OUT(s);
+      list.forEach((t, ti) => {
+        ARC(g, t.x, t.y, R0, a0, a1, 4, '#80d8ff', 0.5 * (1 - s)); ARC(g, t.x, t.y, R0, a0, a1, 1.5, '#ffffff', 1 - s);
+        AT(e, p, st + 0.05, 'p' + k + '_' + ti, () => { BURST(t.x + Math.cos(a1) * R0, t.y + Math.sin(a1) * R0, 6, ['#ffffff', '#c0ecff'], 50, 0.45); SHAKE(0.08); });
+      });
     });
     const f = seg(p, 0.75, 0.95);
-    if (f > 0 && f < 1) BEAM(g, t.x - 40, t.y + 2, lerp(t.x - 40, t.x + 50, OUT(f)), t.y - 2, 4 * (1 - f) + 1, '#a0e0ff', 1 - f);
-    SAT(e, p, 0.75, 'x_slashBig'); AT(e, p, 0.78, 'thr', () => { BURST(t.x, t.y, 16, ['#ffffff', '#e0f8ff', '#80d8ff'], 80, 0.6); SHAKE(0.2); });
-    if (p > 0.78) { const u = seg(p, 0.78, 1); for (let i = 0; i < 5; i++) ELL(g, t.x + (i - 2) * 8 + u * 10, t.y - 4 + (i % 2) * 8, 5 * (1 - u) + 1, 3 * (1 - u) + 1, '#ffffff', 0.5 * (1 - u)); }
+    if (f > 0 && f < 1) BEAM(g, x0 - 20, m.y + 2, lerp(x0 - 20, x1 + 24, OUT(f)), m.y - 2, 4 * (1 - f) + 1, '#a0e0ff', 1 - f);
+    SAT(e, p, 0.75, 'x_slashBig'); AT(e, p, 0.78, 'thr', () => { list.forEach(t => BURST(t.x, t.y, 12, ['#ffffff', '#e0f8ff', '#80d8ff'], 80, 0.6)); SHAKE(0.2); });
+    if (p > 0.78) { const u = seg(p, 0.78, 1); list.forEach(t => { for (let i = 0; i < 3; i++) ELL(g, t.x + (i - 1) * 8 + u * 10, t.y - 4 + (i % 2) * 6, 4 * (1 - u) + 1, 2.5 * (1 - u) + 1, '#ffffff', 0.5 * (1 - u)); }); }
   });
   def('kuaidao', 1.2, 0.25, 'wu_blade', (g, e, p, imp) => {        // 金鈴快刀：鈴響、切菜般連剁六刀、橫掃收刀
     const t = TG(e), c = e.from;
@@ -472,19 +481,21 @@
     if (r > 0 && r < 1) { STAR(g, t.x, t.y, 12 + r * 30, '#ffffff', 1 - r, 4); RING(g, t.x, t.y, 6 + r * 40, 2, '#c0f0ff', 1 - r); }
     return { flash: p > imp && p < imp + 0.05 ? 0.55 : 0 };
   });
-  def('fangtian', 1.6, 0.4, 'wu_blade', (g, e, p, imp) => {        // 方天畫戟：畫戟舞成紅光、兩道血紅月牙、月牙劍氣飛出
-    const t = TG(e), c = e.from;
+  def('fangtian', 1.6, 0.4, 'wu_blade', (g, e, p, imp) => {        // 方天畫戟：畫戟舞成紅光、兩道血紅月牙橫掃整排敵陣、月牙劍氣飛出
+    const list = LIST(e), m = MID(e), c = e.from;
+    const span = Math.max(30, (Math.max(...list.map(t => t.x)) - Math.min(...list.map(t => t.x))) / 2 + 24);
     if (p < 0.35) { const a = 1 - seg(p, 0.28, 0.35); halberd(g, c.x + 4, c.y - 12, e.t * 16, 26, a); GLOW(g, c.x + 4, c.y - 12, 16, '#ff3020', 0.4 * a); }
     SAT(e, p, 0, 'x_spin');
     [imp, imp + 0.15].forEach((st, k) => {
-      AT(e, p, st, 'h' + k, () => { BURST(t.x, t.y, 16, ['#ff4020', '#ffb060', '#ffffff'], 85, 0.5); SHAKE(0.28); });
+      AT(e, p, st, 'h' + k, () => { list.forEach(t => BURST(t.x, t.y, 12, ['#ff4020', '#ffb060', '#ffffff'], 85, 0.5)); SHAKE(0.32); });
       const q = seg(p, st - 0.05, st + 0.25); if (q <= 0 || q >= 1) return;
-      const R0 = 30 + k * 6, a0 = k ? 0.6 : -2.8, a1 = a0 + (k ? -1 : 1) * 3.6 * OUT(Math.min(1, q * 2)), a = 1 - seg(q, 0.5, 1);
-      ARC(g, t.x - 6, t.y + 2, R0, Math.min(a0, a1), Math.max(a0, a1), 8, '#ff2a10', a); ARC(g, t.x - 6, t.y + 2, R0, Math.min(a0, a1), Math.max(a0, a1), 2, '#ffd0a0', a);
+      const R0 = span + k * 7, a0 = k ? 0.55 : -2.75, a1 = a0 + (k ? -1 : 1) * 3.5 * OUT(Math.min(1, q * 2)), a = 1 - seg(q, 0.5, 1);
+      ARC(g, m.x - 4, m.y + 2, R0, Math.min(a0, a1), Math.max(a0, a1), 7, '#ff2a10', a); ARC(g, m.x - 4, m.y + 2, R0, Math.min(a0, a1), Math.max(a0, a1), 2, '#ffd0a0', a);
+      list.forEach(t => { if (q < 0.45) STAR(g, t.x, t.y, 6 * (1 - q / 0.45) + 2, '#ffd0a0', 1 - q / 0.45, 4); });
     });
     SAT(e, p, imp, 'spell_halberd'); SAT(e, p, imp + 0.15, 'x_slashBig');
     const w = seg(p, imp + 0.2, 0.9);
-    if (w > 0 && w < 1) { const x = lerp(t.x, 340, OUT(w)); ARC(g, x - 20, t.y, 24, -1.1, 1.1, 5, '#ff4020', 1 - w); ARC(g, x - 20, t.y, 24, -1.1, 1.1, 1.5, '#ffe0c0', 1 - w); }
+    if (w > 0 && w < 1) { const x = lerp(Math.min(...list.map(t => t.x)), 340, OUT(w)); ARC(g, x - 20, m.y, 26, -1.1, 1.1, 5, '#ff4020', 1 - w); ARC(g, x - 20, m.y, 26, -1.1, 1.1, 1.5, '#ffe0c0', 1 - w); }
   });
   def('bengshan', 1.5, 0.4, 'wu_fist', (g, e, p, imp) => {         // 崩山拳：聚勁、衝拳、地面裂開、碎石噴起
     const t = TG(e), c = e.from;
@@ -571,23 +582,28 @@
     AT(e, p, imp, 'sh', () => { SHAKE(0.3); BURST(t.x, t.y, 12, ['#ffffff', '#ffe0a0'], 70, 0.4); for (let i = 0; i < 12; i++) SPK(t.x + U.rand(-6, 6), t.y + U.rand(-8, 8), U.rand(-90, 90), U.rand(-120, -30), 300, U.rand(0.6, 1.0), ['#8a8a96', '#c8c8d8', '#5a5a66'][i % 3], 3); });
     return { flash: r > 0 && r < 0.05 ? 0.2 : 0 };
   });
-  def('kaitian', 2.0, 0.55, 'wu_heavy', (g, e, p, imp) => {        // 隕鐵開天錘：舉錘、天開一線、隕鐵巨錘落下、天崩地裂
-    const t = TG(e), c = e.from;
+  def('kaitian', 2.0, 0.55, 'wu_heavy', (g, e, p, imp) => {        // 隕鐵開天錘：舉錘、天開一線、隕鐵巨錘落下砸向全場、天崩地裂
+    const list = LIST(e), t = MID(e), c = e.from;
     DARK(g, 0.55 * seg(p, 0.05, 0.35) * (1 - seg(p, 0.6, 0.9)));
     if (p < 0.4) { hammerSpr(g, c.x + 2, c.y - 16, -1.6, 16, 1); GLOW(g, c.x + 2, c.y - 36, 6 + seg(p, 0, 0.35) * 14, '#ffb040', 0.7); }
     const s = seg(p, 0.22, 0.42), sa = 1 - seg(p, 0.6, 0.8);
     if (s > 0 && sa > 0) { const w = 1 + s * 6; LIT(g, () => { P(g, t.x - w / 2, 0, w, 30 + s * 20, '#ffe0a0', 0.7 * sa); P(g, t.x - w / 4, 0, Math.max(1, w / 2), 30 + s * 20, '#ffffff', sa); GLOW(g, t.x, 20, 20 * s, '#ffb040', 0.5 * sa); }); }
     SAT(e, p, 0.22, 'x_skysplit');
     const q = seg(p, 0.4, imp);
-    if (q > 0 && q < 1) { const y = lerp(20, t.y, IN(q)); for (let k = 1; k <= 7; k++) GLOW(g, t.x + R(e, k) * 4 - 2, y - k * 8, 8 - k * 0.8, k < 3 ? '#ffd060' : '#ff5020', 0.7); P(g, t.x - 9, y - 7, 18, 14, '#3a3030', 1); P(g, t.x - 9, y - 7, 18, 3, '#ff9040', 1); P(g, t.x - 2, y - 22, 4, 15, '#6a3a1a', 1); GLOW(g, t.x, y, 12, '#ff7020', 0.6); }
+    if (q > 0 && q < 1) { const y = lerp(20, t.y, IN(q)); for (let k = 1; k <= 7; k++) GLOW(g, t.x + R(e, k) * 4 - 2, y - k * 8, 8 - k * 0.8, k < 3 ? '#ffd060' : '#ff5020', 0.7); P(g, t.x - 10, y - 8, 20, 15, '#3a3030', 1); P(g, t.x - 10, y - 8, 20, 3, '#ff9040', 1); P(g, t.x - 2, y - 24, 4, 16, '#6a3a1a', 1); GLOW(g, t.x, y, 14, '#ff7020', 0.6); }
     SAT(e, p, imp - 0.48 / 2.0, 'spell_meteor');
     const r = seg(p, imp, 1);
     if (r > 0) {
-      GLOW(g, t.x, t.y, 34 * (1 - r) + 4, '#ff8030', 0.85 * (1 - r)); RING(g, t.x, t.y, 6 + r * 48, 4 * (1 - r) + 1, '#ffc060', 1 - r); RING(g, t.x, GY, 10 + r * 70, 3, '#ff8040', 1 - r, 0.22);
-      for (let side = -1; side <= 1; side += 2) { g.globalAlpha = 1 - seg(r, 0.5, 1); g.strokeStyle = '#ff6020'; g.lineWidth = 2; g.beginPath(); let x = t.x; g.moveTo(x, GY - 1); for (let k = 0; k < 12; k++) { x += side * 7; g.lineTo(x, GY - 1 + (R(e, k * side + 40) - 0.5) * 5); } g.stroke(); }
+      const a = 1 - r;
+      GLOW(g, t.x, t.y, 38 * a + 4, '#ff8030', 0.85 * a); RING(g, t.x, t.y, 6 + r * 56, 4 * a + 1, '#ffc060', a); RING(g, t.x, GY, 12 + r * 86, 3, '#ff8040', a, 0.22);
+      list.forEach(foe => { if (r < 0.7) RING(g, foe.x, GY, 4 + r * 28, 2, '#ffb040', 1 - r / 0.7, 0.25); });
+      for (let side = -1; side <= 1; side += 2) {
+        let px = t.x, py = GY - 1;
+        for (let k = 0; k < 12; k++) { const nx = px + side * 7, ny = GY - 1 + (R(e, k * side + 40) - 0.5) * 5; LINE(g, px, py, nx, ny, 2, '#ff6020', 1 - seg(r, 0.5, 1)); px = nx; py = ny; }
+      }
     }
     SAT(e, p, imp, 'x_quake');
-    AT(e, p, imp, 'boom', () => { SHAKE(0.55); BURST(t.x, t.y, 30, ['#ff4010', '#ffb040', '#ffffff', '#ffe080'], 110, 0.7); for (let i = 0; i < 20; i++) SPK(t.x + U.rand(-20, 20), GY - 2, U.rand(-80, 80), U.rand(-170, -70), 320, U.rand(0.7, 1.1), ['#ff6020', '#5a4030', '#ffd060'][i % 3], 2); });
+    AT(e, p, imp, 'boom', () => { SHAKE(0.55); list.forEach(foe => BURST(foe.x, foe.y, 14, ['#ff4010', '#ffb040', '#ffffff', '#ffe080'], 100, 0.65)); for (let i = 0; i < 20; i++) SPK(t.x + U.rand(-34, 34), GY - 2, U.rand(-90, 90), U.rand(-170, -70), 320, U.rand(0.7, 1.1), ['#ff6020', '#5a4030', '#ffd060'][i % 3], 2); });
     return { flash: r > 0 && r < 0.05 ? 0.45 : 0 };
   });
   def('zhengqi', 1.8, 0.5, 'wu_steam', (g, e, p, imp) => {         // 蒸汽過載：齒輪越轉越快、過熱、蒸汽炮、齒輪碎片
@@ -858,26 +874,30 @@
     if (r > 0) { STAR(g, t.x, t.y, 8 + r * 16, '#ffffff', 1 - r, 4); for (let k = 0; k < 8; k++) { const an = k * 0.785 + 0.3, d = r * 30; g.save(); g.translate(mx + Math.cos(an) * d, my + Math.sin(an) * d + r * r * 20); g.rotate(an + r * 6); g.globalAlpha = 1 - r; g.fillStyle = k % 2 ? '#e0f0ff' : '#a0c0e0'; g.fillRect(-2, -1, 4, 2); g.restore(); } }
     AT(e, p, imp, 'b', () => { SHAKE(0.2); BURST(t.x, t.y, 14, ['#ffffff', '#a0d8ff', '#ff8090'], 70, 0.5); });
   });
-  def('chuanyun', 1.4, 0.5, 'wu_bow', (g, e, p, imp) => {          // 穿雲箭：拉滿弓、一箭穿過雲環、風痕留在空中
+  def('chuanyun', 1.4, 0.5, 'wu_bow', (g, e, p, imp) => {          // 毒萃箭：拉滿弓、淬毒箭矢穿過毒霧環、命中爆開紫綠毒煙與毒珠
     const t = TG(e), c = e.from, bx = c.x + 8, by = c.y - 12, mx = (bx + t.x) / 2, my = (by + t.y) / 2 - 6;
-    if (p < 0.4) bow(g, bx, by, seg(p, 0, 0.3), 1 - seg(p, 0.35, 0.4), '#c08040');
+    if (p < 0.4) { bow(g, bx, by, seg(p, 0, 0.3), 1 - seg(p, 0.35, 0.4), '#c08040'); GLOW(g, bx + 4, by, 5, '#68e060', 0.65); }
     SAT(e, p, 0, 'x_bowdraw'); SAT(e, p, 0.32, 'swing_bow'); SAT(e, p, imp, 'x_thunk');
     const ca = seg(p, 0.1, 0.3) * (1 - seg(p, 0.6, 0.9));
-    if (ca > 0) for (let k = 0; k < 8; k++) { const an = k * 0.785 + e.t; ELL(g, mx + Math.cos(an) * 3, my + Math.sin(an) * 12, 4, 3, '#e8f4ff', 0.7 * ca); }
+    if (ca > 0) for (let k = 0; k < 8; k++) { const an = k * 0.785 + e.t; ELL(g, mx + Math.cos(an) * 3, my + Math.sin(an) * 12, 4, 3, k % 2 ? '#78e870' : '#a060e0', 0.65 * ca); }
     const q = seg(p, 0.32, imp), sl = (t.y - by) / Math.max(1, t.x - bx);
-    if (q > 0 && q < 1) { const x = lerp(bx, t.x, q), y = lerp(by, t.y, q); LINE(g, bx, by, x, y, 1, '#e0f8ff', 0.35); LINE(g, x - 10, y - sl * 10, x, y, 2, '#ffffff', 1); GLOW(g, x, y, 4, '#c0ecff', 0.6); if (x > mx) ONCE(e, 'cloud', () => BURST(mx, my, 10, ['#ffffff', '#e0f0ff'], 60, 0.5)); }
+    if (q > 0 && q < 1) { const x = lerp(bx, t.x, q), y = lerp(by, t.y, q); LINE(g, bx, by, x, y, 2, '#68e060', 0.45); LINE(g, x - 11, y - sl * 11, x, y, 2, '#d8ffb0', 1); GLOW(g, x, y, 5, '#78e870', 0.7); if (x > mx) ONCE(e, 'cloud', () => BURST(mx, my, 10, ['#78e870', '#a868e8', '#d8ffb0'], 60, 0.5)); }
     const tr = seg(p, imp, 1);
-    if (tr > 0) { LINE(g, bx, by, t.x, t.y, 1, '#e0f8ff', 0.6 * (1 - tr)); for (let k = 0; k < 3; k++) ARC(g, lerp(bx, t.x, 0.3 + k * 0.25), lerp(by, t.y, 0.3 + k * 0.25), 4 + tr * 6, -1, 1, 1, '#c0ecff', 1 - tr); STAR(g, t.x, t.y, 6 + tr * 12, '#ffffff', 1 - tr, 4); }
-    AT(e, p, imp, 'b', () => { SHAKE(0.18); BURST(t.x, t.y, 12, ['#ffffff', '#c0ecff'], 70, 0.4); });
+    if (tr > 0) {
+      LINE(g, bx, by, t.x, t.y, 1, '#78e870', 0.55 * (1 - tr));
+      for (let k = 0; k < 5; k++) ELL(g, t.x + (k - 2) * 5, t.y - 4 + tr * 14, 2, 2, k % 2 ? '#78e870' : '#a868e8', 0.85 * (1 - tr));
+      STAR(g, t.x, t.y, 6 + tr * 12, '#d8ffb0', 1 - tr, 4);
+    }
+    AT(e, p, imp, 'b', () => { SHAKE(0.18); BURST(t.x, t.y, 14, ['#d8ffb0', '#78e870', '#a868e8'], 70, 0.45); });
   });
-  def('lianzhu', 2.2, 0.5, 'wu_bow', (g, e, p, imp) => {           // 連珠箭雨：朝天連發五箭、在空中化成箭雨落在所有敵人身上
+  def('lianzhu', 2.2, 0.5, 'wu_bow', (g, e, p, imp) => {           // 連珠箭雨：朝天連發五支毒箭、化成翠綠紫毒箭雨落在所有敵人身上
     const c = e.from, list = LIST(e), bx = c.x + 8, by = c.y - 12;
     if (p < 0.4) bow(g, bx, by, 0.5 + 0.5 * Math.sin(e.t * 30), 1 - seg(p, 0.35, 0.4));
-    for (let k = 0; k < 5; k++) { const st = 0.04 + k * 0.06, q = seg(p, st, st + 0.15); SAT(e, p, st, 'swing_bow', 'u' + k); if (q > 0 && q < 1) { const y = lerp(by, -10, q), x = bx + 4 + q * 30 + k * 2; LINE(g, x, y + 8, x + 2, y, 1.5, '#ffffff', 1); } }
+    for (let k = 0; k < 5; k++) { const st = 0.04 + k * 0.06, q = seg(p, st, st + 0.15); SAT(e, p, st, 'swing_bow', 'u' + k); if (q > 0 && q < 1) { const y = lerp(by, -10, q), x = bx + 4 + q * 30 + k * 2; LINE(g, x, y + 8, x + 2, y, 1.5, '#d8ffb0', 1); } }
     list.forEach((t, ti) => { for (let j = 0; j < 9; j++) {
       const st = imp - 0.12 + j * 0.03 + ti * 0.02, q = seg(p, st, st + 0.12), x = t.x + (R(e, j + ti * 9) - 0.5) * 34, y = lerp(-6, t.y + 8 - (j % 3) * 4, IN(q));
-      if (q >= 1) { ONCE(e, 'r' + ti + '-' + j, () => BURST(x, y, 3, ['#ffffff', '#ffe0a0'], 35, 0.25)); if (p < st + 0.3) LINE(g, x, y - 5, x - 1, y, 1, '#c8a070', 1 - seg(p, st + 0.12, st + 0.3)); continue; }
-      if (q > 0) { LINE(g, x + 1, y - 8, x, y, 1.5, '#ffffff', 1); P(g, x - 1, y, 2, 2, '#e0e0f0', 1); }
+      if (q >= 1) { ONCE(e, 'r' + ti + '-' + j, () => BURST(x, y, 4, ['#d8ffb0', '#78e870', '#a868e8'], 38, 0.3)); if (p < st + 0.34) { LINE(g, x, y - 5, x - 1, y, 1, '#5a9a48', 1 - seg(p, st + 0.12, st + 0.34)); ELL(g, x, y + 1, 2.5, 1.5, j % 2 ? '#78e870' : '#a868e8', 0.65 * (1 - seg(p, st + 0.12, st + 0.34))); } continue; }
+      if (q > 0) { LINE(g, x + 1, y - 8, x, y, 1.5, '#d8ffb0', 1); P(g, x - 1, y, 2, 2, j % 2 ? '#78e870' : '#a868e8', 1); }
     } });
     SAT(e, p, imp - 0.12, 'spell_arrowrain'); SAT(e, p, imp, 'x_thunkmany');
     AT(e, p, imp, 'sh', () => SHAKE(0.2));

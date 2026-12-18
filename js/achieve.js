@@ -5,7 +5,7 @@
 //  ・完成收集冊（任何一輪都算）之後，開啟「萬象之卷」：連三周目的深層、天闕、鍾晚一起收齊 → 新結局「萬象歸一」
 //  ・新結局：萬象歸一、群魔盡伏（全部隱藏頭目）、前緣再續（連續兩輪同一位戀人）；鍾晚的好感度結局在 bellkeeper.js
 //  ・成就存在 localStorage（跟結局畫廊一樣，重開新遊戲也不會清掉），結局畫廊裡多一個「成就」區
-//  ・魄商店（點頂欄的「魄」打開）：換物隨時可用；煉體只限技能全部練滿的夥伴（魄不加好感）
+//  ・魄商店（點頂欄的「魄」打開）：換物隨時可用；突破上限只限技能全部練滿的夥伴（魄不加好感）
 //  ・v101：達成過的成就不會再跳通知（存檔寫不進去時記在記憶體、下次再寫；換雲端存檔時兩邊的成就合在一起，Achv.merge）
 //  （載入順序：… → heaven → rivals → tiers → bellkeeper → achieve → ui → main）
 // ============================================================
@@ -131,7 +131,7 @@ const ACHVS = [
     test: () => !!Endings.got('h_guqu') },
   { id: 'calm', icon: '🎭', name: '繞樑三日', desc: '累計 500 組客人在表演台前看過表演',
     test: () => ((G.stats && G.stats.showSeen) || 0) >= 500 },
-  { id: 'body', icon: '💪', name: '魄煉金身', desc: '用多出來的魄「煉體」10 次',
+  { id: 'body', icon: '💪', name: '魄煉金身', desc: '用多出來的魄突破上限 10 次',
     test: () => ((G.poStat && G.poStat.body) || 0) >= 10 },
   { id: 'gallery', icon: '🎞', name: '結局收藏家', desc: `結局畫廊解鎖 ${GALLERY_GOAL} 個結局`,
     test: () => Endings.count() >= GALLERY_GOAL },
@@ -195,7 +195,7 @@ const Achv = {
 
 // ---------- 魄商店：技能練滿之後 ----------
 const PO_SHOP = {
-  body: { cost: 20, min: 3, max: 8, cap: 999 },  // 煉體：技能全部練滿的夥伴，某項戰鬥能力 +3～8（到個人上限為止）
+  body: { cost: 20, min: 3, max: 8, cap: 999 },  // 突破上限（v149 以前叫煉體，直接加能力）：技能全部練滿的夥伴，某項戰鬥能力的個人上限 +3～8（最多 999）
   goods: [
     { id: 'warp', cost: 15, name: () => (typeof WARP !== 'undefined' ? WARP.name : '縮地符'), icon: '🧭', ok: () => typeof Warp !== 'undefined', give: () => Warp.give(1) },
     { id: 'elixir', cost: 30, per: 3, name: () => POTIONS.elixir.name, icon: '💊', give: () => { G.potions = G.potions || {}; G.potions.elixir = (G.potions.elixir || 0) + 1; } },
@@ -203,7 +203,7 @@ const PO_SHOP = {
     { id: 'pill', cost: 120, per: 1, name: () => RELICS.pill.name, icon: RELICS.pill.icon, give: () => Regret.give('pill', 1) },
   ],
 };
-const ATTR_NAME_21 = typeof CB !== 'undefined' ? CB : { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健' };   // 煉體練的是戰鬥能力
+const ATTR_NAME_21 = typeof CB !== 'undefined' ? CB : { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健' };   // 突破的是戰鬥能力的上限
 const PoShop = {
   st() { G.poStat = G.poStat || { body: 0, lampDay: -1, bought: {} }; G.poStat.bought = G.poStat.bought || {}; return G.poStat; },
   // 技能全部學會、全部練到頂的夥伴
@@ -221,17 +221,21 @@ const PoShop = {
     G.po -= g.cost; st.bought[id] = (st.bought[id] || 0) + 1; g.give();
     return `用 ${g.cost} 個魄換到了「${g.name()}」×1`;
   },
+  // v149（2026-12-19 使用者要求「魄的突破上限：突破戰鬥能力的上限，而非單純加數值」）：
+  //   原本是直接把能力加 3～8；改成把這一項的個人上限往上推 3～8（記在 c.capUp，Caps.up 讀），能力本身要靠升級、打贏戰鬥再練上去
   body(cid, k) {
     const st = PoShop.st(), c = G.companions[cid];
-    if (!c || !PoShop.maxedIds().includes(cid)) return '技能全部練滿的夥伴才能煉體';
+    if (!c || !PoShop.maxedIds().includes(cid)) return '技能全部練滿的夥伴才能突破上限';
     if (!ATTR_NAME_21[k]) return '';
-    const b = State.cb(cid);
-    if (b[k] >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}已經到頂了`;
+    const cap0 = Martial.cap(cid, k);
+    if (cap0 >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}的上限已經到頂了`;
     if (Soul.n() < PO_SHOP.body.cost) return `魄不夠（要 ${PO_SHOP.body.cost}）`;
     G.po -= PO_SHOP.body.cost; st.body = (st.body || 0) + 1;
-    const before = b[k], gain = PO_SHOP.body.min + Math.floor(Math.random() * (PO_SHOP.body.max - PO_SHOP.body.min + 1));
-    const got = Math.round(Martial.add(cid, k, gain) - before);
-    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]} +${got}`;
+    const gain = PO_SHOP.body.min + Math.floor(Math.random() * (PO_SHOP.body.max - PO_SHOP.body.min + 1));
+    c.capUp = c.capUp || {};
+    c.capUp[k] = (Number.isFinite(c.capUp[k]) ? c.capUp[k] : 0) + gain;
+    const cap1 = Martial.cap(cid, k);
+    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]}的上限 ${cap0} → ${cap1}`;
   },
   html() {
     const st = PoShop.st(), n = Soul.n();
@@ -243,17 +247,17 @@ const PoShop = {
     const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有技能全部練滿的夥伴</p>';
     return `<h2><span class="po-ic">魄</span> 魄商店 <small>持有 ${n.toLocaleString()} 個</small></h2>
       <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
-      <div class="po-sec"><h3>💪 煉體 <small>技能全部練滿的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
+      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力的上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
   },
-  // 煉體：點了頭像之後選要練哪一項
+  // 突破上限：點了頭像之後選要突破哪一項
   pickHtml(id) {
     const n = Soul.n(), b = State.cb(id), cost = PO_SHOP.body.cost;
     const rows = Object.keys(ATTR_NAME_21).map(k => {
-      const v = Math.round(b[k]), cap = typeof Martial !== 'undefined' && Martial.cap ? Martial.cap(id, k) : PO_SHOP.body.cap, top = v >= cap;
+      const v = Math.round(b[k]), cap = typeof Martial !== 'undefined' && Martial.cap ? Martial.cap(id, k) : PO_SHOP.body.cap, top = cap >= PO_SHOP.body.cap;   // v149：上限到 999 才不能再突破
       const cell = typeof Stat33 !== 'undefined' ? Stat33.cell(ATTR_NAME_21[k], v, v / 999, 'cb33', `${ATTR_NAME_21[k]}：上限 ${cap}`) : `<span>${ATTR_NAME_21[k]} ${v}</span>`;
-      return `<div class="po-up">${cell}<small>/${cap}</small><button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${top || n < cost ? 'disabled' : ''}>${top ? '到頂' : `+${PO_SHOP.body.min}～${PO_SHOP.body.max}`}</button></div>`;
+      return `<div class="po-up">${cell}<small>/${cap}</small><button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${top || n < cost ? 'disabled' : ''}>${top ? '上限到頂' : `上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}`}</button></div>`;
     }).join('');
-    return `<h2><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""> ${U.esc(State.name(id))}・煉體 <small><span class="po-ic">魄</span> ${n.toLocaleString()}・每次 ${cost}</small></h2><div class="po-ups">${rows}</div>`;
+    return `<h2><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""> ${U.esc(State.name(id))}・突破上限 <small><span class="po-ic">魄</span> ${n.toLocaleString()}・每次 ${cost}</small></h2><div class="po-ups">${rows}</div>`;
   },
   pick(id) { UI.modal(PoShop.pickHtml(id), [{ text: '返回', fn: () => PoShop.open() }], { cls: 'po-shop' }); },
   open() { UI.modal(PoShop.html(), [{ text: '關閉' }], { wide: true, cls: 'po-shop' }); },

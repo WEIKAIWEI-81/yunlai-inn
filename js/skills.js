@@ -64,7 +64,7 @@ const CHAR_SKILLS = {
   tie: { school: 'fight', skills: [
     { name: '破甲錘', kind: 'active', lv: 1, type: 'atk', mul: 1.4, broken: true, cost: 6, vfx: 'hammer', desc: '攻擊 ×1.4，擊碎敵人的防禦' },
     { name: '礦脈直覺', kind: 'passive', rk: 'explore', req: SKQ.flag('meteorTaken'), reqText: '帶姜鐵兒在礦坑找到天外隕鐵', fx: { stone: 1.5 }, desc: '挖到的石材 ×1.5' },
-    { name: '隕鐵開天錘', kind: 'active', type: 'atk', mul: 1.9, broken: true, cost: 8, vfx: 'meteor', rk: 'event', req: () => G.tools.includes('forgehammer'), reqText: '取得姜家祖傳鍛鎚', desc: '攻擊 ×1.9，擊碎敵人的防禦' },
+    { name: '隕鐵開天錘', kind: 'active', type: 'atk', mul: 1.9, broken: true, cost: 8, vfx: 'meteor', rk: 'event', req: () => !!G.dungeon.flags.tieFather || G.tools.includes('forgehammer'), reqText: '帶姜鐵兒在水晶石窟找到爹的鑄劍爐', desc: '攻擊 ×1.9，擊碎敵人的防禦' },
   ] },
   xuan: { school: 'fight', skills: [
     { name: '五雷正法', kind: 'active', lv: 1, type: 'mag', mul: 1.8, vs: { undead: 1.6, ghost: 1.3 }, cost: 7, vfx: 'thunder', desc: '術法 ×1.8，對殭屍再 ×1.6、對鬼魅再 ×1.3' },
@@ -134,23 +134,27 @@ const Skills = {
   },
   // —— 少掌櫃的技能組 ——
   pCan(k) { const s = PLAYER_SKILLS[k]; return !!s && State.lv('player') >= (s.lv || 1) && (!s.req || s.req()); },
+  // v149（2026-12-19 使用者要求）：學會就有用、不用帶在身上的技能（PLAYER_SKILLS 裡寫 always: true，例如姜家鍛法）。
+  //   不能放進主動、被動、自選格；舊存檔放在格子裡的當作沒放。技能視窗和夥計卡片另外列一排（Skills.alwaysOn）
+  isAlways(k) { const s = PLAYER_SKILLS[k]; return !!(s && s.always); },
+  alwaysOn() { return Object.keys(PLAYER_SKILLS).filter((k) => Skills.isAlways(k) && Skills.pCan(k)).map((k) => PLAYER_SKILLS[k]); },
   playerEquip() {
     const e = (G && G.pskills) || {};
     const pick = (kind) => {
-      if (e[kind] && PLAYER_SKILLS[e[kind]] && PLAYER_SKILLS[e[kind]].kind === kind && Skills.pCan(e[kind])) return e[kind];
+      if (e[kind] && PLAYER_SKILLS[e[kind]] && PLAYER_SKILLS[e[kind]].kind === kind && !Skills.isAlways(e[kind]) && Skills.pCan(e[kind])) return e[kind];
       if (kind === 'active' && G && !e.active && Skills.pCan('yansword')) return 'yansword';   // v16：拜師後先帶上師父教的劍訣
       if (kind === 'active' && G && G.dungeon && G.dungeon.flags.qingSkill && !e.active) return 'qinglan';   // 剛學到青嵐劍訣時先帶上
       return PLAYER_DEFAULT[kind];
     };
     const a = pick('active'), p = pick('passive');
-    let f = e.free && e.free !== a && e.free !== p && Skills.pCan(e.free) ? e.free : null;
-    if (!f && e.free !== 'none') f = PLAYER_FREE_AUTO.find(k => k !== a && k !== p && Skills.pCan(k)) || null;
+    let f = e.free && e.free !== a && e.free !== p && !Skills.isAlways(e.free) && Skills.pCan(e.free) ? e.free : null;
+    if (!f && e.free !== 'none') f = PLAYER_FREE_AUTO.find(k => k !== a && k !== p && !Skills.isAlways(k) && Skills.pCan(k)) || null;
     return f ? [a, p, f] : [a, p];
   },
   // slot：'free' 放進自選格；不給就放進同類的格子
   setPlayer(k, slot) {
     const s = PLAYER_SKILLS[k];
-    if (!s || !Skills.pCan(k)) return false;
+    if (!s || s.always || !Skills.pCan(k)) return false;   // v149：學會就有用的技能不放進格子
     const e = Object.assign({}, G.pskills || {});
     const eq = Skills.playerEquip();
     if (slot === 'free') {

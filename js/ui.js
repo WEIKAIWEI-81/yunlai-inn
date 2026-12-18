@@ -827,7 +827,7 @@ const UI = {
 
   // ---------- 打烊結算 ----------
   showSummary(s, extra, onClose) {
-    const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0);
+    const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0) - (s.oopsLoss147 || 0);   // v149：扣掉夥計搞砸賠的錢
     const stars = [5, 4, 3, 2, 1].map(n => `<div class="srow"><span>${'★'.repeat(n)}</span>${UI.bar(s.stars[n], Math.max(1, s.served), 'gold')}<b>${s.stars[n]}</b></div>`).join('');
     const top = Object.entries(s.dishCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => `<span class="topdish">${iconImg(id, 20)}${RECIPE[id].name}×${n}</span>`).join('');
     const reviews = U.shuffle([...s.reviews]).slice(0, 3).map(r => `<li><b>${r.who}</b> <span class="stars">${'★'.repeat(r.stars)}</span> ${U.esc(r.text)}</li>`).join('');
@@ -843,7 +843,7 @@ const UI = {
         <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
       </div>
       <div class="sum-lodge">🛏 入住 ${s.lodgeIn} 組・退房 ${s.checkouts.length} 組${s.checkouts.length ? `（平均 ${s.avgLodgeStars.toFixed(1)} ★）` : ''}${s.lodgeTips ? `・住客小費 ${s.lodgeTips} 文` : ''}${s.lodgeTurned ? `・<span class="red">客房不足婉拒 ${s.lodgeTurned} 組</span>` : ''}${s.roomsCleaned ? `・打掃客房 ${s.roomsCleaned} 間` : ''}<br>
-        🍜 拿手菜出餐 ${s.specCooked} 道・客人吃到家鄉菜 ${s.homeTaste} 次${s.freshDishes ? `・🌱 自家新鮮菜 ${s.freshDishes} 道（多賺 ${s.freshBonus} 文）` : ''}${s.liftUp || s.liftDown ? `<br>🧺 拉繩吊籃：送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤` : ''}${s.teaFee ? `<br>🍵 二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）` : ''}${s.showSeen ? `<br>🎭 表演：${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}` : ''}</div>
+        🍜 拿手菜出餐 ${s.specCooked} 道・客人吃到家鄉菜 ${s.homeTaste} 次${s.freshDishes ? `・🌱 自家新鮮菜 ${s.freshDishes} 道（多賺 ${s.freshBonus} 文）` : ''}${s.liftUp || s.liftDown ? `<br>🧺 拉繩吊籃：送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤` : ''}${s.teaFee ? `<br>🍵 二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）` : ''}${s.showSeen ? `<br>🎭 表演：${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}` : ''}${Work147.summary(s)}</div>
       ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${[['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`).join('・')}</div>` : ''}
       <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${s.avgStars ? s.avgStars.toFixed(1) : '-'} ★</div>
       <div class="sum-cols"><div class="stars-dist">${stars}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>
@@ -930,7 +930,10 @@ const UI = {
     UI.spendAP();
     const res = State.lodgerTalk(l);
     UI.renderTop();
-    UI.dialog(res.lines, () => res.event ? UI.choiceEvent(res.event, res.event.who, () => UI.renderNight()) : UI.renderNight());
+    // v149：整次交談（對話、選項、選完的話）都在客房小窗裡演，全部結束少掌櫃才下樓（ui-06 的 Play140.roomBegin／roomEnd）
+    Play140.roomBegin();
+    const end = () => { Play140.roomEnd(); UI.renderNight(); };
+    UI.dialog(res.lines, () => res.event ? UI.choiceEvent(res.event, res.event.who, end) : end());
   },
   talkVisitor(id) {
     if (!State.apOK() || G.companions[id]) return;
@@ -939,7 +942,8 @@ const UI = {
     const lines = Legends.talk(id);
     const joined = !!G.companions[id];
     UI.renderTop();
-    UI.dialog(lines, () => { if (joined) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); UI.renderNight(); });
+    Play140.roomBegin();   // v149：在客房演完才下樓
+    UI.dialog(lines, () => { Play140.roomEnd(); if (joined) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); UI.renderNight(); });
   },
   buyPotion(k, n) {
     const p = POTIONS[k];

@@ -21,7 +21,7 @@ const STAT_KEYS = ['wu', 'ling', 'def', 'agi', 'spd', 'per', 'cook', 'charm', 's
 const BIZ_KEYS = ['cook', 'charm', 'speed', 'str', 'art'];
 //            武   靈   防   矯   迅   洞 ｜ 廚   口   身   體   藝
 const STAT_RAW = {
-  player:   [560, 460, 460, 400, 420, 360, 600, 700, 600, 560, 380],
+  player:   [510, 510, 460, 400, 420, 360, 600, 700, 600, 560, 380],   // v149（2026-12-19 使用者要求）：少掌櫃武力、術法都通，武力 560→510、靈力 460→510（總和不變）
   lian:     [260, 300, 280, 300, 320, 340, 960, 620, 600, 520, 500],
   qing:     [800, 380, 480, 720, 800, 600, 150, 300, 480, 400, 140],
   mo:       [200, 500, 220, 280, 300, 560, 380, 960, 600, 380, 620],
@@ -93,6 +93,9 @@ const Caps = {
     return STAT_CAP[id] = Caps.build(STAT_RAW[id] || STAT_RAW_SCHOOL[sc] || STAT_RAW_SCHOOL.biz, Caps.budget(id));
   },
   of(id, k) { const t = Caps.table(id); return t[k] != null ? t[k] : 999; },          // 999 刻度
+  // v149（2026-12-19 使用者要求「魄的突破上限是突破戰鬥能力的上限，不是單純加數值」）：用魄突破上限加上去的部分，存在 G.companions[id].capUp（跟著通關紀錄帶到下一輪，見 martial.js）；
+  //   疊在這一輪的境界上限上面（battle-02 v26core 那一層），最多 999
+  up(id, k) { const c = typeof G !== 'undefined' && G && G.companions ? G.companions[id] : null, v = c && c.capUp ? c.capUp[k] : 0; return Number.isFinite(v) && v > 0 ? v : 0; },
   attrMax(id, k) { return Caps.of(id, k) / 10; },                                     // 經營能力的內部刻度（0～100）
   sum(id) { const t = Caps.table(id); return STAT_KEYS.reduce((s, k) => s + t[k], 0); },
   disp(v) { return Math.round((v || 0) * 10); },                                      // 經營能力顯示 ×10
@@ -121,14 +124,7 @@ for (const id in STAT_RAW) Caps.table(id);
   wrapAfter(State, 'advanceDay', () => Caps.clampAll());
   wrapAfter(State, 'migrate', (g) => Caps.clampAll(g));
   if (typeof Cycle !== 'undefined') wrapAfter(Cycle, 'grow', (g, id) => Caps.clamp(id, g));
-  // 煉體：到個人上限就不能再煉
-  if (typeof PoShop !== 'undefined' && PoShop.body) {
-    const b0 = Layers.below('PoShop.body', 'v25stats', PoShop);
-    Layers.add('PoShop.body', 'v25stats', function (cid, k) {
-      if (G.companions[cid] && CB[k] && State.cb(cid)[k] >= Caps.of(cid, k)) return `${State.name(cid)}的${CB[k]}已經到個人上限（${Caps.of(cid, k)}）了`;
-      return b0.apply(this, arguments);
-    }, PoShop);
-  }
+  // v149：原本這裡擋住「煉體」（能力到個人上限就不能再煉）；煉體改成突破上限以後不用擋，這一層拿掉了（achieve.js 的 PoShop.body）
 })();
 
 // ---------- 真氣 ----------

@@ -164,8 +164,8 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     shisuilong: [['吞日一咬', 0], ['舊日砂息', 1]],
   });
   if (typeof MFX39 !== 'undefined') {
-    Object.assign(MFX39.form, { leige: 'claw', shisuilong: 'breath' });
-    if (MFX39.mech) Object.assign(MFX39.mech, { thunder: ['#a8d8ff', 'shock'], devour: ['#f2cf72', 'spirit'] });
+    Object.assign(MFX39.form, { leige: 'thunder', shisuilong: 'breath' });
+    if (MFX39.mech) Object.assign(MFX39.mech, { thunder: ['#ffec68', 'thunder'], devour: ['#ff5030', 'eclipse'] });
   }
   if (typeof VOICE41 !== 'undefined') Object.assign(VOICE41.id, { bellsoul: 'roar', shisuilong: 'roar' });
 

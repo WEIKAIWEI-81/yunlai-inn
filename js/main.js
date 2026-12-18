@@ -233,7 +233,7 @@ const Game = {
     if (xpLine) extra += `<div class="rumor">📈 經營經驗：${xpLine}</div>`;
     for (const u of ups) extra += `<div class="rumor good">⬆ ${U.esc(State.name(u.id))}升到 Lv ${State.lv(u.id)}！${u.skills.length ? `習得技能「${u.skills.map(k => k.name).join('、')}」` : ''}</div>`;
     const ps = Skills.playerNew();
-    if (ps.length) extra += `<div class="rumor good">✨ 少掌櫃可以學「${ps.map(k => k.name).join('、')}」了！到「夥計」頁的少掌櫃卡片按「切換技能」。</div>`;
+    if (ps.length) extra += `<div class="rumor good">✨ 少掌櫃可以學「${ps.map(k => k.name).join('、')}」了！${ps.every(k => k.always) ? '學會就有用，不用帶上。' : '到「夥計」頁的少掌櫃卡片按「切換技能」。'}</div>`;   // v149：常駐技能不用帶上
     extra += Skills.sweepHTML();   // v12：依好感、劇情、事件解鎖的夥伴技能
     if (Math.random() < 0.4) {
       const r = State.makeRumor();

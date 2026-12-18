@@ -796,7 +796,7 @@ const Realm = {
   // —— 境界：Caps.of 回傳「這一輪練得到的上限」，Caps.full 是終極上限 ——
   const of0 = Layers.below('Caps.of', 'v26core', Caps);
   Caps.full = function (id, k) { return of0.call(Caps, id, k); };
-  Layers.add('Caps.of', 'v26core', function (id, k) { return Math.round(of0.call(Caps, id, k) * Realm.k() / 5) * 5; }, Caps);
+  Layers.add('Caps.of', 'v26core', function (id, k) { return Math.min(999, Math.round(of0.call(Caps, id, k) * Realm.k() / 5) * 5 + Caps.up(id, k)); }, Caps);   // v149：再加上用魄突破的上限（Caps.up）
   const ch0 = Layers.below('Caps.capHTML', 'v26core', Caps);
   Layers.add('Caps.capHTML', 'v26core', function (id) {
     const k = Realm.k();

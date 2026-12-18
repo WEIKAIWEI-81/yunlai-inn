@@ -36,7 +36,10 @@ const RECIPE_SRC_LIST = {
 };
 // 節慶菜：那天早上街坊會教你做
 const FESTIVAL_RECIPES = {
-  '1-5':  { rid: 'tangyuan',      line: '元宵節。隔壁阿婆端來一碗湯圓：「搓圓子要用掌心，不要用指頭。」她手把手教了你一遍。' },
+  // v149（2026-12-19 使用者要求）：元宵節早上先演你和阿蓮到桃溪村的市集買菜：阿婆在攤子前教阿蓮搓湯圓，你在另一頭猜燈謎，
+  //   路上人來人往；演完畫面暗下來寫「回到客棧以後」，再接青苗加入（before：排在那一段前面）。阿蓮不在的時候照舊只有一句（line）
+  '1-5':  { rid: 'tangyuan',      line: '元宵節。隔壁阿婆端來一碗湯圓：「搓圓子要用掌心，不要用指頭。」她手把手教了你一遍。',
+    before: 'join_miao', scene: () => (G.companions.lian ? YUANXIAO149() : null) },
   '3-3':  { rid: 'qingtuan',      line: '上巳踏青。孩子們從河邊摘回一大把艾草，阿蓮笑著說：「拿來做青團吧！」' },
   '5-5':  { rid: 'zongzi',        line: '端午節。鎮上家家戶戶都在包粽子，賣竹葉的大叔塞給你一把粽葉，順便示範怎麼綁繩。' },
   '7-7':  { rid: 'qiaoguo',       line: '七夕。姑娘們在院子裡比巧手，捏出一盤盤花樣巧果，還硬拉著你一起學。' },
@@ -113,10 +116,12 @@ for (const key in FESTIVAL_RECIPES) {
   let D = null;
   for (let d = 1; d <= 120; d++) if (State.month(d) === m && State.dom(d) === dd) { D = d; break; }
   if (D == null) continue;
-  STORY_DAYS.push({ id: 'fest_rcp_' + f.rid, day: D, until: D, cond: () => !G.recipes[f.rid],
-    lines: () => [['narr', f.line], ['narr', `學會了節慶菜「${RECIPE[f.rid].name}」！（${RECIPE[f.rid].cuisine}・${RECIPE[f.rid].cat}・${'★'.repeat(RECIPE[f.rid].tier)}）`]],
+  const def = { id: 'fest_rcp_' + f.rid, day: D, until: D, cond: () => !G.recipes[f.rid],
+    lines: () => [...((f.scene && f.scene()) || [['narr', f.line]]), ['narr', `學會了節慶菜「${RECIPE[f.rid].name}」！（${RECIPE[f.rid].cuisine}・${RECIPE[f.rid].cat}・${'★'.repeat(RECIPE[f.rid].tier)}）`]],
     // 2026-12-18：學會移到對話演完以後（after）。原本在 now（對話開始前）就學會，「學會新菜」的通知比街坊教你的對話先跳出來
-    after: () => { State.learn(f.rid); } });
+    after: () => { State.learn(f.rid); } };
+  const at = f.before ? STORY_DAYS.findIndex(e => e.id === f.before) : -1;   // v149：同一天早上要先演的，插在那一段前面
+  if (at >= 0) STORY_DAYS.splice(at, 0, def); else STORY_DAYS.push(def);
 }
 
 // —— 研發只做得出「研發」類的菜；其他菜會提示要去哪裡學 ——

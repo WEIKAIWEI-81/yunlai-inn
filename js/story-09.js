@@ -904,7 +904,7 @@ const NOTE127 = [
   { k: 'f2', text: '「二樓雅座」蓋好了！', tip: '店面畫面可以切換到二樓。', on: () => !!(State.has2F && State.has2F()) },
   { k: 'stage', text: '「表演」職位開放了！', tip: '會表演的夥伴可以排去表演。', on: () => typeof Stage !== 'undefined' && Stage.on() && State.joined().some(id => Stage.can(id)) },
   { k: 'orb', text: '「聚魄寶珠」可以買了！', tip: '在「魄」的商店，可以把打倒過的頭目喚回來再打一次。', on: () => typeof Orb39 !== 'undefined' && Orb39.beaten().length > 0 },
-  { k: 'body', text: '「煉體」已解鎖！', tip: '在「魄」的商店。', on: () => typeof PoShop !== 'undefined' && PoShop.maxedIds().length > 0 },
+  { k: 'body', text: '「突破上限」已解鎖！', tip: '在「魄」的商店。', on: () => typeof PoShop !== 'undefined' && PoShop.maxedIds().length > 0 },
   { k: 'huiguang', text: '新作物「迴光果」可以種了！', on: () => typeof Cycle !== 'undefined' && Cycle.ng() && Story.unlocked('farm') },
   { k: 'skyinn', text: '客棧可以擴建成「雲來仙樓」了！', on: () => typeof Cycle !== 'undefined' && Cycle.n && Cycle.n() >= 3 && (G.innLevel || 1) >= 5 },
 ];
@@ -1562,3 +1562,35 @@ if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({ id: 'v140_cavein',
       ] }) },
   });
 })();
+
+// ===== [v149yuanxiao] 元宵節早上：和阿蓮到桃溪村的市集買菜，阿婆教阿蓮搓湯圓，少掌櫃在燈謎攤猜謎 =====
+// 用途：2026-12-19 使用者要求元宵節先演市集，再轉場回客棧，最後才是青苗加入
+//  ・YUANXIAO149：市集那一段的台詞（cookbook.js 的 FESTIVAL_RECIPES['1-5'].scene 呼叫；阿蓮在才演，不在照舊只有一句）
+//  ・演出表在 ui-06 的 PLAY140（tag 'fest_rcp_tangyuan'）：場景是白天的市集，阿婆在攤子後面，老先生顧燈謎攤，路人來來往往
+//  ・JOIN_MIAO149：市集演完接青苗加入時，開頭那句換成「買完菜回來，在後院看見……」（不再重寫一次日期）；轉場的字寫在 story.js 的 join_miao（bridge）
+const YUANXIAO149 = () => {
+  const po = { name: '阿婆', look: null }, old = { name: '老先生', look: null }, sch = { name: '書生', look: null };
+  return [
+    ['narr', '一月初五，元宵節。一夜春雨過後，桃溪村的市集一大早就擠滿了人。賣花燈的、賣糖葫蘆的、挑著菜擔子的，把整條街塞得滿滿的。'],
+    ['lian', '{P}，今天晚上客人一定很多，菜要多買一點！阿蓮去挑菜，你自己去逛一逛吧。'],
+    ['narr', '阿蓮走到一個賣糯米粉的攤子前。顧攤的阿婆正在搓湯圓，兩隻手掌一轉，一顆圓滾滾的湯圓就滾進了竹篩裡。'],
+    [po, '姑娘，看得這麼入神，想學啊？'],
+    ['lian', '想！阿婆，您怎麼搓得這麼圓？阿蓮搓的老是一邊大一邊小。'],
+    [po, '妳用指頭搓，力氣當然不平均。要放在掌心，兩隻手輕輕地轉。餡要先凍硬了再包，煮的時候才不會破。'],
+    [po, '水滾了再下鍋，湯圓浮起來以後加一碗冷水，等它再滾一次就熟了。來，妳搓一顆給我看看。'],
+    ['narr', '另一頭，村裡的老先生搭了一座燈謎攤，竹竿上掛滿了寫著謎題的紙條，圍了好幾圈人。你也擠了進去。'],
+    [old, '{這位姑娘|這位小哥}，來猜一題。「有面沒有口，有腳沒有手，聽人說話，陪人喝酒。」猜一樣東西。'],
+    ['player', '開客棧的天天在擦它，這還用猜嗎？是桌子。'],
+    [old, '答對了！來，這盞兔子燈是你的了。'],
+    ['narr', '老先生把一盞兔子燈遞給你，旁邊看熱鬧的人一起拍手叫好。'],
+    [sch, '我在這裡站了一早上，一題都沒猜中……開客棧的連這個都占便宜。'],
+    ['narr', '你提著兔子燈回到糯米粉攤前，阿蓮剛好搓完最後一顆。竹篩裡的湯圓排得整整齊齊，每一顆都一樣大。'],
+    [po, '學得真快。方子我寫給妳，回去照著做就行了。元宵節吃湯圓，一整年都會團團圓圓的。'],
+    ['narr', '阿婆把寫著方子的紙條塞進阿蓮手裡。'],
+    ['lian', '謝謝阿婆！{P}，我們回去吧，今天晚上客棧就賣湯圓！'],
+  ];
+};
+const JOIN_MIAO149 = () => [
+  ['narr', '你們提著菜從後門進來，就看見後院那棵快枯死的老桃樹下，冒出了一個綠油油的小傢伙，正揉著眼睛打哈欠。'],
+  ...STORY.join_miao.slice(1),
+];

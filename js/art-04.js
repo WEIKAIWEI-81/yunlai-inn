@@ -5653,16 +5653,19 @@ const MFX39 = {
     swordsman: 'slash', general: 'sweep', fox: 'claw', ninetail: 'claw', tanuki: 'claw', emberwyrm: 'breath', snowqueen: 'spell',
     astrolabe: 'beam', bladewheel: 'sword', tiangou: 'bite', headless: 'sweep', voidmirror: 'beam', heartdemon: 'slash',
     fin_past: 'spell', fin_now: 'beam', fin_next: 'sword', fin_keeper: 'sweep',
+    // v148：補齊全身頭目與新增妖物造型對應
+    leige: 'thunder', boss_lavagolem: 'slam', boss_colossus: 'slam', boss_skywolf: 'claw', snakefull57: 'tail', shisuilong: 'breath', fin_dragon: 'breath',
+    drum: 'wave', eel: 'bite', moth: 'spell', crow: 'peck', spider: 'sting', wood_soldier: 'slam', wood_golem: 'slam', clockturtle: 'slam', carp: 'wave', mask: 'spell',
   },
   // 沒列到的造型：依屬性（依序比對）
   tagOrder: ['fire', 'plant', 'undead', 'stone', 'spirit', 'beast'],
   tag: { fire: 'spit', plant: 'vine', undead: 'claw', stone: 'slam', spirit: 'spell', beast: 'claw' },
   // 每種招式的特效長度（秒，跟著戰鬥節奏 ×2 一起變快）
-  life: { claw: 0.45, bite: 0.5, slam: 0.55, sting: 0.5, spit: 0.55, spell: 0.55, slash: 0.45, sweep: 0.5, peck: 0.5, rush: 0.45, tail: 0.55, vine: 0.6, wave: 0.6, breath: 0.65, sword: 0.6, beam: 0.55 },
+  life: { claw: 0.45, bite: 0.5, slam: 0.55, sting: 0.5, spit: 0.55, spell: 0.55, slash: 0.45, sweep: 0.5, peck: 0.5, rush: 0.45, tail: 0.55, vine: 0.6, wave: 0.6, breath: 0.65, sword: 0.6, beam: 0.62, thunder: 0.62 },
   // 前搖會往上提一下的招式、嘴邊聚氣的招式、頭目重擊時會掃過全隊的招式
   lift: { slam: 1, peck: 1, tail: 1 },
-  ranged: { spit: 1, spell: 1, breath: 1, beam: 1, wave: 1 },
-  wide: { slam: 1, wave: 1, sweep: 1, tail: 1 },
+  ranged: { spit: 1, spell: 1, breath: 1, beam: 1, wave: 1, thunder: 1 },
+  wide: { slam: 1, wave: 1, sweep: 1, tail: 1, thunder: 1 },
   // 頭目特性：顏色、回合結束時全隊傷害的樣子
   mech: {
     armor: ['#ff8030', 'fire'], magma: ['#ff6020', 'fire'], nirvana: ['#ff9040', 'fire'], meteor: ['#ffd060', 'meteor'],
@@ -5671,6 +5674,7 @@ const MFX39 = {
     illusion: ['#c8ecff', 'spirit'], plate: ['#e0a050', 'stone'], gearcore: ['#f0c060', 'stone'], abyss: ['#40d0c0', 'water'],
     tide: ['#60a0ff', 'water'], pressure: ['#3a90d0', 'water'], reflect: ['#c0e0ff', 'shock'], swordwill: ['#e0f4ff', 'shock'],
     double: ['#a8c8ff', 'shock'], enrage: ['#ff3020', 'shock'], warcry: ['#ff4020', 'sound'], bell: ['#ffb040', 'sound'],
+    thunder: ['#ffec68', 'thunder'], devour: ['#ff5030', 'eclipse'],
     dune: ['#e0c080', 'sand'],
   },
   mlife: {
@@ -5710,6 +5714,8 @@ const Mfx39 = {
   cols(x, st) {
     const d = (x && ENEMIES[x.id]) || {}, tg = d.tags || (x && x.tags) || [];
     if (d.look) return ['#ffffff', '#c8dcf0', '#5a6678'];
+    if (st === 'thunder' || (x && x.id === 'bellsoul')) return ['#ffffff', '#ffec68', '#5070ff'];
+    if (x && x.id === 'shisuilong') return ['#ffe0a0', '#ff5030', '#481030'];
     const e = d.pal && d.pal.e, ok = e && Mfx39.lum(e) > 0.45 ? e : null;
     if (tg.includes('fire')) return ['#fff0a0', '#ff8a20', '#c02810'];
     if (st === 'sting') return ['#f0d0ff', '#b060e0', '#502070'];
@@ -6053,19 +6059,23 @@ const MD39 = {
   slash(g, e, p) {
     const t = e.tp, S = e.S, C = e.C, R = 12 * S, q = FX.seg(p, 0, 0.22), a = 1 - FX.seg(p, 0.3, 0.85);
     if (a <= 0) return;
-    const a0 = -1.0, a1 = FX.lerp(a0, 2.4, q);
-    g.lineCap = 'round';
-    g.globalAlpha = 0.45 * a; g.strokeStyle = C[1]; g.lineWidth = 4.5 * S * a + 0.6; g.beginPath(); g.arc(t.x, t.y, R, a0, a1); g.stroke();
-    g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4 * S * a + 0.4; g.beginPath(); g.arc(t.x, t.y, R, a0, a1); g.stroke();
+    const a0 = -1.0, a1 = FX.lerp(a0, 2.4, q), n = 10;
+    for (let i = 0; i < n; i++) {
+      const k0 = a0 + (a1 - a0) * (i / n), k1 = a0 + (a1 - a0) * ((i + 1) / n);
+      FX.line(g, t.x + Math.cos(k0) * R, t.y + Math.sin(k0) * R, t.x + Math.cos(k1) * R, t.y + Math.sin(k1) * R, 4 * S * a + 1, C[1], 0.55 * a);
+      FX.line(g, t.x + Math.cos(k0) * R, t.y + Math.sin(k0) * R, t.x + Math.cos(k1) * R, t.y + Math.sin(k1) * R, 1.4 * S * a + 0.4, '#ffffff', a);
+    }
     if (q > 0.6) Mfx39.pop(e, t, 6);
   },
   sweep(g, e, p) {
-    const t = e.tp, S = e.S, C = e.C, R = 17 * S, q = FX.seg(p, 0, 0.26), a = 1 - FX.seg(p, 0.32, 0.9);
+    const t = e.tp, S = e.S, C = e.C, R = 18 * S, q = FX.seg(p, 0, 0.26), a = 1 - FX.seg(p, 0.32, 0.9);
     if (a <= 0) return;
-    const a0 = -0.6, a1 = FX.lerp(a0, 3.6, q), cy = t.y + 3 * S;
-    g.lineCap = 'round';
-    g.globalAlpha = 0.45 * a; g.strokeStyle = C[1]; g.lineWidth = 5 * S * a + 0.6; g.beginPath(); g.ellipse(t.x, cy, R, R * 0.42, 0, a0, a1); g.stroke();
-    g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 1.6 * S * a + 0.4; g.beginPath(); g.ellipse(t.x, cy, R, R * 0.42, 0, a0, a1); g.stroke();
+    const a0 = -0.6, a1 = FX.lerp(a0, 3.6, q), cy = t.y + 3 * S, n = 12;
+    for (let i = 0; i < n; i++) {
+      const k0 = a0 + (a1 - a0) * (i / n), k1 = a0 + (a1 - a0) * ((i + 1) / n);
+      FX.line(g, t.x + Math.cos(k0) * R, cy + Math.sin(k0) * R * 0.42, t.x + Math.cos(k1) * R, cy + Math.sin(k1) * R * 0.42, 5 * S * a + 1, C[1], 0.55 * a);
+      FX.line(g, t.x + Math.cos(k0) * R, cy + Math.sin(k0) * R * 0.42, t.x + Math.cos(k1) * R, cy + Math.sin(k1) * R * 0.42, 1.6 * S * a + 0.5, '#ffffff', a);
+    }
     if (q > 0.5) Mfx39.pop(e, t, 7);
   },
   peck(g, e, p) {
@@ -6156,20 +6166,69 @@ const MD39 = {
     }
   },
   beam(g, e, p) {
-    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C, on = FX.seg(p, 0, 0.06), a = 1 - FX.seg(p, 0.34, 0.62);
-    if (a > 0) {
-      const fl = 0.82 + 0.18 * Math.sin(p * 90), x = FX.lerp(f.x, t.x, on), y = FX.lerp(f.y, t.y, on);
-      g.save(); g.globalCompositeOperation = 'lighter';
-      FX.glow(g, f.x, f.y, 8 * S * fl, C[1], 0.65 * a);
-      FX.star(g, f.x, f.y, 5 * S * fl, '#ffffff', a * 0.9, 4);
-      FX.line(g, f.x, f.y, x, y, 4.4 * S * a * fl + 0.8, C[1], 0.55 * a);
-      FX.line(g, f.x, f.y, x, y, 1.5 * S * a + 0.5, '#ffffff', a);
-      if (on >= 1) FX.star(g, t.x, t.y, 6 * S * fl, '#ffffff', a * 0.85, 4);
-      g.restore();
+    const f = e.from, t = e.tp, S = Math.min(2.1, e.S), C = e.C;
+    const aim = FX.seg(p, 0, 0.14), on = FX.seg(p, 0.12, 0.18), a = 1 - FX.seg(p, 0.46, 0.78);
+    // 蓄能瞄準線（頭目重擊特別明顯）
+    if (p < 0.15) {
+      g.save();
+      try {
+        g.globalCompositeOperation = 'lighter';
+        FX.glow(g, f.x, f.y, (6 + 10 * aim) * S, C[1], 0.75 * aim);
+        FX.ring(g, f.x, f.y, Math.max(2, (1 - aim) * 18 * S), 1.5, C[0], 0.85 * aim);
+        FX.line(g, f.x, f.y, t.x, t.y, 1, C[0], 0.55 * aim);
+      } finally { g.restore(); }
+    }
+    if (on > 0 && a > 0) {
+      const fl = 0.85 + 0.15 * Math.sin(p * 110), big = !!(e.heavy && e.boss);
+      const ex = big ? Math.min(t.x - 24, 12) : FX.lerp(f.x, t.x, on);
+      const ey = big ? t.y : FX.lerp(f.y, t.y, on);
+      const W = (big ? 16 : 5.5) * S * a * fl;
+      g.save();
+      try {
+        g.globalCompositeOperation = 'lighter';
+        FX.glow(g, f.x, f.y, (big ? 16 : 9) * S * fl, C[1], 0.8 * a);
+        FX.star(g, f.x, f.y, (big ? 12 : 6) * S * fl, '#ffffff', a, 4);
+        FX.line(g, f.x, f.y, ex, ey, W + 3, C[2], 0.45 * a);
+        FX.line(g, f.x, f.y, ex, ey, W, C[1], 0.82 * a);
+        FX.line(g, f.x, f.y, ex, ey, Math.max(2, W * 0.42), '#ffffff', a);
+        if (big) {
+          for (let j = 0; j < 5; j++) {
+            const u = ((p * 3.5 + j * 0.2) % 1);
+            FX.ring(g, FX.lerp(f.x, ex, u), FX.lerp(f.y, ey, u), 4 + (1 - u) * 11 * S, 2, C[0], 0.85 * a, 1.8);
+          }
+          FX.glow(g, t.x, 165, 22 * a, C[1], 0.65 * a);
+        }
+        if (on >= 1) FX.star(g, t.x, t.y, (big ? 14 : 7) * S * fl, '#ffffff', a, 4);
+      } finally { g.restore(); }
     }
     if (on < 1) return;
-    const s = FX.seg(p, 0.05, 0.65); if (s < 1) FX.ring(g, t.x, t.y, 3 + s * 13 * S, 1.5 * (1 - s) + 0.4, C[1], 1 - s);
-    Mfx39.pop(e, t, 7);
+    const s = FX.seg(p, 0.16, 0.78); if (s < 1) FX.ring(g, t.x, t.y, 4 + s * 18 * S, 2 * (1 - s) + 0.5, C[1], 1 - s);
+    Mfx39.pop(e, t, e.heavy ? 12 : 7);
+  },
+  // v148：雷電攻擊（雷閣舊主等）
+  thunder(g, e, p) {
+    const t = e.tp, S = Math.min(2.0, e.S), C = e.C, a = 1 - FX.seg(p, 0.35, 0.85);
+    const sd = Math.floor((e.seed || 1) + p * 18);
+    if (a > 0) {
+      g.save();
+      try {
+        g.globalCompositeOperation = 'lighter';
+        const pts = [[t.x + 4, 0]];
+        for (let i = 1; i < 7; i++) {
+          const u = i / 7;
+          pts.push([t.x + Math.sin(sd * 19 + i * 7.3) * 8 * S, FX.lerp(0, 166, u)]);
+        }
+        pts.push([t.x, 166]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (e.heavy ? 7 : 4) * S * a + 1, C[2], 0.55 * a);
+          FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (e.heavy ? 4 : 2.5) * S * a + 0.5, C[1], 0.85 * a);
+          FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 1.5, '#ffffff', a);
+        }
+        FX.glow(g, t.x, t.y, 14 * S * a, C[1], 0.75 * a);
+        FX.ring(g, t.x, 165, 5 + (1 - a) * 20 * S, 2, C[1], a, 0.26);
+      } finally { g.restore(); }
+    }
+    if (p > 0.08) Mfx39.pop(e, t, 8);
   },
 };
 
@@ -6180,22 +6239,35 @@ const MK39 = {
   aoe(g, e, p) {
     const c = e.c, T = e.party, P = e.P;
     switch (e.sub) {
-      case 'fire':      // 腳下噴出岩漿柱
+      case 'fire':      // v148：地裂紅光 → 衝頂岩漿大噴發 → 熔岩雨
         T.forEach((m, j) => {
-          const q = FX.seg(p, j * 0.07, j * 0.07 + 0.55); if (q <= 0 || q >= 1) return;
-          const h = Math.round(Math.sin(q * Math.PI) * 38);
-          g.globalAlpha = 0.85; g.fillStyle = '#c02810'; g.fillRect(m.x - 5, 166 - h, 10, h);
-          g.fillStyle = c; g.fillRect(m.x - 3, 166 - h, 6, h); g.fillStyle = '#fff0a0'; g.fillRect(m.x - 1, 166 - h, 2, h);
-          FX.once(e, 'f' + j, () => Explore.burst(m.x, 160, 10, ['#fff0a0', '#ff8a20', '#c02810'], 60, 0.6, 50, 1));
+          const pre = FX.seg(p, j * 0.04, j * 0.04 + 0.14);
+          if (pre > 0 && pre < 1) {
+            FX.disc(g, m.x, 166, 8 + pre * 10, 3, '#ff4010', 0.8 * pre);
+            FX.disc(g, m.x, 166, 4 + pre * 5, 1.5, '#fff0a0', pre);
+          }
+          const q = FX.seg(p, 0.1 + j * 0.06, 0.1 + j * 0.06 + 0.62); if (q <= 0 || q >= 1) return;
+          const env = Math.sin(q * Math.PI), h = Math.round(env * 135), w = Math.round(6 + env * 8);
+          g.globalAlpha = 0.88; g.fillStyle = '#901808'; g.fillRect(m.x - w - 2, 166 - h, (w + 2) * 2, h);
+          g.fillStyle = c; g.fillRect(m.x - w, 166 - h, w * 2, h);
+          g.fillStyle = '#fff0a0'; g.fillRect(m.x - Math.max(2, Math.round(w * 0.4)), 166 - h, Math.max(4, Math.round(w * 0.8)), h);
+          FX.disc(g, m.x, 166 - h, w * 1.4, Math.max(4, w * 0.7), c, 0.85 * env);
+          FX.disc(g, m.x, 166 - h, w * 0.7, Math.max(2, w * 0.35), '#fff8c8', env);
+          FX.ring(g, m.x, 166, 6 + q * 24, 2, '#ffb040', 1 - q, 0.25);
+          FX.once(e, 'f' + j, () => { Explore.shake = Math.max(Explore.shake || 0, 0.55); Explore.burst(m.x, 156, 18, ['#ffffff', '#fff0a0', '#ff8a20', '#c02810'], 85, 0.7, 90, 2); });
         });
         break;
-      case 'water': {   // 一道浪從右邊捲過全隊
-        const q = FX.seg(p, 0, 0.75), x = FX.lerp(330, -40, q), a = 0.55 * (1 - FX.seg(p, 0.6, 1));
-        g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.moveTo(x + 40, 167);
-        for (let k = 0; k <= 40; k += 4) g.lineTo(x + 40 - k, 136 + Math.sin(k * 0.25 + p * 12) * 3 - Math.sin(k / 40 * Math.PI) * 8);
-        g.lineTo(x, 167); g.closePath(); g.fill();
-        FX.line(g, x + 4, 130, x + 36, 130 + Math.sin(p * 12) * 2, 2, '#ffffff', a);
-        T.forEach((m, j) => { if (x < m.x) FX.once(e, 'w' + j, () => Explore.burst(m.x, m.y, 8, ['#ffffff', c], 55, 0.5, 80, 1)); });
+      case 'water': {   // v148：高過半個畫面的巨浪拍過全隊＋白沫
+        const q = FX.seg(p, 0, 0.78), x = FX.lerp(335, -70, q), a = 0.78 * (1 - FX.seg(p, 0.65, 1));
+        for (let k = 0; k < 68; k += 2) {
+          const u = k / 68, crest = Math.sin(u * Math.PI), hh = Math.round(crest * 78 + Math.sin(k * 0.3 + p * 14) * 5);
+          if (hh <= 2) continue;
+          const xx = Math.round(x + k);
+          g.globalAlpha = a * 0.85; g.fillStyle = '#184880'; g.fillRect(xx, 167 - hh, 2, hh);
+          g.globalAlpha = a; g.fillStyle = c; g.fillRect(xx, 167 - hh, 2, Math.max(4, Math.round(hh * 0.65)));
+          g.fillStyle = '#e8fcff'; g.fillRect(xx, 167 - hh, 2, 3);
+        }
+        T.forEach((m, j) => { if (x + 24 < m.x) FX.once(e, 'w' + j, () => { Explore.shake = Math.max(Explore.shake || 0, 0.48); Explore.burst(m.x, m.y, 14, ['#ffffff', '#c8f0ff', c], 75, 0.6, 100, 2); }); });
         break;
       }
       case 'spirit':    // 天上落下光柱
@@ -6234,15 +6306,59 @@ const MK39 = {
           }
         });
         break;
-      case 'meteor':    // 斜斜落下的流星
+      case 'meteor':    // v148：巨型流星砸落＋多層像素爆炸球體
         T.forEach((m, j) => {
-          const q = FX.seg(p, j * 0.09, j * 0.09 + 0.3); if (q <= 0) return;
-          if (q >= 1) { FX.once(e, 'm' + j, () => { Explore.burst(m.x, m.y, 12, ['#ffffff', '#ffd060', '#ff8020'], 60, 0.5); }); const s = FX.seg(p, j * 0.09 + 0.3, j * 0.09 + 0.6); if (s < 1) FX.ring(g, m.x, 165, 4 + s * 16, 1.5, c, 1 - s, 0.3); return; }
-          const sx = m.x + 60, sy = -10, x = FX.lerp(sx, m.x, q), y = FX.lerp(sy, m.y, q);
-          FX.line(g, FX.lerp(sx, m.x, Math.max(0, q - 0.35)), FX.lerp(sy, m.y, Math.max(0, q - 0.35)), x, y, 3, c, 0.6);
-          FX.glow(g, x, y, 6, '#ffb040', 0.8); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+          const q = FX.seg(p, j * 0.08, j * 0.08 + 0.28); if (q <= 0) return;
+          if (q >= 1) {
+            FX.once(e, 'm' + j, () => { Explore.shake = Math.max(Explore.shake || 0, 0.6); Explore.burst(m.x, m.y, 20, ['#ffffff', '#ffd060', '#ff6020', '#602010'], 85, 0.65, 90, 2); });
+            const s = FX.seg(p, j * 0.08 + 0.28, j * 0.08 + 0.72);
+            if (s < 1) {
+              const a = 1 - s, r = 6 + Math.sin(Math.min(1, s * 1.4) * Math.PI * 0.5) * 22;
+              FX.disc(g, m.x, m.y - 4, r, r * 0.85, '#5a1a10', 0.75 * a);
+              FX.disc(g, m.x, m.y - 5, r * 0.78, r * 0.66, '#ff6020', 0.88 * a);
+              FX.disc(g, m.x, m.y - 6, r * 0.5, r * 0.42, '#ffe070', a);
+              if (s < 0.35) FX.disc(g, m.x, m.y - 6, r * 0.3, r * 0.25, '#ffffff', 1 - s / 0.35);
+              FX.ring(g, m.x, 165, 8 + s * 28, 2.5 * a + 0.5, c, a, 0.26);
+            }
+            return;
+          }
+          const sx = m.x + 70, sy = -14, x = FX.lerp(sx, m.x, q), y = FX.lerp(sy, m.y, q);
+          FX.line(g, FX.lerp(sx, m.x, Math.max(0, q - 0.45)), FX.lerp(sy, m.y, Math.max(0, q - 0.45)), x, y, 6, '#ff6020', 0.65);
+          FX.line(g, FX.lerp(sx, m.x, Math.max(0, q - 0.35)), FX.lerp(sy, m.y, Math.max(0, q - 0.35)), x, y, 3, '#ffe080', 0.9);
+          FX.disc(g, x, y, 5, 5, '#ff8020', 0.95);
+          FX.disc(g, x, y, 2.5, 2.5, '#ffffff', 1);
         });
         break;
+      case 'thunder':   // v148：雷閣舊主等全場粗像素落雷陣
+        T.forEach((m, j) => {
+          const q = FX.seg(p, j * 0.08, j * 0.08 + 0.45); if (q <= 0 || q >= 1) return;
+          const a = 1 - q, sd = Math.floor(e.seed + j * 13 + p * 20);
+          const pts = [[m.x + 6, 0]];
+          for (let i = 1; i < 8; i++) pts.push([m.x + Math.sin(sd * 17 + i * 6.7) * 9, FX.lerp(0, 166, i / 8)]);
+          pts.push([m.x, 166]);
+          g.save();
+          try {
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < pts.length - 1; i++) {
+              FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 7 * a + 2, '#5070ff', 0.6 * a);
+              FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 4 * a + 1, c, 0.9 * a);
+              FX.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 1.5, '#ffffff', a);
+            }
+            FX.ring(g, m.x, 165, 6 + q * 24, 2, c, a, 0.25);
+          } finally { g.restore(); }
+          FX.once(e, 'th' + j, () => { Explore.shake = Math.max(Explore.shake || 0, 0.55); Explore.burst(m.x, m.y, 14, ['#ffffff', c, '#6090ff'], 70, 0.5); });
+        });
+        break;
+      case 'eclipse': { // v148：蝕歲龍黑日吞噬爆裂
+        const q = FX.seg(p, 0, 0.85), a = 1 - FX.seg(p, 0.55, 1), cx = T.length ? T.reduce((s, m) => s + m.x, 0) / T.length : 70, cy = 110;
+        const R = 10 + Math.sin(Math.min(1, q * 1.4) * Math.PI * 0.5) * 32;
+        FX.disc(g, cx, cy, R + 4, R + 4, '#ff5030', 0.65 * a);
+        FX.disc(g, cx, cy, R, R, '#120410', 0.95 * a);
+        FX.ring(g, cx, cy, R + 2, 2, '#ffd080', a);
+        FX.ring(g, cx, 165, 10 + q * 90, 3 * a + 0.5, '#ff5030', a, 0.22);
+        T.forEach((m, j) => { if (q > 0.25) FX.once(e, 'ec' + j, () => { Explore.shake = Math.max(Explore.shake || 0, 0.65); Explore.burst(m.x, m.y, 16, ['#ff5030', '#ffd080', '#200818', '#ffffff'], 85, 0.6); }); });
+        break;
+      }
       case 'miasma':    // 屍氣團團冒起
         T.forEach((m, j) => {
           for (let k = 0; k < 4; k++) {

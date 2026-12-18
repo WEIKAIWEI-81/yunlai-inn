@@ -1657,8 +1657,8 @@ const MSK42 = {
 
       // —— 少掌櫃自己的八招（不必靠誰教）——
       // 設計：倍率比親傳技能低，各有一個親傳技能沒有的用處；最後一招隨學到的親傳技能變強
-      // 升級五招：Lv10、30、60、90、110（三主動、兩被動）
-      p_knife:     { name: '菜刀快斬', kind: 'active', lv: 10, role: '戰鬥', self: true, src: '升級', type: 'atk', mul: 1.4, interrupt: 0.5, cost: 5, vfx: 'slash',
+      // 升級五招：Lv15、30、60、90、110（三主動、兩被動）；v149（2026-12-19 使用者要求）菜刀快斬從 10 級改成 15 級
+      p_knife:     { name: '菜刀快斬', kind: 'active', lv: 15, role: '戰鬥', self: true, src: '升級', type: 'atk', mul: 1.4, interrupt: 0.5, cost: 5, vfx: 'slash',
         desc: '切菜練出來的快刀：攻擊 ×1.4；頭目蓄力時出刀，有機會把牠蓄的力打散' },
       p_eye:       { name: '掌櫃眼力', kind: 'passive', lv: 30, role: '特殊', self: true, src: '升級',
         fx: { crit: 0.06, money: 1.2 },
@@ -1708,7 +1708,7 @@ const MSK42 = {
         req: aff90('jiu'), reqText: '胡九娘好感 90（九娘指點一縷青丘真火）',
         desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.35，無視敵方防禦' },
       // v130（2026-12-17 使用者要求）：原本是開山破甲錘（單體物理、擊碎防禦，跟血手廚魔教的血煞魔焰掌重複），換成冶煉的本事；id 不變，舊存檔學會的照舊算學會
-      hammer:      { name: '姜家鍛法', kind: 'passive', lv: 1, rk: 'aff', mate: 'tie', role: '特殊', forge: 15,
+      hammer:      { name: '姜家鍛法', kind: 'passive', lv: 1, rk: 'aff', mate: 'tie', role: '特殊', forge: 15, always: true,   // v149：always＝學會就有用，不能放進技能格（Skills.isAlways）
         // 遊戲裡的條件是姜鐵兒的心意事件（好感 100，story-06 的 Teach45 換掉 req 和 reqText）；aff90 只留給改版前的舊存檔，括號裡那句是那一晚的旁白
         req: aff90('tie'), reqText: '姜鐵兒的心意事件（鐵兒把家傳的打鐵手法教給了你）',
         desc: '姜家傳下來的打鐵手法。少掌櫃當冶煉師時，成功率 +15%。學會就有用，不必帶在身上。' },
@@ -1973,8 +1973,11 @@ const MSK42 = {
         return Skills.pCan(k);
       });
       const learnedCount = allKeys.filter(k => Skills.pCan(k)).length;
+      // v149：學會就有用的技能（Skills.isAlways）不放進格子，下面另外列一排
+      const always = allKeys.filter(k => Skills.isAlways(k));
       const shown = allKeys.filter(k => {
         const s = PLAYER_SKILLS[k], can = Skills.pCan(k);
+        if (Skills.isAlways(k)) return false;
         if (tab === 'learned') return can;
         if (tab === 'active') return can && s.kind === 'active';
         if (tab === 'passive') return can && s.kind === 'passive';
@@ -1999,6 +2002,17 @@ const MSK42 = {
           <div class="sub">${s.desc}</div>${affNote ? `<div class="sub red">需要：${affNote}</div>` : ''}<div class="psk-btns">${kindBtn}${freeBtn}${can && typeof Soul !== 'undefined' ? Soul.btn('player', s) : ''}</div></div></div>`;
       };
 
+      // v149：學會就有用的技能：沒有「放進格子」的按鈕，標成「常駐」
+      const alwaysCard = (k) => {
+        const s = PLAYER_SKILLS[k], mate = s.mate && COMPANIONS[s.mate] ? COMPANIONS[s.mate] : null;
+        const pic = s.mate && typeof LOOKS !== 'undefined' && LOOKS[s.mate] && typeof portraitURL === 'function' ? `<img class="pt small" src="${portraitURL(LOOKS[s.mate], 2)}" alt="">` : '';
+        const mateTag = mate ? `<span class="psk44-mate">${mate.name}親傳</span>${typeof Love45 !== 'undefined' && s.love45 && Love45.on(s) ? '<span class="psk44-mate psk45-love">戀人</span>' : ''}` : `<span class="psk44-mate">${s.self ? (s.src || '自學') : '天生'}</span>`;
+        return `<div class="chef-card pskill psk44-card psk149-always">
+          ${pic}<div><b>${typeof SKI47 !== 'undefined' ? SKI47.img(s, 'player', 28, 'ski47-card') : '◆'} ${s.name}</b>${s.role ? `<span class="chip psk44-role">${s.role}</span>` : ''}${mateTag}<span class="chip psk149-on">常駐</span>
+          <div class="sub">${s.desc}</div></div></div>`;
+      };
+      const alwaysHTML = always.length && tab !== 'active'
+        ? `<h3 class="psk149-h">學會就有用 <small>不用放進技能格</small></h3><div class="chef-list psk44-grid">${always.map(alwaysCard).join('')}</div>` : '';
       const slot = (k, label) => `<div class="psk-slot"><small>${label}</small><b>${k && PLAYER_SKILLS[k] ? (typeof SKI47 !== 'undefined' ? SKI47.img(PLAYER_SKILLS[k], 'player', 22) + ' ' : '') + PLAYER_SKILLS[k].name : '（空）'}</b></div>`;
       const tabs = [
         ['learned', `已學會（${learnedCount}）`],
@@ -2010,7 +2024,7 @@ const MSK42 = {
         <p class="hint">可以帶 3 個技能（主動、被動、自選各一格）。少掌櫃自己會練成八招（升級五招，主線、探索、踢館各一招），其他要等夥伴的<b>心意事件</b>（好感 95），由對方親自傳授。</p>
         <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
         ${typeof SKI47 !== 'undefined' ? SKI47.legendHTML() : ''}<div class="psk44-tabs">${tabs}</div>
-        <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>`,
+        <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>${alwaysHTML}`,
         UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [], { wide: true, cls: 'psk44-modal' });
     };
 

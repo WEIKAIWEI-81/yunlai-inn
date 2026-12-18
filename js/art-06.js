@@ -4848,7 +4848,7 @@ const SIZE58 = {};
   const PMID = (e) => { const xs = XS(e); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: e.from.y }; };
   const TOP = (t) => t.y - (t.h || 40) / 2;
   const P = (g, x, y, w, h, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  const ELL = (g, x, y, rx, ry, c, a = 1) => { g.globalAlpha = CL(a); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); g.fill(); };
+  const ELL = (g, x, y, rx, ry, c, a = 1) => FX.disc ? FX.disc(g, x, y, rx, ry, c, CL(a)) : (g.globalAlpha = CL(a), g.fillStyle = c, g.fillRect(Math.round(x - rx), Math.round(y - ry), Math.max(1, Math.round(rx * 2)), Math.max(1, Math.round(ry * 2))));
   const BEAM = (g, x1, y1, x2, y2, w, c, a = 1) => { LINE(g, x1, y1, x2, y2, w, c, 0.48 * CL(a)); LINE(g, x1, y1, x2, y2, Math.max(1, w / 3), '#ffffff', CL(a)); };
   const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };   // 出錯也要 restore，不然畫布會一直偏移
   const ONCE = (e, k, fn) => FX.once(e, k, fn);
@@ -4881,9 +4881,8 @@ const SIZE58 = {};
     const pts = [[x0, y0]], n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 10));
     for (let i = 1; i < n; i++) { const u = i / n; pts.push([lerp(x0, x1, u) + Math.sin(sd * 37 + i * 7.3) * 6, lerp(y0, y1, u)]); }
     pts.push([x1, y1]);
-    for (const [lw, c, al] of [[w, col, 0.5], [Math.max(1, w / 3), '#ffffff', 1]]) {
-      g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath();
-      pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    for (const [lw, c, al] of [[w, col, 0.55], [Math.max(1, w / 3), '#ffffff', 1]]) {
+      for (let i = 0; i < pts.length - 1; i++) LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], lw, c, al);
     }
   };
   const bellShape = (g, cx, by, w, h, body, hi, rim, a) => {
@@ -5123,9 +5122,21 @@ const SIZE58 = {};
     return { flash: p >= imp && p < imp + 0.05 ? 0.2 : 0 };
   });
 
-  // 溪谷烤魚：炭火火星＋竹籤金黃烤魚滋滋生香→暖光回復全隊
+  // 溪谷烤魚：炭火火星＋竹籤金黃烤魚滋滋生香→暖光飛向傷勢最重的一位隊友回復生命
   def('kaoyu', 1.6, 0.52, 'wu_cook', (g, e, p, imp) => {
     const c = e.from, fx = c.x + 14, a = 1 - seg(p, 0.85, 1);
+    if (!e.one60) {
+      let tg = e.party && e.party[0] ? e.party[0] : c;
+      try {
+        const r = Explore.run;
+        if (r && r.hp && typeof HP42 !== 'undefined') {
+          const low = HP42.mostHurt ? HP42.mostHurt(r) : null;
+          if (low && Explore.memPos) tg = Explore.memPos(low);
+        }
+      } catch (err) { Dbg.err(err, 'v60kaoyu'); }
+      e.one60 = tg;
+    }
+    const tg = e.one60;
     SAT(e, p, 0, 'x_campfire');
     // 炭火與烤魚
     P(g, fx - 7, GY - 2, 14, 2, '#4a2414', a);
@@ -5135,12 +5146,18 @@ const SIZE58 = {};
     ELL(g, fx, fy, 7, 3.2, '#e09038', a); ELL(g, fx - 1, fy - 1, 5, 1.5, '#ffd070', a * 0.8);
     P(g, fx + 6, fy - 2, 3, 4, '#c07028', a);
     if (p > 0.2) FX.steam(g, fx, fy - 5, (e.t * 0.9) % 1, '#fff4c8', 3);
-    e.party.forEach((m, i) => {
-      const q = seg(p, 0.3 + i * 0.04, imp + i * 0.04);
-      if (q > 0 && q < 1) LIT(g, () => GLOW(g, lerp(fx, m.x, q), lerp(fy - 4, m.y - 16, q) - Math.sin(q * Math.PI) * 14, 5, '#ffd070', 0.85));
-    });
+    const q = seg(p, 0.3, imp);
+    if (q > 0 && q < 1) LIT(g, () => GLOW(g, lerp(fx, tg.x, q), lerp(fy - 4, tg.y - 16, q) - Math.sin(q * Math.PI) * 14, 6, '#ffd070', 0.9));
     SAT(e, p, imp, 'x_heal_warm');
-    if (p >= imp) HEAL(g, e, seg(p, imp, 1), ['#ffc860', '#fff4c8', '#90f0a0']);
+    if (p >= imp) {
+      const r = seg(p, imp, 1);
+      LIT(g, () => { GLOW(g, tg.x, tg.y - 6, 14 * (1 - r) + 3, '#ffd070', 0.65 * (1 - r)); RING(g, tg.x, GY, 4 + r * 18, 1.8, '#fff4c8', 1 - r, 0.28); });
+      for (let j = 0; j < 3; j++) {
+        const u = seg(r, j * 0.16, j * 0.16 + 0.6); if (u <= 0 || u >= 1) continue;
+        const hx = Math.round(tg.x - 6 + j * 6), hy = Math.round(tg.y - 4 - u * 22);
+        P(g, hx - 1, hy - 3, 3, 7, '#90f0a0', 1 - u); P(g, hx - 3, hy - 1, 7, 3, '#90f0a0', 1 - u);
+      }
+    }
   });
 
   // 菜刀快斬：連環切絲銀金刀光五連閃＋收刀十字星芒
@@ -5329,22 +5346,23 @@ const SIZE58 = {};
   // ============================================================
   //  3. 四招復甦／回魂技（1.6～1.8 秒）
   // ============================================================
-  // 提神藥湯（蘇蓮）：翡翠藥香碗升溫 → 金綠生機螺旋喚醒倒下夥伴
+  // 提神藥湯（阿蓮）：清藍提神藥碗升溫 → 蔚藍真氣光柱與星點流向全隊回復真氣
   def('tishentang', 1.6, 0.52, 'wu_cook', (g, e, p, imp) => {
     const m = PMID(e), x = m.x, y = m.y - 28, a = 1 - seg(p, 0.85, 1);
     SAT(e, p, 0, 'x_bubble');
-    P(g, x - 6, y, 12, 2, '#90f080', a); P(g, x - 6, y + 2, 12, 3, '#f0e8d8', a); P(g, x - 4, y + 5, 8, 2, '#d0c4b0', a);
-    LIT(g, () => GLOW(g, x, y, 12, '#90ff90', 0.55 * a));
-    FX.steam(g, x, y - 4, (e.t * 0.9) % 1, '#d8ffe0', 3);
+    P(g, x - 6, y, 12, 2, '#68b8ff', a); P(g, x - 6, y + 2, 12, 3, '#f0e8d8', a); P(g, x - 4, y + 5, 8, 2, '#d0c4b0', a);
+    LIT(g, () => GLOW(g, x, y, 12, '#70c0ff', 0.6 * a));
+    FX.steam(g, x, y - 4, (e.t * 0.9) % 1, '#c8ecff', 3);
     if (p >= imp) {
       const r = seg(p, imp, 1);
       LIT(g, () => e.party.forEach(mm => {
-        P(g, mm.x - 5, GY - 48 * (1 - r * 0.4), 10, 48 * (1 - r * 0.4), '#90ff98', 0.22 * (1 - r));
-        RING(g, mm.x, GY, 4 + r * 20, 1.8, '#ffe078', 1 - r, 0.28);
+        P(g, mm.x - 5, GY - 48 * (1 - r * 0.4), 10, 48 * (1 - r * 0.4), '#68b8ff', 0.25 * (1 - r));
+        P(g, mm.x - 1, GY - 52 * (1 - r * 0.4), 2, 52 * (1 - r * 0.4), '#ffffff', 0.55 * (1 - r));
+        RING(g, mm.x, GY, 4 + r * 20, 1.8, '#98d8ff', 1 - r, 0.28);
+        for (let k = 0; k < 4; k++) { const u = (r * 1.4 + k * 0.24) % 1; P(g, mm.x - 6 + k * 4, mm.y - 2 - u * 24, 2, 2, k % 2 ? '#ffffff' : '#80c8ff', (1 - u) * (1 - r)); }
       }));
-      HEAL(g, e, r, ['#90ff98', '#ffe888', '#ffffff']);
     }
-    SAT(e, p, imp, 'x_heal_herb');
+    SAT(e, p, imp, 'x_heal_chime');
   });
 
   // 回魂針（白芷）：北斗七枚銀針空中排陣 → 落下點穴 → 碧白回魂光柱升起
@@ -5373,27 +5391,30 @@ const SIZE58 = {};
     SAT(e, p, imp, 'x_heal_chime');
   });
 
-  // 醍醐灌頂（慧明）：金色佛輪綻光 → 甘露金雨自天傾注 → 蓮光復甦
+  // 醍醐灌頂（慧明）：金色佛輪綻光 → 佛掌虛影輕拍背心落下清明金光 → 全隊凝起金鐘護體紋
   def('tihuguanding', 1.8, 0.5, 'wu_heal', (g, e, p, imp) => {
     const m = PMID(e), cx = m.x, cy = 58, a = 1 - seg(p, 0.85, 1), o = OUT(seg(p, 0, 0.35));
     SAT(e, p, 0, 'x_lotus');
     if (o > 0) LIT(g, () => {
-      GLOW(g, cx, cy, 26 * o, '#ffe078', 0.5 * a);
-      RING(g, cx, cy, 20 * o, 1.8, '#ffe898', 0.85 * a);
-      RING(g, cx, cy, 13 * o, 1, '#ffffff', 0.65 * a);
-      for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + e.t * 0.8; LINE(g, cx + Math.cos(an) * 13 * o, cy + Math.sin(an) * 13 * o, cx + Math.cos(an) * 26 * o, cy + Math.sin(an) * 26 * o, 1.2, '#fff4c0', 0.6 * a); }
+      GLOW(g, cx, cy, 24 * o, '#ffe078', 0.5 * a);
+      RING(g, cx, cy, 20 * o, 2, '#ffe898', 0.85 * a);
+      RING(g, cx, cy, 12 * o, 1, '#ffffff', 0.7 * a);
+      for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + e.t * 0.8; LINE(g, cx + Math.cos(an) * 12 * o, cy + Math.sin(an) * 12 * o, cx + Math.cos(an) * 24 * o, cy + Math.sin(an) * 24 * o, 1.2, '#fff4c0', 0.65 * a); }
     });
-    if (p > 0.22 && p < 0.86) LIT(g, () => {
-      const rw = 16 * Math.sin(seg(p, 0.22, 0.86) * Math.PI);
-      P(g, cx - rw / 2, cy + 4, rw, GY - cy - 4, '#ffe890', 0.26 * a);
-      P(g, cx - 2, cy + 4, 4, GY - cy - 4, '#ffffff', 0.55 * a);
-    });
-    if (p >= imp) {
-      const r = seg(p, imp, 1);
-      LIT(g, () => e.party.forEach(mm => RING(g, mm.x, GY, 5 + r * 24, 2, '#ffe890', 1 - r, 0.28)));
-      HEAL(g, e, r, ['#ffe888', '#ffffff', '#b8ffa8']);
+    const palmQ = seg(p, 0.2, imp);
+    if (palmQ > 0 && palmQ < 1) {
+      const py = lerp(cy + 4, m.y - 18, IN(palmQ));
+      LIT(g, () => { SPR(g, PALM, { r: '#ffe078' }, cx, py, 2, 0.9 * a); GLOW(g, cx, py, 12, '#fff4c0', 0.6 * a); });
     }
-    SAT(e, p, imp, 'x_heal_chime');
+    if (p >= imp) {
+      const r = seg(p, imp, 1), ha = 1 - r;
+      LIT(g, () => e.party.forEach(mm => {
+        RING(g, mm.x, GY, 5 + r * 22, 2, '#ffe890', ha, 0.28);
+        RING(g, mm.x, mm.y - 8, 12, 1.5, '#ffe078', ha * 0.85, 1.25);
+        STAR(g, mm.x, mm.y - 22, 5 * ha + 1, '#ffffff', ha, 4);
+      }));
+    }
+    SAT(e, p, imp, 'x_bell');
   });
 
   // 醒神禪湯（主角）：古樸禪茶壺傾注琥珀靈露 → 金色禪圓波紋喚醒隊友
@@ -7347,6 +7368,16 @@ const KI74 = {
     } else if (e.fx === 'tea') {
       SAT(e, p, 0.1, 'x_pour');
       for (const pm of e.party) FX.steam(g, pm.x, pm.y - 18, q, '#f0f4e8', 3);
+    } else if (e.fx === 'hot') {
+      SAT(e, p, 0.12, 'x_metal');
+      const r = seg(p, 0.12, 0.78);
+      if (r > 0 && r < 1) {
+        for (const pm of e.party) {
+          LIT(g, () => { GLOW(g, pm.x, pm.y - 6, 12 * (1 - r) + 3, '#ff7028', 0.55 * (1 - r)); RING(g, pm.x, GY, 4 + r * 18, 2, '#ffb040', 1 - r, 0.28); });
+          for (let k = 0; k < 4; k++) { const u = (r * 1.6 + k * 0.25) % 1; P(g, pm.x - 6 + k * 4, pm.y - 2 - u * 18, 2, 2, k % 2 ? '#ffe070' : '#ff5020', (1 - u) * a); }
+        }
+      }
+      AT(e, p, 0.14, 'hotsp', () => BURST(m.x, m.y - 8, 12, ['#ffffff', '#ffe070', '#ff6020'], 70, 0.45));
     } else if (e.fx === 'psn' && t) {
       SAT(e, p, 0.12, 'x_foxcry');
       LIT(g, () => GLOW(g, t.x, t.y, 12 * (1 - q) + 3, '#44d4b4', 0.5 * a));
@@ -7374,7 +7405,7 @@ const KI74 = {
     const em0 = E.emit;
     E.emit = function (k) {
       const out = em0.apply(this, arguments);
-      try { const b = E.run && E.run.battle; if (k === 'break' && b && b.hot69 && b.hot69by && live()) PROC74.fire(b.hot69by, '趁熱打鐵', 'counter'); } catch (err) { Dbg.err(err); }
+      try { const b = E.run && E.run.battle; if (k === 'break' && b && b.hot69 && b.hot69by && live()) PROC74.fire(b.hot69by, '趁熱打鐵', 'hot'); } catch (err) { Dbg.err(err); }
       return out;
     };
   }

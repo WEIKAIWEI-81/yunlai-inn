@@ -1524,13 +1524,17 @@ if (typeof window !== 'undefined' && typeof UI !== 'undefined' && UI.onAct) {
 // 用途：營業時各崗位的夥伴冒對話氣泡（櫃台招呼、跑堂端菜、廚房出菜、雜役擦桌，每個人說法不一樣）；崗位能力低或體力低偶爾搞砸（炒焦、摔破碗盤、算錯帳、打翻水桶）並畫出動畫。Sim 在 spawnParty／finishCooking／pickup／deliver／checkIn／payAndLeave／擦完桌子時叫 Work147，Sim.draw 最後畫動畫（`Work147.draw`）
 //  ・說話：有事時 35% 機會說一句；同一個人至少隔 30 分鐘、全店至少隔 6 分鐘（遊戲時間），免得滿畫面都是字
 //  ・搞砸：崗位主要能力（廚房廚藝、跑堂身法、櫃台口才、雜役體魄）低於 30（畫面上 300）越低越容易，體力低於 40 也會；最多一成二，同一個人至少隔 45 分鐘
-//    炒焦 → 這道菜重做｜摔破碗盤 → 端的菜回廚房重做｜算錯帳 → 那組住客滿意度 -5｜打翻水桶 → 那張桌子多擦一會兒
+//    炒焦 → 這道菜重做｜摔破碗盤 → 賠 5 文，端的菜回廚房重做｜算錯帳（住客入住、客人結帳時）→ 賠 5 文｜打翻水桶 → 那張桌子多擦一會兒
+//    v149（2026-12-19 使用者要求「打破餐具收入 -5，燒焦要重新做，掌櫃太累或太菜可能算錯錢 -5 文」）：賠的錢照 `WORK147.LOSS`，錢不會扣到負的；
+//    打烊結算多一行今天搞砸幾次、賠了多少（S.stats.oopsKind147／oopsLoss147，ui.js 的 showSummary）
 //  ・動畫用現實時間（ANIM.t）：黑煙、碎瓷片、撒出來的銅錢、水花；沒有畫面的無頭測試照樣會搞砸，只是不說話、不畫
 const WORK147 = {
   P_SAY: 0.35, GAP_ONE: 30, GAP_ALL: 6,
   LOW: 30, P_MAX: 0.12, GAP_OOPS: 45,
   ATTR: { cook: 'cook', waiter: 'speed', desk: 'charm', cleaner: 'str' },
   OOPS: { cook: 'burn', waiter: 'break', desk: 'desk', cleaner: 'spill' },
+  LOSS: { break: 5, desk: 5 },   // v149：摔破碗盤、算錯帳賠的錢（文）
+  NAME: { burn: '炒焦', break: '摔破碗盤', desk: '算錯帳', spill: '打翻水桶' },
   // 一般的說法（沒有自己說法的夥伴、或抽到一般的時候）
   SAY: {
     arrive: ['客官請進！', '客官裡面請～', '幾位？這邊請！', '歡迎光臨雲來客棧！', '客官吃飯還是住店？', '外頭風大，快進來坐！'],
@@ -1597,6 +1601,9 @@ const Work147 = {
     if (!(p > 0) || Math.random() >= p) return null;
     w.oops147 = t;
     S.stats.oops147 = (S.stats.oops147 || 0) + 1;
+    S.stats.oopsKind147 = S.stats.oopsKind147 || {};
+    S.stats.oopsKind147[kind] = (S.stats.oopsKind147[kind] || 0) + 1;
+    const lost = Work147.lose(S, WORK147.LOSS[kind] || 0);   // v149
     if (S.speechOn) {
       const own = WORK147.WHO[w.id] && WORK147.WHO[w.id].oops;
       const L = w.fat <= 0.6 && Math.random() < 0.5 ? WORK147.TIRED : own && Math.random() < 0.6 ? own : WORK147.OOPS_SAY[kind];
@@ -1606,8 +1613,25 @@ const Work147 = {
       const at = st ? { x: st.x, y: st.y } : kind === 'desk' && dp ? { x: dp.x, y: dp.y - 6 } : { x: w.x, y: w.y };
       Work147.fx.push({ kind, x: at.x, y: at.y, t0: ANIM.t, seed: Math.random() * 6 });
       if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'coin');
+      if (lost > 0) { S.addFloater(at.x, at.y - 18, '-' + lost, '#ff6a5a'); S.log(`${State.name(w.id)}${WORK147.NAME[kind]}，賠了 ${lost} 文。`, 'bad'); }
     }
     return kind;
+  },
+  // v149：搞砸賠錢（錢不會扣到負的），回傳實際賠了多少
+  lose(S, n) {
+    if (!(n > 0) || typeof G === 'undefined' || !G) return 0;
+    const d = Math.max(-G.money, -n);
+    G.money += d;
+    S.stats.oopsLoss147 = (S.stats.oopsLoss147 || 0) - d;
+    return -d;
+  },
+  // v149：打烊結算那一行：今天搞砸了幾次、賠了多少
+  summary(s) {
+    const K = s && s.oopsKind147;
+    if (!K) return '';
+    const parts = ['burn', 'break', 'desk', 'spill'].filter((k) => K[k]).map((k) => `${WORK147.NAME[k]} ${K[k]} 次`);
+    if (!parts.length) return '';
+    return `<br>💥 夥計搞砸：${parts.join('・')}${s.oopsLoss147 ? `，<span class="red">賠了 ${s.oopsLoss147} 文</span>` : ''}`;
   },
   DUR: { burn: 2.6, break: 2.4, desk: 1.8, spill: 2.4 },
   draw(g, v2) {
