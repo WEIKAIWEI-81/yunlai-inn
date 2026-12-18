@@ -6774,6 +6774,9 @@ const FX113 = {
 //   ・Stage140.release()：演完，大家走回原本的位置，切回原本的畫面，回到平常的畫法。營業、出門、標題、結局畫面一律不演（Stage140.reset）。
 //   ・包 Sim.draw（最外層：換成演出的人和場景，再畫說話的人頭上的小對話框、淡入淡出）、Sim.drawEntity（面向左邊時左右翻過來）。
 //   ・v141：多三個場景 mk_gate 桃溪村口、market 桃溪夜市（白天是菜市場）、mk_dock 桃溪碼頭。背景用 Village141.bg（照時辰挑白天或夜裡），人物由這一段自己畫（drawMap）。
+//   ・v144：多一個場景 room 住客的客房（夜裡跟住客交談時，2026-12-18 使用者要求「直接顯示他們的房間畫面，不用走進來走出去」）。
+//     畫的是 inn-04 長按客房跳出來的小窗（Room64.paint，家具跟著客棧等級換）放大三倍：住客坐在桌子後面，同行的人坐左邊的凳子、床沿，
+//     少掌櫃坐在右邊的凳子上，說話的人頭上冒小泡泡。哪一間房由 Stage140.room({ ri, looks, who }) 指定（ui-06 的 Play140.roomOf）。
 const Stage140 = (function () {
   const R = Math.round;
   const OUT = { front: 1, rest: 1, farm: 1 };
@@ -7146,7 +7149,7 @@ const Stage140 = (function () {
       if (!S.on) {
         S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look)).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true }));
         if (!S.ents.some((e) => e.id === 'player') && typeof LOOKS !== 'undefined') S.ents.push(mk('player', SCENE.deskPos.x, SCENE.deskPos.y, { home: true }));
-        S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null;
+        S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.room = null;
       }
       S.on = true; S.settle = false; S.fast = 1; S.lastTick = now();
       if (scene && scene !== S.scene) this.swap(scene, null);
@@ -7310,7 +7313,30 @@ const Stage140 = (function () {
       // 待命的人裡，演出的時候被拿掉的（例如走出店門的夥伴回來了）就不用等
       if (all) this.reset();
     },
-    reset() { S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; },
+    reset() { S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.room = null; },
+    // v144：要切到哪一間客房：ri 第幾間，looks 房裡的人（第一個是說話的住客），who 那位住客說話時的 id
+    room(o) { S.room = o || null; },
+    // v144：畫客房：借客房小窗（Room64.paint，104×66）放大三倍，上下各裁掉三點剛好 320×180，左右留 4 點黑邊
+    drawRoom(g) {
+      g.fillStyle = '#0a0606'; g.fillRect(0, 0, 320, 180);
+      const rm = S.room, R6 = typeof Room64 !== 'undefined' ? Room64 : null;
+      if (!rm || !R6 || typeof TIER64 === 'undefined' || !G.rooms || !G.rooms[rm.ri] || typeof document === 'undefined') return;
+      if (!rm.cv) { rm.cv = document.createElement('canvas'); rm.cv.width = R6.W; rm.cv.height = R6.H; }
+      const rg = rm.cv.getContext('2d'), t = now(), E = R6.env(), T = TIER64[E.lv] || TIER64[1];
+      rg.imageSmoothingEnabled = false;
+      // 住客坐在桌子後面，同行的人坐左邊的凳子、床沿；少掌櫃坐在右邊的凳子上
+      const people = rm.looks.slice(0, 3).map((look, i) => ({ look, pose: ['B', 'L', 'E'][i], act: 'tea' }));
+      const me = { look: lookOf('player'), pose: 'R', act: 'tea' };
+      people.push(me);
+      // 說話的人頭上冒泡泡（Room64 的泡泡照 talk 跟時間交替出現，這裡讓說話的人一直有）
+      const talk = Math.floor(t / 1.8) % 2;
+      if (S.speaker === 'player') me.talk = talk;
+      else if (S.speaker && S.speaker === rm.who) people[0].talk = talk;
+      rg.clearRect(0, 0, R6.W, R6.H);
+      try { R6.paint(rg, T, E, { state: 'lodger', people, cap: '' }, t, R6.hash(rm.ri * 977 + 13)); } catch (e) { }
+      g.save();
+      try { g.imageSmoothingEnabled = false; g.drawImage(rm.cv, 0, 3, R6.W, R6.H - 6, 4, 0, R6.W * 3, (R6.H - 6) * 3); } finally { g.restore(); }
+    },
     // 演出用的名單：給 Sim.draw 當 idleWorkers
     list() { return S.ents.filter((e) => !e.gone); },
     // 頭上的小對話框（說話的人）、小符號、淡入淡出
@@ -7476,6 +7502,7 @@ const Stage140 = (function () {
       try {
         if (Q) { const a = Math.max(1, R(Q.a * (1 - Q.t / Q.dur))); g.fillStyle = '#000'; g.fillRect(0, 0, 320, 180); g.translate(R((Math.random() * 2 - 1) * a), R((Math.random() * 2 - 1) * a)); }
         if (MAP[sc]) { Stage140.drawMap(g, o); Stage140.overlay(g); return; }   // v141：桃溪村內
+        if (sc === 'room') { Stage140.drawRoom(g); Stage140.overlay(g); return; }   // v144：住客的客房
         const f0 = V ? V.force : null, c0 = V ? V.cast : null, fl0 = UI.floor2;
         try {
           if (V) { V.force = OUT[sc] ? sc : sc === 'f2' ? 'f2' : 'f1'; V.cast = OUT[sc] ? o.idleWorkers : null; }

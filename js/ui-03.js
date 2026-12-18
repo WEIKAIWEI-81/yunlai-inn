@@ -224,8 +224,16 @@ const Ex43 = {
 
 // ---------- 手機：固定在上面的兩列，照實際高度排 ----------
 const Stick43 = {
-  ro: null, el: null,
+  ro: null, el: null, stg: '0px',   // stg：上次設的 --stg144（CSS 沒設時本來就當 0）
   set() {
+    // v144：手機直拿時遊戲畫面固定在上方（css/extra.css 的 v144），面板裡固定的那幾列要排在它下面：
+    //   --stg144＝畫面上緣留的 4 點＋遊戲畫面（含下面的訊息）＋外框和底色 8 點；畫面沒有固定（電腦版、橫拿、標題）時是 0
+    const sw = document.getElementById('stage-wrap');
+    if (sw) {
+      const fix = document.body.classList.contains('ops-m') && typeof getComputedStyle === 'function' && getComputedStyle(sw).position === 'sticky';
+      const v = fix ? Math.round(sw.getBoundingClientRect().height) + 12 + 'px' : '0px';
+      if (Stick43.stg !== v) { Stick43.stg = v; document.body.style.setProperty('--stg144', v); }
+    }
     const el = Stick43.el; if (!el || !el.isConnected) return;
     const h = Math.round(el.getBoundingClientRect().height);
     if (h > 0) document.body.style.setProperty(el.closest('.night-panel') ? '--act43n' : '--act43', h + 'px');
@@ -423,6 +431,8 @@ const Stick43 = {
     const panel = document.getElementById('panel');
     if (panel && typeof MutationObserver !== 'undefined') new MutationObserver(() => { Stick43.watch(); Stick43.set(); }).observe(panel, { childList: true, subtree: true });
     Stick43.watch();
+    const sw = document.getElementById('stage-wrap');   // v144：遊戲畫面的高度變了（訊息多一行、夥計列出現）也跟上
+    if (sw && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => Stick43.set()).observe(sw);
     window.addEventListener('resize', () => Stick43.set());
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Stick43.set());
     setInterval(() => { if (document.body.classList.contains('ops-m') && !document.hidden) Stick43.set(); }, 1500);   // 保險：系統字放大、換行時也跟上

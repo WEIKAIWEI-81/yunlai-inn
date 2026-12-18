@@ -618,6 +618,8 @@ const Inn42 = {
     if (typeof Game === 'undefined' || Game.phase !== 'night' || typeof G === 'undefined' || !G) return false;
     if (typeof Explore !== 'undefined' && Explore.run) return false;
     if (typeof UI !== 'undefined' && UI.floor2 && State.has2F && State.has2F()) return false;
+    // v144：劇情演出切到大堂以外的地方（住客的客房、門前、後院、桃溪村內……）：泡泡是照大堂的位置放的，先收起來
+    if (typeof Stage140 !== 'undefined' && Stage140.S && Stage140.S.on && Stage140.S.scene !== 'f1') return false;
     return true;
   },
   mark(id) {

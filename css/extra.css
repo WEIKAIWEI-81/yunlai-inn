@@ -1290,6 +1290,12 @@ body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 
   body[data-phase="explore"] #stage-wrap, body[data-phase="business"] #stage-wrap { top: calc(6px + var(--sa-t)); }
   /* 手機版把紀錄疊進遊戲畫面時（ops-m）原本改成 relative，畫面就不會固定在上方；sticky 一樣能讓裡面的紀錄對齊 */
   body.ops-m[data-phase="explore"] #stage-wrap, body.ops-m[data-phase="business"] #stage-wrap { position: sticky; }
+  /* v144（2026-12-18 使用者要求「遊戲畫面固定住，只有下面可以滑動」）：手機直拿時，準備、夜晚、打烊、開場也一樣把遊戲畫面固定在上方，
+     下面的面板往上捲到遊戲畫面底下；夜裡按住客的「交談」、夥伴的「閒聊」時一直看得到畫面。面板裡固定的那幾列排在遊戲畫面正下方（見下面 v42c 那幾行的 --stg144） */
+  body.ops-m:not([data-phase="title"]):not([data-phase="ending"]) #stage-wrap {
+    position: sticky; top: calc(4px + var(--sa-t)); z-index: 8;
+    outline: 100vw solid var(--bg); outline-offset: 4px; clip-path: inset(-8px -100vw -8px -100vw);   /* 兩側和下緣補上底色，捲上來的東西不會從旁邊露出來 */
+  }
   .tabs { top: var(--sa-t); }
   #panel .actions { padding-bottom: calc(8px + var(--sa-b)); }
 }
@@ -1322,9 +1328,10 @@ body .fs29-btn { right: max(6px, var(--sa-r)); bottom: calc(6px + var(--sa-b)); 
 body .fs29-tip { left: max(8px, var(--sa-l)); right: max(8px, var(--sa-r)); bottom: calc(8px + var(--sa-b)); }
 
 /* v42c 手機直向（ops-m）：「開門營業」「就寢」那一列和分頁固定在上方時，要躲開狀態列；這一列在上面，底下不用留白 */
-body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { top: var(--sa-t); padding-bottom: 4px; }
-body.ops-m #panel > .tabs { top: calc(var(--act43, 47px) + var(--sa-t)); }   /* v43：--act43 是上面那一列的實際高度（js/v43ui.js） */
-body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--act43n, 52px) + var(--sa-t)); z-index: 6; }
+/*   v144：遊戲畫面固定在上方時，這幾列排在它下面。--stg144 是遊戲畫面的高度加上下面那條底色（ui-03 的 Stick43 量好放進 body；畫面沒有固定時是 0） */
+body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { top: calc(var(--stg144, 0px) + var(--sa-t)); padding-bottom: 4px; }
+body.ops-m #panel > .tabs { top: calc(var(--stg144, 0px) + var(--act43, 47px) + var(--sa-t)); }   /* v43：--act43 是上面那一列的實際高度（js/v43ui.js） */
+body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--stg144, 0px) + var(--act43n, 52px) + var(--sa-t)); z-index: 6; }
 
 /* ===== [v44.css] ===== */
 /* v44：主角 33 招好感 90 親傳技能欄與防呆提示樣式 */

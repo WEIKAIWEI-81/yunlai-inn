@@ -775,7 +775,7 @@ if (typeof window !== 'undefined') {
 //   ・只在客棧裡演（準備、夜晚、打烊、開場）；營業中、祕境、比武、標題、結局照舊不演。無頭模擬不演。
 //   ・演出表 PLAY140（下面），用劇情的 id 找（早上的劇情用 STORY_DAYS 的 id；夜裡按按鈕開始的用「按鈕名:id」，例如 sagaTalk:qinlao），
 //     找不到 id 的用台詞裡特別的一句找（when）。每一個演出表：
-//       scene：一開始切到哪個場景（front 門前、rest 後院、farm 田地、kitchen 廚房、f1 大堂）
+//       scene：一開始切到哪個場景（front 門前、rest 後院、farm 田地、kitchen 廚房、f1 大堂；v144 起 room 是住客的客房，夜裡跟住客交談用，見 Play140.roomOf）
 //       min：演出時畫面用的時間（例如天還沒亮），不寫就照現在
 //       start：第一句之前要做的動作
 //       cue：[[哪一句, 動作表, 'pre'｜'with'], …]。哪一句可以是正規式（比對台詞）、'@人'（這個人第一次說話）、數字（第幾句）。
@@ -978,6 +978,7 @@ const Play140 = (function () {
   const Play140 = {
     P, LEAVE, ARRIVE,
     S: [],   // 演出表（PLAY140）
+    ROOM: { scene: 'room', auto: false },   // v144：在住客的客房演（find 最前面挑這一個）
     off: false,   // 測試用：設成 true 就不演
     ok() {
       if (Play140.off || typeof Stage140 === 'undefined' || !Stage140.live()) return false;
@@ -987,6 +988,10 @@ const Play140 = (function () {
     },
     // 找演出表
     find(lines, tag) {
+      // v144（2026-12-18 使用者要求「跟住客的閒聊直接顯示他們的房間畫面就可以了，不用走進來走出去」）：
+      //   夜裡按住客、樓上傳說訪客的「交談」，那個人有客房：直接切到客房演，聊完切回大堂。
+      //   比下面的專屬演出表優先（傳說訪客原本是從樓上走下來、說完再上樓）；沒有客房的（踢館對手上門之類）照舊
+      if (Play140.roomOf(tag)) return Play140.ROOM;
       for (const s of Play140.S) {
         if (s.tag && tag && (s.tag instanceof RegExp ? s.tag.test(tag) : [].concat(s.tag).includes(tag))) return s;
       }
@@ -1019,6 +1024,7 @@ const Play140 = (function () {
           if (hit) p.scene = Play140.village(hit) || 'away';   // v141：桃溪村內的地方換到那張圖演
         }
       } else p.scene = s.scene;
+      if (p.scene === 'room') p.room = Play140.roomOf(tag);   // v144：住客的客房
       if (!(s && (s.auto === false || s.start)) && p.scene !== 'away' && p.scene !== 'roof') p.placed = Play140.placed(lines, p.scene);
       return p;
     },
@@ -1290,9 +1296,27 @@ const Play140 = (function () {
       else if (sc === 'f1' && Play140.lodger(id, true)) o.from = 'stairs';   // 已經住下的訪客：從樓上下來
       return ['in', id, Play140.slot(p, id), o];
     },
+    // v144：夜裡跟住客交談（lodgerTalk:住客 id）、跟住在樓上還沒加入的傳說訪客交談（visitorTalk:id）：那個人住的客房
+    //   回傳 { ri 第幾間, looks 房裡的人, who 住客說話時的 id }；沒有房間（例如已經退房）回傳 null，照平常在大堂演
+    roomOf(tag) {
+      const m = /^(lodgerTalk|visitorTalk):(.+)$/.exec(tag || '');
+      if (!m || typeof G === 'undefined' || !G || !Array.isArray(G.rooms)) return null;
+      const occ = P.occ0 && P.occ0.length === G.rooms.length ? P.occ0 : G.rooms.map((r) => r && r.occ);   // 按下按鈕那一刻的住房
+      if (m[1] === 'lodgerTalk') {
+        const l = (G.lodgers || []).find((x) => String(x.id) === m[2]);
+        const ri = l ? occ.indexOf(l.id) : -1;
+        if (ri < 0 || !l.name) return null;
+        const looks = (l.looks && l.looks.length ? l.looks : [l.look]).filter(Boolean).slice(0, Math.max(1, Math.min(3, l.size || 1)));
+        return looks.length ? { ri, looks, who: 'o:' + l.name } : null;
+      }
+      const ri = occ.indexOf('L:' + m[2]);
+      const look = typeof LOOKS !== 'undefined' && LOOKS[m[2]];
+      return ri >= 0 && look ? { ri, looks: [look], who: m[2] } : null;
+    },
     // 開場切到別的地方：少掌櫃在中間，其他人說話時才進來
     sceneIn(p) {
       const sc = p.scene;
+      if (sc === 'room') { Stage140.room(p.room); return [['scene', 'room', {}]]; }   // v144：直接切到客房，房裡的人由 Stage140.drawRoom 畫
       if (sc === 'roof') {   // 屋頂上：切到門前，說話的人一開始就坐在屋頂上
         p.roof = true; p.roofN = 0;
         const place = {}, who = [];
@@ -1477,8 +1501,10 @@ const Play140 = (function () {
     if (typeof UI === 'undefined' || !UI.dialog || typeof Stage140 === 'undefined') return;
     // 哪個按鈕開始的對話（夜裡的客人、閒聊、住客）
     if (UI.onAct) UI.onAct(null, function (a, ds, el, next) {
-      const b0 = P.btn; P.btn = a + ':' + ((ds && (ds.id || ds.k)) || '');
-      try { return next(); } finally { P.btn = b0; }
+      const b0 = P.btn, o0 = P.occ0; P.btn = a + ':' + ((ds && (ds.id || ds.k)) || '');
+      // v144：按下「交談」那一刻誰住哪一間（傳說訪客答應加入時，Legends.talk 一開始就把客房空出來了；演的時候還是在他的客房）
+      P.occ0 = (a === 'lodgerTalk' || a === 'visitorTalk') && typeof G !== 'undefined' && G && Array.isArray(G.rooms) ? G.rooms.map((r) => r && r.occ) : null;
+      try { return next(); } finally { P.btn = b0; P.occ0 = o0; }
     }, 'ui-06.js');
     // 早上的劇情：每一段的 id
     const dc0 = Layers.below('UI.dialogChain', 'v140play', UI);
@@ -2235,6 +2261,8 @@ const PLAY140 = [
   { tag: 'j2_plan', when: /秋水和阿牛一早就來了/, cue: [[/秋水和阿牛一早就來了/, [['in', ['aniu', 'qiushui'], [['near', 'player', -12, 20], ['near', 'player', 12, 20]]]]]] },
   // v108join.js:201：秋水的船靠岸、阿牛扛著魚跟在後面；阿牛要到後半段才開口，自動規則讓他那時才從後門進來
   { tag: 'j2_join', when: /秋水的小船又靠在了後門的溪岸邊/, cue: [[/秋水的小船又靠在了後門的溪岸邊/, [['in', ['qiushui', 'aniu'], ['midR', 'R2'], { gap: 0.6 }]]]] },
+  // v144：夜裡按住客、樓上傳說訪客的「交談」，那個人有客房時不看這張表，直接在客房演（Play140.find 最前面、Play140.ROOM）。
+  //   上面傳說訪客「從樓上下來、說完回樓上」那幾筆，現在只在對方沒有客房時才用得到
 ];
 Play140.S.push(...PLAY140);
 
@@ -2304,6 +2332,8 @@ const Skip143 = {
     if ((/^【[^】]+】./.test(t) && !Skip143.SKIP_TAG.test(t)) || /^（(獲得|得到|名聲|好感|經驗|銀兩|魄)/.test(t) || /加入了[！!]?$/.test(t)) return Skip143.add(t);
     if (l[0] !== 'narr') return;
     if (/^(獲得|得到)/.test(t)) return Skip143.add(t);
+    // v144：學會新菜（住客交談：「學會了新菜「夫妻肺片」（川味・涼菜）！」）、記下來的情報（「（祕境傳聞已記在「外出」頁）」「（打聽到料理踢館的情報，記在準備畫面上了）」）
+    if (/^學會了/.test(t) || /^（[^）]*記在[^）]*(頁|畫面|手札|圖鑑|紀錄)/.test(t)) return Skip143.add(t.replace(/^（|）$/g, ''));
     // 旁白最後括號裡的收穫：「……（瑤光好感 +10、名聲 +150）」只列括號裡那一段
     const tail = t.match(/（([^（）]*(名聲|好感|獲得|得到|全能力|經驗|銀兩|×\s?\d|[+＋]\s?\d)[^（）]*)）[。！]?$/);
     if (tail) return Skip143.add(tail[1]);
