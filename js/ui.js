@@ -146,9 +146,16 @@ const UI = {
     } else UI.renderDialog();
   },
   // 依序播放多段對話
+  //   v150：播的時候 UI.chain 加一、播完減一（UI.chainT 是最後一段開始的時間）。Fanfare 看到還沒播完，加入夥伴這類卡片就等整串播完才跳
   dialogChain(list, onDone) {
+    UI.chain = (UI.chain || 0) + 1;
+    let ended = false;
     const next = (i) => {
-      if (i >= list.length) return onDone && onDone();
+      UI.chainT = Date.now();
+      if (i >= list.length) {
+        if (!ended) { ended = true; UI.chain = Math.max(0, UI.chain - 1); }
+        return onDone && onDone();
+      }
       const ev = list[i];
       if (ev.unlock) return UI.unlockPopup(ev.unlock, () => next(i + 1));
       UI.dialog(ev.lines, () => { ev.after && ev.after(); next(i + 1); });

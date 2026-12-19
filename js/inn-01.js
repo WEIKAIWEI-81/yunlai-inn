@@ -22,6 +22,18 @@ const OPS_SPARK = { p: 0.1, n: [1, 2] };                   // 工作時 10% 機�
 // ---------- 特別的提示框 ----------
 const Fanfare = {
   q: [], cur: null, seen: {}, mute: 0,
+  // v150（2026-12-19 使用者要求「青苗劇情還沒結束就跳出成為隊友的通知，通知等劇情後再跳」）：
+  //   除了對話框開著，這些時候也先不跳：一整串劇情（UI.dialogChain，早上的劇情、中間的解鎖提示）還沒播完，
+  //   還有 waits 登記的條件（ui-06 v140play：劇情演出的人還在走位、畫面暗下來轉場、跟住客的交談還沒結束）。
+  //   有人等這張卡關掉才往下走的（onClose）只等對話框和演出，不等整串劇情，免得互相等
+  waits: [],
+  busy(it) {
+    if (typeof UI !== 'undefined' && UI.dlg) return true;
+    const soft = !(it && it.onClose);
+    if (soft && typeof UI !== 'undefined' && UI.chain > 0 && Date.now() - (UI.chainT || 0) < 600000) return true;
+    for (const f of Fanfare.waits) { try { if (f(soft)) return true; } catch (e) { Dbg.err(e, 'Fanfare.waits'); } }
+    return false;
+  },
   KIND: {
     skill: { label: '習得新招式', icon: '⚔' }, dish: { label: '學會新菜', icon: '🍲' }, gear: { label: '獲得裝備', icon: '🗡' },
     relic: { label: '獲得法寶', icon: '✦' }, quest: { label: '任務', icon: '📜' },
@@ -58,9 +70,11 @@ const Fanfare = {
   },
   pump() {
     if (Fanfare.cur || !Fanfare.q.length) return;
-    // 對話還在進行就等它說完，免得蓋住台詞
-    if (typeof UI !== 'undefined' && UI.dlg) { Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 250); return; }
-    const it = Fanfare.cur = Fanfare.q.shift(), o = it.o, K = Fanfare.KIND[o.kind] || Fanfare.KIND.quest;
+    // 對話還在進行就等它說完，免得蓋住台詞（v150：劇情還在演、一整串還沒播完也等，見 busy）
+    //   排在前面的卡在等劇情播完時，後面有人等著關掉才往下走的卡（onClose）先跳
+    const at = Fanfare.q.findIndex((x) => !Fanfare.busy(x));
+    if (at < 0) { Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 250); return; }
+    const it = Fanfare.cur = Fanfare.q.splice(at, 1)[0], o = it.o, K = Fanfare.KIND[o.kind] || Fanfare.KIND.quest;
     let root = document.getElementById('fanfare');
     if (!root) { root = document.createElement('div'); root.id = 'fanfare'; document.body.appendChild(root); root.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest && e.target.closest('.ff-desc [data-tip]')) return; Fanfare.close(); }); }
     const esc = (t) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(String(t || ''), 'narr') : String(t || ''));

@@ -2043,6 +2043,7 @@ const MOB56 = {
 //      頭目倒下（第一次或喚回再打都算）bossRate 的機會掉一顆
 //      踢館：八、十、十一、十二月（季冬或御膳房總管）的對手各一顆；戰鬥系、經營系都算
 //      節慶：元宵猜燈謎、重陽登高、臘八各一顆（每一輪各一次）
+//        v150：元宵的燈謎併進桃溪村市集那一段（story-09 的 v149yuanxiao，頭獎就是悟道丹）；這裡的元宵燈謎只在市集那一段沒演的時候才演（cond）
 //      魄商店：50 魄一顆，每一輪最多換 4 顆
 //      （一輪全部拿到大約 12 顆；第一版約 17 顆，減了三成）
 //  ・經營經驗 ×EXP56.biz（讓不常外出的人也能慢慢升級）
@@ -2162,8 +2163,9 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
   const dayOf = (m, dd) => { for (let d = 1; d <= 120; d++) if (State.month(d) === m && State.dom(d) === dd) return d; return null; };
   const got = (n) => ['narr', `得到「悟道丹」×${n}（在夥伴卡上按「服丹」使用）`];
   const FEST = [
-    { id: 'exp56_lantern', m: 1, d: 5, n: 1, lines: [
-      ['narr', '元宵夜，鎮上的燈會掛滿了燈謎。藥鋪掌櫃在台上擺了頭獎，說誰猜中最後一題就歸誰。'],
+    // v150：市集那一段已經給過悟道丹（cookbook.js 記的 festPrize_tangyuan）就不演，免得猜兩次謎、拿兩次獎
+    { id: 'exp56_lantern', m: 1, d: 5, n: 1, cond: () => !G.dungeon.flags.festPrize_tangyuan, lines: [
+      ['narr', '元宵節，鎮上一早就掛滿了燈謎。藥鋪掌櫃在台上擺了頭獎，說誰猜中最後一題就歸誰。'],
       ['narr', '最後一題寫著「千里相逢」，打一個字。台下猜了一圈都不對。'],
       ['player', '千和里疊在一起……是「重」字吧？'],
       ['narr', '掌櫃一拍桌子，把頭獎遞了過來，是一顆用紅紙包著的丹藥。他說這是山上青崖觀託他代賣的悟道丹，練功的人吃了，進境會快一些。'],
@@ -2180,7 +2182,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
   ];
   for (const f of FEST) {
     const D = dayOf(f.m, f.d); if (D == null) continue;
-    STORY_DAYS.push({ id: f.id, day: D, until: D, lines: () => [...f.lines, got(f.n)], now: () => Exp56.add(f.n) });
+    STORY_DAYS.push({ id: f.id, day: D, until: D, cond: f.cond, lines: () => [...f.lines, got(f.n)], now: () => Exp56.add(f.n) });
   }
 })();
 

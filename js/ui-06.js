@@ -1608,15 +1608,16 @@ const Play140 = (function () {
           acts.push(['out', e.id, Play140.lodger(e.id) ? { to: 'stairs' } : {}]);   // 住在樓上的訪客回房
         }
       }
-      const done = () => { Play140.block(false); Stage140.release(); if (cb) cb(); };
+      const done = () => { P.fin = 0; Play140.block(false); Stage140.release(); if (cb) cb(); };
       if (!acts.length) return done();
+      P.fin = Date.now();   // v150：收尾走位中（Fanfare 等它，見 Play140.busy）
       Play140.block(true);
       Stage140.run(acts, done);
     },
     mentionsAny(acts, id) { return acts.some((a) => Play140.mentions(a, id)); },
     // v149：夜裡跟住客、樓上的來訪的人交談（ui.js 的 UI.talkLodger／talkVisitor）：一次交談從頭到尾都在客房演
     //   roomBegin：按下「交談」時呼叫，這次交談裡的每一段對話演完都不下樓；roomEnd：整次交談結束（選項、選完的話都說完）才關小窗、少掌櫃從樓上走下來
-    roomBegin() { P.roomHold = true; P.roomOn = null; },
+    roomBegin() { P.roomHold = Date.now(); P.roomOn = null; },
     roomEnd() {
       P.roomHold = false;
       const on = P.roomOn; P.roomOn = null;
@@ -1640,6 +1641,18 @@ const Play140 = (function () {
     },
     showBox() { const el = document.getElementById('dialog'); if (el) el.classList.remove('st140'); },
     busyBox(on) { const b = document.querySelector('#dialog .dlg-box'); if (b) b.classList.toggle('st140-busy', !!on); },
+    // v150：劇情還在演（inn-01 的 Fanfare.busy 用：加入夥伴、學會新菜這類卡片等劇情演完才跳）
+    //   對話框關掉以後的收尾走位（P.fin）、兩段之間的轉場（P.br）、畫面暗下來那一行字；
+    //   soft（沒有人等那張卡關掉才往下走）時，跟住客、樓上訪客的整次交談（roomBegin～roomEnd）還沒結束也算。都有時間上限，卡住了也不會一直擋
+    busy(soft) {
+      const now = Date.now();
+      if (P.fin && now - P.fin < 20000) return true;
+      if (P.br && now - P.br < 20000) return true;
+      const el = typeof document !== 'undefined' && document.getElementById('tr140');
+      if (el && el.classList.contains('show') && !el.classList.contains('out')) return true;
+      if (soft && P.roomHold && now - P.roomHold < 600000) return true;
+      return false;
+    },
     // ---------- 一個對話框連播好幾段（v141，2026-12-18 使用者要求） ----------
     //   呼叫的地方把每一段放在 lines.segs（同一晚好幾位夥伴上門：story-07 的 v52return；一次好幾段提示：story-09 的 Hint100.check）
     //   一段一段用自己的演出表演；前一段的人走完、回到原位以後，畫面暗下來，中間寫一行「某某走了以後……」，再接下一段
@@ -1659,7 +1672,9 @@ const Play140 = (function () {
     },
     // 等前一段演完（走出店門、回房、走回原位），再轉場
     //   v149：txt 有給就用它（早上連著兩段劇情，後一段寫了 bridge：元宵節市集演完「買完菜，回到客棧以後……」）
-    bridge(prev, go, txt) {
+    bridge(prev, go0, txt) {
+      P.br = Date.now();   // v150：轉場中（等前一段的人走完、畫面暗下來），接下一段時清掉
+      const go = () => { P.br = 0; return go0(); };
       let text = txt || '';
       if (!txt) try { text = Play140.bridgeText(prev); } catch (e) { if (typeof console !== 'undefined') console.warn('v140play', e); }
       const t0 = Date.now();
@@ -1729,6 +1744,7 @@ const Play140 = (function () {
   // ---------- 掛上去（load 後，等其他層都裝好，才裝在最外層） ----------
   const install = () => {
     if (typeof UI === 'undefined' || !UI.dialog || typeof Stage140 === 'undefined') return;
+    if (typeof Fanfare !== 'undefined' && Array.isArray(Fanfare.waits)) Fanfare.waits.push((soft) => Play140.busy(soft));   // v150
     // 哪個按鈕開始的對話（夜裡的客人、閒聊、住客）
     if (UI.onAct) UI.onAct(null, function (a, ds, el, next) {
       const b0 = P.btn, o0 = P.occ0; P.btn = a + ':' + ((ds && (ds.id || ds.k)) || '');
@@ -2506,14 +2522,14 @@ const PLAY140 = [
   // v144：夜裡按住客、樓上傳說訪客的「交談」，那個人有客房時不看這張表，直接在客房演（Play140.find 最前面、Play140.ROOM）。
   //   上面傳說訪客「從樓上下來、說完回樓上」那幾筆，現在只在對方沒有客房時才用得到
   // v149：元宵節早上的市集（story-09 的 YUANXIAO149）：白天的市集，阿婆在左邊的攤子搓湯圓，老先生在右邊顧燈謎攤，
-  //   旁邊站著看熱鬧的書生和小孩，路人一直走來走去；阿蓮走到阿婆攤前，少掌櫃擠到燈謎攤，猜中以後提著燈走回阿蓮身邊
+  //   旁邊站著看熱鬧的書生和小孩，路人一直走來走去；阿蓮走到阿婆攤前，少掌櫃擠到燈謎攤，猜中頭獎（v150 起是悟道丹，不再拿兔子燈）以後走回阿蓮身邊
   { tag: 'fest_rcp_tangyuan', when: /桃溪村的市集一大早就擠滿了人/, scene: 'market', min: 8 * 60, still: true,
     start: [['put', 'o:阿婆', 'stall'], ['face', 'o:阿婆', 'R'], ['put', 'o:老先生', 'stall3'], ['face', 'o:老先生', 'L'],
       ['put', 'o:書生', { x: 250, y: 158 }], ['face', 'o:書生', 'R'], ['put', 'o:看燈謎的小孩', { x: 300, y: 160 }], ['face', 'o:看燈謎的小孩', 'L'],
       ['put', 'player', { x: 150, y: 160 }], ['face', 'player', 'R'], ['put', 'lian', { x: 166, y: 160 }], ['face', 'lian', 'L'], ['crowd', 4]],
     cue: [[/阿蓮走到一個賣糯米粉的攤子前/, [['go', 'lian', { x: 80, y: 152 }, { face: 'L' }]], 'with'],
       [/你也擠了進去/, [['go', 'player', { x: 264, y: 154 }, { face: 'R' }]], 'with'],
-      [/你提著兔子燈回到糯米粉攤前/, [['go', 'player', { x: 98, y: 156 }, { face: 'L' }]], 'with']] },
+      [/回到糯米粉攤前/, [['go', 'player', { x: 98, y: 156 }, { face: 'L' }]], 'with']] },
   //   市集演完回到客棧，青苗加入那一段換成「你們提著菜從後門進來」：阿蓮也在後院，站在少掌櫃旁邊；青苗在老桃樹下冒出來，開口時才走過來
   { when: /你們提著菜從後門進來/, scene: 'rest', start: [['put', 'player', 'midL'], ['face', 'player', 'R'], ['put', 'lian', 'L1'], ['face', 'lian', 'R']],
     cue: [[0, [['show', 'miao', { x: 258, y: 112 }], ['face', 'miao', 'L'], ['emote', ['player', 'lian'], '!', 1.6]], 'with']] },

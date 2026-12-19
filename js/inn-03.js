@@ -869,6 +869,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  v44b：
 //   1. 經營時的工作動作：掌勺照菜的種類有不同的動作（翻鍋、攪湯、掀蒸籠、搧炭火、擀麵、拉麵、撒糖、沖茶），
 //      清掃擦桌子，站櫃檯打算盤。用的是 v32anim 的動作畫法（Life32.ACTS），道具畫在灶台上。
+//      v150：Work44.actOf 先問 inn-06 v150job 的 Job150.pick（每個人自己的動作、搞砸的反應），崗位的動作移到 Work44.baseAct。
 //   2. 手機版：往下捲之後，右下角出現「回到最上面」的小按鈕。
 //   3. 劇情頁：做完的支線先收成一行，點「展開」才看過程。
 // ============================================================
@@ -1123,8 +1124,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   const CAT = { 炒菜: 'k_wok', 湯羹: 'k_soup', 蒸燉: 'k_steam', 燒烤: 'k_grill', 點心: 'k_dough', 飯麵: 'k_noodle', 甜品: 'k_sweet', 茶酒: 'k_tea' };
   const Work44 = {
     CAT,
+    // v150：站著不動時，先看 v150job 有沒有這個人自己的動作（說完話、搞砸、待命時偶爾），沒有才用崗位的動作
     actOf(w) {
       if (!w || w.moving || (w.path && w.path.length) || (w.carry && w.carry.length)) return null;
+      return Job150.pick(w, Work44.baseAct(w));
+    },
+    baseAct(w) {
       const t = w.task;
       if (t && t.type === 'cook' && t.order && w.home && w.x === w.home.x && w.y === w.home.y) { const r = RECIPE[t.order.rid]; return (r && CAT[r.cat]) || 'k_wok'; }
       if (t && t.type === 'clean') return 'k_wipe';
