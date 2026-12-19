@@ -235,7 +235,7 @@ const GUEST_LOOK104 = {
   ],
   elder: [
     { w: 2, g: 'm', hair: ['#c8c4bc', '#e0dcd4'], style: [['topknot', 'beard'], ['bun', 'beard']], cloth: ['#6a5a4a', '#4a5a6a'], acc: '#8a7a5a', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'cane' } },                                           // 老爺爺
-    { w: 2, g: 'f', t: '{s}婆婆', hair: ['#c8c4bc', '#e0dcd4'], style: [['bun', 'pin'], ['bun']], cloth: ['#7a5a6a', '#5a6a7a', '#6a6a5a'], acc: '#c8a868', fig: { outfit: 'elder', bangs: 'soft', eye: 'smile', trait: 'cane' } },                               // 老奶奶
+    { w: 2, g: 'f', t: '{s}婆婆', hair: ['#c8c4bc', '#e0dcd4'], style: [['kerchief'], ['kerchief', 'bun']], cloth: ['#5a6a7a', '#6a6a5a'], acc: '#c8a868', fig: { outfit: 'elder', bangs: 'soft', eye: 'smile', trait: 'cane' } },                               // 老奶奶
     { w: 1, g: 'm', n: '老漁翁', hair: ['#c8c4bc'], style: [['hat', 'beard']], cloth: ['#5a6a5a', '#6a5a4a'], acc: '#a08050', fig: { outfit: 'elder', bangs: 'part', eye: 'gentle', trait: 'pipe' } },                                                                         // 老漁翁
   ],
   artist: [

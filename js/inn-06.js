@@ -238,6 +238,10 @@ const Forge = {
   icon(k, cls) {
     const o = ORE111[k];
     if (!o) return k === 'stone' && typeof iconImg === 'function' ? iconImg('stone', 20) : '';
+    const sz = cls && /\bfg132-oic\b/.test(cls) ? 32 : cls && /\bbig\b/.test(cls) ? 28 : 18;
+    if (typeof document !== 'undefined' && typeof ItemIcon !== 'undefined' && typeof Icon51 !== 'undefined' && Icon51.ORE && Icon51.ORE[k]) {
+      return `<img class="pxicon ii ore111 ot${o.tier}${cls ? ' ' + cls : ''}" src="${ItemIcon.url('ore:' + k, 2)}" width="${sz}" height="${sz}" data-tip="${o.name}" alt="">`;
+    }
     return `<i class="ore111 ot${o.tier} ${cls || ''}" style="--c:${o.c}" data-tip="${o.name}"></i>`;
   },
   // 這一帶掉哪一種：tier 1～4、line M／S
@@ -1564,7 +1568,9 @@ const WORK147 = {
 };
 const Work147 = {
   fx: [],
-  reset() { Work147.fx = []; },
+  // v152（2026-12-19 使用者回報「夥伴的對話氣泡只有前幾天有，後來有時候一整天都看不到」）：Sim 每天重用同一個物件，
+  //   全店的說話間隔 S.say147 沒有歸零，隔天會被前一天最後一句的時間（傍晚）擋住，幾乎整天都不能說。開門時一起清掉
+  reset(S) { Work147.fx = []; if (S) S.say147 = null; },
   desk(S) { return (S.workers || []).find((w) => w.job === 'desk') || null; },
   // 說一句（沒有畫面時不說，也不動亂數）
   say(S, w, ev) {

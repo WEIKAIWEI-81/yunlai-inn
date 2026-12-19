@@ -8548,27 +8548,27 @@ const MK39 = {
   // bangs:  neat | sideL | sideR | part | spiky | soft | swept | bald | fringe
   // eye:    bright | sharp | gentle | smile | mystic | cool
   const CHAR_SPEC = {
-    player:   { outfit: 'innkeeper', bangs: 'neat',   eye: 'bright', eyeCol: '#243048', fx: '#ffe078', trait: 'coin' },
+    player:   { outfit: 'innkeeper', bangs: 'sideR',  eye: 'bright', eyeCol: '#243048', fx: '#ffe078', trait: 'coin' },
     player_f: { outfit: 'innkeeper', bangs: 'soft',   eye: 'bright', eyeCol: '#382438', fx: '#ffb8c8', trait: 'ribbon' },
     lian:     { outfit: 'chef',      bangs: 'soft',   eye: 'bright', eyeCol: '#4a2818', fx: '#ffb050', trait: 'scarf' },
     qing:     { outfit: 'wuxia',     bangs: 'sideR',  eye: 'sharp',  eyeCol: '#14483a', fx: '#78f0c8', trait: 'swordhilt' },
-    mo:       { outfit: 'scholar',   bangs: 'part',   eye: 'gentle', eyeCol: '#222844', fx: '#88b4ff', trait: 'pendant' },
+    mo:       { outfit: 'scholar',   bangs: 'part',   eye: 'gentle', eyeCol: '#24405a', fx: '#80d0b8', trait: 'pendant' },
     miao:     { outfit: 'nature',    bangs: 'fringe', eye: 'smile',  eyeCol: '#206020', fx: '#a8f078', trait: 'leaf' },
     shan:     { outfit: 'armor',     bangs: 'spiky',  eye: 'sharp',  eyeCol: '#3a2010', fx: '#f0b050', trait: 'pauldron' },
     jiu:      { outfit: 'fox',       bangs: 'sideL',  eye: 'mystic', eyeCol: '#c02848', fx: '#ff8090', trait: 'foxtail' },
     tie:      { outfit: 'smith',     bangs: 'spiky',  eye: 'bright', eyeCol: '#6a2810', fx: '#ff9838', trait: 'rivets' },
-    xuan:     { outfit: 'daoist',    bangs: 'neat',   eye: 'mystic', eyeCol: '#203878', fx: '#ffe870', trait: 'taiji' },
+    xuan:     { outfit: 'daoist',    bangs: 'spiky',  eye: 'mystic', eyeCol: '#3878e0', fx: '#ffe860', trait: 'taiji' },
     uncle:    { outfit: 'elder',     bangs: 'part',   eye: 'smile',  eyeCol: '#3a2a1e', fx: '#e0c080', trait: 'scarf' },
-    judge:    { outfit: 'official',  bangs: 'bald',   eye: 'sharp',  eyeCol: '#2a1814', fx: '#ffd860', trait: 'badge' },
+    judge:    { outfit: 'official',  bangs: 'neat',   eye: 'sharp',  eyeCol: '#2a1814', fx: '#ffd860', trait: 'badge' },
     jinling:  { outfit: 'chef',      bangs: 'fringe', eye: 'bright', eyeCol: '#5a2210', fx: '#ffd850', trait: 'bells' },
     shenyan:  { outfit: 'constable', bangs: 'sideR',  eye: 'sharp',  eyeCol: '#182038', fx: '#e05050', trait: 'badge' },
     ruyan:    { outfit: 'scholar',   bangs: 'sideL',  eye: 'mystic', eyeCol: '#482468', fx: '#d8a8ff', trait: 'shawl' },
     aishan:   { outfit: 'desert',    bangs: 'neat',   eye: 'bright', eyeCol: '#3a2212', fx: '#f8b848', trait: 'gem' },
-    yan:      { outfit: 'daoist',    bangs: 'swept',  eye: 'cool',   eyeCol: '#385890', fx: '#c0e8ff', trait: 'backsword' },
+    yan:      { outfit: 'swordmaster', bangs: 'swept', eye: 'cool',  eyeCol: '#3860a8', fx: '#b8e8ff', trait: 'backsword' },
     xiefu:    { outfit: 'mech',      bangs: 'neat',   eye: 'mystic', eyeCol: '#18b8d0', fx: '#60f0ff', trait: 'mechcore' },
     lubu:     { outfit: 'armor',     bangs: 'spiky',  eye: 'sharp',  eyeCol: '#8a1414', fx: '#ff6840', trait: 'general' },
     yaoguang: { outfit: 'daoist',    bangs: 'soft',   eye: 'mystic', eyeCol: '#5844b8', fx: '#d8c4ff', trait: 'starbrooch' },
-    baizhi:   { outfit: 'herb',      bangs: 'soft',   eye: 'gentle', eyeCol: '#1e5a44', fx: '#98f0c0', trait: 'pouch' },
+    baizhi:   { outfit: 'herb',      bangs: 'soft',   eye: 'gentle', eyeCol: '#1e5a44', fx: '#98f0c0', trait: 'medbox' },
     moyu:     { outfit: 'wuxia',     bangs: 'sideR',  eye: 'sharp',  eyeCol: '#2a3a1c', fx: '#b8e080', trait: 'quiver' },
     aniu:     { outfit: 'wuxia',     bangs: 'spiky',  eye: 'bright', eyeCol: '#2a1a10', fx: '#e8b870', trait: 'towel' },
     sunpo:    { outfit: 'elder',     bangs: 'part',   eye: 'smile',  eyeCol: '#3a2230', fx: '#f0d098', trait: 'shawl' },
@@ -8771,6 +8771,14 @@ const MK39 = {
       '..oDbBbbDo..',
       '..oLcwccCo..',
       '.oCLcwccCKo.',
+    ],
+    swordmaster: [
+      '...oDbbDo...',
+      '..oLbwwbCo..',
+      '.osLcwbcCso.',
+      '..oDbBBbDo..',
+      '..oLcwccCo..',
+      '.oCLcKccCKo.',
     ],
     fox: [
       '...owwwwo...',
@@ -9002,8 +9010,9 @@ const MK39 = {
         put(g, 2, 1, 'g'); put(g, 9, 1, 'g'); // 狐耳內側粉白毛
         break;
       case 'backsword':
-        // 劍無歸：左肩後露出一截冷冽古劍柄＋白玉劍穗！
-        put(g, 10, 8, 'v'); put(g, 11, 7, 'B'); put(g, 10, 9, 'b'); put(g, 11, 9 + sw - sw2, 'w');
+        // 劍無歸：左肩後高探的銀白古劍柄＋金護手＋隨步飄揚的冰藍長劍穗！
+        put(g, 10, 6, 'v'); put(g, 11, 5, 'v'); put(g, 10, 7, 'B'); put(g, 11, 7, 'b');
+        put(g, 10, 8, 'v'); put(g, 11, 8 + sw, 'a'); put(g, 11, 9 + sw - sw2, 'w');
         break;
       case 'swordhilt':
         // 蘇嵐：腰側佩著青嵐劍柄
@@ -9015,9 +9024,9 @@ const MK39 = {
         put(g, 5, 1, 'B'); put(g, 6, 1, 'B');
         break;
       case 'taiji':
-        // 玄塵：胸口太極道紋＋腰側黃紙道符
-        put(g, 5, 11, 'B'); put(g, 6, 11, 'w');
-        put(g, 9, 14, 'B'); put(g, 9, 15, 'r');
+        // 玄塵：胸口金白太極道紋＋腰側飄揚的亮黃朱砂道符
+        put(g, 5, 11, 'G'); put(g, 6, 11, 'w'); put(g, 5, 12, 'w'); put(g, 6, 12, 'G');
+        put(g, 9, 13, 'G'); put(g, 9, 14 + sw, 'G'); put(g, 9, 15 + sw - sw2, 'r');
         break;
       case 'beads':
         // 慧明禪師：胸前成串大木佛珠＋光頭戒疤
@@ -9065,16 +9074,18 @@ const MK39 = {
         put(g, 1, 8, 'B'); put(g, 5, 11, 'B');
         break;
       case 'coin':
-        // 少掌櫃：腰際招財金銅錢扣＋領口小巾
-        put(g, 5, 13, 'B'); put(g, 6, 13, 'b');
+        // 少掌櫃：領口暖白小巾＋腰際醒目金銅錢流蘇（隨步輕晃）
+        put(g, 4, 10, 'w'); put(g, 7, 10, 'w');
+        put(g, 5, 13, 'G'); put(g, 6, 13, 'G'); put(g, 5, 14 + sw, 'Y');
         break;
       case 'ribbon':
         // 女少掌櫃：髮側小花結＋腰際絲帶
         put(g, 9, 4, 'B'); put(g, 9, 5, 'b');
         break;
       case 'pendant':
-        // 白墨：腰間垂掛青玉佩
-        put(g, 8, 14, 'v'); put(g, 8, 15, 'b');
+        // 白墨：腰間垂掛翠綠青玉佩＋右側墨竹摺扇（隨步微擺）
+        put(g, 8, 14, 'G'); put(g, 8, 15, 'n');
+        put(g, 10, 11 + sw, 'w'); put(g, 10, 12 + sw - sw2, 't');
         break;
       case 'bellchest':
         // 鍾晚：胸口金鐘墜飾
@@ -9186,6 +9197,11 @@ const MK39 = {
     if (styles.includes('bandana') || styles.includes('kerchief')) { put(g, 4, 3, 'g'); put(g, 5, 3, 'g'); }
     if (styles.includes('ponytail') && walk === 1) { put(g, 11, 7, 'h'); put(g, 11, 8, 'o'); }
     else if (styles.includes('ponytail') && walk === 2) { put(g, 11, 6, 'h'); put(g, 11, 7, 'o'); }
+    if (styles.includes('innknot') && walk) { put(g, 10, 5 + (walk === 1 ? 1 : 0), 'B'); }
+    if (styles.includes('scholarribbon') && walk) { put(g, 10, 6 + (walk === 1 ? 1 : 0), 'a'); }
+    if (styles.includes('swordhair') && walk) { put(g, 0, 7 + (walk === 1 ? 1 : 0), 'B'); }
+    if (styles.includes('xiangguan') && walk) { put(g, 10, 5 + (walk === 1 ? 1 : 0), 'g'); }
+    if (styles.includes('turbanfeather')) { put(g, 5 + (walk === 1 ? 1 : 0), 0, 'w'); }
     if (styles.includes('long') && !styles.includes('split')) {
       put(g, 1, 8, 'H'); put(g, 10, 8, 'Z'); put(g, 1, 11, 'Z'); put(g, 10, 11, 'Z');
     }

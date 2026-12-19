@@ -1638,6 +1638,29 @@ const SAGA52_FOUR = {
     0: '這麼說，四根釘子都已經插緊了。妳說的我身上那條靈脈，是不是就會順回去了？',
   },
 };
+// v152（2026-12-19 使用者要求「青苗在場要有另外的對話」）：打倒熔岩石魔時青苗在隊伍裡
+//   nail：插緊「地火」那一根的場景，青苗自己認出這就是她說的塞子；four：隔天早上 nd-5-5 換掉的句子（她昨天也在場）
+const SAGA52_MIAO = {
+  nail: [
+    ['narr', '熔岩石魔倒下以後，牠一直靠著的那根石柱露了出來。石柱歪向一邊，有半截已經被頂出了地面。'],
+    ['narr', '柱身上刻滿符文，中間是「地火」兩個字。柱腳有一行小字，寫著「雲來客棧掌櫃立」。'],
+    ['miao', '{P}，就是它！我說的那個熱熱的塞子，就是這根柱子。'],
+    ['narr', '青苗跑到柱腳旁邊蹲下，把耳朵貼在地上。淡青色的氣正從柱腳的縫裡往外冒，你一走近，手心就燙得握不住拳頭。'],
+    ['miao', '底下的氣跑得好急。柱子歪掉了，縫一直開著，根本塞不住。'],
+    ['player', '（雲來客棧掌櫃……是以前的哪一位掌櫃，把它插在這種地方？）'],
+    ['player', '那就把它推回去。大家一起搭把手，先把柱子推正，再用力往下壓！'],
+    ['narr', '石柱一寸一寸地沉回地裡。最後「喀」的一聲，縫裡的青氣停了。'],
+    ['miao', '停了！這裡的氣不漏了。'],
+    ['player', '（掌心沒剛才那麼燙了。）'],
+    ['narr', '石柱的背面還刻著四個名字，由上到下是「地火」「青丘」「劍心」「摘星」。'],
+    ['miao', '刻了四個名字……我回去要再好好聽一聽，別的地方是不是也在漏。'],
+  ],
+  four: [
+    [/^熱熱的那個塞子已經不漏了。/, '昨天壓回去的那根柱子已經不漏了。'],
+    [/我仔細聽了一個晚上/, '我回來以後仔細聽了一個晚上'],
+    [/^柱子背面刻了四個名字。/, '妳昨天也看到了，柱子背面刻了四個名字。'],
+  ],
+};
 // 守井一生（nd-5-13）的雪夜（v53）：鶴使那一段換掉「沒有人留下來吃麵」那一句；二周目起接雪裡的鐘聲
 const SAGA52_WELLSNOW = {
   envoy: [
@@ -1683,7 +1706,19 @@ const Saga52 = {
     if (!sc || !Saga52.on()) return null;
     if (id !== 'lavagolem' && !Story.boss('lavagolem')) return null;
     Story.set('svNail_' + id);
+    // v152（2026-12-19 使用者要求）：打倒熔岩石魔時青苗在隊伍裡，換成她認出塞子的說法（隔天 nd-5-5 也跟著改，見 miaoFour）
+    if (id === 'lavagolem' && Explore.inParty('miao')) { Story.set('svNailMiao'); return SAGA52_MIAO.nail.map((l) => l.slice()); }
     return Saga52.L(sc);
+  },
+  // nd-5-5：前一晚青苗也在深淵裡，開頭幾句改成她也看到了
+  miaoFour(L) {
+    if (!Story.f('svNailMiao')) return L;
+    return L.map((l) => {
+      if (typeof l[1] !== 'string') return l;
+      let s = l[1];
+      for (const [re, to] of SAGA52_MIAO.four) s = s.replace(re, to);
+      return [l[0], s];
+    });
   },
   // nd-5-5：熔岩石魔以前就打倒了別的守釘頭目時，照實際還在漏的地方改說法（那時沒播插釘場景的，補一句回想）
   fourLines() {
@@ -1929,7 +1964,7 @@ function V52_DRAGON_REWARD(x) {
     { id: 'sv52_rumor', cond: () => Saga52.on() && !Story.boss('lavagolem') && G.day >= Saga52.startDay() + 3,
       lines: () => Saga52.L('nd-5-3'), now: () => Story.set('svRumor') },
     { id: 'sv52_four', cond: () => Saga52.on() && Story.boss('lavagolem') && !Story.f('svFour') && G.day > Saga52.startDay(),
-      lines: () => Saga52.fourLines(), now: () => Story.set('svFour') },
+      lines: () => Saga52.miaoFour(Saga52.fourLines()), now: () => Story.set('svFour') },
     { id: 'sv52_vein', cond: () => Saga52.on() && !Story.f('svVein') && Saga.nails() >= SAGA_NAILS.length && G.day > Saga52.startDay(),
       lines: () => Saga52.veinLines(), now: () => Story.set('svVein') },
   );
@@ -1939,19 +1974,34 @@ function V52_DRAGON_REWARD(x) {
   // ---------- 頭目倒下：插緊鎮脈釘的場景、帶說話人的劇情 ----------
   if (typeof Explore !== 'undefined') {
     const w0 = Layers.below('Explore.win', 'v52saga', Explore);
+    // v152（2026-12-19 使用者回報「打完熔岩石魔後沒有任何對話」）：外面那層 v55win 會把頭目倒下的對話延後（先停一下、看倒下的樣子），
+    //   真的播的時候這一層早就跑完、把插釘的場景清掉了，所以在瀏覽器裡四根鎮脈釘的場景從來沒播過（無頭模擬不延後，所以測不出來）。
+    //   改成：對話被延後時，這一場要加的台詞先收在 Saga52.pend，跟 v55win 這一場（Win55.cur）綁在一起，延後播的那一次照樣接上。
+    //   同一個地方也接上支線「天外隕鐵」的收尾（story-09 的 v152tie：姜鐵兒在場、學會了爹開大料的手法，就接著在地火裡開隕鐵）
     Layers.add('Explore.win', 'v52saga', function () {
       const r = Explore.run, b = r && r.battle;
-      Saga52.rich = null; Saga52.after = null;
+      Saga52.rich = null; Saga52.after = null; Saga52.pend = null;
       try { if (b && b.boss && !r.arena && !G.dungeon.bosses[b.id]) Saga52.after = Saga52.nailScene(b.id); } catch (e) { Dbg.err(e); }
+      try { const t = b && b.boss && !r.arena ? Tie152.afterWin(b) : null; if (t && t.length) Saga52.after = [...(Saga52.after || []), ...t]; } catch (e) { Dbg.err(e); }
       Saga52.inWin = true;
-      try { return w0.apply(this, arguments); } finally { Saga52.inWin = false; Saga52.rich = null; Saga52.after = null; }
+      try { return w0.apply(this, arguments); } finally {
+        const W = typeof Win55 !== 'undefined' ? Win55.cur : null;
+        if ((Saga52.rich || Saga52.after) && W && W.b === b && W.said) Saga52.pend = { w: W, rich: Saga52.rich, after: Saga52.after };
+        Saga52.inWin = false; Saga52.rich = null; Saga52.after = null;
+      }
     }, Explore);
     const say0 = Layers.below('Explore.say', 'v52saga', Explore);
     Layers.add('Explore.say', 'v52saga', function (lines, done) {
-      if (Saga52.inWin && (Saga52.rich || Saga52.after)) {
-        let L = Saga52.rich || lines || [];
-        if (Saga52.after) L = [...L, ...Saga52.after];
-        Saga52.rich = null; Saga52.after = null;
+      let P = Saga52.inWin && (Saga52.rich || Saga52.after) ? { rich: Saga52.rich, after: Saga52.after } : null;
+      // v152：v55win 延後播的那一次（帶說話人的版本照 v55win 的規矩，拿到什麼的那幾句留給戰利品頁）
+      if (!P && Saga52.pend && typeof Win55 !== 'undefined' && Win55.cur === Saga52.pend.w) {
+        P = Saga52.pend;
+        if (P.rich) P = { after: P.after, rich: P.rich.filter((l) => !(typeof l[1] === 'string' && Win55.isLootLine(l[1]))) };
+      }
+      if (P) {
+        let L = P.rich || lines || [];
+        if (P.after) L = [...L, ...P.after];
+        Saga52.rich = null; Saga52.after = null; Saga52.pend = null;
         return say0.call(this, L, done);
       }
       return say0.apply(this, arguments);
@@ -2532,6 +2582,7 @@ const R52_ALT = {
       ['shenyan', '我奉命留在桃溪鎮查案。以後我能跑堂的時間會少一點，夜裡也常常要出門。'],
       ['player', '反正{妳|你}天天都在這裡吃麵。查案需要客棧幫忙的話，{妳|你}儘管開口。'],
       ['shenyan', '……嗯。夜裡如果有人看見荒山那邊有綠色的火光，請立刻告訴我。'],
+      ...M2_XUAN153(),   // v153：玄塵已經先住進客棧了（story.js）
     ],
   },
   // 四月初六：胡九娘想起舊匾額

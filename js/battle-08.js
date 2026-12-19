@@ -453,24 +453,27 @@ if (typeof CURIOS !== 'undefined') Object.assign(CURIOS, {
   c52_ledger:    { name: '歲簿殘頁',   value: 5000, unique: true },
   c52_scale:     { name: '曆紙龍鱗',   value: 6000, unique: true },
 });
-// 古玩的小圖：沿用現成的圖形，換顏色
-if (typeof ICON38 !== 'undefined') Object.assign(ICON38, {
-  'c38:c52_aoshell':   { d: 'shell',   p: ['#4a8a8a', '#24504e', '#c8f0e8'] },
-  'c38:c52_regret':    { d: 'mirror',  p: ['#9a7ac8', '#4a3a6a', '#f0e0ff'] },
-  'c38:c52_gear':      { d: 'disc',    p: ['#c8a050', '#5a4a2a', '#9ad8ff'] },
-  'c38:c52_frostpin':  { d: 'hairpin', p: ['#bfe6ff', '#5a8ac8', '#ffffff'] },
-  'c38:c52_starstone': { d: 'crystal', p: ['#8a8ae8', '#3a3a8a', '#fff0a0'] },
-  'c38:c52_tally':     { d: 'tally',   p: ['#b07a40', '#4a2a1a', '#e05040'] },
-  'c38:c52_ember':     { d: 'ore',     p: ['#c84a2a', '#5a1a14', '#ffb040'] },
-  'c38:c52_blade':     { d: 'broken',  p: ['#d8e4f0', '#6a7a8a', '#9ad8ff'] },
-  'c38:c52_feather':   { d: 'tail',    p: ['#f0c050', '#d04a3a', '#fff4c0'] },
-  'c38:c52_ambergris': { d: 'orb',     p: ['#b8a888', '#6a5a40', '#fff8e0'] },
-  'c38:c52_mask':      { d: 'mask',    p: ['#d8dce8', '#5a5e70', '#c080ff'] },
-  'c38:c52_lamp':      { d: 'lantern', p: ['#5ab890', '#1c3a30', '#c8ffe0'] },
-  'c38:c52_chess':     { d: 'gostone', p: ['#e4e0ff', '#6a60c0', '#ffe040'] },
-  'c38:c52_ledger':    { d: 'paper',   p: ['#e8dcb8', '#7a5a30', '#c03030'] },
-  'c38:c52_scale':     { d: 'shell',   p: ['#a49870', '#5f573e', '#efe4c2'] },
-});
+// 古玩的小圖：已有專屬圖示者保留，其餘沿用現成圖形換色
+if (typeof ICON38 !== 'undefined') {
+  const _c52 = {
+    'c38:c52_aoshell':   { d: 'shell',   p: ['#4a8a8a', '#24504e', '#c8f0e8'] },
+    'c38:c52_regret':    { d: 'mirror',  p: ['#9a7ac8', '#4a3a6a', '#f0e0ff'] },
+    'c38:c52_gear':      { d: 'disc',    p: ['#c8a050', '#5a4a2a', '#9ad8ff'] },
+    'c38:c52_frostpin':  { d: 'hairpin', p: ['#bfe6ff', '#5a8ac8', '#ffffff'] },
+    'c38:c52_starstone': { d: 'crystal', p: ['#8a8ae8', '#3a3a8a', '#fff0a0'] },
+    'c38:c52_tally':     { d: 'tally',   p: ['#b07a40', '#4a2a1a', '#e05040'] },
+    'c38:c52_ember':     { d: 'ore',     p: ['#c84a2a', '#5a1a14', '#ffb040'] },
+    'c38:c52_blade':     { d: 'broken',  p: ['#d8e4f0', '#6a7a8a', '#9ad8ff'] },
+    'c38:c52_feather':   { d: 'tail',    p: ['#f0c050', '#d04a3a', '#fff4c0'] },
+    'c38:c52_ambergris': { d: 'orb',     p: ['#b8a888', '#6a5a40', '#fff8e0'] },
+    'c38:c52_mask':      { d: 'mask',    p: ['#d8dce8', '#5a5e70', '#c080ff'] },
+    'c38:c52_lamp':      { d: 'lantern', p: ['#5ab890', '#1c3a30', '#c8ffe0'] },
+    'c38:c52_chess':     { d: 'gostone', p: ['#e4e0ff', '#6a60c0', '#ffe040'] },
+    'c38:c52_ledger':    { d: 'paper',   p: ['#e8dcb8', '#7a5a30', '#c03030'] },
+    'c38:c52_scale':     { d: 'shell',   p: ['#a49870', '#5f573e', '#efe4c2'] },
+  };
+  for (const k in _c52) if (!ICON38[k]) ICON38[k] = _c52[k];
+}
 
 const Loot52 = {
   cat: 'w',        // 目前在挑哪一類：w 兵器、t 飾品、a 防具
@@ -3645,7 +3648,7 @@ const SK69 = {
   add('xiefu', { name: '木甲傀儡', lv: 58, fx69: { puppet: 0.3 }, desc: '每場戰鬥開始時放出一具木甲傀儡，替全隊擋下開頭的一陣傷害，打壞為止' });
   add('tie', { name: '趁熱打鐵', lv: 40, fx69: { hot: 1.12 }, desc: '敵人的防禦被擊碎時，姜鐵兒喊大家趁熱打鐵，全隊的傷害 +12%' });
   add('aniu', { name: '牛脾氣', lv: 32, fx69: { counter: { p: 0.3, mul: 0.9 } }, desc: '挨了打就一定要還手。阿牛被打中時，有機會立刻反擊' });
-  add('mo', { name: '點睛', kind: 'active', type: 'critUp', amt: 0.12, once: true, cost: 4, lv: 30, vfx: 'talisman', desc: '在大家的兵器上各點一筆墨。這場戰鬥全隊的會心率 +12%（每場一次）' });   // 2026-12-17 使用者要求：會心率 +15% → +12%
+  add('mo', { name: '點睛', kind: 'active', type: 'critUp', amt: 0.10, once: true, cost: 4, lv: 30, vfx: 'talisman', desc: '在大家的兵器上各點一筆墨。這場戰鬥全隊的會心率 +10%（每場一次）' });   // 2026-12-17 使用者要求：會心率 +15% → +12%；2026-12-19 再改成 +10%
   add('mohui', { name: '萬象照影', kind: 'active', type: 'mag', mul: 1.5, aoe: true, sure: true, cost: 7, lv: 98, vfx: 'mirror', desc: '術法 ×1.5，鏡光照遍所有敵人，必定命中' });
   add('guqu', { name: '十面埋伏', kind: 'active', type: 'rout', wk69: 0.75, cut69: 0.6, cost: 5, lv: 116, vfx: 'wave', desc: '琵琶聲裡藏著千軍萬馬的殺聲，所有敵人下一次出手的力道 -25%，頭目蓄的力也有機會被打散' });
   add('xueshou', { name: '以血養刀', lv: 68, fx69: { leech: 0.2 }, desc: '打出去的血氣會流回掌心。血手廚魔造成傷害時，會回復一些自己的生命' });
@@ -5394,7 +5397,7 @@ const DESC75 = {
   'qing|劍隨身轉': ['劍招收不住就順勢再補一劍', '蘇嵐出手後有機會再追加一次攻擊'],
   // —— 白墨 ——
   'mo|符墨': ['蘸墨寫一道鎮邪符', '單體術法攻擊 ×2.2，對殭屍、鬼魅再 ×1.5'],
-  'mo|點睛': ['在大家的兵器上各點一筆墨', '這場戰鬥全隊會心率 +12%，每場限用一次'],
+  'mo|點睛': ['在大家的兵器上各點一筆墨', '這場戰鬥全隊會心率 +10%，每場限用一次'],
   'mo|能言善道': ['說起話來頭頭是道', '站櫃檯時口才 +60，教大家識字算帳，全店經營經驗 +15%'],
   'mo|文曲星照': ['讀書人的好運來了', '站櫃檯時口才再 +60，全店經營經驗再 +8%，白墨顧櫃檯時每月自動多探聽一層踢館情報'],
   // —— 青苗 ——

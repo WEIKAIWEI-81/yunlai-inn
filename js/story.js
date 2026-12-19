@@ -277,7 +277,9 @@ const QUESTS = [
     steps: [
       { text: '捕快沈硯住進客棧查案', done: () => Story.f('m2Start') },
       { text: '在荒山古墓聽守墓人講古', done: () => Story.f('keeperTold'), hint: '夜間探索・荒山古墓，聽守墓人把故事說完' },
-      { text: '救出被困的{小道姑|小道士}玄塵', done: () => !!G.companions.xuan, hint: '古墓的亂葬崗；七月前沒救出的話，沈硯會帶{她|他}回來' },
+      // v153：多周目玄塵改成在古墓門口遇到、隔天自己上門（Story.xuan52），沒有被困過，步驟和提示跟著換
+      { text: () => Story.xuan52() ? '在荒山古墓遇見{小道姑|小道士}玄塵' : '救出被困的{小道姑|小道士}玄塵', done: () => !!G.companions.xuan,
+        get hint() { return Story.xuan52() ? '夜間探索・荒山古墓' : '古墓的亂葬崗；七月前沒救出的話，沈硯會帶{她|他}回來'; } },
       { text: '找到將軍家書', done: () => Story.f('generalLetter'), hint: '聽過守墓人講古後，在古墓第 3 層「墓園深處」或第 4 層「亂葬崗」尋找' },
       { text: '讓殭屍王安息', done: () => Story.boss('zombieking'), hint: '古墓最深處「將軍墳堂」；陵墓石門的封印要等七月中元過後（八月起）才會鬆動。先念出將軍家書再迎戰，結果最好' },
     ],
@@ -331,8 +333,12 @@ const QUESTS = [
       // v149：不再給祖傳鍛鎚，這一步改成找到爹的鑄劍爐（舊存檔拿過鍛鎚的也算）
       { text: '爹的鑄劍爐', done: () => !!Story.f('tieFather') || G.tools.includes('forgehammer'), hint: '帶姜鐵兒回礦坑第 4 層「水晶石窟」' },
       { text: '降伏熔岩石魔', done: () => Story.boss('lavagolem'), hint: '礦坑最深處「熔岩深淵」' },
+      // v152（2026-12-19 使用者要求「要有劇情收尾」）：姜鐵兒在地火裡開隕鐵、隔天早上說她的打算（story-09 的 v152tie）。
+      //   手上已經沒有隕鐵的（沒打菜刀）不列這兩步，照舊打倒熔岩石魔就完成
+      { text: '在最深的地方開料', done: () => Story.f('tieCore') != null, hint: '帶姜鐵兒到礦坑最深處「熔岩深淵」', show: () => Tie152.has() },
+      { text: '姜鐵兒的打算', done: () => !!Story.f('tieEnd'), show: () => !!Story.f('tieEnd') },
     ],
-    result: () => Story.boss('lavagolem') && G.companions.tie ? '完成' : null },
+    result: () => Story.boss('lavagolem') && G.companions.tie && (Story.f('tieEnd') || !Tie152.has()) ? '完成' : null },
   { id: 's3', kind: 'side', name: '說書人柳如煙', cast: ['ruyan'], reward: '夥伴',
     teaser: '三月，有位說書人會來到客棧。', desc: '走南闖北的說書人柳如煙，老段子說膩了，想用說書錢跟你換新奇的故事。',
     started: () => Story.f('ruyanStart'),
@@ -368,6 +374,23 @@ const RESULT_NAME = { best: '圓滿', good: '了結', fail: '未竟' };
 // day：從這天（含）起觸發｜cond：額外條件｜lines()：對話（可含選項）｜after()：播完後執行
 // 選項的 fn 回傳追加的對話
 const C = (text, fn) => ({ text, fn });
+// v153（2026-12-19 使用者要求）：沈硯二月初八接下古墓的案子時，玄塵已經先住進客棧（沈硯加入前就從古墓帶回來）
+//   一周目和多周目的 m2_start（story-07 的 R52_ALT）都接這幾句；這一輪是在古墓門口遇到的（Story.xuan52）就不說被困
+const M2_XUAN153 = () => {
+  if (!G.companions.xuan) return [];
+  if (Story.xuan52()) return [
+    ['xuan', '荒山古墓？貧道前陣子就是去那邊捉妖，才遇到少掌櫃的。'],
+    ['shenyan', '{妳|你}去過那裡？那一帶夜裡有什麼動靜？'],
+    ['xuan', '墓園那邊夜裡常有哭聲，貧道就是聽說這件事才上山的。只是一個人進不了多深。'],
+    ['shenyan', '那以後夜裡去古墓，就麻煩{妳|你}一起了。'],
+  ];
+  return [
+    ['xuan', '荒山古墓？沈捕頭，貧道前幾天才被少掌櫃他們從那邊的亂葬崗救回來。'],
+    ['shenyan', '亂葬崗？{妳|你}在那裡待了多久？有沒有看到樵夫？'],
+    ['xuan', '整整三天三夜。圍著貧道的全是殭屍，一個活人也沒看到。'],
+    ['shenyan', '……失蹤的五個人，都是在那一帶不見的。等{妳|你}養好身子，把那幾天看到的事仔細跟我說一遍。'],
+  ];
+};
 const STORY_DAYS = [
   // —— 一月：夥伴陸續到來，功能逐步開放 ——
   { id: 'join_shan', day: SD(1, 3), cond: () => !G.companions.shan,
@@ -499,6 +522,7 @@ const STORY_DAYS = [
       ['player', '等等，佩著刀來端菜，客人不會嚇得把碗都扔了嗎……'],
       ['shenyan', '不會。只要沒做虧心事，捕快端菜有什麼好怕的？要是真有哪個客人嚇到當場招了偷雞摸狗的案子，正好順手鎖拿，一舉兩得。'],
       ['shenyan', '對了，聽說貴店的麵配辣油一絕，待會兒替我多舀兩勺。夜裡要是看到荒山有綠色火光，請立刻通知我。'],
+      ...M2_XUAN153(),   // v153：玄塵已經先住進客棧了
       ['narr', '沈硯加入了！'],
     ], now: () => { Story.join('shenyan'); Story.set('m2Start'); } },
   { id: 'm2_xuan', day: SD(7, 1), cond: () => !G.companions.xuan && Story.f('m2Start'),
@@ -769,6 +793,8 @@ const Story = {
     return msg;
   },
   stepText(s) { return typeof s.text === 'function' ? s.text() : s.text; },
+  // v153：這一輪的玄塵是在古墓門口遇到、自己上門的（多周目 story-07 的 R52；三月初十前沒遇到就照舊在亂葬崗被困）
+  xuan52() { try { return R52.on() && (R52.joined52('xuan') || R52.blocked('xuan')); } catch (e) { Dbg.err(e, 'v153xuan'); return false; } },
   // v139：這一步錯過了沒（還沒做到，而且劇情已經走過去了）
   //   步驟上的 miss()：這一步自己的期限過了；任務上的 closed()：整條支線已經結束（期限到了沒辦成），沒做到的都算錯過
   missed(q, s) {

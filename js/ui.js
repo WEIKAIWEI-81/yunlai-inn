@@ -416,19 +416,20 @@ const UI = {
   tabMarket() {
     const m = G.market;
     const usedOf = (id) => G.menu.some(rid => RECIPE[rid].ing[id]);
-    let ids = Object.keys(m.prices).sort((a, b) => usedOf(b) - usedOf(a));
-    if (UI.mktUsed) ids = ids.filter(usedOf);
+    const pickOf = (id) => Mk152.uses(id).length > 0;   // v152：「選菜譜看用料」挑的菜用得到的食材，排最前面、亮起來
+    let ids = Object.keys(m.prices).sort((a, b) => (pickOf(b) - pickOf(a)) || (usedOf(b) - usedOf(a)));
+    if (UI.mktUsed) ids = ids.filter(id => usedOf(id) || pickOf(id));
     const rows = ids.map(id => {
       const p = m.prices[id], base = INGREDIENTS[id].price;
       const trend = p > base * 1.08 ? '<i class="up">▲</i>' : p < base * 0.92 ? '<i class="down">▼</i>' : '';
-      const used = usedOf(id);
-      return `<tr class="${used ? 'used' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
+      const used = usedOf(id), pk = Mk152.uses(id);
+      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name).join('、')}</small>` : ''}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
         <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${G.money < p * n ? 'disabled' : ''}>+${n}</button>`).join('')}</td></tr>`;
     }).join('');
     // v128：一鍵備料搬到菜單頁的「購買不足的材料」（ui-06.js v128buy）
-    let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button></div>
+    let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button>${Mk152.chips()}</div>
       <table class="market"><thead><tr><th>食材</th><th>今日價</th><th>庫存</th><th>購買</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="hint">有底色的是今日菜單用得到的食材。</p>`;
+      <p class="hint">有底色的是今日菜單用得到的食材${Mk152.list().length ? '，金色的是挑的菜譜用得到的食材' : ''}。</p>`;
     html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
     const shopTools = (m.toolShop || []).filter(t => !G.tools.includes(t));
     if (shopTools.length) html += `<h3 title="裝備後可提升該職位的能力">雜貨鋪・職業道具</h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;

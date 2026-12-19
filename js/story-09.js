@@ -692,7 +692,7 @@ const PROBE123 = {
     return out;
   },
 };
-if (typeof NPCS !== 'undefined') NPCS.lieyao = { name: '獵妖人', look: { skin: '#d8a880', hair: '#2a2420', style: ['hat', 'beard'], acc: '#5a4a30', cloth: '#4a4a3c', clothS: '#33332a', accent: '#a04030', pants: '#2a2620' } };
+if (typeof NPCS !== 'undefined') NPCS.lieyao = { name: '獵妖人', look: { skin: '#d8a880', hair: '#2a2420', style: ['hat', 'beard'], acc: '#5a4a30', cloth: '#4a4a3c', clothS: '#33332a', accent: '#a04030', pants: '#2a2620', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', eyeCol: '#4a2018', trait: 'saber' } } };
 
 const Probe123 = {
   P() { if (!G.probe123) G.probe123 = { st: 0, beat: {} }; if (!G.probe123.beat) G.probe123.beat = {}; return G.probe123; },
@@ -1602,3 +1602,96 @@ const JOIN_MIAO149 = () => [
   ['narr', '你們提著菜從後門進來，就看見後院那棵快枯死的老桃樹下，冒出了一個綠油油的小傢伙，正揉著眼睛打哈欠。'],
   ...STORY.join_miao.slice(1),
 ];
+
+// ===== [v152tie] 支線「天外隕鐵」的收尾：姜鐵兒在熔岩深淵的地火裡把隕鐵開出來，隔天早上在客棧說她的打算 =====
+// 用途：2026-12-19 使用者要求「天外隕鐵要有一個劇情收尾，打完熔岩石魔後就結束很突兀」。
+//  ・前一步姜鐵兒說「爹說最好的鐵要在最深的地方鍛」，想照爹開大料的手法到礦坑最底下去試。所以收尾是她在地火裡開隕鐵（祕境裡只演這一刻）
+//  ・什麼時候演：打倒熔岩石魔時她在隊伍裡、而且已經在石窟學到爹的手法（tieFather，舊存檔拿過祖傳鍛鎚的也算），接在插鎮脈釘的場景後面
+//    （story-07 的 v52saga 那一層接上，見 Tie152.afterWin）；不在場或還沒學到的，之後帶她走進熔岩深淵時跳事件補演（Arrive123）
+//  ・隔天早上在後院說她的打算（s2_end）：鐵心先收著。說法看她的專屬支線「沒打完的劍」走到哪裡，還不知道無鋒劍的事就不提
+//  ・旗標 tieCore（開出鐵心那天）、tieEnd（收尾那天）。支線多兩步（story.js 的 s2），完成改成看 tieEnd；
+//    手上已經沒有隕鐵的（蠻力撬回來的古玩賣掉了、沒打菜刀）照舊打倒熔岩石魔就算完成
+//  ・上一輪做完保留下來的支線（Keep85）不再演
+const Tie152 = {
+  // 手上還有剩下的隕鐵：打過菜刀（剩下的在她那裡）
+  has() { return (G.tools || []).includes('meteorknife') || Story.f('tieForged') != null; },
+  // 學會了爹開大料的手法
+  learned() { return !!Story.f('tieFather') || (G.tools || []).includes('forgehammer'); },
+  ready() {
+    if (Keep85.has('s2') || !G.companions.tie || Story.f('tieCore') != null) return false;
+    return Tie152.has() && Tie152.learned();
+  },
+  C() { return Path109.call('tie'); },
+  // 地火開鐵的那一刻；fresh：剛打倒熔岩石魔（接在插鎮脈釘的場景後面），否則是之後再走進來
+  core(fresh) {
+    const C = Tie152.C(), n = MateQuest.n('tie');
+    return [
+      fresh ? ['narr', '石魔倒下以後，深淵底下的地火慢慢靜了下來，火光從暗紅轉成了刺眼的白。']
+        : ['narr', '熔岩深淵比上次安靜多了。石魔倒下的地方，地火燒得又穩又白。'],
+      ['tie', `${C}，就是這裡。爹說最好的鐵要在最深的地方鍛，說的就是這口地火。`],
+      ['narr', '姜鐵兒從背囊裡拿出剩下的那塊隕鐵，用火鉗夾著伸進地火裡。黑石慢慢燒成了透紅。'],
+      ['tie', '爹在石窟裡留下的錘痕，都是斜著打下去的……就是這樣！'],
+      ['narr', '她照著那幾道錘痕的角度，斜斜地一錘砸下去。隕鐵外面那層粗殼整片裂開，掉進火裡，露出裡面一塊拳頭大的鐵心。鐵心上的星紋，比那把菜刀還要亮。'],
+      ['tie', '外面那層只是殼，這塊才是真正的天外隕鐵。爹當年只鑿掉一小角就停手了，他一定早就知道裡面有這個。'],
+      ...(n >= 3 ? [
+        ['tie', '以前我想不通他為什麼停手。現在我大概懂了，爹要打的那把劍，本來就不缺這塊鐵。'],
+        ['tie', '可是爹沒開完的料，我還是想替他開出來。'],
+      ] : [
+        ['player', '既然知道，他為什麼沒有把它開出來？'],
+        ['tie', '我也不知道。爹的心事，他從來都不跟我說。'],
+        ['tie', '不過，他沒開完的料，總算讓我開出來了。'],
+      ]),
+      ['narr', '姜鐵兒等鐵心涼了，才用布包起來，緊緊抱在懷裡。'],
+    ];
+  },
+  mark() { Story.set('tieCore', G.day); },
+  // story-07 的 v52saga 在頭目倒下時叫：要接上的台詞（沒有就回傳 null）
+  afterWin(b) {
+    if (!b || b.id !== 'lavagolem' || G.dungeon.bosses.lavagolem || !Tie152.ready() || !Explore.inParty('tie')) return null;
+    Tie152.mark();
+    return Tie152.core(true);
+  },
+  // 隔天早上：姜鐵兒的打算
+  end() {
+    const C = Tie152.C(), n = MateQuest.n('tie');
+    return [
+      ['narr', '一早，後院的爐子沒有生火。姜鐵兒坐在爐邊，把那塊從地火裡開出來的鐵心，用油布一層一層包起來。'],
+      ['tie', `${C}，我想了一個晚上。`],
+      ['tie', '我闖進礦坑，本來是想替爹找一塊天外隕鐵。現在隕鐵找到了，爹待過的石窟也找到了，連他沒開完的料，我都開完了。'],
+      ...(n >= 4 ? [
+        ['tie', '爹那把劍，我已經替他打完了。它本來就用不到這塊鐵。'],
+        ['tie', '所以這塊鐵心我想留著。等哪天遇到真正值得打的東西，再拿出來打一把我自己的。'],
+      ] : n >= 3 ? [
+        ['tie', '爹那把劍要的不是這塊鐵，這件事我已經知道了。'],
+        ['tie', '所以這塊鐵心我想留著。等哪天遇到真正值得打的東西，再拿出來打一把我自己的。'],
+      ] : [
+        ['tie', '可是爹最後那一把劍要打成什麼樣子，我還是不知道。'],
+        ['tie', '所以這塊鐵心我先收著。等我弄懂爹想打的是什麼，再拿出來用。'],
+      ]),
+      ['player', '好。在那之前，客棧的灶跟刀就先交給妳顧了。'],
+      G.companions.lian ? ['tie', '包在我身上！對了，阿蓮姊說那把隕鐵菜刀切蘿蔔比切豆腐還順手，昨天一口氣切了三十斤。']
+        : ['tie', '包在我身上！那把隕鐵菜刀我也會天天磨，保證一直跟新的一樣。'],
+      ['narr', '姜鐵兒把油布包收進工具箱的最底下，在蓋子上用炭筆寫了一個「姜」字。'],
+    ];
+  },
+};
+if (typeof window !== 'undefined') window.Tie152 = Tie152;
+
+// 之後再帶姜鐵兒走進熔岩深淵：補演地火開鐵
+Arrive123.add(function (r) {
+  if (r.areaId !== 'quarry') return null;
+  const f = r.area && r.area.floors && r.area.floors[r.fi];
+  if (!f || f.id !== 'q5' || !G.dungeon.bosses.lavagolem || !Tie152.ready() || !Explore.inParty('tie')) return null;
+  return {
+    title: '地火裡的隕鐵',
+    text: '姜鐵兒在石魔倒下的地方停下腳步，從背囊裡拿出了那塊隕鐵。',
+    now() { Tie152.mark(); },
+    after(next) { Explore.say(Tie152.core(false), next); },
+  };
+});
+
+// 隔天早上的收尾
+STORY_DAYS.push({ id: 's2_end',
+  cond: () => Story.f('tieCore') != null && !Story.f('tieEnd') && G.day > Story.f('tieCore') && State.available('tie') && !Keep85.has('s2'),
+  lines: () => Tie152.end(),
+  now: () => { Story.set('tieEnd', G.day); Story.aff('tie', 3); } });

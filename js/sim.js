@@ -80,7 +80,7 @@ const Sim = {
     this.kq = [];
     this.pass = new Array(SCENE.passSlots.length).fill(null);
     this.floaters = [];
-    Work147.reset();   // v147：營業中搞砸的動畫
+    Work147.reset(this);   // v147：營業中搞砸的動畫；v152：夥伴說話的間隔每天重算
     this.logs = [];
     this.queuePenalty = 0;
     this.turnPenalty = 0;

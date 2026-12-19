@@ -232,6 +232,7 @@ const Chest42 = {
     if (!keys.length) return;
     const mb = document.querySelector('.modal-body'), keep = document.querySelector('.modal-box .bestiary') && mb ? mb.scrollTop : 0;
     const res = keys.map((k) => Chest42.grant(k)).filter(Boolean);
+    try { UI.renderTop(); } catch (e) { Dbg.err(e, 'v42chest'); }   // v152（2026-12-19 使用者回報）：寶箱給的錢、名聲要馬上反映在上方的狀態列
     const list = Chest42.merge(res);
     const many = res.length > 1;
     const boxes = res.map((r) => `<div class="bxc-one t-${Chest42.tier(r.key)}"><div class="bxc-stage"><i class="bxc-burst"></i><img class="bxc-box" data-tier="${Chest42.tier(r.key)}" src="${Chest42.img(Chest42.tier(r.key), false)}" alt=""></div>${many ? `<small>${Chest42.title(r.key)}</small>` : ''}</div>`).join('');

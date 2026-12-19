@@ -2871,6 +2871,8 @@ body.rp66 .ex-tacbar { pointer-events: none; opacity: 0.75; }
 .ore111.big { width: 26px; height: 26px; }
 .ore111.ot4 { filter: drop-shadow(0 0 2px #b080ff); }
 .ore111.ot5 { filter: drop-shadow(0 0 3px #ffd040); }
+img.ore111 { width: 18px; height: 18px; vertical-align: -3px; background: none; clip-path: none; box-shadow: none; image-rendering: pixelated; }
+img.ore111.big { width: 28px; height: 28px; }
 
 /* —— 礦石庫存列 —— */
 .ore111-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 8px; padding: 6px 8px; background: #fffaea; border: 2px solid var(--paper3); }
@@ -3079,7 +3081,7 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .fg132-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; line-height: 1.4; }
 .fg132-sub .tr130 { font-size: 11px; }
 .fg132-odd { padding: 0 4px; color: #fff !important; background: #8a6ab0; border-radius: 3px; }
-.fg132-ore .ore111.fg132-oic { width: 30px; height: 30px; margin: 3px 0; }
+.fg132-ore .ore111.fg132-oic { width: 32px; height: 32px; margin: 3px 0; }
 .fg132-none { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink2); }
 /* ===== [v134sleep] 電腦版（右邊面板自己捲動的版面）夜晚的「就寢」放到上面：夜晚／劇情分頁正下方，往下捲也一直看得到 ===== */
 /* 用途：2026-12-17 使用者要求「電腦版的就寢也放到上面來」。手機直向（ops-m）原本就在上面，那邊的規則比這裡優先；中等寬度（≤960）照舊固定在下面 */
@@ -3197,3 +3199,16 @@ body.b114 #top44.up { bottom: calc(94px + var(--sa-b, 0px)); }
 .psk149-h small { font-size: 12px; color: var(--ink2); font-weight: normal; margin-left: 4px; }
 .psk44-card.psk149-always { border-style: dashed; background: #fbf3dc; }
 .chip.psk149-on { background: #f0e0b0; border-color: #8a6a2a; color: #5a3a10; }
+
+/* ===== [v152mktpick] 採買頁「選菜譜看用料」：挑的菜用得到的食材亮成金色、選菜單 ===== */
+table.market tr.pick152 td { background: #ffe38a; }
+table.market tr.pick152 td:first-child { box-shadow: inset 4px 0 0 #c08a10; font-weight: bold; }
+table.market .pk152 { display: block; margin-left: 26px; font-size: 10.5px; font-weight: normal; line-height: 1.25; color: #7a5410; }
+.pk152-miss { margin-left: 4px; font-size: 11px; color: var(--ink2); }
+.mk152-modal h3 { margin: 8px 0 4px; font-size: 14px; }
+.mk152-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px; }
+.mk152-r { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font: inherit; text-align: left; color: var(--ink); background: #fffaea; border: 2px solid var(--paper3); cursor: pointer; }
+.mk152-r:hover { border-color: var(--ink2); }
+.mk152-r.on { background: #ffe38a; border-color: #c08a10; }
+.mk152-r b { display: block; font-size: 13px; }
+.mk152-r small { display: block; font-size: 10.5px; line-height: 1.25; color: var(--ink2); }

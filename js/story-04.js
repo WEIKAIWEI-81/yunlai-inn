@@ -380,7 +380,7 @@ if (typeof HAIR_STYLES !== 'undefined') Object.assign(HAIR_STYLES, {
   sandglass: [[0, 0, '....aaaa....'], [1, 0, '.....AA.....'], [2, 0, '....aaaa....']],
 });
 if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
-  buqian: { name: '步千山', look: { skin: '#e8c8a0', hair: '#4a3a2a', style: ['hat', 'beard'], acc: '#b89a5a', cloth: '#5a7a6a', clothS: '#3e5a4c', accent: '#e8dcb0', pants: '#4a4034' } },
+  buqian: { name: '步千山', look: { skin: '#e8c8a0', hair: '#4a3a2a', style: ['hat', 'beard'], acc: '#b89a5a', cloth: '#5a7a6a', clothS: '#3e5a4c', accent: '#e8dcb0', pants: '#4a4034', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', eyeCol: '#2a3828', trait: 'bundle' } } },
 });
 (function () {
   if (typeof COMPANIONS === 'undefined') return;

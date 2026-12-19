@@ -1177,11 +1177,11 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
   put(typeof ARMORS !== 'undefined' ? ARMORS : null, 'a', GEAR105.A);
   put(TRINKETS, 't', GEAR105.T);
 
-  // 圖示：借舊圖換顏色
+  // 圖示：已有專屬圖示者保留，其餘借舊圖換顏色
   if (typeof Icon51 !== 'undefined' && Icon51.WEAP && Icon51.TRINK) {
     const cl = (T, base, pal) => { const s = T[base]; return s ? [s[0], Object.assign({}, s[1] || {}, pal)].concat(s.slice(2)) : null; };
-    for (const id in GEAR105.ICON.w) { const [base, pal] = GEAR105.ICON.w[id]; const s = cl(Icon51.WEAP, base, pal); if (s) Icon51.WEAP[id] = s; }
-    for (const id in GEAR105.ICON.t) { const [base, pal] = GEAR105.ICON.t[id]; const s = cl(Icon51.TRINK, base, pal); if (s) Icon51.TRINK[id] = s; }
+    for (const id in GEAR105.ICON.w) { if (Icon51.WEAP[id]) continue; const [base, pal] = GEAR105.ICON.w[id]; const s = cl(Icon51.WEAP, base, pal); if (s) Icon51.WEAP[id] = s; }
+    for (const id in GEAR105.ICON.t) { if (Icon51.TRINK[id]) continue; const [base, pal] = GEAR105.ICON.t[id]; const s = cl(Icon51.TRINK, base, pal); if (s) Icon51.TRINK[id] = s; }
   }
 
   // 只從異種身上掉：隨機抽兵器、飾品、防具的地方都跳過
@@ -1933,10 +1933,10 @@ const PATH109 = {
 //   g1 墓園入口→陰森幽林：先聽守墓人講古｜g4 亂葬崗→將軍陵墓：先救出玄塵｜g5 將軍陵墓→將軍墳堂：先找到將軍家書
 const QGATE109 = {
   q2: { q: 's2', boss: 'lavagolem', need: () => !Path109.fl('tieHint') && !G.companions.tie },
-  q3: { q: 's2', boss: 'lavagolem', need: () => !G.companions.tie && !Path109.r52('q_tie') },
+  q3: { q: 's2', boss: 'lavagolem', need: () => !G.companions.tie && !Path109.r52('tie') },   // v153：R52.blocked 要的是夥伴代號（原本傳事件代號 q_tie，永遠不成立）
   q4: { q: 's2', boss: 'lavagolem', need: () => !!G.companions.tie && !Path109.fl('meteorTaken') },
   g1: { q: 'm2', boss: 'zombieking', need: () => !Path109.fl('keeperTold') },
-  g4: { q: 'm2', boss: 'zombieking', need: () => !G.companions.xuan && !Path109.r52('g_xuan') },
+  g4: { q: 'm2', boss: 'zombieking', need: () => !G.companions.xuan && !Path109.r52('xuan') },   // v153：同上（原本傳 g_xuan）
   g5: { q: 'm2', boss: 'zombieking', need: () => !Path109.fl('generalLetter') },
 };
 const Path109 = {
@@ -2712,11 +2712,11 @@ if (typeof window !== 'undefined') window.Gear111 = Gear111;
   put(WEAPONS, 'w', GEAR111.W);
   put(typeof ARMORS !== 'undefined' ? ARMORS : null, 'a', GEAR111.A);
   put(TRINKETS, 't', GEAR111.T);
-  // 圖示：借舊圖換顏色（沒有寫的照種類自動畫）
+  // 圖示：已有專屬圖示者保留，其餘借舊圖換顏色（沒有寫的照種類自動畫）
   if (typeof Icon51 !== 'undefined' && Icon51.WEAP && Icon51.TRINK) {
     const cl = (T, base, pal) => { const s = T[base]; return s ? [s[0], Object.assign({}, s[1] || {}, pal)].concat(s.slice(2)) : null; };
-    for (const id in GEAR111.W) { const ic = GEAR111.W[id].icon; if (ic) { const s = cl(Icon51.WEAP, ic[0], ic[1]); if (s) Icon51.WEAP[id] = s; } }
-    for (const id in GEAR111.T) { const ic = GEAR111.T[id].icon; if (ic) { const s = cl(Icon51.TRINK, ic[0], ic[1]); if (s) Icon51.TRINK[id] = s; } }
+    for (const id in GEAR111.W) { if (Icon51.WEAP[id]) continue; const ic = GEAR111.W[id].icon; if (ic) { const s = cl(Icon51.WEAP, ic[0], ic[1]); if (s) Icon51.WEAP[id] = s; } }
+    for (const id in GEAR111.T) { if (Icon51.TRINK[id]) continue; const ic = GEAR111.T[id].icon; if (ic) { const s = cl(Icon51.TRINK, ic[0], ic[1]); if (s) Icon51.TRINK[id] = s; } }
   }
   // 隨機抽裝備的地方都跳過（只能冶煉）
   const repick = (T, tier, ok) => { const L = Object.values(T).filter(d => d.tier === tier && !d.e105 && !d.craft111 && ok(d)); return L.length ? U.pick(L).id : null; };
@@ -3810,7 +3810,7 @@ const Who116 = {
 
 ;
 // ===== [v117tune.js] 2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 … =====
-// 用途：2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 × 周目的生命、攻擊、防禦倍率（開打時乘，疊在 LV97.TUNE／BOSS101／BOSS102 和 v113 變身之後，比武不算）；`ELITE117.STORY` 劇情精英戰的等級上限（百屍陣一周目 28，包 `Elite100.setup`）；`ELITE117.K` 帶鑰匙異種的生命、攻擊倍率。包 `Explore.passiveAuras`。同批 v99hp 的 `HP99.Z` 照 measure.js 換表（一周目後山礦坑那一列保留舊值）。量測方法和每隻頭目的勝率在 `docs/分工-2026-12-16/片段-K平衡.md`，工具在 `docs/分工-2026-12-16/測試/K平衡/`
+// 用途：2026-12-16 戰鬥平衡（目標：每隻頭目在祕境建議等級勝率 40～70%）：`BOSS117.K` 每隻頭目 × 周目的生命、攻擊、防禦倍率（開打時乘，疊在 LV97.TUNE／BOSS101／BOSS102 和 v113 變身之後，比武不算）；`ELITE117.STORY` 劇情精英戰的等級上限（百屍陣一周目 28，包 `Elite100.setup`）；`ELITE117.K` 帶鑰匙異種的生命、攻擊倍率。包 `Explore.passiveAuras`。同批 v99hp 的 `HP99.Z` 照 measure.js 換表（一周目後山礦坑那一列保留舊值）。量測方法和每隻頭目的勝率在 `docs/分工-2026-12-16/片段-K平衡.md`，工具在 `docs/分工-2026-12-16/測試/K平衡/`。v151（2026-12-19）：`BOSS117.A`／`K` 照 docs/平衡套用-2026-12-19.md 重調，`ELITE117.WILD` 隨機遇到的異種另外乘的生命、攻擊
 // ============================================================
 //  v117：2026-12-16 大批修改之後的頭目強度重調（K 組，戰鬥平衡）
 //  ・頭目變身（v113，二周目起第二階段、司歲和蝕歲龍三階段）、異種等級（v112）、冶煉裝備（v111）、
@@ -3834,11 +3834,11 @@ const BOSS117 = {
     bellsoul: { 3: 0.63 },
     blackfox: { 1: 0.87, 2: 0.73, 3: 0.59 },   // 鎮脈釘的王：各周目放偏容易的那一邊
     colossus: { 2: 1.1, 3: 0.79 },
-    deepwhale: { 3: 0.51 },   // v121（2026-12-16）：牠和小兵改成水棲以後剋野獸的招式都用不上，0.63 → 0.51（強隊 青苗＋胡九娘 在建議等級 0.025 → 0.55）
+    deepwhale: { 3: { hp: 0.561, atk: 0.51, def: 0.51 } },   // v121（2026-12-16）：牠和小兵改成水棲以後剋野獸的招式都用不上，0.63 → 0.51（強隊 青苗＋胡九娘 在建議等級 0.025 → 0.55）；v151（2026-12-19）：金鈴的刀法加強以後 92%，攻擊調了沒反應，改成生命 ×1.1
     emberwyrm: { 3: 0.59 },
     ferrylord: { 3: 0.48 },
     frostfox: { 3: 0.52 },
-    guiao: { 2: 0.75, 3: 0.71 },
+    guiao: { 2: { hp: 1.125, atk: 0.75, def: 0.75 }, 3: { hp: 0.625, atk: 0.71, def: 0.71 } },   // v151：二周目生命 ×1.5（攻擊另外 ×4，見 A）；三周目生命 ×0.88，攻擊不動
     halberdsoul: { 2: 0.74, 3: 0.87 },
     lavagolem: { 1: 1.3, 2: 0.96, 3: 0.86 },   // 一周目使用者覺得還可以，只加到 1.3；鎮脈釘的王：二周目以後放偏容易的那一邊
     luanbird: { 3: 0.6 },
@@ -3857,7 +3857,7 @@ const BOSS117 = {
     wuxiang: { 3: 0.59 },
     xiadragon: { 1: 0.99, 2: 1.11, 3: 0.92 },
     yandemon: { 2: 0.8 },
-    zombieking: { 1: 1.41, 2: 0.9, 3: 0.9 },   // v121（2026-12-16）：改成土以後二周目打不贏，二周目 1.27 → 0.9（強隊 白墨＋秋水 在建議等級 0 → 0.55）
+    zombieking: { 1: { hp: 1.37, atk: 1.41, def: 1.41 }, 2: 0.9, 3: 0.9 },   // v121（2026-12-16）：改成土以後二周目打不贏，二周目 1.27 → 0.9（強隊 白墨＋秋水 在建議等級 0 → 0.55）；v151：一周目生命 1.41 → 1.37
   },
 
 
@@ -3870,34 +3870,38 @@ const BOSS117 = {
   // v125（2026-12-17 使用者決定）：照 v124 同一隊重量（r124s）的勝率，同一個規則再調一次（docs/頭目調整與戰力排名-2026-12-16.md 第九節）
   // v129（2026-12-17 使用者決定）：用全戰鬥模擬器照電腦玩家存檔重量（docs/全戰鬥模擬器-2026-12-17/tools/balance.js）：強隊在建議等級每輪打 10 場，
   //   贏 4 場以下降攻擊、7 場以上升攻擊（方向反過來時幅度減半，起始 0.2），5～6 場合格；玄溟巨鰲三周目、蝕歲龍降到兩成還打不贏，先不動（docs/頭目攻擊平衡-2026-12-17.md）
+  // v151（2026-12-19 作者決定套用 docs/戰鬥平衡評估-2026-12-19.md）：照 12-19 重錄的隊伍、等級、存檔（攻略播放器 tools/wr.js）
+  //   同一個規則找五到六成：不到四成的 7 格降、超過七成的 16 格升（熔岩石魔一周目 ×2.5），玄溟巨鰲二、三周目另外連生命一起調（上面的 K）。
+  //   劍心魔、偃甲巨像（二周目）照祕境建議等級（95、96）找五到六成（以前是照錄到的 103、100 級量，建議等級打不贏）。
+  //   改前改後的勝率在 docs/平衡套用-2026-12-19.md
   A: {
-    bellsoul: { 3: 0.586 },
-    blackfox: { 1: 0.726, 2: 0.726, 3: 0.791 },
-    colossus: { 2: 0.626, 3: 0.585 },
+    bellsoul: { 3: 0.615 },
+    blackfox: { 1: 0.726, 2: 0.508, 3: 0.791 },
+    colossus: { 2: 0.438, 3: 0.585 },
     deepwhale: { 3: 0.263 },
-    emberwyrm: { 3: 0.365 },
-    ferrylord: { 3: 0.585 },
+    emberwyrm: { 3: 0.694 },
+    ferrylord: { 3: 0.556 },
     frostfox: { 3: 0.295 },
-    guiao: { 2: 0.165, 3: 0.733 },
+    guiao: { 2: 0.66, 3: 0.733 },
     halberdsoul: { 2: 0.464, 3: 0.439 },
-    lavagolem: { 1: 0.533, 2: 0.602, 3: 0.739 },
-    luanbird: { 3: 0.2 },
-    meteorhound: { 3: 0.694 },
-    qianhui: { 2: 0.442, 3: 0.237 },
-    shaci: { 3: 0.365 },
-    shalai: { 3: 0.108 },
-    shazuo: { 3: 0.544 },
+    lavagolem: { 1: 1.333, 2: 0.482, 3: 0.517 },
+    luanbird: { 3: 0.36 },
+    meteorhound: { 3: 0.77 },
+    qianhui: { 2: 1.021, 3: 0.284 },
+    shaci: { 3: 0.562 },
+    shalai: { 3: 0.281 },
+    shazuo: { 3: 0.762 },
     shisuilong: { 3: 0.905 },
-    sisui: { 3: 0.55 },
+    sisui: { 3: 0.66 },
     skyblade: { 3: 0.592 },
-    skywolf: { 1: 0.848, 2: 0.805, 3: 0.693 },
-    swordsoul: { 1: 0.586, 2: 0.477, 3: 0.506 },
-    tianshu: { 3: 0.512 },
-    wargeneral: { 3: 0.383 },
+    skywolf: { 1: 0.636, 2: 0.483, 3: 0.78 },
+    swordsoul: { 1: 0.645, 2: 0.572, 3: 0.354 },
+    tianshu: { 3: 0.717 },
+    wargeneral: { 3: 0.46 },
     wuxiang: { 3: 0.32 },
-    xiadragon: { 1: 0.368, 2: 0.574, 3: 0.51 },
-    yandemon: { 2: 0.686 },
-    zombieking: { 1: 0.17, 2: 0.658, 3: 0.387 },
+    xiadragon: { 1: 0.442, 2: 0.631, 3: 0.51 },
+    yandemon: { 2: 0.521 },
+    zombieking: { 1: 0.17, 2: 0.526, 3: 0.387 },
   },
   atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
@@ -3917,8 +3921,18 @@ const BOSS117 = {
 const ELITE117 = {
   STORY: { horde: { 1: 28 } },   // 百屍陣：一周目最高 Lv28（v112 會拉到 43）
   K: { scorpion: { 1: 0.75 }, xiacarp: { 1: 0.92 }, icegolem: { 3: 0.8 } },
+  // v151（2026-12-19 作者決定，docs/平衡套用-2026-12-19.md）：隨機遇到的異種另外乘的生命、攻擊（{ 妖物: { 輪: { hp, atk } } }），劇情精英戰不算
+  WILD: {
+    wilddog: { 1: { hp: 0.73 }, 2: { hp: 0.73 }, 3: { hp: 0.73 } },   // 三目犬王：生命降到噬魂野犬的 2.5 倍左右（以前 3.4 倍）
+    warhorse: { 2: { hp: 0.7 }, 3: { hp: 0.7 } },                       // 火鬃戰駒
+    banneret: { 2: { hp: 0.7 }, 3: { hp: 0.7 } },                       // 帥旗亡魂（等級另外見 battle-10 的 ELITE100.GAP）
+    thunderroc: { 3: { hp: 0.8 } },                                     // 九天雷鵬（雲海天闕底層的鑰匙）
+    swordbamboo: { 3: { hp: 0.8 } },                                    // 萬刃竹王
+    hazenewt: { 3: { hp: 0.8 } },                                       // 丹霞火蠑王
+  },
   cap(id, c) { const v = (ELITE117.STORY[id] || {})[c]; return Number.isFinite(v) ? v : null; },
   mul(id, c) { const v = (ELITE117.K[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
+  wild(id, c, key) { const e = (ELITE117.WILD[id] || {})[c]; return e && Number.isFinite(e[key]) ? e[key] : 1; },
 };
 (function () {
   if (typeof Elite100 === 'undefined' || !Elite100.setup) return;
@@ -3961,8 +3975,10 @@ const ELITE117 = {
       const r = Explore.run;
       if (b && b.el86 && !b.boss && !b._e117 && r && !r.arena) {
         b._e117 = true;
-        const k = ELITE117.mul(b.id, BOSS117.cyc());
-        if (k !== 1) { b.hpMax = Math.max(1, Math.round(b.hpMax * k)); b.hp = Math.max(1, Math.round(b.hp * k)); b.atk *= k; }
+        const c = BOSS117.cyc(), k = ELITE117.mul(b.id, c), w = Elite100.wild(b);
+        const kh = k * (w ? ELITE117.wild(b.id, c, 'hp') : 1), ka = k * (w ? ELITE117.wild(b.id, c, 'atk') : 1);
+        if (kh !== 1) { b.hpMax = Math.max(1, Math.round(b.hpMax * kh)); b.hp = Math.max(1, Math.round(b.hp * kh)); }
+        if (ka !== 1) b.atk *= ka;
       }
     } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune elite', e); }
     return out;

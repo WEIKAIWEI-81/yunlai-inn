@@ -437,15 +437,15 @@ const Dex128 = {
   },
   // ---------- 道具、裝備的分類 ----------
   ICATS: [
-    { k: 'ing', name: '食材', ids: () => Object.keys(INGREDIENTS).filter(x => !INGREDIENTS[x].herb), nm: x => INGREDIENTS[x].name, ic: x => iconImg(x, 28), ds: x => Dex128.ingText(x) },
+    { k: 'ing', name: '食材', ids: () => Object.keys(INGREDIENTS).filter(x => !INGREDIENTS[x].herb), nm: x => INGREDIENTS[x].name, ic: x => iconImg(x === 'tea' ? 'ing:tea' : x, 28), ds: x => Dex128.ingText(x) },
     { k: 'herb', name: '藥材', ids: () => Object.keys(INGREDIENTS).filter(x => INGREDIENTS[x].herb), nm: x => INGREDIENTS[x].name, ic: x => iconImg(x, 28), ds: x => Dex128.ingText(x) },
     { k: 'pot', name: '藥品', ids: () => Object.keys(POTIONS), nm: x => POTIONS[x].name, ic: x => UI.potionIcon(x), ds: x => POTIONS[x].desc, tb: x => Tier.potionBadge ? Tier.potionBadge(x) : '' },
     { k: 'cur', name: '古玩', ids: () => typeof CURIOS !== 'undefined' ? Object.keys(CURIOS) : [], nm: x => CURIOS[x].name, ic: x => iconImg('c:' + x, 28), ds: x => CURIOS[x].desc || (CURIOS[x].value ? `估價 ${CURIOS[x].value.toLocaleString()} 文${CURIOS[x].unique ? '・世上只有一件' : ''}` : ''), tb: x => Tier.curioBadge ? Tier.curioBadge(x) : '' },
     { k: 'tool', name: '職業道具', ids: () => Object.keys(TOOLS), nm: x => TOOLS[x].name, ic: x => iconImg('tool:' + x, 28), ds: x => TOOLS[x].desc, tb: x => Tier.toolBadge ? Tier.toolBadge(x) : '' },
     { k: 'fab', name: '法寶', ids: () => typeof FABAO !== 'undefined' ? Object.keys(FABAO) : [], nm: x => FABAO[x].name, ic: x => iconImg('f:' + x, 28), ds: x => FABAO[x].desc },
     { k: 'rel', name: '後悔寶物', ids: () => typeof RELICS !== 'undefined' ? Object.keys(RELICS) : [], nm: x => RELICS[x].name, ic: x => iconImg('r:' + x, 28), ds: x => RELICS[x].desc },
-    { k: 'warp', name: '探索道具', ids: () => typeof WARP !== 'undefined' ? ['warp'] : [], nm: () => WARP.name, ic: () => '<span class="dx128-fu">符</span>', ds: () => WARP.short },
-    { k: 'ore', name: '礦石', ids: () => typeof ORE111 !== 'undefined' ? Object.keys(ORE111) : [], nm: x => ORE111[x].name, ic: x => Forge.icon(x), ds: x => ORE111[x].d ? '出處：' + ORE111[x].d : '', tb: x => Tier.badge ? Tier.badge(ORE111[x].tier) : '' },
+    { k: 'warp', name: '探索道具', ids: () => typeof WARP !== 'undefined' ? ['warp'] : [], nm: () => WARP.name, ic: () => (typeof I38 !== 'undefined' && I38.img ? I38.img('warp38', 28) : '<span class="dx128-fu">符</span>'), ds: () => WARP.short },
+    { k: 'ore', name: '礦石', ids: () => typeof ORE111 !== 'undefined' ? Object.keys(ORE111) : [], nm: x => ORE111[x].name, ic: x => Forge.icon(x, 'big'), ds: x => ORE111[x].d ? '出處：' + ORE111[x].d : '', tb: x => Tier.badge ? Tier.badge(ORE111[x].tier) : '' },
     { k: 'sig', name: '專屬信物', ids: () => typeof SIGNATURE !== 'undefined' ? Object.keys(SIGNATURE).filter(x => COMPANIONS[x]) : [], nm: x => SIGNATURE[x].name, ic: x => iconImg('sig:' + x, 28), ds: x => SIGNATURE[x].lore, tb: x => Tier.badge ? Tier.badge(SIGNATURE[x].tier || 2) : '' },
   ],
   GCATS: [
@@ -1814,19 +1814,25 @@ const Play140 = (function () {
         const out = rd0.apply(self, args);
         if (A.with.length) {
           p.wait = true; Play140.busyBox(true);
-          Stage140.run(A.with, () => { p.wait = false; if (UI.dlg === d && d.i === at) Play140.busyBox(false); });
+          const fin = p.waitCb = () => { if (p.waitCb === fin) p.waitCb = null; p.wait = false; if (UI.dlg === d && d.i === at) Play140.busyBox(false); };
+          Stage140.run(A.with, fin);
         }
         return out;
       };
       if (!A.pre.length) return show();
       p.wait = true; Stage140.S.speaker = null;
       Play140.hideBox();
-      Stage140.run(A.pre, () => { p.wait = false; if (p.dead || UI.dlg !== d || d.i !== at) return; show(); });
+      const fin = p.waitCb = () => { if (p.waitCb === fin) p.waitCb = null; p.wait = false; if (p.dead || UI.dlg !== d || d.i !== at) return; show(); };
+      Stage140.run(A.pre, fin);
     }, UI);
     const dn0 = Layers.below('UI.dialogNext', 'v140play', UI);
     Layers.add('UI.dialogNext', 'v140play', function () {
       const p = P.cur;
-      if (p && !p.dead && p.wait && UI.dlg === p.d) { Stage140.hurry(); return; }
+      if (p && !p.dead && p.wait && UI.dlg === p.d) {
+        // v153：在等的動作已經被收掉了（演出中途被重設），按一下就接著往下，不會一直卡在這一句
+        if (!Stage140.busy() && p.waitCb) { p.waitCb(); return; }
+        Stage140.hurry(); return;
+      }
       return dn0.apply(this, arguments);
     }, UI);
   };
@@ -1838,12 +1844,12 @@ if (typeof window !== 'undefined') window.Play140 = Play140;
 // ---------- 演出表 ----------
 //  臨時人物的外觀（仙盟、玄冥宗的弟子）
 const LOOK140 = {
-  xm1: { skin: '#f4d0ae', hair: '#1a1a24', style: ['topknot'], cloth: '#eef2fa', clothS: '#c0cce0', accent: '#6a9ad0', pants: '#8a94a8' },
-  xm2: { skin: '#f6d6b8', hair: '#22202a', style: ['bun'], cloth: '#f0f4fa', clothS: '#c4cfe0', accent: '#7aa4d4', pants: '#8a94a8' },
-  xm3: { skin: '#eec8a4', hair: '#141420', style: ['long'], cloth: '#e8eef8', clothS: '#b8c6dc', accent: '#5a8ac4', pants: '#7c879c' },
-  mm1: { skin: '#f0c8a4', hair: '#1a0c10', style: ['topknot'], cloth: '#6a1622', clothS: '#480e16', accent: '#1a1418', pants: '#2a1418' },
-  mm2: { skin: '#f3cba8', hair: '#2a1018', style: ['long'], cloth: '#7a1a2a', clothS: '#521018', accent: '#c8a040', pants: '#2a1418' },
-  mm3: { skin: '#e8c09c', hair: '#140a0e', style: ['bun'], cloth: '#701828', clothS: '#4c0e18', accent: '#1a1418', pants: '#241014' },
+  xm1: { skin: '#f4d0ae', hair: '#1a1a24', style: ['topknot', 'kpin'], acc: '#70a0d8', cloth: '#eef2fa', clothS: '#c0cce0', accent: '#6a9ad0', pants: '#8a94a8', fig: { outfit: 'daoist', bangs: 'swept', eye: 'cool', eyeCol: '#385888', trait: 'swordhilt' } },
+  xm2: { skin: '#f6d6b8', hair: '#22202a', style: ['bun', 'kpin'], acc: '#70a0d8', cloth: '#f0f4fa', clothS: '#c4cfe0', accent: '#7aa4d4', pants: '#8a94a8', fig: { outfit: 'daoist', bangs: 'neat', eye: 'gentle', eyeCol: '#385888', trait: 'whisk' } },
+  xm3: { skin: '#eec8a4', hair: '#141420', style: ['ponytail', 'headband'], acc: '#6090c8', cloth: '#e8eef8', clothS: '#b8c6dc', accent: '#5a8ac4', pants: '#7c879c', fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'cool', eyeCol: '#385888', trait: 'swordhilt' } },
+  mm1: { skin: '#f0c8a4', hair: '#1a0c10', style: ['topknot', 'headband'], acc: '#c83030', cloth: '#6a1622', clothS: '#480e16', accent: '#1a1418', pants: '#2a1418', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', eyeCol: '#9a1828', trait: 'saber' } },
+  mm2: { skin: '#f3cba8', hair: '#2a1018', style: ['long', 'pin'], acc: '#e0b040', cloth: '#7a1a2a', clothS: '#521018', accent: '#c8a040', pants: '#2a1418', fig: { outfit: 'dancer', bangs: 'sideL', eye: 'sharp', eyeCol: '#9a1828', trait: 'shawl' } },
+  mm3: { skin: '#e8c09c', hair: '#140a0e', style: ['ponytail'], acc: '#8a1828', cloth: '#701828', clothS: '#4c0e18', accent: '#c83030', pants: '#241014', fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'sharp', eyeCol: '#9a1828', trait: 'saber' } },
 };
 const PLAY140 = [
   // —— 主線「仙魔之約」臘月初八：天還沒亮，客棧門外左邊站著仙盟、右邊站著玄冥宗，各帶三個人；少掌櫃推門出來站在中間 ——
@@ -2665,3 +2671,48 @@ const Skip143 = {
 };
 if (typeof window !== 'undefined') window.Skip143 = Skip143;
 UI.onAct('dlgSkip', function () { Skip143.start(); }, 'v143skip');
+
+// ===== [v152mktpick] 採買頁「選菜譜看用料」：挑幾道菜，那些菜用得到的食材在菜市場的表上亮起來 =====
+// 用途：2026-12-19 使用者要求。採買頁「只看今日菜單用料」旁邊多一顆「選菜譜看用料」，點了打開選菜單（學會的菜，今日菜單排前面），
+//   挑好以後那幾道菜用得到的食材排到表的最前面、換成金色底（ui.js tabMarket 的 pick152），名字底下寫是哪幾道菜要用；
+//  ・菜市場沒賣的食材（自家田裡、行商、祕境才有的）列在按鈕旁邊，附上庫存
+//  ・開著「只看今日菜單用料」時，挑的菜用得到的食材也照樣列出來
+//  ・挑的菜只記在這一次開著的遊戲裡（Mk152.pick），不進存檔；讀檔或換一輪以後還沒學會的菜自動拿掉
+const Mk152 = {
+  pick: [],
+  list() { Mk152.pick = Mk152.pick.filter((r) => RECIPE[r] && G && G.recipes && G.recipes[r]); return Mk152.pick; },
+  // 挑的菜裡，哪幾道用得到這樣食材
+  uses(id) { return Mk152.list().filter((r) => RECIPE[r].ing && RECIPE[r].ing[id]); },
+  chips() {
+    const P = Mk152.list();
+    let h = `<button class="fchip ${P.length ? 'on' : ''}" data-act="mkt152">選菜譜看用料${P.length ? `<small>${P.length} 道</small>` : ''}</button>`;
+    if (!P.length) return h;
+    h += '<button class="fchip" data-act="mkt152clear">清除</button>';
+    const sold = (G.market && G.market.prices) || {};
+    const miss = [...new Set(P.flatMap((r) => Object.keys(RECIPE[r].ing || {})))].filter((k) => sold[k] == null && INGREDIENTS[k]);
+    if (miss.length) h += `<small class="pk152-miss">菜市場沒賣：${miss.map((k) => `${INGREDIENTS[k].name}（庫存 ${G.stock[k] || 0}）`).join('、')}</small>`;
+    return h;
+  },
+  card(r) {
+    const R = RECIPE[r], ing = Object.keys(R.ing || {}).map((k) => (INGREDIENTS[k] ? INGREDIENTS[k].name : k)).join('、');
+    return `<button class="mk152-r ${Mk152.pick.includes(r) ? 'on' : ''}" data-act="mkt152r" data-id="${r}">${iconImg(r, 24)}<span><b>${R.name}</b><small>${ing}</small></span></button>`;
+  },
+  open() {
+    Mk152.list();
+    const all = Object.keys(RECIPE).filter((r) => G.recipes[r]);
+    const menu = all.filter((r) => G.menu.includes(r)), rest = all.filter((r) => !G.menu.includes(r));
+    const sec = (t, L) => (L.length ? `<h3>${t}</h3><div class="mk152-grid">${L.map(Mk152.card).join('')}</div>` : '');
+    UI.modal(`<h2>選菜譜看用料</h2><p class="hint">點選想做的菜，再按「完成」。採買表上會亮出這些菜用得到的食材。</p>${sec('今日菜單', menu)}${sec('其他學會的菜', rest)}`, [
+      { text: '全部取消', keep: true, fn: () => { Mk152.pick = []; document.querySelectorAll('.mk152-r.on').forEach((b) => b.classList.remove('on')); } },
+      { text: '完成', cls: 'primary' },
+    ], { wide: true, cls: 'mk152-modal', onClose: () => { if (Game.phase === 'prep') UI.renderTabBody(); } });
+  },
+};
+if (typeof window !== 'undefined') window.Mk152 = Mk152;
+UI.onAct(['mkt152', 'mkt152r', 'mkt152clear'], function (a, ds, el) {
+  if (a === 'mkt152') return Mk152.open();
+  if (a === 'mkt152clear') { Mk152.pick = []; return UI.renderTabBody(); }
+  const r = ds.id, i = Mk152.pick.indexOf(r);
+  if (i >= 0) Mk152.pick.splice(i, 1); else if (RECIPE[r]) Mk152.pick.push(r);
+  if (el) el.classList.toggle('on', i < 0);
+}, 'v152mktpick');

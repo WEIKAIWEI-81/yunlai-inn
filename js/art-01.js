@@ -33,6 +33,37 @@ Object.assign(HAIR_STYLES, {
   goggles: [[4, 0, '.oAAAAAAAAo.'], [5, 0, '.oAaaAAaaAo.']],
   // 高高的廚師帽
   toque: [[0, 0, '..oooooooo..'], [1, 0, '..oaaaaaao..'], [2, 0, '..oaaaaaao..'], [3, 0, '..oAAAAAAo..']],
+  // 雲生（男少掌櫃）專屬：高束少年髮髻＋亮金綁帶＋側飄小帶尾
+  innknot: [
+    [0, 0, '....oooo....'], [1, 0, '...oHhhHo...'], [2, 0, '...obbbbo...'],
+    [3, 0, '..oBhhhhBo..'], [4, 9, 'bo'], [5, 10, 'bo'],
+  ],
+  // 白墨專屬：儒生青玉軟巾帽＋右側垂落巾帶
+  scholarribbon: [
+    [0, 0, '..oooooooo..'], [1, 0, '..oaaggaao..'], [2, 0, '.oaaaaaaaao.'],
+    [3, 0, '.oAAbbbbAAo.'], [4, 9, 'ab'], [5, 10, 'ao'], [6, 10, 'Ao'],
+  ],
+  // 玄塵專屬：道家蓮花金玉小道冠＋橫插白玉簪
+  daoguan: [
+    [0, 0, '....oBbo....'], [1, 0, '..wwbBBbww..'], [2, 0, '...obbbbo...'], [3, 0, '..ohbBBbho..'],
+  ],
+  // 劍無歸專屬：白髮劍仙半束精鋼銀冠＋左側深藍飄帶
+  swordhair: [
+    [0, 0, '....oooo....'], [1, 0, '...oBvvBo...'], [2, 0, '..oHbbbbHo..'],
+    [5, 0, 'bo'], [6, 0, 'Bo'], [7, 0, 'b'],
+  ],
+  // 衛清商（太清仙盟執律使）專屬：高聳仙盟青玉束髮冠＋銀藍飄帶
+  xiangguan: [
+    [0, 0, '...ooBboo...'], [1, 0, '...oaggAo...'], [2, 0, '..oaaBBaao..'],
+    [3, 9, 'ag'], [4, 10, 'ao'], [5, 10, 'Ao'],
+  ],
+  // 艾山專屬：沙海纏頭巾＋醒目雪白翎羽＋紅寶石扣
+  turbanfeather: [
+    [0, 0, '....wwo.....'], [1, 0, '...owwooo...'], [2, 0, '..oaawwaao..'],
+    [3, 0, '.oaaArrAaao.'], [4, 0, '.oaAabbaAao.'], [5, 0, '.oAaaaaaaAo.'],
+  ],
+  // 阿蓮專屬：廚娘白布束髮巾（襯在髮髻下緣）
+  chefribbon: [[2, 0, '...owwwwo...'], [3, 0, '..owWwwWwo..']],
 });
 
 const LOOKS30 = {
@@ -54,12 +85,98 @@ const LOOKS30 = {
   zhongwan: { style: ['long', 'twinbuns'] },
   // 顧曲：束髮、金色抹額
   guqu:     { style: ['long', 'topknot', 'headband'] },
-  // 艾山：沙海的纏頭巾（原本和阿牛很像）
-  aishan:   { style: ['turban', 'beard'], acc: '#f0ead8', accent: '#e0b040' },
+  // 艾山：沙海白羽纏頭巾、赤紅金邊西域袍（和胡商客人徹底拉開）
+  aishan:   { style: ['turbanfeather', 'beard'], acc: '#f8f0dc', cloth: '#b84030', clothS: '#88281c', accent: '#f0c040', pants: '#4a2820' },
   // 血手廚魔：暗紅色的高帽
   xueshou:  { style: ['long', 'toque'], acc: '#4a1420' },
+  // 雲生（男少掌櫃）：高束金帶少年髮髻、亮青藍金邊掌櫃袍（和衛清商及路人拉開）
+  player:   { style: ['innknot'], acc: '#e8b848', cloth: '#3e6896', clothS: '#2a4c74', accent: '#f0c448', pants: '#322620' },
+  // 白墨：竹青白儒袍、儒生青玉軟巾配垂帶（和玄塵、書生客人拉開）
+  mo:       { hair: '#222838', style: ['scholarribbon'], acc: '#3a5878', cloth: '#dce8dc', clothS: '#a6bca8', accent: '#3e6480', pants: '#3a4a58' },
+  // 玄塵：天青金黃道袍、蓮花金玉小道冠插白玉簪（和白墨、雲生、道士客人拉開）
+  xuan:     { hair: '#2a2234', style: ['daoguan'], acc: '#f0d868', cloth: '#3c68bc', clothS: '#284a8e', accent: '#f8dc58', pants: '#242c44' },
+  // 劍無歸：銀白長髮半束精鋼銀冠與深藍飄帶、霜白深墨藍交領劍仙袍（和白衣劍客、仙翁、食仙拉開）
+  yan:      { hair: '#eef2fa', style: ['long', 'swordhair'], acc: '#7098c8', cloth: '#e8eef8', clothS: '#b4c2d8', accent: '#34588a', pants: '#3a465c' },
+  // 阿蓮：髮髻加雪白廚娘束髮巾（和千金客人拉開）
+  lian:     { style: ['bun', 'chefribbon', 'flower'], acc: '#f06878', cloth: '#efe2c6', clothS: '#cbb896', accent: '#c84232' },
+  // 白芷：俐落側辮配翠綠抹額、草藥綠白大夫袍（和白墨女版、路人大夫拉開）
+  baizhi:   { style: ['sidebraid', 'headband'], acc: '#38a070', cloth: '#d8eee2', clothS: '#a4cab6', accent: '#2e8858', pants: '#3a5448' },
+  // 孫婆婆：紫紅老茶婆棉襖配金簪（和槐伯、老奶奶客人拉開）
+  sunpo:    { style: ['bun', 'pin'], acc: '#f0d070', cloth: '#8e4468', clothS: '#662c4a', accent: '#f0c868' },
+  // 槐伯：農人青綠頭巾配長鬚（和叔父、孫婆婆、秦老拉開）
+  laohuai:  { style: ['kerchief', 'beard'], acc: '#88aa58', cloth: '#687e3c', clothS: '#4a5e28', accent: '#d8b058' },
+  // 沈硯：加強捕快緋紅領飾（和墨羽拉開）
+  shenyan:  { accent: '#d83830' },
+  // 料理評審主審：戴烏紗官帽（和光頭慧明禪師拉開）
+  judge:    { style: ['wusha', 'beard'], acc: '#6a1a1a' },
 };
 for (const id in LOOKS30) if (typeof LOOKS !== 'undefined' && LOOKS[id]) Object.assign(LOOKS[id], LOOKS30[id]);
+// 同步主角男版與性別翻轉夥伴（白墨、玄塵、沈硯）的男女雙版外觀，確保換性別與各動作一致
+if (typeof PLAYER_LOOKS !== 'undefined' && PLAYER_LOOKS.m) Object.assign(PLAYER_LOOKS.m, LOOKS30.player);
+if (typeof FLIP !== 'undefined') {
+  if (FLIP.mo) {
+    Object.assign(FLIP.mo.m.look, LOOKS30.mo);
+    Object.assign(FLIP.mo.f.look, LOOKS30.mo, { skin: '#f8dcc0', style: ['long', 'scholarribbon'] });
+  }
+  if (FLIP.xuan) {
+    Object.assign(FLIP.xuan.m.look, LOOKS30.xuan);
+    Object.assign(FLIP.xuan.f.look, LOOKS30.xuan, { skin: '#f8dcc0', style: ['sidebraid', 'daoguan'] });
+  }
+  if (FLIP.shenyan) {
+    Object.assign(FLIP.shenyan.m.look, LOOKS30.shenyan);
+    Object.assign(FLIP.shenyan.f.look, LOOKS30.shenyan);
+  }
+}
+// 同步踢館對手（甜姑、海老大、血手廚魔）的外觀，免得踢館時長得和夥伴版本不同
+if (typeof CHALLENGERS !== 'undefined' && typeof LOOKS !== 'undefined') {
+  const chSync = { '甜姑': 'tiangu', '海老大': 'hailao', '血手廚魔': 'xueshou' };
+  for (const ch of CHALLENGERS) {
+    const cid = ch && chSync[ch.name];
+    if (cid && LOOKS[cid]) Object.assign(ch.look, LOOKS[cid]);
+  }
+}
+// 劇情重要 NPC 補上專屬外觀與 fig（和少掌櫃、劍無歸、夥伴拉開辨識度）
+if (typeof NPCS !== 'undefined') {
+  if (NPCS.wei && NPCS.wei.look) {
+    Object.assign(NPCS.wei.look, {
+      hair: '#141824', style: ['long', 'xiangguan'], acc: '#88b8f0', cloth: '#f0f5ff', clothS: '#c0d0e8', accent: '#4a80c8', pants: '#5a6c88',
+      fig: { outfit: 'daoist', bangs: 'swept', eye: 'cool', eyeCol: '#3868b0', trait: 'swordhilt' },
+    });
+  }
+  if (NPCS.yin && NPCS.yin.look) {
+    Object.assign(NPCS.yin.look, {
+      style: ['long', 'pin', 'flower'], acc: '#d82838', cloth: '#7a1828', clothS: '#500e1a', accent: '#e8b850',
+      fig: { outfit: 'dancer', bangs: 'sideL', eye: 'sharp', eyeCol: '#c82038', trait: 'shawl' },
+    });
+  }
+  if (NPCS.shixian && NPCS.shixian.look) {
+    Object.assign(NPCS.shixian.look, {
+      style: ['toque', 'beard'], acc: '#f8f2e0', cloth: '#f4ead4', clothS: '#d4c4a4', accent: '#e0a838',
+      fig: { outfit: 'elder', bangs: 'part', eye: 'smile', eyeCol: '#5a4420', trait: 'gourd' },
+    });
+  }
+  if (NPCS.heshi && NPCS.heshi.look) {
+    Object.assign(NPCS.heshi.look, {
+      style: ['bun', 'pin'], acc: '#d83030', cloth: '#fafafa', clothS: '#d2d8e4', accent: '#d83030',
+      fig: { outfit: 'daoist', bangs: 'neat', eye: 'mystic', eyeCol: '#c02828', trait: 'whisk' },
+    });
+  }
+  if (NPCS.qinlao && NPCS.qinlao.look) {
+    Object.assign(NPCS.qinlao.look, { fig: { outfit: 'elder', bangs: 'bald', eye: 'smile', eyeCol: '#3a2c1e', trait: 'cane' } });
+  }
+  if (NPCS.niumom && NPCS.niumom.look) {
+    Object.assign(NPCS.niumom.look, { style: ['kerchief', 'bun'], acc: '#c87050', fig: { outfit: 'apron', bangs: 'soft', eye: 'smile', eyeCol: '#3a281c', trait: 'basket' } });
+  }
+  if (NPCS.qian && NPCS.qian.look) {
+    Object.assign(NPCS.qian.look, { style: ['cap', 'beard'], acc: '#8a2a2a', fig: { outfit: 'stout', bangs: 'neat', eye: 'smile', eyeCol: '#3a2414', trait: 'ingot' } });
+  }
+  if (NPCS.judge2 && NPCS.judge2.look) {
+    Object.assign(NPCS.judge2.look, { style: ['wusha', 'beard'], fig: { outfit: 'official', bangs: 'neat', eye: 'sharp', eyeCol: '#241818', trait: 'badge' } });
+  }
+  if (NPCS.leijiu && NPCS.leijiu.look) {
+    Object.assign(NPCS.leijiu.look, { fig: { outfit: 'armor', bangs: 'bald', eye: 'sharp', eyeCol: '#3a1c1c', trait: 'saber' } });
+  }
+}
 
 ;
 // ===== [v32anim.js] 客棧人物夜晚動作與戰鬥小特效 =====

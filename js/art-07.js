@@ -5831,7 +5831,7 @@ const GUEST_LOOK101 = {
     { w: 1, g: 'm', n: '放牛娃', hair: ['#2b2230'], style: [['hat']], cloth: ['#6a8a5a', '#8a7a5a'], acc: '#c8a868', fig: { outfit: 'short', bangs: 'spiky', trait: null } },                                                                   // 放牛娃
   ],
   scholar: [
-    { w: 3, g: 'm', hair: ['#2b2230'], style: [['scholarcap'], ['topknot']], cloth: ['#d8d8cc', '#a8c0d0', '#c8d8c0'], acc: '#3a3a50', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', trait: 'fan' } },                     // 書生
+    { w: 3, g: 'm', hair: ['#2b2230'], style: [['scholarcap'], ['topknot']], cloth: ['#a8b8c8', '#c8bfa8', '#b0bcc0'], acc: '#3a3a50', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', trait: 'fan' } },                     // 書生
     { w: 1.5, g: 'f', n: '女書生', t: '{s}姑娘', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['long', 'bun']], cloth: ['#d8c8e8', '#c8e0d8', '#e8e0c8'], acc: '#d0b070', fig: { outfit: 'scholar', bangs: 'soft', eye: 'gentle', trait: 'book' } },   // 女書生
     { w: 1, g: 'm', n: '秀才', t: '{s}老秀才', hair: ['#c8c4bc', '#a8a49c'], style: [['scholarcap', 'goatee'], ['topknot', 'goatee']], cloth: ['#a8a090', '#8a9aa8'], acc: '#3a3a50', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', trait: 'brush' } },   // 老秀才
     { w: 0.6, g: 'm', n: '書僮', t: '書僮小{s}', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#8ab0c8', '#c8b88a'], acc: '#8a6a4a', fig: { outfit: 'kid', bangs: 'fringe', trait: 'bundle' } },                                                          // 書僮
@@ -5839,23 +5839,23 @@ const GUEST_LOOK101 = {
   wanderer: [
     { w: 3, g: 'm', n: '刀客', hair: ['#2b2230', '#5a3a28'], style: [['hat'], ['ponytail', 'headband']], cloth: ['#3a3a3a', '#5a3a3a', '#3a4a5a'], acc: '#b8a070', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'sharp', trait: 'saber' } },    // 刀客
     { w: 2, g: 'f', n: '女俠', t: '{s}女俠', hair: ['#2b2230', '#3b2a22'], style: [['ponytail', 'headband'], ['long', 'bun', 'pin'], ['bun']], cloth: ['#c84a4a', '#3a5a6a', '#e8e0d0'], acc: ['#c83a3a', '#3a8a7a'], fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'sharp', trait: 'backsword' } },   // 女俠
-    { w: 1.5, g: 'm', n: '劍客', hair: ['#2b2230', '#1a1a24'], style: [['long'], ['long', 'headband']], cloth: ['#e0e0d8', '#4a4a5a', '#5a4a6a'], acc: '#8a8aa0', fig: { outfit: 'wuxia', bangs: 'swept', eye: 'cool', eyeCol: '#384868', trait: 'swordhilt' } },   // 劍客
+    { w: 1.5, g: 'm', n: '劍客', hair: ['#2b2230', '#1a1a24'], style: [['topknot'], ['ponytail']], cloth: ['#586470', '#4a4a5a', '#485a58'], acc: '#8a8aa0', fig: { outfit: 'wuxia', bangs: 'swept', eye: 'cool', eyeCol: '#384868', trait: 'swordhilt' } },   // 劍客
     { w: 1, g: 'm', n: '浪人', hair: ['#2b2230', '#4a3020'], style: [['topknot', 'eyepatch', 'beard'], ['topknot', 'brows', 'beard']], skin: ['#d39a72', '#e3b08a'], cloth: ['#5a4030', '#3a3a3a'], acc: '#8a2a2a', fig: { outfit: 'armor', bangs: 'spiky', eye: 'sharp', trait: 'gourd' } },   // 浪人
   ],
   taoist: [
-    { w: 3, g: 'm', hair: ['#2b2230', '#c8c4bc'], style: [['bun'], ['bun', 'beard']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'daoist', bangs: 'neat', eye: 'gentle', trait: 'whisk' } },                       // 道士
-    { w: 1.5, g: 'f', n: '道姑', t: '{s}仙姑', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun'], ['bun', 'pin']], cloth: ['#e0d8c0', '#5a6aa0', '#8aa0c0'], acc: '#c8b070', fig: { outfit: 'daoist', bangs: 'soft', eye: 'gentle', trait: 'whisk' } },   // 道姑
+    { w: 3, g: 'm', hair: ['#2b2230', '#c8c4bc'], style: [['bun'], ['bun', 'beard']], cloth: ['#687488', '#8a7e6a'], acc: '#2b2230', fig: { outfit: 'daoist', bangs: 'neat', eye: 'gentle', trait: 'whisk' } },                       // 道士
+    { w: 1.5, g: 'f', n: '道姑', t: '{s}仙姑', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun'], ['bun', 'pin']], cloth: ['#8894a8', '#b8ae9c'], acc: '#c8b070', fig: { outfit: 'daoist', bangs: 'soft', eye: 'gentle', trait: 'whisk' } },   // 道姑
     { w: 0.8, g: 'm', n: '道童', t: '{s}小道長', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#5a6aa0', '#e0d8c0'], acc: '#2b2230', fig: { outfit: 'kid', bangs: 'fringe', eye: 'bright', trait: 'pouch' } },                                           // 小道童
     { w: 1, g: 'm', n: '道人', hair: ['#c8c4bc', '#2b2230'], style: [['hat', 'beard']], cloth: ['#6a7a8a', '#7a6a5a'], acc: '#c8a868', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'gourd' } },                              // 雲遊道人
   ],
   merchant: [
     { w: 2, g: 'm', hair: ['#2b2230'], style: [['scholarcap', 'mustache'], ['scholarcap', 'beard']], cloth: ['#a07a2a', '#7a3a2a', '#8a5a2a'], acc: '#3a2a20', fig: { outfit: 'stout', bangs: 'neat', eye: 'smile', trait: 'ingot' } },   // 胖商人
     { w: 1.5, g: 'm', n: '行商', hair: ['#2b2230', '#4a3a28'], style: [['topknot'], ['bandana']], cloth: ['#7a5a3a', '#5a6a4a'], acc: ['#5a3a2a', '#a07a4a'], fig: { outfit: 'wuxia', bangs: 'neat', eye: 'bright', trait: 'bundle' } },         // 行商
-    { w: 1.2, g: 'f', n: '老闆娘', t: '{s}老闆娘', hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin'], ['bun', 'flower']], cloth: ['#a83a4a', '#7a4a8a', '#3a6a7a'], acc: '#f0c060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'smile', trait: 'coin' } },   // 女掌櫃
-    { w: 1, g: 'm', n: '胡商', hair: ['#2b2230', '#4a2a1a'], style: [['turban', 'beard']], skin: ['#d39a72', '#c88a5a'], cloth: ['#3a6a8a', '#8a3a5a'], acc: ['#f0ead8', '#c84a3a'], accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 胡商
+    { w: 1.2, g: 'f', n: '老闆娘', t: '{s}老闆娘', hair: ['#2b2230', '#3b2a22'], style: [['bun', 'pin'], ['bun', 'flower']], cloth: ['#a83a4a', '#c46a38', '#7a4a8a'], acc: '#f0c060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'smile', trait: 'coin' } },   // 女掌櫃
+    { w: 1, g: 'm', n: '胡商', hair: ['#2b2230', '#4a2a1a'], style: [['turban', 'beard']], skin: ['#d39a72', '#c88a5a'], cloth: ['#7a5238', '#6a3a58'], acc: ['#e8dec8', '#b88a48'], accent: '#e0b040', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright', trait: 'gem' } },   // 胡商
   ],
   lady: [
-    { w: 2.5, g: 'f', hair: ['#2b2230', '#3b2a22'], style: [['long', 'flower'], ['bun', 'flower']], cloth: ['#e080a0', '#a080c0', '#f0c0c0'], acc: '#f0d060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'pendant' } },   // 千金
+    { w: 2.5, g: 'f', hair: ['#2b2230', '#3b2a22'], style: [['long', 'flower'], ['long', 'pin']], cloth: ['#d86898', '#9870c0', '#e890a8'], acc: '#f0d060', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'pendant' } },   // 千金
     { w: 1.5, g: 'f', hair: ['#2b2230', '#3b2a22'], style: [['long', 'bun', 'pin'], ['bun', 'pin']], cloth: ['#f0d8e0', '#d8e8f0', '#e8d8f0'], acc: ['#e06080', '#80a0d0', '#d8a040'], fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'gentle', trait: 'parasol' } },   // 撐傘的千金
     { w: 1, g: 'f', hair: ['#2b2230'], style: [['hat', 'veil']], cloth: ['#c88aa8', '#8aa0c8'], acc: '#e8e0d0', fig: { outfit: 'dancer', bangs: 'soft', eye: 'gentle', trait: 'shawl' } },                                          // 戴帷帽的千金
     { w: 1.2, g: 'f', n: '丫鬟', t: '丫鬟小{s}', hair: ['#2b2230', '#3b2a22'], style: [['twinbuns'], ['twinbuns', 'flower']], cloth: ['#80b0a0', '#e0a080', '#a0b8d8'], acc: '#e07080', fig: { outfit: 'innkeeper', bangs: 'fringe', eye: 'bright', trait: 'scarf' } },   // 丫鬟
@@ -5876,10 +5876,10 @@ const GUEST_LOOK101 = {
   ],
   critic: [
     { w: 2, g: 'm', hair: ['#9a9490'], style: [['topknot', 'beard']], cloth: ['#4a2a4a'], acc: '#2b2230', fig: { outfit: 'scholar', bangs: 'part', eye: 'sharp', trait: 'book' } },                                                // 美食家
-    { w: 1, g: 'f', n: '美食家', hair: ['#9a9490', '#2b2230'], style: [['long', 'bun', 'pin']], cloth: ['#4a2a4a', '#2a3a4a'], acc: '#c8b070', fig: { outfit: 'scholar', bangs: 'sideL', eye: 'sharp', trait: 'book' } },                             // 女美食家
+    { w: 1, g: 'f', n: '美食家', hair: ['#9a9490', '#2b2230'], style: [['bun', 'pin'], ['cap']], cloth: ['#2e4a4a', '#6a2a38'], acc: '#c8b070', fig: { outfit: 'scholar', bangs: 'sideL', eye: 'sharp', trait: 'book' } },                             // 女美食家
   ],
   immortal: [
-    { w: 1.5, g: 'm', n: '仙翁', hair: ['#f0f0f8'], style: [['bun', 'beard'], ['long', 'beard']], cloth: ['#e8f0ff', '#f0f0e0'], acc: '#a0c0e0', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'whisk' } },                   // 仙翁
+    { w: 1.5, g: 'm', n: '仙翁', hair: ['#f0f0f8'], style: [['bun', 'beard'], ['topknot', 'guan', 'beard']], cloth: ['#d4e4e8', '#f0e6cc'], acc: '#a0c0e0', fig: { outfit: 'daoist', bangs: 'neat', eye: 'smile', trait: 'whisk' } },                   // 仙翁
     { w: 1.5, g: 'f', n: '仙子', t: '{s}仙子', hair: ['#f0f0f8', '#c8d8f0', '#2b2230'], style: [['long', 'halo'], ['long', 'bun', 'pin']], cloth: ['#e8f0ff', '#f0e0f0'], acc: ['#a0c0e0', '#f0e0a0'], fig: { outfit: 'dancer', bangs: 'soft', eye: 'mystic', eyeCol: '#5878c8', trait: 'shawl' } },   // 仙子
     { w: 0.8, g: 'm', n: '仙童', t: '{s}仙童', hair: ['#2b2230'], style: [['twinbuns']], cloth: ['#e8f0ff', '#f0d0d0'], acc: '#a0c0e0', fig: { outfit: 'kid', bangs: 'fringe', eye: 'mystic', eyeCol: '#5878c8', trait: 'peach' } },                        // 仙童
   ],
@@ -7116,6 +7116,8 @@ const Stage140 = (function () {
   const ACT = {};
   const optOf = (a) => { const o = a[a.length - 1]; return o && typeof o === 'object' && !Array.isArray(o) && o.x == null && (a.length > 2 || a[0] === 'wait' || a[0] === 'out' || a[0] === 'fly' || a[0] === 'fade') ? o : null; };
   const job = (b, fn) => { const j = { done: false, t: 0, b }; j.step = fn; b.jobs.push(j); return j; };
+  // v153：這個人已經不在畫面上（換場景時被清掉）：走路的動作當作做完，不讓對話一直等
+  const off = (e) => !S.ents.includes(e);
   const walkTo = (e, p, o) => {
     e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;
   };
@@ -7126,7 +7128,7 @@ const Stage140 = (function () {
     if (!e) return ACT.in(b, who, sp, o);
     e.stoveMe = true; const p = spot(sp, who); e.stoveMe = false; if (!p) return;
     walkTo(e, p, o);
-    job(b, () => { if (e.gone || !e.path.length) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; } return false; });
+    job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; } return false; });
   };
   ACT.in = (b, who, sp, o) => {
     const p = spot(sp, who) || spot('mid'); let e = find(who);
@@ -7142,7 +7144,7 @@ const Stage140 = (function () {
     e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.target = p;
     job(b, (j, dt) => {
       if (e.alpha < 1) e.alpha = Math.min(1, e.alpha + dt * 2.4);
-      if (e.gone || !e.path.length) { if (!e.gone) e.alpha = 1; if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; }
+      if (e.gone || !e.path.length || off(e)) { if (!e.gone) e.alpha = 1; if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; }
       return false;
     });
   };
@@ -7153,7 +7155,7 @@ const Stage140 = (function () {
     const end = ex.path[ex.path.length - 1];
     job(b, () => {
       if (ex.fadeAt && e.path.length <= 1) { const d = dist(e, end); if (d < ex.fadeAt) e.alpha = Math.max(0, Math.min(e.alpha, d / ex.fadeAt)); }
-      if (e.gone || !e.path.length) { e.gone = true; return true; }
+      if (e.gone || !e.path.length || off(e)) { e.gone = true; return true; }
       return false;
     });
   };
@@ -7378,6 +7380,14 @@ const Stage140 = (function () {
           S.ents.push(mk('player', busy ? 112 : d.x, busy ? 156 : d.y, { home: true }));
         }
         S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null;
+      } else {
+        // v153（2026-12-19 使用者回報：三月初二那場第一句畫面上沒有人，對話點不下去）：
+        //   上一段在田裡、後院演完，release 還在淡出淡入切回大堂，這一段馬上開始的話，剛從門口走進來的人會在切回大堂時被清掉，
+        //   對話框卻一直等他們走到定位。所以接著演之前，先把切回大堂這一步做完
+        for (const b of S.batches.filter((x) => x.bg)) {
+          for (const j of b.jobs) for (let k = 0; k < 20 && !j.done; k++) if (j.step(j, 0.25)) j.done = true;
+          b.over = true; S.batches.splice(S.batches.indexOf(b), 1);
+        }
       }
       S.on = true; S.settle = false; S.fast = 1; S.lastTick = now();
       if (scene && scene !== S.scene) this.swap(scene, null);

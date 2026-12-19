@@ -308,17 +308,24 @@ const SK97 = {
     'miao|藤蔓纏繞': { mul: 1.2 },
     'shenyan|鐵尺鎖拿': { mul: 2.1 },
     // 治療型：回復量加大
+    // v151（2026-12-19 作者決定，docs/平衡套用-2026-12-19.md）：夥伴評比墊底的五位（白芷、阿蓮、甜姑、海若、慧明禪師）
+    //   和顧曲、謝夫、金鈴，輔助招式的數字再加強，目標是接近平均（金鈴沒有輔助招式，加強兩招刀法）
     'sunpo|薑母茶': { base: 32, mul: 0.85 },
     'sunpo|陳年老茶': { 'fx69.tea.hp': 0.05 },
-    'baizhi|銀針回春': { base: 34, mul: 0.9 },
-    'baizhi|回魂針': { pct: 0.6 },
-    'lian|藥膳': { base: 30, mul: 0.8 },
-    'tiangu|桂花糖水': { base: 30, mul: 0.9 },
-    'tiangu|及時糖水': { 'fx69.sweet.p': 0.65 },
-    'haire|潮聲': { base: 30, mul: 0.8 },
-    'haire|歸航燈': { 'fx69.lamp.p': 0.7 },
-    'huiming|甘露齋湯': { base: 30, mul: 0.8 },
-    'huiming|醍醐灌頂': { ward: 0.8 },
+    'baizhi|銀針回春': { base: 50, mul: 1.4 },
+    'baizhi|回魂針': { pct: 0.9 },
+    'baizhi|妙手仁心': { 'fx.potion': 1.6 },
+    'lian|藥膳': { base: 50, mul: 1.3 },
+    'lian|提神藥湯': { amt: 0.42 },
+    'tiangu|桂花糖水': { base: 50, mul: 1.4 },
+    'tiangu|及時糖水': { 'fx69.sweet.p': 0.9 },
+    'haire|潮聲': { base: 45, mul: 1.2 },
+    'haire|歸航燈': { 'fx69.lamp.p': 0.9, 'fx69.lamp.pct': 0.5 },
+    'huiming|甘露齋湯': { base: 50, mul: 1.2 },
+    'huiming|醍醐灌頂': { ward: 0.76 },
+    'guqu|破陣樂': { amt: 0.25 },
+    'guqu|十面埋伏': { wk69: 0.65 },
+    'xiefu|木甲傀儡': { 'fx69.puppet': 0.6 },
     // 中下段：倍率或加成調高
     'hongxiao|劍器舞': { amt: 0.3 },
     'hongxiao|旋袖': { amt: 0.3 },
@@ -329,15 +336,20 @@ const SK97 = {
     'shan|崩山拳': { mul: 2.6 },
     'qiushui|漁叉': { mul: 2.4 },
     'qiushui|拋網': { mul: 1.25 },
-    'jinling|金鈴快刀': { mul: 2.5 },
-    'jinling|庖丁解牛': { mul: 2.4 },
+    'jinling|金鈴快刀': { mul: 2.9 },   // v151：2.5 → 2.9
+    'jinling|庖丁解牛': { mul: 2.8 },   // v151：2.4 → 2.8
     'xiefu|蒸汽過載': { mul: 2.3 },
     'ruyan|驚堂木': { mul: 1.7 },
   },
   TXT: {
     'tie|趁熱打鐵': [['+12%', '+7%']],
-    'baizhi|回魂針': [['五成', '六成']],
-    'huiming|醍醐灌頂': [['-15%', '-20%']],
+    'baizhi|回魂針': [['五成', '九成']],
+    'baizhi|妙手仁心': [['+30%', '+60%']],
+    'lian|提神藥湯': [['三成', '四成']],
+    'haire|歸航燈': [['四分之一', '一半']],
+    'huiming|醍醐灌頂': [['-15%', '-24%']],
+    'guqu|破陣樂': [['+18%', '+25%']],
+    'guqu|十面埋伏': [['-25%', '-35%']],
     'hongxiao|劍器舞': [['+15%', '+30%']],
     'hongxiao|旋袖': [['+15%', '+30%']],
     'xiaoqi|漫天花雨': [['每次 ×0.7', '每次 ×0.9']],
@@ -1091,7 +1103,7 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
 
 ;
 // ===== [v100elite.js] 異種的特別招式（`ELITE100.SK`，包 `MSK42.of`／`mk`／`sweep` 和 `Explore… =====
-// 用途：異種的特別招式（`ELITE100.SK`，包 `MSK42.of`／`mk`／`sweep` 和 `Explore.enemyHit`、`hitEnemy`）：中毒、虛弱、封氣、吸血、守勢、越打越兇、叫同類、回復；隨機遇到的異種等級照樓層等級（load 後包 `Explore.lvSpec`），強度跟著等級差走（`ELITE100.CURVE`，在 `passiveAuras` 裡套）
+// 用途：異種的特別招式（`ELITE100.SK`，包 `MSK42.of`／`mk`／`sweep` 和 `Explore.enemyHit`、`hitEnemy`）：中毒、虛弱、封氣、吸血、守勢、越打越兇、叫同類、回復；隨機遇到的異種等級照樓層等級（load 後包 `Explore.lvSpec`），強度跟著等級差走（`ELITE100.CURVE`，在 `passiveAuras` 裡套）。v151（2026-12-19）：`ELITE100.GAP` 異種最多比原生的同種高幾級（帥旗亡魂 5）；三周目新樓層沒有異種的妖物往下挪到有異種的那一種那一帶（`Elite100.c3low`）
 // ============================================================
 //  v100：異種的特別招式、等級和強度
 //  ・每一種異種都有一招自己的招式（ELITE100.SK），代替同類原本的招式；出手的機會照 MSK42.P_ELITE
@@ -1157,6 +1169,9 @@ const ELITE100 = {
   // 2026-12-14 用 19 種異種、3 份模擬存檔量過（滿體力、挑最好的兩人加少掌櫃）：
   // 低 10 級約一成、低 5 級約兩成、同級約五成、高 5 級約八成、高 10 級約九成五
   CURVE: [[-15, 1], [-10, 1], [-5, 1.26], [0, 1.36], [5, 1.36], [10, 1.17], [15, 1.05], [20, 1]],
+  // v151（2026-12-19 作者決定）：這幾種異種最多只比原生的同種高幾級（{ 妖物: 級數 }，比的是牠出現的樓層裡等級最低的那一層的原生妖物，見 Elite100.natLv）
+  //   帥旗亡魂身上有虎牢古關深層的鑰匙，以前比烽火台的旗手亡魂高：二周目 7 級（99 對 92）、三周目 19 級（125 對 106），改成都高 5 級
+  GAP: { banneret: 5 },
 };
 
 const Elite100 = {
@@ -1174,7 +1189,12 @@ const Elite100 = {
   //   找不到牠出現在哪一層（劇情地圖等）時，照舊用這一層的等級
   lv(r, id) {
     const B = id && r && r.areaId ? Elite100.base(r.areaId, id) : null;
-    if (B) return Math.max(1, B + Elite100.bump(id));
+    if (B) {
+      let L = Math.max(1, B + Elite100.bump(id));
+      const g = ELITE100.GAP[id];   // v151
+      if (Number.isFinite(g)) { const n = Elite100.natLv(r, id); if (n) L = Math.max(1, Math.min(L, n + g)); }
+      return L;
+    }
     const f = typeof Explore !== 'undefined' && Explore.floorDef ? Explore.floorDef() : null;
     const L = f && Number(f.lv);
     if (!(Number.isFinite(L) && L > 0)) return null;
@@ -1196,6 +1216,57 @@ const Elite100 = {
       F.push(Math.max(Number(f.lv) || 0, nat));
     }
     return (C[key] = F.length ? Math.round(F.reduce((x, y) => x + y, 0) / F.length) + ELITE100.LV_UP : null);
+  },
+  // v151（2026-12-19 作者決定）：三周目才有的新樓層（f.c3，「？？？」那幾層），沒有異種的妖物往下挪，
+  //   挪的級數跟同一層有異種的那一種被壓到「異種 − 1」時挪的一樣，同一層的妖物都在同一帶（原本誰高誰低不變）
+  //   雲海天闕另外處理（battle-09 v97boss 的 LV97.YQ_PLAIN）
+  c3low(m) {
+    const r = typeof Explore !== 'undefined' ? Explore.run : null;
+    if (!m || Elite100.calc || !r || r.arena || r.areaId === 'yunque' || !r.area || !Array.isArray(r.area.floors)) return m;
+    const f = r.area.floors[r.fi];
+    if (!f || !f.c3 || !Array.isArray(f.enemies)) return m;
+    const d = Elite100.c3shift(r, f);
+    return d > 0 ? Object.assign({}, m, { L: Math.max(1, (Number(m.L) || ENEMIES[m.id].L || 1) - d) }) : m;
+  },
+  // v151：這一層有異種的妖物，原生的被往下壓了幾級（好幾種就取最多的）
+  c3shift(r, f) {
+    const lead = Elite100.lead, calc = Elite100.calc;
+    let d = 0;
+    try {
+      for (const e of f.enemies) {
+        const id = Array.isArray(e) ? e[0] : e;
+        if (!ENEMIES[id] || ENEMIES[id].boss || !Elite86.isVar(id)) continue;
+        Elite100.calc = true; Elite100.lead = false;
+        const m = Explore.lvSpec(Array.isArray(e) ? { id, L: e[1] } : { id });
+        Elite100.calc = calc; Elite100.lead = lead;
+        const V = Elite100.lv(r, id), L = Number(m && m.L) || 0;
+        if (V && L >= V) d = Math.max(d, L - (V - 1));
+      }
+    } catch (er) { Dbg.err(er, 'v151c3'); }
+    finally { Elite100.calc = calc; Elite100.lead = lead; }
+    return d;
+  },
+  // v151：原生的同種妖物在這一趟的等級。牠出現的每一層各自照那一層算（經過 lvSpec，還沒壓到「異種 − 1」），
+  //   取最低的那一層，也就是玩家最早遇到牠的地方；帶鑰匙補進去的那一筆不算。r 不是這一趟的祕境時不算
+  natLv(r, id) {
+    const a = r && r.areaId, F = r && r.area && Array.isArray(r.area.floors) ? r.area.floors : null;
+    if (!F || r !== Explore.run) return null;
+    const added = TOMB103.added || [], fi = r.fi, lead = Elite100.lead, calc = Elite100.calc;
+    let lo = null;
+    Elite100.calc = true; Elite100.lead = false;
+    try {
+      F.forEach((f, i) => {
+        if (!f || !Array.isArray(f.enemies) || added.includes(a + '/' + f.id + '/' + id)) return;
+        for (const e of f.enemies) {
+          if ((Array.isArray(e) ? e[0] : e) !== id) continue;
+          r.fi = i;
+          const m = Explore.lvSpec(Array.isArray(e) ? { id, L: e[1] } : { id }), L = Number(m && m.L);
+          if (Number.isFinite(L) && L > 0) lo = lo == null ? L : Math.min(lo, L);
+        }
+      });
+    } catch (e) { Dbg.err(e, 'v151gap'); lo = null; }
+    finally { r.fi = fi; Elite100.calc = calc; Elite100.lead = lead; }
+    return lo;
   },
   // v147：這一趟祕境 lvSpec 替一般妖物加上的等級（二周目、世界變化）
   bump(id) {
@@ -1401,7 +1472,8 @@ if (typeof window !== 'undefined') window.Elite100 = Elite100;
     const lv0 = Layers.below('Explore.lvSpec', 'v100elite', E);
     Layers.add('Explore.lvSpec', 'v100elite', function (m) {
       m = lv0.apply(this, arguments);
-      if (!m || !ENEMIES[m.id] || ENEMIES[m.id].boss || typeof Elite86 === 'undefined' || !Elite86.isVar(m.id)) return m;
+      if (!m || !ENEMIES[m.id] || ENEMIES[m.id].boss || typeof Elite86 === 'undefined') return m;
+      if (!Elite86.isVar(m.id)) return Elite100.c3low(m);   // v151：三周目新樓層沒有異種的妖物
       if (!Elite100.lead) {
         // v147：原生的同種妖物比異種至少低 1 級
         if (Elite100.calc || !E.run || E.run.arena) return m;
