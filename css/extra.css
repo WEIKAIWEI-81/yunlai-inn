@@ -1347,11 +1347,14 @@ body .fs29-tip { left: max(8px, var(--sa-l)); right: max(8px, var(--sa-r)); bott
 
 /* v42c 手機直向（ops-m）：「開門營業」「就寢」那一列和分頁固定在上方時，要躲開狀態列；這一列在上面，底下不用留白 */
 /*   v144：遊戲畫面固定在上方時，這幾列排在它下面。--stg144 是遊戲畫面的高度加上下面那條底色（ui-03 的 Stick43 量好放進 body；畫面沒有固定時是 0） */
-body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { top: calc(var(--stg144, 0px) + var(--sa-t)); padding-bottom: 4px; }
-body.ops-m #panel > .tabs { top: calc(var(--stg144, 0px) + var(--act43, 47px) + var(--sa-t)); }   /* v43：--act43 是上面那一列的實際高度（js/v43ui.js） */
-body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--stg144, 0px) + var(--act43n, 52px) + var(--sa-t)); z-index: 6; }
-/*   v145：比較矮的手機（直拿、畫面高度 640 以下，例如 iPhone SE 用 Safari 開）：狀態列、遊戲畫面、「開門營業」「就寢」那一列固定以後已經佔掉一大半，
-     下面那排分頁（菜單、採買……／夜晚、劇情）就不固定，跟著面板捲，面板多 54 點可以捲。
+/*   v150（2026-12-19 使用者要求「滑動時，住客跟今日公休那一欄可以往上隱藏，菜單選項那邊顯示就好，增加一欄的顯示量」）：
+     「今日公休／開門營業」「就寢」那一列不再固定，跟住客欄一起往上捲到遊戲畫面底下；分頁（菜單、採買……／夜晚、劇情）直接固定在遊戲畫面下面。
+     要按開門營業或就寢時捲回最上面就看得到。ui-03 的 Stick43 還是會量 --act43／--act43n，這裡已經不用 */
+body.ops-m #panel > .actions, body.ops-m #panel .night-panel > .actions { position: relative; top: auto; padding-bottom: 4px; }
+body.ops-m #panel > .tabs { top: calc(var(--stg144, 0px) + var(--sa-t)); }
+body.ops-m #panel .night-panel > .nt42 { order: -2; position: sticky; top: calc(var(--stg144, 0px) + var(--sa-t)); z-index: 6; }
+/*   v145：比較矮的手機（直拿、畫面高度 640 以下，例如 iPhone SE 用 Safari 開）：狀態列、遊戲畫面固定以後已經佔掉一大半，
+     下面那排分頁（菜單、採買……／夜晚、劇情）就不固定，跟著面板捲，面板多 54 點可以捲（v150 起「開門營業」「就寢」那一列在每種手機上都不固定）。
      用畫面高度判斷，網址列縮起來、放大的時候不會跟著換 */
 @media (max-height: 640px) and (orientation: portrait) {
   body.ops-m #panel > .tabs, body.ops-m #panel .night-panel > .nt42 { position: static; }
