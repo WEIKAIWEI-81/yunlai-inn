@@ -345,6 +345,8 @@ const Combo = {
       if (r.combo) {
         const i = r.log.findIndex(l => /^夜深了/.test(l.text || ''));
         r.log.splice(i >= 0 ? i + 1 : r.log.length, 0, { text: `組合「${r.combo.name}」：${Combo.text(r.combo.fx)}`, cls: 'good' });
+        // v154：沒有出發對話時，上面的 begin 已經先畫好第一層，那時還沒有組合；補畫一次，組合那一格和這行記錄一開始就在，不會等第一個動作才冒出來
+        if (!E.headless && r.fi >= 0 && typeof document !== 'undefined' && document.querySelector('#panel .ex-panel')) E.render();
       }
     }
     return ok;

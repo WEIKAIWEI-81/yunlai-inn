@@ -3212,3 +3212,15 @@ table.market .pk152 { display: block; margin-left: 26px; font-size: 10.5px; font
 .mk152-r.on { background: #ffe38a; border-color: #c08a10; }
 .mk152-r b { display: block; font-size: 13px; }
 .mk152-r small { display: block; font-size: 10.5px; line-height: 1.25; color: var(--ink2); }
+
+/* ===== [v154expanel] 外出面板：不重複左邊的記錄、組合固定排在隊伍下面 ===== */
+/*   2026-12-19 使用者要求「左邊已經有了，右邊應該不需要」「組合有時在隊伍右邊，有時在隊伍下面，請調整」
+     ・兩欄排法（電腦、手機橫拿）左邊一直看得到記錄，右邊的「最近幾行記錄」和樓層描述拿掉（樓層描述進樓層時已經寫在記錄裡）
+     ・單欄排法（寬度 960 以下、直拿）記錄排在面板下面，要捲下去才看得到，這兩樣照舊留著；手機直拿原本就藏起來了
+     ・組合那一格自己占一整列，一律排在隊伍卡下面；戰鬥中的狀態列（中毒、護身……）排在組合下面，組合不會被擠來擠去 */
+.ex-panel > .ex-mini, .ex-panel > p.hint { display: none; }
+@media (max-width: 960px) and (min-height: 541px), (max-width: 960px) and (orientation: portrait) {
+  .ex-panel > .ex-mini:not(:empty), .ex-panel > p.hint { display: block; }
+}
+.ex-party > .cmb-line { flex: 1 1 100%; order: 1; margin: 0; }
+.ex-party > .ex-st { order: 2; }
