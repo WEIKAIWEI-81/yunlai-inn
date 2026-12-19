@@ -998,59 +998,163 @@
   // ============================================================
   //  少掌櫃的招式
   // ============================================================
-  def('tieguo', 1.4, 0.3, 'wu_cook', (g, e, p, imp) => {           // 鐵鍋護身：舉起大鐵鍋擋在大家前面、噹的一聲、暖光圍成護圈
-    const c = e.from, xs = XS(e), lo = Math.min(...xs), fx = Math.max(...xs) + 14, a = 1 - seg(p, 0.85, 1), up = OUT(seg(p, 0, imp));
-    const wy = lerp(c.y - 6, c.y - 20, up), wx = lerp(c.x + 6, fx, up);
-    ELL(g, wx, wy, 6, 15, '#2a2a30', a); ELL(g, wx - 1, wy, 4, 13, '#4a4a54', a); P(g, wx - 12, wy - 1, 6, 2, '#6a3a1a', a);
-    P(g, wx, wy - 12 + ((e.t * 1.3) % 1) * 24, 2, 3, '#ffffff', 0.6 * a);
+  def('tieguo', 1.4, 0.3, 'wu_cook', (g, e, p, imp) => {           // 鐵鍋護身：舉起厚實巨鐵鍋擋在大家前面、金鐵交鳴爆出雙層暖金護體罡氣罩
+    const c = e.from, xs = XS(e), lo = Math.min(...xs), fx = Math.max(...xs) + 16, a = 1 - seg(p, 0.85, 1), up = OUT(seg(p, 0, imp));
+    const wy = lerp(c.y - 6, c.y - 18, up), wx = lerp(c.x + 6, fx, up);
+    // 加大厚實黑鐵鍋＋亮銀鍋緣反光
+    ELL(g, wx, wy, 9, 20, '#22222a', a); ELL(g, wx - 1, wy, 6.5, 17, '#4a4a58', a);
+    ELL(g, wx - 2, wy - 2, 3.5, 12, '#78788a', 0.6 * a);
+    P(g, wx - 15, wy - 2, 8, 3, '#7a4420', a);
+    P(g, wx + 1, wy - 16 + ((e.t * 1.5) % 1) * 30, 2, 4, '#ffffff', 0.85 * a);
     SAT(e, p, imp, 'x_wokclang');
-    AT(e, p, imp, 'b', () => { SHAKE(0.2); BURST(wx, wy, 10, ['#ffffff', '#ffe0a0'], 60, 0.4); });
-    const r = seg(p, imp, 1);
-    if (r > 0) { RING(g, wx, wy, 10 + r * 20, 2, '#ffd090', 1 - r, 1.4); LIT(g, () => DOME(g, (lo + fx) / 2, (fx - lo) / 2 + 12, 34, '#ff9040', 0.14 * a)); e.party.forEach(m => GLOW(g, m.x, m.y, 10 * (1 - r) + 2, '#ffb060', 0.4)); }
-  });
-  def('kaishan', 1.5, 0.5, 'wu_heavy', (g, e, p, imp) => {         // 開山錘：掄錘躍起、劃一道大弧從天砸下、石筍破土
-    const t = TG(e), c = e.from, top = TOP(t), q = seg(p, 0.1, imp);
-    const at = (qq) => [lerp(c.x + 6, t.x - 6, qq), lerp(c.y - 10, top - 4, qq) - Math.sin(qq * Math.PI) * 50];
-    if (q < 1) { const [x, y] = at(q); if (q > 0) for (let k = 1; k <= 4; k++) { const [gx, gy] = at(Math.max(0, q - k * 0.04)); GLOW(g, gx, gy, 5, '#ffb040', 0.25); } hammerSpr(g, x, y, lerp(-1.6, 1.4, q) + q * 6.28, 14, 1); }
-    else if (p < 0.7) hammerSpr(g, t.x - 6, top - 4, 1.4, 14, 1 - seg(p, 0.6, 0.7));
-    SAT(e, p, 0.1, 'swing_heavy'); SAT(e, p, imp, 'x_anvil'); SAT(e, p, imp + 0.02, 'x_quake');
+    AT(e, p, imp, 'b', () => { SHAKE(0.28); BURST(wx + 2, wy, 18, ['#ffffff', '#ffe078', '#ffa040'], 78, 0.45); });
     const r = seg(p, imp, 1);
     if (r > 0) {
-      RING(g, t.x, GY, 8 + r * 60, 3, '#c8a070', 1 - r, 0.25); STAR(g, t.x, top, 10 + r * 24, '#fff0c0', 1 - r * 1.4, 8);
-      for (let k = -3; k <= 3; k++) { if (!k) continue; const hh = 14 * Math.sin(Math.min(1, r * 3) * Math.PI * 0.5) * (1 - seg(r, 0.6, 1)) * (1 - Math.abs(k) * 0.15), x = t.x + k * 9; g.globalAlpha = 1; g.fillStyle = k % 2 ? '#6a5a4a' : '#8a7a6a'; g.beginPath(); g.moveTo(x - 4, GY); g.lineTo(x, GY - hh); g.lineTo(x + 4, GY); g.fill(); }
+      const ra = 1 - r;
+      LIT(g, () => {
+        RING(g, wx + 2, wy, 12 + r * 30, 3 * ra + 0.6, '#ffe080', ra, 1.5);
+        RING(g, wx + 2, wy, 8 + r * 20, 1.5 * ra + 0.4, '#ffffff', ra, 1.5);
+        DOME(g, (lo + fx) / 2, (fx - lo) / 2 + 16, 40, '#ffa848', 0.26 * a);
+        e.party.forEach(m => {
+          GLOW(g, m.x, m.y - 4, 14 * ra + 3, '#ffb850', 0.55);
+          RING(g, m.x, GY, 5 + r * 20, 1.8 * ra + 0.4, '#ffe088', ra, 0.25);
+        });
+      });
     }
-    AT(e, p, imp, 'b', () => { SHAKE(0.45); BURST(t.x, top, 14, ['#ffffff', '#ffd060'], 80, 0.45); for (let i = 0; i < 14; i++) SPK(t.x + U.rand(-24, 24), GY - 2, U.rand(-40, 40), U.rand(-140, -60), 320, U.rand(0.6, 1), i % 2 ? '#8a6a40' : '#5a4020', 2); });
-    return { flash: r > 0 && r < 0.05 ? 0.25 : 0 };
+    return { flash: r > 0 && r < 0.06 ? 0.2 : 0 };
   });
-  def('zongheng', 2.0, 0.35, 'wu_qi', (g, e, p, imp) => {          // 劍氣縱橫：橫一劍、豎一劍，劍氣縱橫交錯成網罩住所有敵人
-    const c = e.from, list = LIST(e), m = MID(e), x0 = Math.min(...list.map(t => t.x)) - 26, x1 = Math.max(...list.map(t => t.x)) + 26;
-    if (p < 0.3) { GLOW(g, c.x + 8, c.y - 10, 6 + p * 24, '#a0e8ff', 0.6); LINE(g, c.x + 4, c.y - 6, c.x + 18, c.y - 20, 2, '#e8f8ff', 1); }
-    SAT(e, p, 0, 'x_hum'); SAT(e, p, 0.85, 'x_slashBig');
-    [[0.3, 0, -14], [0.38, 1, 0], [0.46, 0, 6], [0.54, 1, -1], [0.62, 0, -4], [0.7, 1, 1]].forEach(([st, vert, off], k) => {
-      const q = seg(p, st, st + 0.18);
-      SAT(e, p, st, 'x_slash', 's' + k);
-      AT(e, p, st + 0.05, 'h' + k, () => { list.forEach(t => BURST(t.x + (vert ? off * 10 : 0), t.y + (vert ? 0 : off), 5, ['#ffffff', '#a0e8ff'], 50, 0.3)); SHAKE(0.12); });
-      if (q <= 0 || q >= 1) return;
-      const al = 1 - seg(q, 0.4, 1), gr = OUT(Math.min(1, q * 2.5));
-      if (!vert) LIT(g, () => BEAM(g, x0, m.y + off, lerp(x0, x1, gr), m.y + off, 5 * (1 - q) + 1, '#60d0ff', al));
-      else list.forEach(t => { const x = t.x + off * 10; LIT(g, () => BEAM(g, x, TOP(t) - 16, x, lerp(TOP(t) - 16, GY, gr), 5 * (1 - q) + 1, '#60d0ff', al)); });
-    });
-    const f = seg(p, 0.85, 1);
-    if (f > 0) list.forEach(t => STAR(g, t.x, t.y, 8 + f * 20, '#ffffff', 1 - f, 4));
-    AT(e, p, 0.85, 'fin', () => { SHAKE(0.3); list.forEach(t => BURST(t.x, t.y, 14, ['#ffffff', '#80e0ff'], 80, 0.5)); });
-    return { flash: f > 0 && f < 0.06 ? 0.25 : 0 };
-  });
-  def('baochao', 1.6, 0.5, 'wu_cook', (g, e, p, imp) => {          // 大火爆炒：鐵鍋一甩、菜料翻飛、一條火龍噴向敵人
-    const t = TG(e), c = e.from, wx = c.x + 10, wy = c.y - 18, toss = Math.sin(seg(p, 0.05, 0.3) * Math.PI * 2) * 0.5, wa = 1 - seg(p, 0.7, 0.8);
-    const FIRE = ['#ff4010', '#ffa030', '#fff0a0'];
-    if (wa > 0) { g.save(); g.translate(wx, wy); g.rotate(toss); g.globalAlpha = wa; g.fillStyle = '#2a2a30'; g.beginPath(); g.ellipse(0, 0, 10, 4, 0, 0, Math.PI); g.fill(); g.fillStyle = '#6a3a1a'; g.fillRect(-18, -1, 8, 2); g.restore(); LIT(g, () => flame(g, wx, wy - 1, 8 + seg(p, 0.1, 0.4) * 10, 6, FIRE, e.t, wa)); }
-    for (let i = 0; i < 6; i++) { const u = seg(p, 0.08 + i * 0.02, 0.35 + i * 0.02); if (u > 0 && u < 1) P(g, wx - 6 + i * 2.4 + u * 4, wy - Math.sin(u * Math.PI) * 24, 2, 2, ['#60c040', '#ff8040', '#ffe080'][i % 3], 1); }
-    SAT(e, p, 0.05, 'spell_wok'); SAT(e, p, 0.32, 'spell_fire'); SAT(e, p, imp, 'x_boomfire');
-    const q = seg(p, 0.32, imp), out = seg(p, imp, 0.85);
-    if (q > 0 && out < 1) LIT(g, () => { for (let k = 0; k < 16; k++) { const u = k / 16; if (u > q) break; GLOW(g, lerp(wx + 8, t.x, u), lerp(wy, t.y, u) + Math.sin(u * 12 - e.t * 20) * 3, 4 + u * 6, u > 0.6 ? '#ff8020' : '#ffb040', 0.6 * (1 - out)); } });
+  def('kaishan', 1.55, 0.5, 'wu_heavy', (g, e, p, imp) => {         // 開山錘：掄錘躍起金芒破空、從天重砸裂地破甲、高聳石筍破土
+    const t = TG(e), c = e.from, top = TOP(t), q = seg(p, 0.08, imp);
+    const at = (qq) => [lerp(c.x + 6, t.x - 6, qq), lerp(c.y - 10, top - 4, qq) - Math.sin(qq * Math.PI) * 56];
+    if (q < 1) {
+      const [x, y] = at(q);
+      if (q > 0) LIT(g, () => {
+        for (let k = 1; k <= 5; k++) { const [gx, gy] = at(Math.max(0, q - k * 0.035)); GLOW(g, gx, gy, 7, '#ffb840', 0.38 * (1 - k * 0.14)); }
+      });
+      hammerSpr(g, x, y, lerp(-1.6, 1.4, q) + q * 6.28, 16, 1);
+    } else if (p < 0.72) hammerSpr(g, t.x - 6, top - 4, 1.4, 16, 1 - seg(p, 0.62, 0.72));
+    SAT(e, p, 0.08, 'swing_heavy'); SAT(e, p, imp, 'x_anvil'); SAT(e, p, imp + 0.02, 'x_quake');
     const r = seg(p, imp, 1);
-    if (r > 0) LIT(g, () => { flame(g, t.x, t.y + 16, 34 * (1 - r) + 4, 10, FIRE, e.t, 1 - seg(r, 0.6, 1)); GLOW(g, t.x, t.y, 24 * (1 - r) + 3, '#ff8030', 0.7 * (1 - r)); });
-    AT(e, p, imp, 'b', () => { SHAKE(0.25); BURST(t.x, t.y, 20, ['#ff4010', '#ffb040', '#fff0a0'], 90, 0.6); });
+    if (r > 0) {
+      const ra = 1 - r;
+      LIT(g, () => {
+        RING(g, t.x, GY, 10 + r * 72, 3.8 * ra + 0.5, '#ffd070', ra, 0.25);
+        RING(g, t.x, GY, 6 + r * 48, 2 * ra + 0.4, '#ffffff', ra, 0.25);
+        STAR(g, t.x, top, 14 + r * 30, '#fff0c0', Math.max(0, 1 - r * 1.3), 8);
+        // 地面金光裂縫
+        for (let i = -2; i <= 2; i++) LINE(g, t.x, GY, t.x + i * 16 * OUT(Math.min(1, r * 2)), GY - 2 + Math.abs(i) * 2, 1.8 * ra + 0.5, '#ffb848', ra);
+      });
+      // 高聳破土石筍（最高 32px）
+      for (let k = -3; k <= 3; k++) {
+        if (!k) continue;
+        const hh = 32 * Math.sin(Math.min(1, r * 3.2) * Math.PI * 0.5) * (1 - seg(r, 0.6, 1)) * (1 - Math.abs(k) * 0.16);
+        const x = t.x + k * 9;
+        g.globalAlpha = 1; g.fillStyle = k % 2 ? '#5a4a3c' : '#82705e';
+        g.beginPath(); g.moveTo(x - 5, GY); g.lineTo(x, GY - hh); g.lineTo(x + 5, GY); g.fill();
+        g.fillStyle = '#d8c098'; g.fillRect(Math.round(x - 1), Math.round(GY - hh), 2, Math.max(2, Math.round(hh * 0.35)));
+      }
+    }
+    AT(e, p, imp, 'b', () => { SHAKE(0.55); BURST(t.x, top, 20, ['#ffffff', '#ffd060', '#ff8830'], 95, 0.52); for (let i = 0; i < 18; i++) SPK(t.x + U.rand(-26, 26), GY - 2, U.rand(-48, 48), U.rand(-155, -65), 320, U.rand(0.6, 1), i % 2 ? '#9a7848' : '#ffd070', 2); });
+    return { flash: r > 0 && r < 0.06 ? 0.34 : 0 };
+  });
+  def('zongheng', 2.0, 0.32, 'wu_qi', (g, e, p, imp) => {          // 劍氣縱橫（升級）：暗幕聚劍意 → 八道橫豎斜掠高速交錯劍氣網 → 壓軸劍意爆裂震盪！
+    const c = e.from, list = LIST(e), m = MID(e), x0 = Math.min(...list.map(t => t.x)) - 34, x1 = Math.max(...list.map(t => t.x)) + 34;
+    DARK(g, 0.36 * seg(p, 0.04, 0.22) * (1 - seg(p, 0.82, 1)));
+    // 蓄劍起勢：青白劍氣光環收束於劍鋒
+    if (p < 0.28) {
+      const u = seg(p, 0, 0.26);
+      LIT(g, () => {
+        GLOW(g, c.x + 10, c.y - 12, 8 + u * 24, '#80e0ff', 0.75);
+        RING(g, c.x + 10, c.y - 12, Math.max(3, (1 - u) * 28), 1.8, '#c0f4ff', u);
+        LINE(g, c.x + 4, c.y - 6, c.x + 22, c.y - 24, 2.4, '#e8faff', 1);
+      });
+    }
+    SAT(e, p, 0, 'x_hum'); SAT(e, p, 0.8, 'x_slashBig');
+    // 八道縱橫交錯劍氣（橫、斜掠、豎劈加速連斬，不再只是呆板方格）
+    const cuts = [
+      [0.24, 'h', -18], [0.31, 'd1', -8], [0.38, 'v', 0], [0.45, 'd2', 6],
+      [0.52, 'h', 8], [0.58, 'v', -1], [0.64, 'd1', 10], [0.70, 'v', 1],
+    ];
+    cuts.forEach(([st, mode, off], k) => {
+      const q = seg(p, st, st + 0.2);
+      SAT(e, p, st, 'x_slash', 's' + k);
+      AT(e, p, st + 0.04, 'h' + k, () => {
+        list.forEach(t => BURST(t.x + (mode === 'v' ? off * 10 : 0), t.y + (mode === 'h' ? off : 0), 7, ['#ffffff', '#80e0ff', '#40a8ff'], 62, 0.35));
+        SHAKE(0.14);
+      });
+      if (q <= 0 || q >= 1) return;
+      const al = 1 - seg(q, 0.42, 1), gr = OUT(Math.min(1, q * 2.8)), w = 6.5 * (1 - q) + 1.5;
+      LIT(g, () => {
+        if (mode === 'h') {
+          BEAM(g, x0, m.y + off, lerp(x0, x1, gr), m.y + off, w, '#48c8ff', al);
+        } else if (mode === 'v') {
+          list.forEach(t => { const x = t.x + off * 11, ya = TOP(t) - 22; BEAM(g, x, ya, x, lerp(ya, GY, gr), w, '#48c8ff', al); });
+        } else if (mode === 'd1') {
+          const sx = x0, sy = m.y - 36 + off, ex = x1, ey = m.y + 30 + off;
+          BEAM(g, sx, sy, lerp(sx, ex, gr), lerp(sy, ey, gr), w, '#70e0ff', al);
+        } else {
+          const sx = x1, sy = m.y - 36 + off, ex = x0, ey = m.y + 30 + off;
+          BEAM(g, sx, sy, lerp(sx, ex, gr), lerp(sy, ey, gr), w, '#70e0ff', al);
+        }
+      });
+    });
+    // 壓軸劍意爆裂：所有交錯劍痕同時亮起爆開＋十字空間大斬＋地面震波
+    const f = seg(p, 0.8, 1);
+    if (f > 0) {
+      const fa = 1 - f;
+      LIT(g, () => {
+        list.forEach(t => {
+          BEAM(g, t.x - 36 * fa, t.y, t.x + 36 * fa, t.y, 7 * fa + 1, '#a0e8ff', fa);
+          BEAM(g, t.x, TOP(t) - 20, t.x, GY, 7 * fa + 1, '#a0e8ff', fa);
+          STAR(g, t.x, t.y, 12 + f * 28, '#ffffff', fa, 4);
+          RING(g, t.x, GY, 8 + f * 48, 2.8 * fa + 0.5, '#80e0ff', fa, 0.24);
+        });
+      });
+    }
+    AT(e, p, 0.8, 'fin', () => { SHAKE(0.45); list.forEach(t => BURST(t.x, t.y, 20, ['#ffffff', '#80e0ff', '#40a0ff'], 95, 0.58)); });
+    return { flash: f > 0 && f < 0.08 ? 0.38 : 0 };
+  });
+  def('baochao', 1.6, 0.5, 'wu_cook', (g, e, p, imp) => {          // 猛火快炒：鐵鍋翻騰爆火、菜料翻飛、一條張口烈焰火龍咆哮撲向敵人並炸開沖天火柱
+    const t = TG(e), c = e.from, wx = c.x + 12, wy = c.y - 18, toss = Math.sin(seg(p, 0.05, 0.3) * Math.PI * 2) * 0.55, wa = 1 - seg(p, 0.72, 0.84);
+    const FIRE = ['#e02808', '#ff8820', '#fff4a8'];
+    if (wa > 0) {
+      g.save(); g.translate(wx, wy); g.rotate(toss); g.globalAlpha = wa;
+      g.fillStyle = '#262630'; g.beginPath(); g.ellipse(0, 0, 12, 5, 0, 0, Math.PI); g.fill();
+      g.fillStyle = '#7a4220'; g.fillRect(-20, -1, 9, 2.5);
+      g.restore();
+      LIT(g, () => flame(g, wx, wy - 2, 12 + seg(p, 0.08, 0.38) * 16, 8, FIRE, e.t, wa));
+    }
+    for (let i = 0; i < 8; i++) { const u = seg(p, 0.06 + i * 0.02, 0.36 + i * 0.02); if (u > 0 && u < 1) P(g, wx - 7 + i * 2.2 + u * 6, wy - Math.sin(u * Math.PI) * 28, 2, 2, ['#60d040', '#ff6030', '#ffe070'][i % 3], 1); }
+    SAT(e, p, 0.05, 'spell_wok'); SAT(e, p, 0.28, 'spell_fire'); SAT(e, p, imp, 'x_boomfire');
+    // 蜿蜒烈焰火龍撲向敵人（有明顯火龍身軀與張口龍頭）
+    const q = seg(p, 0.26, imp), out = seg(p, imp, 0.82);
+    if (q > 0 && out < 1) LIT(g, () => {
+      const da = 1 - out;
+      for (let k = 0; k < 18; k++) {
+        const u = k / 18; if (u > q) break;
+        const lx = lerp(wx + 8, t.x, u), ly = lerp(wy, t.y, u) + Math.sin(u * 11 - e.t * 22) * 6;
+        const rad = 4 + u * 7;
+        ELL(g, lx, ly, rad, rad * 0.85, u > 0.7 ? '#ff5818' : '#ff9828', 0.55 * da);
+        ELL(g, lx, ly, rad * 0.45, rad * 0.4, '#fff4a8', 0.85 * da);
+      }
+      // 龍首＋龍鬚
+      const hx = lerp(wx + 8, t.x, q), hy = lerp(wy, t.y, q) + Math.sin(q * 11 - e.t * 22) * 6;
+      ELL(g, hx + 2, hy, 11, 8, '#ff6818', 0.85 * da);
+      ELL(g, hx + 4, hy - 1, 6, 4.5, '#fff4a8', da);
+      LINE(g, hx + 2, hy - 5, hx - 8, hy - 12, 1.5, '#ffe070', da);
+      LINE(g, hx + 2, hy + 5, hx - 8, hy + 11, 1.5, '#ffe070', da);
+    });
+    const r = seg(p, imp, 1);
+    if (r > 0) {
+      const ra = 1 - r;
+      LIT(g, () => {
+        flame(g, t.x, GY, 54 * ra + 6, 14, FIRE, e.t, 1 - seg(r, 0.6, 1));
+        GLOW(g, t.x, t.y, 32 * ra + 4, '#ff7820', 0.8 * ra);
+        RING(g, t.x, GY, 8 + r * 44, 2.8 * ra + 0.5, '#ffb840', ra, 0.25);
+      });
+    }
+    AT(e, p, imp, 'b', () => { SHAKE(0.36); BURST(t.x, t.y, 26, ['#ff4010', '#ffb030', '#fff4a0', '#ffffff'], 100, 0.65); });
+    return { flash: r > 0 && r < 0.06 ? 0.28 : 0 };
   });
 
   // ============================================================

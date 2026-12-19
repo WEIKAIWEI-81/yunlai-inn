@@ -667,7 +667,7 @@ const Explore = {
       if (p.qi) {   // v25：回氣藥
         const q = Explore.qiAdd(p.all ? null : id, p.qi, r);
         Explore.float(id, '+' + q, '#80c0ff');
-        Explore.cast(id, { vfx: 'potion' }, ['party'], true);
+        Explore.cast(id, { vfx: 'potion' }, p.all ? ['party'] : [id], true);
         Explore.log(`${name}趁隙服下「${p.name}」，${p.all ? '全隊' : ''}真氣回復 ${q}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
         return info;
       }
@@ -1484,6 +1484,7 @@ const Explore = {
       if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
       const fx57 = L57 && BOSS57.fx && BOSS57.fx[id];   // v57b：繞在頭目身邊的半透明霧（身後一層、身前一層）
       if (fx57) fx57(g, x, y, w, t, 'back');
+      if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'back', L57);
       if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / EX_DIE_FADE;
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
       const paintFoe = (px, py) => {
@@ -1497,6 +1498,7 @@ const Explore = {
         g.globalAlpha = a0;
       }
       paintFoe(x, y);
+      if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'front', L57);
       if (fx57) fx57(g, x, y, w, t, 'front');
       const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
       const top57 = L57 ? L57.top + (y - y0) : y;   // v57：露出一部分的巨獸，血條和台詞放在頭上
@@ -1781,8 +1783,9 @@ Object.assign(Explore, {
     if (Explore.headless || typeof document === 'undefined' || !Explore.run) return;
     const k = s.vfx || VFX_DEFAULT[s.type] || 'slash';
     const r = Explore.run;
-    const to = targets.filter(t => t !== 'party').map(t => Explore.foePos(t));
-    const party = r.party.map(p => Explore.memPos(p));
+    const memTgs = targets.filter(t => typeof t === 'string' && t !== 'party' && r.party.includes(t));
+    const to = targets.filter(t => t !== 'party' && !(typeof t === 'string' && r.party.includes(t))).map(t => Explore.foePos(t));
+    const party = memTgs.length ? memTgs.map(p => Explore.memPos(p)) : r.party.map(p => Explore.memPos(p));
     Explore.sfx.push({ k, t: 0, d: (Explore.castSeq++) * 0.22, life: VFX_LIFE[k] || 0.7, from: Explore.memPos(id), to, party, seed: Math.random() * 1000, fired: {} });
     if (Explore.sfx.length > 16) Explore.sfx.shift();
     if (!quiet && s.name) Explore.callout(id, s.name + '！');

@@ -5655,13 +5655,17 @@ const MFX39 = {
     fin_past: 'spell', fin_now: 'beam', fin_next: 'sword', fin_keeper: 'sweep',
     // v148：補齊全身頭目與新增妖物造型對應
     leige: 'thunder', boss_lavagolem: 'slam', boss_colossus: 'slam', boss_skywolf: 'claw', snakefull57: 'tail', shisuilong: 'breath', fin_dragon: 'breath',
+    soul58: 'sword', blade57: 'sword', orrery57: 'beam', lava57: 'slam', wyrm57: 'breath', turtle57: 'wave', whale57: 'wave', snake57: 'wave', ferry57: 'spell', hour57: 'breath', frostQueen: 'spell',
     drum: 'wave', eel: 'bite', moth: 'spell', crow: 'peck', spider: 'sting', wood_soldier: 'slam', wood_golem: 'slam', clockturtle: 'slam', carp: 'wave', mask: 'spell',
   },
   // 沒列到的造型：依屬性（依序比對）
   tagOrder: ['fire', 'plant', 'undead', 'stone', 'spirit', 'beast'],
   tag: { fire: 'spit', plant: 'vine', undead: 'claw', stone: 'slam', spirit: 'spell', beast: 'claw' },
   // 每種招式的特效長度（秒，跟著戰鬥節奏 ×2 一起變快）
-  life: { claw: 0.45, bite: 0.5, slam: 0.55, sting: 0.5, spit: 0.55, spell: 0.55, slash: 0.45, sweep: 0.5, peck: 0.5, rush: 0.45, tail: 0.55, vine: 0.6, wave: 0.6, breath: 0.65, sword: 0.6, beam: 0.62, thunder: 0.62 },
+  life: {
+    claw: 0.45, bite: 0.5, slam: 0.55, sting: 0.5, spit: 0.55, spell: 0.55, slash: 0.45, sweep: 0.5, peck: 0.5, rush: 0.45, tail: 0.55, vine: 0.6, wave: 0.6, breath: 0.65, sword: 0.6, beam: 0.62, thunder: 0.62,
+    meteor: 0.72, frost: 0.68, flurry: 0.64, flame: 0.64, poison: 0.66, web: 0.62, sound: 0.66, sand: 0.64, water: 0.66, spear: 0.54, rock: 0.62,
+  },
   // 前搖會往上提一下的招式、嘴邊聚氣的招式、頭目重擊時會掃過全隊的招式
   lift: { slam: 1, peck: 1, tail: 1 },
   ranged: { spit: 1, spell: 1, breath: 1, beam: 1, wave: 1, thunder: 1 },
@@ -5680,6 +5684,63 @@ const MFX39 = {
   mlife: {
     aoe: 1.25, absorb: 0.95, reshell: 0.85, shatter: 0.75, tideHi: 1.1, tideLo: 1.05, clones: 0.95, gear: 0.85, focus: 0.9, charm: 0.95,
     rage: 0.85, pulse: 0.8, summon: 0.95, charge: 0.9, fizzle: 0.65, stun: 0.9, fheal: 0.85, fbuff: 0.75, reflect: 0.5, status: 0.8,
+  },
+  // 普怪與異種技能名稱 → 專屬特效風格 [st, sub, 自訂配色(可省)]，讓每一招都符合招式名稱
+  skillSpec(name) {
+    if (!name) return null;
+    const M = {
+      '隕石砸地': ['meteor', 'rock', ['#fff0a0', '#ff8830', '#602818']], '墜星咒': ['meteor', 'star', ['#ffffff', '#a8b8ff', '#4838a8']], '星圖封脈': ['meteor', 'star', ['#fff4b0', '#90b0ff', '#382888']],
+      '凝霜鱗粉': ['frost', 'snow', ['#ffffff', '#a8ecff', '#3878c8']], '冰瓣飛旋': ['frost', 'petal', ['#ffffff', '#b8f0ff', '#3888d8']], '寒冰重拳': ['frost', 'pillar', ['#ffffff', '#90e0ff', '#2860b0']], '凝冰為甲': ['frost', 'pillar', ['#ffffff', '#a0e8ff', '#2868b8']],
+      '竹葉飛刃': ['flurry', 'leaf', ['#e8ffb8', '#68d050', '#206828']], '瓊花亂墜': ['flurry', 'petal', ['#fff4fa', '#ffa8d8', '#c05090']], '木羽連射': ['flurry', 'feather', ['#fff0c0', '#d8a858', '#684820']],
+      '金翎飛刃': ['flurry', 'feather', ['#ffffff', '#ffd858', '#986010']], '寒羽如刀': ['flurry', 'feather', ['#ffffff', '#a8e4ff', '#3868a8']], '寒鐵羽雨': ['flurry', 'feather', ['#ffffff', '#90d8ff', '#285090']],
+      '碎鏡飛散': ['flurry', 'mirror', ['#ffffff', '#d0e4ff', '#5868a8']], '裂鏡千刃': ['flurry', 'mirror', ['#ffffff', '#c8dcff', '#485098']], '千鏡照形': ['flurry', 'mirror', ['#ffffff', '#e0d0ff', '#6848b8']],
+      '血翼亂舞': ['flurry', 'wing', ['#ffd0d8', '#e83850', '#681020']], '殘劍亂舞': ['flurry', 'blade', ['#ffffff', '#a8d4ff', '#385898']], '萬刃齊落': ['flurry', 'blade', ['#ffffff', '#c0e4ff', '#3860a0']],
+      '九劍穿雲': ['flurry', 'blade', ['#ffffff', '#ffe488', '#886020']], '劍氣穿心': ['sword', 'pierce', ['#ffffff', '#98d8ff', '#385898']], '陰骨劍氣': ['flurry', 'blade', ['#e8ffd8', '#80e888', '#285838']],
+      '爆燃': ['flame', 'burst', ['#fff8b0', '#ff7020', '#981808']], '噴吐火焰': ['flame', 'stream', ['#fff4a8', '#ff7820', '#a01808']], '鬼火四散': ['flame', 'wisp', ['#e8ffc8', '#68f090', '#206840']],
+      '引魂燈火': ['flame', 'wisp', ['#e0fff8', '#50f0c8', '#186058']], '狐火焚身': ['flame', 'fox', ['#ffe0ff', '#c860ff', '#581888']], '赤焰狐尾': ['flame', 'fox', ['#fff0c0', '#ff6038', '#981818']],
+      '紅蓮焚脈': ['flame', 'lotus', ['#fff0a8', '#ff4828', '#901018']], '冥火奔踏': ['flame', 'wisp', ['#d8fff0', '#50e8a8', '#185048']], '冥火拉魂': ['flame', 'wisp', ['#d8fff4', '#48f0c0', '#184848']],
+      '狼煙焚野': ['flame', 'burst', ['#ffe8a0', '#ff6020', '#701810']], '狼煙招兵': ['flame', 'burst', ['#ffe098', '#ff5828', '#681810']], '霞火吐息': ['flame', 'stream', ['#fff0f8', '#ff78a8', '#a02850']], '烈火奔蹄': ['flame', 'burst', ['#fff4a0', '#ff6818', '#981808']],
+      '迷魂孢子': ['poison', 'spore', ['#f4d0ff', '#c060e8', '#481870']], '迷霧侵蝕': ['poison', 'mist', ['#d8f0f0', '#78a8b8', '#2c4858']], '毒鉤穿刺': ['poison', 'venom', ['#e8ffb8', '#90e040', '#386818']],
+      '七色晶毒': ['poison', 'prism', ['#ffe0ff', '#c860ff', '#38b860']], '紫霧吸元': ['poison', 'mist', ['#f0c8ff', '#a850e8', '#481878']], '鐵藤絞刺': ['poison', 'venom', ['#d8ffb8', '#78c848', '#285018']],
+      '屍潮湧上': ['poison', 'undead', ['#d8ffc0', '#68c858', '#204828']], '屍牆': ['poison', 'undead', ['#d8ffc0', '#58b850', '#1c4024']], '執念噬心': ['poison', 'mist', ['#ffd0e8', '#d04890', '#481038']], '噬影': ['poison', 'mist', ['#d8c8ff', '#7040b8', '#180830']],
+      '璇璣絲網': ['web', 'silk', ['#ffffff', '#d8e8f8', '#607898']], '忘川鎖魂': ['web', 'chain', ['#d8fff4', '#58c8b8', '#1c4848']], '藤蔓纏身': ['vine', '', ['#e8ffb0', '#70c840', '#2a6020']],
+      '齒藤纏絞': ['web', 'vine', ['#e8ffb0', '#88c848', '#385820']], '盤根吸髓': ['web', 'vine', ['#ffd0d8', '#c84868', '#501828']],
+      '攝魂鼓聲': ['sound', 'drum', ['#ffe0c0', '#d06040', '#581818']], '戰鼓震天': ['sound', 'drum', ['#ffe8a0', '#ff6830', '#802010']], '鐘聲震盪': ['sound', 'bell', ['#fff8c0', '#ffd050', '#886018']],
+      '鮫歌惑心': ['sound', 'song', ['#e0ffff', '#70d0ff', '#285898']], '黑珠悲歌': ['sound', 'song', ['#e8d0ff', '#9860e0', '#281058']], '怨念哀號': ['sound', 'wail', ['#d8ffe8', '#60d8a8', '#205048']],
+      '回音震波': ['sound', 'bell', ['#e8f0ff', '#98b8ff', '#384898']], '悔恨低語': ['sound', 'wail', ['#f0d8ff', '#b070e8', '#402070']],
+      '星砂飛揚': ['sand', 'star', ['#fff8c8', '#ffe070', '#886020']], '星砂迷眼': ['sand', 'star', ['#ffffff', '#ffd868', '#785020']], '漏壺倒流': ['sand', 'time', ['#fff8d0', '#f0c050', '#784818']],
+      '星河倒灌': ['water', 'star', ['#e8f8ff', '#68b8ff', '#204898']], '鯉躍龍門': ['water', 'gold', ['#fff4b0', '#ffb840', '#3888d0']], '躍瀑衝撞': ['water', 'wave', ['#e8fcff', '#58b8ff', '#185090']],
+      '明珠映光': ['beam', 'pearl', ['#ffffff', '#ffd8f0', '#5888d8']], '霞光灼燒': ['beam', 'xia', ['#fff4fc', '#ff90c0', '#983868']],
+      '雷雲壓頂': ['thunder', '', ['#ffffff', '#ffec68', '#4060e8']], '雷爪': ['thunder', '', ['#ffffff', '#ffec68', '#4868e8']], '觸鬚電擊': ['thunder', '', ['#ffffff', '#88e8ff', '#2868c8']], '九天雷擊': ['thunder', '', ['#ffffff', '#ffec68', '#4060e8']],
+      '亡兵長槍': ['spear', 'ghost', ['#e8e8ff', '#a8b8d8', '#404868']], '天戟突刺': ['spear', 'gold', ['#fff8c8', '#ffd050', '#884818']], '珊瑚棘刺': ['spear', 'coral', ['#ffe0e8', '#e85878', '#781830']],
+      '血枝吸髓': ['spear', 'coral', ['#ffd0d8', '#e03050', '#601020']], '千足穿刺': ['spear', 'mech', ['#fff0c0', '#d8a848', '#684818']], '帥旗召兵': ['spear', 'flag', ['#ffe8b0', '#ff5038', '#801818']],
+      '鬼甲斬': ['slash', '', ['#d8ffd8', '#70d880', '#204830']], '劍痴一劍': ['spear', 'sword', ['#ffffff', '#98dcff', '#2858a8']], '天淵一劍': ['spear', 'sword', ['#ffffff', '#a0c8ff', '#283888']],
+      '晶石崩落': ['rock', 'crystal', ['#e8f8ff', '#80d0ff', '#385898']], '熔晶崩擊': ['rock', 'magma', ['#fff0a0', '#ff7828', '#782010']], '熔礦重擊': ['rock', 'magma', ['#ffe898', '#ff6820', '#681810']],
+      '玉拳崩山': ['rock', 'jade', ['#e8fff0', '#68d898', '#206848']], '鏽錨猛砸': ['rock', 'iron', ['#e8e0d8', '#988878', '#403830']], '鐵蹄踐踏': ['rock', 'iron', ['#ffe8c0', '#d88848', '#583018']],
+      '碎礁巨鉗': ['rock', 'stone', ['#e8f0f0', '#78a0a8', '#2c4850']], '金牙碎鐵': ['rock', 'gold', ['#fff4b8', '#ffd050', '#785018']], '礦石護體': ['rock', 'stone', ['#f0e8d8', '#b8a080', '#504030']],
+      '石斧橫劈': ['sweep', '', ['#f0e8d8', '#b8a890', '#4a3a2a']], '星環橫掃': ['sweep', '', ['#fff4c0', '#ffd060', '#5068b8']], '霞尾橫掃': ['sweep', '', ['#fff0fa', '#ff98c8', '#783888']], '戰旗橫掃': ['sweep', '', ['#ffe0b8', '#e85038', '#681818']],
+      '千面舞': ['flurry', 'mirror', ['#f0d8ff', '#c080ff', '#482080']], '照影換面': ['spell', '', ['#e8e0ff', '#a890f0', '#403080']], '幻影分身': ['spell', '', ['#f0d8ff', '#c070ff', '#502088']],
+      '三目攝魂': ['beam', 'soul', ['#ffe0ff', '#c850ff', '#481078']], '冷光侵體': ['beam', 'cold', ['#e8ffff', '#70e8ff', '#205888']], '群狐聽令': ['flame', 'fox', ['#ffe0ff', '#d060ff', '#601890']],
+      '守壇不退': ['slam', '', ['#fff0c0', '#e0a040', '#684018']], '玄鐵披身': ['slam', '', ['#e8eef8', '#90a8c8', '#384860']], '吐出小蛛': ['web', 'silk', ['#f0f8ff', '#c0d8e8', '#486078']],
+      '搗藥回春': ['sand', 'heal', ['#e8ffe8', '#80f090', '#287840']], '千年吐納': ['water', 'heal', ['#e8fff8', '#70f0c8', '#207868']], '冥燈引魚': ['flame', 'wisp', ['#d8fff8', '#50f0d0', '#185858']],
+      '呼喚蜥群': ['rock', 'stone', ['#ffe0b0', '#e07830', '#682810']], '斷尾重生': ['flame', 'stream', ['#fff0d8', '#ff8858', '#882820']], '淵鱗絞殺': ['water', 'wave', ['#d8f4ff', '#4898e0', '#143868']],
+      '鶴唳長空': ['sound', 'song', ['#fff8f0', '#ffd0d8', '#985070']], '玉兔搗藥': ['slam', '', ['#fff8e8', '#f0d8a0', '#786040']], '月杵搗擊': ['slam', '', ['#fff8e0', '#e8d088', '#685830']],
+      '星光爪': ['claw', '', ['#ffffff', '#a8d0ff', '#3858a8']], '妖爪突襲': ['claw', '', ['#ffe0ff', '#d070ff', '#582088']], '屍爪撕扯': ['claw', '', ['#d8ffc8', '#70d060', '#284828']],
+      '撲影撕咬': ['bite', '', ['#e8d8ff', '#9060d8', '#301858']], '吞舟一咬': ['bite', '', ['#d8f4ff', '#4898d8', '#143860']], '深淵巨口': ['bite', '', ['#d8f0ff', '#4088c8', '#102850']], '巨螯夾擊': ['bite', '', ['#ffe0d0', '#e86848', '#702018']],
+    };
+    if (M[name]) return M[name];
+    if (/雷|電/.test(name)) return ['thunder', '', ['#ffffff', '#ffec68', '#4060e8']];
+    if (/冰|霜|雪|寒/.test(name)) return ['frost', 'snow', ['#ffffff', '#a8ecff', '#2868b8']];
+    if (/火|焰|焚|燃|熾|燈/.test(name)) return ['flame', 'burst', ['#fff0a0', '#ff7020', '#981808']];
+    if (/毒|霧|孢|屍|瘴/.test(name)) return ['poison', 'mist', ['#e0ffb8', '#80d850', '#285820']];
+    if (/網|鎖|纏|藤/.test(name)) return ['web', 'silk', ['#ffffff', '#c8e0f0', '#486888']];
+    if (/鼓|鐘|歌|號|鳴|音|嚎/.test(name)) return ['sound', 'bell', ['#fff4c8', '#ffd060', '#785020']];
+    if (/隕|星|月/.test(name)) return ['meteor', 'star', ['#ffffff', '#b0c8ff', '#384898']];
+    if (/水|浪|潮|瀑|河|淵/.test(name)) return ['water', 'wave', ['#e8fcff', '#58b8ff', '#184888']];
+    if (/劍|刃|飛|羽|瓣|鏡/.test(name)) return ['flurry', 'blade', ['#ffffff', '#b8e0ff', '#3860a0']];
+    if (/槍|戟|刺|棘/.test(name)) return ['spear', '', ['#fff0c0', '#e87848', '#702018']];
+    if (/石|岩|崩|砸|錘|拳|蹄/.test(name)) return ['rock', 'stone', ['#f0e8d8', '#b8a080', '#4a3828']];
+    return null;
   },
 };
 
@@ -5714,6 +5775,9 @@ const Mfx39 = {
   cols(x, st) {
     const d = (x && ENEMIES[x.id]) || {}, tg = d.tags || (x && x.tags) || [];
     if (d.look) return ['#ffffff', '#c8dcf0', '#5a6678'];
+    if (x && x.id === 'frostfox') return ['#ffffff', '#a8ecff', '#2868b8'];
+    if (x && x.id === 'xiadragon') return ['#fff4fc', '#ff98c8', '#3878c8'];
+    if (x && x.id === 'luanbird') return ['#fff8d0', '#ffb030', '#d02810'];
     if (st === 'thunder' || (x && x.id === 'bellsoul')) return ['#ffffff', '#ffec68', '#5070ff'];
     if (x && x.id === 'shisuilong') return ['#ffe0a0', '#ff5030', '#481030'];
     const e = d.pal && d.pal.e, ok = e && Mfx39.lum(e) > 0.45 ? e : null;
@@ -5810,14 +5874,31 @@ const Mfx39 = {
     if (!b || !Explore.sfx || !r.party.includes(id)) return;
     Mfx39.wind.delete(x);
     const big = !!(heavy && x === b), boss = !!(x === b && b.boss);
-    Mfx39.strk.set(x, { t0: Mfx39.now() + (i || 0) * 140 / Mfx39.spd(), d: 190 / Mfx39.spd(), heavy: big });
-    const P = Mfx39.pos(x), st = Mfx39.style(x), C = Mfx39.cols(x, st), m = Explore.memPos(id);
-    const S = Math.min(2.2, P.S * (big ? 1.4 : 1));
+    const isElite = !boss && !!(x.el86 || x.elite || (typeof Elite100 !== 'undefined' && Elite100.owns && Elite100.owns(x)));
+    Mfx39.strk.set(x, { t0: Mfx39.now() + (i || 0) * 140 / Mfx39.spd(), d: 190 / Mfx39.spd(), heavy: big || isElite });
+    const P = Mfx39.pos(x), m = Explore.memPos(id);
+    // 頭目第一階段（及蓄力）使出具名招式時，優先觸發專屬高魄力像素特效（同一招群體只推一次）
+    const sk = x.sk42 || (x === b && b.sk42) || null;
+    if (boss && sk && sk.name && typeof PXFX148 !== 'undefined' && PXFX148.fireSkill && !sk._px148) {
+      if (PXFX148.fireSkill(b, sk, m)) {
+        sk._px148 = true;
+        if (big) Explore.shake = Math.max(Explore.shake || 0, 0.55);
+        return;
+      }
+    }
+    // 普怪與異種：依技能名稱選擇對應特效與配色！
+    let st = Mfx39.style(x), sub = '', C = Mfx39.cols(x, st);
+    const sp = !boss && sk && sk.name ? MFX39.skillSpec(sk.name) : null;
+    if (sp) { st = sp[0]; sub = sp[1] || ''; if (sp[2]) C = sp[2]; }
+    const S = Math.min(2.2, P.S * (big ? 1.4 : isElite ? 1.36 : sk ? 1.16 : 1));
     const tp = miss ? { x: Math.max(20, m.x - 12), y: m.y - 5 } : { x: m.x, y: m.y - 2 };
     const from = st === 'sting' ? { x: P.x - P.h * 0.12, y: Math.max(18, P.top + 3) } : st === 'sword' ? { x: P.x - P.h * 0.1, y: Math.max(20, P.top - 2) } : { x: P.fx, y: P.fy };
-    Mfx39.push({ k: 'm39', ty: 'hit', st, t: 0, d: (i || 0) * 0.14, life: (MFX39.life[st] || 0.5) * (big ? 1.55 : 1.12), from, to: [tp], tp,
-      party: r.party.map(p => Explore.memPos(p)), S, C, heavy: big, boss, miss: !!miss, seed: Mfx39.seed(), fired: {} });
+    const isFirst = !sk || !sk._e100fx;
+    if (sk && isFirst) sk._e100fx = true;
+    Mfx39.push({ k: 'm39', ty: 'hit', st, sub, t: 0, d: (i || 0) * (isElite ? 0.1 : 0.14), life: (MFX39.life[st] || 0.52) * (big ? 1.55 : isElite ? 1.28 : 1.12), from, to: [tp], tp,
+      party: r.party.map(p => Explore.memPos(p)), S, C, heavy: big, boss, elite: isElite, ekind: (isElite && sk && sk.kind100) || '', eFirst: isFirst, P, miss: !!miss, seed: Mfx39.seed(), fired: {} });
     if (big) Explore.shake = Math.max(Explore.shake || 0, boss ? 0.6 : 0.45);
+    else if (isElite && isFirst) Explore.shake = Math.max(Explore.shake || 0, 0.28);
   },
   // ---------- 頭目特性、召喚、定身……（at：在誰身上；to：落在哪個隊員身上） ----------
   mechFx(b, kind, o = {}) {
@@ -5944,7 +6025,9 @@ const Mfx39 = {
     const f = MD39[e.st] || MD39.claw;
     const T = e.heavy && MFX39.wide[e.st] ? (e.subs || (e.subs = e.party.map(m => Object.assign({}, e, { tp: { x: m.x, y: m.y - 2 }, to: [m], fired: {}, subs: null })))) : [e];
     for (const s of T) { g.save(); try { f(g, s, p); } finally { g.restore(); } }
-    return e.heavy ? Mfx39.heavyX(g, e, p) : {};
+    if (e.heavy) return Mfx39.heavyX(g, e, p);
+    if (e.elite) return MD39._eliteX(g, e, p);
+    return {};
   },
   // 頭目重擊：出手處爆光、地面反光震波、全畫面閃白（嚴格收在畫面內絕不切底／切左）
   heavyX(g, e, p) {
@@ -5967,6 +6050,71 @@ const Mfx39 = {
 //  普攻招式的畫法（e.tp 打中的位置、e.from 出手處、e.S 大小、e.C 顏色）
 // ============================================================
 const MD39 = {
+  // 異種出手的高威壓強化層：妖氣爆發環、地面雙層震波、微閃白暗幕，以及異種專屬附加效果演出（吸血／守勢／回復／狂暴／召喚／毒弱封）
+  _eliteX(g, e, p) {
+    const t = e.tp, f = e.from, P = e.P || { x: f.x + 12, y: f.y + 4, h: 48 }, C = e.C, S = Math.min(1.8, e.S || 1.2);
+    const q = FX.seg(p, 0.08, 0.78), a = 1 - q;
+    g.save();
+    try {
+      g.globalCompositeOperation = 'lighter';
+      if (e.eFirst && p < 0.55) {
+        const u = FX.seg(p, 0, 0.55), ua = 1 - u;
+        FX.ring(g, P.x, P.y, 6 + u * 34 * S, 2.2 * ua + 0.5, '#d080ff', 0.85 * ua);
+        FX.ring(g, P.x, P.y, 4 + u * 24 * S, 1.4 * ua + 0.4, C[1], 0.9 * ua);
+        for (let k = 0; k < 8; k++) {
+          const an = k * Math.PI / 4 + u * 1.4, r0 = 6 + u * 12, r1 = r0 + 10 * ua;
+          FX.line(g, P.x + Math.cos(an) * r0, P.y + Math.sin(an) * r0, P.x + Math.cos(an) * r1, P.y + Math.sin(an) * r1, 1.5, k % 2 ? '#ffd080' : '#d080ff', 0.85 * ua);
+        }
+      }
+      if (q > 0 && a > 0) {
+        FX.ring(g, t.x, 165, 6 + q * 32 * S, 2.2 * a + 0.4, C[1], 0.85 * a, 0.24);
+        FX.ring(g, t.x, 165, 4 + q * 20 * S, 1.2, '#ffffff', 0.75 * a, 0.24);
+        if (q < 0.26) FX.star(g, t.x, t.y, 12 * (1 - q / 0.26) + 3, '#ffffff', 1 - q / 0.26, 4);
+      }
+      FX.once(e, 'elPop', () => { if (!e.miss) Explore.burst(t.x, t.y, 14, ['#ffffff', '#ffd880', C[1], '#b868ff'], 72, 0.52); });
+      const ek = e.ekind;
+      if (ek === 'drain' && !e.miss) {
+        for (let k = 0; k < 5; k++) {
+          const u = FX.seg(p, 0.22 + k * 0.08, 0.72 + k * 0.05); if (u <= 0 || u >= 1) continue;
+          const x = FX.lerp(t.x, P.x, u), y = FX.lerp(t.y, P.y, u) - Math.sin(u * Math.PI) * (14 + k * 3);
+          FX.disc(g, x, y, 3.2, 3.2, '#d068ff', 0.85); FX.disc(g, x, y, 1.6, 1.6, '#ffffff', 1);
+        }
+      } else if (ek === 'shell' && e.eFirst) {
+        const u = FX.seg(p, 0.15, 0.92), sa = Math.sin(u * Math.PI), R = (P.h || 48) * 0.55;
+        for (let i = 0; i < 6; i++) {
+          const a0 = i * Math.PI / 3 - Math.PI / 6, a1 = a0 + Math.PI / 3;
+          FX.line(g, P.x + Math.cos(a0) * R, P.y + Math.sin(a0) * R, P.x + Math.cos(a1) * R, P.y + Math.sin(a1) * R, 2.2, '#a8ecff', 0.9 * sa);
+        }
+        FX.ring(g, P.x, P.y, R * 0.86, 1.2, '#ffffff', 0.75 * sa);
+      } else if (ek === 'mend' && e.eFirst) {
+        const u = FX.seg(p, 0.2, 0.95), sa = Math.sin(u * Math.PI);
+        FX.ring(g, P.x, 165, 10 + u * 26, 2, '#70ff98', 0.85 * sa, 0.25);
+        for (let k = 0; k < 8; k++) {
+          const x = P.x + (k - 3.5) * 7, y = 162 - u * 48 - (k % 3) * 8;
+          g.globalAlpha = sa; g.fillStyle = k % 2 ? '#80ff98' : '#fff4a8'; g.fillRect(Math.round(x), Math.round(y), 2, 3);
+        }
+      } else if (ek === 'rage' && e.eFirst) {
+        const u = FX.seg(p, 0.15, 0.92), sa = Math.sin(u * Math.PI);
+        for (let k = 0; k < 8; k++) {
+          const x = P.x + (k - 3.5) * 6, y = 164 - u * 54;
+          FX.line(g, x, y, x, y + 12, 2.2, k % 2 ? '#ff5028' : '#ffd860', 0.85 * sa);
+        }
+      } else if (ek === 'call' && e.eFirst) {
+        const u = FX.seg(p, 0.1, 0.9), sa = 1 - u;
+        FX.ring(g, P.x, 165, 12 + u * 52, 2.5 * sa + 0.5, '#ffd060', sa, 0.22);
+        FX.ring(g, P.x, 165, 6 + u * 36, 1.5 * sa + 0.4, '#d080ff', sa, 0.22);
+      } else if (ek === 'seal' && !e.miss) {
+        const u = FX.seg(p, 0.25, 0.95), sa = Math.sin(u * Math.PI);
+        FX.ring(g, t.x, t.y, 12, 1.8, '#d070ff', 0.9 * sa);
+        FX.line(g, t.x - 9, t.y - 9, t.x + 9, t.y + 9, 1.8, '#ffe080', sa);
+        FX.line(g, t.x + 9, t.y - 9, t.x - 9, t.y + 9, 1.8, '#ffe080', sa);
+      } else if (ek === 'weak' && !e.miss) {
+        const u = FX.seg(p, 0.25, 0.95), sa = 1 - u;
+        for (let k = -1; k <= 1; k++) FX.line(g, t.x + k * 6, t.y - 8 + u * 16, t.x + k * 6, t.y - 2 + u * 16, 2, '#ff6050', sa);
+      }
+    } finally { g.restore(); }
+    return e.eFirst ? { flash: p < 0.09 ? 0.22 * (1 - p / 0.09) : 0, dark: p < 0.35 ? 0.14 * (1 - p / 0.35) : 0 } : {};
+  },
   claw(g, e, p) {
     const t = e.tp, S = Math.min(1.9, e.S), C = e.C, L = Math.min(20, 11 * S);
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -6180,8 +6328,9 @@ const MD39 = {
     }
     if (on > 0 && a > 0) {
       const fl = 0.85 + 0.15 * Math.sin(p * 110), big = !!(e.heavy && e.boss);
-      const ex = big ? Math.min(t.x - 24, 12) : FX.lerp(f.x, t.x, on);
-      const ey = big ? t.y : FX.lerp(f.y, t.y, on);
+      const dx0 = t.x - f.x, dy0 = t.y - f.y, scExt = big && dx0 < -10 ? Math.min(1.6, (f.x - 4) / -dx0) : on;
+      const ex = big ? f.x + dx0 * scExt : FX.lerp(f.x, t.x, on);
+      const ey = big ? Math.min(170, Math.max(10, f.y + dy0 * scExt)) : FX.lerp(f.y, t.y, on);
       const W = (big ? 16 : 5.5) * S * a * fl;
       g.save();
       try {
@@ -6229,6 +6378,222 @@ const MD39 = {
       } finally { g.restore(); }
     }
     if (p > 0.08) Mfx39.pop(e, t, 8);
+  },
+  // ---------- 普怪與異種技能專屬特效（對應招式名稱）----------
+  // 1. 隕石／墜星（隕石砸地、墜星咒、星圖封脈）
+  meteor(g, e, p) {
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, imp = 0.38;
+    const sx = t.x + 68, sy = -14;
+    if (p < imp) {
+      const q = FX.seg(p, 0, imp), u = q * q, x = FX.lerp(sx, t.x, u), y = FX.lerp(sy, t.y, u), R = (5 + u * 4) * S;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      FX.line(g, sx, sy, x, y, 7 * S, C[1], 0.55);
+      FX.line(g, sx, sy, x, y, 2.5 * S, C[0], 0.95);
+      FX.disc(g, x, y, R + 3, R + 3, C[1], 0.8);
+      g.restore();
+      FX.disc(g, x, y, R, R, e.sub === 'star' ? C[0] : '#4a2a20', 1);
+      FX.disc(g, x - 1, y - 1, R * 0.5, R * 0.5, C[0], 0.95);
+      return;
+    }
+    const q = FX.seg(p, imp, 0.95), a = 1 - q;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    FX.disc(g, t.x, t.y, (8 + q * 22) * S, (7 + q * 18) * S, C[1], 0.72 * a);
+    FX.ring(g, t.x, 165, 6 + q * 34 * S, 2.5 * a + 0.5, C[0], a, 0.25);
+    g.restore();
+    for (let k = 0; k < 6; k++) {
+      const side = k % 2 ? 1 : -1, px = t.x + side * (6 + k * 4) * q * S, py = t.y - 12 * Math.sin(q * Math.PI) + q * q * 24;
+      g.globalAlpha = a; g.fillStyle = k % 2 ? C[1] : C[2]; g.fillRect(Math.round(px), Math.round(py), 3, 3);
+    }
+    Mfx39.pop(e, t, 10);
+  },
+  // 2. 冰霜／雪蓮／凝霜（凝霜鱗粉、冰瓣飛旋、寒冰重拳、凝冰為甲）
+  frost(g, e, p) {
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, imp = 0.28;
+    const env = Math.sin(Math.min(1, p / 0.95) * Math.PI);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // 旋轉六角冰晶雪花
+    const R = (10 + p * 14) * S, rot = p * 2.5;
+    for (let i = 0; i < 6; i++) {
+      const an = rot + i * Math.PI / 3, x1 = t.x + Math.cos(an) * R, y1 = t.y + Math.sin(an) * R * 0.85;
+      FX.line(g, t.x, t.y, x1, y1, 2.2, C[1], 0.8 * env);
+      FX.line(g, t.x, t.y, x1, y1, 1, '#ffffff', env);
+    }
+    // 破地冰柱（重拳／冰甲）或漫天雪花冰瓣
+    if (e.sub === 'pillar') {
+      const q = FX.seg(p, imp, 0.95), h = Math.round(Math.sin(q * Math.PI) * 34 * S);
+      for (let k = -1; k <= 1; k++) {
+        const ix = t.x + k * 7 * S, hh = k === 0 ? h : Math.round(h * 0.65);
+        for (let dy = 0; dy < hh; dy += 2) {
+          const hw = Math.max(1, Math.round((1 - dy / Math.max(1, hh)) * 4 * S));
+          g.globalAlpha = 0.78 * (1 - q * 0.4); g.fillStyle = dy > hh - 6 ? '#ffffff' : C[1];
+          g.fillRect(Math.round(ix - hw), Math.round(166 - dy), hw * 2, 2);
+        }
+      }
+    } else {
+      for (let j = 0; j < 12; j++) {
+        const an = j * Math.PI / 6 + p * 4, r = (4 + p * 22) * S;
+        const px = t.x + Math.cos(an) * r, py = t.y + Math.sin(an) * r * 0.75 - p * 8;
+        g.globalAlpha = env * 0.9; g.fillStyle = j % 2 ? '#ffffff' : C[1];
+        g.fillRect(Math.round(px), Math.round(py), 2, 2);
+      }
+    }
+    FX.ring(g, t.x, 165, 5 + p * 24 * S, 1.8 * env + 0.4, C[1], env, 0.25);
+    g.restore();
+    if (p > imp) Mfx39.pop(e, t, 8);
+  },
+  // 3. 飛刃／花瓣／飛羽／竹葉／碎鏡／劍雨亂舞
+  flurry(g, e, p) {
+    const f = e.from, t = e.tp, S = Math.min(1.85, e.S), C = e.C, N = e.elite ? 10 : 7;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < N; j++) {
+      const st = j * 0.055, q = FX.seg(p, st, st + 0.34); if (q <= 0 || q >= 1) continue;
+      const syOff = ((j % 5) - 2) * 8 * S;
+      const sx = f.x + (j % 3 - 1) * 6, sy = Math.max(18, f.y + syOff);
+      const tx = t.x + ((j % 3) - 1) * 8, ty = t.y + (((j + 1) % 3) - 1) * 6;
+      const x = FX.lerp(sx, tx, q), y = FX.lerp(sy, ty, q) + Math.sin(q * Math.PI * 2 + j) * (e.sub === 'petal' || e.sub === 'leaf' ? 5 : 1.5);
+      const x0 = FX.lerp(sx, tx, Math.max(0, q - 0.24)), y0 = FX.lerp(sy, ty, Math.max(0, q - 0.24));
+      if (e.sub === 'mirror') {
+        g.globalAlpha = 0.95; g.fillStyle = j % 2 ? '#ffffff' : C[1];
+        g.beginPath(); g.moveTo(x - 4 * S, y); g.lineTo(x, y - 2.5 * S); g.lineTo(x + 4 * S, y); g.lineTo(x, y + 2.5 * S); g.closePath(); g.fill();
+      } else if (e.sub === 'petal' || e.sub === 'leaf') {
+        FX.line(g, x0, y0, x, y, 2.2 * S, C[1], 0.75);
+        g.globalAlpha = 0.95; g.fillStyle = j % 2 ? C[0] : C[1]; g.fillRect(Math.round(x - 2), Math.round(y - 1), 4, 2);
+      } else {
+        FX.line(g, x0, y0, x, y, 3.2 * S, C[1], 0.65);
+        FX.line(g, x0, y0, x, y, 1.3 * S, '#ffffff', 1);
+        if (e.sub === 'blade') FX.star(g, x, y, 3.5 * S, '#ffffff', 0.9, 4);
+      }
+      if (q > 0.85) FX.once(e, 'fl' + j, () => { if (!e.miss && j % 2 === 0) Explore.burst(tx, ty, 4, ['#ffffff', C[1]], 45 * S, 0.32); });
+    }
+    g.restore();
+    if (p > 0.34) Mfx39.pop(e, t, 7);
+  },
+  // 4. 烈火／鬼火／狐火／紅蓮／狼煙爆發
+  flame(g, e, p) {
+    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C, imp = 0.26;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (p < imp) {
+      const q = FX.seg(p, 0, imp);
+      for (let j = 0; j < 3; j++) {
+        const u = Math.max(0, q - j * 0.1), x = FX.lerp(f.x, t.x, u), y = FX.lerp(f.y, t.y, u) - Math.sin(u * Math.PI) * (e.sub === 'wisp' || e.sub === 'fox' ? 14 : 6);
+        FX.disc(g, x, y, (4.5 - j) * S, (4.5 - j) * S, j === 0 ? C[0] : C[1], 0.85);
+      }
+    } else {
+      const q = FX.seg(p, imp, 0.95), a = 1 - q, env = Math.sin(q * Math.PI);
+      const hh = Math.round(env * (e.sub === 'lotus' || e.sub === 'burst' ? 56 : 42) * S), ww = Math.round((6 + env * 7) * S);
+      g.globalAlpha = 0.55 * env; g.fillStyle = C[2]; g.fillRect(Math.round(t.x - ww - 2), Math.round(166 - hh), (ww + 2) * 2, hh);
+      g.globalAlpha = 0.82 * env; g.fillStyle = C[1]; g.fillRect(Math.round(t.x - ww), Math.round(166 - hh), ww * 2, hh);
+      g.globalAlpha = 0.95 * env; g.fillStyle = C[0]; g.fillRect(Math.round(t.x - Math.max(2, ww * 0.4)), Math.round(166 - hh), Math.max(4, Math.round(ww * 0.8)), hh);
+      FX.ring(g, t.x, 165, 6 + q * 28 * S, 2 * a + 0.4, C[1], a, 0.25);
+      for (let k = 0; k < 8; k++) {
+        const an = k * Math.PI / 4 + q * 2.5, r = (6 + q * 22) * S;
+        FX.disc(g, t.x + Math.cos(an) * r, t.y - q * 16 + Math.sin(an) * r * 0.6, 2.2, 2.2, k % 2 ? C[0] : C[1], a);
+      }
+      Mfx39.pop(e, t, 9);
+    }
+    g.restore();
+  },
+  // 5. 毒霧／孢子／迷霧／屍氣／怨念
+  poison(g, e, p) {
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, env = Math.sin(Math.min(1, p / 0.95) * Math.PI);
+    const cols = e.sub === 'prism' ? ['#ff70c0', '#70ff80', '#80c8ff', '#ffd860'] : [C[1], C[2], C[0]];
+    for (let k = 0; k < 9; k++) {
+      const an = k * Math.PI * 2 / 9 + p * 1.4, r = (5 + p * 18) * S;
+      const cx = t.x + Math.cos(an) * r, cy = t.y + Math.sin(an) * r * 0.62 - p * 8;
+      FX.disc(g, cx, cy, (5 + (k % 3) * 2) * S * env, (4 + (k % 2) * 2) * S * env, cols[k % cols.length], 0.48 * env);
+    }
+    for (let j = 0; j < 7; j++) {
+      const q = (p * 1.6 + j * 0.14) % 1, bx = t.x + Math.sin(j * 5 + e.seed) * 14 * S, by = 164 - q * 32 * S;
+      FX.ring(g, bx, by, 1.5 + q * 3 * S, 1, cols[j % cols.length], (1 - q) * env);
+    }
+    if (p > 0.2) Mfx39.pop(e, t, 6);
+  },
+  // 6. 絲網／鎖魂／齒藤纏絞
+  web(g, e, p) {
+    const t = e.tp, S = Math.min(1.8, e.S), C = e.C, q = FX.seg(p, 0, 0.34), a = 1 - FX.seg(p, 0.55, 1);
+    if (a <= 0) return;
+    const R = 16 * S * (1.25 - 0.25 * q);
+    for (let i = 0; i < 6; i++) {
+      const an = i * Math.PI / 3 + 0.2;
+      FX.line(g, t.x - Math.cos(an) * R * q, t.y - Math.sin(an) * R * q, t.x + Math.cos(an) * R * q, t.y + Math.sin(an) * R * q, 1.3 * S, i % 2 ? C[0] : C[1], 0.85 * a);
+    }
+    FX.ring(g, t.x, t.y, R * 0.72, 1.4, C[1], 0.85 * a);
+    FX.ring(g, t.x, t.y, R * 0.42, 1.1, C[0], 0.9 * a);
+    if (q >= 1) Mfx39.pop(e, t, 6);
+  },
+  // 7. 聲波／鼓聲／鐘聲／鮫歌／哀號
+  sound(g, e, p) {
+    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      const q = FX.seg(p, k * 0.12, k * 0.12 + 0.62); if (q <= 0 || q >= 1) continue;
+      const x = FX.lerp(f.x, t.x, q), y = FX.lerp(f.y, t.y, q), R = (6 + q * 22) * S, a = 1 - q;
+      FX.ring(g, x, y, R, 2.2 * a + 0.5, k === 0 ? C[0] : C[1], 0.9 * a, 0.72);
+    }
+    const s = FX.seg(p, 0.28, 0.9);
+    if (s > 0 && s < 1) FX.ring(g, t.x, t.y, 5 + s * 22 * S, 2 * (1 - s) + 0.4, C[1], 1 - s);
+    g.restore();
+    if (p > 0.3) Mfx39.pop(e, t, 6);
+  },
+  // 8. 星砂／時光／藥粉
+  sand(g, e, p) {
+    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C, env = Math.sin(Math.min(1, p / 0.95) * Math.PI);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) {
+      const q = FX.seg(p, (i % 6) * 0.05, (i % 6) * 0.05 + 0.52); if (q <= 0 || q >= 1) continue;
+      const x = FX.lerp(f.x, t.x - 10, q) + Math.sin(i * 7 + p * 8) * 10 * S;
+      const y = FX.lerp(f.y, t.y, q) + Math.cos(i * 5 + p * 6) * 12 * S;
+      g.globalAlpha = (1 - q * 0.5) * env; g.fillStyle = i % 3 ? C[1] : C[0];
+      g.fillRect(Math.round(x), Math.round(y), i % 4 ? 2 : 3, 2);
+    }
+    FX.star(g, t.x, t.y, 10 * env * S, C[0], env, 4);
+    g.restore();
+    if (p > 0.28) Mfx39.pop(e, t, 7);
+  },
+  // 9. 水潮／星河倒灌／鯉躍龍門
+  water(g, e, p) {
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, q = FX.seg(p, 0, 0.88), env = Math.sin(q * Math.PI);
+    if (env <= 0.01) return;
+    const hh = Math.round(env * 46 * S), ww = Math.round(14 * S);
+    g.globalAlpha = 0.48 * env; g.fillStyle = C[2]; g.fillRect(Math.round(t.x - ww), Math.round(166 - hh), ww * 2, hh);
+    g.globalAlpha = 0.65 * env; g.fillStyle = C[1]; g.fillRect(Math.round(t.x - ww * 0.72), Math.round(166 - hh), Math.round(ww * 1.44), Math.round(hh * 0.72));
+    g.globalAlpha = 0.9 * env; g.fillStyle = '#ffffff'; g.fillRect(Math.round(t.x - ww), Math.round(166 - hh), ww * 2, 3);
+    FX.ring(g, t.x, 165, 6 + q * 28 * S, 2 * (1 - q) + 0.5, C[0], 1 - q, 0.24);
+    if (p > 0.22) Mfx39.pop(e, t, 8);
+  },
+  // 10. 長槍／棘刺／凌厲一劍穿刺
+  spear(g, e, p) {
+    const f = e.from, t = e.tp, S = Math.min(1.9, e.S), C = e.C, q = FX.seg(p, 0, 0.24), a = 1 - FX.seg(p, 0.34, 0.88);
+    if (a <= 0) return;
+    const x = FX.lerp(f.x, t.x - 14 * S, q), y = FX.lerp(f.y, t.y, q);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    FX.line(g, f.x, f.y, x, y, 5 * S * a + 1, C[2], 0.55 * a);
+    FX.line(g, f.x, f.y, x, y, 2.5 * S * a + 0.5, C[1], 0.92 * a);
+    FX.line(g, f.x, f.y, x, y, 1.2, '#ffffff', a);
+    if (q >= 0.85) { FX.star(g, t.x, t.y, 12 * S * a, '#ffffff', a, 4); FX.ring(g, t.x, t.y, 4 + (1 - a) * 18 * S, 1.8 * a, C[1], a); }
+    g.restore();
+    if (q >= 0.8) Mfx39.pop(e, t, 8);
+  },
+  // 11. 岩崩／晶石崩落／巨石重擊／鐵蹄踐踏
+  rock(g, e, p) {
+    const t = e.tp, S = Math.min(1.9, e.S), C = e.C, imp = 0.28;
+    if (p < imp) {
+      const u = FX.seg(p, 0, imp), y = FX.lerp(t.y - 54 * S, t.y, u * u);
+      for (let k = -1; k <= 1; k++) {
+        const rx = t.x + k * 7 * S, ry = y - Math.abs(k) * 8;
+        g.globalAlpha = 0.95; g.fillStyle = C[2]; g.fillRect(Math.round(rx - 4 * S), Math.round(ry - 4 * S), Math.round(8 * S), Math.round(8 * S));
+        g.fillStyle = C[1]; g.fillRect(Math.round(rx - 3 * S), Math.round(ry - 3 * S), Math.round(5 * S), Math.round(5 * S));
+      }
+      return;
+    }
+    const q = FX.seg(p, imp, 0.92), a = 1 - q;
+    FX.ring(g, t.x, 165, 6 + q * 30 * S, 2.5 * a + 0.5, C[1], a, 0.25);
+    FX.ring(g, t.x, 165, 4 + q * 18 * S, 1.2, C[0], a, 0.25);
+    for (let k = 0; k < 6; k++) {
+      const side = k % 2 ? 1 : -1, px = t.x + side * (5 + k * 4) * q * S, py = 162 - Math.sin(q * Math.PI) * (14 + (k % 3) * 7) * S;
+      g.globalAlpha = a; g.fillStyle = k % 2 ? C[1] : C[2]; g.fillRect(Math.round(px), Math.round(py), 3, 3);
+    }
+    Mfx39.pop(e, t, 9);
   },
 };
 

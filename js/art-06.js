@@ -339,7 +339,11 @@ const Env55 = (function () {
   // —— 產生粒子 ——
   const P = {
     rise(add, c, o = {}) { add({ k: 'b55rise', x: o.x != null ? o.x + (R() - 0.5) * (o.spread || 0) : R() * 320, y: o.y != null ? o.y : 148 + R() * 26, vx: (R() - 0.5) * (o.sx || 8), vy: -(o.v || 14) * (0.6 + R() * 0.8), g: o.g || 0, life: o.life || 3, c: pick(c) }); },
-    ghost(add, c, o = {}) { const d = R() < 0.5 ? -1 : 1; add({ k: 'b55ghost', x: 10 + R() * 300, y: 36 + R() * 110, vx: d * (4 + R() * 8) * (o.sp || 1), vy: -2 + R() * 4, life: o.life || 7, c: pick(c), ph: R() * 6 }); },
+    ghost(add, c, o = {}) { const d = R() < 0.5 ? -1 : 1; add({ k: 'b55ghost', x: 10 + R() * 300, y: 36 + R() * 110, vx: d * (4 + R() * 8) * (o.sp || 1), vy: -2 + R() * 4, life: o.life || 7, c: pick(c), ph: R() * 6, ag: o.ag ? 1 : 0 }); },
+    wraith(add, c, o = {}) { const d = R() < 0.5 ? -1 : 1; add({ k: 'b55wraith', x: d > 0 ? -18 : 338, y: 26 + R() * 104, vx: d * (48 + R() * 42), vy: (R() - 0.5) * 14, life: o.life || 3.4, c: pick(c), ph: R() * 6, eye: o.eye || '#ff3030' }); },
+    pillar(add, c, o = {}) { add({ k: 'b55pillar', x: o.x != null ? o.x : 18 + R() * 284, y: 170, vx: 0, vy: 0, w: o.w || (4 + R() * 5), h: o.h || (75 + R() * 85), life: o.life || 1.1, c: pick(c), c2: o.c2 || '#ffffff', a: o.a || 0.48 }); },
+    flake(add, c, o = {}) { add({ k: 'b55flake', x: R() * 340, y: -6, vx: -(o.vx || 28) - R() * 26, vy: (o.vy || 24) + R() * 22, life: o.life || 5, c: pick(c), ph: R() * 6, s: o.s || (R() < 0.4 ? 2 : 1) }); },
+    bolt(add, c, o = {}) { add({ k: 'b55bolt', x: o.x != null ? o.x : 24 + R() * 272, y: 0, vx: 0, vy: 0, life: o.life || 0.32, c: pick(c), sd: Math.floor(R() * 999) }); },
     orb(add, c, o = {}) { add({ k: 'b55orb', x: R() * 320, y: (o.y0 != null ? o.y0 : 40) + R() * (o.h || 120), vx: (R() - 0.5) * (o.v || 8), vy: -(o.up != null ? o.up : 3) - R() * 3, life: o.life || 5, c: pick(c), ph: R() * 6, s: o.s || 1 }); },
     fall(add, c, o = {}) { add({ k: 'b55fall', x: R() * 380 - 10, y: -10, vx: o.vx || 0, vy: o.vy || 160, life: o.life || 1.8, c: pick(c), len: o.len || 8, w: o.w || 1 }); },
     ring(add, x, y, c, o = {}) { add({ k: 'b55ring', x, y, vx: 0, vy: 0, life: o.life || 1.2, c: pick(c), r0: o.r0 || 4, r1: o.r1 || 60, a: o.a || 0.55 }); },
@@ -389,73 +393,183 @@ const Env55 = (function () {
       burst(a, c) { for (let i = 0; i < 4; i++) P.lavaJet(a, c.lava, { x: 30 + i * 80 + R() * 30, h: 70 + R() * 40, w: 5, n: 14, sp: 160, sx: 80, life: 1.5 }); } },
     zombieking: { tint: '#3a9a5a',
       calm(a, ch) { if (ch(0.9)) P.ghost(a, '#d8f0e0'); if (ch(0.3)) P.mist(a, '#9ab8a0', 0.06, 120, 170); },
-      rage(a, ch) { if (ch(2.6)) P.ghost(a, ['#c0ffd0', '#e8fff0'], { sp: 2 }); if (ch(1)) P.mist(a, '#6a9a70', 0.09, 90, 170); if (ch(3)) P.rise(a, '#60ff90', { v: 10, life: 4 }); } },
+      rage(a, ch, c) {
+        // 低血量：幽靈躁動（加速、紅眼震顫、鬼火四竄）；暴走時再加巨型怨靈掠影、碧綠鬼火柱與陰雷閃動！
+        if (ch(c.frenzy ? 4.8 : 3.2)) P.ghost(a, ['#a8ffbe', '#e8fff0', '#60ff88'], { sp: c.frenzy ? 3.2 : 2.3, ag: 1, life: 4.5 });
+        if (ch(c.frenzy ? 1.8 : 1.1)) P.mist(a, '#58a868', c.frenzy ? 0.13 : 0.09, 80, 172);
+        if (ch(c.frenzy ? 6 : 3.5)) P.rise(a, ['#60ff90', '#c8ffd8'], { v: c.frenzy ? 22 : 12, life: 3.5 });
+        if (c.frenzy) {
+          if (ch(1.1)) P.wraith(a, ['#80ff98', '#c8ffe0'], { eye: '#ff2828' });
+          if (ch(0.8)) P.pillar(a, '#48e870', { c2: '#d8ffe8', w: 6, h: 115, a: 0.42 });
+          if (ch(0.28)) P.wash(a, '#40c868', 0.14);
+        }
+      },
+      burst(a) { for (let i = 0; i < 4; i++) P.wraith(a, ['#80ff98', '#c8ffe0'], { eye: '#ff2828' }); for (let i = 0; i < 3; i++) P.pillar(a, '#48e870', { x: 50 + i * 100, c2: '#e4ffe8', w: 7, h: 130, a: 0.5 }); } },
     blackfox: { tint: '#8040c0',
       calm(a, ch) { if (ch(1.2)) P.orb(a, ['#c080ff', '#ff90d0'], { y0: 50, h: 100 }); if (ch(0.5)) P.petal(a); },
-      rage(a, ch) { if (ch(4)) P.orb(a, ['#b060ff', '#ff60c0', '#ffffff'], { v: 22, s: 2 }); if (ch(0.3)) P.ring(a, BX, BY, '#c080ff', { r1: 80 }); if (ch(0.3)) P.slash(a, '#d090ff'); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 7 : 4.5)) P.orb(a, ['#b060ff', '#ff60c0', '#ffffff'], { v: c.frenzy ? 32 : 22, s: 2 });
+        if (ch(0.35)) P.ring(a, BX, BY, '#c080ff', { r1: 88 });
+        if (ch(c.frenzy ? 0.7 : 0.35)) P.slash(a, '#d090ff');
+        if (c.frenzy && ch(0.7)) P.pillar(a, '#a050ff', { c2: '#ffd8ff', w: 5, h: 110, a: 0.38 });
+      } },
     swordsoul: { tint: '#a0c0ff',
       calm(a, ch) { if (ch(0.7)) P.fall(a, '#e0e8ff', { vy: 60, len: 6, life: 3.4 }); if (ch(0.4)) P.wind(a); },
-      rage(a, ch) { if (ch(8)) P.fall(a, ['#ffffff', '#c8d8ff'], { vy: 240, vx: -30, len: 12 }); if (ch(0.4)) P.slash(a, '#e8f0ff'); if (ch(1.2)) P.wind(a); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 13 : 8)) P.fall(a, ['#ffffff', '#c8d8ff'], { vy: 250, vx: -32, len: 14 });
+        if (ch(c.frenzy ? 1.0 : 0.45)) P.slash(a, '#e8f0ff');
+        if (ch(1.4)) P.wind(a);
+        if (c.frenzy && ch(0.5)) P.ring(a, BX, BY, '#b8e0ff', { r1: 120 });
+      } },
     skywolf: { tint: '#4060c0',
       calm(a, ch) { if (ch(2)) P.glint(a, '#ffffff'); if (ch(0.22)) P.shoot(a); },
-      rage(a, ch) { if (ch(1.6)) P.fall(a, ['#ffe0a0', '#ffffff'], { vx: -140, vy: 90, len: 16, w: 2, life: 1.4 }); if (ch(3)) P.glint(a, '#c8d8ff'); if (ch(0.2)) P.ring(a, BX, BY, '#a0b8ff', { r1: 90 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 3.2 : 1.8)) P.fall(a, ['#ffe0a0', '#ffffff'], { vx: -150, vy: 95, len: 18, w: 2, life: 1.4 });
+        if (ch(3.5)) P.glint(a, '#c8d8ff');
+        if (ch(c.frenzy ? 0.5 : 0.22)) P.ring(a, BX, BY, '#a0b8ff', { r1: 110 });
+      } },
     xiadragon: { tint: '#ff90b0',
       calm(a, ch) { if (ch(0.7)) P.mist(a, '#ffd8e8', 0.08, 40, 160); if (ch(1.5)) P.orb(a, ['#ffd0a0', '#ffb0c8'], { y0: 30, h: 140 }); },
-      rage(a, ch) { if (ch(1.6)) P.mist(a, '#ffc0d8', 0.12, 20, 170); if (ch(4)) P.orb(a, ['#ffd0a0', '#ffb0c8', '#ffffff'], { v: 16 }); if (ch(10)) P.fall(a, '#ffe0f0', { vy: 200, vx: -50, len: 5 }); if (ch(0.3)) P.ring(a, 60 + R() * 200, 162, '#ffe0f0', { r1: 40, a: 0.4 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 2.4 : 1.6)) P.mist(a, '#ffc0d8', c.frenzy ? 0.15 : 0.12, 20, 170);
+        if (ch(c.frenzy ? 7 : 4.5)) P.orb(a, ['#ffd0a0', '#ffb0c8', '#ffffff'], { v: 20, s: c.frenzy ? 2 : 1 });
+        if (ch(10)) P.fall(a, '#ffe0f0', { vy: 200, vx: -50, len: 5 });
+        if (ch(0.4)) P.ring(a, 60 + R() * 200, 162, '#ffe0f0', { r1: 48, a: 0.45 });
+        if (c.frenzy && ch(0.6)) P.pillar(a, '#ff98c8', { c2: '#fff4ff', w: 6, h: 105, a: 0.34 });
+      } },
     colossus: { tint: '#c08030',
       calm(a, ch) { if (ch(1.4)) P.steam(a); if (ch(1)) P.glint(a, '#ffd080'); },
-      rage(a, ch) { if (ch(4)) P.steam(a); if (ch(7)) P.rise(a, ['#ffd060', '#ffffff'], { x: BX, spread: 70, y: 90 + R() * 60, v: 30, sx: 30, g: 60, life: 1.2 }); if (ch(0.5)) P.ring(a, BX, BY, '#ff5020', { r1: 70, a: 0.4 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 6 : 4)) P.steam(a);
+        if (ch(c.frenzy ? 11 : 7)) P.rise(a, ['#ffd060', '#ffffff'], { x: BX, spread: 75, y: 90 + R() * 60, v: 34, sx: 36, g: 60, life: 1.2 });
+        if (ch(0.55)) P.ring(a, BX, BY, '#ff5020', { r1: 85, a: 0.45 });
+        if (c.frenzy && ch(0.6)) P.bolt(a, '#ffd060');
+      } },
     halberdsoul: { tint: '#c03020',
       calm(a, ch) { if (ch(2)) P.ash(a); if (ch(0.4)) P.wind(a); },
-      rage(a, ch) { if (ch(6)) P.rise(a, ['#ff6030', '#ffb040'], { v: 20 }); if (ch(1.5)) P.wind(a); if (ch(0.3)) P.slash(a, '#ff8060'); if (ch(0.6)) P.mist(a, '#a05040', 0.08, 110, 170); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 10 : 6)) P.rise(a, ['#ff6030', '#ffb040'], { v: 26 });
+        if (ch(1.8)) P.wind(a);
+        if (ch(c.frenzy ? 0.9 : 0.35)) P.slash(a, '#ff6040');
+        if (ch(0.7)) P.mist(a, '#a04030', 0.09, 100, 170);
+        if (c.frenzy && ch(0.75)) P.pillar(a, '#e02820', { c2: '#ffd080', w: 6, h: 120, a: 0.4 });
+      } },
     yandemon: { tint: '#6020a0',
       calm(a, ch) { if (ch(1)) P.orb(a, ['#8040c0', '#501878'], { up: 6 }); if (ch(0.4)) P.fall(a, '#c0a0ff', { vy: 60, len: 6, life: 3.2 }); },
-      rage(a, ch) { if (ch(0.8)) P.slash(a, ['#ff3060', '#a040ff']); if (ch(3)) P.orb(a, ['#8040c0', '#ff3060'], { up: 8 }); if (ch(5)) P.fall(a, '#e0c0ff', { vy: 220, len: 10 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 1.5 : 0.85)) P.slash(a, ['#ff3060', '#a040ff']);
+        if (ch(4)) P.orb(a, ['#8040c0', '#ff3060'], { up: 10, s: c.frenzy ? 2 : 1 });
+        if (ch(c.frenzy ? 9 : 5)) P.fall(a, '#e0c0ff', { vy: 230, len: 12 });
+        if (c.frenzy && ch(0.5)) P.wash(a, '#801040', 0.14);
+      } },
     guiao: { tint: '#2060a0',
       calm(a, ch) { if (ch(2.4)) P.bubble(a); if (ch(0.4)) P.mist(a, '#c0d8e8', 0.06, 130, 172); },
-      rage(a, ch) { if (ch(6)) P.bubble(a); if (ch(28)) P.rain(a); if (ch(0.22)) P.flash(a); if (ch(0.4)) P.ring(a, 160, 156, '#80c0ff', { r1: 110, a: 0.35, life: 1.8 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 9 : 6)) P.bubble(a);
+        if (ch(c.frenzy ? 38 : 28)) P.rain(a);
+        if (ch(c.frenzy ? 0.45 : 0.22)) P.flash(a);
+        if (ch(0.45)) P.ring(a, 180, 156, '#80d0ff', { r1: 120, a: 0.4, life: 1.8 });
+        if (c.frenzy && ch(0.65)) P.bolt(a, '#80e8ff');
+      } },
     qianhui: { tint: '#7050a0',
       calm(a, ch) { if (ch(1.4)) P.glint(a, ['#c8e0ff', '#e8d8ff']); if (ch(0.6)) P.orb(a, '#a090d0', { up: 2 }); },
-      rage(a, ch) { if (ch(3)) P.shard(a, ['#e0e8ff', '#c8b8ff']); if (ch(2)) P.orb(a, ['#8060c0', '#ffffff'], { v: 12 }); if (ch(0.3)) P.ring(a, BX, BY, '#e0d0ff', { r1: 90 }); if (ch(0.1)) P.wash(a, '#e8e0ff', 0.14); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 5.5 : 3)) P.shard(a, ['#e0e8ff', '#ff90c0']);
+        if (ch(3)) P.orb(a, ['#a050c0', '#ffffff'], { v: 18, s: c.frenzy ? 2 : 1 });
+        if (ch(0.35)) P.ring(a, BX, BY, '#e0d0ff', { r1: 100 });
+        if (c.frenzy && ch(0.7)) P.wraith(a, ['#d0a0ff', '#ffb0e0'], { eye: '#ffffff' });
+        if (ch(0.14)) P.wash(a, '#e8e0ff', 0.14);
+      } },
     emberwyrm: { tint: '#ff2000',
       calm(a, ch, c) { if (ch(8)) P.rise(a, [...FIRE, '#fff060'], { v: 16 }); if (ch(3)) P.plop(a, c.lava); if (ch(0.6)) P.lavaJet(a, c.lava, { n: 5, sp: 70 }); },
       rage(a, ch, c) {
-        if (ch(20)) P.rise(a, [...FIRE, '#fff060'], { v: 34 }); if (ch(1.5)) P.rock(a, '#4a2010'); if (ch(5)) P.fall(a, '#ff8040', { vy: 150, vx: -20, len: 6 });
-        if (ch(6)) P.plop(a, c.lava);
-        if (ch(1.4)) P.lavaJet(a, c.lava, { h: 50 + R() * 60, w: 5, n: 14, sp: 160, sx: 80, life: 1.3 });
-        if (ch(0.5)) { P.lavaJet(a, c.lava, { h: 100 + R() * 30, w: 7, n: 20, sp: 190, sx: 100, life: 1.6 }); Explore.shake = Math.max(Explore.shake, 0.24); }
+        if (ch(c.frenzy ? 26 : 20)) P.rise(a, [...FIRE, '#fff060'], { v: 36 }); if (ch(1.8)) P.rock(a, '#4a2010'); if (ch(6)) P.fall(a, '#ff8040', { vy: 150, vx: -20, len: 6 });
+        if (ch(7)) P.plop(a, c.lava);
+        if (ch(c.frenzy ? 2.0 : 1.4)) P.lavaJet(a, c.lava, { h: 55 + R() * 65, w: 5, n: 14, sp: 160, sx: 80, life: 1.3 });
+        if (ch(c.frenzy ? 0.8 : 0.5)) { P.lavaJet(a, c.lava, { h: 105 + R() * 35, w: 7, n: 20, sp: 190, sx: 100, life: 1.6 }); Explore.shake = Math.max(Explore.shake, 0.24); }
       },
       burst(a, c) { for (let i = 0; i < 5; i++) P.lavaJet(a, c.lava, { x: 20 + i * 65 + R() * 25, h: 90 + R() * 40, w: 6, n: 16, sp: 180, sx: 90, life: 1.6 }); } },
     ferrylord: { tint: '#20a090',
       calm(a, ch) { if (ch(0.8)) P.orb(a, ['#40ffc0', '#a0fff0'], { y0: 60, h: 90, up: 4 }); if (ch(0.5)) P.mist(a, '#a0c8c0', 0.07, 125, 172); },
-      rage(a, ch) { if (ch(3)) P.orb(a, ['#40ffc0', '#a0fff0'], { y0: 90, h: 70, up: 12 }); if (ch(1.2)) P.ghost(a, '#c8fff0', { sp: 1.6 }); if (ch(1)) P.mist(a, '#60a8a0', 0.1, 100, 172); } },
-    frostfox: { tint: '#a0d0ff',
-      calm(a, ch) { if (ch(3)) P.snow(a); if (ch(1)) P.glint(a, '#c8e8ff'); },
-      rage(a, ch) { if (ch(30)) P.gust(a, 'snow', '#ffffff'); if (ch(0.3)) P.ring(a, BX, BY, '#ffffff', { r1: 80 }); if (ch(2)) P.shard(a, ['#ffffff', '#c8e8ff']); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 5 : 3)) P.orb(a, ['#40ffc0', '#a0fff0'], { y0: 90, h: 70, up: 14, s: c.frenzy ? 2 : 1 });
+        if (ch(c.frenzy ? 2.5 : 1.4)) P.ghost(a, '#c8fff0', { sp: c.frenzy ? 2.6 : 1.8, ag: 1 });
+        if (ch(1.3)) P.mist(a, '#50a898', c.frenzy ? 0.13 : 0.1, 90, 172);
+        if (c.frenzy && ch(0.9)) P.wraith(a, ['#60ffd8', '#c8fff4'], { eye: '#ffffff' });
+      } },
+    frostfox: { tint: '#a0d8ff',
+      calm(a, ch) { if (ch(3.5)) P.snow(a); if (ch(1.2)) P.flake(a, ['#ffffff', '#c8f0ff']); if (ch(1)) P.glint(a, '#c8e8ff'); },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 42 : 30)) P.gust(a, 'snow', '#ffffff', { v: c.frenzy ? 160 : 120 });
+        if (ch(c.frenzy ? 5 : 3)) P.flake(a, ['#ffffff', '#a8ecff'], { vx: 56, vy: 30, s: 2 });
+        if (ch(0.35)) P.ring(a, BX, BY, '#c8f4ff', { r1: 95 });
+        if (ch(2.5)) P.shard(a, ['#ffffff', '#a8ecff']);
+        if (c.frenzy && ch(0.7)) P.pillar(a, '#80d8ff', { c2: '#ffffff', w: 5, h: 115, a: 0.36 });
+      } },
     tianshu: { tint: '#40e0ff',
       calm(a, ch) { if (ch(1)) P.glint(a, '#ffd080'); if (ch(0.8)) P.steam(a); },
-      rage(a, ch) { if (ch(0.5)) P.beam(a, '#60f0ff', { w: 5 }); if (ch(5)) P.rise(a, ['#60f0ff', '#ffffff'], { v: 26, life: 1.4 }); if (ch(0.3)) P.ring(a, BX, BY, '#60f0ff', { r1: 90 }); } },
-    skyblade: { tint: '#c0d0ff',
-      calm(a, ch) { if (ch(0.8)) P.fall(a, '#e0e8ff', { vy: 50, len: 7, life: 4 }); if (ch(0.6)) P.wind(a); },
-      rage(a, ch) { if (ch(10)) P.fall(a, ['#ffffff', '#a0e0ff'], { vy: 260, vx: -20, len: 14 }); if (ch(0.5)) P.slash(a, ['#ffffff', '#a0e0ff']); if (ch(0.3)) P.beam(a, '#e0f0ff', { w: 3, life: 0.8 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 1.1 : 0.55)) P.beam(a, '#60f0ff', { w: c.frenzy ? 7 : 5 });
+        if (ch(c.frenzy ? 8 : 5)) P.rise(a, ['#60f0ff', '#ffd060', '#ffffff'], { v: 28, life: 1.4 });
+        if (ch(0.35)) P.ring(a, BX, BY, '#60f0ff', { r1: 100 });
+        if (c.frenzy && ch(0.7)) P.bolt(a, '#80f0ff');
+      } },
+    skyblade: { tint: '#e8d890',
+      calm(a, ch) { if (ch(0.8)) P.fall(a, '#fff0b8', { vy: 50, len: 7, life: 4 }); if (ch(0.6)) P.wind(a); },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 14 : 10)) P.fall(a, ['#ffffff', '#ffe888'], { vy: 270, vx: -20, len: 16 });
+        if (ch(c.frenzy ? 1.1 : 0.55)) P.slash(a, ['#ffffff', '#ffe888']);
+        if (ch(c.frenzy ? 0.7 : 0.35)) P.beam(a, '#ffe898', { w: 4, life: 0.85 });
+        if (c.frenzy && ch(0.75)) P.pillar(a, '#ffd860', { c2: '#ffffff', w: 6, h: 145, a: 0.42 });
+      } },
     meteorhound: { tint: '#6030a0',
       calm(a, ch) { if (ch(2)) P.glint(a, '#ffd060'); if (ch(0.3)) P.shoot(a); },
-      rage(a, ch) { if (ch(2.2)) P.fall(a, ['#ffb0f0', '#ffd060'], { vx: -160, vy: 110, len: 18, w: 2, life: 1.3 }); if (ch(0.6)) P.rock(a, '#3a2050'); if (ch(0.25)) P.ring(a, 60 + R() * 200, 164, '#ffd060', { r1: 50, a: 0.4 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 4 : 2.4)) P.fall(a, ['#ffb0f0', '#ffd060'], { vx: -170, vy: 115, len: 20, w: 2, life: 1.3 });
+        if (ch(0.8)) P.rock(a, '#3a2050');
+        if (ch(0.35)) P.ring(a, 60 + R() * 200, 164, '#ffd060', { r1: 58, a: 0.45 });
+        if (c.frenzy && ch(0.35)) P.wash(a, '#7030b0', 0.15);
+      } },
     wargeneral: { tint: '#a01010',
       calm(a, ch) { if (ch(2)) P.ash(a); if (ch(0.5)) P.mist(a, '#8a5a48', 0.06, 120, 170); },
-      rage(a, ch) { if (ch(0.9)) P.ring(a, BX, BY, '#ff4030', { r1: 130, a: 0.4, life: 1.4 }); if (ch(5)) P.rise(a, ['#ff3020', '#ff8040'], { v: 18 }); if (ch(0.4)) P.slash(a, '#ff5030'); } },
+      rage(a, ch, c) {
+        if (ch(1.1)) P.ring(a, BX, BY, '#ff4030', { r1: 140, a: 0.45, life: 1.4 });
+        if (ch(c.frenzy ? 9 : 5.5)) P.rise(a, ['#ff3020', '#ff8040'], { v: 24 });
+        if (ch(c.frenzy ? 1.0 : 0.45)) P.slash(a, '#ff5030');
+        if (c.frenzy && ch(0.8)) P.pillar(a, '#c81818', { c2: '#ffb080', w: 6, h: 120, a: 0.4 });
+      } },
     luanbird: { tint: '#ff9030',
-      calm(a, ch) { if (ch(0.8)) P.feather(a, ['#ffb050', '#ffe060']); if (ch(1.2)) P.orb(a, '#ffd060', { up: 4 }); },
-      rage(a, ch) { if (ch(4)) P.feather(a, ['#ff6020', '#ffb040', '#ffe060']); if (ch(8)) P.rise(a, ['#ffb040', '#fff0a0'], { v: 22 }); if (ch(0.3)) P.ring(a, BX, BY, '#ffd060', { r1: 90 }); } },
+      calm(a, ch) { if (ch(1.0)) P.feather(a, ['#ffb050', '#ffe060']); if (ch(1.2)) P.orb(a, '#ffd060', { up: 4 }); },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 8 : 4.5)) P.feather(a, ['#ff6020', '#ffb040', '#ffe060', '#ffffff']);
+        if (ch(c.frenzy ? 14 : 8)) P.rise(a, ['#ffb040', '#fff0a0'], { v: 28 });
+        if (ch(0.4)) P.ring(a, BX, BY, '#ffd060', { r1: 105 });
+        if (c.frenzy && ch(0.8)) P.pillar(a, '#ff9020', { c2: '#fff8c8', w: 6, h: 135, a: 0.38 });
+      } },
     deepwhale: { tint: '#103060',
       calm(a, ch) { if (ch(2)) P.bubble(a); if (ch(0.6)) P.orb(a, '#a0f0ff', { y0: 20, h: 140, up: 1 }); },
-      rage(a, ch) { if (ch(7)) P.bubble(a); if (ch(0.6)) P.ring(a, BX, BY, '#a0f0ff', { r1: 150, a: 0.32, life: 1.6 }); if (ch(2)) P.orb(a, '#a0f0ff', { y0: 20, h: 140, up: 1 }); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 12 : 7)) P.bubble(a);
+        if (ch(c.frenzy ? 1.0 : 0.6)) P.ring(a, BX, BY, '#a0f0ff', { r1: 165, a: 0.36, life: 1.6 });
+        if (ch(3)) P.orb(a, '#a0f0ff', { y0: 20, h: 140, up: 2, s: c.frenzy ? 2 : 1 });
+        if (c.frenzy && ch(0.5)) P.beam(a, '#58c8ff', { w: 5, a: 0.25 });
+      } },
     wuxiang: { tint: '#e0e0ff',
       calm(a, ch) { if (ch(1.6)) P.glint(a, '#ffffff'); if (ch(0.4)) P.shard(a, '#f0f0ff'); },
-      rage(a, ch) { if (ch(4)) P.shard(a, ['#ffffff', '#c8c8e0']); if (ch(0.25)) P.ring(a, BX, BY, '#ffffff', { r1: 100 }); if (ch(0.12)) P.wash(a, '#ffffff', 0.2); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 8 : 4.5)) P.shard(a, ['#ffffff', '#c8c8e0']);
+        if (ch(0.35)) P.ring(a, BX, BY, '#ffffff', { r1: 115 });
+        if (c.frenzy && ch(0.7)) P.beam(a, '#e0e8ff', { w: 4, life: 0.75 });
+        if (ch(0.15)) P.wash(a, '#ffffff', 0.2);
+      } },
     bellsoul: { tint: '#ffb020',
       calm(a, ch) { if (ch(0.45)) P.mist(a, '#ffffff', 0.08, 30, 150); if (ch(0.1)) P.flash(a); },
-      rage(a, ch) { if (ch(0.5)) P.flash(a); if (ch(0.8)) P.ring(a, BX, BY, '#ffe080', { r1: 170, a: 0.45, life: 1.5 }); if (ch(0.6)) P.mist(a, '#fff4d0', 0.1, 20, 160); } },
+      rage(a, ch, c) {
+        if (ch(c.frenzy ? 0.9 : 0.5)) P.flash(a);
+        if (ch(c.frenzy ? 1.5 : 0.6)) P.bolt(a, '#ffec68');
+        if (ch(0.9)) P.ring(a, BX, BY, '#ffe080', { r1: 175, a: 0.48, life: 1.5 });
+        if (ch(0.6)) P.mist(a, '#fff4d0', 0.1, 20, 160);
+      } },
     shazuo: { tint: '#e0b860',
       calm(a, ch) { if (ch(5)) P.sand(a); },
       rage(a, ch) { if (ch(30)) P.gust(a, 'sand', SAND, { vy: 8 }); if (ch(0.3)) P.ring(a, BX, BY, '#f8dc80', { r1: 80 }); } },
@@ -478,6 +592,8 @@ const Env55 = (function () {
   const live = () => { const r = Explore.run, b = r && r.battle; return r && !r.arena && b && b.boss && !(b.d && b.d.arena) && b.hp > 0 ? b : null; };
   const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
+  const isFrenzy = (b) => !!(b && ((b.ph113 && b.ph113.n >= 2) || b.hp / b.hpMax < 0.24 || b.charging || (b.k72 && b.k72.cur && b.k72.cur.left > 0) || (b.ph113 && b.ph113.cur && b.ph113.cur.left > 0)));
+
   // —— 每一格畫面：產生粒子 ——
   function spawn(dt) {
     const b = live(), T0 = prof(b);
@@ -486,9 +602,10 @@ const Env55 = (function () {
     let mine = 0; for (const p of L) if (p.b55) mine++;
     const add = (o) => { if (mine < CAP) { mine++; L.push(Object.assign({ t: 0, vx: 0, vy: 0, b55: 1 }, o)); } };
     const ch = (rate) => R() < rate * dt;
-    const rage = b.hp / b.hpMax < RAGE;
-    const fd = Explore.floorDef(), c = { lava: lavaY(fd && fd.id) };
-    if (rage && !b.rage55) {   // 剛跨過四成：震一下、從頭目身上擴散一圈
+    const frenzy = isFrenzy(b);
+    const rage = b.hp / b.hpMax < RAGE || frenzy;
+    const fd = Explore.floorDef(), c = { lava: lavaY(fd && fd.id), frenzy };
+    if (rage && !b.rage55) {   // 剛跨過四成或進入暴走：震一下、從頭目身上擴散一圈
       b.rage55 = true;
       Explore.shake = Math.max(Explore.shake, 0.45);
       P.ring(add, BX, BY, T0.tint, { r1: 190, a: 0.7, life: 1.4 });
@@ -520,11 +637,57 @@ const Env55 = (function () {
     switch (p.k) {
       case 'b55rise': g.globalAlpha = Math.max(0, 1 - life); g.fillStyle = p.c; g.fillRect(x, y, 1, 2); return true;
       case 'b55ghost': {
-        const sx = x + Math.round(Math.sin(p.t * 1.7 + p.ph) * 6), sy = y + Math.round(Math.sin(p.t * 2.3 + p.ph) * 2), w = Math.floor(p.t * 4 + p.ph) % 2;
-        g.globalAlpha = Math.sin(Math.min(1, life) * Math.PI) * 0.55; g.fillStyle = p.c;
+        // 平常慢飄；低血量躁動（p.ag）時高頻抖動、雙眼發紅、拖出鬼火殘影
+        const freq = p.ag ? 14 : 1.7, amp = p.ag ? 4 : 6;
+        const sx = x + Math.round(Math.sin(p.t * freq + p.ph) * amp), sy = y + Math.round(Math.sin(p.t * (p.ag ? 19 : 2.3) + p.ph) * (p.ag ? 3 : 2)), w = Math.floor(p.t * (p.ag ? 10 : 4) + p.ph) % 2;
+        const a0 = Math.sin(Math.min(1, life) * Math.PI) * (p.ag ? 0.78 : 0.55);
+        if (p.ag) { g.globalAlpha = a0 * 0.35; g.fillStyle = p.c; g.fillRect(sx - Math.sign(p.vx) * 4, sy + 1, 5, 4); }
+        g.globalAlpha = a0; g.fillStyle = p.c;
         g.fillRect(sx + 1, sy, 3, 1); g.fillRect(sx, sy + 1, 5, 4);
         g.fillRect(sx + (w ? 0 : 1), sy + 5, 1, 1); g.fillRect(sx + 2, sy + 5, 1, 1); g.fillRect(sx + (w ? 4 : 3), sy + 5, 1, 1);
-        g.fillStyle = '#10201a'; g.fillRect(sx + 1, sy + 2, 1, 1); g.fillRect(sx + 3, sy + 2, 1, 1);
+        g.fillStyle = p.ag ? '#ff2a2a' : '#10201a'; g.fillRect(sx + 1, sy + 2, 1, 1); g.fillRect(sx + 3, sy + 2, 1, 1);
+        return true;
+      }
+      case 'b55wraith': {
+        // 暴走時掠過背景的巨型怨靈幻影（長曳尾＋發光紅／白眼）
+        const a0 = Math.sin(Math.min(1, life) * Math.PI) * 0.58, dir = p.vx >= 0 ? 1 : -1;
+        const sy = y + Math.round(Math.sin(p.t * 8 + p.ph) * 4);
+        g.fillStyle = p.c;
+        for (let t0 = 0; t0 < 5; t0++) { g.globalAlpha = a0 * (1 - t0 * 0.18); g.fillRect(x - dir * t0 * 5, sy + 2 + (t0 % 2), 6 - t0, 7 - t0); }
+        g.globalAlpha = a0 * 1.15; g.fillRect(x + 1, sy, 7, 2); g.fillRect(x, sy + 2, 9, 7);
+        g.fillStyle = p.eye || '#ff2828'; g.fillRect(x + (dir > 0 ? 5 : 2), sy + 4, 2, 2);
+        return true;
+      }
+      case 'b55pillar': {
+        // 暴走背景沖天能量光柱（鬼火柱、劍柱、血煞柱、冰柱等）
+        const env = Math.sin(Math.min(1, life) * Math.PI), h = Math.round(p.h * env), w = Math.max(2, Math.round(p.w * env));
+        if (h < 2) return true;
+        g.save(); g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = p.a * env; g.fillStyle = p.c; g.fillRect(x - w, y - h, w * 2, h);
+        g.globalAlpha = p.a * 1.3 * env; g.fillStyle = p.c2 || '#ffffff'; g.fillRect(x - Math.max(1, Math.floor(w * 0.4)), y - h, Math.max(2, Math.floor(w * 0.8)), h);
+        g.restore();
+        return true;
+      }
+      case 'b55flake': {
+        // 玄霜木后六角像素雪花結晶
+        const sx = x + Math.round(Math.sin(p.t * 3 + p.ph) * 4), a0 = Math.sin(Math.min(1, life) * Math.PI) * 0.9;
+        g.globalAlpha = a0; g.fillStyle = p.c;
+        if (p.s >= 2) { g.fillRect(sx - 2, y, 5, 1); g.fillRect(sx, y - 2, 1, 5); g.fillRect(sx - 1, y - 1, 3, 3); }
+        else { g.fillRect(sx - 1, y, 3, 1); g.fillRect(sx, y - 1, 1, 3); }
+        return true;
+      }
+      case 'b55bolt': {
+        // 暴走背景閃電折線
+        const a0 = (1 - life) * 0.85;
+        g.save(); g.globalCompositeOperation = 'lighter';
+        let cx = x, cy = 0;
+        for (let i = 0; i < 6; i++) {
+          const nx = cx + ((Math.sin(p.sd + i * 7.3) > 0 ? 1 : -1) * (4 + (i % 3) * 3)), ny = cy + 28;
+          g.globalAlpha = a0 * 0.55; g.strokeStyle = p.c; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(nx, ny); g.stroke();
+          g.globalAlpha = a0; g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(nx, ny); g.stroke();
+          cx = nx; cy = ny;
+        }
+        g.restore();
         return true;
       }
       case 'b55orb': {
@@ -612,13 +775,18 @@ const Env55 = (function () {
     g.fillStyle = `rgb(${cr},${cg},${cb})`; g.fillRect(0, 0, 320, 180);
     g.globalAlpha = 1;
   }
-  function edge(g, T0, t) {
-    const [cr, cg, cb] = rgb(T0.tint), k = 0.6 + 0.4 * Math.sin(t * 4);
+  function edge(g, T0, t, frenzy, b) {
+    const [cr, cg, cb] = rgb(T0.tint), k = (frenzy ? 0.82 : 0.6) + (frenzy ? 0.38 : 0.4) * Math.sin(t * (frenzy ? 6.5 : 4));
     g.save();
     for (let i = 0; i < 4; i++) {
-      g.globalAlpha = (0.16 - i * 0.035) * k; g.fillStyle = `rgb(${Math.round(cr * 0.6)},${Math.round(cg * 0.4)},${Math.round(cb * 0.4)})`;
-      const w = 3 + i * 3;
+      g.globalAlpha = ((frenzy ? 0.22 : 0.16) - i * 0.038) * k; g.fillStyle = `rgb(${Math.round(cr * 0.65)},${Math.round(cg * 0.45)},${Math.round(cb * 0.45)})`;
+      const w = (frenzy ? 4 : 3) + i * 3;
       g.fillRect(0, 0, 320, w); g.fillRect(0, 180 - w, 320, w); g.fillRect(0, 0, w, 180); g.fillRect(320 - w, 0, w, 180);
+    }
+    // 玄霜木后低血量／暴走時畫面四角結霜
+    if (b && b.id === 'frostfox') {
+      g.globalAlpha = (frenzy ? 0.32 : 0.18) * k; g.fillStyle = '#d8f6ff';
+      for (let i = 0; i < 3; i++) { const s = 10 - i * 3; g.fillRect(0, 0, s * 2, s); g.fillRect(320 - s * 2, 0, s * 2, s); g.fillRect(0, 180 - s, s * 2, s); g.fillRect(320 - s * 2, 180 - s, s * 2, s); }
     }
     g.restore();
   }
@@ -652,7 +820,7 @@ const Env55 = (function () {
     const dr0 = Layers.below('Explore.draw', 'v55env', Explore);
     Layers.add('Explore.draw', 'v55env', function (g) {
       const out = dr0.apply(this, arguments);
-      try { const b = live(), T0 = prof(b); if (T0 && b.hp / b.hpMax < RAGE) edge(g, T0, Explore.t); } catch (e) { Dbg.err(e); }
+      try { const b = live(), T0 = prof(b); if (T0) { const fr = isFrenzy(b); if (b.hp / b.hpMax < RAGE || fr) edge(g, T0, Explore.t, fr, b); } } catch (e) { Dbg.err(e); }
       return out;
     }, Explore);
   }
@@ -927,11 +1095,14 @@ const BOSS57 = {
     // 岩漿面：身體在這條線以下沉進背景的岩漿裡，不另外畫一整池（才不會擋到站在前面的小兵）
     const lw = f ? 0.4 : 0;
     cutBelow(P, 21.2);
-    P.e(18.8, 21.2, 4.1 + lw, 0.45, 'W', true).e(7.0, 21.2, 2.1, 0.4, 'W', true).e(15.4, 21.2, 2.0 - lw * 0.5, 0.4, 'W', true);
-    P.l(17.0, 21.2, 20.4, 21.2, 'q', 0.3, true).l(6.2, 21.2, 7.6, 21.2, 'q', 0.3, true);
-    for (const [x, y] of [[21.6, 20.4], [16.2, 20.0], [5.2, 20.4], [13.4, 20.6]]) P.d(x + lw * 0.5, y - lw, 'W', 0.55, 0.55);
-    // 岩漿從脖子、爪子滴下來
-    P.l(17.4, 18.6, 17.2, 20.6 + lw * 0.5, 'W', 0.35, true).l(8.0, 19.8, 7.9, 20.9, 'W', 0.3, true);
+    // 身體與遠近手臂實際入岩漿處才畫柔和的接縫光帶（近側手臂入點在 x≈9.4）
+    P.e(18.8, 21.15, 3.8 + lw, 0.38, 'W', true).e(9.4, 21.15, 1.9, 0.35, 'W', true).e(15.4, 21.15, 1.8 - lw * 0.4, 0.34, 'W', true);
+    P.l(17.2, 21.15, 20.2, 21.15, 'q', 0.26, true).l(8.6, 21.15, 10.1, 21.15, 'q', 0.24, true);
+    for (const [x, y] of [[21.6, 20.4], [16.2, 20.0], [7.6, 20.3], [13.4, 20.5]]) P.d(x + lw * 0.5, y - lw, 'W', 0.5, 0.5);
+    // 岩漿從脖子與實際近爪/前臂位置滴下來（舉爪時不留在原位）
+    P.l(17.4, 18.6, 17.2, 20.6 + lw * 0.5, 'W', 0.32, true);
+    if (!A) P.l(9.2, 19.6, 9.1, 20.8, 'W', 0.28, true);
+    else P.l(wx + 0.4, wy + 1.2, wx + 0.3, wy + 2.8, 'W', 0.28, true);
   });
   // ====================================================================
   //  玄溟巨鰲：從漩渦裡浮上來的一座小山。殼上長滿珊瑚、峰頂有一盞燈，只露出頭、脖子和一隻前鰭
@@ -981,12 +1152,16 @@ const BOSS57 = {
     P.t(11.4, 18.2, 12.2, 21.2, 4.4 - (A ? 0.6 : 0), 21.4 + fl, 'h').e(8.2, 20.4 + fl * 0.5, 2.6, 1.1, 'h');
     P.l(10.6, 19.4, 5.6, 21.0 + fl * 0.9, 'b', 0.3);
     for (const [x, y] of [[4.6, 21.0], [5.8, 21.6], [7.0, 21.9]]) P.t(x - 0.4, y + fl * (1 - (x - 4.6) / 6), x + 0.4, y + fl * (1 - (x - 4.6) / 6), x - 0.6, y + 0.9 + fl * (1 - (x - 4.6) / 6), 'k');
-    // 海面：身體在這條線以下沉進背景的海裡，只留浪花和幾圈漩渦
+    // 海面：身體在這條線以下沉進背景的海裡；改為錯落柔和浪沫（動態水波交給 BOSS57.fx.guiao 畫半透明層，避免黑框方塊）
     cutBelow(P, 20.9);
-    P.e(19.2, 20.9, 10.8 + wf * 0.4, 0.45, 't', true).e(7.6, 20.9 + (A ? -0.2 : 0), 3.0, 0.4, 't', true);
-    for (let i = 0; i < 2; i++) { const r = 6 + i * 6 + (f ? 1.2 : 0); for (let j = 0; j < 5; j++) { const a = 0.35 + i * 0.5 + j * 0.5; P.l(14 + Math.cos(a) * r, 21.6 + Math.sin(a) * r * 0.12, 14 + Math.cos(a + 0.25) * r, 21.6 + Math.sin(a + 0.25) * r * 0.12, j % 2 ? 'c' : 't', 0.28, true); } }
-    for (const [x, y] of [[4.0, 20.2], [12.6, 20.1], [27.0, 20.2]]) P.d(x, y - wf * 0.5, 't', 0.55, 0.55);
-    if (A) for (const [x, y] of [[3.4, 15.8], [6.2, 15.2], [4.6, 13.6], [8.0, 14.6]]) P.d(x, y, 't', 0.7, 0.7);    // 被鰭帶起的水花
+    // 殼緣貼水處：分段起伏的輕浪泡沫，不再是一條死板長白條
+    for (const [cx, rx, dy] of [[11.6, 2.2, 0], [16.2, 2.6, -0.15], [21.4, 2.8, 0.05], [26.4, 2.1, -0.1]]) {
+      P.e(cx + (wf ? 0.25 : -0.15), 20.85 + dy, rx, 0.32, 't', true);
+    }
+    // 前鰭只有沒舉起（非 A）時才畫貼水浪花
+    if (!A) P.e(7.8, 20.85, 2.1 + wf * 0.2, 0.28, 't', true);
+    for (const [x, y] of [[10.2, 20.3], [14.0, 20.1], [19.4, 20.2], [24.6, 20.1], [28.2, 20.3]]) P.d(x, y - wf * 0.45, 't', 0.45, 0.45);
+    if (A) for (const [x, y] of [[3.4, 15.8], [6.2, 15.2], [4.6, 13.6], [8.0, 14.6]]) P.d(x, y, 't', 0.65, 0.65);    // 被鰭帶起的水花
   });
 
   // ====================================================================
@@ -1085,11 +1260,13 @@ const BOSS57 = {
     P.t(23.2, 21.2, 26.8, 20.4, 20.4 + dx * 0.5, 14.8 + fy, 'a');
     P.l(23.8, 20.4, 19.6 + dx * 0.5, 15.2 + fy, 'q', 0.38, true);
     P.l(25.2, 20.2, 21.8 + dx * 0.5, 16.4 + fy, 'q', 0.3, true);
-    // 海面與激盪浪花
+    // 海面與激盪浪花（跟隨 dx 並改為分段錯落浪沫）
     cutBelow(P, 21.0);
-    P.e(11.4, 21.0, 11.2 + wf * 0.5, 0.55, 't', true).e(24.4, 21.0, 4.2, 0.5, 't', true);
-    for (const [x, y] of [[1.0, 19.6], [19.8, 19.4], [8.2, 20.0], [26.8, 19.8]]) P.d(x, y - wf * 0.6, 't', 0.6, 0.6);
-    if (A || W) for (const [x, y] of [[0.4, 16.6], [3.2, 18.0], [16.8, 14.4]]) P.d(x, y, 'q', 0.65, 0.65);
+    for (const [cx, rx, dy] of [[4.8, 2.6, 0.05], [10.4, 3.2, -0.1], [16.6, 2.8, 0], [23.8, 3.0, -0.05]]) {
+      P.e(cx + dx * 0.6 + (wf ? 0.25 : 0), 20.95 + dy, rx, 0.34, 't', true);
+    }
+    for (const [x, y] of [[2.4, 19.7], [19.4, 19.5], [8.2, 20.0], [26.4, 19.8]]) P.d(x + dx * 0.5, y - wf * 0.5, 't', 0.5, 0.5);
+    if (A || W) for (const [x, y] of [[0.8, 16.6], [3.4, 18.0], [16.8, 14.4]]) P.d(x + dx * 0.5, y, 'q', 0.6, 0.6);
   });
 
   Object.assign(ENEMIES.guiao ? ENEMIES.guiao.pal : {}, { h: '#3e6a60', k: '#56646a', g: '#4c8a62', p: '#e06a78', y: '#ffe08a', t: '#dcfaff', r: '#06121a', v: '#123a52' });
@@ -1688,11 +1865,13 @@ const BOSS57 = {
     snakeHead(P, hx, hy, 1.15, tl, jaw, { shut: H, tongue: W || (!A && !H && f) });
     // 蓄力時嘴前聚起一團水
     if (W) P.e(hx - 7.0, hy + 2.6, 1.4, 1.4, 'q', true).e(hx - 7.0, hy + 2.6, 0.7, 0.7, 'n', true);
-    // 霞海：身體在這條線以下沉進背景的海裡，只留浪花
+    // 霞海：只在蛇身實際入水的四處畫貼合浪沫（移除空曠水面的孤立橫線）
     cutBelow(P, 21.4);
-    for (const [x, w] of [[11.4, 3.4], [14.6, 2.6], [24.0, 2.6], [25.8, 2.2]]) P.e(x, 21.4, w + wf * 0.3, 0.45, 'n', true);
-    P.l(16.2, 21.4, 22.4, 21.4, 'q', 0.3, true).l(4.0, 21.4, 9.0, 21.4, 'q', 0.3, true);
-    for (const [x, y] of [[9.2, 20.4], [16.6, 20.2], [22.0, 20.4], [27.4, 20.0]]) P.d(x, y - wf * 0.5, 'n', 0.55, 0.55);
+    for (const [x, w] of [[11.4, 3.1], [14.6, 2.4], [24.0, 2.4], [25.8, 2.0]]) {
+      P.e(x, 21.35, w + wf * 0.25, 0.35, 'n', true);
+      P.l(x - w * 0.65, 21.35, x + w * 0.65, 21.35, 'q', 0.22, true);
+    }
+    for (const [x, y] of [[9.8, 20.4], [16.2, 20.2], [22.6, 20.4], [27.2, 20.1]]) P.d(x, y - wf * 0.45, 'n', 0.45, 0.45);
   });
 
   // —— 圖鑑用的全身：盤成兩圈的巨蛇，頸上環紋、獨角 ——
@@ -2109,12 +2288,13 @@ const BOSS57 = {
     P.l(nf[0] - fr * 0.2, nf[1] - fr * 0.6, nf[0] + fr * 0.1, nf[1] + fr * 0.5, 'c', 0.3, true);
     if (W) P.l(nf[0] + 0.6, nf[1] + fr * 0.8, nf[0] + 0.7, nf[1] + fr * 0.8 + 2.4, 'l', 0.35, true).l(nf[0] - 1.0, nf[1] + fr * 0.7, nf[0] - 1.0, nf[1] + fr * 0.7 + 1.4, 'l', 0.3, true);
     if (A) for (const [dx, dy, s2] of [[-2.6, 0.6, 1], [-1.2, 2.4, 1], [2.2, 1.8, -1], [-3.4, 2.2, 1]]) P.t(nf[0] + dx, nf[1] + dy, nf[0] + dx + 0.5 * s2, nf[1] + dy + 0.4, nf[0] + dx - 0.8 * s2, nf[1] + dy - 1.6, 'l', true).d(nf[0] + dx - 0.8 * s2, nf[1] + dy - 1.9, 'q', 0.4, 0.4);
-    // 岩漿面：身體在這條線以下沉進背景的岩漿裡
+    // 岩漿面：身體在這條線以下沉進背景的岩漿裡（左手舉起 W 或揮出 A 時不留空洞接縫！）
     const lw = f ? 0.4 : 0;
     cutBelow(P, 20.6);
-    P.e(14.0, 20.6, 6.6 + lw, 0.5, 'm', true).e(22.2, 20.6, 1.8, 0.45, 'm', true).e(2.8, 20.6, 2.0, 0.4, 'm', true);
-    P.l(9.6, 20.6, 18.4, 20.6, 'q', 0.3, true);
-    for (const [x, y] of [[5.0, 19.8], [20.6, 19.6], [24.0, 20.0], [10.6, 20.0]]) P.d(x + lw * 0.5, y - lw, 'm', 0.5, 0.5);
+    P.e(14.0, 20.55, 6.4 + lw, 0.42, 'm', true).e(22.2, 20.55, 1.8, 0.38, 'm', true);
+    if (!W && !A) P.e(2.8, 20.55, 1.9, 0.36, 'm', true);
+    P.l(9.8, 20.55, 18.2, 20.55, 'q', 0.25, true);
+    for (const [x, y] of (W || A ? [[20.6, 19.6], [24.0, 20.0], [10.6, 20.0]] : [[5.0, 19.8], [20.6, 19.6], [24.0, 20.0], [10.6, 20.0]])) P.d(x + lw * 0.5, y - lw, 'm', 0.45, 0.45);
   });
 
   // ====================================================================
@@ -2282,10 +2462,10 @@ const BOSS57 = {
     P.r(-1.9 + ls, 15.0, 1.8, 2.4, 'm');
     P.e(-1.0 + ls, 16.2, 0.6, 0.85, W ? 'q' : 'e', true);
     P.r(-2.1 + ls, 14.8, 2.2, 0.4, 'n').r(-2.1 + ls, 17.3, 2.2, 0.4, 'n');
-    // 河面
+    // 河面（對齊船底範圍 x=3.6..25.4，避免船頭外懸空長出黑框泡泡）
     cutBelow(P, 21.8);
-    for (let x = -1, i = 0; x <= 26; x += 2.4, i++) P.e(x, 21.8, 1.5 + (i % 3) * 0.3, 0.7 + (i % 2) * 0.3, 'w');
-    cutBelow(P, 22.4);
+    for (let x = 3.8, i = 0; x <= 25.4; x += 2.4, i++) P.e(x, 21.8, 1.4 + (i % 3) * 0.25, 0.55 + (i % 2) * 0.2, 'w');
+    cutBelow(P, 22.35);
   });
 
   // ====================================================================
@@ -5125,18 +5305,7 @@ const SIZE58 = {};
   // 溪谷烤魚：炭火火星＋竹籤金黃烤魚滋滋生香→暖光飛向傷勢最重的一位隊友回復生命
   def('kaoyu', 1.6, 0.52, 'wu_cook', (g, e, p, imp) => {
     const c = e.from, fx = c.x + 14, a = 1 - seg(p, 0.85, 1);
-    if (!e.one60) {
-      let tg = e.party && e.party[0] ? e.party[0] : c;
-      try {
-        const r = Explore.run;
-        if (r && r.hp && typeof HP42 !== 'undefined') {
-          const low = HP42.mostHurt ? HP42.mostHurt(r) : null;
-          if (low && Explore.memPos) tg = Explore.memPos(low);
-        }
-      } catch (err) { Dbg.err(err, 'v60kaoyu'); }
-      e.one60 = tg;
-    }
-    const tg = e.one60;
+    const tg = (e.party && e.party.length === 1 ? e.party[0] : null) || (e.party && e.party[0]) || c;
     SAT(e, p, 0, 'x_campfire');
     // 炭火與烤魚
     P(g, fx - 7, GY - 2, 14, 2, '#4a2414', a);
@@ -5160,22 +5329,35 @@ const SIZE58 = {};
     }
   });
 
-  // 菜刀快斬：連環切絲銀金刀光五連閃＋收刀十字星芒
-  def('caidaozhan', 1.3, 0.32, 'wu_blade', (g, e, p, imp) => {
+  // 菜刀快斬：疾風五連銀金刀弧＋橫貫十字金色大斬與收刀星芒
+  def('caidaozhan', 1.35, 0.3, 'wu_blade', (g, e, p, imp) => {
     const t = TG(e), c = e.from;
     const d = seg(p, 0, 0.22);
-    if (d < 1) for (let j = 0; j < 4; j++) LINE(g, c.x + 8, c.y - 10 + j * 5, lerp(c.x + 8, t.x - 10, OUT(d)), c.y - 10 + j * 5, 1, j % 2 ? '#ffe078' : '#ffffff', 0.65);
+    if (d < 1) for (let j = 0; j < 4; j++) LINE(g, c.x + 8, c.y - 10 + j * 5, lerp(c.x + 8, t.x - 10, OUT(d)), c.y - 10 + j * 5, 1.2, j % 2 ? '#ffe078' : '#ffffff', 0.72);
     SAT(e, p, 0.02, 'x_dash');
-    [[-0.8, -5, -4], [0.7, 5, -3], [-0.25, -4, 4], [0.85, 4, 2], [-0.6, 0, 0]].forEach(([an, ox, oy], k) => {
-      const st = imp + k * 0.08, q = seg(p, st - 0.04, st + 0.16);
+    [[-0.85, -6, -5], [0.75, 6, -4], [-0.2, -5, 4], [0.9, 5, 3], [-0.55, 0, 0]].forEach(([an, ox, oy], k) => {
+      const st = imp + k * 0.075, q = seg(p, st - 0.04, st + 0.18);
       SAT(e, p, st, 'x_slash', 'c' + k);
-      AT(e, p, st, 'b' + k, () => { BURST(t.x + ox, t.y + oy, 6, ['#ffffff', '#ffe078', '#d8e8ff'], 58, 0.35); SHAKE(0.09); });
+      AT(e, p, st, 'b' + k, () => { BURST(t.x + ox, t.y + oy, 8, ['#ffffff', '#ffe078', '#b8e4ff'], 68, 0.38); SHAKE(0.11); });
       if (q <= 0 || q >= 1) return;
-      const L = 18, w = lerp(-L, L, Math.min(1, q * 2.5)), cs = Math.cos(an), sn = Math.sin(an);
-      LIT(g, () => BEAM(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 5 * (1 - q) + 1, k === 4 ? '#ffd050' : '#c8e4ff', 1 - q));
+      const L = 26, w = lerp(-L, L, Math.min(1, q * 2.6)), cs = Math.cos(an), sn = Math.sin(an), qa = 1 - q;
+      LIT(g, () => {
+        BEAM(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 7 * qa + 1.5, k === 4 ? '#ffd050' : '#a8dcff', qa);
+        LINE(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 1.8 * qa + 0.5, '#ffffff', qa);
+      });
     });
-    const fin = seg(p, 0.68, 0.96);
-    if (fin > 0 && fin < 1) LIT(g, () => STAR(g, t.x, t.y, 7 + fin * 14, '#fff8d0', 1 - fin, 4));
+    // 壓軸橫貫十字金斬＋收刀星芒
+    const fin = seg(p, 0.66, 0.98);
+    if (fin > 0 && fin < 1) {
+      const fa = 1 - fin, L2 = 34 * OUT(Math.min(1, fin * 3.2));
+      AT(e, p, 0.66, 'fin', () => { SHAKE(0.24); BURST(t.x, t.y, 14, ['#ffffff', '#ffe068', '#ffd040'], 85, 0.45); });
+      LIT(g, () => {
+        BEAM(g, t.x - L2, t.y, t.x + L2, t.y, 6 * fa + 1, '#ffd860', fa);
+        BEAM(g, t.x, t.y - L2 * 0.65, t.x, t.y + L2 * 0.65, 5 * fa + 1, '#ffffff', fa);
+        STAR(g, t.x, t.y, 10 + fin * 18, '#fff8d0', fa, 4);
+      });
+    }
+    return { flash: fin > 0 && fin < 0.08 ? 0.22 : 0 };
   });
 
   // 見招拆招：金弧化勁格擋 → 瞬間反手雙弧十字反斬
@@ -5234,38 +5416,54 @@ const SIZE58 = {};
     return { flash: r > 0 && r < 0.05 ? 0.2 : 0 };
   });
 
-  // 破浪豪拳：捲起白浪裹拳 → 濤龍拳勁狂衝轟擊 → 水花四濺
+  // 破浪豪拳：螺旋白浪裹拳蓄勁 → 巨型怒濤拳影破浪狂衝 → 沖天水柱與漫天浪沫
   def('polangquan', 1.7, 0.45, 'wu_fist', (g, e, p, imp) => {
     const t = TG(e), c = e.from;
     if (p < 0.3) {
       const u = seg(p, 0, 0.28);
-      LIT(g, () => { RING(g, c.x + 8, c.y - 6, 16 * (1 - u) + 3, 2, '#70d0ff', u); GLOW(g, c.x + 8, c.y - 6, 10, '#60c8ff', 0.55 * u); });
+      LIT(g, () => {
+        RING(g, c.x + 8, c.y - 6, 20 * (1 - u) + 3, 2.4, '#70d0ff', u);
+        RING(g, c.x + 8, c.y - 6, 12 * (1 - u) + 2, 1.4, '#ffffff', u);
+        GLOW(g, c.x + 8, c.y - 6, 14, '#60c8ff', 0.65 * u);
+      });
     }
     SAT(e, p, 0.16, 'x_tide');
     const q = seg(p, 0.18, imp);
     if (q > 0 && q < 1) {
-      const x = lerp(c.x + 12, t.x - 6, IN(q)), y = lerp(c.y - 6, t.y, q);
+      const x = lerp(c.x + 12, t.x - 4, IN(q)), y = lerp(c.y - 6, t.y, q);
       LIT(g, () => {
-        BEAM(g, c.x + 12, c.y - 6, x, y, 10, '#48a8f0', 0.8);
-        GLOW(g, x, y, 14, '#80e0ff', 0.8);
-        for (let k = -2; k <= 2; k++) P(g, x - 4 - Math.abs(k) * 3, y + k * 4, 5, 2, k === 0 ? '#ffffff' : '#b8f0ff', 0.9);
+        BEAM(g, c.x + 12, c.y - 6, x, y, 16, '#2888e0', 0.62);
+        BEAM(g, c.x + 12, c.y - 6, x, y, 7, '#a8ecff', 0.9);
+        // 怒濤拳頭虛影＋兩側翻捲白浪弧
+        ELL(g, x + 2, y, 11, 9, '#50b8ff', 0.85);
+        ELL(g, x + 3, y - 1, 6, 5, '#ffffff', 0.95);
+        for (let k = 0; k < 3; k++) {
+          const rx = lerp(c.x + 16, x - 4, k / 3);
+          RING(g, rx, lerp(c.y - 6, y, k / 3), 5 + k * 4, 1.8, '#c8f4ff', 0.85, 1.8);
+        }
       });
     }
     const r = seg(p, imp, 1);
     if (r > 0) {
-      const a = 1 - r;
+      const a = 1 - r, wh = Math.round(Math.sin(Math.min(1, r * 1.4) * Math.PI) * 58);
+      // 命中爆出半透明沖天水柱與雙層浪環
+      if (wh > 2) {
+        P(g, t.x - 14, GY - wh, 28, wh, '#2880d0', 0.42 * a);
+        P(g, t.x - 9, GY - wh, 18, Math.round(wh * 0.72), '#70d4ff', 0.55 * a);
+        P(g, t.x - 14, GY - wh, 28, 4, '#ffffff', 0.85 * a);
+      }
       LIT(g, () => {
-        STAR(g, t.x, t.y, 10 + r * 24, '#e0f8ff', a, 8);
-        RING(g, t.x, t.y, 6 + r * 36, 3 * a + 0.5, '#60c8ff', a);
-        RING(g, t.x, GY, 8 + r * 44, 2.2 * a + 0.5, '#a8e8ff', a, 0.26);
+        STAR(g, t.x, t.y, 12 + r * 28, '#e0f8ff', a, 8);
+        RING(g, t.x, t.y, 8 + r * 42, 3.2 * a + 0.5, '#60c8ff', a);
+        RING(g, t.x, GY, 10 + r * 54, 2.5 * a + 0.5, '#c0f0ff', a, 0.25);
       });
     }
     SAT(e, p, imp, 'x_splash'); SAT(e, p, imp + 0.02, 'x_slam');
     AT(e, p, imp, 'hit', () => {
-      SHAKE(0.4); BURST(t.x, t.y, 22, ['#ffffff', '#80e0ff', '#3898e8'], 90, 0.55);
-      for (let i = 0; i < 12; i++) SPK(t.x, t.y, U.rand(-70, 70), U.rand(-110, -30), 260, 0.65, i % 2 ? '#c0f4ff' : '#58b8ff', 2);
+      SHAKE(0.46); BURST(t.x, t.y, 26, ['#ffffff', '#80e0ff', '#3898e8'], 98, 0.58);
+      for (let i = 0; i < 16; i++) SPK(t.x, t.y, U.rand(-78, 78), U.rand(-120, -35), 260, 0.7, i % 2 ? '#e0f8ff' : '#58b8ff', 2);
     });
-    return { flash: r > 0 && r < 0.05 ? 0.26 : 0 };
+    return { flash: r > 0 && r < 0.06 ? 0.32 : 0 };
   });
 
   // 止水鐘意：敵腳下如鏡止水漣漪 → 古銅大鐘虛影降臨一敲 → 金銀凝時波紋定身
@@ -5322,24 +5520,102 @@ const SIZE58 = {};
     SAT(e, p, imp, 'buff');
   });
 
-  // 五雷定身符：飛符貼額 → 五道金藍天雷連環鎖定成金印
-  def('wuleifu', 1.6, 0.46, 'wu_thunder', (g, e, p, imp) => {
-    const t = TG(e), c = e.from, top = TOP(t), a = 1 - seg(p, 0.85, 1), q = seg(p, 0.1, imp);
-    DARK(g, 0.24 * seg(p, 0.12, 0.35) * (1 - seg(p, 0.7, 0.95)));
-    if (p < 0.1) fu(g, c.x + 8, c.y - 18, 0, p * 10);
-    else if (q < 1) { const x = lerp(c.x + 8, t.x, q), y = lerp(c.y - 18, top + 10, q) - Math.sin(q * Math.PI) * 12; fu(g, x, y, q * 12, 1); GLOW(g, x, y, 6, '#ffe060', 0.5); }
-    else fu(g, t.x, top + 10, 0, a);
-    SAT(e, p, 0.1, 'swing_charm');
-    let fl = 0;
-    for (let k = 0; k < 5; k++) {
-      const st = imp + k * 0.06, u = seg(p, st, st + 0.09);
-      SAT(e, p, st, k % 2 ? 'x_zap' : 'spell_thunder', 'z' + k);
-      AT(e, p, st, 'b' + k, () => { SHAKE(0.16); BURST(t.x + (k - 2) * 5, t.y, 8, ['#ffffff', '#ffe060', '#80c8ff'], 65, 0.4); });
-      if (u > 0 && u < 1) { LIT(g, () => bolt(g, t.x + (k - 2) * 10, 8, t.x + (k - 2) * 4, t.y + 8, 5, k % 2 ? '#ffe060' : '#80c8ff', k + Math.floor(e.t * 25))); fl = 0.22; }
+  // 五雷定身符（重做）：飛符貼額展開金紅道門符陣 → 紫暗雷雲翻湧 → 五方分岔金藍天雷連環劈落＋地面電弧＋第五道黃金鎮魔主雷鎖身定印！
+  def('wuleifu', 1.75, 0.36, 'wu_thunder', (g, e, p, imp) => {
+    const t = TG(e), c = e.from, top = TOP(t), a = 1 - seg(p, 0.86, 1), q = seg(p, 0.08, imp);
+    // 1. 烏雲壓頂與暗幕（營造道門五雷降臨氣勢）
+    DARK(g, 0.42 * seg(p, 0.08, 0.3) * (1 - seg(p, 0.78, 0.98)));
+    const ca = seg(p, 0.14, 0.32) * (1 - seg(p, 0.8, 1));
+    if (ca > 0.01) {
+      for (let i = 0; i < 6; i++) {
+        const cx = t.x - 45 + i * 18, cy = 12 + (i % 2) * 5;
+        ELL(g, cx, cy, 18, 8, '#1a1c34', 0.86 * ca);
+        ELL(g, cx, cy - 2, 13, 5, '#2c2e54', 0.65 * ca);
+      }
     }
-    const lk = seg(p, imp, 0.88);
-    if (lk > 0) for (let k = 0; k < 2; k++) RING(g, t.x, t.y - 4 + k * 10, lerp(28, 13, OUT(lk)), 1.5, '#ffe060', a, 0.3);
-    SAT(e, p, 0.65, 'x_lock');
+    // 2. 飛符貼額 → 頭頂與腳下同時展開道門金紅符陣（與玄塵純藍白五雷做出風格區隔）
+    if (p < 0.08) fu(g, c.x + 8, c.y - 18, 0, p * 12);
+    else if (q < 1) {
+      const x = lerp(c.x + 8, t.x, q), y = lerp(c.y - 18, top + 8, q) - Math.sin(q * Math.PI) * 14;
+      fu(g, x, y, q * 12, 1);
+      LIT(g, () => GLOW(g, x, y, 8, '#ffe060', 0.65));
+    } else {
+      fu(g, t.x, top + 8, 0, a);
+      const arr = OUT(seg(p, imp, imp + 0.18));
+      LIT(g, () => {
+        // 腳下與頭頂雙層金紅符陣
+        const rx = 28 * arr;
+        RING(g, t.x, GY, rx, 2, '#ffd850', 0.85 * a, 0.24);
+        RING(g, t.x, GY, rx * 0.72, 1.2, '#ff6840', 0.72 * a, 0.24);
+        RING(g, t.x, top + 6, 18 * arr, 1.6, '#ffe070', 0.75 * a, 0.28);
+        for (let i = 0; i < 5; i++) {
+          const an = e.t * 1.8 + i * Math.PI * 2 / 5;
+          P(g, t.x + Math.cos(an) * rx - 1, GY + Math.sin(an) * rx * 0.24 - 1, 2, 2, i % 2 ? '#ffffff' : '#ff6840', a);
+        }
+      });
+    }
+    SAT(e, p, 0.08, 'swing_charm');
+    // 輔助：粗壯帶多段分岔與高亮白芯的五雷閃電＋地面電弧
+    const heavyBolt = (x0, y0, x1, y1, w, col, al, sd, br) => {
+      const n = 7, pts = [[x0, y0]];
+      for (let i = 1; i < n; i++) {
+        const u = i / n, j = Math.sin(sd * 17.3 + i * 9.1) * (1 - Math.abs(u - 0.5)) * 14;
+        pts.push([lerp(x0, x1, u) + j, lerp(y0, y1, u)]);
+      }
+      pts.push([x1, y1]);
+      for (let i = 0; i < pts.length - 1; i++) {
+        LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w + 3.5, col, 0.45 * al);
+        LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, col, 0.9 * al);
+        LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], Math.max(1.2, w * 0.36), '#ffffff', al);
+      }
+      for (let b = 0; b < br; b++) {
+        const idx = 2 + (b % (pts.length - 3)), [bx, by] = pts[idx];
+        const an = Math.PI * 0.5 + (b % 2 ? 0.6 : -0.6), len = 12 + (b % 3) * 5;
+        LINE(g, bx, by, bx + Math.cos(an) * len, by + Math.sin(an) * len, Math.max(1.2, w * 0.45), col, 0.8 * al);
+        LINE(g, bx, by, bx + Math.cos(an) * len * 0.8, by + Math.sin(an) * len * 0.8, 1, '#ffffff', 0.9 * al);
+      }
+    };
+    let fl = 0;
+    // 3. 前四道五方金藍分岔天雷連環劈落 + 第五道超粗黃金鎮魔主雷！
+    const offsets = [-22, 20, -11, 12, 0];
+    for (let k = 0; k < 5; k++) {
+      const isFin = k === 4;
+      const st = imp + k * 0.085, dur = isFin ? 0.24 : 0.14, u = seg(p, st, st + dur);
+      SAT(e, p, st, isFin ? 'x_boomdeep' : (k % 2 ? 'x_zap' : 'spell_thunder'), 'z' + k);
+      AT(e, p, st, 'b' + k, () => {
+        SHAKE(isFin ? 0.48 : 0.22);
+        BURST(t.x + offsets[k] * 0.35, t.y, isFin ? 22 : 11, ['#ffffff', '#ffe060', '#80c8ff', '#ff8040'], isFin ? 105 : 75, isFin ? 0.58 : 0.42);
+      });
+      if (u > 0 && u < 1) {
+        const ba = 1 - u, sd = Math.floor(e.t * 26) + k * 19;
+        const x0 = t.x + offsets[k], x1 = t.x + offsets[k] * 0.32;
+        const col = isFin ? '#ffd850' : (k % 2 ? '#ffe068' : '#78c4ff');
+        LIT(g, () => {
+          GLOW(g, x0, 14, isFin ? 26 : 16, col, 0.8 * ba); // 雲底照亮
+          if (u < 0.72) heavyBolt(x0, 12, x1, GY - 2, isFin ? 7.5 : 4.2, col, 1 - u * 0.6, sd, isFin ? 4 : 2);
+          // 劈地爆光與竄動地面電弧
+          ELL(g, x1, GY, (isFin ? 34 : 20) * (0.6 + u), isFin ? 5.5 : 3.5, col, 0.65 * ba);
+          ELL(g, x1, GY, isFin ? 14 : 8, 2, '#ffffff', 0.9 * ba);
+          GLOW(g, x1, t.y, (isFin ? 28 : 16) * ba + 4, col, 0.85 * ba);
+          for (let j = 0; j < (isFin ? 5 : 3); j++) {
+            const dir = j % 2 ? 1 : -1, len = (10 + u * 24) * (isFin ? 1.3 : 1);
+            LINE(g, x1, GY - 1, x1 + dir * len, GY - 2 - (j % 3) * 3, 1.4, j % 2 ? '#ffffff' : col, ba);
+          }
+          if (isFin) RING(g, t.x, GY, 10 + u * 54, 3 * ba + 0.5, '#fff0a0', ba, 0.24);
+        });
+        if (u < 0.22) fl = Math.max(fl, isFin ? 0.48 : 0.26);
+      }
+    }
+    // 4. 三層金紅雷紋定身鎖環收緊
+    const lk = seg(p, imp + 0.12, 0.92);
+    if (lk > 0) {
+      LIT(g, () => {
+        for (let k = 0; k < 3; k++) {
+          RING(g, t.x, t.y - 10 + k * 9, lerp(30, 12, OUT(lk)), 1.8, k === 1 ? '#ff7040' : '#ffe060', a, 0.28);
+        }
+      });
+    }
+    SAT(e, p, 0.72, 'x_lock');
     return { flash: fl };
   });
 
@@ -5417,22 +5693,31 @@ const SIZE58 = {};
     SAT(e, p, imp, 'x_bell');
   });
 
-  // 醒神禪湯（主角）：古樸禪茶壺傾注琥珀靈露 → 金色禪圓波紋喚醒隊友
+  // 醒神禪湯（主角）：金色禪圓光輪＋古樸禪茶壺傾注琥珀靈露 → 金蓮漣漪與茶霧喚醒全隊
   def('xingshentang', 1.7, 0.5, 'wu_cook', (g, e, p, imp) => {
-    const m = PMID(e), px = m.x - 10, py = 74, a = 1 - seg(p, 0.85, 1);
+    const m = PMID(e), px = m.x - 10, py = 72, a = 1 - seg(p, 0.85, 1);
     SAT(e, p, 0.06, 'x_pour');
-    if (p < 0.65) {
-      const pa = Math.min(1, p * 6) * (1 - seg(p, 0.52, 0.65));
-      ELL(g, px, py, 7, 5, '#7a4a2a', pa); P(g, px - 2, py - 7, 4, 2, '#9a683a', pa);
+    // 背後清淨金色禪圓光輪
+    const co = OUT(seg(p, 0, 0.35));
+    if (co > 0) LIT(g, () => {
+      RING(g, m.x, py + 2, 20 * co, 2, '#ffe078', 0.65 * a);
+      GLOW(g, m.x, py + 2, 18 * co, '#ffd868', 0.32 * a);
+    });
+    if (p < 0.68) {
+      const pa = Math.min(1, p * 6) * (1 - seg(p, 0.54, 0.68));
+      ELL(g, px, py, 9, 6, '#7a4a2a', pa); P(g, px - 3, py - 8, 6, 2, '#a87442', pa);
+      FX.steam(g, px + 2, py - 10, (e.t * 0.9) % 1, '#fff4c8', 3);
       if (p > 0.14) LIT(g, () => {
-        for (let y = 0; y < 38; y += 3) P(g, px + 8 + Math.sin(y * 0.3 + e.t * 18) * 1, py + y, 2, 3, y % 6 ? '#ffd868' : '#fff8d0', pa);
+        for (let y = 0; y < 44; y += 3) P(g, px + 9 + Math.sin(y * 0.3 + e.t * 18) * 1.2, py + y, 3, 3, y % 6 ? '#ffd868' : '#fff8d0', pa);
       });
     }
     if (p >= imp) {
-      const r = seg(p, imp, 1);
+      const r = seg(p, imp, 1), ra = 1 - r;
       LIT(g, () => e.party.forEach(mm => {
-        RING(g, mm.x, GY, 4 + r * 22, 1.8, '#ffe078', 1 - r, 0.28);
-        GLOW(g, mm.x, mm.y - 4, 16 * (1 - r), '#ffd070', 0.5 * (1 - r));
+        P(g, mm.x - 5, GY - 52 * (1 - r * 0.35), 10, 52 * (1 - r * 0.35), '#ffd868', 0.22 * ra);
+        RING(g, mm.x, GY, 5 + r * 26, 2.2 * ra + 0.4, '#ffe078', ra, 0.26);
+        RING(g, mm.x, GY, 3 + r * 16, 1.2, '#ffffff', 0.8 * ra, 0.26);
+        GLOW(g, mm.x, mm.y - 4, 18 * ra + 3, '#ffd070', 0.55 * ra);
       }));
       HEAL(g, e, r, ['#ffd868', '#fff8d8', '#a0ffb8']);
     }

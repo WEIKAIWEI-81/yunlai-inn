@@ -862,7 +862,7 @@ const HP42 = {
       const t = HP42.validTarget(r, plan && plan.target) || HP42.mostHurt(r);
       const n = HP42.healOne(r, t, Math.round(raw * HP42.ONE));
       if (t) Explore.float(t, '+' + n, '#60ff80');
-      Explore.cast(id, s, ['party']);
+      Explore.cast(id, s, [t || 'party']);
       Explore.emit('heal', { id });
       Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}生命 +${n}。` : `${name}使出「${s.name}」。`, 'good');
       return n;
@@ -888,7 +888,7 @@ const HP42 = {
     const t = HP42.validTarget(r, target) || HP42.mostHurt(r);
     const n = HP42.healOne(r, t, amt);
     if (t) Explore.float(t, '+' + n, '#60ff80');
-    Explore.cast(id, { vfx: 'potion' }, ['party'], true);
+    Explore.cast(id, { vfx: 'potion' }, [t || 'party'], true);
     Explore.log(t === id ? `${name}趁隙服下「${p.name}」，生命 +${n}。${tail}` : `${name}把「${p.name}」遞給${State.name(t)}，${State.name(t)}生命 +${n}。${tail}`, 'good');
     return n;
   },
@@ -1025,7 +1025,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     if (s.once) b.used[id + ':' + s.name] = true;
     const t = plan.target && HP42.down(r, plan.target) ? plan.target : fallen[0];
     const v = t ? HP42.revive(r, t, s.pct || 0.3) : 0;
-    if (Explore.cast) Explore.cast(id, s, ['party']);
+    if (Explore.cast) Explore.cast(id, s, [t || 'party']);
     if (Explore.emit) Explore.emit('heal', { id });
     Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}站了起來！（生命 ${v}）` : `${name}使出「${s.name}」。`, 'good');
     return { crit: false };
@@ -1223,8 +1223,10 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     Layers.add('Explore.draw', 'v42hp', function (g) {
       const r = Explore.run;
       if (!r || !r.hp || !g || typeof getCharSprite !== 'function' || typeof LOOKS === 'undefined') return d0.apply(this, arguments);
+      const h148 = Explore._hpHold148 && Explore._hpHold148.r === r && r.battle === Explore._hpHold148.b ? Explore._hpHold148 : null;
+      const hpVis = (h148 && h148.hp) || r.hp, dnVis = (h148 && h148.down) || r.down;
       const inFall = !!(fall && fall.cur);
-      const dn = HP42.fallen(r).filter(id => !(inFall && (id === r.lastKO || r.party.length < 2)));
+      const dn = r.party.filter(id => !!(dnVis && dnVis[id])).filter(id => !(inFall && (id === r.lastKO || r.party.length < 2)));
       let out;
       if (dn.length) {
         const who = new Set(dn.map(id => LOOKS[id])), imgs = new Set();
@@ -1256,9 +1258,9 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         const sx = g.canvas && g.canvas.width ? g.canvas.width / 320 : 1;
         g.setTransform(sx, 0, 0, sx, 0, 0);
         r.party.forEach((id, i) => {
-          if (HP42.down(r, id)) return;
+          if (dnVis && dnVis[id]) return;
           const x = Explore.px(i) + 2, y = 124;
-          const pc = Math.max(0, Math.min(1, r.hp[id] / (r.hpMax[id] || 1)));
+          const pc = Math.max(0, Math.min(1, (hpVis[id] || 0) / (r.hpMax[id] || 1)));
           g.fillStyle = '#1a1010'; g.fillRect(x, y, 20, 3);
           g.fillStyle = '#3a2020'; g.fillRect(x + 1, y + 1, 18, 1);
           if (pc > 0) { g.fillStyle = pc < 0.3 ? '#e04040' : '#60c050'; g.fillRect(x + 1, y + 1, Math.max(1, Math.round(18 * pc)), 1); }

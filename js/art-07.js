@@ -4748,6 +4748,52 @@ const Arena98 = (function () {
       }
       return out;
     };
+    // 玄溟巨鰲 & 沉淵古鯨：自然流動的半透明海面水紋（無黑邊、不死板）
+    const seaRipple = (g, x, y, w, t, layer, surfV, cDeep, cFoam) => {
+      const k = w / 24, sy = Math.round(y + surfV * k), cx = Math.round(x + w * 0.56);
+      g.save();
+      try {
+        if (layer === 'back') {
+          // 背後緩慢擴散的深海波紋半弧
+          for (let i = 0; i < 3; i++) {
+            const u = ((t * 0.32 + i / 3) % 1), rx = w * (0.28 + u * 0.42), ry = Math.max(3, rx * 0.14);
+            g.globalAlpha = 0.28 * (1 - u); g.strokeStyle = cFoam; g.lineWidth = 1;
+            g.beginPath(); g.ellipse(cx, sy + 1, rx, ry, 0, Math.PI, Math.PI * 2); g.stroke();
+          }
+        } else if (layer === 'front') {
+          // 前景貼水處柔和漸層水面＋起伏碎浪亮線＋半透明擴散水紋
+          const x0 = Math.max(115, Math.round(x + w * 0.12)), x1 = Math.min(320, Math.round(x + w * 0.98));
+          for (let dy = 0; dy < 5; dy++) {
+            g.globalAlpha = (0.32 - dy * 0.055); g.fillStyle = cDeep;
+            g.fillRect(x0, sy + dy, x1 - x0, 1);
+          }
+          for (let xx = x0; xx < x1; xx += 2) {
+            const wv = Math.sin(xx * 0.28 + t * 2.4) + Math.sin(xx * 0.13 - t * 1.3);
+            if (wv < 0.25) continue;
+            const wy = sy + Math.round(Math.sin(xx * 0.17 + t * 2.1) * 1.1);
+            g.globalAlpha = Math.min(0.68, 0.28 + wv * 0.22); g.fillStyle = wv > 1.15 ? '#e8fcff' : cFoam;
+            g.fillRect(xx, wy, 2, 1);
+          }
+          for (let i = 0; i < 3; i++) {
+            const u = ((t * 0.36 + i / 3) % 1), rx = w * (0.22 + u * 0.38), ry = Math.max(3, rx * 0.15);
+            g.globalAlpha = 0.36 * (1 - u); g.strokeStyle = i % 2 ? '#e8fcff' : cFoam; g.lineWidth = 1;
+            g.beginPath(); g.ellipse(cx, sy + 2 + u * 3, rx, ry, 0, 0.08, Math.PI - 0.08); g.stroke();
+          }
+        }
+      } finally { g.restore(); }
+    };
+    const g0 = BOSS57.fx.guiao;
+    BOSS57.fx.guiao = function (g, x, y, w, t, layer) {
+      const out = g0 ? g0.apply(this, arguments) : undefined;
+      seaRipple(g, x, y, w, t, layer, 20.9, '#123854', '#7ce0f5');
+      return out;
+    };
+    const w0 = BOSS57.fx.deepwhale;
+    BOSS57.fx.deepwhale = function (g, x, y, w, t, layer) {
+      const out = w0 ? w0.apply(this, arguments) : undefined;
+      seaRipple(g, x, y, w, t, layer, 21.0, '#0c2648', '#68d0f8');
+      return out;
+    };
   }
 
   // ---------- 岩漿河的高度：找河面那條最亮的黃白線 ----------
@@ -5097,27 +5143,33 @@ const Arena98 = (function () {
     return { flash: p > 0.62 && p < 0.67 ? 0.28 : 0 };
   });
 
-  // 劍氣縱橫
+  // 劍氣縱橫（對齊新版八道橫豎斜掠劍氣網＋收招劍意裂痕震波）
   boost('zongheng', (g, e, p) => {
-    const list = LIST(e), m = MID(e), x0 = Math.min(...list.map(t => t.x)) - 26, x1 = Math.max(...list.map(t => t.x)) + 26;
-    const beam = (pa, pb, q, al) => { stroke(g, [pa, pb], 11 * (1 - q) + 3, '#3cb8ff', 0.3 * al); stroke(g, [pa, pb], 2, '#ffffff', al); glow(g, pb[0], pb[1], 8, '#c0f0ff', al); star(g, pb[0], pb[1], 7 * al + 2, '#ffffff', al, 4); };
+    const list = LIST(e), m = MID(e), x0 = Math.min(...list.map(t => t.x)) - 34, x1 = Math.max(...list.map(t => t.x)) + 34;
+    const beam = (pa, pb, q, al) => { stroke(g, [pa, pb], 12 * (1 - q) + 3, '#3cb8ff', 0.32 * al); stroke(g, [pa, pb], 2.2, '#ffffff', al); glow(g, pb[0], pb[1], 9, '#c0f0ff', al); star(g, pb[0], pb[1], 8 * al + 2, '#ffffff', al, 4); };
     lit(g, () => {
-      [[0.3, 0, -14], [0.38, 1, 0], [0.46, 0, 6], [0.54, 1, -1], [0.62, 0, -4], [0.7, 1, 1]].forEach(([st, vert, off]) => {
+      [[0.24, 'h', -18], [0.31, 'd1', -8], [0.38, 'v', 0], [0.45, 'd2', 6], [0.52, 'h', 8], [0.58, 'v', -1], [0.64, 'd1', 10], [0.70, 'v', 1]].forEach(([st, mode, off]) => {
         const q = seg(p, st, st + 0.22);
         if (q <= 0 || q >= 1) return;
-        const al = 1 - seg(q, 0.3, 1), gr = OUT(Math.min(1, q * 2.5));
-        if (!vert) beam([x0, m.y + off], [lerp(x0, x1, gr), m.y + off], q, al);
-        else list.forEach(t => { const x = t.x + off * 10, ya = TOP(t) - 16; beam([x, ya], [x, lerp(ya, GY, gr)], q, al); });
+        const al = 1 - seg(q, 0.32, 1), gr = OUT(Math.min(1, q * 2.8));
+        if (mode === 'h') beam([x0, m.y + off], [lerp(x0, x1, gr), m.y + off], q, al);
+        else if (mode === 'v') list.forEach(t => { const x = t.x + off * 11, ya = TOP(t) - 22; beam([x, ya], [x, lerp(ya, GY, gr)], q, al); });
+        else if (mode === 'd1') beam([x0, m.y - 36 + off], [lerp(x0, x1, gr), lerp(m.y - 36 + off, m.y + 30 + off, gr)], q, al);
+        else beam([x1, m.y - 36 + off], [lerp(x1, x0, gr), lerp(m.y - 36 + off, m.y + 30 + off, gr)], q, al);
       });
-      const f = seg(p, 0.85, 1);
+      const f = seg(p, 0.8, 1);
       if (f > 0 && f < 1) {
         const a = 1 - f;
-        for (const off of [-14, 6, -4]) stroke(g, [[x0, m.y + off], [x1, m.y + off]], 3 * a + 1, '#80dcff', 0.7 * a);
-        list.forEach(t => { for (const off of [0, -1, 1]) { const x = t.x + off * 10; stroke(g, [[x, TOP(t) - 16], [x, GY]], 3 * a + 1, '#80dcff', 0.7 * a); } glow(g, t.x, t.y, 26 * a + 6, '#c0f0ff', 0.8 * a); });
+        stroke(g, [[x0, m.y - 38], [x1, m.y + 32]], 3.5 * a + 1, '#98e8ff', 0.75 * a);
+        stroke(g, [[x1, m.y - 38], [x0, m.y + 32]], 3.5 * a + 1, '#98e8ff', 0.75 * a);
+        list.forEach((t, j) => {
+          glow(g, t.x, t.y, 28 * a + 6, '#c0f4ff', 0.85 * a);
+          cracks(g, t.x, GY, 10 + 22 * OUT(f), j * 7 + 5, a, '#80dcff');
+        });
       }
     });
-    const f = seg(p, 0.85, 1);
-    return { flash: f > 0 && f < 0.07 ? 0.35 : 0 };
+    const f = seg(p, 0.8, 1);
+    return { flash: f > 0 && f < 0.08 ? 0.42 : 0 };
   });
 
   // 飛刀
@@ -5285,14 +5337,76 @@ const Arena98 = (function () {
     vignette(g, c, 0.35 * (1 - seg(p, 0, 0.6)));
     return { flash: p < 0.08 ? 0.3 * (1 - p / 0.08) : 0 };
   }
+  // 仙俠八卦三爻表（乾111、兌011、離101、震001、巽110、坎010、艮100、坤000）
+  const BAGUA = [[1, 1, 1], [0, 1, 1], [1, 0, 1], [0, 0, 1], [1, 1, 0], [0, 1, 0], [1, 0, 0], [0, 0, 0]];
+  // 繪製仙俠八卦道紋陣法（layer: 'back' 畫在王身後、'front' 畫在王身前、'all' 全部畫）
+  function drawXianFormation(g, cx, fy, rx, rot, c1, c2, a, pulse, layer, h) {
+    const ry = Math.max(5, rx * 0.24);
+    const isBack = layer === 'back', isFront = layer === 'front', isAll = !isBack && !isFront;
+    const arcHalf = (r0, w, col, al) => {
+      g.globalAlpha = CL(al); g.strokeStyle = col; g.lineWidth = w;
+      if (isBack || isAll) { g.beginPath(); g.ellipse(cx, fy, r0, r0 * 0.24, 0, PI, PI * 2); g.stroke(); }
+      if (isFront || isAll) { g.beginPath(); g.ellipse(cx, fy, r0, r0 * 0.24, 0, 0, PI); g.stroke(); }
+    };
+    lit(g, () => {
+      // 1. 雙層仙道外環與內環（嚴格分前後半弧，王的身軀會確實擋住後半環）
+      arcHalf(rx, 1.8, c1, 0.72 * a);
+      arcHalf(rx * 0.84, 1.1, c2, (0.5 + 0.25 * pulse) * a);
+      arcHalf(rx * 0.46, 1.0, c1, 0.48 * a);
+      // 2. 內圈太極陰陽微芒（只在王身後繪製，避免壓在王腳前太雜亂）
+      if (isBack || isAll) {
+        g.globalAlpha = CL(0.22 * a * (0.7 + 0.3 * pulse));
+        g.fillStyle = c1; g.beginPath(); g.ellipse(cx, fy, rx * 0.44, ry * 0.44, 0, 0, PI * 2); g.fill();
+      }
+      // 3. 八角道門靈陣紋（取代西洋六芒星，按每段中點前後分層）
+      for (let i = 0; i < 8; i++) {
+        const a0 = rot + i * PI / 4, a1 = rot + ((i + 3) % 8) * PI / 4;
+        const midS = (Math.sin(a0) + Math.sin(a1)) * 0.5;
+        if (isBack && midS >= 0) continue;
+        if (isFront && midS < 0) continue;
+        stroke(g, [
+          [cx + Math.cos(a0) * rx * 0.82, fy + Math.sin(a0) * ry * 0.82],
+          [cx + Math.cos(a1) * rx * 0.82, fy + Math.sin(a1) * ry * 0.82],
+        ], 1, i % 2 ? c1 : c2, 0.46 * a);
+      }
+      // 4. 八方位卦象（乾坤震巽坎離艮兌三爻像素紋）與靈珠陣眼
+      for (let i = 0; i < 8; i++) {
+        const an = rot + i * PI / 4, sa = Math.sin(an);
+        if (isBack && sa >= 0) continue;
+        if (isFront && sa < 0) continue;
+        const ca = Math.cos(an), gx = cx + ca * rx * 0.92, gy = fy + sa * ry * 0.92;
+        const tx = -sa, ty = ca * 0.24; // 沿環切線方向
+        const gua = BAGUA[i];
+        for (let row = 0; row < 3; row++) {
+          const rOff = (row - 1) * 1.4, bx = gx + ca * rOff, by = gy + sa * rOff * 0.35;
+          if (gua[row]) {
+            stroke(g, [[bx - tx * 3.2, by - ty * 3.2], [bx + tx * 3.2, by + ty * 3.2]], 1.1, c2, 0.85 * a);
+          } else {
+            stroke(g, [[bx - tx * 3.2, by - ty * 3.2], [bx - tx * 0.8, by - ty * 0.8]], 1.1, c2, 0.85 * a);
+            stroke(g, [[bx + tx * 0.8, by + ty * 0.8], [bx + tx * 3.2, by + ty * 3.2]], 1.1, c2, 0.85 * a);
+          }
+        }
+        // 外緣星宿符點
+        const px = cx + Math.cos(an + PI / 8) * rx * 1.03, py = fy + Math.sin(an + PI / 8) * ry * 1.03;
+        P(g, px - 1, py - 1, 2, 2, i % 2 ? '#ffffff' : c2, 0.8 * a);
+      }
+      // 5. 沿陣法周圍往上竄的仙道靈氣柱（分前後半圈，立體環繞王的身軀）
+      if (h) {
+        for (let i = 0; i < 10; i++) {
+          const an = rot * 1.5 + i * PI / 5, sa = Math.sin(an);
+          if (isBack && sa >= 0) continue;
+          if (isFront && sa < 0) continue;
+          const u = frac(rot * 1.3 + H(i)), x = cx + Math.cos(an) * rx * 0.78, y0 = fy + sa * ry * 0.78, y = y0 - u * h * 0.95;
+          stroke(g, [[x, y], [x + Math.sin(rot * 5 + i) * 2, y - 9]], 1.8, i % 2 ? c1 : c2, 0.58 * a * (1 - u));
+        }
+      }
+    });
+  }
   function bossCharge(g, e, p) {
     const Pp = e.P;
     if (!Pp) return null;
-    const q = seg(p, 0, 0.6), a = Math.sin(Math.min(1, p / 0.9) * PI), fy = Math.min(166, Pp.feet || 166), rx = Math.min(70, (Pp.h || 60) * 0.7) * (1.3 - 0.6 * q);
-    ring(g, Pp.x, fy, rx, 2, '#ff3a20', 0.8 * a, 0.22);
-    ring(g, Pp.x, fy, rx * 0.72, 1.2, '#ffd0a0', 0.7 * a, 0.22);
-    for (let i = 0; i < 10; i++) { const an = i * PI / 5 + p * 4; P(g, Pp.x + Math.cos(an) * rx - 1, fy + Math.sin(an) * rx * 0.22 - 1, 3, 2, i % 2 ? '#ff7050' : '#fff0d0', a); }
-    lit(g, () => { for (let i = 0; i < 8; i++) { const u = frac(p * 1.8 + i / 8), x = Pp.x + (H(i + 2) - 0.5) * (Pp.h || 60) * 0.9; stroke(g, [[x, fy - u * (Pp.h || 60)], [x, fy - u * (Pp.h || 60) - 8]], 2, '#ff8060', 0.7 * a * (1 - u)); } });
+    const q = seg(p, 0, 0.6), a = Math.sin(Math.min(1, p / 0.9) * PI), fy = Math.min(166, Pp.feet || 166), rx = Math.min(68, (Pp.h || 60) * 0.72) * (1.28 - 0.52 * q);
+    drawXianFormation(g, Pp.x, fy, rx, p * 2.6, '#ff4828', '#ffe090', a, 0.7, 'all', Pp.h || 60);
     return null;
   }
   if (typeof VFX.m39 === 'function' && !VFX.m39._v98) {
@@ -5334,39 +5448,65 @@ const Arena98 = (function () {
   };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 
-  // 蓄勢中：轉動的殺陣、往上竄的氣、畫面四周泛色、每隔一陣子盪開一圈（同時支援 KILL72 與 v113 二三階段殺招）
+  // 頭目暴氣／蓄勢的仙俠八卦陣法：以王的身軀為中心，由 Explore.draw 在王身後（back）與身前（front）分兩層繪製，確保前後遮擋精準！
+  const SURF_V = { lavagolem: 20.6, emberwyrm: 21.2, guiao: 20.9, deepwhale: 21.0, xiadragon: 21.4, ferrylord: 21.8 };
+  const BossFormation = {
+    active(b) {
+      if (!b || !b.boss || !(b.hp > 0) || !live()) return false;
+      const k72 = b.k72 && b.k72.cur && b.k72.cur.left > 0;
+      const ph = b.ph113 && b.ph113.cur && b.ph113.cur.left > 0;
+      return !!(k72 || ph || b.charging);
+    },
+    // 二階段起帶有 ring 鬥氣的頭目（玄溟巨鰲、沉淵古鯨、萬機天樞等），陣法也統一由 BossFormation 分前後層繪製，避免出現在王身軀最前景
+    phaseRing(b) {
+      if (!b || !b.boss || !(b.hp > 0) || !live() || !b.ph113 || !(b.ph113.n >= 2)) return null;
+      if (typeof PH113D === 'undefined') return null;
+      const D = PH113D[b.id] || PH113D._default;
+      const ph = (D && D.ph && (D.ph[b.ph113.n - 2] || D.ph[0])) || null;
+      const A = ph && ph.aura;
+      return (A && Array.isArray(A.k) && A.k.includes('ring')) ? A : null;
+    },
+    draw(g, b, cx, y, w, t, layer, L57) {
+      const act = BossFormation.active(b);
+      const pr = act ? null : BossFormation.phaseRing(b);
+      if (!act && !pr) return;
+      const [c1, c2] = pr && pr.c && pr.c.length >= 3 ? [pr.c[0], pr.c[2]] : kc(b.id);
+      const tt = now(), pulse = 0.5 + 0.5 * Math.sin(tt * (act ? 5 : 3.4));
+      const h = L57 ? L57.h : w;
+      const rx = Math.min(78, Math.max(36, (w || h) * (act ? 0.54 : 0.52)));
+      // 陣法中心 Y 對齊王的實際底盤（泡水／岩漿對齊表面，站地對齊腳底，浮空對齊地面）
+      let fy = GY;
+      if (SURF_V[b.id] != null && w) fy = Math.min(172, Math.round(y + SURF_V[b.id] * (w / 24)));
+      else if (L57 && L57.foot) fy = Math.min(168, L57.foot);
+      const isKill = act && !!((b.k72 && b.k72.cur && b.k72.cur.left > 0) || (b.ph113 && b.ph113.cur && b.ph113.cur.left > 0));
+      g.save();
+      try {
+        const spd = isKill ? 0.65 : (act ? 0.45 : 0.34);
+        const alpha = isKill ? 0.95 : (act ? 0.62 : 0.68);
+        drawXianFormation(g, cx, fy, rx, tt * spd, c1, c2, alpha, pulse, layer, h);
+        if (layer === 'back' && isKill) {
+          lit(g, () => glow(g, cx, fy - h * 0.35, h * 0.5 + 6 * pulse, c1, 0.14 + 0.1 * pulse));
+        }
+      } finally { g.restore(); }
+    },
+  };
+  if (typeof window !== 'undefined') window.BossFormation = BossFormation;
+  else globalThis.BossFormation = BossFormation;
+
+  // 蓄勢中：畫面四周泛色與周身擴散氣波（地面仙俠八卦陣法已移交 BossFormation 分前後層繪製，不再遮住王身軀）
   function killCharge(g) {
     const r = E.run, b = r && r.battle;
     if (!b || !b.boss || !(b.hp > 0) || !live()) return;
     const c = (b.k72 && b.k72.cur && b.k72.cur.left > 0) ? b.k72.cur : (b.ph113 && b.ph113.cur && b.ph113.cur.left > 0) ? b.ph113.cur : null;
     if (!c) return;
     let pos; try { pos = E.foePos(b); } catch (err) { return; }
-    const h = pos.h || 60, [c1, c2] = kc(b.id), tt = now(), pulse = 0.5 + 0.5 * Math.sin(tt * 5);
-    const rx = Math.min(80, h * 0.75), cx = pos.x;
+    const h = pos.h || 60, [c1] = kc(b.id), tt = now(), pulse = 0.5 + 0.5 * Math.sin(tt * 5);
     g.save();
     try {
       vignette(g, c1, 0.16 + 0.1 * pulse);
-      lit(g, () => {
-        // 殺陣：兩圈、六角、十二個符文點，慢慢轉
-        ring(g, cx, GY, rx, 1.6, c1, 0.6, 0.22);
-        ring(g, cx, GY, rx * 0.82, 1, c2, 0.45 + 0.25 * pulse, 0.22);
-        const rot = tt * 0.6;
-        for (let k = 0; k < 2; k++) {
-          const pts = [];
-          for (let i = 0; i <= 3; i++) { const an = rot + k * PI / 3 + i * PI * 2 / 3; pts.push([cx + Math.cos(an) * rx * 0.8, GY + Math.sin(an) * rx * 0.8 * 0.22]); }
-          stroke(g, pts, 1, c1, 0.55);
-        }
-        for (let i = 0; i < 12; i++) { const an = -rot * 1.3 + i * PI / 6; P(g, cx + Math.cos(an) * rx * 0.91 - 1, GY + Math.sin(an) * rx * 0.91 * 0.22 - 1, 2, 2, i % 3 ? c2 : '#ffffff', 0.75); }
-        // 往上竄的氣
-        for (let i = 0; i < 10; i++) {
-          const u = frac(tt * 0.8 + H(i) ), x = cx + (H(i + 7) - 0.5) * rx * 1.4, y = GY - u * h * 1.1;
-          stroke(g, [[x, y], [x + Math.sin(tt * 3 + i) * 2, y - 10]], 2, i % 2 ? c1 : c2, 0.6 * (1 - u));
-        }
-        glow(g, pos.x, pos.y, h * 0.5 + 6 * pulse, c1, 0.14 + 0.1 * pulse);
-      });
       // 每 1.4 秒從身上盪開一圈
       const ph = frac(tt / 1.4);
-      ring(g, pos.x, pos.y, h * 0.3 + ph * h * 0.9, 2.2 * (1 - ph) + 0.4, c1, 0.7 * (1 - ph), 0.8);
+      ring(g, pos.x, pos.y, h * 0.3 + ph * h * 0.9, 2.2 * (1 - ph) + 0.4, c1, 0.65 * (1 - ph), 0.8);
     } finally { g.restore(); }
   }
 
@@ -6052,8 +6192,9 @@ const FX113 = {
         if (u < 0.42) { FX113.px(g, p[0] + dir * u * 26, p[1] - u * 20, 2, 1, c[1], 0.95); FX113.px(g, p[0] + dir * u * 26, p[1] - u * 20 - 1, 1, 1, c[2], 0.9); }
       }
     },
-    // 像素法陣光環（腳下雙圈＋旋轉符點）
+    // 像素法陣光環（已移交 BossFormation 分王身後／身前兩層繪製，避免前景遮住王本體）
     ring(g, o) {
+      if (typeof BossFormation !== 'undefined') return;
       const { cx, cy, hh, w, t, c } = o, fy = cy + hh * 0.45;
       FX113.ringPx(g, cx, fy, w * 0.84, w * 0.2, c[0], 0.78, { rot: t * 0.6, s: 2 });
       FX113.ringPx(g, cx, fy, w * 0.62, w * 0.14, c[2], 0.62, { rot: -t * 0.9, dash: 8 });
@@ -8019,53 +8160,126 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
   };
 
   // ============================================================
-  //  一、頭目王牌大招類型對照（涵蓋全部 27 隻頭目的 KILL72 與 MOVE113）
+  //  一、頭目王牌大招與一階具名招式對照（全部 27 隻頭目：單體 vs 群體 vs 二三階殺招完全區隔）
   // ============================================================
-  // 類型：laser 巨型激光炮｜eruption 衝天大噴發｜explosion 黑日／流星大爆炸｜barrage 弩雨／萬劍／冰晶／砂刺暴雨｜thunder 天降萬雷｜tsunami 吞天巨浪｜time 逆時震碎｜spirit 幽冥紫炎漩渦
   const ULT_BY_NAME = {
-    // 激光炮系
-    '天樞轉輪': ['laser', '#88d0ff', '#2848a8', '#fff8d0'],
-    '無相鏡獄': ['laser', '#d8ecff', '#5a68c8', '#ffffff'],
-    '此刻凝滯': ['laser', '#8cd4ff', '#284888', '#ffffff'],
-    '千悔纏心': ['laser', '#ff60a0', '#581848', '#ffe0f0'],
-    '機關過載': ['laser', '#ffd060', '#984818', '#ffffff'],
-    // 衝天大噴發系
-    '熔核爆裂': ['eruption', '#ff6020', '#901808', '#fff4a0'],
-    '熔岩怒濤': ['eruption', '#ff6820', '#901808', '#ffe888'],
-    '燼心焚城': ['eruption', '#ff5018', '#801008', '#fff098'],
-    '鸞火焚天': ['eruption', '#ffa030', '#c82810', '#fff8c8'],
-    '方天裂地': ['eruption', '#ff3828', '#781010', '#ffd880'],
-    // 黑日／流星大爆炸系
-    '蝕盡萬古': ['explosion', '#ff4828', '#220618', '#ffe0a0', 'eclipse'],
-    '吞年':     ['explosion', '#ffd060', '#5a2088', '#fff8d8', 'eclipse'],
-    '隕星連墜': ['explosion', '#ffb040', '#702048', '#fff4c0', 'meteor'],
-    '天狼噬月': ['explosion', '#98b8ff', '#283080', '#ffffff', 'moon'],
-    // 萬劍／弩雨／冰晶／砂刺暴雨系
+    // ── 萬機天樞：單體天樞光柱 → 群體萬機齊發(浮游彈幕) → 二階天樞轉輪(三連發+大砲) ──
+    '天樞光柱': ['s_pillar', '#88d0ff', '#2848a8', '#fff8d0'],
+    '萬機齊發': ['volley', '#88d0ff', '#2848a8', '#fff8d0', 'eye'],
+    '天樞轉輪': ['laser', '#88d0ff', '#2848a8', '#fff8d0', 'tri'],
+    // ── 無相鏡主：單體無相一指(三鏡折射) → 群體萬象鏡光(空中多鏡散射光線) → 二階無相鏡獄(多鏡折射蓄能光線砲) ──
+    '無相一指': ['s_mirror', '#e4e8ff', '#6a48c8', '#ffffff'],
+    '萬象鏡光': ['mirrorray', '#e4e8ff', '#6a48c8', '#ffffff'],
+    '無相鏡獄': ['mirrorcannon', '#e4e8ff', '#6a48c8', '#ffffff'],
+    // ── 偃甲巨像：單體重錘 → 群體機關橫掃 → 二階千機連弩 → 多周目機關過載 ──
+    '巨像重錘': ['s_smash', '#f0c060', '#785020', '#fff4c8', 'hammer'],
+    '機關橫掃': ['spinblade', '#f0c060', '#785020', '#fff4c8', 'gear'],
     '千機連弩': ['barrage', '#f0c060', '#785020', '#fff4c8', 'bolt'],
-    '劍冢埋鋒': ['barrage', '#b8e4ff', '#4060a0', '#ffffff', 'sword'],
+    '機關過載': ['laser', '#ffd060', '#984818', '#ffffff', 'tri'],
+    // ── 無名劍魄：單體無名一劍 → 群體萬劍歸宗(飛劍雨) → 殺招劍冢埋鋒(劍龍捲) ──
+    '無名一劍': ['onesword', '#b8e4ff', '#4060a0', '#ffffff'],
     '萬劍歸宗': ['barrage', '#b8e4ff', '#4060a0', '#ffffff', 'sword'],
-    '天劍斷空': ['barrage', '#ffe888', '#986820', '#ffffff', 'sword'],
-    '心魔劍獄': ['barrage', '#ff3858', '#480820', '#ffd0d8', 'sword'],
-    '霜華千枝': ['barrage', '#9ce8ff', '#3068b8', '#ffffff', 'ice'],
-    '來日無多': ['barrage', '#ffe078', '#986020', '#ffffff', 'thorn'],
-    '鬼將點兵': ['barrage', '#ff4838', '#501028', '#ffd0b0', 'spear'],
-    // 天降萬雷
-    '雷霆萬鈞': ['thunder', '#ffec68', '#4060e8', '#ffffff'],
-    // 吞天巨浪
+    '劍冢埋鋒': ['swordvortex', '#b8e4ff', '#4060a0', '#ffffff'],
+    // ── 天劍遺鋒：單體遺鋒一擊 → 群體天劍旋斬(金劍旋風) → 二階天劍斷空(蒼穹巨劍降世) ──
+    '遺鋒一擊': ['s_sword', '#ffe888', '#986820', '#ffffff', 'gold'],
+    '天劍旋斬': ['spinblade', '#ffe888', '#986820', '#ffffff', 'sword'],
+    '天劍斷空': ['skyblade', '#ffe888', '#986820', '#ffffff'],
+    // ── 劍心魔：單體心魔一劍 → 群體劍心亂舞 → 二階心魔劍獄(邪劍牢籠) ──
+    '心魔一劍': ['s_sword', '#ff3858', '#480820', '#ffd0d8', 'evil'],
+    '劍心亂舞': ['spinblade', '#ff3858', '#480820', '#ffd0d8', 'evil'],
+    '心魔劍獄': ['heartblade', '#ff3858', '#480820', '#ffd0d8'],
+    // ── 玄霜木后：單體冰枝穿刺 → 群體霜雪漫天(暴雪雪花) → 二階霜華千枝(暴雪+冰柱林立) ──
+    '冰枝穿刺': ['s_ice', '#9ce8ff', '#2868b8', '#ffffff'],
+    '霜雪漫天': ['blizzard', '#9ce8ff', '#2868b8', '#ffffff'],
+    '霜華千枝': ['frost', '#9ce8ff', '#2868b8', '#ffffff'],
+    // ── 熔岩石魔：專注熔岩石塊（單體熔岩重拳 → 群體岩漿噴發拋石 → 二階熔岩怒濤落石／多周目熔核爆裂巨石） ──
+    '熔岩重拳': ['s_smash', '#ff6820', '#881808', '#ffe888', 'lava'],
+    '岩漿噴發': ['lavaboulder', '#ff6020', '#701808', '#ffe078', 'lite'],
+    '熔岩怒濤': ['lavaboulder', '#ff6820', '#701808', '#ffe078', 'heavy'],
+    '熔核爆裂': ['lavaboulder', '#ff5018', '#681008', '#fff4a0', 'core'],
+    // ── 燼心地龍：專注熔岩與噴火（單體燼心龍爪 → 群體地龍吐息龍焰噴火 → 二階燼心焚城沖天岩漿柱） ──
+    '燼心龍爪': ['s_claw', '#ff6020', '#801008', '#fff098', 'fire'],
+    '地龍吐息': ['magmabreath', '#ff5818', '#901408', '#fff4a8', 'fire'],
+    '燼心焚城': ['eruption', '#ff4818', '#801008', '#fff098', 'magma'],
+    // ── 九霄鸞鳥：單體鸞喙 → 群體九霄焚羽(火羽流星雨) → 二階鸞火焚天(火鳳展翅火海) ──
+    '鸞喙':     ['s_peck', '#ffaa30', '#d82810', '#fff8d0'],
+    '九霄焚羽': ['feathers', '#ffaa30', '#d82810', '#fff8d0'],
+    '鸞火焚天': ['phoenix', '#ffaa30', '#d82810', '#fff8d0'],
+    // ── 畫戟戰魂：單體方天一戟 → 群體橫掃千軍 → 二階方天裂地 ──
+    '方天一戟': ['s_sword', '#ff3828', '#781010', '#ffd880', 'halberd'],
+    '橫掃千軍': ['spinblade', '#ff3828', '#781010', '#ffd880', 'halberd'],
+    '方天裂地': ['halberd', '#ff3828', '#781010', '#ffd880'],
+    // ── 破陣鬼將：單體破陣一刀 → 群體鬼兵衝陣 → 二階鬼將點兵 ──
+    '破陣一刀': ['s_sword', '#ff4838', '#501028', '#ffd0b0', 'evil'],
+    '鬼兵衝陣': ['barrage', '#ff4838', '#501028', '#ffd0b0', 'spear'],
+    '鬼將點兵': ['barrage', '#ff3828', '#501028', '#ffe0b8', 'spear'],
+    // ── 玄溟巨鰲／沉淵古鯨／流霞蛟王（水系單體／群體／二階全面分開） ──
+    '巨鰲咬合': ['s_claw', '#40d0c0', '#144858', '#dcffff', 'bite'],
+    '玄溟巨浪': ['tsunami', '#40c8d0', '#144868', '#dcffff', 'lite'],
+    '玄甲歸墟': ['pressure', '#40d0c0', '#144858', '#dcffff'],
     '大潮吞天': ['tsunami', '#50b0ff', '#184080', '#e8fcff'],
-    '霞光覆海': ['tsunami', '#ff98c8', '#3078c0', '#fff4ff'],
-    '玄甲歸墟': ['tsunami', '#40d0c0', '#144858', '#dcffff'],
+    '巨鯨撞擊': ['s_smash', '#4898e8', '#142c58', '#d0f4ff', 'water'],
+    '深淵水壓': ['pressure', '#3a88d8', '#122854', '#c8f0ff'],
     '沉淵怒潮': ['tsunami', '#4898e8', '#142c58', '#d0f4ff'],
-    // 逆時震碎
+    '蛟牙':     ['s_claw', '#ff98c8', '#3878c8', '#fff4ff', 'bite'],
+    '霞潮翻湧': ['xiatide', '#ff98c8', '#3878c8', '#fff4ff', 'lite'],
+    '霞光覆海': ['xiatide', '#ff98c8', '#3878c8', '#fff4ff'],
+    // ── 雷閣舊主：單體鎮宅雷爪 → 群體九霄雷鼓／無始鐘鳴 → 二階雷霆萬鈞 ──
+    '鎮宅雷爪': ['s_claw', '#ffec68', '#4060e8', '#ffffff', 'thunder'],
+    '九霄雷鼓': ['howl', '#ffec68', '#4060e8', '#ffffff', 'thunder'],
+    '無始鐘鳴': ['howl', '#ffe070', '#5060d0', '#ffffff', 'bell'],
+    '雷霆萬鈞': ['thunder', '#ffec68', '#4060e8', '#ffffff'],
+    // ── 天狼星獸／隕星天狗 ──
+    '天狼噬':   ['s_claw', '#98b8ff', '#283080', '#ffffff', 'bite'],
+    '星嚎':     ['howl', '#98b8ff', '#283080', '#ffffff', 'star'],
+    '天狼嘯月': ['explosion', '#98b8ff', '#283080', '#ffffff', 'moon'],
+    '天狼噬月': ['explosion', '#98b8ff', '#283080', '#ffffff', 'moon'],
+    '天狗吞月': ['s_claw', '#ffb040', '#702048', '#fff4c0', 'bite'],
+    '隕星墜':   ['explosion', '#ffb040', '#702048', '#fff4c0', 'meteor'],
+    '隕星連墜': ['explosion', '#ffb040', '#702048', '#fff4c0', 'meteor'],
+    // ── 殭屍王／玄尾妖狐／冥河擺渡人／千悔魘 ──
+    '王屍爪':   ['s_claw', '#7ae858', '#245820', '#e4ffb8', 'poison'],
+    '屍氣瀰漫': ['howl', '#7ae858', '#245820', '#e4ffb8', 'miasma'],
+    '屍王號令': ['spirit', '#7ae858', '#245820', '#e4ffb8', 'ghost'],
+    '萬屍朝王': ['spirit', '#7ae858', '#245820', '#e4ffb8', 'ghost'],
+    '玄尾穿心': ['s_claw', '#b870ff', '#502090', '#f4e0ff', 'pierce'],
+    '九尾狐火': ['volley', '#b870ff', '#502090', '#f4e0ff', 'fox'],
+    '玄尾狐火': ['spirit', '#b870ff', '#502090', '#f4e0ff', 'fox'],
+    '九尾千幻': ['spirit', '#b870ff', '#502090', '#f4e0ff', 'fox'],
+    '渡魂槳':   ['s_smash', '#58ffd0', '#185048', '#e8fff8', 'water'],
+    '冥河倒灌': ['xiatide', '#58ffd0', '#185048', '#e8fff8', 'lite'],
+    '冥河引渡': ['spirit', '#58ffd0', '#185048', '#e8fff8', 'river'],
+    '悔之刺':   ['s_thorn', '#ff60a0', '#581848', '#ffe0f0'],
+    '千悔夢魘': ['howl', '#ff60a0', '#581848', '#ffe0f0', 'miasma'],
+    '千悔纏心': ['laser', '#ff60a0', '#581848', '#ffe0f0', 'tri'],
+    // ── 最終主線三砂衛／司歲／蝕歲龍 ──
+    '昨日之拳': ['s_smash', '#f4c450', '#b83820', '#fff8d8', 'sand'],
+    '流砂倒捲': ['magmabreath', '#f4c450', '#b83820', '#fff8d8', 'sand'],
     '昨日重現': ['time', '#f4c450', '#b83820', '#fff8d8'],
+    '此刻一擊': ['s_stasis', '#8cd4ff', '#284888', '#ffffff'],
+    '凝時砂暴': ['stasisstorm', '#8cd4ff', '#284888', '#ffffff'],
+    '此刻凝滯': ['timestop', '#8cd4ff', '#284888', '#ffffff'],
+    '來日荊棘': ['s_thorn', '#ffe078', '#986020', '#ffffff'],
+    '砂丘崩塌': ['eruption', '#ffe078', '#986020', '#ffffff', 'lite'],
+    '來日無多': ['barrage', '#ffe078', '#986020', '#ffffff', 'thorn'],
+    '歲月一刻': ['s_pillar', '#ffe070', '#885820', '#ffffff'],
     '歲簿勾銷': ['time', '#ffe070', '#885820', '#ffffff'],
+    '光陰逆流': ['time', '#7ff0ff', '#483498', '#ffffff'],
     '光陰倒懸': ['time', '#7ff0ff', '#483498', '#ffffff'],
-    // 幽冥紫炎漩渦
-    '萬屍朝王': ['spirit', '#7ae858', '#245820', '#e4ffb8'],
-    '屍王號令': ['spirit', '#7ae858', '#245820', '#e4ffb8'],
-    '九尾千幻': ['spirit', '#b870ff', '#502090', '#f4e0ff'],
-    '玄尾狐火': ['spirit', '#b870ff', '#502090', '#f4e0ff'],
-    '冥河引渡': ['spirit', '#58ffd0', '#185048', '#e8fff8'],
+    '吞日一咬': ['s_claw', '#ffd060', '#5a2088', '#fff8d8', 'bite'],
+    '舊日砂息': ['magmabreath', '#ffd060', '#5a2088', '#fff8d8', 'sand'],
+    '吞年':     ['explosion', '#ffd060', '#5a2088', '#fff8d8', 'eclipse'],
+    '蝕盡萬古': ['explosion', '#ff4828', '#220618', '#ffe0a0', 'eclipse'],
+  };
+
+  // 每種大招對應的精準視覺命中時刻（供扣血同步用）
+  const IMP_BY_TYPE = {
+    laser: 0.14, eruption: 0.28, phoenix: 0.30, halberd: 0.32, explosion: 0.36,
+    barrage: 0.18, onesword: 0.32, skyblade: 0.38, heartblade: 0.30, frost: 0.30,
+    thunder: 0.16, tsunami: 0.32, xiatide: 0.30, time: 0.42, spirit: 0.34,
+    volley: 0.20, spinblade: 0.24, feathers: 0.22, magmabreath: 0.24, blizzard: 0.26, pressure: 0.28, howl: 0.24, swordvortex: 0.32,
+    mirrorray: 0.22, mirrorcannon: 0.38, stasisstorm: 0.28, timestop: 0.44, lavaboulder: 0.30,
+    s_pillar: 0.28, s_beam: 0.22, s_ice: 0.26, s_sword: 0.26, s_claw: 0.22, s_smash: 0.28, s_thorn: 0.24, s_peck: 0.26, s_mirror: 0.28, s_stasis: 0.26,
   };
 
   function specOf(id, name) {
@@ -8075,108 +8289,240 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
     return ['explosion', c[0], c[1], c[2], 'meteor'];
   }
 
-  // 五大王牌大招純像素繪製函式
+  // 輔助：計算隊伍中心高度（確保激光炮等精準打在角色身上，不飛在頭頂）
+  const partyTarget = (e) => {
+    const T = e.party && e.party.length ? e.party : [{ x: 76, y: 146 }];
+    const tx = T.reduce((s, m) => s + m.x, 0) / T.length;
+    const ty = T.reduce((s, m) => s + (m.y || 146), 0) / T.length;
+    return { T, tx, ty: Math.min(154, Math.max(134, ty)) };
+  };
+
+  // 王牌大招純像素繪製函式
   const DRAW_ULT = {
-    // 1. 巨型像素激光炮：暗幕蓄能瞄準 → 頓點白閃 → 佔螢幕三分之一高度的粗光柱貫穿全場
-    laser(g, e, p, c1, c2, c3) {
-      const b = e.from, imp = 0.34, fy = Math.min(138, Math.max(70, b.y - 6)), fx = Math.max(170, b.x - 16);
-      const dark = 0.55 * seg(p, 0, 0.18) * (1 - seg(p, 0.78, 1));
+    // 1. 巨型像素激光炮：精準對準角色高度＋「三發連射點打 → 蓄能頓點 → 第四發貫穿全場巨型大炮」節奏！
+    laser(g, e, p, c1, c2, c3, sub) {
+      const b = e.from, { T, tx, ty } = partyTarget(e);
+      // 炮口：對高浮空頭目（如萬機天樞）將發射光球往下壓向角色高度，確保光束實打實貫穿角色
+      const fx = Math.max(175, b.x - 16), fyRaw = Math.min(146, Math.max(76, b.y - 4));
+      const fy = lerp(fyRaw, ty, 0.52);
+      const dark = 0.52 * seg(p, 0, 0.1) * (1 - seg(p, 0.86, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#04020c', dark);
-      // 蓄能期：炮口高速向內收光＋細瞄準線
-      if (p < imp) {
-        const u = seg(p, 0, imp);
+      let fl = 0;
+
+      // —— 前三發快節奏連射（砰、砰、砰）：0.08~0.19、0.22~0.33、0.36~0.47 ——
+      const shots = [[0.08, 0.19], [0.22, 0.33], [0.36, 0.47]];
+      shots.forEach(([s0, s1], idx) => {
+        const pre = seg(p, s0 - 0.06, s0);
+        if (pre > 0 && pre < 1) {
+          LIT(g, () => {
+            FX.disc(g, fx, fy, 3 + pre * 8, 3 + pre * 8, c1, 0.8 * pre);
+            FX.line(g, fx, fy, 0, ty + (idx - 1) * 4, 1, c3, 0.45 * pre);
+          });
+        }
+        const sq = seg(p, s0, s1);
+        if (sq > 0 && sq < 1) {
+          SND(e, 'ls' + idx, 'x_zap');
+          const m = T[idx % T.length], my = Math.min(156, Math.max(134, (m.y || ty) + (idx - 1) * 3));
+          const sx = sub === 'mirror' ? fx - 18 + (idx - 1) * 26 : fx;
+          const sy = sub === 'mirror' ? 46 + idx * 36 : fy;
+          const dx = m.x - sx, dy = my - sy, ext = dx < -10 ? (sx + 10) / -dx : 1.5;
+          const ex = sx + dx * ext, ey = Math.min(172, Math.max(10, sy + dy * ext));
+          const env = Math.sin(sq * PI), w = Math.max(2, Math.round(11 * env));
+          FX.once(e, 'lsh' + idx, () => { SHAKE(0.38); E.burst(m.x, my, 10, ['#ffffff', c3, c1], 75, 0.42); });
+          LIT(g, () => {
+            if (sub === 'mirror') {
+              // 無相鏡獄：折射菱形鏡面
+              FX.ring(g, sx, sy, 10, 1.5, c3, 0.9 * env);
+              FX.star(g, sx, sy, 8, '#ffffff', env, 4);
+            }
+            FX.line(g, sx, sy, ex, ey, w + 4, c2, 0.55 * env);
+            FX.line(g, sx, sy, ex, ey, w, c1, 0.92 * env);
+            FX.line(g, sx, sy, ex, ey, Math.max(2, w * 0.36), '#ffffff', env);
+            FX.disc(g, m.x, my, 8 * env, 8 * env, c3, 0.85 * env);
+          });
+          if (sq < 0.25) fl = Math.max(fl, 0.22);
+        }
+      });
+
+      // —— 第四發前蓄能頓點（0.47~0.60）：壓低對準角色高度 ty、高速聚光 ——
+      const chg = seg(p, 0.47, 0.60);
+      if (chg > 0 && chg < 1) {
         SND(e, 'chg', 'enemy_charge');
+        const by = lerp(fy, ty, OUT(chg));
         LIT(g, () => {
           for (let i = 0; i < 16; i++) {
-            const an = i * PI / 8 + u * 3, r = (1 - u) * 58 + 4;
-            FX.line(g, fx + Math.cos(an) * r, fy + Math.sin(an) * r, fx + Math.cos(an) * Math.max(2, r - 9), fy + Math.sin(an) * Math.max(2, r - 9), 2, i % 2 ? c1 : c3, 0.9);
+            const an = i * PI / 8 + chg * 4.5, r = (1 - chg) * 56 + 4;
+            FX.line(g, fx + Math.cos(an) * r, by + Math.sin(an) * r, fx + Math.cos(an) * Math.max(2, r - 9), by + Math.sin(an) * Math.max(2, r - 9), 2, i % 2 ? c1 : c3, 0.95);
           }
-          FX.disc(g, fx, fy, 4 + u * 16, 4 + u * 16, c1, 0.85);
-          FX.disc(g, fx, fy, 2 + u * 9, 2 + u * 9, c3, 1);
-          FX.line(g, fx, fy, 0, fy, 1, c3, 0.65 * u);
-          FX.ring(g, fx, fy, Math.max(3, (1 - u) * 34), 2, c1, u);
+          FX.disc(g, fx, by, 5 + chg * 17, 5 + chg * 17, c1, 0.9);
+          FX.disc(g, fx, by, 2 + chg * 10, 2 + chg * 10, '#ffffff', 1);
+          FX.line(g, fx, by, 0, ty, 1.5, c3, 0.8 * chg);
+          FX.ring(g, fx, by, Math.max(3, (1 - chg) * 38), 2.2, c1, chg);
         });
       }
-      // 爆發期：貫穿全場的巨型像素激光炮！
-      const q = seg(p, imp, 0.92);
+
+      // —— 第四發：貫穿全場的巨型像素激光大炮！（0.60~0.96，直擊角色高度 ty）——
+      const q = seg(p, 0.60, 0.96);
       if (q > 0 && q < 1) {
         SND(e, 'fire', 'x_boomdeep');
-        FX.once(e, 'shk', () => { SHAKE(0.85); for (const m of e.party || []) E.burst(m.x, m.y, 16, ['#ffffff', c3, c1, c2], 95, 0.65); });
-        const env = q < 0.14 ? OUT(q / 0.14) : 1 - seg(q, 0.52, 1);
-        const fl = 0.88 + 0.12 * Math.sin(p * 140), H0 = Math.max(2, Math.round(48 * env * fl));
-        const len = Math.round(lerp(0, fx + 20, OUT(Math.min(1, q * 6))));
+        FX.once(e, 'shk', () => { SHAKE(0.92); for (const m of T) E.burst(m.x, m.y || ty, 20, ['#ffffff', c3, c1, c2], 110, 0.72); });
+        const env = q < 0.14 ? OUT(q / 0.14) : 1 - seg(q, 0.56, 1);
+        const flk = 0.88 + 0.12 * Math.sin(p * 160), H0 = Math.max(2, Math.round(44 * env * flk));
+        const len = Math.round(lerp(0, fx + 20, OUT(Math.min(1, q * 7))));
         const x0 = Math.max(0, fx - len);
         LIT(g, () => {
-          P(g, x0, fy - H0 / 2 - 4, fx - x0, H0 + 8, c2, 0.65 * env);
-          P(g, x0, fy - H0 / 2, fx - x0, H0, c1, 0.92 * env);
-          P(g, x0, fy - H0 * 0.28, fx - x0, Math.max(2, H0 * 0.56), c3, 0.95 * env);
-          P(g, x0, fy - H0 * 0.14, fx - x0, Math.max(2, H0 * 0.28), '#ffffff', env);
-          // 沿光束高速噴射的反衝像素光環與火花線
+          P(g, x0, ty - H0 / 2 - 4, fx - x0, H0 + 8, c2, 0.68 * env);
+          P(g, x0, ty - H0 / 2, fx - x0, H0, c1, 0.94 * env);
+          P(g, x0, ty - H0 * 0.28, fx - x0, Math.max(2, H0 * 0.56), c3, 0.96 * env);
+          P(g, x0, ty - H0 * 0.14, fx - x0, Math.max(2, H0 * 0.28), '#ffffff', env);
           for (let j = 0; j < 6; j++) {
-            const u = fr(q * 3.2 + j / 6), rx = lerp(fx, 0, u);
-            FX.ring(g, rx, fy, 5 + (1 - u) * 14 * env, 2, c3, 0.9 * env, 2.2);
-            const sy = fy + (H(j + Math.floor(p * 30), 4) - 0.5) * (H0 + 12);
-            P(g, rx - 10, sy, 12, 2, j % 2 ? '#ffffff' : c1, 0.85 * env);
+            const u = fr(q * 3.4 + j / 6), rx = lerp(fx, 0, u);
+            FX.ring(g, rx, ty, 6 + (1 - u) * 15 * env, 2, c3, 0.9 * env, 2.2);
+            const sy = ty + (H(j + Math.floor(p * 30), 4) - 0.5) * (H0 + 12);
+            P(g, rx - 12, sy, 14, 2, j % 2 ? '#ffffff' : c1, 0.88 * env);
           }
-          // 炮口巨大爆星
-          FX.disc(g, fx, fy, 20 * env * fl, 24 * env * fl, c1, 0.8 * env);
-          FX.disc(g, fx, fy, 11 * env * fl, 14 * env * fl, '#ffffff', env);
-          // 地面灼燒紅熱光帶
-          P(g, 0, GY - 2, fx, 4, c1, 0.45 * env);
-          for (const m of e.party || []) pxCracks(g, m.x, GY, 18 * env + 6, Math.round(m.x), env, c3);
+          FX.disc(g, fx, ty, 22 * env * flk, 24 * env * flk, c1, 0.85 * env);
+          FX.disc(g, fx, ty, 12 * env * flk, 14 * env * flk, '#ffffff', env);
+          P(g, 0, GY - 2, fx, 4, c1, 0.5 * env);
+          for (const m of T) pxCracks(g, m.x, GY, 20 * env + 6, Math.round(m.x), env, c3);
         });
+        if (q < 0.14) fl = Math.max(fl, 0.68);
       }
-      return { flash: p >= imp && p < imp + 0.08 ? 0.65 : 0 };
+      return { flash: fl };
     },
 
-    // 2. 衝天熔岩／烈焰大噴發：地裂紅光 → 衝破螢幕頂端的五道巨型像素岩漿柱＋傘狀熔岩雨
+    // 2. 衝天熔岩大噴發（燼心地龍、熔岩石魔專屬：濃稠岩漿＋焦黑熔岩塊＋地裂噴湧）
     eruption(g, e, p, c1, c2, c3) {
-      const imp = 0.28, T = e.party && e.party.length ? e.party : [{ x: 70, y: 148 }];
+      const imp = 0.28, { T } = partyTarget(e);
       const dark = 0.48 * seg(p, 0, 0.18) * (1 - seg(p, 0.8, 1));
-      if (dark > 0.01) P(g, 0, 0, 320, 180, '#120202', dark);
-      // 地面先裂開透出刺眼紅白熔岩光
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#140302', dark);
       if (p < imp + 0.15) {
         const u = seg(p, 0, imp);
         SND(e, 'rum', 'x_quake');
         T.forEach((m, j) => {
-          pxCracks(g, m.x, GY, 10 + u * 26, j * 7 + 3, 0.9, c1);
-          LIT(g, () => { FX.disc(g, m.x, GY, 8 + u * 14, 3 + u * 2, c1, 0.8 * u); FX.disc(g, m.x, GY, 4 + u * 8, 2, c3, u); });
+          pxCracks(g, m.x, GY, 10 + u * 28, j * 7 + 3, 0.95, c1);
+          LIT(g, () => { FX.disc(g, m.x, GY, 8 + u * 16, 3 + u * 2.5, c1, 0.85 * u); FX.disc(g, m.x, GY, 4 + u * 9, 2, c3, u); });
         });
       }
-      // 衝破螢幕頂端的巨型岩漿噴發柱
       const q = seg(p, imp, 0.95);
       if (q > 0 && q < 1) {
         SND(e, 'erupt', 'x_boomdeep');
-        FX.once(e, 'shk', () => { SHAKE(0.85); T.forEach(m => E.burst(m.x, 150, 22, ['#ffffff', c3, c1, c2], 110, 0.75, 110, 2)); });
+        FX.once(e, 'shk', () => { SHAKE(0.88); T.forEach(m => E.burst(m.x, 150, 22, ['#ffffff', c3, c1, '#2a0c08'], 110, 0.75, 130, 2)); });
         const xs = T.map(m => m.x);
         const cols = [...xs, (xs[0] + (xs[xs.length - 1] || xs[0])) / 2];
         cols.forEach((cx, j) => {
           const u = seg(q, j * 0.05, j * 0.05 + 0.72); if (u <= 0 || u >= 1) return;
           const env = Math.sin(u * PI), hh = Math.round(Math.min(176, OUT(Math.min(1, u * 3)) * 185 * (0.85 + 0.15 * env))), ww = Math.round(10 + env * 12);
-          P(g, cx - ww - 3, GY - hh, (ww + 3) * 2, hh, c2, 0.85 * env);
+          // 濃稠岩漿柱：外層暗黑熔岩殼 → 暗紅 → 橘紅 → 黃白岩漿芯
+          P(g, cx - ww - 4, GY - hh, (ww + 4) * 2, hh, '#2a0a06', 0.75 * env);
+          P(g, cx - ww - 2, GY - hh, (ww + 2) * 2, hh, c2, 0.9 * env);
           P(g, cx - ww, GY - hh, ww * 2, hh, c1, 0.95 * env);
-          P(g, cx - Math.max(3, ww * 0.45), GY - hh, Math.max(6, ww * 0.9), hh, c3, env);
-          if (env > 0.4) P(g, cx - 2, GY - hh, 4, hh, '#ffffff', env);
-          // 頂端與底部鼓起熔岩球＋拋物線熔岩塊
-          FX.disc(g, cx, GY - 2, ww * 1.6, 6, c1, 0.9 * env);
-          FX.ring(g, cx, GY, 10 + u * 44, 3 * (1 - u) + 0.5, c3, 1 - u, 0.25);
-          for (let k = 0; k < 6; k++) {
-            const side = k % 2 ? 1 : -1, vx = side * (16 + H(k + j * 5, 17) * 34), vy = -90 - H(k + j * 5, 21) * 55;
-            const px = cx + vx * u, py = GY - 10 + vy * u + 160 * u * u;
-            if (py < 174) P(g, px - 2, py - 2, 4, 4, k % 2 ? c3 : c1, 1 - u);
+          P(g, cx - Math.max(3, ww * 0.42), GY - hh, Math.max(6, ww * 0.84), hh, c3, env);
+          FX.disc(g, cx, GY - 2, ww * 1.7, 7, c2, 0.92 * env);
+          FX.disc(g, cx, GY - 2, ww * 1.1, 4, c1, 0.95 * env);
+          FX.ring(g, cx, GY, 10 + u * 46, 3 * (1 - u) + 0.5, c3, 1 - u, 0.25);
+          // 飛濺帶黑曜硬殼的黏稠熔岩塊
+          for (let k = 0; k < 7; k++) {
+            const side = k % 2 ? 1 : -1, vx = side * (16 + H(k + j * 5, 17) * 38), vy = -95 - H(k + j * 5, 21) * 58;
+            const px = cx + vx * u, py = GY - 10 + vy * u + 175 * u * u;
+            if (py < 174) {
+              P(g, px - 3, py - 3, 6, 5, '#260a06', 1 - u);
+              P(g, px - 2, py - 2, 4, 3, k % 2 ? c3 : c1, 1 - u);
+            }
           }
         });
       }
-      return { flash: p >= imp && p < imp + 0.08 ? 0.55 : 0 };
+      return { flash: p >= imp && p < imp + 0.08 ? 0.52 : 0 };
+    },
+
+    // 2B. 九霄鸞鳥專屬：神鳥純粹烈焰（火鳳展翅剪影＋燃燒金羽螺旋＋熾炎火海橫掃，完全不含岩漿黑石）
+    phoenix(g, e, p, c1, c2, c3) {
+      const imp = 0.30, b = e.from, { T, tx, ty } = partyTarget(e);
+      const dark = 0.45 * seg(p, 0, 0.16) * (1 - seg(p, 0.82, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#180604', dark);
+      SND(e, 'phx', 'spell_fire');
+      // 蓄勢展翅：巨大火焰雙翼在九霄展開
+      const wing = seg(p, 0, 0.52), wa = Math.sin(wing * PI);
+      if (wa > 0.02) {
+        const span = 34 + OUT(wing) * 78, wx = b.x - 6, wy = Math.max(48, b.y - 14);
+        LIT(g, () => {
+          for (let side of [-1, 1]) {
+            for (let f = 0; f < 5; f++) {
+              const an = (side < 0 ? PI : 0) + side * (-0.55 + f * 0.24), len = span * (1 - f * 0.12);
+              const ex = wx + Math.cos(an) * len, ey = wy + Math.sin(an) * len * 0.68 - 10;
+              FX.line(g, wx, wy, ex, ey, (10 - f) * wa, c2, 0.55 * wa);
+              FX.line(g, wx, wy, ex, ey, (5 - f * 0.6) * wa, c1, 0.85 * wa);
+              FX.line(g, wx, wy, ex, ey, 2 * wa, c3, wa);
+            }
+          }
+          FX.disc(g, wx, wy, 18 * wa, 18 * wa, c3, 0.85 * wa);
+        });
+      }
+      // 爆發期：熾熱火焰風暴＋漫天燃燒金色火羽席捲隊伍
+      const q = seg(p, imp, 0.96);
+      if (q > 0 && q < 1) {
+        SND(e, 'phx2', 'x_boomdeep');
+        FX.once(e, 'shk', () => { SHAKE(0.85); T.forEach(m => E.burst(m.x, m.y || ty, 22, ['#ffffff', c3, c1, c2], 105, 0.72)); });
+        const env = Math.sin(q * PI), fx = lerp(b.x, tx - 38, OUT(Math.min(1, q * 1.45)));
+        LIT(g, () => {
+          // 橫掃全場的熾熱火浪弧帶
+          for (let k = 0; k < 5; k++) {
+            const oy = (k - 2) * 14, yy = ty - 10 + oy + Math.sin(p * 24 + k) * 5;
+            FX.line(g, b.x, b.y - 12 + oy * 0.4, fx, yy, 12 * env, c2, 0.42 * env);
+            FX.line(g, b.x, b.y - 12 + oy * 0.4, fx, yy, 6 * env, c1, 0.78 * env);
+            FX.line(g, b.x, b.y - 12 + oy * 0.4, fx, yy, 2 * env, c3, 0.95 * env);
+          }
+          // 螺旋狂舞的燃燒火羽
+          for (let i = 0; i < 26; i++) {
+            const u = fr(q * 1.4 + H(i, 3)), x = lerp(b.x + 10, -20, u);
+            const y = 30 + H(i, 5) * 125 + Math.sin(u * 12 + i) * 12;
+            const fa = Math.sin(u * PI) * (1 - seg(q, 0.7, 1));
+            P(g, x, y, 6, 2, i % 3 ? c1 : c3, fa);
+            P(g, x + 5, y, 3, 1, '#ffffff', fa);
+          }
+          // 角色周圍升騰的螺旋火環
+          T.forEach((m, j) => {
+            FX.ring(g, m.x, GY, 8 + q * 44, 3 * (1 - q) + 0.5, c1, 1 - q, 0.25);
+            FX.ring(g, m.x, (m.y || ty) - q * 36, 12 + q * 14, 2, c3, 0.9 * (1 - q), 0.35);
+          });
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.08 ? 0.58 : 0 };
+    },
+
+    // 2C. 畫戟戰魂專屬：血煞方天畫戟裂地斬
+    halberd(g, e, p, c1, c2, c3) {
+      const imp = 0.32, { T, tx, ty } = partyTarget(e);
+      const dark = 0.55 * seg(p, 0, 0.18) * (1 - seg(p, 0.82, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#120204', dark);
+      const q = seg(p, imp, 0.94);
+      if (q > 0 && q < 1) {
+        SND(e, 'hb', 'x_boomdeep');
+        FX.once(e, 'shk', () => { SHAKE(0.9); T.forEach(m => E.burst(m.x, m.y || ty, 18, ['#ffffff', c3, c1, c2], 105, 0.7)); });
+        const a = 1 - seg(q, 0.5, 1), sw = OUT(Math.min(1, q * 2.4)), hx = lerp(240, tx - 36, sw);
+        LIT(g, () => {
+          // 巨大血紅月牙戟光橫掃劈裂
+          g.lineCap = 'round';
+          g.globalAlpha = CL(0.55 * a); g.strokeStyle = c2; g.lineWidth = 20 * a;
+          g.beginPath(); g.ellipse(hx + 28, ty - 16, 42, 68, -0.25, PI * 0.58, PI * 1.42); g.stroke();
+          g.globalAlpha = CL(0.92 * a); g.strokeStyle = c1; g.lineWidth = 9 * a;
+          g.beginPath(); g.ellipse(hx + 28, ty - 16, 42, 68, -0.25, PI * 0.62, PI * 1.38); g.stroke();
+          g.globalAlpha = CL(a); g.strokeStyle = c3; g.lineWidth = 3 * a;
+          g.beginPath(); g.ellipse(hx + 28, ty - 16, 42, 68, -0.25, PI * 0.66, PI * 1.34); g.stroke();
+          // 地面裂開＋血煞戰氣衝天
+          pxCracks(g, tx, GY, 18 + q * 54, 41, a, c1);
+          FX.ring(g, tx, GY, 12 + q * 130, 3.5 * a + 0.5, c3, a, 0.22);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.08 ? 0.62 : 0 };
     },
 
     // 3. 黑日／流星大爆炸：巨型天體壓落 → 反白頓點 → 多層像素爆炸球體急劇膨脹＋焦黑地裂
     explosion(g, e, p, c1, c2, c3, sub) {
-      const imp = 0.36, T = e.party && e.party.length ? e.party : [{ x: 76, y: 146 }];
-      const cx = T.reduce((s, m) => s + m.x, 0) / T.length, cy = 128;
+      const imp = 0.36, { T, tx } = partyTarget(e);
+      const cx = tx, cy = 128;
       const dark = 0.62 * seg(p, 0, 0.22) * (1 - seg(p, 0.82, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#06020c', dark);
-      // 墜落／匯聚期
       if (p < imp) {
         const u = IN(seg(p, 0, imp));
         SND(e, 'fall', 'spell_meteor');
@@ -8191,13 +8537,11 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
           FX.disc(g, x, y, R, R, sub === 'moon' ? '#e8f0ff' : c3, 1);
         }
       }
-      // 爆炸球體急劇膨脹！
       const q = seg(p, imp, 0.96);
       if (q > 0 && q < 1) {
         SND(e, 'boom', 'x_boomdeep');
         FX.once(e, 'shk', () => { SHAKE(0.95); E.burst(cx, cy, 36, ['#ffffff', c3, c1, c2], 130, 0.85, 80, 2); });
         const a = 1 - seg(q, 0.55, 1), grow = OUT(Math.min(1, q * 2.2)), R = 16 + grow * 62;
-        // 外層翻湧爆炸雲團（多個交錯像素圓）
         for (let k = 0; k < 7; k++) {
           const an = k * PI * 2 / 7 + 0.3, d = R * 0.45, rr = R * (0.45 + 0.15 * (k % 2));
           FX.disc(g, cx + Math.cos(an) * d, cy + Math.sin(an) * d * 0.72, rr, rr * 0.85, c2, 0.85 * a);
@@ -8205,11 +8549,9 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
         FX.disc(g, cx, cy, R * 0.88, R * 0.76, c1, 0.95 * a);
         FX.disc(g, cx, cy - 3, R * 0.62, R * 0.52, c3, a);
         if (q < 0.38) FX.disc(g, cx, cy - 4, R * 0.42, R * 0.36, '#ffffff', 1 - q / 0.38);
-        // 雙層橫掃地面衝擊環＋焦黑地裂
         FX.ring(g, cx, GY, 14 + q * 165, 4 * a + 1, c3, a, 0.22);
         FX.ring(g, cx, GY, 8 + q * 120, 2.5 * a + 0.5, c1, a, 0.22);
         pxCracks(g, cx, GY, 16 + grow * 48, 19, a, c3);
-        // 四散像素餘燼
         for (let i = 0; i < 20; i++) {
           const an = i * PI / 10 + H(i, 7) * 0.3, dd = 12 + q * (70 + H(i, 9) * 85);
           P(g, cx + Math.cos(an) * dd, cy + Math.sin(an) * dd * 0.65 - q * 14, 3, 2, i % 2 ? c3 : c1, a);
@@ -8218,44 +8560,332 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
       return { flash: p >= imp && p < imp + 0.1 ? 0.72 : 0 };
     },
 
-    // 4. 千機弩雨／萬劍齊發／冰晶／砂刺暴雨：半空列陣 → 密集彈幕暴雨轟炸
+    // 4. 彈幕系細分：萬劍齊發(sword)｜機關弩雨(bolt)｜鬼兵長槍衝鋒(spear)｜流沙地刺(thorn)
     barrage(g, e, p, c1, c2, c3, sub) {
-      const b = e.from, imp = 0.28, T = e.party && e.party.length ? e.party : [{ x: 76, y: 146 }];
+      const b = e.from, { T, tx, ty } = partyTarget(e);
       const dark = 0.42 * seg(p, 0, 0.18) * (1 - seg(p, 0.8, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#040410', dark);
-      const N = 22;
+      const N = sub === 'spear' ? 14 : 22;
       SND(e, 'bar', 'spell_arrowrain');
+      if (sub === 'thorn') {
+        // 砂衛・來日：流沙暴橫捲＋破地金色砂棘連環刺出
+        const a = 1 - seg(p, 0.78, 1);
+        for (let i = 0; i < 28; i++) {
+          const u = fr(p * 1.8 + H(i, 2)), sx = 330 - u * 360, sy = 110 + H(i, 4) * 56;
+          P(g, sx, sy, 8, 1, i % 2 ? c1 : c3, 0.7 * a);
+        }
+        for (let i = 0; i < 14; i++) {
+          const st = 0.12 + i * 0.04, q = seg(p, st, st + 0.38); if (q <= 0 || q >= 1) continue;
+          const m = T[i % T.length], sx = m.x + (H(i, 7) - 0.5) * 44, h2 = Math.round(Math.sin(q * PI) * (34 + H(i, 9) * 26));
+          for (let dy = 0; dy < h2; dy += 2) {
+            const hw = Math.max(1, Math.round((1 - dy / h2) * 4));
+            P(g, sx - hw, GY - dy, hw * 2, 2, dy > h2 - 8 ? '#ffffff' : dy > h2 - 16 ? c3 : c1, 0.92);
+          }
+          if (q > 0.25) FX.once(e, 'thn' + i, () => { if (i % 3 === 0) { SHAKE(0.35); E.burst(sx, GY - 12, 6, ['#ffffff', c3, c1], 60, 0.4); } });
+        }
+        return { flash: p > 0.2 && p < 0.26 ? 0.35 : 0 };
+      }
       for (let i = 0; i < N; i++) {
         const tg = T[i % T.length], st = 0.06 + (i / N) * 0.45, q = seg(p, st, st + 0.22);
-        const sx = sub === 'sword' || sub === 'ice' ? tg.x + 55 + (H(i, 3) - 0.5) * 60 : b.x - 10 + (H(i, 3) - 0.5) * 28;
-        const sy = sub === 'sword' || sub === 'ice' ? 10 + (i % 3) * 10 : sub === 'thorn' ? GY - 2 : b.y - 24 + (H(i, 5) - 0.5) * 44;
-        const tx = tg.x + (H(i, 7) - 0.5) * 24, ty = tg.y + (H(i, 9) - 0.5) * 16;
+        const sx = sub === 'sword' ? tg.x + 65 + (H(i, 3) - 0.5) * 70 : sub === 'spear' ? 280 + (i % 3) * 14 : b.x - 10 + (H(i, 3) - 0.5) * 28;
+        const sy = sub === 'sword' ? 8 + (i % 3) * 11 : sub === 'spear' ? 124 + (i % 5) * 9 : b.y - 24 + (H(i, 5) - 0.5) * 44;
+        const tgx = tg.x + (H(i, 7) - 0.5) * 24, tgy = (tg.y || ty) + (H(i, 9) - 0.5) * 16;
         if (q > 0 && q < 1) {
-          const x = lerp(sx, tx, IN(q)), y = lerp(sy, ty, IN(q));
-          const x0 = lerp(sx, tx, Math.max(0, IN(q) - 0.25)), y0 = lerp(sy, ty, Math.max(0, IN(q) - 0.25));
-          LIT(g, () => { FX.line(g, x0, y0, x, y, 4, c1, 0.65); FX.line(g, x0, y0, x, y, 1.5, c3, 1); FX.star(g, x, y, 4, '#ffffff', 0.9, 4); });
+          const x = lerp(sx, tgx, IN(q)), y = lerp(sy, tgy, IN(q));
+          const x0 = lerp(sx, tgx, Math.max(0, IN(q) - 0.28)), y0 = lerp(sy, tgy, Math.max(0, IN(q) - 0.28));
+          const an = Math.atan2(tgy - sy, tgx - sx), cs = Math.cos(an), sn = Math.sin(an);
+          LIT(g, () => {
+            FX.line(g, x0, y0, x, y, sub === 'spear' ? 5 : 4, c1, 0.65);
+            FX.line(g, x0, y0, x, y, 1.5, c3, 1);
+            if (sub === 'sword') {
+              // 明確的飛劍劍格十字
+              FX.line(g, x - cs * 8 - sn * 3.5, y - sn * 8 + cs * 3.5, x - cs * 8 + sn * 3.5, y - sn * 8 - cs * 3.5, 1.5, c3, 0.95);
+            } else if (sub === 'spear') {
+              // 鬼兵紅纓長槍頭
+              FX.disc(g, x, y, 3, 3, '#ffffff', 0.95);
+              P(g, x - cs * 8, y - sn * 8, 4, 2, '#ff2020', 0.9);
+            } else {
+              FX.star(g, x, y, 4, '#ffffff', 0.9, 4);
+            }
+          });
         } else if (q >= 1) {
-          FX.once(e, 'bh' + i, () => { if (i % 3 === 0) { SHAKE(0.35); E.burst(tx, ty, 6, ['#ffffff', c3, c1], 65, 0.4); } });
+          FX.once(e, 'bh' + i, () => { if (i % 3 === 0) { SHAKE(0.35); E.burst(tgx, tgy, 6, ['#ffffff', c3, c1], 65, 0.4); } });
           const u = seg(p, st + 0.22, st + 0.42);
-          if (u < 1) { FX.star(g, tx, ty, 7 * (1 - u) + 2, '#ffffff', 1 - u, 4); FX.ring(g, tx, ty, 3 + u * 14, 1.5, c1, 1 - u); }
+          if (u < 1) { FX.star(g, tgx, tgy, 7 * (1 - u) + 2, '#ffffff', 1 - u, 4); FX.ring(g, tgx, tgy, 3 + u * 14, 1.5, c1, 1 - u); }
         }
       }
-      // 最後壓軸大爆破
       const fin = seg(p, 0.72, 0.98);
       if (fin > 0 && fin < 1) {
-        const a = 1 - fin, mx = T.reduce((s, m) => s + m.x, 0) / T.length;
-        FX.once(e, 'bfin', () => { SHAKE(0.7); E.burst(mx, 144, 24, ['#ffffff', c3, c1, c2], 105, 0.65); });
-        LIT(g, () => { FX.ring(g, mx, GY, 10 + fin * 110, 3 * a + 0.5, c3, a, 0.22); pxCracks(g, mx, GY, 14 + fin * 30, 37, a, c1); });
+        const a = 1 - fin;
+        FX.once(e, 'bfin', () => { SHAKE(0.7); E.burst(tx, 144, 24, ['#ffffff', c3, c1, c2], 105, 0.65); });
+        LIT(g, () => { FX.ring(g, tx, GY, 10 + fin * 110, 3 * a + 0.5, c3, a, 0.22); pxCracks(g, tx, GY, 14 + fin * 30, 37, a, c1); });
       }
       return { flash: fin > 0 && fin < 0.08 ? 0.5 : 0 };
     },
 
+    // 4B. 無名劍魄專屬：無名一劍（單體精準鎖定：一點孤絕寒星 → 聚焦該名隊友的一劍橫斷空間！）
+    onesword(g, e, p, c1, c2, c3) {
+      const imp = 0.32, { T, ty } = partyTarget(e), t = e.tg || T[0];
+      const cy = Math.min(152, Math.max(128, t.y || ty)), x0 = Math.max(0, t.x - 56), x1 = Math.min(320, t.x + 56);
+      const dark = 0.48 * seg(p, 0, 0.22) * (1 - seg(p, 0.78, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#02040c', dark);
+      if (p < imp) {
+        const u = seg(p, 0, imp);
+        SND(e, 'os0', 'enemy_charge');
+        LIT(g, () => {
+          FX.star(g, t.x, cy, 4 + u * 16, '#ffffff', u, 4);
+          FX.ring(g, t.x, cy, Math.max(2, (1 - u) * 30), 1.5, c1, u);
+        });
+      }
+      const q = seg(p, imp, 0.95);
+      if (q > 0 && q < 1) {
+        SND(e, 'os1', 'x_slash');
+        FX.once(e, 'shk', () => { SHAKE(0.75); E.burst(t.x, cy, 22, ['#ffffff', c1, c2], 105, 0.6); });
+        const a = 1 - q, sep = Math.round(OUT(Math.min(1, q * 2.8)) * 9);
+        P(g, x0, cy - sep, x1 - x0, sep * 2, '#040814', 0.55 * a);
+        LIT(g, () => {
+          P(g, x0, cy - sep - 1, x1 - x0, 2, c1, 0.95 * a);
+          P(g, x0, cy + sep, x1 - x0, 2, c1, 0.95 * a);
+          P(g, x0, cy - sep, x1 - x0, 1, '#ffffff', a);
+          FX.star(g, t.x, cy, 20 * a + 4, '#ffffff', a, 4);
+          FX.ring(g, t.x, GY, 6 + q * 48, 2.2 * a + 0.5, c1, a, 0.24);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.09 ? 0.58 : 0 };
+    },
+
+    // 4B2. 無名劍魄二階殺招：劍冢埋鋒（斷劍破土與天際同時湧出 → 銀藍劍龍捲貫穿全場！）
+    swordvortex(g, e, p, c1, c2, c3) {
+      const imp = 0.32, { T, tx, ty } = partyTarget(e);
+      const dark = 0.52 * seg(p, 0, 0.18) * (1 - seg(p, 0.82, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#040612', dark);
+      SND(e, 'sv', 'x_slash');
+      const env = Math.sin(seg(p, 0.04, 0.96) * PI);
+      LIT(g, () => {
+        for (let i = 0; i < 16; i++) {
+          const an = p * 11 + i * PI / 8, h = ((i * 17 + p * 140) % 130);
+          const rx = 18 + (1 - h / 130) * 44, x = tx + Math.cos(an) * rx, y = GY - h;
+          FX.line(g, x - 6, y + 4, x + 6, y - 4, 2.2, i % 2 ? c1 : '#ffffff', 0.88 * env);
+          FX.line(g, x - 2, y - 2, x + 2, y + 2, 1.2, c3, 0.9 * env);
+        }
+        if (p >= imp) {
+          const q = seg(p, imp, 0.96), qa = 1 - q;
+          FX.once(e, 'svb', () => { SHAKE(0.88); T.forEach(m => E.burst(m.x, m.y || ty, 22, ['#ffffff', c1, c2], 110, 0.7)); });
+          P(g, tx - 14 * qa, 0, 28 * qa, GY, c1, 0.45 * qa);
+          P(g, tx - 4 * qa, 0, 8 * qa, GY, '#ffffff', 0.9 * qa);
+          FX.ring(g, tx, GY, 12 + q * 140, 3.5 * qa + 0.5, c1, qa, 0.22);
+          pxCracks(g, tx, GY, 16 + q * 48, 29, qa, c1);
+        }
+      });
+      return { flash: p >= imp && p < imp + 0.08 ? 0.62 : 0 };
+    },
+
+    // 4C. 天劍遺鋒專屬：蒼穹巨型天劍降世（比無名劍魄更具威壓：蒼穹裂開 → 黃金巨劍貫穿天地劈落！）
+    skyblade(g, e, p, c1, c2, c3) {
+      const imp = 0.38, { T, tx } = partyTarget(e);
+      const dark = 0.64 * seg(p, 0, 0.2) * (1 - seg(p, 0.84, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#0a0814', dark);
+      // 蒼穹開裂＋懸空黃金巨劍顯現下墜
+      const fall = IN(seg(p, 0.06, imp));
+      if (p < imp + 0.45) {
+        SND(e, 'sb0', 'enemy_charge');
+        const tipY = p < imp ? lerp(-12, GY, fall) : GY;
+        const fade = p < imp ? 1 : 1 - seg(p, imp + 0.1, imp + 0.45);
+        LIT(g, () => {
+          // 蒼穹裂縫金光
+          FX.disc(g, tx, 8, 54 * fade, 10 * fade, c1, 0.65 * fade);
+          FX.disc(g, tx, 8, 28 * fade, 5 * fade, '#ffffff', 0.9 * fade);
+          // 巨型黃金天劍本體（寬 24px 劍身＋巨型黃金護手＋劍柄）
+          const topY = tipY - 132;
+          P(g, tx - 14, topY, 28, Math.max(2, tipY - topY - 18), c2, 0.55 * fade);
+          P(g, tx - 10, topY, 20, Math.max(2, tipY - topY - 16), c1, 0.92 * fade);
+          P(g, tx - 3, topY, 6, Math.max(2, tipY - topY - 10), '#ffffff', fade);
+          // 劍尖三角
+          for (let dy = 0; dy < 18; dy++) {
+            const hw = Math.max(1, Math.round((1 - dy / 18) * 10));
+            P(g, tx - hw, tipY - 18 + dy, hw * 2, 1, dy > 10 ? '#ffffff' : c1, 0.95 * fade);
+          }
+          // 巨型護手
+          if (topY + 24 > -10) {
+            P(g, tx - 26, topY + 20, 52, 6, c2, 0.9 * fade);
+            P(g, tx - 24, topY + 21, 48, 3, c1, fade);
+            P(g, tx - 16, topY + 22, 32, 1, '#ffffff', fade);
+          }
+        });
+      }
+      // 巨劍劈落大地：衝天金色劍氣柱＋雙層震盪波＋周圍神劍共鳴
+      const q = seg(p, imp, 0.96);
+      if (q > 0 && q < 1) {
+        SND(e, 'sb1', 'x_boomdeep');
+        FX.once(e, 'shk', () => { SHAKE(0.98); T.forEach(m => E.burst(m.x, m.y || 146, 26, ['#ffffff', c1, c2], 125, 0.8)); });
+        const a = 1 - seg(q, 0.45, 1), cw = Math.round(32 * a + 4);
+        LIT(g, () => {
+          P(g, tx - cw, 0, cw * 2, GY, c1, 0.42 * a);
+          P(g, tx - Math.max(2, cw * 0.35), 0, Math.max(4, cw * 0.7), GY, '#ffffff', 0.88 * a);
+          FX.ring(g, tx, GY, 16 + q * 185, 5 * a + 1, c1, a, 0.22);
+          FX.ring(g, tx, GY, 10 + q * 135, 3 * a + 0.5, '#ffffff', a, 0.22);
+          pxCracks(g, tx, GY, 22 + q * 64, 53, a, c1);
+          // 兩側飛散金色劍氣刃
+          for (let i = 0; i < 10; i++) {
+            const side = i % 2 ? 1 : -1, dist = 16 + q * (55 + i * 14);
+            const sx = tx + side * dist, sy = GY - 10 - q * (28 + (i % 3) * 18);
+            FX.line(g, sx, sy, sx + side * 12, sy - 8, 2, i % 2 ? c1 : '#ffffff', a);
+          }
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.11 ? 0.78 : 0 };
+    },
+
+    // 4D. 劍心魔專屬：心魔劍獄（深黑緋紅魔霧＋血紅心魔魔眼＋黑鐵鎖鏈劍牢＋萬邪魔劍貫穿＋血紅魔劍十字撕裂）
+    heartblade(g, e, p, c1, c2, c3) {
+      const imp = 0.30, { T, tx, ty } = partyTarget(e);
+      const dark = 0.64 * seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#0d0209', dark);
+      const env = seg(p, 0, 0.12) * (1 - seg(p, 0.84, 1));
+      if (env > 0.01) {
+        for (let i = 0; i < 14; i++) {
+          const mx = tx - 92 + i * 14 + Math.sin(p * 12 + i) * 3;
+          const mh = 8 + H(i, 7) * 14 * env;
+          P(g, mx - 5, GY - mh, 10, mh + 2, '#1a0414', 0.72 * env);
+          P(g, mx - 2, GY - mh * 0.65, 4, mh * 0.65, c1, 0.48 * env);
+        }
+        const cage = OUT(seg(p, 0.04, 0.28)) * (1 - seg(p, 0.78, 1));
+        for (let i = 0; i < 6; i++) {
+          const px = tx - 72 + i * 28.8, ch = 96 * cage;
+          if (ch < 2) continue;
+          P(g, px - 2, GY - ch, 4, ch, '#180614', 0.88 * cage);
+          P(g, px - 1, GY - ch, 2, ch, c2, 0.8 * cage);
+          for (let y = GY - 8; y > GY - ch; y -= 12) P(g, px - 3, y, 6, 2, c1, 0.7 * cage);
+        }
+        const eyeOpen = OUT(seg(p, 0.04, 0.24)) * (1 - seg(p, 0.78, 1));
+        const ex = tx, ey = Math.max(28, ty - 68), erx = 34 * eyeOpen, ery = 13 * eyeOpen;
+        if (eyeOpen > 0.05) {
+          FX.disc(g, ex, ey, erx + 8, ery + 6, '#140212', 0.82 * eyeOpen);
+          LIT(g, () => {
+            FX.disc(g, ex, ey, erx, ery, '#5a0828', 0.85 * eyeOpen);
+            FX.disc(g, ex, ey, erx * 0.78, ery * 0.78, c1, 0.9 * eyeOpen);
+            FX.disc(g, ex, ey, ery * 0.85, ery * 0.85, '#ff1838', 0.95 * eyeOpen);
+          });
+          const pw = p >= imp && p < imp + 0.22 ? 2 : 4;
+          P(g, ex - pw / 2, ey - ery * 0.78, pw, ery * 1.56, '#0a0008', 0.96 * eyeOpen);
+          LIT(g, () => {
+            P(g, ex - 1, ey - ery * 0.65, 2, ery * 1.3, c3, 0.92 * eyeOpen);
+            FX.ring(g, ex, ey, erx + 4, 1.5, c1, 0.75 * eyeOpen, 0.42);
+          });
+        }
+      }
+      for (let i = 0; i < 12; i++) {
+        const st = 0.06 + (i % 4) * 0.03, drop = seg(p, imp - 0.06 + (i % 4) * 0.03, imp + 0.14 + (i % 4) * 0.03);
+        const fade = 1 - seg(p, 0.76, 0.96); if (p < st || fade <= 0.01) continue;
+        const m = T[i % T.length], sx = tx + (i - 5.5) * 18, sy = Math.max(20, ty - 74) + (i % 3) * 8;
+        const dx = m.x + (H(i, 3) - 0.5) * 30, dy = GY - 2;
+        const x = lerp(sx, dx, IN(drop)), y = lerp(sy, dy, IN(drop));
+        const ang = Math.atan2(dy - sy, dx - sx), cx = Math.cos(ang), cy = Math.sin(ang);
+        FX.line(g, x - cx * 24, y - cy * 24, x, y, 5, '#12020c', 0.85 * fade);
+        LIT(g, () => {
+          FX.line(g, x - cx * 22, y - cy * 22, x, y, 3, c1, 0.92 * fade);
+          FX.line(g, x - cx * 18, y - cy * 18, x, y, 1.2, c3, fade);
+          FX.line(g, x - cx * 18 - cy * 5, y - cy * 18 + cx * 5, x - cx * 18 + cy * 5, y - cy * 18 - cx * 5, 2, c2, 0.9 * fade);
+        });
+      }
+      const q = seg(p, imp, 0.94);
+      if (q > 0 && q < 1) {
+        SND(e, 'hb', 'x_slash');
+        FX.once(e, 'shk', () => { SHAKE(0.95); T.forEach(m => E.burst(m.x, m.y || ty, 24, ['#ffffff', c3, c1, '#2a0418'], 108, 0.75)); });
+        const a = 1 - seg(q, 0.45, 1), ex = OUT(Math.min(1, q * 3.6));
+        const cuts = [
+          [tx - 88, ty - 68, tx + 88, ty + 46],
+          [tx + 88, ty - 68, tx - 88, ty + 46],
+          [tx - 98, ty - 8, tx + 98, ty - 8],
+          [tx, ty - 88, tx, GY],
+        ];
+        cuts.forEach(([x0, y0, x1, y1], i) => {
+          const cx1 = lerp(x0, x1, ex), cy1 = lerp(y0, y1, ex);
+          FX.line(g, x0, y0, cx1, cy1, (13 - i) * a + 2, '#12020a', 0.82 * a);
+          LIT(g, () => {
+            FX.line(g, x0, y0, cx1, cy1, (8 - i * 0.6) * a + 1.5, c2, 0.72 * a);
+            FX.line(g, x0, y0, cx1, cy1, (4.5 - i * 0.4) * a + 1, c1, 0.96 * a);
+            FX.line(g, x0, y0, cx1, cy1, 1.5, c3, a);
+          });
+        });
+        LIT(g, () => {
+          FX.ring(g, tx, ty - 6, 14 + q * 82, 3 * a + 0.5, c1, a);
+          pxCracks(g, tx, GY, 24 + q * 48, 37, a, c1);
+          if (q < 0.5) pxBolt(g, tx - 48, 12, tx + 42, GY, 6, c1, '#581048', a, 71, 2);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.09 ? 0.68 : 0 };
+    },
+
+    // 4E. 玄霜木后專屬：極寒霜雪暴風＋六角冰晶雪花陣＋破地冰柱＋畫面結霜！
+    frost(g, e, p, c1, c2, c3) {
+      const imp = 0.30, { T, tx, ty } = partyTarget(e);
+      const envAll = seg(p, 0, 0.16) * (1 - seg(p, 0.82, 1));
+      // 冷藍薄幕＋畫面四角結霜（保持畫面清亮通透，不悶黑）
+      if (envAll > 0.01) {
+        P(g, 0, 0, 320, 180, '#142c4c', 0.22 * envAll);
+        for (let i = 0; i < 4; i++) {
+          const w = 4 + i * 5;
+          P(g, 0, 0, 320, w, '#d8f4ff', (0.24 - i * 0.05) * envAll);
+          P(g, 0, 180 - w, 320, w, '#d8f4ff', (0.24 - i * 0.05) * envAll);
+          P(g, 0, 0, w, 180, '#c0ecff', (0.2 - i * 0.04) * envAll);
+          P(g, 320 - w, 0, w, 180, '#c0ecff', (0.2 - i * 0.04) * envAll);
+        }
+      }
+      SND(e, 'fr0', 'spell_ice');
+      // 漫天橫捲暴風雪＋飄零寒梅雪瓣
+      for (let i = 0; i < 48; i++) {
+        const u = fr(p * (1.6 + H(i, 2) * 0.8) + H(i, 5));
+        const sx = 330 - u * 360, sy = (H(i, 7) * 170 + u * 48) % 176;
+        const sz = i % 5 === 0 ? 3 : i % 2 ? 2 : 1;
+        P(g, sx, sy, sz, sz, i % 3 ? '#ffffff' : c1, 0.85 * envAll);
+      }
+      // 隊伍上空旋轉綻放的巨大六角冰晶雪花陣
+      const sf = seg(p, 0.04, 0.88), sfa = Math.sin(sf * PI);
+      if (sfa > 0.02) {
+        const R = 22 + OUT(Math.min(1, sf * 2.2)) * 38, rot = p * 1.6, cy = ty - 38;
+        LIT(g, () => {
+          for (let i = 0; i < 6; i++) {
+            const an = rot + i * PI / 3, x1 = tx + Math.cos(an) * R, y1 = cy + Math.sin(an) * R * 0.72;
+            FX.line(g, tx, cy, x1, y1, 3, c2, 0.65 * sfa);
+            FX.line(g, tx, cy, x1, y1, 1.5, '#ffffff', 0.95 * sfa);
+            // 雪花分岔冰枝
+            const bx = tx + Math.cos(an) * R * 0.58, by = cy + Math.sin(an) * R * 0.58 * 0.72;
+            for (const sg of [-1, 1]) {
+              FX.line(g, bx, by, bx + Math.cos(an + sg * 0.85) * R * 0.28, by + Math.sin(an + sg * 0.85) * R * 0.22, 1.2, c1, 0.9 * sfa);
+            }
+          }
+          FX.ring(g, tx, cy, R * 0.42, 1.5, c1, 0.8 * sfa, 0.72);
+        });
+      }
+      // 爆發期：地面結冰＋多根尖銳半透明冰柱破土刺出！
+      const q = seg(p, imp, 0.95);
+      if (q > 0 && q < 1) {
+        SND(e, 'fr1', 'x_boomdeep');
+        FX.once(e, 'shk', () => { SHAKE(0.75); T.forEach(m => E.burst(m.x, m.y || ty, 20, ['#ffffff', c1, c2], 95, 0.68)); });
+        const env = q < 0.22 ? OUT(q / 0.22) : 1 - seg(q, 0.62, 1);
+        T.forEach((m, j) => {
+          FX.disc(g, m.x, GY, 24 * env, 4, c1, 0.6 * env);
+          for (let k = -1; k <= 1; k++) {
+            const ix = m.x + k * 10, ih = Math.round((k === 0 ? 52 : 34) * env);
+            for (let dy = 0; dy < ih; dy += 2) {
+              const hw = Math.max(1, Math.round((1 - dy / ih) * (k === 0 ? 7 : 5)));
+              P(g, ix - hw, GY - dy, hw * 2, 2, c2, 0.55 * env);
+              P(g, ix - Math.max(1, hw - 1), GY - dy, Math.max(2, (hw - 1) * 2), 2, c1, 0.72 * env);
+              P(g, ix - 1, GY - dy, 2, 2, '#ffffff', 0.9 * env);
+            }
+          }
+          FX.ring(g, m.x, GY, 8 + q * 38, 2 * (1 - q) + 0.5, '#ffffff', 1 - q, 0.24);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.08 ? 0.52 : 0 };
+    },
+
     // 5. 天降萬雷（雷閣舊主）：烏雲壓頂 → 8 道粗像素分岔天雷全場狂劈＋地面電網
     thunder(g, e, p, c1, c2, c3) {
-      const T = e.party && e.party.length ? e.party : [{ x: 76, y: 146 }];
+      const { T } = partyTarget(e);
       const dark = 0.55 * seg(p, 0, 0.16) * (1 - seg(p, 0.82, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#040618', dark);
-      // 烏雲壓頂
       const ca = seg(p, 0, 0.15) * (1 - seg(p, 0.8, 1));
       if (ca > 0) for (let i = 0; i < 8; i++) FX.disc(g, 20 + i * 38, 14 + (i % 2) * 5, 28, 12, '#1a2038', 0.88 * ca);
       let fl = 0;
@@ -8274,27 +8904,103 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
       return { flash: fl };
     },
 
-    // 6. 吞天巨浪：高過半個螢幕（105px）的巨型像素海嘯拍落全場＋漫天白沫
+    // 6. 吞天巨浪（大潮吞天等）：更通透半透明＋三層景深＋前捲巨浪頭＋漫天白沫水花，極具魄力！
     tsunami(g, e, p, c1, c2, c3) {
-      const dark = 0.35 * seg(p, 0, 0.2) * (1 - seg(p, 0.78, 1));
-      if (dark > 0.01) P(g, 0, 0, 320, 180, '#041020', dark);
+      const dark = 0.32 * seg(p, 0, 0.18) * (1 - seg(p, 0.8, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#041024', dark);
       SND(e, 'wv', 'x_tide');
-      const q = seg(p, 0.08, 0.92), front = lerp(340, -90, q), a = 0.92 * (1 - seg(p, 0.72, 1));
+      const q = seg(p, 0.06, 0.94), front = lerp(345, -110, q), a = 1 - seg(q, 0.74, 1);
       if (q > 0 && q < 1) {
-        for (let k = 0; k < 104; k += 2) {
-          const u = k / 104, crest = Math.sin(u * PI), hh = Math.round(crest * 112 + Math.sin(k * 0.24 + p * 18) * 6);
+        // 遠景背景浪（較半透明，拉出驚濤駭浪的深度）
+        for (let k = 0; k < 130; k += 3) {
+          const u = k / 130, crest = Math.sin(u * PI), hh = Math.round(crest * 126 + Math.sin(k * 0.18 + p * 14) * 7);
+          if (hh <= 2) continue;
+          const xx = Math.round(front + 26 + k);
+          if (xx < -4 || xx > 324) continue;
+          P(g, xx, 170 - hh, 3, hh, c2, 0.34 * a);
+          P(g, xx, 170 - hh, 3, 4, c3, 0.45 * a);
+        }
+        // 主體翻捲巨浪（半透明水壁＋內部透光水紋＋厚實白沫浪脊）
+        for (let k = 0; k < 118; k += 2) {
+          const u = k / 118;
+          // 前陡後緩的真實海嘯波形（u=0.22 處最高！）
+          const shape = u < 0.25 ? Math.sin((u / 0.25) * PI * 0.5) : Math.cos(((u - 0.25) / 0.75) * PI * 0.5);
+          const hh = Math.round(shape * 124 + Math.sin(k * 0.22 + p * 20) * 6);
           if (hh <= 2) continue;
           const xx = Math.round(front + k);
           if (xx < -4 || xx > 324) continue;
-          P(g, xx, 168 - hh, 2, hh, c2, a * 0.9);
-          P(g, xx, 168 - hh, 2, Math.max(6, Math.round(hh * 0.62)), c1, a);
-          P(g, xx, 168 - hh, 2, 5, c3, a);
+          P(g, xx, 170 - hh, 2, hh, c2, 0.44 * a);
+          P(g, xx, 170 - hh, 2, Math.max(8, Math.round(hh * 0.58)), c1, 0.54 * a);
+          // 浪壁透光斜紋
+          if ((k + Math.floor(p * 40)) % 10 < 4) P(g, xx, 170 - Math.round(hh * 0.72), 2, Math.round(hh * 0.26), c3, 0.28 * a);
+          // 浪頂翻滾白沫
+          P(g, xx, 170 - hh, 2, 6, c3, 0.78 * a);
+          P(g, xx, 170 - hh, 2, 2, '#ffffff', 0.9 * a);
+        }
+        // 巨型前捲浪舌（向前撲蓋下來的鉤狀浪頭，魄力核心！）
+        const curlX = front + 24, curlY = 56 + Math.sin(p * 18) * 4;
+        for (let j = 0; j < 14; j++) {
+          const an = -PI * 0.85 + (j / 13) * PI * 0.95;
+          const r = 24 - j * 0.7, cx = curlX - 10 + Math.cos(an) * r, cy = curlY + 14 + Math.sin(an) * r * 0.85;
+          FX.disc(g, cx, cy, 8 - j * 0.25, 6 - j * 0.2, j % 2 ? c1 : c3, 0.52 * a);
+          FX.disc(g, cx - 2, cy - 1, 4, 3, '#ffffff', 0.75 * a);
+        }
+        // 浪頭前飛濺的漫天水花與水霧
+        for (let i = 0; i < 24; i++) {
+          const sx = front - 14 + H(i, 3) * 95, sy = 42 + H(i, 7) * 115 + Math.sin(p * 24 + i) * 6;
+          P(g, sx, sy, i % 3 ? 2 : 3, i % 3 ? 2 : 3, i % 2 ? '#ffffff' : c3, 0.72 * a);
         }
         (e.party || []).forEach((m, j) => {
-          if (front + 30 < m.x) FX.once(e, 'tw' + j, () => { SHAKE(0.75); E.burst(m.x, m.y, 20, ['#ffffff', c3, c1], 95, 0.65, 110, 2); });
+          if (front + 34 < m.x) FX.once(e, 'tw' + j, () => { SHAKE(0.82); E.burst(m.x, m.y, 22, ['#ffffff', c3, c1], 105, 0.68, 110, 2); });
         });
       }
-      return { flash: p > 0.35 && p < 0.42 ? 0.38 : 0 };
+      return { flash: p > 0.30 && p < 0.38 ? 0.36 : 0 };
+    },
+
+    // 6B. 流霞蛟王專屬：霞潮翻湧／霞光覆海（粉金與碧藍交織的半透明流霞雲潮＋漫天霞霧彩帶，絕不像劍氣！）
+    xiatide(g, e, p, c1, c2, c3) {
+      const { T } = partyTarget(e);
+      const envAll = seg(p, 0, 0.16) * (1 - seg(p, 0.8, 1));
+      if (envAll > 0.01) P(g, 0, 0, 320, 180, '#1c0820', 0.34 * envAll);
+      SND(e, 'xt', 'x_tide');
+      const q = seg(p, 0.06, 0.94), front = lerp(335, -95, q), a = 1 - seg(q, 0.72, 1);
+      if (q > 0 && q < 1) {
+        // 上層漫天粉金流霞彩雲帶（橫貫天空的仙島晚霞）
+        LIT(g, () => {
+          for (let band = 0; band < 4; band++) {
+            const by = 44 + band * 24;
+            for (let k = 0; k < 120; k += 4) {
+              const xx = Math.round(front + band * 18 + k);
+              if (xx < -6 || xx > 326) continue;
+              const u = k / 120, wv = Math.sin(u * PI) * (12 + Math.sin(k * 0.12 + p * 12 + band) * 5);
+              P(g, xx, by - wv * 0.5, 4, wv, band % 2 ? '#ffd0a0' : c1, 0.28 * a);
+              P(g, xx, by - wv * 0.2, 4, Math.max(2, wv * 0.4), c3, 0.36 * a);
+            }
+          }
+        });
+        // 下層半透明粉藍霞光水潮（映著晚霞的瑤池巨潮，柔和翻湧）
+        for (let k = 0; k < 112; k += 2) {
+          const u = k / 112, crest = Math.sin(u * PI);
+          const hh = Math.round(crest * 84 + Math.sin(k * 0.2 + p * 16) * 6);
+          if (hh <= 2) continue;
+          const xx = Math.round(front + k);
+          if (xx < -4 || xx > 324) continue;
+          P(g, xx, 170 - hh, 2, hh, c2, 0.42 * a);
+          P(g, xx, 170 - hh, 2, Math.max(6, Math.round(hh * 0.55)), c1, 0.48 * a);
+          P(g, xx, 170 - hh, 2, 4, '#ffe8f8', 0.72 * a);
+        }
+        // 飄舞的流霞光塵與水霧泡
+        LIT(g, () => {
+          for (let i = 0; i < 26; i++) {
+            const sx = front + H(i, 3) * 110, sy = 40 + H(i, 5) * 116 + Math.sin(p * 10 + i) * 8;
+            FX.disc(g, sx, sy, i % 3 ? 2 : 3.5, i % 3 ? 2 : 3.5, i % 2 ? '#ffd8b0' : c3, 0.65 * a);
+          }
+        });
+        T.forEach((m, j) => {
+          if (front + 36 < m.x) FX.once(e, 'xtw' + j, () => { SHAKE(0.65); E.burst(m.x, m.y, 18, ['#ffffff', '#ffd0a0', c1, c2], 88, 0.65); });
+        });
+      }
+      return { flash: p > 0.28 && p < 0.36 ? 0.32 : 0 };
     },
 
     // 7. 逆時震碎（司歲、砂衛・昨日）：覆蓋全場的巨大逆轉像素時輪＋時光裂縫震碎
@@ -8329,35 +9035,705 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
       return { flash: p >= imp && p < imp + 0.08 ? 0.6 : 0 };
     },
 
-    // 8. 幽冥紫炎漩渦（殭屍王、玄尾妖狐、冥河擺渡人）：巨大鬼火／狐火漩渦席捲全場＋地面衝天火柱
-    spirit(g, e, p, c1, c2, c3) {
-      const imp = 0.34, T = e.party && e.party.length ? e.party : [{ x: 76, y: 146 }];
-      const cx = T.reduce((s, m) => s + m.x, 0) / T.length, cy = 128;
+    // 8. 幽冥／狐火／冥河細分：殭屍王(ghost 躁動幽靈群＋碧綠屍火)｜玄尾妖狐(fox 粉紫狐火連環爆)｜冥河擺渡人(river 冥河魂霧魂燈)
+    spirit(g, e, p, c1, c2, c3, sub) {
+      const imp = 0.34, { T, tx, ty } = partyTarget(e), cx = tx, cy = 128;
       const dark = 0.56 * seg(p, 0, 0.2) * (1 - seg(p, 0.8, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#080412', dark);
       SND(e, 'sp', 'x_boomdeep');
       const a = 1 - seg(p, 0.72, 1);
-      LIT(g, () => {
-        for (let i = 0; i < 24; i++) {
-          const an = p * 7 + i * PI / 12, rr = p < imp ? lerp(95, 16, seg(p, 0, imp)) : lerp(16, 115, seg(p, imp, 0.95));
-          const x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr * 0.52;
-          FX.disc(g, x, y, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 2 ? c1 : c3, 0.9 * a);
+      if (sub === 'ghost') {
+        // 殭屍王：大量躁動像素幽靈從右側與地底狂衝而來！
+        for (let i = 0; i < 16; i++) {
+          const u = fr(p * 1.45 + H(i, 3)), gx = lerp(290, -20, u), gy = 56 + H(i, 5) * 96 + Math.sin(p * 22 + i) * 7;
+          const ga = Math.sin(u * PI) * 0.9 * a;
+          P(g, gx + 1, gy, 5, 1, c3, ga); P(g, gx, gy + 1, 7, 5, c1, ga);
+          P(g, gx + 1, gy + 6, 1, 2, c1, ga); P(g, gx + 3, gy + 6, 1, 2, c1, ga); P(g, gx + 5, gy + 6, 1, 2, c1, ga);
+          P(g, gx + 1, gy + 2, 1, 2, '#ff3030', ga); P(g, gx + 4, gy + 2, 1, 2, '#ff3030', ga);
         }
-      });
+      } else if (sub === 'fox') {
+        // 玄尾妖狐：九顆巨大粉紫狐火球螺旋環繞收縮後連環炸裂
+        LIT(g, () => {
+          for (let i = 0; i < 9; i++) {
+            const an = p * 8 + i * PI * 2 / 9, rr = p < imp ? lerp(88, 12, seg(p, 0, imp)) : lerp(12, 105, seg(p, imp, 0.92));
+            const x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr * 0.56;
+            FX.disc(g, x, y, 7, 7, c1, 0.7 * a);
+            FX.disc(g, x, y, 3.5, 3.5, '#ffffff', 0.95 * a);
+          }
+        });
+      } else {
+        // 冥河擺渡人：冥河碧綠魂霧橫捲＋飄浮魂燈漩渦
+        LIT(g, () => {
+          for (let i = 0; i < 20; i++) {
+            const an = p * 6 + i * PI / 10, rr = p < imp ? lerp(95, 16, seg(p, 0, imp)) : lerp(16, 115, seg(p, imp, 0.95));
+            const x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr * 0.45;
+            FX.disc(g, x, y, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 2 ? c1 : c3, 0.85 * a);
+          }
+        });
+      }
       const q = seg(p, imp, 0.95);
       if (q > 0 && q < 1) {
-        FX.once(e, 'spsh', () => { SHAKE(0.8); T.forEach(m => E.burst(m.x, m.y, 18, ['#ffffff', c3, c1, c2], 95, 0.7)); });
-        const env = Math.sin(q * PI), hh = Math.round(env * 150);
-        T.forEach((m, j) => {
+        FX.once(e, 'spsh', () => { SHAKE(0.8); T.forEach(m => E.burst(m.x, m.y || ty, 18, ['#ffffff', c3, c1, c2], 95, 0.7)); });
+        const env = Math.sin(q * PI), hh = Math.round(env * 145);
+        T.forEach((m) => {
           const w = Math.round(8 + env * 8);
           LIT(g, () => {
-            P(g, m.x - w, GY - hh, w * 2, hh, c1, 0.65 * env);
+            P(g, m.x - w, GY - hh, w * 2, hh, c1, 0.6 * env);
             P(g, m.x - 3, GY - hh, 6, hh, c3, 0.9 * env);
-            FX.ring(g, m.x, GY, 8 + q * 34, 2.5 * (1 - q) + 0.5, c1, 1 - q, 0.25);
+            FX.ring(g, m.x, GY, 8 + q * 36, 2.5 * (1 - q) + 0.5, c1, 1 - q, 0.25);
           });
         });
       }
       return { flash: p >= imp && p < imp + 0.07 ? 0.52 : 0 };
+    },
+
+    // ============================================================
+    //  一階群體差異化演出（與二階殺招做出明確變化與強化階梯）
+    // ============================================================
+    // 9. 浮游彈幕齊發（萬機齊發、萬象鏡光、九尾狐火）
+    volley(g, e, p, c1, c2, c3, sub) {
+      const b = e.from, { T, ty } = partyTarget(e);
+      SND(e, 'vl', 'x_zap');
+      const N = 15, pts = [];
+      for (let k = 0; k < 5; k++) pts.push([b.x - 16 - (k % 2) * 14, Math.max(32, b.y - 36 + k * 18)]);
+      LIT(g, () => {
+        const pa = seg(p, 0, 0.14) * (1 - seg(p, 0.72, 0.95));
+        pts.forEach(([px, py]) => {
+          FX.ring(g, px, py, sub === 'mirror' ? 8 : 6, 1.5, c1, 0.85 * pa);
+          FX.disc(g, px, py, 3, 3, c3, pa);
+        });
+        for (let i = 0; i < N; i++) {
+          const st = 0.08 + (i / N) * 0.44, q = seg(p, st, st + 0.24);
+          const [sx, sy] = pts[i % pts.length], tg = T[i % T.length], tx = tg.x + (H(i, 3) - 0.5) * 18, tgy = (tg.y || ty) + (H(i, 5) - 0.5) * 14;
+          if (q > 0 && q < 1) {
+            const x = lerp(sx, tx, q), y = lerp(sy, tgy, q) + (sub === 'fox' ? Math.sin(q * PI * 2 + i) * 10 : 0);
+            const x0 = lerp(sx, tx, Math.max(0, q - 0.22)), y0 = lerp(sy, tgy, Math.max(0, q - 0.22));
+            FX.line(g, x0, y0, x, y, 3.5, c1, 0.8); FX.disc(g, x, y, 3, 3, '#ffffff', 0.95);
+          } else if (q >= 1) {
+            FX.once(e, 'vlh' + i, () => { if (i % 3 === 0) { SHAKE(0.3); E.burst(tx, tgy, 7, ['#ffffff', c3, c1], 68, 0.4); } });
+          }
+        }
+      });
+      return { flash: p > 0.22 && p < 0.28 ? 0.26 : 0 };
+    },
+    // 10. 螺旋旋斬橫掃（天劍旋斬、劍心亂舞、機關橫掃、橫掃千軍）
+    spinblade(g, e, p, c1, c2, c3, sub) {
+      const { T, tx, ty } = partyTarget(e), q = seg(p, 0.08, 0.92), env = Math.sin(q * PI);
+      SND(e, 'spb', 'x_slash');
+      if (q > 0 && q < 1) {
+        FX.once(e, 'spbh', () => { SHAKE(0.55); T.forEach(m => E.burst(m.x, m.y || ty, 14, ['#ffffff', c3, c1], 82, 0.5)); });
+        LIT(g, () => {
+          for (let k = 0; k < 4; k++) {
+            const a0 = q * 9 + k * PI * 0.5, rx = 28 + k * 14, ry = 10 + k * 4, cy = ty - 6 + (k - 1.5) * 8;
+            g.globalAlpha = CL(0.85 * env); g.strokeStyle = k % 2 ? c1 : c3; g.lineWidth = (sub === 'halberd' ? 6 : 3.5) * env;
+            g.beginPath(); g.ellipse(tx, cy, rx, ry, 0, a0, a0 + PI * 0.85); g.stroke();
+            g.globalAlpha = CL(env); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4;
+            g.beginPath(); g.ellipse(tx, cy, rx, ry, 0, a0 + 0.1, a0 + PI * 0.75); g.stroke();
+          }
+          FX.ring(g, tx, GY, 10 + q * 85, 2.5 * env + 0.5, c1, env, 0.24);
+        });
+      }
+      return { flash: p > 0.24 && p < 0.30 ? 0.32 : 0 };
+    },
+    // 11. 九霄焚羽（漫天燃燒金羽斜雨掃過全隊）
+    feathers(g, e, p, c1, c2, c3) {
+      const { T, ty } = partyTarget(e), env = seg(p, 0, 0.16) * (1 - seg(p, 0.8, 1));
+      SND(e, 'fth', 'spell_fire');
+      LIT(g, () => {
+        for (let i = 0; i < 24; i++) {
+          const st = (i / 24) * 0.42, q = seg(p, st, st + 0.36); if (q <= 0 || q >= 1) continue;
+          const m = T[i % T.length], sx = m.x + 120 + (H(i, 3) - 0.5) * 60, sy = -10 + H(i, 5) * 40;
+          const x = lerp(sx, m.x - 16, q), y = lerp(sy, (m.y || ty) + 6, q);
+          FX.line(g, x + 10, y - 6, x, y, 3.5, c2, 0.7 * env);
+          FX.line(g, x + 8, y - 5, x, y, 1.6, i % 2 ? c1 : c3, env);
+          if (q > 0.78) FX.once(e, 'fh' + i, () => { if (i % 3 === 0) { SHAKE(0.32); E.burst(m.x, m.y || ty, 8, ['#ffffff', c3, c1], 72, 0.45); } });
+        }
+      });
+      return { flash: p > 0.22 && p < 0.28 ? 0.28 : 0 };
+    },
+    // 12. 扇形吐息（地龍吐息噴火熔岩流、流砂倒捲、舊日砂息）
+    magmabreath(g, e, p, c1, c2, c3, sub) {
+      const b = e.from, { T, tx, ty } = partyTarget(e), q = seg(p, 0.08, 0.92), env = Math.sin(q * PI);
+      SND(e, 'mb', 'spell_fire');
+      if (q > 0 && q < 1) {
+        const fx = b.x - 14, fy = Math.min(132, Math.max(66, b.y - 6)), reach = lerp(fx, 8, OUT(Math.min(1, q * 2.2)));
+        FX.once(e, 'mbh', () => { SHAKE(0.65); T.forEach(m => E.burst(m.x, m.y || ty, 18, ['#ffffff', c3, c1, c2], 92, 0.58)); });
+        LIT(g, () => {
+          if (sub === 'fire') {
+            FX.line(g, fx, fy, reach, ty, 20 * env, c2, 0.52 * env);
+            FX.line(g, fx, fy, reach, ty, 11 * env, c1, 0.85 * env);
+            FX.line(g, fx, fy, reach, ty, 4 * env, c3, 0.95 * env);
+          }
+          for (let k = 0; k < 26; k++) {
+            const u = fr(q * 2.3 + H(k, 2)), x = lerp(fx, reach, u), sp = (H(k, 5) - 0.5) * (sub === 'fire' ? 48 : 42) * u;
+            const y = lerp(fy, ty, u) + sp, sz = 3 + u * (sub === 'fire' ? 7.5 : 6);
+            FX.disc(g, x, y, sz, sz * 0.72, k % 3 === 0 ? c3 : (k % 2 ? c1 : c2), 0.78 * env);
+            if (sub === 'fire' && k % 3 === 0) FX.disc(g, x, y - 3, sz * 0.45, sz * 0.4, '#ffffff', 0.75 * env);
+          }
+          if (sub === 'fire') {
+            FX.disc(g, tx, GY, 66 * env, 7 * env, c1, 0.72 * env);
+            for (let i = 0; i < 10; i++) {
+              const lx = tx - 56 + i * 12.5, lh = (8 + H(i, 9) * 14) * env;
+              P(g, lx - 2, GY - lh, 4, lh, i % 2 ? c1 : c3, 0.85 * env);
+            }
+          }
+          FX.disc(g, fx, fy, 13 * env, 13 * env, c3, 0.92 * env);
+        });
+      }
+      return { flash: p > 0.24 && p < 0.30 ? 0.34 : 0 };
+    },
+    // 13. 霜雪漫天（一階群體：極寒暴風雪＋六角雪花陣，無冰柱以與二階霜華千枝拉開強度）
+    blizzard(g, e, p, c1, c2, c3) {
+      const { T, tx, ty } = partyTarget(e), env = seg(p, 0, 0.16) * (1 - seg(p, 0.8, 1));
+      if (env > 0.01) P(g, 0, 0, 320, 180, '#142c4c', 0.18 * env);
+      SND(e, 'blz', 'spell_ice');
+      for (let i = 0; i < 42; i++) {
+        const u = fr(p * 1.8 + H(i, 3)), sx = 330 - u * 360, sy = (H(i, 5) * 170 + u * 44) % 176;
+        P(g, sx, sy, i % 3 ? 2 : 3, 2, i % 2 ? '#ffffff' : c1, 0.85 * env);
+      }
+      const R = 18 + OUT(Math.min(1, p * 2)) * 28, cy = ty - 30;
+      LIT(g, () => {
+        for (let i = 0; i < 6; i++) {
+          const an = p * 2 + i * PI / 3;
+          FX.line(g, tx, cy, tx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.72, 2, c1, 0.8 * env);
+          FX.line(g, tx, cy, tx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.72, 1, '#ffffff', env);
+        }
+      });
+      if (p > 0.26) FX.once(e, 'blzh', () => { SHAKE(0.45); T.forEach(m => E.burst(m.x, m.y || ty, 12, ['#ffffff', c1, c2], 78, 0.5)); });
+      return { flash: p > 0.26 && p < 0.32 ? 0.26 : 0 };
+    },
+    // 14. 深淵水壓／玄甲歸墟（深海高壓水環從上往下重壓全隊）
+    pressure(g, e, p, c1, c2, c3) {
+      const { T, tx, ty } = partyTarget(e), q = seg(p, 0.08, 0.92), env = Math.sin(q * PI);
+      SND(e, 'pr', 'x_tide');
+      if (q > 0 && q < 1) {
+        const py = lerp(36, GY - 6, OUT(Math.min(1, q * 1.6)));
+        FX.once(e, 'prh', () => { SHAKE(0.7); T.forEach(m => E.burst(m.x, m.y || ty, 16, ['#ffffff', c3, c1], 85, 0.55)); });
+        LIT(g, () => {
+          for (let k = 0; k < 3; k++) {
+            const yy = py - k * 14, rx = 62 - k * 8;
+            FX.ring(g, tx, yy, rx, 3.2 * env, k === 0 ? c3 : c1, 0.85 * env, 0.26);
+          }
+          FX.disc(g, tx, GY, 66 * env, 8, c2, 0.48 * env);
+          FX.ring(g, tx, GY, 16 + q * 95, 2.8 * (1 - q) + 0.5, c3, 1 - q, 0.24);
+        });
+      }
+      return { flash: p > 0.28 && p < 0.34 ? 0.32 : 0 };
+    },
+    // 15. 聲波震盪（星嚎、九霄雷鼓、無始鐘鳴、屍氣瀰漫、千悔夢魘、凝時砂暴）
+    howl(g, e, p, c1, c2, c3, sub) {
+      const b = e.from, { T, ty } = partyTarget(e);
+      SND(e, 'hw', sub === 'thunder' ? 'spell_thunder' : 'x_boomdeep');
+      LIT(g, () => {
+        for (let k = 0; k < 4; k++) {
+          const q = seg(p, k * 0.12, k * 0.12 + 0.58); if (q <= 0 || q >= 1) continue;
+          const R = 10 + q * 240, a = 1 - q;
+          FX.ring(g, b.x - 10, b.y, R, (k === 0 ? 4 : 2.5) * a + 0.5, k % 2 ? c3 : c1, 0.88 * a, 0.62);
+        }
+        if (sub === 'thunder' && p > 0.24 && p < 0.65) {
+          T.forEach((m, j) => pxBolt(g, m.x, 12, m.x, GY, 5, c1, c2, 1 - seg(p, 0.24, 0.65), j * 11, 2));
+        }
+      });
+      if (p > 0.24) FX.once(e, 'hwh', () => { SHAKE(0.55); T.forEach(m => E.burst(m.x, m.y || ty, 14, ['#ffffff', c3, c1], 80, 0.5)); });
+      return { flash: p > 0.24 && p < 0.30 ? 0.3 : 0 };
+    },
+
+    // ============================================================
+    //  單體專屬高質感演出（嚴格聚焦在單一目標 t，絕不誤畫成全體！）
+    // ============================================================
+    // S1. 單體天降星盤光柱（天樞光柱、歲月一刻）
+    s_pillar(g, e, p, c1, c2, c3) {
+      const imp = 0.28, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const dark = 0.26 * seg(p, 0, 0.16) * (1 - seg(p, 0.78, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#040814', dark);
+      // 頭頂展開迷你星盤鎖定單一目標
+      const lock = seg(p, 0, imp);
+      if (p < 0.82) {
+        const la = p < imp ? lock : 1 - seg(p, imp + 0.2, 0.82);
+        LIT(g, () => {
+          FX.ring(g, tx, 26, lerp(28, 14, OUT(Math.min(1, lock))), 1.8, c1, 0.9 * la, 0.38);
+          FX.ring(g, tx, 26, 8, 1, c3, 0.85 * la, 0.38);
+          FX.line(g, tx, 26, tx, GY, 1, c3, 0.45 * la);
+        });
+      }
+      const q = seg(p, imp, 0.94);
+      if (q > 0 && q < 1) {
+        SND(e, 'spil', 'x_boomdeep');
+        FX.once(e, 'spilh', () => { SHAKE(0.52); E.burst(tx, tgy, 18, ['#ffffff', c3, c1], 88, 0.55); });
+        const env = q < 0.16 ? OUT(q / 0.16) : 1 - seg(q, 0.48, 1), w = Math.max(2, Math.round(14 * env));
+        LIT(g, () => {
+          P(g, tx - w - 3, 24, (w + 3) * 2, GY - 24, c2, 0.55 * env);
+          P(g, tx - w, 24, w * 2, GY - 24, c1, 0.9 * env);
+          P(g, tx - Math.max(2, w * 0.35), 24, Math.max(4, w * 0.7), GY - 24, '#ffffff', env);
+          FX.disc(g, tx, GY, w * 1.8, 5, c3, 0.85 * env);
+          FX.ring(g, tx, GY, 8 + q * 36, 2.2 * (1 - q) + 0.5, c1, 1 - q, 0.25);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.07 ? 0.34 : 0 };
+    },
+    // S2. 單體鏡面聚焦光束（無相一指、此刻一擊）
+    s_beam(g, e, p, c1, c2, c3) {
+      const imp = 0.22, b = e.from, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const fx = Math.max(170, b.x - 16), fy = Math.min(144, Math.max(76, b.y - 4));
+      if (p < imp) {
+        const u = seg(p, 0, imp);
+        LIT(g, () => { FX.ring(g, fx, fy, 14 * (1 - u) + 3, 1.5, c1, u); FX.line(g, fx, fy, tx, tgy, 1, c3, 0.5 * u); });
+      }
+      const q = seg(p, imp, 0.9);
+      if (q > 0 && q < 1) {
+        SND(e, 'sbm', 'x_zap');
+        FX.once(e, 'sbmh', () => { SHAKE(0.42); E.burst(tx, tgy, 16, ['#ffffff', c3, c1], 82, 0.48); });
+        const env = 1 - seg(q, 0.35, 1), w = Math.max(2, Math.round(9 * env));
+        LIT(g, () => {
+          FX.line(g, fx, fy, tx, tgy, w + 4, c2, 0.5 * env);
+          FX.line(g, fx, fy, tx, tgy, w, c1, 0.92 * env);
+          FX.line(g, fx, fy, tx, tgy, Math.max(1.5, w * 0.35), '#ffffff', env);
+          FX.star(g, tx, tgy, 16 * env + 3, '#ffffff', env, 4);
+          FX.ring(g, tx, tgy, 5 + q * 24, 1.8 * env, c1, env);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.28 : 0 };
+    },
+    // S3. 單體冰枝穿刺（玄霜木后一階單體）
+    s_ice(g, e, p, c1, c2, c3) {
+      const imp = 0.26, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      SND(e, 'sic', 'spell_ice');
+      const q = seg(p, imp, 0.94);
+      if (p < imp) {
+        const u = seg(p, 0, imp);
+        LIT(g, () => FX.disc(g, tx, GY, 18 * u, 4 * u, c1, 0.75 * u));
+      } else if (q > 0 && q < 1) {
+        FX.once(e, 'sich', () => { SHAKE(0.45); E.burst(tx, tgy, 18, ['#ffffff', c1, c2], 85, 0.52); });
+        const env = q < 0.2 ? OUT(q / 0.2) : 1 - seg(q, 0.55, 1);
+        LIT(g, () => {
+          // 三根尖銳寒梅冰枝斜刺貫穿單體
+          [[-14, 48, 12], [0, 56, 0], [14, 42, -10]].forEach(([ox, h0, dx]) => {
+            const hh = h0 * env;
+            FX.line(g, tx + ox, GY, tx + ox + dx * env, GY - hh, 6 * env, c2, 0.65 * env);
+            FX.line(g, tx + ox, GY, tx + ox + dx * env, GY - hh, 3 * env, c1, 0.9 * env);
+            FX.line(g, tx + ox, GY, tx + ox + dx * env, GY - hh, 1.2, '#ffffff', env);
+          });
+          FX.ring(g, tx, GY, 6 + q * 28, 2 * (1 - q) + 0.4, '#ffffff', 1 - q, 0.25);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.28 : 0 };
+    },
+    // S4. 單體凌厲縱劈（遺鋒一擊、心魔一劍、破陣一刀、方天一戟）
+    s_sword(g, e, p, c1, c2, c3, sub) {
+      const imp = 0.26, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const q = seg(p, imp, 0.92);
+      if (p < imp) {
+        const u = seg(p, 0, imp);
+        LIT(g, () => FX.star(g, tx, tgy - 22, 5 + u * 12, c3, u, 4));
+      } else if (q > 0 && q < 1) {
+        SND(e, 'ssw', 'x_slash');
+        FX.once(e, 'sswh', () => { SHAKE(0.55); E.burst(tx, tgy, 18, ['#ffffff', c3, c1], 90, 0.52); });
+        const a = 1 - q, gr = OUT(Math.min(1, q * 3.5));
+        const x0 = sub === 'gold' ? tx : tx + 24, y0 = tgy - 58, x1 = sub === 'gold' ? tx : tx - 24, y1 = GY;
+        LIT(g, () => {
+          FX.line(g, x0, y0, lerp(x0, x1, gr), lerp(y0, y1, gr), 12 * a + 2, c2, 0.55 * a);
+          FX.line(g, x0, y0, lerp(x0, x1, gr), lerp(y0, y1, gr), 5.5 * a + 1, c1, 0.95 * a);
+          FX.line(g, x0, y0, lerp(x0, x1, gr), lerp(y0, y1, gr), 2, '#ffffff', a);
+          FX.ring(g, tx, GY, 6 + q * 34, 2.2 * a + 0.4, c1, a, 0.25);
+          pxCracks(g, tx, GY, 10 + q * 20, 17, a, c1);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.34 : 0 };
+    },
+    // S5. 單體利爪／雷爪／巨顎咬合／紫焰穿心
+    s_claw(g, e, p, c1, c2, c3, sub) {
+      const imp = 0.22, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const q = seg(p, imp, 0.9);
+      if (q > 0 && q < 1) {
+        SND(e, 'scl', sub === 'thunder' ? 'spell_thunder' : 'x_slash');
+        FX.once(e, 'sclh', () => { SHAKE(0.45); E.burst(tx, tgy, 16, ['#ffffff', c3, c1], 80, 0.48); });
+        const a = 1 - q, gr = OUT(Math.min(1, q * 3.2));
+        LIT(g, () => {
+          if (sub === 'bite') {
+            const gap = lerp(22, 3, gr);
+            for (const sg of [-1, 1]) {
+              FX.disc(g, tx, tgy + sg * gap, 18, 4, c2, 0.85 * a);
+              for (let k = -2; k <= 2; k++) P(g, tx + k * 6 - 1, tgy + sg * (gap - 3), 3, 5, '#ffffff', a);
+            }
+          } else {
+            for (let k = -1; k <= 1; k++) {
+              const ox = k * 7, x0 = tx + ox + 16, y0 = tgy - 22, x1 = tx + ox - 16, y1 = tgy + 20;
+              FX.line(g, x0, y0, lerp(x0, x1, gr), lerp(y0, y1, gr), 5 * a + 1, c1, 0.88 * a);
+              FX.line(g, x0, y0, lerp(x0, x1, gr), lerp(y0, y1, gr), 1.6, '#ffffff', a);
+            }
+            if (sub === 'thunder') pxBolt(g, tx, 14, tx, GY, 5, c1, c2, a, 13, 2);
+          }
+          FX.ring(g, tx, tgy, 6 + q * 24, 2 * a + 0.4, c1, a);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.28 : 0 };
+    },
+    // S6. 單體重拳／巨錘／重拍（熔岩重拳加黑紅熔岩石塊、巨像重錘、巨鯨撞擊、渡魂槳、昨日之拳）
+    s_smash(g, e, p, c1, c2, c3, sub) {
+      const imp = 0.28, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      if (p < imp) {
+        const u = IN(seg(p, 0, imp)), y = lerp(tgy - 60, tgy, u);
+        if (sub === 'lava') {
+          P(g, tx - 11, y - 9, 22, 18, '#281210', 0.95);
+          P(g, tx - 9, y - 7, 18, 14, '#441e16', 0.95);
+          LIT(g, () => { FX.line(g, tx - 8, y - 4, tx + 6, y + 4, 2, c1, 0.95); FX.line(g, tx - 4, y + 5, tx + 7, y - 5, 1.5, c3, 0.95); });
+        } else {
+          LIT(g, () => { FX.disc(g, tx, y, 14, 12, c1, 0.85); FX.disc(g, tx, y, 7, 6, c3, 0.95); });
+        }
+      }
+      const q = seg(p, imp, 0.94);
+      if (q > 0 && q < 1) {
+        SND(e, 'ssm', 'x_boomdeep');
+        FX.once(e, 'ssmh', () => { SHAKE(0.58); E.burst(tx, tgy, 20, ['#ffffff', c3, c1, c2], 92, 0.55); });
+        const a = 1 - q;
+        if (sub === 'lava') {
+          for (let i = 0; i < 10; i++) {
+            const ang = -PI * 0.9 + (i / 9) * PI * 0.8, spd = 22 + H(i, 5) * 32;
+            const rx = tx + Math.cos(ang) * spd * q, ry = tgy + Math.sin(ang) * spd * q + 38 * q * q;
+            P(g, rx - 3, ry - 3, 6, 5, '#2a1210', a);
+            P(g, rx - 1, ry - 1, 2, 2, i % 2 ? c1 : c3, a);
+          }
+        }
+        LIT(g, () => {
+          FX.disc(g, tx, tgy, 12 + q * 18, 10 + q * 14, c1, 0.72 * a);
+          FX.ring(g, tx, GY, 8 + q * 42, 3 * a + 0.5, c3, a, 0.24);
+          pxCracks(g, tx, GY, 12 + q * 24, 23, a, c1);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.07 ? 0.34 : 0 };
+    },
+    // S7. 單體地底棘刺（來日荊棘、悔之刺）
+    s_thorn(g, e, p, c1, c2, c3) {
+      const imp = 0.24, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'sth', 'x_slash');
+        FX.once(e, 'sthh', () => { SHAKE(0.42); E.burst(tx, tgy, 15, ['#ffffff', c3, c1], 80, 0.48); });
+        const env = Math.sin(q * PI);
+        for (let k = -1; k <= 1; k++) {
+          const sx = tx + k * 9, h2 = Math.round((k === 0 ? 52 : 36) * env);
+          for (let dy = 0; dy < h2; dy += 2) {
+            const hw = Math.max(1, Math.round((1 - dy / Math.max(1, h2)) * 4));
+            P(g, sx - hw, GY - dy, hw * 2, 2, dy > h2 - 8 ? '#ffffff' : c1, 0.92);
+          }
+        }
+        FX.ring(g, tx, GY, 6 + q * 26, 2 * (1 - q) + 0.4, c3, 1 - q, 0.25);
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.26 : 0 };
+    },
+    // S8. 單體神鳥火焰俯衝啄擊（鸞喙）
+    s_peck(g, e, p, c1, c2, c3) {
+      const imp = 0.26, b = e.from, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const u = IN(seg(p, 0, imp));
+      if (p < imp) {
+        const x = lerp(b.x - 10, tx, u), y = lerp(Math.max(36, b.y - 26), tgy, u);
+        LIT(g, () => { FX.line(g, b.x - 10, Math.max(36, b.y - 26), x, y, 8, c2, 0.65); FX.line(g, b.x - 10, Math.max(36, b.y - 26), x, y, 3, c3, 0.95); FX.disc(g, x, y, 6, 5, '#ffffff', 0.95); });
+      }
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'spk', 'spell_fire');
+        FX.once(e, 'spkh', () => { SHAKE(0.45); E.burst(tx, tgy, 18, ['#ffffff', c3, c1, c2], 88, 0.5); });
+        const a = 1 - q;
+        LIT(g, () => { FX.ring(g, tx, tgy, 6 + q * 32, 2.5 * a + 0.5, c1, a); FX.star(g, tx, tgy, 14 * a + 3, c3, a, 6); });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.3 : 0 };
+    },
+    // S9. 無相鏡主單體：三面懸浮古鏡折射收束光殺（無相一指）
+    s_mirror(g, e, p, c1, c2, c3) {
+      const imp = 0.28, b = e.from, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
+      const ms = [[tx + 46, tgy - 36], [tx - 38, tgy - 40], [tx + 34, tgy + 22]];
+      const drawMir = (mx, my, sz, glowA) => {
+        P(g, mx - sz, my - sz, sz * 2, sz * 2, '#1c1834', 0.85 * env);
+        LIT(g, () => {
+          FX.ring(g, mx, my, sz, 1.8, c2, 0.9 * env);
+          FX.disc(g, mx, my, sz * 0.72, sz * 0.72, c1, (0.55 + 0.4 * glowA) * env);
+          FX.line(g, mx - sz * 0.4, my - sz * 0.4, mx + sz * 0.4, my + sz * 0.4, 1.2, '#ffffff', 0.9 * env);
+        });
+      };
+      ms.forEach(([mx, my], i) => {
+        const sc = OUT(seg(p, i * 0.04, 0.16 + i * 0.04));
+        if (sc > 0.05) drawMir(mx, my, 8 * sc, p >= imp ? 1 : 0.35);
+      });
+      LIT(g, () => {
+        const bx = b.x - 16, by = Math.min(130, Math.max(54, b.y - 6));
+        const r1 = seg(p, 0.06, 0.15), r2 = seg(p, 0.14, 0.22), r3 = seg(p, 0.20, 0.28);
+        if (r1 > 0 && env > 0.02) FX.line(g, bx, by, lerp(bx, ms[0][0], r1), lerp(by, ms[0][1], r1), 2, c1, 0.85 * env);
+        if (r2 > 0 && env > 0.02) FX.line(g, ms[0][0], ms[0][1], lerp(ms[0][0], ms[1][0], r2), lerp(ms[0][1], ms[1][1], r2), 2, c3, 0.9 * env);
+        if (r3 > 0 && env > 0.02) FX.line(g, ms[1][0], ms[1][1], lerp(ms[1][0], ms[2][0], r3), lerp(ms[1][1], ms[2][1], r3), 2, c1, 0.9 * env);
+      });
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'smr', 'spell_light');
+        FX.once(e, 'smrh', () => { SHAKE(0.5); E.burst(tx, tgy, 18, ['#ffffff', c3, c1, c2], 88, 0.5); });
+        const a = 1 - q;
+        LIT(g, () => {
+          ms.forEach(([mx, my]) => {
+            FX.line(g, mx, my, tx, tgy, 5 * a + 1, c2, 0.7 * a);
+            FX.line(g, mx, my, tx, tgy, 2 * a + 0.8, '#ffffff', a);
+          });
+          FX.star(g, tx, tgy, 16 * a + 4, c3, a, 6);
+          FX.ring(g, tx, tgy, 6 + q * 28, 2 * a + 0.4, c1, a);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.34 : 0 };
+    },
+    // 16. 無相鏡主群體：空中多面懸浮古鏡各自散射稜鏡光線（萬象鏡光）
+    mirrorray(g, e, p, c1, c2, c3) {
+      const imp = 0.22, { T, ty } = partyTarget(e), env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
+      if (env > 0.01) P(g, 0, 0, 320, 180, '#140e28', 0.24 * env);
+      const ms = [[58, 32], [116, 22], [174, 34], [228, 28], [148, 62], [202, 66]];
+      ms.forEach(([mx, my], i) => {
+        const sc = OUT(seg(p, i * 0.03, 0.18 + i * 0.03)), fy = my + Math.sin(p * 10 + i * 1.4) * 3;
+        if (sc <= 0.05) return;
+        const sz = 9 * sc;
+        P(g, mx - sz, fy - sz, sz * 2, sz * 2, '#1a1434', 0.85 * env);
+        LIT(g, () => {
+          FX.ring(g, mx, fy, sz, 1.8, c2, 0.9 * env);
+          FX.disc(g, mx, fy, sz * 0.72, sz * 0.72, c1, 0.65 * env);
+          FX.line(g, mx - sz * 0.45, fy - sz * 0.45, mx + sz * 0.45, fy + sz * 0.45, 1.2, '#ffffff', 0.9 * env);
+        });
+        const q = seg(p, imp + (i % 3) * 0.05, 0.86);
+        if (q > 0 && q < 1) {
+          SND(e, 'mr' + (i % 2), 'spell_light');
+          const a = Math.sin(q * PI), t1 = T[i % T.length], t2 = T[(i + 1) % T.length];
+          LIT(g, () => {
+            [t1, t2].forEach((m, k) => {
+              const ex = m.x + (k ? 12 : -10), ey = (m.y || ty) + (k ? 6 : -6);
+              FX.line(g, mx, fy, ex, ey, 4.5 * a + 1, k ? c2 : c1, 0.68 * a);
+              FX.line(g, mx, fy, ex, ey, 1.6 * a + 0.5, '#ffffff', a);
+            });
+            FX.star(g, mx, fy, 10 * a + 2, '#ffffff', a, 4);
+          });
+          if (q > 0.15) FX.once(e, 'mrh' + i, () => { if (i % 2 === 0) { SHAKE(0.35); E.burst(t1.x, t1.y || ty, 10, ['#ffffff', c3, c1, c2], 78, 0.48); } });
+        }
+      });
+      return { flash: p >= imp && p < imp + 0.07 ? 0.34 : 0 };
+    },
+    // 17. 無相鏡主二階殺招：多鏡陣列高速折射疊能→末鏡稜鏡光線砲（無相鏡獄）
+    mirrorcannon(g, e, p, c1, c2, c3) {
+      const imp = 0.38, b = e.from, { T, ty } = partyTarget(e);
+      const dark = 0.48 * seg(p, 0, 0.14) * (1 - seg(p, 0.84, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#120c26', dark);
+      const env = seg(p, 0, 0.12) * (1 - seg(p, 0.86, 1));
+      const ms = [[236, 36], [150, 26], [218, 84], [126, 76], [198, ty]];
+      const bx = b.x - 16, by = Math.min(130, Math.max(54, b.y - 6));
+      ms.forEach(([mx, my], i) => {
+        const sc = OUT(seg(p, i * 0.03, 0.15 + i * 0.03)), sz = (i === 4 ? 14 : 10) * sc;
+        if (sc <= 0.05) return;
+        const litUp = p >= 0.08 + i * 0.06 ? 1 : 0.3;
+        P(g, mx - sz, my - sz, sz * 2, sz * 2, '#181232', 0.88 * env);
+        LIT(g, () => {
+          FX.ring(g, mx, my, sz, 2, c2, 0.92 * env);
+          FX.ring(g, mx, my, sz * 1.32, 1, c1, 0.55 * litUp * env);
+          FX.disc(g, mx, my, sz * 0.72, sz * 0.72, c1, (0.45 + 0.5 * litUp) * env);
+          if (litUp > 0.5) FX.star(g, mx, my, sz * 1.1, '#ffffff', 0.75 * env, 4);
+        });
+      });
+      const pts = [[bx, by], ...ms];
+      LIT(g, () => {
+        for (let i = 0; i < 5; i++) {
+          const segP = seg(p, 0.07 + i * 0.055, 0.13 + i * 0.055);
+          if (segP <= 0 || env <= 0.02) continue;
+          const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], w = 2.5 + i * 0.9;
+          FX.line(g, x0, y0, lerp(x0, x1, segP), lerp(y0, y1, segP), w * 1.8, c2, 0.65 * env);
+          FX.line(g, x0, y0, lerp(x0, x1, segP), lerp(y0, y1, segP), w * 0.7, '#ffffff', 0.95 * env);
+        }
+      });
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'mc', 'x_boomdeep');
+        FX.once(e, 'mch', () => { SHAKE(0.95); T.forEach(m => E.burst(m.x, m.y || ty, 22, ['#ffffff', c3, c1, c2], 106, 0.7)); });
+        const a = 1 - seg(q, 0.58, 1), ex = OUT(Math.min(1, q * 4.5));
+        const mx = ms[4][0], my = ms[4][1], reach = lerp(mx, -12, ex), bw = 18 * (0.7 + 0.3 * Math.sin(q * 36)) * a;
+        LIT(g, () => {
+          FX.line(g, mx, my, reach, my, bw * 1.7, c2, 0.58 * a);
+          FX.line(g, mx, my, reach, my, bw, c1, 0.92 * a);
+          FX.line(g, mx, my, reach, my, bw * 0.36, '#ffffff', a);
+          FX.disc(g, mx, my, bw * 0.9, bw * 1.1, '#ffffff', a);
+          for (let i = 0; i < 4; i++) {
+            const m = T[i % T.length];
+            FX.line(g, ms[i][0], ms[i][1], m.x, m.y || ty, 4 * a + 1, c1, 0.75 * a);
+            FX.line(g, ms[i][0], ms[i][1], m.x, m.y || ty, 1.5, '#ffffff', a);
+          }
+          for (let i = 0; i < 16; i++) {
+            const sx = lerp(mx, 20, fr(q * 1.6 + H(i, 4))), sy = my + (H(i, 7) - 0.5) * 48;
+            P(g, sx, sy, 3, 2, i % 2 ? '#ffffff' : c2, 0.85 * a);
+          }
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.09 ? 0.65 : 0 };
+    },
+    // S10. 砂衛・此刻單體：靜止十二刻度時鐘框＋斷時十字斬（此刻一擊）
+    s_stasis(g, e, p, c1, c2, c3) {
+      const imp = 0.26, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
+      const env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
+      if (env > 0.01) {
+        const R = 24;
+        LIT(g, () => {
+          FX.ring(g, tx, tgy, R, 1.8, c1, 0.88 * env);
+          for (let i = 0; i < 12; i++) {
+            const a = -PI / 2 + i * PI / 6;
+            FX.line(g, tx + Math.cos(a) * (R - 4), tgy + Math.sin(a) * (R - 4), tx + Math.cos(a) * R, tgy + Math.sin(a) * R, i % 3 ? 1 : 1.8, c3, 0.85 * env);
+          }
+          const hAng = p < imp ? -PI / 2 : -PI / 2 + PI / 6;
+          FX.line(g, tx, tgy, tx + Math.cos(hAng) * (R - 5), tgy + Math.sin(hAng) * (R - 5), 2, '#ffffff', 0.95 * env);
+        });
+      }
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'sst', 'x_slash');
+        FX.once(e, 'ssth', () => { SHAKE(0.48); E.burst(tx, tgy, 18, ['#ffffff', c3, c1, c2], 84, 0.5); });
+        const a = 1 - q, gr = OUT(Math.min(1, q * 3.8));
+        LIT(g, () => {
+          FX.line(g, tx - 28 * gr, tgy, tx + 28 * gr, tgy, 5 * a + 1, c1, 0.92 * a);
+          FX.line(g, tx, tgy - 28 * gr, tx, tgy + 28 * gr, 5 * a + 1, c1, 0.92 * a);
+          FX.line(g, tx - 26 * gr, tgy, tx + 26 * gr, tgy, 1.6, '#ffffff', a);
+          FX.line(g, tx, tgy - 26 * gr, tx, tgy + 26 * gr, 1.6, '#ffffff', a);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.34 : 0 };
+    },
+    // 18. 砂衛・此刻群體：凝滯時砂停頓→水平時刃橫切（凝時砂暴）
+    stasisstorm(g, e, p, c1, c2, c3) {
+      const imp = 0.28, { T, tx, ty } = partyTarget(e), env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
+      if (env > 0.01) P(g, 0, 0, 320, 180, '#0a1830', 0.22 * env);
+      const hold = seg(p, 0, 0.26);
+      if (hold > 0 && p < 0.85) {
+        const a = env * (p < imp ? 1 : 1 - seg(p, imp, 0.85));
+        LIT(g, () => {
+          for (let i = 0; i < 6; i++) FX.line(g, 16, 36 + i * 24, 304, 36 + i * 24, 1, c1, 0.25 * a);
+          for (let i = 0; i < 36; i++) {
+            const sx = 24 + H(i, 3) * 272, sy = 24 + H(i, 7) * 136;
+            const shift = p < imp ? 0 : OUT(seg(p, imp, 0.72)) * 110;
+            P(g, sx - shift, sy, p < imp ? 2 : 10, 2, i % 3 ? c1 : '#ffffff', 0.88 * a);
+          }
+        });
+      }
+      const q = seg(p, imp, 0.92);
+      if (q > 0 && q < 1) {
+        SND(e, 'sts', 'spell_ice');
+        FX.once(e, 'stsh', () => { SHAKE(0.55); T.forEach(m => E.burst(m.x, m.y || ty, 16, ['#ffffff', c3, c1, c2], 86, 0.55)); });
+        const a = 1 - q;
+        LIT(g, () => {
+          T.forEach((m, i) => {
+            const my = (m.y || ty) + (i - 1) * 4;
+            FX.line(g, m.x + 56, my, m.x - 56, my, 4.5 * a + 1, c1, 0.9 * a);
+            FX.line(g, m.x + 52, my, m.x - 52, my, 1.5, '#ffffff', a);
+          });
+          FX.ring(g, tx, ty, 12 + q * 68, 2 * a + 0.5, c3, a);
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.06 ? 0.34 : 0 };
+    },
+    // 19. 砂衛・此刻二階殺招：全場時停領域＋巨型靜止鐘面與懸停時針齊射碎鐘（此刻凝滯）
+    timestop(g, e, p, c1, c2, c3) {
+      const imp = 0.44, { T, tx, ty } = partyTarget(e);
+      const dark = 0.48 * seg(p, 0, 0.16) * (1 - seg(p, 0.84, 1));
+      if (dark > 0.01) P(g, 0, 0, 320, 180, '#081428', dark);
+      const env = seg(p, 0, 0.14) * (1 - seg(p, 0.86, 1));
+      const cx = tx, cy = ty - 22, R = 48 * OUT(seg(p, 0, 0.22));
+      if (R > 4 && env > 0.01) {
+        const shatter = seg(p, imp, 0.92), ca = env * (1 - shatter * 0.85);
+        LIT(g, () => {
+          FX.ring(g, cx, cy, R + shatter * 26, 2.2, c1, 0.9 * ca);
+          FX.ring(g, cx, cy, R * 0.78 + shatter * 18, 1.2, c2, 0.7 * ca);
+          for (let i = 0; i < 12; i++) {
+            const an = -PI / 2 + i * PI / 6, dr = shatter * 22;
+            FX.line(g, cx + Math.cos(an) * (R * 0.82 + dr), cy + Math.sin(an) * (R * 0.82 + dr), cx + Math.cos(an) * (R + dr), cy + Math.sin(an) * (R + dr), i % 3 ? 1.2 : 2.2, c3, 0.9 * ca);
+          }
+          const hA = p < imp ? -PI / 2 : -PI / 2 + PI / 6;
+          FX.line(g, cx, cy, cx + Math.cos(hA) * R * 0.72, cy + Math.sin(hA) * R * 0.72, 2.4, '#ffffff', ca);
+          FX.line(g, cx, cy, cx, cy + R * 0.95, 1.5, c1, 0.85 * ca);
+          FX.disc(g, cx, cy + R * 0.95, 4, 4, c3, ca);
+        });
+      }
+      for (let i = 0; i < 16; i++) {
+        const m = T[i % T.length], ang = -PI * 0.85 + (i / 15) * PI * 0.7;
+        const sx = m.x + Math.cos(ang) * 58, sy = (m.y || ty) + Math.sin(ang) * 52 - 14;
+        const fly = IN(seg(p, imp, imp + 0.22)), fade = 1 - seg(p, 0.74, 0.94);
+        if (p < 0.08 || fade <= 0.01) continue;
+        const x = lerp(sx, m.x, fly), y = lerp(sy, m.y || ty, fly);
+        const da = Math.atan2((m.y || ty) - sy, m.x - sx);
+        LIT(g, () => {
+          FX.line(g, x - Math.cos(da) * 14, y - Math.sin(da) * 14, x, y, 2.6, c1, 0.9 * fade);
+          FX.line(g, x - Math.cos(da) * 10, y - Math.sin(da) * 10, x, y, 1.2, '#ffffff', fade);
+        });
+      }
+      const q = seg(p, imp, 0.94);
+      if (q > 0 && q < 1) {
+        SND(e, 'ts', 'x_boomdeep');
+        FX.once(e, 'tsh', () => { SHAKE(0.88); T.forEach(m => E.burst(m.x, m.y || ty, 20, ['#ffffff', c3, c1, c2], 98, 0.65)); });
+        const a = 1 - q;
+        LIT(g, () => {
+          FX.ring(g, cx, cy, 16 + q * 95, 3 * a + 0.5, c3, a);
+          T.forEach(m => FX.ring(g, m.x, m.y || ty, 8 + q * 28, 2 * a + 0.4, c1, a));
+        });
+      }
+      return { flash: p >= imp && p < imp + 0.09 ? 0.62 : 0 };
+    },
+    // 20. 熔岩石魔專屬：熔岩石塊砸落與崩碎（岩漿噴發 lite／熔岩怒濤 heavy／熔核爆裂 core）
+    lavaboulder(g, e, p, c1, c2, c3, sub) {
+      const imp = 0.30, b = e.from, { T, tx, ty } = partyTarget(e);
+      const isCore = sub === 'core', isLite = sub === 'lite';
+      const cnt = isCore ? 1 : (isLite ? 6 : 11);
+      const drawRock = (rx, ry, r, a) => {
+        P(g, rx - r, ry - r * 0.85, r * 2, r * 1.7, '#22100e', 0.95 * a);
+        P(g, rx - r * 0.8, ry - r * 0.65, r * 1.6, r * 1.3, '#441e16', 0.95 * a);
+        LIT(g, () => {
+          FX.line(g, rx - r * 0.7, ry - r * 0.3, rx + r * 0.5, ry + r * 0.4, Math.max(1.5, r * 0.22), c1, 0.95 * a);
+          FX.line(g, rx - r * 0.3, ry + r * 0.5, rx + r * 0.6, ry - r * 0.4, Math.max(1, r * 0.16), c3, 0.95 * a);
+        });
+      };
+      if (isCore) {
+        const dark = 0.42 * seg(p, 0, 0.16) * (1 - seg(p, 0.82, 1));
+        if (dark > 0.01) P(g, 0, 0, 320, 180, '#180604', dark);
+        if (p < imp + 0.04) {
+          const u = IN(seg(p, 0, imp)), ry = lerp(-24, ty - 4, u);
+          drawRock(tx, ry, 24, 1);
+          LIT(g, () => FX.disc(g, tx, ry, 28, 24, c1, 0.28));
+        }
+        const q = seg(p, imp, 0.94);
+        if (q > 0 && q < 1) {
+          SND(e, 'lbc', 'x_boomdeep');
+          FX.once(e, 'lbch', () => { SHAKE(1.0); T.forEach(m => E.burst(m.x, m.y || ty, 22, ['#ffffff', c3, c1, '#2a1210'], 110, 0.72)); });
+          const a = 1 - q;
+          for (let i = 0; i < 18; i++) {
+            const ang = -PI * 0.95 + (i / 17) * PI * 0.9, spd = 34 + H(i, 5) * 58;
+            const rx = tx + Math.cos(ang) * spd * q, ry = ty + Math.sin(ang) * spd * q + 52 * q * q;
+            drawRock(rx, ry, 3 + (i % 3) * 1.5, a);
+          }
+          LIT(g, () => {
+            FX.ring(g, tx, GY, 14 + q * 84, 3.5 * a + 0.6, c1, a, 0.24);
+            pxCracks(g, tx, GY, 26 + q * 48, 43, a, c1);
+          });
+        }
+        return { flash: p >= imp && p < imp + 0.09 ? 0.64 : 0 };
+      }
+      for (let i = 0; i < cnt; i++) {
+        const st = (i / cnt) * 0.34, hit = st + 0.26, q = seg(p, st, hit), bq = seg(p, hit, hit + 0.34);
+        const m = T[i % T.length], dx = m.x + (H(i, 3) - 0.5) * 34, dy = GY - 6;
+        const r = isLite ? 6 + (i % 2) * 2 : 8 + (i % 3) * 2.5;
+        if (q > 0 && q < 1) {
+          const sx = isLite ? b.x - 16 : dx + 52 + (H(i, 5) - 0.5) * 26;
+          const sy = isLite ? GY - 12 : -18 - (i % 3) * 14;
+          const x = lerp(sx, dx, q), y = isLite ? lerp(sy, dy, q) - Math.sin(q * PI) * 68 : lerp(sy, dy, IN(q));
+          drawRock(x, y, r, 1);
+        }
+        if (bq > 0 && bq < 1) {
+          SND(e, 'lb' + (i % 3), 'x_boomdeep');
+          FX.once(e, 'lbh' + i, () => { if (i % 2 === 0) { SHAKE(isLite ? 0.45 : 0.68); E.burst(dx, dy, 14, ['#ffffff', c3, c1, '#2a1210'], 86, 0.52); } });
+          const a = 1 - bq;
+          for (let k = 0; k < 5; k++) {
+            const ang = -PI * 0.88 + (k / 4) * PI * 0.76, spd = 18 + H(i * 5 + k, 7) * 26;
+            const fx = dx + Math.cos(ang) * spd * bq, fy = dy + Math.sin(ang) * spd * bq + 32 * bq * bq;
+            P(g, fx - 2, fy - 2, 4, 4, '#2a1210', a);
+            P(g, fx - 1, fy - 1, 2, 2, k % 2 ? c1 : c3, a);
+          }
+          LIT(g, () => FX.ring(g, dx, GY, 5 + bq * 24, 2 * a + 0.4, c1, a, 0.26));
+        }
+      }
+      return { flash: p >= imp && p < imp + 0.07 ? (isLite ? 0.3 : 0.46) : 0 };
     },
   };
 
@@ -8373,7 +9749,7 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
   if (typeof VFX_LIFE !== 'undefined') VFX_LIFE.bossult148 = 1.65;
   if (E.fxImp) E.fxImp.bossult148 = 0.34;
 
-  // 供 PH113.turn／PH113.broke 與 KILL72 呼叫
+  // 供 PH113.turn／PH113.broke、KILL72 與一階具名招式（Mfx39.strike）呼叫
   const PXFX148 = {
     fire(b, m) {
       if (!live() || !b || !E.sfx) return;
@@ -8383,6 +9759,19 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
         E.sfx.push({ k: 'bossult148', t: 0, d: 0, life: 1.65, from, to: [], party: r.party.map(p => E.memPos(p)), spec, name: nm, seed: 148, fired: {} });
         if (E.sfx.length > 18) E.sfx.shift();
       } catch (err) { Dbg.err(err, 'v148pxfx'); }
+    },
+    // 一階段具名招式（如無名劍魄「無名一劍」「萬劍歸宗」、流霞蛟王「霞潮翻湧」、玄霜木后「霜雪漫天」等）
+    fireSkill(b, sk, tg) {
+      if (!live() || !b || !sk || !sk.name || !ULT_BY_NAME[sk.name] || !E.sfx) return false;
+      // 若同一波殺招（如 PH113.fire 或 storm 連打多下）已經推過 bossult148，不再重複疊加，避免暗幕疊成全黑
+      if (E.sfx.some(x => x && x.k === 'bossult148' && (x.t || 0) < 0.35)) return true;
+      try {
+        const from = E.foePos(b), r = E.run, spec = ULT_BY_NAME[sk.name];
+        const life = spec[0] === 'laser' ? 1.55 : 1.35;
+        E.sfx.push({ k: 'bossult148', t: 0, d: 0, life, from, to: tg ? [tg] : [], tg: tg || null, party: r.party.map(p => E.memPos(p)), spec, name: sk.name, seed: 148, fired: {} });
+        if (E.sfx.length > 18) E.sfx.shift();
+        return true;
+      } catch (err) { Dbg.err(err, 'v148pxfx'); return false; }
     },
     broke(b) {
       if (!live() || !b || !E.sfx || !VFX.break74) return;
@@ -8405,6 +9794,117 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
   };
   if (typeof window !== 'undefined') window.PXFX148 = PXFX148;
   else globalThis.PXFX148 = PXFX148;
+
+  // ============================================================
+  //  一之二、頭目特效與扣血時機同步（爆炸／雷劈／海嘯／激光打中才扣血與跳字）
+  // ============================================================
+  const spd = () => (typeof G !== 'undefined' && G && G.exSpeed === 2 ? 2 : 1);
+  const BHQ = [];
+  const M39_IMP = { beam: 0.16, breath: 0.28, sword: 0.20, spell: 0.22, spit: 0.24, wave: 0.28, thunder: 0.10, slam: 0.14, tail: 0.18, sweep: 0.16, slash: 0.16 };
+  let lastBossHold = 0;
+
+  function fxImpactOf(e) {
+    if (!e) return 0;
+    if (e.k === 'bossult148') {
+      const ty = e.spec && e.spec[0];
+      return (e.d || 0) + (IMP_BY_TYPE[ty] || 0.32) * (e.life || 1.5);
+    }
+    if (e.k === 'kill74') return (e.d || 0) + 0.32 * (e.life || 1.4);
+    if (e.k === 'm39' && e.ty === 'hit' && e.boss) {
+      return (e.d || 0) + (M39_IMP[e.st] || 0.16) * (e.life || 0.6);
+    }
+    return 0;
+  }
+
+  // 延遲扣血掛鉤在 Boot.onLoad 登記，確保包在 v42hp 與 v113phase/shift 外層（符合 js/layers.js 分層表）
+  const mountSync = () => {
+    const em0 = Layers.below('Explore.enemyMain', 'v148pxfx', E);
+    if (em0) Layers.add('Explore.enemyMain', 'v148pxfx', function () {
+      const r = E.run, b = r && r.battle;
+      if (!live() || !b || !b.boss || !E.sfx) return em0.apply(this, arguments);
+      const hpSnap = r.hp ? Object.assign({}, r.hp) : null;
+      const downSnap = r.down ? Object.assign({}, r.down) : null;
+      const poolSnap = r.pool;
+      const F0 = E.floaters, S0 = E.sparks, A = E.anim || (E.anim = {});
+      const hurt0 = A.hurt, shake0 = E.shake || 0, sfxN = E.sfx.length;
+      E.floaters = []; E.sparks = [];
+      let out;
+      try { out = em0.apply(this, arguments); }
+      finally {
+        const nf = E.floaters, ns = E.sparks;
+        E.floaters = F0; E.sparks = S0;
+        let hold = 0;
+        for (let i = sfxN; i < E.sfx.length; i++) hold = Math.max(hold, fxImpactOf(E.sfx[i]));
+        const hurtNow = A.hurt !== hurt0 ? A.hurt : null;
+        const shakeNow = E.shake || 0;
+        const tookDmg = r.pool < poolSnap || (hpSnap && r.hp && Object.keys(hpSnap).some(k => r.hp[k] < hpSnap[k]));
+        if (hold > 0.06 && (tookDmg || nf.length)) {
+          const monF = nf.filter(f => f.x > 160), partyF = nf.filter(f => f.x <= 160);
+          F0.push(...monF);
+          A.hurt = hurt0; E.shake = shake0;
+          lastBossHold = hold;
+          const rec = {
+            r, b, at: hold, hp: hpSnap, down: downSnap, pool: poolSnap,
+            fn() {
+              E.floaters.push(...partyF); E.sparks.push(...ns);
+              if (hurtNow) E.anim.hurt = hurtNow;
+              E.shake = Math.max(E.shake || 0, shakeNow);
+            },
+          };
+          BHQ.push(rec);
+          E._hpHold148 = rec;
+        } else {
+          F0.push(...nf); S0.push(...ns);
+          lastBossHold = 0;
+        }
+      }
+      return out;
+    }, E);
+
+    const dr0 = Layers.below('Explore.draw', 'v148pxfx', E);
+    if (dr0) Layers.add('Explore.draw', 'v148pxfx', function (g) {
+      const h = E._hpHold148, r = E.run;
+      if (!h || !r || h.r !== r || r.battle !== h.b) return dr0.apply(this, arguments);
+      const hp0 = r.hp, dn0 = r.down, pl0 = r.pool;
+      if (h.hp) r.hp = h.hp;
+      if (h.down) r.down = h.down;
+      r.pool = h.pool;
+      try { return dr0.apply(this, arguments); }
+      finally { r.hp = hp0; r.down = dn0; r.pool = pl0; }
+    }, E);
+
+    const uf0 = Layers.below('Explore.updateFx', 'v148pxfx', E);
+    if (uf0) Layers.add('Explore.updateFx', 'v148pxfx', function (dt) {
+      const out = uf0.apply(this, arguments);
+      if (BHQ.length) {
+        const step = dt * spd(), r = E.run, due = [];
+        for (let i = 0; i < BHQ.length; i++) {
+          const h = BHQ[i];
+          if (!r || h.r !== r || r.battle !== h.b) { BHQ.splice(i--, 1); if (E._hpHold148 === h) E._hpHold148 = null; continue; }
+          h.at -= step;
+          if (h.at <= 0) { BHQ.splice(i--, 1); due.push(h); }
+        }
+        if (due.length) {
+          E._hpHold148 = BHQ.length ? BHQ[BHQ.length - 1] : null;
+          due.forEach(h => { try { h.fn(); } catch (err) { Dbg.err(err, 'v148pxfx'); } });
+        }
+      }
+      return out;
+    }, E);
+
+    const pc0 = Layers.below('Explore.pace', 'v148pxfx', E);
+    if (pc0) Layers.add('Explore.pace', 'v148pxfx', function (kind) {
+      let ms = pc0.apply(this, arguments);
+      if (lastBossHold > 0 && (kind === 'enemy' || kind === 'heavy' || kind === 'boss')) {
+        const need = Math.round((lastBossHold + 0.48) * 1000 / spd());
+        if (need > ms) ms = need;
+        lastBossHold = 0;
+      }
+      return ms;
+    }, E);
+  };
+  if (typeof Boot !== 'undefined' && Boot.onLoad) Boot.onLoad(mountSync);
+  else mountSync();
 
   // ============================================================
   //  二、高階夥伴招牌技像素加強（無名一劍、北斗落星、星河倒懸、翻江倒海、狐火燎原、百味歸一）
