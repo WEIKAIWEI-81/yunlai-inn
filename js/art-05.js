@@ -208,6 +208,12 @@ const Amb45 = (function () {
     ash(add) { add({ k: 'ember', x: rnd() * 340, y: -2, vx: -4 + rnd() * 3, vy: 8 + rnd() * 8, life: 12, c: rnd() < 0.5 ? '#8a8480' : '#5a5450' }); },
     glint(add, c) { add({ k: 'spark', x: rnd() * 320, y: 20 + rnd() * 140, vx: (rnd() - 0.5) * 4, vy: -1 - rnd() * 2, life: 1.6, c }); },
     flash(add) { add({ k: 'flash', x: 40 + rnd() * 240, y: 0, life: 0.45, zig: [0, 1, 2, 3, 4, 5].map(() => R((rnd() - 0.5) * 16)) }); },
+    eyes(add) {   // 陰森幽林：暗處樹影／灌木裡悄悄亮起一對妖瞳，凝視後眨眼消失
+      const spots = [[14, 126], [68, 128], [138, 134], [198, 132], [258, 130], [302, 124], [108, 114], [212, 110]];
+      const pt = spots[Math.floor(rnd() * spots.length)];
+      const cols = ['#e8483c', '#e8d048', '#88e858'];
+      add({ k: 'eyes', x: pt[0] + R((rnd() - 0.5) * 8), y: pt[1] + R((rnd() - 0.5) * 4), life: 3.4 + rnd() * 2.2, c: cols[Math.floor(rnd() * cols.length)] });
+    },
   };
   // —— 畫一顆粒子（祕境原本沒有的種類；客棧的幾個場景全部走這裡） ——
   const drawPart = (g, p, life) => {
@@ -257,6 +263,14 @@ const Amb45 = (function () {
         if (on) { g.globalAlpha = 0.16; g.fillStyle = '#e8f0ff'; g.fillRect(0, 0, 320, 180); g.globalAlpha = 0.9; g.fillStyle = '#ffffff'; let bx = x; for (let i = 0; i < 6; i++) { g.fillRect(bx, i * 9, 2, 9); bx += p.zig[i]; g.fillRect(Math.min(bx, bx - p.zig[i]), i * 9 + 8, Math.abs(p.zig[i]) + 2, 1); } }
         break;
       }
+      case 'eyes': {   // 樹影深處的窺視妖瞳：淡入 → 凝視 → 眨一下 → 淡出
+        if (life > 0.56 && life < 0.62) break;   // 眨眼閉上
+        const a = life < 0.18 ? life / 0.18 : life > 0.8 ? (1 - life) / 0.2 : 1;
+        g.globalAlpha = 0.22 * a; g.fillStyle = p.c; g.fillRect(x - 1, y - 1, 8, 3);
+        g.globalAlpha = 0.92 * a; g.fillStyle = p.c; g.fillRect(x, y, 2, 1); g.fillRect(x + 4, y, 2, 1);
+        g.fillStyle = '#fff4d8'; g.fillRect(x + 1, y, 1, 1); g.fillRect(x + 4, y, 1, 1);
+        break;
+      }
     }
   };
 
@@ -269,10 +283,11 @@ const Amb45 = (function () {
     arena: { out: 1, sky: 1, day: 1 },
   };
   const FLOOR = {
-    q1: { out: 1, sky: 1 }, q3: { cave: 1, mistLow: 1 }, q5: { ash: 1 }, q6: { ash: 1 }, q7: { ash: 1 },
-    g5: { cave: 1 }, g6: { cave: 1 }, g7: { mistLow: 1 }, g8: { mistLow: 1 },
-    f6: { snowy: 1, sky: 1 }, f7: { snowy: 1, sky: 1 },
-    j5: { cave: 1, windy: 1 }, h5: { cave: 1 },
+    market: { out: 1, sky: 1, marketSteam: 1 }, mk_gate: { out: 1, sky: 1 }, mk_dock: { out: 1, sky: 1, water: 1 },
+    q1: { out: 1, sky: 1 }, q3: { cave: 1, mistLow: 1 }, q5: { ash: 1 }, q6: { ash: 1 }, q6b: { ash: 1 }, q7: { ash: 1 },
+    g2: { out: 1, sky: 1, grim: 1, eyes: 1 }, g5: { cave: 1 }, g6: { cave: 1 }, g7: { mistLow: 1 }, g7b: { cave: 1, mistLow: 1 }, g8: { mistLow: 1 },
+    f6: { snowy: 1, sky: 1 }, f6b: { snowy: 1, sky: 1 }, f7: { snowy: 1, sky: 1 },
+    j4b: { out: 1, sky: 1, windy: 1, mistLow: 1 }, j5: { cave: 1, windy: 1 }, h5: { cave: 1 },
     gx1: { mistLow: 1, sky: 1 }, gx3: { mistLow: 1, sky: 1, windy: 1 },
     yq2: { cloud: 1, storm: 1 }, yq2b: { sand: 1 },
   };
@@ -318,6 +333,8 @@ const Amb45 = (function () {
     if (pf.cloud && ch(0.45)) S.mist(add, '#ffffff', 0.09, 30, 150);
     if (pf.storm && ch(0.16)) S.flash(add);
     if (pf.sand && ch(7)) S.sand(add);
+    if (pf.eyes && ch(0.42)) S.eyes(add);
+    if (pf.marketSteam && ch(0.75)) S.steam(add, 38 + rnd() * 6, 118);
   };
 
   if (typeof Explore !== 'undefined') {

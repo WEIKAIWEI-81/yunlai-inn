@@ -144,8 +144,8 @@ Order35.topic('mohui', 2, [
       get() { return snow() ? yes0 : swap(yes0, '雪落在兩隻茶杯裡，很快就化了。', '兩隻茶杯裡的茶，冒著一樣的熱氣。'); } });
   }
 
-  // ---------- 瑤光：投宿那晚不一定下雪；金鈴不在客棧時換阿蓮開口 ----------
-  Order35.day('legend_yaoguang', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('下雪的夜裡，') ? ['narr', l[1].replace('下雪的夜裡，', '夜裡，')] : l)));
+  // ---------- 瑤光：投宿那天早上不一定下雪；金鈴不在客棧時換阿蓮開口（v155：上門改成天亮前，早上演） ----------
+  Order35.day('legend_yaoguang', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('下雪的清晨，') ? ['narr', l[1].replace('下雪的清晨，天還沒亮，', '天快亮的時候，')] : l)));
   const yg2 = BOND_EVENTS.yaoguang && BOND_EVENTS.yaoguang[2];
   if (yg2) Order35.bond('yaoguang', 2, [{ when: () => !G.companions.jinling,
     lines: yg2.lines.map(l => (l[0] === 'jinling' ? ['lian', '……這樣的擺盤，阿蓮連想都沒有想過。'] : l)) }]);

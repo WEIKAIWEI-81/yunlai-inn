@@ -1038,7 +1038,11 @@ const Play140 = (function () {
       if (cont) {
         const need = new Set(lines.map((l) => idOf(who0(l))).filter((x) => x && x !== 'player'));
         need.add('player');
-        for (const e of Stage140.S.ents) if (e.id && need.has(e.id) && !e.gone && !e.leaving && e.path.length) { e.path = []; e.target = null; }
+        // v155：正要上樓、被叫回櫃檯的少掌櫃（Stage140.begin 標了 back155）照樣走回去，不停在樓梯上
+        for (const e of Stage140.S.ents) if (e.id && need.has(e.id) && !e.gone && !e.leaving && e.path.length && !e.back155) { e.path = []; e.target = null; }
+        // v157：上一段演完正要上樓、回灶房的夥伴，這一段也要說話：停下來，不走掉再從門口走回來
+        for (const e of Stage140.S.ents) if (e.id && e.id !== 'player' && need.has(e.id) && !e.gone && e.leaving && e.rel) { e.leaving = false; e.rel = false; e.alpha = 1; e.path = []; e.target = null; }
+        for (const e of Stage140.S.ents) delete e.back155;
       }
       if (s && s.extras) for (const id in s.extras) Stage140.look(id, s.extras[id]);
       Stage140.S.min = s && s.min != null ? s.min : null;
@@ -1354,6 +1358,17 @@ const Play140 = (function () {
       return out;
     },
     // v141：這一句寫的外面的地方是不是桃溪村內（碼頭、夜市、村口）：回傳 Stage140 的場景名，先寫到的算
+    // v156：仙魔之約大結局「穿白衣（紅衣）的人走進地窖」：換到仙脈井，who（三個人）圍著井做 fx，停一下再換回剛才的場景
+    wellTrip(who, fx) {
+      let keep = [], sc = 'front';
+      return [
+        ['call', () => { sc = Stage140.S.scene || 'front'; keep = Stage140.S.ents.filter((e) => e.id && !e.gone && !e.leaving && !e.diner && !who.includes(e.id)).map((e) => [e.id, { x: Math.round(e.x), y: Math.round(e.y) }, e.face]); return []; }],
+        ['scene', 'xian_well', { [who[0]]: 'wellL', [who[1]]: 'well', [who[2]]: 'wellR' }],
+        ['face', who[0], 'R'], ['face', who[2], 'L'],
+        ...fx, ['wait', 2.2],
+        ['call', () => [['seq', ['scene', sc, Object.fromEntries(keep.map((q) => [q[0], q[1]]))], ...keep.map((q) => ['face', q[0], q[2] < 0 ? 'L' : 'R'])]]],
+      ];
+    },
     village(t) { let best = null, bi = 1e9; for (const [sc, rx] of VILL) { const m = rx.exec(t || ''); if (m && m.index < bi) { bi = m.index; best = sc; } } return best; },
     // 屋頂上的位置：從中間往兩邊排
     roofAt(k) { const r = Stage140.SPOT.front.roof(); return { x: r.x + [0, 16, -16, 32, -32][k % 5], y: r.y }; },
@@ -1364,6 +1379,7 @@ const Play140 = (function () {
       if (sc === 'front') o.from = resident(id) ? 'door' : (p.side = !p.side) ? 'L' : 'R';
       else if (Stage140.MAP && Stage140.MAP[sc]) o.from = (p.side = !p.side) ? 'L' : 'R';   // v141：村裡從左右走過來
       else if (sc === 'f1' && Play140.lodger(id, true)) o.from = 'stairs';   // 已經住下的訪客：從樓上下來
+      else if (sc === 'f1' && Stage140.S.upstairs && Stage140.S.upstairs[id]) o.from = 'stairs';   // v157：這次演出裡上了樓的人，再出場從樓上下來，不從門口走進來
       return ['in', id, Play140.slot(p, id), o];
     },
     // v144：夜裡跟住客交談（lodgerTalk:住客 id）、跟住在樓上還沒加入的傳說訪客交談（visitorTalk:id）：那個人住的客房
@@ -1681,7 +1697,7 @@ const Play140 = (function () {
       const wait = () => {
         const S = Stage140.S;
         if (S.on && typeof document !== 'undefined' && document.hidden) Stage140.reset();   // 分頁藏起來：畫面不會動，不用等
-        if (S.on && Date.now() - t0 < 6000) { Play140.block(true); return setTimeout(wait, 80); }
+        if (S.on && !S.held157 && Date.now() - t0 < 6000) { Play140.block(true); return setTimeout(wait, 80); }   // v157：只剩等下一段的人（held157）就不用等
         Play140.block(false);
         if (S.on) Stage140.reset();
         if (!Play140.ok()) return go();
@@ -1851,6 +1867,16 @@ const LOOK140 = {
   mm2: { skin: '#f3cba8', hair: '#2a1018', style: ['long', 'pin'], acc: '#e0b040', cloth: '#7a1a2a', clothS: '#521018', accent: '#c8a040', pants: '#2a1418', fig: { outfit: 'dancer', bangs: 'sideL', eye: 'sharp', eyeCol: '#9a1828', trait: 'shawl' } },
   mm3: { skin: '#e8c09c', hair: '#140a0e', style: ['ponytail'], acc: '#8a1828', cloth: '#701828', clothS: '#4c0e18', accent: '#c83030', pants: '#241014', fig: { outfit: 'wuxia', bangs: 'sideR', eye: 'sharp', eyeCol: '#9a1828', trait: 'saber' } },
 };
+//  v157：艾山的駝隊（三個駝夫、兩隻駱駝）；駱駝的外觀寫 beast157，由 art-08 的 Beast157 畫
+const CARAVAN157 = {
+  c157a: { skin: '#d39a72', hair: '#2b2230', style: ['turban', 'beard'], acc: '#e8dec8', cloth: '#7a5238', clothS: '#5a3a24', accent: '#e0b040', pants: '#3a2a1a', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright' } },
+  c157b: { skin: '#c88a5a', hair: '#1a1410', style: ['turban'], acc: '#b88a48', cloth: '#c88a3a', clothS: '#8a5a2a', accent: '#e0b040', pants: '#4a2820', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright' } },
+  c157c: { skin: '#d8a880', hair: '#c8c4bc', style: ['turban', 'beard'], acc: '#f0ead8', cloth: '#6a3a58', clothS: '#4a2840', accent: '#e0b040', pants: '#3a2a1a', fig: { outfit: 'desert', bangs: 'neat', eye: 'bright' } },
+  c157camel1: { beast157: 'camel', rug: '#b84030', rug2: '#f0c040' },
+  c157camel2: { beast157: 'camel', rug: '#2a6a8a', rug2: '#e8dec8' },
+};
+//  後院送別宴：駝隊的人圍著炭火坐，駱駝拴在樹旁邊（下面三筆一起用）
+const FEAST157 = [['seq', ['scene', 'rest', { player: 'mid', aishan: 'midR', c157a: 'L2', c157c: 'L1', c157b: 'R2', c157camel1: { x: 244, y: 108 } }], ['face', ['aishan', 'c157b', 'c157camel1'], 'L']]];
 const PLAY140 = [
   // —— 主線「仙魔之約」臘月初八：天還沒亮，客棧門外左邊站著仙盟、右邊站著玄冥宗，各帶三個人；少掌櫃推門出來站在中間 ——
   { tag: 'saga_finale', when: /門外已經站滿了人/, min: 5 * 60 + 50, extras: LOOK140,
@@ -1870,10 +1896,12 @@ const PLAY140 = [
       [/你往前站了一步/, [['go', 'player', { x: 160, y: 157 }]]],
       [/兩邊的人都往後退了半步/, [['go', ['wei', 'xm1', 'xm2', 'xm3'], [{ x: 112, y: 150 }, { x: 94, y: 144 }, { x: 96, y: 160 }, { x: 78, y: 152 }]], ['go', ['yin', 'mm1', 'mm2', 'mm3'], [{ x: 208, y: 150 }, { x: 226, y: 144 }, { x: 224, y: 160 }, { x: 242, y: 152 }], { d: 0.15 }]]],
       // 請仙盟封脈：白衣弟子走進客棧下地窖，玄冥宗的人往右邊走光，殷照夜最後
-      [/穿白衣的人一個接一個走進地窖/, [['out', ['xm1', 'xm2', 'xm3'], { to: 'door', gap: 0.6 }], ['seq', ['wait', 0.4], ['go', 'player', 'midR'], ['face', 'player', 'L']]]],
+      //   v156：白衣弟子走進店門以後，換到地窖的仙脈井（三個人圍著井落符、井水沉下去），再換回門前
+      [/穿白衣的人一個接一個走進地窖/, [['seq', ['out', ['xm1', 'xm2', 'xm3'], { to: 'door', gap: 0.6 }], ['go', 'player', 'midR'], ['face', 'player', 'L'], ...Play140.wellTrip(['xm1', 'xm2', 'xm3'], [['flash', '#e8f4ff', 1.2], ['item', 'xm2', 'talisman', 2]])]]],
       [/穿玄紅衣服的人像退潮一樣/, [['out', ['mm1', 'mm2', 'mm3'], { to: 'R', gap: 0.3 }], ['out', 'yin', { to: 'R', d: 1.4 }]]],
       // 讓玄冥宗開脈：紅衣弟子走進客棧，白衣弟子御劍飛走，衛清商在門檻外站一會兒才走
-      [/穿玄紅衣服的人走進了地窖/, [['out', ['mm1', 'mm2', 'mm3'], { to: 'door', gap: 0.6 }], ['seq', ['wait', 0.4], ['go', 'player', 'midL'], ['face', 'player', 'R']]]],
+      //   v156：紅衣弟子走進店門以後，換到仙脈井（舊封條燒掉、井水漲起來），再換回門前
+      [/穿玄紅衣服的人走進了地窖/, [['seq', ['out', ['mm1', 'mm2', 'mm3'], { to: 'door', gap: 0.6 }], ['go', 'player', 'midL'], ['face', 'player', 'R'], ...Play140.wellTrip(['mm1', 'mm2', 'mm3'], [['flash', '#ff9060', 1.2], ['quake', 0.6, 1]])]]],
       [/穿白衣的人御劍離開了/, [['fly', ['xm1', 'xm2', 'xm3'], { gap: 0.5 }], ['seq', ['go', 'wei', { x: 146, y: 142 }], ['wait', 1.2], ['fly', 'wei']]]],
       // 沒能做出抉擇：台詞寫「大堂裡安靜了很久」，換到大堂裡演，最後兩邊一前一後走出店門
       [/大堂裡安靜了很久/, [['scene', 'f1', { wei: 'L1', xm1: 'L2', xm2: 'L3', xm3: 'L4', yin: 'R1', mm1: 'R2', mm2: 'R3', mm3: 'R4', player: 'mid' }],
@@ -1886,9 +1914,9 @@ const PLAY140 = [
       [/擠在同一間大堂裡吃陽春麵/, [['seq',
         ['out', ['player', 'wei', 'yin', 'xm1', 'mm1', 'xm2', 'mm2', 'xm3', 'mm3'], { to: 'door', gap: 0.22 }],
         ['scene', 'f1', { wei: ['seat', 0], xm1: ['seat', 1], xm2: ['seat', 2], xm3: ['seat', 3], yin: ['seatR', 0], mm1: ['seatR', 1], mm2: ['seatR', 2], mm3: ['seatR', 3], player: 'mid' }]]], 'pre'],
-      // 守井一生（老匾額沒亮）：少掌櫃走進店裡下地窖，兩邊的人走到門檻外往裡看
-      [(l, i, p) => /你走下地窖，把手按在井欄上/.test(l[1]) && (p.well = true), [['out', 'player', { to: 'door' }],
-        ['seq', ['wait', 0.8], ['go', 'wei', { x: 146, y: 143 }], ['face', 'wei', 'R']], ['seq', ['wait', 1], ['go', 'yin', { x: 174, y: 143 }], ['face', 'yin', 'L']]]],
+      // 守井一生（老匾額沒亮）：少掌櫃走進店裡下地窖（v156：換到仙脈井，少掌櫃蹲在井前按著井欄，衛清商、殷照夜站在兩邊；後面鶴使也在井邊出現）
+      [(l, i, p) => /你走下地窖，把手按在井欄上/.test(l[1]) && (p.well = true), [['seq', ['out', 'player', { to: 'door' }], ['scene', 'xian_well', { player: 'well', wei: 'edgeL', yin: 'stairs' }], ['kneel', 'player'],
+        ['go', 'wei', 'wellL'], ['face', 'wei', 'R'], ['go', 'yin', 'wellR'], ['face', 'yin', 'L']]]],
       [/沒有人留下來吃麵/, [['out', ['xm1', 'xm2', 'xm3', 'wei'], { to: 'L', gap: 0.3 }], ['out', ['mm1', 'mm2', 'mm3', 'yin'], { to: 'R', gap: 0.3, d: 0.6 }]]],
       // 鶴使
       [(l, i, p) => p.well && /^掌櫃。你身上也有那條靈脈/.test(l[1]), [['seq', ['fade', 'heshi'], ['wait', 0.3], ['show', 'heshi', { x: 160, y: 146 }]]], 'pre'],
@@ -1914,9 +1942,11 @@ const PLAY140 = [
       [/一進門就連聲道謝/, [['go', ['o:少年的爹', 'o:少年的娘', 'o:礦坑的少年'], [{ x: 112, y: 160 }, { x: 98, y: 168 }, { x: 124, y: 168 }], { gap: 0.3 }]]],   // 鐵山不在的版本
     ] },
   // —— 雲來舊事：秦老夜裡送豆腐來，慢慢走進大堂，摸著櫃檯邊角走進廚房，站在灶台旁邊說二十年前的事；喝完茶走出店門 ——
-  { tag: 'sagaTalk:qinlao', when: /秦老挑著明天要用的豆腐進了大堂/, auto: false,
+  //   v156：秦老先站在門口（ui-02 的 v42inn 畫在門口），少掌櫃走過去接擔子，兩個人一起走到櫃檯邊
+  { tag: 'sagaTalk:qinlao', when: /秦老挑著明天要用的豆腐站在門口/, auto: false,
     cue: [
-      [/秦老挑著明天要用的豆腐進了大堂/, [['in', 'qinlao', 'counterEnd', { slow: true }], ['item', 'qinlao', 'bundle', 2.2], ['go', 'player', { x: 206, y: 162 }, { d: 0.6 }]]],
+      [/秦老挑著明天要用的豆腐站在門口/, [['seq', ['go', 'player', ['near', 'qinlao', 16, 0]], ['face', 'player', 'qinlao'], ['face', 'qinlao', 'player']]]],
+      [/接過他的擔子，請他進來/, [['give', 'qinlao', 'player', 'bundle'], ['go', 'qinlao', 'counterEnd', { slow: true, d: 1 }], ['go', 'player', { x: 206, y: 162 }, { d: 1.3 }]]],
       [/沿著木頭邊緣輕輕摸了一遍/, [['seq', ['go', 'qinlao', 'kdoor', { slow: true }], ['go', 'qinlao', 'stove', { slow: true }], ['face', 'qinlao', 'R']], ['seq', ['wait', 1.6], ['go', 'player', ['near', 'qinlao', -18, 22]], ['face', 'player', 'qinlao']]]],
       [/雲先生……是指雲來子/, [['face', 'qinlao', 'player']]],
       [/^襁褓裡的孩子/, [['emote', 'player', '!', 1.6]]],   // v142
@@ -1946,6 +1976,9 @@ const PLAY140 = [
   // story-07.js:473：說書人是不知不覺已經坐在空桌邊的；自動規則讓她從門口走進來
   { when: /大堂的空桌不知道什麼時候坐了一個人/, cue: [[0, [['show', 'ruyan', ['seat', 2]]], 'with'], ['@ruyan', [['go', 'player', ['near', 'ruyan', 0, 16]]], 'pre']] },
   // story-07.js:475：艾山扛著香料站在店門口，少掌櫃出來跟他說話；自動規則讓他從街上走過來，最後也沒有進門
+  // story.js:597（v157）：五月初二駝隊在門口停下借宿；自動規則只有艾山一個人從大堂門口走進來。改成門前，駝夫和駱駝跟著艾山從右邊走進畫面
+  { tag: 'v157_caravan', when: /一支沙海駝隊在客棧門口停下借宿/, scene: 'front', extras: CARAVAN157, start: [['put', 'player', 'door'], ['go', 'player', 'midL', { face: 'R' }]],
+    cue: [[0, [['in', ['c157camel1', 'c157c', 'aishan', 'c157a', 'c157camel2', 'c157b'], [{ x: 238, y: 146 }, { x: 214, y: 152 }, { x: 186, y: 148 }, { x: 258, y: 158 }, { x: 288, y: 150 }, { x: 304, y: 160 }], { from: 'R', face: 'L', gap: 0.45 }]], 'with']] },
   { when: /艾山扛著一大袋香料站在客棧門口/, scene: 'front', start: [['put', 'aishan', { x: 180, y: 146 }], ['face', 'aishan', 'L'], ['put', 'player', 'door'], ['go', 'player', 'midL', { face: 'R' }]], cue: [[/艾山加入了/, [['out', ['aishan', 'player'], { to: 'door', gap: 0.4 }]], 'pre']] },
   // story-07.js:478：謝夫背著鐵鍋站在店門口，被叫進來；自動規則讓他從街上走過來，最後也沒有進門
   { when: /機關人背著一口鐵鍋站在客棧門口/, scene: 'front', start: [['put', 'xiefu', { x: 180, y: 146 }], ['face', 'xiefu', 'L'], ['put', 'player', 'door'], ['go', 'player', 'midL', { face: 'R' }]], cue: [[/謝夫加入了/, [['out', ['xiefu', 'player'], { to: 'door', gap: 0.4 }]], 'pre']] },
@@ -1977,8 +2010,14 @@ const PLAY140 = [
   { tag: 'legend_zhongwan', when: /客棧門口站著一位穿月白長衫的女子/, scene: 'front', start: [['put', 'zhongwan', { x: 176, y: 150 }], ['face', 'zhongwan', 'L'], ['put', 'player', 'door'], ['face', 'player', 'zhongwan']], cue: [[/好，那我就進去吃飯/, [['out', ['zhongwan', 'player'], { to: 'door', gap: 0.4 }]], 'with']] },
   // story-07.js:2287：顧曲抱著琵琶站在店門口說話，被留下來才進門；「門口站著」被當成進門，自動規則在大堂演。PLAY140 現有的 legend_guqu（stage.js:270 的舊開場，已經被這段換掉不會播）會用 tag 先接走這一段，要換成這一筆
   { tag: 'legend_guqu', when: /九霄鸞鳥平息下來的隔天早上，客棧門口站著一位青衣人/, scene: 'front', start: [['put', 'guqu', { x: 176, y: 150 }], ['face', 'guqu', 'L'], ['put', 'player', 'door'], ['face', 'player', 'guqu']], cue: [[/九霄樂師顧曲住了下來/, [['out', ['guqu', 'player'], { to: 'door', gap: 0.4 }]], 'pre']] },
-  // story-07.js:2297：前半段在雲海天闕（沒有那裡的畫面），後半段回到客棧門口掛銅鈴；天闕不在自動規則的地名表裡，整段都在大堂演。要排在 PLAY140 裡「從天闕回來的隔天，鍾晚解下腰間的銅鈴」那一筆前面
-  { when: /陪鍾晚回到了雲海天闕/, scene: 'away', cue: [[/從天闕回來的隔天/, [['scene', 'front', { player: { x: 144, y: 150 }, zhongwan: { x: 172, y: 146 } }]], 'pre'], [/把銅鈴繫在門楣下|她伸手碰了一下銅鈴/, [['go', 'zhongwan', { x: 164, y: 140 }]], 'with']] },
+  // story-07.js:2297：前半段在雲海天闕，後半段回到客棧門口掛銅鈴。要排在 PLAY140 裡「從天闕回來的隔天，鍾晚解下腰間的銅鈴」那一筆前面
+  //   v156：前半段換到 art-08 畫的雲海天闕（夜裡），鍾晚走到望更樓前；隔天那一段照舊在客棧門口（白天）
+  { when: /陪鍾晚回到了雲海天闕/, scene: 'f1', min: 1380, start: [], cue: [
+    [/陪鍾晚回到了雲海天闕/, [['seq', ['out', ["zhongwan","player"], { to: 'door', gap: 0.3 }], ['scene', 'tianque', {}], ['in', ["zhongwan","player"], [{ x: 130, y: 156 }, { x: 108, y: 160 }], { from: 'L', gap: 0.4 }]]], 'with'],
+    [/她走到望更樓的門前/, [['go', 'zhongwan', 'tower'], ['go', 'player', { x: 216, y: 158 }, { d: 0.4 }]]],
+    [/她爬上望更樓的樓頂/, [['fade', 'zhongwan']]],
+    [/下雲階以前，她替第一級的那盞燈添了油/, [['show', 'zhongwan', { x: 196, y: 154 }], ['seq', ['wait', 0.6], ['item', 'zhongwan', 'lamp', 2.4]]]],
+    [/從天闕回來的隔天/, [['scene', 'front', { player: { x: 144, y: 150 }, zhongwan: { x: 172, y: 146 } }, 600]], 'pre'], [/把銅鈴繫在門楣下|她伸手碰了一下銅鈴/, [['go', 'zhongwan', { x: 164, y: 140 }]], 'with']] },
   // story-07.js:2319：蘇嵐本來就在後院練劍，看到少掌櫃才招手叫他過去；自動規則讓她從後門走出來
   { when: /後院傳來揮劍的破風聲/, scene: 'rest', start: [['put', 'qing', 'midR'], ['face', 'qing', 'L'], ['put', 'player', 'door']], cue: [[/把這根竹枝拿好/, [['go', 'player', ['near', 'qing', -16, 0]]], 'with']] },
   // story-07.js:2484：金鈴躲在灶房裡，等金大福走遠才探出頭來；自動規則讓她從原位直接走到少掌櫃旁邊
@@ -1989,6 +2028,8 @@ const PLAY140 = [
   { when: /金鈴說家裡有事，回了金鼎樓一趟/, min: 1420, start: [['hide', 'jinling']], cue: [[0, [['go', 'player', { x: 284, y: 150 }, { run: true }]], 'with'], [/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 294, y: 154 }, { from: 'kitchen', run: true }]], 'with']] },
   // story-07.js:2527：沈硯是從縣衙回來、走到櫃檯前；自動規則讓她從客棧裡的原位走過來
   { when: /二月初八一早，沈硯從縣衙回來/, start: [['hide', 'shenyan']], cue: [[0, [['in', 'shenyan', 'deskF']], 'with']] },
+  // story.js:479（v155 的 m1_suit）：金鈴進門的隔天早上，沈硯遞完狀紙從縣衙回來、走到櫃檯前；自動規則會讓她從客棧裡的原位走過來
+  { when: /沈硯就替阿蓮寫好了狀紙/, start: [['hide', 'shenyan']], cue: [[0, [['in', 'shenyan', 'deskF']], 'with']] },
   // story-07.js:2538：九娘一個人站在門外看舊匾額，少掌櫃出去找她；開頭被日期那一小句切掉，自動規則沒看到地點，在大堂演、讓她走到帳台
   { when: /胡九娘沒有坐在大堂喝酒/, scene: 'front', min: 1200, start: [['put', 'jiu', { x: 172, y: 152 }], ['face', 'jiu', 'L'], ['put', 'player', 'door']], cue: [[/外面風大/, [['go', 'player', { x: 148, y: 148 }, { face: 'R' }]], 'pre']] },
   // v100hint.js:294：蘇嵐只是抱著托盤跑回去做事，跑到一半回頭看；「跑開了」被當成離開，自動規則讓她走出店門
@@ -2038,8 +2079,17 @@ const PLAY140 = [
   { when: /九娘捧著木匣，在屋頂上坐了一整夜/, scene: 'roof', start: [['show', 'player', ['near', 'jiu', 16, 0]]], cue: [[/她把木匣放回了樑上的暗格/, [['scene', 'f1', { jiu: { x: 276, y: 128 }, player: { x: 256, y: 142 } }]], 'pre']] },
   // story-01.js:715：鍛爐砌在後院，鐵兒本來就在爐邊；自動規則讓她從後門走進來
   { when: /在後院砌起了一座半人高的鍛爐/, scene: 'f1', start: [['scene', 'rest', { tie: 'R1', player: 'midL' }]] },
-  // story-01.js:760：你陪玄塵去亂葬崗上墳；「亂葬崗」不在外面地點的字裡，被當成大堂
-  { when: /陪玄塵回了一趟亂葬崗/, scene: 'away' },
+  // story-01.js 玄塵《亂葬崗的三天三夜》白天上墳（v156，2026-12-19 使用者要求到那個地方演、時辰是白天）：
+  //   走出店門，換到亂葬崗（art-08 的 xuan_grave，上午）；走到小墳旁邊，玄塵在墳前跪下擺泡飯、磕頭，坐在墳邊吃完另一碗；最後坐到太陽偏西
+  { when: /陪玄塵回了一趟亂葬崗/, scene: 'f1', min: 630, start: [],
+    cue: [
+      [/陪玄塵回了一趟亂葬崗/, [['seq', ['out', ['player', 'xuan'], { to: 'door', gap: 0.3 }], ['scene', 'xuan_grave', null], ['in', ['xuan', 'player'], [{ x: 96, y: 158 }, { x: 76, y: 162 }], { from: 'L', gap: 0.4 }]]], 'with'],
+      [/有一座塌了半邊的小墳/, [['go', 'xuan', 'side2'], ['go', 'player', { x: 116, y: 162 }, { d: 0.4 }]]],
+      [/那三天，貧道就是背靠著這塊碑/, [['face', 'xuan', 'R'], ['face', 'player', 'R']]],
+      [/玄塵跪下去，把一碗泡飯端端正正擺在墳前/, [['seq', ['go', 'xuan', 'kneel'], ['item', 'xuan', 'bowl', 1.4], ['kneel', 'xuan'], ['bow', 'xuan'], ['bow', 'xuan'], ['bow', 'xuan'], ['stand', 'xuan'], ['go', 'xuan', 'side'], ['face', 'xuan', 'L'], ['item', 'xuan', 'bowl', 3], ['kneel', 'xuan']]]],
+      [/孩兒來晚了/, [['emote', 'xuan', '淚', 3.2]]],
+      [/坐到太陽偏西才回去/, [['time', 1040], ['go', 'player', ['near', 'xuan', 18, 4]], ['face', 'player', 'L']]],
+    ] },
   // story-01.js:767：玄塵關在房裡三天，出來時捧著符（從樓上下來）；最後到客棧門口貼符，自動規則都沒演
   { when: /回來以後，玄塵把自己關在房裡三天/, start: [['put', 'xuan', 'stairs'], ['go', 'xuan', ['near', 'player', 16, 0]]], cue: [[/在客棧門口那道歪歪扭扭的鎮宅符旁邊/, [['go', 'xuan', 'inside']]]] },
   // story-01.js:787：金鈴半夜已經守在灶前的砂鍋邊；自動規則讓她從外面走到廚房
@@ -2050,8 +2100,25 @@ const PLAY140 = [
   { when: /一位穿著樸素的婦人獨自來投宿/, cue: [[/金鈴緊緊抓著字條追到鎮口/, [['out', 'jinling']]]] },
   // story-01.js:806：金鈴請假一天，傍晚提著砂鍋從外面回來；自動規則讓她從夥伴的位置走過來
   { when: /金鈴向你告了一天假/, min: 1080, start: [['put', 'jinling', 'outside'], ['go', 'jinling', ['near', 'player', 16, 6]]] },
-  // story-01.js:833：你跟沈硯回鎮外的老家煮麵；「鎮外的老家」不在外面地點的字裡，被當成大堂
-  { when: /沈硯要回鎮外的老家一趟/, scene: 'away' },
+  // story-01.js 沈硯《第三副碗筷》回老家煮麵（v156，2026-12-19 使用者要求到那個地方演）：走出店門，換到鎮外的沈家老屋（art-08 的 sh_home，下午），
+  //   沈大娘坐在門檻上挑菜；少掌櫃到灶間擀麵下鍋，沈硯進屋添辣油；最後沈硯端著放涼的第三碗麵，坐在門檻上吃完
+  { when: /沈硯要回鎮外的老家一趟/, scene: 'f1', min: 870, start: [],
+    cue: [
+      [/沈硯要回鎮外的老家一趟/, [['seq', ['out', ['player', 'shenyan'], { to: 'door', gap: 0.3 }], ['scene', 'sh_home', { 'o:沈大娘': 'threshold' }], ['kneel', 'o:沈大娘'], ['face', 'o:沈大娘', 'L'], ['in', ['shenyan', 'player'], [{ x: 122, y: 158 }, { x: 104, y: 162 }], { from: 'L', gap: 0.4 }]]], 'with'],
+      [/硯兒回來啦/, [['go', 'shenyan', ['near', 'o:沈大娘', -20, 8]], ['face', 'player', 'o:沈大娘']]],
+      [/你擀麵、下鍋/, [['seq', ['go', 'player', 'stove'], ['face', 'player', 'L'], ['practice', 'player', 'wok']], ['seq', ['wait', 0.8], ['go', 'shenyan', 'inside'], ['item', 'shenyan', 'jar', 2.4]]]],
+      [/我娘從那一年開始就變成這樣了/, [['go', 'shenyan', ['near', 'player', -20, 4]], ['face', 'shenyan', 'player']]],
+      [/第三碗麵已經放涼了/, [['seq', ['go', 'shenyan', 'inside'], ['item', 'shenyan', 'bowl', 5], ['go', 'shenyan', { x: 136, y: 148 }], ['face', 'shenyan', 'R'], ['kneel', 'shenyan']], ['seq', ['wait', 1.6], ['go', 'player', ['near', 'o:沈大娘', 22, 10]], ['face', 'player', 'L']]]],
+    ] },
+  // story-01.js 沈硯《第三副碗筷》沈大娘清醒（v156）：夜裡的沈家老屋。沈大娘拉著少掌櫃坐在門檻上說話，沈硯在灶間旁邊劈柴；
+  //   劈柴聲停下來，最後沈硯走過來，在母親面前跪下
+  { when: /從山上下來，沈硯順路帶你回了一趟老家/, scene: 'f1', min: 1290, start: [],
+    cue: [
+      [/從山上下來，沈硯順路帶你回了一趟老家/, [['seq', ['out', ['player', 'shenyan'], { to: 'door', gap: 0.3 }], ['scene', 'sh_home', { 'o:沈大娘': 'threshold', player: { x: 168, y: 149 }, shenyan: 'chop' }], ['kneel', 'o:沈大娘'], ['face', 'o:沈大娘', 'R'], ['kneel', 'player'], ['face', 'player', 'L'], ['face', 'shenyan', 'R'], ['loop', 'shenyan', 'chop']]], 'with'],
+      [/門外的劈柴聲停了很久很久/, [['loop', 'shenyan', null], ['droop', 'shenyan', 3], ['emote', 'shenyan', '…', 3]]],
+      [/這七年來，妳也是一個人扛著啊/, [['go', 'shenyan', ['near', 'o:沈大娘', -16, 6]], ['face', 'shenyan', 'o:沈大娘']], 'pre'],
+      [/在母親面前跪了下來/, [['kneel', 'shenyan'], ['emote', 'shenyan', '淚', 4], ['emote', 'o:沈大娘', '淚', 4, { d: 0.4 }]]],
+    ] },
   // story-01.js:884：哼歌的貨郎住樓上，被找來說話（貨郎有一句台詞），畫面上沒有他
   { when: /樓上客房傳來一段低低的哼唱/, cue: [[/哼歌的是一個獨自跑買賣的貨郎/, [['in', 'o:貨郎', ['near', 'player', 30, 6], { from: 'stairs' }]]]], end: [['out', 'o:貨郎', { to: 'stairs' }]] },
   // story-01.js:891：柳如煙從臨河鎮回來，直接走上書台對滿堂客人說書；自動規則讓她走到你旁邊
@@ -2060,14 +2127,29 @@ const PLAY140 = [
   { when: /艾山在後院烤肉，哼著母親的歌/, scene: 'f1', start: [['scene', 'rest', { aishan: 'R1' }], ['in', 'player', 'midL']] },
   // story-01.js:922：坐在角落的老婆婆跟著唱、說了兩句話，畫面上沒有她
   { when: /把鎮上六十歲以上的老人全都請來了/, start: [['put', 'o:老婆婆', ['seatR', 0]]] },
-  // story-01.js:928：橋頭葉家的空院子在鎮上；自動規則看到「院子」就切到客棧後院
-  { when: /橋頭的葉家只剩下一座空院子/, scene: 'away' },
+  // story-01.js:928：橋頭葉家的空院子在鎮上（v156：換到 art-08 畫的葉家空院子，艾山對著老桃樹唱歌；最後「後來」那一句回到大堂）
+  { when: /橋頭的葉家只剩下一座空院子/, scene: 'f1', min: 900, start: [], cue: [
+    [/橋頭的葉家只剩下一座空院子/, [['seq', ['out', ["aishan","player"], { to: 'door', gap: 0.3 }], ['scene', 'ye_home', {}], ['in', ["aishan","player"], [{ x: 150, y: 156 }, { x: 124, y: 160 }], { from: 'L', gap: 0.4 }]]], 'with'],
+    [/對著那棵老桃樹，把母親的歌從頭到尾唱了一遍/, [['go', 'aishan', 'tree'], ['face', 'aishan', 'L']]],
+    ['@player', [['go', 'player', ['near', 'aishan', -20, 2]], ['face', 'player', 'aishan']]],
+    [/後來，艾山用沙海的孜然烤了桃溪的鮮魚/, [['scene', 'f1', { aishan: 'mid', player: 'midL' }]], 'pre'],
+  ] },
   // story-01.js:955：孩子的娘抱著發燒的孩子衝進客棧，畫面上沒有人進來；白芷應該走到孩子那邊
   { when: /孩子的娘抱著他衝進客棧/, cue: [[/孩子的娘抱著他衝進客棧/, [['in', 'o:孩子的娘', { x: 112, y: 150 }, { run: true }]]], ['@baizhi', [['go', 'baizhi', ['near', 'o:孩子的娘', 16, 0], { run: true }]]]] },
-  // story-01.js:997：墨羽帶你去山腳的舊屋；「山腳」不在外面地點的字裡，被當成大堂
-  { when: /墨羽帶你去看他山腳的舊屋/, scene: 'away' },
-  // story-01.js:1002：在舊屋後守了一夜，安生走到石頭前；在山腳，被當成大堂
-  { when: /陪墨羽在舊屋後守了一夜/, scene: 'away' },
+  // story-01.js:997：墨羽帶你去山腳的舊屋（v156：換到 art-08 畫的山腳舊屋，屋前石頭上擺著酒、鹽、棉鞋）
+  { when: /墨羽帶你去看他山腳的舊屋/, scene: 'f1', min: 840, start: [], cue: [
+    [/墨羽帶你去看他山腳的舊屋/, [['seq', ['out', ["moyu","player"], { to: 'door', gap: 0.3 }], ['scene', 'moyu_hut', {}], ['in', ["moyu","player"], [{ x: 128, y: 162 }, { x: 106, y: 164 }], { from: 'L', gap: 0.4 }]]], 'with'],
+    [/卻把那雙棉鞋拿起來/, [['go', 'moyu', { x: 160, y: 160 }], ['face', 'moyu', 'L'], ['seq', ['wait', 0.8], ['item', 'moyu', 'bundle', 3]]]],
+  ] },
+  // story-01.js:1002：在舊屋後守了一夜，安生走到石頭前（v156：天亮前的山腳舊屋；兩個人坐在屋後，安生從左邊走過來放東西、鞠躬）
+  { when: /陪墨羽在舊屋後守了一夜/, scene: 'f1', min: 300, start: [], cue: [
+    [/陪墨羽在舊屋後守了一夜/, [['seq', ['out', ['moyu', 'player'], { to: 'door', gap: 0.3 }], ['scene', 'moyu_hut', { moyu: 'back', player: { x: 270, y: 158 } }], ['kneel', 'moyu'], ['kneel', 'player'], ['face', 'moyu', 'L'], ['face', 'player', 'L'], ['wait', 0.6], ['in', 'o:年輕人', { x: 150, y: 160 }, { from: 'L' }], ['item', 'o:年輕人', 'bundle', 1.6]]], 'with'],
+    [/對著空屋深深鞠了一躬，轉身要走/, [['seq', ['face', 'o:年輕人', 'R'], ['bow', 'o:年輕人'], ['face', 'o:年輕人', 'L'], ['go', 'o:年輕人', { x: 112, y: 160 }]]]],
+    ['@moyu', [['stand', 'moyu'], ['stand', 'player'], ['go', 'moyu', { x: 190, y: 158 }], ['go', 'player', { x: 226, y: 160 }], ['face', 'o:年輕人', 'R']]],
+    // 安生開口時站在原地（不讓自動規則把他拉到少掌櫃旁邊）
+    [/墨、墨羽大哥/, [['face', 'o:年輕人', 'R'], ['emote', 'o:年輕人', '!']]],
+    [/他把石頭上那雙棉鞋拿起來抱在懷裡/, [['go', 'moyu', { x: 162, y: 160 }], ['seq', ['wait', 1], ['item', 'moyu', 'bundle', 4]]]],
+  ] },
   // story-01.js:1011：安生來客棧吃泥烤雞，臨走墨羽跟他說話，畫面上沒有安生
   { when: /用夜裡帶回來的獸筋，搓了一根新的弓弦/, cue: [[/那頓飯，兩個年輕人埋頭/, [['in', 'o:安生', { x: 124, y: 148 }, { slow: true }], ['go', 'moyu', ['near', 'o:安生', -18, 0]]]]], end: [['out', 'o:安生', { slow: true }]] },
   // story-01.js:1038：半夜你一路找到碼頭，阿牛在扛貨；開頭第一句很長，碼頭沒被看到，被當成大堂
@@ -2082,14 +2164,20 @@ const PLAY140 = [
   { when: /小七把紙條攤在燈下/, cue: [[/放在表演台的角落/, [['go', 'xiaoqi', { x: 164, y: 144 }]]]] },
   // story-01.js:1476：在秋水的船頭看那兩盞燈；被當成大堂
   { when: /秋水的船頭掛著兩盞燈/, scene: 'mk_dock', min: 1170, start: [['put', 'qiushui', 'boat'], ['face', 'qiushui', 'L'], ['put', 'player', { x: 124, y: 152 }], ['face', 'player', 'L']] },   // v141：在碼頭演（船靠在碼頭邊）
-  // story-01.js:1480：在船頭烤魚、順流而下打聽哥哥的事；被當成大堂
-  { when: /你在船頭烤了三尾魚/, scene: 'away' },
+  // story-01.js:1480：在船頭烤魚、順流而下打聽哥哥的事（v156：換到 art-08 畫的桃溪小船，白天）
+  { when: /你在船頭烤了三尾魚/, scene: 'creek_boat', min: 960, start: [['put', 'player', 'bow'], ['put', 'qiushui', 'stern'], ['face', 'player', 'L'], ['face', 'qiushui', 'R'], ['kneel', 'player']],
+    cue: [[/秋水握著船槳的手抖得厲害/, [['item', 'qiushui', 'pole', 3], ['tremble', 'qiushui', 1.6]]]] },
   // story-01.js:1483：把舊燈從船頭拿下來擦、點亮再掛回去，都在船上；被當成大堂
   { when: /秋水把那盞舊燈從船頭拿下來/, scene: 'mk_dock', min: 1170, start: [['put', 'qiushui', 'boat'], ['face', 'qiushui', 'L'], ['put', 'player', { x: 124, y: 152 }], ['face', 'player', 'L']] },   // v141：在碼頭演
   // v141：桃溪村內。v108join.js:191 送錢到碼頭（早上）；story-04.js:2239 胡九娘的七夕燈街（晚上的夜市）；story-04.js:2381 顧曲的三孔橋在鎮口的溪上，村口的圖沒有橋，照舊一起走出店門
   { when: /天一亮，你就帶著昨晚算好的錢去了碼頭/, scene: 'mk_dock', min: 380, start: [['put', 'qiushui', 'boat'], ['put', 'aniu', { x: 128, y: 152 }], ['face', 'qiushui', 'R'], ['face', 'aniu', 'L'], ['put', 'player', 'edgeL'], ['go', 'player', { x: 112, y: 160 }, { face: 'R' }]] },
   { when: /胡九娘挽著你逛鎮上的七夕燈街/, scene: 'market', min: 1200, start: [['put', 'player', 'midL'], ['put', 'jiu', 'midR'], ['face', 'jiu', 'L']] },
-  { when: /顧曲帶你到鎮口的三孔橋上/, scene: 'away' },
+  // v156：七夕傍晚在 art-08 畫的三孔橋上，顧曲坐在橋欄邊；最後一句天黑了
+  { when: /顧曲帶你到鎮口的三孔橋上/, scene: 'f1', min: 1080, start: [], cue: [
+    [/顧曲帶你到鎮口的三孔橋上/, [['seq', ['out', ['guqu', 'player'], { to: 'door', gap: 0.3 }], ['scene', 'arch_bridge', {}], ['in', ['guqu', 'player'], [{ x: 170, y: 124 }, { x: 146, y: 124 }], { from: 'L', gap: 0.4 }], ['kneel', 'guqu'], ['face', 'guqu', 'L']]], 'with'],
+    [/孩子們拍著手跑遠了/, [['jump', 'guqu']]],
+    [/今晚是天黑了才開始彈的/, [['time', 1150]], 'pre'],
+  ] },
   // story-01.js:1498：槐伯本來就坐在田埂上；自動規則讓他從籬笆門走進來
   { when: /槐伯坐在田埂上，手裡摩挲著/, scene: 'f1', start: [['scene', 'farm', { laohuai: { x: 134, y: 152 } }], ['in', 'player', { x: 156, y: 158 }]] },
   // story-01.js:1502：槐伯守著後院的小桃樹一夜，天亮你端蜜水過去；自動規則讓他從後門走進來
@@ -2112,33 +2200,59 @@ const PLAY140 = [
   { when: /紅豆在銅鍋裡滾了兩個時辰/, start: [['put', 'tiangu', 'stove'], ['go', 'player', ['near', 'tiangu', -6, 26]]] },
   // story-01.js:1677：海老大站在屋頂上吼；開頭第一句「風大得快把屋瓦掀翻了」太長，屋頂沒被看到，被當成大堂
   { when: /海老大卻兩腿叉開站在屋頂上/, scene: 'roof', start: [['in', 'player', 'mid', { from: 'door' }]] },
-  // story-01.js:1684：在桃溪河口等水手；「河口」不在外面地點的字裡，被當成大堂
-  { when: /你們在桃溪河口來回等了幾趟/, scene: 'away' },
+  // story-01.js:1684：在桃溪河口等水手（v156：在碼頭演，豆苗從右邊走過來）
+  { when: /你們在桃溪河口來回等了幾趟/, scene: 'mk_dock', min: 1000, start: [['put', 'hailao', { x: 150, y: 156 }], ['put', 'player', { x: 126, y: 158 }], ['face', 'hailao', 'R'], ['face', 'player', 'R'], ['in', 'o:豆苗', { x: 184, y: 156 }, { from: 'R' }], ['face', 'o:豆苗', 'L']],
+    cue: [
+      [/布包裡是七塊小木牌/, [['give', 'o:豆苗', 'hailao', 'token']]],
+      [/海老大蹲在地上，抱著頭/, [['kneel', 'hailao'], ['emote', 'hailao', '淚', 3]]],
+      [/你遞了一條布巾過去/, [['go', 'player', ['near', 'o:豆苗', -14, 2]], ['give', 'player', 'o:豆苗', 'paper']]],
+      ['@hailao', [['stand', 'hailao']]],
+    ] },
   // story-01.js:1711：鍾晚踮腳把銅鈴繫在門楣下，沒有走到門口
   { when: /從天闕回來的隔天，鍾晚解下腰間的銅鈴/, cue: [[/把銅鈴繫在門楣下/, [['go', 'zhongwan', 'inside']]]] },
   // story-01.js:1732：顧曲閉著眼坐在大堂角落聽聲音；自動規則讓他走到你旁邊
   { when: /顧曲閉著眼坐在大堂角落/, start: [['put', 'guqu', ['seatR', 0]]], cue: [['@guqu', [['face', 'guqu', 'player']]]] },
   // story-01.js:1735：顧曲抱著琵琶坐在表演台上彈；自動規則讓他走到你旁邊
   { when: /顧曲抱著琵琶坐在表演台上/, start: [['put', 'guqu', { x: 150, y: 144 }]], cue: [['@guqu', [['face', 'guqu', 'player']]]] },
-  // story-01.js:1964：白衣的客人一個人坐在靠窗的位子，你走過去；自動規則讓他從門口走進來
-  { tag: 'sagaTalk:wei1', when: /白衣的客人一個人坐在靠窗的位子/, start: [['put', 'wei', { x: 112, y: 56 }]], cue: [[/看到你走過來，他站了起來/, [['go', 'player', ['near', 'wei', 16, 0]]]], ['@wei', [['face', 'wei', 'player']]]] },
+  // story-01.js talkXian1（v155）：衛清商站在門口（夜晚畫面上帶「來訪」泡泡的那一位），少掌櫃走過去請他進來，兩個人一起走到靠窗的位子
+  { tag: 'sagaTalk:wei1', scene: 'f1', when: /白衣的客人一個人站在門口/, start: [],
+    cue: [[/白衣的客人一個人站在門口/, [['seq', ['go', 'player', ['near', 'wei', 16, 0]], ['face', 'player', 'wei'], ['face', 'wei', 'player']]]],
+      [/他跟著你走進大堂，在靠窗的位子坐了下來/, [['go', 'wei', { x: 112, y: 56 }], ['go', 'player', ['near', 'wei', 16, 0], { d: 0.6 }]]],
+      ['@wei', [['face', 'wei', 'player']]]] },
   // story-01.js:2007：紅衣的客人坐在位子上轉酒杯，你走過去；自動規則讓她從門口走進來
-  { tag: 'sagaTalk:yin1', when: /紅衣的客人把酒杯轉了一圈又一圈/, start: [['put', 'yin', ['seatR', 0]]], cue: [[/看到你走過來，她把杯子放下了/, [['go', 'player', ['near', 'yin', 0, 14]]]], ['@yin', [['face', 'yin', 'player']]]] },
-  // story-01.js:2044：衛清商坐在桌邊把碎玉佩放在桌上，最後起身留茶錢；自動規則讓他在第三句才從門口走進來
-  { tag: 'sagaTalk:wei2', when: /衛清商把一枚裂成兩半的玉佩放在桌上/, start: [['put', 'wei', ['seat', 0]], ['go', 'player', ['near', 'wei', 0, 14]]] },
+  //   v156：先站在門口（ui-02 的 v42inn），少掌櫃走過去請她進來，她走到最西邊的位子坐下
+  { tag: 'sagaTalk:yin1', scene: 'f1', when: /紅衣的客人一個人站在門口/, start: [],
+    cue: [[/紅衣的客人一個人站在門口/, [['seq', ['go', 'player', ['near', 'yin', 16, 0]], ['face', 'player', 'yin'], ['face', 'yin', 'player']]]],
+      [/她在最西邊的位子坐下/, [['go', 'yin', ['seat', 0]], ['go', 'player', ['near', 'yin', 0, 14], { d: 0.6 }]]],
+      ['@yin', [['face', 'yin', 'player']]]] },
+  // story-01.js talkXian2（v155）：衛清商站在門口，少掌櫃請他進來，他在桌邊坐下、把碎玉佩放在桌上，最後起身留茶錢
+  { tag: 'sagaTalk:wei2', scene: 'f1', when: /衛清商又站在門口/, start: [],
+    cue: [[/衛清商又站在門口/, [['seq', ['go', 'player', ['near', 'wei', 16, 0]], ['face', 'player', 'wei'], ['face', 'wei', 'player']]]],
+      [/他在桌邊坐下，從懷裡拿出/, [['go', 'wei', ['seat', 0]], ['go', 'player', ['near', 'wei', 0, 14], { d: 0.6 }]]]] },
   // story-01.js:2065：殷照夜站在櫃檯前把布老虎放在櫃檯上；自動規則讓她在旁白之後才從門口走進來
-  { tag: 'sagaTalk:yin2', when: /殷照夜從袖子裡拿出一隻小小的布老虎，放在櫃檯上/, start: [['put', 'yin', 'deskF'], ['go', 'player', 'desk']], cue: [['@yin', [['face', 'yin', 'player']]]] },
+  //   v156：先站在門口，少掌櫃請她進來，她走到櫃檯前
+  { tag: 'sagaTalk:yin2', scene: 'f1', when: /殷照夜又站在門口/, start: [],
+    cue: [[/殷照夜又站在門口/, [['seq', ['go', 'player', ['near', 'yin', 16, 0]], ['face', 'player', 'yin'], ['face', 'yin', 'player']]]],
+      [/她走到櫃檯前，從袖子裡拿出/, [['go', 'yin', 'deskF'], ['go', 'player', 'desk', { d: 0.6 }]]],
+      ['@yin', [['face', 'yin', 'player']]]] },
   // story-01.js:2086：鶴使「門是關著的，我是從上面下來的」，已經坐在位子上，自動規則卻讓他從門口走進來；「一眨眼，位子上已經沒有人了」應該原地消失，不是走出店門
-  { tag: 'sagaTalk:heshi', when: /那個人的面前沒有茶，也沒有酒|灶還是冷的。不急，我在上面已經等了二十年|鶴使吃得很慢，連一粒米都沒有剩下/, start: [['put', 'heshi', ['seatR', 1]], ['go', 'player', ['near', 'heshi', 0, 14]]], cue: [[/一眨眼，位子上已經沒有人了/, [['fade', 'heshi']]]], end: [['fade', 'heshi']] },
-  // story-01.js:2381：昨晚打烊後，你送客到門口、摸門楣上發光的匾額；自動規則在大堂演，時間也是早上
+  //   v156：先站在門邊（門閂沒動過），少掌櫃走過去請他進來，他坐到角落的位子
+  { tag: 'sagaTalk:heshi', scene: 'f1', when: /有個人站在門邊。門閂還好好地插著|鶴使又站在門邊/, start: [], cue: [
+    [/有個人站在門邊|鶴使又站在門邊/, [['seq', ['go', 'player', ['near', 'heshi', 16, 0]], ['face', 'player', 'heshi'], ['face', 'heshi', 'player']]]],
+    [/他在大堂角落的位子坐下|他還是坐到角落那個位子/, [['go', 'heshi', ['seatR', 1]], ['go', 'player', ['near', 'heshi', 0, 14], { d: 0.6 }]]],
+    ['@heshi', [['face', 'heshi', 'player']]], [/一眨眼，位子上已經沒有人了/, [['fade', 'heshi']]]], end: [['fade', 'heshi']] },
+  // story-01.js:2389：打烊後，你送客到門口、摸門楣上發光的匾額（v155 起打烊後演）；自動規則在大堂演
   { tag: 'sg_ward', when: /最後一桌客人很晚才走。你把他們送到門口/, scene: 'front', min: 1380 },
   // story-01.js:2402：說到「後院裡，青苗蹲在田邊」換了地方，自動規則沒有換（旁白沒寫到「你」）
   { tag: 'sv_start', when: /阿蓮舀了一瓢井水嚐了一口，皺起了眉頭/, cue: [[/青苗蹲在田邊/, [['scene', 'farm', { miao: 'field', player: 'midL' }]], 'pre']] },
   // story-01.js:2422：兩位客人同時進門、在門檻上對看，後來各坐東西兩頭，最後一前一後走進雨裡、你站在門口；自動規則讓兩人分開進來，走的時候也沒走（「走進了雨裡」不算離開）
   { tag: 'sx_start', when: /門口同時進來了兩位客人/, min: 1230, cue: [[/門口同時進來了兩位客人/, [['in', ['wei0', 'yin0'], [{ x: 40, y: 160 }, { x: 56, y: 166 }], { gap: 0.15 }]]], [/兩個人在門檻上互看了一眼/, [['face', 'wei0', 'yin0'], ['face', 'yin0', 'wei0']]], [/一個坐在最東邊，一個坐在最西邊/, [['seq', ['go', ['wei0', 'yin0'], [['seatR', 0], ['seat', 0]]], ['wait', 1], ['go', ['wei0', 'yin0'], [{ x: 62, y: 152 }, { x: 48, y: 164 }]]]]], [/兩個人一前一後走進了雨裡/, [['out', ['wei0', 'yin0'], { gap: 0.6 }], ['go', 'player', 'inside', { d: 0.8 }]]]] },
-  // story-01.js:2443：中午靠門兩桌的仙盟、玄冥宗弟子掀桌，你走到兩桌中間；後來五個人在後院井邊洗碗；請一邊先走的時候那一邊要走；自動規則畫面上什麼人都沒有
-  { tag: 'sx_brawl', when: /靠門的兩桌客人忽然同時掀了桌子/, min: 720, extras: { xm1: { skin: '#f4d0ae', hair: '#1a1a24', style: ['topknot'], cloth: '#eef2fa', clothS: '#c0cce0', accent: '#6a9ad0', pants: '#8a94a8' }, xm2: { skin: '#f6d6b8', hair: '#22202a', style: ['bun'], cloth: '#f0f4fa', clothS: '#c4cfe0', accent: '#7aa4d4', pants: '#8a94a8' }, xm3: { skin: '#eec8a4', hair: '#141420', style: ['long'], cloth: '#e8eef8', clothS: '#b8c6dc', accent: '#5a8ac4', pants: '#7c879c' }, mm1: { skin: '#f0c8a4', hair: '#1a0c10', style: ['topknot'], cloth: '#6a1622', clothS: '#480e16', accent: '#1a1418', pants: '#2a1418' }, mm2: { skin: '#f3cba8', hair: '#2a1018', style: ['long'], cloth: '#7a1a2a', clothS: '#521018', accent: '#c8a040', pants: '#2a1418' } }, start: [['put', ['xm1', 'xm2', 'xm3'], [{ x: 50, y: 140 }, { x: 62, y: 132 }, { x: 66, y: 148 }]], ['put', ['mm1', 'mm2'], [{ x: 114, y: 138 }, { x: 122, y: 150 }]], ['face', ['xm1', 'xm2', 'xm3'], 'R'], ['face', ['mm1', 'mm2'], 'L']], cue: [
+  // story-01.js sx_brawl（v156 起打烊後回想）：中午靠門兩桌的仙盟、玄冥宗弟子掀桌，你走到兩桌中間；後來五個人在後院井邊洗碗；請一邊先走的時候那一邊要走；自動規則畫面上什麼人都沒有
+  { tag: 'sx_brawl', scene: 'f1', when: /靠門的兩桌客人忽然同時掀了桌子/, extras: { xm1: { skin: '#f4d0ae', hair: '#1a1a24', style: ['topknot'], cloth: '#eef2fa', clothS: '#c0cce0', accent: '#6a9ad0', pants: '#8a94a8' }, xm2: { skin: '#f6d6b8', hair: '#22202a', style: ['bun'], cloth: '#f0f4fa', clothS: '#c4cfe0', accent: '#7aa4d4', pants: '#8a94a8' }, xm3: { skin: '#eec8a4', hair: '#141420', style: ['long'], cloth: '#e8eef8', clothS: '#b8c6dc', accent: '#5a8ac4', pants: '#7c879c' }, mm1: { skin: '#f0c8a4', hair: '#1a0c10', style: ['topknot'], cloth: '#6a1622', clothS: '#480e16', accent: '#1a1418', pants: '#2a1418' }, mm2: { skin: '#f3cba8', hair: '#2a1018', style: ['long'], cloth: '#7a1a2a', clothS: '#521018', accent: '#c8a040', pants: '#2a1418' } }, start: [['go', 'player', 'inside'], ['kneel', 'player']], cue: [
     // v142：掀桌（畫面一震）、拔刀拔劍、大堂安靜下來、五個人蹲成一排洗碗
+    // v156：打烊後回想：少掌櫃本來蹲在門口撿碎片；回想中午那一段畫面褪色、大堂坐滿客人，兩桌修行人坐在靠門的位子
+    [/中午生意正忙的時候/, [['cut', ['memory', 720], ['stand', 'player'], ['put', 'player', 'deskR'], ['put', ['xm1', 'xm2', 'xm3'], [{ x: 50, y: 140 }, { x: 62, y: 132 }, { x: 66, y: 148 }]], ['put', ['mm1', 'mm2'], [{ x: 114, y: 138 }, { x: 122, y: 150 }]], ['face', ['xm1', 'xm2', 'xm3'], 'R'], ['face', ['mm1', 'mm2'], 'L'], ['guests', 5]]], 'pre'],
+    [/滿屋子的客人都縮到了牆角/, [['guests', '!', 2]]],
     [/靠門的兩桌客人忽然同時掀了桌子/, [['quake', 0.5, 3], ['emote', ['xm1', 'mm1'], '怒', 1.8, { gap: 0.1 }]]],
     [/碗盤碎了一地/, [['quake', 0.3, 1]]],
     [/你們這些魔教的人/, [['emote', ['xm1', 'mm1'], '怒', 2.2, { gap: 0.5 }]]],
@@ -2146,27 +2260,24 @@ const PLAY140 = [
     [/大堂安靜了一下/, [['emote', ['xm1', 'mm1', 'xm2', 'mm2', 'xm3'], '…', 2, { gap: 0.12 }], ['wait', 1]]],
     [/蹲成一排洗碗/, [['kneel', ['xm1', 'xm2', 'xm3', 'mm1', 'mm2'], { gap: 0.12 }]], 'with'],
     [/你把抹布往肩上一搭，走到了兩桌的中間/, [['go', 'player', { x: 90, y: 142 }]], 'pre'], [/五個修行人在後院的水井邊挽起袖子/, [['scene', 'rest', { xm1: { x: 120, y: 86 }, xm2: { x: 136, y: 86 }, xm3: { x: 152, y: 88 }, mm1: { x: 176, y: 86 }, mm2: { x: 192, y: 86 }, player: { x: 112, y: 120 } }]], 'pre'], [/紅衣少年咬著牙把刀收了起來/, [['out', ['mm1', 'mm2'], { gap: 0.4 }]]], [/不過他們還是走了/, [['out', ['xm1', 'xm2', 'xm3'], { gap: 0.35 }]]]] },
-  // story-01.js:2460：最後一句寫白衣和紅衣的客人出現在大堂兩頭，畫面上沒有人
-  { tag: 'sx_offer', when: /櫃檯上並排放著兩張帖子/, cue: [[/白衣和紅衣的客人又各自出現在大堂的兩頭/, [['in', 'wei', ['seat', 0]], ['in', 'yin', ['seatR', 0], { d: 0.6 }]]]] },
   // story-01.js:2471：夜裡你爬上屋頂看天上的裂痕，玄塵（或白墨）、青苗也在；開頭第一句「五月初八，夜裡很悶熱。」太長，屋頂沒被看到，被當成大堂
   { tag: 'st_start', when: /你爬上屋頂去收晾著的桌布/, scene: 'f1', min: 1320, start: [['scene', 'front', { player: 'roof' }]], cue: [['@xuan', [['show', 'xuan', ['near', 'player', 16, 0]]]], ['@mo', [['show', 'mo', ['near', 'player', 16, 0]]]], ['@miao', [['show', 'miao', ['near', 'player', -16, 0]]]]] },
   // story-01.js:2503：清早開門，在門檻上發現東西；自動規則在大堂演
   { tag: 'saga_echo', when: /清早開門，門檻上/, scene: 'front' },
   // —— 二、早上的主線和支線、節慶、羈絆、心意、七夕（story.js、story-02／03／04.js） ——
-  // story-02.js:87：蘇嵐說要回山門，接著旁白就寫她在山門外站了很久，後面兩句是在山門說的；自動規則讓兩個人一直站在大堂
-  { when: /三罈酒用紅繩紮好了/, cue: [[/三罈酒用紅繩紮好了/, [['out', ['player', 'qing'], { to: 'door', gap: 0.3 }]], 'pre'], [/進去的話，師父一定會留我吃飯/, []], [/舊劍穗解了下來/, []]] },
   // story-02.js:87：新爐子砌在後院，點火、拿出錘子、說爹的事都在爐邊，最後一句「後院的錘聲」；自動規則一直在大堂
   { when: /新爐子砌了三天/, cue: [[/新爐子砌了三天/, [['scene', 'rest', { player: 'mid', tie: 'midR' }]], 'pre']] },
   // story-02.js:87：玄塵請少掌櫃陪她走一趟，接著就在亂葬崗搖鈴燒符，最後一句也是在那裡說的；自動規則一直在大堂
-  { when: /玄塵搖起那只在亂葬崗/, cue: [[/玄塵搖起那只在亂葬崗/, [['out', ['player', 'xuan'], { to: 'door', gap: 0.3 }]], 'pre'], [/這只鈴就只替活著的人搖/, []]] },
+  //   v156：走出店門以後換到夜裡的亂葬崗（art-08 的 xuan_grave），玄塵在小墳前一直搖鈴，最後一句話也在那裡說
+  { when: /玄塵搖起那只在亂葬崗/, min: 1380, cue: [[/玄塵搖起那只在亂葬崗/, [['seq', ['out', ['player', 'xuan'], { to: 'door', gap: 0.3 }], ['scene', 'xuan_grave', { xuan: 'kneel', player: { x: 124, y: 162 } }], ['face', 'xuan', 'R'], ['face', 'player', 'R'], ['loop', 'xuan', 'bell']]], 'pre'],
+    [/這只鈴就只替活著的人搖/, [['loop', 'xuan', null], ['face', 'xuan', 'player']], 'pre']] },
   // story-02.js:87：金鈴借灶房做糖人，旁白「灶房裡甜得發膩」之後都在灶邊；自動規則一直在大堂
   { when: /灶房裡甜得發膩/, cue: [[/灶房裡甜得發膩/, [['go', 'player', { x: 262, y: 150 }], ['go', 'jinling', 'stove']], 'pre']] },
   // story-02.js:87：烤全羊是在後院（炭火燒到半夜），後面兩句接著說駝鈴；自動規則一直在大堂
-  { when: /駝隊明天就要往西走了/, cue: [[/後院的炭火燒到半夜/, [['scene', 'rest', { player: 'mid', aishan: 'midR' }]], 'pre']] },
+  //   v157：第一句艾山在大堂說要烤全羊（scene: 'f1'，以前自動規則從第一句就切到後院），旁白說到炭火才到後院，駝隊的人和駱駝也在
+  { when: /駝隊明天就要往西走了/, scene: 'f1', extras: CARAVAN157, cue: [[/後院的炭火燒到半夜/, FEAST157, 'pre']] },   // v157：駝隊的人和一隻駱駝也在後院
   // story-05.js:237：同一步的另一個版本（駝隊已經走了，改成回程路過），記錄裡沒有，但炭火也是在後院；跟上一筆一樣換到後院
-  { when: /駝隊路過鎮上了，可是他們只待一晚/, cue: [[/後院的炭火燒到半夜/, [['scene', 'rest', { player: 'mid', aishan: 'midR' }]], 'pre']] },
-  // story-02.js:161：莫回贖鏡匣：旁白寫當舖夥計捧出鏡匣、他接過來，下一句也是在當舖說的；自動規則一直在大堂
-  { when: /當舖的夥計捧出一只舊鏡匣/, cue: [[/當舖的夥計捧出一只舊鏡匣/, [['out', ['player', 'mohui'], { to: 'door', gap: 0.3 }]], 'pre'], [/原來它一直在這麼近的地方/, []]] },
+  { when: /駝隊路過鎮上了，可是他們只待一晚/, scene: 'f1', extras: CARAVAN157, cue: [[/後院的炭火燒到半夜/, FEAST157, 'pre']] },
   // story-02.js:161：莫回站在天下名樓的匾額底下合鏡子（匾額掛在店門上）；自動規則在大堂演
   { when: /莫回站在天下名樓的匾額底下/, scene: 'f1', start: [['scene', 'front', { mohui: { x: 160, y: 142 }, player: { x: 182, y: 150 } }], ['face', 'player', 'mohui']] },
   // story-02.js:171：甜姑熬紅豆沙，叫少掌櫃添柴，接著守著鍋攪到半夜；整段在灶邊，自動規則在大堂
@@ -2183,20 +2294,40 @@ const PLAY140 = [
   { when: /它在灶前站了一整夜，鍋裡什麼也沒有煮/, cue: [[/它在灶前站了一整夜/, [['go', 'xiefu', 'stove']]]] },
   // story-02.js:249：旁白寫呂布托著八個盤子從大堂這頭走到那頭，接著說「看見沒有？」；自動規則沒有演這一趟
   { when: /呂布一手托著八個盤子，一手牽著赤兔/, cue: [[/呂布一手托著八個盤子/, [['seq', ['go', 'lubu', { x: 56, y: 146 }], ['go', 'lubu', { x: 226, y: 146 }]]]]] },
-  // story-02.js:301：最後一趟鏢路第二步：亂石堆下找到鏢箱、被跟蹤、打完靠著鏢箱坐下，全在荒山；自動規則在大堂（亂石堆不在外地清單）
-  { when: /亂石堆下，鏢箱還在/, scene: 'away' },
-  // story-02.js:301：第三步把鏢送到收鏢的小姑娘家，大家在那裡說話；自動規則在大堂
-  { when: /收鏢的是一個十一歲的小姑娘/, scene: 'away' },
+  // story-02.js:301：最後一趟鏢路第二步：亂石堆下找到鏢箱、被跟蹤、打完靠著鏢箱坐下，全在荒山（v156：換到 art-08 畫的山路亂石堆，雨後）
+  { when: /亂石堆下，鏢箱還在/, scene: 'f1', min: 900, start: [], cue: [
+    [/亂石堆下，鏢箱還在/, [['seq', ['out', ['shan', 'qing', 'moyu'], { to: 'door', gap: 0.3 }], ['scene', 'rock_road', {}], ['in', ['shan', 'qing', 'moyu'], [{ x: 150, y: 160 }, { x: 176, y: 156 }, { x: 204, y: 162 }], { from: 'R', gap: 0.35 }], ['face', ['shan', 'qing', 'moyu'], 'L']]], 'with'],
+    ['@moyu', [['face', 'moyu', 'R'], ['emote', 'moyu', '!']]],
+    ['@qing', [['slash', 'qing']]],
+    ['@shan', [['face', 'shan', 'R']]],
+    [/三個人靠著鏢箱坐下來/, [['go', ['shan', 'qing', 'moyu'], [{ x: 132, y: 160 }, { x: 98, y: 162 }, { x: 150, y: 162 }]], ['seq', ['wait', 1.2], ['kneel', 'shan'], ['kneel', 'qing'], ['kneel', 'moyu']]]],
+  ] },
+  // story-02.js:301：第三步把鏢送到收鏢的小姑娘家，大家在那裡說話（v156：換到 art-08 畫的農家院門，小姑娘躲在她娘身後）
+  { when: /收鏢的是一個十一歲的小姑娘/, scene: 'f1', min: 840, start: [], cue: [
+    [/收鏢的是一個十一歲的小姑娘/, [['seq', ['out', ['shan', 'qing', 'moyu'], { to: 'door', gap: 0.3 }], ['scene', 'cottage', { 'o:婦人': 'gateF', 'o:小姑娘': { x: 172, y: 145 } }], ['face', ['o:婦人', 'o:小姑娘'], 'L'], ['in', ['shan', 'qing', 'moyu'], [{ x: 132, y: 156 }, { x: 112, y: 160 }, { x: 94, y: 156 }], { from: 'L', gap: 0.35 }]]], 'with'],
+    [/小姑娘把鞋子放在手掌上比了比/, [['go', 'o:小姑娘', { x: 150, y: 152 }], ['seq', ['wait', 0.8], ['jump', 'o:小姑娘']]]],
+    [/鐵山把那面破鏢旗重新縫好了/, [['go', ['qing', 'shan', 'moyu'], [{ x: 120, y: 158 }, { x: 140, y: 158 }, { x: 160, y: 158 }]], ['face', ['qing', 'shan', 'moyu'], 'L']]],
+  ] },
   // story-02.js:313：月下三盞茶第三步：三個人並排坐在屋頂上；開頭第一句「那一夜的月亮特別大。」就停了，沒讀到屋頂
   { when: /三個人並排坐在屋頂上/, scene: 'roof' },
   // story-02.js:335：一畝三分地第一步：青苗說「這塊地」、四個人蹲在地頭；開頭三句都是對話，沒判斷出田地
   { when: /這塊地種什麼就死什麼/, scene: 'farm' },
   // story-02.js:346：絕頂之約第一步：旁白寫三個人各佔一張桌子；自動規則讓三個人都走到少掌櫃旁邊
   { when: /三個人各佔一張桌子/, auto: false, start: [['go', 'lubu', ['seat', 0]], ['go', 'yan', ['seatR', 0]], ['go', 'yaoguang', ['seat', 4]]] },
-  // story-02.js:346：第二步在孤峰劍冢打完架（山頂的雲被劈開三次、回客棧的路上）；開頭第一句就停了，沒讀到山頂
-  { when: /只知道山頂的雲被劈開了三次/, scene: 'away' },
-  // story-02.js:357：守脈三人第二步：在熔岩深淵的石柱前補符、埋桃核；自動規則在大堂（熔岩深淵不在外地清單）
-  { when: /熔岩深淵裡那根刻著「地火」的石柱/, scene: 'away' },
+  // story-02.js:346：第二步在孤峰劍冢打完架（v156：借祕境劍心崖的背景，夜裡；雲被劈開三次用閃光和震動；最後三個人一起往左邊走）
+  { when: /只知道山頂的雲被劈開了三次/, scene: 'f1', min: 1320, start: [], cue: [
+    [/山頂的雲被劈開了三次/, [['seq', ['out', ['lubu', 'yan', 'yaoguang'], { to: 'door', gap: 0.3 }], ['scene', 'sword_cliff', { lubu: { x: 110, y: 156 }, yan: { x: 196, y: 156 }, yaoguang: { x: 64, y: 160 } }], ['face', 'lubu', 'R'], ['face', 'yan', 'L'], ['face', 'yaoguang', 'R'],
+      ['flash', '#ffffff', 0.6], ['quake', 0.5, 1], ['wait', 0.5], ['flash', '#ffffff', 0.6], ['wait', 0.5], ['flash', '#ffffff', 0.8], ['quake', 0.5, 1]]], 'with'],
+    ['@lubu', [['jump', 'lubu']]],
+    [/回客棧的路上，三個人第一次走在一起/, [['out', ['yaoguang', 'lubu', 'yan'], { to: 'L', gap: 0.4 }]]],
+  ] },
+  // story-02.js:357：守脈三人第二步：在熔岩深淵的石柱前補符、埋桃核（v156：借祕境熔岩深淵的背景，加畫刻著「地火」的石柱）
+  { when: /熔岩深淵裡那根刻著「地火」的石柱/, scene: 'f1', start: [], cue: [
+    [/熔岩深淵裡那根刻著「地火」的石柱/, [['seq', ['out', ['xuan', 'tie', 'miao'], { to: 'door', gap: 0.3 }], ['scene', 'lava', { xuan: { x: 200, y: 160 }, tie: { x: 170, y: 162 }, miao: { x: 146, y: 160 } }], ['face', ['xuan', 'tie', 'miao'], 'R'], ['glow', 'xuan', '#ffb060', 2]]], 'with'],
+    ['@tie', [['face', 'tie', 'miao']]],
+    ['@miao', [['go', 'miao', { x: 214, y: 162 }], ['seq', ['wait', 1], ['kneel', 'miao'], ['item', 'miao', 'fruit', 2]]]],
+    [/符補好了，石頭墊穩了/, [['item', 'xuan', 'talisman', 1.6], ['seq', ['wait', 1.2], ['quake', 0.5, 1], ['flash', '#ffd080', 0.8]]]],
+  ] },
   // story-02.js:368：兩張帖子之間第三步：旁白寫衛清商和殷照夜坐在同一張桌子看證據；兩個人沒有台詞，自動規則不會叫他們進來
   { when: /衛清商和殷照夜第一次坐在同一張桌子的同一側/, start: [['in', 'wei', ['seat', 0]], ['in', 'yin', ['seat', 1], { d: 0.4 }]] },
   // story-03.js:62：天還沒亮，慧明禪師已經在灶前邊敲木魚邊看豆腐；自動規則讓他從原位走過來
@@ -2268,15 +2399,25 @@ const PLAY140 = [
   // story-04.js:2250：姜鐵兒已經在後院爐邊、把你拉過去；自動規則讓她等開口才從後門走進來
   { when: /姜鐵兒把你拉過去，從水槽裡夾出一樣東西/, scene: 'rest', start: [['put', 'tie', 'midR']] },
   // story-04.js:2272：沈硯傍晚先在客棧遞巡路單、說明，第三句「燈街走到一半」才在燈街；自動規則從第一句就出門（單子裡寫了燈街）
-  { when: /戌時一刻，燈街/, scene: 'f1', auto: false, start: [['go', 'shenyan', ['near', 'player', 0, 21]]], cue: [[/燈街走到一半/, [['out', ['player', 'shenyan'], { to: 'door', gap: 0.3 }]], 'pre']] },
+  //   v156：「燈街走到一半」起換到夜裡的市集（桃溪村內），沈硯從人群裡揪出扒手，交給更夫
+  { when: /戌時一刻，燈街/, scene: 'f1', auto: false, start: [['go', 'shenyan', ['near', 'player', 0, 21]]], cue: [
+    [/燈街走到一半/, [['seq', ['out', ['player', 'shenyan'], { to: 'door', gap: 0.3 }], ['scene', 'market', { 'o:瘦小子': 'R1' }, 1220], ['face', 'o:瘦小子', 'L'], ['in', ['shenyan', 'player'], ['mid', 'midL'], { from: 'L', gap: 0.3 }],
+      ['go', 'shenyan', ['near', 'o:瘦小子', -14, 0], { run: true }], ['item', 'shenyan', 'coin', 1.8], ['emote', 'o:瘦小子', '汗']]], 'pre'],
+    [/她把人交給趕過來的更夫/, [['seq', ['in', 'o:更夫', 'R2', { from: 'R' }], ['face', 'o:更夫', 'L'], ['out', ['o:瘦小子', 'o:更夫'], { to: 'R', gap: 0.3 }], ['go', 'shenyan', ['near', 'player', 14, 0]], ['face', 'shenyan', 'player']]]],
+  ] },
   // story-04.js:2281：柳如煙先在大堂說書，散場後把你拉到後院；自動規則沒讓她在大堂、換到後院時也只換了少掌櫃，她後來才從後門走進來
   { when: /柳如煙說的是《牛郎織女》/, start: [['put', 'ruyan', 'mid']], cue: [[/散場以後，她把你拉到後院/, [['scene', 'rest', { player: 'mid', ruyan: 'midR' }]], 'pre']] },
-  // story-04.js:2292：艾山帶你爬上鎮外的小土坡看銀河；自動規則在大堂（鎮外、土坡不在外地清單）
-  { when: /帶你爬上鎮外的小土坡/, scene: 'away' },
+  // story-04.js:2292：艾山帶你爬上鎮外的小土坡看銀河（v156：換到 art-08 畫的鎮外小土坡，兩個人坐在毯子上）
+  { when: /帶你爬上鎮外的小土坡/, scene: 'f1', min: 1290, start: [], cue: [
+    [/帶你爬上鎮外的小土坡/, [['seq', ['out', ['aishan', 'player'], { to: 'door', gap: 0.3 }], ['scene', 'knoll', {}], ['in', ['aishan', 'player'], ['rugR', 'rugL'], { from: 'L', gap: 0.4 }], ['kneel', 'aishan'], ['kneel', 'player'], ['face', 'aishan', 'L'], ['face', 'player', 'R']]], 'with'],
+    [/他把毯子分你一半，奶茶倒了兩碗/, [['item', 'aishan', 'bowl', 2], ['seq', ['wait', 0.6], ['give', 'aishan', 'player', 'bowl']]]],
+  ] },
   // story-04.js:2303：白芷已經把板凳搬到院子裡；自動規則讓她等開口才從後門走進來
   { when: /白芷搬了兩張板凳到院子裡/, scene: 'rest', start: [['put', 'baizhi', 'midR']] },
   // story-04.js:2325：紅綃在客棧說「走，去河邊」，第四句起在河邊跳舞；自動規則整段在大堂
-  { when: /班子來請紅綃跳一折壓軸/, auto: false, start: [['go', 'hongxiao', ['near', 'player', 0, 21]]], cue: [[/河邊沒有人，只有月亮/, [['out', ['player', 'hongxiao'], { to: 'door', gap: 0.3 }]], 'pre']] },
+  //   v156：「河邊沒有人」起換到夜裡的碼頭（桃溪村內），兩個人在岸邊跳舞
+  { when: /班子來請紅綃跳一折壓軸/, auto: false, start: [['go', 'hongxiao', ['near', 'player', 0, 21]]], cue: [[/河邊沒有人，只有月亮/, [['seq', ['out', ['player', 'hongxiao'], { to: 'door', gap: 0.3 }], ['scene', 'mk_dock', {}, 1290], ['in', ['hongxiao', 'player'], [{ x: 170, y: 156 }, { x: 154, y: 156 }], { from: 'L', gap: 0.3 }], ['face', 'hongxiao', 'L'], ['face', 'player', 'R']]], 'pre'],
+    [/一、二、三/, [['loop', 'hongxiao', 'f150_twirl']]], [/又踩到了/, [['loop', 'hongxiao', null], ['jump', 'hongxiao']]], [/她的舞鞋被踩了十一次/, [['loop', 'hongxiao', 'f150_twirl']]]] },
   // story-04.js:2357：莫回經過櫃檯後面的鏡子停了一下才走過來，後來把盒子擺在窗台上一直盯著；自動規則兩個動作都沒演
   { when: /莫回捧著一只小木盒來找你/, cue: [[/他經過櫃檯後面那面鏡子/, [['seq', ['go', 'mohui', 'deskL'], ['emote', 'mohui', '…', 1.2], ['wait', 0.6], ['go', 'mohui', ['near', 'player', 0, 21]]]]], [/他把盒子擺在窗台上/, [['go', 'mohui', { x: 112, y: 52 }], ['go', 'player', { x: 130, y: 56 }, { d: 0.6 }]]]] },
   // story-04.js:2370：鍾晚提著兔子燈在門口等你，整段在門口（銅鈴、蠟燭）；自動規則在大堂讓她走過來
@@ -2319,8 +2460,53 @@ const PLAY140 = [
   { when: /踢館的隔天清晨，金鈴又出現在客棧門口/, cue: [[/金鈴什麼也沒說，轉身就走/, [['seq', ['go', 'jinling', 'inside'], ['face', 'jinling', 'lian'], ['wait', 0.9], ['out', 'jinling']]]]] },
   // story.js:439：深夜有人拍客棧後門，門一開金鈴跌了進來；自動規則切到後院、讓她從客棧那一側的門走進院子，方向反了。改在廚房演，她從廚房後面跌進來
   { when: /有人用力拍著客棧的後門/, scene: 'kitchen', min: 1380, cue: [[/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 284, y: 156 }, { from: 'kitchen', run: true }]]]] },
-  // story.js:465：林家沉冤在縣衙公堂對質，整段不在客棧；自動規則在大堂，還讓金大福和知縣走進客棧
-  { when: /十月初五，縣衙公堂/, scene: 'away' },
+  // story.js:465：林家沉冤在縣衙公堂對質，整段不在客棧（v156：換到 art-08 畫的縣衙公堂；阿蓮、金大福跪在堂下，少掌櫃站在旁邊）
+  { tag: 'm1_trial', when: /十月初五，縣衙公堂/, scene: 'yamen', min: 600, start: [['put', 'lian', 'kneelL'], ['put', 'qian', 'kneelR'], ['put', 'player', 'sideL'], ['face', 'lian', 'R'], ['face', 'qian', 'L'], ['face', 'player', 'R'], ['kneel', 'lian'], ['kneel', 'qian']],
+    cue: [
+      ['@qian', [['face', 'qian', 'lian']]],
+      [/知縣不耐煩地揮了揮手/, [['quake', 0.3, 0.6], ['stand', 'qian'], ['seq', ['wait', 0.8], ['out', 'qian', { to: 'R' }]]]],
+      ['@lian', [['stand', 'lian'], ['go', 'lian', ['near', 'player', 18, 2]], ['face', 'lian', 'player'], ['face', 'player', 'lian']]],
+    ] },
+  // —— v156（2026-12-19 使用者要求「所有劇情如果需要的背景，都請一並繪製」）：原本在大堂或後院演的外面場景，換到 art-08 v156place 畫的地方 ——
+  // story-01.js sg_cellar：叔父寄來鑰匙，打開地窖的石門。信在櫃檯讀，「石門後面」那一句起換到仙脈井（從石階走下來）
+  { tag: 'sg_cellar', scene: 'f1', cue: [
+    [/石門後面沒有酒，也沒有醬缸/, [['seq', ['out', 'player', { to: 'door' }], ['scene', 'xian_well', { player: 'stairs' }], ['go', 'player', 'wellL'], ['face', 'player', 'R']]], 'pre'],
+    [/腳底能感覺到/, [['quake', 0.3, 1.2]]],
+    [/你往後退了一步/, [['glow', 'player', '#80f0e0', 2], ['go', 'player', { x: 100, y: 160 }]]],
+    [/井邊的石龕裡/, [['seq', ['go', 'player', 'niche'], ['wait', 0.4], ['item', 'player', 'book', 3]]]],
+    [/它本身就是井蓋/, [['face', 'player', 'R']]],
+  ] },
+  // 七夕：墨羽帶你上後山，林間空地滿地螢火（夜裡）
+  { when: /帶你上了後山/, scene: 'f1', min: 1260, start: [], cue: [
+    [/帶你上了後山/, [['seq', ['out', ['player', 'moyu'], { to: 'door', gap: 0.3 }], ['scene', 'glade', {}], ['in', ['moyu', 'player'], [{ x: 172, y: 160 }, { x: 150, y: 162 }], { from: 'L', gap: 0.4 }], ['item', 'player', 'lamp', 2]]], 'with'],
+    [/你們坐了很久/, [['kneel', 'moyu'], ['kneel', 'player']]],
+    [/把你的手握住了/, [['go', 'moyu', ['near', 'player', 14, 0]]]],
+  ] },
+  // 七夕、表白、教撒網：秋水的小船在溪中央（夜裡；表白答應以後換你撐船）
+  { when: /秋水把船撐到溪中央/, scene: 'creek_boat', min: 1290, start: [['put', 'qiushui', 'stern'], ['put', 'player', 'mid'], ['face', 'qiushui', 'R'], ['face', 'player', 'L']],
+    cue: [[/她把船槳遞給你/, [['give', 'qiushui', 'player', 'pole']]], [/甩了一竿/, [['item', 'player', 'pole', 2]]], [/釣上來一隻破草鞋/, [['emote', 'player', '…']]]] },
+  { when: /秋水沒有搶回船槳/, scene: 'creek_boat', min: 1290, start: [['put', 'player', 'stern'], ['put', 'qiushui', 'bow'], ['face', 'player', 'R'], ['face', 'qiushui', 'L'], ['item', 'player', 'pole', 2]],
+    cue: [[/只是坐在船頭/, [['kneel', 'qiushui']]]] },
+  { when: /秋水帶你到桃溪邊試了一網/, scene: 'creek_boat', start: [['put', 'qiushui', 'stern'], ['put', 'player', 'mid'], ['face', 'qiushui', 'R'], ['face', 'player', 'L']],
+    cue: [[/秋水帶你到桃溪邊試了一網/, [['item', 'player', 'bundle', 1.6], ['seq', ['wait', 1.4], ['item', 'player', 'fruit', 2]]]]] },
+  // battle-08 節慶：重陽上山登高到青崖觀（白天），老道士拿悟道丹出來；元宵燈謎在白天的市集
+  { tag: 'exp56_climb', scene: 'qingya', min: 630, start: [['put', 'o:老道士', 'gate'], ['face', 'o:老道士', 'L'], ['in', 'player', { x: 150, y: 160 }, { from: 'L' }]],
+    cue: [[/觀裡的老道士看你們身上帶著兵器/, [['go', 'o:老道士', ['near', 'player', 26, 0]], ['face', 'player', 'o:老道士']]], [/轉身從丹房拿了一顆丹藥出來/, [['seq', ['go', 'o:老道士', 'gate'], ['wait', 0.6], ['go', 'o:老道士', ['near', 'player', 22, 0]], ['give', 'o:老道士', 'player', 'herb']]]]] },
+  { tag: 'exp56_lantern', scene: 'market', min: 600 },
+  // cookbook.js 上巳的青團：孩子們從河邊把艾草摘回客棧，阿蓮在大堂說話；自動規則看到「河邊」以為在外面
+  { tag: 'fest_rcp_qingtuan', scene: 'f1' },
+  // story-02.js:87 蘇嵐《木劍》：回山門還木劍。前兩句在客棧（原本走出店門以後在空大堂講完），「三罈酒」那一句起換到 art-08 畫的山門石階
+  { when: /蘇嵐在山門外站了很久/, scene: 'f1', cue: [
+    [/三罈酒用紅繩紮好了/, [['seq', ['out', ['qing', 'player'], { to: 'door', gap: 0.3 }], ['scene', 'shanmen', {}, 600], ['in', ['qing', 'player'], [{ x: 160, y: 156 }, { x: 124, y: 162 }], { from: 'L', gap: 0.4 }], ['face', 'qing', 'R'],
+      ['wait', 1.2], ['go', 'qing', 'step'], ['kneel', 'qing'], ['item', 'qing', 'wine', 1.6], ['item', 'qing', 'blade', 1.4], ['stand', 'qing'], ['go', 'qing', { x: 150, y: 160 }], ['face', 'qing', 'player']]], 'pre'],
+  ] },
+  // story-02.js:161 莫回《鏡匣》：「當舖的夥計」那一句起換到 art-08 畫的當舖（原本走出店門以後在空大堂講完）
+  { when: /當舖的夥計捧出一只舊鏡匣/, scene: 'f1', cue: [
+    [/當舖的夥計捧出一只舊鏡匣/, [['seq', ['out', ['mohui', 'player'], { to: 'door', gap: 0.3 }], ['scene', 'pawnshop', { mohui: 'window', player: 'wait' }, 660], ['face', 'mohui', 'L'], ['wait', 0.6], ['face', 'mohui', 'R'], ['item', 'mohui', 'token', 3], ['tremble', 'mohui', 1.6]]], 'pre'],
+  ] },
+  // 雲來續約（主線結局 sx_ren）：臘月初九一早在 art-08 畫的溪邊界碑刻字；「今晚大堂裡」那一句回到大堂
+  { when: /你拿著菜刀在溪邊界碑的第四面/, scene: 'stele', min: 480, start: [['put', 'player', 'face'], ['put', 'wei', { x: 108, y: 160 }], ['put', 'yin', { x: 210, y: 160 }], ['face', 'player', 'R'], ['face', 'wei', 'R'], ['face', 'yin', 'L'], ['item', 'player', 'blade', 3]],
+    cue: [[/今晚大堂裡，穿白衣的和穿紅衣的/, [['scene', 'f1', { wei: ['seat', 0], yin: ['seatR', 0], player: 'mid' }]], 'pre']] },
   // story.js:492：捕快大步走進客棧把告示拍在櫃檯上；沈硯在這段一開始就加入了，自動規則把她當成住客，讓她從原位走過來
   { when: /一名佩刀的捕快大步走進客棧/, cue: [[/一名佩刀的捕快大步走進客棧/, [['seq', ['put', 'shenyan', 'outside'], ['go', 'shenyan', 'deskF']]]]] },
   // story.js:502：沈硯揹著玄塵回到客棧；自動規則讓沈硯從原位走過來（「回到客棧」不算進門），玄塵另外才走進來
@@ -2329,8 +2515,16 @@ const PLAY140 = [
   { when: /一位美艷的女子斜靠在門邊/, min: 1200, start: [['put', 'jiu', 'inside'], ['face', 'jiu', 'R']], cue: [[/她轉身往樓上走/, [['seq', ['face', 'jiu', 'L'], ['wait', 1.2], ['out', 'jiu', { to: 'stairs' }]]]]] },
   // story.js:524：胡九娘把你叫到屋頂上；開頭第一句「九月初五，月圓之夜。」就停了，沒讀到屋頂
   { when: /胡九娘把你叫到屋頂上/, scene: 'roof', min: 1260 },
-  // story.js:541：柳如煙已經在大堂支好桌子說書；自動規則讓她等開口才從門口走進來
-  { when: /一位搖著摺扇的女子自顧自在大堂支好桌子/, start: [['put', 'ruyan', 'mid']] },
+  // story.js s3_start（v156 起打烊後回想）：少掌櫃看著角落那張沒收的桌子；回想下午那一段畫面褪色、大堂坐滿客人，柳如煙在大堂中間說書，
+  //   茶客打瞌睡；回到現在：客人都走了，柳如煙還在原地，少掌櫃走過去
+  { tag: 's3_start', scene: 'f1', when: /一位搖著摺扇的女子自顧自在大堂支好桌子/, start: [['go', 'player', 'midL']],
+    cue: [
+      [/一位搖著摺扇的女子自顧自在大堂支好桌子/, [['cut', ['memory', 900], ['put', 'player', 'deskR'], ['put', 'ruyan', 'mid'], ['guests', 8]]], 'pre'],
+      [/底下茶客一個接一個打起哈欠/, [['guests', 'zz', 2.6]]],
+      [/客人都走了，那位說書的女子卻沒走/, [['cut', ['memory', 0], ['guests', 0], ['put', 'ruyan', 'mid'], ['put', 'player', 'deskR']]], 'pre'],
+      [/就招手/, [['go', 'player', ['near', 'ruyan', -16, 0]]], 'with'],
+      ['@ruyan', [['face', 'ruyan', 'player']]],
+    ] },
   // story.js:581：選「去吧」：旁白寫白墨背起書箱出發了，自動規則沒對到「出發了」，他沒走；選「明年再考」：他在門口貼對聯，也沒走過去
   { when: /城裡貼出了秋闈的告示/, cue: [[/^白墨背起書箱出發了。$/, [['out', 'mo']]], [/白墨在門口貼了一副新對聯/, [['go', 'mo', 'inside']]]] },
   // story.js:657：蘇嵐一個人坐在後院石階上；自動規則讓她等開口才從後門走進來。選第三個答案時旁白寫她「起身回房了」，也沒對到
@@ -2407,8 +2601,20 @@ const PLAY140 = [
   { when: /一位瘦小的婦人提著一籃雞蛋，怯生生地走進客棧|牛大娘又提著一籃雞蛋，走進了客棧/, cue: [[/提著一籃雞蛋/, [['in', 'niumom', ['near', 'player', -20, 18], { slow: true }]]], ['@aniu', [['go', 'aniu', ['near', 'niumom', 16, 2], { run: true }]]]] },
   // folk.js:211：墨羽心意：他坐在後院削箭（自動規則有切到後院）；自動規則讓他從後門走進來
   { when: /月光下，墨羽坐在後院，削著一支新的箭/, start: [['put', 'moyu', 'midR']] },
-  // folk.js:231：商人栽倒在桌上、角落裡的白芷站起來趕到桌邊；自動規則沒有商人，白芷還從門外走進來
-  { tag: 'bz_start', when: /一位住店的商人吃著吃著，忽然臉色發青/, extras: { d_merchant: { skin: '#f0c8a0', hair: '#2a2220', style: ['hat'], cloth: '#6a5a8a', clothS: '#4e4268', accent: '#c8a050', pants: '#3a3040' } }, start: [['put', 'd_merchant', ['seat', 3]], ['put', 'baizhi', ['seat', 0]]], cue: [[/客、客官！您怎麼了/, [['go', 'lian', ['near', 'd_merchant', 14, 10], { run: true }]]], [/角落裡一位背著藥箱的女子立刻站了起來/, [['go', 'baizhi', ['near', 'd_merchant', -14, 10], { run: true }]]], ['@baizhi', [['face', 'baizhi', 'd_merchant']]], [/舉手之勞罷了，在下白芷/, [['go', 'baizhi', ['near', 'player', 0, 20]]]]], end: [['out', 'd_merchant', { to: 'stairs' }]] },
+  // folk.js bz_start（v156 起打烊後回想）：少掌櫃在擦桌子；回想中午那一段畫面褪色、大堂坐滿吃飯的客人（Stage140 的 memory、guests），
+  //   商人栽倒在桌上、角落裡的白芷站起來趕到桌邊；回到現在：客人和商人都不見了，白芷還坐在角落，走過來說話
+  { tag: 'bz_start', scene: 'f1', when: /一位住店的商人吃著吃著，忽然臉色發青/, extras: { d_merchant: { skin: '#f0c8a0', hair: '#2a2220', style: ['hat'], cloth: '#6a5a8a', clothS: '#4e4268', accent: '#c8a050', pants: '#3a3040' } }, start: [['go', 'player', ['seat', 2]]],
+    cue: [
+      [/中午客人最多的時候/, [['cut', ['memory', 720], ['put', 'player', 'deskR'], ['put', 'd_merchant', ['seat', 1]], ['put', 'baizhi', ['seatR', 0]], ['guests', 7]]], 'pre'],
+      [/一頭栽倒在桌上/, [['droop', 'd_merchant', 5], ['guests', '!', 1.6]]],
+      [/客、客官！您怎麼了/, [['go', 'lian', ['near', 'd_merchant', 14, 10], { run: true }]]],
+      [/角落裡一位背著藥箱的女子立刻站了起來/, [['go', 'baizhi', ['near', 'd_merchant', -14, 10], { run: true }]]],
+      ['@baizhi', [['face', 'baizhi', 'd_merchant']]],
+      [/大堂裡響起一片喝采/, [['guests', 'cheer']]],
+      [/客人都散了，那位背藥箱的女子還坐在角落裡/, [['cut', ['memory', 0], ['guests', 0], ['hide', 'd_merchant'], ['put', 'baizhi', ['seatR', 0]], ['put', 'lian', 'home'], ['put', 'player', ['seat', 2]]]], 'pre'],
+      [/擦完桌子，她才走了過來/, [['go', 'baizhi', ['near', 'player', 16, 0]]], 'with'],
+      ['@player', [['face', 'player', 'baizhi']]],
+    ] },
   // folk.js:254：焦急的大娘跑進客棧求救；她的話整句用「」框起來，自動規則沒讓她出現
   { tag: 'my_rumor', when: /一個滿臉焦急的大娘跑進客棧/, extras: { d_aunt: { skin: '#e8bc94', hair: '#3a2e28', style: ['bun'], cloth: '#8a6a52', clothS: '#6a4e3c', accent: '#c07a4a', pants: '#4a3a2c' } }, cue: [[/一個滿臉焦急的大娘跑進客棧/, [['in', 'd_aunt', ['near', 'player', 0, 20], { run: true }]]]] },
   // folk.js:287：旁白寫老婆婆拄著拐杖慢慢走進客棧；自動規則用一般速度走
@@ -2494,7 +2700,7 @@ const PLAY140 = [
   // story-05.js:108：顧曲閉著眼坐在大堂角落聽店裡的聲音；自動規則讓他起身走到少掌櫃面前。改成他坐著，少掌櫃走過去
   { when: /顧曲閉著眼坐在大堂角落/, start: [['put', 'guqu', ['seat', 0]]], cue: [['@guqu', [['go', 'player', ['near', 'guqu', -16, 6]]]]] },
   // story-05.js:237：第一句艾山在大堂說今晚要烤全羊，第二句才是後院的炭火；自動規則從第一句就切到後院
-  { when: /駝隊路過鎮上了，可是他們只待一晚/, scene: 'f1', cue: [[/後院的炭火燒到半夜/, [['scene', 'rest', { aishan: 'midR', player: 'mid' }]], 'pre']] },
+  { when: /駝隊路過鎮上了，可是他們只待一晚/, scene: 'f1', extras: CARAVAN157, cue: [[/後院的炭火燒到半夜/, FEAST157, 'pre']] },
   // story-05.js:273：「然後他轉身回到廚房」：自動規則抓不到「然後他」是誰，艾山沒有走進廚房
   { when: /艾山在鎮口站了很久，望著西邊的官道/, cue: [[/艾山在鎮口站了很久/, [['go', 'aishan', 'stove']]]] },
   // story-05.js:394：鍾晚站在門口看銅鈴；自動規則讓她從街的左邊走過來

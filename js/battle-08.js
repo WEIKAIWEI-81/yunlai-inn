@@ -1090,6 +1090,8 @@ const BOSS55 = {
     const k = {}; for (const a of made) if (cnt[a.d.name] > 1) { k[a.d.name] = (k[a.d.name] || 0) + 1; a.name = a.d.name + '・' + '甲乙丙丁'[k[a.d.name] - 1]; }
     b.n55 = (b.n55 || 0) + 1;
     Explore.mon(b.id, 'summon');
+    // 2026-12-19：播 art-07 v148pxfx 這一招的專屬召喚特效（ULT_BY_NAME 有召喚的招式名才播；只畫在頭目和小兵那一側，不打隊伍）
+    if (typeof PXFX148 !== 'undefined' && PXFX148.fireSkill) PXFX148.fireSkill(b, { name: T.sk });
     if (Explore.emit) Explore.emit('bossIn', { summon: true });
     Explore.log(`${b.name}使出「${T.sk}」，叫出了${made.map(a => a.name).join('、')}！`, 'boss');
     if (typeof Bestiary !== 'undefined' && Bestiary.seen) for (const a of made) Bestiary.seen(a.id);

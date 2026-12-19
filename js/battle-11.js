@@ -3392,7 +3392,7 @@ const MOVE113 = {
   zombieking: [{ name: '屍王號令', kind: 'drain', look: '王冠發出綠光，屍氣一圈一圈往外擴。', desc: '屍氣漫過全隊，吸走大家的生氣補到自己身上。', icon: ['crown', ['#9ad08a', '#2e5a28', '#f4cc48']] }],
   blackfox: [{ name: '玄尾狐火', kind: 'curse', look: '九條尾巴各點起一團紫火，慢慢圍成一圈。', desc: '狐火燒向全隊，被燒到的人有一陣子放不出招式。', icon: ['m_ninefire', 'shade'] }],
   colossus: [{ name: '千機連弩', kind: 'storm', hits: 6, mul: 0.45, verb: '胸口射出一排弩箭', verb2: '又射出一排弩箭', look: '胸口的機關打開，露出一整排弩箭。', desc: '一口氣射出好幾排弩箭，打在隊伍各處。', icon: ['m_mechvolley', 'brass'] }],
-  swordsoul: [{ name: '萬劍歸宗', kind: 'pierce', look: '斷劍在它身後排成一圈，劍尖都對準了同一個人。', desc: '所有斷劍一起刺向最能打的那個人，護體也擋不住，被刺中的人有一陣子放不出招式。', icon: ['m_myriadswords', 'steel'] }],
+  swordsoul: [{ name: '萬劍誅心', kind: 'pierce', look: '斷劍在它身後排成一圈，劍尖都對準了同一個人。', desc: '所有斷劍一起刺向最能打的那個人，護體也擋不住，被刺中的人有一陣子放不出招式。', icon: ['m_myriadswords', 'steel'] }],
   skywolf: [{ name: '天狼嘯月', kind: 'storm', hits: 5, mul: 0.5, verb: '踩著星光撲了上來', verb2: '又撲咬了一口', look: '仰頭長嚎，星光聚到了爪子上。', desc: '踩著星光在隊伍裡來回撲咬好幾下。', icon: ['m_starhowl', 'moon'] }],
   halberdsoul: [{ name: '方天裂地', kind: 'blast', look: '畫戟拖在地上，劃出一道燒紅的弧。', desc: '一戟劈開地面，裂縫裡的戰火燒向全隊，之後還會燒好幾回合。', dot: '戰火還在身上燒著', col: '#ff6040', icon: ['m_skyhalberd', 'blood'] }],
   xiadragon: [{ name: '霞光覆海', kind: 'ward', rounds: 3, look: '霞光化成一層水幕，把全身包了起來。', desc: '水幕包住全身，打上去的力道會被吃掉一大半；蓄滿之後掀起大浪打向全隊，自己也補回一些生命。', icon: ['m_xiawave', 'water'] }],
@@ -4189,3 +4189,44 @@ UI.onAct('r134set', function (a, ds, el) {
   box.querySelectorAll('[data-act="r134set"]').forEach((b) => b.classList.toggle('on', b.dataset.k === 'tactic' ? b.dataset.v === P.tactic : +b.dataset.v === P.healAt));
   const d = box.querySelector('.r134-desc'); if (d) d.textContent = TACTICS[P.tactic].desc;
 }, 'v134retry');
+
+// ===== [v157storyel] 劇情裡的異種：救墨羽的鐵脊狗王、蘇嵐在劍冢遇到的無名劍意 =====
+// 用途：2026-12-19 使用者要求「救墨羽的劇情 4/2 才開始，那時隊伍已經很強，只打三目犬王不合理；改成只在劇情遇到的異種（像赤鱗蜥王），後面類似的也一樣」
+//  ・兩隻都是新的妖物（ENEMIES），整種都算異種（ELITE86.OWN），平常的樓層不會出現；圖鑑多兩格
+//  ・鐵脊狗王：folk.js 的「樹上的獵戶」那一戰。等級照舊至少 樓層等級＋10，另外至少到出門隊伍的平均等級＋2（StoryEl157.lv），打到一半會叫野狗來幫忙
+//  ・無名劍意：dungeon.js 的「劍冢」那一戰（Lv42 不變，以前打的是玄骨劍將）。玄骨劍將身上帶著古墓深層的鑰匙，
+//    換掉以後打贏照舊給那把鑰匙（explore.js 的 EX_AFTER.qing_sword）
+//  ・各個對照表（名字、說明、出沒、招式、屬性、種族、叫聲、大小、異種的小特徵）都在這裡補上
+const StoryEl157 = {
+  // 劇情異種的等級：至少 min，也至少到這一趟隊伍的平均等級 +2
+  lv(min) {
+    const r = Explore.run, avg = r && r.party && r.party.length ? Elite100.avgLv(r) : 0;
+    return Math.max(min, Math.round(avg) + 2);
+  },
+  E: {
+    packlord: { name: '鐵脊狗王', spr: 'dog', L: 18, tags: ['beast'], hp: 1.4, atk: 1.1, pal: { o: '#160c08', a: '#5a4a44', b: '#2e2420', e: '#ff3020', w: '#e8dcc8', 1: '#b8bcc4' } },
+    swordwill: { name: '無名劍意', spr: 'ghost', L: 42, tags: ['ghost'], atk: 1.1, pal: { o: '#0a0e16', h: '#28344c', w: '#eef4ff', e: '#9ae0ff', r: '#4a6a9a', a: '#d0dcf0', b: '#a0b4d0', 1: '#c8f0ff', 2: '#ffffff' } },
+  },
+};
+Object.assign(ENEMIES, StoryEl157.E);
+Object.assign(ELITE86.OWN, {
+  packlord: ['鐵脊狗王', '山腳下那群野狗的頭子，背上的鬃毛硬得像一排鐵刺。牠帶著狗群咬死了村裡的羊，還把獵戶困在樹上好幾天。'],
+  swordwill: ['無名劍意', '荒山古墓亂石堆裡插滿斷劍，斷劍養出了一股劍意。不知道是哪一位前輩留下的，只認得出劍的人。'],
+});
+Object.assign(ELITE86.ART, {
+  packlord: { fx: [['spikes', 0.35, 0.75, 4, 2.6, 0, '1']] },
+  swordwill: { fx: [['flame', 0.5, 3, 2.2], ['shards', [[0.08, 0.35, 2.4], [0.92, 0.3, 2.4], [0.88, 0.72, 2]]]] },   // 身邊飄著幾片斷劍
+});
+Object.assign(BESTIARY_INFO, {
+  packlord: '那群野狗的頭子，比一般的野狗大上一圈。',
+  swordwill: '亂石堆裡的一股劍意，看不見人，只聽得到一句「拔劍」。',
+});
+Object.assign(BESTIARY_WHERE, { packlord: ['g1', 'g2'], swordwill: ['g4', 'g5'] });
+Object.assign(MSK42.T, { packlord: [['撲倒撕咬', 0]], swordwill: [['劍氣縱橫', 1]] });
+Object.assign(ELITE100.SK, { packlord: ['仰天長嚎', 1, 'call', 'wilddog'], swordwill: ['一劍問心', 0, 'seal'] });
+Object.assign(EL56.MON, { packlord: 'mu', swordwill: 'jin' });
+Object.assign(RACE112.TAG, { packlord: ['beast'], swordwill: ['ghost'] });
+Object.assign(VOICE41.id, { packlord: 'bark', swordwill: 'wail' });
+Object.assign(VOICE41.sub, { packlord: 'big', swordwill: 'blade' });
+SIZE58.byId = Object.assign(SIZE58.byId || {}, { packlord: 72, swordwill: 70 });
+if (typeof window !== 'undefined') window.StoryEl157 = StoryEl157;

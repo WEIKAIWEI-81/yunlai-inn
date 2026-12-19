@@ -1737,6 +1737,9 @@ const EX_AFTER = {
     const c = G.companions.qing;
     if (c) c.attr.speed = Math.min(100, c.attr.speed + 3);
     const name = Explore.gCurio('sword');
+    // v157：對手從玄骨劍將（帶著古墓深層的鑰匙）換成劇情異種無名劍意，打贏照舊給那把鑰匙
+    const L = KEY101.locks('tomb').find((x) => x.carrier === 'boneknight');
+    if (L) KEY101.give('tomb', L, { id: 'swordwill', name: Elite86.name('swordwill') });
     Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +30、獲得古玩「${name}」）`, 'up');
     Explore.say([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +30，獲得古玩「${name}」。`]], next);
   },

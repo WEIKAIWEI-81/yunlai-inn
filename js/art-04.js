@@ -1756,26 +1756,62 @@
       };
     },
 
-    // 桃溪夜市：遠山黛影、古鎮飛簷燈火、暖紅燈籠長街、繁華市攤、青石板夜市
+    // 桃溪夜市：遠山黛影、古鎮飛簷燈火、暖紅燈籠長街、繁華小吃雜貨市攤、招幌酒罈與青石板暖光
     market(g, R) {
-      P.ditherGrad(g, 0, 106, ['#0d102a', '#1c183c', '#30224a', '#4a2e4e']);
-      P.stars(g, R, 38, 56, '#d8d0ff', '#ffe4a8');
-      P.moon(g, 278, 22, 8, '#faf2d8', '#ffd8a8', '#2a2042');
-      P.peaks(g, R, 98, 26, '#1c1834', { lit: '#2e284c', dark: '#121024', mist: '#5a3e5e', mistH: 10, mistA: 0.25, count: 4 });
-      P.houses(g, R, 108, '#1e162a', '#e8a448');
-      P.houses(g, R, 118, '#2c1e30', '#ffc460');
-      P.ground(g, 120, '#4e3e38', '#604e46', R, 120, 'stone');
-      // 燈籠光暈映在青石板上
-      P.ditherGlow(g, 52, 140, 26, '#ff9848', 0.2);
-      P.ditherGlow(g, 160, 138, 28, '#ffa850', 0.2);
-      P.ditherGlow(g, 268, 140, 26, '#ff9848', 0.2);
+      P.ditherGrad(g, 0, 106, ['#0a0d24', '#181438', '#2c1e48', '#4a2c4c']);
+      P.stars(g, R, 42, 56, '#d8d0ff', '#ffe4a8');
+      P.moon(g, 278, 22, 9, '#faf2d8', '#ffd8a8', '#2a2042');
+      P.peaks(g, R, 98, 26, '#1a1632', { lit: '#2c2648', dark: '#100e22', mist: '#5a3e5e', mistH: 10, mistA: 0.28, count: 4 });
+      P.houses(g, R, 108, '#1a1428', '#e8a448');
+      P.houses(g, R, 118, '#281c2e', '#ffc868');
+      // 街邊古店掛出的招幌（酒、茶、麵、布）
+      for (const [x, c] of [[18, '#b8382c'], [108, '#366090'], [212, '#c04830'], [300, '#3e7848']]) {
+        g.fillStyle = '#2a1c14'; g.fillRect(x - 1, 90, 1, 3);
+        g.fillStyle = c; g.fillRect(x - 3, 93, 7, 13);
+        g.fillStyle = BGX.light(c, 0.28); g.fillRect(x - 3, 93, 7, 1);
+        for (let yy = 96; yy < 104; yy += 3) { g.fillStyle = '#f4e4bc'; g.fillRect(x - 1, yy, 3, 1); }
+        for (let xx = x - 3; xx < x + 4; xx += 2) { g.fillStyle = BGX.dark(c, 0.25); g.fillRect(xx, 106, 1, 2); }
+      }
+      P.ground(g, 120, '#443632', '#584840', R, 130, 'stone');
+      // 燈火映在青石板上的大片暖光與水漬微反光
+      P.ditherGlow(g, 50, 144, 34, '#ff9848', 0.26);
+      P.ditherGlow(g, 160, 142, 36, '#ffa850', 0.28);
+      P.ditherGlow(g, 270, 144, 34, '#ff9848', 0.26);
+      for (const [rx, ry, rw] of [[84, 158, 18], [134, 166, 22], [202, 162, 16], [244, 170, 20]]) {
+        g.fillStyle = '#7a523c'; g.fillRect(rx, ry, rw, 1);
+        g.fillStyle = '#c88854'; g.fillRect(rx + 4, ry, Math.max(4, rw - 10), 1);
+      }
       const L = [
-        ...BGX.lanternString(g, -6, 326, 26, 15, ['#e8422e', '#f4a836']),
-        ...BGX.lanternString(g, 18, 302, 48, 11, ['#f4a836', '#e8422e']),
+        ...BGX.lanternString(g, -6, 326, 24, 15, ['#e8422e', '#f4a836']),
+        ...BGX.lanternString(g, 18, 302, 46, 11, ['#f4a836', '#e8422e']),
       ];
-      BGX.stall(g, 50, 134, '#bc3a2a', '#ecdcb6');
-      BGX.stall(g, 160, 130, '#3a6a9e', '#e4cca0');
-      BGX.stall(g, 272, 134, '#46864c', '#ecdcb6');
+      // 三座各有特色的夜市攤位
+      BGX.stall(g, 50, 136, '#bc3a2a', '#ecdcb6');
+      BGX.stall(g, 160, 132, '#3a6a9e', '#e4cca0');
+      BGX.stall(g, 272, 136, '#46864c', '#ecdcb6');
+      // 左攤：熱騰騰竹蒸籠＋上升白氣＋攤邊酒罈
+      g.fillStyle = '#b48a4a'; g.fillRect(36, 120, 10, 6); g.fillStyle = '#d8b06a'; g.fillRect(36, 120, 10, 1); g.fillRect(36, 123, 10, 1);
+      g.save(); g.globalAlpha = 0.45;
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#fff4e4'; g.fillRect(39 + (i % 2) * 2, 116 - i * 3, 2, 2); }
+      g.restore();
+      for (const jx of [22, 29]) { g.fillStyle = '#5a3a28'; g.fillRect(jx, 132, 6, 7); g.fillStyle = '#7a523a'; g.fillRect(jx + 1, 131, 4, 1); g.fillStyle = '#c83a2a'; g.fillRect(jx + 2, 130, 2, 1); }
+      // 中攤：糖葫蘆架＋紅紙燈籠＋熱爐微火
+      g.fillStyle = '#7a5228'; g.fillRect(144, 112, 2, 10);
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#d8382c'; g.fillRect(142 + (i % 2) * 4, 110 + i * 2, 2, 2); }
+      P.ditherGlow(g, 160, 122, 14, '#ffb858', 0.34);
+      // 右攤：瓷碗堆＋竹簍乾貨＋木箱
+      g.fillStyle = '#e8e4dc'; g.fillRect(256, 122, 6, 3); g.fillRect(263, 123, 5, 2);
+      g.fillStyle = '#8a6238'; g.fillRect(294, 132, 10, 8); g.fillStyle = '#a87c4a'; g.fillRect(294, 132, 10, 1);
+      // 街邊矮木凳與路燈柱
+      for (const [bx, by] of [[96, 146], [218, 146]]) {
+        g.fillStyle = '#5a3a24'; g.fillRect(bx, by, 14, 2); g.fillRect(bx + 2, by + 2, 2, 4); g.fillRect(bx + 10, by + 2, 2, 4);
+      }
+      for (const px of [106, 214]) {
+        g.fillStyle = '#2a1c14'; g.fillRect(px, 108, 2, 32); g.fillRect(px - 3, 108, 8, 2);
+        P.ditherGlow(g, px + 1, 114, 14, '#ffb058', 0.32);
+        P.lantern(g, px + 1, 112, '#f06838', true);
+        L.push({ x: px + 1, y: 114, c: '#ffb868', r: 10 });
+      }
       return { L, fx: ['lights'] };
     },
 
@@ -1959,38 +1995,91 @@
       return { L: [{ x: 160, y: 152, c: '#70b8ff', r: 18 }], fx: ['wispsBlue', 'fireflies'] };
     },
 
-    // 月下狐祠：大圓明月薄雲掩映、層巒遠山、古樸狐仙石祠、滿坡彼岸花海
+    // 月下狐祠：大圓明月薄雲掩映、層巒遠山、飛簷狐仙主祠、朱紅鳥居與滿坡彼岸花海
     f4(g, R) {
-      P.ditherGrad(g, 0, 126, ['#0c102c', '#1a204a', '#2e3468', '#4a4a7c']);
-      P.stars(g, R, 52, 74, '#dce0ff');
-      P.moon(g, 160, 56, 32, '#faf5e4', '#e8e0ff', '#2e3464');
-      P.cloud(g, 28, 42, 62, 12, '#626498', '#424678', '#2a2e58');
-      P.cloud(g, 224, 52, 66, 13, '#626498', '#424678', '#2a2e58');
-      P.peaks(g, R, 124, 30, '#222648', { lit: '#3e4272', dark: '#141630', mist: '#868cb8', mistH: 14, mistA: 0.36, count: 5, trees: true });
-      P.ground(g, 126, '#1e283c', '#2c3a52', R, 110);
-      for (const [x, y] of [[24, 144], [116, 138], [186, 140], [296, 146]]) BGX.foxShrine(g, x, y, '#d2cec6');
-      for (let i = 0; i < 46; i++) BGX.lily(g, R() * 320, 146 + R() * 32, R() < 0.72 ? '#f4f4fc' : '#e44248');
+      P.ditherGrad(g, 0, 126, ['#0a0e28', '#181e46', '#2c3266', '#48487c']);
+      P.stars(g, R, 56, 74, '#dce0ff');
+      P.moon(g, 160, 52, 32, '#faf5e4', '#e8e0ff', '#2c3262');
+      P.cloud(g, 24, 40, 66, 12, '#626498', '#424678', '#2a2e58');
+      P.cloud(g, 224, 50, 68, 13, '#626498', '#424678', '#2a2e58');
+      P.peaks(g, R, 124, 30, '#222648', { lit: '#3e4272', dark: '#141630', mist: '#868cb8', mistH: 16, mistA: 0.38, count: 5, trees: true });
+      P.mistBand(g, 108, 128, '#969cc8', 0.28, 'bell');
+      P.ground(g, 126, '#1a2438', '#283650', R, 120);
+      // 遠處左右兩座小石祠（退後縮小，襯托主祠）
+      BGX.foxShrine(g, 42, 136, '#a4a4b4');
+      BGX.foxShrine(g, 278, 136, '#a4a4b4');
+      // 中央石階與飛簷狐仙主祠
+      for (let i = 0; i < 4; i++) {
+        const sw = 44 + i * 8, sy = 140 + i * 3;
+        g.fillStyle = '#6c7288'; g.fillRect(160 - (sw >> 1), sy, sw, 3);
+        g.fillStyle = '#aeb4c8'; g.fillRect(160 - (sw >> 1), sy, sw, 1);
+      }
+      // 主祠台基、朱漆柱、神龕暖光與重簷翹角
+      g.fillStyle = '#7c8094'; g.fillRect(132, 134, 56, 6);
+      g.fillStyle = '#b4b8cc'; g.fillRect(132, 134, 56, 1);
+      g.fillStyle = '#181426'; g.fillRect(142, 108, 36, 26);
+      P.ditherGlow(g, 160, 122, 16, '#ffd278', 0.38);
+      g.fillStyle = '#e8c474'; g.fillRect(156, 118, 8, 12); g.fillStyle = '#fff4c8'; g.fillRect(158, 120, 4, 5);
+      for (const px of [136, 146, 170, 180]) { g.fillStyle = '#b83228'; g.fillRect(px, 106, 4, 28); g.fillStyle = '#e05848'; g.fillRect(px, 106, 1, 28); }
+      // 注連繩與白紙垂
+      g.fillStyle = '#d8c494'; g.fillRect(140, 110, 40, 2);
+      for (const wx of [146, 155, 165, 174]) { g.fillStyle = '#f4f4fc'; g.fillRect(wx, 112, 2, 4); }
+      // 飛簷屋頂
+      for (let k = 0; k < 10; k++) {
+        const rw = 74 - k * 4;
+        g.fillStyle = k === 9 ? '#e0b858' : k < 2 ? '#262438' : '#3e3a58';
+        g.fillRect(160 - (rw >> 1), 106 - k, rw, 1);
+      }
+      g.fillStyle = '#3e3a58'; g.fillRect(120, 103, 4, 2); g.fillRect(196, 103, 4, 2);
+      // 兩側石燈籠與幽藍狐火
+      const L = [{ x: 160, y: 52, c: '#f6f0dc', r: 24 }, { x: 160, y: 122, c: '#ffd480', r: 12 }];
+      for (const [lx, ly] of [[112, 146], [208, 146]]) {
+        P.stoneLantern(g, lx, ly, '#9ca0b6');
+        P.ditherGlow(g, lx, ly - 14, 12, '#88d4ff', 0.38);
+        L.push({ x: lx, y: ly - 14, c: '#98dcff', r: 10 });
+      }
+      // 滿坡彼岸花海（紅白錯落）
+      for (let i = 0; i < 58; i++) BGX.lily(g, R() * 320, 146 + R() * 32, R() < 0.65 ? '#f4f4fc' : '#e44248');
       P.frameRocks(g, '#101424', '#2a3250');
-      return { L: [{ x: 160, y: 56, c: '#f6f0dc', r: 22 }], fx: ['petals'] };
+      return { L, fx: ['petals', 'wispsBlue'] };
     },
 
-    // 青丘祭壇：紫霄星河、遠峰浮雲、古韻石壇、盤根紅綢靈樹
+    // 青丘祭壇：紫霄星河、遠峰浮雲、星月法陣石壇、狐火石柱與盤根紅綢靈樹
     f5(g, R) {
-      P.ditherGrad(g, 0, 138, ['#100824', '#221444', '#3a2260', '#543474']);
+      P.ditherGrad(g, 0, 138, ['#0e0620', '#201242', '#38205e', '#523274']);
       P.milkyWay(g, R, 10, 88, 290, 14, 24, '#6a4ca4', '#e8d8ff');
-      P.stars(g, R, 110, 116, '#e8d8ff', '#ffe8c0');
-      P.peaks(g, R, 134, 28, '#201438', { lit: '#3e2a62', dark: '#120a24', mist: '#8e6eb4', mistH: 14, mistA: 0.35, count: 5 });
+      P.stars(g, R, 118, 116, '#e8d8ff', '#ffe8c0');
+      P.peaks(g, R, 134, 28, '#201438', { lit: '#3e2a62', dark: '#120a24', mist: '#8e6eb4', mistH: 14, mistA: 0.36, count: 5 });
       P.cloudSea(g, R, 140, 16, '#644888', '#3c285a', '#201438');
-      // 透視圓石祭壇廣場
-      P.ground(g, 140, '#2a223c', '#3c3252', R, 90, 'stone');
+      // 透視圓石祭壇廣場＋微光法陣紋路
+      P.ground(g, 140, '#261e38', '#382e4e', R, 90, 'stone');
+      g.save(); g.globalAlpha = 0.36;
+      for (let a = 0; a < 6.28; a += 0.06) {
+        g.fillStyle = '#d4a8ff';
+        g.fillRect(Math.round(160 + Math.cos(a) * 86), Math.round(158 + Math.sin(a) * 14), 2, 1);
+        g.fillRect(Math.round(160 + Math.cos(a) * 56), Math.round(158 + Math.sin(a) * 9), 1, 1);
+      }
+      g.restore();
+      const L = [{ x: 160, y: 126, c: '#ffe088', r: 16 }];
+      // 環繞祭壇的高低錯落古石柱＋柱頂狐火＋紅綢
       for (let i = 0; i < 7; i++) {
         const a = i / 7 * Math.PI * 2;
-        const px = Math.round(160 + Math.cos(a) * 72), py = Math.round(148 + Math.sin(a) * 8);
-        P.pillar(g, px, py, 6, 18, '#6e6884');
+        const px = Math.round(160 + Math.cos(a) * 76), py = Math.round(148 + Math.sin(a) * 9);
+        const ph = 20 + (i % 2) * 8;
+        P.pillar(g, px, py, 6, ph, '#6e6884');
+        // 紅綢纏柱
+        g.fillStyle = '#c83430'; g.fillRect(px - 3, py - ph + 5, 6, 2);
+        // 柱頂微光狐火
+        P.ditherGlow(g, px, py - ph - 3, 9, '#9ce0ff', 0.36);
+        g.fillStyle = '#d8f4ff'; g.fillRect(px - 1, py - ph - 4, 2, 3);
+        if (i % 2 === 0) L.push({ x: px, y: py - ph - 3, c: '#9ce0ff', r: 9 });
       }
       BGX.altar(g, 160, 160, '#868098');
-      const L = BGX.sacredTree(g, R, 272, 152);
-      L.push({ x: 160, y: 126, c: '#ffe088', r: 14 });
+      // 左側遠處古松石燈平衡右側靈樹
+      P.pine(g, 24, 146, 42, '#1e1634');
+      P.stoneLantern(g, 48, 156, '#7a7294');
+      L.push({ x: 48, y: 142, c: '#ffd890', r: 10 });
+      L.push(...BGX.sacredTree(g, R, 272, 152));
       return { L, fx: ['lights', 'sparkles', 'petals'] };
     },
 
@@ -2021,25 +2110,45 @@
       return { L: [], fx: ['fog'] };
     },
 
-    // 孤峰劍冢・萬劍林：銀霧劍峽、遠山寒煙、層次遠近萬柄殘劍
+    // 孤峰劍冢・萬劍林：銀霧劍峽、遠山寒煙、巨岩斷劍主景與層次萬柄殘劍
     j2(g, R) {
       P.ditherGrad(g, 0, 124, ['#080c1c', '#121b32', '#1e2c48', '#304260']);
-      P.stars(g, R, 46, 62, '#c8d8f8');
+      P.stars(g, R, 48, 62, '#c8d8f8');
+      P.moon(g, 72, 26, 10, '#eef4fc', '#a8c8f0', '#18243e');
       P.peaks(g, R, 116, 42, '#223048', { lit: '#3c5070', dark: '#121a2c', snow: '#b8c8dc', mist: '#9ab0cc', mistH: 16, mistA: 0.44, sharp: 1.5, count: 5 });
       P.ground(g, 114, '#1a2232', '#28344a', R, 120);
       // 遠景薄霧殘劍林（淡藍灰）
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 34; i++) {
         P.sword(g, 6 + R() * 308, 116 + R() * 24, 9 + R() * 8, '#566680', Math.round((R() - 0.5) * 4));
       }
-      P.mistBand(g, 92, 134, '#b8cce4', 0.34, 'bell');
-      // 中景與近景古劍（錯落有致、角度各異、雪光劍脊）
-      for (let i = 0; i < 38; i++) {
-        const y = 132 + R() * 44;
-        const h = Math.round(12 + (y - 130) * 0.25 + R() * 8);
-        P.sword(g, 8 + R() * 304, y, h, i % 3 === 0 ? '#b8c4d6' : '#8c98ac', Math.round((R() - 0.5) * 8));
+      P.mistBand(g, 92, 134, '#b8cce4', 0.36, 'bell');
+      // 視覺焦點：覆雪劍塚巨岩與斜插其上的古樸斷裂巨劍（纏著褪色紅劍穗）
+      P.rock(g, 178, 138, 52, 22, '#2a364c');
+      g.fillStyle = '#c8d6e8'; g.fillRect(156, 122, 34, 2); g.fillRect(164, 120, 18, 2);
+      P.ditherGlow(g, 178, 92, 24, '#98d0ff', 0.28);
+      for (let k = 0; k < 56; k++) {
+        const bx = Math.round(176 + k * 0.14), by = 128 - k;
+        g.fillStyle = '#b8c8dc'; g.fillRect(bx - 3, by, 6, 1);
+        g.fillStyle = '#eaf4ff'; g.fillRect(bx - 3, by, 2, 1);
+        g.fillStyle = '#5a6a82'; g.fillRect(bx + 2, by, 1, 1);
       }
+      g.fillStyle = '#8c7040'; g.fillRect(172, 72, 22, 4); g.fillStyle = '#e0be66'; g.fillRect(174, 72, 18, 1);
+      g.fillStyle = '#4c3220'; g.fillRect(181, 60, 4, 12);
+      // 隨風飄拂的殘紅劍穗
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = i < 10 ? '#b83834' : '#8a2826';
+        g.fillRect(185 + i, Math.round(62 + Math.sin(i * 0.45) * 2 + i * 0.15), 2, 2);
+      }
+      // 中景與近景古劍（錯落有致、部分帶殘布條與地面薄雪）
+      for (let i = 0; i < 34; i++) {
+        const sx = 8 + R() * 304, y = 132 + R() * 44;
+        if (sx > 148 && sx < 208 && y < 146) continue;
+        const h = Math.round(12 + (y - 130) * 0.25 + R() * 8);
+        P.sword(g, sx, y, h, i % 3 === 0 ? '#b8c4d6' : '#8c98ac', Math.round((R() - 0.5) * 8));
+      }
+      for (let i = 0; i < 6; i++) { g.fillStyle = '#8ea2bc'; g.fillRect(22 + i * 52, 154 + (i % 2) * 10, 26, 2); }
       P.frameRocks(g, '#101622', '#3a4860');
-      return { L: [], fx: ['fogHeavy', 'wispsBlue'] };
+      return { L: [{ x: 178, y: 92, c: '#a0d4ff', r: 16 }], fx: ['fogHeavy', 'wispsBlue'] };
     },
 
     // 洗劍池：雪峰倒映寒潭、洗劍石碑、雪松巨岩、水中斷劍與月影
@@ -2365,64 +2474,106 @@
       return { L: [{ x: 72, y: 34, c: '#fff0c0', r: 24 }, { x: 236, y: 34, c: '#ffe0a0', r: 16 }], fx: ['sparkles', 'petals'] };
     },
 
-    // 雷雲天閣：雷霆風雲、雲中遠峰、紫電破空、飛簷雷閣
+    // 雷雲天閣：雷霆風雲、雲中遠峰、紫電破空、飛簷雷閣與掛燈雷柱
     yq2(g, R) {
-      P.ditherGrad(g, 0, 180, ['#080a1c', '#141834', '#24264a', '#36345c']);
-      P.cloudSea(g, R, 36, 22, '#2e3058', '#1e2040', '#12142a');
-      P.peaks(g, R, 148, 38, '#1e203e', { lit: '#363a66', dark: '#101228', mist: '#484a76', mistH: 14, mistA: 0.35, count: 4 });
-      // 閃電與雷光
-      P.ditherGlow(g, 62, 34, 28, '#fff29c', 0.4);
-      P.ditherGlow(g, 266, 28, 24, '#c8dcff', 0.35);
-      HGX.bolt(g, R, 62, 0, 96, '#fff6b0');
-      HGX.bolt(g, R, 266, 0, 76, '#dceaff');
-      P.pagoda(g, 160, 152, '#622e30', '#ffe478');
-      for (const px of [96, 224]) P.pillar(g, px, 160, 10, 82, '#3e4064');
-      P.cloudSea(g, R, 152, 30, '#30345c', '#1c1e3c', '#0e1024');
-      P.lantern(g, 128, 100, '#ffd450', true);
-      P.lantern(g, 192, 100, '#ffd450', true);
-      return { L: [{ x: 62, y: 40, c: '#fff4a0', r: 22 }, { x: 160, y: 100, c: '#ffe060', r: 18 }], fx: ['sparkles', 'fog'] };
+      P.ditherGrad(g, 0, 180, ['#060818', '#121632', '#22244a', '#36345e']);
+      P.cloudSea(g, R, 34, 24, '#363864', '#222446', '#101228');
+      P.peaks(g, R, 148, 38, '#1e203e', { lit: '#3a3e6e', dark: '#101228', mist: '#525484', mistH: 14, mistA: 0.38, count: 4 });
+      // 閃電與紫白雷光透雲
+      P.ditherGlow(g, 58, 36, 36, '#fff29c', 0.44);
+      P.ditherGlow(g, 266, 30, 32, '#c8dcff', 0.4);
+      P.ditherGlow(g, 160, 88, 44, '#9a8cff', 0.22);
+      HGX.bolt(g, R, 58, 0, 108, '#fff6b0');
+      HGX.bolt(g, R, 266, 0, 88, '#dceaff');
+      // 中央石台與飛簷雷閣
+      g.fillStyle = '#4c4e74'; g.fillRect(80, 146, 160, 10);
+      g.fillStyle = '#8488b4'; g.fillRect(80, 146, 160, 2);
+      P.pagoda(g, 160, 148, '#6e3236', '#ffe478');
+      // 左右兩根刻紋雷柱（帶柱礎、斗拱橫臂與垂掛宮燈，不再憑空飄浮）
+      for (const [px, dir] of [[96, 1], [224, -1]]) {
+        P.pillar(g, px, 148, 10, 82, '#42466c');
+        g.fillStyle = '#787ca8'; g.fillRect(px - 7, 144, 14, 4);
+        // 柱頂橫臂與懸燈
+        g.fillStyle = '#6c5a3c'; g.fillRect(dir > 0 ? px + 4 : px - 22, 74, 18, 2);
+        const lx = px + dir * 18;
+        g.fillStyle = '#2a221c'; g.fillRect(lx, 76, 1, 6);
+        P.ditherGlow(g, lx, 86, 14, '#ffd450', 0.36);
+        P.lantern(g, lx, 82, '#ffd450', true);
+        // 纏繞柱身的微弱電弧
+        for (let k = 0; k < 5; k++) {
+          g.fillStyle = '#b8d8ff';
+          g.fillRect(px - 4 + ((k * 3) % 8), 86 + k * 11, 2, 1);
+        }
+      }
+      P.cloudSea(g, R, 152, 30, '#323662', '#1c1e3e', '#0e1024');
+      return { L: [{ x: 58, y: 40, c: '#fff4a0', r: 24 }, { x: 114, y: 86, c: '#ffe060', r: 12 }, { x: 206, y: 86, c: '#ffe060', r: 12 }, { x: 160, y: 100, c: '#ffe060', r: 16 }], fx: ['sparkles', 'fog'] };
     },
 
-    // 天闕鐘樓：星海遠峰、沉鬱雲波、巨木飛簷鐘樓、鎏金古鐘
+    // 天闕鐘樓：星海遠峰、沉鬱雲波、重簷斗拱鐘樓、撞鐘巨木與鎏金古鐘
     yq3(g, R) {
       P.ditherGrad(g, 0, 180, ['#050510', '#100e26', '#20183e', '#322452']);
-      P.stars(g, R, 96, 124, '#e4dcff', '#ffecb8');
-      P.moon(g, 56, 34, 11, '#faf4dc', '#e4dcff', '#20183e');
+      P.stars(g, R, 104, 124, '#e4dcff', '#ffecb8');
+      P.moon(g, 52, 32, 11, '#faf4dc', '#e4dcff', '#20183e');
       P.peaks(g, R, 148, 32, '#1c1634', { lit: '#362c5c', dark: '#100c20', mist: '#625288', mistH: 14, mistA: 0.34, count: 5 });
-      P.ditherGlow(g, 160, 90, 56, '#ffd270', 0.42);
-      // 鐘樓樑柱與飛簷
-      for (const px of [98, 222]) P.pillar(g, px, 162, 12, 124, '#5e462e');
-      g.fillStyle = '#3a2618'; g.fillRect(86, 36, 148, 8);
-      g.fillStyle = '#e0b44e'; g.fillRect(86, 36, 148, 2);
-      for (let k = 0; k < 8; k++) {
-        const cw = 176 - k * 5;
-        g.fillStyle = k === 7 ? '#e0b44e' : k < 2 ? '#241814' : '#4a3222';
-        g.fillRect(160 - (cw >> 1), 36 - k, cw, 1);
+      P.ditherGlow(g, 160, 90, 58, '#ffd270', 0.44);
+      // 鐘樓白玉樓台與雕花護欄
+      g.fillStyle = '#9a94b4'; g.fillRect(66, 146, 188, 12);
+      g.fillStyle = '#dcd8ec'; g.fillRect(66, 146, 188, 2);
+      for (let rx = 72; rx <= 248; rx += 16) { g.fillStyle = '#b8b2d0'; g.fillRect(rx, 138, 3, 8); }
+      g.fillStyle = '#dcd8ec'; g.fillRect(70, 138, 182, 2);
+      // 鐘樓朱漆巨柱、斗拱與重簷飛角
+      for (const px of [92, 228]) {
+        P.pillar(g, px, 148, 12, 114, '#6e3a28');
+        g.fillStyle = '#e0b44e'; g.fillRect(px - 8, 38, 16, 3);
+        g.fillStyle = '#4a2c1c'; g.fillRect(px - 10, 34, 20, 4);
       }
+      g.fillStyle = '#3a2216'; g.fillRect(76, 32, 168, 8);
+      g.fillStyle = '#e0b44e'; g.fillRect(76, 32, 168, 2); g.fillRect(76, 39, 168, 1);
+      for (let k = 0; k < 10; k++) {
+        const cw = 196 - k * 6;
+        g.fillStyle = k === 9 ? '#e0b44e' : k < 2 ? '#241814' : '#4e3422';
+        g.fillRect(160 - (cw >> 1), 32 - k, cw, 1);
+      }
+      // 懸掛古鐘的橫樑＋右側撞鐘巨木
+      g.fillStyle = '#8c6430'; g.fillRect(157, 40, 6, 12);
       HGX.bell(g, 160, 50, 44, '#cfa03c');
+      g.fillStyle = '#5a3a22'; g.fillRect(198, 96, 46, 6); g.fillStyle = '#8a5c36'; g.fillRect(198, 96, 46, 2);
+      g.fillStyle = '#c8a048'; g.fillRect(196, 95, 3, 8); // 撞木銅頭
+      g.fillStyle = '#7a6848'; g.fillRect(208, 40, 1, 56); g.fillRect(232, 40, 1, 56); // 吊繩
       P.cloudSea(g, R, 152, 30, '#443a64', '#2a2244', '#141028');
-      return { L: [{ x: 160, y: 90, c: '#ffd070', r: 28 }, { x: 56, y: 34, c: '#f8f4e0', r: 12 }], fx: ['sparkles', 'lights'] };
+      return { L: [{ x: 160, y: 90, c: '#ffd070', r: 28 }, { x: 52, y: 32, c: '#f8f4e0', r: 12 }], fx: ['sparkles', 'lights'] };
     },
 
-    // 摘星台・登星白玉階：星海銀河、雲海環繞、層疊白玉階與雕花星燈
+    // 摘星台・登星白玉階：星海銀河、雲海環繞、白玉欄階、石台星燈與盡頭星門
     x1(g, R) {
       P.ditherGrad(g, 0, 142, ['#060618', '#100e34', '#201a52', '#342c72']);
       P.milkyWay(g, R, 10, 110, 310, 14, 24, '#6268c8', '#e4e0ff');
-      P.stars(g, R, 130, 130, '#e0dcff', '#fff0c0');
+      P.stars(g, R, 134, 130, '#e0dcff', '#fff0c0');
       P.peaks(g, R, 142, 32, '#1e1a44', { lit: '#3c3674', dark: '#100e2a', mist: '#8684c4', mistH: 14, mistA: 0.4, count: 5 });
       P.cloudSea(g, R, 148, 34, '#9296cc', '#505288', '#1e1e44');
+      // 階梯盡頭的白玉星門（引導視線往星海延伸）
+      P.ditherGlow(g, 160, 74, 28, '#b8ccff', 0.34);
+      P.archway(g, 160, 96, 62, 42, '#dcd8ee', '#6268a4');
+      // 九層白玉階＋兩側漢白玉扶手護欄
       for (let i = 0; i < 9; i++) {
-        const y = 176 - i * 9, w = 228 - i * 18;
+        const y = 176 - i * 9, w = 236 - i * 18, x0 = 160 - (w >> 1);
         g.fillStyle = P.mix('#ececf6', '#9896bc', i / 9);
-        g.fillRect(160 - (w >> 1), y, w, 9);
-        g.fillStyle = '#ffffff'; g.fillRect(160 - (w >> 1), y, w, 1);
-        g.fillStyle = '#706e96'; g.fillRect(160 - (w >> 1), y + 8, w, 1);
+        g.fillRect(x0, y, w, 9);
+        g.fillStyle = '#ffffff'; g.fillRect(x0, y, w, 1);
+        g.fillStyle = '#706e96'; g.fillRect(x0, y + 8, w, 1);
+        // 兩側白玉欄柱
+        g.fillStyle = '#d4d2e8'; g.fillRect(x0 - 4, y - 6, 4, 15); g.fillRect(x0 + w, y - 6, 4, 15);
+        g.fillStyle = '#ffffff'; g.fillRect(x0 - 4, y - 7, 4, 1); g.fillRect(x0 + w, y - 7, 4, 1);
       }
-      const L = [];
-      for (const [lx, ly] of [[42, 162], [80, 140], [240, 140], [278, 162]]) {
-        P.stoneLantern(g, lx, ly, '#cbc8dc');
+      // 石燈籠穩穩立在欄柱石台上（不再飄在雲裡）
+      const L = [{ x: 160, y: 74, c: '#c8d8ff', r: 16 }];
+      for (const [lx, ly] of [[50, 162], [86, 134], [234, 134], [270, 162]]) {
+        g.fillStyle = '#9a98be'; g.fillRect(lx - 5, ly, 10, 6);
+        P.stoneLantern(g, lx, ly, '#d4d0e4');
+        P.ditherGlow(g, lx, ly - 14, 12, '#a4c4ff', 0.34);
         L.push({ x: lx, y: ly - 14, c: '#a4c4ff', r: 10 });
       }
+      P.mistBand(g, 156, 178, '#c8ccf0', 0.22, 'bell');
       return { L, fx: ['sparkles'] };
     },
 
@@ -2488,55 +2639,120 @@
       return { L, fx: ['sparkles'] };
     },
 
-    // 摘星絕頂：無垠星海、翻騰雲海、漢白玉星台與鎏金渾天儀
+    // 摘星絕頂：無垠星海、翻騰雲海、階梯漢白玉觀星台、雕花玉欄與鎏金渾天儀底座
     x3(g, R) {
-      P.ditherGrad(g, 0, 146, ['#060418', '#141038', '#281e5a', '#403078']);
+      P.ditherGrad(g, 0, 146, ['#050314', '#120e36', '#261c58', '#3e2e78']);
       P.milkyWay(g, R, 0, 48, 320, 22, 26, '#7068c8', '#efeaff');
-      P.stars(g, R, 150, 128, '#e8e0ff', '#fff0b8');
+      P.stars(g, R, 156, 128, '#e8e0ff', '#fff0b8');
       P.peaks(g, R, 142, 26, '#241c4c', { lit: '#44387c', dark: '#141030', mist: '#a6a0d8', mistH: 14, mistA: 0.45, count: 5 });
       P.cloudSea(g, R, 146, 36, '#dad6ee', '#9894c2', '#4a467a');
-      // 漢白玉觀星台
-      for (let y = 138; y < 160; y++) {
-        const w = 248 - (y - 138) * 2;
-        g.fillStyle = P.mix('#ece8f6', '#b8b2ce', (y - 138) / 22);
+      // 淡星光柱從銀河垂落至觀星台
+      g.save();
+      try {
+        g.globalAlpha = 0.08; g.fillStyle = '#ffe8a8';
+        for (let y = 26; y < 140; y++) {
+          const w = 18 + (y - 26) * 0.25;
+          g.fillRect(Math.round(160 - w / 2), y, Math.round(w), 1);
+        }
+      } finally { g.restore(); }
+      // 漢白玉雕花護欄（台後緣）
+      for (let rx = 44; rx <= 276; rx += 16) {
+        g.fillStyle = '#c4bedc'; g.fillRect(rx, 130, 3, 8);
+        g.fillStyle = '#ffffff'; g.fillRect(rx, 129, 3, 1);
+      }
+      g.fillStyle = '#e6e2f4'; g.fillRect(42, 131, 238, 2);
+      // 雙層厚實漢白玉觀星台＋台面星象金紋
+      for (let y = 138; y < 162; y++) {
+        const w = 252 - (y - 138) * 2;
+        g.fillStyle = P.mix('#ece8f6', '#a8a2c4', (y - 138) / 24);
         g.fillRect(160 - (w >> 1), y, w, 1);
       }
-      g.fillStyle = '#ffffff'; g.fillRect(36, 138, 248, 1);
-      P.ditherGlow(g, 160, 98, 42, '#ffe898', 0.36);
-      LGX.armillary(g, 160, 98, 34, '#ecc86c');
-      return { L: [{ x: 160, y: 98, c: '#fff0a0', r: 24 }], fx: ['sparkles'] };
+      g.fillStyle = '#ffffff'; g.fillRect(34, 138, 252, 2);
+      g.fillStyle = '#847ea6'; g.fillRect(42, 148, 236, 1);
+      // 台面金色星盤刻度
+      g.save(); g.globalAlpha = 0.45; g.fillStyle = '#e8c468';
+      for (let a = 0; a < 6.28; a += 0.1) g.fillRect(Math.round(160 + Math.cos(a) * 68), Math.round(145 + Math.sin(a) * 5), 2, 1);
+      g.restore();
+      // 渾天儀青銅支撐底座
+      g.fillStyle = '#6c5228'; g.fillRect(142, 132, 36, 6); g.fillRect(150, 126, 20, 6);
+      g.fillStyle = '#d8b458'; g.fillRect(142, 132, 36, 1); g.fillRect(150, 126, 20, 1);
+      g.fillStyle = '#9a763a'; g.fillRect(156, 120, 8, 8);
+      P.ditherGlow(g, 160, 94, 44, '#ffe898', 0.38);
+      LGX.armillary(g, 160, 94, 34, '#ecc86c');
+      return { L: [{ x: 160, y: 94, c: '#fff0a0', r: 24 }], fx: ['sparkles'] };
     },
 
-    // 荒山古墓・墳場入口：陰月殘雲、冷峻墨山、古石牌坊、枯枝古柏、青苔墓碑
+    // 荒山古墓・墳場入口：陰月殘雲、冷峻墨山、殘藤石牌坊、幽綠石燈、枯枝古柏與青苔墓碑
     g1(g, R) {
-      P.ditherGrad(g, 0, 122, ['#101522', '#20283a', '#343e52', '#4c5668']);
-      P.stars(g, R, 24, 52, '#c8d0e0');
-      P.moon(g, 60, 30, 10, '#ece8d4', '#c8d0dc', '#2a3448');
-      P.cloud(g, 140, 28, 72, 12, '#5a6478', '#3c4658', '#262e3e');
-      P.peaks(g, R, 118, 32, '#1e2432', { lit: '#323c4e', dark: '#121620', mist: '#768294', mistH: 16, mistA: 0.4, count: 5, trees: true });
-      P.ground(g, 122, '#2a3228', '#384232', R, 150);
-      BGX.fence(g, 0, 110, 128, '#383a3c');
-      BGX.fence(g, 210, 320, 128, '#383a3c');
-      P.archway(g, 160, 132, 74, 54, '#7a7a74', '#34363e');
-      BGX.deadTree(g, R, 30, 140, 72, '#161414');
-      P.pine(g, 294, 134, 44, '#182420');
-      for (const [x, y] of [[90, 146], [118, 152], [228, 148], [258, 156], [292, 146], [72, 166], [200, 170]]) BGX.tomb(g, x, y, R() < 0.5 ? '#8e8e98' : '#7a7a84');
-      BGX.grass(g, R, 130, 178, '#3a4a34', 65);
-      return { L: [], fx: ['fog'] };
+      P.ditherGrad(g, 0, 122, ['#0b101c', '#182032', '#283246', '#3c4658']);
+      P.stars(g, R, 26, 52, '#c8d0e0');
+      P.moon(g, 60, 30, 11, '#ece8d4', '#c0ccd8', '#222c40');
+      P.cloud(g, 128, 28, 82, 12, '#4e586c', '#343e50', '#202838');
+      P.cloud(g, 36, 36, 52, 8, '#424c60', '#2a3242', '#1a202c');
+      P.peaks(g, R, 118, 32, '#181e2c', { lit: '#2c3648', dark: '#0e121c', mist: '#687488', mistH: 18, mistA: 0.42, count: 5, trees: true });
+      P.mistBand(g, 108, 130, '#788894', 0.3, 'bell');
+      P.ground(g, 122, '#222a22', '#303a2c', R, 150);
+      // 荒草石板小徑穿過牌坊
+      for (let y = 126; y < 180; y++) {
+        const t = (y - 126) / 54, hw = Math.round(18 + t * 42);
+        g.fillStyle = P.mix('#363c36', '#282e28', t);
+        g.fillRect(160 - hw, y, hw * 2, 1);
+      }
+      BGX.fence(g, 0, 112, 128, '#323438');
+      BGX.fence(g, 208, 320, 128, '#323438');
+      P.archway(g, 160, 132, 76, 54, '#767670', '#2e3038');
+      // 牌坊上垂掛的枯藤與殘布條
+      for (const [vx, vh] of [[132, 14], [148, 9], [176, 12], [188, 16]]) {
+        g.fillStyle = '#283628'; g.fillRect(vx, 84, 1, vh);
+      }
+      // 牌坊旁一對幽綠石燈籠
+      const L = [];
+      for (const [lx, ly] of [[112, 138], [208, 138]]) {
+        P.stoneLantern(g, lx, ly, '#6e7270');
+        P.ditherGlow(g, lx, ly - 14, 11, '#78d4a0', 0.34);
+        L.push({ x: lx, y: ly - 14, c: '#78d4a0', r: 10 });
+      }
+      BGX.deadTree(g, R, 28, 142, 78, '#141212');
+      BGX.crow(g, 38, 86);
+      P.pine(g, 294, 134, 48, '#16221e');
+      P.pine(g, 272, 130, 34, '#1c2a24');
+      for (const [x, y] of [[84, 146], [108, 156], [228, 148], [258, 158], [290, 146], [64, 168], [206, 170]]) BGX.tomb(g, x, y, R() < 0.5 ? '#888892' : '#70707a');
+      BGX.grass(g, R, 130, 178, '#34442e', 75);
+      P.mistBand(g, 144, 176, '#6e8286', 0.22, 'bell');
+      P.frameBoughs(g, '#0e1214', '#202826');
+      return { L, fx: ['fog', 'wisps'] };
     },
 
-    // 荒山古墓・古塔墳坡：冷月古塔、層巒遠山、殘碑墳塋、幽魂鬼火
+    // 荒山古墓・古塔墳坡：殘雲冷月、層巒遠山、幽火古塔、殘碑墳塋、枯木寒鴉與低霧鬼火
     g3(g, R) {
-      P.ditherGrad(g, 0, 120, ['#0e1424', '#1a2238', '#2a324a', '#3c445c']);
-      P.stars(g, R, 36, 70, '#c8d2ec');
-      P.peaks(g, R, 118, 28, '#1a2032', { lit: '#303a52', dark: '#101422', mist: '#66748e', mistH: 12, mistA: 0.34, count: 5, trees: true });
-      P.pagoda(g, 268, 120, '#262a3a', '#a8d8ff');
-      P.ground(g, 120, '#242a24', '#30382e', R, 150);
-      for (const [x, y, w] of [[40, 132, 22], [110, 128, 18], [200, 130, 20], [300, 134, 24]]) BGX.grave(g, x, y, w, '#3a4036', '#82827c');
-      for (const [x, y, w] of [[70, 160, 26], [250, 164, 28]]) BGX.grave(g, x, y, w, '#42483e', '#92928a');
-      BGX.statue(g, 160, 150, '#72726a');
-      BGX.grass(g, R, 124, 178, '#3a4634', 56);
-      return { L: [{ x: 268, y: 84, c: '#a0d4ff', r: 14 }], fx: ['wisps'] };
+      P.ditherGrad(g, 0, 120, ['#0a0f1e', '#161e32', '#242c44', '#363e56']);
+      P.stars(g, R, 42, 68, '#c8d2ec');
+      // 補上原本漏畫的冷月與薄雲
+      P.moon(g, 82, 28, 12, '#e8ece2', '#a8c0dc', '#1c263e');
+      P.cloud(g, 48, 34, 68, 10, '#46526c', '#2c344a', '#181e30');
+      P.cloud(g, 184, 40, 56, 9, '#3e4860', '#262e42', '#161c2c');
+      P.peaks(g, R, 118, 30, '#161c2e', { lit: '#2c364e', dark: '#0e121e', mist: '#62728e', mistH: 14, mistA: 0.38, count: 5, trees: true });
+      P.ditherGlow(g, 268, 84, 24, '#88ccff', 0.3);
+      P.pagoda(g, 268, 120, '#242838', '#a8dcff');
+      P.mistBand(g, 106, 126, '#6c809a', 0.32, 'bell');
+      P.ground(g, 120, '#1e2420', '#2a3228', R, 150);
+      // 遠處枯木與寒鴉打破單調天際線
+      BGX.deadTree(g, R, 22, 134, 68, '#121418');
+      BGX.deadTree(g, R, 194, 124, 44, '#181c22');
+      BGX.crow(g, 28, 82); BGX.crow(g, 198, 92);
+      for (const [x, y, w] of [[42, 132, 22], [110, 128, 18], [206, 130, 20], [302, 136, 24]]) BGX.grave(g, x, y, w, '#343a32', '#7e7e78');
+      for (const [x, y, w] of [[72, 160, 26], [248, 164, 28]]) BGX.grave(g, x, y, w, '#3c423a', '#8e8e86');
+      BGX.statue(g, 156, 150, '#72726a');
+      // 墳間幽藍鬼火
+      const L = [{ x: 268, y: 84, c: '#a0d4ff', r: 16 }];
+      for (const [wx, wy] of [[52, 144], [126, 138], [228, 146]]) {
+        P.ditherGlow(g, wx, wy, 10, '#74d4ff', 0.36);
+        g.fillStyle = '#c8f4ff'; g.fillRect(wx, wy, 2, 2);
+        L.push({ x: wx, y: wy, c: '#74d4ff', r: 9 });
+      }
+      BGX.grass(g, R, 124, 178, '#323e2e', 62);
+      P.mistBand(g, 146, 176, '#687e92', 0.24, 'bell');
+      return { L, fx: ['wisps', 'fog'] };
     },
 
     // 血月亂葬崗：血月妖雲、層疊墨紅險峰、傾斜殘碑、枯木寒鴉、開啟舊棺與赤霧白骨
@@ -2972,48 +3188,104 @@
       return { L: [{ x: 160, y: 124, c: '#ff9038', r: 32 }, { x: 116, y: 132, c: '#ffb848', r: 16 }, { x: 206, y: 132, c: '#ffb848', r: 16 }], fx: ['embers', 'sparkles'] };
     },
 
-    // 荒山古墓・陰森幽林（原 OLD -> 全新精繪）：月色迷霧枯林、盤根老樹、幽光魔眼與紫光毒菇
+    // 荒山古墓・陰森幽林：幽暗遮月枯林、交錯壓頂枯枝垂藤、樹洞與暗影深處的窺視妖瞳、盤根青霧與紫光毒菇
     g2(g, R) {
-      // 1. 幽綠墨青冷月夜空（拉出樹影對比，不再一片死黑）
-      P.ditherGrad(g, 0, 144, ['#081014', '#101f1e', '#1a302b', '#264238']);
-      P.moon(g, 164, 28, 11, '#d8e8dc', '#88c4a8', '#142624');
-      P.cloud(g, 92, 34, 68, 10, '#36584e', '#203832', '#122220');
-      // 遠林暗影山脊與林間冷霧
-      P.peaks(g, R, 126, 26, '#0e1c18', { lit: '#1c342c', dark: '#08100e', mist: '#5a8c78', mistH: 18, mistA: 0.36, count: 5 });
-      // 2. 遠層霧中枯樹剪影
-      for (const [tx, h] of [[24, 88], [76, 74], [128, 92], [198, 84], [254, 78], [298, 90]]) {
-        BGX.deadTree(g, R, tx, 134, h, '#14241e');
+      // 1. 壓暗冷青墨黑夜空，只讓微弱月色從枯枝隙縫滲出
+      P.ditherGrad(g, 0, 144, ['#04080c', '#091214', '#101d1c', '#182a26']);
+      P.moon(g, 164, 26, 10, '#c8dcd0', '#5c9480', '#0c1816');
+      P.cloud(g, 106, 30, 74, 10, '#223834', '#142220', '#0a1212');
+      // 遠林暗影山脊與冷青迷霧
+      P.peaks(g, R, 126, 26, '#0a1412', { lit: '#142420', dark: '#050a08', mist: '#3a6256', mistH: 18, mistA: 0.34, count: 5 });
+      // 2. 遠層密林枯樹剪影
+      for (const [tx, h] of [[18, 96], [62, 82], [108, 94], [148, 86], [192, 92], [234, 84], [282, 96], [308, 88]]) {
+        BGX.deadTree(g, R, tx, 136, h, '#0b1412');
       }
-      P.mistBand(g, 88, 138, '#5a8c76', 0.34, 'bell');
-      // 3. 中前景粗壯盤根枯樹（帶樹皮高光與垂掛藤蔓）
-      for (const [tx, w, h] of [[44, 10, 116], [278, 10, 112]]) {
-        for (let k = 0; k < h; k++) {
-          const t = k / h, tw = Math.max(4, Math.round(w - t * 4 + (k < 16 ? (16 - k) * 0.45 : 0)));
-          const cx = Math.round(tx + Math.sin(t * 3 + tx) * 2.5);
-          g.fillStyle = '#0c1410'; g.fillRect(cx - (tw >> 1), 144 - k, tw, 1);
-          g.fillStyle = '#20362c'; g.fillRect(cx - (tw >> 1), 144 - k, 2, 1);
+      // 從樹隙斜灑下來的兩道微弱冷月光柱
+      g.save();
+      try {
+        g.fillStyle = '#a8d8c4';
+        for (const sx of [128, 178]) {
+          for (let y = 18; y < 144; y++) {
+            const cx = sx + (y - 18) * 0.16, row = BAYER4[y & 3];
+            g.globalAlpha = 0.08 * (1 - y / 160);
+            for (let dx = -10; dx <= 10; dx++) {
+              const d = (1 - Math.abs(dx) / 11) * 7, px = Math.round(cx + dx);
+              if (px >= 0 && px < 320 && d > row[px & 3]) g.fillRect(px, y, 1, 1);
+            }
+          }
         }
-        BGX.branch(g, R, tx, 64, Math.PI * 0.65, 34, 3, '#0c1410', 3);
-        BGX.branch(g, R, tx, 56, Math.PI * 0.32, 32, 3, '#0c1410', 3);
+      } finally { g.restore(); }
+      P.mistBand(g, 92, 138, '#467064', 0.34, 'bell');
+      // 3. 中景扭曲黑影老樹與濃密枯灌木叢（妖瞳藏在這裡面，不再浮空！）
+      for (const [bx, bw, bh] of [[78, 34, 24], [142, 28, 18], [218, 36, 22], [262, 26, 18]]) {
+        for (let dy = 0; dy < bh; dy++) {
+          const ww = Math.round(bw * Math.sqrt(1 - (dy / bh) ** 2) + Math.sin(dy * 0.7 + bx) * 3);
+          g.fillStyle = '#050a08'; g.fillRect(bx - (ww >> 1), 142 - dy, ww, 1);
+          if (dy > bh - 5) { g.fillStyle = '#12221c'; g.fillRect(bx - (ww >> 1) + 2, 142 - dy, Math.max(2, ww - 4), 1); }
+        }
       }
-      // 林間深處潛伏的紅黃妖瞳（帶微弱暗光）
-      const eyesPos = [[88, 86, '#f0d840'], [134, 72, '#e84438'], [182, 94, '#f0d840'], [228, 78, '#e84438'], [246, 104, '#f0d840']];
-      for (const [ex, ey, ec] of eyesPos) {
-        g.fillStyle = '#060a08'; g.fillRect(ex - 2, ey - 1, 11, 3);
-        g.fillStyle = ec; g.fillRect(ex, ey, 2, 1); g.fillRect(ex + 5, ey, 2, 1);
+      // 中景歪斜老樹（中間偏左、偏右各一棵，把月光切碎）
+      for (const [tx, w, h, lean] of [[108, 9, 124, 0.14], [212, 9, 120, -0.12]]) {
+        for (let k = 0; k < h; k++) {
+          const t = k / h, tw = Math.max(3, Math.round(w - t * 4 + (k < 14 ? (14 - k) * 0.4 : 0)));
+          const cx = Math.round(tx + Math.sin(t * 3.5 + tx) * 3 + k * lean);
+          g.fillStyle = '#070e0c'; g.fillRect(cx - (tw >> 1), 142 - k, tw, 1);
+          g.fillStyle = '#162822'; g.fillRect(cx - (tw >> 1), 142 - k, 1, 1);
+        }
+        BGX.branch(g, R, Math.round(tx + 70 * lean), 72, Math.PI * (lean > 0 ? 0.25 : 0.75), 34, 2, '#070e0c', 3);
+        BGX.branch(g, R, Math.round(tx + 96 * lean), 46, Math.PI * (lean > 0 ? 0.15 : 0.85), 38, 2, '#070e0c', 3);
       }
-      // 4. 苔蘚林地、傾斜荒碑與發光紫菇
-      P.ground(g, 140, '#121d16', '#1e2f24', R, 150);
-      P.mistBand(g, 134, 154, '#6a5898', 0.24, 'bell');
-      for (const [mx, my] of [[24, 154], [74, 162], [116, 152], [192, 164], [240, 156], [292, 166]]) {
-        P.ditherGlow(g, mx, my - 4, 10, '#a464e8', 0.36);
-        g.fillStyle = '#d4d0e4'; g.fillRect(mx, my - 4, 1, 4);
-        g.fillStyle = '#8c4cd0'; g.fillRect(mx - 3, my - 6, 7, 2);
-        g.fillStyle = '#c48cff'; g.fillRect(mx - 2, my - 7, 5, 1);
+      // 4. 前景兩側粗壯盤根老樹（帶幽暗樹洞、斜伸交錯枯枝與垂掛長枯藤）
+      for (const [tx, w, h, holeY] of [[38, 13, 134, 96], [282, 13, 130, 88]]) {
+        for (let k = 0; k < h; k++) {
+          const t = k / h, tw = Math.max(5, Math.round(w - t * 4 + (k < 20 ? (20 - k) * 0.55 : 0)));
+          const cx = Math.round(tx + Math.sin(t * 3 + tx) * 2.5);
+          g.fillStyle = '#060a08'; g.fillRect(cx - (tw >> 1), 146 - k, tw, 1);
+          g.fillStyle = '#182c24'; g.fillRect(cx - (tw >> 1), 146 - k, 2, 1);
+          // 外露盤根
+          if (k < 10) { g.fillStyle = '#0a120e'; g.fillRect(cx - (tw >> 1) - (10 - k), 146 - k, tw + (10 - k) * 2, 1); }
+        }
+        // 圓弧樹洞黑影
+        BGX.disc(g, tx, holeY, 5, '#020404');
+        g.fillStyle = '#020404'; g.fillRect(tx - 4, holeY - 3, 8, 7);
+        g.fillStyle = '#14241e'; g.fillRect(tx - 5, holeY - 2, 1, 5); g.fillRect(tx + 4, holeY - 2, 1, 5);
+        BGX.branch(g, R, tx, 56, Math.PI * (tx < 160 ? 0.22 : 0.78), 54, 3, '#060a08', 3);
+        BGX.branch(g, R, tx, 38, Math.PI * (tx < 160 ? 0.12 : 0.88), 64, 3, '#060a08', 3);
       }
-      BGX.tomb(g, 106, 146, '#58625c');
-      BGX.tomb(g, 218, 148, '#505a54');
-      return { L: [{ x: 164, y: 28, c: '#a8d8c0', r: 16 }], fx: ['fogPurple', 'fireflies'] };
+      // 上方壓頂的漆黑枯枝樹冠與垂掛長枯藤（遮蔽月光，營造幽閉感）
+      P.frameBoughs(g, '#040808', '#12201c');
+      for (let vx = 18; vx < 306; vx += 26) {
+        const vl = 18 + Math.floor(R() * 28);
+        for (let vy = 0; vy < vl; vy++) {
+          g.fillStyle = vy % 5 === 0 ? '#162820' : '#060c0a';
+          g.fillRect(vx + Math.round(Math.sin(vy * 0.22 + vx) * 1.5), vy, 1, 1);
+        }
+      }
+      // 5. 藏在樹洞與灌木黑影裡的窺視妖瞳（帶微弱幽光與斜眼形，不再浮空！）
+      const eyesPos = [
+        [35, 96, '#e8483c', '#ff9878'],   // 左老樹樹洞裡
+        [279, 88, '#e8d048', '#fff8a0'],  // 右老樹樹洞裡
+        [75, 130, '#d83a32', '#ff8868'],  // 左中灌木暗處
+        [215, 132, '#88e858', '#d4ff9c'], // 右中灌木暗處
+      ];
+      for (const [ex, ey, ec, hi] of eyesPos) {
+        P.ditherGlow(g, ex + 3, ey, 7, ec, 0.24);
+        g.fillStyle = ec; g.fillRect(ex, ey, 2, 1); g.fillRect(ex + 4, ey, 2, 1);
+        g.fillStyle = hi; g.fillRect(ex + 1, ey, 1, 1); g.fillRect(ex + 4, ey, 1, 1);
+      }
+      // 6. 苔蘚林地、青紫低霧、歪斜殘碑與發光紫菇
+      P.ground(g, 140, '#0d1610', '#16241b', R, 150);
+      P.mistBand(g, 134, 156, '#564a84', 0.26, 'bell');
+      P.mistBand(g, 150, 178, '#385852', 0.2, 'bell');
+      for (const [mx, my] of [[24, 156], [74, 164], [118, 152], [192, 164], [242, 156], [292, 166]]) {
+        P.ditherGlow(g, mx, my - 4, 10, '#9a5ce0', 0.34);
+        g.fillStyle = '#c8c4d8'; g.fillRect(mx, my - 4, 1, 4);
+        g.fillStyle = '#8444c8'; g.fillRect(mx - 3, my - 6, 7, 2);
+        g.fillStyle = '#bc84f8'; g.fillRect(mx - 2, my - 7, 5, 1);
+      }
+      BGX.tomb(g, 106, 146, '#4c5650');
+      BGX.tomb(g, 224, 148, '#46504a');
+      return { L: [{ x: 164, y: 26, c: '#8cc0a8', r: 16 }, { x: 38, y: 96, c: '#e8483c', r: 8 }, { x: 282, y: 88, c: '#e8d048', r: 8 }], fx: ['fogPurple', 'wisps'] };
     },
 
     // 荒山古墓・將軍陵墓（原 OLD -> 全新精繪）：宏偉條石墓道、雲雷紋石雕帶、兵馬石俑與長明火炬
@@ -4325,52 +4597,94 @@
       return { L: [{ x: 262, y: 60, c: '#fff0a0', r: 22 }, { x: 146, y: 138, c: '#60e0f0', r: 18 }], fx: ['fog', 'sparkles'] };
     },
 
-    // 漏刻長廊：暮紫雲海仙山、朱漆長廊與滴水銅漏壺
+    // 漏刻長廊：暮紫雲海仙山、雕欄白玉長廊、木架多級滴水銅漏壺與飛簷廊頂
     yq2b(g, R) {
       P.ditherGrad(g, 0, 140, ['#12102e', '#2e2654', '#584476', '#8a688c']);
-      P.stars(g, R, 40, 68, '#ece4ff');
+      P.stars(g, R, 42, 68, '#ece4ff');
       P.peaks(g, R, 136, 36, '#362c58', { lit: '#625088', dark: '#20183c', mist: '#d8c8e8', mistH: 14, mistA: 0.42, count: 5 });
       P.ditherGlow(g, 160, 96, 56, '#ffe0a0', 0.32);
       P.cloudSea(g, R, 148, 34, '#ece4f4', '#c4bad8', '#7a709c');
-      g.fillStyle = '#ece4d4'; g.fillRect(0, 132, 320, 10);
-      g.fillStyle = '#a89880'; g.fillRect(0, 142, 320, 3);
-      for (const px of [20, 90, 160, 230, 300]) P.pillar(g, px, 132, 10, 110, '#be3a2a');
+      // 長廊白玉石地（加磚縫透視）與後側雕花玉欄
+      for (let rx = 8; rx < 320; rx += 14) { g.fillStyle = '#dcd4c4'; g.fillRect(rx, 118, 2, 14); }
+      g.fillStyle = '#ece4d4'; g.fillRect(0, 118, 320, 2);
+      g.fillStyle = '#ece4d4'; g.fillRect(0, 132, 320, 14);
+      g.fillStyle = '#ffffff'; g.fillRect(0, 132, 320, 1);
+      g.fillStyle = '#a89880'; g.fillRect(0, 146, 320, 3);
+      for (let x = 0; x < 320; x += 24) { g.fillStyle = '#c8bca6'; g.fillRect(x, 133, 1, 13); }
+      for (const px of [20, 90, 160, 230, 300]) {
+        P.pillar(g, px, 134, 10, 112, '#be3a2a');
+        g.fillStyle = '#e8ba50'; g.fillRect(px - 7, 25, 14, 3);
+      }
+      // 長廊重簷與金邊雕樑
+      g.fillStyle = '#2a1c16'; g.fillRect(0, 6, 320, 6);
       g.fillStyle = '#3a2a20'; g.fillRect(0, 12, 320, 10);
-      g.fillStyle = '#e8ba50'; g.fillRect(0, 22, 320, 3);
+      g.fillStyle = '#e8ba50'; g.fillRect(0, 22, 320, 3); g.fillRect(0, 12, 320, 1);
       const L = [];
+      // 四座立在長廊上的落地多級銅漏壺（有木架支撐，不再憑空漂浮！）
       for (const x of [55, 125, 195, 265]) {
-        BGX.r(g, x, 25, 1, 14, '#8a7a5a');
-        BGX.r(g, x - 8, 39, 16, 10, '#be8c3e'); BGX.r(g, x - 9, 39, 18, 2, '#ecc468'); BGX.r(g, x + 8, 44, 4, 1, '#be8c3e');
-        BGX.r(g, x - 1, 49, 1, 9, '#8a7a5a');
-        BGX.r(g, x - 6, 58, 12, 9, '#ae7c34'); BGX.r(g, x - 7, 58, 14, 2, '#e2b258'); BGX.r(g, x + 6, 62, 3, 1, '#ae7c34');
-        BGX.r(g, x - 7, 82, 14, 16, '#9e7434'); BGX.r(g, x - 8, 82, 16, 2, '#d0a250'); BGX.r(g, x - 1, 72, 2, 12, '#f0e2b8');
-        for (const y of [47, 52, 68, 74]) BGX.r(g, x + (y < 60 ? 11 : 8), y, 1, 2, '#a4dcff');
-        L.push({ x, y: 88, c: '#ffe0a0', r: 9 });
+        // 木架底座與階梯立柱
+        BGX.r(g, x - 14, 128, 28, 4, '#5a3a24');
+        BGX.r(g, x - 11, 52, 2, 76, '#6e482c');
+        BGX.r(g, x + 9, 76, 2, 52, '#6e482c');
+        BGX.r(g, x - 11, 66, 20, 2, '#6e482c');
+        BGX.r(g, x - 11, 94, 22, 2, '#6e482c');
+        // 上層日天壺
+        BGX.r(g, x - 12, 52, 16, 12, '#be8c3e'); BGX.r(g, x - 13, 52, 18, 2, '#ecc468'); BGX.r(g, x + 4, 58, 5, 1, '#be8c3e');
+        // 中層夜天壺（接住上層水滴）
+        BGX.r(g, x - 4, 78, 14, 12, '#ae7c34'); BGX.r(g, x - 5, 78, 16, 2, '#e2b258'); BGX.r(g, x - 8, 84, 4, 1, '#ae7c34');
+        // 下層受水壺與刻箭（穩穩放在木座上）
+        BGX.r(g, x - 10, 104, 18, 24, '#9e7434'); BGX.r(g, x - 11, 104, 20, 2, '#d0a250');
+        BGX.r(g, x - 2, 92, 2, 14, '#f0e2b8'); // 浮箭
+        // 滴落水線（精準對準下一層壺口）
+        for (const y of [61, 67, 73]) BGX.r(g, x + 7, y, 1, 3, '#a4dcff');
+        for (const y of [87, 93, 99]) BGX.r(g, x - 7, y, 1, 3, '#a4dcff');
+        L.push({ x, y: 100, c: '#ffe0a0', r: 9 });
       }
       return { L, fx: ['sparkles', 'drips'] };
     },
 
-    // 深層・斷劍深淵（取代舊版生硬垂直黑條，改為裂谷懸劍深淵）
+    // 深層・斷劍深淵：裂谷岩層斷崖、斷裂鐵鏈、寒氣漩渦與分層懸浮靈劍陣
     j4(g, R) {
       P.ditherGrad(g, 0, 180, ['#040610', '#0c1228', '#182442', '#26385c']);
       P.stars(g, R, 72, 96, '#c8dcff');
       P.moon(g, 64, 30, 12, '#eef2fc', '#9cc4ff', '#16223e');
       P.peaks(g, R, 134, 42, '#1e2c48', { lit: '#3a5078', dark: '#10182c', snow: '#b0c2dc', mist: '#7c94bc', mistH: 14, mistA: 0.4, count: 5 });
       P.cloudSea(g, R, 142, 34, '#7a8eb4', '#3c4c70', '#162038');
-      // 兩側裂谷斷崖（中間是深不見底的幽藍劍淵）
-      for (let y = 78; y < 180; y++) {
-        const wl = Math.round(96 - (y - 78) * 0.2 + Math.sin(y * 0.14) * 8);
-        const wr = Math.round(96 - (y - 78) * 0.2 + Math.cos(y * 0.16) * 8);
-        g.fillStyle = '#0e1422'; g.fillRect(0, y, wl, 1); g.fillRect(320 - wr, y, wr, 1);
-        g.fillStyle = '#2a3854'; g.fillRect(wl - 3, y, 3, 1); g.fillRect(320 - wr, y, 3, 1);
+      // 深淵中央寒氣漩渦與遠層小靈劍
+      P.ditherGlow(g, 160, 106, 54, '#78ccff', 0.42);
+      P.ditherGlow(g, 160, 118, 28, '#c8f0ff', 0.36);
+      for (let i = 0; i < 12; i++) {
+        P.sword(g, 106 + R() * 108, 62 + R() * 88, 8 + R() * 7, '#6480a8', Math.round((R() - 0.5) * 4));
       }
-      P.ditherGlow(g, 160, 96, 44, '#88d8ff', 0.42);
-      // 懸浮於深淵中的靈劍陣
-      for (let i = 0; i < 24; i++) {
-        const sx = 24 + R() * 272, sy = 44 + R() * 116;
-        P.sword(g, sx, sy, 12 + R() * 14, i % 3 === 0 ? '#d0ecff' : '#96acc8', Math.round((R() - 0.5) * 6));
+      // 兩側裂谷斷崖（加上岩理折線、覆雪崖頂與冷月反光稜邊）
+      for (let y = 74; y < 180; y++) {
+        const wl = Math.round(92 - (y - 74) * 0.22 + Math.sin(y * 0.14) * 7);
+        const wr = Math.round(92 - (y - 74) * 0.22 + Math.cos(y * 0.16) * 7);
+        const rockL = P.mix('#162036', '#0a0e1a', (y - 74) / 106);
+        g.fillStyle = rockL; g.fillRect(0, y, wl, 1); g.fillRect(320 - wr, y, wr, 1);
+        g.fillStyle = '#384c70'; g.fillRect(wl - 3, y, 3, 1); g.fillRect(320 - wr, y, 3, 1);
+        g.fillStyle = '#7898c0'; g.fillRect(wl - 1, y, 1, 1); g.fillRect(320 - wr, y, 1, 1);
+        if (y % 9 === 0) {
+          g.fillStyle = '#243250'; g.fillRect(6, y, Math.max(8, wl - 14), 1); g.fillRect(320 - wr + 8, y, Math.max(8, wr - 14), 1);
+        }
       }
-      return { L: [{ x: 160, y: 96, c: '#a0e0ff', r: 24 }], fx: ['wisps', 'sparkles'] };
+      // 崖頂積雪與斜插斷劍
+      g.fillStyle = '#c8d8ec'; g.fillRect(0, 74, 88, 2); g.fillRect(232, 74, 88, 2);
+      P.sword(g, 38, 76, 18, '#9ab0cc', -3); P.sword(g, 278, 76, 20, '#9ab0cc', 4);
+      // 從崖壁垂落並斷裂的鎖妖粗鐵鏈
+      for (const [cx, cy0, cy1] of [[78, 84, 148], [242, 82, 142]]) {
+        for (let y = cy0; y < cy1; y += 5) {
+          const sx = Math.round(cx + Math.sin(y * 0.1) * 3);
+          g.fillStyle = '#4a566e'; g.fillRect(sx - 1, y, 3, 4);
+          g.fillStyle = '#889ab8'; g.fillRect(sx - 1, y, 1, 2);
+        }
+      }
+      // 近景懸浮於裂谷中央的靈劍陣（只懸在深淵空間裡，不再貼在岩壁上）
+      for (const [sx, sy, sh, tilt] of [[116, 58, 16, -2], [142, 46, 22, 1], [168, 66, 18, -1], [198, 52, 20, 2], [128, 114, 18, 2], [160, 102, 24, 0], [192, 118, 16, -2], [148, 142, 16, -1], [180, 144, 15, 1]]) {
+        P.ditherGlow(g, sx, sy - (sh >> 1), 8, '#98dcff', 0.24);
+        P.sword(g, sx, sy, sh, '#d8f0ff', tilt);
+      }
+      return { L: [{ x: 160, y: 106, c: '#a0e0ff', r: 26 }], fx: ['wisps', 'sparkles'] };
     },
 
     // 沙漏之心：星穹雲霧、古韻雕門、璀璨輪迴沙漏與星砂
@@ -5877,10 +6191,17 @@ const Mfx39 = {
     const isElite = !boss && !!(x.el86 || x.elite || (typeof Elite100 !== 'undefined' && Elite100.owns && Elite100.owns(x)));
     Mfx39.strk.set(x, { t0: Mfx39.now() + (i || 0) * 140 / Mfx39.spd(), d: 190 / Mfx39.spd(), heavy: big || isElite });
     const P = Mfx39.pos(x), m = Explore.memPos(id);
-    // 頭目第一階段（及蓄力）使出具名招式時，優先觸發專屬高魄力像素特效（同一招群體只推一次）
+    // 頭目使出具名招式（或正在播放 bossult148 / kill74 專屬大招）時，一律只走新版專屬像素特效，
+    // 群體招第 2、3 名隊員與連段後續命中也直接略過，絕不再混入舊的 m39 激光／普攻動畫！
     const sk = x.sk42 || (x === b && b.sk42) || null;
-    if (boss && sk && sk.name && typeof PXFX148 !== 'undefined' && PXFX148.fireSkill && !sk._px148) {
-      if (PXFX148.fireSkill(b, sk, m)) {
+    if (boss && typeof PXFX148 !== 'undefined') {
+      if (sk && sk._px148) return;
+      // 召喚特效（spec 'summon'，頭目同一回合叫完小兵還會出手）不算：不然叫完那一下的出手動畫會被略過
+      if (Explore.sfx.some(fx => fx && ((fx.k === 'bossult148' && !(fx.spec && fx.spec[0] === 'summon')) || fx.k === 'kill74') && (fx.t || 0) < 0.45)) {
+        if (sk) sk._px148 = true;
+        return;
+      }
+      if (sk && sk.name && PXFX148.fireSkill && PXFX148.fireSkill(b, sk, m)) {
         sk._px148 = true;
         if (big) Explore.shake = Math.max(Explore.shake || 0, 0.55);
         return;

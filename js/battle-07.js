@@ -1138,8 +1138,13 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       try {
         if (G && G.skSeen && typeof PLAYER_SKILLS !== 'undefined' && PLAYER_SKILLS.rouse && !G.skSeen.p42rouse && Skills.pCan('rouse')) {
           G.skSeen.p42rouse = true;
-          out.push({ id: 'player', s: PLAYER_SKILLS.rouse });
-          if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✨', `${State.name('player')}學會新技能「${PLAYER_SKILLS.rouse.name}」`);
+          // v157：打烊時 Skills.playerNew 已經寫過（「少掌櫃可以學…」）就不再寫一次；這裡寫了就跳卡片（同一招只跳一次）
+          if (!(G.pskillSeen && G.pskillSeen.rouse)) {
+            G.pskillSeen = G.pskillSeen || {}; G.pskillSeen.rouse = true;
+            out.push({ id: 'player', s: PLAYER_SKILLS.rouse });
+            Fanfare.skill('player', PLAYER_SKILLS.rouse);
+            if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✨', `${State.name('player')}學會新技能「${PLAYER_SKILLS.rouse.name}」`);
+          }
         }
       } catch (e) { Dbg.err(e); }
       return out;
@@ -1935,6 +1940,7 @@ const MSK42 = {
               if (first44) continue;
               const s = PLAYER_SKILLS[k];
               out.push({ id: 'player', s });
+              Fanfare.skill('player', s);   // v157：總結寫了就跳卡片
               if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) {
                 const who = s.mate && COMPANIONS[s.mate] ? `（${COMPANIONS[s.mate].name}親傳）` : '';
                 Journal.add('✨', `${State.name('player')}領悟新技能「${s.name}」${who}`);

@@ -142,7 +142,7 @@ STORY_DAYS.push(
     lines: () => [['narr', '初雪的早上。你把從劍心崖帶回來、一直封著的雪水煮開，再把雲頂仙茶輕輕放進壺裡。'], ['narr', '茶香飄出後院的時候，劍無歸正好推門出來。他愣在門口，很久沒有說話。'], ['yan', '……就是這個味道。水溫高了半分，茶葉也多放了兩片……不過，還算湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶要怎麼喝都會忘記。'],
     ['player', '往後你想喝，說一聲就好。雪水我存了好幾罈。'], ['narr', '他喝完了那壺茶，第一次對你笑了。（劍無歸好感 +8）']],
     now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = G.day; const c = G.companions.yan; Aff.add(c, 8); } },
-  { id: 'h_yao_start', cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
+  { id: 'h_yao_start', eve: true, cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
     lines: () => [['narr', '夜裡，瑤光坐在屋頂上，晃著腿數天上的星星。'], ['yaoguang', '{P}，天上的規矩煩死人了，連我出門忘關星門都要被天璇姊姊唸三天……最麻煩的一條是，墜到凡間的星星，到了歲末那天一定要回去。'], ['yaoguang', '除非……在人間點亮七盞「星燈」。'], ['player', '星燈？'], ['yaoguang', '只要跟心裡最在乎的人一起去一個沒去過的地方，我的心口就會亮起一盞。'], ['yaoguang', '等七盞都亮了，還要到人間最高、離天最近的瑤池去，讓天上的姊姊們看見。'], ['yaoguang', '……你願意陪我嗎？']],
     now: () => { Hearts.st('yaoguang').start = G.day; } },
 );

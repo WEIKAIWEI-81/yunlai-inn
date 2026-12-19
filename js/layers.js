@@ -297,7 +297,7 @@ const LAYER_ORDER = {
   'Game.restDay': ['v42aff/raw', 'v25party', 'chronicle'],
   'Game.showEnding': ['v52saga', 'v42time/wrap'],
   'Game.showTitle': ['v30final', 'v63slots#2', 'v63slots', 'v55title', 'v54cloud'],
-  'Game.toNight': ['v52return', 'v52events', 'v43ui', 'v32core', 'v30final', 'v106save'],
+  'Game.toNight': ['v155eve', 'v52return', 'v52events', 'v43ui', 'v32core', 'v30final', 'v106save'],
   'Gear.equip': ['v32ui'],
   'Gear.give': ['v111gear', 'v31armor'],
   'Gear.icon': ['v32ui'],

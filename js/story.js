@@ -68,7 +68,7 @@ Object.assign(TOOLS, {
 // 三月踢館：金鼎樓少東・金鈴
 Object.assign(CHALLENGERS[2], {
   name: '金鈴', title: '金鼎樓少東',
-  look: { ...LOOKS.jinling },
+  look: LOOKS.jinling,   // v157（2026-12-19 使用者發現踢館和加入時長得不一樣）：直接用她的外觀；原本在 art-01 改成金衣雙馬尾之前就複製了一份，踢館時還是舊的長髮紅衣
   intro: '我是金鼎樓的金鈴。我爹說，就是你們這間破客棧不肯賣地？讓我看看你們有幾斤幾兩。',
   winLine: '怎麼可能？我竟然輸給一間小客棧……',
   loseLine: '哼，只有這點程度？金鼎樓的門檻，你們摸都摸不到。',
@@ -402,9 +402,9 @@ const STORY_DAYS = [
     now: () => { Story.join('miao'); Story.unlock('farm'); } },
   { id: 'join_mo', day: SD(1, 8), cond: () => !G.companions.mo,
     lines: () => STORY.join_mo, now: () => { Story.join('mo'); Story.unlock('research'); } },
-  { id: 'qing_mono', day: QING_MONO_FROM, cond: () => !!G.companions.qing && !Story.f('qingChoice') && G.day >= Story.qingMonoDay(),
+  { id: 'qing_mono', day: QING_MONO_FROM, eve: true, cond: () => !!G.companions.qing && !Story.f('qingChoice') && G.day >= Story.qingMonoDay(),
     lines: () => [
-      ['narr', '昨晚打烊後，你一個人在櫃檯對帳。'],
+      ['narr', '打烊後，你一個人在櫃檯對帳。'],
       ['narr', '帳本最後一頁，夾著蘇嵐自己記的小冊子：「欠花瓶錢三百文，跑堂一天抵十文。」底下畫滿了歪歪扭扭的正字。'],
       ['player', '（已經抵了二十幾天了。再過幾天，{她|他}就還清了。）'],
       ['player', '（還清之後，大概就要回青嵐山了吧。）'],
@@ -461,7 +461,8 @@ const STORY_DAYS = [
       ['lian', '……妳既然在金老爺書房見過那本冊子，就該知道這套刀法不會憑空冒出來。沒錯，我姓林。林家還沒絕後。'],
       ['narr', '金鈴什麼也沒說，轉身就走。走到門口，又回頭看了阿蓮一眼。'],
     ], now: () => Story.set('m1Duel') },
-  { id: 'm1_join', day: SD(6, 4), cond: () => Story.f('m1Start'),
+  // v155（2026-12-19 使用者決定）：深夜的事改在打烊後演；原本結尾「天一亮沈硯遞狀紙、傍晚回來說開堂日期」拆到隔天早上的 m1_suit
+  { id: 'm1_join', day: SD(6, 4), eve: true, cond: () => Story.f('m1Start'),
     lines: () => [
       ['narr', '六月初四的深夜，有人用力拍著客棧的後門。'],
       ['narr', '門一開，金鈴跌了進來，髮髻散亂，懷裡死死抱著一本泛黃的帳冊。'],
@@ -471,10 +472,18 @@ const STORY_DAYS = [
       ['jinling', '我不知道該怎麼面對妳。金鼎樓那塊金字招牌……是偷來的。'],
       ['lian', '……下藥的不是妳。這本帳，是妳抱著跑來的。'],
       ['jinling', '我不回金鼎樓了。如果你們不嫌棄……讓我留下來。我要用自己的手，做一道乾乾淨淨的菜。'],
-      ['narr', '天一亮，沈硯就替阿蓮寫了狀紙，送進縣衙。傍晚{她|他}回來說，知縣把案子排在十月初五升堂。'],
-      ['shenyan', '十二年前的舊案，光靠一本帳冊還不夠。十月初五以前，能找到的證據都要找齊。'],
       ['narr', '金鈴加入了！獲得證據「金家舊帳」。'],
-    ], now: () => { Story.join('jinling'); Story.set('m1Ledger'); Story.set('m1Hunt'); } },
+    ], now: () => { Story.join('jinling'); Story.set('m1Ledger'); Story.set('m1Hunt'); Story.set('m1JoinDay', G.day); } },
+  // v155：金鈴抱著帳冊進門的隔天早上，沈硯遞狀紙（m1JoinDay 是 v155 以後才記的；舊存檔已經在 m1_join 裡看過這一段，不再演）
+  { id: 'm1_suit', cond: () => Number.isFinite(Story.f('m1JoinDay')) && Story.dayAfter('m1JoinDay') && !Story.f('m1Trial'),
+    lines: () => G.companions.shenyan ? [
+      ['narr', '天一亮，沈硯就替阿蓮寫好了狀紙，送進縣衙。客棧還沒開門，{她|他}就回來了。'],
+      ['shenyan', '狀紙遞上去了。知縣把案子排在十月初五升堂。'],
+      ['shenyan', '十二年前的舊案，光靠一本帳冊還不夠。十月初五以前，能找到的證據都要找齊。'],
+    ] : [
+      ['narr', '天一亮，你就陪阿蓮去縣衙遞了狀紙。客棧開門以前，你們已經回來了。'],
+      ['narr', '知縣把案子排在十月初五升堂。十二年前的舊案，光靠一本帳冊還不夠，開堂以前，能找到的證據都要找齊。'],
+    ] },
   { id: 'm1_file', cond: () => !!G.duelResults[8] && Story.f('m1Start'),
     lines: () => G.duelResults[8] === 'win' && !Story.f('m1File') ? [
       ['narr', '御膳房總管臨走前，悄悄塞給你一個油紙包。'],
@@ -516,7 +525,7 @@ const STORY_DAYS = [
   // —— 主線二 ——
   { id: 'm2_start', day: SD(2, 8),
     lines: () => [
-      ['narr', '二月初八，一名佩刀的捕快大步走進客棧，「啪」地把一張告示拍在櫃檯上，嚇得隔壁桌茶客差點咬到舌頭。'],
+      ['narr', '二月初八，一名佩刀的捕快大步走進客棧，「啪」地把一張告示拍在櫃檯上，嚇得早起喝茶的住客差點咬到舌頭。'],   // v156：早上還沒開門，只有住客
       ['shenyan', '縣衙捕快，沈硯。荒山古墓一帶，三個月內失蹤了五個樵夫。'],
       ['shenyan', '我奉命駐守桃溪鎮查案，暫住貴店。房錢照衙門公帳結算；另外，我可以幫忙跑堂抵飯錢。'],
       ['player', '等等，佩著刀來端菜，客人不會嚇得把碗都扔了嗎……'],
@@ -535,7 +544,7 @@ const STORY_DAYS = [
       ['narr', '玄塵加入了！'],
     ], now: () => Story.join('xuan') },
   // —— 主線三 ——
-  { id: 'm3_start', day: SD(4, 6),
+  { id: 'm3_start', day: SD(4, 6), eve: true,
     lines: () => [
       ['narr', '四月初六，天黑以後。一陣幽香飄進大堂，一位美艷的女子斜靠在門邊，身後好像有條雪白毛茸茸的尾巴一閃而過。'],
       ['jiu', '呵呵，這就是雲來客棧？……果真一點都沒變呢。'],
@@ -547,7 +556,7 @@ const STORY_DAYS = [
       ['narr', '她轉身往樓上走，走之前卻望著門口那塊「客似雲來」的舊匾額，看了很久。'],
       ['narr', '胡九娘加入了！'],
     ], now: () => { Story.join('jiu'); Story.set('m3Start'); } },
-  { id: 'm3_truth', day: SD(9, 5), cond: () => !!G.companions.jiu,
+  { id: 'm3_truth', day: SD(9, 5), eve: true, cond: () => !!G.companions.jiu,
     lines: () => [
       ['narr', '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。'],
       ['jiu', '小掌櫃，有件事，該告訴你了。'],
@@ -564,12 +573,15 @@ const STORY_DAYS = [
       Story.boss('blackfox') ? ['narr', '你輕輕按住她的手背，把青丘祭壇上玄尾已伏誅的事細細說了一遍。九娘怔了好半晌，眼角泛起水光，隨即又嗤地笑出聲來：「……虧我提心吊膽這許久，倒是我白操心了。」'] : ['narr', '九娘望著古林的方向，很久都沒有說話。'],
     ], now: () => Story.set('m3Truth') },
   // —— 支線 ——
-  { id: 's3_start', day: SD(3, 6),
+  // v156（2026-12-19 使用者要求）：在大堂說書是營業時的事，改成打烊後回想（回想的那幾句畫面褪色、大堂坐滿客人，見 ui-06 的演出表）
+  { id: 's3_start', day: SD(3, 6), eve: true,
     lines: () => [
-      ['narr', '三月初六，一位搖著摺扇的女子自顧自在大堂支好桌子，醒木「啪」地一拍，開嗓就說書。'],
+      ['narr', `${G.day === SD(3, 6) ? '三月初六，' : ''}打烊以後，大堂角落還擺著一張沒收的桌子，桌上放著一塊醒木。你想起了下午的事。`],
+      ['narr', '下午，一位搖著摺扇的女子自顧自在大堂支好桌子，醒木「啪」地一拍，開嗓就說書。'],
       ['ruyan', '話說那天外飛仙，白衣勝雪，劍氣如虹——'],
       ['narr', '……底下茶客一個接一個打起哈欠，靠牆那位大叔甚至直接埋頭啃起了醃蘿蔔。'],
       ['ruyan', '唉，得了得了！這老段子說了八百遍，連我都快把自己說睡著了。'],
+      ['narr', '客人都走了，那位說書的女子卻沒走。她還坐在那張桌子後面，一看到你就招手。'],
       ['ruyan', '掌櫃的，聽說你們夜裡常往山裡鑽？要是有什麼新鮮奇聞，說給我聽聽，我拿說書錢跟你換！再講「天外飛仙」，客人該拿花生米砸我了。'],
     ], now: () => { Story.set('ruyanStart'); Story.set('ruyanBase', Story.seenCount()); } },
   { id: 's3_join', cond: () => Story.f('ruyanStart') && !G.companions.ruyan && Story.newTales() >= 4,
@@ -749,13 +761,16 @@ const Story = {
     return out;
   },
   // —— 每天早上：回傳要播放的劇情 ——
+  //   v155：def.eve＝打烊以後才演的劇情（台詞寫的是傍晚、快打烊、夜裡）。早上跳過，等進入夜晚之前由 Story.tonight() 演（story-09 的 v155eve）。
+  //   前一天晚上沒有經過打烊那一刻（G.eve155 不是昨天，例如無頭模擬把 Game.toNight 換掉了）時，照舊在早上演
   today() {
     Story.s2v138(); Story.x1v139();
-    const S = Story.st(), out = [];
+    const S = Story.st(), out = [], eve = !!Story.eve, late = !eve && G.eve155 !== G.day - 1;
     for (const def of STORY_DAYS) {
       if (S.seen[def.id]) continue;
       if (def.day != null && G.day < def.day) continue;
       if (def.until != null && G.day > def.until) { S.seen[def.id] = true; continue; }
+      if (eve ? !def.eve : (def.eve && !late)) continue;
       if (def.cond && !def.cond()) continue;
       S.seen[def.id] = true;
       const lines = def.lines();
@@ -765,9 +780,16 @@ const Story = {
       const un = Story.unlockNotes();
       if (un.length) out.push({ unlock: un });
     }
+    if (eve) return out;   // 晚上不報任務進度，留到隔天早上
     const prog = Story.progress();
     if (prog.length) out.push({ lines: prog.map(t => ['narr', t]) });
     return out;
+  },
+  // v155：打烊以後、進入夜晚之前要演的劇情（def.eve）。格式跟 today() 一樣；經過 today() 的每一層（多周目換台詞等），
+  //   但不放早上的提示記號（story-09 的 v100quest）、不演早上的帶菜傳聞（ui-02 的 v39bag）
+  tonight() {
+    Story.eve = true;
+    try { return Story.today(); } finally { Story.eve = false; }
   },
   // 新完成的主線／支線步驟
   progress() {

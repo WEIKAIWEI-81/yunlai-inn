@@ -196,6 +196,9 @@ const Achv = {
 // ---------- 魄商店：技能練滿之後 ----------
 const PO_SHOP = {
   body: { cost: 20, min: 3, max: 8, cap: 999 },  // 突破上限（v149 以前叫煉體，直接加能力）：技能全部練滿的夥伴，某項戰鬥能力的個人上限 +3～8（最多 999）
+  // v156（2026-12-19 使用者要求「雲生用魄提升上限的規定跟其他夥伴要有區別，技能太多難以練到全上限」）：
+  //   少掌櫃的技能有四十多招，不要求全部練滿；學會的技能裡有 pN 招練到 Lv5 就能突破（跟夥伴一人三招一樣多）
+  pN: 3,
   goods: [
     { id: 'warp', cost: 15, name: () => (typeof WARP !== 'undefined' ? WARP.name : '縮地符'), icon: '🧭', ok: () => typeof Warp !== 'undefined', give: () => Warp.give(1) },
     { id: 'elixir', cost: 30, per: 3, name: () => POTIONS.elixir.name, icon: '💊', give: () => { G.potions = G.potions || {}; G.potions.elixir = (G.potions.elixir || 0) + 1; } },
@@ -213,6 +216,18 @@ const PoShop = {
       const L = Skills.list(id); return L.length > 0 && L.every(s => Skills.ok(id, s) && Soul.lv(id, s.name) >= SOUL.max);
     });
   },
+  // v156：少掌櫃學會的技能裡，練到 Lv5 的有幾招（同名的只算一次）
+  playerTop() {
+    if (typeof G === 'undefined' || !G || typeof PLAYER_SKILLS === 'undefined' || typeof Soul === 'undefined') return 0;
+    const seen = new Set();
+    for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && Skills.pCan(k) && Soul.lv('player', s.name) >= SOUL.max) seen.add(s.name); }
+    return seen.size;
+  },
+  // 能突破上限的人：技能全部練滿的夥伴（maxedIds，成就「技藝通神」只看這份），加上有 pN 招練到 Lv5 的少掌櫃
+  breakIds() {
+    const L = PoShop.maxedIds();
+    return PoShop.playerTop() >= PO_SHOP.pN ? ['player', ...L] : L;
+  },
   buy(id) {
     const g = PO_SHOP.goods.find(x => x.id === id); if (!g || (g.ok && !g.ok())) return '現在換不到';
     const st = PoShop.st();
@@ -225,7 +240,7 @@ const PoShop = {
   //   原本是直接把能力加 3～8；改成把這一項的個人上限往上推 3～8（記在 c.capUp，Caps.up 讀），能力本身要靠升級、打贏戰鬥再練上去
   body(cid, k) {
     const st = PoShop.st(), c = G.companions[cid];
-    if (!c || !PoShop.maxedIds().includes(cid)) return '技能全部練滿的夥伴才能突破上限';
+    if (!c || !PoShop.breakIds().includes(cid)) return cid === 'player' ? `少掌櫃要有 ${PO_SHOP.pN} 招技能練到 Lv5 才能突破上限` : '技能全部練滿的夥伴才能突破上限';
     if (!ATTR_NAME_21[k]) return '';
     const cap0 = Martial.cap(cid, k);
     if (cap0 >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}的上限已經到頂了`;
@@ -243,11 +258,11 @@ const PoShop = {
       const used = g.per && (st.bought[g.id] || 0) >= g.per;
       return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} ${g.name()}<small>${used ? '這一輪換過了' : `${g.cost} 魄${g.per ? (g.per > 1 ? `・這一輪還能換 ${g.per - (st.bought[g.id] || 0)} 個` : '・每輪一次') : ''}`}</small></button>`;
     }).join('');
-    const maxed = PoShop.maxedIds();
-    const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有技能全部練滿的夥伴</p>';
+    const maxed = PoShop.breakIds();   // v156：少掌櫃另外算（有 pN 招練到 Lv5）
+    const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有人能突破上限</p>';
     return `<h2><span class="po-ic">魄</span> 魄商店 <small>持有 ${n.toLocaleString()} 個</small></h2>
       <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
-      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴・${PO_SHOP.body.cost} 魄：一項戰鬥能力的上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
+      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃・${PO_SHOP.body.cost} 魄：一項戰鬥能力的上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
   },
   // 突破上限：點了頭像之後選要突破哪一項
   pickHtml(id) {

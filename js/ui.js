@@ -642,7 +642,7 @@ const UI = {
   },
   chooseExplorer(locId) {
     const l = LOCATIONS.find(x => x.id === locId);
-    const ids = State.joined().filter(id => State.available(id));
+    const ids = State.joined().filter(id => id !== 'player' && State.available(id));   // v157：少掌櫃不派去採集（battle-04 的 v37team 換掉的版本也一樣）
     const rows = ids.map(id => {
       const c = G.companions[id], pw = Math.round((c.attr.str + c.attr.speed) / 2);
       return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前：${JOBS[c.job].name}</div></div></button>`;
@@ -755,6 +755,8 @@ const UI = {
     State.syncRooms();
     UI.toast(`客棧升級為「${nx.name}」！${[3, 5].includes(G.innLevel) ? '每個職位的道具欄 +1。' : ''}店面變大了，顧店至少要 ${nx.staff} 個人（跑堂最多 ${nx.waiter} 人、雜役最多 ${nx.cleaner} 人）。`, 'good');
     UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); Game.refreshIdle();
+    // v157（2026-12-19 使用者回報：升到四級，「表演」按下升級就能用，解鎖提示卻等到打烊才跳）：升級完馬上看一次（二樓、表演、仙樓這類）
+    UI.checkUnlocks(() => { UI.renderTop(); UI.renderTabBody(); });
   },
   buyDecor(id) {
     const d = DECOR[id];

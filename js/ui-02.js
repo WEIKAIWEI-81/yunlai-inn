@@ -348,7 +348,7 @@ const DISH_TALK39 = {
   const td0 = Layers.below('Story.today', 'v39bag', Story);
   Layers.add('Story.today', 'v39bag', function () {
     const out = td0.apply(this, arguments);
-    try { const t = due(); if (t && Array.isArray(out)) out.push(scene(t)); } catch (e) { Dbg.err(e); }
+    try { const t = !Story.eve && due(); if (t && Array.isArray(out)) out.push(scene(t)); } catch (e) { Dbg.err(e); }   // v155：打烊後的劇情（Story.tonight）不演
     return out;
   }, Story);
   DISH_TALK39.due = due;
@@ -663,7 +663,7 @@ const Inn42 = {
       return `<button class="m42 knock47" data-act="inn42" data-id="v:${v.id}" title="${tip}" aria-label="${tip}" style="left:${pct(30 + i * 16, 320)};top:${pct(150, 180)}">咚咚咚</button>`;
     }).join('') + list.map(e => {
       const vis = !!e.visitor, rid = vis ? e.id.slice(2) : e.id, m = vis ? null : Inn42.mark(e.id);
-      const nm = U.esc(Inn42.name(rid));
+      const nm = U.esc(e.nm || Inn42.name(rid));   // v155：主線客人的名字寫在 nm
       const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
       const box = `<button class="p42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y + 1, 180)}"></button>`;
       const bub = vis ? `<button class="m42 vis" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">來訪</button>`
@@ -703,10 +703,11 @@ const Inn42 = {
     if (!eid || typeof Game === 'undefined' || Game.phase !== 'night') return;
     if (typeof Night42 !== 'undefined' && Night42.tab === 'story') Night42.pick('night');
     const vis = eid.indexOf('v:') === 0, id = vis ? eid.slice(2) : eid;
-    const q = (a) => document.querySelector(`#panel .night-panel [data-act="${a}"][data-id="${id}"]`);
-    const b = vis ? q('visitorTalk') : (q('chat') || q('train'));
+    const q = (a, x) => document.querySelector(`#panel .night-panel [data-act="${a}"][data-id="${x || id}"]`);
+    const sg = vis && (Game.idleWorkers || []).find((e) => e && e.id === eid && e.saga);   // v155：站在門口的主線客人，捲到他的「交談」卡片
+    const b = sg ? q('sagaTalk', sg.saga) : vis ? q('visitorTalk') : (q('chat') || q('train'));
     const card = b && b.closest('.ccard, .lcard');
-    if (!card) { UI.toast(`${Inn42.name(id)}現在不方便`); return; }
+    if (!card) { UI.toast(`${sg ? sg.nm : Inn42.name(id)}現在不方便`); return; }
     card.scrollIntoView({ block: 'center' });
     card.classList.remove('hl42'); void card.offsetWidth; card.classList.add('hl42');
     clearTimeout(Inn42._hl); Inn42._hl = setTimeout(() => card.classList.remove('hl42'), 1800);
@@ -731,6 +732,14 @@ const Inn42 = {
             if (w === 'out' || w === 'room') continue;
             const p = w || { x: Inn42.DOOR.x + (k++) * Inn42.DOOR.dx, y: Inn42.DOOR.y };
             this.idleWorkers.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: p.x, y: p.y, moving: false, phase: Math.random() * 10, visitor: true });
+          }
+          // v155（2026-12-19 使用者要求「衛清商來訪應該是先站在門口，有來訪標誌；主角去找他談話才走進來坐下」）：
+          //   主線夜裡上門的客人（Saga.guests）有寫 door 的，今晚還沒談過話就跟來訪的人一樣站在門口；door 是劇情裡說話的那個人
+          for (const g of Saga.guests()) {
+            if (!g.door || Visit107.talked('saga:' + g.id)) continue;
+            const N = NPCS[g.npc] || NPCS[g.door];
+            if (!N || !N.look) continue;
+            this.idleWorkers.push({ id: 'v:' + g.door, look: N.look, x: Inn42.DOOR.x + (k++) * Inn42.DOOR.dx, y: Inn42.DOOR.y, moving: false, phase: Math.random() * 10, visitor: true, saga: g.id, nm: N.name });
           }
         }
         Inn42.rebuild();

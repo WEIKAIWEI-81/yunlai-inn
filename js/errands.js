@@ -241,7 +241,7 @@ STORY_DAYS.push(
     },
     now: () => ER.set('jlFeastDone', ER.cu('煙水') >= 5 && Story.bonds('jinling') >= 2 ? 'ok' : 'fail') },
   // —— s13 寫給娘的信 ——
-  { id: 'er_an_letter', day: SD(7, 1), cond: () => !!G.companions.aniu,
+  { id: 'er_an_letter', day: SD(7, 1), eve: true, cond: () => !!G.companions.aniu,
     lines: () => [
       ['narr', '打烊後，阿牛捧著一張皺巴巴的紙走過來，臉漲得通紅。'],
       ['aniu', '少、少掌櫃，能不能幫俺寫封信？俺不識字……'],
@@ -312,7 +312,7 @@ STORY_DAYS.push(
     },
     now: () => ER.set('sxDone', ER.sxOk(1) && ER.sxOk(2) && ER.sxOk(3) ? 'ok' : 'fail') },
   // —— s17 輪迴客（二周目） ——
-  { id: 'er_lh_start', day: SD(1, 9), cond: () => ER.ng(),
+  { id: 'er_lh_start', day: SD(1, 9), eve: true, cond: () => ER.ng(),
     lines: () => [
       ['narr', '客人散去之後，角落裡還坐著一位白衣客，面前的茶已經涼了。'],
       ['wanderer', '又見面了，少掌櫃。'],

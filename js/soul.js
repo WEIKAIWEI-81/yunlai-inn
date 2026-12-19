@@ -160,7 +160,7 @@ const Soul = {
       return `<div class="sk ${ok ? '' : 'lock'} ${s.kind}"><b>${s.kind === 'active' ? '⚔' : '◆'} ${s.name}</b>${ok ? Soul.badge(id, s) : ''}<small>${kind}${why}</small>${compact ? '' : `<span>${s.desc}</span>`}${up}</div>`;
     }).join('');
     const sw = id === 'player' ? '<button class="job sk-sw" data-act="pskills">切換技能</button>' : '';
-    return `<div class="sks"><span class="school ${sc}">${SCHOOL_NAME[sc]}</span>${rows}${sw}</div>`;
+    return `<div class="sks">${sc ? `<span class="school ${sc}">${SCHOOL_NAME[sc]}</span>` : ''}${rows}${sw}</div>`;   // v156：少掌櫃沒有系別
   };
 })();
 

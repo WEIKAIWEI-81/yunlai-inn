@@ -49,14 +49,18 @@ const Fanfare = {
     if (!Fanfare.cur && !Fanfare._t) Fanfare._t = setTimeout(() => { Fanfare._t = null; Fanfare.pump(); }, 0);
   },
   // 同一件事（同一招、同一道菜）一場遊戲只跳一次
+  key(key) { return `${(typeof G !== 'undefined' && G && (G.cycle || 1)) || 0}:${key}`; },
   once(key, o, onClose) {
-    const k = `${(typeof G !== 'undefined' && G && (G.cycle || 1)) || 0}:${key}`;
+    const k = Fanfare.key(key);
     if (Fanfare.seen[k]) { onClose && onClose(); return; }
     Fanfare.seen[k] = 1;
     Fanfare.show(o, onClose);
   },
+  // v157：跳過卡片的招式記在 log（{ day, id, name }），打烊的經營總結用它補上白天在事件裡學會的（Main 的 endBusiness）
+  log: [],
   skill(id, s) {
     if (!s || !Fanfare.live()) return;
+    if (!Fanfare.seen[Fanfare.key(`sk:${id}:${s.name}`)]) { Fanfare.log.push({ day: G.day, id, name: s.name }); if (Fanfare.log.length > 40) Fanfare.log.shift(); }
     const who = typeof State !== 'undefined' && G.companions[id] ? State.name(id) : '';
     Fanfare.once(`sk:${id}:${s.name}`, { kind: 'skill', who: id, title: `${who} 習得新招式`, name: s.name, icon: s.kind === 'active' ? '⚔' : '◆',
       sub: `${s.kind === 'active' ? '主動招式' : '被動心法'}${id === 'player' ? (s.always ? '・學會就有用，不用帶上' : '・到「夥計」頁的少掌櫃卡片按「切換技能」帶上') : ''}`, desc: s.desc || '' });   // v149：常駐技能不用帶上

@@ -386,7 +386,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.chooseExplorer = function (locId) {
     const l = LOCATIONS.find(x => x.id === locId);
-    const ids = State.joined().filter(id => State.available(id));
+    const ids = State.joined().filter(id => id !== 'player' && State.available(id));   // v157：少掌櫃要顧店，不派去採集
     const est = {}; for (const id of ids) est[id] = Fit.gather(id, locId);
     ids.sort((a, b) => est[b].pct - est[a].pct);
     const rows = ids.map(id => {

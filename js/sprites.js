@@ -378,6 +378,51 @@ const INN_LOOK = [null,
 ];
 function innRows(g, cx, cy, rows, color) { g.fillStyle = color; rows.forEach((hw, i) => { if (hw > 0) g.fillRect(cx - hw, cy + i, hw * 2, 1); }); }
 
+// v155（2026-12-19 使用者要求「背景的階梯處繪製得更像階梯」）：大堂左上的一段樓梯（從 y0 往下，Hs 是每一級的高度，由上往下）
+//   每一級分成踏面（亮）、踏面前緣（更亮的一條）、立面（正對畫面、暗）和立面下緣的陰影；越往上越暗（base＝最下面那級算第幾級）
+//   越往上越窄、越扁（看起來是往裡面走、往上爬），左邊是靠牆的側板，右邊一級一根欄杆柱加扶手，跟著一起斜進去
+//   in0＝最下面那級兩邊各縮進幾格；foot＝最下面加一根樓梯柱；gold＝五級客棧，中間鋪紅毯、扶手紅漆描金
+const STAIR_TREAD = ['#9c6c46', '#946642', '#8c603e', '#845a3a', '#7c5436', '#744e32', '#6a482e', '#60422a', '#563a24'];
+const STAIR_NOSE = ['#b88452', '#b07e4e', '#a8784a', '#a07246', '#986c42', '#8e663e', '#84603a', '#7a5836', '#6e5030'];
+const STAIR_RISER = ['#5e3c22', '#583820', '#52341e', '#4c301c', '#462c1a', '#402818', '#3a2416', '#342014', '#2e1c12'];
+function drawInnStairs(g, y0, Hs, base, gold, foot, in0) {
+  const n = Hs.length, RC = gold ? '#8a2a1e' : '#4a2c1a';
+  let y = y0;
+  for (let i = 0; i < n; i++) {
+    const H = Hs[i], T = H - 3, up = n - 1 - i, d = Math.min(8, base + up);
+    const ins = (in0 || 0) + Math.floor(up / 2), X = 6 + ins, W = 30 - ins * 2, R = X + W;
+    g.fillStyle = STAIR_TREAD[d]; g.fillRect(X, y, W, T - 1);
+    g.fillStyle = STAIR_NOSE[d]; g.fillRect(X, y + T - 1, W, 1);
+    g.fillStyle = STAIR_RISER[d]; g.fillRect(X, y + T, W, 2);
+    g.fillStyle = '#2a1a10'; g.fillRect(X, y + T + 2, W, 1);
+    if (T > 2) { g.fillStyle = 'rgba(42,26,16,0.35)'; g.fillRect(X + 7 + (i % 2) * 7, y + 1, 1, T - 2); g.fillRect(R - 8 - (i % 2) * 5, y + 1, 1, T - 2); }   // 踏板的接縫
+    if (gold) {   // 紅毯
+      const cx = X + (W >> 1), cw = 14;
+      g.fillStyle = d > 5 ? '#6a1e16' : '#922a1e'; g.fillRect(cx - cw / 2, y, cw, T - 1);
+      g.fillStyle = '#c04a34'; g.fillRect(cx - cw / 2, y + T - 1, cw, 1);
+      g.fillStyle = '#5a1610'; g.fillRect(cx - cw / 2, y + T, cw, 2);
+      g.fillStyle = '#e0b048'; g.fillRect(cx - cw / 2, y, 1, T); g.fillRect(cx + cw / 2 - 1, y, 1, T);
+    }
+    // 左邊靠牆的側板（越往上越寬，台階縮進去）
+    g.fillStyle = '#3a2418'; g.fillRect(3, y, X - 3, H);
+    g.fillStyle = '#5a3820'; g.fillRect(X - 1, y, 1, H);
+    // 右邊：側板、欄杆柱、扶手
+    g.fillStyle = '#2a1a10'; g.fillRect(R, y, 1, H);
+    g.fillStyle = gold ? '#b8402e' : '#7a5032'; g.fillRect(R + 1, y + 1, 1, T);
+    g.fillStyle = RC; g.fillRect(R + 2, y - 1, 2, H + 1);
+    g.fillStyle = gold ? '#e0b048' : '#6a4228'; g.fillRect(R + 2, y - 1, 1, H + 1);
+    y += H;
+  }
+  if (foot) {   // 最下面的樓梯柱和柱頭
+    const R = 6 + 30 - (in0 || 0);
+    g.fillStyle = RC; g.fillRect(R, y - 6, 6, 9);
+    g.fillStyle = gold ? '#e0b048' : '#8a5e3c'; g.fillRect(R - 1, y - 8, 8, 2);
+    g.fillStyle = gold ? '#f0d070' : '#a87448'; g.fillRect(R, y - 6, 1, 9);
+    g.fillStyle = '#2a1a10'; g.fillRect(R, y + 3, 6, 1);
+  }
+  g.fillStyle = 'rgba(30,16,8,0.28)'; g.fillRect(6 + (in0 || 0), y, 30 - (in0 || 0) * 2, 2);   // 最下面那級在地板上的影子
+}
+
 function drawInnBackground(g, opts) {
   const { level, decor, min, season, weather, stoveFire } = opts;
   const lv = Math.max(1, Math.min(5, level || 1)), L = INN_LOOK[lv];
@@ -525,16 +570,19 @@ function drawInnBackground(g, opts) {
     }
   }
 
-  // 樓梯（左上）；四級起一路接上二樓
+  // 樓梯（左上）；四級起一路接上二樓；v155：一級一級畫出踏面和立面（drawInnStairs）
   if (twoF) {
-    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7a5032' : '#8a5e3c'; g.fillRect(4, 16 + i * 6, 34, 6); g.fillStyle = '#3a2418'; g.fillRect(4, 21 + i * 6, 34, 1); }
-    g.fillStyle = '#3a2418'; g.fillRect(38, 15, 2, 25);
+    drawInnStairs(g, 16, [5, 6, 6, 7], 5, gold, false, 3);
     g.fillStyle = gold ? '#8a2a1e' : '#4a2c1a'; g.fillRect(2, 14, 2, 26); g.fillRect(2, 14, 38, 2);
+  } else {
+    // 一到三級：樓梯通進後牆上的樓梯口，上面兩級在暗處
+    g.fillStyle = '#1e140c'; g.fillRect(3, 19, 37, 21);
+    drawInnStairs(g, 27, [6, 7], 5, gold, false, 3);
+    g.fillStyle = 'rgba(20,12,6,0.45)'; g.fillRect(3, 19, 37, 10);
+    g.fillStyle = lv >= 3 ? '#8a2a1e' : '#4a2c1a'; g.fillRect(1, 16, 41, 3); g.fillRect(1, 16, 2, 24); g.fillRect(40, 16, 2, 24);
+    g.fillStyle = lv >= 3 ? '#b8402e' : '#6a4228'; g.fillRect(1, 16, 41, 1);
   }
-  g.fillStyle = '#5a3820'; g.fillRect(4, 40, 34, 34);
-  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#7a5032' : '#8a5e3c'; g.fillRect(4, 40 + i * 6, 34, 6); g.fillStyle = '#3a2418'; g.fillRect(4, 45 + i * 6, 34, 1); }
-  g.fillStyle = gold ? '#8a2a1e' : '#3a2418'; g.fillRect(38, 40, 2, 36); g.fillRect(4, 74, 36, 2);
-  if (gold) { g.fillStyle = '#e0b048'; g.fillRect(38, 40, 1, 36); }
+  drawInnStairs(g, 40, [6, 7, 7, 7, 8], 0, gold, true, 0);
 
   // 候客長凳（左牆）
   g.fillStyle = '#5a3820'; g.fillRect(4, 104, 6, 56);

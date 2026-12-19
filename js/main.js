@@ -226,6 +226,7 @@ const Game = {
     G.stats.lost += s.lost + s.turned;
     G.stats.outings = G.stats.outings || 0;
     G.history.push({ day: G.day, income: total, rep: G.rep });
+    const sk0 = Fanfare.log.filter(x => x.day === G.day);   // v157：今天打烊前就在事件裡學會（已經跳過卡片）的招式
     const work = this.applyWork(s);
     let extra = '';
     const ups = work.filter(w => w.ups.length);
@@ -235,6 +236,7 @@ const Game = {
     const ps = Skills.playerNew();
     if (ps.length) extra += `<div class="rumor good">✨ 少掌櫃可以學「${ps.map(k => k.name).join('、')}」了！${ps.every(k => k.always) ? '學會就有用，不用帶上。' : '到「夥計」頁的少掌櫃卡片按「切換技能」。'}</div>`;   // v149：常駐技能不用帶上
     extra += Skills.sweepHTML();   // v12：依好感、劇情、事件解鎖的夥伴技能
+    for (const x of sk0) extra += `<div class="rumor good">✨ ${U.esc(State.name(x.id))}學會了新技能「${U.esc(x.name)}」！</div>`;   // v157：總結和卡片對得上
     if (Math.random() < 0.4) {
       const r = State.makeRumor();
       if (r) extra += `<div class="rumor">💬 打烊前，你聽到客人在閒聊：「${U.esc(r.text)}」<small>（已記在「製作」頁）</small></div>`;

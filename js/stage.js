@@ -122,6 +122,7 @@ const Stage = {
     if (this.perfs) for (const w of this.perfs) {
       if (w.bubbleT <= 0 && Math.random() < dt * 0.25) { w.bubble = 'note'; w.bubbleT = 2.5; }
       w.moving = false; w.phase += dt * 3;
+      if (this.speechOn && Math.random() < dt * 0.1) Work147.say(this, w, 'show');   // v157：偶爾對客人說一句（各人的說法在 inn-06 的 v157show）
     }
     return out;
   }, Sim);

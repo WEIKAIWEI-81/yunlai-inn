@@ -803,7 +803,7 @@ const State = {
 
   sendExpedition(who, locId) {
     const loc = LOCATIONS.find(l => l.id === locId);
-    if (!State.available(who)) return false;
+    if (who === 'player' || !State.available(who)) return false;   // v157（2026-12-19 使用者要求）：少掌櫃不能派去採集
     G.expeditions.push({ who, loc: locId, daysLeft: loc.days });
     G.companions[who].job = 'rest';
     return true;

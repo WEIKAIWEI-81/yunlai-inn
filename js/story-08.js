@@ -786,7 +786,7 @@ const ArenaTalk = {
 // 支線保留：ev＝不再發生的劇情事件；join＝帶夥伴加入的事件（夥伴不在、也不會自己回來才發生）；
 //          flags＝放回去的結果旗標；tools＝放回去的專屬道具（年底身上有才放）
 const KEEP85 = {
-  m1:  { ev: ['m1_start', 'm1_duel', 'm1_file', 'm1_trial'], join: { m1_join: 'jinling' }, flags: ['m1Start', 'm1Duel', 'm1Ledger', 'm1File', 'm1Trial', 'm1Result'] },
+  m1:  { ev: ['m1_start', 'm1_duel', 'm1_suit', 'm1_file', 'm1_trial'], join: { m1_join: 'jinling' }, flags: ['m1Start', 'm1Duel', 'm1Ledger', 'm1File', 'm1Trial', 'm1Result'] },
   m2:  { join: { m2_start: 'shenyan' }, flags: ['m2Start', 'keeperTold', 'generalLetter', 'letterRead'] },
   m3:  { ev: ['m3_truth'], join: { m3_start: 'jiu' }, flags: ['m3Start', 'm3Truth', 'foxGraveJiu', 'foxJiu'] },
   s1:  { ev: ['qing_mono', 'qing_decide', 's1_letter'], flags: ['qingMono', 'qingTalk', 'qingChoice'] },

@@ -555,7 +555,7 @@ for (const k in BOSS_RELIC) {
 
 // 後悔寶物的說明（第一次拿到之後的早上）、二周目的開場
 STORY_DAYS.push(
-  { id: 'relic_intro', cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
+  { id: 'relic_intro', eve: true, cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
     lines: () => [
       ['narr', '夜裡，你把那件奇物擺在櫃檯上仔細看。它冰冰涼涼的，摸久了，耳邊好像響起昨天的聲音。'],
       ['narr', '叔父留下的帳本最後一頁寫著：「這世上有幾樣寶物，能讓人回到過去的某一個早上。可是用過之後，就不要再後悔了。」'],

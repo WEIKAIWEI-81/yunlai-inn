@@ -48,7 +48,7 @@ node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後�
 | `UI` | ui.js | HTML 介面：上方列 `renderTop`、夜晚 `renderNight`、對話框 `dialog`、彈窗 `modal`、提示 `toast`、按鈕 `act` |
 | `Sim` | sim.js | 營業模擬：客人、夥計、出菜、結帳 |
 | `Explore` | explore.js | 夜探與戰鬥：進出祕境、回合、出手 `memberDo`、命中 `hitEnemy`、勝負 `win`／`defeat` |
-| `Story` | story.js | 主線支線資料、早晨劇情 `today`、羈絆告白 `heartEvent` |
+| `Story` | story.js | 主線支線資料、早晨劇情 `today`、打烊後的劇情 `tonight`（`STORY_DAYS` 寫 `eve: true` 的，進入夜晚前由 story-09 的 v155eve 演）、羈絆告白 `heartEvent` |
 | `Saga` | v25saga.js | 四條主線、臘月初八、年底叔父的話（v52saga.js 改稿過） |
 | `Cycle` | cycle.js | 周目：年底寫通關紀錄 `recordClear`、下一輪套用 `apply` |
 | `Legends` | legends.js | 祕境傳聞、地圖、傳說夥伴的對話 `talk` |

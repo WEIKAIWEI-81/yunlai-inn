@@ -1130,6 +1130,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       return Job150.pick(w, Work44.baseAct(w));
     },
     baseAct(w) {
+      if (w.job === 'perform') return Show157.act(w);   // v157：表演的人在台上做自己的動作（inn-06 的 v157show）
       const t = w.task;
       if (t && t.type === 'cook' && t.order && w.home && w.x === w.home.x && w.y === w.home.y) { const r = RECIPE[t.order.rid]; return (r && CAT[r.cat]) || 'k_wok'; }
       if (t && t.type === 'clean') return 'k_wipe';

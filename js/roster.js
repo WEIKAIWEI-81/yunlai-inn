@@ -242,10 +242,10 @@ STORY_DAYS.push(
       ['laohuai', '好，好！小丫頭，快帶老頭子瞧瞧妳種的苗去！'],
       ['narr', '槐伯加入了！'],
     ], now: () => Story.join('laohuai') },
-  { id: 'v23_hongxiao', day: SD(5, 5), cond: () => !G.companions.hongxiao,
+  { id: 'v23_hongxiao', day: SD(5, 5), eve: true, cond: () => !G.companions.hongxiao,
     lines: () => {
       const L = [
-        ['narr', '端午的龍舟賽散場後，一個穿紅衣的姑娘坐在客棧門口，身邊放著一個破包袱。'],
+        ['narr', `${G.day <= SD(5, 5) ? '端午的龍舟賽散場後，' : '傍晚，'}一個穿紅衣的姑娘坐在客棧門口，身邊放著一個破包袱。`],   // v155：改在打烊後演（公休碰上端午就晚一天）
         ['hongxiao', '……看什麼？沒見過戲班散夥的舞娘啊？'],
         ['hongxiao', '班主捲了錢跑了。我現在連一顆粽子都買不起。'],
       ];
@@ -274,7 +274,7 @@ STORY_DAYS.push(
       ['qiushui', '……有道理。那我放心了。'],
       ['narr', '秋水加入了！'],
     ], now: () => { G.stock.fish = (G.stock.fish || 0) + 6; Story.join('qiushui'); } },
-  { id: 'v23_xiaoqi', day: SD(7, 15), cond: () => !G.companions.xiaoqi,
+  { id: 'v23_xiaoqi', day: SD(7, 15), eve: true, cond: () => !G.companions.xiaoqi,
     lines: () => [
       ['narr', '中元過後，夜市散了。一個少年頭頂著一疊碗，搖搖晃晃地走進客棧。'],
       ['xiaoqi', '掌櫃的！賞口飯吃吧，我給你們露一手！'],

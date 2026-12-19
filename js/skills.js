@@ -27,7 +27,9 @@ const SKQ = {
   arena: (n) => () => Skills.arenaWins() >= n,
 };
 const CHAR_SKILLS = {
-  player: { school: 'biz', skills: [
+  // v156（2026-12-19 使用者要求「雲生不為經營系也不為戰鬥系，兩者都可以」）：少掌櫃不分系，畫面上不顯示系別（原本是 'biz'）。
+  //   照系別算的地方：經營經驗照非戰鬥系算（跟以前一樣），比武、冒險隊、成就本來就不算少掌櫃
+  player: { school: null, skills: [
     { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復生命（每場一次）' },
     { name: '精打細算', kind: 'passive', lv: 27, biz: { job: 'desk', attr: { charm: 6 } }, desc: '站櫃檯時口才 +6' },
   ] },
@@ -245,8 +247,9 @@ const Skills = {
     const first = !G.skSeen;
     for (const id of State.joined()) {
       if (id === 'player') continue;
+      const known = !!(G.skSeen && G.skSeen[id]);   // v157：剛加入的人第一次記錄，原本就會的不算新學會（也不會跳卡片，見 inn-01 v25ops）
       const got = Skills.fresh(id);
-      if (!first) for (const s of got) out.push({ id, s });
+      if (!first && known) for (const s of got) out.push({ id, s });
     }
     return out;
   },
@@ -268,7 +271,7 @@ const Skills = {
       return `<div class="sk ${ok ? '' : 'lock'} ${s.kind}"><b>${s.kind === 'active' ? '⚔' : '◆'} ${s.name}</b><small>${kind}${why}</small>${compact ? '' : `<span>${s.desc}</span>`}</div>`;
     }).join('');
     const sw = id === 'player' ? '<button class="job sk-sw" data-act="pskills">切換技能</button>' : '';
-    return `<div class="sks"><span class="school ${sc}">${SCHOOL_NAME[sc]}</span>${rows}${sw}</div>`;
+    return `<div class="sks">${sc ? `<span class="school ${sc}">${SCHOOL_NAME[sc]}</span>` : ''}${rows}${sw}</div>`;   // v156：少掌櫃沒有系別
   },
   short(id) { return Skills.list(id).map(s => Skills.ok(id, s) ? s.name : `🔒${s.name}`).join('・'); },
 };

@@ -548,7 +548,7 @@ const EX_EVENTS = {
   c_qing_sword: { with: ['qing'], floors: ['g4', 'g5'], weight: 2.5, once: true, make: (x) => ({
     title: '劍冢', text: '亂石堆裡插著數不清的斷劍。忽然有一股劍意對準了蘇嵐，還傳來一個聲音：「拔劍。」',
     choices: [
-      { text: '讓蘇嵐應戰', fn: () => { x.fight(['boneknight', 42], { elite: true, after: 'qing_sword' }); return '「青嵐劍派蘇嵐，請賜教！」'; } },
+      { text: '讓蘇嵐應戰', fn: () => { x.fight(['swordwill', 42], { elite: true, after: 'qing_sword' });   /* v157：劇情異種無名劍意（battle-11 的 v157storyel） */ return '「青嵐劍派蘇嵐，請賜教！」'; } },
       { text: '拉著蘇嵐離開', fn: () => '蘇嵐被你拉著走，還回頭看了好幾眼。' },
     ] }) },
   c_lian_herbs: { with: ['lian'], floors: ['river', 'q1', 'g1'], weight: 2.5, once: true, make: (x) => ({

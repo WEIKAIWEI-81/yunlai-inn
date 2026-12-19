@@ -228,14 +228,19 @@ Object.assign(EPI_TIERS, {
 const NEW_FOLK = ['baizhi', 'moyu', 'aniu', 'sunpo'];
 STORY_DAYS.push(
   // 白芷：客棧裡救人，託你找七星草
-  { id: 'bz_start', day: SD(3, 8), cond: () => !G.companions.baizhi,
+  // v156（2026-12-19 使用者要求）：中午營業時的事，改成打烊後回想（eve，story-09 的 v155eve 演）。
+  //   早上演會跟踢館隔天金鈴上門那一場接在一起；回想的那幾句畫面褪色、大堂坐滿客人（ui-06 的演出表）
+  { id: 'bz_start', day: SD(3, 8), eve: true, cond: () => !G.companions.baizhi,
     lines: () => [
-      ['narr', `${G.day <= SD(3, 10) ? '三月初八，正午時分。' : '某天正午，'}一位住店的商人吃著吃著，忽然臉色發青，一頭栽倒在桌上！`],
+      ['narr', `${G.day === SD(3, 8) ? '三月初八，' : ''}打烊以後，你一邊擦桌子，一邊想著中午發生的事。`],
+      ['narr', '中午客人最多的時候，一位住店的商人吃著吃著，忽然臉色發青，一頭栽倒在桌上！'],
       ['lian', '客、客官！您怎麼了？'],
       ['narr', '角落裡一位背著藥箱的女子立刻站了起來，幾步就趕到桌邊，翻開商人的眼皮看了看，然後從袖子裡抽出一排銀針。'],
       ['baizhi', '別圍著他，讓他透氣。……是急症，不是吃壞肚子，你們的菜沒問題。'],
       ['narr', '幾針下去，商人長長吐出一口氣，臉色慢慢紅潤起來。大堂裡響起一片喝采。'],
-      ['baizhi', '舉手之勞罷了，在下白芷，走方行醫的。聽街坊說雲來客棧的掌櫃常帶夥計往後山走動？'],
+      ['narr', '客人都散了，那位背藥箱的女子還坐在角落裡。等你擦完桌子，她才走了過來。'],
+      ['player', '中午多虧了妳。那位客人要是在店裡出了事，我們真不知道該怎麼辦。'],
+      ['baizhi', '舉手之勞罷了。在下白芷，走方行醫的。聽街坊說雲來客棧的掌櫃常帶夥計往後山走動？'],
       ['baizhi', '我找一味「七星草」很久了，它長在後山礦坑深處的岩縫裡，有七片葉子，夜裡會發出微光。要是剛好遇到，麻煩順手幫我採一株。'],
     ], now: () => { Story.set('bzQuest'); Story.set('bzDay', G.day); } },   // v138：七星草隔天以後才找得到
   { id: 'bz_join', cond: () => Story.f('bzHerb') && !G.companions.baizhi,
@@ -258,7 +263,7 @@ STORY_DAYS.push(
       ['narr', '「那孩子爹娘都不在了，一個人住在山腳。你們夜裡常往山上跑，能不能幫忙找一找？」'],
     ], now: () => Story.set('myRumor') },
   // 阿牛：碼頭挑夫，客棧擴建後來幫忙
-  { id: 'an_meet', day: SD(4, 4), cond: () => !G.companions.aniu,
+  { id: 'an_meet', day: SD(4, 4), eve: true, cond: () => !G.companions.aniu,
     lines: () => {
       const big = G.innLevel >= 2;
       const L = [
@@ -318,7 +323,7 @@ Object.assign(EX_EVENTS, {
   g_hunter: { floors: ['g1', 'g2'], weight: 3, flag: 'myRumor', cond: (x) => !x.G.companions.moyu, make: (x) => ({
     title: '樹上的獵戶', text: '老樹下躺著一張斷了弦的長弓。一群野狗圍著樹幹狂吠。樹枝上有一個年輕獵戶抱著箭袋，臉色蒼白。',
     choices: [
-      { text: '衝上去救人！', fn: () => { x.fight(['wilddog', Math.max(16, (x.floor.lv || 6) + 10)], { elite: true, after: 'recruit_moyu' }); return '「喂——樹下那群畜生，往這邊來！」'; } },
+      { text: '衝上去救人！', fn: () => { x.fight(['packlord', StoryEl157.lv(Math.max(16, (x.floor.lv || 6) + 10))], { elite: true, after: 'recruit_moyu' });   /* v157：劇情異種鐵脊狗王（battle-11 的 v157storyel） */ return '「喂——樹下那群畜生，往這邊來！」'; } },
       { text: '先退到一旁，再想辦法', fn: () => '你們悄悄退開了……樹上那個人，撐得住嗎？' },
     ] }) },
 });

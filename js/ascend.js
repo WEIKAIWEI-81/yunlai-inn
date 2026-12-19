@@ -271,7 +271,8 @@ function drawInnUpstairs(g, opts) {
 const Floor2 = {
   // 二樓目前有幾組客人
   guests() {
-    if (typeof Sim === 'undefined' || !Sim.parties) return 0;
+    // v157（2026-12-19 使用者回報：白天排菜時二樓分頁也亮「1」）：只算營業中；打烊後 Sim.parties 還留著昨天最後幾組客人
+    if (typeof Sim === 'undefined' || !Sim.active || !Sim.parties) return 0;
     return Sim.parties.filter(p => p.members && p.members.some(m => m.x >= SCENE.F2)).length;
   },
 };

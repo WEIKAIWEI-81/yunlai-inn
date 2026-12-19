@@ -106,7 +106,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
   const t0 = Layers.below('Story.today', 'v100quest', Story);
   Layers.add('Story.today', 'v100quest', function () {
     const out = t0.apply(this, arguments);
-    if (Array.isArray(out)) out.push({ hint100: true, lines: [] });
+    if (Array.isArray(out) && !Story.eve) out.push({ hint100: true, lines: [] });   // v155：打烊後的劇情（Story.tonight）不放，提示留到早上
     return out;
   }, Story);
   if (typeof UI !== 'undefined' && UI.dialogChain) {
@@ -904,7 +904,7 @@ const NOTE127 = [
   { k: 'f2', text: '「二樓雅座」蓋好了！', tip: '店面畫面可以切換到二樓。', on: () => !!(State.has2F && State.has2F()) },
   { k: 'stage', text: '「表演」職位開放了！', tip: '會表演的夥伴可以排去表演。', on: () => typeof Stage !== 'undefined' && Stage.on() && State.joined().some(id => Stage.can(id)) },
   { k: 'orb', text: '「聚魄寶珠」可以買了！', tip: '在「魄」的商店，可以把打倒過的頭目喚回來再打一次。', on: () => typeof Orb39 !== 'undefined' && Orb39.beaten().length > 0 },
-  { k: 'body', text: '「突破上限」已解鎖！', tip: '在「魄」的商店。', on: () => typeof PoShop !== 'undefined' && PoShop.maxedIds().length > 0 },
+  { k: 'body', text: '「突破上限」已解鎖！', tip: '在「魄」的商店。', on: () => typeof PoShop !== 'undefined' && PoShop.breakIds().length > 0 },   // v156：少掌櫃有三招練到 Lv5 也算
   { k: 'huiguang', text: '新作物「迴光果」可以種了！', on: () => typeof Cycle !== 'undefined' && Cycle.ng() && Story.unlocked('farm') },
   { k: 'skyinn', text: '客棧可以擴建成「雲來仙樓」了！', on: () => typeof Cycle !== 'undefined' && Cycle.n && Cycle.n() >= 3 && (G.innLevel || 1) >= 5 },
 ];
@@ -1695,3 +1695,42 @@ STORY_DAYS.push({ id: 's2_end',
   cond: () => Story.f('tieCore') != null && !Story.f('tieEnd') && G.day > Story.f('tieCore') && State.available('tie') && !Keep85.has('s2'),
   lines: () => Tie152.end(),
   now: () => { Story.set('tieEnd', G.day); Story.aff('tie', 3); } });
+
+// ===== [v155eve] 打烊以後才演的劇情：台詞寫傍晚、快打烊、夜裡的劇情，改在營業結束、進入夜晚之前演，演完直接進入夜晚 =====
+// 用途：2026-12-19 使用者回報三月初二的劇情（快打烊時兩位客人同時上門）在早上播、播完又回到白天；同類的劇情一起改到打烊後
+//  ・STORY_DAYS 的劇情加上 eve: true 就是打烊後的劇情。早上的 Story.today 跳過它們，進入夜晚（Game.toNight）時由 Story.tonight 演（story.js）
+//  ・一天只在打烊那一刻看一次（G.eve155 記日子）；外出回來、讀晚上的存檔都不會再演
+//  ・公休那天客棧沒開門，留到下一個營業日打烊後
+//  ・前一晚沒有經過這裡（無頭模擬把 Game.toNight 換掉了）時，早上照舊演（story.js 的 Story.today 看 G.eve155）
+//  ・排在多周目夥伴傍晚上門（story-07 的 v52return）外面：先演主線支線，再演上門的人；等 v52return 掛好才掛（越晚掛越外層）
+//  ・有 eve 的劇情：sx_start（三月初二）、m3_start（胡九娘上門）、an_meet（阿牛扛米）、st_start（夜空裂痕）、sg_truth（叔父的夾層信）、
+//    sg_ward（匾額顯靈，原本寫「昨天晚上」）、qing_mono（蘇嵐的小冊子，原本寫「昨晚」）、m1_join（金鈴深夜進門）、m3_truth（九月初五月圓之夜）、
+//    relic_intro（奇物）、h_yao_start（瑤光數星星）、v23_xiaoqi（陸小七）、v23_hongxiao／j1_start（紅綃端午）、er_an_letter（阿牛寫信）、er_lh_start（輪迴客）
+//  ・同一天一起改的：m1_join 結尾「天一亮沈硯遞狀紙」拆成隔天早上的 m1_suit（story.js）；劍無歸、瑤光上門留在早上，開頭改成一大早／天亮前（legends.js）；
+//    十月初八兩張帖子（sx_offer）最後一句不再跳到傍晚，改成少掌櫃心裡想晚上他們會來
+const Eve155 = {
+  // 今天是不是公休（客棧沒開門）
+  rest() { const h = G.history && G.history[G.history.length - 1]; return !!(h && h.day === G.day && h.rest); },
+};
+if (typeof window !== 'undefined') window.Eve155 = Eve155;
+Boot.onLoad(() => setTimeout(() => {
+  if (!Game.toNight || Game._eve155) return;
+  Game._eve155 = true;
+  const tn0 = Layers.below('Game.toNight', 'v155eve', Game);
+  Layers.add('Game.toNight', 'v155eve', function () {
+    const self = this, args = arguments;
+    try {
+      if (G && G.eve155 !== G.day && !Explore.run) {
+        G.eve155 = G.day;
+        const evs = Eve155.rest() ? [] : Story.tonight();
+        if (evs.length) {
+          return UI.dialogChain(evs, () => UI.checkUnlocks(() => {
+            try { UI.renderTop(); } catch (e) { Dbg.err(e, 'v155eve'); }
+            return tn0.apply(self, args);
+          }));
+        }
+      }
+    } catch (e) { Dbg.err(e, 'v155eve'); }
+    return tn0.apply(this, arguments);
+  }, Game);
+}, 150));
