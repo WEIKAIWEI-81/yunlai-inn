@@ -425,7 +425,7 @@ const Fall42 = {
     // v134：打王輸了、王的生命不到四分之一，可以重新挑戰（battle-11.js 的 Retry134）；不挑戰就照原本的流程回客棧
     const again = typeof Retry134 !== 'undefined' && Retry134.can(c.r, c.b);
     const btns = again
-      ? [{ text: '重新挑戰', cls: 'primary', fn: () => Retry134.go() }, { text: '回客棧 ▶', fn: () => Fall42.finish() }]
+      ? [{ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() }, { text: '回客棧 ▶', fn: () => Fall42.finish() }]   // v153：先選戰法、自動補血再重來
       : [{ text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() }];
     UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
   },
@@ -1292,6 +1292,8 @@ const MSK42 = {
   ONE: 1.3, AOE: 0.55, BOSS_AOE: 0.40,
   // 頭目蓄力的單體重擊倍率（v42hp 的 mitigate 讀這個）｜鐵鍋護身擋下後剩的傷害 [一般, 堅守]
   BOSS_ONE: 0.78, GUARD: [0.45, 0.4],
+  // v153（2026-12-19 使用者要求）：個別招式的傷害倍率，乘在上面的倍率上（熔岩石魔的熔岩重拳 -20%）
+  SKMUL: { 熔岩重拳: 0.8 },
   // 頭目被定住的機會（乘在原本的機會上）｜被定住之後幾回合內定不住
   STUN: 1, STUN_IMM: 2,
   P_MOB: 0.2, P_ELITE: 0.3, P_ADD: 0.15,
@@ -1358,7 +1360,8 @@ const MSK42 = {
   },
   mk(s, boss) {
     if (!s) return null;
-    return { name: s.name, aoe: s.aoe, verb: `使出「${s.name}」`, mul: s.aoe ? (boss ? MSK42.BOSS_AOE : MSK42.AOE) : (boss ? 1 : MSK42.ONE) };
+    const k = MSK42.SKMUL[s.name] ?? 1;   // v153
+    return { name: s.name, aoe: s.aoe, verb: `使出「${s.name}」`, mul: (s.aoe ? (boss ? MSK42.BOSS_AOE : MSK42.AOE) : (boss ? 1 : MSK42.ONE)) * k };
   },
   // 圖鑑的一行
   row(id) {

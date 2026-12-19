@@ -799,7 +799,8 @@ const ST85 = {
 //  ・警告快收掉時，頭目開始自己的登場。27 隻各有一套動作和特效（表在 ENTRY87.T），例如：
 //    燼心地龍從噴發的岩漿柱裡衝出來、殭屍王一下一下從地底下掙出來、隕星天狗先抓開一道異空間的裂縫再從裡面鑽出來
 //  ・頭目現身之前，牠的血條、光暈、戰場變化和小兵都先藏著；現身那一下（閃光、震動）才一起出現，
-//    頭目曲也在那一下才開始放，之前還是祕境的曲子
+//    v153（2026-12-19 使用者要求「異種跟王的音樂，在強敵襲來時就開始播放」）：頭目曲、異種曲在「強敵襲來」一跳出來就開始放
+//    （以前頭目曲等現身那一下才放；異種在遇敵時跳警告，要按了戰鬥才換曲）。遇敵還沒選的時候也放異種曲，逃走就換回祕境的曲子
 //  ・登場播完才開始第一回合，頭目頭上的第一句台詞也等到那時候才冒出來。點一下畫面可以跳過
 //  ・異種：遇敵時（還沒選戰鬥或逃走）先跳紫色警告，牠從一團紫色妖氣裡凝出來；寶箱裡跳出來的、劇情裡的異種戰在開打時跳
 //  ・無頭模擬、快轉、比武、圖鑑重播都不放；戰鬥速度調快時整段一起變快
@@ -884,7 +885,7 @@ const Entry87 = {
     const C = Object.assign({
       kind: o.kind, boss, id, T, W, wl, e0, e: 0, te: -e0, t0: Entry87.now(), rate: Entry87.rate(),
       cues: [], fl: [], once: {}, mons: [], held: [], hitDone: false, shown: false, done: false,
-      music: !(boss && o.b), S: { show: false }, B: null,
+      S: { show: false }, B: null,
     }, o);
     C.end = Math.max(wl, e0 + T.dur);
     C.size = boss && typeof BOSS57 !== 'undefined' ? BOSS57.get(id).s : Explore.foeW(id, true) / 2;
@@ -905,6 +906,9 @@ const Entry87 = {
     Explore.anim.enemyIn = 0;
     Entry87.cur = C;
     Entry87.parts.length = 0;
+    // v153：曲子跟著警告一起換（遇敵的異種：這一次遇敵記下來，BGM.scene 的 v87entry 層看它）
+    if (C.enc) C.enc.m153 = true;
+    try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { Dbg.err(e); }
     try { Entry87.dom(C); } catch (e) { console.warn('v87entry', e); }
     C.safe = setTimeout(() => Entry87.finish(C), (C.end / C.rate + 8) * 1000);   // 保險：怎樣都會收掉，不會卡住戰鬥
     if (!Entry87.timer) Entry87.timer = setInterval(Entry87.tick, 25);
@@ -932,11 +936,10 @@ const Entry87 = {
     if (!C.hitDone && C.te >= C.T.hit) Entry87.hit(C);
     if (C.e >= C.end) Entry87.finish(C);
   },
-  // 現身的那一下：換回真正的戰鬥畫面（血條、光暈、小兵、戰場變化），頭目曲開始
+  // 現身的那一下：換回真正的戰鬥畫面（血條、光暈、小兵、戰場變化）；v153 起頭目曲在警告開始時就放了
   hit(C) {
     if (C.hitDone) return;
     C.hitDone = true; C.shown = true;
-    if (C.boss && C.b) { C.music = true; try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { Dbg.err(e); } }
     Entry87.shake(C.T.shake != null ? C.T.shake : 0.45);
     Entry87.flash(C, C.T.flash || '255,255,255', C.T.flashA != null ? C.T.flashA : 0.55, 0.38);
     try {
@@ -956,7 +959,7 @@ const Entry87 = {
     if (Entry87.cur === C) Entry87.cur = null;
     clearTimeout(C.safe);
     if (!abort && !C.hitDone) Entry87.hit(C);   // 點畫面跳過：直接現身
-    C.shown = true; C.music = true;
+    C.shown = true;
     if (C.el) { const el = C.el; C.el = null; if (C.box) C.box.classList.add('out'); setTimeout(() => el.remove(), 200); }
     try { if (typeof BGM !== 'undefined' && BGM.update) BGM.update(); } catch (e) { Dbg.err(e); }
     const r = Explore.run;
@@ -2304,17 +2307,14 @@ const P87 = {
     }, Synth);
   }
 
-  // 頭目曲：現身那一下才開始，之前照舊放祕境的曲子
+  // v153：遇到異種、跳了「強敵襲來」，還沒選戰鬥或逃走的時候就放異種曲（以前頭目曲在這裡壓到現身才放，v153 拿掉了）
   if (typeof BGM !== 'undefined' && BGM.scene) {
     const sc0 = Layers.below('BGM.scene', 'v87entry', BGM);
     Layers.add('BGM.scene', 'v87entry', function () {
       const s = sc0.apply(this, arguments);
-      const C = Entry87.cur;
-      if (!C || C.music || !C.boss || !(s === 'boss' || s === 'finalboss' || /^b_/.test(String(s)))) return s;
-      const r = E.run;
-      if (!r) return s;
-      const a = (typeof BGM_AREA_ALIAS !== 'undefined' && BGM_AREA_ALIAS[r.areaId]) || r.areaId;
-      return typeof BGM_TRACKS !== 'undefined' && BGM_TRACKS[a] ? a : s;
+      const r = E.run, en = r && r.encounter;
+      if (!en || !en.m153 || r.over || r.battle || r !== E.run || typeof Game === 'undefined' || Game.phase !== 'explore') return s;
+      return typeof BGM_TRACKS !== 'undefined' && BGM_TRACKS.elite86 ? 'elite86' : s;
     }, BGM);
   }
 

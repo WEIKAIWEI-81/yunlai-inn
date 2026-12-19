@@ -241,6 +241,9 @@ const Floors39 = {
   }));
   if (typeof QUESTS !== 'undefined') for (const q of QUESTS) for (const st of q.steps || []) {
     for (const k of ['text', 'hint']) {
+      // v153：寫成 getter 的（主線二玄塵那一步）不在載入時讀，包一層 getter，等玩的時候才算（以前在這裡讀，劇情檔還沒載完會記一筆錯）
+      const dsc = Object.getOwnPropertyDescriptor(st, k);
+      if (dsc && dsc.get) { Object.defineProperty(st, k, { get() { return fixText(dsc.get.call(this)); }, configurable: true, enumerable: true }); continue; }
       if (typeof st[k] === 'string') st[k] = fixText(st[k]);
       else if (typeof st[k] === 'function') { const f0 = st[k]; st[k] = function () { return fixText(f0.apply(this, arguments)); }; }
     }

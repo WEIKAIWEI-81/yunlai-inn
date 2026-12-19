@@ -4067,10 +4067,13 @@ if (typeof window !== 'undefined') window.Pity132 = Pity132;
 //    外出日誌照舊（多寫一行），戰敗時收著的通知丟掉，然後用同樣的 spec、opts 再開打。
 //    原地挑戰一次：重新挑戰的那一場再輸，就只有「繼續」，照常回客棧
 //  ・無頭模擬不演戰敗、不跳結算，也不記開打前的樣子，所以戰鬥工具的結果不受影響
+//  ・v153（2026-12-19 使用者要求「當選擇跟王重來時，可以調整戰法以及自動補血的設定」）：按重新挑戰先開一個小視窗（Retry134.setup），
+//    選戰法和自動補血（預設是現在的設定），按「開始挑戰」才重來；G 換回開打前以後，再套上這裡選的兩項
 const RETRY134_HP = 0.25;
 const Retry134 = {
   snap: null,
   again: false,   // 正在重新挑戰：這次開打記下的那一份標成用過了
+  pick: null,     // v153：重新挑戰前選的戰法、自動補血
   SKIP: { area: 1, battle: 1, encounter: 1, log: 1 },
   clone(v) {
     if (typeof structuredClone === 'function') return structuredClone(v);
@@ -4111,6 +4114,24 @@ const Retry134 = {
     const nm = typeof U !== 'undefined' && U.esc ? U.esc(b.name) : b.name;
     return `<p class="hint">${nm}只剩一點點生命了。重新挑戰的話，大家會回到開打前的樣子，用掉的藥也會補回來。</p>`;
   },
+  // v153：重新挑戰前選戰法、自動補血
+  setup() {
+    const s = Retry134.snap;
+    if (!s || s.used) return;
+    Retry134.pick = { tactic: TACTICS[G.tactic] ? G.tactic : 'balanced', healAt: HEAL_AT_OPTS.includes(G.healAt) ? G.healAt : 0.5 };
+    UI.modal(Retry134.setupHTML(), [{ text: '開始挑戰', cls: 'primary', fn: () => Retry134.go() }, { text: '回客棧 ▶', fn: () => { Retry134.pick = null; Fall42.finish(); } }], { noClose: true, cls: 'r134-box' });
+  },
+  setupHTML() {
+    const P = Retry134.pick, nm = U.esc(Retry134.snap ? Retry134.snap.name : '');
+    const tacs = TACTIC_ORDER.map((k) => `<button class="fchip ${P.tactic === k ? 'on' : ''}" data-act="r134set" data-k="tactic" data-v="${k}">${TACTICS[k].name}</button>`).join('');
+    const heal = HEAL_AT_OPTS.map((v) => `<button class="fchip ${P.healAt === v ? 'on' : ''}" data-act="r134set" data-k="healAt" data-v="${v}" title="有人的生命低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
+    return `<h2>重新挑戰${nm}</h2><p class="hint">開打前可以換戰法，也可以改自動補血的時機。</p>
+      <div class="p33-rows r134-set">
+        <div class="p33-row"><span class="p33-k">戰法</span><span class="p33-v">${tacs}</span></div>
+        <div class="p33-row p33-d r134-desc">${U.esc(TACTICS[P.tactic].desc)}</div>
+        <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v">${heal}</span></div>
+      </div>`;
+  },
   go() {
     const s = Retry134.snap, r = Explore.run;
     if (!s || s.used || !r || s.r !== r) return;
@@ -4126,6 +4147,9 @@ const Retry134 = {
     const g = JSON.parse(s.g);
     for (const k of Object.keys(G)) if (k !== 'journal' && !(k in g)) delete G[k];
     for (const k of Object.keys(g)) if (k !== 'journal') G[k] = g[k];
+    // v153：重新挑戰前選的戰法、自動補血（G 換回開打前以後才套上）
+    const P = Retry134.pick; Retry134.pick = null;
+    if (P) { if (TACTICS[P.tactic]) G.tactic = P.tactic; if (HEAL_AT_OPTS.includes(P.healAt)) G.healAt = P.healAt; }
     // 外出狀態換回開打前：開打後才多出來的欄位拿掉，其他照複本蓋回去
     for (const k of Object.keys(r)) {
       if (Retry134.SKIP[k] || s.keys.includes(k)) continue;
@@ -4138,6 +4162,7 @@ const Retry134 = {
     try { if (typeof RP66 !== 'undefined') { RP66.clearFx(); RP66.syncG(); } } catch (e) { Dbg.err(e); }
     Explore.anim.enemyIn = 1;
     Explore.log(`大家重新整頓好，再一次向${s.name}挑戰！`, 'boss');
+    if (P) Explore.log(`戰法「${TACTICS[G.tactic].name}」，生命低於 ${Math.round(G.healAt * 100)}% 自動補血。`, 'dim');
     try { if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`↺ 重新挑戰${s.name}`); } catch (e) { Dbg.err(e); }
     try { UI.renderTop(); } catch (e) { Dbg.err(e); }
     Retry134.again = true;
@@ -4153,3 +4178,14 @@ const Retry134 = {
     return sb0.apply(this, arguments);
   }, Explore);
 })();
+// v153：重新挑戰的小視窗裡點戰法、自動補血
+UI.onAct('r134set', function (a, ds, el) {
+  const P = Retry134.pick;
+  if (!P) return;
+  if (ds.k === 'tactic' && TACTICS[ds.v]) P.tactic = ds.v;
+  if (ds.k === 'healAt' && HEAL_AT_OPTS.includes(+ds.v)) P.healAt = +ds.v;
+  const box = el && el.closest('.r134-set');
+  if (!box) return;
+  box.querySelectorAll('[data-act="r134set"]').forEach((b) => b.classList.toggle('on', b.dataset.k === 'tactic' ? b.dataset.v === P.tactic : +b.dataset.v === P.healAt));
+  const d = box.querySelector('.r134-desc'); if (d) d.textContent = TACTICS[P.tactic].desc;
+}, 'v134retry');
