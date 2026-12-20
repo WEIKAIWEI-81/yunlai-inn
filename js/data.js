@@ -244,8 +244,11 @@ const REP_TITLES = [
 // lodgeSat：住客滿意度加成
 const DECORS = [
   { id: 'sign',     name: '新招牌',   cost: 300,   lv: 1, desc: '來客 +10%',            guests: 0.10 },
-  { id: 'plant',    name: '盆景',     cost: 200,   lv: 1, desc: '滿意度 +2',            sat: 2 },
-  { id: 'lantern',  name: '紅燈籠',   cost: 400,   lv: 1, desc: '來客 +5%，滿意度 +1',  guests: 0.05, sat: 1 },
+  // v159（作者 2026-12-20）：盆景、紅燈籠、表演台可以升級，up 是第 2 級起每一級的總數；升到最高級和原本一次買的一樣（錢也一樣）
+  { id: 'plant',    name: '盆景',     cost: 100,   lv: 1, desc: '滿意度 +1',            sat: 1,
+    up: [{ cost: 50, desc: '滿意度 +1.5', sat: 1.5 }, { cost: 50, desc: '滿意度 +2', sat: 2 }] },
+  { id: 'lantern',  name: '紅燈籠',   cost: 150,   lv: 1, desc: '來客 +2%',             guests: 0.02,
+    up: [{ cost: 125, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { cost: 125, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }] },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4 },
   { id: 'stonelion',name: '石獅子',   cost: 500,   lv: 2, stone: 12, desc: '來客 +8%',          guests: 0.08 },
   { id: 'painting', name: '山水字畫', cost: 800,   lv: 2, desc: '滿意度 +3',            sat: 3 },
@@ -256,12 +259,24 @@ const DECORS = [
   { id: 'vip',      name: '雅座包廂', cost: 5000,  lv: 3, desc: '富客 +30%，住宿 +20%，住客滿意 +4', rich: 0.3, lodge: 0.2, lodgeSat: 4 },
   { id: 'rockery',  name: '假山庭園', cost: 3000,  lv: 3, stone: 30, desc: '滿意度 +3，住客滿意 +5', sat: 3, lodgeSat: 5 },
   { id: 'lift',     name: '拉繩吊籃', cost: 12000, lv: 4, stone: 20, desc: '二樓的菜和空盤用吊籃上下，跑堂可以在二樓待命' },   // v35：原本升四級就有
-  { id: 'stage',    name: '戲台',     cost: 18000, lv: 4, stone: 20, desc: '來客 +20%，滿意度 +2', guests: 0.2, sat: 2 },
+  { id: 'stage',    name: '表演台',   cost: 6000,  lv: 4, stone: 6,  desc: '來客 +8%，滿意度 +1，表演更好看', guests: 0.08, sat: 1, perf: 1.1,   // v159：原本的戲台
+    up: [{ cost: 6000, stone: 7, desc: '來客 +14%，滿意度 +1.5，表演更好看', guests: 0.14, sat: 1.5, perf: 1.18 },
+         { cost: 6000, stone: 7, desc: '來客 +20%，滿意度 +2，表演更好看', guests: 0.2, sat: 2, perf: 1.25 }] },
   { id: 'hotspring',name: '後院溫泉', cost: 24000, lv: 4, stone: 40, desc: '房價 +50%，住宿 +20%，住客滿意 +8', roomPrice: 0.5, lodge: 0.2, lodgeSat: 8 },
   { id: 'goldsign', name: '金字招牌', cost: 50000, lv: 5, desc: '來客 +25%，滿意度 +5', guests: 0.25, sat: 5 },
 ];
 const DECOR = {};
 DECORS.forEach(d => DECOR[d.id] = d);
+// v159：裝潢等級。G.decor[id] 是 true（舊存檔或不能升級的）或 1、2、3；舊存檔的 true 當成最高級（當初付的是整個的錢）
+const DecorLv = {
+  max(id) { const d = DECOR[id]; return d ? 1 + (d.up ? d.up.length : 0) : 0; },
+  lvOf(v, id) { return v === true ? DecorLv.max(id) : Number.isFinite(v) && v > 0 ? Math.min(v, DecorLv.max(id)) : 0; },
+  of(id) { return DecorLv.lvOf(G.decor && G.decor[id], id); },
+  at(id, n) { const d = DECOR[id]; return !d || n <= 1 ? d : d.up[n - 2]; },
+  cur(id) { const n = DecorLv.of(id); return n ? DecorLv.at(id, n) : null; },
+  next(id) { const n = DecorLv.of(id); return n < DecorLv.max(id) ? DecorLv.at(id, n + 1) : null; },
+  perf() { const d = DecorLv.cur('stage'); return (d && d.perf) || 1; },   // 表演台讓表演更好看的倍數
+};
 
 // ---------------- 職業道具 ----------------
 // job：裝備在哪個職位；attr：該職位所有夥計的能力加成；treasure：只能從寶物、探索取得
@@ -734,7 +749,13 @@ const BOND_EVENTS = {
       ['lian', '我照著剩下的那幾頁，試著做了一道「百花豆腐」。你……願意嚐嚐嗎？'],
       ['narr', '豆腐一入口就化開了，蝦仁很鮮甜，還帶著溫潤的蛋香。你忍不住多吃了好幾口。'],
       ['player', '好吃。燒掉的那半本，我們慢慢試，總有一天試得出來。'],
-      ['lian', '太好了……爺爺，您的菜，又有人愛吃了。'],], reward: { recipe: 'hundredtofu', attr: ['cook', 3], spec: '煙水' } },
+      ['lian', '太好了……爺爺，您的菜，又有人愛吃了。'],
+      // v159：殘譜為什麼能當證據，在這裡先交代（林家沉冤・證據一）
+      ['narr', '阿蓮把食譜翻到中間一頁。紙邊燒得焦黑，字還看得清楚，上頭是那年壽宴的菜單，最後一道湯的旁邊，有爺爺親手寫的用料。'],
+      ['lian', '這就是當年出事的那一碗湯。官府說湯裡有毒，可是少掌櫃你看，爺爺用的是老母雞、紅棗、黨參和枸杞，全是溫補的東西，沒有一樣會害人。'],
+      ['lian', '阿蓮從小看爺爺做菜，他連薑片放幾片都要寫下來。要是那碗湯裡多了別的東西，一定不是照這張方子煮的。'],
+      ['player', '這一頁妳要收好。哪天要替妳爺爺討公道，它說不定用得上。'],
+      ['lian', '嗯，阿蓮會把它夾在最裡面。'],], reward: { recipe: 'hundredtofu', attr: ['cook', 3], spec: '煙水' } },
     { lines: [['lian', '少掌櫃吃飯有個習慣喔。你最喜歡的那道菜，總是會留到最後才吃。'],
       ['lian', '所以阿蓮每天收碗，都會先看看你最後吃的是哪一盤。'],
       ['lian', '……明天那一盤，阿蓮做兩份。'],], reward: { attr: ['cook', 8] } },
@@ -810,7 +831,7 @@ const BOND_EVENTS = {
       ['jiu', '他說：「吃飽了，就不疼了。」'],
       ['jiu', '那個人就是你叔父，二十年前他還在這間客棧的灶房掌勺。說來也巧，他端碗遞麵的架勢，跟五百年前的那個人簡直一個模子刻出來的。'],], reward: { attr: ['cook', 4], spec: '南溟' } },
     { lines: [['jiu', '小掌櫃，我想了很久。'],
-      ['jiu', '我等的那個人，也許回不來了。可是這間客棧還在，那碗麵的味道也還在。'],
+      ['jiu', '我等的那個人，也許回不來了。可是這間客棧還開著，灶房煮的麵，還是當年那個味道。'],
       ['jiu', '現在嘛……這間客棧雖然吵了一點，我倒是捨不得走了。'],
       ['player', '那就別走了。妳的酒錢，我繼續記在帳上。'],
       ['narr', '胡九娘從袖子裡拿出一束月桂花，整間客棧都是它的香氣。'],], reward: { items: { osmanthus: 3 }, rep: 150 } },

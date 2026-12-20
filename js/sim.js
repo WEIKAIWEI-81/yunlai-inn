@@ -114,6 +114,8 @@ const Sim = {
       else if (c.job === 'cleaner') { w.home = SCENE.cleanerIdle[cleanerIdx++ % SCENE.cleanerIdle.length]; }
       else w.home = SCENE.deskPos;
       w.x = w.home.x; w.y = w.home.y;
+      // v159：早上還在睡的人，醒來 30 分才下樓上工（Sim.lateOf）；還沒下樓前看不到、不做事
+      { const lt = this.lateOf(id); if (lt > OPEN_MIN) { w.late = lt; w.alpha = 0; } }
       this.workers.push(w);
     }
     // v16：人手不足——大家忙不過來，手腳變慢
@@ -405,12 +407,12 @@ const Sim = {
       case 'arrive':
         if (this.allArrived(p)) {
           if (p.intent === 'lodge') {
-            const room = this.desk ? this.reserveRoom() : -1;
+            const room = this.deskHere() ? this.reserveRoom() : -1;
             if (room < 0) {
               this.stats.lodgeTurned++;
               this.leave(p, 'dots');
-              this.speak(lead, this.desk ? 'noRoom' : 'noDesk', { pri: 2 });
-              this.log(this.desk ? `一組${this.gname(p)}想投宿，可惜沒有空房了。` : `一組${this.gname(p)}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
+              this.speak(lead, this.deskHere() ? 'noRoom' : 'noDesk', { pri: 2 });
+              this.log(this.deskHere() ? `一組${this.gname(p)}想投宿，可惜沒有空房了。` : `一組${this.gname(p)}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
             } else { p.room = room; this.goDesk(p); }
           } else if (!this.tryDine(p)) {
             this.stats.turned++;
@@ -434,7 +436,7 @@ const Sim = {
         if (this.allArrived(p)) { p.state = 'toStairs'; this.speak(lead, 'back', { p: 0.55 }); }
         break;
       case 'queue': {
-        const decay = (this.desk ? 0.7 : 1) * (1 - this.jt.desk.patience) * (1 - (this.calm1 || 0) * 0.6);   // v21：一樓的表演讓排隊的人沉得住氣
+        const decay = (this.deskHere() ? 0.7 : 1) * (1 - this.jt.desk.patience) * (1 - (this.calm1 || 0) * 0.6);   // v21：一樓的表演讓排隊的人沉得住氣
         p.queueWait += dt;
         if (this.calm1 && !p.calmQ && p.queueWait * decay <= p.patience && p.queueWait * decay / (1 - this.calm1 * 0.6) > p.patience) { p.calmQ = true; this.stats.calmSaved = (this.stats.calmSaved || 0) + 1; }
         if (p.queueWait * decay > p.patience) {
@@ -489,7 +491,7 @@ const Sim = {
         if (this.allArrived(p)) {
           p.state = 'checkin'; p.timer = 2.5 / (0.6 + this.deskCharm / 100);
           this.speak(lead, 'checkin', { p: 0.6 });
-          if (this.desk) { this.desk.bubble = 'coin'; this.desk.bubbleT = 3; }
+          if (this.deskHere()) { this.desk.bubble = 'coin'; this.desk.bubbleT = 3; }
         }
         break;
       case 'checkin':
@@ -676,7 +678,7 @@ const Sim = {
     const matched = served.filter(o => RECIPE[o.rid].tags.some(t => likes.has(t))).length / Math.max(1, served.length);
     const matchScore = matched * 20 * (1 + this.tool.tagBonus);
     const waitPen = (Math.max(0, p.queueWait - 8) * 0.3 + Math.max(0, p.foodWait - (p.upstairs ? 32 : 22)) * 0.45) * (1 - this.calmOf(p) * 0.5);   // v21：表演
-    const deskBonus = this.desk ? this.deskCharm / 25 : 0;
+    const deskBonus = this.deskHere() ? this.deskCharm / 25 : 0;
     const home = served.some(o => RECIPE[o.rid].cuisine === p.home) ? 7 : 0;
     const xian = (p.T.immortal || p.type === 'taoist') && served.some(o => RECIPE[o.rid].cuisine === '仙膳' || RECIPE[o.rid].xian) ? 5 : 0;
     let sat = 32 + avgQ * 0.5 + matchScore + this.dec.sat + deskBonus + home + xian + this.jt.desk.sat + this.jt.cleaner.sat + this.buffs.sat
@@ -728,7 +730,7 @@ const Sim = {
     if (p.rec) { p.rec.sat = U.clamp(p.rec.sat + (sat - 50) * 0.3, 0, 100); p.rec.ate = true; }
     if (p.lodger) p.lodger.sat = U.clamp(p.lodger.sat + (sat - 50) * (p.lodger.checkout ? 0.35 : 0.2), 0, 100);
     if (p.checkedIn) { this.goUpstairs(p); return; }
-    if (p.lodge && !p.lodger && this.desk) {
+    if (p.lodge && !p.lodger && this.deskHere()) {
       const room = this.reserveRoom();
       if (room >= 0) { p.room = room; p.mealSat = sat; this.goDesk(p); return; }
     }
@@ -762,6 +764,23 @@ const Sim = {
 
   // ---------- 夥計 ----------
   updateWorker(w, dt) {
+    // v159：還在睡的夥計，時間到了從樓梯（二樓的從二樓樓梯口）走出來，再走回自己的位置
+    if (w.late) {
+      if (this.t < w.late) return;
+      w.late = 0; w.wake159 = true; w.alpha = 0; w.path = []; w.task = null;
+      const top = w.floor === 2 && SCENE.stairsTop2;
+      w.x = top ? top.x : SCENE.stairs.x; w.y = top ? top.y - 18 : 62;
+      this.log(`${w.name}睡醒了，下樓來幫忙。`, 'sys');
+    }
+    if (w.wake159) {
+      w.alpha = Math.min(1, (w.alpha || 0) + dt * 0.6); w.y += dt * 2;
+      if (w.alpha < 1) return;
+      w.wake159 = false; w.alpha = 1;
+      const top = w.floor === 2 && SCENE.stairsTop2;
+      w.x = top ? top.x : SCENE.stairsFoot.x; w.y = top ? top.y : SCENE.stairsFoot.y;
+      w.path = this.makePath(w.x, w.y, w.home.x, w.home.y); w.task = w.job === 'desk' ? null : { type: 'home' };
+      return;
+    }
     this.move(w, dt);
     if (w.bubbleT > 0) { w.bubbleT -= dt; if (w.bubbleT <= 0) w.bubble = null; }
     const walkingHome = w.task && w.task.type === 'home';
@@ -1068,6 +1087,15 @@ const Sim = {
 
   // ---------- 事件 ----------
   floorWorkers() { return this.workers; },
+  // v159：LIFE 的醒來時間在開門以後（早上還在睡）的人，醒來 30 分才上工；回傳那個時刻（一天中的分鐘），照常上工回傳 0
+  lateOf(id) {
+    const L = typeof LIFE !== 'undefined' ? LIFE[id] : null, s = L && L.sleep;
+    if (!s || !(s[1] < 14)) return 0;
+    const t = s[1] * 60 + 30;
+    return t > OPEN_MIN ? t : 0;
+  },
+  // v159：櫃檯的人已經下樓了才算有人顧櫃檯
+  deskHere() { const d = this.desk; return d && !d.late && !d.wake159 ? d : null; },
   triggerEvent() {
     const ctx = this.eventCtx();
     const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight]);
@@ -1164,6 +1192,8 @@ const Sim = {
     const tables0 = live ? this.tables : State.level().tables.map((seats, i) => ({ x: sl[i].x, y: sl[i].y, seats, dirty: false }));
     const tables = tables0.filter(t => (t.x >= F2) === v2);
     const items = tables.map(t => ({ y: t.y, draw: () => drawTable(g, t) }));
+    if (decor.plant) for (const p of Plant159.spots(v2)) items.push({ y: p.y, draw: () => Plant159.draw(g, p.x, p.y, DecorLv.lvOf(decor.plant, 'plant')) });   // v159：盆景跟人、桌子一起排前後
+    for (const it of Stage.items(g, v2)) items.push(it);   // v159：表演台也一起排前後
     const ents0 = [];
     if (live) {
       this.parties.forEach(p => p.members.forEach(m => ents0.push(m)));

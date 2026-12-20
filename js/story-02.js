@@ -15,18 +15,18 @@ const SIG_STAT = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', s
 const SIG_BIZ = ['cook', 'charm', 'speed', 'str', 'art'];
 // tier：2 良品（布衣）｜3 珍品（英才）｜4 稀世（豪傑）｜5 傳說；經營能力用內部刻度（畫面 ×10）
 const SIGNATURE = {
-  lian:     { name: '林家主刀',     tier: 2, icon: 'sig_knife',  cook: 5, charm: 2, lore: '缺口還在，刃卻磨亮了。她終於肯拿它切菜。' },
+  lian:     { name: '爹的字條香囊', tier: 2, icon: 'sig_charm',  cook: 5, charm: 2, lore: '許婆帶來的那張字條，她縫進香囊裡貼身帶著。缺了口的刀留在灶房，這張字條跟著她走。' },   // v159：原本是「林家主刀」，專屬道具不放兵器類的東西
   mo:       { name: '青石帳本',     tier: 2, icon: 'sig_book',   charm: 5, art: 2, lore: '一村人的欠帳，一筆一筆都勾掉了。' },
   miao:     { name: '老桃核護符',   tier: 2, icon: 'sig_charm',  str: 4, ling: 40, lore: '埋下去的桃核發了芽，剩下的這一顆掛在脖子上。' },
-  shan:     { name: '平安鏢旗',     tier: 2, icon: 'sig_flag',   def: 90, str: 3, lore: '旗角磨破了，「平安」兩個字還在。' },
-  moyu:     { name: '鷹羽箭囊',     tier: 2, icon: 'sig_quiver', per: 60, spd: 40, lore: '白狼走的那年，山上的鷹掉了三根羽毛。' },
+  shan:     { name: '平安旗角',     tier: 2, icon: 'sig_flag',   def: 90, str: 3, lore: '鏢旗磨破的那一角，他剪下來繫在手腕上。「平安」兩個字還在。' },   // v159：原本是「平安鏢旗」
+  moyu:     { name: '鷹羽髮飾',     tier: 2, icon: 'sig_tassel', per: 60, spd: 40, lore: '白狼走的那年，山上的鷹掉了三根羽毛。他用皮繩把羽毛紮起來，一直綁在頭髮上。' },   // v159：原本是「鷹羽箭囊」
   aniu:     { name: '娘縫的墊肩',   tier: 2, icon: 'sig_cloth',  str: 6, def: 40, lore: '針腳歪歪扭扭，扛再重的擔子肩膀也不疼。' },
   hongxiao: { name: '舊舞鞋',       tier: 2, icon: 'sig_shoe',   art: 6, agi: 40, lore: '鞋尖補過七次。最後一折，是穿著它跳完的。' },
   xiaoqi:   { name: '第七枚銅板',   tier: 2, icon: 'sig_coin',   art: 4, speed: 3, spd: 40, lore: '師父說，第七枚要留著，丟了就接不回來。' },
   qiushui:  { name: '下游的河燈',   tier: 2, icon: 'sig_lamp',   str: 4, speed: 3, lore: '每年放一盞，今年這一盞留在了船頭。' },
-  laohuai:  { name: '嫁接小刀',     tier: 2, icon: 'sig_knife',  str: 5, charm: 2, lore: '刀柄是老樹的枝，刀口接過三百棵新苗。' },
+  laohuai:  { name: '接枝麻繩',     tier: 2, icon: 'sig_tassel', str: 5, charm: 2, lore: '綁過三百棵新苗的麻繩，他編成手繩戴著。那個繩結只有他打得出來。' },   // v159：原本是「嫁接小刀」
   qing:     { name: '山門木劍穗',   tier: 3, icon: 'sig_tassel', wu: 80, spd: 60, agi: 40, lore: '第一把木劍上解下來的，褪了色的青穗。' },
-  tie:      { name: '爹的鐵砧錘', tier: 3, icon: 'sig_hammer', wu: 90, def: 60, str: 3, lore: '那把沒打完的劍，是用這柄錘子收的尾。' },
+  tie:      { name: '爹的皮護腕', tier: 3, icon: 'sig_cloth',  wu: 90, def: 60, str: 3, lore: '皮面燒出好幾塊焦痕。那把沒打完的劍，爹是戴著它收的尾。' },   // v159：原本是「爹的鐵砧錘」
   xuan:     { name: '三清舊鈴',     tier: 3, icon: 'sig_bell',   ling: 100, per: 60, qi: 20, lore: '亂葬崗上搖了三天三夜，鈴舌都磨細了。' },
   jinling:  { name: '金鼎小糖模',   tier: 3, icon: 'sig_mold',   cook: 7, art: 4, lore: '小時候偷糖用的模子，現在印出來的是自己的招牌。' },
   shenyan:  { name: '舊捕快腰牌',   tier: 3, icon: 'sig_badge',  wu: 70, per: 70, spd: 40, lore: '案子結不了，牌子卻一直沒有交回去。' },
@@ -39,7 +39,7 @@ const SIGNATURE = {
   mohui:    { name: '合璧古鏡',     tier: 4, icon: 'sig_mirror', charm: 9, speed: 5, ling: 60, lore: '碎掉的另一半找回來了。鏡子裡照出的，只有今天。' },
   tiangu:   { name: '起沙銅勺',     tier: 4, icon: 'sig_ladle',  cook: 9, charm: 4, speed: 3, lore: '娘傳下來的勺子，母女兩代熬紅豆，勺底薄得透光。' },
   hailao:   { name: '破浪號舵輪',   tier: 4, icon: 'sig_wheel',  wu: 130, def: 110, str: 4, lore: '空了很久的舵，總算又有人握住了。' },
-  zhongwan: { name: '歲暮鐘杵',     tier: 4, icon: 'sig_hammer', ling: 150, spd: 70, qi: 40, lore: '敲完十二月最後一聲，就輪到新的一年了。' },
+  zhongwan: { name: '歲暮鐘繩',     tier: 4, icon: 'sig_tassel', ling: 150, spd: 70, qi: 40, lore: '掛那口小鐘的紅繩剪下來的一段，打成了結。敲完十二月最後一聲，就輪到新的一年了。' },   // v159：原本是「歲暮鐘杵」
   yan:      { name: '第二只茶杯',   tier: 5, icon: 'sig_cup',    wu: 200, spd: 120, per: 80, lore: '空了三百年的那一只。現在每天都斟滿。' },
   yaoguang: { name: '人間七味匣',   tier: 5, icon: 'sig_box',    ling: 220, qi: 60, cook: 6, lore: '酸甜苦辣鹹鮮之外的第七種味道，她寫了一張小籤放在最裡面。' },
   xiefu:    { name: '第一千零一頁', tier: 5, icon: 'sig_book',   cook: 12, speed: 8, lore: '一千道是偃師教的。這一頁，是它自己想出來的。' },
@@ -91,8 +91,9 @@ const MQ26_STEPS = {
     ['qing', '我把師父當年替我繫在木劍柄上的舊劍穗解了下來，想一直帶在身邊。從今以後，我就是為了雲來客棧才出劍的。']] }],
   tie: [{ hint: '後院的鍛爐該換一座大的了', aff: 88, need: { stone: 40 }, reward: { aff: 5, attr: ['wu', 20] }, lines: [
     ['tie', '少掌櫃，借我四十塊好石頭！後院那座小爐子實在施展不開，上回打菜刀火星一濺，差點把我半邊眉毛燒禿了，該換一座大的啦！'],
-    ['narr', '新爐子砌了三天。點火那晚，鐵兒從包袱裡拿出一柄磨得發亮的舊錘子。'],
-    ['tie', '這是我爹的鐵砧錘。無鋒劍最後那幾錘，就是用它敲的。'],
+    ['narr', '新爐子砌了三天。點火那晚，鐵兒從包袱裡拿出一副舊皮護腕，皮面上燒出好幾塊焦痕。'],
+    ['tie', '這是我爹的護腕。打鐵最吃力的是手腕，無鋒劍最後那幾錘，他就是戴著它敲的。'],
+    ['narr', '鐵兒把護腕綁在自己手上，拉緊皮帶。'],
     ['tie', '我爹這輩子，都在打一把送不出去的劍。我不要那樣。'],
     ['tie', '以後我打的東西，都要給每天見得到面的人用。像是鍋、鏟子、菜刀，還有大家的兵器。'],
     ['narr', '那一夜，後院的錘聲一直響到天亮。']] }],
@@ -100,7 +101,7 @@ const MQ26_STEPS = {
     ['xuan', '那三天三夜的事，我只超度了一半。剩下的那一半，是我自己心裡還放不下的。'],
     ['xuan', '我想用靈芝熬一鍋齋湯當供品，再買一些香燭和紙錢。……少掌櫃要是不怕半夜撞鬼，就陪我走一趟吧。放心，真有不長眼的湊過來，我這把劍比你腿快。'],
     ['narr', '玄塵搖起那只在亂葬崗陪{她|他}撐過三天三夜的舊鈴。荒山上的鈴聲一直響到月亮偏西。等最後一張符燒完，風忽然就停了。'],
-    ['xuan', '好了。從今以後，這只鈴就只替活著的人搖。']] }],
+    ['xuan', '好了。以後貧道搖這只鈴，就只替活人祈福。']] }],
   jinling: [{ hint: '想做一爐小時候沒吃夠的糖', aff: 88, need: { item: { sugar: 6, honey: 3 } }, reward: { aff: 5, attr: ['cook', 2] }, lines: [
     ['jinling', '{P}，今天晚上灶房借我用。不准問，你一問我就不做了。'],
     ['narr', '灶房裡甜得發膩。金鈴用一只舊模子，印了滿滿一案板的小糖人。'],
@@ -148,7 +149,7 @@ const MQ26_STEPS = {
     { hint: '想替名冊上的人做一頓飯', aff: 80, need: { item: { fish: 6, shrimp: 4 } }, reward: { aff: 4 }, lines: [
       ['haire', '名冊上的人，都是我這三百年從海裡救起來的，他們大多已經不在了。他們上岸的時候最想吃的，都是家裡的一碗魚湯。'],
       ['narr', '你和海若煮了一大鍋魚蝦湯，一碗一碗擺在後院，對著東邊。'],
-      ['haire', '湯涼了，我就再熱。燈滅了，我就再點。這是守燈人的本分。']] },
+      ['haire', '湯要是涼了，我再拿去熱。等人這種事，我守燈守了三百年，很習慣了。']] },
     { hint: '客棧的名聲，要亮得讓海上都看得見（名聲 3500）', aff: 90, cond: () => G.rep >= 3500, reward: { aff: 6, attr: ['art', 3] }, lines: [
       ['haire', '{P}，今天有一位漁家的老太太來住店。她說，是循著「雲來」的名聲找來的。'],
       ['haire', '她兒子的名字在我的冊子上，是不久以前才記下來的。我把那一頁撕下來，給了她。'],
@@ -163,7 +164,7 @@ const MQ26_STEPS = {
       ['mohui', '我來來回回走了那麼多趟，原來它一直在這麼近的地方。']] },
     { hint: '等這間客棧，成為值得停下來的地方（客棧 5 級）', aff: 90, cond: () => G.innLevel >= 5, reward: { aff: 6, attr: ['charm', 3] }, lines: [
       ['narr', '那天打烊後，莫回站在天下名樓的匾額底下，把兩半鏡子合在了一起。'],
-      ['mohui', '合起來的鏡子，照不出從前，也照不出以後。'],
+      ['mohui', '鏡子合起來以後，就再也照不到從前和以後的事了。'],
       ['mohui', '只照得出今天。……今天也好，今天店裡挺熱鬧的。'],
       ['mohui', '夠了。我不再回頭了。']] }],
   tiangu: [
@@ -198,7 +199,8 @@ const MQ26_STEPS = {
       ['narr', '那一夜，鍾晚提著她那口小鐘，爬上雲來仙樓的頂樓，敲了十二下。'],
       ['zhongwan', '以前在天闕報更的時候，我都敲得很輕，因為我怕吵醒仙人。可是其實那裡根本沒有人在聽。'],
       ['zhongwan', '所以今晚這十二下，我敲得很用力。因為樓下有人在睡覺，街上也有人在趕路，他們都聽得見我的鐘聲。'],
-      ['zhongwan', '這支鐘杵就交給少掌櫃替我收著吧。等哪天終於走到了真正的除夕，我們再一起敲最後一更，敲完以後，我想留下來看看明天。']] }],
+      ['narr', '敲完最後一下，鍾晚解下掛鐘的紅繩，剪下一截，打了一個結。'],   // v159：專屬道具改成鐘繩
+      ['zhongwan', '這段鐘繩就交給少掌櫃替我收著吧。等哪天終於走到了真正的除夕，我們再一起敲最後一更，敲完以後，我想留下來看看明天。']] }],
   // —— 傳說：託付＋試煉＋境界 ——
   yan: [
     { hint: '他想請一個人喝茶，也喝酒', aff: 80, need: { item: { wine: 5, tea: 5 } }, reward: { aff: 4 }, lines: [
@@ -573,7 +575,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 const MQ27_TAG = { undead: '亡者', spirit: '鬼魅精怪', beast: '野獸', stone: '石怪機關', plant: '草木精', fire: '火屬' };
 // MQ27_TASKS[id][第幾步（0 起算）] = { type, n, text, … }
 const MQ27_TASKS = {
-  lian:     { 2: { type: 'sell', cu: '家常', n: 40, text: '包袱她還不敢拆，說要先讓客人吃到林家的家常味' } },
+  lian:     { 2: { type: 'sell', cu: '家常', n: 50, text: '包袱她還不敢拆，說要先讓客人吃到林家的家常味' } },
   qing:     { 1: { type: 'hunt', n: 6, text: '回山之前想把劍練熟：帶{她|他}夜探' }, 2: { type: 'hunt', tag: 'beast', n: 5, text: '屋頂上練不出實戰的劍：帶{她|他}去對付野獸' }, 3: { type: 'work', n: 5, text: '劍試之後，{她|他}想照常跑幾天堂，把心靜下來' } },
   mo:       { 2: { type: 'serve', n: 150, text: '那本帳{她|他}一直收著，等客棧的客人多起來' }, 3: { type: 'work', n: 6, text: '消息還沒到，{她|他}只能照常上工等著' } },
   miao:     { 1: { type: 'visit', area: 'river', n: 2, text: '桃樹的根一路伸到河邊：帶她去桃溪河畔找找' }, 2: { type: 'talk', who: 'laohuai', text: '後院種了一輩子樹的槐伯，也許認得那棵桃樹' }, 3: { type: 'work', n: 5, text: '她想在田裡多待幾天，等那個聲音' } },

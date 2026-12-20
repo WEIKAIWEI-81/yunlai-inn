@@ -1149,3 +1149,202 @@ const Beast157 = {
   },
 };
 if (typeof window !== 'undefined') window.Beast157 = Beast157;
+
+// ===== [v159actor] 夜探畫面上站出對話裡的人：救出來的夥伴、事件裡的路人；說要回客棧就真的往主角這邊跑出畫面 =====
+// 用途：作者 2026-12-20「姜鐵兒、玄塵、墨羽這種打王後遇到的夥伴，打完後人物要出現在畫面內，跑回客棧時要真的往主角方向跑然後離開」
+//  ・夜探畫面有對話、而且沒在打的時候：對話裡說話的人（不在隊伍裡的夥伴、有長相的劇情人物、Talk159 給了樣子的路人）站在右邊，面向隊伍
+//  ・旁白寫到他跑走、走了、往哪裡去了（有寫名字，或場上只有他一個人）：他轉身往左，從隊伍前面經過，跑出畫面
+//  ・對話結束：剛加入客棧、還沒走的夥伴自己走回去（一樣往左出畫面）；路人淡掉
+//  ・畫在 Explore.draw 的 v159actor 這一層（頭目殺招特效那一層的裡面，特效會蓋在人物上面）
+const Act159 = {
+  list: [], dlg: null, at: -1, last: 0,
+  LEAVE: /(跑|奔|一溜煙|走了|離開|去了|往[^。，！？]{0,10}(去|走)|下山|出去了|先回|回去了|走遠|告辭)/,
+  RUN: /(跑|奔|一溜煙|衝)/,
+  keyOf(w) { return typeof w === 'object' ? (w && w.look && !w.narr ? 'o:' + w.name : null) : w; },
+  lookOf(w) {
+    if (!w || w === 'narr' || w === 'player' || w === 'mate') return null;
+    if (typeof w === 'object') return w.narr ? null : w.look || null;
+    if (COMPANIONS[w]) return LOOKS[w] || null;
+    if (NPCS[w] && NPCS[w].look) return NPCS[w].look;
+    return null;
+  },
+  nameOf(w) { return typeof w === 'object' ? w.name : COMPANIONS[w] ? COMPANIONS[w].name : NPCS[w] ? NPCS[w].name : String(w); },
+  live(r) { return !!(r && !r.arena && !r.battle && !r.encounter && !r.over && Explore.floorDef()); },
+  add(w, r) {
+    const key = Act159.keyOf(w), look = Act159.lookOf(w);
+    if (!key || !look || (r && r.party.includes(key)) || Act159.list.some(a => a.key === key && a.mode !== 'fade')) return;
+    const n = Act159.list.filter(a => a.mode === 'in' || a.mode === 'stand').length;
+    Act159.list.push({ key, look, name: Act159.nameOf(w), x: 212 + n * 26, y: 130, mode: 'in', al: 0, ph: 0, mate: !!COMPANIONS[key] });
+  },
+  // 一段對話開始：裡面會說話的人都先站出來
+  cast(d, r) { for (const l of d.lines) if (Array.isArray(l)) Act159.add(l[0], r); },
+  line(l, r) {
+    if (!Array.isArray(l)) return;
+    Act159.add(l[0], r);
+    const w = l[0], t = String(l[1] || '');
+    const narr = w === 'narr' || (w && typeof w === 'object' && w.narr);
+    if (!narr || !Act159.LEAVE.test(t)) return;
+    const here = Act159.list.filter(a => a.mode === 'in' || a.mode === 'stand');
+    let go = here.filter(a => a.name && t.includes(a.name));
+    if (!go.length && here.length === 1) go = here;
+    for (const a of go) a.mode = Act159.RUN.test(t) ? 'run' : 'walk';
+  },
+  // 對話結束：剛加入的夥伴走回客棧，其他人淡掉
+  end() { for (const a of Act159.list) if (a.mode === 'in' || a.mode === 'stand') a.mode = a.mate && G.companions[a.key] ? 'walk' : 'fade'; },
+  sync() {
+    const r = Explore.run, d = UI.dlg, ok = Act159.live(r);
+    if (!ok) { if (!r || r.battle || r.encounter) Act159.list = []; Act159.dlg = null; return; }
+    if (d !== Act159.dlg) {
+      Act159.dlg = d; Act159.at = -1;
+      if (d && Array.isArray(d.lines)) Act159.cast(d, r); else Act159.end();
+    }
+    if (d && d.i !== Act159.at) { Act159.at = d.i; Act159.line(d.lines[d.i], r); }
+  },
+  draw(g) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const dt = Math.min(0.05, Math.max(0, (now - (Act159.last || now)) / 1000)); Act159.last = now;
+    try { Act159.sync(); } catch (e) { Dbg.err(e, 'Act159.sync'); }
+    if (!Act159.list.length) return;
+    for (const a of Act159.list) {
+      if (a.mode === 'in') { a.al = Math.min(1, a.al + dt * 4); if (a.al >= 1) a.mode = 'stand'; }
+      else if (a.mode === 'fade') a.al -= dt * 3;
+      else if (a.mode === 'run' || a.mode === 'walk') {
+        const run = a.mode === 'run';
+        a.al = Math.min(1, a.al + dt * 4); a.x -= (run ? 135 : 72) * dt; a.ph += dt * (run ? 13 : 7);
+        a.y = 134;   // 從隊伍前面經過
+        if (run && Math.random() < dt * 14 && Explore.parts) Explore.parts.push({ k: 'ember', x: a.x + 14 + Math.random() * 6, y: 164, vx: 18, vy: -6, t: 0, life: 0.35, c: '#b8a890' });
+      }
+    }
+    Act159.list = Act159.list.filter(a => a.al > 0 && a.x > -40);
+    const t = Explore.t || 0;
+    for (const a of [...Act159.list].sort((p, q) => p.y - q.y)) {
+      const spr = getCharSprite(a.look); if (!spr) continue;
+      const moving = a.mode === 'run' || a.mode === 'walk';
+      const k = moving ? Math.floor(a.ph) % 4 : 0;
+      const img = k === 1 ? spr.walk : k === 3 ? (spr.walk2 || spr.walk) : spr.idle;
+      const x = Math.round(a.x), y = Math.round(a.y + (moving ? (k % 2 ? -1 : 0) : Math.sin(t * 3 + a.x) * 0.6));
+      g.save();
+      try {
+        g.globalAlpha = Math.max(0, Math.min(1, a.al));
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3);
+        // 面向左邊（隊伍那一邊）
+        g.translate(x * 2 + 24, 0); g.scale(-1, 1);
+        g.drawImage(img, 0, 0, 12, 18, x, y, 24, 36);
+      } finally { g.restore(); }
+    }
+  },
+};
+if (typeof window !== 'undefined') window.Act159 = Act159;
+(function () {
+  const dr0 = Layers.below('Explore.draw', 'v159actor', Explore);
+  Layers.add('Explore.draw', 'v159actor', function (g) {
+    const out = dr0.apply(this, arguments);
+    try { Act159.draw(g); } catch (e) { Dbg.err(e, 'Act159.draw'); }
+    return out;
+  }, Explore);
+})();
+
+// ===== [v159decor] 盆景三種樣子（照前後順序畫）、紅燈籠第三級的小燈串 =====
+// 用途：作者 2026-12-20「盆栽看起來像綠色的桌子，大家還站在它上面」「燈籠、盆栽買了要看得到變化，可以升級」
+//  ・Plant159.spots：一樓放在右上角桌子後面、櫃台旁邊（沒有人會停在那裡）；二樓照舊放兩盆（欄杆前兩端）
+//  ・Plant159.draw(g, x, y, n)：x, y 是花盆底部中間。1 級陶盆小樹、2 級青花瓷盆的松樹盆景、3 級木几上的釉盆梅花
+//  ・Sim.draw 把盆景放進桌子和人的排序裡，站在後面的人會被盆景擋住、走在前面的人會擋住盆景
+//  ・drawLanternString159：紅燈籠第三級，在大燈籠之間拉一條垂下來的繩子，掛一串小燈籠
+const Plant159 = {
+  spots(v2) { return v2 ? [{ x: SCENE.F2 + 57, y: 164 }, { x: SCENE.F2 + 287, y: 164 }] : [{ x: 214, y: 62 }]; },
+  draw(g, x, y, n) {
+    x = Math.round(x); y = Math.round(y);
+    const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    R('rgba(20,8,4,0.26)', -7, -1, 14, 2); R('rgba(20,8,4,0.14)', -8, 0, 16, 1);   // 影子
+    if (n >= 3) {
+      // 紅木雕花高几
+      R('#2a160c', -9, -5, 18, 2); R('#6c3820', -8, -5, 16, 1); R('#4a2212', -8, -4, 16, 1);
+      R('#2a160c', -7, -3, 2, 3); R('#2a160c', 5, -3, 2, 3); R('#4a2212', -6, -3, 1, 2); R('#4a2212', 5, -3, 1, 2);
+      R('#3a1c10', -5, -2, 10, 1);   // 几下橫棖
+      // 霽藍鎏金釉盆（收腹＋圈足＋金腰帶）
+      R('#14243a', -6, -11, 12, 6); R('#1e3d66', -5, -11, 10, 5); R('#2e5c94', -4, -10, 6, 3); R('#4e82ba', -4, -10, 2, 2);
+      R('#e0b850', -7, -12, 14, 1); R('#c89834', -6, -9, 12, 1); R('#f4d878', -3, -9, 3, 1); R('#14243a', -5, -6, 10, 1);
+      R('#4a3220', -5, -11, 10, 1); R('#4e8e44', -4, -12, 3, 1); R('#6ab058', -3, -12, 1, 1); R('#4e8e44', 2, -12, 2, 1);   // 盆土青苔
+      // 虯曲紅梅老枝（主幹＋左橫枝＋右昂枝，帶樹皮亮面）
+      R('#2e1a10', -1, -18, 2, 7); R('#563422', -1, -17, 1, 5);
+      R('#2e1a10', 0, -22, 2, 5); R('#563422', 0, -21, 1, 3);
+      R('#2e1a10', -5, -21, 5, 1); R('#2e1a10', -6, -24, 2, 3); R('#563422', -5, -23, 1, 2);
+      R('#2e1a10', 2, -25, 2, 3); R('#2e1a10', 3, -27, 4, 1); R('#563422', 3, -26, 2, 1);
+      R('#2e1a10', -2, -26, 2, 4); R('#2e1a10', -4, -27, 2, 1);
+      // 梅花（深紅花苞＋粉梅＋白梅高光＋暖金花蕊）
+      for (const [a, b, c, hi] of [
+        [-7, -26, '#e25c7c', '#ffc8d6'], [-4, -23, '#f290a8', '#ffe4ec'], [-7, -22, '#c83e62', '#f48ca6'],
+        [-3, -28, '#f0829e', '#ffd4e0'], [1, -27, '#f49cb2', '#ffe8ee'], [5, -29, '#e46282', '#ffc8d6'],
+        [7, -26, '#c83e62', '#f490a8'], [0, -20, '#f084a0', '#ffd8e4'], [3, -23, '#f6a8bc', '#fff0f4'],
+        [6, -24, '#e25c7c', '#f8b4c4'], [-1, -24, '#d84e70', '#f6a0b4']
+      ]) {
+        R(c, a, b, 2, 2); R(hi, a, b, 1, 1); R('#ffe890', a + 1, b + 1, 1, 1);
+      }
+      // 兩點花苞與落英
+      R('#b82c4e', -8, -24, 1, 1); R('#b82c4e', 8, -28, 1, 1); R('#f4a0b4', 3, -5, 1, 1); R('#f6b4c4', -4, -1, 1, 1);
+      return;
+    }
+    if (n === 2) {
+      // 青花瓷盆（帶暗邊、收腹圓身、圈足、青花雲水紋）
+      R('#465064', -6, -9, 12, 8); R('#465064', -5, -1, 10, 1);   // 盆體暗邊與圈足
+      R('#eef2f8', -6, -9, 12, 1); R('#cfd8e6', -5, -8, 10, 6); R('#e8eef6', -4, -8, 6, 5); R('#9aa8be', 3, -8, 2, 6);   // 瓷白與立體陰影
+      R('#2f58a8', -4, -6, 2, 1); R('#2f58a8', -3, -5, 2, 1); R('#2f58a8', 0, -6, 3, 1); R('#2f58a8', 1, -5, 2, 1); R('#4a76c4', -1, -7, 2, 1);   // 青花纏枝紋
+      R('#4a3424', -5, -10, 10, 1); R('#568e42', -4, -10, 2, 1);   // 盆土與苔
+      // 迎客松：蒼勁曲折枝幹（含亮面樹皮）
+      R('#382214', -1, -15, 2, 5); R('#6c462c', -1, -14, 1, 4);
+      R('#382214', 0, -18, 2, 4); R('#6c462c', 0, -17, 1, 3);
+      R('#382214', -3, -21, 3, 3); R('#6c462c', -2, -20, 1, 2);
+      R('#382214', -5, -16, 4, 1); R('#382214', 2, -19, 3, 1);
+      // 三層雲片松葉（墨松底＋翠松身＋陽面亮針）
+      const pad = (ax, ay, w) => {
+        R('#1a3d24', ax, ay + 2, w, 1);
+        R('#286036', ax - 1, ay + 1, w + 2, 1);
+        R('#347c44', ax, ay, w, 1);
+        R('#52a456', ax + 1, ay - 1, w - 2, 1);
+        R('#74c06c', ax + 2, ay - 1, Math.max(1, w - 5), 1);
+      };
+      pad(-8, -17, 7); pad(1, -21, 8); pad(-5, -25, 8);
+      return;
+    }
+    // 1 級：素陶盆小樹（帶暗輪廓、盆口高光、層次樹冠）
+    R('#4a2816', -6, -9, 12, 2); R('#c67c46', -5, -9, 10, 1); R('#9e582e', -5, -8, 10, 1);
+    R('#4a2816', -5, -7, 10, 6); R('#a25c32', -4, -7, 8, 5); R('#b87040', -4, -7, 5, 4); R('#763e20', 2, -7, 2, 5);
+    R('#442c1c', -4, -10, 8, 1);   // 盆土
+    R('#3c2414', -1, -14, 2, 4); R('#6c4428', -1, -13, 1, 3); R('#3c2414', -2, -15, 1, 1); R('#3c2414', 1, -15, 1, 1);   // 小樹幹與分杈
+    // 圓潤多層葉冠
+    R('#1e4422', -5, -15, 10, 1); R('#2a622e', -6, -18, 12, 3); R('#3b843b', -5, -20, 10, 4);
+    R('#52a44c', -4, -21, 8, 3); R('#6ec05e', -3, -21, 4, 2); R('#8ad472', -2, -21, 2, 1);
+    R('#2a622e', -7, -17, 2, 2); R('#2a622e', 5, -17, 2, 2);
+  },
+};
+function drawLanternString159(g, xs, top, glow, lv) {
+  // v159：四級起大宮燈在 y=33..43、樓板下沿在 y=30，小燈串改掛樓板下沿並讓開宮燈，避免穿過宮燈肚子
+  const y0 = lv >= 4 ? top + 1 : 18;
+  const sag = lv >= 4 ? 4 : 5;
+  const pad = lv >= 4 ? 6 : 2;
+  const posX = (x0) => lv >= 4 && (x0 === 44 || x0 === 128 || x0 === 230) ? x0 + (x0 === 230 ? -8 : 8) : x0;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = posX(xs[i]) + pad, b = posX(xs[i + 1]) - pad;
+    const w = b - a; if (w < 12) continue;
+    // 紅褐垂繩
+    g.fillStyle = '#4a2418';
+    for (let k = 0; k <= w; k++) g.fillRect(a + k, y0 + Math.round(Math.sin(Math.PI * k / w) * sag), 1, 1);
+    // 古風小紅花燈（每隔 9 格一盞，朱紅＋暖金燈心＋金頂細穗）
+    const step = 9;
+    const off = Math.floor((w % step) / 2);
+    for (let k = Math.max(4, off + 3); k <= w - 4; k += step) {
+      const x = a + k, y = y0 + Math.round(Math.sin(Math.PI * k / w) * sag) + 1;
+      if (glow) {
+        g.fillStyle = 'rgba(255,190,90,0.09)'; g.fillRect(x - 3, y - 1, 7, 7);
+        g.fillStyle = 'rgba(255,210,120,0.14)'; g.fillRect(x - 2, y, 5, 5);
+      }
+      g.fillStyle = '#e0b048'; g.fillRect(x - 1, y, 3, 1);       // 金蓋
+      g.fillStyle = '#b4221e'; g.fillRect(x - 1, y + 1, 3, 3);   // 燈身外暗紅
+      g.fillStyle = '#e84836'; g.fillRect(x - 1, y + 2, 3, 1);   // 燈身亮紅
+      g.fillStyle = '#ffe284'; g.fillRect(x, y + 2, 1, 1);       // 暖金燈心
+      g.fillStyle = '#d49a34'; g.fillRect(x - 1, y + 4, 3, 1);   // 底金托
+      g.fillStyle = '#c83428'; g.fillRect(x, y + 5, 1, 1);       // 紅穗
+    }
+  }
+}
+if (typeof window !== 'undefined') { window.Plant159 = Plant159; window.drawLanternString159 = drawLanternString159; }

@@ -311,6 +311,7 @@ const Explore = {
         case 'aff': for (const id of r.mates) { const c = G.companions[id]; Aff.add(c, n); got.push(`${State.name(id)}好感 +${n}`); } break;
       }
     }
+    { const gt = Gather158.drop('search', mul, r); if (gt) got.push(gt); }   // v158：偶爾翻到外出用的採集道具
     if (got.length) Explore.log(`搜刮到：${got.join('、')}`, 'loot');
     else Explore.log('沒找到什麼值錢的東西。', 'dim');
     if (heard.length && !Explore.headless) UI.rumorNote('翻到一段傳聞', heard);
@@ -420,8 +421,9 @@ const Explore = {
       Explore.render();
     });
   },
-  // 預設：用彈窗呈現；無頭測試時會被覆寫
+  // 預設：用對話框一句一句演（v159，ui-06.js 的 Talk159）；頭目事件要放頭目提示、無頭測試，照舊用彈窗。無頭測試時會被覆寫
   showEvent(ev, done) {
+    if (!ev.extra && !Explore.headless) return Talk159.play(ev, done);
     const r = Explore.run;
     const sp = r.mate ? UI.speaker(r.mate) : null;
     const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';

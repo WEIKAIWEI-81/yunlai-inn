@@ -76,7 +76,7 @@ const Card32 = {
     const likes = !isP && def.likes.length ? `<span class="c32-likes">${def.likes.map(t => UI.tagChip(t)).join('')}</span>` : '';
     const sleepTag = !isP && typeof Life !== 'undefined' ? Life.tag(id) : '';
     const btns = away ? '<div class="away">外出中</div>' : `<div class="jobs">
-      ${isP ? '' : `<button class="job" data-act="chat" data-id="${id}" ${!canAct || zz ? 'disabled' : ''}>閒聊</button>
+      ${isP ? '' : `<button class="job${G.chattedToday[id] ? ' c159-done' : ''}" data-act="chat" data-id="${id}" ${!canAct || zz || G.chattedToday[id] ? 'disabled' : ''}>${G.chattedToday[id] ? '聊過了' : '閒聊'}</button>
       <span class="c32-treat"><button class="job" data-act="treat" data-id="${id}" ${!canAct || zz ? 'disabled' : ''}>請吃飯</button>${likes}</span>`}
       <button class="job" data-act="train" data-id="${id}" ${!canAct || c.stamina < 12 || zz ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button></div>`;
     return `<div class="ccard night c32n ${away ? 'away-card' : ''} ${zz ? 'asleep' : ''}">
@@ -373,7 +373,7 @@ const Clock33 = {
     const canAct = isP ? !State.nightOver() : zz ? (Life.waitMin ? Life.waitMin(id) > 0 : false) : State.mateOK(id);   // 晚醒的夥伴：可以等他醒
     const sleepTag = !isP && typeof Life !== 'undefined' ? Life.tag(id) : '';
     const btns = away ? '<div class="away">外出中</div>' : `<div class="jobs">
-      ${isP ? '' : `<button class="job" data-act="chat" data-id="${id}" ${!canAct ? 'disabled' : ''}>閒聊</button><button class="job" data-act="treat" data-id="${id}" ${!canAct ? 'disabled' : ''}>請吃飯</button>`}
+      ${isP ? '' : `<button class="job${G.chattedToday[id] ? ' c159-done' : ''}" data-act="chat" data-id="${id}" ${!canAct || G.chattedToday[id] ? 'disabled' : ''}>${G.chattedToday[id] ? '聊過了' : '閒聊'}</button><button class="job" data-act="treat" data-id="${id}" ${!canAct ? 'disabled' : ''}>請吃飯</button>`}
       <button class="job" data-act="train" data-id="${id}" ${!canAct || c.stamina < 12 ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button></div>`;
     return `<div class="ccard night c32n ${away ? 'away-card' : ''} ${zz ? 'asleep' : ''}">
       <div class="c32-l">${Ops.pt(id, 5)}${Card32.gears(id, true)}</div>

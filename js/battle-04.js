@@ -69,7 +69,7 @@ const Fit = {
     return r >= 0.6 ? 1 : 0.6 + r * 0.667;
   },
   place(id, key) { const x = (PLACE_FIT[id] || []).find(p => p[0] === key); return x ? { kind: x[1], why: x[2] } : null; },
-  power(id) { const c = G.companions[id]; return c ? Math.round((c.attr.str + c.attr.speed) / 2) : 0; },
+  power(id) { const c = G.companions[id]; return c ? Math.round((c.attr.str + c.attr.speed) / 2 + Gather158.fx().pw) : 0; },   // v158：加上外出頁裝的採集道具
   // —— 採集 ——
   gather(id, locId) {
     const l = LOCATIONS.find(x => x.id === locId), notes = [];
@@ -417,7 +417,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  v38 平衡：部分妖物與頭目調強
 //  ・熔岩石魔：夜探組合、魄、配藥加進來之後，一周目大約第 20 天就打得贏；調回第 30 天左右
 //  ・殭屍王：八月才打得到，那時隊伍早就遠超過牠的等級；天狼星獸太多組隊伍都能輕鬆打贏
-//  ・狐仙古林（六月才開）、孤峰劍冢與摘星台的前兩層（名聲夠了才開）：開的時候怪都太弱
+//  ・狐仙古林（五月才開）、孤峰劍冢與摘星台的前兩層（名聲夠了才開）：開的時候怪都太弱
 //  模擬器可以用 globalThis.__BAL 蓋掉（{ mul, lv, floorUp }）
 // ============================================================
 const BAL38 = {

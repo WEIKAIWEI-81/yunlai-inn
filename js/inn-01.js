@@ -727,7 +727,7 @@ const Delve = {
         rows.push(`<div class="loc dv-team empty"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>還沒出發</small></div><div>${G.teamPrev && G.teamPrev[i] ? `<button class="btn sm" data-act="dvAgain" data-i="${i}">照上次</button> ` : ''}<button class="btn sm primary" data-act="dvOpen" data-i="${i}">編隊</button></div></div>`);
       }
     }
-    const maps = (G.tmaps || []).map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
+    const maps = Oddity.maps().map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
     return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫比夜裡親自去少${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
   },
   openDraft(slot) {
@@ -810,12 +810,29 @@ Object.assign(CROPS, {
 }
 const FARM_FIND = { harvest: 0.03, perFarmer: 0.01, cap: 0.06, tend: 0.008 };
 const Oddity = {
-  maps() { if (!G.tmaps) G.tmaps = []; return G.tmaps; },
-  // 藏寶圖：指向一層到過（或就在下一層）的祕境
-  mapLeft() { const R = (G.dungeon && G.dungeon.reach) || {}; let n = 0; for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const c = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < c; f++) if (!Oddity.maps().some(m => m.a === a && m.f === f)) n++; } return n; },   // v147：還有幾處能給藏寶圖
-  giveMap() {
+  // v159：頭目的巢穴（lair39）不算一層，藏寶圖不會指到那裡；舊存檔指到巢穴的圖改指前一層，前一層已經有圖就收掉
+  maps() {
+    if (!G.tmaps) G.tmaps = [];
+    if (!G.tmaps._v159) {
+      const out = [];
+      for (const m of G.tmaps) {
+        const A = DUNGEONS[m.a]; if (!A) continue;
+        let f = m.f; while (f > 0 && A.floors[f] && A.floors[f].lair39) f--;
+        if (A.floors[f] && !A.floors[f].lair39 && !out.some(x => x.a === m.a && x.f === f)) out.push({ a: m.a, f });
+      }
+      G.tmaps = out; Object.defineProperty(G.tmaps, '_v159', { value: true });
+    }
+    return G.tmaps;
+  },
+  // 藏寶圖可以指到的層：到過的（後山礦坑多算下一層），不含頭目巢穴
+  mapPool() {
     const R = (G.dungeon && G.dungeon.reach) || {}, pool = [];
-    for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
+    for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!A.floors[f].lair39 && !Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
+    return pool;
+  },
+  mapLeft() { return Oddity.mapPool().length; },   // v147：還有幾處能給藏寶圖
+  giveMap() {
+    const pool = Oddity.mapPool();
     if (!pool.length) return null;
     const m = U.pick(pool); Oddity.maps().push(m);
     return `藏寶圖（${DUNGEONS[m.a].name}・第 ${m.f + 1} 層）`;
@@ -864,7 +881,7 @@ const Oddity = {
     const e0 = Layers.below('Explore.enter', 'v25party', Explore);
     Layers.add('Explore.enter', 'v25party', function (fi) {
       const out = e0.apply(this, arguments);
-      const r = Explore.run, L = G.tmaps || [];
+      const r = Explore.run, L = Oddity.maps();
       const i = r && !r.arena ? L.findIndex(m => m.a === r.areaId && m.f === fi) : -1;
       if (i >= 0) {
         L.splice(i, 1);
@@ -1034,7 +1051,7 @@ const SHOW_TRAIT = {
     this.showBill1 = this.showBill2 = 0;
     for (const w of this.perfs || []) {
       const T = SHOW_TRAIT[w.id]; if (!T) continue;
-      const k = (G.decor && G.decor.stage ? SHOW.stageBonus : 1) * (w.fat == null ? 1 : w.fat), up = w.x >= SCENE.F2;
+      const k = DecorLv.perf() * (w.fat == null ? 1 : w.fat), up = w.x >= SCENE.F2;
       w.trait = T;
       if (T.bill) { if (up) this.showBill2 += T.bill * k; else this.showBill1 += T.bill * k; }
       if (T.tip) { if (up) this.perfTip2 += T.tip * k; else this.perfTip1 += T.tip * k; }

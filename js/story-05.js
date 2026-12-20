@@ -373,7 +373,7 @@ Order35.step('aishan', 4, [
   Order35.heartEnd('haire', (L) => {
     let out = L;
     if (met('haire')) out = swap(out, '{P}，你知道嗎？這是第一個不用一個人守的冬天。', '{P}，你知道嗎？今年冬天，又不用一個人守了。');
-    if (hrSelf()) out = swap(out, '這一次不一樣。這一次，是你走到燈塔下面，抬頭看見了我。', '這一次不一樣。這一次，是我自己走到了你的門口。');
+    if (hrSelf()) out = swap(out, '可是這一年不一樣。你自己走到燈塔下面，抬頭看見了我。', '可是這一年不一樣。是我自己走到了你的門口。');
     if (!Story.boss('guiao')) out = swap(out, '海若帶你登上燈塔的最頂層。燈還亮著，海眼已經不再轉了。', '海若帶你登上燈塔的最頂層。燈還亮著，海眼在底下慢慢地轉。');
     return out;
   });
@@ -522,7 +522,7 @@ Order35.day('m3_truth', (L) => {
   if (!(typeof MateQuest !== 'undefined' && MateQuest.n('jiu') >= 3)) return L;
   const i = L.findIndex(l => l[0] === 'jiu' && /^嗯。(可是)?那道封印/.test(l[1]));
   if (i < 0) return L;
-  return [...L.slice(0, i + 1), ['jiu', '五百年前是雲家的祖先，二十年前是在灶房掌勺的你叔父。……我欠雲家的，是兩碗麵。'], ...L.slice(i + 1)];
+  return [...L.slice(0, i + 1), ['jiu', '五百年前是雲家的祖先，二十年前是在灶房掌勺的你叔父。這兩碗麵的恩情，我一直記著。'], ...L.slice(i + 1)];
 });
 
 // ---------- 接上：心意事件、知己台詞、三選一話題、後日談 ----------

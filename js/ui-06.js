@@ -972,6 +972,7 @@ const Play140 = (function () {
   const idOf = (w) => {
     if (!w || w === 'narr' || w === 'scene') return null;
     if (typeof w === 'object') {
+      if (w.narr) return null;   // v159：Talk159 旁白的名牌（事件名稱）
       // 沒有外觀的說話的人（NPCQ('少年') 這種）：用 Stage140 照名字挑的平常人樣子；「聲音」「匾額」這種不出現
       if (!w.name || (!w.look && /(聲音|聲|匾額|信|夢)/.test(w.name))) return null;
       const id = 'o:' + w.name; if (w.look) Stage140.look(id, w.look);
@@ -2922,3 +2923,193 @@ UI.onAct(['mkt152', 'mkt152r', 'mkt152clear'], function (a, ds, el) {
   if (i >= 0) Mk152.pick.splice(i, 1); else if (RECIPE[r]) Mk152.pick.push(r);
   if (el) el.classList.toggle('on', i < 0);
 }, 'v152mktpick');
+
+// ===== [v159evtalk] 夜探、外出的事件改用對話框一句一句演：旁白和每個人說的話分開，說話的人站到畫面上 =====
+// 用途：作者 2026-12-20「事件視窗塞一整段字的表達方式很難懂，改用劇情演出」。Explore.showEvent（explore.js）一般事件改叫 Talk159.play
+//  ・Talk159.split(text, head)：把事件文字拆成對話框的句子。旁白照句號分頁；「」裡的話照前一句的主詞找是誰說的
+//    夥伴、劇情人物照名字；句子開頭是「你」就是少掌櫃；他／她接上一個說話的人；少年、老婆婆這類路人照 NPC159 給一個樣子（同一段裡同一個人長相不變）
+//    找不到是誰說的，那句話照舊留在旁白裡
+//  ・旁白那幾頁的名牌寫事件名稱（✦ 空地上的雜耍）
+//  ・Talk159.play(ev, done)：先演開頭，最後一句帶選項（不能選的照樣列出、寫原因），選完再演結果，演完才 done(結果)；選項裡又開了對話，就等那段播完再演結果
+//  ・夜裡住客的抉擇（UI.choiceEvent）也一樣演；頭目事件（要放頭目提示）、無頭測試、營業中的突發事件照舊用視窗
+//  ・這幾段對話不另外記進劇情紀錄（v42talk 的 evWrap 已經整段記了）
+//  ・畫面上的人：art-08.js 的 Act159
+const NPC159 = [
+  // [比對的字, 客人類型, 挑哪一種樣子]
+  [/老婆婆|婆婆|老婦人|老婦|老太太|阿婆|老奶奶/, 'elder', { g: 'f' }],
+  [/老漁翁|老船夫|老艄公|漁翁/, 'elder', { n: '老漁翁' }],
+  [/老掌櫃|老店家/, 'elder', { g: 'm', n: null }],
+  [/老人家|老人|老伯|老漢|老者|老頭兒|老頭|老丈|老翁|老先生|老爺爺|老更夫/, 'elder', { g: 'm', n: null }],
+  [/小姑娘|女孩|少女|丫頭|小妹/, 'kid', { g: 'f' }],
+  [/少年|男孩|小孩|孩子|娃兒|小鬼|小童|小夥計|小乞兒/, 'kid', { g: 'm', n: null }],
+  [/書生|秀才|讀書人/, 'scholar', { g: 'm', n: null }],
+  [/道姑/, 'taoist', { g: 'f' }],
+  [/道士|道人|老道/, 'taoist', { g: 'm', n: null }],
+  [/老闆娘/, 'merchant', { n: '老闆娘' }],
+  [/掌櫃|老闆|攤主|攤販|小販|貨郎|商人|胖子|管事|行商/, 'merchant', { g: 'm', n: null }],
+  [/婦人|大嫂|大姐|村婦|農婦|大娘/, 'farmer', { n: '農婦' }],
+  [/挑夫|腳夫|苦力/, 'traveler', { n: '挑夫' }],
+  [/獵戶|樵夫|農夫|漢子|壯漢|船夫|漁夫|漁民|艄公|村民|大叔/, 'farmer', { g: 'm' }],
+  [/捕快|官差|衙役|差爺/, 'official', { n: '捕快' }],
+  [/士兵|軍士|守衛|兵丁|老兵/, 'soldier', {}],
+  [/鏢師|趟子手/, 'escort', {}],
+  [/郎中|大夫|藥農|採藥人/, 'doctor', {}],
+  [/俠客|劍客|刀客|江湖客|女俠/, 'wanderer', {}],
+  [/說書人|說書的|唱曲的|賣藝的|藝人/, 'artist', {}],
+  [/姑娘|女子|小姐/, 'lady', { g: 'f' }],
+  [/公子/, 'lady', { n: '公子' }],
+  [/旅人|行人|路人/, 'traveler', {}],
+];
+const Talk159 = {
+  cache: {},
+  // 名字 → 說話的人（夥伴、劇情人物），長的名字先比
+  names() {
+    if (Talk159._nm) return Talk159._nm;
+    const L = [];
+    for (const id in COMPANIONS) if (COMPANIONS[id].name) L.push([COMPANIONS[id].name, id]);
+    for (const k in NPCS) if (NPCS[k] && NPCS[k].name) L.push([NPCS[k].name, k]);
+    L.push(['雲伯', 'uncle']);
+    return (Talk159._nm = L.sort((a, b) => b[0].length - a[0].length));
+  },
+  // 路人的樣子：同一段事件裡同一個稱呼用同一張臉
+  npc(label, type, want) {
+    if (Talk159.cache[label]) return Talk159.cache[label];
+    let look = null;
+    try {
+      const T = GUEST_TYPES[type];
+      if (T) {
+        const all = T.looks && T.looks.length ? T.looks : [T.look];
+        let pool = all.filter(v => (!want.g || v.g === want.g) && (want.n === undefined || (want.n === null ? !v.n : v.n === want.n)));
+        if (!pool.length) pool = all.filter(v => !want.g || v.g === want.g);
+        if (!pool.length) pool = all;
+        look = Sim.makeGuestLook({ looks: pool, look: T.look });
+      }
+    } catch (e) { Dbg.err(e, 'Talk159.npc'); }
+    return (Talk159.cache[label] = { name: label, look });
+  },
+  // 一句話裡提到的人：[位置, 種類, 值]。種類 'id'（夥伴、劇情人物、少掌櫃）、'pro'（他、她）、'npc'（路人的稱呼）
+  hits(s) {
+    const H = [];
+    for (const [nm, id] of Talk159.names()) { const i = s.indexOf(nm); if (i >= 0) H.push([i, 'id', id, nm.length]); }
+    if (G && G.playerName) { const i = s.indexOf(G.playerName); if (i >= 0) H.push([i, 'id', 'player', G.playerName.length]); }
+    const y = s.search(/你(?!們)/); if (y >= 0) H.push([y, 'id', 'player', 1]);
+    const pr = s.search(/(?<!其)(他|她|對方|那人)(?!們)/); if (pr >= 0) H.push([pr, 'pro', null, 1]);
+    for (const [re, type, want] of NPC159) { const m = s.match(re); if (m) H.push([m.index, 'npc', [m[0], type, want], m[0].length]); }
+    // 同一個位置：長的先（「老婆婆」先於「婆婆」，「孫婆婆」這種名字先於路人）
+    return H.sort((x, z) => x[0] - z[0] || z[3] - x[3] || (x[1] === 'id' ? -1 : 1));
+  },
+  val(h) { return h[1] === 'npc' ? Talk159.npc(h[2][0], h[2][1], h[2][2]) : h[2]; },
+  // 前面的旁白裡最後提到的人（「他」找不到上一個說話的人時用）
+  lastIn(t) {
+    const H = Talk159.hits(String(t || '')).filter(h => h[1] !== 'pro');
+    if (!H.length) return null;
+    let best = H[0]; for (const h of H) { const e = h[0] + h[3], eb = best[0] + best[3]; if (e > eb || (e === eb && h[3] > best[3])) best = h; }
+    return Talk159.val(best);
+  },
+  // 一句話的主詞是誰：'player'、夥伴 id、劇情人物的鍵、路人物件；找不到是 null（句子裡最先提到的那個人）
+  whoOf(lead, prev, before) {
+    const s = String(lead || '').replace(/^[\s，、；：…]+/, '');
+    if (!s) return prev || null;
+    const H = Talk159.hits(s);
+    if (!H.length || H[0][0] > 14) return null;
+    if (H[0][1] === 'pro') return prev || Talk159.lastIn(before) || Talk159.sp || null;
+    return Talk159.val(H[0]);
+  },
+  // 句子：照句號、問號、驚嘆號切開（後面跟著的括號、引號一起留在那一句）
+  sents(t) { return String(t || '').match(/[^。！？]*[。！？…]+[」』）)]*|[^。！？]+$/g) || []; },
+  // 旁白太長就分頁
+  pages(t) {
+    const out = []; let buf = '';
+    for (const s0 of Talk159.sents(t)) {
+      const s = s0.trim(); if (!s) continue;
+      if (buf && (buf + s).length > 58) { out.push(buf); buf = ''; }
+      buf += s;
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  },
+  // 「阿蓮說：」這種只剩說話動作的引子拿掉；「白墨推了推眼鏡，說：」留下前半句
+  trimLead(t) {
+    let s = String(t || '');
+    const tail = s.match(/([^。！？）]*)$/), seg = tail ? tail[1] : '';
+    if (!/[：:，,]\s*$/.test(seg) && !/(說|道|問|喊|答)\s*$/.test(seg)) return s;
+    const head = s.slice(0, s.length - seg.length);
+    let rest = seg.replace(/[：:]\s*$/, '');
+    if (/^[^，,]{0,8}(說|道|問|喊|答|嘆道|笑道|罵|叫|嚷)$/.test(rest.trim())) rest = '';
+    else rest = rest.replace(/[，,]\s*(笑著|小聲|低聲|大聲|輕聲|又|才|就|接著|慢慢地|淡淡地)?(說|道|問|喊|答)(道)?\s*$/, '').replace(/[，,]\s*$/, '');
+    return head + (rest.trim() ? rest.trim() + '。' : '');
+  },
+  // 文字 → 對話框的句子
+  split(text, head) {
+    let t = String(text || '').replace(/<br\s*\/?>/gi, '').replace(/<[^>]+>/g, '').replace(/\s*\n\s*/g, '').trim();
+    if (!t) return [];
+    const out = [], parts = [];
+    let k = 0;
+    const re = /「[^」]*」/g; let m;
+    while ((m = re.exec(t))) { if (m.index > k) parts.push({ n: t.slice(k, m.index) }); parts.push({ q: m[0].slice(1, -1), raw: m[0] }); k = m.index + m[0].length; }
+    if (k < t.length) parts.push({ n: t.slice(k) });
+    let nar = '', prev = null;
+    const flush = () => { for (const p of Talk159.pages(nar)) out.push([head, p]); nar = ''; };
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p.n != null) { nar += p.n; continue; }
+      // 這句話前面那一句（同一段旁白的最後一句）
+      const body = nar.replace(/\s+$/, ''), cut = Math.max(body.replace(/[。！？]+$/, '').lastIndexOf('。'), body.replace(/[。！？]+$/, '').lastIndexOf('！'), body.replace(/[。！？]+$/, '').lastIndexOf('？'));
+      const lead = nar.trim() ? body.slice(cut + 1) : '';
+      // 引號前面要是句子的斷點（句號、逗號、冒號）或說話的動作，才當成有人在說話；「百花豆腐」這種名稱照舊留在旁白
+      const talk = !nar.trim() || /[。！？：:，,…）)」]\s*$/.test(nar) || /(說|道|問|喊|答|嘆|笑|叫|嚷)\s*$/.test(lead);
+      if (!talk) { nar += p.raw; continue; }
+      let who = lead ? Talk159.whoOf(lead, prev, body.slice(0, cut + 1)) : prev;
+      // 前面沒寫，看後面「……」少年說。
+      // 前面沒寫是誰，看後面：「……」姜鐵兒雙眼發亮／「……」少年說
+      if (!who && parts[i + 1] && parts[i + 1].n != null) {
+        const nx = parts[i + 1].n.replace(/^[\s，、]+/, '');
+        const H = Talk159.hits(nx.slice(0, 12)).filter(h => h[1] !== 'pro');
+        if (H.length && H[0][0] <= 1) who = Talk159.val(H[0]);
+      }
+      if (!who) { nar += p.raw; continue; }
+      nar = Talk159.trimLead(nar);
+      flush();
+      for (const q of Talk159.pages(p.q)) out.push([who, q]);
+      prev = who;
+    }
+    flush();
+    return out;
+  },
+  quiet(lines) { try { if (Talk42.skip) Talk42.skip.add(lines); } catch (e) { Dbg.err(e, 'Talk159.quiet'); } return lines; },
+  // o.sp：夜裡住客的事件，「他」找不到人時就是這位住客
+  play(ev, done, o) {
+    Talk159.cache = {}; Talk159.sp = (o && o.sp) || null;
+    const head = { name: '✦ ' + Gender.tx(String(ev.title || ''), 'narr'), look: null, narr: true };
+    const intro = Talk159.split(ev.text, head);
+    if (!intro.length) intro.push([head, '……']);
+    let picked = null;
+    const choices = (ev.choices || []).map(c => {
+      const ok = !c.req || c.req();
+      return { text: c.text, off: ok ? '' : (c.reqText || '條件不夠'), fn: () => { picked = c; return []; } };
+    });
+    if (choices.length && !choices.some(c => !c.off)) choices.push({ text: '繼續往前走', off: '', fn: () => { picked = { fn: () => '' }; return []; } });
+    if (choices.length) { const L = intro[intro.length - 1]; intro[intro.length - 1] = [L[0], L[1], choices]; }
+    UI.dialog(Talk159.quiet(intro), () => {
+      if (!picked) return done(null);
+      let res = '';
+      try { res = picked.fn(); } catch (e) { Dbg.err(e, 'Talk159.pick'); }
+      UI.renderTop(); if (Explore.run) Explore.render();
+      const out = Talk159.split(typeof res === 'string' ? res : '', head);
+      const fin = () => { if (!out.length) return done(res); UI.dialog(Talk159.quiet(out), () => done(res)); };
+      // 選項自己又開了一段對話：等它播完
+      if (UI.dlg) { const d = UI.dlg, od = d.onDone; d.onDone = function () { try { if (od) od.apply(this, arguments); } finally { fin(); } }; }
+      else fin();
+    });
+  },
+};
+
+// ===== [v159stagefl] 裝潢頁「表演台放在一樓／二樓」按鈕 =====
+// 用途：作者 2026-12-20「只有一個表演台時可以選放一樓或二樓；表演的人排在二樓，表演台自動搬到二樓」
+//  ・按一樓或二樓：記在 G.stageFloor，排在「表演」的人一起搬到那一層（夥計頁換表演的人樓層時，ui.js 的 setFloor 也會改 G.stageFloor）
+UI.onAct('stageFloor', function (a, ds) {
+  const f = +ds.f === 2 && State.has2F() ? 2 : 1;
+  G.stageFloor = f;
+  for (const id of State.joined()) { const c = G.companions[id]; if (c && c.job === 'perform') c.floor = f; }
+  UI.renderTabBody(); Game.refreshIdle();
+}, 'ui-06.js');

@@ -8,7 +8,7 @@
 // ---------------- 傳聞 ----------------
 // month：最早幾月會聽到｜src：從哪裡聽到（lodger 住客、market 夜市、story 劇情）
 const MAP_RUMORS = {
-  r_fox:   { month: 5, src: ['lodger', 'market'], text: '鎮北的林子裡，每逢月圓就有一條石燈籠小徑亮起來，盡頭是狐仙的「青丘祭壇」。只是六月以前，那條路不會出現；名聲不夠響亮的人，狐仙也不會放行。' },
+  r_fox:   { month: 4, src: ['fire'], text: '赤焰谷的採椒人說，最近又看到小狐狸成群跑進谷裡，叼了火鳳椒就往鎮北的林子跑。老人家說牠們是去點石燈籠的，到了五月，林子裡那條小徑會一盞一盞亮起來，走到盡頭就是狐仙的「青丘祭壇」。只是狐仙只放有名氣的人進去。' },   // v159：只從赤焰谷採集帶回來（Secrets.onExpedition），住客、夜市不再講
   r_cave:  { month: 3, src: ['lodger'], text: '雲霧嶺背面有座「仙人洞府」，古仙人留下的靈藥長滿了洞口。不過守洞的仙鶴很挑人，只讓名聲遠播的客棧派人進去。' },
   r_isle:  { month: 3, src: ['lodger', 'market'], text: '東海外有座霧中小島，人稱「蓬萊外島」，島上的金鯉一年四季都肥。據說只有拿著舊海圖的人才找得到航路。有人在桃溪河撿過漂來的海圖瓶。' },
   r_mech:  { month: 5, src: ['lodger', 'market'], text: '三百年前有位偃師在後山底下蓋了一座地宮，做出來的機關人會自己炒菜。' },
@@ -20,7 +20,7 @@ const MAP_RUMORS = {
 // ---------------- 隱藏地圖與解鎖條件 ----------------
 const SECRETS = {
   area: {
-    fox:   { rumor: 'r_fox',   conds: [{ text: '六月以後', ok: () => State.month() >= 6 }, { text: '名聲 1200', ok: () => G.rep >= 1200 }] },
+    fox:   { rumor: 'r_fox',   conds: [{ text: '五月以後', ok: () => State.month() >= 5 }, { text: '名聲 1200', ok: () => G.rep >= 1200 }] },   // v159（作者 2026-12-20）：五月起、派人去赤焰谷採集帶回傳聞，名聲照舊要 1200
     mech:  { rumor: 'r_mech',  conds: [{ text: '取得「偃師機關圖」（夜間探索・水晶石窟）', ok: () => !!G.dungeon.flags.mapMech }] },
     sword: { rumor: 'r_sword', conds: [{ text: '取得「劍冢殘圖」（派夥伴到雲霧嶺採集）', ok: () => !!G.dungeon.flags.mapSword }, { text: '名聲 2600', ok: () => G.rep >= 2600 }] },
     star:  { rumor: 'r_star',  conds: [{ text: '取得「星圖」（派夥伴到雪頂峰採集）', ok: () => !!G.dungeon.flags.mapStar }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] },
@@ -92,6 +92,8 @@ const Secrets = {
   },
   // 白天外出帶回地圖
   onExpedition(who, loc, power) {
+    // v159：第一次從赤焰谷回來，帶回狐仙古林的傳聞
+    if (loc.id === 'fire' && Secrets.hear('r_fox')) return ['傳聞「狐仙古林」'];
     const mp = LOC_MAPS[loc.id];
     if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heardBefore(mp.rumor)) return [];
     if (power < loc.req && Math.random() < 0.5) return [];
@@ -143,15 +145,15 @@ LOCATIONS.find(l => l.id === 'cave').secret = true;
   const ev = STORY_DAYS.find(e => e.id === 'm3_start');
   if (!ev) return;
   const now0 = ev.now;
-  ev.now = function () { if (now0) now0.apply(this, arguments); Secrets.hear('r_fox'); };
+  // v159：她只提起小徑和燈籠，怎麼去要等夥伴從赤焰谷帶回傳聞（不再直接聽到傳聞）
   const lines0 = ev.lines;
   // v157（2026-12-19 使用者回報：她上樓以後又從門口走進來說這句）：這句放在她轉身上樓之前，上樓以後就不再說話
   ev.lines = function () {
     const L = lines0.apply(this, arguments).slice();
-    const say = ['jiu', '對了，小掌櫃，鎮北林子裡那條石燈籠小徑，走到盡頭就是青丘。哪天我帶你去看看。'];
+    const say = ['jiu', '對了，小掌櫃，鎮北林子裡有一條石燈籠小徑，走到盡頭就是青丘。那些燈籠，以前是小狐狸們從赤焰谷叼火鳳椒回來點的。這幾年燈都沒亮過，也不知道今年會不會亮。'];
     const up = L.findIndex((l) => l && l[0] === 'narr' && /她轉身往樓上走/.test(l[1]));
     if (up >= 0) L.splice(up, 0, say); else L.push(say);
-    return [...L, ['narr', '（聽到了祕境傳聞：狐仙古林）']];
+    return L;
   };
 })();
 
@@ -556,7 +558,7 @@ Object.assign(ROMANCE, {
 // 後日談
 Object.assign(EPILOGUES, {
   yan: '劍無歸在客棧後院種了一片茶樹。每年新茶上市，總有幾位白髮蒼蒼的劍客遠道而來，只為了喝他親手泡的一杯茶。',
-  xiefu: '謝夫的「讓人想家的湯」成了雲來客棧的招牌。偶爾有人問它是誰造的，它總會挺起胸口：「謝夫的家人，造了謝夫的心。」',
+  xiefu: '謝夫的「讓人想家的湯」成了雲來客棧的招牌。偶爾有人問它是誰造的，它總會挺起胸口說：「謝夫是主人造的。這碗湯，是客棧的家人教謝夫煮的。」',
   lubu: '「人中呂布，堂中跑堂」的匾額掛在雲來客棧門口。據說從那以後，桃溪鎮再也沒有人敢吃霸王餐。',
   yaoguang: '每到七夕，瑤光都會在客棧屋頂上擺一桌甜品，請天上的姊姊們下來嚐嚐。姊姊們每年都說要帶她回去，每年都吃到忘了這回事。',
 });

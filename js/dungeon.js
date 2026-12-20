@@ -221,7 +221,7 @@ const DUNGEONS = {
       loot: [{ k: 'curio', id: 'vase', p: 0.25 }, { k: 'curio', id: 'pearl', rare: true, p: 0.05 }, { k: 'money', p: 0.5, n: [80, 200] }, { k: 'item', id: 'ginseng', p: 0.12, n: [1, 1] }, { k: 'tool', p: 0.08 }],
       enemies: ['zgeneral', ['tombguard', 68]], special: { 1: 'boss_g6' } },
   ] },
-  fox: { name: '狐仙古林', icon: 'osmanthus', month: 6, rep: 1200, gain: '仙材、稀世寶物', desc: '只在深夜出現的林間小徑，盡頭是傳說中的青丘祭壇。', floors: [
+  fox: { name: '狐仙古林', icon: 'osmanthus', month: 5, rep: 1200, gain: '仙材、稀世寶物', desc: '只在深夜出現的林間小徑，盡頭是傳說中的青丘祭壇。', floors: [
     { id: 'f1', name: '林間小徑', lv: 32, cost: 14, nodes: 3, desc: '紅色的牌坊後，石燈籠一盞一盞地亮起，像在為你們引路。',
       loot: [{ k: 'item', id: 'peach', p: 0.5, n: [1, 2] }, { k: 'item', id: 'honey', p: 0.2, n: [1, 1] }, { k: 'item', id: 'osmanthus', p: 0.1, n: [1, 1] }],
       enemies: ['tanuki', 'wildfox'], special: { 2: 'f_wedding' } },

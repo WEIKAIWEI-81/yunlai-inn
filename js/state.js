@@ -50,7 +50,7 @@ const State = {
       innLevel: 1,
       decor: {}, v35lift: 1,
       tools: [],
-      equip: { cook: [], waiter: [], desk: [], cleaner: [], farm: [] },
+      equip: { cook: [], waiter: [], desk: [], cleaner: [], farm: [], gather: [] },   // v158：gather 是外出頁的採集道具
       stone: 0,
       curios: [],
       stock: { rice: 6, flour: 8, veg: 8, tofu: 5, egg: 8, pork: 4, chili: 2, tea: 6 },   // v147：開店的湯要用蛋，蛋 6 → 8；辣椒 4 → 2
@@ -173,7 +173,7 @@ const State = {
       if (g.dungeon.flags.qingChoice) g.dungeon.flags.qingMono = true;
       g.story.qOpen = g.story.qOpen || {};
       for (const q of QUESTS) if (q.started()) g.story.qOpen[q.id] = g.day;
-      if (g.dungeon.flags.m3Start || (g.dungeon.reach.fox || 0) > 0) g.mapRumors.r_fox = g.day;
+      if ((g.dungeon.reach.fox || 0) > 0) g.mapRumors.r_fox = g.mapRumors.r_fox || g.day;   // v159：九娘來了不再等於聽過傳聞（改從赤焰谷帶回）；去過的照舊
       g.story.mapOpen = g.story.mapOpen || {};
       if ((g.dungeon.reach.fox || 0) > 0) g.story.mapOpen['area:fox'] = g.day;
       if (g.mapRumors.r_cave == null && g.rep >= 1200) { g.mapRumors.r_cave = g.day + 1; g.story.mapOpen['loc:cave'] = g.day; }
@@ -217,6 +217,7 @@ const State = {
       for (const v of g.visitors || []) if (!g.companions[v.id] && !g.rooms.some(r => r.occ === 'L:' + v.id)) { const r = g.rooms.find(x => !x.occ); if (r) { r.occ = 'L:' + v.id; r.dirty = false; } }
       g.ver = 8;
     }
+    if (g.equip && !Array.isArray(g.equip.gather)) g.equip.gather = [];   // v158：外出頁的採集道具格子
     State.syncRooms(g);
     return g;
   },
@@ -387,7 +388,10 @@ const State = {
   },
 
   // —— 職業道具 ——
-  slots(job) { return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0); },
+  slots(job) {
+    if (job === 'gather') return 1 + (G.innLevel >= 4 ? 1 : 0) + (G.innLevel >= 6 ? 1 : 0);   // v158：外出的採集道具一開始一格，大客棧、雲來仙樓各多一格
+    return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0);
+  },
   emptyBonus() {
     return { attr: {}, speed: 0, quality: 0, cat: {}, tagBonus: 0, carry: 0, tip: 0, patience: 0, roomPrice: 0, lodge: 0, sat: 0, lodgeSat: 0, clean: 0, room: 0, grow: 0, yield: 0, xp: 0 };
   },
@@ -451,22 +455,24 @@ const State = {
   gainTool(t) {
     if (!TOOLS[t] || G.tools.includes(t)) return false;
     G.tools.push(t);
-    const j = TOOLS[t].job;
-    if (G.equip[j].length < State.slots(j)) G.equip[j].push(t);
+    const j = TOOLS[t].job, L = State.eqList(j);
+    if (L.length < State.slots(j)) L.push(t);
     return true;
   },
+  // v158：那個職位的道具格子（外出的 gather 在舊存檔裡可能還沒有，補一個空的）
+  eqList(j) { if (!Array.isArray(G.equip[j])) G.equip[j] = []; return G.equip[j]; },
   equip(t) {
     const d = TOOLS[t]; if (!d || !G.tools.includes(t)) return false;
-    const list = G.equip[d.job];
+    const list = State.eqList(d.job);
     if (list.includes(t) || list.length >= State.slots(d.job)) return false;
     list.push(t);
     return true;
   },
   unequip(t) {
     const d = TOOLS[t]; if (!d) return;
-    G.equip[d.job] = G.equip[d.job].filter(x => x !== t);
+    G.equip[d.job] = State.eqList(d.job).filter(x => x !== t);
   },
-  isEquipped(t) { const d = TOOLS[t]; return !!d && G.equip[d.job].includes(t); },
+  isEquipped(t) { const d = TOOLS[t]; return !!d && State.eqList(d.job).includes(t); },
 
   // —— 食材與菜譜 ——
   canMake(rid, n = 1) {
@@ -508,7 +514,7 @@ const State = {
   decorBonus() {
     const b = { guests: 0, sat: 0, rich: 0, patience: 0, lodge: 0, roomPrice: 0, lodgeSat: 0 };
     for (const id in G.decor) {
-      const d = DECOR[id]; if (!d) continue;
+      const d = DECOR[id] && DecorLv.cur(id); if (!d) continue;   // v159：照裝潢的等級
       for (const k in b) b[k] += d[k] || 0;
     }
     return b;
@@ -533,14 +539,15 @@ const State = {
     const merchant = dom === 4 || dom === 8 || !!State.festival();
     const m = { prices, merchant, rare: {}, scrolls: [], tools: [] };
     // 雜貨鋪：每天三樣職業道具
-    const shopPool = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && !G.tools.includes(t) && TOOLS[t].price <= 400 + State.month() * 250);
+    // v158：外出的採集道具另外擺在「採集用品」攤（Gather158.shopHTML），不進這裡和行商
+    const shopPool = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && TOOLS[t].price <= 400 + State.month() * 250);
     m.toolShop = U.shuffle(shopPool).slice(0, 3);
     if (merchant) {
       const rares = Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].rare && !INGREDIENTS[k].xian);
       U.shuffle(rares).slice(0, 3).forEach(k => m.rare[k] = { price: Math.round(INGREDIENTS[k].price * U.rand(1.1, 1.4)), qty: U.randInt(2, 4) });
       const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier >= 2 && r.tier <= (State.month() >= 6 ? 4 : 3));
       U.shuffle(unknown).slice(0, 3).forEach(r => m.scrolls.push({ rid: r.id, price: 80 + r.tier * r.tier * 60 }));
-      const tools = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && !G.tools.includes(t) && !m.toolShop.includes(t) && TOOLS[t].price <= 600 + State.month() * 350);
+      const tools = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && !m.toolShop.includes(t) && TOOLS[t].price <= 600 + State.month() * 350);
       U.shuffle(tools).slice(0, 1).forEach(t => m.tools.push(t));
     }
     // 書肆：固定賣二階菜譜卷（每月輪替）
@@ -769,15 +776,19 @@ const State = {
   resolveExpedition(e) {
     const loc = LOCATIONS.find(l => l.id === e.loc);
     const c = G.companions[e.who];
-    const power = (c.attr.str + c.attr.speed) / 2;
+    // v158（2026-12-20 使用者要求）：外出頁裝的採集道具（inn-06 的 Gather158）加能力、帶回量、魚蝦蟹、少見食材、少累；
+    //   能力跟派人畫面一樣四捨五入以後才跟建議能力比；受傷的機會在擅長、拿手的地方和有道具護著的地方變低（Gather158.hurtP）
+    const gx = Gather158.fx();
+    const power = (c.attr.str + c.attr.speed) / 2 + gx.pw, low = Math.round(power) < loc.req;
     const name = State.name(e.who);
-    let mult = (0.8 + power / 80) * (1 + Skills.bizVal(e.who, 'gather'));
+    let mult = (0.8 + power / 80) * (1 + Skills.bizVal(e.who, 'gather')) * (1 + gx.gather);
     let hurt = false;
-    if (power < loc.req && !Skills.bizVal(e.who, 'safe') && Math.random() < 0.45) { hurt = true; mult *= 0.5; c.stamina = 0; }
+    if (low && !Skills.bizVal(e.who, 'safe') && Math.random() < Gather158.hurtP(e.who, loc)) { hurt = true; mult *= 0.5; c.stamina = 0; }
     const got = [];
     for (const [id, a, b, p] of loc.loot) {
-      if (Math.random() < Math.min(1, p * (0.8 + power / 150))) {
-        const fx = typeof FISHY !== 'undefined' && FISHY.includes(id) ? 1 + Skills.bizVal(e.who, 'fishy') : 1;
+      const rk = INGREDIENTS[id] && INGREDIENTS[id].rare ? gx.rare : 1;
+      if (Math.random() < Math.min(1, p * (0.8 + power / 150) * rk)) {
+        const fx = typeof FISHY !== 'undefined' && FISHY.includes(id) ? 1 + Skills.bizVal(e.who, 'fishy') + gx.fishy : 1;
         const n = Math.max(1, Math.round(U.randInt(a, b) * mult * fx));
         G.stock[id] = (G.stock[id] || 0) + n;
         got.push(`${INGREDIENTS[id].name}×${n}`);
@@ -789,12 +800,13 @@ const State = {
     }
     // v136：長在野地的作物，偶爾撿得到種子（FARM.wildAt）
     { const ws = (FARM.wildAt && FARM.wildAt[loc.id]) || []; if (ws.length && Math.random() < FARM.wildChance.outing) { const k = U.pick(ws); State.giveSeed(k, 1); got.push(`${FARM.seedName[k]}×1`); } }
+    { const gt = Gather158.drop('gather'); if (gt) got.push(gt); }   // v158：偶爾撿到採集道具
     // 祕境：外出的夥伴可能帶回地圖或線索
-    got.push(...Secrets.onExpedition(e.who, loc, power));
+    got.push(...Secrets.onExpedition(e.who, loc, Math.round(power)));
     // 屬性成長
     c.attr.str = Math.min(100, c.attr.str + 1);
     c.attr.speed = Math.min(100, c.attr.speed + 1);
-    if (!hurt) c.stamina = Math.max(0, c.stamina - 20);
+    if (!hurt) c.stamina = Math.max(0, c.stamina - 20 * gx.sta);
     let msg = `${name}從${loc.name}回來了！`;
     msg += got.length ? `帶回：${got.join('、')}。` : '可惜什麼也沒找到。';
     if (hurt) msg += `（${name}受了點傷，體力耗盡）`;
@@ -919,7 +931,7 @@ const State = {
   // 取得一件寶物道具（沒有就給古玩），回傳描述
   treasureTool() {
     let pool = Object.keys(TOOLS).filter(t => TOOLS[t].treasure && !G.tools.includes(t));
-    if (!pool.length) pool = Object.keys(TOOLS).filter(t => !TOOLS[t].unique && !G.tools.includes(t) && TOOLS[t].price >= 600);
+    if (!pool.length) pool = Object.keys(TOOLS).filter(t => !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && TOOLS[t].price >= 600);   // v158：採集道具另外掉（Gather158.drop）
     if (!pool.length) return `古玩「${State.addCurio(null, true)}」`;
     const t = U.pick(pool);
     State.gainTool(t);

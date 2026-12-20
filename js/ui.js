@@ -39,7 +39,7 @@ const UI = {
     const id = State.joined().find(i => State.available(i) && G.companions[i].job === 'desk');
     return id ? State.effAttr(id, 'desk').charm : 0;
   },
-  toolIcon(t, size = 24) { return iconImg(TOOL_ICON[TOOLS[t].job], size); },
+  toolIcon(t, size = 24) { return TOOLS[t].job === 'gather' ? iconImg('tool:' + t, size) : iconImg(TOOL_ICON[TOOLS[t].job], size); },   // v158：採集道具每件各有圖示
   hearts(aff, x) {
     // x：滿心之後累積的情誼（Aff.add 記在 affx）；沒傳就從夥伴資料裡找
     if (x == null && aff >= 100 && typeof G !== 'undefined' && G && G.companions) { x = 0; for (const k in G.companions) { const c = G.companions[k]; if (c.aff === aff && c.affx > x) x = c.affx; } }
@@ -205,7 +205,7 @@ const UI = {
       case 'buyTool': UI.buyTool(ds.id); break;
       // 夥計
       // setJob（排班）由 v25ops.js 的 UI.onAct 處理：名額滿了會擠掉最早排的人
-      case 'setFloor': if (G.companions[ds.id]) G.companions[ds.id].floor = +ds.f === 2 ? 2 : 1; UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命
+      case 'setFloor': if (G.companions[ds.id]) { const f = +ds.f === 2 ? 2 : 1; G.companions[ds.id].floor = f; if (G.companions[ds.id].job === 'perform') G.stageFloor = f; } UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命；v159：表演的人換樓層，表演台跟著搬
       case 'autoJobs': UI.autoJobs(); break;
       case 'equipJob': UI.equipModal(ds.job); break;
       case 'equip': if (!State.equip(ds.t)) UI.toast('道具欄已滿，先卸下一件吧', 'bad'); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
@@ -234,7 +234,7 @@ const UI = {
       case 'speed': Sim.speed = +ds.v; UI.renderBusiness(); break;
       case 'skipDay': Sim.speed = 30; UI.renderBusiness(); break;
       // 夜晚
-      case 'chat': UI.nightChat(ds.id); break;
+      case 'chat': if (G.chattedToday[ds.id]) { UI.toast(`今天已經跟${State.name(ds.id)}聊過了`); break; } UI.nightChat(ds.id); break;   // v159：每位夥伴一晚聊一次
       case 'treat': UI.nightTreat(ds.id); break;
       case 'treatDish': UI.doTreat(ds.id, ds.rid); break;
       case 'train': UI.nightTrain(ds.id); break;
@@ -433,6 +433,7 @@ const UI = {
     html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
     const shopTools = (m.toolShop || []).filter(t => !G.tools.includes(t));
     if (shopTools.length) html += `<h3 title="裝備後可提升該職位的能力">雜貨鋪・職業道具</h3><div class="shop-list">${shopTools.map(t => UI.toolItem(t)).join('')}</div>`;
+    html += Gather158.shopHTML();   // v158：採集用品攤（外出頁裝的道具）
     if (m.shopScrolls && m.shopScrolls.length) {
       html += `<h3>書肆・菜譜</h3><div class="shop-list">${m.shopScrolls.filter(s => !G.recipes[s.rid]).map(s => UI.scrollItem(s, 'shop')).join('') || '<p class="hint">本月的菜譜都買過了</p>'}</div>`;
     }
@@ -487,7 +488,7 @@ const UI = {
   buyTool(t) {
     if (G.money < TOOLS[t].price || G.tools.includes(t)) return;
     G.money -= TOOLS[t].price; State.gainTool(t);
-    UI.toast(`買下了「${TOOLS[t].name}」！${State.isEquipped(t) ? '已自動裝備。' : '道具欄已滿，可到「夥計」頁更換。'}`, 'good');
+    UI.toast(`買下了「${TOOLS[t].name}」！${State.isEquipped(t) ? '已自動裝備。' : `道具欄已滿，可到「${TOOLS[t].job === 'gather' ? '外出' : '夥計'}」頁更換。`}`, 'good');
     UI.renderTop(); UI.renderTabBody();
   },
 
@@ -627,7 +628,7 @@ const UI = {
       const loot = l.loot.map(([id]) => iconImg(id, 18)).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');
       const busy = G.expeditions.filter(e => e.loc === l.id).map(e => State.name(e.who));
       return `<div class="loc ${locked ? 'locked' : ''}">
-        <div class="loc-main"><b>${l.name}</b><small>${l.days} 天・建議能力 ${l.req}</small><div class="desc">${l.desc}</div><div class="loot">${loot}</div></div>
+        <div class="loc-main"><b>${l.name}</b><small>${l.days} 天・建議能力 ${l.req}${Gather158.locTag(l.id)}</small><div class="desc">${l.desc}</div><div class="loot">${loot}</div></div>
         <div>${locked ? `<small>${l.repReq ? `名聲 ${l.repReq} 解鎖` : `${CN_NUM[l.month]}月開放`}</small>` : busy.length ? `<small>${busy.join('、')}探索中</small>` : `<button class="btn sm primary" data-act="explore" data-loc="${l.id}">派遣</button>`}</div>
       </div>`;
     }).join('');
@@ -635,6 +636,7 @@ const UI = {
     const heard = Object.keys(MAP_RUMORS).filter(k => Secrets.heard(k)).map(k => `<li>${MAP_RUMORS[k].text}</li>`).join('');
     const items = Secrets.items();
     return `<p class="hint">派夥計外出採集食材，外出期間不在客棧工作。</p>
+      ${Gather158.panelHTML()}
       ${active ? `<div class="active-exp"><b>外出中：</b><ul>${active}</ul></div>` : ''}
       <div class="locs">${list}</div>
       ${heard ? `<h3>祕境傳聞 <small>${Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && Secrets.heard(k)).length}/${Object.keys(MAP_RUMORS).filter(k => !(MAP_RUMORS[k].c3 && (typeof Heaven === 'undefined' || Heaven.n() < 3))).length}</small></h3><ul class="rumors">${heard}</ul>` : ''}
@@ -706,11 +708,15 @@ const UI = {
     const up = nx ? `<div class="upgrade">
         <div><b>升級為「${nx.name}」</b><div class="sub">${info(nx)}${[3, 5].includes(G.innLevel + 1) ? '・道具欄 +1' : ''}</div><div class="sub">需要：${cost(nx.cost, nx.stone)}、名聲 ${nx.rep}</div></div>
         <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) ? 'disabled' : ''}>升級</button></div>` : lockLv ? `<p class="hint">客棧已經是這一輪的最高等級。<b>三周目起</b>可以再擴建為「${lockLv.name}」（${info(lockLv)}）。</p>` : '<p class="g">客棧已是最高等級！</p>';
+    // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     const decor = DECORS.map(d => {
-      const own = G.decor[d.id];
+      const n = DecorLv.of(d.id), mx = DecorLv.max(d.id), nx = n ? DecorLv.next(d.id) : d, cur = DecorLv.cur(d.id) || d;
       const lock = G.innLevel < d.lv;
-      return `<div class="shop-item ${own ? 'owned' : ''}"><div><b>${d.name}</b><small>${d.desc}${lock ? `・需客棧 Lv${d.lv}` : ''}</small></div>
-        ${own ? '<span class="g">已擺設</span>' : `<button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lock || G.money < d.cost || G.stone < (d.stone || 0) ? 'disabled' : ''}>${cost(d.cost, d.stone)}</button>`}</div>`;
+      const tag = d.up ? `<i class="dec159-lv">${n ? `${n}／${mx} 級` : `共 ${mx} 級`}</i>` : '';
+      const desc = n && nx ? `${cur.desc}<br>下一級：${nx.desc}` : cur.desc;
+      const fl = d.id === 'stage' && n && State.has2F() ? Stage.floorPick() : '';
+      return `<div class="shop-item ${n && !nx ? 'owned' : ''}"><div><b>${d.name}</b>${tag}<small>${desc}${lock ? `・需客棧 Lv${d.lv}` : ''}</small>${fl}</div>
+        ${!nx ? '<span class="g">已擺設</span>' : `<button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lock || G.money < nx.cost || G.stone < (nx.stone || 0) ? 'disabled' : ''}>${n ? '升級・' : ''}${cost(nx.cost, nx.stone)}</button>`}</div>`;
     }).join('');
     const rs = State.roomStatus();
     const rb = ROOM_BUILDS[G.roomsExtra];
@@ -759,10 +765,10 @@ const UI = {
     UI.checkUnlocks(() => { UI.renderTop(); UI.renderTabBody(); });
   },
   buyDecor(id) {
-    const d = DECOR[id];
-    if (G.decor[id] || G.money < d.cost || G.innLevel < d.lv || G.stone < (d.stone || 0)) return;
-    G.money -= d.cost; G.stone -= d.stone || 0; G.decor[id] = true;
-    UI.toast(`擺上了「${d.name}」`, 'good');
+    const d = DECOR[id], n = DecorLv.of(id), nx = n ? DecorLv.next(id) : d;   // v159：買過的、可以升級的就升一級
+    if (!d || !nx || G.money < nx.cost || G.innLevel < d.lv || G.stone < (nx.stone || 0)) return;
+    G.money -= nx.cost; G.stone -= nx.stone || 0; G.decor[id] = d.up ? n + 1 : true;
+    UI.toast(n ? `「${d.name}」升到第 ${n + 1} 級` : `擺上了「${d.name}」`, 'good');
     UI.renderTop(); UI.renderTabBody();
   },
 
@@ -803,6 +809,7 @@ const UI = {
       <div><small>排隊</small><b>${Sim.queue.length}</b><small>桌</small></div>`;
     $('#biz-staff').innerHTML = Sim.workers.map(w => {
       let st = '待命';
+      if (w.late) return `<div class="bw late159"><img src="${portraitURL(w.look, 3)}" alt="" data-mate="${w.id}"><b>${U.esc(w.name)}</b><small>${JOBS[w.job].name}</small><span>還在睡・${Sim.timeStr(w.late)} 下樓</span></div>`;   // v159
       if (w.task) {
         if (w.task.type === 'cook') st = `烹煮「${RECIPE[w.task.order.rid].name}」`;
         else if (w.task.type === 'hold') st = '出菜口滿了！';
@@ -917,6 +924,7 @@ const UI = {
   },
   // 需要做選擇的夜間事件（外出、住客）
   choiceEvent(ev, sp, done) {
+    return Talk159.play(ev, () => done && done(), { sp: sp && sp.look ? sp : null });   // v159：改用對話框一句一句演（ui-06.js）
     const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
     const wrap = (title, text) => `<div class="ev-wrap">${pt}<div><h2>${title}</h2><p>${text}</p></div></div>`;
     const choices = ev.choices.map(c => {
@@ -995,10 +1003,12 @@ const UI = {
     const ev = BOND_EVENTS[id][c.bonds];
     c.bonds++;
     c.bondDay = G.day;   // v138：記下這一天，接在羈絆事件後面的支線步驟隔天以後才發生（Story.bondAfter）
-    UI.dialog(typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines, () => {
+    // v159：這一次要交出專屬兵器的，劇情後面接上拿出兵器的那幾句（story-09 的 BondGear159），演完才給
+    UI.dialog((typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines).concat(BondGear159.lines(id, c.bonds)), () => {
       const rw = ev.reward || {};
       const got = [];
-      if (rw.attr) { c.attr[rw.attr[0]] = Math.min(100, c.attr[rw.attr[0]] + rw.attr[1]); got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${rw.attr[1] * 10}`); }
+      { const gw = BondGear159.give(id, c.bonds); if (gw) got.push(`專屬兵器「${gw}」`); }
+      if (rw.attr) { const d = Caps.gainAttr(id, rw.attr[0], rw.attr[1]); if (d > 0) got.push(`${State.name(id)}的${ATTRS[rw.attr[0]]} +${Caps.disp(d)}`); }   // v159：到上限就不寫
       if (rw.recipe && State.learn(rw.recipe)) got.push(`學會「${RECIPE[rw.recipe].name}」`);
       if (rw.items) for (const k in rw.items) { G.stock[k] = (G.stock[k] || 0) + rw.items[k]; got.push(`${INGREDIENTS[k].name}×${rw.items[k]}`); }
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
@@ -1051,7 +1061,8 @@ const UI = {
   },
   nightTrain(id) {
     const c = G.companions[id];
-    const btns = Object.keys(ATTRS).map(k => `<button class="chef-card" data-act="trainAttr" data-id="${id}" data-attr="${k}"><div><b>${ATTRS[k]}</b><div class="sub">目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}</div></div></button>`).join('');
+    // v159：已經到上限的那一項不能再練
+    const btns = Object.keys(ATTRS).map(k => { const top = c.attr[k] >= Caps.attrMax(id, k) - 0.05; return `<button class="chef-card${top ? ' off' : ''}" data-act="trainAttr" data-id="${id}" data-attr="${k}"${top ? ' disabled' : ''}><div><b>${ATTRS[k]}</b><div class="sub">${top ? `已到上限 ${Caps.of(id, k)}` : `目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}`}</div></div></button>`; }).join('');
     UI.modal(`<h2>${id === 'player' ? '自修' : '與' + COMPANIONS[id].name + '切磋'}：要練哪一項？</h2><p class="hint">能力 +20~30（不超過個人上限）、經驗 +${Math.round(15 + State.pw(id) * 3)}，消耗體力 12。</p><div class="chef-list">${btns}</div>`, [], {});
   },
   doTrain(id, attr) {
@@ -1059,14 +1070,13 @@ const UI = {
     if (!State.apOK() || c.stamina < 12) return;
     UI.closeModal();
     UI.spendAP();
-    const n = U.randInt(2, 3);
-    c.attr[attr] = Math.min(100, c.attr[attr] + n);
+    const n = Caps.gainAttr(id, attr, U.randInt(2, 3));   // v159：實際加上去的量，到上限就是 0
     c.stamina = Math.max(0, c.stamina - 12);
     if (id !== 'player') UI.addAff(id, 1);
     const xp = Math.round(15 + State.pw(id) * 3), lv0 = State.lv(id);
     const ups = State.gainExp(id, xp);
     const nsk = Skills.newAt(id, lv0, State.lv(id));
-    UI.toast(`${State.name(id)}的${ATTRS[attr]} +${n * 10}・經驗 +${xp}${ups.length ? `・升到 Lv ${State.lv(id)}！` : ''}${nsk.length ? `・習得技能「${nsk.map(x => x.name).join('、')}」！` : ''}`, 'good');
+    UI.toast(`${State.name(id)}${n > 0 ? `的${ATTRS[attr]} +${Caps.disp(n)}・` : '：'}經驗 +${xp}${ups.length ? `・升到 Lv ${State.lv(id)}！` : ''}${nsk.length ? `・習得技能「${nsk.map(x => x.name).join('、')}」！` : ''}`, 'good');
     if (id !== 'player') UI.checkBond(id, () => UI.renderNight()); else UI.renderNight();
   },
 

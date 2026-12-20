@@ -179,12 +179,7 @@ function drawInnUpstairs(g, opts) {
     const l = a.x + ext(a).hw, r = b.x - ext(b).hw;
     if (r - l >= 12) screen(Math.round((l + r) / 2) - 3, a.y - 12);
   }
-  // 盆景
-  if (decor.plant) for (const [px, py] of [[52, 156], [282, 156]]) {
-    g.fillStyle = '#8a4a2a'; g.fillRect(px, py, 10, 8);
-    g.fillStyle = '#4a9a3a'; g.fillRect(px - 2, py - 10, 14, 10);
-    g.fillStyle = '#3a7a2a'; g.fillRect(px + 1, py - 12, 8, 4);
-  }
+  // 盆景：v159 改到 Sim.draw 照前後順序畫（Plant159）
   // v21：拉繩吊籃（二樓這一頭）
   if (liftOwned(opts)) {
     drawLiftFrame(g, SCENE.lift2.x - SCENE.F2, 18, 62, gold);

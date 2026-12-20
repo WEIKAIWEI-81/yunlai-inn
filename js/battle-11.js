@@ -2201,7 +2201,7 @@ const RUMOR109 = {
 };
 // 舊的幾則補上地方的氣氛（只換文字，條件不動）
 const RUMOR109_FIX = {
-  r_fox: '鎮北的林子裡，每逢月圓就有一條石燈籠小徑自己亮起來，盡頭是狐仙的「青丘祭壇」。獵戶說，那條路要到入夏才會出現，而且狐仙只放有名氣的人進去。',
+  r_fox: '赤焰谷的採椒人說，最近又看到小狐狸成群跑進谷裡，叼了火鳳椒就往鎮北的林子跑。老人家說牠們是去點石燈籠的，到了五月，林子裡那條小徑會一盞一盞亮起來，走到盡頭就是狐仙的「青丘祭壇」。只是狐仙只放有名氣的人進去。',
   r_mech: '後山礦坑的老礦工說，水晶石窟再往裡，夜裡聽得到齒輪轉動的聲音。三百年前有位偃師在山腹裡蓋了一座地宮，他做的機關人會自己炒菜，到現在灶裡的火都還沒熄。',
   r_sword: '雲霧嶺最深處有一座孤峰，山道兩旁插滿了生鏽的古劍，人稱「孤峰劍冢」。上山砍柴的樵夫說，起大風的晚上，整座山都是劍鳴聲。聽說有人在雲霧嶺撿過一張畫著山路的殘圖。',
   r_lubu: '北邊的「北原古道」上，常有人看見一匹赤紅色的野馬，跑起來像一團火。古道盡頭是座廢棄的古關，牧馬人說關裡夜夜有人在練戟。還有人在古道上撿過一張畫著關裡道路的舊圖。',
@@ -2431,7 +2431,50 @@ const Bag110 = {
     r.qd110n = (r.qd110n || 0) + 1;
     Explore.log('一個背著一大串布袋的矮胖男人從石頭後面探出頭來。', 'mark');
     if (Explore.headless || typeof document === 'undefined') return Bag110.headless(r);
-    return Explore.event(Bag110.def, 'qd110', Explore.ctx());
+    r.seen.qd110 = true; G.dungeon.seen = G.dungeon.seen || {}; G.dungeon.seen.qd110 = true;
+    return Bag110.open();
+  },
+  // v159（作者 2026-12-20：袋子改成不同顏色、有圖示和說明；袋子打開以前不要用文字說抽到什麼）
+  //  ・挑袋子的畫面：三張袋子卡（袋子的畫、裝的是兵器／防具／飾品、摸起來的感覺、價錢）
+  //  ・挑了以後先關掉畫面放開袋動畫，點掉動畫才寫抽到什麼、奇袋商說的話，再問要不要挑下一個
+  open(msg) {
+    const r = Explore.run, st = (r && r.qd110) || { used: {}, n: 0 };
+    const first = !st.n;
+    const say = msg || (first
+      ? '他身上掛的袋子叮叮噹噹響個不停。「別緊張，我是做生意的。三個袋子，一個一千文。裡面裝什麼？老實說我也不知道，袋子會自己挑主人。」'
+      : '奇袋商把剩下的袋子在你面前晃了晃。「還要再挑一個嗎？」');
+    if (!msg) Explore.log(`✦ 奇袋商：${say}`, 'event');
+    Explore.render();
+    const left = QD110.KINDS.filter((k) => !st.used[k]);
+    const card = (k) => {
+      const B = QD110.BAG[k];
+      let img = ''; try { img = `<img class="qd159-ic" src="${Anim110.bagCanvas(k, 0).toDataURL()}" alt="">`; } catch (e) { Dbg.err(e, 'qd159'); }
+      return `${img}<span class="qd159-tx"><b>${B.name}</b><i class="qd159-k">${B.what}</i><small>${B.feel}</small><em>${QD110.PRICE} 文</em></span>`;
+    };
+    const btns = left.map((k) => ({ text: card(k), cls: 'qd159-bag k-' + k, disabled: !(G.money >= QD110.PRICE), fn: () => Bag110.pick(k) }));
+    btns.push({ text: first ? '不用了' : left.length ? '這樣就好' : '繼續', cls: left.length ? '' : 'primary', fn: () => Bag110.leave(!left.length) });
+    const poor = left.length && !(G.money >= QD110.PRICE) ? '<p class="qd159-poor">身上的錢不夠一千文。</p>' : '';
+    UI.modal(`<div class="qd159"><h2>✦ 奇袋商</h2><p>${say}</p>${poor}</div>`, btns, { noClose: true, cls: 'qd159-box' });
+  },
+  pick(kind) {
+    const r = Explore.run;
+    const p = Bag110.buy(kind);
+    if (!p) return Bag110.open('奇袋商搖搖頭。「錢不夠的話，袋子是不會開的。」');
+    if (r && r.qd110) { r.qd110.used[kind] = p; r.qd110.n++; }
+    UI.renderTop(); Explore.render();
+    const res = Bag110.result(p);
+    const after = () => { Explore.log(res, 'result'); Bag110.open(res + (QD110.KINDS.some((k) => !r.qd110.used[k]) ? '<br>「還要再挑一個嗎？」' : '')); };
+    try { Anim110.play(p, after); } catch (e) { Dbg.err(e, 'qd159'); after(); }
+  },
+  result(p) {
+    const d = Bag110.item(p), say = QD110.SAY[p.tier] || QD110.SAY[1];
+    return `袋口一鬆，掉出了「${d.name}」（${Tier.name(p.tier)}${QD110.BAG[p.kind].what}）。奇袋商探頭看了一眼：${say[Math.floor(Math.random() * say.length)]}`;
+  },
+  leave(done) {
+    if (!done) Explore.log('奇袋商聳聳肩，把袋子甩回背上。「有緣再見。」一轉眼就不見了。', 'result');
+    const r = Explore.run;
+    if (r && r.pool <= 0) return Explore.finish(true);
+    Explore.render();
   },
   headless(r) {
     const k = QD110.HL_KIND;
@@ -2518,8 +2561,8 @@ const Anim110 = {
   // 時間表（毫秒）：晃動 → 開袋（三格）→ 光 → 道具跳出來
   T: { shake: 0, open1: 1300, open2: 1750, open3: 2200, glow: 2450, item: 2950, done: 3600 },
   snd(n, d) { try { if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play(n, d); } catch (e) { Dbg.err(e); } },
-  play(p) {
-    if (typeof document === 'undefined' || (typeof Explore !== 'undefined' && Explore.headless)) return;
+  play(p, onEnd) {
+    if (typeof document === 'undefined' || (typeof Explore !== 'undefined' && Explore.headless)) return onEnd && onEnd();
     Anim110.close();
     const d = Bag110.item(p), col = QD110.GLOW[p.tier] || QD110.GLOW[1];
     const el = document.createElement('div');
@@ -2541,7 +2584,7 @@ const Anim110 = {
     const bag = el.querySelector('.qd-bag');
     const setF = (f) => { bag.innerHTML = ''; frames[f].className = 'qd-bagc'; bag.appendChild(frames[f]); };
     setF(0);
-    const C = { el, p, timers: [], stage: 'run' };
+    const C = { el, p, timers: [], stage: 'run', onEnd: onEnd || null };   // v159：點掉動畫以後才接下一步（Bag110.pick）
     Anim110.cur = C;
     const at = (ms, fn) => C.timers.push(setTimeout(() => { if (Anim110.cur === C) fn(); }, ms));
     el.classList.add('s-shake'); Anim110.snd('drumroll');
@@ -2578,6 +2621,7 @@ const Anim110 = {
     if (!C) return;
     C.timers.forEach(clearTimeout);
     if (C.el && C.el.parentNode) C.el.parentNode.removeChild(C.el);
+    if (C.onEnd) { const f = C.onEnd; C.onEnd = null; try { f(); } catch (e) { Dbg.err(e, 'Anim110.close'); } }
   },
 };
 

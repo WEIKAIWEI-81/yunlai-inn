@@ -2281,19 +2281,35 @@ const BAL65 = {
 // ・弱化：到敵人下一次出手為止，攻擊 ×0.8、防禦 ×0.6
 // ・比武（踢館）不用這三種抗性，也不會中毒、弱化
 const Res65 = {
+  // v158（使用者 2026-12-20，定身太強）：殭屍王 0 → 20%，再每隻王照原本的抗定加 10～25 個百分點，
+  //   越好定的加越多：加多少 = 25 −（原本 − 15）× 0.3，四捨五入到 1%（天狼星獸 15% 加 25、蝕歲龍 65% 加 10）
+  //   原本的表：熔岩石魔 0.3、殭屍王 0、玄尾妖狐 0.2、無名劍魄 0.2、天狼星獸 0.15、流霞蛟王 0.25、偃甲巨像 0.4、畫戟戰魂 0.3、劍心魔 0.3、
+  //   玄溟巨鰲 0.4、千悔魘 0.25、燼心地龍 0.4、冥河擺渡人 0.2、玄霜木后 0.35、萬機天樞 0.5、天劍遺鋒 0.35、隕星天狗 0.35、破陣鬼將 0.3、
+  //   九霄鸞鳥 0.35、沉淵古鯨 0.45、無相鏡主 0.4、雷閣舊主 0.4、三砂衛 0.5、司歲 0.6、蝕歲龍 0.55（battle-09 BOSS90 照司歲拉到 0.65）、表上沒有的頭目 0.3
+  //   抗弱化原本照抗定 ×0.8 算，這次不跟著變：WEAK 寫死成原本的數字
   STUN: {
-    lavagolem: 0.3, zombieking: 0, blackfox: 0.2, swordsoul: 0.2, skywolf: 0.15, xiadragon: 0.25,
-    colossus: 0.4, halberdsoul: 0.3, yandemon: 0.3, guiao: 0.4, qianhui: 0.25,
-    emberwyrm: 0.4, ferrylord: 0.2, frostfox: 0.35, tianshu: 0.5, skyblade: 0.35, meteorhound: 0.35,
-    wargeneral: 0.3, luanbird: 0.35, deepwhale: 0.45, wuxiang: 0.4, bellsoul: 0.4,
-    shazuo: 0.5, shaci: 0.5, shalai: 0.5, sisui: 0.6, shisuilong: 0.55,
+    lavagolem: 0.51, zombieking: 0.44, blackfox: 0.44, swordsoul: 0.44, skywolf: 0.4, xiadragon: 0.47,
+    colossus: 0.58, halberdsoul: 0.51, yandemon: 0.51, guiao: 0.58, qianhui: 0.47,
+    emberwyrm: 0.58, ferrylord: 0.44, frostfox: 0.54, tianshu: 0.65, skyblade: 0.54, meteorhound: 0.54,
+    wargeneral: 0.51, luanbird: 0.54, deepwhale: 0.61, wuxiang: 0.58, bellsoul: 0.58,
+    shazuo: 0.65, shaci: 0.65, shalai: 0.65, sisui: 0.72, shisuilong: 0.75,
   },
   STUN_TAG: { stone: 0.3 },               // 一般妖物：岩石類比較定不住
-  STUN_BOSS: 0.3,                         // 表上沒有的頭目
+  STUN_BOSS: 0.51,                        // 表上沒有的頭目（v158：0.3 → 0.51）
+  // v159（作者 2026-12-20：異種的定身抗性 +10～30%，照難度和種類）：異種（一般妖物的異種、整種都是異種的劇情妖物）比原本多抗一些
+  //   等級：Lv 8 以下 +10%，到 Lv 60 以上 +22%（中間照比例）；種類再加：石頭、機關最難定住，亡者、鬼魂、火其次，野獸、水族、精怪、草木少一點；最多 +30%
+  VAR_STUN: { lo: 0.1, span: 0.12, lv0: 8, lv1: 60, max: 0.3, tag: { stone: 0.08, machine: 0.08, undead: 0.06, ghost: 0.05, fire: 0.05, beast: 0.04, aquatic: 0.03, sprite: 0.03, plant: 0.02 } },
   POISON_TAG: { undead: 1, stone: 1, spirit: 1, fire: 0.5 },
   POISON_BOSS: 1, POISON_BOSS_BEAST: 0.5, // 頭目大多不會中毒，野獸類的頭目一半（身上是石頭、屍身的照樣不會中毒）
   POISON: { shisuilong: 1 },              // 個別頭目的抗毒
-  WEAK: {},                               // 個別頭目的抗弱（沒寫的照抗定 ×0.8）
+  // 個別頭目的抗弱（沒寫的照抗定 ×0.8）；v158 起寫死成 v158 以前的抗定 ×0.8，抗定加了也不跟著變
+  WEAK: {
+    lavagolem: 0.24, zombieking: 0, blackfox: 0.16, swordsoul: 0.16, skywolf: 0.12, xiadragon: 0.2,
+    colossus: 0.32, halberdsoul: 0.24, yandemon: 0.24, guiao: 0.32, qianhui: 0.2,
+    emberwyrm: 0.32, ferrylord: 0.16, frostfox: 0.28, tianshu: 0.4, skyblade: 0.28, meteorhound: 0.28,
+    wargeneral: 0.24, luanbird: 0.28, deepwhale: 0.36, wuxiang: 0.32, bellsoul: 0.32,
+    shazuo: 0.4, shaci: 0.4, shalai: 0.4, sisui: 0.48, shisuilong: 0.52,
+  },
   WEAK_K: 0.8,
   WEAK_ATK: 0.8, WEAK_DEF: 0.6,           // 弱化時的攻擊、防禦
   PSN_N: 3,                               // 中毒幾回合
@@ -2309,7 +2325,15 @@ const Res65 = {
     if (d && d.res65 && d.res65.stun != null) return d.res65.stun;
     if (Res65.isBoss(b)) { const k = Res65.key(b); return Res65.STUN[k] != null ? Res65.STUN[k] : Res65.STUN_BOSS; }
     let r = 0; for (const t of Res65.tags(b)) r = Math.max(r, Res65.STUN_TAG[t] || 0);
-    return r;
+    return Math.min(0.9, r + Res65.varStun(b));
+  },
+  varStun(b) {
+    const id = Res65.idOf(b);
+    if (!b || !(b.el86 || (id && ELITE86.OWN[id]))) return 0;
+    const V = Res65.VAR_STUN, L = Number.isFinite(b.L) ? b.L : 0;
+    const k = Math.max(0, Math.min(1, (L - V.lv0) / (V.lv1 - V.lv0)));
+    let t = 0; for (const g of Res65.tags(b)) t = Math.max(t, V.tag[g] || 0);
+    return Math.min(V.max, Math.round((V.lo + V.span * k + t) * 100) / 100);
   },
   poison(b) {
     const d = Res65.def(b);

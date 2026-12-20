@@ -15,7 +15,7 @@ const SHOW = {
   max: (lv) => lv >= 5 ? 2 : lv >= 4 ? 1 : 0,
   artK: 0.25,                 // 才藝 100 ＝ 耐心 +25%
   cap: 0.5,                   // 一層樓最多 +50%
-  stageBonus: 1.25,           // 有蓋戲台
+  stageBonus: 1.25,           // 有蓋戲台（v159 起看表演台的等級，DecorLv.perf()）
   pos1: [{ x: 146, y: 144 }, { x: 160, y: 144 }],
   pos2: [{ x: 1044, y: 128 }, { x: 1058, y: 128 }],
 };
@@ -33,6 +33,24 @@ const Stage = {
     for (const id in G.companions) { const c = G.companions[id]; if (c && c.attr && c.attr.art == null) c.attr.art = Stage.artOf(id); }
   },
   can(id) { return typeof Skills !== 'undefined' && Skills.school(id) === 'show'; },
+  // v159：表演台畫在哪幾層。有人表演就在表演的那一層（兩層都有人就各一座，等級一樣）；沒人表演就在選好的那一層
+  floors() {
+    if (!DecorLv.of('stage')) return [];
+    const fs = [1, 2].filter((f) => Stage.anyOn(f));
+    return fs.length ? fs : [G.stageFloor === 2 && State.has2F() ? 2 : 1];
+  },
+  // Sim.draw 用：這一層要畫的表演台（排序的 y 放在表演的人前面一點，人站在台上會畫在台子上面）
+  items(g, v2) {
+    if (!(G.innLevel >= SHOW.lv)) return [];
+    const n = DecorLv.of('stage'), fs = Stage.floors();
+    if (v2) return fs.includes(2) ? [{ y: 117, draw: () => drawShowStage(g, SCENE.F2 + 27, 118, n) }] : [];
+    return fs.includes(1) ? [{ y: 133, draw: () => drawShowStage(g, 129, 134, n) }] : [];
+  },
+  // 裝潢頁：表演台放一樓還是二樓（表演的人一起搬過去）
+  floorPick() {
+    const fs = Stage.floors(), two = fs.length > 1;
+    return `<div class="floor-pick dec159-fl"><small>放在</small>${[1, 2].map((f) => `<button class="btn xs ${!two && fs[0] === f ? 'on' : ''}" data-act="stageFloor" data-f="${f}">${f === 1 ? '一樓' : '二樓'}</button>`).join('')}${two ? '<small>（一樓、二樓各一座）</small>' : ''}</div>`;
+  },
   on() { return typeof G !== 'undefined' && G && G.innLevel >= SHOW.lv; },
   anyOn(floor) {
     if (!Stage.on()) return false;
@@ -48,7 +66,7 @@ const Stage = {
   // 一位表演者的效果
   power(id, fat) {
     const a = State.effAttr(id, 'perform').art || 0, sh = Stage.showOf(id);
-    const mul = (G.decor && G.decor.stage ? SHOW.stageBonus : 1) * (fat == null ? 1 : fat);
+    const mul = DecorLv.perf() * (fat == null ? 1 : fat);
     return { calm: (a / 100 * SHOW.artK + sh.calm) * mul, sat: sh.sat * mul, tip: sh.tip * mul };
   },
   // 夥計頁的提示
@@ -59,7 +77,7 @@ const Stage = {
     const on = ps.filter(id => G.companions[id].job === 'perform');
     if (!on.length) return `<p class="hint">🎭 ${ps.map(id => State.name(id)).join('、')}是表演系：排到「表演」，客人等菜會更有耐心（最多 ${SHOW.max(G.innLevel)} 人）。</p>`;
     const f = (fl) => { let c = 0; for (const id of on) if (((G.companions[id].floor === 2 && State.has2F()) ? 2 : 1) === fl) c += Stage.power(id, State.fatigue(id)).calm; return Math.round(Math.min(SHOW.cap, c) * 100); };
-    return `<p class="hint">🎭 表演中：一樓客人耐心 +${f(1)}%${State.has2F() ? `・二樓 +${f(2)}%` : ''}${G.decor && G.decor.stage ? '（戲台加成）' : ''}。</p>`;
+    return `<p class="hint">🎭 表演中：一樓客人耐心 +${f(1)}%${State.has2F() ? `・二樓 +${f(2)}%` : ''}${DecorLv.of('stage') ? '（表演台加成）' : ''}。</p>`;
   },
 };
 
@@ -137,24 +155,110 @@ const Stage = {
 })();
 
 // ---------- 畫面：表演台 ----------
-function drawShowStage(g, x0, y0) {
-  g.fillStyle = '#5a3418'; g.fillRect(x0, y0 + 12, 48, 4);                      // 台前
-  g.fillStyle = '#a0702c'; g.fillRect(x0, y0, 48, 12);                          // 台面
-  g.fillStyle = '#b8843a'; for (let x = x0; x < x0 + 48; x += 6) g.fillRect(x, y0, 3, 12);
-  g.fillStyle = '#b02a24'; g.fillRect(x0 + 2, y0 + 12, 44, 3);                  // 紅布
-  g.fillStyle = '#e0b048'; for (let x = x0 + 4; x < x0 + 46; x += 8) g.fillRect(x, y0 + 13, 2, 1);
-  g.fillStyle = '#3a2210'; g.fillRect(x0 - 1, y0 - 10, 2, 26); g.fillRect(x0 + 47, y0 - 10, 2, 26);   // 燈籠柱
-  g.fillStyle = '#e04030'; g.fillRect(x0 - 2, y0 - 12, 4, 4); g.fillRect(x0 + 46, y0 - 12, 4, 4);
-  g.fillStyle = '#ffd070'; g.fillRect(x0 - 1, y0 - 11, 2, 2); g.fillRect(x0 + 47, y0 - 11, 2, 2);
+// v159：表演台分三級（DecorLv.of('stage')）。1 級木台紅布；2 級加台階、雕花和燈籠；3 級再搭綵樓，台上鋪紅毯
+function drawShowStage(g, x0, y0, n) {
+  n = n || 1;
+  const F = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  F('rgba(20,8,4,0.22)', x0 - 1, y0 + 16, 50, 2);   // 台底影子
+  if (n >= 3) {   // 綵樓：朱紅木柱、飛簷翹角橫楣、中央金紋小匾、雙拱彩綢
+    // 兩根朱漆圓柱與柱礎
+    F('#4a120e', x0 - 2, y0 - 24, 3, 39); F('#4a120e', x0 + 47, y0 - 24, 3, 39);
+    F('#8e221a', x0 - 2, y0 - 24, 2, 38); F('#8e221a', x0 + 47, y0 - 24, 2, 38);
+    F('#c44634', x0 - 2, y0 - 23, 1, 36); F('#c44634', x0 + 47, y0 - 23, 1, 36);
+    F('#3a2418', x0 - 3, y0 + 13, 5, 3); F('#3a2418', x0 + 46, y0 + 13, 5, 3);
+    // 飛簷翹角黛瓦頂
+    F('#2a202c', x0 - 6, y0 - 29, 60, 2); F('#46384a', x0 - 5, y0 - 29, 58, 1);
+    F('#2a202c', x0 - 8, y0 - 30, 3, 1); F('#2a202c', x0 + 53, y0 - 30, 3, 1);   // 兩端翹角
+    F('#e0b048', x0 - 8, y0 - 31, 2, 1); F('#e0b048', x0 + 54, y0 - 31, 2, 1);   // 翹角金尖
+    F('#e0b048', x0 - 4, y0 - 28, 56, 1);
+    // 橫楣＋中央小匾
+    F('#5c1610', x0 - 4, y0 - 27, 56, 4); F('#8c2218', x0 - 3, y0 - 26, 54, 2);
+    F('#e0b048', x0 - 4, y0 - 24, 56, 1);
+    for (let x = x0 + 2; x < x0 + 46; x += 8) F('#e0b048', x, y0 - 26, 2, 1);
+    F('#2c1610', x0 + 18, y0 - 27, 12, 4); F('#e0b048', x0 + 19, y0 - 26, 10, 2); F('#9c241c', x0 + 20, y0 - 26, 8, 2); F('#ffe080', x0 + 22, y0 - 26, 4, 1);
+    // 雙拱紅綢＋高光＋三處金流蘇
+    for (let k = 0; k <= 48; k++) {
+      const y = y0 - 23 + Math.round(Math.sin(Math.PI * (k % 24) / 24) * 4);
+      F('#9e202c', x0 + k, y + 1, 1, 2); F('#d83648', x0 + k, y, 1, 2); F('#f47888', x0 + k, y, 1, 1);
+    }
+    F('#f0c040', x0 + 23, y0 - 22, 2, 5); F('#c83428', x0 + 23, y0 - 18, 2, 1);
+    F('#f0c040', x0, y0 - 22, 1, 6); F('#f0c040', x0 + 47, y0 - 22, 1, 6);
+  }
+  if (n >= 2) {   // 兩階立體木台階
+    F('#3a2010', x0 + 13, y0 + 16, 22, 4);
+    F('#7c4c24', x0 + 14, y0 + 16, 20, 1); F('#5c3618', x0 + 14, y0 + 17, 20, 1);
+    F('#925c2e', x0 + 15, y0 + 18, 18, 1); F('#4a2a12', x0 + 15, y0 + 19, 18, 1);
+  }
+  // 台座外框與台面木板（橫向木沿高光＋自然木紋）
+  F('#3a2010', x0 - 1, y0 - 1, 50, 17);
+  F('#5a3418', x0, y0 + 12, 48, 4);
+  F('#9e6e32', x0, y0, 48, 12);
+  F('#be8c46', x0, y0, 48, 2);                           // 台面後緣受光
+  g.fillStyle = '#8a5c28'; for (let y = y0 + 3; y < y0 + 12; y += 3) g.fillRect(x0, y, 48, 1);   // 橫向木板縫
+  g.fillStyle = '#b07e3c'; for (let x = x0 + 4; x < x0 + 46; x += 12) g.fillRect(x, y0 + 1, 4, 1);
+  if (n >= 3) {   // 紅錦地毯（滾邊＋四角金飾＋金花）
+    F('#741816', x0 + 3, y0 + 2, 42, 9); F('#b62c26', x0 + 4, y0 + 3, 40, 7); F('#cf3c32', x0 + 5, y0 + 4, 38, 5);
+    F('#e0b048', x0 + 4, y0 + 3, 2, 1); F('#e0b048', x0 + 42, y0 + 3, 2, 1); F('#e0b048', x0 + 4, y0 + 9, 2, 1); F('#e0b048', x0 + 42, y0 + 9, 2, 1);
+    g.fillStyle = '#e8bc54'; for (let x = x0 + 9; x < x0 + 40; x += 6) g.fillRect(x, y0 + 6, 2, 1);
+  }
+  // 台前紅布帷幔（帶垂褶陰影與金邊）
+  F('#94201c', x0 + 1, y0 + 12, 46, 4);
+  F('#be2e26', x0 + 2, y0 + 12, 44, 3);
+  g.fillStyle = '#7e1a18'; for (let x = x0 + 8; x < x0 + 44; x += 8) g.fillRect(x, y0 + 12, 1, 3);   // 帷幔褶皺
+  g.fillStyle = '#e8bc54'; for (let x = x0 + 4; x < x0 + 45; x += 8) g.fillRect(x, y0 + 13, 2, 1);
+  if (n >= 2) {   // 台前金色回紋底邊
+    g.fillStyle = '#e0b048'; for (let x = x0 + 2; x < x0 + 46; x += 4) g.fillRect(x, y0 + 15, 2, 1);
+  }
+  if (n < 3) {    // 燈籠柱（1 級深木柱＋小紅燈籠；2 級朱漆柱＋金頂大燈籠與紅穗）
+    const h = n >= 2 ? 30 : 25, t = y0 - h + 16;
+    const pc = n >= 2 ? '#7a1c16' : '#3a2210', ph = n >= 2 ? '#b03c2c' : '#5e3a20';
+    F(pc, x0 - 2, t, 3, h); F(pc, x0 + 47, t, 3, h);
+    F(ph, x0 - 2, t, 1, h); F(ph, x0 + 47, t, 1, h);
+    F('#2a180c', x0 - 3, y0 + 14, 5, 2); F('#2a180c', x0 + 46, y0 + 14, 5, 2);   // 柱腳座
+    const lw = n >= 2 ? 6 : 4, ly = t - (n >= 2 ? 4 : 3);
+    for (const lx of [x0 - 1, x0 + 48]) {
+      F('rgba(255,190,90,0.14)', lx - lw / 2 - 2, ly - 1, lw + 4, lw + 3);   // 暖燈暈
+      F('#e0b048', lx - lw / 2, ly - 1, lw, 1);
+      F('#b8241e', lx - lw / 2, ly, lw, lw);
+      F('#e84836', lx - lw / 2 + 1, ly + 1, lw - 2, lw - 2);
+      F('#ffe080', lx - 1, ly + 1, 2, Math.max(1, lw - 3));
+      F('#e0b048', lx - lw / 2, ly + lw, lw, 1);
+      if (n >= 2) { F('#c83428', lx, ly + lw + 1, 1, 2); }
+    }
+  } else {        // 3 級：柱上宮燈（暖暈＋金框＋紅穗）
+    for (const lx of [x0 - 1, x0 + 48]) {
+      F('rgba(255,196,100,0.16)', lx - 5, y0 - 14, 11, 11);
+      F('#e0b048', lx - 3, y0 - 12, 7, 1); F('#9c1818', lx - 2, y0 - 11, 5, 6);
+      F('#e84a3a', lx - 1, y0 - 10, 3, 4); F('#ffe488', lx, y0 - 9, 1, 2);
+      F('#e0b048', lx - 3, y0 - 11, 1, 6); F('#e0b048', lx + 3, y0 - 11, 1, 6);
+      F('#e0b048', lx - 3, y0 - 5, 7, 1); F('#c83a2a', lx, y0 - 4, 1, 3);
+    }
+  }
+}
+// 沒買表演台：表演的人站在一塊古風紅毯上
+function drawShowMat(g, x0, y0) {
+  g.fillStyle = 'rgba(20,8,4,0.22)'; g.fillRect(x0 + 1, y0 + 9, 42, 2);
+  g.fillStyle = '#6e1816'; g.fillRect(x0, y0, 42, 9);
+  g.fillStyle = '#a82c26'; g.fillRect(x0 + 1, y0 + 1, 40, 7);
+  g.fillStyle = '#c43a30'; g.fillRect(x0 + 2, y0 + 2, 38, 5);
+  g.fillStyle = '#e0b048';
+  g.fillRect(x0 + 2, y0 + 2, 2, 1); g.fillRect(x0 + 38, y0 + 2, 2, 1);
+  g.fillRect(x0 + 2, y0 + 6, 2, 1); g.fillRect(x0 + 38, y0 + 6, 2, 1);
+  for (let x = x0 + 7; x < x0 + 36; x += 6) g.fillRect(x, y0 + 4, 2, 1);
+  // 左右流蘇
+  g.fillStyle = '#d8a642';
+  for (let y = y0 + 1; y < y0 + 8; y += 2) { g.fillRect(x0 - 1, y, 1, 1); g.fillRect(x0 + 42, y, 1, 1); }
 }
 (function () {
   if (typeof drawInnBackground === 'function') {
     const b0 = drawInnBackground;
-    drawInnBackground = function (g, opts) { const out = b0.apply(this, arguments); if ((opts.level || 1) >= SHOW.lv && Stage.anyOn(1)) drawShowStage(g, 129, 134); return out; };
+    // v159：買了表演台才有台子（照等級畫），沒買只鋪一塊紅毯讓表演的人站
+    //   台子本身跟桌子、人一起排前後（Stage.items，Sim.draw 呼叫），綵樓才不會被後面的桌子蓋住
+    drawInnBackground = function (g, opts) { const out = b0.apply(this, arguments); if ((opts.level || 1) >= SHOW.lv && !Stage.floors().includes(1) && Stage.anyOn(1)) drawShowMat(g, 131, 138); return out; };
   }
   if (typeof drawInnUpstairs === 'function') {
     const u0 = drawInnUpstairs;
-    drawInnUpstairs = function (g, opts) { const out = u0.apply(this, arguments); if (Stage.anyOn(2)) drawShowStage(g, 27, 118); return out; };
+    drawInnUpstairs = function (g, opts) { const out = u0.apply(this, arguments); if (!Stage.floors().includes(2) && Stage.anyOn(2)) drawShowMat(g, 29, 122); return out; };
   }
 })();
 
@@ -228,7 +332,7 @@ Object.assign(BOND_EVENTS, {
 Object.assign(ROMANCE, {
   guqu: {
     ask: [['narr', '打烊後，顧曲把琵琶放在膝上，卻遲遲沒有彈。'], ['guqu', '少掌櫃，三百年來，我的曲子都是彈給天看的。'], ['guqu', '可是這些日子，我寫的每一首新曲子，都只想彈給一個人聽。'], ['guqu', '……以後，可以讓我只為你彈嗎？']],
-    yes: [['guqu', '……那這把琵琶，從今以後就是你的了。曲子也是。'], ['narr', '他彈了一首很短的曲子。曲名還沒有，他說要等你們一起過完很多個黃昏，再慢慢取。']],
+    yes: [['guqu', '……那以後我彈的每一首曲子，都是彈給你聽的。'], ['narr', '他彈了一首很短的曲子。曲名還沒有，他說要等你們一起過完很多個黃昏，再慢慢取。']],
     no: [['guqu', '……沒關係。知音難覓，能遇到你這樣一位，已經是三生有幸了。'], ['guqu', '那我就繼續為客棧彈琵琶吧。每一首，你都會是第一個聽的人。']],
   },
 });

@@ -7120,6 +7120,22 @@ const Stage140 = (function () {
   const off = (e) => !S.ents.includes(e);
   const walkTo = (e, p, o) => {
     e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;
+    // v159（作者 2026-12-20：胡九娘從屋頂跳下來要有輕盈感、配音效）：門前的屋頂和地面之間改成一躍而下／一躍而上，不再斜斜滑過去
+    if (S.scene === 'front' && (e.y < 110) !== (p.y < 110)) e.path = [{ x: p.x, y: p.y, hop: true }];
+  };
+  // v159：照拋物線跳過去（walkTo 放的 hop 點）。橫向等速，往上掠一點再落下；起跳、落地各一聲（audio-03 的 v159hop）
+  const hopSnd = (n) => { try { if (!(typeof Skip143 !== 'undefined' && Skip143.on)) Sfx.play(n); } catch (err) { Dbg.err(err, 'v159hop'); } };
+  const hopStep = (e, tg, dt) => {
+    if (!e.hop) {
+      e.hop = { x0: e.x, y0: e.y, t: 0, d: 0.5 + Math.min(0.3, Math.hypot(tg.x - e.x, tg.y - e.y) / 400) };
+      if (Math.abs(tg.x - e.x) > 0.5) e.face = tg.x < e.x ? -1 : 1;
+      e.pose = null; hopSnd('hop_light');
+    }
+    const h = e.hop; h.t += dt;
+    const k = Math.min(1, h.t / h.d), ease = k < 0.5 ? k * 1.1 : 0.55 + (k - 0.5) * 0.9;   // 起跳快一點、落下前稍微停在空中
+    e.x = h.x0 + (tg.x - h.x0) * ease; e.y = h.y0 + (tg.y - h.y0) * ease;
+    e.dy = -R(Math.sin(Math.PI * k) * (12 + Math.abs(tg.y - h.y0) * 0.14));
+    if (k >= 1) { e.x = tg.x; e.y = tg.y; e.dy = 0; e.hop = null; e.path.shift(); hopSnd('land_soft'); }
   };
   ACT.put = (b, who, sp) => { const p = spot(sp, who) || spot('mid'); let e = find(who); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
   ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
@@ -7503,6 +7519,7 @@ const Stage140 = (function () {
         while (budget > 0 && e.path.length) {
           const tg = e.path[0];
           if (tg.tp) { e.x = tg.x; e.y = tg.y; e.path.shift(); continue; }
+          if (tg.hop) { hopStep(e, tg, dt); budget = 0; break; }   // v159
           const dx = tg.x - e.x, dy = tg.y - e.y, d = Math.hypot(dx, dy);
           if (Math.abs(dx) > 0.5) e.face = dx < 0 ? -1 : 1;
           if (d <= budget) { e.x = tg.x; e.y = tg.y; e.path.shift(); budget -= d; }
@@ -7553,7 +7570,7 @@ const Stage140 = (function () {
     // 畫面停住太久（分頁藏起來）：這一批直接做完
     flushAll() {
       for (let k = 0; k < 400 && S.batches.length; k++) this.tick(0.25);
-      for (const e of S.ents) { if (e.path.length) { const p = e.path[e.path.length - 1]; e.x = p.x; e.y = p.y; e.path = []; if (e.leaving) e.gone = true; } }
+      for (const e of S.ents) { if (e.hop) { e.hop = null; e.dy = 0; } if (e.path.length) { const p = e.path[e.path.length - 1]; e.x = p.x; e.y = p.y; e.path = []; if (e.leaving) e.gone = true; } }
       S.fade = null;
       this.tick(0);
     },

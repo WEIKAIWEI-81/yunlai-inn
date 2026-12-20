@@ -104,6 +104,14 @@ const Caps = {
   //   疊在這一輪的境界上限上面（battle-02 v26core 那一層），最多 999
   up(id, k) { const c = typeof G !== 'undefined' && G && G.companions ? G.companions[id] : null, v = c && c.capUp ? c.capUp[k] : 0; return Number.isFinite(v) && v > 0 ? v : 0; },
   attrMax(id, k) { return Caps.of(id, k) / 10; },                                     // 經營能力的內部刻度（0～100）
+  // v159：經營能力加 n（內部刻度），回傳真正加上去的量。已經到個人上限就回傳 0，呼叫的地方就不跳「廚藝 +20」這類訊息
+  gainAttr(id, k, n) {
+    const c = G.companions[id]; if (!c || !c.attr || !(n > 0)) return 0;
+    const v = Number.isFinite(c.attr[k]) ? c.attr[k] : 0, cap = Math.min(100, Caps.attrMax(id, k));
+    const d = Math.max(0, Math.min(cap, v + n) - v);
+    if (d > 0) c.attr[k] = v + d;
+    return d;
+  },
   sum(id) { const t = Caps.table(id); return STAT_KEYS.reduce((s, k) => s + t[k], 0); },
   disp(v) { return Math.round((v || 0) * 10); },                                      // 經營能力顯示 ×10
   // 經營、戰鬥能力都夾在個人上限內
@@ -160,22 +168,24 @@ Object.assign(POTIONS, {
 for (const k of ['qipill', 'qidew', 'qielixir']) if (!POTION_ORDER.includes(k)) POTION_ORDER.push(k);
 
 // ---------- 專屬兵器（only：只有這個人能裝；數值是 999 刻度） ----------
-//  src：aff＝好感到了本人自己拿出來｜shop＝鐵匠鋪（要姜鐵兒在、本人在、過了某個月）｜boss＝頭目第一次倒下｜quest＝專屬支線獎勵（Gear.give）
+//  src：bond＝第幾次羈絆事件演完時本人拿出來（v159：原本是好感到了、隔天早上直接給，改到劇情裡交出來，台詞在 story-09 的 BONDGEAR159）｜shop＝鐵匠鋪（要姜鐵兒在、本人在、過了某個月）｜boss＝頭目第一次倒下｜quest＝專屬支線獎勵（Gear.give）
+//  v158（2026-12-20 使用者要求）：鐵匠鋪不再直接賣 shop 的專屬兵器，改賣它的鍛造圖紙（price 的三分之一，Gear.bpPrice），
+//    買了記進 G.forge111.known，再到冶煉頁照一般圖紙打造（inn-06 的 Forge.craftable 放行這幾件；祕境不會掉這幾張）
 const ONLY_WEAPONS = {
-  wuming:    { name: '無名劍',     kind: '劍', tier: 5, wu: 320, spd: 100, per: 60, only: ['yan'],      src: { aff: 85 },  lore: '劍身無銘。他說，名字留在了很遠的地方。' },
-  guanhong:  { name: '貫虹戟',     kind: '戟', tier: 5, wu: 360, def: 60,           only: ['lubu'],     src: { aff: 60 },  lore: '一戟刺出，像把天邊的虹扯了下來。' },
-  xuanji:    { name: '璇璣星盤',   kind: '珠', tier: 5, ling: 330, per: 60,         only: ['yaoguang'], src: { aff: 85 },  lore: '盤上二十八宿，夜裡會自己慢慢轉。' },
-  jiaowei:   { name: '焦尾琵琶',   kind: '琴', tier: 5, ling: 280, spd: 80,         only: ['guqu'],     src: { aff: 60 },  lore: '琴尾有一段燒焦的痕跡，音色卻清得像水。' },
-  wanzhong:  { name: '晚鐘槌',     kind: '錘', tier: 5, ling: 300, def: 80,         only: ['zhongwan'], src: { aff: 60 },  lore: '敲過一萬個黃昏的鐘槌。' },
+  wuming:    { name: '無名劍',     kind: '劍', tier: 5, wu: 320, spd: 100, per: 60, only: ['yan'],      src: { bond: 3 },  lore: '劍身無銘。他說，名字留在了很遠的地方。' },
+  guanhong:  { name: '貫虹戟',     kind: '戟', tier: 5, wu: 360, def: 60,           only: ['lubu'],     src: { bond: 2 },  lore: '一戟刺出，像把天邊的虹扯了下來。' },
+  xuanji:    { name: '璇璣星盤',   kind: '珠', tier: 5, ling: 330, per: 60,         only: ['yaoguang'], src: { bond: 3 },  lore: '盤上二十八宿，夜裡會自己慢慢轉。' },
+  jiaowei:   { name: '焦尾琵琶',   kind: '琴', tier: 5, ling: 280, spd: 80,         only: ['guqu'],     src: { bond: 2 },  lore: '琴尾有一段燒焦的痕跡，音色卻清得像水。' },
+  wanzhong:  { name: '晚鐘槌',     kind: '錘', tier: 5, ling: 300, def: 80,         only: ['zhongwan'], src: { bond: 2 },  lore: '敲過一萬個黃昏的鐘槌。' },
   qinglan:   { name: '青嵐劍',     kind: '劍', tier: 4, wu: 230, agi: 80, spd: 60,  only: ['qing'],     src: { quest: 1 }, lore: '青嵐一脈的佩劍，出鞘時有山風的聲音。' },
   songfeng:  { name: '松風拂塵',   kind: '扇', tier: 4, ling: 240, spd: 40,         only: ['xuan'],     src: { quest: 1 }, lore: '師父留下的拂塵，塵尾是後山的松針。' },
   jiuwei:    { name: '九尾絨扇',   kind: '扇', tier: 4, ling: 250, agi: 60,         only: ['jiu'],      src: { boss: 'blackfox' }, lore: '扇面是狐尾的絨毛，搧起來有桃花的香氣。' },
   bailian:   { name: '百鍊鎚',     kind: '錘', tier: 4, wu: 260, def: 60,           only: ['tie'],      src: { shop: 6, price: 6000 }, lore: '她替自己打的第一把鎚，打壞了九十九次。' },
   chuanyun:  { name: '穿雲獵弓',   kind: '弓', tier: 4, wu: 200, per: 120,          only: ['moyu'],     src: { shop: 5, price: 5000 }, lore: '弦是山裡老藤搓的，射得穿雲。' },
-  zhenlang:  { name: '鎮浪拳套',   kind: '拳', tier: 4, wu: 240, def: 90,           only: ['hailao'],   src: { aff: 60 },  lore: '在浪頭上打出來的拳，拳套上還有鹽。' },
-  lianwen:   { name: '蓮紋菜刀',   kind: '刀', tier: 3, wu: 90, per: 90, spd: 40,   only: ['lian'],     src: { aff: 60 },  lore: '家傳的菜刀，刀背刻著一朵蓮花。切菜、防身都用它。' },
+  zhenlang:  { name: '鎮浪拳套',   kind: '拳', tier: 4, wu: 240, def: 90,           only: ['hailao'],   src: { bond: 2 },  lore: '在浪頭上打出來的拳，拳套上還有鹽。' },
+  lianwen:   { name: '蓮紋菜刀',   kind: '刀', tier: 3, wu: 90, per: 90, spd: 40,   only: ['lian'],     src: { bond: 2 },  lore: '家傳的菜刀，刀背刻著一朵蓮花。切菜、防身都用它。' },
   tiechi:    { name: '官府鐵尺',   kind: '棍', tier: 3, wu: 150, def: 60, per: 60,  only: ['shenyan'],  src: { quest: 1 }, lore: '量過無數案子的鐵尺。' },
-  zhenyuan:  { name: '鎮遠鏢旗',   kind: '棍', tier: 3, wu: 120, def: 160,          only: ['shan'],     src: { aff: 60 },  lore: '鏢局散了，旗還在。旗桿是實心的鐵。' },
+  zhenyuan:  { name: '鎮遠鏢旗',   kind: '棍', tier: 3, wu: 120, def: 160,          only: ['shan'],     src: { bond: 2 },  lore: '鏢局散了，旗還在。旗桿是實心的鐵。' },
   xuanhu:    { name: '懸壺金針',   kind: '針', tier: 3, ling: 150, per: 90,         only: ['baizhi'],   src: { quest: 1 }, lore: '救人的針，也認得出人身上的死穴。' },
   tiesuan:   { name: '鐵算盤',     kind: '珠', tier: 4, wu: 240, ling: 240, def: 45, agi: 45, per: 95, only: ['player'], src: { shop: 4, price: 4800 }, lore: '叔父留在櫃檯下的算盤，珠子是玄鐵打的，撥起來叮噹作響，敲妖撥帳都是一絕。' },
 };
@@ -264,29 +274,31 @@ const Gear = {
   // 專屬兵器的來源說明（給列表頁、裝備視窗用）
   srcText(w) {
     const s = (WEAPONS[w] || {}).src || {};
-    if (s.aff) return `好感 ${s.aff} 時本人拿出來`;
-    if (s.shop) return '鐵匠鋪（姜鐵兒在客棧時）';
+    if (s.bond) return '羈絆事件時本人拿出來';
+    if (s.shop) return '鐵匠鋪買圖紙，再冶煉打造（姜鐵兒在客棧時）';
     if (s.boss) return '打倒特定頭目';
     if (s.quest) return '完成專屬支線';
     return '';
   },
-  // 好感到了：本人把自己的兵器拿出來（每天早上檢查）
+  // v159：羈絆事件演完時本人交出來（BondGear159.give）。這裡只補舊存檔：那一次羈絆事件已經演過、兵器卻還沒拿到的（每天早上檢查）
   affCheck() {
     for (const w in ONLY_WEAPONS) {
       const d = ONLY_WEAPONS[w], s = d.src || {};
-      if (!s.aff || Armory.owned(w) > 0) continue;
+      if (!s.bond || Armory.owned(w) > 0) continue;
       const id = d.only[0], c = G.companions[id];
-      if (c && (id === 'player' || c.aff >= s.aff)) { Gear.give('weapon', w); if (!c.weapon) c.weapon = w; }
+      if (c && (c.bonds || 0) >= s.bond) { Gear.give('weapon', w); if (!c.weapon) c.weapon = w; }
     }
   },
   onlyShop() {
     if (!G.companions.tie) return [];
-    return Object.keys(ONLY_WEAPONS).filter(w => { const d = ONLY_WEAPONS[w], s = d.src || {}; return s.shop && State.month() >= s.shop && G.companions[d.only[0]] && Armory.owned(w) < 1; });
+    // v158：賣的是圖紙；已經會這張圖紙、或手上已經有這把（舊存檔直接買過）的就不再擺出來
+    return Object.keys(ONLY_WEAPONS).filter(w => { const d = ONLY_WEAPONS[w], s = d.src || {}; return s.shop && State.month() >= s.shop && G.companions[d.only[0]] && Armory.owned(w) < 1 && !Forge.known('w:' + w); });
   },
+  bpPrice(w) { const d = ONLY_WEAPONS[w], p = d && d.src && d.src.price; return p ? Math.round(p / 3 / 10) * 10 : 0; },   // 兵器價錢的三分之一，取到十文
   buyOnly(w) {
-    const d = ONLY_WEAPONS[w];
-    if (!d || !Gear.onlyShop().includes(w) || G.money < d.src.price) return false;
-    G.money -= d.src.price; Gear.give('weapon', w, true);
+    const d = ONLY_WEAPONS[w], p = Gear.bpPrice(w);
+    if (!d || !p || !Gear.onlyShop().includes(w) || G.money < p) return false;
+    G.money -= p; Forge.g(); G.forge111.known['w:' + w] = 1;
     return true;
   },
   // 飾品攤：凡品天天有；良品三月起；先鋒令、殿後鐵牌四月起
@@ -466,7 +478,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       return;
     }
     if (a === 'buyOnly') {
-      if (Gear.buyOnly(ds.id)) { UI.toast(`姜鐵兒把「${WEAPONS[ds.id].name}」交到你手上`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Gear.buyOnly(ds.id)) { UI.toast(`姜鐵兒把「${WEAPONS[ds.id].name}」的圖紙交給你，到「製作」的冶煉頁打造`, 'good'); UI.renderTop(); UI.renderTabBody(); }
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
@@ -480,9 +492,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       let h = tm0.apply(this, arguments);
       const only = Gear.onlyShop().map(w => {
         const d = WEAPONS[w];
-        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>專屬兵器・${d.name}</b>${Tier.badge(d.tier)}<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span><small>${Armory.statText(d)}</small></div><button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < d.src.price ? 'disabled' : ''}>${d.src.price} 文</button></div>`;
+        const p = Gear.bpPrice(w);   // v158：賣圖紙
+        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>圖紙・${d.name}</b>${Tier.badge(d.tier)}<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span><small>${Armory.statText(d)}</small></div><button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < p ? 'disabled' : ''}>${p} 文</button></div>`;
       }).join('');
-      if (only) h += `<h3 title="姜鐵兒替夥伴打的專屬兵器，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list">${only}</div>`;
+      if (only) h += `<h3 title="姜鐵兒替夥伴畫的專屬兵器圖紙，買了到冶煉頁打造，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list">${only}</div>`;
       const rows = Gear.shopList().map(t => {
         const d = TRINKETS[t];
         return `<div class="shop-item">${Gear.icon(d)}<div${Armory.tip(d)}><b>飾品・${d.name}</b>${Tier.badge(d.tier)}<small>${Gear.statText(d)}${Gear.owned(t) ? `・持有 ${Gear.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyTrinket" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;

@@ -127,6 +127,8 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 //      姜鐵兒加入時先會兩張凡品（FORGE111.START：鐵劍、牛皮短甲；舊存檔已經會的照舊）。
 //      還沒拿到的圖紙在冶煉頁不顯示（以前顯示「？？？」）
 //  ・異種掉的裝備、專屬兵器、信物不能打造
+//    v158（2026-12-20 使用者要求）：例外是鐵匠鋪「量身打造」賣圖紙的專屬兵器（Forge.shopOnly），買了圖紙照一般配方打，
+//    打出來的還是本人專用；這幾張不會從祕境、妖物、頭目、冶煉師那裡拿到（Forge.dropOK），也不算進同品級的難度排序
 //  ・學會的打法、珍品以上的礦石帶到下一輪（Cycle.onRecord／onApply）
 //  ・v126（2026-12-17 使用者要求）：姜鐵兒加入以後跳「解鎖！」視窗「「冶煉」已解鎖！」（Forge.newNote，接在 Story.unlockNotes 裡）。
 //    在祕境裡救出她的，等加入的對話、提示、戰利品頁都關掉才跳（Forge.soonNote）；其他時候加入的，回客棧或隔天早上跳
@@ -266,10 +268,14 @@ const Forge = {
   // ---------- 配方 ----------
   defOf(k, id) { return k === 'w' ? WEAPONS[id] : k === 'a' ? (typeof ARMORS !== 'undefined' ? ARMORS[id] : null) : TRINKETS[id]; },
   craftable(k, d) {
-    if (!d || !d.tier || d.e105 || d.only || d.sig || d.arenaOnly || d.curioOnly || d.gone111) return false;
-    if (d.unique && !d.craft111) return false;
+    const bp = Forge.shopOnly(d);   // v158：鐵匠鋪賣圖紙的專屬兵器可以打造
+    if (!d || !d.tier || d.e105 || (d.only && !bp) || d.sig || d.arenaOnly || d.curioOnly || d.gone111) return false;
+    if (d.unique && !d.craft111 && !bp) return false;
     return true;
   },
+  shopOnly(d) { return !!(d && d.only && d.src && d.src.shop); },
+  // v158：圖紙只在鐵匠鋪賣的（量身打造），祕境、妖物、頭目、冶煉師順手記下的都不給
+  dropOK(R) { return !Forge.shopOnly(Forge.d(R)); },
   lineOf(k, d) {
     if (k === 'w') return (d.ling || 0) > (d.wu || 0) ? 'S' : 'M';
     if (k === 'a') return 'M';
@@ -310,7 +316,7 @@ const Forge = {
     // v130：同一類、同一品級裡，價錢（沒有價錢的看數值加總）越高越難打：最好打的 +HARD%、最難的 -HARD%
     const score = (R) => { const d = Forge.defOf(R.k, R.item); if (d.price) return d.price; let v = 0; for (const k in CB) v += Math.abs(d[k] || 0); return v * 20; };
     const grp = {};
-    for (const R of out) (grp[R.k + R.tier] = grp[R.k + R.tier] || []).push(R);
+    for (const R of out) { if (!Forge.dropOK(R)) { R.hard = 0; continue; } (grp[R.k + R.tier] = grp[R.k + R.tier] || []).push(R); }   // v158：量身打造的不算進去，其他兵器的難度照舊
     for (const g in grp) {
       const L = grp[g].slice().sort((a, b) => score(a) - score(b)), H = typeof FORGE130 !== 'undefined' ? FORGE130.HARD : 5;
       L.forEach((R, i) => { R.hard = L.length > 1 ? Math.round(H - 2 * H * i / (L.length - 1)) : 0; });
@@ -388,7 +394,7 @@ const Forge = {
     if (!Forge.on()) return null;
     Forge.g();
     const roll = Math.random();
-    const pool = Forge.recipes().filter(R => !Forge.known(R.id) && R.tier <= cap);
+    const pool = Forge.recipes().filter(R => !Forge.known(R.id) && R.tier <= cap && Forge.dropOK(R));
     if (!pool.length) return null;
     const w = pool.map(x => src === 'boss' ? x.tier * x.tier : x.tier), tot = w.reduce((a, b) => a + b, 0);
     let t = roll * tot, R = pool[pool.length - 1];
@@ -528,7 +534,8 @@ const Forge = {
       const d = Forge.d(R), badge = typeof Tier !== 'undefined' ? Tier.badge(R.tier, R.tier >= INHERIT_TIER) : '';
       const L = Forge.lacks(R), own = Forge.owned(R), lock = R.tier > flv;   // v130：冶煉爐等級不夠的圖紙照樣列出來，不能打
       const btn = lock ? `<button class="btn sm" disabled>冶煉爐 ${R.tier} 級</button>` : `<button class="btn sm ${L.length ? '' : 'primary'}" data-act="forge111" data-id="${R.id}">打造</button>`;
-      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}</div><small class="fg111-st">${Forge.statOf(R)}</small>
+      const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';   // v158：量身打造的圖紙
+      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${only}</div><small class="fg111-st">${Forge.statOf(R)}</small>
         <div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>
         <div class="fg111-foot"><span class="fg111-have">持有 ${own}</span>${btn}</div></div></div>`;
     }).join('');
@@ -2115,6 +2122,7 @@ const Job150 = (() => {
       for (const w of S.workers) {
         const c = w && w.j150;
         if (!c || !c.em || now >= c.until || !EM150[c.em]) continue;
+        if (w.alpha != null && w.alpha <= 0.3) continue;   // v159：還沒下樓的人不畫
         if ((w.x >= SCENE.F2) !== !!v2) continue;
         try { EM150[c.em](g, R(w.x), R(w.y), now - c.t0); } catch (e) { Dbg.err(e, 'v150job'); }
       }
@@ -2210,3 +2218,158 @@ if (typeof window !== 'undefined') {
   window.Show157 = Show157;
   Boot.onLoad(() => { if (typeof Life32 !== 'undefined' && Life32.ACTS) for (const k in Show157.ACTS) Life32.ACTS[k] = Show157.ACTS[k]; });
 }
+
+;
+// ===== [v158gather] 外出採集道具（外出頁一到三格）、擅長的地方比較不會受傷 =====
+// 用途：2026-12-20 使用者要求。採集道具是職業道具（TOOLS）的一種，job 'gather'，裝在外出頁（G.equip.gather），派出去採集的人都帶著；能力（四捨五入）低於建議能力時受傷的機會，在擅長、拿手、有道具護著的地方變低
+// ============================================================
+//  v158：外出採集道具
+//  ・格子：一開始一格，客棧 4 級（大客棧）、6 級（雲來仙樓）各多一格（state.js 的 State.slots('gather')）
+//  ・效果寫在 TOOLS[t].g158：pw 能力、gather 帶回的食材、fishy 魚蝦蟹、rare 少見食材（INGREDIENTS[id].rare）的機會倍數、
+//    sta 回來扣的體力倍數、safe 比較不會受傷的地點（SAFE 的類別）＋ safeK 受傷機會倍數。
+//    結算在 state.js 的 State.resolveExpedition；派人畫面的能力、收穫預估看 battle-04 的 Fit.power（也加上道具）
+//  ・受傷（Gather158.hurtP）：能力（四捨五入）低於建議能力時，基本機會 HURT；擅長（喜歡）的地方 ×PLACE.like、拿手的 ×PLACE.pro；
+//    裝的道具護著那個地方再乘 safeK（幾件一起乘）。有「不會受傷而歸」技能的人照舊不會受傷
+//  ・取得：
+//    市集的「採集用品」攤（g158.shop：幾月起擺出來；外出解鎖以後才有，ui.js 的 UI.tabMarket 呼叫 shopHTML）；
+//    外出採集回來、祕境搜刮偶爾撿到（DROP；原地反覆搜刮照 mul 降低；g158.drop 的機會加倍；專屬支線給的不會撿到）；
+//    四位夥伴的專屬支線最後一步（QUEST，story-01 的 MateQuest.give 認 reward.tool）
+//  ・雜貨鋪、行商、寶物道具的抽法都不會抽到採集道具（state.js 那幾處排除 job 'gather'）
+//  ・帶到下一輪照職業道具的規則：珍品以上、不是 unique 的才帶（支線給的四件是 unique，下一輪走完支線再拿）
+//  ・圖示：TOOLS[t].form（art-02 的 ItemIcon.spec 先看它）
+// ============================================================
+const GATHER158 = {
+  HURT: 0.45,                         // 能力低於建議能力時受傷的基本機會（原本寫死在 resolveExpedition）
+  PLACE: { like: 0.5, pro: 0.25 },    // 擅長（喜歡）、拿手的地方，受傷的機會乘這個
+  DROP: { gather: 0.04, search: 0.015 },
+  // 道具護著的地方：起霧浪大、山路、很燙、洞裡和荒郊、冰天雪地、海上
+  SAFE: {
+    wet: ['mist', 'isle', 'tide'], hill: ['mist', 'snow', 'ladder'], hot: ['fire'],
+    wild: ['cave', 'north'], cold: ['snow', 'ladder', 'north'], sea: ['isle', 'xia', 'tide'],
+  },
+  QUEST: { shan: 'g_rope', hailao: 'g_compass', moyu: 'g_flute', aniu: 'g_pole' },
+  T: {
+    // 凡品：市集一月起（蓑衣二月）
+    g_straw:    { name: '草鞋',       tier: 1, price: 120, form: 'boots',   g158: { shop: 1, pw: 3 }, desc: '能力 +3' },
+    g_basket:   { name: '竹簍',       tier: 1, price: 180, form: 'bucket',  g158: { shop: 1, gather: 0.1 }, desc: '帶回的食材 +10%' },
+    g_ration:   { name: '乾糧袋',     tier: 1, price: 150, form: 'pouch',   g158: { shop: 1, sta: 0.5 }, desc: '外出回來沒那麼累' },
+    g_raincoat: { name: '斗笠蓑衣',   tier: 1, price: 240, form: 'cloth',   g158: { shop: 2, safe: ['wet'], safeK: 0.5 }, desc: '起霧、浪大的地方比較不會受傷' },
+    // 良品：市集二月以後陸續擺出來
+    g_net:      { name: '細目漁網',   tier: 2, price: 450, form: 'cord',    g158: { shop: 2, fishy: 0.2 }, desc: '魚蝦蟹 +20%' },
+    g_staff:    { name: '登山杖',     tier: 2, price: 600, form: 'staff',   g158: { shop: 3, pw: 4, safe: ['hill'], safeK: 0.5 }, desc: '能力 +4，走山路比較不會受傷' },
+    g_glove:    { name: '牛皮厚手套', tier: 2, price: 520, form: 'fist',    g158: { shop: 4, safe: ['hot'], safeK: 0.5 }, desc: '很燙的地方比較不會受傷' },
+    g_lantern:  { name: '防風燈籠',   tier: 2, price: 500, form: 'lamp',    g158: { shop: 4, safe: ['wild'], safeK: 0.5 }, desc: '洞裡、荒郊野外比較不會受傷' },
+    g_furcoat:  { name: '羊皮襖',     tier: 2, price: 700, form: 'cloth',   g158: { shop: 6, safe: ['cold'], safeK: 0.5 }, desc: '冰天雪地比較不會受傷' },
+    // 珍品：只會在採集、祕境搜刮時撿到
+    g_legging:  { name: '追風綁腿',   tier: 3, price: 0, form: 'boots',    g158: { drop: 1, pw: 8 }, desc: '能力 +8' },
+    g_pouch:    { name: '百寶囊',     tier: 3, price: 0, form: 'pouch',    g158: { drop: 1, gather: 0.15, rare: 1.2 }, desc: '帶回的食材 +15%，少見的食材比較好找' },
+    // 珍品：專屬支線的最後一步
+    g_rope:     { name: '飛爪繩',     tier: 3, price: 0, unique: true, form: 'cord',    g158: { quest: 'shan', pw: 4, safe: ['hill', 'wild'], safeK: 0.4 }, desc: '能力 +4，山路、荒郊野外比較不會受傷' },
+    g_compass:  { name: '海圖羅盤',   tier: 3, price: 0, unique: true, form: 'dial',    g158: { quest: 'hailao', pw: 3, safe: ['sea'], safeK: 0.4 }, desc: '能力 +3，海上比較不會受傷' },
+    g_flute:    { name: '鷹笛',       tier: 3, price: 0, unique: true, form: 'feather', g158: { quest: 'moyu', rare: 1.35 }, desc: '少見的食材比較好找' },
+    g_pole:     { name: '老扁擔',     tier: 3, price: 0, unique: true, form: 'staff',   g158: { quest: 'aniu', gather: 0.2 }, desc: '帶回的食材 +20%' },
+  },
+};
+for (const k in GATHER158.T) if (!TOOLS[k]) TOOLS[k] = Object.assign({ job: 'gather' }, GATHER158.T[k]);
+TOOL_ICON.gather = 'pouch';
+
+const Gather158 = {
+  unlocked() { return Story.unlocked('explore'); },
+  isG(t) { return !!(TOOLS[t] && TOOLS[t].job === 'gather' && TOOLS[t].g158); },
+  owned() { return (typeof G !== 'undefined' && G && G.tools ? G.tools : []).filter(Gather158.isG); },
+  // 裝著的（格子數以內）
+  on() {
+    if (typeof G === 'undefined' || !G || !G.equip || !Array.isArray(G.equip.gather)) return [];
+    return G.equip.gather.filter(t => Gather158.isG(t) && G.tools.includes(t)).slice(0, State.slots('gather'));
+  },
+  fx() {
+    const o = { pw: 0, gather: 0, fishy: 0, rare: 1, sta: 1 };
+    for (const t of Gather158.on()) {
+      const g = TOOLS[t].g158;
+      if (g.pw) o.pw += g.pw;
+      if (g.gather) o.gather += g.gather;
+      if (g.fishy) o.fishy += g.fishy;
+      if (g.rare) o.rare *= g.rare;
+      if (g.sta) o.sta = Math.min(o.sta, g.sta);
+    }
+    return o;
+  },
+  covers(t, locId) { const g = TOOLS[t].g158; return !!(g.safe && g.safe.some(k => (GATHER158.SAFE[k] || []).includes(locId))); },
+  protects(locId) { return Gather158.on().some(t => Gather158.covers(t, locId)); },
+  // 能力不夠時受傷的機會
+  hurtP(id, loc) {
+    const pl = Fit.place(id, 'loc:' + loc.id);
+    let p = GATHER158.HURT * ((pl && GATHER158.PLACE[pl.kind]) || 1);
+    for (const t of Gather158.on()) if (Gather158.covers(t, loc.id)) p *= TOOLS[t].g158.safeK || 0.5;
+    return p;
+  },
+  // 撿到一件（kind：'gather' 外出採集、'search' 祕境搜刮；mul 是搜刮倍率；r 是這一趟夜探）；亂數不管有沒有東西可以給都擲一次
+  drop(kind, mul, r) {
+    const p = (GATHER158.DROP[kind] || 0) * (Number.isFinite(mul) ? Math.max(0, Math.min(1, mul)) : 1);
+    if (!(Math.random() < p) || !Gather158.unlocked()) return '';
+    const pool = [];
+    for (const t in TOOLS) {
+      const g = TOOLS[t].g158;
+      if (!g || g.quest || TOOLS[t].job !== 'gather' || G.tools.includes(t)) continue;
+      pool.push(t); if (g.drop) pool.push(t);
+    }
+    if (!pool.length) return '';
+    const t = U.pick(pool);
+    if (!State.gainTool(t)) return '';
+    if (r && r.gain && Array.isArray(r.gain.tools)) r.gain.tools.push(t);
+    return `採集道具「${TOOLS[t].name}」`;
+  },
+  icon(t, n) { return iconImg('tool:' + t, n || 24); },
+  // 外出頁的地點卡：有裝道具護著這裡
+  locTag(locId) { return Gather158.protects(locId) ? '<i class="gt158-tag">有道具護著</i>' : ''; },
+  // 外出頁上方：格子和手上的採集道具
+  panelHTML() {
+    if (!Gather158.unlocked()) return '';
+    const n = State.slots('gather'), on = Gather158.on(), own = Gather158.owned();
+    const slots = Array.from({ length: n }, (_, i) => {
+      const t = on[i]; if (!t) return '<span class="gt158-slot">空格</span>';
+      const d = TOOLS[t];
+      return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt158Off" data-t="${t}" title="${U.esc(d.desc)}（按一下卸下）">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>卸下</i></button>`;
+    }).join('');
+    const rest = own.filter(t => !on.includes(t)).map(t => {
+      const d = TOOLS[t];
+      return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm primary" data-act="gt158On" data-t="${t}" ${on.length >= n ? 'disabled' : ''}>裝上</button></div>`;
+    }).join('');
+    const more = G.innLevel < 4 ? '客棧升到「大客棧」多一格。' : G.innLevel < 6 ? '客棧升到「雲來仙樓」再多一格。' : '';
+    return `<div class="gt158"><h3>採集道具 <small>${on.length}/${n} 格</small></h3>
+      <div class="gt158-slots">${slots}</div>
+      ${rest ? `<div class="shop-list gt158-own">${rest}</div>` : ''}
+      <p class="hint">派出去採集的人都會帶著。${own.length ? '' : '市集的「採集用品」攤買得到。'}${more}</p></div>`;
+  },
+  // 市集的採集用品攤
+  shopHTML() {
+    if (!Gather158.unlocked()) return '';
+    const m = State.month();
+    const L = Object.keys(TOOLS).filter(t => Gather158.isG(t) && TOOLS[t].g158.shop && m >= TOOLS[t].g158.shop && !G.tools.includes(t));
+    if (!L.length) return '';
+    return `<h3 title="裝在「外出」頁，派出去採集的人都會帶著">採集用品</h3><div class="shop-list">${L.map(t => {
+      const d = TOOLS[t];
+      return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+    }).join('')}</div>`;
+  },
+};
+if (typeof window !== 'undefined') window.Gather158 = Gather158;
+
+// 裝上、卸下
+UI.onAct(['gt158On', 'gt158Off'], function (a, ds, el, next) {
+  const t = ds.t; if (!Gather158.isG(t)) return next();
+  if (a === 'gt158On') { if (!State.equip(t)) UI.toast('格子滿了，先卸下一件', 'bad'); }
+  else State.unequip(t);
+  UI.renderTabBody();
+}, 'v158gather');
+
+// 專屬支線的最後一步多給一件採集道具（等全部載入完，支線資料不會再被換掉）
+Boot.onLoad(() => {
+  for (const id in GATHER158.QUEST) {
+    const q = MATE_QUESTS[id], t = GATHER158.QUEST[id];
+    if (!q || !q.steps || !q.steps.length || !TOOLS[t]) continue;
+    const last = q.steps[q.steps.length - 1];
+    last.reward = last.reward || {};
+    if (!last.reward.tool) last.reward.tool = t;
+  }
+});

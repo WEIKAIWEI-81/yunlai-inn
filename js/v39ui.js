@@ -124,7 +124,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const jobs = [...TOOL_JOBS, ...new Set(G.tools.map((t) => TOOLS[t] && TOOLS[t].job).filter((j) => j && !TOOL_JOBS.includes(j)))];
     const tools = jobs.map((j) => {
       const own = uniq(G.tools.filter((t) => TOOLS[t] && TOOLS[t].job === j)); if (!own.length) return '';
-      return `<div class="v39-grp"><span class="v39-gl">${JOBS[j] ? JOBS[j].name : j}</span><div class="v39-cells">${own.map(([t, n]) => cell('tool', t, UI.toolIcon(t, 24), Tier.tool(t), n, !State.isEquipped(t), TOOLS[t].name)).join('')}</div></div>`;
+      return `<div class="v39-grp"><span class="v39-gl">${JOBS[j] ? JOBS[j].name : j === 'gather' ? '外出' : j}</span><div class="v39-cells">${own.map(([t, n]) => cell('tool', t, UI.toolIcon(t, 24), Tier.tool(t), n, !State.isEquipped(t), TOOLS[t].name)).join('')}</div></div>`;
     }).join('');
     const cur = uniq(G.curios.filter((k) => CURIOS[k]));
     const curios = cur.map(([k, n]) => cell('curio', k, I('c38:' + k, 24, iconImg('curio', 24)), Tier.curio(k), n, false, CURIOS[k].name)).join('');

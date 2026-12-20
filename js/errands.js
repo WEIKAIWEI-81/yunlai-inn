@@ -29,7 +29,7 @@ const ER = {
   reward(o) {
     const out = [];
     if (o.rep) { G.rep += o.rep; out.push(`名聲 +${o.rep}`); }
-    if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { c.attr[k] = Math.min(100, c.attr[k] + n); out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${n * 10}`); } }
+    if (o.attr) for (const [id, k, n] of o.attr) { const c = G.companions[id]; if (c) { const d = Caps.gainAttr(id, k, n); if (d > 0) out.push(`${COMPANIONS[id].name}${ATTRS[k] || k} +${Caps.disp(d)}`); } }   // v159：到上限就不寫
     if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) Aff.add(c, n); }
     if (o.relic) for (const [id, n] of o.relic) out.push(Regret.give(id, n));
     if (o.tool) { State.gainTool(o.tool); out.push(`職業道具「${TOOLS[o.tool].name}」`); }

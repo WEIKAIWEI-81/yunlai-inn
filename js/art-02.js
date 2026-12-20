@@ -295,7 +295,7 @@ const ItemIcon = {
     const byName = (name, dflt) => { for (const [w, f] of ICON_WORD) if (name.includes(w)) return f; return dflt; };
     if (k === 'w' && typeof WEAPONS !== 'undefined' && WEAPONS[id]) return { form: ICON_KIND[WEAPONS[id].kind] || 'sword', tier: WEAPONS[id].tier || 1, seed: id, weapon: true };
     if (k === 't' && typeof TRINKETS !== 'undefined' && TRINKETS[id]) return { form: byName(TRINKETS[id].name, 'pendant'), tier: TRINKETS[id].tier || 1, seed: id };
-    if (k === 'tool' && TOOLS[id]) return { form: byName(TOOLS[id].name, { cook: 'knife', waiter: 'boots', desk: 'abacus', cleaner: 'broom', farm: 'hoe' }[TOOLS[id].job] || 'box'), tier: typeof Tier !== 'undefined' && Tier.tool ? Tier.tool(id) : 1, seed: id };
+    if (k === 'tool' && TOOLS[id]) return { form: TOOLS[id].form || byName(TOOLS[id].name, { cook: 'knife', waiter: 'boots', desk: 'abacus', cleaner: 'broom', farm: 'hoe' }[TOOLS[id].job] || 'box'), tier: typeof Tier !== 'undefined' && Tier.tool ? Tier.tool(id) : 1, seed: id };
     if (k === 'p' && POTIONS[id]) return { form: byName(POTIONS[id].name, 'pill'), tier: POTIONS[id].tier || (POTIONS[id].price ? (POTIONS[id].price > 100 ? 2 : 1) : 4), seed: id };
     if (k === 'c' && typeof CURIOS !== 'undefined' && CURIOS[id]) return { form: byName(CURIOS[id].name, 'vase'), tier: typeof Tier !== 'undefined' && Tier.curio ? Tier.curio(id) : 2, seed: id };
     if (k === 'f' && typeof FABAO !== 'undefined' && FABAO[id]) return { form: byName(FABAO[id].name, 'censer'), tier: FABAO[id].legend ? 5 : 4, seed: id };
