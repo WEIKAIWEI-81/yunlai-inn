@@ -559,7 +559,7 @@ const Explore = {
       hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
       exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
       round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,
-      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: d.boss ? Explore.potCap(d, r) : null, rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
+      mech: d.boss && BOSS_MECH[d.mech] ? d.mech : null, potLeft: Explore.potCap(d, r), rage: 0, holy: false, brokenAt: 0, charm: {}, lastReflect: 0,
       adds: [],
     };
     Explore.lastFoes = null;
@@ -886,6 +886,7 @@ const Explore = {
   // 打超過幾回合就撤退：比武以外的頭目戰 BOSS_ROUND_CAP（發狠以後還要打得完），其他 30
   roundCap(b) { return b && b.boss && !Explore.arenaFight(b) ? BOSS_ROUND_CAP : 30; },
   // v122：頭目戰最多用幾次藥：比武 BOSS_POTIONS，其他頭目戰 BOSS_POTIONS_HUNT，再加飾品的 potMore
+  // v161（作者 2026-12-20）：普通妖物、異種的戰鬥也一樣最多 BOSS_POTIONS_HUNT 次，免得打不過時把藥全吃光
   potCap(d, r) { const ar = (d && d.arena) || (r || Explore.run || {}).arena; return (ar ? BOSS_POTIONS : BOSS_POTIONS_HUNT) + (Explore.fx('potMore', r) || 0); },
   // v121：比武以外的頭目戰打完第 BOSS_FURY 回合還沒倒，頭目喊話，之後攻擊 ×BOSS_FURY_ATK（enemyHit）、每回合出手兩次（buildOrder 多排一次，turnStep 在被定住或蓄力時跳過）
   fury(b) {

@@ -631,7 +631,9 @@ const Inn42 = {
   mark(id) {
     if (!id || id === 'player' || typeof MateQuest === 'undefined' || !MateQuest.mark) return null;
     // v160（作者 2026-12-20）：今晚已經聊過、或行動點用完了，點了也不能聊，就不冒 ✦
-    if (!State.apOK() || (G.chattedToday && G.chattedToday[id])) return null;
+    // v161（作者 2026-12-20：「明明有閒聊事件但頭上沒顯示出符號」）：原本用 State.apOK（跟住客交談的時限 23:00），
+    //   夥伴其實聊到 01:00 都可以（State.mateOK，也看有沒有睡著），夜卡的 ✦ 照這個掛（MateQuest.decorate），頭上的跟著一樣
+    if (!State.mateOK(id) || (G.chattedToday && G.chattedToday[id])) return null;
     try { return MateQuest.mark(id); } catch (e) { return null; }
   },
   name(id) { try { return State.name(id); } catch (e) { return COMPANIONS[id] ? COMPANIONS[id].name : ''; } },
@@ -680,6 +682,8 @@ const Inn42 = {
     if (!Inn42.on()) { if (l.style.display !== 'none') l.style.display = 'none'; return; }
     const cv = document.getElementById('scene'); if (!cv) return;
     if (l.style.display === 'none') { l.style.display = ''; Inn42.sig = ''; Inn42.rebuild(); }
+    // v161：誰頭上有 ✦ 每秒重新對一次（原本只在重排待命的人時才更新，夜卡上的 ✦ 變了，頭上的還是舊的）
+    const tk = Date.now(); if (!(tk - (Inn42._t161 || 0) < 1000)) { Inn42._t161 = tk; Inn42.rebuild(); }
     const box = [cv.offsetLeft, cv.offsetTop, cv.offsetWidth, cv.offsetHeight];
     const k = box.join(',');
     if (l.dataset.box !== k) {

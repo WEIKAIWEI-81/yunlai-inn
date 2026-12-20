@@ -58,8 +58,45 @@ const UI = {
   harvestNote(list) {
     const SEP = '　✦ 奇遇：', crops = [], odd = [];
     for (const t of list) { const i = String(t).indexOf(SEP); if (i < 0) crops.push(t); else { crops.push(t.slice(0, i)); odd.push(t.slice(i + SEP.length)); } }
-    if (!odd.length) { UI.toast('收成：' + crops.join('、'), 'good'); return; }
-    UI.modal(`<h2>收成</h2><p>${U.esc(crops.join('、'))}</p>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${U.esc(t)}</div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+    // v161（作者 2026-12-20）：收成改成圖示＋名稱＋數量（同一種合在一起），奇遇裡的東西也帶圖示
+    const sum = {}, order = [];
+    for (const t of crops) { const m = String(t).match(/^(.+?)×(\d+)$/), k = m ? m[1] : String(t); if (!(k in sum)) { sum[k] = 0; order.push(k); } sum[k] += m ? +m[2] : 0; }
+    const chips = order.map(k => `<span class="hv161">${UI.nameIcon(k, 24)}<b>${U.esc(k)}</b>${sum[k] ? `<i>×${sum[k]}</i>` : ''}</span>`).join('');
+    if (!odd.length) { UI.toast(`收成：<span class="hv161s sm">${order.map(k => `<span class="hv161">${UI.nameIcon(k, 16)}${U.esc(k)}${sum[k] ? `×${sum[k]}` : ''}</span>`).join('')}</span>`, 'good'); return; }
+    UI.modal(`<h2>收成</h2><div class="hv161s">${chips}</div>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${UI.iconText(t)}</div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+  },
+  // v161：照名字找圖示（食材、藥材、古玩、藥品、種子、道具）；找不到回傳空字串
+  nameIcon(name, size = 18) {
+    const M = UI._nm161 || (UI._nm161 = (() => {
+      const m = {}, add = (o, kind) => { if (o) for (const k in o) if (o[k] && o[k].name && !m[o[k].name]) m[o[k].name] = [kind, k]; };
+      add(INGREDIENTS, 'i'); if (typeof HERBS !== 'undefined') add(HERBS, 'i');
+      if (typeof CURIOS !== 'undefined') add(CURIOS, 'c');
+      if (typeof POTIONS !== 'undefined') add(POTIONS, 'p');
+      add(TOOLS, 't');
+      if (typeof FARM !== 'undefined' && FARM.seedName) for (const k in FARM.seedName) if (!m[FARM.seedName[k]]) m[FARM.seedName[k]] = ['s', k];
+      if (typeof LOC_MAPS !== 'undefined') for (const k in LOC_MAPS) m[LOC_MAPS[k].name] = ['m', LOC_MAPS[k].flag];   // 採集帶回的祕境線索
+      return m;
+    })());
+    const e = M[String(name).trim()]; if (!e) return '';
+    const [kind, k] = e, has = (x) => typeof I38 !== 'undefined' && I38.has(x), II = (x) => (typeof ItemIcon !== 'undefined' ? ItemIcon.img(x, size, 'ic161') : '');
+    if (kind === 'i') return iconImg(k, size, 'ic161');
+    if (kind === 'c') return has('c38:' + k) ? I38.img('c38:' + k, size, 'ic161') : II('c:' + k);
+    if (kind === 'p') return has('pot:' + k) ? I38.img('pot:' + k, size, 'ic161') : II('p:' + k);
+    if (kind === 't') return UI.toolIcon(k, size).replace('class="pxicon', 'class="pxicon ic161');
+    if (kind === 's') return has('seed38') ? I38.img('seed38', size, 'ic161') : '';
+    if (kind === 'm') return has('sec:' + k) ? I38.img('sec:' + k, size, 'ic161') : has('tmap38') ? I38.img('tmap38', size, 'ic161') : '';
+    return '';
+  },
+  // v161：一句話（照字面跳脫）裡提到的東西前面加上圖示：「名稱」、名稱×數量、藏寶圖、石材、銅錢
+  iconText(t, size = 18) {
+    const has = (x) => typeof I38 !== 'undefined' && I38.has(x);
+    let s = U.esc(String(t == null ? '' : t));
+    s = s.replace(/「([^「」]{1,12})」/g, (m, n) => { const ic = UI.nameIcon(n, size); return ic ? `「${ic}${n}」` : m; });
+    s = s.replace(/(^|[：、（，\s])([^：、（，\s×「」]{1,10})×(\d+)/g, (m, a, n, q) => { const ic = UI.nameIcon(n, size); return ic ? `${a}${ic}${n}×${q}` : m; });
+    if (has('tmap38')) s = s.replace(/藏寶圖/g, `${I38.img('tmap38', size, 'ic161')}藏寶圖`);
+    s = s.replace(/石材 \+/g, `${iconImg('stone', size, 'ic161')}石材 +`);
+    s = s.replace(/（(\d+) 文）/g, `（${iconImg('coin', size, 'ic161')}$1 文）`);
+    return s;
   },
   // v147：祕境裡搜刮到的傳聞（list：[[標題, 內容, 記在哪裡], ...]）
   rumorNote(title, list) {
@@ -648,7 +685,7 @@ const UI = {
     const ids = State.joined().filter(id => id !== 'player' && State.available(id));   // v157：少掌櫃不派去採集（battle-04 的 v37team 換掉的版本也一樣）
     const rows = ids.map(id => {
       const c = G.companions[id], pw = Math.round((c.attr.str + c.attr.speed) / 2);
-      return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前：${JOBS[c.job].name}</div></div></button>`;
+      return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前 ${Ops.jobTag(id)}</div></div></button>`;
     }).join('');
     UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p><div class="chef-list">${rows || '沒有可派遣的夥計'}</div>`, [], { wide: true });
   },
@@ -846,11 +883,27 @@ const UI = {
   // ---------- 打烊結算 ----------
   showSummary(s, extra, onClose) {
     const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0) - (s.oopsLoss147 || 0);   // v149：扣掉夥計搞砸賠的錢
-    const stars = [5, 4, 3, 2, 1].map(n => `<div class="srow"><span>${'★'.repeat(n)}</span>${UI.bar(s.stars[n], Math.max(1, s.served), 'gold')}<b>${s.stars[n]}</b></div>`).join('');
+    // v161（作者 2026-12-20）：沒吃到就走的客人（Sim.lostRev 記的）也算進星等分布、平均評價和評語，評語才公正；名聲照原本算，不受影響
+    const LR = s.lostRev || [], st = s.stars.slice();
+    for (const r of LR) st[r.stars] = (st[r.stars] || 0) + 1;
+    const allN = s.served + LR.length, avg = allN ? st.reduce((a, n, i) => a + n * i, 0) / allN : 0;
+    const stars = [5, 4, 3, 2, 1].map(n => `<div class="srow"><span>${'★'.repeat(n)}</span>${UI.bar(st[n], Math.max(1, allN), 'gold')}<b>${st[n]}</b></div>`).join('');
     const top = Object.entries(s.dishCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => `<span class="topdish">${iconImg(id, 20)}${RECIPE[id].name}×${n}</span>`).join('');
-    const reviews = U.shuffle([...s.reviews]).slice(0, 3).map(r => `<li><b>${r.who}</b> <span class="stars">${'★'.repeat(r.stars)}</span> ${U.esc(r.text)}</li>`).join('');
+    const nLow = !LR.length ? 0 : s.reviews.length ? U.clamp(Math.round(3 * LR.length / Math.max(1, allN)), 1, 2) : Math.min(3, LR.length);
+    const pick = [...U.shuffle([...s.reviews]).slice(0, 3 - nLow), ...U.shuffle([...LR]).slice(0, nLow)];
+    const reviews = pick.map(r => `<li class="${r.lost ? 'rv161-lost' : ''}"><b>${r.who}</b> <span class="stars">${'★'.repeat(r.stars)}</span><span class="stars off161">${'★'.repeat(5 - r.stars)}</span> ${U.esc(r.text)}</li>`).join('');
     const events = s.events.map(e => `<li><b>${e.title}</b>：${e.result}</li>`).join('');
-    UI.modal(`<div class="summary">
+    // v161：店裡的情形一項一行，前面是小標題
+    const oops = Work147.summary(s).replace(/^<br>💥 夥計搞砸：/, '');
+    const shop = [
+      ['🛏', '住宿', `入住 ${s.lodgeIn} 組・退房 ${s.checkouts.length} 組${s.checkouts.length ? `（平均 ${s.avgLodgeStars.toFixed(1)} ★）` : ''}${s.lodgeTips ? `・住客小費 ${s.lodgeTips} 文` : ''}${s.lodgeTurned ? `・<span class="red">客房不足婉拒 ${s.lodgeTurned} 組</span>` : ''}${s.roomsCleaned ? `・打掃客房 ${s.roomsCleaned} 間` : ''}`],
+      ['🍜', '廚房', `拿手菜出餐 ${s.specCooked} 道・客人吃到家鄉菜 ${s.homeTaste} 次${s.freshDishes ? `・🌱 自家新鮮菜 ${s.freshDishes} 道（多賺 ${s.freshBonus} 文）` : ''}`],
+      s.liftUp || s.liftDown ? ['🧺', '吊籃', `送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤`] : null,
+      s.teaFee ? ['🍵', '茶位', `二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）`] : null,
+      s.showSeen ? ['🎭', '表演', `${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}`] : null,
+      oops ? ['💥', '搞砸', oops] : null,
+    ].filter(Boolean).map(([ic, h, t]) => `<div class="sum161-row"><span class="sum161-k">${ic} ${h}</span><span>${t}</span></div>`).join('');
+    UI.modal(`<div class="summary sum161">
       <h2>打烊結算・${State.dateStr()}</h2>
       <div class="sum-grid">
         <div><small>接待</small><b>${s.served}</b><small>桌（${s.guests} 位客人上門）</small></div>
@@ -860,15 +913,31 @@ const UI = {
         <div><small>住宿</small><b>${s.lodging + s.lodgeTips}</b><small>文（入住 ${s.lodgeIn} 組）</small></div>
         <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
       </div>
-      <div class="sum-lodge">🛏 入住 ${s.lodgeIn} 組・退房 ${s.checkouts.length} 組${s.checkouts.length ? `（平均 ${s.avgLodgeStars.toFixed(1)} ★）` : ''}${s.lodgeTips ? `・住客小費 ${s.lodgeTips} 文` : ''}${s.lodgeTurned ? `・<span class="red">客房不足婉拒 ${s.lodgeTurned} 組</span>` : ''}${s.roomsCleaned ? `・打掃客房 ${s.roomsCleaned} 間` : ''}<br>
-        🍜 拿手菜出餐 ${s.specCooked} 道・客人吃到家鄉菜 ${s.homeTaste} 次${s.freshDishes ? `・🌱 自家新鮮菜 ${s.freshDishes} 道（多賺 ${s.freshBonus} 文）` : ''}${s.liftUp || s.liftDown ? `<br>🧺 拉繩吊籃：送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤` : ''}${s.teaFee ? `<br>🍵 二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）` : ''}${s.showSeen ? `<br>🎭 表演：${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}` : ''}${Work147.summary(s)}</div>
+      <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${allN ? avg.toFixed(1) : '-'} ★</div>
       ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${[['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`).join('・')}</div>` : ''}
-      <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${s.avgStars ? s.avgStars.toFixed(1) : '-'} ★</div>
-      <div class="sum-cols"><div class="stars-dist">${stars}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>
-      ${reviews ? `<h3>客人評語</h3><ul class="reviews">${reviews}</ul>` : ''}
-      ${events ? `<h3>今日大事</h3><ul class="reviews">${events}</ul>` : ''}
-      ${extra || ''}
+      <h3 class="sum161-h">店裡</h3><div class="sum-lodge sum161-rows">${shop}</div>
+      <h3 class="sum161-h">客人評價</h3>
+      <div class="sum-cols"><div class="stars-dist">${stars}${LR.length ? `<small class="sum161-note">其中 ${LR.length} 桌沒吃到就走了</small>` : ''}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>
+      ${reviews ? `<ul class="reviews">${reviews}</ul>` : ''}
+      ${events ? `<h3 class="sum161-h">今日大事</h3><ul class="reviews">${events}</ul>` : ''}
+      ${UI.sumGroups(extra)}
     </div>`, [{ text: '進入夜晚 ▶', cls: 'primary', fn: onClose }], { noClose: true, wide: true });
+  },
+  // v161（作者 2026-12-20）：結算下面那一串（名聲、冒險隊、經驗和升級、傳聞……）照種類分段，各有小標題
+  sumGroups(extra) {
+    if (!extra) return '';
+    if (typeof document === 'undefined' || !document.createElement) return extra;
+    const box = document.createElement('div'); box.innerHTML = extra;
+    const out = { inn: [], team: [], mate: [], rumor: [], etc: [] };
+    for (const el of [...box.childNodes]) {
+      if (el.nodeType === 3) { if (el.textContent.trim()) out.etc.push(U.esc(el.textContent)); continue; }
+      if (el.nodeType !== 1) continue;
+      const t = (el.textContent || '').trim();
+      const k = /^🗡/.test(t) ? 'team' : /^(📈|⬆|✨)/.test(t) ? 'mate' : /^(💬|💊)/.test(t) ? 'rumor' : /^(🎉|📉|🏮|🎭)/.test(t) ? 'inn' : 'etc';
+      out[k].push(el.outerHTML);
+    }
+    return [['inn', '客棧'], ['team', '冒險隊'], ['mate', '夥計'], ['rumor', '聽到的傳聞'], ['etc', '其他']]
+      .filter(([k]) => out[k].length).map(([k, n]) => `<h3 class="sum161-h">${n}</h3><div class="sum161-g g-${k}">${out[k].join('')}</div>`).join('');
   },
 
   // ---------- 夜晚 ----------

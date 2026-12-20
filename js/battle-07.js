@@ -1695,7 +1695,7 @@ const MSK42 = {
         desc: '灶上的大火搬到陣前：術法 ×1.7，耗的真氣比別的招式少' },
       p_calm:      { name: '當家底氣', kind: 'passive', lv: 90, role: '冒險隊', self: true, src: '升級',
         fx: { potMore: 1 },
-        desc: '當家久了，再亂也穩得住：頭目戰和比武可以多用 1 次藥品' },
+        desc: '當家久了，再亂也穩得住：每場戰鬥可以多用 1 次藥品' },
       p_feast:     { name: '百味歸一', kind: 'active', lv: 110, role: '戰鬥', self: true, src: '升級', type: 'mag', cost: 8, vfx: 'wokfire',
         get mul() { return P44.feastMul(); },
         get desc() { return `把學來的本事融成一招：術法 ×1.5，每學會一招夥伴親傳的技能再 +0.03（現在 ×${P44.feastMul().toFixed(2)}）`; } },

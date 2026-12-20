@@ -389,7 +389,7 @@ const State = {
 
   // —— 職業道具 ——
   slots(job) {
-    if (job === 'gather') return 1 + (G.innLevel >= 4 ? 1 : 0) + (G.innLevel >= 6 ? 1 : 0);   // v158：外出的採集道具一開始一格，大客棧、雲來仙樓各多一格
+    if (job === 'gather') return 1 + (G.innLevel >= 2 ? 1 : 0) + (G.innLevel >= 4 ? 1 : 0) + (G.innLevel >= 6 ? 1 : 0);   // v158：外出的採集道具格子；v161（作者 2026-12-20）：1～4 格，客棧 2、4、6 級各多一格
     return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0);
   },
   emptyBonus() {

@@ -543,7 +543,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     document.querySelectorAll('[data-act="chat"][data-id]').forEach(el => {
       if (el.querySelector('.mq-star')) return;
       const k = Ens.readyFor(el.dataset.id); if (!k) return;
-      el.classList.add('mq-on'); el.insertAdjacentHTML('beforeend', '<i class="mq-star ens">✦</i>'); el.title = `共同支線「${ENSEMBLES[k].name}」`;
+      // v161：還在睡的人跟 MateQuest.decorate 一樣，等得到他醒來就掛月亮，等不到就不掛
+      const id0 = el.dataset.id, slp = Game.phase === 'night' && typeof Life !== 'undefined' && Life.asleep(id0);
+      if (slp && !(Life.waitMin(id0) > 0)) return;
+      el.classList.add('mq-on'); el.classList.toggle('mq-wait', slp);
+      if (slp) { el.insertAdjacentHTML('beforeend', '<i class="mq-star mq-moon">☾</i>'); el.title = `${State.name(id0)}現在還在睡，${Life.hh(Life.of(id0).sleep[1])} 才會醒`; return; }
+      el.insertAdjacentHTML('beforeend', '<i class="mq-star ens">✦</i>'); el.title = `共同支線「${ENSEMBLES[k].name}」`;
     });
   }, MateQuest);
   // 劇情頁
@@ -578,7 +583,16 @@ const MQ27_TASKS = {
   lian:     { 2: { type: 'sell', cu: '家常', n: 50, text: '包袱她還不敢拆，說要先讓客人吃到林家的家常味' } },
   qing:     { 1: { type: 'hunt', n: 6, text: '回山之前想把劍練熟：帶{她|他}夜探' }, 2: { type: 'hunt', tag: 'beast', n: 5, text: '屋頂上練不出實戰的劍：帶{她|他}去對付野獸' }, 3: { type: 'work', n: 5, text: '劍試之後，{她|他}想照常跑幾天堂，把心靜下來' } },
   mo:       { 2: { type: 'serve', n: 150, text: '那本帳{她|他}一直收著，等客棧的客人多起來' }, 3: { type: 'work', n: 6, text: '消息還沒到，{她|他}只能照常上工等著' } },
-  miao:     { 1: { type: 'visit', area: 'river', n: 2, text: '桃樹的根一路伸到河邊：帶她去桃溪河畔找找' }, 2: { type: 'talk', who: 'laohuai', text: '後院種了一輩子樹的槐伯，也許認得那棵桃樹' }, 3: { type: 'work', n: 5, text: '她想在田裡多待幾天，等那個聲音' } },
+  miao:     { 1: { type: 'visit', area: 'river', n: 2, text: '桃樹的根一路伸到河邊：帶她去桃溪河畔找找' }, 2: { type: 'talk', who: 'laohuai', text: '後院種了一輩子樹的槐伯，也許認得那棵桃樹',
+    // v161（作者 2026-12-20）：夜裡找槐伯聊，真的演一場（原本只在背後打勾）
+    ask: [['narr', '你跟槐伯說起青苗在老桃樹底下挖到的陶罐，還有那塊刻著「桃兒」的瓦片。'],
+      ['laohuai', '桃兒……這名字老頭子沒聽過。'],
+      ['laohuai', '那丫頭前幾天也跑來問。老頭子答不上來，又不忍心跟她說不知道，只好摸摸她的頭。'],
+      ['laohuai', '不過那棵桃樹，老頭子年輕時挑果子來鎮上賣就看過了，那時候它就已經這麼老。樹皮上的紋路騙不了人，它比老頭子的爺爺還要老。'],
+      ['laohuai', '桃樹本來活不了這麼久的。種了一輩子樹，老頭子就只見過這一棵。'],
+      ['player', '那鎮上還有誰可能知道？'],
+      ['laohuai', '鎮口有個天天曬太陽的老翁，九十多歲了。他家祖上一直住在鎮上，老一輩的事都是一代一代傳下來的。你帶那丫頭去問問他吧。'],
+      ['narr', '槐伯說完，轉頭看著後院那棵老桃樹，看了很久。']] }, 3: { type: 'work', n: 5, text: '她想在田裡多待幾天，等那個聲音' } },
   shan:     { 1: { type: 'hunt', n: 5, text: '那少年在打聽一趟舊鏢路：帶鐵山夜探，把路重走一遍' }, 3: { type: 'area', area: 'quarry', n: 4, text: '當年出事的地方在後山：帶鐵山回去看看' } },
   jiu:      { 2: { type: 'sell', cat: '茶酒', n: 20, text: '樑上的東西她不急著拿，想先看看客人在這裡喝酒的樣子' }, 3: { type: 'area', area: 'fox', n: 4, text: '答案在狐仙古林：帶她回去走一趟' } },
   tie:      { 2: { type: 'area', area: 'quarry', n: 5, text: '她想換一批好鐵再打一次：帶她去後山礦坑' } },
@@ -670,6 +684,8 @@ const MQTask = {
     });
   },
   onChat(who) { MQTask.each('talk', (id, t) => { if (t.who === who) MQTask.add(id, 1); }); },
+  // v161：找 who 聊天就能辦妥、而且有準備好對話的那一步（還沒辦妥的）
+  askOf(who) { let hit = null; MQTask.each('talk', (id, t) => { if (!hit && t.who === who && t.ask && MQTask.count(id) < MQTask.need(t)) hit = { id, t }; }); return hit; },
 };
 
 // ---------- 掛上去 ----------
@@ -711,7 +727,22 @@ const MQTask = {
     if (typeof UI !== 'undefined' && UI.nightChat && !UI._mq27) {
       UI._mq27 = true;
       const n0 = Layers.below('UI.nightChat', 'v27quests', UI);
-      Layers.add('UI.nightChat', 'v27quests', function (id) { try { MQTask.onChat(id); } catch (e) { Dbg.err(e); } return n0.apply(this, arguments); }, UI);
+      Layers.add('UI.nightChat', 'v27quests', function (id) {
+        try {
+          // v161：要去問的人有準備好的對話（ask），這一晚的閒聊就演那一場，記進那條支線的對話紀錄
+          const ask = MQTask.askOf(id);
+          if (ask && State.apOK() && G.companions[id]) {
+            UI.spendAP();
+            const first = !G.chattedToday[id]; G.chattedToday[id] = true; UI.addAff(id, first ? 3 : 1); UI.renderTop();
+            const L = ask.t.ask.map(l => l.slice());
+            MQTask.add(ask.id, 1);
+            if (typeof Journal !== 'undefined') Journal.add('💬', `夜裡和${State.name(id)}聊天`);
+            return UI.dialog(typeof Hint100 !== 'undefined' ? Hint100.quiet(Hint100.log('mq:' + ask.id, L)) : L, () => UI.renderNight());
+          }
+          MQTask.onChat(id);
+        } catch (e) { Dbg.err(e); }
+        return n0.apply(this, arguments);
+      }, UI);
     }
   };
   hook();

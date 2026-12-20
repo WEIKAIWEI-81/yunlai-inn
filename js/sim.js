@@ -92,6 +92,7 @@ const Sim = {
       served: 0, guests: 0, lost: 0, lostQ: 0, lostF: 0, lostM: 0, turned: 0, revenue: 0, tips: 0, lodging: 0, lodgers: 0,
       lodgeIn: 0, lodgeTurned: 0, lodgeTips: 0, checkouts: [], roomsCleaned: 0, homeTaste: 0, specCooked: 0, freshDishes: 0, freshBonus: 0,
       repDelta: 0, stars: [0, 0, 0, 0, 0, 0], dishCount: {}, reviews: [], eventMoney: 0, events: [], gifts: [],
+      lostRev: [],   // v161：沒吃到就走的客人留下的評語（只給打烊結算看，不算名聲）
     };
     // 夥計（能力含職業道具加成）
     this.workers = [];
@@ -232,7 +233,7 @@ const Sim = {
     if (this.t >= CLOSE_MIN && !this.closed) {
       this.closed = true;
       this.arrivals = [];
-      for (const p of [...this.queue]) { this.queue.splice(this.queue.indexOf(p), 1); this.exitParty(p, 'dots'); if (!p.checkedIn) this.stats.turned++; }
+      for (const p of [...this.queue]) { this.queue.splice(this.queue.indexOf(p), 1); this.exitParty(p, 'dots'); if (!p.checkedIn) { this.stats.turned++; this.lostRev(p, 'close'); } }
       this.log('打烊了，不再接待新客人。', 'sys');
     }
     for (const p of [...this.parties]) this.updateParty(p, dt);
@@ -415,7 +416,7 @@ const Sim = {
               this.log(this.deskHere() ? `一組${this.gname(p)}想投宿，可惜沒有空房了。` : `一組${this.gname(p)}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
             } else { p.room = room; this.goDesk(p); }
           } else if (!this.tryDine(p)) {
-            this.stats.turned++;
+            this.stats.turned++; this.lostRev(p, 'full');
             if (this.turnPenalty < 8) { this.turnPenalty++; this.stats.repDelta -= 1; }
             this.leave(p, 'dots');
             this.speak(lead, 'full', { pri: 2 });
@@ -441,7 +442,7 @@ const Sim = {
         if (this.calm1 && !p.calmQ && p.queueWait * decay <= p.patience && p.queueWait * decay / (1 - this.calm1 * 0.6) > p.patience) { p.calmQ = true; this.stats.calmSaved = (this.stats.calmSaved || 0) + 1; }
         if (p.queueWait * decay > p.patience) {
           this.queue.splice(this.queue.indexOf(p), 1); this.layoutQueue();
-          this.stats.lost++; this.stats.lostQ++;
+          this.stats.lost++; this.stats.lostQ++; this.lostRev(p, 'queue');
           if (this.queuePenalty < 12) { this.queuePenalty += 2; this.stats.repDelta -= 2; }
           this.lodgerSat(p, -8);
           this.exitParty(p, 'angry');
@@ -468,7 +469,7 @@ const Sim = {
         } else if (p.foodWait > p.foodPatience * (1 + this.calmOf(p))) {   // v21：看表演的客人比較等得住
           this.cancelOrders(p);
           this.freeTable(p, false);
-          this.stats.lost++; this.stats.lostF++;
+          this.stats.lost++; this.stats.lostF++; this.lostRev(p, 'food');
           this.stats.repDelta -= 3;
           this.lodgerSat(p, -15);
           this.exitParty(p, 'angry');
@@ -627,7 +628,7 @@ const Sim = {
     }
     if (!p.orders.length) {
       this.freeTable(p, false);
-      this.stats.lost++; this.stats.lostM++;
+      this.stats.lost++; this.stats.lostM++; this.lostRev(p, 'menu');
       this.stats.repDelta -= 1;
       this.lodgerSat(p, -6);
       this.exitParty(p, 'question');
@@ -746,6 +747,21 @@ const Sim = {
     else if (stars === 3) text = U.pick([`「還行吧。」`, `「${dish}普普通通。」`, matched < 0.5 ? `「不太合我的口味。」` : `「再精進些就好了。」`]);
     else text = U.pick([p.foodWait > 30 ? `「上菜也太慢了！」` : `「${dish}難以下嚥。」`, `「不會再來了。」`, `「這也叫客棧？」`]);
     this.stats.reviews.push({ who: T, stars, text });
+  },
+  // v161（作者 2026-12-20）：沒吃到就走的客人也留一句評語、一個星等（只給打烊結算顯示，名聲照原本扣法，不另外算）
+  //   kind：queue 排隊太久、food 等菜太久、menu 沒有合意（或吃得起）的菜、full 客滿、close 打烊時還在排隊
+  LOST_REV: {
+    queue: [1, ['「排了老半天，連個位子都沒等到。」', '「隊伍動都不動，下次不來了。」', '「門口站到腳痠，還是走吧。」']],
+    food: [1, ['「坐了半天，菜一道都沒上。」', '「點完菜就沒人理了，肚子都餓扁了。」', '「等到茶都涼了，菜還是沒來。」']],
+    menu: [2, ['「翻了半天菜單，沒一道合胃口。」', '「看了看價錢，還是去別家吧。」', '「想吃的菜都賣完了。」']],
+    full: [2, ['「客滿了，只好換一家。」', '「一進門就沒位子，可惜。」', '「生意這麼好，連張空桌都沒有。」']],
+    close: [2, ['「排到打烊還是沒吃到。」', '「白跑一趟，明天早點來吧。」']],
+  },
+  lostRev(p, kind) {
+    try {
+      const d = this.LOST_REV[kind]; if (!d || !this.stats.lostRev) return;
+      this.stats.lostRev.push({ who: p.lodger ? p.lodger.name : this.gname(p), stars: d[0], text: U.pick(d[1]), lost: kind });
+    } catch (e) { Dbg.err(e, 'v161lostRev'); }
   },
 
   leave(p, bubble) {

@@ -141,6 +141,7 @@ const Brew = {
       G.brewKnown[f.id] = 1;
       G.brewRumors = G.brewRumors.filter(r => r.id !== f.id);
       G.stats.brewLearn = (G.stats.brewLearn || 0) + 1;
+      if (typeof Fanfare !== 'undefined' && Fanfare.brew) Fanfare.brew(f.id);   // v161（作者 2026-12-20）：跟學會新菜一樣跳出通知
       return { ok: true, id: f.id, msg: `配出了新藥「${p.name}」！以後照方就能配。` };
     }
     ids.forEach(k => Brew.take(k, 1));

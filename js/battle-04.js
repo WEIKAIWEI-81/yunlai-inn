@@ -391,7 +391,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     ids.sort((a, b) => est[b].pct - est[a].pct);
     const rows = ids.map(id => {
       const c = G.companions[id], pw = Fit.power(id);
-      return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前：${JOBS[c.job].name}</div>${Fit.estHTML(est[id])}</div></button>`;
+      return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前 ${Ops.jobTag(id)}</div>${Fit.estHTML(est[id])}</div></button>`;
     }).join('');
     UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p><div class="chef-list">${rows || '沒有可派遣的夥計'}</div>`, [], { wide: true });
   };

@@ -35,7 +35,7 @@ const Fanfare = {
     return false;
   },
   KIND: {
-    skill: { label: '習得新招式', icon: '⚔' }, dish: { label: '學會新菜', icon: '🍲' }, gear: { label: '獲得裝備', icon: '🗡' },
+    skill: { label: '習得新招式', icon: '⚔' }, dish: { label: '學會新菜', icon: '🍲' }, brew: { label: '學會新藥方', icon: '⚗' }, gear: { label: '獲得裝備', icon: '🗡' },
     relic: { label: '獲得法寶', icon: '✦' }, quest: { label: '任務', icon: '📜' },
   },
   dom() { return typeof document !== 'undefined' && !(typeof Explore !== 'undefined' && Explore.headless); },
@@ -72,6 +72,15 @@ const Fanfare = {
       sub: `${r.cuisine}・${r.cat}・${'★'.repeat(r.tier)}　售價 ${r.price} 文`,
       desc: `${(r.tags || []).join('、')}口味。用料：${Object.keys(r.ing).map(k => INGREDIENTS[k].name + (r.ing[k] > 1 ? '×' + r.ing[k] : '')).join('、')}` });
   },
+  // v161（作者 2026-12-20）：配出新藥方也跟學會新菜一樣跳出來（inn-03 的 Brew.tryMix 呼叫）
+  brew(id) {
+    const p = typeof POTIONS !== 'undefined' && POTIONS[id], f = typeof BREWS !== 'undefined' && BREWS.find(x => x.id === id);
+    if (!p || !Fanfare.live()) return;
+    const ic = typeof I38 !== 'undefined' && I38.has('pot:' + id) ? I38.img('pot:' + id, 56) : typeof ItemIcon !== 'undefined' ? ItemIcon.img('p:' + id, 56) : '';
+    Fanfare.once(`brew:${id}`, { kind: 'brew', title: '學會新藥方', name: p.name, icon: ic || '⚗',
+      sub: '以後照方就能配',
+      desc: `${p.desc || ''}${f ? `${p.desc ? '<br>' : ''}用料：${Object.keys(f.ing).map(k => Brew.name(k) + (f.ing[k] > 1 ? '×' + f.ing[k] : '')).join('、')}` : ''}` });
+  },
   pump() {
     if (Fanfare.cur || !Fanfare.q.length) return;
     // 對話還在進行就等它說完，免得蓋住台詞（v150：劇情還在演、一整串還沒播完也等，見 busy）
@@ -93,7 +102,7 @@ const Fanfare = {
       ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
       ${o.desc ? `<div class="ff-desc">${Fanfare.descHTML(esc(o.desc))}</div>` : ''}
       <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
-    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' ? 'dish_learn' : 'achv'); } catch (e) { Dbg.err(e); } }
+    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' || o.kind === 'brew' ? 'dish_learn' : 'achv'); } catch (e) { Dbg.err(e); } }
     Fanfare.openAt = Date.now();
   },
   // 說明照字面顯示，只留 <br>；裝備效果的小標籤（Gear105.tag 畫的）照原樣畫，滑過去或點一下看說明
@@ -146,6 +155,19 @@ const Ops = {
     return `<b>${U.esc(name)}</b>　<small>${U.esc(d.title || '')}</small>${typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : ''}<p>${U.esc(typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(d.bio || '', 'narr') : (d.bio || ''))}</p>${(d.likes || []).length ? `<small>愛吃：${d.likes.join('、')}</small>` : ''}`;
   },
   pt(id, scale, cls) { return `<img class="pt ${cls || ''}" src="${portraitURL(LOOKS[id], scale)}" alt="" data-mate="${id}">`; },
+  // v161（作者 2026-12-20）：挑人（排班、採集、冒險隊）時，每個人現在在做什麼：各職位不同的小圖示＋字
+  JOB_IC: { cook: 'knife', waiter: 'shoe', desk: 'abacus', cleaner: 'broom', farm: 'hoe', perform: 'note', rest: 'bed' },
+  jobTag(id) {
+    const c = G.companions[id]; if (!c) return '';
+    let j = c.job, txt = JOBS[j] ? JOBS[j].name : '', ic = Ops.JOB_IC[j] ? iconImg(Ops.JOB_IC[j], 14, 'jt161-ic') : '';
+    const I = (k) => (typeof I38 !== 'undefined' && I38.has(k) ? I38.img(k, 14, 'jt161-ic') : '');
+    if ((G.expeditions || []).some(e => e.who === id)) { j = 'away'; txt = '外出採集'; ic = I('tab:explore'); }
+    else if (typeof Delve !== 'undefined' && Delve.inTeam(id)) { j = 'delve'; txt = '冒險隊'; ic = I('kid:weapon3'); }
+    const late = typeof Sim !== 'undefined' && Sim.lateOf && ['cook', 'waiter', 'desk', 'cleaner'].includes(j) ? Sim.lateOf(id) : 0;
+    return `<span class="jt161 jt-${j}" style="--jc:${OPS_JOB_COLOR[j] || '#8a7a5a'}">${ic}${txt}${late ? `<small>${Ops.lateText(late)}</small>` : ''}</span>`;
+  },
+  // v161：睡到中午才下樓的人，幾點上工（Sim.lateOf 回傳一天中的分鐘）
+  lateText(t) { return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}上工`; },
   showTip(el) {
     const id = el && el.dataset.mate; if (!id || !G || !COMPANIONS[id]) return;
     let t = document.getElementById('ops-tip');
@@ -187,8 +209,10 @@ const Ops = {
     const col = OPS_JOB_COLOR[job] || '#888';
     if (!id) return `<button class="ops-slot empty" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="點一下選人"><span class="os-plus">＋</span><small>空位</small></button>`;
     const c = G.companions[id], p = Ops.staPct(id);
-    return `<button class="ops-slot" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="${U.esc(State.name(id))}：體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `（太累，手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）` : ''}・點一下換人">
-      ${Ops.pt(id, 3)}<b>${U.esc(State.name(id))}</b>${UI.bar(c.stamina, State.maxSta(id), p < 0.4 ? 'red' : 'green')}</button>`;
+    // v161（作者 2026-12-20）：早上還在睡、晚一點才下樓的人，頭像淡掉，寫幾點上工
+    const late = ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && typeof Sim !== 'undefined' && Sim.lateOf ? Sim.lateOf(id) : 0;
+    return `<button class="ops-slot ${late ? 'late161' : ''}" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="${U.esc(State.name(id))}：體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `（太累，手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）` : ''}${late ? `・早上還在睡，${Ops.lateText(late)}` : ''}・點一下換人">
+      ${Ops.pt(id, 3)}<b>${U.esc(State.name(id))}</b>${late ? `<small class="late161t">${Ops.lateText(late)}</small>` : ''}${UI.bar(c.stamina, State.maxSta(id), p < 0.4 ? 'red' : 'green')}</button>`;
   },
   boardHTML() {
     const rows = Ops.jobs().map(j => {
@@ -214,7 +238,7 @@ const Ops = {
     const rows = ids.map(id => {
       const c = G.companions[id], here = c.job === job;
       return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>
-        <div class="sub">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b>・目前：${JOBS[c.job].name}${here && id !== cur ? '（已在這個職位）' : ''}</div>
+        <div class="sub">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b>・目前 ${Ops.jobTag(id)}${here && id !== cur ? '（已在這個職位）' : ''}${!here && ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && Sim.lateOf(id) ? `<span class="late161t">${Ops.lateText(Sim.lateOf(id))}</span>` : ''}</div>
         <div class="sub">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}${Ops.fatigue(id) < 1 ? `<span class="red">　手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
     }).join('');
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
@@ -750,7 +774,7 @@ const Delve = {
     const cards = cands.map(id => {
       const c = G.companions[id], on = D.ids.includes(id), tired = c.stamina < DELVE.minSta;
       const sc = Skills.school(id);
-      return `<button class="chef-card dv-card ${on ? 'on' : ''}" data-act="dvToggle" data-id="${id}" ${tired && !on ? 'disabled' : ''}><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span><div class="sub">${SCHOOL_NAME[sc] || ''}${Delve.isHealer(id) ? '・能療傷' : ''}</div><div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : ''}・${JOBS[c.job] ? JOBS[c.job].name : ''}</div></div></button>`;
+      return `<button class="chef-card dv-card ${on ? 'on' : ''}" data-act="dvToggle" data-id="${id}" ${tired && !on ? 'disabled' : ''}><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span><div class="sub">${SCHOOL_NAME[sc] || ''}${Delve.isHealer(id) ? '・能療傷' : ''}</div><div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : ''}・${Ops.jobTag(id)}</div></div></button>`;
     }).join('');
     const p = D.ids.length >= 2 ? Delve.odds(D.area, D.fi, D.ids) : 0;
     UI.modal(`<h2>🗡 冒險隊${D.slot != null ? '・調整' : '・編隊'}</h2>
@@ -1018,7 +1042,15 @@ const Kid = {
     UI.modal(`<h2>🧸 古玩童・${KID.name}</h2>
       <p class="kid-say"><img class="pt" src="${portraitURL(LOOKS.curiokid, 3)}" alt="">「${msg || U.pick(KID.hello)}」</p>
       <div class="shop-list">${rows}</div>${payHTML}
-      <p class="hint">身上的古玩：${G.curios.length ? G.curios.map(id => CURIOS[id] ? CURIOS[id].name : '').filter(Boolean).join('、') : '一件也沒有'}</p>`, [{ text: '改天再說' }], { wide: true, cls: 'kid-modal' });
+      ${Kid.ownHTML()}`, [{ text: '改天再說' }], { wide: true, cls: 'kid-modal' });
+  },
+  // v161（作者 2026-12-20）：身上的古玩改成圖示＋名稱＋數量，同一件合在一起
+  ownHTML() {
+    const n = {};
+    for (const id of G.curios) if (CURIOS[id]) n[id] = (n[id] || 0) + 1;
+    const ic = (id) => (typeof I38 !== 'undefined' && I38.has('c38:' + id) ? I38.img('c38:' + id, 20) : typeof ItemIcon !== 'undefined' ? ItemIcon.img('c:' + id, 20) : '');
+    const L = Object.keys(n).map(id => `<span class="kid-own161">${ic(id)}<b>${CURIOS[id].name}</b>${n[id] > 1 ? `<i>×${n[id]}</i>` : ''}</span>`).join('');
+    return `<div class="kid-own161s"><small>身上的古玩（${G.curios.length} 件）</small>${L || '<span class="kid-none161">一件也沒有</span>'}</div>`;
   },
   act(a, ds) {
     if (!Kid.here()) return;
@@ -1075,54 +1107,124 @@ const SHOW_TRAIT = {
     return out;
   }, Sim);
   // 表演台上的動作（畫在人物之後）
+  // v161（作者 2026-12-20：「表演的人動作太快，有點像在抖動；各種表演應該要有不同的表現」）：
+  //   原本拿 e.phase 當時間，stage.js 每一格照遊戲分鐘把 phase 往上加（一倍速每秒 +18），人的動作和道具都快了將近二十倍，看起來在抖。
+  //   現在一律用現實的秒數（Show157.clock：Life32.now() 加上每個人錯開的 e.phase），人的動作（Life32.drawAct）和這裡的道具用同一個時鐘。
+  //   ・柳如煙：搖扇、隔幾秒拍一下醒木；嘴邊一串一串的字一直往外飄，拍醒木時冒一個大大的「！」
+  //   ・紅綃：裙子轉開、水袖繞身，花瓣往下飄
+  //   ・陸小七：每 10 秒換一套把戲：拋碗、轉盤子（兩根竹竿頂著盤子轉）、丟飛刀（一刀一刀釘上台邊的靶）、頭頂疊碗
+  //   ・顧曲：撥弦時琴弦亮一下，單音、連音一顆一顆往上飄
+  //   ・海若：歌聲的波紋往外散，漁燈一明一暗，偶爾飄一顆音符
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const note = (g, x, y, c) => { px(g, x, y, 1, 3, c); px(g, x - 1, y + 2, 2, 2, c); px(g, x + 1, y, 1, 1, c); };
+  const note2 = (g, x, y, c) => { px(g, x, y, 1, 3, c); px(g, x + 3, y, 1, 3, c); px(g, x, y - 1, 4, 1, c); px(g, x - 1, y + 2, 2, 1, c); px(g, x + 2, y + 2, 2, 1, c); };   // 連音
+  // 說書飄出來的字：3×3 的小字形（每一列是三個點的開關），照順序輪
+  const GLYPH161 = [[7, 2, 7], [5, 7, 5], [2, 7, 2], [7, 5, 7], [4, 7, 1], [7, 1, 7], [6, 3, 6], [3, 6, 3], [7, 4, 7], [2, 5, 7]];
+  const glyph = (g, x, y, k, c) => { const gl = GLYPH161[((k % GLYPH161.length) + GLYPH161.length) % GLYPH161.length]; for (let r = 0; r < 3; r++) for (let b = 0; b < 3; b++) if (gl[r] & (4 >> b)) px(g, x + b, y + r, 1, 1, c); };
   const SHOW_ANIM = {
-    ruyan(g, e, t) {   // 小桌、驚堂木、摺扇
+    ruyan(g, e, t) {   // 小桌、驚堂木、摺扇，嘴邊的字一串一串飄出去
       px(g, e.x + 6, e.y - 7, 6, 1, '#7a4a20'); px(g, e.x + 7, e.y - 6, 1, 5, '#5a3418'); px(g, e.x + 10, e.y - 6, 1, 5, '#5a3418');
-      const c = t % 6, up = c < 4.6;
-      px(g, e.x + 8, e.y - (up ? 11 : 9), 3, 2, '#3a2010');
-      if (!up) { px(g, e.x + 5, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 12, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 9, e.y - 12, 1, 1, '#ffffff'); }
-      const open = Math.sin(t * 0.8) > 0;
+      const c = t % 7, hit = c >= 6.2;   // 七秒拍一次醒木
+      px(g, e.x + 8, e.y - (hit ? 9 : 11), 3, 2, '#3a2010');
+      if (hit) { px(g, e.x + 5, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 12, e.y - 10, 1, 1, '#fff0a0'); px(g, e.x + 9, e.y - 12, 1, 1, '#ffffff'); }
+      const open = Math.sin(t * 0.9) > 0;
       if (open) { px(g, e.x - 8, e.y - 14, 4, 1, '#f0e8d0'); px(g, e.x - 7, e.y - 13, 3, 1, '#e0d0a8'); px(g, e.x - 6, e.y - 12, 2, 1, '#c8a060'); }
       else px(g, e.x - 6, e.y - 14, 1, 4, '#c8a060');
-    },
-    hongxiao(g, e, t) {   // 轉起來的紅裙與水袖
-      const w = Math.abs(Math.cos(t * 1.4)) * 7 + 3;
-      g.globalAlpha = 0.75; px(g, e.x - w, e.y - 5, w * 2, 2, '#e04858'); px(g, e.x - w + 1, e.y - 3, w * 2 - 2, 1, '#a82838'); g.globalAlpha = 1;
-      const a = t * 1.4;
-      for (let i = 0; i < 5; i++) { const q = a - i * 0.35; px(g, e.x + Math.cos(q) * (8 + i), e.y - 13 + Math.sin(q) * 4, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
-      for (let i = 0; i < 5; i++) { const q = a + Math.PI - i * 0.35; px(g, e.x + Math.cos(q) * (8 + i), e.y - 13 + Math.sin(q) * 4, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
-    },
-    xiaoqi(g, e, t) {   // 拋接三只碗
-      for (let i = 0; i < 3; i++) {
-        const q = (t * 0.9 + i * 2.1) % (Math.PI * 2), bx = e.x + Math.cos(q) * 7, by = e.y - 24 - Math.abs(Math.sin(q)) * 7;
-        px(g, bx - 1, by, 3, 1, '#f4f0e8'); px(g, bx, by + 1, 1, 1, '#b0c8e0');
+      // 一個字 0.32 秒，三個字一句、句子之間空一拍；飄 2.6 秒淡掉
+      const step = 0.32, life = 2.6, now = Math.floor(t / step);
+      for (let j = 0; j <= Math.ceil(life / step); j++) {
+        const n = now - j; if (((n % 4) + 4) % 4 === 3) continue;
+        const a = t - n * step; if (a < 0 || a > life) continue;
+        const q = a / life, x = e.x + 4 + a * 7, y = e.y - 16 - a * 4.5 + Math.sin(a * 2.6 + n) * 1.2;
+        g.globalAlpha = q < 0.1 ? q / 0.1 : 1 - (q - 0.1) / 0.9;
+        px(g, x - 1, y - 1, 5, 5, 'rgba(60,30,14,0.35)');
+        glyph(g, x, y, n * 7 + (n >> 2), '#fff4d8');
       }
-      if (Math.floor(t) % 5 === 0) { px(g, e.x + 8, e.y - 16, 2, 2, '#ff9020'); px(g, e.x + 9, e.y - 18, 1, 2, '#ffe060'); }
+      g.globalAlpha = 1;
+      const bang = hit ? (c - 6.2) / 1.3 : c < 0.5 ? (c + 0.8) / 1.3 : -1;   // 拍醒木：冒一個「！」
+      if (bang >= 0) { g.globalAlpha = 1 - bang; px(g, e.x + 9, e.y - 24 - bang * 4, 2, 4, '#ffe060'); px(g, e.x + 9, e.y - 19 - bang * 4, 2, 1, '#ffe060'); g.globalAlpha = 1; }
     },
-    guqu(g, e, t) {   // 琵琶與飄起的音符
-      px(g, e.x + 3, e.y - 10, 3, 4, '#8a5a2a'); px(g, e.x + 4, e.y - 14, 1, 4, '#5a3418'); px(g, e.x + 4, e.y - 9, 1, 2, '#e8d0a0');
-      for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i * 0.33) % 1; g.globalAlpha = 1 - q; note(g, e.x + 8 + i * 4 + Math.sin((t + i) * 2) * 2, e.y - 16 - q * 14, ['#9ad8ff', '#ffe890', '#ffffff'][i]); }
+    hongxiao(g, e, t) {   // 轉起來的紅裙與水袖，花瓣往下飄
+      const w = Math.abs(Math.cos(t * 1.1)) * 7 + 3;
+      g.globalAlpha = 0.75; px(g, e.x - w, e.y - 5, w * 2, 2, '#e04858'); px(g, e.x - w + 1, e.y - 3, w * 2 - 2, 1, '#a82838'); g.globalAlpha = 1;
+      const a = t * 1.3;
+      for (let i = 0; i < 6; i++) { const q = a - i * 0.3; px(g, e.x + Math.cos(q) * (8 + i * 0.8), e.y - 13 + Math.sin(q) * 4 + i * 0.3, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
+      for (let i = 0; i < 6; i++) { const q = a + Math.PI - i * 0.3; px(g, e.x + Math.cos(q) * (8 + i * 0.8), e.y - 13 + Math.sin(q) * 4 + i * 0.3, 1, 1, i % 2 ? '#ffd0d8' : '#f06878'); }
+      for (let i = 0; i < 4; i++) { const q = (t * 0.3 + i / 4) % 1; g.globalAlpha = 1 - q; px(g, e.x - 10 + i * 6 + Math.sin(t * 1.6 + i) * 2, e.y - 22 + q * 20, 1, 1, i % 2 ? '#ffc0cc' : '#f46c84'); }
       g.globalAlpha = 1;
     },
-    haire(g, e, t) {   // 歌聲的波紋
+    xiaoqi(g, e, t) {   // 每 10 秒換一套把戲（人的動作在 inn-06 的 Show157 跟著換）
+      const R4 = Show157.xq(t), u = ((t % 10) + 10) % 10;   // 0 拋碗 1 轉盤子 2 飛刀 3 頭頂疊碗
+      const bow = e.act && !/^p1(57|61)_/.test(e.act);   // 謝幕的那幾秒：手上的東西先放下，只留台邊的靶
+      if (bow && R4 !== 2) return;
+      if (R4 === 0) {   // 拋接三只碗
+        for (let i = 0; i < 3; i++) {
+          const q = (t * 2.2 + i * 2.1) % (Math.PI * 2), bx = e.x + Math.cos(q) * 7, by = e.y - 24 - Math.abs(Math.sin(q)) * 7;
+          px(g, bx - 1, by, 3, 1, '#f4f0e8'); px(g, bx, by + 1, 1, 1, '#b0c8e0');
+        }
+        if (Math.floor(t) % 5 === 0) { px(g, e.x + 8, e.y - 16, 2, 2, '#ff9020'); px(g, e.x + 9, e.y - 18, 1, 2, '#ffe060'); }
+      } else if (R4 === 1) {   // 轉盤子：兩手各舉一根竹竿，竿頂的盤子轉個不停
+        for (const s of [-1, 1]) {
+          const hx = e.x + s * 5, top = e.y - 28 + (s > 0 ? Math.round(Math.sin(t * 3)) : 0), wob = Math.round(Math.sin(t * 2 + s) * 0.6);
+          px(g, hx, top + 2, 1, e.y - 12 - top - 2, '#b08850');
+          px(g, hx - 3 + wob, top, 7, 1, '#f4f0e8'); px(g, hx - 2 + wob, top + 1, 5, 1, '#c8d8e8');
+          px(g, hx - 3 + wob + Math.floor(t * 10 + (s > 0 ? 3 : 0)) % 6, top, 1, 1, '#4a7ac8');   // 盤緣的花紋一圈一圈轉過去
+        }
+      } else if (R4 === 2) {   // 丟飛刀：台邊立一塊靶，一刀一刀釘上去
+        const bx = e.x + 15, by = e.y - 21, T = 1.6, k = (((t % T) + T) % T) / T, n = Math.floor(u / T), stuck = Math.min(5, n);
+        px(g, bx, by + 12, 1, 9, '#5a3418');
+        px(g, bx - 3, by, 7, 12, '#c8a060'); px(g, bx - 2, by + 1, 5, 10, '#e8d0a0');
+        px(g, bx - 1, by + 3, 3, 6, '#c83a2a'); px(g, bx, by + 5, 1, 2, '#f4f0e8');
+        const at = (i) => ({ x: bx - 2 + (i % 3), y: by + 1 + i * 2 });
+        for (let i = 0; i < stuck; i++) { const p = at(i); px(g, p.x - 3, p.y, 3, 1, '#c8d0d8'); px(g, p.x - 5, p.y, 2, 1, '#6a3a1a'); }
+        if (!bow && n < 5 && k > 0.3 && k < 0.6) {   // 飛過去（跟 p161_throw 甩手同一拍）
+          const q = (k - 0.3) / 0.3, p = at(n), x0 = e.x + 7, y0 = e.y - 13;
+          const kx = x0 + (p.x - 3 - x0) * q, ky = y0 + (p.y - y0) * q - Math.sin(q * Math.PI) * 3;
+          px(g, kx, ky, 3, 1, '#e8eef4'); px(g, kx - 2, ky, 2, 1, '#6a3a1a');
+        }
+      } else {   // 頭頂疊碗：一個一個往上加，身子跟著穩住
+        const n = Math.min(5, 1 + Math.floor(u / 1.6)), sw = Math.sin(t * 2.4) * (0.4 + n * 0.25);
+        for (let i = 0; i < n; i++) { const bx = e.x - 2 + sw * i * 0.6, by = e.y - 20 - i * 2; px(g, bx, by, 5, 1, '#f4f0e8'); px(g, bx + 1, by + 1, 3, 1, '#b0c8e0'); }
+      }
+    },
+    guqu(g, e, t) {   // 琵琶：撥弦時琴弦亮一下，單音、連音一顆一顆往上飄
+      px(g, e.x + 3, e.y - 10, 3, 4, '#8a5a2a'); px(g, e.x + 4, e.y - 14, 1, 4, '#5a3418'); px(g, e.x + 4, e.y - 9, 1, 2, '#e8d0a0');
+      const k = (((t % 1.6) + 1.6) % 1.6) / 1.6;   // 跟 p157_pipa 撥弦同一拍
+      if (k >= 0.5 && k < 0.66) { px(g, e.x + 3, e.y - 13, 1, 5, '#fff4c0'); px(g, e.x + 5, e.y - 12, 1, 4, '#fff4c0'); }
+      for (let i = 0; i < 4; i++) {
+        const q = (t * 0.28 + i / 4) % 1, x = e.x + 7 + q * 10 + Math.sin((t * 0.9 + i) * 2) * 2, y = e.y - 15 - q * 16;
+        g.globalAlpha = q < 0.1 ? q * 10 : 1 - (q - 0.1) / 0.9;
+        (i % 2 ? note2 : note)(g, x, y, ['#9ad8ff', '#ffe890', '#ffffff', '#ffc0e0'][i]);
+      }
+      g.globalAlpha = 1;
+    },
+    haire(g, e, t) {   // 歌聲的波紋往外散，漁燈一明一暗，偶爾飄一顆音符
       for (let i = 0; i < 3; i++) {
-        const q = (t * 0.35 + i / 3) % 1, r = 4 + q * 14;
+        const q = (t * 0.25 + i / 3) % 1, r = 4 + q * 14;
         g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = i % 2 ? '#bfe8ff' : '#7ac0f0'; g.lineWidth = 1;
         g.beginPath(); g.ellipse(Math.round(e.x), Math.round(e.y - 16), r, r * 0.45, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
       }
+      g.globalAlpha = 0.16 + 0.1 * Math.sin(t * 1.5); g.fillStyle = '#ffd070';
+      g.beginPath(); g.ellipse(Math.round(e.x - 7), Math.round(e.y - 9), 5, 4, 0, 0, Math.PI * 2); g.fill();
       g.globalAlpha = 1;
       px(g, e.x - 7, e.y - 8, 1, 6, '#6a4a2a'); px(g, e.x - 8, e.y - 10, 3, 3, '#ffd070');   // 手邊一盞漁燈
+      const q = (t * 0.2) % 1; if (q < 0.7) { g.globalAlpha = 1 - q / 0.7; note(g, e.x + 6 + q * 8, e.y - 20 - q * 10, '#e8f6ff'); g.globalAlpha = 1; }
     },
-    _(g, e, t) { for (let i = 0; i < 2; i++) { const q = (t * 0.5 + i * 0.5) % 1; g.globalAlpha = 1 - q; note(g, e.x + 7 + i * 4, e.y - 16 - q * 12, '#ffe890'); } g.globalAlpha = 1; },
+    _(g, e, t) { for (let i = 0; i < 2; i++) { const q = (t * 0.3 + i * 0.5) % 1; g.globalAlpha = 1 - q; note(g, e.x + 7 + i * 4, e.y - 16 - q * 12, '#ffe890'); } g.globalAlpha = 1; },
   };
   const de0 = Layers.below('Sim.drawEntity', 'v25party', Sim);
   Layers.add('Sim.drawEntity', 'v25party', function (g, e, min) {
     const out = de0.apply(this, arguments);
-    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); if (e.duoL) Duo160.draw(this, g, e); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }   // v160：兩個人同台，左邊那位畫完再畫兩人合起來的效果
+    Stage.props(g, e, this);
     return out;
   }, Sim);
+  // v161：表演台上的道具和兩人同台的效果。表演的人有招牌動作（v157）時 art-01 的 v32anim 畫完人就 return，到不了上面這一層，
+  //   所以 v32anim 畫完招牌動作也會呼叫這裡（原本從 v157 起道具和 v160 的雙人效果都沒畫出來）
+  Stage.props = function (g, e, sim) {
+    if (!e || e.job !== 'perform' || e.kind !== 'worker') return;
+    try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, Show157.clock(e)); if (e.duoL) Duo160.draw(sim || Sim, g, e); } catch (err) { Dbg.err(err); }   // v160：兩個人同台，左邊那位畫完再畫兩人合起來的效果；v161：用現實的秒數
+    g.globalAlpha = 1;
+  };
   // 表演安排的提示：列出每個人的招牌
   const h0 = Layers.below('Stage.hint', 'v25party', Stage);
   Layers.add('Stage.hint', 'v25party', function () {

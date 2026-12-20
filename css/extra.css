@@ -3278,3 +3278,57 @@ table.market .pk152 { display: block; margin-left: 26px; font-size: 10.5px; font
 .ops-fl160 .btn.on { background: var(--gold); color: #3a2410; }
 .show-trait.duo160 { border-left-color: #c04870; background: linear-gradient(90deg, rgba(240, 120, 150, .14), rgba(150, 200, 250, .14)); }
 .ops-row:has(.ops-fl160) { flex-wrap: wrap; }
+
+/* ===== v161 介面報表組 ===== */
+/* 圖示跟字排在同一行（收成、清晨日報、奇遇） */
+img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 0 1px; image-rendering: pixelated; }
+/* 古玩童：身上的古玩（圖示＋名稱＋數量） */
+.kid-own161s { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding: 6px 8px; background: #fbf3dd; border: 2px solid #d8c088; }
+.kid-own161s > small { flex-basis: 100%; color: #7a6040; font-weight: bold; }
+.kid-own161 { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 2px; background: #fff; border: 1px solid #c8b080; font-size: 12.5px; }
+.kid-own161 img { width: 20px; height: 20px; image-rendering: pixelated; }
+.kid-own161 b { font-weight: normal; }
+.kid-own161 i { font-style: normal; font-weight: bold; color: #a0522d; }
+.kid-none161 { color: #8a7a5a; font-size: 12.5px; }
+/* 收成：圖示＋名稱＋數量 */
+.hv161s { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.hv161 { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 4px; background: #eef6e2; border: 2px solid #8ab070; font-size: 14px; }
+.hv161 img { image-rendering: pixelated; }
+.hv161 b { font-weight: normal; }
+.hv161 i { font-style: normal; font-weight: bold; color: #2f6a1e; }
+.toast .hv161s.sm { display: inline-flex; margin: 0; gap: 4px; }
+.toast .hv161s.sm .hv161 { padding: 0 4px 0 2px; border-width: 1px; font-size: 12.5px; background: rgba(255, 255, 255, 0.6); }
+/* 挑人時，每個人現在的職位：各職位不同的小圖示＋字 */
+.jt161 { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 0 2px; border: 1px solid var(--jc); border-left-width: 3px; background: color-mix(in srgb, var(--jc) 14%, #fff); color: color-mix(in srgb, var(--jc) 70%, #000); font-size: 11.5px; line-height: 1.5; white-space: nowrap; }
+.jt161 img { width: 14px; height: 14px; image-rendering: pixelated; }
+.jt161 small { margin-left: 3px; color: #8a4a10; font-weight: bold; }
+/* 早上還在睡的人：排班格子上的頭像淡掉，寫幾點上工 */
+.ops-slot.late161 .pt { opacity: 0.38; filter: grayscale(0.5); }
+.ops-slot.late161 b { opacity: 0.7; }
+.late161t { display: inline-block; font-size: 10.5px; font-weight: bold; color: #8a4a10; background: #fff1cc; border: 1px solid #e0b060; padding: 0 3px; line-height: 1.35; white-space: nowrap; }
+.ops-slot .late161t { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); }
+.chef-card .late161t { margin-left: 4px; }
+/* 打烊結算：分段小標題、店裡一項一行、沒吃到的客人的評語 */
+.sum161 .sum161-h { margin: 12px 0 4px; padding: 0 0 2px 8px; font-size: 14px; border-left: 4px solid var(--gold); border-bottom: 1px dashed #d8c088; }
+.sum161 .sum161-rows { line-height: 1.55; }
+.sum161-row { display: flex; gap: 8px; padding: 2px 0; }
+.sum161-row + .sum161-row { border-top: 1px dotted #c0cce4; }
+.sum161-k { flex: 0 0 auto; min-width: 4.6em; font-weight: bold; color: #3a5a8a; }
+.sum161-note { display: block; margin-top: 2px; font-size: 11.5px; color: #a04030; }
+.reviews .stars.off161 { color: #d8ccb0; }
+.reviews li.rv161-lost { color: #8a3a2a; }
+.sum161-g .rumor:first-child { margin-top: 0; }
+/* 清晨日報：照種類分段 */
+.mr161s { display: flex; flex-direction: column; gap: 6px; }
+.mr161 { padding: 4px 8px 4px; background: #fffaf0; border: 2px solid #e0cca0; border-left: 5px solid var(--mc, #c8a050); }
+.mr161 h4 { margin: 0 0 2px; font-size: 13px; color: color-mix(in srgb, var(--mc, #c8a050) 75%, #000); letter-spacing: 1px; }
+.mr161 .notes { margin: 0; padding-left: 18px; line-height: 1.65; font-size: 13.5px; }
+.mr161.s-today { --mc: #c8503a; } .mr161.s-farm { --mc: #4a9a4a; } .mr161.s-gather { --mc: #3a8ac8; } .mr161.s-lodge { --mc: #8a6ac0; }
+.mr161.s-mate { --mc: #d08a30; } .mr161.s-money { --mc: #a08a30; } .mr161.s-rumor { --mc: #5a8aa0; } .mr161.s-etc { --mc: #8a8478; }
+/* 學會新藥方的提示框 */
+#fanfare.ff-brew .ff-rays { background: repeating-conic-gradient(from 0deg, rgba(140, 220, 150, 0.34) 0deg 7deg, transparent 7deg 20deg); }
+#fanfare.ff-brew .ff-label { background: linear-gradient(#3a8a4a, #20602e); }
+
+/* ===== v161 還在睡的夥伴：閒聊鈕掛月亮（story-01 MateQuest.decorate） ===== */
+.job.mq-wait, button.mq-wait { border-color: #8aa0d0 !important; box-shadow: 0 0 0 1px rgba(140, 160, 220, .45), 0 0 8px rgba(140, 160, 220, .3); }
+.mq-star.mq-moon { color: #9fb4e8; animation: none; text-shadow: 0 0 6px rgba(150, 175, 240, .7); }

@@ -12,7 +12,7 @@ const SIDE_VEIL = {
     '還清之前的幾個夜裡，{她|他}似乎有話想說。',
     '「留下」兩個字要說得出口，也要{她|他}聽得進去。',
     '等你們再熟一些，青嵐山的人會找上門。',
-    '秋天之前，山上會寄來一封信。',
+    '入秋以後，山上會寄來一封信。',
   ],
   s2: [
     '在後山礦坑搜尋線索。',
@@ -33,7 +33,7 @@ const SIDE_VEIL = {
     '東西找回來之後，問問他接下來的打算。',
   ],
   s5: [
-    '城裡的告示欄，夏天會貼出新東西。',
+    '入秋，城裡的告示欄會貼出新東西。',
     '考完了，就等放榜那天。',
   ],
   s6: [
@@ -115,8 +115,18 @@ const Veil = {
       if (Story.missed(q, s)) return `<li class="miss"><i>✗</i>${Story.stepText(s)}</li>`;
       // v123：同時進行的步驟（祕境深入調查的十隻頭目，s.open）直接列出來，不給提示也不蓋住
       if (s.open && s.open()) return `<li><i>○</i>${Story.stepText(s)}</li>`;
-      if (next) { next = false; return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`; }
+      if (next) { next = false; if (Veil.wait(q, s)) return '<li class="veiled"><i>○</i>？？？</li>'; return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`; }
       return '<li class="veiled"><i>○</i>？？？</li>';
     }).join('');
+  },
+  // v161（作者 2026-12-20）：這一步的提示小劇情（story-09 的 Hint100）還沒演過，任務卡先不寫提示，
+  //   等遊戲裡真的有人把下一步講出來（祕境裡的、留到早上演的都一樣）才顯示
+  wait(q, s) {
+    try {
+      if (typeof Hint100 === 'undefined' || !G || !G.story || !G.story.hint100) return false;
+      if (!Hint100.quests().includes(q)) return false;
+      const j = q.steps.indexOf(s);
+      return j > 0 && j === Hint100.pending(q) && !G.story.hint100[q.id + ':' + j];
+    } catch (e) { Dbg.err(e, 'v161veil'); return false; }
   },
 };

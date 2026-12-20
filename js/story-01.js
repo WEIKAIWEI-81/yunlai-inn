@@ -362,10 +362,16 @@ const MateQuest = {
   decorate() {
     if (typeof document === 'undefined' || !G) return;
     document.querySelectorAll('[data-act="chat"][data-id]').forEach(el => {
-      const m = G.chattedToday && G.chattedToday[el.dataset.id] ? null : MateQuest.mark(el.dataset.id);   // v160：聊過了就不掛 ✦
+      // v160：聊過了就不掛 ✦；v161（作者 2026-12-20）：已經睡著的不掛（等得到他醒來的照樣掛），跟客棧畫面上頭頂的 ✦（Inn42.mark）一致
+      const id0 = el.dataset.id, slp = Game.phase === 'night' && typeof Life !== 'undefined' && Life.asleep(id0);
+      const can = slp ? Life.waitMin(id0) > 0 : (Game.phase !== 'night' || State.mateOK(id0));   // 行動點、時間不夠也不掛
+      const m = (G.chattedToday && G.chattedToday[id0]) || !can ? null : MateQuest.mark(id0);
       const old = el.querySelector('.mq-star'); if (old) old.remove();
       el.classList.toggle('mq-on', !!m);
-      if (m) { el.insertAdjacentHTML('beforeend', '<i class="mq-star">✦</i>'); el.title = MateQuest.MARK_TIP[m] || ''; }
+      // v161（作者 2026-12-20）：有事要說、可是還在睡（等得到他醒來）的人，掛月亮不掛 ✦；點下去會問要不要等到他醒（inn-02 v32core/asleep）
+      el.classList.toggle('mq-wait', !!m && slp);
+      if (m && slp) { el.insertAdjacentHTML('beforeend', '<i class="mq-star mq-moon">☾</i>'); el.title = `${State.name(id0)}現在還在睡，${Life.hh(Life.of(id0).sleep[1])} 才會醒`; }
+      else if (m) { el.insertAdjacentHTML('beforeend', '<i class="mq-star">✦</i>'); el.title = MateQuest.MARK_TIP[m] || ''; }
     });
   },
 };
@@ -605,7 +611,7 @@ Object.assign(MATE_QUESTS, {
           ['miao', '吶，好奇怪喔。我明明不認識她，可是胸口又暖暖的，跟作完夢的時候一樣。']],
         reward: { aff: 4 } },
       { hint: '問問鎮上最老的人', aff: 68,
-        lines: [['narr', '槐伯說這棵樹比他爺爺還要老，想打聽的話，得去問常在鎮口曬太陽的那位九十歲老翁。老翁聽到「桃兒」這兩個字，瞇著眼睛想了很久。'], [NPCQ('老翁'), '我太爺爺的太爺爺那一輩就是這麼傳下來的，三百年前天下剛亂起來的時候，雲來客棧好幾次被兵火燒壞，有一陣子縮成官道旁一間暫時遮風擋雨的小麵鋪。'],
+        lines: [['narr', '照槐伯說的，你帶著青苗去了鎮口，找到那位常在那裡曬太陽的九十歲老翁。老翁聽到「桃兒」這兩個字，瞇著眼睛想了很久。'], [NPCQ('老翁'), '我太爺爺的太爺爺那一輩就是這麼傳下來的，三百年前天下剛亂起來的時候，雲來客棧好幾次被兵火燒壞，有一陣子縮成官道旁一間暫時遮風擋雨的小麵鋪。'],
           [NPCQ('老翁'), '麵鋪的東家有個小閨女，名字叫桃兒。有一年鬧兵災，過路的人都餓著肚子，她爹就把最後一袋麵粉都煮成麵，分給過路的人吃了。'],
           [NPCQ('老翁'), '小閨女沒有東西可以給人，就把自己一直捨不得吃的一顆桃子，連著桃核一起埋在了後院。後來……後來那個孩子沒有熬過那個冬天。'],
           ['miao', '……'], ['narr', '青苗沒有說話。回客棧的路上，她一直緊緊抓著你的袖子。']],
@@ -2350,11 +2356,12 @@ const SAGA_QUESTS = [
 QUESTS.unshift(...SAGA_QUESTS);
 SAGA_QUESTS.forEach(q => { QUEST[q.id] = q; });
 
+// v161（作者 2026-12-20）：季節照遊戲的分法（1～3 月春、4～6 夏、7～9 秋、10～12 冬）對過一次：七月初六的刀光是秋天、十月初八的帖子是冬天、五月初八的裂痕是夏天
 if (typeof MAIN_VEIL !== 'undefined') Object.assign(MAIN_VEIL, {
-  x1: ['春天，會有兩位水火不容的客人。', '白衣的那位，夜裡會獨自坐著。', '紅衣的那位，夜裡也會獨自坐著。', '兩邊的話都聽過之後，去荒山古墓的林子裡走走。', '荒山古墓的墓園深處，好像也留著當年的東西。', '夏天，大堂裡會出事。', '深秋的帖子送到之後，夜裡再陪他們坐一次。', '臘月初八。'],
+  x1: ['春天，會有兩位水火不容的客人。', '白衣的那位，夜裡會獨自坐著。', '紅衣的那位，夜裡也會獨自坐著。', '兩邊的話都聽過之後，去荒山古墓的林子裡走走。', '荒山古墓的墓園深處，好像也留著當年的東西。', '剛入秋，大堂裡會出事。', '入冬，帖子送到之後，夜裡再陪他們坐一次。', '臘月初八。'],
   x2: ['井水的味道變了。', '過幾天，聽聽店裡客人的閒話。', '後山礦坑的最底下，熔岩深淵。', '回客棧睡一晚。', '礦坑的岩壁上，好像還有東西在漏。', '狐仙古林最裡面的祭壇。', '孤峰劍冢的上面，劍心崖。', '摘星這個地方，也許店裡的客人聽說過。', '四根都插緊之後，好好睡一覺。'],
   x3: ['櫃檯上方那塊匾，很久沒人擦了。', '送豆腐的秦老，每個月會來一趟。', '鑰匙在出遠門的人手上，等信。', '手札裡提到河邊的一塊石頭。', '秋天的信，會比春天的長。', '店要夠大、名聲要夠響，老匾額裡的護陣才會甦醒。'],
-  x4: ['夏天之前，夜裡的天色不太對。', '會發亮的石頭照得出天上的東西，在礦坑深處，或古林的溪谷。', '入秋，翻翻舊書。', '名聲夠響，或冬天夠深，自然有人來。', '臘月初八。', '……鐘聲？'],
+  x4: ['剛入夏，夜裡的天色就不太對。', '會發亮的石頭照得出天上的東西，在礦坑深處，或古林的溪谷。', '入秋，翻翻舊書。', '名聲夠響，或冬天夠深，自然有人來。', '臘月初八。', '……鐘聲？'],
 });
 
 // ---------- 固定日子的劇情 ----------

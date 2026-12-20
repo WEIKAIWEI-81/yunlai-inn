@@ -176,7 +176,7 @@ const Stage = {
     if (this.perfs && this.perfs.length) Duo160.tick(this);
     if (this.perfs) for (const w of this.perfs) {
       if (w.bubbleT <= 0 && Math.random() < dt * 0.25) { w.bubble = 'note'; w.bubbleT = 2.5; }
-      w.moving = false; w.phase += dt * 3;
+      w.moving = false;   // v161：不再照遊戲分鐘把 phase 往上加（動作、道具會快將近二十倍，看起來在抖）；畫的時候用現實的秒數（Show157.clock）
       if (this.speechOn && Math.random() < dt * 0.1) { if (w.duo) Duo160.say(this, w); else Work147.say(this, w, 'show'); }   // v157：偶爾對客人說一句（各人的說法在 inn-06 的 v157show）；v160：兩個人同台就一搭一唱（Duo160）
     }
     return out;

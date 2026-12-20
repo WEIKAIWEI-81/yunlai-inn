@@ -3117,3 +3117,36 @@ UI.onAct('stageFloor', function (a, ds) {
   Stage.fixNote();   // v160：台子 1 級站不下兩個人，第二個人留在另一層（兩層各一座）
   UI.renderTabBody(); Game.refreshIdle();
 }, 'ui-06.js');
+
+// ===== [v161report] 清晨日報分段；採集帶回的祕境線索先給玩家看 =====
+// 用途：作者 2026-12-20「日報把收成、採集、提醒、冒險隊、傳聞分開，不要擠在一起」「祕境如果帶回了祕境線索，先顯示，再顯示劇情提示」
+//  ・Morning161.html(notes, extra)：清晨那張單子照種類分段（今天、田園、外出採集、住客、夥計、帳房、傳聞、其他），每段一個小標題；
+//    句子裡提到的食材、藥材、古玩、道具、祕境線索前面帶圖示（ui.js 的 UI.iconText）。main.js 的 Game.beginDay 用
+//  ・Morning161.early(notes)：採集的人帶回祕境線索（或祕境的傳聞）的那幾句。Game.beginDay 先跳一張只有這幾句的單子，
+//    按「知道了」才演早上的劇情和下一步的提示；後面那張日報不再重複這幾句。無頭工具把 UI.modal 換成空的時候照常往下
+const Morning161 = {
+  SEC: [
+    ['today', '今天', (t) => /^(今天是|行商今天|門口來了|🏮)/.test(t)],
+    ['farm', '田園', (t) => /^田園/.test(t)],
+    ['gather', '外出採集', (t) => /從.+回來了！/.test(t)],
+    ['lodge', '住客', (t) => /退房/.test(t)],
+    ['mate', '夥計', (t) => /才睡|疲倦|疲勞|體力|受了點傷|好感/.test(t)],
+    ['money', '帳房', (t) => /月俸/.test(t)],
+    ['rumor', '傳聞', (t) => /傳聞|聽說/.test(t)],
+  ],
+  // 採集帶回祕境線索、祕境傳聞的那幾句（照原本的順序）
+  early(notes) { return (notes || []).filter(t => typeof t === 'string' && /從.+回來了！/.test(t) && /祕境線索「|傳聞「/.test(t)); },
+  // notes：純文字的句子（會跳脫、加圖示）；extra：已經是 HTML 的句子（節日、行商），放在「今天」
+  html(notes, extra) {
+    const out = {};
+    const put = (k, h) => { (out[k] = out[k] || []).push(h); };
+    for (const h of extra || []) put('today', h);
+    for (const t of notes || []) {
+      const s = String(t), sec = Morning161.SEC.find(x => x[2](s));
+      put(sec ? sec[0] : 'etc', UI.iconText(sec && sec[0] === 'farm' ? s.replace(/^田園：/, '') : s));   // 小標題已經寫了田園
+    }
+    const order = [...Morning161.SEC.map(x => [x[0], x[1]]), ['etc', '其他']];
+    const body = order.filter(([k]) => out[k]).map(([k, n]) => `<div class="mr161 s-${k}"><h4>${n}</h4><ul class="notes">${out[k].map(h => `<li>${h}</li>`).join('')}</ul></div>`).join('');
+    return body ? `<div class="mr161s">${body}</div>` : '';
+  },
+};

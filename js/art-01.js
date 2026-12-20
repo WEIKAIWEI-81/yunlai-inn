@@ -1236,7 +1236,7 @@ const Life32 = {
     const plain = !e || e.moving || (e.carry && e.carry.length) || e.party || (e.alpha != null && e.alpha < 1) || typeof getCharSprite !== 'function';
     // 晚上有招牌動作的人（少掌櫃沒有 LIFE，也照樣打算盤）
     if (!plain && e.act && Life32.ACTS[e.act]) {
-      try { if (Life32.drawAct(g, e, Life32.now() + (e.phase || 0))) { g.globalAlpha = 1; return; } } catch (err) { g.globalAlpha = 1; }
+      try { if (Life32.drawAct(g, e, Life32.now() + (e.phase || 0))) { g.globalAlpha = 1; if (e.job === 'perform') Stage.props(g, e, this); return; } } catch (err) { g.globalAlpha = 1; }   // v161：表演的人畫完動作再畫台上的道具（inn-01 的 Stage.props）
     }
     const L = Life32.L(e && e.id) || (e && e.id === 'player' ? { idle: 'still' } : null);
     if (!L || plain) return de0.apply(this, arguments);

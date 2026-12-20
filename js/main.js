@@ -137,6 +137,8 @@ const Game = {
     this.refreshIdle();
     $('#panel').innerHTML = '';
     $('#feed').innerHTML = '';
+    // v161（作者 2026-12-20）：採集的人帶回祕境線索，先跳一張單子給玩家看，再演早上的劇情和下一步的提示；後面的日報照種類分段（ui-06 的 Morning161）
+    const first = Morning161.early(notes), rest = notes.filter(n => !first.includes(n));
     const showNotes = () => {
       State.save();
       UI.tab = UI.tab || 'menu';
@@ -146,10 +148,14 @@ const Game = {
       const extra = [];
       if (fest) extra.push(`今天是<b>${fest.name}</b>！客人會比平常多，偏好${fest.likes.map(t => UI.tagChip(t)).join('')}口味。`);
       if (G.market.merchant) extra.push('行商今天來到鎮上，可以到「採買」看看珍稀貨品。');
-      const all = [...notes.map(U.esc), ...extra];
-      if (all.length) UI.modal(`<h2>${State.dateStr()}・清晨</h2><ul class="notes">${all.map(n => `<li>${n}</li>`).join('')}</ul>`, [{ text: '開始準備', cls: 'primary' }]);
+      const body = Morning161.html(rest, extra);
+      if (body) UI.modal(`<h2>${State.dateStr()}・清晨</h2>${body}`, [{ text: '開始準備', cls: 'primary' }], { cls: 'mr161-modal' });
     };
-    UI.dialogChain(evs, () => UI.checkUnlocks(showNotes));
+    const go = () => UI.dialogChain(evs, () => UI.checkUnlocks(showNotes));
+    if (!first.length) return go();
+    const btns = [{ text: '知道了', cls: 'primary', fn: go }];
+    UI.modal(`<h2>${State.dateStr()}・清晨</h2>${Morning161.html(first, [])}`, btns, { noClose: true, cls: 'mr161-modal' });
+    if (UI.modalButtons !== btns) go();   // 無頭工具把 UI.modal 換成空的：照常往下
   },
 
   refreshIdle() {

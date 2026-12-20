@@ -7031,7 +7031,14 @@ const Stage140 = (function () {
     return [{ x: x1, y: y1 }];
   };
   const find = (id) => S.ents.find((e) => e.id === id && !e.gone);
+  // v161（作者 2026-12-20：「白墨出去參加考試後，下一幕有劇情時又回到櫃台前」）：
+  //   待命名單（Game.idleWorkers）是劇情開演前排的，演到一半才出門（考試、出遠門、冒險隊）的人還留在名單上。
+  //   不在客棧的夥伴不當成待命的人：開演、換回大堂、演完走回原位時都不把他擺上場，演完的人從店門走出去
+  const away = (id) => {
+    try { return !!(id && id !== 'player' && typeof G !== 'undefined' && G && G.companions && G.companions[id] && !State.available(id)); } catch (e) { Dbg.err(e, 'v161away'); return false; }
+  };
   const home = (id) => {
+    if (away(id)) return null;
     const L = (typeof Game !== 'undefined' && Game.idleWorkers) || [];
     return L.find((e) => e.id === id) || L.find((e) => e.id === 'v:' + id) || null;   // v147：來訪的人在待命名單裡是 'v:id'
   };
@@ -7152,7 +7159,14 @@ const Stage140 = (function () {
   const job = (b, fn) => { const j = { done: false, t: 0, b }; j.step = fn; b.jobs.push(j); return j; };
   // v153：這個人已經不在畫面上（換場景時被清掉）：走路的動作當作做完，不讓對話一直等
   const off = (e) => !S.ents.includes(e);
+  // v161：演完才走的人（e.rel）記下出口，快走到時淡掉、走完就消失（Stage140.tick），不用等這一場整個收尾
+  const leaveBy = (e, o) => {
+    const ex = exitPath(e, o); e.path = ex.path; e.leaving = true; e.rel = true;
+    e.fadeAt = ex.fadeAt || 0; e.exitEnd = ex.path[ex.path.length - 1] || null;
+    return ex;
+  };
   const walkTo = (e, p, o) => {
+    if (e.leaving) { e.leaving = false; e.rel = false; e.fadeAt = 0; e.exitEnd = null; if (e.alpha < 1) e.alpha = 1; }   // v161：正要離場的人又被叫去別處（下一段又輪到他），就不再走掉
     e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;
     // v159（作者 2026-12-20：胡九娘從屋頂跳下來要有輕盈感、配音效）：門前的屋頂和地面之間改成一躍而下／一躍而上，不再斜斜滑過去
     if (S.scene === 'front' && (e.y < 110) !== (p.y < 110)) e.path = [{ x: p.x, y: p.y, hop: true }];
@@ -7463,12 +7477,15 @@ const Stage140 = (function () {
         return busy ? { x: 112, y: 156 } : { x: d.x, y: d.y };
       };
       if (!S.on) {
-        S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look)).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true }));
+        S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look && !away(e.id))).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true }));   // v161：已經出門的人不上場
         if (!S.ents.some((e) => e.id === 'player') && typeof LOOKS !== 'undefined') { const p = stand(); S.ents.push(mk('player', p.x, p.y, { home: true })); }
-        S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null;
+        S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.relPl161 = false;
       } else {
         // v157：等下一段的人（release 留在原地的）接著演，這一段演完再看要不要走
         for (const e of S.ents) if (e.hold157) e.hold157 = null;
+        // v161（作者 2026-12-20：事件結束後走到樓梯的人有時候沒有消失，就繼續下一段劇情了）：
+        //   上一段演完正在離場的人（少掌櫃以外），改用跑的趕快走完；走到盡頭就消失（tick）
+        for (const e of S.ents) if (e.rel && e.leaving && e.id !== 'player' && !e.gone) e.speed = SPEED.run;
         S.hold157 = 0; S.held157 = false;
         // v153（2026-12-19 使用者回報：三月初二那場第一句畫面上沒有人，對話點不下去）：
         //   上一段在田裡、後院演完，release 還在淡出淡入切回大堂，這一段馬上開始的話，剛從門口走進來的人會在切回大堂時被清掉，
@@ -7483,7 +7500,8 @@ const Stage140 = (function () {
         if (S.scene === 'f1' && typeof LOOKS !== 'undefined' && !home('player')) {
           const pl = S.ents.find((e) => e.id === 'player' && !e.gone);
           if (pl && pl.rel) { pl.leaving = false; pl.rel = false; pl.alpha = 1; pl.back155 = true; walkTo(pl, stand(), {}); }
-          else if (!pl && S.ents.some((e) => e.id === 'player' && e.gone && e.rel)) { const e = mk('player', 22, 50, { home: true }); e.back155 = true; S.ents.push(e); walkTo(e, stand(), {}); }
+          else if (!pl && (S.relPl161 || S.ents.some((e) => e.id === 'player' && e.gone && e.rel))) { const e = mk('player', 22, 50, { home: true }); e.back155 = true; S.ents.push(e); walkTo(e, stand(), {}); }   // v161：已經走上樓消失的（relPl161）也叫回來
+          S.relPl161 = false;
         }
       }
       S.on = true; S.settle = false; S.fast = 1; S.lastTick = now();
@@ -7498,9 +7516,9 @@ const Stage140 = (function () {
       const keep = [];
       if (name === 'f1' || name === 'f2') {
         for (const h of (Game.idleWorkers || [])) {
-          if (!h || !h.look || (place && h.id in place)) continue;
+          if (!h || !h.look || (place && h.id in place) || away(h.id)) continue;   // v161：出門的人不回到原位
           const o = old.find((e) => e.id && e.id === h.id);
-          keep.push(o ? Object.assign(o, { x: h.x, y: h.y, path: [], act: h.act, alpha: 1, leaving: false, fly: 0 }) : mk(h.id, h.x, h.y, { look: h.look, act: h.act, phase: h.phase, home: true }));
+          keep.push(o ? Object.assign(o, { x: h.x, y: h.y, path: [], act: h.act, alpha: 1, leaving: false, rel: false, fly: 0 }) : mk(h.id, h.x, h.y, { look: h.look, act: h.act, phase: h.phase, home: true }));
         }
       }
       if (place) for (const id in place) {
@@ -7561,6 +7579,13 @@ const Stage140 = (function () {
           else { e.x += dx / d * budget; e.y += dy / d * budget; budget = 0; }
           e.moving = true;
         }
+      }
+      // v161：演完才走的人（e.rel）快到出口時淡掉、走到盡頭就消失。原本要等整場收尾（settleStep）才拿掉，
+      //   下一段緊接著開演時 settleStep 不跑，人就一直站在樓梯頂上
+      for (const e of S.ents) {
+        if (e.gone || !e.leaving || !e.rel) continue;
+        if (!e.path.length) { e.gone = true; if (e.id === 'player') S.relPl161 = true; continue; }   // 少掌櫃：下一段接著演時從樓梯走回櫃檯（begin）
+        if (e.fadeAt && e.exitEnd && e.path.length <= 1) { const d = dist(e, e.exitEnd); if (d < e.fadeAt) e.alpha = Math.max(0, Math.min(e.alpha, d / e.fadeAt)); }
       }
       // v149：路人走到另一頭就不見；還在熱鬧的場景就補新的路人
       for (const e of S.ents) if (e.passer && !e.path.length) e.gone = true;
@@ -7630,11 +7655,11 @@ const Stage140 = (function () {
           // v147：住在客棧的人（少掌櫃、夥伴）不走出店門：白天下田的從灶房後門去田裡、出門採集的才走大門，其他（休息、晚上回房）上樓
           let o = {};
           const c = G && G.companions && G.companions[e.id];
-          if (c && (e.id === 'player' || State.joined().includes(e.id)) && !(G.expeditions || []).some((x) => x && x.who === e.id)) o = { to: c.job === 'farm' && Game.phase !== 'night' ? 'kitchen' : 'stairs' };
+          if (c && (e.id === 'player' || State.joined().includes(e.id)) && !(G.expeditions || []).some((x) => x && x.who === e.id) && !away(e.id)) o = { to: c.job === 'farm' && Game.phase !== 'night' ? 'kitchen' : 'stairs' };   // v161：出門考試、出遠門的人從店門走
           // v157（2026-12-19 使用者回報：鐵山收到信，講完走出去，又走進來說下一段）：同一串劇情後面還有戲（UI.chain），
           //   住在客棧的人先站在原地等下一段，不先上樓、走出去再走回來；這一串播完還沒輪到他，才照原本的路走（settleStep）
           if (o.to && typeof UI !== 'undefined' && UI.chain > 0) { e.hold157 = o; S.hold157 = S.hold157 || Date.now(); continue; }
-          const ex = exitPath(e, o); e.path = ex.path; e.leaving = true; e.rel = true;   // v155：記下是演完才走的，下一段接著演時可以叫回來
+          leaveBy(e, o);   // v155：記下是演完才走的（e.rel），下一段接著演時可以叫回來
           if (o.to === 'stairs') { S.upstairs = S.upstairs || {}; S.upstairs[e.id] = true; }   // v157：下一段又要他說話時從樓梯下來（Play140.enter）
         }
       }
@@ -7643,7 +7668,7 @@ const Stage140 = (function () {
     comeBack() {
       if (S.scene !== 'f1') return;
       for (const h of (Game.idleWorkers || [])) {
-        if (!h || !h.id || !h.look || S.ents.some((e) => e.id === h.id && !e.gone)) continue;
+        if (!h || !h.id || !h.look || away(h.id) || S.ents.some((e) => e.id === h.id && !e.gone)) continue;   // v161：出門的人不從門口走回來
         const up = !!S.upstairs && S.upstairs[h.id];
         const e = mk(h.id, up ? 22 : 30, up ? 50 : 204, { look: h.look, act: h.act, phase: h.phase, home: true });
         e.path = up ? route(22, 50, h.x, h.y) : [{ x: 30, y: 174 }, ...route(30, 174, h.x, h.y)]; e.target = { x: h.x, y: h.y };
@@ -7662,17 +7687,21 @@ const Stage140 = (function () {
           // v157：等同一串的下一段（最多兩分鐘）；這一串播完了才上樓、回灶房
           if (typeof UI !== 'undefined' && UI.chain > 0 && Date.now() - (S.hold157 || 0) < 120000) continue;
           const o = e.hold157; e.hold157 = null;
-          const ex = exitPath(e, o); e.path = ex.path; e.leaving = true; e.rel = true; all = false;
+          leaveBy(e, o); all = false;
           if (o.to === 'stairs') { S.upstairs = S.upstairs || {}; S.upstairs[e.id] = true; }
           continue;
         }
-        if (!h) { if (!e.leaving) { const ex = exitPath(e, {}); e.path = ex.path; e.leaving = true; e.rel = true; } if (!e.path.length) e.gone = true; else all = false; continue; }
+        if (!h) { if (!e.leaving) leaveBy(e, {}); if (!e.path.length) e.gone = true; else all = false; continue; }
         if (dist(e, h) > 1.5) { all = false; if (!e.path.length || !e.target || dist(e.target, h) > 1.5) walkTo(e, h, {}); }
       }
       // 待命的人裡，演出的時候被拿掉的（例如走出店門的夥伴回來了）就不用等
       // v157：只剩等下一段的人（hold157）：畫面留著，不還回去（S.held157 讓轉場不用等他們走）
       if (all && S.ents.some((e) => !e.gone && e.hold157)) { S.held157 = true; return; }
-      if (all) this.reset();
+      if (all) {
+        this.reset();
+        // v161：演出中有人出門、加入、換職位，待命名單已經舊了：畫面還回去時重排一次（不然出門考試的人又站回櫃檯）
+        try { if (typeof Game !== 'undefined' && PHASES[Game.phase] && Game.refreshIdle) Game.refreshIdle(); } catch (e) { Dbg.err(e, 'v161away'); }
+      }
     },
     reset() { S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; },
     // 演出用的名單：給 Sim.draw 當 idleWorkers

@@ -1885,16 +1885,8 @@ const Amb45 = (function () {
     drawWaterVat(g, 172, 52, false);
     drawFirewood(g, 190, 52);
 
-    // 曬衣竹竿（帶竹節、叉架與地影）
-    for (const px of [58, 140]) {
-      r(g, px + 1, 85, 5, 2, 'rgba(20,12,8,0.22)');
-      r(g, px, 57, 2, 29, '#7a6c3e');
-      r(g, px, 57, 1, 29, '#a69658');
-      for (let ky = 64; ky < 84; ky += 7) r(g, px, ky, 2, 1, '#584c2c');
-      r(g, px - 1, 56, 4, 2, '#6c5e36'); // 頂端竹叉
-    }
-    r(g, 58, 59, 84, 1, '#5c4e32');
-    r(g, 59, 60, 82, 1, '#8c7a52');
+    // 曬衣竹竿（帶竹節、叉架與地影）：v161 拆成 drawLaundryPoles，站在竹竿後面的人畫完再蓋一次
+    drawLaundryPoles(g, true);
 
     // ---------- 3. 右側庭院大樹、石桌石凳（或樹樁）、錦鯉池、石燈籠 ----------
     tree(g, Rn, 284, 96, 68, s, e.season);
@@ -1959,6 +1951,19 @@ const Amb45 = (function () {
       return out;
     },
   };
+  // 曬衣竹竿與竿上的繩子（兩根竹竿 x 58、140，竿腳在 y 85）。shadow：連地影一起畫（只有畫背景時要）
+  const LAUNDRY_Y = 85;   // v161：腳站在這條線後面（y 比較小）的人，畫在衣服和竹竿後面
+  const drawLaundryPoles = (g, shadow) => {
+    for (const px of [58, 140]) {
+      if (shadow) r(g, px + 1, 85, 5, 2, 'rgba(20,12,8,0.22)');
+      r(g, px, 57, 2, 29, '#7a6c3e');
+      r(g, px, 57, 1, 29, '#a69658');
+      for (let ky = 64; ky < 84; ky += 7) r(g, px, ky, 2, 1, '#584c2c');
+      r(g, px - 1, 56, 4, 2, '#6c5e36'); // 頂端竹叉
+    }
+    r(g, 58, 59, 84, 1, '#5c4e32');
+    r(g, 59, 60, 82, 1, '#8c7a52');
+  };
   // 有形狀的晾曬衣物（對襟衫、圍裙、長裙、手巾、外袍）
   const CLOTH = [
     { c: '#ebe2d0', w: 9, h: 12, shape: 'robe', trim: '#b8a88e' },
@@ -1992,6 +1997,12 @@ const Amb45 = (function () {
     const t = T();
     g.drawImage(c.cv, 0, 0);
     const wind = e.weather === 'sunny' ? 1 : 2;
+    // v161（作者 2026-12-20：「後院的曬衣服，人物在衣服後面時也要被遮住」）：
+    //   腳站在竹竿那條線後面（y < LAUNDRY_Y）的人先畫，再畫衣服、蓋一次竹竿和繩子；其他人照舊畫在衣服前面
+    const ents = (View45.cast ? View45.cast.slice() : Rest.list()).sort((a, b) => a.y - b.y);   // v140：劇情演出時只畫演出的人
+    const back = ents.filter((p) => p.y < LAUNDRY_Y), front = ents.filter((p) => p.y >= LAUNDRY_Y);
+    for (const p of back) Sim.drawEntity(g, p, e.min);
+    if (back.length) drawLaundryPoles(g, false);
     if (e.weather !== 'rain' && e.weather !== 'snow') {
       CLOTH.forEach((cl, i) => drawCloth(g, cl, 63 + i * 13, t, i, wind));
     }
@@ -2009,10 +2020,8 @@ const Amb45 = (function () {
         r(g, fx + (dir > 0 ? -1 : 3), tailY, 1, 1, k ? '#f6d878' : '#f8a878');
       }
     }
-    const ents = View45.cast ? View45.cast.slice() : Rest.list();   // v140：劇情演出時只畫演出的人
-    ents.sort((a, b) => a.y - b.y);
     rustle(g, 284, 48, 22, SEAS[e.season], e);
-    for (const p of ents) Sim.drawEntity(g, p, e.min);
+    for (const p of front) Sim.drawEntity(g, p, e.min);
     Amb.step(dt || 0, e, 'rest'); Amb.draw(g);
     weatherFx(g, e); lightFx(g, e);
     if (isDusk(e.min)) {

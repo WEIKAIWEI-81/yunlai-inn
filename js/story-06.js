@@ -59,7 +59,15 @@ const Talk42 = {
     try {
       if (Talk42.ok()) {
         const l = lines.filter(x => Array.isArray(x) && typeof x[1] === 'string' && !(x[0] === 'narr' && /^【(主線|支線)・/.test(x[1]))).map(x => [Talk42.who(x[0]), x[1]]);
-        Talk42.push({ d: G.day, l }, [].concat(keys).filter(Boolean));
+        const ent = { d: G.day, l }, ks = [].concat(keys).filter(Boolean);
+        // v161（作者 2026-12-20 回報青苗那段順序顛倒）：提示是在前一段對話的結束回呼裡排的，那時前一段還沒記。
+        //   前一段已經關掉的話先把它記好；還在播的話，這段等它記完再接在後面
+        const cur = Talk42.cur;
+        if (cur && !cur.done) {
+          if (cur.closed) Talk42.finish(cur, cur.closed);
+          else { (cur.after || (cur.after = [])).push([ent, ks]); return lines; }
+        }
+        Talk42.push(ent, ks);
       }
     } catch (e) { Dbg.err(e); }
     return lines;
@@ -94,6 +102,7 @@ const Talk42 = {
     for (const k of Talk42.diff(ent.pre, extraFrom || now)) keys.add(k);
     if (extraFrom) for (const k of Talk42.diff(extraFrom, now)) keys.add(k);
     Talk42.push(ent, [...keys]);
+    if (ent.after) for (const [e, ks] of ent.after.splice(0)) Talk42.push(e, ks);   // v161：這段播的時候排進來的提示，接在後面
     Talk42.cp = now;
   },
   // 這段對話是不是早上某一段劇情

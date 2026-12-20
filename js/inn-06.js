@@ -2146,6 +2146,7 @@ if (typeof window !== 'undefined') {
 //    每 20 秒裡有 4 秒換成謝幕的小動作（JOB150[人].perform 的 b，用 v150job 的 FL150）。道具（醒木、水袖、碗、琵琶、漁燈）照舊由 inn-01 的 SHOW_ANIM 畫
 //  ・台詞放在 JOB150[人].perform.say；營業時偶爾說一句（stage.js 的 Sim.step 呼叫 Work147.say(…, 'show')，間隔照 WORK147 的規矩）
 //  ・動作的挑法在 inn-03 的 Work44.baseAct（表演的人站在台上時用 Show157.act）
+//  ・v161（作者 2026-12-20）：動作放慢，人和道具都照現實的秒數（Show157.clock）；陸小七每 10 秒換一套把戲（拋碗、轉盤子、飛刀、頭頂疊碗，Show157.xq）
 const Show157 = (function () {
   const R = Math.round, PI = Math.PI;
   const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
@@ -2168,16 +2169,16 @@ const Show157 = (function () {
         d.arm('R', 6, R(-9 - s * 2));
         if (d.k > 0.4 && d.k < 0.62) { d.al(0.6); d.f(d.cloth, -7, -3, 2, 1); d.f(d.cloth, 5, -3, 2, 1); d.al(1); }
       } },
-    // 陸小七：兩手輪流往上接碗，腳下輕輕地跳
-    p157_juggle: { P: 1.2,
+    // 陸小七：兩手輪流往上接碗，腳下輕輕地跳（v161：慢一點，跟碗飛的快慢對上）
+    p157_juggle: { P: 1.6,
       body(k) { return { hide: 'LR', y: k > 0.4 && k < 0.55 ? -1 : 0 }; },
       front(d) {
         const up = d.k < 0.5;
         d.arm('L', -5, up ? -12 : -9);
         d.arm('R', 4, up ? -9 : -12);
       } },
-    // 顧曲：閉著眼，左手按著琴頸，右手撥弦，身子跟著拍子輕輕晃
-    p157_pipa: { P: 1,
+    // 顧曲：閉著眼，左手按著琴頸，右手撥弦，身子跟著拍子輕輕晃（v161：一拍 1.6 秒，撥弦時 inn-01 的琴弦亮一下）
+    p157_pipa: { P: 1.6,
       body(k, t) { return { hide: 'LR', shut: true, hx: Math.sin(t * PI * 0.5) > 0 ? 1 : 0 }; },
       front(d) {
         d.arm('L', 4, -12);
@@ -2192,7 +2193,21 @@ const Show157 = (function () {
         d.arm('R', R(3 + u * 4), R(-7 - u * 4));
       },
       top(d) { for (let i = 0; i < 2; i++) { const q = (d.k + i * 0.5) % 1; d.al(1 - q); note(d, i ? '#9ad8ff' : '#f4f0e8', 5 + i * 3, -21 - R(q * 6)); } d.al(1); } },
+    // v161（作者 2026-12-20：陸小七要有耍盤子、飛刀等）：另外三套把戲，每 10 秒換一套（Show157.xq），道具畫在 inn-01 的 SHOW_ANIM
+    //   轉盤子：兩手高舉竹竿，右手輕輕搖著讓盤子轉
+    p161_plates: { P: 2.4,
+      body(k, t) { return { hide: 'LR', hx: Math.sin(t * 1.2) > 0.7 ? 1 : 0 }; },
+      front(d) { d.arm('L', -5, -12); d.arm('R', 5, R(-12 + Math.sin(d.t * 3))); } },
+    //   丟飛刀：右手往後一拉、往前一甩（刀在 k 0.3～0.6 飛出去，跟 SHOW_ANIM 同一拍）
+    p161_throw: { P: 1.6,
+      body(k) { return { hide: 'LR', hx: k > 0.25 && k < 0.4 ? 1 : 0 }; },
+      front(d) { d.arm('L', -5, -9); if (d.k < 0.25) d.arm('R', 3, -12); else if (d.k < 0.4) d.arm('R', 7, -10); else d.arm('R', 4, -8); } },
+    //   頭頂疊碗：兩手張開穩住，身子跟著碗輕輕晃
+    p161_balance: { P: 3,
+      body(k, t) { const s = Math.sin(t * 2.4); return { hide: 'LR', hx: s > 0.6 ? 1 : s < -0.6 ? -1 : 0 }; },
+      front(d) { const s = Math.sin(d.t * 2.4); d.arm('L', -7, R(-9 - s)); d.arm('R', 6, R(-9 + s)); } },
   };
+  const XQ161 = ['p157_juggle', 'p161_plates', 'p161_throw', 'p161_balance'];
   // 台上的動作和台詞（台詞是對客人說的，不寫「你」）
   const PERF = {
     ruyan: { a: 'p157_tale', b: 'fan', say: ['話說那天夜裡，祕境深處亮起了一雙眼睛——', '啪！欲知後事如何，且聽下回分解！', '這一段是我們客棧的人親眼看到的，一個字都沒編！', '前面那桌的大哥，筷子先放下，這段最精彩！'] },
@@ -2210,8 +2225,13 @@ const Show157 = (function () {
       const j = Job150.get(w); if (!j) return null;
       const now = typeof ANIM !== 'undefined' ? ANIM.t : 0;
       const bow = ((now + (w.phase0 || 0) * 3) % 20) >= 16;
+      if (!bow && w.id === 'xiaoqi') return XQ161[Show157.xq(Show157.clock(w))];   // v161：陸小七照這一套把戲換動作
       return Job150.act(bow ? j.b : j.a, 'f') || Job150.act(j.a, 'f');
     },
+    // v161：台上的人和道具用同一個時鐘：現實的秒數＋每個人錯開的起點（Life32.drawAct 也是這樣算）
+    clock(e) { return (typeof Life32 !== 'undefined' ? Life32.now() : 0) + ((e && e.phase) || 0); },
+    // 陸小七這 10 秒在耍哪一套：0 拋碗 1 轉盤子 2 飛刀 3 頭頂疊碗
+    xq(t) { return Math.floor((((t % 40) + 40) % 40) / 10); },
   };
 })();
 if (typeof window !== 'undefined') {
@@ -2220,11 +2240,12 @@ if (typeof window !== 'undefined') {
 }
 
 ;
-// ===== [v158gather] 外出採集道具（外出頁一到三格）、擅長的地方比較不會受傷 =====
+// ===== [v158gather] 外出採集道具（外出頁一到四格）、擅長的地方比較不會受傷 =====
 // 用途：2026-12-20 使用者要求。採集道具是職業道具（TOOLS）的一種，job 'gather'，裝在外出頁（G.equip.gather），派出去採集的人都帶著；能力（四捨五入）低於建議能力時受傷的機會，在擅長、拿手、有道具護著的地方變低
 // ============================================================
 //  v158：外出採集道具
 //  ・格子：一開始一格，客棧 4 級（大客棧）、6 級（雲來仙樓）各多一格（state.js 的 State.slots('gather')）
+//    v161（作者 2026-12-20）：改成 1～4 格，客棧 2 級、4 級、6 級各多一格
 //  ・效果寫在 TOOLS[t].g158：pw 能力、gather 帶回的食材、fishy 魚蝦蟹、rare 少見食材（INGREDIENTS[id].rare）的機會倍數、
 //    sta 回來扣的體力倍數、safe 比較不會受傷的地點（SAFE 的類別）＋ safeK 受傷機會倍數。
 //    結算在 state.js 的 State.resolveExpedition；派人畫面的能力、收穫預估看 battle-04 的 Fit.power（也加上道具）
@@ -2498,7 +2519,7 @@ const Duo160 = (function () {
     // 畫兩人之間的效果（inn-01 的 v25party 在左邊那位畫完時呼叫）
     draw(S, g, e) {
       const p = (S.perfs || []).find((x) => x.id === e.duo); if (!p) return;
-      const a = e.x <= p.x ? e : p, b = a === e ? p : e, t = e.phase || 0;
+      const a = e.x <= p.x ? e : p, b = a === e ? p : e, t = Show157.clock({ phase: e.phase0 || 0 });   // v161：用現實的秒數（原本的 phase 照遊戲分鐘跑，快得像在抖）
       for (const [k, c] of of(e.id, p.id).fx || []) if (FX[k]) FX[k](g, a, b, t, c);
       g.globalAlpha = 1;
     },

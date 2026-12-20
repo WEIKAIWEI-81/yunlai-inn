@@ -12,7 +12,7 @@ const MAP_RUMORS = {
   r_cave:  { month: 3, src: ['lodger'], text: '雲霧嶺背面有座「仙人洞府」，古仙人留下的靈藥長滿了洞口。不過守洞的仙鶴很挑人，只讓名聲遠播的客棧派人進去。' },
   r_isle:  { month: 3, src: ['lodger', 'market'], text: '東海外有座霧中小島，人稱「蓬萊外島」，島上的金鯉一年四季都肥。據說只有拿著舊海圖的人才找得到航路。有人在桃溪河撿過漂來的海圖瓶。' },
   r_mech:  { month: 5, src: ['lodger', 'market'], text: '三百年前有位偃師在後山底下蓋了一座地宮，做出來的機關人會自己炒菜。' },
-  r_sword: { month: 6, src: ['lodger', 'market'], text: '雲霧嶺最深處，有一座插滿古劍的「孤峰劍冢」。' },
+  r_sword: { month: 6, src: ['lodger', 'market'], text: '雲霧嶺最深處，有一座插滿古劍的「孤峰劍冢」。傳說有位白髮劍仙，三百年來一直待在山上。' },   // v161：多一句白髮劍仙
   r_lubu:  { month: 6, src: ['lodger', 'market'], text: '北邊的「北原古道」上，常有人看見一匹赤紅色的野馬，跑起來像一團火。古道盡頭是座廢棄的古關，牧馬人說關裡夜夜有人在練戟。' },
   r_star:  { month: 7, src: ['lodger', 'market'], text: '前些日子有顆流星落在雪頂峰後頭，雲霧散開，露出了一座「摘星台」。' },
 };
@@ -180,7 +180,7 @@ Object.assign(ENEMIES, {
   swordslave: { name: '劍奴',     spr: 'skeleton', L: 84, tags: ['undead'], atk: 1.1, pal: { o: '#10141a', w: '#d8e0e8', e: '#60c0ff' } },
   swordsoul:  { name: '無名劍魄', spr: 'soldier', L: 94, tags: ['spirit'], boss: true, mech: 'reflect', atk: 1.1, pal: { o: '#0a0e18', a: '#c8d8f0', b: '#8aa0c8', c: '#f0f8ff', e: '#80c0ff', y: '#e0e8f8' },
     reward: (x) => { x.flag('swordRelic', true); x.rep(100); Legends.schedule('yan'); x.potion('pill', 2);
-      return ['劍魄化作千萬點白光，落回崖上那柄巨劍之中。', '巨劍「錚」的一聲斷成兩截，斷口處，一柄沒有名字的短劍靜靜躺著。', '劍身上刻著一行小字：「劍在人在，劍歸人歸」。', '（獲得「無名斷劍」、名聲 +100、回春丹 ×2）']; } },
+      return ['劍魄化作千萬點白光，落回崖上那柄巨劍之中。', '巨劍「錚」的一聲斷成兩截，斷口處，一柄沒有名字的短劍靜靜躺著。', '劍身上刻著一行小字：「劍在人在，劍歸人歸」。', '崖邊的積雪上有一行很淺的腳印，從崖頂一路往下，走進了劍冢深處。看起來，這裡一直有人在守著。', '（獲得「無名斷劍」、名聲 +100、回春丹 ×2）']; } },
   // 摘星台
   starfox:    { name: '星狐',     spr: 'fox',    L: 68, tags: ['spirit', 'beast'], pal: { o: '#0a0820', a: '#7a8aff', e: '#fff080', w: '#e0e8ff' } },
   jaderabbit: { name: '玉兔精',   spr: 'rat',    L: 73, tags: ['beast', 'spirit'], drop: ['osmanthus', 0.3], pal: { o: '#3a3a50', a: '#f0f0ff', b: '#c8c8e0', e: '#ff6080', w: '#ffffff' } },

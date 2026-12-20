@@ -554,7 +554,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 // 青苗專屬支線「問問鎮上最老的人」：槐伯還沒來客棧時，不是槐伯指路，是少掌櫃自己在鎮上問到那位老翁
 (function () {
   const st = typeof MATE_QUESTS !== 'undefined' && MATE_QUESTS.miao && MATE_QUESTS.miao.steps[2];
-  if (!st || !Array.isArray(st.lines) || !/^槐伯說/.test(String(st.lines[0] && st.lines[0][1]))) return;
+  if (!st || !Array.isArray(st.lines) || !/槐伯/.test(String(st.lines[0] && st.lines[0][1]))) return;   // v161：開頭改成「照槐伯說的……」
   const head = ['narr', '你在鎮上問了一圈，大家都說這棵樹比誰的爺爺都老，想打聽的話，得去問常在鎮口曬太陽的那位九十歲老翁。老翁聽到「桃兒」這兩個字，瞇著眼睛想了很久。'];
   st.alt = [{ when: () => typeof G !== 'undefined' && G && G.companions && !G.companions.laohuai, lines: [head, ...st.lines.slice(1)] }].concat(st.alt || []);
 })();
