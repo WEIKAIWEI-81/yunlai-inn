@@ -278,8 +278,8 @@ Order35.step('aishan', 4, [
   // ---------- 沈硯：弟弟的事，專屬支線第一步已經說過了 ----------
   const s0 = cp(BOND_EVENTS.shenyan && BOND_EVENTS.shenyan[0]);
   // （用句子開頭找，不看第幾句：劇情工具裡增刪別句也不會換錯）
-  if (s0 && s0.some(l => String(l[1]).startsWith('七年前我弟弟上荒山砍柴'))) Order35.bond('shenyan', 0, [{ when: () => mq('shenyan') >= 1,
-    lines: s0.map(l => (String(l[1]).startsWith('七年前我弟弟上荒山砍柴') ? ['shenyan', '我一閉上眼睛，看見的就是那把柴刀。'] : l)) }]);
+  if (s0 && s0.some(l => String(l[1]).startsWith('十七年前，我弟弟一個人上荒山採藥'))) Order35.bond('shenyan', 0, [{ when: () => mq('shenyan') >= 1,
+    lines: s0.map(l => (String(l[1]).startsWith('十七年前，我弟弟一個人上荒山採藥') ? ['shenyan', '我一閉上眼睛，看見的就是那把鐮刀。'] : l)) }]);   // v168：句子改成採藥、鐮刀
   // 好感 90 已經推過一次調職，年底再推一次
   Order35.heartEnd('shenyan', (L) => (bondsOf('shenyan') >= 3 ? swap(L, '縣衙要調我回城裡。可是我……推掉了。', '縣衙又要調我回城裡。可是我……又推掉了。') : L));
   // 腰牌是好感 90 那次才掛上櫃檯的

@@ -556,6 +556,7 @@ const Explore = {
     const hp = Math.round((20 + 12 * P) * (d.hp || 1) * M.hp * (opts.weak || 1) * (r.party.length > 2 ? 1.4 : 1)); // 三人同行：敵人更耐打
     r.battle = {
       id: spec.id, d, L, name: d.boss ? d.name : Explore.foeName(spec.id, opts), boss: !!d.boss, elite: !!opts.elite, after: opts.after || null, loot: opts.loot || null,
+      enc: !!opts.fromEnc,   // 2026-12-21：祕境裡隨機遇到的戰鬥（battle-11 v117tune 的 ENC117 只乘這種）
       hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * M.atk, def: 0.8 * P * (d.def || 1) * M.def,
       exp: Math.round((8 + 5 * P) * M.exp), tags: d.tags || [],
       round: 1, actor: null, stun: false, stunTried: false, broken: false, charging: false, defend: {}, guard: null, used: {}, potionUsed: false,

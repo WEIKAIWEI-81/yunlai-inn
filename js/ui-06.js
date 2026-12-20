@@ -2137,7 +2137,7 @@ const PLAY140 = [
     cue: [
       [/從山上下來，沈硯順路帶你回了一趟老家/, [['seq', ['out', ['player', 'shenyan'], { to: 'door', gap: 0.3 }], ['scene', 'sh_home', { 'o:沈大娘': 'threshold', player: { x: 168, y: 149 }, shenyan: 'chop' }], ['kneel', 'o:沈大娘'], ['face', 'o:沈大娘', 'R'], ['kneel', 'player'], ['face', 'player', 'L'], ['face', 'shenyan', 'R'], ['loop', 'shenyan', 'chop']]], 'with'],
       [/門外的劈柴聲停了很久很久/, [['loop', 'shenyan', null], ['droop', 'shenyan', 3], ['emote', 'shenyan', '…', 3]]],
-      [/這七年來，妳也是一個人扛著啊/, [['go', 'shenyan', ['near', 'o:沈大娘', -16, 6]], ['face', 'shenyan', 'o:沈大娘']], 'pre'],
+      [/這十七年來，妳也是一個人扛著啊/, [['go', 'shenyan', ['near', 'o:沈大娘', -16, 6]], ['face', 'shenyan', 'o:沈大娘']], 'pre'],
       [/在母親面前跪了下來/, [['kneel', 'shenyan'], ['emote', 'shenyan', '淚', 4], ['emote', 'o:沈大娘', '淚', 4, { d: 0.4 }]]],
     ] },
   // story-01.js:884：哼歌的貨郎住樓上，被找來說話（貨郎有一句台詞），畫面上沒有他

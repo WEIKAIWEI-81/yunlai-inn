@@ -2065,3 +2065,132 @@ const CHAT166 = {
     }
   }
 })();
+
+;
+// ===== [v168sib] 沈硯和墨羽的身世線：墨羽就是沈墨，遊戲裡不說破 =====
+// 用途：作者 2026-12-20 的設定（docs/沈硯與墨羽身世線-2026-12-20.md）。誰都不說「墨羽就是阿墨」，兩人不相認，玩家靠線索自己猜
+//  - 真相：十七年前五歲的阿墨替發燒的娘上山採退燒草，被狼叼走；狼回深山的窩時，被山那邊的啞巴獵戶（墨老山）救下
+//  - 墨羽一般閒聊多一則「那把草」（羈絆事件一以後才有）
+//  - 四場客棧劇情：白芷的退燒草（早上）、宵夜辣油（打烊後）、柴房門口沈大娘認錯人（早上）、沈硯巡街回來（同一天打烊後）
+//  - 跟兩個人的羈絆事件、專屬支線步驟、加入那天都隔兩天以上，這四場彼此也隔兩天；兩個人都要在店裡（沒有外出）
+//  - 沈硯的專屬支線圓滿過的那一輪演過的場，下一輪起不再演（Cycle.onRecord 帶 r.carry.sib168，還原到 G.sib168Old）
+//  - 白芷、柴房門口、打烊三場有演出表（Play140.S），宵夜那場照自動規則演；對墨羽說的「你」寫成 {你}
+//  - 同一次改的台詞：story-01 沈硯支線與背景、墨羽安生那段與背景；folk.js 墨羽羈絆一、閒聊、喜好加辣；
+//    story.js 古墓結局、十七年前；story-09 沈硯好感 90、墨羽獵屋；story-05、story-06、tales、v100hint、ui-06 的十七年和鐮刀
+const Sib168 = {
+  st() { return G.sib168 || (G.sib168 = { day: {} }); },
+  // 上一輪（支線圓滿的那一輪）已經演過
+  old(k) { return !!(G.sib168Old && G.sib168Old[k]); },
+  here(id) { return !!(G.companions[id] && State.available(id)); },
+  // 兩天內沒有羈絆事件、專屬支線步驟，也不是剛加入；今天也沒演過這個人的別的劇情
+  calm(id) {
+    const c = G.companions[id]; if (!c) return false;
+    const far = (d) => !Number.isFinite(d) || G.day - d >= 2;
+    return far(c.bondDay) && far((G.mqDay || {})[id]) && far(c.joinedDay) && !Seg108.today(id);
+  },
+  // 這幾場彼此隔兩天
+  gap() { const D = Object.values(Sib168.st().day).filter(Number.isFinite); return !D.length || G.day - Math.max(...D) >= 2; },
+  ok(k, ids) { return !Sib168.old(k) && Sib168.gap() && ids.every((id) => Sib168.here(id) && Sib168.calm(id)); },
+  mark(k, ids) { Sib168.st().day[k] = G.day; for (const id of (ids || [])) Seg108.mark(id); },
+  bonds(id) { const c = G.companions[id]; return c ? c.bonds : 0; },
+};
+if (typeof window !== 'undefined') window.Sib168 = Sib168;
+
+STORY_DAYS.push(
+  // 白芷的退燒草用完了，墨羽沒人交代就上山採回來
+  { id: 'sib168_herb', cond: () => Sib168.ok('herb', ['moyu', 'baizhi']) && Sib168.bonds('moyu') >= 1,
+    lines: () => [
+      ['narr', '一大早，墨羽從後門進來，靴子上沾滿了泥。他把一把帶著露水的草，放在白芷的藥箱旁邊。'],
+      ['baizhi', '這是……退燒的草？我昨天才說用完了，{你}就去採了？'],
+      ['moyu', '嗯。背陰的山溝裡有。'],
+      ['baizhi', '這種草很少人認得，連藥鋪的夥計都常常抓錯。{你}跟誰學的？'],
+      ['moyu', '……沒跟誰學。看到就知道了。'],
+      ['narr', '白芷看了他一眼，沒有再問，把草一根一根理好，收進了藥箱。'],
+    ], now: () => Sib168.mark('herb', ['moyu', 'baizhi']) },
+  // 宵夜：墨羽舀辣油舀得很順手（沈硯支線第二步以後，玩家已經知道阿墨最愛吃辣）
+  { id: 'sib168_spicy', eve: true, cond: () => Sib168.ok('spicy', ['moyu', 'shenyan']) && MateQuest.n('shenyan') >= 2,
+    lines: () => [
+      ['narr', '打烊以後，夥計們圍在灶房吃宵夜。墨羽拿起辣油，一勺、兩勺，舀得很順手。'],
+      ['shenyan', '……{你}也加兩勺？'],
+      ['moyu', '嗯。少了沒味道。'],
+      ['shenyan', '我認識一個人，也愛這樣吃。'],
+      ['moyu', '那他現在呢？'],
+      ['narr', '沈硯低頭吃麵，沒有回答。墨羽看了{她|他}一眼，也沒有再問。'],
+    ], now: () => Sib168.mark('spicy', ['moyu', 'shenyan']) },
+  // 柴房門口：沈大娘把墨羽叫成阿墨（沈硯支線做完、娘搬到後街以後）
+  { id: 'sib168_door', cond: () => Sib168.ok('door', ['moyu', 'shenyan']) && Sib168.bonds('moyu') >= 1 && MateQuest.n('shenyan') >= 4,
+    lines: () => [
+      ['narr', '一大早，沈硯出門巡街。沒過多久，沈大娘提著一籃青菜，從後街走進了客棧的後院。'],
+      ['narr', '墨羽站在柴房門口，盯著門上掛的那把小鐮刀，伸手摸了摸刀柄上纏的布條。'],
+      [NPCQ('沈大娘'), '阿墨？'],
+      ['narr', '墨羽回過頭。沈大娘眯著眼睛看了他一會兒，笑了。'],
+      [NPCQ('沈大娘'), '又要上山啦？早點回來，麵給{你}多放辣。'],
+      ['moyu', '……嗯。我採一把就回來。'],
+      ['narr', '沈大娘點點頭，把那籃青菜放在灶房門口，慢慢走回去了。墨羽站在原地，很久都沒有動。'],
+      ['moyu', '少掌櫃。那位大娘把我認成別人了。'],
+      ['moyu', '剛才那句話，不是我想好才說的。它自己就跑出來了。'],
+      ['moyu', '那個阿墨……'],
+      ['moyu', '算了。別告訴我。'],
+      ['moyu', '我爹就是我爹。'],
+      ['narr', '他把鐮刀上鬆掉的布條重新纏緊，背起弓，從後門出去了。'],
+    ], now: () => Sib168.mark('door', ['moyu', 'shenyan']) },
+  // 同一天打烊：沈硯巡街回來（作者 12-20：拆成兩場，早上的事留到打烊才收尾）
+  { id: 'sib168_dusk', eve: true, cond: () => Sib168.st().day.door === G.day && !Sib168.old('dusk') && Sib168.here('shenyan') && Sib168.here('moyu'),
+    lines: () => [
+      ['narr', '打烊的時候，沈硯巡街回來，在櫃檯邊坐下，倒了一杯茶。'],
+      ['shenyan', '我娘說，她今天早上在客棧看見阿墨了。'],
+      ['shenyan', '她說阿墨答應她，採一把就回來。'],
+      ['shenyan', '……她糊塗的時候，越來越多了。'],
+      ['narr', '後門響了一聲。墨羽從外面進來，靴子上沾著山裡的泥，手裡什麼也沒拿。'],
+      ['narr', '這時候，後街那間小屋的門口，放著一把新採的退燒草。'],
+    ], now: () => { Sib168.st().day.dusk = G.day; } },
+);
+
+// 演出（ui-06 的 Play140）：白芷那場在後院，白芷先在，墨羽從後門走進來；柴房門口那場在後院，墨羽先站在柴堆前，沈大娘從後門慢慢走進來，說完再走回去；
+//   打烊那場在大堂，沈硯從大門巡街回來坐到櫃檯邊，墨羽從灶房那邊的後門進來
+Play140.S.push(
+  { tag: 'sib168_herb', scene: 'rest', still: true,
+    start: [['put', 'baizhi', 'midR'], ['face', 'baizhi', 'L'], ['put', 'player', 'L1']],
+    cue: [[0, [['in', 'moyu', 'mid', { face: 'R' }]], 'with']] },
+  { tag: 'sib168_door', scene: 'rest', still: true,
+    start: [['put', 'moyu', { x: 190, y: 82 }], ['face', 'moyu', 'R'], ['put', 'player', 'L1']],
+    cue: [
+      [0, [['in', 'o:沈大娘', { x: 132, y: 104 }, { slow: true }]], 'with'],
+      [/阿墨？/, [['face', 'o:沈大娘', 'moyu']], 'pre'],
+      [/墨羽回過頭/, [['face', 'moyu', 'o:沈大娘'], ['emote', 'moyu', '…', 1.6]], 'with'],
+      [/慢慢走回去了/, [['out', 'o:沈大娘', { slow: true }]], 'with'],
+      [/那位大娘把我認成別人了/, [['go', 'player', ['near', 'moyu', -18, 4]], ['face', 'moyu', 'player']], 'pre'],
+      [/從後門出去了/, [['out', 'moyu']], 'with'],
+    ] },
+  { tag: 'sib168_dusk', scene: 'f1', still: true,
+    start: [['hide', 'shenyan'], ['hide', 'moyu'], ['put', 'player', 'deskF']],
+    cue: [
+      [0, [['in', 'shenyan', 'deskL', { face: 'R' }]], 'with'],
+      [/後門響了一聲/, [['in', 'moyu', 'R1', { from: 'kitchen' }], ['face', 'shenyan', 'moyu']], 'with'],
+      [/這時候，後街那間小屋的門口/, [['emote', 'shenyan', '…', 2]], 'with'],
+    ] },
+);
+
+// 墨羽一般閒聊：「那把草」（羈絆事件一說過從狼嘴裡被救下以後才有）
+(function () {
+  const L = CHAT_TOPICS_A.moyu || CHAT_TOPICS_B.moyu || (CHAT_TOPICS_B.moyu = []);
+  L.push({ cond: () => Sib168.bonds('moyu') >= 1,
+    say: [['moyu', '我爹說，他從狼嘴裡把我搶下來的時候，我手裡還死死抓著一把草。'], ['moyu', '是退燒的草。一個五歲的孩子，不知道為什麼要去採那個。']],
+    opts: [
+      { t: '後來你有想起來嗎？', aff: 3, re: [['moyu', '沒有。只記得一碗很辣的麵，想不起來是誰煮的。'], ['moyu', '可是我到現在看到那種草，都會停下來採一把。']] },
+      { t: '說不定家裡有人生病。', aff: 1, re: [['moyu', '……也許吧。'], ['moyu', '我爹也這麼猜。他背著我一個村子一個村子走，讓人家看我的臉。沒有人認得我。']] },
+      { t: '小孩子亂抓東西，很正常。', aff: -3, re: [['moyu', '……'], ['moyu', '被狼叼著走了一路都沒放手，不太正常。']] },
+    ] });
+})();
+
+// 帶到下一輪：沈硯的專屬支線圓滿了，這一輪演過的場記起來，之後的周目不再演
+Cycle.onRecord(function (r) {
+  if (!r || !r.carry || typeof G === 'undefined' || !G) return;
+  const old = Object.assign({}, G.sib168Old || {});
+  if (MateQuest.done('shenyan')) for (const k in Sib168.st().day) old[k] = true;
+  r.carry.sib168 = old;
+}, 'v168sib');
+Cycle.onApply(function (g, rec) {
+  const o = rec && rec.carry && rec.carry.sib168;
+  if (o && typeof o === 'object') g.sib168Old = Object.assign({}, o); else delete g.sib168Old;
+}, 'v168sib');
