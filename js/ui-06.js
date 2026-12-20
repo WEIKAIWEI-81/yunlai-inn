@@ -1440,10 +1440,15 @@ const Play140 = (function () {
       return [['scene', sc, place]];
     },
     // 站位：圍在少掌櫃（或這一場的中心）旁邊，避開桌子和別人
+    // v167（作者 2026-12-20：「8月比試的副評街坊大嬸，走路走到二樓去了」）：
+    //   少掌櫃在二樓（或正從二樓走下來）、這一場在大堂演：圍著大堂中間找位置，不圍著樓上的少掌櫃；
+    //   少掌櫃正在走路：圍著他要走到的地方。最後的備用位置也限在這個場景的範圍裡，不會跑到別層
     slot(p, id) {
       const S = Stage140.S, pl = S.ents.find((e) => e.id === 'player' && !e.gone);
-      const c = p.meet || (pl ? { x: pl.x, y: pl.y } : { x: 140, y: 150 });
-      const sc = S.scene, desk = SCENE.deskPos, atDesk = sc === 'f1' && pl && Math.abs(pl.x - desk.x) < 3 && Math.abs(pl.y - desk.y) < 3 && !p.meet;
+      const sc = S.scene;
+      let c = p.meet || (pl ? (pl.path.length && pl.target ? { x: pl.target.x, y: pl.target.y } : { x: pl.x, y: pl.y }) : { x: 140, y: 150 });
+      if (sc === 'f1' && c.x >= SCENE.F2) c = { x: 136, y: 150 };
+      const desk = SCENE.deskPos, atDesk = sc === 'f1' && pl && Math.abs(pl.x - desk.x) < 3 && Math.abs(pl.y - desk.y) < 3 && !p.meet;
       const kitchen = sc === 'f1' && c.x > 244;
       // 少掌櫃在櫃檯後面：客人站櫃檯前面；v147：自己人（住在客棧的）站櫃檯右邊，不站到門口那一側（使用者回報「阿蓮總是走到門口跟雲生說話」）
       const offs = atDesk ? (resident(id) ? [[30, 2], [30, 13], [44, 7], [44, -5]] : [[0, 21], [17, 22], [-17, 22], [30, 14], [-28, 14]])
@@ -1467,7 +1472,8 @@ const Play140 = (function () {
       if (best) return best;
       // 都被占了：走道上找一格
       for (let k = 0; k < 12; k++) { const x = 60 + ((k * 37) % 170), y = 140 + (k % 3) * 10; if (!busy(x, y) && !inTable(x, y)) return { x, y }; }
-      return { x: c.x + 20, y: c.y };
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      return { x: cl(c.x + 20, bounds[0], bounds[1]), y: cl(c.y, bounds[2], bounds[3]) };
     },
     // v146（2026-12-18 使用者要求「劇情中要講話的人，站的位子要符合一開始的狀況。例如廚藝比賽結束後……應該是要站在一起」）：
     //   開場時大家已經在一起：第一句之前就把這些人放到少掌櫃身邊，不從各自的崗位走過來
@@ -1485,8 +1491,9 @@ const Play140 = (function () {
       const T = Stage140.SPOT[sc] || {}, mid = typeof T.mid === 'function' ? T.mid() : T.mid;
       // v147：接著上一段演（大家還在少掌櫃旁邊）、或換了場景（少掌櫃已經站在中間）：圍著少掌櫃現在的位置
       const pl0 = Play140.ent('player');
-      const c0 = p.meet || (pl0 && (p.cont || sc !== 'f1') ? { x: Math.round(pl0.x), y: Math.round(pl0.y) } : sc === 'f1' ? { x: 136, y: 150 } : mid);
+      let c0 = p.meet || (pl0 && (p.cont || sc !== 'f1') ? { x: Math.round(pl0.x), y: Math.round(pl0.y) } : sc === 'f1' ? { x: 136, y: 150 } : mid);
       if (!c0) return [];
+      if (sc === 'f1' && c0.x >= SCENE.F2) c0 = { x: 136, y: 150 };   // v167：少掌櫃在二樓：大家（連少掌櫃）在大堂中間站在一起，不放到樓上
       const c = { x: c0.x, y: c0.y }, two = L.length > 0;
       const offL = [[-18, 0], [-30, 9], [-32, -6], [-44, 3], [-16, 12]];
       const offR = two ? [[22, 0], [36, -6], [36, 9], [50, 2], [24, 13]]
@@ -1940,7 +1947,10 @@ const PLAY140 = [
     end: [['out', ['xm1', 'xm2', 'xm3', 'wei'], { to: 'L', gap: 0.25 }], ['out', ['mm1', 'mm2', 'mm3', 'yin'], { to: 'R', gap: 0.25 }], ['fade', 'heshi']],
   },
   // —— 踢館開場（duel.js Duel.start）：講完就開始比菜，挑戰者和評審不走出店門 ——
-  { when: /前來踢館！/, stay: true },
+  //   v167：少掌櫃在二樓的話，一開場就從樓梯頂走下樓到大堂中間（不然掌櫃不在場，來的人只能圍著樓梯口站）；
+  //     直接從一樓看得到的樓梯頂小跑步下來，不先走完二樓那一段看不見的路（第一句要等他走到才出來）
+  { when: /前來踢館！/, stay: true,
+    start: [['call', () => { const pl = Play140.ent('player'); return pl && pl.x >= SCENE.F2 ? [['seq', ['put', 'player', { x: 22, y: 50 }], ['go', 'player', { x: 136, y: 150 }, { run: true }]]] : []; }]] },
   // —— v146 踢館比完（duel.js Duel.finish、inn-01 晏七味、hearts.js 天璇）：剛比完菜，掌勺的人跟少掌櫃站在一起，對手和評審站在對面 ——
   { when: /（總分 [\d.]+ : [\d.]+）/, gather: () => Play140.duelSides() },
   // —— 坑道塌方救人的隔天早上（story-09.js v140split 的 v140_cavein）：幾個少年的爹娘帶著孩子在門口，一進門就向鐵山道謝 ——

@@ -1529,7 +1529,11 @@ body.ops-m #ops-strip { position: static; max-width: none; margin: 0; padding: 3
 .dp46-list.dishes { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .dp46-list.chefs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .dp46-list .duel-dish.cur, .dp46-list .chef-card.cur, .dp46-kit.cur { border-color: var(--red); background: #fff1d8; }
-.dp46-list .chef-card em, .dp46-list .duel-dish em { font-style: normal; }
+.dp46-list .chef-card em, .dp46-list .duel-dish em { font-style: normal; white-space: nowrap; }
+/* v167：主題食材篩選鈕（種類前面那一顆） */
+.dp46-bar .fchip.feat { margin-right: 6px; background: #fff1c0; border-color: #c89a28; }
+.dp46-bar .fchip.feat.on { background: #e8b828; color: #3a2a10; border-color: #a07818; }
+.dp46-bar .fchip.feat.on small { color: #5a4210; }
 .dp46-at { margin-left: 5px; padding: 0 5px; font-size: 11px; background: #e9dcc0; border: 1px solid #b89a5a; color: #6a5030; }
 .dp46-kit { font: inherit; display: grid; grid-template-columns: 26px max-content 1fr auto; align-items: center; gap: 8px; padding: 9px 10px; text-align: left; background: #fffaea; border: 2px solid var(--paper3); color: var(--ink); cursor: pointer; }
 .dp46-kit:first-child { grid-template-columns: 1fr; }
