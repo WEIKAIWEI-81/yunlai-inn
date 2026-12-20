@@ -246,7 +246,7 @@ const UI = {
       case 'buyTool': UI.buyTool(ds.id); break;
       // 夥計
       // setJob（排班）由 v25ops.js 的 UI.onAct 處理：名額滿了會擠掉最早排的人
-      case 'setFloor': if (G.companions[ds.id]) { const f = +ds.f === 2 ? 2 : 1; G.companions[ds.id].floor = f; if (G.companions[ds.id].job === 'perform') { G.stageFloor = f; Stage.fixNote(ds.id); } } if (Ops.inModal) Ops.openBoard(); UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命；v159：表演的人換樓層，表演台跟著搬；v160：一座台站不下就把另一個人換層，看板開著就重畫
+      case 'setFloor': if (G.companions[ds.id]) { const f = +ds.f === 2 ? 2 : 1; G.companions[ds.id].floor = f; if (G.companions[ds.id].job === 'perform') { if (G.stageFloor !== 3) G.stageFloor = f; Stage.fixNote(ds.id); } } if (Ops.inModal) Ops.openBoard(); UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命；v159：表演的人換樓層，表演台跟著搬；v160：一座台站不下就把另一個人換層，看板開著就重畫
       case 'autoJobs': UI.autoJobs(); break;
       case 'equipJob': UI.equipModal(ds.job); break;
       case 'equip': if (!State.equip(ds.t)) UI.toast('道具欄已滿，先卸下一件吧', 'bad'); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
@@ -561,8 +561,8 @@ const UI = {
       }).join('');
       const staffed = State.jobCount(j) > 0;
       return `<button class="erow ${staffed ? '' : 'idle'}" data-act="equipJob" data-job="${j}" title="點擊更換道具">
-        <span class="ejob">${iconImg(TOOL_ICON[j], 20)}<b>${JOBS[j].name}</b><small>${owned} 件</small></span>
-        <span class="eslots">${cells}</span>${staffed ? '' : '<small class="red">無人，不生效</small>'}</button>`;
+        <span class="ejob">${iconImg(TOOL_ICON[j], 20)}<b>${JOBS[j].name}</b><small>${owned} 件</small>${staffed ? '' : '<em class="red">無人，不生效</em>'}</span>
+        <span class="eslots">${cells}</span></button>`;   // v166：「無人，不生效」放到職位名稱底下，五個格子才排得開
     }).join('');
     const up2 = State.hasLift() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
     const f2hint = up2 < 0 || up2 ? ''
@@ -745,22 +745,40 @@ const UI = {
   // —— 客棧 ——
   tabInn() {
     const lv = State.level();
-    const nx = State.nextLevel(), lockLv = State.lockedLevel();   // v20：第六級要三周目
+    const nx = State.nextLevel();   // v20：第六級要三周目（v166 起已是這一輪最高級時不再寫擴建說明）
     const n2F = (L) => SCENE.n2F ? SCENE.n2F(INN_LEVELS.indexOf(L)) : 0;
-    const info = (L) => `${typeof Table35 !== 'undefined' ? Table35.desc(L.tables) : '桌 ' + L.tables.length}${n2F(L) ? `（二樓 ${n2F(L)} 張）` : ''}・菜單 ${L.menu}・客房 ${L.rooms}・灶台 ${L.stoves}・田地 ${L.plots}・房價 ${L.roomPrice}・顧店人手 ${L.staff}${L === INN_LEVELS[4] ? '・蓋起二樓迴廊' : L === INN_LEVELS[5] ? '・金漆宮燈、紅桌巾圓桌、二樓雅座' : L === INN_LEVELS[6] ? '・雲紋藻井、紫金宮燈，二樓整層雅座' : ''}`;
+    // v166（作者 2026-12-20「用圖示＋文字整理，把多餘的字刪掉」）：這一級有什麼排成圖示格子；升級那一格只列會變的；
+    //   已經是這一輪最高級時不再寫三周目的擴建說明
+    const tbl = (L) => typeof Table35 !== 'undefined' ? Table35.desc(L.tables) : '桌 ' + L.tables.length;
+    const deco = (L) => L === INN_LEVELS[4] ? '二樓迴廊' : L === INN_LEVELS[5] ? '金漆宮燈、紅桌巾圓桌、二樓雅座' : L === INN_LEVELS[6] ? '雲紋藻井、紫金宮燈、二樓整層雅座' : '';
+    const KV = [['scroll', '菜單', 'menu'], ['bed', '客房', 'rooms'], ['stove166', '灶台', 'stoves'], ['hoe', '田地', 'plots'], ['coin', '房價', 'roomPrice'], ['staff166', '人手', 'staff']];
+    const cell = (ic, k, v, cls) => `<div class="inn166-c ${cls || ''}">${iconImg(ic, 20)}<small>${k}</small><b>${v}</b></div>`;
+    const tblCell = (L, ch) => `<div class="inn166-c wide ${ch ? 'ch' : ''}">${iconImg('table166', 20)}<b>${tbl(L).split('、').join('　')}</b>${n2F(L) ? `<small>二樓 ${n2F(L)} 張</small>` : ''}</div>`;
+    const grid = (L) => `<div class="inn166">${tblCell(L)}${KV.map(([ic, k, f]) => cell(ic, k, L[f])).join('')}${cell('stone', '石材', G.stone)}${deco(L) ? `<div class="inn166-c wide">${iconImg('lamp166', 20)}<b>${deco(L)}</b></div>` : ''}</div>`;
+    const diff = (L, P) => {
+      const out = [];
+      if (tbl(L) !== tbl(P) || n2F(L) !== n2F(P)) out.push(tblCell(L, true));
+      for (const [ic, k, f] of KV) if (L[f] !== P[f]) out.push(cell(ic, k, `${P[f]}<i>→</i>${L[f]}`, 'ch'));
+      if ([3, 5, 6].includes(INN_LEVELS.indexOf(L))) out.push(cell('knife', '道具欄', INN_LEVELS.indexOf(L) === 6 ? '掌勺以外 +1' : '+1', 'ch'));
+      if (deco(L)) out.push(`<div class="inn166-c wide ch">${iconImg('lamp166', 20)}<b>${deco(L)}</b></div>`);
+      return `<div class="inn166 up">${out.join('')}</div>`;
+    };
     const cost = (money, stone) => `${money ? money + ' 文' : ''}${money && stone ? '＋' : ''}${stone ? `<span class="${G.stone < stone ? 'red' : ''}">石材 ${stone}</span>` : ''}`;
-    const up = nx ? `<div class="upgrade">
-        <div><b>升級為「${nx.name}」</b><div class="sub">${info(nx)}${[3, 5].includes(G.innLevel + 1) ? '・道具欄 +1' : ''}</div><div class="sub">需要：${cost(nx.cost, nx.stone)}、名聲 ${nx.rep}</div></div>
-        <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) ? 'disabled' : ''}>升級</button></div>` : lockLv ? `<p class="hint">客棧已經是這一輪的最高等級。<b>三周目起</b>可以再擴建為「${lockLv.name}」（${info(lockLv)}）。</p>` : '<p class="g">客棧已是最高等級！</p>';
+    const up = nx ? `<div class="upgrade inn166u">
+        <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、名聲 ${nx.rep}</div></div>
+        <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) ? 'disabled' : ''}>升級</button></div>` : '';
     // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     const decor = DECORS.map(d => {
-      const n = DecorLv.of(d.id), mx = DecorLv.max(d.id), nx = n ? DecorLv.next(d.id) : d, cur = DecorLv.cur(d.id) || d;
+      const n = DecorLv.of(d.id), mx = DecorLv.top(d.id), nx = n ? DecorLv.next(d.id) : d, cur = DecorLv.cur(d.id) || d;   // v166：最多幾級照客棧等級（六級多一級）
       const lock = G.innLevel < d.lv;
-      const tag = d.up ? `<i class="dec159-lv">${n ? `${n}／${mx} 級` : `共 ${mx} 級`}</i>` : '';
-      const desc = n && nx ? `${cur.desc}<br>下一級：${nx.desc}` : cur.desc;
+      const tag = mx > 1 ? `<i class="dec159-lv">${n ? `${n}／${mx} 級` : `共 ${mx} 級`}</i>` : '';
       const fl = d.id === 'stage' && n && State.has2F() ? Stage.floorPick() : '';
-      return `<div class="shop-item ${n && !nx ? 'owned' : ''}"><div><b>${d.name}</b>${tag}<small>${desc}${lock ? `・需客棧 Lv${d.lv}` : ''}</small>${fl}</div>
-        ${!nx ? '<span class="g">已擺設</span>' : `<button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lock || G.money < nx.cost || G.stone < (nx.stone || 0) ? 'disabled' : ''}>${n ? '升級・' : ''}${cost(nx.cost, nx.stone)}</button>`}</div>`;
+      // v166（作者 2026-12-20「排整齊」）：名稱和等級一行、說明在下，價錢和按鈕固定在卡片最底下一行
+      const foot = !nx ? '<span class="g">已擺設</span>'
+        : `<span class="dec166-cost">${cost(nx.cost, nx.stone)}</span><button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lock || G.money < nx.cost || G.stone < (nx.stone || 0) ? 'disabled' : ''}>${n ? '升級' : '購買'}</button>`;
+      return `<div class="shop-item dec166 ${n && !nx ? 'owned' : ''}"><div class="dec166-m"><div class="dec166-h"><b>${d.name}</b>${tag}</div>`
+        + `<small>${cur.desc}</small>${n && nx ? `<small class="dec166-nx">下一級：${nx.desc}</small>` : ''}${lock ? `<small class="red">需客棧 Lv${d.lv}</small>` : ''}${fl}</div>`
+        + `<div class="dec166-f">${foot}</div></div>`;
     }).join('');
     const rs = State.roomStatus();
     const rb = ROOM_BUILDS[G.roomsExtra];
@@ -781,7 +799,7 @@ const UI = {
     const cnt = n => n ? ` <small>${n} 件</small>` : '';
     const st = G.stats;
     return `<h3>${lv.name} <small>Lv${G.innLevel}</small></h3>
-      <p class="sub">${info(lv)}・石材 ${G.stone}</p>
+      ${grid(lv)}
       ${up}
       <h3>客房 <small>${rs.total} 間・住客 ${rs.occ}・待打掃 ${rs.dirty}</small></h3>
       <div class="rooms">${roomCells}</div>
@@ -810,7 +828,7 @@ const UI = {
   },
   buyDecor(id) {
     const d = DECOR[id], n = DecorLv.of(id), nx = n ? DecorLv.next(id) : d;   // v159：買過的、可以升級的就升一級
-    if (!d || !nx || G.money < nx.cost || G.innLevel < d.lv || G.stone < (nx.stone || 0)) return;
+    if (!d || !nx || G.money < nx.cost || G.innLevel < (nx.inn || d.lv) || G.stone < (nx.stone || 0)) return;   // v166：客棧六級才有的那一級
     G.money -= nx.cost; G.stone -= nx.stone || 0; G.decor[id] = d.up ? n + 1 : true;
     UI.toast(n ? `「${d.name}」升到第 ${n + 1} 級` : `擺上了「${d.name}」`, 'good');
     UI.renderTop(); UI.renderTabBody();

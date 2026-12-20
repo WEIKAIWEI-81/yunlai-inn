@@ -274,7 +274,7 @@ const Ops = {
     // v162：從「一樓」「二樓」那一組的空位排進來的，先站好那一層再排班（表演台換層的檢查才不會先挪錯人）
     const fl = Ops.fl162 && Ops.fl162.job === job && !rep && G.companions[id] ? Ops.fl162.f : 0, fl0 = G.companions[id] && G.companions[id].floor;
     Ops.fl162 = null;
-    if (fl) { G.companions[id].floor = fl; if (job === 'perform') G.stageFloor = fl; }
+    if (fl) { G.companions[id].floor = fl; if (job === 'perform' && G.stageFloor !== 3) G.stageFloor = fl; }   // v166：兩層都擺的不改
     const out = Ops.forceJob(id, job, rep || null);
     if (out === false) { if (fl) G.companions[id].floor = fl0; UI.toast('排不進去', 'bad'); return; }
     if (job === 'perform' && out && G.companions[out]) G.companions[id].floor = G.companions[out].floor;   // v160：頂替的人站原本那個人的位置
@@ -792,7 +792,8 @@ const Delve = {
     if (D.fi >= fl.length) D.fi = fl.length - 1;
     const f = fl[D.fi], max = Delve.maxSize();
     const cur = D.slot != null ? Delve.today()[D.slot] : null;
-    const cands = State.joined().filter(id => id !== 'player' && (D.ids.includes(id) || (cur && cur.ids.includes(id)) || (State.available(id) && !Delve.inTeam(id))));
+    const all = State.joined().filter(id => id !== 'player' && (D.ids.includes(id) || (cur && cur.ids.includes(id)) || (State.available(id) && !Delve.inTeam(id))));
+    const cands = Rest166.ids(all, D.ids, () => Delve.modal());   // v166：「只看休息的」
     const cards = cands.map(id => {
       const c = G.companions[id], on = D.ids.includes(id), tired = c.stamina < DELVE.minSta;
       const sc = Skills.school(id);
@@ -803,7 +804,7 @@ const Delve = {
       <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${Oddity.maps().some(m => m.a === a) ? '🗺 ' : ''}${DUNGEONS[a].name}</button>`).join('')}</div>
       <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${Oddity.has(D.area, i) ? '🗺 ' : ''}${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
       <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
-      <div class="chef-list">${cards || '<p class="hint">沒有可以派出去的夥計</p>'}</div>
+      ${Rest166.chip(all)}<div class="chef-list">${cards || `<p class="hint">${Rest166.on ? '沒有在休息的夥計' : '沒有可以派出去的夥計'}</p>`}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
     [{ text: '取消' }, { text: '出發', cls: 'primary', keep: true, fn: () => {
       if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }

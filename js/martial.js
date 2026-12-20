@@ -3,7 +3,7 @@
 //  v21：戰鬥能力與兵器
 //  ・能力分兩組：經營（廚藝・口才・身法・體魄・才藝）白天顧店用；戰鬥（武力・靈力・防禦・矯健）夜探用
 //    舊存檔第一次讀到時，用原本的能力換算出戰鬥能力（戰力完全不變），之後兩組各自成長
-//  ・戰鬥能力的成長：升級、打贏戰鬥（實戰經驗）、夜裡切磋、兵器；用魄「突破上限」可以把個人上限往上推（v149）
+//  ・戰鬥能力的成長（v165）：等級那一段跟著等級走，打贏戰鬥和支線加實戰（一項最多 100），用魄突破再加（一項最多 100）；兵器另外加
 //  ・兵器：戰鬥系夥伴（＋少掌櫃、呂布）每人可裝一件，分五個階級（凡品～傳說）
 //    來源：市集的鐵匠鋪（姜鐵兒在客棧時多賣良品）、夜探打倒妖物掉落、頭目第一次倒下必掉一件
 //    周目繼承：珍品以上的兵器會帶到下一輪
@@ -15,8 +15,7 @@ const CB = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', spd: '�
 const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
 const CB_MAX = 999;
 const CB_SCALE = 10;
-const CB_GROW = 0.011;                                          // 強度每升一段（約每 5 級）：各項 + 個人上限 × 1.1%
-const CB_WIN = { main: 1.2, sub: 0.7, minor: 0.5 };             // 打贏一場戰鬥的實戰經驗（999 刻度）
+const CB_WIN = { main: 1.2, off: 0.5, sub: 0.7, minor: 0.5 };   // 打贏一場戰鬥的實戰經驗（999 刻度）；off：另一項攻擊（v165 起也長）
 const WEAPON_EXTRA = ['player', 'lubu'];                        // （v25 起所有人都能拿兵器，這份清單只留給舊程式參考）
 const WEAPON_MASTERY = { lubu: 1.3 };                            // 兵器專精：呂布「人中呂布」，兵器的加成 ×1.3（單體最強的定位不被高倍率的群攻追上）
 
@@ -58,18 +57,25 @@ const WEAPON_DROP = { normal: 0.01, elite: 0.08 };
 const WEAPON_KIND_CLS = { 劍: 'sw', 刀: 'sw', 戟: 'sw', 弓: 'bw', 拳: 'fi', 錘: 'fi', 棍: 'fi', 符: 'mg', 鈴: 'mg', 扇: 'mg', 珠: 'mg', 琴: 'mg', 鏢: 'bw', 針: 'bw' };
 
 const Martial = {
-  // 加入時的戰鬥能力：用經營能力換算（＝v20 以前的戰鬥公式）再放大成 999 刻度；洞察、迅捷沿用原本的矯健；不超過個人上限
-  cap(id, k) { return typeof Caps !== 'undefined' ? Caps.of(id, k) : CB_MAX; },
-  derive(id, c) {
-    const d = COMPANIONS[id] && COMPANIONS[id].cb, a0 = (COMPANIONS[id] && COMPANIONS[id].attr) || {}, a = {};
-    for (const k of ['str', 'speed', 'charm', 'cook']) a[k] = Math.max(c.attr[k] || 0, a0[k] || 0);   // v25：用加入時原本的能力換算（經營能力可能已被個人上限夾過）
-    const o = { wu: a.str * 0.714 + a.speed * 0.286, ling: a.charm * 0.833 + a.cook * 0.167, def: a.str, agi: a.speed };
-    if (d) for (const k in d) o[k] = d[k];
-    const out = Martial.upgrade(id, o);
-    for (const k in out) out[k] = Math.round(Math.min(out[k], Martial.cap(id, k) * 0.92) * 10) / 10;   // 剛加入時最多到個人上限的 92%，留一點成長空間
-    return out;
+  cap(id, k) { return Caps.of(id, k); },
+  // v165：戰鬥能力＝等級那一段＋實戰（c.cbW）＋魄（c.capUp）。c.cb 是算好的結果，每次 State.cb 都重算
+  //   （加入時的能力只看等級；COMPANIONS[id].cb 不再用）
+  sync(id, c) {
+    const b = c.cb || (c.cb = {}), w = c.cbW || (c.cbW = {}), L = c.lv || 1;
+    for (const k in CB) b[k] = Caps.lvPart(id, k, L) + (Number.isFinite(w[k]) ? w[k] : 0) + Caps.upOf(c, k);
+    return b;
   },
-  // 舊刻度（0～100 四項）→ 999 刻度六項
+  // v165：舊存檔（cbV 25 或更舊）：原本的能力扣掉等級那一段和魄，剩下的算實戰（最多 100）；魄超過 100 的夾回 100
+  migrate(id, c) {
+    const old = c.cb ? (c.cbV === 25 ? c.cb : Martial.upgrade(id, c.cb)) : null, w = c.cbW || (c.cbW = {});
+    if (c.capUp) for (const k in c.capUp) c.capUp[k] = Caps.upOf(c, k);
+    for (const k in CB) {
+      if (old) w[k] = Math.round(Math.max(0, Math.min(STAT_RULE.battle, (Number.isFinite(old[k]) ? old[k] : 0) - Caps.lvPart(id, k, c.lv || 1) - Caps.upOf(c, k))) * 100) / 100;
+      else if (!Number.isFinite(w[k])) w[k] = 0;
+    }
+    c.cbV = 165;
+  },
+  // 舊刻度（0～100 四項）→ 999 刻度六項（只剩很舊的存檔會用到）
   upgrade(id, old) {
     const o = {};
     for (const k of ['wu', 'ling', 'def', 'agi']) o[k] = (old[k] || 0) * CB_SCALE;
@@ -103,12 +109,13 @@ const Martial = {
     const mag = acts.filter(s => s.type === 'mag').length + (ex && ex.type === 'mag' ? 1 : 0), atk = acts.filter(s => s.type === 'atk').length + (ex && ex.type === 'atk' ? 1 : 0);
     return mag > atk ? 'ling' : 'wu';
   },
-  // n：999 刻度的點數；不超過個人上限
+  // n：999 刻度的點數，加在實戰上（v165：一項最多 STAT_RULE.battle）；回傳加完以後的能力
   add(id, k, n) {
-    const b = State.cb(id);
-    if (b[k] == null) return 0;
-    b[k] = Math.round(Math.min(Martial.cap(id, k), Math.max(0, b[k] + n)) * 100) / 100;
-    return b[k];
+    const c = G.companions[id];
+    if (!c || !CB[k]) return 0;
+    State.cb(id);
+    c.cbW[k] = Math.round(Math.min(STAT_RULE.battle, Math.max(0, (c.cbW[k] || 0) + n)) * 100) / 100;
+    return State.cb(id)[k];
   },
   // 打倒一隻妖物：同行的人累積實戰經驗
   onWin(b) {
@@ -118,6 +125,7 @@ const Martial = {
     for (const id of r.party) {
       const m = Martial.mainStat(id);
       Martial.add(id, m, CB_WIN.main * k);
+      Martial.add(id, m === 'wu' ? 'ling' : 'wu', CB_WIN.off * k);
       Martial.add(id, 'def', CB_WIN.sub * k);
       Martial.add(id, 'agi', CB_WIN.sub * k);
       Martial.add(id, 'spd', CB_WIN.minor * k);
@@ -137,9 +145,8 @@ const Martial = {
 State.cb = function (id) {
   const c = G.companions[id];
   if (!c) return { wu: 0, ling: 0, def: 0, agi: 0, spd: 0, per: 0 };
-  if (!c.cb) { c.cb = Martial.derive(id, c); c.cbV = 25; }
-  else if (c.cbV !== 25) { c.cb = Martial.upgrade(id, c.cb); c.cbV = 25; }   // v25：舊存檔（0～100 四項）換成 999 刻度六項
-  return c.cb;
+  if (c.cbV !== 165) Martial.migrate(id, c);   // v165：舊存檔換成「等級＋實戰＋魄」
+  return Martial.sync(id, c);
 };
 
 // ---------- 兵器的取得與裝備 ----------
@@ -226,24 +233,16 @@ const Armory = {
   Explore.speedOf = function (id) { return Math.max(0, Martial.eff999(id).spd); };                        // v25：迅捷＝出手順序
 })();
 
-// ---------- 成長：升級時戰鬥能力也長 ----------
+// ---------- 成長：升級時戰鬥能力也長（v165 起 State.cb 照等級重算，不用另外加） ----------
 (function () {
-  const ge0 = Layers.below('State.gainExp', 'martial', State);
-  Layers.add('State.gainExp', 'martial', function (id) {
-    const c = G.companions[id];
-    const p0 = c ? Math.floor(State.pw(id)) : 0;
-    if (c) State.cb(id);   // 先用升級前的能力換算，免得升級時體魄、身法多加的那一點算兩次
-    const out = ge0.apply(this, arguments);
-    if (c) { const d = Math.floor(State.pw(id)) - p0; if (d > 0) for (const k in CB) Martial.add(id, k, Martial.cap(id, k) * CB_GROW * d); }
-    return out;
-  }, State);
-  // 周目繼承：戰鬥能力、珍品以上的兵器
+  // 周目繼承：戰鬥能力（等級跟著 Cycle.grow 走，這裡帶實戰和魄）、珍品以上的兵器
   if (typeof Cycle !== 'undefined') {
     Cycle.onRecord(function (r) {
       if (r && r.carry) {
         for (const id in G.companions) if (r.carry.comps && r.carry.comps[id]) {
-          r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbV = 25;
-          if (G.companions[id].capUp) r.carry.comps[id].capUp = { ...G.companions[id].capUp };   // v149：用魄突破的上限
+          const cc = G.companions[id];
+          r.carry.comps[id].cb = { ...State.cb(id) }; r.carry.comps[id].cbW = { ...cc.cbW }; r.carry.comps[id].cbV = 165;
+          if (cc.capUp) r.carry.comps[id].capUp = { ...cc.capUp };   // v149：用魄突破的部分
         }
         r.carry.gear = (G.gear || []).filter(w => WEAPONS[w] && WEAPONS[w].tier >= INHERIT_TIER);
       }
@@ -255,12 +254,19 @@ const Armory = {
     Layers.add('Cycle.grow', 'martial', function (g, id) {
       gr0.apply(this, arguments);
       const k = g.ngCarry && g.ngCarry.comps && g.ngCarry.comps[id], c = g.companions[id];
-      if (!k || !c || !k.cb) return;
+      if (!k || !c || !(k.cb || k.cbW)) return;
       const G0 = typeof G !== 'undefined' ? G : null; G = g;
       try {
-        // v149：先還原用魄突破的上限，能力才不會被舊的上限夾掉
-        if (k.capUp) { c.capUp = c.capUp || {}; for (const a in k.capUp) if (Number.isFinite(k.capUp[a])) c.capUp[a] = Math.max(c.capUp[a] || 0, k.capUp[a]); }
-        const b = State.cb(id), kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb); for (const a in CB) b[a] = Math.max(b[a], Math.min(Martial.cap(id, a), kc[a] || 0));
+        // v149：用魄突破的部分（v165 起一項最多 100）
+        if (k.capUp) { c.capUp = c.capUp || {}; for (const a in k.capUp) if (Number.isFinite(k.capUp[a])) c.capUp[a] = Math.min(STAT_RULE.po, Math.max(c.capUp[a] || 0, k.capUp[a])); }
+        State.cb(id);
+        // v165：實戰照上一輪的；舊紀錄只有能力，就扣掉等級那一段（照紀錄裡的等級）和魄
+        let kw = k.cbV === 165 ? k.cbW : null;
+        if (!kw && k.cb) {
+          const kc = k.cbV === 25 ? k.cb : Martial.upgrade(id, k.cb), L = k.lv || c.lv || 1; kw = {};
+          for (const a in CB) kw[a] = Math.max(0, (kc[a] || 0) - Caps.lvPart(id, a, L) - Caps.upOf(c, a));
+        }
+        if (kw) for (const a in CB) if (Number.isFinite(kw[a])) c.cbW[a] = Math.round(Math.min(STAT_RULE.battle, Math.max(c.cbW[a] || 0, kw[a])) * 100) / 100;
       } finally { G = G0 || g; }
     }, Cycle);
   }

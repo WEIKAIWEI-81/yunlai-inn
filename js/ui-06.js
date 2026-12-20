@@ -2014,7 +2014,7 @@ const PLAY140 = [
   // story-07.js:501：血手廚魔是忽然出現在灶房門口、一轉頭又不見，打烊前再出現（705）；自動規則讓他從大門走進來，也沒有消失
   { when: /灶房門口忽然多了一個雙手通紅的人/, scene: 'kitchen', cue: [[0, [['show', 'xueshou', 'kdoor']], 'with'], [/回頭看了一眼鍋/, [['seq', ['face', 'player', 'R'], ['fade', 'xueshou'], ['wait', 0.4], ['face', 'player', 'L']]], 'with'], [/那個雙手通紅的人又站在灶房門口/, [['show', 'xueshou', 'kdoor']], 'with']] },
   // story-07.js:1397：中間寫到後院田裡的菜苗、青苗拔起一棵，地點換到田裡；自動規則一直在大堂演（nd-5-10 接在同一段）
-  { tag: 'sv52_vein', when: /第四根鎮脈釘插緊的隔天/, cue: [[/後院的田裡，新冒出來的菜苗只有一指高/, [['scene', 'farm', { player: 'midL', miao: 'field' }]], 'pre']] },
+  { tag: 'sv52_vein', when: /第[四六]根鎮脈釘插緊的隔天/, cue: [[/後院的田裡，新冒出來的菜苗只有一指高/, [['scene', 'farm', { player: 'midL', miao: 'field' }]], 'pre']] },
   // story-07.js:1523：少掌櫃剛在門外掛好招牌，拾光扶著門框站在門口，阿蓮叫他先進來喝茶；「門口站著」被當成進門，自動規則在大堂演、讓他走到帳台。story-04.js:1005、1041 開頭一樣，也會套到
   { when: /砂金色頭髮的人，看不出年紀，腳邊沒有影子/, scene: 'front', min: 440, start: [['put', 'shiguang', { x: 174, y: 142 }], ['face', 'shiguang', 'L'], ['put', 'player', { x: 144, y: 150 }], ['face', 'player', 'R']], cue: [[/沙漏之心「拾光」加入了/, [['seq', ['out', ['player', 'shiguang', 'lian'], { to: 'door', gap: 0.35 }], ['scene', 'f1', {  }]]], 'pre']] },
   // story-07.js:2277：鍾晚站在門檻外不敢進來，說好進去吃飯才跨進門；「門口站著」被當成進門，自動規則在大堂演、讓她直接走到帳台
@@ -3117,7 +3117,9 @@ const Talk159 = {
 // ===== [v159stagefl] 裝潢頁「表演台放在一樓／二樓」按鈕 =====
 // 用途：作者 2026-12-20「只有一個表演台時可以選放一樓或二樓；表演的人排在二樓，表演台自動搬到二樓」
 //  ・按一樓或二樓：記在 G.stageFloor，排在「表演」的人一起搬到那一層（夥計頁換表演的人樓層時，ui.js 的 setFloor 也會改 G.stageFloor）
+//  ・v166：多一個「兩層都擺」（G.stageFloor = 3），兩層各一座，表演的人留在原本那一層
 UI.onAct('stageFloor', function (a, ds) {
+  if (+ds.f === 3 && State.has2F()) { G.stageFloor = 3; UI.renderTabBody(); Game.refreshIdle(); return; }
   const f = +ds.f === 2 && State.has2F() ? 2 : 1;
   G.stageFloor = f;
   for (const id of State.joined()) { const c = G.companions[id]; if (c && c.job === 'perform') c.floor = f; }
@@ -3433,3 +3435,26 @@ UI.onAct(['menu164', 'menu164add', 'menu164swap'], function (a, ds, el, next) {
   return next();
 }, 'ui-06.js');
 if (typeof window !== 'undefined') window.Menu164 = Menu164;
+
+// ===== [v166rest] 挑人的視窗（夜探隊伍、採集、冒險隊）加「只看休息的」篩選 =====
+// 用途：作者 2026-12-20「指派隊伍／採集／冒險隊時，可以篩選只看休息的」
+//  ・休息＝夥計頁排在「休息」（job 'rest'）的人。已經選進隊伍的人一律留著，不會被篩掉
+//  ・三個視窗共用一個開關（Rest166.on），按一下重畫目前這個視窗（Rest166.redo）
+const Rest166 = {
+  on: false, redo: null,
+  isRest(id) { const c = G.companions[id]; return !!c && (!c.job || c.job === 'rest'); },
+  // keep：已經選進去的人；redo：按下開關後怎麼重畫這個視窗
+  ids(ids, keep, redo) {
+    Rest166.redo = redo || null;
+    return Rest166.on ? ids.filter((id) => Rest166.isRest(id) || (keep || []).includes(id)) : ids;
+  },
+  chip(all) {
+    const n = all.filter(Rest166.isRest).length;
+    return `<div class="rest166"><button class="fchip ${Rest166.on ? 'on' : ''}" data-act="rest166">只看休息的 <small>${n}</small></button></div>`;
+  },
+};
+UI.onAct('rest166', function () {
+  Rest166.on = !Rest166.on;
+  if (Rest166.redo) Rest166.redo();
+}, 'ui-06.js');
+if (typeof window !== 'undefined') window.Rest166 = Rest166;

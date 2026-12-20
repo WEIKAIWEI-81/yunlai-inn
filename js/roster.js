@@ -113,7 +113,8 @@ const FISHY = ['fish', 'shrimp', 'crab', 'goldcarp', 'dragonshrimp', 'icecod'];
 Object.assign(CHAR_SKILLS, {
   hongxiao: { school: 'show', skills: [
     { name: '胡旋舞', kind: 'passive', lv: 1, show: { calm: 0.08, sat: 2 }, desc: '台上轉起紅裙：同一層的客人更有耐心、滿意度 +2' },
-    { name: '劍器舞', kind: 'active', rk: 'aff', req: SKQ.aff('hongxiao', 50), reqText: '紅綃好感 50', type: 'buff', amt: 0.12, cost: 6, once: true, vfx: 'aura', desc: '這場戰鬥全隊出手 +12%（每場一次）' },
+    // v166（作者 2026-12-20）：劍器舞改成 42 級學會（story-08 LV76；原本在第二次羈絆事件學會，那一次改教情焰舞）
+    { name: '劍器舞', kind: 'active', lv: 42, rk: 'lv', type: 'buff', amt: 0.12, cost: 6, once: true, vfx: 'aura', desc: '這場戰鬥全隊出手 +12%（每場一次）' },
     { name: '一舞傾城', kind: 'passive', rk: 'aff', req: SKQ.bond('hongxiao', 3), reqText: '紅綃好感 90 的羈絆事件', show: { calm: 0.05, tip: 0.08 }, desc: '客人更有耐心、小費 +8%' },
   ] },
   xiaoqi: { school: 'show', skills: [

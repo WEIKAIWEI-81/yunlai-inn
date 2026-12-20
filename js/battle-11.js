@@ -3878,32 +3878,32 @@ const BOSS117 = {
   // 第二版：v113 變身改成生命三成時變身、回到新上限七成之後，二周目以後全部重量重調
   K: {
     bellsoul: { 3: 0.63 },
-    blackfox: { 1: 0.87, 2: 0.73, 3: 0.59 },   // 鎮脈釘的王：各周目放偏容易的那一邊
+    blackfox: { 1: 0.87, 2: 0.73, 3: { hp: 0.845, atk: 0.59, def: 0.59 } },   // 鎮脈釘的王：各周目放偏容易的那一邊；v165bal（2026-12-20 新能力規則重調）：三周目生命 ×1.432
     colossus: { 2: 1.1, 3: 0.79 },
-    deepwhale: { 3: { hp: 0.561, atk: 0.51, def: 0.51 } },   // v121（2026-12-16）：牠和小兵改成水棲以後剋野獸的招式都用不上，0.63 → 0.51（強隊 青苗＋胡九娘 在建議等級 0.025 → 0.55）；v151（2026-12-19）：金鈴的刀法加強以後 92%，攻擊調了沒反應，改成生命 ×1.1
+    deepwhale: { 3: { hp: 0.765, atk: 0.51, def: 0.51 } },   // v121（2026-12-16）：牠和小兵改成水棲以後剋野獸的招式都用不上，0.63 → 0.51（強隊 青苗＋胡九娘 在建議等級 0.025 → 0.55）；v151（2026-12-19）：金鈴的刀法加強以後 92%，攻擊調了沒反應，改成生命 ×1.1；v165bal（2026-12-20 新能力規則重調）：三周目生命 ×1.364
     emberwyrm: { 3: 0.59 },
     ferrylord: { 3: 0.48 },
     frostfox: { 3: 0.52 },
     guiao: { 2: { hp: 1.125, atk: 0.75, def: 0.75 }, 3: { hp: 0.625, atk: 0.71, def: 0.71 } },   // v151：二周目生命 ×1.5（攻擊另外 ×4，見 A）；三周目生命 ×0.88，攻擊不動
     halberdsoul: { 2: 0.74, 3: 0.87 },
-    lavagolem: { 1: 1.3, 2: 0.96, 3: 0.86 },   // 一周目使用者覺得還可以，只加到 1.3；鎮脈釘的王：二周目以後放偏容易的那一邊
-    luanbird: { 3: 0.6 },
+    lavagolem: { 1: 1.3, 2: { hp: 1.234, atk: 0.96, def: 0.96 }, 3: 0.86 },   // 一周目使用者覺得還可以，只加到 1.3；鎮脈釘的王：二周目以後放偏容易的那一邊；v165bal（2026-12-20 新能力規則重調）：二周目生命 ×1.285
+    luanbird: { 3: { hp: 0.802, atk: 0.6, def: 0.6 } },   // v165bal（2026-12-20 新能力規則重調）：三周目生命 ×1.337
     meteorhound: { 3: 0.71 },
     qianhui: { 2: 0.75, 3: 0.72 },
     shaci: { 3: 0.81 },
-    shalai: { 3: 0.72 },
-    shazuo: { 3: 0.62 },
+    shalai: { 3: { hp: 0.972, atk: 0.72, def: 0.72 } },   // v165bal（2026-12-20 新能力規則重調）：三周目生命 ×1.35
+    shazuo: { 3: { hp: 0.986, atk: 0.62, def: 0.62 } },   // v165bal（2026-12-20 新能力規則重調）：三周目生命 ×1.591
     shisuilong: { 3: 0.58 },
     sisui: { 3: 0.46 },
     skyblade: { 3: 0.7 },
-    skywolf: { 1: 1.01, 2: 0.89, 3: 0.95 },   // 鎮脈釘的王
-    swordsoul: { 1: 1.04, 2: 0.96, 3: 0.8 },   // 鎮脈釘的王
+    skywolf: { 1: { hp: 1.387, atk: 1.01, def: 1.01 }, 2: 0.89, 3: 0.95 },   // 鎮脈釘的王；v165bal（2026-12-20 新能力規則重調）：一周目生命 ×1.373
+    swordsoul: { 1: { hp: 1.331, atk: 1.04, def: 1.04 }, 2: 0.96, 3: 0.8 },   // 鎮脈釘的王；v165bal（2026-12-20 新能力規則重調）：一周目生命 ×1.28
     tianshu: { 3: 0.68 },
     wargeneral: { 3: 0.55 },
     wuxiang: { 3: 0.59 },
-    xiadragon: { 1: 0.99, 2: 1.11, 3: 0.92 },
+    xiadragon: { 1: { hp: 1.533, atk: 0.99, def: 0.99 }, 2: { hp: 1.544, atk: 1.11, def: 1.11 }, 3: { hp: 1.157, atk: 0.92, def: 0.92 } },   // v165bal（2026-12-20 新能力規則重調）：一周目生命 ×1.548、二周目生命 ×1.391、三周目生命 ×1.258
     yandemon: { 2: 0.8 },
-    zombieking: { 1: { hp: 1.37, atk: 1.41, def: 1.41 }, 2: 0.9, 3: 0.9 },   // v121（2026-12-16）：改成土以後二周目打不贏，二周目 1.27 → 0.9（強隊 白墨＋秋水 在建議等級 0 → 0.55）；v151：一周目生命 1.41 → 1.37
+    zombieking: { 1: { hp: 2.465, atk: 1.41, def: 1.41 }, 2: 0.9, 3: 0.9 },   // v121（2026-12-16）：改成土以後二周目打不贏，二周目 1.27 → 0.9（強隊 白墨＋秋水 在建議等級 0 → 0.55）；v151：一周目生命 1.41 → 1.37；v165bal（2026-12-20 新能力規則重調）：一周目生命 ×1.799
   },
 
 
@@ -3920,34 +3920,39 @@ const BOSS117 = {
   //   同一個規則找五到六成：不到四成的 7 格降、超過七成的 16 格升（熔岩石魔一周目 ×2.5），玄溟巨鰲二、三周目另外連生命一起調（上面的 K）。
   //   劍心魔、偃甲巨像（二周目）照祕境建議等級（95、96）找五到六成（以前是照錄到的 103、100 級量，建議等級打不贏）。
   //   改前改後的勝率在 docs/平衡套用-2026-12-19.md
+  // v165bal（2026-12-20 新能力規則 v165 之後全部重調）：同樣的隊伍、等級、戰法，改用新規則電腦玩家的存檔（docs/v63-戰鬥工具/snapV2），
+  //   出戰的人實戰照存檔裡練最多的人、藥補滿、好感至少 95（攻略播放器 tools/wr.js 的 STD=1 MAINW=1）。
+  //   贏的平均回合比舊規則少兩成以上的先加生命（上面 K 標 v165bal 的），再照同一個規則找攻擊到四成五～六成五，40 場確認在四到七成。
+  //   改前改後的勝率在 docs/戰鬥平衡重測-v165-2026-12-20.md
+  //   作者 2026-12-20 決定先用這一版（照基準調完的，不用「調一半」）
   A: {
-    bellsoul: { 3: 0.615 },
-    blackfox: { 1: 0.726, 2: 0.508, 3: 0.791 },
-    colossus: { 2: 0.438, 3: 0.585 },
-    deepwhale: { 3: 0.263 },
-    emberwyrm: { 3: 0.694 },
-    ferrylord: { 3: 0.556 },
-    frostfox: { 3: 0.295 },
-    guiao: { 2: 0.66, 3: 0.733 },
-    halberdsoul: { 2: 0.464, 3: 0.439 },
-    lavagolem: { 1: 1.333, 2: 0.482, 3: 0.517 },
+    bellsoul: { 3: 0.697 },
+    blackfox: { 1: 0.799, 2: 0.679, 3: 0.989 },
+    colossus: { 2: 0.548, 3: 0.744 },
+    deepwhale: { 3: 0.222 },
+    emberwyrm: { 3: 0.594 },
+    ferrylord: { 3: 1.073 },
+    frostfox: { 3: 0.649 },
+    guiao: { 2: 0.671, 3: 1.066 },
+    halberdsoul: { 2: 0.843, 3: 0.48 },
+    lavagolem: { 1: 1.822, 2: 0.457, 3: 0.582 },
     luanbird: { 3: 0.36 },
-    meteorhound: { 3: 0.77 },
-    qianhui: { 2: 1.021, 3: 0.284 },
-    shaci: { 3: 0.562 },
-    shalai: { 3: 0.281 },
-    shazuo: { 3: 0.762 },
-    shisuilong: { 3: 0.905 },
-    sisui: { 3: 0.66 },
-    skyblade: { 3: 0.592 },
-    skywolf: { 1: 0.636, 2: 0.483, 3: 0.78 },
-    swordsoul: { 1: 0.645, 2: 0.572, 3: 0.354 },
-    tianshu: { 3: 0.717 },
-    wargeneral: { 3: 0.46 },
-    wuxiang: { 3: 0.32 },
-    xiadragon: { 1: 0.442, 2: 0.631, 3: 0.51 },
-    yandemon: { 2: 0.521 },
-    zombieking: { 1: 0.17, 2: 0.526, 3: 0.387 },
+    meteorhound: { 3: 0.895 },
+    qianhui: { 2: 1.12, 3: 0.594 },
+    shaci: { 3: 0.703 },
+    shalai: { 3: 0.714 },
+    shazuo: { 3: 1.14 },
+    shisuilong: { 3: 0.968 },
+    sisui: { 3: 1.128 },
+    skyblade: { 3: 0.74 },
+    skywolf: { 1: 0.636, 2: 0.755, 3: 0.878 },
+    swordsoul: { 1: 0.612, 2: 0.894, 3: 0.443 },
+    tianshu: { 3: 0.567 },
+    wargeneral: { 3: 0.503 },
+    wuxiang: { 3: 0.437 },
+    xiadragon: { 1: 0.442, 2: 0.399, 3: 0.628 },
+    yandemon: { 2: 0.804 },
+    zombieking: { 1: 0.072, 2: 0.822, 3: 0.387 },
   },
   atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
@@ -4417,3 +4422,87 @@ Object.assign(Res65.VAR160, {
   puppet: { weak: 1 },          // 玄鐵傀儡：木甲外面又包一層玄鐵，力氣不會洩
   banneret: { weak: 1 },        // 帥旗亡魂：扛主帥大旗的旗手，旗在人在，手絕對不鬆
 });
+
+;
+// ===== [v166heart] 紅綃的情焰舞：一紅一粉兩道火焰，物理一段、術法一段；好感加情誼 90 起每 10 點強一階，220 時跟最強的單體攻擊招一樣 =====
+// 用途：作者 2026-12-20「旋袖改成一招靠好感度決定攻擊的招術：火屬性，基礎倍率 1.5，好感度越高攻擊越高，讓她變成戀愛型少女的感覺」；
+//   同一天改名「情焰舞」，再改成「好感 90 以上後每 10 好感度加一些，到 220 時剛好最高」「攻擊兩次，物理一次、術法一次，特效是一紅一粉兩道火焰」
+//  ・招式本身寫在 battle-08 SK69 的 add('hongxiao', …)；這裡把 mul 換成會跟著好感變的值
+//  ・好感算 aff 加 affx（好感滿 100 以後多出來的情誼，Aff.add 記的；220 是滿心再加 120，也就是三顆金心）：
+//    90 以下 ×1.5；90 起每滿 10 點加一階，220 是第 13 階，等於最強的單體攻擊招。每階加 (最強 − 1.5) ÷ 13，現在是 +0.185
+//  ・最強的單體攻擊招：所有夥伴的主動攻擊招（物理或術法、不是群體、不是多段亂射）裡倍率最高的那一招，現在是呂布的轅門射戟 ×3.9；以後調了平衡會自己跟著變
+//  ・倍率是兩段加起來的總和（跟多段招式一樣）：Explore.memberDo 的 v166heart 層把這招拆成兩次出手，
+//    第一段照武力算的物理攻擊、紅色火焰；第二段照靈力算的術法攻擊、粉色火焰，各打一半。第二段不再扣真氣、不再喊招式名稱，
+//    打同一個目標（目標倒了就換下一個），主將倒下就不打第二段
+//  ・這一層排在重播紀錄（v66replay/wrap）裡面、其他層外面（battle-11 比那些層晚載入，表要跟登記先後一致）：
+//    屬性、裝備的追加效果、被動觸發每一段各算一次，等於真的出手兩次；重播只記一次出手
+//  ・魄升級（Soul.scale）是在出招時照 mul 乘上去的，所以升級以後下限、上限一起變大
+//  ・在第二次羈絆事件（好感 60）學會（story-08 BOND76），學會時是 ×1.5；說明照目前的好感寫出倍率。特效在 art-08 [v166flame]
+const Heart166 = {
+  NAME: '情焰舞', FROM: 90, STEP: 10, FULL: 220, BASE: 1.5,
+  top() {
+    let m = 0;
+    for (const id in CHAR_SKILLS) {
+      if (id === 'hongxiao') continue;
+      for (const s of CHAR_SKILLS[id].skills || []) {
+        if (s && s.kind === 'active' && (s.type === 'atk' || s.type === 'mag') && !s.aoe && !(s.sk69 && s.sk69.hits > 1)) m = Math.max(m, s.mul || 0);
+      }
+    }
+    return m || 3.9;
+  },
+  max(base) { return Math.round(Math.max(base, Heart166.top()) * 100) / 100; },
+  // 紅綃對主角的好感加情誼
+  love() {
+    const c = typeof G !== 'undefined' && G && G.companions ? G.companions.hongxiao : null;
+    return c ? (c.aff || 0) + (c.affx || 0) : 0;
+  },
+  // 第幾階：FROM 以下 0，之後每滿 STEP 加一，FULL 封頂
+  step() {
+    const n = (Heart166.FULL - Heart166.FROM) / Heart166.STEP;
+    return Math.max(0, Math.min(n, Math.floor((Heart166.love() - Heart166.FROM) / Heart166.STEP)));
+  },
+  mul(base) {
+    const n = (Heart166.FULL - Heart166.FROM) / Heart166.STEP;
+    return Math.round((base + (Heart166.max(base) - base) * Heart166.step() / n) * 100) / 100;
+  },
+};
+(function () {
+  const d = CHAR_SKILLS.hongxiao, s = d && (d.skills || []).find((x) => x && x.name === Heart166.NAME);
+  if (!s) return;
+  let base = s.mul || Heart166.BASE;
+  Object.defineProperty(s, 'mul', { get() { return Heart166.mul(base); }, set(v) { if (Number.isFinite(v)) base = v; }, enumerable: true, configurable: true });
+  Object.defineProperty(s, 'desc', { get() { return `紅袖燃起一紅一粉兩道火焰，打向一個敵人兩次（物理一次、術法一次）：火屬性攻擊 ×${s.mul}。紅綃對你的心意越深，火燒得越旺（最高 ×${Heart166.max(base)}）`; }, set() { }, enumerable: true, configurable: true });
+  s.dual166 = true;
+  EL56.SKILL[Heart166.NAME] = 'huo';
+  DESC75['hongxiao|' + Heart166.NAME] = ['一紅一粉兩道火焰，心意越深燒得越旺', `打向一個敵人兩次，物理一次、術法一次，都是火屬性。紅綃對你的好感越高越強，滿心以後的情誼也算（最高 ×${Heart166.top()}）`];
+
+  // 出手：拆成物理、術法兩段（這一層在重播紀錄裡面、其他層外面，裡面的屬性、裝備、被動每一段各算一次）
+  const E = Explore;
+  const md0 = Layers.below('Explore.memberDo', 'v166heart', E);
+  Layers.add('Explore.memberDo', 'v166heart', function (id, plan) {
+    const k = plan && plan.kind === 'skill' ? plan.skill : null;
+    const r = E.run, b = r && r.battle;
+    if (!k || !k.dual166 || !b) return md0.apply(this, arguments);
+    const half = (k.mul || Heart166.BASE) / 2;
+    const one = Object.assign({}, k, { type: 'atk', mul: half, vfx: 'qingyan166r' });
+    const info = md0.call(this, id, Object.assign({}, plan, { skill: one })) || {};
+    if (r.over || !(b.hp > 0)) return info;
+    // 第二段：不扣真氣、不喊招式名稱，紀錄改寫成「第二道火焰」
+    const two = Object.assign({}, k, { type: 'mag', mul: half, vfx: 'qingyan166p', qi: 0, once: false });
+    const name = State.name(id), lg = E.log, co = E.callout;
+    let info2 = null;
+    E.callout = function () {};
+    E.log = function (text) {
+      if (typeof text === 'string' && text.indexOf('使出「' + Heart166.NAME + '」') >= 0) {
+        const m = text.match(new RegExp('對(.+?)使出「' + Heart166.NAME + '」'));
+        arguments[0] = text.replace(new RegExp('^' + name + '(對.+?)?使出「' + Heart166.NAME + '」'), `${name}的第二道火焰${m ? '燒向' + m[1] : '跟著燒過去'}`);
+      }
+      return lg.apply(this, arguments);
+    };
+    try { info2 = md0.call(this, id, Object.assign({}, plan, { skill: two })); }
+    finally { E.log = lg; E.callout = co; }
+    if (info2) { info.ko = !!(info.ko || info2.ko); info.crit = !!(info.crit || info2.crit); }
+    return info;
+  }, E);
+})();
+if (typeof window !== 'undefined') window.Heart166 = Heart166;

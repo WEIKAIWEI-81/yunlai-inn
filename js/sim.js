@@ -867,7 +867,7 @@ const Sim = {
           return;
         case 'wash': Dish163.work(this, w, task, dt); return;   // v163：洗碗
         case 'plates':
-          if (this.lift.plates >= LIFT_CAP) { if (!w.bubble) { w.bubble = 'dots'; w.bubbleT = 3; } return; }   // 籃子滿了：等廚師拉下去
+          if (this.lift.plates >= Lift166.cap()) { if (!w.bubble) { w.bubble = 'dots'; w.bubbleT = 3; } return; }   // 籃子滿了：等廚師拉下去
           this.lift.plates++;
           w.task = null;
           return;
@@ -876,11 +876,11 @@ const Sim = {
           if (task.order && (task.order.state === 'cancelled' || task.order.party.state !== 'waitFood')) task.order = null;
           if (!task.order && !L.plates) { if (L.claim === w) L.claim = null; w.task = null; return; }
           this.liftTidy();
-          if (task.order && L.tray.length >= LIFT_TRAY) {   // 二樓的托盤還堆著：有空盤就先拉下來，否則等一下
-            if (L.plates > 0) w.task = { type: 'pull', order: null, keep: task.order, left: LIFT_PULL / (0.7 + 0.3 * w.fat) };
+          if (task.order && L.tray.length >= Lift166.tray()) {   // 二樓的托盤還堆著：有空盤就先拉下來，否則等一下
+            if (L.plates > 0) w.task = { type: 'pull', order: null, keep: task.order, left: Lift166.pull() / (0.7 + 0.3 * w.fat) };
             return;
           }
-          w.task = { type: 'pull', order: task.order, left: LIFT_PULL / (0.7 + 0.3 * w.fat) };
+          w.task = { type: 'pull', order: task.order, left: Lift166.pull() / (0.7 + 0.3 * w.fat) };
           return;
         }
         case 'pull':
@@ -928,7 +928,7 @@ const Sim = {
   // 依職位優先順序找工作；有指派到工作則回傳 true
   findWork(w) {
     if (w.job === 'cook') {
-      if (this.lift && this.lift.plates >= LIFT_CAP && this.goLift(w, null)) return true;   // v21：吊籃裝滿空盤，先拉下來
+      if (this.lift && this.lift.plates >= Lift166.cap() && this.goLift(w, null)) return true;   // v21：吊籃裝滿空盤，先拉下來
       // 沒有跑堂時，出菜台快滿了就先端菜：不然下一道做好放不上去，廚子會站著等空位（hold），客人也等不到菜
       if (!this.waiters.length && this.pass.filter(Boolean).length >= this.pass.length - 1 && this.tryDeliver(w)) return true;
       if (this.kq.length && Dish163.ok(this)) { this.startCooking(w); return true; }   // v163：沒有乾淨的碗盤就做不了新的菜
@@ -1034,9 +1034,9 @@ const Sim = {
   liftTidy() { const L = this.lift; if (L) L.tray = L.tray.filter(o => o.state !== 'cancelled' && o.party.state === 'waitFood'); },
   liftSend(w, o) {
     const L = this.lift, n = L.plates;
-    if (o) { o.state = 'ready'; o.lift = true; o.claimed = false; o.slot = -1; o.readyAt = this.t + LIFT_TRAVEL; L.tray.push(o); this.stats.liftUp++; }
+    if (o) { o.state = 'ready'; o.lift = true; o.claimed = false; o.slot = -1; o.readyAt = this.t + Lift166.travel(); L.tray.push(o); this.stats.liftUp++; }
     if (n) { L.plates = 0; this.stats.liftDown += n; L.down1 = n; L.down1T = 8; Dish163.liftDown(this); }   // v163：二樓的碗盤送到洗碗台
-    L.anim = { t: 0, dur: LIFT_TRAVEL, up: !!o };
+    L.anim = { t: 0, dur: Lift166.travel(), up: !!o };
     if (L.claim === w) L.claim = null;
     w.done = (w.done || 0) + (n ? 1 : 0);
     w.task = null;

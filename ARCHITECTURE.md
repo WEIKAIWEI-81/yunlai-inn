@@ -35,7 +35,7 @@ node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後�
 - **改既有的功能**：直接改原本那一段，不要再包一層。
 - **真的要包別人的函式**：用分層表（第六節），不要寫 `X.f = function`。
 - 這幾條由 `node tools/check.js` 檢查，`tools/bump-version.js` 改版本號之前會自動跑，沒過就不能發佈。
-- 合併檔很大（最大約 570 KB），不要整支讀。先用 `where.js` 找到第幾行，只讀那一段。
+- 合併檔很大（最大約 720 KB，是 story-09，大多是閒聊資料），不要整支讀。先用 `where.js` 找到第幾行，只讀那一段。
 - 只整理結構、不改功能時，做之前 `node tools/verify.js --save 檔名`，做完 `--compare`（再加 `--whole` 比一次）；改包裝寫法時加 `--sim-only`。
 
 ## 三、核心物件
@@ -149,6 +149,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - **畫面**：v62bar 靠比對 fillRect 的顏色找血條；v62aura 會暫時換掉 `PX.cache` 的方法；MonArt.sprite 有 5 層包裝又會切換 `MON_FORM`。v85stance 在戰鬥中沒有出招的人身上回傳假的動作 `s85`（備戰站姿），包了 `Pose39.state/body/ops/paint`；原本的動作（出招、受傷、倒地）一律優先，改 v39pose、v43char 的姿勢要一起看。canvas 的 save／restore 一定要成對，中間出錯也要 restore（用 try/finally）。
 - **無頭模擬和瀏覽器不一樣的地方**：無頭時（`Explore.headless`）整場戰鬥在 `startBattle` 裡就同步打完，包在 startBattle 外面、回傳之後才做的事都晚了一步。v55boss 回傳之後才設 `b.s55`，所以無頭模擬的頭目從來不召喚小兵（2026-12-13 頭目最低等級測試發現，那份工具在第一回合前自己打開；之前的無頭頭目報告都沒有召喚）。v42fall 的戰鬥統計 `st42` 也一樣，無頭時是空的。另外 explore.js 的 `hitAdd` 在非無頭時會為飄字位置多取一次亂數；v42chest 在無頭時第一次打倒新的妖物種類會自動打開圖鑑寶箱（多擲古玩的亂數），瀏覽器不會。v66 用無頭錄的頭目戰要在瀏覽器重播得一模一樣，這兩處都要照瀏覽器的做法。
 - **裝潢等級**（v159）：`G.decor` 裡的盆景、紅燈籠、表演台存的是第幾級（數字），舊存檔是 `true`（當成最高級）。讀等級和效果用 data.js 的 `DecorLv.lvOf`／`cur`／`perf`，不要直接拿 `G.decor.x` 當真假或數字用。表演台在幾樓存在 `G.stageFloor`。
+- **戰鬥能力**（v165，2026-12-20 作者定的新能力規則）：六項＝等級那一段（`Caps.lvPart`，Lv120 是最大值減 100、Lv1 是它的三成）＋實戰（`c.cbW`，一項最多 100）＋魄（`c.capUp`，一項最多 100）。`c.cb` 只是 `State.cb` 每次重算的結果，直接改它會被蓋掉；要加實戰用 `Martial.add`，要加魄改 `c.capUp`。個人最大值在 battle-01 的 `Caps.build`（`STAT_RULE`、少掌櫃的 `STAT_FIX`），每一輪的上限在 battle-02 v26core 的 `Caps.of`（照那一輪的滿級）。`COMPANIONS[id].cb` 不再用，加入時的戰鬥能力只看等級。
 - **存檔**：「擋住 yunlai_ 寫入再重新整理」這段邏輯有兩份（v54cloud、v63slots），改一份要看另一份。
 - **劇情產生器已經過期**：v52saga.js 的 `SAGA52_TXT`、v52chatdata.js、v52traveldata.js、v52eventsdata.js、v52bell.js 開頭寫著「由 gen52_*.js 從 story.json 產生」，但之後 js 被直接改過很多次。現在重跑 `docs/story-tool/build/gen52_*.js` 會蓋掉這些修改，所以劇情請直接改 js。
 - **已經不會播的文字**：`FIRST_TALK`（tales.js、v45talk.js、bellkeeper.js、abyss.js 裡的初次同行單句）在出門時會被 v52travel.js 清空，改那裡的句子遊戲裡看不到。v27quests.js 的任務文字在遊戲裡被 `HINT39_PEND` 取代，只有內容清單用得到。

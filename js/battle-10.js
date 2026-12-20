@@ -329,7 +329,6 @@ const SK97 = {
     'xiefu|木甲傀儡': { 'fx69.puppet': 0.6 },
     // 中下段：倍率或加成調高
     'hongxiao|劍器舞': { amt: 0.3 },
-    'hongxiao|旋袖': { amt: 0.3 },
     'xiaoqi|飛刀': { mul: 2.3 },
     'xiaoqi|漫天花雨': { mul: 3.6 },
     'aishan|彎刀旋舞': { mul: 1.9 },
@@ -352,7 +351,6 @@ const SK97 = {
     'guqu|破陣樂': [['+18%', '+25%']],
     'guqu|十面埋伏': [['-25%', '-35%']],
     'hongxiao|劍器舞': [['+15%', '+30%']],
-    'hongxiao|旋袖': [['+15%', '+30%']],
     'xiaoqi|漫天花雨': [['每次 ×0.7', '每次 ×0.9']],
   },
   get(o, path) { return path.split('.').reduce((a, k) => (a == null ? a : a[k]), o); },

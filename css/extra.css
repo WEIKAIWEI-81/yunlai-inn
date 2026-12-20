@@ -3451,3 +3451,49 @@ h3.mh164 .mh164-b .btn { white-space: nowrap; }
 /* v164：藏寶圖自己一個小標題（不再排在冒險隊底下）；夜間探索卡片列出藏寶圖 */
 h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; margin-left: 4px; }
 .outing-bar .ob-map164 { display: block; color: #ffe9a8; }
+/* v166：挑人視窗的「只看休息的」開關 */
+.rest166 { display: flex; justify-content: flex-end; margin: 2px 0 5px; }
+.rest166 .fchip.on { background: #fff3d0; border-color: var(--gold); }
+/* v166：職業道具一行五格，各行的格子上下對齊；格子太窄時圖示放上面、名字放下面，不換行 */
+.equip .eslots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; container-type: inline-size; }
+.equip .eslot { min-width: 0; padding: 0 3px; overflow: hidden; }
+.equip .eslot small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 470px) {
+  .equip .eslot { flex-direction: column; height: auto; min-height: 42px; padding: 2px 1px; gap: 1px; }
+  .equip .eslot small { max-width: 100%; font-size: 10px; letter-spacing: -0.5px; line-height: 1.2; }
+}
+/* v166：客棧頁的等級內容排成圖示格子（桌子、裝潢各占一整行）；升級那一格只列會變的，變的地方寫「舊→新」 */
+.inn166 { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; margin: 4px 0 8px; }
+.inn166-c { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 3px 6px; background: #fffaea; border: 2px solid var(--paper3); font-size: 12.5px; }
+.inn166-c .pxicon { flex-shrink: 0; }
+.inn166-c small { color: var(--ink2); font-size: 11.5px; white-space: nowrap; }
+.inn166-c b { white-space: nowrap; }
+.inn166-c b i { font-style: normal; color: #b08a50; margin: 0 2px; }
+.inn166-c.wide { grid-column: 1 / -1; }
+.inn166-c.wide b { white-space: normal; font-weight: normal; }
+.inn166-c.wide small { margin-left: auto; }
+.inn166.up { margin: 4px 0 2px; }
+.inn166.up .inn166-c.ch { border-color: #d8b860; background: #fff6da; }
+.upgrade.inn166u { flex-wrap: wrap; }
+.upgrade.inn166u > div { flex: 1 1 100%; }
+.upgrade.inn166u > .btn { margin-left: auto; }
+.equip .ejob { flex-wrap: wrap; row-gap: 0; }
+.equip .ejob em { flex-basis: 100%; font-style: normal; font-size: 10.5px; padding-left: 24px; }
+
+/* ===== [v166dec] 裝潢卡片排整齊（作者 2026-12-20）：圖示在左，名稱和等級一行，說明在下，價錢和按鈕固定在最底下一行 ===== */
+.shop-item.dec166 { display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 8px; row-gap: 6px; align-items: start; }
+.shop-item.dec166 > img.dec38 { grid-column: 1; grid-row: 1; margin: 1px 0 0; }
+.shop-item.dec166 > .dec166-m { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shop-item.dec166 > .dec166-f { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 5px; border-top: 1px dashed #e0cc9c; }
+.dec166-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.shop-item .dec166-h b { display: inline; }
+.dec166-h .dec159-lv { margin-left: 0; white-space: nowrap; }
+.shop-item.dec166 small { display: block; line-height: 1.45; }
+.shop-item.dec166 small.dec166-nx { color: #8a5a20; }
+.dec166-cost { margin-right: auto; font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.dec166-f .btn { white-space: nowrap; min-width: 52px; }
+.dec166-f .g { margin-left: auto; }
+.shop-item.dec166 .dec159-fl { flex-wrap: nowrap; margin-top: 4px; }
+.shop-item.dec166 .dec159-fl small { display: inline; white-space: nowrap; }
+.btn.xs { font-size: 12px; padding: 1px 7px; line-height: 1.5; white-space: nowrap; }
+@media (pointer: coarse) { .btn.xs { min-height: 30px; padding: 3px 8px; } }

@@ -195,7 +195,7 @@ const Achv = {
 
 // ---------- 魄商店：技能練滿之後 ----------
 const PO_SHOP = {
-  body: { cost: 20, min: 3, max: 8, cap: 999 },  // 突破上限（v149 以前叫煉體，直接加能力）：技能全部練滿的夥伴，某項戰鬥能力的個人上限 +3～8（最多 999）
+  body: { cost: 20, min: 1, max: 5, cap: 100 },  // 突破上限：技能全部練滿的夥伴，某項戰鬥能力和它的上限一起 +1～5；cap：一項最多用魄加 100（v165，作者 12-20）
   // v156（2026-12-19 使用者要求「雲生用魄提升上限的規定跟其他夥伴要有區別，技能太多難以練到全上限」）：
   //   少掌櫃的技能有四十多招，不要求全部練滿；學會的技能裡有 pN 招練到 Lv5 就能突破（跟夥伴一人三招一樣多）
   pN: 3,
@@ -238,19 +238,21 @@ const PoShop = {
   },
   // v149（2026-12-19 使用者要求「魄的突破上限：突破戰鬥能力的上限，而非單純加數值」）：
   //   原本是直接把能力加 3～8；改成把這一項的個人上限往上推 3～8（記在 c.capUp，Caps.up 讀），能力本身要靠升級、打贏戰鬥再練上去
+  // v165（2026-12-20 作者定的新能力規則）：每次 +1～5，數值和上限一起加（State.cb 把 c.capUp 算進去），一項最多 100
   body(cid, k) {
     const st = PoShop.st(), c = G.companions[cid];
     if (!c || !PoShop.breakIds().includes(cid)) return cid === 'player' ? `少掌櫃要有 ${PO_SHOP.pN} 招技能練到 Lv5 才能突破上限` : '技能全部練滿的夥伴才能突破上限';
     if (!ATTR_NAME_21[k]) return '';
-    const cap0 = Martial.cap(cid, k);
-    if (cap0 >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}的上限已經到頂了`;
+    const up0 = Caps.up(cid, k);
+    if (up0 >= PO_SHOP.body.cap) return `${ATTR_NAME_21[k]}已經突破到頂了`;
     if (Soul.n() < PO_SHOP.body.cost) return `魄不夠（要 ${PO_SHOP.body.cost}）`;
     G.po -= PO_SHOP.body.cost; st.body = (st.body || 0) + 1;
-    const gain = PO_SHOP.body.min + Math.floor(Math.random() * (PO_SHOP.body.max - PO_SHOP.body.min + 1));
+    const gain = Math.min(PO_SHOP.body.cap - up0, PO_SHOP.body.min + Math.floor(Math.random() * (PO_SHOP.body.max - PO_SHOP.body.min + 1)));
+    const v0 = Math.round(State.cb(cid)[k]), cap0 = Martial.cap(cid, k);
     c.capUp = c.capUp || {};
-    c.capUp[k] = (Number.isFinite(c.capUp[k]) ? c.capUp[k] : 0) + gain;
-    const cap1 = Martial.cap(cid, k);
-    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]}的上限 ${cap0} → ${cap1}`;
+    c.capUp[k] = up0 + gain;
+    const v1 = Math.round(State.cb(cid)[k]), cap1 = Martial.cap(cid, k);
+    return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]} ${v0} → ${v1}（上限 ${cap0} → ${cap1}）`;
   },
   html() {
     const st = PoShop.st(), n = Soul.n();
@@ -262,15 +264,15 @@ const PoShop = {
     const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有人能突破上限</p>';
     return `<h2><span class="po-ic">魄</span> 魄商店 <small>持有 ${n.toLocaleString()} 個</small></h2>
       <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
-      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃・${PO_SHOP.body.cost} 魄：一項戰鬥能力的上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
+      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃・${PO_SHOP.body.cost} 魄：一項戰鬥能力和上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
   },
   // 突破上限：點了頭像之後選要突破哪一項
   pickHtml(id) {
     const n = Soul.n(), b = State.cb(id), cost = PO_SHOP.body.cost;
     const rows = Object.keys(ATTR_NAME_21).map(k => {
-      const v = Math.round(b[k]), cap = typeof Martial !== 'undefined' && Martial.cap ? Martial.cap(id, k) : PO_SHOP.body.cap, top = cap >= PO_SHOP.body.cap;   // v149：上限到 999 才不能再突破
+      const v = Math.round(b[k]), cap = Martial.cap(id, k), top = Caps.up(id, k) >= PO_SHOP.body.cap;   // v165：這一項用魄加滿 100 才不能再突破
       const cell = typeof Stat33 !== 'undefined' ? Stat33.cell(ATTR_NAME_21[k], v, v / 999, 'cb33', `${ATTR_NAME_21[k]}：上限 ${cap}`) : `<span>${ATTR_NAME_21[k]} ${v}</span>`;
-      return `<div class="po-up">${cell}<small>/${cap}</small><button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${top || n < cost ? 'disabled' : ''}>${top ? '上限到頂' : `上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}`}</button></div>`;
+      return `<div class="po-up">${cell}<small>/${cap}</small><button class="job" data-act="poBody" data-id="${id}" data-k="${k}" ${top || n < cost ? 'disabled' : ''}>${top ? '突破到頂' : `+${PO_SHOP.body.min}～${PO_SHOP.body.max}`}</button></div>`;
     }).join('');
     return `<h2><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""> ${U.esc(State.name(id))}・突破上限 <small><span class="po-ic">魄</span> ${n.toLocaleString()}・每次 ${cost}</small></h2><div class="po-ups">${rows}</div>`;
   },

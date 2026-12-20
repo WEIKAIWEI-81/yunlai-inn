@@ -16,7 +16,7 @@ node tools/verify.js --layers          # 分層表和實際順序有沒有對上
 node tools/bump-version.js [版本號]     # 不給版本號就只印出目前版本
 ```
 
-合併檔很大（最大約 570 KB），不要整支讀。先用 `where.js` 找到行號，只讀那一段。
+合併檔很大（最大約 720 KB，是 story-09，大多是閒聊資料），不要整支讀。先用 `where.js` 找到行號，只讀那一段。
 
 ### 要做的事對應到哪一節
 

@@ -3734,7 +3734,8 @@ const SK69 = {
   add('ruyan', { name: '開場白', lv: 40, fx69: { qiStart: 0.25 }, desc: '開打前先說一段開場白，聽得大家精神一振。每場戰鬥開始時，全隊真氣回復四分之一' });
   add('qiushui', { name: '拋網', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 40, vfx: 'wave', sk69: { net: { p: 0.35, boss: 0.12, text: '被漁網纏住了' } }, desc: '攻擊 ×1.0，一張大網撒向所有敵人，被網住的下回合不能行動（頭目很難網住）' });
   add('jinling', { name: '庖丁解牛', kind: 'active', type: 'atk', mul: 2.0, cost: 6, lv: 50, vfx: 'knife', sk69: { exec: { th: 0.3, mul: 2 } }, desc: '攻擊 ×2.0，順著筋骨下刀。敵人生命不到三成時，傷害再 ×2' });
-  add('hongxiao', { name: '旋袖', kind: 'active', type: 'dodgeUp', amt: 0.15, turns: 3, once: true, cost: 5, lv: 42, vfx: 'aura', desc: '紅袖翻飛，擋住敵人的視線。之後三回合，全隊的閃避率 +15%（每場一次）' });
+  // v166（作者 2026-12-20）：旋袖改成「情焰舞」，火屬性單體攻擊，倍率看紅綃對主角的好感加情誼（倍率和說明在 battle-11 [v166heart]）；第二次羈絆事件（好感 60）學會，劍器舞改成 42 級學會（story-08 BOND76、LV76）
+  add('hongxiao', { name: '情焰舞', kind: 'active', type: 'atk', mul: 1.5, cost: 6, vfx: 'qingyan166r', desc: '紅袖燃起一紅一粉兩道火焰，打向一個敵人兩次' });
   add('aishan', { name: '烤全羊', lv: 45, fx69: { feast: 0.05 }, desc: '打倒一個敵人，就烤點肉分給大家。每打倒一個敵人，全隊回復一點生命' });
   add('xiaoqi', { name: '漫天花雨', kind: 'active', type: 'atk', mul: 2.8, sure: true, cost: 7, lv: 45, vfx: 'knife', sk69: { hits: 4 }, desc: '一口氣擲出四把飛刀，每把攻擊 ×0.7，隨機打向敵人，必定命中' });
   add('laohuai', { name: '放蜂', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 45, vfx: 'cloud', psn65: { k: 0.2 }, sk69: { net: { p: 0.15, boss: 0.04, text: '被蜂群叮得到處亂竄' } }, desc: '打開蜂箱放出一群蜜蜂，攻擊 ×1.0 打中所有敵人，被叮的會中毒，偶爾還會被叮得亂竄一回合' });
@@ -4260,7 +4261,7 @@ if (typeof autoPlan === 'function') {
     if (rt && b.charging && b.boss && !b.stunTried) return { kind: 'skill', skill: rt };
     if (b.charging && plan.kind === 'skill' && plan.skill && (plan.skill.stun || plan.skill.interrupt || plan.skill.weak)) return plan;
     if (rt && b.charging && !(b.weak < 1)) return { kind: 'skill', skill: rt };
-    // 旋袖：硬仗開頭或敵人蓄力時
+    // 閃避加成（v166 起紅綃的旋袖改成情焰舞，目前沒有夥伴用這一型）：硬仗開頭或敵人蓄力時
     const dg = pick('dodgeUp');
     if (dg && !SK69.dodgeOn(b) && hard(b, r) && (b.round <= 2 || b.charging)) return { kind: 'skill', skill: dg };
     // 點睛：硬仗一開始就點
@@ -5594,7 +5595,7 @@ const DESC75 = {
   'guqu|餘音繞樑': ['跑堂的跟著琵琶的拍子越跑越快', '表演時所有跑堂的人身法 +60，全隊會心率 +8%'],
   // —— 紅綃 ——
   'hongxiao|劍器舞': ['紅袖翻飛振奮士氣', '這場戰鬥全隊的傷害 +15%，每場限用一次'],
-  'hongxiao|旋袖': ['紅袖擋住敵人的視線', '之後三回合全隊閃避率 +15%，每場限用一次'],
+  'hongxiao|情焰舞': ['一紅一粉兩道火焰，心意越深燒得越旺', '打向一個敵人兩次，物理一次、術法一次，紅綃對你的好感越高越強'],   // v166：第二句在 battle-11 [v166heart] 補上倍率
   'hongxiao|胡旋舞': ['台上轉起紅裙', '同一層樓的客人更有耐心，滿意度 +2'],
   'hongxiao|一舞傾城': ['客人看舞看得開心結帳時特別好說話', '表演時站櫃檯的人口才 +100'],
   // —— 陸小七 ——

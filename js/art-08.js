@@ -1522,6 +1522,8 @@ function drawSink163(g, lv, dish, washing, min) {
     return;
   }
 
+  if (lv >= 4) { drawSink166(F, water, stack, nightTint, nd, nc, t); return; }   // v166：客棧六級才有的第 4 級
+
   // —— 3 級：朱紅漆木鎏金銅邊檯＋青花瓷盆＋雕架竹泉＋檯面立式雙柱瀝水架 ——
   F('#2c100c', 293, 148, 26, 22);                    // 深漆外框
   F('#8e2c22', 294, 149, 24, 10);                    // 朱紅漆檯面
@@ -1558,3 +1560,143 @@ function drawSink163(g, lv, dish, washing, min) {
   nightTint(293, 148, 26, 22);
 }
 if (typeof window !== 'undefined') window.drawSink163 = drawSink163;
+
+// ===== [v166sink] 洗碗台第 4 級（客棧六級才買得到）：白玉檯面紫檀櫃、青玉蓮盆、銅龍頭吐泉 =====
+// 用途：作者 2026-12-20「洗碗台第四級 +100%，設計跟角度照目前的設計畫」。外框、視角和 1～3 級一樣（靠右牆 x=293..319、y=148..171，
+//   10px 深 3/4 俯視檯面＋10px 立面櫃身），待洗、洗好的碗盤疊在同樣的位置
+//  ・檯面：白玉，前後沿鎏金；櫃身：紫檀，兩扇門板上有金色雲紋，銅包角
+//  ・洗盆：青玉蓮花盆，盆裡浮一片小荷葉，水面偶爾冒一縷白氣
+//  ・引水：右牆伸出銅管，管口是龍頭，一直吐清泉；檯面後右是紫檀金頂瀝水架，架上三只金邊白瓷盤
+function drawSink166(F, water, stack, nightTint, nd, nc, t) {
+  F('#2a1a1e', 293, 148, 26, 22);                    // 外框
+  F('#e6e2d6', 294, 149, 24, 10);                    // 白玉檯面
+  F('#f8f6ee', 294, 149, 24, 1);                     // 後沿受光
+  F('#d8a842', 294, 149, 24, 1);                     // 後沿鎏金
+  F('#cfcabc', 294, 156, 24, 2);                     // 檯面前段的玉色漸層
+  F('#e8be54', 294, 158, 24, 1);                     // 前沿鎏金
+  F('rgba(20,6,10,0.38)', 294, 159, 24, 1);          // 檯沿投影
+  // 玉面上的淡青玉脈
+  F('#c4d8cc', 312, 150, 3, 1); F('#c4d8cc', 314, 151, 2, 1); F('#c4d8cc', 296, 157, 4, 1);
+  // 紫檀櫃身＋兩扇門板
+  F('#3e1e28', 294, 160, 24, 9);
+  F('#2c1218', 296, 161, 9, 7); F('#2c1218', 307, 161, 9, 7);
+  F('#56283a', 297, 162, 7, 5); F('#56283a', 308, 162, 7, 5);
+  // 門板上的金色雲紋（兩朵對稱的捲雲）
+  const cloud = (x, y, flip) => {
+    const d = flip ? -1 : 1;
+    F('#e0b44c', x, y + 1, 1, 1); F('#e0b44c', x + d, y, 1, 1); F('#e0b44c', x + 2 * d, y, 1, 1);
+    F('#e0b44c', x + 3 * d, y + 1, 1, 1); F('#e0b44c', x + 2 * d, y + 2, 1, 1); F('#f4d878', x + 1 * d, y + 2, 1, 1);
+  };
+  cloud(298, 163, false); cloud(313, 163, true);
+  F('#e0b44c', 304, 164, 1, 1); F('#e0b44c', 307, 164, 1, 1);   // 銅拉環
+  F('#f4d878', 294, 160, 2, 1); F('#f4d878', 316, 160, 2, 1);   // 鎏金包角
+  F('#d8a842', 294, 167, 24, 1);                                // 下金線
+  F('#2a1a1e', 294, 168, 24, 2);
+  F('#2a1a1e', 294, 169, 2, 2); F('#2a1a1e', 316, 169, 2, 2);
+  // 青玉蓮花盆：外緣八瓣，盆身青玉
+  F('#1e4a44', 295, 150, 15, 8);
+  F('#6fb4a2', 296, 151, 13, 6);
+  F('#9cd4c4', 296, 151, 13, 1);                     // 盆口亮緣
+  for (const x of [296, 299, 302, 305, 308]) F('#c8ece0', x, 150, 2, 1);   // 蓮瓣尖
+  F('#3e8a7a', 296, 156, 13, 1);
+  water(297, 152, 11, 4, '#2e7e98', '#5cb0cc', '#9ae4f4');
+  // 浮在水上的小荷葉
+  F('#3a7a34', 299, 154, 3, 1); F('#56a046', 300, 154, 2, 1); F('#3a7a34', 300, 155, 1, 1);
+  // 水面冒的一縷白氣（慢慢往上飄、淡掉）
+  const k = (t * 0.6) % 1;
+  F(`rgba(236,250,246,${(0.55 * (1 - k)).toFixed(2)})`, 302 + Math.round(Math.sin(t * 2) * 1), 150 - Math.round(k * 6), 1, 2);
+  F(`rgba(236,250,246,${(0.35 * (1 - k)).toFixed(2)})`, 305 + Math.round(Math.cos(t * 2) * 1), 149 - Math.round(k * 5), 1, 1);
+  // 紫檀金頂瀝水架（雙柱立在檯面上 y=149）
+  F('#2c1218', 309, 141, 1, 9); F('#2c1218', 317, 141, 1, 9);
+  F('#e0b44c', 309, 140, 1, 1); F('#e0b44c', 317, 140, 1, 1);   // 金柱頂
+  F('#56283a', 309, 142, 9, 1); F('#3e1e28', 309, 147, 9, 1);
+  for (let i = 0; i < 3; i++) {
+    F('#fbfaf6', 311 + i * 2, 143, 1, 4);
+    F('#e0b44c', 311 + i * 2, 143, 1, 1);             // 金邊
+    F('#3a64ac', 311 + i * 2, 145, 1, 1);
+  }
+  // 右牆的銅管和龍頭，一直吐清泉
+  F('#3a2414', 316, 141, 4, 8);                      // 牆上的木托
+  F('#7a4a20', 317, 142, 3, 6); F('#e0b44c', 317, 142, 3, 1);
+  F('#5a3a14', 304, 142, 14, 3);                     // 銅管
+  F('#b8862c', 304, 142, 14, 2);
+  F('#e8c060', 305, 142, 12, 1);
+  F('#5a3a14', 310, 142, 1, 3); F('#5a3a14', 314, 142, 1, 3);   // 管箍
+  // 龍頭（朝左，張口往下吐水）
+  F('#5a3a14', 301, 141, 4, 4);
+  F('#c8962e', 302, 141, 3, 3);
+  F('#f4d878', 302, 141, 2, 1);                      // 額頭高光
+  F('#5a3a14', 300, 140, 2, 1); F('#c8962e', 299, 139, 2, 1);   // 龍角
+  F('#d82a1a', 303, 142, 1, 1);                      // 龍眼
+  F('#5a3a14', 301, 144, 3, 1);                      // 下顎
+  for (let y = 145; y < 154; y++) F((y + Math.floor(t * 14)) % 2 ? '#8ed4e8' : '#e4f8ff', 302, y);
+  const r = Math.floor(t * 6) % 2;
+  F('rgba(255,255,255,0.7)', 301 - r, 154, 3 + r * 2, 1);
+  stack(294, 150, nd, true);
+  stack(311, 158, nc, false);
+  nightTint(293, 148, 26, 22);
+}
+if (typeof window !== 'undefined') window.drawSink166 = drawSink166;
+
+// ===== [v166icon] 客棧頁等級格子用的小圖示：桌子、灶台、人手、宮燈 =====
+// 用途：作者 2026-12-20「客棧等級那一段用圖示＋文字整理」。8×8，跟 sprites.js 的 ICON_DEFS 同一種寫法（iconImg('table166') 這樣用）
+Object.assign(ICON_DEFS, {
+  table166: { rows: ['........', 'oooooooo', 'owwwWwwo', 'owwwwwwo', 'oddddddo', '.o....o.', '.o....o.', '.o....o.'], pal: { o: '#3a2418', w: '#c89058', W: '#e8b878', d: '#8a5a30' } },
+  stove166: { rows: ['..oooo..', '.ommMmo.', 'oooooooo', 'obbbbbbo', 'obkkkkbo', 'obkfFkbo', 'obbbbbbo', 'oooooooo'], pal: { o: '#2a1a14', m: '#5a5a64', M: '#9a9aa8', b: '#b0583a', k: '#1a0e0a', f: '#f08a28', F: '#ffd84a' } },
+  staff166: { rows: ['...oo...', '..osso..', '..osso..', '...oo...', '.orrrro.', 'orrRrrro', '.orrrro.', '.oo..oo.'], pal: { o: '#3a2418', s: '#f0c8a0', r: '#4a7ab0', R: '#7aa8d8' } },
+  lamp166:  { rows: ['...oo...', '..oyyo..', '.orrrro.', 'orRrrRro', 'orRrrRro', '.orrrro.', '..oyyo..', '...yy...'], pal: { o: '#5a2010', y: '#e0b048', r: '#c8302a', R: '#f06a4a' } },
+});
+
+;
+// ===== [v166flame] 紅綃情焰舞的特效：一紅一粉兩道火焰像兩條紅袖從身邊甩出去，打中時炸開 =====
+// 用途：作者 2026-12-20「特效也改成兩道火焰，一道紅色一道粉色的感覺」。招式在 battle-11 [v166heart]，拆成兩段出手，各叫一次 Explore.cast：
+//  ・qingyan166r：第一段（物理），紅色火焰，從上方繞一個彎飛過去，打中時一圈火環加火星
+//  ・qingyan166p：第二段（術法），粉色火焰，從下方繞過去，跟紅色那道交錯；打中時多飄出幾顆小愛心
+//  ・兩次出手的特效本來就會錯開 0.22 秒（Explore.cast 的 castSeq），所以看起來是紅的先到、粉的緊跟著
+//  ・出招動作照旋袖原本的甩袖（POSE39.skill 的 ribbon）
+(function () {
+  const RED = ['#c81010', '#ff5a18', '#ffe070'], PINK = ['#ff4fa8', '#ffb0dc', '#ffffff'];
+  // 一顆 5×4 的小愛心
+  const HEART = [[-2, 0], [-1, 0], [1, 0], [2, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3]];
+  const heart = (g, x, y, c, a) => { g.globalAlpha = a; g.fillStyle = c; for (const [dx, dy] of HEART) g.fillRect(Math.round(x) + dx, Math.round(y) + dy, 1, 1); g.globalAlpha = 1; };
+  // 火焰飛的路線：直直過去再加一個彎，side 是往上彎（-1）或往下彎（1）
+  const path = (e, t, q, side) => {
+    const x = FX.lerp(e.from.x + 6, t.x, q), y = FX.lerp(e.from.y - 8, t.y, q);
+    return { x, y: y + side * Math.sin(q * Math.PI) * 16 };
+  };
+  const flame = (cols, side, hearts) => function (g, e, p) {
+    for (const t of e.to) {
+      const q = FX.seg(p, 0, 0.5);
+      if (q > 0 && q < 1) {
+        // 拖著一條越來越細的火尾巴，像甩出去的袖子
+        for (let k = 9; k >= 0; k--) {
+          const qq = q - k * 0.035;
+          if (qq <= 0) continue;
+          const pt = path(e, t, qq, side), f = 1 - k / 10;
+          FX.glow(g, pt.x, pt.y, 2 + 6 * f, cols[0], 0.25 + 0.55 * f);
+          if (k < 4) FX.glow(g, pt.x, pt.y, 1 + 3 * f, cols[1], 0.8 * f);
+        }
+        const hd = path(e, t, q, side);
+        g.globalAlpha = 1; g.fillStyle = cols[2]; g.fillRect(Math.round(hd.x) - 1, Math.round(hd.y) - 1, 2, 2);
+        if (Math.random() < 0.5) Explore.sparks.push({ x: hd.x, y: hd.y, vx: U.rand(-12, 6), vy: U.rand(-14, 4), g: 0, t: 0, life: 0.35, c: cols[Math.random() < 0.5 ? 0 : 1], s: 1 });
+      }
+      if (q >= 1) {
+        const r = FX.seg(p, 0.5, 0.95);
+        FX.ring(g, t.x, t.y, 4 + r * 18, 3 * (1 - r) + 0.5, cols[0], 1 - r);
+        FX.glow(g, t.x, t.y, 13 * (1 - r) + 2, cols[1], 0.75 * (1 - r));
+        FX.once(e, 'b' + t.x, () => Explore.burst(t.x, t.y, 14, cols, 70, 0.5));
+        if (hearts) {
+          for (let i = 0; i < 4; i++) {
+            const a = (e.seed + i * 97) % 360 * Math.PI / 180, d = 6 + r * 12;
+            heart(g, t.x + Math.cos(a) * d, t.y - 4 - r * 14 + Math.sin(a) * 4, i % 2 ? cols[0] : cols[1], 1 - r);
+          }
+        }
+      }
+    }
+  };
+  VFX.qingyan166r = flame(RED, -1, false);
+  VFX.qingyan166p = flame(PINK, 1, true);
+  VFX_LIFE.qingyan166r = 0.8;
+  VFX_LIFE.qingyan166p = 0.85;
+  if (typeof POSE39 !== 'undefined' && POSE39.skill) Object.assign(POSE39.skill, { qingyan166r: 'ribbon', qingyan166p: 'ribbon' });
+})();

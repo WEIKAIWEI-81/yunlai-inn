@@ -2982,3 +2982,248 @@ const Greet163 = {
   },
 };
 if (typeof window !== 'undefined') window.Greet163 = Greet163;
+
+// ===== [v166decor] 客棧六級多的那一級裝潢：拉繩吊籃第二級更快、更能裝 =====
+// 用途：作者 2026-12-20「客棧升到第六級，所有的裝飾都可以再往上升一級（須購買）」。裝潢資料在 data.js（up 裡寫 inn: 6 的那一級）
+//  ・大多數裝潢的第二級（或第四級）只是數字變大，照 State.decorBonus／bizXpMul 讀目前那一級
+//  ・拉繩吊籃沒有數字，第二級（fast）改成：廚師拉一次、吊籃上下的時間 ×0.7，二樓托盤、空盤各多放兩個。sim.js 用 Lift166 讀
+const Lift166 = {
+  fast() { return typeof G !== 'undefined' && G && DecorLv.lvOf(G.decor && G.decor.lift, 'lift') >= 2; },
+  cap() { return LIFT_CAP + (Lift166.fast() ? 2 : 0); },
+  tray() { return LIFT_TRAY + (Lift166.fast() ? 2 : 0); },
+  pull() { return LIFT_PULL * (Lift166.fast() ? 0.7 : 1); },
+  travel() { return LIFT_TRAVEL * (Lift166.fast() ? 0.7 : 1); },
+};
+
+
+// ===== [v166biz] 店內事件再加二十件：客棧一到三級十件、四到六級十件，看得出店的大小 =====
+// 用途：作者 2026-12-20「店內事件再增加20種，依照低級客棧跟高級客棧會有不同事件」
+//  ・寫法跟 inn-05 的 BIZ104 一樣：seated(客人種類, 那一桌的條件) 是店裡坐著那種客人才會出現
+//  ・lv 'low' 只在客棧一到三級（簡陋小店、溫馨食肆、熱鬧酒家）出現，'high' 只在四到六級（大客棧、天下名樓、雲來仙樓）
+//  ・權重跟 BIZ104 一樣是原本營業事件平均權重的六成；過幾天才有的下文用 G.pending（money、rep）
+//  ・屋頂漏水只在下雨天；高級事件花 80 文以上的選項錢不夠就不能選
+const BIZ166 = ((seated) => {
+  const male = (p) => !(p.members && p.members[0] && p.members[0].look && p.members[0].look.g === 'f');
+  const female = (p) => !(p.members && p.members[0] && p.members[0].look && p.members[0].look.g === 'm');
+  const cash = (ctx, n) => () => ctx.G.money >= n;
+  return [
+    // ===================== 低級客棧（簡陋小店、溫馨食肆、熱鬧酒家） =====================
+    { id: 'e166_leak', lv: 'low', cond: ((f) => () => G.weather === 'rain' && f())(seated(['farmer'])), make: (ctx) => ({ title: '屋頂漏水',
+      text: '外面下起雨，老屋頂有一處漏了，水正好滴在一張桌子上。吃飯的樵夫抬頭看了看，說他會補屋頂。',
+      choices: [
+        { text: '請樵夫上去補，這頓不收錢（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); ctx.allSat(3); return '樵夫爬上去挪了幾片瓦，下來時渾身溼透，還笑說小事一樁。後來他逢人就說這家店實在。（名聲 +3，在座客人滿意度 +3）'; } },
+        { text: '讓力氣大的夥計爬上去', req: () => ctx.bestFloor('str') >= 35, reqText: '需要在場夥計體魄 ≥ 350',
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.allSat(3); return `${w}扛著梯子爬上屋頂，三兩下就把瓦片蓋好了。樵夫在下面直點頭。（在座客人滿意度 +3）`; } },
+        { text: '拿個水桶接著', fn: () => { ctx.allSat(-4); return '水滴進桶裡叮叮咚咚響了一下午，那張桌子也沒人肯坐。（在座客人滿意度 -4）'; } },
+      ] }) },
+
+    { id: 'e166_hen', lv: 'low', cond: seated(['kid']), make: (ctx) => ({ title: '溜進來的母雞',
+      text: '隔壁人家的母雞從後門溜了進來，在桌子底下鑽來鑽去，咯咯叫個不停。',
+      choices: [
+        { text: '讓手腳快的夥計去抓', req: () => ctx.bestFloor('speed') >= 35, reqText: '需要在場夥計身法 ≥ 350',
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 4; return `${w}一個撲身就把母雞抱住了，送回隔壁。過了一會兒，鄰居大嬸提著一籃雞蛋來道謝。（雞蛋 ×4）`; } },
+        { text: '讓在座的村童幫忙抓', fn: () => { ctx.allSat(4); ctx.dirtyAll(); return '村童追著雞滿屋子跑，大家看得哈哈大笑。雞是抓到了，空桌上也落滿了雞毛。（在座客人滿意度 +4，空桌都髒了）'; } },
+        { text: '開門讓牠自己出去', fn: () => { ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 1; ctx.allSat(-3); return '母雞在店裡晃了好一陣子，還在牆角下了一顆蛋，才慢慢走出門。有幾位客人一直皺著眉頭。（雞蛋 ×1，在座客人滿意度 -3）'; } },
+      ] }) },
+
+    { id: 'e166_bench', lv: 'low', cond: seated(['escort', 'soldier', 'farmer'], male), make: (ctx) => ({ title: '坐斷的板凳',
+      text: '「喀啦」一聲，一張老板凳被一位壯漢坐斷了，對方一屁股跌在地上，整間店的人都看了過來。',
+      choices: [
+        { text: '連聲道歉，送一壺酒壓驚（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); return '壯漢拍拍褲子站起來，喝了口酒就笑了：「你這板凳跟我一樣，都上了年紀。」（名聲 +3）'; } },
+        { text: '讓力氣大的夥計當場修好', req: () => ctx.bestFloor('str') >= 30, reqText: '需要在場夥計體魄 ≥ 300',
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(2); return `${w}找來木條和釘子，敲敲打打幾下就把板凳修好了，還自己坐上去搖了搖。壯漢看了直說這家店實在。（名聲 +2）`; } },
+        { text: '請對方賠板凳錢（+10 文）', fn: () => { ctx.money(10); ctx.rep(-2); return '壯漢黑著臉丟下 10 文，飯沒吃完就走了。（+10 文、名聲 -2）'; } },
+      ] }) },
+
+    { id: 'e166_rival', lv: 'low', make: (ctx) => ({ title: '對街的麵攤',
+      text: '對街新開了一個麵攤，攤主扯著嗓子喊「三文錢一碗」，路過的人都被叫了過去。',
+      choices: [
+        { text: '讓口才好的夥計站到門口招呼', req: () => ctx.bestFloor('charm') >= 35, reqText: '需要在場夥計口才 ≥ 350',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.boost(); return `${w}站在門口跟路過的街坊有說有笑，好幾個人聊著聊著就進來坐了。（接下來客人變多）`; } },
+        { text: '每桌送一碟小菜（-25 文）', fn: () => { ctx.money(-25); ctx.rep(2); ctx.allSat(5); return '在座的客人吃得開心，說對面的麵再便宜，也沒有這碟小菜。（名聲 +2，在座客人滿意度 +5）'; } },
+        { text: '各做各的生意', fn: () => '對面喊了一下午，喉嚨都啞了。你這邊來的還是那些熟面孔。' },
+      ] }) },
+
+    { id: 'e166_full', lv: 'low', cond: seated(['traveler'], (p) => p.size === 1), make: (ctx) => ({ title: '沒位子了',
+      text: '一對母子站在門口，店裡的桌子全坐滿了。只有一位旅人自己佔著一張桌子，慢慢喝著茶。',
+      choices: [
+        { text: '請旅人跟別桌併一下', req: () => ctx.bestFloor('charm') >= 30, reqText: '需要在場夥計口才 ≥ 300',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.money(20); ctx.rep(2); return `${w}過去客客氣氣地問了一聲，旅人爽快答應，端著茶跟隔壁桌擠在一起，還聊起了路上的見聞。（+20 文、名聲 +2）`; } },
+        { text: '搬兩張板凳到門口給他們坐', fn: () => { ctx.money(20); ctx.allSat(-3); return '母子倆在門口吃完了飯，進出的客人都得側著身子走。（+20 文、在座客人滿意度 -3）'; } },
+        { text: '請他們晚點再來', fn: () => { ctx.rep(-1); return '母子倆往街上看了看，去了別家。（名聲 -1）'; } },
+      ] }) },
+
+    { id: 'e166_mouse', lv: 'low', make: (ctx) => ({ title: '竄出來的老鼠',
+      text: '一隻老鼠從牆角的破洞竄出來，從客人腳邊跑過去，有人嚇得連筷子都掉了。',
+      choices: [
+        { text: '讓手腳快的夥計去抓', req: () => ctx.bestFloor('speed') >= 40, reqText: '需要在場夥計身法 ≥ 400',
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.allSat(3); return `${w}拿起掃把一攔，把老鼠趕回洞裡，順手搬了塊磚頭把洞堵上。客人們拍起手來。（在座客人滿意度 +3）`; } },
+        { text: '每桌送一碟花生賠不是（-20 文）', fn: () => { ctx.money(-20); ctx.allSat(4); return '客人嘴上說小店難免，花生倒是吃得乾乾淨淨。（在座客人滿意度 +4）'; } },
+        { text: '說那是隔壁跑過來的', fn: () => { ctx.allSat(-5); return '沒有人相信。好幾位客人吃飯時一直低頭看腳邊。（在座客人滿意度 -5）'; } },
+      ] }) },
+
+    { id: 'e166_pot', lv: 'low', make: (ctx) => ({ title: '來借鍋的大嬸',
+      text: '隔壁大嬸匆匆跑來：「掌櫃的，家裡突然來了一大群親戚，能不能借你們的大鍋用一下？」店裡就只有這一口大鍋。',
+      choices: [
+        { text: '借給她', fn: () => {
+          ctx.allSat(-4);
+          ctx.G.pending.push({ day: ctx.G.day + 1, rep: 3, text: '隔壁大嬸把大鍋洗得亮晶晶地送回來，還附上一罐自己醃的蘿蔔乾，逢人就說雲來客棧的好話。（名聲 +3）' });
+          return '大嬸連聲道謝，把鍋端走了。灶上少了一口鍋，下午出菜慢了不少。（在座客人滿意度 -4）';
+        } },
+        { text: '借她一口小鍋，再送一盆熱湯（-10 文）', fn: () => { ctx.money(-10); ctx.rep(1); return '大嬸端著熱湯回去，說這樣就夠應急了。（名聲 +1）'; } },
+        { text: '說大鍋正在用', fn: () => '大嬸說聲「沒關係」，轉身去別家問了。' },
+      ] }) },
+
+    { id: 'e166_seat', lv: 'low', cond: seated(['scholar'], (p) => p.size === 1), make: (ctx) => ({ title: '老伯的位子',
+      text: '天天來吃麵的老伯拄著拐杖進門，發現他坐慣的窗邊位子，今天坐了一位書生。老伯站在桌邊不肯走。',
+      choices: [
+        { text: '請書生換個位子', req: () => ctx.bestFloor('charm') >= 30, reqText: '需要在場夥計口才 ≥ 300',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(3); return `${w}過去說明了一下，書生笑著讓了位。老伯過意不去，硬是請書生喝了一壺茶。（名聲 +3）`; } },
+        { text: '送老伯一碗麵，請他先坐別桌（-8 文）', fn: () => { ctx.money(-8); return '老伯吃著麵，氣消了一半，眼睛還是一直往窗邊瞄。'; } },
+        { text: '讓老伯自己找位子', fn: () => { ctx.allSat(-3); return '老伯在書生隔壁桌坐下，故意大聲咳了一下午。（在座客人滿意度 -3）'; } },
+      ] }) },
+
+    { id: 'e166_smith', lv: 'low', cond: seated(['elder']), make: (ctx) => ({ title: '隔壁的打鐵聲',
+      text: '隔壁打鐵舖接了大單，叮叮噹噹敲個不停，連牆都在震。一位老人家摀著耳朵說，這頓飯吃得頭都痛了。',
+      choices: [
+        { text: '送鐵匠一壺酒，請他歇一會兒（-12 文）', fn: () => { ctx.money(-12); ctx.allSat(5); return '鐵匠擦擦汗，坐在門口喝起酒來。店裡總算安靜了一陣子。（在座客人滿意度 +5）'; } },
+        { text: '讓會唱曲的夥計唱幾句', req: () => ctx.bestFloor('art') >= 35, reqText: '需要在場夥計才藝 ≥ 350',
+          fn: () => { const w = ctx.bestFloorWorker('art'); ctx.rep(2); ctx.allSat(3); return `${w}清清嗓子唱了起來，還跟著打鐵聲打拍子。客人聽得直笑。（名聲 +2，在座客人滿意度 +3）`; } },
+        { text: '大家將就一下', fn: () => { ctx.allSat(-5); return '叮噹聲一直響到傍晚，客人說話都得用喊的。（在座客人滿意度 -5）'; } },
+      ] }) },
+
+    { id: 'e166_dish', lv: 'low', make: (ctx) => ({ title: '想洗碗的孩子',
+      text: '街尾那戶人家的孩子在門口站了好久，最後鼓起勇氣問：「我幫你們洗碗，可以換一個包子嗎？」',
+      choices: [
+        { text: '讓他洗，洗完給兩個包子（-10 文）', fn: () => { ctx.money(-10); ctx.rep(2); return '孩子把碗一個一個洗得乾乾淨淨，捧著包子跑回家，說要分給妹妹吃。（名聲 +2）'; } },
+        { text: '直接送他一個包子（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return '孩子愣了一下，紅著臉說了聲謝謝，抱著包子跑走了。（名聲 +1）'; } },
+        { text: '說店裡不缺人手', fn: () => '孩子點點頭，走到下一家門口去問了。' },
+      ] }) },
+
+    // ===================== 高級客棧（大客棧、天下名樓、雲來仙樓） =====================
+    { id: 'e166_room', lv: 'high', cond: seated(['official']), make: (ctx) => ({ title: '雅間訂重了',
+      text: '大堂裡的官老爺派隨從來說要換到樓上雅間，可是雅間三天前就被一位商賈訂走了，商賈一行人這時剛好進門。',
+      choices: [
+        { text: '雅間讓給官老爺，送商賈一桌酒菜賠罪（-200 文）', req: cash(ctx, 200), reqText: '銀兩不足',
+          fn: () => { ctx.money(-200); ctx.rep(4); return '官老爺滿意地上了樓。商賈吃著送來的酒菜，臉色才慢慢好起來。（名聲 +4）'; } },
+        { text: '照先來後到，雅間給商賈', fn: () => { ctx.rep(8); ctx.allSat(-6); return '在座的客人都說這家店有規矩。只是官老爺在大堂坐了一下午，臉色難看，旁邊幾桌也不太敢出聲。（名聲 +8，在座客人滿意度 -6）'; } },
+        { text: '讓口才好的夥計兩邊說和', req: () => ctx.bestFloor('charm') >= 60, reqText: '需要在場夥計口才 ≥ 600',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(10); return `${w}用屏風把雅間隔成兩半，兩邊的菜同時上。官老爺和商賈隔著屏風聊了起來，最後乾脆把屏風撤了，坐成一桌。（名聲 +10）`; } },
+      ] }) },
+
+    { id: 'e166_queue', lv: 'high', make: (ctx) => ({ title: '門口的長隊',
+      text: '門口等位的客人一路排到了街口，把對面幾家鋪子的門都擋住了，鋪子掌櫃們出來抱怨。',
+      choices: [
+        { text: '發號碼牌，再請排隊的人喝茶（-150 文）', req: cash(ctx, 150), reqText: '銀兩不足',
+          fn: () => { ctx.money(-150); ctx.rep(8); return '大家拿著號碼牌到樹蔭下喝茶，對面鋪子的門口空了出來，掌櫃們也來討了一杯。（名聲 +8）'; } },
+        { text: '讓手腳快的夥計去門口整隊', req: () => ctx.bestFloor('speed') >= 55, reqText: '需要在場夥計身法 ≥ 550',
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.rep(4); ctx.allSat(4); return `${w}在門口來回跑，把隊伍排到牆邊，還先替排隊的人點好菜，客人一坐下菜就上桌了。（名聲 +4，在座客人滿意度 +4）`; } },
+        { text: '讓客人自己排', fn: () => { ctx.rep(-4); return '對面的掌櫃找來了巡街的差役，差役當著一整條街的人念了你幾句。（名聲 -4）'; } },
+      ] }) },
+
+    { id: 'e166_spy', lv: 'high', make: (ctx) => ({ title: '偷學菜的人',
+      text: '有位客人一個人點了八道菜，每道只吃一口，就低頭在本子上寫個不停。夥計認出來，那是對街大酒樓的二廚。',
+      choices: [
+        { text: '大方請他進灶房看', fn: () => {
+          ctx.rep(8);
+          ctx.G.pending.push({ day: ctx.G.day + 3, money: -150, text: '對街的大酒樓也做起了雲來客棧的招牌菜，這幾天客人被分走了一些。（-150 文）' });
+          return '二廚愣了一下，在灶房看了大半天，走的時候對你拱手說了聲「佩服」。這件事很快就在城裡傳開了。（名聲 +8）';
+        } },
+        { text: '讓廚藝最好的夥計當面露一手', req: () => ctx.bestFloor('cook') >= 60, reqText: '需要在場夥計廚藝 ≥ 600',
+          fn: () => { const w = ctx.bestFloorWorker('cook'); ctx.rep(5); return `${w}當著他的面切菜下鍋，手快得看不清。二廚看完默默把本子收起來，結了帳就走了。（名聲 +5）`; } },
+        { text: '請他把本子收起來', fn: () => { ctx.allSat(-3); return '二廚臉一紅，結了帳就走。旁邊幾桌看得有點尷尬。（在座客人滿意度 -3）'; } },
+      ] }) },
+
+    { id: 'e166_bookout', lv: 'high', cond: seated(['merchant']), make: (ctx) => ({ title: '要包場的富商',
+      text: '一位富商把一袋銀子放在櫃檯上：「今天這層樓我包了，其他客人請他們先走。」',
+      choices: [
+        { text: '收下銀子（+500 文）', fn: () => { ctx.money(500); ctx.rep(-8); ctx.allSat(-10); return '夥計一桌一桌去賠不是，請客人先走，有人邊走邊罵。富商倒是吃得很高興。（+500 文、名聲 -8、在座客人滿意度 -10）'; } },
+        { text: '只讓出後廳（+200 文）', fn: () => { ctx.money(200); ctx.allSat(-3); return '富商哼了一聲，還是帶著朋友進了後廳。大堂的客人擠了一點，倒也沒說什麼。（+200 文、在座客人滿意度 -3）'; } },
+        { text: '婉拒，小店不趕客人', fn: () => { ctx.rep(5); return '富商收回銀子，丟下一句「不識抬舉」就走了。在座的客人聽見了，都對你豎起大拇指。（名聲 +5）'; } },
+      ] }) },
+
+    { id: 'e166_jade', lv: 'high', cond: seated(['lady'], female), make: (ctx) => ({ title: '不見的玉珮',
+      text: '一位千金吃到一半，發現腰上的玉珮不見了。身邊的丫鬟嚷著要店裡關上大門，一個一個搜。',
+      choices: [
+        { text: '讓手腳快的夥計沿路找', req: () => ctx.bestFloor('speed') >= 55, reqText: '需要在場夥計身法 ≥ 550',
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.money(100); ctx.rep(6); return `${w}沿著千金進門走過的路找了一遍，在樓梯旁的花盆裡找到了玉珮。千金當場賞了 100 文。（+100 文、名聲 +6）`; } },
+        { text: '照丫鬟說的關門搜', fn: () => { ctx.rep(-3); ctx.allSat(-10); return '客人一個一個被問話，臉都拉了下來。最後玉珮是在千金自己的袖子裡找到的。（名聲 -3，在座客人滿意度 -10）'; } },
+        { text: '先賠壓驚錢，答應派人慢慢找（-150 文）', req: cash(ctx, 150), reqText: '銀兩不足',
+          fn: () => {
+            ctx.money(-150);
+            ctx.G.pending.push({ day: ctx.G.day + 2, rep: 6, text: '夥計打掃時在樓梯旁的花盆裡找到了那塊玉珮，送回千金家。千金家裡派人來道謝，這件事在城裡傳開了。（名聲 +6）' });
+            return '千金收下錢，臉色緩和了一些，帶著丫鬟先回去了。';
+          } },
+      ] }) },
+
+    { id: 'e166_crane', lv: 'high', cond: seated(['immortal']), make: (ctx) => ({ title: '啄魚的仙鶴',
+      text: '一位仙客騎來的仙鶴停在後院，一低頭就從廚房門口的木盆裡叼走了兩尾等著下鍋的鮮魚。客人都擠到窗邊去看。',
+      choices: [
+        { text: '請仙客賠魚錢（+120 文）', fn: () => { ctx.money(120); ctx.rep(-3); return '仙客不太好意思地付了錢。只是旁邊有人小聲說，這家店連仙客的帳都算得這麼清楚。（+120 文、名聲 -3）'; } },
+        { text: '笑說這兩尾算小店請仙鶴吃的', fn: () => { ctx.rep(6); ctx.allSat(4); return '仙客哈哈一笑，讓仙鶴在院子裡展開翅膀轉了一圈。客人看得直拍手。（名聲 +6，在座客人滿意度 +4）'; } },
+      ] }) },
+
+    { id: 'e166_fakecritic', lv: 'high', cond: seated(['critic']), make: (ctx) => ({ title: '自稱美食家',
+      text: '一個衣著講究的人走到櫃檯，自稱是名滿京城的美食家，說只要免了這頓，就替你們寫一篇好評。',
+      choices: [
+        { text: '免了這頓（-120 文）', req: cash(ctx, 120), reqText: '銀兩不足',
+          fn: () => { ctx.money(-120); ctx.boost(); ctx.rep(-2); return '那人吃飽以後，在門口大聲誇了你們好一陣子，路過的人都被吸引進來。只是角落一位獨自吃飯的客人搖搖頭，在本子上記了一筆。（接下來客人變多，名聲 -2）'; } },
+        { text: '照價收錢', fn: () => { ctx.rep(4); ctx.allSat(-4); return '那人當場嚷了起來，鬧了好一陣子才付錢走人。角落一位獨自吃飯的客人笑了：「那傢伙我認得，專挑有名的店白吃。」（名聲 +4，在座客人滿意度 -4）'; } },
+        { text: '讓口才好的夥計跟他聊聊幾道名菜', req: () => ctx.bestFloor('charm') >= 55, reqText: '需要在場夥計口才 ≥ 550',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(8); return `${w}跟他聊起幾道名菜的做法，那人越答越心虛，最後乖乖付了錢。角落一位獨自吃飯的客人聽完，笑著多點了兩道菜。（名聲 +8）`; } },
+      ] }) },
+
+    { id: 'e166_fakebranch', lv: 'high', cond: seated(['traveler']), make: (ctx) => ({ title: '冒牌的分號',
+      text: '一位外地來的客人抱怨：「你們在隔壁縣城開的分號，菜難吃，價錢又貴。」可是雲來客棧從來沒開過分號。',
+      choices: [
+        { text: '請人去隔壁縣城討個說法（-200 文）', req: cash(ctx, 200), reqText: '銀兩不足',
+          fn: () => {
+            ctx.money(-200);
+            ctx.G.pending.push({ day: ctx.G.day + 3, rep: 10, text: '去隔壁縣城的人回來了，說那間冒用「雲來客棧」名號的店已經把招牌拆了。（名聲 +10）' });
+            return '你寫了一封信，請人帶著信和盤纏出發了。';
+          } },
+        { text: '請這位客人重新吃一頓（-80 文）', req: cash(ctx, 80), reqText: '銀兩不足',
+          fn: () => { ctx.money(-80); ctx.rep(4); return '客人吃完拍著桌子說：「原來真的雲來客棧是這個味道！」說回去一定要跟鄉親講清楚。（名聲 +4）'; } },
+        { text: '不去管它', fn: () => { ctx.rep(-3); return '客人半信半疑地走了。冒牌貨的壞名聲，有一些也算到了你們頭上。（名聲 -3）'; } },
+      ] }) },
+
+    { id: 'e166_poach', lv: 'high', cond: seated(['merchant']), make: (ctx) => {
+      const w = ctx.bestFloorWorker('cook');
+      return { title: '被挖角的夥計',
+        text: `一位富商吃完飯，把${w}叫到桌邊：「京城新開的酒樓正缺人，我出三倍工錢，跟我走吧。」`,
+        choices: [
+          { text: '笑著回絕，送富商一壺好酒（-100 文）', req: cash(ctx, 100), reqText: '銀兩不足',
+            fn: () => { ctx.money(-100); ctx.rep(4); ctx.spawnParty(4); return '富商哈哈大笑：「掌櫃的大方，人我就不搶了。」還差人去叫了幾個朋友來吃飯。（名聲 +4，多來一桌客人）'; } },
+          { text: `讓${w}自己回答`, fn: () => { ctx.rep(6); return `${w}想了一下說：「工錢是很多，可是我在這裡待慣了。」說完就回去忙了。富商愣了半天，旁邊幾桌倒是拍起手來。（名聲 +6）`; } },
+        ] };
+    } },
+
+    { id: 'e166_painting', lv: 'high', cond: seated(['artist']), make: (ctx) => ({ title: '畫名樓的畫師',
+      text: '一位畫師說，京城的書坊在收各地名樓的畫，想把你這座樓畫進去，只是要先收 300 文紙墨錢。',
+      choices: [
+        { text: '請他畫（-300 文）', req: cash(ctx, 300), reqText: '銀兩不足',
+          fn: () => {
+            ctx.money(-300);
+            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 15, text: '那幅畫被京城的書坊刻成版畫賣，聽說不少外地客人就是看了畫才專程來的。（名聲 +15）' });
+            return '畫師在對街坐了一下午，把整座樓連同招牌都畫了進去。';
+          } },
+        { text: '讓有才藝的夥計替畫稿出主意', req: () => ctx.bestFloor('art') >= 50, reqText: '需要在場夥計才藝 ≥ 500',
+          fn: () => {
+            const w = ctx.bestFloorWorker('art');
+            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 8, text: '畫師託人帶話，說畫已經送進京城的書坊了。（名聲 +8）' });
+            return `${w}看了畫稿，請畫師把樓上的燈籠和門口的招牌畫得更清楚。畫師越畫越起勁，紙墨錢也不收了。`;
+          } },
+        { text: '婉拒', fn: () => '畫師點點頭，收起畫具，轉身去畫對街那家酒樓了。' },
+      ] }) },
+  ];
+})((t, f) => () => Sim.parties && Sim.parties.some((p) => p.table && ['toSeat', 'ordering', 'waitFood', 'eating'].includes(p.state) && t.includes(p.type) && (!f || f(p))));
+(function () {
+  const base = BUSINESS_EVENTS.filter((e) => !e.v52 && !e.v104 && !e.v166);
+  const w = base.length ? Math.round(base.reduce((s, e) => s + (e.weight || 1), 0) / base.length * 60) / 100 : 1;
+  const tier = (lv) => (lv === 'high' ? () => G.innLevel >= 4 : () => G.innLevel <= 3);
+  for (const e of BIZ166) {
+    if (BUSINESS_EVENTS.some((b) => b.id === e.id)) continue;
+    const c = e.cond, t = tier(e.lv);
+    BUSINESS_EVENTS.push(Object.assign({ weight: w, v166: true }, e, { cond: (ctx) => t() && (!c || c(ctx)) }));
+  }
+})();

@@ -779,16 +779,18 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ============================================================
 //  v26 核心：菜系改名的舊存檔轉換、境界（周目成長上限）、初始能力調低、成長放慢
 //  ・菜系不再用現實地名：烈陽／赤霞／南溟／煙水／鼎嶽／蓬海／雲澤／蒼嶺／沙海（家常、仙膳不變）
-//  ・境界：每個人的能力上限照舊（STAT_CAP），但一周目只能練到七成五、二周目九成、三周目起全開
-//  ・初始能力：加入時的經營、戰鬥能力約為原本的八成五；每天顧店長的能力約少三成 —— 慢慢養，養滿要三輪
+//  ・境界：每一輪的上限照那一輪的滿級算（v165：一周目 Lv99、二周目 Lv110、三周目起 Lv120，見 battle-01 的 STAT_RULE）
+//  ・初始能力：加入時的經營能力約為原本的八成五；每天顧店長的能力約少三成 —— 慢慢養，養滿要三輪
+//    （戰鬥能力 v165 起只看等級，見 martial.js 的 State.cb）
 // ============================================================
 const CUISINE_OLD = { '川菜': '烈陽', '湘菜': '赤霞', '粵菜': '南溟', '淮揚': '煙水', '魯菜': '鼎嶽', '閩菜': '蓬海', '浙菜': '雲澤', '徽菜': '蒼嶺', '西域': '沙海' };
 for (const k in CUISINE_OLD) if (!CUISINES[k]) Object.defineProperty(CUISINES, k, { value: CUISINES[CUISINE_OLD[k]], enumerable: false });   // 保險：舊名字查得到
 
-const REALM = { cap: [0.75, 0.75, 0.9, 1], names: ['', '凡境', '靈境', '仙境'], init: 0.85, initCap: 0.8 };
+// join：加入時經營能力最多到個人最大值的六成（v165 以前是「一周目七成五 × 八成」，數字照舊）
+const REALM = { names: ['', '凡境', '靈境', '仙境'], init: 0.85, join: 0.6 };
 const Realm = {
   cycle() { return Math.max(1, Math.min(3, typeof Cycle !== 'undefined' ? Cycle.n() : 1)); },
-  k() { return REALM.cap[Realm.cycle()]; },
+  k() { return Caps.lvK(Caps.lvTop()); },   // v165：這一輪練得到最大值的幾成（照等級曲線）
   name() { return REALM.names[Realm.cycle()]; },
   // 舊存檔：住客的家鄉菜系、其他存著菜系名字的地方
   fix(g) {
@@ -803,21 +805,22 @@ const Realm = {
   // —— 初始能力調低（直接改資料，周目繼承取「上一輪練到的」與「初始」較高者，所以不影響繼承） ——
   for (const id in COMPANIONS) {
     const d = COMPANIONS[id]; if (!d.attr || d._v26) continue; d._v26 = true;
-    for (const k in d.attr) { const lim = (STAT_CAP[id] && STAT_CAP[id][k] != null ? STAT_CAP[id][k] / 10 : 100) * REALM.cap[1] * REALM.initCap; d.attr[k] = Math.round(Math.min(d.attr[k] * REALM.init, lim)); }
-    if (d.cb) for (const k in d.cb) d.cb[k] = Math.round(d.cb[k] * REALM.init);
+    for (const k in d.attr) { const lim = (STAT_CAP[id] && STAT_CAP[id][k] != null ? STAT_CAP[id][k] / 10 : 100) * REALM.join; d.attr[k] = Math.round(Math.min(d.attr[k] * REALM.init, lim)); }
   }
   // —— 境界：Caps.of 回傳「這一輪練得到的上限」，Caps.full 是終極上限 ——
   const of0 = Layers.below('Caps.of', 'v26core', Caps);
   Caps.full = function (id, k) { return of0.call(Caps, id, k); };
-  Layers.add('Caps.of', 'v26core', function (id, k) { return Math.min(999, Math.round(of0.call(Caps, id, k) * Realm.k() / 5) * 5 + Caps.up(id, k)); }, Caps);   // v149：再加上用魄突破的上限（Caps.up）
+  // v165：戰鬥六項＝這一輪滿級的等級那一段＋實戰 100＋魄；經營五項＝最大值 × 等級曲線（5 的倍數）
+  Layers.add('Caps.of', 'v26core', function (id, k) {
+    const L = Caps.lvTop();
+    if (STAT_KEYS.indexOf(k) < 6) return Caps.lvPart(id, k, L) + STAT_RULE.battle + Caps.up(id, k);
+    return Math.round(of0.call(Caps, id, k) * Caps.lvK(L) / 5) * 5 + Caps.up(id, k);
+  }, Caps);
   const ch0 = Layers.below('Caps.capHTML', 'v26core', Caps);
   Layers.add('Caps.capHTML', 'v26core', function (id) {
     const k = Realm.k();
-    return ch0.call(this, id).replace('<small>', `<small class="realm-note">${k < 1 ? `這一輪是「${Realm.name()}」：每項最多練到個人上限的 ${Math.round(k * 100)}%（二周目九成、三周目全開）。` : '「仙境」：能力可以練到個人上限。'}`);
+    return ch0.call(this, id).replace('<small>', `<small class="realm-note">${k < 1 ? `這一輪是「${Realm.name()}」，等級最多 ${Caps.lvTop()}。` : '「仙境」：能力可以練到個人上限。'}`);
   }, Caps);
-  // 戰鬥能力剛加入時：最多到這一輪上限的 75%
-  const dv0 = Layers.below('Martial.derive', 'v26core', Martial);
-  Layers.add('Martial.derive', 'v26core', function (id, c) { const o = dv0.call(this, id, c); for (const k in o) o[k] = Math.round(Math.min(o[k], Caps.of(id, k) * REALM.initCap) * 10) / 10; return o; }, Martial);
   // 前兩個月的料理踢館跟著調低一點（初始廚藝變低了）
   if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v26) { DUEL_POWER.m[1] *= 0.94; DUEL_POWER.m[2] *= 0.92; DUEL_POWER._v26 = true; }
   // 舊存檔

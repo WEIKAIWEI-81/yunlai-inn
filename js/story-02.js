@@ -73,7 +73,7 @@ const Sig = {
 const MQ26 = {
   bossId(name) { for (const k in ENEMIES) if (ENEMIES[k].name === name) return k; return null; },
   beat(name) { const k = MQ26.bossId(name); return !!(k && G.dungeon && G.dungeon.bosses && G.dungeon.bosses[k]); },
-  // 能力練到「終極上限」的幾成（境界）
+  // 能力練到「終極上限」的幾成（境界）。v165：門檻要比上一輪練得到的上限高（一周目約 89%、二周目約 94%），才會真的要多周目
   ripe(id, k, f) {
     const full = typeof Caps !== 'undefined' && Caps.full ? Caps.full(id, k) : 999, c = G.companions[id]; if (!c) return false;
     const v = SIG_BIZ.includes(k) ? (c.attr[k] || 0) * 10 : (State.cb(id)[k] || 0);
@@ -211,7 +211,7 @@ const MQ26_STEPS = {
       ['yan', '將軍墳裡的那一位，和青丘下面的那一位，當年都接過青冥劍派的劍。'],
       ['yan', '我已經替師門把劍收回來了。……以前的恩怨就算了，讓他們好好睡吧。'],
       ['narr', '那一夜，他擦了很久的劍。']] },
-    { hint: '等他的劍，重新回到當年的高度（武力練到上限的八成・需要多周目）', aff: 95, cond: () => MQ26.ripe('yan', 'wu', 0.8), reward: { aff: 8, rep: 150 }, lines: [
+    { hint: '等他的劍，重新回到當年的高度（武力練到上限的九成・需要多周目）', aff: 95, cond: () => MQ26.ripe('yan', 'wu', 0.9), reward: { aff: 8, rep: 150 }, lines: [
       ['narr', '後院亮起一道劍光，把月亮都切成了兩半，然後月亮又慢慢合了起來。'],
       ['yan', '三百年前，我的劍就停在這裡。停在師弟替我擋下那一劍的地方。'],
       ['yan', '今晚它往前走了一寸。'],
@@ -226,7 +226,7 @@ const MQ26_STEPS = {
       ['yaoguang', '它傷不到我。它只是想問天一句「為什麼」。'],
       ['yaoguang', '我也不知道答案。我只能接住它最後一劍，跟它說可以休息了。'],
       ['narr', '瑤光抬頭看了很久的星星。其中有一顆，比以前亮了一點。']] },
-    { hint: '等她的星術，照得見人間（靈力練到上限的八成・需要多周目）', aff: 95, cond: () => MQ26.ripe('yaoguang', 'ling', 0.8), reward: { aff: 8, rep: 150 }, lines: [
+    { hint: '等她的星術，照得見人間（靈力練到上限的九成・需要多周目）', aff: 95, cond: () => MQ26.ripe('yaoguang', 'ling', 0.9), reward: { aff: 8, rep: 150 }, lines: [
       ['narr', '那一夜滿天的星都低了下來，低得像掛在客棧的屋簷上。'],
       ['yaoguang', '我終於知道，心裡壓著的那份比「等」更重的滋味是什麼了。'],
       ['yaoguang', '叫「捨不得」。'],
@@ -241,7 +241,7 @@ const MQ26_STEPS = {
       ['xiefu', '主人最後一次出海，是為了找一種食材。那艘船被歸墟的巨鰲吞掉了，沒有回來。'],
       ['xiefu', '謝夫不恨那隻巨鰲。機關不會恨。'],
       ['narr', '可是它在灶前站了一整夜，鍋裡什麼也沒有煮。']] },
-    { hint: '等它的手藝，超過造它的人（廚藝練到上限的九成二・需要三周目）', aff: 95, cond: () => MQ26.ripe('xiefu', 'cook', 0.92), reward: { aff: 8, rep: 150 }, lines: [
+    { hint: '等它的手藝，超過造它的人（廚藝練到上限的九成五・需要三周目）', aff: 95, cond: () => MQ26.ripe('xiefu', 'cook', 0.95), reward: { aff: 8, rep: 150 }, lines: [
       ['narr', '謝夫端出一道從來沒有人見過的菜。這道菜在菜譜上找不到，在偃師的手札裡也找不到。'],
       ['xiefu', '真正的「第一千零一道」。'],
       ['xiefu', '前面一千道，是主人教的；上回那張煎焦的蛋餅，只是謝夫笨拙的起筆。這一道，是謝夫把雲來客棧一年四季的煙火味都放了進去，專程想做給你們吃的。'],
@@ -256,7 +256,7 @@ const MQ26_STEPS = {
       ['lubu', '鏡子裡的那個東西，學吾倒是學得很像。它連吾在白門樓上回頭看的那一眼都學去了。'],
       ['lubu', '吾一戟就把它劈了。吾後悔的那些事，吾自己會記著，用不著別人來替吾記。'],
       ['narr', '那天夜裡，馬廄裡傳來嚼草的聲音。']] },
-    { hint: '等他成為真正天下無雙的——跑堂（武力練到上限的九成二・需要三周目）', aff: 95, cond: () => MQ26.ripe('lubu', 'wu', 0.92), reward: { aff: 8, rep: 150 }, lines: [
+    { hint: '等他成為真正天下無雙的——跑堂（武力練到上限的九成五・需要三周目）', aff: 95, cond: () => MQ26.ripe('lubu', 'wu', 0.95), reward: { aff: 8, rep: 150 }, lines: [
       ['narr', '呂布一手托著八個盤子，一手牽著赤兔，從大堂這頭走到那頭，湯一滴沒灑，桌子一張沒倒。連扛著備用木板在角落待命的夥計都默默退了回去。'],
       ['lubu', '看見沒有？天下無雙！'],
       ['lubu', '……赤兔，鞍吾已經擦過了，只是順手而已。以後汝想去哪裡，就叫吾一聲。'],

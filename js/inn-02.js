@@ -779,14 +779,18 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 
 const Chat32 = {
   run(id) {
-    const T = Chat32.topics(id);
+    // v166：已經是戀人、知己或家人，改聊那一組話題（story-09.js 的 CLOSE166），輪替另外記
+    const close = Close166.on(id), near = close || Close166.near(id);
+    const T = close ? Close166.topics(id) : Chat32.topics(id);
     if (!T) return false;
     UI.spendAP();
     const first = !G.chattedToday[id];
     G.chattedToday[id] = true;
-    const tp = Chat32.pick(id, T);
+    const tp = Chat32.pick(close ? id + ':close' : id, T);
     const lines = tp.say.map(l => l.slice());
     lines[lines.length - 1][2] = tp.opts.map(o => C(o.t, () => {
+      // v166（作者 2026-12-20）：戀人、知己、家人的閒聊不再加減好感，選了只看對方怎麼回（沒有戀人版話題的戀人聊一般話題，也一樣不加減）
+      if (near) return o.re.map(l => l.slice());
       const n = o.aff > 0 && !first ? 1 : o.aff;
       UI.addAff(id, n);
       return [...o.re, ['narr', `${State.name(id)}的好感 ${n >= 0 ? '+' : '−'}${Math.abs(n)}${first || o.aff < 0 ? '' : '（今天已經聊過了）'}`]];

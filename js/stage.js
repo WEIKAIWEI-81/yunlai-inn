@@ -38,6 +38,7 @@ const Stage = {
   // v159：表演台畫在哪幾層。有人表演就在表演的那一層（兩層都有人就各一座，等級一樣）；沒人表演就在選好的那一層
   floors() {
     if (!DecorLv.of('stage')) return [];
+    if (G.stageFloor === 3 && State.has2F()) return [1, 2];   // v166：裝潢頁選了「兩層都擺」
     const fs = [1, 2].filter((f) => Stage.anyOn(f));
     return fs.length ? fs : [G.stageFloor === 2 && State.has2F() ? 2 : 1];
   },
@@ -48,10 +49,11 @@ const Stage = {
     if (v2) return fs.includes(2) ? [{ y: 117, draw: () => drawShowStage(g, SCENE.F2 + 27, 118, n) }] : [];
     return fs.includes(1) ? [{ y: 133, draw: () => drawShowStage(g, 129, 134, n) }] : [];
   },
-  // 裝潢頁：表演台放一樓還是二樓（表演的人一起搬過去）
+  // 裝潢頁：表演台放一樓、二樓，或兩層都擺（v166，作者 2026-12-20「表演台只能升級，無法新增」）。兩層的台子等級一樣，不用另外花錢
   floorPick() {
     const fs = Stage.floors(), two = fs.length > 1;
-    return `<div class="floor-pick dec159-fl"><small>放在</small>${[1, 2].map((f) => `<button class="btn xs ${!two && fs[0] === f ? 'on' : ''}" data-act="stageFloor" data-f="${f}">${f === 1 ? '一樓' : '二樓'}</button>`).join('')}${two ? '<small>（一樓、二樓各一座）</small>' : ''}</div>`;
+    const opt = [[1, '一樓'], [2, '二樓'], [3, '兩層都擺']];
+    return `<div class="floor-pick dec159-fl"><small>放在</small>${opt.map(([f, t]) => `<button class="btn xs ${(f === 3 ? two : !two && fs[0] === f) ? 'on' : ''}" data-act="stageFloor" data-f="${f}">${t}</button>`).join('')}</div>`;
   },
   on() { return typeof G !== 'undefined' && G && G.innLevel >= SHOW.lv; },
   // ---------- v160（作者 2026-12-20）：一座表演台站幾個人：台子 2 級起兩個人，其他（1 級、沒買台子只鋪紅毯）一個人 ----------

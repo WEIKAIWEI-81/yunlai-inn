@@ -390,7 +390,8 @@ const State = {
   // —— 職業道具 ——
   slots(job) {
     if (job === 'gather') return 1 + (G.innLevel >= 2 ? 1 : 0) + (G.innLevel >= 4 ? 1 : 0) + (G.innLevel >= 6 ? 1 : 0);   // v158：外出的採集道具格子；v161（作者 2026-12-20）：1～4 格，客棧 2、4、6 級各多一格
-    return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0);
+    // v166（作者 2026-12-20）：客棧六級時每個職位都是 5 格（掌勺五級就 5 格，其他職位六級再多一格）
+    return (job === 'cook' ? 3 : 2) + (G.innLevel >= 3 ? 1 : 0) + (G.innLevel >= 5 ? 1 : 0) + (job !== 'cook' && G.innLevel >= 6 ? 1 : 0);
   },
   emptyBonus() {
     return { attr: {}, speed: 0, quality: 0, cat: {}, tagBonus: 0, carry: 0, tip: 0, patience: 0, roomPrice: 0, lodge: 0, sat: 0, lodgeSat: 0, clean: 0, room: 0, grow: 0, yield: 0, xp: 0 };
@@ -424,7 +425,7 @@ const State = {
   bizXpMul(id, job) {
     let m = 1 + Skills.bizExpSelf(id) + Skills.bizExpAll();
     if (job && TOOL_JOBS.includes(job)) m += State.jobTools(job).xp || 0;
-    for (const d of DECORS) if (G.decor[d.id] && d.xp) m += d.xp;
+    for (const d of DECORS) { const c = G.decor[d.id] && DecorLv.cur(d.id); if (c && c.xp) m += c.xp; }   // v166：照裝潢的等級
     return m;
   },
   bizXp(id, done) {

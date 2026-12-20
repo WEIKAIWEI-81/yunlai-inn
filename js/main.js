@@ -333,7 +333,7 @@ const Game = {
     if (rec || typeof Cycle === 'undefined') State.clearSave();
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...EV.rank.lines);
-    if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，四根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);
+    if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，六根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);
     lines.push(['narr', '那一夜，雲來客棧的燈火亮到很晚很晚。']);
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;

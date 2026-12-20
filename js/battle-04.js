@@ -392,14 +392,15 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.chooseExplorer = function (locId) {
     const l = LOCATIONS.find(x => x.id === locId);
-    const ids = State.joined().filter(id => id !== 'player' && State.available(id));   // v157：少掌櫃要顧店，不派去採集
+    const all = State.joined().filter(id => id !== 'player' && State.available(id));   // v157：少掌櫃要顧店，不派去採集
+    const ids = Rest166.ids(all, [], () => UI.chooseExplorer(locId));   // v166：「只看休息的」
     const est = {}; for (const id of ids) est[id] = Fit.gather(id, locId);
     ids.sort((a, b) => est[b].pct - est[a].pct);
     const rows = ids.map(id => {
       const c = G.companions[id], pw = Fit.power(id);
       return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前 ${Ops.jobTag(id)}</div>${Fit.estHTML(est[id])}</div></button>`;
     }).join('');
-    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p><div class="chef-list">${rows || '沒有可派遣的夥計'}</div>`, [], { wide: true });
+    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p>${Rest166.chip(all)}<div class="chef-list">${rows || (Rest166.on ? '沒有在休息的夥計' : '沒有可派遣的夥計')}</div>`, [], { wide: true });
   };
   if (typeof Explore === 'undefined') return;
   const om0 = Layers.below('Explore.openMates', 'v37team', Explore);

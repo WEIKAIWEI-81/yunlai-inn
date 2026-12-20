@@ -7069,7 +7069,7 @@ const SIZE58 = {};
     庖丁解牛: ['sk74_oxknife', 0, ['#c8d2dc', '#9a6438', '#f0c040']],
     萬象照影: ['sk74_mirrors', 0, ['#a8d8f0', '#c89040', '#ffffff']],
     十面埋伏: ['sk74_ambush', 0, ['#b8bcc8', '#a8683c', '#f4e0a0']],
-    旋袖: ['sk74_sleeve', 0, ['#d83848', '#f8a8c0', '#ffe070']],
+    情焰舞: ['sk74_sleeve', 0, ['#d83848', '#ff8040', '#ffe070']],   // v166：原本的旋袖，紅袖改帶火色
     漫天花雨: ['sk74_petals', 0, ['#d0d8e0', '#a86040', '#f890b0']],
     拋網: ['sk74_net', 0, ['#d8c8a0', '#6a7a88', '#5ab0f0']],
     放蜂: ['sk74_bees', 0, ['#2a2018', '#d8a040', '#ffd030']],
@@ -7543,7 +7543,7 @@ const KI74 = {
   // 招式 → 特效、戰鬥動作
   const MAP74 = {
     'mo:點睛': 'dianjing74', 'jinling:庖丁解牛': 'paoding74', 'mohui:萬象照影': 'wanxiang74', 'guqu:十面埋伏': 'shimian74',
-    'hongxiao:旋袖': 'xuanxiu74', 'xiaoqi:漫天花雨': 'huayu74', 'qiushui:拋網': 'paowang74', 'laohuai:放蜂': 'fangfeng74', 'shiguang:光陰似箭': 'guangyin74',
+'xiaoqi:漫天花雨': 'huayu74', 'qiushui:拋網': 'paowang74', 'laohuai:放蜂': 'fangfeng74', 'shiguang:光陰似箭': 'guangyin74',
   };
   const POSE74 = { dianjing74: 'brush', paoding74: 'chop', wanxiang74: 'mirror', shimian74: 'qin', xuanxiu74: 'ribbon', huayu74: 'throwMany', paowang74: 'splash', fangfeng74: 'offer', guangyin74: 'hourglass' };
   const apply = (id, s) => { if (!s || !s.name) return; const k = MAP74[id + ':' + s.name]; if (k && VFX[k] && s.vfx !== k) s.vfx = k; };

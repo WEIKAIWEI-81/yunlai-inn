@@ -1796,7 +1796,7 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
     if (typeof DECORS === 'undefined') return;
     const buy = el.querySelector('button[data-act="buyDecor"]');
     let id = buy && buy.dataset.id;
-    if (!id && el.classList.contains('owned')) { const b = el.querySelector(':scope > div > b'), d = b && DECORS.find((x) => x.name === txt(b)); id = d && d.id; }
+    if (!id && el.classList.contains('owned')) { const b = el.querySelector(':scope > div > b, .dec166-h > b'), d = b && DECORS.find((x) => x.name === txt(b)); id = d && d.id; }
     if (id && ICON38['dec:' + id]) pre(el, H('dec:' + id, 24, 'dec38'));
   });
   // 圖鑑的掉落物

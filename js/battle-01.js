@@ -67,27 +67,40 @@ const STAT_RAW_SCHOOL = {
   farm:  [400, 400, 450, 350, 400, 450, 500, 500, 450, 750, 300],
 };
 const STAT_CAP = {};
+// v165（2026-12-20 作者定的新能力規則，見 docs/新能力規則試算-2026-12-20.md）
+//   個人最大值：戰鬥六項單項最多 895、經營五項最多 995，都是 5 的倍數；總和照品級
+//   戰鬥能力＝等級那一段＋實戰＋魄（martial.js 的 State.cb）
+//     等級：Lv120 是「最大值 − 100」，Lv1 是它的三成，每升一級長一樣多（Caps.lvPart）
+//     實戰：打贏戰鬥、支線獎勵，一項最多 +100；魄：一項最多 +100，數值和上限一起加
+//   每一輪的上限＝那一輪滿級（99／110／120）時的等級那一段＋實戰 100＋魄；經營能力的上限照同一條等級曲線
+const STAT_RULE = { cmax: 895, bmax: 995, lv0: 0.3, topLv: 120, battle: 100, po: 100 };
+const STAT_FIX = { player: { wu: 780, ling: 780 } };   // 作者 12-20：少掌櫃武力、靈力定在 780，多出來的照比例分給其他九項
 
 const Caps = {
   rarityOf(id) { return id === 'player' ? 'epic' : (typeof MATE_RARITY !== 'undefined' && MATE_RARITY[id]) || 'common'; },
   // v156：少掌櫃的總和就是 STAT_RAW.player 加起來（經營、戰鬥都照豪傑），其他人照品級
   budget(id) { return id === 'player' ? STAT_RAW.player.reduce((s, x) => s + x, 0) : STAT_BUDGET[Caps.rarityOf(id)] || STAT_X; },
-  // 把比例換算成總和剛好等於品級預算、每項 ≤ 999、以 5 為單位
-  build(raw, B) {
-    let v = raw.map(x => Math.max(50, x));
-    for (let pass = 0; pass < 6; pass++) {
-      const fixed = v.map(x => x >= 999), fs = v.reduce((s, x, i) => s + (fixed[i] ? 999 : 0), 0), rest = v.reduce((s, x, i) => s + (fixed[i] ? 0 : x), 0);
+  // 把比例換算成總和剛好等於品級預算、以 5 為單位；戰鬥單項 ≤ STAT_RULE.cmax、經營 ≤ STAT_RULE.bmax
+  // fix：指定某幾項的最大值（STAT_FIX），其他項目照比例分掉剩下的總和
+  build(raw, B, fix) {
+    fix = fix || {};
+    const lim = STAT_KEYS.map((k, i) => fix[k] != null ? fix[k] : i < 6 ? STAT_RULE.cmax : STAT_RULE.bmax), lock = STAT_KEYS.map(k => fix[k] != null);
+    let v = raw.map((x, i) => lock[i] ? lim[i] : Math.max(50, x));
+    for (let pass = 0; pass < 8; pass++) {
+      const fixed = v.map((x, i) => lock[i] || x >= lim[i]);
+      const fs = v.reduce((s, x, i) => s + (fixed[i] ? lim[i] : 0), 0), rest = v.reduce((s, x, i) => s + (fixed[i] ? 0 : x), 0);
       const k = (B - fs) / rest;
-      v = v.map((x, i) => fixed[i] ? 999 : Math.min(999, x * k));
+      v = v.map((x, i) => fixed[i] ? lim[i] : Math.min(lim[i], x * k));
     }
-    v = v.map(x => x >= 999 ? 999 : Math.round(x / 5) * 5);
+    v = v.map((x, i) => x >= lim[i] ? lim[i] : Math.round(x / 5) * 5);
     let d = B - v.reduce((s, x) => s + x, 0), guard = 0;
     const order = v.map((x, i) => i).sort((a, b) => v[b] - v[a]);
     while (d !== 0 && guard++ < 4000) {
       for (const i of order) {
         if (d === 0) break;
+        if (lock[i]) continue;
         const step = Math.sign(d) * Math.min(5, Math.abs(d));
-        if (v[i] + step > 999 || v[i] + step < 50) continue;
+        if (v[i] + step > lim[i] || v[i] + step < 50) continue;
         v[i] += step; d -= step;
       }
     }
@@ -97,12 +110,20 @@ const Caps = {
   table(id) {
     if (STAT_CAP[id]) return STAT_CAP[id];
     const sc = typeof Skills !== 'undefined' && CHAR_SKILLS[id] ? Skills.school(id) : 'biz';
-    return STAT_CAP[id] = Caps.build(STAT_RAW[id] || STAT_RAW_SCHOOL[sc] || STAT_RAW_SCHOOL.biz, Caps.budget(id));
+    return STAT_CAP[id] = Caps.build(STAT_RAW[id] || STAT_RAW_SCHOOL[sc] || STAT_RAW_SCHOOL.biz, Caps.budget(id), STAT_FIX[id]);
   },
+  // v165：等級曲線。Lv1 是三成，Lv120 是全滿
+  lvK(L) { const n = Math.max(1, Math.min(STAT_RULE.topLv, Number.isFinite(L) ? L : 1)); return STAT_RULE.lv0 + (1 - STAT_RULE.lv0) * (n - 1) / (STAT_RULE.topLv - 1); },
+  // v165：戰鬥能力裡「等級那一段」：（最大值 − 100）× 等級曲線，取整數
+  lvPart(id, k, L) { const t = Caps.table(id), m = t[k] != null ? t[k] : 0; return Math.round(Math.max(0, m - STAT_RULE.battle) * Caps.lvK(L)); },
+  // v165：這一輪的等級上限（一周目 99、二周目 110、三周目起 120）
+  lvTop() { return State.maxLv ? State.maxLv() : 99; },
   of(id, k) { const t = Caps.table(id); return t[k] != null ? t[k] : 999; },          // 999 刻度
   // v149（2026-12-19 使用者要求「魄的突破上限是突破戰鬥能力的上限，不是單純加數值」）：用魄突破上限加上去的部分，存在 G.companions[id].capUp（跟著通關紀錄帶到下一輪，見 martial.js）；
   //   疊在這一輪的境界上限上面（battle-02 v26core 那一層），最多 999
-  up(id, k) { const c = typeof G !== 'undefined' && G && G.companions ? G.companions[id] : null, v = c && c.capUp ? c.capUp[k] : 0; return Number.isFinite(v) && v > 0 ? v : 0; },
+  //   v165：魄也直接加到數值上（martial.js 的 State.cb），一項最多 STAT_RULE.po（100）
+  up(id, k) { const c = typeof G !== 'undefined' && G && G.companions ? G.companions[id] : null; return Caps.upOf(c, k); },
+  upOf(c, k) { const v = c && c.capUp ? c.capUp[k] : 0; return Number.isFinite(v) && v > 0 ? Math.min(STAT_RULE.po, v) : 0; },
   attrMax(id, k) { return Caps.of(id, k) / 10; },                                     // 經營能力的內部刻度（0～100）
   // v159：經營能力加 n（內部刻度），回傳真正加上去的量。已經到個人上限就回傳 0，呼叫的地方就不跳「廚藝 +20」這類訊息
   gainAttr(id, k, n) {
@@ -118,7 +139,7 @@ const Caps = {
   clamp(id, g) {
     const c = (g || G).companions[id]; if (!c || !c.attr) return;
     for (const k of BIZ_KEYS) if (c.attr[k] != null) c.attr[k] = Math.min(c.attr[k], Caps.attrMax(id, k));
-    if (c.cb && c.cbV === 25) for (const k in CB) if (c.cb[k] != null) c.cb[k] = Math.min(c.cb[k], Caps.of(id, k));
+    // v165：戰鬥能力每次讀都照等級、實戰、魄重算（State.cb），不用在這裡夾
   },
   clampAll(g) { g = g || (typeof G !== 'undefined' ? G : null); if (g && g.companions) for (const id in g.companions) Caps.clamp(id, g); },
   capHTML(id) {
