@@ -194,7 +194,9 @@ const Ops = {
     const rows = Ops.jobs().map(j => {
       const occ = Ops.occupants(j), n = Math.max(Ops.slotsOf(j), occ.length);
       const cells = Array.from({ length: n }, (_, i) => Ops.slotHTML(j, i, occ[i])).join('');
-      return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots">${cells}</div></div>`;
+      // v160（作者 2026-12-20）：表演的人在看板上也能選一樓、二樓
+      const fl = j === 'perform' && occ.length && State.has2F() ? `<div class="ops-fl160">${occ.map((id) => `<span><b>${U.esc(State.name(id))}</b>${[1, 2].map((f) => `<button class="btn xs ${Stage.flOf(id) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}">${f === 1 ? '一樓' : '二樓'}</button>`).join('')}</span>`).join('')}</div>` : '';
+      return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots">${cells}</div>${fl}</div>`;
     }).join('');
     const rest = State.joined().filter(id => State.available(id) && G.companions[id].job === 'rest');
     const away = State.joined().filter(id => !State.available(id));
@@ -234,6 +236,7 @@ const Ops = {
   assign(id, job, rep) {
     const out = Ops.forceJob(id, job, rep || null);
     if (out === false) { UI.toast('排不進去', 'bad'); return; }
+    if (job === 'perform') { if (out && G.companions[out]) G.companions[id].floor = G.companions[out].floor; Stage.fixNote(id); }   // v160：頂替的人站原本那個人的位置；一座台站不下就換層
     if (out) UI.toast(`${State.name(id)}頂上「${JOBS[job].name}」，${State.name(out)}改去休息`);
     Ops.afterAssign();
   },
@@ -1050,7 +1053,7 @@ const SHOW_TRAIT = {
     const out = in0.apply(this, arguments);
     this.showBill1 = this.showBill2 = 0;
     for (const w of this.perfs || []) {
-      const T = SHOW_TRAIT[w.id]; if (!T) continue;
+      const T = SHOW_TRAIT[w.id]; if (!T || w.duo) continue;   // v160：兩個人同台的不用各自的招牌，換成雙人的（下面 Duo160.apply）
       const k = DecorLv.perf() * (w.fat == null ? 1 : w.fat), up = w.x >= SCENE.F2;
       w.trait = T;
       if (T.bill) { if (up) this.showBill2 += T.bill * k; else this.showBill1 += T.bill * k; }
@@ -1060,6 +1063,7 @@ const SHOW_TRAIT = {
       if (T.lodge) for (const l of G.lodgers) l.sat = U.clamp(l.sat + T.lodge * k, 0, 100);
       this.log(`🎭 ${w.name}・${T.act}——「${T.name}」`, 'sys');
     }
+    Duo160.apply(this);
     return out;
   }, Sim);
   const pl0 = Layers.below('Sim.payAndLeave', 'v25party', Sim);
@@ -1116,7 +1120,7 @@ const SHOW_TRAIT = {
   const de0 = Layers.below('Sim.drawEntity', 'v25party', Sim);
   Layers.add('Sim.drawEntity', 'v25party', function (g, e, min) {
     const out = de0.apply(this, arguments);
-    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }
+    if (e && e.job === 'perform' && e.kind === 'worker') { try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, e.phase || 0); if (e.duoL) Duo160.draw(this, g, e); } catch (err) { Dbg.err(err); } g.globalAlpha = 1; }   // v160：兩個人同台，左邊那位畫完再畫兩人合起來的效果
     return out;
   }, Sim);
   // 表演安排的提示：列出每個人的招牌
@@ -1125,7 +1129,7 @@ const SHOW_TRAIT = {
     let h = h0.apply(this, arguments);
     if (!Stage.on()) return h;
     const ps = State.joined().filter(id => Stage.can(id) && SHOW_TRAIT[id]);
-    if (ps.length) h += `<div class="show-traits">${ps.map(id => { const T = SHOW_TRAIT[id], on = G.companions[id].job === 'perform'; return `<span class="show-trait ${on ? 'on' : ''}"><b>${U.esc(State.name(id))}・${T.act}</b>「${T.name}」<small>${T.desc}</small></span>`; }).join('')}</div>`;
+    if (ps.length) h += `<div class="show-traits">${ps.map(id => { const T = SHOW_TRAIT[id], on = G.companions[id].job === 'perform'; return `<span class="show-trait ${on ? 'on' : ''}"><b>${U.esc(State.name(id))}・${T.act}</b>「${T.name}」<small>${T.desc}</small></span>`; }).join('')}${Duo160.hintHTML()}</div>`;   // v160：同台的兩個人另外列出雙人的招牌
     return h;
   }, Stage);
 })();

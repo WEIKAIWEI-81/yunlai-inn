@@ -143,7 +143,7 @@ const VAR97 = {
     Layers.add('Res65.stun', 'v97var', function (b) {
       const s = st0.apply(this, arguments);
       const v = b && b.boss && !V.inArena() && V.of(Res65.key(b));
-      return v && v.stun ? Math.min(0.9, s + v.stun) : s;
+      return v && v.stun && s < 1 ? Math.min(0.9, s + v.stun) : s;   // v160：完全定不住的頭目照舊定不住
     }, Res65);
   }
 

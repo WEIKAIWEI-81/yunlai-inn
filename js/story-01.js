@@ -362,7 +362,7 @@ const MateQuest = {
   decorate() {
     if (typeof document === 'undefined' || !G) return;
     document.querySelectorAll('[data-act="chat"][data-id]').forEach(el => {
-      const m = MateQuest.mark(el.dataset.id);
+      const m = G.chattedToday && G.chattedToday[el.dataset.id] ? null : MateQuest.mark(el.dataset.id);   // v160：聊過了就不掛 ✦
       const old = el.querySelector('.mq-star'); if (old) old.remove();
       el.classList.toggle('mq-on', !!m);
       if (m) { el.insertAdjacentHTML('beforeend', '<i class="mq-star">✦</i>'); el.title = MateQuest.MARK_TIP[m] || ''; }
@@ -697,12 +697,15 @@ Object.assign(MATE_QUESTS, {
           ['jiu', '成仙有什麼好？天上可沒有人會皺著眉頭，端一碗麵給一隻野狗。八條就八條吧，梳起來還省事。']],
         reward: { attr: ['charm', 4], aff: 5, rep: 70 } },
     ],
-    backstory: [
+    // v160：玄尾在擺酒之前就倒下的（G.dungeon.flags.jiuLate，story-05 那一段設的），最後一句換掉
+    get backstory() { return MATE_QUESTS.jiu.story160(typeof G !== 'undefined' && G && G.dungeon && G.dungeon.flags && G.dungeon.flags.jiuLate); },
+    story160: (late) => [
       '胡九娘修行五百多年。狐族一百年修一尾，九尾渡劫，過了就是天狐。她是族裡三千年來修得最快的一個。',
       '第一次渡劫，她敗了，拖著重傷倒在人間一間麵鋪的後門。麵鋪的年輕東家姓雲，把她當成受傷的野狗，餵了一碗麵，說：「吃飽了，就不疼了。」',
       '那年開春，東家染上時疫，病得快不行了。她咬斷剛修成的第九條尾巴換了他一條命，不告而別，從此只有八尾，卻還是任由大家喊她九娘。',
       '雲家的祖訓「凡有來客，不問來歷，皆奉熱食一碗」，傳了五百年。那綹狐毛至今藏在灶房的主樑上，護著這間客棧的灶火不滅。她決定讓它繼續待在那裡。',
-      '五百年後，青丘祭壇下的玄尾妖狐倒下的那天夜裡，她的第九條尾巴重新長了出來。',
+      late ? '五百年後，青丘祭壇下的玄尾妖狐倒下了。過了些日子，她對著狐仙古林擺了一桌酒，替牠把那杯酒喝完。那天快天亮的時候，她的第九條尾巴重新長了出來。'
+        : '五百年後，青丘祭壇下的玄尾妖狐倒下的那天夜裡，她的第九條尾巴重新長了出來。',
     ],
   },
   // ---------- 姜鐵兒 ----------

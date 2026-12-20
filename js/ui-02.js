@@ -447,7 +447,8 @@ const Note42 = {
   // 各支線用的寫法
   mate(id, title, n, total) { Note42.show({ head: '專屬支線', title: `${State.name(id)}・${title}`, n, total }); },
   mateDone(id, title) { Note42.show({ head: '專屬支線完成', title: `${State.name(id)}・${title}`, sub: '夥伴卡上多了「身世」', done: true }); },
-  mateTask(id, title) { Note42.show({ head: '專屬支線', title: `${State.name(id)}・${title}`, sub: `事情辦妥了，夜裡找${State.name(id)}聊聊` }); },
+  // v160：辦妥以後還要等天數的，寫幾天後再聊（story-09 的 Seg108.goText）
+  mateTask(id, title) { Note42.show({ head: '專屬支線', title: `${State.name(id)}・${title}`, sub: `事情辦妥了，${Seg108.goText(id)}` }); },
   ens(name, n, total) { Note42.show({ head: '共同支線', title: name, n, total }); },
   ensDone(name) { Note42.show({ head: '共同支線完成', title: name, done: true }); },
   ensTalk(name) { Note42.show({ head: '共同支線', title: name, sub: '今晚的事，回去之後找他們聊聊' }); },
@@ -629,6 +630,8 @@ const Inn42 = {
   },
   mark(id) {
     if (!id || id === 'player' || typeof MateQuest === 'undefined' || !MateQuest.mark) return null;
+    // v160（作者 2026-12-20）：今晚已經聊過、或行動點用完了，點了也不能聊，就不冒 ✦
+    if (!State.apOK() || (G.chattedToday && G.chattedToday[id])) return null;
     try { return MateQuest.mark(id); } catch (e) { return null; }
   },
   name(id) { try { return State.name(id); } catch (e) { return COMPANIONS[id] ? COMPANIONS[id].name : ''; } },

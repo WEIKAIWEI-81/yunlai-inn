@@ -1256,6 +1256,7 @@ const BOSS55 = {
 //  被定住 stun｜閃開 evade｜召喚小怪 summon｜倒下 die｜隊伍撤退 flee
 //  v96：台詞改成合乎各頭目身分地位的口吻（使用者同意頭目說話可以不白話，用「吾、本座、本王、汝」這類稱呼）；
 //    內容照各頭目在劇情裡的來歷，不另外編新設定；不說話的妖獸維持只寫動作，多一句顯出氣勢的描寫
+//  v160：vs: { 夥伴: { 情境: [...] } }＝那位夥伴在隊伍裡時改說這一套（玄尾妖狐對胡九娘）；開場和倒下那句一定會說
 // ============================================================
 const TALK55 = {
   // 熔岩石魔：熔岩深淵之主，靠著地火那根鎮脈釘吸了很多年的地脈之力，說話慢、重
@@ -1290,6 +1291,16 @@ const TALK55 = {
     stun: ['可惡……尾巴動不了。'], evade: ['打不著呢。', '本座在這兒。'],
     summon: ['孩子們，來陪客人玩玩。', '狐火，替本座把人圍起來。'],
     die: ['……青丘的月亮，還是那麼亮啊。'], flee: ['逃吧，逃得越遠越好。'],
+    // v160（作者 2026-12-20）：胡九娘在隊伍裡時說的話（同一窩出生的兄妹；二十年前封印牠的時候，九娘也在）
+    vs: { jiu: {
+      start: ['妹妹，五百年不見，汝身上全是人類的煙火味。', '是汝……二十年前，就是汝替那幾個人類引的路。', '同一窩出生的，汝倒學會替人類看門了。'],
+      hurt: ['這一下……是汝打的？', '汝還真捨得下手。'],
+      rage: ['汝選了人類，本座選了青丘。今天就看誰走得對！', '當年封住本座的，也有汝一份！'],
+      low: ['連汝……也要把本座關回去麼……', '同一窩出生的，怎麼會走到這一步……'],
+      charge: ['汝的狐火是本座教的，忘了麼！'],
+      summon: ['孩子們，看清楚，那是汝等的姑姑。……一起上。'],
+      die: ['……（牠用狐族的話，輕輕叫了她一聲。那是她五百年沒聽過的小名）'],
+    } },
   },
   // 無名劍魄：孤峰劍冢所有劍意的集合，沒有名字，話很少
   swordsoul: {
@@ -1627,11 +1638,15 @@ const TALK55_P = { enc: 1, start: 1, hurt: 1, rage: 1, low: 1, charge: 0.85, stu
       if (ev === 'low' && !b.rageSaid55 && T.rage) { b.rageSaid55 = true; b.saidLow = false; ev = 'rage'; }
       else if (ev === 'rage') { if (b.rageSaid55) return null; b.rageSaid55 = true; }
     }
-    const L = T[ev] || (ev === 'start' && T.enc) || null;
-    if (!L || !L.length || Math.random() >= (TALK55_P[ev] != null ? TALK55_P[ev] : 1)) return null;   // 頭目不再借用同外形妖物的叫聲
-    let pool = L.length > 1 ? L.filter((x) => x !== last[key + ev]) : L;
+    // v160：某位夥伴在隊伍裡時另有一套（T.vs[夥伴]，例如玄尾妖狐對胡九娘）；那一套沒寫到的情境照平常的說
+    const vk = T.vs && Explore.run && !Explore.run.arena && Object.keys(T.vs).find((k) => Explore.inParty(k));
+    const V = vk ? T.vs[vk][ev] || (ev === 'enc' && T.vs[vk].start) : null;
+    const L = V || T[ev] || (ev === 'start' && T.enc) || null;
+    if (!L || !L.length || Math.random() >= (V && (ev === 'die' || ev === 'start' || ev === 'enc') ? 1 : TALK55_P[ev] != null ? TALK55_P[ev] : 1)) return null;   // 頭目不再借用同外形妖物的叫聲
+    const lk = key + ev + (V ? vk : '');
+    let pool = L.length > 1 ? L.filter((x) => x !== last[lk]) : L;
     let t = pool[Math.floor(Math.random() * pool.length)];
-    last[key + ev] = t;
+    last[lk] = t;
     if (typeof t === 'function') t = t();
     return { text: typeof Gender !== 'undefined' ? Gender.tx(t, 'npc') : t, talk: true };
   }, Bestiary);
@@ -2232,7 +2247,7 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
 // 用途：抗定身、中毒、弱化和頭目數值調整（v84 抗性分三段說法，圖鑑和戰鬥都只寫說法、不寫百分比：`Res65.partsOf`、`Res65.resHTML`）
 // ============================================================
 //  v65：戰鬥平衡（照 v63 戰鬥平衡報告，使用者 2026-12-12 決定的版本）
-//  ・晚加入的夥伴：少掌櫃已經 75 級以上時才加入的人，至少從 75 級開始
+//  ・（v160 作者 2026-12-20 拿掉）晚加入的夥伴原本至少從 75 級開始，現在照各自的加入等級
 //  ・瑤光護體：全隊減傷 15% → 12.5%
 //  ・輔助型夥伴的回血：乘 0.4／0.45 → 0.5
 //  ・堅守：提早補血 +10% → +20%
@@ -2244,7 +2259,6 @@ if (typeof POTIONS !== 'undefined') POTIONS[EXP56.id] = { name: '悟道丹', tie
 //  ・悟道丹：不再直接升一級，改成固定經驗 +50；魄商店不限次數
 // ============================================================
 const BAL65 = {
-  joinLv: 75,                       // 晚加入的夥伴至少幾級
   yaoWard: 0.875,                   // 瑤光護體：受到的傷害 ×0.875
   supportHeal: 0.5,                 // 輔助型夥伴的回血倍率
   supportHealers: { lian: '藥膳', baizhi: '銀針回春', sunpo: '薑母茶', haire: '潮聲', tiangu: '桂花糖水', huiming: '甘露齋湯' },
@@ -2320,12 +2334,27 @@ const Res65 = {
   isBoss(b) { const d = Res65.def(b); return !!((b && b.boss) || (d && d.boss)); },
   arena() { return typeof Explore !== 'undefined' && Explore.run && Explore.run.arena; },
   key(b) { const d = Res65.def(b); return (d && d.echo) || Res65.idOf(b); },
+  // v160（作者 2026-12-20）：一般妖物各自的抗性表 MOB160 [抗定, 抗毒, 抗弱]、異種另外的覆寫 VAR160 { stun, poison, weak }，
+  //   資料在 battle-11 的 v160res。先看異種的覆寫（打的是異種時），再看妖物自己寫的 res65，再看表；都沒有回傳 null（照種類算）
+  MOB160: {}, VAR160: {},
+  own(b, k) {
+    const id = Res65.idOf(b), d = Res65.def(b);
+    const V = b && b.el86 && id && Res65.VAR160[id];
+    if (V && V[k] != null) return V[k];
+    if (d && d.res65 && d.res65[k] != null) return d.res65[k];
+    const M = id && (Res65.MOB160[id] || Res65.MOB160[Res65.key(b)]), i = { stun: 0, poison: 1, weak: 2 }[k];   // 頭目的回聲照本尊
+    return M && M[i] != null ? M[i] : null;
+  },
   stun(b) {
-    const d = Res65.def(b);
-    if (d && d.res65 && d.res65.stun != null) return d.res65.stun;
-    if (Res65.isBoss(b)) { const k = Res65.key(b); return Res65.STUN[k] != null ? Res65.STUN[k] : Res65.STUN_BOSS; }
-    let r = 0; for (const t of Res65.tags(b)) r = Math.max(r, Res65.STUN_TAG[t] || 0);
-    return Math.min(0.9, r + Res65.varStun(b));
+    const own = Res65.own(b, 'stun');
+    if (Res65.isBoss(b)) {
+      if (own != null) return own;
+      const k = Res65.key(b); return Res65.STUN[k] != null ? Res65.STUN[k] : Res65.STUN_BOSS;
+    }
+    let r = own;
+    if (r == null) { r = 0; for (const t of Res65.tags(b)) r = Math.max(r, Res65.STUN_TAG[t] || 0); }
+    if (r >= 1) return 1;   // 完全定不住的，異種也一樣
+    return Math.min(0.9, r + Res65.varStun(b));   // 異種照舊再多抗一些
   },
   varStun(b) {
     const id = Res65.idOf(b);
@@ -2336,8 +2365,8 @@ const Res65 = {
     return Math.min(V.max, Math.round((V.lo + V.span * k + t) * 100) / 100);
   },
   poison(b) {
-    const d = Res65.def(b);
-    if (d && d.res65 && d.res65.poison != null) return d.res65.poison;
+    const own = Res65.own(b, 'poison');
+    if (own != null) return own;
     const T = Res65.tags(b);
     if (Res65.isBoss(b)) {
       const k = Res65.key(b); if (Res65.POISON[k] != null) return Res65.POISON[k];
@@ -2347,8 +2376,8 @@ const Res65 = {
     return r;
   },
   weak(b) {
-    const d = Res65.def(b);
-    if (d && d.res65 && d.res65.weak != null) return d.res65.weak;
+    const own = Res65.own(b, 'weak');
+    if (own != null) return own;
     if (!Res65.isBoss(b)) return 0;
     const k = Res65.key(b);
     return Res65.WEAK[k] != null ? Res65.WEAK[k] : Math.round(Res65.stun(b) * Res65.WEAK_K * 100) / 100;
@@ -2443,16 +2472,27 @@ const Res65 = {
     }
     return out;
   },
-  of(id) {
+  // v160：el86 給 true 是看異種版本（圖鑑的異種頁），L 是異種出沒的樓層等級（沒給就照妖物本身的）
+  of(id, el86, L) {
     const d = Res65.def({ id }); if (!d) return null;
-    const x = { id, boss: !!d.boss, d, tags: d.tags || [] };
+    const x = { id, boss: !!d.boss, d, tags: d.tags || [], L: Number.isFinite(L) ? L : d.L, el86: !!el86 };
     return [Res65.stun(x), Res65.poison(x), Res65.weak(x)];
   },
+  // v160：戰鬥中用實際的物件算（異種、等級、三周目頭目第二階段多出來的抗性都算進去）
+  ofB(b) {
+    if (!b || !Res65.def(b)) return null;
+    return [Res65.up(b, Res65.stun(b)), Res65.up(b, Res65.poison(b)), Res65.up(b, Res65.weak(b))];
+  },
+  // 遇敵畫面還沒有戰鬥物件：照遇到的那一隻（等級、是不是異種）先湊一個
+  ofSpec(id, L, el86) {
+    const d = Res65.def({ id }); if (!d) return null;
+    return Res65.ofB({ id, boss: !!d.boss, d, tags: d.tags || [], L: Number.isFinite(L) ? L : d.L, el86: !!el86 });
+  },
   // 圖鑑上的描述（純文字）
-  resText(id) { const v = Res65.of(id); return v ? Res65.partsOf(...v).map(p => p[2]).join('，') : ''; },
+  resText(id, el86, L) { const v = Res65.of(id, el86, L); return v ? Res65.partsOf(...v).map(p => p[2]).join('，') : ''; },
   // 圖鑑：方塊和說法（不寫百分比，百分比只寫在屬性那一列）
-  resHTML(id) {
-    const v = Res65.of(id); if (!v) return '';
+  resHTML(id, el86, L) {
+    const v = Res65.of(id, el86, L); if (!v) return '';
     const LV = ['part', '', 'x65'];
     return Res65.partsOf(...v).map(([k, ch, t, lv]) => `<span class="res84"><i class="el56 st65c st65-${k} ${LV[lv]}">${ch}</i>${t}</span>`).join('');
   },
@@ -2484,32 +2524,6 @@ const SKILL65 = {
 const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣': '北斗落星' } };   // 瑤光的七星劍陣改成北斗落星，legends.js 直接用新名字
 
 (function () {
-  // —— 晚加入的夥伴 ——
-  if (typeof State !== 'undefined' && State.addCompanion) {
-    const add0 = Layers.below('State.addCompanion', 'v65bal', State);
-    Layers.add('State.addCompanion', 'v65bal', function (g, id) {
-      const had = !!(g && g.companions && g.companions[id]);
-      const out = add0.apply(this, arguments);
-      try {
-        const c = g && g.companions && g.companions[id], p = g && g.companions && g.companions.player;
-        if (!had && c && id !== 'player' && p && (p.lv || 1) >= BAL65.joinLv && (c.lv || 1) < BAL65.joinLv) {
-          const G0 = G;
-          if (G0 !== g) G = g;   // 新一輪開始時，存檔可能還沒換成 G
-          try {
-            let guard = 0;
-            while ((c.lv || 1) < BAL65.joinLv && guard++ < 200) {
-              const need = State.lvNeed(c.lv || 1) - (c.exp || 0);
-              if (!State.gainExp(id, Math.max(1, need)).length && (c.lv || 1) < BAL65.joinLv) break;
-            }
-            c.exp = 0;
-            c.stamina = State.maxSta ? State.maxSta(id) : c.stamina;
-          } finally { if (G0 !== g) G = G0; }
-        }
-      } catch (e) { Dbg.err(e); }
-      return out;
-    }, State);
-  }
-
   // —— 夥伴技能 ——
   const eachSkill = (id, fn) => {
     if (typeof CHAR_SKILLS !== 'undefined' && CHAR_SKILLS[id]) for (const s of CHAR_SKILLS[id].skills || []) fn(s);
@@ -2632,11 +2646,17 @@ const RENAME65 = { moyu: { '穿雲箭': '毒萃箭' }, yaoguang: { '七星劍陣
 // ---------- 戰鬥中的敵人卡：中毒、定身、弱化的抗性，放在「抗」屬性那一組的後面 ----------
 // 一個字的小方塊：完全不受影響的打叉，抗得多的塗滿顏色，只抗一部分的只有框線；滑鼠停上去有圖鑑那樣的說明
 // 屬性「無效」的也併進「抗」那一組，方塊上打叉
-Res65.parts = function (id) { const v = Res65.of(id); return v ? Res65.partsOf(...v) : []; };
+// v160：方塊照戰鬥中的那一隻算（異種多出來的定身抗性也看得到）；遇敵畫面照遇到的那一隻；同夥名字旁也有毒／定／弱方塊
+Res65.parts = function (id, el86) { const v = Res65.of(id, el86); return v ? Res65.partsOf(...v) : []; };
+Res65.partsB = function (b) { const v = Res65.ofB(b); return v ? Res65.partsOf(...v) : []; };
 (function () {
   if (typeof Explore === 'undefined' || typeof document === 'undefined' || !Explore.render) return;
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const LV = ['part', '', 'x65'];
+  const chipsOf = (P) => P.map(([k, ch, tip, lv]) => `<i class="el56 st65c st65-${k} ${LV[lv]}" data-tip="${esc(tip)}">${ch}</i>`).join('');
+  const specParts = (id, L, el86) => { const v = Res65.ofSpec(id, L, el86); return v ? Res65.partsOf(...v) : []; };
+  // 同夥：戰鬥中是真的小兵物件；遇敵畫面是 { id, L, el86 } 這種說明
+  const addParts = (a, live) => (live ? Res65.partsB(a) : specParts(a.id, a.L, a.el86));
   const rn0 = Layers.below('Explore.render', 'v65bal', Explore);
   Layers.add('Explore.render', 'v65bal', function () {
     const out = rn0.apply(this, arguments);
@@ -2645,15 +2665,28 @@ Res65.parts = function (id) { const v = Res65.of(id); return v ? Res65.partsOf(.
       const b = r.battle, en = !b && r.encounter ? r.encounter : null;
       const id = b ? b.id : en && en.spec ? en.spec.id : null;
       if (!id) return out;
-      const P = Res65.parts(id);
-      const chips = P.map(([k, ch, tip, lv]) => `<i class="el56 st65c st65-${k} ${LV[lv]}" data-tip="${esc(tip)}">${ch}</i>`).join('');
+      const P = b ? Res65.partsB(b.view110 && b.sel110 ? b.sel110 : b) : specParts(id, en.spec.L, !!(en.opts && en.opts.el86));   // 點了同夥來看（ui-06 Pick110）就照那一隻
+      const chips = chipsOf(P);
+      const adds = b ? (b.adds || []) : (en.spec.adds || []);
       document.querySelectorAll('.ex-enemy').forEach((box) => {
+        // 同夥：名字旁的屬性方塊後面接毒／定／弱（倒下的不標）
+        box.querySelectorAll('.ex-adds').forEach((wrap) => {
+          [...wrap.querySelectorAll(':scope > .ex-add')].forEach((el, i) => {
+            const a = adds[i];
+            if (!a || el.classList.contains('down') || el.querySelector('.st160')) return;
+            const h = chipsOf(addParts(a, !!b)); if (!h) return;
+            const at = el.querySelector('.el56') || el.querySelector('small') || el.querySelector('b');
+            if (at) at.insertAdjacentHTML('afterend', `<span class="rs56-g dn st79 st160">${h}</span>`);   // 那一格窄，不寫「抗」字（樣式跟比武的同伴一樣）
+          });
+        });
         let row = box.querySelector('.rs56-row');
         if (row && row.classList.contains('r65')) return;
         if (!row) {
           if (!P.length) return;
-          const hp = box.querySelector(':scope > .ex-hp'); if (!hp) return;
-          hp.insertAdjacentHTML('beforebegin', '<div class="rs56-row"></div>');
+          const hp = box.querySelector(':scope > .ex-hp'), ad = box.querySelector('.ex-adds, .sub');
+          if (hp) hp.insertAdjacentHTML('beforebegin', '<div class="rs56-row"></div>');
+          else if (ad) ad.insertAdjacentHTML('beforebegin', '<div class="rs56-row"></div>');   // 遇敵畫面沒有生命條
+          else return;
           row = box.querySelector('.rs56-row');
         }
         row.classList.add('r65');

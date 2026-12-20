@@ -3265,3 +3265,16 @@ table.market .pk152 { display: block; margin-left: 26px; font-size: 10.5px; font
 .qd159-bag.k-acc { background: #e0eaf6; border-color: #34557e; } .qd159-bag.k-acc b { color: #24446a; } .qd159-bag.k-acc .qd159-k { background: #34557e; }
 .btn.qd159-bag:not(:disabled):hover { filter: brightness(1.05); transform: translateY(-1px); }
 @media (max-width: 520px) { .qd159-box .modal-btns { grid-template-columns: 1fr; } .btn.qd159-bag { flex-direction: row; justify-content: flex-start; } .qd159-bag .qd159-ic { width: 48px; height: 48px; } .qd159-bag .qd159-tx { align-items: flex-start; } }
+
+/* ===== [v160] 採集道具點格子挑選、支線「事情辦妥了」 ===== */
+.gt158-slot.pick { cursor: pointer; }
+.gt158-slot.pick:hover { border-color: var(--gold); color: var(--ink); background: #fffaf0; }
+.q-steps li.mq160-ok { color: #2f6e3e; background: rgba(80, 160, 100, .10); border-left: 3px solid #3f9a5a; border-radius: 3px; padding: 2px 4px 2px 3px; margin: 1px 0; }
+.q-steps li.mq160-ok i { color: #2f8a4a; font-weight: bold; }
+.q-steps li small.mq160-go { color: #2f7a4a; font-weight: 700; }
+/* v160：看板上表演的人選一樓、二樓；同台的雙人招牌 */
+.ops-fl160 { display: flex; flex-wrap: wrap; gap: 4px 10px; flex-basis: 100%; margin: 2px 0 0 4px; font-size: 12px; }
+.ops-fl160 span { display: inline-flex; align-items: center; gap: 3px; }
+.ops-fl160 .btn.on { background: var(--gold); color: #3a2410; }
+.show-trait.duo160 { border-left-color: #c04870; background: linear-gradient(90deg, rgba(240, 120, 150, .14), rgba(150, 200, 250, .14)); }
+.ops-row:has(.ops-fl160) { flex-wrap: wrap; }

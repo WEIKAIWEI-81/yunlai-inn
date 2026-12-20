@@ -539,7 +539,7 @@ const State = {
     const merchant = dom === 4 || dom === 8 || !!State.festival();
     const m = { prices, merchant, rare: {}, scrolls: [], tools: [] };
     // 雜貨鋪：每天三樣職業道具
-    // v158：外出的採集道具另外擺在「採集用品」攤（Gather158.shopHTML），不進這裡和行商
+    // v158：外出的採集道具另外擺在「採集用品」攤（Gather158.shopHTML），不進這裡；v160 起良品的採集道具由行商另外帶（m.gt160）
     const shopPool = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && TOOLS[t].price <= 400 + State.month() * 250);
     m.toolShop = U.shuffle(shopPool).slice(0, 3);
     if (merchant) {
@@ -549,6 +549,7 @@ const State = {
       U.shuffle(unknown).slice(0, 3).forEach(r => m.scrolls.push({ rid: r.id, price: 80 + r.tier * r.tier * 60 }));
       const tools = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && !m.toolShop.includes(t) && TOOLS[t].price <= 600 + State.month() * 350);
       U.shuffle(tools).slice(0, 1).forEach(t => m.tools.push(t));
+      m.gt160 = Gather158.merchantPick();   // v160：良品的採集道具只有行商帶（市集的採集用品攤只賣凡品）
     }
     // 書肆：固定賣二階菜譜卷（每月輪替）
     const tier2 = RECIPES.filter(r => r.tier === 2 && !G.recipes[r.id]);

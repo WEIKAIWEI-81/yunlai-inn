@@ -7059,6 +7059,40 @@ const Stage140 = (function () {
     if (v == null) return null;
     return typeof v === 'function' ? v() : { x: v.x, y: v.y };
   };
+  // v160（作者 2026-12-20：「秋水跟阿牛來時，劇情秋水會站在阿蓮上面，把阿蓮擋住」）：
+  //   走進來、走過去、放到某個有名字的站位（'midR'、'R2'、'door'……）時，那裡已經有人站著（或正要走過去），就挪到旁邊最近的空位。
+  //   直接給 {x, y}、['near', 人, dx, dy]、'home'、會自己找空位的站位（灶台旁、櫃台）照演出表寫的位置，不挪
+  const AROUND = [[16, 0], [-16, 0], [0, 10], [16, 10], [-16, 10], [28, 0], [-28, 0], [16, -8], [-16, -8], [28, 10], [-28, 10], [42, 0], [-42, 0], [0, -10]];
+  const taken = (x, y, who) => S.ents.some((e) => {
+    if (e.gone || e.leaving || e.id === who || e.passer || e.diner) return false;
+    const q = e.path.length && e.target ? e.target : e;
+    return Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 8;
+  });
+  const walkable = (x, y) => {
+    const sc = S.scene, F2 = SCENE.F2;
+    if (sc === 'f1' || sc === 'f2') {
+      const up = sc === 'f2', lx = up ? x - F2 : x;
+      const kit = !up && lx > 244;
+      if (kit ? (lx < 252 || lx > 312 || y < 76 || y > 174) : (lx < 40 || lx > 232 || y < 62 || y > 176)) return false;
+      try {
+        if (typeof Path42 !== 'undefined' && !up && Path42.fixed1(G && G.decor).some((Rc) => Path42.inside(Rc, x, y))) return false;
+        if (typeof Path42 !== 'undefined' && typeof Table35 !== 'undefined') return !tables().filter((t) => (t.x >= F2) === up).some((t) => { const Z = Path42.zone(t); return x > Z.l - 5 && x < Z.r + 5 && y > Z.t - 2 && y < Z.b + 18; });
+      } catch (e) { Dbg.err(e, 'v160spot'); }
+      return true;
+    }
+    const B = OPEN(sc) && sc !== 'rest' && sc !== 'farm' ? [20, 300, 142, 176] : sc === 'rest' ? [40, 300, 70, 170] : sc === 'farm' ? [40, 300, 150, 176] : null;
+    return !B || !(x < B[0] || x > B[1] || y < B[2] || y > B[3]);
+  };
+  const clearSpot = (p, sp, who) => {
+    if (!p || typeof sp !== 'string' || sp === 'home') return p;
+    const T = SPOT[S.scene] || SPOT.f1, v = T[sp] != null ? T[sp] : SPOT.f1[sp];
+    if (typeof v === 'function' || !taken(p.x, p.y, who)) return p;
+    for (const [dx, dy] of AROUND) {
+      const x = p.x + dx, y = p.y + dy;
+      if (walkable(x, y) && !taken(x, y, who)) return { x, y };
+    }
+    return p;
+  };
   // 場景的入口：大堂是門外、門前看 from（L 左邊街上、R 右邊、door 從客棧裡走出來）、後院是後門、田地是籬笆門
   const entrance = (o) => {
     const sc = S.scene, f = o && o.from;
@@ -7137,18 +7171,19 @@ const Stage140 = (function () {
     e.dy = -R(Math.sin(Math.PI * k) * (12 + Math.abs(tg.y - h.y0) * 0.14));
     if (k >= 1) { e.x = tg.x; e.y = tg.y; e.dy = 0; e.hop = null; e.path.shift(); hopSnd('land_soft'); }
   };
-  ACT.put = (b, who, sp) => { const p = spot(sp, who) || spot('mid'); let e = find(who); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
+  ACT.put = (b, who, sp) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
   ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
   ACT.go = (b, who, sp, o) => {
     let e = find(who);
     if (!e) return ACT.in(b, who, sp, o);
-    e.stoveMe = true; const p = spot(sp, who); e.stoveMe = false; if (!p) return;
+    e.stoveMe = true; const p = clearSpot(spot(sp, who), sp, who); e.stoveMe = false; if (!p) return;
     walkTo(e, p, o);
     job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; } return false; });
   };
   ACT.in = (b, who, sp, o) => {
-    const p = spot(sp, who) || spot('mid'); let e = find(who);
+    let e = find(who);
     if (e) return ACT.go(b, who, sp, o);
+    const p = clearSpot(spot(sp, who), sp, who) || spot('mid');   // v160：先找好空位，再把人放進畫面（不然會把自己當成擋路的人）
     const s = entrance(o); e = mk(who, s.x, s.y); S.ents.push(e);
     const fromDoor = (S.scene === 'front' || MAP[S.scene]) && o && o.from === 'door', fromBack = S.scene === 'rest' || S.scene === 'farm' || S.scene === 'f2' || (o && (o.from === 'stairs' || o.from === 'kitchen'));
     if (fromDoor || fromBack) e.alpha = 0;

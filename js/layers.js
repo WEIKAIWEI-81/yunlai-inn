@@ -443,7 +443,7 @@ const LAYER_ORDER = {
   'Soul.up': ['v31money'],
   'Soul.view': ['v45love', 'v32ui'],
   'Stage.hint': ['v75stage', 'v25party'],
-  'State.addCompanion': ['v46bond', 'v42aff/raw', 'v75join', 'v65bal', 'v25stats/after', 'stage', 'cycle', 'chronicle/after'],
+  'State.addCompanion': ['v46bond', 'v42aff/raw', 'v75join', 'v25stats/after', 'stage', 'cycle', 'chronicle/after'],   // v160：v65bal（晚加入至少 75 級）拿掉了
   'State.advanceDay': ['v29rivals', 'v115pace', 'v100feast', 'v100pot', 'v37brew', 'v32core', 'v30bonds', 'v25balance', 'v25party', 'v25stats/after', 'roster'],
   'State.applyWork': ['v115pace', 'v42aff/raw', 'v25ops', 'v25stats/after'],
   'State.available': ['v25party'],

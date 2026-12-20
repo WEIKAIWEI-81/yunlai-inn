@@ -624,21 +624,8 @@ function drawInnBackground(g, opts) {
   g.fillStyle = '#7a5032'; g.fillRect(236, 54, 6, 94);
   if (lv >= 2) { g.fillStyle = gold ? '#a82a26' : '#2a4a7a'; g.fillRect(233, 40, 12, 8); g.fillStyle = gold ? '#e0b048' : '#e8e0d0'; g.fillRect(238, 42, 2, 4); g.fillStyle = '#1a1a1a'; g.fillRect(236, 47, 1, 1); g.fillRect(241, 47, 1, 1); }
 
-  // 櫃檯（前台）
-  g.fillStyle = gold ? '#6a2a1a' : '#5a3820'; g.fillRect(62, 158, 36, 12);
-  g.fillStyle = gold ? '#9a4a2a' : '#8a5e3c'; g.fillRect(62, 158, 36, 3);
-  g.fillStyle = gold ? '#f0c040' : '#c8a050'; g.fillRect(66, 163, 28, 1);
-  g.fillStyle = '#3a2418'; g.fillRect(84, 155, 6, 4); // 算盤
-  g.fillStyle = '#c83a2a'; g.fillRect(85, 156, 1, 1); g.fillRect(87, 156, 1, 1);
-  if (lv >= 4) { g.fillStyle = '#e0d8c8'; g.fillRect(66, 155, 6, 3); g.fillStyle = '#4a7ac8'; g.fillRect(67, 156, 4, 1); }   // 青花瓷瓶
-
+  // 櫃檯（前台）、屏風：v160 改成跟桌子、人一起照前後順序畫（Sim.draw 的 drawInnCounter、drawInnScreen），站在後面的人會被擋住
   // 盆景：v159 改成跟桌子、人一起照前後順序畫（Sim.draw 的 Plant159），不畫在地板上
-  // 屏風
-  if (decor.screen) {
-    g.fillStyle = '#3a2418'; g.fillRect(44, 80, 2, 26); g.fillRect(56, 80, 2, 26);
-    g.fillStyle = '#f0e8d0'; g.fillRect(46, 80, 10, 24);
-    g.fillStyle = '#e07090'; g.fillRect(48, 86, 3, 3); g.fillStyle = '#5a9a5a'; g.fillRect(50, 90, 4, 6);
-  }
   // 說書台
   if (decor.storyteller) {
     g.fillStyle = '#5a3820'; g.fillRect(200, 42, 26, 8);
@@ -660,6 +647,36 @@ function drawInnBackground(g, opts) {
     }
   }
   if (night) { g.fillStyle = 'rgba(255,170,70,0.05)'; g.fillRect(0, 40, 236, 140); }
+}
+
+// v160（作者 2026-12-20：「向屏風、植栽、櫃台等，如果人物站在後面，要有前景效果把人遮住」）：
+//   櫃檯和屏風從 drawInnBackground 搬出來，Sim.draw 把它們跟桌子、人一起照腳的位置排前後（櫃檯 y 170、屏風 y 106）。
+//   腳在後面的人先畫，櫃檯、屏風蓋在他身上；走到前面的人後畫，擋住櫃檯、屏風。
+//   櫃檯加高到腰（y 149 起），站在櫃檯後面的人（掌櫃、帳房）下半身被擋住；腳踩得到的範圍（Path42.fixed1）不變。
+//   入夜時大堂的暖色（drawInnBackground 最後那一層）在這裡補上，顏色跟原本一樣
+const INN_NIGHT_TINT = 'rgba(255,170,70,0.05)';
+function innNight(min) { return min > 18 * 60 || min < 6 * 60; }
+function drawInnCounter(g, level, min) {
+  const lv = Math.max(1, Math.min(5, level || 1)), gold = lv >= 5;
+  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  R(gold ? '#6a2a1a' : '#5a3820', 62, 153, 36, 17);                    // 前面的板子
+  R(gold ? '#9a4a2a' : '#8a5e3c', 61, 149, 38, 4);                     // 檯面
+  R(gold ? '#c06a3a' : '#a8764e', 61, 149, 38, 1);                     // 檯面靠外的亮邊
+  R('rgba(20,8,4,0.35)', 62, 153, 36, 1);                              // 檯面下的陰影
+  R(gold ? '#52200f' : '#4a2c18', 74, 155, 1, 12); R(gold ? '#52200f' : '#4a2c18', 86, 155, 1, 12);   // 板子分成三格
+  R(gold ? '#f0c040' : '#c8a050', 66, 160, 28, 1);                     // 金線
+  R('#3a2418', 62, 168, 36, 2);                                        // 踢腳板
+  R('#3a2418', 84, 146, 6, 4);                                         // 算盤
+  R('#c83a2a', 85, 147, 1, 1); R('#c83a2a', 87, 147, 1, 1);
+  if (lv >= 4) { R('#e0d8c8', 66, 146, 6, 3); R('#4a7ac8', 67, 147, 4, 1); }   // 青花瓷瓶
+  if (innNight(min)) { R(INN_NIGHT_TINT, 61, 149, 38, 21); R(INN_NIGHT_TINT, 84, 146, 6, 3); if (lv >= 4) R(INN_NIGHT_TINT, 66, 146, 6, 3); }
+}
+function drawInnScreen(g, min) {
+  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  R('#3a2418', 44, 80, 2, 26); R('#3a2418', 56, 80, 2, 26);
+  R('#f0e8d0', 46, 80, 10, 24);
+  R('#e07090', 48, 86, 3, 3); R('#5a9a5a', 50, 90, 4, 6);
+  if (innNight(min)) { R(INN_NIGHT_TINT, 44, 80, 14, 24); R(INN_NIGHT_TINT, 44, 104, 2, 2); R(INN_NIGHT_TINT, 56, 104, 2, 2); }
 }
 
 // 二樓迴廊上的人影（身體被欄杆擋住，只看得到頭和肩膀）

@@ -66,12 +66,40 @@ const Hint100 = {
     if (!r || !(typeof Game !== 'undefined' && Game.phase === 'explore')) return null;
     return Array.isArray(r.party) ? r.party.map(m => (m && typeof m === 'object' ? m.id : m)) : [];
   },
-  // 新走到的步驟：回傳要演的台詞
-  check() {
+  // v160（作者 2026-12-20）：一段裡說最多話的人（少掌櫃、旁白不算）
+  main(L) {
+    const n = {};
+    for (const l of L || []) { const w = l && l[0]; if (!w || w === 'player' || w === 'narr') continue; n[w] = (n[w] || 0) + 1; }
+    return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
+  },
+  // v160：連著兩段都是同一個人開口時，這一段改用另一個人說的版本（HINT100_SCENE 的 lines／alt 裡挑），
+  //   那個人是這條支線的主要角色（q.cast 裡有）就不換
+  swap(it, avoid, party) {
+    const S = HINT100_SCENE[it.k];
+    if (!S || !avoid || (it.q && Array.isArray(it.q.cast) && it.q.cast.includes(avoid))) return null;
+    for (const L of [S.lines, S.alt]) {
+      if (Array.isArray(L) && L.length && Hint100.cast(L, party) && Hint100.main(L) !== avoid) return L.map(l => [l[0], Hint100.txt(l[1])].concat(l.slice(2)));
+    }
+    return null;
+  },
+  // v160：排順序：盡量不要讓同一個人連著開口（prev＝前面那段劇情說最多話的人）；排不開的先試著換人說
+  order(items, prev, party) {
+    const out = [], rest = items.slice();
+    let last = prev || null;
+    while (rest.length) {
+      let i = last ? rest.findIndex(it => Hint100.main(it.L) !== last) : 0;
+      if (i < 0) { i = 0; const alt = Hint100.swap(rest[0], last, party); if (alt) rest[0].L = alt; }
+      const it = rest.splice(i, 1)[0];
+      out.push(it); last = Hint100.main(it.L);
+    }
+    return out;
+  },
+  // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
+  check(prev) {
     if (typeof G === 'undefined' || !G || !G.story) return [];
     try { if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139(); } catch (e) { Dbg.err(e); }   // v138：舊存檔「天外隕鐵」的步驟換編號（讀檔後還沒過早上就出門也要換）
     const H = Hint100.H(); if (!H) return [];
-    const out = [], segs = [], party = Hint100.party();
+    const out = [], segs = [], items = [], party = Hint100.party();
     for (const q of Hint100.quests()) {
       const j = Hint100.pending(q); if (j < 0) continue;
       const k = q.id + ':' + j;
@@ -82,7 +110,10 @@ const Hint100 = {
       const L = Hint100.pick(k, party);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
-      const S1 = Hint100.log('q:' + q.id, L || Hint100.lines(q.name, Veil.text(q, q.steps[j])));
+      items.push({ k, q, L: L || Hint100.lines(q.name, Veil.text(q, q.steps[j])) });
+    }
+    for (const it of Hint100.order(items, prev, party)) {
+      const S1 = Hint100.log('q:' + it.q.id, it.L);
       segs.push(S1); out.push(...S1);
     }
     if (segs.length > 1) out.segs = segs;   // v141：一次好幾段提示，客棧畫面一段一段演，中間轉場（ui-06 的 Play140.segs）
@@ -116,8 +147,12 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
       const rest = list.filter(e => !(e && e.hint100));
       return dc0.call(this, rest, function () {
         const args = arguments, self = this, end = () => onDone && onDone.apply(self, args);
-        let L = [];
-        try { L = Hint100.check(); } catch (e) { if (typeof console !== 'undefined') console.warn('v100quest', e); }
+        let L = [], prev = null;
+        // v160：最後一段劇情的主角。外層 v140play 給的是包過的副本，讀 lines 會動到演出的標記，所以只看原本寫死的台詞陣列
+        const raw = (e) => { for (const o of [Object.getPrototypeOf(e), e]) { const d = o && Object.getOwnPropertyDescriptor(o, 'lines'); if (d && Array.isArray(d.value) && d.value.length) return d.value; } return null; };
+        try { for (let i = rest.length - 1; i >= 0 && !prev; i--) { const R = rest[i] && raw(rest[i]); if (R) prev = Hint100.main(R) || 'none'; } } catch (e) { Dbg.err(e, 'v160hint'); }
+        if (prev === 'none') prev = null;
+        try { L = Hint100.check(prev); } catch (e) { if (typeof console !== 'undefined') console.warn('v100quest', e); }
         if (L.length) return UI.dialog(L, end);
         return end();
       });
@@ -424,6 +459,20 @@ const Seg108 = {
     if (!MateQuest.gapOK(id)) { const t = MateQuest.gapLeft(id) <= 1 ? '明天' : '後天'; return MateQuest.stepOK(id) ? `都準備好了，對方說要再想一下，${t}晚上再找對方聊聊` : `上一段剛說完，${t}晚上以後再找對方聊聊`; }
     return '';
   },
+  // v160（作者 2026-12-20）：這一步要交的東西備齊了、要辦的事做完了（不算只是等交情、等天數的步驟）
+  settled(id, s) {
+    if (!s || !(s.need || s.cond || s.task)) return false;
+    const c = G.companions[id]; if (!c || c.aff < MateQuest.gateAff(id)) return false;   // 交情還不夠的照舊寫要等交情
+    return !!((s.task && typeof MQTask !== 'undefined' && MQTask.done(id)) || MateQuest.stepOK(id));
+  },
+  // 辦妥以後，什麼時候能找對方聊：'今晚'、'明天'、'後天'、'N 天後'、'回來以後'
+  when(id) {
+    if (!State.available(id)) return '回來以後';
+    if (!MateQuest.gapOK(id)) { const n = MateQuest.gapLeft(id); return n <= 1 ? '明天' : n === 2 ? '後天' : `${n} 天後`; }
+    if (Seg108.today(id) || (G.chattedToday && G.chattedToday[id])) return '明天';
+    return '今晚';
+  },
+  goText(id) { const wh = Seg108.when(id), nm = State.name(id); return wh === '今晚' ? `今晚可以找${nm}聊聊` : `${wh}再跟${nm}聊聊吧`; },
   mateHTML() {
     const ids = State.joined().filter((id) => id !== 'player' && MateQuest.has(id));
     if (!ids.length) return '';
@@ -439,6 +488,8 @@ const Seg108 = {
           const nd = H ? H.need(s) : '', ready = MateQuest.ready(id), w = Seg108.wait(id);
           const ok = s.task && typeof MQTask !== 'undefined' && MQTask.done(id) && !ready;
           const nx = (s.task && typeof MQTask !== 'undefined' && MQTask.absent && MQTask.absent(s.task) && Seg108.ABSENT[id + '.' + i]) || (H ? H.next(id, i, s) : (s.hint || '……'));
+          // v160：事情辦妥了：換成打勾的圖示和綠色，後面接什麼時候再找對方聊
+          if (Seg108.settled(id, s)) return `<li class="mq160-ok"><i>✔</i>${tx(nx)}<small class="mq160-go">事情辦妥了・${U.esc(Seg108.goText(id))}</small></li>`;
           return `<li><i>○</i>${tx(nx)}${w ? `<small>${U.esc(w)}</small>` : ''}${nd ? `<small>要準備：${nd}</small>` : ''}${ok ? '<small>事情辦妥了</small>' : ''}${ready && !Seg108.today(id) ? '<small class="mq-go">✦ 今晚可以找對方聊聊</small>' : ''}</li>`;
         }
         return '<li class="dim"><i>・</i>？？？</li>';

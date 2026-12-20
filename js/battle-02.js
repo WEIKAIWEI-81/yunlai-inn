@@ -535,6 +535,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  ・平衡（數值都集中在 BAL，量測腳本在 scratchpad/v25/bal）：
 //      一般妖物與頭目變強、等級比隊伍高的敵人更痛更耐打、真氣回得慢
 //      打比自己弱很多的妖物經驗遞減（夜探與白天的冒險隊都算）
+//      v160（作者 2026-12-20）：比隊伍平均等級高的人另外少拿經驗，高 1 級少一成、高 10 級以上少九成（BAL.hi、Balance.hiK；夜探在 explore.js 的 giveExp）
 //      深入下一層的等級門檻：建議等級 − 10 → − 8（LV_STEP 在 state.js）
 //  （載入順序：… → v25arena → v25balance → v25art → bgm → synth → v25sfx → ui → main）
 // ============================================================
@@ -546,6 +547,7 @@ const BAL = {
   need: { lo: 0.7, hi: 0.8, at: 80 },       // 升級所需經驗的倍率：低等 ×lo → at 級以上 ×hi（頭目變強、經驗會遞減，所以每一級要的經驗反而少一點）
   step: null,                               // 深入下一層的等級門檻（null＝用 state.js 的 LV_STEP）
   decay: { from: 8, per: 0.09, min: 0.1 },  // 隊伍平均等級比妖物高超過 from 級：每多一級 經驗 −9%，最低一成
+  hi: { lo: 0.1, hi: 0.9, at: 10 },         // v160（作者 2026-12-20）：比隊伍平均高 1 級少拿一成經驗，越高少越多，高 at 級以上少九成（夜探和白天的冒險隊都算）
   qi: { attack: 0.03, tick: 0.05 },         // 真氣：普攻回 3%（原 4%）、每次探索行動回 5%（原 10%）
   rest: { back: 1 / 3, relic: 0.7 },        // 夜歸隔天早上的體力回復比例
 };
@@ -565,6 +567,12 @@ BAL.expNeed = (lv) => BAL.need.lo + (BAL.need.hi - BAL.need.lo) * Math.min(1, lv
 const Balance = {
   ctxL: null,          // 目前這筆經驗來自幾級的妖物（null＝不遞減）
   decay(diff) { const D = BAL.decay; return diff <= D.from ? 1 : Math.max(D.min, 1 - (diff - D.from) * D.per); },
+  // v160：等級 lv 的人在平均 avg 的隊伍裡拿幾成經驗（高不到 1 級照拿；高 1 級拿九成，高 10 級以上拿一成，中間照比例）
+  hiK(lv, avg) {
+    const H = BAL.hi, d = (lv || 1) - (avg || 0);
+    if (!(d >= 1)) return 1;
+    return Math.round((1 - (H.lo + (H.hi - H.lo) * (Math.min(d, H.at) - 1) / (H.at - 1))) * 100) / 100;
+  },
   // 敵人等級高過隊伍：更痛、更耐打
   tune(b) {
     const r = typeof Explore !== 'undefined' && Explore.run;
@@ -626,12 +634,17 @@ const Balance = {
     const rs0 = Layers.below('Delve.resolve', 'v25balance', Delve);
     Layers.add('Delve.resolve', 'v25balance', function (t) {
       const A = DUNGEONS[t.area], f = A && A.floors[t.fi], ids = (t.ids || []).filter(id => G.companions[id]);
-      Balance.dv = f && ids.length ? Balance.decay(ids.reduce((s, id) => s + State.lv(id), 0) / ids.length - f.lv) : null;
-      try { return rs0.apply(this, arguments); } finally { Balance.dv = null; }
+      const avg = ids.length ? ids.reduce((s, id) => s + State.lv(id), 0) / ids.length : 0;
+      Balance.dv = f && ids.length ? Balance.decay(avg - f.lv) : null;
+      Balance.dvAvg = f && ids.length ? avg : null;   // v160：比隊伍平均高的人少拿
+      try { return rs0.apply(this, arguments); } finally { Balance.dv = null; Balance.dvAvg = null; }
     }, Delve);
     const gx0 = Layers.below('State.gainExp', 'v25balance', State);
     Layers.add('State.gainExp', 'v25balance', function (id, n) {
-      if (Balance.dv != null && Balance.dv < 1 && n > 0) n = Math.max(1, Math.round(n * Balance.dv));
+      if (Balance.dv != null && n > 0) {
+        const k = Balance.dv * (Balance.dvAvg != null ? Balance.hiK(State.lv(id), Balance.dvAvg) : 1);
+        if (k < 1) n = Math.max(1, Math.round(n * k));
+      }
       return gx0.call(this, id, n);
     }, State);
   }

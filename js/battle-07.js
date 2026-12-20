@@ -8,7 +8,7 @@
 //  v42：怪物圖鑑的寶箱
 //  ・里程碑：打倒的妖物種類到 5、15、25……85 種，各有一個寶箱（55 種以上是新加的）。
 //    這一輪妖物總數還不到的里程碑不顯示（三周目妖物變多才看得到 75、85）。
-//  ・祕境收集：一個祕境裡的妖物（含頭目）全部打倒過，標題旁的寶箱就能打開。
+//  ・祕境收集：一個祕境裡的妖物（含頭目，v160 起也含那一區的異種）全部打倒過，標題旁的寶箱就能打開。
 //    內容照那個祕境的等級和特產：銅錢、魄、兩種特產食材、一件古玩。
 //  ・寶箱要自己在圖鑑裡點開，不會自動發；可以一次全部打開。
 //  ・和原本的圖鑑獎勵一樣，每一輪重新算（圖鑑本身會繼承，所以下一輪一開始就有寶箱可以開）。
@@ -106,10 +106,22 @@ const Chest42 = {
     if (key[0] === 'm') return !!(G.bestiaryGoals && G.bestiaryGoals[+key.slice(1)] != null);
     return !!(G.bxChest && G.bxChest[key.slice(2)] != null);
   },
+  // v160（作者 2026-12-20：「狐仙古林 10/12 明明沒有全部打倒，寶箱卻可以打開」）：
+  //   圖鑑那一區的數字把一般妖物的異種也算一格（v130），寶箱原本只看一般妖物。改成異種也要打倒過，寶箱才開
+  //   areaAll：這一區要打倒的格子（一般妖物、頭目，加上有異種的那幾種各多一格「el:id」）
+  //   vNow：剛打倒、還沒記進 Elite86 的異種（v86elite 那一層在這一層外面，打倒的紀錄晚一步才寫）
+  vNow: null,
+  varGot(id) { return id === Chest42.vNow || (typeof Elite86 !== 'undefined' && Elite86.got(id)); },
+  areaAll(a) {
+    const L = Chest42.areaIds(a);
+    const vars = typeof Elite86 !== 'undefined' ? L.filter((id) => Elite86.isVar(id)) : [];
+    return [...L, ...vars.map((id) => 'el:' + id)];
+  },
+  gotCell(k) { return k.startsWith('el:') ? Chest42.varGot(k.slice(3)) : Chest42.got(k); },
   done(key) {
     if (key[0] === 'm') return Bestiary.killed() >= +key.slice(1);
-    const L = Chest42.areaIds(key.slice(2));
-    return L.length > 0 && L.every((id) => Chest42.got(id));
+    const L = Chest42.areaAll(key.slice(2));
+    return L.length > 0 && L.every((k) => Chest42.gotCell(k));
   },
   ready(key) { return !Chest42.opened(key) && Chest42.done(key); },
   keys() { return [...Chest42.miles().map((m) => 'm' + m.n), ...Chest42.areas().map((a) => 'a:' + a.key)]; },
@@ -214,7 +226,7 @@ const Chest42 = {
     else if (Chest42.done(key)) st = '可以打開了。';
     else if (key[0] === 'm') st = `打倒 ${key.slice(1)} 種妖物就能打開。現在 ${Bestiary.killed()} 種。`;
     else if (hid) st = '還沒去過這個地方。';
-    else { const L = Chest42.areaIds(key.slice(2)); st = `這裡的妖物全部打倒過就能打開。現在 ${L.filter((id) => Chest42.got(id)).length}/${L.length}。`; }
+    else { const L = Chest42.areaAll(key.slice(2)); st = `這裡的妖物（含異種）全部打倒過就能打開。現在 ${L.filter((k) => Chest42.gotCell(k)).length}/${L.length}。`; }
     const items = hid ? '<li>？？？</li>' : Chest42.gifts(key).map((g) => `<li>${Chest42.label(g)}</li>`).join('');
     return `<div class="bxc-info t-${Chest42.tier(key)}" data-key="${key}"><img src="${Chest42.img(Chest42.tier(key), op)}" alt=""><div><b>${hid ? '？？？' : Chest42.title(key)}</b><p>${st}</p><ul>${items}</ul></div></div>`;
   },
@@ -288,13 +300,18 @@ const Chest42 = {
   // 打倒新的種類：看有沒有寶箱剛好可以開
   const kill0 = Layers.below('Bestiary.kill', 'v42chest', Bestiary);
   Layers.add('Bestiary.kill', 'v42chest', function (b) {
-    const first = !!(G && b && ENEMIES[b.id] && !Chest42.got(b.id));
+    // v160：第一次打倒某一種異種也算新的一格（異種的紀錄由外面的 v86elite 那一層寫，這裡先用 vNow 當成已經打倒）
+    const v = !!(G && b && b.el86 && typeof Elite86 !== 'undefined' && Elite86.isVar(b.id) && !Elite86.got(b.id));
+    const first = !!(G && b && ENEMIES[b.id] && (!Chest42.got(b.id) || v));
     const before = first ? new Set(Chest42.readyKeys()) : null;
     const out = kill0.apply(this, arguments);
     if (first) {
-      // 模擬：和以前一樣，打倒新的種類時把到了的全部領掉（包括上一輪帶過來、一開始就能開的）
-      if (typeof Explore !== 'undefined' && Explore.headless) { for (const k of Chest42.readyKeys()) Chest42.grant(k); return out; }
-      const now = Chest42.readyKeys().filter((k) => !before.has(k)); if (now.length) Chest42.notify(now);
+      Chest42.vNow = v ? b.id : null;
+      try {
+        // 模擬：和以前一樣，打倒新的種類時把到了的全部領掉（包括上一輪帶過來、一開始就能開的）
+        if (typeof Explore !== 'undefined' && Explore.headless) { for (const k of Chest42.readyKeys()) Chest42.grant(k); return out; }
+        const now = Chest42.readyKeys().filter((k) => !before.has(k)); if (now.length) Chest42.notify(now);
+      } finally { Chest42.vNow = null; }
     }
     return out;
   }, Bestiary);

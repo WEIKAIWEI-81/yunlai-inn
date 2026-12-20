@@ -205,7 +205,7 @@ const UI = {
       case 'buyTool': UI.buyTool(ds.id); break;
       // 夥計
       // setJob（排班）由 v25ops.js 的 UI.onAct 處理：名額滿了會擠掉最早排的人
-      case 'setFloor': if (G.companions[ds.id]) { const f = +ds.f === 2 ? 2 : 1; G.companions[ds.id].floor = f; if (G.companions[ds.id].job === 'perform') G.stageFloor = f; } UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命；v159：表演的人換樓層，表演台跟著搬
+      case 'setFloor': if (G.companions[ds.id]) { const f = +ds.f === 2 ? 2 : 1; G.companions[ds.id].floor = f; if (G.companions[ds.id].job === 'perform') { G.stageFloor = f; Stage.fixNote(ds.id); } } if (Ops.inModal) Ops.openBoard(); UI.renderTabBody(); Game.refreshIdle(); break;   // v21：跑堂在幾樓待命；v159：表演的人換樓層，表演台跟著搬；v160：一座台站不下就把另一個人換層，看板開著就重畫
       case 'autoJobs': UI.autoJobs(); break;
       case 'equipJob': UI.equipModal(ds.job); break;
       case 'equip': if (!State.equip(ds.t)) UI.toast('道具欄已滿，先卸下一件吧', 'bad'); UI.equipModal(TOOLS[ds.t].job); UI.renderTabBody(); break;
@@ -448,6 +448,7 @@ const UI = {
       if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 || G.money < m.warp.price ? 'disabled' : ''}>${m.warp.price} 文</button></div>`;   // v17
       m.scrolls.filter(s => !G.recipes[s.rid]).forEach(s => html += UI.scrollItem(s, 'merchant'));
       m.tools.filter(t => !G.tools.includes(t)).forEach(t => html += UI.toolItem(t));
+      html += Gather158.merchantHTML(m);   // v160：良品的採集道具
       html += '</div>';
     } else {
     }

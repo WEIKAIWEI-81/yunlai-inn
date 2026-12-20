@@ -1194,6 +1194,10 @@ const Sim = {
     const items = tables.map(t => ({ y: t.y, draw: () => drawTable(g, t) }));
     if (decor.plant) for (const p of Plant159.spots(v2)) items.push({ y: p.y, draw: () => Plant159.draw(g, p.x, p.y, DecorLv.lvOf(decor.plant, 'plant')) });   // v159：盆景跟人、桌子一起排前後
     for (const it of Stage.items(g, v2)) items.push(it);   // v159：表演台也一起排前後
+    if (!v2) {   // v160：一樓的櫃檯、屏風也一起排前後（站在後面的人被擋住，sprites.js 的 drawInnCounter／drawInnScreen）
+      items.push({ y: 170, draw: () => drawInnCounter(g, G.innLevel, min) });
+      if (decor.screen) items.push({ y: 106, draw: () => drawInnScreen(g, min) });
+    }
     const ents0 = [];
     if (live) {
       this.parties.forEach(p => p.members.forEach(m => ents0.push(m)));

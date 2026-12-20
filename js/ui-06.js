@@ -1683,17 +1683,17 @@ const Play140 = (function () {
         if (!L) return onDone ? onDone.apply(this, arguments) : undefined;
         const go = () => UI.dialog(L, step);
         if (i === 1) return go();
-        Play140.bridge(list[i - 2], go);
+        Play140.bridge(list[i - 2], go, null, L);   // v160：把下一段也交給轉場字，同一個人接著開口就不寫「跟某某說完話以後」
       };
       return step();
     },
     // 等前一段演完（走出店門、回房、走回原位），再轉場
     //   v149：txt 有給就用它（早上連著兩段劇情，後一段寫了 bridge：元宵節市集演完「買完菜，回到客棧以後……」）
-    bridge(prev, go0, txt) {
+    bridge(prev, go0, txt, next) {
       P.br = Date.now();   // v150：轉場中（等前一段的人走完、畫面暗下來），接下一段時清掉
       const go = () => { P.br = 0; return go0(); };
       let text = txt || '';
-      if (!txt) try { text = Play140.bridgeText(prev); } catch (e) { if (typeof console !== 'undefined') console.warn('v140play', e); }
+      if (!txt) try { text = Play140.bridgeText(prev, next); } catch (e) { if (typeof console !== 'undefined') console.warn('v140play', e); }
       const t0 = Date.now();
       const wait = () => {
         const S = Stage140.S;
@@ -1707,7 +1707,9 @@ const Play140 = (function () {
       wait();
     },
     // 轉場那一行字：從前一段的結尾看誰住下來、誰走了、誰回房；都沒有就是跟誰說完話
-    bridgeText(prev) {
+    //   v160（作者 2026-12-20）：說走了、說完話的那個人在下一段（next）又開口，就改寫「在那之後……」
+    bridgeText(prev, next) {
+      const inNext = (ids) => Array.isArray(next) && next.some((l) => ids.includes(idOf(who0(l))));
       const nm = (id) => { if (String(id).startsWith('o:')) return id.slice(2); try { return State.name(id); } catch (e) { return (typeof COMPANIONS !== 'undefined' && COMPANIONS[id] && COMPANIONS[id].name) || ''; } };
       const others = (ids) => ids.filter((id) => id !== 'player' && nm(id));
       const gx = (t) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(t, 'narr') : t);
@@ -1721,13 +1723,14 @@ const Play140 = (function () {
         if (m) {
           let ids = others(Play140.named(Play140.sentence(t, m.index)));
           if (!ids.length && /(他|她)/.test(Play140.sentence(t, m.index)) && before(k)) ids = [before(k)];
-          if (ids.length) return gx(`${ids.slice(0, 2).map(nm).join('和')}${UPSTAIRS.test(t) ? '回房' : '走了'}以後……`);
+          if (ids.length) return inNext(ids.slice(0, 2)) ? '在那之後……' : gx(`${ids.slice(0, 2).map(nm).join('和')}${UPSTAIRS.test(t) ? '回房' : '走了'}以後……`);
         }
       }
       // 沒有人走：跟說最多話的那個人說完話
       const n = {};
       for (const l of prev) { const id = idOf(who0(l)); if (id && id !== 'player') n[id] = (n[id] || 0) + 1; }
       const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      if (top && inNext([top])) return '在那之後……';
       return gx(top ? `跟${nm(top)}說完話以後……` : '過了一會兒……');
     },
     // 轉場：遊戲畫面暗下來，中間一行字，再亮起來接下一段（點一下可以提早接下去）
@@ -3111,5 +3114,6 @@ UI.onAct('stageFloor', function (a, ds) {
   const f = +ds.f === 2 && State.has2F() ? 2 : 1;
   G.stageFloor = f;
   for (const id of State.joined()) { const c = G.companions[id]; if (c && c.job === 'perform') c.floor = f; }
+  Stage.fixNote();   // v160：台子 1 級站不下兩個人，第二個人留在另一層（兩層各一座）
   UI.renderTabBody(); Game.refreshIdle();
 }, 'ui-06.js');

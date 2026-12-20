@@ -2,6 +2,8 @@
 // ============================================================
 //  v21：表演型夥伴
 //  ・新的經營能力「才藝」、新的職位「表演」（客棧第四級起；四級 1 人、五級起 2 人，可以選一樓或二樓）
+//    v160：一座表演台 2 級起才站得下兩個人（四級客棧有 2 級台子也能排兩個人）；兩個人同一層同台時效果不相加，
+//    改成雙人的招牌（inn-06 的 Duo160）；站不下的人換到另一層（Stage.fix）
 //  ・表演中：同一層樓的客人等菜更有耐心（不容易拍桌走人），一樓的表演也讓排隊的人沉得住氣；
 //    表演系技能另有滿意度、小費加成；蓋了「戲台」的話，表演效果再 +25%
 //  ・二周目的海若改成表演系（她原本的範圍術法、全隊減傷，和別人重複最多）
@@ -12,7 +14,7 @@
 
 const SHOW = {
   lv: 4,                      // 第幾級起可以表演
-  max: (lv) => lv >= 5 ? 2 : lv >= 4 ? 1 : 0,
+  max: (lv) => lv >= 5 ? 2 : lv >= 4 ? (Stage.cap() >= 2 ? 2 : 1) : 0,   // v160：表演台 2 級起，四級客棧也能站兩個人
   artK: 0.25,                 // 才藝 100 ＝ 耐心 +25%
   cap: 0.5,                   // 一層樓最多 +50%
   stageBonus: 1.25,           // 有蓋戲台（v159 起看表演台的等級，DecorLv.perf()）
@@ -52,6 +54,30 @@ const Stage = {
     return `<div class="floor-pick dec159-fl"><small>放在</small>${[1, 2].map((f) => `<button class="btn xs ${!two && fs[0] === f ? 'on' : ''}" data-act="stageFloor" data-f="${f}">${f === 1 ? '一樓' : '二樓'}</button>`).join('')}${two ? '<small>（一樓、二樓各一座）</small>' : ''}</div>`;
   },
   on() { return typeof G !== 'undefined' && G && G.innLevel >= SHOW.lv; },
+  // ---------- v160（作者 2026-12-20）：一座表演台站幾個人：台子 2 級起兩個人，其他（1 級、沒買台子只鋪紅毯）一個人 ----------
+  cap() { return typeof G !== 'undefined' && G && DecorLv.of('stage') >= 2 ? 2 : 1; },
+  flOf(id) { const c = G.companions[id]; return c && c.floor === 2 && State.has2F() ? 2 : 1; },
+  perfs() { return State.joined().filter((id) => State.available(id) && G.companions[id].job === 'perform' && Stage.can(id)); },
+  // 這一層是不是兩個人同台
+  duoOn(fl) { return Stage.perfs().filter((id) => Stage.flOf(id) === fl).length >= 2; },
+  // 一層站不下的人：換到另一層，另一層也滿了就去休息。keep＝剛排好的那個人，留在原地，換別人。回傳被換的人
+  fix(keep) {
+    const cap = Stage.cap(), ids = Stage.perfs(), n = { 1: 0, 2: 0 }, moved = [];
+    for (const id of keep && ids.includes(keep) ? [keep, ...ids.filter((x) => x !== keep)] : ids) {
+      let f = Stage.flOf(id);
+      if (n[f] >= cap) {
+        const o = f === 1 ? 2 : 1;
+        if ((o === 1 || State.has2F()) && n[o] < cap) { G.companions[id].floor = o; f = o; }
+        else { G.companions[id].job = 'rest'; moved.push({ id, rest: true }); continue; }
+        moved.push({ id, f });
+      }
+      n[f]++;
+    }
+    return moved;
+  },
+  fixNote(keep) {
+    for (const m of Stage.fix(keep)) UI.toast(m.rest ? `表演台站不下了，${State.name(m.id)}先去休息` : `表演台一次只站得下${Stage.cap() >= 2 ? '兩' : '一'}個人，${State.name(m.id)}換到${m.f === 2 ? '二' : '一'}樓表演`);
+  },
   anyOn(floor) {
     if (!Stage.on()) return false;
     return State.joined().some(id => State.available(id) && G.companions[id].job === 'perform' && ((G.companions[id].floor === 2 && State.has2F()) ? 2 : 1) === floor);
@@ -76,7 +102,8 @@ const Stage = {
     if (!ps.length) return '';
     const on = ps.filter(id => G.companions[id].job === 'perform');
     if (!on.length) return `<p class="hint">🎭 ${ps.map(id => State.name(id)).join('、')}是表演系：排到「表演」，客人等菜會更有耐心（最多 ${SHOW.max(G.innLevel)} 人）。</p>`;
-    const f = (fl) => { let c = 0; for (const id of on) if (((G.companions[id].floor === 2 && State.has2F()) ? 2 : 1) === fl) c += Stage.power(id, State.fatigue(id)).calm; return Math.round(Math.min(SHOW.cap, c) * 100); };
+    // v160：同一層兩個人一起表演時不相加，取比較好的那一位（另有雙人的招牌，inn-06 的 Duo160）
+    const f = (fl) => { let c = 0; for (const id of on) if (Stage.flOf(id) === fl) c = Stage.duoOn(fl) ? Math.max(c, Stage.power(id, State.fatigue(id)).calm) : c + Stage.power(id, State.fatigue(id)).calm; return Math.round(Math.min(SHOW.cap, c) * 100); };
     return `<p class="hint">🎭 表演中：一樓客人耐心 +${f(1)}%${State.has2F() ? `・二樓 +${f(2)}%` : ''}${DecorLv.of('stage') ? '（表演台加成）' : ''}。</p>`;
   },
 };
@@ -86,7 +113,12 @@ const Stage = {
   const jm0 = Layers.below('State.jobMax', 'stage', State);
   Layers.add('State.jobMax', 'stage', function (job) { if (job === 'perform') return SHOW.max(G.innLevel); return jm0.apply(this, arguments); }, State);
   const sj0 = Layers.below('State.setJob', 'stage', State);
-  Layers.add('State.setJob', 'stage', function (id, job) { if (job === 'perform' && !Stage.can(id)) return false; return sj0.apply(this, arguments); }, State);
+  Layers.add('State.setJob', 'stage', function (id, job) {
+    if (job === 'perform' && !Stage.can(id)) return false;
+    const out = sj0.apply(this, arguments);
+    if (job === 'perform' && out !== false && typeof document !== 'undefined') Stage.fixNote(id);   // v160：一座台站不下就換層
+    return out;
+  }, State);
   const ac0 = Layers.below('State.addCompanion', 'stage', State);
   if (ac0) Layers.add('State.addCompanion', 'stage', function (g, id) { const out = ac0.apply(this, arguments); const c = g && g.companions && g.companions[id]; if (c && c.attr && c.attr.art == null) c.attr.art = Stage.artOf(id); return out; }, State);
   // 技能等級：表演加成跟著變強
@@ -115,20 +147,24 @@ const Stage = {
     this.stats.calmSaved = 0; this.stats.showSeen = 0;
     this.perfs = [];
     if (!Stage.on()) return out;
-    let n1 = 0, n2 = 0;
-    const max = SHOW.max(G.innLevel);
-    for (const id of State.joined()) {
-      if (this.perfs.length >= max) break;
-      const c = G.companions[id];
-      if (!State.available(id) || c.job !== 'perform' || !Stage.can(id)) continue;
-      const fl = c.floor === 2 && State.has2F() ? 2 : 1;
-      const home = fl === 2 ? SHOW.pos2[n2++ % 2] : SHOW.pos1[n1++ % 2];
-      const fat = State.fatigue(id), pw = Stage.power(id, fat);
-      const w = { kind: 'worker', id, name: State.name(id), job: 'perform', attr: State.effAttr(id, 'perform'), look: LOOKS[id], fat, path: [], task: null, bubble: 'note', bubbleT: 3, carry: [], phase: Math.random() * 10, home: { ...home }, x: home.x, y: home.y, speed: 14, floor: fl, perf: pw, done: 0 };
-      if (fl === 2) w.floor = 3;   // 不要被當成二樓的跑堂（只在畫面上用 x 判斷樓層）
-      this.workers.push(w); this.perfs.push(w);
-      if (fl === 2) { this.calm2 += pw.calm; this.perfSat2 += pw.sat; this.perfTip2 += pw.tip; }
-      else { this.calm1 += pw.calm; this.perfSat1 += pw.sat; this.perfTip1 += pw.tip; }
+    Stage.fix();   // v160：一座台站不下的人先換到另一層（台子 2 級起一層站兩個人）
+    const max = SHOW.max(G.innLevel), byFl = { 1: [], 2: [] };
+    for (const id of Stage.perfs()) { if (byFl[1].length + byFl[2].length >= max) break; byFl[Stage.flOf(id)].push(id); }
+    for (const fl of [1, 2]) {
+      const ids = byFl[fl], P = fl === 2 ? SHOW.pos2 : SHOW.pos1, duo = ids.length >= 2;
+      const ph = Math.random() * 10;
+      ids.forEach((id, i) => {
+        // v160：一個人站台子正中央，兩個人一左一右；兩個人一起謝幕（phase0 一樣）
+        const home = duo ? P[i % 2] : { x: Math.round((P[0].x + P[1].x) / 2), y: P[0].y };
+        const fat = State.fatigue(id), pw = Stage.power(id, fat);
+        const w = { kind: 'worker', id, name: State.name(id), job: 'perform', attr: State.effAttr(id, 'perform'), look: LOOKS[id], fat, path: [], task: null, bubble: 'note', bubbleT: 3, carry: [], phase: Math.random() * 10, home: { ...home }, x: home.x, y: home.y, speed: 14, floor: fl, perf: pw, done: 0 };
+        if (fl === 2) w.floor = 3;   // 不要被當成二樓的跑堂（只在畫面上用 x 判斷樓層）
+        if (duo) { w.duo = ids[1 - i]; w.duoL = i === 0; w.phase0 = ph; }
+        this.workers.push(w); this.perfs.push(w);
+        // v160：兩個人同台不相加，各項取比較好的那一位（雙人的招牌在 inn-01 的 v25party 加上）
+        const k = fl === 2 ? 2 : 1, M = duo ? Math.max : (a, b) => a + b;
+        this['calm' + k] = M(this['calm' + k], pw.calm); this['perfSat' + k] = M(this['perfSat' + k], pw.sat); this['perfTip' + k] = M(this['perfTip' + k], pw.tip);
+      });
     }
     this.calm1 = Math.min(SHOW.cap, this.calm1); this.calm2 = Math.min(SHOW.cap, this.calm2);
     if (this.perfs.length) this.log(`🎭 ${this.perfs.map(w => w.name).join('、')}登上表演台，客人等菜的時候有好戲看了。`, 'sys');
@@ -137,10 +173,11 @@ const Stage = {
   const st0 = Layers.below('Sim.step', 'stage', Sim);
   Layers.add('Sim.step', 'stage', function (dt) {
     const out = st0.apply(this, arguments);
+    if (this.perfs && this.perfs.length) Duo160.tick(this);
     if (this.perfs) for (const w of this.perfs) {
       if (w.bubbleT <= 0 && Math.random() < dt * 0.25) { w.bubble = 'note'; w.bubbleT = 2.5; }
       w.moving = false; w.phase += dt * 3;
-      if (this.speechOn && Math.random() < dt * 0.1) Work147.say(this, w, 'show');   // v157：偶爾對客人說一句（各人的說法在 inn-06 的 v157show）
+      if (this.speechOn && Math.random() < dt * 0.1) { if (w.duo) Duo160.say(this, w); else Work147.say(this, w, 'show'); }   // v157：偶爾對客人說一句（各人的說法在 inn-06 的 v157show）；v160：兩個人同台就一搭一唱（Duo160）
     }
     return out;
   }, Sim);
@@ -450,6 +487,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         const j0 = G.companions[id].job; G.companions[id].job = 'perform';
         if (State.staffShort()) G.companions[id].job = j0;
       }
+      if (Stage.on()) Stage.fix();   // v160：一座台站不下的人換到另一層
       if (UI.renderTabBody) UI.renderTabBody();
       return out;
     }, UI);

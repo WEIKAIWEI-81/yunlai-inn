@@ -2232,6 +2232,7 @@ if (typeof window !== 'undefined') {
 //    裝的道具護著那個地方再乘 safeK（幾件一起乘）。有「不會受傷而歸」技能的人照舊不會受傷
 //  ・取得：
 //    市集的「採集用品」攤（g158.shop：幾月起擺出來；外出解鎖以後才有，ui.js 的 UI.tabMarket 呼叫 shopHTML）；
+//      v160（作者 2026-12-20）：市集只賣凡品，良品改成行商來的那天帶一到兩件（merchantPick → G.market.gt160，ui.js 行商那一格接 merchantHTML）；
 //    外出採集回來、祕境搜刮偶爾撿到（DROP；原地反覆搜刮照 mul 降低；g158.drop 的機會加倍；專屬支線給的不會撿到）；
 //    四位夥伴的專屬支線最後一步（QUEST，story-01 的 MateQuest.give 認 reward.tool）
 //  ・雜貨鋪、行商、寶物道具的抽法都不會抽到採集道具（state.js 那幾處排除 job 'gather'）
@@ -2322,44 +2323,68 @@ const Gather158 = {
   icon(t, n) { return iconImg('tool:' + t, n || 24); },
   // 外出頁的地點卡：有裝道具護著這裡
   locTag(locId) { return Gather158.protects(locId) ? '<i class="gt158-tag">有道具護著</i>' : ''; },
-  // 外出頁上方：格子和手上的採集道具
+  // 外出頁上方：採集道具的格子
+  //   v160（作者 2026-12-20）：跟其他職業道具一樣，點格子再挑要裝哪一件（pick）；手上的道具不再整排列在下面，格子下面那行說明也拿掉
   panelHTML() {
     if (!Gather158.unlocked()) return '';
-    const n = State.slots('gather'), on = Gather158.on(), own = Gather158.owned();
+    const n = State.slots('gather'), on = Gather158.on();
     const slots = Array.from({ length: n }, (_, i) => {
-      const t = on[i]; if (!t) return '<span class="gt158-slot">空格</span>';
+      const t = on[i];
+      if (!t) return `<button class="gt158-slot pick" data-act="gt160Pick" data-i="${i}" title="點一下挑選要帶的採集道具">＋ 空格</button>`;
       const d = TOOLS[t];
-      return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt158Off" data-t="${t}" title="${U.esc(d.desc)}（按一下卸下）">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>卸下</i></button>`;
+      return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt160Pick" data-i="${i}" title="${U.esc(d.desc)}（點一下更換）">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>更換</i></button>`;
     }).join('');
-    const rest = own.filter(t => !on.includes(t)).map(t => {
-      const d = TOOLS[t];
-      return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm primary" data-act="gt158On" data-t="${t}" ${on.length >= n ? 'disabled' : ''}>裝上</button></div>`;
-    }).join('');
-    const more = G.innLevel < 4 ? '客棧升到「大客棧」多一格。' : G.innLevel < 6 ? '客棧升到「雲來仙樓」再多一格。' : '';
     return `<div class="gt158"><h3>採集道具 <small>${on.length}/${n} 格</small></h3>
-      <div class="gt158-slots">${slots}</div>
-      ${rest ? `<div class="shop-list gt158-own">${rest}</div>` : ''}
-      <p class="hint">派出去採集的人都會帶著。${own.length ? '' : '市集的「採集用品」攤買得到。'}${more}</p></div>`;
+      <div class="gt158-slots">${slots}</div></div>`;
   },
-  // 市集的採集用品攤
+  // 點格子：挑一件裝進第 i 格（格子裡已經有東西就換掉）
+  pick(i) {
+    const on = Gather158.on(), cur = on[i] || null, own = Gather158.owned();
+    const rows = own.map(t => {
+      const d = TOOLS[t], at = on.indexOf(t);
+      const btn = t === cur ? `<button class="btn sm" data-act="gt158Off" data-t="${t}">卸下</button>`
+        : at >= 0 ? `<button class="btn sm" disabled>裝在第 ${at + 1} 格</button>`
+        : `<button class="btn sm primary" data-act="gt160Put" data-t="${t}" data-i="${i}">${cur ? '換上' : '裝上'}</button>`;
+      return `<div class="shop-item ${at >= 0 ? 'owned' : ''}">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>${btn}</div>`;
+    }).join('');
+    UI.modal(`<h2>採集道具・第 ${i + 1} 格</h2><div class="shop-list">${rows || '<p class="hint">還沒有採集道具。市集和行商買得到。</p>'}</div>`, [{ text: '返回' }], { wide: true });
+  },
+  // 把 t 放進第 i 格：原本那格的換下來
+  put(t, i) {
+    if (!Gather158.isG(t) || !G.tools.includes(t)) return false;
+    const on = Gather158.on(), cur = on[i];
+    if (on.includes(t)) return false;
+    if (cur) { G.equip.gather = on.map(x => (x === cur ? t : x)); return true; }
+    return State.equip(t);
+  },
+  // 市集的採集用品攤：v160（作者 2026-12-20）只賣凡品，良品改由行商帶來（merchantPick）
+  item(t) {
+    const d = TOOLS[t];
+    return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+  },
+  forSale(tier) { const m = State.month(); return Object.keys(TOOLS).filter(t => Gather158.isG(t) && TOOLS[t].g158.shop && (TOOLS[t].tier || 1) === tier && m >= TOOLS[t].g158.shop && !G.tools.includes(t)); },
   shopHTML() {
     if (!Gather158.unlocked()) return '';
-    const m = State.month();
-    const L = Object.keys(TOOLS).filter(t => Gather158.isG(t) && TOOLS[t].g158.shop && m >= TOOLS[t].g158.shop && !G.tools.includes(t));
+    const L = Gather158.forSale(1);
     if (!L.length) return '';
-    return `<h3 title="裝在「外出」頁，派出去採集的人都會帶著">採集用品</h3><div class="shop-list">${L.map(t => {
-      const d = TOOLS[t];
-      return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
-    }).join('')}</div>`;
+    return `<h3 title="裝在「外出」頁，派出去採集的人都會帶著">採集用品</h3><div class="shop-list">${L.map(Gather158.item).join('')}</div>`;
   },
+  // v160：行商這一次帶來的良品採集道具（state.js 的 rollMarket 呼叫，存在 G.market.gt160）：一到兩件，照月份擺出來的才會帶
+  merchantPick() {
+    if (!Gather158.unlocked()) return [];
+    return U.shuffle(Gather158.forSale(2)).slice(0, Math.random() < 0.5 ? 1 : 2);
+  },
+  merchantHTML(m) { return ((m && m.gt160) || []).filter(t => Gather158.isG(t) && !G.tools.includes(t)).map(Gather158.item).join(''); },
 };
 if (typeof window !== 'undefined') window.Gather158 = Gather158;
 
-// 裝上、卸下
-UI.onAct(['gt158On', 'gt158Off'], function (a, ds, el, next) {
+// 裝上、卸下；v160：點格子挑選（gt160Pick）、挑好放進那一格（gt160Put）
+UI.onAct(['gt158On', 'gt158Off', 'gt160Pick', 'gt160Put'], function (a, ds, el, next) {
+  if (a === 'gt160Pick') { Gather158.pick(+ds.i || 0); return; }
   const t = ds.t; if (!Gather158.isG(t)) return next();
-  if (a === 'gt158On') { if (!State.equip(t)) UI.toast('格子滿了，先卸下一件', 'bad'); }
-  else State.unequip(t);
+  if (a === 'gt160Put') { if (!Gather158.put(t, +ds.i || 0)) UI.toast('裝不上去', 'bad'); UI.closeModal(); }
+  else if (a === 'gt158On') { if (!State.equip(t)) UI.toast('格子滿了，先卸下一件', 'bad'); }
+  else { State.unequip(t); UI.closeModal(); }
   UI.renderTabBody();
 }, 'v158gather');
 
@@ -2373,3 +2398,146 @@ Boot.onLoad(() => {
     if (!last.reward.tool) last.reward.tool = t;
   }
 });
+
+;
+// ===== [v160duo] 兩個人同台表演：雙人的招牌、一起的動作、一搭一唱 =====
+// 用途：作者 2026-12-20「2 級以上的台子最多站兩名表演者，組合有不同的效果與動作，能力不是疊加而是特殊組合」
+//  ・一座表演台站幾個人在 stage.js（Stage.cap：台子 2 級起兩個人；Stage.fix：站不下的人換到另一層）
+//  ・同一層兩個人同台：stage.js 的 Sim.init 把兩人的耐心、滿意、小費取比較好的那一位（不相加），兩人一起謝幕；
+//    inn-01 的 v25party 不用各自的招牌（SHOW_TRAIT），換成這裡的雙人招牌（DUO160，照 ORDER 排的兩人 id 用「+」接起來）
+//  ・招牌的效果：bill 菜錢、tip 小費、calm 耐心、sat 那一層客人的滿意、rich 闊客上門、lodge 住客心情、stay 想留宿的客人
+//  ・動作：兩人各自的道具照舊（SHOW_ANIM），再畫兩人之間的效果（fx：ribbon 綵帶、bowl 拋碗、notes 音符、wave 浪花、petal 花瓣、glow 光暈）
+//  ・台詞：營業時偶爾一搭一唱（say 每組兩句，前一句是 ORDER 排前面的人說），間隔照 WORK147 的規矩；沒有畫面時不說
+const Duo160 = (function () {
+  const ORDER = ['ruyan', 'hongxiao', 'xiaoqi', 'guqu', 'haire'];
+  const DUO160 = {
+    'ruyan+hongxiao': { name: '說到哪，舞到哪', act: '說書・伴舞', desc: '說到打鬥的地方，紅裙就轉起來：菜錢 +6%、小費 +10%', bill: 0.06, tip: 0.10, fx: [['ribbon', '#e04858']],
+      say: [['話說那位大俠拔劍一轉——紅綃姑娘，請！', '轉就轉，看好了，這一劍轉了三圈！'], ['各位客官，這一段打得精不精彩？', '精彩的是我的腳步，說書的只管喊。']] },
+    'ruyan+xiaoqi': { name: '說唱帶把戲', act: '說書・雜耍', desc: '說一段、耍一段，客人笑得忘了催菜：菜錢 +5%、耐心 +10%', bill: 0.05, calm: 0.10, fx: [['bowl', '#f4f0e8']],
+      say: [['那妖怪一口氣吐出三團火——', '三團是吧？來，三個碗一起上去！'], ['小七，說好了這一段要摔一個碗的。', '柳姊，碗一個都不能摔，摔了要扣工錢！']] },
+    'ruyan+guqu': { name: '彈詞', act: '琵琶說書', desc: '琵琶配說書，像大城裡的書場：菜錢 +6%，闊客常來', bill: 0.06, rich: 0.2, fx: [['notes', '#ffe890']],
+      say: [['顧先生，這一段要彈得急一點。', '好。刀光劍影，就這個快慢。'], ['欲知後事如何——', '……且聽下一曲。']] },
+    'ruyan+haire': { name: '海上奇譚', act: '說書・漁歌', desc: '說海上的故事，配一段漁歌：菜錢 +5%，想留宿的客人變多', bill: 0.05, stay: 0.10, fx: [['wave', '#7ac0f0']],
+      say: [['那一夜海上起了大浪，船上只看得見一盞燈——', '那盞燈，是我點的。'], ['海若姑娘，這段故事是真的嗎？', '一半是真的。另一半，柳姑娘說得比較好聽。']] },
+    'hongxiao+xiaoqi': { name: '班子重開鑼', act: '舞・雜耍', desc: '戲班散了，兩個人的戲沒散：小費 +12%、耐心 +8%、客人更滿意', tip: 0.12, calm: 0.08, sat: 3, fx: [['bowl', '#f4f0e8'], ['petal', '#f06878']],
+      say: [['小七，拍子跟上！', '跟著呢！紅綃姊轉一圈，我疊一個碗！'], ['以前在班子裡，就是這樣一搭一唱的。', '班子散了，戲還沒散。各位，叫聲好吧！']] },
+    'hongxiao+guqu': { name: '霓裳羽衣', act: '琵琶伴舞', desc: '琵琶聲裡一團紅影：小費 +12%，闊客常來', tip: 0.12, rich: 0.15, fx: [['petal', '#f06878'], ['notes', '#9ad8ff']],
+      say: [['彈快一點，我還沒轉夠。', '再快，琵琶弦要斷第二根了。'], ['這一曲叫什麼？', '還沒取名。等紅綃姑娘跳完再取。']] },
+    'hongxiao+haire': { name: '浪裡紅裙', act: '漁歌伴舞', desc: '收網的歌配上紅裙：小費 +12%，住客心情變好', tip: 0.12, lodge: 3, fx: [['wave', '#7ac0f0'], ['ribbon', '#e04858']],
+      say: [['海若，唱一首能跳的。', '那就唱收網的歌吧。網收得快，腳步也要快。'], ['漁歌也能跳舞？', '船上的人收完網，也是這樣跳的。']] },
+    'xiaoqi+guqu': { name: '碗碗合拍', act: '琵琶・頂碗', desc: '一個碗一個音：耐心 +12%，闊客常來', calm: 0.12, rich: 0.12, fx: [['bowl', '#f4f0e8'], ['notes', '#ffe890']],
+      say: [['顧先生，彈慢一點，碗要掉了！', '慢不了。這一段本來就是這個拍子。'], ['一個碗一個音，各位聽得出來嗎？', '……第三個碗，音準了。']] },
+    'xiaoqi+haire': { name: '漁燈雜耍', act: '漁歌・拋碗', desc: '漁燈照著飛起來的碗：耐心 +10%，住客心情變好', calm: 0.10, lodge: 3, fx: [['glow', '#ffd070'], ['bowl', '#f4f0e8']],
+      say: [['海若姊，漁燈借我拋一下？', '不行。燈一熄，出海的人就找不到路了。'], ['碗疊得跟燈塔一樣高，算不算數？', '算。可是燈塔不會晃。']] },
+    'guqu+haire': { name: '琴歌相和', act: '琵琶・漁歌', desc: '天上的琴配海上的歌：客人更滿意、住客心情變好，闊客常來', sat: 4, lodge: 4, rich: 0.1, fx: [['glow', '#bfe8ff'], ['notes', '#9ad8ff'], ['wave', '#7ac0f0']],
+      say: [['海若姑娘，這一段由妳起頭。', '好。浪聲先來，琵琶再跟上。'], ['天上沒有這樣的歌。', '海上也沒有這樣的琴。各位慢慢吃。']] },
+  };
+  const BASIC = { name: '雙人同台', act: '同台', desc: '兩個人輪流上場：耐心 +5%、客人更滿意', calm: 0.05, sat: 2, fx: [['glow', '#ffe890']], say: [] };
+  const rank = (id) => { const i = ORDER.indexOf(id); return i < 0 ? 99 : i; };
+  const key = (a, b) => (rank(a) <= rank(b) ? [a, b] : [b, a]).join('+');
+  const of = (a, b) => DUO160[key(a, b)] || BASIC;
+  const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const note = (g, x, y, c) => { px(g, x, y, 1, 3, c); px(g, x - 1, y + 2, 2, 2, c); px(g, x + 1, y, 1, 1, c); };
+  // 兩人之間的效果（a 左、b 右，t 秒）
+  const FX = {
+    ribbon(g, a, b, t, c) {
+      const n = 14;
+      for (let i = 0; i <= n; i++) { const u = i / n; px(g, a.x + (b.x - a.x) * u, a.y - 15 - Math.sin(Math.PI * u) * 5 + Math.sin(t * 3 + i * 0.6) * 1.5, 1, 1, i % 3 ? c : '#ffd0d8'); }
+    },
+    bowl(g, a, b, t, c) {
+      for (let k = 0; k < 2; k++) {
+        const q = (t * 0.55 + k) % 2, u = q < 1 ? q : 2 - q;
+        const x = a.x + (b.x - a.x) * u, y = a.y - 22 - Math.sin(Math.PI * u) * 10;
+        px(g, x - 1, y, 3, 1, c); px(g, x, y + 1, 1, 1, '#b0c8e0');
+      }
+    },
+    notes(g, a, b, t, c) {
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 0.4 + i / 3) % 1;
+        g.globalAlpha = 1 - q * 0.8; note(g, b.x + (a.x - b.x) * q, a.y - 18 - Math.sin(Math.PI * q) * 6, i === 1 ? '#ffffff' : c);
+      }
+      g.globalAlpha = 1;
+    },
+    wave(g, a, b, t, c) {
+      g.globalAlpha = 0.7;
+      for (let x = a.x - 6; x <= b.x + 6; x++) px(g, x, a.y + 1 + Math.round(Math.sin(t * 2.4 + x * 0.5)), 1, 1, (x & 3) ? c : '#e8f6ff');
+      g.globalAlpha = 1;
+    },
+    petal(g, a, b, t, c) {
+      const mx = (a.x + b.x) / 2, my = a.y - 16;
+      for (let i = 0; i < 6; i++) { const q = t * 1.1 + i * Math.PI / 3; px(g, mx + Math.cos(q) * 10, my + Math.sin(q) * 4 + ((t * 6 + i * 3) % 6) - 3, 1, 1, i % 2 ? c : '#ffd0d8'); }
+    },
+    glow(g, a, b, t, c) {
+      g.globalAlpha = 0.16 + 0.08 * Math.sin(t * 2);
+      g.fillStyle = c; g.beginPath(); g.ellipse((a.x + b.x) / 2, a.y - 8, (b.x - a.x) / 2 + 9, 10, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+    },
+  };
+  return {
+    DUO160, ORDER, key, of,
+    // 營業開始：同台那一層加上雙人的招牌（inn-01 的 v25party 呼叫）
+    apply(S) {
+      S.duo160 = null;
+      for (const w of S.perfs || []) {
+        if (!w.duoL) continue;
+        const p = S.perfs.find((x) => x.id === w.duo); if (!p) continue;
+        const D = of(w.id, p.id), up = w.x >= SCENE.F2, n = up ? 2 : 1;
+        const fat = ((w.fat == null ? 1 : w.fat) + (p.fat == null ? 1 : p.fat)) / 2, k = DecorLv.perf() * fat;
+        w.trait = p.trait = D;
+        if (D.bill) S['showBill' + n] += D.bill * k;
+        if (D.tip) S['perfTip' + n] += D.tip * k;
+        if (D.sat) S['perfSat' + n] += D.sat * k;
+        if (D.calm) S['calm' + n] = Math.min(SHOW.cap + 0.1, S['calm' + n] + D.calm * k);
+        if (D.rich && S.dec) S.dec.rich = (S.dec.rich || 0) + D.rich * k;
+        if (D.stay && S.dec) S.dec.lodge = (S.dec.lodge || 0) + D.stay * k;
+        if (D.lodge) for (const l of G.lodgers) l.sat = U.clamp(l.sat + D.lodge * k, 0, 100);
+        const [a, b] = key(w.id, p.id).split('+');
+        S.log(`🎭 ${State.name(a)}、${State.name(b)}・${D.act}——「${D.name}」`, 'sys');
+      }
+    },
+    // 畫兩人之間的效果（inn-01 的 v25party 在左邊那位畫完時呼叫）
+    draw(S, g, e) {
+      const p = (S.perfs || []).find((x) => x.id === e.duo); if (!p) return;
+      const a = e.x <= p.x ? e : p, b = a === e ? p : e, t = e.phase || 0;
+      for (const [k, c] of of(e.id, p.id).fx || []) if (FX[k]) FX[k](g, a, b, t, c);
+      g.globalAlpha = 1;
+    },
+    // 一搭一唱：w 想說話時，換成兩人的一組台詞（前一句先說，過一會兒另一位接話）
+    say(S, w) {
+      if (!S || !S.speechOn || !w || S.duo160) return false;
+      const p = (S.perfs || []).find((x) => x.id === w.duo);
+      const D = p && of(w.id, p.id);
+      if (!D || !D.say || !D.say.length) return Work147.say(S, w, 'show');
+      const t = S.t || 0;
+      if (t - (S.say147 ?? -99) < WORK147.GAP_ALL || t - (w.say147 ?? -99) < WORK147.GAP_ONE) return false;
+      if (Math.random() > WORK147.P_SAY) return false;
+      const [l0, l1] = U.pick(D.say), first = key(w.id, p.id).split('+')[0];
+      const wa = first === w.id ? w : p, wb = wa === w ? p : w;
+      S.say147 = t; wa.say147 = t; wb.say147 = t + 2.4;
+      S.speak(wa, [l0], { pri: 0 });
+      Job150.cue(wa, 'say');
+      S.duo160 = { t: t + 2.4, w: wb, text: l1 };
+      return true;
+    },
+    // 接話（stage.js 的 Sim.step 每一格呼叫）
+    tick(S) {
+      const d = S.duo160; if (!d || (S.t || 0) < d.t) return;
+      S.duo160 = null;
+      S.speak(d.w, [d.text], { pri: 0 });
+      Job150.cue(d.w, 'say');
+    },
+    // 夥計頁表演提示：現在同台的組合
+    hintHTML() {
+      if (!Stage.on()) return '';
+      const out = [];
+      for (const fl of [1, 2]) {
+        const ids = Stage.perfs().filter((id) => Stage.flOf(id) === fl);
+        if (ids.length < 2 || Stage.cap() < 2) continue;
+        const D = of(ids[0], ids[1]), [a, b] = key(ids[0], ids[1]).split('+');
+        out.push(`<span class="show-trait on duo160"><b>${U.esc(State.name(a))}＋${U.esc(State.name(b))}・${D.act}</b>「${D.name}」<small>${D.desc}</small></span>`);
+      }
+      return out.join('');
+    },
+  };
+})();
+if (typeof window !== 'undefined') window.Duo160 = Duo160;

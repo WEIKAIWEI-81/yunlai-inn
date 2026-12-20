@@ -1098,7 +1098,7 @@ const Elite86 = {
     const kin = Elite86.isVar(id) ? `<div class="bx-row"><b>同類</b><button class="bx86-link" data-act="bxPick" data-id="${id}">${Bestiary.get(id) ? d.name : '？？？'}</button></div>` : '';
     let el = '', res = '', msk = '';
     try { if (typeof EL56UI !== 'undefined' && EL56UI.grid) el = EL56UI.grid(id); } catch (er) { Dbg.err(er); }
-    try { const t = typeof Res65 !== 'undefined' && Res65.resHTML ? Res65.resHTML(id) : ''; if (t) res = `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>`; } catch (er) { Dbg.err(er); }
+    try { const w0 = Bestiary.where(id)[0], t = Res65.resHTML(id, Elite86.isVar(id), w0 ? (Elite86.isVar(id) ? flv(w0) : w0.lv) : undefined); if (t) res = `<div class="bx-row res65"><b>抗性</b><span class="res84s">${t}</span></div>`; } catch (er) { Dbg.err(er); }   // v160：異種頁寫異種版本的抗性（等級照出沒的樓層）
     try { msk = (typeof Elite100 !== 'undefined' && Elite100.row(id)) || (typeof MSK42 !== 'undefined' && MSK42.row ? MSK42.row(id) : ''); } catch (er) { Dbg.err(er); }   // v100：異種寫自己的招式
     const mirror = d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '';
     // v100：還沒打倒過，只記名字、模樣和出沒的地方

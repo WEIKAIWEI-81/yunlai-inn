@@ -558,6 +558,8 @@ const V52_RETURN = {
 //      阿蓮、蘇嵐（一月初一，客棧開張的第一個早上）、白墨、鐵山、金鈴、沈硯、柳如煙、阿牛、孫婆婆、白芷
 //      鐵山不晚於一月初三、白墨不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
 //      2026-12-17：上一輪「林家沉冤」沒有圓滿（沒保留下來，這一輪重演）時，金鈴不自己上門，照劇情六月初四加入（R52_REPLAY）
+//      v160（作者 2026-12-20）：改成三月踢館照樣當對手，四月挑一天（沒有人加入、也沒有排好的劇情、不是踢館日）打烊以後自己上門加入
+//        （R52_M1J 的台詞；P.m1j 記著這一輪走這條路，六月初四深夜那一段改用 R52_ALT.m1_join 的四月版）
 //      血手廚魔三～四月、慧明禪師五～六月（各自某一天的晚上）
 //  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天打烊以後播 nr-<id>-1 後加入；一次遇到幾位就幾位都排隔天
 //  ・晚上上門（作者 2026-12-13 第 59 題）：進入夜晚之前播，走進來的理由每個人不一樣；無頭模擬沒有晚上，照舊早上加入
@@ -593,8 +595,25 @@ const R52_BLOCK_EX = { q_tie: 'tie', g_xuan: 'xuan', g_hunter: 'moyu' };
 // 主線事件照樣發生，但人已經先回來了：拿掉「某某加入了！」
 const R52_STRIP = { m1_join: 'jinling', m2_start: 'shenyan', m3_start: 'jiu' };
 // 2026-12-17 使用者要求：支線沒有圓滿（上一輪年底沒有保留下來，v85keep），這一輪要重演一次，
-//   跟著支線加入的人不提早自己上門，照一周目的劇情加入（金鈴：三月踢館是對手，六月初四深夜才加入）
+//   跟著支線加入的人不提早自己上門（金鈴：三月踢館照樣是對手）
+//   v160（作者 2026-12-20）：金鈴不再等到六月初四，踢館以後四月挑一天自己上門（R52_M1J）
 const R52_REPLAY = { jinling: 'm1' };
+const R52_M1J = {
+  from: SD(4, 1), to: SD(4, 10),
+  // 踢館隔天她問過「游龍片」、阿蓮說了自己姓林；這一段接在那之後
+  'nr-jinling-m1': [
+    ['narr', '快打烊的時候，金鈴站在客棧門口。她沒有穿金鼎樓的廚衣，手上提著一個刀包。'],
+    ['jinling', '哼，別緊張，我不是來踢館的。'],
+    ['jinling', '上個月從這裡回去以後，我問我爹林家的事。他把茶碗摔在地上，叫我以後不准再提這兩個字。'],
+    ['jinling', '我在金鼎樓長大，從來沒看過他發那麼大的脾氣。……我想弄清楚是怎麼回事。'],
+    ['lian', '……金姑娘。'],
+    ['jinling', '還有，金鼎樓的灶房，每道菜都在算能賣多少錢、能贏過誰，我待得很煩。'],
+    ['jinling', '我跟家裡說要出門學手藝，這陣子不回去了。灶房分我一口灶就好，工錢隨便給。'],
+    ['player', '灶房的事，要問阿蓮。'],
+    ['lian', '……她爹是她爹。在踢館的檯子上，她的刀沒有偷過一次懶。少掌櫃，讓她留下來吧。'],
+    ['narr', '金鈴「哼」了一聲，把頭扭到一邊。可是她提著刀包的手，總算鬆了下來。'],
+  ],
+};
 
 const R52 = {
   P() { return (typeof G !== 'undefined' && G && G.ret52 && G.ret52.v) ? G.ret52 : null; },
@@ -641,14 +660,43 @@ const R52 = {
       for (const id in R52_LATE) if (COMPANIONS[id] && R52.back(g, id)) P.self[id] = U.randInt(R52_LATE[id][0], R52_LATE[id][1]);
       for (const id in R52_NIGHT) if (COMPANIONS[id] && R52.back(g, id)) P.night[id] = R52_NIGHT[id];
       for (const id in R52_STORY) if (COMPANIONS[id] && R52.back(g, id)) P.story[id] = 1;
+      // v160：林家沉冤重演，金鈴踢館以後四月上門
+      if (COMPANIONS.jinling && R52.replay('jinling', rec)) { P.self.jinling = R52.m1jDay(g, P); P.m1j = 1; }
       g.ret52 = P;
       // 阿蓮、蘇嵐不再一開門就在：一月初一早上才上門
       for (const id of ['lian', 'qing']) if (P.self[id] != null && g.companions[id]) { delete g.companions[id]; if (g.b46) delete g.b46[id]; }
     } finally { G = G0 || g; }
     return g.ret52;
   },
+  // ---------- v160：林家沉冤重演時，金鈴四月上門 ----------
+  // 這一天有沒有排好的劇情、有沒有別人上門、是不是踢館日（g 是這一輪的存檔，P 是 G.ret52）
+  m1jBusy(g, P, d) {
+    if (STORY_DAYS.some(def => def && def.day === d && !/^r52_/.test(def.id || ''))) return true;
+    if (d === Wanderer.MEET) return true;   // 二周目起晏七味這天上門
+    const m = Math.floor(d / DAYS_PER_MONTH) + 1, dom = d % DAYS_PER_MONTH + 1;
+    if (g.duelDays && g.duelDays[m] === dom) return true;
+    for (const id in P.self) if (id !== 'jinling' && P.self[id] === d) return true;
+    return false;
+  },
+  // 新的一輪開始時先挑一天；四月都排滿了就排四月底，到時候再往後挪
+  m1jDay(g, P) {
+    const free = [];
+    for (let d = R52_M1J.from; d <= R52_M1J.to; d++) if (!R52.m1jBusy(g, P, d)) free.push(d);
+    return free.length ? U.pick(free) : R52_M1J.to;
+  },
+  // 今天可以上門嗎：踢館隔天那一段演過了，而且今天沒有排好的劇情、沒有別人上門、不是踢館日（踢館日可能往後挪）
+  m1jOK() {
+    const P = R52.P();
+    if (!P || !P.m1j) return true;
+    if (!Story.f('m1Duel') || R52.m1jBusy(G, P, G.day)) return false;
+    for (const id in P.joined) if (id !== 'jinling' && P.joined[id] === G.day) return false;
+    for (const id in P.self) if (id !== 'jinling' && G.day >= P.self[id] && !G.companions[id]) return false;   // 還有人等著今天上門
+    return true;
+  },
+  // 自己上門那一段的場景編號：林家沉冤重演時是四月那一段
+  selfKey(id) { const P = R52.P(); return id === 'jinling' && P && P.m1j ? 'm1' : 0; },
   // ---------- 台詞 ----------
-  lines(key) { return ((typeof V52_RETURN !== 'undefined' && V52_RETURN[key]) || []).map(l => l.slice()); },
+  lines(key) { return ((typeof V52_RETURN !== 'undefined' && V52_RETURN[key]) || R52_M1J[key] || []).map(l => l.slice()); },
   joinLine(id) { return ['narr', `${State.name(id)}加入了！`]; },
   // ---------- 加入 ----------
   join(id) {
@@ -722,7 +770,7 @@ R52.evening = function (id) { return !R52_MORNING.includes(id) && R52.eveOn(); }
 R52.eveDue = function () {
   const P = R52.P(), out = [];
   if (!P || !R52.eveOn()) return out;
-  for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]) out.push([id, 0]);
+  for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id] && (id !== 'jinling' || R52.m1jOK())) out.push([id, R52.selfKey(id)]);
   for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]) out.push([id, 1]);
   // 同一晚來好幾位：照場景開頭寫的時間排，傍晚的先、天黑的次之、打烊前的最後
   const when = ([id, k]) => { const t = (R52.lines(`nr-${id}-${k}`)[0] || [])[1] || ''; return /打烊/.test(t) ? 2 : /天黑|夜/.test(t) ? 1 : 0; };
@@ -732,8 +780,8 @@ R52.eveDue = function () {
 // ---------- 早上的上門（阿蓮、蘇嵐；無頭模擬時全部） ----------
 for (const id of [...R52_SELF, ...Object.keys(R52_LATE)]) {
   STORY_DAYS.push({ id: 'r52_self_' + id,
-    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]); },
-    lines: () => [...R52.lines(`nr-${id}-0`), ...R52.deja(`nr-${id}-0`), ...R52.stay(`nr-${id}-0`), R52.joinLine(id)],
+    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id] && (id !== 'jinling' || R52.m1jOK())); },
+    lines: () => { const k = R52.selfKey(id); return [...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id)]; },
     now: () => { R52.join(id); } });
 }
 for (const id of Object.keys(R52_NIGHT)) {
@@ -2556,10 +2604,10 @@ const R52_ALT = {
       ['narr', '金鈴什麼也沒說。那天她第一次沒有做完工就走了，走到門口的時候，又回頭看了阿蓮一眼。'],
     ],
   },
-  // 六月初四深夜
+  // 六月初四深夜（v160：林家沉冤重演、金鈴四月才來的那一輪換成 m1jLines）
   m1_join: {
     id: 'jinling',
-    lines: () => [
+    lines: () => R52.P() && R52.P().m1j ? R52_ALT.m1jLines() : [
       ['narr', '六月初四的下午，金鈴說家裡有事，回了金鼎樓一趟。到了深夜，有人用力拍著客棧的後門。'],
       ['narr', '門一開，金鈴跌了進來，髮髻散亂，懷裡死死抱著一本泛黃的帳冊。'],
       ['jinling', '……這是我從我爹的密室裡偷出來的。'],
@@ -2571,6 +2619,18 @@ const R52_ALT = {
       ['narr', '獲得證據「金家舊帳」。'],   // v155：沈硯遞狀紙拆到隔天早上（story.js 的 m1_suit）
     ],
   },
+  // v160：四月上門的金鈴。她說過這陣子不回家；那天摔茶碗的事，在這裡有了下文
+  m1jLines: () => [
+    ['narr', '六月初四的下午，金鈴說要回家拿點東西，一個人回了縣城。到了深夜，有人用力拍著客棧的後門。'],
+    ['narr', '門一開，金鈴跌了進來，髮髻散亂，懷裡死死抱著一本泛黃的帳冊。'],
+    ['jinling', '……這是我從我爹的密室裡偷出來的。他那天摔了茶碗以後，我就一直在想，那間密室裡到底鎖著什麼。'],
+    ['jinling', '十二年前，林老御廚做的那道壽宴菜……是我爹買通了幫廚，在湯裡下了藥。貴人吃了中毒，林家就被抄了。御膳房的差事也就這樣落到了金鼎樓手裡。'],
+    ['lian', '……爺爺……'],
+    ['jinling', '我在這裡跟妳一起做了兩個月的菜，現在卻不知道該怎麼面對妳。金鼎樓那塊金字招牌……是偷來的。'],
+    ['lian', '……下藥的不是妳。這本帳，是妳抱著跑來的。'],
+    ['jinling', '我以後不回金鼎樓了，連家裡也不回去了。我要用自己的手，做一道乾乾淨淨的菜。'],
+    ['narr', '獲得證據「金家舊帳」。'],
+  ],
   // 二月初八：沈硯接下古墓的案子
   m2_start: {
     id: 'shenyan',

@@ -499,6 +499,28 @@ Order35.heartEnd('mo', (L) => (Story.f('moExamDone')
   if (js5 && Array.isArray(js5.lines) && js5.lines.some(l => l[1] === '牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。'))
     Order35.step('jiu', 5, [{ when: () => !Order35.f('foxJiu'),
       lines: swap(js5.lines, [['牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。', '牠倒下去的時候，我心口忽然一鬆。隔得再遠，我還是知道。']]) }]);
+  // ---------- v160（作者 2026-12-20）：擺那桌酒之前（或當天）就打倒了玄尾：尾巴不是在牠倒下的那天長的 ----------
+  //   foxMq 是打倒玄尾那時候支線走完幾步（explore.js）；還沒走到 5（擺酒那一步還沒做）就是先打倒的。
+  //   擺酒那一段結束時演的提示（v100hint 的 mq:jiu:5）也是看那時候打倒了沒，兩邊一致。
+  //   這個版本播過，身世最後一句也跟著換（G.dungeon.flags.jiuLate，story-01 的 backstory）
+  if (js5 && Array.isArray(js5.lines)) {
+    const early = () => { const fm = G.dungeon.flags.foxMq; return Number.isFinite(fm) && fm < 5 && MateQuest.n('jiu') === 5; };
+    const fall = (jiu) => jiu ? ['jiu', '那天在祭壇底下，牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。'] : ['jiu', '牠倒下去的那天，我心口忽然一鬆。隔得再遠，我還是知道。'];
+    const lateLines = (jiu) => [
+      ['narr', '這幾天夜裡，胡九娘都在屋頂上坐到天亮。那只沒人喝的酒杯，一直擺在她身邊。'],
+      fall(jiu),
+      ['jiu', '可是那天之後，我一直不肯去想。牠走的路是牠自己選的，我跟自己說，那跟我沒關係。'],
+      ['jiu', '擺了那桌酒我才明白，我還在等牠回來喝這一杯。今天天快亮的時候，我把那杯酒喝了。'],
+      ['narr', '她低下頭，手指輕輕摸著膝上那縷新長出來的雪白狐毛，過了好一陣子，眼裡的難過才散去。'],
+      ['jiu', '第九條尾巴，就是那時候長出來的。牠倒下的那天它都沒動靜。原來卡住的不是牠，是我心裡這筆兄妹的舊帳。'],
+      ['jiu', '喏，這縷毛分你留作念想。別弄丟了，更不准拿去塞枕頭。這可是姊姊五百年的心事呢。'],
+    ];
+    const mark = () => { G.dungeon.flags.jiuLate = true; return true; };
+    js5.alt = [
+      { when: () => early() && Order35.f('foxJiu') && mark(), lines: lateLines(true) },
+      { when: () => early() && !Order35.f('foxJiu') && mark(), lines: lateLines(false) },
+    ].concat(js5.alt || []);
+  }
 
   // ---------- 胡九娘：「今晚月色不錯」，雨天、雪天 ----------
   const JT = typeof CHAT_TOPICS_A !== 'undefined' && CHAT_TOPICS_A.jiu, jt2 = JT && JT[2];

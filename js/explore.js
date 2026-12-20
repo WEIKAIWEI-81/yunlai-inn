@@ -361,10 +361,14 @@ const Explore = {
   giveExp(n, ids) {
     const r = Explore.run;
     const gain = Math.round(n);
+    // v160（作者 2026-12-20）：比隊伍平均高的人拿的經驗打折（高 1 級少一成，高 10 級以上少九成；battle-02 的 Balance.hiK）
+    const avg = !r.arena && typeof Balance !== 'undefined' && Balance.hiK ? Explore.avgLv(r) : null;
     for (const id of (ids || r.party)) {
-      r.exp[id] = (r.exp[id] || 0) + gain;
+      const k = avg != null ? Balance.hiK(State.lv(id), avg) : 1;
+      const got = k < 1 ? Math.max(1, Math.round(gain * k)) : gain;
+      r.exp[id] = (r.exp[id] || 0) + got;
       const lv0 = State.lv(id);
-      const ups = State.gainExp(id, gain);
+      const ups = State.gainExp(id, got);
       if (ups.length) {
         r.ups[id] = (r.ups[id] || []).concat(ups);
         const lv = ups[ups.length - 1];
@@ -1050,6 +1054,7 @@ const Explore = {
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
       if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
+      if (b.id === 'blackfox' && !Number.isFinite(G.dungeon.flags.foxMq)) G.dungeon.flags.foxMq = MateQuest.n('jiu');   // v160：打倒的時候胡九娘的支線走到第幾步（擺酒之前就打倒的，最後一段換台詞，story-05）
       const lines = d.reward ? d.reward(Explore.ctx()) : [];
       lines.forEach(t => Explore.log(t, 'boss'));
       UI.renderTop && !Explore.headless && UI.renderTop();
