@@ -474,77 +474,115 @@
         g.fillRect(px, py, w, 1);
       }
     },
-    // 仙俠蒼松（曲幹 + 橫向層疊松針雲片 + 3階明暗）
+    // 仙俠蒼松（盤根虯幹＋左右不對稱探枝＋國畫雲片松針簇＋外緣碎針點畫）
     pine(g, x, y, h, c = '#1f4038') {
       x = Math.round(x); y = Math.round(y); h = Math.round(h);
-      const trunk = '#3a2418', trunkHi = '#5a3a26', trunkLo = '#1e120c';
-      const hi = P.shade(c, 0.28), lo = P.shade(c, -0.32);
-      // 曲折樹幹與根部
+      const trunk = '#462b1c', trunkHi = '#6c462e', trunkLo = '#1e110a';
+      const hi = P.shade(c, 0.3), hi2 = P.shade(c, 0.46), lo = P.shade(c, -0.34), deep = P.shade(c, -0.5);
+      // 柔和接地影與盤曲外露樹根
+      g.fillStyle = 'rgba(10,12,16,0.24)'; g.fillRect(x - Math.max(4, Math.round(h * 0.14)), y, Math.max(9, Math.round(h * 0.28)), 2);
+      g.fillStyle = trunkLo; g.fillRect(x - 4, y - 1, 9, 2);
+      g.fillStyle = trunk; g.fillRect(x - 3, y - 2, 7, 1);
+      // 虯曲主幹與樹皮鱗紋
       const lean = ((x * 13) % 5) - 2;
-      for (let k = 0; k < h * 0.78; k++) {
-        const t = k / (h * 0.78);
-        const cx = Math.round(x + Math.sin(t * 2.2) * lean * 1.4);
-        const w = Math.max(2, Math.round(3.5 - t * 1.8));
+      const trunkH = Math.round(h * 0.8);
+      const txAt = (k) => Math.round(x + Math.sin((k / Math.max(1, trunkH)) * 2.5) * lean * 1.4);
+      for (let k = 0; k < trunkH; k++) {
+        const t = k / Math.max(1, trunkH);
+        const cx = txAt(k);
+        const w = Math.max(2, Math.round(4.2 - t * 2.2));
         g.fillStyle = trunk; g.fillRect(cx - (w >> 1), y - k, w, 1);
         g.fillStyle = trunkHi; g.fillRect(cx - (w >> 1), y - k, 1, 1);
         g.fillStyle = trunkLo; g.fillRect(cx - (w >> 1) + w - 1, y - k, 1, 1);
+        if (k % 5 === 2 && w >= 3) { g.fillStyle = trunkLo; g.fillRect(cx, y - k, 1, 1); }
       }
-      g.fillStyle = trunkLo; g.fillRect(x - 3, y - 1, 7, 2);
-      // 分層松針冠（經典國畫松蓋輪廓）
-      const tiers = Math.max(3, Math.round(h / 12));
-      for (let i = 0; i < tiers; i++) {
-        const t = i / Math.max(1, tiers - 1);
-        const py = Math.round(y - h + i * (h * 0.62 / tiers) + 3);
-        const hw = Math.round((0.18 + t * 0.28) * h) + (i % 2 ? 2 : 0);
-        const ox = Math.round(Math.sin(i * 1.9 + x) * 2.5);
-        const ph = Math.max(4, Math.round(h * 0.14));
-        // 針葉團塊
+      // 雲片松針簇畫法（墨底 → 深松 → 翠身 → 陽面亮針＋碎針外緣）
+      const pad = (px, py, hw, ph) => {
+        px = Math.round(px); py = Math.round(py); hw = Math.max(3, Math.round(hw)); ph = Math.max(3, Math.round(ph));
         for (let dy = 0; dy < ph; dy++) {
           const u = dy / ph;
-          const rw = Math.round(hw * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.75 + 0.25));
-          g.fillStyle = dy < 1 ? hi : dy >= ph - 2 ? lo : c;
-          g.fillRect(x + ox - rw, py + dy, rw * 2 + 1, 1);
+          const rw = Math.max(1, Math.round(hw * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.72 + 0.24)));
+          const col = dy === 0 ? hi : dy >= ph - 1 ? deep : dy === ph - 2 ? lo : c;
+          g.fillStyle = col; g.fillRect(px - rw, py + dy, rw * 2 + 1, 1);
         }
-        // 受光頂簇
-        g.fillStyle = hi;
-        g.fillRect(x + ox - Math.round(hw * 0.7), py, Math.round(hw * 0.9), 1);
-        g.fillRect(x + ox - Math.round(hw * 0.4), py - 1, Math.round(hw * 0.7), 1);
+        g.fillStyle = hi2; g.fillRect(px - Math.round(hw * 0.65), py, Math.max(2, Math.round(hw * 0.75)), 1);
+        g.fillStyle = hi; g.fillRect(px - Math.round(hw * 0.35), py - 1, Math.max(2, Math.round(hw * 0.55)), 1);
+        // 外緣碎松針點畫，打破生硬橢圓感
+        for (let s = -hw; s <= hw; s += 3) {
+          const hsh = Math.abs((px * 7 + s * 13 + py * 5) % 5);
+          if (hsh < 2) { g.fillStyle = s < 0 ? hi : c; g.fillRect(px + s, py - 1 - (hsh & 1), 1, 1); }
+          if (hsh === 3) { g.fillStyle = deep; g.fillRect(px + s, py + ph, 1, 1); }
+        }
+      };
+      // 不對稱虯枝與分層迎客松雲蓋
+      const tiers = Math.max(3, Math.min(6, Math.round(h / 10)));
+      for (let i = 0; i < tiers; i++) {
+        const t = i / Math.max(1, tiers - 1);
+        const ky = Math.round(trunkH * (0.42 + (1 - t) * 0.55));
+        const bx = txAt(ky), by = y - ky;
+        const reach = Math.round((0.18 + t * 0.28) * h);
+        const dir = (i % 2 === 0 ? -1 : 1) * (lean < 0 ? -1 : 1);
+        if (i > 0) {
+          BGX.line(g, bx, by + 2, bx + dir * reach, by - 1, trunkLo, 1);
+          BGX.line(g, bx, by + 1, bx - dir * Math.round(reach * 0.65), by, trunk, 1);
+        }
+        const ph = Math.max(3, Math.round(h * 0.11));
+        pad(bx + dir * Math.round(reach * 0.8), by - 2, Math.round(reach * 0.72) + 2, ph);
+        if (i > 0) pad(bx - dir * Math.round(reach * 0.55), by - 1, Math.round(reach * 0.56) + 1, Math.max(3, ph - 1));
       }
+      // 頂冠主雲蓋
+      const topX = txAt(trunkH), topY = y - h;
+      pad(topX, topY + 2, Math.round(h * 0.2), Math.max(4, Math.round(h * 0.12)));
     },
-    // 像素層次闊葉古樹（多團葉叢＋受光頂面＋深陰影底面＋分枝）
+    // 像素層次闊葉古樹（接地影＋盤根分枝＋四階有機葉叢＋外緣碎葉點畫）
     tree(g, R, x, y, h, trunk = '#3a2418', leaf = '#204a36', leaf2 = '#346848') {
       x = Math.round(x); y = Math.round(y); h = Math.round(h);
-      const tHi = P.shade(trunk, 0.22), tLo = P.shade(trunk, -0.35);
-      const lHi = P.shade(leaf2, 0.24), lLo = P.shade(leaf, -0.35);
-      // 樹幹與分岔
-      const tw = Math.max(3, Math.round(h * 0.09));
-      for (let k = 0; k < h * 0.68; k++) {
-        const t = k / (h * 0.68);
-        const w = Math.max(2, Math.round(tw * (1.25 - t * 0.55)));
-        const sx = Math.round(x + Math.sin(t * 2.4) * 1.5);
+      const tHi = P.shade(trunk, 0.25), tLo = P.shade(trunk, -0.36);
+      const lHi = P.shade(leaf2, 0.28), lLo = P.shade(leaf, -0.34), lDeep = P.shade(leaf, -0.5);
+      // 接地影與外露盤根
+      g.fillStyle = 'rgba(10,12,16,0.22)'; g.fillRect(x - Math.max(5, Math.round(h * 0.2)), y, Math.max(10, Math.round(h * 0.4)), 2);
+      const tw = Math.max(3, Math.round(h * 0.095));
+      g.fillStyle = tLo; g.fillRect(x - (tw >> 1) - 2, y - 1, tw + 4, 2);
+      // 彎曲主幹與樹皮高光暗紋
+      const trunkH = Math.round(h * 0.66);
+      for (let k = 0; k < trunkH; k++) {
+        const t = k / Math.max(1, trunkH);
+        const w = Math.max(2, Math.round(tw * (1.28 - t * 0.58)));
+        const sx = Math.round(x + Math.sin(t * 2.4) * 1.6);
         g.fillStyle = trunk; g.fillRect(sx - (w >> 1), y - k, w, 1);
         g.fillStyle = tHi; g.fillRect(sx - (w >> 1), y - k, 1, 1);
         g.fillStyle = tLo; g.fillRect(sx - (w >> 1) + w - 1, y - k, 1, 1);
+        if (k % 6 === 3 && w >= 4) { g.fillStyle = tLo; g.fillRect(sx, y - k, 1, 2); }
       }
-      BGX.line(g, x, y - h * 0.55, x - h * 0.26, y - h * 0.8, trunk, 2);
-      BGX.line(g, x, y - h * 0.52, x + h * 0.28, y - h * 0.78, trunk, 2);
-      // 葉叢團塊（先底影、再中色、最後受光高光）
+      // 主枝與細叉
+      BGX.line(g, x, y - h * 0.52, x - h * 0.28, y - h * 0.78, trunk, 2);
+      BGX.line(g, x, y - h * 0.5, x + h * 0.3, y - h * 0.76, trunk, 2);
+      BGX.line(g, x, y - h * 0.6, x - h * 0.06, y - h * 0.88, tLo, 1);
+      // 多團有機葉叢（先深底影 → 深葉 → 中葉 → 受光亮頂＋外緣碎葉點畫）
       const blobs = [];
-      for (let i = 0; i < 9; i++) {
-        const ang = (i / 9) * Math.PI * 2 + R() * 0.4;
-        const dist = (i === 0 ? 0 : (0.16 + R() * 0.24)) * h;
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + R() * 0.38;
+        const dist = (i === 0 ? 0.03 : (0.15 + R() * 0.23)) * h;
         blobs.push({
-          cx: Math.round(x + Math.cos(ang) * dist * 1.2),
-          cy: Math.round(y - h * 0.84 + Math.sin(ang) * dist * 0.65),
-          r: Math.max(4, Math.round(h * (0.13 + R() * 0.1))),
+          cx: Math.round(x + Math.cos(ang) * dist * 1.22),
+          cy: Math.round(y - h * 0.82 + Math.sin(ang) * dist * 0.64),
+          r: Math.max(4, Math.round(h * (0.12 + R() * 0.09))),
         });
       }
-      for (const b of blobs) BGX.disc(g, b.cx, b.cy + 2, b.r, lLo);
-      for (const b of blobs) BGX.disc(g, b.cx, b.cy, b.r, leaf);
+      for (const b of blobs) BGX.disc(g, b.cx, b.cy + 2, b.r, lDeep);
+      for (const b of blobs) BGX.disc(g, b.cx, b.cy + 1, b.r, lLo);
+      for (const b of blobs) BGX.disc(g, b.cx, b.cy, Math.max(2, b.r - 1), leaf);
       for (const b of blobs) {
-        BGX.disc(g, b.cx - 1, b.cy - Math.max(1, Math.round(b.r * 0.28)), Math.max(2, Math.round(b.r * 0.72)), leaf2);
-        if (b.cy < y - h * 0.82) {
-          BGX.disc(g, b.cx - 1, b.cy - Math.max(2, Math.round(b.r * 0.42)), Math.max(1, Math.round(b.r * 0.4)), lHi);
+        BGX.disc(g, b.cx - 1, b.cy - Math.max(1, Math.round(b.r * 0.26)), Math.max(2, Math.round(b.r * 0.72)), leaf2);
+        if (b.cy < y - h * 0.78) {
+          BGX.disc(g, b.cx - 1, b.cy - Math.max(2, Math.round(b.r * 0.4)), Math.max(1, Math.round(b.r * 0.42)), lHi);
+        }
+        // 外緣點畫碎葉簇，消除光滑圓球感
+        for (let j = 0; j < 6; j++) {
+          const a = R() * Math.PI * 2, d = b.r * (0.75 + R() * 0.42);
+          const lx = Math.round(b.cx + Math.cos(a) * d), ly = Math.round(b.cy + Math.sin(a) * d * 0.82);
+          g.fillStyle = ly < b.cy - 1 ? (j % 2 ? lHi : leaf2) : (j % 2 ? leaf : lLo);
+          g.fillRect(lx, ly, (j & 1) ? 2 : 1, 1);
         }
       }
     },
@@ -644,45 +682,47 @@
         }
       }
     },
-    // 仙俠飛簷牌坊（石柱礎、朱柱立體明暗、斗拱、匾額、翹角琉璃瓦頂）
+    // 仙俠飛簷牌坊（抱鼓石柱礎、朱柱立體明暗、金飾斗拱、匾額、舉折翹角鴟吻琉璃頂）
     archway(g, x, y, w, h, c = '#b83228', roof = '#2d3342') {
       x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
-      const hi = P.shade(c, 0.25), lo = P.shade(c, -0.34);
-      const rHi = P.shade(roof, 0.26), rLo = P.shade(roof, -0.32);
-      const gold = '#e8be58', stone = '#96948c', stoneLo = '#5e5d58';
+      const hi = P.shade(c, 0.26), lo = P.shade(c, -0.34);
+      const rHi = P.shade(roof, 0.28), rLo = P.shade(roof, -0.34);
+      const gold = '#e8be58', goldHi = '#fff0a4', stone = '#9c9a92', stoneHi = '#c6c2b8', stoneLo = '#5e5d58';
       const pw = Math.max(4, Math.round(w * 0.08));
       const lx = x - Math.round(w / 2), rx = x + Math.round(w / 2) - pw;
-      // 石柱礎
+      // 抱鼓石柱礎與立柱（立體受光＋雀替）
       for (const px of [lx, rx]) {
-        g.fillStyle = stoneLo; g.fillRect(px - 2, y - 4, pw + 4, 4);
-        g.fillStyle = stone; g.fillRect(px - 1, y - 5, pw + 2, 3);
-        // 立柱（立體受光）
-        g.fillStyle = c; g.fillRect(px, y - h, pw, h - 5);
-        g.fillStyle = hi; g.fillRect(px, y - h, 1, h - 5);
-        g.fillStyle = lo; g.fillRect(px + pw - 1, y - h, 1, h - 5);
+        g.fillStyle = stoneLo; g.fillRect(px - 3, y - 4, pw + 6, 4);
+        g.fillStyle = stone; g.fillRect(px - 2, y - 6, pw + 4, 4);
+        g.fillStyle = stoneHi; g.fillRect(px - 2, y - 6, pw + 4, 1);
+        g.fillStyle = c; g.fillRect(px, y - h, pw, h - 6);
+        g.fillStyle = hi; g.fillRect(px, y - h, 1, h - 6);
+        g.fillStyle = lo; g.fillRect(px + pw - 1, y - h, 1, h - 6);
       }
-      // 橫樑與額枋
+      // 橫樑、額枋與兩側雀替
       g.fillStyle = c; g.fillRect(lx - 4, y - h + 6, w + 8, 4);
       g.fillStyle = lo; g.fillRect(lx - 4, y - h + 9, w + 8, 1);
       g.fillStyle = gold; g.fillRect(lx, y - h + 7, w, 1);
+      g.fillStyle = gold; g.fillRect(lx + pw, y - h + 10, 3, 2); g.fillRect(rx - 3, y - h + 10, 3, 2);
       g.fillStyle = c; g.fillRect(lx - 6, y - h - 2, w + 12, 5);
       g.fillStyle = lo; g.fillRect(lx - 6, y - h + 2, w + 12, 1);
       // 斗拱細節
-      for (let bx = lx + 4; bx < rx; bx += 7) {
+      for (let bx = lx + 4; bx < rx; bx += 6) {
         g.fillStyle = gold; g.fillRect(bx, y - h + 3, 3, 2);
         g.fillStyle = lo; g.fillRect(bx + 1, y - h + 5, 1, 1);
       }
       // 中央金字匾額
-      const bw = Math.min(24, Math.round(w * 0.34));
+      const bw = Math.min(26, Math.round(w * 0.36));
       g.fillStyle = '#24140e'; g.fillRect(x - (bw >> 1), y - h + 1, bw, 8);
       g.fillStyle = gold; g.fillRect(x - (bw >> 1) + 1, y - h + 2, bw - 2, 1);
       g.fillRect(x - (bw >> 1) + 1, y - h + 7, bw - 2, 1);
       for (let i = 0; i < 3; i++) g.fillRect(x - 5 + i * 4, y - h + 4, 2, 2);
-      // 飛簷翹角大屋頂（瓦楞層次）
-      const rw = w + 22, rh = 8;
+      // 舉折飛簷翹角大屋頂（瓦楞層次＋瓦當滴水＋鴟吻＋寶珠）
+      const rw = w + 24, rh = 9;
       for (let k = 0; k < rh; k++) {
-        const inset = Math.round(k * 1.45);
-        const curW = Math.max(8, rw - inset * 2);
+        const t = k / (rh - 1);
+        const inset = Math.round(Math.pow(t, 0.86) * (rh - 1) * 1.65);
+        const curW = Math.max(10, rw - inset * 2);
         const ry = y - h - 2 - k;
         g.fillStyle = k === rh - 1 ? gold : k < 2 ? rLo : roof;
         g.fillRect(x - (curW >> 1), ry, curW, 1);
@@ -690,83 +730,107 @@
           g.fillStyle = rHi;
           for (let vx = x - (curW >> 1) + 2; vx < x + (curW >> 1) - 1; vx += 4) g.fillRect(vx, ry, 1, 1);
         }
+        if (k === 0) {
+          g.fillStyle = gold;
+          for (let vx = x - (curW >> 1) + 3; vx < x + (curW >> 1) - 2; vx += 4) g.fillRect(vx, ry, 2, 1);
+        }
       }
-      // 兩端飛簷翹角
+      // 正脊兩端鴟吻與中央金寶珠
+      const topW = Math.max(10, rw - Math.round((rh - 1) * 1.65) * 2);
+      g.fillStyle = gold; g.fillRect(x - (topW >> 1) - 1, y - h - rh - 3, 2, 3); g.fillRect(x + (topW >> 1) - 1, y - h - rh - 3, 2, 3);
+      g.fillStyle = goldHi; g.fillRect(x - (topW >> 1) - 2, y - h - rh - 4, 2, 2); g.fillRect(x + (topW >> 1), y - h - rh - 4, 2, 2);
+      g.fillStyle = gold; g.fillRect(x - 1, y - h - rh - 3, 3, 2); g.fillStyle = goldHi; g.fillRect(x, y - h - rh - 4, 1, 2);
+      // 兩端飛簷翹角與垂墜金鈴／紅穗
       for (const s of [-1, 1]) {
         const ex = x + s * (rw >> 1);
-        g.fillStyle = roof;
-        g.fillRect(ex + (s > 0 ? -1 : -3), y - h - 4, 4, 2);
-        g.fillStyle = rHi;
-        g.fillRect(ex + (s > 0 ? 1 : -4), y - h - 6, 3, 2);
-        g.fillStyle = gold;
-        g.fillRect(ex + (s > 0 ? 2 : -4), y - h - 7, 2, 1);
+        g.fillStyle = roof; g.fillRect(ex + (s > 0 ? -1 : -3), y - h - 4, 4, 2);
+        g.fillStyle = rHi; g.fillRect(ex + (s > 0 ? 1 : -4), y - h - 6, 3, 2);
+        g.fillStyle = gold; g.fillRect(ex + (s > 0 ? 2 : -4), y - h - 7, 2, 1);
+        g.fillStyle = goldHi; g.fillRect(ex + (s > 0 ? 3 : -5), y - h - 8, 1, 1);
+        g.fillStyle = gold; g.fillRect(ex + (s > 0 ? 1 : -2), y - h - 2, 1, 2);
+        g.fillStyle = c; g.fillRect(ex + (s > 0 ? 1 : -2), y - h, 1, 3);
       }
     },
-    // 多層飛簷寶塔
+    // 多層仙俠飛簷寶塔（須彌座、欄杆、舉折飛角風鈴、相輪金剎寶頂）
     pagoda(g, x, y, c = '#3a2c38', glow = '#ffd880') {
       x = Math.round(x); y = Math.round(y);
-      const hi = P.shade(c, 0.24), lo = P.shade(c, -0.32), gold = '#d8aa4a';
-      // 塔基
-      g.fillStyle = lo; g.fillRect(x - 18, y - 4, 36, 4);
-      g.fillStyle = hi; g.fillRect(x - 16, y - 5, 32, 1);
+      const hi = P.shade(c, 0.26), lo = P.shade(c, -0.34), gold = '#e0b44e', goldHi = '#fff2b0';
+      // 雙層須彌塔基
+      g.fillStyle = lo; g.fillRect(x - 20, y - 4, 40, 4);
+      g.fillStyle = hi; g.fillRect(x - 18, y - 6, 36, 2);
+      g.fillStyle = gold; g.fillRect(x - 16, y - 6, 32, 1);
       for (let i = 0; i < 5; i++) {
         const w = 24 - i * 3;
-        const yy = y - 4 - i * 13;
-        // 塔身
+        const yy = y - 5 - i * 13;
+        // 塔身與明暗柱邊
         g.fillStyle = c; g.fillRect(x - (w >> 1), yy - 9, w, 9);
         g.fillStyle = hi; g.fillRect(x - (w >> 1), yy - 9, 2, 9);
         g.fillStyle = lo; g.fillRect(x + (w >> 1) - 2, yy - 9, 2, 9);
-        // 暖光小窗
+        // 平座細欄杆
+        g.fillStyle = hi; g.fillRect(x - (w >> 1) - 1, yy - 2, w + 2, 1);
+        // 暖光拱門窗
         if (glow) {
-          g.fillStyle = glow;
-          g.fillRect(x - 1, yy - 6, 2, 4);
+          g.fillStyle = lo; g.fillRect(x - 2, yy - 7, 4, 5);
+          g.fillStyle = glow; g.fillRect(x - 1, yy - 6, 2, 4);
+          g.fillStyle = '#ffffff'; g.fillRect(x - 1, yy - 6, 1, 2);
         }
-        // 翹角塔簷
-        const ew = w + 12;
+        // 舉折翹角塔簷＋斗拱陰影＋簷角小風鈴
+        const ew = w + 14;
         g.fillStyle = lo; g.fillRect(x - (ew >> 1), yy - 10, ew, 2);
         g.fillStyle = c; g.fillRect(x - (ew >> 1) + 2, yy - 12, ew - 4, 2);
+        g.fillStyle = hi; g.fillRect(x - (ew >> 1) + 4, yy - 13, ew - 8, 1);
         g.fillStyle = hi;
-        g.fillRect(x - (ew >> 1) - 2, yy - 12, 3, 1);
-        g.fillRect(x + (ew >> 1) - 1, yy - 12, 3, 1);
-        g.fillRect(x - (ew >> 1) - 3, yy - 13, 2, 1);
-        g.fillRect(x + (ew >> 1) + 1, yy - 13, 2, 1);
+        g.fillRect(x - (ew >> 1) - 2, yy - 12, 3, 1); g.fillRect(x + (ew >> 1) - 1, yy - 12, 3, 1);
+        g.fillStyle = gold;
+        g.fillRect(x - (ew >> 1) - 3, yy - 13, 2, 1); g.fillRect(x + (ew >> 1) + 1, yy - 13, 2, 1);
+        // 簷角風鈴
+        g.fillStyle = gold; g.fillRect(x - (ew >> 1) - 2, yy - 10, 1, 2); g.fillRect(x + (ew >> 1) + 1, yy - 10, 1, 2);
       }
-      // 塔剎寶頂
-      const topY = y - 4 - 5 * 13;
+      // 相輪塔剎寶頂
+      const topY = y - 5 - 5 * 13;
       g.fillStyle = gold;
-      g.fillRect(x - 2, topY - 2, 4, 2);
-      g.fillRect(x - 1, topY - 12, 2, 10);
-      g.fillRect(x - 2, topY - 8, 4, 1);
-      g.fillRect(x - 2, topY - 5, 4, 1);
+      g.fillRect(x - 3, topY - 2, 6, 2);
+      g.fillRect(x - 1, topY - 13, 2, 11);
+      g.fillRect(x - 2, topY - 9, 4, 1); g.fillRect(x - 2, topY - 6, 4, 1);
+      g.fillStyle = goldHi; g.fillRect(x - 1, topY - 15, 2, 2);
     },
-    // 仙家水榭涼亭（漢白玉台基、紅／玉柱、重簷飛角、宮燈）
+    // 仙家水榭涼亭（漢白玉台基石階、紅／玉柱雀替、重簷飛角金脊、宮燈寶頂）
     pavilion(g, x, y, c = '#e8e2ec', roof = '#5a7098') {
       x = Math.round(x); y = Math.round(y);
-      const lo = P.shade(c, -0.25), hi = P.shade(c, 0.16);
-      const rHi = P.shade(roof, 0.28), rLo = P.shade(roof, -0.32), gold = '#e8c468';
-      // 漢白玉台基與石階
-      g.fillStyle = lo; g.fillRect(x - 36, y - 5, 72, 5);
-      g.fillStyle = hi; g.fillRect(x - 36, y - 6, 72, 2);
-      g.fillStyle = c; g.fillRect(x - 10, y - 4, 20, 4);
-      g.fillStyle = lo; g.fillRect(x - 10, y - 2, 20, 1);
-      // 欄杆與四柱
-      g.fillStyle = hi; g.fillRect(x - 32, y - 12, 64, 1);
-      for (let rx = x - 30; rx <= x + 30; rx += 5) { g.fillStyle = c; g.fillRect(rx, y - 11, 1, 5); }
+      const lo = P.shade(c, -0.25), hi = P.shade(c, 0.18);
+      const rHi = P.shade(roof, 0.3), rLo = P.shade(roof, -0.34), gold = '#e8c468', goldHi = '#fff4c0';
+      // 漢白玉須彌台基與三級石階
+      g.fillStyle = lo; g.fillRect(x - 38, y - 5, 76, 5);
+      g.fillStyle = hi; g.fillRect(x - 38, y - 6, 76, 2);
+      g.fillStyle = c; g.fillRect(x - 11, y - 4, 22, 4);
+      g.fillStyle = lo; g.fillRect(x - 11, y - 2, 22, 1); g.fillRect(x - 11, y - 4, 22, 1);
+      // 玉雕欄杆與望柱頭
+      g.fillStyle = hi; g.fillRect(x - 34, y - 12, 68, 1);
+      for (let rx = x - 32; rx <= x + 32; rx += 5) {
+        g.fillStyle = c; g.fillRect(rx, y - 11, 1, 5);
+        if (Math.abs(rx - x) === 32 || Math.abs(rx - x) === 12) { g.fillStyle = hi; g.fillRect(rx - 1, y - 14, 3, 2); }
+      }
+      // 四柱＋柱礎＋簷下額枋與雀替
       for (const dx of [-26, -10, 10, 26]) {
-        g.fillStyle = c; g.fillRect(x + dx - 1, y - 32, 3, 26);
-        g.fillStyle = hi; g.fillRect(x + dx - 1, y - 32, 1, 26);
-        g.fillStyle = lo; g.fillRect(x + dx + 1, y - 32, 1, 26);
+        g.fillStyle = lo; g.fillRect(x + dx - 2, y - 7, 5, 2);
+        g.fillStyle = c; g.fillRect(x + dx - 1, y - 32, 3, 25);
+        g.fillStyle = hi; g.fillRect(x + dx - 1, y - 32, 1, 25);
+        g.fillStyle = lo; g.fillRect(x + dx + 1, y - 32, 1, 25);
       }
-      // 軒簷小燈籠
+      g.fillStyle = gold; g.fillRect(x - 28, y - 30, 56, 1);
+      g.fillStyle = lo; g.fillRect(x - 28, y - 29, 56, 1);
+      // 軒簷小宮燈＋柔光
       for (const dx of [-18, 18]) {
-        g.fillStyle = '#3a2218'; g.fillRect(x + dx, y - 30, 1, 3);
-        g.fillStyle = '#ff9860'; g.fillRect(x + dx - 1, y - 27, 3, 4);
-        g.fillStyle = '#fff4c0'; g.fillRect(x + dx, y - 26, 1, 2);
+        g.fillStyle = '#3a2218'; g.fillRect(x + dx, y - 29, 1, 3);
+        g.fillStyle = '#e85038'; g.fillRect(x + dx - 1, y - 26, 3, 4);
+        g.fillStyle = goldHi; g.fillRect(x + dx, y - 25, 1, 2);
+        g.fillStyle = gold; g.fillRect(x + dx - 1, y - 27, 3, 1); g.fillRect(x + dx - 1, y - 22, 3, 1);
       }
-      // 重簷翹角亭頂
+      // 重簷舉折翹角亭頂（帶瓦壟與翼角起翹）
       const drawRoof = (ry, rw, rh) => {
         for (let k = 0; k < rh; k++) {
-          const cw = Math.max(4, Math.round(rw * (1 - Math.pow(k / rh, 0.85) * 0.85)));
+          const t = k / Math.max(1, rh - 1);
+          const cw = Math.max(4, Math.round(rw * (1 - Math.pow(t, 0.82) * 0.84)));
           g.fillStyle = k === 0 ? gold : k === 1 ? rLo : roof;
           g.fillRect(x - (cw >> 1), ry - k, cw, 1);
           if (k > 1 && k < rh - 1) {
@@ -775,18 +839,19 @@
           }
         }
         g.fillStyle = rHi;
-        g.fillRect(x - (rw >> 1) - 3, ry - 2, 4, 2);
-        g.fillRect(x + (rw >> 1) - 1, ry - 2, 4, 2);
+        g.fillRect(x - (rw >> 1) - 3, ry - 2, 4, 2); g.fillRect(x + (rw >> 1) - 1, ry - 2, 4, 2);
         g.fillStyle = gold;
-        g.fillRect(x - (rw >> 1) - 4, ry - 3, 2, 1);
-        g.fillRect(x + (rw >> 1) + 2, ry - 3, 2, 1);
+        g.fillRect(x - (rw >> 1) - 5, ry - 4, 3, 2); g.fillRect(x + (rw >> 1) + 2, ry - 4, 3, 2);
+        g.fillStyle = goldHi;
+        g.fillRect(x - (rw >> 1) - 6, ry - 5, 1, 1); g.fillRect(x + (rw >> 1) + 5, ry - 5, 1, 1);
       };
-      drawRoof(y - 31, 74, 8);
-      g.fillStyle = lo; g.fillRect(x - 20, y - 41, 40, 3);
-      drawRoof(y - 40, 50, 9);
-      // 金寶頂
-      g.fillStyle = gold; g.fillRect(x - 1, y - 54, 2, 6);
-      g.fillStyle = '#fff4c0'; g.fillRect(x - 1, y - 55, 2, 2);
+      drawRoof(y - 31, 76, 9);
+      g.fillStyle = lo; g.fillRect(x - 20, y - 42, 40, 3);
+      g.fillStyle = gold; g.fillRect(x - 18, y - 41, 36, 1);
+      drawRoof(y - 41, 52, 10);
+      // 蓮座金寶頂
+      g.fillStyle = gold; g.fillRect(x - 2, y - 53, 4, 2); g.fillRect(x - 1, y - 58, 2, 5);
+      g.fillStyle = goldHi; g.fillRect(x - 1, y - 59, 2, 2);
     },
     // 石拱橋（拱洞、石欄望柱、橋底倒影陰影）
     bridge(g, x, y, w, c = '#8a7a68') {
@@ -891,56 +956,72 @@
       }
       g.fillStyle = core; g.fillRect(x, y - h, 1, 1);
     },
-    // 古鎮飛簷屋舍剪影（馬頭牆、斜坡屋瓦、暖黃窗燈）
+    // 古鎮飛簷屋舍剪影（馬頭山牆、舉折瓦壟屋頂、立柱木窗、簷角小燈）
     houses(g, R, baseY, c = '#221c2c', winCol = '#f2b858') {
-      const hi = P.shade(c, 0.16), lo = P.shade(c, -0.25);
+      const hi = P.shade(c, 0.2), lo = P.shade(c, -0.28), roofLo = P.shade(c, -0.4);
       let x = -8;
       while (x < 328) {
         const w = Math.round(24 + R() * 28), h = Math.round(14 + R() * 18);
-        const gable = R() < 0.45;
-        // 牆體
+        const gable = R() < 0.5;
+        // 牆體＋左右明暗＋屋簷壓影
         g.fillStyle = c; g.fillRect(x, baseY - h, w, h + 10);
+        g.fillStyle = hi; g.fillRect(x, baseY - h, 1, h + 10);
         g.fillStyle = lo; g.fillRect(x + w - 3, baseY - h, 3, h + 10);
+        g.fillStyle = roofLo; g.fillRect(x, baseY - h, w, 2);
         if (gable) {
-          // 馬頭牆階梯山牆
+          // 階梯式馬頭山牆＋瓦壓頂
           g.fillStyle = c;
-          g.fillRect(x - 1, baseY - h - 5, 4, 6);
-          g.fillRect(x + w - 3, baseY - h - 5, 4, 6);
+          g.fillRect(x - 1, baseY - h - 5, 4, 6); g.fillRect(x + w - 3, baseY - h - 5, 4, 6);
+          g.fillRect(x + 1, baseY - h - 8, 3, 3); g.fillRect(x + w - 4, baseY - h - 8, 3, 3);
           g.fillStyle = hi;
-          g.fillRect(x - 2, baseY - h - 6, 5, 1);
-          g.fillRect(x + w - 3, baseY - h - 6, 5, 1);
+          g.fillRect(x - 2, baseY - h - 6, 5, 1); g.fillRect(x + w - 3, baseY - h - 6, 5, 1);
+          g.fillRect(x, baseY - h - 9, 5, 1); g.fillRect(x + w - 5, baseY - h - 9, 5, 1);
         }
-        // 翹角斜屋頂
-        for (let k = 0; k < 6; k++) {
-          const cw = w + 10 - k * 2;
-          g.fillStyle = k === 5 ? hi : lo;
-          g.fillRect(x - 5 + k, baseY - h - k, cw, 1);
+        // 舉折飛簷斜坡屋頂＋瓦壟高光＋翼角起翹
+        for (let k = 0; k < 7; k++) {
+          const cw = w + 12 - k * 2;
+          const ry = baseY - h - k;
+          g.fillStyle = k === 6 ? hi : k < 2 ? roofLo : lo;
+          g.fillRect(x - 6 + k, ry, cw, 1);
+          if (k >= 2 && k < 6) {
+            g.fillStyle = c;
+            for (let vx = x - 4 + k; vx < x - 6 + k + cw - 2; vx += 4) g.fillRect(vx, ry, 1, 1);
+          }
         }
+        // 正脊兩端微翹小脊飾＋飛簷翼角
         g.fillStyle = hi;
-        g.fillRect(x - 7, baseY - h - 2, 3, 1);
-        g.fillRect(x + w + 4, baseY - h - 2, 3, 1);
-        // 窗戶暖光
-        if (winCol && R() < 0.72) {
+        g.fillRect(x - 8, baseY - h - 2, 3, 1); g.fillRect(x + w + 5, baseY - h - 2, 3, 1);
+        g.fillRect(x - 9, baseY - h - 3, 2, 1); g.fillRect(x + w + 7, baseY - h - 3, 2, 1);
+        g.fillRect(x + 1, baseY - h - 7, 2, 1); g.fillRect(x + w - 3, baseY - h - 7, 2, 1);
+        // 窗戶暖光（格窗＋偶爾簷下掛一盞微光小紅燈）
+        if (winCol && R() < 0.74) {
           const wy = baseY - h + 5;
           const wn = w > 34 ? 2 : 1;
           for (let j = 0; j < wn; j++) {
             const wx = Math.round(x + (j + 1) * (w / (wn + 1)) - 3);
-            g.fillStyle = lo; g.fillRect(wx - 1, wy - 1, 7, 6);
+            g.fillStyle = roofLo; g.fillRect(wx - 1, wy - 1, 7, 6);
             g.fillStyle = winCol; g.fillRect(wx, wy, 5, 4);
+            g.fillStyle = '#fff4c8'; g.fillRect(wx + 1, wy + 1, 3, 2);
             g.fillStyle = c; g.fillRect(wx + 2, wy, 1, 4); g.fillRect(wx, wy + 2, 5, 1);
+          }
+          if (R() < 0.35) {
+            g.fillStyle = '#d8422c'; g.fillRect(x + 2, baseY - h + 2, 2, 3);
+            g.fillStyle = '#ffe088'; g.fillRect(x + 2, baseY - h + 3, 1, 1);
           }
         }
         x += w + Math.round(3 + R() * 8);
       }
     },
-    // 仙桃樹（虬枝 + 層次雲霞桃花冠 + 仙桃點綴）
+    // 仙桃樹（盤根虯枝＋多層雲霞有機桃花簇＋飄逸外緣花點＋蟠桃點綴）
     peachTree(g, R, x, y, h) {
       x = Math.round(x); y = Math.round(y); h = Math.round(h);
-      const tMid = '#4c2c22', tHi = '#6e4232', tLo = '#2c1814';
+      const tMid = '#4c2c22', tHi = '#724634', tLo = '#2a1610';
+      g.fillStyle = 'rgba(24,10,20,0.22)'; g.fillRect(x - Math.max(5, Math.round(h * 0.2)), y, Math.max(10, Math.round(h * 0.4)), 2);
+      g.fillStyle = tLo; g.fillRect(x - 4, y - 1, 9, 2);
       for (let k = 0; k < h * 0.72; k++) {
         const t = k / (h * 0.72);
         const cx = Math.round(x + Math.sin(t * 2.5 + x) * 2.5);
-        const w = Math.max(2, Math.round(4.5 - t * 2));
+        const w = Math.max(2, Math.round(5 - t * 2.4));
         g.fillStyle = tMid; g.fillRect(cx - (w >> 1), y - k, w, 1);
         g.fillStyle = tHi; g.fillRect(cx - (w >> 1), y - k, 1, 1);
         g.fillStyle = tLo; g.fillRect(cx - (w >> 1) + w - 1, y - k, 1, 1);
@@ -949,42 +1030,53 @@
       BGX.line(g, x, y - h * 0.52, x + h * 0.36, y - h * 0.8, tMid, 2);
       BGX.line(g, x, y - h * 0.65, x + h * 0.08, y - h * 0.94, tMid, 1);
       const blobs = [];
-      for (let i = 0; i < 11; i++) {
-        const ang = (i / 11) * Math.PI * 2 + R() * 0.4;
-        const d = (i < 2 ? 0.08 : 0.2 + R() * 0.25) * h;
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2 + R() * 0.38;
+        const d = (i < 2 ? 0.08 : 0.19 + R() * 0.25) * h;
         blobs.push({
           cx: Math.round(x + Math.cos(ang) * d * 1.25),
           cy: Math.round(y - h * 0.86 + Math.sin(ang) * d * 0.58),
-          r: Math.max(4, Math.round(h * (0.12 + R() * 0.1))),
+          r: Math.max(4, Math.round(h * (0.11 + R() * 0.09))),
         });
       }
-      for (const b of blobs) BGX.disc(g, b.cx, b.cy + 2, b.r, '#a4486c');
+      for (const b of blobs) BGX.disc(g, b.cx, b.cy + 2, b.r, '#984066');
       for (const b of blobs) BGX.disc(g, b.cx, b.cy, b.r, '#e482a4');
       for (const b of blobs) BGX.disc(g, b.cx - 1, b.cy - 2, Math.max(2, Math.round(b.r * 0.72)), '#fcb4cc');
-      for (const b of blobs) if (b.cy < y - h * 0.86) BGX.disc(g, b.cx - 1, b.cy - 3, Math.max(1, Math.round(b.r * 0.42)), '#ffe6f0');
-      // 垂掛蟠桃與綠葉
-      for (let i = 0; i < 5; i++) {
-        const px = Math.round(x + (R() - 0.5) * h * 0.72), py = Math.round(y - h * 0.86 + R() * h * 0.24);
+      for (const b of blobs) {
+        if (b.cy < y - h * 0.84) BGX.disc(g, b.cx - 1, b.cy - 3, Math.max(1, Math.round(b.r * 0.42)), '#ffe8f2');
+        // 散落外緣花瓣像素簇，柔化樹冠輪廓
+        for (let j = 0; j < 5; j++) {
+          const a = R() * Math.PI * 2, d = b.r * (0.78 + R() * 0.45);
+          g.fillStyle = j % 3 === 0 ? '#fff4f8' : j % 2 ? '#fcb4cc' : '#c86086';
+          g.fillRect(Math.round(b.cx + Math.cos(a) * d), Math.round(b.cy + Math.sin(a) * d * 0.8), (j & 1) ? 2 : 1, 1);
+        }
+      }
+      // 垂掛蟠桃與嫩綠葉點綴
+      for (let i = 0; i < 6; i++) {
+        const px = Math.round(x + (R() - 0.5) * h * 0.74), py = Math.round(y - h * 0.86 + R() * h * 0.24);
         g.fillStyle = '#ff6c82'; g.fillRect(px - 1, py, 3, 2); g.fillRect(px, py - 1, 1, 3);
-        g.fillStyle = '#ffd8c4'; g.fillRect(px - 1, py, 1, 1);
+        g.fillStyle = '#ffe0cc'; g.fillRect(px - 1, py, 1, 1);
         g.fillStyle = '#4e9c52'; g.fillRect(px + 1, py - 2, 2, 1);
       }
     },
-    // 前景框景松枝／岩角（只畫在畫面最邊緣，絕不遮擋人物 x=46..130 與敵人 x=200..275）
+    // 前景框景松枝（只畫在畫面最邊緣，有機層次松針雲簇與碎葉邊緣，絕不遮擋戰鬥區）
     frameBoughs(g, c = '#0e1e1c', hi = '#203c36', side = 'both') {
+      const lo = P.shade(c, -0.35), hi2 = P.shade(hi, 0.25);
       const drawOne = (sx, dir) => {
-        // 樹幹角
         g.fillStyle = '#18100c';
         g.fillRect(sx, 0, dir > 0 ? 4 : -4, 42);
-        BGX.line(g, sx, 16, sx + dir * 28, 24, '#1e1410', 2);
-        BGX.line(g, sx, 8, sx + dir * 18, 12, '#1e1410', 1);
+        BGX.line(g, sx, 17, sx + dir * 29, 24, '#1e1410', 2);
+        BGX.line(g, sx, 8, sx + dir * 19, 12, '#1e1410', 1);
         for (const [ox, oy, rw] of [[6, 12, 10], [16, 18, 12], [26, 22, 9], [10, 6, 8]]) {
           const cx = sx + dir * ox;
-          g.fillStyle = c;
-          g.fillRect(cx - rw, oy, rw * 2, 4);
-          g.fillRect(cx - rw + 2, oy - 2, rw * 2 - 4, 2);
-          g.fillStyle = hi;
-          g.fillRect(cx - rw + 3, oy - 2, rw, 1);
+          g.fillStyle = lo; g.fillRect(cx - rw + 1, oy + 3, rw * 2 - 2, 2);
+          g.fillStyle = c; g.fillRect(cx - rw, oy, rw * 2, 3); g.fillRect(cx - rw + 2, oy - 2, rw * 2 - 4, 2);
+          g.fillStyle = hi; g.fillRect(cx - rw + 3, oy - 2, Math.max(3, rw), 1);
+          g.fillStyle = hi2; g.fillRect(cx - rw + 4, oy - 3, Math.max(2, rw - 3), 1);
+          for (let s = -rw; s <= rw; s += 3) {
+            g.fillStyle = s < 0 ? hi : c; g.fillRect(cx + s, oy - 3 + ((s + ox) & 1), 1, 1);
+            g.fillStyle = lo; g.fillRect(cx + s + 1, oy + 4, 1, 1);
+          }
         }
       };
       if (side === 'both' || side === 'left') drawOne(0, 1);
@@ -5552,10 +5644,13 @@ const POSE39_MOTIONS = {
     POSE39_MOTIONS._swing(d, k, ph, { len: 4, draw: (h, a) => { const t = d.at(h.x, h.y, a, 3); d.line(d.C.wood, h.x, h.y, t.x, t.y); d.px(d.C.ironL, t.x, t.y, 2, 2); } });
   },
   ruler(d, k, ph) {
-    d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', 10, 12) : d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 11]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    d.armTo('L', P39.lerp(2, 1, q), 12);
+    const h = ph === 'wind'
+      ? d.armTo('R', P39.lerp(9, 8.5, q), P39.lerp(12, 11, q))
+      : d.armTo('R', P39.kf(k, [[0, 8.5], [0.28, 12], [0.7, 11.5], [1, 11]]), P39.kf(k, [[0, 11], [0.28, 10], [1, 10.5]]));
     const t = P39I.shaft(d, h, 0, 1, ph === 'wind' ? 3 : 5, d.C.iron); d.px(d.C.ironL, t.x, t.y);
-    if (ph === 'act' && k > 0.3) d.glow(() => d.line('#c0c8d0', t.x + 1, t.y, t.x + 1 + Math.round(6 * P39.seg(k, 0.3, 0.8)), t.y + 1), 0.6);
+    if (ph === 'act' && k > 0.25) d.glow(() => d.line('#c0c8d0', t.x + 1, t.y, t.x + 1 + Math.round(6 * P39.seg(k, 0.25, 0.8)), t.y + 1), 0.6);
   },
   // —— 戟：雙手自然握桿，往後收 → 往前刺 ——
   halberd(d, k, ph) {
@@ -5585,12 +5680,13 @@ const POSE39_MOTIONS = {
     if (k > 0.3 && k < 0.85) d.glow(() => { for (let i = 0; i < 3; i++) d.px('#e8f4ff', h.x + 4 + i * 2 + Math.round(k * 6), h.y - 1 + i); }, 0.6);
   },
   fanCast(d, k, ph) {
-    // 胡九娘：一手把扇子舉在身側偏上，一手往前推出狐火
-    const L = d.armTo('L', 1, 8); P39I.fan(d, L, -120, true);
+    // 胡九娘：一手平滑舉扇至身側偏上，一手蓄力再往前優雅推出狐火
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    const L = d.armTo('L', P39.lerp(2, 1, q), P39.lerp(12, 8, q)); P39I.fan(d, L, P39.lerp(-70, -120, q), q > 0.35);
     const f = Math.floor(k * 20) % 2 ? '#ffb050' : '#ff7030';
-    if (ph === 'wind') { const h = d.armTo('R', 10, 11); d.glow(() => d.px(f, h.x + 1, h.y - 1), 0.4 + 0.5 * k); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 11], [0.3, 10], [1, 10]]));
-    d.glow(() => { d.px(f, h.x + 1, h.y - 1, 2, 2); d.px('#ffe0a0', h.x + 1, h.y - 1); }, 0.9);
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 9.5, q), P39.lerp(12, 11, q)); d.glow(() => d.px(f, h.x + 1, h.y - 1), 0.4 + 0.5 * q); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 9.5], [0.3, 12], [0.75, 11.8], [1, 11]]), P39.kf(k, [[0, 11], [0.3, 10], [1, 10.5]]));
+    d.glow(() => { d.px(f, h.x + 1, h.y - 1, 2, 2); d.px('#ffe0a0', h.x + 1, h.y - 1); }, 0.9 * (1 - P39.seg(k, 0.7, 1) * 0.5));
   },
   // —— 符 ——
   talisman(d, k, ph) {
@@ -5609,9 +5705,9 @@ const POSE39_MOTIONS = {
   },
   // —— 珠 ——
   orb(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); P39I.orb(d, 6, 11, k > 0.5 ? 1 : 0, '#c8e0ff'); return; }
-    const h = d.armTo('R', P39.kf(k, [[0, 8], [0.3, 12], [1, 12]]), P39.kf(k, [[0, 12], [0.3, 10], [1, 10]]));
-    d.armTo('L', 1, 12);
+    if (ph === 'wind') { const q = P39.ease(k); d.armTo('R', P39.lerp(9, 8, q), P39.lerp(12, 11.5, q)); d.armTo('L', P39.lerp(2, 4, q), P39.lerp(12, 11.5, q)); P39I.orb(d, 6, 11, q > 0.5 ? 1 : 0, '#c8e0ff'); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 8], [0.28, 12], [0.8, 11.8], [1, 11]]), P39.kf(k, [[0, 11.5], [0.28, 10], [1, 10.5]]));
+    d.armTo('L', P39.kf(k, [[0, 4], [0.3, 1], [1, 1]]), 12);
     P39I.orb(d, h.x + 1, h.y - 1, k < 0.6 ? 2 : 1, '#c8e0ff');
   },
   orbUp(d, k, ph) {
@@ -5691,29 +5787,35 @@ const POSE39_MOTIONS = {
   // —— 鈴、琴、鏡 ——
   bell(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', 11, 8);
-    const sw = ph === 'act' ? Math.round(Math.sin(k * 40)) : 0;
-    d.px(d.C.gold, h.x + sw, h.y + 1, 2, 2); d.px('#a07020', h.x + sw, h.y + 3, 2, 1);
+    const sw = ph === 'act' ? Math.sin(k * Math.PI * 6) * (1 - k * 0.35) : 0;
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 8, P39.ease(k))) : d.armTo('R', 10.8 + sw * 0.7, 8 + Math.abs(sw) * 0.4);
+    const sx = Math.round(sw * 1.1);
+    d.px(d.C.gold, h.x + sx, h.y + 1, 2, 2); d.px('#a07020', h.x + sx, h.y + 3, 2, 1);
     if (ph === 'act') POSE39_MOTIONS._rings(d, h.x + 1, h.y + 2, k, '#ffe8a0');
   },
   bellRing(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 7, k)) : d.armTo('R', 10, 7);
-    const sw = ph === 'act' ? Math.round(Math.sin(k * 30) * 1.2) : 0;
-    d.px(d.C.gold, h.x + sw, h.y - 4, 3, 3); d.px('#a07020', h.x + sw, h.y - 1, 3, 1); d.px(d.C.gold, h.x + 1 + sw, h.y - 5);
+    const sw = ph === 'act' ? Math.sin(k * Math.PI * 5) * (1 - k * 0.3) : 0;
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))) : d.armTo('R', 10 + sw * 0.8, 7);
+    const sx = Math.round(sw * 1.2);
+    d.px(d.C.gold, h.x + sx, h.y - 4, 3, 3); d.px('#a07020', h.x + sx, h.y - 1, 3, 1); d.px(d.C.gold, h.x + 1 + sx, h.y - 5);
     if (ph === 'act') POSE39_MOTIONS._rings(d, h.x + 1, h.y - 3, k, '#ffe8a0');
   },
   _rings(d, x, y, k, col) { d.glow(() => { for (let i = 0; i < 2; i++) { const r = 2 + ((k * 2 + i * 0.5) % 1) * 8; for (let a = -75; a <= 75; a += 25) { const p = d.at(x, y, a, r); d.px(col, p.x, p.y); } } }, 0.65); },
   qin(d, k, ph) {
     P39I.qin(d, 7, 12);
-    d.armTo('L', 6, 9);
-    const st = ph === 'act' ? Math.round(Math.sin(k * 36) * 1.1) : 0;
-    d.armTo('R', 8, 12 + st);
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    const fret = ph === 'act' ? Math.sin(k * Math.PI * 3) * 0.8 : 0;
+    d.armTo('L', P39.lerp(3, 6, q), P39.lerp(12, 9.2 + fret, q));
+    const st = ph === 'act' ? Math.sin(k * Math.PI * 8) * 1.2 : 0, sx = ph === 'act' ? Math.cos(k * Math.PI * 8) * 0.7 : 0;
+    d.armTo('R', P39.lerp(9, 8.2 + sx, q), P39.lerp(12, 11.8 + st, q));
     if (ph === 'act') d.glow(() => { for (let i = 0; i < 3; i++) { const s = (k * 2 + i / 3) % 1; d.px('#ffe8a0', 11 + s * 10, 9 - s * 4 + i); } }, 0.85);
   },
   mirror(d, k, ph) {
     d.armTo('L', 1, 12);
-    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 8, k)) : d.armTo('R', 12, 9);
+    const h = ph === 'wind'
+      ? d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 8.5, P39.ease(k)))
+      : d.armTo('R', P39.kf(k, [[0, 10], [0.25, 12], [0.8, 12], [1, 11]]), P39.kf(k, [[0, 8.5], [0.25, 9], [1, 9.5]]));
     d.px('#8a6a3a', h.x, h.y - 2, 3, 3); d.px('#e0ecf8', h.x + 1, h.y - 1);
     if (ph === 'act') d.glow(() => { const l = Math.round(4 + k * 10); d.line('#e0f0ff', h.x + 3, h.y - 1, h.x + 3 + l, h.y - 1 - Math.round(l / 6)); d.line('#e0f0ff', h.x + 3, h.y, h.x + 3 + l, h.y + Math.round(l / 5)); }, 0.55);
   },
@@ -5774,39 +5876,46 @@ const POSE39_MOTIONS = {
     for (let q = 0; q < k; q += 0.06) { const o = P(q); d.px(d.C.ink, o.x + 2, o.y - 3); }
   },
   groundPalm(d, k, ph) {
-    const rx = ph === 'wind' ? P39.lerp(9, 10, k) : 11, ry = ph === 'wind' ? P39.lerp(12, 11, k) : 13;
-    const lx = ph === 'wind' ? P39.lerp(4, 5, k) : 6;
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    const rx = ph === 'wind' ? P39.lerp(9, 10, q) : P39.kf(k, [[0, 10], [0.25, 11.5], [1, 11]]);
+    const ry = ph === 'wind' ? P39.lerp(12, 9.5, q) : P39.kf(k, [[0, 9.5], [0.25, 13.5], [0.85, 13.5], [1, 12.5]]);
+    const lx = ph === 'wind' ? P39.lerp(3, 5, q) : P39.kf(k, [[0, 5], [0.25, 6.5], [1, 6]]);
     d.armTo('R', rx, ry); d.armTo('L', lx, ry);
     if (ph === 'act') for (let i = 0; i < 3; i++) { const hgt = Math.round(P39.seg(k, i * 0.15, 0.6 + i * 0.1) * 3); for (let j = 0; j < hgt; j++) d.px(j === hgt - 1 ? '#a0e070' : '#4a9a3a', 14 + i * 3, 17 - j); }
   },
   palm(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); P39I.orb(d, 6, 11, k > 0.5 ? 1 : 0, '#c8e0ff'); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 12, q), P39.lerp(12, 10, q));
-    d.armTo('L', P39.lerp(4, 7, q), 12);
+    if (ph === 'wind') { const q = P39.ease(k); d.armTo('R', P39.lerp(9, 7.8, q), P39.lerp(12, 11.5, q)); d.armTo('L', P39.lerp(2, 4.2, q), P39.lerp(12, 11.5, q)); P39I.orb(d, 6, 11, q > 0.5 ? 1 : 0, '#c8e0ff'); return; }
+    const q = P39.kf(k, [[0, 0], [0.28, 1], [0.78, 0.96], [1, 0.78]]);
+    const h = d.armTo('R', P39.lerp(7.8, 12, q), P39.lerp(11.5, 10, q));
+    d.armTo('L', P39.lerp(4.2, 7, q), P39.lerp(11.5, 11.8, q));
     d.glow(() => d.px('#c8e0ff', h.x + 1, h.y, 1, 3), 0.75 * (1 - P39.seg(k, 0.6, 1)));
   },
   redPalm(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 9, 12); d.armTo('L', 2, 11); d.glow(() => d.px('#ff4040', 9, 12, 2, 2), 0.5 * k); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(9, 12, q), P39.lerp(12, 11, q));
+    if (ph === 'wind') { const q = P39.ease(k); d.armTo('R', P39.lerp(9, 8, q), P39.lerp(12, 11.5, q)); d.armTo('L', P39.lerp(2, 1.5, q), 11); d.glow(() => d.px('#ff4040', 8.5, 11.5, 2, 2), 0.5 * q); return; }
+    const q = P39.kf(k, [[0, 0], [0.28, 1], [0.8, 0.95], [1, 0.78]]);
+    const h = d.armTo('R', P39.lerp(8, 12, q), P39.lerp(11.5, 10.8, q));
     d.armTo('L', 1, 11);
     d.px('#c02020', h.x, h.y - 1, 2, 3); d.glow(() => d.px('#ff5050', h.x - 1, h.y - 2, 4, 5), 0.55 * (1 - P39.seg(k, 0.5, 1)));
   },
   splash(d, k, ph) {
     d.armTo('L', 1, 12);
-    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 10, k), P39.lerp(12, 13, k)); return; }
+    if (ph === 'wind') { d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 13, P39.ease(k))); return; }
     const h = d.armTo('R', P39.kf(k, [[0, 10], [0.4, 12], [1, 11]]), P39.kf(k, [[0, 13], [0.4, 8], [1, 9]]));
     if (k > 0.25) { const s = P39.seg(k, 0.25, 1); for (let i = 0; i < 4; i++) d.px(i % 2 ? '#c02030' : '#e04050', h.x + 2 + s * (6 + i * 3), h.y - 3 + i * 2 + s * s * 4); }
   },
   steamPush(d, k, ph) {
-    if (ph === 'wind') { d.armTo('R', 8, 12); d.armTo('L', 4, 12); d.glow(() => d.px('#d0d8e0', 6, 10 - Math.round(k * 3)), 0.5); return; }
-    const q = P39.out(P39.seg(k, 0, 0.3)), h = d.armTo('R', P39.lerp(8, 12, q), P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(4, 7, q), 12);
+    if (ph === 'wind') { const q = P39.ease(k); d.armTo('R', P39.lerp(9, 7.8, q), P39.lerp(12, 11.5, q)); d.armTo('L', P39.lerp(2, 4.2, q), P39.lerp(12, 11.5, q)); d.glow(() => d.px('#d0d8e0', 6, 10 - Math.round(q * 3)), 0.5); return; }
+    const q = P39.kf(k, [[0, 0], [0.28, 1], [0.8, 0.95], [1, 0.8]]);
+    const h = d.armTo('R', P39.lerp(7.8, 12, q), P39.lerp(11.5, 10, q)); d.armTo('L', P39.lerp(4.2, 7, q), 12);
     d.glow(() => { for (let i = 0; i < 4; i++) { const s = (k * 1.5 + i * 0.25) % 1; d.px('#d8e0e8', h.x + 2 + s * 10, h.y - 1 + i - s * 3, 2, 2); } }, 0.5);
   },
   wok(d, k, ph) {
-    const toss = ph === 'act' ? Math.abs(Math.sin(k * Math.PI * 2)) : 0;
-    const h = d.armTo('R', 11, 12 - Math.round(toss * 2)); d.armTo('L', 1, 12);
+    const dip = ph === 'wind' ? P39.ease(k) : 0;
+    const toss = ph === 'act' ? Math.sin(k * Math.PI * 2) : 0;
+    const h = d.armTo('R', ph === 'wind' ? P39.lerp(10, 10.5, dip) : 11 + toss * 0.6, ph === 'wind' ? P39.lerp(12, 13, dip) : 11.8 - Math.abs(toss) * 2.2);
+    d.armTo('L', 1, 12);
     d.px('#3a3a42', h.x, h.y - 1, 4, 1); d.px('#3a3a42', h.x + 1, h.y, 2, 1);
-    if (ph === 'act') d.glow(() => { d.px(Math.floor(k * 20) % 2 ? '#ffb040' : '#ff6020', h.x + 1, h.y - 2 - Math.round(toss * 2), 2, 1); d.px('#ffe080', h.x + 2, h.y - 3 - Math.round(toss * 3)); }, 0.9);
+    if (ph === 'act') d.glow(() => { d.px(Math.floor(k * 20) % 2 ? '#ffb040' : '#ff6020', h.x + 1, h.y - 2 - Math.round(Math.abs(toss) * 2), 2, 1); d.px('#ffe080', h.x + 2, h.y - 3 - Math.round(Math.abs(toss) * 3)); }, 0.9);
   },
   // —— 護體、助陣 ——
   brace(d, k, ph) {

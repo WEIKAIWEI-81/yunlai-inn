@@ -3378,3 +3378,30 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
 .ops-mv162 { font: inherit; font-size: 11px; line-height: 1.3; padding: 1px 0; border: 1px solid var(--ink2); border-radius: 3px; background: #fff8e6; color: var(--ink); cursor: pointer; }
 .ops-mv162:hover { background: var(--gold); color: #3a2410; }
 @media (max-width: 520px) { .ops-slots.fl162 { grid-template-columns: 1fr; } }
+
+/* ===== v163choice：事件選項一個一行、前面編號、花費放右邊（ui-06 的 Choice163） ===== */
+.modal-box.ev163 .modal-body h2 { padding-bottom: 6px; border-bottom: 2px dashed var(--paper3); }
+.modal-box.ev163 .modal-body p { font-size: 15.5px; line-height: 1.75; margin: 8px 0 2px; }
+.modal-btns.ch163-list { flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap; gap: 7px; padding: 12px 16px 14px; }
+.btn.ch163 { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 12px 8px 10px; font-size: 15px; line-height: 1.45; }
+.btn.ch163 .ch163-n {
+  flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ink); color: var(--paper); font-size: 12.5px; font-weight: bold; border-radius: 50%; font-family: var(--serif);
+}
+.btn.ch163 .ch163-t { flex: 1; min-width: 0; }
+.btn.ch163 .ch163-t small { display: block; font-size: 11.5px; color: #a03c32; margin-top: 1px; }
+.btn.ch163 .ch163-tag { flex: none; font-size: 12.5px; line-height: 1.5; padding: 0 8px; border: 2px solid var(--paper3); border-radius: 10px; background: #fffaea; color: var(--ink2); white-space: nowrap; }
+.btn.ch163 .ch163-tag.cost { color: #a03c32; border-color: #d8a898; background: #fff1ea; }
+.btn.ch163 .ch163-tag.gain { color: #2f7a2a; border-color: #a8c890; background: #f2fbe8; }
+.btn.ch163:hover:not(:disabled) { background: #fff3d6; box-shadow: inset 4px 0 0 var(--gold), inset -2px -2px 0 var(--paper3), 0 2px 0 var(--ink); }
+.btn.ch163:hover:not(:disabled) .ch163-n { background: var(--red); }
+.btn.ch163:disabled .ch163-n { background: #8a7a6a; }
+.btn.ch163.dim small { display: block; }
+.dlg-choices { gap: 7px; }
+.dlg-choices .btn.ch163 { max-width: 640px; }
+.dlg-choices .btn.ch163.off small { font-size: 11.5px; }
+@media (max-width: 640px) {
+  .modal-btns.ch163-list { padding: 8px 10px 10px; gap: 6px; }
+  .modal-btns.ch163-list .btn.ch163 { flex: none; }
+  .btn.ch163 { font-size: 14.5px; padding: 7px 10px 7px 8px; gap: 8px; }
+}

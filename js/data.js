@@ -214,12 +214,13 @@ const START_RECIPES = ['noodle', 'friedrice', 'greens', 'tofusoup', 'tea', 'bun'
 
 // ---------------- 客棧等級 ----------------
 // tables: 每張桌的座位數；stone: 升級所需石材
+// v163（作者 2026-12-20）：灶台一、二級 1 個，三、四級 2 個，五、六級 3 個（掌勺的人數上限跟著灶台走）
 const INN_LEVELS = [
   null,
   { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
-  { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 2, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
+  { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
   { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 500,  stone: 20, roomPrice: 60 },
-  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 3, plots: 6, cost: 20000, rep: 1500, stone: 40, roomPrice: 80 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 20000, rep: 1500, stone: 40, roomPrice: 80 },
   { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 40000, rep: 3000, stone: 60, roomPrice: 110 },
   // v20：三周目起才能擴建的第六級；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
   { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 4500, stone: 100, roomPrice: 150, cycle: 3 },
@@ -247,6 +248,9 @@ const DECORS = [
   // v159（作者 2026-12-20）：盆景、紅燈籠、表演台可以升級，up 是第 2 級起每一級的總數；升到最高級和原本一次買的一樣（錢也一樣）
   { id: 'plant',    name: '盆景',     cost: 100,   lv: 1, desc: '滿意度 +1',            sat: 1,
     up: [{ cost: 50, desc: '滿意度 +1.5', sat: 1.5 }, { cost: 50, desc: '滿意度 +2', sat: 2 }] },
+  // v163（作者 2026-12-20）：洗碗台，三級，洗碗越來越快（Dish163 讀 wash）
+  { id: 'sink',     name: '洗碗台',   cost: 300,   lv: 1, desc: '洗碗速度 +30%',        wash: 0.3,
+    up: [{ cost: 900, desc: '洗碗速度 +60%', wash: 0.6 }, { cost: 2400, stone: 10, desc: '洗碗速度 +100%', wash: 1.0 }] },
   { id: 'lantern',  name: '紅燈籠',   cost: 150,   lv: 1, desc: '來客 +2%',             guests: 0.02,
     up: [{ cost: 125, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { cost: 125, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }] },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4 },
@@ -338,7 +342,7 @@ const JOBS = {
   cook:    { name: '掌勺', attr: 'cook',  stamina: 24, desc: '在灶台做菜' },
   waiter:  { name: '跑堂', attr: 'speed', stamina: 24, max: 3, desc: '上菜、收桌' },
   desk:    { name: '櫃檯', attr: 'charm', stamina: 14, max: 1, desc: '招呼排隊客人、辦理住宿' },
-  cleaner: { name: '雜役', attr: 'str',   stamina: 18, max: 2, desc: '擦桌、打掃客房' },
+  cleaner: { name: '雜役', attr: 'str',   stamina: 18, max: 2, desc: '擦桌、洗碗、打掃客房' },   // v163：洗碗
   farm:    { name: '農活', attr: 'str',   stamina: 16, max: 2, desc: '照顧田園，作物長得更快' },
   rest:    { name: '休息', attr: null,    stamina: -40, desc: '恢復體力' },
 };

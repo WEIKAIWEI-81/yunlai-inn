@@ -2036,12 +2036,16 @@ const Job150 = (() => {
 
   // ---------- 搞砸時的反應（r150_名字） ----------
   const RE150 = {
-    // 連連鞠躬道歉
-    bow: { P: 0.9, body(k) { const b = k < 0.5; return { hide: 'LR', hy: b ? 1 : 0, ly: b ? 1 : 0, shut: b }; }, front(d) { d.arm('L', -2, -5); d.arm('R', 1, -5); } },
+    // 連連鞠躬道歉（平滑欠身＋雙手同步下垂收禮）
+    bow: { P: 1.0,
+      body(k) { const b = Math.sin(k * PI); return { hide: 'LR', hy: b > 0.35 ? 1 : 0, ly: b > 0.45 ? 1 : 0, shut: b > 0.3 }; },
+      front(d) { const b = Math.sin(d.k * PI), y = R(lerp(-5.5, -4, b)); d.arm('L', -2, y); d.arm('R', 1, y); } },
     // 抓後腦勺傻笑
-    head: { P: 1.6, body() { return { hide: 'R', shut: true, hx: -1 }; }, front(d) { const s = Math.floor(d.t * 8) % 2; d.ln(d.sleeve, 3, -7, 5, -10); d.u(d.skin, 5, -11 - s); d.u(d.skin, 6, -12 + s); } },
-    // 兩手摀住嘴
-    cover: { P: 2, body(k) { return { hide: 'LR', hy: k < 0.15 ? 0 : 1 }; }, front(d) { d.arm('L', -2, -8); d.arm('R', 1, -8); d.h(d.skin, -1, -8, 3, 1); } },
+    head: { P: 1.6, body() { return { hide: 'R', shut: true, hx: -1 }; }, front(d) { const s = Math.sin(d.t * PI * 6) > 0 ? 1 : 0; d.ln(d.sleeve, 3, -7, 5, -10); d.u(d.skin, 5, -11 - s); d.u(d.skin, 6, -12 + s); } },
+    // 兩手平滑舉起摀住嘴
+    cover: { P: 2,
+      body(k) { return { hide: 'LR', hy: k > 0.14 && k < 0.88 ? 1 : 0 }; },
+      front(d) { const u = ease(seg(d.k, 0, 0.18)) - ease(seg(d.k, 0.85, 1)); d.arm('L', R(lerp(-4, -2, u)), R(lerp(-5, -8, u))); d.arm('R', R(lerp(3, 1, u)), R(lerp(-5, -8, u))); if (u > 0.6) d.h(d.skin, -1, -8, 3, 1); } },
     // 嚇得跳起來
     jump: { P: 1.6,
       body(k) { const j = Math.sin(seg(k, 0, 0.3) * PI); return { hide: 'LR', y: -R(j * 4), st: j > 0.3 ? 1 : 0 }; },
@@ -2150,62 +2154,102 @@ if (typeof window !== 'undefined') {
 const Show157 = (function () {
   const R = Math.round, PI = Math.PI;
   const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+  const ease = (u) => u * u * (3 - 2 * u);
+  const lerp = (a, b, u) => a + (b - a) * u;
   const note = (d, c, x, y) => { d.u(c, x, y, 1, 3); d.u(c, x - 1, y + 2, 2, 1); d.u(c, x + 1, y); };
   const ACTS = {
-    // 柳如煙：左手比畫著說到緊要處，右手按在醒木旁邊，說完一段往前探身
+    // 柳如煙：左手比畫說書、右手蓄力舉起再俐落拍醒木，說到緊要處自然探身
     p157_tale: { P: 5,
-      body(k, t) { return { hide: 'LR', hx: Math.sin(t * PI * 0.8) > 0.4 ? 1 : 0, lx: k > 0.7 && k < 0.85 ? 1 : 0 }; },
-      front(d) {
-        const s = Math.sin(d.t * PI * 1.3);
-        d.arm('L', R(-6 + s), R(-10 - (s > 0 ? 1 : 0)));
-        d.arm('R', 6, d.k > 0.72 && d.k < 0.8 ? -7 : -9);
-      } },
-    // 紅綃：雙臂像水袖一樣一高一低地擺，轉身時腳步張開
-    p157_dance: { P: 3,
-      body(k, t) { const o = k > 0.4 && k < 0.62; return { hide: 'LR', flip: o, st: o ? 1 : 0, hx: Math.sin(t * PI) > 0 ? 1 : 0, y: o ? -1 : 0 }; },
-      front(d) {
-        const s = Math.sin(d.t * PI * 1.6);
-        d.arm('L', -7, R(-9 + s * 2));
-        d.arm('R', 6, R(-9 - s * 2));
-        if (d.k > 0.4 && d.k < 0.62) { d.al(0.6); d.f(d.cloth, -7, -3, 2, 1); d.f(d.cloth, 5, -3, 2, 1); d.al(1); }
-      } },
-    // 陸小七：兩手輪流往上接碗，腳下輕輕地跳（v161：慢一點，跟碗飛的快慢對上）
-    p157_juggle: { P: 1.6,
-      body(k) { return { hide: 'LR', y: k > 0.4 && k < 0.55 ? -1 : 0 }; },
-      front(d) {
-        const up = d.k < 0.5;
-        d.arm('L', -5, up ? -12 : -9);
-        d.arm('R', 4, up ? -9 : -12);
-      } },
-    // 顧曲：閉著眼，左手按著琴頸，右手撥弦，身子跟著拍子輕輕晃（v161：一拍 1.6 秒，撥弦時 inn-01 的琴弦亮一下）
-    p157_pipa: { P: 1.6,
-      body(k, t) { return { hide: 'LR', shut: true, hx: Math.sin(t * PI * 0.5) > 0 ? 1 : 0 }; },
-      front(d) {
-        d.arm('L', 4, -12);
-        d.arm('R', d.k < 0.5 ? 2 : 4, -8);
-      } },
-    // 海若：左手提著漁燈，右手往外慢慢揮開，唱到長音閉起眼睛，頭上飄著音符
-    p157_sing: { P: 4,
-      body(k) { return { hide: 'LR', shut: k < 0.55, hy: k > 0.6 && k < 0.75 ? 1 : 0 }; },
-      front(d) {
-        d.arm('L', -6, -9);
-        const u = Math.sin(seg(d.k, 0, 0.6) * PI);
-        d.arm('R', R(3 + u * 4), R(-7 - u * 4));
+      body(k, t) {
+        const hit = k > 0.70 && k < 0.84;
+        return { hide: 'LR', hx: Math.sin(t * PI * 0.8) > 0.35 ? 1 : 0, lx: hit ? 1 : 0, hy: k > 0.72 && k < 0.80 ? 1 : 0 };
       },
-      top(d) { for (let i = 0; i < 2; i++) { const q = (d.k + i * 0.5) % 1; d.al(1 - q); note(d, i ? '#9ad8ff' : '#f4f0e8', 5 + i * 3, -21 - R(q * 6)); } d.al(1); } },
+      front(d) {
+        const k = d.k, s = Math.sin(d.t * PI * 1.4), c = Math.cos(d.t * PI * 1.4);
+        d.arm('L', R(-6 + s * 1.2), R(-9.5 - c * 1.2));
+        // 右手平滑抬高蓄勢 → 俐落拍下醒木 → 緩緩回位
+        let ry = -8.5;
+        if (k > 0.56 && k <= 0.70) ry = lerp(-8.5, -11, ease(seg(k, 0.56, 0.70)));
+        else if (k > 0.70 && k <= 0.76) ry = lerp(-11, -6.5, ease(seg(k, 0.70, 0.76)));
+        else if (k > 0.76 && k < 0.92) ry = lerp(-6.5, -8.5, ease(seg(k, 0.76, 0.92)));
+        d.arm('R', k > 0.70 && k < 0.80 ? 6 : 5, R(ry));
+      } },
+    // 紅綃：雙臂劃出柔美 8 字水袖波浪，轉身前先收臂再舒展，裙襬飄影平滑跟隨
+    p157_dance: { P: 3,
+      body(k, t) {
+        const o = k > 0.42 && k < 0.62;
+        const hop = o ? Math.sin(seg(k, 0.42, 0.62) * PI) : 0;
+        return { hide: 'LR', flip: o, st: hop > 0.35 ? 1 : 0, hx: Math.sin(t * PI * 1.1) > 0.25 ? 1 : 0, y: hop > 0.45 ? -1 : 0 };
+      },
+      front(d) {
+        const ph = d.t * PI * 1.6, s = Math.sin(ph), c = Math.cos(ph);
+        const [lx, ly] = d.arm('L', R(-6.5 + c * 1.2), R(-9 + s * 2.2));
+        const [rx, ry] = d.arm('R', R(5.5 - c * 1.2), R(-9 - s * 2.2));
+        // 隨手腕飛揚的水袖尾端
+        d.al(0.72);
+        d.u('#f48ca0', lx - 1, ly + (s > 0 ? -1 : 1), 2, 1);
+        d.u('#f48ca0', rx + 1, ry + (s > 0 ? 1 : -1), 2, 1);
+        if (d.k > 0.4 && d.k < 0.64) { d.f(d.cloth, -7, -3, 2, 1); d.f(d.cloth, 5, -3, 2, 1); }
+        d.al(1);
+      } },
+    // 陸小七：兩手劃圓弧輪流拋接碗，膝蓋隨拋起微微屈伸蓄力（取代 2 幀硬跳）
+    p157_juggle: { P: 1.6,
+      body(k) { const b = Math.sin(k * PI * 4); return { hide: 'LR', ly: b < -0.5 ? 1 : 0, y: b > 0.7 ? -1 : 0 }; },
+      front(d) {
+        const a = d.k * PI * 2;
+        d.arm('L', R(-5.5 - Math.cos(a) * 1.2), R(-9.5 - Math.sin(a) * 1.8));
+        d.arm('R', R(4.5 + Math.cos(a) * 1.2), R(-9.5 + Math.sin(a) * 1.8));
+      } },
+    // 顧曲：閉目隨樂律輕晃，左手沿琴頸按音微滑、右手劃圓輪指撥弦
+    p157_pipa: { P: 1.6,
+      body(k, t) { const s = Math.sin(t * PI * 0.65); return { hide: 'LR', shut: true, hx: s > 0.4 ? 1 : s < -0.4 ? -1 : 0, ly: k > 0.48 && k < 0.62 ? 1 : 0 }; },
+      front(d) {
+        const a = d.k * PI * 2;
+        d.arm('L', 0, R(-9.5 + Math.sin(d.t * PI * 1.2) * 0.8));
+        d.arm('R', R(3.2 + Math.cos(a) * 1.2), R(-7.5 + Math.sin(a) * 1.1));
+      } },
+    // 海若：左手提漁燈輕晃，右手隨長音優雅揚開再緩收，頭上音符輕飄
+    p157_sing: { P: 4,
+      body(k) { return { hide: 'LR', shut: k < 0.58, hy: k > 0.62 && k < 0.78 ? 1 : 0, ly: k > 0.25 && k < 0.5 ? 1 : 0 }; },
+      front(d) {
+        const sway = Math.sin(d.t * PI * 1.1) * 0.7;
+        d.arm('L', -6, R(-8.8 + sway));
+        const u = Math.sin(seg(d.k, 0, 0.66) * PI);
+        d.arm('R', R(3 + u * 3.8), R(-6.5 - u * 4));
+      },
+      top(d) { for (let i = 0; i < 2; i++) { const q = (d.k + i * 0.5) % 1; d.al(1 - q); note(d, i ? '#9ad8ff' : '#f4f0e8', 5 + i * 3 + R(Math.sin(q * 6)), -21 - R(q * 6)); } d.al(1); } },
     // v161（作者 2026-12-20：陸小七要有耍盤子、飛刀等）：另外三套把戲，每 10 秒換一套（Show157.xq），道具畫在 inn-01 的 SHOW_ANIM
-    //   轉盤子：兩手高舉竹竿，右手輕輕搖著讓盤子轉
+    //   轉盤子：兩手高舉竹竿，微晃身姿與手腕劃小圈讓盤子穩轉
     p161_plates: { P: 2.4,
-      body(k, t) { return { hide: 'LR', hx: Math.sin(t * 1.2) > 0.7 ? 1 : 0 }; },
-      front(d) { d.arm('L', -5, -12); d.arm('R', 5, R(-12 + Math.sin(d.t * 3))); } },
-    //   丟飛刀：右手往後一拉、往前一甩（刀在 k 0.3～0.6 飛出去，跟 SHOW_ANIM 同一拍）
+      body(k, t) { const s = Math.sin(t * 1.5); return { hide: 'LR', hx: s > 0.55 ? 1 : s < -0.55 ? -1 : 0 }; },
+      front(d) {
+        const s = Math.sin(d.t * 3), c = Math.cos(d.t * 3);
+        d.arm('L', R(-5 + c * 0.6), R(-10.8 - s * 0.6));
+        d.arm('R', R(4.5 - c * 0.6), R(-10.8 + s * 1.1));
+      } },
+    //   丟飛刀：平滑後拉蓄力 → 俐落前甩跟進（與 SHOW_ANIM k=0.3～0.6 同步）→ 緩衝回位
     p161_throw: { P: 1.6,
-      body(k) { return { hide: 'LR', hx: k > 0.25 && k < 0.4 ? 1 : 0 }; },
-      front(d) { d.arm('L', -5, -9); if (d.k < 0.25) d.arm('R', 3, -12); else if (d.k < 0.4) d.arm('R', 7, -10); else d.arm('R', 4, -8); } },
-    //   頭頂疊碗：兩手張開穩住，身子跟著碗輕輕晃
+      body(k) { return { hide: 'LR', lx: k > 0.28 && k < 0.48 ? 1 : 0, hx: k > 0.24 && k < 0.46 ? 1 : 0 }; },
+      front(d) {
+        const k = d.k;
+        d.arm('L', k > 0.28 && k < 0.48 ? -6 : -5, -8);
+        let rx, ry;
+        if (k < 0.26) {
+          const u = ease(seg(k, 0, 0.26));
+          rx = lerp(4, 2.5, u); ry = lerp(-8, -11, u);
+        } else if (k < 0.42) {
+          const u = ease(seg(k, 0.26, 0.42));
+          rx = lerp(2.5, 7, u); ry = lerp(-11, -8.5, u);
+        } else {
+          const u = ease(seg(k, 0.42, 0.85));
+          rx = lerp(7, 4, u); ry = lerp(-8.5, -8, u);
+        }
+        d.arm('R', R(rx), R(ry));
+      } },
+    //   頭頂疊碗：兩手張開平穩擺動，身姿跟著碗的重心流暢微傾
     p161_balance: { P: 3,
-      body(k, t) { const s = Math.sin(t * 2.4); return { hide: 'LR', hx: s > 0.6 ? 1 : s < -0.6 ? -1 : 0 }; },
-      front(d) { const s = Math.sin(d.t * 2.4); d.arm('L', -7, R(-9 - s)); d.arm('R', 6, R(-9 + s)); } },
+      body(k, t) { const s = Math.sin(t * 2.4); return { hide: 'LR', hx: s > 0.55 ? 1 : s < -0.55 ? -1 : 0, lx: s > 0.75 ? 1 : s < -0.75 ? -1 : 0 }; },
+      front(d) { const s = Math.sin(d.t * 2.4); d.arm('L', -7, R(-8.5 - s * 1.4)); d.arm('R', 6, R(-8.5 + s * 1.4)); } },
   };
   const XQ161 = ['p157_juggle', 'p161_plates', 'p161_throw', 'p161_balance'];
   // 台上的動作和台詞（台詞是對客人說的，不寫「你」）
@@ -2675,3 +2719,266 @@ const Word162 = {
   n() { return Word162.cut() ? G.word162.n : 0; },
 };
 if (typeof window !== 'undefined') { window.Show162 = Show162; window.Word162 = Word162; }
+
+// ===== [v163dish] 洗碗：碗盤有數量，用過的要洗，雜役優先洗，沒有雜役時掌勺、跑堂有空就去洗 =====
+// 用途：2026-12-20 作者「雜役新增洗碗工作，如果沒有雜役，沒有工作時，廚師、跑堂會去洗。如果有雜役雜役優先」「洗碗台新增 3 級的升級裝潢，可以加快洗碗速度」
+//  ・每天開店時店裡有一定數量的乾淨碗盤（座位數 ×2 再加 6，DISH163.per／base）。掌勺開始做一道菜就拿一個（重做的菜用原本那個）；
+//    菜端上桌，碗盤跟著那張桌子；桌子收好以後，碗盤進洗碗台的待洗堆（二樓的桌子要等吊籃送下來）。客人沒吃完就走、菜做好沒人要的，碗盤也進待洗堆（Dish163.tick 每一格對一次帳）
+//  ・乾淨的碗盤用完時，掌勺做不了新的菜（sim.js findWork 先問 Dish163.ok）
+//  ・誰去洗：雜役先洗（乾淨的少於四分之一時比擦桌優先，否則擦完桌子就洗）；沒有雜役時，掌勺、跑堂沒事做就去洗；
+//    有雜役但乾淨的碗盤已經用完、又沒人在洗時，掌勺、跑堂也會先去幫忙。一次只有一個人站在洗碗台前
+//  ・洗多快：雜役一個碗盤 0.8 分鐘、其他人 1.3 分鐘，再看體魄、體力、雜役的道具（清掃加成）和洗碗台的等級（data.js DECORS 的 sink，+30%／+60%／+100%）
+//  ・跑堂端菜摔破、收桌摔破，碗盤就少一個（當天）
+//  ・畫面：洗碗台在廚房右下角（art-08 的 drawSink163），待洗的碗盤疊在左邊、洗好的疊在右邊；洗碗的人做 k_wash163 的動作
+//  ・打烊結算「店裡」多一行洗碗（ui.js showSummary）
+const DISH163 = {
+  per: 2, base: 6,
+  t: { cleaner: 0.8, other: 1.3 },
+  batch: { cleaner: 6, other: 4 },
+  low: 0.25,
+  pos: { x: 289, y: 163 },
+};
+const Dish163 = {
+  off: false,   // 測試用：true 就跟以前一樣不用洗碗
+  init(S) {
+    const seats = S.tables.reduce((a, t) => a + t.seats, 0), cap = seats * DISH163.per + DISH163.base;
+    S.dish = { cap, clean: cap, dirty: 0, up: 0, washer: null, short: 0, shortT: -999, washed: 0, byCleaner: 0, broken: 0, min: cap, waitT: 0, washT: 0 };
+    for (const t of S.tables) t.dish163 = 0;
+    S.stats.dish163 = S.dish;
+  },
+  on(S) { return !Dish163.off && !!(S && S.dish); },
+  sinkMul() { const d = DecorLv.cur('sink'); return 1 + ((d && d.wash) || 0); },
+  // 現在能不能開始做菜：有乾淨的碗盤，或排隊的單裡有重做的菜（已經拿過碗盤了）
+  ok(S) { return !Dish163.on(S) || S.dish.clean > 0 || S.kq.some((o) => o.dish163); },
+  // startCooking 挑好單以後：沒有碗盤可拿時，改做一道已經拿過碗盤的
+  pick(S, idx) {
+    if (!Dish163.on(S) || S.dish.clean > 0 || S.kq[idx].dish163) return idx;
+    const j = S.kq.findIndex((o) => o.dish163);
+    return j >= 0 ? j : idx;
+  },
+  take(S, o) { if (Dish163.on(S) && !o.dish163 && S.dish.clean > 0) { S.dish.clean--; o.dish163 = 1; } },
+  // 菜端上桌：碗盤跟著桌子
+  served(S, o) { const t = o.party && o.party.table; if (Dish163.on(S) && o.dish163 && t) { t.dish163 = (t.dish163 || 0) + 1; o.dish163 = 0; } },
+  // 摔破了：這個碗盤今天沒了
+  broke(S, o) { if (Dish163.on(S) && o.dish163) { o.dish163 = 0; S.dish.cap = Math.max(0, S.dish.cap - 1); S.dish.broken++; } },
+  breakOne(S, t) { if (Dish163.on(S) && t && t.dish163 > 0) { t.dish163--; S.dish.cap = Math.max(0, S.dish.cap - 1); S.dish.broken++; } },
+  // 桌子收好（或客人氣走、桌子直接空出來）：碗盤進待洗堆；二樓有吊籃時先放著，等吊籃送下來
+  fromTable(S, t) {
+    if (!Dish163.on(S) || !t || !t.dish163) return;
+    const n = t.dish163; t.dish163 = 0;
+    if (S.lift && t.x >= SCENE.F2) S.dish.up += n; else S.dish.dirty += n;
+  },
+  liftDown(S) { if (Dish163.on(S) && S.dish.up) { S.dish.dirty += S.dish.up; S.dish.up = 0; } },
+  // 每一格對一次帳：找不到的碗盤（客人走了、做好沒人要的菜）都算進待洗堆
+  tick(S, dt) {
+    if (!Dish163.on(S)) return;
+    const D = S.dish, wt = D.washer && D.washer.task;
+    let use = D.up + (wt && wt.type === 'wash' ? wt.n : 0);
+    for (const t of S.tables) use += t.dish163 || 0;
+    for (const p of S.parties) for (const o of p.orders || []) use += o.dish163 || 0;
+    const lost = D.cap - D.clean - D.dirty - use;
+    if (lost > 0) D.dirty += lost; else if (lost < 0) D.clean = Math.max(0, D.clean + lost);
+    if (D.washer && (!wt || wt.type !== 'wash')) D.washer = null;
+    if (D.clean < D.min) D.min = D.clean;
+    if (D.washer && !D.washer.path.length) D.washT += dt || 0;
+    if (D.clean <= 0 && S.kq.some((o) => !o.dish163)) D.waitT += dt || 0;   // 廚房在等碗盤的時間
+    if (D.clean <= 0 && S.kq.some((o) => !o.dish163) && S.t - D.shortT > 30) {
+      D.shortT = S.t; D.short++;
+      S.log('乾淨的碗盤用完了，廚房得等人洗好碗才能出菜。', 'bad');
+    }
+  },
+  // 去洗碗（findWork 呼叫）；一次只有一個人站在洗碗台前
+  tryWash(S, w) {
+    if (!Dish163.on(S)) return false;
+    const D = S.dish;
+    if (D.dirty <= 0 || D.washer || w.floor === 2 || w.x >= SCENE.F2) return false;
+    const cl = w.job === 'cleaner';
+    if (!cl) {
+      if (w.job !== 'cook' && w.job !== 'waiter') return false;
+      if (S.cleaners.length && D.clean > 0) return false;   // 有雜役就讓雜役洗，除非乾淨的已經用完
+    }
+    const n = Math.min(D.dirty, DISH163.batch[cl ? 'cleaner' : 'other']);
+    const sp = (0.5 + (w.attr.str || 0) / 80) * (w.fat || 1) * (1 + (cl ? (S.jt.cleaner.clean || 0) : 0)) * Dish163.sinkMul();
+    const per = DISH163.t[cl ? 'cleaner' : 'other'] / Math.max(0.2, sp);
+    D.dirty -= n; D.washer = w;
+    w.task = { type: 'wash', n, left: n * per, total: n * per };
+    w.path = S.makePath(w.x, w.y, DISH163.pos.x, DISH163.pos.y);
+    return true;
+  },
+  // 雜役：乾淨的不多了，先洗碗再擦桌
+  low(S) { return Dish163.on(S) && S.dish.clean < S.dish.cap * DISH163.low; },
+  // updateWorker 的 'wash'：走到洗碗台以後一個一個洗
+  work(S, w, task, dt) {
+    task.left -= dt;
+    if (task.left > 0) return;
+    const D = S.dish;
+    if (D) { D.clean += task.n; D.washed += task.n; if (w.job === 'cleaner') D.byCleaner += task.n; if (D.washer === w) D.washer = null; }
+    w.done = (w.done || 0) + Math.ceil(task.n / 3);
+    w.task = null;
+  },
+  // 營業畫面上的一格
+  statHTML(S) {
+    if (!Dish163.on(S)) return '';
+    const D = S.dish;
+    return `<div title="乾淨的碗盤／待洗"><small>碗盤</small><b class="${D.clean <= 0 ? 'red' : ''}">${D.clean}</b><small>待洗 ${D.dirty + D.up}</small></div>`;
+  },
+  // 打烊結算「店裡」的一行
+  sumLine(s) {
+    const D = s && s.dish163; if (!D || !(D.washed || D.short || D.broken)) return null;
+    const other = D.washed - D.byCleaner;
+    return ['🍽', '洗碗', `洗了 ${D.washed} 個碗盤${D.byCleaner && other ? `（雜役 ${D.byCleaner} 個，其他人幫忙 ${other} 個）` : !D.byCleaner && other ? '（沒有雜役，大家抽空洗）' : ''}${D.short ? `・<span class="red">乾淨的碗盤用完 ${D.short} 次</span>` : ''}${D.broken ? `・摔破 ${D.broken} 個` : ''}`];
+  },
+  // 洗碗的動作：微傾身、左手穩托青花瓷盤、右手執抹布劃圓刷洗再浸盆過水，冒出細密泡泡與水花
+  ACT: {
+    P: 1.2,
+    body(k) {
+      const dip = k >= 0.72 ? Math.sin(((k - 0.72) / 0.28) * Math.PI) : 0;
+      const rub = k < 0.72 ? Math.sin((k / 0.72) * Math.PI * 4) : 0;
+      return { hide: 'LR', lx: 1, ly: (dip > 0.35 || rub > 0.45) ? 1 : 0, hy: dip > 0.45 ? 1 : 0 };
+    },
+    front(d) {
+      const k = d.k, R = Math.round, PI = Math.PI;
+      if (k < 0.72) {
+        const ang = (k / 0.72) * PI * 4;
+        const rx = 5.5 + Math.cos(ang) * 1.4, ry = -6.8 + Math.sin(ang) * 1.1;
+        d.arm('L', 0, R(-6.5 + Math.sin(ang) * 0.4));
+        // 手中斜托的青花瓷盤（落在水槽左側上方）
+        const py = R(-6.5 + Math.sin(ang) * 0.4);
+        d.u('#3a281c', 1, py - 1, 5, 2);
+        d.u('#f4f2ec', 2, py - 1, 3, 1);
+        d.u('#3a64ac', 3, py - 1, 1, 1);
+        const [hx, hy] = d.arm('R', R(rx), R(ry));
+        d.u('#f4f8fa', hx, hy - 1, 2, 1);   // 抹布
+        if (Math.sin(ang) > 0.45) {
+          d.u('#ffffff', hx + 1, hy - 2);
+          d.u('#cfeaf8', hx - 1, hy - 3);
+        }
+      } else {
+        // 浸水沖洗：雙手往水槽裡一按、濺起細小水花
+        const u = Math.sin(((k - 0.72) / 0.28) * PI);
+        d.arm('L', 0, R(-6 + u * 1.2));
+        const [hx, hy] = d.arm('R', R(6 + u), R(-6 + u * 1.5));
+        d.u('#f4f2ec', 2, R(-6 + u * 1.2), 4, 1);
+        if (u > 0.5) {
+          d.u('#dff4fc', hx + 1, hy - 3);
+          d.u('#ffffff', hx - 2, hy - 2);
+          d.u('#bfe6f6', hx, hy - 4);
+        }
+      }
+    },
+  },
+};
+if (typeof window !== 'undefined') {
+  window.Dish163 = Dish163;
+  Boot.onLoad(() => { if (typeof Life32 !== 'undefined' && Life32.ACTS) Life32.ACTS.k_wash163 = Dish163.ACT; });
+}
+
+// ===== [v163greet] 掌櫃（排在櫃檯的人）不定時走到客棧門口招呼 =====
+// 用途：2026-12-20 作者「新增掌櫃的動作：不定時會到客棧門口招呼」。只是動作和台詞，不改任何數值
+//  ・開店半小時後、打烊前四十分鐘以內，櫃檯沒事時，每隔 60～150 分鐘（遊戲時間）走到門口站 15～25 分鐘（GREET163）
+//  ・有人排隊、有人走向櫃檯或正在辦住宿、門口有要住店的客人時，馬上走回櫃檯
+//  ・到門口先吆喝一句，站著的時候隔一陣子再喊一句；有客人進門時，原本的「客官請進」照舊（sim.js spawnParty 的 Work147.say）
+//  ・台詞：先看這個人自己的說法（DOOR163），沒有或抽到一般的，就用 GREET163 的一般說法，再看天氣、有沒有空房、今天的菜
+//  ・站在門口時做 d_greet 的動作（inn-03 Work44.baseAct）；營業狀態寫「到門口招呼」（ui.js）
+//  ・沒有畫面的模擬也會走，但不改任何數值；櫃檯的功能（排隊、住宿、結帳）照舊算櫃檯有人
+const GREET163 = {
+  every: [60, 150], stay: [15, 25], again: 9,
+  from: OPEN_MIN + 30, until: CLOSE_MIN - 40,
+  spot: { x: 44, y: 174 },
+  say: ['走過路過，進來坐坐吧！', '客官吃飯還是住店？裡面請！', '雲來客棧，飯菜熱騰騰的，進來嚐嚐！', '趕路累了吧？進來歇歇腳。', '裡面還有空桌，客官請進！'],
+  rain: ['下雨了，進來躲躲雨吧！', '雨這麼大，進來喝碗熱湯再走！'],
+  snow: ['外頭下雪了，進來喝碗熱湯暖暖身子！'],
+  hot: ['日頭這麼大，進來喝碗涼茶吧！'],
+  room: ['樓上還有空房，要住店的這邊請！'],
+  dish: ['今天有{dish}，要不要進來嚐嚐？', '剛起鍋的{dish}，香味都飄到街上了！'],
+};
+// 各人在門口的說法（照 JOB150 櫃檯的口吻）
+const DOOR163 = {
+  player: ['走過路過，進來坐坐！吃飯住店都有！', '今天的菜剛下鍋，香味都飄到街上了，進來嚐嚐！'],
+  lian: ['路過的客官，聞到香味了吧？進來吃一碗嘛！', '今天的湯熬了一早上喔，進來喝一碗？'],
+  qing: ['走過路過別錯過！飯菜好吃，還有人保護！', '這位大哥，肚子餓了吧？進來吃飯！'],
+  mo: ['過往的客官，在下這裡有熱茶熱飯，進來歇歇腳吧。', '小店雖小，飯菜卻是一等一的，客官請。'],
+  miao: ['路過的人～進來吃飯嘛～', '後院的菜今天好新鮮喔，進來吃吃看！'],
+  shan: ['路過的！進來吃飯，俺們的飯管飽！', '走累了吧？進來坐，凳子結實得很。'],
+  jiu: ['呵呵，這位客官，走那麼快做什麼？進來坐坐。', '天色還早，進來喝杯茶再走吧。'],
+  tie: ['進來吃飯！吃飽了才有力氣打鐵……啊不是，趕路！', '客官進來坐！飯菜熱騰騰的！'],
+  xuan: ['福生無量，過往的善信，進來用個飯吧。', '客官一臉倦容，進來歇一歇吧。'],
+  jinling: ['要吃飯就進來，別在門口張望了。', '看什麼看？進來坐下看菜單比較快。'],
+  shenyan: ['路上不太平，天黑前進來吃飯歇腳吧。', '要吃飯的，這邊請。'],
+  ruyan: ['各位走過路過，裡面正說到精彩處，進來邊吃邊聽！', '想知道後來怎麼了？進來坐，下回分解就在裡面！'],
+  aishan: ['朋友！進來吃飯！今天的烤肉香得很！', '走了那麼遠的路，進來喝口茶吧，朋友！'],
+  yan: ['……要吃飯就進來。', '外頭風大，進來吧。'],
+  xiefu: ['過往的客官，本店營業中。謝夫，竭誠為您服務。', '客官的肚子在叫了，謝夫聽得到。請入內用餐。'],
+  lubu: ['路過的客官！吾在此，進來吃飯保證安全！', '天下第一的跑堂在此，客官請進！'],
+  yaoguang: ['路過的人，進來吃飯吧！今晚的星星會很好看喔。', '進來坐嘛，吃完飯我帶大家看星星！'],
+  baizhi: ['趕路的人，臉色不太好，進來吃點熱的吧。', '進來歇一下，喝碗湯，比吃藥強。'],
+  moyu: ['……裡面有空位。', '……進來吧。'],
+  aniu: ['客官挑著擔子累了吧？進來歇歇，擔子俺幫您放好！', '進來吃飯！俺們這裡的飯菜分量足！'],
+  sunpo: ['走累了吧？進來喝碗茶，茶不收錢。', '孩子，進來坐坐，喝碗熱茶再走。'],
+  haire: ['路上的人，進來吧。這裡有燈，也有熱飯。', '天要暗了，進來吧。'],
+  mohui: ['路過的人，進來吧。走過這扇門，就不算錯過了。', '這扇門開著，就是在等人。'],
+  tiangu: ['路過的客官～進來吃碗糖水吧！', '今天的甜湯剛熬好喔，進來嚐一口！'],
+  hailao: ['喂——路過的！進來吃飯，比船上的伙食好多了！', '客官，靠岸歇歇吧！進來坐！'],
+  zhongwan: ['現在進來，正好趕上熱菜。', '時辰剛好，客官進來用飯吧。'],
+  guqu: ['路過的客官，進來聽一曲吧，飯菜也不錯。', '裡面有琴有茶，請進。'],
+  hongxiao: ['路過的，進來坐吧，待會兒有好看的。', '站在外頭看不清楚的，進來坐前面。'],
+  xiaoqi: ['走過路過～進來看看嘛，有好吃的還有好看的！', '客官客官，進來坐嘛～'],
+  qiushui: ['……請進，裡面暖和。', '……有空位。'],
+  laohuai: ['路過的，進來坐坐，吃碗飯再走。', '慢慢走也會累的，進來歇歇吧。'],
+  huiming: ['阿彌陀佛，施主一路辛苦，進來用些齋飯吧。', '施主請進，喝碗茶再上路。'],
+  xueshou: ['餓了就進來。', '進來。今天的菜，好吃。'],
+};
+const Greet163 = {
+  init(S) { S.greet163 = { next: S.t + U.rand(20, 80), n: 0 }; },
+  // 櫃檯有事：有人排隊、走向櫃檯、正在辦住宿，或門口有要住店的客人
+  busy(S) {
+    if (S.queue.length) return true;
+    return S.parties.some((p) => p.state === 'toDesk' || p.state === 'checkin' || (p.state === 'arrive' && p.intent === 'lodge'));
+  },
+  // 櫃檯閒著時呼叫：時候到了就出門
+  start(S, w) {
+    const g = S.greet163;
+    if (!g || !S.active || w.late || w.wake159 || (w.path && w.path.length) || w.task) return;
+    if (S.t < g.next || S.t < GREET163.from || S.t > GREET163.until || Greet163.busy(S)) return;
+    if (Math.abs(w.x - w.home.x) > 1 || Math.abs(w.y - w.home.y) > 1) return;
+    g.next = S.t + U.rand(GREET163.every[0], GREET163.every[1]); g.n++;
+    w.task = { type: 'greet163', phase: 'go', left: U.rand(GREET163.stay[0], GREET163.stay[1]), shout: -99 };
+    w.path = S.makePath(w.x, w.y, GREET163.spot.x, GREET163.spot.y);
+  },
+  // 出門以後每一格都呼叫（走路中也是），有事就回櫃檯
+  tick(S, w, dt) {
+    const t = w.task;
+    if (Greet163.busy(S) || S.t > CLOSE_MIN - 20 || !S.active) return Greet163.back(S, w);
+    if (w.path.length) return;
+    if (t.phase === 'go') { t.phase = 'stay'; Greet163.shout(S, w, t, true); return; }
+    t.left -= dt;
+    if (t.left <= 0) return Greet163.back(S, w);
+    if (S.t - t.shout >= GREET163.again) Greet163.shout(S, w, t, false);
+  },
+  back(S, w) {
+    w.task = null;
+    w.path = S.makePath(w.x, w.y, w.home.x, w.home.y);
+  },
+  // 吆喝一句：自己的說法、天氣、空房、今天的菜
+  lines(S, w) {
+    const own = DOOR163[w.id];
+    if (own && own.length && Math.random() < 0.55) return { L: own };
+    const L = GREET163.say.slice(), wx = G.weather;
+    if (wx === 'rain') L.push(...GREET163.rain, ...GREET163.rain);
+    if (wx === 'snow') L.push(...GREET163.snow, ...GREET163.snow);
+    if (wx === 'sunny' && State.season() === 1) L.push(...GREET163.hot);   // 夏天
+    if (G.rooms.some((r) => !r.occ && !r.dirty)) L.push(...GREET163.room);
+    const rid = U.pick((S.menu || []).filter((r) => RECIPE[r] && State.canMake(r)));
+    if (rid) return Math.random() < 0.35 ? { L: GREET163.dish, dish: RECIPE[rid].name } : { L };
+    return { L };
+  },
+  shout(S, w, t, first) {
+    t.shout = S.t;
+    if (!S.speechOn || (!first && Math.random() < 0.4)) return;
+    const o = Greet163.lines(S, w);
+    S.speak(w, o.L, { pri: 0, dish: o.dish });
+    w.say147 = S.t;
+    Job150.cue(w, 'say');
+  },
+};
+if (typeof window !== 'undefined') window.Greet163 = Greet163;

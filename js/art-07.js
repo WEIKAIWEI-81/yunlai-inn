@@ -273,7 +273,7 @@ const ST85 = {
         return;
       }
       const h = K.R(10, 11);
-      K.W(h, -40);
+      K.W(h, -40 + Math.sin(K.t * 2.1 + K.s * 6) * 4);
       K.LF(Stance85.lerp(4, 6, nose), Stance85.lerp(13, 8, nose));
     },
   },
@@ -370,9 +370,10 @@ const ST85 = {
     draw(d, K) {
       const Lh = K.LF(5, 13);
       K.show(() => { d.px(d.C.wood, Lh.x - 1, Lh.y - 1, 3, 1); d.px(d.C.woodD, Lh.x - 1, Lh.y, 3, 1); });
-      const w = K.win(5.5, 0, 0.25), open = w >= 0.1 && w < 0.85;
-      const h = K.R(10, open ? 9 : 10);
-      K.W(h, open ? -20 : -45, { open });
+      const w = K.win(5.5, 0, 0.28);
+      const u = w >= 0 ? Stance85.kf(w, [[0, 0], [0.18, 1], [0.82, 1], [1, 0]]) : 0;
+      const h = K.R(10, Stance85.lerp(10, 8.8, u));
+      K.W(h, Stance85.lerp(-45, -18, u) + (u > 0.7 ? Math.sin(K.t * 4.5) * 6 : 0), { open: u > 0.35 });
     },
   },
   // 白墨：書攤開拿在前面，另一手提筆在空中寫字，寫幾筆就看一眼書
@@ -421,9 +422,9 @@ const ST85 = {
     fr: (T) => ({ eye: T.win(6, 0.2, 0.4) >= 0 ? 'R' : '' }),
     draw(d, K) {
       K.L2(1, 13, 3, 14);
-      const tp = K.win(3.8, 0, 0.2), by = tp >= 0 ? -Math.round(Math.abs(Math.sin(tp * Math.PI * 2))) : 0;
+      const tp = K.win(3.8, 0, 0.24), by = tp >= 0 ? -Math.sin(tp * Math.PI * 2) * 0.9 : 0;
       const h = K.R(10, 10 + by);
-      K.W(h, -75);
+      K.W(h, -75 + by * 8);
     },
   },
   // 血手廚魔：兩手各一把菜刀，身子往前壓；隔幾秒兩把刀交錯磨一下，擦出火星
@@ -632,8 +633,9 @@ const ST85 = {
     br: 0,
     fr: (T) => ({ oy: T.cyc(0.7) < 0.22 ? -1 : 0 }),
     draw(d, K) {
-      const b = K.cyc(0.7) < 0.5 ? 1 : 0;
-      K.L(1, 9 + b); K.R(10, 10 - b);
+      const a = K.cyc(0.7) * Math.PI * 2;
+      K.L(1 + Math.cos(a) * 0.6, 9.5 + Math.sin(a) * 1.1);
+      K.R(10 - Math.cos(a) * 0.6, 9.5 - Math.sin(a) * 1.1);
       if (K.q < 0.9) return;
       // 三把飛刀在頭上畫圈
       for (let i = 0; i < 3; i++) {
@@ -734,7 +736,7 @@ const ST85 = {
     draw(d, K) {
       if (Stance85.bare(K.wk)) { K.R(10, 10); K.LF(6, 11); return; }
       const h = K.R(10, 11);
-      K.W(h, -40);
+      K.W(h, -40 + Math.sin(K.t * 2 + K.s * 6) * 4);
       K.LF(4, 13);
     },
   },
@@ -2679,14 +2681,31 @@ const P87 = {
       // 白玉欄杆
       px(g, 0, 122, 320, 3, '#f4f2f8'); px(g, 0, 125, 320, 1, '#b8bcd0');
       for (let x = 4; x < 320; x += 18) { px(g, x, 116, 4, 14, '#f8f6fc'); px(g, x + 3, 116, 1, 14, '#c0c4d8'); px(g, x - 1, 114, 6, 2, '#ffffff'); }
-      // 瓊花樹：碗大的白花，花蕊淡金
+      // 瓊花古玉樹：盤根曲幹、伸展花枝、四階有機葉團與靈光重瓣瓊花
       const tree = (x, h, w) => {
-        for (let k = 0; k < h; k++) px(g, x - 2 + Math.round(Math.sin(k * 0.12) * 2), 140 - k, 5, 1, '#5a4a40');
-        for (let i = 0; i < 9; i++) disc(g, x + (R() - 0.5) * w, 140 - h + (R() - 0.5) * 22, 8 + Math.round(R() * 5), i % 2 ? '#4a7a5a' : '#5a8a66');
-        for (let i = 0; i < 14; i++) {
-          const fx = x + (R() - 0.5) * w * 1.1, fy = 140 - h + (R() - 0.5) * 26;
-          for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; px(g, fx + Math.cos(a) * 2.4 - 1, fy + Math.sin(a) * 2.4 - 1, 2, 2, j % 2 ? '#f8f6ee' : '#ffffff'); }
-          px(g, fx - 1, fy - 1, 2, 2, '#f0c860');
+        px(g, x - 6, 139, 13, 2, 'rgba(30,44,40,0.18)');
+        for (let k = 0; k < h * 0.85; k++) {
+          const u = k / Math.max(1, h * 0.85);
+          const tw = Math.max(2, Math.round(5.5 - u * 2.8));
+          const cx = Math.round(x + Math.sin(k * 0.11 + x * 0.1) * 2.2);
+          px(g, cx - (tw >> 1), 140 - k, tw, 1, '#5a463c');
+          px(g, cx - (tw >> 1), 140 - k, 1, 1, '#846b5c');
+          px(g, cx - (tw >> 1) + tw - 1, 140 - k, 1, 1, '#362820');
+        }
+        line(g, x, 140 - h * 0.56, x - w * 0.36, 140 - h * 0.86, '#5a463c', 2);
+        line(g, x, 140 - h * 0.52, x + w * 0.38, 140 - h * 0.82, '#5a463c', 2);
+        const blobs = [];
+        for (let i = 0; i < 10; i++) blobs.push([x + (R() - 0.5) * w, 140 - h + (R() - 0.5) * 22, 7 + Math.round(R() * 5)]);
+        for (const [bx, by, br] of blobs) disc(g, bx, by + 2, br, '#284c38');
+        for (const [bx, by, br] of blobs) disc(g, bx, by, br, '#3e6e4e');
+        for (const [bx, by, br] of blobs) {
+          disc(g, bx - 1, by - 2, Math.max(3, Math.round(br * 0.7)), '#5e946c');
+          for (let j = 0; j < 4; j++) { const a = R() * 6.28, d = br * (0.8 + R() * 0.35); px(g, bx + Math.cos(a) * d, by + Math.sin(a) * d * 0.8, 2, 1, j % 2 ? '#78ae82' : '#3e6e4e'); }
+        }
+        for (let i = 0; i < 15; i++) {
+          const fx = x + (R() - 0.5) * w * 1.12, fy = 140 - h + (R() - 0.5) * 26;
+          for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; px(g, fx + Math.cos(a) * 2.5 - 1, fy + Math.sin(a) * 2.5 - 1, 2, 2, j % 2 ? '#f6f4ea' : '#ffffff'); }
+          px(g, fx - 1, fy - 1, 2, 2, '#f4ce64');
         }
       };
       tree(30, 74, 64); tree(290, 80, 68); tree(212, 56, 44);
@@ -2730,11 +2749,26 @@ const P87 = {
     // ---------- 素影林 ----------
     jy4b(g, R) {
       P.ditherGrad(g, 0, 142, ['#d8dade', '#e4e4e4', '#ecebe6', '#f2f0ea']);
-      // 好幾層白樹：越遠越淡，樹下沒有影子
+      // 好幾層素白仙樹：漸細銀白古幹＋多層有機淡墨白葉簇（樹下依舊沒有影子）
       const tree = (x, base, h, trunk, leaf, fruit) => {
-        for (let k = 0; k < h; k++) px(g, x - 2 + Math.round(Math.sin(k * 0.1 + x) * 1.5), base - k, 4, 1, trunk);
-        for (let i = 0; i < 4; i++) { const a = 0.5 + i * 0.7; line(g, x, base - h * 0.6 - i * 4, x + Math.cos(a) * h * 0.45 * (i % 2 ? 1 : -1), base - h * 0.75 - i * 5, trunk, 2); }
-        for (let i = 0; i < 7; i++) disc(g, x + (R() - 0.5) * h * 0.9, base - h + (R() - 0.5) * h * 0.35, Math.round(h * (0.13 + R() * 0.08)), leaf);
+        const tHi = P.shade(trunk, 0.14), tLo = P.shade(trunk, -0.14);
+        const lHi = P.shade(leaf, 0.14), lLo = P.shade(leaf, -0.14);
+        for (let k = 0; k < h * 0.86; k++) {
+          const u = k / Math.max(1, h * 0.86), tw = Math.max(2, Math.round(4.6 - u * 2.4));
+          const cx = Math.round(x + Math.sin(k * 0.09 + x) * 1.8);
+          px(g, cx - (tw >> 1), base - k, tw, 1, trunk);
+          px(g, cx - (tw >> 1), base - k, 1, 1, tHi);
+          px(g, cx - (tw >> 1) + tw - 1, base - k, 1, 1, tLo);
+        }
+        for (let i = 0; i < 4; i++) { const a = 0.5 + i * 0.7; line(g, x, base - h * 0.58 - i * 4, x + Math.cos(a) * h * 0.44 * (i % 2 ? 1 : -1), base - h * 0.76 - i * 5, trunk, 2); }
+        const blobs = [];
+        for (let i = 0; i < 9; i++) blobs.push([x + (R() - 0.5) * h * 0.9, base - h + (R() - 0.5) * h * 0.34, Math.round(h * (0.11 + R() * 0.08))]);
+        for (const [bx, by, br] of blobs) disc(g, bx, by + 2, br, lLo);
+        for (const [bx, by, br] of blobs) disc(g, bx, by, br, leaf);
+        for (const [bx, by, br] of blobs) {
+          disc(g, bx - 1, by - 2, Math.max(2, Math.round(br * 0.65)), lHi);
+          for (let j = 0; j < 4; j++) { const a = R() * 6.28, d = br * (0.8 + R() * 0.38); px(g, bx + Math.cos(a) * d, by + Math.sin(a) * d * 0.8, 2, 1, j % 2 ? '#ffffff' : lHi); }
+        }
         if (fruit) for (let i = 0; i < 6; i++) { const fx = x + (R() - 0.5) * h * 0.8, fy = base - h + 6 + R() * h * 0.3; px(g, fx, fy - 2, 1, 2, trunk); ell(g, fx, fy + 1, 2, 2, fruit); px(g, fx - 1, fy, 1, 1, '#ffffff'); }
       };
       for (let x = 10; x < 320; x += 26 + R() * 14) tree(x, 116, 50 + R() * 20, '#d4d4d0', '#e0e0dc', null);

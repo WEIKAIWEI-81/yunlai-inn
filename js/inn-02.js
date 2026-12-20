@@ -968,6 +968,7 @@ const Path42 = {
       { l: 4, r: 10, t: 103, b: 160 },                         // 候客長凳
       { l: 62, r: 98, t: 157, b: 171 },                        // 櫃檯（帳台）
       { l: 234, r: 244, t: 38, b: 152 },                       // 出菜櫃台
+      { l: 293, r: 318, t: 146, b: 174 },                      // v163：洗碗台（廚房右下角，art-08 的 drawSink163）
     ];
     for (const s of SCENE.stoves) R.push({ l: s.x - 9, r: s.x + 11, t: s.y - 8, b: s.y + 12 });   // 灶台（沒開的灶也有底座）
     if (decor && decor.plant) R.push({ l: 207, r: 221, t: 52, b: 62 });   // 盆景（v159 搬到右上角，Plant159.spots）

@@ -3222,3 +3222,43 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', (e) => 
   if (el.classList.contains('rm162-r')) { if (el.open) Rumor162.open.add(el.dataset.rk); else Rumor162.open.delete(el.dataset.rk); }
   else if (el.classList.contains('rm162-g')) { if (el.open) Rumor162.shut.delete(el.dataset.rg); else Rumor162.shut.add(el.dataset.rg); }
 }, true);
+
+// ===== [v163choice] 事件選項：一個選項一行、前面編號、花費放右邊；數字鍵 1～9 直接選 =====
+// 用途：2026-12-20 作者「各種事件選項的呈現方式，請用更整齊、美觀的做法」（原本三個選項會擠成兩個一排、一個掉到下一排，還靠右）
+//  ・營業突發（ui.js showBusinessEvent）、v52 的開門／打烊／住客事件（inn-04 V52Ev.show）、祕境裡帶圖的事件（explore.js）都用 UI.modal 的 opts.choices；
+//    對話框裡的選項（ui.js renderDialog）也用同一種排法
+//  ・選項最後的「（-10 文）」「（體力 -6）」拆出來放右邊當小標籤：花錢、花體力是紅字，其他（多住兩晚、迎戰）是一般顏色
+//  ・不能選的原因（<small>）寫在選項下面一行
+//  ・按數字鍵 1～9 等於按那個選項（輸入框裡打字不算）
+const Choice163 = {
+  html(text, i, reason) {
+    let t = String(text == null ? '' : text), why = reason || '';
+    const sm = /\s*<small>([\s\S]*?)<\/small>\s*$/.exec(t);
+    if (sm) { why = why || sm[1].replace(/^（|）$/g, ''); t = t.slice(0, sm.index); }
+    let tag = '', kind = '';
+    const m = /^([\s\S]*?\S)\s*（([^（）<>]{1,16})）\s*$/.exec(t);
+    if (m) { t = m[1]; tag = m[2]; kind = /[-−]\s*\d|\d+\s*文/.test(tag) ? 'cost' : /[+＋]\s*\d/.test(tag) ? 'gain' : 'note'; }
+    return `<span class="ch163-n">${i + 1}</span><span class="ch163-t">${t}${why ? `<small>${why}</small>` : ''}</span>${tag ? `<span class="ch163-tag ${kind}">${tag}</span>` : ''}`;
+  },
+  // 數字鍵：先看事件彈窗，再看對話框的選項
+  key(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
+    const tg = e.target, tn = tg && tg.tagName;
+    if (tn === 'INPUT' || tn === 'TEXTAREA' || (tg && tg.isContentEditable)) return;
+    const n = +e.key - 1;
+    const modal = document.getElementById('modal');
+    let list = modal && modal.classList.contains('show') ? modal.querySelectorAll('.ch163-list .btn.ch163') : null;
+    if (!list || !list.length) {
+      const dlg = document.getElementById('dialog');
+      list = dlg && dlg.classList.contains('show') && !(modal && modal.classList.contains('show')) ? dlg.querySelectorAll('.dlg-choices .btn.ch163') : null;
+    }
+    const b = list && list[n];
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    b.click();
+  },
+};
+if (typeof window !== 'undefined') {
+  window.Choice163 = Choice163;
+  Boot.onLoad(() => document.addEventListener('keydown', (e) => { try { Choice163.key(e); } catch (err) { Dbg.err(err, 'v163choice'); } }));
+}

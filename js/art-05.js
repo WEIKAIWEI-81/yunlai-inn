@@ -575,29 +575,30 @@ const Amb45 = (function () {
     }
   };
 
-  // 仙俠層次季節古樹（根部地影、曲幹紋理、分岔樹枝、四階葉團＋花簇／楓紅／積雪）
+  // 仙俠層次季節古樹（根部地影、盤根曲幹紋理、分岔樹枝、四階有機葉團＋外緣碎葉點畫＋花簇／楓紅／積雪）
   const tree = (g, Rn, x, y, h, s, season = 0) => {
     x = R(x); y = R(y); h = R(h);
-    const trunk = '#4c3222', tHi = '#6e4c36', tLo = '#2a1a12';
+    const trunk = '#4c3222', tHi = '#725038', tLo = '#281810';
     // 樹底柔和接地影
-    g.fillStyle = 'rgba(20,16,12,0.22)';
-    oval(g, x, y + 1, Math.max(5, R(h * 0.26)), Math.max(2, R(h * 0.06)), 'rgba(20,16,12,0.22)');
-    // 盤根與微曲漸細樹幹
+    oval(g, x, y + 1, Math.max(5, R(h * 0.28)), Math.max(2, R(h * 0.06)), 'rgba(20,16,12,0.22)');
+    // 盤根與微曲漸細樹幹（含樹皮節理）
     const trunkH = R(h * 0.64), baseW = Math.max(3, R(h * 0.1));
-    r(g, x - (baseW >> 1) - 1, y - 1, baseW + 3, 2, tLo);
+    r(g, x - (baseW >> 1) - 2, y - 1, baseW + 4, 2, tLo);
+    r(g, x - (baseW >> 1) - 1, y - 2, baseW + 2, 1, trunk);
     for (let k = 0; k < trunkH; k++) {
       const u = k / Math.max(1, trunkH);
-      const w = Math.max(2, R(baseW * (1.2 - u * 0.55)));
-      const cx = R(x + Math.sin(u * 2.3 + x * 0.1) * 1.4);
+      const w = Math.max(2, R(baseW * (1.22 - u * 0.56)));
+      const cx = R(x + Math.sin(u * 2.3 + x * 0.1) * 1.5);
       r(g, cx - (w >> 1), y - k, w, 1, trunk);
       r(g, cx - (w >> 1), y - k, 1, 1, tHi);
       r(g, cx - (w >> 1) + w - 1, y - k, 1, 1, tLo);
+      if (k % 6 === 3 && w >= 4) r(g, cx, y - k, 1, 2, tLo);
     }
-    pxLine(g, x, y - h * 0.48, x - h * 0.24, y - h * 0.72, trunk, 2);
-    pxLine(g, x, y - h * 0.45, x + h * 0.25, y - h * 0.7, trunk, 2);
+    pxLine(g, x, y - h * 0.48, x - h * 0.25, y - h * 0.72, trunk, 2);
+    pxLine(g, x, y - h * 0.45, x + h * 0.26, y - h * 0.7, trunk, 2);
     pxLine(g, x, y - h * 0.56, x + h * 0.04, y - h * 0.82, tLo, 1);
 
-    // 多團層次葉叢（底影 → 深葉 → 主葉 → 受光頂葉 → 季節亮點）
+    // 多團層次葉叢（底影 → 深葉 → 主葉 → 受光頂葉＋外緣點畫碎葉，打破圓球輪廓）
     const blobs = [];
     const cnt = h >= 50 ? 11 : 8;
     for (let i = 0; i < cnt; i++) {
@@ -606,40 +607,47 @@ const Amb45 = (function () {
       blobs.push({
         cx: R(x + Math.cos(ang) * dist * 1.18),
         cy: R(y - h * 0.76 + Math.sin(ang) * dist * 0.62),
-        r: Math.max(3, R(h * (0.14 + Rn() * 0.08))),
+        r: Math.max(3, R(h * (0.13 + Rn() * 0.08))),
       });
     }
-    const deep = dk(s.leafD, 0.28);
+    const deep = dk(s.leafD, 0.3);
     for (const b of blobs) disc(g, b.cx, b.cy + 2, b.r, deep);
     for (const b of blobs) disc(g, b.cx, b.cy + 1, b.r, s.leafD);
-    for (const b of blobs) disc(g, b.cx - 1, b.cy - 1, Math.max(2, R(b.r * 0.85)), s.leaf);
+    for (const b of blobs) disc(g, b.cx - 1, b.cy - 1, Math.max(2, R(b.r * 0.84)), s.leaf);
     for (const b of blobs) {
       if (b.cy < y - h * 0.68) disc(g, b.cx - 1, b.cy - Math.max(1, R(b.r * 0.34)), Math.max(1, R(b.r * 0.56)), s.leaf2);
+      // 外緣有機碎葉像素點畫
+      for (let j = 0; j < 5; j++) {
+        const a = Rn() * PI * 2, d = b.r * (0.76 + Rn() * 0.44);
+        const lx = R(b.cx + Math.cos(a) * d), ly = R(b.cy + Math.sin(a) * d * 0.82);
+        r(g, lx, ly, (j & 1) ? 2 : 1, 1, ly < b.cy - 1 ? s.leaf2 : (j % 2 ? s.leaf : s.leafD));
+      }
     }
-    // 季節點綴：春桃花簇、秋金紅楓點、冬枝頭積雪
+    // 季節點綴：春桃花簇、夏流光嫩葉、秋金紅楓點、冬枝頭積雪
     if (season === 0) {
-      for (let i = 0; i < R(h * 0.36); i++) {
+      for (let i = 0; i < R(h * 0.4); i++) {
         const b = blobs[i % blobs.length];
-        const px = b.cx + R((Rn() - 0.5) * b.r * 1.4), py = b.cy + R((Rn() - 0.65) * b.r * 1.2);
-        r(g, px, py, 2, 1, Rn() < 0.35 ? s.accent2 : s.accent);
+        const px = b.cx + R((Rn() - 0.5) * b.r * 1.5), py = b.cy + R((Rn() - 0.65) * b.r * 1.25);
+        r(g, px, py, 2, 1, Rn() < 0.38 ? s.accent2 : s.accent);
         if (Rn() < 0.35) r(g, px, py - 1, 1, 1, s.accent2);
       }
     } else if (season === 2) {
-      for (let i = 0; i < R(h * 0.34); i++) {
+      for (let i = 0; i < R(h * 0.38); i++) {
         const b = blobs[i % blobs.length];
-        const px = b.cx + R((Rn() - 0.5) * b.r * 1.4), py = b.cy + R((Rn() - 0.6) * b.r * 1.2);
+        const px = b.cx + R((Rn() - 0.5) * b.r * 1.5), py = b.cy + R((Rn() - 0.6) * b.r * 1.25);
         r(g, px, py, 2, 1, Rn() < 0.45 ? s.accent : s.accent2);
       }
     } else if (season === 3) {
       for (const b of blobs) {
-        if (b.cy < y - h * 0.7) {
-          oval(g, b.cx - 1, b.cy - Math.max(1, R(b.r * 0.45)), Math.max(2, R(b.r * 0.7)), Math.max(1, R(b.r * 0.32)), '#f4f8fc');
+        if (b.cy < y - h * 0.68) {
+          oval(g, b.cx - 1, b.cy - Math.max(1, R(b.r * 0.45)), Math.max(2, R(b.r * 0.72)), Math.max(1, R(b.r * 0.32)), '#f4f8fc');
+          r(g, b.cx - Math.max(1, R(b.r * 0.4)), b.cy - Math.max(2, R(b.r * 0.55)), Math.max(2, R(b.r * 0.5)), 1, '#ffffff');
         }
       }
     } else {
-      for (let i = 0; i < R(h * 0.2); i++) {
+      for (let i = 0; i < R(h * 0.24); i++) {
         const b = blobs[i % blobs.length];
-        r(g, b.cx + R((Rn() - 0.5) * b.r), b.cy - R(Rn() * b.r * 0.6), 1, 1, s.accent);
+        r(g, b.cx + R((Rn() - 0.5) * b.r * 1.2), b.cy - R(Rn() * b.r * 0.65), (i & 1) ? 2 : 1, 1, s.accent);
       }
     }
   };
@@ -1094,21 +1102,26 @@ const Amb45 = (function () {
     r(g, x - 1, y - 12, 3, 1, sDeep);
   };
 
-  // 兩旁古鎮街坊民居（粉牆黛瓦、馬頭山牆、木格窗、暖燈、青磚牆腳）
+  // 兩旁古鎮街坊民居（粉牆黛瓦、馬頭山牆、立木角柱、木格窗、簷燈與青磚牆腳）
   const sideHouse = (g, Rn, x, w, h, s, lit, season) => {
     x = R(x); w = R(w); h = R(h);
     const wall = mix('#d6cab4', s.hill, 0.16);
     const wallLo = dk(wall, 0.2), wallHi = lt(wall, 0.12);
-    // 主牆體＋右側背光陰影＋青磚牆腳
+    // 主牆體＋右側背光陰影＋青磚牆腳＋木角柱
     r(g, x, GY - h, w, h, wall);
     r(g, x, GY - h, 2, h, wallHi);
     r(g, x + w - 3, GY - h, 3, h, wallLo);
     r(g, x, GY - 5, w, 5, '#8a867e');
     r(g, x, GY - 5, w, 1, '#ada99e');
-    // 屋側馬頭牆（約一半機率）
-    if (Rn() < 0.55) {
+    // 左右深木角柱與簷下額枋
+    r(g, x, GY - h + 2, 2, h - 7, '#5a3a24'); r(g, x + w - 2, GY - h + 2, 2, h - 7, '#3e2616');
+    r(g, x, GY - h + 1, w, 2, '#624028');
+    // 屋側馬頭牆（雙階梯式徽派山牆）
+    if (Rn() < 0.58) {
       r(g, x - 1, GY - h - 5, 4, 6, wall);
       r(g, x - 2, GY - h - 6, 5, 2, '#3a343c');
+      r(g, x + 1, GY - h - 8, 3, 3, wall);
+      r(g, x, GY - h - 9, 4, 1, '#584e58');
       r(g, x + w - 3, GY - h - 5, 4, 6, wallLo);
       r(g, x + w - 3, GY - h - 6, 5, 2, '#3a343c');
     }
@@ -1121,7 +1134,7 @@ const Amb45 = (function () {
     // 木格窗
     const ww = Math.min(12, w - 12);
     if (ww >= 6) lattice(g, x + 5, GY - h + 8, ww, 8, lit && Rn() < 0.72, false);
-    // 木門與門檻
+    // 木門與門檻，黃昏夜間偶爾簷下掛一盞紅燈籠
     if (w > 28) {
       const dx = x + w - 15;
       r(g, dx - 1, GY - 17, 11, 17, '#462a18');
@@ -1129,6 +1142,7 @@ const Amb45 = (function () {
       r(g, dx + 1, GY - 15, 7, 14, '#5a3822');
       r(g, dx + 4, GY - 15, 1, 14, '#361e12');
       r(g, dx - 1, GY - 1, 11, 1, '#9a968c');
+      if (lit && Rn() < 0.65) lantern(g, dx - 3, GY - h + 6, false, '#d8382a', true);
     }
   };
 

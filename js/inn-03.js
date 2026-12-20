@@ -1081,14 +1081,18 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         if (Math.abs(sw) > 0.7) { d.al(0.55); d.u('#e8e0c8', bx + (sw > 0 ? 3 : -3), 0); d.u('#e8e0c8', bx + (sw > 0 ? 4 : -4), -1); d.al(1); }
       },
     },
-    // 拉吊籃：抓著繩子一把一把往下拉
+    // 拉吊籃：雙手平滑交替抓繩往下拉，配合身體微蹲與繩結向下滑動
     k_pull: {
-      P: 0.8,
-      body(k) { return { hide: 'R', ly: k < 0.5 ? 0 : 1 }; },
+      P: 1.0,
+      body(k) { const s = Math.sin(k * PI * 4); return { hide: 'LR', ly: s > 0.35 ? 1 : 0, hy: s > 0.55 ? 1 : 0 }; },
       front(d) {
-        const up = d.k < 0.5;
-        d.u('#c8b080', 6, -22, 1, 22); d.u('#a08850', 6, -22 + (Math.floor(d.t * 10) % 3), 1, 1); d.u('#a08850', 6, -14 + (Math.floor(d.t * 10) % 3), 1, 1);
-        d.arm('R', 6, up ? -11 : -6);
+        const k = d.k, a = Math.sin(k * PI * 2);
+        const shift = Math.floor(k * 8) % 4;
+        d.u('#c8b080', 5, -22, 1, 22);
+        for (let y = -22 + shift; y < 0; y += 4) d.u('#8e7442', 5, y, 1, 1);
+        // 雙手交替上探抓繩、下拉發力（皆在 ARM_MAX=4 內）
+        d.arm('L', 0, R(-8.5 - a * 2.2));
+        d.arm('R', 5, R(-8.5 + a * 2.2));
       },
     },
     // 掌勺沒單子：抬袖擦汗，順手搧兩下
@@ -1098,27 +1102,87 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       front(d) {
         const k = d.k;
         if (k <= 0.55) return;
-        if (k < 0.8) { d.arm('R', 2, -12); d.u(d.sleeve, 1, -13, 3, 1); }
-        else { const w = R(Math.sin(d.t * PI * 6) * 1); d.arm('R', 5 + w, -10); d.al(0.5); d.u('#ffffff', 7 + w, -12); d.al(1); }
+        if (k < 0.8) {
+          const u = ease(seg(k, 0.55, 0.63)) - ease(seg(k, 0.74, 0.8));
+          const [hx, hy] = d.arm('R', R(lerp(4, 2, u)), R(lerp(-7, -11, u)));
+          if (u > 0.5) d.u(d.sleeve, hx - 1, hy - 1, 3, 1);
+        } else {
+          const w = Math.sin(d.t * PI * 5.5) * 1.3;
+          d.arm('R', R(5 + w), -10);
+          if (w > 0.5) { d.al(0.5); d.u('#ffffff', R(7 + w), -12); d.al(1); }
+        }
       },
     },
-    // 櫃檯登記：提筆在簿子上寫字，寫幾筆沾一下墨
+    // 櫃檯登記：提筆平滑書寫、緩移硯台沾墨再回筆（消除瞬移跳格）
     d_ledger: {
-      P: 2.6,
-      body(k) { return { hide: 'R', hy: 1 }; },
+      P: 2.8,
+      body(k) { const dip = k > 0.68 && k < 0.9; return { hide: 'R', hy: 1, hx: dip ? 1 : 0 }; },
       front(d) {
         const k = d.k;
-        d.u('#f4ecd4', 2, -4, 5, 3); d.u('#c8b890', 2, -4, 5, 1); d.u('#3a3030', 3, -3, R(seg(k, 0, 0.75) * 3), 1);
-        d.u('#2a2428', 8, -4, 2, 2);
-        if (k < 0.75) { const [hx, hy] = d.arm('R', 3 + R(seg(k, 0, 0.75) * 3), -5 + (Math.floor(d.t * 7) % 2)); d.u('#5a3a1c', hx, hy - 3, 1, 3); }
-        else { const [hx, hy] = d.arm('R', 8, -6); d.u('#5a3a1c', hx, hy - 3, 1, 3); }
+        const inkProg = k < 0.66 ? k / 0.66 : 1;
+        d.u('#f4ecd4', 2, -4, 5, 3); d.u('#c8b890', 2, -4, 5, 1);
+        d.u('#3a3030', 3, -3, R(inkProg * 3), 1);
+        d.u('#2a2428', 7, -4, 2, 2); d.u('#4a444a', 7, -4, 1, 1);   // 硯台
+        let px, py;
+        if (k < 0.66) {
+          const u = k / 0.66;
+          px = 3 + u * 2.8;
+          py = -5.5 + Math.sin(d.t * PI * 7) * 0.7;
+        } else if (k < 0.76) {
+          const u = ease(seg(k, 0.66, 0.76));
+          px = lerp(5.8, 7, u); py = lerp(-5.5, -6.8, u);
+        } else if (k < 0.86) {
+          const dip = Math.sin(seg(k, 0.76, 0.86) * PI);
+          px = 7; py = -6.2 + dip * 1.4;
+        } else {
+          const u = ease(seg(k, 0.86, 1));
+          px = lerp(7, 3, u); py = lerp(-6.2, -5.5, u);
+        }
+        const [hx, hy] = d.arm('R', R(px), R(py));
+        d.u('#5a3a1c', hx, hy - 3, 1, 3);
+        d.u('#241c18', hx, hy + 1, 1, 1);   // 筆毫
       },
     },
-    // 櫃檯迎客：拱手欠身
+    // 櫃檯迎客：平滑抬手拱袖作揖、隨上半身優雅欠身再緩緩收禮
     d_greet: {
+      P: 2.4,
+      body(k) { const b = Math.sin(seg(k, 0.2, 0.78) * PI); return { hide: 'LR', hy: b > 0.35 ? 1 : 0, ly: b > 0.45 ? 1 : 0 }; },
+      front(d) {
+        const k = d.k;
+        const raise = ease(seg(k, 0, 0.22)) - ease(seg(k, 0.78, 1));
+        const bow = Math.sin(seg(k, 0.2, 0.78) * PI);
+        const hy = R(lerp(-5, -8.2, raise) + bow * 1.2);
+        const lx = R(lerp(-4, -1, raise)), rx = R(lerp(3, 1, raise));
+        d.arm('L', lx, hy);
+        d.arm('R', rx, hy);
+        if (raise > 0.45) {
+          d.u(d.sleeve, -2, hy + 1, 5, 1);   // 拱手垂袖
+          d.u(d.skin, -1, hy, 3, 1);
+        }
+      },
+    },
+    // 門口招呼客人（v163greet 專用）：一手親切向街外揮手招客、一手比向店內請進，隨微傾身吆喝
+    d_door: {
       P: 2.2,
-      body(k) { const b = Math.sin(seg(k, 0.1, 0.9) * PI); return { hide: 'LR', hy: R(b * 2), ly: R(b * 1) }; },
-      front(d) { d.arm('L', -1, -6); d.arm('R', 1, -6); d.u(d.skin, -1, -6, 3, 1); },
+      body(k) {
+        const wave = k > 0.14 && k < 0.82;
+        return { hide: 'LR', lx: wave && Math.sin(k * PI * 4) > 0.3 ? 1 : 0, hy: wave && Math.sin(k * PI * 4) < -0.5 ? 1 : 0 };
+      },
+      front(d) {
+        const k = d.k;
+        const u = ease(seg(k, 0, 0.16)) - ease(seg(k, 0.82, 1));
+        const sw = Math.sin(d.t * PI * 4.5);
+        // 左手微微攤開比向客棧內請進
+        d.arm('L', R(lerp(-4, -6, u)), R(lerp(-5, -7.5 + sw * 0.4, u)));
+        // 右手抬起向路過客人親切揮手招呼
+        const [rx, ry] = d.arm('R', R(lerp(3, 5.5 + sw * 1.4, u)), R(lerp(-5, -10.5 - sw * 0.5, u)));
+        if (u > 0.65 && sw > 0.45) {
+          d.al(0.75);
+          d.u('#fff4c0', rx + 2, ry - 2);
+          d.u('#ffe088', rx + 3, ry);
+          d.al(1);
+        }
+      },
     },
   });
 
@@ -1135,6 +1199,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const t = w.task;
       if (t && t.type === 'cook' && t.order && w.home && w.x === w.home.x && w.y === w.home.y) { const r = RECIPE[t.order.rid]; return (r && CAT[r.cat]) || 'k_wok'; }
       if (t && t.type === 'clean') return 'k_wipe';
+      if (t && t.type === 'wash') return 'k_wash163';   // v163：在洗碗台前刷碗（inn-06 的 v163dish）
+      if (t && t.type === 'greet163') return t.phase === 'stay' ? 'd_door' : null;   // v163：掌櫃在門口揮手招呼（inn-06 的 v163greet）
       if (t && t.type === 'pull') return 'k_pull';
       const home = w.home && Math.abs(w.x - w.home.x) <= 1 && Math.abs(w.y - w.home.y) <= 1;
       if (w.job === 'desk' && home) {
@@ -1161,8 +1227,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const carrying = e.carry && e.carry.length;
       if (!e.moving && !carrying) return;   // 站著的時候由動作自己畫
       const sp = (typeof Sim !== 'undefined' && Sim.speed) || 1;
-      const step = Math.floor(((typeof ANIM !== 'undefined' ? ANIM.t : 0) + (e.phase0 || 0)) * (sp >= 2 ? 6 : 4)) % 2;
-      const bob = e.moving ? step : 0, x = Math.round(e.x), y = Math.round(e.y) - bob;
+      // 與 Sim.drawEntity 完全同步的四拍走路節奏（5.2 / 7.2），消除托盤、白巾與腳步脫拍抖動
+      const rate = sp >= 2 ? 7.2 : 5.2;
+      const phase = Math.floor(((typeof ANIM !== 'undefined' ? ANIM.t : 0) + (e.phase0 || 0)) * rate) % 4;
+      const bob = e.moving && (phase === 1 || phase === 3) ? 1 : 0, x = Math.round(e.x), y = Math.round(e.y) - bob;
       const px = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
       if (e.job === 'waiter') {
         px('#f6f2e6', -5, -9, 2, 4); px('#cfc8b4', -5, -5, 2, 1);

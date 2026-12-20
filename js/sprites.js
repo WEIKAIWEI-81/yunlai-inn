@@ -489,10 +489,21 @@ function drawInnBackground(g, opts) {
       g.fillStyle = '#ffffff';
       for (let i = 0; i < 7; i++) { const rx = wx + ((i * 4 + Math.floor(ANIM.t * 2)) % 28); const ry = wy + ((i * 6 + Math.floor(ANIM.t * 4)) % (wh - 1)); g.fillRect(rx, ry, 1, 1); }
     } else if (min > 17 * 60 + 30 || min < 6 * 60) {
-      g.fillStyle = '#f8f0c0'; g.fillRect(wx + 20, wy + 3, 3, 3);
+      // 夜景：遠山剪影、彎月與星光
+      g.fillStyle = '#1c2448'; g.fillRect(wx, wy + wh - 5, 28, 5);
+      g.fillStyle = '#28325e'; g.fillRect(wx + 3, wy + wh - 7, 10, 3); g.fillRect(wx + 16, wy + wh - 6, 9, 2);
+      g.fillStyle = '#f8f0c0'; g.fillRect(wx + 20, wy + 3, 3, 3); g.fillStyle = sky; g.fillRect(wx + 22, wy + 3, 1, 2);
+      g.fillStyle = '#e0e6ff'; g.fillRect(wx + 5, wy + 4, 1, 1); g.fillRect(wx + 11, wy + 2, 1, 1);
     } else {
-      g.fillStyle = season === 0 ? '#f0b0c0' : season === 2 ? '#e0a040' : season === 3 ? '#f0f0f0' : '#70b060';
-      g.fillRect(wx + 2, wy + wh - 6, 8, 6); g.fillRect(wx + 16, wy + wh - 4, 10, 4);
+      // 日景：淡青遠山＋季節仙樹冠（春桃、夏翠、秋楓、冬雪松）
+      g.fillStyle = season === 3 ? '#c8d6e4' : '#8cb2c2';
+      g.fillRect(wx + 1, wy + wh - 7, 12, 3); g.fillRect(wx + 4, wy + wh - 9, 6, 2);
+      g.fillRect(wx + 14, wy + wh - 6, 13, 3); g.fillRect(wx + 18, wy + wh - 8, 6, 2);
+      const cLo = season === 0 ? '#c87292' : season === 2 ? '#b86228' : season === 3 ? '#7c94a8' : '#3a7a42';
+      const cHi = season === 0 ? '#f6b8cc' : season === 2 ? '#ea9c3c' : season === 3 ? '#eef6fc' : '#6eb45c';
+      g.fillStyle = cLo; g.fillRect(wx + 1, wy + wh - 5, 9, 5); g.fillRect(wx + 16, wy + wh - 4, 10, 4);
+      g.fillStyle = cHi; g.fillRect(wx + 2, wy + wh - 6, 6, 3); g.fillRect(wx + 18, wy + wh - 5, 7, 2);
+      if (season === 0) { g.fillStyle = '#ffe8f0'; g.fillRect(wx + 4, wy + wh - 6, 2, 1); g.fillRect(wx + 20, wy + wh - 5, 2, 1); }
     }
     g.fillStyle = '#3a2418'; g.fillRect(wx + 13, wy, 2, wh); g.fillRect(wx, wy + (wh >> 1), 28, 2);
     g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(wx, wy, 13, 1); g.fillRect(wx + 15, wy, 13, 1); g.fillRect(wx, wy, 1, wh >> 1); g.fillRect(wx + 15, wy, 1, wh >> 1);   // v25：玻璃反光
@@ -673,10 +684,21 @@ function drawInnCounter(g, level, min) {
 }
 function drawInnScreen(g, min) {
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  R('#3a2418', 44, 80, 2, 26); R('#3a2418', 56, 80, 2, 26);
-  R('#f0e8d0', 46, 80, 10, 24);
-  R('#e07090', 48, 86, 3, 3); R('#5a9a5a', 50, 90, 4, 6);
-  if (innNight(min)) { R(INN_NIGHT_TINT, 44, 80, 14, 24); R(INN_NIGHT_TINT, 44, 104, 2, 2); R(INN_NIGHT_TINT, 56, 104, 2, 2); }
+  R('rgba(20,8,4,0.22)', 43, 105, 16, 2);                         // 屏風接地投影
+  R('#321c10', 44, 79, 14, 27);                                   // 紅木雕框
+  R('#6a3c20', 45, 80, 12, 24);
+  R('#c89c44', 44, 83, 1, 2); R('#c89c44', 57, 83, 1, 2);         // 鎏金包角銅葉
+  R('#c89c44', 44, 98, 1, 2); R('#c89c44', 57, 98, 1, 2);
+  R('#f4ecd6', 46, 81, 10, 22);                                   // 宣紙屏心
+  R('#e6dac0', 46, 81, 10, 2);
+  // 屏心淡青遠山與一枝紅梅
+  R('#8ea8a0', 46, 97, 5, 6); R('#76928c', 50, 95, 6, 8);
+  R('#4a2c1c', 47, 94, 2, 4); R('#4a2c1c', 48, 90, 4, 1); R('#4a2c1c', 51, 87, 3, 1);
+  R('#d84a68', 48, 88, 2, 2); R('#f49ab0', 48, 88, 1, 1);
+  R('#d84a68', 52, 85, 2, 2); R('#f49ab0', 52, 85, 1, 1);
+  R('#e05c78', 53, 89, 2, 1); R('#c83a2a', 54, 82, 1, 2);         // 朱紅印章
+  R('#321c10', 44, 104, 2, 2); R('#321c10', 56, 104, 2, 2);       // 屏座木腳
+  if (innNight(min)) { R(INN_NIGHT_TINT, 44, 79, 14, 25); R(INN_NIGHT_TINT, 44, 104, 2, 2); R(INN_NIGHT_TINT, 56, 104, 2, 2); }
 }
 
 // 二樓迴廊上的人影（身體被欄杆擋住，只看得到頭和肩膀）

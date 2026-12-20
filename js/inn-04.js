@@ -266,7 +266,7 @@ const V52Ev = {
       return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
         fn: () => { const r = c.fn(); jr(c, r); UI.renderTop(); UI.modal(`<h2>${ev.title}</h2><p>${r}</p>`, [{ text: btn || '繼續', cls: 'primary', fn: () => done(r) }], { noClose: true }); } };
     });
-    UI.modal(`<h2>${ev.icon || '⚡'} ${ev.title}</h2><p>${ev.text}</p>`, choices, { noClose: true });
+    UI.modal(`<h2>${ev.icon || '⚡'} ${ev.title}</h2><p>${ev.text}</p>`, choices, { noClose: true, choices: true });   // v163：選項直排（ui-06 的 Choice163）
   },
 
   // —— 營業時段：早上開門、打烊前 ——

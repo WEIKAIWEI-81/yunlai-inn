@@ -113,11 +113,13 @@ const UI = {
   // ---------- 彈窗 ----------
   modal(html, buttons = [], opts = {}) {
     const root = $('#modal');
-    const btns = buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-act="modalBtn" data-i="${i}" ${b.disabled ? 'disabled' : ''}>${b.text}</button>`).join('');
-    root.innerHTML = `<div class="modal-back"><div class="modal-box ${opts.wide ? 'wide' : ''} ${opts.cls || ''}">
+    // v163：opts.choices（事件的選項）一個選項一行、前面編號、花費放右邊（ui-06 的 Choice163）
+    const ch = !!opts.choices;
+    const btns = buttons.map((b, i) => `<button class="btn ${ch ? 'ch163 ' : ''}${b.cls || ''}" data-act="modalBtn" data-i="${i}" ${b.disabled ? 'disabled' : ''}>${ch ? Choice163.html(b.text, i) : b.text}</button>`).join('');
+    root.innerHTML = `<div class="modal-back"><div class="modal-box ${opts.wide ? 'wide' : ''} ${ch ? 'ev163' : ''} ${opts.cls || ''}">
       ${opts.noClose ? '' : '<button class="modal-x" data-act="modalClose">×</button>'}
       <div class="modal-body">${html}</div>
-      ${btns ? `<div class="modal-btns">${btns}</div>` : ''}
+      ${btns ? `<div class="modal-btns${ch ? ' ch163-list' : ''}">${btns}</div>` : ''}
     </div></div>`;
     root.classList.add('show');
     UI.modalButtons = buttons;
@@ -158,7 +160,8 @@ const UI = {
     const text = (mask ? Mask.t : (t) => t)(U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
     d.choices = choices || null;
     // v139：選項有 off（不能選的原因）就照樣列出來，按鈕不能按，下面寫原因
-    const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn${c.off ? ' off' : ''}" data-act="dlgChoice" data-i="${i}"${c.off ? ' disabled' : ''}>${typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text}${c.off ? `<small>${U.esc(c.off)}</small>` : ''}</button>`).join('')}</div>` : '';
+    // v163：選項跟事件彈窗同一種排法（ui-06 的 Choice163）
+    const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn ch163${c.off ? ' off' : ''}" data-act="dlgChoice" data-i="${i}"${c.off ? ' disabled' : ''}>${Choice163.html(typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text, i, c.off ? U.esc(c.off) : '')}</button>`).join('')}</div>` : '';
     // v143：沒有選項的那一句，右上角有「跳過劇情」（ui-06.js 的 Skip143）
     $('#dialog').innerHTML = `<div class="dlg-box ${sp.look ? '' : 'narr'}" data-act="${choices ? '' : 'dlgNext'}">
       ${choices ? '' : '<button class="dlg-skip" data-act="dlgSkip">跳過劇情 »</button>'}
@@ -844,7 +847,7 @@ const UI = {
       <div><small>營收</small><b>${(s.revenue + s.tips + s.lodging + s.lodgeTips).toLocaleString()}</b><small>文</small></div>
       <div><small>入住</small><b>${s.lodgeIn}</b><small>組</small></div>
       <div><small>名聲</small><b class="${rd >= 0 ? 'g' : 'red'}">${rd >= 0 ? '+' : ''}${rd}</b></div>
-      <div><small>排隊</small><b>${Sim.queue.length}</b><small>桌</small></div>`;
+      <div><small>排隊</small><b>${Sim.queue.length}</b><small>桌</small></div>${Dish163.statHTML(Sim)}`;   // v163：碗盤
     $('#biz-staff').innerHTML = Sim.workers.map(w => {
       let st = '待命';
       if (w.late) return `<div class="bw late159"><img src="${portraitURL(w.look, 3)}" alt="" data-mate="${w.id}"><b>${U.esc(w.name)}</b><small>${JOBS[w.job].name}</small><span>還在睡・${Sim.timeStr(w.late)} 下樓</span></div>`;   // v159
@@ -854,6 +857,8 @@ const UI = {
         else if (w.task.type === 'pickup') st = '取菜中';
         else if (w.task.type === 'deliver') st = '送菜中';
         else if (w.task.type === 'clean') st = '擦桌子';
+        else if (w.task.type === 'wash') st = '洗碗';   // v163
+        else if (w.task.type === 'greet163') st = '到門口招呼';   // v163
         else if (w.task.type === 'room') st = '打掃客房';
         else if (w.task.type === 'home') st = '歸位';
       } else if (w.job === 'desk') st = Sim.queue.length ? '招呼排隊客人' : '顧櫃檯';
@@ -877,7 +882,7 @@ const UI = {
       const ok = !c.req || c.req();
       return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim', fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(`<h2>${ev.title}</h2><p>${r}</p>`, [{ text: '繼續營業', cls: 'primary', fn: () => done(r) }], { noClose: true }); } };
     });
-    UI.modal(`<h2>⚡ ${ev.title}</h2><p>${ev.text}</p>`, ctxChoices, { noClose: true });
+    UI.modal(`<h2>⚡ ${ev.title}</h2><p>${ev.text}</p>`, ctxChoices, { noClose: true, choices: true });   // v163：選項直排
   },
 
   // ---------- 打烊結算 ----------
@@ -901,6 +906,7 @@ const UI = {
       s.liftUp || s.liftDown ? ['🧺', '吊籃', `送上二樓 ${s.liftUp} 道菜・收下 ${s.liftDown} 疊空盤`] : null,
       s.teaFee ? ['🍵', '茶位', `二樓雅座茶位錢 ${s.teaFee} 文（樓上清幽，客人等菜比較有耐心）`] : null,
       s.showSeen ? ['🎭', '表演', `${s.showSeen} 組客人邊吃邊看戲${s.calmSaved ? `，其中 ${s.calmSaved} 組本來要拍桌走人，看著表演沉住了氣` : ''}`] : null,
+      Dish163.sumLine(s),   // v163：洗碗
       oops ? ['💥', '搞砸', oops] : null,
     ].filter(Boolean).map(([ic, h, t]) => `<div class="sum161-row"><span class="sum161-k">${ic} ${h}</span><span>${t}</span></div>`).join('');
     UI.modal(`<div class="summary sum161">
@@ -1002,7 +1008,7 @@ const UI = {
       return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
         fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(wrap(ev.title, r), [{ text: '繼續', cls: 'primary', fn: done }], { noClose: true }); } };
     });
-    UI.modal(wrap('✦ ' + ev.title, ev.text), choices, { noClose: true });
+    UI.modal(wrap('✦ ' + ev.title, ev.text), choices, { noClose: true, choices: true });
   },
   // v147（2026-12-18 使用者要求「來訪的人的簡介精簡一點」）：只留第一句；第一句還是太長，就留到第一個逗號
   shortBio(t) {

@@ -101,6 +101,7 @@ const Sim = {
       if (!State.available(id)) continue;
       const c = G.companions[id];
       if (!['cook', 'waiter', 'desk', 'cleaner'].includes(c.job)) continue;
+      if (c.job === 'cook' && cookIdx >= lv.stoves) { c.job = 'rest'; this.log(`灶台只有 ${lv.stoves} 個，${State.name(id)}今天先休息。`, 'sys'); continue; }   // v163：灶台變少的舊存檔
       const w = {
         kind: 'worker', id, name: State.name(id), job: c.job, attr: State.effAttr(id, c.job), look: LOOKS[id],
         fat: State.fatigue(id), path: [], task: null, bubble: null, bubbleT: 0, carry: [], phase: Math.random() * 10,
@@ -134,6 +135,8 @@ const Sim = {
     this.deskCharm = this.desk ? this.desk.attr.charm : 0;
     const floor = [...this.waiters, ...(this.desk ? [this.desk] : [])];
     this.floorCharm = floor.length ? floor.reduce((s, w) => s + w.attr.charm, 0) / floor.length : 20;
+    Dish163.init(this);   // v163：今天的碗盤（inn-06 的 v163dish）
+    Greet163.init(this);   // v163：掌櫃到門口招呼（inn-06 的 v163greet）
 
     // 來客排程
     const n = Math.max(3, Math.round(State.estimateParties() * U.rand(0.88, 1.12)));
@@ -207,6 +210,7 @@ const Sim = {
 
   step(dt) {
     this.t += dt;
+    Dish163.tick(this, dt);   // v163：碗盤對帳
     if (this.lift) {
       const L = this.lift;
       if (L.anim) { L.anim.t += dt; if (L.anim.t >= L.anim.dur) L.anim = null; }
@@ -657,6 +661,7 @@ const Sim = {
 
   freeTable(p, dirty) {
     if (!p.table) return;
+    if (!dirty) Dish163.fromTable(this, p.table);   // v163：客人沒吃完就走，桌上的碗盤直接收去洗
     p.table.party = null;
     p.table.dirty = dirty;
     p.table = null;
@@ -799,6 +804,7 @@ const Sim = {
     }
     this.move(w, dt);
     if (w.bubbleT > 0) { w.bubbleT -= dt; if (w.bubbleT <= 0) w.bubble = null; }
+    if (w.task && w.task.type === 'greet163') { Greet163.tick(this, w, dt); return; }   // v163：掌櫃在門口招呼，有事就回櫃檯
     const walkingHome = w.task && w.task.type === 'home';
     if (w.path.length && !walkingHome) return;
     const task = walkingHome ? null : w.task;
@@ -827,7 +833,7 @@ const Sim = {
         case 'deliver': {
           // v147：跑堂身法太低或太累，偶爾摔破碗盤，端的菜回廚房重做
           if (w.job === 'waiter' && w.carry.some(o => o.party.state === 'waitFood' && o.state !== 'cancelled') && Work147.oops(this, w)) {
-            for (const o of w.carry) if (o.party.state === 'waitFood' && o.state !== 'cancelled') { o.state = 'queued'; o.claimed = false; o.slot = -1; this.kq.unshift(o); }
+            for (const o of w.carry) if (o.party.state === 'waitFood' && o.state !== 'cancelled') { Dish163.broke(this, o); o.state = 'queued'; o.claimed = false; o.slot = -1; this.kq.unshift(o); }   // v163：碗盤摔破了
             w.carry = []; w.task = null;
             return;
           }
@@ -835,6 +841,7 @@ const Sim = {
           for (const o of w.carry) {
             if (o.party.state === 'waitFood' && o.state !== 'cancelled') {
               o.state = 'served';
+              Dish163.served(this, o);   // v163：碗盤跟著桌子
               w.done = (w.done || 0) + 1;
               const m = o.party.members[0];
               m.bubble = null;
@@ -847,7 +854,8 @@ const Sim = {
         case 'clean':
           task.left -= dt;
           if (task.left <= 0) {
-            if (!task.oops && (w.job === 'cleaner' || w.job === 'waiter') && Work147.oops(this, w)) { task.oops = true; task.left = 3; return; }   // v147：打翻水桶（跑堂是摔破碗盤），多收拾一會兒
+            if (!task.oops && (w.job === 'cleaner' || w.job === 'waiter') && Work147.oops(this, w)) { task.oops = true; task.left = 3; if (w.job === 'waiter') Dish163.breakOne(this, task.table); return; }   // v147：打翻水桶（跑堂是摔破碗盤），多收拾一會兒；v163：摔破的碗盤少一個
+            Dish163.fromTable(this, task.table);   // v163：收下來的碗盤拿去洗碗台
             task.table.dirty = false; task.table.cleanClaim = null;
             Work147.say(this, w, 'cleaned');
             w.done = (w.done || 0) + 1;
@@ -857,6 +865,7 @@ const Sim = {
             if (this.lift && task.table.x >= SCENE.F2) { w.task = { type: 'plates' }; w.path = this.makePath(w.x, w.y, SCENE.lift2.pick.x + U.randInt(-3, 3), SCENE.lift2.pick.y); }
           }
           return;
+        case 'wash': Dish163.work(this, w, task, dt); return;   // v163：洗碗
         case 'plates':
           if (this.lift.plates >= LIFT_CAP) { if (!w.bubble) { w.bubble = 'dots'; w.bubbleT = 3; } return; }   // 籃子滿了：等廚師拉下去
           this.lift.plates++;
@@ -907,7 +916,7 @@ const Sim = {
       }
     }
     // 閒置（或正走回原位）：找事做
-    if (w.job === 'desk') return;
+    if (w.job === 'desk') { Greet163.start(this, w); return; }   // v163：櫃檯閒著，偶爾走到門口招呼
     if (this.findWork(w)) return;
     if (walkingHome) { if (!w.path.length) w.task = null; return; }
     if (Math.abs(w.x - w.home.x) > 1 || Math.abs(w.y - w.home.y) > 1) {
@@ -922,21 +931,27 @@ const Sim = {
       if (this.lift && this.lift.plates >= LIFT_CAP && this.goLift(w, null)) return true;   // v21：吊籃裝滿空盤，先拉下來
       // 沒有跑堂時，出菜台快滿了就先端菜：不然下一道做好放不上去，廚子會站著等空位（hold），客人也等不到菜
       if (!this.waiters.length && this.pass.filter(Boolean).length >= this.pass.length - 1 && this.tryDeliver(w)) return true;
-      if (this.kq.length) { this.startCooking(w); return true; }
+      if (this.kq.length && Dish163.ok(this)) { this.startCooking(w); return true; }   // v163：沒有乾淨的碗盤就做不了新的菜
       if (this.lift && this.lift.plates > 0 && this.goLift(w, null)) return true;
       if (!this.waiters.length && this.tryDeliver(w)) return true;
       if (!this.waiters.length && !this.cleaners.length && this.tryClean(w)) return true;
+      if (Dish163.tryWash(this, w)) return true;   // v163：沒事做（或等碗盤）就去洗碗
     } else if (w.job === 'waiter') {
       if (w.floor === 2) return this.tryLift2(w) || this.tryClean(w, 2);   // v21：二樓待命：取吊籃的菜、收二樓的桌子
       if (this.tryDeliver(w)) return true;
       const f1 = this.waiters2.length ? 1 : 0;   // 樓上有人待命，就只顧一樓
       const dirty = this.tables.filter(t => t.dirty && !t.cleanClaim && (!f1 || t.x < SCENE.F2)).length;
-      if ((!this.cleaners.length || dirty > this.cleaners.length) && this.tryClean(w, f1)) return true;
+      const freeCl = this.cleaners.filter(c => !(c.task && c.task.type === 'wash')).length;   // v163：在洗碗的雜役不算，跑堂幫忙收桌
+      if ((!freeCl || dirty > freeCl) && this.tryClean(w, f1)) return true;
+      if (!this.pass.some(o => o && !o.claimed) && Dish163.tryWash(this, w)) return true;   // v163：沒有雜役時跑堂有空就洗碗
       if (!this.cleaners.length && !this.pass.some(o => o && !o.claimed) && this.tryRoom(w)) return true;
     } else if (w.job === 'cleaner') {
+      if (Dish163.low(this) && Dish163.tryWash(this, w)) return true;   // v163：乾淨的碗盤不多了，先洗碗
       if (this.tryClean(w)) return true;
-      if (this.tryRoom(w)) return true;
       const ready = this.pass.filter(o => o && !o.claimed).length;
+      if (Dish163.on(this) && (ready >= 2 || !this.waiters.length) && this.tryDeliver(w)) return true;   // v163：多了洗碗，出菜台上積著菜就先幫忙端
+      if (Dish163.tryWash(this, w)) return true;
+      if (this.tryRoom(w)) return true;
       if ((ready >= 2 || !this.waiters.length) && this.tryDeliver(w)) return true;
     }
     return false;
@@ -946,7 +961,9 @@ const Sim = {
     // 前三張單裡有拿手菜，就先做拿手的
     let idx = 0;
     for (let i = 0; i < Math.min(3, this.kq.length); i++) if (State.specMatch(w.id, this.kq[i].rid) > 0) { idx = i; break; }
+    idx = Dish163.pick(this, idx);   // v163：沒有乾淨的碗盤時，先做已經拿過碗盤的（重做的菜）
     const o = this.kq.splice(idx, 1)[0];
+    Dish163.take(this, o);
     const r = RECIPE[o.rid];
     const catBonus = this.tool.cat[r.cat] || 0;
     const sm = State.specMatch(w.id, o.rid);
@@ -1018,7 +1035,7 @@ const Sim = {
   liftSend(w, o) {
     const L = this.lift, n = L.plates;
     if (o) { o.state = 'ready'; o.lift = true; o.claimed = false; o.slot = -1; o.readyAt = this.t + LIFT_TRAVEL; L.tray.push(o); this.stats.liftUp++; }
-    if (n) { L.plates = 0; this.stats.liftDown += n; L.down1 = n; L.down1T = 8; }
+    if (n) { L.plates = 0; this.stats.liftDown += n; L.down1 = n; L.down1T = 8; Dish163.liftDown(this); }   // v163：二樓的碗盤送到洗碗台
     L.anim = { t: 0, dur: LIFT_TRAVEL, up: !!o };
     if (L.claim === w) L.claim = null;
     w.done = (w.done || 0) + (n ? 1 : 0);
@@ -1213,6 +1230,7 @@ const Sim = {
     for (const it of Stage.items(g, v2)) items.push(it);   // v159：表演台也一起排前後
     if (!v2) {   // v160：一樓的櫃檯、屏風也一起排前後（站在後面的人被擋住，sprites.js 的 drawInnCounter／drawInnScreen）
       items.push({ y: 170, draw: () => drawInnCounter(g, G.innLevel, min) });
+      items.push({ y: 162, draw: () => drawSink163(g, DecorLv.lvOf(decor.sink, 'sink'), live ? this.dish : null, live && this.dish && this.dish.washer && !this.dish.washer.path.length, min) });   // v163：洗碗台（art-08，y 162 讓站在 y 163 的洗碗人手臂自然探進水槽）
       if (decor.screen) items.push({ y: 106, draw: () => drawInnScreen(g, min) });
     }
     const ents0 = [];

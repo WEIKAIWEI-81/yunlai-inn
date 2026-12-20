@@ -438,7 +438,7 @@ const Explore = {
       return { text: gx(c.text) + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
         fn: () => { const res = c.fn(); UI.renderTop(); Explore.render(); UI.modal(wrap(ev.title, res), [{ text: '繼續', cls: 'primary', fn: () => done(res) }], { noClose: true }); } };
     });
-    UI.modal(wrap('✦ ' + ev.title, ev.text, ev.extra), choices, { noClose: true });
+    UI.modal(wrap('✦ ' + ev.title, ev.text, ev.extra), choices, { noClose: true, choices: true });   // v163：選項直排（ui-06 的 Choice163）
   },
 
   // 事件可用的操作（相容舊的夜間事件）
