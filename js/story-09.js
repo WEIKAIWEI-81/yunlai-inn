@@ -12,6 +12,8 @@
 //    夥伴專屬支線、共同支線：夜裡那段對話一結束就演
 //    已經提示過的步驟記在 G.story.hint100，不會重複；保留下來的支線（v85keep）不提示
 //    2026-12-17：演出來的小劇情也記進劇情頁那條任務的對話紀錄（Hint100.log → Talk42.note），點任務卡可以重看
+//    v162（2026-12-20 作者）：同一天早上好幾段時，從 lines／alt／more 挑版本讓每段盡量換人說，同一個地方的排在一起，
+//      還是同一個人連著說的接成一段對話；分段演的時候大家留在原地等下一段（ui-06 的 Play140.segs）
 //  ・羈絆事件：支線已經做到後面時，換成不會講錯的台詞（孫婆婆、劍無歸、白墨的好感 90，墨羽、阿牛、姜鐵兒、玄塵、鐵山的好感 30，沈硯的好感 90）
 //    夜裡同時有支線和比較早的羈絆事件可以演時，先演羈絆事件（包 MateQuest.mark）
 //    姜鐵兒專屬支線拿出爹的皮護腕時（v159 以前是鐵砧錘），已經撿到祖傳鍛鎚的話多說一句
@@ -47,14 +49,25 @@ const Hint100 = {
   txt(t) { return typeof Mask !== 'undefined' && Mask.t ? Mask.t(t) : t; },
   lines(name, text) { return [['narr', `【支線・${name}】`], ['player', `（${Hint100.txt(text)}）`]]; },
   // 說話的人都在場嗎（少掌櫃、旁白不算）：祕境裡要在這一趟的隊伍裡，客棧裡要已經加入
-  cast(L, party) { return L.every(l => l && (l[0] === 'player' || l[0] === 'narr' || (party ? party.includes(l[0]) : !!(G && G.companions && G.companions[l[0]])))); },
-  pick(key, party) {
-    const S = HINT100_SCENE[key];
-    if (S) for (const L of [S.lines, S.alt]) {
-      if (Array.isArray(L) && L.length && Hint100.cast(L, party)) return L.map(l => [l[0], Hint100.txt(l[1])].concat(l.slice(2)));
-    }
-    return null;
+  //   v162：strict 時客棧裡的人還要在店裡（沒有出門採集、沒有去考試）
+  cast(L, party, strict) {
+    return L.every(l => l && (l[0] === 'player' || l[0] === 'narr' || (party ? party.includes(l[0])
+      : !!(G && G.companions && G.companions[l[0]]) && (!strict || State.available(l[0])))));
   },
+  // v162：{C} 換成說話的人怎麼叫少掌櫃（知己、戀人叫名字，白墨叫「掌櫃」）
+  call(id) { try { return typeof Path109 !== 'undefined' && Path109.call ? Path109.call(id) : '少掌櫃'; } catch (e) { Dbg.err(e, 'v162call'); return '少掌櫃'; } },
+  fill(L) { return L.map(l => [l[0], Hint100.txt(String(l[1]).replace(/\{C\}/g, () => Hint100.call(l[0])))].concat(l.slice(2))); },
+  // v162（作者 2026-12-20「整整五段劇情，四段都是阿蓮跟雲生」）：這一步能演的每一個版本（lines、alt，再加上 js/v100hint.js 的 more）
+  //   客棧裡說話的人要在店裡；都不行的話退回以前的做法（lines、alt 只看有沒有加入）
+  voices(key, party) {
+    const S = HINT100_SCENE[key]; if (!S) return [];
+    const ok = (L) => Array.isArray(L) && L.length;
+    let V = [S.lines, S.alt, ...(S.more || [])].filter(L => ok(L) && Hint100.cast(L, party, !party));
+    if (!V.length && !party) V = [S.lines, S.alt].filter(L => ok(L) && Hint100.cast(L, party));
+    return V.map(Hint100.fill);
+  },
+  pick(key, party) { return Hint100.voices(key, party)[0] || null; },
+  topic(key) { const S = HINT100_SCENE[key]; return (S && S.topic) || null; },
   // 這一步的小劇情；沒有寫、或說話的人不在，就用 fallback
   scene(key, fallback) { return Hint100.pick(key) || fallback; },
   // 2026-12-17：演出來的提示也記進劇情頁那條任務的對話紀錄（story-06.js 的 Talk42.note），播的時候不再重記
@@ -72,27 +85,66 @@ const Hint100 = {
     for (const l of L || []) { const w = l && l[0]; if (!w || w === 'player' || w === 'narr') continue; n[w] = (n[w] || 0) + 1; }
     return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
   },
-  // v160：連著兩段都是同一個人開口時，這一段改用另一個人說的版本（HINT100_SCENE 的 lines／alt 裡挑），
-  //   那個人是這條支線的主要角色（q.cast 裡有）就不換
-  swap(it, avoid, party) {
-    const S = HINT100_SCENE[it.k];
-    if (!S || !avoid || (it.q && Array.isArray(it.q.cast) && it.q.cast.includes(avoid))) return null;
-    for (const L of [S.lines, S.alt]) {
-      if (Array.isArray(L) && L.length && Hint100.cast(L, party) && Hint100.main(L) !== avoid) return L.map(l => [l[0], Hint100.txt(l[1])].concat(l.slice(2)));
-    }
-    return null;
-  },
-  // v160：排順序：盡量不要讓同一個人連著開口（prev＝前面那段劇情說最多話的人）；排不開的先試著換人說
+  // v162（作者 2026-12-20）：好幾段一起演時，先挑版本再排順序
+  //   挑版本：每一段從能演的版本（Hint100.voices）裡挑，整組一起比（一個早上最多幾段，全部組合試一遍）：
+  //     同一個人說越多段越差（前面那段劇情的主角 prev 也算說過一段）；同一個地方的兩段由同一個人說也扣分（話會重複）；
+  //     其餘一樣時，越接近原本的 lines 越好，所以只有一段時一定是原本的 lines
+  //   排順序：同一個地方的（HINT100_SCENE 的 topic，例如摘星台）排在一起；各組的先後盡量讓相鄰兩段不是同一個人，其餘照支線的順序
+  //   排完還是同一個人連著說的，在 check 裡接成同一段對話（不轉場、少掌櫃不上樓）
   order(items, prev, party) {
-    const out = [], rest = items.slice();
-    let last = prev || null;
-    while (rest.length) {
-      let i = last ? rest.findIndex(it => Hint100.main(it.L) !== last) : 0;
-      if (i < 0) { i = 0; const alt = Hint100.swap(rest[0], last, party); if (alt) rest[0].L = alt; }
-      const it = rest.splice(i, 1)[0];
-      out.push(it); last = Hint100.main(it.L);
+    const n = items.length;
+    const opts = items.map(it => (it.V && it.V.length ? it.V : [it.L]).map((L, i) => ({ L, m: Hint100.main(L), i })));
+    const tp = items.map(it => Hint100.topic(it.k));
+    const cost = (sel) => {
+      const cnt = {};
+      if (prev) cnt[prev] = 1;
+      let c = 0;
+      sel.forEach((o, a) => {
+        c += o.i;
+        if (!o.m) return;
+        cnt[o.m] = (cnt[o.m] || 0) + 1;
+        for (let b = 0; b < a; b++) if (tp[a] && tp[a] === tp[b] && sel[b].m === o.m) c += 300;
+      });
+      for (const k in cnt) if (cnt[k] > 1) c += (cnt[k] - 1) * (cnt[k] - 1) * 1000;
+      return c;
+    };
+    let best = opts.map(o => o[0]);
+    if (opts.reduce((p, o) => p * o.length, 1) <= 6000) {
+      let bc = Infinity;
+      const sel = [];
+      const go = (a) => {
+        if (a === n) { const c = cost(sel); if (c < bc) { bc = c; best = sel.slice(); } return; }
+        for (const o of opts[a]) { sel[a] = o; go(a + 1); }
+      };
+      go(0);
     }
-    return out;
+    items.forEach((it, a) => { it.L = best[a].L; });
+    // 同一個地方的排成一組，組的先後：試每一種排法，相鄰兩段同一個人的最少（一樣少就照原本的先後）
+    const groups = [], seen = new Set();
+    items.forEach((it, a) => {
+      if (seen.has(it)) return;
+      const g = tp[a] ? items.filter((y, b) => !seen.has(y) && tp[b] === tp[a]) : [it];
+      g.forEach(y => seen.add(y)); groups.push(g);
+    });
+    let order = groups;
+    if (groups.length > 1 && groups.length <= 6) {
+      const joins = (G2) => { let c = 0, last = prev || null; for (const g of G2) for (const it of g) { const m = Hint100.main(it.L); if (m && m === last) c++; last = m; } return c; };
+      let bj = joins(groups);
+      const perm = (rest, acc) => {
+        if (!rest.length) { const j = joins(acc); if (j < bj) { bj = j; order = acc.slice(); } return; }
+        rest.forEach((g, i) => perm(rest.filter((x, k) => k !== i), acc.concat([g])));
+      };
+      if (bj > 0) perm(groups, []);
+    }
+    return [].concat(...order);
+  },
+  // v162：同一個人連著說的兩段接起來時，中間那一句旁白
+  link(next) {
+    const w = (next.find(l => l && l[0] !== 'narr') || [])[0];
+    if (!w || w === 'player') return ['narr', '你又想起一件事。'];
+    let nm = '';
+    try { nm = State.name(w); } catch (e) { Dbg.err(e, 'v162link'); }
+    return ['narr', `${nm || (COMPANIONS[w] && COMPANIONS[w].name) || '對方'}又想起一件事。`];
   },
   // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
   check(prev) {
@@ -107,15 +159,20 @@ const Hint100 = {
       if (j === 0) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代
       // v140：寫成在客棧裡說的話（inn: true），在祕境裡不演，留到早上在客棧演
       if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
-      const L = Hint100.pick(k, party);
+      const V = Hint100.voices(k, party), L = V[0] || null;
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
-      items.push({ k, q, L: L || Hint100.lines(q.name, Veil.text(q, q.steps[j])) });
+      items.push({ k, q, V, L: L || Hint100.lines(q.name, Veil.text(q, q.steps[j])) });
     }
+    // v162：排好以後，同一個人連著說的（或連著兩段都是少掌櫃心裡想的）接成一段對話，中間一句「某某又想起一件事」
+    let last;
     for (const it of Hint100.order(items, prev, party)) {
-      const S1 = Hint100.log('q:' + it.q.id, it.L);
-      segs.push(S1); out.push(...S1);
+      const S1 = Hint100.log('q:' + it.q.id, it.L), m = Hint100.main(S1) || 'player';
+      if (segs.length && m === last) segs[segs.length - 1] = segs[segs.length - 1].concat(m === 'player' ? [] : [Hint100.link(S1)], S1);
+      else segs.push(S1.slice());
+      last = m;
     }
+    for (const S1 of segs) out.push(...S1);
     if (segs.length > 1) out.segs = segs;   // v141：一次好幾段提示，客棧畫面一段一段演，中間轉場（ui-06 的 Play140.segs）
     return Hint100.quiet(out);
   },

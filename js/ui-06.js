@@ -1677,9 +1677,16 @@ const Play140 = (function () {
     segs(all, onDone) {
       const list = all.segs.filter((L) => Array.isArray(L) && L.length);
       try { if (typeof Talk42 !== 'undefined' && Talk42.skip && Talk42.skip.has(all)) for (const L of list) Talk42.skip.add(L); } catch (e) { Dbg.err(e); }   // 已經記過對話紀錄的，分段播也不重記
+      // v162（作者 2026-12-20「雲生每次不用一定要走回樓上」）：還有下一段時算成同一串劇情（UI.chain），
+      //   演完一段，住在客棧的人（少掌櫃也是）站在原地等下一段（Stage140.release 的 hold157），不上樓再走下來；最後一段開始時放掉
+      UI.chain = (UI.chain || 0) + 1;
+      let held = true;
+      const unhold = () => { if (held) { held = false; UI.chain = Math.max(0, UI.chain - 1); } };
       let i = 0;
       const step = function () {
         const L = list[i++];
+        UI.chainT = Date.now();
+        if (!L || i >= list.length) unhold();
         if (!L) return onDone ? onDone.apply(this, arguments) : undefined;
         const go = () => UI.dialog(L, step);
         if (i === 1) return go();
@@ -3150,3 +3157,68 @@ const Morning161 = {
     return body ? `<div class="mr161s">${body}</div>` : '';
   },
 };
+
+;
+// ===== [v162rumor] 外出頁的祕境傳聞：照地方分組，每則只顯示一句要點，點開才看整段 =====
+// 用途：2026-12-20 作者「祕境傳聞太亂了，給一個整理方式，然後傳聞可以只顯示要約，詳細的對話可以點開看」。
+//   ・ui.js 的 UI.tabExplore 呼叫 Rumor162.html()：照祕境分組（DUNGEONS 的順序，雲海天闕、只能採集的地方放最後），組名後面是聽過幾則／這一組有幾則
+//   ・每則只顯示 RUMOR162.BRIEF 的一句要點，點開才是整段傳聞；三天內才聽到的標「新」
+//   ・哪一組收起來、哪一則點開，重畫分頁時照舊（Rumor162.open／shut）
+//   ・新的傳聞要在 BRIEF 加一句要點（沒寫的話取整段的第一句），不在祕境裡的在 PLACE 寫它屬於哪裡
+const RUMOR162 = {
+  // 不在 RUMOR109（有 area）裡的傳聞屬於哪一組；gather 是只能派人採集的地方
+  PLACE: { r_fox: 'fox', r_mech: 'mech', r_sword: 'sword', r_lubu: 'hulao', r_star: 'star', r_xia: 'xia', r_guixu: 'guixu', r_jing: 'jing', r_yunque: 'yunque',
+    r_cave: 'gather', r_isle: 'gather', r_tide: 'gather', r_ladder: 'gather' },
+  NAME: { yunque: '雲海天闕', gather: '採集的地方' },
+  BRIEF: {
+    r_fox: '小狐狸點燈，五月通往青丘祭壇', r_cave: '雲霧嶺背面的仙人洞府', r_isle: '霧裡的蓬萊外島，要有舊海圖',
+    r_mech: '後山底下有座偃師地宮', r_sword: '孤峰劍冢與白髮劍仙', r_lubu: '赤紅野馬，古關裡夜夜練戟', r_star: '流星落下，露出了摘星台',
+    r_xia: '瑤光說的流霞仙島', r_guixu: '海水往下流的歸墟海眼', r_jing: '白衣客說的鏡淵', r_yunque: '雲海之上的天闕',
+    r_tide: '東海邊的望潮灣', r_ladder: '斷雲天梯通往雲海',
+    r109_q1: '坑道裡的燈一盞一盞自己熄掉', r109_q2: '礦車自己滾進地底', r109_q3: '暗河邊會發藍光的蘑菇',
+    r109_g1: '起霧的晚上，墓園傳來哭聲', r109_g2: '鎮北將軍沒拆的家信', r109_g3: '亂葬崗的紅月亮',
+    r109_f1: '會自己亮起來的石燈籠', r109_f2: '繞不出去的迷霧竹林', r109_f3: '狐狸圍著小墳守靈',
+    r109_y1: '一踩就陷下去的石板迴廊', r109_y2: '排成兩排等開飯的銅人', r109_y3: '地宮底下的大水車',
+    r109_j1: '劍斷了，就送上孤峰', r109_j2: '萬劍坑裡的劍鳴', r109_j3: '半山腰的洗劍池',
+    r109_x1: '星墜湖裡的星星比天上多', r109_x2: '貼著崖壁的白玉棧道', r109_x3: '從來沒停過的渾天儀',
+    r109_h1: '一千年沒熄的烽火', r109_h2: '甕城裡沒射出去的弩', r109_h3: '風一吹就響的斷戰旗',
+    r109_w1: '半夜也不散的晚霞', r109_w2: '長在雲上的蟠桃林', r109_w3: '島頂會發光的瑤池',
+    r109_gx1: '海眼外疊成堆的沉船', r109_gx2: '倒掛在海裡的宮殿', r109_gx3: '沒有人添油的燈塔',
+    r109_jy1: '越走越多的鏡中人', r109_jy2: '倒過來的小鎮和客棧', r109_jy3: '演同一齣戲的戲台',
+    r109_yq1: '白玉階梯旁沒點的燈', r109_yq2: '雷閣裡沒下完的棋', r109_yq3: '還在滴水的漏壺',
+    r109_dq: '地心熔爐旁的紅晶石', r109_dg: '黃泉渡口開不謝的白蓮', r109_df: '千狐雪境的冰湖',
+    r109_dy: '還在釀蜜的銅蜂', r109_dj: '斷劍天淵的竹林', r109_dx: '天河斷岸的銀魚',
+    r109_dh: '寫著「凱旋再開」的酒罈', r109_dw: '九霄瑤闕的瓊花', r109_dgx: '海眼之底的海溝', r109_djy: '無鏡之境的白樹林',
+  },
+};
+const Rumor162 = {
+  open: new Set(),   // 點開的那幾則
+  shut: new Set(),   // 收起來的組
+  place(k) { return RUMOR162.PLACE[k] || (typeof RUMOR109 !== 'undefined' && RUMOR109[k] && RUMOR109[k].area) || 'gather'; },
+  placeName(p) { return RUMOR162.NAME[p] || (typeof DUNGEONS !== 'undefined' && DUNGEONS[p] && DUNGEONS[p].name) || p; },
+  brief(k) { const b = RUMOR162.BRIEF[k]; if (b) return b; const t = String((MAP_RUMORS[k] && MAP_RUMORS[k].text) || ''); return t.split(/[。！]/)[0].slice(0, 20); },
+  // 這一輪看得到的傳聞（三周目以前的不算 c3 的）
+  all() { const c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3; return Object.keys(MAP_RUMORS).filter((k) => !(MAP_RUMORS[k].c3 && !c3)); },
+  html() {
+    const all = Rumor162.all(), heard = all.filter((k) => Secrets.heard(k));
+    if (!heard.length) return '';
+    const order = [...(typeof DUNGEONS !== 'undefined' ? Object.keys(DUNGEONS) : []), 'yunque', 'gather'];
+    const groups = {};
+    for (const k of all) { const p = Rumor162.place(k); (groups[p] = groups[p] || { all: 0, heard: [] }).all++; if (Secrets.heard(k)) groups[p].heard.push(k); }
+    const ps = Object.keys(groups).filter((p) => groups[p].heard.length).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    const isNew = (k) => { const d = G.mapRumors && G.mapRumors[k]; return Number.isFinite(d) && d > 1 && G.day - d <= 2; };
+    const body = ps.map((p) => {
+      const g = groups[p];
+      const rows = g.heard.map((k) => `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${isNew(k) ? '<i class="rm162-new">新</i>' : ''}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`).join('');
+      return `<details class="rm162-g" data-rg="${p}"${Rumor162.shut.has(p) ? '' : ' open'}><summary><b>${U.esc(Rumor162.placeName(p))}</b><small>${g.heard.length}/${g.all}</small></summary>${rows}</details>`;
+    }).join('');
+    return `<h3>祕境傳聞 <small>${heard.length}/${all.length}</small></h3><p class="hint rm162-tip">點一則傳聞可以看整段。</p><div class="rm162">${body}</div>`;
+  },
+};
+if (typeof window !== 'undefined') window.Rumor162 = Rumor162;
+if (typeof document !== 'undefined') document.addEventListener('toggle', (e) => {
+  const el = e.target;
+  if (!el || !el.classList) return;
+  if (el.classList.contains('rm162-r')) { if (el.open) Rumor162.open.add(el.dataset.rk); else Rumor162.open.delete(el.dataset.rk); }
+  else if (el.classList.contains('rm162-g')) { if (el.open) Rumor162.shut.delete(el.dataset.rg); else Rumor162.shut.add(el.dataset.rg); }
+}, true);

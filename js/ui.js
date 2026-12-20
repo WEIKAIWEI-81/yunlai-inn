@@ -387,6 +387,7 @@ const UI = {
     if (State.isDuelDay()) warn.push(typeof Arena !== 'undefined' && Arena.is() ? '⚔ 今天似乎會有人來踢館……聽說是來比武的，留幾個能打的在家吧（出外採集的夥伴無法上場）。' : '⚔ 今天似乎會有人來踢館……');
     if (typeof Hearts !== 'undefined' && (Hearts.yaoToday || Hearts.duelToday).call(Hearts)) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
     if (typeof Banquet !== 'undefined') warn.push(...Banquet.prepNotes());
+    if (Word162.cut()) warn.push(`⚠ 昨天有 ${Word162.n()} 桌客人沒吃到就走了，街坊傳了些閒話，今天上門的客人會少一點。`);   // v162
     const dueDuel = G.duelDays[State.month()];
     const rs = State.roomStatus();
     const leaving = G.lodgers.filter(l => l.checkout).length;
@@ -559,7 +560,7 @@ const UI = {
     }).join('');
     const up2 = State.hasLift() ? State.joined().filter(id => G.companions[id].job === 'waiter' && G.companions[id].floor === 2).length : -1;   // v21
     const f2hint = up2 < 0 || up2 ? ''
-      : '<p class="hint red">二樓沒有跑堂待命，菜得從樓梯端上去。</p>';
+      : `<p class="hint red">二樓沒有跑堂待命，菜得從樓梯端上去。${State.jobCount('waiter') ? '按跑堂卡片下面的「▲ 二樓」可以派人上樓。' : ''}</p>`;   // v162：說清楚怎麼派人上二樓
     return `<div class="staff-top"><span>${counts}</span><button class="btn sm" data-act="autoJobs">自動安排</button></div>
       ${Ops.boardHTML()}
       ${f2hint}${typeof Stage !== 'undefined' && /表演中/.test(Stage.hint()) ? Stage.hint() : ''}
@@ -671,13 +672,12 @@ const UI = {
       </div>`;
     }).join('');
     const active = G.expeditions.map(e => `<li>${U.esc(State.name(e.who))} → ${LOCATIONS.find(l => l.id === e.loc).name}（剩 ${e.daysLeft} 天）</li>`).join('');
-    const heard = Object.keys(MAP_RUMORS).filter(k => Secrets.heard(k)).map(k => `<li>${MAP_RUMORS[k].text}</li>`).join('');
     const items = Secrets.items();
     return `<p class="hint">派夥計外出採集食材，外出期間不在客棧工作。</p>
       ${Gather158.panelHTML()}
       ${active ? `<div class="active-exp"><b>外出中：</b><ul>${active}</ul></div>` : ''}
       <div class="locs">${list}</div>
-      ${heard ? `<h3>祕境傳聞 <small>${Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && Secrets.heard(k)).length}/${Object.keys(MAP_RUMORS).filter(k => !(MAP_RUMORS[k].c3 && (typeof Heaven === 'undefined' || Heaven.n() < 3))).length}</small></h3><ul class="rumors">${heard}</ul>` : ''}
+      ${Rumor162.html()}
       ${items.length ? `<h3>祕境寶物</h3><div class="sec-items">${items.map(n => `<span class="ex-chip sec">${n}</span>`).join('')}</div>` : ''}`;
   },
   chooseExplorer(locId) {
@@ -914,7 +914,7 @@ const UI = {
         <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
       </div>
       <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${allN ? avg.toFixed(1) : '-'} ★</div>
-      ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${[['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`).join('・')}</div>` : ''}
+      ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${[['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`).join('・')}${s.word162 ? '<br>沒吃到就走的客人會在街上說閒話，明天上門的客人會少一些。' : ''}</div>` : ''}
       <h3 class="sum161-h">店裡</h3><div class="sum-lodge sum161-rows">${shop}</div>
       <h3 class="sum161-h">客人評價</h3>
       <div class="sum-cols"><div class="stars-dist">${stars}${LR.length ? `<small class="sum161-note">其中 ${LR.length} 桌沒吃到就走了</small>` : ''}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>

@@ -1234,11 +1234,13 @@ const Explore = {
       }).join('');
       // v42：樓層按鈕分成兩半，左邊往上一層、右邊往下一層
       const u = Explore.upState();
+      // v162（作者 2026-12-20）：往頭目那一層（王房）的按鈕，地名前面加一個頭目的圖示（路還沒找到、名字藏起來的不加）
+      const bic = (fl, hid) => { try { return !hid && fl && (fl.lair39 || (typeof Warp !== 'undefined' && Warp.bossOf(fl))) && ItemIcon.emoji ? ItemIcon.emoji('👹', 16, 'ex-bossic') : ''; } catch (e) { Dbg.err(e, 'v162boss'); return ''; } };
       const upBtn = u.prev
-        ? `<button class="btn ex-btn" data-act="ex" data-op="up" ${u.ok ? '' : 'disabled'}><b>往上：${u.prev.name}</b><small>30 分鐘・體力 -${u.cost}${u.ok ? '' : `<br><span class="red">${u.why}</span>`}</small></button>`
+        ? `<button class="btn ex-btn" data-act="ex" data-op="up" ${u.ok ? '' : 'disabled'}><b>往上：${bic(u.prev)}${u.prev.name}</b><small>30 分鐘・體力 -${u.cost}${u.ok ? '' : `<br><span class="red">${u.why}</span>`}</small></button>`
         : `<button class="btn ex-btn" disabled><b>已是第一層</b></button>`;
       const downBtn = d.next
-        ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>往下：${d.next.name}</b><small>30 分鐘・體力 -${d.cost}<br>建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
+        ? `<button class="btn ex-btn" data-act="ex" data-op="deeper" ${d.ok ? '' : 'disabled'}><b>往下：${bic(d.next, d.p109)}${d.next.name}</b><small>30 分鐘・體力 -${d.cost}<br>建議 Lv ${d.next.lv}${d.ok ? '' : `・<span class="red">${d.why}</span>`}</small></button>`
         : `<button class="btn ex-btn" disabled><b>已是最深處</b></button>`;
       // v141：沒有戰鬥的地方有好幾張圖（桃溪村內）：列出其他幾張圖，直接走過去
       const townBtn = () => r.area.floors.length < 2 ? '' : `<div class="ex-floorbtn ex-town">${r.area.floors.map((ff, i) => {
@@ -1279,25 +1281,37 @@ const Explore = {
     const r = Explore.run;
     const skHTML = Skills.sweepHTML();   // v12：探索中解鎖的技能
     if (Explore.headless) { Explore.run = null; return; }
-    const g = r.gain, parts = [];
-    if (g.stone) parts.push(`石材 +${g.stone}`);
-    if (g.money) parts.push(`${g.money} 文`);
-    for (const k in g.items) parts.push(`${INGREDIENTS[k].name}×${g.items[k]}`);
-    g.curios.forEach(id => parts.push(`古玩「${CURIOS[id].name}」`));
-    g.tools.forEach(t => parts.push(`道具「${TOOLS[t].name}」`));
-    g.recipes.forEach(n => parts.push(`食譜「${n}」`));
-    for (const k in (g.potions || {})) parts.push(`${POTIONS[k].name}×${g.potions[k]}`);
-    for (const k in (g.herbs || {})) parts.push(`${typeof HERBS !== 'undefined' && HERBS[k] ? HERBS[k].name : k}×${g.herbs[k]}`);   // v37：藥材
-    if (g.warp) parts.push(`${WARP.name}×${g.warp}`);
-    if (g.po) parts.push(`魄 +${g.po}`);
-    if (g.seeds) parts.push(`${FARM.seedName.huiguang}×${g.seeds}`);
-    for (const k in (g.wild || {})) parts.push(`${FARM.seedName[k]}×${g.wild[k]}`);   // v136
+    const g = r.gain;
+    // v162（作者 2026-12-20「探索的收穫也做整理」）：收穫照種類分成幾行（錢財、食材、藥品、古玩、裝備、礦石和圖紙、其他），
+    //   每一樣前面有圖示，同樣的東西合成一格寫數量；以前沒列出來的兵器、飾品、防具、礦石、鍛造圖紙、法寶和鑰匙也列進來
+    const rows = [], row = (t, cells) => { cells = cells.filter(Boolean); if (cells.length) rows.push(`<div class="sum162"><b>${t}</b><span class="hv161s sm">${cells.join('')}</span></div>`); };
+    const chip = (ic, name, n) => `<span class="hv161">${ic || ''}${U.esc(name)}${n > 1 ? `<i>×${n}</i>` : ''}</span>`;
+    const nic = (nm) => (UI.nameIcon ? UI.nameIcon(nm, 18) : '');
+    const II = (k) => { try { return typeof ItemIcon !== 'undefined' && ItemIcon.img ? ItemIcon.img(k, 18, 'ic161') : ''; } catch (e) { Dbg.err(e, 'v162sum'); return ''; } };
+    const count = (arr) => { const m = new Map(); for (const x of arr || []) m.set(x, (m.get(x) || 0) + 1); return [...m]; };
+    row('錢財', [g.money ? chip(typeof iconImg === 'function' ? iconImg('coin', 18, 'ic161') : '', `${g.money} 文`) : '', g.po ? chip('<span class="po-ic">魄</span>', `魄 +${g.po}`) : '',
+      g.stone ? chip(typeof iconImg === 'function' ? iconImg('stone', 18, 'ic161') : '', `石材 +${g.stone}`) : '']);
+    row('食材', [...Object.keys(g.items).map(k => chip(nic(INGREDIENTS[k].name), INGREDIENTS[k].name, g.items[k])),
+      ...Object.keys(g.herbs || {}).map(k => { const n = typeof HERBS !== 'undefined' && HERBS[k] ? HERBS[k].name : k; return chip(nic(n), n, g.herbs[k]); }),
+      g.seeds ? chip(nic(FARM.seedName.huiguang), FARM.seedName.huiguang, g.seeds) : '',
+      ...Object.keys(g.wild || {}).map(k => chip(nic(FARM.seedName[k]), FARM.seedName[k], g.wild[k]))]);   // v136：野生種子
+    row('藥品', [...Object.keys(g.potions || {}).map(k => chip(nic(POTIONS[k].name), POTIONS[k].name, g.potions[k])), g.warp ? chip(nic(WARP.name), WARP.name, g.warp) : '']);
+    row('古玩', count(g.curios).map(([id, n]) => chip(nic(CURIOS[id].name), CURIOS[id].name, n)));
+    row('裝備', [...count(g.tools).map(([t, n]) => chip(UI.toolIcon ? UI.toolIcon(t, 18) : '', TOOLS[t].name, n)),
+      ...count(g.gear).map(([k, n]) => typeof WEAPONS !== 'undefined' && WEAPONS[k] ? chip(II('w:' + k), WEAPONS[k].name, n) : ''),
+      ...count(g.trinkets).map(([k, n]) => typeof TRINKETS !== 'undefined' && TRINKETS[k] ? chip(II('t:' + k), TRINKETS[k].name, n) : ''),
+      ...count(g.armors).map(([k, n]) => typeof ARMORS !== 'undefined' && ARMORS[k] ? chip(II('a:' + k), ARMORS[k].name, n) : '')]);
+    try {
+      row('礦石和圖紙', [...Object.keys(g.ore111 || {}).map(k => typeof ORE111 !== 'undefined' && ORE111[k] ? chip(Forge.icon(k), ORE111[k].name, g.ore111[k]) : ''),
+        ...(g.bp111 || []).map(id => { const R = Forge.get(id), d = R && Forge.d(R); return d ? chip(Forge.iconOf(R), `${d.name}（圖紙）`) : ''; })]);
+    } catch (e) { Dbg.err(e, 'v162sum'); }
+    row('其他', [...g.recipes.map(n => chip('', `食譜「${n}」`)), ...count(g.other).map(([t, n]) => chip(Win55.KEYIC[t] ? Win55.keyIc(t, 18, 'ic161') : '', t, n))]);   // 劇情物品（無名斷劍、各地的圖）有自己的圖示
     const expRows = r.party.map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 2)}"><span>${U.esc(State.name(id))}：經驗 +${r.exp[id] || 0}${(r.ups[id] || []).length ? `・<b class="g">升到 Lv ${State.lv(id)}！</b>` : `・Lv ${State.lv(id)}`}・體力剩 ${Math.round(G.companions[id].stamina)}</span></li>`).join('');
     const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
     const html = `<h2>${title}</h2>
       <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗體力 ${Math.round(r.spent)}</p>
       ${r.defeat ? `<p class="red">${r.party.length > 1 ? '全員倒下' : '撐不住了'}，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
-      <h3>收穫</h3><p>${parts.length ? parts.join('、') : '空手而歸。'}</p>
+      <h3>收穫</h3>${rows.length ? rows.join('') : '<p>空手而歸。</p>'}
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
       <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚只會回復一些體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
     UI.renderTop();

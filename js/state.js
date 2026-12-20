@@ -575,6 +575,7 @@ const State = {
     base *= [1.0, 0.95, 1.1, 0.95][State.season()];
     base *= WEATHERS[G.weather].mult;
     const f = State.festival(); if (f) base *= f.mult;
+    base *= 1 - Word162.cut();   // v162：前一天沒吃到就走的客人太多，今天上門的少一些
     return Math.round(base);
   },
 

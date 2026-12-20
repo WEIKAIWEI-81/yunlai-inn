@@ -762,9 +762,15 @@ const Win55 = {
       const nm = m[1];
       if (have.includes(nm) || out.some((c) => c.name === nm)) continue;
       const e = Win55.byName(nm);   // 頭目第一次倒下直接送的道具、兵器……照名字查回原本的圖示和說明
-      out.push(e ? Object.assign(e, { n: 1, rare: 1 }) : { ic: '', name: nm, sub: '寶物', n: 1, rare: 1, tip: Win55.KEYTIP[nm] || '收進行囊的物品。' });
+      out.push(e ? Object.assign(e, { n: 1, rare: 1 }) : { ic: Win55.keyIc(nm), name: nm, sub: '寶物', n: 1, rare: 1, tip: Win55.KEYTIP[nm] || '收進行囊的物品。' });
     }
     return out;
+  },
+  // v162（作者 2026-12-20「無名斷劍怎麼沒有圖示」）：劇情裡拿到的東西用祕境寶物的圖示（art-03／art-05 的 sec:*，行囊裡也是這幾張）
+  KEYIC: { '偃師機關圖': 'mapMech', '劍冢殘圖': 'mapSword', '星圖': 'mapStar', '虎牢關圖': 'mapHulao', '舊海圖': 'mapIsle', '偃甲心核': 'mechCore', '無名斷劍': 'swordRelic', '瑤光星石': 'starStone', '方天畫戟': 'halberd' },
+  keyIc(nm, size = 30, cls = '') {   // v162：探索收穫那一行也用（size 18）
+    const k = Win55.KEYIC[nm];
+    return (k && Win55.i38('sec:' + k, size, cls)) || (typeof ItemIcon !== 'undefined' && ItemIcon.emoji ? ItemIcon.emoji(/(圖|信|帳|譜|書|冊)$/.test(nm) ? '📜' : '🎁', size, cls) : '');
   },
   // 劇情裡拿到的東西（不算道具）：滑過去的一句話
   KEYTIP: {
@@ -803,7 +809,7 @@ const Win55 = {
     return null;
   },
   find(kind, nm) { return Win55.byName(nm); },
-  i38(key) { try { return typeof I38 !== 'undefined' && I38.has(key) ? I38.img(key, 30) : ''; } catch (e) { return ''; } },
+  i38(key, size = 30, cls = '') { try { return typeof I38 !== 'undefined' && I38.has(key) ? I38.img(key, size, cls) : ''; } catch (e) { Dbg.err(e, 'win55i38'); return ''; } },
 
   // ---------- 隊伍卡 ----------
   partyFix(html, r) {

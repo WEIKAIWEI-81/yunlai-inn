@@ -378,7 +378,13 @@ const Combo = {
   const mc0 = Layers.below('Explore.moveCost', 'v37team', E);
   Layers.add('Explore.moveCost', 'v37team', function (f, r = E.run) { const v = mc0.apply(this, arguments), fx = Combo.fx(r); return fx && fx.move ? Math.round(v * (1 - fx.move)) : v; }, E);
   const pp0 = Layers.below('Explore.partyHTML', 'v37team', E);
-  Layers.add('Explore.partyHTML', 'v37team', function (r) { const h = pp0.apply(this, arguments); return r && !r.arena && r.combo ? h + Combo.line(r.combo) : h; }, E);
+  // v162（作者 2026-12-20）：隊伍卡排成兩欄一樣大（css/extra.css 的 v162）；隊伍是單數人時，組合放進空出來的那一格（cell162），雙數人時接在下面一整行
+  Layers.add('Explore.partyHTML', 'v37team', function (r) {
+    const h = pp0.apply(this, arguments);
+    if (!(r && !r.arena && r.combo)) return h;
+    const L = Combo.line(r.combo), odd = ((r.party && r.party.length) || 0) % 2 === 1;
+    return h + (odd ? L.replace('class="cmb-line"', 'class="cmb-line cell162"') : L);
+  }, E);
 })();
 
 // —— 畫面：採集派人、夜探挑人 ——

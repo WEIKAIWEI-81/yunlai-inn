@@ -1183,6 +1183,7 @@ const Sim = {
     s.avgStars = total ? s.stars.reduce((a, n, i) => a + n * i, 0) / total : 0;
     const co = s.checkouts.length;
     s.avgLodgeStars = co ? s.checkouts.reduce((a, c) => a + c.stars, 0) / co : 0;
+    Word162.record(s);   // v162：今天沒吃到就走的客人太多，隔天街坊傳閒話（inn-06 的 v162guest）
     if (typeof Game !== 'undefined') Game.endBusiness(s);
   },
 

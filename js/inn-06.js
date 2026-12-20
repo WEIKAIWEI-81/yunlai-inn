@@ -2356,7 +2356,7 @@ const Gather158 = {
       return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt160Pick" data-i="${i}" title="${U.esc(d.desc)}（點一下更換）">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>更換</i></button>`;
     }).join('');
     return `<div class="gt158"><h3>採集道具 <small>${on.length}/${n} 格</small></h3>
-      <div class="gt158-slots">${slots}</div></div>`;
+      <div class="gt158-slots n${n}">${slots}</div></div>`;   // v162：格子數（n1～n4）決定一排幾格，排得整齊
   },
   // 點格子：挑一件裝進第 i 格（格子裡已經有東西就換掉）
   pick(i) {
@@ -2562,3 +2562,116 @@ const Duo160 = (function () {
   };
 })();
 if (typeof window !== 'undefined') window.Duo160 = Duo160;
+
+// ===== [v162guest] 客人看表演的反應、各身分多幾句話、氣走客人隔天街坊傳閒話 =====
+// 用途：2026-12-20 作者「客人的對話氣泡中也新增看表演的各種反應，並繼續新增各種身分不同的內容」「如果客人流失，會有一些不良影響，但要夠平衡」
+//  ・等菜或吃飯的客人，這一層的表演台上有人時，偶爾說一句看表演的話（每桌最多一次，閒聊的優先順序）。
+//    說什麼照台上是誰（SHOW162.by）、客人是什麼身分（SHOW162.type）、兩者的特別搭配（SHOW162.combo），兩個人同台另有幾句（SHOW162.duo）。
+//    stage.js 的 Sim.step 呼叫 Show162.tick；女客人照樣經過 Guest104.fit 濾掉「老夫」這類話
+//  ・GUEST_LINES162：十七種客人各多幾句閒聊、排隊、普通評價、住店的話，併進 GUEST_LINES_BY_TYPE
+//  ・Word162：一天裡排隊走、等菜走、沒有想吃的菜走掉的客人超過兩桌，隔天上門的客人少一些（第三桌起每桌 1.5%，最多 10%，只有隔天一天）。
+//    sim.js 打烊時 Word162.record，state.js 的 estimateParties 乘上去；打烊結算和隔天的開店提示各說一句。原本扣名聲的規矩不變
+const SHOW162 = {
+  rate: 0.02,
+  by: {
+    ruyan: ['後來呢？那雙眼睛到底是什麼？', '這段我上次聽過，再聽一次還是起雞皮疙瘩。', '說得真好，菜涼了都沒發現。', '她說是客棧的人親眼看到的……真的假的？', '醒木一拍，我的筷子都掉了。'],
+    hongxiao: ['好！再轉一圈！', '那裙子轉起來像一朵花。', '這舞跳得，連跑堂的都看呆了。', '我剛剛叫好叫得太小聲，她瞪了我一眼。', '腳步那麼快，怎麼都不會亂？'],
+    xiaoqi: ['五個碗！真的疊上去了！', '別掉、別掉……好！', '飛刀那一下，我心都跳到喉嚨了。', '那盤子轉得比我家的磨盤還穩。', '小兄弟好身手，賞！'],
+    guqu: ['這曲子聽得人心裡靜下來了。', '我剛剛跟著拍子敲碗，被他聽到了。', '彈得真好……飯都捨不得吃快了。', '這一段像下雨的聲音。', '這首曲子叫什麼？回去想學。'],
+    haire: ['這歌聽著，像是在海邊吹風。', '我家鄉也有人唱這種歌……', '唱得好安靜，整間店都不吵了。', '聽著聽著，有點想家了。', '這聲音乾淨得像早上的海。'],
+  },
+  any: ['好！', '這家店還有表演看，賺到了。', '邊吃邊看，這頓飯吃得真舒服。'],
+  duo: ['兩個人一起上台，今天來對了！', '一搭一唱的，比戲班子還熱鬧。', '這兩位配合得真好，像排練了好多年。'],
+  type: {
+    farmer: ['俺砍一天柴，就是為了這一刻。', '好看！比村裡廟會還好看！'],
+    kid: ['哇！再一次！再一次！', '娘，我長大也要上台！'],
+    scholar: ['這一幕，回去要寫進文章裡。', '邊吃邊看，這頓飯吃得真風雅。'],
+    wanderer: ['好！這一手，江湖上也少見。', '喝酒配戲，痛快！'],
+    taoist: ['動中有靜，有點修行的意思。', '貧道看得忘了念經。'],
+    merchant: ['有表演看，這頓飯錢花得值。', '這班子要是到京城去，一場能賺不少。'],
+    lady: ['好美……回去要說給姊妹們聽。', '早知道有表演，就坐前面一點了。'],
+    official: ['嗯，比衙門裡的宴席還熱鬧。', '本官難得看得這麼入神。'],
+    critic: ['吃飯配表演……這家店懂得待客。', '戲好菜也好，今天要多寫幾行。'],
+    immortal: ['人間的熱鬧，看多少次都不膩。', '這一段……讓老夫想起很久以前的事。'],
+    traveler: ['走了這麼遠的路，總算有點樂子。', '這一路上，就這間店有戲看。'],
+    escort: ['走鏢這麼多年，頭一回邊吃飯邊看戲。', '好！比鏢局的兄弟們划拳好看多了。'],
+    elder: ['好、好，年輕人真有精神。', '我年輕的時候，也愛看這個。'],
+    artist: ['同行啊！這一手練了不少年吧。', '我們班子要是有這種角兒，就不愁吃了。'],
+    soldier: ['營裡可沒有這種熱鬧。', '看完這段再走，晚一點歸營……應該沒關係吧。'],
+    doctor: ['笑一笑、聽聽曲，比吃藥還管用。', '看戲的人，氣色都變好了。'],
+    yao: ['人間的人……會在吃飯的時候跳舞？', '好厲害！山上沒有這個！'],
+  },
+  combo: {
+    'artist+xiaoqi': ['這頂碗的功夫，比我們班子的還穩。'],
+    'artist+hongxiao': ['這一轉，我練三年也轉不出來。'],
+    'kid+xiaoqi': ['我回家也要用碗試試看！……娘會不會打我？'],
+    'scholar+guqu': ['這琵琶彈得，比書上寫的還好聽。'],
+    'scholar+ruyan': ['這段故事，比我讀過的傳奇還精彩。'],
+    'wanderer+ruyan': ['這段江湖事，說得跟真的一樣。'],
+    'soldier+ruyan': ['說到打妖怪那段，我的手都握成拳頭了。'],
+    'lady+hongxiao': ['那件紅裙真好看，我也想做一件。'],
+    'elder+haire': ['這首歌……我老伴以前也會唱。'],
+    'traveler+haire': ['聽了這首歌，想早點回家了。'],
+    'yao+haire': ['這首歌……好像在山上的時候也聽過。'],
+    'critic+guqu': ['這曲子配這道菜，剛剛好。'],
+  },
+};
+const Show162 = {
+  // 每一格看一次：等菜、吃飯的客人，這一層台上有人，就有機會說一句（一格最多一桌）
+  tick(S, dt) {
+    if (!S.speechOn || !S.perfs || !S.perfs.length) return;
+    for (const p of S.parties) {
+      if (p.show162 || (p.state !== 'waitFood' && p.state !== 'eating')) continue;
+      if (Math.random() > dt * SHOW162.rate) continue;
+      const on = S.perfs.filter((w) => (w.x >= SCENE.F2) === !!p.upstairs);
+      if (!on.length) continue;
+      p.show162 = true;
+      S.speak(U.pick(p.members), Show162.lines(p.type, on), { pri: 0 });
+      return;
+    }
+  },
+  lines(type, on) {
+    const id = U.pick(on).id, r = Math.random(), C = SHOW162.combo[type + '+' + id], T = SHOW162.type[type];
+    if (C && r < 0.35) return C;
+    if (on.length >= 2 && r < 0.5) return SHOW162.duo;
+    if (T && r < 0.75) return T;
+    return SHOW162.by[id] || SHOW162.any;
+  },
+};
+const GUEST_LINES162 = {
+  farmer: { chatter: ['下午還要上山，多吃一碗。', '今年雨水多，山上的菇長得好。'], queueWait: ['排隊比砍柴還累。'], star3: ['能吃飽就好。'], noMenu: ['這些菜……俺吃不起。'] },
+  kid: { chatter: ['我昨天抓到一隻蟋蟀！', '隔壁的阿花說這裡的點心最好吃。'], queueWait: ['我腳好痠……'], star3: ['還好啦。'], noMenu: ['都沒有甜的……'] },
+  scholar: { chatter: ['這裡的燈夠亮，晚上能看書。', '同窗說考前要吃頓好的，討個好兆頭。'], queueWait: ['排隊的時間，夠我再背兩句。'], star3: ['還算可以。'], checkin: ['給我一間有桌子的房，晚上要讀書。'] },
+  wanderer: { chatter: ['刀磨好了，飯也要吃好。', '上個月在北邊遇到一頭大熊，差點回不來。'], queueWait: ['排隊？……好吧，到了別人的地方就守別人的規矩。'], star3: ['能下肚就行。'], full: ['沒位子？那改天再來。'] },
+  taoist: { chatter: ['這碗湯的火候剛好。', '師父說下山要多看看人間，貧道正在看。'], queueWait: ['排隊也是修心。'], star3: ['平平淡淡，也是一種味道。'], down: ['早課做完了，下樓吃點東西。'] },
+  merchant: { chatter: ['這條街的鋪子，租金怕是要漲了。', '南邊的絲綢今年賣得好。'], queueWait: ['排這麼久，我都少談一筆生意了。'], star3: ['這價錢，也就這樣了。'], checkin: ['要一間能鎖門的房，貨在身上。'] },
+  lady: { chatter: ['這家店的窗子開得好，風很涼。', '下個月表姊出嫁，我還沒想好送什麼。'], queueWait: ['站久了，鞋子有點磨腳……'], star3: ['還可以吧。'], full: ['人好多呀，下次早點來。'] },
+  official: { chatter: ['最近的稅收……算了，吃飯不談公事。', '京城的菜貴，分量又少。'], queueWait: ['本官也得排隊？……好吧，跟百姓一樣排。'], star3: ['還行。'], checkin: ['要一間上房，別讓人打擾。'] },
+  critic: { chatter: ['這道菜的刀工，有點東西。', '鹽下得很準，多一分就鹹了。'], queueWait: ['排隊的人多，至少說明這家店有點名氣。'], star3: ['不好不壞，寫兩行就夠了。'] },
+  immortal: { chatter: ['人間的茶，有人間的好。', '這條街的人，比上次來的時候多了。'], queueWait: ['等一等也無妨，時間多的是。'], star3: ['人間的菜，七分就很好了。'] },
+  traveler: { chatter: ['這張地圖畫錯了，害我多走了半天。', '前面那座橋修好了沒有？'], queueWait: ['走了一天的路，再站一會兒……'], star3: ['填飽肚子就行。'], back: ['外頭風好大，回來喝口熱茶。'] },
+  escort: { chatter: ['鏢局的規矩，喝酒不過三碗。', '這趟的貨主很大方，回去分紅包。'], star3: ['能吃就行，走鏢的不挑。'], full: ['沒位子了？兄弟們，換一家。'] },
+  elder: { chatter: ['孫子明年就要上學堂了。', '這條街以前有家豆花攤，不知道還在不在。'], queueWait: ['站久了，腰有點受不了……'], star3: ['還好，還好。'], down: ['人老了，天沒亮就醒了。'] },
+  artist: { chatter: ['剛剛在鎮口，有個小孩給了我一顆糖。', '下一站去哪裡賣藝，還沒想好。'], queueWait: ['排隊的人這麼多，我在這裡翻個跟斗，賞錢說不定比飯錢多。'], star3: ['還行，能填肚子。'] },
+  soldier: { chatter: ['家裡寄信來了，說麥子收得不錯。', '營裡的兄弟要是知道我吃得這麼好，會眼紅的。'], queueWait: ['排隊比站崗還累。'], star3: ['夠飽就行。'] },
+  doctor: { chatter: ['吃飯要細嚼慢嚥，對胃好。', '這幾天看了十幾個病人，都是吃壞肚子的。'], queueWait: ['站一站也好，飯前活動一下筋骨。'], star3: ['清淡是清淡了點，對身子好。'] },
+  yao: { chatter: ['這個叫「碗」……那個叫「筷子」。我記住了。', '人間的人，吃飯都要講話嗎？'], queueWait: ['人間的人，都這麼喜歡排隊嗎？'], star3: ['……還可以吧，我也不太懂。'], checkin: ['我要一間……有窗子的房，能看到山的那種。'] },
+};
+for (const k in GUEST_LINES162) {
+  const T = GUEST_LINES_BY_TYPE[k] || (GUEST_LINES_BY_TYPE[k] = {});
+  for (const key in GUEST_LINES162[k]) T[key] = (T[key] || []).concat(GUEST_LINES162[k][key]);
+}
+const Word162 = {
+  K: { free: 2, per: 0.015, max: 0.10 },
+  // 打烊時記下今天沒吃到就走的客人（客滿掉頭、打烊時還在排的不算）
+  record(s) {
+    const n = (s.lostQ || 0) + (s.lostF || 0) + (s.lostM || 0), K = Word162.K;
+    const cut = Math.min(K.max, Math.max(0, n - K.free) * K.per);
+    G.word162 = cut > 0 ? { d: G.day + 1, n, cut } : null;
+    s.word162 = cut;
+  },
+  // 今天上門的客人少幾成（只有隔天那一天）
+  cut() { const w = G.word162; return w && w.d === G.day && Number.isFinite(w.cut) ? w.cut : 0; },
+  n() { return Word162.cut() ? G.word162.n : 0; },
+};
+if (typeof window !== 'undefined') { window.Show162 = Show162; window.Word162 = Word162; }

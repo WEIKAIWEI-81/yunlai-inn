@@ -217,10 +217,22 @@ const Ops = {
   boardHTML() {
     const rows = Ops.jobs().map(j => {
       const occ = Ops.occupants(j), n = Math.max(Ops.slotsOf(j), occ.length);
-      const cells = Array.from({ length: n }, (_, i) => Ops.slotHTML(j, i, occ[i])).join('');
-      // v160（作者 2026-12-20）：表演的人在看板上也能選一樓、二樓
-      const fl = j === 'perform' && occ.length && State.has2F() ? `<div class="ops-fl160">${occ.map((id) => `<span><b>${U.esc(State.name(id))}</b>${[1, 2].map((f) => `<button class="btn xs ${Stage.flOf(id) === f ? 'on' : ''}" data-act="setFloor" data-id="${id}" data-f="${f}">${f === 1 ? '一樓' : '二樓'}</button>`).join('')}</span>`).join('')}</div>` : '';
-      return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots">${cells}</div>${fl}</div>`;
+      // v162（作者 2026-12-20「跑堂怎麼設定 1、2 樓？表演那個 12 樓設定方式不好，換一個更好的方式」）：
+      //   樓層有差的職位（有送菜升降梯時的跑堂、有二樓時的表演）分成「一樓」「二樓」兩組，每個人卡片下面一顆「▲ 二樓／▼ 一樓」換樓層；
+      //   還有空位時兩組各一格「＋」，從哪一組排進來就站哪一層（Ops.fl162，opsAssign 時套用）。取代 v160 那一排一樓／二樓按鈕
+      const two = (j === 'waiter' && State.hasLift()) || (j === 'perform' && State.has2F());
+      let cells;
+      if (two) {
+        const flOf = (id) => (j === 'perform' ? Stage.flOf(id) : (G.companions[id].floor === 2 ? 2 : 1));
+        const free = n - occ.length;
+        cells = [1, 2].map((f) => {
+          const mine = occ.map((id, i) => [id, i]).filter(([id]) => flOf(id) === f);
+          const cards = mine.map(([id, i]) => `<span class="ops-fw162">${Ops.slotHTML(j, i, id)}<button class="ops-mv162" data-act="setFloor" data-id="${id}" data-f="${3 - f}" title="改到${f === 1 ? '二' : '一'}樓">${f === 1 ? '▲ 二樓' : '▼ 一樓'}</button></span>`).join('');
+          const plus = free > 0 ? Ops.slotHTML(j, occ.length, null).replace('data-act="opsSlot"', `data-act="opsSlot" data-f="${f}"`) : '';
+          return `<div class="ops-flg162"><i>${f === 1 ? '一樓' : '二樓'}</i>${cards || plus ? cards + plus : '<small class="ops-none">沒有人</small>'}</div>`;
+        }).join('');
+      } else cells = Array.from({ length: n }, (_, i) => Ops.slotHTML(j, i, occ[i])).join('');
+      return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots${two ? ' fl162' : ''}">${cells}</div></div>`;
     }).join('');
     const rest = State.joined().filter(id => State.available(id) && G.companions[id].job === 'rest');
     const away = State.joined().filter(id => !State.available(id));
@@ -248,6 +260,7 @@ const Ops = {
   },
   // 點一個人：排去哪
   pickJob(id) {
+    Ops.fl162 = null;   // v162：從人點進來的不帶樓層
     const c = G.companions[id]; if (!c || !State.available(id)) return;
     const jobs = [...Ops.jobs().filter(j => Ops.canDo(id, j)), 'rest'];
     const rows = jobs.map(j => {
@@ -258,9 +271,14 @@ const Ops = {
     UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', fn: () => Ops.afterAssign() }], {});
   },
   assign(id, job, rep) {
+    // v162：從「一樓」「二樓」那一組的空位排進來的，先站好那一層再排班（表演台換層的檢查才不會先挪錯人）
+    const fl = Ops.fl162 && Ops.fl162.job === job && !rep && G.companions[id] ? Ops.fl162.f : 0, fl0 = G.companions[id] && G.companions[id].floor;
+    Ops.fl162 = null;
+    if (fl) { G.companions[id].floor = fl; if (job === 'perform') G.stageFloor = fl; }
     const out = Ops.forceJob(id, job, rep || null);
-    if (out === false) { UI.toast('排不進去', 'bad'); return; }
-    if (job === 'perform') { if (out && G.companions[out]) G.companions[id].floor = G.companions[out].floor; Stage.fixNote(id); }   // v160：頂替的人站原本那個人的位置；一座台站不下就換層
+    if (out === false) { if (fl) G.companions[id].floor = fl0; UI.toast('排不進去', 'bad'); return; }
+    if (job === 'perform' && out && G.companions[out]) G.companions[id].floor = G.companions[out].floor;   // v160：頂替的人站原本那個人的位置
+    if (job === 'perform') Stage.fixNote(id);   // v160：一座台站不下就換層
     if (out) UI.toast(`${State.name(id)}頂上「${JOBS[job].name}」，${State.name(out)}改去休息`);
     Ops.afterAssign();
   },
@@ -468,7 +486,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 
   UI.onAct(['opsSlot', 'opsMate', 'opsAssign', 'opsStrip', 'opsBoard', 'roomPage', 'rumorSel', 'rumorFill', 'setJob', 'autoJobs', 'setFloor', 'sendExp', 'buildRoom', 'upgrade'], function (a, ds, el, next) {
     switch (a) {
-      case 'opsSlot': Ops.pickFor(ds.job, +ds.i); return;
+      case 'opsSlot': Ops.fl162 = ds.f ? { job: ds.job, f: +ds.f === 2 ? 2 : 1 } : null; Ops.pickFor(ds.job, +ds.i); return;   // v162：從哪一層的空位點進來
       case 'opsMate': Ops.pickJob(ds.id); return;
       case 'opsAssign': Ops.assign(ds.id, ds.job, ds.rep); return;
       case 'opsStrip': if (Game.phase === 'prep') Ops.openBoard(); else if (Game.phase === 'business') Ops.bizStaffModal(); return;

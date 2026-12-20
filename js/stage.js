@@ -173,7 +173,7 @@ const Stage = {
   const st0 = Layers.below('Sim.step', 'stage', Sim);
   Layers.add('Sim.step', 'stage', function (dt) {
     const out = st0.apply(this, arguments);
-    if (this.perfs && this.perfs.length) Duo160.tick(this);
+    if (this.perfs && this.perfs.length) { Duo160.tick(this); Show162.tick(this, dt); }   // v162：台下的客人偶爾說一句看表演的話（inn-06 的 v162guest）
     if (this.perfs) for (const w of this.perfs) {
       if (w.bubbleT <= 0 && Math.random() < dt * 0.25) { w.bubble = 'note'; w.bubbleT = 2.5; }
       w.moving = false;   // v161：不再照遊戲分鐘把 phase 往上加（動作、道具會快將近二十倍，看起來在抖）；畫的時候用現實的秒數（Show157.clock）
