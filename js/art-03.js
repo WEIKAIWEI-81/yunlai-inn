@@ -1773,7 +1773,7 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
     const key = Object.keys(QUEST_DISHES).find((k) => QUEST_DISHES[k].name === m[1]), ik = key && I38.qd(key);
     if (ik) el.innerHTML = el.innerHTML.replace('要準備：', '要準備：' + H(ik, 16, 'in38'));
   });
-  // 古玩童：貨品一列一個圖示；付款用的古玩也帶圖
+  // 古玩童：貨品一列一個圖示（付款用的古玩，v168 起在 Kid.payHTML 自己帶圖）
   const KID_IC = { warp: 'warp38', s_warp: 'warp38', pill: 'pot:pill', elixir: 'pot:elixir', qi: 'pot:qipill', rare: 'kid:rare', po: 'po38', s_po: 'po38', tmap: 'tmap38', s_map: 'tmap38', seed: 'seed38', regret: 'r38:pill', s_glass: 'r38:glass', tool: 'kid:tool', s_tool: 'kid:tool', weapon: 'kid:weapon3', s_weapon: 'kid:weapon4', trinket: 'kid:trinket', s_recipe: 'kid:recipe' };
   rule('.kid-modal .shop-list', (el) => {
     if (typeof Kid === 'undefined' || !Kid.offers) return;
@@ -1784,7 +1784,6 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
       pre(row, h);
     });
   });
-  rule('button[data-act="kidPay"]', (el) => { const id = typeof G !== 'undefined' && G && G.curios[+el.dataset.i]; if (id && ICON38['c38:' + id]) pre(el, H('c38:' + id, 16, 'in38')); });
   // 客棧頁：古玩、擺設
   rule('.shop-item', (el) => {
     const sell = el.querySelector('button[data-act="sellCurio"]');

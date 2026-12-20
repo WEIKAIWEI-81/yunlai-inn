@@ -1034,6 +1034,57 @@ const Kid = {
   },
   payable() { return G.curios.map((id, i) => ({ id, i })).filter(x => CURIOS[x.id] && !CURIOS[x.id].unique); },
   sum() { return Kid.pay.reduce((s, i) => s + ((CURIOS[G.curios[i]] || {}).value || 0), 0); },
+  // v168（作者 2026-12-20）：付款的古玩同一種合成一格，點一下放一件、按「－」拿回一件；加「幫我挑」
+  icon(id, px) { return typeof I38 !== 'undefined' && I38.has('c38:' + id) ? I38.img('c38:' + id, px) : typeof ItemIcon !== 'undefined' ? ItemIcon.img('c:' + id, px) : ''; },
+  payAdd(id) { const x = Kid.payable().find(x => x.id === id && !Kid.pay.includes(x.i)); if (x) Kid.pay.push(x.i); },
+  payDrop(id) { for (let j = Kid.pay.length - 1; j >= 0; j--) if (G.curios[Kid.pay[j]] === id) { Kid.pay.splice(j, 1); return; } },
+  // 幫我挑：湊到價錢、多給的越少越好
+  //   ・今天別的貨指名要的古玩先留著，真的湊不到才拿
+  //   ・古玩童會指名要的那幾種，盡量留最後一件
+  //   ・多給一樣多時，從件數多的那幾種拿
+  autoPick(cost) {
+    const n = {};
+    for (const x of Kid.payable()) if (CURIOS[x.id].value > 0) n[x.id] = (n[x.id] || 0) + 1;
+    const ids = Object.keys(n);
+    if (!(cost > 0) || ids.reduce((s, id) => s + n[id] * CURIOS[id].value, 0) < cost) return false;
+    const today = {};
+    for (const o of Kid.offers()) { if (o.left <= 0) continue; const d = Kid.def(o); if (d && d.want) today[d.want] = (today[d.want] || 0) + 1; }
+    const ever = new Set(KID_WANTS.concat(Object.keys(KID_GOODS).map(k => KID_GOODS[k].want).filter(Boolean)));
+    const pen = (id, k) => {
+      const over = k - Math.max(0, n[id] - (today[id] || 0));
+      return k / n[id] + (over > 0 ? 5000 * over : 0) + (k > 0 && k === n[id] && ever.has(id) ? 150 : 0);
+    };
+    // 每一種古玩拿幾件（有上限的背包）；超過「價錢＋最貴一件」的組合一定可以少拿一件，不用算
+    const cap = cost + Math.max(...ids.map(id => CURIOS[id].value)) - 1, take = [];
+    let dp = new Array(cap + 1).fill(Infinity); dp[0] = 0;
+    for (const id of ids) {
+      const v = CURIOS[id].value, nx = new Array(cap + 1).fill(Infinity), tk = new Array(cap + 1).fill(0);
+      for (let s = 0; s <= cap; s++) {
+        if (dp[s] === Infinity) continue;
+        for (let k = 0; k <= n[id] && s + k * v <= cap; k++) { const p = dp[s] + pen(id, k); if (p < nx[s + k * v]) { nx[s + k * v] = p; tk[s + k * v] = k; } }
+      }
+      dp = nx; take.push(tk);
+    }
+    let best = -1, bs = Infinity;
+    for (let s = cost; s <= cap; s++) if (s - cost + dp[s] < bs) { bs = s - cost + dp[s]; best = s; }
+    if (best < 0) return false;
+    Kid.pay = [];
+    for (let g = ids.length - 1, s = best; g >= 0; g--) { const k = take[g][s]; for (let c = 0; c < k; c++) Kid.payAdd(ids[g]); s -= k * CURIOS[ids[g]].value; }
+    return true;
+  },
+  payHTML(d) {
+    const cnt = {}, on = {}, sum = Kid.sum();
+    for (const x of Kid.payable()) cnt[x.id] = (cnt[x.id] || 0) + 1;
+    for (const i of Kid.pay) on[G.curios[i]] = (on[G.curios[i]] || 0) + 1;
+    const list = Object.keys(cnt).sort((a, b) => CURIOS[a].value - CURIOS[b].value || CURIOS[a].name.localeCompare(CURIOS[b].name)).map(id => {
+      const k = on[id] || 0;
+      return `<span class="kid-pk168 ${k ? 'on' : ''}"><button class="kid-pk168-add" data-act="kidPay" data-id="${id}" ${k >= cnt[id] ? 'disabled' : ''}>${Kid.icon(id, 20)}<b>${CURIOS[id].name}</b><small>${CURIOS[id].value}</small><i>${k ? `${k}／${cnt[id]}` : `×${cnt[id]}`}</i></button>${k ? `<button class="kid-pk168-del" data-act="kidUnpay" data-id="${id}" title="拿回一件">－</button>` : ''}</span>`;
+    }).join('');
+    const over = sum > d.cost ? `<small class="kid-over168">多給了 ${sum - d.cost}</small>` : '';
+    return `<div class="kid-pay"><div class="kid-pay168-h"><b>拿哪幾件古玩換「${d.name()}」？</b>${list ? '<button class="btn sm" data-act="kidAuto">幫我挑</button>' : ''}</div>
+      ${list ? '<small class="kid-tip168">點一下放上一件</small>' : ''}<div class="kid-curios">${list || '<small>身上沒有能換的古玩。</small>'}</div>
+      <div class="kid-sum">已放上 <b class="${sum >= d.cost ? 'g' : 'red'}">${sum}</b> / ${d.cost}（不找零）${over}　${Kid.pay.length ? '<button class="btn sm" data-act="kidClear">全部拿回</button>' : ''}<button class="btn sm primary" data-act="kidTrade" data-i="${Kid.sel}" ${sum >= d.cost ? '' : 'disabled'}>成交</button></div></div>`;
+  },
   trade(i) {
     const o = Kid.offers()[i], d = o && Kid.def(o);
     if (!o || !d || o.left <= 0) return null;
@@ -1066,30 +1117,40 @@ const Kid = {
       return `<div class="shop-item kid-item ${d.timed ? 'timed' : ''} ${sold ? 'sold' : ''}"><div><b>${d.name()}</b>${d.timed ? '<span class="kid-tag">即期</span>' : ''}<small>${price}${d.desc ? `・${d.desc}` : ''}${!d.timed && o.left > 1 ? `・剩 ${o.left}` : ''}</small></div>${btn}</div>`;
     }).join('');
     let payHTML = '';
-    if (Kid.sel != null && offers[Kid.sel] && Kid.def(offers[Kid.sel])) {
-      const d = Kid.def(offers[Kid.sel]), sum = Kid.sum();
-      const list = Kid.payable().map(x => `<button class="fchip ${Kid.pay.includes(x.i) ? 'on' : ''}" data-act="kidPay" data-i="${x.i}">${CURIOS[x.id].name}<small> ${CURIOS[x.id].value}</small></button>`).join('');
-      payHTML = `<div class="kid-pay"><b>拿哪幾件古玩換「${d.name()}」？</b><div class="kid-curios">${list || '<small>身上沒有能換的古玩。</small>'}</div>
-        <div class="kid-sum">已放上 <b class="${sum >= d.cost ? 'g' : 'red'}">${sum}</b> / ${d.cost}（不找零）　<button class="btn sm primary" data-act="kidTrade" data-i="${Kid.sel}" ${sum >= d.cost ? '' : 'disabled'}>成交</button></div></div>`;
-    }
+    if (Kid.sel != null && offers[Kid.sel] && Kid.def(offers[Kid.sel])) payHTML = Kid.payHTML(Kid.def(offers[Kid.sel]));
+    // v168：視窗已經開著（挑古玩時一直重畫）就留在原本捲到的位置，阿拾也不換台詞
+    const body0 = document.querySelector('.kid-modal .modal-body'), top = body0 ? body0.scrollTop : 0;
+    Kid.say = msg || (body0 && Kid.say) || U.pick(KID.hello);
     UI.modal(`<h2>🧸 古玩童・${KID.name}</h2>
-      <p class="kid-say"><img class="pt" src="${portraitURL(LOOKS.curiokid, 3)}" alt="">「${msg || U.pick(KID.hello)}」</p>
+      <p class="kid-say"><img class="pt" src="${portraitURL(LOOKS.curiokid, 3)}" alt="">「${Kid.say}」</p>
       <div class="shop-list">${rows}</div>${payHTML}
       ${Kid.ownHTML()}`, [{ text: '改天再說' }], { wide: true, cls: 'kid-modal' });
+    const body = document.querySelector('.kid-modal .modal-body');
+    if (body && body0) body.scrollTop = top;
   },
   // v161（作者 2026-12-20）：身上的古玩改成圖示＋名稱＋數量，同一件合在一起
   ownHTML() {
     const n = {};
     for (const id of G.curios) if (CURIOS[id]) n[id] = (n[id] || 0) + 1;
-    const ic = (id) => (typeof I38 !== 'undefined' && I38.has('c38:' + id) ? I38.img('c38:' + id, 20) : typeof ItemIcon !== 'undefined' ? ItemIcon.img('c:' + id, 20) : '');
-    const L = Object.keys(n).map(id => `<span class="kid-own161">${ic(id)}<b>${CURIOS[id].name}</b>${n[id] > 1 ? `<i>×${n[id]}</i>` : ''}</span>`).join('');
+    const L = Object.keys(n).map(id => `<span class="kid-own161">${Kid.icon(id, 20)}<b>${CURIOS[id].name}</b>${n[id] > 1 ? `<i>×${n[id]}</i>` : ''}</span>`).join('');
     return `<div class="kid-own161s"><small>身上的古玩（${G.curios.length} 件）</small>${L || '<span class="kid-none161">一件也沒有</span>'}</div>`;
   },
   act(a, ds) {
     if (!Kid.here()) return;
     if (a === 'kidOpen') { Kid.sel = null; Kid.pay = []; return Kid.modal(); }
-    if (a === 'kidSel') { Kid.sel = Kid.sel === +ds.i ? null : +ds.i; Kid.pay = []; return Kid.modal(); }
-    if (a === 'kidPay') { const i = +ds.i; Kid.pay = Kid.pay.includes(i) ? Kid.pay.filter(x => x !== i) : [...Kid.pay, i]; return Kid.modal(); }
+    if (a === 'kidSel') {
+      Kid.sel = Kid.sel === +ds.i ? null : +ds.i; Kid.pay = []; Kid.modal();
+      const p = document.querySelector('.kid-modal .kid-pay'); if (p) p.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (a === 'kidPay') { Kid.payAdd(ds.id); return Kid.modal(); }
+    if (a === 'kidUnpay') { Kid.payDrop(ds.id); return Kid.modal(); }
+    if (a === 'kidClear') { Kid.pay = []; return Kid.modal(); }
+    if (a === 'kidAuto') {
+      const o = Kid.offers()[Kid.sel], d = o && Kid.def(o);
+      if (d && !Kid.autoPick(d.cost)) UI.toast('身上的古玩加起來不夠', 'bad');
+      return Kid.modal();
+    }
     if (a === 'kidTrade') {
       const t = Kid.trade(+ds.i);
       if (!t) { UI.toast('還換不了', 'bad'); return Kid.modal(); }
