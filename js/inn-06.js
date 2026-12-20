@@ -43,7 +43,7 @@ const Visit107 = {
         const key = 'vis:' + v.id;
         if (Visit107.talked(key)) continue;
         if (typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id)) continue;   // v138：剛住下來的傳說夥伴，當晚不提醒
-        out.push({ key, name: COMPANIONS[v.id].name, run: () => Visit107.talkVisitor(v.id) });
+        out.push({ key, name: typeof Mask !== 'undefined' ? Mask.nm(v.id) : COMPANIONS[v.id].name, run: () => Visit107.talkVisitor(v.id) });   // v164：還沒報上名字的寫「？？」
       }
     } catch (e) { console.error(e); }
     return out;
@@ -58,7 +58,7 @@ const Visit107 = {
     try { UI.talkVisitor(id); }
     finally { UI.spendAP = sp0; State.apOK = ok0; }
     try {
-      if (typeof Journal !== 'undefined' && Journal.add && COMPANIONS[id]) Journal.add('🌟', `和來訪的${COMPANIONS[id].name}談話${G.companions[id] ? '，對方答應留下來了！' : ''}`);
+      if (typeof Journal !== 'undefined' && Journal.add && COMPANIONS[id]) Journal.add('🌟', `和來訪的${typeof Mask !== 'undefined' ? Mask.nm(id) : COMPANIONS[id].name}談話${G.companions[id] ? '，對方答應留下來了！' : ''}`);
     } catch (e) { Dbg.err(e); }
   },
   // 出門前的提醒

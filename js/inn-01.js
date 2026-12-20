@@ -728,6 +728,8 @@ const Delve = {
     }
     if (res === 'fail') exp = foes.length ? Math.round((8 + 5 * lvPow(f.lv)) * EX_NORMAL.exp * 0.3) : 0;
     if (res === 'win' && AREA_CURIO[t.area] && Math.random() < 0.06) { const id = U.pick(AREA_CURIO[t.area]); got[`古玩「${State.addCurio(id)}」`] = 1; }
+    // v164：帶著藏寶圖指的那一層，沒有被打回來就照圖挖出木箱（鎩羽而歸的話圖還留著）
+    const dug = res !== 'fail' ? Oddity.dig(t.area, t.fi, false) : null;
     // 體力、經驗
     const cost = Delve.cost(t.area, t.fi) + (res === 'fail' ? 25 : 0), ups = [];
     for (const id of ids) {
@@ -743,7 +745,7 @@ const Delve = {
     const names = ids.map(id => State.name(id)).join('、');
     const loot = Object.keys(got).map(k => k === '文' ? `${got[k]} 文` : k === '石材' || k === '魄' ? `${k} +${got[k]}` : /^古玩/.test(k) ? k : `${k}×${got[k]}`).join('、');
     const head = { win: '滿載而歸', part: '小有收穫', fail: '鎩羽而歸' }[res];
-    const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : '，兩手空空'}${exp ? `；每人經驗 +${exp}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
+    const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : dug ? '' : '，兩手空空'}${dug ? `，還照著藏寶圖挖出一只木箱：${dug.join('、')}` : ''}${exp ? `；每人經驗 +${exp}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
     if (typeof Journal !== 'undefined') Journal.add('🗡', text);
     return { res, text };
   },
@@ -764,7 +766,7 @@ const Delve = {
       const t = T[i];
       if (t) {
         const A = DUNGEONS[t.area], f = A.floors[t.fi];
-        rows.push(`<div class="loc dv-team"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>${A.name}・第 ${t.fi + 1} 層 ${f.name}（Lv ${f.lv}）</small>
+        rows.push(`<div class="loc dv-team"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>${A.name}・第 ${t.fi + 1} 層 ${f.name}（Lv ${f.lv}）${Oddity.has(t.area, t.fi) ? '・🗺 帶著藏寶圖' : ''}</small>
           <div class="dv-heads">${t.ids.map(id => `<span class="dv-head"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">${U.esc(State.name(id))}</span>`).join('')}</div>
           <div class="sub">${Delve.oddsText(Delve.odds(t.area, t.fi, t.ids))}・今天不顧店，打烊時回來</div></div>
           <div><button class="btn sm" data-act="dvOpen" data-i="${i}">調整</button> <button class="btn sm" data-act="dvCancel" data-i="${i}">召回</button></div></div>`);
@@ -772,8 +774,10 @@ const Delve = {
         rows.push(`<div class="loc dv-team empty"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>還沒出發</small></div><div>${G.teamPrev && G.teamPrev[i] ? `<button class="btn sm" data-act="dvAgain" data-i="${i}">照上次</button> ` : ''}<button class="btn sm primary" data-act="dvOpen" data-i="${i}">編隊</button></div></div>`);
       }
     }
-    const maps = Oddity.maps().map(m => `<span class="ex-chip sec">🗺 藏寶圖：${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
-    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫比夜裡親自去少${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<div class="sec-items">${maps}</div>` : ''}`;
+    // v164（作者 2026-12-20「藏寶圖派冒險隊去一直拿不到東西」→「改為冒險隊去挖也可以」）：以前只有夜裡親自走到那一層才挖得到。
+    //   現在冒險隊去那一層也會挖（Oddity.dig，失敗回來的不算）。藏寶圖改成自己一個小標題；夜晚的夜間探索卡片也列出來（ui.js renderNight）
+    const maps = Oddity.maps().map(m => `<span class="ex-chip sec">🗺 ${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}・第 ${m.f + 1} 層</span>`).join('');
+    return `<h3 title="白天派 2～${Delve.maxSize()} 人去到過的祕境；收穫比夜裡親自去少${max < 2 ? '' : '。可同時兩隊'}">冒險隊</h3><div class="locs">${rows.join('')}</div>${maps ? `<h3 class="tmap164">藏寶圖 <small>夜間探索走到那一層，或派冒險隊去那一層，都挖得到</small></h3><div class="sec-items">${maps}</div>` : ''}`;
   },
   openDraft(slot) {
     const t = Delve.today()[slot], areas = Delve.areas();
@@ -796,8 +800,8 @@ const Delve = {
     }).join('');
     const p = D.ids.length >= 2 ? Delve.odds(D.area, D.fi, D.ids) : 0;
     UI.modal(`<h2>🗡 冒險隊${D.slot != null ? '・調整' : '・編隊'}</h2>
-      <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${DUNGEONS[a].name}</button>`).join('')}</div>
-      <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
+      <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${Oddity.maps().some(m => m.a === a) ? '🗺 ' : ''}${DUNGEONS[a].name}</button>`).join('')}</div>
+      <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${Oddity.has(D.area, i) ? '🗺 ' : ''}${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
       <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
       <div class="chef-list">${cards || '<p class="hint">沒有可以派出去的夥計</p>'}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
@@ -902,6 +906,22 @@ const Oddity = {
     return t;
   },
   farmers() { return State.joined().filter(id => State.available(id) && G.companions[id].job === 'farm'); },
+  // v164（作者 2026-12-20「改為冒險隊去挖也可以」）：照著藏寶圖挖出木箱，夜裡親自去和冒險隊都用這一個。
+  //   那一層沒有圖回傳 null；有的話把圖收掉，回傳挖到的東西（一項一句）。run 是夜探中（東西記進這一趟的收穫）
+  has(areaId, fi) { return Oddity.maps().some(m => m.a === areaId && m.f === fi); },
+  dig(areaId, fi, run) {
+    const L = Oddity.maps(), i = L.findIndex(m => m.a === areaId && m.f === fi);
+    if (i < 0) return null;
+    L.splice(i, 1);
+    const got = [], A = DUNGEONS[areaId];
+    const cid = AREA_CURIO[areaId] ? U.pick(AREA_CURIO[areaId]) : null;
+    got.push(`古玩「${run ? Explore.gCurio(cid, true) : State.addCurio(cid, true)}」`);
+    const n = Math.round(U.randInt(60, 120) * lvPow((A && A.floors[fi] && A.floors[fi].lv) || 1));
+    if (run) Explore.gMoney(n); else G.money += n;
+    got.push(`${n} 文`);
+    if (Math.random() < 0.3) got.push(run ? Explore.gTreasureTool() : State.treasureTool());
+    return got;
+  },
 };
 (function () {
   const h0 = Layers.below('State.harvest', 'v25party', State);
@@ -926,15 +946,9 @@ const Oddity = {
     const e0 = Layers.below('Explore.enter', 'v25party', Explore);
     Layers.add('Explore.enter', 'v25party', function (fi) {
       const out = e0.apply(this, arguments);
-      const r = Explore.run, L = Oddity.maps();
-      const i = r && !r.arena ? L.findIndex(m => m.a === r.areaId && m.f === fi) : -1;
-      if (i >= 0) {
-        L.splice(i, 1);
-        const got = [];
-        const cid = AREA_CURIO[r.areaId] ? U.pick(AREA_CURIO[r.areaId]) : null;
-        got.push(`古玩「${Explore.gCurio(cid, true)}」`);
-        const n = Math.round(U.randInt(60, 120) * lvPow(r.area.floors[fi].lv || 1)); Explore.gMoney(n); got.push(`${n} 文`);
-        if (Math.random() < 0.3) got.push(Explore.gTreasureTool());
+      const r = Explore.run;
+      const got = r && !r.arena ? Oddity.dig(r.areaId, fi, true) : null;
+      if (got) {
         Explore.log(`照著藏寶圖上的記號，你們在角落挖出了一只木箱：${got.join('、')}！`, 'loot');
         if (!Explore.headless && Explore.render && !r.over) Explore.render();
       }

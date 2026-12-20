@@ -3405,3 +3405,49 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
   .modal-btns.ch163-list .btn.ch163 { flex: none; }
   .btn.ch163 { font-size: 14.5px; padding: 7px 10px 7px 8px; gap: 8px; }
 }
+
+/* ===== v164（作者 2026-12-20）：今日菜單標題列放兩顆按鈕、菜單格子一樣寬、休息區排整齊、菜單分析 ===== */
+h3.mh164 { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; }
+h3.mh164 small { margin-left: 2px; }
+h3.mh164 .mh164-b { margin-left: auto; display: flex; gap: 6px; padding-bottom: 3px; font-family: var(--font); color: var(--ink); }
+h3.mh164 .mh164-b .btn { white-space: nowrap; }
+/* 今日菜單：每一格一樣寬，菜名太長就省略 */
+.mslots { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 6px; }
+.mslot { min-width: 0; min-height: 48px; }
+.mslot > div { min-width: 0; flex: 1; }
+.mslot b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mslot.empty { padding: 4px 6px; }
+@media (max-width: 640px) { .mslots { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+/* 夥計頁的休息區：每格一樣寬，名字靠左、體力條對齊 */
+.ops-row.rest .ops-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 4px; align-items: stretch; }
+.ops-row.rest .ops-chip { width: 100%; min-width: 0; }
+.ops-row.rest .ops-chip b { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-row.rest .ops-chip .bar { flex: 0 0 30px; }
+.ops-row.rest .ops-none { grid-column: 1 / -1; }
+/* 菜單分析 */
+.mz164-mod .modal-body { max-height: 72vh; overflow-y: auto; }
+.mz164-sum { margin: 4px 0 8px; font-weight: bold; }
+.mz164-sum.g { color: #3a7a3a; }
+.mz164 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.mz164-sec { border: 2px solid var(--paper3); background: #fffaea; padding: 6px 8px; min-width: 0; }
+.mz164-sec.bad { border-color: #c05040; background: #fff0e8; }
+.mz164-sec.warn { border-color: #d0a040; }
+.mz164-sec.info { background: #f6f1e4; }
+.mz164-t { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.mz164-t i { font-style: normal; font-weight: bold; width: 16px; text-align: center; }
+.mz164-sec.ok .mz164-t i { color: #3a7a3a; } .mz164-sec.bad .mz164-t i { color: #c03a2a; } .mz164-sec.warn .mz164-t i { color: #b07a10; }
+.mz164-t .btn { margin-left: auto; }
+.mz164-l { font-size: 13px; line-height: 1.6; }
+.mz164-l .tag, .mz164-l .cu, .mz164-l .cat { vertical-align: 1px; }
+.mz164-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--paper3); }
+.mz164-sug > small { color: #8a7a5a; margin-right: 2px; }
+.mz164-s { display: inline-flex; align-items: center; gap: 3px; }
+.mz164-s i { font-style: normal; font-size: 11px; color: #8a7a5a; }
+.mz164-s i.red { color: #c03a2a; }
+.mz164-swap { border: 2px solid var(--ink); background: #fff3d0; padding: 6px 8px; margin-bottom: 8px; }
+.mz164-swap > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mz164-swap .btn { display: inline-flex; align-items: center; gap: 3px; }
+@media (max-width: 640px) { .mz164 { grid-template-columns: 1fr; } }
+/* v164：藏寶圖自己一個小標題（不再排在冒險隊底下）；夜間探索卡片列出藏寶圖 */
+h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; margin-left: 4px; }
+.outing-bar .ob-map164 { display: block; color: #ffe9a8; }

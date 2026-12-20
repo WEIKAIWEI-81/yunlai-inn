@@ -26,8 +26,21 @@ const Mask = {
     if (id === 'player') return true;
     if (typeof G !== 'undefined' && G && ((G.companions && G.companions[id]) || (G.left && G.left[id]))) return true;
     if (Mask.faced(id)) return true;
+    if (Mask.SELF_NAMED[id] && typeof G !== 'undefined' && G && (G.visitors || []).some((v) => v && v.id === id)) return true;   // v164
     return !!Mask.met()[id];
   },
+  // v164（作者 2026-12-20「劇情中已經報上名的可以不顯示？？，沒報上名的就都顯示？？」）：
+  //   上門投宿的傳說人物，住進來那一幕自己說了名字的（謝夫、呂布「吾乃呂奉先」、鍾晚、顧曲），住下來以後就不遮名。
+  //   劍無歸、瑤光、海若、莫回住進來時沒有報名字，到加入以前一律是「？？」：夜晚「來訪的人」的卡片、客房、對話框說話的人都一樣
+  //   （莫回在邀請那一幕才說出名字；住進來那一幕的旁白也不再直接叫他們的名字）
+  SELF_NAMED: { xiefu: 1, lubu: 1, zhongwan: 1, guqu: 1 },
+  // 客棧裡的對話框要不要把說話的人遮成「？？」：還沒報上名字的傳說來客（祕境裡照舊全部遮，見 ui.js renderDialog）
+  veiled(id) {
+    return typeof id === 'string' && typeof LEGENDS !== 'undefined' && !!LEGENDS[id] && !Mask.SELF_NAMED[id]
+      && typeof G !== 'undefined' && !!G && !(G.companions && G.companions[id]) && !Mask.known(id);
+  },
+  // 一個人的名字：還不知道的寫「？？」
+  nm(id) { const d = typeof COMPANIONS !== 'undefined' ? COMPANIONS[id] : null; return !d ? String(id) : Mask.known(id) ? d.name : '？？'; },
   // v45：上門踢過館的人已經報過名字了，不管輸贏，之後就不再遮名（金鈴三月；甜姑、海老大、慧明、血手廚魔各自的月份）
   faced(id) {
     if (typeof G === 'undefined' || !G) return false;

@@ -157,6 +157,7 @@ const UI = {
     let sp = UI.speaker(who);
     const mask = typeof Mask !== 'undefined' && typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && !/加入了/.test(raw);   // v25：探索中還沒加入的隊友一律遮名
     if (mask && typeof who === 'string' && COMPANIONS[who] && !Mask.known(who)) sp = { name: '？？', look: sp.look };
+    else if (!mask && typeof Mask !== 'undefined' && Mask.veiled && Mask.veiled(who)) sp = { name: '？？', look: sp.look };   // v164：客棧裡還沒報上名字的傳說來客
     const text = (mask ? Mask.t : (t) => t)(U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
     d.choices = choices || null;
     // v139：選項有 off（不能選的原因）就照樣列出來，按鈕不能按，下面寫原因
@@ -421,9 +422,11 @@ const UI = {
       + '<span class="fsep"></span>' + DISH_CATS.filter(c => allKnown.some(id => RECIPE[id].cat === c)).map(c => `<button class="fchip cat ${f === c ? 'on' : ''}" data-act="cuFilter" data-cu="${c}">${c}</button>`).join('');
     const cooks = State.joined().filter(id => State.available(id) && G.companions[id].job === 'cook');
     const specLine = cooks.length ? cooks.map(id => `<b>${U.esc(State.name(id))}</b> ${UI.specChips(id)}`).join('　') : '<span class="red">目前沒有人掌勺</span>';
-    return `<h3>今日菜單 <small>${G.menu.length}/${lv.menu}</small></h3>
+    // v164（作者 2026-12-20「按鈕排整齊、新增菜單分析，放在今日菜單右上」）：「購買不足的材料」「菜單分析」放在標題列右邊；
+    //   菜單的格子一樣寬（css/extra.css 的 v164 段），分析畫面在 ui-06.js 的 Menu164
+    const mbtn = `${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}<button class="btn sm" data-act="menu164">菜單分析</button>`;
+    return `<h3 class="mh164">今日菜單 <small>${G.menu.length}/${lv.menu}</small><span class="mh164-b">${mbtn}</span></h3>
       <div class="mslots">${slots}</div>
-      ${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<div class="mb128-row"><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div>' : ''}
       <p class="hint">挑選今天要賣的菜。</p>
       <div class="spec-line">掌勺拿手：${specLine}</div>
       <h3 title="點一下加入或移出菜單">已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
@@ -956,7 +959,7 @@ const UI = {
       return Card32.night(id);   // v32
     }).join('');
     const outN = State.outSlots(), canOut = !G.outedTonight && outN >= 1;   // v20：外出不用行動點，最晚 02:00 回來
-    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}</div>
+    const outing = `<div class="outing-bar">${iconImg('moon', 28)}<div class="ob-t"><b>夜間探索</b><small>帶${G.innLevel >= 3 ? '一～兩' : '一'}位夥計出門・${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 前回來</small>${canOut ? `<span class="ob-n">可行動 <b>${outN}</b> 次</span>` : ''}${Oddity.maps().length ? `<small class="ob-map164">🗺 藏寶圖：${Oddity.maps().map(m => `${DUNGEONS[m.a] ? DUNGEONS[m.a].name : '？？？'}第 ${m.f + 1} 層`).join('、')}</small>` : ''}</div>
       <div class="outing-btns"><button class="btn" data-act="journal">📜 手札</button><button class="btn" data-act="bestiary">📖 圖鑑</button><button class="btn primary" data-act="outing" ${canOut ? '' : 'disabled'}>${G.outedTonight ? '今晚已外出' : canOut ? '出門 ▶' : '太晚了'}</button></div></div>`;
     const lodgers = G.lodgers.map(l => {
       const T = GUEST_TYPES[l.type];
@@ -976,9 +979,11 @@ const UI = {
     }).join('');
     const visitors = (G.visitors || []).filter(v => !G.companions[v.id]).map(v => {
       const def = COMPANIONS[v.id], L = LEGENDS[v.id];
+      // v164：還沒報上名字的來客寫「？？」，簡介和稱號裡的名字也遮起來（Mask.known；跟客房、對話框一致）
+      const mt = (t) => typeof Mask !== 'undefined' ? Mask.t(t) : t;
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
-        <div class="lc-main"><b class="lq-name">✦ ${def.name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${def.title}・${v.recall ? "不知為何來到這裡" : v.rival ? "踢館輸了，今晚上門" : "神祕的住客"}</small><div class="sub">${UI.shortBio(def.bio)}</div></div>
+        <div class="lc-main"><b class="lq-name">✦ ${U.esc(typeof Mask !== 'undefined' ? Mask.nm(v.id) : def.name)}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${mt(def.title)}・${v.recall ? "不知為何來到這裡" : v.rival ? "踢館輸了，今晚上門" : "神祕的住客"}</small><div class="sub">${mt(UI.shortBio(def.bio))}</div></div>
         ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? '<button class="btn sm" disabled>剛住下來</button>' : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>`}
       </div>`;
     }).join('');
