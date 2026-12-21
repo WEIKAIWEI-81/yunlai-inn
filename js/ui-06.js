@@ -3488,3 +3488,29 @@ UI.onAct('rest166', function () {
   if (Rest166.redo) Rest166.redo();
 }, 'ui-06.js');
 if (typeof window !== 'undefined') window.Rest166 = Rest166;
+
+// ===== [v172keys] 不是按鈕、但可以點的區塊，鍵盤也選得到 =====
+// 用途：2026-12-21 品質審查。菜譜卡、傳聞、今日菜單的格子、藥品格這類是 <div data-act>／<li data-act>，
+//   原本 Tab 鍵跳不到、也不能用 Enter 按。這裡幫它們補上 tabindex 和 role，並讓 Enter／空白鍵等於點一下。
+// - 對話框本身（.dlg-box）和等待提示不補，它們原本就用空白鍵往下走
+const Keys172 = {
+  SEL: 'div[data-act]:not([tabindex]):not(.dlg-box):not(.st140-wait), li[data-act]:not([tabindex])',
+  mark(root) {
+    for (const el of (root || document).querySelectorAll(Keys172.SEL)) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); }
+  },
+  key(e) {
+    if (e.code !== 'Enter' && e.code !== 'Space') return;
+    const el = document.activeElement;
+    if (!el || !el.matches || !el.matches('div[data-act][role="button"], li[data-act][role="button"]')) return;
+    if (UI.dlg && !UI.dlg.choices) return;   // 對話進行中，空白鍵留給對話
+    e.preventDefault(); el.click();
+  },
+};
+if (typeof window !== 'undefined') window.Keys172 = Keys172;
+Boot.onLoad(function () {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+  Keys172.mark();
+  let wait = 0;
+  new MutationObserver(function () { if (wait) return; wait = setTimeout(function () { wait = 0; Keys172.mark(); }, 120); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('keydown', Keys172.key);
+});

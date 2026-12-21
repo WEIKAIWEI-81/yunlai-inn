@@ -154,6 +154,19 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - **劇情產生器已經過期**：v52saga.js 的 `SAGA52_TXT`、v52chatdata.js、v52traveldata.js、v52eventsdata.js、v52bell.js 開頭寫著「由 gen52_*.js 從 story.json 產生」，但之後 js 被直接改過很多次。現在重跑 `docs/story-tool/build/gen52_*.js` 會蓋掉這些修改，所以劇情請直接改 js。
 - **已經不會播的文字**：`FIRST_TALK`（tales.js、v45talk.js、bellkeeper.js、abyss.js 裡的初次同行單句）在出門時會被 v52travel.js 清空，改那裡的句子遊戲裡看不到。v27quests.js 的任務文字在遊戲裡被 `HINT39_PEND` 取代，只有內容清單用得到。
 
+### 樣式：「手機」有三種判斷，加規則前先看站在哪一種（2026-12-21）
+
+| 判斷 | 寫在哪 | 管什麼 |
+|---|---|---|
+| `(max-width: 960px) and (min-height: 541px), (max-width: 960px) and (orientation: portrait)` | 樣式表，還有 `ui-02.js` 的 `Mob42.portrait()`（兩邊要同一句） | 整體版面變成直向單欄 |
+| `(max-width: 760px)` | 樣式表裡最多的一種 | 元件縮小、換行、字變小這類細部調整 |
+| `(max-width: 760px) and (orientation: portrait), (max-width: 600px)` | `inn-01.js` 的 `Ops.MQ`，成立時 `body` 會有 `ops-m` | 營業中的手機版（夥計列、房間列） |
+
+- 寬 761～960px 的直向平板是單欄版面，但吃不到 760px 的規則。寬 601～760px 的橫向視窗吃得到 760px 的規則，但沒有 `ops-m`。
+- 手機橫拿另外用 `(orientation: landscape) and (max-height: 540px)`。觸控裝置用 `(pointer: coarse)`。
+- 新規則盡量用上面這幾句，不要再加新的寬度數字（現有的 700、720、640、600、560、520、480、440 是舊的，改到時併到相鄰的值）。
+- 顏色、圓角、字級的規範在 `docs/美術與介面規範-2026-12-21.md`，共用變數在 `css/style.css` 開頭和 `css/extra.css` 的 `[v172polish]`。
+
 ## 七、工具
 
 | 工具 | 用法 | 做什麼 |

@@ -1030,14 +1030,6 @@ const UI = {
   // 需要做選擇的夜間事件（外出、住客）
   choiceEvent(ev, sp, done) {
     return Talk159.play(ev, () => done && done(), { sp: sp && sp.look ? sp : null });   // v159：改用對話框一句一句演（ui-06.js）
-    const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
-    const wrap = (title, text) => `<div class="ev-wrap">${pt}<div><h2>${title}</h2><p>${text}</p></div></div>`;
-    const choices = ev.choices.map(c => {
-      const ok = !c.req || c.req();
-      return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
-        fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(wrap(ev.title, r), [{ text: '繼續', cls: 'primary', fn: done }], { noClose: true }); } };
-    });
-    UI.modal(wrap('✦ ' + ev.title, ev.text), choices, { noClose: true, choices: true });
   },
   // v147（2026-12-18 使用者要求「來訪的人的簡介精簡一點」）：只留第一句；第一句還是太長，就留到第一個逗號
   shortBio(t) {

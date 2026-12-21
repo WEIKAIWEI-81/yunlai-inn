@@ -8183,6 +8183,7 @@ const Fin79 = {
     bg.imageSmoothingEnabled = false;
     bg.clearRect(0, 0, W, H); bg.drawImage(g.canvas, 0, 0);
     g.save();
+    try {   // v172：中間不管哪裡出錯或提早結束，最外面這一層一定還原
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
     if (!F.struck) {
@@ -8207,7 +8208,7 @@ const Fin79 = {
     } else {
       // ——— 劈開、震動 ———
       const ts = (now - F.ts) / 1000, u = ts / Fin79.SHAKE;
-      if (u >= 1) { g.restore(); Fin79.vis = null; return; }
+      if (u >= 1) { Fin79.vis = null; return; }
       const z = 1 + 0.1 * (1 - Fin79.out(u / 0.22));
       const amp = 8 * (1 - u) * (1 - u);
       const sx = amp * Math.sin(ts * Math.PI * 2 * 14), sy = amp * 0.65 * Math.sin(ts * Math.PI * 2 * 19 + 1.3);
@@ -8250,7 +8251,7 @@ const Fin79 = {
       const lb = Math.round(16 * (1 - Fin79.out(u / 0.4)));
       if (lb > 0) { g.fillStyle = '#000'; g.fillRect(0, 0, W, lb); g.fillRect(0, H - lb, W, lb); }
     }
-    g.restore();
+    } finally { g.restore(); }
   },
 
   // ---------- 掛上去 ----------
@@ -8283,7 +8284,7 @@ const Fin79 = {
     Layers.add('Explore.draw', 'v79finish', function (g) {
       const out = d0.apply(this, arguments);
       const F = Fin79.vis;
-      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Dbg.err(e, 'v79finish'); Fin79.vis = null; try { g.restore(); } catch (x) { Dbg.err(x); } } }
+      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Dbg.err(e, 'v79finish'); Fin79.vis = null; } }
       const C = Fin79.cur;   // v82：晚到的台詞也搬上來（主迴圈畫完戰鬥畫面才跑 UI.syncSpeech）
       if (C && C.struck) { try { Fin79.grab(C); } catch (e) { Dbg.err(e); } }
       return out;
