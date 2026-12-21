@@ -1035,7 +1035,8 @@ const Play140 = (function () {
       p.cont = cont;
       // v147：來訪的人在待命名單裡叫 'v:id'。這一場是他說話：畫面上那一位就是他，不要再從門口走進來另一個
       const spk = new Set(lines.map((l) => idOf(who0(l))).filter(Boolean));
-      for (const e of Stage140.S.ents) if (e.id && String(e.id).startsWith('v:') && spk.has(e.id.slice(2))) e.id = e.id.slice(2);
+      let inHall = false;   // v171：說話的人是夜晚畫面上已經站在大堂裡（門口）的來訪的人
+      for (const e of Stage140.S.ents) if (e.id && String(e.id).startsWith('v:') && spk.has(e.id.slice(2))) { e.id = e.id.slice(2); inHall = true; }
       if (cont) {
         const need = new Set(lines.map((l) => idOf(who0(l))).filter((x) => x && x !== 'player'));
         need.add('player');
@@ -1054,6 +1055,9 @@ const Play140 = (function () {
         for (const [sc, rx] of SCENE_RX) { const m = rx.exec(head); if (m && m.index < best) { best = m.index; p.scene = sc; } }
         const l0 = lines.slice(0, 3).find((x) => who0(x) === 'narr');
         if ((p.scene === 'front' || p.scene === 'kitchen') && ARRIVE.test(l0 ? txt(l0) : head)) p.scene = 'f1';   // 「走進門」「站在門口」之後進門：在大堂演
+        // v171（作者 2026-12-21：秦老來訪一直待在屋外）：說話的人已經站在大堂門口（v42inn 的待命名單 'v:id'，例如主線夜裡上門、寫了 door 的客人），
+        //   開頭旁白寫「站在門口」也在大堂演，由他從門口走進來；切到門前的話，門口那個人會不見，再從街上走過來
+        if (p.scene === 'front' && inHall) p.scene = 'f1';
         // 外面的地方：寫到那個地方的那一句裡，要有少掌櫃或住在客棧的夥伴（「城裡貼出了告示。白墨在告示前站了很久」不算）
         if (p.scene === 'f1' && !INNW.test(head)) {
           const hit = head.split(/(?<=[。！？])/).find((x) => AWAY.test(x) && Play140.named(x).some((id) => resident(id)));
@@ -1976,7 +1980,10 @@ const PLAY140 = [
     ] },
   // —— 雲來舊事：秦老夜裡送豆腐來，慢慢走進大堂，摸著櫃檯邊角走進廚房，站在灶台旁邊說二十年前的事；喝完茶走出店門 ——
   //   v156：秦老先站在門口（ui-02 的 v42inn 畫在門口），少掌櫃走過去接擔子，兩個人一起走到櫃檯邊
-  { tag: 'sagaTalk:qinlao', when: /秦老挑著明天要用的豆腐站在門口/, auto: false,
+  //   v171（作者 2026-12-21：「秦老來訪時先在門外，然後應該要進到屋內去演出，現在秦老跟著主角一直待在屋外，兩個人還一起有跳躍動作」）：
+  //     這一筆原本沒寫 scene，開頭「站在門口」被自動規則當成門前，整段在門前演；走到灶台時借了大堂灶台的座標，在門前是屋頂，就跳上屋頂（v159 的一躍而上）。
+  //     跟衛清商、殷照夜、鶴使一樣寫明在大堂演
+  { tag: 'sagaTalk:qinlao', scene: 'f1', when: /秦老挑著明天要用的豆腐站在門口/, auto: false,
     cue: [
       [/秦老挑著明天要用的豆腐站在門口/, [['seq', ['go', 'player', ['near', 'qinlao', 16, 0]], ['face', 'player', 'qinlao'], ['face', 'qinlao', 'player']]]],
       [/接過他的擔子，請他進來/, [['give', 'qinlao', 'player', 'bundle'], ['go', 'qinlao', 'counterEnd', { slow: true, d: 1 }], ['go', 'player', { x: 206, y: 162 }, { d: 1.3 }]]],

@@ -7096,9 +7096,13 @@ const Stage140 = (function () {
     }
     if (typeof sp === 'object') return { x: sp.x, y: sp.y };
     if (sp === 'home') { const h = home(who); return h ? { x: h.x, y: h.y } : null; }
-    const T = SPOT[S.scene] || SPOT.f1, v = T[sp] != null ? T[sp] : SPOT.f1[sp];
+    const T = SPOT[S.scene] || SPOT.f1, own = T[sp] != null, v = own ? T[sp] : SPOT.f1[sp];
     if (v == null) return null;
-    return typeof v === 'function' ? v() : { x: v.x, y: v.y };
+    const q = typeof v === 'function' ? v() : { x: v.x, y: v.y };
+    // v171（作者 2026-12-21：秦老和少掌櫃在門前一起跳了起來）：門前沒有的站位（灶台、窗邊、樓梯）借大堂的座標，會落在門前的屋頂那一帶，
+    //   走過去就變成 v159 的一躍而上。門前場景不借這種站位，當作沒有這個站位（go 不走、put／in 改放在中間）
+    if (!own && S.scene === 'front' && q && q.y < 110) return null;
+    return q;
   };
   // v160（作者 2026-12-20：「秋水跟阿牛來時，劇情秋水會站在阿蓮上面，把阿蓮擋住」）：
   //   走進來、走過去、放到某個有名字的站位（'midR'、'R2'、'door'……）時，那裡已經有人站著（或正要走過去），就挪到旁邊最近的空位。
