@@ -4308,22 +4308,22 @@ if (typeof window !== 'undefined') window.Pity132 = Pity132;
   }, Bestiary);
 })();
 
-// ===== [v134retry] 打王輸了、王的生命不到四分之一：戰鬥結算多一個「重新挑戰」，回到開打前的樣子原地再打一次 =====
+// ===== [v134retry] 打王輸了、王的生命不到三成：戰鬥結算多一個「重新挑戰」，回到開打前的樣子原地再打，次數不限 =====
 // 用途：2026-12-17 使用者要求「打王輸了、王的血量低於 1/4，看戰報時可以選重新挑戰，恢復到挑戰前的狀態（藥品等），然後原地挑戰一次；不挑戰就回客棧」。
+//   2026-12-21 作者：「只要王的血量低於30%，戰敗後可以無限連續戰鬥」：門檻 1/4 → 0.3，重新挑戰的那一場再輸、王還不到三成，可以再重來，次數不限
 //  ・Explore.startBattle 的 v134retry 層（在 v66replay 裡面，v100bgm 和其他層外面）：頭目戰開打前記下 G（日誌除外）、
 //    這一趟外出的狀態 Explore.run（地圖、戰鬥、紀錄除外）、這一場的 spec 和 opts。不是頭目戰就清掉
 //  ・戰敗演完的「戰鬥結算」（battle-07.js 的 Fall42.next）問 Retry134.can：頭目還活著、生命不到 RETRY134_HP、
-//    不是比武、不是重播、這一場還沒重新挑戰過，就多一個「重新挑戰」，原本的「繼續」改叫「回客棧」（照原本的流程回去）
+//    不是比武、不是重播，就多一個「重新挑戰」，原本的「繼續」改叫「回客棧」（照原本的流程回去）
 //  ・按重新挑戰（Retry134.go）：G 和外出狀態換回開打前（藥品、生命、體力、真氣、這一趟撿到的東西、經驗都回到那時候），
 //    外出日誌照舊（多寫一行），戰敗時收著的通知丟掉，然後用同樣的 spec、opts 再開打。
-//    原地挑戰一次：重新挑戰的那一場再輸，就只有「繼續」，照常回客棧
+//    重來的那一場開打時又記一份（就是換回來的開打前的樣子），所以再輸、王還不到三成時可以再重來（2026-12-21 起不限次數；以前只能一次）
 //  ・無頭模擬不演戰敗、不跳結算，也不記開打前的樣子，所以戰鬥工具的結果不受影響
 //  ・v153（2026-12-19 使用者要求「當選擇跟王重來時，可以調整戰法以及自動補血的設定」）：按重新挑戰先開一個小視窗（Retry134.setup），
 //    選戰法和自動補血（預設是現在的設定），按「開始挑戰」才重來；G 換回開打前以後，再套上這裡選的兩項
-const RETRY134_HP = 0.25;
+const RETRY134_HP = 0.3;   // 2026-12-21 作者：1/4 → 30%
 const Retry134 = {
   snap: null,
-  again: false,   // 正在重新挑戰：這次開打記下的那一份標成用過了
   pick: null,     // v153：重新挑戰前選的戰法、自動補血
   SKIP: { area: 1, battle: 1, encounter: 1, log: 1 },
   clone(v) {
@@ -4353,7 +4353,7 @@ const Retry134 = {
     if (!d || !d.boss || d.arena) return;
     const g = Object.assign({}, G); delete g.journal;
     let sp = spec; try { sp = JSON.parse(JSON.stringify(spec)); } catch (e) { Dbg.err(e); }
-    Retry134.snap = { r, id, name: d.name, g: JSON.stringify(g), run: Retry134.runCopy(r), keys: Object.keys(r), spec: sp, opts: Object.assign({}, opts || {}), used: Retry134.again };
+    Retry134.snap = { r, id, name: d.name, g: JSON.stringify(g), run: Retry134.runCopy(r), keys: Object.keys(r), spec: sp, opts: Object.assign({}, opts || {}), used: false };   // used：按過重新挑戰（防連點）；2026-12-21 起重來的那一場也能再重來
   },
   can(r, b) {
     const s = Retry134.snap;
@@ -4363,7 +4363,7 @@ const Retry134 = {
   },
   noteHTML(b) {
     const nm = typeof U !== 'undefined' && U.esc ? U.esc(b.name) : b.name;
-    return `<p class="hint">${nm}只剩一點點生命了。重新挑戰的話，大家會回到開打前的樣子，用掉的藥也會補回來。</p>`;
+    return `<p class="hint">${nm}已經傷得很重了。重新挑戰的話，大家會回到開打前的樣子，用掉的藥也會補回來。</p>`;
   },
   // v153：重新挑戰前選戰法、自動補血
   setup() {
@@ -4416,9 +4416,7 @@ const Retry134 = {
     if (P) Explore.log(`戰法「${TACTICS[G.tactic].name}」，生命低於 ${Math.round(G.healAt * 100)}% 自動補血。`, 'dim');
     try { if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`↺ 重新挑戰${s.name}`); } catch (e) { Dbg.err(e); }
     try { UI.renderTop(); } catch (e) { Dbg.err(e); }
-    Retry134.again = true;
-    try { Explore.startBattle(s.spec, Object.assign({}, s.opts)); }
-    finally { Retry134.again = false; }
+    Explore.startBattle(s.spec, Object.assign({}, s.opts));   // 開打時 v134retry 層又記一份，再輸還可以重來
   },
 };
 (function () {

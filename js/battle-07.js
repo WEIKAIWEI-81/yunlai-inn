@@ -439,7 +439,7 @@ const Fall42 = {
     c.done = true;
     clearTimeout(Fall42.timer);
     const blk = document.getElementById('fall42'); if (blk) blk.remove();
-    // v134：打王輸了、王的生命不到四分之一，可以重新挑戰（battle-11.js 的 Retry134）；不挑戰就照原本的流程回客棧
+    // v134：打王輸了、王的生命不到三成，可以重新挑戰（battle-11.js 的 Retry134，2026-12-21 起不限次數）；不挑戰就照原本的流程回客棧
     const again = typeof Retry134 !== 'undefined' && Retry134.can(c.r, c.b);
     const btns = again
       ? [{ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() }, { text: '回客棧 ▶', fn: () => Fall42.finish() }]   // v153：先選戰法、自動補血再重來
