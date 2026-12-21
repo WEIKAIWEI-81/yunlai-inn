@@ -611,7 +611,8 @@ const HP99 = {
   apply(b, r) {
     if (HP99.off || !b || b.boss || (b.d && b.d.arena)) return;
     const z = HP99.zone(r); if (!z) return;
-    const B = z[0] * (r.party && r.party.length > 2 ? 1 : 1 / 1.4);
+    // 表裡的頭目生命是三人隊 ×1.4 時量的；2026-12-21 作者把三人改成 ×1.5，一兩人的上限照舊，三人的上限跟著 ×1.5／1.4
+    const B = (z[0] / 1.4) * (r.party && r.party.length > 2 ? 1.5 : 1);
     // 劇情裡的精英戰（救姜鐵兒、玄塵那種，b.after）只照上限，不跟著那一帶縮，原本調好的難度不變
     HP99.fit(b, b.after ? 1 : b.elite ? z[2] : z[1], B * (b.elite ? HP99.RE : HP99.RN));
     for (const a of b.adds || []) HP99.fit(a, z[1], B * HP99.RN * 0.5);

@@ -553,7 +553,7 @@ const Explore = {
     const L = spec.L || d.L, P = lvPow(L);   // P：戰鬥強度（等級換算）
     const M0 = d.boss ? EX_BOSS : EX_NORMAL;
     const M = opts.elite && !d.boss ? { hp: M0.hp * EX_ELITE.hp, atk: M0.atk * EX_ELITE.atk, def: M0.def * EX_ELITE.def, exp: M0.exp * EX_ELITE.exp } : M0;
-    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * M.hp * (opts.weak || 1) * (r.party.length > 2 ? 1.4 : 1)); // 三人同行：敵人更耐打
+    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * M.hp * (opts.weak || 1) * (r.party.length > 2 ? 1.5 : 1)); // 三人同行：敵人更耐打（2026-12-21 作者：1.4 → 1.5）
     r.battle = {
       id: spec.id, d, L, name: d.boss ? d.name : Explore.foeName(spec.id, opts), boss: !!d.boss, elite: !!opts.elite, after: opts.after || null, loot: opts.loot || null,
       enc: !!opts.fromEnc,   // 2026-12-21：祕境裡隨機遇到的戰鬥（battle-11 v117tune 的 ENC117 只乘這種）
@@ -1594,7 +1594,7 @@ const Explore = {
   },
   mkFoe(m, M2, i) {
     const r = Explore.run, d = ENEMIES[m.id], L = m.L || d.L, P = lvPow(L);
-    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * EX_NORMAL.hp * M2.hp * (r.party.length > 2 ? 1.4 : 1));
+    const hp = Math.round((20 + 12 * P) * (d.hp || 1) * EX_NORMAL.hp * M2.hp * (r.party.length > 2 ? 1.5 : 1));   // 三人同行（2026-12-21 作者：1.4 → 1.5）
     return { id: m.id, d, L, name: d.name, slot: i, hp, hpMax: hp, atk: (4 + 2.2 * P) * (d.atk || 1) * EX_NORMAL.atk * M2.atk,
       def: 0.8 * P * (d.def || 1) * EX_NORMAL.def * M2.def, exp: Math.round((8 + 5 * P) * EX_NORMAL.exp * M2.exp), tags: d.tags || [], stun: false, add: true };
   },
