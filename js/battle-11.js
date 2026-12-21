@@ -3383,7 +3383,7 @@ const KIND113 = {
     check: (b, r, c) => c.dealt >= b.hpMax * 0.2,
     release(b, r, c, m) {
       PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.95 });
-      b.ph113.dot = { n: 3, k: 0.03, text: m.dot || '傷口', col: m.col || '#ff8040' };
+      b.ph113.dot = { n: 3, k: 0.03 * (b.sk117 || 1), text: m.dot || '傷口', col: m.col || '#ff8040' };   // b.sk117：BOSS117.SK 的招式傷害倍率
     },
     want: (s) => (s.mul || 0) >= 1.6 && s.type !== 'heal',
   },
@@ -3969,6 +3969,10 @@ const BOSS117 = {
     zombieking: { 1: 0.072, 2: 0.797, 3: 0.387 },   // 2026-12-21：二周目 0.822 → 0.797
   },
   atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
+  // 2026-12-21 作者（試玩 44l 後）：「普攻這樣就可以，技能傷害再減少5%」：招式傷害另外乘的倍率（{ 頭目: { 輪: 倍率 } }），普通攻擊不乘。
+  //   開打時記在 b.sk117，explore.js enemyHit 有招式（b.sk42，包括殺招）時乘在攻擊上；殺招留下的持續燒傷也一起乘（MOVE113 blast）
+  SK: { lavagolem: { 1: 0.95 } },
+  skK(id, c) { const v = (BOSS117.SK[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
   mul(id, c, key) {
     const e = (BOSS117.K[id] || {})[c];
@@ -4196,6 +4200,8 @@ const ENC117 = {
         if (kh !== 1) { b.hp = Math.round(b.hp * kh); b.hpMax = Math.round(b.hpMax * kh); }
         if (ka !== 1 && Number.isFinite(b.atk)) b.atk *= ka;
         if (kd !== 1 && Number.isFinite(b.def)) b.def *= kd;
+        const ks = BOSS117.skK(b.id, c);
+        if (ks !== 1) b.sk117 = ks;   // 招式傷害倍率（上面 BOSS117.SK）
       }
     } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune', e); }
     const out = pa0.apply(this, arguments);

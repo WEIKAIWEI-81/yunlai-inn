@@ -956,7 +956,7 @@ const Explore = {
     const late = b.boss ? Math.max(0, b.round - Explore.lateAt(b)) * 0.1 : 0;   // 久戰狂暴
     const MX = b.mech && BOSS_MECH[b.mech];
     const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
-    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (sk && b.sk117 ? b.sk117 : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
     dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
