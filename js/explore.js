@@ -1498,11 +1498,15 @@ const Explore = {
       if (fdg >= 0) { x += Math.round(Math.sin(fdg * Math.PI) * 15 * (L57 ? L57.lunge : 1)); y -= Math.round(Math.sin(fdg * Math.PI) * 4); }
       const hx57 = L57 ? L57.cx + (x - x0) : x + w / 2, hy57 = L57 ? L57.cy + (y - y0) : y + w / 2;   // 光暈、血條、台詞對準的地方
       if (d.boss && b) {
-        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 4);
-        g.fillStyle = b.charging ? '#ff3020' : (d.pal.e || '#ff4040');
-        const gw = L57 ? L57.glow : w;
-        for (let k = gw * 0.7; k > 4; k -= gw * 0.12) { g.beginPath(); g.arc(hx57, hy57, k, 0, Math.PI * 2); g.fill(); }
-        g.restore();
+        // v172（2026-12-21）：光暈改用一格一格的圓（跟其他特效同一種畫法，邊緣不再是平滑的弧線）。
+        // 蓄力時原本整圈換成大紅色，光暈大的頭目會把整個畫面蓋成一片紅、什麼都看不清楚；改成原本的光暈留著，身後再加一圈比較小的紅光
+        g.save();
+        try {
+          g.globalCompositeOperation = 'lighter';
+          const gw = L57 ? L57.glow : w, ga = 0.12 + 0.06 * Math.sin(t * 4), gc = d.pal.e || '#ff4040';
+          for (let k = gw * 0.7; k > 4; k -= gw * 0.12) FX.disc(g, hx57, hy57, k, k, gc, b.charging ? ga * 0.6 : ga);
+          if (b.charging) { const cr = Math.min(gw * 0.42, 64); for (let k = cr; k > 4; k -= cr * 0.2) FX.disc(g, hx57, hy57, k, k, '#ff3020', 0.1 + 0.05 * Math.sin(t * 8)); }
+        } finally { g.restore(); }
       }
       if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
       const fx57 = L57 && BOSS57.fx && BOSS57.fx[id];   // v57b：繞在頭目身邊的半透明霧（身後一層、身前一層）
@@ -1892,7 +1896,8 @@ Object.assign(Explore, {
       g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
     }
     g.restore();
-    if (flash) { g.fillStyle = `rgba(255,255,240,${flash})`; g.fillRect(0, 0, 320, 180); }
+    // v172（2026-12-21）：普通招的閃光原本跟大招差不多白，整個畫面一直被洗白，像素圖看不清楚。改成弱的更弱、強的留著（0.3→0.15、0.5→0.33、0.8→0.7），上限 0.72
+    if (flash) { g.fillStyle = `rgba(255,255,240,${Math.min(0.72, Math.pow(Math.min(1, flash), 1.6)).toFixed(3)})`; g.fillRect(0, 0, 320, 180); }
     g.globalAlpha = 1;
   },
 });

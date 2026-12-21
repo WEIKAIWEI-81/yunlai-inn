@@ -771,7 +771,14 @@ Object.assign(Explore, {
         g.restore();
       }
     }
-    if (Explore.flashT > 0) { g.fillStyle = `rgba(${Explore.flashC},${Math.min(0.55, Explore.flashT * 2.2)})`; g.fillRect(0, 0, 320, 180); }
+    // v172（2026-12-21）：被重擊、會心時原本整個畫面蓋一層五成半的紅（或白），加上定格，畫面有一瞬間只剩一片色塊。
+    // 改成中間淡、四邊濃：中間最多兩成，往外一圈一圈加深，打擊感留著，人物和頭目還看得見
+    if (Explore.flashT > 0) {
+      const fa = Math.min(0.55, Explore.flashT * 2.2);
+      g.fillStyle = `rgba(${Explore.flashC},${(fa * 0.4).toFixed(3)})`; g.fillRect(0, 0, 320, 180);
+      g.fillStyle = `rgba(${Explore.flashC},${(fa * 0.13).toFixed(3)})`;
+      for (let i = 0; i < 9; i++) { const w = 4 + i * 4; g.fillRect(0, 0, 320, w); g.fillRect(0, 180 - w, 320, w); g.fillRect(0, w, w, 180 - 2 * w); g.fillRect(320 - w, w, w, 180 - 2 * w); }
+    }
     return out;
   }, Explore);
 })();

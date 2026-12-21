@@ -4255,6 +4255,16 @@ const MSKI49 = {
     // —— 碎裂迴廊 ——
     昨日之拳: ['m_sandfist', 0, 'sand'], 流砂倒捲: ['m_sandwhirl', 0, 'sand'], 此刻一擊: ['hourglass', 0, 'sand'], 凝時砂暴: ['m_sandstorm', 0, 'sand'],
     來日荊棘: ['m_sandthorn', 0, 'sand'], 砂丘崩塌: ['m_sandslide', 0, 'sand'], 歲月一刻: ['clock', 0, 'gold'], 光陰逆流: ['loop', 0, 'gold'],
+    // —— v172（2026-12-21）：後來加的妖物、異種，招式原本沒有登記，單體一律是爪痕、群體一律是漩渦，這裡補上各自的圖案 ——
+    菌絲纏咬: ['m_vine', 0, 'venom'], 迷魂孢子: ['m_miasma', 0, 'venom'], 呼喚蜥群: ['m_horde'], 屍牆: ['m_horde', 0, 'ghost'],
+    冰枝穿刺: ['m_sting', 0, 'ice'], 紅蓮焚脈: ['m_burstfire', 0, 'ember'], 熔晶崩擊: ['m_lavafist', 0, 'ember'], 引魂燈火: ['m_wisps', 0, 'ghost'],
+    忘川鎖魂: ['chain', 0, 'ghost'], 冰瓣飛旋: ['m_snow', 0, 'ice'], 凝霜鱗粉: ['m_mist', 0, 'ice'], 璇璣絲網: ['sk74_net', 0, 'brass'],
+    金翎飛刃: ['m_mechblade', 0, 'brass'], 天淵一劍: ['m_onesword', 0, 'steel'], 九劍穿雲: ['m_myriadswords', 0, 'steel'], 星河倒灌: ['m_xiawave', 0, 'star'],
+    星環橫掃: ['m_gearsweep', 0, 'star'], 鬼甲斬: ['m_boneblade', 0, 'ghost'], 攝魂鼓聲: ['drum', 0, 'ghost'], 明珠映光: ['orb', 0, 'water'],
+    瓊花亂墜: ['sk74_petals', 0, 'ice'], 淵鱗絞殺: ['m_tentacle', 0, 'deep'], 碎礁巨鉗: ['m_pincer', 0, 'deep'], 照影換面: ['m_manymasks', 0, 'shade'],
+    裂鏡千刃: ['m_shard', 0, 'shade'], 熔礦重擊: ['m_zombiefist', 0, 'ember'], 冥火奔踏: ['m_hoof', 0, 'ghost'], 寒冰重拳: ['m_jadefist', 0, 'ice'],
+    齒藤纏絞: ['m_vine', 0, 'brass'], 墜星咒: ['m_starfall', 0, 'star'], 狼煙焚野: ['m_fireplume', 0, 'ember'], 霞火吐息: ['m_dragonbreath', 0, 'ember'],
+    珊瑚棘刺: ['m_sandthorn', 0, 'blood'], 撲影撕咬: ['m_bite', 0, 'shade'], 仰天長嚎: ['m_roar'], 一劍問心: ['m_onesword', 0, 'moon'],
     // —— 表上沒有的妖物用的通用招式名 ——
     重擊: ['m_slam'], 猛擊: ['m_lavafist'], 浪潮: ['wave'], 橫掃: ['m_liztail'], 甩尾: ['m_liztail'], 吐息: ['m_breath'], 撕咬: ['m_bite'], 利爪: ['m_claw'],
     穿刺: ['m_sting'], 噴吐: ['m_breath'], 妖術: ['orb'], 劈砍: ['saber'], 啄擊: ['m_beak'], 衝撞: ['m_rush'], 纏繞: ['m_vine'],

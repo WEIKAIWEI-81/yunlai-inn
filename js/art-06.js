@@ -7407,10 +7407,19 @@ const KI74 = {
         const x = lerp(c.x + 10, t.x, q), y = lerp(c.y - 14 + oy, t.y + oy * 0.6, q) - Math.sin(q * PI) * 10;
         const ang = Math.atan2(t.y - c.y, t.x - c.x);
         for (let k = 1; k <= 5; k++) P(g, x - Math.cos(ang) * k * 4, y - Math.sin(ang) * k * 4 + Math.sin(k + e.t * 20) * 1.5, 2, 1, k % 2 ? '#f890b0' : '#ffd0dc', 0.9 - k * 0.15);
-        LIT(g, () => { LINE(g, x - Math.cos(ang) * 5, y - Math.sin(ang) * 5, x + Math.cos(ang) * 3, y + Math.sin(ang) * 3, 2, '#e0e8f0', 1); GLOW(g, x, y, 3, '#ffffff', 0.6); });
+        // v172（2026-12-21）：飛刀原本只有兩三格大，幾乎看不到；刀身加長、加刀柄和刀尖的亮點
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        LINE(g, x - ca * 9, y - sa * 9, x - ca * 5, y - sa * 5, 2, '#a86040', 1);
+        LIT(g, () => { LINE(g, x - ca * 5, y - sa * 5, x + ca * 5, y + sa * 5, 2, '#e0e8f0', 1); LINE(g, x - ca * 2, y - sa * 2, x + ca * 6, y + sa * 6, 1, '#ffffff', 1); GLOW(g, x + ca * 4, y + sa * 4, 4, '#ffffff', 0.6); });
+      }
+      // 花瓣：打中之後從敵人頭上慢慢飄下來（招式名字裡的「花雨」原本看不出來）
+      const fall = seg(p, t0 + 0.16, 1);
+      if (fall > 0 && fall < 1) for (let k = 0; k < 6; k++) {
+        const px = t.x + (RND(e, i * 7 + k) - 0.5) * 30 + Math.sin(e.t * 3 + k + i) * 3, py = t.y - 30 + fall * (22 + RND(e, i * 7 + k + 40) * 22);
+        P(g, px, py, 2, 1, k % 2 ? '#f890b0' : '#ffd0dc', (1 - fall) * 0.9); P(g, px + 1, py + 1, 1, 1, '#f890b0', (1 - fall) * 0.7);
       }
       SAT(e, p, t0, 'x_whistle', 'w' + i);
-      AT(e, p, t0 + 0.16, 'k' + i, () => { BURST(t.x, t.y + oy * 0.6, 7, ['#ffffff', '#f890b0', '#e0e8f0'], 50, 0.35); if (i) SHAKE(0.12); try { if (!quiet() && Sfx.play) Sfx.play('x_thunk'); } catch (err) { Dbg.err(err); } });
+      AT(e, p, t0 + 0.16, 'k' + i, () => { BURST(t.x, t.y + oy * 0.6, 12, ['#ffffff', '#f890b0', '#ffd0dc', '#e0e8f0'], 58, 0.42); if (i) SHAKE(0.12); try { if (!quiet() && Sfx.play) Sfx.play('x_thunk'); } catch (err) { Dbg.err(err); } });
     });
     AT(e, p, imp, 'hit', () => SHAKE(0.18));
     return {};
