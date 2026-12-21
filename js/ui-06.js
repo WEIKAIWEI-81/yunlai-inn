@@ -2986,7 +2986,8 @@ const Talk159 = {
   names() {
     if (Talk159._nm) return Talk159._nm;
     const L = [];
-    for (const id in COMPANIONS) if (COMPANIONS[id].name) L.push([COMPANIONS[id].name, id]);
+    // v170：少掌櫃（COMPANIONS.player.name 是「你」）不放進名單，hits 另外找；不然「看見你們，老人……：「……」」會被當成少掌櫃說的
+    for (const id in COMPANIONS) if (COMPANIONS[id].name && id !== 'player') L.push([COMPANIONS[id].name, id]);
     for (const k in NPCS) if (NPCS[k] && NPCS[k].name) L.push([NPCS[k].name, k]);
     L.push(['雲伯', 'uncle']);
     return (Talk159._nm = L.sort((a, b) => b[0].length - a[0].length));
@@ -3180,13 +3181,13 @@ const Morning161 = {
 const RUMOR162 = {
   // 不在 RUMOR109（有 area）裡的傳聞屬於哪一組；gather 是只能派人採集的地方
   PLACE: { r_fox: 'fox', r_mech: 'mech', r_sword: 'sword', r_lubu: 'hulao', r_star: 'star', r_xia: 'xia', r_guixu: 'guixu', r_jing: 'jing', r_yunque: 'yunque',
-    r_cave: 'gather', r_isle: 'gather', r_tide: 'gather', r_ladder: 'gather' },
+    r_cave: 'gather', r_isle: 'gather', r_tide: 'gather', r_ladder: 'gather', r_mine: 'gather' },   // v170：西嶺礦場（inn-06 的 Mine170）
   NAME: { yunque: '雲海天闕', gather: '採集的地方' },
   BRIEF: {
     r_fox: '小狐狸點燈，五月通往青丘祭壇', r_cave: '雲霧嶺背面的仙人洞府', r_isle: '霧裡的蓬萊外島，要有舊海圖',
     r_mech: '後山底下有座偃師地宮', r_sword: '孤峰劍冢與白髮劍仙', r_lubu: '赤紅野馬，古關裡夜夜練戟', r_star: '流星落下，露出了摘星台',
     r_xia: '瑤光說的流霞仙島', r_guixu: '海水往下流的歸墟海眼', r_jing: '白衣客說的鏡淵', r_yunque: '雲海之上的天闕',
-    r_tide: '東海邊的望潮灣', r_ladder: '斷雲天梯通往雲海',
+    r_tide: '東海邊的望潮灣', r_ladder: '斷雲天梯通往雲海', r_mine: '姜鐵兒說的西嶺礦場',
     r109_q1: '坑道裡的燈一盞一盞自己熄掉', r109_q2: '礦車自己滾進地底', r109_q3: '暗河邊會發藍光的蘑菇',
     r109_g1: '起霧的晚上，墓園傳來哭聲', r109_g2: '鎮北將軍沒拆的家信', r109_g3: '亂葬崗的紅月亮',
     r109_f1: '會自己亮起來的石燈籠', r109_f2: '繞不出去的迷霧竹林', r109_f3: '狐狸圍著小墳守靈',

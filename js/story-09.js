@@ -653,26 +653,28 @@ const Arrive123 = {
     return null;
   },
   ui() { return !Explore.headless && typeof document !== 'undefined' && typeof UI !== 'undefined' && !!UI.modal; },
-  // 跳出事件：先記旗標，再開視窗；按下去以後跑 after（例如解鎖提示），最後 next
+  // 跳出事件：先記旗標，再用對話框演；演完跑 after（例如解鎖提示），最後 next
+  // v169（2026-12-21 作者附「父親的鑄劍爐」的截圖：「類似這種劇情的呈現方式修正」）：以前是一張塞滿整段字的視窗，
+  //   改成跟一般祕境事件一樣用對話框一句一句演（ui-06.js 的 Talk159.play）：旁白和每個人說的話分開，說話的人站到畫面上。
+  //   e.btn（例如「記下來，回去告訴獵妖人」）變成最後一句底下的選項
   play(r, e, next) {
     const done = () => { if (next) next(); };
     try { e.now(); } catch (err) { console.error(err); }
     Explore.log(`✦ ${e.title}：${e.log || e.text}`, 'event');
     if (!Arrive123.ui()) return done();
-    const sp = r.mate ? UI.speaker(r.mate) : null;
-    const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
-    const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'narr') : t);
     try { Explore.render(); } catch (err) { Dbg.err(err); }
     // 畫面更新時跳出來的「習得新招式」這類卡片先讓它們播完，免得蓋在事件上面
     const t0 = Date.now();
     const open = () => {
       if (typeof Fanfare !== 'undefined' && (Fanfare.cur || Fanfare.q.length) && Date.now() - t0 < 120000) return setTimeout(open, 200);
       if (Explore.run !== r || r.over) return done();   // 等的時候已經回客棧了（旗標已經記了，解鎖提示晚上會跳）
-      UI.modal(`<div class="ev-wrap">${pt}<div><h2>✦ ${gx(e.title)}</h2><p>${gx(e.text)}</p></div></div>`, [{ text: gx(e.btn || '繼續'), cls: 'primary', fn: () => {
-        const fin = () => { try { UI.renderTop(); if (Explore.run === r && !r.over) Explore.render(); } catch (err) { Dbg.err(err); } done(); };
+      const fin = () => { try { UI.renderTop(); if (Explore.run === r && !r.over) Explore.render(); } catch (err) { Dbg.err(err); } done(); };
+      const after = () => {
         if (e.after) { try { return e.after(fin); } catch (err) { console.error(err); } }
         fin();
-      } }], { noClose: true });
+      };
+      const ev = { title: e.title, text: e.text, choices: e.btn ? [{ text: e.btn, fn: () => '' }] : [] };
+      try { Talk159.play(ev, after); } catch (err) { Dbg.err(err, 'Arrive123.play'); after(); }
     };
     open();
   },

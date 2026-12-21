@@ -2037,6 +2037,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 //  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；錢直接給腳夫
 //  ・v107：一晚最多換五擔，價錢照次數 300／600／1200／2500／5000 文（存在 G.barter65.rn = { day, n }）；貨郎的話縮短
 //  ・2026-12-17：每次來先挑上一次沒帶過的藥和裝備；擔子裡多五種低階藥（解毒散、大力散、護身散、清心丹、醒神丹）
+//  ・v170（2026-12-21）：每一擔偶爾多一個奇袋鈴（`Summon170.barterPick`，值 2500 文，見 battle-11 的 [v170summon]）
 // ============================================================
 const BARTER65 = {
   from: 8, p: 0.22, gap: 8,
@@ -2096,6 +2097,7 @@ const Barter65 = {
       { const fresh = ids.filter(id => !no.has(k + ':' + id)); if (fresh.length) ids = fresh; }
       if (ids.length) { out.push({ k, id: ids[Math.floor(R() * ids.length)], n: 1 }); break; }
     }
+    const q = Summon170.barterPick(R); if (q) out.push(q);   // v170：偶爾多帶一個奇袋鈴
     return out;
   },
   // —— v75：雇腳夫換一擔貨 ——
@@ -2121,7 +2123,7 @@ const Barter65 = {
   // 一個東西的原價
   value(k, id) {
     const d = Barter65.def(k, id); if (!d) return 0;
-    if (k === 'p') return d.price > 0 ? d.price : BARTER65.potTier[Tier.potion(id)] || 200;
+    if (k === 'p') return d.price > 0 ? d.price : d.worth > 0 ? d.worth : BARTER65.potTier[Tier.potion(id)] || 200;   // worth：藥鋪不賣、有固定身價的（v170 奇袋鈴 2500）
     return d.price > 0 ? d.price : BARTER65.gearTier[d.tier] || 500;
   },
   // 你拿出來換的藥：自己配得出來、又沒有售價的，照藥材的錢算。

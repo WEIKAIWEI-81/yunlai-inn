@@ -100,7 +100,8 @@ const Bag39 = {
   items(r) {
     const L = [];
     if (r.dish39) L.push({ k: 'dish', rid: r.dish39 });
-    const ord = (typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : []).concat(Object.keys(POTIONS).filter((k) => POTIONS[k].qi), typeof BREW_ORDER !== 'undefined' ? BREW_ORDER : []);
+    const ord = (typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : []).concat(Object.keys(POTIONS).filter((k) => POTIONS[k].qi), typeof BREW_ORDER !== 'undefined' ? BREW_ORDER : [],
+      Object.keys(POTIONS).filter((k) => POTIONS[k].qd170));   // v170：奇袋鈴（battle-11 的 Summon170）
     for (const k of [...new Set(ord)]) if (POTIONS[k] && (G.potions[k] || 0) > 0) L.push({ k: 'p:' + k, pk: k });
     return L;
   },
@@ -135,6 +136,7 @@ const Bag39 = {
     const b = r.battle;
     if (it.k === 'dish') return b || r.encounter ? '打完再吃' : '';
     const k = it.pk, p = POTIONS[k]; if (!p || !((G.potions[k] || 0) > 0)) return '用完了';
+    if (p.qd170) return Summon170.why(r);   // v170：奇袋鈴
     if (p.brew) {
       if (p.cure) return typeof Brew !== 'undefined' && Brew.hasAny(b, p.cure) ? '' : '現在沒有人需要';
       return typeof Brew !== 'undefined' && Brew.better(p, r) ? '' : '已經有同樣或更強的藥效';
@@ -147,6 +149,7 @@ const Bag39 = {
   use(k) {
     const r = Explore.run, p = POTIONS[k]; if (!r || !p) return false;
     if (Bag39.why({ k: 'p:' + k, pk: k })) return false;
+    if (p.qd170) return Summon170.use(k);   // v170：奇袋鈴
     if (p.brew) return Brew.use(k);
     const b = r.battle, lead = r.party[0];
     G.potions[k]--;
@@ -197,10 +200,11 @@ const Bag39 = {
       if (lb && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(), 0) });
     } else {
       const k = it.pk, p = POTIONS[k];
-      head = Bag39.potImg(k, 48); sub = `${p.brew ? '配的藥' : p.qi ? '回氣藥' : p.sta ? '體力藥' : '傷藥'}・持有 ${G.potions[k]}`;
+      head = Bag39.potImg(k, 48); sub = `${p.qd170 ? '奇物' : p.brew ? '配的藥' : p.qi ? '回氣藥' : p.sta ? '體力藥' : '傷藥'}・持有 ${G.potions[k]}`;
       st = Bag39.stats(Bag39.potStats(k), 0, true);
       txt = p.desc || '';
-      btn.push({ text: why ? `使用<small>（${why}）</small>` : '使用', cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Bag39.use(k), 0) });
+      const verb = p.qd170 ? '搖鈴' : '使用';   // v170：奇袋鈴
+      btn.push({ text: why ? `${verb}<small>（${why}）</small>` : verb, cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Bag39.use(k), 0) });
     }
     btn.push({ text: '返回' });
     const name = it.k === 'dish' ? Dish39.name(it.rid) : POTIONS[it.pk].name;

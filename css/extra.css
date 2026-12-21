@@ -3523,3 +3523,57 @@ h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; ma
 @media (pointer: coarse) { .kid-pk168 button { min-height: 32px; } }
 /* 即期那幾格：「要「古劍穗」」「古玩價值 600」不要被 .shop-item b 拆成好幾行 */
 .kid-item small b { display: inline; }
+
+/* ===== v170 料理比武選菜：忌口、主題食材的牌子和標籤（2026-12-21 作者「把忌口跟主題的標籤做漂亮、顯眼一點」，js/v46duel.js） ===== */
+/* 排菜畫面上方的兩塊牌子：忌口是紅色「忌」字印章，主題食材是金色 */
+.r170-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px; }
+.r170 { flex: 1 1 230px; display: flex; align-items: center; gap: 9px; padding: 7px 12px 7px 8px; border: 2px solid; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.22); min-width: 0; }
+.r170-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; font-size: 21px; line-height: 1; }
+.r170-t { display: flex; flex-direction: column; min-width: 0; }
+.r170-t small { font-size: 11px; letter-spacing: 2px; font-weight: 700; }
+.r170-t b { display: flex; align-items: center; gap: 4px; font-size: 16px; white-space: nowrap; }
+.r170-t b .tag { font-size: 15px; line-height: 20px; padding: 0 8px; margin: 0; }
+.r170-t b .pxicon { flex: none; }
+.r170 > em { margin-left: auto; font-style: normal; font-size: 12px; text-align: right; line-height: 1.35; }
+.r170.taboo { background: linear-gradient(135deg, #fff2ee, #f9d6ce); border-color: #b8322a; color: #6a1a14; }
+.r170.taboo .r170-ic { background: #b8322a; color: #fff6ee; font-weight: 900; font-size: 20px; border: 2px solid #7a1612; box-shadow: inset 0 0 0 2px #e8796c; transform: rotate(-6deg); }
+.r170.taboo small { color: #b8322a; }
+.r170.feat { background: linear-gradient(135deg, #fffae2, #f6df98); border-color: #b8861a; color: #4a3208; }
+.r170.feat .r170-ic { background: radial-gradient(circle at 35% 30%, #fff4c0, #e8b828); border-radius: 50%; border: 2px solid #a07818; }
+.r170.feat small { color: #9a6a08; }
+.r170.feat.ok { border-color: #3a8a4a; }
+.r170.feat.ok > em { color: #2a7a3a; font-weight: 700; }
+/* 選菜清單上方的小牌子 */
+.r170-row.mini { margin: 7px 10px 0; gap: 6px; }
+.r170.mini { flex: 0 1 auto; gap: 6px; padding: 3px 10px 3px 4px; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18); }
+.r170.mini .r170-ic { width: 24px; height: 24px; font-size: 14px; }
+.r170.mini .r170-t { flex-direction: row; align-items: center; gap: 6px; }
+.r170.mini .r170-t small { letter-spacing: 1px; }
+.r170.mini .r170-t b { font-size: 14px; }
+.r170.mini .r170-t b .tag { font-size: 12.5px; line-height: 17px; padding: 0 6px; }
+/* 三道菜的卡片：用到主題食材金框、犯忌口紅框（兩個都有時紅框蓋過去） */
+.dp46-card.feat170 { border-color: #c8961e; box-shadow: 0 0 0 2px rgba(232, 184, 40, 0.4); }
+.dp46-card.feat170 .dp46-cell.dish { background: #fff4cf; border-color: #c8961e; }
+.dp46-card.taboo170 { border-color: #b8322a; box-shadow: 0 0 0 2px rgba(184, 50, 42, 0.3); }
+.dp46-card.taboo170 .dp46-cell.dish { background: #fdebe7; border-color: #b8322a; }
+.dp46-card .dp46-sub { flex-wrap: wrap; row-gap: 3px; }   /* 犯忌口、主題食材兩個都有時，窄的畫面換行，不要被切掉 */
+.s170 { font-style: normal; font-size: 11px; font-weight: 700; line-height: 16px; padding: 0 6px; white-space: nowrap; }
+.s170.taboo { background: #b8322a; color: #fff; border: 1px solid #7a1612; }
+.s170.feat { background: linear-gradient(#f8dc70, #e0a820); color: #3a2a08; border: 1px solid #9a7010; }
+/* 選菜清單：犯忌口淡紅斜紋＋左邊紅條，用到主題食材金框，右上角蓋章 */
+.dp46-list.dishes { row-gap: 11px; padding-top: 13px; }
+.dp46-list .duel-dish { position: relative; }
+.dp46-list .duel-dish.feat170 { border-color: #c8961e; background: linear-gradient(135deg, #fffbe8, #fff0c0); box-shadow: inset 0 0 0 1px #f0d070; }
+.dp46-list .duel-dish.taboo170 { border-color: #c0483e; background: repeating-linear-gradient(135deg, #fdf1ee 0 8px, #f8e1dc 8px 16px); box-shadow: inset 5px 0 0 #b8322a; padding-left: 9px; }
+.dp46-list .duel-dish.taboo170 .dn > b { color: #8a2420; }
+.dp46-list .duel-dish.cur.taboo170, .dp46-list .duel-dish.cur.feat170 { outline: 2px solid var(--red); outline-offset: 1px; }
+.dp46-list .duel-dish.taboo170, .dp46-list .duel-dish.feat170 { padding-top: 11px; }
+.st170-box { position: absolute; top: -9px; right: 48px; display: flex; gap: 4px; pointer-events: none; z-index: 1; }   /* 讓開右邊的「熟練」 */
+.st170 { font-size: 11px; font-weight: 700; line-height: 16px; padding: 0 7px; white-space: nowrap; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3); }
+.st170.taboo { background: #b8322a; color: #fff; border: 1px solid #6a1410; }
+.st170.feat { background: linear-gradient(#f8dc70, #e0a820); color: #3a2a08; border: 1px solid #9a7010; }
+.tg170-no .tag { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #fff; outline: 2px solid #b8322a; outline-offset: 0; }
+@media (max-width: 640px) {
+  .r170 { flex-basis: 100%; }
+  .r170 > em { font-size: 11px; }
+}

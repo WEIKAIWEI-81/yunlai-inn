@@ -2349,6 +2349,7 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
 //  ・抽了之後跳出奇袋動畫：袋子晃動→慢慢打開→品級顏色的光→道具圖示跳出來；點畫面可以跳過、再點一下關掉
 //  ・道具用遊戲原本的 Gear.give／Armor.give 給（存檔、圖示、說明照舊），也記進這一趟的收穫 r.gain
 //  ・無頭模擬（Explore.headless）不跳動畫：照樣會遇到，錢有 5000 文以上就抽一個穩重的袋子（`QD110.HL_MIN`），不然直接離開
+//  ・v170：會不會出現的地點判斷拆成 `Bag110.place`，開一次相遇拆成 `Bag110.start`；奇袋鈴（[v170summon]）也用這兩個
 //  （包 Explore.explore；樣式在 css/v110.css）
 // ============================================================
 const QD110 = {
@@ -2414,10 +2415,15 @@ const Bag110 = {
   },
 
   // ---------- 相遇 ----------
+  // 這個地方奇袋商會不會出現：城鎮、比武、頭目地盤、沒有妖物的樓層不會（v170 的奇袋鈴也照這個）
+  place(r) {
+    if (!r || r.over || r.arena || !r.area || r.area.town) return false;
+    const f = Explore.floorDef(); return !!(f && f.enemies && f.enemies.length && !f.lair39);
+  },
   // 這一步能不能遇到（不擲骰）
   can(r) {
-    if (!r || r.battle || r.encounter || r.over || r.arena || !r.area || r.area.town) return false;
-    const f = Explore.floorDef(); if (!f || !f.enemies || !f.enemies.length || f.lair39) return false;
+    if (!r || r.battle || r.encounter || !Bag110.place(r)) return false;
+    const f = Explore.floorDef();
     if (f.special && f.special[r.nodes + 1]) return false;   // 這一步是特別地點：讓給劇情
     return Explore.staLeft(r) > Explore.exploreCost(f) && Explore.timeLeft() > 0;
   },
@@ -2429,18 +2435,25 @@ const Bag110 = {
     Explore.tick();
     Explore.scavenge(f, 0.55 * Explore.yieldNow());
     r.searched++;
+    Explore.log('一個背著一大串布袋的矮胖男人從石頭後面探出頭來。', 'mark');
+    return Bag110.start(r);
+  },
+  // 奇袋商出現以後：開一次新的相遇（每種袋子各一個）。平常遇到、v170 搖奇袋鈴叫來的都走這裡
+  //  say：第一句換成別的話（v170 用），沒給就照平常的開場
+  start(r, say) {
     r.qd110 = { used: {}, n: 0 };
     r.qd110n = (r.qd110n || 0) + 1;
-    Explore.log('一個背著一大串布袋的矮胖男人從石頭後面探出頭來。', 'mark');
     if (Explore.headless || typeof document === 'undefined') return Bag110.headless(r);
     r.seen.qd110 = true; G.dungeon.seen = G.dungeon.seen || {}; G.dungeon.seen.qd110 = true;
-    return Bag110.open();
+    if (say) Explore.log(`✦ 奇袋商：${say}`, 'event');
+    return Bag110.open(say);
   },
   // v159（作者 2026-12-20：袋子改成不同顏色、有圖示和說明；袋子打開以前不要用文字說抽到什麼）
   //  ・挑袋子的畫面：三張袋子卡（袋子的畫、裝的是兵器／防具／飾品、摸起來的感覺、價錢）
   //  ・挑了以後先關掉畫面放開袋動畫，點掉動畫才寫抽到什麼、奇袋商說的話，再問要不要挑下一個
   open(msg) {
     const r = Explore.run, st = (r && r.qd110) || { used: {}, n: 0 };
+    if (r) r.qd110on = true;   // v170：正在跟奇袋商交易（這時不能再搖奇袋鈴）
     const first = !st.n;
     const say = msg || (first
       ? '他身上掛的袋子叮叮噹噹響個不停。「別緊張，我是做生意的。三個袋子，一個一千文。裡面裝什麼？老實說我也不知道，袋子會自己挑主人。」'
@@ -2475,6 +2488,7 @@ const Bag110 = {
   leave(done) {
     if (!done) Explore.log('奇袋商聳聳肩，把袋子甩回背上。「有緣再見。」一轉眼就不見了。', 'result');
     const r = Explore.run;
+    if (r) r.qd110on = false;
     if (r && r.pool <= 0) return Explore.finish(true);
     Explore.render();
   },
@@ -3980,6 +3994,8 @@ const ELITE117 = {
     thunderroc: { 3: { hp: 0.8 } },                                     // 九天雷鵬（雲海天闕底層的鑰匙）
     swordbamboo: { 3: { hp: 0.8 } },                                    // 萬刃竹王
     hazenewt: { 3: { hp: 0.8 } },                                       // 丹霞火蠑王
+    // v170（2026-12-21 作者：「熔岩石像鑰匙的異種蠍子，傷害微下降8%左右」）：晶毒蠍后（後山礦坑深層的鑰匙）攻擊 ×0.92，生命不動
+    scorpion: { 1: { atk: 0.92 }, 2: { atk: 0.92 }, 3: { atk: 0.92 } },
   },
 
 
@@ -4676,3 +4692,120 @@ const Heart166 = {
   }, E);
 })();
 if (typeof window !== 'undefined') window.Heart166 = Heart166;
+
+;
+// ===== [v170summon] 奇袋鈴：祕境裡搖響就叫出奇袋商；魄商店 50 魄不限次數，行商、夜行貨郎偶爾帶（2500 文） =====
+// ============================================================
+//  v170（2026-12-21 作者：「魄商店新增奇貨商召喚的道具，可以無限購買，玩家可以自行召喚奇貨商（藥品，祕境中使用）。
+//        一個 50 魄。偶爾的行商、換貨郎也會有，價格等同 50 魄（2500 文）」）
+//  ・新的藥品「奇袋鈴」（POTIONS.qidailing，稀世，旗標 `qd170`）：出發設定的「藥品」框可以放（battle-10 的 Pot100.carryable），
+//    「自動」不挑它（`noAuto`，Pot100.autoPick）
+//  ・祕境裡點道具欄的奇袋鈴「搖鈴」：扣一個，奇袋商馬上出現，跟平常遇到的一樣挑袋子（Bag110.start，每種袋子各一個）；不花時間、體力
+//    城鎮、比武、頭目地盤、沒有妖物的樓層（Bag110.place，跟平常奇袋商不出現的地方一樣）、戰鬥中、
+//    正在跟奇袋商交易（r.qd110on）時不能用：按鈕變灰、寫原因，不扣道具（Summon170.why）
+//    道具欄怎麼列、怎麼用寫在 ui-02.js 的 v39bag（Bag39.items／why／use／open 直接改，呼叫這裡）
+//  ・魄商店：50 魄一個，不限次數（PO_SHOP.goods，per: 0）；滑鼠停在上面的說明在 ui-04.js 的 SHOP65.tip
+//  ・行商：來的那天 25% 帶一個，2500 文（state.js 的 State.rollMarket 呼叫 merchantPick，存在 G.market.qd170；
+//    ui.js 的 UI.tabMarket 呼叫 marketHTML；按鈕 buyQd170）
+//  ・夜行貨郎：每一擔 12% 多帶一個，值 2500 文（inn-04.js 的 Barter65.roll 呼叫 barterPick；Barter65.value 讀 POTIONS 的 worth）；
+//    「幫我挑」不會把手上的奇袋鈴拿去換（BARTER65.keep）
+//  ・無頭模擬（Explore.headless）：搖鈴照樣叫出奇袋商，走 Bag110.headless（錢夠就抽一個穩重的袋子）
+//  ・存檔：數量在 G.potions，行商的貨在 G.market.qd170（舊存檔沒有＝沒帶），不用另外補預設值
+// ============================================================
+const SUMMON170 = {
+  id: 'qidailing',
+  worth: 2500,       // 行商、夜行貨郎的價錢（等於 50 魄）
+  soul: 50,          // 魄商店：一個幾魄（不限次數）
+  merchantP: 0.25,   // 行商來的那天帶一個的機會
+  barterP: 0.12,     // 夜行貨郎每一擔多帶一個的機會
+  SAY: '他喘著氣把袋子往地上一擱。「鈴一響我就知道有生意。三個袋子，一個一千文。裡面裝什麼？老實說我也不知道，袋子會自己挑主人。」',
+};
+if (!POTIONS[SUMMON170.id]) POTIONS[SUMMON170.id] = {
+  name: '奇袋鈴', tier: 4, qd170: true, noAuto: true, worth: SUMMON170.worth,
+  desc: '在祕境裡搖響，奇袋商就會循著鈴聲找來。',
+};
+
+const Summon170 = {
+  have() { return (G && G.potions && G.potions[SUMMON170.id]) || 0; },
+  give(n) { G.potions = G.potions || {}; G.potions[SUMMON170.id] = (G.potions[SUMMON170.id] || 0) + (n || 1); },
+  // 不能搖鈴的原因（空字串＝可以）。數量在 Bag39.why 先看過
+  why(r) {
+    r = r || Explore.run;
+    if (!r || r.over) return '不在外面';
+    if (r.arena) return '這裡不能用';
+    if (r.battle || r.encounter) return '打完再用';
+    if (r.qd110on || Anim110.cur) return '奇袋商已經在了';
+    if (!r.area || r.area.town) return '城鎮裡叫不來';
+    const f = Explore.floorDef(r);
+    if (f && f.lair39) return '頭目的地盤裡叫不來';
+    if (!Bag110.place(r)) return '這裡叫不來';
+    return '';
+  },
+  // 搖鈴：扣一個，奇袋商出現（不花時間、體力）
+  use(k) {
+    const r = Explore.run, id = k || SUMMON170.id;
+    if (!r || Summon170.why(r) || !((G.potions[id] || 0) > 0)) return false;
+    G.potions[id]--;
+    r.qd170n = (r.qd170n || 0) + 1;
+    Anim110.snd('swing_charm');
+    Explore.log(`你搖響了「${POTIONS[id].name}」，清脆的鈴聲在四周迴盪開來。（剩 ${G.potions[id]} 個）`, 'good');
+    Explore.log('沒過多久，一個背著一大串布袋的矮胖男人循著鈴聲小跑過來。', 'mark');
+    Bag110.start(r, SUMMON170.SAY);
+    return true;
+  },
+
+  // —— 行商（市集頁，每月 4、8 日和節慶） ——
+  merchantPick() { return Math.random() < SUMMON170.merchantP ? { qty: 1, price: SUMMON170.worth } : null; },
+  marketHTML(m) {
+    const x = m && m.qd170; if (!x) return '';
+    const id = SUMMON170.id, p = POTIONS[id], sold = !(x.qty > 0);
+    return `<div class="shop-item">${UI.potionIcon(id)}<div><b>探索道具・${p.name}</b>${Tier.potionBadge(id)}<small>${p.desc}・持有 ${Summon170.have()}</small></div><button class="btn sm" data-act="buyQd170" ${sold || !(G.money >= x.price) ? 'disabled' : ''}>${sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button></div>`;
+  },
+  buyMarket() {
+    const x = G.market && G.market.qd170;
+    if (!x || !(x.qty > 0) || !(G.money >= x.price)) return false;
+    G.money -= x.price; x.qty--;
+    Summon170.give(1);
+    return true;
+  },
+
+  // —— 夜行貨郎：每一擔偶爾多一個（R 是那一擔的種子亂數，每台瀏覽器結果一樣） ——
+  barterPick(R) { return R() < SUMMON170.barterP ? { k: 'p', id: SUMMON170.id, n: 1 } : null; },
+};
+if (typeof window !== 'undefined') window.Summon170 = Summon170;
+
+// —— 圖示：金色小鈴，繫一圈紅繩，頂上一個繩圈 ——
+(function () {
+  const { renderSpec, fxGlint } = Icon51;
+  const spec = [(P) => {
+    P.l(9.6, 4.6, 12, 1.8, 'b', 1.4).l(12, 1.8, 14.4, 4.6, 'b', 1.4);
+    P.e(12, 9.8, 5.6, 5.2, 'a');
+    P.t(6.4, 9.8, 17.6, 9.8, 20, 17.4, 'a').t(6.4, 9.8, 20, 17.4, 4, 17.4, 'a');
+    P.r(3.4, 16.6, 17.2, 2.2, 'A');
+    P.r(5.6, 12.4, 12.8, 1.6, 'b');
+    P.e(12, 20.4, 2.2, 2, 'k');
+    P.l(9.2, 7.8, 7.6, 14.8, 'h', 1.2, true);
+  }, { a: '#e2aa3a', b: '#b8382c' }, fxGlint([[13, 2], [2, 6]], '#fff6c8')];
+  ICON38['pot:' + SUMMON170.id] = { canvas: () => renderSpec(spec, 16) };
+})();
+
+// —— 魄商店（異香丹後面）、夜行貨郎「幫我挑」不拿 ——
+(function () {
+  if (!PO_SHOP.goods.some(g => g.id === SUMMON170.id)) {
+    const at = PO_SHOP.goods.findIndex(g => g.id === POT100.scent);
+    PO_SHOP.goods.splice(at < 0 ? PO_SHOP.goods.length : at + 1, 0, {
+      id: SUMMON170.id, cost: SUMMON170.soul, per: 0, name: () => POTIONS[SUMMON170.id].name,
+      get icon() { return I38.img('pot:' + SUMMON170.id, 18, 'in38'); },
+      give: () => Summon170.give(1),
+    });
+  }
+  if (!BARTER65.keep.includes(SUMMON170.id)) BARTER65.keep.push(SUMMON170.id);
+})();
+
+// —— 行商的按鈕 ——
+UI.onAct('buyQd170', function () {
+  if (Summon170.buyMarket()) {
+    UI.toast(`向行商買下了「${POTIONS[SUMMON170.id].name}」（持有 ${Summon170.have()}）`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  } else UI.toast('銀兩不足！', 'bad');
+}, 'v170summon');

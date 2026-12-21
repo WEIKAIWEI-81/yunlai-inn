@@ -756,14 +756,14 @@ const Pot100 = {
   // 夜探用得到的藥（補生命、真氣、救人、配的藥）
   carryable(k) {
     const p = POTIONS[k];
-    return !!(p && !p.hpUp && !p.sta && !p.exp56 && !p.night100 && (p.heal || p.qi || p.revive || p.reviveAll || p.brew));
+    return !!(p && !p.hpUp && !p.sta && !p.exp56 && !p.night100 && (p.heal || p.qi || p.revive || p.reviveAll || p.brew || p.qd170));   // v170：奇袋鈴也能帶
   },
   owned() {
     const all = new Set([...POT100.order, ...Object.keys((G && G.potions) || {})]);
     return [...all].filter(k => Pot100.carryable(k) && Pot100.have(k) > 0);
   },
   autoPick() {
-    const own = Pot100.owned(), out = [];
+    const own = Pot100.owned().filter(k => !POTIONS[k].noAuto), out = [];   // v170：奇袋鈴這種要自己放進框的不自動挑
     for (const g of POT100.group) { const k = g.find(x => own.includes(x)); if (k && out.length < POT100.carry) out.push(k); }
     for (const k of [...POT100.order, ...own]) if (out.length < POT100.carry && own.includes(k) && !out.includes(k)) out.push(k);
     return out;

@@ -1498,9 +1498,9 @@ const MSK42 = {
     desc: '台上頂碗吞火讓同一層客人更有耐心；改派跑堂時身法 +60，端盤穩若平地',
   });
   patchSkill('aniu', '扛把子', {
-    biz: { job: 'cleaner', attr: { str: 6 }, gather: 0.3 },
+    biz: { job: 'cleaner', attr: { str: 6 }, gather: 0.3, mineOre: 1 },   // v170：mineOre＝在西嶺礦場採集時每種礦石 +1（inn-06 的 Mine170）
     delve: { loot: 0.25 },
-    desc: '清掃時體魄 +60；外出採集帶回 +30% 食材；隨冒險隊出征時全隊搜刮 +25%',
+    desc: '清掃時體魄 +60；外出採集帶回 +30% 食材，在西嶺礦場採集時每種礦石 +1；隨冒險隊出征時全隊搜刮 +25%',
   });
   patchSkill('laohuai', '老樹結果', {
     farmOddity: 0.04,
@@ -1535,7 +1535,7 @@ const MSK42 = {
   });
   patchSkill('tie', '礦脈直覺', {
     delve: { loot: 0.20, curio: 0.05 },
-    desc: '挖到的石材 ×1.5；尋礦老手：冒險隊搜刮 +20%、古玩機率提升',
+    desc: '挖到的石材 ×1.5，在西嶺礦場採集時每種礦石 +1～2；尋礦老手：冒險隊搜刮 +20%、古玩機率提升',   // v170：礦場的礦石（biz.mineOre 寫在 skills.js）
   });
 
   // 4. 各類型戰鬥專攻差異化（破甲/必中/對海淵/對機關/表演增傷）

@@ -551,6 +551,7 @@ const State = {
       const tools = Object.keys(TOOLS).filter(t => !TOOLS[t].treasure && !TOOLS[t].unique && TOOLS[t].job !== 'gather' && !G.tools.includes(t) && !m.toolShop.includes(t) && TOOLS[t].price <= 600 + State.month() * 350);
       U.shuffle(tools).slice(0, 1).forEach(t => m.tools.push(t));
       m.gt160 = Gather158.merchantPick();   // v160：良品的採集道具只有行商帶（市集的採集用品攤只賣凡品）
+      m.qd170 = Summon170.merchantPick();   // v170：偶爾帶一個奇袋鈴（沒帶是 null）
     }
     // 書肆：固定賣二階菜譜卷（每月輪替）
     const tier2 = RECIPES.filter(r => r.tier === 2 && !G.recipes[r.id]);
@@ -793,6 +794,8 @@ const State = {
       if (Math.random() < Math.min(1, p * (0.8 + power / 150) * rk)) {
         const fx = typeof FISHY !== 'undefined' && FISHY.includes(id) ? 1 + Skills.bizVal(e.who, 'fishy') + gx.fishy : 1;
         const n = Math.max(1, Math.round(U.randInt(a, b) * mult * fx));
+        const odd = Mine170.give(e.who, id, n);   // v170：西嶺礦場的石材、礦石不是食材，另外收（inn-06 的 Mine170；是食材回傳 null）
+        if (odd != null) { if (odd) got.push(odd); continue; }
         G.stock[id] = (G.stock[id] || 0) + n;
         got.push(`${INGREDIENTS[id].name}×${n}`);
       }

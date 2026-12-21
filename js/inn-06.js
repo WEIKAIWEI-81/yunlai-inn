@@ -107,14 +107,14 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 
 ;
 // ===== [v111forge.js] 製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabRe… =====
-// 用途：製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabResearch`，包 `Story.unlocked`、`State.research`，換掉 `Brew.on`）；試做一次就把鍋子清空（`UI.onAct('research')`）；礦石 `ORE111`（13 種，`G.ore111`；凡品良品只在後山礦坑，傳說礦石只在頭目身上）和冶煉 `Forge`／`FORGE111`（60 件配方，每次都扣石材，會的圖紙存在 `G.forge111.known`）；v127 起鍛造圖紙只從祕境探索、打倒妖物、打倒頭目拿到（`FORGE111.BP`，姜鐵兒加入時先會兩張凡品 `FORGE111.START`），沒拿到的不顯示（包 `Explore.scavenge`、`Explore.ingDrop`、`State.resolveExpedition`、`Delve.resolve`）；頭目戰利品頁列礦石和圖紙、圖鑑列礦石（包 `Win55.diff`、`Loot52.lines`）；圖紙、珍品以上礦石帶到下一輪。樣式 css/v111.css
+// 用途：製作分成研發（白墨）、製藥（白芷）、冶煉（姜鐵兒）三個子分頁（`Make111`，load 時包 `UI.tabResearch`，包 `Story.unlocked`、`State.research`，換掉 `Brew.on`）；試做一次就把鍋子清空（`UI.onAct('research')`）；礦石 `ORE111`（13 種，`G.ore111`；凡品良品在後山礦坑，v170 起也能派人去西嶺礦場採，傳說礦石只在頭目身上）和冶煉 `Forge`／`FORGE111`（60 件配方，每次都扣石材，會的圖紙存在 `G.forge111.known`）；v127 起鍛造圖紙只從祕境探索、打倒妖物、打倒頭目拿到（`FORGE111.BP`，姜鐵兒加入時先會兩張凡品 `FORGE111.START`），沒拿到的不顯示（包 `Explore.scavenge`、`Explore.ingDrop`、`State.resolveExpedition`、`Delve.resolve`）；頭目戰利品頁列礦石和圖紙、圖鑑列礦石（包 `Win55.diff`、`Loot52.lines`）；圖紙、珍品以上礦石帶到下一輪。樣式 css/v111.css
 // ============================================================
 //  v111：製作分成研發、製藥、冶煉三頁，新增礦石和冶煉（2026-12-16）
 //  ・「製作」分頁上面三顆子分頁：研發（做菜，白墨加入）、製藥（配藥，白芷加入）、冶煉（打造裝備，姜鐵兒加入）
 //    沒加入的那一頁鎖住，按了只跳一句提示；研發和製藥各用自己的鍋子（研發只做菜、製藥只配藥）
 //    哪一位先來都能打開「製作」分頁（包 Story.unlocked('research')），配藥的傳聞也要白芷在（換掉 Brew.on）
 //  ・研發、製藥每按一次試做，鍋子裡的東西就卸下來（UI.onAct('research')）
-//  ・礦石（ORE111，存在 G.ore111）：凡品、良品在後山礦坑（搜刮、打倒那裡的妖物）；珍品、稀世在其他祕境的搜刮、異種、
+//  ・礦石（ORE111，存在 G.ore111）：凡品、良品在後山礦坑（搜刮、打倒那裡的妖物），v170 起也能派人去採集地西嶺礦場採；珍品、稀世在其他祕境的搜刮、異種、
 //    採集、冒險隊；傳說只在頭目身上（第一次打倒、用聚魄寶珠喚回再打倒都可能掉，照頭目屬性掉不同的一種）
 //  ・冶煉（FORGE111）：用礦石＋石材＋銀兩打造兵器、防具、飾品；每次都要石材。配方照品級自動排（越高階礦石越稀有、
 //    石材和銀兩越多），傳說要頭目身上的礦石。打造之前要先打聽到打法（G.forge111.known）：
@@ -136,10 +136,10 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 //  （載入順序：放在 v111gear.js 之後；樣式在 css/v111.css）
 // ============================================================
 const ORE111 = {
-  tie:      { name: '玄鐵砂',   tier: 1, c: '#8a9098', d: '後山礦坑' },
-  tong:     { name: '赤銅砂',   tier: 1, c: '#c8783a', d: '後山礦坑' },
-  wujin:    { name: '烏金石',   tier: 2, c: '#40404e', d: '後山礦坑深處' },
-  lingjing: { name: '青靈晶',   tier: 2, c: '#78d6f0', d: '後山礦坑深處' },
+  tie:      { name: '玄鐵砂',   tier: 1, c: '#8a9098', d: '後山礦坑、西嶺礦場' },   // v170：d 加上採集地西嶺礦場
+  tong:     { name: '赤銅砂',   tier: 1, c: '#c8783a', d: '後山礦坑、西嶺礦場' },
+  wujin:    { name: '烏金石',   tier: 2, c: '#40404e', d: '後山礦坑深處、西嶺礦場' },
+  lingjing: { name: '青靈晶',   tier: 2, c: '#78d6f0', d: '後山礦坑深處、西嶺礦場' },
   hantie:   { name: '寒魄鐵',   tier: 3, c: '#a8d0e8', d: '各地祕境' },
   yuehua:   { name: '月魄銀',   tier: 3, c: '#e4e6f6', d: '各地祕境' },
   xuanjin:  { name: '紫府玄金', tier: 4, c: '#c8a040', d: '高處的祕境、頭目' },
@@ -150,7 +150,7 @@ const ORE111 = {
   xingchen: { name: '九天星砂', tier: 5, c: '#fff0a0', d: '仙屬性的頭目' },
   hunyu:    { name: '幽冥魂玉', tier: 5, c: '#5ae0a0', d: '魔屬性的頭目' },
   // v130：副材料。冶煉時可放可不放一個，放了成功率提高 cat%（FORGE130）
-  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處', cat: 5 },
+  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處、西嶺礦場', cat: 5 },
   rongxin:  { name: '熔心晶',   tier: 3, c: '#ff9a4a', d: '各地祕境、異種', cat: 10 },
   tiangong: { name: '天工玉髓', tier: 4, c: '#8ae0c0', d: '高處的祕境、異種、頭目', cat: 15 },
   hongmeng: { name: '鴻蒙晶核', tier: 5, c: '#f4ecff', d: '頭目', cat: 25 },
@@ -502,7 +502,7 @@ const Forge = {
     Forge.g();
     const ks = FORGE111.ORDER.filter(k => (G.ore111[k] || 0) > 0);
     const cells = ks.map(k => `<span class="ore111-c ot${ORE111[k].tier}" data-tip="${ORE111[k].name}（${typeof Tier !== 'undefined' ? Tier.name(ORE111[k].tier) : ''}）：${ORE111[k].d}">${Forge.icon(k)}<b>${G.ore111[k]}</b></span>`).join('');   // v136：只放圖示和數量，名稱在提示裡
-    return `<div class="ore111-bar"><span class="ore111-c st" data-tip="石材">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡挖得到。</small>'}</div>`;
+    return `<div class="ore111-bar"><span class="ore111-c st" data-tip="石材">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡挖得到，也可以派人去西嶺礦場採。</small>'}</div>`;
   },
   matsHTML(R, big) {
     // v136：材料只放圖示和數量（銀兩寫「文」），名稱和手上有多少放在提示裡，省空間
@@ -2311,7 +2311,7 @@ const GATHER158 = {
   // 道具護著的地方：起霧浪大、山路、很燙、洞裡和荒郊、冰天雪地、海上
   SAFE: {
     wet: ['mist', 'isle', 'tide'], hill: ['mist', 'snow', 'ladder'], hot: ['fire'],
-    wild: ['cave', 'north'], cold: ['snow', 'ladder', 'north'], sea: ['isle', 'xia', 'tide'],
+    wild: ['cave', 'north', 'mine'], cold: ['snow', 'ladder', 'north'], sea: ['isle', 'xia', 'tide'],   // v170：西嶺礦場的坑道算「洞裡」（防風燈籠、飛爪繩護著）
   },
   QUEST: { shan: 'g_rope', hailao: 'g_compass', moyu: 'g_flute', aniu: 'g_pole' },
   T: {
@@ -3227,3 +3227,84 @@ const BIZ166 = ((seated) => {
     BUSINESS_EVENTS.push(Object.assign({ weight: w, v166: true }, e, { cond: (ctx) => t() && (!c || c(ctx)) }));
   }
 })();
+
+;
+// ===== [v170mine] 採集地「西嶺礦場」：採得到石材和凡品、良品礦石；姜鐵兒、阿牛、鐵山、謝夫在礦場多拿礦石 =====
+// 用途：作者 2026-12-21「採集新增礦場的地點，能採集到良品以下的礦石跟石材。設定一些腳色採集時可以獲得礦石的量。例如姜鐵兒的被動中新增功能」
+// ============================================================
+//  v170：西嶺礦場（跟夜探的祕境「後山礦坑」是兩個地方）
+//  ・地點（MINE170.LOC，排在雲霧嶺後面）：2 天、建議能力 40。loot 寫 'stone' 石材、'ore:礦石代號'（凡品玄鐵砂、赤銅砂，良品烏金石、青靈晶，
+//    副材料火紋石）。結算照舊是 state.js 的 State.resolveExpedition：能力、擅長、採集道具、受傷、天數的規則跟採食材一樣，
+//    只是不放進食材庫存，改收進 G.stone、G.ore111（Mine170.give，石材和礦石不算食材）
+//  ・解鎖：隱藏的採集地（SECRETS.loc.mine），條件是姜鐵兒加入客棧。傳聞 r_mine 是她說的（src 'story'，住客、夜市不會講），
+//    她在客棧時就算聽過（Mine170.sync：legends.js 的 Secrets.newlyOpen、ui.js 的 UI.tabExplore 一開始呼叫；舊存檔也這樣補上），
+//    接著解鎖提示跳「新的採集地「西嶺礦場」已解鎖！」
+//  ・在礦場多拿礦石：每種礦石各多幾塊（小數的部分照機會多一塊；副材料火紋石不加），Mine170.bonus
+//      姜鐵兒：被動「礦脈直覺」biz.mineOre 1.5（1～2 塊，skills.js）；在礦場拿手（battle-04 的 PLACE_FIT pro）。學會礦脈直覺以後「挖到的石材 ×1.5」在礦場也算
+//      阿牛：被動「扛把子」biz.mineOre 1（battle-07 的 patchSkill；他本來的「帶回的食材 +30%」照舊乘在每一樣帶回的東西上）
+//      鐵山、謝夫：沒有說得通的被動，寫在 MINE170.FIT（各 1 塊，鐵山力氣大、謝夫是機關人認得好鐵）；不算擅長，免得比姜鐵兒還會挖
+//    派人畫面的收穫預估多一個「礦石 +1～2」標籤（battle-04 的 Fit.gather 呼叫 Mine170.tag）；被動升級（魄）時 mineOre 跟著變大
+//  ・採集道具：防風燈籠、飛爪繩護著這裡（GATHER158.SAFE.wild 加了 mine）
+//  ・一起改的資料：傳聞分組 RUMOR162（ui-06）、礦石出處 ORE111.d、晨報裡礦石和石材的圖示（ui.js 的 UI.nameIcon）、外出頁地點卡的礦石圖示（UI.tabExplore）
+//  ・圖示 ICON38['lc:mine']：山腳的坑道口、木架、礦堆和鐵鎬
+//  ・沒有新的存檔欄位：傳聞記在原本的 G.mapRumors，礦石在 G.ore111，石材在 G.stone
+// ============================================================
+const MINE170 = {
+  LOC: { id: 'mine', name: '西嶺礦場', days: 2, req: 40, month: 1, secret: true,
+    desc: '鎮西山腳下的礦場，坑道一條接一條。礦工白天開山，碎石堆裡常混著還沒挑走的礦砂。',
+    // [東西, 最少, 最多, 機會]：'stone' 石材、'ore:代號' 礦石（ORE111）
+    loot: [['stone', 4, 8, 1], ['ore:tie', 1, 3, 0.45], ['ore:tong', 1, 3, 0.45], ['ore:wujin', 1, 2, 0.2], ['ore:lingjing', 1, 2, 0.2], ['ore:huowen', 1, 1, 0.06]] },
+  // 沒有合適被動的人：在礦場每種礦石多幾塊（有被動的寫在技能的 biz.mineOre）。鐵山力氣大，謝夫是機關人、認得好鐵
+  FIT: { shan: 1, xiefu: 1 },
+};
+if (!LOCATIONS.some((l) => l.id === MINE170.LOC.id)) {
+  const i = LOCATIONS.findIndex((l) => l.id === 'mist');
+  LOCATIONS.splice(i >= 0 ? i + 1 : LOCATIONS.length, 0, MINE170.LOC);
+}
+MAP_RUMORS.r_mine = { month: 1, src: ['story'], text: '姜鐵兒說，鎮西山腳下有一座「西嶺礦場」。礦工白天開山，碎石堆裡常混著沒挑走的礦砂。礦砂跟石頭長得差不多，懂礦的人才挑得出來。' };
+SECRETS.loc.mine = { rumor: 'r_mine', conds: [{ text: '姜鐵兒加入客棧', ok: () => !!G.companions.tie }] };
+
+const Mine170 = {
+  // 姜鐵兒在客棧，礦場的傳聞就算聽過了
+  sync() {
+    if (typeof G === 'undefined' || !G || !G.companions || !G.companions.tie || !G.mapRumors) return;
+    if (!Secrets.heard('r_mine')) Secrets.hear('r_mine');
+  },
+  // 'ore:tie' → 'tie'；不是礦石回傳 null
+  oreOf(id) { const m = /^ore:(.+)$/.exec(String(id || '')); return m && ORE111[m[1]] ? m[1] : null; },
+  // 這個人在礦場每種礦石多幾塊
+  bonus(who) { return Skills.bizVal(who, 'mineOre') + (MINE170.FIT[who] || 0); },
+  roll(v) { const f = Math.floor(v); return f + (Math.random() < v - f ? 1 : 0); },
+  // 派人畫面的標籤（loc 有礦石、這個人有加成才有）
+  tag(who, loc) {
+    if (!loc || !(loc.loot || []).some((x) => Mine170.oreOf(x[0]))) return '';
+    const v = Mine170.bonus(who);
+    if (!(v > 0)) return '';
+    const lo = Math.floor(v), hi = Math.ceil(v);
+    return lo === hi ? `礦石 +${lo}` : `礦石 +${lo}～${hi}`;
+  },
+  // 採集結算（state.js 的 State.resolveExpedition 每擲中一樣就問一次）：石材、礦石收進來，回傳「帶回：」後面那一段；是食材回傳 null
+  give(who, id, n) {
+    if (id === 'stone') {
+      const k = Skills.fx([who], 'stone') || 1, s = Math.max(1, Math.round(n * k));
+      G.stone = (G.stone || 0) + s;
+      return `石材×${s}`;
+    }
+    const k = Mine170.oreOf(id);
+    if (!k) return /^ore:/.test(String(id)) ? '' : null;
+    const v = ORE111[k].cat ? 0 : Mine170.bonus(who), m = n + (v > 0 ? Mine170.roll(v) : 0);
+    Forge.give(k, m);
+    return `${ORE111[k].name}×${m}`;
+  },
+};
+if (typeof window !== 'undefined') window.Mine170 = Mine170;
+
+// 外出頁的地點圖示：山腳的坑道口、木架、礦堆和鐵鎬
+ICON38['lc:mine'] = { d: (P) => {
+  P.t(0, 21, 9.6, 4, 19.4, 21, 'a').t(8.6, 21, 17.4, 7.4, 24, 21, 'b');
+  P.r(0, 20.6, 24, 3.4, 'A');
+  P.e(11.6, 14.8, 4, 4.2, 'k').r(7.6, 14.8, 8, 6, 'k');
+  P.r(6.4, 11.6, 1.8, 9.2, 'n').r(15, 11.6, 1.8, 9.2, 'n').r(5.4, 10.2, 12.4, 1.9, 'n');
+  P.e(20.2, 20, 3.6, 2.3, 'm'); P.d(18.8, 18.8, 'y', 1.5, 1.3).d(20.8, 18.4, 'e', 1.5, 1.3).d(21.6, 20.2, 'c', 1.5, 1.3);
+  P.l(1.8, 22.4, 5.4, 13.8, 'n', 1.1); P.l(2.4, 13.4, 7.4, 15.6, 'z', 1.3);
+}, p: ['#8a7e70', '#a89a88', '#78d6f0', { c: '#c8783a', z: '#c8ccd4' }] };

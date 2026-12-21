@@ -553,6 +553,7 @@ const SHOP65 = {
     pill: () => typeof RELICS !== 'undefined' && RELICS.pill ? `${RELICS.pill.desc}。` : '',
     wudao: () => POTIONS.wudao && POTIONS.wudao.desc,
     orb39: () => '捏碎之後，打倒過的祕境頭目會回到原來的地方。',
+    qidailing: () => `${POTIONS.qidailing.desc}出門前要放進「藥品」框。`,   // v170：奇袋鈴（battle-11 的 [v170summon]）
   },
   text(id) {
     try {

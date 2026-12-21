@@ -30,7 +30,7 @@ const PLACE_FIT = {
   miao:     [['loc:cave', 'like', '靈氣足'], ['loc:fire', 'dis', '草木怕火']],
   shan:     [['loc:north', 'pro', '走過的鏢路']],
   jiu:      [['area:fox', 'pro', '狐族的林子']],
-  tie:      [['area:quarry', 'pro', '礦脈直覺']],
+  tie:      [['area:quarry', 'pro', '礦脈直覺'], ['loc:mine', 'pro', '鑄劍世家看礦']],   // v170：西嶺礦場（inn-06 的 Mine170）
   xuan:     [['area:tomb', 'pro', '專門捉殭屍']],
   jinling:  [['loc:snow', 'like', '想拿雪蓮入菜']],
   shenyan:  [['area:tomb', 'like', '查過的案子']],
@@ -81,6 +81,7 @@ const Fit = {
     if (s < 0.99) { p *= s; notes.push({ t: '體力不足', bad: true }); }
     const pl = Fit.place(id, 'loc:' + locId);
     if (pl) { p *= FIT_K.gather[pl.kind]; notes.push({ t: pl.kind === 'dis' ? '不擅長' : '擅長', bad: pl.kind === 'dis' }); }
+    { const mo = Mine170.tag(id, l); if (mo) notes.push({ t: mo, bad: false }); }   // v170：礦場的礦石多拿幾塊（「礦石 +1～2」）
     return { pct: Math.round(U.clamp(p, 0.3, 1.6) * 100) / 100, notes };
   },
   // —— 冒險隊 ——

@@ -65,7 +65,7 @@ const CHAR_SKILLS = {
   ] },
   tie: { school: 'fight', skills: [
     { name: '破甲錘', kind: 'active', lv: 1, type: 'atk', mul: 1.4, broken: true, cost: 6, vfx: 'hammer', desc: '攻擊 ×1.4，擊碎敵人的防禦' },
-    { name: '礦脈直覺', kind: 'passive', rk: 'explore', req: SKQ.flag('meteorTaken'), reqText: '帶姜鐵兒在礦坑找到天外隕鐵', fx: { stone: 1.5 }, desc: '挖到的石材 ×1.5' },
+    { name: '礦脈直覺', kind: 'passive', rk: 'explore', req: SKQ.flag('meteorTaken'), reqText: '帶姜鐵兒在礦坑找到天外隕鐵', fx: { stone: 1.5 }, biz: { mineOre: 1.5 }, desc: '挖到的石材 ×1.5，在西嶺礦場採集時每種礦石 +1～2' },   // v170：biz.mineOre＝在礦場採集時每種礦石多幾塊（inn-06 的 Mine170，1.5 是 1～2）
     { name: '隕鐵開天錘', kind: 'active', type: 'atk', mul: 1.9, broken: true, cost: 8, vfx: 'meteor', rk: 'event', req: () => !!G.dungeon.flags.tieFather || G.tools.includes('forgehammer'), reqText: '帶姜鐵兒在水晶石窟找到爹的鑄劍爐', desc: '攻擊 ×1.9，擊碎敵人的防禦' },
   ] },
   xuan: { school: 'fight', skills: [

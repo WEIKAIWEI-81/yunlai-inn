@@ -105,6 +105,7 @@ const Secrets = {
   // v127（2026-12-17 使用者要求）：傳聞聽到了、那時候還沒開的，記在 G.story.mapWait；之後開了就標 early，提示改說「祕境「○○」開放了！」。
   //   荒山古墓不在 SECRETS 裡（二月或聽到鬼故事就開），也在這裡補；同名的（流霞仙島的祕境和採集地）只列一次
   newlyOpen() {
+    Mine170.sync();   // v170：姜鐵兒在客棧，西嶺礦場的傳聞就算聽過了（inn-06 的 Mine170；舊存檔也在這裡補）
     G.story.mapOpen = G.story.mapOpen || {};
     G.story.mapWait = G.story.mapWait || {};
     const out = [], names = new Set();

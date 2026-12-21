@@ -75,6 +75,8 @@ const UI = {
       add(TOOLS, 't');
       if (typeof FARM !== 'undefined' && FARM.seedName) for (const k in FARM.seedName) if (!m[FARM.seedName[k]]) m[FARM.seedName[k]] = ['s', k];
       if (typeof LOC_MAPS !== 'undefined') for (const k in LOC_MAPS) m[LOC_MAPS[k].name] = ['m', LOC_MAPS[k].flag];   // 採集帶回的祕境線索
+      for (const k in ORE111) if (!m[ORE111[k].name]) m[ORE111[k].name] = ['o', k];   // v170：礦石（西嶺礦場採集帶回的，inn-06 的 Mine170）
+      if (!m['石材']) m['石材'] = ['st', 'stone'];
       return m;
     })());
     const e = M[String(name).trim()]; if (!e) return '';
@@ -85,6 +87,8 @@ const UI = {
     if (kind === 't') return UI.toolIcon(k, size).replace('class="pxicon', 'class="pxicon ic161');
     if (kind === 's') return has('seed38') ? I38.img('seed38', size, 'ic161') : '';
     if (kind === 'm') return has('sec:' + k) ? I38.img('sec:' + k, size, 'ic161') : has('tmap38') ? I38.img('tmap38', size, 'ic161') : '';
+    if (kind === 'o') return typeof Icon51 !== 'undefined' && Icon51.ORE && Icon51.ORE[k] ? II('ore:' + k) : '';   // v170
+    if (kind === 'st') return iconImg('stone', size, 'ic161');
     return '';
   },
   // v161：一句話（照字面跳脫）裡提到的東西前面加上圖示：「名稱」、名稱×數量、藏寶圖、石材、銅錢
@@ -490,6 +494,7 @@ const UI = {
       }
       if (m.relic && m.relic.qty > 0 && typeof RELICS !== 'undefined') { const R = RELICS[m.relic.id]; html += `<div class="shop-item relic-item"><span class="relic-ico">${R.icon}</span><div><b>後悔寶物・${R.name}</b><small>${R.desc}・行商難得帶來・持有 ${Regret.count(m.relic.id)}</small></div><button class="btn sm" data-act="buyRelic" ${G.money < m.relic.price ? 'disabled' : ''}>${m.relic.price} 文</button></div>`; }
       if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 || G.money < m.warp.price ? 'disabled' : ''}>${m.warp.price} 文</button></div>`;   // v17
+      html += Summon170.marketHTML(m);   // v170：奇袋鈴（偶爾才有）
       m.scrolls.filter(s => !G.recipes[s.rid]).forEach(s => html += UI.scrollItem(s, 'merchant'));
       m.tools.filter(t => !G.tools.includes(t)).forEach(t => html += UI.toolItem(t));
       html += Gather158.merchantHTML(m);   // v160：良品的採集道具
@@ -667,10 +672,11 @@ const UI = {
   // —— 外出 ——
   tabExplore() {
     const m = State.month();
+    Mine170.sync();   // v170：姜鐵兒在客棧，西嶺礦場就看得到（inn-06 的 Mine170）
     const list = LOCATIONS.map(l => {
       if (l.secret && !Secrets.check('loc', l.id).ok) return Secrets.lockedHTML('loc', l.id);
       const locked = !l.secret && (m < l.month || (l.repReq && G.rep < l.repReq));
-      const loot = l.loot.map(([id]) => iconImg(id, 18)).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');
+      const loot = l.loot.map(([id]) => (Mine170.oreOf(id) ? Forge.icon(Mine170.oreOf(id)) : iconImg(id, 18))).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');   // v170：礦石用冶煉的圖示
       const busy = G.expeditions.filter(e => e.loc === l.id).map(e => State.name(e.who));
       return `<div class="loc ${locked ? 'locked' : ''}">
         <div class="loc-main"><b>${l.name}</b><small>${l.days} 天・建議能力 ${l.req}${Gather158.locTag(l.id)}</small><div class="desc">${l.desc}</div><div class="loot">${loot}</div></div>
