@@ -554,8 +554,9 @@ const Seg108 = {
       const p1 = q.steps.slice(0, sp).map((s, i) => li(s, i)).join('');
       const p2 = q.steps.slice(sp).map((s, j) => li(s, j + sp)).join('');
       const head = (t, done) => `<li class="mq108-ph${done ? ' ok' : ''}">${t}</li>`;
-      const steps = head('第一段', n >= sp) + p1 + (p2 ? head('第二段', fin) + (n < sp ? '<li class="dim"><i>・</i>第一段走完、交情再深一些才會開始</li>' : p2) : '');
-      return `<div class="quest side mq ${fin ? 'done' : 'active'}"><div class="q-head">${pt}<div class="q-title"><b>${U.esc(q.title)}</b><span class="q-st ${fin ? 'done' : 'active'}">${fin ? '完成' : n < sp ? '第一段' : '第二段'}</span><small>${U.esc(State.name(id))}</small></div></div>
+      const steps = head('第一段', n >= sp) + p1 + (p2 ? head('第二段', fin) + (n < sp ? '<li class="dim"><i>・</i>第一段走完、交情再深一些才會開始</li>' : p2) : '')
+        + (fin ? After171.cardHTML(id, tx) : '');   // v171：之前的周目做完過的人，下面接後話（story-10 的 v171after）
+      return `<div class="quest side mq ${fin ? 'done' : 'active'}"><div class="q-head">${pt}<div class="q-title"><b>${U.esc(q.title)}</b><span class="q-st ${fin ? 'done' : 'active'}">${fin ? After171.label(id) : n < sp ? '第一段' : '第二段'}</span><small>${U.esc(State.name(id))}</small></div></div>
         <ul class="q-steps">${steps}</ul>${Seg108.relHTML(id)}${fin ? `<div class="q-end"><button class="btn sm" data-act="mqStory" data-id="${id}">📖 讀${U.esc(State.name(id))}的身世</button></div>` : ''}</div>`;
     }).join('');
     const nDone = ids.filter((id) => MateQuest.done(id)).length;

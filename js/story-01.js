@@ -349,7 +349,7 @@ const MateQuest = {
   showStory(id) {
     const q = MATE_QUESTS[id]; if (!q || !MateQuest.done(id)) return;
     const tx = (s) => U.esc(typeof Gender !== 'undefined' ? Gender.tx(s, 'narr') : s);
-    UI.modal(`<div class="mq-story"><img class="pt" src="${portraitURL(LOOKS[id], 6)}" alt=""><h2>${U.esc(State.name(id))}的身世</h2><div class="mq-sub">${U.esc(COMPANIONS[id].title)}・「${U.esc(q.title)}」</div>${(q.backstory || []).map(p => `<p>${tx(p)}</p>`).join('')}</div>`, [{ text: '闔上', cls: 'primary' }], { cls: 'mq-modal' });
+    UI.modal(`<div class="mq-story"><img class="pt" src="${portraitURL(LOOKS[id], 6)}" alt=""><h2>${U.esc(State.name(id))}的身世</h2><div class="mq-sub">${U.esc(COMPANIONS[id].title)}・「${U.esc(q.title)}」</div>${(q.backstory || []).map(p => `<p>${tx(p)}</p>`).join('')}${typeof After171 !== 'undefined' ? After171.storyHTML(id, tx) : ''}</div>`, [{ text: '闔上', cls: 'primary' }], { cls: 'mq-modal' });   // v171：後話做完，身世多一段（story-10 的 v171after）
   },
   btnHTML(id) {
     if (typeof G === 'undefined' || !G || !G.companions[id] || id === 'player' || !MateQuest.has(id)) return '';

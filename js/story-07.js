@@ -946,7 +946,8 @@ R52.install();
         try {
           const P = R52.P();
           if (P && P.self.lian != null && typeof STORY !== 'undefined' && lines === STORY.prologue) {
-            const i = lines.findIndex(l => l && l[0] === 'lian');
+            // v171：開場改成兩人從樓上走下來，從第一句寫到阿蓮、蘇嵐或樓上動靜的那一句切（不只看阿蓮說話）
+            const i = lines.findIndex(l => l && (l[0] === 'lian' || l[0] === 'qing' || (l[0] === 'narr' && /(阿蓮|蘇嵐|樓上就傳來)/.test(l[1]))));
             lines = (i > 0 ? lines.slice(0, i) : lines.slice()).filter(l => !(l && l[0] === 'uncle' && /阿蓮/.test(l[1])));
           }
         } catch (e) { Dbg.err(e); }

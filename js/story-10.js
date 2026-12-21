@@ -3167,3 +3167,705 @@ Object.assign(EX_EVENTS, {
       { text: '恭恭敬敬拜一拜就走', fn: () => { x.exp(120); x.affTo('xuan', 2); return '玄塵對著符紙拜了三拜，嘴裡唸唸有詞，拜完還不放心，又多拜了一次：「仙人在上，弟子玄塵只是路過，不偷看。……好吧，看了一點點。」（經驗 +120、玄塵好感 +2）'; } },
     ] }) },
 });
+
+// ===== [v171after] 專屬支線的後話：之前某一輪做完專屬支線的夥伴，這一輪多一段故事（阿蓮、蘇嵐、姜鐵兒、白墨） =====
+// 用途：作者 2026-12-21「後面周目替做完專屬事件的夥伴補故事，不改圓滿的結局，放在專屬事件裡，圓滿後再加一個詞」。
+//   作者定的：卡片寫「圓滿・後話」、每條只有一段、先做這四位、每段都有一步要帶本人去打指定的異種拿道具、
+//   開始條件各人不同而且不能太簡單、鐵兒那段暗示娘還活著、獎勵是專屬道具升一階（docs/後面周目的支線後話-提案-2026-12-21.md 第二版）
+//  ・開始條件的天數、次數：作者 12-21 看完第一版實作後調低（掌勺、跑堂 40→30 天，冶煉成功 8→5 次，站櫃檯 20→15 天）
+//  ・AFTER171[id]：title、teaser（還沒開始時卡片上的一句）、start()（開始條件）、steps（四步）、up（升一階以後的專屬道具）、story(s)（身世多的一段）
+//  ・每一步的 at＝這一步要做的事：chat 夜裡找本人聊、eve 打烊後、morn 早上、dock 帶本人走到桃溪碼頭、elite 帶本人打倒指定的異種、
+//    forge 讓鐵兒冶煉成功一次（隔天早上演）。pre＝這一步開始前先演的一場（早上或打烊後）；post＝這一步做完，隔天早上接著演的一場
+//    gap＝跟上一步隔幾天（沒寫就是 2）；need＝要準備的東西（跟專屬支線同一種寫法）；
+//    卡片上的字：hint0（pre 還沒演）、hintWait（還沒到日子）、hint（進行中）、ok（做完）、postHint（等隔天早上那一場）
+//  ・同一天只演一位的後話（同一位的前一場和這一步可以同一天）
+//  ・存檔：G.af171[id] = { i 做到第幾步, d 上一步那天, pre 這一步的前一場演的那天, post 等隔天早上演的那天, fg 鐵兒冶煉成功那天, ch 選擇, done, dd 做完那天 }
+//    G.work171[id][job]：這一輪上工的天數（打烊時算，只算之前做完過專屬支線的人）；G.forge171：這一輪鐵兒冶煉成功幾次；G.af171t：今天演的是誰
+//  ・帶到下一輪：r.carry.af171 = { id: { ch } }，還原成 G.af171Old。之後的周目算做完，卡片照樣寫「圓滿・後話」，專屬道具一樣是升過的
+//  ・夜裡閒聊：MateQuest.mark 回傳 'af171'（v171after 層在最外面，別的記號優先）；UI.nightChat 的 v171after 層在 v32core/asleep 裡面（睡著了照樣先問要不要等）
+//  ・異種：Bestiary.kill 的 v171after 層。本人在隊上、輪到這一步，打倒那一種的異種就拿到道具（戰利品清單多一行），等畫面空下來演一小段；
+//    輪到這一步時打倒一般的那一種，保底多算一隻（Pity132，大約三隻就遇到異種）
+//  ・碼頭：Arrive123（story-09）走到桃溪村內的桃溪碼頭；冶煉：Forge.make 的 v171after 層；上工天數：Game.endBusiness 的 v171after 層
+//  ・卡片：story-09 的 Seg108.mateHTML 直接改（After171.cardHTML、label）；身世：story-01 的 MateQuest.showStory 直接改（After171.storyHTML）
+//    後話的台詞記進那條專屬支線的對話紀錄（Hint100.log 'mq:夥伴id'）
+//  ・專屬道具升一階：SIGNATURE 這四位的 tier、數值、lore 改成 getter，後話做完（這一輪或之前的周目）就讀升過的值；讀 SIGNATURE 的地方都不用改
+const AFTER171_NPC = {
+  driver: { name: '趕車人', look: { skin: '#d0a07a', hair: '#3a2a20', style: ['kerchief', 'beard'], acc: '#8a6a40', cloth: '#7a6a50', clothS: '#5a4a38', accent: '#a08050', pants: '#4a3a28' } },
+  xupo: { name: '許婆', look: { skin: '#e8c4a4', hair: '#e4e0d8', style: ['bun', 'pin'], acc: '#8a7a6a', cloth: '#5a6878', clothS: '#3e4a58', accent: '#c8b8a0', pants: '#3a3a40' } },
+  pedlar: { name: '貨郎', look: { skin: '#d8a880', hair: '#2a1a14', style: ['hat'], acc: '#6a5030', cloth: '#8a7a58', clothS: '#665a40', accent: '#b09060', pants: '#4a3a28' } },
+  boatman: { name: '撐船老伯', look: { skin: '#c8906a', hair: '#ccc8c0', style: ['bandana', 'beard'], acc: '#5a6a7a', cloth: '#6a7a8a', clothS: '#4a5a6a', accent: '#c0b090', pants: '#3a3a3a' } },
+  boy: { name: '少年', look: { skin: '#f0cca8', hair: '#2a2230', style: ['scholarribbon'], acc: '#4a6a5a', cloth: '#c8d4c0', clothS: '#98a890', accent: '#4a6a5a', pants: '#3a4a48' } },
+};
+const AFTER171 = (function () {
+  const N = AFTER171_NPC;
+  // 林家沉冤平反了沒（這一輪的結果，或之前的周目留下來的）
+  const linOK = () => Story.f('m1Result') === 'best' || (typeof Keep85 !== 'undefined' && Keep85.has('m1'));
+  return {
+    // —— 阿蓮「缺了口的刀」的後話 ——
+    lian: {
+      title: '許婆的壽宴',
+      teaser: '讓阿蓮在灶前多站一些日子。等雲來客棧的名聲傳到南邊，也許會有人從她的老家找來。',
+      start: () => After171.work('lian', 'cook') >= 30 && G.rep >= 2500 && After171.went('xia'),
+      up: { tier: 3, cook: 8, charm: 3, lore: '壽宴那晚以後，香囊裡又多了一張字條，寫的是爹沒說出口的那句話。' },
+      story: () => [
+        '許婆八十歲那年，從南邊坐船來到桃溪。她的眼睛已經看不清楚，是摸到阿蓮食指上的刀繭，才認出了小姐。',
+        '阿蓮替她做了一桌壽宴，壽桃用的是流霞仙島的千歲蟠桃。這是林家散掉以後，阿蓮第一次捏壽桃。',
+        '那天晚上，許婆說出了林守拙私底下說過好多次的話：「這孩子切得比我小時候還好。」阿蓮把這句話寫下來，縫進了香囊。',
+      ],
+      steps: [
+        { pre: { at: 'morn', lines: () => [
+            ['narr', '一早，客棧才剛卸下門板，一輛驢車就停在了門口。'],
+            ['narr', '趕車的是以前替許婆送包袱來的那個人。'],
+            [N.driver, '阿蓮姑娘在嗎？許婆婆要我帶句話。'],
+            ['lian', '許婆？她身子還好嗎？'],
+            [N.driver, '身子還算硬朗，就是眼睛不行了，看什麼都是一團霧。'],
+            [N.driver, '她說，想趁眼睛還看得見一點的時候，再看一次小姐掌勺。'],
+            ['narr', '阿蓮手上的鍋鏟停在半空中，好一會兒都沒有放下。'],
+            [N.driver, '我回南邊之前，還會在鎮上待兩天。姑娘要回什麼話，再來找我。'],
+            ['lian', '……好。謝謝大叔。'],
+          ] },
+          at: 'chat', gap: 0, need: { money: 500 },
+          hint: '許婆想再看一次阿蓮掌勺。夜裡找阿蓮商量接許婆來的事。',
+          ok: '替許婆出了船錢',
+          lines: (s, ca) => [
+            ['narr', '打烊以後，阿蓮在灶房裡擦了很久的刀，等你走進來，才把刀放下。'],
+            ['lian', `${ca}，早上那件事，阿蓮想了一整天。`],
+            ['lian', '許婆在林家的灶房燒了一輩子的火，阿蓮是她看著長大的。'],
+            ['lian', '阿蓮想接她來桃溪住幾天，讓她坐在灶房門口，看阿蓮做一桌菜。'],
+            ['lian', '可是從南邊坐船過來，船錢要五百文……'],
+            ['player', '船錢我來出。妳把信寫好，明天一起交給趕車的大叔。'],
+            ['lian', '……謝謝。'],
+            ['narr', '你把五百文交給阿蓮。她把錢包在一塊乾淨的布裡，捏了好幾次，才收進懷裡。'],
+            ['lian', '船要走好幾天，到的時候天都黑了。到了那幾天，阿蓮想去碼頭接她。'],
+          ] },
+        { at: 'dock',
+          hintWait: '許婆搭的船還在路上。',
+          hint: '許婆搭的船這幾天夜裡會到。外出時，帶阿蓮去桃溪碼頭接她。',
+          ok: '在桃溪碼頭接到了許婆',
+          dock: ['最後一班船', '最後一班船靠岸了。阿蓮踮著腳，在下船的人裡面找許婆。'],
+          lines: () => [
+            ['narr', '船夫扶著一位頭髮全白的老婆婆走下跳板。她瞇著眼往岸上看，看了一圈，又看了一圈。'],
+            ['lian', '許婆！'],
+            [N.xupo, '……是誰在叫我？'],
+            ['narr', '阿蓮跑過去，站到老婆婆面前。許婆盯著她的臉看了好一會兒，還是搖了搖頭。'],
+            [N.xupo, '對不住啊姑娘，老婆子眼睛不中用了，認不出妳是誰家的孩子。'],
+            ['narr', '阿蓮沒有說話，只是把手伸了過去。許婆摸了摸她的手，摸到食指上那塊硬繭的時候，手停住了。'],
+            [N.xupo, '……是小姐的手。林家的孩子，繭都長在這裡。'],
+            ['narr', '許婆抱著阿蓮哭了。碼頭上的人來來去去，兩個人站在原地，誰也沒有先放手。'],
+            ['lian', '許婆，客棧離這裡不遠。房間阿蓮已經收拾好了，被子也曬過了。'],
+            ['narr', '碼頭邊的腳夫認得雲來客棧，答應先把許婆和她的包袱送過去。包袱最上面，壓著一小罈醃芥菜。'],
+          ] },
+        { pre: { at: 'eve', lines: (s, ca) => [
+            ['narr', '打烊以後，許婆坐在灶房門口的小板凳上，聽阿蓮洗碗。這幾天她都是這樣，看不清楚，就用聽的。'],
+            [N.xupo, '小姐切菜的聲音，跟老爺年輕的時候一模一樣。'],
+            ['lian', '許婆，妳這次要多住幾天喔。'],
+            [N.xupo, '住，住。老婆子今年八十了，回去也沒什麼事好忙。'],
+            ['player', '八十歲？那要替許婆做壽才行。'],
+            [N.xupo, '做什麼壽。老婆子一輩子沒做過壽，不也活到八十了。'],
+            ['narr', '阿蓮洗碗的手停了下來。等許婆回房以後，她才開口。'],
+            ['lian', `${ca}，林家是因為一桌壽宴散掉的。這些年，阿蓮連壽桃都不敢捏。`],
+            ['lian', '可是許婆八十了，一次壽都沒做過。阿蓮想替她做一桌。'],
+            ['lian', '壽桃要用真的蟠桃。聽說流霞仙島的蟠桃仙林裡，有一棵成了精的老桃樹，結的桃子叫「千歲蟠桃」。'],
+            ['lian', `${ca}，下次去流霞仙島的時候，帶阿蓮一起去好嗎？`],
+          ] },
+          at: 'elite', el: 'peachspirit', item: '千歲蟠桃',
+          hint0: '許婆在客棧住下了。',
+          hint: '阿蓮想替許婆做壽。帶阿蓮去流霞仙島，找到異種「蟠桃樹王」。',
+          ok: '打倒蟠桃樹王，拿到千歲蟠桃',
+          lines: () => [
+            ['narr', '蟠桃樹王倒下以後，滿樹的花一下子落了下來。最高的那根枝頭上，還掛著一顆紅得發亮的桃子。'],
+            ['lian', '樹皮上刻了好多名字，大概都是來求壽的人吧。'],
+            ['lian', '我們拿一顆就好，夠許婆吃就好。'],
+            ['narr', '阿蓮踮起腳摘下那顆桃子，用帕子包好，小心地收進懷裡。'],
+          ] },
+        { at: 'eve', need: { item: { tofu: 4, flour: 3, egg: 2 } },
+          hint: '千歲蟠桃拿到了。準備好壽宴的食材，打烊以後替許婆做壽。',
+          ok: '替許婆做了一桌壽宴',
+          lines: (s, ca) => [
+            ['narr', '這天打烊以後，客棧沒有收桌。大堂正中間擺了一張圓桌，許婆被請到了主位上。'],
+            ['player', '壽星先動筷子。'],
+            ['narr', '阿蓮端出最後一道菜。是一碗清湯，湯裡浮著細得像頭髮一樣的豆腐絲。旁邊的盤子上，擺著用千歲蟠桃做的壽桃。'],
+            [N.xupo, '……千絲豆腐。'],
+            ['narr', '許婆湊得很近，還是看不清楚，就用湯匙撈起一根，對著燈看。'],
+            [N.xupo, '老爺以前每天晚上收工，也是這樣，撈一根小姐切的豆腐絲，對著燈看。'],
+            [N.xupo, '看完了，就跟我說：「這孩子切得比我小時候還好。」'],
+            ['lian', '……爹說過這種話？'],
+            [N.xupo, '說過好多次。我問他，怎麼不跟小姐說。他說，說了她就不練了。'],
+            ['narr', '阿蓮低著頭，很久都沒有說話。'],
+            ['lian', '……爹，你就算說了，阿蓮還是會一直練的啊。'],
+            ...(linOK() ? [[N.xupo, '老婆子在南邊也聽說了，林家的案子翻過來了。老爺要是知道，一定很高興。']] : []),
+            [N.xupo, '小姐，這碗湯，比老婆子這輩子喝過的都好。'],
+            ['narr', '那天晚上，客棧裡的人都留下來吃了壽桃。許婆說她吃不了那麼多，最後還是把一整個吃完了。'],
+            ['narr', '回房之前，阿蓮把許婆說的那句話寫在一張小字條上，跟許婆的字條一起縫進了香囊。'],
+          ] },
+      ],
+    },
+
+    // —— 蘇嵐「山門外的木劍」的後話 ——
+    qing: {
+      title: '蘇家村的兩文錢',
+      teaser: '蘇嵐跑堂的日子久了，常常聽客人聊各地的事。入冬以後，也許會聽到青嵐山下的消息。',
+      start: () => State.month() >= 10 && After171.work('qing', 'waiter') >= 30 && After171.went('hulao'),
+      up: { tier: 4, wu: 120, spd: 90, agi: 60, lore: '穗上多穿了兩枚舊銅錢，是蘇家村的大娘收了十九年的粥錢。' },
+      story: () => [
+        '那年冬天，蘇嵐從一個貨郎嘴裡聽到了蘇家村的消息。蘇嵐帶著用火鬃編的護腰去道謝，才知道自己早就去過那裡。',
+        '十九年前，一個抱著孩子的年輕女人在蘇家的灶邊削了一整晚的小木劍，天亮前走了，多留了兩文錢當孩子的粥錢。蘇大娘一直沒花，把它交給了回來的孩子。',
+        '原來「平安」那兩個字，是在蘇家的灶火旁邊刻的。那年冬天，雲來客棧的門口也擺了一鍋粥。',
+      ],
+      steps: [
+        { pre: { at: 'morn', lines: () => [
+            ['narr', '一早，一位挑著擔子的貨郎進門吃早飯。他說他剛從青嵐山下來，要趕在下雪以前回到南邊。'],
+            ['narr', '蘇嵐替他端麵的時候，聽見他跟隔壁桌聊了起來。'],
+            [N.pedlar, '青嵐山腳的蘇家村？我每年都經過。村口有戶人家冬天施粥，施了快二十年了。'],
+            [N.pedlar, '可是今年蘇大娘的腰凍壞了，粥鍋都端不動了。我看啊，這粥是施不了幾年了。'],
+            ['narr', '蘇嵐端著空托盤站在桌邊，一直到貨郎結帳走了，都沒有挪動腳步。'],
+          ] },
+          at: 'chat', gap: 0,
+          hint: '蘇嵐聽到了蘇家村的消息。夜裡找蘇嵐聊聊。',
+          ok: '蘇嵐想去蘇家村道謝',
+          lines: (s, ca) => [
+            ['narr', '夜裡，蘇嵐坐在後院的石階上，手裡轉著那條青色的舊劍穗。'],
+            ['qing', `${ca}，早上那個貨郎說的蘇家村，你也聽到了吧。`],
+            ['qing', '我的姓，就是那戶人家的姓。師父說，撿到我的那天，山下施粥的人家姓蘇，總得讓孩子有個吃過飯的地方當老家。'],
+            ['qing', '我吃了他們家的粥，還拿了他們家的姓，可是連一聲謝謝都沒說過。'],
+            ['qing', '我想去蘇家村一趟。不能空著手去，我想帶一樣東西，讓大娘冬天站一整天也不會冷。'],
+            ['player', '{妳|你}想帶什麼？'],
+            ['qing', '我聽說虎牢古關有一匹戰駒，鬃毛一年到頭都在燒。拿它的鬃毛編一條護腰，再冷的天都不怕。'],
+            ['qing', '下次去虎牢古關的時候，帶我一起去好不好？這件事，我想自己動手。'],
+          ] },
+        { at: 'elite', gap: 0, el: 'warhorse', item: '火鬃',
+          hint: '帶蘇嵐去虎牢古關，找到異種「火鬃戰駒」。',
+          ok: '打倒火鬃戰駒，拿到火鬃',
+          postHint: '蘇嵐把火鬃帶回了客棧。',
+          lines: () => [
+            ['narr', '火鬃戰駒倒下了，鬃毛上的火慢慢暗了下來，只剩下一點紅光。'],
+            ['qing', '好燙！……不對，是暖的。'],
+            ['narr', '蘇嵐割下一把鬃毛，用布包了好幾層，抱在懷裡。'],
+            ['qing', '大娘一定會喜歡。'],
+          ],
+          post: { at: 'morn', now: () => { G.away = G.away || {}; G.away.qing = G.day + 2; }, lines: (s, ca) => [
+            ['narr', '一早，蘇嵐頂著兩個黑眼圈下樓，手上拿著一條編好的護腰。'],
+            ['qing', '我編了一整晚。……不准笑，是有一點歪啦，可是很暖喔。'],
+            ['narr', '護腰確實編得歪歪扭扭的，可是摸上去，就像剛從灶邊拿起來一樣暖。'],
+            ['qing', `${ca}，我想今天就出發去蘇家村。來回大概兩天，跑堂的事我已經拜託大家了。`],
+            ['player', '路上小心，替我跟大娘問好。'],
+            ['narr', '蘇嵐把護腰收進包袱，揮了揮手，出了門。（蘇嵐離開客棧兩天）'],
+          ] } },
+        { at: 'eve',
+          hint: '蘇嵐去了蘇家村，過兩天回來。',
+          ok: '蘇嵐從蘇家村帶回了兩文錢',
+          lines: (s, ca) => {
+            const end = [
+              ['qing', '大娘說，她的粥鍋端不動了，明年冬天大概就不施粥了。'],
+              ['qing', `${ca}，那我們在雲來客棧門口也擺一鍋粥好不好？餓肚子的人，又不是只有冬天才有。`],
+              ['player', '好。挑個日子，就在門口擺。'],
+            ];
+            return [
+              ['narr', '打烊以後，門口傳來熟悉的腳步聲。蘇嵐回來了，肩上還沾著山下的霜。'],
+              ['qing', '我回來了！大娘收下護腰了，當場就繫上了，還一直說好暖。'],
+              ['qing', '然後……她跟我說了一件事。'],
+              ['narr', '蘇嵐從懷裡掏出一個小布包。打開來，裡面是兩枚磨得發亮的舊銅錢。'],
+              ['qing', '大娘記得十九年前的冬天，有個抱著孩子的姊姊來討粥。她跟大娘借了菜刀，坐在灶邊削一把小木劍，削了一整晚。'],
+              ['qing', '天還沒亮她就走了。桌上多了兩文錢，她說那是孩子的粥錢。大娘一直沒花，說總覺得哪天會有人回來拿。'],
+              ['qing', '我跟大娘說，我就是那個孩子。大娘什麼都沒問，就把這兩文錢交給我了。', [
+                C('「把{妳|你}放在山門口的人，是在灶火邊替{妳|你}求平安的。」', () => { After171.st('qing').ch[2] = 'safe';
+                  return [['qing', '……嗯。'], ['qing', '原來「平安」那兩個字，是在蘇家的灶火旁邊刻的。'], ...end]; }),
+                C('「十九年了，大娘一直替{妳|你}收著。」', () => { After171.st('qing').ch[2] = 'kept';
+                  return [['qing', '對啊。兩文錢，收了十九年。'], ['qing', '原來「平安」那兩個字，是在蘇家的灶火旁邊刻的。'], ...end]; }),
+              ]],
+            ];
+          } },
+        { at: 'morn', need: { item: { rice: 6 } },
+          hint: '蘇嵐想在客棧門口施粥。準備好白米，挑一天早上在門口擺一鍋。',
+          ok: '在客棧門口施了一天的粥',
+          lines: (s, ca) => {
+            const rest = [
+              ['narr', '來喝粥的人比想的還多。有挑夫、有乞兒，也有抱著孩子的婦人。'],
+              ['narr', '蘇嵐一碗一碗地端，端到手都紅了，還是笑著跟每個人說「小心燙」。'],
+              ['narr', '收攤的時候，蘇嵐把那兩文錢拿出來，穿在木劍穗上。'],
+              ['qing', '這樣它們就一直跟著我了。不管走到哪裡，都有一個吃過飯的地方。'],
+              ['qing', `${ca}，謝謝你。……明年冬天，我們再擺一鍋吧。`],
+            ];
+            // 掌鍋的人：在客棧的夥伴（掌勺的排前面），最多三位
+            const who = State.joined().filter(k => k !== 'qing' && k !== 'player' && State.available(k))
+              .sort((a, b) => (G.companions[b].job === 'cook') - (G.companions[a].job === 'cook')).slice(0, 3);
+            const pot = who.length ? who.map(k => C(`請${State.name(k)}掌鍋`, () => [['narr', `${State.name(k)}挽起袖子守在鍋邊，一勺一勺把粥攪勻。`], ...rest]))
+              : [C('自己掌鍋', () => [['narr', '你挽起袖子守在鍋邊，一勺一勺把粥攪勻。'], ...rest])];
+            return [
+              ['narr', '一早，客棧門口架起了一口大鍋。米是前一晚就泡好的，天還沒亮就開始熬。'],
+              ['qing', '粥由我來端！可是鍋總要有人顧著，不然會燒焦……', pot],
+            ];
+          } },
+      ],
+    },
+
+    // —— 姜鐵兒「沒打完的劍」的後話 ——
+    tie: {
+      title: '沒有劍的劍鞘',
+      teaser: '鐵兒打鐵的空檔，常常抬頭看大堂橫樑上那把沒有鋒的劍。等她的手藝在江湖上傳開，也許會有人循著名聲找來。',
+      start: () => G.innLevel >= 5 && (G.forge171 || 0) >= 5 && After171.went('sword'),
+      up: { tier: 4, wu: 135, def: 90, str: 5, lore: '修好劍鞘那天，鐵兒也是戴著它收的尾。' },
+      story: () => [
+        '有一天，一位頭髮半白、背著劍的女客，在雲來客棧的大堂看那把無鋒劍看了很久。她沒有留下名字，只留下了一個舊劍鞘，鞘口刻著姜家的鑿紋。',
+        '撐船的老伯說，她上船前只問了一句：「那間客棧的爐子，火旺不旺？」鐵兒沒有去追。',
+        '鐵兒用孤峰劍冢寒鐵鴉王的羽毛，修好了鬆掉的鞘口。爹打的劍、她留下的鞘、鐵兒修好的鞘口，如今收在一起，掛在大堂的橫樑上。',
+      ],
+      steps: [
+        { at: 'morn',
+          hint: '……',
+          ok: '一位女客留下了舊劍鞘',
+          lines: () => {
+            const end = [
+              ['narr', '碗底壓著麵錢，旁邊留著一個舊劍鞘。鞘的長度，跟橫樑上那把劍一模一樣。'],
+              ['tie', '……這是我爹的鑿紋。'],
+              ['narr', '鐵兒捧起劍鞘，用拇指摸著鞘口銅片上的紋路，摸了一遍又一遍。'],
+              ['tie', '劍都還沒打出來，爹就先把鞘做好了。'],
+              ['tie', '可是這個鞘，怎麼會在她身上……'],
+              ['narr', '鐵兒沒有再說下去。那一整天，她都把劍鞘放在爐邊，打一下鐵，就看它一眼。'],
+            ];
+            return [
+              ['narr', '剛開門沒多久，客人還不多。靠窗那桌坐著一位頭髮半白的女客，背上的劍用布包著。'],
+              ['narr', '她的麵吃了一半就停下筷子，抬頭看著橫樑上那把沒有鋒的劍，看了很久。'],
+              ['player', '（……鐵兒說過，要是哪天有個女劍客站在大堂看那把劍，一定要去叫她。）', [
+                C('去後院叫鐵兒', () => { After171.st('tie').ch[0] = 'call';
+                  return [['narr', '你跑到後院，鐵兒正在爐邊拉風箱。聽你說完，她連圍裙都沒解就衝進了大堂。'], ['narr', '靠窗那張桌子已經空了。'], ...end]; }),
+                C('先過去跟她說話', () => { After171.st('tie').ch[0] = 'talk';
+                  return [['narr', '你走過去，正想開口，一個客人端著湯從旁邊擠過來，你側身讓了一下。'], ['narr', '再轉過頭的時候，靠窗那張桌子已經空了。'],
+                    ['narr', '你趕緊去後院叫鐵兒。她連圍裙都沒解就衝了出來。'], ...end]; }),
+              ]],
+            ];
+          } },
+        { pre: { at: 'morn', lines: (s, ca) => [
+            ['narr', '一早，後院的爐子沒有生火。鐵兒坐在爐邊，懷裡抱著那個劍鞘，眼睛紅紅的。'],
+            ['tie', `${ca}，我想了一整晚。`],
+            ['tie', '她要是想讓我知道她是誰，就會等我出來。她沒有等，一定有她的理由。'],
+            ['tie', '可是我至少想知道，她往哪裡去了。'],
+            ['tie', '鎮上的人要出遠門，多半是從桃溪碼頭坐船。晚上出門的時候，陪我去碼頭問問好嗎？'],
+          ] },
+          at: 'dock', gap: 1,
+          hint0: '鐵兒抱著那個劍鞘坐了一整晚。',
+          hint: '鐵兒想知道那位女客往哪裡去了。夜裡外出時，帶鐵兒去桃溪碼頭問人。',
+          ok: '撐船的老伯記得那位女客',
+          dock: ['碼頭的撐船老伯', '碼頭上只剩一條船還沒收。一位老伯坐在船頭抽著菸。'],
+          lines: (s, ca) => [
+            ['tie', '老伯，請問前幾天，有沒有一位頭髮半白、背著劍的女客從這裡坐船？'],
+            [N.boatman, '那位女客啊？有，那天下午就坐船走了，往下游去的。'],
+            [N.boatman, '上船前，她只問了我一句：「那間客棧的爐子，火旺不旺？」'],
+            ['tie', '……老伯怎麼回答？'],
+            [N.boatman, '我說旺啊。那間客棧後院的爐子天天燒到半夜，我在河上都看得到火光。'],
+            [N.boatman, '她聽了就笑了，什麼也沒說就上船了。'],
+            ['narr', '鐵兒站在岸邊，看著下游的河面，看了很久。'],
+            ['tie', '她要是想讓我追，就不會什麼都不說就走了。'],
+            ['tie', '她看到劍了，劍也有鞘了。這樣就夠了。'],
+            ['narr', '鐵兒低頭看著懷裡的劍鞘。鞘口那圈銅片晃了一下。'],
+            ['tie', '……鞘口的銅片鬆了。普通的銅包上去，掛不了幾年又會鬆。'],
+            ['tie', '孤峰劍冢有一隻老鴉王，吞了一輩子的斷劍，羽毛冷得跟寒鐵一樣。拿那個包鞘口，一百年都不會鬆。'],
+            ['tie', `${ca}，下次去孤峰劍冢，帶我一起去。這個鞘，我要自己修。`],
+          ] },
+        { at: 'elite', gap: 0, el: 'swordcrow', item: '寒鐵翎',
+          hint: '鞘口的銅片鬆了。帶鐵兒去孤峰劍冢，找到異種「寒鐵鴉王」。',
+          ok: '打倒寒鐵鴉王，拿到寒鐵翎',
+          lines: () => [
+            ['narr', '寒鐵鴉王倒下的時候，一陣冷風捲起了地上的鐵羽，叮叮噹噹落了一地。'],
+            ['narr', '旁邊的斷劍堆上，有一個用劍穗搭成的巢。紅的、青的、褪了色的，纏成一大團。'],
+            ['tie', '牠的巢是拿劍穗搭的……這些劍穗的主人，大概都不在了吧。'],
+            ['tie', '我們拿一根羽毛就好，巢不要動。'],
+            ['narr', '鐵兒撿起一根最長的寒鐵翎，冷得她縮了一下手，還是緊緊握住了。'],
+          ] },
+        { at: 'forge', gap: 1,
+          hint: '寒鐵翎拿到了。下次冶煉時讓鐵兒掌爐，她要順手把劍鞘修好。',
+          ok: '無鋒劍收進了鞘裡',
+          forgeMsg: '鐵兒把那個舊劍鞘也拿到爐邊去了。',
+          lines: () => [
+            ['narr', '一早，鐵兒踩著梯子，把橫樑上那把沒有鋒的劍取了下來。'],
+            ['narr', '鞘口包上了一圈新的寒鐵，冷冷地發著光。她把劍慢慢推進鞘裡，喀的一聲，剛剛好。'],
+            ['tie', '剛剛好……爹量的尺寸，一分都沒有差。'],
+            ['narr', '鐵兒把收進鞘裡的劍掛回橫樑，退後兩步，看了很久。'],
+            ['tie', '爹打的劍，她留下的鞘，我來修。'],
+            ['tie', '這樣算是我們一家三口，一起做完的吧。'],
+            ['player', '算。'],
+            ['narr', '那天中午，有個常來的客人抬頭看了一眼橫樑，說那把劍好像跟以前不太一樣了。鐵兒在後院聽見，笑得很開心。'],
+          ] },
+      ],
+    },
+
+    // —— 白墨「青石村的帳」的後話 ——
+    mo: {
+      title: '青石村來的考生',
+      teaser: '每到春天，白墨翻那本舊帳的時間就變長了。櫃檯前來來去去的客人裡，也許有人認得那本帳。',
+      start: () => State.month() >= 3 && State.month() <= 5 && After171.work('mo', 'desk') >= 15 && After171.went('star'),
+      up: { tier: 3, charm: 8, art: 3, lore: '最後一頁夾著一封從府城寄來的信。' },
+      story: (s) => [
+        '那年春天，一個青石村的少年在櫃檯前認出了那本舊帳。村口那塊碑上第十七個名字，是他的爺爺。',
+        '白墨每天晚上教他寫文章，送他去考府試，又用摘星台的月宮兔毫替他做了一支筆。',
+        s.ch && s.ch[1] === 'write' ? '少年照著自己看到的寫了，沒有考上。他說要回青石村，把白墨父親那間私塾重新開起來。'
+          : s.ch && s.ch[1] === 'pass' ? '少年先考上了。他答應白墨，以後經手的每一筆帳都會記清楚。'
+          : '少年後來從府城寄了一封信回來。',
+        '那封信，如今夾在那本舊帳的最後一頁。',
+      ],
+      steps: [
+        { at: 'eve', need: { money: 300 },
+          hint: '……',
+          ok: '替青石村的少年出了食宿錢',
+          lines: (s, ca) => [
+            ['narr', '快打烊的時候，一個背著書箱的少年站在櫃檯前，把一把銅錢數了三遍。'],
+            [N.boy, '請問……住一晚要多少錢？'],
+            ['mo', '通鋪一晚四十文，含一頓早飯。'],
+            [N.boy, '……那我再去別處問問。'],
+            ['narr', '少年轉身要走，眼睛卻停在帳房的架子上。架子最上層，放著一本用油布包著的舊帳。'],
+            [N.boy, '請問……那本是「青石村賑糧」嗎？'],
+            ['mo', '……{你}認得這本帳？'],
+            [N.boy, '我是青石村人。村口那塊碑上，第十七個名字是我爺爺。'],
+            ['narr', '白墨沒有翻帳，就直接說了出來。'],
+            ['mo', '……第十七筆，陳家，五口，實領陳米二斗三升。'],
+            [N.boy, '先生怎麼知道？'],
+            ['mo', '這本帳，是在下的父親記的。'],
+            ['narr', '少年說，他要去府城考府試。盤纏一路省著用，到桃溪已經快用完了。'],
+            ['mo', `${ca}……`],
+            ['player', '讓他住下吧。他的食宿錢我來出。'],
+            ['narr', '少年愣了好一會兒，才對你們深深作了一個揖。（花了 300 文）'],
+            ['mo', '府試在幾天以後。這幾天，在下每天晚上教{你}寫文章。'],
+            ['narr', '那天晚上，帳房的燈一直亮到很晚。'],
+          ] },
+        { at: 'eve', gap: 3, need: { item: { rice: 2, egg: 2, tofu: 2 } },
+          hintWait: '少年在客棧住下了，白墨每天晚上教他寫文章。',
+          hint: '府試快到了。準備好考前的一頓飯。',
+          ok: '府試前一晚的那篇策論',
+          lines: (s, ca) => {
+            const end = [
+              ['narr', '考前的飯是白墨親自端上桌的：一碗白飯、一碗蛋花湯、一盤煎豆腐。'],
+              [N.boy, '白先生，我一定不會給青石村丟臉。'],
+              ['mo', '不要想青石村，也不要想在下。明天寫字的時候，只要記得數目不可以錯。'],
+              ['narr', '少年吃得乾乾淨淨，早早就回房睡了。明天天還沒亮，他就要上路。'],
+            ];
+            const passed = !!Story.f('moExamDone');
+            return [
+              ['narr', '府試前一晚，打烊以後，白墨拿著一篇文章走進大堂。'],
+              ['mo', `${ca}，這是他明天要交的策論，在下想先請${ca}看看。`],
+              ['narr', '文章寫的是九年前的大旱。哪一個縣、哪一條路、每一戶實領多少米，寫得清清楚楚。'],
+              ['mo', passed ? '在下落榜三次，第四次才考上。每一次寫的，都是這本帳。在下不後悔。' : '在下落榜三次，每一次寫的都是這本帳。在下不後悔。'],
+              ['mo', '可是在下不知道，該不該叫他也這樣寫。', [
+                C('「讓他寫他看到的。」', () => { After171.st('mo').ch[1] = 'write';
+                  return [['mo', '……嗯。'], ['mo', '家父要是還在，大概也會這樣說。'], ...end]; }),
+                C('「讓他先考上，再寫他看到的。」', () => { After171.st('mo').ch[1] = 'pass';
+                  return [['mo', '先考上……'], ['mo', '當年要是有人這樣跟在下說，也許在下就不用落榜那麼多次了。'], ['mo', '在下去跟他說。'], ...end]; }),
+              ]],
+            ];
+          } },
+        { pre: { at: 'morn', lines: (s, ca) => {
+            const w = s.ch && s.ch[1] === 'write';
+            return [
+              ['narr', '一早，驛站送來一封信，信封上寫著「雲來客棧　白先生收」。'],
+              ['mo', '是他寄來的。'],
+              ...(w ? [
+                ['narr', '白墨拆開信，看了很久，才把信遞給你。'],
+                ['narr', '信上說，他照著自己看到的寫了。考官看完什麼也沒說，卷子沒有撕，可是榜上也沒有他的名字。'],
+                ['narr', '信的最後寫著：「學生不後悔。學生想回青石村。」'],
+              ] : [
+                ['narr', '白墨拆開信，看完以後，嘴角慢慢揚了起來。'],
+                ['narr', '信上說，他考上了。策論寫的是聖賢書裡的道理，那本帳一個字也沒提。'],
+                ['narr', '信的最後寫著：「學生記得先生說的，先考上，再寫看到的。」'],
+              ]),
+              ['narr', '信上還說，回鄉的時候會經過桃溪。'],
+              ['mo', '他要回來了……在下想送他一樣東西。'],
+              ['narr', '白墨從筆筒裡拿出那支用了很多年的筆。筆尖早就禿了，寫出來的字都會分叉。'],
+              ['mo', '讀書人送讀書人，送筆最好。可是鎮上賣的筆，寫不了幾年就壞了。'],
+              ['mo', '摘星台的月宮兔將，毛白得像月光。做成筆，寫起來不會分叉。'],
+              ['mo', `${ca}，陪在下去一趟摘星台吧。`],
+            ];
+          } },
+          at: 'elite', gap: 4, el: 'jaderabbit', item: '月宮兔毫',
+          hint0: '少年去府城考試了，等他的消息。',
+          hint: '白墨想送少年一支筆。帶白墨去摘星台，找到異種「月宮兔將」。',
+          ok: '打倒月宮兔將，拿到月宮兔毫',
+          lines: () => [
+            ['narr', '月宮兔將倒下以後，牠身上的白毛在星光底下，亮得像一層霜。'],
+            ['mo', '這撮毛夠做三支筆。'],
+            ['mo', '一支給他。另外兩支，留給以後的學生。'],
+            ['narr', '白墨小心地把兔毫收進書袋裡，回頭看了一眼滿天的星星。'],
+          ] },
+        { at: 'morn',
+          hint: '月宮兔毫拿到了。等少年回鄉時經過桃溪。',
+          ok: '白墨把筆送給了少年',
+          lines: (s) => {
+            const w = s.ch && s.ch[1] === 'write';
+            return [
+              ['narr', '一早，少年背著書箱出現在客棧門口。'],
+              ['mo', '來了。'],
+              ['narr', '白墨把一支新筆交到少年手上。筆桿是普通的竹子，筆尖卻白得發亮。'],
+              ['mo', '這是用摘星台的月宮兔毫做的，寫起來不會分叉。'],
+              ...(w ? [
+                [N.boy, '白先生，我想回青石村。先生的父親以前教書的那間私塾，屋頂塌了一半，我想把它修好，重新開起來。'],
+                [N.boy, '村裡的孩子，至少要會記帳。字可以寫得醜，數目不可以錯。'],
+                ['mo', '……那是家父常說的話。'],
+              ] : [
+                [N.boy, '白先生，以後我經手的每一筆帳，都會記得清清楚楚。'],
+                [N.boy, '等我站得夠高，那本帳，我會替先生遞上去。'],
+                ['mo', '……好。在下等著。'],
+              ]),
+              ['narr', '少年對白墨深深作了一個揖，背著書箱走了。'],
+              ['mo', '家父教在下的第一件事，是記帳。'],
+              ['mo', '……原來教人寫字，是這種感覺。'],
+              ['narr', '回到櫃檯以後，白墨把少年的信夾進了那本舊帳的最後一頁。'],
+            ];
+          } },
+      ],
+    },
+  };
+})();
+
+const After171 = {
+  GAP: 2,
+  ids() { return Object.keys(AFTER171); },
+  live() { return typeof G !== 'undefined' && !!G; },
+  peek(id) { return (After171.live() && G.af171 && G.af171[id]) || null; },
+  st(id) { G.af171 = G.af171 || {}; const s = G.af171[id] || (G.af171[id] = { i: 0 }); s.ch = s.ch || {}; return s; },
+  old(id) { return !!(After171.live() && G.af171Old && G.af171Old[id]); },
+  done(id) { const s = After171.peek(id); return After171.old(id) || !!(s && s.done); },
+  // 之前某一輪做完過專屬支線（G.mq46 只記之前的周目，story-06 的 v46bond）
+  prev(id) { return !!(After171.live() && G.mq46 && G.mq46[id] && MateQuest.done(id)); },
+  went(area) { return ((G.dungeon && G.dungeon.reach && G.dungeon.reach[area]) || 0) >= 1; },
+  work(id, job) { return (G.work171 && G.work171[id] && G.work171[id][job]) || 0; },
+  cur(id) { const s = After171.peek(id); return s ? s.i : 0; },
+  started(id) { const s = After171.peek(id); return !!(s && (s.i > 0 || s.pre != null)); },
+  step(id) { return After171.done(id) || !AFTER171[id] ? null : AFTER171[id].steps[After171.cur(id)] || null; },
+  call(id) { try { return Path109.call(id); } catch (e) { Dbg.err(e, 'v171after'); return '少掌櫃'; } },
+  // 現在輪到哪一場：'post'（上一步隔天早上那一場）、'pre'（這一步開始前那一場）、'main'（這一步本身）；還不能就回傳 null
+  phase(id) {
+    if (!After171.live() || !AFTER171[id] || After171.done(id) || !G.companions[id] || !After171.prev(id)) return null;
+    const s = After171.peek(id) || { i: 0 }, x = AFTER171[id].steps[s.i];
+    if (!x) return null;
+    if (s.post != null) return G.day > s.post ? 'post' : null;
+    if (s.i === 0 && s.pre == null && !AFTER171[id].start()) return null;
+    if (s.i > 0 && G.day < (s.d || 0) + (Number.isFinite(x.gap) ? x.gap : After171.GAP)) return null;
+    if (x.pre && s.pre == null) return 'pre';
+    return 'main';
+  },
+  // 一天只演一位的後話
+  free(id) { const t = G.af171t; return !(t && t.d === G.day && t.id !== id); },
+  take(nd) {
+    if (!nd) return;
+    if (nd.item) for (const k in nd.item) G.stock[k] = Math.max(0, (G.stock[k] || 0) - nd.item[k]);
+    if (nd.money) { const d = Math.max(-G.money, -nd.money); G.money += d; }
+  },
+  lines(id, i, part) {
+    const x = AFTER171[id].steps[i], f = part === 'pre' ? x.pre.lines : part === 'post' ? x.post.lines : x.lines;
+    const L = f(After171.st(id), After171.call(id), i);
+    // 記進這位夥伴專屬支線的對話紀錄（劇情頁點卡片看得到）
+    try { return Hint100.quiet(Hint100.log('mq:' + id, L)); } catch (e) { Dbg.err(e, 'v171after'); return L; }
+  },
+  // 演了這一場：記進度（扣東西、往下一步）
+  fire(id, i, part) {
+    const A = AFTER171[id], x = A.steps[i], s = After171.st(id);
+    G.af171t = { d: G.day, id };
+    if (part === 'pre') { s.pre = G.day; if (x.pre.now) x.pre.now(s); return; }
+    if (part === 'post') { s.post = null; s.d = G.day; if (x.post.now) x.post.now(s); return; }
+    After171.take(x.need);
+    if (x.now) x.now(s);
+    s.i = i + 1; s.d = G.day; s.pre = null; s.fg = null;
+    if (x.post) s.post = G.day;
+    const fin = s.i >= A.steps.length;
+    if (fin) { s.done = true; s.dd = G.day; }
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✦', fin ? `${State.name(id)}的後話「${A.title}」圓滿了` : `${State.name(id)}的後話「${A.title}」有了進展`);
+  },
+  // 演完以後：最後一步跳「後話圓滿」
+  after(id) {
+    const s = After171.peek(id);
+    if (!s || !s.done || s.dd !== G.day || s.shown) return;
+    s.shown = true;
+    const d = SIGNATURE[id];
+    if (d && typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'quest', icon: typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + id, 56) : '✦', title: '後話圓滿', name: `「${AFTER171[id].title}」`, sub: `專屬道具「${d.name}」升了一階。` });
+  },
+  // 早上、打烊後的那幾場（STORY_DAYS）能不能演
+  sceneOK(id, i, part) {
+    if (!After171.live() || !G.companions[id] || !State.available(id) || !After171.free(id)) return false;
+    const ph = After171.phase(id), n = After171.cur(id);
+    if (ph !== part || n !== (part === 'post' ? i + 1 : i)) return false;
+    if (part !== 'main') return true;
+    const x = AFTER171[id].steps[i], s = After171.peek(id);
+    if (x.at === 'forge' && !(s && s.fg != null && G.day > s.fg)) return false;
+    return MateQuest.needOK(x);
+  },
+  // 夜裡找本人聊的那一步
+  chatOK(id) {
+    const x = After171.step(id);
+    return !!(x && x.at === 'chat' && After171.phase(id) === 'main' && State.available(id) && After171.free(id) && MateQuest.needOK(x) && !Seg108.today(id));
+  },
+  chat(id, done) {
+    const i = After171.cur(id), lines = After171.lines(id, i, 'main');
+    After171.fire(id, i, 'main');
+    Seg108.mark(id);
+    UI.dialog(lines, () => { After171.after(id); if (done) done(); });
+  },
+  // 打倒妖物（Bestiary.kill 的 v171after 層）
+  onKill(b) {
+    const r = typeof Explore !== 'undefined' ? Explore.run : null;
+    if (!b || !r || r.arena || r.rp66 || !After171.live()) return;
+    for (const id of After171.ids()) {
+      const x = After171.step(id);
+      if (!x || x.at !== 'elite' || x.el !== b.id || After171.phase(id) !== 'main' || !Explore.inParty(id)) continue;
+      if (!b.el86) {   // 一般的那一種：保底多算一隻
+        const M = typeof Pity132 !== 'undefined' ? Pity132.g() : null;
+        if (M && Pity132.live(r)) M[b.id] = (M[b.id] || 0) + 1;
+        return;
+      }
+      const i = After171.cur(id), lines = After171.lines(id, i, 'main');
+      After171.fire(id, i, 'main');
+      if (r.gain && Array.isArray(r.gain.other)) r.gain.other.push(x.item);
+      Explore.log(`✦ 拿到了「${x.item}」。`, 'good');
+      After171.later(r, lines);
+      return;
+    }
+  },
+  // 等戰利品頁、通知都結束，畫面空下來再演（回客棧了就不演，道具已經拿到）
+  later(r, lines) {
+    if (Explore.headless || typeof document === 'undefined' || !lines || !lines.length) return;
+    const t0 = Date.now();
+    const tick = () => {
+      if (Explore.run !== r || r.over) return;
+      const busy = !(Path109.idleRun(r) && Path109.calm()) || (typeof Fanfare !== 'undefined' && (Fanfare.cur || Fanfare.q.length));
+      if (busy) { if (Date.now() - t0 < 600000) setTimeout(tick, 300); return; }
+      Explore.say(lines, () => { try { if (Explore.run === r && !r.over) Explore.render(); } catch (e) { Dbg.err(e, 'v171after'); } });
+    };
+    setTimeout(tick, 300);
+  },
+  // 鐵兒冶煉成功一次（Forge.make 的 v171after 層）：回傳要接在結果後面的字
+  forged() {
+    if (!After171.live()) return '';
+    G.forge171 = (G.forge171 || 0) + 1;
+    const x = After171.step('tie'), s = After171.peek('tie');
+    if (x && x.at === 'forge' && After171.phase('tie') === 'main' && s && s.fg == null) { s.fg = G.day; return x.forgeMsg || ''; }
+    return '';
+  },
+  // 打烊：算這一輪上工的天數
+  count() {
+    if (!After171.live()) return;
+    for (const id of After171.ids()) {
+      const c = G.companions[id];
+      if (!c || !c.job || !After171.prev(id) || After171.done(id) || !State.available(id)) continue;
+      G.work171 = G.work171 || {};
+      const w = G.work171[id] || (G.work171[id] = {});
+      w[c.job] = (w[c.job] || 0) + 1;
+    }
+  },
+  // —— 劇情頁的專屬支線卡 ——
+  label(id) { return After171.done(id) ? '圓滿・後話' : After171.started(id) ? '後話' : '完成'; },
+  cardHTML(id, tx) {
+    if (!AFTER171[id] || !(After171.prev(id) || After171.done(id))) return '';
+    const A = AFTER171[id], fin = After171.done(id), on = fin || After171.started(id);
+    if (!on) return `<li class="mq108-ph af171-ph">後話</li><li class="dim"><i>・</i>${tx(A.teaser)}</li>`;
+    const s = After171.peek(id) || {}, n = fin ? A.steps.length : s.i || 0, ph = After171.phase(id);
+    const rows = A.steps.map((x, j) => {
+      if (j < n) return `<li class="ok"><i>✓</i>${tx(x.ok)}</li>`;
+      if (j > n) return '<li class="dim"><i>・</i>？？？</li>';
+      const before = x.pre && s.pre == null;
+      const hint = s.post != null ? (A.steps[j - 1] && A.steps[j - 1].postHint) || '……' : before ? x.hint0 || '……' : !ph && x.hintWait ? x.hintWait : x.hint;
+      const nd = x.need && !before && s.post == null ? MateQuest.needText(x) : '';
+      const go = x.at === 'chat' && After171.chatOK(id) ? '<small class="mq-go">✦ 今晚可以找對方聊聊</small>' : '';
+      const wait = x.at === 'chat' && !ph && s.post == null && !before ? '<small>過幾天再說</small>' : '';
+      return `<li><i>○</i>${tx(hint)}${wait}${nd ? `<small>要準備：${U.esc(nd)}</small>` : ''}${go}</li>`;
+    }).join('');
+    return `<li class="mq108-ph af171-ph${fin ? ' ok' : ''}">後話・${U.esc(A.title)}</li>${rows}`;
+  },
+  // —— 身世多的一段 ——
+  storyHTML(id, tx) {
+    if (!AFTER171[id] || !After171.done(id)) return '';
+    const o = After171.old(id) && G.af171Old[id], s = After171.peek(id) || { ch: (o && o.ch) || {} };
+    return `<h3 class="af171-h">後話・${U.esc(AFTER171[id].title)}</h3>${AFTER171[id].story(s).map(p => `<p>${tx(p)}</p>`).join('')}`;
+  },
+};
+if (typeof window !== 'undefined') { window.After171 = After171; window.AFTER171 = AFTER171; }
+
+// 專屬道具升一階：後話做完（這一輪或之前的周目）就讀升過的值
+for (const id in AFTER171) {
+  const d = SIGNATURE[id], up = AFTER171[id].up;
+  if (!d || !up) continue;
+  for (const k in up) {
+    const base = d[k];
+    Object.defineProperty(d, k, { enumerable: true, configurable: true, get: () => (After171.live() && After171.done(id) ? (k === 'lore' ? base + up.lore : up[k]) : base) });
+  }
+}
+
+// 早上、打烊後的那幾場
+for (const id in AFTER171) AFTER171[id].steps.forEach((x, i) => {
+  const add = (part, eve) => STORY_DAYS.push({ id: `af171_${id}_${i}_${part}`, eve: !!eve,
+    cond: () => After171.sceneOK(id, i, part),
+    lines: () => After171.lines(id, i, part),
+    now: () => After171.fire(id, i, part),
+    after: () => After171.after(id) });
+  if (x.pre) add('pre', x.pre.at === 'eve');
+  if (x.at === 'morn' || x.at === 'eve' || x.at === 'forge') add('main', x.at === 'eve');
+  if (x.post) add('post', false);
+});
+
+// 桃溪碼頭
+Arrive123.add(function (r) {
+  if (r.areaId !== 'market') return null;
+  const f = r.area && r.area.floors && r.area.floors[r.fi];
+  if (!f || f.id !== 'mk_dock') return null;
+  for (const id of After171.ids()) {
+    const x = After171.step(id);
+    if (!x || x.at !== 'dock' || After171.phase(id) !== 'main' || !Explore.inParty(id)) continue;
+    const i = After171.cur(id);
+    return { title: x.dock[0], text: x.dock[1], now() { After171.fire(id, i, 'main'); }, after(next) { Explore.say(After171.lines(id, i, 'main'), next); } };
+  }
+  return null;
+});
+
+(function () {
+  // 夜裡閒聊：亮 ✦、聊了就演這一步
+  const mk0 = Layers.below('MateQuest.mark', 'v171after', MateQuest);
+  Layers.add('MateQuest.mark', 'v171after', function (id) {
+    const out = mk0.apply(this, arguments);
+    if (out) return out;
+    try { if (AFTER171[id] && After171.chatOK(id)) return 'af171'; } catch (e) { Dbg.err(e, 'v171after'); }
+    return out;
+  }, MateQuest);
+  MateQuest.MARK_TIP.af171 = '今晚有話想對你說';
+  const nc0 = Layers.below('UI.nightChat', 'v171after', UI);
+  Layers.add('UI.nightChat', 'v171after', function (id) {
+    if (State.apOK() && G.companions[id] && AFTER171[id] && MateQuest.mark(id) === 'af171') {
+      UI.spendAP();
+      const first = !G.chattedToday[id];
+      G.chattedToday[id] = true;
+      UI.addAff(id, first ? 3 : 1);
+      UI.renderTop();
+      return After171.chat(id, () => UI.renderNight());
+    }
+    return nc0.apply(this, arguments);
+  }, UI);
+  // 打倒異種
+  const k0 = Layers.below('Bestiary.kill', 'v171after', Bestiary);
+  Layers.add('Bestiary.kill', 'v171after', function () {
+    const out = k0.apply(this, arguments);
+    try { After171.onKill(arguments[0]); } catch (e) { Dbg.err(e, 'v171after'); }
+    return out;
+  }, Bestiary);
+  // 打烊：算上工天數
+  const eb0 = Layers.below('Game.endBusiness', 'v171after', Game);
+  Layers.add('Game.endBusiness', 'v171after', function () {
+    try { After171.count(); } catch (e) { Dbg.err(e, 'v171after'); }
+    return eb0.apply(this, arguments);
+  }, Game);
+  // 冶煉：鐵兒掌爐成功
+  const fm0 = Layers.below('Forge.make', 'v171after', Forge);
+  Layers.add('Forge.make', 'v171after', function (rid, opt) {
+    let who = null;
+    try { const R = Forge.get(rid); who = opt && opt.smith && Smith130.ok(opt.smith) ? opt.smith : R ? Smith130.best(R) : null; } catch (e) { Dbg.err(e, 'v171after'); }
+    const out = fm0.apply(this, arguments);
+    try { if (out && out.ok && who === 'tie') { const add = After171.forged(); if (add) out.msg = `${out.msg}${add}`; } } catch (e) { Dbg.err(e, 'v171after'); }
+    return out;
+  }, Forge);
+})();
+
+// 帶到下一輪：後話做完的人（和白墨那一段的選擇）
+Cycle.onRecord(function (r) {
+  if (!r || !r.carry || typeof G === 'undefined' || !G) return;
+  const o = Object.assign({}, G.af171Old || {});
+  for (const id in AFTER171) { const s = G.af171 && G.af171[id]; if (s && s.done) o[id] = { ch: Object.assign({}, s.ch || {}) }; }
+  r.carry.af171 = o;
+}, 'v171after');
+Cycle.onApply(function (g, rec) {
+  const o = rec && rec.carry && rec.carry.af171;
+  if (o && typeof o === 'object') g.af171Old = JSON.parse(JSON.stringify(o)); else delete g.af171Old;
+}, 'v171after');

@@ -1951,6 +1951,18 @@ const PLAY140 = [
   //     直接從一樓看得到的樓梯頂小跑步下來，不先走完二樓那一段看不見的路（第一句要等他走到才出來）
   { when: /前來踢館！/, stay: true,
     start: [['call', () => { const pl = Play140.ent('player'); return pl && pl.x >= SCENE.F2 ? [['seq', ['put', 'player', { x: 22, y: 50 }], ['go', 'player', { x: 136, y: 150 }, { run: true }]]] : []; }]] },
+  // —— v171 開場（data.js STORY.prologue）：叔父說完話走出店門以後，樓上「匡啷」一聲，阿蓮拉著蘇嵐從二樓一起走下來，走到少掌櫃旁邊說話 ——
+  //   （2026-12-21 作者：「阿蓮跟蘇嵐兩個人一起從二樓走下來，再走到雲生旁邊說話」）。一開始先把兩人藏起來，不讓自動規則把他們排在少掌櫃旁邊
+  { when: /樓上就傳來「匡啷」一聲/,
+    start: [['hide', ['lian', 'qing']]],
+    cue: [
+      [/樓上就傳來「匡啷」一聲/, [['quake', 0.3, 1], ['emote', 'player', '!', 1.4], ['call', () => { const pl = Play140.ent('player'); return pl ? [['face', 'player', 'L']] : []; }]]],
+      [/從樓上走了下來/, [['call', () => {
+        const pl = Play140.ent('player'), x = pl ? pl.x : 80, y = pl ? pl.y : 154;
+        return [['seq', ['in', ['lian', 'qing'], [{ x: x + 22, y: y - 6 }, { x: x + 26, y: y + 8 }], { from: 'stairs', gap: 0.45 }],
+          ['face', ['lian', 'qing'], 'player'], ['face', 'player', 'lian']]];
+      }]], 'with'],
+    ] },
   // —— v146 踢館比完（duel.js Duel.finish、inn-01 晏七味、hearts.js 天璇）：剛比完菜，掌勺的人跟少掌櫃站在一起，對手和評審站在對面 ——
   { when: /（總分 [\d.]+ : [\d.]+）/, gather: () => Play140.duelSides() },
   // —— 坑道塌方救人的隔天早上（story-09.js v140split 的 v140_cavein）：幾個少年的爹娘帶著孩子在門口，一進門就向鐵山道謝 ——
