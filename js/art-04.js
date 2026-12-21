@@ -3194,17 +3194,50 @@
         }
       }
       // 遠近兩層火山岩峰＋山壁發光岩漿細脈
+      const sky0 = g.getImageData(0, 0, 320, 124).data;   // 畫山以前的天空，下面用來找山稜在哪裡
       P.peaks(g, R, 120, 50, '#2a0c08', { lit: '#742812', dark: '#140404', mist: '#e45e20', mistH: 16, mistA: 0.38, sharp: 1.65, count: 6 });
-      // 山腰流淌的細岩漿瀑
-      for (const lx of [58, 212]) {
-        for (let y = 92; y < 122; y++) {
-          const ox = Math.round(Math.sin(y * 0.25) * 2);
-          g.fillStyle = '#e85814'; g.fillRect(lx + ox, y, 3, 1);
-          g.fillStyle = '#ffd24c'; g.fillRect(lx + ox + 1, y, 1, 1);
+      // 山腰往下流的兩道熔岩（v173c，2026-12-21 作者：「看起來像細線，讓他看起來更逼真並且有在流動的感覺」）：
+      //   山腰一個裂口湧出來，越往下越寬；兩岸是燒黑的石頭，由外到內暗紅、橘、金三層，中間夾幾塊冷掉的黑殼；流進熔岩河的地方濺開一片亮光。
+      //   路線記在 Explore.q5fall，祕境畫面上流動的亮紋照同一條路線畫（art-08 的 Explore.deco.q5）
+      //   起點貼著山：每一道從山稜往下 5 格的地方湧出來（作者 12-21：「這個河位置太高」，原本固定從 y 84 開始，會高過山頭）
+      const F = Explore.q5fall = {
+        xs: [58, 212], y0: {}, y1: 121,
+        x(lx, y) { return lx + Math.round(Math.sin(y * 0.21 + lx) * 2.4 + Math.sin(y * 0.07 + lx * 0.5) * 2); },
+        w(lx, y) { const d = y - F.y0[lx]; return d < 4 ? 2 : d < 9 ? 3 : d < 15 ? 4 : d < 22 ? 5 : 6; },
+      };
+      {
+        const now = g.getImageData(0, 0, 320, 124).data;
+        const ridge = (x) => { for (let y = 0; y < 124; y++) { const i = (y * 320 + x) * 4; if (now[i] !== sky0[i] || now[i + 1] !== sky0[i + 1] || now[i + 2] !== sky0[i + 2]) return y; } return 100; };
+        for (const lx of F.xs) { let r = 0; for (let dx = -3; dx <= 6; dx++) r = Math.max(r, ridge(lx + dx)); F.y0[lx] = Math.max(70, Math.min(110, r + 5)); }
+      }
+      for (const lx of F.xs) {
+        const y0 = F.y0[lx], ym = (y0 + F.y1) >> 1;
+        P.ditherGlow(g, F.x(lx, ym) + 2, ym, 13, '#ff6a20', 0.3);
+        for (let y = y0; y < F.y1; y++) {
+          const x = F.x(lx, y), w = F.w(lx, y);
+          g.fillStyle = '#240603'; g.fillRect(x - 1, y, w + 2, 1);
+          if ((y + lx) % 5 === 0) { g.fillStyle = '#3a0e06'; g.fillRect(x - 2, y, 1, 1); g.fillRect(x + w + 1, y + 1, 1, 1); }
+          g.fillStyle = '#c8340a'; g.fillRect(x, y, w, 1);
+          if (w >= 3) { g.fillStyle = '#ff7e20'; g.fillRect(x + 1, y, w - 2, 1); }
+          g.fillStyle = '#ffd24c'; g.fillRect(x + (w >> 1) - (w > 4 ? 1 : 0), y, w > 4 ? 2 : 1, 1);
+          if (w >= 4 && (y * 7 + lx) % 11 < 2) { g.fillStyle = '#4a1206'; g.fillRect(x + ((y + lx) % 2 ? 1 : w - 2), y, 1, 1); }   // 冷掉的黑殼
         }
+        // 山腰的裂口
+        const vx = F.x(lx, y0);
+        g.fillStyle = '#160403'; g.fillRect(vx - 2, y0 - 2, 6, 2); g.fillRect(vx - 3, y0, 1, 2); g.fillRect(vx + 4, y0, 1, 2);
+        g.fillStyle = '#fff0a0'; g.fillRect(vx, y0 - 1, 2, 1);
+        P.ditherGlow(g, vx + 1, y0, 6, '#ffb040', 0.45);
       }
       // 翻湧熔岩長河（加入暗色冷卻玄武岩浮殼與亮金岩漿縫）
       BGX.lava(g, R, 120, 140);
+      // 兩道熔岩流進河裡濺開的地方
+      for (const lx of F.xs) {
+        const x = F.x(lx, F.y1 - 1);
+        P.ditherGlow(g, x + 3, 122, 12, '#ffc050', 0.5);
+        g.fillStyle = '#ff8a24'; g.fillRect(x - 4, 121, 14, 2); g.fillRect(x - 7, 123, 20, 1);
+        g.fillStyle = '#ffe070'; g.fillRect(x - 1, 121, 8, 2); g.fillRect(x - 3, 123, 12, 1);
+        g.fillStyle = '#fff6c0'; g.fillRect(x + 1, 121, 4, 1);
+      }
       for (const [ix, iy, iw] of [[42, 126, 20], [116, 132, 26], [204, 125, 22], [274, 131, 24]]) {
         g.fillStyle = '#280e0a'; g.fillRect(ix, iy, iw, 3);
         g.fillStyle = '#5a1e12'; g.fillRect(ix + 1, iy, iw - 2, 1);

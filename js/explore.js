@@ -1330,6 +1330,9 @@ const Explore = {
   // ============================================================
   //  畫面
   // ============================================================
+  // 每一層背景上另外畫的東西（會跟著劇情變，不能畫進快取的背景）：deco[層的代號] = function (g, t)，畫在背景之後、人物之前
+  //   v173：q5 熔岩深淵的「地火」石柱（art-08 的 v156place）
+  deco: {},
   bgFor(id) {
     if (Explore.bg[id]) return Explore.bg[id];
     const c = PX.canvas(320, 180), g = c.getContext('2d');
@@ -1416,6 +1419,7 @@ const Explore = {
     g.translate(sx, sy);
     g.drawImage(bg.c, 0, 0);
     const t = Explore.t;
+    { const dk = Explore.deco[fid]; if (dk) { try { dk(g, t); } catch (e) { Dbg.err(e, 'Explore.deco'); } } }
     // 光源
     g.save();
     g.globalCompositeOperation = 'lighter';

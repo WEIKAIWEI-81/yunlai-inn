@@ -678,6 +678,7 @@ const LOVE_PLACE = {
       const c = document.createElement('canvas'); c.width = 320; c.height = 180;
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       try { g.drawImage(Explore.bgFor(floor).c, 0, 0); } catch (e) { g.fillStyle = '#10142a'; g.fillRect(0, 0, 320, 180); }
+      { const dk = Explore.deco[floor]; if (dk) { try { dk(g, 0, true); } catch (e) { Dbg.err(e, 'Scene30 deco'); } } }   // v173：熔岩深淵的「地火」石柱
       // 兩個人並肩站在畫面中央
       const put = (look, x, flip) => { try {
         const s = getCharSprite(look).idle, w = s.width, h = s.height, y = 150 - h;
