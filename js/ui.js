@@ -1229,8 +1229,14 @@ const UI = {
       if (now > s.until || gone) { s.el.remove(); return false; }
       const f2 = !m.mon && m.x >= SCENE.F2;   // v20：二樓的人只在畫面切到二樓時冒泡泡
       s.el.style.display = f2 === !!(UI.floor2 && State.has2F()) ? '' : 'none';
-      const x = Math.max(W * 0.1, Math.min(W * 0.9, (m.x - (f2 ? SCENE.F2 : 0)) / 320 * W));
-      const y = (m.y - (m.mon ? 0 : m.bubble ? 33 : 21)) / 180 * H;
+      // v172（2026-12-21 品質審查）：靠畫面左右邊的人說話，泡泡會被畫面邊緣切掉一半（原本只夾在畫面寬度的一到九成，沒算泡泡自己的寬度）。
+      //   改成照泡泡實際的寬、高夾在畫面裡；泡泡被推開時，底下的小尖角還是指著說話的人（--tail）
+      const raw = (m.x - (f2 ? SCENE.F2 : 0)) / 320 * W;
+      const bw = s.el.offsetWidth || 0, bh = s.el.offsetHeight || 0, hw = Math.min(W / 2, bw / 2 + 4);
+      const x = Math.max(hw, Math.min(W - hw, raw));
+      const y = Math.max(bh + 4, (m.y - (m.mon ? 0 : m.bubble ? 33 : 21)) / 180 * H);
+      const tail = Math.max(-(bw / 2 - 10), Math.min(bw / 2 - 10, raw - x));
+      s.el.style.setProperty('--tail', (Number.isFinite(tail) ? Math.round(tail) : 0) + 'px');
       s.el.style.left = x + 'px'; s.el.style.top = y + 'px';
       s.el.classList.toggle('fade', s.until - now < 350);
       return true;

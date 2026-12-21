@@ -4870,7 +4870,7 @@ Object.assign(KILL72.T, {
     check(b, r, c) { return !(c.ill > 0); },
     tick(b, r, c, strong) {
       if (!strong || !(c.ill > 0)) return;
-      for (let i = 0; i < c.ill && r.pool > 0; i++) KILL72.strike(b, { name: '幻影', verb: '的幻影撲了上來', aoe: false, mul: 0.2 });
+      for (let i = 0; i < c.ill && r.pool > 0 && b.hp > 0; i++) KILL72.strike(b, { name: '幻影', verb: '的幻影撲了上來', aoe: false, mul: 0.2 });
     },
     release(b, r) {
       const up = KILL72.alive(r);
@@ -4879,7 +4879,7 @@ Object.assign(KILL72.T, {
       pick.length = Math.min(2, pick.length);
       for (const t of pick) b.charm[t] = true;
       if (pick.length) KILL72.log(`【殺招】「${this.name}」！${pick.map(t => State.name(t)).join('、')}被魅惑了！`, 'boss');
-      if (r.pool > 0) KILL72.strike(b, { name: this.name, aoe: false, mul: 2.0 });
+      if (r.pool > 0 && b.hp > 0) KILL72.strike(b, { name: this.name, aoe: false, mul: 2.0 });
     },
     want: (s) => !!s.aoe,
   },
@@ -4893,11 +4893,12 @@ Object.assign(KILL72.T, {
     check(b, r, c) { return c.dealt >= b.hpMax * 0.25; },
     release(b, r, c, strong) {
       KILL72.strike(b, { name: this.name, aoe: true, mul: 1.0 });
+      if (!(b.hp > 0)) return;   // v172：殺招打出去被護體反擊打倒了，就不再修復、小兵也不自爆（原本會把生命補回來變成沒倒）
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.15));
       b.hp += n; if (n) Explore.floatEnemy('+' + n, '#60ff80');
       KILL72.log(`${b.name}的機關喀喀作響，自己修好了一些（生命 +${n}）。`, 'boss');
       if (strong) for (const a of Explore.liveAdds(b)) {
-        if (!(r.pool > 0)) break;
+        if (!(r.pool > 0) || !(b.hp > 0)) break;
         a.hp = 0; a.fled = true;
         KILL72.strike(b, { name: `${a.name}自爆`, verb: `身邊的${a.name}跟著炸開`, aoe: false, mul: 0.5 });
       }
@@ -4944,7 +4945,7 @@ Object.assign(KILL72.T, {
         const bites = ok ? 2 : 4;
         KILL72.log(ok ? `${b.name}撲向${State.name(t)}，${State.name(t)}站穩了腳步，沒讓牠一口接一口咬下去。` : `【殺招】「${this.name}」！${b.name}撲向${State.name(t)}，一口接著一口。`, ok ? 'good' : 'boss');
         let who = t;
-        for (let i = 0; i < bites && r.pool > 0; i++) {
+        for (let i = 0; i < bites && r.pool > 0 && b.hp > 0; i++) {   // v172：被反擊打倒就不再咬
           if (r.down && r.down[who]) {   // 咬倒了：撲向下一個生命最少的人
             const nx = KILL72.alive(r).sort((x, y) => HP42.ratio(r, x) - HP42.ratio(r, y))[0];
             if (!nx) break;

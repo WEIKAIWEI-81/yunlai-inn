@@ -3582,3 +3582,61 @@ h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; ma
 .q-steps li.mq108-ph.af171-ph { color: #a0702a; border-bottom-color: rgba(160, 112, 42, .45); margin-top: 8px; }
 .q-steps li.mq108-ph.af171-ph.ok { color: #b8862a; }
 .mq-story .af171-h { margin: 16px 0 8px; padding-top: 10px; border-top: 1px dashed rgba(138, 106, 58, .4); font-size: 15px; color: #8a6a3a; letter-spacing: 1px; text-align: center; }
+
+/* ===== [v172polish] 上線前的介面打磨：按鈕回饋、捲軸、焦點框、小字、圓角統一 ===== */
+/* 用途：2026-12-21 品質審查。只補缺的狀態和統一外觀，不改版面。規範寫在 docs/美術與介面規範-2026-12-21.md */
+/* 1. 共用的變數（之後新段落用這些，不要再寫死顏色） */
+:root {
+  --paper-hi: #fffaea; --paper-hover: #fff3d6; --ink-deep: #1a100a;
+  --gold-hi: #ffd24a; --gold-deep: #c8861a; --line: #8a6a3a; --line-soft: #d8c090;
+  --r-px: 2px;
+  --frame: 0 0 0 3px var(--gold), 0 0 0 6px var(--ink);
+}
+/* 2. 按鈕：危險鈕滑過時白字配米白底看不到字；紅鈕按下去閃米色線；已選取的金底滑過就不見 */
+.btn.danger { box-shadow: inset -2px -2px 0 #4a1a1a, inset 2px 2px 0 #8a3a3a, 0 2px 0 var(--ink); }
+.btn.danger:hover:not(:disabled) { background: #7a3030; }
+.btn.danger:active:not(:disabled) { box-shadow: inset 2px 2px 0 #4a1a1a; }
+.btn.primary:active:not(:disabled) { box-shadow: inset 2px 2px 0 var(--red2); }
+.btn.on:hover:not(:disabled) { background: var(--gold2); }
+/* 3. 不是 .btn 的按鈕，按下去也要有回饋（:is 的權重只算一個 class，不會蓋掉各自的樣式） */
+:is(.job, .fchip, .tab, .spot, .erow, .rcard, .chef-card, .duel-dish, .bx-card, .gpick, .ingbtn, .rm-btn, .sk-up, .po-mate, .wpn-btn, .help-q, .mq-btn, .dkit, .c32-sk, .c32-gear, .c32-eq, .p33-card, .v39-dd, .v39-opt, .v39-seed, .v39-cell, .d39-opt, .b39-it, .b39-tile, .mf44-pick, .mf44-dir, .dp46-cell, .dp46-kit, .dp46-x, .c48-pill, .w49-card, .pc100-slot, .pc100-opt, .dx112-b, .dx128-c, .fg132-cur, .fg132-mate, .g136-slot, .mk152-r, .gt158-slot, .ops-slot, .ops-chip, .ops-mv162, .kid-pk168-add, .dlg-skip, .mslot, .pot-slot.full, .sv63-btn, .set43-btn):active:not(:disabled):not(.locked) { transform: translateY(1px); filter: brightness(.93); }
+#view45 button:active { filter: brightness(1.2); }
+/* 4. 缺的滑過樣式 */
+@media (hover: hover) {
+  .tab:hover:not(.on):not(.locked) { background: var(--paper-hover); color: var(--ink); }
+  .job:hover:not(:disabled):not(.on) { background: var(--paper-hover); }
+  .modal-x:hover { color: var(--red); }
+  :is(.gpick, .ingbtn, .dkit, .dx128-c, .mf44-dir):hover:not(:disabled) { border-color: var(--ink2); }
+}
+.rumor-li[data-act] { cursor: pointer; }
+/* 5. 不能按的樣子統一（跟 .btn:disabled 一樣） */
+:is(.job, .rm-btn, .spot, .sk-up, .po-mate, .fchip):disabled { opacity: .45; cursor: not-allowed; }
+/* 6. 鍵盤焦點框：淺色紙面上用墨色，深色區域用金色 */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [data-act]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(#topbar, #dialog, .dlg-box, #stage-wrap) :is(button, a, [data-act]):focus-visible { outline-color: var(--gold2); }
+.help-q:focus-visible { outline: 2px solid var(--ink); }
+/* 7. 捲軸跟木頭、紙面同一套顏色，不用系統的灰色 */
+* { scrollbar-width: thin; scrollbar-color: var(--wood2) var(--paper3); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--paper3); }
+::-webkit-scrollbar-thumb { background: var(--wood2); border: 2px solid var(--paper3); }
+::-webkit-scrollbar-thumb:hover { background: var(--wood); }
+::-webkit-scrollbar-corner { background: var(--paper3); }
+.dlg-box, .dlg-box * { scrollbar-color: var(--gold) var(--ink); }
+/* 8. 所有圖片都是像素圖，放大時一律不要糊（事件視窗的人物頭像、沒寫 class 的圖原本會糊） */
+img { image-rendering: pixelated; }
+/* 9. 提示跳出來、彈窗黑底出現時有一點進場 */
+.toast { animation: pop .15s ease-out; }
+.modal-back { animation: fade172 .12s ease-out; }
+@keyframes fade172 { from { opacity: 0; } }
+/* 10. 太小的字（8、9px）提到 10px */
+.b39-st b, .ex-order .eo i, .v39-dd i, #view45 button i, .book i, body.ops-m .rm .rm-no, body.ops-m .rm b { font-size: 10px; }
+#ops-strip .st-dot i { font: 700 10px/12px var(--font); }
+/* 11. 圓角統一：面板和卡片是直角或 2px，只有說話泡泡、圓點、菜系膠囊保留圓角 */
+.duel-panel, .dside, .drule, .ds-review { border-radius: 0; }
+body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar-foe, .fb-row, .ens-main, #inn42 .m42, .tr130, .warn44, .cmb-line, .sig-row, .mq-btn, .mq-prog, .ch163-tag, .tk42-chip, .src-sum span, #ops-strip .st-rest, #ops-strip .st-warn { border-radius: var(--r-px); }
+/* 12. 觸控裝置上太小的按鈕拉到 32px */
+@media (pointer: coarse) {
+  .help-q, .mf44-dir { min-width: 32px; min-height: 32px; }
+  .wpn-btn, .c48-pill, .mq-btn, .dkit, .c32-eq, .c32-gear, .c32-sk, .sk-up, .po-mate, .dx112-b, .btn.xs { min-height: 32px; }
+}

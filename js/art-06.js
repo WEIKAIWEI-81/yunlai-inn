@@ -8283,7 +8283,7 @@ const Fin79 = {
     Layers.add('Explore.draw', 'v79finish', function (g) {
       const out = d0.apply(this, arguments);
       const F = Fin79.vis;
-      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Fin79.vis = null; try { g.restore(); } catch (x) { Dbg.err(x); } } }
+      if (F && g && g.canvas) { try { Fin79.post(g, F); } catch (e) { Dbg.err(e, 'v79finish'); Fin79.vis = null; try { g.restore(); } catch (x) { Dbg.err(x); } } }
       const C = Fin79.cur;   // v82：晚到的台詞也搬上來（主迴圈畫完戰鬥畫面才跑 UI.syncSpeech）
       if (C && C.struck) { try { Fin79.grab(C); } catch (e) { Dbg.err(e); } }
       return out;

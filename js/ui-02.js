@@ -438,7 +438,7 @@ const Note42 = {
     Note42.place(d);
     document.body.appendChild(d);
     Note42.cur = d;
-    if (typeof Sfx !== 'undefined' && Sfx.play) { try { Sfx.play(o.done ? 'levelup' : 'reveal'); } catch (e) { /* 沒有音效就算了 */ } }
+    if (typeof Sfx !== 'undefined' && Sfx.play) { try { Sfx.play(o.done ? 'levelup' : 'reveal'); } catch (e) { Dbg.err(e, 'v42note 音效'); } }
     const close = () => {
       if (Note42.cur !== d) return;
       clearTimeout(Note42.timer);

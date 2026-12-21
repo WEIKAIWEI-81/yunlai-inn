@@ -825,7 +825,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
   font-size: 1em; line-height: 1.3; font-weight: bold; text-align: center; white-space: normal;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); animation: sayIn 0.18s ease-out; transition: opacity 0.3s;
 }
-#speech-layer .say::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1a14; border-bottom: 0; }
+#speech-layer .say::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1a14; border-bottom: 0; }
 #speech-layer .say.big { background: #fff4d8; }
 #speech-layer .say.fade { opacity: 0; }
 @keyframes sayIn { from { transform: translate(-50%, -75%) scale(0.6); opacity: 0; } to { transform: translate(-50%, -100%) scale(1); opacity: 1; } }

@@ -219,7 +219,7 @@ const V52Ev = {
   gctx(sim) {
     return {
       sim,
-      money(n) { G.money += n; if (sim && sim.stats) sim.stats.eventMoney += n; if (G.money < 0) G.money = 0; },
+      money(n) { const d = Math.max(-G.money, n); G.money += d; if (sim && sim.stats) sim.stats.eventMoney += d; },   // v172：錢不夠扣的時候，統計記實際扣掉的數（跟 sim.js 的同一種函式一樣）
       tip(n) { G.money += n; if (sim && sim.stats) sim.stats.tips += n; },
       rep(n) { if (sim && sim.stats) sim.stats.repDelta += n; else G.rep = Math.max(0, G.rep + n); },
       sat(n) { if (sim && sim.parties) sim.parties.forEach((p) => { if (p.table) p.penalty -= n; }); },

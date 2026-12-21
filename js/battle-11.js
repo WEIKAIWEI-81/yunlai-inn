@@ -3405,7 +3405,7 @@ const KIND113 = {
       const n = ok ? 2 : (m.hits || 5);
       if (ok) PH113.log(`${b.name}的「${m.name}」被擋下了大半，只打出了兩下。`, 'good');
       else PH113.log(`【殺招】「${m.name}」！`, 'boss');
-      for (let i = 0; i < n && r.pool > 0; i++) PH113.strike(b, { name: m.name, verb: i ? (m.verb2 || '又打了一下') : (m.verb || `使出殺招「${m.name}」`), aoe: false, mul: m.mul || 0.5 });
+      for (let i = 0; i < n && r.pool > 0 && b.hp > 0; i++) PH113.strike(b, { name: m.name, verb: i ? (m.verb2 || '又打了一下') : (m.verb || `使出殺招「${m.name}」`), aoe: false, mul: m.mul || 0.5 });
       if (ok) PH113.broke(b, r, m, true);
     },
   },

@@ -148,7 +148,7 @@ const Journal = {
     const mk = (base) => function (...args) {
       const pre = Journal.ok() ? { money: G.money, run: typeof Explore !== 'undefined' ? Explore.run : null } : null;
       const res = base.apply(this, args);
-      if (pre) { try { after.call(this, res, args, pre); } catch (e) { /* 手札出錯不影響遊戲 */ } }
+      if (pre) { try { after.call(this, res, args, pre); } catch (e) { Dbg.err(e, '手札'); } }
       return res;
     };
     Layers.wrapAny(obj, name, 'chronicle/after', mk);
