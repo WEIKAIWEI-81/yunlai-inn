@@ -1220,7 +1220,7 @@ const Pact45 = {
       if (last) {
         last.text = `晚上找${COMPANIONS[id].name}聊聊`;
         last.done = () => G.partner === id || (Pact45.canLove(id) && Hearts.over(id));
-        last.hint = `${COMPANIONS[id].name}的好感要有 100`;
+        last.hint = `要和${COMPANIONS[id].name}交情夠深`;
       }
     };
     fix('h_yan', 'yan', '師徒');

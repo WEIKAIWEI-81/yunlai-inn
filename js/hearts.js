@@ -181,7 +181,7 @@ QUESTS.push(
       { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；劍無歸要同行' },
       { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
-      { text: '劍無歸的好感達到 100', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
+      { text: '和劍無歸的交情夠深', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
     ] },
   { id: 'h_yao', kind: 'side', name: HEART_Q.yaoguang.name, cast: ['yaoguang'], reward: '瑤光的心意', teaser: '',
     desc: '墜到凡間的星星，除夕一定要回到天上。除非她在人間點亮七盞星燈，再讓天上的姊姊們看見。',
@@ -192,7 +192,7 @@ QUESTS.push(
       { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次同行，點亮一盞' },
       { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), hint: '七盞星燈都亮了之後，瑤光要同行' },
       { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 205，比十二月的踢館還強）；輸了五天後會再來' },
-      { text: '瑤光的好感達到 100', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 100, hint: '聊天、送她愛吃的（甜、清）' },
+      { text: '和瑤光的交情夠深', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 100, hint: '聊天、送她愛吃的（甜、清）' },
     ] },
 );
 QUEST.h_yan = QUESTS[QUESTS.length - 2];

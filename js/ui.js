@@ -1025,13 +1025,33 @@ const UI = {
     </div>`;
     UI.feedBuilt = false;
     if (!$('#modal').classList.contains('show') && !$('#dialog').classList.contains('show')) UI.checkUnlocks();
-    $('#feed').innerHTML = `<div class="prep-info"><div>夜深了，客棧裡只剩下燈籠的微光。</div><div>目前持有 ${UI.money(G.money)}・石材 ${G.stone}・住客 ${G.lodgers.length} 組${G.curios.length ? `・古玩 ${G.curios.length} 件` : ''}</div></div>`;
+    const came = UI.visitNote();
+    $('#feed').innerHTML = `<div class="prep-info"><div>夜深了，客棧裡只剩下燈籠的微光。</div>${came.map(n => `<div>${U.esc(n)}來訪，在等你過去談談。</div>`).join('')}<div>目前持有 ${UI.money(G.money)}・石材 ${G.stone}・住客 ${G.lodgers.length} 組${G.curios.length ? `・古玩 ${G.curios.length} 件` : ''}</div></div>`;
   },
   // 需要做選擇的夜間事件（外出、住客）
   choiceEvent(ev, sp, done) {
     return Talk159.play(ev, () => done && done(), { sp: sp && sp.look ? sp : null });   // v159：改用對話框一句一句演（ui-06.js）
   },
   // v147（2026-12-18 使用者要求「來訪的人的簡介精簡一點」）：只留第一句；第一句還是太長，就留到第一個逗號
+  // 作者 2026-12-21（「甜姑來訪但客棧沒有跳出提示」）：今晚還能交談的來訪的人。傳回名字（夜晚的紀錄欄每人寫一行）；
+  //   每位來訪的人第一次出現的那一晚另外跳一次通知（G.visitTold 記他是哪一天來的；有對話或視窗開著就等下一次重畫）
+  visitNote() {
+    const names = [];
+    try {
+      const told = G.visitTold = G.visitTold || {};
+      const busy = $('#modal').classList.contains('show') || $('#dialog').classList.contains('show');
+      for (const v of (G.visitors || [])) {
+        if (!v || G.companions[v.id] || !COMPANIONS[v.id] || !Legends.settled(v.id) || Visit107.talked('vis:' + v.id)) continue;
+        const nm = Mask.nm(v.id);
+        names.push(nm);
+        const since = Number.isFinite(v.since) ? v.since : 0;
+        if (busy || told[v.id] === since) continue;
+        told[v.id] = since;
+        UI.toast(`${nm}今晚來訪（夜晚的「來訪的人」）`, 'good');
+      }
+    } catch (e) { Dbg.err(e, 'visitNote'); }
+    return names;
+  },
   shortBio(t) {
     const s = String(t || ''), m = /^[^。！？]*[。！？]/.exec(s), one = m ? m[0] : s;
     if (one.length <= 42) return one;

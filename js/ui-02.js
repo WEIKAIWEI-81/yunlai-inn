@@ -629,8 +629,23 @@ const Inn42 = {
     // v144：劇情演出切到大堂以外的地方（住客的客房、門前、後院、桃溪村內……）：泡泡是照大堂的位置放的，先收起來
     // v147（2026-12-18 使用者回報「閒聊的人走過去玩家身邊，閒聊標誌還留在原地」）：泡泡是照每個人平常的位置放的，
     //   劇情演出時（人會走動）一律先收起來，演完回到原位再出現
-    if (typeof Stage140 !== 'undefined' && Stage140.S && Stage140.S.on) return false;
+    // 作者 2026-12-21（「不用等要睡的夥伴離開畫面」）：演完、大家正在走回原位（或上樓去睡）的這一段照樣顯示，
+    //   只是還沒走到定點的人先不掛泡泡（Inn42.settled）
+    if (typeof Stage140 !== 'undefined' && Stage140.S && Stage140.S.on && !Inn42.settling()) return false;
     return true;
+  },
+  // 演出剛結束、畫面回到大堂、大家正在走回原位
+  settling() {
+    const S = Stage140.S;
+    return !!(S.on && S.settle && S.scene === 'f1' && !S.batches.length && !S.fade);
+  },
+  // 這個待命的人已經站在自己的位置上（平常都是；演出剛結束時要看演出裡的那個人走到了沒）
+  settled(e) {
+    const S = Stage140.S;
+    if (!S.on) return true;
+    const rid = e.visitor ? e.id.slice(2) : e.id;
+    const a = S.ents.find((x) => x && !x.gone && (x.id === e.id || x.id === rid));
+    return !!a && !a.leaving && Math.hypot(a.x - e.x, a.y - e.y) <= 1.5;
   },
   mark(id) {
     if (!id || id === 'player' || typeof MateQuest === 'undefined' || !MateQuest.mark) return null;
@@ -661,7 +676,7 @@ const Inn42 = {
   // 畫面上每個人：一個點得到的框，必要時加一個泡泡（位置用百分比，畫面縮放時不用重算）
   rebuild() {
     const l = Inn42.layer(); if (!l || !Inn42.on()) return;
-    const list = (Game.idleWorkers || []).filter(e => e && e.id && !e.moving && e.x < SCENE.F2);
+    const list = (Game.idleWorkers || []).filter(e => e && e.id && !e.moving && e.x < SCENE.F2 && Inn42.settled(e));
     const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) ? 'm' : ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
     if (sig === Inn42.sig && l.childElementCount) return;
     Inn42.sig = sig;

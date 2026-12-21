@@ -48,7 +48,7 @@ QUESTS.push(
     started: () => !!ER.f('shanLetter'),
     steps: [
       { text: '鐵山收到一封戰帖', done: () => !!ER.f('shanLetter') },
-      { text: '鐵山的心結', done: () => Story.bonds('shan') >= 2, hint: '鐵山好感 60 的羈絆事件' },
+      { text: '鐵山的心結', done: () => Story.bonds('shan') >= 2, hint: '和鐵山交情夠深時的羈絆事件' },
       { text: () => `比武（戰鬥系踢館）勝 3 場（${Math.min(3, Skills.arenaWins())}/3）`, done: () => Skills.arenaWins() >= 3, hint: '四、五、七、九、十月的比武' },
       { text: () => `鐵山練到 Lv 36（目前 Lv ${ER.lv('shan')}）`, done: () => ER.lv('shan') >= 36, hint: '帶鐵山夜間探索、切磋' },
       { text: '擂台再會', done: () => !!ER.f('shanBout'), hint: '上面都做到之後，雷九會在七月以後上門' },
@@ -74,7 +74,7 @@ QUESTS.push(
     steps: [
       { text: '金鈴想替老師傅辦一場出師宴', done: () => !!ER.f('jlFeast') },
       { text: () => `學會 5 道煙水菜（${Math.min(5, ER.cu('煙水'))}/5）`, done: () => ER.cu('煙水') >= 5 || ER.f('jlFeastDone') === 'ok', hint: '研發、住客傳授、書肆、踢館都可能學到煙水' },
-      { text: '金鈴的心結', done: () => Story.bonds('jinling') >= 2, hint: '金鈴好感 60 的羈絆事件' },
+      { text: '金鈴的心結', done: () => Story.bonds('jinling') >= 2, hint: '和金鈴交情夠深時的羈絆事件' },
       { text: '十一月初五・出師宴', done: () => ER.f('jlFeastDone') === 'ok', hint: '忌日當天，菜和心意都要準備好' },
     ],
     result: () => ER.f('jlFeastDone') === 'ok' ? '完成' : ER.f('jlFeastDone') === 'fail' ? '沒能辦成' : null,
@@ -85,7 +85,7 @@ QUESTS.push(
     started: () => !!ER.f('anLetter'),
     steps: [
       { text: '阿牛想寫信給娘', done: () => !!ER.f('anLetter') },
-      { text: '阿牛的心事', done: () => Story.bonds('aniu') >= 2, hint: '阿牛好感 60 的羈絆事件' },
+      { text: '阿牛的心事', done: () => Story.bonds('aniu') >= 2, hint: '和阿牛交情夠深時的羈絆事件' },
       { text: '客棧升到 3 級「熱鬧酒家」', done: () => G.innLevel >= 3, hint: '讓大娘住得舒服一點' },
       { text: '中秋或重陽，牛大娘來訪', done: () => !!ER.f('anMom'), hint: '八月初十中秋；錯過的話，九月初九重陽還有一次機會' },
     ],
@@ -109,7 +109,7 @@ QUESTS.push(
     steps: [
       { text: '墨羽說起一頭白狼', done: () => Story.bonds('moyu') >= 1 },
       { text: '在荒山古墓的林子裡，救下受傷的白狼', done: () => !!ER.f('myWolf'), hint: '夜間探索・荒山古墓的「陰森幽林」或「墓園深處」，帶墨羽同行' },
-      { text: '墨羽的心事', done: () => Story.bonds('moyu') >= 2, hint: '墨羽好感 60 的羈絆事件' },
+      { text: '墨羽的心事', done: () => Story.bonds('moyu') >= 2, hint: '和墨羽交情夠深時的羈絆事件' },
       { text: '白狼報恩', done: () => !!ER.f('myWolfBack') },
     ],
     result: () => ER.f('myWolfBack') ? '完成' : null },

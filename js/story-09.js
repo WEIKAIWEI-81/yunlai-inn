@@ -511,7 +511,7 @@ const Seg108 = {
   // 第 i 步現在卡在哪裡（只回傳給玩家看的一句話）
   wait(id) {
     const c = G.companions[id]; if (!c || MateQuest.done(id) || !MateQuest.started(id)) return '';
-    if (c.aff < MateQuest.gateAff(id)) return MateQuest.phase(id) === 2 ? '第二段要等你們交情再深一些（好感 70）' : '要等你們再熟一些';
+    if (c.aff < MateQuest.gateAff(id)) return MateQuest.phase(id) === 2 ? '第二段要等你們交情再深一些' : '要等你們再熟一些';
     // v138：間隔改成 2 天；條件都齊了的話，對方會說要準備一下
     if (!MateQuest.gapOK(id)) { const t = MateQuest.gapLeft(id) <= 1 ? '明天' : '後天'; return MateQuest.stepOK(id) ? `都準備好了，對方說要再想一下，${t}晚上再找對方聊聊` : `上一段剛說完，${t}晚上以後再找對方聊聊`; }
     return '';

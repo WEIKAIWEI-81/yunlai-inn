@@ -244,7 +244,7 @@ const Cycle = {
     Layers.add('Secrets.lockedHTML', 'cycle', function (kind, id, floors) {
       const h = lock0.call(this, kind, id, floors);
       const d = Secrets.def(kind, id);
-      if (!Cycle.ng() && d && (NG_RUMORS.includes(d.rumor) || d.ng)) return h.replace('從沒聽說過的地方。也許哪天，會有人提起它……', '這一輪，還沒有人提起這個地方。（二周目開放）');
+      if (!Cycle.ng() && d && (NG_RUMORS.includes(d.rumor) || d.ng)) return '';   // 作者 2026-12-21：二周目才開放的地方，一周目整張卡片不出現
       return h;
     }, Secrets);
     // 上一輪打倒過頭目的傳說祕境：免名聲門檻；白天外出一定帶回地圖

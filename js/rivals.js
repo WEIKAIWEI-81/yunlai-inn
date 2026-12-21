@@ -201,7 +201,7 @@ const Rivals = {
   },
   note(ids) {
     if (!ids.length || typeof UI === 'undefined' || !UI.toast) return;
-    for (const id of ids) UI.toast(`${COMPANIONS[id].name}說，今晚想來客棧坐坐……（夜晚的「來訪的人」）`, 'good');
+    // 作者 2026-12-21：踢館結算當下跳的通知會被後面的對話蓋掉，改成進到夜晚才通知（ui.js 的 UI.visitNote）
   },
 };
 

@@ -259,7 +259,7 @@ const QUESTS = [
       { text: '金鼎樓東家金大福上門，想買下雲來客棧', done: () => Story.f('m1Start') },
       { text: '三月踢館：與金鼎樓少東・金鈴交手', done: () => Story.f('m1Duel'), hint: '三月的踢館日' },
       // v139：公堂對質那天沒拿到的證據打叉（m1Ev 記對質那天三樣證據各有沒有；舊存檔沒有就看現在）
-      { text: '證據一：阿蓮的林家殘譜', done: () => Story.m1Ev(0, () => Story.bonds('lian') >= 2), miss: () => !!Story.f('m1Trial'), hint: '阿蓮好感達到 60 時的羈絆事件' },
+      { text: '證據一：阿蓮的林家殘譜', done: () => Story.m1Ev(0, () => Story.bonds('lian') >= 2), miss: () => !!Story.f('m1Trial'), hint: '和阿蓮交情夠深時的羈絆事件' },
       { text: '證據二：金家舊帳', done: () => Story.m1Ev(1, () => !!Story.f('m1Ledger')), miss: () => !!Story.f('m1Trial'), hint: '六月，有人會帶著它來' },
       { text: '證據三：御膳房存檔', done: () => Story.m1Ev(2, () => !!Story.f('m1File')), miss: () => !!Story.f('m1Trial'), hint: '八月踢館獲勝，或夜裡到桃溪夜市打聽（需要白墨、柳如煙或沈硯同行，或 300 文）' },
       { text: '十月初五・公堂對質', done: () => Story.f('m1Trial'), hint: '證據越齊全，結果越好' },
@@ -295,7 +295,7 @@ const QUESTS = [
     started: () => Story.f('m3Start'),
     steps: [
       { text: '狐仙胡九娘來到客棧', done: () => Story.f('m3Start') },
-      { text: '九娘的心事', done: () => Story.bonds('jiu') >= 2, hint: '九娘好感達到 60 時的羈絆事件' },
+      { text: '九娘的心事', done: () => Story.bonds('jiu') >= 2, hint: '和九娘交情夠深時的羈絆事件' },
       { text: '在狐仙古林找到小狐冢', done: () => Story.f('foxGraveJiu'), miss: () => !!Story.f('m3Truth'), hint: '帶九娘到狐仙古林，找到那座小小的狐冢' },   // v139：九月初五以後打叉
       { text: '九月初五・二十年前的舊事', done: () => Story.f('m3Truth') },
       { text: '降伏玄尾妖狐', done: () => Story.boss('blackfox'), hint: '狐仙古林最深處的青丘祭壇；帶九娘同行結果最好（如果之前已經降伏，完成小狐冢後再帶九娘去一次祭壇也可以圓滿）' },
@@ -312,8 +312,8 @@ const QUESTS = [
     steps: [
       { text: '蘇嵐快還清花瓶錢了', done: () => !!(Story.f('qingMono') || Story.f('qingChoice')) },
       { text: '深夜，蘇嵐的心事', done: () => !!Story.f('qingTalk'), hint: '三月初五～初九的夜晚，找蘇嵐閒聊', miss: () => !!Story.f('qingChoice') },   // v139：錯過了打叉，不再藏起來
-      { text: '三月初十：還清欠款的那天', done: () => !!Story.f('qingChoice'), hint: '要開口挽留，而且蘇嵐好感達到 50，蘇嵐才會留下；離開時留下的寶物也看好感' },
-      { text: '師兄上門', done: () => Story.f('qingChoice') === 'stay' && (Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))), hint: '蘇嵐好感達到 60 時的羈絆事件', show: () => Story.f('qingChoice') === 'stay' },
+      { text: '三月初十：還清欠款的那天', done: () => !!Story.f('qingChoice'), hint: '要開口挽留，而且和蘇嵐交情夠深，蘇嵐才會留下；離開時留下的寶物也看交情' },
+      { text: '師兄上門', done: () => Story.f('qingChoice') === 'stay' && (Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))), hint: '和蘇嵐交情夠深時的羈絆事件', show: () => Story.f('qingChoice') === 'stay' },
       { text: '八月初三：來自青嵐山的信', done: () => Story.f('qingLetter'), show: () => Story.f('qingChoice') === 'leave' },
     ],
     result: () => Story.f('qingChoice') === 'leave' ? (Story.f('qingLetter') ? '離開・收到來信' : '離開') : Story.f('qingChoice') === 'stay' ? ((Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))) ? '留下' : null) : null },
