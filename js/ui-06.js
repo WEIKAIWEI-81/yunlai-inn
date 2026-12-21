@@ -3301,6 +3301,7 @@ if (typeof window !== 'undefined') {
 //  ・看的東西都照營業時客人點菜的方式（sim.js 的 placeOrders）：時令口味、客人的荷包、家鄉菜、茶酒另外點、材料夠不夠
 //  ・每一項只寫缺了什麼，不寫怎麼算；有缺的項目下面列幾道已經會的菜，點一下換上（菜單滿了就先選要換掉哪一道）
 //  ・吃不起的判斷跟點菜一樣：最便宜的一道菜比客人帶的錢貴太多就不點
+//  ・v175：版面重排（印章加總評、今日菜單的菜牌、一列一項），見 Menu164.html 上面的說明
 const Menu164 = {
   swap: null,   // 正在換上的菜（菜單滿了，等玩家選要換掉哪一道）
   SLOW: 28,     // 跟 v44rebal 的提示一樣：做一道要這麼久以上的算大菜
@@ -3341,7 +3342,7 @@ const Menu164 = {
         if (has.length) lines.push(`${UI.tagChip(t)} ${has.map(name).join('、')}`);
         else { miss.push(t); lines.push(`${UI.tagChip(t)} <span class="red">菜單上沒有</span>`); }
       }
-      out.push({ ok: !miss.length, title: '時令口味', lines, sug: miss.length ? Menu164.pick((r) => r.tags.some((t) => miss.includes(t))) : [] });
+      out.push({ key: 'season', say: '這個季節客人愛吃的口味，菜單上還缺。', ok: !miss.length, title: '時令口味', lines, sug: miss.length ? Menu164.pick((r) => r.tags.some((t) => miss.includes(t))) : [] });
     }
     // 2. 客人吃得起嗎（照 placeOrders：預算的 1.25 倍內點得下手，1.7 倍內會嫌貴，再貴就不點）
     {
@@ -3366,13 +3367,13 @@ const Menu164 = {
       const bad = none.length + onlyD.length + pricey.length;
       // 建議：比現在最便宜的那道還便宜的菜
       const sug = bad || some.length ? Menu164.pick((r, id) => r.cat !== '茶酒' && Menu164.price(id) < cheap, 3, (a, b) => Menu164.price(a) - Menu164.price(b)) : [];
-      out.push({ ok: !bad, warn: !bad && some.length > 0, title: '客人吃得起嗎', lines, sug });
+      out.push({ key: 'price', say: bad ? '有些客人看了價錢就不點了。' : '有幾種客人偶爾會嫌貴。', ok: !bad, warn: !bad && some.length > 0, title: '客人吃得起嗎', lines, sug });
     }
     // 3. 茶酒（客人吃飯時會另外點一壺）
     {
       const hasD = M.some((id) => RECIPE[id].cat === '茶酒'), allD = M.length > 0 && M.every((id) => RECIPE[id].cat === '茶酒');
       const lines = [allD ? '<span class="red">菜單上只有茶酒，沒有吃的。</span>' : hasD ? M.filter((id) => RECIPE[id].cat === '茶酒').map(name).join('、') : '<span class="red">菜單上沒有茶酒。</span>'];
-      out.push({ ok: hasD && !allD, title: '茶酒', lines, sug: hasD ? (allD ? Menu164.pick((r) => r.cat !== '茶酒') : []) : Menu164.pick((r) => r.cat === '茶酒') });
+      out.push({ key: 'drink', say: allD ? '菜單上只有茶酒，沒有吃的。' : '菜單上沒有茶酒，客人想喝一壺也點不到。', ok: hasD && !allD, title: '茶酒', lines, sug: hasD ? (allD ? Menu164.pick((r) => r.cat !== '茶酒') : []) : Menu164.pick((r) => r.cat === '茶酒') });
     }
     // 4. 住客的家鄉菜
     {
@@ -3380,7 +3381,7 @@ const Menu164 = {
       for (const l of G.lodgers || []) if (l && l.home && !cus.has(l.home)) (miss[l.home] = miss[l.home] || []).push(U.esc(l.name));
       const ks = Object.keys(miss);
       const lines = !(G.lodgers || []).length ? ['今天沒有住客。'] : ks.length ? ks.map((k) => `${UI.cuChip(k)} 還沒上菜單（${miss[k].join('、')}）`) : ['住客的家鄉菜都有。'];
-      out.push({ ok: !ks.length, title: '住客的家鄉菜', lines, sug: ks.length ? Menu164.pick((r) => ks.includes(r.cuisine)) : [] });
+      out.push({ key: 'home', say: '住客想吃家鄉菜，菜單上還沒有。', ok: !ks.length, title: '住客的家鄉菜', lines, sug: ks.length ? Menu164.pick((r) => ks.includes(r.cuisine)) : [] });
     }
     // 5. 材料
     {
@@ -3391,14 +3392,14 @@ const Menu164 = {
       if (zero.length) lines.push(`<span class="red">沒有材料：</span>${zero.map(name).join('、')}`);
       if (few.length) lines.push(`可能不夠賣：${few.map((id) => `${name(id)} 只能做 ${State.servings(id)} 份`).join('、')}`);
       if (!lines.length) lines.push(M.length ? '每道菜的材料都夠。' : '菜單上還沒有菜。');
-      out.push({ ok: !zero.length, warn: !zero.length && few.length > 0, title: '材料', lines, sug: [], buy: zero.length + few.length > 0 });
+      out.push({ key: 'stock', say: zero.length ? '有的菜沒有材料，今天做不出來。' : '有的菜材料不多，可能賣到一半就沒了。', ok: !zero.length, warn: !zero.length && few.length > 0, title: '材料', lines, sug: [], buy: zero.length + few.length > 0 });
     }
     // 6. 掌勺拿手
     {
       const cooks = State.joined().filter((id) => State.available(id) && G.companions[id].job === 'cook');
       const has = M.filter((id) => State.bestSpecCook(id));
       const lines = !cooks.length ? ['<span class="red">目前沒有人掌勺。</span>'] : has.length ? [`拿手的菜：${has.map(name).join('、')}`] : ['菜單上沒有掌勺拿手的菜。'];
-      out.push({ ok: cooks.length > 0, warn: cooks.length > 0 && !has.length, title: '掌勺拿手', lines, sug: cooks.length && !has.length ? Menu164.pick((r, id) => !!State.bestSpecCook(id)) : [] });
+      out.push({ key: 'cook', say: cooks.length ? '菜單上沒有掌勺拿手的菜。' : '目前沒有人掌勺。', ok: cooks.length > 0, warn: cooks.length > 0 && !has.length, title: '掌勺拿手', lines, sug: cooks.length && !has.length ? Menu164.pick((r, id) => !!State.bestSpecCook(id)) : [] });
     }
     // 7. 大菜和灶台
     {
@@ -3406,7 +3407,7 @@ const Menu164 = {
       const over = slow.length > stoves;
       const lines = [slow.length ? `很花時間的大菜 ${slow.length} 道（${slow.map(name).join('、')}），灶台 ${stoves} 座。` : '沒有很花時間的大菜。'];
       if (over) lines.push('<span class="red">大菜比灶台多，客人容易等太久。</span>');
-      out.push({ ok: !over, title: '大菜和灶台', lines, sug: over ? Menu164.pick((r) => (r.time || 15) < Menu164.SLOW) : [] });
+      out.push({ key: 'stove', say: '大菜比灶台多，客人容易等太久。', ok: !over, title: '大菜和灶台', lines, sug: over ? Menu164.pick((r) => (r.time || 15) < Menu164.SLOW) : [] });
     }
     // 8. 熟練度、種類（只列出來，不算缺）
     {
@@ -3414,7 +3415,7 @@ const Menu164 = {
       const cnt = DISH_CATS.map((c) => [c, M.filter((id) => RECIPE[id].cat === c).length]).filter((x) => x[1]);
       const lines = [cnt.length ? cnt.map(([c, n]) => `${UI.catChip(c)} ${n}`).join('　') : '菜單上還沒有菜。'];
       if (low.length) lines.push(`還不熟的菜：${low.map(name).join('、')}`);
-      out.push({ ok: true, info: true, title: '種類和熟練度', lines, sug: [] });
+      out.push({ key: 'kind', ok: true, info: true, title: '種類和熟練度', lines, sug: [] });
     }
     return out;
   },
@@ -3425,20 +3426,37 @@ const Menu164 = {
       return `<button class="btn sm mz164-s" data-act="menu164add" data-id="${id}" title="${U.esc(RECIPE[id].name)}・${Menu164.price(id)} 文・可做 ${n} 份">${typeof iconImg === 'function' ? iconImg(id, 20) : ''}${U.esc(RECIPE[id].name)}<i>${Menu164.price(id)} 文</i>${n === 0 ? '<i class="red">缺材料</i>' : ''}</button>`;
     }).join('')}</div>`;
   },
+  // v175（作者 2026-12-21「菜單分析請排得更整齊、更有趣」）：
+  //  ・最上面一顆印章（周全／尚可／有缺）加一句總評，旁邊八個小格對應下面八項
+  //  ・今日菜單排成一列菜牌（空位也畫出來），缺材料、掌勺拿手的標在牌子上
+  //  ・八項改成一列一項：左邊是印（妥／可／缺）、圖示和項目名，右邊是內容；有缺的排最前面
+  ICO: { season: '🍂', price: '💰', drink: '🍵', home: '🏠', stock: '🧺', cook: '🔪', stove: '🔥', kind: '📋' },
+  st(x) { return x.info ? 'info' : x.ok ? (x.warn ? 'warn' : 'ok') : 'bad'; },
+  tileHTML(id) {
+    const n = State.servings(id), likes = Menu164.likes();
+    return `<div class="mz175-d${n === 0 ? ' out' : ''}" title="${U.esc(RECIPE[id].name)}・可做 ${n} 份">${State.bestSpecCook(id) ? '<i class="mz175-star" title="掌勺拿手">★</i>' : ''}${iconImg(id, 32)}<b>${U.esc(RECIPE[id].name)}</b><small>${Menu164.price(id)} 文</small><span class="mz175-tg">${RECIPE[id].tags.filter((t) => likes.includes(t)).map((t) => UI.tagChip(t)).join('')}</span>${n === 0 ? '<i class="mz175-out">缺材料</i>' : ''}</div>`;
+  },
   html() {
     const L = Menu164.check(), M = Menu164.menu(), lv = State.level();
-    const bad = L.filter((x) => !x.ok).length, warn = L.filter((x) => x.ok && x.warn).length;
-    const head = !M.length ? '<p class="mz164-sum red">菜單上還沒有菜。</p>'
-      : bad ? `<p class="mz164-sum red">有 ${bad} 個地方缺了${warn ? `，${warn} 個地方可以再好一點` : ''}。</p>`
-      : warn ? `<p class="mz164-sum">沒有缺的，有 ${warn} 個地方可以再好一點。</p>` : '<p class="mz164-sum g">今天的菜單沒有明顯的缺口。</p>';
+    const bad = L.filter((x) => !x.ok), warn = L.filter((x) => x.ok && x.warn), top = bad[0] || warn[0];
+    const seal = !M.length ? ['bad', '空白'] : bad.length ? ['bad', '有缺'] : warn.length ? ['warn', '尚可'] : ['ok', '周全'];
+    const rest = bad.length + warn.length - 1;
+    const say = !M.length ? '菜單上還沒有菜。' : top ? top.say + (rest > 0 ? `另外還有 ${rest} 個地方要看。` : '') : '今天的菜單很周全，可以開門了。';
+    const pips = L.filter((x) => !x.info).map((x) => `<i class="${Menu164.st(x)}" title="${x.title}">${Menu164.ICO[x.key]}</i>`).join('');
+    const headHTML = `<div class="mz175-top"><div class="mz175-seal ${seal[0]}">${seal[1]}</div><div class="mz175-say"><b>${say}</b><div class="mz175-pips">${pips}</div></div><div class="mz175-like"><small>時令口味</small><div>${Menu164.likes().map((t) => UI.tagChip(t)).join('')}</div></div></div>`;
+    const empty = Math.max(0, (lv.menu || 0) - M.length);
+    const menuHTML = `<div class="mz175-menu"><small>今日菜單 ${M.length}/${lv.menu} 道</small><div>${M.map(Menu164.tileHTML).join('')}${'<div class="mz175-d none">空位</div>'.repeat(empty)}</div></div>`;
     let swap = '';
     if (Menu164.swap && RECIPE[Menu164.swap]) {
       swap = `<div class="mz164-swap"><b>用「${U.esc(RECIPE[Menu164.swap].name)}」換掉哪一道？</b><div>${M.map((id, i) => `<button class="btn sm" data-act="menu164swap" data-i="${i}">${typeof iconImg === 'function' ? iconImg(id, 18) : ''}${U.esc(RECIPE[id].name)}</button>`).join('')}<button class="btn sm" data-act="menu164swap" data-i="-1">不換了</button></div></div>`;
     }
-    const secs = L.map((x) => `<div class="mz164-sec ${x.info ? 'info' : x.ok ? (x.warn ? 'warn' : 'ok') : 'bad'}">
-      <div class="mz164-t"><i>${x.info ? '・' : x.ok ? (x.warn ? '△' : '✓') : '✗'}</i><b>${x.title}</b>${x.buy && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}</div>
-      <div class="mz164-l">${x.lines.map((t) => `<div>${t}</div>`).join('')}</div>${Menu164.sugHTML(x.sug)}</div>`).join('');
-    return `<h2>菜單分析</h2><p class="hint">今日菜單 ${M.length}/${lv.menu} 道。時令口味：${Menu164.likes().map((t) => UI.tagChip(t)).join('')}</p>${head}${swap}<div class="mz164">${secs}</div>`;
+    const rank = { bad: 0, warn: 1, ok: 2, info: 3 }, MARK = { bad: '缺', warn: '可', ok: '妥', info: '記' };
+    const rows = L.map((x, i) => [x, i]).sort((p, q) => rank[Menu164.st(p[0])] - rank[Menu164.st(q[0])] || p[1] - q[1]).map(([x]) => {
+      const st = Menu164.st(x);
+      return `<div class="mz175-row ${st}"><div class="mz175-h"><i class="mz175-mk">${MARK[st]}</i><span>${Menu164.ICO[x.key]}</span><b>${x.title}</b></div>
+      <div class="mz175-b"><div class="mz164-l">${x.lines.map((t) => `<div>${t}</div>`).join('')}</div>${Menu164.sugHTML(x.sug)}${x.buy && typeof MenuBuy128 !== 'undefined' ? '<div class="mz164-sug"><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div>' : ''}</div></div>`;
+    }).join('');
+    return `<h2>菜單分析</h2>${headHTML}${menuHTML}${swap}<div class="mz175-rows">${rows}</div>`;
   },
   open() { UI.modal(Menu164.html(), [{ text: '關閉', cls: 'primary', fn: () => { Menu164.swap = null; } }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
   refresh() { if (UI.tab === 'menu' && UI.renderTabBody) UI.renderTabBody(); if (UI.renderFeedPrep && typeof Game !== 'undefined' && Game.phase === 'prep') UI.renderFeedPrep(); Menu164.open(); },

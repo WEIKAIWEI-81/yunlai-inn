@@ -1471,6 +1471,11 @@ const DUEL_RUMOR133 = {
   '天廚子': '一位很有名的廚子，人家都說那手藝排得上天下第二',
   '卓青禾': '山上一個廚門的老掌門，已經二十年沒下過山了',
 };
+// v175：住客開口提起踢館的第一句。first＝這個月頭一次有人說；second＝已經聽過一位住客說了，這一位是另一個人，自己從頭講
+const DUEL_OPEN175 = {
+  first: ['對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。', '掌櫃的，有件事我想你應該要知道。', '說到這個，我來的路上聽人提起你們客棧。'],
+  second: ['掌櫃的，我前幾天在別的地方吃飯，聽鄰桌的人聊到你們客棧。', '對了掌櫃的，有個消息不知道你聽過沒有。', '掌櫃的，我在渡口等船的時候，聽到一件跟你們有關的事。'],
+};
 const Kitchen = {
   // 這個月的料理踢館還沒比、也還沒過期嗎
   upcoming(m = State.month()) {
@@ -1499,7 +1504,8 @@ const Kitchen = {
     G.duelIntel = G.duelIntel || {};
     let lv = Kitchen.level(m);
     if (m === 12) { G.duelIntelWho = G.duelIntelWho || {}; G.duelIntelWho[12] = emp ? 'emp' : 'base'; }
-    const L = [];
+    const L = [], first = lv < 1, P = ['頭一道', '第二道', '壓軸那道'];
+    L.open = U.pick(first ? DUEL_OPEN175.first : DUEL_OPEN175.second);   // v175：開場白，第一位和第二位住客各說各的
     if (lv < 1) {
       lv = 1;
       // v133：只說是什麼樣的人，不說名字（DUEL_RUMOR133）
@@ -1513,7 +1519,14 @@ const Kitchen = {
       if (dm.feat) L.push(`還聽說，這回的主題食材是${INGREDIENTS[dm.feat].name}。`);
       if (!dm.side.length && !dm.taboo && !dm.feat) lv = 2;
     } else lv = 2;
-    if (lv >= 2) L.push(`對方那邊，${['頭一道', '第二道', '壓軸那道'][dm.sig]}是招牌菜，硬碰不得；${['頭一道', '第二道', '壓軸那道'][dm.weak]}倒是平平。`, dm.want ? `主審想吃的，開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。` : `主審想吃的，多半是${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('、')}的。`);
+    // v175（作者 2026-12-21）：第二位住客不知道前一位說過什麼，要從「有人要來踢館」講起，不能像接著前一個人的話說下去。
+    //   同一位住客一口氣說完兩層的時候（first），才用「對方那邊」「主審想吃的」接下去
+    if (lv >= 2) {
+      const taste = dm.tags.map(t => TASTE_WORDS[t]).join('、');
+      const want = dm.want ? `開胃是${CAT_WORDS[dm.want[0]]}，主菜是${CAT_WORDS[dm.want[1]]}，壓軸是${CAT_WORDS[dm.want[2]]}。口味要${taste}的。` : `多半是${CAT_WORDS[dm.cat]}，要${taste}的。`;
+      if (first) L.push(`對方那邊，${P[dm.sig]}是招牌菜，硬碰不得；${P[dm.weak]}倒是平平。`, `主審想吃的，${want}`);
+      else L.push(`聽說這個月有人要上你們這裡踢館。那個人會端三道菜出來，${P[dm.sig]}是招牌菜，硬碰不得；${P[dm.weak]}倒是平平。`, `到時候會有一位主審來評菜。我聽到的是，${dm.want ? `那位主審開胃想吃${CAT_WORDS[dm.want[0]]}，主菜想吃${CAT_WORDS[dm.want[1]]}，壓軸想要${CAT_WORDS[dm.want[2]]}。口味要${taste}的。` : `那位主審多半想吃${CAT_WORDS[dm.cat]}，要${taste}的。`}`);
+    }
     G.duelIntel[m] = lv;
     return L;
   },
@@ -1590,7 +1603,7 @@ Duel.empDemand = function () {
       if (out && !out.event && Kitchen.upcoming() && Kitchen.level() < 2 && Math.random() < KITCHEN_INTEL_P) {
         const sp = { name: l.name, look: l.look };
         const L = Kitchen.learn();
-        out.lines.push([sp, '對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。'], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
+        out.lines.push([sp, L.open], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);
       }
     } catch (e) { Dbg.err(e); }
     return out;

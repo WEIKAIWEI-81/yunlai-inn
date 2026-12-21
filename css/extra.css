@@ -3430,17 +3430,6 @@ h3.mh164 .mh164-b .btn { white-space: nowrap; }
 .ops-row.rest .ops-none { grid-column: 1 / -1; }
 /* 菜單分析 */
 .mz164-mod .modal-body { max-height: 72vh; overflow-y: auto; }
-.mz164-sum { margin: 4px 0 8px; font-weight: bold; }
-.mz164-sum.g { color: #3a7a3a; }
-.mz164 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-.mz164-sec { border: 2px solid var(--paper3); background: var(--paper-hi); padding: 6px 8px; min-width: 0; }
-.mz164-sec.bad { border-color: #c05040; background: #fff0e8; }
-.mz164-sec.warn { border-color: #d0a040; }
-.mz164-sec.info { background: #f6f1e4; }
-.mz164-t { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
-.mz164-t i { font-style: normal; font-weight: bold; width: 16px; text-align: center; }
-.mz164-sec.ok .mz164-t i { color: #3a7a3a; } .mz164-sec.bad .mz164-t i { color: #c03a2a; } .mz164-sec.warn .mz164-t i { color: #b07a10; }
-.mz164-t .btn { margin-left: auto; }
 .mz164-l { font-size: 13px; line-height: 1.6; }
 .mz164-l .tag, .mz164-l .cu, .mz164-l .cat { vertical-align: 1px; }
 .mz164-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--paper3); }
@@ -3451,7 +3440,46 @@ h3.mh164 .mh164-b .btn { white-space: nowrap; }
 .mz164-swap { border: 2px solid var(--ink); background: #fff3d0; padding: 6px 8px; margin-bottom: 8px; }
 .mz164-swap > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .mz164-swap .btn { display: inline-flex; align-items: center; gap: 3px; }
-@media (max-width: 640px) { .mz164 { grid-template-columns: 1fr; } }
+/* v175：菜單分析重排。印章加總評、今日菜單的菜牌、一列一項（左邊項目名、右邊內容） */
+.mz175-top { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 8px; border: 2px solid var(--paper3); background: var(--paper-hi); }
+.mz175-seal { flex: none; width: 56px; height: 44px; display: grid; place-items: center; font-family: var(--serif); font-size: 20px; font-weight: bold; line-height: 1.1; border: 3px double currentColor; border-radius: 4px; transform: rotate(-6deg); }
+.mz175-seal.ok { color: var(--green); } .mz175-seal.warn { color: #b07a10; } .mz175-seal.bad { color: var(--red); }
+.mz175-say { flex: 1; min-width: 0; }
+.mz175-say > b { display: block; font-size: 15px; line-height: 1.5; }
+.mz175-pips { display: flex; gap: 4px; margin-top: 5px; }
+.mz175-pips i { font-style: normal; width: 26px; height: 24px; display: grid; place-items: center; font-size: 14px; background: var(--paper2); border-bottom: 3px solid var(--paper3); }
+.mz175-pips i.ok { border-bottom-color: var(--green); } .mz175-pips i.warn { border-bottom-color: var(--gold); } .mz175-pips i.bad { border-bottom-color: var(--red); background: #fbe0d6; }
+.mz175-like { flex: none; text-align: center; padding-left: 12px; border-left: 1px dashed var(--paper3); }
+.mz175-like small { display: block; color: var(--ink2); margin-bottom: 3px; }
+.mz175-menu { margin-bottom: 8px; }
+.mz175-menu > small { display: block; color: var(--ink2); margin-bottom: 3px; }
+.mz175-menu > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.mz175-d { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 84px; padding: 6px 4px 5px; text-align: center; border: 2px solid var(--paper3); border-top: 4px solid var(--wood2); background: var(--paper-hi); }
+.mz175-d b { font-size: 13px; line-height: 1.3; }
+.mz175-d small { color: var(--ink2); font-size: 12px; }
+.mz175-tg { display: flex; gap: 2px; min-height: 18px; }
+.mz175-d.out { border-color: var(--red); border-top-color: var(--red); background: #fbe9e0; }
+.mz175-d.none { justify-content: center; border-style: dashed; border-top: 2px dashed var(--paper3); background: none; color: var(--ink2); font-size: 13px; }
+.mz175-star { position: absolute; top: 1px; right: 4px; font-style: normal; font-size: 14px; color: var(--gold); text-shadow: 0 1px 0 var(--ink); }
+.mz175-out { font-style: normal; font-size: 11px; color: var(--red); font-weight: bold; }
+.mz175-rows { border: 2px solid var(--paper3); background: var(--paper-hi); }
+.mz175-row { display: grid; grid-template-columns: 172px 1fr; border-left: 5px solid var(--green); }
+.mz175-row + .mz175-row { border-top: 1px dashed var(--paper3); }
+.mz175-row.bad { border-left-color: var(--red); background: #fbeee6; }
+.mz175-row.warn { border-left-color: var(--gold); background: #fdf6dc; }
+.mz175-row.info { border-left-color: var(--paper3); }
+.mz175-h { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-right: 1px dashed var(--paper3); }
+.mz175-h b { font-size: 14px; }
+.mz175-mk { flex: none; font-style: normal; width: 22px; height: 22px; display: grid; place-items: center; font-family: var(--serif); font-size: 14px; font-weight: bold; border: 2px solid currentColor; border-radius: 3px; color: var(--green); }
+.mz175-row.bad .mz175-mk { color: var(--red); } .mz175-row.warn .mz175-mk { color: #b07a10; } .mz175-row.info .mz175-mk { color: var(--ink2); }
+.mz175-b { padding: 6px 10px; min-width: 0; }
+@media (max-width: 640px) {
+  .mz175-row { grid-template-columns: 1fr; }
+  .mz175-h { border-right: 0; padding-bottom: 0; }
+  .mz175-like { display: none; }
+  .mz175-menu > div { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .mz175-d b { font-size: 12px; }
+}
 /* v164：藏寶圖自己一個小標題（不再排在冒險隊底下）；夜間探索卡片列出藏寶圖 */
 h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; margin-left: 4px; }
 .outing-bar .ob-map164 { display: block; color: #ffe9a8; }
@@ -3640,3 +3668,35 @@ body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar
   .help-q, .mf44-dir { min-width: 32px; min-height: 32px; }
   .wpn-btn, .c48-pill, .mq-btn, .dkit, .c32-eq, .c32-gear, .c32-sk, .sk-up, .po-mate, .dx112-b, .btn.xs { min-height: 32px; }
 }
+
+/* v175：魄商店重排。標題右邊的魄牌子、一樣大的換物格子（圖示、名字、說明、價錢）、換銀兩四格等寬 */
+.po175-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 34px; }
+.po175-head h2 { margin: 0; }
+.po175-bal { display: flex; align-items: baseline; gap: 5px; padding: 4px 12px; border: 2px solid var(--ink); background: linear-gradient(#2c3a5c, #1c2440); color: #dceaff; box-shadow: inset 0 0 0 2px #46598a; }
+.po175-bal b { font-size: 20px; color: #fff; text-shadow: 0 0 6px rgba(150, 200, 255, .8); }
+.po175-bal small { font-size: 12px; color: #a9bde0; }
+.po175-bal .po-ic { align-self: center; }
+.po-shop .po-sec h3 { display: flex; align-items: center; gap: 6px; padding-bottom: 4px; border-bottom: 1px dashed var(--paper3); }
+.po-shop .po-sec h3 small { margin-left: auto; }
+.po-shop .po-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.po-shop .po101-sec .po-goods { grid-template-columns: repeat(4, 1fr); }
+.po-shop .po-good { min-width: 0; }
+.po175-goods .po-good { justify-content: flex-start; gap: 2px; height: 100%; min-height: 132px; padding: 8px 6px 6px; border-top: 4px solid #5a78b8; }
+.po175-goods .po-good > img, .po175-goods .po-good > .i38w img, .po175-goods .po-good > .pxicon { width: 32px; height: 32px; }
+.po175-goods .po-good > .i38w { width: auto; height: auto; }
+.po175-n { font-size: 14px; }
+.po175-d { flex: 1; font-size: 11px; line-height: 1.4; color: var(--ink2); font-weight: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.po175-p { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; padding: 1px 10px; font-weight: bold; font-size: 14px; background: #24304e; color: #fff; border-radius: 10px; }
+.po175-p .po-ic { width: 14px; height: 14px; font-size: 10px; }
+.po175-p .po-ic.i38w img { width: 14px; height: 14px; }
+.po175-goods .po-good small { font-size: 11px; }
+.po175-goods .po-good small.po175-x { color: var(--red); opacity: 1; font-weight: bold; }
+.po175-goods .po-good:disabled { border-top-color: var(--paper3); }
+.po175-goods .po-good:disabled .po175-p { background: #8a8478; }
+.po175-note { margin: 0 0 6px; font-size: 12px; color: var(--ink2); }
+@media (max-width: 640px) {
+  .po-shop .po-goods { grid-template-columns: repeat(2, 1fr); }
+  .po-shop .po101-sec .po-goods { grid-template-columns: repeat(4, 1fr); }
+  .po175-bal b { font-size: 16px; }
+}
+.po-shop .po175-goods .po-good > img.pxicon.emo { width: 32px; height: 32px; vertical-align: middle; }

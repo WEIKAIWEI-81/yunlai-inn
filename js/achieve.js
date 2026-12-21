@@ -254,17 +254,24 @@ const PoShop = {
     const v1 = Math.round(State.cb(cid)[k]), cap1 = Martial.cap(cid, k);
     return `${State.name(cid)}把魄煉進了身體：${ATTR_NAME_21[k]} ${v0} → ${v1}（上限 ${cap0} → ${cap1}）`;
   },
+  // v175（作者 2026-12-21「讓魄商店看起來更整齊更有趣」）：
+  //  ・標題右邊一塊牌子寫手上有幾個魄
+  //  ・換物排成一樣大的格子：圖示、名字、說明（SHOP65.text，ui-04）、價錢；魄不夠的寫還差幾個，換完的寫換完了
+  //  ・別的段落會找這裡的字串，改的時候要留著：按鈕開頭的 class="btn small po-good"（ui-04 的 v65shop、art-03 的圖示），
+  //    還有突破上限那一區開頭的 <div class="po-sec"><h3>💪（battle-06 的 v39orb、inn-05 的 v101cash 插在它前面）
   html() {
     const st = PoShop.st(), n = Soul.n();
     const goods = PO_SHOP.goods.filter(g => !g.ok || g.ok()).map(g => {
-      const used = g.per && (st.bought[g.id] || 0) >= g.per;
-      return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} ${g.name()}<small>${used ? '這一輪換過了' : `${g.cost} 魄${g.per ? (g.per > 1 ? `・這一輪還能換 ${g.per - (st.bought[g.id] || 0)} 個` : '・每輪一次') : ''}`}</small></button>`;
+      const got = st.bought[g.id] || 0, used = g.per && got >= g.per, lack = g.cost - n;
+      const tip = typeof SHOP65 !== 'undefined' ? SHOP65.text(g.id) : '';
+      const note = used ? '<small class="po175-x">這一輪換完了</small>' : lack > 0 ? `<small class="po175-x">還差 ${Math.ceil(lack).toLocaleString()} 個</small>` : g.per ? `<small>這一輪還能換 ${g.per - got} 個</small>` : '<small>不限次數</small>';
+      return `<button class="btn small po-good" data-act="poBuy" data-id="${g.id}" ${n < g.cost || used ? 'disabled' : ''}>${g.icon} <b class="po175-n">${g.name()}</b>${tip ? `<span class="po175-d">${U.esc(tip)}</span>` : ''}<span class="po175-p"><span class="po-ic">魄</span>${g.cost}</span>${note}</button>`;
     }).join('');
     const maxed = PoShop.breakIds();   // v156：少掌櫃另外算（有 pN 招練到 Lv5）
     const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有人能突破上限</p>';
-    return `<h2><span class="po-ic">魄</span> 魄商店 <small>持有 ${n.toLocaleString()} 個</small></h2>
-      <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods">${goods}</div></div>
-      <div class="po-sec"><h3>💪 突破上限 <small>技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃・${PO_SHOP.body.cost} 魄：一項戰鬥能力和上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}</small></h3>${body}</div>`;
+    return `<div class="po175-head"><h2><span class="po-ic">魄</span> 魄商店</h2><div class="po175-bal"><small>持有</small><span class="po-ic">魄</span><b>${n.toLocaleString()}</b><small>個</small></div></div>
+      <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods po175-goods">${goods}</div></div>
+      <div class="po-sec"><h3>💪 突破上限 <small>每次 ${PO_SHOP.body.cost} 魄</small></h3><p class="po175-note">技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃，可以把一項戰鬥能力和上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}。</p>${body}</div>`;
   },
   // 突破上限：點了頭像之後選要突破哪一項
   pickHtml(id) {
