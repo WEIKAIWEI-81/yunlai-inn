@@ -173,7 +173,7 @@ const AreaMemo = {
 })();
 
 // ---------- 多周目：料理踢館輸了，沒學過的那道菜也拿得到 ----------
-// 二周目：惜敗（對手九成二以上）就給；三周目起：輸了也給。
+// 二周目：平手、惜敗（對手九成二以上）就給；三周目起：輸了也給。
 (function () {
   if (typeof Duel === 'undefined' || !Duel.settle) return;
   const s0 = Layers.below('Duel.settle', 'v28cycle', Duel);
@@ -181,10 +181,10 @@ const AreaMemo = {
     const res = s0.apply(this, arguments);
     try {
       const rw = this.ch && this.ch.reward, n = Cycle.n ? Cycle.n() : 1;
-      if (res && !res.won && !this.sp && rw && rw.recipe && !G.recipes[rw.recipe] && (n >= 3 || (n >= 2 && res.close)) && State.learn(rw.recipe)) {
+      if (res && !res.won && !this.sp && rw && rw.recipe && !G.recipes[rw.recipe] && (n >= 3 || (n >= 2 && (res.close || res.draw))) && State.learn(rw.recipe)) {
         const nm = RECIPE[rw.recipe].name;
         res.pity = nm;
-        if (typeof Journal !== 'undefined') Journal.add('📜', `${this.ch.name}臨走留下了「${nm}」的做法：「下回練好了再比。」`);
+        if (typeof Journal !== 'undefined') Journal.add('📜', `${this.ch.name}臨走留下了「${nm}」的做法：「${res.draw ? '沒分出高下，下回再比' : '下回練好了再比'}。」`);
       }
     } catch (e) { Dbg.err(e); }
     return res;
@@ -195,7 +195,7 @@ const AreaMemo = {
     if (d0) UI.dialog = function (lines, cb) {
       UI.dialog = d0;
       const res = self.result;
-      if (res && res.pity && Array.isArray(lines)) lines.push(['narr', `${self.ch.name}臨走之前把一張方子壓在碗底，說：「等你們練好了，下回再比。」學會了菜譜「${res.pity}」。`]);
+      if (res && res.pity && Array.isArray(lines)) lines.push(['narr', `${self.ch.name}臨走之前把一張方子壓在碗底，說：「${res.draw ? '今天沒分出高下' : '等你們練好了'}，下回再比。」學會了菜譜「${res.pity}」。`]);
       return d0.call(UI, lines, cb);
     };
     try { return f0.apply(this, arguments); } finally { if (d0 && UI.dialog !== d0) UI.dialog = d0; }

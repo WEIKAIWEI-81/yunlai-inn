@@ -2669,9 +2669,9 @@ const R52_ALT = {
   // 踢館的隔天
   m1_duel: {
     id: 'jinling',
-    lines: (win) => [
+    lines: (win, draw) => [
       ['narr', '踢館的隔天早上，金鈴跟平常一樣來上工，可是她一直站在灶房門口，沒有走進去。'],
-      win ? ['jinling', '……昨天輸了，我爹一整晚都沒有跟我說話。不過我今天想問的不是這件事。'] : ['jinling', '昨天是金鼎樓贏了，可是我一點都高興不起來。……我有一件事想問。'],
+      win ? ['jinling', '……昨天輸了，我爹一整晚都沒有跟我說話。不過我今天想問的不是這件事。'] : draw ? ['jinling', '昨天打成平手，我爹說沒贏就是輸，唸了我一整晚。不過我今天想問的不是這件事。'] : ['jinling', '昨天是金鼎樓贏了，可是我一點都高興不起來。……我有一件事想問。'],
       ['jinling', '妳用的刀法，是林家的「游龍片」吧？我在這裡看妳切了兩個多月的菜，昨天在台上才想起來，我是在哪裡見過這套刀法。'],
       ['jinling', '我爹的書房裡有一本冊子，畫的就是這套刀法。他說，林家十二年前就絕後了……'],
       ['lian', '……我就是林家的人。'],
@@ -2760,7 +2760,7 @@ const R52Alt = {
           const i = ev.lines.findIndex(l => Array.isArray(l) && l[1] === A.after);
           if (i >= 0) ev.lines.splice(i + 1, 0, ...A.add.map(l => l.slice()));
         } else if (A.lines) {
-          ev.lines = A.lines(G.duelResults && G.duelResults[3] === 'win');
+          ev.lines = A.lines(G.duelResults && G.duelResults[3] === 'win', G.duelResults && G.duelResults[3] === 'draw');
         }
       }
     } catch (e) { Dbg.err(e); }

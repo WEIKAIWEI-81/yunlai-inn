@@ -130,7 +130,7 @@ const Journal = {
     }
     const T = Journal.totals();
     return `<h2>📜 經營手札</h2><p class="hint">這一輪每天做過的事都記在這裡；夜探的經過可以點開看。</p>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
-      <div class="j-sum">營業 ${T.biz} 天・公休 ${T.rest} 天・夜探 ${T.ex} 次・劇情抉擇 ${T.ch} 次・踢館 ${G.stats.duelsWon} 勝 ${G.stats.duelsLost} 敗・包場成功 ${Chronicle.banquetWins()} 次</div>
+      <div class="j-sum">營業 ${T.biz} 天・公休 ${T.rest} 天・夜探 ${T.ex} 次・劇情抉擇 ${T.ch} 次・踢館 ${Duel.record()}・包場成功 ${Chronicle.banquetWins()} 次</div>
       <div class="journal">${body || '<p class="hint">還沒有記錄</p>'}</div>`;
   },
   open() {
@@ -171,7 +171,7 @@ const Journal = {
     const lineup = (D) => (D.slots || []).filter(s => s.rid).map(s => `${RECIPE[s.rid].name}（${State.name(s.chef)}）`).join('、');
     wrap(Duel, 'settle', function (res) {
       const D = Duel;
-      Journal.add('🥢', `經營系踢館 vs ${D.emperor ? '御膳房總管' : D.ch.name}：${res.won ? '勝' : '敗'} ${res.mine}:${res.theirs}｜出菜：${lineup(D)}`);
+      Journal.add('🥢', `經營系踢館 vs ${D.emperor ? '御膳房總管' : D.ch.name}：${res.won ? '勝' : res.draw ? '平手' : '敗'} ${res.mine}:${res.theirs}｜出菜：${lineup(D)}`);
     });
     if (Duel.finishSpecial) wrap(Duel, 'finishSpecial', function (_, [won]) {
       Journal.add('⭐', `與天璇的料理對決：${won ? '勝' : '敗'} ${Duel.sumMine}:${Duel.sumTheirs}｜出菜：${lineup(Duel)}`);

@@ -92,7 +92,7 @@ const Share114 = {
     const party = [];
     try { for (const id of State.joined()) party.push([State.name(id), State.lv(id)]); } catch (e) { Dbg.err(e); }
     const duel = {};
-    for (let m = 1; m <= 12; m++) { const r = G.duelResults && G.duelResults[m]; if (r) duel[m] = r === 'win' ? 1 : 0; }
+    for (let m = 1; m <= 12; m++) { const r = G.duelResults && G.duelResults[m]; if (r) duel[m] = r === 'win' ? 1 : r === 'draw' ? 2 : 0; }
     const st = G.stats || {};
     let inn = ''; try { inn = INN_LEVELS[G.innLevel].name; } catch (e) { Dbg.err(e); }
     const now = new Date();
@@ -100,7 +100,7 @@ const Share114 = {
       v: 1, n: G.playerName || '', c: G.cycle || 1, d: G.day || 0,
       at: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
       rk: ev ? ev.rank.name : '', rs: ev ? ev.rank.stars : 0, inn, il: G.innLevel || 1, rep: Math.round(G.rep || 0), mo: Math.round(G.money || 0),
-      dw: st.duelsWon || 0, dl: st.duelsLost || 0, bq: (typeof Chronicle !== 'undefined' ? Chronicle.banquetWins() : 0),
+      dw: st.duelsWon || 0, dl: st.duelsLost || 0, dd: st.duelsDrawn || 0, bq: (typeof Chronicle !== 'undefined' ? Chronicle.banquetWins() : 0),
       t: T, p: party, du: duel, tr: trim ? 1 : 0, days,
     };
   },
@@ -133,13 +133,13 @@ const Share114 = {
     const E = Share114.esc, N = Share114.num, T = d.t || {};
     const party = (Array.isArray(d.p) ? d.p : []).slice(0, 40).map(x => `<span>${E(x && x[0])}<small>Lv ${N(x && x[1])}</small></span>`).join('');
     const duel = [];
-    for (let m = 1; m <= 12; m++) { const r = d.du ? d.du[m] : undefined; duel.push(`<i class="${r === 1 ? 'w' : r === 0 ? 'l' : ''}" title="${CN_NUM[m]}月">${r === 1 ? '勝' : r === 0 ? '敗' : '－'}</i>`); }
+    for (let m = 1; m <= 12; m++) { const r = d.du ? d.du[m] : undefined; duel.push(`<i class="${r === 1 ? 'w' : r === 0 ? 'l' : r === 2 ? 'd' : ''}" title="${CN_NUM[m]}月">${r === 1 ? '勝' : r === 0 ? '敗' : r === 2 ? '平' : '－'}</i>`); }
     return `<div class="sh114-card">
       <div class="sh114-t"><b>${E(d.n || '無名掌櫃')}</b> 的經營手札<small>第 ${N(d.c) || 1} 輪・記到第 ${N(d.d) + 1} 天${d.at ? `・${E(d.at)} 分享` : ''}</small></div>
       ${d.rk ? `<div class="sh114-rk">${Share114.stars(d.rs)} ${E(d.rk)}</div>` : ''}
       <div class="sh114-st"><span>客棧<b>${E(d.inn || '')}</b></span><span>名聲<b>${N(d.rep)}</b></span><span>銀兩<b>${N(d.mo)}</b></span>
         <span>營業<b>${N(T.biz)} 天</b></span><span>公休<b>${N(T.rest)} 天</b></span><span>夜探<b>${N(T.ex)} 次</b></span>
-        <span>踢館<b>${N(d.dw)} 勝 ${N(d.dl)} 敗</b></span><span>包場成功<b>${N(d.bq)} 次</b></span></div>
+        <span>踢館<b>${N(d.dw)} 勝 ${N(d.dl)} 敗${d.dd > 0 ? ` ${N(d.dd)} 平` : ''}</b></span><span>包場成功<b>${N(d.bq)} 次</b></span></div>
       <div class="sh114-du"><em>踢館</em>${duel.join('')}</div>
       ${party ? `<div class="sh114-pt"><em>夥伴</em>${party}</div>` : ''}
     </div>`;
@@ -256,14 +256,14 @@ const Share114 = {
       let y = 112;
       if (d.rk) { c.font = Share114.font(24, true); c.fillStyle = '#a0301c'; c.fillText(`${Share114.stars(d.rs)}  ${d.rk}`, 40, y); y += 40; }
       c.font = Share114.font(17); c.fillStyle = '#3a2a20';
-      const cells = [['客棧', d.inn || ''], ['名聲', N(d.rep)], ['銀兩', N(d.mo)], ['營業', `${N(T.biz)} 天`], ['公休', `${N(T.rest)} 天`], ['夜探', `${N(T.ex)} 次`], ['踢館', `${N(d.dw)} 勝 ${N(d.dl)} 敗`], ['包場成功', `${N(d.bq)} 次`]];
+      const cells = [['客棧', d.inn || ''], ['名聲', N(d.rep)], ['銀兩', N(d.mo)], ['營業', `${N(T.biz)} 天`], ['公休', `${N(T.rest)} 天`], ['夜探', `${N(T.ex)} 次`], ['踢館', `${N(d.dw)} 勝 ${N(d.dl)} 敗${d.dd > 0 ? ` ${N(d.dd)} 平` : ''}`], ['包場成功', `${N(d.bq)} 次`]];
       cells.forEach(([k, v], i) => { const x = 40 + (i % 4) * 162, yy = y + Math.floor(i / 4) * 30; c.fillStyle = '#8a6a40'; c.fillText(k, x, yy); c.fillStyle = '#3a2a20'; c.fillText(String(v), x + c.measureText(k).width + 8, yy); });
       y += 70;
       c.fillStyle = '#8a6a40'; c.fillText('踢館', 40, y);
       for (let m = 1; m <= 12; m++) {
         const r = d.du ? d.du[m] : undefined, x = 90 + (m - 1) * 48;
-        c.fillStyle = r === 1 ? '#3a7a3a' : r === 0 ? '#a0301c' : '#c8b890'; c.fillRect(x, y - 2, 40, 24);
-        c.fillStyle = '#fff'; c.font = Share114.font(14); c.fillText(`${m}月${r === 1 ? '勝' : r === 0 ? '敗' : ''}`, x + 3, y + 3);
+        c.fillStyle = r === 1 ? '#3a7a3a' : r === 0 ? '#a0301c' : r === 2 ? '#8a6a30' : '#c8b890'; c.fillRect(x, y - 2, 40, 24);
+        c.fillStyle = '#fff'; c.font = Share114.font(14); c.fillText(`${m}月${r === 1 ? '勝' : r === 0 ? '敗' : r === 2 ? '平' : ''}`, x + 3, y + 3);
       }
       y += 40; c.font = Share114.font(17);
       if (party.length) {

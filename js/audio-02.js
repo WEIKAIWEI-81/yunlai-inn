@@ -506,7 +506,7 @@ Object.assign(Sfx, {
       const f0 = Layers.below('Duel.showFinal', 'v25sfx', Duel);
       Layers.add('Duel.showFinal', 'v25sfx', function () {
         const out = f0.apply(this, arguments);
-        Sfx.play('drumroll'); Sfx.play(this.won ? 'fanfare' : 'lose', 1.35);
+        Sfx.play('drumroll'); Sfx.play(this.won ? 'fanfare' : this.draw ? 'event' : 'lose', 1.35);
         return out;
       }, Duel);
     }

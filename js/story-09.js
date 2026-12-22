@@ -1472,9 +1472,48 @@ const COOK_ME133 = {
   win: ['贏了！今晚灶房加菜，掌勺的人先吃。', '雲來客棧的招牌，這個月又保住了。', '大家辛苦了。……說真的，評審舉筷子的時候，我的心跳得好快。'],
   winSolo: ['三道菜都是我一個人做的……贏是贏了，手也快斷了。', '一個人掌三道菜的勺，總算撐過去了。'],
   lose: ['今天是我們輸了。晚上把剩下的菜熱一熱，大家一起吃，邊吃邊想哪裡要改。', '輸了就是輸了。下個月上門的人，可不會等我們準備好。'],
+  draw: ['分數一模一樣……算平手，招牌總算是保住了。', '一分都沒差。下次再碰上，我們先把菜練得更熟。'],
+  drawSolo: ['一個人做三道菜還能打平……我先坐一下，腿都軟了。'],
   loseSolo: ['一個人做三道菜，果然顧不過來……下次得找人幫忙。'],
   close: ['只差一點點。……下次那一點點，我們一定補回來。', '差這麼一點，比輸很多還不甘心。'],
   closeSolo: ['只差一點……要是有人幫我顧一道菜，說不定就贏了。'],
+};
+
+// 平手時每個人說的一句（2026-12-22；兩人組合不另外寫）
+const COOK_DRAW133 = {
+  lian: '跟人家一樣分……阿蓮剛才要是早一點點起鍋，說不定就不一樣了。',
+  qing: '平手？那不就跟沒比完一樣嘛！下次我切快一點，一定分得出來！',
+  mo: '在下把兩邊的分數加了三遍，真的一分不差。這種帳，在下還是頭一回記。',
+  miao: '吶，一樣分的話，是不是兩邊的菜都很好吃？青苗覺得這樣也很好。',
+  shan: '俺走鏢的時候，碰上實力差不多的，也是拱拱手，各走各的路。這樣不丟人。',
+  jiu: '呵呵，不輸也不贏，這種結果最磨人了。姊姊倒是看得很開心。',
+  tie: '兩塊鐵秤起來一樣重，那就看誰再多打幾錘。我明天再練！',
+  xuan: '平手耶！早知道我就少偷吃一口{D}，說不定就多一分了……',
+  jinling: '平手？我才不要平手。……我的{D}明明可以做得更好的，下次不會再這樣了。',
+  shenyan: '兩邊分數相同，評審也沒有算錯。這個案子先擱著，下次再審。',
+  ruyan: '各位看官，今天這一回停在平手。說書的人碰到這種地方，都要講一句「且聽下回分解」。',
+  aishan: '駝道上兩支駝隊同時走到綠洲，就坐下來一起喝水。平手就是這種感覺吧。',
+  yan: '我跟人比劍，也有過收劍的時候誰都沒輸。回去以後，兩邊都會練得更勤。',
+  xiefu: '料理對決：平手。雙方分數：相同。謝夫重算了三次。結論：還是相同。',
+  lubu: '平手？吾呂奉先跟人對決，從來沒有平手這種事！……好吧，今天有了。',
+  yaoguang: '不是贏，也不是輸……胸口有一點暖，又有一點癢。這種感覺，要叫什麼？',
+  baizhi: '兩邊一樣重，秤桿是平的。大家今天都累了，先喝碗湯，輸贏下次再說。',
+  moyu: '……一樣。……下次，多一分就好。',
+  aniu: '平手的話……今晚俺是可以多吃一碗飯，還是不行啊？',
+  sunpo: '平手好啊。老婆子活到這把年紀，看過多少人為了爭輸贏，把茶都放涼了。',
+  haire: '兩邊一樣好吃，那評審今天吃了六道好菜。我有點羨慕。',
+  mohui: '就差那麼一分。以前我會倒回去，把那一分找回來。現在這樣，我覺得也不錯。',
+  tiangu: '哎呀，怎麼會一樣分啦！早知道我就在{D}裡多放半匙糖！',
+  hailao: '平手？哈哈哈！兩條船同時進港，那就一起喝酒！下次老子先到！',
+  zhongwan: '兩邊一樣，剛剛好……我剛才緊張得連呼吸都忘了。',
+  guqu: '兩邊的曲子停在同一拍上。這種結尾很少見，我想把它記下來。',
+  hongxiao: '平手？兩個人跳到最後一起停，是很好看啦，可是我想當先謝幕的那個！',
+  xiaoqi: '各位看官，平手！這種場面，平常花錢都看不到！……可惜賞錢也只有一半。',
+  qiushui: '……風停了，兩邊的船都不動。等下次起風吧。',
+  laohuai: '兩棵樹結的果子一樣多，就看明年誰照顧得勤了。不急。',
+  huiming: '阿彌陀佛。不輸不贏，兩邊的菜都有人吃完，貧僧覺得這樣很好。',
+  xueshou: '平手……本座上次跟人平手，那個人後來就從江湖上消失了。……他是改行去賣布了。',
+  shiguang: '差一點點就贏，也差一點點就輸。這樣的日子，我會記得。',
 };
 
 const CookTalk133 = {
@@ -1482,8 +1521,8 @@ const CookTalk133 = {
   one(x) { return Array.isArray(x) ? U.pick(x) : x; },
   call(id) { try { return typeof Path109 !== 'undefined' && Path109.call ? Path109.call(id) : '少掌櫃'; } catch (e) { return '少掌櫃'; } },
   // slots：Duel.slots（三道菜各自的 { rid, chef }）；回傳 UI.dialog 用的台詞
-  lines(slots, won, close) {
-    const k = won ? 'win' : 'lose';
+  lines(slots, won, close, draw) {
+    const k = won ? 'win' : draw ? 'draw' : 'lose';
     const S = (slots || []).filter(s => s && s.chef);
     const dish = {};
     for (const s of S) if (s.rid && RECIPE[s.rid]) dish[s.chef] = RECIPE[s.rid].name;
@@ -1498,11 +1537,12 @@ const CookTalk133 = {
     if (cands.length) for (const [who, t] of U.pick(cands)) { out.push([who, fill(who, t)]); said.add(who); }
     for (const id of mates) {
       if (said.has(id)) continue;
+      if (draw) { out.push([id, fill(id, COOK_DRAW133[id] || '平手啊……下次一定分得出高下。')]); continue; }
       const s = COOK_SOLO133[id];
       out.push([id, s ? fill(id, CookTalk133.one(s[k])) : (won ? '呼……總算沒給客棧丟臉。' : '……下次一定贏回來。')]);
     }
     if (chefs.includes('player')) {
-      const key = (won ? 'win' : close ? 'close' : 'lose') + (mates.length ? '' : 'Solo');
+      const key = (won ? 'win' : draw ? 'draw' : close ? 'close' : 'lose') + (mates.length ? '' : 'Solo');
       out.push(['player', CookTalk133.one(COOK_ME133[key] || COOK_ME133[k])]);
     }
     return out;

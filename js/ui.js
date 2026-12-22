@@ -409,7 +409,7 @@ const UI = {
     if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）`);
     if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃，沒有雜役時由跑堂代勞（會分心）。`);
     $('#feed').innerHTML = `<div class="prep-info">
-      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}`}</div>
+      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : G.duelResults[State.month()] === 'draw' ? '平手' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}`}</div>
       ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
     </div>`;
   },
@@ -825,7 +825,7 @@ const UI = {
       <h3>古玩${cnt(G.curios.length)}</h3><div class="shop-list">${curios}</div>
       <h3>經營紀錄</h3>
       <div class="stats">接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・單日最高 ${st.bestDay.toLocaleString()} 文<br>
-        踢館 ${st.duelsWon} 勝 ${st.duelsLost} 敗・研發新菜 ${st.discovered} 道・住宿 ${st.lodgers} 人次・退房 ${st.checkouts || 0} 組<br>
+        踢館 ${Duel.record(st)}・研發新菜 ${st.discovered} 道・住宿 ${st.lodgers} 人次・退房 ${st.checkouts || 0} 組<br>
         夜間外出 ${st.outings || 0} 次・尋得寶物 ${st.treasures || 0} 件</div>
       <button class="btn sm danger" data-act="restart">放棄進度、重新開始</button>`;
   },

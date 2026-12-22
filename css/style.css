@@ -1056,6 +1056,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .dshow.won .ds-final div:first-child b { color: #c8322a; text-shadow: 0 0 10px #ffd060; }
 .dshow.lost .ds-final div:last-child b { color: var(--red2); }
 .ds-final i { font-size: 40px; font-style: normal; color: var(--ink2); }
+.dshow.drawn .ds-banner span { background: linear-gradient(#a07a34, #5e4214); }
 .dshow.lost .ds-banner span { background: linear-gradient(#6a6a72, #3a3a42); }
 .ds-table { margin: 6px auto; border-collapse: collapse; font-size: 13px; }
 .ds-table td, .ds-table th { border-bottom: 1px dashed var(--paper3); padding: 3px 8px; }

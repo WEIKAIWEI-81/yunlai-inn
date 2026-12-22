@@ -2973,6 +2973,7 @@ body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
 .sh114-du em, .sh114-pt em { font-style: normal; color: #8a6a40; margin-right: 4px; }
 .sh114-du i { font-style: normal; width: 22px; text-align: center; background: #e8dcc0; color: #6a5a40; }
 .sh114-du i.w { background: #3a7a3a; color: #fff; }
+.sh114-du i.d { background: #8a6a30; color: #fff; }
 .sh114-du i.l { background: #a0301c; color: #fff; }
 .sh114-pt { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 6px; font-size: 13px; }
 .sh114-pt small { margin-left: 3px; color: #8a6a40; }
@@ -4021,3 +4022,15 @@ table.market.crop181 td:nth-child(2) { white-space: nowrap; }
 @media (max-width: 385px) { .inn166.up { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }
 /* 魄商店的法寶說明整句寫完，不切掉 */
 @media (max-width: 760px) { .po175-d { -webkit-line-clamp: 5; } }
+
+/* ===== [v187story] 開場、早上演劇情時的版面 =====
+   作者 2026-12-22「劇情播放時，其他頁面看起來像壞掉」：這時右邊的面板和下面的紀錄都還沒有東西（main.js 的 newGame、beginDay 先清空），
+   原本露出一塊米色的空框和右半邊空底。改成遊戲畫面自己放大、擺在正中間，下面留給對話框；劇情說完面板畫出來，就回到平常的兩欄 */
+#main:has(> #panel:empty) :is(#feed, #rooms-strip, #ops-strip) { display: none; }
+@media (min-width: 961px), (orientation: landscape) and (max-height: 540px) {
+  #main:has(> #panel:empty) { display: flex; justify-content: center; align-items: flex-start; }
+  #main:has(> #panel:empty) > #stage-col { flex: none; width: min(100%, max(420px, (100vh - 330px) * 16 / 9)); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #main:has(> #panel:empty) > #stage-col { width: min(100%, (100vh - 165px) * 16 / 9); }
+}

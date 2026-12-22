@@ -303,7 +303,9 @@ const Game = {
     const fd = G.duelResults[12], emp = G.dungeon.flags.emperorDuel;
     if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，結果在一間小客棧栽了跟頭……是你吧？哈哈哈！']);
     else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房不丟人，因為天底下能讓他們出宮的客棧沒有幾家。']);
+    else if (emp === 'draw') lines.push(['uncle', '聽說宮裡的貴客來過，兩邊還打成平手？能跟御膳房打平的客棧，我走過這麼多地方，一間都沒聽過。']);
     else if (fd === 'win') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他那個誰都看不上眼的徒弟季冬，昨兒在你這裡輸了三道菜，氣得在雲上把筆記抄了三遍。……你竟然贏得了他，叔父真的沒想到。']);
+    else if (fd === 'draw') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟季冬跟你比了三道菜，總分一分不差。他回去悶了一整天，一直在想是哪一道少了一分。']);
     else if (fd === 'lose') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟回去一路都在講你的菜，說火候還差一點，可是心意是有的。有心意比什麼都重要。']);
     // 三條主線的結果
     const MR = Story.mainResults();
@@ -364,7 +366,7 @@ const Game = {
         ${Chronicle.ranksHTML(EV)}
         ${typeof Endings !== 'undefined' ? Endings.endHTML(END) : ''}
         <div class="stats">包場成功 ${EV.st.banquet} 次・踢館守住 ${EV.st.duels}/12<br>最終名聲 ${G.rep}（${State.repTitle()}）・持有 ${G.money.toLocaleString()} 文・客棧 ${State.level().name}<br>
-          接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・住宿 ${st.lodgers} 人次・踢館 ${st.duelsWon} 勝 ${st.duelsLost} 敗・菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}<br>
+          接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・住宿 ${st.lodgers} 人次・踢館 ${Duel.record(st)}・菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}<br>
           夜間探索 ${st.outings || 0} 次・擊退妖物 ${st.kills || 0} 隻${Explore.bossNames().length ? `・降伏 ${Explore.bossNames().join('、')}` : ''}</div>
         <h3>主線結局</h3><ul class="epilogues mains">${mains}</ul>
         <p class="hint">支線　${sides}</p>

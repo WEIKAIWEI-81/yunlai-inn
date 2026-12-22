@@ -101,6 +101,24 @@ const DUEL_JUDGES = {
   homesick: { name: '異鄉客', icon: '🧳', pref: (a) => `想念${CUISINES[a] ? CUISINES[a].region : ''}的家鄉味，${a}加分`, fn: (x) => x.r.cuisine === x.arg ? 16 : 0, arg: () => U.pick(REGIONAL) },
 };
 
+// 踢館平手時挑戰者說的話（用名字找；方子不會留下）
+const DUEL_DRAW_LINES = {
+  王麻子: '平手？哼，算你們運氣好。方子我先收著，哪天分出高下再說！',
+  麥穗兒: '平手！我爹的滷鍋沒有輸！……你們的也沒有。我回去再守幾天灶。',
+  霍長庚: '一分不差。你們的手藝，霍某服一半。改天到州城，請來臨波樓坐坐。',
+  甜姑: '哎呀，一樣分？那就誰也別得意，改天來渡口喝糖水，我們再比過！',
+  蜜三刀: '一樣甜，誰也沒贏誰。方子在下先收著，下次糖再熬得久一點。',
+  金鈴: '平手……？金鼎樓跟一間客棧平手？……這件事，你們不准到處講！',
+  慧明禪師: '善哉。兩邊的菜分不出高下。貧僧回去再想一想，是哪裡還沒想通。',
+  一粒: '一、一樣分？那師父算是贏回來了，還是沒有贏回來啊……',
+  御膳房總管: '平手？咱家在宮裡當差這麼多年，還沒碰過這種事。回去這一趟，可不好寫。',
+  天廚子: '平手。天下第二跟你們打成平手……這個第二，我得回去重新想一想。',
+  邵遠舟: '平手。歇了一年的刀還能跟你們打平，邵某很高興。等歸鶴樓開張，我們再比一場。',
+  卓青禾: '不分高下。老身二十年沒下山，這一趟沒有白走。方子等你們贏了老身再說。',
+  季冬: '三道菜加起來，一分不差……我回去要怎麼跟師父說？師父一定會笑我。',
+};
+const DUEL_DRAW_EMPEROR = '聖上說，兩邊的菜一樣好，誰也沒有輸。匾先不題，等分出高下再說。';
+
 const Duel = {
   // ---------- 出題 ----------
   makeDemand(m) {
@@ -514,8 +532,10 @@ const Duel = {
     });
     this.sumMine = this.rounds.reduce((a, r) => a + r.mine, 0);
     this.sumTheirs = this.rounds.reduce((a, r) => a + r.theirs, 0);
-    this.won = this.sumMine >= this.sumTheirs;
-    this.close = !this.won && this.sumMine >= this.sumTheirs * DUEL_CLOSE;   // 雖敗猶榮
+    // 作者 2026-12-22：每月踢館同分算平手（獎勵一半、沒有菜譜，對手不會上門加入）；天璇、晏七味、食仙的特別挑戰同分照舊算過關
+    this.draw = !this.sp && this.sumMine === this.sumTheirs;
+    this.won = !this.draw && this.sumMine >= this.sumTheirs;
+    this.close = !this.won && !this.draw && this.sumMine >= this.sumTheirs * DUEL_CLOSE;   // 雖敗猶榮
     this.chef = this.slots[0].chef;   // 舊介面相容：第一位廚師
   },
   // 賽後講評：輸在哪裡、贏在哪裡（給結算畫面用）
@@ -651,9 +671,9 @@ const Duel = {
       t += 800;
     }
     at(t, () => {
-      const win = rd.mine >= rd.theirs ? 'me' : 'opp';
-      const e = $m('#ds-' + win); if (e) e.classList.add('win');
-      const s = $m('.ds-say'); if (s) { s.className = 'ds-say on'; s.innerHTML = win === 'me' ? `這一道，<b>雲來客棧</b>勝！（${rd.mine} : ${rd.theirs}）` : `這一道，<b>${U.esc(this.ch.name)}</b>勝。（${rd.mine} : ${rd.theirs}）`; }
+      const tie = rd.mine === rd.theirs, win = tie ? '' : rd.mine > rd.theirs ? 'me' : 'opp';
+      const e = win && $m('#ds-' + win); if (e) e.classList.add('win');
+      const s = $m('.ds-say'); if (s) { s.className = 'ds-say on'; s.innerHTML = tie ? `這一道，兩邊<b>平手</b>。（${rd.mine} : ${rd.theirs}）` : win === 'me' ? `這一道，<b>雲來客棧</b>勝！（${rd.mine} : ${rd.theirs}）` : `這一道，<b>${U.esc(this.ch.name)}</b>勝。（${rd.mine} : ${rd.theirs}）`; }
       const sk = $m('[data-act="duelSkip"]'); if (sk) sk.hidden = true;
       const nx = $m('.ds-next'); if (nx) nx.hidden = false;
     });
@@ -675,14 +695,14 @@ const Duel = {
   },
   // 最終揭曉：總分跳動、勝方彩帶
   showFinal() {
-    const ch = this.ch, won = this.won, rev = this.review();
-    const rows = this.rounds.map((rd, i) => `<tr class="${rd.mine >= rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>（${U.esc(State.name(rd.chef))}）</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>（${U.esc(rd.opp.chef)}）</small></td></tr>`).join('');
+    const ch = this.ch, won = this.won, draw = this.draw, rev = this.review();
+    const rows = this.rounds.map((rd, i) => `<tr class="${rd.mine === rd.theirs ? '' : rd.mine > rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>（${U.esc(State.name(rd.chef))}）</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>（${U.esc(rd.opp.chef)}）</small></td></tr>`).join('');
     const conf = won ? `<div class="ds-confetti">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 97) % 100}%;animation-delay:${(i % 9) * 0.18}s;background:${['#e8b828', '#d84a3a', '#5aa0e0', '#60c060', '#e070c0'][i % 5]}"></i>`).join('')}</div>` : '';
-    UI.modal(`<div class="dshow final ${won ? 'won' : 'lost'}">${conf}
-      <div class="ds-banner"><span>${won ? '守館勝利！' : this.close ? '惜敗……' : '敗北……'}</span></div>
+    UI.modal(`<div class="dshow final ${won ? 'won' : draw ? 'drawn' : 'lost'}">${conf}
+      <div class="ds-banner"><span>${won ? '守館勝利！' : draw ? '平手' : this.close ? '惜敗……' : '敗北……'}</span></div>
       <div class="ds-final"><div><small>雲來客棧</small><b class="ds-count" data-n="${this.sumMine}">0</b></div><i>:</i><div><small>${U.esc(ch.name)}</small><b class="ds-count" data-n="${this.sumTheirs}">0</b></div></div>
       <table class="ds-table"><tr><th></th><th>我方</th><th>分</th><th>分</th><th>對手</th></tr>${rows}</table>
-      ${rev.length ? `<div class="ds-review"><b>${won ? '評審講評' : this.close ? '評審講評：只差一點' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
+      ${rev.length ? `<div class="ds-review"><b>${won || draw ? '評審講評' : this.close ? '評審講評：只差一點' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
       <div class="ds-ctrl"><button class="btn big primary" data-act="duelFinal">繼續 ▶</button></div>
     </div>`, [], { noClose: true, wide: true, cls: 'dshow-modal' });
     const els = [...document.querySelectorAll('.dshow .ds-count')];
@@ -699,7 +719,7 @@ const Duel = {
 
   // ---------- 結算 ----------
   settle() {
-    const won = this.won, ch = this.ch, rw = ch.reward, m = this.m;
+    const won = this.won, draw = !!this.draw, ch = this.ch, rw = ch.reward, m = this.m;
     const chefs = [...new Set(this.slots.map(s => s.chef))];
     const got = [];
     let repDelta;
@@ -714,27 +734,38 @@ const Duel = {
       if (rw.warp && typeof Warp !== 'undefined') got.push(Warp.give(rw.warp));   // v17：踢館送縮地符
       if (rw.pill && typeof Exp56 !== 'undefined') got.push(Exp56.give(rw.pill));   // v56：踢館送悟道丹
       for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') Aff.add(c, 5); c.attr.cook = Math.min(100, c.attr.cook + 2); }
+    } else if (draw) {   // 平手：銀兩、名聲、好感、廚藝都是贏的一半；菜譜、道具、寶物不給
+      G.stats.duelsDrawn = (G.stats.duelsDrawn || 0) + 1;
+      G.duelResults[m] = 'draw';
+      const half = Math.floor(rw.money / 2);
+      G.money += half; got.push(`${half} 文`);
+      repDelta = Math.floor(rw.rep / 2);
+      for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') Aff.add(c, 2); c.attr.cook = Math.min(100, c.attr.cook + 1); }
     } else {
       G.stats.duelsLost++;
       G.duelResults[m] = 'lose';
       repDelta = this.close ? 0 : this.emperor ? -50 : -(8 + m);   // v25：只差一點（對手的九成二以上）算雖敗猶榮，不掉名聲
       for (const id of chefs) { const c = G.companions[id]; c.attr.cook = Math.min(100, c.attr.cook + 1); }
     }
-    if (this.emperor) { G.dungeon.flags.emperorDuel = won ? 'win' : 'lose'; }
+    if (this.emperor) { G.dungeon.flags.emperorDuel = won ? 'win' : draw ? 'draw' : 'lose'; }
     G.rep = Math.max(0, G.rep + repDelta);
-    this.result = { won, repDelta, got, chefs, mine: this.sumMine, theirs: this.sumTheirs, close: !!this.close };
+    this.result = { won, draw, repDelta, got, chefs, mine: this.sumMine, theirs: this.sumTheirs, close: !!this.close };
     return this.result;
   },
+  // 踢館戰績：有平手過才寫「平」
+  record(st = G.stats) { return `${st.duelsWon} 勝 ${st.duelsLost} 敗${st.duelsDrawn > 0 ? ` ${st.duelsDrawn} 平` : ''}`; },
+  drawLine() { return this.emperor ? DUEL_DRAW_EMPEROR : DUEL_DRAW_LINES[this.ch.name] || '平手……今天就先這樣，下次再分個高下。'; },
   finish() {
     if (this.sp && this.finishSpecial) return this.finishSpecial(this.won);
     const res = this.settle(), ch = this.ch;
-    const lines = [[{ name: ch.name, look: ch.look }, res.won ? ch.winLine : ch.loseLine]];
+    const lines = [[{ name: ch.name, look: ch.look }, res.won ? ch.winLine : res.draw ? this.drawLine() : ch.loseLine]];
     if (res.won) lines.push(['narr', `守館勝利！（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
+    else if (res.draw) lines.push(['narr', `平手。（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
     else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點就贏了，街坊都說你們輸得很漂亮，所以名聲沒有掉。掌勺的幾位廚藝進步了一點。`]);
     else lines.push(['narr', `守館失利……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝進步了一點。`]);
     if (this.emperor && res.won) lines.push(['narr', '聖上提筆，題了四個字：「天下一味」。這塊御賜的匾，掛上了雲來客棧的大堂。']);
     // v133：掌勺的每個人各說一句，寫好的兩人組合先說（台詞在 story-09.js 的 v133talk）
-    if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close));
+    if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close, res.draw));
     else {
       const helper = res.chefs.find(id => id !== 'player');
       if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);
