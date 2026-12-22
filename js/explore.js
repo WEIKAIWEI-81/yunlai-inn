@@ -129,7 +129,8 @@ const Explore = {
       kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
     };
     for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
-    Explore.run.next = fi0;   // v43：出發對話時先把要去的那一層畫出來（調暗），不要整片黑
+    if (typeof Hint100 !== 'undefined') Hint100.hold(Explore.run);   // v175：出門前在客棧走到的支線步驟，提示留到早上演（story-09）
+    Explore.run.next = fi0;  // v43：出發對話時先把要去的那一層畫出來（調暗），不要整片黑
     if (typeof HP42 !== 'undefined') HP42.init(Explore.run);   // v42c：每個人各自的體力
     if (!Explore.headless) {
       Game.phase = 'explore';
@@ -1408,29 +1409,31 @@ const Explore = {
     if (!fid) {
       let ok = false;
       const nf = r && r.area && r.area.floors && r.area.floors[r.next || 0];
-      if (nf) try { const b0 = Explore.bgFor(nf.id); if (b0 && b0.c) { g.drawImage(b0.c, 0, 0); g.fillStyle = 'rgba(10,8,16,0.6)'; g.fillRect(0, 0, 320, 180); ok = true; } } catch (e) { Dbg.err(e); }
+      if (nf) try { const b0 = Explore.bgFor(nf.id); if (b0 && b0.c) { g.drawImage(b0.c, 0, 0); if (Far180.FAR[nf.id]) Far180.draw(g, nf.id, Explore.t, true); g.fillStyle = 'rgba(10,8,16,0.6)'; g.fillRect(0, 0, 320, 180); ok = true; } } catch (e) { Dbg.err(e); }
       if (!ok) { g.fillStyle = '#0a0810'; g.fillRect(0, 0, 320, 180); }
       return;
     }
     const bg = Explore.bgFor(fid);
     const sx = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 6 * Explore.shake / 0.35) : 0;
     const sy = Explore.shake > 0 ? Math.round((Math.random() - 0.5) * 4 * Explore.shake / 0.35) : 0;
+    if (sx || sy) g.drawImage(bg.c, 0, 0);   // 震動時先鋪一層不動的背景，邊緣才不會露出空白
     g.save();
     g.translate(sx, sy);
     g.drawImage(bg.c, 0, 0);
     const t = Explore.t;
     { const dk = Explore.deco[fid]; if (dk) { try { dk(g, t); } catch (e) { Dbg.err(e, 'Explore.deco'); } } }
-    // 光源
+    // 光源（v180：走進王房的鏡頭推過去時，這一層的燈火先不畫）
+    const lamps = Far180.walking() ? [] : bg.L;
     g.save();
     g.globalCompositeOperation = 'lighter';
-    for (const L of bg.L) {
+    for (const L of lamps) {
       const fl = 0.75 + 0.25 * Math.sin(t * 6 + L.x) * Math.sin(t * 3.3 + L.y);
       g.globalAlpha = 0.09 * fl;
       g.fillStyle = L.c;
       for (let k = L.r; k > 1; k -= Math.max(1.5, L.r / 4)) { g.beginPath(); g.arc(L.x, L.y, k * (0.9 + 0.1 * fl), 0, Math.PI * 2); g.fill(); }
     }
     g.restore();
-    for (const L of bg.L) if (L.flame) {
+    for (const L of lamps) if (L.flame) {
       const h = 3 + Math.round(Math.abs(Math.sin(t * 9 + L.x)) * 2);
       g.fillStyle = L.fc || '#ffb040'; g.fillRect(L.x - 2, L.y - h + 2, 4, h);
       g.fillStyle = '#fff0a0'; g.fillRect(L.x - 1, L.y - h + 3, 2, h - 1);
@@ -1492,15 +1495,18 @@ const Explore = {
       const spr = hum ? getCharSprite(d.look).idle : Explore.enemySprite(id, L57 ? L57.s : fw58 / 2);
       const w = hum ? 36 : L57 ? L57.w : fw58, hh = hum ? 54 : w;
       const bx0 = L57 ? L57.x : 240, x0 = bx0 - w / 2, y0 = (L57 ? L57.foot : 166) - hh;
+      const root = !!(L57 && BOSS57.ROOT[id]), hop = !L57 || !!BOSS57.AIR[id];   // 底部固定的頭目、動作時會離地的
       let x = x0, y = y0;
       const fly = ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(L57 && L57.ground);
       if (fly) y -= 10 + Math.round(Math.sin(t * 3) * 3);
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
+      const xr = x;
       if (Explore.anim.enemyLunge) x -= Math.round(Math.sin((1 - Explore.anim.enemyLunge / 0.3) * Math.PI) * 22 * (L57 ? L57.lunge : 1));
       if (Explore.anim.enemyHit) x += Math.round(Math.sin(Explore.anim.enemyHit * 40) * 2);
       const xf0 = x, yf0 = y, fdg = Explore.anim.foeDodge ? 1 - Explore.anim.foeDodge / 0.34 : -1;   // v44：敵人閃開
-      if (fdg >= 0) { x += Math.round(Math.sin(fdg * Math.PI) * 15 * (L57 ? L57.lunge : 1)); y -= Math.round(Math.sin(fdg * Math.PI) * 4); }
-      const hx57 = L57 ? L57.cx + (x - x0) : x + w / 2, hy57 = L57 ? L57.cy + (y - y0) : y + w / 2;   // 光暈、血條、台詞對準的地方
+      if (fdg >= 0) { x += Math.round(Math.sin(fdg * Math.PI) * 15 * (L57 ? L57.lunge : 1)); if (hop) y -= Math.round(Math.sin(fdg * Math.PI) * 4); }
+      const xe = root ? xr + Math.round((x - xr) / 2) : x;   // 光暈、血條跟著身體中段走
+      const hx57 = L57 ? L57.cx + (xe - x0) : x + w / 2, hy57 = L57 ? L57.cy + (y - y0) : y + w / 2;   // 光暈、血條、台詞對準的地方
       if (d.boss && b) {
         // v172（2026-12-21）：光暈改用一格一格的圓（跟其他特效同一種畫法，邊緣不再是平滑的弧線）。
         // 蓄力時原本整圈換成大紅色，光暈大的頭目會把整個畫面蓋成一片紅、什麼都看不清楚；改成原本的光暈留著，身後再加一圈比較小的紅光
@@ -1514,26 +1520,30 @@ const Explore = {
       }
       if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
       const fx57 = L57 && BOSS57.fx && BOSS57.fx[id];   // v57b：繞在頭目身邊的半透明霧（身後一層、身前一層）
-      if (fx57) fx57(g, x, y, w, t, 'back');
+      if (fx57) fx57(g, root ? xr : x, y, w, t, 'back');
       if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'back', L57);
       if (!b && !en) g.globalAlpha = Explore.anim.enemyDie / EX_DIE_FADE;
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
       const paintFoe = (px, py) => {
+        if (root && px !== xr) { g.save(); try { BOSS57.lean(g, px - xr, y0 + hh, hh); paintFoe(xr, py); } finally { g.restore(); } return; }
         if (hum) { g.save(); g.translate(Math.round(px) + w, Math.round(py)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
         else { const q = MonArt.padRect ? MonArt.padRect(spr, Math.round(px), Math.round(py), w, w) : [Math.round(px), Math.round(py), w, w]; g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); }   // v43：圖有留白
       };
-      {   // v44：殘影——閃開、撲上來的時候
+      const shore = L57 ? BOSS57.shore(id) : null;
+      g.save();
+      try {   // v44：殘影——閃開、撲上來的時候
+        if (shore) { g.beginPath(); g.rect(-20, -40, 360, shore + 40); g.clip(); }   // 水裡的頭目不蓋到前面的石台
         const a0 = g.globalAlpha;
-        if (fdg >= 0) { for (let j = 3; j >= 1; j--) { const kk = fdg - j * 0.14; if (kk > 0) { g.globalAlpha = a0 * (0.34 - j * 0.08); paintFoe(xf0 + Math.round(Math.sin(kk * Math.PI) * 15), yf0 - Math.round(Math.sin(kk * Math.PI) * 4)); } } }
-        else if (Explore.anim.enemyLunge) { const lk = 1 - Explore.anim.enemyLunge / 0.3; for (let j = 2; j >= 1; j--) { const kk = lk - j * 0.13; if (kk > 0) { g.globalAlpha = a0 * (0.3 - j * 0.1); paintFoe(x + Math.round(Math.sin(lk * Math.PI) * 22) - Math.round(Math.sin(kk * Math.PI) * 22), y); } } }
+        if (fdg >= 0) { for (let j = 3; j >= 1; j--) { const kk = fdg - j * 0.14; if (kk > 0) { g.globalAlpha = a0 * (0.34 - j * 0.08); paintFoe(xf0 + Math.round(Math.sin(kk * Math.PI) * 15 * (L57 ? L57.lunge : 1)), yf0 - (hop ? Math.round(Math.sin(kk * Math.PI) * 4) : 0)); } } }
+        else if (Explore.anim.enemyLunge) { const lk = 1 - Explore.anim.enemyLunge / 0.3; for (let j = 2; j >= 1; j--) { const kk = lk - j * 0.13; if (kk > 0) { g.globalAlpha = a0 * (0.3 - j * 0.1); paintFoe(x + Math.round((Math.sin(lk * Math.PI) - Math.sin(kk * Math.PI)) * 22 * (L57 ? L57.lunge : 1)), y); } } }
         g.globalAlpha = a0;
-      }
-      paintFoe(x, y);
+        paintFoe(x, y);
+      } finally { g.restore(); }
       if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'front', L57);
-      if (fx57) fx57(g, x, y, w, t, 'front');
+      if (fx57) fx57(g, root ? xr : x, y, w, t, 'front');
       const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
       const top57 = L57 ? L57.top + (y - y0) : y;   // v57：露出一部分的巨獸，血條和台詞放在頭上
-      A.x = L57 ? L57.cx + (x - x0) : x + w / 2; A.y = top57 - (b ? 9 : 2); A.t = performance.now();
+      A.x = L57 ? L57.cx + (xe - x0) : x + w / 2; A.y = top57 - (b ? 9 : 2); A.t = performance.now();
       g.globalAlpha = 1;
       if (b) {
         const bw = Math.round(L57 ? L57.bar : Math.max(36, w * 0.8)), bc = L57 ? L57.cx : 240, bx = Math.round(bc - bw / 2), by = Math.max(14, Math.round(top57 - 8));
@@ -1879,9 +1889,71 @@ Object.assign(Explore, {
     for (const p of Explore.sparks) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; else { p.vx *= 0.92; p.vy *= 0.92; } }
     Explore.sparks = Explore.sparks.filter(p => p.t < p.life);
   },
+  // v177：在原本的特效上加強，不另外畫圖。把這一格的特效再畫到一張小圖上，照它的形狀補深色描邊和白熱的芯；
+  // 命中那一刻加震動，再用特效自己的顏色噴碎光
+  _fxC: null,
+  fxHit: {},   // 沒有登記在 fxImp 的招式，幾成的時候打中（只給加強用，不影響傷害數字跳出來的時間）
+  fxEdge(g, live, imps) {
+    if (typeof document === 'undefined' || (Explore.run && Explore.run.fast)) return;
+    live = live.filter(([, e]) => !e.from || e.from.x > 150 || (e.to || []).some((t) => t.x > 150));   // 補血、護身的招照原本的畫，描邊會蓋到人臉
+    if (!live.length) return;
+    const W = 320, H = 180;
+    let C = Explore._fxC;
+    if (!C) {
+      const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+      const c = mk(), o = mk(), x = c.getContext('2d', { willReadFrequently: true }), y = o.getContext('2d');
+      C = Explore._fxC = { x, o, y, im: y.createImageData(W, H), body: new Uint8Array(W * H) };
+    }
+    const x = C.x, sp = Explore.sparks, n0 = sp.length, sh = Explore.shake;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
+    try { for (const [f, e, p] of live) { x.save(); try { f(x, e, p); } finally { x.restore(); } } }   // 音效、火花都只發一次，剛才已經發過
+    catch (err) { Dbg.err(err, 'fxEdge'); return; }
+    finally { if (Explore.sparks === sp) sp.length = Math.min(sp.length, n0); Explore.shake = sh; }
+    const s = x.getImageData(0, 0, W, H).data, A = new Uint32Array(s.buffer), D = C.im.data, B = C.body;
+    let r = 0, gg = 0, b = 0, n = 0, x0 = W, x1 = 0, y0 = H, y1 = 0;   // x0～y1：有特效的範圍，外面不用算
+    D.fill(0);
+    B.fill(0);
+    for (let i = 0, k = 0; i < B.length; i++, k += 4) {
+      if (!A[i]) continue;
+      const m = Math.max(s[k], s[k + 1], s[k + 2]);
+      B[i] = s[k + 3] >= 150 && m >= 150 ? (m >= 235 && m - Math.min(s[k], s[k + 1], s[k + 2]) >= 60 ? 2 : 1) : 0;
+      if (B[i]) { const u = i % W, v = (i - u) / W; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; }
+      if (B[i] && Math.min(s[k], s[k + 1], s[k + 2]) < 190) { r += s[k]; gg += s[k + 1]; b += s[k + 2]; n++; }
+    }
+    for (let j = Math.max(2, y0 - 1), je = Math.min(H - 3, y1 + 1); j <= je; j++) for (let i = Math.max(2, x0 - 1), ie = Math.min(W - 3, x1 + 1); i <= ie; i++) {
+      const q = j * W + i, k = q * 4;
+      if (B[q]) {
+        // 白芯只加在細長的光束、火舌、刀光中間；大塊的東西（鐘、鏡子、月亮）留著原本的明暗
+        if (B[q] === 2 && B[q - 2] && B[q + 2] && B[q - W * 2] && B[q + W * 2] && !(i > 8 && i < W - 9 && j > 8 && j < H - 9 && B[q - 8] && B[q + 8] && B[q - W * 8] && B[q + W * 8])) { D[k] = D[k + 1] = D[k + 2] = 255; D[k + 3] = 140; }
+        continue;
+      }
+      if (!(B[q - 1] || B[q + 1] || B[q - W] || B[q + W])) continue;
+      for (let e = 0; e < 4; e++) {
+        const v = q + (e === 0 ? -1 : e === 1 ? 1 : e === 2 ? -W : W);
+        if (!B[v] || !!B[v - 1] + !!B[v + 1] + !!B[v - W] + !!B[v + W] < 2) continue;   // 單一個小點不描邊
+        D[k] = s[v * 4] * 0.2; D[k + 1] = s[v * 4 + 1] * 0.14; D[k + 2] = s[v * 4 + 2] * 0.24 + 8; D[k + 3] = 215; break;
+      }
+    }
+    if (x1 >= x0) { C.y.putImageData(C.im, 0, 0); g.globalAlpha = 1; g.drawImage(C.o, 0, 0); }
+    for (const [, e, p] of live) {
+      const at = imps[e.k];
+      if (at == null || p < at || (e.fired && e.fired._v177) || !(e.to || []).length || !e.fired) continue;
+      e.fired._v177 = true;
+      const c = n ? '#' + [r, gg, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('') : '#ffe8b0';
+      Explore.shake = Math.max(Explore.shake || 0, 0.32);
+      for (const t of e.to) { Explore.burst(t.x, t.y, 12, [c, '#ffffff', c], 125, 0.5, 90, 2); Explore.burst(t.x, 164, 7, [c, '#ffffff'], 80, 0.4, 160, 2); }
+    }
+  },
   drawFx(g, T) {
     if (!Explore.sfx.length && !Explore.sparks.length) return;
-    let flash = 0, dark = 0;
+    let flash = 0, dark = 0, dim = 0;
+    const live = [], imps = Object.assign({}, Explore.fxHit, Explore.fxImp);
+    for (const e of Explore.sfx) {   // v177：招式放到命中前後，場景先暗一點，招式才亮
+      if (e.t < e.d || !(e.k in imps) && e.k !== 'm39') continue;
+      const p = Math.min(1, (e.t - e.d) / e.life), foe = e.k !== 'm39' && (e.to || []).length;
+      dim = Math.max(dim, (foe ? 0.34 : 0.16) * Math.min(1, p * 6, (1 - p) * 4));
+    }
+    if (dim > 0.01) { g.globalAlpha = dim; g.fillStyle = '#04030c'; g.fillRect(0, 0, 320, 180); g.globalAlpha = 1; }
     for (const e of Explore.sfx) {
       if (e.t < e.d) continue;
       const p = Math.min(1, (e.t - e.d) / e.life);
@@ -1891,8 +1963,10 @@ Object.assign(Explore, {
       const o = f(g, e, p) || {};
       g.restore();
       flash = Math.max(flash, o.flash || 0); dark = Math.max(dark, o.dark || 0);
+      live.push([f, e, p]);
     }
     g.globalAlpha = 1;
+    if (live.length) Explore.fxEdge(g, live, imps);
     if (dark) { g.fillStyle = `rgba(0,0,10,${dark})`; g.fillRect(0, 0, 320, 180); }
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of Explore.sparks) {
@@ -1978,6 +2052,71 @@ const FX = {
         FX.line(g, x, y, x + Math.cos(an) * R, y + Math.sin(an) * R, 1, c, a);
       }
       FX.disc(g, x, y, cr, cr, c, a);
+    }
+  },
+  // 水面的起伏：三道快慢不同的波疊在一起，浪尖窄、浪谷寬（回傳大約 -1～1）
+  sea(x, t) {
+    const v = Math.sin(x * 0.052 - t * 1.5) * 0.5 + Math.sin(x * 0.11 - t * 2.3 + 1.3) * 0.3 + Math.sin(x * 0.027 + t * 0.7 + 4) * 0.35;
+    return v > 0 ? v * v * 1.1 + v * 0.35 : v * 0.7;
+  },
+  // 一道往前走的浪：先從低低的湧浪立起來，浪尖往前捲、拍下去，碎成白沫往前衝，最後退掉
+  //   q 進度 0～1、x 浪尖的位置、H 最高多高、dir 往哪邊走、gy 地面、L 浪背多長、c [深, 中, 淺]、a 透明度、t 時間、brk [開始捲, 拍下, 碎完]
+  surf(g, o) {
+    const q = o.q, D = o.dir || -1, gy = o.gy || 167, t = o.t || 0, [c0, c1, c2] = o.c, B = o.brk || [0.2, 0.5, 0.72], s0 = o.s || 0;
+    const ease = (v) => v * v * (3 - 2 * v), h1 = (n) => { const v = Math.sin((n + s0) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+    const b = ease(FX.seg(q, B[0], B[1])), f = ease(FX.seg(q, B[1], B[2])), out = FX.seg(q, 0.82, 1);
+    const H = o.H * (0.3 + 0.7 * ease(FX.seg(q, 0, B[1] * 0.8))) * (1 - 0.52 * f) * (1 - ease(out)), a = (o.a == null ? 1 : o.a) * Math.min(1, q * 9) * (1 - 0.6 * out);
+    if (H < 1.5 || a <= 0.01) return;
+    const L = (o.L || o.H * 1.25 + 14) * 1.15, F = o.H * (0.95 - 0.35 * b) + 6 + f * o.H * 0.3, X = o.x, small = o.H < 26, st = small ? 1 : 2;
+    const put = (u, yTop, h, c, al, w) => { h = Math.round(h); if (h < 1 || al <= 0.01) return; const x = Math.round((X + D * u) / st) * st; if (x < -4 || x > 322) return; g.globalAlpha = Math.min(1, al); g.fillStyle = c; g.fillRect(x, Math.round(yTop), w || st, h); };
+    // 浪身：水留在原地上下動，是形狀在往前走，所以水紋跟著世界座標走，不跟著浪走
+    for (let u = -L; u <= F; u += st) {
+      const wx = Math.round((X + D * u) / st) * st, v = u < 0 ? -u / L : u / F;
+      let k = u < 0 ? Math.pow(1 - Math.pow(v, 1.55), 1.7) : Math.pow(1 - v, 1.35 + 2.1 * b * (1 - f));
+      if (u < 0) k += 0.1 * Math.sin(wx * 0.11 + t * 2.2) * v * (1 - v) * 4;                 // 浪背後面跟著的小浪
+      if (f > 0) k += f * 0.13 * (Math.abs(Math.sin(u * 3.4 / o.H - t * 5)) + Math.abs(Math.sin(u * 6.1 / o.H + t * 6.5)) - 1) * (1 - v);   // 碎掉以後的翻騰
+      const h = H * Math.max(0, k); if (h < 1) continue;
+      const y = gy - h, deep = h * (0.42 + 0.1 * Math.sin(wx * 0.07 + t * 1.7));
+      put(u, y, h, c0, 0.55 * a); put(u, y, h - deep, c1, 0.6 * a);
+      if (h > 7) put(u, y, h * (0.16 + 0.16 * b), c2, 0.3 * a * (1 - v * 0.7));               // 浪頂薄，透光
+      const r = h1(wx * 0.37);
+      if (u > 0 && h > 9 && r > 0.45) { const m = (t * (1.1 + r) + r * 7) % 1; put(u, gy - h * (0.1 + 0.8 * m), Math.max(2, h * 0.12), c2, 0.5 * a * Math.sin(m * Math.PI)); }   // 浪面的水往上吸
+      else if (u < -4 && h > 6 && r > 0.72) put(u, gy - h * (0.25 + 0.6 * h1(wx * 0.91)), 1, c2, 0.55 * a, st * 2);   // 浪背上的泡沫線
+      const near = 1 - Math.abs(u) / (small ? 9 : u > 0 && f < 0.5 ? 9 : 26), foam = near + 0.5 * Math.sin(u * 0.27 + t * 3) + 0.35 * Math.sin(u * 0.63 - t * 4.1) - 0.35 + b * 0.35 + f * 0.8;
+      if (foam > 0.1) { put(u, y - (f > 0.3 ? 1 : 0), Math.min(h, 1 + foam * (small ? 1.6 : 3.2) + f * H * 0.16), c2, 0.8 * a); put(u, y, 1 + (foam > 0.8 && !small ? 1 : 0), '#ffffff', 0.92 * a); }
+    }
+    // 捲起來的浪頭：從浪尖往前拋出去，沿著弧線落下
+    const R = H * (0.34 + 0.08 * f), lip = b * (1 - f);
+    if (lip > 0.06 && H > 5) {
+      const TH = 2.75 * b, n = Math.max(8, Math.round(R * 5 / st)), top = gy - H + H * 0.5 * f, pu = (w) => R * 1.28 * Math.sin(w) + R * 0.1 * w, py = (w) => top + R * 1.12 * (1 - Math.cos(w));
+      const faceY = (u) => gy - H * Math.pow(Math.max(0, 1 - Math.max(0, u) / F), 1.35 + 2.1 * b * (1 - f)), A = a * Math.min(1, lip * 1.6);
+      // 浪頭底下的暗處（浪管）
+      for (let u = 0; u <= pu(Math.min(TH, 1.5)); u += st) { const w = Math.asin(Math.min(1, u / (R * 1.4))), y = py(w); put(u, y, Math.min(faceY(u), py(Math.PI - w)) - y, c0, 0.62 * A); }
+      for (let i = 0; i <= n; i++) {
+        const w = i / n * TH, u = pu(w), y = py(w), th = Math.max(st, H * FX.lerp(0.23, 0.07, w / 2.75)); if (y + th > gy) break;
+        put(u, y, th, c1, 0.85 * A, st + 1); put(u, y, th * 0.6, c2, 0.85 * A, st + 1); put(u, y - (w > 1 ? 1 : 0), Math.max(1, th * 0.3), '#ffffff', 0.95 * A, st + (w > 1.2 && !small ? 1 : 0));
+        if (!small && i % 3 === 0 && w > 0.9) put(u + 1 + 3 * h1(i * 3.1 + Math.floor(t * 12)), y + 3 * h1(i * 1.3 + Math.floor(t * 12)), 2, '#ffffff', 0.75 * A);   // 浪尖碎開的邊
+      }
+      // 浪尖甩出去的水珠
+      const m = small ? 5 : 16;
+      for (let i = 0; i < m; i++) {
+        const z = (t * (1.5 + h1(i) * 0.9) + h1(i * 2.7)) % 1, w0 = TH * (0.3 + 0.5 * h1(i * 5.3)), u = pu(w0) + z * H * (0.12 + 0.3 * h1(i * 1.9)), y = py(w0) - H * 0.22 * h1(i * 4.1) * Math.sin(z * Math.PI) + z * z * H * 0.5;
+        if (y < gy) put(u, y, i % 3 ? st : st + 1, i % 2 ? '#ffffff' : c2, (1 - z) * 0.85 * A);
+      }
+    }
+    // 拍下去以後：前緣一團團白沫翻滾、往上噴
+    if (f > 0.02) {
+      const m = small ? 6 : 24;
+      for (let i = 0; i < m; i++) {
+        const u = F * (1.02 - 1.25 * h1(i * 1.7)), y = gy - H * (0.12 + 0.55 * h1(i * 2.9)) * (0.65 + 0.35 * Math.sin(t * (7 + h1(i) * 5) + i * 2)), rr = Math.max(1, H * (0.03 + 0.05 * h1(i * 3.7)));
+        for (let j = 0; j < 4; j++) { const s1 = Math.max(st, Math.round(rr * (0.5 + 0.7 * h1(i * 9 + j)))); put(u + (h1(i * 4 + j) - 0.5) * rr * 3.4, y + (h1(i * 6 + j * 3) - 0.5) * rr * 1.8, s1, (i + j) % 3 ? c2 : '#ffffff', 0.85 * f * a, s1 + 1); }   // 一小叢一小叢的白沫
+        const z = (t * (1.3 + h1(i * 7)) + h1(i * 6.1)) % 1; put(u + z * H * 0.25, gy - H * 0.3 - Math.sin(z * Math.PI) * H * (0.35 + 0.6 * h1(i * 8.3)), st, '#ffffff', (1 - z) * f * a);
+      }
+    }
+    // 走過的地上留一層水和泡沫，慢慢往回退
+    for (let i = 0; i < (small ? 8 : 22); i++) {
+      const u = -L * (0.45 + 0.9 * h1(i * 2.3)) - out * 12, w = 2 + Math.round(h1(i * 5.9) * (small ? 3 : 7));
+      put(u, gy - 1 + (i % 3), 1, i % 3 ? c2 : '#ffffff', 0.6 * a * FX.seg(q, 0.15, 0.4), w);
     }
   },
   lerp(a, b, t) { return a + (b - a) * t; },

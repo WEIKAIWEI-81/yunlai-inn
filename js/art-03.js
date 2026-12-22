@@ -211,12 +211,10 @@
     SAT(e, p, 0, 'x_tide');
     [[0.15, imp + 0.05, 14], [0.5, 0.9, 9]].forEach(([s0, s1, H]) => {
       const q = seg(p, s0, s1); if (q <= 0 || q >= 1) return;
-      const front = lerp(x0, x1 + 20, q), hh = H * Math.sin(q * Math.PI);
-      const yAt = (x) => GY - hh * (0.5 + 0.5 * Math.sin((x - front) * 0.15 + e.t * 4)) * Math.min(1, (front - x) / 20 + 0.3);
-      g.globalAlpha = 0.55 * a; g.fillStyle = '#4aa0e0'; g.beginPath(); g.moveTo(x0, GY + 2);
-      for (let x = x0; x <= front; x += 3) g.lineTo(x, yAt(x));
-      g.lineTo(front, GY + 2); g.closePath(); g.fill();
-      for (let x = x0; x <= front; x += 4) P(g, x, yAt(x) - 1, 2, 1, '#e0f8ff', 0.8 * a);
+      // 地上先漫過一層薄水，一道小浪在前面推，到了盡頭碎成泡沫
+      const front = lerp(x0, x1 + 20, q);
+      for (let x = x0; x <= front; x += 2) { const yy = GY - 2 - FX.sea(x * 1.8, e.t * 1.6) * 1.6 * Math.sin(q * Math.PI); P(g, x, yy, 2, GY + 2 - yy, '#4aa0e0', 0.42 * a * Math.sin(q * Math.PI)); }
+      FX.surf(g, { q: 0.06 + q * 0.9, x: front, H: H * 1.25, dir: 1, gy: GY + 1, L: 40, c: ['#2f7fc4', '#4aa0e0', '#e0f8ff'], a: 0.9 * a, t: e.t, s: s0 * 10, brk: [0.3, 0.68, 0.88] });
     });
     if (p > imp) for (let i = 0; i < 6; i++) { const u = (e.t * 0.9 + R(e, i)) % 1; ELL(g, x0 + 20 + R(e, i + 7) * (x1 - x0 - 40), GY - 4 - u * 34, 1.5, 1.5, '#c0ecff', (1 - u) * a); }
     SAT(e, p, imp, 'x_heal_chime');
@@ -953,13 +951,8 @@
     AT(e, p, 0.15, 'pound', () => { SHAKE(0.3); for (let i = 0; i < 12; i++) SPK(c.x + 8 + U.rand(-6, 6), GY - 2, U.rand(-40, 40), U.rand(-120, -40), 300, 0.7, i % 2 ? '#a0d8ff' : '#ffffff', 2); });
     const w = seg(p, 0.2, 0.75), H = 70 * Math.sin(Math.min(1, w * 1.3) * Math.PI * 0.5) * (1 - seg(w, 0.85, 1) * 0.6), front = lerp(c.x - 20, 360, IN(w) * 0.4 + w * 0.6);
     if (w > 0 && w < 1) {
-      const hAt = (x) => { const u = CL((x - front + 130) / 124); return H * (0.22 + 0.78 * u * u * (3 - 2 * u)) * (1 + 0.06 * Math.sin(x * 0.25 + e.t * 8)); };
-      for (const [col, k, al] of [['#2a70c0', 1, 0.8], ['#4a98e0', 0.72, 0.65]]) {
-        g.globalAlpha = al * a; g.fillStyle = col; g.beginPath(); g.moveTo(-10, GY + 4);
-        for (let x = -10; x <= front - 6; x += 4) g.lineTo(x, GY - hAt(x) * k);
-        g.lineTo(front + 10 * k, GY - H * 0.86 * k); g.lineTo(front + 4 * k, GY - H * 0.66 * k); g.lineTo(front - 4, GY - H * 0.6 * k); g.lineTo(front + 2, GY + 4); g.closePath(); g.fill();
-      }
-      for (let x = front - 34; x < front + 8; x += 3) P(g, x, GY - hAt(Math.min(x, front - 6)) - 2 + (x > front - 6 ? (x - front + 6) * 0.6 : 0), 3, 2, '#e8f8ff', a);
+      FX.surf(g, { q: 0.06 + w * 0.62, x: front - 62, H: 56, dir: 1, gy: GY + 3, L: 70, c: ['#2a70c0', '#2a70c0', '#8ad0f8'], a: 0.6 * a, t: e.t, s: 7, brk: [0.9, 1, 1.2] });
+      FX.surf(g, { q: 0.06 + w * 0.86, x: front - 6, H: 86, dir: 1, gy: GY + 3, L: 96, c: ['#2a70c0', '#4a98e0', '#e8f8ff'], a, t: e.t, brk: [0.14, 0.5, 0.8] });
       if (Math.random() < 0.7) SPK(front + U.rand(-4, 8), GY - H, U.rand(-20, 60), U.rand(-60, -10), 200, 0.6, '#e0f4ff', 1);
     }
     list.forEach((t, i) => { if (w > 0 && front >= t.x) ONCE(e, 'h' + i, () => { SHAKE(0.25); BURST(t.x, t.y, 16, ['#ffffff', '#a0d8ff', '#4090e0'], 90, 0.6, 120); }); });

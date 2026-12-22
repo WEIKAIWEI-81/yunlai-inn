@@ -21,7 +21,7 @@ Object.assign(ENEMIES, {
   // 雲海天闕的妖物
   cloudspirit: { name: '雲靈', spr: 'wisp', L: 170, tags: ['spirit'], c3: true, drop: ['cloudtea', 0.15], pal: { o: '#1a2a3a', a: '#e8f0ff', c: '#ffffff', e: '#60a0ff', w: '#ffffff' } },
   thunderroc: { name: '雷翼鵬', spr: 'bird', L: 172, tags: ['beast'], c3: true, atk: 1.1, drop: ['xiaegg', 0.12], pal: { o: '#0a0a1a', a: '#4a5a8a', b: '#2a3460', c: '#ffe060', e: '#fff8c0', w: '#c0d0ff', y: '#ffd040' } },
-  skyguard: { name: '天闕守衛', spr: 'soldier', L: 176, tags: ['stone', 'spirit'], c3: true, def: 1.15, pal: { o: '#1a1408', a: '#e8d8a8', b: '#a08848', c: '#ffe8a0', e: '#60e0ff', y: '#c8b070' } },
+  skyguard: { name: '天闕守衛', spr: 'soldier', L: 176, tags: ['stone', 'spirit'], c3: true, def: 1.15, pal: { o: '#1a1408', a: '#d8c890', b: '#8a6c38', c: '#fff0b8', e: '#60e0ff', y: '#7a6248', r: '#b83a34', w: '#e8f0ff' } },
   chimepuppet: { name: '鐘韻傀儡', spr: 'golem', L: 180, tags: ['stone'], c3: true, hp: 1.1, drop: ['moondew', 0.12], pal: { o: '#100c04', a: '#b89048', b: '#7a5a28', c: '#ffe8a0', e: '#ffffff' } },
   // 十座祕境的深層頭目
   emberwyrm: { name: '燼心地龍', spr: 'lizard', L: 150, tags: ['beast', 'fire'], boss: true, c3: true, mech: 'magma', hp: 1.6, def: 1.1, pal: { o: '#1a0400', a: '#c83a10', b: '#6a1a08', e: '#fff060', w: '#ffb060' },

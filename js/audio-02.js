@@ -40,22 +40,20 @@ const Sfx = {
     const fn = Sfx.lib[name];
     if (!fn) return false;
     try {
-      if (!Sfx.ready()) return false;
+      if (Snd180.quiet() || !Sfx.ready()) return false;
       const now = Sfx.now();
       if (now < Sfx.quietUntil) return false;
       const gap = Sfx.GAP[name] || 40;                                  // 同名音效 40ms 內不重複
       const key = name + '@' + Math.round((delay || 0) * 20);
       if (Sfx.last[key] && now - Sfx.last[key] < gap) return false;
       Sfx.last[key] = now;
-      // 短時間內疊太多聲音：後面的自動小聲一點
-      Sfx.recent = Sfx.recent.filter(x => now - x < 140);
-      const n = Sfx.recent.length; Sfx.recent.push(now);
-      if (n >= 8) return false;
-      const C = Synth.ctx, g = C.createGain();
-      g.gain.value = 1 / Math.sqrt(1 + n * 0.6);
-      g.connect(Sfx.bus);
+      // 短時間內疊太多聲音：後面的自動小聲一點，再多就不響（v180：照真正響的時間算，見 audio-03 的 Snd180.slot）
+      const n = Snd180.slot(now, delay, name);
+      if (n < 0) return false;
+      const C = Synth.ctx, g = Snd180.out((0.93 + Math.random() * 0.14) / Math.sqrt(1 + n * 0.6));
+      Snd180.duck(name, delay);
       fn(C.currentTime + 0.012 + Math.max(0, delay || 0), g);
-      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, 4000 + (delay || 0) * 1000);
+      setTimeout(() => Snd180.off(g), 6000 + (delay || 0) * 1000);
       return true;
     } catch (e) { return false; }
   },
@@ -330,6 +328,7 @@ const SFX_VFX = {
   soup: 'heal', tea: 'heal', needleheal: 'heal', potion: 'potion', snack: 'heal',
   guard: 'guard', wok: 'block', aura: 'buff', ward: 'block', critstar: 'hit_crit', bell: 'swing_bell',
   water: 'spell_water', tide: 'spell_water', wave: 'spell_water',
+  qingyan166r: 'spell_fire', qingyan166p: 'spell_fire',   // v180：紅綃的情焰舞（原本沒登記，放的是揮劍聲）
 };
 const SFX_TYPE = { heal: 'heal', guard: 'guard', buff: 'buff', mag: 'spell_talisman', atk: 'swing_sword' };
 // 舊名稱（synth.js 的 Synth.sfx）→ 新音效
@@ -379,6 +378,7 @@ Object.assign(Sfx, {
   setOn(v) {
     Sfx.on = !!v;
     try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null') || {}; s.sfx = Sfx.on; if (typeof BGM !== 'undefined') { s.vol = BGM.vol; s.muted = BGM.muted; s.syn = !!BGM.preferSyn; } localStorage.setItem('yunlai_bgm', JSON.stringify(s)); } catch (e) { Dbg.err(e); }
+    if (typeof Synth !== 'undefined') Synth.vol();   // v180：正在響的也馬上停
     Sfx.paint();
     if (Sfx.on) Sfx.play('drum');
   },
@@ -478,15 +478,7 @@ Object.assign(Sfx, {
     }
   }
 
-  // 特別的提示框（學會新招式／新菜…）：出現時響一聲
-  const hookFanfare = () => {
-    // 2026-12-18：改成分層表的一層。以前靠 Fanfare.show._sfx 判斷包過沒有，別的層包上去之後這個記號就看不到，會再包一次，提示音連響兩聲
-    if (typeof Fanfare === 'undefined' || !Fanfare.show || Sfx._fanfareHooked) return;
-    const f0 = Layers.below('Fanfare.show', 'v25sfx', Fanfare);
-    Layers.add('Fanfare.show', 'v25sfx', function () { try { Sfx.play('fanfare'); } catch (e) { Dbg.err(e); } return f0.apply(this, arguments); }, Fanfare);
-    Sfx._fanfareHooked = true;
-  };
-  hookFanfare();
+  // 特別的提示框（學會新招式／新菜…）的聲音在 inn-01 的 Fanfare.pump，卡片真的跳出來那一刻才響（v180：原本排隊時就響，常常比卡片早好幾句對話）
 
   // 料理踢館：評分過程的鼓點與揭曉（看評分畫面上的變化出聲；按「跳過」時安靜）
   const hookDuel = () => {
@@ -520,7 +512,7 @@ Object.assign(Sfx, {
     }
   };
 
-  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { hookFanfare(); hookDuel(); Sfx.mountBtn(); });
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { hookDuel(); Sfx.mountBtn(); });
 })();
 
 ;
@@ -650,23 +642,20 @@ const Voice41 = {
   // 播放：跟 Sfx.play 同一條音效線（靜音、音量、總音量保護都一樣）
   play(key, delay, gap, fn, vol) {
     try {
-      if (!Voice41.live() || !Sfx.ready()) return false;
+      if (!Voice41.live() || Snd180.quiet() || !Sfx.ready()) return false;
       const now = Sfx.now();
       if (now < Sfx.quietUntil) return false;
       if (Voice41.last[key] && now - Voice41.last[key] < gap) return false;
       Voice41.recent = Voice41.recent.filter(x => now - x < 320);
       if (Voice41.recent.length >= 4) return false;        // 叫聲太密就跳過，不要一團吵
-      Sfx.recent = Sfx.recent.filter(x => now - x < 140);
-      const n = Sfx.recent.length;
-      if (n >= 8) return false;
+      const n = Snd180.slot(now, delay, '');
+      if (n < 0) return false;
       if (++Voice41.lastN > 400) { Voice41.last = {}; Voice41.lastN = 0; }   // 每隻妖物的鍵都不一樣，太多就整個清掉
-      Voice41.last[key] = now; Voice41.recent.push(now); Sfx.recent.push(now);
-      const C = Synth.ctx, g = C.createGain();
-      g.gain.value = (vol == null ? 1 : vol) / Math.sqrt(1 + n * 0.6);
-      g.connect(Sfx.bus);
+      Voice41.last[key] = now; Voice41.recent.push(now);
+      const C = Synth.ctx, g = Snd180.out((vol == null ? 1 : vol) / Math.sqrt(1 + n * 0.6));
       const dl = Math.max(0, delay || 0);
       fn(C.currentTime + 0.012 + dl, g);
-      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, 5000 + dl * 1000);
+      setTimeout(() => Snd180.off(g), 6000 + dl * 1000);
       return true;
     } catch (e) { return false; }
   },

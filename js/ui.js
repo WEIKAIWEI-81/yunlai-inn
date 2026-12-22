@@ -751,7 +751,7 @@ const UI = {
   // —— 客棧 ——
   tabInn() {
     const lv = State.level();
-    const nx = State.nextLevel();   // v20：第六級要三周目（v166 起已是這一輪最高級時不再寫擴建說明）
+    const nx = State.nextLevel();   // v20：第六級要二周目（v166 起已是這一輪最高級時不再寫擴建說明）
     const n2F = (L) => SCENE.n2F ? SCENE.n2F(INN_LEVELS.indexOf(L)) : 0;
     // v166（作者 2026-12-20「用圖示＋文字整理，把多餘的字刪掉」）：這一級有什麼排成圖示格子；升級那一格只列會變的；
     //   已經是這一輪最高級時不再寫三周目的擴建說明

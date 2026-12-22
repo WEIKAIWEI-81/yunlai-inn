@@ -102,7 +102,7 @@ const Fanfare = {
       ${o.sub ? `<div class="ff-sub">${U.esc(esc(o.sub))}</div>` : ''}
       ${o.desc ? `<div class="ff-desc">${Fanfare.descHTML(esc(o.desc))}</div>` : ''}
       <div class="ff-more">${Fanfare.q.length ? `還有 ${Fanfare.q.length} 則 ▶` : '點一下繼續'}</div></div>`;
-    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'skill' ? 'skill_learn' : o.kind === 'dish' || o.kind === 'brew' ? 'dish_learn' : 'achv'); } catch (e) { Dbg.err(e); } }
+    if (typeof Synth !== 'undefined' && Synth.sfx) { try { Synth.sfx(o.kind === 'dish' || o.kind === 'brew' ? 'dish_learn' : 'fanfare'); } catch (e) { Dbg.err(e); } }
     Fanfare.openAt = Date.now();
   },
   // 說明照字面顯示，只留 <br>；裝備效果的小標籤（Gear105.tag 畫的）照原樣畫，滑過去或點一下看說明

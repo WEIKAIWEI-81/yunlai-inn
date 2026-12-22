@@ -53,8 +53,8 @@ const ADD76 = {
   },
   huiming: {
     1: [['huiming', '施主夜裡帶人進山，回來的時候常常有人中了毒，臉色發青。'],
-      ['huiming', '貧僧想了想，熬一缽清湯，不放蔥蒜，也不放肉。喝下去，身上那些不乾淨的東西就散了。'],
-      ['huiming', '這一缽湯，豆腐不用去像別的東西，它就是一碗湯。']],
+      ['huiming', '貧僧想了想，不如熬一缽清湯，不放蔥蒜，也不放肉。喝下去，身上那些不乾淨的東西就散了。'],
+      ['huiming', '這一缽湯裡的豆腐不用扮成別的東西，它就只是一碗湯。']],
   },
   lubu: {
     1: [['narr', '那天打烊以後，呂布把擂台邊的木樁一根一根扛回後院，又一根一根擦乾淨。'],
@@ -98,7 +98,7 @@ const ADD76 = {
       ['sunpo', '茶葉什麼時候摘、藥草什麼時候收，差一天味道就不一樣。這四十年，老婆子別的沒學會，就學會了這個。']],
   },
   mohui: {
-    2: [['mohui', '那位掌櫃還教過我一件事。鏡子照人，會把人藏起來的地方照出來。'],
+    2: [['mohui', '那位掌櫃還教過我一件事。鏡子照人，會把人想藏起來的地方照出來。'],
       ['mohui', '妖物也一樣。我用鏡子照一照，就看得到牠哪裡最軟。……以後進山，讓我替你們照路。']],
   },
   hailao: {
@@ -776,7 +776,7 @@ const ArenaTalk = {
 //  ・最終主線「沙漏之外」：
 //      收齊萬象之卷的隔天早上只有慶祝視窗（Final.ready 不再直接開始最終主線）
 //      v107（2026-12-16）：萬象之卷只是成就（萬象歸一），不再開最終主線。改成年底拿到主結局「客似雲來」（Saga.route().kind === 'good'）
-//        而且客棧是六級（雲來仙樓，G.innLevel >= 6）的那一輪：Keep85.finalReady()。已經在最終主線裡的存檔（有 G.final）照舊
+//        而且是第二輪以後（作者 2026-12-22：不看客棧幾級）：Keep85.finalReady()。已經在最終主線裡的存檔（有 G.final）照舊
 //      → 那一輪年底結算，結局對話的最後，一個看不清臉的人（拾光）跳出來說「救救我」，G.final.stage = 'call'
 //      → 下一輪一月初一：開場對話播完後一段短提示，任務卡上出現最終主線（營業時還不會有殘影，迴廊也還沒開）
 //      → 同一輪三月初一：那個聲音再出現（stage 'echo'），接下來照原本的鋪陳：殘影 → 海若上門 → 步千山 → 碎裂迴廊
@@ -916,10 +916,10 @@ const Keep85 = {
     if (L[0] && L[0][0] === 'narr') L[0] = ['narr', '三月初一。你正要開門，那個聲音又來了，這一次聽得清清楚楚。'];
     return L;
   },
-  // v107：最終主線的開啟條件：這一輪年底拿到「客似雲來」，而且客棧是六級
-  FINAL_INN: 6,
+  // 最終主線的開啟條件：第二輪起，這一輪年底拿到「客似雲來」（v107 還要客棧六級，作者 2026-12-22 拿掉）
+  FINAL_CYCLE: 2,
   finalReady() {
-    try { return !!(typeof G !== 'undefined' && G && !G.final && (G.innLevel || 0) >= Keep85.FINAL_INN && typeof Saga !== 'undefined' && Saga.route().kind === 'good'); }
+    try { return !!(typeof G !== 'undefined' && G && !G.final && ((typeof Cycle !== 'undefined' && Cycle.n && Cycle.n()) || G.cycle || 1) >= Keep85.FINAL_CYCLE && typeof Saga !== 'undefined' && Saga.route().kind === 'good'); }
     catch (e) { return false; }
   },
   callStage() { return !!(typeof G !== 'undefined' && G && G.final && G.final.stage === 'call' && !G.final.done && !G.final.broken); },
@@ -1048,7 +1048,7 @@ const Keep85 = {
       return go();
     }, Game);
 
-    // 年底結算：拿到客似雲來、客棧六級的這一輪（v107 以前是收齊萬象之卷），結局對話的最後拾光跳出來求救；最終主線記成「等待中」帶到下一輪
+    // 年底結算：第二輪起拿到客似雲來的這一輪（v107 以前是收齊萬象之卷），結局對話的最後拾光跳出來求救；最終主線記成「等待中」帶到下一輪
     const ge0 = Layers.below('Game.ending', 'v85keep', Game);
     Layers.add('Game.ending', 'v85keep', function () {
       let add = null;

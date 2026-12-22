@@ -635,11 +635,14 @@ const BGX = {
   light(c, t = 0.25) { return BGX.mix(c, '#ffffff', t); },
 
   // —— 道具 ——
+  // 舊墓碑：圓拱碑首、豎著的一行刻字、寬碑座，旁邊一小堆香灰
   tomb(g, x, y, c = '#8a8a94') {
-    const d = BGX.dark(c);
-    BGX.r(g, x - 4, y - 11, 9, 11, c); BGX.r(g, x - 3, y - 12, 7, 1, c); BGX.r(g, x - 2, y - 13, 5, 1, c);
-    BGX.r(g, x + 4, y - 11, 1, 11, d); BGX.r(g, x - 2, y - 9, 5, 1, d); BGX.r(g, x - 2, y - 7, 3, 1, d); BGX.r(g, x - 2, y - 5, 4, 1, d);
-    BGX.r(g, x - 6, y - 1, 13, 2, d);
+    const d = BGX.dark(c), l = BGX.light(c, 0.22), k = BGX.dark(c, 0.6);
+    BGX.r(g, x - 7, y - 2, 15, 3, k); BGX.r(g, x - 6, y - 3, 13, 2, d); BGX.r(g, x - 6, y - 3, 13, 1, l);
+    BGX.r(g, x - 4, y - 16, 9, 13, c); BGX.r(g, x - 4, y - 16, 1, 13, l); BGX.r(g, x + 4, y - 16, 1, 13, k); BGX.r(g, x + 3, y - 14, 1, 11, d);
+    BGX.r(g, x - 5, y - 19, 11, 3, d); BGX.r(g, x - 4, y - 20, 9, 1, c); BGX.r(g, x - 2, y - 21, 5, 1, l); BGX.r(g, x - 5, y - 19, 11, 1, l); BGX.r(g, x - 1, y - 19, 3, 2, k);
+    for (let i = 0; i < 5; i++) { BGX.r(g, x - 1, y - 14 + i * 2, i % 2 ? 2 : 3, 1, k); } BGX.r(g, x + 2, y - 9, 1, 3, d);
+    BGX.r(g, x + 9, y - 1, 3, 1, k); BGX.r(g, x + 10, y - 4, 1, 3, '#a05a3a');
   },
   grave(g, x, y, w, c, stele) {
     const h = Math.round(w * 0.45), d = BGX.dark(c, 0.25);

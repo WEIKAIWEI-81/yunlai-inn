@@ -1383,7 +1383,7 @@ const DEEP88 = {
     },
     // ---------- 黃泉渡口 ----------
     soullamp: {
-      ref: 'wraith', name: '渡魂燈姬', tags: ['undead', 'spirit'], hp: 1.15, atk: 1.15, def: 1, drop: ['ginseng', 0.12], el: 'mo', sk: ['引魂燈火', 0],
+      ref: 'wraith', own: true, name: '渡魂燈姬', tags: ['undead', 'spirit'], hp: 1.15, atk: 1.15, def: 1, drop: ['ginseng', 0.12], el: 'mo', sk: ['引魂燈火', 0],
       info: '提著燈在黃泉渡口等人的女鬼。她說燈是替迷路的人點的，可是跟著燈走的人都沒有回來。',
       pal: { o: '#0a0c08', h: '#1c1a14', w: '#f4f0d8', e: '#40ffb0', r: '#3a6a50', a: '#d8d4b0', b: '#a8a080', 1: '#ffd860', 2: '#6a4a28', 3: '#9affd0', 4: '#c03030' },
       art(p, f) {
@@ -1397,7 +1397,7 @@ const DEEP88 = {
       },
     },
     letheguard: {
-      ref: 'skeleton', name: '忘川骨卒', tags: ['undead'], hp: 1.2, atk: 1.1, def: 1.15, el: 'shui', sk: ['忘川鎖魂', 0],
+      ref: 'skeleton', own: true, name: '忘川骨卒', tags: ['undead'], hp: 1.2, atk: 1.1, def: 1.15, el: 'shui', sk: ['忘川鎖魂', 0],
       info: '戴著斗笠的骨頭兵，在渡口來回巡著。身上纏的鐵鍊是從忘川裡撈上來的，還在滴水。',
       pal: { o: '#060c0c', w: '#a8c8c0', e: '#40ffd0', k: '#2a3a3a', y: '#d0d8e0', r: '#1a3a3a', g: '#2a6a5a', j: '#3a2a1a', 1: '#6a5a30', 2: '#9a8a50', 3: '#6af0d0', 4: '#4a5a5a' },
       art(p, f) {
@@ -1502,7 +1502,7 @@ const DEEP88 = {
     },
     // ---------- 萬骨古陣 ----------
     ghostarmor: {
-      ref: 'tombguard', name: '鬼甲陣卒', tags: ['undead'], hp: 1.25, atk: 1.1, def: 1.3, el: 'mo', sk: ['鬼甲斬', 0],
+      ref: 'tombguard', own: true, name: '鬼甲陣卒', tags: ['undead'], hp: 1.25, atk: 1.1, def: 1.3, el: 'mo', sk: ['鬼甲斬', 0],
       info: '萬骨古陣裡穿著鐵甲的陰兵，盔頂燒著綠色的鬼火。甲裡面早就沒有身體了。',
       pal: { o: '#060a08', a: '#3a4040', b: '#22282a', c: '#5a6a6a', e: '#60ff90', y: '#2a5a3a', r: '#2a6a4a', w: '#a8c0b0', 1: '#60ff90', 2: '#2a8a5a', 3: '#8a9a9a' },
       art(p, f) {
@@ -1685,7 +1685,7 @@ const DEEP88 = {
     const form = A.body || MonArt.formOf(A.ref);
     A.form = form;
     ENEMIES[id] = {
-      name: A.name, spr: R.spr, L: R.L, tags: A.tags.slice(), c3: true, deep88: true, ref88: A.ref, own88: !!A.body, _v31: true,
+      name: A.name, spr: R.spr, L: R.L, tags: A.tags.slice(), c3: true, deep88: true, ref88: A.ref, own88: !!(A.body || A.own), _v31: true,
       hp: A.hp, atk: A.atk, def: A.def, pal: Object.assign({}, R.pal || {}, A.pal),
     };
     if (A.drop && INGREDIENTS[A.drop[0]]) ENEMIES[id].drop = A.drop.slice();
@@ -2248,7 +2248,7 @@ const MON90 = {
   M: {
     // ---------- 後山礦坑：殭屍（礦坑裡從來沒有殭屍） ----------
     oreghoul: {
-      ref: 'zombie', name: '熔骨礦屍', tags: ['undead', 'fire'], hp: 1.25, atk: 1.12, def: 1.15, el: 'tu', sk: ['熔礦重擊', 0],
+      ref: 'zombie', own: true, name: '熔骨礦屍', tags: ['undead', 'fire'], hp: 1.25, atk: 1.12, def: 1.15, el: 'tu', sk: ['熔礦重擊', 0],
       drop: ['rice', 0.25], ing: 'yanshier',
       info: '死在礦坑深處的礦工，骨頭被岩漿泡成了礦石。頭上那盞礦燈還亮著，一直往熔爐那邊走。',
       pal: { o: '#140c08', h: '#4a3a26', s: '#8a7a64', t: '#3e3226', e: '#ffb040', r: '#5a4a38', R: '#3e3226', b: '#1e1610', q: '#5a4a38', 5: '#ffe08a', 6: '#ff7a1a', 7: '#ffb040' },
@@ -2324,7 +2324,7 @@ const MON90 = {
     },
     // ---------- 摘星台：殭屍（摘星台從來沒有亡者） ----------
     starbones: {
-      ref: 'skeleton', name: '望星枯骨', tags: ['undead'], hp: 1.15, atk: 1.15, def: 1.05, el: 'mo', sk: ['墜星咒', 1],
+      ref: 'skeleton', own: true, name: '望星枯骨', tags: ['undead'], hp: 1.15, atk: 1.15, def: 1.05, el: 'mo', sk: ['墜星咒', 1],
       drop: ['osmanthus', 0.08], ing: 'yinyu',
       info: '在摘星台上看了一輩子星星的老術士，死了以後骨頭還仰著頭，嘴裡一直念著星星的名字。',
       pal: { o: '#0e0e1a', w: '#d8d4e8', e: '#80c8ff', k: '#4a4a6a', y: '#c8d0f0', r: '#2a2a5a', g: '#d8c060', j: '#5a4a3a', 5: '#22264e', 6: '#ffe680', 7: '#a8c8ff' },

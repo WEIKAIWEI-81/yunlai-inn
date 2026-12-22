@@ -132,6 +132,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - 檢查：`node tools/verify.js --layers`（或主控台的 `Layers.check()`）會看表和實際登記的先後有沒有對上，並列出還被舊寫法切開的函式。
 - **沒有進分層表、還是舊寫法的**：
   - 資料表型的物件：`MON_DRAW`、`FLOOR_ART`、`BGX`、`ICON_T`、`VFX`、`BOSS_LOOT`（每隻怪、每個場景各一個畫法，不算模組）。
+  - 招式特效都由 `Explore.drawFx` 畫，畫完由 `Explore.fxEdge` 照形狀補描邊、白芯、命中震動和碎光。沒有登記在 `Explore.fxImp` 的招，命中時間登記在 `Explore.fxHit`（只給加強用）。
   - `Explore.emit`（v25sfx 給它裝了自己的 setter）。
   - 一開始就整個換掉、不呼叫舊函式的那一層（它就是分層最裡面的「原本的函式」）。
   - 暫時換掉再還原的寫法（try/finally 那種）本來就不是包裝。

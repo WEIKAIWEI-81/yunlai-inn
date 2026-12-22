@@ -303,6 +303,7 @@ const Sim = {
   spawnParty(type, size, opts = {}) {
     const intent = opts.intent || 'dine';
     const L = opts.lodger || null;
+    if (!L && this.speechOn) InnSnd.cue('inn_door');   // v180：客人推門進來
     type = L ? L.type : (type || (intent === 'lodge' ? this.pickLodgeType() : this.pickType()));
     const T = GUEST_TYPES[type];
     if (L) size = L.size;
@@ -547,6 +548,7 @@ const Sim = {
     const total = price * nights;
     G.money += total;
     this.stats.lodging += total; this.stats.lodgers += p.size; this.stats.lodgeIn++;
+    if (this.speechOn) InnSnd.cue('inn_coin');
     const bad = G.weather === 'rain' || G.weather === 'snow' ? 3 : 0;
     let sat = 48 + this.deskCharm / 8 + this.dec.sat * 0.5 + this.dec.lodgeSat + this.jt.desk.lodgeSat + this.jt.cleaner.lodgeSat + this.buffs.sat + bad + U.rand(-5, 5);
     if (p.mealSat != null) sat += (p.mealSat - 50) * 0.3;
@@ -705,6 +707,7 @@ const Sim = {
     if (p.upstairs && total) { const tea = Math.round(total * 0.06); total += tea; this.stats.teaFee = (this.stats.teaFee || 0) + tea; }   // v21：二樓雅座的茶位錢
     const tip = stars >= 4 ? Math.round(total * 0.06 * (stars - 3) * (0.6 + this.floorCharm / 80) * (1 + this.jt.waiter.tip + this.jt.desk.tip + this.showTip(p))) : 0;
     G.money += total + tip;
+    if (this.speechOn && total + tip > 0) InnSnd.cue('inn_coin');
     this.stats.revenue += total; this.stats.tips += tip;
     this.stats.served++;
     { const dw = Work147.desk(this); if (!(dw && Work147.oops(this, dw))) Work147.say(this, dw, 'bye'); }   // v149：客人結帳時櫃台也可能算錯帳，賠 5 文
@@ -812,6 +815,7 @@ const Sim = {
       switch (task.type) {
         case 'cook':
           task.left -= dt;
+          if (!task.snd180) { task.snd180 = 1; if (this.speechOn) InnSnd.cook(task.order.rid); }   // v180：站到灶前才下鍋
           if (task.left <= 0) this.finishCooking(w, task.order);
           return;
         case 'hold': {
@@ -842,6 +846,7 @@ const Sim = {
             if (o.party.state === 'waitFood' && o.state !== 'cancelled') {
               o.state = 'served';
               Dish163.served(this, o);   // v163：碗盤跟著桌子
+              if (this.speechOn) InnSnd.cue('inn_serve');
               w.done = (w.done || 0) + 1;
               const m = o.party.members[0];
               m.bubble = null;
@@ -856,6 +861,7 @@ const Sim = {
           if (task.left <= 0) {
             if (!task.oops && (w.job === 'cleaner' || w.job === 'waiter') && Work147.oops(this, w)) { task.oops = true; task.left = 3; if (w.job === 'waiter') Dish163.breakOne(this, task.table); return; }   // v147：打翻水桶（跑堂是摔破碗盤），多收拾一會兒；v163：摔破的碗盤少一個
             Dish163.fromTable(this, task.table);   // v163：收下來的碗盤拿去洗碗台
+            if (this.speechOn) InnSnd.cue('inn_clear');
             task.table.dirty = false; task.table.cleanClaim = null;
             Work147.say(this, w, 'cleaned');
             w.done = (w.done || 0) + 1;
@@ -1005,6 +1011,7 @@ const Sim = {
     o.state = 'ready'; o.slot = slot; o.claimed = false;
     this.pass[slot] = o;
     w.task = null;
+    if (this.speechOn) InnSnd.cue('inn_plate');
   },
 
   tryDeliver(w) {
@@ -1037,6 +1044,7 @@ const Sim = {
     if (o) { o.state = 'ready'; o.lift = true; o.claimed = false; o.slot = -1; o.readyAt = this.t + Lift166.travel(); L.tray.push(o); this.stats.liftUp++; }
     if (n) { L.plates = 0; this.stats.liftDown += n; L.down1 = n; L.down1T = 8; Dish163.liftDown(this); }   // v163：二樓的碗盤送到洗碗台
     L.anim = { t: 0, dur: Lift166.travel(), up: !!o };
+    if (this.speechOn) InnSnd.cue('inn_lift');
     if (L.claim === w) L.claim = null;
     w.done = (w.done || 0) + (n ? 1 : 0);
     w.task = null;
@@ -1186,6 +1194,7 @@ const Sim = {
     if (this.finished) return;
     this.finished = true;
     this.active = false;
+    if (this.speechOn) InnSnd.cue('inn_close');   // v180：上門板打烊
     // 保險：還沒結算的退房一併結算
     for (const l of this.checkoutList) this.finishCheckout(l);
     for (const l of G.lodgers.filter(x => x.checkout)) { State.removeLodger(l, true); this.finishCheckout(l); }

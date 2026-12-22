@@ -1619,6 +1619,7 @@ const Work147 = {
       const at = st ? { x: st.x, y: st.y } : kind === 'desk' && dp ? { x: dp.x, y: dp.y - 6 } : { x: w.x, y: w.y };
       Work147.fx.push({ kind, x: at.x, y: at.y, t0: ANIM.t, seed: Math.random() * 6 });
       if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'coin');
+      else InnSnd.cue(kind === 'burn' ? 'inn_burn' : 'inn_spill');   // v180：炒焦、打翻水桶
       if (lost > 0) { S.addFloater(at.x, at.y - 18, '-' + lost, '#ff6a5a'); S.log(`${State.name(w.id)}${WORK147.NAME[kind]}，賠了 ${lost} 文。`, 'bad'); }
     }
     return kind;
@@ -1936,7 +1937,7 @@ const JOB150 = {
     tired: ['阿彌陀佛……貧僧有些乏了。', '貧僧打坐一整天，都沒這麼累。'],
   },
   xueshou: {
-    cook:    { a: 'taste', say: ['出菜！本座的菜，吃了就忘不了。', '起鍋。這道菜在總壇，只有教主吃得到。'], oops: ['焦了？本座從來沒失手過！', '……誰都不准說出去。重做！'], re: 'stomp', em: 'anger' },
+    cook:    { a: 'taste', say: ['出菜！本座的菜，吃了就忘不了。', '起鍋。這道菜在總壇，只有宗主吃得到。'], oops: ['焦了？本座從來沒失手過！', '……誰都不准說出去。重做！'], re: 'stomp', em: 'anger' },
     waiter:  { a: 'salute', say: ['菜來了。吃，不准剩。', '本座端的菜，給本座吃乾淨。'], pickup: ['本座去端。', '菜呢？本座親自送。'], oops: ['盤子太脆。不是本座的錯。', '……再端一份。不准笑。'], re: 'freeze', em: 'anger' },
     desk:    { a: 'hips', arrive: ['進來。坐。'], checkin: ['樓上。夜裡不准吵。'], bye: ['走吧。下回再來。'], oops: ['算帳的是本座，錯的是算盤。', '少五文。本座補上，此事到此為止。'], re: 'shrug', em: 'anger' },
     cleaner: { a: 'flex', say: ['擦好了。一塵不染。', '本座擦的桌子，誰敢弄髒。'], oops: ['水桶翻了……本座的手勁太大。', '哼，再提一桶來。'], re: 'kneel', em: 'anger' },

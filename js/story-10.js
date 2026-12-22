@@ -120,7 +120,7 @@ const CHAT166 = {
       ] },
     { say: [['qing', '{P}，還有沒有要跑腿的？'], ['qing', '我今天一點都不累，躺下去翻了二十次身，還是睡不著。']],
       opts: [
-        { t: '那陪我把明天的菜單排一排。', aff: 3, re: [['qing', '好啊！我坐這邊。'], ['qing', '明天我建議加一道麻辣豆腐……不要用那種眼神看我，我是認真的。']] },
+        { t: '那陪我把明天的菜單排一排。', aff: 3, re: [['qing', '好啊！我坐這邊。'], ['qing', '我覺得明天可以加一道麻辣豆腐……不要用那種眼神看我，我是認真的。']] },
         { t: '睡不著就數羊吧。', aff: 1, re: [['qing', '數過了，數到三百隻。'], ['qing', '數到後來，羊都在跑，我也想跟著跑。']] },
         { t: '這麼晚，別在走廊跑來跑去。', aff: -3, re: [['qing', '我又沒在跑！'], ['qing', '我是用走的。……很快地走。']] },
       ] },
@@ -282,14 +282,14 @@ const CHAT166 = {
       ] },
     { say: [['shan', '小掌櫃，你有沒有發現，俺吃飯一定坐靠牆、看得到門的位子？'], ['shan', '走鏢的習慣。背後沒有人，眼睛看得到門，才吃得下飯。']],
       opts: [
-        { t: '在客棧裡，不用這麼小心吧。', aff: 1, re: [['shan', '俺也曉得。'], ['shan', '可是二十年的習慣，一時半刻改不了。']] },
+        { t: '在客棧裡，不用這麼小心吧。', aff: 1, re: [['shan', '俺也曉得。'], ['shan', '可是走鏢走出來的習慣，一時半刻改不了。']] },
         { t: '那個位子以後就留給你。', aff: 3, re: [['shan', '好！'], ['shan', '那俺就每天坐那裡。誰從門口進來，俺第一個看見。']] },
         { t: '難怪你老是跟客人搶位子。', aff: -3, re: [['shan', '俺哪有搶！'], ['shan', '俺都是等那個位子空了才坐的。……頂多在旁邊站著等一下。']] },
       ] },
     { say: [['shan', '小掌櫃，明天要下雨，後院的衣服先收一收。'], ['shan', '你看西邊那片雲，底下平平的，像被刀削過。走山路的人看到這種雲，就得找地方躲了。']],
       opts: [
         { t: '天色這麼好，哪會下雨。', aff: -3, re: [['shan', '好，那俺不收。'], ['shan', '明天衣服濕了，可別說俺沒講。']] },
-        { t: '你連這個都看得懂？', aff: 3, re: [['shan', '走了二十年山路，不懂的人早就被雨困在山裡了。'], ['shan', '小掌櫃要學的話，俺慢慢教你。']] },
+        { t: '你連這個都看得懂？', aff: 3, re: [['shan', '走慣山路的都懂，不懂的人早就被雨困在山裡了。'], ['shan', '小掌櫃要學的話，俺慢慢教你。']] },
         { t: '我去跟青苗說，把菜苗蓋好。', aff: 1, re: [['shan', '對，還有阿蓮曬的那些乾貨。'], ['shan', '俺去收衣服，你去跟她們說。']] },
       ] },
     { say: [['shan', '小掌櫃，今天有位姑娘來問路。'], ['shan', '俺只是照平常的嗓門跟她說往東走，她嚇得把手上的籃子都掉了。']],
@@ -530,7 +530,7 @@ const CHAT166 = {
       ] },
     { say: [['jinling', '這幾天的柴太濕了，火一直起不來。'], ['jinling', '火候壓不住，我的菜就差了一截。']],
       opts: [
-        { t: '差一截，客人吃得出來嗎？', aff: -3, re: [['jinling', '客人吃不出來，我吃得出來。'], ['jinling', '你這樣問，跟問刀鈍一點要不要緊是一樣的。']] },
+        { t: '差一截，客人吃得出來嗎？', aff: -3, re: [['jinling', '客人吃不出來，我吃得出來。'], ['jinling', '你這樣問，就跟問我「刀鈍一點要不要緊」一樣。']] },
         { t: '改用炭火會不會好一點？', aff: 1, re: [['jinling', '炭火穩是穩，可是太貴了。'], ['jinling', '……你倒是知道炭火比較穩。誰教你的？']] },
         { t: '我叫人把柴搬到簷下晾。', aff: 3, re: [['jinling', '……還算你有點用。'], ['jinling', '另外，劈細一點。粗柴燒起來不穩。']] },
       ] },
@@ -546,7 +546,7 @@ const CHAT166 = {
         { t: '妳怎麼回他？', aff: 1, re: [['jinling', '我叫他吃完再說。'], ['jinling', '他吃完以後，就沒有再問了。']] },
         { t: '這裡有妳掌勺，就不算小了。', aff: 3, re: [['jinling', '……油嘴滑舌。'], ['jinling', '不過這句話，我收下了。']] },
       ] },
-    { say: [['jinling', '{P}，你知道我每天幾點起床嗎？'], ['jinling', '寅時。高湯要熬三個時辰，客人中午才喝得到。']],
+    { say: [['jinling', '{P}，你知道我每天什麼時候起床嗎？'], ['jinling', '寅時。高湯要熬三個時辰，客人中午才喝得到。']],
       opts: [
         { t: '那妳怎麼還不去睡？', aff: 3, re: [['jinling', '……我正要去。'], ['jinling', '是你一直在這裡晃，我才停下來跟你說話的。哼。']] },
         { t: '寅時？天還沒亮吧。', aff: 1, re: [['jinling', '當然沒亮。'], ['jinling', '金鼎樓的灶，從我十六歲那年開始，都是我第一個點火。']] },
@@ -642,7 +642,7 @@ const CHAT166 = {
       ] },
     { say: [['ruyan', '少掌櫃，你知道你今天說了幾次「好，馬上來」嗎？'], ['ruyan', '四十七次。我一邊說書，一邊在本子上畫正字。']],
       opts: [
-        { t: '妳說書的時候還在數這個？', aff: 1, re: [['ruyan', '說書人的耳朵，閒不下來。'], ['ruyan', '……順帶一提，其中有十二次，你根本沒有馬上來。']] },
+        { t: '妳說書的時候還在數這個？', aff: 1, re: [['ruyan', '說書人的耳朵，閒不下來。'], ['ruyan', '……對了，裡面有十二次，你根本沒有馬上來。']] },
         { t: '那妳也數數妳說了幾次「話說」。', aff: 3, re: [['ruyan', '噗。'], ['ruyan', '好，明天你替我數。數錯了，就換你上台說一段。']] },
         { t: '四十七次很多嗎？', aff: -3, re: [['ruyan', '……很多啊。'], ['ruyan', '少掌櫃連自己的口頭禪都不在意，我寫進書裡你可別怪我。']] },
       ] },
@@ -1460,7 +1460,7 @@ const CHAT166 = {
       ] },
     { say: [['hailao', '少掌櫃，老子每天寅時就醒，醒了又沒事做，憋得慌！']],
       opts: [
-        { t: '醒了就安靜點，別吵到客人。', aff: -3, re: [['hailao', '老子又沒出聲！'], ['hailao', '……哼。老子在自己船上，想唱就唱。']] },
+        { t: '醒了就安靜點，別吵到客人。', aff: -3, re: [['hailao', '老子又沒出聲！'], ['hailao', '……哼。要是在老子自己船上，想唱就唱。']] },
         { t: '再睡幾天就習慣了。', aff: 1, re: [['hailao', '睡不著啊！'], ['hailao', '船上寅時要換班，老子的眼睛自己會睜開。']] },
         { t: '那早上幫忙劈柴好了。', aff: 3, re: [['hailao', '哈哈哈！好！劈柴老子在行！'], ['hailao', '明天一早，柴房的柴老子全包了！']] },
       ] },
@@ -1492,7 +1492,7 @@ const CHAT166 = {
       opts: [
         { t: '驢跟船不一樣，沒有舵。', aff: 1, re: [['hailao', '就是！'], ['hailao', '老子一直往左扳牠的耳朵，牠就是不往左！']] },
         { t: '連驢都騎不好？', aff: -3, re: [['hailao', '騎驢有什麼了不起！'], ['hailao', '哼。你讓那頭驢上船試試，看誰先吐。']] },
-        { t: '你沒摔傷吧？', aff: 3, re: [['hailao', '哈哈哈！老子皮厚！'], ['hailao', '倒是那頭驢，被老子嚇得還回去的時候都不敢看老子。']] },
+        { t: '你沒摔傷吧？', aff: 3, re: [['hailao', '哈哈哈！老子皮厚！'], ['hailao', '倒是那頭驢被老子嚇到了，牽回去還的時候，都不敢看老子。']] },
       ] },
   ],
   zhongwan: [
@@ -1677,7 +1677,7 @@ const CHAT166 = {
     { say: [['hongxiao', '今天灶房的菜，辣得我眼淚都出來了。'], ['hongxiao', '待會還要上台，臉紅成這樣怎麼跳？']],
       opts: [
         { t: '要不要喝口水？', aff: 1, re: [['hongxiao', '喝了，喝了三碗。'], ['hongxiao', '……辣是退了，肚子也撐了。今晚的宵夜省下來了。']] },
-        { t: '妳太挑嘴了吧。', aff: -3, re: [['hongxiao', '挑嘴？我是要上台的人。'], ['hongxiao', '吃辣了嗓子啞、臉發紅，你要我頂著一張紅臉跳舞？']] },
+        { t: '妳太挑嘴了吧。', aff: -3, re: [['hongxiao', '挑嘴？我是要上台的人。'], ['hongxiao', '吃了辣嗓子會啞、臉會發紅，你要我頂著一張紅臉跳舞？']] },
         { t: '我跟灶房說，妳那份少放辣。', aff: 3, re: [['hongxiao', '……你記得住？'], ['hongxiao', '我吃甜的、清的。辣的、油的，一口都別端給我。']] },
       ] },
   ],
@@ -1782,7 +1782,7 @@ const CHAT166 = {
       ] },
     { say: [['qiushui', '……少掌櫃，你會游水嗎？']],
       opts: [
-        { t: '我又不下水，學那個做什麼。', aff: -3, re: [['qiushui', '……住在溪邊，總有掉下去的時候。'], ['qiushui', '掉下去的時候，水不會先問你會不會游。']] },
+        { t: '我又不下水，學那個做什麼。', aff: -3, re: [['qiushui', '……住在溪邊，總有掉下去的時候。'], ['qiushui', '真掉下去了，水不會先問你會不會游。']] },
         { t: '會一點，狗爬式。', aff: 1, re: [['qiushui', '狗爬式……'], ['qiushui', '……可以。至少不會沉。']] },
         { t: '不會，妳教我？', aff: 3, re: [['qiushui', '……好。'], ['qiushui', '住在溪邊的人，要會游水。等水溫一點，我教你。']] },
       ] },
@@ -2568,7 +2568,7 @@ Object.assign(EX_EVENTS, {
     title: '漩渦裡的木鳶', text: '水車底下的漩渦裡卡著一隻巴掌大的木鳶，翅膀一張一合，想飛又飛不起來，在水面上一直打轉。它的翅膀做得很細，比外頭那些機關木鳶小了一大圈。',
     choices: [
       { text: '看準水流撈上來（身法 ≥ 450）', req: () => x.attr('speed') >= 45, reqText: '需要身法 ≥ 450 的人同行', fn: () => { const c = x.curio('mechbird'); x.exp(30);
-        return `你們看準水流，一把將它撈了上來。甩乾水以後，木鳶的翅膀拍了兩下，乖乖收了起來，停在你的手心。（獲得古玩「${c}」、經驗 +30）`; } },
+        return `你們看準水流，伸手就把它撈了上來。甩乾水以後，木鳶的翅膀拍了兩下，乖乖收了起來，停在你的手心。（獲得古玩「${c}」、經驗 +30）`; } },
       { text: '撿根木條把它撥出來（體力 -10）', fn: () => { x.stamina(-10); x.exp(30);
         return '木條太短，你們趴在濕滑的石頭上撥了半天，木鳶才被撥出漩渦。它一離開水，就拍拍翅膀飛走了，在水車頂上繞了一圈，消失在齒輪後面。（經驗 +30、體力 -10）'; } },
     ] }) },
@@ -2617,10 +2617,10 @@ Object.assign(EX_EVENTS, {
         return '姜鐵兒看了看劍格上的花紋，搖搖頭：「我不認得打它的人。不過這道裂痕是淬火的時候就有了，打它的人一定知道，還是把它打完了。」她沉默了一下：「我爹也會這樣，捨不得丟。」（經驗 +40）'; } },
     ] }) },
   v170_sword_thief: { floors: ['j2'], weight: 2, once: true, make: (x) => ({
-    title: '盜劍的人', text: '坑邊垂下一條繩子，一個蒙著臉的漢子正從坑底爬上來，背上綁著一大捆古劍。漢子看見你們，愣了一下，乾笑兩聲：「別誤會，這些劍放在這裡也是生鏽，我拿去山下賣，也算讓它們再見天日。」',
+    title: '盜劍的人', text: '坑邊垂下一條繩子，一個蒙著臉的漢子正從坑底爬上來，背上綁著一大捆古劍。漢子看見你們，愣了一下，乾笑兩聲：「別誤會，這些劍放在這裡也是生鏽，我拿去山下賣，也算讓它們重見天日。」',
     choices: [
       { text: '勸他把劍放回去（口才 ≥ 450）', req: () => x.attr('charm') >= 45, reqText: '需要口才 ≥ 450 的人同行', fn: () => { x.rep(10); x.exp(40);
-        return '你們跟他說，這些劍每一柄都是有人親手送上來的，賣掉的不是鐵，是別人最後的一點念想。漢子聽著聽著，手越來越慢，最後解開繩子，把劍一柄一柄插回坑邊。漢子低著頭說：「是我想錯了。這些劍，我一柄一柄放回去。」（名聲 +10、經驗 +40）'; } },
+        return '你們跟他說，這些劍每一柄都是有人親手送上來的，賣掉了，送劍的人就連最後一點念想都沒了。漢子聽著聽著，手越來越慢，最後解開繩子，把劍一柄一柄插回坑邊。漢子低著頭說：「是我想錯了。這些劍，我一柄一柄放回去。」（名聲 +10、經驗 +40）'; } },
       { text: '擋住他的去路（體魄 ≥ 450）', req: () => x.attr('str') >= 45, reqText: '需要體魄 ≥ 450 的人同行', fn: () => { x.rep(6); x.exp(30); x.stamina(-8);
         return '你們往他面前一站。漢子掂量了一下，把那捆劍往地上一丟，轉身就往山下跑了。你們花了不少力氣，才把劍一柄一柄插回坑邊。（名聲 +6、經驗 +30、體力 -8）'; } },
       { text: '不管閒事', fn: () => { x.aff(-2);
@@ -3000,7 +3000,7 @@ Object.assign(EX_EVENTS, {
     title: '少了一盞的珊瑚燈', text: '海若在水宮的長廊上停了下來，抬頭數著頭頂的珊瑚燈：「二十七、二十八……這一排本來有二十九盞。{P}，少了一盞。」長廊盡頭的水流，正往宮殿深處打著轉。',
     choices: [
       { text: '順著水流去找', fn: () => { x.stamina(-10); x.item('guibei', 2); x.affTo('haire', 3); return '你們跟著水流繞進一間偏殿。那盞珊瑚燈卡在一叢玄貝中間，還亮著。海若把燈抱起來，順手撿了兩個玄貝給你：「這兩個肉多。」燈掛回原位以後，海若又數了一遍：「二十九。好了。」（歸墟玄貝 ×2、海若好感 +3、全隊體力 -10）'; } },
-      { text: '跟海若說，少一盞也沒關係', fn: () => { x.exp(60); x.affTo('haire', 4); return '海若想了想，點點頭：「以前我會一直找，找到為止。」海若看著那個空位子看了一會兒，然後轉身往前走：「{P}說沒關係，那就先這樣。說不定哪天，它會自己漂回來。」（經驗 +60、海若好感 +4）'; } },
+      { text: '跟海若說，少一盞也沒關係', fn: () => { x.exp(60); x.affTo('haire', 4); return '海若想了想，點點頭：「以前我會一直找，找到為止。」海若盯著那個空位子看了一會兒，然後轉身往前走：「{P}說沒關係，那就先這樣。說不定哪天，它會自己漂回來。」（經驗 +60、海若好感 +4）'; } },
     ] }) },
   v170_guixu_qiushui: { floors: ['gx2', 'gx2b'], weight: 5, once: true, need: ['qiushui'], with: ['qiushui'], make: (x) => ({
     title: '纏在網裡的小海豚', text: '一張不知道從哪艘船上掉下來的破漁網，被倒流的水沖到半空中，掛在水宮的屋簷上。網裡纏著一隻銀白色的小海豚，越掙扎，網就收得越緊。秋水看了一眼網上的結：「……這是死結，越拉越緊。不能硬扯。」',
@@ -3033,7 +3033,7 @@ Object.assign(EX_EVENTS, {
       { text: '把碎鏡翻過去', fn: () => '你把碎鏡翻了過去，背面什麼都沒有。可是燒焦的味道，好像還留在鼻子裡。' },
     ] }) },
   v170_jing_shardpath: { floors: ['jy1'], weight: 4, once: true, make: (x) => ({
-    title: '碎鏡鋪的路', text: '長廊前面有一段路，地上鋪滿了碎鏡片，每一片都朝上，映著頭頂的黑暗。踩上去會不會割到腳不知道，可是每一片碎鏡裡，都有一個你正低著頭看著自己。',
+    title: '碎鏡鋪的路', text: '長廊前面有一段路，地上鋪滿了碎鏡片，每一片都朝上，映著頭頂的黑暗。不知道踩上去會不會割到腳，可是每一片碎鏡裡，都有一個你正低著頭看著自己。',
     choices: [
       { text: '小心踩著走過去', fn: () => { x.stamina(-12); x.exp(70); return '你們一步一步踩過去，腳底沒有受傷，可是每踩一片，就聽見一聲很小的嘆氣。走到另一頭的時候，大家的腳都軟了。（經驗 +70、全隊體力 -12）'; } },
       { text: '讓身手最快的人先探路', req: () => x.attr('speed') >= 65, reqText: '需要身法 ≥ 650 的人同行',
@@ -3104,7 +3104,7 @@ Object.assign(EX_EVENTS, {
     choices: [
       { text: '趁大鳥回來前爬上去', req: () => x.attr('speed') >= 70, reqText: '需要身法 ≥ 700 的人同行',
         fn: () => { x.item('thunderegg', 1); x.stamina(-8); return '身手最快的那一位踩著雷雲邊緣一跳，抱著蛋滾了回來，頭髮全被電得豎了起來。等大鳥飛回巢裡，你們早就躲到台階底下去了。（雷羽鳳卵 ×1、全隊體力 -8）'; } },
-      { text: '搖動雷雲，讓蛋掉下來', fn: () => { x.item('thunderegg', 1); const f = ((x.floor && x.floor.enemies) || []).map((e) => (Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e })).find((e) => e.id === 'thunderroc'); x.fight(f || { id: 'thunderroc' }); return '雷雲一晃，蛋滾了下來，被你們一把接住。同一時間，一聲尖嘯從頭頂壓下來，一隻翅膀上爬滿電光的雷翼鵬衝出雲層，直直朝你們撲過來！（雷羽鳳卵 ×1）'; } },
+      { text: '搖動雷雲，讓蛋掉下來', fn: () => { x.item('thunderegg', 1); const f = ((x.floor && x.floor.enemies) || []).map((e) => (Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e })).find((e) => e.id === 'thunderroc'); x.fight(f || { id: 'thunderroc' }); return '雷雲一晃，蛋滾了下來，被你們一把接住。就在這時候，一聲尖嘯從頭頂壓下來，一隻翅膀上爬滿電光的雷翼鵬衝出雲層，直直朝你們撲過來！（雷羽鳳卵 ×1）'; } },
       { text: '不碰牠的蛋', fn: () => { x.exp(100); return '你們放輕腳步走過去。沒多久，一隻雷翼鵬落回巢裡，低頭把蛋攏到翅膀底下。電光照著牠的羽毛，亮得像一團小小的雷。（經驗 +100）'; } },
     ] }) },
   v170_yunque_step500: { floors: ['yq1'], weight: 4, once: true, make: (x) => ({
@@ -3139,7 +3139,7 @@ Object.assign(EX_EVENTS, {
       { text: '只看不抄', fn: () => { x.exp(120); x.affTo('mo', 2); return '白墨捧著書看了好久，最後還是放回了原位：「這是人家的書，在下看過就好。」接下來的一路上，白墨嘴裡都在唸著書上的菜名。（經驗 +120、白墨好感 +2）'; } },
     ] }) },
   v170_yunque_guqu: { floors: ['yq2'], weight: 5, once: true, need: ['guqu'], with: ['guqu'], make: (x) => ({
-    title: '雷聲的拍子', text: '要走過雷閣的大堂，得穿過兩排纏著閃電的柱子。雷一道一道打下來，快慢沒有一定。顧曲站在柱子前面，閉著眼睛聽了很久：「少掌櫃，雷聲其實有拍子，只是很長。請跟著我走。」',
+    title: '雷聲的拍子', text: '要走過雷閣的大堂，得穿過兩排纏著閃電的柱子。雷一道一道打下來，有時快、有時慢，抓不到規律。顧曲站在柱子前面，閉著眼睛聽了很久：「少掌櫃，雷聲其實有拍子，只是很長。請跟著我走。」',
     choices: [
       { text: '跟著顧曲的拍子走', fn: () => { x.buff('ward', 0.85); x.affTo('guqu', 4); return '顧曲輕輕撥著琵琶，一拍一拍地往前走，你們踩著顧曲的拍子跟在後面。雷就打在身邊，可是一道也沒有落到你們身上。走到大堂另一頭，顧曲才睜開眼睛：「這一首，我記下來了。」（本次探索受到的傷害 -15%、顧曲好感 +4）'; } },
       { text: '數著雷聲自己衝過去', fn: () => { x.stamina(-15); x.exp(100); return '你們數到三就一起往前衝。雷剛好在第四下劈了下來，大家連滾帶爬地衝到另一頭，頭髮全都豎著。顧曲慢慢走過來，一道雷都沒碰到：「……我剛才說，請跟著我走。」（經驗 +100、全隊體力 -15）'; } },
@@ -3178,9 +3178,9 @@ Object.assign(EX_EVENTS, {
 //    forge 讓鐵兒冶煉成功一次（隔天早上演）。pre＝這一步開始前先演的一場（早上或打烊後）；post＝這一步做完，隔天早上接著演的一場
 //    gap＝跟上一步隔幾天（沒寫就是 2）；need＝要準備的東西（跟專屬支線同一種寫法）；
 //    卡片上的字：hint0（pre 還沒演）、hintWait（還沒到日子）、hint（進行中）、ok（做完）、postHint（等隔天早上那一場）
-//  ・同一天只演一位的後話（同一位的前一場和這一步可以同一天）
+//  ・同一天最多演兩位的後話（同一位的前一場和這一步可以同一天；本來只演一位，2026-12-22 作者改成兩位）
 //  ・存檔：G.af171[id] = { i 做到第幾步, d 上一步那天, pre 這一步的前一場演的那天, post 等隔天早上演的那天, fg 鐵兒冶煉成功那天, ch 選擇, done, dd 做完那天 }
-//    G.work171[id][job]：這一輪上工的天數（打烊時算，只算之前做完過專屬支線的人）；G.forge171：這一輪鐵兒冶煉成功幾次；G.af171t：今天演的是誰
+//    G.work171[id][job]：這一輪上工的天數（打烊時算，只算之前做完過專屬支線的人）；G.forge171：這一輪鐵兒冶煉成功幾次；G.af171t：今天演了哪幾位（{ d, ids }；舊存檔是 { d, id }）
 //  ・帶到下一輪：r.carry.af171 = { id: { ch } }，還原成 G.af171Old。之後的周目算做完，卡片照樣寫「圓滿・後話」，專屬道具一樣是升過的
 //  ・夜裡閒聊：MateQuest.mark 回傳 'af171'（v171after 層在最外面，別的記號優先）；UI.nightChat 的 v171after 層在 v32core/asleep 裡面（睡著了照樣先問要不要等）
 //  ・異種：Bestiary.kill 的 v171after 層。本人在隊上、輪到這一步，打倒那一種的異種就拿到道具（戰利品清單多一行），等畫面空下來演一小段；
@@ -3189,6 +3189,22 @@ Object.assign(EX_EVENTS, {
 //  ・卡片：story-09 的 Seg108.mateHTML 直接改（After171.cardHTML、label）；身世：story-01 的 MateQuest.showStory 直接改（After171.storyHTML）
 //    後話的台詞記進那條專屬支線的對話紀錄（Hint100.log 'mq:夥伴id'）
 //  ・專屬道具升一階：SIGNATURE 這四位的 tier、數值、lore 改成 getter，後話做完（這一輪或之前的周目）就讀升過的值；讀 SIGNATURE 的地方都不用改
+// v176（2026-12-21 作者「其他二十六位照草稿全部寫進遊戲」）：引擎擴充，條目寫在 story-11 的 [v176after]
+//  ・After171.addAll(fn)：fn(N, C) 回傳 { 夥伴id: 條目 }，併進 AFTER171 再 After171.install(id)（專屬道具的 getter、STORY_DAYS 的早上和打烊後場景）；
+//    原本四位也走 install。N＝AFTER171_NPC（別的檔用 Object.assign 加人；說話的人是 { name, look } 物件，對話框和演出都直接畫，不用另外登記）、C＝story.js 的選項函式
+//  ・up 沒寫 tier（本來就是第五階）：只換數值和 lore，「後話圓滿」的副標不寫升階
+//  ・at: 'walk'：帶本人走到桃溪村內的某一層，place 是 '碼頭'（mk_dock）、'村口'（mk_gate）、'夜市'（market），arrive: [小標題, 旁白]；舊的 at: 'dock'（dock: [...]）等於走到碼頭
+//  ・at: 'forge'：誰掌爐成功都算，寫 smith: 'tie' 才限定那個人；一次成功只算給一位（照 AFTER171 的順序），記在那位的 s.fg；
+//    那一場預設隔天早上演，play: 'eve' 是成功以後的打烊後（當天還沒打烊也算）。G.forge171 照舊只算鐵兒掌爐
+//  ・at: 'elite'：兩位等同一種異種時，一次打倒只給排前面的那一位，下一次打倒給另一位
+//  ・最後一步也可以有 post：等 post 演完才算圓滿。post 可以寫 gap（這一步做完以後至少隔幾天的早上才演，沒寫就是隔天）
+//  ・同一天演幾位看 After171.PER_DAY。同一個時段（早上或打烊後）有好幾位在等時，post 先演，其他的讓最久沒演過的先（s.t＝上一次演的那天），不會有人一直排不到
+//  ・開始條件的查詢：work、workAll、wentName、wentFloor、sold、gathers、days、stageLv、hasSmith、
+//    bossDown、beat、duelWins、juneMonk、m1、wolfBack、bondSeen、date。查不到的名字記在 After171.bad，After171.lint() 會列出來（寫條目時檢查用）
+//  ・新的存檔欄位（都是這一輪的，新的一輪從空的開始；舊存檔沒有就當 0）：
+//    G.sold171[菜系或分類]：這一輪賣出的道數（打烊時照 Sim 的 dishCount 算；菜系看 RECIPE[id].cuisine、分類看 RECIPE[id].cat。
+//      「沙海菜」＝菜系是沙海的菜，包含 v25 從仙膳改分到沙海的那幾道，跟艾山專屬支線「賣出沙海菜」同一種算法）
+//    G.gather171[id]：這一輪派這位夥伴外出採集的次數（State.sendExpedition 的 v171after 層）
 const AFTER171_NPC = {
   driver: { name: '趕車人', look: { skin: '#d0a07a', hair: '#3a2a20', style: ['kerchief', 'beard'], acc: '#8a6a40', cloth: '#7a6a50', clothS: '#5a4a38', accent: '#a08050', pants: '#4a3a28' } },
   xupo: { name: '許婆', look: { skin: '#e8c4a4', hair: '#e4e0d8', style: ['bun', 'pin'], acc: '#8a7a6a', cloth: '#5a6878', clothS: '#3e4a58', accent: '#c8b8a0', pants: '#3a3a40' } },
@@ -3275,7 +3291,7 @@ const AFTER171 = (function () {
           lines: () => [
             ['narr', '蟠桃樹王倒下以後，滿樹的花一下子落了下來。最高的那根枝頭上，還掛著一顆紅得發亮的桃子。'],
             ['lian', '樹皮上刻了好多名字，大概都是來求壽的人吧。'],
-            ['lian', '我們拿一顆就好，夠許婆吃就好。'],
+            ['lian', '我們拿一顆就好，夠許婆吃了。'],
             ['narr', '阿蓮踮起腳摘下那顆桃子，用帕子包好，小心地收進懷裡。'],
           ] },
         { at: 'eve', need: { item: { tofu: 4, flour: 3, egg: 2 } },
@@ -3314,7 +3330,7 @@ const AFTER171 = (function () {
       ],
       steps: [
         { pre: { at: 'morn', lines: () => [
-            ['narr', '一早，一位挑著擔子的貨郎進門吃早飯。他說他剛從青嵐山下來，要趕在下雪以前回到南邊。'],
+            ['narr', '一早，一位挑著擔子的貨郎進門吃早飯。他說他剛從青嵐山腳那邊過來，要趕在下雪以前回到南邊。'],
             ['narr', '蘇嵐替他端麵的時候，聽見他跟隔壁桌聊了起來。'],
             [N.pedlar, '青嵐山腳的蘇家村？我每年都經過。村口有戶人家冬天施粥，施了快二十年了。'],
             [N.pedlar, '可是今年蘇大娘的腰凍壞了，粥鍋都端不動了。我看啊，這粥是施不了幾年了。'],
@@ -3472,7 +3488,7 @@ const AFTER171 = (function () {
             ['tie', '我們拿一根羽毛就好，巢不要動。'],
             ['narr', '鐵兒撿起一根最長的寒鐵翎，冷得她縮了一下手，還是緊緊握住了。'],
           ] },
-        { at: 'forge', gap: 1,
+        { at: 'forge', smith: 'tie', gap: 1,
           hint: '寒鐵翎拿到了。下次冶煉時讓鐵兒掌爐，她要順手把劍鞘修好。',
           ok: '無鋒劍收進了鞘裡',
           forgeMsg: '鐵兒把那個舊劍鞘也拿到爐邊去了。',
@@ -3626,6 +3642,87 @@ const After171 = {
   prev(id) { return !!(After171.live() && G.mq46 && G.mq46[id] && MateQuest.done(id)); },
   went(area) { return ((G.dungeon && G.dungeon.reach && G.dungeon.reach[area]) || 0) >= 1; },
   work(id, job) { return (G.work171 && G.work171[id] && G.work171[id][job]) || 0; },
+  // —— v176：開始條件的查詢 ——
+  bad: {},
+  miss(kind, name) { After171.bad[`${kind}：${name}`] = true; return false; },
+  // 這一輪上工天數合計（休息不算）
+  workAll(id) { const w = (G.work171 && G.work171[id]) || {}; let n = 0; for (const j in w) if (j !== 'rest') n += w[j] || 0; return n; },
+  // 去過某個祕境（中文名）。桃溪村內、河畔這種沒有樓層進度的地方一律算去過
+  wentName(name) {
+    for (const k in DUNGEONS) if (DUNGEONS[k] && DUNGEONS[k].name === name) return !!DUNGEONS[k].town || After171.went(k);
+    return After171.miss('祕境', name);
+  },
+  // 走到過某一層（中文名）。G.dungeon.reach[祕境] 是這一輪走到過第幾層；三周目才接上的樓層，前兩輪的 DUNGEONS 裡沒有，回傳 false
+  wentFloor(name) {
+    for (const k in DUNGEONS) {
+      const i = ((DUNGEONS[k] && DUNGEONS[k].floors) || []).findIndex(f => f && f.name === name);
+      if (i >= 0) return !!DUNGEONS[k].town || ((G.dungeon && G.dungeon.reach && G.dungeon.reach[k]) || 0) > i;
+    }
+    return false;
+  },
+  // 這一輪客棧賣出某個菜系（'沙海'）或某一類（'湯羹'）的道數
+  sold(key) {
+    if (!CUISINES[key] && !DISH_CATS.includes(key)) { After171.miss('菜系或分類', key); return 0; }
+    return (G.sold171 && G.sold171[key]) || 0;
+  },
+  gathers(id) { return (G.gather171 && G.gather171[id]) || 0; },
+  days(id) { const c = G.companions[id]; return c ? Math.max(0, G.day - (Number.isFinite(c.joinedDay) ? c.joinedDay : 0)) : 0; },
+  stageLv() { return DecorLv.of('stage'); },
+  hasSmith() { return Forge.on(); },   // 冶煉坊開了沒（跟 Forge.make 同一個判斷）
+  bossDown(k) { if (!ENEMIES[k]) After171.miss('頭目代號', k); return Story.boss(k); },
+  beat(name) { if (!MQ26.bossId(name)) After171.miss('頭目', name); return MQ26.beat(name); },
+  duelWins() { return Chronicle.duelWins(); },
+  // 這一輪六月來踢館的是一粒（慧明是自己回來的那種周目），而且已經比過了
+  juneMonk() { return Rival29.subOn(6) && !!(G.duelResults && G.duelResults[6]); },
+  m1(...list) { return list.includes(Story.f('m1Result')); },
+  wolfBack() { return !!ER.f('myWolfBack'); },
+  bondSeen(id, n) { return Story.bonds(id) >= n; },
+  // 今天是不是在某月某日或之後
+  date(m, d) { const mm = State.month(), dd = State.dom(); return mm > m || (mm === m && dd >= (d || 1)); },
+  // 併進新的條目
+  addAll(fn) {
+    const o = fn(AFTER171_NPC, C) || {};
+    for (const id in o) {
+      if (AFTER171[id]) { After171.miss('重複的條目', id); continue; }
+      AFTER171[id] = o[id];
+      After171.install(id);
+    }
+  },
+  // 替一個條目掛上專屬道具的 getter、早上和打烊後的那幾場
+  installed: {},
+  install(id) {
+    const A = AFTER171[id];
+    if (!A || After171.installed[id]) return;
+    After171.installed[id] = true;
+    // 專屬道具：後話做完（這一輪或之前的周目）就讀升過的值
+    const d = SIGNATURE[id], up = A.up;
+    if (d && up) for (const k in up) {
+      const base = d[k];
+      Object.defineProperty(d, k, { enumerable: true, configurable: true, get: () => (After171.live() && After171.done(id) ? (k === 'lore' ? (base || '') + up.lore : up[k]) : base) });
+    }
+    A.steps.forEach((x, i) => {
+      const add = (part) => STORY_DAYS.push({ id: `af171_${id}_${i}_${part}`, eve: After171.slot(id, i, part) === 'eve',
+        cond: () => After171.sceneOK(id, i, part),
+        lines: () => After171.lines(id, i, part),
+        now: () => After171.fire(id, i, part),
+        after: () => After171.after(id) });
+      if (x.pre) add('pre');
+      if (After171.slot(id, i, 'main')) add('main');
+      if (x.post) add('post');
+    });
+  },
+  // 這一場排在早上（'morn'）還是打烊後（'eve'）；不是在客棧演的回傳 null
+  slot(id, i, part) {
+    const x = AFTER171[id] && AFTER171[id].steps[i];
+    if (!x) return null;
+    if (part === 'pre') return x.pre ? (x.pre.at === 'eve' ? 'eve' : 'morn') : null;
+    if (part === 'post') return x.post ? 'morn' : null;
+    if (x.at === 'forge') return x.play === 'eve' ? 'eve' : 'morn';
+    return x.at === 'eve' || x.at === 'morn' ? x.at : null;
+  },
+  // 走到桃溪村內的哪一層
+  WALK: { '碼頭': 'mk_dock', '村口': 'mk_gate', '夜市': 'market' },
+  walkOf(x) { return !x ? null : x.at === 'dock' ? { floor: 'mk_dock', arrive: x.dock } : x.at === 'walk' ? { floor: After171.WALK[x.place], arrive: x.arrive } : null; },
   cur(id) { const s = After171.peek(id); return s ? s.i : 0; },
   started(id) { const s = After171.peek(id); return !!(s && (s.i > 0 || s.pre != null)); },
   step(id) { return After171.done(id) || !AFTER171[id] ? null : AFTER171[id].steps[After171.cur(id)] || null; },
@@ -3634,15 +3731,20 @@ const After171 = {
   phase(id) {
     if (!After171.live() || !AFTER171[id] || After171.done(id) || !G.companions[id] || !After171.prev(id)) return null;
     const s = After171.peek(id) || { i: 0 }, x = AFTER171[id].steps[s.i];
+    if (s.post != null) {   // v176：post 可以寫 gap（這一步做完以後至少隔幾天的早上才演，沒寫就是隔天）
+      const p = AFTER171[id].steps[s.i - 1], g = p && p.post && Number.isFinite(p.post.gap) ? Math.max(1, p.post.gap) : 1;
+      return G.day >= s.post + g ? 'post' : null;
+    }
     if (!x) return null;
-    if (s.post != null) return G.day > s.post ? 'post' : null;
     if (s.i === 0 && s.pre == null && !AFTER171[id].start()) return null;
     if (s.i > 0 && G.day < (s.d || 0) + (Number.isFinite(x.gap) ? x.gap : After171.GAP)) return null;
     if (x.pre && s.pre == null) return 'pre';
     return 'main';
   },
-  // 一天只演一位的後話
-  free(id) { const t = G.af171t; return !(t && t.d === G.day && t.id !== id); },
+  // 一天最多演 PER_DAY 位的後話（今天已經演過的那幾位不受限）
+  PER_DAY: 2,
+  today() { const t = G.af171t; return !t || t.d !== G.day ? [] : Array.isArray(t.ids) ? t.ids : t.id ? [t.id] : []; },
+  free(id) { const a = After171.today(); return a.includes(id) || a.length < After171.PER_DAY; },
   take(nd) {
     if (!nd) return;
     if (nd.item) for (const k in nd.item) G.stock[k] = Math.max(0, (G.stock[k] || 0) - nd.item[k]);
@@ -3657,34 +3759,63 @@ const After171 = {
   // 演了這一場：記進度（扣東西、往下一步）
   fire(id, i, part) {
     const A = AFTER171[id], x = A.steps[i], s = After171.st(id);
-    G.af171t = { d: G.day, id };
+    { const a = After171.today(); if (!a.includes(id)) a.push(id); G.af171t = { d: G.day, ids: a }; }
+    s.t = G.day;
+    const log = (fin) => { if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✦', fin ? `${State.name(id)}的後話「${A.title}」圓滿了` : `${State.name(id)}的後話「${A.title}」有了進展`); };
     if (part === 'pre') { s.pre = G.day; if (x.pre.now) x.pre.now(s); return; }
-    if (part === 'post') { s.post = null; s.d = G.day; if (x.post.now) x.post.now(s); return; }
+    if (part === 'post') {
+      s.post = null; s.d = G.day; if (x.post.now) x.post.now(s);
+      if (s.i >= A.steps.length && !s.done) { s.done = true; s.dd = G.day; log(true); }   // 最後一步的 post 演完才算圓滿
+      return;
+    }
     After171.take(x.need);
     if (x.now) x.now(s);
     s.i = i + 1; s.d = G.day; s.pre = null; s.fg = null;
     if (x.post) s.post = G.day;
-    const fin = s.i >= A.steps.length;
+    const fin = s.i >= A.steps.length && !x.post;
     if (fin) { s.done = true; s.dd = G.day; }
-    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('✦', fin ? `${State.name(id)}的後話「${A.title}」圓滿了` : `${State.name(id)}的後話「${A.title}」有了進展`);
+    log(fin);
   },
   // 演完以後：最後一步跳「後話圓滿」
   after(id) {
     const s = After171.peek(id);
     if (!s || !s.done || s.dd !== G.day || s.shown) return;
     s.shown = true;
-    const d = SIGNATURE[id];
-    if (d && typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'quest', icon: typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + id, 56) : '✦', title: '後話圓滿', name: `「${AFTER171[id].title}」`, sub: `專屬道具「${d.name}」升了一階。` });
+    const d = SIGNATURE[id], up = AFTER171[id].up;
+    // v176：本來就是第五階的（up 沒寫 tier）不說升階
+    if (d && typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'quest', icon: typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + id, 56) : '✦', title: '後話圓滿', name: `「${AFTER171[id].title}」`, sub: up && up.tier != null ? `專屬道具「${d.name}」升了一階。` : `專屬道具「${d.name}」比以前更好用了。` });
   },
   // 早上、打烊後的那幾場（STORY_DAYS）能不能演
   sceneOK(id, i, part) {
-    if (!After171.live() || !G.companions[id] || !State.available(id) || !After171.free(id)) return false;
-    const ph = After171.phase(id), n = After171.cur(id);
-    if (ph !== part || n !== (part === 'post' ? i + 1 : i)) return false;
-    if (part !== 'main') return true;
-    const x = AFTER171[id].steps[i], s = After171.peek(id);
-    if (x.at === 'forge' && !(s && s.fg != null && G.day > s.fg)) return false;
-    return MateQuest.needOK(x);
+    const d = After171.due(id);
+    if (!d || d.i !== i || d.part !== part || !After171.free(id)) return false;
+    // v176：同一個時段還有別人在等，讓排前面的先演（post 最先，其他的看誰最久沒演過；一樣久照 AFTER171 的順序）
+    const rank = (k, e) => (e.part === 'post' ? -2 : ((After171.peek(k) || {}).t ?? -1));
+    const mine = rank(id, d);
+    let front = true;   // 還沒走到自己：排在自己前面的人
+    for (const k of After171.ids()) {
+      if (k === id) { front = false; continue; }
+      const e = After171.due(k);
+      if (!e || e.slot !== d.slot || !After171.free(k)) continue;
+      const v = rank(k, e);
+      if (v < mine || (front && v === mine)) return false;
+    }
+    return true;
+  },
+  // 這位夥伴現在等著在客棧演的那一場（不管今天有沒有被別人佔住）：{ i, part, slot }
+  due(id) {
+    if (!After171.live() || !AFTER171[id] || !G.companions[id] || !State.available(id)) return null;
+    const part = After171.phase(id);
+    if (!part) return null;
+    const n = After171.cur(id), i = part === 'post' ? n - 1 : n, slot = After171.slot(id, i, part);
+    if (!slot) return null;
+    if (part === 'main') {
+      const x = AFTER171[id].steps[i], s = After171.peek(id);
+      // 冶煉成功以後才演：早上的要隔天，打烊後的當天還沒打烊也可以
+      if (x.at === 'forge' && !(s && s.fg != null && (x.play === 'eve' ? G.day >= s.fg : G.day > s.fg))) return null;
+      if (!MateQuest.needOK(x)) return null;
+    }
+    return { i, part, slot };
   },
   // 夜裡找本人聊的那一步
   chatOK(id) {
@@ -3729,12 +3860,18 @@ const After171 = {
     };
     setTimeout(tick, 300);
   },
-  // 鐵兒冶煉成功一次（Forge.make 的 v171after 層）：回傳要接在結果後面的字
-  forged() {
+  // 冶煉成功一次（Forge.make 的 v171after 層；who＝掌爐的人）：回傳要接在結果後面的字
+  //   G.forge171 只算鐵兒掌爐。輪到冶煉那一步的人裡面，排最前面、而且掌爐的人對得上（x.smith 沒寫就誰都可以）的那一位記一次
+  forged(who) {
     if (!After171.live()) return '';
-    G.forge171 = (G.forge171 || 0) + 1;
-    const x = After171.step('tie'), s = After171.peek('tie');
-    if (x && x.at === 'forge' && After171.phase('tie') === 'main' && s && s.fg == null) { s.fg = G.day; return x.forgeMsg || ''; }
+    if (who === 'tie') G.forge171 = (G.forge171 || 0) + 1;
+    for (const id of After171.ids()) {
+      const x = After171.step(id), s = After171.peek(id);
+      if (!x || x.at !== 'forge' || (x.smith && x.smith !== who) || After171.phase(id) !== 'main') continue;
+      if ((s && s.fg != null)) continue;
+      After171.st(id).fg = G.day;
+      return x.forgeMsg || '';
+    }
     return '';
   },
   // 打烊：算這一輪上工的天數
@@ -3747,6 +3884,43 @@ const After171 = {
       const w = G.work171[id] || (G.work171[id] = {});
       w[c.job] = (w[c.job] || 0) + 1;
     }
+  },
+  // v176 打烊：這一輪每個菜系、每一類各賣出幾道（s＝Sim 這一天的統計）
+  countSold(s) {
+    if (!After171.live() || !s || !s.dishCount) return;
+    const o = G.sold171 || (G.sold171 = {});
+    for (const rid in s.dishCount) {
+      const r = RECIPE[rid], n = s.dishCount[rid] || 0;
+      if (!r || !n) continue;
+      if (r.cuisine) o[r.cuisine] = (o[r.cuisine] || 0) + n;
+      if (r.cat) o[r.cat] = (o[r.cat] || 0) + n;
+    }
+  },
+  // v176：寫條目時檢查用（主控台或無頭工具呼叫）。回傳有問題的地方；要在載入存檔以後跑（開始條件會讀 G）
+  lint() {
+    const out = [], EL = typeof ELITE86 !== 'undefined' ? ELITE86 : null;
+    After171.bad = {};
+    for (const id of After171.ids()) {
+      const A = AFTER171[id], p = (t) => out.push(`${id}：${t}`);
+      if (!COMPANIONS[id]) p('沒有這位夥伴');
+      if (!MATE_QUESTS[id]) p('這位夥伴沒有專屬支線');
+      if (!SIGNATURE[id]) p('沒有專屬道具'); else if (A.up) for (const k in A.up) if (k !== 'lore' && k !== 'tier' && !(k in SIGNATURE[id])) p(`up.${k} 是原本專屬道具沒有的欄位`);
+      for (const k of ['title', 'teaser', 'start', 'up', 'story', 'steps']) if (A[k] == null) p(`少了 ${k}`);
+      try { if (A.start) A.start(); } catch (e) { p(`start 出錯：${e.message}`); }
+      (A.steps || []).forEach((x, i) => {
+        const q = (t) => p(`第 ${i + 1} 步${t}`);
+        if (!['chat', 'eve', 'morn', 'elite', 'walk', 'dock', 'forge'].includes(x.at)) q(`的 at 不認得：${x.at}`);
+        if (x.at === 'elite') { if (!ENEMIES[x.el]) q(`的異種代號不存在：${x.el}`); else if (EL && EL.N && !EL.N[x.el]) q(`的 ${x.el} 沒有異種`); if (!x.item) q('少了 item'); }
+        if ((x.at === 'walk' || x.at === 'dock') && !(After171.walkOf(x).floor && Array.isArray(After171.walkOf(x).arrive))) q('的 place 或 arrive 不對');
+        if (x.smith && !COMPANIONS[x.smith]) q(`的 smith 不存在：${x.smith}`);
+        if (x.pre && !['morn', 'eve'].includes(x.pre.at)) q('的 pre.at 要是 morn 或 eve');
+        if (!x.hint || !x.ok || typeof x.lines !== 'function') q('少了 hint、ok 或 lines');
+        if (x.post && !x.postHint) q('有 post 但沒有 postHint');
+        if (i > 0 && x.pre && !x.hint0) q('有 pre 但沒有 hint0');
+        for (const k in (x.need && x.need.item) || {}) if (!INGREDIENTS[k]) q(`要準備的食材不存在：${k}`);
+      });
+    }
+    return out.concat(Object.keys(After171.bad).map(k => `查不到 ${k}（三周目才有的祕境，前兩輪也會列在這裡）`));
   },
   // —— 劇情頁的專屬支線卡 ——
   label(id) { return After171.done(id) ? '圓滿・後話' : After171.started(id) ? '後話' : '完成'; },
@@ -3765,7 +3939,9 @@ const After171 = {
       const wait = x.at === 'chat' && !ph && s.post == null && !before ? '<small>過幾天再說</small>' : '';
       return `<li><i>○</i>${tx(hint)}${wait}${nd ? `<small>要準備：${U.esc(nd)}</small>` : ''}${go}</li>`;
     }).join('');
-    return `<li class="mq108-ph af171-ph${fin ? ' ok' : ''}">後話・${U.esc(A.title)}</li>${rows}`;
+    // v176：最後一步做完、還在等隔天早上那一場
+    const tail = !fin && s.post != null && n >= A.steps.length ? `<li><i>○</i>${tx(A.steps[n - 1].postHint || '……')}</li>` : '';
+    return `<li class="mq108-ph af171-ph${fin ? ' ok' : ''}">後話・${U.esc(A.title)}</li>${rows}${tail}`;
   },
   // —— 身世多的一段 ——
   storyHTML(id, tx) {
@@ -3776,38 +3952,19 @@ const After171 = {
 };
 if (typeof window !== 'undefined') { window.After171 = After171; window.AFTER171 = AFTER171; }
 
-// 專屬道具升一階：後話做完（這一輪或之前的周目）就讀升過的值
-for (const id in AFTER171) {
-  const d = SIGNATURE[id], up = AFTER171[id].up;
-  if (!d || !up) continue;
-  for (const k in up) {
-    const base = d[k];
-    Object.defineProperty(d, k, { enumerable: true, configurable: true, get: () => (After171.live() && After171.done(id) ? (k === 'lore' ? base + up.lore : up[k]) : base) });
-  }
-}
+// 專屬道具升一階、早上和打烊後的那幾場（v176：改成 After171.install，story-11 用 After171.addAll 加進來的條目也走這裡）
+for (const id in AFTER171) After171.install(id);
 
-// 早上、打烊後的那幾場
-for (const id in AFTER171) AFTER171[id].steps.forEach((x, i) => {
-  const add = (part, eve) => STORY_DAYS.push({ id: `af171_${id}_${i}_${part}`, eve: !!eve,
-    cond: () => After171.sceneOK(id, i, part),
-    lines: () => After171.lines(id, i, part),
-    now: () => After171.fire(id, i, part),
-    after: () => After171.after(id) });
-  if (x.pre) add('pre', x.pre.at === 'eve');
-  if (x.at === 'morn' || x.at === 'eve' || x.at === 'forge') add('main', x.at === 'eve');
-  if (x.post) add('post', false);
-});
-
-// 桃溪碼頭
+// 桃溪村內：帶本人走到碼頭、村口或夜市（at: 'walk'；舊的 at: 'dock' 等於走到碼頭）
 Arrive123.add(function (r) {
   if (r.areaId !== 'market') return null;
   const f = r.area && r.area.floors && r.area.floors[r.fi];
-  if (!f || f.id !== 'mk_dock') return null;
+  if (!f) return null;
   for (const id of After171.ids()) {
-    const x = After171.step(id);
-    if (!x || x.at !== 'dock' || After171.phase(id) !== 'main' || !Explore.inParty(id)) continue;
+    const x = After171.step(id), w = After171.walkOf(x);
+    if (!w || w.floor !== f.id || !w.arrive || After171.phase(id) !== 'main' || !Explore.inParty(id) || !MateQuest.needOK(x)) continue;
     const i = After171.cur(id);
-    return { title: x.dock[0], text: x.dock[1], now() { After171.fire(id, i, 'main'); }, after(next) { Explore.say(After171.lines(id, i, 'main'), next); } };
+    return { title: w.arrive[0], text: w.arrive[1], now() { After171.fire(id, i, 'main'); }, after(next) { Explore.say(After171.lines(id, i, 'main'), next); } };
   }
   return null;
 });
@@ -3844,18 +4001,25 @@ Arrive123.add(function (r) {
   // 打烊：算上工天數
   const eb0 = Layers.below('Game.endBusiness', 'v171after', Game);
   Layers.add('Game.endBusiness', 'v171after', function () {
-    try { After171.count(); } catch (e) { Dbg.err(e, 'v171after'); }
+    try { After171.count(); After171.countSold(arguments[0]); } catch (e) { Dbg.err(e, 'v171after'); }
     return eb0.apply(this, arguments);
   }, Game);
-  // 冶煉：鐵兒掌爐成功
+  // 冶煉成功（v176：誰掌爐都通知，After171.forged 自己看是誰）
   const fm0 = Layers.below('Forge.make', 'v171after', Forge);
   Layers.add('Forge.make', 'v171after', function (rid, opt) {
     let who = null;
     try { const R = Forge.get(rid); who = opt && opt.smith && Smith130.ok(opt.smith) ? opt.smith : R ? Smith130.best(R) : null; } catch (e) { Dbg.err(e, 'v171after'); }
     const out = fm0.apply(this, arguments);
-    try { if (out && out.ok && who === 'tie') { const add = After171.forged(); if (add) out.msg = `${out.msg}${add}`; } } catch (e) { Dbg.err(e, 'v171after'); }
+    try { if (out && out.ok && who) { const add = After171.forged(who); if (add) out.msg = `${out.msg}${add}`; } } catch (e) { Dbg.err(e, 'v171after'); }
     return out;
   }, Forge);
+  // v176：派夥伴外出採集，記這一輪的次數
+  const se0 = Layers.below('State.sendExpedition', 'v171after', State);
+  Layers.add('State.sendExpedition', 'v171after', function (who) {
+    const ok = se0.apply(this, arguments);
+    try { if (ok && After171.live()) { G.gather171 = G.gather171 || {}; G.gather171[who] = (G.gather171[who] || 0) + 1; } } catch (e) { Dbg.err(e, 'v171after'); }
+    return ok;
+  }, State);
 })();
 
 // 帶到下一輪：後話做完的人（和白墨那一段的選擇）

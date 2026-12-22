@@ -3700,3 +3700,6 @@ body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar
   .po175-bal b { font-size: 16px; }
 }
 .po-shop .po175-goods .po-good > img.pxicon.emo { width: 32px; height: 32px; vertical-align: middle; }
+
+/* v180：走進王房的那一秒半蓋一層透明的，免得按到別的；點一下跳過 */
+#far180 { position: fixed; inset: 0; z-index: 9000; cursor: pointer; }

@@ -2108,6 +2108,7 @@ const Path109 = {
     if (typeof Fall42 !== 'undefined' && (Fall42.hold || Fall42.cur)) return false;
     if (typeof Entry87 !== 'undefined' && (Entry87.cur || Entry87.pre)) return false;
     if (typeof Win55 !== 'undefined' && Win55.cur) return false;
+    if (Far180.busy()) return false;   // v180：正在走進王房
     if (typeof Fin79 !== 'undefined' && Fin79.cur) return false;
     return true;
   },
@@ -2259,6 +2260,7 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
           const A = DUNGEONS[areaId], f = A && A.floors && A.floors[L.fi];
           Path109.q.push({ kind: 'key', t0: Date.now(), name: `${A.name}・${KEY101.LAYER[L.layer]}的鑰匙`, sub: `通往${f && f.name ? f.name : KEY101.LAYER[L.layer]}的門可以打開了。` });
           Path109.pump();
+          Far180.got(areaId, L);   // v180：上一張圖擋著王房的東西，等這則通知按掉再散開
         }
       } catch (e) { warn(e); }
       return got;
@@ -3973,12 +3975,16 @@ const BOSS117 = {
   //   開打時記在 b.sk117，explore.js enemyHit 有招式（b.sk42，包括殺招）時乘在攻擊上；殺招留下的持續燒傷也一起乘（MOVE113 blast）
   SK: { lavagolem: { 1: 0.95 } },
   skK(id, c) { const v = (BOSS117.SK[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
+  // v179（作者 2026-12-22）：最終主線最快提早到第三輪，上面的數值是照第四輪年底的隊伍調的。第三輪的生命、攻擊再乘這個，第四輪起照舊
+  //   量法：第三輪第 80 天的存檔、原本那一隊，見 docs/最終主線分兩輪-2026-12-22.md
+  FIN3: { shazuo: 0.9, shaci: 0.87, shalai: 0.89, sisui: 0.87 },
+  fin3(id, key) { return key !== 'def' && typeof G !== 'undefined' && G && G.cycle === 3 && BOSS117.FIN3[id] || 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
   mul(id, c, key) {
-    const e = (BOSS117.K[id] || {})[c];
-    if (Number.isFinite(e)) return e;
-    if (e && Number.isFinite(e[key])) return e[key];
-    return 1;
+    const e = (BOSS117.K[id] || {})[c], f = BOSS117.fin3(id, key);
+    if (Number.isFinite(e)) return e * f;
+    if (e && Number.isFinite(e[key])) return e[key] * f;
+    return f;
   },
   cyc() { return typeof LV97 !== 'undefined' && LV97.cyc ? LV97.cyc() : Math.min(3, (typeof G !== 'undefined' && G && G.cycle) || 1); },
 };

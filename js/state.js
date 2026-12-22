@@ -303,7 +303,7 @@ const State = {
     return null;
   },
   level() { return INN_LEVELS[G.innLevel]; },
-  // v20：下一級（第六級要三周目）；二樓有沒有桌子
+  // v20：下一級（第六級要二周目）；二樓有沒有桌子
   nextLevel() { const nx = INN_LEVELS[G.innLevel + 1]; if (!nx) return null; if (nx.cycle && !(typeof Cycle !== 'undefined' && Cycle.n() >= nx.cycle)) return null; return nx; },
   lockedLevel() { const nx = INN_LEVELS[G.innLevel + 1]; return nx && nx.cycle && !State.nextLevel() ? nx : null; },
   has2F(lv = G && G.innLevel) { const L = INN_LEVELS[lv]; return !!L && L.tables.some((_, i) => SCENE.tableSlots[i] && SCENE.tableSlots[i].x >= SCENE.F2); },

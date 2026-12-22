@@ -378,8 +378,12 @@ const Synth = {
   },
   // 接線：音樂 → 柔化 → 總線 → 壓縮 → 喇叭；音效直接進總線。dest 給離線算圖用（試聽室、測試）
   build(C, dest) {
-    Synth.ctx = C;
-    const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(dest || C.destination);
+    Synth.ctx = C; Synth.uiBus = null;
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+    // v180：最後一道保護。壓縮器擋不住一瞬間的重擊，音量開大又疊很多聲音時會超過喇叭的上限、變成破音；超過八成的部分改成圓滑地收住，八成以下完全不變
+    const half = C.createGain(), safe = C.createWaveShaper(), cv = new Float32Array(4097);
+    for (let i = 0; i < cv.length; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); cv[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); }
+    half.gain.value = 0.5; safe.curve = cv; comp.connect(half); half.connect(safe); safe.connect(dest || C.destination);
     Synth.out = C.createGain(); Synth.out.connect(comp);
     const shelf = C.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 3600; shelf.gain.value = -7; shelf.connect(Synth.out);   // v28b：高頻壓低，耳朵不刺
     const top = C.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 8500; top.Q.value = 0.5; top.connect(shelf);
@@ -490,7 +494,7 @@ const Synth = {
       }
     }
     const room = (to, wet) => { const g = C.createGain(), cv = C.createConvolver(), lp = C.createBiquadFilter(); g.gain.value = wet; cv.buffer = ir; lp.type = 'lowpass'; lp.frequency.value = 4400; g.connect(cv); cv.connect(lp); lp.connect(to); return g; };
-    Synth.verb = room(Synth.out, 0.34);
+    Synth.verb = room(Synth.sfxBus, 0.95);   // v180：音效的回音也跟著音效音量走（原本直接接總線，音效關小或關掉時回音照樣大聲）；0.95 是預設音量下跟原本差不多大聲
     Synth.mverb = room(Synth.music, 0.28);
     return C;
   },
@@ -500,7 +504,8 @@ const Synth = {
     Synth.music.gain.setTargetAtTime(L * 0.8, t, 0.05);
     Synth.sfxBus.gain.setTargetAtTime(Math.min(1, L * 1.1 + (L > 0 ? 0.05 : 0)), t, 0.05);
   },
-  resume() { if (Synth.ctx && Synth.ctx.state === 'suspended') Synth.ctx.resume().catch(() => {}); },
+  // v180：iOS 接電話、切到別的 App 之後狀態會變成 interrupted，也要叫醒
+  resume() { const c = Synth.ctx; if (c && c.state !== 'running' && c.state !== 'closed') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } },
   suspend() { if (Synth.ctx && Synth.ctx.state === 'running') Synth.ctx.suspend().catch(() => {}); },
 
   // ---------- 樂器 ----------
@@ -828,14 +833,12 @@ const Synth = {
   // ---------- 音效 ----------
   SFX_GAP: { hit: 70, crit: 70, hurt: 90, tick: 40, skill: 120, pickup: 80, kill: 80 },
   sfx(name) {
-    if (!Synth.ok() || Synth.level() <= 0) return;
-    if (typeof BGM !== 'undefined' && (!BGM.unlocked || BGM.hidden)) return;
-    if (!Synth.init()) return;
-    Synth.resume();
+    // v180：看音效自己的開關和音量（原本看音樂的，把音樂關掉時銅板、敲門這些聲音會跟著不見）；跟其他音效走同一條有音量保護的線
+    if (Snd180.quiet() || !Sfx.ready()) return;
     const now = performance.now(), gap = Synth.SFX_GAP[name] || 150;
     if (Synth.last[name] && now - Synth.last[name] < gap) return;
     Synth.last[name] = now;
-    const S = Synth, I = S.inst, t = S.ctx.currentTime + 0.01, d = S.sfxBus;
+    const S = Synth, I = S.inst, t = S.ctx.currentTime + 0.01, d = S.uiBus || (S.uiBus = S.gn(0.8, Sfx.bus));   // 0.8：多過一道保護會大聲一點，扣回來
     const seq = (inst, notes, step, v) => notes.forEach((m, i) => I[inst](t + i * step, m, step * 1.6, v || 1, d));
     switch (name) {
       case 'tick': I.wood(t, 0.35, d, true); break;
@@ -907,12 +910,12 @@ if (typeof window !== 'undefined') ['pointerdown', 'keydown', 'touchstart'].forE
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const t0 = Layers.below('UI.toast', 'synth', UI);
-  Layers.add('UI.toast', 'synth', function (msg, cls) { const out = t0.apply(this, arguments); if (cls === 'good') Synth.sfx('chime'); return out; }, UI);
+  Layers.add('UI.toast', 'synth', function (msg, cls) { const out = t0.apply(this, arguments); if (cls === 'good') Synth.sfx('chime'); else if (cls === 'bad') Synth.sfx('deny'); return out; }, UI);
   const clickSfx = (a) => {
     Synth.actSounded = true;
     if (a === 'open') Synth.sfx('open');
     else if (a === 'buy' || a === 'sell' || a === 'sellCurio' || a === 'upgrade') Synth.sfx('coin');
-    else Synth.sfx('tick');
+    else Synth.sfx(Act180.BTN[a] || 'tick');   // v180：收成、播種、睡覺有自己的聲音（audio-03）
   };
   UI.onAct(null, function (a, _ds, _el, next) { clickSfx(a); return next(); }, 'synth.js');
   // 外層的掛鉤先處理掉、沒有傳到這一層的按鈕（配藥、寶珠、服丹、選單格……）也要有點擊聲：

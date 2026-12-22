@@ -61,8 +61,8 @@ class MonPix {
   // 火焰／靈氣：一團往上收尖的光（c 外焰、L 內焰）
   flame(cx, by, w, h, L, c, f = 0) {
     this.e(cx, by - h * 0.32, w / 2, h * 0.34, c);
-    this.t(cx - w * 0.45, by - h * 0.4, cx + w * 0.45, by - h * 0.4, cx + (f ? 0.8 : -0.8), by - h, c);
-    this.t(cx + w * 0.1, by - h * 0.5, cx + w * 0.5, by - h * 0.35, cx + w * 0.5 + (f ? -0.5 : 0.6), by - h * 0.8, c);
+    this.t(cx - w * 0.45, by - h * 0.4, cx + w * 0.45, by - h * 0.4, cx - 0.8 + 1.6 * f, by - h, c);
+    this.t(cx + w * 0.1, by - h * 0.5, cx + w * 0.5, by - h * 0.35, cx + w * 0.5 + 0.6 - 1.1 * f, by - h * 0.8, c);
     if (L) this.e(cx, by - h * 0.26, w * 0.28, h * 0.22, L, true);
     return this;
   }
