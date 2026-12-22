@@ -59,7 +59,7 @@ const C3M = {
   r() { return Explore.run; },
   burn(b, k, text) {   // 回合結束時的全隊傷害（不會直接打倒隊伍）
     const r = Explore.run;
-    const dmg = Math.max(1, Math.round(Explore.mitigate(b.atk * k, b, b.tags)));
+    const dmg = Math.max(1, Math.round(Explore.mitigate(Explore.foeDmg(b.atk * k), b, b.tags)));
     r.pool = Math.max(1, r.pool - dmg);
     Explore.log(text.replace('%n', dmg), 'hurt');
     return dmg;
@@ -135,7 +135,7 @@ Object.assign(BOSS_MECH, {
     name: '萬劍朝宗',
     tip: '天劍遺鋒有劍意護身，被刀劍拳腳打中時，會把一部分傷害反彈回隊伍。每隔幾回合，它會凝聚一次劍意，下一擊會特別重。',
     hit: (b, dmg, o) => {
-      if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Math.max(1, Math.round(Math.max(1, dmg) * 0.2 * Explore.tactic().taken)); r.pool -= back; b.lastReflect = back; }
+      if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Explore.backDmg(null, Math.max(1, dmg) * 0.2 * Explore.tactic().taken); r.pool -= back; b.lastReflect = back; }
       return dmg;
     },
     atkMul: (b) => b.focus ? 1.6 : 1,
@@ -200,7 +200,7 @@ Object.assign(BOSS_MECH, {
       if (stunned) { if (b.press) { b.press = Math.floor(b.press / 2); Explore.log(`${b.name}被定住，潮壓退了一半。（${b.press} 層）`, 'good'); } return; }
       if (b.calm186 >= b.round) return;   // 海若的歌聲
       b.press = (b.press || 0) + 1;
-      const r = Explore.run, n = Math.max(1, Math.round(b.atk * 0.06 * b.press));
+      const r = Explore.run, n = Math.max(1, Math.round(Explore.foeDmg(b.atk * 0.06 * b.press)));
       r.pool = Math.max(1, r.pool - n);
       Explore.log(`深淵的水壓又重了一層（${b.press} 層），全隊生命 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
     },
@@ -214,7 +214,7 @@ Object.assign(BOSS_MECH, {
       const r = Explore.run;
       if (b.stored) {
         if (stunned) Explore.log(`${b.name}被定住了，映著的那一擊碎成了光點。`, 'good');
-        else { const n = Math.max(1, Math.min(Math.round(b.stored * 0.4), Math.round(r.pool0 * 0.12))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃，${b.name}把你們剛才那一擊照了回來，全隊生命 -${n}！`, 'hurt'); }
+        else { const n = Math.max(1, Math.round(Explore.foeDmg(Math.min(b.stored * 0.4, r.pool0 * 0.12)))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃，${b.name}把你們剛才那一擊照了回來，全隊生命 -${n}！`, 'hurt'); }
       }
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },

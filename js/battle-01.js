@@ -551,9 +551,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ============================================================
 
 const BATTLE_PACE = {            // 毫秒（節奏 ×2 時減半）
-  windupAtk: 170, windupSkill: 360, attack: 400, skill: 560, potion: 420, defend: 320, idle: 320,
-  enemy: 520, heavy: 900, add: 380, round: 260, crit: 160, ko: 380,
+  // 2026-12-22 作者：怪物打太久、打得煩躁。平常的一來一往都縮短，會心、重擊、擊倒的停頓照舊，快慢的差別才明顯
+  windupAtk: 150, windupSkill: 320, attack: 350, skill: 530, potion: 380, defend: 240, idle: 280,
+  enemy: 440, heavy: 900, add: 320, round: 170, crit: 160, ko: 340,
 };
+const TEMPO = { windup: 1, attack: 1, enemy: 1, add: 1, round: 1, defend: 1, idle: 1, potion: 1 };   // 跟著戰況變快的動作（招式、重擊不變，特效才放得完）
+const DANGER_HP = 0.3;           // 有人的生命低到幾成，畫面四周開始跟著心跳泛紅
 const FOE_SPD = { bat: 1.3, bird: 1.3, fox: 1.25, wisp: 1.2, rat: 1.2, dog: 1.15, ghost: 1.1, bug: 1.05, tanuki: 1.05, soldier: 1, lizard: 0.95, skeleton: 0.9, plant: 0.75, zombie: 0.7, golem: 0.65 };
 const QI_REGEN = { attack: 0.04, tick: 0.10 };
 const DODGE_CAP = 0.4;
@@ -569,7 +572,7 @@ Object.assign(Explore, {
     setTimeout(() => { if (Explore.run === r && r && !r.over) fn(); }, ms);
   },
   pace(kind, info, plan) {
-    const k = (typeof G !== 'undefined' && G && G.exSpeed === 2) ? 0.5 : 1;
+    const k = ((typeof G !== 'undefined' && G && G.exSpeed === 2) ? 0.5 : 1) * (TEMPO[kind] ? Explore.tempo() : 1);
     const P = BATTLE_PACE;
     let ms;
     if (kind === 'windup') ms = plan && plan.kind === 'skill' ? P.windupSkill : plan && plan.kind === 'attack' ? P.windupAtk : 80;
@@ -580,6 +583,39 @@ Object.assign(Explore, {
     if (info && info.crit) ms += P.crit;
     if (info && info.ko) ms += P.ko;
     return Math.round(ms * k);
+  },
+
+  // 戰況的快慢：一般戰鬥打久了越打越快，不拖；頭目、比武到了有一方快撐不住的時候加快
+  tempo() {
+    const r = Explore.run, b = r && r.battle;
+    if (!b) return 1;
+    if (!b.boss && !r.arena) return b.round >= 7 ? 0.7 : b.round >= 4 ? 0.85 : 1;
+    return (b.hp > 0 && b.hp < b.hpMax * 0.25) || Explore.danger(r) > 0 ? 0.82 : 1;
+  },
+  // 還站著的人裡有沒有人快倒了：0＝沒有，越接近 1 越危險
+  danger(r = Explore.run) {
+    if (!r || r.over || !r.battle || !r.hp || typeof HP42 === 'undefined') return 0;
+    const a = HP42.alive(r); if (!a.length) return 0;
+    const x = Math.min(...a.map(id => HP42.ratio(r, id)));
+    return x < DANGER_HP ? Math.min(1, 0.4 + (DANGER_HP - x) / DANGER_HP * 0.6) : 0;
+  },
+  // 心跳：每一下記時間給畫面用，順便響一聲
+  heart: { on: 0, t: 9, next: 0 },
+  heartTick(dt) {
+    const H = Explore.heart, k = Explore.danger();
+    H.on += ((k || 0) - H.on) * Math.min(1, dt * 5);
+    H.t += dt; H.next -= dt;
+    if (!k) { H.next = 0.25; return; }
+    if (H.next <= 0) { H.t = 0; H.next = 1.15 - 0.4 * k; if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('heart'); }
+  },
+  // 四周的暗紅色：兩下一組，咚咚，再慢慢退
+  heartDraw(g) {
+    const H = Explore.heart; if (H.on < 0.03) return;
+    const p = Math.max(Math.exp(-H.t * 7), H.t > 0.2 ? 0.7 * Math.exp(-(H.t - 0.2) * 6) : 0), a = H.on * (0.05 + 0.13 * p);
+    g.save();
+    g.fillStyle = `rgba(150,16,20,${a.toFixed(3)})`;
+    for (let i = 0; i < 7; i++) { const w = 3 + i * 4; g.fillRect(0, 0, 320, w); g.fillRect(0, 180 - w, 320, w); g.fillRect(0, w, w, 180 - 2 * w); g.fillRect(320 - w, w, w, 180 - 2 * w); }
+    g.restore();
   },
 
   // ---------- 真氣 ----------
@@ -650,7 +686,7 @@ Object.assign(Explore, {
     for (const id of r.party) { const p0 = Explore.orderPin(id), ac = p0 === 'first' && typeof Martial !== 'undefined' ? Martial.accOf(id) : null, pin = p0 === 'first' && b.round > 1 && !(Math.random() < ((ac && ac.firstP) || 0)) ? null : p0; L.push({ id, pin, v: Explore.spdOf(id) * U.rand(0.88, 1.12) }); }
     L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12) });
     if (b.boss && b.fury) { L[L.length - 1].v *= 1.5; L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12), fury: true }); }
-    else if (b.boss) { const tp = Explore.twinP(b); if (tp > 0 && Math.random() < tp) L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12), twin: true }); }   // v124：蝕歲龍、司歲第二階段以後，有機會多出手一次（傷害減半，見 Explore.twinP、turnStep）   // v121：頭目發狠（Explore.fury）後出手快、一回合兩次
+    else { const tp = Explore.twinP(b); if (tp > 0 && Math.random() < tp) L.push({ x: b, v: Explore.foeSpd(b) * U.rand(0.88, 1.12), twin: true }); }   // v124：蝕歲龍、司歲第二階段以後、異種急了以後，有機會多出手一次（傷害減半，見 Explore.twinP、turnStep）   // v121：頭目發狠（Explore.fury）後出手快、一回合兩次
     for (const a of Explore.liveAdds(b)) L.push({ x: a, v: Explore.foeSpd(a) * U.rand(0.88, 1.12) });
     const rank = (u) => u.pin === 'first' ? 0 : u.pin === 'last' ? 2 : 1;
     L.sort((p, q) => rank(p) - rank(q) || q.v - p.v);
@@ -720,7 +756,7 @@ Object.assign(Explore, {
     Explore.hitStop = Math.max(Explore.hitStop, o.crit ? 0.12 : 0.055);
     if (o.crit) { Explore.flashT = 0.22; Explore.flashC = '255,255,240'; Explore.shake = Math.max(Explore.shake, 0.28); }
     else Explore.shake = Math.max(Explore.shake, 0.08);
-    if (o.ko) Explore.slowmo = Math.max(Explore.slowmo, o.big ? 0.7 : 0.35);
+    if (o.ko) { Explore.slowmo = Math.max(Explore.slowmo, o.big ? 0.7 : 0.35); Explore.shake = Math.max(Explore.shake, 0.3); }
   },
 });
 
@@ -753,6 +789,7 @@ Object.assign(Explore, {
   const u0 = Layers.below('Explore.update', 'v25battle', Explore);
   Layers.add('Explore.update', 'v25battle', function (dt) {
     if (Explore.flashT > 0) Explore.flashT = Math.max(0, Explore.flashT - dt);
+    Explore.heartTick(dt);
     if (Explore.anim && Explore.anim.dodge) { Explore.anim.dodge.t -= dt; if (Explore.anim.dodge.t <= 0) Explore.anim.dodge = null; }
     if (Explore.hitStop > 0) { Explore.hitStop -= dt; dt *= 0.04; }
     else if (Explore.slowmo > 0) { Explore.slowmo -= dt; dt *= 0.3; }
@@ -771,6 +808,7 @@ Object.assign(Explore, {
         g.restore();
       }
     }
+    Explore.heartDraw(g);
     // v172（2026-12-21）：被重擊、會心時原本整個畫面蓋一層五成半的紅（或白），加上定格，畫面有一瞬間只剩一片色塊。
     // 改成中間淡、四邊濃：中間最多兩成，往外一圈一圈加深，打擊感留著，人物和頭目還看得見
     if (Explore.flashT > 0) {

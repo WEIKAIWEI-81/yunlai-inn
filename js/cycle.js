@@ -276,7 +276,7 @@ const Cycle = {
     }
     // 技能：上一輪學會的，這一輪一加入就會
     const ok0 = Layers.below('Skills.ok', 'cycle', Skills);
-    Layers.add('Skills.ok', 'cycle', function (id, s) { const C = Cycle.carry(); if (C && id !== 'player' && C.comps && C.comps[id] && (C.comps[id].sk || []).includes(s.name) && G.companions[id]) return true; return ok0.call(this, id, s); }, Skills);
+    Layers.add('Skills.ok', 'cycle', function (id, s) { const C = Cycle.carry(); if (C && id !== 'player' && C.comps && C.comps[id] && (C.comps[id].sk || []).includes(s.name) && G.companions[id]) return true; if (C && id === 'player' && s && (C.psk || []).some(k => PLAYER_SKILLS[k] && PLAYER_SKILLS[k].name === s.name)) return true; return ok0.call(this, id, s); }, Skills);   // 2026-12-22：少掌櫃帶過來的招式原本裝得上去、卻出不了手（pCan 認得，ok 不認得）
     const pc0 = Layers.below('Skills.pCan', 'cycle', Skills);
     Layers.add('Skills.pCan', 'cycle', function (k) { const C = Cycle.carry(); if (C && (C.psk || []).includes(k) && PLAYER_SKILLS[k]) return true; return pc0.call(this, k); }, Skills);
     // 二周目限定：謝夫、呂布的支線；傳說夥伴的心意任務（戀愛）

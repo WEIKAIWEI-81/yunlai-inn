@@ -195,7 +195,7 @@ const VAR97 = {
     // 濺回去／震回去：打的人掉血
     const back = !(dmg > 0) || o.counter || !id ? 0 : mag ? (v.mback || 0) : (v.splash || 0);
     if (back > 0 && b.hp > 0 && r.pool > 0) {
-      const n = Math.max(1, Math.round(dmg * back * E.tactic().taken));
+      const n = E.backDmg(id, dmg * back * E.tactic().taken);
       if (r.hp) r.aim = id;
       r.pool -= n; if (r.hp) r.aim = null;
       E.float(id, '-' + n, mag ? '#c8a0ff' : '#ff8040');
@@ -217,7 +217,7 @@ const VAR97 = {
       if (dot && b.hp > 0 && !r.over && r.hp && typeof HP42 !== 'undefined') {
         const got = [];
         for (const t of HP42.alive(r)) {
-          const n = Math.min(Math.round(r.hpMax[t] * dot), Math.floor(r.hp[t] - 1));
+          const n = Math.min(Math.round(E.foeDmg(r.hpMax[t] * dot)), Math.floor(r.hp[t] - 1));
           if (n > 0) { r.aim = t; r.pool -= n; r.aim = null; got.push(`${State.name(t)} -${n}`); E.float(t, '-' + n, b.id === 'zombieking' ? '#80ff60' : '#ff8040'); }
         }
         if (got.length) V.log(`${b.id === 'zombieking' ? '屍毒' : '熱氣'}一陣一陣湧上來，${got.join('、')}。`, 'hurt');

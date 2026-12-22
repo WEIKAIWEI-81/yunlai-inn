@@ -4911,7 +4911,7 @@ Object.assign(KILL72.T, {
     post(b, r, c, dmg, o, id) {
       if (o.mag || o.qi) { if (c.armed) c.mq++; return; }
       if (o.counter || !id || !(dmg > 0)) return;
-      const back = Math.max(1, Math.round(dmg * 0.7 * Explore.tactic().taken));
+      const back = Explore.backDmg(id, dmg * 0.7 * Explore.tactic().taken);
       const rr = Explore.run; if (rr.hp) rr.aim = id;
       rr.pool -= back; if (rr.hp) rr.aim = null;
       Explore.float(id, '-' + back, '#ff8080');
@@ -5098,7 +5098,7 @@ Object.assign(KILL72.T, {
         k.burn--;
         const got = [];
         for (const t of HP42.alive(r)) {
-          const n = Math.min(Math.round(r.hpMax[t] * 0.03), Math.floor(r.hp[t] - 1));
+          const n = Math.min(Math.round(Explore.foeDmg(r.hpMax[t] * 0.03)), Math.floor(r.hp[t] - 1));
           if (n > 0) { r.aim = t; r.pool -= n; r.aim = null; got.push(`${State.name(t)}生命 -${n}`); Explore.float(t, '-' + n, '#ff8040'); }
         }
         if (got.length) K.log(`熔岩還黏在身上燒著，${got.join('、')}。`, 'hurt');

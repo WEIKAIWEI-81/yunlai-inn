@@ -15,6 +15,8 @@ const CB = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', spd: '�
 const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '自己受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
 const CB_MAX = 999;
 const DEF_CUT = { per: 3000, max: 0.4 };   // v188：防禦每 30 點，自己受到的傷害少 1%，最多少四成
+const MON_DMG = 0.9;   // 2026-12-22 作者：所有怪物造成的傷害少一成（招式、反彈、灼燒、中毒都算；比武的對手是人，不算）。用在 Explore.foeDmg
+const HIT_MAX = { mob: 0.45, el: 0.5, boss: 0.7, arena: 0.6, back: 0.25 };   // 2026-12-22 作者：「兩發就可以把人射死」。滿血的人一下最多被打掉生命上限的幾成，再高的重擊、越級都一樣
 const CB_SCALE = 10;
 const CB_WIN = { main: 1.2, off: 0.5, sub: 0.7, minor: 0.5 };   // 打贏一場戰鬥的實戰經驗（999 刻度）；off：另一項攻擊（v165 起也長）
 const WEAPON_EXTRA = ['player', 'lubu'];                        // （v25 起所有人都能拿兵器，這份清單只留給舊程式參考）
@@ -232,11 +234,23 @@ const Armory = {
   };
   // 防禦：自己受到的傷害少 防禦 ÷ DEF_CUT.per，最多少 DEF_CUT.max。回傳要乘的倍率
   Explore.defCut = function (id) { return 1 - Math.min(DEF_CUT.max, Math.max(0, Martial.eff999(id).def) / DEF_CUT.per); };
+  // 一下最多打掉多少生命（HIT_MAX，照這一場的對手是誰）
+  Explore.hitMax = function (id, b) {
+    const r = Explore.run, m = r && r.hpMax && r.hpMax[id], x = (r && r.battle) || b || {};
+    return m > 0 ? Math.max(1, Math.round(m * (r.arena ? HIT_MAX.arena : x.boss ? HIT_MAX.boss : x.el86 ? HIT_MAX.el : HIT_MAX.mob))) : Infinity;
+  };
+  // 打在敵人身上彈回來的傷害：跟自己打得多重有關，所以另外封頂（HIT_MAX.back），攻擊越高的人才不會一招把自己彈倒
+  Explore.backDmg = function (id, n) {
+    const r = Explore.run, m = r ? (r.hpMax && r.hpMax[id]) || (r.pool0 || 0) / Math.max(1, r.party.length) : 0;
+    return Math.max(1, Math.round(Math.min(Explore.foeDmg(n), m > 0 ? m * HIT_MAX.back : Infinity)));
+  };
+  // 怪物造成的傷害：一律乘 MON_DMG，比武照原本的。會扣隊員生命的地方都要經過這裡（hurtOf 已經乘了，不要再乘一次）
+  Explore.foeDmg = function (n) { const r = Explore.run; return r && r.arena ? n : n * MON_DMG; };
   // 打在 id 身上的這一下，減傷以後是多少（enemyHit、addAttack、Arena.addAct 用）。aim 讓減傷那幾層知道挨打的是誰，不會再挑一次人
   Explore.hurtOf = function (id, raw, b, tags) {
     const a0 = Explore.aim;
     Explore.aim = id;
-    try { return Math.max(1, Math.round(Explore.mitigate(raw * Explore.defCut(id), b, tags))); } finally { Explore.aim = a0; }
+    try { return Math.max(1, Math.min(Explore.hitMax(id, b), Math.round(Explore.mitigate(Explore.foeDmg(raw) * Explore.defCut(id), b, tags)))); } finally { Explore.aim = a0; }
   };
   Explore.critRate = function (id) { return Math.min(0.5, Math.max(0, Martial.eff(id).per) / 300); };     // v25：會心看洞察
   Explore.dodgeRate = function (id) { return Math.min(0.3, Math.max(0, Martial.eff(id).agi) / 330); };    // v25：矯健＝閃避率（最高 30%）

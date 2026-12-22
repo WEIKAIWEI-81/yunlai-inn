@@ -122,11 +122,11 @@ const AreaMemo = {
 })();
 
 // ---------- 未達建議等級：很難突破 ----------
-// 以「這一層的建議等級」與敵人等級較高者為準；隊伍平均每低一級，敵人攻擊 +8%、體力 +4%（最多算 16 級）。
+// 看這一層的建議等級；隊伍平均低超過三級以後，每再低一級，敵人攻擊 +4%（最多算 16 級；2026-12-22 以前是每低一級攻擊 +8%、生命 +4%）。
 // 超過等級上限的部分不算（練滿了就不再吃虧）。
 (function () {
   if (typeof BAL === 'undefined' || typeof Balance === 'undefined') return;
-  BAL.gap = { from: 0, atk: 0.08, hp: 0.04, max: 16 };
+  BAL.gap = { from: 3, atk: 0.04, hp: 0, max: 16 };   // 2026-12-22 作者：前期打太久、挨兩下就倒。從低一級攻擊 +8%、生命 +4% 降下來，差三級以內不罰；等級不夠還是比較痛，但不會拖得更久
   Balance.tune = function (b) {
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!b || !r || r.arena || b._v25tuned) return;
@@ -137,12 +137,12 @@ const AreaMemo = {
     const rec = (fl && !r.area.town && fl.lv) || 0;
     let worst = 0;
     for (const x of [b, ...(b.adds || [])]) {
-      const ref = Math.min(Math.max(x.L || b.L || 1, rec), cap);
+      const ref = Math.min(rec && !b.boss && !b.elite ? rec : Math.max(x.L || b.L || 1, rec), cap);   // 一般妖物只看這一層的建議等級：地底暗河建議 19、晶毒蠍 26 級，剛好 19 級進去不該再挨罰
       const g = Math.min(Gp.max, ref - avg - Gp.from);
       if (g <= 0) continue;
       x.atk *= 1 + Gp.atk * g;
       const k = 1 + Gp.hp * g; x.hp = Math.round(x.hp * k); x.hpMax = Math.round(x.hpMax * k);
-      x.over = g; worst = Math.max(worst, g);
+      x.over = g; worst = Math.max(worst, g + Gp.from);
     }
     if (worst > 0 && !Explore.headless) Explore.log(worst >= 4
       ? `你們比這裡的建議等級低了大約 ${Math.ceil(worst)} 級。${b.name}的等級遠在你們平均之上，這會是一場硬戰。`

@@ -131,7 +131,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
       if (b.round % 3 !== 0) return;
       const r = Explore.run;
       if (stunned) { b.pot = 0; Explore.log(`${b.name}被定住了，這一次「昨日」沒有重演。`, 'good'); return; }
-      const dmg = Math.max(1, Math.min(Math.round(r.pool0 * 0.3), Math.round((b.pot || 0) * 0.5)));
+      const dmg = Math.max(1, Math.round(Explore.foeDmg(Math.min(r.pool0 * 0.3, (b.pot || 0) * 0.5))));
       b.pot = 0; r.pool = Math.max(1, r.pool - dmg);
       Explore.log(`「昨日——重現。」你們剛才打出去的招式原樣落回了自己身上，全隊生命 -${dmg}。`, 'hurt');
     },

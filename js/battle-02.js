@@ -14,7 +14,8 @@
 // ============================================================
 
 // ---------- 強度參數（balance 重新校準時只改這一段） ----------
-// 月份 → 對手的等級 [一周目, 二周目, 三周目起]（＝那個月玩家主力大概的等級；Arena.lv、Duel31.baseLv 用 ARENA_BASE_LV 讀）
+// 月份 → 那個月玩家主力大概的等級 [一周目, 二周目, 三周目起]（Duel31.baseLv 用來判斷客棧領先還是落後）
+// 2026-12-22 作者決定：對手實際的等級改成客棧前三名平均 +2（inn-02 的 Duel31.foeLv），不再照這張表
 // 2026-12-22：以前是一張一周目的表加上固定的差（44/50/56/60/64，二周目 +32、三周目 +46），一周目九、十月和二、三周目的對手比玩家低十到三十級，改成照進度一輪一輪寫
 const ARENA_LV = { 4: [44, 94, 106], 5: [50, 97, 108], 7: [60, 100, 110], 9: [76, 103, 112], 10: [84, 105, 114] };
 function ARENA_BASE_LV(m, c, d) { const L = ARENA_LV[m]; return L ? L[Math.max(1, Math.min(3, c || 1)) - 1] : d; }
@@ -27,12 +28,13 @@ const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62
 //   一周目第 4、9、10 場 ×1.11、×0.96、×1.44；二周目第 4、7、10 場 ×0.96、×1.29、×1.06；三周目第 4、7、9、10 場 ×1.53、×1.53、×1.32、×1.55
 // 2026-12-22 作者重訂：建議等級三到六成、高 5 級五到八成、高 10 級七到九成五，照新的 ARENA_LV 全部重調（docs/戰鬥平衡與戰力排名-2026-12-22.md）
 // v188（作者 2026-12-22）：防禦改成按比例減傷以後，只重調攻擊（docs/防禦按比例減傷-2026-12-22.md）
+// 2026-12-23 作者要求全部重新平衡：對手等級改成客棧前三名平均 +2，建議等級四到七成（藥 3～5），生命、攻擊全部重量（docs/戰鬥全面重新平衡-2026-12-23.md）。高出對手的等級另外乘 OVER117.ar
 const ARENA_TUNE = {
-  4: { hp: 1.057, atk: 1.738, c2: { hp: 1.436, atk: 1.719 }, c3: { hp: 1.974, atk: 2.245 } },
-  5: { hp: 1.866, atk: 2.341, c2: { hp: 1.374, atk: 2.356 }, c3: { hp: 2.363, atk: 3.574 } },
-  7: { hp: 1.513, atk: 2.013, c2: { hp: 1.342, atk: 1.724 }, c3: { hp: 1.928, atk: 2.284 } },
-  9: { hp: 1.429, atk: 1.969, c2: { hp: 1.793, atk: 2.207 }, c3: { hp: 1.8, atk: 2.669 } },
-  10: { hp: 1.937, atk: 1.38, c2: { hp: 1.43, atk: 2.106 }, c3: { hp: 1.674, atk: 2.464 } },
+  4: { hp: 0.752, atk: 2.159, c2: { hp: 2.417, atk: 1.258 }, c3: { hp: 3.574, atk: 1.262 } },
+  5: { hp: 2.765, atk: 0.965, c2: { hp: 3.849, atk: 0.792 }, c3: { hp: 6.856, atk: 1.223 } },
+  7: { hp: 0.966, atk: 1.798, php: 0.45, c2: { hp: 1.032, atk: 1.957, php: 1 }, c3: { hp: 1.232, atk: 2.392, php: 1 } },
+  9: { hp: 2.283, atk: 0.951, c2: { hp: 2.822, atk: 1.078 }, c3: { hp: 5.096, atk: 1.277 } },
+  10: { hp: 1.989, atk: 1.204, c2: { hp: 2.76, atk: 1.074 }, c3: { hp: 4.07, atk: 1.185 } },
 };
 const ARENA_DRUM_CAP = 6;   // 戰鼓最多疊幾次
 const ARENA_COVER = 0.25;    // 每一位還站著的同伴替主將擋下的傷害比例（同伴自己有 cover 的以它為準；月影擋不了）
@@ -167,7 +169,8 @@ const ARENA_RIVAL = {
     size(m = Arena.m) { return 1 + Arena.partners(m).length; },
     lv(m = Arena.m) { const f = CHALLENGERS[m - 1].fight; return ARENA_BASE_LV(m, cyc(), f.L); },
     // 這一場的總調整：ARENA_TUNE[m]，可以用 c2／c3 另外指定二、三周目的數值
-    tune(m = Arena.m) { const T = ARENA_TUNE[m] || {}, c = Math.min(3, cyc()); return Object.assign({ hp: 1, atk: 1 }, T, c >= 3 ? (T.c3 || T.c2) : c === 2 ? T.c2 : null); },
+    tune(m = Arena.m) { const T = ARENA_TUNE[m] || {}, c = Math.min(3, cyc()); const o = Object.assign({ hp: 1, atk: 1 }, T, c >= 3 ? (T.c3 || T.c2) : c === 2 ? T.c2 : null), v = Arena.over;   // over：出戰的人比對手高幾級時的 [生命, 攻擊]（battle-11 OVER117.ar，setup 算好）
+      if (v) { o.hp *= v[0]; o.php = (o.php || 1) * v[0]; o.atk *= v[1]; } return o; },
     def(m) {
       const d = A0.def.call(Arena, m), n = Arena.size(m), S = ARENA_SIZE[Math.min(3, Arena.fielded || n)] || ARENA_SIZE[3], T = Arena.tune(m);
       d.L = Arena.lv(m);
@@ -277,7 +280,7 @@ const ARENA_RIVAL = {
     // ---------- 開打 ----------
     setup(party) {
       const m = Arena.m, key = Arena.key(m);
-      Arena.fielded = party.length;
+      Arena.fielded = party.length; Arena.over = OVER117.arK(party, Arena.lv(m));
       const d = Arena.def(m);
       Arena.fielded = 0;
       ENEMIES[key] = d;
@@ -290,7 +293,7 @@ const ARENA_RIVAL = {
         kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
       };
       for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
-      Arena.pend = Arena.partners(m).slice(0, Math.max(0, party.length - 1)).map((p, i) => Arena.mkPartner(m, p, i, party));
+      Arena.pend = Arena.partners(m).slice(0, Math.max(0, party.length - 1)).map((p, i) => Arena.mkPartner(m, p, i, party)); Arena.over = null;
       Arena.keys = Arena.pend.map(a => a.id);
       Explore.log(`${Arena.ch().name}${Arena.pend.length ? `帶著${Arena.pend.map(a => a.name).join('、')}` : ''}在客棧前院擺開架勢，看熱鬧的街坊圍了一圈。`);
       Explore.startBattle({ id: key, L: d.L });

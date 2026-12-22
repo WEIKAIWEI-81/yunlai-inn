@@ -625,7 +625,7 @@ const Explore = {
     if (b.hp > 0 && !b.saidLow && b.hp < b.hpMax * 0.25) { b.saidLow = b.saidHurt = true; Explore.mon(b.id, 'low'); }
     else if (b.hp > 0 && !b.saidHurt && b.hp < b.hpMax * 0.5) { b.saidHurt = true; Explore.mon(b.id, 'hurt'); }
     if (b.mech === 'reflect' && !o.mag && !o.counter && !o.qi && b.hp > 0) {
-      const back = Math.max(1, Math.round(dmg * 0.3 * T.taken));
+      const back = Explore.backDmg(id, dmg * 0.3 * T.taken);
       r.pool -= back; b.lastReflect = back;
       Explore.float(id, '-' + back, '#ff8080');
     }
@@ -654,13 +654,29 @@ const Explore = {
     const go = () => {
       if (Explore.run !== r || r.battle !== b || r.over) return;
       const info = Explore.memberDo(id, plan) || {};
-      done(Explore.pace(plan.kind, info, plan));
+      const ms = Explore.pace(plan.kind, info, plan);
+      if (info.ko && Explore.chaseOk(id, r, b)) return Explore.chase(id, r, b, ms, done, 1);
+      done(ms);
     };
     if (Explore.sync(r)) return go();
     Explore.windup(id, plan);
     Explore.render();
     Explore.beat(go, Explore.pace('windup', null, plan));
   },
+  // 2026-12-22 作者：戰鬥要更有刺激感。打倒一隻、旁邊還有妖物時，同一個人馬上再補一下普通攻擊（EX_CHASE.k），又打倒就再追一次（最多 EX_CHASE.n 次）。頭目、比武沒有
+  chaseOk(id, r, b) { return !b.boss && !r.arena && !r.over && r.battle === b && b.hp > 0 && !(r.down && r.down[id]); },
+  chase(id, r, b, ms, done, n) {
+    Explore.beat(() => {
+      if (!Explore.chaseOk(id, r, b)) return done(0);
+      Explore.callout(id, n > 1 ? '再來！' : '乘勝追擊！');
+      Explore.emit('swing', { id, kind: Explore.swingKind(id) });
+      const info = Explore.memberDo(id, { kind: 'attack', chase: true }) || {}, m2 = Explore.pace('attack', info);
+      if (info.ko && n < EX_CHASE.n && Explore.chaseOk(id, r, b)) return Explore.chase(id, r, b, m2, done, n + 1);
+      done(m2);
+    }, ms);
+  },
+  // 普通攻擊的力道：照這個人物攻、術法比較高的那一邊（2026-12-22：靠靈力的人普攻原本照武力算，還沒學會攻擊招式的時候幾乎打不動）
+  hitAtk(id) { return Math.max(Explore.atk(id), Explore.mag(id)); },
   // 真正出手。回傳 { crit, ko }（給節奏用）
   memberDo(id, plan) {
     const r = Explore.run, b = r.battle, name = State.name(id);
@@ -697,14 +713,14 @@ const Explore = {
       Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * (typeof QI_REGEN !== 'undefined' ? QI_REGEN.attack : 0.04))), r);   // v25：普攻回一點真氣（比例看 QI_REGEN，v25balance 調成 3%）
       if (plan.dry) Explore.emit('qiOut', { id });
       if (tg !== b) {
-        const dmg = Explore.hitAdd(tg, Explore.atk(id) * (crit ? 1.6 : 1), crit, id);
-        Explore.log(`${name}攻擊${tg.name}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}。`);
+        const dmg = Explore.hitAdd(tg, Explore.hitAtk(id) * (plan.chase ? EX_CHASE.k : 1) * (crit ? 1.6 : 1), crit, id);
+        Explore.log(`${name}${plan.chase ? '順勢追擊' : '攻擊'}${tg.name}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}。`);
         if (tg.hp <= 0) { Explore.addDown(tg); info.ko = true; }
         return info;
       }
-      const dmg = Explore.hitEnemy(Explore.atk(id) * (crit ? 1.6 : 1), crit, id);
+      const dmg = Explore.hitEnemy(Explore.hitAtk(id) * (plan.chase ? EX_CHASE.k : 1) * (crit ? 1.6 : 1), crit, id);
       if (dmg < 0) { Explore.log(`${name}攻擊，卻被${b.name}閃了過去！`, 'dim'); return info; }
-      Explore.log(`${name}攻擊${on}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${Explore.reflectNote(b)}。`);
+      Explore.log(`${name}${plan.chase ? '順勢追擊' + (on || b.name) : '攻擊' + on}，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${Explore.reflectNote(b)}。`);
       info.ko = b.hp <= 0;
       return info;
     }
@@ -908,7 +924,9 @@ const Explore = {
     if (Explore.speechQ.length > 6) Explore.speechQ.shift();
   },
   // v124：這一回合頭目多出手一次的機會（BOSS_TWIN：蝕歲龍、司歲第二階段以後）；比武、發狠以後是 0。buildOrder 用
+  // 2026-12-22：異種被打到生命低於 EL_TWIN.at（b.rage86）以後也有機會多出手，機會看隊伍人數（EL_TWIN）
   twinP(b) {
+    if (b && b.rage86 && !b.boss) return EL_TWIN.p[((Explore.run || {}).party || []).length > 2 ? 3 : 2];
     const T = b && b.boss && !b.fury && b.ph113 && b.ph113.n >= 2 && !Explore.arenaFight(b) && BOSS_TWIN[b.id];
     return T ? (T[Math.min(3, b.ph113.n)] || 0) : 0;
   },
@@ -918,12 +936,17 @@ const Explore = {
     if (!b || r.over) return;
     const stunned = !!b.stunnedNow;
     b.actor = null; b.oi = -1;
+    if (b.el86 && !b.boss && !b.rage86 && b.hp > 0 && b.hp <= b.hpMax * EL_TWIN.at) {   // 2026-12-22：異種受了傷就急了，出手變快
+      b.rage86 = true;
+      Explore.log(`${b.name}被逼急了，一下比一下快！`, 'boss');
+      if (!Explore.headless) { Explore.mon(b.id, 'charge'); Explore.emit('charge', {}); }
+    }
     // 回合結束：頭目特性
     if (b.boss && !b.fury && b.round >= BOSS_FURY && !Explore.arenaFight(b)) Explore.fury(b);   // v121：拖太久，頭目發狠
     if (b.boss && b.round === Explore.lateAt(b)) Explore.log(`這一仗拖得太久，${b.name}越打越凶，之後每回合攻擊力都會再提高。`, 'boss');
     if (b.mech === 'enrage') { b.rage++; if (b.rage % 3 === 0) Explore.log(`${b.name}越打越凶，攻擊力 +${b.rage * 12}%！`, 'boss'); }
     if (b.mech === 'regen' && !b.holy && !stunned && b.hp < b.hpMax) {
-      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.07));
+      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.04));   // 2026-12-22：7% → 4%，傷害普通的隊伍也打得動，不會變成打三十回合打不完
       b.hp += n; Explore.floatEnemy('+' + n, '#60ff80');
       Explore.log(`${b.name}吸入墳中屍氣，生命回復 ${n}。`, 'boss');
     }
@@ -957,7 +980,7 @@ const Explore = {
     const late = b.boss ? Math.max(0, b.round - Explore.lateAt(b)) * 0.1 : 0;   // 久戰狂暴
     const MX = b.mech && BOSS_MECH[b.mech];
     const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
-    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (sk && b.sk117 ? b.sk117 : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
+    const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (sk && b.sk117 ? b.sk117 : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (b.rage86 ? EL_TWIN.dmg : BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
@@ -1050,6 +1073,11 @@ const Explore = {
     if (typeof Bestiary !== 'undefined') Bestiary.kill(b, dk);
     Explore.mon(b.id, 'die');
     if (typeof HP42 !== 'undefined' && !r.arena) HP42.rise(r);   // v42c：打贏了，倒下的人被扶起來
+    // 2026-12-22 作者：想連著打怪練等，不要打完一場就得回客棧。打贏以後大家喘口氣，補回失去生命的 EX_BREATH（頭目、比武不算）
+    if (!r.arena && !b.boss && r.hp) {
+      const miss = r.party.reduce((s, id) => s + Math.max(0, (r.hpMax[id] || 0) - (r.hp[id] || 0)), 0), n = miss > 0 ? Explore.heal(Math.round(miss * EX_BREATH)) : 0;
+      if (n > 0) Explore.log(`大家喘了口氣，生命回復 ${n}。`, 'good');
+    }
     const sn = Explore.fx('snack');
     if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的生命 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     // v140：goHome＝頭目倒下後的劇情說大家走出去了（假結局），演完就回客棧
@@ -1767,6 +1795,9 @@ const Explore = {
 
 // v11：成群出沒的機率（第 1 層多半落單，越深越常成群）
 const EX_GROUP_W = (fi) => fi <= 0 ? [[1, 65], [2, 28], [3, 7]] : fi <= 2 ? [[1, 50], [2, 35], [3, 15]] : [[1, 42], [2, 38], [3, 20]];
+const EL_TWIN = { at: 0.72, p: { 2: 0.45, 3: 0.9 }, dmg: 0.92 };   // 異種剩幾成生命開始急：每回合多出手一次的機會（兩人隊、三人隊）、多出來那一下的傷害
+const EX_CHASE = { k: 0.7, n: 2 };   // 乘勝追擊：追擊那一下是平常普通攻擊的幾成、一次出手最多追幾下
+const EX_BREATH = 0.4;   // 打贏一般妖物、異種以後，補回失去生命的幾成
 const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
 const EX_MINION = { hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
 

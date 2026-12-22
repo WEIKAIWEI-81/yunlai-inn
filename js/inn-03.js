@@ -209,7 +209,7 @@ const Brew = {
       if (r.hp && r.down && r.down[id]) { delete b.mst[id]; continue; }   // v42c：倒下的人身上的狀態解除
       const own = r.hp && r.hp[id] != null;   // v42c：毒只傷中毒的那個人，不會毒倒人
       if (m.poison > 0 && (own ? r.hp[id] >= 2 : r.pool > 1)) {
-        const d = Math.min(Math.floor((own ? r.hp[id] : r.pool) - 1), Math.max(1, Math.round(r.pool0 * BREW_STATUS.poison.per)));
+        const d = Math.min(Math.floor((own ? r.hp[id] : r.pool) - 1), Math.max(1, Math.round(Explore.foeDmg(r.pool0 * BREW_STATUS.poison.per))));
         if (own) r.hp[id] -= d; else r.pool -= d;
         if (Explore.float) Explore.float(id, '-' + d, '#a060e0');
         Explore.log(`${State.name(id)}毒性發作，生命 -${d}。`, 'hurt');

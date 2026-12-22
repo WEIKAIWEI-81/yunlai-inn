@@ -307,6 +307,7 @@ const Sfx = {
 
   // —— 提示音、料理踢館 ——
   L.fanfare = (t, d) => { const i = I(); i.gong(t, 0.5, d); notes(d, t + 0.05, 'zheng', [60, 67, 72, 76, 79, 84, 88], 0.06, 1); i.bell(t + 0.5, 91, 1.2, 1, d); i.bell(t + 0.62, 96, 1.2, 0.7, d); i.cymbal(t + 0.5, 0.5, d); nz(d, t + 0.05, 0.7, { f0: 600, f1: 6000, q: 2, v: 0.1, a: 0.5, kind: 'pink' }); };
+  L.heart = (t, d) => { thump(d, t, 74, 40, 0.13, 0.34); thump(d, t + 0.2, 66, 36, 0.16, 0.24); };   // 有人快倒下時的心跳
   L.drum = (t, d) => { I().wood(t, 0.5, d, true); thump(d, t, 150, 78, 0.09, 0.24); };
   L.drumroll = (t, d) => { for (let i = 0; i < 12; i++) { const k = i / 12, x = t + i * 0.075 * (1 - k * 0.35); thump(d, x, 132 + (i % 2) * 8, 68, 0.09, 0.14 + k * 0.3); nz(d, x, 0.035, { type: 'bandpass', f0: 1100, q: 1.5, v: 0.1 + k * 0.15, a: 0.001, kind: 'pink' }); } };
   L.reveal = (t, d) => { const i = I(); i.cymbal(t, 0.6, d); i.taiko(t, 0.9, d); notes(d, t + 0.02, 'bell', [79, 84, 91], 0.07, 0.7); };

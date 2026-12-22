@@ -232,14 +232,16 @@ const DUEL_CAST_COOK = {
 // ============================================================
 //  v31：每月踢館依客棧的情況換人／換劇情
 //  ・料理對決（一、二、三、六、八、十一月）看「客棧等級」（含名聲往下一級走了幾成）
-//  ・比武（四、五、七、九、十月）看「客棧裡等級最高的五個人的平均等級」，和這個月比武對手的等級比
+//  ・比武（四、五、七、九、十月）看「客棧裡等級最高的五個人的平均等級」，和這個月的進度等級（ARENA_LV）比，決定是哪一版的對手；
+//    對手的等級另外算：前三名平均 +2（2026-12-22，Duel31.foeLv）
 //  ・落後：low（對手弱一些、獎勵少一些）｜持平：原本的挑戰者｜領先：high（對手強、獎勵多）
 //  ・對手資料在 v31cast.js（料理）、v31castb.js（比武）；十二月的季冬／皇上已經依客棧等級分開，不在這裡
 //  ・二周目起被別人頂替的月份（v29：蜜三刀、一粒、浪七娘、剔骨娘）不套用
 // ============================================================
 const DUEL_TIER = {
   cook: { low: 0.82, high: 1.12 },                         // 料理對手實力
-  fight: { low: { dL: -5, k: 0.9 }, high: { dL: 2, k: 1 } },   // 比武對手：等級差、體力與攻擊倍率（2026-12-22：領先從 +5 級、×1.12 降下來，練得比較高要比較好打）
+  fight: { low: { k: 0.9 }, high: { k: 1 } },   // 比武對手：體力與攻擊倍率（等級照 foe 算，不看領先或落後）
+  foe: { top: 3, dL: 2 },                         // 比武對手的等級＝客棧裡等級最高的前三位平均，再加 2 級（2026-12-22 作者決定）。比武當天開場才定下來；聽到傳聞那天就定的話，等二十幾天後比武，我方早就高出一大截
   reward: { low: 0.6, high: 1.5 },                        // 贏了拿到的銀兩、名聲
   // 料理：客棧分數（等級＋往下一級的名聲進度）低於 [0] 算落後、到 [1] 算領先
   inn: { 1: [1.25, 2], 2: [1.5, 2.5], 3: [2, 3], 6: [3, 4], 8: [3.5, 4.5], 11: [4, 5] },
@@ -258,9 +260,15 @@ const Duel31 = {
     const lo = (a && a.rep) || 0, hi = b ? b.rep : lo + 1500;
     return L + Math.max(0, Math.min(0.99, ((g.rep || 0) - lo) / Math.max(1, hi - lo)));
   },
-  top5() {
-    const L = State.joined().map(id => State.lv(id)).sort((a, b) => b - a).slice(0, 5);
+  topAvg(n) {
+    const L = State.joined().map(id => State.lv(id)).sort((a, b) => b - a).slice(0, n);
     return L.length ? L.reduce((s, x) => s + x, 0) / L.length : 1;
+  },
+  top5() { return Duel31.topAvg(5); },
+  // 比武對手的等級：比武當天開場時定下來（G.duelLv31[月]，存檔欄位，舊存檔沒有就照現在算），在那之前跟著客棧前三名走
+  foeLv(m) {
+    const v = typeof G !== 'undefined' && G && G.duelLv31 && G.duelLv31[m];
+    return Number.isFinite(v) ? v : Math.max(1, Math.round(Duel31.topAvg(DUEL_TIER.foe.top) + DUEL_TIER.foe.dL));
   },
   raw: {},
   // 這個月比武對手原本的等級（不經過分級，免得互相呼叫）
@@ -356,6 +364,7 @@ if (typeof Duel !== 'undefined') {
     const emperor = !sp && m === 12;
     if (sp || emperor) return st0.apply(this, arguments);
     Duel31.fix(m);   // v133：聽過傳聞的話照傳聞那一版
+    if (Duel31.isFight(m)) { G.duelLv31 = G.duelLv31 || {}; if (!Number.isFinite(G.duelLv31[m])) G.duelLv31[m] = Duel31.foeLv(m); }   // 對手等級當天定下來，打到一半升級、重打都不變
     Duel31.lock = { m, day: G.day, cycle: G.cycle || 1, tier: Duel31.tier(m) };
     const ch = CHALLENGERS[m - 1], pre = (ch && ch.pre31) || [];
     if (!pre.length) return st0.apply(this, arguments);
@@ -373,9 +382,7 @@ if (typeof Duel !== 'undefined') {
 if (typeof Arena !== 'undefined') {
   Duel31._lv0 = Arena.lv;
   Arena.lv = function (m = Arena.m) {
-    const t = Duel31.isFight(m) ? Duel31.tier(m) : null, ch = CHALLENGERS[m - 1];
-    const base = Duel31._lv0.call(this, m);
-    return t && ch && ch._tier ? Math.max(1, base + DUEL_TIER.fight[t].dL) : base;
+    return ARENA_LV[m] && typeof G !== 'undefined' && G && G.companions ? Duel31.foeLv(m) : Duel31._lv0.call(this, m);
   };
   const tu0 = Layers.below('Arena.tune', 'v31duel', Arena);
   Layers.add('Arena.tune', 'v31duel', function (m = Arena.m) {
