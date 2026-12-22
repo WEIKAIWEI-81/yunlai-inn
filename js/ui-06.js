@@ -3694,3 +3694,49 @@ const Jump183 = {
 };
 UI.onAct('jump183', function (a, ds) { Jump183.go(ds.id); }, 'ui-06.js');
 if (typeof window !== 'undefined') window.Jump183 = Jump183;
+
+// ===== [v190fit] 劇情的大畫面和平常的兩欄之間，平順地切換 =====
+// 用途：2026-12-22 作者：「從劇情大小切換到經營大小時，會有點閃的感覺，希望切換可以更自然順暢」
+//  ・面板空著（開場、早上演劇情）就在 #main 掛 story190，版面寫在 extra.css 的 [v187story]
+//  ・換版面的時候，遊戲畫面從原本的位置和大小慢慢移到新的（只動 transform，畫布不重畫），面板和下面的紀錄淡入
+//  ・同一段程式裡清空又馬上畫回來的不算換（MutationObserver 等那段程式跑完才看），所以沒有劇情的早上不會忽大忽小
+//  ・系統開了「減少動態效果」就直接換，不演
+const Fit190 = {
+  ms: 420,        // 畫面移動、縮放的時間
+  fade: 300,      // 面板淡入的時間
+  wait: 140,      // 面板晚一點才淡入，等畫面讓出位置
+  L: [],          // 正在演的
+  sync() {
+    const main = document.getElementById('main'), p = document.getElementById('panel'), sw = document.getElementById('stage-wrap');
+    if (!main || !p || !sw) return;
+    const on = !p.firstChild;
+    if (main.classList.contains('story190') === on) return;
+    if (!on) p.style.display = 'none';       // 面板剛有東西，會把大畫面往左擠：先藏起來，量到的才是剛剛看到的位置
+    const a = sw.getBoundingClientRect();   // 現在看到的位置（上一次還沒演完，就從演到一半的地方接下去）
+    p.style.display = '';
+    Fit190.stop();
+    main.classList.toggle('story190', on);
+    if (!sw.animate || !a.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const b = sw.getBoundingClientRect();
+    if (b.width && (Math.abs(a.width - b.width) > 2 || Math.abs(a.left - b.left) > 2)) {
+      sw.classList.add('mv190');
+      const an = sw.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: Fit190.ms, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+      an.onfinish = () => sw.classList.remove('mv190');
+      Fit190.L.push(an);
+    }
+    if (!on) for (const id of ['panel', 'feed', 'rooms-strip']) {
+      const e = document.getElementById(id); if (!e || sw.contains(e)) continue;   // 手機上紀錄疊在遊戲畫面裡，跟著畫面走
+      Fit190.L.push(e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Fit190.fade, delay: Fit190.wait, easing: 'ease-out', fill: 'backwards' }));
+    }
+  },
+  stop() {
+    for (const an of Fit190.L) an.cancel();
+    Fit190.L = [];
+    document.getElementById('stage-wrap').classList.remove('mv190');
+  },
+};
+if (typeof window !== 'undefined') window.Fit190 = Fit190;
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const p = document.getElementById('panel');
+  if (p) { Fit190.sync(); new MutationObserver(Fit190.sync).observe(p, { childList: true }); }
+}

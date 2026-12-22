@@ -4025,12 +4025,14 @@ table.market.crop181 td:nth-child(2) { white-space: nowrap; }
 
 /* ===== [v187story] 開場、早上演劇情時的版面 =====
    作者 2026-12-22「劇情播放時，其他頁面看起來像壞掉」：這時右邊的面板和下面的紀錄都還沒有東西（main.js 的 newGame、beginDay 先清空），
-   原本露出一塊米色的空框和右半邊空底。改成遊戲畫面自己放大、擺在正中間，下面留給對話框；劇情說完面板畫出來，就回到平常的兩欄 */
-#main:has(> #panel:empty) :is(#feed, #rooms-strip, #ops-strip) { display: none; }
+   原本露出一塊米色的空框和右半邊空底。改成遊戲畫面自己放大、擺在正中間，下面留給對話框；劇情說完面板畫出來，就回到平常的兩欄。
+   v190：原本直接看 #panel 是不是空的，版面一瞬間跳過去會閃；改成 js 掛 story190（ui-06.js 的 Fit190），順便把畫面平順地縮放過去 */
+#main.story190 :is(#feed, #rooms-strip, #ops-strip) { display: none; }
 @media (min-width: 961px), (orientation: landscape) and (max-height: 540px) {
-  #main:has(> #panel:empty) { display: flex; justify-content: center; align-items: flex-start; }
-  #main:has(> #panel:empty) > #stage-col { flex: none; width: min(100%, max(420px, (100vh - 330px) * 16 / 9)); }
+  #main.story190 { display: flex; justify-content: center; align-items: flex-start; }
+  #main.story190 > #stage-col { flex: none; width: min(100%, max(420px, (100vh - 330px) * 16 / 9)); }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  #main:has(> #panel:empty) > #stage-col { width: min(100%, (100vh - 165px) * 16 / 9); }
+  #main.story190 > #stage-col { width: min(100%, (100vh - 165px) * 16 / 9); }
 }
+#stage-wrap.mv190 { z-index: 5; transform-origin: 0 0; will-change: transform; }   /* 縮放的時候蓋在面板上面 */
