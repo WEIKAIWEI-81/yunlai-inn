@@ -9,7 +9,7 @@
 //  （CSS 在 css/v114.css）
 // ============================================================
 const Bot114 = {
-  el: null,
+  el: null, at: 0,
   mobile() { return typeof Mob42 !== 'undefined' ? Mob42.portrait() : (typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches); },
   left() {
     const de = document.documentElement, y = window.scrollY || de.scrollTop || 0;
@@ -19,9 +19,8 @@ const Bot114 = {
   sync() {
     const b = Bot114.el; if (!b) return;
     const covered = typeof Mob42 !== 'undefined' && Mob42.covered();
-    const on = Bot114.mobile() && !covered && Bot114.left() > 260;
+    const on = Bot114.mobile() && !covered && Bot114.left() > 260 && Date.now() - Bot114.at < 2400;   // v183：跟「回到最上面」一樣，捲動時才出現
     b.classList.toggle('show', on);
-    b.classList.toggle('up', !!document.querySelector('.fs29-btn'));
     document.body.classList.toggle('b114', on);
   },
   go() {
@@ -36,7 +35,7 @@ const Bot114 = {
     b.type = 'button'; b.id = 'bot114'; b.setAttribute('aria-label', '到最下面'); b.innerHTML = '<i></i>';
     b.addEventListener('click', Bot114.go);
     document.body.appendChild(b); Bot114.el = b;
-    window.addEventListener('scroll', Bot114.sync, { passive: true });
+    window.addEventListener('scroll', () => { Bot114.at = Date.now(); Bot114.sync(); }, { passive: true });
     window.addEventListener('resize', Bot114.sync);
     setInterval(Bot114.sync, 500);
     Bot114.sync();

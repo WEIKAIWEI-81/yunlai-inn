@@ -64,7 +64,7 @@ const CUISINES = {
   '家常': { color: '#8a7a5a', region: '鄉下',   desc: '家常小菜，人人吃得慣' },
   '烈陽': { color: '#c83a2a', region: '烈陽嶺',   desc: '麻辣鮮香，一菜一格' },
   '赤霞': { color: '#d8602a', region: '赤霞谷',   desc: '香辣酸爽，臘味一絕' },
-  '南溟': { color: '#c89a20', region: '南溟',   desc: '清鮮爽滑，點心燒臘' },
+  '南溟': { color: '#a07410', region: '南溟',   desc: '清鮮爽滑，點心燒臘' },
   '煙水': { color: '#4a7ab8', region: '煙水澤',   desc: '刀工精細，清鮮微甜' },
   '鼎嶽': { color: '#8a4a2a', region: '鼎嶽',   desc: '宮廷正宗，湯醇味厚' },
   '蓬海': { color: '#2a8a8a', region: '蓬海',   desc: '湯菜為主，鮮醇甘美' },

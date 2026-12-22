@@ -13,7 +13,7 @@
 //  （載入順序：… v25battle → v25ops → v25party → …；介面的包裝放在 window load）
 // ============================================================
 
-const OPS_JOB_COLOR = { cook: '#c8503a', waiter: '#3a8ac8', desk: '#c8a030', cleaner: '#7a8a5a', farm: '#4a9a4a', perform: '#b05ac8', rest: '#8a8478' };
+const OPS_JOB_COLOR = { cook: '#c8503a', waiter: '#3a8ac8', desk: '#a87c14', cleaner: '#7a8a5a', farm: '#4a9a4a', perform: '#b05ac8', rest: '#8a8478' };
 const OPS_JOB_ATTR = { cook: 'cook', waiter: 'speed', desk: 'charm', cleaner: 'str', farm: 'str', perform: 'art' };
 const OPS_ROOMS_PER_PAGE = 4;
 const OPS_FAT = { full: 0.6, min: 0.4 };                  // 體力 60% 以上手腳不受影響；往下線性變慢，體力歸零時只剩 40%（−60%）
@@ -805,7 +805,7 @@ const Delve = {
       <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
       ${Rest166.chip(all)}<div class="chef-list">${cards || `<p class="hint">${Rest166.on ? '沒有在休息的夥計' : '沒有可以派出去的夥計'}</p>`}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
-    [{ text: '取消' }, { text: '出發', cls: 'primary', keep: true, fn: () => {
+    [{ text: '取消' }, { text: D.ids.length < 2 ? '至少選兩人' : '出發', cls: 'primary', disabled: D.ids.length < 2, keep: true, fn: () => {
       if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }
       if (!Delve.send(D.area, D.fi, D.ids, D.slot)) { UI.toast('這一隊排不出去', 'bad'); return; }
       UI.closeModal(); UI.toast(`冒險隊出發前往${DUNGEONS[D.area].name}！`, 'good'); Delve.draft = null; Delve.refresh();

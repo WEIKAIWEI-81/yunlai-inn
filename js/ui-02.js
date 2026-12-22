@@ -554,8 +554,10 @@ const Night42 = {
     if (tab === 'story' && !Night42.ok()) return;
     Night42.tab = tab === 'story' ? 'story' : 'night';
     Night42.day = G.day;
+    UI.nightTop = true;   // v183：換分頁就從頭看（renderNight 平常會留在原本捲到的地方）
     UI.renderNight();
     const np = document.querySelector('#panel .night-panel'); if (np) np.scrollTop = 0;
+    setTimeout(() => { UI.nightTop = false; }, 0);
     if (typeof Mob42 !== 'undefined' && Mob42.tabTop) setTimeout(Mob42.tabTop, 0);
   },
 };

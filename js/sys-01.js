@@ -334,17 +334,24 @@ const IOS29 = {
   document.head.appendChild(css);
   if (IOS29.standalone()) document.documentElement.classList.add('pwa29');
 
+  // v183：全螢幕的開關也放進「設定」（ui-03 的 Set43）。右下角這顆在遊戲中會蓋住「開門營業」「進入夜晚」，只留在標題畫面（css 的 v183ui）
+  IOS29.canFs = () => {
+    const el = document.documentElement;
+    return !!(el.requestFullscreen || el.webkitRequestFullscreen) && !(IOS29.is && /iPhone|iPod/.test(navigator.userAgent)) && !IOS29.standalone();
+  };
+  IOS29.fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  IOS29.fsToggle = () => {
+    const d = document, el = d.documentElement;
+    try { if (IOS29.fsOn()) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { Dbg.err(e); }
+  };
+
   const ready = () => {
-    const el = document.documentElement, touch = navigator.maxTouchPoints > 0;
-    const canFs = !!(el.requestFullscreen || el.webkitRequestFullscreen) && !(IOS29.is && /iPhone|iPod/.test(navigator.userAgent));
+    const touch = navigator.maxTouchPoints > 0;
     // 支援網頁全螢幕的裝置（Android、iPad、電腦）：右下角一顆按鈕
-    if (canFs && touch && !IOS29.standalone()) {
+    if (IOS29.canFs() && touch) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'fs29-btn'; b.textContent = '⛶'; b.setAttribute('aria-label', '全螢幕');
-      b.addEventListener('click', () => {
-        const d = document, on = d.fullscreenElement || d.webkitFullscreenElement;
-        try { if (on) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { Dbg.err(e); }
-      });
+      b.addEventListener('click', IOS29.fsToggle);
       document.body.appendChild(b);
     }
     // iPhone／iPad 的 Safari：提示加入主畫面（只提示一次）

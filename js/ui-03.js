@@ -139,6 +139,8 @@ const Set43 = {
       <h3>字型</h3>
       <div class="s43-row"><span>文字</span>${seg('s43font', [['px', '像素字'], ['clear', '清晰字']], Set43.font)}</div>
       <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
+      ${typeof IOS29 !== 'undefined' && IOS29.canFs && IOS29.canFs() ? `<h3>畫面</h3>
+      <div class="s43-row"><span>大小</span>${seg('s43fs', [['off', '一般'], ['on', '全螢幕']], IOS29.fsOn() ? 'on' : 'off')}</div>` : ''}
     </div>`;
   },
   open() {
@@ -384,16 +386,19 @@ const Stick43 = {
     }, UI);
 
     // 動作
-    UI.onAct(['set43', 's43music', 's43sfx', 's43font', 'mk43'], function (a, ds, _el, next) {
+    UI.onAct(['set43', 's43music', 's43sfx', 's43font', 's43fs', 'mk43'], function (a, ds, _el, next) {
       switch (a) {
         case 'set43': return Set43.open();
         case 's43music': Set43.setMusic(ds.v); return Set43.refresh();
         case 's43sfx': Set43.setSfx(ds.v === 'on'); return Set43.refresh();
         case 's43font': Set43.font = ds.v === 'clear' ? 'clear' : 'px'; Set43.save(); Set43.applyFont(); return Set43.refresh();
+        case 's43fs': if (IOS29.fsOn() !== (ds.v === 'on')) IOS29.fsToggle(); return;   // 切換好以後 fullscreenchange 會重畫
         case 'mk43': Mk43.sub = ds.v || 'food'; return UI.renderTabBody();
       }
       return next();
     }, 'v43ui.js');
+    // v183：全螢幕打開或關掉以後（也可能是按 Esc、手勢離開的），設定裡的按鈕跟著換
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => Set43.refresh());
 
     // 探索畫面
     if (typeof Explore !== 'undefined' && Explore.render) {

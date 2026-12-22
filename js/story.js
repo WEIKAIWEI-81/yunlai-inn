@@ -814,7 +814,7 @@ const Story = {
     if (msg.length) S.news++;
     return msg;
   },
-  stepText(s) { return typeof s.text === 'function' ? s.text() : s.text; },
+  stepText(s) { return Gender.tx(typeof s.text === 'function' ? s.text() : s.text); },   // v183：步驟裡有 {小道姑|小道士} 這種字，要換成現在的性別
   // v153：這一輪的玄塵是在古墓門口遇到、自己上門的（多周目 story-07 的 R52；三月初十前沒遇到就照舊在亂葬崗被困）
   xuan52() { try { return R52.on() && (R52.joined52('xuan') || R52.blocked('xuan')); } catch (e) { Dbg.err(e, 'v153xuan'); return false; } },
   // v139：這一步錯過了沒（還沒做到，而且劇情已經走過去了）

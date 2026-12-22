@@ -1099,13 +1099,13 @@ const Explore = {
       if (a.secret && !u.ok) return Secrets.lockedHTML('area', id, a.floors.length);
       const reach = G.dungeon.reach[id] || 0, n = a.floors.length;
       const depth = a.town ? '' : `<span class="ex-depth">${a.floors.map((f, i) => `<i class="${i < reach ? 'on' : ''} ${f.special && Object.values(f.special).some(e => e.startsWith('boss')) ? 'boss' : ''}"></i>`).join('')}</span>`;
-      const lvs = a.town ? '' : `・建議 Lv ${a.floors[0].lv}～${a.floors[n - 1].lv}`;
+      const lvs = a.town ? '' : `・<span class="nb183">建議 Lv ${a.floors[0].lv}～${a.floors[n - 1].lv}</span>`;
       const evs = Explore.areaEvents(id), seen = evs.filter(k => (G.dungeon.seen || {})[k]).length;
       const ss = State.season(), m = State.month();
       const seasonal = evs.some(k => { const d = EX_EVENTS[k]; return d && !(G.dungeon.seen || {})[k] && ((d.seasons && d.seasons.includes(ss)) || (d.months && d.months.includes(m))); });
       return `<button class="spot ${u.ok ? '' : 'locked'} ${a.secret ? 'secret' : ''}" data-act="ex" data-op="area" data-id="${id}" ${u.ok ? '' : 'disabled'}>
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
-        <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・最深到達第 ${reach} 層 ${depth}`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
+        <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">最深到達第 ${reach} 層 ${depth}</span>`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
     }).join('');
     UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [], { wide: true });
   },

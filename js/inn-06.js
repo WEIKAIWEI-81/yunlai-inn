@@ -2411,7 +2411,7 @@ const Gather158 = {
       const btn = t === cur ? `<button class="btn sm" data-act="gt158Off" data-t="${t}">卸下</button>`
         : at >= 0 ? `<button class="btn sm" disabled>裝在第 ${at + 1} 格</button>`
         : `<button class="btn sm primary" data-act="gt160Put" data-t="${t}" data-i="${i}">${cur ? '換上' : '裝上'}</button>`;
-      return `<div class="shop-item ${at >= 0 ? 'owned' : ''}">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>${btn}</div>`;
+      return `<div class="shop-item ${at >= 0 ? 'using' : ''}">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>${btn}</div>`;
     }).join('');
     UI.modal(`<h2>採集道具・第 ${i + 1} 格</h2><div class="shop-list">${rows || '<p class="hint">還沒有採集道具。市集和行商買得到。</p>'}</div>`, [{ text: '返回' }], { wide: true });
   },

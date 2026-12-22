@@ -109,7 +109,7 @@ const Slot63 = {
     const title = why === 'title';
     const b = [];
     if (auto && !title && typeof Save106 !== 'undefined') b.push(btn('sv106now', '立即存檔', !why, 'primary'));
-    if (!auto) b.push(btn('sv63save', title ? '複製第一格' : '存到這格', title ? has1 : !why, 'primary'));
+    if (!auto) b.push(btn('sv63save', title ? '複製第一格' : '存到這格', title ? has1 : !why));
     if (o) b.push(btn('sv63load', '讀取', !(o.cleared && auto) && !o.newer));
     if (!auto && o) b.push(btn('sv63del', '刪除', true));
     return `<div class="sv63-slot ${auto ? 'auto' : ''} ${o ? '' : 'empty'}">${no}${body}<div class="sv63-btns">${b.join('')}</div></div>`;
@@ -281,7 +281,7 @@ const Slot63 = {
     const an0 = Layers.below('Game.askName', 'v63slots', Game);
     if (an0) Layers.add('Game.askName', 'v63slots', function () {
       const r = an0.apply(this, arguments);
-      try { const h = document.querySelector('#modal .modal-body .hint.red'); if (h && /覆蓋原本的存檔/.test(h.textContent)) h.textContent = '開始新遊戲會覆蓋第一格的自動存檔，第二到第五格不會動。'; } catch (e) { Dbg.err(e); }
+      try { const h = document.querySelector('#modal .modal-body .hint.red'); if (h && /覆蓋原本的存檔/.test(h.textContent)) { const o = Slot63.info(Slot63.read(1)); h.textContent = `開始新遊戲會覆蓋第一格的自動存檔${o && !o.cleared ? `（第 ${o.cycle} 周目第 ${o.day + 1} 天）` : ''}，第二到第五格不會動。`; } } catch (e) { Dbg.err(e); }
       return r;
     }, Game);
   }

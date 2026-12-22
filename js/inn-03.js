@@ -1256,9 +1256,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const b = Top44.el; if (!b) return;
       const covered = typeof Mob42 !== 'undefined' && Mob42.covered();
       const y = window.scrollY || document.documentElement.scrollTop || 0;
-      b.classList.toggle('show', Top44.mobile() && !covered && y > 260);
-      b.classList.toggle('up', !!document.querySelector('.fs29-btn'));
+      // v183：停下來兩秒多就收起來，不然會蓋住清單右邊的數字和 +10 按鈕；再捲就會出來
+      b.classList.toggle('show', Top44.mobile() && !covered && y > 260 && Date.now() - Top44.at < 2400);
     },
+    at: 0,
     install() {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'top44'; b.setAttribute('aria-label', '回到最上面'); b.innerHTML = '<i></i>';
@@ -1268,7 +1269,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         setTimeout(() => { if ((window.scrollY || document.documentElement.scrollTop || 0) > 4) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; } Top44.sync(); }, 650);
       });
       document.body.appendChild(b); Top44.el = b;
-      window.addEventListener('scroll', Top44.sync, { passive: true });
+      window.Top44 = Top44;
+      window.addEventListener('scroll', () => { Top44.at = Date.now(); Top44.sync(); }, { passive: true });
       window.addEventListener('resize', Top44.sync);
       setInterval(Top44.sync, 500);
     },
@@ -1364,6 +1366,16 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         if (!btn.firstElementChild) btn.innerHTML = '<i></i>';
         btn.setAttribute('aria-label', isOpen ? '收起' : '展開'); btn.title = isOpen ? '收起' : '展開';
       });
+      Fold44.sort(root);
+    },
+    // v183：還在走的支線排前面，走完的收在後面（原本混在一起，要捲過一長串走完的才看得到還在走的）
+    sort(root) {
+      const side = [...root.querySelectorAll('.quest.side')], done = side.filter((q) => q.classList.contains('done') || q.classList.contains('fail')), live = side.filter((q) => !done.includes(q));
+      if (!done.length || !live.length || root.querySelector('.q-done183')) return;
+      let at = side[side.length - 1];
+      const lab = document.createElement('p'); lab.className = 'q-done183'; lab.textContent = `走完的支線 ${done.length} 條`;
+      at.after(lab); at = lab;
+      for (const q of done) { at.after(q); at = q; }
     },
     all() {
       Fold44.decorate(document.getElementById('tab-body'));

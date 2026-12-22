@@ -697,7 +697,7 @@ if (typeof window !== 'undefined') window.Dex128 = Dex128;
 // ・開著彈出視窗時只管視窗裡面；離頂端超過 200 才有「往上」，離底部超過 200 才有「往下」
 // ・對話、慶祝畫面、戰鬥和探索畫面開著時不顯示；手機直式（Mob42.portrait）照舊用原本那兩顆
 const Desk136 = {
-  el: null, target: null, GAP: 200,
+  el: null, target: null, GAP: 200, at: 0,
   shown(id, cls) { const e = document.getElementById(id); return !!(e && e.classList.contains(cls || 'show')); },
   canScroll(e) {
     if (!e || !e.isConnected || !e.offsetParent || e === Desk136.el) return false;
@@ -731,6 +731,7 @@ const Desk136 = {
     b.classList.toggle('show', showU || showD);
     b.querySelector('.d136u').classList.toggle('off', !showU);
     b.querySelector('.d136d').classList.toggle('off', !showD);
+    b.classList.toggle('idle', Date.now() - Desk136.at > 2400);   // v183：沒在捲的時候變淡，不擋住右邊的數字
     if (!t) return;
     const r = t.getBoundingClientRect();
     b.style.right = Math.max(4, Math.round(window.innerWidth - r.right + 10)) + 'px';
@@ -756,7 +757,7 @@ const Desk136 = {
     const mark = (e) => { if (b.contains(e.target)) return; const t = Desk136.up(e.target); if (t) Desk136.target = t; };
     document.addEventListener('pointerover', mark, true);
     document.addEventListener('wheel', mark, { capture: true, passive: true });
-    document.addEventListener('scroll', Desk136.sync, { capture: true, passive: true });
+    document.addEventListener('scroll', () => { Desk136.at = Date.now(); Desk136.sync(); }, { capture: true, passive: true });
     window.addEventListener('resize', Desk136.sync);
     setInterval(Desk136.sync, 400);
     Desk136.sync();
@@ -3535,3 +3536,32 @@ Boot.onLoad(function () {
   new MutationObserver(function () { if (wait) return; wait = setTimeout(function () { wait = 0; Keys172.mark(); }, 120); }).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', Keys172.key);
 });
+
+// ===== [v183ui] 夥計頭像列：點誰就捲到誰的卡片（Jump183） =====
+// 用途：2026-12-22 介面檢視。夥計一多，手機上「夥計詳細」和夜晚的夥計卡要捲十幾個畫面才找得到人。
+// - 頭像列放在夥計頁「夥計詳細」的下面、夜晚頁「夜間探索」的下面；不到四個人不顯示
+// - 夜裡順便標出來：✦ 有話要說、✓ 今晚聊過了；睡著和不在的人變淡
+// - 捲過去以後卡片閃一下（跟點畫面上的人 Inn42.jump 用同一個效果 hl42）
+const Jump183 = {
+  html(night) {
+    const ids = State.joined(); if (ids.length < 4) return '';
+    return `<div class="jump183" role="group" aria-label="夥計">${ids.map((id) => {
+      const nm = U.esc(State.name(id)); let cls = '', mk = '', tip = nm;
+      if (night && id !== 'player') {
+        if (!State.available(id)) { cls = 'dim'; tip = `${nm}（不在客棧）`; }
+        else if (G.chattedToday && G.chattedToday[id]) { mk = '<i class="ok">✓</i>'; tip = `${nm}（聊過了）`; }
+        else if (typeof Life !== 'undefined' && Life.asleep(id)) { cls = 'dim'; tip = `${nm}（睡了）`; }
+        else if (Inn42.mark(id)) { mk = '<i>✦</i>'; tip = `${nm}（有話想說）`; }
+      }
+      return `<button type="button" class="${cls}" data-act="jump183" data-id="${id}" title="${tip}" aria-label="${tip}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">${mk}</button>`;
+    }).join('')}</div>`;
+  },
+  go(id) {
+    const b = document.querySelector(`#panel .clist .ccard [data-id="${id}"]`), card = b && b.closest('.ccard'); if (!card) return;
+    card.scrollIntoView({ block: 'start' });
+    card.classList.remove('hl42'); void card.offsetWidth; card.classList.add('hl42');
+    clearTimeout(Jump183.t); Jump183.t = setTimeout(() => card.classList.remove('hl42'), 1800);
+  },
+};
+UI.onAct('jump183', function (a, ds) { Jump183.go(ds.id); }, 'ui-06.js');
+if (typeof window !== 'undefined') window.Jump183 = Jump183;

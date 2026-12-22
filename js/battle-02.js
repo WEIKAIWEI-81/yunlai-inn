@@ -753,7 +753,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const el = document.createElement('div');
       el.className = 'tb-item tb-fabao'; el.dataset.act = 'fabao';
       el.title = Fabao.list().map(k => `${FABAO[k].name}：${FABAO[k].effect}`).join('\n');
-      el.innerHTML = `<span class="fb-chip">${Fabao.list().map(k => `<i class="${FABAO[k].legend ? 'lg' : ''}">${FABAO[k].icon}</i>`).join('')}</span><small>法寶</small>`;
+      const fl = Fabao.list(), more = fl.length - 2;   // v183：四件以上時手機只放兩件加「+幾」，狀態列才不會多擠出一排（css 的 v183ui）
+      el.innerHTML = `<span class="fb-chip${more > 1 ? ' many' : ''}">${fl.map(k => `<i class="${FABAO[k].legend ? 'lg' : ''}">${FABAO[k].icon}</i>`).join('')}${more > 1 ? `<em>+${more}</em>` : ''}</span><small>法寶</small>`;
       const days = tb.querySelector('.days'); tb.insertBefore(el, days || null);
     }
     return out;
@@ -770,7 +771,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('UI.renderNight', 'v25balance', function () {
       const out = rn0.apply(this, arguments);
       const p = document.getElementById('panel');
-      if (p && Fabao.has('wangyan') && !p.querySelector('.fb-night')) { const h = p.querySelector('h2, .night-head, .ap'); if (h) { const s = document.createElement('small'); s.className = 'fb-night'; s.textContent = `　${FABAO.wangyan.name}：說話不耗時間`; h.appendChild(s); } }
+      if (p && Fabao.has('wangyan') && !p.querySelector('.fb-night')) { const h = p.querySelector('h2, .night-head, .ap'); if (h) { const s = document.createElement('small'); s.className = 'fb-night'; s.textContent = `${FABAO.wangyan.name}：說話不耗時間`; h.appendChild(s); } }
       return out;
     }, UI);
   }

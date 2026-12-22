@@ -33,9 +33,10 @@ const Game = {
         <div class="title-logo">雲來客棧</div>
         <div class="title-sub">～ 仙俠客棧經營物語 ～</div>${window.BUILD ? `<div class="title-ver" style="font-size:11px;opacity:.6;margin-top:2px">版本 ${window.BUILD}</div>` : ''}
         <div class="title-btns">
-          ${rec ? `<button class="btn big primary" data-act="ngGame">二周目・第 ${rec.cycle + 1} 輪</button>` : ''}
-          <button class="btn big ${rec ? '' : 'primary'}" data-act="newGame">${rec ? '從頭開始（不繼承）' : '開始新遊戲'}</button>
-          <button class="btn big" data-act="continue" ${has ? '' : 'disabled'}>繼續遊戲</button>
+          ${has ? '<button class="btn big primary" data-act="continue">繼續遊戲</button>' : ''}
+          ${rec ? `<button class="btn big ${has ? '' : 'primary'}" data-act="ngGame">二周目・第 ${rec.cycle + 1} 輪</button>` : ''}
+          <button class="btn big ${rec || has ? '' : 'primary'}" data-act="newGame">${rec ? '從頭開始（不繼承）' : '開始新遊戲'}</button>
+          ${has ? '' : '<button class="btn big" data-act="continue" disabled>繼續遊戲</button>'}
           ${typeof Endings !== 'undefined' ? `<button class="btn big" data-act="gallery">🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></button>` : ''}
           <button class="btn big" data-act="howto">遊戲說明</button>
         </div>
@@ -62,7 +63,7 @@ const Game = {
       ${State.hasSave() ? '<p class="hint red">開始新遊戲會覆蓋原本的存檔。</p>' : ''}`,
       [{ text: '取消' }, { text: rec ? '下一步：查看繼承 ▶' : '開始！', cls: 'primary', keep: true, fn: () => UI.act('startNamed', {}) }]);
     UI._gender = g0;
-    setTimeout(() => { const i = $('#name-input'); if (i) { i.focus(); i.select(); i.addEventListener('keydown', e => { if (e.key === 'Enter') UI.act('startNamed', {}); e.stopPropagation(); }); } }, 50);
+    setTimeout(() => { const i = $('#name-input'); if (i) { i.focus(); i.select(); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) UI.act('startNamed', {}); e.stopPropagation(); }); } }, 50);   // v183：用注音、拼音選字時按的 Enter 不算
   },
 
   // v15：二周目的繼承（全部自動帶過去，這裡只是讓玩家看一眼）

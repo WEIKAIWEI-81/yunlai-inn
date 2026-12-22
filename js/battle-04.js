@@ -191,7 +191,10 @@ const Fit = {
     const odds = document.querySelector('#modal .dv-odds');
     if (odds) {
       const y = D.ids.length >= 2 ? Fit.delve(D.area, D.fi, D.ids) : null;
-      odds.insertAdjacentHTML('afterend', `<div class="fit-need">這裡要看：${need.map(k => `<b>${FIT_STAT[k]}</b>`).join('、')}${y ? Fit.estHTML(y) : ''}</div>`);
+      // v183：「這裡要看什麼」排在挑人的上面（原本在最底下，挑完了才看到）；收穫預估跟著已選人數
+      const row = document.querySelector('#modal .rest166') || odds, need183 = `<div class="fit-need">這裡要看：${need.map(k => `<b>${FIT_STAT[k]}</b>`).join('、')}</div>`;
+      row.insertAdjacentHTML('beforebegin', need183);
+      if (y) odds.insertAdjacentHTML('beforeend', Fit.estHTML(y));
     }
     document.querySelectorAll('#modal .dv-card[data-id]').forEach(el => {
       const id = el.dataset.id, box = el.querySelector('div'); if (!box || !G.companions[id]) return;
