@@ -501,6 +501,7 @@ const UI = {
       if (m.relic && m.relic.qty > 0 && typeof RELICS !== 'undefined') { const R = RELICS[m.relic.id]; html += `<div class="shop-item relic-item"><span class="relic-ico">${R.icon}</span><div><b>後悔寶物・${R.name}</b><small>${R.desc}・行商難得帶來・持有 ${Regret.count(m.relic.id)}</small></div><button class="btn sm" data-act="buyRelic" ${G.money < m.relic.price ? 'disabled' : ''}>${m.relic.price} 文</button></div>`; }
       if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 || G.money < m.warp.price ? 'disabled' : ''}>${m.warp.price} 文</button></div>`;   // v17
       html += Summon170.marketHTML(m);   // v170：奇袋鈴（偶爾才有）
+      html += Doll189.marketHTML(m);   // v189：替劫木偶（偶爾才有）
       m.scrolls.filter(s => !G.recipes[s.rid]).forEach(s => html += UI.scrollItem(s, 'merchant'));
       m.tools.filter(t => !G.tools.includes(t)).forEach(t => html += UI.toolItem(t));
       html += Gather158.merchantHTML(m);   // v160：良品的採集道具

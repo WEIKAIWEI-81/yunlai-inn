@@ -995,6 +995,7 @@ const Gear105 = {
     if (typeof MSK42 !== 'undefined' && MSK42.buf) return null;
     const cv = typeof SK68 !== 'undefined' && SK68.coverOn ? SK68.coverOn(r, b) : null;
     if (cv) return cv.by;
+    if (Explore.aim) return Explore.aim;   // v188：挨打的人已經挑好了
     if (!Gear105.forced) Gear105.forced = HP42.pick(r);
     return Gear105.forced;
   },
@@ -3891,6 +3892,7 @@ const Who116 = {
 // ============================================================
 // 2026-12-22 作者重訂勝率：建議等級四到七成、高 5 級五到八成、高 10 級七到九成五（藥最多 5 次）。K 的生命和 A 全部重量過，FIN3 也重調；下面每一行的舊註解寫的是更早的版本
 //   改前改後和勝率表在 docs/戰鬥平衡與戰力排名-2026-12-22.md
+// v188（作者 2026-12-22）：防禦改成按比例減傷以後，大家少受一成多的傷害，A（攻擊）全部重量過，生命不動；ENC117 也重量過。改前改後在 docs/防禦按比例減傷-2026-12-22.md
 const BOSS117 = {
   // 頭目 × 輪的倍率（2026-12-16 量測：強隊在建議等級打 60 場，內插到勝率約五成五，見片段檔）
   // 第二版：v113 變身改成生命三成時變身、回到新上限七成之後，二周目以後全部重量重調
@@ -3944,33 +3946,33 @@ const BOSS117 = {
   //   改前改後的勝率在 docs/戰鬥平衡重測-v165-2026-12-20.md
   //   作者 2026-12-20 決定先用這一版（照基準調完的，不用「調一半」）
   A: {
-    bellsoul: { 3: 0.629 },
-    blackfox: { 1: 1.048, 2: 0.661, 3: 0.838 },
-    colossus: { 2: 0.411, 3: 0.574 },   // 2026-12-21：二周目 0.548 → 0.532
-    deepwhale: { 3: 0.218 },   // 2026-12-21：金鈴加強後 0.222 → 0.244
-    emberwyrm: { 3: 0.696 },
-    ferrylord: { 3: 0.885 },
-    frostfox: { 3: 0.707 },
-    guiao: { 2: 0.556, 3: 0.763 },
-    halberdsoul: { 2: 0.792, 3: 0.495 },
-    lavagolem: { 1: 1.509, 2: 0.293, 3: 0.524 },   // 2026-12-21 作者：「一周目熔岩石像的攻擊有點太強，傷害減 20%」：一周目 1.822 × 0.8 = 1.458；之後「傷害再提高 2.5%」：× 1.025
-    luanbird: { 3: 0.34 },
-    meteorhound: { 3: 0.807 },
-    qianhui: { 2: 1.2, 3: 0.636 },
-    shaci: { 3: 0.725 },
-    shalai: { 3: 0.658 },   // 2026-12-21：0.714 → 0.693
-    shazuo: { 3: 0.95 },   // 2026-12-21：1.14 → 1.106
-    shisuilong: { 3: 0.958 },   // 2026-12-21：金鈴加強後 0.968 → 1.036
-    sisui: { 3: 1.29 },
-    skyblade: { 3: 0.576 },
-    skywolf: { 1: 0.716, 2: 0.772, 3: 1.011 },   // 2026-12-21：二周目 0.755 → 0.732
-    swordsoul: { 1: 0.684, 2: 0.77, 3: 0.302 },
-    tianshu: { 3: 0.452 },   // 2026-12-21：0.567 → 0.584
-    wargeneral: { 3: 0.423 },
-    wuxiang: { 3: 0.443 },   // 2026-12-21：0.437 → 0.45
-    xiadragon: { 1: 0.492, 2: 0.375, 3: 0.56 },
-    yandemon: { 2: 0.843 },
-    zombieking: { 1: 0.411, 2: 0.38, 3: 0.332 },   // 2026-12-22：二周目改成比誰撐得久（屍毒瘴氣），生命 ×1.2、攻擊減半｜   // 2026-12-21：二周目 0.822 → 0.797
+    bellsoul: { 3: 0.839 },
+    blackfox: { 1: 1.29, 2: 0.799, 3: 1.034 },
+    colossus: { 2: 0.501, 3: 0.708 },   // 2026-12-21：二周目 0.548 → 0.532
+    deepwhale: { 3: 0.248 },   // 2026-12-21：金鈴加強後 0.222 → 0.244
+    emberwyrm: { 3: 0.86 },
+    ferrylord: { 3: 1.219 },
+    frostfox: { 3: 0.887 },
+    guiao: { 2: 0.658, 3: 0.938 },
+    halberdsoul: { 2: 0.948, 3: 0.642 },
+    lavagolem: { 1: 1.716, 2: 0.327, 3: 0.591 },   // 2026-12-21 作者：「一周目熔岩石像的攻擊有點太強，傷害減 20%」：一周目 1.822 × 0.8 = 1.458；之後「傷害再提高 2.5%」：× 1.025
+    luanbird: { 3: 0.425 },
+    meteorhound: { 3: 1.012 },
+    qianhui: { 2: 1.388, 3: 0.748 },
+    shaci: { 3: 0.891 },
+    shalai: { 3: 0.79 },   // 2026-12-21：0.714 → 0.693
+    shazuo: { 3: 1.314 },   // 2026-12-21：1.14 → 1.106
+    shisuilong: { 3: 1.243 },   // 2026-12-21：金鈴加強後 0.968 → 1.036
+    sisui: { 3: 1.932 },
+    skyblade: { 3: 0.665 },
+    skywolf: { 1: 0.852, 2: 0.929, 3: 1.308 },   // 2026-12-21：二周目 0.755 → 0.732
+    swordsoul: { 1: 0.813, 2: 0.906, 3: 0.386 },
+    tianshu: { 3: 0.523 },   // 2026-12-21：0.567 → 0.584
+    wargeneral: { 3: 0.542 },
+    wuxiang: { 3: 0.484 },   // 2026-12-21：0.437 → 0.45
+    xiadragon: { 1: 0.564, 2: 0.468, 3: 0.653 },
+    yandemon: { 2: 0.978 },
+    zombieking: { 1: 0.459, 2: 0.393, 3: 0.377 },   // 2026-12-22：二周目改成比誰撐得久（屍毒瘴氣），生命 ×1.2、攻擊減半｜   // 2026-12-21：二周目 0.822 → 0.797
   },
   atkK(id, c) { const v = (BOSS117.A[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // 2026-12-21 作者（試玩 44l 後）：「普攻這樣就可以，技能傷害再減少5%」：招式傷害另外乘的倍率（{ 頭目: { 輪: 倍率 } }），普通攻擊不乘。
@@ -3979,7 +3981,7 @@ const BOSS117 = {
   skK(id, c) { const v = (BOSS117.SK[id] || {})[c]; return Number.isFinite(v) ? v : 1; },
   // v179（作者 2026-12-22）：最終主線最快提早到第三輪，上面的數值是照第四輪年底的隊伍調的。第三輪的生命、攻擊再乘這個，第四輪起照舊
   //   量法：第三輪第 80 天的存檔、原本那一隊，見 docs/最終主線分兩輪-2026-12-22.md
-  FIN3: { shazuo: 0.855, shaci: 1, shalai: 0.846, sisui: 0.903 },
+  FIN3: { shazuo: 0.846, shaci: 0.943, shalai: 0.838, sisui: 0.872 },
   fin3(id, key) { return key !== 'def' && typeof G !== 'undefined' && G && G.cycle === 3 && BOSS117.FIN3[id] || 1; },
   // 這隻頭目在這一輪、這一項（hp／atk／def）的倍率
   mul(id, c, key) {
@@ -4025,164 +4027,168 @@ const ELITE117 = {
 //   2026-12-22 全部重量：一般妖物建議等級 85～95%、高 5 級 95% 以上（藥 0～1）；異種建議等級 50～85%、高 5 級 85～95%（藥 2～4）
 const ENC117 = {
   MOB: {
-    abysscrab: { 3: 0.856 },   // 礁背玄蟹
-    abyssjiao: { 3: 0.958 },   // 淵鱗螭
-    abysssword: { 3: 0.813 },   // 天淵劍魄
-    armillspider: { 3: 1.062 },   // 璇璣蛛
-    bamboospirit: { 1: 1.639, 2: 1.511, 3: 1.538 },   // 竹精
-    banneret: { 1: 1.433, 2: 1.328, 3: 1.349 },   // 旗手亡魂
-    bat: { 1: 1.78, 2: 1.614, 3: 1.703 },   // 幽翼血蝠
-    beaconfire: { 3: 0.798 },   // 烽燧火靈
-    beetle: { 1: 1.221, 2: 1.406, 3: 1.489 },   // 玄甲石蠱
-    bloodcoral: { 3: 0.996 },   // 血珊瑚樹
-    bonedrum: { 3: 0.863 },   // 攝魂骨鼓
-    boneknight: { 1: 1.389, 2: 1.286, 3: 1.265 },   // 白骨將
-    cavelizard: { 1: 1.389, 2: 1.529, 3: 1.561 },   // 地脈蜥
-    chimepuppet: { 3: 0.743 },   // 鐘韻傀儡
-    clockturtle: { 3: 0.771 },   // 負漏玄龜
-    cloudspirit: { 3: 0.857 },   // 雲靈
-    cograt: { 1: 1.883, 2: 1.543, 3: 1.595 },   // 機關鼠
-    crystalgolem: { 1: 1.267, 2: 1.373, 3: 1.508 },   // 晶石傀儡
-    deepeel: { 2: 1.132, 3: 1.027 },   // 吞舟海鰻
-    echo_bellsoul: { 3: 0.781 },   // 雷閣舊主・殘影
-    echo_blackfox: { 3: 0.714 },   // 玄尾妖狐・殘影
-    echo_colossus: { 3: 0.662 },   // 偃甲巨像・殘影
-    echo_deepwhale: { 3: 0.809 },   // 沉淵古鯨・殘影
-    echo_emberwyrm: { 3: 0.706 },   // 燼心地龍・殘影
-    echo_ferrylord: { 3: 0.804 },   // 冥河擺渡人・殘影
-    echo_frostfox: { 3: 0.709 },   // 玄霜木后・殘影
-    echo_guiao: { 3: 0.817 },   // 玄溟巨鰲・殘影
-    echo_halberdsoul: { 3: 0.687 },   // 畫戟戰魂・殘影
-    echo_lavagolem: { 3: 0.768 },   // 熔岩石魔・殘影
-    echo_luanbird: { 3: 0.714 },   // 九霄鸞鳥・殘影
-    echo_meteorhound: { 3: 0.741 },   // 隕星天狗・殘影
-    echo_qianhui: { 3: 0.699 },   // 千悔魘・殘影
-    echo_skyblade: { 3: 0.727 },   // 天劍遺鋒・殘影
-    echo_skywolf: { 3: 0.676 },   // 天狼星獸・殘影
-    echo_swordsoul: { 3: 0.668 },   // 無名劍魄・殘影
-    echo_tianshu: { 3: 0.683 },   // 萬機天樞・殘影
-    echo_wargeneral: { 3: 0.806 },   // 破陣鬼將・殘影
-    echo_wuxiang: { 3: 0.707 },   // 無相鏡主・殘影
-    echo_xiadragon: { 3: 0.735 },   // 流霞蛟王・殘影
-    echo_yandemon: { 3: 0.665 },   // 劍心魔・殘影
-    echo_zombieking: { 3: 0.744 },   // 殭屍王・殘影
-    echopuppet: { 2: 0.914, 3: 0.956 },   // 回聲傀儡
-    emberling: { 1: 1.133, 2: 1.299, 3: 1.382 },   // 炎魂
-    firesteed: { 3: 0.897 },   // 引魂火駒
-    foxfire: { 1: 1.513, 2: 1.458, 3: 1.74 },   // 狐火
-    foxguard: { 1: 1.391, 2: 1.435, 3: 1.566 },   // 妖狐衛
-    frostmoth: { 3: 1.101 },   // 凝霜蛾
-    gearspider: { 1: 1.683, 2: 1.252, 3: 1.374 },   // 千足機蛛
-    gearvine: { 3: 0.893 },   // 纏機藤妖
-    ghostarmor: { 3: 0.831 },   // 鬼甲陣卒
-    ghostfire: { 1: 1.291, 2: 1.425, 3: 1.474 },   // 鬼火
-    goldkite: { 3: 1.037 },   // 金翎機鳶
-    hazenewt: { 3: 1.06 },   // 赤霞火蠑
-    icegolem: { 3: 1.045 },   // 玄冰石像
-    jadeblossom: { 3: 0.891 },   // 瓊花樹靈
-    jadecrane: { 3: 0.98 },   // 瑤池玉蚌
-    jadegolem: { 1: 1.383, 2: 1.219, 3: 1.417 },   // 玉髓靈像
-    jaderabbit: { 1: 1.839, 2: 1.553, 3: 1.723 },   // 玉兔精
-    jiaoghost: { 2: 1.47, 3: 1.281 },   // 鮫人怨靈
-    lanternfish: { 2: 1.32, 3: 1.304 },   // 深淵燈魚
-    lavalizard: { 1: 1.154, 2: 1.453, 3: 1.484 },   // 赤焰螭
-    letheguard: { 3: 0.998 },   // 忘川骨卒
-    lizard: { 1: 1.37, 2: 1.488, 3: 1.529 },   // 熒光菌妖
-    magmacolossus: { 3: 1.037 },   // 熔晶巨像
-    maskshade: { 2: 0.973, 3: 0.996 },   // 無面伶影
-    mechbird: { 1: 1.704, 2: 1.338, 3: 1.429 },   // 機關木鳶
-    meteorgolem: { 1: 1.711, 2: 1.506, 3: 1.67 },   // 隕石傀儡
-    mirrorimp: { 2: 1.262, 3: 1.138 },   // 碎鏡妖
-    mirrormask: { 3: 0.874 },   // 照影伶
-    mist: { 1: 1.477, 2: 1.654, 3: 1.81 },   // 霧妖
-    ninesword: { 3: 0.842 },   // 九鋒劍靈
-    oldsoldier: { 1: 1.63, 2: 1.486, 3: 1.457 },   // 古戰場亡兵
-    oreghoul: { 3: 0.985 },   // 熔骨礦屍
-    owl: { 1: 1.112, 2: 1.3, 3: 1.389 },   // 幽瞳梟
-    peachspirit: { 1: 1.511, 2: 1.324, 3: 1.375 },   // 蟠桃樹精
-    phantom: { 1: 1.326, 2: 1.238, 3: 1.429 },   // 幻影
-    puppet: { 1: 1.988, 2: 1.529, 3: 1.587 },   // 偃甲傀儡
-    rat: { 1: 2.126, 2: 1.641, 3: 1.735 },   // 噬石靈鼠
-    redfox: { 1: 1.391, 2: 1.42, 3: 1.561 },   // 赤狐妖
-    regretwisp: { 2: 0.999, 3: 1.06 },   // 悔念
-    scorpion: { 1: 1.032, 2: 1.295, 3: 1.331 },   // 晶毒蠍
-    shadowblade: { 2: 1.012, 3: 0.979 },   // 影武者
-    shadowhound: { 3: 0.927 },   // 尋影犬
-    shardwraith: { 3: 0.949 },   // 裂鏡魅
-    skyguard: { 3: 0.752 },   // 天闕守衛
-    snowfox: { 3: 0.817 },   // 寒髓雪蓮
-    soullamp: { 3: 0.915 },   // 渡魂燈姬
-    starbones: { 3: 0.893 },   // 望星枯骨
-    starcarp: { 3: 1.007 },   // 天河星鯉
-    starfox: { 1: 1.824, 2: 1.61, 3: 1.777 },   // 星狐
-    starmoth: { 1: 1.477, 2: 1.426, 3: 1.565 },   // 星砂蛾
-    starsteed: { 3: 0.889 },   // 觀星銅儀
-    swirljelly: { 2: 1.228, 3: 1.171 },   // 漩渦水母
-    swordbamboo: { 3: 0.759 },   // 劍竹精
-    swordcrow: { 1: 1.383, 2: 1.389, 3: 1.43 },   // 斷劍寒鴉
-    swordghost: { 1: 1.602, 2: 1.518, 3: 1.728 },   // 劍客亡魂
-    swordslave: { 1: 1.35, 2: 1.351, 3: 1.327 },   // 劍奴
-    swordwisp: { 1: 1.575, 2: 1.438, 3: 1.465 },   // 劍魂
-    tanuki: { 1: 1.373, 2: 1.605, 3: 1.697 },   // 化形狸
-    thunderroc: { 3: 0.849 },   // 雷翼鵬
-    tombguard: { 1: 1.689, 2: 1.342, 3: 1.255 },   // 陵墓石衛
-    veindrake: { 3: 1.127 },   // 地心火蓮
-    vine: { 1: 1.167, 2: 1.214, 3: 1.205 },   // 纏魂藤
-    wardrum: { 1: 1.357, 2: 1.237, 3: 1.29 },   // 催陣鼓魂
-    warhorse: { 1: 1.438, 2: 1.44, 3: 1.455 },   // 赤色戰馬魂
-    wilddog: { 1: 1.522, 2: 1.362, 3: 1.388 },   // 噬魂野犬
-    wildfox: { 1: 1.369, 2: 1.479, 3: 1.575 },   // 迷魂菇
-    wisp: { 1: 1.253, 2: 1.52, 3: 1.523 },   // 遊魂燈
-    wraith: { 1: 1.477, 2: 1.316, 3: 1.35 },   // 怨靈
-    wreckbone: { 2: 1.639, 3: 1.315 },   // 沉船骸兵
-    xiacarp: { 1: 1.648, 2: 1.405, 3: 1.655 },   // 躍瀑金鯉
-    xiacrab: { 1: 1.794, 2: 1.515, 3: 1.78 },   // 霞殼蟹
-    xiacrane: { 1: 1.896, 2: 1.619, 3: 1.76 },   // 流霞仙鶴
-    xiafox: { 1: 1.588, 2: 1.392, 3: 1.563 },   // 霞尾靈狐
-    xiawisp: { 1: 1.371, 2: 1.232, 3: 1.471 },   // 霞光精魄
-    zgeneral: { 1: 1.271, 2: 1.334, 3: 1.314 },   // 殭屍將
-    zombie: { 1: 1.118, 2: 1.462, 3: 1.434 },   // 行屍
+    abysscrab: { 3: 0.941 },   // 礁背玄蟹
+    abyssjiao: { 3: 1.055 },   // 淵鱗螭
+    abysssword: { 3: 0.889 },   // 天淵劍魄
+    armillspider: { 3: 1.174 },   // 璇璣蛛
+    bamboospirit: { 1: 1.665, 2: 1.605, 3: 1.79 },   // 竹精
+    banneret: { 1: 1.562, 2: 1.425, 3: 1.456 },   // 旗手亡魂
+    bat: { 1: 1.791, 2: 1.801, 3: 1.901 },   // 幽翼血蝠
+    beaconfire: { 3: 0.902 },   // 烽燧火靈
+    beetle: { 1: 1.241, 2: 1.579, 3: 1.662 },   // 玄甲石蠱
+    bloodcoral: { 3: 1.127 },   // 血珊瑚樹
+    bonedrum: { 3: 0.922 },   // 攝魂骨鼓
+    boneknight: { 1: 1.44, 2: 1.39, 3: 1.423 },   // 白骨將
+    cavelizard: { 1: 1.37, 2: 1.644, 3: 1.767 },   // 地脈蜥
+    chimepuppet: { 3: 0.805 },   // 鐘韻傀儡
+    clockturtle: { 3: 0.837 },   // 負漏玄龜
+    cloudspirit: { 3: 0.945 },   // 雲靈
+    cograt: { 1: 2.02, 2: 1.674, 3: 1.766 },   // 機關鼠
+    crystalgolem: { 1: 1.29, 2: 1.52, 3: 1.636 },   // 晶石傀儡
+    deepeel: { 2: 1.224, 3: 1.155 },   // 吞舟海鰻
+    echo_bellsoul: { 3: 0.924 },   // 雷閣舊主・殘影
+    echo_blackfox: { 3: 0.843 },   // 玄尾妖狐・殘影
+    echo_colossus: { 3: 0.765 },   // 偃甲巨像・殘影
+    echo_deepwhale: { 3: 0.93 },   // 沉淵古鯨・殘影
+    echo_emberwyrm: { 3: 0.827 },   // 燼心地龍・殘影
+    echo_ferrylord: { 3: 0.906 },   // 冥河擺渡人・殘影
+    echo_frostfox: { 3: 0.753 },   // 玄霜木后・殘影
+    echo_guiao: { 3: 0.929 },   // 玄溟巨鰲・殘影
+    echo_halberdsoul: { 3: 0.792 },   // 畫戟戰魂・殘影
+    echo_lavagolem: { 3: 0.876 },   // 熔岩石魔・殘影
+    echo_luanbird: { 3: 0.846 },   // 九霄鸞鳥・殘影
+    echo_meteorhound: { 3: 0.823 },   // 隕星天狗・殘影
+    echo_qianhui: { 3: 0.807 },   // 千悔魘・殘影
+    echo_skyblade: { 3: 0.802 },   // 天劍遺鋒・殘影
+    echo_skywolf: { 3: 0.786 },   // 天狼星獸・殘影
+    echo_swordsoul: { 3: 0.784 },   // 無名劍魄・殘影
+    echo_tianshu: { 3: 0.784 },   // 萬機天樞・殘影
+    echo_wargeneral: { 3: 0.927 },   // 破陣鬼將・殘影
+    echo_wuxiang: { 3: 0.795 },   // 無相鏡主・殘影
+    echo_xiadragon: { 3: 0.844 },   // 流霞蛟王・殘影
+    echo_yandemon: { 3: 0.791 },   // 劍心魔・殘影
+    echo_zombieking: { 3: 0.798 },   // 殭屍王・殘影
+    echopuppet: { 2: 0.93, 3: 1.03 },   // 回聲傀儡
+    emberling: { 1: 1.156, 2: 1.39, 3: 1.552 },   // 炎魂
+    firesteed: { 3: 0.986 },   // 引魂火駒
+    foxfire: { 1: 1.666, 2: 1.598, 3: 1.951 },   // 狐火
+    foxguard: { 1: 1.419, 2: 1.505, 3: 1.795 },   // 妖狐衛
+    frostmoth: { 3: 1.262 },   // 凝霜蛾
+    gearspider: { 1: 1.769, 2: 1.381, 3: 1.568 },   // 千足機蛛
+    gearvine: { 3: 1.021 },   // 纏機藤妖
+    ghostarmor: { 3: 0.911 },   // 鬼甲陣卒
+    ghostfire: { 1: 1.322, 2: 1.516, 3: 1.604 },   // 鬼火
+    goldkite: { 3: 1.167 },   // 金翎機鳶
+    hazenewt: { 3: 1.139 },   // 赤霞火蠑
+    icegolem: { 3: 1.19 },   // 玄冰石像
+    jadeblossom: { 3: 0.971 },   // 瓊花樹靈
+    jadecrane: { 3: 1.057 },   // 瑤池玉蚌
+    jadegolem: { 1: 1.505, 2: 1.353, 3: 1.644 },   // 玉髓靈像
+    jaderabbit: { 1: 1.981, 2: 1.747, 3: 1.966 },   // 玉兔精
+    jiaoghost: { 2: 1.605, 3: 1.448 },   // 鮫人怨靈
+    lanternfish: { 2: 1.456, 3: 1.459 },   // 深淵燈魚
+    lavalizard: { 1: 1.133, 2: 1.543, 3: 1.634 },   // 赤焰螭
+    letheguard: { 3: 1.13 },   // 忘川骨卒
+    lizard: { 1: 1.392, 2: 1.638, 3: 1.748 },   // 熒光菌妖
+    magmacolossus: { 3: 1.132 },   // 熔晶巨像
+    maskshade: { 2: 1.059, 3: 1.084 },   // 無面伶影
+    mechbird: { 1: 1.752, 2: 1.481, 3: 1.628 },   // 機關木鳶
+    meteorgolem: { 1: 1.721, 2: 1.667, 3: 1.817 },   // 隕石傀儡
+    mirrorimp: { 2: 1.354, 3: 1.255 },   // 碎鏡妖
+    mirrormask: { 3: 1.032 },   // 照影伶
+    mist: { 1: 1.546, 2: 1.788, 3: 2.016 },   // 霧妖
+    ninesword: { 3: 0.901 },   // 九鋒劍靈
+    oldsoldier: { 1: 1.752, 2: 1.584, 3: 1.62 },   // 古戰場亡兵
+    oreghoul: { 3: 1.102 },   // 熔骨礦屍
+    owl: { 1: 1.07, 2: 1.403, 3: 1.517 },   // 幽瞳梟
+    peachspirit: { 1: 1.585, 2: 1.434, 3: 1.539 },   // 蟠桃樹精
+    phantom: { 1: 1.408, 2: 1.347, 3: 1.608 },   // 幻影
+    puppet: { 1: 2.054, 2: 1.67, 3: 1.8 },   // 偃甲傀儡
+    rat: { 1: 2.194, 2: 1.84, 3: 1.948 },   // 噬石靈鼠
+    redfox: { 1: 1.369, 2: 1.524, 3: 1.858 },   // 赤狐妖
+    regretwisp: { 2: 1.095, 3: 1.186 },   // 悔念
+    scorpion: { 1: 1.046, 2: 1.348, 3: 1.463 },   // 晶毒蠍
+    shadowblade: { 2: 1.064, 3: 1.054 },   // 影武者
+    shadowhound: { 3: 1.004 },   // 尋影犬
+    shardwraith: { 3: 1.074 },   // 裂鏡魅
+    skyguard: { 3: 0.853 },   // 天闕守衛
+    snowfox: { 3: 0.919 },   // 寒髓雪蓮
+    soullamp: { 3: 1.003 },   // 渡魂燈姬
+    starbones: { 3: 0.964 },   // 望星枯骨
+    starcarp: { 3: 1.118 },   // 天河星鯉
+    starfox: { 1: 1.999, 2: 1.826, 3: 1.999 },   // 星狐
+    starmoth: { 1: 1.572, 2: 1.547, 3: 1.811 },   // 星砂蛾
+    starsteed: { 3: 0.99 },   // 觀星銅儀
+    swirljelly: { 2: 1.363, 3: 1.292 },   // 漩渦水母
+    swordbamboo: { 3: 0.799 },   // 劍竹精
+    swordcrow: { 1: 1.501, 2: 1.607, 3: 1.58 },   // 斷劍寒鴉
+    swordghost: { 1: 1.746, 2: 1.674, 3: 1.809 },   // 劍客亡魂
+    swordslave: { 1: 1.403, 2: 1.466, 3: 1.502 },   // 劍奴
+    swordwisp: { 1: 1.685, 2: 1.599, 3: 1.666 },   // 劍魂
+    tanuki: { 1: 1.476, 2: 1.722, 3: 1.936 },   // 化形狸
+    thunderroc: { 3: 0.935 },   // 雷翼鵬
+    tombguard: { 1: 1.779, 2: 1.402, 3: 1.393 },   // 陵墓石衛
+    veindrake: { 3: 1.27 },   // 地心火蓮
+    vine: { 1: 1.229, 2: 1.348, 3: 1.316 },   // 纏魂藤
+    wardrum: { 1: 1.421, 2: 1.321, 3: 1.451 },   // 催陣鼓魂
+    warhorse: { 1: 1.543, 2: 1.56, 3: 1.561 },   // 赤色戰馬魂
+    wilddog: { 1: 1.534, 2: 1.505, 3: 1.485 },   // 噬魂野犬
+    wildfox: { 1: 1.38, 2: 1.605, 3: 1.83 },   // 迷魂菇
+    wisp: { 1: 1.263, 2: 1.585, 3: 1.716 },   // 遊魂燈
+    wraith: { 1: 1.518, 2: 1.405, 3: 1.507 },   // 怨靈
+    wreckbone: { 2: 1.775, 3: 1.45 },   // 沉船骸兵
+    xiacarp: { 1: 1.778, 2: 1.55, 3: 1.84 },   // 躍瀑金鯉
+    xiacrab: { 1: 1.966, 2: 1.671, 3: 2.035 },   // 霞殼蟹
+    xiacrane: { 1: 2.014, 2: 1.786, 3: 2.008 },   // 流霞仙鶴
+    xiafox: { 1: 1.74, 2: 1.585, 3: 1.822 },   // 霞尾靈狐
+    xiawisp: { 1: 1.467, 2: 1.403, 3: 1.668 },   // 霞光精魄
+    zgeneral: { 1: 1.35, 2: 1.378, 3: 1.418 },   // 殭屍將
+    zombie: { 1: 1.111, 2: 1.534, 3: 1.566 },   // 行屍
   },
+
+
 
 
 
 
   EL: {
-    banneret: { 1: 0.76, 2: 0.853, 3: 1.013 },   // 帥旗亡魂
-    beaconfire: { 3: 0.711 },   // 狼煙火魁
-    bloodcoral: { 3: 0.93 },   // 千年血珊瑚
-    boneknight: { 1: 0.942, 2: 0.853, 3: 0.925 },   // 玄骨劍將
-    clockturtle: { 3: 0.614 },   // 千漏玄龜
-    firesteed: { 3: 0.826 },   // 幽冥角駒
-    foxguard: { 1: 0.895, 2: 0.85, 3: 0.935 },   // 白狐衛長
-    gearspider: { 1: 1.099, 2: 0.794, 3: 0.9 },   // 機蛛母
-    gearvine: { 3: 0.807 },   // 鐵心藤王
-    hazenewt: { 3: 0.946 },   // 丹霞火蠑王
-    icegolem: { 3: 0.976 },   // 萬年冰像
-    jaderabbit: { 1: 1.012, 2: 0.814, 3: 0.977 },   // 月宮兔將
-    jiaoghost: { 2: 0.835, 3: 0.991 },   // 黑珠鮫后
-    lanternfish: { 2: 0.831, 3: 1.055 },   // 冥燈魚王
-    mirrorimp: { 2: 0.779, 3: 0.95 },   // 千鏡妖
-    oreghoul: { 3: 0.789 },   // 礦脈屍王
-    peachspirit: { 1: 0.943, 2: 0.803, 3: 0.875 },   // 蟠桃樹王
-    puppet: { 1: 0.926, 2: 0.703, 3: 0.839 },   // 玄鐵傀儡
-    rat: { 1: 1.422, 2: 1.071, 3: 1.04 },   // 金齒鼠王
-    redfox: { 1: 0.993, 2: 0.967, 3: 1.035 },   // 赤狐夫人
-    regretwisp: { 2: 0.734, 3: 0.918 },   // 執念
-    scorpion: { 1: 1.084, 2: 0.872, 3: 0.924 },   // 晶毒蠍后
-    shadowhound: { 3: 0.833 },   // 影噬犬王
-    starbones: { 3: 0.781 },   // 星袍骨王
-    starmoth: { 1: 1.076, 2: 0.873, 3: 1.058 },   // 星砂蛾后
-    swordbamboo: { 3: 0.751 },   // 萬刃竹王
-    swordcrow: { 1: 0.964, 2: 0.929, 3: 0.883 },   // 寒鐵鴉王
-    swordghost: { 1: 1.013, 2: 0.907, 3: 0.831 },   // 劍痴亡魂
-    thunderroc: { 3: 0.707 },   // 九天雷鵬
-    warhorse: { 1: 0.696, 2: 0.901, 3: 1.057 },   // 火鬃戰駒
-    wilddog: { 1: 0.965, 2: 0.932, 3: 0.954 },   // 三目犬王
-    wildfox: { 1: 1.064, 2: 0.951, 3: 1.003 },   // 紫霧菇王
-    xiacarp: { 1: 1.11, 2: 0.829, 3: 1.014 },   // 龍門金鯉
-    xiacrane: { 1: 0.872, 2: 0.817, 3: 1.004 },   // 千歲仙鶴
+    banneret: { 1: 0.848, 2: 0.958, 3: 1.128 },   // 帥旗亡魂
+    beaconfire: { 3: 0.805 },   // 狼煙火魁
+    bloodcoral: { 3: 1.053 },   // 千年血珊瑚
+    boneknight: { 1: 0.997, 2: 0.935, 3: 1.049 },   // 玄骨劍將
+    clockturtle: { 3: 0.684 },   // 千漏玄龜
+    firesteed: { 3: 0.973 },   // 幽冥角駒
+    foxguard: { 1: 0.995, 2: 0.945, 3: 1.115 },   // 白狐衛長
+    gearspider: { 1: 1.174, 2: 0.881, 3: 1.038 },   // 機蛛母
+    gearvine: { 3: 0.941 },   // 鐵心藤王
+    hazenewt: { 3: 1.117 },   // 丹霞火蠑王
+    icegolem: { 3: 1.073 },   // 萬年冰像
+    jaderabbit: { 1: 1.073, 2: 0.926, 3: 1.108 },   // 月宮兔將
+    jiaoghost: { 2: 0.912, 3: 1.129 },   // 黑珠鮫后
+    lanternfish: { 2: 0.932, 3: 1.216 },   // 冥燈魚王
+    mirrorimp: { 2: 0.854, 3: 1.05 },   // 千鏡妖
+    oreghoul: { 3: 0.895 },   // 礦脈屍王
+    peachspirit: { 1: 1.032, 2: 0.913, 3: 1.011 },   // 蟠桃樹王
+    puppet: { 1: 0.997, 2: 0.768, 3: 1.007 },   // 玄鐵傀儡
+    rat: { 1: 1.411, 2: 1.167, 3: 1.187 },   // 金齒鼠王
+    redfox: { 1: 1.061, 2: 1.056, 3: 1.246 },   // 赤狐夫人
+    regretwisp: { 2: 0.804, 3: 1.047 },   // 執念
+    scorpion: { 1: 1.114, 2: 0.993, 3: 1.072 },   // 晶毒蠍后
+    shadowhound: { 3: 0.991 },   // 影噬犬王
+    starbones: { 3: 0.888 },   // 星袍骨王
+    starmoth: { 1: 1.173, 2: 0.961, 3: 1.212 },   // 星砂蛾后
+    swordbamboo: { 3: 0.828 },   // 萬刃竹王
+    swordcrow: { 1: 1.059, 2: 1.06, 3: 1.006 },   // 寒鐵鴉王
+    swordghost: { 1: 1.053, 2: 0.963, 3: 0.933 },   // 劍痴亡魂
+    thunderroc: { 3: 0.833 },   // 九天雷鵬
+    warhorse: { 1: 0.745, 2: 0.992, 3: 1.152 },   // 火鬃戰駒
+    wilddog: { 1: 1.01, 2: 1.024, 3: 1.097 },   // 三目犬王
+    wildfox: { 1: 1.105, 2: 1.045, 3: 1.178 },   // 紫霧菇王
+    xiacarp: { 1: 1.237, 2: 0.929, 3: 1.178 },   // 龍門金鯉
+    xiacrane: { 1: 0.939, 2: 0.9, 3: 1.111 },   // 千歲仙鶴
   },
+
+
 
 
 
@@ -4330,12 +4336,13 @@ if (typeof window !== 'undefined') window.Pity132 = Pity132;
   }, Bestiary);
 })();
 
-// ===== [v134retry] 打王輸了、王的生命不到三成：戰鬥結算多一個「重新挑戰」，回到開打前的樣子原地再打，次數不限 =====
+// ===== [v134retry] 打輸了、對手的生命不到三成：戰鬥結算多一個「重新挑戰」，回到開打前的樣子原地再打，次數不限 =====
 // 用途：2026-12-17 使用者要求「打王輸了、王的血量低於 1/4，看戰報時可以選重新挑戰，恢復到挑戰前的狀態（藥品等），然後原地挑戰一次；不挑戰就回客棧」。
 //   2026-12-21 作者：「只要王的血量低於30%，戰敗後可以無限連續戰鬥」：門檻 1/4 → 0.3，重新挑戰的那一場再輸、王還不到三成，可以再重來，次數不限
-//  ・Explore.startBattle 的 v134retry 層（在 v66replay 裡面，v100bgm 和其他層外面）：頭目戰開打前記下 G（日誌除外）、
-//    這一趟外出的狀態 Explore.run（地圖、戰鬥、紀錄除外）、這一場的 spec 和 opts。不是頭目戰就清掉
-//  ・戰敗演完的「戰鬥結算」（battle-07.js 的 Fall42.next）問 Retry134.can：頭目還活著、生命不到 RETRY134_HP、
+//   2026-12-22 作者：一般妖物、異種也可以，只要場上所有敵人的生命平均不到三成（倒下的算 0，逃走的不算）；頭目照舊只看頭目自己
+//  ・Explore.startBattle 的 v134retry 層（在 v66replay 裡面，v100bgm 和其他層外面）：開打前記下 G（日誌除外）、
+//    這一趟外出的狀態 Explore.run（地圖、戰鬥、紀錄除外）、這一場的 spec 和 opts
+//  ・戰敗演完的「戰鬥結算」（battle-07.js 的 Fall42.next）問 Retry134.can：對手的生命（Retry134.left）不到 RETRY134_HP、
 //    不是比武、不是重播，就多一個「重新挑戰」，原本的「繼續」改叫「回客棧」（照原本的流程回去）
 //  ・按重新挑戰（Retry134.go）：G 和外出狀態換回開打前（藥品、生命、體力、真氣、這一趟撿到的東西、經驗都回到那時候），
 //    外出日誌照舊（多寫一行），戰敗時收著的通知丟掉，然後用同樣的 spec、opts 再開打。
@@ -4372,19 +4379,24 @@ const Retry134 = {
     if (!r || r.arena || r.rp66 || r.over || Explore.headless || typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
     const id = typeof spec === 'string' ? spec : Array.isArray(spec) ? spec[0] : spec && spec.id;
     const d = id && typeof ENEMIES !== 'undefined' ? ENEMIES[id] : null;
-    if (!d || !d.boss || d.arena) return;
+    if (!d || d.arena) return;
     const g = Object.assign({}, G); delete g.journal;
     let sp = spec; try { sp = JSON.parse(JSON.stringify(spec)); } catch (e) { Dbg.err(e); }
     Retry134.snap = { r, id, name: d.name, g: JSON.stringify(g), run: Retry134.runCopy(r), keys: Object.keys(r), spec: sp, opts: Object.assign({}, opts || {}), used: false };   // used：按過重新挑戰（防連點）；2026-12-21 起重來的那一場也能再重來
   },
   can(r, b) {
     const s = Retry134.snap;
-    if (!s || s.used || !r || !b || s.r !== r || Explore.run !== r || r.arena || r.rp66 || r.over || !b.boss) return false;
-    const hp = Number(b.hp), mx = Number(b.hpMax);
-    return hp > 0 && mx > 0 && hp / mx < RETRY134_HP;
+    if (!s || s.used || !r || !b || s.r !== r || Explore.run !== r || r.arena || r.rp66 || r.over) return false;
+    const k = Retry134.left(b);
+    return k > 0 && k < RETRY134_HP;
+  },
+  // 對手還剩幾成生命：頭目看自己，一般妖物、異種看全部的平均
+  left(b) {
+    const L = (b.boss ? [b] : [b, ...(b.adds || []).filter((a) => a && !a.fled)]).filter((x) => Number(x.hpMax) > 0);
+    return L.length ? L.reduce((s, x) => s + Math.max(0, Number(x.hp) || 0) / x.hpMax, 0) / L.length : 0;
   },
   noteHTML(b) {
-    const nm = typeof U !== 'undefined' && U.esc ? U.esc(b.name) : b.name;
+    const nm = !b.boss && b.adds && b.adds.length ? '牠們' : U.esc(b.name);
     return `<p class="hint">${nm}已經傷得很重了。重新挑戰的話，大家會回到開打前的樣子，用掉的藥也會補回來。</p>`;
   },
   // v153：重新挑戰前選戰法、自動補血
@@ -4446,7 +4458,9 @@ const Retry134 = {
   const sb0 = Layers.below('Explore.startBattle', 'v134retry', Explore);
   Layers.add('Explore.startBattle', 'v134retry', function (spec, opts) {
     try { Retry134.take(spec, opts); } catch (e) { Retry134.snap = null; if (typeof console !== 'undefined') console.warn('v134retry', e); }
-    return sb0.apply(this, arguments);
+    const out = sb0.apply(this, arguments), s = Retry134.snap, b = Explore.run && Explore.run.battle;
+    if (s && b && b.el86) s.name = b.name;   // 異種有自己的名字
+    return out;
   }, Explore);
 })();
 // v153：重新挑戰的小視窗裡點戰法、自動補血
@@ -4922,3 +4936,93 @@ const Knack186 = {
     return Knack186.plan(id, b, r, ap0.apply(this, arguments));
   };
 }
+
+// ===== [v189doll] 替劫木偶：輸給一般妖物、異種時用掉一個，留在原地繼續走 =====
+// 用途：2026-12-22 作者：「行商、古頑童、換貨商可以低機率換到珍品：替身娃（看有沒有更好的名字），當跟普通怪物/異種怪物戰鬥失敗時，
+//   消耗一個，可以體力減半/生命恢復3成留在原地」「要消耗藥品格」
+//  ・藥品（POTIONS.tijie，珍品，旗標 `doll189`）：要放進出發設定的「藥品」格帶出門才有用，佔一格，「自動」不挑它（noAuto）
+//  ・輸了以後的戰鬥結算（battle-07 的 Fall42.next）多一個按鈕：用掉一個，這一場當作沒打贏（沒有經驗和戰利品），
+//    每個人剩下的體力減半（DOLL189.sta），全員站起來、生命是上限的三成（DOLL189.hp），留在原地，撿到的東西都還在。頭目、比武不能用
+//  ・來源：行商（來的那天，G.market.dl189）、古玩童（KID_GOODS.doll189，offers 另外抽）、夜行貨郎（每一擔另外抽），機會都在 DOLL189
+//  ・存檔：數量在 G.potions；行商的貨舊存檔沒有＝沒帶，不用補預設值
+const DOLL189 = {
+  id: 'tijie',
+  worth: 1800,        // 行商、夜行貨郎的價錢
+  merchantP: 0.12,    // 行商來的那天帶一個的機會
+  barterP: 0.08,      // 夜行貨郎每一擔多帶一個的機會
+  kidP: 0.25,         // 古玩童來的那天多帶一個的機會（兩個月才來一次）
+  sta: 0.5,           // 用了以後，剩下的體力乘這個
+  hp: 0.3,            // 用了以後，生命是上限的幾成
+};
+POTIONS[DOLL189.id] = {
+  name: '替劫木偶', tier: 3, doll189: true, noAuto: true, worth: DOLL189.worth,
+  desc: '放進藥品格帶出門。輸給妖物時替大家擋下一劫，體力剩一半，留在原地。頭目無效',
+};
+const Doll189 = {
+  have() { return (G && G.potions && G.potions[DOLL189.id]) || 0; },
+  give(n) { G.potions = G.potions || {}; G.potions[DOLL189.id] = (G.potions[DOLL189.id] || 0) + (n || 1); },
+  // 沒帶的藥出門時已經收起來（數量是 0），所以有數量就是帶在身上
+  can(r, b) { return !!(r && b && Explore.run === r && !r.arena && !r.rp66 && !r.over && !b.boss && r.hp && Doll189.have() > 0); },
+  noteHTML() { return `<p class="hint">身上還有「${POTIONS[DOLL189.id].name}」（${Doll189.have()} 個）。用掉一個，大家可以留在原地，不過體力會少一半。</p>`; },
+  use() {
+    const c = Fall42.cur;
+    if (!c || !Doll189.can(c.r, c.b)) return;
+    const r = c.r, b = c.b, nm = POTIONS[DOLL189.id].name;
+    Fall42.cur = null;
+    G.potions[DOLL189.id]--;
+    HP48.ensure(r);
+    for (const id of r.party) {
+      r.sta[id] = Math.max(0, (r.sta[id] || 0) * DOLL189.sta);
+      r.down[id] = false;
+      r.hp[id] = Math.max(1, Math.round(r.hpMax[id] * DOLL189.hp));
+    }
+    r.koq = []; r.aim = null;
+    r.battle = null; r.encounter = null;
+    Explore.lastFoes = null;
+    Explore.emit('revive', { id: r.party[0] });
+    Explore.log(`${b.name}正要撲上來，懷裡的「${nm}」忽然自己跳了出去，喀的一聲裂成兩半。`, 'mark');
+    Explore.log(`等大家醒過來，${b.adds && b.adds.length ? '那群妖物' : b.name}已經走遠了。你們扶著彼此站起來，體力只剩一半。（剩 ${Doll189.have()} 個）`, 'good');
+    if (typeof Journal !== 'undefined' && Journal.exLine) Journal.exLine(`◇ 輸給${b.name}，用掉一個${nm}，留在原地`);
+    UI.renderTop();
+    Explore.render();
+    Fall42.release();   // 打鬥中收著的通知放出來
+  },
+
+  // —— 行商（市集頁） ——
+  merchantPick() { return Math.random() < DOLL189.merchantP ? { qty: 1, price: DOLL189.worth } : null; },
+  marketHTML(m) {
+    const x = m && m.dl189; if (!x) return '';
+    const id = DOLL189.id, p = POTIONS[id], sold = !(x.qty > 0);
+    return `<div class="shop-item">${UI.potionIcon(id)}<div><b>探索道具・${p.name}</b>${Tier.potionBadge(id)}<small>${p.desc}・持有 ${Doll189.have()}</small></div><button class="btn sm" data-act="buyDoll189" ${sold || !(G.money >= x.price) ? 'disabled' : ''}>${sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button></div>`;
+  },
+  buyMarket() {
+    const x = G.market && G.market.dl189;
+    if (!x || !(x.qty > 0) || !(G.money >= x.price)) return false;
+    G.money -= x.price; x.qty--;
+    Doll189.give(1);
+    return true;
+  },
+  // —— 夜行貨郎（R 是那一擔的種子亂數） ——
+  barterPick(R) { return R() < DOLL189.barterP ? { k: 'p', id: DOLL189.id, n: 1 } : null; },
+};
+if (typeof window !== 'undefined') window.Doll189 = Doll189;
+BARTER65.keep.push(DOLL189.id);   // 「幫我挑」不拿它去換
+UI.onAct('buyDoll189', function () {
+  if (Doll189.buyMarket()) {
+    UI.toast(`向行商買下了「${POTIONS[DOLL189.id].name}」（持有 ${Doll189.have()}）`, 'good');
+    UI.renderTop(); UI.renderTabBody();
+  } else UI.toast('銀兩不足！', 'bad');
+}, 'v189doll');
+// —— 圖示：圓頭小木偶，胸口貼一張紅字符 ——
+(function () {
+  const { renderSpec, fxGlint } = Icon51;
+  const spec = [(P) => {
+    P.l(8, 12, 3.8, 15.6, 'a', 2.2).l(16, 12, 20.2, 15.6, 'a', 2.2);
+    P.l(10, 17, 8.8, 21.6, 'A', 2.6).l(14, 17, 15.2, 21.6, 'A', 2.6);
+    P.r(8, 10, 8, 8.4, 'a');
+    P.e(12, 6.2, 4.8, 4.6, 'a');
+    P.r(9.4, 5.6, 1.4, 1.8, 'k').r(13.2, 5.6, 1.4, 1.8, 'k');
+    P.r(10, 11.2, 4, 6, 'p').r(11.4, 12, 1.2, 4.4, 'b');
+  }, { a: '#c89a5c', b: '#c02a22', p: '#f4e6b0' }, fxGlint([[4, 2]], '#fff2d0')];
+  ICON38['pot:' + DOLL189.id] = { canvas: () => renderSpec(spec, 16) };
+})();

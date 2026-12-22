@@ -12,8 +12,9 @@
 
 // v25：戰鬥能力六項，刻度 0～999（每個人的上限不同，見 v25stats.js 的 STAT_CAP）。戰鬥公式仍用「舊刻度」＝ 999 刻度 ÷ CB_SCALE
 const CB = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', spd: '迅捷', per: '洞察' };
-const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
+const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '自己受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
 const CB_MAX = 999;
+const DEF_CUT = { per: 3000, max: 0.4 };   // v188：防禦每 30 點，自己受到的傷害少 1%，最多少四成
 const CB_SCALE = 10;
 const CB_WIN = { main: 1.2, off: 0.5, sub: 0.7, minor: 0.5 };   // 打贏一場戰鬥的實戰經驗（999 刻度）；off：另一項攻擊（v165 起也長）
 const WEAPON_EXTRA = ['player', 'lubu'];                        // （v25 起所有人都能拿兵器，這份清單只留給舊程式參考）
@@ -223,10 +224,19 @@ const Armory = {
   if (typeof Explore === 'undefined') return;
   Explore.atk = function (id) { const e = Martial.eff(id); return (5 + e.wu * 0.35 + State.pw(id) * 2.4) * Martial.buff(); };
   Explore.mag = function (id) { const e = Martial.eff(id); return (5 + e.ling * 0.3 + State.pw(id) * 2.4) * Martial.buff(); };
-  // 全隊防禦：只算還站著的人（倒下的人不能再幫大家擋）
+  // 等級帶來的防護：全隊平均，從敵人的攻擊力裡直接扣掉；只算還站著的人（倒下的人不能再幫大家擋）
+  // v188（作者 2026-12-22）：防禦這項能力改成 Explore.defCut，照比例減傷，而且只保護挨打的那個人
   Explore.pdef = function (r = Explore.run) {
     const all = Explore.party(r), up = all.filter(id => !(r && r.down && r.down[id])), p = up.length ? up : all;
-    return p.length ? p.reduce((s, id) => s + Martial.eff(id).def * 0.08 + State.pw(id) * 1.1, 0) / p.length : 0;
+    return p.length ? p.reduce((s, id) => s + State.pw(id) * 1.1, 0) / p.length : 0;
+  };
+  // 防禦：自己受到的傷害少 防禦 ÷ DEF_CUT.per，最多少 DEF_CUT.max。回傳要乘的倍率
+  Explore.defCut = function (id) { return 1 - Math.min(DEF_CUT.max, Math.max(0, Martial.eff999(id).def) / DEF_CUT.per); };
+  // 打在 id 身上的這一下，減傷以後是多少（enemyHit、addAttack、Arena.addAct 用）。aim 讓減傷那幾層知道挨打的是誰，不會再挑一次人
+  Explore.hurtOf = function (id, raw, b, tags) {
+    const a0 = Explore.aim;
+    Explore.aim = id;
+    try { return Math.max(1, Math.round(Explore.mitigate(raw * Explore.defCut(id), b, tags))); } finally { Explore.aim = a0; }
   };
   Explore.critRate = function (id) { return Math.min(0.5, Math.max(0, Martial.eff(id).per) / 300); };     // v25：會心看洞察
   Explore.dodgeRate = function (id) { return Math.min(0.3, Math.max(0, Martial.eff(id).agi) / 330); };    // v25：矯健＝閃避率（最高 30%）

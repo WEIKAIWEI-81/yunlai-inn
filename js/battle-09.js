@@ -309,34 +309,7 @@ const Res79 = {
     EL56.inc = t ? { el, t, x: b } : null;
     try { return eh0.apply(this, arguments); } finally { EL56.inc = keep; if (swap) H.pick = p0; }
   }, E);
-  // 同伴打過來：v25arena 先算減傷才挑人，所以在算減傷那一刻先替它挑好人（照它原本的挑法），再讓它挑到同一個人
-  if (Arena.addAct) {
-    const aa0 = Layers.below('Arena.addAct', 'v79res#2', Arena);
-    Layers.add('Arena.addAct', 'v79res#2', function (a) {
-      const r = E.run, b = r && r.battle;
-      const el = a ? Res79.el(a) : 'wu';
-      if (!b || !r.arena || el === 'wu' || typeof U === 'undefined') return aa0.apply(this, arguments);
-      const mi0 = E.mitigate, pk0 = U.pick;
-      let T = null, armed = false;
-      E.mitigate = function () {
-        if (T == null) {
-          const fx = a.afx || {};
-          const up = typeof HP42 !== 'undefined' && r.hp ? HP42.alive(r) : r.party;
-          const cast = b.arCast || {}, top = fx.seal ? [...up].sort((x, y) => (cast[y] || 0) - (cast[x] || 0))[0] : null;
-          if (top && cast[top]) T = top;
-          else {
-            T = pk0.call(U, up.length ? up : r.party);
-            armed = true;
-            U.pick = function (arr) { if (armed && arr && arr.includes && arr.includes(T)) { armed = false; return T; } return pk0.apply(this, arguments); };
-          }
-        }
-        const keep = EL56.inc;
-        EL56.inc = T ? { el, t: T, x: a } : null;
-        try { return mi0.apply(this, arguments); } finally { EL56.inc = keep; }
-      };
-      try { return aa0.apply(this, arguments); } finally { E.mitigate = mi0; U.pick = pk0; }
-    }, Arena);
-  }
+  // 同伴打過來看防具屬性：v188 起直接寫在 battle-02 的 Arena.addAct
   // 自動選招：比武也避開被抵抗的招（EL56.replan 一看到比武就不換，這裡借一個不算比武的 r 給它看）
   if (EL56.replan) {
     const rp0 = Layers.below('EL56.replan', 'v79res', EL56);

@@ -552,6 +552,7 @@ const State = {
       U.shuffle(tools).slice(0, 1).forEach(t => m.tools.push(t));
       m.gt160 = Gather158.merchantPick();   // v160：良品的採集道具只有行商帶（市集的採集用品攤只賣凡品）
       m.qd170 = Summon170.merchantPick();   // v170：偶爾帶一個奇袋鈴（沒帶是 null）
+      m.dl189 = Doll189.merchantPick();   // v189：偶爾帶一個替劫木偶（沒帶是 null）
     }
     // 書肆：固定賣二階菜譜卷（每月輪替）
     const tier2 = RECIPES.filter(r => r.tier === 2 && !G.recipes[r.id]);

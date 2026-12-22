@@ -763,7 +763,7 @@ const Pot100 = {
   // 夜探用得到的藥（補生命、真氣、救人、配的藥）
   carryable(k) {
     const p = POTIONS[k];
-    return !!(p && !p.hpUp && !p.sta && !p.exp56 && !p.night100 && (p.heal || p.qi || p.revive || p.reviveAll || p.brew || p.qd170));   // v170：奇袋鈴也能帶
+    return !!(p && !p.hpUp && !p.sta && !p.exp56 && !p.night100 && (p.heal || p.qi || p.revive || p.reviveAll || p.brew || p.qd170 || p.doll189));   // v170：奇袋鈴也能帶；v189：替劫木偶也要佔一格
   },
   owned() {
     const all = new Set([...POT100.order, ...Object.keys((G && G.potions) || {})]);

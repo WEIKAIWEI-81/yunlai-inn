@@ -26,12 +26,13 @@ const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62
 // 2026-12-21 作者決定（docs/完整戰鬥平衡報告-2026-12-20.md 第五節）：十格生命、攻擊一起乘，三份存檔平均勝率調到 60～80%
 //   一周目第 4、9、10 場 ×1.11、×0.96、×1.44；二周目第 4、7、10 場 ×0.96、×1.29、×1.06；三周目第 4、7、9、10 場 ×1.53、×1.53、×1.32、×1.55
 // 2026-12-22 作者重訂：建議等級三到六成、高 5 級五到八成、高 10 級七到九成五，照新的 ARENA_LV 全部重調（docs/戰鬥平衡與戰力排名-2026-12-22.md）
+// v188（作者 2026-12-22）：防禦改成按比例減傷以後，只重調攻擊（docs/防禦按比例減傷-2026-12-22.md）
 const ARENA_TUNE = {
-  4: { hp: 1.057, atk: 1.592, c2: { hp: 1.436, atk: 1.322 }, c3: { hp: 1.974, atk: 1.673 } },
-  5: { hp: 1.866, atk: 1.951, c2: { hp: 1.374, atk: 1.821 }, c3: { hp: 2.363, atk: 2.538 } },
-  7: { hp: 1.513, atk: 1.622, c2: { hp: 1.342, atk: 1.403 }, c3: { hp: 1.928, atk: 1.793 } },
-  9: { hp: 1.429, atk: 1.596, c2: { hp: 1.793, atk: 1.75 }, c3: { hp: 1.8, atk: 2.053 } },
-  10: { hp: 1.937, atk: 1.15, c2: { hp: 1.43, atk: 1.598 }, c3: { hp: 1.674, atk: 1.833 } },
+  4: { hp: 1.057, atk: 1.738, c2: { hp: 1.436, atk: 1.719 }, c3: { hp: 1.974, atk: 2.245 } },
+  5: { hp: 1.866, atk: 2.341, c2: { hp: 1.374, atk: 2.356 }, c3: { hp: 2.363, atk: 3.574 } },
+  7: { hp: 1.513, atk: 2.013, c2: { hp: 1.342, atk: 1.724 }, c3: { hp: 1.928, atk: 2.284 } },
+  9: { hp: 1.429, atk: 1.969, c2: { hp: 1.793, atk: 2.207 }, c3: { hp: 1.8, atk: 2.669 } },
+  10: { hp: 1.937, atk: 1.38, c2: { hp: 1.43, atk: 2.106 }, c3: { hp: 1.674, atk: 2.464 } },
 };
 const ARENA_DRUM_CAP = 6;   // 戰鼓最多疊幾次
 const ARENA_COVER = 0.25;    // 每一位還站著的同伴替主將擋下的傷害比例（同伴自己有 cover 的以它為準；月影擋不了）
@@ -379,11 +380,15 @@ const ARENA_RIVAL = {
       }
       const open = fx.opener && !a.opened;
       a.opened = true;
-      const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * (open ? fx.opener : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
       // 噬氣的人專挑出招最勤的下手
       const up = typeof HP42 !== 'undefined' && r.hp ? HP42.alive(r) : r.party;   // v42c：只打還站著的人
       const cast = b.arCast || {}, top = fx.seal ? [...up].sort((x, y) => (cast[y] || 0) - (cast[x] || 0))[0] : null;
       const target = top && cast[top] ? top : U.pick(up.length ? up : r.party);
+      // v188：先挑好打誰，再算減傷（防禦、防具的屬性都看挨打的那個人）
+      const el = Res79.el(a), inc0 = EL56.inc;
+      EL56.inc = el === 'wu' ? null : { el, t: target, x: a };
+      let dmg;
+      try { dmg = Explore.hurtOf(target, a.atk * (open ? fx.opener : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags); } finally { EL56.inc = inc0; }
       Explore.emit('enemyAtk', { add: true, heavy: !!open });
       if (Explore.dodged(target, !!open)) { a.lunge = 0.3; Explore.log(`${a.name}${open ? '拔刀出鞘' : '攻了上來'}，被${State.name(target)}側身閃開了！`, 'good'); return; }
       r.pool -= dmg;

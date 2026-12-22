@@ -69,7 +69,7 @@ const LAYER_ORDER = {
   'Achv.check': ['v66replay/wrap', 'v42fall/wrap'],
   'Achv.give': ['v66replay/wrap', 'synth'],
   'Aff.add': ['v42aff', 'v32core'],
-  'Arena.addAct': ['v79res#2', 'v79res'],
+  'Arena.addAct': ['v79res'],
   'Arena.def': ['v79res'],
   'Arena.end': ['v79finish', 'v25arena', 'rivals', 'chronicle/after'],
   'Arena.finish': ['v79finish'],

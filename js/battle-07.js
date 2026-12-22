@@ -439,12 +439,15 @@ const Fall42 = {
     c.done = true;
     clearTimeout(Fall42.timer);
     const blk = document.getElementById('fall42'); if (blk) blk.remove();
-    // v134：打王輸了、王的生命不到三成，可以重新挑戰（battle-11.js 的 Retry134，2026-12-21 起不限次數）；不挑戰就照原本的流程回客棧
+    // v134：打輸了、對手的生命不到三成，可以重新挑戰（battle-11.js 的 Retry134，不限次數；2026-12-22 起一般妖物、異種也可以）；不挑戰就照原本的流程回客棧
+    // v189：輸給一般妖物、異種，身上帶著替劫木偶，可以用一個留在原地（battle-11.js 的 Doll189）
     const again = typeof Retry134 !== 'undefined' && Retry134.can(c.r, c.b);
-    const btns = again
-      ? [{ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() }, { text: '回客棧 ▶', fn: () => Fall42.finish() }]   // v153：先選戰法、自動補血再重來
-      : [{ text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() }];
-    UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
+    const doll = typeof Doll189 !== 'undefined' && Doll189.can(c.r, c.b);
+    const btns = [];
+    if (again) btns.push({ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() });   // v153：先選戰法、自動補血再重來
+    if (doll) btns.push({ text: `用${POTIONS[DOLL189.id].name}`, cls: again ? '' : 'primary', fn: () => Doll189.use() });
+    btns.push(again || doll ? { text: '回客棧 ▶', fn: () => Fall42.finish() } : { text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() });
+    UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
   },
   finish() {
     const c = Fall42.cur; Fall42.cur = null;

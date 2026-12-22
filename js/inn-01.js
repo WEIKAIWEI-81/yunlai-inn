@@ -986,6 +986,7 @@ const KID_GOODS = {
   tool:    { name: () => '寶物道具 ×1', cost: 1500, money: 1500, stock: 1, cond: () => State.month() >= 4, give: () => State.treasureTool() },
   weapon:  { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}兵器 ×1`, cost: 1400, money: 1700, stock: 1, cond: () => typeof Armory !== 'undefined', give: () => `兵器「${Armory.give(Armory.pick(3))}」` },
   trinket: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(3) : '珍品'}飾品 ×1`, cost: 1200, money: 2000, stock: 1, cond: () => Kid.fineTrinkets().length > 0, give: () => Kid.giveTrinket(U.pick(Kid.fineTrinkets())) },
+  doll189: { name: () => `${POTIONS[DOLL189.id].name} ×1`, cost: 900, money: 900, stock: 1, cond: () => false, give: () => Doll189.give(1) },   // v189：不跟其他貨一起抽，offers 裡另外低機率多帶一個
   // —— 即期：只有這一次來訪才有 ——
   s_glass:  { name: () => `${RELICS.glass.name} ×1`, want: 'sundial', money: 1500, timed: true, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('glass', 1) },
   s_weapon: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(4) : '稀世'}兵器 ×1`, want: 'swordtassel', money: 2000, timed: true, cond: () => typeof Armory !== 'undefined' && State.month() >= 6, give: () => `兵器「${Armory.give(Armory.pick(4))}」` },
@@ -1028,6 +1029,7 @@ const Kid = {
     const offers = base.map(k => ({ k, left: KID_GOODS[k].stock || 1 })).concat(timed.slice(0, 2).map(k => ({ k, left: 1 })));
     const ex = U.shuffle(Kid.trinkets(true)).slice(0, 2);
     ex.forEach((t, i) => offers.push({ t, w: Kid.wantOf(t, Object.keys(TRINKETS).indexOf(t) + i), left: 1 }));
+    if (Math.random() < DOLL189.kidP) offers.push({ k: 'doll189', left: 1 });   // v189：替劫木偶
     G.kid = { day: G.day, offers, n: ((G.kid && G.kid.n) || 0) + 1 };
     return offers;
   },

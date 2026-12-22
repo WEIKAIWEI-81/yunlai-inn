@@ -958,10 +958,10 @@ const Explore = {
     const MX = b.mech && BOSS_MECH[b.mech];
     const sk = b.sk42 || null;   // v42c：妖物招式（單體／群體，見 v42skill.js）：倍率、指定的目標、群體時把結果收起來一起寫
     const atk = b.atk * (1 + 0.12 * (b.rage || 0) + late) * (b.fury ? BOSS_FURY_ATK : 1) * (b.weak || 1) * (MX && MX.atkMul ? MX.atkMul(b) : 1) * (sk && sk.mul ? sk.mul : 1) * (sk && b.sk117 ? b.sk117 : 1) * (typeof Res65 !== 'undefined' ? Res65.atkK(b) : 1) * (b.cheer55 ? (b.cheerHit55 = true, b.cheer55) : 1) * (b.twin124 ? (BOSS_TWIN_DMG[b.id] ?? 0.5) : 1);   // v124：多出手的那一次傷害減半｜v12：被鎖住手腕｜v15：新頭目特性｜v65：弱化｜v122：小兵助威（只算下一次出手）
+    const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     let dmg = heavy ? atk * BOSS_HEAVY * U.rand(0.95, 1.05) - Explore.pdef() * 0.6 : atk * mul * U.rand(0.85, 1.15) - Explore.pdef() * 0.6;
     const nDef = Object.keys(b.defend).length;
-    dmg = Math.max(1, Math.round(Explore.mitigate(dmg, b, b.tags)));
-    const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
+    dmg = Explore.hurtOf(target, dmg, b, b.tags);   // v188：先挑好打誰，照那個人的防禦減傷
     Explore.emit('enemyAtk', { heavy: !!heavy });
     if (Explore.dodged(target, heavy)) {   // v25：矯健——被挑中的那個人閃過了，這一下不扣體力
       Explore.anim.enemyLunge = 0.3;
@@ -1701,8 +1701,8 @@ const Explore = {
     if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
     if (typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
     const sk = a.sk42 || null;   // v42c：小兵也有招式
-    const dmg = Math.max(1, Math.round(Explore.mitigate(a.atk * wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags)));
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
+    const dmg = Explore.hurtOf(target, a.atk * wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags);
     Explore.emit('enemyAtk', { add: true });
     if (Explore.dodged(target, false)) { a.lunge = 0.3; if (sk && sk.res) sk.res.push({ id: target, dodge: true }); else Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，被${State.name(target)}側身閃開了！`, 'good'); return false; }
     r.pool -= dmg;

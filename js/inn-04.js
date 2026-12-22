@@ -2037,6 +2037,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 //  ・v75：另一擔貨寄在山腳下，出錢雇腳夫挑上來就能整擔換掉；錢直接給腳夫
 //  ・v107：一晚最多換五擔，價錢照次數 300／600／1200／2500／5000 文（存在 G.barter65.rn = { day, n }）；貨郎的話縮短
 //  ・2026-12-17：每次來先挑上一次沒帶過的藥和裝備；擔子裡多五種低階藥（解毒散、大力散、護身散、清心丹、醒神丹）
+//  ・v189（2026-12-22）：每一擔偶爾多一個替劫木偶（`Doll189.barterPick`，見 battle-11 的 [v189doll]）
 //  ・v170（2026-12-21）：每一擔偶爾多一個奇袋鈴（`Summon170.barterPick`，值 2500 文，見 battle-11 的 [v170summon]）
 // ============================================================
 const BARTER65 = {
@@ -2098,6 +2099,7 @@ const Barter65 = {
       if (ids.length) { out.push({ k, id: ids[Math.floor(R() * ids.length)], n: 1 }); break; }
     }
     const q = Summon170.barterPick(R); if (q) out.push(q);   // v170：偶爾多帶一個奇袋鈴
+    const dl = Doll189.barterPick(R); if (dl) out.push(dl);   // v189：偶爾多帶一個替劫木偶
     return out;
   },
   // —— v75：雇腳夫換一擔貨 ——
