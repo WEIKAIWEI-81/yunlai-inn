@@ -275,7 +275,7 @@ const Stat33 = {
     const jb = typeof TOOL_JOBS !== 'undefined' && TOOL_JOBS.includes(c.job) ? State.jobTools(c.job).attr : {};
     return `<div class="st33g">${Object.keys(ATTRS).map(k => {
       const add = jb[k] || 0, v = c.attr[k] + add;
-      const tip = `${ATTRS[k]}：本身 ${Caps.disp(c.attr[k])}${add ? `・職業道具 +${Caps.disp(add)}` : ''}・上限 ${Caps.of(id, k)}`;
+      const tip = `${ATTRS[k]}：本身 ${Caps.disp(c.attr[k])}${add ? `・職業道具 +${Caps.disp(add)}` : ''}・上限 ${Caps.of(id, k)}${BizGrow.tip(id, k) ? '・' + BizGrow.tip(id, k) : ''}`;
       return Stat33.cell(ATTRS[k], Caps.disp(v), v / 100, 'biz33', tip, add > 0);
     }).join('')}</div>`;
   },

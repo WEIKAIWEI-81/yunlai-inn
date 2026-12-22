@@ -76,7 +76,7 @@ const MQ26 = {
   // 能力練到「終極上限」的幾成（境界）。v165：門檻要比上一輪練得到的上限高（一周目約 89%、二周目約 94%），才會真的要多周目
   ripe(id, k, f) {
     const full = typeof Caps !== 'undefined' && Caps.full ? Caps.full(id, k) : 999, c = G.companions[id]; if (!c) return false;
-    const v = SIG_BIZ.includes(k) ? (c.attr[k] || 0) * 10 : (State.cb(id)[k] || 0);
+    const v = SIG_BIZ.includes(k) ? (c.attr[k] || 0) * 10 - Caps.up(id, k) : (State.cb(id)[k] || 0);
     return v >= full * f - 0.5;
   },
   duelWins() { try { return typeof Chronicle !== 'undefined' ? Chronicle.duelWins() : 0; } catch (e) { return 0; } },

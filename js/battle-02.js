@@ -821,7 +821,7 @@ const Realm = {
   // —— 初始能力調低（直接改資料，周目繼承取「上一輪練到的」與「初始」較高者，所以不影響繼承） ——
   for (const id in COMPANIONS) {
     const d = COMPANIONS[id]; if (!d.attr || d._v26) continue; d._v26 = true;
-    for (const k in d.attr) { const lim = (STAT_CAP[id] && STAT_CAP[id][k] != null ? STAT_CAP[id][k] / 10 : 100) * REALM.join; d.attr[k] = Math.round(Math.min(d.attr[k] * REALM.init, lim)); }
+    for (const k in d.attr) { const lim = (STAT_CAP0[id] && STAT_CAP0[id][k] != null ? STAT_CAP0[id][k] / 10 : 100) * REALM.join; d.attr[k] = Math.round(Math.min(d.attr[k] * REALM.init, lim)); }
     Object.assign(d.attr, REALM.start[id]);
   }
   // —— 境界：Caps.of 回傳「這一輪練得到的上限」，Caps.full 是終極上限 ——
@@ -831,7 +831,7 @@ const Realm = {
   Layers.add('Caps.of', 'v26core', function (id, k) {
     const L = Caps.lvTop();
     if (STAT_KEYS.indexOf(k) < 6) return Caps.lvPart(id, k, L) + STAT_RULE.battle + Caps.up(id, k);
-    return Math.round(of0.call(Caps, id, k) * Caps.lvK(L) / 5) * 5 + Caps.up(id, k);
+    return Math.min(STAT_RULE.bmax, Math.round(of0.call(Caps, id, k) * Caps.lvK(L) / 5) * 5 + Caps.up(id, k));   // v192：加上心得最多到 bmax
   }, Caps);
   const ch0 = Layers.below('Caps.capHTML', 'v26core', Caps);
   Layers.add('Caps.capHTML', 'v26core', function (id) {

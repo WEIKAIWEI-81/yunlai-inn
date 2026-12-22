@@ -8,6 +8,7 @@
 //  v25：能力值上限、飾品、專屬兵器、真氣
 //  ・戰鬥能力六項（武力・靈力・防禦・矯健＝閃避・迅捷＝出手順序・洞察＝會心），刻度 0～999（martial.js）
 //  ・經營能力五項內部仍是 0～100，畫面顯示 ×10
+//  ・（經營五項 v192 起改看 BIZ_CAP，下面的總和只用來分配戰鬥六項）
 //  ・每個人十一項能力的「個人上限」總和依品級：布衣 5000／英才 5250／豪傑 5500／傳說 5750（STAT_X = 5000）
 //    不含裝備與被動加成。上限照角色特性分配（STAT_RAW 是比例，載入時換算成剛好等於總和的 STAT_CAP）
 //  ・少掌櫃不分系，經營、戰鬥都到豪傑的程度，總和不壓回 5500，直接用 STAT_RAW.player 寫的數字（v156，見 Caps.budget）
@@ -66,7 +67,48 @@ const STAT_RAW_SCHOOL = {
   fight: [750, 500, 600, 550, 650, 600, 250, 350, 450, 500, 200],
   farm:  [400, 400, 450, 350, 400, 450, 500, 500, 450, 750, 300],
 };
+// v192（2026-12-23 作者要求「某些人上限太低、戰鬥系的經營上限可以低於經營系、每個人都要有發展空間」）：
+//   經營五項的個人最大值改成直接寫在這裡，不再跟戰鬥六項搶同一份總和（戰鬥六項的最大值不變）
+//   五項總和：經營、表演 布衣 3400／英才 3500／豪傑 3600／傳說 3700；田園 3200～3400；戰鬥 2500～2700；呂布 3000；少掌櫃 3280 不變
+//   每個人至少有一項主修（經營系 860 以上、戰鬥系 640 以上），最弱的一項也有 290
+const BIZ_CAP = {
+  //          廚   口   身   體   藝
+  player:   [695, 885, 695, 595, 410],
+  lian:     [960, 650, 640, 580, 570],
+  mo:       [460, 960, 680, 520, 780],
+  jinling:  [990, 620, 680, 480, 730],
+  ruyan:    [420, 930, 670, 485, 995],
+  aishan:   [900, 640, 600, 760, 600],
+  xiefu:    [995, 480, 920, 840, 465],
+  lubu:     [300, 480, 985, 900, 335],
+  mohui:    [480, 900, 840, 620, 760],
+  tiangu:   [960, 860, 760, 455, 565],
+  huiming:  [940, 800, 560, 620, 680],
+  hongxiao: [400, 800, 740, 540, 920],
+  xiaoqi:   [400, 720, 820, 560, 900],
+  haire:    [540, 800, 740, 620, 900],
+  guqu:     [460, 900, 780, 565, 995],
+  miao:     [560, 640, 640, 860, 500],
+  baizhi:   [680, 720, 680, 580, 640],
+  aniu:     [500, 580, 660, 995, 465],
+  sunpo:    [860, 980, 430, 400, 730],
+  qiushui:  [640, 600, 780, 760, 420],
+  laohuai:  [620, 740, 430, 960, 450],
+  qing:     [320, 460, 780, 620, 420],
+  shan:     [480, 410, 450, 870, 290],
+  jiu:      [440, 800, 500, 320, 640],
+  tie:      [420, 460, 500, 820, 400],
+  xuan:     [440, 700, 560, 460, 440],
+  shenyan:  [340, 600, 700, 620, 340],
+  moyu:     [380, 340, 780, 640, 360],
+  yaoguang: [985, 560, 420, 325, 460],
+  yan:      [320, 460, 760, 680, 480],
+  hailao:   [440, 500, 520, 900, 340],
+  zhongwan: [460, 750, 610, 420, 460],
+  xueshou:  [780, 320, 540, 680, 380],
+};
 const STAT_CAP = {};
+const STAT_CAP0 = {};   // v192：照總和分出來的原始表。加入時的經營能力照這張算（battle-02 的 REALM.join），剛加入的人不會因為上限拉高就變強
 // v165（2026-12-20 作者定的新能力規則，見 docs/新能力規則試算-2026-12-20.md）
 //   個人最大值：戰鬥六項單項最多 895、經營五項最多 995，都是 5 的倍數；總和照品級
 //   戰鬥能力＝等級那一段＋實戰＋魄（martial.js 的 State.cb）
@@ -110,7 +152,10 @@ const Caps = {
   table(id) {
     if (STAT_CAP[id]) return STAT_CAP[id];
     const sc = typeof Skills !== 'undefined' && CHAR_SKILLS[id] ? Skills.school(id) : 'biz';
-    return STAT_CAP[id] = Caps.build(STAT_RAW[id] || STAT_RAW_SCHOOL[sc] || STAT_RAW_SCHOOL.biz, Caps.budget(id), STAT_FIX[id]);
+    const t = Caps.build(STAT_RAW[id] || STAT_RAW_SCHOOL[sc] || STAT_RAW_SCHOOL.biz, Caps.budget(id), STAT_FIX[id]);
+    STAT_CAP0[id] = { ...t };
+    if (BIZ_CAP[id]) BIZ_KEYS.forEach((k, i) => { t[k] = BIZ_CAP[id][i]; });   // v192：經營五項另外寫
+    return STAT_CAP[id] = t;
   },
   // v165：等級曲線。Lv1 是三成，Lv120 是全滿
   lvK(L) { const n = Math.max(1, Math.min(STAT_RULE.topLv, Number.isFinite(L) ? L : 1)); return STAT_RULE.lv0 + (1 - STAT_RULE.lv0) * (n - 1) / (STAT_RULE.topLv - 1); },
@@ -133,7 +178,7 @@ const Caps = {
     if (d > 0) c.attr[k] = v + d;
     return d;
   },
-  sum(id) { const t = Caps.table(id); return STAT_KEYS.reduce((s, k) => s + t[k], 0); },
+  sum(id, keys) { const t = Caps.table(id); return (keys || STAT_KEYS).reduce((s, k) => s + t[k], 0); },
   disp(v) { return Math.round((v || 0) * 10); },                                      // 經營能力顯示 ×10
   // 經營、戰鬥能力都夾在個人上限內
   clamp(id, g) {
@@ -145,10 +190,71 @@ const Caps = {
   capHTML(id) {
     const t = Caps.table(id), r = typeof RARITY !== 'undefined' && RARITY[Caps.rarityOf(id)];
     const cell = (k) => `<span>${CB[k] || ATTRS[k] || k} <b>${t[k]}</b></span>`;
-    return `<div class="cap-box"><b>個人上限${r ? `（${r.name}・總和 ${Caps.sum(id)}）` : ''}</b><div class="cap-row">${STAT_KEYS.slice(0, 6).map(cell).join('')}</div><div class="cap-row">${STAT_KEYS.slice(6).map(cell).join('')}</div><small>不含裝備與被動加成。</small></div>`;
+    return `<div class="cap-box"><b>個人上限${r ? `（${r.name}・戰鬥 ${Caps.sum(id, STAT_KEYS.slice(0, 6))}・經營 ${Caps.sum(id, BIZ_KEYS)}）` : ''}</b><div class="cap-row">${STAT_KEYS.slice(0, 6).map(cell).join('')}</div><div class="cap-row">${STAT_KEYS.slice(6).map(cell).join('')}</div><small>不含裝備與被動加成。</small></div>`;
   },
 };
 for (const id in STAT_RAW) Caps.table(id);
+
+// ---------- v192：經營能力的成長（2026-12-23 作者：到上限太快，要有深度和發展空間） ----------
+//  ・越接近這一輪的上限長得越慢：上限的一半以前照原本的量，之後慢慢減到四分之一（BizGrow.k）
+//  ・每個工作有主修和旁修，旁修長主修的三成五（BIZ_GROW.SIDE）
+//  ・主修練到上限以後繼續做同一個工作（或夜裡修練同一項），每 HEART 天得到一次心得，能力和上限一起 +10；
+//    每一輪最多累積到 UP[輪]，單項最多到 STAT_RULE.bmax。記在 c.capUp（跟魄突破同一個欄位，會帶到下一輪），天數記在 c.heart192
+const BIZ_GROW = {
+  WORK: [0.2, 0.5], SLOW: 0.5, LOW: 0.25, SIDE: 0.35, HEART: 5, STEP: 1, UP: [0, 30, 60, 100],
+  SIDE_OF: { cook: 'speed', waiter: 'charm', desk: 'art', cleaner: 'speed', farm: 'cook', perform: 'charm' },
+};
+const BizGrow = {
+  top(id, k) { return Math.min(100, Caps.attrMax(id, k)); },
+  // 現在的進步速度（1 → LOW）
+  k(id, k) {
+    const c = G.companions[id], r = (c.attr[k] || 0) / Math.max(1, BizGrow.top(id, k));
+    return r <= BIZ_GROW.SLOW ? 1 : Math.max(BIZ_GROW.LOW, 1 - (1 - BIZ_GROW.LOW) * (r - BIZ_GROW.SLOW) / (1 - BIZ_GROW.SLOW));
+  },
+  // 照進步速度加 n，回傳實際加上去的量
+  add(id, k, n) { const c = G.companions[id]; return c && c.attr && c.attr[k] != null ? Caps.gainAttr(id, k, n * BizGrow.k(id, k)) : 0; },
+  full(id, k) { const c = G.companions[id]; return !!(c && c.attr) && (c.attr[k] || 0) >= BizGrow.top(id, k) - 0.05; },
+  // 這一輪還能不能靠心得往上
+  room(id, k) {
+    const n = Math.max(1, Math.min(3, (G && G.cycle) || 1));
+    return Caps.up(id, k) + BIZ_GROW.STEP * 10 <= BIZ_GROW.UP[n] && Caps.of(id, k) + BIZ_GROW.STEP * 10 <= STAT_RULE.bmax;
+  },
+  days(id, k) { const h = G.companions[id].heart192; return (h && Number.isFinite(h[k]) && h[k]) || 0; },
+  // 到頂以後做了一天：滿 HEART 天回傳 true（能力和上限已經加好）
+  heart(id, k) {
+    const c = G.companions[id];
+    if (!BizGrow.full(id, k) || !BizGrow.room(id, k)) return false;
+    c.heart192 = c.heart192 || {};
+    c.heart192[k] = BizGrow.days(id, k) + 1;
+    if (c.heart192[k] < BIZ_GROW.HEART) return false;
+    c.heart192[k] = 0;
+    c.capUp = c.capUp || {};
+    c.capUp[k] = Caps.up(id, k) + BIZ_GROW.STEP * 10;
+    c.attr[k] = BizGrow.top(id, k);
+    return true;
+  },
+  // 打烊：主修、旁修各長一點，再看有沒有心得（State.applyWork）
+  work(id, job) {
+    const c = G.companions[id], k = JOBS[job] && JOBS[job].attr;
+    if (!k || c.attr[k] == null) return;
+    const n = U.rand(BIZ_GROW.WORK[0], BIZ_GROW.WORK[1]), full = BizGrow.full(id, k);
+    BizGrow.add(id, k, n);
+    if (BIZ_GROW.SIDE_OF[job]) BizGrow.add(id, BIZ_GROW.SIDE_OF[job], n * BIZ_GROW.SIDE);
+    if (full && BizGrow.heart(id, k)) BizGrow.news.push({ id, k });
+  },
+  news: [],
+  say(id, k) { return `✦ ${State.name(id)}做出了心得：${ATTRS[k]}和上限 +${BIZ_GROW.STEP * 10}`; },
+  flush() {
+    const L = BizGrow.news.splice(0);
+    if (L.length && typeof Fanfare !== 'undefined' && Fanfare.dom() && typeof UI !== 'undefined' && UI.toast) setTimeout(() => { for (const s of L) UI.toast(BizGrow.say(s.id, s.k), 'good'); }, 700);
+  },
+  // 修練畫面、能力提示用的一句
+  tip(id, k) {
+    if (!BizGrow.full(id, k)) return '';
+    return BizGrow.room(id, k) ? `心得 ${BizGrow.days(id, k)}/${BIZ_GROW.HEART}` : '這一輪練到頂了';
+  },
+};
+if (typeof window !== 'undefined') window.BizGrow = BizGrow;
 
 // ---------- 成長都不超過個人上限（各處的 Math.min(100, …) 事後再夾一次） ----------
 (function () {

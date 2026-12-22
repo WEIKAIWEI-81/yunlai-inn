@@ -556,7 +556,7 @@ const UI = {
       const c = G.companions[id], def = COMPANIONS[id];
       const exp = G.expeditions.find(e => e.who === id);
       const jb = TOOL_JOBS.includes(c.job) ? State.jobTools(c.job).attr : {};
-      const attrs = Object.keys(ATTRS).map(k => `<div class="attr"><span>${ATTRS[k]}</span>${UI.bar(c.attr[k] + (jb[k] || 0), 100)}<b title="個人上限 ${Caps.of(id, k)}">${Caps.disp(c.attr[k])}${jb[k] ? `<small class="g">+${Caps.disp(jb[k])}</small>` : ''}</b></div>`).join('');
+      const attrs = Object.keys(ATTRS).map(k => `<div class="attr"><span>${ATTRS[k]}</span>${UI.bar(c.attr[k] + (jb[k] || 0), 100)}<b title="個人上限 ${Caps.of(id, k)}${BizGrow.tip(id, k) ? '・' + BizGrow.tip(id, k) : ''}">${Caps.disp(c.attr[k])}${jb[k] ? `<small class="g">+${Caps.disp(jb[k])}</small>` : ''}</b></div>`).join('');
       const jobs = exp ? `<div class="away">外出中：${LOCATIONS.find(l => l.id === exp.loc).name}（還要 ${exp.daysLeft} 天）</div>`
         : `<div class="jobs">${JOB_ORDER.filter(j => j !== 'perform' || (Stage.can(id) && State.jobMax('perform') > 0)).map(j => {
           const full = j !== 'rest' && c.job !== j && State.jobCount(j) >= State.jobMax(j);
@@ -1198,16 +1198,17 @@ const UI = {
   },
   nightTrain(id) {
     const c = G.companions[id];
-    // v159：已經到上限的那一項不能再練
-    const btns = Object.keys(ATTRS).map(k => { const top = c.attr[k] >= Caps.attrMax(id, k) - 0.05; return `<button class="chef-card${top ? ' off' : ''}" data-act="trainAttr" data-id="${id}" data-attr="${k}"${top ? ' disabled' : ''}><div><b>${ATTRS[k]}</b><div class="sub">${top ? `已到上限 ${Caps.of(id, k)}` : `目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}`}</div></div></button>`; }).join('');
-    UI.modal(`<h2>${id === 'player' ? '自修' : '與' + COMPANIONS[id].name + '切磋'}：要練哪一項？</h2><p class="hint">能力 +20~30（不超過個人上限）、經驗 +${Math.round(15 + State.pw(id) * 3)}，消耗體力 12。</p><div class="chef-list">${btns}</div>`, [], {});
+    // v159：已經到上限的那一項不能再練；v192：這一輪還有心得可以練的例外
+    const btns = Object.keys(ATTRS).map(k => { const full = BizGrow.full(id, k), top = full && !BizGrow.room(id, k); return `<button class="chef-card${top ? ' off' : ''}" data-act="trainAttr" data-id="${id}" data-attr="${k}"${top ? ' disabled' : ''}><div><b>${ATTRS[k]}</b><div class="sub">${full ? `已到上限 ${Caps.of(id, k)}・${BizGrow.tip(id, k)}` : `目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}`}</div></div></button>`; }).join('');
+    UI.modal(`<h2>${id === 'player' ? '自修' : '與' + COMPANIONS[id].name + '切磋'}：要練哪一項？</h2><p class="hint">越接近上限，進步越慢。經驗 +${Math.round(15 + State.pw(id) * 3)}，消耗體力 12。</p><div class="chef-list">${btns}</div>`, [], {});
   },
   doTrain(id, attr) {
     const c = G.companions[id];
     if (!State.apOK() || c.stamina < 12) return;
     UI.closeModal();
     UI.spendAP();
-    const n = Caps.gainAttr(id, attr, U.randInt(2, 3));   // v159：實際加上去的量，到上限就是 0
+    const full = BizGrow.full(id, attr), n = BizGrow.add(id, attr, U.randInt(2, 3));   // v159：實際加上去的量，到上限就是 0；v192：越接近上限長越慢
+    if (full && BizGrow.heart(id, attr)) UI.toast(BizGrow.say(id, attr), 'good');
     c.stamina = Math.max(0, c.stamina - 12);
     if (id !== 'player') UI.addAff(id, 1);
     const xp = Math.round(15 + State.pw(id) * 3), lv0 = State.lv(id);

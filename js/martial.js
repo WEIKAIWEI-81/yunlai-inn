@@ -283,6 +283,8 @@ const Armory = {
       try {
         // v149：用魄突破的部分（v165 起一項最多 100）
         if (k.capUp) { c.capUp = c.capUp || {}; for (const a in k.capUp) if (Number.isFinite(k.capUp[a])) c.capUp[a] = Math.min(STAT_RULE.po, Math.max(c.capUp[a] || 0, k.capUp[a])); }
+        // v192：上限補回來以後，經營能力再照上一輪的補一次（外層套繼承時還沒有心得加上去的上限）
+        if (k.attr) for (const a of BIZ_KEYS) if (Number.isFinite(k.attr[a])) c.attr[a] = Math.max(c.attr[a] || 0, Math.min(k.attr[a], Caps.attrMax(id, a)));
         State.cb(id);
         // v165：實戰照上一輪的；舊紀錄只有能力，就扣掉等級那一段（照紀錄裡的等級）和魄
         let kw = k.cbV === 165 ? k.cbW : null;

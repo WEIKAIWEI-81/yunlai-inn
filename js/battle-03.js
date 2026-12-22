@@ -75,8 +75,7 @@ if (typeof Cookbook !== 'undefined') {
 //  v31：等級上限 一周目 99／二周目 110／三周目起 120
 //  ・二周目的祕境（歸墟海眼、鏡淵）與兩隻頭目（玄溟巨鰲、千悔魘）往上挪 8 級
 //  ・三周目的深層、雲海天闕、三周目頭目、碎裂迴廊與四隻終局頭目往上挪 10 級
-//  ・越級懲罰：等級高過上限的妖物（深層、天闕、迴廊……）改看「這一層的建議等級」，不再一律看上限
-//    （以前三周目的頭目等於要練滿才打得動；現在到了建議等級就不吃虧）
+//  ・越級懲罰：看怪物自己的等級，超過這一輪上限的算上限；超過上限的頭目算建議等級 +4（Balance.refLv）
 //  ・經驗：99 以後 ×3（v22），110 以後再 ×1.25
 //  （載入順序：… → v30final → v30fix → v31levels → …）
 // ============================================================
@@ -122,33 +121,36 @@ State.maxLv = function (g) {
   if (COMPANIONS.shiguang && COMPANIONS.shiguang.lv < 116) COMPANIONS.shiguang.lv = 116;
 })();
 
-// ---------- 越級懲罰：看建議等級 ----------
+// ---------- 越級懲罰：看遇到的怪物等級 ----------
+// 作者 2026-12-23：改看怪物自己的等級（以前看這一層的建議等級，18 級的隊伍可以輕鬆打贏 27 級的異種）。
+// 隊伍平均比怪物低 BAL.gap.from 級以內不罰，之後每低一級，怪物攻擊、生命照 BAL.gap 增加；怪物等級最多算到這一輪的滿級。
 (function () {
   if (typeof BAL === 'undefined' || typeof Balance === 'undefined') return;
+  // 這一隻當作幾級來比。等級超過滿級的頭目（三周目 160 級以上）練滿也追不上，算建議等級 +4，跟其他頭目一樣
+  Balance.refLv = function (x, b, r) {
+    const cap = State.maxLv ? State.maxLv() : 99, L = x.L || b.L || 1;
+    if (!b.boss || L <= cap) return Math.min(L, cap);
+    const f = r.area && !r.area.town && r.area.floors && r.area.floors[r.fi], rec = (b.d && b.d.rec) || (f && f.lv) || cap;
+    return Math.min(cap, rec + 4);
+  };
   Balance.tune = function (b) {
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!b || !r || r.arena || b._v25tuned) return;
     b._v25tuned = true;
     const avg = Explore.avgLv(r), Gp = BAL.gap, cap = State.maxLv ? State.maxLv() : 99;
     if (b.boss && (b.L || 0) > cap && !b._v25soft) { b._v25soft = true; b.atk /= BAL.boss.atk; b.hp = Math.round(b.hp / BAL.boss.hp); b.hpMax = Math.round(b.hpMax / BAL.boss.hp); }
-    const fl = r.area && r.area.floors && r.area.floors[r.fi];
-    const rec = (fl && !r.area.town && fl.lv) || 0;
     let worst = 0;
     for (const x of [b, ...(b.adds || [])]) {
-      const L = x.L || b.L || 1, d = x.d || b.d || {};
-      // 指定了建議等級的（終局頭目）看自己的；其他都看這一層的建議等級，沒有樓層才看妖物等級
-      // （2026-12-22 平衡：一周目以前拿妖物等級和建議等級取高，頭目都比建議等級高 4 級，剛到建議等級就先吃四級的虧，多練五級又突然變輕鬆）
-      const want = d.rec || rec || L;
-      const ref = Math.min(want, cap);
-      const g = Math.min(Gp.max, ref - avg - Gp.from);
+      const g = Math.min(Gp.max, Balance.refLv(x, b, r) - avg - Gp.from);
       if (g <= 0) continue;
       x.atk *= 1 + Gp.atk * g;
       const k = 1 + Gp.hp * g; x.hp = Math.round(x.hp * k); x.hpMax = Math.round(x.hpMax * k);
       x.over = g; worst = Math.max(worst, g);
     }
-    if (worst > 0 && !Explore.headless) Explore.log(worst >= 4
-      ? `你們比這裡的建議等級低了大約 ${Math.ceil(worst)} 級。${b.name}的等級遠在你們平均之上，這會是一場硬戰。`
-      : `你們還差一點才到這裡的建議等級，${b.name}會比平常難纏。`, 'bad');
+    // 跟遇敵畫面的危險程度同一個標準：一般怪物高 10 級、異種和頭目高 5 級才算硬戰
+    if (worst > 0 && !Explore.headless) Explore.log(worst + Gp.from >= (b.el86 || b.boss ? 5 : 10)
+      ? `${b.name}的等級比你們高出不少，這會是一場硬戰。`
+      : `${b.name}的等級比你們高一些，會比平常難纏。`, 'bad');
   };
 })();
 

@@ -358,7 +358,7 @@ const State = {
       c.exp -= State.lvNeed(c.lv);
       const p0 = Math.floor(lvPow(c.lv));
       c.lv++;
-      if (Math.floor(lvPow(c.lv)) > p0) { c.attr.str = Math.min(100, c.attr.str + 1); c.attr.speed = Math.min(100, c.attr.speed + 1); }
+      if (Math.floor(lvPow(c.lv)) > p0) { BizGrow.add(id, 'str', 1); BizGrow.add(id, 'speed', 1); }   // v192：越接近上限長越慢
       c.stamina = Math.min(State.maxSta(id), c.stamina + 2);
       ups.push(c.lv);
     }
@@ -444,7 +444,7 @@ const State = {
       const c = G.companions[id], job = JOBS[c.job];
       const cost = job.stamina < 0 ? job.stamina * State.maxSta(id) / 100 : job.stamina;
       c.stamina = U.clamp(c.stamina - cost, 0, State.maxSta(id));
-      if (job.attr) c.attr[job.attr] = Math.min(100, c.attr[job.attr] + U.rand(0.2, 0.55));
+      BizGrow.work(id, c.job);   // v192：主修、旁修、到頂以後的心得（battle-01 的 BizGrow）
       if (id !== 'player' && c.job !== 'rest') Aff.add(c, 0.3);
       const xp = State.bizXp(id, s && s.work ? s.work[id] : 0);
       if (xp > 0) {
@@ -812,8 +812,8 @@ const State = {
     // 祕境：外出的夥伴可能帶回地圖或線索
     got.push(...Secrets.onExpedition(e.who, loc, Math.round(power)));
     // 屬性成長
-    c.attr.str = Math.min(100, c.attr.str + 1);
-    c.attr.speed = Math.min(100, c.attr.speed + 1);
+    BizGrow.add(e.who, 'str', 1);
+    BizGrow.add(e.who, 'speed', 1);
     if (!hurt) c.stamina = Math.max(0, c.stamina - 20 * gx.sta);
     let msg = `${name}從${loc.name}回來了！`;
     msg += got.length ? `帶回：${got.join('、')}。` : '可惜什麼也沒找到。';

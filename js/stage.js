@@ -29,7 +29,12 @@ SCHOOL_NAME.show = '表演派';
 // 才藝：表演系的人特別高，其他人照口才估一個
 const ART_BASE = { haire: 84, mohui: 60, ruyan: 82, tiangu: 38, jiu: 56, yaoguang: 58, sunpo: 40, mo: 34, lubu: 30, guqu: 98, zhongwan: 52 };
 const Stage = {
-  artOf(id) { const d = COMPANIONS[id]; if (!d) return 20; return ART_BASE[id] != null ? ART_BASE[id] : Math.round((d.attr.charm || 20) * 0.4 + 8); },
+  // v192：加入時的才藝跟其他四項一樣，最多到個人最大值的六成（原本紅綃、陸小七一加入就是滿的）
+  artOf(id) {
+    const d = COMPANIONS[id]; if (!d) return 20;
+    const n = ART_BASE[id] != null ? ART_BASE[id] : Math.round((d.attr.charm || 20) * 0.4 + 8), m = Caps.table(id).art;
+    return id !== 'player' && Number.isFinite(m) ? Math.min(n, Math.round(m / 10 * REALM.join)) : n;
+  },
   ensure() {
     if (typeof G === 'undefined' || !G || !G.companions) return;
     for (const id in G.companions) { const c = G.companions[id]; if (c && c.attr && c.attr.art == null) c.attr.art = Stage.artOf(id); }

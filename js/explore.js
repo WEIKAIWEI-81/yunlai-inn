@@ -1254,7 +1254,7 @@ const Explore = {
     }).join('')}</div>` : '';
     if (en) {
       const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv(), Ld = Explore.dangerLv(en, L);
-      const danger = Ld >= avg + 15 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
+      const danger = Ld >= avg + 10 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
       body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>

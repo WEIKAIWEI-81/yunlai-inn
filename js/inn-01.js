@@ -434,16 +434,15 @@ const Ops = {
     for (const id in jobs) {
       const k = OPS_JOB_ATTR[jobs[id]], c = G.companions[id];
       if (!k || !c || c.attr[k] == null || Math.random() >= OPS_SPARK.p) continue;
-      const cap = typeof Caps !== 'undefined' ? Caps.attrMax(id, k) : 100;
-      const n = Math.min(U.randInt(OPS_SPARK.n[0], OPS_SPARK.n[1]), Math.floor(cap - c.attr[k]));
-      if (n <= 0) continue;
-      c.attr[k] = Math.min(cap, c.attr[k] + n);
+      const n = BizGrow.add(id, k, U.randInt(OPS_SPARK.n[0], OPS_SPARK.n[1]));   // v192：越接近上限長越慢
+      if (Caps.disp(n) <= 0) continue;
       Ops.sparks.push({ id, k, n, job: jobs[id] });
     }
     if (Ops.sparks.length && Fanfare.dom() && typeof UI !== 'undefined' && UI.toast) {
       const list = Ops.sparks;
-      setTimeout(() => { for (const s of list) UI.toast(`✦ ${State.name(s.id)}${JOBS[s.job].name}時靈光一閃：${ATTRS[s.k]} +${s.n * 10}`, 'good'); }, 400);
+      setTimeout(() => { for (const s of list) UI.toast(`✦ ${State.name(s.id)}${JOBS[s.job].name}時靈光一閃：${ATTRS[s.k]} +${Caps.disp(s.n)}`, 'good'); }, 400);
     }
+    BizGrow.flush();
     return out;
   }, State);
 
