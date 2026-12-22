@@ -249,14 +249,13 @@ const Ops = {
     const full = occ.length >= State.jobMax(job);
     const rows = ids.map(id => {
       const c = G.companions[id], here = c.job === job;
-      return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>
-        <div class="sub">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b>・目前 ${Ops.jobTag(id)}${here && id !== cur ? '（已在這個職位）' : ''}${!here && ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && Sim.lateOf(id) ? `<span class="late161t">${Ops.lateText(Sim.lateOf(id))}</span>` : ''}</div>
-        <div class="sub">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}${Ops.fatigue(id) < 1 ? `<span class="red">　手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
+      return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div class="pk181"><div class="pk181-h"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><span class="pk181-j">${Ops.jobTag(id)}${!['cook', 'waiter', 'desk', 'cleaner'].includes(c.job) && ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && Sim.lateOf(id) ? `<span class="late161t">${Ops.lateText(Sim.lateOf(id))}</span>` : ''}</span></div>
+        <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span><span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
     }).join('');
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
     const btns = [{ text: '返回', fn: () => Ops.afterAssign() }];
     if (cur) btns.unshift({ text: `讓${State.name(cur)}休息`, fn: () => { G.companions[cur].job = 'rest'; Ops.afterAssign(); } });
-    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true });
+    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list pk181-l">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true });
   },
   // 點一個人：排去哪
   pickJob(id) {

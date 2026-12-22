@@ -24,6 +24,7 @@ if (!next) process.exit(0);
 if (!/^[0-9A-Za-z._-]+$/.test(next)) { console.error('版本號只能用英數字、點、底線、減號'); process.exit(1); }
 let out = html.replace(/((?:src|href)="[^"]+\?v=)[0-9A-Za-z._-]+(")/g, `$1${next}$2`);
 out = out.replace(/(window\.BUILD\s*=\s*")[^"]*(")/, `$1${next}$2`);
+out = out.replace(/(id="load182" data-n=")\d+/, `$1${(out.match(/<script src="js\//g) || []).length}`);   // 載入畫面的進度要知道有幾支程式
 fs.writeFileSync(htmlPath, out);
 fs.writeFileSync(verPath, JSON.stringify({ v: next }));
 console.log(`已改成 ${next}：標籤 ${tags.length} 個、window.BUILD、version.json`);

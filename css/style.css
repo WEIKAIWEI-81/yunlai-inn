@@ -30,7 +30,7 @@ body {
   line-height: 1.5;
   overflow-x: hidden;
 }
-button { font-family: inherit; }
+button { font-family: inherit; color: var(--ink); }   /* v181：沒寫顏色的按鈕在 iPhone 上會變成藍字 */
 img.pxicon, img.pt, .dlg-pt, canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 img.pxicon { vertical-align: middle; }
 small { font-size: 12px; }

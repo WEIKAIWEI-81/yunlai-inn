@@ -575,81 +575,77 @@ const Amb45 = (function () {
     }
   };
 
-  // 仙俠層次季節古樹（根部地影、盤根曲幹紋理、分岔樹枝、四階有機葉團＋外緣碎葉點畫＋花簇／楓紅／積雪）
-  const tree = (g, Rn, x, y, h, s, season = 0) => {
+  // 葉團：一格一格算受光，邊緣不規則，分五階顏色（v183，作者 2026-12-22 嫌樹像氣球）。pts 收集亮葉的位置，給 rustle 用
+  const LEAFPAL = (s, kind) => (kind === 'blossom'
+    ? ['#7a3454', '#b0587c', '#dc86a4', '#f4b4c8', '#ffe2ea']
+    : [dk(s.leafD, 0.32), s.leafD, s.leaf, s.leaf2, lt(s.leaf2, 0.26)]);
+  const px01 = (x, y, k = 0) => { let n = Math.imul(x + 311, 374761393) ^ Math.imul(y + 97, 668265263) ^ Math.imul(k + 13, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const clump = (g, cx, cy, rx, ry, pal, seed, pts, flat = 0) => {
+    cx = R(cx); cy = R(cy);
+    for (let dy = -Math.ceil(ry * 1.25); dy <= Math.ceil(ry * 1.25); dy++) for (let dx = -Math.ceil(rx * 1.2); dx <= Math.ceil(rx * 1.2); dx++) {
+      const x = cx + dx, y = cy + dy, nx = dx / rx, ny = dy / ry;
+      const tuft = px01(x >> 1, (y + ((x >> 1) & 1)) >> 1, seed);            // 兩格一叢的小葉簇
+      if (nx * nx + ny * ny + (tuft - 0.5) * 0.62 + (px01(x, y, seed + 5) - 0.5) * 0.16 > 1) continue;
+      if (flat && ny > 0.45 && px01(x, 0, seed) > 0.45) continue;             // 松針下緣參差
+      const v = 0.5 - ny * 0.42 - nx * 0.2 + (tuft - 0.5) * 0.62;
+      const q = v > 0.93 ? 4 : v > 0.68 ? 3 : v > 0.38 ? 2 : v > 0.14 ? 1 : 0;
+      r(g, x, y, 1, 1, pal[q]);
+      if (pts && q >= 3 && px01(x, y, seed + 9) < 0.22) pts.push([x, y]);
+    }
+  };
+  // 由粗到細、會彎的枝幹（三次曲線）
+  const limb = (g, p, w0, w1, c) => {
+    const n = Math.max(8, R(Math.hypot(p[6] - p[0], p[7] - p[1]) * 1.6)), col = [dk(c, 0.42), c, lt(c, 0.24)];
+    for (const pass of [0, 1, 2]) for (let i = 0; i <= n; i++) {
+      const t = i / n, a = (1 - t) ** 3, b = 3 * t * (1 - t) ** 2, d = 3 * t * t * (1 - t), e = t ** 3;
+      const x = p[0] * a + p[2] * b + p[4] * d + p[6] * e, y = p[1] * a + p[3] * b + p[5] * d + p[7] * e, w = Math.max(1, w0 + (w1 - w0) * t);
+      if (pass === 0) r(g, x - w / 2 - 0.3, y, w + 1, 1, col[0]);
+      else if (pass === 1) r(g, x - w / 2, y, Math.max(1, w - 0.6), 1, (i % 7 === 3 && w >= 4) ? col[0] : col[1]);
+      else if (w >= 2.4) r(g, x - w / 2, y, 1, 1, i % 5 === 4 ? col[1] : col[2]);
+    }
+  };
+  // 四季的樹：樹幹分岔、葉團一層疊一層，葉隙看得到枝條。kind：''（一般）、'blossom'（門前春天開滿花）
+  const tree = (g, Rn, x, y, h, s, season = 0, kind = '', lean = 0) => {
     x = R(x); y = R(y); h = R(h);
-    const trunk = '#4c3222', tHi = '#725038', tLo = '#281810';
-    // 樹底柔和接地影
-    oval(g, x, y + 1, Math.max(5, R(h * 0.28)), Math.max(2, R(h * 0.06)), 'rgba(20,16,12,0.22)');
-    // 盤根與微曲漸細樹幹（含樹皮節理）
-    const trunkH = R(h * 0.64), baseW = Math.max(3, R(h * 0.1));
-    r(g, x - (baseW >> 1) - 2, y - 1, baseW + 4, 2, tLo);
-    r(g, x - (baseW >> 1) - 1, y - 2, baseW + 2, 1, trunk);
-    for (let k = 0; k < trunkH; k++) {
-      const u = k / Math.max(1, trunkH);
-      const w = Math.max(2, R(baseW * (1.22 - u * 0.56)));
-      const cx = R(x + Math.sin(u * 2.3 + x * 0.1) * 1.5);
-      r(g, cx - (w >> 1), y - k, w, 1, trunk);
-      r(g, cx - (w >> 1), y - k, 1, 1, tHi);
-      r(g, cx - (w >> 1) + w - 1, y - k, 1, 1, tLo);
-      if (k % 6 === 3 && w >= 4) r(g, cx, y - k, 1, 2, tLo);
-    }
-    pxLine(g, x, y - h * 0.48, x - h * 0.25, y - h * 0.72, trunk, 2);
-    pxLine(g, x, y - h * 0.45, x + h * 0.26, y - h * 0.7, trunk, 2);
-    pxLine(g, x, y - h * 0.56, x + h * 0.04, y - h * 0.82, tLo, 1);
-
-    // 多團層次葉叢（底影 → 深葉 → 主葉 → 受光頂葉＋外緣點畫碎葉，打破圓球輪廓）
-    const blobs = [];
-    const cnt = h >= 50 ? 11 : 8;
-    for (let i = 0; i < cnt; i++) {
-      const ang = (i / cnt) * PI * 2 + Rn() * 0.42;
-      const dist = (i === 0 ? 0.04 : (0.15 + Rn() * 0.22)) * h;
-      blobs.push({
-        cx: R(x + Math.cos(ang) * dist * 1.18),
-        cy: R(y - h * 0.76 + Math.sin(ang) * dist * 0.62),
-        r: Math.max(3, R(h * (0.13 + Rn() * 0.08))),
-      });
-    }
-    const deep = dk(s.leafD, 0.3);
-    for (const b of blobs) disc(g, b.cx, b.cy + 2, b.r, deep);
-    for (const b of blobs) disc(g, b.cx, b.cy + 1, b.r, s.leafD);
-    for (const b of blobs) disc(g, b.cx - 1, b.cy - 1, Math.max(2, R(b.r * 0.84)), s.leaf);
-    for (const b of blobs) {
-      if (b.cy < y - h * 0.68) disc(g, b.cx - 1, b.cy - Math.max(1, R(b.r * 0.34)), Math.max(1, R(b.r * 0.56)), s.leaf2);
-      // 外緣有機碎葉像素點畫
-      for (let j = 0; j < 5; j++) {
-        const a = Rn() * PI * 2, d = b.r * (0.76 + Rn() * 0.44);
-        const lx = R(b.cx + Math.cos(a) * d), ly = R(b.cy + Math.sin(a) * d * 0.82);
-        r(g, lx, ly, (j & 1) ? 2 : 1, 1, ly < b.cy - 1 ? s.leaf2 : (j % 2 ? s.leaf : s.leafD));
-      }
-    }
-    // 季節點綴：春桃花簇、夏流光嫩葉、秋金紅楓點、冬枝頭積雪
-    if (season === 0) {
-      for (let i = 0; i < R(h * 0.4); i++) {
-        const b = blobs[i % blobs.length];
-        const px = b.cx + R((Rn() - 0.5) * b.r * 1.5), py = b.cy + R((Rn() - 0.65) * b.r * 1.25);
-        r(g, px, py, 2, 1, Rn() < 0.38 ? s.accent2 : s.accent);
-        if (Rn() < 0.35) r(g, px, py - 1, 1, 1, s.accent2);
-      }
-    } else if (season === 2) {
-      for (let i = 0; i < R(h * 0.38); i++) {
-        const b = blobs[i % blobs.length];
-        const px = b.cx + R((Rn() - 0.5) * b.r * 1.5), py = b.cy + R((Rn() - 0.6) * b.r * 1.25);
-        r(g, px, py, 2, 1, Rn() < 0.45 ? s.accent : s.accent2);
-      }
-    } else if (season === 3) {
-      for (const b of blobs) {
-        if (b.cy < y - h * 0.68) {
-          oval(g, b.cx - 1, b.cy - Math.max(1, R(b.r * 0.45)), Math.max(2, R(b.r * 0.72)), Math.max(1, R(b.r * 0.32)), '#f4f8fc');
-          r(g, b.cx - Math.max(1, R(b.r * 0.4)), b.cy - Math.max(2, R(b.r * 0.55)), Math.max(2, R(b.r * 0.5)), 1, '#ffffff');
-        }
-      }
-    } else {
-      for (let i = 0; i < R(h * 0.24); i++) {
-        const b = blobs[i % blobs.length];
-        r(g, b.cx + R((Rn() - 0.5) * b.r * 1.2), b.cy - R(Rn() * b.r * 0.65), (i & 1) ? 2 : 1, 1, s.accent);
-      }
-    }
+    const pts = [], pal = LEAFPAL(s, kind), bark = season === 3 ? '#54423a' : '#5a3c2a', seed = R(Rn() * 9999), k = h / 46, j = () => (Rn() - 0.5) * 0.05 * h;
+    oval(g, x, y + 1, Math.max(5, R(h * 0.3)), Math.max(1, R(h * 0.05)), 'rgba(20,16,12,0.24)');
+    const fx = x + lean * h * 0.06, fy = y - h * 0.42;
+    // 葉團的位置：[橫, 高, 寬, 厚]，後面的先畫
+    const C = [[-0.27, 0.62, 0.17, 0.12], [0.28, 0.6, 0.17, 0.12], [0.02, 0.9, 0.17, 0.11], [-0.17, 0.79, 0.19, 0.13], [0.19, 0.77, 0.18, 0.13], [0, 0.66, 0.2, 0.13], [-0.36, 0.5, 0.11, 0.07], [0.37, 0.49, 0.11, 0.07]]
+      .map(q => [x + (q[0] + lean * 0.1 * q[1]) * h + j(), y - q[1] * h + j() * 0.6, q[2] * h, q[3] * h]);
+    if (h < 30) C.length = 6;
+    // 樹幹、盤根、枝
+    if (h >= 30) { r(g, x - 5 * k, y - 1, 3 * k, 1, dk(bark, 0.4)); r(g, x + 2 * k, y - 1, 4 * k, 1, dk(bark, 0.4)); r(g, x - 4 * k, y - 2, 8 * k, 1, dk(bark, 0.15)); }
+    limb(g, [x, y, x - lean * h * 0.05 - h * 0.03, y - h * 0.14, fx + h * 0.05, y - h * 0.28, fx, fy], Math.max(2, h * 0.12), Math.max(1.6, h * 0.075), bark);
+    for (const q of C) limb(g, [fx, fy + h * 0.06, fx + (q[0] - fx) * 0.25, fy - h * 0.06, q[0], q[1] + q[3] * 1.6, q[0], q[1]], Math.max(1, h * 0.055), 1, bark);
+    C.forEach((q, i) => clump(g, q[0], q[1], q[2], q[3], pal, seed + i * 17, pts));
+    // 季節：春天零星的花、秋天深淺夾雜、冬天枝頭積雪
+    if (season === 0 && !kind) for (let i = 0; i < pts.length; i += 2) r(g, pts[i][0], pts[i][1], i % 3 ? 1 : 2, 1, i % 4 ? s.accent : s.accent2);
+    if (season === 2) for (let i = 0; i < pts.length; i += 2) r(g, pts[i][0], pts[i][1] + 2, 1, 1, i % 4 ? s.accent2 : s.accent);
+    if (season === 3) C.forEach((q, i) => { for (let dx = -Math.floor(q[2] * 0.8); dx <= q[2] * 0.8; dx++) { const t = dx / q[2], n = px01(R(q[0]) + dx, i, seed); r(g, q[0] + dx, q[1] - q[3] * Math.sqrt(1 - t * t) * 0.86, 1, 1 + R(n * 1.6 * (1 - t * t)), n > 0.25 ? '#ffffff' : '#e6eef6'); } });
+    // 樹下的落花、落葉
+    if (h >= 40 && (kind || season === 2)) for (let i = 0; i < 16; i++) r(g, x + (Rn() - 0.5) * h * 0.95, y + 1 + Rn() * 5, 1 + (i & 1), 1, pal[2 + (i % 3)]);
+    return { pts, hi: [pal[3], pal[4], kind ? '#ffffff' : s.accent] };
+  };
+  // 迎客松：主幹彎著往外探，松針一片一片平展
+  const guestPine = (g, Rn, x, y, h, season, dir) => {
+    x = R(x); y = R(y);
+    const pts = [], bark = '#6a4632', seed = R(Rn() * 9999), pal = season === 3 ? ['#1c3a3a', '#2c5450', '#46706a', '#7e9c98', '#e6f0f4'] : season === 2 ? ['#15302a', '#204a36', '#346444', '#588454', '#8aa862'] : ['#10302c', '#1a4a3a', '#2c6a48', '#4c9058', '#8cc070'];
+    const P = (a, b) => [x + dir * a * h, y - b * h], tr = (a, w0, w1) => limb(g, a.flatMap(q => P(q[0], q[1])), w0, w1, bark);
+    oval(g, x + dir * h * 0.05, y + 1, R(h * 0.3), 2, 'rgba(20,16,12,0.24)');
+    r(g, x - 6, y - 1, 4, 1, dk(bark, 0.4)); r(g, x + 3, y - 1, 5, 1, dk(bark, 0.4)); r(g, x - 4, y - 2, 8, 1, dk(bark, 0.15));
+    // [橫, 高, 寬, 厚]
+    const C = [[-0.2, 0.7, 0.17, 0.07], [0.42, 0.5, 0.22, 0.075], [-0.2, 0.5, 0.15, 0.06], [0.24, 0.67, 0.22, 0.08], [0.0, 0.81, 0.22, 0.08], [0.1, 0.94, 0.15, 0.065]];
+    tr([[0, 0], [-0.12, 0.2], [0.17, 0.3], [0.06, 0.52]], h * 0.125, h * 0.08);
+    tr([[0.06, 0.5], [0.0, 0.62], [-0.02, 0.74], [0.08, 0.9]], h * 0.08, 1.4);
+    for (const q of C.slice(0, 4)) tr([[0.06, q[1] - 0.1], [q[0] * 0.5, q[1] - 0.09], [q[0] * 0.8, q[1] - 0.06], [q[0], q[1]]], 2.4, 1);
+    C.forEach((q, i) => {
+      const c = P(q[0], q[1]);
+      clump(g, c[0], c[1] + 1, q[2] * h, q[3] * h, pal, seed + i * 23, null, 1);
+      clump(g, c[0] - dir * q[2] * h * 0.3, c[1] - q[3] * h * 0.7, q[2] * h * 0.62, q[3] * h * 0.8, pal, seed + i * 23 + 7, pts, 1);
+      if (season === 3) for (let dx = -Math.floor(q[2] * h * 0.62); dx <= q[2] * h * 0.62; dx++) r(g, c[0] - dir * q[2] * h * 0.3 + dx, c[1] - q[3] * h * 1.35 + Math.abs(dx) * 0.22, 1, 1 + (px01(R(c[0]) + dx, i, seed) > 0.5 ? 1 : 0), '#f8fcff');
+    });
+    return { pts, hi: [pal[3], pal[4], pal[4]] };
   };
 
   // 精緻像素宮燈（對齊 v43bg.P.lantern：金蓋、弧形燈身、亮芯、流蘇）
@@ -770,87 +766,75 @@ const Amb45 = (function () {
     jade:   ['#16444a', '#246e72', '#3aa09a', '#74d6c4'],
   };
 
-  // 精緻古建屋頂（茅草蓬鬆垂鬚／青黛舉折瓦楞＋滴水＋飛簷翹角＋吻獸／琉璃金脊）
-  const roof = (g, cx, y, w, n, kind, gold, ornate = false) => {
+  // 精緻古建屋頂（v183 重畫瓦頂：一壟一壟的筒瓦、簷角慢慢翹起來和飛簷接成一條、雪積在瓦上不超出屋頂）
+  const roof = (g, cx, y, w, n, kind, gold, ornate = false, snow = false) => {
     cx = R(cx); y = R(y); w = R(w); n = R(n);
     const pal = ROOF[kind];
     if (kind === 'thatch') {
-      // 茅草頂：分層乾草束、鋸齒垂簷與壓脊木桿
+      // 茅草頂：一束一束往下梳、分三層，參差的垂簷與壓脊木桿
       for (let k = 0; k < n; k++) {
-        const cw = R(w - k * 5.2);
-        const lx = cx - (cw >> 1), py = y - k;
-        r(g, lx, py, cw, 1, k === 0 ? pal[0] : k < 3 ? pal[1] : k < n - 2 ? pal[2] : pal[1]);
-        for (let vx = lx + 1; vx < lx + cw - 1; vx++) {
-          const h = ((vx * 17 + k * 31) & 7);
-          if (h === 0 || (k > 1 && h === 3)) r(g, vx, py, 1, 1, pal[3]);
-          else if (h === 5) r(g, vx, py, 1, 1, pal[0]);
+        const cw = R(w - k * 5.2), lx = cx - (cw >> 1), py = y - k, lay = k % 5;
+        r(g, lx, py, cw, 1, k === 0 ? pal[0] : pal[2]);
+        if (k) for (let vx = lx; vx < lx + cw; vx++) {
+          const u = (vx - cx) / Math.max(1, cw / 2), sx = R(cx + u * w / 2), v = px01(sx, 0, 3) * 0.7 + px01(sx, k >> 1, 4) * 0.3;
+          const q = v > 0.72 ? 3 : v < 0.26 ? 0 : v < 0.46 ? 1 : 2;
+          r(g, vx, py, 1, 1, lay === 0 ? pal[Math.max(0, q - 1)] : lay === 1 && q < 3 ? pal[q + (v > 0.4 ? 1 : 0)] : pal[q]);
         }
       }
-      // 茅草蓬鬆下垂邊緣
       const lx0 = cx - (w >> 1);
-      for (let vx = lx0; vx < lx0 + w; vx += 2) {
-        const drop = ((vx * 13) % 3) === 0 ? 2 : 1;
-        r(g, vx, y + 1, 1, drop, (vx & 2) ? pal[1] : pal[0]);
-      }
-      // 屋脊橫木與捆草繩結
+      for (let vx = lx0; vx < lx0 + w; vx++) { const d = 1 + R(px01(vx, 1, 8) * 2); r(g, vx, y + 1, 1, d, px01(vx, 2, 8) > 0.5 ? pal[1] : pal[0]); }
       const tw = R(w - (n - 1) * 5.2);
       r(g, cx - (tw >> 1) - 1, y - n, tw + 2, 2, '#5c4224');
       r(g, cx - (tw >> 1), y - n, tw, 1, '#846238');
       for (let vx = cx - (tw >> 1) + 4; vx < cx + (tw >> 1) - 3; vx += 8) r(g, vx, y - n - 1, 2, 3, '#c8a660');
-      r(g, cx - (w >> 1) + 4, y + 2, w - 8, 2, 'rgba(24,14,8,0.28)');
+      if (snow) for (let k = n - 5; k < n; k++) { const cw = R(w - k * 5.2); for (let vx = cx - (cw >> 1); vx < cx + (cw >> 1); vx++) if (px01(vx, k, 6) < (k - n + 6) * 0.2) r(g, vx, y - k - 1, 1, 1, '#eef4fa'); }
+      r(g, cx - (w >> 1) + 4, y + 3, w - 8, 1, 'rgba(24,14,8,0.28)');
       return;
     }
-
-    // 瓦頂（舉折微弧收坡＋筒瓦高光＋瓦溝暗紋＋瓦當滴水）
-    for (let k = 0; k < n; k++) {
-      const t = k / Math.max(1, n - 1);
-      // 微微舉折的收窄曲線
-      const inset = R(Math.pow(t, 0.88) * (n - 1) * 2.15);
-      const cw = Math.max(12, w - inset * 2);
-      const lx = cx - (cw >> 1), py = y - k;
-      const baseCol = k === 0 ? pal[0] : k === 1 ? mix(pal[0], pal[1], 0.5) : k > n - 3 ? pal[2] : pal[1];
-      r(g, lx, py, cw, 1, baseCol);
-      // 瓦楞（縱向瓦壟：高光脊 + 暗瓦溝）
-      if (k >= 1 && k < n - 1) {
-        for (let vx = lx + 2; vx < lx + cw - 2; vx += 4) {
-          r(g, vx, py, 1, 1, k > n - 4 ? pal[3] : pal[2]);
-          if (vx + 2 < lx + cw - 1) r(g, vx + 2, py, 1, 1, pal[0]);
-        }
+    const lift = ornate ? 4 : w > 60 ? 2 : 1, reach = ornate ? 26 : w > 60 ? 16 : 7, half = w >> 1;
+    const up = (dx) => { const a = Math.max(0, Math.abs(dx) - (half - reach)) / reach; return R(a * a * lift); };
+    const edge = gold ? '#d8b050' : pal[3], edgeD = gold ? '#8e6420' : pal[0], hiC = mix(pal[3], '#ffffff', 0.12);
+    for (let dx = -half; dx < half; dx++) {
+      const x = cx + dx, u = up(dx), m = ((dx % 4) + 4) % 4;
+      for (let k = 0; k < n; k++) {
+        const t = k / Math.max(1, n - 1), hw = half - R(Math.pow(t, 0.88) * (n - 1) * 2.15);
+        if (dx < -hw || dx >= hw) break;
+        const py = y - k - R(u * (1 - t)), row = k % 3;
+        // 筒瓦：亮脊、受光面、瓦溝、背光面，越往上越亮；每三排一道瓦縫
+        let c = m === 0 ? (t > 0.45 ? pal[3] : mix(pal[2], pal[3], 0.4)) : m === 1 ? pal[2] : m === 2 ? pal[0] : pal[1];
+        if (m < 2 && row === 2) c = m ? pal[1] : pal[2];
+        if (k === n - 2 && m === 0) c = hiC;
+        if (k <= 1) c = k ? mix(pal[0], pal[1], m === 0 ? 0.9 : 0.3) : pal[0];
+        r(g, x, py, 1, 1, c);
+        if (snow && px01(x, k, 6) < (t - 0.5) * 2.2) r(g, x, py, 1, 1, m === 2 ? '#c4d2e0' : '#f0f6fc');
+        if (dx === -hw && k > 1) r(g, x, py, 2, 1, gold ? '#c89a3c' : pal[2]);           // 垂脊
+        if (dx === hw - 1 && k > 1) r(g, x - 1, py, 2, 1, gold ? '#a47828' : pal[1]);
       }
-      // 滴水瓦當（最底緣一排小圓瓦頭）
-      if (k === 0) {
-        for (let vx = lx + 2; vx < lx + cw - 2; vx += 4) {
-          r(g, vx, py, 2, 1, gold ? '#d8b050' : pal[3]);
-          r(g, vx, py + 1, 1, 1, pal[0]);
-        }
-      }
+      // 瓦當滴水：一明一暗排成一條，跟著簷角翹
+      r(g, x, y - u, 1, 1, m < 2 ? edge : edgeD);
+      if (m === 0) r(g, x, y - u + 1, 1, 1, edge); else if (m === 1) r(g, x, y - u + 1, 1, 1, edgeD);
+      if (snow && m !== 2) r(g, x, y - u - 1, 1, 1, '#e8f0f8');
     }
-    // 正脊與脊飾（金脊／吻獸）
-    const topInset = R((n - 1) * 2.15), tw = Math.max(12, w - topInset * 2);
-    const tx = cx - (tw >> 1);
-    r(g, tx - 1, y - n, tw + 2, 2, gold ? '#b88630' : pal[0]);
-    r(g, tx, y - n, tw, 1, gold ? '#f4d268' : pal[3]);
+    // 正脊
+    const tw = Math.max(12, w - R((n - 1) * 2.15) * 2), tx = cx - (tw >> 1);
+    r(g, tx - 1, y - n, tw + 2, 2, gold ? '#a87828' : pal[0]);
+    r(g, tx, y - n - 1, tw, 2, gold ? '#e0b44c' : pal[1]);
+    r(g, tx, y - n - 1, tw, 1, snow ? '#f4f8fc' : gold ? '#f8dc80' : pal[3]);
     if (ornate) {
-      // 兩端正脊鴟吻（翹起的瑞獸脊角）
-      for (const s of [-1, 1]) {
-        const kx = s < 0 ? tx - 1 : tx + tw - 1;
-        r(g, kx, y - n - 2, 2, 3, gold ? '#f4d268' : pal[3]);
-        r(g, kx + s, y - n - 3, 2, 2, gold ? '#fff0a4' : pal[2]);
+      for (const s of [-1, 1]) {   // 兩端鴟吻
+        const kx = s < 0 ? tx - 2 : tx + tw - 1, a = gold ? '#e0b44c' : pal[2], b = gold ? '#fff0a4' : pal[3];
+        r(g, kx, y - n - 4, 3, 4, a); r(g, kx + (s < 0 ? 0 : 2), y - n - 5, 1, 2, a); r(g, kx + 1, y - n - 4, 1, 2, b); r(g, kx + (s < 0 ? -1 : 3), y - n - 5, 1, 1, b);
       }
-      // 中央寶珠
-      if (gold) { r(g, cx - 1, y - n - 2, 3, 2, '#f4d268'); r(g, cx, y - n - 3, 1, 2, '#fff4b8'); }
+      if (gold) { r(g, cx - 3, y - n - 2, 7, 1, '#c89230'); r(g, cx - 1, y - n - 4, 3, 3, '#f4d268'); r(g, cx, y - n - 6, 1, 3, '#fff4b8'); }
     }
-    // 兩端飛簷翹角
+    // 飛簷翹角：接著簷口往外、往上收成一個尖
     for (const s of [-1, 1]) {
-      const ex = cx + s * (w >> 1);
-      r(g, ex + (s > 0 ? -1 : -3), y - 2, 4, 2, pal[1]);
-      r(g, ex + (s > 0 ? 1 : -4), y - 4, 3, 2, pal[2]);
-      r(g, ex + (s > 0 ? 2 : -4), y - 5, 2, 2, gold ? '#f4d268' : pal[3]);
-      if (ornate) r(g, ex + (s > 0 ? 3 : -5), y - 6, 1, 1, gold ? '#fff4b8' : pal[3]);
+      const ex = cx + s * half - (s > 0 ? 1 : 0), by = y - lift, L = ornate ? [[1, 0, 2], [2, -1, 2], [3, -2, 2], [4, -3, 2], [5, -5, 2], [5, -6, 1]] : w > 60 ? [[1, 0, 2], [2, -1, 2], [3, -2, 1]] : [[1, -1, 2]];
+      L.forEach((q, i) => { r(g, ex + s * q[0], by + q[1], 1, q[2], i > 3 && gold ? '#fff0a4' : i > 1 ? edge : pal[2]); });
     }
-    // 簷下柔和雙層陰影
-    r(g, cx - (w >> 1) + 4, y + 1, w - 8, 2, 'rgba(24,14,10,0.34)');
-    r(g, cx - (w >> 1) + 6, y + 3, w - 12, 1, 'rgba(24,14,10,0.16)');
+    // 簷下陰影
+    r(g, cx - half + reach - 2, y + 2, w - reach * 2 + 4, 1, 'rgba(24,14,10,0.34)');
+    if (w > 60) r(g, cx - half + 12, y + 3, w - 24, 1, 'rgba(24,14,10,0.16)');
   };
 
   // 雕花木格窗（深外框＋暖宣紙＋細窗欞＋窗台＋簷影）
@@ -908,13 +892,13 @@ const Amb45 = (function () {
     },
     draw(g) { if (typeof Amb45 === 'undefined') return; for (const q of this.parts) Amb45.drawPart(g, q, q.t / q.life); g.globalAlpha = 1; },
   };
-  // 樹梢被風吹動：樹冠上幾個亮點換位置
-  const rustle = (g, cx, cy, rad, s, e) => {
+  // 樹梢被風吹動：亮著的葉子輪流閃一下、挪一格（tr 是 tree／guestPine 傳回來的）
+  const rustle = (g, tr, e) => {
+    if (!tr || !tr.pts.length) return;
     const t = T(), wind = e.weather === 'sunny' ? 1.3 : 2.4;
-    for (let i = 0; i < 8; i++) {
-      const k = Math.floor(t * wind + i * 0.37), a = ((hash('r' + i + ':' + k) % 628) / 100), d = ((hash('d' + i + ':' + k) % 100) / 100) * rad * 0.85;
-      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.72;
-      r(g, x, y, 1 + (i % 2), 1, i % 3 ? s.leaf2 : s.accent);
+    for (let i = 0; i < 9; i++) {
+      const q = tr.pts[hash('r' + i + ':' + Math.floor(t * wind + i * 0.37)) % tr.pts.length];
+      r(g, q[0] + (i & 1), q[1], 1 + (i % 2), 1, tr.hi[i % 3]);
     }
   };
 
@@ -981,11 +965,15 @@ const Amb45 = (function () {
       const wy = y0 + (o.rail ? 4 : o.upper ? 4 : 8);
       lattice(g, wx, wy, ww, wh, o.lit, o.lv >= 4 && wh >= 10);
       // 窗下木裙板（三級以上）
-      if (!o.rail && o.lv >= 3 && h >= 36) {
+      if (!o.rail && o.lv >= 2 && h >= 36) {
         const sy = wy + wh + 3, sh = y0 + h - plinthH - sy - 1;
         if (sh >= 5) {
-          r(g, wx - 1, sy, ww + 2, sh, dk(F.wall, 0.1));
-          r(g, wx, sy + 1, ww, sh - 2, dk(F.wall, 0.05));
+          const pc = o.lv >= 5 ? '#8e4a30' : o.lv >= 3 ? '#8c5a3a' : '#9a704a', pw = ww + 2, mid2 = wx - 1 + (pw >> 1);
+          r(g, wx - 1, sy, pw, sh, dk(pc, 0.3));
+          for (const [ax, aw] of [[wx, mid2 - wx], [mid2 + 1, wx + ww - mid2 - 1]]) {
+            r(g, ax, sy + 1, aw, sh - 2, pc); r(g, ax, sy + 1, aw, 1, lt(pc, 0.18));
+            if (aw >= 5 && sh >= 9) { r(g, ax + 1, sy + 3, aw - 2, sh - 6, dk(pc, 0.16)); r(g, ax + 1, sy + sh - 4, aw - 2, 1, lt(pc, 0.12)); if (o.lv >= 5) r(g, ax + (aw >> 1), sy + (sh >> 1), 1, 1, '#e8be50'); }
+          }
         }
       }
     }
@@ -1026,10 +1014,10 @@ const Amb45 = (function () {
 
   // 匾額（書法像素筆劃「雲來客棧」風格＋雲紋框角＋漆木質地）
   const PLAQUE_GLYPHS = [
-    ['.####', '..#..', '#####', '#.#.#', '.###.'], // 雲
-    ['..#..', '#####', '.###.', '..#..', '#.#.#'], // 來
-    ['..#..', '#####', '#.#.#', '.###.', '.#.#.'], // 客
-    ['.#.##', '#####', '.#.#.', '#.###', '.#..#'], // 棧
+    ['.#######.', '....#....', '#########', '#.#.#.#.#', '....#....', '..#####..', '#########', '...#..#..', '.#######.'], // 雲
+    ['....#....', '#########', '..#.#.#..', '.#.###.#.', '....#....', '...###...', '..#.#.#..', '.#..#..#.', '#...#...#'], // 來
+    ['....#....', '#########', '#..#....#', '..#####..', '.#.#.#...', '...###...', '###...###', '..#####..', '..#####..'], // 客
+    ['..#..#.#.', '..#.#####', '####.#.#.', '..#..##.#', '.###.....', '#.#..#.#.', '#.#.#####', '..#..##.#', '..#.##.##'], // 棧
   ];
   const plaque = (g, cx, y, w, h, lv) => {
     cx = R(cx); y = R(y); w = R(w); h = R(h);
@@ -1062,13 +1050,13 @@ const Amb45 = (function () {
       }
     }
     // 四字像素筆劃
-    const n = 4, gw = 5, gap = Math.max(2, Math.floor((w - 6 - n * gw) / (n - 1)));
+    const n = 4, gw = 9, gap = Math.max(2, Math.floor((w - 6 - n * gw) / (n - 1)));
     const totalW = n * gw + (n - 1) * gap;
-    const sx = R(cx - totalW / 2), sy = y + R((h - 5) / 2);
-    const ink = wood ? '#24140a' : lv >= 5 ? '#ffe074' : '#f0c858';
+    const sx = R(cx - totalW / 2), sy = y + R((h - 9) / 2);
+    const ink = wood ? '#f0d8a0' : lv >= 5 ? '#ffe074' : '#f0c858';
     for (let k = 0; k < n; k++) {
       const gl = PLAQUE_GLYPHS[k];
-      for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) {
+      for (let a = 0; a < 9; a++) for (let b = 0; b < 9; b++) {
         if (gl[a][b] === '#') r(g, sx + k * (gw + gap) + b, sy + a, 1, 1, ink);
       }
     }
@@ -1126,11 +1114,7 @@ const Amb45 = (function () {
       r(g, x + w - 3, GY - h - 6, 5, 2, '#3a343c');
     }
     // 黛瓦斜坡頂
-    roof(g, x + w / 2, GY - h, w + 10, 7, 'tile', false, false);
-    if (season === 3) { // 屋簷積雪
-      r(g, x - 3, GY - h - 6, w + 6, 1, '#edf4fa');
-      r(g, x - 4, GY - h - 1, w + 8, 1, '#dfe8f0');
-    }
+    roof(g, x + w / 2, GY - h, w + 10, 7, 'tile', false, false, season === 3);
     // 木格窗
     const ww = Math.min(12, w - 12);
     if (ww >= 6) lattice(g, x + 5, GY - h + 8, ww, 8, lit && Rn() < 0.72, false);
@@ -1198,9 +1182,8 @@ const Amb45 = (function () {
       hx += w + 3 + R(Rn() * 5);
     }
     // 客棧兩側古樹
-    tree(g, Rn, x0 - 15, GY, 46, s, e.season);
-    tree(g, Rn, x0 + F.w + 15, GY, 43, s, e.season);
-    meta.trees = [[x0 - 15, GY - 34, 15], [x0 + F.w + 15, GY - 31, 14]];
+    const th = e.lv >= 4 ? 62 : 54;
+    meta.trees = [guestPine(g, Rn, x0 - 17, GY, th, e.season, -1), tree(g, Rn, x0 + F.w + 19, GY, th, s, e.season, e.season === 0 ? 'blossom' : '', 1)];
 
     // 透視街面（一二級鄉間土路＋石子草叢；三級起青石板大街）
     const roadBase = e.weather === 'rain' ? dk(s.road, 0.16) : s.road;
@@ -1263,7 +1246,7 @@ const Amb45 = (function () {
         chimneyX = R(DX + w2 / 2 - 12); chimneyY = y2 - F.n2 + 3;
         r(g, chimneyX - 3, chimneyY - 6, 6, 8, '#8a8278'); r(g, chimneyX - 4, chimneyY - 7, 8, 2, '#5e5850');
         storey(g, DX - w3 / 2, y3, w3, F.h3 + 2, F, { lit, rail: false, upper: true, lv: e.lv });
-        roof(g, DX, y3, w3 + 18, F.n3, F.roof, F.gold, true);
+        roof(g, DX, y3, w3 + 18, F.n3, F.roof, F.gold, true, e.season === 3);
         meta.top = y3 - F.n3;
       } else {
         // 四、五級煙囪立於二樓右屋脊後方
@@ -1289,7 +1272,7 @@ const Amb45 = (function () {
           r(g, bx - 1, y2 + 17, 3, 2, '#f6d670');
         }
       }
-      roof(g, DX, y2, w2 + 20, F.n2, F.roof, F.gold, e.lv >= 4);
+      roof(g, DX, y2, w2 + 20, F.n2, F.roof, F.gold, e.lv >= 4, e.season === 3);
     } else {
       // 一～三級煙囪立於一樓右側屋坡後方
       r(g, chimneyX - 3, chimneyY - 6, 7, 8, e.lv === 1 ? '#827462' : '#948678');
@@ -1305,13 +1288,7 @@ const Amb45 = (function () {
       lattice(g, x0 + 13, top + 12, 18, 11, lit, false);
       lattice(g, x0 + F.w - 31, top + 12, 14, 10, lit, false);
     }
-    roof(g, DX, top, F.w + 22, F.n1, F.roof, F.gold, e.lv >= 4);
-
-    // 屋頂冬雪覆蓋（冬季點綴）
-    if (e.season === 3) {
-      r(g, x0 - 4, top - F.n1 + 2, F.w + 8, 1, '#eef4fa');
-      r(g, x0 - 8, top - 1, F.w + 16, 1, '#dce6f0');
-    }
+    roof(g, DX, top, F.w + 22, F.n1, F.roof, F.gold, e.lv >= 4, e.season === 3);
 
     // ---------- 大門 ----------
     const dw = F.door, dh = F.dh, dx = R(DX - dw / 2);
@@ -1368,9 +1345,8 @@ const Amb45 = (function () {
     meta.door = { x: dx, w: dw, h: dh };
 
     // ---------- 匾額（與燈籠完全錯開，不再重疊！） ----------
-    const pw = e.lv === 1 ? 32 : e.lv >= 4 ? 44 : 38;
-    const ph = e.lv === 1 ? 7 : e.lv >= 4 ? 10 : 9;
-    const py = GY - dh - ph - 3;
+    const pw = 50, ph = e.lv >= 4 ? 13 : 12;
+    const py = GY - dh - ph - 2;
     plaque(g, DX, py, pw, ph, e.lv);
 
     // ---------- 台階、石獅、盆栽、長凳、水缸 ----------
@@ -1612,7 +1588,7 @@ const Amb45 = (function () {
       const q = Front.at(s, p.dir, j);
       items.push({ look: p.looks[j], x: q.x, y: q.y, moving: f > 0, phase0: p.ph + j * 1.3, alpha: s < 7 ? s / 7 : 1, kind: 'walk', um: '#4a7a9a' });
     }
-    for (const tr of M.trees || []) rustle(g, tr[0], tr[1], tr[2], SEAS[e.season], e);
+    for (const tr of M.trees || []) rustle(g, tr, e);
     items.sort((a, b) => a.y - b.y);
     for (const w of items) drawWalker(g, w, e, lamps);
     Amb.step(dt, e, 'front'); Amb.draw(g);
@@ -1903,7 +1879,7 @@ const Amb45 = (function () {
     drawLaundryPoles(g, true);
 
     // ---------- 3. 右側庭院大樹、石桌石凳（或樹樁）、錦鯉池、石燈籠 ----------
-    tree(g, Rn, 284, 96, 68, s, e.season);
+    meta.tree = tree(g, Rn, 284, 96, 68, s, e.season);
 
     if (e.lv >= 2) {
       // 雕花圓石桌＋壺杯茶具＋兩張石凳
@@ -2034,7 +2010,7 @@ const Amb45 = (function () {
         r(g, fx + (dir > 0 ? -1 : 3), tailY, 1, 1, k ? '#f6d878' : '#f8a878');
       }
     }
-    rustle(g, 284, 48, 22, SEAS[e.season], e);
+    rustle(g, c.meta.tree, e);
     for (const p of front) Sim.drawEntity(g, p, e.min);
     Amb.step(dt || 0, e, 'rest'); Amb.draw(g);
     weatherFx(g, e); lightFx(g, e);

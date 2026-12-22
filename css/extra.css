@@ -3432,9 +3432,14 @@ h3.mh164 .mh164-b .btn { white-space: nowrap; }
 .mz164-mod .modal-body { max-height: 72vh; overflow-y: auto; }
 .mz164-l { font-size: 13px; line-height: 1.6; }
 .mz164-l .tag, .mz164-l .cu, .mz164-l .cat { vertical-align: 1px; }
-.mz164-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--paper3); }
-.mz164-sug > small { color: #8a7a5a; margin-right: 2px; }
-.mz164-s { display: inline-flex; align-items: center; gap: 3px; }
+.mz164-sug { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--paper3); }
+.mz164-sug > small { display: block; margin-bottom: 4px; font-size: 12px; color: #8a7a5a; }
+/* v181（作者 2026-12-22）：換上的菜一格一樣寬，價錢靠右對齊 */
+.mz181-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.mz164-s { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.mz164-s b { font-weight: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mz164-s i { flex: none; white-space: nowrap; }
+.mz164-s .mz181-p { margin-left: auto; }
 .mz164-s i { font-style: normal; font-size: 11px; color: #8a7a5a; }
 .mz164-s i.red { color: #c03a2a; }
 .mz164-swap { border: 2px solid var(--ink); background: #fff3d0; padding: 6px 8px; margin-bottom: 8px; }
@@ -3463,11 +3468,11 @@ h3.mh164 .mh164-b .btn { white-space: nowrap; }
 .mz175-star { position: absolute; top: 1px; right: 4px; font-style: normal; font-size: 14px; color: var(--gold); text-shadow: 0 1px 0 var(--ink); }
 .mz175-out { font-style: normal; font-size: 11px; color: var(--red); font-weight: bold; }
 .mz175-rows { border: 2px solid var(--paper3); background: var(--paper-hi); }
-.mz175-row { display: grid; grid-template-columns: 172px 1fr; border-left: 5px solid var(--green); }
+.mz175-row { display: grid; grid-template-columns: 172px 1fr; padding-left: 5px; box-shadow: inset 5px 0 0 var(--mk, var(--green)); }
 .mz175-row + .mz175-row { border-top: 1px dashed var(--paper3); }
-.mz175-row.bad { border-left-color: var(--red); background: #fbeee6; }
-.mz175-row.warn { border-left-color: var(--gold); background: #fdf6dc; }
-.mz175-row.info { border-left-color: var(--paper3); }
+.mz175-row.bad { --mk: var(--red); background: #fbeee6; }
+.mz175-row.warn { --mk: var(--gold); background: #fdf6dc; }
+.mz175-row.info { --mk: var(--paper3); }
 .mz175-h { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-right: 1px dashed var(--paper3); }
 .mz175-h b { font-size: 14px; }
 .mz175-mk { flex: none; font-style: normal; width: 22px; height: 22px; display: grid; place-items: center; font-family: var(--serif); font-size: 14px; font-weight: bold; border: 2px solid currentColor; border-radius: 3px; color: var(--green); }
@@ -3703,3 +3708,45 @@ body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar
 
 /* v180：走進王房的那一秒半蓋一層透明的，免得按到別的；點一下跳過 */
 #far180 { position: fixed; inset: 0; z-index: 9000; cursor: pointer; }
+
+/* ===== v181（作者 2026-12-22 手機截圖：冶煉爐、田園、選人、菜單分析排得不夠整齊） ===== */
+/* 視窗標題捲動時留在最上面，內容不會從叉叉底下穿過去 */
+.modal-body { --mpy: 14px; --mpx: 18px; }
+.modal-body > h2:first-child { position: sticky; top: calc(-1 * var(--mpy)); z-index: 1; margin: calc(-1 * var(--mpy)) calc(-1 * var(--mpx)) 6px; padding: var(--mpy) 44px 6px var(--mpx); background: var(--paper); }
+@media (max-width: 760px) { .modal-body { --mpy: 10px; --mpx: 12px; } }
+@media (orientation: landscape) and (max-height: 540px) { .modal-body { --mpy: 8px; --mpx: 12px; } }
+/* 選人：名字一行、職位標籤靠右；第二行能力和體力上下對齊 */
+.pk181 { flex: 1; min-width: 0; }
+.pk181-h { display: flex; align-items: center; gap: 6px; }
+.pk181-h > b, .pk181-h > .lv { white-space: nowrap; }
+.modal-body .pk181-l { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.pk181-j { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.pk181 .late161t { margin-left: 0; line-height: 1.5; }
+.pk181 .jt161 { line-height: 18px; }
+.pk181 .sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 5px; }
+.pk181 .bar { width: 56px; }
+.pk181-a { min-width: 58px; white-space: nowrap; }
+.pk181-s { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pk181-s i { font-style: normal; min-width: 24px; }
+/* 冶煉爐：上面一行等級，下面一行寫升級要的東西，按鈕固定在右邊 */
+.fg130-lv { display: block; }
+.fg130-lv > div:first-child { flex-wrap: wrap; }
+.fg130-up { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 8px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--paper3); }
+.fg130-up .rumor-need { padding: 0; border: 0; background: none; gap: 4px; }
+/* 田園：標題一行；作物表不折字 */
+.farm181 > span:first-child { white-space: nowrap; }
+.crop181 th, .crop181 td { white-space: nowrap; }
+table.market.crop181 td:nth-child(2), table.market.crop181 td:last-child { white-space: normal; }   /* 種子名稱、備註可能很長，可以折行 */
+.fg136 { line-height: 18px; min-height: 22px; box-sizing: border-box; }
+.fg136 img { display: block; }
+@media (max-width: 640px) {
+  .fg130-up { grid-template-columns: 1fr auto; }
+  .fg130-up .rumor-need { grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .fg130-up .rumor-need .rn { justify-content: center; white-space: nowrap; padding: 2px 2px; }
+  table.market.crop181 th, table.market.crop181 td { padding-left: 2px; padding-right: 2px; }
+}
+@media (max-width: 640px), (orientation: landscape) and (max-height: 540px) {
+  .farm181 { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; }
+  .farm181 .v39-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; }
+  .farm181 .v39-top .btn { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+}

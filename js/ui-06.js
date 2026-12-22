@@ -3366,7 +3366,7 @@ const Menu164 = {
       if (pricey.length) lines.push(`<span class="red">每一道都嫌貴：</span>${pricey.join('、')}`);
       if (some.length) lines.push(`有時候會嫌貴：${some.join('、')}`);
       if (!lines.length) lines.push('每一種客人都點得起。');
-      if (Number.isFinite(cheap)) lines.push(`<small>最便宜的一道：${name(mains.find((id) => Menu164.price(id) === cheap))} ${cheap} 文</small>`);
+      if (Number.isFinite(cheap)) lines.push(`最便宜的一道：${name(mains.find((id) => Menu164.price(id) === cheap))} ${cheap} 文`);
       const bad = none.length + onlyD.length + pricey.length;
       // 建議：比現在最便宜的那道還便宜的菜
       const sug = bad || some.length ? Menu164.pick((r, id) => r.cat !== '茶酒' && Menu164.price(id) < cheap, 3, (a, b) => Menu164.price(a) - Menu164.price(b)) : [];
@@ -3424,10 +3424,10 @@ const Menu164 = {
   },
   sugHTML(ids) {
     if (!ids || !ids.length) return '';
-    return `<div class="mz164-sug"><small>可以換上</small>${ids.map((id) => {
+    return `<div class="mz164-sug"><small>可以換上</small><div class="mz181-g">${ids.map((id) => {
       const n = State.servings(id);
-      return `<button class="btn sm mz164-s" data-act="menu164add" data-id="${id}" title="${U.esc(RECIPE[id].name)}・${Menu164.price(id)} 文・可做 ${n} 份">${typeof iconImg === 'function' ? iconImg(id, 20) : ''}${U.esc(RECIPE[id].name)}<i>${Menu164.price(id)} 文</i>${n === 0 ? '<i class="red">缺材料</i>' : ''}</button>`;
-    }).join('')}</div>`;
+      return `<button class="btn sm mz164-s" data-act="menu164add" data-id="${id}" title="${U.esc(RECIPE[id].name)}・${Menu164.price(id)} 文・可做 ${n} 份">${typeof iconImg === 'function' ? iconImg(id, 20) : ''}<b>${U.esc(RECIPE[id].name)}</b>${n === 0 ? '<i class="red">缺材料</i>' : ''}<i class="mz181-p">${Menu164.price(id)} 文</i></button>`;
+    }).join('')}</div></div>`;
   },
   // v175（作者 2026-12-21「菜單分析請排得更整齊、更有趣」）：
   //  ・最上面一顆印章（周全／尚可／有缺）加一句總評，旁邊八個小格對應下面八項

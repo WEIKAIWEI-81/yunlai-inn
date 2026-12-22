@@ -658,15 +658,15 @@ const UI = {
     const legend = legendRows(shown.filter(k => !CROPS[k].herb)), herbLegend = legendRows(shown.filter(k => CROPS[k].herb));
     const fresh = Object.keys(G.fresh || {}).filter(k => State.freshN(k) > 0 && INGREDIENTS[k]);
     const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${iconImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有新鮮的自家食材。收成後 5 天內都算新鮮。</small>';
-    return `<div class="staff-top"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button><button class="btn sm primary" data-act="farmQuick" data-tip="照菜單、季節和庫存，把空田種滿">快速種植</button></div>
+    return `<div class="staff-top farm181"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button><button class="btn sm primary" data-act="farmQuick" data-tip="照菜單、季節和庫存，把空田種滿">快速種植</button></div>
       ${UI.helpLine('farm', `🌱 收成 ${FARM.freshDays} 天內的食材算「新鮮」，做菜有加成`, '🌱 自家栽種',
         `<p>用新鮮食材做的菜賣得更好，料理踢館也加分（菜單上標 🌱 的菜）。</p><p>靈芝、月桂、火鳳椒、雪蓮這類稀有食材，有青苗就能自己種。</p>`)}
       <div class="fresh-row"><b>新鮮食材</b>${freshHTML}</div>
       <div class="plots">${plots}</div>
       <h3>作物一覽</h3>
-      <table class="market small"><thead><tr><th>作物</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${legend}</tbody></table>
+      <table class="market small crop181"><thead><tr><th>作物</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${legend}</tbody></table>
       ${herbLegend ? `<h3>藥材一覽 <small>收成的藥材在「製作」頁配藥</small></h3>
-      <table class="market small"><thead><tr><th>藥材</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${herbLegend}</tbody></table>` : ''}`;
+      <table class="market small crop181"><thead><tr><th>藥材</th><th>種子</th><th>天數</th><th>收成</th><th>季節</th><th></th></tr></thead><tbody>${herbLegend}</tbody></table>` : ''}`;
   },
 
   // —— 外出 ——
