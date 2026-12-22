@@ -178,7 +178,7 @@ QUESTS.push(
     result: () => G.partner === 'yan' ? '戀人' : G.family && G.family.yan ? '師徒' : G.confidant && G.confidant.yan ? '知己' : null,
     steps: [
       { text: '聽劍無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
-      { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '要先讓瑤光加入、打開流霞仙島；劍無歸要同行' },
+      { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '劍無歸知道流霞仙島怎麼走；他要同行' },
       { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
       { text: '和劍無歸的交情夠深', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
@@ -219,28 +219,32 @@ Legends.roomOf = (id) => G.rooms.findIndex(r => r.occ === 'L:' + id || r.hold ==
 Legends.freeRoom = () => { const i = G.rooms.findIndex(r => !r.occ && !r.hold && !r.dirty); return i >= 0 ? i : G.rooms.findIndex(r => !r.occ && !r.hold); };
 Legends.leavingRoom = () => G.rooms.findIndex(r => !r.hold && typeof r.occ === 'number' && (G.lodgers.find(l => l.id === r.occ) || {}).checkout);
 Legends.isRoom = (r) => (typeof r.occ === 'string' && r.occ.startsWith('L:')) || !!r.hold;
+// 住進客房（沒有空房就訂下今天退房的那一間）／退房。v184：兩位合不來的傳說夥伴也用這兩個（story-11 的 Pair184）
+Legends.takeRoom = (id) => {
+  if (Legends.roomOf(id) >= 0) return;
+  const i = Legends.freeRoom();
+  if (i >= 0) { G.rooms[i].occ = 'L:' + id; G.rooms[i].dirty = false; return; }
+  const j = Legends.leavingRoom();
+  if (j >= 0) G.rooms[j].hold = 'L:' + id;
+};
+Legends.leaveRoom = (id) => {
+  for (const r of G.rooms) {
+    if (r.occ === 'L:' + id) { r.occ = null; r.dirty = true; }
+    if (r.hold === 'L:' + id) delete r.hold;
+  }
+};
 for (const id of Object.keys(LEGENDS)) {
   const ev = STORY_DAYS.find(e => e.id === 'legend_' + id);
   if (!ev) continue;
   const c0 = ev.cond, n0 = ev.now;
   ev.cond = () => c0() && (Legends.roomOf(id) >= 0 || Legends.freeRoom() >= 0 || Legends.leavingRoom() >= 0);
-  ev.now = () => {
-    n0();
-    if (Legends.roomOf(id) >= 0) return;
-    const i = Legends.freeRoom();
-    if (i >= 0) { G.rooms[i].occ = 'L:' + id; G.rooms[i].dirty = false; return; }
-    const j = Legends.leavingRoom();
-    if (j >= 0) G.rooms[j].hold = 'L:' + id;
-  };
+  ev.now = () => { n0(); Legends.takeRoom(id); };
 }
 (function () {
   const base = Layers.below('Legends.talk', 'hearts', Legends);
   Layers.add('Legends.talk', 'hearts', function (id) {
     const out = base.call(Legends, id);
-    if (G.companions[id]) for (const r of G.rooms) {
-      if (r.occ === 'L:' + id) { r.occ = null; r.dirty = true; }
-      if (r.hold === 'L:' + id) delete r.hold;
-    }
+    if (G.companions[id]) Legends.leaveRoom(id);
     return out;
   }, Legends);
   // 房客退房：訂下這間房的傳說來客馬上住進去

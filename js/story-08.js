@@ -803,7 +803,7 @@ const KEEP85 = {
   s16: { ev: ['er_sx_letter', 'er_sx_visit'], flags: ['sxExam', 'sxDone'], tools: ['jadechop'] },
 };
 // 沒做成的結果：收集冊照舊算「有結果」，但不保留，下一輪還能再做一次
-const KEEP85_FAIL = ['fail', '離開', '離開・收到來信', '駝隊已離開', '花期已過', '沒能辦成', '大娘沒能來', '沒有通過'];
+const KEEP85_FAIL = ['fail', '離開', '離開・收到來信', '駝隊已離開', '花期已過', '沒能辦成', '大娘沒能來', '沒有通過', '沒有留下'];
 const BX85_NEED = typeof BX_WEAK !== 'undefined' ? BX_WEAK.need : 3;   // 一般妖物打倒幾次算摸清弱點（跟著 bestiary.js 的 BX_WEAK.need；v91 5 次，v100 3 次）
 
 const Keep85 = {

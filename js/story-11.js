@@ -3269,3 +3269,553 @@ STORY_DAYS.push(
     now: () => { G.final.sxTold = true; G.final.sxNext = G.day + 2; } },
 );
 if (typeof window !== 'undefined') window.Spoon179 = Spoon179;
+
+// ===== [v184pair] 傳說夥伴二選一：劍無歸和瑤光、謝夫和呂布，和好以前同一輪只能留一位 =====
+// 用途：作者 2026-12-22「劍無歸跟瑤光只能二選一參加，要到解完兩人的戀愛事件、並再多解一個和解事件才可以兩人都加入」「呂布跟謝夫也一樣」
+//    作者說的理由：劍無歸是最強的武力、瑤光是最強的術法，同一輪都在會太強；呂布是最強的跑堂、謝夫是最強的廚師
+//  ・劍與星：劍無歸的心魔讓劍氣越來越凌厲，瑤光心口的星光一碰到就變暗。做完茶約（劍氣收得住）和星願（她在人間站穩）才能同桌
+//  ・地宮的門：呂布剛醒來的時候撞壞了地宮的大門，謝夫把他當成入侵者，一看到他就抓起盤子丟。兩個人都把客棧當家了（認義父、認家人），才有修門那一場
+//  ・第一位照舊加入。第二位一上門就起衝突（多周目在祕境遇到的，先住進客房，隔天早上），兩人說明理由，玩家選一位留下，另一位離開。
+//    第二位還不能加入（客棧等級、名聲不夠）、或在客棧的那位剛好外出：先當客人住下，等可以了的那天早上
+//  ・沒留下的回原本的地方。加入過的話，等級、好感收在 s.bag，跟著通關紀錄走；身上的兵器護具留在倉庫。戀人不會被請走
+//  ・流霞仙島的位置，瑤光、劍無歸不管誰先加入都會說（isle.js 的 xiaRoute），仙島和主線的「瑤池」都去得了
+//  ・兩邊自己的事都做完（可以分在不同輪，Bond46 記著），隔天打烊後演「請回來」，再過兩天演和好那一場，離開的那位當輪回來
+//  ・和好以後記在通關紀錄（carry.pair184 → G.pairOK184），之後每一輪兩位都照舊直接加入，另外演一小段兩人重逢
+//  ・舊存檔兩位都已經在客棧的，這一輪不動
+//  存檔：G.pair184 = { star: {...}, gate: {...} }，每組 { clash 起衝突那天, keep 留下的人, out 離開的人, bag 離開時的樣子, sk 學會的招式, nd 兩邊的事都做完那天, inv 請回來那天, made 和好那天 }
+//  演出表在 ui-06 的 PLAY140（找 pair_）；地宮大門的背景在 art-08（mech_gate、mech_gate2）
+const PAIR184 = { star: ['yan', 'yaoguang'], gate: ['xiefu', 'lubu'] };
+const Pair184 = {
+  pass: false,   // 正在讓選中的那一位加入
+  key(id) { return PAIR184.star.includes(id) ? 'star' : PAIR184.gate.includes(id) ? 'gate' : null; },
+  other(id) { const k = Pair184.key(id); return k ? PAIR184[k].find(x => x !== id) : null; },
+  S(k) { const P = G.pair184 || (G.pair184 = {}); return P[k] || (P[k] = {}); },
+  made(k) { return Pair184.S(k).made != null || !!(G.pairOK184 && G.pairOK184[k]); },
+  // 這一輪沒有留下來的那一位
+  out(id) { const k = Pair184.key(id); return !!(k && G && Pair184.S(k).out === id && !G.companions[id]); },
+  // 閒聊裡提到這四個人的，那個人要在客棧（二選一以後，常常有一位不在）
+  hereOK(id, t) {
+    const N = { yan: /劍無歸|劍先生/, yaoguang: /瑤光/, xiefu: /謝夫|鐵人/, lubu: /呂布/ };
+    return !Object.keys(N).some(x => x !== id && !G.companions[x] && N[x].test(t));
+  },
+  // 走的時候報過名字（honors.js 的 Mask）
+  named(id) { return typeof G !== 'undefined' && !!G && !!G.companions && Pair184.out(id); },
+  // 已經先到客棧住下、或這一輪沒有留下來：祕境裡和傍晚都不再遇到一次（story-07 的 R52）
+  held(id) { return !!Pair184.key(id) && (Legends.visiting(id) || Pair184.out(id)); },
+  // 另一位已經在客棧，兩人還沒和好：不能直接加入
+  blocked(id) { const k = Pair184.key(id); return !!(k && !Pair184.pass && !Pair184.made(k) && !G.companions[id] && G.companions[Pair184.other(id)]); },
+  // 晚上還不能邀請：等早上那一場（選到一半中斷的不算，讓他再問一次）
+  waiting(id) { const s = Pair184.key(id) && Pair184.S(Pair184.key(id)); return !!(s && Pair184.blocked(id) && Legends.visiting(id) && LEGENDS[id].need() && !(s.clash != null && s.keep == null)); },
+  // 稱呼：還沒報過名字的不直接寫名字
+  who(id) { return Mask.known(id) ? COMPANIONS[id].name : { yan: '白髮劍客', yaoguang: '那位少女' }[id] || COMPANIONS[id].name; },
+  stayLine(id) { return ['narr', `${Pair184.who(id)}先在客房住了下來。`]; },
+  // 當成客人住下來
+  visit(id) {
+    G.visitors = G.visitors || [];
+    if (!Legends.visiting(id)) G.visitors.push({ id, since: G.day });
+    Legends.takeRoom(id);
+    if (Explore.run && !Explore.headless) Explore.log(`${Pair184.who(id)}先到雲來客棧住下來了。`);
+  },
+  // 自己的那件事做完了沒（以前的周目做完也算）
+  cared(id) { return Pair184.key(id) === 'star' ? Bond46.nowHeartQuest(G).includes(id) : !!((G.family && G.family[id]) || Bond46.had(id)); },
+  ready(k) { return PAIR184[k].every(Pair184.cared); },
+  // 一位在客棧、另一位住在客房，而且可以加入了：回傳 [在客棧的, 住客房的]。settled：要住下超過一天
+  guest(k, settled) {
+    if (Pair184.made(k) || G.day >= TOTAL_DAYS - 3) return null;
+    const a = PAIR184[k].find(id => G.companions[id]), b = a && Pair184.other(a);
+    if (!a || G.companions[b] || !State.available(a) || !LEGENDS[b].need()) return null;
+    const v = (G.visitors || []).find(x => x.id === b);
+    return v && !(settled && Number.isFinite(v.since) && G.day <= v.since) ? [a, b] : null;
+  },
+  // 今天早上才上門的
+  fresh(id) { const v = (G.visitors || []).find(x => x.id === id); return !!v && v.since === G.day; },
+  // 這一位今天上門，馬上就會跟在客棧的那位起衝突（legends.js 的介紹用）
+  meets(id) {
+    const k = Pair184.key(id), o = k && Pair184.other(id);
+    return !!(o && G.companions[o] && State.available(o) && LEGENDS[id].need() && Pair184.S(k).keep == null && !Pair184.made(k) && G.day < TOTAL_DAYS - 3 && (k === 'gate' || !Pair184.ready(k)));
+  },
+  // 上門的介紹說完，同一場接著起衝突（地宮的門：兩邊的事以前就做完的，直接說要賠門）
+  owes(k) { return k === 'gate' && Pair184.ready(k); },
+  meetLines(id) { const k = Pair184.key(id), T = PAIR184_TEXT[k]; return Pair184.owes(k) ? T.owe(id, true) : T.clash(id, true); },
+  meet(id) { const k = Pair184.key(id); Pair184.S(k)[Pair184.owes(k) ? 'inv' : 'clash'] = G.day; },
+  // 剛上門就被留下來：加入時的台詞另外寫（原本的會說「這幾天」）
+  yes(id) { const T = Pair184.key(id) && PAIR184_TEXT[Pair184.key(id)].yes[id]; return T && Pair184.fresh(id) ? T() : null; },
+  // 有一位沒有留下來、留下的那一位在店裡
+  apart(k) { const s = Pair184.S(k); return !!(!Pair184.made(k) && s.out && s.keep && G.companions[s.keep] && State.available(s.keep) && !G.companions[s.out] && G.day < TOTAL_DAYS - 3); },
+  // 可以去請離開的那位回來：兩邊的事都做完的隔天以後
+  inviteOK(k) {
+    if (!Pair184.apart(k) || !Pair184.ready(k)) return false;
+    const s = Pair184.S(k);
+    if (s.nd == null) { s.nd = G.day; return false; }
+    return G.day > s.nd;
+  },
+  // 請某一位先回去
+  send(id) {
+    const s = Pair184.S(Pair184.key(id)), c = G.companions[id];
+    if (c) {
+      s.bag = JSON.parse(JSON.stringify(c));
+      s.sk = Cycle.learnedSk(id);
+      Story.leave(id);
+      if (G.left) delete G.left[id];   // 只是暫時回去，不算離開客棧的人
+    }
+    G.visitors = (G.visitors || []).filter(v => v.id !== id);
+    Legends.leaveRoom(id);
+    s.out = id;
+  },
+  // 讓某一位加入，回傳加入時的台詞
+  join(id) {
+    if (G.companions[id]) return [];
+    Pair184.pass = true;
+    try {
+      if (R52.on() && R52.planned(id)) { R52.join(id); if (G.companions[id]) { Legends.leaveRoom(id); return [R52.joinLine(id)]; } }
+      else { const L = Legends.talk(id); if (G.companions[id]) return L; }
+      // 已經說好要來的人，不再看一次加入條件（名聲之後掉下來也照樣進來）
+      Story.join(id);
+      G.visitors = (G.visitors || []).filter(v => v.id !== id);
+      Legends.leaveRoom(id);
+      return [['narr', `${State.name(id)}加入了！`]];
+    } finally { Pair184.pass = false; }
+  },
+  // 少掌櫃決定留誰
+  choose(k, id) {
+    const s = Pair184.S(k);
+    s.keep = id;
+    Pair184.send(Pair184.other(id));
+    return Pair184.join(id);
+  },
+  // 離開的那位回來：加入過的，等級、好感照離開時的樣子
+  back(k) {
+    const s = Pair184.S(k), id = s.out || PAIR184[k].find(x => !G.companions[x]);
+    if (id && !G.companions[id]) {
+      Pair184.join(id);
+      const c = G.companions[id];
+      if (c && s.bag) for (const f of ['lv', 'exp', 'attr', 'aff', 'bonds', 'specExtra', 'hpUp', 'bondDay']) if (s.bag[f] !== undefined) c[f] = JSON.parse(JSON.stringify(s.bag[f]));
+    }
+    s.made = G.day;
+    for (const x of PAIR184[k]) Story.aff(x, 6);
+  },
+  // 選誰留下（戀人不會被請走）
+  ask(k) {
+    const T = PAIR184_TEXT[k];
+    return PAIR184[k].map(id => {
+      const o = C(T.opt[id](), () => { const L = T.keep[id](); return [...L, ...Pair184.choose(k, id)]; });
+      if (G.partner && G.partner === Pair184.other(id)) o.off = `${COMPANIONS[G.partner].name}是你的戀人`;
+      return o;
+    });
+  },
+  // 還沒談過就去找人：先說一句；談到一半中斷過的，再問一次
+  waitLines(id) {
+    const k = Pair184.key(id), s = Pair184.S(k);
+    if (s.clash != null && s.keep == null) return [['narr', PAIR184_TEXT[k].think, Pair184.ask(k)]];
+    return [['narr', `${Pair184.who(id)}看了看樓下，沒有馬上回答。`], [id, { yan: '……再等一天。有件事，我要先弄清楚。', yaoguang: '再等一天好不好？我今天有一點沒力氣。', xiefu: '請再等一天。謝夫還有一件事要比對。', lubu: '明天再說！吾今天要先想一想！' }[id]]];
+  },
+};
+if (typeof window !== 'undefined') window.Pair184 = Pair184;
+
+const PAIR184_TEXT = {
+  // ---------- 劍無歸、瑤光 ----------
+  star: {
+    think: '劍無歸的劍氣和瑤光的星光沒辦法待在同一個屋簷下。請選一位留下來，另一位就會離開。',
+    opt: {
+      yan: () => `${Pair184.who('yan')}留下，${Pair184.who('yaoguang')}回摘星台`,
+      yaoguang: () => `${Pair184.who('yaoguang')}留下，${Pair184.who('yan')}回孤峰`,
+    },
+    // 剛上門就被留下來的那一位，加入時說的話
+    yes: {
+      yan: () => [
+        ['yan', '這間客棧，天還沒亮就有人在掃地、生火。山上安靜了三百年，也夠了。'],
+        ['yan', '劍你留著吧。劍在人在，劍歸人歸，劍留在這裡，我也留下來。'],
+        ['yan', '我叫劍無歸。往後我喝的茶要用最好的茶葉。還有，別叫我「老前輩」。'],
+        ['narr', '白髮劍仙劍無歸加入了！'],
+      ],
+    },
+    // v：上門的是誰；now：就是現在走進來（不然就是先住下來的）
+    clash(v, now) {
+      const Y = Pair184.who('yan'), X = Pair184.who('yaoguang');
+      return [
+        // 誰是今天上門的（或剛住進來的）
+        ...(v === 'yan' ? [
+          ['narr', `${now ? `${Y}往裡面走` : `一大早，剛住進來的${Y}下樓喝茶`}，經過${X}吃早飯的那一桌。「喀」的一聲，她面前的甜湯上面結了一層薄薄的冰。`],
+        ] : [
+          ['narr', `${now ? `${X}剛坐下來` : `一大早，剛住進來的${X}下樓吃早飯`}，阿蓮端了一碗熱甜湯給她。她的心口有一點星光，隔著衣裳也看得見。`],
+          ['narr', `坐在窗邊喝茶的${Y}抬起頭。「喀」的一聲，那碗甜湯上面結了一層薄薄的冰。`],
+        ]),
+        ['narr', `${X}心口的光晃了兩下，差一點就滅了。她想站起來，人卻往旁邊一歪，阿蓮趕緊扶住她。`],
+        ['lian', '好冰！手怎麼這麼冰！'],
+        ['narr', `${Y}看了看那碗冰，又看了看她的心口。他往後退了一步，又退了一步，一直退到門邊。`],
+        ['narr', '他退得越遠，那點光就越亮。'],
+        ['player', '這是怎麼回事？'],
+        ['yan', '是我的劍氣。'],
+        ['yan', '我有一個心魔，三百年了，一直沒有過去。它越重，劍氣就越凌厲，現在連我自己都收不住。'],
+        ['yaoguang', '我的光是從星星那裡帶下來的。我到人間還沒多久，光還站不穩，劍氣一碰到，它就會散掉。'],
+        ['lian', '那、那坐遠一點行不行？'],
+        ['yan', '沒有用。住在同一個屋簷下，她的光早晚會滅。'],
+        ['yaoguang', '不是{你}的錯。{你}又不是故意的。'],
+        ['narr', '大堂裡安靜了一會兒。'],
+        ...(G.partner === 'yan' ? [['yan', '……我回山上去。'], ['yaoguang', '不行。{你}走了，{P}會難過的。我走就好，我很會等的。']]
+          : G.partner === 'yaoguang' ? [['yaoguang', '我坐到外面去就好了……'], ['yan', '妳在這裡有人等妳吃飯。我走。']]
+          : [['yan', '我走。山上我住慣了。'], ['yaoguang', '不行！{你}一個人在山上待了那麼久，好不容易才下來。我走就好，我很會等的。'], ['narr', '兩個人都說要走，兩個人都看著你。']]),
+        ['narr', PAIR184_TEXT.star.think, Pair184.ask('star')],
+      ];
+    },
+    keep: {
+      yan: () => {
+        const Y = Pair184.who('yan'), knew = Mask.known('yaoguang'), first = !G.companions.yan;
+        return [
+          ['player', '委屈妳了。等他過了心魔這一關，我就去接妳回來。'],
+          ['yaoguang', '嗯！摘星台離天上近，我的光很快就會養好的。'],
+          ...(Pair184.fresh('yaoguang') ? [['yaoguang', '那顆藍色的石頭，先放在你們這裡。這樣我才找得到路回來。']] : []),
+          ['yaoguang', '我每天晚上都會看你們的燈。這裡最亮，一下子就找得到。'],
+          ...(knew ? [] : [['yaoguang', '對了，我叫瑤光。下次來接我的時候，要叫對喔。']]),
+          ['narr', `${Y}先退到院子的另一頭，等她走遠了，才回到屋裡。`],
+          ['yan', '她的糖葫蘆忘了拿。'],
+          ['narr', '他把那串糖葫蘆用紙包好，放在櫃檯上。'],
+          ['yan', '等一下託人送上去。'],
+          ['narr', '瑤光回摘星台去了。'],
+          ...(first ? [['narr', '他關上門，在窗邊坐了下來。']] : []),
+        ];
+      },
+      yaoguang: () => {
+        const X = Pair184.who('yaoguang'), knew = Mask.known('yan'), first = !G.companions.yaoguang;
+        return [
+          ['player', '……對不起。'],
+          ['yan', '不用。這是我自己的事。'],
+          ['lian', '等一下！這罐茶葉帶著。山上冷，要記得泡來喝。'],
+          ['yan', '……嗯。'],
+          ['player', '等你的劍氣收得住了，我就去孤峰接你。'],
+          ['yan', '那要等我過了心魔這一關。'],
+          ...(knew ? [] : [['yan', '劍先放在你那裡。還有，我叫劍無歸。']]),
+          ['narr', '劍無歸提著那罐茶葉走出大門。他走得很快，好像怕慢一步，屋裡的光又會暗下去。'],
+          ['narr', `過了一會兒，${X}心口的光慢慢亮了起來，一下都沒有再閃。`],
+          ['yaoguang', '我的光好了。可是……我一點都不開心。'],
+          ...(first ? [['narr', '過了好一會兒，她才抬起頭來。']] : []),
+        ];
+      },
+    },
+    invite() {
+      const f = G.dungeon.flags;
+      return Pair184.S('star').keep === 'yan' ? [
+        ['narr', '打烊以後，劍無歸泡了一壺茶，倒了兩杯，把其中一杯推到對面的空位子上。'],
+        ['player', '那杯是要給誰的？'],
+        ['yan', '你摸摸看。'],
+        ['narr', '你摸了摸那隻杯子。茶已經放了好一陣子，還是熱的。'],
+        ['player', '以前放在你旁邊的茶，沒多久就涼了。'],
+        ['yan', f.yanTeaDone ? '喝過那壺歸來茶以後，劍氣就收得住了。我試了好幾天，後院再也沒有結過霜。' : '不知道從什麼時候開始，心裡很安靜，劍氣也收得住了。我試了好幾天，後院再也沒有結過霜。'],
+        ['yan', '……摘星台上那位小姑娘，現在還在看這裡的燈吧。'],
+        ['player', '她說過，每天晚上都會看。'],
+        ['yan', '寫封信給她，說這裡有她一杯茶。'],
+        ['player', '你自己寫嘛。'],
+        ['yan', '我三百年沒有寫過信了。你寫，我來磨墨。'],
+        ['narr', '你寫了一封短短的信。劍無歸看了一遍，拿過筆，在最後面加了四個字，「天冷，添衣。」'],
+      ] : [
+        ['narr', '打烊以後，瑤光從冰窖裡捧了一塊冰出來，放在手心上給你看。'],
+        ['player', '妳在做什麼？手會凍壞的。'],
+        ['yaoguang', '你看！我的光沒有暗！'],
+        ['narr', '冰塊在她手裡慢慢化成了水。她心口那點星光亮亮的，一下都沒有閃。'],
+        ['yaoguang', f.yaoDuel ? '天璇姊姊答應讓我留下來以後，我的光就站穩了。冷冷的東西也不怕了！' : '不知道為什麼，這次下來以後，我的光一直站得很穩，好像有人替我點過燈一樣。冷冷的東西也不怕了！'],
+        ['yaoguang', '{P}，住在孤峰上的那個人，現在是一個人喝茶嗎？'],
+        ['player', '應該是吧。'],
+        ['yaoguang', '那過年的時候，他也是一個人喝茶嗎？'],
+        ['narr', '你想了想，不知道該怎麼回答。'],
+        ['yaoguang', '我們寫信叫他回來好不好？我可以坐在他旁邊。這一次，我不會暗掉了。'],
+        ['player', '好。這封信妳來寫。'],
+        ['narr', '瑤光趴在桌上寫了半個時辰。紙上只有六個大字，「茶泡好了，快來」，旁邊畫了一顆星星。'],
+      ];
+    },
+    made() {
+      const s = Pair184.S('star'), g = Pair184.guest('star');
+      const open = s.out === 'yaoguang' ? [
+        ['narr', '快打烊的時候，門口探進來一個頭。瑤光手裡握著一串糖葫蘆，站在門外不敢進來。'],
+        ['yaoguang', '我收到信了！……我先站在這裡就好。'],
+        ['yan', '進來。'],
+        ['yaoguang', '可是……'],
+        ['yan', '茶都倒了。'],
+      ] : s.out === 'yan' ? [
+        ['narr', '快打烊的時候，劍無歸提著一罐茶葉站在門外。他看著屋裡的燈，沒有踏進來。'],
+        ['yaoguang', '{你}來了！快進來呀！'],
+        ['yan', '……信我看了。字很大。'],
+        ['yaoguang', '因為我怕{你}看不到嘛！'],
+        ['yan', '我先站在這裡。妳看著自己的光，不對勁就說。'],
+      ] : g && g[1] === 'yan' ? [
+        ['narr', '劍無歸住進來以後，每次都挑離瑤光最遠的位子坐。打烊了，他還是一個人坐在門邊。'],
+        ['yan', '我身上的劍氣，會傷到妳的光。離遠一點好。'],
+        ['yaoguang', '可是我今天從{你}旁邊走過去，光沒有暗呀。'],
+      ] : [
+        ['narr', '瑤光住進來以後，每次都挑離劍無歸最遠的位子坐。打烊了，她還是一個人縮在牆角那一桌。'],
+        ['yaoguang', '那個人身上冷冷的，我的光好像有點怕他。'],
+        ['yan', '……是劍氣。我坐遠一點。'],
+        ['yaoguang', '咦？可是我剛才從{你}旁邊走過去，光沒有暗呀。'],
+      ];
+      return [...open,
+        ['lian', '那……坐坐看？'],
+        ['narr', '阿蓮把幾張桌子併成長長的一桌。瑤光坐在這一頭，劍無歸坐在最遠的那一頭，中間空著六張椅子。'],
+        ['narr', '你倒了第一杯茶。劍無歸慢慢喝完，往前挪了一個位子。大家都盯著瑤光的心口看。'],
+        ['yaoguang', '沒有暗。'],
+        ['narr', '第二杯喝完，他又挪了一個位子。'],
+        ['yaoguang', '還是沒有暗！{你}再過來一點！'],
+        ['yan', '急什麼。茶要慢慢喝。'],
+        ['narr', '喝完第六杯，劍無歸坐到了她的旁邊。她面前的甜湯還冒著熱氣，上面沒有結冰。'],
+        ['narr', '那點星光安安穩穩地亮著，連晃都沒有晃一下。'],
+        ['yaoguang', '我在天上的時候，每天晚上都看得到孤峰上有一個人。他總是一個人坐著，旁邊放著一壺涼掉的茶。'],
+        ['yaoguang', '我一直想問他，{你}冷不冷呀？'],
+        ['narr', '劍無歸低頭看著手裡的茶杯，過了很久才開口。'],
+        ['yan', '……冷。'],
+        ['yan', '現在不冷了。'],
+        ['lian', '那這張桌子就不搬開了！以後大家都坐這裡。'],
+        ['narr', '那天晚上，瑤光喝甜湯喝到睡著了。劍無歸坐在旁邊，茶喝完了也沒有起身，怕吵醒她。'],
+        Pair184.homeLine('star'),
+      ];
+    },
+    again: () => [
+      ['narr', '打烊以後，瑤光端著一碗甜湯，很自然地在劍無歸旁邊坐了下來。'],
+      ['yan', '……妳不冷？'],
+      ['yaoguang', '不冷呀。為什麼要冷？'],
+      ['narr', '劍無歸看了看自己的手，又看了看那碗還冒著熱氣的甜湯。'],
+      ['yan', '沒什麼。我還以為，身上的劍氣收不住。'],
+      ['yaoguang', '明明就收得很好呀。'],
+      ['yan', '……嗯。喝不喝茶？'],
+      ['yaoguang', '喝！'],
+    ],
+  },
+  // ---------- 謝夫、呂布 ----------
+  gate: {
+    think: '謝夫一看到呂布就會摔東西，兩個人沒辦法待在同一間客棧。請選一位留下來，另一位就會離開。',
+    opt: { xiefu: () => '謝夫留下，呂布先回虎牢關', lubu: () => '呂布留下，謝夫先回地宮' },
+    // 剛上門就被留下來的那一位，加入時說的話
+    yes: {
+      xiefu: () => [
+        ['xiefu', '這間廚房有三座灶台、兩層蒸籠，刀具也齊全。合乎規矩。謝夫，願意在這裡掌勺。'],
+        ['player', '你剛才不是一直在摔盤子嗎？'],
+        ['xiefu', '是。謝夫一邊摔，一邊檢查。只有抹布不合格，謝夫已經換掉了。'],
+        ['narr', '你把偃甲心核放回謝夫的胸口。它亮起青色的光，抬起手，對你行了一個生硬的禮。'],
+        ['narr', '偃甲廚師謝夫加入了！'],
+      ],
+    },
+    // 謝夫胸口有沒有心核：照一周目的方式上門、還沒加入的時候，心核還在少掌櫃手上
+    core: () => !!G.companions.xiefu || !!(R52.P() && R52.P().met.xiefu != null),
+    // 一開始到「辛苦了」為止，起衝突和直接賠門兩種走法共用
+    found(v, now) {
+      const T = PAIR184_TEXT.gate, own = !!(R52.P() && R52.P().met.xiefu != null), eye = T.core() ? '胸口的心核' : '兩隻眼睛';
+      return [
+        ...(v === 'lubu' ? [
+          ['narr', `${now ? '呂布剛踏進大堂' : '一大早，剛住進來的呂布走進大堂找吃的'}，灶房裡就「哐啷」一聲。謝夫衝了出來，${eye}一閃一閃的，亮得刺眼。`],
+        ] : [
+          ['narr', `${now ? '這時候' : '一大早，剛住進來的謝夫在大堂檢查桌椅'}，呂布正好從灶房走出來，嘴裡咬著一個饅頭。謝夫的頭「喀」的一聲轉了過去，${eye}一閃一閃的，亮得刺眼。`],
+        ]),
+        ['xiefu', '警告！警告！有入侵者！有入侵者！'],
+        ['narr', '它抱起一疊盤子，一個接一個往呂布身上丟。'],
+        ['lubu', '哎喲！鐵人！汝做什麼！'],
+        ['narr', '呂布左閃右閃，一個都沒有被打中。盤子全部砸在地上，碎成一片一片。'],
+        ['lian', '那是上個月才買的盤子！'],
+        ['player', '謝夫，停！他做了什麼？'],
+        ['xiefu', '去年臘月初三，有人撞開了偃師地宮的大門。門上留下一個肩膀的印子，離地五尺二寸，旁邊有兩根長羽毛刮過的痕跡。'],
+        ['narr', `所有人都轉過頭，看著呂布的肩膀，還有他頭上那兩根雉雞翎。${v === 'lubu' && now ? '門外' : '後院'}的赤兔正好叫了一聲。`],
+        ['lubu', '……啊。那個門啊。'],
+        ['player', '真的是你撞的？'],
+        ['lubu', '那時候吾剛醒過來，什麼都不認得，戟也不見了。走著走著，鑽進了一個山洞，裡面有一座好大的門！'],
+        ['lubu', '門後面一直咚咚咚地響，吾以為是敵軍在打鼓！吾叫了三次陣，沒有人敢出來，吾就跟赤兔一起撞進去了！'],
+        ['xiefu', '那不是鼓。那是齒輪。'],
+        ['lian', '沒有人出來，是因為裡面根本就沒有敵軍啊……'],
+        ['xiefu', '門倒下來的時候，整座地宮都在搖。守宮的巨像醒過來，失去了控制。'],
+        ['xiefu', own ? '謝夫胸口的心核也震掉了，在地上滾了很遠。謝夫花了一整個晚上，才把它找回來。' : '謝夫胸口的心核也震掉了，滾到了巨像那裡，後來才被少掌櫃帶出來。'],
+        ['xiefu', '謝夫每天都要為主人準備晚膳，做了二百九十七年。只有那一天，晚膳沒有做成。'],
+        ['narr', '大堂裡安靜了下來。呂布張開嘴，又閉上了。'],
+        ['lubu', '……吾不知道裡面有人在做飯。'],
+        ['narr', '他蹲了下去，把地上的碎片一片一片撿起來，撿得乾乾淨淨。'],
+        ['lubu', '……鐵人。做了二百九十七年的飯，辛苦了。'],
+        ['narr', T.core() ? '謝夫胸口的心核閃了一下。它手上還舉著最後一個盤子，慢慢放了下來。' : '謝夫手上還舉著最後一個盤子。過了一會兒，它慢慢放了下來。'],
+      ];
+    },
+    clash(v, now) {
+      return [...PAIR184_TEXT.gate.found(v, now),
+        ['xiefu', '……記錄中。可是門還是壞的，呂布先生就還是入侵者。只要看到入侵者，謝夫的手會自己動起來。'],
+        ['narr', '話還沒說完，它的手又抓起了那個盤子。'],
+        ['player', '（再這樣下去，店裡一個盤子都不會剩。）'],
+        ['narr', PAIR184_TEXT.gate.think, Pair184.ask('gate')],
+      ];
+    },
+    keep: {
+      xiefu: () => [
+        ['lubu', '哼！走就走！赤兔，跟吾走！'],
+        ['narr', '他大步走到門口，又走了回來，把剛才撿好的碎片端端正正地放在櫃檯上。'],
+        ['lubu', '盤子是鐵人摔的，吾不賠。那扇門……吾再想想辦法。'],
+        ...(Pair184.fresh('lubu') ? [['lubu', '戟先寄在汝這兒！吾還會回來的！']] : []),
+        ['player', '你先回虎牢關住一陣子。等事情談好了，我就去接你。'],
+        ['lubu', '好！那裡的城門結實得很，撞不壞！'],
+        ['narr', '馬蹄聲往北邊去了。呂布回虎牢古關去了。'],
+        ['xiefu', '入侵者已經離開。灶房可以開火了。'],
+        ['narr', '謝夫走回灶台前面，卻沒有馬上點火。它看著櫃檯上那堆碎片，看了很久。'],
+      ],
+      lubu: () => {
+        const core = PAIR184_TEXT.gate.core(), first = !G.companions.lubu;
+        return [
+          ['xiefu', '明白了。謝夫回地宮。大門壞了，礦坑的水會流進主人的房間，本來就要有人看著。'],
+          ...(core ? [] : [['player', '等一下，這顆心核你帶回去，那本來就是你的。'], ['narr', '你把偃甲心核放回謝夫的胸口。它亮起青色的光，抬起手，對你行了一個生硬的禮。']]),
+          ['narr', '走到門口，謝夫又回過頭，把一條摺得方方正正的抹布交給阿蓮。'],
+          ['xiefu', '盤子的錢，請從謝夫的工錢裡扣。抹布要摺三折。拜託了。'],
+          ['lian', '……嗯。阿蓮會記得的。'],
+          ['narr', '謝夫回偃師地宮去了。'],
+          ['lubu', '少掌櫃。吾是不是闖了一個很大的禍？'],
+          ['player', '你把人家的家門撞壞了。'],
+          ['lubu', '……嗯。'],
+          ...(first ? [['narr', '他在門口站了好一會兒，才轉過身，用力拍了拍自己的臉。']] : []),
+        ];
+      },
+    },
+    // 以前的周目兩邊的事都做完了：這一輪一認出來，呂布就說要賠門
+    owe: (v, now) => [...PAIR184_TEXT.gate.found(v, now),
+      ['xiefu', '……記錄中。'],
+      ['narr', '它的手又往盤子伸過去，伸到一半，自己停了下來。'],
+      ['xiefu', '奇怪。照規矩，謝夫現在應該把盤子丟出去。可是謝夫不想這樣做，查不出原因。'],
+      ['lubu', '那扇門，吾賠給汝！虎牢關的城門空著一千年了，吾去扛一扇過來！'],
+      ['xiefu', '請注意尺寸。高一丈二，寬九尺。'],
+      ['player', '那過兩天，我們一起去地宮把門裝好。'],
+      ['xiefu', '明白。在門裝好以前，呂布先生從「入侵者」改成「欠門的人」。'],
+      ['lubu', '……聽起來也沒有比較好。'],
+    ],
+    invite() {
+      const s = Pair184.S('gate');
+      return s.keep === 'xiefu' ? [
+        ['narr', '打烊以後，謝夫拿出那塊刻著名單的銅片，放在你的面前。'],
+        ['xiefu', '少掌櫃，謝夫遇到一個問題。'],
+        ['xiefu', '謝夫的「家人」那一欄，寫著兩個條件。第一，會說「辛苦了」。第二，盤子打破以後，會幫忙撿碎片。'],
+        ['xiefu', '謝夫重新查了紀錄。呂布先生說過「辛苦了」。碎片也撿了，一片都沒有漏掉。'],
+        ['player', '那他就是家人了啊。'],
+        ['xiefu', '可是他也在「入侵者」那一欄。一個人不能同時寫在兩欄裡面。'],
+        ['player', '那就把其中一欄改掉。'],
+        ['xiefu', '門沒有修好，入侵者就還是入侵者。'],
+        ['player', '我寫信去虎牢關，問他願不願意來修門。'],
+        ['xiefu', '請在信上寫清楚尺寸。高一丈二，寬九尺。'],
+        ['narr', '你照著寫了。謝夫看了一遍，又在旁邊補了一行小字，「來的時候，請先敲門。」'],
+      ] : [
+        ['narr', '打烊以後，呂布蹲在客棧的大門前面，拿著一把尺量門板。'],
+        ['player', '你又想拆我們的大門？'],
+        ['lubu', '誰要拆！吾在學怎麼裝門！'],
+        ['lubu', '少掌櫃，吾想了很久。吾在這裡吃得飽、睡得好，出門回來還有人留飯。'],
+        ['lubu', '那個鐵人也有家，可是他家的門，被吾撞壞了。'],
+        ['lubu', '吾攻過那麼多座城，從來沒有回頭替人家修過一扇門。這一次，吾想修。'],
+        ['player', '那麼大的門，你要去哪裡找？'],
+        ['lubu', '虎牢關啊！那裡的城門空著一千年了，吾去扛一扇過來！'],
+        ['player', '扛一扇……城門？'],
+        ['lubu', '兩扇！吾扛一扇，赤兔拖一扇！'],
+        ['player', '那我先寫信跟謝夫說一聲，免得他以為你又來攻城。'],
+        ['lubu', '對對對！汝寫清楚，這一次，吾會先敲門！'],
+      ];
+    },
+    made() {
+      const s = Pair184.S('gate'), alone = s.out === 'xiefu';
+      return [
+        ['narr', alone ? '天還沒亮，你點著燈籠走進後山礦坑的最深處，來到偃師地宮的門口。' : '天還沒亮，你點著燈籠，跟謝夫一起走進後山礦坑的最深處，來到偃師地宮的門口。'],
+        ['narr', '兩扇銅門一扇歪在旁邊，一扇躺在地上。上面真的有一個肩膀的印子，旁邊還有兩道細細的刮痕。'],
+        ...(alone ? [['narr', '謝夫拿著一支掃把，正在把流進來的水往外掃。'], ['xiefu', '少掌櫃，早。信收到了。謝夫已經把門框擦乾淨了。']] : [['xiefu', '門框，謝夫昨天就擦乾淨了。']]),
+        ['narr', '地面忽然一震一震的。坑道那一頭，呂布扛著一扇大得嚇人的城門走了過來，赤兔在後面拖著另一扇。'],
+        ['lubu', '鐵人！吾來了！'],
+        ['narr', '他把城門靠在牆邊，拍掉手上的灰，走到門框前面。門框裡沒有門，他還是伸出手，在石頭上敲了三下。'],
+        ['narr', '咚、咚、咚。'],
+        ['xiefu', '請問是哪一位？'],
+        ['lubu', '吾乃呂奉先！前來修門！'],
+        ['xiefu', '……請進。'],
+        ['narr', '謝夫拿出尺，把城門量了一遍，又量了一遍。'],
+        ['xiefu', '高了三寸。'],
+        ['lubu', '虎牢關的門就是這麼高！把門框鑿高三寸不就好了！'],
+        ['xiefu', '這是一個好辦法。'],
+        ['narr', '呂布扛門，謝夫鑿石頭、上門軸，你跟赤兔在旁邊遞釘子。忙了一個多時辰，最後一根門軸「喀」的一聲卡了進去。'],
+        ['narr', '兩扇城門慢慢關上。外面的水聲聽不見了，門縫裡透出燈光，是地宮裡的燈一盞一盞亮了起來。'],
+        ['xiefu', '主人的房間，不會再進水了。'],
+        ['lubu', '吾撞壞兩扇，賠兩扇。算清了沒有？'],
+        ['narr', '謝夫拿出那塊銅片，把「入侵者」底下的那個名字磨掉，在旁邊重新刻了一行字。'],
+        ['player', '「修門的人，呂布。」'],
+        ['lubu', '就這樣？不寫「天下無雙」嗎？'],
+        ['xiefu', '銅片寫不下。'],
+        ['lubu', '哼。……那吾現在可以進灶房拿饅頭了吧？'],
+        ['xiefu', '可以。請先洗手。'],
+        ['narr', '回客棧的路上，呂布問了三次今天的饅頭包什麼餡，謝夫回答了三次「饅頭沒有餡」。'],
+        Pair184.homeLine('gate'),
+      ];
+    },
+    again: () => [
+      ['narr', '打烊以後，呂布大步走進灶房拿饅頭。謝夫站在旁邊，拿著一把尺，量了量他的肩膀。'],
+      ['xiefu', '比對完成。撞壞地宮大門的人，是呂布先生。'],
+      ['lubu', '……啊。那個門啊。'],
+      ['xiefu', '照規矩，謝夫應該請入侵者離開灶房。可是謝夫查了三次，每一次都覺得不用。查不出原因。'],
+      ['lubu', '那扇門，吾改天扛一扇好的去賠汝！'],
+      ['xiefu', '明白。饅頭可以拿。請先洗手。'],
+      ['lubu', '奇怪，吾怎麼覺得，這句話好像聽汝說過？'],
+    ],
+  },
+};
+// 和好那一場的最後一句
+Pair184.homeLine = function (k) {
+  const s = Pair184.S(k), id = s.out || PAIR184[k].find(x => !G.companions[x]);
+  return ['narr', s.out ? `${COMPANIONS[id].name}回到了客棧！` : `${COMPANIONS[id].name}加入了！`];
+};
+
+for (const k of Object.keys(PAIR184)) {
+  const T = PAIR184_TEXT[k], S = () => Pair184.S(k);
+  // 已經先當客人住下來的（在祕境遇到的、上門那天還不能加入的，或選到一半離開遊戲的）：早上起衝突。上門當天就起衝突的接在 legends.js 的介紹後面
+  STORY_DAYS.push({ id: `pair_${k}_clash`, cond: () => S().keep == null && S().clash !== G.day && !!Pair184.guest(k) && !Pair184.ready(k), lines: () => T.clash(Pair184.guest(k)[1]), now: () => { S().clash = G.day; } });
+  // 地宮的門：兩邊的事以前就做完了，這一輪認出來就說要賠門
+  if (k === 'gate') STORY_DAYS.push({ id: 'pair_gate_owe', cond: () => S().keep == null && S().inv == null && Pair184.ready(k) && !!Pair184.guest(k), lines: () => T.owe(Pair184.guest(k)[1]), now: () => { S().inv = G.day; } });
+  STORY_DAYS.push(
+    // 兩邊的事都做完了：請離開的那位回來
+    { id: `pair_${k}_inv`, eve: true, cond: () => Pair184.inviteOK(k), lines: () => T.invite(), now: () => { S().inv = G.day; } },
+    // 和好：請回來的兩天以後；劍與星以前就做完兩邊的事的，第二位住下的隔天直接演。地宮的門是一早出門去修
+    { id: `pair_${k}_made`, eve: k === 'star', cond: () => (S().inv != null && G.day >= S().inv + 2 && (Pair184.apart(k) || !!Pair184.guest(k))) || (k === 'star' && S().keep == null && Pair184.ready(k) && !!Pair184.guest(k, true)),
+      lines: () => T.made(), now: () => Pair184.back(k) },
+    // 以前的周目和好過：兩位都在客棧以後，演一小段重逢
+    { id: `pair_${k}_again`, eve: true, cond: () => S().made == null && !!(G.pairOK184 && G.pairOK184[k]) && G.day < TOTAL_DAYS - 3 && PAIR184[k].every(id => G.companions[id] && State.available(id) && Story.joinAfter(id)), lines: () => T.again() },
+  );
+}
+
+// 劍無歸已經在客棧、還沒有人說過流霞仙島（舊存檔、多周目直接加入的）：找一天早上說
+STORY_DAYS.push({ id: 'v184_xia', cond: () => !!G.companions.yan && State.available('yan') && Story.joinAfter('yan') && !G.companions.yaoguang && !Secrets.heard('r_xia'),
+  lines: () => XIA_YAN_LINES.map(l => [...l]), now: () => Secrets.hear('r_xia') });
+
+// 支線（第二輪起）：起衝突以後才出現
+QUESTS.push(
+  { id: 'pair_star', kind: 'side', name: '同一張桌子', cast: ['yan', 'yaoguang'], reward: '劍無歸、瑤光都能留在客棧', teaser: '', noHint100: true,
+    desc: '劍無歸的心魔讓劍氣越來越凌厲，瑤光心口的星光受不了，兩個人沒辦法住在同一個屋簷下。',
+    started: () => Cycle.ng() && (Pair184.S('star').clash != null || Pair184.S('star').made != null),
+    result: () => Pair184.S('star').made != null ? '兩個人都留下來了' : null,
+    steps: [
+      { text: '選一位留下來，另一位先回去', done: () => Pair184.S('star').keep != null || Pair184.S('star').made != null },
+      { text: '劍無歸過了心魔這一關，劍氣收得住', done: () => Pair184.cared('yan'), open: () => Pair184.S('star').keep != null },
+      { text: '瑤光的光在人間站穩', done: () => Pair184.cared('yaoguang'), open: () => Pair184.S('star').keep != null },
+      { text: '寫信請離開的那位回來', done: () => Pair184.S('star').inv != null || Pair184.S('star').made != null },
+      { text: '兩個人坐同一張桌子', done: () => Pair184.S('star').made != null },
+    ] },
+  { id: 'pair_gate', kind: 'side', name: '地宮的大門', cast: ['xiefu', 'lubu'], reward: '謝夫、呂布都能留在客棧', teaser: '', noHint100: true,
+    desc: '呂布剛醒來的時候，撞壞了偃師地宮的大門。謝夫把他當成入侵者，一看到他就抓起盤子丟。',
+    started: () => Cycle.ng() && (Pair184.S('gate').clash != null || Pair184.S('gate').inv != null || Pair184.S('gate').made != null),
+    result: () => Pair184.S('gate').made != null ? '兩個人都留下來了' : null,
+    steps: [
+      { text: '選一位留下來，另一位先回去', done: () => Pair184.S('gate').keep != null || Pair184.S('gate').inv != null || Pair184.S('gate').made != null },
+      { text: '謝夫把客棧的人當成家人', done: () => Pair184.cared('xiefu'), open: () => Pair184.S('gate').keep != null },
+      { text: '呂布把客棧當成自己的家', done: () => Pair184.cared('lubu'), open: () => Pair184.S('gate').keep != null },
+      { text: '找人來修地宮的大門', done: () => Pair184.S('gate').inv != null || Pair184.S('gate').made != null },
+      { text: '把新的大門裝上去', done: () => Pair184.S('gate').made != null },
+    ] },
+);
+for (const id of ['pair_star', 'pair_gate']) { const q = QUESTS.find(x => x.id === id); q.ng = true; QUEST[id] = q; }
+Keep85.wrapQuests();   // 完成以後跟其他支線一樣，下一輪保留
+// 任務卡上下一步的提示（veil.js）；中間兩步各在那個人留下來的那一年做，直接列出來
+Object.assign(SIDE_VEIL, {
+  pair_star: ['晚上再找剛住下來的那一位談一談。', '', '', '兩個人心裡的事都放下以後，打烊時多陪陪留下來的那一位。', '信寄出去了。過兩天，記得留意客棧門口。'],
+  pair_gate: ['晚上再找剛住下來的那一位談一談。', '', '', '兩個人都把客棧當成家以後，打烊時多陪陪留下來的那一位。', '說好過兩天去地宮。那天一早就要出門。'],
+});
+
+// 跨輪：和好過的記下來；這一輪離開的那位，等級、招式照離開時的樣子記進通關紀錄
+Cycle.onRecord(function (r) {
+  const ok = {};
+  for (const k of Object.keys(PAIR184)) {
+    const s = Pair184.S(k), b = s.bag;
+    if (Pair184.made(k)) ok[k] = 1;
+    if (!s.out || !b || G.companions[s.out]) continue;
+    r.carry.comps = r.carry.comps || {};
+    r.carry.comps[s.out] = { lv: b.lv, exp: Math.round(b.exp || 0), attr: { ...b.attr }, sk: [...(s.sk || [])] };
+    if (b.hpUp) r.carry.comps[s.out].hpUp = b.hpUp;
+    r.carry.met = [...new Set([...(r.carry.met || []), s.out])];
+  }
+  r.carry.pair184 = ok;
+}, 'v184pair');
+Cycle.onApply(function (g, rec) { g.pairOK184 = { ...((rec && rec.carry && rec.carry.pair184) || {}) }; }, 'v184pair');

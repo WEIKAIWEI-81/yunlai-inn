@@ -7041,7 +7041,7 @@ const Stage140 = (function () {
   //   直接給 {x, y}、['near', 人, dx, dy]、'home'、會自己找空位的站位（灶台旁、櫃台）照演出表寫的位置，不挪
   const AROUND = [[16, 0], [-16, 0], [0, 10], [16, 10], [-16, 10], [28, 0], [-28, 0], [16, -8], [-16, -8], [28, 10], [-28, 10], [42, 0], [-42, 0], [0, -10]];
   const taken = (x, y, who) => S.ents.some((e) => {
-    if (e.gone || e.leaving || e.id === who || e.passer || e.diner) return false;
+    if (e.gone || e.leaving || e.id === who || e.passer || e.diner || e.litter != null) return false;
     const q = e.path.length && e.target ? e.target : e;
     return Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 8;
   });
@@ -7212,7 +7212,7 @@ const Stage140 = (function () {
     e.act = null; S.props = S.props.filter((m) => m.e !== e && m.to !== e);
     const m = { e, k: kind || 'bundle', t: 0, dur: typeof sec === 'number' ? sec : 2.6 }; S.props.push(m);
     sfx(Act180.prop(m.k));   // v180：照拿出來的東西出聲
-    job(b, () => e.gone || m.t >= 0.5);
+    job(b, () => e.gone || m.t >= 0.5 || !S.props.includes(m));   // v184：手上的東西又被換成別的，這一個就算做完，不讓對話一直等
   };
   ACT.give = (b, who, to, kind) => {
     const e = find(who), r = find(to);
@@ -7230,7 +7230,7 @@ const Stage140 = (function () {
         m = { e, to: r, k: kind || 'bundle', t: 0, dur: 2.8, fly: 0.5 }; S.props.push(m);
         sfx(Act180.prop(m.k));
       }
-      return m.t >= m.fly + 0.15;
+      return m.t >= m.fly + 0.15 || !S.props.includes(m);
     });
   };
   ACT.slash = (b, who, n) => {
@@ -7248,6 +7248,26 @@ const Stage140 = (function () {
       return false;
     });
   };
+  // v184：['toss', 誰, 幾個, { x, y }]：抓起盤子一個接一個丟出去，砸在 (x, y) 附近，碎片留在地上；['sweep'] 把碎片撿乾淨
+  //   碎片是一個沒有名字的人物（look.litter），跟人一起照前後順序畫，演完就不見
+  ACT.toss = (b, who, n, at) => {
+    const e = find(who); if (!e || !at) return;
+    const N = Math.max(1, Math.min(6, n || 3)), T = 0.38, fly = 0.42;
+    e.act = null; e.pose = null; facePt(e, at);
+    let t = 0, k = 0, hit = 0;
+    const to = (i) => ({ x: at.x + ((i * 17) % 23) - 11, y: at.y + ((i * 7) % 9) - 4 });
+    job(b, (j, dt) => {
+      if (e.gone) return true;
+      t += dt;
+      while (k < N && t >= k * T) { const p = to(k); S.fx.push({ k: 'dish', x: e.x + 6 * (e.face || 1), y: e.y - 13, x1: p.x, y1: p.y - 9, t: 0, dur: fly }); sfx('swing_dart'); k++; }
+      while (hit < k && t >= hit * T + fly) { const p = to(hit), m = mk(null, p.x, p.y, { look: { litter: true } }); m.litter = hit; m.t0 = 0; S.ents.push(m); sfx('clatter'); hit++; }
+      const u = t - (k - 1) * T;
+      e.dx = k <= N && u < 0.14 ? 2 * (e.face || 1) : 0;
+      if (hit >= N) { e.dx = 0; return true; }
+      return false;
+    });
+  };
+  ACT.sweep = () => { S.ents = S.ents.filter((m) => m.litter == null); };
   // v149（2026-12-19 使用者要求：蘇嵐在屋頂練劍、姜鐵兒打鐵要演出來）
   //   ['practice', 誰, 'sword'|'forge'|'chop'|'wok', 秒]：照晚上的招牌動作（art-01 的 Life32.ACTS）從起手式開始做幾秒，做完放下
   //   練劍：劈下去、回身上撩各劃一道劍光，帶揮劍聲；打鐵：錘子每敲在鐵砧上一下「噹」一聲（火星是動作本身畫的）
@@ -7589,6 +7609,7 @@ const Stage140 = (function () {
       for (const m of S.props) m.t += dtAll;
       S.props = S.props.filter((m) => m.t < m.dur && !m.e.gone);
       for (const m of S.fx) m.t += dtAll;
+      for (const m of S.ents) if (m.litter != null) m.t0 += dtAll;
       S.fx = S.fx.filter((m) => m.t < m.dur && !(m.e && m.e.gone));
       if (S.quake && (S.quake.t += dtAll) >= S.quake.dur) S.quake = null;
       if (S.flash && (S.flash.t += dtAll) >= S.flash.dur) S.flash = null;
@@ -7652,6 +7673,7 @@ const Stage140 = (function () {
       let all = true;
       for (const e of S.ents) {
         if (e.gone) continue;
+        if (e.litter != null) { e.gone = true; continue; }   // v184：地上的碎片
         const h = e.id ? home(e.id) : null;
         if (!h && e.keep) continue;   // 這一場剛加入的人（keep）：不走出店門，畫面還回去以後照平常的位置畫
         if (!h && e.hold157) {
@@ -7699,7 +7721,7 @@ const Stage140 = (function () {
           Stage140.icon(g, m.k, x, y);
         }
         // v142：發光（畫在人身上）、劍光、手上的東西
-        for (const f of S.fx) { if (f.k === 'glow') Stage140.glowFx(g, f, off); else if (f.k === 'slash') Stage140.slashFx(g, f, off); }
+        for (const f of S.fx) { if (f.k === 'glow') Stage140.glowFx(g, f, off); else if (f.k === 'slash') Stage140.slashFx(g, f, off); else if (f.k === 'dish') Stage140.dishFx(g, f, off); }
         for (const m of S.props) {
           const e = m.e, hand = (q) => ({ x: q.x + 5 * (q.face || 1) + (q.dx || 0), y: q.y - 9 + Stage140.lift(q) });
           let x, y;
@@ -7771,6 +7793,23 @@ const Stage140 = (function () {
       }
       g.globalAlpha = 1;
     },
+    // v184：飛出去的盤子：邊飛邊轉（正面、斜面、側面）
+    dishFx(g, f, off) {
+      const u = f.t / f.dur, x = R(f.x + (f.x1 - f.x) * u - off), y = R(f.y + (f.y1 - f.y) * u - Math.sin(Math.PI * u) * 12), k = Math.floor(f.t * 16) % 3;
+      const P = (c, px, py, w, h) => { g.fillStyle = c; g.fillRect(x + px, y + py, w, h); };
+      if (k === 0) { P('#3a3a4a', -4, -1, 9, 3); P('#f4f0e6', -3, -1, 7, 2); P('#4a78c0', -2, 0, 5, 1); }
+      else if (k === 1) { P('#3a3a4a', -3, -3, 7, 7); P('#f4f0e6', -2, -2, 5, 5); P('#4a78c0', -1, -1, 3, 3); P('#f8f4ea', 0, 0, 1, 1); }
+      else { P('#3a3a4a', -1, -4, 3, 9); P('#f4f0e6', 0, -3, 1, 7); P('#4a78c0', 0, -1, 1, 3); }
+    },
+    // v184：地上的碎盤子：剛砸到的時候往四面彈開，之後留在地上
+    litterFx(g, e) {
+      const x = R(e.x), y = R(e.y), out = Math.min(1, (e.t0 || 0) / 0.3);
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + e.litter * 0.7, d = (4 + (k % 3) * 3) * out, px = R(x + Math.cos(a) * d), py = R(y + Math.sin(a) * d * 0.4 - 9 * (1 - out) - Math.sin(out * Math.PI) * 5);
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px, py + 1, 2, 1);
+        g.fillStyle = k % 3 === 1 ? '#4a78c0' : k % 2 ? '#d8d2c4' : '#f8f4ea'; g.fillRect(px, py, k % 3 ? 2 : 1, 1);
+      }
+    },
     // 身上發光：一層淡淡的光罩著人，光點往上飄
     glowFx(g, f, off) {
       const e = f.e, x = R(e.x - off + (e.dx || 0)), y = R(e.y) + Stage140.lift(e);
@@ -7801,6 +7840,8 @@ const Stage140 = (function () {
           P('#3a3a4a', -4, -2, 9, 1); P('#f4f0e6', -4, -1, 9, 1); P('#e8e2d4', -3, 0, 7, 2); P('#4a6aa8', -3, 0, 7, 1); P('#d8a050', -3, -2, 7, 1);
           for (let i = 0; i < 3; i++) { const ph = ((t || 0) * 1.1 + i / 3) % 1; P('#f0f0f0', -2 + i * 2 + R(Math.sin(ph * 6) * 0.6), -4 - R(ph * 6)); }
           break;
+        case 'plate': P('#3a3a4a', -4, -3, 9, 7); P('#f4f0e6', -3, -2, 7, 5); P('#4a78c0', -2, -1, 5, 3); P('#f8f4ea', -1, 0, 3, 1); break;
+        case 'bun': P('#6a5040', -3, -2, 7, 5); P('#fbf2e2', -2, -2, 5, 4); P('#fffdf6', -1, -3, 3, 1); P('#e0cba8', -2, 1, 5, 1); break;
         case 'blade': for (let i = 0; i < 8; i++) { P('#e8f0f8', -3 + i, 3 - i); P('#7a8898', -3 + i, 4 - i); } P('#c8a040', -4, 2, 3, 1); P('#c8a040', -3, 1, 1, 3); P('#5a3a2a', -5, 4, 1, 2); break;
         case 'arrow': for (let i = 0; i < 9; i++) P('#8a6a3a', -4 + i, 4 - i); P('#d0d8e0', 4, -5, 2, 1); P('#d0d8e0', 5, -4, 1, 1); P('#f0e8d8', -5, 4, 1, 1); P('#f0e8d8', -4, 5, 1, 1); P('#f0e8d8', -6, 5, 1, 1); break;
         case 'hammer': P('#7a5030', 0, -2, 1, 7); P('#2a2a34', -3, -5, 7, 4); P('#6a6a78', -2, -5, 5, 1); P('#4a4a56', -2, -4, 5, 2); break;
@@ -7893,6 +7934,7 @@ const Stage140 = (function () {
     const de0 = Layers.below('Sim.drawEntity', 'v140stage', Sim);
     Layers.add('Sim.drawEntity', 'v140stage', function (g, e) {
       if (!e || !e.st140) return de0.apply(this, arguments);
+      if (e.litter != null) return Stage140.litterFx(g, e);   // v184
       if (e.look && e.look.beast157) { if (Beast157.draw(g, e)) return; }   // v157：演出裡的駱駝（art-08 的 v157camel）
       if ((e.pose || e.bendT) && (e.moving || (e.path && e.path.length))) { e.pose = null; if (e.bendT) { e.bendT = 0; e.bend = 0; } }   // v142：一走動就站起來
       const flip = e.face === -1, dx = e.dx || 0, dy = e.dy || 0;

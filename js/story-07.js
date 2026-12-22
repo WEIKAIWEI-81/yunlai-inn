@@ -697,11 +697,12 @@ const R52 = {
   selfKey(id) { const P = R52.P(); return id === 'jinling' && P && P.m1j ? 'm1' : 0; },
   // ---------- 台詞 ----------
   lines(key) { return ((typeof V52_RETURN !== 'undefined' && V52_RETURN[key]) || R52_M1J[key] || []).map(l => l.slice()); },
-  joinLine(id) { return ['narr', `${State.name(id)}加入了！`]; },
+  joinLine(id) { return Pair184.blocked(id) ? Pair184.stayLine(id) : ['narr', `${State.name(id)}加入了！`]; },   // v184：另一位合不來的已經在客棧，先當客人住下來
   // ---------- 加入 ----------
   join(id) {
     const P = R52.P();
     if (!P || G.companions[id]) return false;
+    if (Pair184.blocked(id)) { Pair184.visit(id); return false; }   // v184
     Story.join(id);
     const c = G.companions[id];
     if (!c) return false;
@@ -741,7 +742,7 @@ const R52 = {
       const S = R52_STORY[id];
       if (!S || S[0] !== r.areaId || G.companions[id]) continue;
       const at = R52.storyFloor(id);
-      if (at >= 0 && fi >= at && R52.storyOK(id)) out.push({ id, kind: 'story' });
+      if (at >= 0 && fi >= at && R52.storyOK(id) && !Pair184.held(id)) out.push({ id, kind: 'story' });   // v184：已經先到客棧住下、或這一輪沒有留下來的，不再遇到
     }
     return out;
   },
@@ -771,7 +772,7 @@ R52.eveDue = function () {
   const P = R52.P(), out = [];
   if (!P || !R52.eveOn()) return out;
   for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id] && (id !== 'jinling' || R52.m1jOK())) out.push([id, R52.selfKey(id)]);
-  for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]) out.push([id, 1]);
+  for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id] && !Pair184.held(id)) out.push([id, 1]);
   // 同一晚來好幾位：照場景開頭寫的時間排，傍晚的先、天黑的次之、打烊前的最後
   const when = ([id, k]) => { const t = (R52.lines(`nr-${id}-${k}`)[0] || [])[1] || ''; return /打烊/.test(t) ? 2 : /天黑|夜/.test(t) ? 1 : 0; };
   return out.sort((a, b) => when(a) - when(b));
@@ -786,7 +787,7 @@ for (const id of [...R52_SELF, ...Object.keys(R52_LATE)]) {
 }
 for (const id of Object.keys(R52_NIGHT)) {
   STORY_DAYS.push({ id: 'r52_next_' + id,
-    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.met[id] != null && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id]); },
+    cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.met[id] != null && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id] && !Pair184.held(id)); },
     lines: () => [...R52.lines(`nr-${id}-1`), ...R52.stay(`nr-${id}-1`), R52.joinLine(id)],
     now: () => { R52.join(id); } });
 }
@@ -1728,6 +1729,13 @@ const SAGA52_FOUR = {
       const L = [];
       if (star) L.push(['yaoguang', '摘星就是雪頂峰後面那座摘星台呀，以前星宮的人都從那裡上下。']);
       if (pool) L.push(['yaoguang', '瑤池在流霞仙島最高的地方，那裡離天最近。']);
+      return L;
+    }
+    // v184：瑤光不在、劍無歸在的那一輪，由他說
+    if (G.companions.yan) {
+      const L = [];
+      if (star) L.push(['yan', '雪頂峰後面有一座摘星台。在孤峰上，夜裡看得到那裡的光。']);
+      if (pool) L.push(['yan', '瑤池在流霞仙島最高的地方。那張航路圖上有寫。']);
       return L;
     }
     const reach = (a) => !!(G.dungeon.reach && G.dungeon.reach[a]);

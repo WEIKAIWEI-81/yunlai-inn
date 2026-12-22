@@ -1124,7 +1124,7 @@ if (typeof GenderText !== 'undefined') GenderText.add(PACT, PACT_LOVE);
 
 const Pact45 = {
   ng() { return typeof Cycle === 'undefined' || Cycle.ng(); },
-  canLove(id) { return typeof Cycle === 'undefined' || Cycle.met(id); },
+  canLove(id) { return Cycle.canLove(id); },   // v184：第二輪起就可以，不用上一輪加入過
   flag(k, v) { const F = G.dungeon.flags; if (v === undefined) return F['pact45' + k]; F['pact45' + k] = v; },
   // 專屬事件過了沒（改版前的拜師、知己也算）
   done(id) { return !!((G.family && G.family[id]) || (G.confidant && G.confidant[id])); },
@@ -1143,7 +1143,7 @@ const Pact45 = {
     if (!canLove) lines.push(...Pact45.copy(P.c1tail));
     return { lines, after: () => { P.done(); Pact45.flag('_' + id, G.day); }, note: P.note };
   },
-  // 戀人事件現在會不會出現（需於先前周目已邀入隊，下周目重逢起才能成為戀人）
+  // 戀人事件現在會不會出現（以前的周目邀過；劍無歸、瑤光從第二輪起第一次加入也可以，見 Cycle.canLove）
   loveReady(id) {
     if (typeof G === 'undefined' || !G || typeof HEART_Q === 'undefined' || !HEART_Q[id] || !PACT_LOVE[id] || !G.companions[id] || !Pact45.canLove(id)) return false;
     if (!Pact45.done(id) || !Hearts.ready(id) || Pact45.asked(id) || G.partner || Pact45.taken(id)) return false;

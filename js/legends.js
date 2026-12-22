@@ -627,15 +627,18 @@ const Legends = {
   },
   visiting(id) { return (G.visitors || []).some(v => v.id === id); },
   // v138：照劇情住下來的傳說夥伴，住下的隔天以後才能邀請（踢館輸了上門的對手、被喚來的人不算）
-  settled(id) { const v = (G.visitors || []).find(x => x.id === id); return !v || !!v.rival || !!v.recall || !LEGENDS[id] || !Number.isFinite(v.since) || G.day > v.since; },
+  //   v184：合不來的兩位（story-11 的 Pair184）還沒談開以前，也先不能邀請
+  settled(id) { if (Pair184.waiting(id)) return false; const v = (G.visitors || []).find(x => x.id === id); return !v || !!v.rival || !!v.recall || !LEGENDS[id] || !Number.isFinite(v.since) || G.day > v.since; },
   talk(id) {
     const L = LEGENDS[id];
     if (!L || G.companions[id]) return [];
     if (L.need()) {
-      G.visitors = G.visitors.filter(v => v.id !== id);
+      if (Pair184.blocked(id)) return Pair184.waitLines(id);   // v184：另一位在客棧、兩人還合不來，要等兩人談過才決定誰留下
+      const Y = Pair184.yes(id) || L.yes;   // v184：剛上門就被留下來的，還沒住過幾天
+      G.visitors = (G.visitors || []).filter(v => v.id !== id);
       Story.join(id);
       G.companions[id].aff = 40;
-      return L.yes.map(l => [...l]);
+      return Y.map(l => [...l]);
     }
     return L.no.map(l => [...l]);
   },
@@ -643,8 +646,9 @@ const Legends = {
 // 投宿：打倒祕境頭目的隔天早上（有空房才住進來，見 hearts.js）
 for (const id of Object.keys(LEGENDS)) {
   STORY_DAYS.push({ id: 'legend_' + id, cond: () => G.story.arrive && G.story.arrive[id] != null && G.day >= G.story.arrive[id] && !G.companions[id],
-    lines: () => LEGENDS[id].intro.map(l => [...l]),
-    now: () => { G.visitors = G.visitors || []; if (!Legends.visiting(id)) G.visitors.push({ id, since: G.day }); } });
+    // v184：另一位合不來的已經在客棧，兩人接著就起衝突，最後那句「等他住上一兩天」先不說
+    lines: () => { const L = LEGENDS[id].intro.map(l => [...l]); return Pair184.meets(id) ? [...L.slice(0, -1), ...Pair184.meetLines(id)] : L; },
+    now: () => { if (Pair184.meets(id)) Pair184.meet(id); G.visitors = G.visitors || []; if (!Legends.visiting(id)) G.visitors.push({ id, since: G.day }); } });
 }
 
 // ---------------- 傳說夥伴的支線 ----------------
@@ -652,12 +656,13 @@ const legendQuest = (qid, id, rumor, mapFlag, mapText, mapHint, boss, area, reli
   id: qid, kind: 'side', name: `${COMPANIONS[id].title}・${COMPANIONS[id].name}`, cast: [id], reward: '傳說夥伴',
   teaser: '', desc: MAP_RUMORS[rumor].text,
   started: () => Secrets.heard(rumor) || !!G.companions[id],
-  result: () => G.companions[id] ? '加入' : null,
+  // v184：這一輪沒有留下來（跟另一位合不來）：算有結果，下一輪可以再請（story-08 的 KEEP85_FAIL）
+  result: () => G.companions[id] ? '加入' : Pair184.out(id) ? '沒有留下' : null,
   steps: [
     { text: '聽到祕境的傳聞', done: () => Secrets.heard(rumor) || !!G.companions[id] },
     { text: `取得「${mapText}」`, done: () => !!G.dungeon.flags[mapFlag] || !!G.companions[id], hint: mapHint },
     { text: `打倒「${DUNGEONS[area].floors[2].name}」的${ENEMIES[boss].name}`, done: () => Story.boss(boss) || !!G.companions[id], hint: `夜間祕境「${DUNGEONS[area].name}」第 3 層` },
-    { text: `取得「${relic}」，等待有緣人上門`, done: () => Legends.visiting(id) || !!G.companions[id], hint: '打倒頭目的隔天早上' },
+    { text: `取得「${relic}」，等待有緣人上門`, done: () => Legends.visiting(id) || !!G.companions[id] || Pair184.out(id), hint: '打倒頭目的隔天早上' },
     { text: `邀請${COMPANIONS[id].name}加入`, done: () => !!G.companions[id], hint: `晚上找${COMPANIONS[id].name}交談；${LEGENDS[id].needText}` },
   ],
 });

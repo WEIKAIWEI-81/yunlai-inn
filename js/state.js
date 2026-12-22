@@ -212,7 +212,7 @@ const State = {
       g.hearts = g.hearts || {};
       g.banquets = g.banquets || {};
       g.mapRumors = g.mapRumors || {};
-      if (g.companions.yaoguang && g.mapRumors.r_xia == null) g.mapRumors.r_xia = g.day;
+      if ((g.companions.yaoguang || g.companions.yan) && g.mapRumors.r_xia == null) g.mapRumors.r_xia = g.day;
       State.syncRooms(g);
       for (const v of g.visitors || []) if (!g.companions[v.id] && !g.rooms.some(r => r.occ === 'L:' + v.id)) { const r = g.rooms.find(x => !x.occ); if (r) { r.occ = 'L:' + v.id; r.dirty = false; } }
       g.ver = 8;

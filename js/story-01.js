@@ -148,14 +148,14 @@ const MateQuest = {
     const c = G && G.companions[id];
     if (!(c && G.mqHold && G.mqHold[id] && MateQuest.done(id) && c.aff >= 100 && State.available(id))) return false;
     if (G.mqDay && Number.isFinite(G.mqDay[id]) && G.day <= G.mqDay[id]) return false;   // v138：支線最後一段聊完的隔天以後才告白
-    if (typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)) return false;
+    if (typeof Cycle !== 'undefined' && !Cycle.canLove(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)) return false;
     return G.confidant && G.confidant[id] ? !G.partner : c.bonds === 3;
   },
   // v136：好感 100 的心意事件要不要先擋下來（有專屬支線、還沒走完；家人型的夥伴也一樣）。跟現在有沒有戀人無關
   holdNow(id) {
     const R = typeof ROMANCE !== 'undefined' && ROMANCE[id];
     if (!R || !MateQuest.has(id) || MateQuest.done(id)) return false;
-    return !(typeof Cycle !== 'undefined' && !Cycle.met(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id));
+    return !(typeof Cycle !== 'undefined' && !Cycle.canLove(id) && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id));
   },
   // 蘇嵐留下、羈絆到 3：夜裡親自傳授她自創的劍招（v52 改名「蘇嵐劍訣」，id 仍是 qinglan）
   teachReady(id) {
@@ -166,7 +166,7 @@ const MateQuest = {
   romantic(id) {
     const R = typeof ROMANCE !== 'undefined' && ROMANCE[id];
     if (!R || !G || (G.partner && G.partner !== id)) return false;
-    const met = typeof Cycle === 'undefined' || Cycle.met(id);
+    const met = typeof Cycle === 'undefined' || Cycle.canLove(id);
     if (!met && typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id)) return false;
     if (id === 'yan') return typeof Hearts !== 'undefined' && Hearts.ready('yan');
     return !R.family && !!R.ask;
@@ -186,7 +186,7 @@ const MateQuest = {
     if (id === 'qing' && c.bonds >= 1 && typeof Story !== 'undefined' && !Story.f('qingChoice')) return null;
     if (c.bonds < 3) return 'bond';
     if (typeof Hearts !== 'undefined' && typeof HEART_Q !== 'undefined' && HEART_Q[id] && !Hearts.over(id) && !Hearts.ready(id)) {
-      const met = typeof Cycle === 'undefined' || Cycle.met(id);
+      const met = typeof Cycle === 'undefined' || Cycle.canLove(id);
       if (met || !(typeof C1_LEGENDS !== 'undefined' && C1_LEGENDS.includes(id))) return Hearts.st(id).wait != null ? null : 'heart';
     }
     return typeof ROMANCE !== 'undefined' && ROMANCE[id] ? 'heart' : null;
@@ -316,8 +316,8 @@ const MateQuest = {
   // 挑一句閒聊：有合乎情境的（好感、季節、節日、天氣）就比較常說；盡量不重複最近說過的
   pickLine(id) {
     MateQuest.mergeChat();
-    const base = (COMPANIONS[id].chat || []).filter(t => typeof t === 'string');
-    const ctx = (CHAT_MORE[id] || []).filter(t => t && typeof t === 'object' && t.t).filter(o => { o._id = id; return MateQuest.ctxOK(o); }).map(o => o.t);
+    const base = (COMPANIONS[id].chat || []).filter(t => typeof t === 'string' && Pair184.hereOK(id, t));   // v184：提到劍無歸、瑤光、謝夫、呂布的，那個人在客棧才說
+    const ctx = (CHAT_MORE[id] || []).filter(t => t && typeof t === 'object' && t.t).filter(o => { o._id = id; return MateQuest.ctxOK(o) && Pair184.hereOK(id, o.t); }).map(o => o.t);
     const rec = MateQuest.recent[id] || (MateQuest.recent[id] = []);
     const fresh = (L) => { const f = L.filter(t => !rec.includes(t)); return f.length ? f : L; };
     let line = null;

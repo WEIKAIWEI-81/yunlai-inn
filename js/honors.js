@@ -26,6 +26,7 @@ const Mask = {
     if (id === 'player') return true;
     if (typeof G !== 'undefined' && G && ((G.companions && G.companions[id]) || (G.left && G.left[id]))) return true;
     if (Mask.faced(id)) return true;
+    if (Pair184.named(id)) return true;   // v184：沒有留下來，走的時候報過名字
     if (Mask.SELF_NAMED[id] && typeof G !== 'undefined' && G && (G.visitors || []).some((v) => v && v.id === id)) return true;   // v164
     return !!Mask.met()[id];
   },

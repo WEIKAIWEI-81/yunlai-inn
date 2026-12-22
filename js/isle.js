@@ -1,6 +1,6 @@
 // 用途：流霞仙島的採集地、仙材與夜探地圖
 // ============================================================
-//  v9：流霞仙島 — 瑤光加入後開放的白天採集地與夜間探索地圖
+//  v9：流霞仙島 — 瑤光或劍無歸加入後開放的白天採集地與夜間探索地圖
 //  島上的六種仙材人間買不到（行商也不賣），只能在島上找。
 //  （載入順序：… → legends → … → flip → isle → …）
 // ============================================================
@@ -34,12 +34,14 @@ Object.assign(ICON_DEFS, {
   R('xiafeast',      '流霞仙宴',   '仙膳', '湯羹', { xiapeach: 1, cloudtea: 1, dragonshrimp: 1, jadeshroom: 1 }, 680, 70, ['甜', '鮮', '補', '清'], 5, '#ffc8a8'),
 ].forEach(r => { RECIPES.push(r); RECIPE[r.id] = r; });
 
-// ---------------- 解鎖：瑤光加入時說起仙島 ----------------
-MAP_RUMORS.r_xia = { month: 1, src: ['story'], text: '瑤光說，她在天上的時候，常常看著東海外一座「流霞仙島」：晚霞四季不散，島上長著人間沒有的蟠桃、仙茶與仙蝦。只要有她指路，就找得到航路。' };
-SECRETS.area.xia = { rumor: 'r_xia', conds: [{ text: '瑤光加入客棧', ok: () => !!G.companions.yaoguang }] };
-SECRETS.loc.xia = { rumor: 'r_xia', conds: [{ text: '瑤光加入客棧', ok: () => !!G.companions.yaoguang }] };
+// ---------------- 解鎖：瑤光或劍無歸加入時說起仙島 ----------------
+// v184（作者 2026-12-22）：劍無歸和瑤光同一輪只能留一位，先加入的那一位都會說出仙島在哪裡
+const xiaRoute = () => !!(G.companions.yaoguang || G.companions.yan);
+MAP_RUMORS.r_xia = { month: 1, src: ['story'], text: '東海外面有一座「流霞仙島」，晚霞四季不散，島上長著人間沒有的蟠桃、仙茶與仙蝦。瑤光在天上看過它，劍無歸看過別人畫的航路，有他們指路就找得到。' };
+SECRETS.area.xia = { rumor: 'r_xia', conds: [{ text: '有人說出航路', ok: xiaRoute }] };
+SECRETS.loc.xia = { rumor: 'r_xia', conds: [{ text: '有人說出航路', ok: xiaRoute }] };
 LOCATIONS.push({ id: 'xia', name: '流霞仙島', days: 4, req: 70, month: 1, secret: true,
-  desc: '瑤光從天上看見的仙島，晚霞四季不散。島上的蟠桃、仙茶、仙蝦，人間一樣也買不到。',
+  desc: '東海外面的一座仙島，晚霞四季不散。島上的蟠桃、仙茶、仙蝦，人間一樣也買不到。',
   loot: [['xiapeach', 1, 2, 0.45], ['cloudtea', 1, 2, 0.45], ['dragonshrimp', 1, 2, 0.4], ['xiaegg', 1, 2, 0.35], ['moondew', 1, 1, 0.3], ['jadeshroom', 1, 1, 0.15]],
   tools: ['jadesteamer', 'dustpearl', 'spiritsoil', 'jadefan', 'cloudboots'], toolChance: 0.15 });
 const XIA_JOIN_LINES = [
@@ -48,12 +50,20 @@ const XIA_JOIN_LINES = [
   ['yaoguang', '我記得航路。下次……我們一起去好不好？'],
   ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
 ];
+// 劍無歸說的：航路是三百年前那位故人畫給他看的，茶約（hearts.js）之前不說是誰
+const XIA_YAN_LINES = [
+  ['yan', '你們店裡的茶不差，可是還不是最好的。'],
+  ['yan', '東海外面有一座流霞仙島，山頂上長著雲頂茶。以前有人把航路畫給我看過，我一直沒有去。'],
+  ['player', '那麼久以前的事，你還記得怎麼走？'],
+  ['yan', '記得。拿紙筆來。'],
+  ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
+];
 (function () {
   const base = Layers.below('Legends.talk', 'isle', Legends);
   Layers.add('Legends.talk', 'isle', function (id) {
     const had = !!G.companions[id];
     const L = base.call(Legends, id);
-    if (id === 'yaoguang' && !had && G.companions.yaoguang) { Secrets.hear('r_xia'); L.push(...XIA_JOIN_LINES.map(l => [...l])); }
+    if (!had && G.companions[id] && (id === 'yaoguang' || (id === 'yan' && !Secrets.heard('r_xia')))) { Secrets.hear('r_xia'); L.push(...(id === 'yan' ? XIA_YAN_LINES : XIA_JOIN_LINES).map(l => [...l])); }
     return L;
   }, Legends);
 })();
@@ -96,7 +106,7 @@ Object.assign(MONSTER_TALK, {
 });
 
 // ---------------- 地圖 ----------------
-DUNGEONS.xia = { name: '流霞仙島', icon: 'peach', secret: true, gain: '六種仙材、仙膳菜譜', desc: '東海外的仙島，晚霞徹夜不散。只有瑤光知道航路。', floors: [
+DUNGEONS.xia = { name: '流霞仙島', icon: 'peach', secret: true, gain: '六種仙材、仙膳菜譜', desc: '東海外的仙島，晚霞徹夜不散。知道航路的人不多。', floors: [
   { id: 'w1', name: '霞光沙洲', lv: 94, cost: 26, nodes: 3, ambush: 0.2, desc: '粉金色的沙灘一路延伸進海裡。天邊的晚霞到了半夜也不散，把浪花染成了桃紅色。',
     loot: [{ k: 'item', id: 'dragonshrimp', p: 0.3, n: [1, 1] }, { k: 'item', id: 'xiaegg', p: 0.18, n: [1, 1] }, { k: 'item', id: 'crab', p: 0.5, n: [1, 3] }, { k: 'item', id: 'goldcarp', p: 0.15, n: [1, 1] }, { k: 'money', p: 0.3, n: [60, 150] }],
     enemies: ['xiacrab', 'xiacrane'], special: { 2: 'w_shell' } },

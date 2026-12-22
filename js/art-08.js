@@ -368,6 +368,7 @@
 //   pawnshop 當舖、stele 溪邊的界碑、cottage 收鏢人家的院門、rock_road 山路上的亂石堆、glade 後山的林間空地（夜裡滿地螢火）
 // - 祕境已經有的地方直接用祕境的背景（Explore.bgFor）：lava 熔岩深淵（q5，加畫刻著「地火」的石柱）、sword_cliff 劍心崖（j3）
 // - v173：祕境裡的熔岩深淵（q5）播劇情對話時淡入這根「地火」石柱（Explore.deco.q5；戰鬥和平常走動是原本的背景）：還沒插回去時歪著、插釘那一段推正沉回去；石山上兩道熔岩會流動
+// - v184：mech_gate／mech_gate2 偃師地宮的大門（撞壞的／換上虎牢關城門的），支線「地宮的大門」用
 // - 站位寫在 Stage140.SPOT.<場景>；小船、三孔橋、土坡上的站位高度跟其他場景不一樣。演出表在 ui-06 的 PLAY140（找 v156）
 (function () {
   if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined') return;
@@ -1153,11 +1154,101 @@
     } finally { g.restore(); }
   };
 
+  // ---------- 十八、偃師地宮的大門（v184）----------
+  //   在後山礦坑最深處的岩洞裡，整面石牆中間一座方正的大門。
+  //   壞的：左邊那扇銅門歪掛在門軸上，右邊那扇倒在地上、留著一個肩膀的印子，門洞裡黑漆漆的，水一直往裡面流
+  //   修好的（mech_gate2）：換上虎牢關的城門（紅木板、鐵條、門釘、銅環），門縫透出燈光，舊銅門靠在牆邊
+  const mechGate = (fixed) => (g, R) => {
+    const B = P(), X0 = 108, X1 = 212, TOP = 40, BOT = 134, MID = 160;
+    const lit = fixed ? 1 : 0.55;
+    B.ditherGrad(g, 0, 134, ['#0c0a0c', '#141012', '#1c1614', '#241c16']);
+    // 石牆：切得很整齊的大石塊，兩邊收進岩洞裡
+    B.bricks(g, 52, 14, 268, 134, '#4a443c', { bw: 24, bh: 12, seed: 41, tone: (x, y) => -Math.abs(x - 160) / 108 * 0.2 - (y < 34 ? (34 - y) * 0.012 : 0) });
+    // 門楣、門柱：刻著齒輪紋的銅條鑲邊
+    rr(g, X0 - 14, TOP - 14, X1 - X0 + 28, 14, '#5e564a'); rr(g, X0 - 14, TOP - 14, X1 - X0 + 28, 1, '#8c8270'); rr(g, X0 - 14, TOP - 1, X1 - X0 + 28, 1, '#2a2620');
+    for (const x of [X0 - 14, X1]) { rr(g, x, TOP, 14, BOT - TOP, '#565044'); rr(g, x, TOP, 1, BOT - TOP, '#867c6a'); rr(g, x + 13, TOP, 1, BOT - TOP, '#2c2822'); }
+    for (let y = TOP + 6; y < BOT - 8; y += 14) for (const x of [X0 - 10, X1 + 4]) { rr(g, x, y, 6, 8, '#3e382e'); rr(g, x + 1, y + 1, 4, 6, '#7c6034'); rr(g, x + 1, y + 1, 4, 1, '#b08a4a'); rr(g, x + 2, y + 3, 2, 2, '#2a2218'); }
+    for (const x of [X0 - 18, X1 - 4]) { rr(g, x, BOT - 6, 22, 6, '#6a6254'); rr(g, x, BOT - 6, 22, 1, '#948a76'); }
+    B.gear(g, MID, 24, 15, '#a67c3e', { teeth: 14 });
+    B.gear(g, MID - 27, 27, 8, '#8a6632', {}); B.gear(g, MID + 27, 27, 8, '#8a6632', {});
+    if (!fixed) {
+      // 門洞裡面：往裡收的迴廊，兩邊牆上的齒輪，最裡面一點心核的青光
+      rr(g, X0, TOP, X1 - X0, BOT - TOP, '#0a090c');
+      for (let i = 0; i < 5; i++) {
+        const k = i / 5, a = X0 + 6 + k * 34, b = X1 - 6 - k * 34, t = TOP + 4 + k * 26, u = BOT - k * 26;
+        rr(g, a, t, 2, u - t, sh('#2c2620', -0.1 * i)); rr(g, b - 2, t, 2, u - t, sh('#2c2620', -0.1 * i - 0.1)); rr(g, a, t, b - a, 2, sh('#241e1a', -0.1 * i));
+      }
+      for (let y = BOT - 26; y < BOT; y++) { const w = 14 + (y - (BOT - 26)) * 1.32; rr(g, MID - w, y, w * 2, 1, y % 5 === 0 ? '#16130f' : '#1e1a16'); }
+      B.gear(g, X0 + 20, 78, 11, '#4e3c24', { shadow: false }); B.gear(g, X1 - 22, 66, 8, '#443420', { shadow: false });
+      B.ditherGlow(g, MID, 92, 24, '#58d8e0', 0.34); rr(g, MID - 1, 90, 3, 4, '#a8f4f4'); rr(g, MID, 91, 1, 2, '#ffffff');
+      // 左邊那扇銅門：上面的門軸還掛著，下面往外歪
+      for (let y = TOP + 3; y < BOT + 5; y++) {
+        const k = (y - TOP) / (BOT - TOP), x = R0(X0 - 2 - k * 15), w = R0(33 + k * 4);
+        rr(g, x, y, w, 1, '#6c5430'); rr(g, x, y, 1, 1, '#b08c4e'); rr(g, x + 1, y, 2, 1, '#8a6c3c'); rr(g, x + w - 2, y, 2, 1, '#3a2c18');
+        if (y % 22 < 3) rr(g, x + 3, y, w - 6, 1, y % 22 === 0 ? '#a07c42' : '#4e3c22');
+        if (y % 11 === 7) for (let j = 6; j < w - 5; j += 8) { rr(g, x + j, y, 2, 1, '#c8a058'); rr(g, x + j, y + 1, 2, 1, '#4a381e'); }
+        if (k > 0.24 && k < 0.36) for (let j = 5; j < w - 6; j += 3) if (B.hash(j, y, 3) > 0.6) rr(g, x + j, y, 2, 1, '#4a6a58');   // 銅綠
+      }
+      rr(g, X0 - 4, TOP + 2, 8, 5, '#3a342a'); rr(g, X0 - 3, TOP + 2, 6, 1, '#8c8270');
+    } else {
+      // 虎牢關的城門：一片一片的紅木板，鐵條、一排排門釘、銅獸環
+      for (const s of [0, 1]) {
+        const x0 = s ? MID + 1 : X0, x1 = s ? X1 : MID - 1;
+        for (let x = x0; x < x1; x++) {
+          const j = (x - x0) % 9, c = j === 0 ? '#3a120e' : j === 1 ? '#a04a34' : (Math.floor((x - x0) / 9) % 2 ? '#7c3022' : '#863628');
+          rr(g, x, TOP, 1, BOT - TOP, sh(c, s ? -0.08 : 0));
+        }
+        for (let i = 0; i < 90; i++) { const x = x0 + R0(R() * (x1 - x0 - 2)), y = TOP + R0(R() * 88); rr(g, x, y, 1, 2 + R0(R() * 4), R() < 0.6 ? '#5a2018' : '#9c5038'); }   // 木紋、風沙刮的痕跡
+        for (const y of [TOP + 2, TOP + 30, TOP + 60, BOT - 8]) { rr(g, x0, y, x1 - x0, 6, '#3c3e46'); rr(g, x0, y, x1 - x0, 1, '#747884'); rr(g, x0, y + 5, x1 - x0, 1, '#1c1e24'); for (let x = x0 + 4; x < x1 - 3; x += 8) { rr(g, x, y + 2, 2, 2, '#a4a8b4'); rr(g, x + 1, y + 3, 1, 1, '#50535e'); } }
+        for (const y of [TOP + 14, TOP + 22, TOP + 44, TOP + 52, TOP + 74]) for (let x = x0 + 6; x < x1 - 4; x += 10) { rr(g, x, y, 3, 3, '#a87c34'); rr(g, x, y, 2, 1, '#f0cc78'); rr(g, x + 2, y + 2, 1, 1, '#4a3212'); }
+        const rx = s ? MID + 9 : MID - 14; rr(g, rx, TOP + 66, 6, 6, '#b88a3c'); rr(g, rx + 1, TOP + 66, 4, 1, '#f4d488'); rr(g, rx + 1, TOP + 68, 1, 1, '#2a1a08'); rr(g, rx + 4, TOP + 68, 1, 1, '#2a1a08');
+        for (const [dx, dy, w, h] of [[0, 72, 1, 5], [5, 72, 1, 5], [1, 77, 4, 1]]) rr(g, rx + dx, TOP + dy, w, h, '#e0b860');
+      }
+      rr(g, X0, TOP - 3, X1 - X0, 3, '#746a5a'); for (let x = X0 + 2; x < X1; x += 5) rr(g, x, TOP - 3, 2, 2, '#9c917c');   // 剛鑿高的三寸，石頭還是新的
+      B.ditherGlow(g, MID, 96, 34, '#ffd080', 0.3); rr(g, MID - 1, TOP + 2, 2, BOT - TOP - 2, '#ffe2a0'); rr(g, X0 + 2, BOT - 1, X1 - X0 - 4, 1, '#ffd890');   // 門縫、門底透出來的燈光
+    }
+    // 岩洞：前面一圈岩壁和鐘乳石，左邊礦坑的木架
+    B.cavern(g, { pal: ['#0e0a0a', '#1a1412', '#2a201a', '#3c2e24', '#523e2e', '#6e543c'], seed: 23, top: 11, side: 40, stal: 26, floor: 136, cw: 15, ch: 19 });
+    floor(g, 134, '#4e463c', '#28221c', 30, 9, '#34463a');
+    for (const x of [18, 58]) { rr(g, x, 46, 6, 96, '#4a3220'); rr(g, x, 46, 2, 96, '#7a5636'); rr(g, x + 5, 46, 1, 96, '#26180e'); }
+    rr(g, 10, 40, 62, 8, '#553a24'); rr(g, 10, 40, 62, 2, '#8a6240'); rr(g, 10, 47, 62, 1, '#26180e');
+    for (const x of [22, 60]) { rr(g, x, 42, 2, 2, '#a8a294'); }
+    B.lantern(g, 41, 52, '#e8a040', true); B.ditherGlow(g, 41, 62, 44, '#ffb458', 0.34);
+    // 門兩邊的石燈：修好以後才亮
+    for (const x of [88, 232]) {
+      rr(g, x - 4, 128, 9, 14, '#565044'); rr(g, x - 4, 128, 2, 14, '#7e7462'); rr(g, x - 6, 140, 13, 4, '#665e50'); rr(g, x - 6, 126, 13, 3, '#6e6656');
+      rr(g, x - 5, 114, 11, 12, '#3a342c'); rr(g, x - 3, 116, 7, 8, fixed ? '#8ff0ee' : '#1a1814'); if (fixed) { rr(g, x - 1, 118, 3, 4, '#ffffff'); B.ditherGlow(g, x, 120, 26, '#66dce4', 0.4); }
+      rr(g, x - 7, 111, 15, 3, '#6e6656'); rr(g, x - 7, 111, 15, 1, '#948a76'); rr(g, x - 3, 108, 7, 3, '#5a5246');
+    }
+    if (!fixed) {
+      // 倒在地上的那扇銅門：斜躺著，中間凹下去一個肩膀的印子，旁邊兩道羽毛刮的細痕
+      for (let y = 0; y < 22; y++) {
+        const x = R0(226 + y * 0.9), w = R0(70 + y * 0.8), yy = 146 + y;
+        rr(g, x, yy, w, 1, y < 2 ? '#a8854a' : y > 19 ? '#2e2214' : '#6e5632'); rr(g, x, yy, 2, 1, '#94743e'); rr(g, x + w - 2, yy, 2, 1, '#3a2c18');
+        if (y % 7 === 4) for (let j = 8; j < w - 6; j += 11) { rr(g, x + j, yy, 3, 1, '#c8a058'); rr(g, x + j, yy + 1, 3, 1, '#443218'); }
+      }
+      ell(g, 272, 156, 13, 5, '#4a3820'); ell(g, 273, 157, 10, 3, '#30240f'); rr(g, 262, 152, 18, 1, '#2a1e0e'); rr(g, 264, 161, 18, 1, '#a48046');
+      BGX.line(g, 286, 149, 298, 153, '#c8a058', 1); BGX.line(g, 287, 152, 299, 156, '#c8a058', 1);
+      // 水：從右邊岩壁滲下來，沿著地面流進門裡
+      for (let y = 88; y < 146; y++) if (B.hash(1, y, 7) > 0.2) rr(g, 292 + R0(Math.sin(y * 0.4)), y, 1, 1, '#6aa0ac');
+      for (let i = 0; i < 58; i++) { const k = i / 58, x = 292 - k * 118, y = 146 - Math.sin(k * 3.1) * 3 - k * 8; rr(g, x - 3, y, 7, 2, '#2c4a52'); if (i % 3 === 0) rr(g, x - 2, y, 4, 1, '#7ab4be'); }
+      ell(g, 172, 138, 26, 3, '#26424a'); for (let i = 0; i < 9; i++) rr(g, 150 + R0(R() * 42), 136 + R0(R() * 4), 4 + R0(R() * 5), 1, '#74aeb8');
+      // 散在地上的銅片、碎石
+      for (let i = 0; i < 20; i++) { const x = 92 + R0(R() * 130), y = 143 + R0(R() * 30); rr(g, x, y, 2 + R0(R() * 3), 2, R() < 0.5 ? '#8a6c3c' : '#6a6254'); rr(g, x, y + 2, 3, 1, 'rgba(0,0,0,0.35)'); }
+    } else {
+      // 舊的銅門擦乾淨了，靠在右邊的牆上
+      for (let y = 0; y < 78; y++) { const x = R0(258 + (78 - y) * 0.1), w = 26; rr(g, x, 66 + y, w, 1, '#7a6036'); rr(g, x, 66 + y, 2, 1, '#c09a58'); rr(g, x + w - 2, 66 + y, 2, 1, '#3e2f1a'); if (y % 20 < 3) rr(g, x + 3, 66 + y, w - 5, 1, y % 20 === 0 ? '#b48c4c' : '#54401f'); if (y % 10 === 6) for (let j = 6; j < w - 4; j += 7) rr(g, x + j, 66 + y, 2, 1, '#d8b066'); }
+      ell(g, 272, 100, 8, 9, '#5a4526'); ell(g, 273, 101, 6, 7, '#3e2f18'); BGX.line(g, 266, 82, 268, 94, '#d8b066', 1); BGX.line(g, 270, 81, 271, 93, '#d8b066', 1);
+      rr(g, 256, 143, 32, 2, 'rgba(0,0,0,0.4)');
+    }
+  };
+
   const ADD = [
     ['xian_well', '地窖的仙脈井', xianWell], ['yamen', '縣衙公堂', yamen], ['ye_home', '橋頭葉家', yeHome], ['moyu_hut', '山腳的舊屋', moyuHut],
     ['creek_boat', '桃溪上', creekBoat], ['arch_bridge', '三孔橋', archBridge], ['knoll', '鎮外的小土坡', knoll], ['tianque', '雲海天闕', tianque],
     ['qingya', '青崖觀', qingya], ['shanmen', '山門', shanmen], ['pawnshop', '當舖', pawnshop], ['stele', '溪邊的界碑', stele],
     ['cottage', '收鏢的人家', cottage], ['rock_road', '山路', rockRoad], ['glade', '後山的林間空地', glade], ['lava', '熔岩深淵', dungeon('q5', firePillar)], ['sword_cliff', '劍心崖', dungeon('j3')],
+    ['mech_gate', '偃師地宮的大門', mechGate(false)], ['mech_gate2', '偃師地宮的大門', mechGate(true)],
   ];
   for (const [id, name, fn] of ADD) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }
 
@@ -1191,6 +1282,7 @@
   S.glade = at({ clearing: { x: 160, y: 160 } });
   S.lava = at({ pillar: { x: 222, y: 160 } });
   S.sword_cliff = at({});
+  S.mech_gate = S.mech_gate2 = at({ door: { x: -16, y: 160 }, sill: { x: 160, y: 142 }, sillL: { x: 140, y: 146 }, sillR: { x: 182, y: 146 } });
 })();
 
 // ===== [v157camel] 劇情演出裡的駱駝（艾山的駝隊） =====

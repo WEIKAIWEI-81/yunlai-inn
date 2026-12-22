@@ -790,7 +790,8 @@ const CUISINE_OLD = { '川菜': '烈陽', '湘菜': '赤霞', '粵菜': '南溟'
 for (const k in CUISINE_OLD) if (!CUISINES[k]) Object.defineProperty(CUISINES, k, { value: CUISINES[CUISINE_OLD[k]], enumerable: false });   // 保險：舊名字查得到
 
 // join：加入時經營能力最多到個人最大值的六成（v165 以前是「一周目七成五 × 八成」，數字照舊）
-const REALM = { names: ['', '凡境', '靈境', '仙境'], init: 0.85, join: 0.6 };
+// start：另外指定加入時數值的人（內部刻度 0～100）。謝夫是最強的廚師，一加入廚藝就是全部夥伴第一（作者 2026-12-22：60 → 72）
+const REALM = { names: ['', '凡境', '靈境', '仙境'], init: 0.85, join: 0.6, start: { xiefu: { cook: 72 } } };
 const Realm = {
   cycle() { return Math.max(1, Math.min(3, typeof Cycle !== 'undefined' ? Cycle.n() : 1)); },
   k() { return Caps.lvK(Caps.lvTop()); },   // v165：這一輪練得到最大值的幾成（照等級曲線）
@@ -809,6 +810,7 @@ const Realm = {
   for (const id in COMPANIONS) {
     const d = COMPANIONS[id]; if (!d.attr || d._v26) continue; d._v26 = true;
     for (const k in d.attr) { const lim = (STAT_CAP[id] && STAT_CAP[id][k] != null ? STAT_CAP[id][k] / 10 : 100) * REALM.join; d.attr[k] = Math.round(Math.min(d.attr[k] * REALM.init, lim)); }
+    Object.assign(d.attr, REALM.start[id]);
   }
   // —— 境界：Caps.of 回傳「這一輪練得到的上限」，Caps.full 是終極上限 ——
   const of0 = Layers.below('Caps.of', 'v26core', Caps);

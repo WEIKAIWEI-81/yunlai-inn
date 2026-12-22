@@ -3,7 +3,7 @@
 //  雲來客棧 — v14／v15 二周目：繼承、二周目限定內容、收集冊、後悔寶物
 //  （載入順序：… → cookbook → cycle → errands → abyss → ui → main）
 // ============================================================
-// v15：一周目能請到兩位傳說夥伴（劍無歸、瑤光），但傳說夥伴在一周目不能成為戀人；
+// v15：一周目能請到一位傳說夥伴（劍無歸或瑤光，v184 起二選一），但傳說夥伴在一周目不能成為戀人；
 //      謝夫、呂布的傳聞要到二周目才聽得到，「茶約」「星願」兩條戀愛任務也是二周目限定。
 //      二周目還有兩座新祕境（歸墟海眼、鏡淵）、兩位新夥伴、十二道新菜（見 abyss.js）。
 // 結局時記下「通關紀錄」，回到標題可以開始二周目：技能、等級與能力、食材、銀兩、傳聞、菜譜、道具全部自動繼承，
@@ -124,6 +124,8 @@ const Cycle = {
   // 上一輪加入過／打倒過
   met(id) { const C = Cycle.carry(); return !!(C && Cycle.ng() && (C.met || []).includes(id)); },
   beat(boss) { const C = Cycle.carry(); return !!(C && Cycle.ng() && (C.bosses || []).includes(boss)); },
+  // v184（作者 2026-12-22）：劍無歸、瑤光從第二輪起就能談戀愛（茶約、星願），不用上一輪加入過；其他人照舊看 met
+  canLove(id) { return Cycle.met(id) || (Cycle.ng() && C1_LEGENDS.includes(id)); },
   // ---------- 通關紀錄 ----------
   clearRec() { try { const s = localStorage.getItem(CLEAR_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   points(stars, trueEnd) { return 3 + (stars || 1) + (trueEnd ? 2 : 0); },
@@ -284,16 +286,16 @@ const Cycle = {
     }
     for (const [evId, cid] of [['h_yan_start', 'yan'], ['h_yao_start', 'yaoguang']]) {
       const ev = STORY_DAYS.find(e => e.id === evId); if (!ev) continue;
-      const c0 = ev.cond; ev.cond = () => Cycle.met(cid) && c0();
+      const c0 = ev.cond; ev.cond = () => Cycle.canLove(cid) && c0();
     }
-    // 首次取得的周目：劍無歸與瑤光只能成為師徒／知己，下周目重逢起才能成為戀人
+    // 一周目：劍無歸與瑤光只能成為師徒／知己，第二輪起才能成為戀人
     if (typeof Hearts !== 'undefined') {
       const gate0 = Layers.below('Hearts.gate', 'cycle', Hearts);
-      Layers.add('Hearts.gate', 'cycle', function (id) { if (C1_LEGENDS.includes(id) && !Cycle.met(id)) return null; return gate0.call(this, id); }, Hearts);
+      Layers.add('Hearts.gate', 'cycle', function (id) { if (C1_LEGENDS.includes(id) && !Cycle.canLove(id)) return null; return gate0.call(this, id); }, Hearts);
     }
     const he0 = Layers.below('Story.heartEvent', 'cycle', Story);
     Layers.add('Story.heartEvent', 'cycle', function (id) {
-      if (!C1_LEGENDS.includes(id) || Cycle.met(id)) return he0.call(Story, id);
+      if (!C1_LEGENDS.includes(id) || Cycle.canLove(id)) return he0.call(Story, id);
       const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（這一輪才剛認識，還沒有機會和${nm}成為戀人。等下周目再見面，完成「${id === 'yan' ? '茶約' : '星願'}」以後，就能聽見${nm}藏在心底的話。）`];
       if (id === 'yan') return { lines: [...R.family.map(l => [...l]), tail], after: () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); }, note: `${R.famTag || '師徒'}【${nm}】` };
       return { lines: [['yaoguang', '{P}，天上的姊姊們說，這一世，墜下來的星星還不能說「喜歡」。'], ['yaoguang', '所以……我們當最好的朋友，好不好？等下一次，我一定會先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],

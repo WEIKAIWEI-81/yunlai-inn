@@ -1103,6 +1103,7 @@ const Play140 = (function () {
         p.started = true;
         if (p.scene !== 'f1') sw.push(...Play140.sceneIn(p));
         if (s && s.start) sw.push(...s.start);
+        if (s && s.prep) sw.push(['call', () => s.prep(p) || []]);   // v184：開演前先放好的人，其他人照自動規則
         for (const [who, at] of p.placed || []) sw.push(['put', who, at]);
         if (p.gather) sw.push(['call', () => Play140.gather(p)]);   // v146
       }
@@ -1117,8 +1118,9 @@ const Play140 = (function () {
         (mode === 'with' && !choices ? A.with : A.pre).push(...c[1]);
       });
       // 演出表有寫這一句的動作，就不再自動加（v142 的小動作照加，會停住不動的動作不做在演出表動到的人身上）
-      const auto = (!s || s.auto !== false) && p.scene !== 'away' && !cued;
-      p.gx = (!s || s.auto !== false) && p.scene !== 'away';
+      if (s && s.manual && s.manual.test(t)) p.manual = true;   // v184：前半場（客人上門）照自動規則，從這一句起站位全部照演出表
+      const auto = (!s || s.auto !== false) && !p.manual && p.scene !== 'away' && !cued;
+      p.gx = (!s || s.auto !== false || s.gx) && p.scene !== 'away';   // v184：站位全部自己寫（auto: false）的演出表，寫 gx 照樣加小動作
       // 自動：旁白寫少掌櫃（和誰）到了別的地方（後院、屋頂、門口、田裡、回到大堂）：換場景
       if (auto && w === 'narr' && i > 0 && !QUOTE.test(t)) {
         const onScr = (x) => Stage140.S.ents.some((e) => e.id === x && !e.gone);
@@ -1900,7 +1902,123 @@ const CARAVAN157 = {
 };
 //  後院送別宴：駝隊的人圍著炭火坐，駱駝拴在樹旁邊（下面三筆一起用）
 const FEAST157 = [['seq', ['scene', 'rest', { player: 'mid', aishan: 'midR', c157a: 'L2', c157c: 'L1', c157b: 'R2', c157camel1: { x: 244, y: 108 } }], ['face', ['aishan', 'c157b', 'c157camel1'], 'L']]];
+//  v184：傳說夥伴二選一（story-11 的 v184pair）。走到某個人旁邊的動作：near184(誰走, 走到誰旁邊, 橫向差, 直向差)
+const near184 = (who, to, dx, dy, o) => ['call', () => { const e = Play140.ent(to); return e ? [['go', who, { x: e.x + dx, y: e.y + (dy || 0) }, o || {}]] : []; }];
+//  要站的地方旁邊有別的夥伴：開演時讓他們到大堂左邊，不擋住說話的人
+const ROOM184 = [{ x: 102, y: 140 }, { x: 104, y: 156 }, { x: 90, y: 146 }, { x: 116, y: 146 }];
+const room184 = (cast, spots, to = ROOM184) => ['call', () => Stage140.S.ents.filter((e) => e.id && !e.gone && !cast.includes(e.id) && spots.some(([x, y]) => Math.abs(e.x - x) < 26 && Math.abs(e.y - y) < 30)).map((e, i) => ['put', e.id, to[i % to.length]])];
+//  劍無歸和瑤光起衝突（留下誰都用同一張表，只會播到其中一邊）
+const STAR184 = [
+  // 瑤光上門：坐下來喝甜湯，劍無歸在窗邊那一頭
+  [/吃早飯，阿蓮端了一碗熱甜湯|剛坐下來，阿蓮端了一碗熱甜湯/, [['seq', ['go', 'yaoguang', ['seatR', 0]], ['item', 'lian', 'bowl', 3], near184('lian', 'yaoguang', -20, 4), ['give', 'lian', 'yaoguang', 'bowl']]]],
+  [/抬起頭。「喀」的一聲/, [['face', 'yan', 'R'], ['flash', '#d8ecff', 0.5], ['item', 'yaoguang', 'bowl', 1.6]]],
+  // 劍無歸上門：從她旁邊走過去
+  [/經過.*吃早飯的那一桌/, [['seq', near184('yan', 'yaoguang', -4, 18), ['flash', '#d8ecff', 0.5], ['item', 'yaoguang', 'bowl', 1.6]]]],
+  [/差一點就滅了/, [['tremble', 'yaoguang', 1.4], near184('lian', 'yaoguang', -20, 4, { run: true })]],
+  [/他往後退了一步，又退了一步，一直退到門邊/, [['seq', ['go', 'yan', { x: 40, y: 164 }], ['face', 'yan', 'R']]]],
+  [/他退得越遠，那點光就越亮/, [['glow', 'yaoguang', '#c8d8ff', 2.4]]],
+  // 留劍無歸
+  [/^嗯！摘星台離天上近/, [['go', 'yaoguang', 'midL'], ['face', 'yaoguang', 'player']]],
+  [/先退到院子的另一頭，等她走遠了/, [['out', 'yan'], ['seq', ['wait', 0.8], ['out', 'yaoguang'], ['in', 'yan', 'inside']]]],
+  [/把那串糖葫蘆用紙包好/, [['seq', ['go', 'yan', 'deskF'], ['item', 'yan', 'bundle', 1.6]]]],
+  [/他關上門，在窗邊坐了下來/, [['go', 'yan', ['seat', 0]]]],
+  // 留瑤光
+  [/這罐茶葉帶著/, [['seq', ['go', 'lian', { x: 58, y: 160 }, { run: true }], ['give', 'lian', 'yan', 'jar']]]],
+  [/劍無歸提著那罐茶葉走出大門/, [['out', 'yan']]],
+  [/心口的光慢慢亮了起來/, [['glow', 'yaoguang', '#c8d8ff', 3]]],
+  [/一點都不開心/, [['droop', 'yaoguang', 2.4]]],
+];
+//  呂布和謝夫起衝突：上門的那位站在靠門的左邊，盤子往呂布身後丟，落在大堂中間的空地上
+const gate184 = () => {
+  const v = (Pair184.guest('gate') || [])[1];
+  return v === 'xiefu' ? { xiefu: { x: 104, y: 130 }, lubu: { x: 172, y: 130 }, at: { x: 204, y: 130 }, room: [{ x: 128, y: 166 }, { x: 150, y: 168 }, { x: 172, y: 166 }, { x: 194, y: 168 }] }
+    : { xiefu: { x: 192, y: 130 }, lubu: { x: 122, y: 130 }, at: { x: 86, y: 130 }, room: [{ x: 128, y: 166 }, { x: 150, y: 168 }, { x: 172, y: 166 }, { x: 194, y: 168 }] };
+};
+const meet184 = ['call', () => {
+  const W = gate184();
+  return [room184(['lubu', 'xiefu', 'player', 'lian'], [[W.xiefu.x, 134], [W.lubu.x, 134], [W.at.x, 134], [146, 150], [164, 152]], W.room),
+    ['go', 'player', { x: 144, y: 151 }], ['go', 'lian', { x: 164, y: 153 }], ['go', 'lubu', W.lubu, { run: true }], ['go', 'xiefu', W.xiefu, { run: true }],
+    ['seq', ['wait', 0.5], ['face', 'lubu', 'xiefu'], ['face', 'xiefu', 'lubu'], ['glow', 'xiefu', '#ff6a5a', 1.8]]];
+}];
+//  丟盤子：n 個，呂布往左右各閃一次
+const toss184 = (n) => ['call', () => { const W = gate184(), L = W.lubu; return [['toss', 'xiefu', n, W.at], ['seq', ['wait', 0.25], ['go', 'lubu', { x: L.x, y: L.y - 9 }, { run: true }], ['go', 'lubu', { x: L.x, y: L.y + 7 }, { run: true }], ['go', 'lubu', L, { run: true }], ['face', 'lubu', 'xiefu']]]; }];
+const GATE184 = [
+  [/灶房裡就「哐啷」一聲。謝夫衝了出來/, [meet184]],
+  [/呂布正好從灶房走出來，嘴裡咬著一個饅頭/, [['item', 'lubu', 'bun', 2.4], meet184]],
+  [/它抱起一疊盤子，一個接一個往呂布身上丟/, [toss184(3)]],
+  [/呂布左閃右閃，一個都沒有被打中/, [toss184(4)]],
+  [/那是上個月才買的盤子/, [['jump', 'lian']]],
+  [/謝夫，停！/, [['seq', ['go', 'player', ['near', 'xiefu', 0, 14]], ['face', 'player', 'xiefu']]]],
+  [/所有人都轉過頭，看著呂布/, [['call', () => [['face', Stage140.S.ents.filter((e) => e.id && e.id !== 'lubu' && !e.gone).map((e) => e.id), 'lubu']]]]],
+  [/啊。那個門啊/, [['emote', 'lubu', '汗', 1.8]]],
+  [/吾就跟赤兔一起撞進去了/, [['jump', 'lubu']]],
+  [/整座地宮都在搖/, [['tremble', 'xiefu', 1]]],
+  [/呂布張開嘴，又閉上了/, [['emote', 'lubu', '…', 1.8]]],
+  [/他蹲了下去，把地上的碎片一片一片撿起來/, [['seq', ['call', () => { const W = gate184(); return [['go', 'lubu', { x: W.at.x + (W.lubu.x > W.at.x ? 14 : -14), y: W.at.y + 2 }]]; }], ['kneel', 'lubu'], ['wait', 0.7], ['sweep'], ['item', 'lubu', 'bundle', 1.4]]]],
+  [/做了二百九十七年的飯，辛苦了/, [['seq', ['stand', 'lubu'], ['call', () => [['go', 'lubu', gate184().lubu]]], ['face', 'lubu', 'xiefu'], ['face', 'xiefu', 'lubu']]]],
+  [/還舉著最後一個盤子/, [['item', 'xiefu', 'plate', 2.2], ['call', () => (PAIR184_TEXT.gate.core() ? [['glow', 'xiefu', '#7af0e8', 1.6]] : [])]]],
+  [/它的手又抓起了那個盤子/, [['item', 'xiefu', 'plate', 6], ['emote', 'lubu', '汗', 1.6]]],
+  // 留謝夫
+  [/他大步走到門口，又走了回來/, [['seq', ['go', 'lubu', 'inside'], ['wait', 0.3], ['go', 'lubu', 'deskF'], ['item', 'lubu', 'bundle', 1.4]]]],
+  [/馬蹄聲往北邊去了/, [['out', 'lubu']]],
+  [/謝夫走回灶台前面，卻沒有馬上點火/, [['go', 'xiefu', 'stove']]],
+  // 留呂布
+  [/你把偃甲心核放回謝夫的胸口/, [['seq', ['give', 'player', 'xiefu', 'token'], ['glow', 'xiefu', '#7af0e8', 1.8], ['bow', 'xiefu']]]],
+  [/謝夫又回過頭，把一條摺得方方正正的抹布/, [['seq', ['go', 'xiefu', 'inside'], ['go', 'lian', { x: 58, y: 162 }], ['give', 'xiefu', 'lian', 'paper']]]],
+  [/謝夫回偃師地宮去了/, [['out', 'xiefu']]],
+  [/吾是不是闖了一個很大的禍/, [['droop', 'lubu', 2]]],
+  [/他在門口站了好一會兒，才轉過身/, [['seq', ['go', 'lubu', 'inside'], ['wait', 0.4], ['face', 'lubu', 'player']]]],
+];
+//  早上在樓上醒來的（先當客人住下來的那位）從樓梯下來；在店裡的那位先坐好、或在灶房忙
+const home184 = (k) => () => {
+  const v = (Pair184.guest(k) || [])[1];
+  return k === 'star' ? (v === 'yan' ? [['put', 'yaoguang', ['seatR', 0]]] : [['put', 'yan', ['seat', 0]]]) : v === 'xiefu' ? [['put', 'lubu', 'kitchen']] : [['put', 'xiefu', 'stove']];
+};
+const first184 = (k) => ['call', () => { const v = (Pair184.guest(k) || [])[1]; return v ? [['in', v, k === 'gate' ? 'midL' : 'L2', { from: 'stairs' }]] : []; }];
 const PLAY140 = [
+  // —— v184 傳說夥伴二選一：劍無歸和瑤光（劍氣會讓瑤光心口的光變暗）、謝夫和呂布（撞壞地宮大門），文字在 story-11 的 v184pair ——
+  //   剛上門就起衝突的：前半場是原本的上門介紹（legends.js），照自動規則演，從衝突那一句起照這裡的站位
+  { when: (L, tag) => /^legend_/.test(tag || '') && L.some((l) => /心口的光晃了兩下/.test(l[1])), scene: 'f1', prep: home184('star'), manual: /「喀」的一聲|阿蓮端了一碗熱甜湯/, cue: STAR184 },
+  { when: (L, tag) => /^legend_/.test(tag || '') && L.some((l) => /有入侵者！有入侵者/.test(l[1])), scene: 'f1', prep: home184('gate'), manual: /哐啷|嘴裡咬著一個饅頭/, cue: [[/客棧大門差點被整扇撞飛/, [['in', 'lubu', 'inside', { run: true }]]], ...GATE184] },
+  { tag: 'pair_star_clash', auto: false, gx: true, start: [['put', 'player', 'mid'], ['put', 'lian', 'midR'], ['call', home184('star')], first184('star')], cue: STAR184 },
+  { tag: 'pair_star_inv', cue: [
+    [/倒了兩杯，把其中一杯推到對面/, [['item', 'yan', 'cup', 2]]],
+    [/你寫了一封短短的信/, [['item', 'player', 'paper', 2]]],
+    [/捧了一塊冰出來/, [['glow', 'yaoguang', '#d8f0ff', 2.4]]],
+    [/心口那點星光亮亮的/, [['glow', 'yaoguang', '#fff4c8', 2.6]]],
+    [/瑤光趴在桌上寫了半個時辰/, [['item', 'yaoguang', 'paper', 2.4]]],
+  ] },
+  { tag: 'pair_star_made', auto: false, gx: true, start: [['call', () => {
+      const s = Pair184.S('star');
+      const at = s.out === 'yaoguang' ? { yaoguang: { x: 30, y: 178 }, yan: ['seat', 0] } : s.out === 'yan' ? { yan: { x: 30, y: 178 }, yaoguang: 'midL' } : Pair184.made('star') && G.companions.yan && G.companions.yan.joinedDay === G.day ? { yan: { x: 40, y: 164 }, yaoguang: 'midL' } : { yaoguang: ['seatR', 0], yan: ['seat', 0] };
+      return [...Object.keys(at).map((id) => ['put', id, at[id]]), ['put', 'player', 'mid'], ['put', 'lian', 'midR']];
+    }]], cue: [
+    // 併成長長的一桌：兩個人各坐一頭，劍無歸一個位子一個位子挪過去
+    [/阿蓮把幾張桌子併成長長的一桌/, [['scene', 'f1', { yaoguang: ['seatR', 0], yan: ['seat', 0], player: 'mid', lian: 'midR' }], ['face', 'yaoguang', 'L'], ['face', 'yan', 'R']]],
+    [/你倒了第一杯茶/, [['seq', ['item', 'yan', 'cup', 1.6], near184('yan', 'yaoguang', -84, 4)]]],
+    [/第二杯喝完/, [['seq', ['item', 'yan', 'cup', 1.2], near184('yan', 'yaoguang', -60, 4)]]],
+    [/喝完第六杯/, [near184('yan', 'yaoguang', -20, 2, { slow: true }), ['face', 'yan', 'R']]],
+    [/安安穩穩地亮著/, [['glow', 'yaoguang', '#fff4c8', 3]]],
+    [/低頭看著手裡的茶杯/, [['droop', 'yan', 2.4]]],
+    [/喝甜湯喝到睡著了/, [['emote', 'yaoguang', 'zz', 3]]],
+  ] },
+  { tag: 'pair_star_again', cue: [[/看了看自己的手/, [['droop', 'yan', 1.8]]], [/^喝！/, [['jump', 'yaoguang']]]] },
+  { tag: ['pair_gate_clash', 'pair_gate_owe'], auto: false, gx: true, start: [['put', 'player', 'mid'], ['put', 'lian', 'midR'], ['call', home184('gate')], first184('gate')], cue: GATE184 },
+  { tag: 'pair_gate_inv', min: 1230, auto: false, gx: true, start: [room184(['lubu', 'xiefu', 'player', 'lian'], [[228, 158], [250, 166], [206, 158]]), ['call', () => (G.companions.lubu ? [['put', 'lubu', { x: 150, y: 140 }], ['kneel', 'lubu'], ['item', 'lubu', 'pole', 2.4], ['put', 'player', { x: 182, y: 148 }], ['face', 'player', 'lubu'], ['face', 'lubu', 'player']] : [['put', 'player', 'mid'], ['put', 'xiefu', 'midR'], ['face', 'xiefu', 'player'], ['item', 'xiefu', 'token', 2.2]])]],
+    cue: [[/謝夫拿出一塊銅片|謝夫低頭看著那塊銅片/, [['item', 'xiefu', 'token', 2.2]]], [/^誰要拆！/, [['stand', 'lubu']]], [/^你照著寫了/, [['item', 'player', 'paper', 2]]]] },
+  { tag: 'pair_gate_again', start: [['put', 'lubu', 'counterEnd'], ['put', 'xiefu', 'kdoor'], ['face', 'lubu', 'R'], ['face', 'xiefu', 'L']], cue: [[/啊。那個門啊/, [['emote', 'lubu', '汗', 1.8]]]] },
+  // 修門：在偃師地宮的大門口；門裝好以後換成新門的那張圖
+  { tag: 'pair_gate_made', scene: 'mech_gate', auto: false, start: [['call', () => [['put', 'player', 'midL'], ['put', 'xiefu', Pair184.S('gate').out === 'xiefu' ? 'sill' : 'midR'], ['hide', 'lubu'], ['face', 'player', 'R'], ['face', 'xiefu', 'L']]]], cue: [
+    [/謝夫拿著一支掃把/, [['item', 'xiefu', 'pole', 2]]],
+    [/地面忽然一震一震的/, [['quake', 1.6, 1.4], ['face', ['player', 'xiefu'], 'L'], ['in', 'lubu', 'L2', { from: 'L', slow: true }]]],
+    [/走到門框前面/, [['seq', ['quake', 0.3, 1.6], ['go', 'lubu', 'sillL'], ['face', 'lubu', 'R']], ['go', 'player', 'L1'], ['go', 'xiefu', 'sillR'], ['face', 'xiefu', 'L']]],
+    [/^咚、咚、咚。$/, [['quake', 0.9, 0.7]]],
+    [/把城門量了一遍/, [['item', 'xiefu', 'pole', 2]]],
+    [/最後一根門軸「喀」的一聲卡了進去/, [['seq', ['item', 'lubu', 'hammer', 1.4], ['quake', 0.5, 1.2], ['scene', 'mech_gate2', { player: 'L1', lubu: 'midL', xiefu: 'midR' }], ['face', ['player', 'lubu'], 'R'], ['face', 'xiefu', 'L']]]],
+    [/一盞一盞亮了起來/, [['flash', '#ffe2a0', 0.9]]],
+    [/把「入侵者」底下的那個名字磨掉/, [['item', 'xiefu', 'token', 2.4]]],
+    [/回客棧的路上/, [['out', ['lubu', 'xiefu', 'player'], { to: 'L', gap: 0.5 }]]],
+  ] },
   // —— 主線「仙魔之約」臘月初八：天還沒亮，客棧門外左邊站著仙盟、右邊站著玄冥宗，各帶三個人；少掌櫃推門出來站在中間 ——
   { tag: 'saga_finale', when: /門外已經站滿了人/, min: 5 * 60 + 50, extras: LOOK140,
     start: [['scene', 'front', { wei: 'L1', xm1: 'L2', xm2: 'L3', xm3: 'L4', yin: 'R1', mm1: 'R2', mm2: 'R3', mm3: 'R4' }],
@@ -3209,7 +3327,7 @@ const RUMOR162 = {
   BRIEF: {
     r_fox: '小狐狸點燈，五月通往青丘祭壇', r_cave: '雲霧嶺背面的仙人洞府', r_isle: '霧裡的蓬萊外島，要有舊海圖',
     r_mech: '後山底下有座偃師地宮', r_sword: '孤峰劍冢與白髮劍仙', r_lubu: '赤紅野馬，古關裡夜夜練戟', r_star: '流星落下，露出了摘星台',
-    r_xia: '瑤光說的流霞仙島', r_guixu: '海水往下流的歸墟海眼', r_jing: '白衣客說的鏡淵', r_yunque: '雲海之上的天闕',
+    r_xia: '東海外面的流霞仙島', r_guixu: '海水往下流的歸墟海眼', r_jing: '白衣客說的鏡淵', r_yunque: '雲海之上的天闕',
     r_tide: '東海邊的望潮灣', r_ladder: '斷雲天梯通往雲海', r_mine: '姜鐵兒說的西嶺礦場',
     r109_q1: '坑道裡的燈一盞一盞自己熄掉', r109_q2: '礦車自己滾進地底', r109_q3: '暗河邊會發藍光的蘑菇',
     r109_g1: '起霧的晚上，墓園傳來哭聲', r109_g2: '鎮北將軍沒拆的家信', r109_g3: '亂葬崗的紅月亮',

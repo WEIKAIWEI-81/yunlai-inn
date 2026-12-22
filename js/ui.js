@@ -1018,7 +1018,7 @@ const UI = {
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
         <div class="lc-main"><b class="lq-name">✦ ${U.esc(typeof Mask !== 'undefined' ? Mask.nm(v.id) : def.name)}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${mt(def.title)}・${v.recall ? "不知為何來到這裡" : v.rival ? "踢館輸了，今晚上門" : "神祕的住客"}</small><div class="sub">${mt(UI.shortBio(def.bio))}</div></div>
-        ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? '<button class="btn sm" disabled>剛住下來</button>' : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>`}
+        ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? `<button class="btn sm" disabled>${Pair184.waiting(v.id) ? '再等一等' : '剛住下來'}</button>` : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${!State.apOK() ? 'disabled' : ''}>交談</button>`}
       </div>`;
     }).join('');
     // v183：做完一件事重畫夜晚的面板時，留在原本捲到的地方（電腦和橫放的手機是面板自己在捲，原本每次都跳回最上面）
@@ -1090,7 +1090,7 @@ const UI = {
   },
   talkVisitor(id) {
     if (!State.apOK() || G.companions[id]) return;
-    if (typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(id)) return UI.toast('對方剛住下來，明天晚上再來聊吧');
+    if (typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(id)) return UI.toast(Pair184.waiting(id) ? '對方還有事情要想，過兩天再來聊吧' : '對方剛住下來，明天晚上再來聊吧');
     UI.spendAP();
     const lines = Legends.talk(id);
     const joined = !!G.companions[id];
