@@ -9552,8 +9552,7 @@ const Idle55 = {
       g.drawImage(spr, 0, 16, 6, 2, sx, sy + 16 - L, 6, 2);
       g.drawImage(spr, 6, 16, 6, 2, sx + 6, sy + 16 - Rr, 6, 2);
     } else g.drawImage(spr, 0, 16, 12, 2, sx, sy + 16, 12, 2);
-    g.drawImage(spr, 0, 10, 12, 6, sx, sy + 10 + ly, 12, 6);
-    g.drawImage(spr, 0, 0, 12, 10, sx, sy + ly + hy, 12, 10);
+    Move191.upper(g, spr, sx, sy + ly, 0, hy, Move191.gust(t, s));   // v191：髮尾、衣襬偶爾飄一下
     if (e.flip) g.restore();
     return true;
   },

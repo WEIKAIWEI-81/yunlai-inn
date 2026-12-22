@@ -5431,10 +5431,10 @@ const POSE39_MOTIONS = {
         const dx = arguments[5], dy = arguments[6], s = arguments[7] / 12;
         let ops = [];
         try { ops = Pose39.ops(q.p.id, q.look, q.p.st); } catch (e) { Dbg.err(e); }
-        const plain = g.globalCompositeOperation === 'source-over';
-        if (plain) Pose39.paint(g, ops, 'b', dx, dy, s);
+        const plain = g.globalCompositeOperation === 'source-over', mv = Move191.cur, of = mv && mv.p ? Move191.armOff(mv.p, s) : [0, 0];   // v191：身體傾、蹲、離地時手臂跟著走
+        if (plain) Pose39.paint(g, ops, 'b', dx + of[0], dy + of[1], s);
         const out = di0.apply(this, arguments);
-        if (plain) Pose39.paint(g, ops, 'f', dx, dy, s);
+        if (plain) Pose39.paint(g, ops, 'f', dx + of[0], dy + of[1], s);
         return out;
       }
       return di0.apply(this, arguments);
@@ -8188,7 +8188,7 @@ const MK39 = {
       }
     },
 
-    enhance(id, src, frame, pose = 'idle') {
+    enhance(id, src, frame, pose = 'idle', mv = null) {
       const d = ENEMIES[id]; if (!d || typeof document === 'undefined') return src;
       const S = src.width, c = PX.canvas(S, S), g = c.getContext('2d');
       const P0 = src.pad43 || 0, S0 = S - 2 * P0;   // 留白、身體本來的大小
@@ -8299,7 +8299,8 @@ const MK39 = {
       }
 
       // 6. 經典像素動作招式殘影
-      MonFx43.drawPoseOverlay(g, id, d, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame);
+      if (!mv) MonFx43.drawPoseOverlay(g, id, d, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame);
+      else if (mv.ov > 0) { g.globalAlpha = mv.ov; MonFx43.drawPoseOverlay(g, id, d, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame); g.globalAlpha = 1; }   // v191：光弧跟著動作亮起來再淡掉
       return c;
     },
   };
@@ -8322,6 +8323,8 @@ const MK39 = {
         const put0 = MonPix.prototype.put;
         P.put = function (x, y, L, ns) { return put0.call(this, x + m, y + m, L, ns); };
       }
+      const mv = frame >= 200 ? Move191.plan(form, pose, frame - 200) : null;   // v191：細動作的一格（art-08 的 v191motion）
+      if (mv) { pose = mv.pose; frame = mv.f; }
       const loop = frame >= 100, lp = loop ? (frame - 100) / MonArt.IDLE : null, fv = loop ? 0.5 - 0.5 * Math.cos(Math.PI * 2 * lp) : frame;
       if (loop) frame = lp < 0.5 ? 0 : 1;
       P.setPose(pose, frame);
@@ -8330,11 +8333,12 @@ const MK39 = {
         fn(P, fv, d);
         if (DETAIL_OVERLAY[form]) DETAIL_OVERLAY[form](P, loop ? fv : frame, id, d);
       } finally { MonArt.LP = null; }
+      if (mv) Move191.warp(P, m, mv);
       const tags = d.tags || [];
       const mat = materialOf(id, form, tags);
       c = P.render(d.pal || {}, { boss: MonFx43.isBoss(id, d), tags, form, mat, auraHex: MonFx43.auraHex(id, d) });
       c.pad43 = m;
-      try { c = MonFx43.enhance(id, c, frame, pose); } catch (e) { Dbg.err(e); }
+      try { c = MonFx43.enhance(id, c, frame, pose, mv); } catch (e) { Dbg.err(e); }
     }
     PX.cache.set(key, c);
     return c;
@@ -8373,6 +8377,7 @@ const MK39 = {
   // 實戰自動依狀態切換經典遊戲像素四態動作點陣圖
   if (typeof Explore !== 'undefined') {
     Layers.add('Explore.enemySprite', 'v43mon', function (id, size) {
+      try { const c = Move191.sprite(id, size || 24); if (c) return c; } catch (e) { Dbg.err(e, 'Move191'); }   // v191：細動作；下面是沒有造型資料時的舊畫法
       let fr = MonArt.frame(), pose = 'idle';
       try {
         const r = Explore.run, b = r && (r.battle || Explore.lastFoes);
@@ -9196,6 +9201,7 @@ const MK39 = {
         const R = Math.round;
         const k = (((t || 0) % A.P) + A.P) % A.P / A.P;
         const p = Object.assign({ x: 0, y: 0, lx: 0, ly: 0, hx: 0, hy: 0, st: 0, flip: false, shut: false, hide: '' }, A.body ? A.body.call(A, k, t) : null);
+        if (e.flipA) p.flip = !p.flip;   // v191：坐在桌子右邊的客人面向左邊吃
         // 必須先取整並防呆，避免浮點數造成像素模糊或頭身分離
         for (const f of ['x', 'y', 'lx', 'ly', 'hx', 'hy', 'st']) p[f] = R(p[f]) || 0;
         if (p.hx < -1) p.hx = -1; else if (p.hx > 1) p.hx = 1;
@@ -9245,11 +9251,14 @@ const MK39 = {
         if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
         try {
           if (A.back) A.back(d);
+          // v191：做動作時也會眨眼，衣襬、髮尾偶爾飄一下
+          const sd = e._s55 != null || e.phase != null ? Idle55.seed(e) : 0.37;   // 臨時拼出來的人沒有自己的節奏，用固定的，免得每一格亂跳
+          if (!p.shut && Idle55.blink(t || 0, sd, 3.8)) p.shut = true;
           const spr = Life32.spr(look, p.hide, p.shut, e.id), sx = cx - 6, sy = fy - 18;
           if (p.st) { g.drawImage(spr, 0, 16, 6, 2, sx - p.st, sy + 16, 6, 2); g.drawImage(spr, 6, 16, 6, 2, sx + 6 + p.st, sy + 16, 6, 2); }
           else g.drawImage(spr, 0, 16, 12, 2, sx, sy + 16, 12, 2);
-          g.drawImage(spr, 0, 10, 12, 6, sx + p.lx, sy + 10 + p.ly, 12, 6);
-          g.drawImage(spr, 0, 0, 12, 10, sx + p.lx + p.hx, sy + p.ly + p.hy, 12, 10);
+          const gs = Move191.gust(t || 0, sd);
+          Move191.upper(g, spr, sx + p.lx, sy + p.ly, p.hx, p.hy, gs);
           if (A.front) A.front.call(A, d);
           // 招牌動作柔和靈光點綴（只保留與動作節拍同步的微光，不再亂疊錯位火花）
           const actName = e.act, fx = (specOf(look, e.id).fx) || '#ffe088';

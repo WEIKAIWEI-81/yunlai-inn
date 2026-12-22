@@ -3083,3 +3083,536 @@ const Far180 = (() => {
     Far180.start(r, f.id, () => ds0.apply(self, args));
   }, Explore);
 })();
+
+;
+// ===== [v191motion] 妖物、頭目、人物的細動作：關節變形補出中間的每一格 =====
+// 用途：作者 2026-12-23「所有怪物、人物的動作再更加細緻，攻擊動作、待機動作、施展招式動作、日常動作等等，將其動畫化讓所有腳色都是栩栩如生的」。只動畫面，不改任何數值
+// ============================================================
+//  妖物（Move191）
+//  ・原本一般妖物待機兩格，蓄力、出手、受傷各一格。現在照每種身形的關節（頭、尾、腳、翅膀、手、衣襬）
+//    把格子圖彎過去，再上色描邊，所以描邊、明暗每一格都是重算的，不是把圖拉歪。
+//    待機 24 格、蓄力 6 格、出手 9 格、受傷 6 格、倒下 6 格；頭目待機照舊用自己的循環，其他一樣
+//  ・RIG：每種造型的關節。座標是 24×24 的設計格子（面向左）：
+//      b: [軸 x, 軸 y, 尾端 x, 尾端 y, 粗細]；hd 頭、tl 尾、am 手、wl／wr 左右翅膀、lf 前腳、lb 後腳、cl 衣襬飄帶（波浪）
+//      k：動法（beast 走獸、human 人形、float 飄浮……，見 idle／wind／atk）；ft 腳底高度
+//  ・新造型沒寫 RIG 會用 _any（只有呼吸、蓄力、前衝），要更活就加一列
+//  ・畫圖的地方在 art-04 的 MonArt.poseSprite（格號 200 起是這裡的動作格），挑哪一格在 Explore.enemySprite
+//  ・正在畫哪一隻由 explore.js 的 draw／drawAdds 寫進 Move191.who，同一種妖物才不會全部一起動
+// ============================================================
+const Move191 = {
+  N: { idle: 24, wind: 6, atk: 9, hurt: 6, die: 6 },
+  D: { atk: 0.46, hurt: 0.36 },   // 出手、受傷各演幾秒
+  who: null, st: new WeakMap(), sheets: {},
+  RIG: {
+    _any: { k: 'still', ft: 23 },
+    angler: { k: 'fish', ft: 19, hd: [[13, 12, 3, 13, 5]], tl: [[17, 13, 25, 13, 4]], am: [[11, 9, 4, 6, 2.6]] },
+    armill: { k: 'still', ft: 20, root: 1, am: [[12, 15, 12, 0, 9]] },
+    bat: { k: 'bird', ft: 20, wl: [[10, 10, -2, 7, 6]], wr: [[14, 10, 26, 7, 6]] },
+    bird: { k: 'bird', ft: 21, wl: [[9, 10, -3, 4, 5]], wr: [[15, 10, 27, 4, 5]], hd: [[12, 10, 12, 3, 4]] },
+    crane: { k: 'bird', ft: 20, wr: [[14, 14, 21, -1, 5]], hd: [[9, 13, 0, 7, 2.6]], tl: [[19, 15, 27, 17, 3]] },
+    crow: { k: 'bird', ft: 21, wr: [[13, 11, 21, -2, 5]], hd: [[9, 11, 1, 8, 3.4]], tl: [[18, 13, 26, 14, 3]] },
+    moth: { k: 'bird', ft: 23, wl: [[10, 9, -1, 6, 5]], wr: [[14, 9, 25, 6, 5]], cl: [[12, 16, 12, 24, 5]] },
+    bug: { k: 'crawl', ft: 23, hd: [[9, 16, 0, 14, 4]], lf: [[6, 19, 5, 23, 1.8], [12, 19, 12, 23, 1.8]], lb: [[9, 19, 9, 23, 1.6], [18, 19, 18, 23, 1.8]] },
+    crab: { k: 'crawl', ft: 23, am: [[7, 13, 0, 7, 3.4]], tl: [[18, 12, 25, 10, 2.8]], hd: [[12, 13, 12, 8, 3]], lf: [[5, 17, 2, 23, 1.6], [9, 18, 8, 23, 1.4]], lb: [[17, 18, 18, 23, 1.4], [21, 17, 23, 23, 1.6]] },
+    spider: { k: 'crawl', ft: 23, hd: [[10, 14, 5, 14, 3]], tl: [[13, 13, 22, 11, 5]], lf: [[7, 12, 1, 22, 1.8], [9, 14, 7, 22, 1.4]], lb: [[17, 14, 18, 22, 1.4], [21, 12, 26, 22, 1.8]] },
+    scorpion: { k: 'crawl', ft: 23, tl: [[20, 17, 9, 4, 4.6]], am: [[7, 14, -1, 11, 2.8], [7, 18, -1, 17, 2.4]], lf: [[9, 19, 8, 23, 1.4]], lb: [[17, 19, 18, 23, 1.6]] },
+    carp: { k: 'fish', ft: 23, hd: [[12, 13, 2, 14, 4]], tl: [[16, 13, 25, 11, 4.4]] },
+    eel: { k: 'snake', ft: 22, root: 1, hd: [[18, 19, 2, 9, 5]] },
+    clam: { k: 'still', ft: 22, root: 1, hd: [[20, 17, 5, 9, 6]] },
+    clockturtle: { k: 'beast', ft: 23, slow: 1, hd: [[8, 17, 0, 16, 2.6]], cl: [[13, 12, 12, 2, 3.4]], lf: [[7, 20, 6, 23.5, 2]], lb: [[17, 20, 18, 23.5, 2]] },
+    cloud: { k: 'float', ft: 23, cl: [[12, 16, 12, 24, 5]], tl: [[17, 9, 22, 7, 3]] },
+    dog: { k: 'beast', ft: 23.5, hd: [[9, 12, 0, 11, 4.4]], tl: [[18, 12, 24, 7, 2.2]], lf: [[7, 16, 6, 24, 1.8]], lb: [[19, 16, 20, 24, 2]] },
+    fox: { k: 'beast', ft: 23.5, hd: [[9, 12, 0, 11, 4.4]], tl: [[17, 13, 23, 0, 3.8]], lf: [[8, 17, 7, 24, 1.8]], lb: [[18, 17, 18, 24, 2]] },
+    horse: { k: 'beast', ft: 23.5, hd: [[10, 12, 2, 3, 4.6]], tl: [[20, 11, 25, 17, 2.6]], lf: [[7, 15, 6, 24, 1.7]], lb: [[20, 15, 21, 24, 1.9]] },
+    lizard: { k: 'beast', ft: 23, hd: [[8, 15, 0, 15, 3]], tl: [[17, 15, 24, 8, 2.8]], lf: [[7, 18, 6, 23, 1.7]], lb: [[17, 18, 18, 23, 1.8]] },
+    rat: { k: 'beast', ft: 23.5, quick: 1, hd: [[10, 16, 1, 17, 3.6]], tl: [[18, 18, 23, 9, 2.4]], lf: [[9, 20, 9, 23.5, 1.6]], lb: [[18, 20, 18, 23.5, 1.7]] },
+    rabbit: { k: 'beast', ft: 23.5, quick: 1, cl: [[13, 7, 13, -1, 3]], am: [[10, 9, 7, 16, 2]], hd: [[13, 11, 8, 9, 4]] },
+    tanuki: { k: 'human', ft: 23.5, hd: [[12, 10, 12, 4, 4]], tl: [[16, 18, 24, 15, 3.6]], am: [[9, 11, 7, 15, 2]] },
+    drum: { k: 'still', ft: 22, root: 1, am: [[8, 9, 1, 8, 3]], cl: [[8, 5, 8, 0, 3]] },
+    ghost: { k: 'float', ft: 23, hd: [[12, 9, 11, 4, 3.4]], am: [[11, 11, 3, 12, 2.4]], cl: [[12, 15, 12, 25, 4.6], [15, 12, 23, 9, 2.6]], tl: [[14, 5, 17, 14, 2.6]] },
+    mask: { k: 'float', ft: 23, hd: [[12, 9, 12, 4, 3.4]], am: [[9, 11, 3, 13, 2]], cl: [[12, 15, 15, 24, 3.6], [15, 5, 17, 12, 2]], tl: [[15, 10, 23, 17, 2.2]] },
+    jelly: { k: 'jelly', ft: 23, cl: [[12, 10, 12, 25, 6]] },
+    shard: { k: 'float', ft: 23, cl: [[12, 15, 13, 25, 3]], am: [[9, 8, 1, 3, 3]], tl: [[15, 8, 23, 2, 3]] },
+    swordwisp: { k: 'float', ft: 23, hd: [[12, 12, 12, 2, 4]], cl: [[12, 13, 11, 23, 4]] },
+    wisp: { k: 'flame', ft: 22, cl: [[12, 20, 12, -1, 8]] },
+    golem: { k: 'heavy', ft: 23, hd: [[10, 9, 8, 4, 3]], am: [[7, 10, 3, 21, 3.6]], tl: [[18, 10, 21, 18, 3]] },
+    wood_golem: { k: 'heavy', ft: 23.5, hd: [[12, 8, 12, 2, 3.4]], am: [[8, 10, 3, 17, 2.8]], tl: [[17, 9, 23, 4, 3]] },
+    plant: { k: 'tree', ft: 22, root: 1, hd: [[12, 16, 12, -1, 12]], am: [[8, 14, 1, 16, 3]] },
+    skeleton: { k: 'human', ft: 23.5, hd: [[13, 9, 12, 3, 3.6]], am: [[9, 11, 5, 13, 2.2]], cl: [[16, 11, 20, 21, 3]] },
+    soldier: { k: 'human', ft: 23.5, hd: [[13, 9, 13, 3, 3.6]], am: [[9, 11, 6, 13, 2.2]], cl: [[17, 13, 19, 22, 2.6]] },
+    wood_soldier: { k: 'human', ft: 23.5, hd: [[12, 9, 12, 3, 3.6]], am: [[8, 11, 6, 13, 2.2]], tl: [[16, 10, 21, 11, 2.6]] },
+    swordsman: { k: 'human', ft: 23.5, hd: [[12, 8, 11, 3, 3]], am: [[9, 10, 3, 5, 2.4]], cl: [[14, 9, 22, 8, 2.4], [14, 14, 17, 22, 2]] },
+    zombie: { k: 'zombie', ft: 23.5, hd: [[13, 9, 12, 3, 4]], am: [[10, 12, 2, 12, 2.4]], cl: [[14, 14, 16, 23, 5]] },
+    // 頭目（座標可以超出 24 格）
+    lava57: { k: 'heavy', ft: 21, root: 1, am: [[7, 9, 1, 20, 3.8]], hd: [[11, 8, 7, 6, 3.4]] },
+    king58: { k: 'human', ft: 23, hd: [[12, 10, 12, 3, 4]], am: [[9, 12, 1, 12, 2.6], [8, 13, 0, 24, 2.4]], cl: [[17, 12, 20, 23, 4]] },
+    black57: { k: 'beast', ft: 21, root: 1, hd: [[12, 11, 1, 9, 5]], cl: [[17, 11, 11, -4, 3], [18, 10, 20, -8, 3.4], [20, 11, 28, -4, 3.4]] },
+    colossus57: { k: 'heavy', ft: 23.5, hd: [[12, 8, 11, 2, 3.6]], am: [[5, 8, 3, 17, 3]], tl: [[19, 8, 20, 17, 3]] },
+    soul58: { k: 'float', ft: 23, am: [[8, 13, 1, 23, 2.6]], cl: [[13, 15, 13, 24, 3.4]], hd: [[13, 10, 13, -1, 9]] },
+    wolf57: { k: 'beast', ft: 21, root: 1, hd: [[12, 10, 0, 8, 5]], tl: [[26, 14, 25, -2, 4.4]] },
+    heart58: { k: 'float', ft: 23, root: 1, hd: [[15, 9, 15, 1, 5]], am: [[10, 10, 2, 10, 3]] },
+    halb58: { k: 'human', ft: 22, root: 1, hd: [[12, 8, 12, 3, 3.4]], am: [[9, 11, 5, 11, 3]], cl: [[14, 2, 25, 4, 2.6], [17, 12, 22, 18, 3]] },
+    snake57: { k: 'snake', ft: 21, root: 1, hd: [[12, 17, 0, 6, 5]] },
+    turtle57: { k: 'snake', ft: 20, root: 1, hd: [[9, 18, -2, 11, 5]] },
+    whale57: { k: 'still', ft: 20, root: 1, hd: [[18, 14, 1, 11, 9]] },
+    regret58: { k: 'float', ft: 23, hd: [[13, 9, 12, 3, 3.4]], am: [[9, 13, 3, 14, 2.6]], cl: [[14, 15, 18, 24, 4.4]] },
+    orrery57: { k: 'still', ft: 23, root: 1, hd: [[12, 17, 13, 1, 11]] },
+    wyrm57: { k: 'snake', ft: 21, root: 1, hd: [[17, 15, -1, 9, 6]], am: [[9, 18, 3, 18, 2.8]] },
+    blade57: { k: 'still', ft: 22, root: 1 },
+    frost57: { k: 'tree', ft: 23, root: 1, hd: [[12, 10, 12, 3, 3.6]], cl: [[8, 11, 0, 1, 5], [16, 10, 25, 2, 5]] },
+    luan57: { k: 'beast', ft: 19.5, root: 1, hd: [[10, 16, 0, 9, 4]], cl: [[15, 14, 21, -12, 8], [18, 17, 32, 17, 4]] },
+    hound57: { k: 'beast', ft: 23, air: 1, hd: [[12, 8, 0, 6, 5]], am: [[9, 14, -1, 14, 2.8], [9, 17, 3, 23, 2.8]] },
+    ferry57: { k: 'human', ft: 17, root: 1, hd: [[12, 9, 12, 1, 4]], am: [[10, 10, 6, 17, 2.6]], cl: [[17, 11, 23, 16, 3.4]] },
+    headless58: { k: 'human', ft: 23.5, hd: [[12, 8, 12, 0, 3.4]], am: [[7, 10, 2, 28, 3.4]], cl: [[15, 4, 25, 6, 3], [17, 15, 20, 23, 2.6]] },
+    void58: { k: 'float', ft: 23, hd: [[12, 8, 12, 2, 3.4]], am: [[8, 10, 3, 17, 3]], cl: [[13, 14, 13, 24, 7]] },
+    thunder58: { k: 'beast', ft: 23.5, hd: [[9, 12, -1, 10, 4.6]], lf: [[8, 16, 5, 24, 2.4]], lb: [[21, 16, 19, 24, 2.4]] },
+  },
+  rig(form) { const R = Move191.RIG[form]; if (R && !R.big && /5[78]w?$/.test(form)) R.big = 1; return Move191.RIG[form] || Move191.RIG[form === 'frost57w' ? 'frost57' : '_any']; },
+
+  // ---------- 關鍵格（跟 P39.kf 一樣平滑） ----------
+  kf(k, keys) { return P39.kf(k, keys); },
+  bump(u, a, b) { return u <= a || u >= b ? 0 : Math.sin((u - a) / (b - a) * Math.PI); },
+
+  // ---------- 每種身形的動法：回傳各關節轉多少（弧度，正的是順時針）、整個身體怎麼移 ----------
+  //   mx／my 移動、sx／sy 伸縮、ln 往後仰（正）往前壓（負）、hd 頭抬（正）低（負）、am 手往前抬（正）、tl 尾、wg 翅膀往上（正）、lf／lb 前後腳、cw 衣襬波浪大小、cp 波浪跑到哪
+  idle(R, u) {
+    const S = (n, o = 0) => Math.sin(Math.PI * 2 * (n * u + o)), B = Move191.bump, br = S(2);
+    const c = { cw: 0.9, cp: u * 2 };
+    switch (R.k) {
+      case 'beast': {
+        const look = B(u, 0.5, 0.8), n = R.quick ? 3 : 2;
+        return Object.assign(c, { sy: 1 + 0.024 * S(n), hd: 0.09 * S(n, -0.15) + (R.slow ? 0.2 : 0.3) * look, tl: 0.26 * S(R.quick ? 3 : 2, 0.1), lf: 0.42 * B(u, 0.2, 0.36), lb: -0.18 * B(u, 0.82, 0.96), am: 0.35 * Math.abs(S(3)), cw: 0.7 });
+      }
+      case 'bird': return Object.assign(c, { wg: 0.42 * S(3), my: -1.1 * S(3, -0.2), hd: 0.1 * S(3, 0.4), tl: 0.14 * S(3, 0.3), cp: u * 3 });
+      case 'fish': return Object.assign(c, { my: 0.8 * S(1), tl: 0.34 * S(3), hd: 0.07 * S(3, 0.35), am: 0.16 * S(2, 0.1), ln: 0.05 * S(1, 0.25) });
+      case 'float': return Object.assign(c, { my: 1.1 * S(1), ln: 0.05 * S(1, 0.25), hd: 0.07 * S(2, 0.2), am: 0.15 * S(1, 0.1), tl: 0.16 * S(2, 0.3), cw: 1.3 });
+      case 'jelly': { const p = Math.max(0, S(2)); return Object.assign(c, { sx: 1.03 - 0.09 * p, sy: 0.98 + 0.08 * p, my: -1.6 * p + 0.6, cw: 1.7 }); }
+      case 'flame': return Object.assign(c, { sy: 1 + 0.05 * S(4), sx: 1 - 0.03 * S(4), my: 0.8 * S(1), cw: 1.9, cp: u * 4 });
+      case 'crawl': return Object.assign(c, { my: 0.35 * S(3), hd: 0.09 * S(2), am: 0.2 * S(2, 0.2), tl: 0.13 * S(2, 0.4), lf: 0.2 * S(3), lb: -0.2 * S(3, 0.3), leg: 1 });
+      case 'snake': return Object.assign(c, { hd: 0.1 * S(1) + 0.035 * S(2, 0.2), sy: 1 + 0.018 * br });
+      case 'human': return Object.assign(c, { sy: 1 + 0.02 * br, hd: 0.05 * S(2, -0.15) - 0.13 * B(u, 0.62, 0.8), am: 0.09 * S(2, -0.1) + 0.16 * B(u, 0.6, 0.86), tl: 0.2 * S(2, 0.2), ln: 0.03 * S(1), cw: 1.1 });
+      case 'zombie': return Object.assign(c, { ln: 0.07 * S(1), hd: 0.16 * S(1, -0.12), am: 0.13 * S(2, 0.1), cw: 0.6 });
+      case 'heavy': return Object.assign(c, { sy: 1 + 0.022 * br, am: 0.08 * S(1), tl: -0.08 * S(1, 0.1), hd: 0.1 * S(1, 0.2), ln: 0.02 * S(1) });
+      case 'tree': return Object.assign(c, { hd: 0.055 * S(1), am: 0.16 * S(2), sy: 1 + 0.014 * br });
+      default: return Object.assign(c, { sy: 1 + 0.02 * br, am: 0.05 * S(1), hd: 0.05 * S(1, 0.1) });
+    }
+  },
+  // 蓄力：q 是蓄了多少（0～1，會超過一點再回來）
+  coil(R, q) {
+    const c = { mx: 1.5 * q, sy: 1 - 0.09 * q, sx: 1 + 0.04 * q, ln: 0.07 * q, hd: 0.24 * q, am: 0.5 * q, tl: -0.35 * q, wg: 0.6 * q, lf: -0.16 * q, lb: 0.1 * q, cw: 0.9 + q, cp: q * 0.6 };
+    switch (R.k) {
+      case 'bird': case 'fish': c.my = -1.8 * q; c.sy = 1; c.ln = 0.16 * q; break;
+      case 'float': case 'flame': case 'jelly': c.my = -1.2 * q; c.sy = 1 + 0.06 * q; c.sx = 1 - 0.05 * q; break;
+      case 'zombie': c.am = 0.35 * q; c.sy = 1 - 0.13 * q; c.ln = 0; break;
+      case 'heavy': c.am = 0.7 * q; c.mx = 0.8 * q; c.tl = 0.3 * q; break;
+      case 'crawl': c.tl = -0.22 * q; c.am = 0.35 * q; break;
+      case 'snake': c.hd = 0.2 * q; c.mx = 0; break;
+      case 'tree': c.hd = 0.12 * q; c.mx = 0; break;
+      case 'still': c.mx = 0.8 * q; c.hd = 0.1 * q; break;
+    }
+    return c;
+  },
+  // 出手：q 是往前打出去的力道（1 最用力，負的是收回來時往後晃）
+  hitOut(R, q) {
+    const c = { mx: -1.8 * q, sx: 1 + 0.09 * q, sy: 1 - 0.05 * q, ln: -0.09 * q, hd: -0.26 * q, am: 0.3 * q, tl: 0.32 * q, wg: -0.55 * q, lf: 0.3 * q, lb: -0.28 * q, cw: 1.2 + Math.abs(q), cp: -q * 0.5 };
+    switch (R.k) {
+      case 'zombie': c.my = -2.4 * Math.max(0, q); c.ln = -0.05 * q; break;
+      case 'heavy': c.mx = -0.9 * q; c.sy = 1 - 0.1 * q; c.am = -0.25 * q; c.tl = 0.2 * q; break;
+      case 'crawl': c.tl = -0.3 * q; c.am = -0.25 * q; break;
+      case 'snake': c.mx = 0; c.hd = -0.16 * q; break;
+      case 'tree': c.mx = 0; c.hd = -0.15 * q; c.am = -0.4 * q; break;
+      case 'still': c.mx = -1.0 * q; c.hd = -0.1 * q; c.am = -0.12 * q; break;
+    }
+    return c;
+  },
+  // 受傷：q 是被打退多少
+  recoil(R, q) {
+    if (R.big) q *= 0.6;   // 頭目塊頭大，挨打只晃一下
+    return { mx: 1.7 * q, ln: 0.12 * q, sx: 1 - 0.07 * q, sy: 1 + 0.03 * q, hd: 0.3 * q, am: -0.3 * q, tl: 0.3 * q, wg: 0.4 * q, lf: 0.25 * q, lb: 0.12 * q, my: R.k === 'float' || R.k === 'bird' || R.k === 'fish' ? -0.8 * q : 0, cw: 1 + Math.abs(q) * 1.2, cp: -q * 0.4 };
+  },
+  // 這一格怎麼畫：pose／f 用哪一張原圖、c 關節、ov 招式光弧露出多少（0 不畫）、gone 碎掉多少、shut 閉眼
+  plan(form, pose, i) {
+    const R = Move191.rig(form), n = Move191.N[pose], kf = Move191.kf;
+    if (pose === 'idle') {
+      const u = (i % n) / n;
+      return { R, pose, f: R.k === 'flame' ? (i >> 1) & 1 : Math.floor(u * 4) & 1, c: Move191.idle(R, u), ov: 0, shut: (i === 9 || (R.quick && i === 11)) && (R.k === 'beast' || R.k === 'human' || R.k === 'bird') };
+    }
+    const k = i / (n - 1);
+    if (pose === 'wind') {
+      if (i < 2) return { R, pose: 'idle', f: 0, c: Move191.coil(R, [0.4, 0.85][i]), ov: 0 };
+      return { R, pose, f: i & 1, c: Move191.coil(R, [0, 0, -0.35, 0.3, 0.12, 0][i]), ov: 0.4 + k * 0.6 };
+    }
+    if (pose === 'atk') {
+      if (i === 0) return { R, pose: 'wind', f: 0, c: Move191.hitOut(R, 0.55), ov: 0 };
+      if (i < 6) return { R, pose, f: i & 1, c: Move191.hitOut(R, [0, 0.8, 1, 0.45, -0.1, -0.3][i]), ov: [0, 0.45, 1, 1, 0.5, 0][i], ovf: i };
+      return { R, pose: 'idle', f: 0, c: i === 6 ? Move191.hitOut(R, 0.5) : Move191.coil(R, i === 7 ? 0.35 : -0.12), ov: 0 };
+    }
+    if (pose === 'hurt') {
+      if (i < 4) return { R, pose, f: 0, c: Move191.recoil(R, [0.7, 1, 0.35, -0.2][i]), ov: i < 2 ? 1 : 0 };
+      return { R, pose: 'idle', f: 0, c: Move191.recoil(R, i === 4 ? 0.3 : -0.1), ov: 0 };
+    }
+    // 倒下：身子一軟往後倒，飄著的往上散，從外面開始碎成一格一格
+    const c = Move191.recoil(R, 0.8 * (1 - k)), up = R.k === 'float' || R.k === 'flame' || R.k === 'jelly';
+    c.sy = up ? 1 + 0.12 * k : kf(k, [[0, 1], [0.3, 0.95], [1, R.root ? 0.8 : 0.55]]); c.sx = up ? 1 - 0.15 * k : 1 + 0.12 * k; c.ln = up ? 0 : 0.16 * k; c.hd = up ? 0.1 : -0.4 * k; c.my = up ? -2.5 * k : 0;
+    return { R, pose: 'hurt', f: 0, c, ov: 0, gone: Math.max(0, k - 0.12) };
+  },
+
+  // ---------- 把畫好的格子彎過去：新的每一格去找它原本在哪裡 ----------
+  //   P.g 是還沒上色的格子，m 是留白幾格
+  warp(P, m, pl) {
+    const { R, c } = pl, S = P.S, k = P.k, g0 = P.g, out = new Array(S * S).fill(null);
+    const sx = c.sx || 1, sy = c.sy || 1, mx = c.mx || 0, my = R.root ? 0 : c.my || 0, ln = c.ln || 0, cs = Math.cos(-ln), sn = Math.sin(-ln), ft = R.ft, cx = 12;
+    const J = [];
+    const add = (list, ang, alt) => { if (list && ang) list.forEach((b, i) => J.push({ px: b[0], py: b[1], vx: b[2] - b[0], vy: b[3] - b[1], r: b[4], a: alt && i % 2 ? -ang : ang })); };
+    add(R.hd, c.hd); add(R.am, c.am); add(R.tl, c.tl); add(R.wl, c.wg); add(R.wr, -(c.wg || 0)); add(R.lf, c.lf, c.leg); add(R.lb, c.lb, c.leg);
+    if (R.cl && c.cw) R.cl.forEach((b, i) => J.push({ px: b[0], py: b[1], vx: b[2] - b[0], vy: b[3] - b[1], r: b[4], w: c.cw * (b[4] < 2.8 ? 0.8 : 1), ph: (c.cp || 0) + i * 0.37 }));
+    for (const j of J) { j.l2 = j.vx * j.vx + j.vy * j.vy || 1; j.l = Math.sqrt(j.l2); j.ca = Math.cos(j.a || 0); j.sa = Math.sin(j.a || 0); }
+    const D = [0, 0];
+    const disp = (x, y) => {
+      let dx = 0, dy = 0;
+      for (const j of J) {
+        const qx = x - j.px, qy = y - j.py, t = (qx * j.vx + qy * j.vy) / j.l2;
+        if (t <= 0) continue;
+        const u = t > 1 ? 1 : t, ex = qx - j.vx * u, ey = qy - j.vy * u, d = Math.sqrt(ex * ex + ey * ey);
+        let w = 1 - (d - j.r) / (j.r * 0.55 + 0.6);
+        if (w <= 0) continue;
+        w = Math.min(1, w) * Math.min(1, t / 0.35); w = w * w * (3 - 2 * w);
+        if (j.w != null) { const a = j.w * u * Math.sin(Math.PI * 2 * (j.ph - t * 0.75)) * w; dx += -j.vy / j.l * a; dy += j.vx / j.l * a; }
+        else { dx += (qx * j.ca - qy * j.sa - qx) * w; dy += (qx * j.sa + qy * j.ca - qy) * w; }
+      }
+      D[0] = dx; D[1] = dy;
+    };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      let X = (x + 0.5 - m) / k, Y = (y + 0.5 - m) / k;
+      // 底部固定的頭目：越高移越多，腳邊（岩漿、水面、石台）不動
+      const rt = R.root ? Math.max(0, Math.min(1, (ft - Y) / 9)) : 1;
+      if (R.root && Y >= ft) { out[y * S + x] = g0[y * S + x]; continue; }
+      let ax = X - mx * rt - cx, ay = Y - my - ft;
+      const bx = ax * cs - ay * sn, by = ax * sn + ay * cs;
+      ax = cx + bx / (R.root ? 1 : sx); ay = ft + by / sy;
+      let px = ax, py = ay;
+      if (J.length) for (let n = 0; n < 3; n++) { disp(px, py); px = ax - D[0]; py = ay - D[1]; }
+      const ix = Math.floor(px * k + m), iy = Math.floor(py * k + m);
+      if (ix < 0 || iy < 0 || ix >= S || iy >= S) continue;
+      out[y * S + x] = g0[iy * S + ix];
+    }
+    if (pl.shut) Move191.shut(out, S);
+    if (pl.gone) Move191.crumble(out, S, pl.gone);
+    P.g = out;
+  },
+  // 眨眼：小小一塊的眼睛（代號 e）換成旁邊的顏色；眼睛以外大塊用 e 的（胸口的光、火焰）不動
+  shut(g, S) {
+    const eye = []; for (let i = 0; i < g.length; i++) if (g[i] && g[i].L === 'e') eye.push(i);
+    if (!eye.length || eye.length > 14) return;
+    const rows = eye.map(i => Math.floor(i / S)), y1 = Math.max(...rows);
+    if (y1 - Math.min(...rows) > 5) return;
+    for (const i of eye) { const s = [i - S * 2, i - S, i + 1, i - 1, i + S].map(n => g[n]).find(q => q && q.L !== 'e' && !q.ns); if (s) g[i] = Math.floor(i / S) === y1 ? { L: 'o', ns: true } : { L: s.L, ns: false }; }
+  },
+  // 碎掉：每 2×2 格一塊，從上面、外面先不見
+  crumble(g, S, k) {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (!g[y * S + x]) continue;
+      const a = x >> 1, b = y >> 1, n = Math.imul(a * 73 + 11, 40503) ^ Math.imul(b * 151 + 7, 30029), h = ((Math.imul(n ^ (n >>> 7), 2654435) >>> 9) % 1009) / 1009;
+      if (h < k * 1.15 - y / S * 0.3) g[y * S + x] = null;
+    }
+  },
+
+  // ---------- 現在這一隻演到哪一格 ----------
+  now() { return Explore.t || 0; },
+  // 回傳 { pose, i }；x 是戰鬥裡的那一隻（主將 b 或小兵 a），main 是不是主將
+  frame(x, main) {
+    const t = Move191.now(), A = Explore.anim || {}, D = Move191.D, N = Move191.N;
+    let s = Move191.st.get(x); if (!s) Move191.st.set(x, s = { lu: 0, hi: 0, sk: 0, pose: null, t0: -9 });
+    if (t < s.t0) s.t0 = -9;
+    const lu = (main ? A.enemyLunge : x.lunge) || 0, hi = (main ? A.enemyHit : x.hit) || 0;
+    const live = typeof Mfx39 !== 'undefined', rt = live ? Mfx39.now() : 0, sk = live && Mfx39.strk.get(x), wd = live && Mfx39.wind.get(x);
+    if (hi > s.hi + 0.01) { s.pose = 'hurt'; s.t0 = t - Math.max(0, 0.25 - hi); }
+    if (lu > s.lu + 0.01) { if (s.pose !== 'atk' || t - s.t0 > 0.25) { s.pose = 'atk'; s.t0 = t - Math.max(0, 0.3 - lu); } }
+    else if (sk && sk.t0 !== s.sk && rt >= sk.t0) { s.sk = sk.t0; if (s.pose !== 'atk' || t - s.t0 > 0.25) { s.pose = 'atk'; s.t0 = t; } }
+    s.lu = lu; s.hi = hi;
+    if (s.pose) { const k = (t - s.t0) / D[s.pose]; if (k < 1) return { pose: s.pose, i: Math.min(N[s.pose] - 1, Math.floor(k * N[s.pose])) }; s.pose = null; }
+    if (wd && rt >= wd.t0 && rt <= wd.t0 + wd.d + 120) return { pose: 'wind', i: Math.min(N.wind - 1, Math.floor((rt - wd.t0) / wd.d * N.wind)) };
+    if (main && x.charging) return { pose: 'wind', i: 4 + (Math.floor(t * 6) & 1) };
+    return null;
+  },
+  dying(x, main) {
+    const r = Explore.run, A = Explore.anim || {};
+    const left = main ? (r && !r.battle && !r.encounter ? A.enemyDie : 0) : x.hp <= 0 ? x.dieT : 0;
+    return left > 0 ? { pose: 'die', i: Math.min(5, Math.floor((1 - left / EX_DIE_FADE) * 6)) } : null;
+  },
+
+  // 拿一格圖。第一次用到才畫；慢的裝置兩張之間留空檔，還沒畫到的先用最接近的一格
+  get(id, size, pose, i, fall) {
+    const form = MonArt.formOf(id), el = typeof Elite86 !== 'undefined' && Elite86.drawEl === id ? 1 : 0, boss = !!ENEMIES[id].boss;
+    const key = id + ':' + form + ':' + size + ':' + el, sh = Move191.sheets[key] || (Move191.sheets[key] = { next: 0 }), L = sh[pose] || (sh[pose] = []);
+    if (L[i]) return L[i];
+    const t0 = performance.now(), n = Move191.N[pose];
+    if (t0 >= sh.next) {
+      L[i] = MonArt.poseSprite(id, size, pose, 200 + i);
+      const t1 = performance.now(); sh.next = t1 + (t1 - t0) * (boss ? 3 : 2);
+      return L[i];
+    }
+    if (fall) return null;
+    for (let d = 1; d < n; d++) { if (L[i - d]) return L[i - d]; if (L[i + d]) return L[i + d]; }
+    return MonArt.poseSprite(id, size, pose === 'die' ? 'hurt' : pose, 0);
+  },
+  // 待機的空檔先把出手、受傷、倒下的格子畫好，第一次出手才不會頓
+  warm(id, size) {
+    for (const pose of ['wind', 'atk', 'hurt', 'die']) for (let i = 0; i < Move191.N[pose]; i++) {
+      const el = typeof Elite86 !== 'undefined' && Elite86.drawEl === id ? 1 : 0, sh = Move191.sheets[id + ':' + MonArt.formOf(id) + ':' + size + ':' + el];
+      if (sh && sh[pose] && sh[pose][i]) continue;
+      Move191.get(id, size, pose, i, true); return;
+    }
+  },
+  // 戰場上的妖物：這一刻的圖（回傳 null 就照原本的畫法）
+  sprite(id, size) {
+    const r = Explore.run, b = r && (r.battle || Explore.lastFoes), W = Move191.who, d = ENEMIES[id];
+    if (!d || !MON_DRAW[MonArt.formOf(id)]) return null;
+    const x = W && W.id === id ? W : b && b.id === id ? b : null, main = !x || x === b, boss = !!(d.boss && typeof BOSS57 !== 'undefined' && BOSS57.T[id]);
+    let q = null;
+    if (x && x === W && x.enc) q = null; else if (x) q = Move191.dying(x, main) || Move191.frame(x, main);
+    if (q && !(boss && q.pose === 'wind' && x.charging)) return Move191.get(id, size, q.pose, q.i);
+    if (boss) { Move191.warm(id, size); return MonArt.loopSprite(id, size, q ? 'wind' : 'idle'); }
+    const n = Move191.N.idle, R = Move191.rig(MonArt.formOf(id)), P = R.k === 'bird' || R.k === 'flame' ? 2.2 : R.quick ? 2.6 : 3.2;
+    const off = W && W.slot != null && !main ? (W.slot + 1) * 0.37 : 0, i = Math.floor(((Move191.now() / P + off) % 1) * n);
+    const L = Move191.get(id, size, 'idle', i);
+    if (r && r.battle) Move191.warm(id, size);
+    return L;
+  },
+};
+if (typeof window !== 'undefined') window.Move191 = Move191;
+
+// ---------- 人物（v191）：身體、頭髮、衣襬跟著動作一段一段動 ----------
+//  人物圖是 12×18 格，直接一橫排一橫排挪：頭那邊挪得多、腳踩在原地，頭髮和衣襬比身體慢半拍。
+//  p 的單位是半格：sh 上身往前傾（負的往後仰）、ux 腰以上整塊平移、y 離地（負的往上）、cr 往下蹲、hy 低頭、
+//  lx／rx 左右腳挪開、ly／ry 左右腳抬起、hr 頭髮往後飄、hm 衣襬往後飄、ph 飄動的相位
+Object.assign(Move191, {
+  strips(draw, img, x, y, s, p) {
+    const R = Math.round, u = s / 2, v = (n) => R((n || 0) * u) || 0, Y = y + v(p.y), cr = v(p.cr), hy = v(p.hy), ph = p.ph || 0;
+    // 腳
+    draw(img, 0, 16, 6, 2, x + v(p.lx), Y + 16 * s - v(p.ly), 6 * s, 2 * s);
+    draw(img, 6, 16, 6, 2, x + 6 * s + v(p.rx), Y + 16 * s - v(p.ry), 6 * s, 2 * s);
+    // 身體（10～15 排）和頭（0～9 排），由下往上，挪位置跟下面一排不同時也不會露出縫
+    for (let r = 15; r >= 0; r--) {
+      const head = r < 10, X = x + v((r < 13 ? p.ux || 0 : 0) + (p.sh || 0) * Math.min(1, (16 - r) / 13)), yy = Y + r * s + cr + (head ? hy : 0);
+      const h = s + (r === 15 && cr < 0 ? -cr : 0) + (r === 9 && hy < 0 ? -hy : 0);
+      // 髮尾、衣襬：越下面飄得越多，一排一排錯開才像波浪
+      let f = 0;
+      if (r >= 4 && r < 10) f = (p.hr || 0) * (r - 3) / 6 + (p.hw || 0) * Math.sin(ph - r * 0.7);
+      else if (r >= 12) f = (p.hm || 0) * (r - 11) / 4 + (p.mw || 0) * Math.sin(ph * 0.9 - r * 0.8 + 1);
+      const o = Math.max(-2 * s, Math.min(2 * s, R(f * u)));
+      if (!o) { draw(img, 0, r, 12, 1, X, yy, 12 * s, h); continue; }
+      const a = 3 * s + o, b = 3 * s - o;   // 左邊三格往後拉長（或縮短），右邊三格跟著縮短（或拉長）
+      if (a > 0) draw(img, 0, r, 3, 1, X - o, yy, a, h);
+      draw(img, 3, r, 6, 1, X + 3 * s, yy, 6 * s, h);
+      if (b > 0) draw(img, 9, r, 3, 1, X + 9 * s, yy, b, h);
+    }
+  },
+  // 只畫腰以上（1 倍大小，腳另外畫）：客棧的待命和日常動作用
+  upper(g, img, x, y, hx, hy, f) {
+    for (let r = 15; r >= 0; r--) {
+      const X = x + (r < 10 ? hx : 0), Y = y + r + (r < 10 ? hy : 0), o = r > 6 && r < 10 ? Math.round((f.hr || 0) / 2) : r > 13 ? Math.round((f.hm || 0) / 2) : 0;
+      if (!o) { if (r === 9 || r === 15) { const n = r === 9 ? (f.hr ? 0 : 9) : (f.hm ? 0 : 5); if (n) { g.drawImage(img, 0, r - n, 12, n + 1, X, Y - n, 12, n + 1); r -= n; continue; } } g.drawImage(img, 0, r, 12, 1, X, Y, 12, 1); continue; }
+      g.drawImage(img, 0, r, 3, 1, X - o, Y, 3 + o, 1); g.drawImage(img, 3, r, 6, 1, X + 3, Y, 6, 1); g.drawImage(img, 9, r, 3, 1, X + 9, Y, 3 - o, 1);
+    }
+  },
+  // 肩膀那一排挪了多少（手臂和兵器要跟著走）
+  armOff(p, s) { const u = s / 2, R = Math.round; return [R(((p.ux || 0) + (p.sh || 0) * 5 / 13) * u) || 0, (R((p.y || 0) * u) + R((p.cr || 0) * u)) || 0]; },
+
+  // 招式動作屬於哪一類（沒列到的當揮砍）
+  KIND: (() => {
+    const K = {}, T = {
+      thrust: 'halberd fork swordfinger swordpoint ruler needle', smash: 'hammer bigHammer groundPalm bigPunch gavel splash grabThrow',
+      cast: 'fanCast talisman talismanUp orb orbUp mirror bell bellRing qin palm redPalm steamPush brush waveArms', shoot: 'bow bowRapid dart throwMany',
+      dance: 'swordDance dance ribbon scimitarSpin halberdSweep', punch: 'fist', rapid: 'punchRapid chop', guard: 'brace braceShoulder',
+      bless: 'needleHeal rally prayer offer bowl bowlSweet cup', eat: 'drink eat',
+    };
+    for (const k in T) for (const m of T[k].split(' ')) K[m] = k;
+    return K;
+  })(),
+  // 出招時身體怎麼動；q 0～1
+  ACT: {
+    slash: {
+      wind: { sh: [[0, 0], [1, -2]], cr: [[0, 0], [1, 1]], hr: [[0, 0], [0.5, -1], [1, 0]], hm: [[0, 0], [1, -1]] },
+      act: { sh: [[0, -2], [0.22, 4], [0.5, 3], [1, 0]], cr: [[0, 1], [0.3, 1.6], [1, 0]], y: [[0, 0], [0.1, -1.4], [0.24, 0], [1, 0]], rx: [[0, 0], [0.2, 2], [0.7, 2], [1, 0]], hr: [[0, 0], [0.2, 3], [0.55, 1], [0.75, -1], [1, 0]], hm: [[0, 1], [0.25, 3], [0.6, 1], [0.8, -1], [1, 0]] },
+    },
+    thrust: {
+      wind: { sh: [[0, 0], [1, -2.4]], cr: [[0, 0], [1, 1.4]], lx: [[0, 0], [1, -1]], hm: [[0, 0], [1, -1]] },
+      act: { sh: [[0, -2], [0.18, 5], [0.55, 4.6], [1, 0]], cr: [[0, 1.4], [0.2, 2], [0.6, 1.6], [1, 0]], rx: [[0, 0], [0.18, 3], [0.6, 3], [1, 0]], lx: [[0, -1], [0.2, -2], [0.6, -2], [1, 0]], hr: [[0, 0], [0.2, 4], [0.5, 1], [0.72, -1], [1, 0]], hm: [[0, 0], [0.2, 3.4], [0.6, 1], [1, 0]] },
+    },
+    smash: {   // 踮起來舉高，跳起來砸下去，落地整個人一沉
+      wind: { sh: [[0, 0], [1, -3]], cr: [[0, 0], [0.4, 2], [1, -1]], hr: [[0, 0], [1, 1]] },
+      act: { sh: [[0, -3], [0.24, -2], [0.44, 5], [0.7, 4], [1, 0]], y: [[0, 0], [0.22, -8], [0.42, 0], [1, 0]], cr: [[0, -1], [0.38, -1], [0.48, 2], [0.75, 2], [1, 0]], rx: [[0, 0], [0.4, 2], [0.75, 2], [1, 0]], lx: [[0, 0], [0.4, -2], [0.75, -2], [1, 0]], ly: [[0, 0], [0.22, 2], [0.42, 0], [1, 0]], hr: [[0, 0], [0.22, -1], [0.38, 3], [0.55, -1], [1, 0]], hm: [[0, 0], [0.24, -1], [0.4, 3], [0.6, -1], [1, 0]] },
+    },
+    cast: {   // 腳離地一點，氣往外推，衣服和頭髮鼓起來
+      wind: { sh: [[0, 0], [1, -1.6]], y: [[0, 0], [1, -2.4]], ly: [[0, 0], [1, -1]], hw: [[0, 0], [1, 1.4]], mw: [[0, 0], [1, 1.4]] },
+      act: { sh: [[0, -1.6], [0.18, 3], [0.6, 2], [1, 0]], y: [[0, -2.4], [0.2, -4], [0.72, -3], [0.94, 0], [1, 0]], ly: [[0, -1], [0.75, -1], [1, 0]], hr: [[0, 0], [0.18, 2.4], [0.7, 1.6], [1, 0]], hm: [[0, 0], [0.18, 2.4], [0.7, 1.6], [1, 0]], hw: [[0, 1.4], [0.7, 1.4], [1, 0]], mw: [[0, 1.4], [0.7, 1.4], [1, 0]] },
+    },
+    shoot: {
+      wind: { sh: [[0, 0], [1, -2]], cr: [[0, 0], [1, 1]], lx: [[0, 0], [1, -2]], rx: [[0, 0], [1, 1]] },
+      act: { sh: [[0, -2], [0.12, 1.5], [0.28, -3], [0.6, -1], [1, 0]], cr: [[0, 1], [0.7, 1], [1, 0]], lx: [[0, -2], [0.7, -2], [1, 0]], rx: [[0, 1], [0.7, 1], [1, 0]], hr: [[0, 0], [0.14, 3], [0.4, -1], [1, 0]], hm: [[0, 0], [0.16, 2], [0.45, -1], [1, 0]] },
+    },
+    dance: {
+      wind: { sh: [[0, 0], [1, -2]], y: [[0, 0], [1, -1]], hw: [[0, 0], [1, 1]], mw: [[0, 0], [1, 1]] },
+      act: { sh: [[0, -2], [0.16, 4], [0.36, -4], [0.56, 4], [0.76, -2], [1, 0]], y: [[0, 0], [0.12, -4], [0.26, 0], [0.4, -4], [0.54, 0], [0.68, -3], [0.82, 0], [1, 0]], lx: [[0, 0], [0.26, -2], [0.54, 1], [0.8, -1], [1, 0]], rx: [[0, 0], [0.26, 1], [0.54, 2], [0.8, 0], [1, 0]], ry: [[0, 0], [0.12, 2], [0.26, 0], [0.4, 0], [1, 0]], ly: [[0, 0], [0.26, 0], [0.4, 2], [0.54, 0], [1, 0]], hr: [[0, 0], [0.18, 4], [0.38, -4], [0.58, 4], [0.8, -2], [1, 0]], hm: [[0, 0], [0.2, 4], [0.42, -4], [0.62, 4], [0.84, -2], [1, 0]] },
+    },
+    punch: {
+      wind: { sh: [[0, 0], [1, -2.4]], cr: [[0, 0], [1, 1.4]] },
+      act: { sh: [[0, -2], [0.16, 5], [0.38, 1], [0.56, 4], [1, 0]], cr: [[0, 1.4], [0.2, 1], [0.7, 1], [1, 0]], rx: [[0, 0], [0.16, 2], [0.7, 2], [1, 0]], hr: [[0, 0], [0.16, 3], [0.4, -1], [0.58, 2], [1, 0]], hm: [[0, 0], [0.2, 2], [0.7, 0], [1, 0]] },
+    },
+    rapid: {
+      wind: { sh: [[0, 0], [1, -2]], cr: [[0, 0], [1, 1.4]] },
+      act: { sh: [[0, -2], [0.12, 4], [0.22, 1], [0.34, 4], [0.44, 1], [0.56, 4], [0.66, 1], [0.78, 5], [1, 0]], cr: [[0, 1.4], [0.8, 1.4], [1, 0]], rx: [[0, 0], [0.12, 2], [0.8, 2], [1, 0]], hr: [[0, 0], [0.14, 2], [0.26, 0], [0.38, 2], [0.5, 0], [0.6, 2], [1, 0]], hm: [[0, 0], [0.3, 2], [0.8, 1], [1, 0]] },
+    },
+    guard: {
+      wind: { sh: [[0, 0], [1, -1]], cr: [[0, 0], [1, 1]] },
+      act: { sh: [[0, -1], [0.2, 2], [0.8, 1], [1, 0]], cr: [[0, 1], [0.2, 2], [0.8, 2], [1, 0]], lx: [[0, 0], [0.2, -2], [0.85, -2], [1, 0]], rx: [[0, 0], [0.2, 2], [0.85, 2], [1, 0]], hr: [[0, 0], [0.24, 1.6], [0.5, 0], [1, 0]], hm: [[0, 0], [0.24, 2], [0.5, 0], [1, 0]] },
+    },
+    bless: {
+      wind: { sh: [[0, 0], [1, 1]], cr: [[0, 0], [1, 1]] },
+      act: { sh: [[0, 1], [0.24, -1.6], [0.6, -1], [0.85, 1], [1, 0]], y: [[0, 0], [0.24, -2], [0.6, -1.4], [0.8, 0], [1, 0]], cr: [[0, 1], [0.2, 0], [0.8, 1], [1, 0]], hw: [[0, 0], [0.3, 1.2], [0.8, 1.2], [1, 0]], mw: [[0, 0], [0.3, 1.2], [0.8, 1.2], [1, 0]] },
+    },
+    eat: {
+      wind: { sh: [[0, 0], [1, 1]] },
+      act: { sh: [[0, 1], [0.3, -2.4], [0.7, -2], [1, 0]], hy: [[0, 0], [0.3, -1], [0.7, -1], [0.85, 1], [1, 0]] },
+    },
+  },
+  add(p, T, k, w = 1) { if (T) for (const f in T) p[f] = (p[f] || 0) + Move191.kf(k, T[f]) * w; return p; },
+  // 換成蓄力、出手的身體圖時，圖本身已經挪了一格；頭尾把那一格補回來，才不會突然跳過去
+  pose(p, st) {
+    const A = Move191.ACT[Move191.KIND[st.m] || 'slash'], k = st.k;
+    if (st.ph === 'wind') { const e = Move191.kf(k, [[0, 1], [0.35, 0], [1, 0]]); p.ux = (p.ux || 0) + 2 * e; p.cr = (p.cr || 0) - 2 * e; Move191.add(p, A.wind, k); }
+    else {
+      const e = Move191.kf(k, [[0, 1], [0.14, 0], [1, 0]]), z = Move191.kf(k, [[0, 0], [0.72, 0], [1, 1]]);
+      p.ux = (p.ux || 0) - 4 * e - 2 * z; p.cr = (p.cr || 0) + 2 * e; p.rx = (p.rx || 0) - 2 * e - 2 * z; Move191.add(p, A.act, k);
+    }
+    p.cr = Math.min(2, p.cr);
+    return p;
+  },
+  HURT: { sh: [[0, 0], [0.18, -5], [0.5, -3], [1, 0]], cr: [[0, 0], [0.3, 2], [1, 0]], lx: [[0, 0], [0.25, -2], [1, 0]], hr: [[0, 0], [0.2, -4], [0.6, 1], [1, 0]], hm: [[0, 0], [0.25, -3], [0.65, 1], [1, 0]] },
+  DODGE: { sh: [[0, 0], [0.35, -4], [0.7, -2], [1, 0]], cr: [[0, 0], [0.3, 1], [0.75, 2], [1, 0]], lx: [[0, 0], [0.4, -2], [1, 0]], ry: [[0, 0], [0.35, 3], [0.7, 0], [1, 0]], hr: [[0, 0], [0.3, -4], [0.75, 2], [1, 0]], hm: [[0, 0], [0.35, -4], [0.8, 2], [1, 0]] },
+  // 站著：呼吸、衣服輕輕晃
+  breathe(t, n) { return { cr: Math.sin(t * 2 + n) > 0.25 ? 1 : 0, hw: 0.6, mw: 0.62 + 0.3 * Math.sin(t * 0.7 + n), ph: t * 2.6 + n * 2 }; },
+
+  // 隊員這一刻的身體。walk 是走路的拍子（0～4），不在走就是 -1
+  man(id, n, walk) {
+    const r = Explore.run; if (r && r.hp && typeof HP42 !== 'undefined' && HP42.down(r, id)) return null;   // 倒下的人照原本躺著畫
+    const t = Move191.now(), A = Explore.anim || {}, p = Move191.breathe(t, n * 1.7);
+    if (walk >= 0) {   // 一步拆成四拍：踩下去、抬腳、換腳
+      const w = Math.floor(walk) % 4, q = walk % 1;
+      p.cr = w % 2 ? (q < 0.5 ? 1 : 0) : 0; p.sh = 1.4; p.hr = 1.4 + Math.sin(walk * Math.PI); p.hm = 1.5 + 1.2 * Math.sin(walk * Math.PI / 2);
+      if (w === 0) { p.ry = Math.sin(q * Math.PI) * 2; p.rx = q * 2 - 1; } else if (w === 2) { p.ly = Math.sin(q * Math.PI) * 2; p.lx = q * 2 - 1; }
+      return p;
+    }
+    let st = null; try { st = Pose39.state(id); } catch (e) { Dbg.err(e, 'v191motion'); }
+    if (st && !st.s85) { p.cr = 0; Move191.pose(p, st); }
+    if (A.hurt && A.hurt.id === id) Move191.add(p, Move191.HURT, 1 - A.hurt.t / 0.3);
+    if (A.dodge && A.dodge.id === id) Move191.add(p, Move191.DODGE, 1 - A.dodge.t / A.dodge.d);
+    p.cr = Math.max(-2, Math.min(2, p.cr || 0));
+    return p;
+  },
+  // 現在要畫的隊員（explore.js 畫之前設好；真正畫下去在 Explore.draw 的 v191man 層）
+  cur: null,
+
+  // ---------- 人形對手（比武）：手臂、兵器跟夥伴用同一套 ----------
+  FOEM: { slash: 'sword', sweep: 'halberdSweep', slam: 'hammer', claw: 'fist', bite: 'fist', rush: 'bigPunch', spell: 'palm', beam: 'orb', wave: 'waveArms', sword: 'swordfinger', breath: 'steamPush', vine: 'groundPalm', spit: 'palm', sting: 'needle', peck: 'dart', thunder: 'talismanUp', tail: 'staff' },
+  foeMotion(x, d) {
+    if (d._m191) return d._m191;
+    let m = null;
+    const own = Object.keys(LOOKS).find(k => LOOKS[k] === d.look) || (typeof Char43 !== 'undefined' && Char43.charIdOf ? Char43.charIdOf(d.look) : null);
+    if (own && POSE39.bare[own]) m = POSE39.bare[own];
+    else { try { m = Move191.FOEM[Mfx39.style(x)]; } catch (e) { Dbg.err(e, 'v191motion'); } }
+    return (d._m191 = m || 'sword');
+  },
+  // 畫一個人形對手。g 已經左右翻好，左上角在 (0,0)，s 是一格幾點
+  foe(g, x, d, s, main, enc) {
+    const t = Move191.now(), n = (x && x.slot != null ? x.slot + 1 : 0) * 1.9 + 0.6, p = Move191.breathe(t, n);
+    const q = x && !enc ? Move191.dying(x, main) || Move191.frame(x, main) : null, m = Move191.foeMotion(x, d);
+    let st = { m, ph: 'wind', k: 0.04 + 0.05 * Math.sin(t * 2 + n) }, ph = 'idle';
+    if (q && (q.pose === 'wind' || q.pose === 'atk')) {
+      const s0 = Move191.st.get(x); st = { m, ph: q.pose === 'wind' ? 'wind' : 'act', k: q.pose === 'atk' && s0 && s0.pose ? Math.min(1, (t - s0.t0) / Move191.D.atk) : q.i / (Move191.N[q.pose] - 1) };
+      ph = st.ph; p.cr = 0; Move191.pose(p, st);
+    } else if (q) Move191.add(p, Move191.HURT, q.pose === 'hurt' ? q.i / 5 : 0.18 + q.i * 0.06);
+    p.cr = Math.max(-2, Math.min(2, p.cr || 0));
+    const img = Pose39.body(d.look, ph), ops = Pose39.ops(null, d.look, st), [ax, ay] = Move191.armOff(p, s);
+    Pose39.paint(g, ops, 'b', ax, ay, s);
+    Move191.strips((...a) => g.drawImage(...a), img, 0, 0, s, p);
+    Pose39.paint(g, ops, 'f', ax, ay, s);
+  },
+
+  // ---------- 客棧裡 ----------
+  // 走路：抬起來的那隻腳高一格，頭髮、衣襬往走過來的方向飄
+  innWalk(g, e, img, x, y, beat) {
+    const t = ANIM.t, L = e._w191 || (e._w191 = { x: e.x, y: e.y, d: 0, t }), w = Math.floor(beat) % 4, q = beat % 1;
+    if (Math.abs(e.x - L.x) > 0.6) { L.d = e.x > L.x ? 1 : -1; L.x = e.x; L.y = e.y; } else if (Math.abs(e.y - L.y) > 1.5) { L.d = 0; L.x = e.x; L.y = e.y; }
+    const f = L.d * (w % 2 ? 2 : 1), p = { hr: f, hm: L.d * 2 * (w < 2 ? 1 : 0.6), hw: L.d ? 0 : 0.8, mw: 1.1, ph: beat * Math.PI / 2 };
+    if (w === 0 && q > 0.4) p.ry = 2; else if (w === 2 && q > 0.4) p.ly = 2;
+    Move191.strips((...a) => g.drawImage(...a), img, x, y, 1, p);
+  },
+  // 站著：隔一陣子衣襬、髮尾動一下
+  gust(t, s) { const k = (t + s * 23) % (4.4 + s * 2); return k < 0.9 ? { hr: k > 0.2 && k < 0.7 ? 2 : 0, hm: k < 0.55 ? 2 : 0 } : k > 2.6 && k < 3 ? { hm: -2 } : {}; },
+  // 客人站著、坐著等的時候也會呼吸、眨眼、東張西望
+  GUEST: ['still', 'sway', 'fidget', 'nod', 'bob'],
+  guest(g, e) {
+    if (e.alpha != null && e.alpha < 1) return false;
+    const t = ANIM.t + (e.phase0 || 0);
+    if (e.party && e.party.state === 'eating') {
+      const k = e._e191 || (e._e191 = ['e_rice191', 'e_pick191', 'e_cup191'][Math.floor((e.phase0 || 0) * 7.7) % 3]);
+      const L = ['e_rice191', 'e_pick191', 'e_cup191'], turn = Math.floor(t / 7.2);
+      return Life32.drawAct(g, { x: e.x, y: e.y, look: e.look, id: e.id, phase: e.phase0 || 0, act: L[(L.indexOf(k) + turn) % 3], flipA: e.face ? e.face < 0 : !!(e.party.table && e.x > e.party.table.x + 6) }, t);
+    }
+    const st = e._i191 || (e._i191 = Move191.GUEST[Math.floor((e.phase0 || 0) * 13.3) % 5]);
+    return Idle55.draw(g, e, st, t);
+  },
+});
+
+(function () {
+  if (typeof window === 'undefined' || typeof Explore === 'undefined') return;
+  // 隊員畫下去的那一刻，把整張圖換成一排一排挪好的
+  const d0 = Layers.below('Explore.draw', 'v191man', Explore);
+  Layers.add('Explore.draw', 'v191man', function (g) {
+    if (!g || Explore.headless || !Explore.run) return d0.apply(this, arguments);
+    const own = Object.prototype.hasOwnProperty.call(g, 'drawImage'), di0 = g.drawImage, put = (...a) => di0.apply(g, a);
+    g.drawImage = function (img) {
+      const m = Move191.cur;
+      if (m && m.p && img === m.img && arguments.length === 9 && arguments[7] === 24 && arguments[8] === 36) return Move191.strips(put, img, arguments[5], arguments[6], 2, m.p);
+      return di0.apply(this, arguments);
+    };
+    try { return d0.apply(this, arguments); }
+    finally { if (own) g.drawImage = di0; else delete g.drawImage; Move191.cur = null; }
+  }, Explore);
+
+  // 吃飯的動作：扒飯、夾菜、喝一口（座標以腳底為原點，跟其他日常動作一樣）
+  const kf = (k, a) => Move191.kf(k, a);
+  Object.assign(Life32.ACTS, {
+    e_rice191: {   // 捧著碗扒飯，嚼兩下
+      P: 2.6,
+      body(k) { return { hide: 'LR', hy: k < 0.42 && Math.floor(k * 14) % 2 ? 1 : k > 0.5 && k < 0.86 && Math.floor(k * 16) % 2 ? 1 : 0 }; },
+      front(d) {
+        const u = kf(d.k, [[0, 1], [0.42, 1], [0.54, 0], [0.88, 0], [1, 1]]), j = d.k < 0.42 ? Math.floor(d.k * 14) % 2 : 0;
+        const [lx, ly] = d.arm('L', -2, -5 - 2 * u);
+        d.u('#f4ecd8', lx, ly - 1, 3, 1); d.u('#b8a890', lx, ly, 2, 1); d.u('#ffffff', lx + 1, ly - 2);
+        const [hx, hy] = d.arm('R', 2, -5 - 2 * u + j); d.ln('#8a5a30', hx, hy, hx - 1, hy - 2);
+      },
+    },
+    e_pick191: {   // 伸筷子夾菜，送到嘴邊
+      P: 3,
+      body(k) { return { hide: 'R', lx: k > 0.14 && k < 0.4 ? 1 : 0, hy: k > 0.62 && k < 0.95 && Math.floor(k * 15) % 2 ? 1 : 0 }; },
+      front(d) {
+        const x = kf(d.k, [[0, 4], [0.25, 6], [0.36, 6], [0.56, 2], [0.72, 2], [1, 4]]), y = kf(d.k, [[0, -5], [0.25, -5], [0.36, -5], [0.56, -8], [0.72, -8], [1, -5]]);
+        const [hx, hy] = d.arm('R', x, y), up = d.k > 0.46 && d.k < 0.86;
+        d.ln('#8a5a30', hx, hy, hx + (up ? -1 : 2), hy + (up ? -1 : 1));
+        if (d.k > 0.32 && d.k < 0.6) d.u('#e08a3a', hx + (up ? -1 : 2), hy + (up ? -2 : 1));
+      },
+    },
+    e_cup191: {   // 端起杯子，仰頭喝一口，放下
+      P: 4.2,
+      body(k) { return { hide: 'R', hx: k > 0.34 && k < 0.58 ? -1 : 0, shut: k > 0.36 && k < 0.6 }; },
+      front(d) {
+        const u = kf(d.k, [[0, 0], [0.12, 0], [0.32, 1], [0.6, 1], [0.78, 0], [1, 0]]), [hx, hy] = d.arm('R', 4 - 2 * u, -5 - 3 * u);
+        d.u('#e8f0e0', hx - 1, hy - 1, 2, 1); d.u('#a8b8a0', hx - 1, hy, 1, 1);
+        if (d.k < 0.12 || d.k > 0.8) { d.al(0.5); d.u('#ffffff', hx - 1 + (Math.floor(d.t * 3) % 2), hy - 3); d.al(1); }
+      },
+    },
+  });
+})();

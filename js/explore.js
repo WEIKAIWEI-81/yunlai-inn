@@ -1498,7 +1498,7 @@ const Explore = {
     r.party.forEach((id, i) => {
       const spr = getCharSprite(LOOKS[id]);
       let x = Explore.px(i), y = 166 - 36;
-      const bob = Math.round(Math.sin(t * 3 + i) * 0.6);
+      const bob = 0;   // v191：呼吸改由 Move191.man 動上半身，腳踩在原地
       const ln = Explore.anim.lunge, hu = Explore.anim.hurt;
       let fx32 = null;   // v32：每個人有自己的出手動作
       if (ln && ln.id === id) { if (typeof Life32 !== 'undefined') { fx32 = Life32.lunge(id, 1 - ln.t / 0.25); x += fx32.x; y += fx32.y; } else x += Math.round(Math.sin((1 - ln.t / 0.25) * Math.PI) * 18); }
@@ -1511,9 +1511,11 @@ const Explore = {
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
       if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
-      const wPh = walking ? Math.floor(t * 7 + i * 0.7) % 4 : 0;
+      const wBeat = t * 7 + i * 0.7, wPh = walking ? Math.floor(wBeat) % 4 : 0;
       const wImg = wPh === 1 ? spr.walk : wPh === 3 ? (spr.walk2 || spr.walk) : spr.idle;
+      Move191.cur = { id, img: wImg, p: Move191.man(id, i, walking ? wBeat : -1) };   // v191：身體、頭髮、衣襬分段動
       g.drawImage(wImg, 0, 0, 12, 18, x, y + bob - (walking && wPh % 2 ? 1 : 0), 24, 36);
+      Move191.cur = null;
       if (fx32 && fx32.flip) g.restore();
       // v44：殘影——閃避、衝上去出手時，身後留下幾個漸淡的影子
       if (dgK >= 0) { for (let j = 1; j <= 3; j++) { const kk = dgK - j * 0.14; if (kk <= 0) break; g.globalAlpha = 0.34 - j * 0.08; g.drawImage(spr.idle, 0, 0, 12, 18, x0 - Math.round(Math.sin(kk * Math.PI) * 13), 166 - 36 - Math.round(Math.sin(kk * Math.PI) * 3) + bob, 24, 36); } }
@@ -1533,6 +1535,7 @@ const Explore = {
       const fw58 = d.boss ? 80 : Explore.foeW(id, b ? b.elite : en ? !!(en.opts && en.opts.elite) : dy.elite);   // v58：每種妖物自己的大小
       const hum = !!d.look;   // 人形對手（比武）：用角色圖，面向左
       const L57 = !hum && d.boss && typeof BOSS57 !== 'undefined' ? BOSS57.get(id) : null;   // v57：每隻頭目自己的大小、位置
+      Move191.who = b || (en ? { id, enc: true } : null);   // v191：正在畫哪一隻
       const spr = hum ? getCharSprite(d.look).idle : Explore.enemySprite(id, L57 ? L57.s : fw58 / 2);
       const w = hum ? 36 : L57 ? L57.w : fw58, hh = hum ? 54 : w;
       const bx0 = L57 ? L57.x : 240, x0 = bx0 - w / 2, y0 = (L57 ? L57.foot : 166) - hh;
@@ -1567,7 +1570,7 @@ const Explore = {
       if (Explore.anim.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
       const paintFoe = (px, py) => {
         if (root && px !== xr) { g.save(); try { BOSS57.lean(g, px - xr, y0 + hh, hh); paintFoe(xr, py); } finally { g.restore(); } return; }
-        if (hum) { g.save(); g.translate(Math.round(px) + w, Math.round(py)); g.scale(-1, 1); g.drawImage(spr, 0, 0, 12, 18, 0, 0, w, hh); g.restore(); }
+        if (hum) { g.save(); try { g.translate(Math.round(px) + w, Math.round(py)); g.scale(-1, 1); Move191.foe(g, b || Explore.lastFoes || en, d, w / 12, true, !b && !!en); } finally { g.restore(); } }
         else { const q = MonArt.padRect ? MonArt.padRect(spr, Math.round(px), Math.round(py), w, w) : [Math.round(px), Math.round(py), w, w]; g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); }   // v43：圖有留白
       };
       const shore = L57 ? BOSS57.shore(id) : null;
@@ -1791,6 +1794,7 @@ const Explore = {
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, ft, w * 0.7, 3);
       g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
+      Move191.who = a;   // v191：正在畫哪一隻（同一種妖物各動各的）
       { const sp = Explore.enemySprite(a.id, w / 2), q = MonArt.padRect ? MonArt.padRect(sp, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]); }
       g.globalAlpha = 1;
       if (b && a.hp > 0) {
@@ -1803,6 +1807,7 @@ const Explore = {
         if (Explore.target(b) === a && !Explore.headless) { g.fillStyle = '#ffe060'; g.fillRect(cx - 2, by - 5 + Math.round(Math.sin(t * 6)), 5, 2); }
       }
     }
+    Move191.who = null;
   },
 };
 

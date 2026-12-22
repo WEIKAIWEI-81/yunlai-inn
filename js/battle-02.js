@@ -503,7 +503,7 @@ const ARENA_RIVAL = {
       g.globalAlpha = a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : d.mirror && !Explore.mirror(a) ? 0.6 : 1);
       if (d.mirror) g.globalAlpha *= 0.8 + 0.15 * Math.sin(t * 5 + (a.slot || 0));
       g.translate(Math.round(x) + w, y); g.scale(-1, 1);
-      g.drawImage(getCharSprite(d.look).idle, 0, 0, 12, 18, 0, 0, w, hh);
+      Move191.foe(g, a, d, 2, false, false);
       g.restore();
       if (b && a.hp > 0) {
         const bw = 26, bx = Math.round(cx - bw / 2), by = y - 6;

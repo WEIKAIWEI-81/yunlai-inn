@@ -197,7 +197,7 @@ const LAYER_ORDER = {
   'Explore.descend': ['v180far', 'v30final/sync'],
   'Explore.dodgeOf': ['v69fourth', 'v44rebal', 'v39dish'],
   'Explore.dodged': ['v66replay/wrap', 'v105gear', 'v72boss', 'v69fourth', 'v44move', 'v42hp', 'v42fall/wrap', 'v39mfx'],
-  'Explore.draw': ['v110pick', 'v87entry', 'v79finish', 'v42hp', 'v148pxfx', 'v159actor', 'v113fx', 'v85stance', 'v78ko', 'v62bar', 'v55env', 'v52travel', 'v42fall/wrap', 'v43char', 'v39mfx', 'v39pose', 'v26world', 'v25battle'],
+  'Explore.draw': ['v110pick', 'v87entry', 'v79finish', 'v42hp', 'v148pxfx', 'v191man', 'v159actor', 'v113fx', 'v85stance', 'v78ko', 'v62bar', 'v55env', 'v52travel', 'v42fall/wrap', 'v43char', 'v39mfx', 'v39pose', 'v26world', 'v25battle'],
   'Explore.drawAdds': ['v79res', 'v25arena'],
   'Explore.drawFx': ['v87entry', 'v44move', 'v113fx', 'v98fx/kill', 'v74fx', 'v60combatfx', 'v39mfx'],
   'Explore.drawPart': ['v98arena', 'v55env'],

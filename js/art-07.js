@@ -86,6 +86,7 @@ const Stance85 = {
       ly: f.ly != null ? f.ly : (def.br === 0 ? 0 : T.breath(def.br || 3.2)),
     };
     if (fr.eye !== 'shut' && def.blink !== false && T.blink(def.bk || 3.6)) fr.eye = 'shut';
+    if (Explore.anim && Explore.anim.hurt && Explore.anim.hurt.id === id) fr.eye = 'shut';   // v191：挨打的那一下閉眼
     if (q < 0.5) { fr.eye = 'open'; fr.lean = 0; fr.legs = ''; fr.ly = 0; }
     fr.hop = Math.round(fr.hop * q);
     fr.dy = Math.min(1, (fr.ly ? 1 : 0) + (fr.legs === 'crouch' ? 1 : 0));

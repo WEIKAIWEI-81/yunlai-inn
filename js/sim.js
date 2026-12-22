@@ -1314,7 +1314,9 @@ const Sim = {
     // 4 拍左右交替走路（idle → 左腳 → idle → 右腳），流暢不跛腳；吃飯時雙腳穩踩原地、僅上身與頭微微點頭咀嚼
     const off = e.phase0 != null ? e.phase0 : (e.phase0 = Math.random() * 10);
     const rate = (this.speed || 1) >= 2 ? 7.2 : 5.2;
-    const phase = Math.floor((ANIM.t + off) * rate) % 4;
+    const beat = (ANIM.t + off) * rate, phase = Math.floor(beat) % 4;
+    // v191：客人站著、坐著等、吃飯都有自己的小動作
+    if (e.party && !e.moving && !(e.carry && e.carry.length) && Move191.guest(g, e)) return;
     let img = spr.idle;
     let bob = 0;
     if (e.moving) {
@@ -1333,9 +1335,8 @@ const Sim = {
       g.drawImage(spr.idle, 0, 16, 12, 2, sx, sy + 16, 12, 2);
       g.drawImage(spr.idle, 0, 10, 12, 6, sx, sy + 10, 12, 6);
       g.drawImage(spr.idle, 0, 0, 12, 10, sx, sy + chew, 12, 10);
-    } else {
-      g.drawImage(img, rx - 6, ry - 18 - bob);
-    }
+    } else if (e.moving) Move191.innWalk(g, e, img, rx - 6, ry - 18 - bob, beat);   // v191：抬腳、衣髮往後飄
+    else g.drawImage(img, rx - 6, ry - 18 - bob);
     g.globalAlpha = 1;
     // 端菜
     if (e.carry && e.carry.length) {
