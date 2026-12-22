@@ -546,7 +546,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  ・夜探歸來的人，隔天早上只回復整晚休息的 1/3（原本完全不回復）
 //  ・平衡（數值都集中在 BAL，量測腳本在 scratchpad/v25/bal）：
 //      一般妖物與頭目變強、等級比隊伍高的敵人更痛更耐打、真氣回得慢
-//      打比自己弱很多的妖物經驗遞減（夜探與白天的冒險隊都算）
+//      去太低的樓層打妖物經驗遞減（夜探與白天的冒險隊都算；2026-12-23 改嚴，見 BAL.decay）
 //      v160（作者 2026-12-20）：比隊伍平均等級高的人另外少拿經驗，高 1 級少一成、高 10 級以上少九成（BAL.hi、Balance.hiK；夜探在 explore.js 的 giveExp）
 //      深入下一層的等級門檻：建議等級 − 10 → − 8（LV_STEP 在 state.js）
 //  （載入順序：… → v25arena → v25balance → v25art → bgm → synth → v25sfx → ui → main）
@@ -558,7 +558,7 @@ const BAL = {
   gap: { from: 2, atk: 0.04, hp: 0.02, max: 16 },   // 敵人等級比隊伍平均高超過 from 級：每多一級 攻擊 +4%、體力 +2%（超過等級上限的部分不算）
   need: { lo: 0.7, hi: 0.8, at: 80 },       // 升級所需經驗的倍率：低等 ×lo → at 級以上 ×hi（頭目變強、經驗會遞減，所以每一級要的經驗反而少一點）
   step: null,                               // 深入下一層的等級門檻（null＝用 state.js 的 LV_STEP）
-  decay: { from: 8, per: 0.09, min: 0.1 },  // 隊伍平均等級比妖物高超過 from 級：每多一級 經驗 −9%，最低一成
+  decay: { from: 5, per: 0.12, min: 0.05 }, // 隊伍平均等級比妖物高超過 from 級：每多一級 經驗 −12%，最低半成（作者 2026-12-23 改嚴；以前是 8 級、−9%、一成）。夜探比的是妖物等級和這一層建議等級裡高的那個
   hi: { lo: 0.1, hi: 0.9, at: 10 },         // v160（作者 2026-12-20）：比隊伍平均高 1 級少拿一成經驗，越高少越多，高 at 級以上少九成（夜探和白天的冒險隊都算）
   qi: { attack: 0.03, tick: 0.05 },         // 真氣：普攻回 3%（原 4%）、每次探索行動回 5%（原 10%）
   rest: { back: 1 / 3, relic: 0.7 },        // 夜歸隔天早上的體力回復比例
@@ -631,7 +631,9 @@ const Balance = {
     Layers.add('Explore.giveExp', 'v25balance', function (n, ids) {
       if (Balance.ctxL != null && Explore.run) {
         const L = Balance.ctxL; Balance.ctxL = null;   // 只算這一筆（擊倒的經驗），之後的首次抵達等照常
-        const k = Balance.decay(Explore.avgLv() - L);
+        // 同一層會混著低很多的妖物，遇到誰不是玩家選的，所以妖物比這一層的建議等級低時，照建議等級算（2026-12-23）
+        const rn = Explore.run, fl = rn.area && !rn.area.town && (rn.area.floors || [])[rn.fi];
+        const k = Balance.decay(Explore.avgLv() - Math.max(L, (fl && fl.lv) || 0));
         if (k < 1) {
           n = Math.max(1, n * k);
           const b = Explore.run.battle;   // 一場只提醒一次
