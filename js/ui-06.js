@@ -2715,7 +2715,18 @@ const PLAY140 = [
   // data.js:700：旁白寫她靠在門邊；自動規則等她開口才從門外一路走到少掌櫃旁邊。改成旁白那一句就站到門內
   { when: /一位美艷的女子靠在門邊/, cue: [[/一位美艷的女子靠在門邊/, [['in', 'jiu', 'inside']]]] },
   // data.js:747：蘇嵐羈絆二：師兄找上門、喝完茶回山；師兄不是說話的人，自動規則完全沒讓他出現
-  { when: /一名穿著青衣的劍客找上門來/, extras: { d_shixiong: { skin: '#f2cca8', hair: '#1a1a22', style: ['topknot'], cloth: '#4a8a78', clothS: '#33665a', accent: '#d8ece4', pants: '#2c3c38' } }, cue: [[/一名穿著青衣的劍客找上門來/, [['in', 'd_shixiong', ['near', 'player', -18, 18]]]], [/喝完一碗茶就自己回山去了/, [['out', 'd_shixiong']]]] },
+  { when: /一名穿著青衣的劍客找上門來/, extras: { d_shixiong: { skin: '#f2cca8', hair: '#1a1a22', style: ['topknot'], cloth: '#4a8a78', clothS: '#33665a', accent: '#d8ece4', pants: '#2c3c38' } }, cue: [[/一名穿著青衣的劍客找上門來/, [['in', 'd_shixiong', ['near', 'player', -18, 18]]]], [/他低頭喝完那碗茶，站起來/, [['seq', ['item', 'd_shixiong', 'cup', 1.4], ['go', 'd_shixiong', 'kdoor']]]],
+    // 2026-12-22：接著到後院教劍，教完從後門悄悄離開（蘇嵐背對著後門練劍，回頭才發現人不見了）
+    [/^後院裡，師兄拔出劍/, [['scene', 'rest', { d_shixiong: { x: 172, y: 122 }, qing: { x: 112, y: 128 }, player: { x: 80, y: 122 } }, 1290], ['face', 'd_shixiong', 'L'], ['face', ['qing', 'player'], 'R']], 'pre'],
+    [/^後院裡，師兄拔出劍/, [['practice', 'd_shixiong', 'sword', 6.4]], 'with'],
+    [/他收了劍，退到旁邊/, [['go', 'd_shixiong', { x: 216, y: 118 }], ['seq', ['wait', 0.9], ['face', 'd_shixiong', 'L']]]],
+    [/蘇嵐拔出劍，照著練了一遍/, [['seq', ['go', 'qing', { x: 164, y: 126 }], ['face', 'qing', 'R'], ['practice', 'qing', 'sword', 3.2], ['go', 'd_shixiong', ['near', 'qing', 20, -2]], ['face', 'd_shixiong', 'L']]]],
+    [/就這樣練了一遍又一遍/, [['seq', ['go', 'd_shixiong', { x: 216, y: 118 }], ['face', 'd_shixiong', 'L'], ['practice', 'qing', 'sword', 6.4], ['slash', 'qing', 2]]], 'with'],
+    [/^師兄點了點頭/, [['nod', 'd_shixiong']]],
+    [/^成了！/, [['face', 'qing', 'player'], ['jump', 'qing']], 'with'],
+    [/後門開著，師兄已經走了/, [['seq', ['cut', ['hide', 'd_shixiong']], ['face', 'qing', 'L'], ['emote', 'qing', '…', 1.8]]]]] },
+  // story-11 的 v185：隔天早上櫃檯上的桂花糖
+  { tag: 'qing_bro_sugar', when: /蘇嵐在櫃檯上找到一個小紙包/, start: [['put', 'qing', 'deskF'], ['put', 'player', ['near', 'qing', 20, 2]]], cue: [[/蘇嵐在櫃檯上找到一個小紙包/, [['item', 'qing', 'bundle', 2.6]], 'with'], [/蘇嵐把紙包拆開/, [['item', 'qing', 'paper', 2.4]], 'with'], [/也遞給你一顆/, [['give', 'qing', 'player', 'bundle']], 'with']] },
   // data.js:753：蘇嵐羈絆三：旁白寫她坐在大門裡面守門；自動規則讓她站在少掌櫃旁邊
   { when: /蘇嵐搬了一張板凳坐在大門裡面/, cue: [[/蘇嵐搬了一張板凳坐在大門裡面/, [['go', 'qing', 'inside']]]] },
   // data.js:783：青苗羈絆三在後院（自動規則有切過去），可是她是桃樹精，應該在樹下；自動規則讓她從後門走進來

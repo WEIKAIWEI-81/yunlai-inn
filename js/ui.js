@@ -1149,6 +1149,7 @@ const UI = {
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
       if (rw.spec) { c.specExtra = c.specExtra || []; if (!c.specExtra.includes(rw.spec)) { c.specExtra.push(rw.spec); got.push(`拿手菜系 +${rw.spec}`); } }
       if (rw.rep) { G.rep += rw.rep; got.push(`名聲 +${rw.rep}`); }
+      if (rw.flag) Story.set(rw.flag, G.day);   // 記下這一天，隔天以後還有一場（蘇嵐的師兄）
       UI.toast(`羈絆事件【${State.name(id)} ${'♥'.repeat(c.bonds)}】${got.length ? '：' + got.join('、') : ''}`, 'good');
       UI.renderTop();
       after();
