@@ -239,16 +239,14 @@ const DUEL_CAST_COOK = {
 // ============================================================
 const DUEL_TIER = {
   cook: { low: 0.82, high: 1.12 },                         // 料理對手實力
-  fight: { low: { dL: -5, k: 0.9 }, high: { dL: 5, k: 1.12 } },   // 比武對手：等級差、體力與攻擊倍率
+  fight: { low: { dL: -5, k: 0.9 }, high: { dL: 2, k: 1 } },   // 比武對手：等級差、體力與攻擊倍率（2026-12-22：領先從 +5 級、×1.12 降下來，練得比較高要比較好打）
   reward: { low: 0.6, high: 1.5 },                        // 贏了拿到的銀兩、名聲
   // 料理：客棧分數（等級＋往下一級的名聲進度）低於 [0] 算落後、到 [1] 算領先
   inn: { 1: [1.25, 2], 2: [1.5, 2.5], 3: [2, 3], 6: [3, 4], 8: [3.5, 4.5], 11: [4, 5] },
   // 比武：前五人的平均等級 − 這個月的比武等級；≤ low 算落後、≥ high 算領先
-  lv: { low: -10, high: 5 },
+  lv: { low: -10, high: 12 },   // 2026-12-22：領先從 5 級改成 12 級
   name: { low: '客棧還小', high: '名聲在外' },
 };
-// 等級上限提高了：二、三周目的比武對手也跟著往上
-if (typeof ARENA_CYCLE_LV !== 'undefined') { ARENA_CYCLE_LV[2] = 32; ARENA_CYCLE_LV[3] = 46; }
 
 const Duel31 = {
   lock: null,
@@ -270,7 +268,7 @@ const Duel31 = {
     const base = Duel31.raw[m] ? Duel31.raw[m]() : null, f = base && base.fight;
     if (!f) return 0;
     const c = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G && G.cycle) || 1;
-    return ((typeof ARENA_LV !== 'undefined' && ARENA_LV[m]) || f.L) + ((typeof ARENA_CYCLE_LV !== 'undefined' && ARENA_CYCLE_LV[Math.min(3, c)]) || 0);
+    return ARENA_BASE_LV(m, c, f.L);
   },
   // 'low' | 'high' | null（持平）
   calc(m) {

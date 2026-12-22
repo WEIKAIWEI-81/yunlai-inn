@@ -192,6 +192,14 @@ const Skills = {
   rkOf(s) { return s.rk || (s.req ? 'story' : 'lv'); },
   learned(id) { return Skills.list(id).filter(s => Skills.ok(id, s)); },
   actives(id) { return Skills.learned(id).filter(s => s.kind === 'active'); },
+  // 2026-12-22 平衡：寫著 once 的回復招式（補血、藥膳）一場可以用 HEAL_TIMES 次，其他 once 招式照舊一次
+  HEAL_TIMES: 3,
+  spend(b, id, s) {
+    if (!s.once) return;
+    const k = id + ':' + s.name, c = b.usedN || (b.usedN = {});
+    c[k] = (c[k] || 0) + 1;
+    if ((s.type !== 'heal' && s.type !== 'regen') || c[k] >= Skills.HEAL_TIMES) b.used[k] = true;
+  },
   // 料理踢館：掌勺技能的評分加成
   duelCook(id, r) {
     let n = 0;

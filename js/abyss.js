@@ -135,6 +135,7 @@ BOSS_MECH.regret = {
     b.hist = b.hist || {};
     b.hist[b.round] = b.hp;
     if (b.round % 4 !== 0) return;
+    if (b.calm186 >= b.round) { Explore.log(`${b.name}想把時光倒回去，卻一時想不起剛才的事。`, 'good'); return; }   // 甜姑的糖水
     if (stunned || Explore.stunImmune(b)) { Explore.log(`${b.name}想把時光倒回去，卻被定住了，鏡面裂開一道縫！`, 'good'); return; }
     const prev = b.hist[b.round - 3];
     if (prev == null || prev <= b.hp) return;

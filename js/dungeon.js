@@ -155,7 +155,7 @@ const EX_BOSS = { hp: 5.5, atk: 1.6, def: 1.2, exp: 6 };
 // v7：一般妖物更耐打、更痛，單靠一個人很難輕鬆打發
 const EX_NORMAL = { hp: 1.6, atk: 1.05, def: 1.1, exp: 1.3 };
 const BOSS_HEAVY = 3.5;        // 頭目蓄力重擊的倍率
-const BOSS_POTIONS = 3;      // 一場頭目戰最多用幾次藥品；v122 起只有比武用這個
+const BOSS_POTIONS = 5;      // 比武最多用幾次藥品（v122 起其他頭目戰看下面那一行）；2026-12-22 作者定比武用三到五個藥，3 → 5
 const BOSS_POTIONS_HUNT = 5; // v122（2026-12-16 使用者決定）：比武以外的頭目戰最多用幾次藥品（原本 3）；用 Explore.potCap 算；v161 起普通戰鬥也算
 const BOSS_LATE = 12;        // 頭目戰拖過這個回合後，每回合攻擊力再 +10%（久戰狂暴）；比武用這個
 const BOSS_LATE_HUNT = 18;   // v121（2026-12-16）：比武以外的頭目戰。頭目生命 ×1.5（BOSS117.HP）以後戰鬥跟著拉長，狂暴也晚一半才開始

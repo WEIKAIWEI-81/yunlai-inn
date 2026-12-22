@@ -895,12 +895,14 @@ const HP42 = {
   // 回復藥：單體的給傷得最重的人，全體的分給每個人
   potionHeal(id, k, target, tail) {
     const r = Explore.run, p = POTIONS[k], name = State.name(id);
-    const amt = p.heal >= 999 ? 99999 : Math.round(p.heal * (Explore.fx('potion') || 1));
+    const pm = VAR97.potMul(r.battle);   // 屍毒瘴氣會讓藥變質（2026-12-22）
+    const amt = p.heal >= 999 ? (pm < 1 ? Math.round(Math.max(...r.party.map(x => r.hpMax[x] || 0)) * pm) : 99999) : Math.round(p.heal * (Explore.fx('potion') || 1) * pm);
+    if (pm < 1) tail = `藥沾到屍氣，變質了。${tail || ''}`;
     if (HP42.isAllPot(p)) {
       const got = HP42.healEach(r, amt);
       HP42.floats(got);
       Explore.cast(id, { vfx: 'potion' }, ['party'], true);
-      Explore.log(p.heal >= 999 ? `${name}拿出「${p.name}」，大家的生命全滿了。${tail}` : `${name}拿出「${p.name}」分給大家，${HP42.healText(got)}。${tail}`, 'good');
+      Explore.log(p.heal >= 999 && pm >= 1 ? `${name}拿出「${p.name}」，大家的生命全滿了。${tail}` : `${name}拿出「${p.name}」分給大家，${HP42.healText(got)}。${tail}`, 'good');
       return got.reduce((a, x) => a + x.n, 0);
     }
     const t = HP42.validTarget(r, target) || HP42.mostHurt(r);
@@ -914,7 +916,7 @@ const HP42 = {
   pickPotion(r, th) {
     const have = (k) => (G.potions[k] || 0) > 0;
     const keys = (typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : Object.keys(POTIONS)).filter(k => POTIONS[k] && POTIONS[k].heal && POTIONS[k].heal < 999 && have(k));
-    const mul = Explore.fx('potion') || 1, val = (k) => POTIONS[k].heal * mul;
+    const mul = (Explore.fx('potion') || 1) * VAR97.potMul(r.battle), val = (k) => POTIONS[k].heal * mul;
     const ones = keys.filter(k => !POTIONS[k].all).sort((a, b) => val(a) - val(b));
     const alls = keys.filter(k => POTIONS[k].all).sort((a, b) => val(a) - val(b));
     const a = HP42.alive(r), lo = HP42.mostHurt(r);

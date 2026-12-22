@@ -14,9 +14,10 @@
 // ============================================================
 
 // ---------- 強度參數（balance 重新校準時只改這一段） ----------
-// 月份 → 一周目對手的等級（＝那個月預期的隊伍等級上緣）；二、三周目再加 ARENA_CYCLE_LV
-const ARENA_LV = { 4: 44, 5: 50, 7: 56, 9: 60, 10: 64 };
-const ARENA_CYCLE_LV = { 1: 0, 2: 28, 3: 40 };
+// 月份 → 對手的等級 [一周目, 二周目, 三周目起]（＝那個月玩家主力大概的等級；Arena.lv、Duel31.baseLv 用 ARENA_BASE_LV 讀）
+// 2026-12-22：以前是一張一周目的表加上固定的差（44/50/56/60/64，二周目 +32、三周目 +46），一周目九、十月和二、三周目的對手比玩家低十到三十級，改成照進度一輪一輪寫
+const ARENA_LV = { 4: [44, 94, 106], 5: [50, 97, 108], 7: [60, 100, 110], 9: [76, 103, 112], 10: [84, 105, 114] };
+function ARENA_BASE_LV(m, c, d) { const L = ARENA_LV[m]; return L ? L[Math.max(1, Math.min(3, c || 1)) - 1] : d; }
 // 上場人數不同時，主將的血量、力道（一對一時體力池只有一個人）；php／patk 是同伴的血量、力道
 const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62, atk: 0.74, php: 0.75, patk: 0.87 }, 3: { hp: 0.6, atk: 1, php: 1.1, patk: 1 } };
 // 每一場的總調整：hp 主將血量｜atk 全隊力道｜php 同伴血量（預設 1）；c2、c3 可以另外指定二、三周目的數值
@@ -24,12 +25,13 @@ const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62
 //   二周目四月力道 1.42→1.32，七、九、十月加難（×1.05／×1.2／×1.1），五月不動（再難最好的隊伍就不到八成）
 // 2026-12-21 作者決定（docs/完整戰鬥平衡報告-2026-12-20.md 第五節）：十格生命、攻擊一起乘，三份存檔平均勝率調到 60～80%
 //   一周目第 4、9、10 場 ×1.11、×0.96、×1.44；二周目第 4、7、10 場 ×0.96、×1.29、×1.06；三周目第 4、7、9、10 場 ×1.53、×1.53、×1.32、×1.55
+// 2026-12-22 作者重訂：建議等級三到六成、高 5 級五到八成、高 10 級七到九成五，照新的 ARENA_LV 全部重調（docs/戰鬥平衡與戰力排名-2026-12-22.md）
 const ARENA_TUNE = {
-  4: { hp: 0.944, atk: 1.421, c2: { hp: 0.816, atk: 1.267 }, c3: { hp: 1.3, atk: 1.102 } },
-  5: { hp: 0.85, atk: 1.5, c2: { hp: 0.85, atk: 1.9 }, c3: { hp: 0.85, atk: 2.1 } },
-  7: { hp: 0.98, atk: 1.05, c2: { hp: 1.148, atk: 1.2 }, c3: { hp: 1.3, atk: 1.209 } },
-  9: { hp: 1.306, atk: 1.459, c2: { hp: 1.02, atk: 1.68 }, c3: { hp: 1.122, atk: 1.716 } },
-  10: { hp: 1.771, atk: 1.051, c2: { hp: 0.996, atk: 1.113 }, c3: { hp: 1.317, atk: 1.442 } },
+  4: { hp: 1.057, atk: 1.592, c2: { hp: 1.436, atk: 1.322 }, c3: { hp: 1.974, atk: 1.673 } },
+  5: { hp: 1.866, atk: 1.951, c2: { hp: 1.374, atk: 1.821 }, c3: { hp: 2.363, atk: 2.538 } },
+  7: { hp: 1.513, atk: 1.622, c2: { hp: 1.342, atk: 1.403 }, c3: { hp: 1.928, atk: 1.793 } },
+  9: { hp: 1.429, atk: 1.596, c2: { hp: 1.793, atk: 1.75 }, c3: { hp: 1.8, atk: 2.053 } },
+  10: { hp: 1.937, atk: 1.15, c2: { hp: 1.43, atk: 1.598 }, c3: { hp: 1.674, atk: 1.833 } },
 };
 const ARENA_DRUM_CAP = 6;   // 戰鼓最多疊幾次
 const ARENA_COVER = 0.25;    // 每一位還站著的同伴替主將擋下的傷害比例（同伴自己有 cover 的以它為準；月影擋不了）
@@ -162,7 +164,7 @@ const ARENA_RIVAL = {
       return out.slice(0, 2);
     },
     size(m = Arena.m) { return 1 + Arena.partners(m).length; },
-    lv(m = Arena.m) { const f = CHALLENGERS[m - 1].fight; return (ARENA_LV[m] || f.L) + (ARENA_CYCLE_LV[Math.min(3, cyc())] || 0); },
+    lv(m = Arena.m) { const f = CHALLENGERS[m - 1].fight; return ARENA_BASE_LV(m, cyc(), f.L); },
     // 這一場的總調整：ARENA_TUNE[m]，可以用 c2／c3 另外指定二、三周目的數值
     tune(m = Arena.m) { const T = ARENA_TUNE[m] || {}, c = Math.min(3, cyc()); return Object.assign({ hp: 1, atk: 1 }, T, c >= 3 ? (T.c3 || T.c2) : c === 2 ? T.c2 : null); },
     def(m) {

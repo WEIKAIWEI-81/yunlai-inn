@@ -580,7 +580,7 @@ const Explore = {
     Explore.log(d.arena ? `【踢館・比武】${d.name}擺開了架勢！` : d.boss ? `【頭目戰】${d.name} 出現了！${ad.length ? `身邊還跟著${ad.map(a => a.name).join('、')}！` : ''}` : `與${r.battle.name}（Lv ${L}）${ad.length ? `等 ${ad.length + 1} 隻妖物` : ''}交戰！`, d.boss ? 'boss' : 'fight');
     if (d.boss && ad.length) Explore.log(G.tactic === 'assault' ? '戰法是「猛攻」，大家不理小兵，直接打頭目。' : '大家先收拾頭目身邊的小兵。', 'dim');
     if (d.boss) Explore.shake = 0.5;
-    if (r.battle.mech) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
+    if (r.battle.mech && !(!d.arena && (VAR97.of(spec.id) || {}).mech === 'none')) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
     { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上有鏡壁，群體攻擊沒有作用。`, 'boss'); }   // v16
     if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${Explore.potCap(d)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
@@ -710,7 +710,7 @@ const Explore = {
     }
     const s = plan.skill;
     { const qc = Explore.qiCost(s); if (qc) { Explore.qiAdd(id, -qc, r); Explore.float(id, '-' + qc, '#80b0ff'); } }   // v25：主動技能耗真氣（不再扣綜合體力）
-    if (s.once) b.used[id + ':' + s.name] = true;
+    Skills.spend(b, id, s);
     if (s.type === 'heal' && r.hp && typeof HP42 !== 'undefined') {   // v42c：單體／全體回復
       HP42.healSkill(id, s, Math.round(s.base + G.companions[id].attr[s.k] * s.mul), plan);
     } else if (s.type === 'heal') {

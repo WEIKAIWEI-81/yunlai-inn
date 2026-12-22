@@ -25,6 +25,8 @@
 const VAR97 = {
   // c：從第幾輪開始（之後的輪次沿用最後一個）
   // el：換成的屬性｜res：抗性（%，蓋過原本的）｜phys／mag：刀劍拳腳、術法打中的倍率
+  // gas：屍毒每回合多積一層，每層讓全隊掉生命上限的幾成；補血、藥膳、解毒的招式會把屍毒整個逼出來（battle-11 的 v186knack），藥品不行
+  // pot：藥品回復生命剩幾成（招式補的血不受影響）｜warn：還沒交手過也看得到的一句提醒
   // aoe／single：群體、單體招式打中的倍率｜miss：單體攻擊打在幻影上的機會｜splash：被刀劍拳腳打中時濺回去的比例
   // mback：被術法打中時反震的比例｜dot：每回合結束全隊各掉生命上限的幾成｜stun：抗定身多加多少
   T: {
@@ -33,7 +35,8 @@ const VAR97 = {
       { c: 3, name: '熔核暴走', look: '胸口的熔核整個露在外面，熱氣燒得四周的人站不住；潑上去的水，還沒碰到牠就蒸乾了。', dot: 0.03, res: { shui: 90, tu: 120 } },
     ],
     zombieking: [
-      { c: 2, name: '屍毒瘴氣', look: '身上一直冒出綠色的屍毒，站在旁邊的人每一口呼吸都在掉血；打下去的雷，被屍氣一沖就散了。', dot: 0.025, res: { jin: 60 } },
+      { c: 2, name: '屍毒瘴氣', look: '身上一直冒出綠色的屍毒，在旁邊待得越久，吸進去的就越多；藥瓶一打開就被屍氣染黑，藥效只剩三成；打下去的雷，被屍氣一沖就散了。',
+        warn: '守墓的老人說，最近從墓裡搬出來的東西，連封好的藥都發黑了。', gas: 0.04, mech: 'none', pot: 0.3, res: { jin: 60 } },
       { c: 3, name: '銅皮屍身', look: '屍身練成了銅皮，刀劍砍上去只留下一道白痕，渾身的屍油亮得發黑。', phys: 0.65, res: { huo: 170 } },
     ],
     blackfox: [
@@ -59,6 +62,7 @@ const VAR97 = {
       { c: 3, name: '赤兔奔雷', look: '騎著一匹燒著紅光的戰馬，煞氣衝散了打過來的術法；打下去的雷被戟尖引開，連定身也定不久。', mag: 0.7, stun: 0.3, res: { jin: 50 } },
     ],
   },
+  potMul(b) { const v = b && b.v97; return v && v.pot ? v.pot : 1; },
   cyc() { return (typeof G !== 'undefined' && G && G.cycle) || 1; },
   // 這一輪的變化（沒有就 null）；圖鑑畫面（dex）只給見過的
   of(id) {
@@ -208,10 +212,12 @@ const VAR97 = {
   Layers.add('Explore.roundEnd', 'v97var', function () {
     try {
       const r = E.run, b = r && r.battle, v = b && b.v97;
-      if (v && v.dot && b.hp > 0 && !r.over && r.hp && typeof HP42 !== 'undefined') {
+      if (v && v.gas && !(b.calm186 >= b.round)) b.gas186 = (b.gas186 || 0) + 1;
+      const dot = v && (v.gas ? v.gas * (b.gas186 || 0) : v.dot);
+      if (dot && b.hp > 0 && !r.over && r.hp && typeof HP42 !== 'undefined') {
         const got = [];
         for (const t of HP42.alive(r)) {
-          const n = Math.min(Math.round(r.hpMax[t] * v.dot), Math.floor(r.hp[t] - 1));
+          const n = Math.min(Math.round(r.hpMax[t] * dot), Math.floor(r.hp[t] - 1));
           if (n > 0) { r.aim = t; r.pool -= n; r.aim = null; got.push(`${State.name(t)} -${n}`); E.float(t, '-' + n, b.id === 'zombieking' ? '#80ff60' : '#ff8040'); }
         }
         if (got.length) V.log(`${b.id === 'zombieking' ? '屍毒' : '熱氣'}一陣一陣湧上來，${got.join('、')}。`, 'hurt');
@@ -237,7 +243,7 @@ const VAR97 = {
     if (v.mech === 'none' && typeof h === 'string') h = h.replace(/<details class="b39-mech">[\s\S]*?<\/details>/, '');
     const rc = V.rec(id), seen = !!(rc && rc.v97 && rc.v97[v.c]);
     const name = (ENEMIES[id] || {}).name || '';
-    return h + `<div class="boss-tip v97"><b>✦ 這一輪</b>${seen ? `「${U.esc(v.name)}」${v.look}` : `這一輪的${name}跟以前不太一樣了。`}</div>`;
+    return h + `<div class="boss-tip v97"><b>✦ 這一輪</b>${seen ? `「${U.esc(v.name)}」${v.look}` : `這一輪的${name}跟以前不太一樣了。${v.warn || ''}`}</div>`;
   }, E);
 })();
 

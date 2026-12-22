@@ -90,8 +90,8 @@ Object.assign(BOSS_MECH, {
     name: '渡魂青燈',
     tip: '冥河擺渡人每回合都會吸收亡魂來恢復生命。蓄力後的重擊會讓一名隊員下一回合不能行動。',
     end: (b, stunned) => {
-      if (b.holy || stunned || b.hp >= b.hpMax) return;
-      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.06));
+      if (b.holy || stunned || b.hp >= b.hpMax ) return;
+      const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * (b.calm186 >= b.round ? 0.03 : 0.06)));   // calm186：慧明禪師超渡，亡魂少了一半（battle-11 的 KNACK186）
       b.hp += n; Explore.floatEnemy('+' + n, '#60ffc0');
       Explore.log(`青燈一晃，${b.name}吸入河上的亡魂，生命回復 ${n}。`, 'boss');
     },
@@ -109,6 +109,7 @@ Object.assign(BOSS_MECH, {
     end: (b, stunned) => {
       if (b.round % 3 !== 0) return;
       if (stunned) { Explore.log(`${b.name}被定住了，長不出新的冰樹！`, 'good'); return; }
+      if (b.calm186 >= b.round) return;   // 青苗把冰樹的根拔了
       b.clones = 3; Explore.log(`雪霧一捲，${b.name}身邊又長出了三棵冰樹！`, 'boss');
     },
     st: (b) => `❄ 冰樹 ×${b.clones == null ? 3 : b.clones}`,
@@ -197,6 +198,7 @@ Object.assign(BOSS_MECH, {
     atkMul: (b) => 1 + 0.08 * (b.press || 0),
     end: (b, stunned) => {
       if (stunned) { if (b.press) { b.press = Math.floor(b.press / 2); Explore.log(`${b.name}被定住，潮壓退了一半。（${b.press} 層）`, 'good'); } return; }
+      if (b.calm186 >= b.round) return;   // 海若的歌聲
       b.press = (b.press || 0) + 1;
       const r = Explore.run, n = Math.max(1, Math.round(b.atk * 0.06 * b.press));
       r.pool = Math.max(1, r.pool - n);

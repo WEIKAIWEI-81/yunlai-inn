@@ -166,6 +166,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     },
     end: (b, stunned) => {
       if (stunned) { Explore.log(`${b.name}被定住了，這一回合砂沒有堆上去。`, 'good'); return; }
+      if (b.calm186 >= b.round) return;   // 艾山把砂掃散了
       b.sog = Math.min(8, (b.sog || 0) + 1);
       const heal = Math.round(b.hpMax * 0.03); b.hp = Math.min(b.hpMax, b.hp + heal);
       if (b.round % 2 === 0) Explore.log(`砂又堆高了一層，${b.name}回復 ${heal} 點生命，刀劍拳腳的傷害 -${b.sog * 5}%。`, 'boss');

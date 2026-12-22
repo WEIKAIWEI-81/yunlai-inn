@@ -136,8 +136,9 @@ State.maxLv = function (g) {
     let worst = 0;
     for (const x of [b, ...(b.adds || [])]) {
       const L = x.L || b.L || 1, d = x.d || b.d || {};
-      // 指定了建議等級的（終局頭目）看自己的；二周目起看這一層的建議等級；一周目維持舊規則（妖物等級與建議等級取高，最多算到上限）
-      const want = d.rec ? d.rec : (cap > MAX_LV && rec) ? rec : Math.max(L, rec);
+      // 指定了建議等級的（終局頭目）看自己的；其他都看這一層的建議等級，沒有樓層才看妖物等級
+      // （2026-12-22 平衡：一周目以前拿妖物等級和建議等級取高，頭目都比建議等級高 4 級，剛到建議等級就先吃四級的虧，多練五級又突然變輕鬆）
+      const want = d.rec || rec || L;
       const ref = Math.min(want, cap);
       const g = Math.min(Gp.max, ref - avg - Gp.from);
       if (g <= 0) continue;
