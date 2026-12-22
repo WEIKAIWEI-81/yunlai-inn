@@ -81,7 +81,7 @@ const State = {
       pending: [],
       buffs: [],
       // 夜間探索：各地區最深到達層數、事件旗標、已擊敗的頭目
-      dungeon: { reach: {}, flags: {}, bosses: {}, seen: {} }, exploredTonight: [],
+      dungeon: { reach: {}, flags: { mineRats: 1 }, bosses: {}, seen: {} }, exploredTonight: [],
       // 劇情：功能解鎖、劇情進度、戀人、暫離與離開的夥計
       unlocks: { explore: false, farm: false, research: false },
       story: { seen: {}, done: {}, newTab: {}, news: 0 },
@@ -218,6 +218,7 @@ const State = {
       g.ver = 8;
     }
     if (g.equip && !Array.isArray(g.equip.gather)) g.equip.gather = [];   // v158：外出頁的採集道具格子
+    if (g.dungeon.flags.mineRats === undefined) g.dungeon.flags.mineRats = g.dungeon.reach.quarry ? 0 : 1;   // 礦坑第一場的老鼠：去過的舊存檔不再出現
     State.syncRooms(g);
     return g;
   },

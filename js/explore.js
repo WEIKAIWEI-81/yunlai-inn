@@ -168,7 +168,7 @@ const Explore = {
       const amb = Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高
       if (Math.random() < amb) {
         Explore.log('黑暗中有東西撲了過來，你們遭到埋伏！', 'bad');
-        return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: Explore.yieldNow() });
+        return Explore.meet(f, Explore.yieldNow());
       }
     }
     Explore.scavenge(f, Explore.yieldNow());
@@ -191,8 +191,9 @@ const Explore = {
     const spDef = sp && EX_EVENTS[sp];
     const spX = spDef && Explore.ctx();
     const spOK = spDef && Explore.evOK(spDef, spX) && !(spDef.once && G.dungeon.flags['ev_' + sp]);
-    if (!spOK && !r.area.town && f.enemies.length && Math.random() < Explore.encRate(Explore.eventPool(f).length ? 0.42 : 0.6, f, 'explore')) {
-      return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul: 0.55 * y });
+    const must = Explore.mineRats(r) && r.nodes >= MINE_RATS.must;   // 第一趟礦坑：還沒打過，第二次搜索起一定遇到
+    if (!spOK && !r.area.town && f.enemies.length && (must || Math.random() < Explore.encRate(Explore.eventPool(f).length ? 0.42 : 0.6, f, 'explore'))) {
+      return Explore.meet(f, 0.55 * y);
     }
     Explore.scavenge(f, 0.55 * y);
     r.searched++;
@@ -504,6 +505,17 @@ const Explore = {
     const e = U.pick(f.enemies);
     return Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e };
   },
+  // 整個遊戲第一次在後山礦坑開打，固定是兩隻老鼠；還沒打過，第一層也找不到往下的路（作者 2026-12-23）
+  // G.dungeon.flags.mineRats：1 還沒打過、0 打過了（開新遊戲、讀檔時設，startBattle 時清掉）；二周目以後不管
+  mineRats(r = Explore.run) {
+    return !!(r && r.areaId === MINE_RATS.area && !r.arena && G.dungeon.flags.mineRats && !Cycle.ng());
+  },
+  // 隨機遇到這一層的妖物；mul：打贏以後這次搜刮的份量
+  meet(f, mul) {
+    if (!Explore.mineRats()) return Explore.encounter(Explore.pickEnemy(f), Explore.ngElite(), { f, mul });
+    const [lead, ...adds] = Array.from({ length: MINE_RATS.n }, () => ({ id: MINE_RATS.id, L: MINE_RATS.L }));
+    return Explore.encounter(Object.assign(lead, { adds }), {}, { f, mul });
+  },
   // v86：妖物在畫面上叫什麼（以前精英在名字前面加 ★；v86elite.js 換成異種自己的名字）
   foeName(id, opts) { const d = ENEMIES[id]; return d ? d.name : String(id); },
   // v86：遇敵畫面判斷危險程度用的等級（v86elite.js 讓異種看起來高幾級）
@@ -547,6 +559,7 @@ const Explore = {
   },
   startBattle(spec, opts = {}) {
     const r = Explore.run;
+    if (Explore.mineRats(r)) G.dungeon.flags.mineRats = 0;
     if (typeof HP42 !== 'undefined') HP42.init(r);
     if (typeof spec === 'string') spec = { id: spec };
     else if (Array.isArray(spec)) spec = { id: spec[0], L: spec[1] };
@@ -1794,6 +1807,7 @@ const Explore = {
 };
 
 // v11：成群出沒的機率（第 1 層多半落單，越深越常成群）
+const MINE_RATS = { area: 'quarry', id: 'rat', L: 1, n: 2, must: 2 };   // 第一趟礦坑的第一場：哪裡、什麼、幾級、幾隻、第幾次搜索起一定遇到
 const EX_GROUP_W = (fi) => fi <= 0 ? [[1, 65], [2, 28], [3, 7]] : fi <= 2 ? [[1, 50], [2, 35], [3, 15]] : [[1, 42], [2, 38], [3, 20]];
 const EL_TWIN = { at: 0.72, p: { 2: 0.45, 3: 0.9 }, dmg: 0.92 };   // 異種剩幾成生命開始急：每回合多出手一次的機會（兩人隊、三人隊）、多出來那一下的傷害
 const EX_CHASE = { k: 0.7, n: 2 };   // 乘勝追擊：追擊那一下是平常普通攻擊的幾成、一次出手最多追幾下

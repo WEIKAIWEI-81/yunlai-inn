@@ -2022,7 +2022,7 @@ const Path109 = {
     const f = r.area.floors[fi], next = Path109.next(rf);
     if (!f || !next || Path109.found(next) || Path109.v73lock(rf, next) || Path109.quest(rf)) return false;
     const T = Path109.st().t, n = (T[f.id] || 0) + 1;
-    if (Math.random() >= Path109.chance(n)) { T[f.id] = n; return false; }
+    if (Explore.mineRats(r) || Math.random() >= Path109.chance(n)) { T[f.id] = n; return false; }   // 第一趟礦坑還沒打過：找不到往下的路
     delete T[f.id];
     Path109.mark(next);
     let lock = null, key = null;
