@@ -719,10 +719,10 @@ const State = {
 
   // 今日劇情事件（依序播放）
   todaysStory() { return Story.today(); }, // 劇情全部定義在 story.js
-  letterLines(lines, target) {
-    const comment = G.rep >= target * 1.5 ? '真是出乎我意料，叔父以你為傲！'
-      : G.rep >= target ? '幹得不錯，繼續保持。'
-        : '還得再加把勁啊。記住，客人吃得開心，名聲自然就來了。';
+  // say：[很好, 不錯, 還不夠] 三種評語（八月那封信另外寫，不要跟四月的重複）
+  letterLines(lines, target, say) {
+    const C = say || ['真是出乎我意料，叔父以你為傲！', '幹得不錯，繼續保持。', '還得再加把勁啊。記住，客人吃得開心，名聲自然就來了。'];
+    const comment = G.rep >= target * 1.5 ? C[0] : G.rep >= target ? C[1] : C[2];
     return lines.map(([w, t]) => [w, t.replace('{REP}', State.repTitle()).replace('{COMMENT}', comment)]);
   },
 
@@ -774,6 +774,7 @@ const State = {
       if (p.money) G.money = Math.max(0, G.money + p.money);
       if (p.rep) G.rep = Math.max(0, G.rep + p.rep);
       if (p.stone) G.stone += p.stone;
+      if (p.item && INGREDIENTS[p.item[0]]) G.stock[p.item[0]] = (G.stock[p.item[0]] || 0) + p.item[1];
       if (p.tool) t += `（獲得 ${State.treasureTool()}）`;
       notes.push(t);
     }

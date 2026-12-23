@@ -149,7 +149,8 @@ const Game = {
     this.dawn();
     // 2026-12-23 作者：「早上的劇情變大視窗，然後只有一個解完支線的提示就縮小了」
     //   今天早上沒有劇情要演（只有任務進度、解鎖、採集帶回的線索這種通知）：先把準備頁畫好，通知跳在上面，畫面不放大
-    if (!evs.some(e => Fit190.scene(e.lines)) && !Hint100.live()) UI.renderPrep();
+    //   v197：前幾輪演過、等一下會自動跳過的也不放大
+    if (!evs.some(e => Fit190.scene(e.lines) && !Seen197.hide(e)) && !Hint100.live()) UI.renderPrep();
     // v161（作者 2026-12-20）：採集的人帶回祕境線索，先跳一張單子給玩家看，再演早上的劇情和下一步的提示；後面的日報照種類分段（ui-06 的 Morning161）
     const first = Morning161.early(notes), rest = notes.filter(n => !first.includes(n));
     const showNotes = () => {
@@ -327,12 +328,14 @@ const Game = {
     const done = SG ? Saga.done(MR) : Object.values(MR).filter(r => r !== 'fail').length;
     if (MR.m3 === 'fail') lines.push(['uncle', '從西邊雪山回來的路上，我順道繞去青丘，總算把玄尾的封印補上了。我那個老朋友食仙只能在雲上看著，因為有天規在，他連一根手指都不能動。……咳，我這把老骨頭，差點就交代在那裡了。']);
     else lines.push(['uncle', '從西邊雪山回來的路上，我順道經過青丘，祭壇上的妖氣竟然散了……是你們做的嗎？哈哈，那我這一年算是白擔心了！']);
-    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
-    if (G.companions.jiu && G.companions.jiu.aff >= 60) {
+    // v198：先認出人，再說玄尾的事
+    const jiuKnown = !!(G.companions.jiu && G.companions.jiu.aff >= 60);
+    if (jiuKnown) {
       lines.push(['jiu', '……是你。']);
       lines.push(['uncle', '小狐狸？……好久不見了。有沒有吃飽？傷口還疼嗎？']);
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
+    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前你救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
     if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安安靜靜的，鎮上的人說，再也沒聽過夜哭聲了。']);
     else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事，明年得好好查一查。']);
     if (MR.m1 === 'best') lines.push(['uncle', '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
@@ -355,7 +358,15 @@ const Game = {
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;
     if (END) lines.push(...END.lines);
+    this.stageEnding();
     UI.dialog(lines, () => this.showEnding(EV, trueEnd, MR, rec, END));
+  },
+
+  // v198：結局在客棧裡演（Stage140）：大家先回到自己的位置，清掉旁邊的面板，畫面放大
+  stageEnding() {
+    this.refreshIdle();
+    $('#panel').innerHTML = '';
+    Fit190.sync(true);
   },
 
   showEnding(EV, trueEnd, MR, rec, END) {
@@ -412,7 +423,7 @@ const Game = {
         if (this.hudT > 0.15) { this.hudT = 0; UI.updateBusinessHUD(); }
       } else if (G) {
         const min = this.phase === 'night' || this.phase === 'evening' ? 21 * 60 : this.phase === 'title' && typeof Title55 !== 'undefined' && Title55.on ? Title55.min() : this.phase === 'title' || this.phase === 'ending' ? 19 * 60 + 10 : 7 * 60 + 40;   // v55：標題照現實的鐘
-        const ctx = (this.phase === 'title' || this.phase === 'ending') && this.titleCtx ? this.titleCtx : this.ctx;
+        const TC = this.titleCtx, ctx = (this.phase === 'title' || this.phase === 'ending') && TC && TC.canvas.isConnected ? TC : this.ctx;   // v198：開始畫面收掉以後那張畫布還記著，年底結局演的時候要畫在主畫面上
         Sim.draw(ctx, { min, idleWorkers: this.idleWorkers });
       }
       UI.syncSpeech();

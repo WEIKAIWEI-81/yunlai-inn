@@ -124,7 +124,7 @@ Hearts.gate = function (id) {
     const lines = A.ask.map(l => [...l]);
     lines[lines.length - 1] = [...lines[lines.length - 1], [
       C('「算數。」（成為戀人）', () => { G.partner = 'yan'; c.aff = 100; for (const k in c.attr) c.attr[k] = Math.min(100, c.attr[k] + 3); G.rep += 50;
-        return [...A.yes, ['narr', '你與劍無歸成為了戀人。（劍無歸全能力 +3、名聲 +50）']]; }),
+        return [...A.yes, ['narr', '你與劍無歸成為了戀人。（劍無歸全能力 +30、名聲 +50）']]; }),
       C('「師父。」（成為師徒）', () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); return [...A.no]; }),
     ]];
     return { lines, note: '心意事件' };

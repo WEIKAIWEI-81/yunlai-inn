@@ -26,6 +26,7 @@ const Mask = {
     if (id === 'player') return true;
     if (typeof G !== 'undefined' && G && ((G.companions && G.companions[id]) || (G.left && G.left[id]))) return true;
     if (Mask.faced(id)) return true;
+    if (Mask.told(id)) return true;   // v198：劇情裡已經報過名字的，還沒加入也不遮
     if (Pair184.named(id)) return true;   // v184：沒有留下來，走的時候報過名字
     if (Mask.SELF_NAMED[id] && typeof G !== 'undefined' && G && (G.visitors || []).some((v) => v && v.id === id)) return true;   // v164
     return !!Mask.met()[id];
@@ -35,6 +36,10 @@ const Mask = {
   //   劍無歸、瑤光、海若、莫回住進來時沒有報名字，到加入以前一律是「？？」：夜晚「來訪的人」的卡片、客房、對話框說話的人都一樣
   //   （莫回在邀請那一幕才說出名字；住進來那一幕的旁白也不再直接叫他們的名字）
   SELF_NAMED: { xiefu: 1, lubu: 1, zhongwan: 1, guqu: 1 },
+  // v198：還沒加入、但是劇情裡已經說出名字的人（說書的柳如煙、走方行醫的白芷……）：那一段演過以後，任務卡和提示裡就直接寫名字。
+  //   以前任務卡會寫成「說書人？？」，阿蓮的話會變成「？？姑娘把那本工錢簿翻了好幾遍」
+  TOLD: { ruyan: ['ruyanStart'], aishan: ['spiceQuest'], baizhi: ['bzQuest'], moyu: ['myRumor'], aniu: ['anMeet', 'j2Start'], sunpo: ['spMeet'], hongxiao: ['j1Start'], xiaoqi: ['j1Plan'], qiushui: ['j2Start'] },
+  told(id) { return !!Mask.TOLD[id] && typeof G !== 'undefined' && !!G && !!G.dungeon && Mask.TOLD[id].some((k) => !!Story.f(k)); },
   // 客棧裡的對話框要不要把說話的人遮成「？？」：還沒報上名字的傳說來客（祕境裡照舊全部遮，見 ui.js renderDialog）
   veiled(id) {
     return typeof id === 'string' && typeof LEGENDS !== 'undefined' && !!LEGENDS[id] && !Mask.SELF_NAMED[id]

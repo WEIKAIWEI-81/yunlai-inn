@@ -684,7 +684,8 @@ const Love32 = {
     // 七夕
     const p = G.partner;
     if (m === 7 && d === 7 && p && typeof QIXI !== 'undefined' && QIXI[p] && Love32.here(p) && G.love32.qixi !== G.day) {
-      return { lines: QIXI[p], after: () => { G.love32.qixi = G.day; Aff.add(G.companions[p], 8); UI.toast(`和${State.name(p)}過了七夕`, 'good'); } };
+      // v198：每一輪挑沒演過的那一種（story-11 的 v198qixi）
+      return { lines: QIXI198.lines(p), qixi: p, after: () => { Fest197.done(QIXI198.rid(p)); G.love32.qixi = G.day; if (p === 'shiguang') G.sgQixi198 = true; Aff.add(G.companions[p], 8); UI.toast(`和${State.name(p)}過了七夕`, 'good'); } };
     }
     if (typeof COUPLES === 'undefined') return null;
     for (const cp of COUPLES) {
@@ -722,7 +723,7 @@ const Love32 = {
       const lines = SHIGUANG_LOVE.ask.map(l => [...l]);
       lines[lines.length - 1] = [...lines[lines.length - 1], [
         C('回應這份心意（成為戀人）', () => { G.partner = id; c.aff = 100; for (const k in c.attr) c.attr[k] = Math.min(100, c.attr[k] + 3); G.rep += 50;
-          return [...SHIGUANG_LOVE.yes, ['narr', `你與拾光成為了戀人。（拾光全能力 +3、名聲 +50）`]]; }),
+          return [...SHIGUANG_LOVE.yes, ['narr', `你與拾光成為了戀人。（拾光全能力 +30、名聲 +50）`]]; }),
         C('當彼此的家人', () => { G.family = G.family || {}; G.family[id] = true; if (R.gift) R.gift();
           return [...(SHIGUANG_LOVE.no || R.family || []), ['narr', '拾光成了你的家人。']]; }),
       ]];
@@ -739,7 +740,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const tn0 = Layers.below('Game.toNight', 'v32core', Game);
     Layers.add('Game.toNight', 'v32core', function () {
       const L = Love32.tonight(), self = this, args = arguments;
-      if (L) return UI.dialog(L.lines, () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
+      if (L) return UI.dialog(Seen197.s(L.lines, 'love32'), () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
       return tn0.apply(this, arguments);
     }, Game);
   }

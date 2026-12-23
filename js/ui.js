@@ -1100,7 +1100,7 @@ const UI = {
     const joined = !!G.companions[id];
     UI.renderTop();
     Play140.roomBegin();   // v149：在客房演完才下樓
-    UI.dialog(lines, () => { Play140.roomEnd(); if (joined) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); UI.renderNight(); });
+    UI.dialog(Seen197.s(lines, 'visit:' + id), () => { Play140.roomEnd(); if (joined) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); UI.renderNight(); });
   },
   buyPotion(k, n) {
     const p = POTIONS[k];
@@ -1121,7 +1121,7 @@ const UI = {
     // 傳說夥伴的極難戀愛：任務沒完成前，心意事件先擋下（v103 起心意事件在好感 100）
     const hg = typeof Hearts !== 'undefined' ? Hearts.gate(id) : null;
     if (hg === 'skip') return after();
-    if (hg) return UI.dialog(hg, () => { UI.renderTop(); after(); });
+    if (hg) return UI.dialog(Seen197.s(hg, 'gate:' + id), () => { UI.renderTop(); after(); });
     const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
     if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
     if (id === 'qing' && c.bonds >= 1 && (!Story.f('qingChoice') || !Story.dayAfter('qingChoiceDay'))) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果（v138：而且是隔天以後）
@@ -1131,19 +1131,19 @@ const UI = {
       if (typeof MateQuest !== 'undefined' && MateQuest.holdNow && MateQuest.holdNow(id)) {
         if (G.mqHold && G.mqHold[id]) return after();
         G.mqHold = G.mqHold || {}; G.mqHold[id] = true;
-        return UI.dialog(MateQuest.holdLines(id), () => { UI.renderTop(); after(); });
+        return UI.dialog(Seen197.s(MateQuest.holdLines(id), 'hold:' + id), () => { UI.renderTop(); after(); });
       }
       if (G.mqHold) delete G.mqHold[id];
       const hv = Story.heartEvent(id);
       c.bonds++;
       if (!hv) return after();
-      return UI.dialog(hv.lines, () => { hv.after && hv.after(); UI.renderTop(); after(); });
+      return UI.dialog(Seen197.s(hv.lines, 'heart:' + id), () => { hv.after && hv.after(); UI.renderTop(); after(); });
     }
     const ev = BOND_EVENTS[id][c.bonds];
     c.bonds++;
     c.bondDay = G.day;   // v138：記下這一天，接在羈絆事件後面的支線步驟隔天以後才發生（Story.bondAfter）
     // v159：這一次要交出專屬兵器的，劇情後面接上拿出兵器的那幾句（story-09 的 BondGear159），演完才給
-    UI.dialog((typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines).concat(BondGear159.lines(id, c.bonds)), () => {
+    UI.dialog(Seen197.s((typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines).concat(BondGear159.lines(id, c.bonds)), 'bond:' + id + ':' + c.bonds), () => {
       const rw = ev.reward || {};
       const got = [];
       { const gw = BondGear159.give(id, c.bonds); if (gw) got.push(`專屬兵器「${gw}」`); }
@@ -1168,7 +1168,7 @@ const UI = {
     const gain = first ? 3 : 1;
     UI.addAff(id, gain);
     if (id === 'qing' && Story.qingHesitate()) {
-      return UI.dialog(Story.qingTalkLines(), () => { UI.toast(`蘇嵐的好感 +${gain}`, 'good'); UI.checkBond(id, () => UI.renderNight()); });
+      return UI.dialog(Seen197.s(Story.qingTalkLines(), 'qingtalk'), () => { UI.toast(`蘇嵐的好感 +${gain}`, 'good'); UI.checkBond(id, () => UI.renderNight()); });
     }
     const line = U.pick(COMPANIONS[id].chat);
     UI.dialog([[id, line], ['narr', `${COMPANIONS[id].name}的好感 +${gain}${first ? '' : '（今天已經聊過了）'}`]], () => UI.checkBond(id, () => UI.renderNight()));
@@ -1331,10 +1331,10 @@ const UI = {
       const info = q.info ? q.info() : '';
       return `<div class="quest ${q.kind} ${st}">
         <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward && q.kind !== 'side' ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
-        <div class="sub">${q.desc}</div>
+        <div class="sub">${Gender.tx(q.desc)}</div>
         ${info ? `<div class="q-info">${info}</div>` : ''}
         <ul class="q-steps">${steps}</ul>
-        ${st === 'done' && q.endText && q.endText[res] ? `<div class="q-end">${q.endText[res]}</div>` : ''}
+        ${st === 'done' && q.endText && q.endText[res] ? `<div class="q-end">${Gender.tx(q.endText[res])}</div>` : ''}
       </div>`;
     };
     const rels = State.joined().filter(id => id !== 'player').map(id => {

@@ -376,7 +376,7 @@ Object.assign(BOSS_LOOT, {
 });
 
 // ---------------- 傳聞與解鎖條件 ----------------
-MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，以前住過仙人。他在山頂過夜的時候，聽見雲上打了一整夜的雷，雷聲停下來的空檔，還有人在很輕地敲鐘報更。想上去，得先打倒幾隻各地祕境最深處的頭目。' };
+MAP_RUMORS.r_yunque = { month: 2, src: ['lodger', 'market'], text: '有個雲遊的道士說，雲海之上有一座「天闕」，以前住過仙人。他在山頂過夜的時候，聽見雲上打了一整夜的雷，雷聲停下來的空檔，還有人在很輕地敲鐘報更。他說那道雲階不是誰都走得上去，得先打退幾隻守在各地最深處的大妖。' };
 SECRETS.area.yunque = { rumor: 'r_yunque', c3: true, conds: [
   { get text() { return `打倒三隻底層頭目（目前 ${typeof G !== 'undefined' && G ? Heaven.deepBeaten() : 0}/3）`; }, ok: () => Heaven.deepBeaten() >= 3 },
   { text: '名聲 4000', ok: () => G.rep >= 4000 },

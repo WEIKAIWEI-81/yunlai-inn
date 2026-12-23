@@ -305,7 +305,7 @@ const ONLY_WEAPONS = {
   guanhong:  { name: '貫虹戟',     kind: '戟', tier: 5, wu: 360, def: 60,           only: ['lubu'],     src: { bond: 2 },  lore: '一戟刺出，像把天邊的虹扯了下來。' },
   xuanji:    { name: '璇璣星盤',   kind: '珠', tier: 5, ling: 330, per: 60,         only: ['yaoguang'], src: { bond: 3 },  lore: '盤上二十八宿，夜裡會自己慢慢轉。' },
   jiaowei:   { name: '焦尾琵琶',   kind: '琴', tier: 5, ling: 280, spd: 80,         only: ['guqu'],     src: { bond: 2 },  lore: '琴尾有一段燒焦的痕跡，音色卻清得像水。' },
-  wanzhong:  { name: '晚鐘槌',     kind: '錘', tier: 5, ling: 300, def: 80,         only: ['zhongwan'], src: { bond: 2 },  lore: '敲過一萬個黃昏的鐘槌。' },
+  wanzhong:  { name: '晚鐘槌',     kind: '錘', tier: 5, ling: 300, def: 80,         only: ['zhongwan'], src: { bond: 2 },  lore: '她巡夜時敲小鐘用的木槌，握柄磨得發亮。' },
   qinglan:   { name: '青嵐劍',     kind: '劍', tier: 4, wu: 230, agi: 80, spd: 60,  only: ['qing'],     src: { quest: 1 }, lore: '青嵐一脈的佩劍，出鞘時有山風的聲音。' },
   songfeng:  { name: '松風拂塵',   kind: '扇', tier: 4, ling: 240, spd: 40,         only: ['xuan'],     src: { quest: 1 }, lore: '師父留下的拂塵，塵尾是後山的松針。' },
   jiuwei:    { name: '九尾絨扇',   kind: '扇', tier: 4, ling: 250, agi: 60,         only: ['jiu'],      src: { boss: 'blackfox' }, lore: '扇面是狐尾的絨毛，搧起來有桃花的香氣。' },

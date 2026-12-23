@@ -1814,7 +1814,7 @@ const MSK42 = {
         req: aff90('hailao'), reqText: '海老大好感 90（船老大教你壓艙穩馬步的重拳）',
         desc: '一記破浪重拳必中要害：攻擊 ×2.05（對野獸再 ×1.35、精靈水妖再 ×1.2）' },
       ps_zhongwan: { name: '止水鐘意', kind: 'active', lv: 1, rk: 'aff', mate: 'zhongwan', role: '戰鬥', type: 'mag', mul: 1.55, stun: true, bossStun: 1.25, stunText: '被鐘聲震住身形', stunFail: '硬扛住了鐘聲', cost: 8, vfx: 'bell',
-        req: aff90('zhongwan'), reqText: '鍾晚好感 90（守鐘人指點你凝時一響）',
+        req: aff90('zhongwan'), reqText: '鍾晚好感 90（更夫指點你凝時一響）',
         desc: '鐘聲餘韻凝住敵手：術法 ×1.55，定住敵人下回合無法行動（對頭目也容易生效）' },
       ps_guqu:     { name: '九霄破陣曲', kind: 'active', lv: 1, rk: 'aff', mate: 'guqu', role: '表演', type: 'buff', amt: 0.20, once: true, cost: 5, vfx: 'aura',
         req: aff90('guqu'), reqText: '顧曲好感 90（樂師教你以曲入戰的鼓氣法）',

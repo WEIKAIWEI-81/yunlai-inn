@@ -46,9 +46,9 @@ const V52Ev = {
     n_nightsong: [{ t: ['artist'], f: (l) => l.size >= 2 }],
     n_otterkid: [{ t: ['yao'], f: (l) => l.size === 1 && V52Ev.kidLook(l) }],
     n_donkey: [{ t: ['merchant'] }],
-    n_homeletter: [{ t: ['soldier'] }],
+    n_homeletter: [{ t: ['soldier'], f: (l) => !(l.look && l.look.g === 'f') }],
     n_feverchild: [{ t: ['merchant', 'traveler'], f: (l) => l.size >= 2 }],
-    n_gourd: [{ t: ['taoist'] }],
+    n_gourd: [{ t: ['taoist'], f: (l) => !V52Ev.kidLook(l) }],
   },
   // v104：營業中的事件寫到「已經坐在店裡的某種客人」的，要店裡真的坐著那種客人
   SEAT: {
@@ -238,6 +238,7 @@ const V52Ev = {
       case 'item': cx.item(f[1], f[2]); break;
       case 'lodge': cx.lodge(f[1]); break;
       case 'stone': G.stone += f[1]; break;
+      case 'later': (G.pending || (G.pending = [])).push(Object.assign({ day: G.day + f[1] }, f[2], f[2].item ? { item: [V52Ev.ing(f[2].item[0]), f[2].item[1]] } : null)); break;   // ['later', 幾天後, { money、rep、stone、item:[食材名, 份數], text }]：過幾天的早上才發生（State.nextDay 處理）
       case 'affTo': { const c = G.companions[f[1]]; if (c && typeof Aff !== 'undefined') Aff.add(c, f[2]); break; }
       default: if (typeof console !== 'undefined') console.warn('v52events：客人事件不支援的效果', f);
     }

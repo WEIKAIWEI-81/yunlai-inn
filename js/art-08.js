@@ -957,7 +957,7 @@
   };
 
   // ---------- 十四、山路上的亂石堆 ----------
-  const rockRoad = (g, R, day) => {
+  const rockRoad = (g, R, day, bare) => {   // bare：只要山壁和地面（v198 年底的山腰，沒有鏢箱和亂石）
     const B = P();
     B.ditherGrad(g, 0, 110, day ? ['#7a8088', '#8a9096', '#a0a4a6', '#b4b4ae'] : ['#10141c', '#181e28', '#222a34', '#2c3440']);
     B.peaks(g, R, 110, 40, day ? '#6a7478' : '#181e26', day ? { lit: '#808a8c', dark: '#4e585c', mist: '#c8ccc8', mistH: 16, mistA: 0.5, count: 4 } : { lit: '#222a34', dark: '#0c1016', mist: '#2a323e', mistH: 10, mistA: 0.3, count: 4 });
@@ -967,6 +967,7 @@
     const cliffTop = (x) => R0(20 + x * 0.9 + Math.sin(x / 7) * 4);
     B.crag(g, { x0: 0, x1: 134, y1: 140, pal: [-0.62, -0.42, -0.2, 0, 0.18, 0.42].map((k) => sh(cl, k)), seed: 6, cw: 14, ch: 17, lightX: 1, snow: day ? '#66743e' : '#283020', snowH: 2, inside: (x, y) => y >= cliffTop(x) + (B.vnoise(x * 0.16, 1, 5) - 0.5) * 9 });
     B.ground(g, 132, day ? '#6a5a44' : '#262018', day ? '#7a6a50' : '#2e281e', R, 170, 'earth');
+    if (bare) return weeds(g, R, 26, 134, 178, day ? '#58683a' : '#1a2418', day ? '#708248' : '#243020');
     // 亂石堆和底下的鏢箱（加落地陰影與散落碎石）
     const rk = day ? '#7a746a' : '#34322e';
     ell(g, 102, 152, 54, 5, day ? 'rgba(20,16,10,0.25)' : 'rgba(0,0,0,0.4)');
@@ -1379,6 +1380,24 @@
     ['mech_gate', '偃師地宮的大門', mechGate(false)], ['mech_gate2', '偃師地宮的大門', mechGate(true)],
   ];
   for (const [id, name, fn] of ADD) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }
+  // v198：臘月的樣子（主線結局用）：樹和草的頂端積雪，地面大半白了。y0 是地面開始的高度，石碑、水面不蓋雪
+  const snowOver = (g, day, y0) => {
+    const im = g.getImageData(0, 0, 320, 180), d = im.data, src = new Uint8ClampedArray(d), W = day ? [240, 246, 252] : [128, 144, 178];
+    const green = (x, y) => { if (y < 0) return false; const i = (y * 320 + x) * 4; return src[i + 1] > src[i] + 3 && src[i + 1] > src[i + 2] + 3; };
+    const mix = (i, k) => { for (let c = 0; c < 3; c++) d[i + c] = src[i + c] * (1 - k) + W[c] * k; };
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
+      const i = (y * 320 + x) * 4, n = P().hash(x, y, 5);
+      if (y >= y0) { if (src[i] > src[i + 2] + 4 || green(x, y)) mix(i, (y < y0 + 3 ? 0.5 : 0.74) + n * 0.16); } else if (green(x, y)) { const up = [1, 2, 3].findIndex((k) => !green(x, y - k)); mix(i, up >= 0 && n > up * 0.24 ? 0.92 : n > 0.62 ? 0.5 : 0.18); }
+    }
+    g.putImageData(im, 0, 0);
+  };
+  Village141.paint('stele_snow', '溪邊的界碑', (g, R, day) => { stele(g, R, day); snowOver(g, day, 132); }); Stage140.MAP.stele_snow = 1;
+  Village141.paint('creek_snow', '桃溪上', (g, R, day) => { creekBoat(g, R, day); snowOver(g, day, 999); }); Stage140.MAP.creek_snow = 1;   // 水面和船不蓋雪
+  Village141.paint('dock_snow', '桃溪碼頭', (g, R, day) => { g.drawImage(Village141.bg('mk_dock@' + (day ? 'day' : 'night')), 0, 0); snowOver(g, day, 142); }); Stage140.MAP.dock_snow = 1;
+  Village141.paint('rift_slope', '後山的山腰', (g, R, day) => {   // 山壁在右邊：裂痕開在那裡
+    const c = PX.canvas(320, 180), h = c.getContext('2d'); rockRoad(h, R, day, true); snowOver(h, day, 132);
+    g.save(); try { g.translate(320, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); } finally { g.restore(); }
+  }); Stage140.MAP.rift_slope = 1;
 
   // 站位：大多跟 v156away 一樣，地面在 y 150～170；小船、三孔橋、土坡另外寫
   const BASE = {
@@ -1406,6 +1425,7 @@
   S.pawnshop = at({ door: { x: -16, y: 162 }, window: { x: 168, y: 160 }, wait: { x: 120, y: 164 } });
   S.stele = at({ stele: { x: 164, y: 160 }, face: { x: 146, y: 158 } });
   S.cottage = at({ gate: { x: 160, y: 134 }, gateF: { x: 160, y: 146 } });
+  S.stele_snow = S.stele; S.rift_slope = at({}); S.creek_snow = S.creek_boat; S.dock_snow = S.mk_dock;
   S.rock_road = at({ door: { x: 336, y: 160 }, box: { x: 112, y: 156 }, flag: { x: 178, y: 158 } });
   S.glade = at({ clearing: { x: 160, y: 160 } });
   S.lava = at({ pillar: { x: 222, y: 160 } });
@@ -1421,7 +1441,8 @@
 const Beast157 = {
   CAMEL: { body: '#c8a064', shade: '#a07c48', dark: '#6a4a28', hoof: '#4a3420', eye: '#1a1210', bell: '#e8c040' },
   draw(g, e) {
-    if (!e || !e.look || e.look.beast157 !== 'camel') return false;
+    if (!e || !e.look || !e.look.beast157) return false;
+    if (e.look.beast157 !== 'camel') return Beast157.more(g, e);   // v198：赤兔、白鶴、白狼（這支檔案最後面的 v198bg）
     const C = Beast157.CAMEL, L = e.look, R = Math.round;
     const x = R(e.x), y = R(e.y), now = typeof ANIM !== 'undefined' ? ANIM.t : Date.now() / 1000;
     const walk = !!(e.path && e.path.length), ph = (e.phase || 0) + now;
@@ -3743,4 +3764,2398 @@ Object.assign(Move191, {
       },
     },
   });
+})();
+
+// ===== [v196festbg] 節日場景：上巳的桃花溪畔、端午的龍舟賽、龍舟上、七夕的乞巧棚、老餅舖、中秋夜的溪邊、重陽的山頂、臘八的粥棚 =====
+// 用途：2026-12-23 使用者要求「特殊節日要跟元宵節一樣有特殊事件劇情，地點缺少背景請繪製」。台詞在 story-11 的 v196fest，走位在 ui-06 的 PLAY140（找 v196）
+// - Village141.paint 登記八張圖（只有演劇情的那個時辰，不分白天夜裡）：peach_bank、dragon_race、race_boat、qiqiao、cake_shop、moon_bank、autumn_peak、laba_shed
+// - 會動的東西寫在 Village141.live[場景] = { back(g, 秒) 畫在人物後面, front(g, 秒) 畫在人物前面 }，art-07 的 Stage140.drawMap 每一格呼叫：
+//   風箏、花瓣、順水漂的酒杯；來回划的龍舟、旗子；划槳的人和往後退的河岸；飄動的布；烤爐的火；水燈；雁群、落葉；飄雪、熱氣
+// - 龍舟划得多快看 Fest196.pace（story-11；鼓打穩＝1，越打越急＝2），還沒選之前是 1
+(function () {
+  if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined') return;
+  const R0 = Math.round, sin = Math.sin;
+  const P = () => window.BG43, K = () => Village141.kit156;
+  const rr = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(R0(x), R0(y), R0(w), R0(h)); };
+  const sh = (c, t) => P().shade(c, t);
+  const ell = (g, cx, cy, rx, ry, c) => { for (let dy = -ry; dy <= ry; dy++) { const w = R0(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) * (dy / ry)))); rr(g, cx - w, cy + dy, w * 2, 1, c); } };
+  const hs = (i, k) => P().hash(i, k, 196);
+  const mod = (a, n) => ((a % n) + n) % n;
+  // 遠遠的小人（7 點高）
+  const CLO = ['#b8483c', '#4a6a9a', '#5a8a5a', '#c89a48', '#8a5a8a', '#d8d0c0', '#3e7a80'];
+  const man = (g, x, y, c, k) => {
+    rr(g, x, y - 7, 3, 2, k % 3 === 0 ? '#5a4a3a' : '#2a1c18'); rr(g, x, y - 5, 3, 2, '#e8c4a0');
+    rr(g, x - 1, y - 3, 5, 3, c); rr(g, x - 1, y - 3, 1, 3, sh(c, 0.22)); rr(g, x + 3, y - 3, 1, 3, sh(c, -0.25));
+  };
+  // 長桌：桌面、前緣、桌腳、地上的影子
+  const table = (g, x, y, w, h, c, cloth) => {
+    rr(g, x - 1, y + h, w + 4, 2, 'rgba(0,0,0,0.22)');
+    for (const px of [x + 2, x + w - 5]) { rr(g, px, y + 4, 3, h - 4, sh(c, -0.25)); rr(g, px, y + 4, 1, h - 4, c); }
+    rr(g, x, y, w, 3, sh(c, 0.16)); rr(g, x, y, w, 1, sh(c, 0.34)); rr(g, x, y + 3, w, 2, sh(c, -0.2));
+    if (cloth) { rr(g, x + 1, y + 3, w - 2, h - 8, cloth); for (let k = x + 4; k < x + w - 3; k += 6) rr(g, k, y + 4, 1, h - 10, sh(cloth, -0.16)); rr(g, x + 1, y + h - 6, w - 2, 1, sh(cloth, 0.3)); }
+  };
+  const plate = (g, x, y, w) => { rr(g, x, y - 1, w, 1, '#f4f0e6'); rr(g, x + 1, y, w - 2, 1, '#b8b4aa'); };
+  // 布袋：上面束起來、下面鼓鼓的
+  const sack = (g, x, y, w, h, c) => {
+    const cx = x + w / 2;
+    for (let k = 0; k < h; k++) {
+      const u = k / (h - 1), q = u < 0.16 ? 0.34 + u : u < 0.3 ? 0.3 + (u - 0.16) * 3.4 : u > 0.9 ? 0.94 : 0.8 + 0.2 * Math.sin((u - 0.3) / 0.6 * Math.PI), hw = w / 2 * q, yy = y - h + k;
+      rr(g, cx - hw, yy, hw * 2, 1, c); rr(g, cx - hw, yy, 2, 1, sh(c, 0.2)); rr(g, cx + hw - 3, yy, 3, 1, sh(c, -0.2));
+    }
+    rr(g, cx - w * 0.2, y - h * 0.84, w * 0.4, 1, '#8a5a34'); for (const [dx, a] of [[-0.2, 0.3], [0.1, 0.36], [0.26, 0.24]]) rr(g, cx + dx * w, y - h * 0.62, 1, h * a, sh(c, -0.13));
+    rr(g, x + 1, y, w - 1, 1, 'rgba(0,0,0,0.25)');
+  };
+  // 近處的東西（攤子、蘆葦、樹……）另外畫一張，會動的東西畫完再蓋上去，船和水燈才不會跑到前面來
+  const NEAR = {}, NC = {};
+  const layer = () => { const c = PX.canvas(320, 180), g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
+  const near = (g, id) => { if (!NC[id]) { const [c, q] = layer(); NEAR[id](q, typeof exRand === 'function' ? exRand(id + '_near') : Math.random); NC[id] = c; } g.drawImage(NC[id], 0, 0); };
+  // 照字串畫一小張圖（pal：字母 → 顏色）
+  const stamp = (rows, pal) => { const c = PX.canvas(Math.max(...rows.map((r) => r.length)), rows.length), g = c.getContext('2d'); rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (pal[r[x]]) rr(g, x, y, 1, 1, pal[r[x]]); }); return c; };
+  const basket = (g, x, y, w, h, c) => { rr(g, x, y - h, w, h, c); rr(g, x - 1, y - h, w + 2, 1, sh(c, 0.3)); for (let k = 1; k < w; k += 2) rr(g, x + k, y - h + 1, 1, h - 1, sh(c, -0.22)); for (let k = 2; k < h; k += 3) rr(g, x, y - h + k, w, 1, sh(c, -0.12)); };
+
+  // ---------- 會動的小東西 ----------
+  const smoke = (g, x, y, t, o) => {   // 往上飄的熱氣
+    o = o || {};
+    const n = o.n || 8, H = o.h || 26, c = o.c || '#ffffff', a = o.a == null ? 0.34 : o.a;
+    g.fillStyle = c;
+    for (let i = 0; i < n; i++) {
+      const u = mod(t * (o.v || 0.3) + i / n, 1), w = 2 + u * (o.w || 6);
+      g.globalAlpha = a * Math.sin(Math.min(1, u * 5) * Math.PI / 2) * (1 - u);
+      g.fillRect(R0(x + sin(t * 1.1 + i * 2.1) * (1 + u * 4) + (o.dx || 0) * u - w / 2), R0(y - u * H), R0(w), 2);
+    }
+    g.globalAlpha = 1;
+  };
+  const flame = (g, x, y, w, h, t, s) => {
+    for (let i = 0; i < w; i++) {
+      const u = 1 - Math.abs(i / (w - 1) * 2 - 1), k = Math.max(1, R0(h * (0.35 + 0.65 * u) * (0.7 + 0.3 * sin(t * 9 + i * 1.9 + (s || 0)))));
+      rr(g, x + i, y - k, 1, k, '#e8501a'); if (k > 2) rr(g, x + i, y - R0(k * 0.66), 1, R0(k * 0.66), '#ff9a30'); if (k > 4) rr(g, x + i, y - R0(k * 0.34), 1, R0(k * 0.34), '#ffe488');
+    }
+  };
+  const glow = (g, x, y, r, c, a) => {
+    const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save(); try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } finally { g.restore(); }
+  };
+  // 飄下來的東西（花瓣、落葉、雪）
+  const fall = (g, t, n, cs, o) => {
+    for (let i = 0; i < n; i++) {
+      const v = (o.v || 10) * (0.6 + hs(i, 3) * 0.8), y = mod(hs(i, 1) * 200 + t * v, 200) - 10;
+      const x = mod(hs(i, 2) * 340 + t * (o.dx || 0) * (0.6 + hs(i, 4) * 0.8) + sin(t * (0.8 + hs(i, 5)) + i) * (o.sway || 5), 340) - 10;
+      if (o.top != null && y < o.top) continue;
+      const big = hs(i, 6) < (o.big || 0.3), f = o.turn && sin(t * 3 + i * 2) > 0;
+      g.fillStyle = cs[i % cs.length]; g.fillRect(R0(x), R0(y), big ? (f ? 1 : 2) : 1, big ? (f ? 2 : o.turn ? 1 : 2) : 1);
+    }
+  };
+  // 飄動的布：左上角 (x, y)、寬 w、高 h，越往下擺得越大
+  const cloth = (g, x, y, w, h, c, t, s, o) => {
+    o = o || {};
+    const hi = sh(c, 0.24), lo = sh(c, -0.24);
+    for (let k = 0; k < h; k++) {
+      const u = k / h, dx = sin(t * (o.v || 1.4) + s + u * 2.4) * (o.a || 3) * u * u;
+      rr(g, x + dx, y + k, w, 1, c);
+      for (let q = 0; q < w; q += 5) { rr(g, x + dx + q, y + k, 1, 1, hi); if (q + 3 < w) rr(g, x + dx + q + 3, y + k, 1, 1, lo); }
+    }
+    if (o.hem) rr(g, x + sin(t * (o.v || 1.4) + s + 2.4) * (o.a || 3), y + h - 2, w, 1, o.hem);
+  };
+  // 旗子：旗桿頂 (x, y)，往右飄
+  const pennant = (g, x, y, w, h, c, t, s) => {
+    for (let i = 0; i < w; i++) {
+      const u = i / w, dy = sin(t * 3.4 + s - i * 0.5) * 1.6 * u, hh = Math.max(1, R0(h * (1 - u * 0.75)));
+      rr(g, x + i, y + dy + (h - hh) / 2, 1, hh, i < 2 ? sh(c, 0.3) : sin(t * 3.4 + s - i * 0.5) > 0.3 ? sh(c, 0.16) : c);
+    }
+  };
+
+  // ---------- 一、上巳：桃花溪畔 ----------
+  const cy = (x) => 122 + sin(x / 44 + 0.6) * 6, ch = (x) => 8.5 + sin(x / 61) * 2;   // 小溪的中線、半寬
+  const peachBank = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 96, ['#6aa6d8', '#92c2e4', '#c4deea', '#f0ece0']);
+    B.ditherGlow(g, 62, 26, 26, '#fff4c8', 0.45); BGX.disc(g, 62, 26, 7, '#fffbe4');
+    B.cloud(g, 110, 26, 52, 10, '#ffffff', '#f0f4f8', '#ccdae6'); B.cloud(g, 248, 44, 44, 8, '#ffffff', '#f2f0ec', '#d4dce4');
+    B.peaks(g, R, 88, 30, '#86a8b0', { lit: '#a4c0c0', dark: '#64868e', mist: '#ece8e0', mistH: 12, mistA: 0.5, count: 5 });
+    B.peaks(g, R, 92, 14, '#7ea27c', { lit: '#9aba8e', dark: '#5e8464', mist: '#e8ecd8', mistH: 6, mistA: 0.3, count: 6 });
+    // 草坡：從遠處一直到腳邊
+    B.ditherGrad(g, 88, 180, ['#b2cc80', '#98bc68', '#82aa58', '#6e9a4e', '#5e8a46']);
+    for (let i = 0; i < 90; i++) { const x = R0(R() * 320), y = 90 + R0(R() * 24); rr(g, x, y, 2 + R0(R() * 5), 1, R() < 0.5 ? '#a8c878' : '#84ac5a'); }
+    // 對岸的桃花林：遠的小、近的大
+    const PK = { trunk: '#5a3a30', leaf: '#ea94b4', hi: '#ffd6e2', lo: '#bc6288' }, PF = { trunk: '#6a4a44', leaf: '#eab0c4', hi: '#fcdce6', lo: '#c888a4' };
+    for (const [x, y, h] of [[16, 94, 26], [58, 92, 24], [104, 93, 26], [146, 91, 22], [190, 92, 25], [232, 93, 24], [276, 92, 26], [312, 94, 24]]) K().fineTree(g, R, x, y, h, PF);
+    for (const [x, y, h] of [[36, 106, 40], [92, 102, 34], [206, 103, 36], [258, 106, 42], [304, 104, 36]]) { rr(g, x - 14, y, 30, 2, 'rgba(60,80,30,0.28)'); K().fineTree(g, R, x, y, h, PK); }
+    for (let i = 0; i < 90; i++) rr(g, R() * 320, 98 + R() * 14, 1 + (R() < 0.4 ? 1 : 0), 1, R() < 0.5 ? '#f6c0d2' : '#ffe2ea');   // 樹下落的花瓣
+    // 對岸踏青的人
+    for (const [x, y, k] of [[118, 103, 0], [124, 104, 3], [158, 101, 1], [168, 102, 5], [176, 101, 4], [72, 104, 2], [236, 106, 6]]) { rr(g, x - 1, y, 6, 1, 'rgba(50,70,30,0.3)'); man(g, x, y, CLO[k], k); }
+    // 小溪：彎彎的，兩岸有石頭
+    for (let x = 0; x < 320; x++) {
+      const c = cy(x), h = ch(x), y0 = R0(c - h), y1 = R0(c + h);
+      rr(g, x, y0 - 2, 1, 2, '#7a7a50'); rr(g, x, y0 - 3, 1, 1, '#c2d68a');
+      for (let y = y0; y <= y1; y++) { const u = (y - y0) / (y1 - y0), n = P().vnoise(x * 0.09, y * 0.5, 7); rr(g, x, y, 1, 1, u < 0.14 ? '#4a86a4' : n > 0.7 ? '#bfe2ec' : n > 0.5 ? '#86bcd4' : u > 0.7 ? '#6aa6c4' : '#76b0cc'); }
+      rr(g, x, y1 + 1, 1, 2, '#6c7a48'); rr(g, x, y1 + 3, 1, 1, '#aac878');
+    }
+    for (let i = 0; i < 26; i++) { const x = 6 + R() * 308, top = R() < 0.4, y = cy(x) + (top ? -ch(x) + 1 : ch(x) + 3), w = 5 + R() * 9; B.rock(g, x, y, w, 3 + R() * 4, R() < 0.5 ? '#9a9a90' : '#848a86'); }
+    // 三塊踏腳石
+    for (const [x, d] of [[214, 5], [220, -1], [225, -7]]) { ell(g, x, cy(x) + d + 1, 6, 2, '#3e6c84'); ell(g, x, cy(x) + d, 6, 2, '#a8a89e'); rr(g, x - 4, cy(x) + d - 2, 7, 1, '#cacabe'); }
+    // 腳邊的草、野花、一叢一叢的艾草
+    for (let i = 0; i < 200; i++) { const x = R0(R() * 320), y = 142 + R0(R() * 38); if (y < cy(x) + ch(x) + 4) continue; const h = 2 + R0(R() * 3); for (let k = 0; k < h; k++) rr(g, x + (k > 1 ? (i % 3) - 1 : 0), y - k, 1, 1, k === h - 1 ? '#a4c86c' : '#548040'); }
+    for (let i = 0; i < 46; i++) { const x = R0(R() * 320), y = 146 + R0(R() * 32), c = ['#f8f0f0', '#f4d048', '#e8a0c0', '#a8a0e0'][i % 4]; rr(g, x - 1, y, 3, 1, c); rr(g, x, y - 1, 1, 3, c); rr(g, x, y, 1, 1, '#e8a030'); }
+    for (const [x, y] of [[70, 156], [84, 166], [58, 170], [98, 154], [276, 170], [292, 158]]) {
+      rr(g, x - 7, y, 15, 2, 'rgba(40,70,30,0.35)');
+      for (let i = 0; i < 5; i++) {   // 一枝一枝的艾草：葉子往兩邊斜上去，背面灰白
+        const a = (i - 2) * 3, h = 12 - Math.abs(i - 2) * 2;
+        for (let k = 0; k < h; k++) {
+          const px = x + a * (0.35 + 0.65 * k / h); rr(g, px, y - k, 1, 1, '#5c7a4a');
+          if (k > 1 && k % 3 === 2) { const w = k > h - 4 ? 1 : 2; for (let q = 1; q <= w; q++) { rr(g, px - q, y - k - q + 1, 1, 1, q === w ? '#dce8d0' : '#86a874'); rr(g, px + q, y - k - q, 1, 1, q === w ? '#b4ccA0' : '#739a60'); } }
+        }
+        rr(g, x + a, y - h, 1, 1, '#c8dcb8');
+      }
+    }
+    // 右邊的草蓆：酒壺、竹籃、一疊杯子
+    for (let k = 0; k < 9; k++) rr(g, 222 + k, 156 + k, 62, 1, k % 2 ? '#cdb47a' : '#dcc68e'); rr(g, 222, 156, 62, 1, '#eedca8'); rr(g, 231, 165, 62, 1, '#a08a54');
+    basket(g, 268, 160, 13, 8, '#a8804a'); rr(g, 270, 150, 9, 2, '#6a9a4a');
+    rr(g, 246, 152, 6, 8, '#e8e4da'); rr(g, 247, 150, 4, 2, '#c8c4ba'); rr(g, 252, 154, 2, 3, '#e8e4da'); rr(g, 246, 152, 1, 8, '#ffffff'); rr(g, 247, 155, 4, 1, '#4a6a9a');
+    for (const x of [256, 260]) { rr(g, x, 158, 3, 2, '#b8482e'); rr(g, x, 158, 3, 1, '#e08a5a'); }
+    B.willow(g, R, 10, 146, 104);
+  };
+  const kite = (g, t, x, y, bx, by, kind) => {
+    const dx = sin(t * 0.7 + x) * 9, dy = sin(t * 0.9 + x * 2) * 5, px = x + dx, py = y + dy;
+    g.globalAlpha = 0.5; const n = 30; for (let i = 0; i <= n; i++) { const u = i / n; rr(g, px + (bx - px) * u, py + (by - py) * u + sin(u * Math.PI) * 9, 1, 1, '#5a5a62'); } g.globalAlpha = 1;
+    if (kind === 0) {   // 燕子
+      rr(g, px - 9, py - 2, 18, 2, '#2e3440'); rr(g, px - 11, py - 3, 4, 2, '#2e3440'); rr(g, px + 7, py - 3, 4, 2, '#2e3440'); rr(g, px - 2, py - 4, 4, 9, '#f4f0e4'); rr(g, px - 2, py - 5, 4, 2, '#2e3440');
+      rr(g, px - 1, py - 1, 2, 2, '#d8402e'); rr(g, px - 4, py + 5, 2, 5, '#2e3440'); rr(g, px + 2, py + 5, 2, 5, '#2e3440'); rr(g, px - 7, py - 1, 3, 1, '#d8402e'); rr(g, px + 4, py - 1, 3, 1, '#d8402e');
+    } else if (kind === 1) {   // 蜈蚣
+      for (let i = 9; i >= 0; i--) { const qx = px + i * 4.5, qy = py + sin(t * 2.4 - i * 0.7) * 2.4 + i * 1.6; ell(g, qx, qy, i ? 2 : 3, i ? 2 : 3, i === 0 ? '#e8402e' : i % 2 ? '#f0c040' : '#4a9a5a'); }
+      rr(g, px - 2, py - 1, 1, 1, '#ffffff'); rr(g, px + 1, py - 1, 1, 1, '#ffffff');
+    } else {   // 菱形
+      for (let k = -5; k <= 5; k++) { const w = 5 - Math.abs(k); rr(g, px - w, py + k, w * 2 + 1, 1, k < 0 ? '#e86a4a' : '#f0b848'); } rr(g, px, py - 5, 1, 11, '#8a3a2a');
+      for (let k = 0; k < 9; k++) rr(g, px + sin(t * 3 - k * 0.6) * 2, py + 6 + k, 1, 1, k % 3 ? '#d8d0c0' : '#e8402e');
+    }
+  };
+
+  // ---------- 二、端午：龍舟賽的河岸 ----------
+  const dragonRace = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 92, ['#4a8ed0', '#74b0e2', '#b4d8ec', '#eceada']);
+    B.ditherGlow(g, 286, 20, 26, '#fff4c8', 0.5); BGX.disc(g, 286, 20, 8, '#fffbe0');
+    B.cloud(g, 118, 18, 58, 11, '#ffffff', '#eef4fa', '#c4d6e6'); B.cloud(g, 214, 34, 40, 8, '#ffffff', '#f0f4f8', '#ccdae6');
+    B.peaks(g, R, 84, 26, '#6e98a0', { lit: '#8cb2b2', dark: '#527880', mist: '#e6ece4', mistH: 10, mistA: 0.4, count: 5 });
+    B.houses(g, R, 86, '#8a7a72', '#5a4a40');
+    for (const [x, h] of [[104, 26], [206, 24], [300, 28]]) B.willow(g, R, x, 92, h);
+    // 對岸的石堤和擠在上面看的人
+    rr(g, 0, 92, 320, 9, '#a49a8a'); rr(g, 0, 92, 320, 1, '#c8bfae'); for (let y = 95, k = 0; y < 101; y += 3, k++) { rr(g, 0, y, 320, 1, '#857b6c'); for (let x = (k % 2) * 7; x < 320; x += 14) rr(g, x, y, 1, 3, '#857b6c'); }
+    for (let i = 0; i < 46; i++) { const x = 88 + i * 5 + R0(R() * 2); if (x > 314) break; man(g, x, 92 - (i % 3 === 1 ? 2 : 0), CLO[Math.floor(R() * 7)], i); }
+    // 左邊對岸的戲台（順水班唱戲的地方）
+    rr(g, 12, 80, 72, 14, '#8a4a34'); rr(g, 12, 80, 72, 2, '#b86a4a'); for (let x = 16; x < 82; x += 8) rr(g, x, 84, 1, 8, '#6a3424');
+    rr(g, 18, 54, 60, 26, '#e8d8b0'); rr(g, 18, 54, 60, 8, '#b8302a'); for (let x = 18; x < 78; x += 6) { rr(g, x, 62, 4, 2, '#b8302a'); rr(g, x + 1, 64, 2, 1, '#e8b840'); }
+    rr(g, 18, 62, 8, 18, '#c8403a'); rr(g, 70, 62, 8, 18, '#c8403a'); rr(g, 24, 62, 1, 18, '#8a201c'); rr(g, 71, 62, 1, 18, '#8a201c'); ell(g, 48, 70, 7, 6, '#d8b868'); ell(g, 48, 70, 5, 4, '#f0dca0');
+    for (const x of [14, 78]) { rr(g, x, 52, 4, 28, '#a02c26'); rr(g, x, 52, 1, 28, '#d85a48'); }
+    K().roof(g, 20, 76, 38, 50, 10, { tile: '#4a5a6e', lo: '#36424e', hi: '#64788e', gap: '#2a2420', ridge: '#343e4c' }, R, 0, true);
+    for (const x of [22, 74]) B.lantern(g, x, 58, '#e0422e', false);
+    // 河
+    B.water(g, R, 101, 148, '#5a9cc0', '#3a749c');
+  };
+  NEAR.dragon_race = (g, R) => {
+    const B = P();
+    // 近處的碼頭石板、纜樁
+    B.ground(g, 146, '#a89c88', '#b8ac98', R, 60, 'stone');
+    rr(g, 0, 144, 320, 3, '#cabfac'); rr(g, 0, 147, 320, 2, '#7a7060');
+    for (const x of [30, 118, 206]) { rr(g, x - 1, 149, 8, 2, 'rgba(0,0,0,0.2)'); rr(g, x, 139, 6, 11, '#6a4a30'); rr(g, x, 139, 2, 11, '#8a6442'); rr(g, x - 1, 138, 8, 2, '#8a6442'); rr(g, x, 143, 6, 2, '#cab888'); }
+    // 左邊賣粽葉的攤子：成捆的粽葉、掛著的粽子、棉繩
+    const ox = 30;
+    rr(g, ox, 118, 2, 38, '#6a4a30'); rr(g, ox + 62, 118, 2, 38, '#6a4a30');
+    for (let k = 0; k < 9; k++) rr(g, ox - 6 - (k >> 1), 110 + k, 76 + (k >> 1) * 2, 1, (k % 3) ? '#4e8a5a' : '#6aa870'); for (let x = ox - 10; x < ox + 74; x += 8) rr(g, x, 119, 4, 3, x % 16 ? '#4e8a5a' : '#e8e0c8');
+    table(g, ox - 4, 142, 72, 18, '#8a6040', '#b8a070');
+    for (let i = 0; i < 6; i++) { const x = ox - 1 + i * 8; rr(g, x, 135, 7, 7, i % 2 ? '#4a7e3e' : '#5a9048'); rr(g, x, 135, 7, 1, '#86b868'); for (let k = 1; k < 7; k += 2) rr(g, x + k, 136, 1, 6, '#3a6632'); rr(g, x, 138, 7, 1, '#e0d0a0'); }
+    rr(g, ox + 50, 137, 12, 5, '#ece6d4'); for (let k = 0; k < 4; k++) rr(g, ox + 50 + k * 3, 137, 1, 5, '#c8c0a8');
+    for (let i = 0; i < 7; i++) { const x = ox + 5 + i * 8; rr(g, x + 2, 122, 1, 4 + (i % 2) * 2, '#d8c890'); const y = 126 + (i % 2) * 2; for (let k = 0; k < 5; k++) rr(g, x + 2 - (k >> 1), y + k, 1 + (k >> 1) * 2, 1, k === 2 ? '#d8c890' : '#4a7a3a'); }
+    // 右邊的大鼓（岸上開賽用的）
+    rr(g, 262, 157, 34, 3, 'rgba(0,0,0,0.22)');
+    for (const x of [266, 288]) { BGX.line(g, x, 158, x + (x < 277 ? 6 : -4), 140, '#6a4028', 2); } rr(g, 264, 150, 30, 2, '#7a4a30');
+    ell(g, 278, 134, 14, 12, '#7a1c18'); ell(g, 278, 134, 13, 11, '#c0322a'); ell(g, 277, 133, 10, 8, '#ecdcb4'); ell(g, 277, 133, 7, 5, '#f8ecd0'); for (let a = 0; a < 6.28; a += 0.45) rr(g, 278 + Math.cos(a) * 12, 134 + sin(a) * 10, 1, 1, '#f0c850');
+    // 旗桿（旗子在會動的那一層）
+    for (const x of [6, 246, 312]) { rr(g, x, 74, 2, 78, '#5a3e28'); rr(g, x, 74, 1, 78, '#8a6444'); rr(g, x - 1, 72, 4, 2, '#e0b848'); }
+  };
+  // 河面上的龍舟（小的，往右划）
+  const dboat = (g, x, y, t, c, s, empty) => {   // empty：停在岸邊，船上沒有人（v197）
+    const hi = sh(c, 0.3), lo = sh(c, -0.3), L = 92, b = R0(sin(t * 2.2 + s) * 0.8);
+    y += b; x = R0(x);
+    g.globalAlpha = 0.24; rr(g, x + 4, y + 7, L - 8, 2, '#0e2a3e'); g.globalAlpha = 1;
+    rr(g, x + 4, y + 1, L - 10, 4, c); rr(g, x + 7, y + 5, L - 18, 2, lo); rr(g, x + 4, y, L - 10, 1, hi);
+    for (let k = x + 10; k < x + L - 12; k += 5) rr(g, k, y + 3, 3, 1, '#f0c850');   // 鱗片
+    rr(g, x + 1, y - 3, 4, 5, c); rr(g, x - 1, y - 6, 3, 4, hi); rr(g, x - 3, y - 8, 2, 3, '#f0c850');   // 龍尾
+    // 龍頭
+    const hx = x + L - 8; rr(g, hx, y - 4, 5, 7, c); rr(g, hx + 2, y - 9, 6, 6, c); rr(g, hx + 7, y - 8, 5, 3, hi); rr(g, hx + 7, y - 5, 4, 2, lo); rr(g, hx + 4, y - 8, 2, 1, '#ffffff'); rr(g, hx + 5, y - 8, 1, 1, '#1a1210'); rr(g, hx + 1, y - 13, 1, 4, '#f0c850'); rr(g, hx + 3, y - 12, 1, 3, '#f0c850'); rr(g, hx + 10, y - 3, 1, 3, '#f8f0d8'); rr(g, hx, y - 8, 2, 5, '#4a9a5a');
+    if (empty) { for (let i = 0; i < 7; i++) rr(g, x + 14 + i * 8, y - 1, 4, 1, '#d8b880'); rr(g, x + 77, y - 4, 5, 4, '#a82822'); rr(g, x + 77, y - 5, 5, 1, '#f4e8cc'); return; }
+    // 划槳的人：一起往前、一起往後
+    const ph = sin(t * 5.2 + s);
+    for (let i = 0; i < 7; i++) { const px = x + 14 + i * 8, lean = R0(ph * 1.2); rr(g, px + lean, y - 7, 3, 2, '#2a1c18'); rr(g, px + lean, y - 5, 3, 2, '#e0b48c'); rr(g, px, y - 3, 4, 3, i % 2 ? sh(c, 0.12) : '#f0e8d8'); const ex = px + 3 + ph * 4; BGX.line(g, px + 2, y - 2, ex, y + 7, '#d8b880', 1); if (ph < -0.3) rr(g, ex - 1, y + 7, 3, 1, '#e8f6fa'); }
+    // 鼓手
+    rr(g, x + 72, y - 9, 3, 2, '#2a1c18'); rr(g, x + 72, y - 7, 3, 2, '#e0b48c'); rr(g, x + 71, y - 5, 5, 5, '#c0322a'); rr(g, x + 77, y - 4, 5, 4, '#a82822'); rr(g, x + 77, y - 5, 5, 1, '#f4e8cc'); rr(g, x + 76, y - 7 + (ph > 0 ? 0 : 2), 2, 1, '#e8c898');
+  };
+
+  // ---------- 三、龍舟上：少掌櫃在船頭打鼓 ----------
+  const raceBoat = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 92, ['#4a8ed0', '#74b0e2', '#b4d8ec', '#eceada']);
+    B.cloud(g, 30, 20, 58, 11, '#ffffff', '#eef4fa', '#c4d6e6'); B.cloud(g, 190, 30, 50, 9, '#ffffff', '#f0f4f8', '#ccdae6');
+    B.peaks(g, R, 86, 28, '#6e98a0', { lit: '#8cb2b2', dark: '#527880', mist: '#e6ece4', mistH: 10, mistA: 0.4, count: 5 });
+    B.water(g, R, 92, 180, '#5a9cc0', '#2e6690');
+  };
+  let STRIP = null;   // 往後退的對岸（640 寬，接得起來）
+  const strip = () => {
+    if (STRIP) return STRIP;
+    const c = PX.canvas(640, 60), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    const R = typeof exRand === 'function' ? exRand('race_strip') : Math.random, B = P();
+    for (let q = 0; q < 2; q++) { const c2 = PX.canvas(320, 60), g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false; B.houses(g2, R, 42, '#8a7a72', '#5a4a40'); for (const x of q ? [60, 220] : [30, 150, 280]) B.willow(g2, R, x, 50, 34); g.drawImage(c2, q * 320, 0); }
+    rr(g, 0, 50, 640, 8, '#a49a8a'); rr(g, 0, 50, 640, 1, '#c8bfae'); rr(g, 0, 54, 640, 1, '#857b6c'); for (let x = 0; x < 640; x += 14) rr(g, x, 51, 1, 3, '#857b6c');
+    for (let i = 0; i < 124; i++) { const x = 2 + i * 5 + R0(R() * 2); if (x < 634) man(g, x, 50 - (i % 3 === 1 ? 2 : 0), CLO[Math.floor(R() * 7)], i); }
+    for (let x = 20; x < 640; x += 80) { rr(g, x, 16, 1, 34, '#5a3e28'); rr(g, x + 1, 17, 9, 6, ['#d8402e', '#e8b840', '#4a9a5a', '#4a6ab0'][(x / 80 | 0) % 4]); }
+    return (STRIP = c);
+  };
+  const pace = () => (typeof Fest196 !== 'undefined' && Fest196.pace) || 1;
+  const RB = { t: 0, d: 0, ph: 0, gap: 0 };   // 走過的距離、槳的節奏、跟對手差多少
+  const DECK = 146, C0 = '#b8342a';
+  const DR0 = { R: C0, h: '#e4654c', r: '#7a1e1a', g: '#f0c850', G: '#3e8a4e', l: '#7cc87a', w: '#fffaf0', k: '#1a1010', p: '#4a100e' };
+  const HEAD = ['......gg............................', '.......gg....gg.....................', '........gg....gg....................', '...l.....ggg...gg...................', '..ll..l...ggg...ggg.................', '..lGl.ll...ggg...gg.................',
+    '.l.GGllGl..hhhhhhhhhh...............', '.ll.GGGGGlhhRRRRRRRRhhh.............', '..lGlGGGGhRRRggggRRRRRRhh......gg...', '...GGGGGhRRRgwwwwgRRRRRRRhhhhhhghg..', '.l..GGGGRRRRgwwkkgRRRRRRRRRRRRRRggg.', '.llGGGGGRRRRRgwkkgRRRRRRRRRRRRRkRRg.',
+    '..lGGlGGRRRRRRgggRRRRRRRRRRRRRRRRRR.', '...GGGGGRRRRRRRRRRRRRRRRRRRRRRRRRRr.', '.l.lGGGGrRRRRRRRRRwpwpwpwpwpwpwRRr..', '.ll.GGGGrRRRRRRRRppppppppppppppprr..', '..lGGlGGrrRRRRRRRppppppppppppp......', '...GGGGGrrRRRRRRRppwpwpwpwpw........',
+    '.l..GGGGGrrRRRRRRrRRRRRRRRRRR.......', '.llGGGGG.rrRRRRRRRrrRRRRRRRr........', '..lGGGGG.rgggRRRRR.rrrrrrrr.........', '...GGGG..rrRRRRRRR..................', '..lGGGG.rrgggggRRR..................', '...GGG..rrRRRRRRR...................',
+    '..lGGG.rrgggggRRR...................', '...GG..rrRRRRRRR....................', '...GG.rrgggggRRR....................', '....G.rrRRRRRRR.....................', '.....rrgggggRRR.....................', '.....rrRRRRRRRR.....................', '....rrgggggRRRR.....................', '....rrRRRRRRRRR.....................'];
+  const TAIL = ['..l.l.................', '.l.l.l................', '.lG.lGl...............', '..GlGGl...............', '.l.GGGG...............', '..lGGGRR..............', '...GGGRRh.............', '..lGGRRRh.............', '.l.GGgggR.............', '..lGGRRRRh............', '...GGGRRRh............',
+    '..l.GGggggR...........', '...lGGRRRRRh..........', '....GGGRRRRRh.........', '....lGGggggRRh........', '.....lGGRRRRRRh.......', '......GGRRRRRRRhh.....', '......lGGgggggRRRhh...', '.......lGGRRRRRRRRRRhh', '........GGRRRRRRRRRRRR', '.........GGggggggRRRRR', '..........GrRRRRRRRRRR'];
+  const BOAT = [];   // 船身、龍頭、龍尾、划槳的人：畫一次存起來（0 紅船、1 藍船）
+  const blue = () => (typeof Fest197 !== 'undefined' && Fest197.on('blue') ? 1 : 0);   // v197：這一次坐的是藍船
+  const DR1 = Object.assign({}, DR0, { R: '#3464ac', h: '#6a9ade', r: '#1e3c70', p: '#142a50' });
+  const boat = () => {
+    const bl = blue(), DR = bl ? DR1 : DR0, C0 = DR.R; if (BOAT[bl]) return BOAT[bl];
+    const [hull, g] = layer();   // 船身畫在 y 60 的位置（60＝船舷）
+    for (let x = 26; x < 280; x++) {
+      const q = Math.abs(x - 152) / 128, top = 60 - Math.pow(q, 5) * 7, bot = 60 + 17 - Math.pow(q, 3.4) * 13, H = bot - top;
+      for (let y = R0(top); y <= bot; y++) { const u = (y - top) / H, k = y - R0(top); rr(g, x, y, 1, 1, k === 0 ? (bl ? '#9ac0f0' : '#f08a68') : k === 1 ? DR.h : k === 3 ? DR.g : u > 0.86 ? (bl ? '#142a50' : '#4e1210') : u > 0.68 ? DR.r : C0); }
+      const y0 = R0(top); if (H > 11) for (let r = 0; r < 2; r++) { const m = (x + r * 4) % 8, y = y0 + 6 + r * 3; if (m < 6) rr(g, x, y + (m === 0 || m === 5 ? 1 : 0), 1, 1, DR.g); if (m > 0 && m < 5) rr(g, x, y + 1, 1, 1, bl ? '#5a8ad0' : '#e0563e'); }
+    }
+    // 划槳的人：跟客棧裡的人同一種畫法，頭上綁紅布條；後面那一排暗一點
+    const men = ['#f2ead8', '#dcc89c', '#c8d4dc', '#f2ead8', '#d8b890', '#dcdccc'].map((cl, i) => getCharSprite({ skin: ['#e8bc94', '#d8a478', '#e0b088'][i % 3], hair: i === 4 ? '#5a5048' : '#241c1a', style: i % 2 ? ['topknot', 'headband'] : ['short', 'headband'], acc: bl ? '#3a78d0' : '#d8402e', cloth: cl, clothS: sh(cl, -0.2), accent: bl ? '#2a5aa0' : '#c0322a', pants: '#4a4038' }, (bl ? 'rowerb' : 'rower') + i).idle);
+    const dim = men.map((m) => { const c = PX.canvas(m.width, m.height), q = c.getContext('2d'); q.drawImage(m, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(30,50,80,0.28)'; q.fillRect(0, 0, m.width, m.height); return c; });
+    return (BOAT[bl] = { hull, head: stamp(HEAD, DR), tail: stamp(TAIL, DR), men, dim });
+  };
+  const paddle = (g, x0, y0, x1, y1, c) => { BGX.line(g, x0, y0, x1, y1, c, 1); const dx = x1 - x0 > 0 ? 1 : -1; for (let k = 0; k < 7; k++) rr(g, x1 - 1 + dx * k * 0.3, y1 + k, 3, 1, k === 0 ? c : k % 2 ? sh(c, 0.14) : c); };
+  const raceBack = (g, t) => {
+    const dt = Math.max(0, Math.min(0.1, t - RB.t)), p = pace(), w = typeof Fest196 !== 'undefined' ? Fest196.lead || 0 : 0, Q = boat();
+    RB.t = t; RB.d += dt * (26 + 16 * p); RB.ph += dt * (3 + 2.4 * p); RB.gap += (w * 46 - RB.gap) * Math.min(1, dt * 0.5);
+    const off = -R0(mod(RB.d, 640)), S = strip(); g.drawImage(S, off, 40); if (off < -320) g.drawImage(S, off + 640, 40);
+    // 水紋往後退
+    for (let i = 0; i < 40; i++) { const y = 101 + hs(i, 2) * 76, k = 0.6 + (y - 100) / 60, x = mod(hs(i, 1) * 360 - RB.d * k * 1.6, 360) - 20; rr(g, x, y, 5 + k * 8, 1, i % 3 ? '#8cc4dc' : '#2a5e86'); }
+    dboat(g, 96 - RB.gap, 112, t * (0.8 + p * 0.2), blue() ? '#c0382e' : '#3a6ab0', 2);
+    // 自己這條船
+    const b = R0(sin(t * 2.4)), y = DECK + 2 + b, ph = sin(RB.ph);
+    g.globalAlpha = 0.28; ell(g, 156, y + 19, 132, 4, '#0c2436'); g.globalAlpha = 1;
+    g.drawImage(Q.tail, 14, y - 22); g.drawImage(Q.head, 266, y - 33);
+    rr(g, 40, y - 3, 228, 5, '#7a4e30'); rr(g, 40, y - 3, 228, 1, '#b8845a'); for (let x = 48; x < 264; x += 12) rr(g, x, y - 2, 1, 3, '#5a3620');   // 船板
+    for (let k = 0; k < 8; k++) rr(g, 298 - k * 0.4, y - 13 + k + sin(t * 4 + k * 0.6) * 0.8, 1, 1, k % 3 ? '#fffaf0' : '#d8d0c0');   // 龍鬚
+    for (let i = 0; i < 6; i++) { const px = 68 + i * 26, ln = R0(ph * 2); g.drawImage(Q.dim[(i + 3) % 6], 0, 0, 12, 14, px + ln, y - 19, 12, 14); paddle(g, px + 10 + ln, y - 9, px + 13 + ph * 7, y - 1, '#a88a58'); }
+    // 船頭的大鼓、鼓棒
+    rr(g, 253, y - 9, 13, 9, '#8a201c'); rr(g, 253, y - 9, 3, 9, '#b8342a'); rr(g, 263, y - 9, 3, 9, '#5a1410'); rr(g, 252, y - 11, 15, 3, '#f4e8cc'); rr(g, 252, y - 11, 15, 1, '#fffaf0'); rr(g, 252, y - 1, 15, 2, '#5a1410'); for (let k = 254; k < 266; k += 3) rr(g, k, y - 7, 1, 1, DR0.g);
+    // v197：坐在藍船上的時候，少掌櫃是第三個划槳的人，跟著大家一起往前、往後
+    if (blue()) { const e = Stage140.S.ents.find((q) => q.id === 'player' && !q.gone); if (e) { e.x = 116 + R0(ph * 2.4); e.y = y + 3; e.face = 1; } }
+  };
+  const raceFront = (g, t) => {
+    const b = R0(sin(t * 2.4)), y = DECK + 2 + b, ph = sin(RB.ph), Q = boat(), hit = Math.pow(Math.max(0, sin(RB.ph)), 3);
+    // 鼓棒：跟著划槳的節奏起落
+    for (const [dx, k] of [[0, hit], [3, Math.pow(Math.max(0, -sin(RB.ph)), 3)]]) { const ty = y - 12 - R0((1 - k) * 6); BGX.line(g, 247, y - 10, 255 + dx, ty, '#d8b078', 1); rr(g, 255 + dx, ty - 1, 2, 2, '#f0dcb0'); }
+    for (let i = 0; i < 6; i++) { if (i === 2 && blue()) continue; const px = 58 + i * 26, ln = R0(ph * 2.4); g.drawImage(Q.men[i], 0, 0, 12, 15, px + ln, y - 15, 12, 15); }
+    g.drawImage(Q.hull, 0, y - 60);
+    for (let i = 0; i < 6; i++) {
+      const px = 58 + i * 26, ln = R0(ph * 2.4), ex = px + 13 + ph * 9, ey = y + 12;
+      paddle(g, px + 8 + ln, y - 6, ex, ey, '#e0bc84'); rr(g, px + 8 + ln, y - 6, 2, 2, '#e8bc94'); rr(g, px + 10 + ln, y - 2, 2, 2, '#d8a478');
+      if (Math.cos(RB.ph) < 0.5) { rr(g, ex - 4, ey + 6, 9, 1, '#e8f6fa'); rr(g, ex - 6 - (i % 2) * 2, ey + 3 - (i % 3), 2, 1, '#ffffff'); rr(g, ex + 4, ey + 2, 1, 1, '#ffffff'); rr(g, ex - 3, ey + 4, 1, 1, '#cfe8f0'); }
+    }
+    for (let i = 0; i < 22; i++) { const x = 52 + i * 10 - mod(RB.d * 2, 10); rr(g, x, y + 17 + (i % 2), 6, 1, i % 3 ? '#cfe8f0' : '#8cc4dc'); }
+    for (let k = 0; k < 9; k++) rr(g, 262 + k * 2, y + 14 - k + sin(t * 9 + k) * 1.4, 6 - (k >> 1), 1, k % 2 ? '#ffffff' : '#cfe8f0');   // 船頭破開的水花
+  };
+
+  // ---------- 四、七夕：曬穀場上的乞巧棚 ----------
+  const qiqiao = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 100, ['#6a9ad4', '#98bee0', '#d0dce0', '#f4e4c8']);
+    B.ditherGlow(g, 40, 60, 40, '#ffe8b0', 0.4);
+    B.cloud(g, 176, 16, 54, 9, '#ffffff', '#f4f0ec', '#d4d8e0'); B.cloud(g, 32, 28, 40, 8, '#fffaf0', '#f6ecdc', '#dcd4d0');
+    B.peaks(g, R, 96, 26, '#84a2a6', { lit: '#a2bab6', dark: '#668288', mist: '#f0e8d8', mistH: 12, mistA: 0.45, count: 5 });
+    B.houses(g, R, 108, '#a08a78', '#6a5040');
+    // 曬穀場
+    B.ground(g, 112, '#c4aa80', '#d0b890', R, 170, 'earth');
+    for (let x = 0; x < 320; x++) { const h = 2 + R0((sin(x / 13) + sin(x / 29)) * 1.2); rr(g, x, 112 - h, 1, h + 1, '#7a9a54'); }
+    // 後面一排竹籬
+    for (let x = 0; x < 320; x += 4) { const h = 11 + (x % 3); rr(g, x, 116 - h, 2, h, '#b8a064'); rr(g, x, 116 - h, 1, h, '#d8c488'); } rr(g, 0, 108, 320, 1, '#8a7444'); rr(g, 0, 113, 320, 1, '#8a7444');
+    // 右邊的葡萄架
+    for (const x of [250, 282, 312]) { rr(g, x, 78, 3, 66, '#7a5a38'); rr(g, x, 78, 1, 66, '#a07c50'); rr(g, x - 1, 143, 6, 2, 'rgba(0,0,0,0.2)'); }
+    rr(g, 242, 76, 78, 3, '#8a6842');
+    B.foliage(g, [[252, 76, 14, 7], [272, 73, 16, 8], [294, 75, 16, 8], [314, 74, 12, 8], [262, 82, 12, 5], [286, 83, 13, 5], [306, 83, 10, 5]], ['#24502c', '#34703a', '#4a8c46', '#6aa858', '#92c878'], 4);
+    for (const [x, y] of [[258, 86], [276, 88], [296, 87], [309, 88]]) for (let k = 0; k < 9; k++) { const q = [[0, 0], [2, 0], [4, 0], [1, 2], [3, 2], [0, 2], [2, 4], [1, 4], [2, 6]][k]; rr(g, x + q[0], y + q[1], 2, 2, k % 2 ? '#6a3a7a' : '#8a5aa0'); rr(g, x + q[0], y + q[1], 1, 1, '#c8a0d8'); }
+    // 乞巧棚：竹架、竹簾頂、紅綢結
+    rr(g, 96, 145, 132, 3, 'rgba(60,40,20,0.24)');
+    for (const x of [98, 222]) { rr(g, x, 56, 4, 90, '#a88a4a'); rr(g, x, 56, 1, 90, '#d8c080'); rr(g, x + 3, 56, 1, 90, '#7a6030'); for (let y = 66; y < 146; y += 14) rr(g, x - 1, y, 6, 1, '#7a6030'); }
+    for (let k = 0; k < 12; k++) rr(g, 88 - (k >> 1), 46 + k, 148 + (k >> 1) * 2, 1, ['#d8c080', '#c0a860', '#a88a4a'][k % 3]); for (let x = 86; x < 240; x += 9) rr(g, x, 46, 1, 12, '#8a7038'); rr(g, 82, 58, 160, 2, '#7a6030');
+    for (let x = 88; x < 230; x += 18) { for (let k = 0; k < 18; k++) rr(g, x + k, 60 + sin(k / 18 * Math.PI) * 6, 1, 2, '#d8402e'); rr(g, x - 2, 58, 5, 4, '#f0c850'); }
+    // 供桌：巧果、瓜、香爐、兩碗水
+    table(g, 112, 120, 100, 24, '#8a5a38', '#c8504a');
+    plate(g, 116, 119, 18); for (const [x, y, c] of [[117, 114, '#e0a050'], [122, 114, '#e8b868'], [127, 114, '#d89040'], [119, 110, '#e8b868'], [125, 110, '#e0a050']]) { rr(g, x, y, 5, 4, c); rr(g, x + 1, y, 2, 1, '#fff0c0'); rr(g, x + 2, y + 2, 1, 1, '#a86a28'); }
+    ell(g, 146, 114, 8, 5, '#3e7a3a'); for (let k = -6; k < 7; k += 3) rr(g, 146 + k, 111, 1, 7, '#2a5a2a'); ell(g, 146, 112, 4, 1, '#6aa85a');
+    rr(g, 158, 113, 9, 6, '#8a6a3a'); rr(g, 157, 112, 11, 2, '#b89048'); for (const x of [160, 162, 164]) { rr(g, x, 104, 1, 8, '#a8402e'); rr(g, x, 103, 1, 1, '#ffb050'); }
+    for (const x of [174, 190]) { rr(g, x, 115, 13, 4, '#e8e4da'); rr(g, x + 2, 119, 9, 1, '#b0aca0'); rr(g, x, 114, 13, 2, '#f8f6f0'); rr(g, x + 1, 114, 11, 1, '#7ab0c8'); rr(g, x + 5, 114, 4, 1, '#2e4a5a'); }
+    rr(g, 206, 115, 5, 4, '#d8402e'); for (let k = 0; k < 4; k++) rr(g, 206 + k, 112 + (k % 2), 1, 3, '#d8dce4');   // 針插
+    // 左邊晾布的竹竿
+    for (const x of [10, 78]) { rr(g, x, 70, 3, 78, '#8a6c40'); rr(g, x, 70, 1, 78, '#b89460'); } rr(g, 6, 70, 80, 2, '#a08050');
+    // 地上的蒲團、針線籃、曬著的紅棗
+    for (const [x, y] of [[126, 158], [160, 162], [194, 158]]) { ell(g, x, y + 2, 9, 3, 'rgba(60,40,20,0.22)'); ell(g, x, y, 9, 3, '#c8a860'); ell(g, x, y - 1, 6, 1, '#e0c888'); }
+    basket(g, 214, 158, 13, 6, '#b08850'); rr(g, 216, 149, 4, 3, '#d84a68'); rr(g, 221, 149, 4, 3, '#4a78b8');
+    ell(g, 40, 168, 22, 5, '#a8844a'); ell(g, 40, 167, 20, 4, '#d8bc80'); for (let i = 0; i < 40; i++) { const a = R() * 6.28, q = Math.sqrt(R()); rr(g, 40 + Math.cos(a) * 17 * q, 167 + sin(a) * 3 * q, 2, 1, R() < 0.5 ? '#a83028' : '#c84a3a'); }
+  };
+
+  // ---------- 五、老餅舖裡面 ----------
+  const cakeShop = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 132, ['#6a4a30', '#8a6a48', '#9c7c56', '#8a6a48']);
+    for (let i = 0; i < 90; i++) rr(g, R() * 320, 10 + R() * 116, 2 + R() * 4, 1, R() < 0.5 ? '#94744e' : '#7e6040');
+    rr(g, 0, 0, 320, 7, '#3a2416'); rr(g, 0, 7, 320, 2, '#5a3a22'); for (const x of [0, 104, 210, 314]) { rr(g, x, 0, 7, 134, '#4a2e1c'); rr(g, x, 0, 2, 134, '#6a4630'); rr(g, x + 6, 0, 1, 134, '#2e1c10'); }
+    rr(g, 0, 122, 320, 12, '#5a3e28'); rr(g, 0, 122, 320, 1, '#7a583a');
+    // 左邊的窗：天剛亮的光斜斜照進來
+    rr(g, 118, 26, 44, 34, '#3e2616'); rr(g, 121, 29, 38, 28, '#f4e4b8'); for (let x = 128; x < 158; x += 8) rr(g, x, 29, 1, 28, '#5a3a22'); for (let y = 36; y < 56; y += 7) rr(g, 121, y, 38, 1, '#5a3a22');
+    B.ditherGlow(g, 140, 44, 46, '#ffeab0', 0.32);
+    g.save(); try { g.globalAlpha = 0.1; g.fillStyle = '#fff0b8'; for (let k = 0; k < 74; k++) g.fillRect(R0(121 + k * 0.7), 58 + k, 40, 1); } finally { g.restore(); }
+    // 牆上釘滿了訂單、掛著一排木頭餅模
+    for (let i = 0; i < 15; i++) { const x = 172 + (i % 5) * 7 + (i % 2), y = 24 + (i / 5 | 0) * 11 + (i % 3); rr(g, x, y, 6, 9, i % 4 ? '#ece0c0' : '#e8b0a0'); rr(g, x + 2, y, 1, 1, '#4a3a2a'); for (let k = 2; k < 8; k += 2) rr(g, x + 1, y + k, 4, 1, '#8a7a60'); }
+    rr(g, 112, 74, 94, 2, '#3a2416'); for (let i = 0; i < 6; i++) { const x = 116 + i * 15; rr(g, x + 3, 76, 1, 3, '#c8b080'); rr(g, x, 79, 8, 10, '#a87848'); rr(g, x, 79, 8, 1, '#d0a068'); rr(g, x + 3, 89, 3, 7, '#a87848'); rr(g, x + 1, 81, 6, 6, '#6a4424'); rr(g, x + 3, 82, 2, 4, i % 2 ? '#c89458' : '#8a5a30'); rr(g, x + 2, 83, 4, 2, '#c89458'); }
+    // 左邊的架子：一盤一盤烤好的月餅
+    rr(g, 14, 36, 78, 100, '#3e2818'); rr(g, 17, 39, 72, 94, '#2a1a10');
+    for (let r = 0; r < 5; r++) {
+      const y = 54 + r * 18; rr(g, 14, y, 78, 3, '#7a5232'); rr(g, 14, y, 78, 1, '#a0744a');
+      const full = r !== 1 && r !== 4; if (!full && r === 1) { rr(g, 20, y - 2, 30, 2, '#5a3e28'); continue; }
+      rr(g, 19, y - 2, 68, 2, '#8a6844');
+      for (let x = 21; x < 82; x += 11) { if (r === 4 && x > 50) break; rr(g, x, y - 6, 9, 3, '#b06a2c'); rr(g, x + 1, y - 3, 7, 1, '#8a4e20'); rr(g, x + 1, y - 8, 7, 1, '#f4cc84'); rr(g, x, y - 7, 9, 2, '#dc9a4c'); rr(g, x + 2, y - 7, 5, 1, '#c07c34'); rr(g, x + 4, y - 7, 1, 1, '#fff0c0'); for (let q = x + 1; q < x + 8; q += 2) rr(g, q, y - 5, 1, 2, '#96561f'); }
+    }
+    rr(g, 14, 36, 78, 3, '#6a4630'); rr(g, 14, 136, 82, 2, 'rgba(0,0,0,0.3)');
+    // 右邊的烤爐：磚砌的，爐口燒得正旺（火在會動的那一層）
+    rr(g, 262, 9, 26, 40, '#5e4a3e'); rr(g, 262, 9, 2, 40, '#7e685a');
+    for (let y = 46; y < 136; y++) { const w = y < 62 ? 34 + (y - 46) * 0.8 : 50; rr(g, 270 - w, y, w * 2, 1, '#9a5a40'); }
+    for (let y = 48, k = 0; y < 136; y += 6, k++) { const w = y < 62 ? 34 + (y - 46) * 0.8 : 50; rr(g, 270 - w, y, w * 2, 1, '#6e3c2a'); for (let x = 270 - w + (k % 2) * 6; x < 270 + w; x += 12) { rr(g, x, y, 1, 6, '#6e3c2a'); if (R() < 0.3) rr(g, x + 1, y + 1, 10, 4, R() < 0.5 ? '#ac6a4c' : '#884c36'); } }
+    rr(g, 220, 62, 2, 74, '#b8745a'); rr(g, 216, 60, 104, 3, '#b07c60'); rr(g, 216, 60, 104, 1, '#d0a080');
+    for (let y = 80; y < 114; y++) { const u = (y - 80) / 14, w = y < 94 ? 22 * Math.sqrt(1 - (1 - u) * (1 - u)) : 22; rr(g, 270 - w, y, w * 2, 1, '#1a0c08'); }
+    for (let a = 0; a <= Math.PI; a += 0.16) rr(g, 270 + Math.cos(a) * 24 - 2, 95 - sin(a) * 17 - 1, 4, 3, '#c89078'); rr(g, 244, 113, 52, 4, '#c89078'); rr(g, 244, 113, 52, 1, '#e8b89c');
+    B.ditherGlow(g, 270, 104, 44, '#ff9040', 0.28);
+    // 中間的揉麵桌：麵粉、麵糰、五仁餡、模子、壓好的一排
+    table(g, 104, 118, 104, 24, '#a87c4e');
+    g.save(); try { g.globalAlpha = 0.7; for (let i = 0; i < 40; i++) rr(g, 108 + R() * 92, 118 + R() * 2, 2 + R() * 5, 1, '#fff8e8'); } finally { g.restore(); }
+    ell(g, 118, 114, 8, 4, '#f0dcb0'); ell(g, 116, 112, 5, 2, '#fff0cc');
+    rr(g, 131, 112, 14, 6, '#e8e4da'); rr(g, 130, 111, 16, 2, '#f8f4ec'); for (let i = 0; i < 12; i++) rr(g, 132 + (i % 6) * 2, 109 + (i / 6 | 0), 2, 1, ['#a86a3a', '#e8c890', '#6a8a4a', '#d8a050'][i % 4]);
+    rr(g, 150, 114, 9, 4, '#a87848'); rr(g, 159, 115, 7, 2, '#8a5a30'); rr(g, 151, 114, 7, 1, '#d8b078');
+    for (let i = 0; i < 4; i++) { rr(g, 170 + i * 9, 114, 7, 4, '#ecd8a8'); rr(g, 170 + i * 9, 114, 7, 1, '#fff4d0'); rr(g, 172 + i * 9, 115, 3, 1, '#c8b080'); }
+    // 地上：磚地、麵粉袋、包好的紅紙盒
+    B.ditherGrad(g, 134, 180, ['#6a5242', '#745a48', '#6a5242', '#5c4638']); B.paving(g, 134, '#745a48', { line: '#4c3a2e', tileW: 40, rowH: 13 });
+    rr(g, 104, 142, 106, 3, 'rgba(0,0,0,0.24)'); rr(g, 218, 134, 102, 3, 'rgba(0,0,0,0.3)');
+    sack(g, 6, 152, 17, 17, '#d8ccb0'); sack(g, 20, 156, 17, 16, '#cabd9e'); sack(g, 10, 170, 18, 17, '#d8ccb0');
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - (r >> 1); i++) { const x = 288 + i * 10 + r * 2, y = 164 - r * 7; rr(g, x, y - 7, 10, 7, '#c0322a'); rr(g, x, y - 7, 10, 1, '#e86a54'); rr(g, x + 4, y - 7, 1, 7, '#f0c850'); rr(g, x, y - 4, 10, 1, '#f0c850'); rr(g, x + 9, y - 7, 1, 7, '#8a201c'); }
+    for (let i = 0; i < 5; i++) { rr(g, 226 + i * 5, 143 - (i % 2) * 4, 12, 3, '#7a5030'); rr(g, 226 + i * 5, 143 - (i % 2) * 4, 2, 3, '#d8b078'); }
+  };
+
+  // ---------- 六、中秋夜的溪邊 ----------
+  const MOON = { x: 206, y: 42, r: 23 };
+  const moonBank = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 106, ['#0a1030', '#14204a', '#243464', '#42507c']);
+    B.stars(g, R, 60, 70, '#d0d8ff', '#ffe4a8');
+    B.ditherGlow(g, MOON.x, MOON.y, 74, '#ffe8b0', 0.3); for (const [r, c] of [[MOON.r + 1, '#cdb98a'], [MOON.r, '#fff4d0']]) BGX.disc(g, MOON.x, MOON.y, r, c); BGX.disc(g, MOON.x - 2, MOON.y - 2, MOON.r - 3, '#fffae6');
+    for (const [dx, dy, rx, ry] of [[-7, -6, 6, 5], [-1, -1, 5, 4], [6, 6, 7, 4], [-9, 7, 4, 3], [9, -8, 3, 3]]) for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) < 0.72 + P().hash(x + dx, y + dy, 3) * 0.5) rr(g, MOON.x + dx + x, MOON.y + dy + y, 1, 1, '#eadfb6');   // 月亮上的影子
+    B.cloud(g, 236, 58, 58, 8, '#c8c4d0', '#8088ac', '#4a5684'); B.cloud(g, 92, 26, 46, 7, '#a8acc8', '#646e98', '#3a4674');
+    B.peaks(g, R, 100, 28, '#222e50', { lit: '#36446a', dark: '#161f3a', mist: '#5a6a94', mistH: 12, mistA: 0.35, count: 5 });
+    B.houses(g, R, 102, '#1a2038', '#f8c060');
+    rr(g, 0, 101, 320, 5, '#262e48'); rr(g, 0, 101, 320, 1, '#4a5678');
+    B.bridge(g, 12, 106, 92, '#4a5470');
+    { const [c, q] = layer(); for (const x of [124, 292]) B.willow(q, R, x, 104, 34); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.66; q.fillStyle = '#121c3c'; q.fillRect(0, 0, 320, 180); g.drawImage(c, 0, 0); }   // 夜裡的柳樹暗下來
+    // 溪水：月亮的倒影
+    B.water(g, R, 106, 152, '#2a4070', '#121e40', MOON.x, '#ffe8b0');
+    // 對岸的燈映在水裡
+    for (let i = 0; i < 26; i++) { const x = R() * 320; for (let k = 0; k < 4; k++) if (R() < 0.6) rr(g, x, 108 + k * 2, 2, 1, '#c89048'); }
+  };
+  NEAR.moon_bank = (g, R) => {
+    // 近岸：草坡、往下到水邊的三級石階
+    const top = (x) => 148 + sin(x / 40) * 2.4 + sin(x / 13) * 0.8;
+    for (let x = 0; x < 320; x++) { const y = R0(top(x)); rr(g, x, y, 1, 180 - y, '#28382e'); rr(g, x, y, 1, 1, '#7a8a78'); rr(g, x, y + 1, 1, 2, '#3e5244'); }
+    for (let i = 0; i < 420; i++) { const x = R0(R() * 320), y = R0(152 + R() * 28), h = 1 + R0(R() * 3); rr(g, x, y - h, 1, h, R() < 0.3 ? '#5a705c' : R() < 0.5 ? '#1c2a24' : '#36493c'); }
+    for (let i = 0; i < 3; i++) { const w = 38 + i * 8, y = 146 + i * 5; rr(g, 160 - w / 2, y, w, 5, '#4c5668'); rr(g, 160 - w / 2, y, w, 1, '#8c98aa'); rr(g, 160 - w / 2, y + 4, w, 1, '#262e40'); }
+    // 銀白的蘆葦
+    for (const [x0, n] of [[62, 11], [252, 14], [34, 7]]) for (let i = 0; i < n; i++) { const x = x0 + i * 3 + R() * 2, h = 14 + R() * 12, ln = 2 + R() * 4, y = top(x) + 2; BGX.line(g, x, y, x + ln, y - h, '#4a5a58', 1); for (let k = 0; k < 6; k++) rr(g, x + ln + k * 0.5 - 1, y - h - 3 + k, 2, 1, k % 2 ? '#d8dce8' : '#a8b0c8'); }
+    // 右邊的桂花樹
+    K().fineTree(g, R, 300, 162, 92, { trunk: '#2a221e', leaf: '#20382e', hi: '#3e5e48', lo: '#101e1c' });
+    for (let i = 0; i < 70; i++) { const a = R() * 6.28, q = Math.sqrt(R()); rr(g, 300 + Math.cos(a) * 34 * q, 104 + sin(a) * 22 * q, 1, 1, R() < 0.6 ? '#e8c058' : '#fff0a8'); }
+    // 草蓆：月餅、柚子、茶壺
+    for (let k = 0; k < 9; k++) rr(g, 72 - k, 160 + k, 58, 1, k % 2 ? '#7a7058' : '#8c8268'); rr(g, 72, 160, 58, 1, '#b0a688');
+    rr(g, 86, 158, 28, 5, '#4a3428'); rr(g, 86, 158, 28, 1, '#7e6048'); rr(g, 88, 163, 2, 3, '#33241c'); rr(g, 110, 163, 2, 3, '#33241c');
+    plate(g, 88, 157, 11); rr(g, 89, 153, 4, 3, '#c08848'); rr(g, 94, 153, 4, 3, '#c08848'); rr(g, 91, 150, 4, 3, '#d09a58'); rr(g, 91, 150, 4, 1, '#f0d090');
+    ell(g, 104, 154, 3, 3, '#a8b858'); rr(g, 103, 151, 2, 1, '#d8e088'); rr(g, 109, 152, 4, 5, '#8a94a8'); rr(g, 110, 151, 2, 1, '#c0c8d8');
+  };
+  // 一盞水燈：紅紙做的小船形燈，水裡有倒影
+  const wlamp = (g, x, y, s, t, i) => {
+    const f = 0.75 + 0.25 * sin(t * 5 + i * 1.7); x = R0(x); y = R0(y + sin(t * 1.3 + i) * 0.7);
+    glow(g, x, y - 1, 6 + s * 4, '#ff9a4a', 0.42 * f);
+    rr(g, x - s, y, s * 2 + 1, 1, '#8a2a20'); rr(g, x - s + 1, y - s - 1, s * 2 - 1, s + 1, '#e8502e'); rr(g, x, y - s, 1, s, '#ffe8a0'); if (s > 1) rr(g, x - s, y - 1, 1, 1, '#ff9a58');
+    g.globalAlpha = 0.4 * f; for (let k = 0; k < 3 + s; k++) rr(g, x - 1 + sin(t * 3 + k + i), y + 2 + k * 2, 2 + (k % 2), 1, '#ff9a50'); g.globalAlpha = 1;
+  };
+
+  // ---------- 七、重陽：登高的山頂 ----------
+  const autumnPeak = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 124, ['#3c7cc0', '#6aa2d6', '#a8cce4', '#eae6d4']);
+    B.ditherGlow(g, 72, 24, 24, '#fff4c8', 0.45); BGX.disc(g, 72, 24, 7, '#fffbe4');
+    B.cloud(g, 180, 20, 70, 7, '#ffffff', '#eef4fa', '#c8d8e8');
+    B.peaks(g, R, 104, 58, '#7e9cb0', { lit: '#a0b8c4', dark: '#5e7e94', mist: '#eceee8', mistH: 18, mistA: 0.55, count: 4 });
+    B.peaks(g, R, 116, 34, '#7a8a74', { lit: '#a8a878', dark: '#5a6e60', mist: '#f0ece0', mistH: 12, mistA: 0.5, count: 5 });
+    // 山谷裡看得到的桃溪：一條亮亮的溪，兩邊是小屋頂和稻田
+    B.ditherGrad(g, 108, 140, ['#a4b48c', '#a8b27c', '#98a466', '#869656']);
+    for (let i = 0; i < 40; i++) { const u = R(), y = 110 + u * 18, w = 8 + u * 22, x = R() * 320 - 10, c = ['#dcc668', '#c8b256', '#b4b062', '#e6d484', '#94a25a'][i % 5]; for (let k = 0; k < 1 + u * 2; k++) rr(g, x + k * 2, y + k, w, 1, k ? sh(c, -0.08) : c); }   // 一塊一塊的稻田
+    for (let x = 0; x < 320; x++) { const y = 119 + sin(x / 26) * 3.4 + sin(x / 9) * 0.8; rr(g, x, y, 1, 1, x % 4 ? '#b4dcea' : '#e4f6fa'); rr(g, x, y + 1, 1, 1, '#86b8cc'); }
+    for (const [x, y] of [[112, 116], [118, 114], [124, 116], [130, 114], [136, 117], [121, 119], [128, 119], [178, 115], [184, 117], [190, 115]]) { rr(g, x, y, 4, 2, '#ece2cc'); rr(g, x - 1, y - 1, 6, 1, '#565864'); rr(g, x, y - 2, 4, 1, '#767886'); }
+    rr(g, 133, 109, 1, 4, 'rgba(255,255,255,0.7)'); rr(g, 134, 105, 1, 4, 'rgba(255,255,255,0.45)');   // 炊煙
+    B.cloudSea(g, R, 136, 13, '#ffffff', '#eef2f6', '#c8d4e0');
+  };
+  NEAR.autumn_peak = (g, R) => {
+    const B = P();
+    // 山頂：黃草坡，中間露出踩平的石頭地
+    B.bank(g, 139, ['#8a7434', '#a88e44', '#bfa356', '#d2b866', '#e4cc80'], { seed: 9, tuft: '#ecd890', amp: 7, stones: 10 });
+    for (let y = 146; y < 180; y++) { const u = (y - 146) / 34, w = 56 + u * 40 + P().vnoise(y * 0.3, 1, 4) * 14; for (let x = 165 - w; x < 165 + w; x++) if (P().hash(x, y, 8) > Math.abs(x - 165) / w * 1.5 - 0.75) rr(g, x, y, 1, 1, P().vnoise(x * 0.08, y * 0.3, 3) > 0.55 ? '#b4a88e' : '#a4977e'); }
+    for (let i = 0; i < 260; i++) { const x = R0(R() * 320), y = 143 + R0(R() * 36), h = 2 + R0(R() * 4); if (y > 148 && x > 112 && x < 218) continue; for (let k = 0; k < h; k++) rr(g, x + (k > 1 ? 1 : 0), y - k, 1, 1, k === h - 1 ? '#f4e2a0' : i % 3 ? '#a88a40' : '#8e7634'); }
+    // 左邊歇腳的茅草亭
+    rr(g, 14, 146, 66, 3, 'rgba(50,40,30,0.28)');
+    for (const x of [22, 68]) { rr(g, x, 104, 4, 44, '#6a4a30'); rr(g, x, 104, 1, 44, '#94704c'); rr(g, x - 1, 145, 6, 3, '#8a8478'); }
+    rr(g, 22, 136, 48, 3, '#8a6442'); rr(g, 22, 136, 48, 1, '#b08a60'); rr(g, 24, 139, 2, 8, '#5a3e28'); rr(g, 64, 139, 2, 8, '#5a3e28');
+    for (let k = 0; k < 26; k++) { const w = 7 + k * 1.35; for (let x = -w; x < w; x++) { const q = R0(x / (w + 0.1) * 13), n = P().hash(q, k >> 2, 5); rr(g, 47 + x, 82 + k, 1, 1, k < 2 ? '#e4d094' : k % 7 === 6 ? '#8a7038' : n < 0.3 ? '#9c8044' : n > 0.75 ? '#d4b870' : '#bc9e58'); } } for (let x = 8; x < 88; x += 3) rr(g, x, 107, 1, 2 + (x % 2), '#8a7038'); rr(g, 44, 79, 7, 4, '#8a7038');
+    // 右邊兩棵紅葉
+    const RD = { trunk: '#4a3024', leaf: '#cc4a28', hi: '#f49a48', lo: '#8a2a20' };
+    B.rock(g, 300, 152, 40, 14, '#948a7a'); K().fineTree(g, R, 286, 150, 92, RD); K().fineTree(g, R, 246, 146, 58, { trunk: '#4a3024', leaf: '#e08a30', hi: '#ffd068', lo: '#a85820' });
+    for (let i = 0; i < 60; i++) rr(g, 226 + R() * 94, 148 + R() * 30, 2, 1, ['#d85a2c', '#f0a048', '#a83a24'][i % 3]);
+    // 石桌、五張石凳（五個老朋友以前坐的）
+    const st = '#a8a296';
+    ell(g, 165, 163, 24, 4, 'rgba(50,40,30,0.24)'); rr(g, 159, 154, 12, 9, sh(st, -0.25)); rr(g, 159, 154, 3, 9, sh(st, -0.1)); rr(g, 156, 162, 18, 2, sh(st, -0.3)); ell(g, 165, 153, 19, 4, sh(st, -0.2)); ell(g, 165, 151, 19, 4, st); ell(g, 164, 150, 16, 2, sh(st, 0.14));
+    for (const [x, y] of [[134, 157], [142, 168], [165, 172], [188, 168], [196, 157]]) { rr(g, x - 6, y + 4, 13, 2, 'rgba(50,40,30,0.24)'); for (let k = 0; k < 6; k++) { const w = k === 0 || k === 5 ? 5 : 6; rr(g, x - w, y - 1 + k, w * 2, 1, sh(st, -0.16)); rr(g, x - w, y - 1 + k, 2, 1, sh(st, 0.04)); rr(g, x + w - 3, y - 1 + k, 3, 1, sh(st, -0.32)); } ell(g, x, y - 1, 5, 1, sh(st, 0.16)); }
+    // 一叢一叢的菊花
+    for (const [x, y] of [[104, 156], [112, 166], [92, 170], [218, 172], [228, 164], [40, 164]]) { rr(g, x - 8, y + 1, 17, 2, 'rgba(60,50,20,0.3)'); for (let i = 0; i < 16; i++) { const dx = (hs(i, x) - 0.5) * 16, dy = -hs(i, y + 9) * 6; rr(g, x + dx, y + dy, 2, 2, i % 2 ? '#4a6e34' : '#6a8e48'); } for (let i = 0; i < 8; i++) { const dx = R0((i - 3.5) * 2.4), dy = R0(-3 - hs(i, y) * 6), c = ['#f8d040', '#fffaf0', '#f09a3a'][x % 3]; rr(g, x + dx - 1, y + dy, 3, 1, c); rr(g, x + dx, y + dy - 1, 1, 3, c); rr(g, x + dx - 1, y + dy + 1, 1, 1, sh(c, -0.2)); rr(g, x + dx + 1, y + dy - 1, 1, 1, sh(c, -0.12)); rr(g, x + dx, y + dy, 1, 1, sh(c, -0.35)); } }
+  };
+
+  // ---------- 八、臘八：村口雪地裡的粥棚 ----------
+  const labaShed = (g, R) => {
+    const B = P(), SN = '#eef2f8', S2 = '#cfdae8', S3 = '#a8b8d0';
+    B.ditherGrad(g, 0, 104, ['#7e90ac', '#a0aec4', '#c4ccd8', '#dedfe2']);
+    B.cloud(g, 20, 20, 90, 14, '#dce2ea', '#b8c2d0', '#94a2b6'); B.cloud(g, 170, 12, 100, 14, '#d8dee8', '#b4becc', '#94a2b6');
+    B.peaks(g, R, 98, 34, '#b8c4d4', { lit: '#eef2f6', dark: '#8c9cb4', mist: '#e4e8ee', mistH: 14, mistA: 0.5, count: 5 });
+    // 積了雪的房子
+    {
+      const [c, q] = layer(); B.houses(q, R, 106, '#6e6460', '#f8c870'); g.drawImage(c, 0, 0);
+      const d = q.getImageData(0, 0, 320, 180).data; for (let x = 0; x < 320; x++) for (let y = 40; y < 106; y++) if (d[(y * 320 + x) * 4 + 3] > 200) { const h = 3 + (P().hash(x >> 2, 1, 6) > 0.5 ? 1 : 0); rr(g, x, y - 1, 1, h, '#f6f8fc'); rr(g, x, y - 1 + h, 1, 1, '#b4c2d6'); break; }
+    }
+    // 雪地
+    B.ditherGrad(g, 106, 180, [S2, '#dfe6f0', SN, '#e2e9f2', '#d2dcea']);
+    for (let i = 0; i < 90; i++) { const x = R() * 320, y = 110 + R() * 68; rr(g, x, y, 4 + R() * 14, 1, R() < 0.5 ? '#f8fafc' : '#c6d2e2'); }
+    // 左邊的村口牌坊
+    B.archway(g, 62, 134, 78, 52, '#8a4a3a', '#4a5264'); for (const [x0, x1, y] of [[10, 114, 81]]) for (let x = x0; x < x1; x++) { const k = Math.abs(x - 62); rr(g, x, y - 12 + (k > 34 ? (k - 34) * 0.12 : 0) - (k > 26 ? 0 : 2), 1, 3, '#f8fafc'); }
+    for (const x of [22, 96]) rr(g, x, 130, 10, 3, '#f4f6fa');
+    // 腳印：從牌坊走到粥棚
+    for (let i = 0; i < 26; i++) { const x = 58 + i * 5.4, y = 148 + sin(i / 4) * 4 + (i % 2) * 4; rr(g, x, y, 3, 2, '#b4c2d6'); rr(g, x, y + 1, 3, 1, '#f8fafc'); }
+    // 光禿禿的樹
+    for (const [x, y, h] of [[134, 120, 52], [312, 122, 60]]) { B.limb(g, [[x, y], [x + 2, y - h * 0.4], [x - 1, y - h * 0.8]], 5, 1, '#4a3c38'); for (const [a, b, c] of [[-0.3, 0.45, 0.7], [0.3, 0.5, 0.8], [-0.2, 0.65, 0.92], [0.22, 0.7, 0.98]]) { B.limb(g, [[x + 1, y - h * b], [x + h * a, y - h * c]], 2, 1, '#4a3c38'); BGX.line(g, x + 1, y - h * b - 1, x + h * a, y - h * c - 1, '#f0f4f8', 1); } }
+    // 粥棚：四根柱子、草頂上一層厚雪、後面掛草簾擋風
+    rr(g, 158, 142, 144, 4, 'rgba(70,90,120,0.3)');
+    rr(g, 170, 90, 122, 46, '#8a7048'); for (let x = 170; x < 292; x += 3) rr(g, x, 90, 1, 46, x % 2 ? '#6e5836' : '#a88a5a'); for (let y = 98; y < 134; y += 12) rr(g, 170, y, 122, 1, '#5e4a2c');
+    B.ditherGlow(g, 230, 124, 46, '#ffa850', 0.3);
+    for (const x of [164, 292]) { rr(g, x, 84, 5, 60, '#5a3e2a'); rr(g, x, 84, 1, 60, '#8a6848'); rr(g, x - 1, 142, 8, 3, '#f0f4f8'); }
+    for (let k = 0; k < 20; k++) rr(g, 172 - k * 1.1, 66 + k, 118 + k * 2.2, 1, k < 12 ? (k % 5 === 4 ? '#e0e8f2' : '#f8fafc') : k < 14 ? S3 : k % 2 ? '#a08050' : '#80643a'); for (let x = 152; x < 312; x += 5) { rr(g, x, 86, 2, 2 + (x % 3), '#80643a'); if (x % 3 === 0) rr(g, x + 2, 86, 1, 4, '#d8ecfa'); }
+    B.lantern(g, 180, 96, '#e0422e', true); B.lantern(g, 282, 96, '#e0422e', true);
+    // 兩口大鍋（火和熱氣在會動的那一層）
+    for (const x of [204, 252]) {
+      rr(g, x - 20, 142, 42, 3, 'rgba(50,50,70,0.3)'); rr(g, x - 18, 126, 37, 17, '#a07254'); rr(g, x - 18, 126, 37, 2, '#c49878'); rr(g, x - 18, 126, 2, 17, '#b88a6a'); rr(g, x + 16, 126, 3, 17, '#785038'); for (let y = 131; y < 142; y += 5) rr(g, x - 17, y, 35, 1, '#7e563e');
+      rr(g, x - 6, 133, 13, 10, '#160c08'); rr(g, x - 22, 117, 45, 4, '#3a3a42'); rr(g, x - 22, 117, 45, 1, '#6a6a76'); rr(g, x - 19, 121, 39, 5, '#26262c'); ell(g, x, 117, 19, 2, '#8a4a3a'); for (let i = 0; i < 12; i++) rr(g, x - 15 + R() * 30, 116 + R() * 2, 2, 1, ['#c86a50', '#f0dcb8', '#6a2a24', '#d8a060'][i % 4]);
+      BGX.line(g, x + 8, 116, x + 17, 100, '#a88458', 2);
+    }
+    // 中間：疊好的碗、米袋、柴堆
+    table(g, 222, 129, 13, 15, '#8a6040'); for (let i = 0; i < 5; i++) for (const x of [223, 229]) { rr(g, x, 127 - i * 2, 5, 1, '#f4f0e6'); rr(g, x + 1, 128 - i * 2, 3, 1, '#a8a498'); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r >> 1); i++) { const x = 296 + i * 6 + (r % 2) * 3, y = 160 - r * 5; rr(g, x, y - 5, 5, 5, '#8a6038'); rr(g, x + 1, y - 4, 3, 3, '#d8b07a'); if (r === 3) rr(g, x, y - 6, 5, 2, '#f8fafc'); }
+    sack(g, 274, 160, 15, 15, '#c8b890'); rr(g, 275, 144, 13, 2, '#f8fafc');
+    // 長凳
+    rr(g, 106, 168, 30, 3, '#7a5638'); rr(g, 106, 167, 30, 1, '#f4f8fc'); rr(g, 109, 171, 2, 5, '#5a3e28'); rr(g, 131, 171, 2, 5, '#5a3e28');
+  };
+
+  // ---------- 登記 ----------
+  for (const [id, name, fn] of [['peach_bank', '桃花溪畔', peachBank], ['dragon_race', '龍舟賽的河岸', dragonRace], ['race_boat', '龍舟上', raceBoat], ['qiqiao', '乞巧棚', qiqiao],
+    ['cake_shop', '老餅舖', cakeShop], ['moon_bank', '中秋夜的溪邊', moonBank], ['autumn_peak', '登高的山頂', autumnPeak], ['laba_shed', '村口的粥棚', labaShed]]) { Village141.paint(id, name, (g, R, day) => { fn(g, R, day); if (NEAR[id]) near(g, id); }); Stage140.MAP[id] = 1; }
+
+  // ---------- 會動的那一層 ----------
+  Object.assign(Village141.live, {
+    peach_bank: {
+      back(g, t) {
+        kite(g, t, 176, 34, 160, 99, 0); kite(g, t + 3, 96, 48, 72, 99, 2); kite(g, t + 7, 236, 22, 238, 101, 1);
+        for (let i = 0; i < 6; i++) { const x = mod(i * 58 + t * 7, 340) - 10, y = cy(x) + sin(i * 2) * 3; rr(g, x - 3, y + 1, 7, 1, '#4e8a54'); rr(g, x - 4, y, 9, 1, '#7ab868'); rr(g, x - 1, y - 2, 3, 2, '#b8482e'); rr(g, x - 1, y - 2, 3, 1, '#e8a070'); }   // 荷葉托著的酒杯
+        for (let i = 0; i < 20; i++) { const x = mod(hs(i, 7) * 330 + t * 9, 330) - 5; g.globalAlpha = 0.4 + 0.4 * sin(t * 2 + i); rr(g, x, cy(x) + (hs(i, 8) - 0.5) * 12, 4, 1, '#eefafe'); } g.globalAlpha = 1;
+      },
+      front(g, t) { fall(g, t, 34, ['#ffd6e2', '#f6a8c2', '#fff0f4'], { v: 11, dx: 10, sway: 8, big: 0.6, turn: true }); },
+    },
+    dragon_race: {
+      back(g, t) {
+        if (typeof Fest197 !== 'undefined' && Fest197.on('moor')) { dboat(g, 132, 124, t * 0.5, '#3a6ab0', 1, true); dboat(g, 230, 126, t * 0.5, '#c0382e', 3, true); }   // v197：還沒開賽，靠在岸邊
+        else dboat(g, mod(t * 26 + 40, 460) - 110, 112, t, '#3a6ab0', 1), dboat(g, mod(t * 29 + 260, 460) - 110, 127, t * 1.05, '#c0382e', 3);
+        for (let i = 0; i < 18; i++) { const x = mod(hs(i, 7) * 330 + t * 5, 330) - 5; g.globalAlpha = 0.35 + 0.35 * sin(t * 2 + i); rr(g, x, 104 + hs(i, 8) * 38, 6, 1, '#e4f4fa'); } g.globalAlpha = 1;
+        near(g, 'dragon_race');
+        [[8, 76, '#d8402e'], [248, 76, '#e8b840'], [8, 90, '#4a6ab0'], [248, 90, '#4a9a5a']].forEach(([x, y, c], i) => pennant(g, x, y, 26, 11, c, t, i * 1.3));
+        cloth(g, 300, 78, 11, 42, '#d8402e', t, 1, { a: 4, hem: '#f0c850' });
+      },
+    },
+    race_boat: { back: raceBack, front: raceFront },
+    qiqiao: {
+      back(g, t) {
+        ['#3a5a9a', '#e8e0d0', '#b8384a', '#5a8ab0'].forEach((c, i) => cloth(g, 14 + i * 16, 72, 14, 58 - (i % 2) * 8, c, t, i * 0.9, { a: 4, v: 1.1 }));
+        ['#d8402e', '#e8b840', '#4a9a5a', '#4a78b8', '#a85aa0', '#e88aa0'].forEach((c, i) => cloth(g, 105 + i * 20, 62, 4, 34, c, t, i * 1.1, { a: 6, v: 1.5 }));
+        for (let i = 0; i < 3; i++) { const x = mod(t * 14 + i * 26, 420) - 40, y = 30 + i * 7 + sin(t * 1.3 + i) * 4, f = sin(t * 11 + i) > 0; rr(g, x, y, 5, 2, '#1e2230'); rr(g, x + 4, y - 1, 3, 2, '#1e2230'); rr(g, x + 7, y, 1, 1, '#6a6a72'); rr(g, x + 1, y + 2, 3, 1, '#f0f0f0'); rr(g, x - 5, y, 5, 1, '#1e2230'); rr(g, x - 7, y + 1, 3, 1, '#1e2230'); for (let q = 0; q < 4; q++) rr(g, x + 1 - q, y + (f ? -1 - q : 2 + q), 4 - q, 1, q === 1 ? '#f0f0f0' : '#2a3a68'); }   // 喜鵲
+        smoke(g, 162, 102, t, { n: 6, h: 24, a: 0.3, c: '#e8e4e0', w: 3 });
+      },
+    },
+    cake_shop: {
+      back(g, t) {
+        const f = 0.8 + 0.2 * sin(t * 7); flame(g, 252, 113, 36, 18, t, 0); flame(g, 258, 113, 24, 12, t * 1.2, 4); glow(g, 270, 108, 64, '#ff8a3a', 0.4 * f);
+        for (let i = 0; i < 10; i++) { const u = mod(t * 0.4 + i / 10, 1); g.globalAlpha = 1 - u; rr(g, 256 + hs(i, 3) * 28 + sin(t + i) * 3, 108 - u * 26, 1, 1, '#ffd070'); } g.globalAlpha = 1;
+        smoke(g, 52, 62, t, { n: 7, h: 24, a: 0.26, w: 8 });
+        for (let i = 0; i < 16; i++) { const u = mod(hs(i, 5) + t * 0.03, 1), x = 126 + hs(i, 6) * 60 + u * 20; g.globalAlpha = 0.35 * sin(u * Math.PI); rr(g, x, 60 + u * 66, 1, 1, '#fff4cc'); } g.globalAlpha = 1;   // 光裡飄的麵粉
+      },
+    },
+    moon_bank: {
+      back(g, t) {
+        for (let y = 108; y < 146; y += 2) { const u = (y - 106) / 44, w = 5 + u * 15 + sin(t * 2.2 + y) * 4, x = MOON.x + sin(t * 1.6 + y * 0.7) * (2 + u * 5); g.globalAlpha = 0.5 - u * 0.2; rr(g, x - w / 2, y, w, 1, '#fff0c0'); } g.globalAlpha = 1;   // 晃動的月影
+        for (let i = 0; i < 16; i++) { const u = hs(i, 1), y = 110 + Math.pow(hs(i, 2), 1.3) * 32, k = (y - 106) / 40, x = mod(u * 360 - t * (2 + k * 3), 360) - 20; wlamp(g, x, y, k > 0.6 ? 2 : 1, t, i); }
+        for (const x of Fest196Lamp()) wlamp(g, x.x, x.y, 2, t, 40);
+        near(g, 'moon_bank');
+        for (let i = 0; i < 12; i++) { g.globalAlpha = 0.3 + 0.5 * Math.abs(sin(t * 0.9 + i * 1.7)); rr(g, hs(i, 3) * 316, hs(i, 4) * 60, 1, 1, '#ffffff'); } g.globalAlpha = 1;
+      },
+      front(g, t) { fall(g, t, 12, ['#e8c058', '#fff0a8'], { v: 8, dx: -8, sway: 6, big: 0, top: 90 }); },
+    },
+    autumn_peak: {
+      back(g, t) {
+        const X = mod(t * 9, 460) - 60; for (let i = 0; i < 9; i++) { const s = i === 0 ? 0 : (i % 2 ? 1 : -1), k = Math.ceil(i / 2), x = X - k * 9, y = 40 + s * k * 4 + sin(t * 0.8 + i) * 1.5, f = sin(t * 6 + i * 0.7) > 0; rr(g, x, y, 5, 1, '#3a3a44'); rr(g, x + 1, y + (f ? -2 : 1), 2, 2, '#3a3a44'); }   // 南飛的雁
+        g.globalAlpha = 0.5; for (let i = 0; i < 5; i++) { const x = mod(i * 84 + t * 3, 420) - 70; ell(g, x, 128 + (i % 2) * 5, 30, 2, '#ffffff'); } g.globalAlpha = 1;
+        near(g, 'autumn_peak');
+      },
+      front(g, t) { fall(g, t, 24, ['#d85a2c', '#f0a048', '#a83a24', '#f4c848'], { v: 13, dx: -13, sway: 10, big: 0.7, turn: true, top: 40 }); },
+    },
+    laba_shed: {
+      back(g, t) {
+        for (const x of [204, 252]) { flame(g, x - 5, 142, 11, 8, t, x); glow(g, x, 138, 26, '#ff8a3a', 0.4 + 0.1 * sin(t * 7 + x)); g.save(); g.beginPath(); g.rect(169, 88, 123, 60); g.clip(); for (let k = 0; k < 3; k++) smoke(g, x - 10 + k * 8, 115, t + x + k * 1.7, { n: 9, h: 34, a: 0.42, w: 9, v: 0.24, dx: -4 }); g.restore(); }
+      },
+      front(g, t) { fall(g, t, 70, ['#ffffff', '#f0f6fc', '#dce8f4'], { v: 18, dx: -9, sway: 5, big: 0.35 }); },
+    },
+  });
+  // 少掌櫃自己放的那盞燈：從石階邊漂出去（story-11 的 Fest196.lamp 記放下去的時間）
+  const Fest196Lamp = () => {
+    const F = typeof Fest196 !== 'undefined' ? Fest196 : null; if (!F || !F.lamp) return [];
+    const s = Math.max(0, performance.now() / 1000 - F.lamp), u = Math.min(1, s / 14);
+    return [{ x: 160 - s * 3.2, y: 143 - u * 22 }];
+  };
+
+  // ---------- 站位 ----------
+  const S = Stage140.SPOT;
+  const at = (o) => Object.assign({}, S.glade, { door: { x: -16, y: 160 } }, o);
+  S.peach_bank = at({ herb: { x: 92, y: 162 }, mat: { x: 236, y: 166 }, bank: { x: 160, y: 148 } });
+  S.dragon_race = at({ stall: { x: 78, y: 168 }, seller: { x: 48, y: 168 }, drum: { x: 256, y: 162 }, quay: { x: 190, y: 156 } });
+  S.race_boat = at({ drum: { x: 242, y: 147 }, stern: { x: 48, y: 147 }, mid: { x: 242, y: 147 }, door: { x: -16, y: 147 } });
+  S.qiqiao = at({ table: { x: 160, y: 156 }, bowlL: { x: 178, y: 154 }, bowlR: { x: 200, y: 154 }, plate: { x: 126, y: 154 } });
+  S.cake_shop = at({ bench: { x: 150, y: 154 }, oven: { x: 236, y: 154 }, shelf: { x: 60, y: 156 } });
+  S.moon_bank = at({ steps: { x: 160, y: 160 }, mat: { x: 100, y: 170 }, tree: { x: 270, y: 166 } });
+  S.autumn_peak = at({ hut: { x: 50, y: 158 }, st1: { x: 134, y: 160 }, st2: { x: 142, y: 171 }, st3: { x: 165, y: 175 }, st4: { x: 188, y: 171 }, st5: { x: 196, y: 160 } });
+  S.laba_shed = at({ potL: { x: 200, y: 156 }, potR: { x: 250, y: 156 }, bowls: { x: 226, y: 156 }, gate: { x: 62, y: 150 } });
+  for (const id of ['peach_bank', 'dragon_race', 'qiqiao']) S[id].crowdY = [172, 176, 174];   // 路人走在大家前面，不踩到攤子和長桌
+  Village141.kit196 = { rr, sh, ell, hs, mod, man, table, plate, sack, basket, layer, stamp, smoke, glow, fall, cloth, kite, CLO, HEAD };   // 後面的 v197festbg 也用這些畫法
+})();
+
+// ===== [v197festbg] 節日第二輪以後的四張新場景，和現有場景裡多出來的東西 =====
+// 用途：節日劇情（story-11 的 Fest197）用的圖
+// - 新背景：alley_end 巷尾的小屋、osm_yard 桂花老院子、bell_fog 青崖觀的鐘亭（大霧）、muddy_creek 桃花溪上游、dragon_shed 造龍舟的船棚
+// - 現有場景裡多出來的東西：村口的布龍、溪邊的風箏和紙條、曬書和下雨、碼頭上的紙喜鵲／貨船／漂走的柚子／對岸的燈、松林裡的扁擔、粥棚打翻的料
+//   由 Fest197.fx 打開（演出表用 Fest197.add、Fest197.mark 設），過了那一天就不畫
+// - 放在地上的東西（一碗粥、棋盤、擺滿菜的桌子、花糕籮筐）當成人一樣放上場：['put', 'p:bowl', 位置]，樣子畫在 Village141.prop197
+(function () {
+  if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined' || !Village141.kit196) return;
+  const { rr, sh, ell, hs, mod, man, table, plate, sack, basket, layer, stamp, smoke, glow, fall, cloth, kite, CLO, HEAD } = Village141.kit196;
+  const R0 = Math.round, sin = Math.sin, cos = Math.cos, P = () => window.BG43, K = () => Village141.kit156, L = Village141.live;
+  const TILE = { tile: '#5a626c', lo: '#3e454e', hi: '#7c858f', gap: '#2a2420', ridge: '#39404a' };
+  const F = (k) => (typeof Fest197 !== 'undefined' ? Fest197.on(k) : undefined);
+  const since = (k, t) => { const v = F(k); return Number.isFinite(v) ? Math.max(0, t - v) : -1; };   // 某件事開始幾秒了（還沒開始是 -1）
+  const ent = (id) => Stage140.S.ents.find((e) => e.id === id && !e.gone);
+  const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const more = (id, o) => {   // 接在原本會動的那一層後面
+    const a = L[id] || (L[id] = {});
+    for (const k of ['back', 'front']) { const f0 = a[k], f1 = o[k]; if (f1) a[k] = f0 ? (g, t) => { f0(g, t); f1(g, t); } : f1; }
+  };
+  // 一張只畫一次的小圖
+  const CC = {};
+  const once = (id, fn) => { if (!CC[id]) { const [c, q] = layer(); fn(q, typeof exRand === 'function' ? exRand('v197_' + id) : Math.random); CC[id] = c; } return CC[id]; };
+
+  // ============ 一、桂花老院子 ============
+  const osmYard = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 104, ['#5a94d0', '#8cbce2', '#c8dfea', '#f4ead0']);
+    B.ditherGlow(g, 40, 30, 30, '#fff4c8', 0.45); BGX.disc(g, 40, 30, 8, '#fffbe0');
+    B.cloud(g, 92, 18, 56, 10, '#ffffff', '#f4f2ee', '#ccd8e4'); B.cloud(g, 262, 34, 44, 8, '#ffffff', '#f4f2ee', '#d4dce4');
+    B.peaks(g, R, 92, 22, '#86a4a8', { lit: '#a6bcba', dark: '#68868c', mist: '#f0ecdc', mistH: 10, mistA: 0.4, count: 5 });
+    // 後面的圍牆
+    rr(g, 0, 84, 320, 50, '#e6dcc8'); for (let i = 0; i < 70; i++) rr(g, R() * 320, 90 + R() * 38, 3 + R() * 8, 1, R() < 0.5 ? '#d6cab2' : '#f0e8d8');
+    rr(g, 0, 122, 320, 12, '#a49a88'); for (let x = 0; x < 320; x += 18) rr(g, x, 122, 1, 12, '#8a806e'); rr(g, 0, 128, 320, 1, '#8a806e');
+    for (let k = 0; k < 6; k++) { rr(g, 0, 79 + k, 320, 1, k < 1 ? TILE.hi : k === 5 ? TILE.lo : TILE.tile); } for (let x = 0; x < 320; x += 5) { rr(g, x, 80, 1, 5, TILE.lo); rr(g, x + 1, 85, 3, 2, TILE.tile); }
+    // 左邊的老屋：門開著，屋簷下掛玉米和辣椒
+    rr(g, 0, 74, 112, 62, '#d8cbb0'); rr(g, 0, 126, 112, 10, '#958b7a'); rr(g, 108, 74, 4, 62, '#7a5636'); rr(g, 52, 74, 4, 62, '#7a5636'); rr(g, 0, 74, 112, 3, 'rgba(60,40,20,0.35)');
+    K().roof(g, -20, 96, 38, 72, 18, TILE, R, 3, false);
+    rr(g, 62, 86, 40, 50, '#5a3e26'); rr(g, 66, 90, 32, 46, '#2a1c14'); rr(g, 66, 90, 11, 46, '#7a5636'); rr(g, 67, 91, 1, 44, '#a07a50'); rr(g, 74, 112, 2, 2, '#d8b058'); rr(g, 80, 120, 14, 2, '#5a4030'); rr(g, 60, 134, 44, 3, '#b0a694');
+    K().lattice(g, 14, 92, 26, 20, '#7a5636', '#f0e4c4');
+    for (const [x, c] of [[46, '#e8b840'], [58, '#c8382a'], [104, '#e8b840']]) for (let k = 0; k < 6; k++) { rr(g, x, 78 + k * 3, 3, 3, c); rr(g, x, 78 + k * 3, 1, 2, sh(c, 0.35)); }
+    // 院子的地：踩硬的泥土、一條石板路
+    B.ground(g, 134, '#b89c74', '#c8ae86', R, 150, 'earth'); rr(g, 0, 134, 320, 2, 'rgba(70,50,30,0.3)');
+    for (let i = 0; i < 7; i++) { const x = 84 + i * 13 - (i % 2) * 2, y = 140 + i * 5.6; ell(g, x, y + 1, 10 + i, 3, '#8a7e6a'); ell(g, x, y, 10 + i, 3, '#b8b0a0'); rr(g, x - 6 - i / 2, y - 2, 12 + i, 1, '#d2cabc'); }
+    // 右邊：石磨、水缸、曬芝麻的竹匾
+    rr(g, 282, 138, 30, 3, 'rgba(50,40,20,0.25)'); for (let k = 0; k < 20; k++) { const w = 9 + sin(k / 19 * Math.PI) * 5; rr(g, 297 - w, 119 + k, w * 2, 1, '#6a5446'); rr(g, 297 - w, 119 + k, 3, 1, '#8e7464'); rr(g, 297 + w - 4, 119 + k, 4, 1, '#4a3a30'); } ell(g, 297, 119, 11, 2, '#3a5a6a'); ell(g, 295, 119, 5, 1, '#7aa8b8');
+    ell(g, 34, 158, 21, 5, 'rgba(60,40,20,0.28)'); ell(g, 34, 156, 21, 5, '#a8844a'); ell(g, 34, 155, 19, 4, '#d8bc80'); for (let i = 0; i < 60; i++) { const a = R() * 6.28, q = Math.sqrt(R()); rr(g, 34 + cos(a) * 16 * q, 155 + sin(a) * 3 * q, 1, 1, R() < 0.5 ? '#fff4d8' : '#b89860'); }
+    // 大桂花樹：樹冠比屋頂還高，密密的小黃花
+    const OS = { trunk: '#5e4634', leaf: '#3a6e40', hi: '#6a9c54', lo: '#234a30' };
+    ell(g, 214, 146, 62, 6, 'rgba(50,40,20,0.26)');
+    K().fineTree(g, R, 212, 146, 152, OS);
+    for (let i = 0; i < 460; i++) { const a = R() * 6.28, q = Math.sqrt(R()), x = 212 + cos(a) * 66 * q, y = 40 + sin(a) * 30 * q; const p = g.getImageData(R0(x), R0(y), 1, 1).data; if (p[1] > p[2] + 10 && p[1] > p[0]) { rr(g, x, y, R() < 0.4 ? 2 : 1, 1, R() < 0.55 ? '#f0b830' : '#ffdc70'); } }
+    for (const [dx, w] of [[-16, 9], [-8, 6], [10, 8], [18, 7]]) { rr(g, 214 + dx, 144, w, 3, '#4e3828'); rr(g, 214 + dx, 144, w, 1, '#7a5e46'); }   // 露出來的樹根
+    for (let i = 0; i < 70; i++) rr(g, 156 + R() * 116, 142 + R() * 14, 1, 1, R() < 0.5 ? '#f0b830' : '#ffe08a');
+  };
+  more('osm_yard', {
+    back(g, t) {
+      // 樹下鋪的大布：花落得越多越黃
+      if (F('sheet')) {
+        const c = once('sheet', (q) => { for (let k = 0; k < 20; k++) { const w = 58 + k * 0.9; rr(q, 214 - w, 152 + k, w * 2, 1, k === 0 ? '#f4eee0' : k > 17 ? '#c4b89c' : (k % 5 === 4) ? '#ded4be' : '#ebe3d0'); } for (let x = 160; x < 270; x += 13) rr(q, x, 153, 1, 17, '#d8ceb6'); });
+        g.drawImage(c, 0, 0);
+        const s = since('shake', t); if (s > 0) { const n = Math.min(300, s * 46); for (let i = 0; i < n; i++) rr(g, 160 + hs(i, 21) * 108, 153 + hs(i, 22) * 16, hs(i, 23) < 0.4 ? 2 : 1, 1, i % 3 ? '#f4c040' : '#ffe490'); }
+      }
+      // 樹根下的酒罈
+      const j = F('jar');
+      if (j) {
+        ell(g, 188, 151, 13, 4, '#6a5238'); ell(g, 188, 151, 10, 3, '#3e2c1e'); for (const [dx, dy] of [[-15, 1], [-11, 4], [12, 3], [15, 0]]) { ell(g, 188 + dx, 151 + dy, 4, 2, '#8a6c4c'); rr(g, 186 + dx, 149 + dy, 4, 1, '#b08e68'); }
+        for (let k = 0; k < 12; k++) { const w = 4 + sin(k / 11 * Math.PI) * 4; rr(g, 188 - w, 140 + k, w * 2, 1, '#7a4630'); rr(g, 188 - w, 140 + k, 2, 1, '#a86a48'); rr(g, 188 + w - 2, 140 + k, 2, 1, '#542c1e'); }
+        if (j === 'open') { rr(g, 184, 139, 8, 2, '#2a1610'); rr(g, 185, 139, 6, 1, '#f0c860'); smoke(g, 188, 138, t, { n: 9, h: 30, a: 0.36, c: '#ffe8a8', w: 8 }); glow(g, 188, 140, 24, '#ffd070', 0.3); }
+        else { rr(g, 183, 136, 10, 5, '#c04838'); rr(g, 183, 136, 10, 1, '#e88070'); rr(g, 184, 141, 8, 1, '#d8c090'); rr(g, 186, 143, 4, 5, '#c04838'); rr(g, 187, 144, 2, 1, '#2a1210'); rr(g, 187, 146, 2, 1, '#2a1210'); }
+      }
+    },
+    front(g, t) {
+      const s = since('shake', t), hard = s >= 0 && s < 7;
+      fall(g, t, hard ? 150 : 16, ['#f4bc34', '#ffe07a', '#e8a828'], { v: hard ? 34 : 13, dx: hard ? 3 : -5, sway: 5, big: 0.3, top: 26 });
+    },
+  });
+
+  // ============ 巷尾的小屋：矮牆、一排菊花、牆頭的貓 ============
+  const alleyEnd = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 96, ['#5e9ad4', '#94c2e4', '#cfe2ea', '#f2ead6']);
+    B.cloud(g, 60, 22, 58, 10, '#ffffff', '#f4f2ee', '#ccd8e4'); B.cloud(g, 236, 14, 46, 8, '#ffffff', '#f4f2ee', '#d4dce4'); B.ditherGlow(g, 282, 32, 26, '#fff4c8', 0.45); BGX.disc(g, 282, 32, 8, '#fffbe0');
+    B.houses(g, R, 92, '#9a90a0', false); rr(g, 0, 92, 320, 44, '#756c74'); rr(g, 0, 124, 320, 12, '#5c545a');   // 牆跟牆中間的窄縫看得到後面的陰影
+    // 柿子樹：從右邊的牆後面伸出來
+    K().fineTree(g, R, 268, 116, 74, { trunk: '#5a4030', leaf: '#5a8242', hi: '#8cac5a', lo: '#36562e' });
+    for (let i = 0; i < 26; i++) { const x = 236 + R() * 62, y = 50 + R() * 30, p = g.getImageData(R0(x), R0(y), 1, 1).data; if (p[1] > p[2] + 14) { rr(g, x, y, 3, 3, '#e8742a'); rr(g, x, y, 1, 1, '#ffc07a'); rr(g, x + 1, y - 1, 1, 1, '#4a6a30'); } }
+    // 兩邊鄰居的牆
+    for (const [x0, w] of [[0, 78], [242, 78]]) {
+      rr(g, x0, 72, w, 64, '#e4dac6'); rr(g, x0, 120, w, 16, '#a0968a'); for (let y = 124; y < 136; y += 5) rr(g, x0, y, w, 1, '#867c70'); for (let i = 0; i < 26; i++) rr(g, x0 + R() * (w - 8), 80 + R() * 36, 3 + R() * 6, 1, R() < 0.5 ? '#d2c6ae' : '#f0e8d8');
+      for (let k = 0; k < 6; k++) rr(g, x0, 66 + k, w, 1, k < 1 ? TILE.hi : k === 5 ? TILE.lo : TILE.tile); for (let x = x0; x < x0 + w; x += 5) { rr(g, x, 67, 1, 5, TILE.lo); rr(g, x + 1, 72, 3, 2, TILE.tile); }
+      rr(g, x0 ? x0 : x0 + w - 3, 72, 3, 64, 'rgba(60,40,30,0.28)');
+    }
+    for (let i = 0; i < 40; i++) { const x = R() * 34, y = 76 + R() * (30 - x * 0.7); rr(g, x, y, 3, 2, ['#4a7a3c', '#6a9a50', '#386030'][i % 3]); }   // 爬牆的藤
+    // 小屋
+    rr(g, 84, 84, 152, 52, '#dccdae'); rr(g, 84, 126, 152, 10, '#988e7e'); rr(g, 84, 84, 152, 3, 'rgba(60,40,20,0.35)'); for (let i = 0; i < 24; i++) rr(g, 88 + R() * 140, 92 + R() * 30, 4 + R() * 5, 1, R() < 0.5 ? '#ccbb98' : '#ece0c6');
+    for (const x of [84, 136, 178, 233]) { rr(g, x, 84, 4, 52, '#7a5636'); rr(g, x, 84, 1, 52, '#a07a50'); }
+    K().roof(g, 112, 208, 48, 82, 22, TILE, R, 3, false);
+    rr(g, 140, 90, 38, 46, '#5a3e26'); rr(g, 143, 93, 32, 43, '#38261a'); B.ditherGlow(g, 162, 112, 14, '#ffce80', 0.5); rr(g, 152, 116, 18, 2, '#8a6240'); rr(g, 154, 118, 2, 10, '#6a4a30'); rr(g, 166, 118, 2, 10, '#6a4a30'); rr(g, 157, 112, 5, 4, '#e8e4da'); rr(g, 158, 111, 3, 1, '#a8a498');
+    rr(g, 143, 93, 9, 43, '#8a6240'); rr(g, 144, 94, 1, 41, '#b08a5c'); rr(g, 149, 113, 2, 2, '#d8b058'); rr(g, 138, 135, 42, 4, '#b8b0a0'); rr(g, 138, 135, 42, 1, '#d8d0c0'); rr(g, 134, 90, 3, 26, '#c03a30'); rr(g, 181, 90, 3, 26, '#c03a30');
+    K().lattice(g, 98, 96, 28, 20, '#7a5636', '#f4e8c4'); K().lattice(g, 194, 96, 28, 20, '#7a5636', '#f4e8c4');
+    // 巷子的石板地
+    B.ground(g, 136, '#a89e8c', '#b8ae9a', R, 60, 'stone'); for (let r = 0, y = 137; y < 180; r++) { const h = 6 + r * 2; rr(g, 0, y, 320, 1, '#8a8070'); for (let x = (r % 2) * 16; x < 320; x += 32 + r * 4) rr(g, x, y, 1, h, '#91877a'); y += h; } rr(g, 0, 136, 320, 3, 'rgba(50,40,30,0.25)');
+    // 門口的菊花：一盆一盆排好，中間留一條路
+    const pot = (x, y, c, h) => { rr(g, x - 6, y, 13, 2, 'rgba(50,40,30,0.3)'); rr(g, x - 5, y - 7, 11, 7, '#a85a38'); rr(g, x - 5, y - 7, 2, 7, '#cc8058'); rr(g, x - 6, y - 8, 13, 2, '#bc6a44'); for (let i = 0; i < 11; i++) rr(g, x - 5 + R() * 10, y - 9 - R() * 6, 2, 2, i % 2 ? '#4a7a3a' : '#6a9a4a'); for (let i = 0; i < 6; i++) { const px = x - 5 + (i % 3) * 4, py = y - 13 - (i > 2 ? 4 : 0) + (i % 2); ell(g, px + 1, py, 2, 2, c); rr(g, px, py - 1, 2, 1, h); rr(g, px + 1, py, 1, 1, '#e8a030'); } };
+    const C = [['#f0c030', '#fff0a0'], ['#f4f0e4', '#ffffff'], ['#c86aa8', '#f0b0d8'], ['#e8803a', '#ffc890']];
+    [92, 108, 124].forEach((x, i) => pot(x, 142, ...C[i])); [196, 212, 228].forEach((x, i) => pot(x, 142, ...C[(i + 2) % 4]));
+    rr(g, 20, 150, 38, 3, '#8a6240'); rr(g, 20, 150, 38, 1, '#b48c60'); rr(g, 24, 153, 3, 7, '#6a4a30'); rr(g, 51, 153, 3, 7, '#6a4a30'); rr(g, 18, 160, 42, 2, 'rgba(50,40,30,0.25)');
+  };
+  more('alley_end', {
+    back(g, t) {
+      // 牆頭睡覺的貓：肚子慢慢起伏，尾巴偶爾甩一下
+      const y = 66, b = sin(t * 1.6) > 0 ? 1 : 0, w = mod(t, 7) < 1 ? R0(sin(t * 12) * 2) : 0;
+      ell(g, 44, y - 3 - b * 0.5, 8, 3 + b, '#e09a4a'); rr(g, 37, y - 5, 3, 3, '#f4b870'); rr(g, 50, y - 8, 6, 5, '#e09a4a'); rr(g, 50, y - 10, 2, 2, '#e09a4a'); rr(g, 54, y - 10, 2, 2, '#e09a4a'); rr(g, 51, y - 6, 1, 1, '#3a2418'); rr(g, 54, y - 6, 1, 1, '#3a2418'); for (const x of [40, 44, 47]) rr(g, x, y - 6 - b, 1, 3, '#b86e2c');
+      for (let k = 0; k < 9; k++) rr(g, 37 - (k > 5 ? 1 : 0) + (k > 4 ? w * (k - 4) * 0.3 : 0), y - 1 + k, 2, 1, k > 6 ? '#f8e0b8' : '#d08a3c');
+    },
+    front(g, t) { fall(g, t, 7, ['#d8a040', '#a8b050'], { v: 9, dx: -6, sway: 7, big: 0.6, turn: true, top: 50 }); },
+  });
+
+  // ============ 二、青崖觀的鐘亭（崖邊，霧來了什麼都看不見） ============
+  const bellFog = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 130, ['#8ea4b8', '#b0c2cc', '#d4dcda', '#eee8d8']);
+    B.ditherGlow(g, 70, 34, 34, '#fff0c0', 0.5); BGX.disc(g, 70, 34, 8, '#fff8dc');
+    B.peaks(g, R, 112, 44, '#7e96a2', { lit: '#9eb2b8', dark: '#5e7884', mist: '#eef0ea', mistH: 18, mistA: 0.55, count: 5 });
+    for (const [x, h] of [[20, 20], [52, 14], [86, 22], [118, 15]]) { B.foliage(g, [[x, 124 - h, 13, 7], [x - 9, 129 - h, 10, 6], [x + 10, 128 - h, 10, 6]], ['#6a2a1c', '#a04428', '#cc6a30', '#e89a48', '#f4c878'], x); }
+    B.cloudSea(g, R, 124, 22, '#ffffff', '#eceef0', '#c8d0d6');
+    // 右邊：道觀的紅牆和屋簷
+    rr(g, 284, 70, 36, 72, '#b0443a'); rr(g, 284, 70, 36, 3, '#7a2820'); rr(g, 284, 132, 36, 10, '#8a8478'); K().roof(g, 296, 340, 46, 70, 18, TILE, R, 0, true);
+    // 石階外面往下的山坡：草、紅葉、從谷底漫上來的霧
+    B.ditherGrad(g, 138, 180, ['#8a9468', '#6e7a52', '#566244']);
+    for (let i = 0; i < 70; i++) { const x = R() * 100, y = 140 + R() * 38, h = 2 + R() * 4; for (let k = 0; k < h; k++) rr(g, x + (k > 1 ? 1 : 0), y - k, 1, 1, k > 2 ? '#a8b070' : '#4e5a3c'); }
+    B.foliage(g, [[8, 152, 14, 7], [28, 146, 12, 6], [-2, 162, 12, 7]], ['#6a2a1c', '#a04428', '#cc6a30', '#e89a48', '#f4c878'], 5);
+    // 石板平台、往山下的石階（左邊）
+    for (let y = 138; y < 180; y++) { const u = (y - 138) / 42, x0 = 92 - u * 46; for (let x = R0(x0); x < 320; x++) { const n = P().vnoise(x * 0.08, y * 0.3, 5); rr(g, x, y, 1, 1, n > 0.62 ? '#a8a498' : n > 0.36 ? '#989488' : '#88847a'); } }
+    for (let r = 0, y = 138; y < 180; r++) { const h = 6 + r * 2; rr(g, 92 - (y - 138) / 42 * 46, y, 320, 1, '#6e6a60'); for (let x = 60 + (r % 2) * 18; x < 320; x += 36 + r * 3) if (x > 96 - (y - 138)) rr(g, x, y, 1, h, '#74706a'); y += h; }
+    for (let i = 0; i < 9; i++) { const y = 140 + i * 5, x1 = 92 - (y - 138) / 42 * 46, w = 30 + i * 3; rr(g, x1 - w, y, w, 5, sh('#908c80', -i * 0.045)); rr(g, x1 - w, y, w, 1, sh('#c0bcae', -i * 0.045)); rr(g, x1 - w, y + 4, w, 1, '#5a564e'); }
+    for (let i = 0; i < 60; i++) rr(g, 100 + R() * 210, 142 + R() * 36, 2 + R() * 3, 1, ['#c86a30', '#a84a28', '#7a8a4a'][i % 3]);
+    // 平台邊的石欄
+    rr(g, 98, 126, 60, 2, '#c4c0b4'); rr(g, 98, 132, 60, 2, '#a4a094'); for (let x = 98; x < 160; x += 15) { rr(g, x, 122, 4, 17, '#c4c0b4'); rr(g, x, 122, 1, 17, '#dcd8cc'); rr(g, x + 1, 120, 2, 2, '#dcd8cc'); }
+    // 鐘亭：四根紅柱、重瓦、橫梁
+    rr(g, 166, 136, 100, 5, '#b0ac9e'); rr(g, 166, 136, 100, 1, '#d2cec0'); rr(g, 166, 140, 100, 2, '#7a766c');
+    rr(g, 180, 70, 72, 60, 'rgba(40,40,50,0.16)');
+    for (const x of [172, 254]) { rr(g, x, 66, 6, 71, '#9a3428'); rr(g, x, 66, 2, 71, '#cc5a48'); rr(g, x + 5, 66, 1, 71, '#641c14'); rr(g, x - 1, 133, 8, 4, '#a8a498'); }
+    for (const x of [186, 242]) { rr(g, x, 68, 3, 66, '#7a281e'); rr(g, x, 68, 1, 66, '#a04436'); }
+    rr(g, 168, 66, 96, 5, '#7a4228'); rr(g, 168, 66, 96, 1, '#b47048'); for (let x = 174; x < 262; x += 12) { rr(g, x, 71, 5, 3, '#4a7a6a'); rr(g, x + 1, 71, 3, 1, '#e8c058'); }
+    K().roof(g, 188, 244, 34, 64, 26, TILE, R, 0, true); rr(g, 213, 24, 6, 8, '#e0b850'); rr(g, 214, 20, 4, 5, '#f4dc88'); rr(g, 215, 17, 2, 4, '#e0b850');
+    B.rock(g, 104, 142, 26, 10, '#84807a'); K().finePine(g, R, 118, 140, 62, true, -0.16);
+  };
+  const BL = { k: -1, hit: -9 };   // 鐘槌：上一次撞鐘的時間
+  let BELL = null;
+  const bell = () => {
+    if (BELL) return BELL;
+    const c = PX.canvas(38, 46), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    rr(g, 16, 0, 6, 5, '#5a4424'); rr(g, 17, 1, 4, 3, '#3a2a16');
+    for (let k = 0; k < 38; k++) {
+      const u = k / 37, w = R0(k < 5 ? 5 + k * 1.3 : 11 + u * 3.4 + Math.pow(Math.max(0, u - 0.72), 1.3) * 16);
+      for (let x = -w; x < w; x++) { const q = (x + w) / (w * 2), band = k === 12 || k === 13 || k === 26 || k === 27; rr(g, 19 + x, 5 + k, 1, 1, q < 0.1 ? '#7a5e30' : q < 0.3 ? (band ? '#f4dc90' : '#d0a854') : q < 0.62 ? (band ? '#c89c48' : '#a47c38') : q < 0.86 ? (band ? '#9a7430' : '#7c5a28') : '#54391a'); }
+    }
+    for (const dx of [-8, -1, 6]) for (const dy of [19, 23]) { rr(g, 19 + dx, dy, 3, 2, '#e0bc68'); rr(g, 19 + dx, dy + 2, 3, 1, '#5a4020'); }
+    rr(g, 15, 36, 8, 4, '#e8c878'); rr(g, 16, 37, 6, 2, '#8a6630');   // 撞鐘的地方
+    rr(g, 3, 43, 33, 2, '#3a2814');
+    return (BELL = c);
+  };
+  more('bell_fog', {
+    back(g, t) {
+      const s = since('ring', t); if (s >= 0 && F('ring') !== BL.k) { BL.k = F('ring'); BL.hit = t + 0.42; }
+      const h = t - BL.hit, sw = h > 0 && h < 6 ? sin(h * 7) * Math.exp(-h * 0.9) * 2.4 : 0;
+      g.save(); g.translate(R0(221 + sw), 71); g.drawImage(bell(), -19, 0); g.restore();
+      // 吊著的木槌：往後拉、撞過去、彈回來
+      if (F('log')) {
+        const d = h < -0.42 || h > 1.4 ? sin(t * 1.4) * 0.8 : h < 0 ? -9 * sin((h + 0.42) / 0.42 * Math.PI) + (h + 0.42) / 0.42 * 6 : 6 * Math.exp(-h * 3) * cos(h * 9), x = 166 + d;
+        for (const q of [172, 194]) BGX.line(g, q, 71, x + (q - 166), 104, '#c8b080', 1);
+        rr(g, x, 104, 34, 7, '#7a5434'); rr(g, x, 104, 34, 2, '#a87a50'); rr(g, x, 110, 34, 1, '#4e3420'); rr(g, x + 32, 103, 3, 9, '#c89a68'); for (const q of [6, 28]) rr(g, x + q, 103, 2, 9, '#c8b080');
+      }
+      // 鐘聲：一圈一圈往外
+      if (h > 0 && h < 2.6) for (let i = 0; i < 3; i++) { const r = (h - i * 0.32) * 90; if (r < 8 || r > 190) continue; g.globalAlpha = 0.5 * (1 - r / 190); for (let a = 0; a < 6.28; a += 2 / r) { const y = 98 + sin(a) * r * 0.5; if (y < 140) rr(g, 221 + cos(a) * r, y, 2, 1, '#fff4cc'); } g.globalAlpha = 1; }
+      // 一個牽著一個走上來的人
+      const w = since('line', t);
+      if (w >= 0) {
+        const N = 11;
+        for (let i = 0; i < N; i++) {
+          const u = Math.min(1, (w - i * 0.9) / 9); if (u <= 0) continue;
+          const stop = 1 - i * 0.052, v = Math.min(u, stop), x = 24 + v * 118, y = 186 - ease(Math.min(1, v * 1.5)) * 40 + (i % 2) * 2, bob = u < stop ? R0(Math.abs(sin(t * 7 + i))) : 0;
+          const spr = getCharSprite(walker(i)); rr(g, x - 5, y - 1, 10, 2, 'rgba(0,0,0,0.22)'); g.drawImage(bob ? spr.walk : spr.idle, R0(x - 6), R0(y - 18 - bob));
+          if (i && u < 1) rr(g, x + 5, y - 7, 6, 1, '#e8c4a0');
+        }
+      }
+    },
+    front(g, t) {
+      const c = since('clear', t), a = c < 0 ? (F('thin') ? 0.62 : 0.9) : 0.9 * (1 - ease(c / 5)) * (F('thin') ? 0.7 : 1);
+      const f = once('fogband', (q) => { for (let x = 0; x < 320; x++) for (let y = 0; y < 60; y++) { const n = P().vnoise(x / 320 * 9 + (x > 280 ? (x - 280) / 40 * 0 : 0), y * 0.09, 3) * 0.6 + P().vnoise(x * 0.11, y * 0.2, 8) * 0.4, e = Math.min(1, Math.min(y, 60 - y) / 22) * Math.min(1, Math.min(x, 320 - x) / 40); const v = (n - 0.3) * 1.5 * e; if (v > 0.06) { q.globalAlpha = Math.min(0.85, v); rr(q, x, y, 1, 1, '#eef2f2'); } } q.globalAlpha = 1; });
+      if (a > 0.02) {
+        g.globalAlpha = a * 0.5; rr(g, 0, 0, 320, 150, '#dfe6e6'); g.globalAlpha = a * 0.22; rr(g, 0, 150, 320, 30, '#dfe6e6');
+        for (let i = 0; i < 9; i++) { const x = mod(i * 97 + t * (5 + (i % 3) * 4) * (i % 2 ? 1 : -1), 640) - 320, y = -10 + i * 19; g.globalAlpha = a * (i > 6 ? 0.5 : 0.85); g.drawImage(f, R0(x), y); }
+        g.globalAlpha = 1;
+      }
+      if (c > 1) { g.save(); try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16 * ease((c - 1) / 4); g.fillStyle = '#ffe8a8'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(70, 34); g.lineTo(60 + i * 74, 180); g.lineTo(96 + i * 74, 180); g.fill(); } } finally { g.restore(); } }
+      fall(g, t, 10, ['#d85a2c', '#f0a048'], { v: 10, dx: -8, sway: 8, big: 0.7, turn: true, top: 40 });
+    },
+  });
+  const WK = [];
+  const walker = (i) => WK[i] || (WK[i] = { skin: ['#e8c098', '#d8a880', '#f0cca8'][i % 3], hair: i % 4 === 1 ? '#d8d4cc' : '#2a2020', style: [['topknot'], ['bun'], ['short', 'headband'], ['hat'], ['ponytail']][i % 5], acc: '#8a6a4a', cloth: CLO[i % 7], clothS: sh(CLO[i % 7], -0.25), accent: '#e8d8b0', pants: '#4a4038' });
+
+  // ============ 三、桃花溪上游：倒在水裡的老柳樹 ============
+  const ct = (x) => 116 + sin(x / 50 + 1) * 3, cb = (x) => 142 + sin(x / 38) * 2.4;   // 溪的上緣、下緣
+  const muddy = (g, R) => {
+    const B = P();
+    B.ditherGrad(g, 0, 96, ['#7c98b4', '#a4b8c8', '#ccd6d8', '#ece8dc']);
+    B.cloud(g, 40, 22, 80, 13, '#f4f6f8', '#d8dee6', '#aeb8c6'); B.cloud(g, 200, 30, 90, 13, '#f4f6f8', '#d8dee6', '#aeb8c6');
+    B.peaks(g, R, 92, 38, '#7c9a94', { lit: '#9cb6a8', dark: '#5a7a78', mist: '#eceee8', mistH: 16, mistA: 0.55, count: 5 });
+    B.ditherGrad(g, 88, 180, ['#98b46e', '#82a45c', '#6e944e', '#5e8646', '#527a40']);
+    const PF = { trunk: '#5a463a', leaf: '#5a8a4c', hi: '#8ab468', lo: '#3a6438' }, PK = { trunk: '#5a3a30', leaf: '#ea94b4', hi: '#ffd6e2', lo: '#bc6288' };
+    for (const [x, y, h, p] of [[14, 102, 44, PF], [52, 98, 32, PF], [92, 98, 30, PK], [196, 98, 30, PF], [232, 100, 38, PK], [272, 101, 40, PF], [308, 104, 46, PF]]) { rr(g, x - 14, y, 30, 2, 'rgba(50,70,30,0.3)'); K().fineTree(g, R, x, y, h, p); }
+    // 對岸被水沖出來的土坡：一層一層的黃泥，斷掉的草皮
+    for (let x = 96; x < 226; x++) { const u = (x - 96) / 130, h = sin(u * Math.PI) * 17 + P().vnoise(x * 0.2, 2, 3) * 4, y1 = ct(x) + 1; for (let y = R0(y1 - h); y < y1; y++) { const k = (y - y1 + h) / h, n = P().vnoise(x * 0.12, y * 0.5, 6); rr(g, x, y, 1, 1, k < 0.12 ? '#5a7a3a' : n > 0.62 ? '#c89a5a' : n > 0.34 ? '#a87a44' : '#84592f'); } if (x % 7 === 0) rr(g, x, y1 - h * 0.7, 1, h * 0.4, '#6a4a28'); }
+    // 溪底（水在會動的那一層）
+    for (let x = 0; x < 320; x++) { const a = R0(ct(x)), b = R0(cb(x)); rr(g, x, a - 2, 1, 2, '#6a7040'); rr(g, x, a, 1, b - a, '#7a6a4a'); rr(g, x, b, 1, 3, '#5a5a34'); rr(g, x, b + 3, 1, 1, '#a0bc6c'); }
+    // 近岸：草、野花、一整片艾草
+    for (let i = 0; i < 240; i++) { const x = R0(R() * 320), y = 148 + R0(R() * 32), h = 2 + R0(R() * 3); for (let k = 0; k < h; k++) rr(g, x + (k > 1 ? (i % 3) - 1 : 0), y - k, 1, 1, k === h - 1 ? '#9cc068' : '#4a7638'); }
+    for (const [x, y] of [[24, 158], [38, 168], [56, 160], [14, 172], [66, 172], [260, 162], [276, 172], [292, 160], [306, 170], [248, 174]]) {
+      rr(g, x - 7, y, 15, 2, 'rgba(40,60,30,0.35)');
+      for (let i = 0; i < 5; i++) { const a = (i - 2) * 3, h = 13 - Math.abs(i - 2) * 2; for (let k = 0; k < h; k++) { const px = x + a * (0.35 + 0.65 * k / h); rr(g, px, y - k, 1, 1, '#5c7a4a'); if (k > 1 && k % 3 === 2) for (const d of [-1, 1]) { rr(g, px + d, y - k, 1, 1, '#86a874'); rr(g, px + d * 2, y - k - 1, 1, 1, '#dce8d0'); } } rr(g, x + a, y - h, 1, 1, '#d0e0c0'); }
+    }
+    for (let i = 0; i < 12; i++) B.rock(g, 6 + R() * 308, cb(R() * 320) + 3 + R() * 3, 5 + R() * 9, 3 + R() * 4, R() < 0.5 ? '#8e8a7c' : '#787a74');
+  };
+  const creek = (muddyWater) => once(muddyWater ? 'mudw' : 'clrw', (q) => {
+    const C = muddyWater ? ['#7a5a30', '#a07a44', '#b8905a', '#c8a470', '#dcc090'] : ['#3a7c98', '#5a9cb8', '#78b4cc', '#92c8da', '#c8e8ee'];
+    for (let x = 0; x < 320; x++) { const a = R0(ct(x)), b = R0(cb(x)); for (let y = a; y < b; y++) { const u = (y - a) / (b - a), n = P().vnoise(x * 0.07, y * 0.42, 7); if (!muddyWater && u > 0.5 && P().hash(x >> 2, y >> 1, 5) > 0.86) { rr(q, x, y, 1, 1, '#8a9a90'); continue; } rr(q, x, y, 1, 1, u < 0.1 ? C[0] : n > 0.72 ? C[4] : n > 0.54 ? C[3] : n > 0.32 ? C[2] : C[1]); } }
+  });
+  let WIL = null;   // 老柳樹：畫一次，照角度轉
+  const willow = () => { if (WIL) return WIL; const c = PX.canvas(150, 120), g = c.getContext('2d'); g.imageSmoothingEnabled = false; P().willow(g, typeof exRand === 'function' ? exRand('v197w') : Math.random, 70, 114, 92); for (const [x0, y0, x1, y1] of [[66, 112, 56, 119], [70, 113, 70, 120], [74, 112, 84, 119], [68, 113, 62, 120], [73, 113, 79, 120]]) BGX.line(g, x0, y0, x1, y1, '#4a3424', 2); return (WIL = c); };
+  more('muddy_creek', {
+    back(g, t) {
+      const c = since('clear', t), u = c < 0 ? 0 : ease(c / 7);
+      g.drawImage(creek(true), 0, 0); if (u > 0) { g.globalAlpha = u; g.drawImage(creek(false), 0, 0); g.globalAlpha = 1; }
+      for (let i = 0; i < 34; i++) { const x = mod(hs(i, 31) * 340 - t * (12 + hs(i, 33) * 8), 340) - 10, y = ct(x) + 3 + hs(i, 32) * (cb(x) - ct(x) - 5); g.globalAlpha = 0.5; rr(g, x, y, 5 + hs(i, 34) * 5, 1, u > 0.5 ? '#e8f8fc' : '#e4cc9c'); } g.globalAlpha = 1;
+      const st = F('tree') || 'down', p = since('pull', t), W = willow();
+      if (st === 'cut') {   // 鋸成三段抬上岸、柳枝插滿土坡
+        for (let i = 0; i < 3; i++) { const x = 232 - i * 4, y = 158 - (i === 2 ? 7 : 0) + (i === 1 ? 6 : 0); rr(g, x, y + 7, 40, 2, 'rgba(0,0,0,0.25)'); rr(g, x, y, 40, 8, '#6a4e36'); rr(g, x, y, 40, 2, '#8e6c4c'); rr(g, x, y + 7, 40, 1, '#3e2c1e'); ell(g, x, y + 4, 3, 4, '#d8b888'); ell(g, x, y + 4, 1, 2, '#a88454'); }
+        const n = Math.min(17, Math.floor(since('twig', t) * 4)); for (let i = 0; i < n; i++) { const x = 104 + i * 7, y = ct(x) - 3 - (i % 3) * 3, s = sin(t * 2 + i) > 0.4 ? 1 : 0; rr(g, x, y - 9, 1, 10, '#6a5234'); for (let k = 0; k < 4; k++) { rr(g, x - 1 - (k % 2) + s, y - 9 + k * 2, 2, 1, '#8ac060'); rr(g, x + 1 + s, y - 8 + k * 2, 2, 1, '#6aa04a'); } }
+      } else {
+        const a = st === 'up' ? 0 : p >= 0 ? 1.32 * (1 - ease(p / 6)) : 1.32, k = 1 - a / 1.32;
+        const bx = 118 - 0 * k, by = 143 + 3 * k;
+        g.save(); g.imageSmoothingEnabled = false; g.translate(bx, by); g.rotate(a + (p >= 0 && p < 6 ? sin(t * 5) * 0.012 : 0)); g.drawImage(W, -70, -115); g.restore();
+        if (a > 0.6) for (let i = 0; i < 16; i++) { const x = 136 + i * 5; rr(g, x, 131 + sin(t * 4 + i) * 2 + (i % 3) * 3, 4, 1, '#f0e0c0'); }   // 水撞在樹幹上
+        if (st === 'up') { for (const d of [-1, 1]) { BGX.line(g, bx + d * 20, by + 4, bx + d * 4, by - 26, '#a8824e', 2); rr(g, bx + d * 20 - 1, by + 3, 4, 2, '#5a4228'); } ell(g, bx, by + 2, 15, 3, '#8a6238'); ell(g, bx, by + 1, 12, 2, '#a87c4a'); }
+      }
+    },
+    front(g, t) {
+      const p = since('pull', t);
+      if (p >= 0 && F('tree') === 'down') {   // 大家拉的繩子：一頭綁在樹幹上，一頭在最前面的人手上
+        const a = 1.32 * (1 - ease(p / 6)), tx = 118 + sin(a) * 58, ty = 143 - cos(a) * 58;
+        for (const [id, d] of [['player', 0], ['o:陳會首', 3]]) { const e = ent(id); if (!e) continue; const x1 = e.x + 4, y1 = e.y - 7; for (let k = 0; k <= 60; k++) { const u = k / 60; rr(g, tx + (x1 - tx) * u, ty + d + (y1 - ty - d) * u + sin(u * Math.PI) * 3, 1, 1, k % 3 ? '#e8d4a0' : '#b8985c'); } }
+      }
+    },
+  });
+
+  // ============ 四、造龍舟的船棚 ============
+  const shed = (g, R) => {
+    const B = P();
+    // 木板牆：上暗下亮，梁上掛著舊槳
+    for (let y = 0; y < 138; y++) rr(g, 0, y, 320, 1, sh('#6a4a30', -0.42 + y / 138 * 0.42));
+    for (let x = 0; x < 320; x += 13) { rr(g, x, 0, 1, 138, 'rgba(20,10,6,0.55)'); rr(g, x + 1, 0, 1, 138, 'rgba(255,220,160,0.07)'); } for (let i = 0; i < 90; i++) rr(g, R() * 320, R() * 136, 1, 4 + R() * 9, 'rgba(30,16,8,0.28)');
+    for (const y of [16, 50]) { rr(g, 0, y, 320, 7, '#4e3420'); rr(g, 0, y, 320, 1, '#80583a'); rr(g, 0, y + 7, 320, 2, 'rgba(0,0,0,0.35)'); }
+    for (const x of [28, 292]) { rr(g, x, 0, 8, 140, '#553822'); rr(g, x, 0, 2, 140, '#865e3e'); rr(g, x + 7, 0, 1, 140, '#2c1a0e'); }
+    for (let i = 0; i < 6; i++) { const x = 44 + i * 12, y = 58; rr(g, x, y, 2, 30, '#a87e4c'); rr(g, x - 1, y + 24, 4, 14, i % 2 ? '#b8443a' : '#c89a58'); rr(g, x - 1, y + 24, 1, 14, '#e0b878'); }
+    // 牆上的工具：鋸子、曲尺、刨子的架子
+    rr(g, 126, 62, 34, 3, '#8a6240'); for (const [x, w, h, c] of [[128, 2, 16, '#c8ccd0'], [134, 7, 5, '#a87c50'], [144, 2, 12, '#8a8e94'], [150, 8, 6, '#b88a5a']]) { rr(g, x, 65, w, h, c); rr(g, x, 65, 1, h, sh(c, 0.3)); }
+    // 地：刨花、木屑
+    B.ground(g, 136, '#8a6e4c', '#9c7e58', R, 160, 'earth'); rr(g, 0, 136, 320, 3, 'rgba(20,10,4,0.4)');
+    for (let i = 0; i < 120; i++) { const x = R() * 320, y = 144 + R() * 34; rr(g, x, y, 2 + R() * 3, 1, R() < 0.5 ? '#e4c48c' : '#c8a468'); if (R() < 0.3) rr(g, x + 1, y - 1, 1, 1, '#f4dca8'); }
+    // 漆桶、木料
+    for (const [x, c] of [[262, '#c0322a'], [276, '#e0b040']]) { rr(g, x - 1, 156, 13, 2, 'rgba(0,0,0,0.3)'); rr(g, x, 146, 11, 10, '#5a4030'); rr(g, x, 146, 2, 10, '#80604a'); rr(g, x, 149, 11, 1, '#38281c'); ell(g, x + 5, 146, 5, 1, c); }
+    for (let k = 0; k < 4; k++) { rr(g, 6 + k * 2, 164 - k * 5, 44, 5, k % 2 ? '#b08858' : '#a07a4c'); rr(g, 6 + k * 2, 164 - k * 5, 44, 1, '#d4ae7c'); rr(g, 49 + k * 2, 164 - k * 5, 2, 5, '#d8bc90'); }
+  };
+  const NEWB = { R: '#c8382c', h: '#ee6a50', r: '#86201a', g: '#f4cc50', G: '#3a8a4c', l: '#7ed080', w: '#e4c894', k: '#e4c894', p: '#4a100e' };
+  let NH = null; const newHead = () => NH || (NH = stamp(HEAD, NEWB));
+  more('dragon_shed', {
+    back(g, t) {
+      // 大門：拉開以後看得到發亮的河
+      const d = since('door', t), u = d < 0 ? 0 : ease(d / 1.8), x0 = 170, w = 118;
+      const riv = once('shedriver', (q, R) => { const B = P(); B.ditherGrad(q, 58, 104, ['#a8d4f0', '#d8ecf4', '#fffbe8']); B.peaks(q, R, 100, 14, '#8ab0ac', { lit: '#a8c8bc', dark: '#6a9090', mist: '#f0f4e8', mistH: 6, mistA: 0.4, count: 5 }); B.water(q, R, 100, 138, '#a4dcea', '#5aa4c4'); });
+      if (u > 0) { g.drawImage(riv, x0, 58, w, 80, x0, 58, w, 80); for (let i = 0; i < 14; i++) { g.globalAlpha = 0.4 + 0.4 * sin(t * 3 + i * 2); rr(g, x0 + mod(hs(i, 41) * w + t * 5, w - 8), 104 + hs(i, 42) * 30, 7, 1, '#ffffff'); } g.globalAlpha = 1; }
+      for (const s of [0, 1]) {
+        const half = w / 2, open = R0(half * u * 0.94), dx = s ? x0 + half + open : x0, ww = half - open; if (ww < 2) continue;
+        rr(g, dx, 58, ww, 80, '#8a5c38'); for (let x = 0; x < ww; x += 9) { rr(g, dx + x, 58, 1, 80, '#5a381e'); rr(g, dx + x + 1, 58, 1, 80, '#a87850'); } for (const y of [68, 122]) { rr(g, dx, y, ww, 4, '#6a4226'); rr(g, dx, y, ww, 1, '#a07048'); }
+        if (!u) rr(g, s ? dx + 3 : dx + ww - 6, 98, 3, 6, '#d8b058');
+      }
+      rr(g, x0 - 5, 54, w + 10, 5, '#4a2e1a'); rr(g, x0 - 5, 54, w + 10, 1, '#8a6040'); for (const x of [x0 - 5, x0 + w]) { rr(g, x, 54, 5, 84, '#4a2e1a'); rr(g, x, 54, 1, 84, '#8a6040'); }
+      if (!F('gone')) {
+        // 架子上的新龍舟
+        for (const x of [40, 128]) { BGX.line(g, x, 146, x + 8, 124, '#8a6240', 3); BGX.line(g, x + 26, 146, x + 18, 124, '#8a6240', 3); rr(g, x - 4, 123, 34, 4, '#a87a50'); rr(g, x - 4, 123, 34, 1, '#d0a274'); rr(g, x - 6, 146, 38, 2, 'rgba(0,0,0,0.3)'); }
+        for (let x = -6; x < 196; x++) { const q = Math.max(0, (x - 120) / 76), top = 108 - q * q * 16, bot = 124 - q * q * 9; for (let y = R0(top); y < bot; y++) { const v = (y - top) / (bot - top); rr(g, x, y, 1, 1, y === R0(top) ? '#ffa080' : v < 0.16 ? '#ee6a50' : v < 0.24 ? '#f4cc50' : v > 0.82 ? '#6a1612' : (mod(x + ((y >> 2) % 2) * 4, 8) < 1 ? '#a82a20' : '#c8382c')); } }
+        g.imageSmoothingEnabled = false; g.drawImage(newHead(), 166, 58, 72, 64);
+        // 眼睛：木頭色 → 點上去（凶：眼角往上挑；溫和：眼角往下）
+        const ey = since('eye', t), ex = 190, eyy = 74;
+        rr(g, ex + 2, eyy, 10, 8, '#e8d0a0'); rr(g, ex + 2, eyy, 10, 1, '#fff0cc');
+        if (ey >= 0) {
+          const n = Math.min(1, ey / 1.2);
+          if (F('mild')) { rr(g, ex + 2, eyy, R0(10 * n), 8, '#fffaf0'); if (n > 0.5) { ell(g, ex + 8, eyy + 4, 3, 3, '#1a1010'); rr(g, ex + 7, eyy + 2, 2, 2, '#ffffff'); } rr(g, ex + 1, eyy - 1, 9, 1, '#1a1010'); rr(g, ex + 10, eyy, 3, 1, '#1a1010'); rr(g, ex, eyy, 1, 3, '#1a1010'); }
+          else { rr(g, ex + 2, eyy, R0(10 * n), 8, '#fffaf0'); if (n > 0.5) { ell(g, ex + 8, eyy + 4, 2, 3, '#1a1010'); rr(g, ex + 7, eyy + 2, 1, 2, '#ffffff'); } for (let k = 0; k < 13; k++) rr(g, ex + k, eyy - 4 + R0(k * 0.36), 2, 2, '#1a1010'); }
+          if (ey < 3) glow(g, ex + 8, eyy + 4, 22, '#ffe8a0', 0.7 * (1 - ey / 3));
+        }
+        for (let k = 0; k < 14; k++) for (const s of [0, 1]) rr(g, 232 + k * 0.8 - s * 6, 96 + k + sin(t * 2.2 + k * 0.4 + s) * 1.4, 1, 1, k % 3 ? '#fffaf0' : '#e0d8c8');   // 龍鬚
+      }
+      // 從木板縫照進來的光
+      g.save(); try { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { g.globalAlpha = 0.07 + 0.02 * sin(t + i); g.fillStyle = '#ffdc98'; g.beginPath(); g.moveTo(56 + i * 70, 23); g.lineTo(62 + i * 70, 23); g.lineTo(110 + i * 70, 178); g.lineTo(84 + i * 70, 178); g.fill(); } if (u > 0) { g.globalAlpha = 0.24 * u; g.fillStyle = '#fff0c0'; g.beginPath(); g.moveTo(x0, 138); g.lineTo(x0 + w, 138); g.lineTo(x0 + w + 10, 180); g.lineTo(x0 - 40, 180); g.fill(); } } finally { g.restore(); }
+      for (let i = 0; i < 18; i++) { const q = mod(hs(i, 45) + t * 0.025, 1); g.globalAlpha = 0.4 * sin(q * Math.PI); rr(g, 50 + hs(i, 46) * 230 + sin(t * 0.6 + i) * 4, 30 + q * 110, 1, 1, '#ffe8b8'); } g.globalAlpha = 1;
+    },
+  });
+
+  // ============ 五、村口的布龍 ============
+  // Fest197.fx.dragon：lie 躺在地上、run 舞起來、tree 圍著大樹停下。第九節（龍尾）跟著少掌櫃
+  const DGP = { R: '#e8a828', h: '#fbd868', r: '#a4641a', g: '#d8382a', G: '#d8382a', l: '#ff8a50', w: '#fffaf0', k: '#1a1010', p: '#8a1c16' };
+  const DG = { st: '', t0: 0, from: null, cur: null }, TREE = [[74, 150], [50, 147], [30, 151], [20, 160], [32, 169], [54, 174], [78, 175], [100, 171], [116, 163]];
+  const dpos = {
+    lie: (i) => ({ x: 248 - i * 16, y: 171 + sin(i * 1.7) * 2.4, h: 0 }),
+    run: (i, t) => { const a = t * 0.62 - i * 0.2; return { x: 178 + 84 * sin(a), y: 161 + 9 * sin(a * 2), h: 25 + 5 * sin(t * 4.4 - i * 0.95) }; },
+    tree: (i, t) => ({ x: TREE[i][0], y: TREE[i][1], h: (i === 8 ? 12 : i === 0 ? 14 : 20) + 1.4 * sin(t * 2 - i) }),
+  };
+  let DHD = null; const BEAR = [];
+  const bearer = (i) => BEAR[i] || (BEAR[i] = getCharSprite({ skin: ['#e8bc94', '#d8a478', '#e0b088'][i % 3], hair: '#241c1a', style: i % 2 ? ['topknot', 'headband'] : ['short', 'headband'], acc: '#d8382a', cloth: i % 2 ? '#e8b030' : '#f0ead8', clothS: i % 2 ? '#b88420' : '#c8c0ac', accent: '#d8382a', pants: '#a82a20' }));
+  const dragonStep = (t) => {
+    const st = F('dragon'); if (!st) { DG.st = ''; DG.cur = null; return null; }
+    if (st !== DG.st) { DG.from = DG.cur; DG.st = st; DG.t0 = t; }
+    const u = DG.from ? ease((t - DG.t0) / 1.8) : 1;
+    DG.cur = Array.from({ length: 9 }, (_, i) => { const p = dpos[st](i, t), q = DG.from ? DG.from[i] : p; return { x: q.x + (p.x - q.x) * u, y: q.y + (p.y - q.y) * u, h: q.h + (p.h - q.h) * u, dx: DG.last && DG.last[i] ? 0 : 0 }; });
+    // 少掌櫃拿著龍尾：站到第九節下面
+    const e = ent('player'), c = DG.cur[8];
+    if (e && st !== 'lie' && !(e.path && e.path.length)) { const dx = c.x - e.x; e.x = c.x; e.y = c.y; if (st === 'run' && Math.abs(dx) > 0.05) e.face = dx > 0 ? 1 : -1; e.dy = st === 'run' ? -R0(Math.abs(sin(t * 8)) * 1.4) : 0; }
+    return DG.cur;
+  };
+  const dragonPart = (g, t, front) => {
+    const C = DG.cur; if (!C) return;
+    const st = DG.st, in1 = (y) => (y >= 158) === front, run = st === 'run';
+    // 舉龍的人（躺在地上的時候站在旁邊乾著急）
+    const ord = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => C[a].y - C[b].y);
+    for (const i of ord) {
+      const p = C[i], low = p.h < 6, y = p.y - (low ? 9 : 0); if (!(low ? !front : in1(p.y))) continue;
+      const nx = C[Math.max(0, i - 1)], face = run ? (sin(t * 0.62 - i * 0.2 + 1.57) > 0 ? 1 : -1) : i < 4 ? -1 : 1, step = run && sin(t * 9 + i) > 0;
+      rr(g, p.x - 5, y - 1, 10, 2, 'rgba(0,0,0,0.25)');
+      const s = bearer(i), im = step ? s.walk : s.idle; g.save(); if (face < 0) { g.translate(R0(p.x) * 2, 0); g.scale(-1, 1); } g.drawImage(im, R0(p.x) - 6, R0(y) - 18 - (step ? 1 : 0)); g.restore();
+      if (!low) { rr(g, p.x + face * 4, y - p.h + 2, 1, p.h - 8, '#a87840'); }
+    }
+    { const p = C[8], e = ent('player'); if (p.h >= 6 && in1(p.y) && e) rr(g, p.x + (e.face || 1) * 4, p.y - p.h + 2, 1, p.h - 8, '#a87840'); }
+    // 龍身：從尾到頭一節一節的布
+    for (let i = 7; i >= 0; i--) {
+      const a = C[i + 1], b = C[i], y = (a.y + b.y) / 2; if (!in1(y)) continue;
+      const D = Math.max(6, R0(Math.hypot(b.x - a.x, b.y - a.y - b.h + a.h)));
+      for (let k = 0; k <= D; k++) {
+        const u = k / D, x = a.x + (b.x - a.x) * u, yy = a.y - a.h + (b.y - b.h - a.y + a.h) * u + sin(u * Math.PI) * (a.h > 6 ? 3 : 0), w = i === 7 ? 3 + u * 2 : 5;
+        rr(g, x, yy - w, 2, w * 2, k % 4 === 0 ? '#a4641a' : (k + i) % 4 === 2 ? '#fbd868' : '#e8a828'); rr(g, x, yy - w - 2, 2, 2, k % 3 ? '#d8382a' : '#ff8a50'); rr(g, x, yy + w - 2, 2, 2, '#fff0c8');
+      }
+    }
+    { const p = C[8], q = C[7]; if (in1(p.y)) { const s = p.x < q.x ? -1 : 1; for (let k = 0; k < 11; k++) { const w = 3 - Math.abs(k - 4) * 0.45; if (w > 0) rr(g, p.x + s * k, p.y - p.h - w - 1 + sin(t * 6 + k * 0.5) * 1.2, 1, w * 2 + 2, k % 2 ? '#d8382a' : '#ff8a50'); } } }
+    // 龍頭
+    { const p = C[0], q = C[1]; if (in1(p.y) || st === 'tree' && front) { DHD = DHD || stamp(HEAD, DGP); const r = st === 'tree' ? 1 : p.x >= q.x ? 1 : -1; g.save(); g.translate(R0(p.x), R0(p.y - p.h)); if (r < 0) g.scale(-1, 1); if (st === 'tree') g.rotate(0.16 + 0.05 * sin(t * 2)); g.drawImage(DHD, -11, -24); g.restore(); } }
+  };
+  more('mk_gate', { back(g, t) { if (dragonStep(t)) dragonPart(g, t, false); }, front(g, t) { dragonPart(g, t, true); } });
+
+  // ============ 六、桃花溪邊：風箏、爬上去的紙條、漂在水上的芍藥 ============
+  const strip = (g, x, y, t, i) => { const w = 2 + Math.abs(sin(t * 6 + i)) * 2; rr(g, x - w / 2, y - 2, w, 5, '#fffdf4'); rr(g, x - w / 2, y, w, 1, '#c8c0b0'); };
+  const kxy = (t, x, y) => [x + sin(t * 0.7 + x) * 9, y + sin(t * 0.9 + x * 2) * 5];   // 跟 kite() 裡算的一樣
+  more('peach_bank', {
+    back(g, t) {
+      const c = since('cut', t);   // 剪斷線的風箏越飛越小
+      if (c >= 0 && c < 26) for (let i = 0; i < 6; i++) { const u = (c - i * 1.5) / 9; if (u <= 0 || u >= 1) continue; const x = 60 + i * 34 + u * 150, y = 100 - u * 92 + sin(t * 3 + i) * 4, s = Math.max(1, R0(5 * (1 - u))); for (let k = -s; k <= s; k++) rr(g, x - (s - Math.abs(k)), y + k, (s - Math.abs(k)) * 2 + 1, 1, ['#e8503a', '#f0b838', '#4a9ac0'][i % 3]); for (let k = 0; k < s + 2; k++) rr(g, x + sin(t * 4 - k) * 1.4, y + s + k, 1, 1, '#d8d0c0'); }
+      if (F('strips')) { const S = [[176, 34, 160, 99, t], [96, 48, 72, 99, t + 3], [236, 22, 238, 101, t + 7]]; S.forEach(([x, y, bx, by, q], i) => { const [px, py] = kxy(q, x, y); for (let k = 0; k < 2; k++) { const u = mod(t * 0.13 + k * 0.5 + i * 0.3, 1); strip(g, bx + (px - bx) * u, by + (py - by) * u + sin(u * Math.PI) * 9, t, i * 3 + k); } }); }
+      const f = since('peony', t); if (f >= 0) { const x = Math.min(214, 150 + f * 9), y = 126 + sin(t * 2) * 1; rr(g, x - 2, y, 5, 3, '#e85a88'); rr(g, x - 1, y - 1, 3, 1, '#ffb0c8'); rr(g, x + 3, y + 1, 4, 1, '#4a8a4a'); }
+    },
+    front(g, t) {
+      const e = ent('o:抱著風箏的小女孩'); if (!e || !F('nk')) return;
+      const f = since('fly', t), hx = e.x + (e.face || 1) * 5, hy = e.y - 9;
+      if (f < 0) {   // 抱在懷裡的燕子風箏
+        rr(g, hx - 7, hy - 1, 14, 2, '#2e3440'); rr(g, hx - 8, hy - 2, 3, 2, '#2e3440'); rr(g, hx + 5, hy - 2, 3, 2, '#2e3440'); rr(g, hx - 1, hy - 3, 3, 8, '#f4f0e4'); rr(g, hx - 3, hy + 4, 2, 4, '#2e3440'); rr(g, hx + 2, hy + 4, 2, 4, '#2e3440'); rr(g, hx - 1, hy, 2, 2, '#d8402e');
+        return;
+      }
+      const u = ease(f / 2.6), X = 214, Y = 40, x = hx + (X - hx) * u, y = hy + (Y - hy) * u;
+      kite(g, t, x, y, hx, hy, 0);
+      const s = since('strip', t); if (s < 0) return;
+      const [px, py] = kxy(t, x, y), q = Math.min(1, s / 5.2);
+      if (q < 1) strip(g, hx + (px - hx) * q, hy + (py - hy) * q + sin(q * Math.PI) * 9, t, 1);
+      else { const w = s - 5.2; if (w < 5) strip(g, px + w * 34, py - w * 6 + sin(w * 5) * 6, t * 1.6, 1); }
+    },
+  });
+
+  // ============ 七、乞巧棚：曬書、忽然下的雨 ============
+  const BK = ['#3a5a8a', '#8a4a3a', '#4a7a5a', '#c8b078', '#6a4a7a'];
+  const books = (q) => {   // 一本一本攤開、排在草蓆上
+    for (const [x0, n] of [[4, 5], [238, 5]]) { for (let k = 0; k < 28; k++) rr(q, x0 - 2 - k * 0.2, 148 + k, 78 + k * 0.4, 1, k % 3 ? '#d0b67c' : '#c0a468'); for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) { const x = x0 + 2 + i * 15 + (r % 2) * 3, y = 151 + r * 9; rr(q, x, y + 5, 11, 1, 'rgba(60,40,20,0.35)'); if ((i + r) % 3 === 0) { rr(q, x, y, 9, 5, BK[(i + r * 2) % 5]); rr(q, x, y, 9, 1, sh(BK[(i + r * 2) % 5], 0.35)); rr(q, x + 2, y + 1, 2, 3, '#f4ecd8'); } else { rr(q, x, y, 11, 5, '#f4ecd4'); rr(q, x + 5, y, 1, 5, '#b8a888'); for (let l = 0; l < 4; l++) { rr(q, x + 1 + l, y + 1, 1, 3, l % 2 ? '#f4ecd4' : '#6a6458'); rr(q, x + 7 + l - (l > 3 ? 1 : 0), y + 1, 1, 3, l % 2 ? '#f4ecd4' : '#6a6458'); } } } }
+  };
+  more('qiqiao', {
+    back(g, t) {
+      const b = F('books');
+      if (b === 'out') g.drawImage(once('books', books), 0, 0);
+      if (b === 'in') for (const [x, n] of [[104, 9], [212, 11], [220, 7], [97, 6]]) for (let k = 0; k < n; k++) { rr(g, x + (k % 2), 143 - k * 3, 9, 3, BK[(k + x) % 5]); rr(g, x + (k % 2), 143 - k * 3, 9, 1, sh(BK[(k + x) % 5], 0.3)); rr(g, x + 8 + (k % 2), 144 - k * 3, 1, 1, '#f4ecd8'); }
+    },
+    front(g, t) {
+      const s = since('rain', t), e = since('dry', t), a = s < 0 ? 0 : ease(s / 1.6) * (e < 0 ? 1 : 1 - ease(e / 3)); if (a <= 0) return;
+      g.globalAlpha = 0.34 * a; rr(g, 0, 0, 320, 180, '#2a3a52'); g.globalAlpha = a;
+      const dry = (x, y) => x > 88 && x < 236 && y > 46;
+      for (let i = 0; i < 130; i++) { const v = 230 + hs(i, 51) * 90, y = mod(hs(i, 52) * 200 + t * v, 200) - 12, x = mod(hs(i, 53) * 340 - t * 40 - y * 0.2, 340) - 10; if (dry(x, y)) continue; rr(g, x, y, 1, 7, i % 3 ? '#b8d0e4' : '#e0ecf4'); }
+      for (let i = 0; i < 30; i++) { const u = mod(t * 2.4 + hs(i, 54), 1), x = hs(i + Math.floor(t * 2.4 + hs(i, 54)) * 31, 55) * 320, y = 142 + hs(i, 56) * 36; if (dry(x, 100)) continue; rr(g, x - u * 3, y, 1, 1, '#e8f4fa'); rr(g, x + u * 3, y, 1, 1, '#e8f4fa'); if (u < 0.4) rr(g, x, y - 2, 1, 2, '#e8f4fa'); }
+      for (let x = 86; x < 240; x += 7) { const u = mod(t * 1.6 + hs(x, 57), 1); rr(g, x, 60 + u * 84, 1, 3, '#d0e4f0'); }   // 屋簷滴下來的水
+      g.globalAlpha = 1;
+    },
+  });
+
+  // ============ 八、碼頭：紙喜鵲、貨船、漂走的柚子、對岸的燈 ============
+  const ROPE = [[140, 132], [214, 92]];
+  const bird = (g, x, y, f, k) => { x = R0(x); y = R0(y); rr(g, x - 2, y, 5, 2, k % 5 === 0 ? '#c8402e' : '#22283a'); rr(g, x - 1, y + 1, 3, 1, '#ffffff'); rr(g, x + 3, y - 1, 1, 1, '#22283a'); rr(g, x + 4, y - 1, 1, 1, '#e8b040'); rr(g, x - 1, y - (f ? 2 : -2), 3, 2, k % 5 === 0 ? '#e8705a' : '#4a78b8'); rr(g, x - 4, y + 1, 2, 1, '#22283a'); };
+  const rope = (g, t) => {
+    const s = since('rope', t); if (s < 0) return;
+    const n = Math.min(17, Math.floor(s * 3) + 1), low = since('low', t), sag = 7 + (low < 0 ? 0 : 9 * ease(low / 1.5)), end = Math.min(1, s / 3);
+    const at = (u) => [ROPE[0][0] + (ROPE[1][0] - ROPE[0][0]) * u, ROPE[0][1] + (ROPE[1][1] - ROPE[0][1]) * u + sin(u * Math.PI) * sag + sin(t * 2 + u * 9) * 0.8];
+    for (let k = 0; k <= 90 * end; k++) { const [x, y] = at(k / 90); rr(g, x, y, 1, 1, '#e8d8a8'); }
+    for (let i = 0; i < n; i++) { const [x, y] = at((i + 0.6) / 17.4); bird(g, x, y + 2, sin(t * 7 + i * 1.3) > 0, i); }
+  };
+  const ship = (q) => {   // 往左開的大貨船：船艙、貨、桅杆和收了一半的帆
+    const W = '#7a5232', y0 = 60;
+    for (let x = 4; x < 116; x++) { const u = (x - 4) / 112, top = y0 - Math.pow(Math.max(0, 0.22 - u) / 0.22, 2) * 9 - Math.pow(Math.max(0, u - 0.8) / 0.2, 2) * 10, bot = y0 + 15 - Math.pow(Math.max(0, 0.14 - u) / 0.14, 2) * 11 - Math.pow(Math.max(0, u - 0.9) / 0.1, 2) * 6; for (let y = R0(top); y < bot; y++) { const v = (y - top) / (bot - top); rr(q, x, y, 1, 1, y === R0(top) ? '#c89a68' : v < 0.2 ? '#9a6c44' : v > 0.8 ? '#3e2616' : (y - R0(top)) % 4 === 0 ? '#5e3c22' : W); } }
+    rr(q, 76, 42, 30, 14, '#a87c50'); for (let x = 78; x < 106; x += 5) rr(q, x, 43, 1, 13, '#7a5636'); rr(q, 82, 46, 6, 6, '#2e1c10'); rr(q, 94, 46, 6, 6, '#f0d890'); for (let k = 0; k < 5; k++) rr(q, 73 - k * 0.4 + k * 0.8, 37 + k, 36 - k * 0, 1, k % 2 ? '#8a7040' : '#b89858');
+    rr(q, 52, 2, 3, 56, '#5a3c24'); rr(q, 52, 2, 1, 56, '#8a6240'); rr(q, 34, 8, 40, 2, '#7a5636'); for (let y = 10; y < 34; y++) { const b = sin((y - 10) / 24 * Math.PI) * 2; rr(q, 36 - b, y, 36 + b, 1, (y - 10) % 6 === 5 ? '#8a5a30' : '#c8a064'); rr(q, 36 - b, y, 3, 1, '#e0c088'); } rr(q, 34, 34, 40, 2, '#7a5636');
+    for (const [x, w, c] of [[24, 9, '#c8b48a'], [32, 9, '#b89c70'], [60, 9, '#c8b48a'], [66, 8, '#a88a60']]) { rr(q, x, 53, w, 7, c); rr(q, x, 53, w, 1, sh(c, 0.3)); rr(q, x + w / 2, 53, 1, 7, sh(c, -0.25)); } rr(q, 28, 47, 9, 6, '#d0bc94'); rr(q, 28, 47, 9, 1, '#ece0c0');
+    rr(q, 55, 0, 9, 4, '#d8402e');
+  };
+  const POM = (g, x, y, s) => { x = R0(x); y = R0(y); rr(g, x - 2, y - 2, 5, 4, '#c8c040'); rr(g, x - 1, y - 3, 3, 6, '#c8c040'); rr(g, x - 1, y - 2, 2, 1, '#f0ec90'); rr(g, x + 1, y + 1, 2, 1, '#8a8a2a'); if (s) rr(g, x, y - 4, 1, 1, '#4a7a3a'); };
+  more('mk_dock', {
+    back(g, t) {
+      // 對岸的燈：一盞一盞亮起來，慢慢地晃
+      const f = since('far', t);
+      if (f >= 0) {
+        const n = Math.min(19, f < 5 ? 1 : 1 + Math.floor((f - 5) * 0.9));
+        for (let i = 0; i < n; i++) { const x = i === 0 ? 168 : 58 + mod(i * 97, 250), y = 88 + (i % 3) * 1.4 - Math.max(0, sin(t * 1.5 + (i ? hs(i, 61) * 2 : 0))) * 5, k = i === 0 ? 1.4 : 1; glow(g, x, y, 9 * k, '#ffb050', 0.6); rr(g, x - 1, y - 1, 2, 3, '#ffdc80'); rr(g, x - 1, y - 1, 2, 1, '#fff8d8'); for (let q = 0; q < 6; q++) { g.globalAlpha = 0.45 - q * 0.06; rr(g, x - 1 + sin(t * 3 + q + i) * 1.6, 95 + q * 3, 3, 1, '#ffb860'); } g.globalAlpha = 1; }
+      }
+      if (since('sail', t) >= 0) rope(g, t);   // 繩子放低了：船從上面過去
+      // 大貨船：從右邊（上游）開過來，停在繩子前面；吃完飯往左邊開走
+      const s = since('ship', t), o = since('sail', t);
+      if (s >= 0) {
+        const x = o < 0 ? 330 - ease(s / 5) * 122 : 208 - Math.pow(Math.min(o, 30), 1.35) * 7, c = once('ship', ship), b = R0(sin(t * 1.3));
+        if (x > -130) { g.save(); g.beginPath(); g.rect(0, 0, 222, 134); g.rect(222, 0, 100, 114); g.clip(); g.globalAlpha = 0.3; rr(g, x + 6, 118, 104, 3, '#12304a'); g.globalAlpha = 1; g.drawImage(c, R0(x), 42 + b); for (let i = 0; i < 12; i++) rr(g, x + 4 + i * 9, 116 + (i % 2), 5, 1, '#d8ecf4');
+          for (let i = 0; i < 4; i++) man(g, R0(x) + [16, 42, 64, 112][i], 102 + b - (i === 3 ? 9 : 0), CLO[(i * 2 + 1) % 7], i);
+          if (o >= 0) { const px = x + 106, py = 90 + b; man(g, R0(px), py + 4, '#6a5a48', 1); rr(g, px + 3, py - 8, 1, 6, '#e8c4a0'); bird(g, px + 5, py - 11, sin(t * 7) > 0, 1); }
+          g.restore(); }
+      }
+      if (since('sail', t) < 0) rope(g, t);
+      // 柚子：翻掉的船、漂走的、攔回來的、堆在岸上的
+      const p = since('pom', t);
+      if (p >= 0) {
+        for (let k = 0; k < 9; k++) { const w = 26 - Math.pow(k - 1, 2) * 0.12; const y = 116 + k; rr(g, 196 - w + (k > 6 ? 4 : 0), y, w * 2 - (k > 6 ? 8 : 0), 1, k === 0 ? '#c09468' : k < 3 ? '#8a6040' : '#5a3a24'); } rr(g, 172, 125, 48, 1, '#d8ecf4');
+        const net = since('net', t), pick = since('pick', t), left = pick < 0 ? 1 : Math.max(0.06, 1 - pick / 14);
+        for (let i = 0; i < 46; i++) {
+          if (hs(i, 63) > left) continue;
+          const far = i % 2, bob = sin(t * 2 + i) * 0.8, u = net < 0 ? 0 : ease(net / 4), q = mod(hs(i, 62) * 58 - (net < 0 ? p * 1.2 : 0), 58);   // 一半在停著的兩條船後面，一半在船跟船中間
+          let x = far ? 66 + q : 128 + q * 0.7, y = far ? 93 + hs(i, 64) * 12 : 112 + hs(i, 64) * 15;
+          x += (74 + hs(i, 66) * 40 - x) * u; y += (93 + hs(i, 64) * 13 - y) * u;
+          POM(g, x, y + bob, i % 3 === 0); rr(g, x - 3, y + bob + 2, 7, 1, '#bcdcea');
+        }
+        if (net >= 0) for (let i = 0; i < 26; i++) { const a = i / 25 * Math.PI, x = 70 - sin(a) * 9 - (1 - ease(net / 2)) * 20, y = 91 + i * 0.7; rr(g, x, y, 2, 1, i % 4 ? '#c8b888' : '#e07040'); }
+        const sell = since('sell', t), full = pick < 0 ? 0 : Math.min(1, pick / 14) * (sell < 0 ? 1 : Math.max(0.28, 1 - sell / 9)), N = Math.floor(full * 45);
+        for (let i = 0, r = 0, c = 0; i < N; i++) { const wid = 13 - r * 2; POM(g, 172 + r * 5 + c * 5.2, 150 - r * 4.4, false); if (++c >= wid) { c = 0; r++; if (r > 4) break; } }
+      }
+    },
+  });
+
+  // ============ 提著燈籠的人（中秋夜的石橋、碼頭） ============
+  // Fest197.fx.lamp：hold 提著、up 一起慢慢舉高三次（從 lampT 開始）、wave 左右晃、one 只有 who 這個人在晃
+  const lamps = (g, t) => {
+    const m = F('lamp'); if (!m) return;
+    const who = F('who'), up = since('lampT', t);
+    for (const e of Stage140.S.ents) {
+      if (e.gone || !e.id || e.crowd || e.litter != null || (e.look && e.look.prop197)) continue;
+      const me = m !== 'one' || e.id === who; if (m === 'one' && !me && who === 'player') continue;
+      const f = e.face || 1, k = e.x * 0.05, w = me && (m === 'wave' || (m === 'one' && who !== 'player')), lift = m === 'up' ? 6 + (up < 4.5 ? 12 * Math.abs(sin(up * Math.PI / 1.5)) : 0) : w ? 16 : me ? 6 : 1;
+      const hx = R0(e.x) + f * 4, hy = R0(e.y) - 8, x = R0(hx + f * 3 + (w ? sin(t * 2.1 + k) * 6 : 0)), y = R0(hy - lift + sin(t * 1.7 + k) * 0.7);
+      BGX.line(g, hx, hy, x, y, '#9a7448', 1); glow(g, x, y + 5, 15, '#ffb050', 0.42);
+      rr(g, x - 1, y, 3, 1, '#5a3a20'); rr(g, x - 3, y + 1, 7, 7, '#d8402e'); rr(g, x - 2, y + 2, 5, 5, '#ff9a4a'); rr(g, x - 1, y + 3, 3, 3, '#fff0a8'); rr(g, x - 1, y + 8, 3, 1, '#f0c850'); rr(g, x, y + 9, 1, 2, '#d8402e');
+    }
+  };
+  more('mk_dock', { front: lamps }); more('arch_bridge', { front: lamps });
+
+  // ============ 九、粥棚：打翻的料、粥的顏色、滿地的豆子 ============
+  more('laba_shed', {
+    back(g, t) {
+      if (F('spill')) {
+        const c = once('spill', (q, R) => { for (let k = 0; k < 11; k++) rr(q, 186 + k * 0.5, 160 + k, 16 - k * 0.3, 1, k < 2 ? '#a8785a' : k > 8 ? '#5a3826' : '#84563c'); ell(q, 186, 165, 3, 5, '#2e1a10'); for (let i = 0; i < 110; i++) { const a = R(), x = 182 - a * 44, y = 162 + (R() - 0.5) * (6 + a * 16); rr(q, x, y, 2, 1, ['#b02820', '#e0b878', '#7a2418', '#c88a4a', '#5a7a3a'][i % 5]); } });
+        g.drawImage(c, 0, 0);
+      }
+      const p = since('pot', t);
+      if (p >= 0 || F('white')) for (const x of [204, 252]) { const u = p < 0 ? 0 : ease(p / 9), mix = (a, b, k) => R0(a + (b - a) * k), r = mix(244, 134, u), gg = mix(238, 50, u), b = mix(222, 40, u); ell(g, x, 117, 18, 2, `rgb(${r},${gg},${b})`); for (let i = 0; i < 7 + u * 9; i++) rr(g, x - 14 + hs(i, x) * 28, 116 + hs(i, 71) * 3, 2, 1, u < 0.15 ? '#ffffff' : ['#e8c088', '#5a1410', '#f4e8d0', '#c84a30'][i % 4]); }
+    },
+  });
+
+  // ============ 放在地上的東西 ============
+  const PROP = {
+    bowl(g, x, y, t) { rr(g, x - 5, y, 10, 1, 'rgba(0,0,0,0.25)'); rr(g, x - 5, y - 5, 10, 1, '#fffaf0'); rr(g, x - 5, y - 4, 10, 2, '#e8e4da'); rr(g, x - 4, y - 2, 8, 1, '#c8c4b8'); rr(g, x - 3, y - 1, 6, 1, '#a8a498'); rr(g, x - 4, y - 5, 8, 1, '#a03a2c'); smoke(g, x, y - 6, t, { n: 7, h: 20, a: 0.42, w: 5 }); },
+    bowls(g, x, y, t) { for (let i = 0; i < 7; i++) PROP.bowl(g, x + (i % 4) * 11 - 16 + (i > 3 ? 5 : 0), y + (i > 3 ? 6 : 0), t + i); },
+    chess(g, x, y) {
+      table(g, x - 15, y - 14, 30, 14, '#8a5a38'); rr(g, x - 11, y - 16, 22, 3, '#e4c48c'); rr(g, x - 11, y - 16, 22, 1, '#fff0c8'); rr(g, x - 11, y - 14, 22, 1, '#b08c54');
+      for (const [dx, c] of [[-9, '#c03028'], [-6, '#2a2a30'], [-2, '#c03028'], [3, '#2a2a30'], [6, '#c03028'], [8, '#2a2a30']]) { rr(g, x + dx, y - 17, 2, 2, '#f4e0b0'); rr(g, x + dx, y - 17, 1, 1, c); }
+    },
+    feast(g, x, y, t) {
+      rr(g, x - 42, y, 86, 3, 'rgba(0,0,0,0.3)'); table(g, x - 40, y - 15, 82, 16, '#7a5032');
+      const D = [['#e0a050', 4], ['#6aa84a', 3], ['#f4ecd8', 3], ['#c85a3a', 4], ['#e8c868', 3], ['#a86a3a', 4], ['#d8d0f0', 3], ['#8a4a2a', 5]];
+      D.forEach(([c, h], i) => { const px = x - 36 + i * 9.6; plate(g, px, y - 15, 8); rr(g, px + 1, y - 15 - h, 6, h, c); rr(g, px + 2, y - 15 - h, 3, 1, sh(c, 0.35)); }); smoke(g, x - 18, y - 20, t, { n: 6, h: 16, a: 0.24 }); smoke(g, x + 16, y - 20, t + 2, { n: 6, h: 16, a: 0.24 });
+    },
+    load(g, x, y) { for (const d of [-15, 15]) { rr(g, x + d - 8, y, 17, 2, 'rgba(0,0,0,0.28)'); basket(g, x + d - 7, y, 15, 12, '#b08848'); for (let k = 0; k < 4; k++) { rr(g, x + d - 6 + k * 3.4, y - 14, 3, 3, k % 2 ? '#f4ead0' : '#e8c878'); } BGX.line(g, x + d - 6, y - 12, x + d, y - 22, '#8a7048', 1); BGX.line(g, x + d + 7, y - 12, x + d, y - 22, '#8a7048', 1); } rr(g, x - 20, y - 3, 42, 2, '#a87c48'); rr(g, x - 20, y - 3, 42, 1, '#d0a468'); },
+    empty(g, x, y) { for (const d of [-13, 13]) { rr(g, x + d - 8, y, 17, 2, 'rgba(0,0,0,0.28)'); basket(g, x + d - 7, y, 15, 12, '#b08848'); rr(g, x + d - 6, y - 12, 13, 1, '#4a3418'); } },
+    vat(g, x, y) { rr(g, x - 10, y, 21, 2, 'rgba(60,80,110,0.35)'); for (let k = 0; k < 16; k++) { const w = 7 + sin(k / 15 * Math.PI) * 3; rr(g, x - w, y - 16 + k, w * 2, 1, '#8a5a40'); rr(g, x - w, y - 16 + k, 2, 1, '#b8826a'); rr(g, x + w - 2, y - 16 + k, 2, 1, '#5a3424'); } ell(g, x, y - 16, 7, 1, '#2e1a10'); rr(g, x - 5, y - 12, 10, 7, '#c03828'); rr(g, x - 5, y - 12, 10, 1, '#e87060'); for (const dx of [-3, 0, 3]) rr(g, x + dx - 1, y - 10, 2, 3, '#f4d890'); },
+    umb(g, x, y) { for (let k = 0; k < 9; k++) { const w = R0(Math.sqrt(1 - Math.pow(1 - k / 9, 2)) * 17); rr(g, x - w, y - 40 + k, w * 2, 1, k < 2 ? '#f0b060' : k % 3 === 2 ? '#a84a20' : '#d8743a'); } for (let i = -12; i <= 12; i += 6) rr(g, x + i, y - 34, 1, 3, '#8a3a18'); rr(g, x, y - 42, 1, 3, '#5a3a20'); BGX.line(g, x, y - 31, x + 3, y - 3, '#7a5636', 1); for (let i = 0; i < 9; i++) rr(g, x - 12 + i * 3, y - 40 + Math.abs(i - 4) * 0.8, 3, 1, '#ffffff'); },
+  };
+  Village141.kit197 = { F, since, ent, ease, more, once, PROP };   // 後面的 v198qixibg 也用
+  for (const k in PROP) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  Village141.PROP197 = PROP;   // 後面的 v198bg 加新東西用
+  Village141.PROP = PROP;   // 後面的 v198bg 往裡面加
+  Village141.prop197 = (g, e) => { const f = PROP[e.look.prop197] || (Village141.props198 || {})[e.look.prop197]; if (f) { if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha); f(g, R0(e.x), R0(e.y), performance.now() / 1000, e); } return true; };
+  // 挑在肩上的兩筐花糕（跟著少掌櫃走）
+  more('glade', {
+    front(g, t) {
+      const e = ent('player'); if (!e || !F('carry')) return;
+      const n = F('carry'), b = e.moving ? R0(sin(t * 9)) : 0, x = R0(e.x), y = R0(e.y) - 12;
+      for (let i = -20; i <= 20; i++) rr(g, x + i, y + (Math.abs(i) > 12 ? 1 : 0) + (Math.abs(i) > 18 ? 1 : 0) - 1, 1, 2, '#c89a5c');
+      for (const d of [-18, 18]) { BGX.line(g, x + d, y + 1, x + d - 6, y + 6 + b, '#8a7048', 1); BGX.line(g, x + d, y + 1, x + d + 6, y + 6 + b, '#8a7048', 1); basket(g, x + d - 7, y + 14 + b, 15, 9, '#b08848'); if (n !== 'empty') for (let k = 0; k < 4; k++) rr(g, x + d - 6 + k * 3.4, y + 3 + b, 3, 3, k % 2 ? '#f4ead0' : '#e8c878'); }
+    },
+  });
+
+  // ---------- 登記 ----------
+  for (const [id, name, fn] of [['alley_end', '巷尾的小屋', alleyEnd], ['osm_yard', '桂花老院子', osmYard], ['bell_fog', '青崖觀的鐘亭', bellFog], ['muddy_creek', '桃花溪上游', muddy], ['dragon_shed', '造龍舟的船棚', shed]]) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }
+  const S = Stage140.SPOT, at = (o) => Object.assign({}, S.glade, { door: { x: -16, y: 160 } }, o);
+  S.alley_end = at({ door: { x: 158, y: 146 } });
+  S.osm_yard = at({ tree: { x: 206, y: 150 }, house: { x: 84, y: 140 } });
+  S.bell_fog = at({ bell: { x: 160, y: 146 }, steps: { x: 70, y: 168 } });
+  S.muddy_creek = at({ bank: { x: 150, y: 154 } });
+  S.dragon_shed = at({ head: { x: 256, y: 154 }, door: { x: -16, y: 160 } });
+})();
+
+// ===== [v198bg] 全劇情精查以後補的場景 =====
+// 用途：劇情演到、原本沒有畫面的地方。畫法跟上面 v196festbg、v197festbg 一樣（Village141.kit196 的工具、Village141.paint 登記、Stage140.SPOT 站位）
+// ---------- 主線、最終劇情、年底結局 ----------
+// 主線（雲來舊事、仙魔之約、天門、最終主線）用到的東西：天上的金色裂痕、發亮的匾額、梯子、帖子、更漏、除夕的長桌
+//   一樣用 ['put'／'show'／'fade', 'p:g1rift', 位置] 放上場、收走。天上和匾額上的畫在固定的地方（跟著客棧等級），位置只用來排前後：y 寫小一點就在人後面
+(function () {
+  const { rr, sh, ell, hs, mod, plate, smoke, glow } = Village141.kit196, sin = Math.sin, R0 = Math.round;
+  const ease = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
+  const age = (e, t) => t - (e.g1t ?? (e.g1t = t));   // 放上場以後過了幾秒
+  const lv = () => Math.max(1, Math.min(6, (G && G.innLevel) || 1));
+  const plaqueY = () => 134 - [0, 24, 26, 28, 28, 30, 30][lv()] - (lv() >= 4 ? 13 : 12) - 2 + 6;   // 門前匾額的中間（跟 art-05 門面規格的門高對齊）
+  // 天上的裂痕：len 多長、w 中間多寬（0 是一條細線）、day 白天看的樣子
+  const JAG = [0, 2, 1, 4, 2, -1, 1, -2, 0, -3, -1, -4, -2, 0, -3, 1];
+  const jag = (u) => { const q = u * (JAG.length - 1), i = Math.floor(q), f = q - i; return JAG[i] + ((JAG[i + 1] ?? JAG[i]) - JAG[i]) * f; };
+  const rift = (g, x, y, t, len, w, day) => {
+    const a0 = g.globalAlpha, n = R0(len), seg = 6;
+    g.save(); try {
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i <= seg; i++) { const u = i / seg, r = (w > 1 ? 15 + w * 2 : 9) * (0.45 + 0.55 * sin(u * Math.PI)); g.globalAlpha = a0; glow(g, x + (u - 0.5) * len, y + jag(u), r, '#ffc850', (day ? 0.16 : w > 1 ? 0.34 : 0.22) * a0 * (0.85 + 0.15 * sin(t * 2 + i))); }
+    } finally { g.restore(); }
+    for (let i = 0; i <= n; i++) {
+      const u = i / Math.max(1, n), cy = y + jag(u), h = w * Math.pow(sin(u * Math.PI), 0.7) * (0.82 + 0.18 * sin(i * 1.7)), px = x - len / 2 + i;
+      g.globalAlpha = a0 * (w > 0 ? 1 : 0.72 + 0.28 * sin(t * 2.4 + i * 0.5));
+      if (h < 1) { rr(g, px, cy, 1, 1, i % 5 === 2 ? '#fff8dc' : '#ffdc7c'); continue; }
+      rr(g, px, cy - h / 2 - 1, 1, h + 2, '#d89a30'); rr(g, px, cy - h / 2, 1, h, '#ffdf80');
+      if (h > 2.4) rr(g, px, cy - h / 2 + 1, 1, h - 2, '#fffbe6');
+    }
+    g.globalAlpha = a0;
+    // 往旁邊裂開的小口子
+    if (len > 50) for (const [u, dx, dy] of [[0.22, -1, 1], [0.38, 1, -1], [0.63, -1, -1], [0.8, 1, 1]]) { const m = 5 + w * 0.3; for (let k = 0; k < m; k++) rr(g, x + (u - 0.5) * len + dx * k, y + jag(u) + dy * (k * 0.9 + w / 2), 1, 1, k < m / 2 ? '#ffe49a' : '#d8a448'); }
+    // 口子裡飄出來的光點
+    if (w > 1) for (let i = 0; i < 16; i++) { const q = mod(hs(i, 91) + t * (0.12 + hs(i, 92) * 0.1), 1); g.globalAlpha = a0 * sin(q * Math.PI) * 0.9; rr(g, x + (hs(i, 93) - 0.5) * len * 0.9 + sin(t + i) * 2, y + 3 + q * 26, 1, 1, i % 3 ? '#ffe49a' : '#ffffff'); }
+    g.globalAlpha = a0;
+  };
+  const skyY = () => (lv() === 6 ? 8 : 12);
+  const P = {
+    // 五月：一條細線；五月後半句：又變長了一點；臘月初八：整個打開；合起來
+    g1rift(g, x, y, t, e) { rift(g, 160, skyY(), t, 40, 0); },
+    g1rift2(g, x, y, t, e) { rift(g, 160, skyY(), t, 40 + 24 * ease(age(e, t) / 2.2), 0); },
+    g1gate(g, x, y, t, e) { const u = ease(age(e, t) / 1.8); rift(g, 160, skyY(), t, 60 + 72 * u, 1 + 7 * u); },
+    g1open(g, x, y, t) { rift(g, 160, skyY(), t, 132, 8); },   // 已經打開了（換過場景以後放回來）
+    g1shut(g, x, y, t, e) { const u = 1 - ease(age(e, t) / 2.6); if (u > 0.01) rift(g, 160, skyY(), t, 132 * (0.3 + 0.7 * u), 8 * u); },
+    // 大堂窗外看到的那一道（九月，白天）
+    g1winrift(g, x, y, t) { for (let i = 0; i < 20; i++) { const u = i / 19, w = sin(u * Math.PI) * 1.5; rr(g, 98 + i, 4 + u * u * 5 - w / 2, 1, 1 + w, i % 4 === 1 ? '#fffbe6' : '#ffd86a'); } glow(g, 108, 6, 10, '#ffd060', 0.25); },
+    // 門楣上的匾額：字自己發光（從第一個字亮到最後一個字）
+    g1lit(g, x, y, t, e) { e.g1t = t - 99; P.g1ward(g, x, y, t, e); },   // 已經亮著的
+    g1ward(g, x, y, t, e) {
+      const a0 = g.globalAlpha, Y = plaqueY(), u = ease(age(e, t) / 2.6), p = 0.86 + 0.14 * sin(t * 1.8), w = R0(46 * u);
+      glow(g, 160, Y, 46, '#ffb44c', 0.5 * a0 * u * p); glow(g, 160, Y + 26, 34, '#ff9c3c', 0.2 * a0 * u * p);
+      g.save(); try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a0 * 0.42 * p; rr(g, 137, Y - 5, w, 10, '#ffa030'); g.globalAlpha = a0 * 0.3; if (u < 1) rr(g, 137 + w - 4, Y - 6, 5, 12, '#fff0b0'); } finally { g.restore(); }
+      for (let i = 0; i < 9; i++) { const q = mod(hs(i, 95) + t * 0.16, 1); g.globalAlpha = a0 * u * sin(q * Math.PI) * 0.9; rr(g, 138 + hs(i, 96) * 44, Y + 6 - q * 18, 1, 1, i % 2 ? '#ffd080' : '#fff4d0'); } g.globalAlpha = a0;
+    },
+    // 匾額的光漫過門檻，鋪在門前的地上
+    g1spill(g, x, y, t, e) { const a0 = g.globalAlpha, u = ease(age(e, t) / 3.4); for (let k = 5; k > 0; k--) { g.globalAlpha = a0 * 0.085; ell(g, 160, 150, R0((40 + k * 22) * u) + 1, R0((5 + k * 4) * u) + 1, k % 2 ? '#ffb850' : '#ffd890'); } g.globalAlpha = a0; for (let i = 0; i < 22; i++) { const q = mod(hs(i, 97) + t * 0.22, 1); g.globalAlpha = a0 * u * sin(q * Math.PI) * 0.8; rr(g, 160 + (hs(i, 98) - 0.5) * 240 * u, 158 - q * 14 + hs(i, 99) * 10, 1, 1, '#ffe8a8'); } g.globalAlpha = a0; },
+    // 靠在門楣上的梯子
+    g1ladder(g) { const T = plaqueY() + 5; for (let y = T; y < 146; y++) { const k = (y - T) / (146 - T), L = 170 + k * 5; rr(g, L, y, 2, 1, '#a87a48'); rr(g, L + 1, y, 1, 1, '#7a5430'); rr(g, L + 9, y, 2, 1, '#a87a48'); rr(g, L + 10, y, 1, 1, '#7a5430'); if ((y - T) % 6 === 3) { rr(g, L + 2, y, 7, 1, '#c89a60'); rr(g, L + 2, y + 1, 7, 1, '#6a4626'); } } rr(g, 173, 146, 15, 2, 'rgba(0,0,0,0.28)'); },
+    // 掀開匾額掉下來的灰
+    g1dust(g, x, y, t, e) { const s = age(e, t), Y = plaqueY() + 4; for (let i = 0; i < 40; i++) { const v = s * (0.5 + hs(i, 81) * 0.6) - hs(i, 82) * 0.5; if (v <= 0 || v > 2) continue; g.globalAlpha = 0.75 * (1 - v / 2); rr(g, 154 + hs(i, 83) * 34 + sin(t * 3 + i) * 2, Y + v * 18, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? '#c8bca4' : '#9a8e78'); } g.globalAlpha = 1; },
+    // 櫃檯上的東西（位置寫櫃檯面）：兩張帖子、奇物、更漏、輿圖、青銅鑰匙
+    g1cards(g, x, y, t) { for (const [dx, c, c2, b] of [[-9, '#fffdf6', '#c8c4b8', '#8a98b8'], [3, '#d8382a', '#8a1c16', '#f0c850']]) { rr(g, x + dx, y - 5, 8, 6, c2); rr(g, x + dx, y - 6, 8, 6, c); rr(g, x + dx + 3, y - 5, 2, 4, b); } },
+    g1relic(g, x, y, t) { glow(g, x, y - 4, 20, '#8ad8ff', 0.42 + 0.14 * sin(t * 2)); ell(g, x, y - 4, 3, 3, '#4a7a9a'); rr(g, x - 1, y - 7, 2, 3, '#d8f4ff'); rr(g, x - 3, y - 1, 6, 1, '#2a4a6a'); for (let i = 0; i < 6; i++) { const q = mod(hs(i, 71) + t * 0.3, 1); g.globalAlpha = sin(q * Math.PI) * 0.8; rr(g, x - 8 + hs(i, 72) * 16, y - 4 - q * 14, 1, 1, '#c8f0ff'); } g.globalAlpha = 1; },
+    g1clep(g, x, y, t) { rr(g, x - 5, y - 13, 11, 8, '#a8743a'); rr(g, x - 5, y - 13, 11, 1, '#f0c878'); rr(g, x - 5, y - 12, 2, 6, '#d09a54'); rr(g, x + 4, y - 12, 2, 6, '#704820'); rr(g, x - 6, y - 14, 13, 1, '#c88c48'); rr(g, x, y - 20, 1, 6, '#e8d8a8'); rr(g, x - 1, y - 21, 3, 1, '#f0c878'); rr(g, x - 4, y - 5, 2, 3, '#704820'); rr(g, x + 3, y - 5, 2, 3, '#704820'); rr(g, x - 4, y - 2, 9, 3, '#8a5a2c'); rr(g, x - 3, y - 2, 7, 1, '#9ad8f0'); const q = mod(t, 1.6); if (q < 0.4) rr(g, x, y - 5 + q * 8, 1, 2, '#c8f0ff'); else if (q < 0.7) rr(g, x - 1, y - 3, 3, 1, '#ffffff'); },
+    g1map(g, x, y) { rr(g, x - 12, y - 6, 25, 9, '#8a6a40'); rr(g, x - 11, y - 7, 23, 9, '#f0e2bc'); rr(g, x - 12, y - 8, 2, 11, '#c8a060'); rr(g, x + 11, y - 8, 2, 11, '#c8a060'); for (let i = 0; i < 18; i++) rr(g, x - 9 + i, y - 3 + R0(sin(i * 0.7) * 2), 1, 1, '#a04a30'); rr(g, x - 7, y - 6, 4, 2, '#7a9a6a'); rr(g, x + 3, y - 5, 5, 2, '#6a8ab0'); rr(g, x + 5, y - 1, 1, 1, '#d8382a'); },
+    // 門檻上的茶葉罐和布老虎
+    g1gifts(g, x, y) { rr(g, x - 13, y, 27, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 11, y - 8, 8, 8, '#e8e4d8'); rr(g, x - 11, y - 8, 2, 8, '#ffffff'); rr(g, x - 5, y - 8, 2, 8, '#b8b0a0'); rr(g, x - 10, y - 10, 6, 2, '#6a8a5a'); rr(g, x - 9, y - 6, 4, 3, '#6a8a5a'); rr(g, x + 2, y - 6, 9, 5, '#f0a030'); rr(g, x + 9, y - 9, 6, 6, '#ffb848'); rr(g, x + 9, y - 10, 2, 1, '#d8382a'); rr(g, x + 13, y - 10, 2, 1, '#d8382a'); rr(g, x + 10, y - 7, 1, 1, '#1a1010'); rr(g, x + 13, y - 7, 1, 1, '#1a1010'); rr(g, x + 11, y - 5, 2, 1, '#fffaf0'); for (const k of [3, 5, 7]) rr(g, x + k, y - 6, 1, 3, '#7a4010'); rr(g, x + 3, y - 1, 2, 1, '#c87820'); rr(g, x + 8, y - 1, 2, 1, '#c87820'); rr(g, x, y - 8, 2, 3, '#f0a030'); },
+    // 殷照夜弟弟的布老虎（放在櫃檯上）
+    g1tiger(g, x, y) { rr(g, x - 7, y, 16, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 6, y - 6, 9, 5, '#e09838'); rr(g, x - 6, y - 6, 9, 1, '#f8c060'); rr(g, x + 1, y - 9, 6, 6, '#f0ac44'); rr(g, x + 1, y - 10, 2, 1, '#c83028'); rr(g, x + 5, y - 10, 2, 1, '#c83028'); rr(g, x + 2, y - 7, 1, 1, '#1a1010'); rr(g, x + 5, y - 7, 1, 1, '#1a1010'); rr(g, x + 3, y - 5, 2, 1, '#fff4e0'); for (const k of [-4, -2, 0]) rr(g, x + k, y - 6, 1, 3, '#7a4010'); rr(g, x - 5, y - 1, 2, 1, '#b87020'); rr(g, x, y - 1, 2, 1, '#b87020'); rr(g, x - 8, y - 8, 2, 3, '#e09838'); },
+    // 窗台上的白鴿
+    g1dove(g, x, y, t) { const b = mod(t, 2.6) < 0.3 ? 1 : 0; rr(g, x - 3, y - 4, 7, 4, '#ffffff'); rr(g, x - 6, y - 3, 3, 2, '#dce4f0'); rr(g, x + 2, y - 7 + b, 4, 4, '#ffffff'); rr(g, x + 6, y - 5 + b, 1, 1, '#f0a040'); rr(g, x + 4, y - 6 + b, 1, 1, '#1a1010'); rr(g, x - 2, y - 3, 5, 2, '#dce4f0'); rr(g, x - 1, y, 1, 1, '#e07040'); rr(g, x + 1, y, 1, 1, '#e07040'); rr(g, x + 1, y - 1, 3, 2, '#f4e0b0'); },
+    // 桌上、門邊的一盞燈（海若的）
+    g1lamp(g, x, y, t) { const f = 0.9 + 0.1 * sin(t * 6); glow(g, x, y - 5, 26, '#ffb45c', 0.5 * f); rr(g, x - 3, y - 9, 7, 8, '#7a5a30'); rr(g, x - 2, y - 8, 5, 6, '#ffdc8a'); rr(g, x - 1, y - 7, 3, 4, '#fff8d8'); rr(g, x - 4, y - 10, 9, 1, '#4a3418'); rr(g, x - 4, y - 1, 9, 1, '#4a3418'); rr(g, x, y - 13, 1, 3, '#4a3418'); },
+    // 桌上的兩碗麵：一碗平常的、一碗缺了口的舊碗
+    g1noodle(g, x, y, t) { const one = (X, o) => { rr(g, X - 5, y - 5, 10, 1, o ? '#d8ccb0' : '#fffaf0'); rr(g, X - 5, y - 4, 10, 2, o ? '#b8a888' : '#e8e4da'); rr(g, X - 4, y - 2, 8, 1, o ? '#8a7a5c' : '#b8b4a8'); rr(g, X - 4, y - 5, 8, 1, '#f4dc98'); rr(g, X - 2, y - 6, 3, 1, '#ffeeb8'); if (o) rr(g, X + 3, y - 5, 2, 2, '#4a2a20'); smoke(g, X, y - 7, t + X, { n: 7, h: 20, a: 0.42, w: 5 }); }; one(x - 8, false); one(x + 8, true); },
+    // 除夕：幾張桌子併成的長桌
+    g1long(g, x, y, t) {
+      rr(g, x - 66, y, 134, 4, 'rgba(0,0,0,0.32)'); rr(g, x - 64, y - 14, 128, 9, '#8a5a38'); rr(g, x - 64, y - 14, 128, 1, '#b8845a'); rr(g, x - 64, y - 5, 128, 4, '#5e3a22'); for (const d of [-62, -22, 18, 58]) rr(g, x + d, y - 1, 4, 4, '#4a2c18');
+      rr(g, x - 58, y - 13, 116, 6, '#c8382a'); rr(g, x - 58, y - 13, 116, 1, '#f0705a'); rr(g, x - 58, y - 8, 116, 1, '#8a1c16');
+      const D = [['#e0a050', 4], ['#6aa84a', 3], ['#f4ecd8', 3], ['#c85a3a', 5], ['#e8c868', 3], ['#a86a3a', 4], ['#d8d0f0', 3], ['#8a4a2a', 5], ['#7ab860', 3], ['#f0b850', 4], ['#d87050', 3]];
+      D.forEach(([c, h], i) => { const px = x - 56 + i * 10.3; plate(g, px, y - 10, 8); rr(g, px + 1, y - 10 - h, 6, h, c); rr(g, px + 2, y - 10 - h, 3, 1, sh(c, 0.35)); });
+      for (const d of [-40, 0, 38]) smoke(g, x + d, y - 16, t + d, { n: 6, h: 18, a: 0.26 });
+    },
+    // 吃完以後疊起來的碗盤
+    g1stack(g, x, y) { for (const [d, n] of [[-6, 6], [6, 9]]) { for (let k = 0; k < n; k++) { rr(g, x + d - 5, y - 2 - k * 2, 10, 1, '#fffaf0'); rr(g, x + d - 4, y - 1 - k * 2, 8, 1, '#a8a498'); } } },
+    // 灶上滾著的鍋
+    g1pot(g, x, y, t) { rr(g, x - 6, y - 4, 13, 4, '#3a3a42'); rr(g, x - 7, y - 5, 15, 1, '#6a6a76'); rr(g, x - 5, y - 5, 11, 1, '#f0e8d0'); for (let i = 0; i < 3; i++) rr(g, x - 4 + hs(i, R0(t * 5)) * 9, y - 6, 2, 1, '#ffffff'); smoke(g, x, y - 7, t, { n: 10, h: 26, a: 0.5, w: 7 }); },
+    g1stackT(g, x, y) { P.g1stack(g, x, y - 13); },   // 疊在長桌上
+    // 食仙的湯勺，放在一只空碗裡（桌上）
+    g1spoon(g, x, y, t) { rr(g, x - 6, y - 5, 12, 1, '#fffaf0'); rr(g, x - 6, y - 4, 12, 2, '#e4e0d4'); rr(g, x - 5, y - 2, 10, 1, '#b8b4a8'); for (let k = 0; k < 9; k++) rr(g, x + 1 + k * 0.8, y - 6 - k, 2, 1, k < 2 ? '#c89a40' : '#ffe08a'); glow(g, x + 4, y - 8, 12, '#ffe49a', 0.3 + 0.12 * sin(t * 2.4)); },
+    // 山腰上的那道縫：放上場以後慢慢合起來
+    g1crack(g, x, y, t, e) {
+      const u = 1 - ease((age(e, t) - 1.2) / 7); if (u < 0.03) return; const H = 46;
+      glow(g, x, y - 24, 30, '#ffd890', 0.4 * u);
+      for (let k = 0; k < H; k++) { const v = k / H, w = sin(v * Math.PI) * 7 * u, c = x + jag(v) * 1.2; if (w < 0.4) { rr(g, c, y - k, 1, 1, '#3a2c20'); continue; } rr(g, c - w - 1, y - k, w * 2 + 2, 1, '#2a1e18'); rr(g, c - w, y - k, w * 2, 1, '#f0c870'); if (w > 2) rr(g, c - w + 2, y - k, w * 2 - 4, 1, '#fff2c8'); }
+    },
+    // 時間倒著走：雪從地上往天上飄，桃花一朵一朵飄回枝頭
+    g1upsnow(g, x, y, t) { const a0 = g.globalAlpha; for (let i = 0; i < 90; i++) { const q = mod(hs(i, 71) - t * (0.06 + hs(i, 72) * 0.05) * -1, 1), px = mod(hs(i, 73) * 330 + sin(t * 0.7 + i) * 7, 320), py = 180 - q * 190; g.globalAlpha = a0 * (0.5 + hs(i, 74) * 0.5) * Math.min(1, q * 8, (1 - q) * 6); rr(g, px, py, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? '#ffb8cc' : '#ffffff'); } g.globalAlpha = a0; },
+    // 後院的菜長到膝蓋（兩塊田各兩排）
+    g1veg(g, x, y, t) { for (let r = 0; r < 2; r++) for (let i = 0; i < 14; i++) { const px = (i < 7 ? 109 : 175) + (i % 7) * 8, py = y - 21 + r * 18, w = R0(sin(t * 1.3 + i * 0.7 + r) * 0.8), c = ['#3f8a4a', '#56a456', '#7cc468'][R0(hs(i, r + 31) * 2)]; rr(g, px - 3, py, 7, 1, 'rgba(0,0,0,0.3)'); rr(g, px, py - 9, 2, 9, '#cfe4b4'); for (const [dx, h] of [[-4, 8], [-2, 12], [1, 13], [3, 9]]) { rr(g, px + dx + w, py - h, 3, h - 3, c); rr(g, px + dx + w, py - h, 1, h - 4, sh(c, 0.3)); } } },
+    // 叔父帶回來的那只缺了口的舊碗、桌子右邊的燈、灶上的一縷煙、拍在櫃檯上的告示
+    g1bowl(g, x, y) { rr(g, x - 9, y + 1, 18, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 10, y - 1, 20, 2, '#7a5a3a'); rr(g, x - 6, y - 6, 12, 1, '#d8ccb0'); rr(g, x + 2, y - 6, 2, 1, '#6a5a40'); rr(g, x - 6, y - 5, 12, 2, '#b8a888'); rr(g, x - 5, y - 3, 10, 2, '#8a7a5c'); },
+    g1lampR(g, x, y, t) { P.g1lamp(g, x + 7, y, t); },
+    g1smoke(g, x, y, t) { smoke(g, x, y - 6, t, { n: 12, h: 46, a: 0.4 }); glow(g, x, y - 2, 14, '#ff9a3c', 0.35 + 0.1 * sin(t * 7)); },
+    g1notice(g, x, y) { rr(g, x - 7, y - 6, 15, 8, '#8a7a5c'); rr(g, x - 7, y - 7, 15, 8, '#f0e6cc'); for (let i = 0; i < 3; i++) rr(g, x - 5, y - 5 + i * 2, 8 - i, 1, '#3a3028'); rr(g, x + 4, y - 3, 3, 3, '#c83028'); },
+    // 一圈一圈散開的聲音（銅鈴、匾額、更漏）
+    // 年底接著播的成就、夥伴結局：鏡中客的古鏡、御賜的匾額（蓋著紅綢／揭開）、北斗（第七顆空著）、一疊錢箱、祕境帶回來的東西、茶樹、小桃樹、掛在門上的畫戟
+    g1mirror(g, x, y, t) { const k = 0.5 + 0.5 * sin(t * 1.6); glow(g, x, y - 18, 20, '#bcd8f8', 0.22 + 0.12 * k); rr(g, x - 8, y, 17, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 6, y - 3, 13, 3, '#5a3a20'); rr(g, x - 1, y - 6, 3, 4, '#7a5230'); ell(g, x, y - 18, 10, 13, '#5e4220'); ell(g, x, y - 18, 9, 12, '#a07838'); ell(g, x, y - 18, 7, 10, '#5a6e86'); ell(g, x, y - 18, 6, 9, '#a8c4dc'); for (let i = 0; i < 8; i++) rr(g, x - 4 + i * 0.8, y - 15 - i * 1.2, 2, 1, '#e8f4ff'); rr(g, x - 1, y - 32, 3, 2, '#e0b860'); },
+    g1gold0(g, x, y) { rr(g, x - 17, y + 1, 35, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 17, y - 15, 35, 14, '#8a1c16'); rr(g, x - 17, y - 15, 35, 11, '#c8302a'); rr(g, x - 17, y - 15, 35, 1, '#f0705a'); for (const d of [-12, -4, 5, 12]) rr(g, x + d, y - 13, 1, 11, '#a0241e'); rr(g, x - 3, y - 13, 7, 6, '#e8403a'); rr(g, x - 1, y - 11, 3, 2, '#8a1c16'); },
+    g1gold1(g, x, y, t) {
+      glow(g, x, y - 8, 28, '#ffd870', 0.34 + 0.1 * sin(t * 2.4)); rr(g, x - 17, y + 1, 35, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 18, y - 16, 37, 15, '#7a5414'); rr(g, x - 17, y - 15, 35, 13, '#e0b040'); rr(g, x - 17, y - 15, 35, 1, '#fff0b0'); rr(g, x - 15, y - 13, 31, 9, '#5a1a18');
+      const W = ['11111/00100/11111/00100/01010/10001', '11111/00100/00110/00101/00100/00100', '00000/00000/11111/00000/00000/00000', '01011/11001/01111/01001/01011/01111'];   // 天下一味
+      W.forEach((m, i) => m.split('/').forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '1') rr(g, x - 14 + i * 7.5 + c, y - 12 + r, 1, 1, '#ffe08a'); }));
+    },
+    g1dipper(g, x, y, t) {   // 斗柄末端的第七顆是空的
+      const st = [[-26, 6], [-24, 16], [-9, 18], [-6, 8], [7, 4], [17, 0]];
+      for (let i = 0; i < 5; i++) for (let k = 1; k < 7; k++) { const u = k / 7; g.globalAlpha = 0.16; rr(g, x + st[i][0] + (st[i + 1][0] - st[i][0]) * u, y + st[i][1] + (st[i + 1][1] - st[i][1]) * u, 1, 1, '#cfe0ff'); }
+      st.forEach(([dx, dy], i) => { const k = 0.6 + 0.4 * sin(t * 2.6 + i * 1.3); g.globalAlpha = 1; glow(g, x + dx, y + dy, 7, '#cfe0ff', 0.35 * k); g.globalAlpha = 0.6 + 0.4 * k; rr(g, x + dx, y + dy, 2, 2, '#ffffff'); if (k > 0.8) { rr(g, x + dx - 1, y + dy, 4, 1, '#dce8ff'); rr(g, x + dx, y + dy - 1, 1, 4, '#dce8ff'); } }); g.globalAlpha = 1;
+    },
+    g1chest(g, x, y) { const box = (X, Y, o) => { rr(g, X - 8, Y - 9, 17, 9, '#3a2214'); rr(g, X - 7, Y - 8, 15, 7, '#8a5230'); rr(g, X - 7, Y - 8, 15, 2, '#a86a40'); rr(g, X - 5, Y - 8, 1, 7, '#c8983a'); rr(g, X + 5, Y - 8, 1, 7, '#c8983a'); rr(g, X - 1, Y - 6, 3, 3, '#f0c850'); if (o) { rr(g, X - 6, Y - 11, 13, 3, '#f0c040'); for (let i = 0; i < 6; i++) rr(g, X - 5 + i * 2, Y - 12 + (i % 2), 2, 1, i % 2 ? '#fff0a0' : '#ffd860'); } };
+      rr(g, x - 20, y, 42, 1, 'rgba(0,0,0,0.3)'); box(x - 10, y); box(x + 9, y); box(x - 10, y - 9); box(x + 9, y - 9); box(x, y - 18); box(x - 1, y - 27, true); },
+    g1loot(g, x, y, t) {   // 巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛、撞鐘的木杵
+      rr(g, x - 34, y, 70, 1, 'rgba(0,0,0,0.3)'); ell(g, x - 16, y - 7, 17, 11, '#24382e'); ell(g, x - 16, y - 8, 15, 9, '#4a6a52'); for (const [dx, dy] of [[-24, -9], [-16, -12], [-8, -9], [-20, -4], [-12, -4]]) { ell(g, x + dx, y + dy, 3, 2, '#7a9a70'); rr(g, x + dx - 1, y + dy - 1, 2, 1, '#a8c490'); } rr(g, x - 34, y - 2, 36, 3, '#24382e');
+      for (const [dx, h] of [[4, 9], [8, 13], [12, 8]]) { for (let k = 0; k < h; k++) rr(g, x + dx + k * 0.2, y - k, Math.max(1, 4 - k * 0.3), 1, k % 4 === 0 ? '#ffffff' : '#a8c4dc'); }
+      for (const [dx, c] of [[18, '#c8783a'], [23, '#d88a48'], [28, '#b0642c']]) { ell(g, x + dx, y - 3, 4, 3, '#5a3014'); ell(g, x + dx, y - 3, 3, 2, c); rr(g, x + dx - 1, y - 5, 2, 1, '#ffd0a0'); }
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 14; k++) rr(g, x + 15 + i * 4 + sin(k * 0.3 + i) * 2, y - 8 - k, k > 9 ? 3 : 2, 1, k > 10 ? '#ffe080' : ['#58b0c8', '#e06a6a', '#8a7ad8'][i]);
+      for (let k = 0; k < 30; k++) rr(g, x - 32 + k, y - 13 - k * 0.42, 1, 4, k > 25 ? '#c8983a' : '#7a5230'); },
+    g1tea(g, x, y, t) { const w = R0(sin(t * 1.2)); rr(g, x - 9, y, 19, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 6, y - 2, 13, 2, '#5a4028'); rr(g, x, y - 8, 1, 7, '#6a4a2a'); rr(g, x - 3, y - 10, 1, 5, '#6a4a2a'); rr(g, x + 3, y - 11, 1, 5, '#6a4a2a'); for (const [dx, dy, r] of [[-5, -13, 4], [4, -14, 4], [0, -18, 5], [0, -11, 4]]) { ell(g, x + dx, y + dy + 1, r, r - 1, '#1e4a2c'); ell(g, x + dx + w * 0.4, y + dy, r - 1, r - 2, '#3a7a44'); rr(g, x + dx - 1, y + dy - 1, 2, 1, '#7ab868'); } rr(g, x - 1, y - 23, 1, 2, '#b8e090'); rr(g, x + 1, y - 23, 1, 2, '#b8e090'); },
+    g1sap(g, x, y, t) { const w = sin(t * 1.1) * 0.8; rr(g, x - 9, y, 19, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 7, y - 2, 15, 2, '#5a4028'); for (let k = 0; k < 22; k++) rr(g, x + sin(k * 0.22) * 1.6 + w * k / 22, y - 2 - k, k < 8 ? 2 : 1, 1, '#6a4630'); for (const [dx, dy, L, d] of [[1, -12, 9, 1], [0, -15, 8, -1], [1, -19, 7, 1], [0, -21, 6, -1]]) for (let k = 0; k < L; k++) { rr(g, x + dx + d * k + w, y + dy - k * 0.8, 1, 1, '#7a5238'); if (k % 3 === 2) rr(g, x + dx + d * k + w, y + dy - k * 0.8 - 1, 2, 1, '#f0a8b8'); } rr(g, x - 4, y - 3, 1, 1, '#d8d0c0'); },
+    g1grill(g, x, y, t) { const f = 0.8 + 0.2 * sin(t * 7); rr(g, x - 13, y, 28, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 11, y - 3, 2, 4, '#3a3a42'); rr(g, x + 10, y - 3, 2, 4, '#3a3a42'); rr(g, x - 13, y - 9, 27, 6, '#4a4a54'); rr(g, x - 13, y - 9, 27, 1, '#7a7a88'); for (let i = 0; i < 8; i++) rr(g, x - 11 + i * 3, y - 8, 2, 1, (i + R0(t * 3)) % 3 ? '#ff8a30' : '#ffd070'); glow(g, x, y - 9, 24, '#ff9a3c', 0.4 * f); rr(g, x - 15, y - 14, 1, 6, '#6a5a48'); rr(g, x + 15, y - 14, 1, 6, '#6a5a48'); rr(g, x - 17, y - 14, 35, 1, '#8a8a98'); ell(g, x - 2, y - 14, 8, 4, '#6a3414'); ell(g, x - 2, y - 15, 7, 3, '#c87430'); rr(g, x - 6, y - 17, 6, 1, '#f0b060'); rr(g, x + 5, y - 14, 7, 2, '#f0e4cc'); smoke(g, x, y - 17, t, { n: 9, h: 34, a: 0.3 }); },
+    g1fog(g, x, y, t) { const a0 = g.globalAlpha; for (let i = 0; i < 26; i++) { const w = 70 + hs(i, 51) * 90, px = mod(hs(i, 52) * 420 + t * (4 + hs(i, 53) * 6), 440) - 110, py = 84 + hs(i, 54) * 92; for (let k = 0; k < 5; k++) { g.globalAlpha = a0 * 0.07; rr(g, px + k * w * 0.08, py - 5 + k, w * (1 - k * 0.16), 12 - k * 2, '#d4deee'); } } g.globalAlpha = a0; },
+    g1halberd(g, x, y) { for (let k = 0; k < 34; k++) rr(g, x, y - k, 2, 1, k % 9 === 0 ? '#c8983a' : '#6a2a20'); rr(g, x, y - 42, 2, 9, '#e8f0f8'); rr(g, x + 1, y - 42, 1, 9, '#8a9aac'); rr(g, x - 5, y - 38, 2, 7, '#dce6f0'); rr(g, x - 4, y - 39, 1, 9, '#aab8c8'); rr(g, x - 3, y - 35, 3, 1, '#c8983a'); rr(g, x - 1, y - 32, 4, 3, '#c8302a'); rr(g, x, y - 29, 2, 3, '#e8503a'); },
+    g1ring(g, x, y, t, e) { const s = age(e, t); for (let k = 0; k < 3; k++) { const v = (s - k * 0.45) / 1.6; if (v <= 0 || v >= 1) continue; g.globalAlpha = 0.6 * (1 - v); for (let a = 0; a < 40; a++) { const q = a / 40 * Math.PI * 2; rr(g, x + Math.cos(q) * v * 34, y + sin(q) * v * 20, 1, 1, '#ffe8a8'); } } g.globalAlpha = 1; },
+  };
+  // 沙漏之心：主線結局有兩段在那裡演，直接用祕境那一層的背景
+  Village141.paint('hourglass_heart', '沙漏之心', (g) => { try { g.drawImage(Explore.bgFor('jl5').c, 0, 0); } catch (e) { Dbg.err(e, 'v198place'); } });
+  Stage140.MAP.hourglass_heart = 1; Stage140.SPOT.hourglass_heart = Object.assign({}, Stage140.SPOT.sword_cliff);
+  const old = Village141.prop197;
+  Village141.prop197 = (g, e) => {
+    const f = P[e.look.prop197]; if (!f) return old(g, e);
+    if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
+    // 位置寫在櫃檯前緣（y 171～176，排在櫃檯前面）的小東西，往上畫到櫃檯面上
+    const up = Stage140.S.scene === 'f1' && e.x < 100 && e.y > 170 ? 10 : 0;
+    f(g, R0(e.x), R0(e.y) - up, performance.now() / 1000, e); return true;
+  };
+  for (const k in P) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+})();
+// ---------- 支線、夥伴加入、二選一、兩人合演 ----------
+// 赤兔、白鶴、白狼：演出表的臨時人物 'b:horse'、'b:crane'、'b:wolf'，跟駱駝（v157camel）一樣朝右畫，face 是 -1 時翻過來
+//   白鶴的 look.lift 是停在櫃檯上時往上抬幾點；起飛（['fly', …]）的時候會拍翅膀
+// 放在地上的東西：'p:ginseng' 千年老參、'p:basket' 蓋著布的竹籃、'p:grill' 烤肉的炭火
+(function () {
+  const HORSE = { b: '#b8342a', s: '#8a2018', m: '#3a1410', h: '#241410', eye: '#140808', gold: '#e8c040', cloth: '#4a2a5a' };
+  const CRANE = { w: '#fbfbf6', s: '#cfd4da', k: '#23242c', r: '#d8302a', leg: '#4a4a52' };
+  const WOLF = { w: '#eef1f6', s: '#b9c2d0', d: '#7c879a', eye: '#e8b030' };
+  Object.assign(Beast157, {
+    MORE: {
+      // 赤兔：紅馬，金色鞍邊，黑鬃黑尾
+      horse(p, x, y, walk, ph) {
+        const st = walk ? (Math.floor(ph * 7) % 2 ? 1 : -1) : 0;
+        const leg = (lx, d) => { p(HORSE.s, lx + d, y - 9, 2, 5); p(HORSE.b, lx + d * 2, y - 5, 2, 4); p(HORSE.h, lx + d * 2, y - 1, 2, 1); };
+        leg(x - 9, st); leg(x - 6, -st); leg(x + 3, -st); leg(x + 6, st);
+        const sw = !walk && (ph % 4) < 0.6 ? 1 : 0;
+        p(HORSE.m, x - 12 - sw, y - 16, 2, 4); p(HORSE.m, x - 13 - sw, y - 13, 2, 7);
+        p(HORSE.b, x - 10, y - 17, 18, 8); p(HORSE.s, x - 10, y - 10, 18, 1); p('#d24a3c', x - 9, y - 17, 15, 1);
+        p(HORSE.cloth, x - 4, y - 18, 8, 6); p(HORSE.gold, x - 4, y - 13, 8, 1); p(HORSE.h, x - 3, y - 19, 6, 1);
+        const dn = !walk && (ph % 7) > 5.6 ? 1 : 0;
+        p(HORSE.b, x + 6, y - 21, 4, 7); p(HORSE.b, x + 8, y - 25 + dn, 4, 6);
+        p(HORSE.m, x + 5, y - 22, 2, 7); p(HORSE.m, x + 7, y - 26 + dn, 2, 6);
+        p(HORSE.b, x + 9, y - 27 + dn, 6, 4); p(HORSE.b, x + 13, y - 25 + dn, 4, 3); p(HORSE.s, x + 16, y - 24 + dn, 1, 2);
+        p(HORSE.b, x + 9, y - 29 + dn, 1, 2); p(HORSE.b, x + 11, y - 29 + dn, 1, 2);
+        p(HORSE.eye, x + 12, y - 26 + dn); p(HORSE.gold, x + 13, y - 26 + dn, 1, 4); p(HORSE.gold, x + 10, y - 23 + dn, 4, 1);
+      },
+      // 白鶴：站著時偶爾低頭理毛；飛的時候拍翅膀、腿往後伸
+      crane(p, x, y, walk, ph, e) {
+        const fly = e.fly != null;
+        if (!fly) { p(CRANE.leg, x - 2, y - 7, 1, 7); p(CRANE.leg, x + 1, y - 7, 1, 7); p(CRANE.leg, x - 2, y - 1, 2, 1); p(CRANE.leg, x + 1, y - 1, 2, 1); }
+        else { p(CRANE.leg, x - 12, y - 9, 6, 1); }
+        p(CRANE.w, x - 6, y - 12, 11, 5); p(CRANE.w, x - 5, y - 13, 9, 1); p(CRANE.s, x - 5, y - 8, 9, 1); p(CRANE.k, x - 8, y - 11, 3, 3);
+        if (fly) {
+          const up = Math.floor(ph * 7) % 2;
+          for (let i = 0; i < 7; i++) p(i > 4 ? CRANE.k : CRANE.w, x - 3 - i, up ? y - 14 - i * 2 : y - 9 + i, 6, 2);
+        }
+        const dn = !fly && (ph % 6) > 4.8 ? 3 : 0;
+        p(CRANE.w, x + 4, y - 16 + dn, 2, 5); p(CRANE.k, x + 5, y - 20 + dn, 2, 5); p(CRANE.w, x + 5, y - 23 + dn, 3, 3); p(CRANE.r, x + 5, y - 24 + dn, 3, 1);
+        p(CRANE.k, x + 7, y - 22 + dn); p('#c8b060', x + 8, y - 22 + dn, 4, 1);
+        if (e.look.letter) { p('#5a4a3a', x + 10, y - 21 + dn, 6, 5); p('#fbf4e0', x + 11, y - 20 + dn, 4, 3); p('#c8302a', x + 12, y - 19 + dn, 2, 1); }
+      },
+      // 濕透的羊：毛塌著往下滴水，偶爾甩一下頭
+      sheep(p, x, y, walk, ph) {
+        const st = walk ? (Math.floor(ph * 8) % 2 ? 1 : -1) : 0, sk = !walk && (ph % 2.6) < 0.4 ? (Math.floor(ph * 14) % 2 ? 1 : 0) : 0;
+        for (const [lx, d] of [[x - 5, st], [x - 3, -st], [x + 2, -st], [x + 4, st]]) p('#4a4038', lx + d, y - 4, 1, 4);
+        p('#c4bca8', x - 7, y - 10, 12, 7); p('#dcd6c4', x - 6, y - 11, 10, 4); p('#a89e8a', x - 7, y - 4, 12, 1); for (let i = 0; i < 4; i++) p('#a89e8a', x - 5 + i * 3, y - 8, 1, 3);
+        p('#5a4c42', x + 4 + sk, y - 12, 5, 5); p('#3a302a', x + 3 + sk, y - 11, 1, 2); p('#f0ece0', x + 7 + sk, y - 11, 1, 1); p('#dcd6c4', x + 4 + sk, y - 13, 3, 1);
+        const u = (ph * 1.4) % 1; p('#b8d4e8', x - 4, y - 3 + Math.round(u * 3), 1, 1); p('#b8d4e8', x + 1, y - 3 + Math.round(((u + 0.5) % 1) * 3), 1, 1);
+      },
+      // 白狼：站在遠處，偶爾動一下耳朵
+      wolf(p, x, y, walk, ph) {
+        const st = walk ? (Math.floor(ph * 8) % 2 ? 1 : -1) : 0;
+        for (const [lx, d] of [[x - 7, st], [x - 5, -st], [x + 3, -st], [x + 5, st]]) { p(WOLF.s, lx + d, y - 5, 1, 5); }
+        p(WOLF.w, x - 8, y - 11, 14, 6); p(WOLF.s, x - 8, y - 6, 14, 1); p(WOLF.w, x - 12, y - 10, 5, 3); p(WOLF.s, x - 13, y - 8, 3, 2);
+        p(WOLF.w, x + 4, y - 14, 6, 6); p(WOLF.w, x + 9, y - 11, 4, 2); p(WOLF.d, x + 12, y - 11, 1, 1);
+        const ear = (ph % 3) < 0.2 ? 1 : 0;
+        p(WOLF.w, x + 4, y - 16 + ear, 1, 2); p(WOLF.w, x + 7, y - 16 + ear, 1, 2); p(WOLF.eye, x + 8, y - 12);
+      },
+    },
+    more(g, e) {
+      if (e.look.beast157 === 'wolfold') return Beast157.wolfold(g, e);
+      const f = Beast157.MORE[e.look.beast157]; if (!f) return false;
+      const x = Math.round(e.x), y = Math.round(e.y) + (e.dy || 0) - (e.fly != null ? 0 : (e.look.lift || 0)), now = typeof ANIM !== 'undefined' ? ANIM.t : Date.now() / 1000;
+      const walk = !!(e.path && e.path.length);
+      const p = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+      g.save();
+      try {
+        if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
+        if (e.fly == null) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - 9, y - 1, 18, 2); }
+        if (e.face === -1) { g.translate(x * 2, 0); g.scale(-1, 1); }
+        f(p, x, y, walk, (e.phase || 0) + now, e);
+      } finally { g.restore(); }
+      return true;
+    },
+  });
+  Stage140.look('b:horse', { beast157: 'horse' });
+  Stage140.look('b:crane', { beast157: 'crane', lift: 19, letter: true });
+  Stage140.look('b:crane2', { beast157: 'crane', lift: 19 });   // 信拿走以後
+  Stage140.look('b:wolf', { beast157: 'wolf' });
+  Stage140.look('b:sheep', { beast157: 'sheep' });
+  const q = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  Object.assign(Village141.PROP197, {
+    ginseng(g, x, y) {
+      q(g, 'rgba(0,0,0,0.25)', x - 7, y, 14, 1);
+      q(g, '#b8843c', x - 4, y - 5, 8, 4); q(g, '#e8c078', x - 4, y - 5, 7, 2); q(g, '#d8a858', x + 4, y - 4, 4, 1); q(g, '#d8a858', x + 3, y - 2, 5, 1); q(g, '#b8843c', x - 1, y - 1, 5, 1);
+      q(g, '#4a8a3a', x - 7, y - 6, 3, 2); q(g, '#6ab04a', x - 8, y - 9, 3, 3); q(g, '#5a9a40', x - 5, y - 10, 2, 4); q(g, '#e05040', x - 6, y - 11, 2, 2);
+    },
+    basket(g, x, y) {
+      q(g, 'rgba(0,0,0,0.25)', x - 8, y, 16, 1);
+      q(g, '#6a4a24', x - 7, y - 7, 14, 7); q(g, '#a87c40', x - 6, y - 6, 12, 5); for (let i = 0; i < 4; i++) q(g, '#8a6230', x - 5 + i * 3, y - 6, 1, 5);
+      q(g, '#c8d4e8', x - 7, y - 9, 14, 3); q(g, '#e8eef8', x - 6, y - 10, 12, 2); q(g, '#8aa0c8', x - 2, y - 9, 1, 2); q(g, '#8aa0c8', x + 3, y - 9, 1, 2);
+      q(g, '#6a4a24', x - 6, y - 14, 1, 5); q(g, '#6a4a24', x + 5, y - 14, 1, 5); q(g, '#6a4a24', x - 5, y - 15, 10, 1);
+    },
+    grill(g, x, y, t) {
+      const f = Math.sin(t * 9) * 0.5 + 0.5;
+      g.save(); g.globalAlpha *= 0.16 + f * 0.08; q(g, '#ffb050', x - 18, y - 16, 36, 20); g.restore();
+      q(g, 'rgba(0,0,0,0.3)', x - 10, y, 20, 1); q(g, '#3a3030', x - 9, y - 4, 18, 4); q(g, '#5a4a44', x - 9, y - 4, 18, 1);
+      q(g, '#ff7a30', x - 7, y - 6 - (f > 0.5 ? 1 : 0), 4, 2); q(g, '#ffd060', x - 1, y - 6 - (f < 0.5 ? 1 : 0), 3, 2); q(g, '#ff7a30', x + 4, y - 6, 3, 2);
+      q(g, '#8a8a92', x - 10, y - 8, 20, 1); q(g, '#8a4a2a', x - 7, y - 10, 5, 2); q(g, '#a85a32', x + 1, y - 10, 6, 2);
+      const s = (t * 0.6) % 1; g.save(); g.globalAlpha *= 0.4 * (1 - s); q(g, '#f0f0f0', x - 2, y - 12 - Math.round(s * 12), 2, 2); q(g, '#f0f0f0', x + 4, y - 14 - Math.round(s * 10), 1, 2); g.restore();
+    },
+  });
+  // 虎牢關的城門：'p:leaf' 是扛著、靠在牆邊的那一扇，'p:leafLie' 是赤兔拖在地上的那一扇
+  Object.assign(Village141.PROP197, {
+    leaf(g, x, y) {
+      q(g, 'rgba(0,0,0,0.3)', x - 16, y, 34, 2);
+      for (let i = 0; i < 62; i++) { const d = Math.round(i * 0.1); q(g, '#5a1c16', x - 16 + d, y - 1 - i, 32, 1); q(g, i % 16 < 2 || i > 59 ? '#4a4a56' : i % 8 === 0 ? '#8a2c22' : '#a83a2c', x - 15 + d, y - 1 - i, 30, 1); }
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) q(g, '#e8c060', x - 11 + c * 6 + 1 + r * 2, y - 11 - r * 16, 2, 2);
+    },
+    leafLie(g, x, y) {
+      q(g, 'rgba(0,0,0,0.3)', x - 28, y, 58, 2);
+      for (let i = 0; i < 9; i++) { q(g, '#5a1c16', x - 28 + i, y - 1 - i, 56, 1); q(g, i === 4 ? '#8a2c22' : '#a83a2c', x - 27 + i, y - 1 - i, 54, 1); }
+      for (let c = 0; c < 8; c++) { q(g, '#e8c060', x - 22 + c * 7, y - 4, 2, 1); q(g, '#e8c060', x - 19 + c * 7, y - 8, 2, 1); }
+      q(g, '#4a4a56', x - 12, y - 9, 2, 9); q(g, '#4a4a56', x + 14, y - 9, 2, 9); q(g, '#c8a878', x + 30, y - 7, 8, 1);
+    },
+  });
+  // 整個畫面的天氣：站位放在 { x: 160, y: 179 }，最後才畫，蓋在大家前面；['hide', 'p:rain'] 就停
+  const hs = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, md = (a, n) => ((a % n) + n) % n;
+  Object.assign(Village141.PROP197, {
+    rain(g, x0, y0, t) {
+      g.save(); g.globalAlpha *= 0.22; q(g, '#22304a', 0, 0, 320, 180); g.restore();
+      g.save(); g.globalAlpha *= 0.7;
+      for (let i = 0; i < 90; i++) { const y = md(hs(i, 2) * 200 + t * (230 + hs(i, 1) * 90), 200) - 12, x = md(hs(i, 3) * 340 - t * 40 - y * 0.2, 340) - 10; q(g, i % 3 ? '#9ab4cc' : '#c8dcea', Math.round(x), Math.round(y), 1, 6); }
+      for (let i = 0; i < 22; i++) { const u = md(t * 2.4 + hs(i, 4), 1), n = Math.floor(t * 2.4 + hs(i, 4)), x = Math.round(hs(i + n * 31, 5) * 320), y = Math.round(96 + hs(i + n * 17, 6) * 80), d = Math.round(u * 3); q(g, '#c8dcea', x - d, y, 1, 1); q(g, '#c8dcea', x + d, y, 1, 1); }
+      g.restore();
+    },
+    snow(g, x0, y0, t) {
+      g.save(); g.globalAlpha *= 0.9;
+      for (let i = 0; i < 60; i++) { const y = md(hs(i, 7) * 190 + t * (12 + hs(i, 8) * 14), 190) - 6, x = md(hs(i, 9) * 330 + Math.sin(t * 0.8 + i) * 5 - t * 3, 330) - 5; q(g, i % 4 ? '#e8eef6' : '#ffffff', Math.round(x), Math.round(y), i % 5 ? 1 : 2, i % 5 ? 1 : 2); }
+      g.restore();
+    },
+  });
+  for (const k of ['ginseng', 'basket', 'grill', 'leaf', 'leafLie', 'rain', 'snow']) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+})();
+// ---------- 羈絆、心意、教招式 ----------
+// 羈絆、心意、學招式用的地上道具和特效（'p:g3_…'，跟 v197festbg 的 PROP 一樣放：['put', 'p:g3_forge', 位置]）
+//   名字後面括號是用在哪裡；跟著人走的（扁擔、頭上的碗、繞著人的光）位置寫 { x: 0, y: 179 }（畫在最前面），自己去找那個人在哪裡
+(function () {
+  if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined' || !Village141.PROP) return;
+  const { rr, sh, ell, hs, mod, table, basket, layer, smoke, glow, fall } = Village141.kit196, R0 = Math.round, sin = Math.sin, cos = Math.cos;
+  const ent = (id) => Stage140.S.ents.find((e) => e.id === id && !e.gone);
+  const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const shade = (g, x, y, w, h) => rr(g, x - w / 2, y - 1, w, h || 3, 'rgba(0,0,0,0.26)');
+  const al = (g, a, fn) => { const a0 = g.globalAlpha; g.globalAlpha = a0 * Math.max(0, Math.min(1, a)); try { fn(); } finally { g.globalAlpha = a0; } };
+  // 從放上去那一刻算起幾秒（隔半秒沒畫就當成重新放一次）
+  const ST = {}, since = (k, t) => { const s = ST[k]; if (!s || t - s.l > 0.5 || t < s.l) ST[k] = { s: t, l: t }; else s.l = t; return t - ST[k].s; };
+  const CC = {}, once = (id, fn) => { if (!CC[id]) { const [c, q] = layer(); fn(q); CC[id] = c; } return CC[id]; };
+  const flame = (g, x, y, w, h, t, s, C) => {
+    C = C || ['#e8501a', '#ff9a30', '#ffe488'];
+    for (let i = 0; i < w; i++) {
+      const u = 1 - Math.abs(i / (w - 1) * 2 - 1), k = Math.max(1, R0(h * (0.35 + 0.65 * u) * (0.7 + 0.3 * sin(t * 9 + i * 1.9 + (s || 0)))));
+      rr(g, x + i, y - k, 1, k, C[0]); if (k > 2) rr(g, x + i, y - R0(k * 0.66), 1, R0(k * 0.66), C[1]); if (k > 4) rr(g, x + i, y - R0(k * 0.34), 1, R0(k * 0.34), C[2]);
+    }
+  };
+  const FOX = ['#1f9a86', '#5fe0c0', '#e8fff4'];
+  // 圓木頭堆成的火堆
+  const logs = (g, x, y, t, h) => {
+    shade(g, x, y + 1, 30, 4); ell(g, x, y - 1, 13, 3, '#3a2c26');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; rr(g, x + cos(a) * 13 - 2, y - 1 + sin(a) * 3.4 - 1, 4, 3, i % 2 ? '#8a8682' : '#6e6a68'); rr(g, x + cos(a) * 13 - 2, y - 1 + sin(a) * 3.4 - 1, 4, 1, '#aca8a2'); }
+    for (const [x0, y0, x1, y1] of [[-9, 0, 7, -5], [9, 0, -7, -5], [-3, 1, 3, -6]]) { BGX.line(g, x + x0, y + y0, x + x1, y + y1, '#5a3a22', 3); BGX.line(g, x + x0, y + y0 - 1, x + x1, y + y1 - 1, '#8a5c36', 1); }
+    glow(g, x, y - 8, 42, '#ff8a3a', 0.4 + 0.07 * sin(t * 7)); flame(g, x - 7, y - 3, 15, h || 15, t);
+    for (let i = 0; i < 5; i++) { const u = mod(t * 0.7 + i / 5, 1); al(g, 1 - u, () => rr(g, x + sin(i * 9 + u * 5) * 7, y - 12 - u * 24, 1, 1, '#ffd070')); }
+  };
+  const spit = (g, x, y, fish) => {   // 兩根叉子架著一根橫桿，串著肉（或魚）
+    for (const d of [-17, 17]) { rr(g, x + d, y - 19, 2, 20, '#6a4a2c'); rr(g, x + d, y - 19, 1, 20, '#9a7044'); rr(g, x + d - 2, y - 21, 2, 3, '#7a5636'); rr(g, x + d + 2, y - 21, 2, 3, '#7a5636'); }
+    rr(g, x - 20, y - 19, 41, 1, '#c8a878');
+    for (let i = 0; i < 4; i++) { const px = x - 12 + i * 7; if (fish) { ell(g, px + 1, y - 18, 3, 2, i % 2 ? '#b07038' : '#c88848'); rr(g, px + 3, y - 20, 2, 1, '#8a5228'); rr(g, px + 3, y - 17, 2, 1, '#8a5228'); rr(g, px - 1, y - 19, 1, 1, '#2a1810'); } else { rr(g, px, y - 21, 5, 5, '#a8542c'); rr(g, px, y - 21, 5, 1, '#e09050'); rr(g, px + 1, y - 18, 3, 1, '#7a3418'); rr(g, px + 3, y - 20, 1, 1, '#f0c050'); } }
+  };
+  const sapling = (g, x, y, t, st) => {   // 小桃樹綁著竹竿（st：0 只有葉子、1 開了第一朵、2 滿樹花苞）
+    shade(g, x, y, 26, 4); ell(g, x, y - 1, 11, 3, '#5a4030'); ell(g, x, y - 2, 8, 2, '#76563e');
+    rr(g, x + 5, y - 38, 2, 37, '#a8b060'); rr(g, x + 5, y - 38, 1, 37, '#d0d488'); for (const k of [-30, -21, -11]) rr(g, x + 5, y + k, 2, 1, '#7a8040');
+    const w = sin(t * 1.3) * 0.8;
+    BGX.line(g, x, y - 2, x + 1, y - 18, '#6a4630', 2); BGX.line(g, x + 1, y - 16, x + 2 + w, y - 32, '#7a5438', 1); BGX.line(g, x + 1, y - 18, x - 8 + w, y - 27, '#7a5438', 1); BGX.line(g, x + 1, y - 21, x + 11 + w, y - 29, '#7a5438', 1);
+    rr(g, x, y - 16, 7, 2, '#e8dcb8'); rr(g, x, y - 26, 7, 2, '#e8dcb8');
+    const L = [[-9, -28], [-6, -31], [-11, -25], [2, -34], [5, -31], [-1, -30], [11, -30], [8, -33], [13, -27], [-4, -26], [8, -26], [1, -37], [4, -24], [-7, -23]];
+    L.forEach(([dx, dy], i) => { const lx = x + dx + w * (1 + i % 2), ly = y + dy; rr(g, lx - 1, ly, 4, 2, i % 3 ? '#5c9a46' : '#76b858'); rr(g, lx, ly - 1, 2, 1, '#94d070'); rr(g, lx, ly + 2, 2, 1, '#3e7236'); });
+    if (st === 1) { const fx = x - 9 + w, fy = y - 31; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) rr(g, fx + dx - 1, fy + dy - 1, 3, 3, '#ffb0c8'); rr(g, fx - 1, fy - 1, 3, 3, '#ffe0ea'); rr(g, fx, fy, 1, 1, '#f0b030'); if (sin(t * 3) > 0.4) { rr(g, fx, fy - 5, 1, 2, '#ffffff'); rr(g, fx + 4, fy - 3, 2, 1, '#ffffff'); } }
+    if (st === 2) L.forEach(([dx, dy], i) => { const lx = x + dx + w + (i % 2 ? 2 : -1), ly = y + dy - 1; rr(g, lx, ly, 2, 3, i % 4 ? '#ff9ab8' : '#ffd0de'); rr(g, lx, ly + 2, 2, 1, '#6aa04a'); });
+  };
+  const bloom = (g, ripe) => {   // 後院的老桃樹（SPOT rest 的 tree，樹冠中心大約 284,48）開滿了花
+    const B = [[284, 34, 19, 11], [266, 46, 16, 11], [302, 46, 16, 11], [284, 48, 24, 13], [258, 58, 11, 7], [310, 58, 10, 7], [284, 60, 18, 7]];
+    for (const [x, y, a, b] of B) ell(g, x, y + 2, a, b, '#b8567c'); for (const [x, y, a, b] of B) ell(g, x, y, a, b, '#e88aac'); for (const [x, y, a, b] of B) ell(g, x - 2, y - 3, a * 0.78, b * 0.66, '#f8b4cc'); for (const [x, y, a, b] of B) ell(g, x - 4, y - 5, a * 0.5, b * 0.38, '#ffd8e6');
+    for (let i = 0; i < 460; i++) { const q = B[i % B.length], a = hs(i, 1) * 6.283, r = Math.sqrt(hs(i, 2)) * 1.06, x = q[0] + cos(a) * q[2] * r, y = q[1] + sin(a) * q[3] * r; const c = ['#ffe8f0', '#f8a8c4', '#d8708f', '#ffc4d8', '#c8608a'][i % 5]; rr(g, x, y, i % 7 ? 1 : 2, 1, c); if (i % 11 === 0) { rr(g, x - 1, y, 3, 1, '#fff4f8'); rr(g, x, y - 1, 1, 3, '#fff4f8'); rr(g, x, y, 1, 1, '#f0b840'); } }
+    for (let i = 0; i < 70; i++) rr(g, 248 + hs(i, 5) * 74, 94 + hs(i, 6) * 12, hs(i, 7) > 0.6 ? 2 : 1, 1, i % 3 ? '#f4a8c0' : '#ffd8e4');
+    if (ripe) for (const [x, y] of [[262, 50], [272, 60], [280, 44], [290, 56], [301, 48], [309, 58], [296, 38], [276, 36], [256, 60], [287, 66], [304, 64], [267, 41]]) { ell(g, x, y, 3, 3, '#e8546a'); ell(g, x, y - 1, 2, 2, '#ffb088'); rr(g, x - 1, y - 2, 1, 1, '#fff0d0'); rr(g, x, y - 4, 1, 1, '#5a3a24'); rr(g, x + 1, y - 4, 3, 1, '#6ab04a'); }
+  };
+  const bucket = (g, x, y) => { rr(g, x - 5, y, 11, 9, '#a87844'); rr(g, x - 5, y, 2, 9, '#c89a62'); rr(g, x + 4, y, 2, 9, '#7a5430'); rr(g, x - 5, y + 2, 11, 1, '#5a4a3a'); rr(g, x - 5, y + 6, 11, 1, '#5a4a3a'); rr(g, x - 4, y, 9, 1, '#7ab8e0'); };
+  const star = (g, x, y, c, r) => { rr(g, x, y, 1, 1, '#ffffff'); for (let k = 1; k <= r; k++) al(g, 1 - k / (r + 1), () => { rr(g, x - k, y, 1, 1, c); rr(g, x + k, y, 1, 1, c); rr(g, x, y - k, 1, 1, c); rr(g, x, y + k, 1, 1, c); }); };
+  const post = (g, x, y) => { shade(g, x, y, 18); for (let k = 0; k < 24; k++) { rr(g, x - 6, y - 24 + k, 12, 1, '#8a6038'); rr(g, x - 6, y - 24 + k, 3, 1, '#b0824e'); rr(g, x + 3, y - 24 + k, 3, 1, '#5e3f24'); } ell(g, x, y - 24, 6, 2, '#c89c64'); ell(g, x, y - 24, 3, 1, '#a07844'); for (const k of [-19, -9]) rr(g, x - 6, y + k, 12, 2, '#d8c8a0'); for (let i = 0; i < 7; i++) rr(g, x - 4 + hs(i, 2) * 8, y - 16 + hs(i, 3) * 13, 1, 3, '#6e4a2a'); };
+  const cup = (g, x, y, t) => { rr(g, x - 2, y - 3, 5, 3, '#e8f0e4'); rr(g, x - 2, y - 3, 5, 1, '#7aa060'); rr(g, x - 1, y, 3, 1, '#a8b0a4'); smoke(g, x, y - 4, t, { n: 4, h: 11, a: 0.34, w: 2 }); };
+  const PR = {
+    // 小火爐和風箱（姜鐵兒在後院打鐵；鐵砧由打鐵的動作自己畫）
+    g3_forge(g, x, y, t) {
+      shade(g, x + 4, y, 40, 4); for (let k = 0; k < 16; k++) { const w = 9 + (k > 12 ? 2 : k < 2 ? 1 : 0); rr(g, x - w, y - 16 + k, w * 2, 1, '#7c4c3a'); rr(g, x - w, y - 16 + k, 2, 1, '#b07658'); rr(g, x + w - 3, y - 16 + k, 3, 1, '#50301f'); }
+      for (const k of [-12, -7]) for (let i = 0; i < 4; i++) rr(g, x - 8 + i * 5 + (k === -7 ? 2 : 0), y + k, 1, 4, '#5c3626'); rr(g, x - 10, y - 17, 20, 2, '#946048'); rr(g, x - 10, y - 17, 20, 1, '#cc9474'); rr(g, x - 7, y - 17, 14, 1, '#2a1410');
+      rr(g, x - 4, y - 8, 9, 7, '#1e0e0a'); rr(g, x - 3, y - 6, 7, 5, '#d0441a'); rr(g, x - 2 + sin(t * 6), y - 4, 4, 3, '#ffb040'); rr(g, x, y - 2, 2, 1, '#fff0a0');
+      glow(g, x, y - 16, 40, '#ff8030', 0.42 + 0.08 * sin(t * 7)); flame(g, x - 5, y - 16, 11, 11, t);
+      const p = R0(sin(t * 2.6) * 2); rr(g, x + 13, y - 10, 13, 10, '#8a6238'); rr(g, x + 13, y - 10, 13, 1, '#c09058'); rr(g, x + 13, y - 1, 13, 1, '#5a3e22'); rr(g, x + 10, y - 5, 3, 2, '#5a5048'); rr(g, x + 26, y - 6, 4 + p, 1, '#d8b078'); rr(g, x + 29 + p, y - 8, 2, 5, '#a87c48');
+      for (let i = 0; i < 6; i++) { const u = mod(t * 0.9 + i / 6, 1); al(g, 1 - u, () => rr(g, x + sin(i * 7 + u * 4) * 8, y - 22 - u * 24, 1, 1, i % 2 ? '#ffd070' : '#ff8a40')); } smoke(g, x, y - 28, t, { n: 5, h: 24, a: 0.14, c: '#b8b0a8' });
+    },
+    g3_fire(g, x, y, t) { logs(g, x, y, t); spit(g, x, y); smoke(g, x, y - 22, t, { n: 7, h: 30, a: 0.24 }); },   // 烤肉的火堆
+    g3_fishfire(g, x, y, t) { logs(g, x, y, t); spit(g, x, y, true); smoke(g, x, y - 22, t, { n: 7, h: 30, a: 0.24 }); },   // 烤魚的火堆
+    g3_coal(g, x, y, t) {   // 埋在炭火裡的泥殼
+      shade(g, x, y + 1, 30, 4); ell(g, x, y - 2, 14, 4, '#2e2422'); for (let i = 0; i < 26; i++) rr(g, x - 12 + hs(i, 1) * 24, y - 5 + hs(i, 2) * 6, 2, 1, hs(i, 3) + 0.3 * sin(t * 2 + i) > 0.55 ? '#ff7a30' : hs(i, 4) > 0.5 ? '#8a2a18' : '#4a3a36');
+      ell(g, x, y - 6, 9, 5, '#9a7248'); ell(g, x - 1, y - 8, 7, 3, '#b88c5c'); for (const [a, b] of [[-5, -6], [2, -9], [4, -5], [-1, -4]]) rr(g, x + a, y + b, 3, 1, '#7a5636'); glow(g, x, y - 4, 26, '#ff6a2a', 0.34 + 0.06 * sin(t * 4)); smoke(g, x, y - 12, t, { n: 5, h: 20, a: 0.2 });
+    },
+    g3_chick(g, x, y, t) {   // 泥殼裂開，露出荷葉和雞肉
+      const u = since('chick', t), o = R0(ease(u / 0.4) * 6);
+      shade(g, x, y + 1, 32, 4); ell(g, x, y - 2, 14, 4, '#2e2422'); for (let i = 0; i < 18; i++) rr(g, x - 12 + hs(i, 1) * 24, y - 4 + hs(i, 2) * 5, 2, 1, i % 3 ? '#4a3a36' : '#c84a20');
+      ell(g, x, y - 5, 8, 4, '#4e7a3c'); ell(g, x, y - 6, 6, 3, '#d8923c'); ell(g, x - 1, y - 7, 4, 1, '#ffd078'); rr(g, x + 4, y - 8, 4, 2, '#e8b060'); rr(g, x + 7, y - 9, 2, 2, '#fff0d8');
+      for (const s of [-1, 1]) { const px = x + s * (6 + o); ell(g, px, y - 3, 5, 4, '#9a7248'); ell(g, px - s, y - 4, 3, 2, '#5c4028'); } smoke(g, x, y - 9, t, { n: 14, h: 40, a: 0.5, w: 11 }); glow(g, x, y - 6, 24, '#ffb060', 0.24);
+    },
+    g3_rock(g, x, y) { shade(g, x, y, 34, 4); for (let k = 0; k < 20; k++) { const w = 15 * Math.sqrt(1 - Math.pow(1 - (k + 2) / 22, 2)); rr(g, x - w, y - 20 + k, w * 2, 1, '#7c7a7e'); rr(g, x - w, y - 20 + k, w * 0.7, 1, '#9c9aa0'); rr(g, x + w * 0.45, y - 20 + k, w * 0.55, 1, '#58565c'); } for (let i = 0; i < 12; i++) rr(g, x - 9 + hs(i, 1) * 18, y - 15 + hs(i, 2) * 13, 3, 1, i % 2 ? '#6a686c' : '#b0aeb4'); rr(g, x - 12, y - 2, 6, 2, '#6a8a4a'); },
+    g3_rock2(g, x, y, t) {   // 被一拳打裂的大石頭
+      const u = since('rock', t), o = R0(ease(u / 0.3) * 5); shade(g, x, y, 44, 4);
+      for (const s of [-1, 1]) for (let k = 0; k < 20; k++) { const w = 15 * Math.sqrt(1 - Math.pow(1 - (k + 2) / 22, 2)), j = R0(hs(k, 9) * 3), x0 = s < 0 ? x - w - o : x + o + j, x1 = s < 0 ? x - o - j : x + w + o; if (x1 <= x0) continue; rr(g, x0, y - 20 + k, x1 - x0, 1, s < 0 ? '#8a888e' : '#66646a'); rr(g, s < 0 ? x1 - 2 : x0, y - 20 + k, 2, 1, '#c8c4c0'); }
+      for (let i = 0; i < 12; i++) { const v = Math.min(1, u / 0.5), a = hs(i, 1) * 6.283, d = (8 + hs(i, 2) * 18) * v; rr(g, x + cos(a) * d, y - 2 + sin(a) * 4 - sin(v * Math.PI) * (6 + hs(i, 3) * 14), 2, 2, i % 2 ? '#9c9aa0' : '#6a686c'); }
+      if (u < 1.6) smoke(g, x, y - 4, t, { n: 12, h: 22, a: 0.4 * (1 - u / 1.6), w: 20, c: '#c8c0b4' });
+    },
+    g3_sap(g, x, y, t) { sapling(g, x, y, t, 0); }, g3_sap1(g, x, y, t) { sapling(g, x, y, t, 1); }, g3_sapb(g, x, y, t) { sapling(g, x, y, t, 2); },
+    g3_hive(g, x, y, t) {   // 蜂箱和蜜蜂
+      shade(g, x, y, 24); for (const d of [-7, 5]) rr(g, x + d, y - 4, 2, 4, '#6a4a2c'); rr(g, x - 10, y - 19, 20, 15, '#c89a58'); rr(g, x - 10, y - 19, 2, 15, '#e4bc7c'); rr(g, x + 7, y - 19, 3, 15, '#986e3a'); rr(g, x - 10, y - 12, 20, 1, '#8a6234'); rr(g, x - 12, y - 22, 24, 3, '#8a5a34'); rr(g, x - 12, y - 22, 24, 1, '#b8804e'); rr(g, x - 4, y - 8, 8, 2, '#3a2414'); rr(g, x - 6, y - 5, 12, 1, '#e4bc7c');
+      for (let i = 0; i < 6; i++) { const a = t * (1.2 + i * 0.23) + i * 2.1, r = 10 + i * 3, bx = x + cos(a) * r, by = y - 18 + sin(a * 1.7) * 9; rr(g, bx, by, 2, 1, '#f0b020'); rr(g, bx + 1, by, 1, 1, '#2a1a10'); if (sin(t * 40 + i) > 0) rr(g, bx, by - 1, 1, 1, '#ffffff'); }
+    },
+    g3_bloom(g) { g.drawImage(once('bloom', (q) => bloom(q, 0)), 0, 0); }, g3_ripe(g) { g.drawImage(once('ripe', (q) => bloom(q, 1)), 0, 0); },
+    g3_petal(g, x, y, t) { fall(g, t, 46, ['#ffc4d8', '#f8a0bc', '#ffe4ee'], { v: 13, dx: -9, sway: 9, big: 0.5, turn: true, top: 20 }); },   // 整個畫面飄花瓣
+    g3_osm(g, x, y, t) { fall(g, t, 30, ['#ffd860', '#f0b030', '#fff0a8'], { v: 9, dx: 6, sway: 8, big: 0.2, top: 40 }); },   // 月桂花
+    g3_mill(g, x, y, t) {   // 藥碾子：船形的鐵槽，碾輪前後滾
+      const u = sin(t * 2.4), wx = x + u * 8; shade(g, x, y, 36); for (let k = 0; k < 6; k++) { const w = 17 - k * 1.6; rr(g, x - w, y - 7 + k, w * 2, 1, k < 1 ? '#8a8e96' : k < 3 ? '#5c6068' : '#42464e'); } rr(g, x - 15, y - 7, 30, 1, '#a8acb4'); rr(g, x - 13, y - 6, 26, 2, '#6a7a3a'); for (let i = 0; i < 9; i++) rr(g, x - 12 + i * 2.8, y - 6 - (i % 2), 2, 1, i % 3 ? '#8aa04a' : '#b8c870');
+      rr(g, x - 12, y - 1, 3, 2, '#3a2a1e'); rr(g, x + 9, y - 1, 3, 2, '#3a2a1e'); ell(g, wx, y - 9, 6, 6, '#4a4e56'); ell(g, wx - 1, y - 10, 4, 4, '#7a7e88'); rr(g, wx - 9, y - 10, 19, 2, '#8a5a34'); rr(g, wx - 9, y - 10, 19, 1, '#b88450'); rr(g, wx - 1, y - 10, 3, 3, '#2e3036'); if (Math.abs(u) > 0.85) rr(g, x + (u > 0 ? 14 : -15), y - 9, 1, 1, '#b8c870');
+    },
+    g3_bag(g, x, y, t) {   // 沙包：剛放上來那一下晃得最大
+      const u = since('bag', t), a = sin(u * 5) * 9 * Math.exp(-u * 0.7); shade(g, x, y, 26); rr(g, x - 13, y - 44, 3, 44, '#6a4a2c'); rr(g, x - 13, y - 44, 1, 44, '#9a7044'); rr(g, x - 13, y - 45, 20, 3, '#7a5636'); rr(g, x - 13, y - 45, 20, 1, '#b08250'); rr(g, x - 17, y - 2, 11, 2, '#5a3e24');
+      const bx = x + 4 + a; BGX.line(g, x + 4, y - 42, bx, y - 32, '#d8c090', 1); for (let k = 0; k < 20; k++) { const w = k < 2 || k > 17 ? 5 : 7; rr(g, bx - w + a * k * 0.02, y - 32 + k, w * 2, 1, '#a8804e'); rr(g, bx - w + a * k * 0.02, y - 32 + k, 3, 1, '#c8a068'); rr(g, bx + w - 3 + a * k * 0.02, y - 32 + k, 3, 1, '#7a5a34'); } for (const k of [-27, -18]) rr(g, bx - 7, y + k, 14, 1, '#5a3e24');
+    },
+    g3_post(g, x, y) { post(g, x, y); },   // 木樁
+    g3_palm(g, x, y, t) {   // 木樁上焦紅的掌印
+      const u = since('palm', t); post(g, x, y); const c = u < 0.8 ? '#ff8a50' : '#8a1e14'; rr(g, x - 3, y - 14, 6, 5, c); for (let i = 0; i < 4; i++) rr(g, x - 3 + i * 1.6, y - 18 + (i === 0 || i === 3 ? 1 : 0), 1, 5, c); rr(g, x - 5, y - 13, 3, 2, c); rr(g, x - 2, y - 13, 4, 3, u < 0.8 ? '#ffe0a0' : '#5a100c');
+      if (u < 3) glow(g, x, y - 13, 20, '#ff5030', 0.6 * (1 - u / 3)); smoke(g, x, y - 18, t, { n: 7, h: 24, a: 0.34, c: '#e8b0a0', w: 5 });
+    },
+    g3_stall(g, x, y, t) {   // 甜姑的糖水攤
+      shade(g, x, y, 42, 4); table(g, x - 20, y - 15, 40, 15, '#a8683c', '#e88aa0'); ell(g, x - 8, y - 16, 8, 2, '#7a4a1c'); for (let k = 0; k < 7; k++) { const w = 8 - k * 0.4; rr(g, x - 8 - w, y - 24 + k, w * 2, 1, '#c87a34'); rr(g, x - 8 - w, y - 24 + k, 3, 1, '#f0b060'); } ell(g, x - 8, y - 24, 7, 1, '#f4e0c0'); smoke(g, x - 8, y - 26, t, { n: 8, h: 22, a: 0.42 }); for (const d of [6, 12]) { rr(g, x + d - 3, y - 19, 7, 2, '#ffffff'); rr(g, x + d - 2, y - 17, 5, 2, '#c8d0d8'); rr(g, x + d - 2, y - 20, 5, 1, '#e8a8b8'); }
+      rr(g, x - 19, y - 44, 2, 30, '#7a5636'); rr(g, x + 17, y - 44, 2, 30, '#7a5636'); rr(g, x - 21, y - 47, 42, 9, '#f8e4b0'); rr(g, x - 21, y - 47, 42, 1, '#ffffff'); rr(g, x - 21, y - 39, 42, 1, '#b8904a');
+      for (const [i, o] of [[0, 0], [1, 1], [2, 0], [3, 1]]) { const px = x - 17 + i * 9, py = y - 45 + o; rr(g, px, py, 6, 1, '#c03048'); rr(g, px + 2, py, 1, 5, '#c03048'); rr(g, px, py + 2 + (i % 2), 6, 1, '#c03048'); rr(g, px, py + 5, 6, 1, '#c03048'); if (i % 2) { rr(g, px, py + 1, 1, 4, '#c03048'); rr(g, px + 5, py + 1, 1, 4, '#c03048'); } }
+    },
+    g3_tab(g, x, y) { shade(g, x, y, 28, 4); table(g, x - 13, y - 13, 26, 13, '#8a5a38'); },   // 小方桌
+    g3_tab2(g, x, y, t) { const u = Math.min(1, since('tab', t) / 0.3); shade(g, x, y, 30, 4); for (let k = 0; k < 26; k++) { const d = R0(k / 26 * 8 * u); rr(g, x - 13 + k, y - 13 + d, 1, 3, '#a06c46'); rr(g, x - 13 + k, y - 13 + d, 1, 1, '#c89468'); rr(g, x - 13 + k, y - 10 + d, 1, 1, '#6a4228'); } rr(g, x - 11, y - 10, 3, 10, '#7a4e30'); rr(g, x + 5, y - 2, 10, 3, '#7a4e30'); rr(g, x + 5, y - 2, 10, 1, '#a06c46'); },   // 桌腳斷了
+    g3_pit(g, x, y, t) {   // 米袋摔出來的坑
+      const u = since('pit', t); ell(g, x, y - 1, 17, 5, '#6a4e38'); ell(g, x, y, 14, 4, '#3e2c20'); ell(g, x, y + 1, 10, 2, '#2c1e16'); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; rr(g, x + cos(a) * 18, y - 1 + sin(a) * 6, 3, 2, i % 2 ? '#8a6a4c' : '#a8845e'); } Village141.kit196.sack(g, x - 11, y + 1, 22, 15, '#d8c090'); rr(g, x - 4, y - 8, 8, 5, '#c04a38'); if (u < 1.5) smoke(g, x, y - 2, t, { n: 14, h: 20, a: 0.45 * (1 - u / 1.5), w: 26, c: '#c8b094' });
+    },
+    g3_shard(g, x, y) { for (let i = 0; i < 26; i++) { const px = x - 32 + hs(i, 11) * 64, py = y - 6 + hs(i, 12) * 14; rr(g, px, py + 1, 4, 1, 'rgba(0,0,0,0.2)'); rr(g, px, py, 2 + i % 3, 1, i % 4 ? '#f4f0e8' : '#7aa0c8'); if (i % 3 === 0) rr(g, px + 1, py - 1, 2, 1, '#ffffff'); } },   // 滿地的碎碗
+    g3_bell(g, x, y, t) {   // 掛在門邊的小銅鈴
+      const u = since('bell', t), a = sin(t * 2.2) * 0.8 + sin(u * 11) * 3 * Math.exp(-u * 1.1); rr(g, x - 4, y - 12, 9, 2, '#5a3a22'); rr(g, x, y - 10, 1, 3, '#c03028'); const bx = x + a; rr(g, bx - 1, y - 7, 3, 1, '#ffe8a0'); rr(g, bx - 2, y - 6, 5, 3, '#e0a838'); rr(g, bx - 3, y - 3, 7, 1, '#f8d070'); rr(g, bx - 2, y - 6, 1, 3, '#fff0b8'); rr(g, bx + 2, y - 6, 1, 3, '#a87420'); rr(g, bx + a * 0.3, y - 2, 1, 2, '#8a5a18'); rr(g, bx, y, 1, 4, '#c03028'); glow(g, x, y - 5, 14, '#ffd060', 0.2);
+      if (u < 1.8) for (let i = 0; i < 2; i++) { const v = u / 1.4 - i * 0.25; if (v > 0 && v < 1) for (let k = 0; k < 26; k++) { const q = k / 26 * 6.283; al(g, (1 - v) * 0.7, () => rr(g, x + cos(q) * (5 + v * 22), y - 5 + sin(q) * (5 + v * 17), 1, 1, '#ffe8a8')); } }
+    },
+    g3_sign(g, x, y) {   // 雲來醫館的小木牌
+      rr(g, x - 1, y - 32, 2, 3, '#5a4a3a'); rr(g, x - 7, y - 29, 14, 27, '#b8864e'); rr(g, x - 7, y - 29, 14, 1, '#e4b87c'); rr(g, x - 7, y - 29, 1, 27, '#d8a868'); rr(g, x + 6, y - 29, 1, 27, '#7e5830'); rr(g, x - 7, y - 3, 14, 1, '#6e4a28'); rr(g, x - 5, y - 27, 10, 23, '#f0dcb0');
+      for (let i = 0; i < 4; i++) { const py = y - 26 + i * 5.6; rr(g, x - 3, py, 6, 1, '#2a2018'); rr(g, x - 3, py + 2, 6, 1, '#2a2018'); rr(g, x + (i % 2 ? -2 : 1), py, 1, 4, '#2a2018'); if (i % 2) rr(g, x - 3, py + 3, 6, 1, '#2a2018'); } rr(g, x + 2, y - 7, 2, 2, '#c03028');
+    },
+    g3_arrow(g, x, y) { rr(g, x - 13, y - 1, 26, 1, '#e8d8b0'); rr(g, x - 13, y, 26, 1, '#8a6a44'); rr(g, x + 13, y - 2, 2, 3, '#c8d0d8'); rr(g, x + 15, y - 1, 2, 1, '#f4f8fc'); for (let i = 0; i < 4; i++) { rr(g, x - 15 + i * 2, y - 3, 2, 2, '#ffffff'); rr(g, x - 15 + i * 2, y + 1, 2, 2, '#dce4ec'); } rr(g, x - 6, y - 2, 1, 4, '#c03028'); rr(g, x + 6, y - 2, 1, 4, '#c03028'); },   // 門楣上的白羽箭
+    g3_lamp(g, x, y, t) { rr(g, x - 3, y - 1, 7, 2, 'rgba(0,0,0,0.3)'); glow(g, x, y - 7, 34, '#ffc060', 0.5 + 0.06 * sin(t * 5)); rr(g, x - 1, y - 14, 3, 2, '#5a4030'); rr(g, x - 4, y - 12, 9, 11, '#6a4a2c'); rr(g, x - 3, y - 11, 7, 9, '#ffd070'); rr(g, x - 1, y - 9, 3, 6, '#fff8d0'); rr(g, x - 4, y - 7, 9, 1, '#8a6238'); rr(g, x, y - 11, 1, 9, '#8a6238'); rr(g, x - 5, y - 1, 11, 1, '#4a3220'); },   // 門口的小燈
+    g3_lamp2(g, x, y, t) { PR.g3_lamp(g, x, y, t); },   // 旁邊多掛的那一盞
+    g3_bowl3(g, x, y) { for (const d of [-10, 0, 10]) { rr(g, x + d - 4, y - 1, 9, 1, 'rgba(0,0,0,0.3)'); rr(g, x + d - 4, y - 4, 9, 2, '#e8e0d0'); rr(g, x + d - 3, y - 2, 7, 1, '#b8ac98'); rr(g, x + d - 3, y - 4, 7, 1, '#c89048'); rr(g, x + d - 4, y - 3, 9, 1, '#5a78a8'); } },   // 桌上的三碗酒
+    g3_coinrow(g, x, y, t) { for (let i = 0; i < 6; i++) { const px = x - 15 + i * 6; ell(g, px, y - 2, 2, 2, '#8a5a18'); ell(g, px, y - 3, 2, 2, '#e8b848'); rr(g, px, y - 3, 1, 1, '#6a4010'); if ((i + Math.floor(t * 1.5)) % 6 === 0) rr(g, px - 1, y - 5, 1, 1, '#fff8d0'); } },   // 排成一排的六枚銅板
+    g3_couplet(g, x, y) { for (const d of [-21, 17]) { rr(g, x + d, y, 5, 26, '#b02430'); rr(g, x + d, y, 5, 1, '#e8b848'); rr(g, x + d, y + 25, 5, 1, '#e8b848'); for (let k = 0; k < 5; k++) { rr(g, x + d + 1, y + 3 + k * 4 + (k > 2 ? 1 : 0), 3, 1, '#2a1410'); rr(g, x + d + 2, y + 2 + k * 4 + (k > 2 ? 1 : 0), 1, 3, '#2a1410'); } } },   // 門邊的對聯
+    g3_flag(g, x, y, t) {   // 鎮遠鏢局的舊鏢旗
+      rr(g, x - 4, y - 1, 9, 2, 'rgba(0,0,0,0.3)'); rr(g, x, y - 48, 2, 48, '#3e4248'); rr(g, x, y - 48, 1, 48, '#7a8088'); rr(g, x - 1, y - 52, 4, 5, '#c8ccd4'); rr(g, x, y - 53, 2, 1, '#ffffff');
+      for (let i = 0; i < 26; i++) { const o = R0(sin(t * 3 - i * 0.35) * (i / 26) * 3), c = i % 9 < 4 ? '#a84a3a' : '#96402f'; rr(g, x + 2 + i, y - 46 + o, 1, i > 22 && i % 2 ? 15 : 18, c); rr(g, x + 2 + i, y - 46 + o, 1, 1, '#d8a060'); rr(g, x + 2 + i, y - 29 + o, 1, 1, '#d8a060'); if (i > 5 && i < 12) { rr(g, x + 2 + i, y - 42 + o, 1, 1, '#f0d8a0'); if (i % 3 === 0) rr(g, x + 2 + i, y - 42 + o, 1, 10, '#f0d8a0'); rr(g, x + 2 + i, y - 37 + o, 1, 1, '#f0d8a0'); } if (i > 13 && i < 21) { rr(g, x + 2 + i, y - 42 + o, 1, 1, '#f0d8a0'); rr(g, x + 2 + i, y - 33 + o, 1, 1, '#f0d8a0'); if (i % 3 === 1) rr(g, x + 2 + i, y - 41 + o, 1, 8, '#f0d8a0'); } } rr(g, x + 17, y - 38, 3, 2, '#5c241c');
+    },
+    g3_pot(g, x, y, t) { rr(g, x - 7, y, 14, 1, 'rgba(0,0,0,0.3)'); ell(g, x, y - 5, 6, 5, '#8a4a34'); ell(g, x - 1, y - 6, 4, 3, '#b06a4c'); rr(g, x - 3, y - 10, 7, 2, '#6a3424'); rr(g, x, y - 12, 1, 2, '#c88868'); rr(g, x + 6, y - 7, 3, 1, '#8a4a34'); rr(g, x + 8, y - 9, 2, 2, '#8a4a34'); rr(g, x - 9, y - 8, 1, 5, '#6a3424'); rr(g, x - 8, y - 9, 2, 1, '#6a3424'); rr(g, x - 8, y - 3, 2, 1, '#6a3424'); rr(g, x + 2, y - 10, 2, 1, '#e8c8a8'); smoke(g, x + 9, y - 10, t, { n: 5, h: 16, a: 0.32, w: 3 }); },   // 一壺春（壺口缺了一角）
+    g3_yoke(g, x, y, t) {   // 挑著兩桶水（跟著少掌櫃走）
+      const e = ent('player'); if (!e) return; const b = e.moving ? R0(sin(t * 9)) : 0, px = R0(e.x), py = R0(e.y) - 13; for (let i = -21; i <= 21; i++) rr(g, px + i, py + (Math.abs(i) > 12 ? 1 : 0) + (Math.abs(i) > 18 ? 1 + b * 0.5 : 0), 1, 2, i % 9 ? '#c89a5c' : '#9a7040');
+      for (const d of [-19, 19]) { BGX.line(g, px + d, py + 2, px + d - 5, py + 8 + b, '#8a7048', 1); BGX.line(g, px + d, py + 2, px + d + 5, py + 8 + b, '#8a7048', 1); bucket(g, px + d, py + 7 + b); if (e.moving && sin(t * 9 + d) > 0.6) rr(g, px + d + 3, py + 5 + b, 1, 2, '#a8dcf4'); }
+    },
+    g3_redfog(g, x, y, t) { const e = ent('xueshou') || { x, y }; for (let i = 0; i < 3; i++) smoke(g, e.x - 10 + i * 10, e.y - 1, t + i * 1.7, { n: 11, h: 34, a: 0.38, w: 18, c: i % 2 ? '#d83040' : '#a81c34', v: 0.22 }); glow(g, e.x, e.y - 10, 30, '#ff3040', 0.22 + 0.05 * sin(t * 3)); },   // 血手的紅霧
+    g3_steam(g, x, y, t) { const u = since('steam', t); if (u > 2.6) return; const k = 1 - u / 2.6; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, v = mod(u * 1.6 + hs(i, 1), 1), r = 3 + v * 26; al(g, 0.7 * k * (1 - v), () => ell(g, x + s * r, y - 14 - hs(i, 2) * 6 - v * 14 * hs(i, 3), 2 + v * 4, 1 + v * 3, i % 3 ? '#ffffff' : '#d8e4ec')); } },   // 謝夫噴出來的蒸汽
+    g3_vine(g, x, y, t) {   // 地板縫裡鑽出來的藤蔓，接住掉下來的碗
+      const u = ease(since('vine', t) / 0.5), h = R0(17 * u); rr(g, x - 5, y, 11, 1, '#3a2418'); for (let k = 0; k <= h; k++) { const w = sin(k * 0.5 + t * 1.5) * 2; rr(g, x + w, y - k, 2, 1, '#4e9a3e'); rr(g, x + w, y - k, 1, 1, '#84cc60'); if (k % 5 === 3) { rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 2, '#6abc4e'); rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 1, '#a8e480'); } }
+      if (u > 0.3) { const bx = x + sin(h * 0.5 + t * 1.5) * 2, by = y - h - 1; rr(g, bx - 5, by - 4, 11, 1, '#fffaf0'); rr(g, bx - 4, by - 3, 9, 2, '#dcd8cc'); rr(g, bx - 3, by - 1, 7, 1, '#a8a498'); rr(g, bx - 6, by - 2, 2, 3, '#6abc4e'); rr(g, bx + 6, by - 2, 2, 3, '#6abc4e'); }
+    },
+    g3_orbit(g, x, y, t) {   // 七點星光繞著少掌櫃轉
+      const e = ent('player'); if (!e) return; const cx = R0(e.x), cy = R0(e.y) - 11; glow(g, cx, cy, 30, '#a8c8ff', 0.3); for (let i = 0; i < 7; i++) { const a = t * 1.5 + i / 7 * 6.283, px = cx + cos(a) * 18, py = cy + sin(a) * 7; for (let k = 1; k < 5; k++) al(g, 0.5 - k * 0.1, () => rr(g, cx + cos(a - k * 0.1) * 18, cy + sin(a - k * 0.1) * 7, 1, 1, '#b8d0ff')); star(g, R0(px), R0(py), '#ffe8a0', 2); }
+    },
+    g3_starfall(g, x, y, t) {   // 星光像水一樣流下來
+      const u = since('starfall', t), k = Math.min(1, u / 1.2); g.save(); try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3 * k; const q = g.createLinearGradient(0, 0, 0, 180); q.addColorStop(0, '#6a8aff'); q.addColorStop(0.5, '#7090e0'); q.addColorStop(1, '#a8c0f0'); g.fillStyle = q; g.fillRect(0, 0, 320, 180); } finally { g.restore(); }
+      for (let i = 0; i < 64; i++) { const px = hs(i, 1) * 320, v = 60 + hs(i, 2) * 70, L = 10 + hs(i, 3) * 22, py = mod(hs(i, 4) * 220 + t * v, 220) - 30; for (let j = 0; j < L; j += 2) al(g, k * (j / L) * 0.75, () => rr(g, px + sin((py + j) * 0.03 + i) * 3, py + j, 1, 2, i % 3 ? '#cfe0ff' : '#fff4c0')); if (i % 4 === 0) al(g, k, () => star(g, R0(px + sin((py + L) * 0.03 + i) * 3), R0(py + L), '#e0ecff', 2)); }
+    },
+    g3_sweep(g, x, y, t) {   // 劍氣橫掃，落葉全被掃到牆邊
+      const u = since('sweep', t), v = ease((u - 0.15) / 1.1); if (u < 0.75) { const k = u / 0.75; for (let i = -70; i <= 70; i++) { const a = i / 70, px = 60 + k * 230 - Math.abs(a) * 34, py = 116 + a * 46; al(g, (1 - k) * (1 - Math.abs(a)), () => { rr(g, px, py, 5, 1, '#ffffff'); rr(g, px - 9, py, 9, 1, '#a8d8ff'); }); } }
+      for (let i = 0; i < 64; i++) { const x0 = 60 + hs(i, 1) * 180, y0 = 84 + hs(i, 2) * 78, x1 = 150 + hs(i, 3) * 100, y1 = 54 + hs(i, 4) * 5, q = ease((v - hs(i, 5) * 0.25) / 0.75), px = x0 + (x1 - x0) * q, py = y0 + (y1 - y0) * q - sin(q * Math.PI) * 14; rr(g, px, py, i % 3 ? 2 : 3, q > 0 && q < 1 && sin(t * 14 + i) > 0 ? 2 : 1, ['#e08a2c', '#c85a20', '#f0b040', '#a84a1c'][i % 4]); }
+    },
+    g3_leaves(g) { for (let i = 0; i < 64; i++) rr(g, 60 + hs(i, 1) * 180, 84 + hs(i, 2) * 78, i % 3 ? 2 : 3, 1, ['#e08a2c', '#c85a20', '#f0b040', '#a84a1c'][i % 4]); },   // 掃之前散了一地的落葉
+    g3_leaf(g, x, y, t) { const e = ent('yan') || { x, y }, u = Math.min(1, since('leaf', t) / 2.6), px = e.x - 50 + u * 46, py = e.y - 34 + u * 30 + sin(u * 11) * 5; rr(g, px, py, 4, 2, '#e8902c'); rr(g, px + 1, py - 1, 2, 1, '#ffc060'); rr(g, px + 4, py + 1, 1, 1, '#8a4a1c'); },   // 飄過他袖子旁邊的一片葉子
+    g3_handfire(g, x, y, t) { const e = ent('player'); if (!e) return; const px = R0(e.x) + (e.face || 1) * 6, py = R0(e.y) - 9; glow(g, px, py - 3, 18, '#50e8c8', 0.55); flame(g, px - 2, py, 5, 8, t, 0, FOX); },   // 手心上的青色狐火
+    g3_foxring(g, x, y, t) { const e = ent('jiu') || { x, y }, k = Math.min(1, since('foxring', t) / 0.7); glow(g, e.x, e.y - 6, 60, '#38d8b8', 0.4 * k); for (let i = 0; i < 9; i++) { const d = (i - 4) * 13 * k; flame(g, R0(e.x + d) - 3, R0(e.y) + 2, 6, 9 + (i % 3) * 3, t, i, FOX); } },   // 貼著瓦片燒過去的一排狐火
+    g3_mirror(g, x, y, t) {   // 櫃檯後面那面古鏡（架在木架上）
+      rr(g, x - 9, y - 1, 18, 2, 'rgba(0,0,0,0.3)'); rr(g, x - 9, y - 4, 18, 3, '#5a3820'); rr(g, x - 9, y - 4, 18, 1, '#8a5c38'); for (const d of [-9, 7]) { rr(g, x + d, y - 24, 2, 20, '#5a3820'); rr(g, x + d, y - 24, 1, 20, '#8a5c38'); } ell(g, x, y - 17, 8, 10, '#8a6a2c'); ell(g, x, y - 17, 7, 9, '#d8b058'); ell(g, x, y - 17, 6, 8, '#8ea8b4'); ell(g, x - 1, y - 19, 4, 5, '#b8d0d8'); BGX.line(g, x - 3, y - 13, x + 2, y - 22, '#e8f8ff', 1); if (sin(t * 1.3) > 0.7) rr(g, x + 3, y - 14, 2, 1, '#ffffff'); rr(g, x - 1, y - 28, 3, 2, '#d8b058');
+    },
+    g3_ghost(g, x, y, t) { PR.g3_mirror(g, x, y, t); const u = since('ghost', t); if (u > 3.4) return; const k = sin(Math.min(1, u / 3.4) * Math.PI), px = x - 3 + u * 1.6; al(g, k * 0.75, () => { rr(g, px - 1, y - 23, 3, 3, '#30303c'); rr(g, px - 2, y - 20, 5, 8, '#3c3c4a'); rr(g, px + 2, y - 22, 1, 1, '#c8d8e8'); }); glow(g, x, y - 17, 18, '#b8d0ff', 0.4 * k); },   // 鏡子裡很淡的影子
+    g3_twin(g, x, y, t) { PR.g3_mirror(g, x, y, t); al(g, 0.85, () => { rr(g, x - 4, y - 19, 3, 3, '#e8c4a0'); rr(g, x - 4, y - 21, 3, 2, '#26202a'); rr(g, x - 4, y - 16, 3, 5, '#3a5a9a'); rr(g, x + 1, y - 20, 3, 3, '#f0d8c0'); rr(g, x + 1, y - 22, 3, 2, '#1a1a22'); rr(g, x + 1, y - 17, 3, 6, '#4a4a58'); }); glow(g, x, y - 17, 16, '#ffe0b0', 0.22); },   // 鏡子裡映著兩個人
+    g3_shoes(g, x, y) { for (const d of [0, 8]) { rr(g, x - 7 + d, y - 1, 7, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 7 + d, y - 4, 3, 3, '#a8323c'); rr(g, x - 5 + d, y - 3, 5, 2, '#d04a50'); rr(g, x - 5 + d, y - 3, 5, 1, '#f08a88'); rr(g, x - 2 + d, y - 2, 1, 1, '#5a1a20'); rr(g, x - 7 + d, y - 5, 2, 1, '#e8c060'); } },   // 磨破的舞鞋
+    g3_wok(g, x, y) { shade(g, x, y, 22); for (let k = 0; k < 8; k++) { const w = 10 * Math.sqrt(1 - Math.pow(1 - (k + 1) / 9, 2)); rr(g, x - w, y - 8 + k, w * 2, 1, '#3a3c42'); rr(g, x - w * 0.6, y - 8 + k, w * 0.6, 1, '#62666e'); } rr(g, x + 9, y - 2, 7, 2, '#6a4a2c'); for (let i = 0; i < 7; i++) rr(g, x - 14 + hs(i, 1) * 34, y + hs(i, 2) * 5, 2, 1, i % 2 ? '#7ab050' : '#e8a040'); },   // 掀翻在地上的鐵鍋
+    g3_fish(g, x, y, t) { shade(g, x, y, 24); basket(g, x - 11, y, 22, 11, '#a8824a'); for (let i = 0; i < 5; i++) { const j = Math.max(0, sin(t * 4.2 + i * 1.7)) * (i % 2 ? 7 : 3), px = x - 9 + i * 4, py = y - 13 - j; ell(g, px + 1, py, 3, 1, '#c8d8e4'); rr(g, px - 1, py - 1, 4, 1, '#7a98ac'); rr(g, px + 4, py - 1, 1, 3, '#7a98ac'); rr(g, px - 1, py, 1, 1, '#1a2028'); } },   // 一簍還在跳的魚
+    g3_pennant(g, x, y) { rr(g, x - 10, y - 1, 20, 2, 'rgba(0,0,0,0.25)'); rr(g, x - 1, y - 40, 2, 40, '#8a6238'); rr(g, x - 10, y - 38, 21, 2, '#c89a5c'); for (let k = 0; k < 26; k++) { const w = k < 19 ? 9 : 9 - (k - 18); rr(g, x - w, y - 36 + k, w * 2 + 1, 1, '#c02c30'); rr(g, x - w, y - 36 + k, 1, 1, '#f0c050'); rr(g, x + w, y - 36 + k, 1, 1, '#f0c050'); } for (let i = 0; i < 4; i++) { const py = y - 34 + i * 5; rr(g, x - 3, py, 7, 1, '#ffe8a0'); rr(g, x - 3, py + 2, 7, 1, '#ffe8a0'); rr(g, x + (i % 2 ? -2 : 1), py, 1, 4, '#ffe8a0'); } },   // 錦旗「雲來渡口」
+    g3_rain(g, x, y, t) { rr(g, 0, 0, 320, 180, 'rgba(30,46,64,0.28)'); for (let i = 0; i < 150; i++) { const px = mod(hs(i, 1) * 360 - t * 70 * (0.8 + hs(i, 3) * 0.4), 360) - 20, py = mod(hs(i, 2) * 200 + t * 260 * (0.8 + hs(i, 3) * 0.4), 200) - 10; al(g, 0.5, () => { rr(g, px, py, 1, 4, '#c8dcec'); rr(g, px - 1, py + 4, 1, 3, '#c8dcec'); }); } for (let i = 0; i < 26; i++) { const u = mod(t * 1.8 + hs(i, 5), 1); al(g, 0.6 * (1 - u), () => rr(g, hs(i, 6 + R0(t * 1.8 + hs(i, 5) - u)) * 320 - u * 3, 130 + hs(i, 7) * 46, 2 + u * 6, 1, '#e0f0fc')); } },   // 大雨
+    g3_coins(g, x, y, t) { const n = Math.min(12, 4 + Math.floor(since('coins', t) * 0.6)); rr(g, x - 5, y, 10, 1, 'rgba(0,0,0,0.3)'); for (let i = 0; i < n; i++) { const o = R0(sin(i * 2.3) * 0.8 + (i > 8 ? sin(t * 5) * 0.6 : 0)); rr(g, x - 3 + o, y - 2 - i * 2, 7, 2, '#c8902c'); rr(g, x - 3 + o, y - 2 - i * 2, 7, 1, '#f8d870'); rr(g, x + 2 + o, y - 1 - i * 2, 2, 1, '#8a5a18'); } },   // 銅板疊成的塔
+    g3_bowls(g, x, y, t) { const e = ent('xiaoqi'); if (!e) return; for (let i = 0; i < 5; i++) { const px = R0(e.x) - 5 + sin(t * 2.4 + i * 0.4) * i * 0.7, py = R0(e.y) - 25 - i * 4; rr(g, px, py, 11, 1, '#fffaf0'); rr(g, px + 1, py + 1, 9, 2, i % 2 ? '#d8e4f0' : '#f0dcd0'); rr(g, px + 2, py + 3, 7, 1, '#a8a498'); rr(g, px + 1, py + 1, 1, 1, '#ffffff'); } },   // 頂在頭上的五個碗
+    g3_tea(g, x, y, t) { cup(g, x - 6, y, t); cup(g, x + 6, y, t + 1); },   // 兩杯茶
+    g3_sword(g, x, y) { rr(g, x - 13, y - 1, 5, 2, '#5a3a24'); rr(g, x - 8, y - 2, 2, 4, '#c8a050'); rr(g, x - 6, y - 1, 15, 2, '#b8c4d0'); rr(g, x - 6, y - 1, 15, 1, '#f0f8ff'); rr(g, x + 9, y - 1, 1, 1, '#b8c4d0'); rr(g, x + 9, y, 2, 1, '#8a96a4'); rr(g, x - 14, y - 1, 1, 3, '#a83028'); },   // 橫放在石桌上的斷劍
+    g3_disc(g, x, y, t) { const e = ent('yaoguang') || { x, y }, px = R0(e.x) + (e.face || 1) * 9, py = R0(e.y) - 8; glow(g, px, py, 22, '#a0b8ff', 0.4); ell(g, px, py, 7, 5, '#8a5a24'); ell(g, px, py, 6, 4, '#d09a48'); ell(g, px, py, 4, 3, '#2c3460'); for (let i = 0; i < 7; i++) { const a = t * 0.5 + i / 7 * 6.283; rr(g, px + cos(a) * 3.4, py + sin(a) * 2.2, 1, 1, i % 2 ? '#fff0b0' : '#ffffff'); } },   // 璇璣星盤
+    g3_charm(g, x, y, t) { const w = sin(t * 1.8) * 0.8; for (let k = 0; k < 17; k++) rr(g, x - 4 + (k > 9 ? w * (k - 9) / 7 : 0), y - 17 + k, 8, 1, k < 2 ? '#fff0a8' : '#f0cc58'); for (const [a, b, c, d] of [[-2, -15, 5, 1], [0, -14, 1, 4], [-3, -11, 5, 1], [1, -10, 1, 3], [-2, -7, 4, 1], [-1, -6, 1, 3], [-2, -3, 5, 1]]) rr(g, x + a, y + b, c, d, '#c02828'); glow(g, x, y - 9, 13, '#ffd860', 0.18 + 0.07 * sin(t * 2)); },   // 歪歪扭扭的鎮宅符
+    g3_print(g, x, y) { for (let i = 0; i < 6; i++) { const px = x - 24 + i * 9, py = y + (i % 2 ? 3 : 0) - i; rr(g, px, py, 3, 2, '#4a3a2e'); rr(g, px - 1, py - 1, 1, 1, '#4a3a2e'); rr(g, px + 1, py - 2, 1, 1, '#4a3a2e'); rr(g, px + 3, py - 1, 1, 1, '#4a3a2e'); } },   // 泥地上的小腳印
+    g3_fog(g, x, y, t) { for (let i = 0; i < 9; i++) { const w = 90 + hs(i, 1) * 90, px = mod(hs(i, 2) * 440 + t * (5 + hs(i, 3) * 6), 440) - 110, py = 92 + hs(i, 4) * 74; for (let k = 0; k < 5; k++) al(g, 0.1, () => rr(g, px + k * 7, py - 6 + k * 3, w - k * 14 + (k < 2 ? 0 : 20), 3, '#dce4ec')); } },   // 夜裡的霧
+    g3_burst(g, x, y, t) {   // 鍋子往前一送，竄出去的火舌
+      const u = since('burst', t); if (u > 2) return; const L = 74 * ease(u / 0.35), k = u > 1.3 ? 1 - (u - 1.3) / 0.7 : 1; glow(g, x + L * 0.6, y - 4, 74, '#ff9038', 0.6 * k);
+      al(g, k, () => { for (let i = 0; i < L; i++) { const q = i / 74, e = L - i, h = (2 + q * 13) * (0.75 + 0.25 * sin(t * 22 - i * 0.4)) * (e < 16 ? Math.sqrt(e / 16) * (0.8 + 0.2 * sin(t * 30 + i * 1.7)) : 1), o = -q * 7 + sin(t * 14 - i * 0.25) * 2 * q; rr(g, x + i, y + o - h / 2, 1, h, '#e8501a'); rr(g, x + i, y + o - h * 0.34, 1, h * 0.68, '#ff9a30'); if (i < L * 0.8) rr(g, x + i, y + o - h * 0.17, 1, h * 0.34, '#fff0a0'); } for (let i = 0; i < 12; i++) { const v = mod(u * 1.7 + hs(i, 1), 1); rr(g, x + v * L * 1.2, y - 6 - v * 26 * hs(i, 2), 1, 1, '#ffd070'); } });
+    },
+    g3_owl(g, x, y, t) {   // 後院老樹枝上的貓頭鷹，偶爾眨一下眼睛（位置寫 { x: 0, y: 179 }，才不會被樹擋住）
+      x = 270; y = 60;
+      rr(g, x - 12, y, 25, 2, '#3a261c'); rr(g, x - 12, y, 25, 1, '#6a4a34'); ell(g, x, y - 6, 5, 6, '#4a3a2c'); ell(g, x, y - 6, 4, 5, '#9a8468'); ell(g, x, y - 4, 3, 3, '#d8c8a4'); for (const [a, c] of [[-1, -4], [1, -4], [0, -2]]) rr(g, x + a, y + c, 1, 1, '#8a7050');
+      rr(g, x - 5, y - 14, 2, 3, '#4a3a2c'); rr(g, x + 4, y - 14, 2, 3, '#4a3a2c'); ell(g, x, y - 10, 5, 3, '#9a8468'); ell(g, x, y - 9, 4, 2, '#e8dcc0');
+      const b = mod(t, 2.6) < 0.22; for (const d of [-4, 2]) { rr(g, x + d, y - 11, 3, 3, b ? '#8a7050' : '#ffd84a'); rr(g, x + d + (b ? 0 : 1), y - 10, b ? 3 : 1, 1, '#1a1410'); } rr(g, x, y - 9, 1, 2, '#c87828'); rr(g, x - 2, y - 1, 1, 2, '#c8a040'); rr(g, x + 2, y - 1, 1, 2, '#c8a040');
+    },
+    g3_map(g, x, y) { rr(g, x - 34, y - 12, 68, 24, 'rgba(226,212,184,0.16)'); for (let k = 0; k < 4; k++) for (let i = 0; i < 62; i++) rr(g, x - 31 + i, y - 9 + k * 6 + sin(i * 0.17 + k) * 2.4, 1, 1, i % 9 ? '#2a221e' : '#4a3e36'); BGX.line(g, x + 5, y - 11, x + 14, y + 10, '#2a221e', 1); ell(g, x + 14, y + 4, 4, 3, '#2a221e'); ell(g, x + 14, y + 4, 2, 1, '#8a7a68'); for (const [a, b] of [[-20, -4], [-8, 7], [-26, 5]]) { rr(g, x + a - 2, y + b, 5, 1, '#c84a38'); rr(g, x + a, y + b - 2, 1, 5, '#c84a38'); } },   // 炭筆畫在地上的岩層
+    g3_sprout(g, x, y, t) { for (let i = 0; i < 26; i++) { const u = ease((since('sprout', t) - hs(i, 9) * 1.8) / 0.7), px = 110 + (i % 9) * 7 + (i > 13 ? 66 : 0) - (i % 9 > 6 ? 6 : 0), py = 106 + Math.floor(i / 9) * 10 + (i % 2) * 2, h = R0(6 * u); if (h < 1) continue; rr(g, px, py - h, 1, h, '#4e8a3a'); rr(g, px - 2, py - h, 2, 1, '#8ad060'); rr(g, px + 1, py - h - 1, 2, 1, '#a8e078'); if (u > 0.9 && sin(t * 3 + i) > 0.8) rr(g, px, py - h - 3, 1, 1, '#e8ffd8'); } },   // 田裡自己冒出來的芽
+    g3_shop(g, x, y) { shade(g, x, y, 26); rr(g, x - 9, y - 22, 2, 22, '#6a4a2c'); rr(g, x + 8, y - 22, 2, 22, '#6a4a2c'); rr(g, x - 15, y - 31, 31, 16, '#8a5030'); rr(g, x - 14, y - 30, 29, 14, '#f4dcb0'); rr(g, x - 15, y - 31, 31, 1, '#c07a4c'); for (let i = 0; i < 4; i++) { const px = x - 12 + i * 7; rr(g, px, y - 28, 5, 1, '#c03048'); rr(g, px + 2, y - 28, 1, 6, '#c03048'); rr(g, px, y - 25, 5, 1, '#c03048'); if (i % 2) { rr(g, px, y - 28, 1, 6, '#c03048'); rr(g, px + 4, y - 28, 1, 6, '#c03048'); } rr(g, px, y - 22, 5, 1, '#c03048'); } for (let i = 0; i < 6; i++) rr(g, x - 9 + i * 3, y - 19, 2, 1, '#8a6a4a'); },   // 甜姑糖水．雲來分號
+    g3_wind(g, x, y, t) { for (let i = 0; i < 16; i++) { const v = 150 + hs(i, 1) * 110, px = mod(hs(i, 2) * 420 + t * v, 420) - 60, py = 70 + hs(i, 3) * 96, L = 18 + hs(i, 4) * 26; al(g, 0.36, () => { for (let k = 0; k < L; k += 2) rr(g, px + k, py + sin(k * 0.12 + i) * 2, 2, 1, '#eef4fa'); }); } fall(g, t, 16, ['#c8884a', '#a8682c', '#e0a858'], { v: 26, dx: 150, sway: 8, big: 0.6, turn: true, top: 40 }); },   // 刮大風
+    g3_iron(g, x, y, t) { rr(g, x - 1, y - 24, 2, 24, '#6a4a2c'); rr(g, x - 5, y - 24, 10, 1, '#8a6238'); rr(g, x + 3, y - 23, 1, 5, '#c8b080'); const a = R0(sin(t * 1.6)); rr(g, x + a, y - 18, 6, 9, '#5c6068'); rr(g, x + a, y - 18, 2, 9, '#9098a4'); rr(g, x + 5 + a, y - 16, 2, 5, '#5c6068'); rr(g, x + a + 1, y - 9, 3, 2, '#3e4248'); rr(g, x + a + 2, y - 15, 1, 5, '#3e4248'); },   // 爐子旁邊掛著的歪鐵片
+  };
+  Object.assign(Village141.PROP, PR);
+  for (const k in PR) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+
+  // ---------- 桃溪的河灘（海老大天沒亮拉你去抓魚）：天剛亮、對岸的樹林、鵝卵石灘 ----------
+  const ct = (x) => 112 + sin(x * 0.021) * 4, cb = (x) => 140 + sin(x * 0.026 + 1) * 4, P = () => window.BG43;
+  const shoal = (g, R) => {
+    const B = P(); B.ditherGrad(g, 0, 90, ['#33446e', '#6a6e98', '#c08c94', '#f2b88c', '#ffdca8']); ell(g, 232, 78, 11, 11, '#ffe8b8'); ell(g, 232, 78, 8, 8, '#fff8e0');
+    B.cloud(g, 40, 26, 86, 10, '#e8b8a8', '#b88c98', '#7c6c8c'); B.cloud(g, 176, 38, 104, 9, '#ffd0ac', '#d89c98', '#8c7490'); B.peaks(g, R, 92, 36, '#6c7898', { lit: '#a08c98', dark: '#4c5878', mist: '#f0c8b0', mistH: 18, mistA: 0.6, count: 5 });
+    B.ditherGrad(g, 88, 116, ['#7c8c5c', '#66804c', '#50703e']); rr(g, 0, 116, 320, 64, '#a89478'); const PF = { trunk: '#4a3a34', leaf: '#4c7848', hi: '#8ca45c', lo: '#2e5236' };
+    for (const [x, y, h] of [[10, 104, 46], [44, 100, 34], [78, 102, 40], [118, 99, 30], [150, 101, 36], [188, 99, 30], [262, 101, 38], [296, 104, 46]]) { rr(g, x - 13, y, 28, 2, 'rgba(30,50,30,0.35)'); Village141.kit156.fineTree(g, R, x, y, h, PF); }
+    for (let x = 0; x < 320; x++) { const a = R0(ct(x)), b = R0(cb(x)); rr(g, x, a - 2, 1, 2, '#5a6a40'); for (let y = a; y < b; y++) { const u = (y - a) / (b - a), n = B.vnoise(x * 0.06, y * 0.42, 7), s = Math.abs(x - 232) < 16 - u * 6 && hs(x >> 2, y) > 0.4; rr(g, x, y, 1, 1, s ? '#ffe0b0' : u < 0.1 ? '#34546c' : n > 0.66 ? '#c8b8b4' : n > 0.48 ? '#7ca0b4' : n > 0.3 ? '#5c869e' : '#466e88'); } rr(g, x, b, 1, 2, '#e8dcc4'); }
+    for (let y = 138; y < 180; y++) for (let x = 0; x < 320; x++) { if (y < cb(x) + 2) continue; const n = B.vnoise(x * 0.09, y * 0.2, 3); rr(g, x, y, 1, 1, n > 0.6 ? '#b8a488' : n > 0.35 ? '#a89478' : '#96826a'); }
+    for (let i = 0; i < 330; i++) { const x = R0(hs(i, 1) * 320), y = R0(144 + hs(i, 2) * 35), w = 2 + R0(hs(i, 3) * 4 * (y - 130) / 50); if (y < cb(x) + 3) continue; const c = ['#8a8684', '#a8a09a', '#746e6c', '#c0b4a4', '#96785c'][i % 5]; rr(g, x, y + 1, w + 1, 1, '#6e5e4c'); rr(g, x, y - 1, w, 2, c); rr(g, x, y - 1, Math.max(1, w - 1), 1, sh(c, 0.25)); }
+    for (let i = 0; i < 9; i++) B.rock(g, [8, 26, 60, 98, 226, 252, 280, 300, 314][i], [148, 156, 146, 145, 146, 148, 152, 147, 160][i], 6 + hs(i, 5) * 9, 4 + hs(i, 6) * 4, i % 2 ? '#7c7876' : '#8e8880');
+    for (const [x0, n] of [[4, 9], [300, 9]]) for (let i = 0; i < n; i++) { const x = x0 + i * 2.4, h = 16 + hs(i, 8) * 16; BGX.line(g, x, 178, x + (hs(i, 9) - 0.5) * 9, 178 - h, i % 2 ? '#5c7840' : '#7c9850', 1); }
+  };
+  Village141.paint('g3_creek', '桃溪的河灘', shoal); Stage140.MAP.g3_creek = 1;
+  Village141.live.g3_creek = { back(g, t) { for (let i = 0; i < 30; i++) { const x = mod(hs(i, 31) * 340 - t * (8 + hs(i, 33) * 7), 340) - 10, y = ct(x) + 3 + hs(i, 32) * (cb(x) - ct(x) - 5); al(g, 0.45, () => rr(g, x, y, 5 + hs(i, 34) * 6, 1, i % 3 ? '#e8f0f0' : '#ffe0b8')); } for (let x = 0; x < 320; x += 2) if (sin(x * 0.2 + t * 1.6) > 0.2) rr(g, x, cb(x) + 1 + sin(t * 1.2 + x * 0.05), 2, 1, '#f8f0e0'); } };
+  Stage140.SPOT.g3_creek = Object.assign({}, Stage140.SPOT.glade, { door: { x: -16, y: 160 } });
+  // 孫婆婆的房間（心意那一場在她房裡說）：左邊一架茶罐、中間格子窗、右邊架子床，床前一只打開的木箱
+  const dz = (x, y) => ((x + y) % 2 ? 0.05 : -0.05) + (hs(x, y) - 0.5) * 0.16;   // 燈光邊緣用點點過渡
+  const room = (g, R) => {
+    const B = P();
+    for (let y = 0; y < 108; y++) for (let x = 0; x < 320; x++) { const n = B.vnoise(x * 0.05, y * 0.09, 5), d = Math.hypot((x - 168) / 190, (y - 96) / 120) + dz(x, y); rr(g, x, y, 1, 1, d < 0.42 ? (n > 0.55 ? '#c8a478' : '#bc986c') : d < 0.72 ? (n > 0.55 ? '#a88660' : '#9c7a56') : (n > 0.55 ? '#846648' : '#785c42')); }
+    for (let x = 0; x < 320; x += 13) { rr(g, x, 76, 13, 32, (x / 13) % 2 ? '#6a4630' : '#724c34'); rr(g, x, 76, 1, 32, '#4a2e20'); rr(g, x + 1, 76, 1, 32, '#8a6042'); } rr(g, 0, 74, 320, 3, '#8e6444'); rr(g, 0, 77, 320, 1, '#4a2e20');
+    rr(g, 0, 0, 320, 9, '#4e3022'); rr(g, 0, 7, 320, 2, '#6e4630'); rr(g, 0, 9, 320, 1, '#2e1c14'); for (const x of [0, 98, 196, 312]) { rr(g, x, 9, 8, 99, '#5e3a28'); rr(g, x, 9, 2, 99, '#7e5438'); rr(g, x + 7, 9, 1, 99, '#38221a'); }
+    for (let y = 108; y < 180; y++) { const u = (y - 108) / 72; for (let x = 0; x < 320; x++) { const px = (x - 160) / (0.75 + u * 0.55), k = Math.floor((px + 400) / 17), e = mod(px + 400, 17), n = B.vnoise(px * 0.22 + k * 9, y * 0.05, 11); const d = Math.hypot((x - 166) / 170, (y - 134) / 62) + dz(x, y); rr(g, x, y, 1, 1, e < 1 ? '#4a3022' : d < 0.55 ? (n > 0.55 ? '#a87850' : '#9c6e48') : d < 0.95 ? (n > 0.55 ? '#8a6040' : '#7e563a') : (n > 0.55 ? '#6c4a34' : '#62422e')); } }
+    rr(g, 0, 106, 320, 3, '#4a2e20'); rr(g, 0, 109, 320, 2, 'rgba(0,0,0,0.25)');
+    // 格子窗：外面是夜空
+    rr(g, 118, 24, 66, 46, '#4a2e20'); rr(g, 120, 26, 62, 42, '#7e5438'); B.ditherGrad(g, 30, 64, ['#141c40', '#24305c', '#3a4676']); rr(g, 120, 26, 62, 4, '#7e5438'); rr(g, 120, 64, 62, 4, '#7e5438');
+    for (const [x0, x1] of [[0, 120], [182, 320]]) for (let y = 30; y < 64; y++) for (let x = x0; x < x1; x++) { const n = B.vnoise(x * 0.05, y * 0.09, 5), d = Math.hypot((x - 168) / 190, (y - 96) / 120) + dz(x, y); rr(g, x, y, 1, 1, d < 0.42 ? (n > 0.55 ? '#c8a478' : '#bc986c') : d < 0.72 ? (n > 0.55 ? '#a88660' : '#9c7a56') : (n > 0.55 ? '#846648' : '#785c42')); }
+    for (const x of [0, 98, 196, 312]) { rr(g, x, 28, 8, 40, '#5e3a28'); rr(g, x, 28, 2, 40, '#7e5438'); rr(g, x + 7, 28, 1, 40, '#38221a'); }
+    rr(g, 118, 24, 2, 46, '#4a2e20'); rr(g, 182, 24, 2, 46, '#4a2e20'); ell(g, 166, 40, 5, 5, '#f8f0d0'); ell(g, 165, 39, 3, 3, '#fffbe8'); for (let i = 0; i < 12; i++) rr(g, 122 + hs(i, 3) * 56, 32 + hs(i, 4) * 24, 1, 1, '#c8d4f8');
+    for (const x of [135, 150, 165]) rr(g, x, 30, 2, 34, '#6a4430'); rr(g, 122, 46, 58, 2, '#6a4430'); rr(g, 114, 69, 74, 4, '#8e6444'); rr(g, 114, 72, 74, 1, '#4a2e20');
+    // 茶罐架
+    rr(g, 18, 34, 66, 82, '#3a2218'); rr(g, 20, 36, 62, 78, '#5a3826'); for (let k = 0; k < 4; k++) { const y = 54 + k * 19; rr(g, 20, y, 62, 3, '#8a5e40'); rr(g, 20, y + 3, 62, 1, '#38221a'); if (k > 2) continue; for (let i = 0; i < 5; i++) { const x = 24 + i * 12, c = ['#7c9474', '#b8784c', '#d8ccb0', '#6c86a0', '#a85848'][(i + k * 2) % 5]; rr(g, x, y - 11, 8, 11, c); rr(g, x, y - 11, 2, 11, sh(c, 0.25)); rr(g, x + 7, y - 11, 1, 11, sh(c, -0.3)); rr(g, x + 1, y - 13, 6, 2, sh(c, -0.25)); rr(g, x + 2, y - 7, 4, 4, '#f0e4c8'); rr(g, x + 3, y - 6, 2, 1, '#4a2e20'); } } rr(g, 26, 100, 22, 11, '#a88454'); rr(g, 26, 100, 22, 2, '#c8a470'); rr(g, 54, 97, 22, 14, '#8a6a44'); rr(g, 54, 97, 22, 2, '#b08c5c'); rr(g, 16, 116, 70, 2, 'rgba(0,0,0,0.3)');
+    // 架子床：兩邊紮起來的帳子、疊好的棉被
+    rr(g, 212, 22, 96, 106, 'rgba(0,0,0,0.22)'); rr(g, 210, 20, 98, 8, '#6e3e28'); rr(g, 210, 20, 98, 2, '#9a6040'); rr(g, 210, 27, 98, 1, '#3a2016'); for (let i = 0; i < 9; i++) { rr(g, 215 + i * 10, 28, 6, 3, '#8a5236'); rr(g, 217 + i * 10, 31, 2, 1, '#c89058'); }
+    rr(g, 216, 32, 86, 64, '#5c4438'); for (let x = 216; x < 302; x += 3) rr(g, x, 32, 1, 64, '#6a5042'); rr(g, 214, 96, 90, 10, '#e4d8c4'); rr(g, 214, 96, 90, 2, '#f8f0e0'); rr(g, 272, 88, 26, 9, '#e8e0d0'); rr(g, 272, 88, 26, 3, '#fff8ea'); rr(g, 274, 94, 22, 1, '#a85848'); rr(g, 218, 84, 44, 13, '#a84848'); rr(g, 218, 84, 44, 3, '#cc6c60'); rr(g, 218, 90, 44, 1, '#7c3034'); for (let i = 0; i < 6; i++) { rr(g, 222 + i * 7, 86 + (i % 2) * 6, 2, 2, '#f0c878'); rr(g, 223 + i * 7, 87 + (i % 2) * 6, 1, 1, '#fff0c0'); }
+    rr(g, 210, 106, 98, 20, '#7a4a30'); rr(g, 210, 106, 98, 2, '#a86c48'); for (let i = 0; i < 4; i++) { rr(g, 215 + i * 23, 111, 19, 11, '#5e3624'); rr(g, 216 + i * 23, 112, 17, 9, '#8a5838'); rr(g, 222 + i * 23, 115, 5, 3, '#c08850'); } rr(g, 210, 125, 98, 1, '#38201a');
+    for (const [x, d] of [[210, 1], [294, -1]]) { rr(g, d > 0 ? 210 : 304, 28, 4, 98, '#7e4a30'); rr(g, d > 0 ? 210 : 304, 28, 1, 98, '#a86c48'); for (let y = 31; y < 104; y++) { const w = y < 74 ? 14 - Math.abs(y - 40) * 0.12 - Math.max(0, y - 52) * 0.36 : 5 + (y - 74) * 0.2, X = d > 0 ? 214 : 304 - w; for (let i = 0; i < w; i++) rr(g, X + i, y, 1, 1, i % 4 === 0 ? '#8094a0' : i % 4 === 1 ? '#c0ccd0' : '#a4b4bc'); } rr(g, d > 0 ? 213 : 297, 73, 8, 2, '#c84c48'); rr(g, d > 0 ? 215 : 301, 75, 2, 6, '#e8b848'); }
+    // 地毯、箱子、小几（上面一盞油燈、一把茶壺）
+    ell(g, 164, 158, 76, 15, '#4c3428'); ell(g, 164, 157, 75, 14, '#7c4840'); ell(g, 164, 157, 69, 12, '#c09868'); ell(g, 164, 157, 66, 11, '#8c5048'); ell(g, 164, 157, 40, 6, '#9c6050');
+    rr(g, 104, 129, 46, 3, 'rgba(0,0,0,0.3)'); rr(g, 106, 114, 42, 16, '#7a3c2c'); rr(g, 106, 114, 42, 2, '#a85c40'); rr(g, 106, 121, 42, 1, '#54281e'); for (const x of [106, 144]) { rr(g, x, 114, 4, 16, '#c89048'); rr(g, x, 114, 1, 16, '#f0c878'); } rr(g, 124, 118, 6, 6, '#e0b050'); rr(g, 126, 120, 2, 3, '#4a2e20'); rr(g, 108, 111, 38, 4, '#2e1a14'); rr(g, 110, 110, 13, 4, '#c8bca8'); rr(g, 125, 109, 10, 5, '#5a7894'); rr(g, 136, 110, 8, 4, '#c03c3c'); rr(g, 106, 96, 42, 14, '#8a4634'); rr(g, 106, 96, 42, 2, '#b86c4c'); rr(g, 108, 99, 38, 10, '#642e22'); for (const x of [106, 144]) rr(g, x, 96, 4, 14, '#c89048');
+    rr(g, 168, 128, 34, 2, 'rgba(0,0,0,0.3)'); rr(g, 168, 108, 34, 3, '#9a6444'); rr(g, 168, 108, 34, 1, '#c89066'); for (const x of [170, 197]) { rr(g, x, 111, 3, 18, '#70442e'); rr(g, x, 111, 1, 18, '#9a6444'); } rr(g, 172, 119, 26, 2, '#70442e'); ell(g, 178, 104, 5, 4, '#8a5a40'); ell(g, 177, 103, 3, 2, '#b88060'); rr(g, 183, 102, 3, 1, '#8a5a40'); rr(g, 176, 99, 4, 1, '#5a3626'); rr(g, 191, 106, 7, 2, '#c89048'); rr(g, 194, 101, 2, 5, '#a87038'); rr(g, 192, 100, 6, 1, '#e0b050');
+  };
+  Village141.paint('g3_room', '孫婆婆的房間', room); Stage140.MAP.g3_room = 1;
+  Village141.live.g3_room = { back(g, t) { const k = sin(t * 7) * 0.5 + sin(t * 11.3) * 0.5; glow(g, 195, 97, 70, '#ffc060', 0.3 + k * 0.03); glow(g, 195, 97, 18, '#ffe0a0', 0.5 + k * 0.06); rr(g, 194, 96 - (k > 0.3 ? 1 : 0), 2, 4 + (k > 0.3 ? 1 : 0), '#ffd060'); rr(g, 194, 98, 1, 2, '#fff8d8'); smoke(g, 184, 100, t, 3); } };
+  Stage140.SPOT.g3_room = Object.assign({}, Stage140.SPOT.glade, { door: { x: -16, y: 160 }, mid: { x: 146, y: 154 }, midR: { x: 186, y: 154 } });
+})();
+// ---------- 夥伴專屬支線 ----------
+// 夥伴支線要用的東西：放在地上的道具（走位表寫 ['put', 'p:g4…', 位置]，跟 v197festbg 的 p:bowl 一樣當成人放上場），和呂布的赤兔（外觀寫 { beast157: 'g4horse' }，會走會跑）
+(function () {
+  const { rr, sh, ell, table, plate, smoke } = Village141.kit196, R0 = Math.round, sin = Math.sin;
+  const line = (g, a, b, c, d, col, w) => BGX.line(g, a, b, c, d, col, w || 1);
+  const shade = (g, x, y, w) => rr(g, x - w / 2, y, w, 2, 'rgba(0,0,0,0.28)');
+  const cup = (g, x, y) => { rr(g, x - 2, y - 3, 5, 1, '#fffaf0'); rr(g, x - 2, y - 2, 5, 1, '#d8d2c4'); rr(g, x - 1, y - 1, 3, 1, '#a8a498'); };
+  const jar = (g, x, y, c) => { for (let k = 0; k < 9; k++) { const w = 3 + sin((k + 1) / 10 * Math.PI) * 2.4; rr(g, x - w, y - 9 + k, w * 2, 1, c); rr(g, x - w, y - 9 + k, 1, 1, sh(c, 0.35)); rr(g, x + w - 1, y - 9 + k, 1, 1, sh(c, -0.35)); } rr(g, x - 3, y - 12, 6, 3, '#c83a30'); rr(g, x - 3, y - 12, 6, 1, '#e86a58'); rr(g, x - 2, y - 7, 4, 4, '#e8d8a8'); rr(g, x - 1, y - 6, 2, 2, '#a03a2c'); };
+  const stool = (g, x, y) => { shade(g, x, y, 14); rr(g, x - 6, y - 7, 12, 2, '#a8744a'); rr(g, x - 6, y - 7, 12, 1, '#c8946a'); rr(g, x - 5, y - 5, 2, 5, '#7a5032'); rr(g, x + 3, y - 5, 2, 5, '#7a5032'); };
+  const mist = (i, t) => 0.16 + 0.05 * sin(t * 0.7 + i * 1.7);
+  Village141.props198 = Object.assign(Village141.props198 || {}, {
+    // 磚砌的爐子（打鐵的人站在右邊，鐵砧是打鐵的動作自己畫的）
+    g4forge(g, x, y, t) {
+      shade(g, x - 14, y, 28);
+      for (let k = 0; k < 18; k++) { const w = 10 + (k > 13 ? 1 : 0) - (k < 3 ? 2 : 0); rr(g, x - 14 - w, y - 18 + k, w * 2, 1, k % 4 === 3 ? '#4a3a34' : '#7a5a4c'); rr(g, x - 14 - w, y - 18 + k, 1, 1, '#a07a66'); }
+      rr(g, x - 20, y - 12, 12, 9, '#2a1410'); const f = sin(t * 9) * 1.4; rr(g, x - 19, y - 8 - f * 0.5, 10, 5 + f * 0.5, '#e85a20'); rr(g, x - 17, y - 9 - f, 6, 5, '#ffb040'); rr(g, x - 15, y - 8, 2, 3, '#fff0b0');
+      g.globalAlpha = 0.14 + 0.05 * sin(t * 7); ell(g, x - 14, y - 7, 17, 10, '#ff9040'); g.globalAlpha = 1;
+      smoke(g, x - 14, y - 19, t, { n: 6, h: 22, a: 0.26, w: 6 });
+    },
+    // 三罈酒
+    g4jars(g, x, y) { shade(g, x, y, 26); jar(g, x - 8, y - 1, '#9a5a38'); jar(g, x + 8, y - 1, '#9a5a38'); jar(g, x, y + 1, '#a86840'); },
+    g4jar(g, x, y) { shade(g, x, y, 12); jar(g, x, y, '#9a5a38'); },
+    // 冒著熱氣的砂鍋
+    g4pot(g, x, y, t) { shade(g, x, y, 16); for (let k = 0; k < 7; k++) { const w = 7 - (k > 4 ? k - 4 : 0); rr(g, x - w, y - 7 + k, w * 2, 1, '#8a5a40'); rr(g, x - w, y - 7 + k, 1, 1, '#b8826a'); } rr(g, x - 8, y - 8, 16, 1, '#c89a7a'); rr(g, x - 6, y - 10, 12, 2, '#7a4a34'); rr(g, x - 1, y - 12, 3, 2, '#5a3424'); smoke(g, x, y - 12, t, { n: 7, h: 20, a: 0.4, w: 5 }); },
+    // 大鍋粥（施粥用，擺在矮架上）
+    g4vat(g, x, y, t) { shade(g, x, y, 30); table(g, x - 15, y - 9, 30, 10, '#7a5032'); for (let k = 0; k < 9; k++) { const w = 12 - (k > 5 ? (k - 5) * 1.5 : 0); rr(g, x - w, y - 18 + k, w * 2, 1, '#3a3a40'); rr(g, x - w, y - 18 + k, 1, 1, '#6a6a74'); } rr(g, x - 13, y - 19, 26, 1, '#5a5a64'); rr(g, x - 11, y - 20, 22, 2, '#fbf6ea'); line(g, x + 5, y - 20, x + 12, y - 29, '#a87848'); smoke(g, x, y - 21, t, { n: 9, h: 24, a: 0.42, w: 9 }); },
+    // 小桌上兩只酒杯
+    g4cups(g, x, y) { shade(g, x, y, 26); table(g, x - 12, y - 11, 24, 12, '#8a5a38'); cup(g, x - 6, y - 11); cup(g, x + 6, y - 11); },
+    // 小桌上一排茶杯
+    g4tea(g, x, y, t) { shade(g, x, y, 40); table(g, x - 19, y - 11, 38, 12, '#8a5a38'); for (let i = 0; i < 5; i++) cup(g, x - 14 + i * 6, y - 11); rr(g, x + 13, y - 16, 5, 5, '#8a5a40'); rr(g, x + 18, y - 15, 1, 2, '#8a5a40'); smoke(g, x + 15, y - 17, t, { n: 5, h: 14, a: 0.3 }); },
+    // 桌上的兩只酒杯（擺在後院石桌、屋頂上）、一只酒杯
+    g4cup2(g, x, y) { cup(g, x - 6, y); cup(g, x + 6, y); },
+    g4cup1(g, x, y) { cup(g, x, y); },
+    // 後院石桌上的東西：站位在桌腳前面一點，畫在桌面上
+    g4cupT(g, x, y) { for (const q of [-6, 5]) { rr(g, x + q - 1, y - 19, 4, 3, '#6a3420'); rr(g, x + q - 1, y - 19, 4, 1, '#f0d890'); rr(g, x + q - 2, y - 19, 1, 2, '#3e1c10'); rr(g, x + q, y - 16, 2, 1, '#3e1c10'); } },
+    g4bowlT(g, x, y) { rr(g, x - 3, y - 19, 7, 1, '#fff6d8'); rr(g, x - 4, y - 19, 1, 2, '#3e1c10'); rr(g, x + 4, y - 19, 1, 2, '#3e1c10'); rr(g, x - 3, y - 18, 7, 2, '#7a3c24'); rr(g, x - 2, y - 16, 5, 1, '#4a2214'); },
+    g4bowlT2(g, x, y) { Village141.props198.g4bowlT(g, x, y); },
+    // 剛挖開的土坑和一只陶罐；繫在樹枝上的小銅鈴；掛著的小鐮刀；門上一新一舊兩張符
+    g4clay(g, x, y) { ell(g, x, y - 1, 10, 3, '#5a3e24'); ell(g, x, y - 1, 7, 2, '#3a2614'); rr(g, x - 13, y - 3, 6, 3, '#7a5a38'); rr(g, x - 12, y - 4, 4, 1, '#9a7850'); rr(g, x + 8, y - 2, 5, 2, '#7a5a38'); for (let k = 0; k < 7; k++) { const w = 3 + (k > 1 && k < 6 ? 1 : 0); rr(g, x - w, y - 8 + k, w * 2, 1, '#a86a44'); rr(g, x - w, y - 8 + k, 1, 1, '#d09a70'); } rr(g, x - 3, y - 9, 6, 1, '#6a3c22'); },
+    g4bell(g, x, y, t) { y -= 36; const d = R0(sin(t * 3) * 1.4); line(g, x, y - 8, x + d, y - 3, '#e84030'); line(g, x + 1, y - 8, x + d + 1, y - 3, '#a82018'); rr(g, x + d - 3, y - 3, 7, 5, '#5a3a14'); rr(g, x + d - 2, y - 4, 5, 5, '#e8b840'); rr(g, x + d - 1, y - 4, 2, 3, '#fff0a0'); rr(g, x + d + 2, y - 2, 1, 3, '#a87820'); rr(g, x + d, y + 1, 1, 1, '#5a3a14'); },
+    g4sickle(g, x, y) { rr(g, x, y - 10, 1, 2, '#3a2a1a'); line(g, x, y - 8, x + 1, y, '#5a3a24', 2); rr(g, x, y - 5, 2, 2, '#2a2420'); line(g, x, y - 9, x - 5, y - 8, '#c8d0d8'); line(g, x - 5, y - 8, x - 7, y - 4, '#e8eef4'); },
+    g4fu(g, x, y) { rr(g, x - 7, y - 10, 5, 10, '#e8c860'); line(g, x - 6, y - 8, x - 3, y - 3, '#b03a2c'); rr(g, x - 5, y - 3, 2, 1, '#b03a2c'); rr(g, x + 2, y - 11, 5, 11, '#ffe080'); rr(g, x + 4, y - 10, 1, 8, '#c02a20'); rr(g, x + 3, y - 8, 3, 1, '#c02a20'); rr(g, x + 3, y - 5, 3, 1, '#c02a20'); g.globalAlpha = 0.16; ell(g, x + 4, y - 6, 8, 8, '#ffe8a0'); g.globalAlpha = 1; },
+    g4bowl(g, x, y) { rr(g, x - 5, y - 5, 11, 1, '#2a3a58'); rr(g, x - 4, y - 5, 9, 1, '#fffaf0'); rr(g, x - 4, y - 4, 9, 2, '#5a7eb0'); rr(g, x - 4, y - 3, 9, 1, '#e8eef6'); rr(g, x - 3, y - 2, 7, 1, '#3a5480'); rr(g, x - 2, y - 1, 5, 1, '#22304a'); rr(g, x - 3, y - 5, 7, 1, '#e0c088'); },
+    // 烤肉的炭火架
+    g4grill(g, x, y, t) { shade(g, x, y, 26); for (const d of [-10, 9]) { line(g, x + d, y, x + d, y - 13, '#5a3a24'); } line(g, x - 12, y - 13, x + 12, y - 13, '#8a8a92'); rr(g, x - 8, y - 16, 16, 6, '#a8582c'); rr(g, x - 8, y - 16, 16, 1, '#d88a48'); rr(g, x - 8, y - 11, 16, 1, '#6a3418'); rr(g, x - 10, y - 4, 20, 4, '#3a2a24'); for (let k = 0; k < 6; k++) rr(g, x - 8 + k * 3, y - 5 - (Math.floor(t * 6 + k * 1.7) % 3), 2, 3, k % 2 ? '#ffb040' : '#e85a20'); g.globalAlpha = 0.13 + 0.04 * sin(t * 7); ell(g, x, y - 6, 20, 12, '#ff9040'); g.globalAlpha = 1; smoke(g, x, y - 17, t, { n: 7, h: 22, a: 0.3, w: 8 }); },
+    // 小桌上的藥箱和藥包；錢袋；六枚刻字的銅板；疊成一座小塔的七枚；竹篩和茶葉；櫃檯上的茶餅；兩只飯碗；一盤泥烤雞
+    g4med(g, x, y) { shade(g, x, y, 30); table(g, x - 14, y - 10, 28, 11, '#8a5a38'); rr(g, x - 6, y - 20, 12, 10, '#7a4a2c'); rr(g, x - 6, y - 20, 12, 1, '#a87048'); rr(g, x - 5, y - 17, 10, 1, '#4a2a18'); rr(g, x - 5, y - 14, 10, 1, '#4a2a18'); for (const d of [-3, 2]) { rr(g, x + d, y - 19, 1, 1, '#e8c040'); rr(g, x + d, y - 16, 1, 1, '#e8c040'); } rr(g, x - 6, y - 12, 12, 1, '#d8c89a'); rr(g, x - 12, y - 12, 4, 2, '#f0e4c8'); rr(g, x + 8, y - 12, 4, 2, '#f0e4c8'); rr(g, x + 9, y - 14, 3, 2, '#e8d8b0'); },
+    g4purse(g, x, y) { shade(g, x, y, 24); table(g, x - 11, y - 9, 22, 10, '#8a5a38'); rr(g, x - 5, y - 15, 10, 6, '#a86a3a'); rr(g, x - 5, y - 15, 10, 1, '#d0945a'); rr(g, x - 3, y - 17, 6, 2, '#a86a3a'); rr(g, x - 3, y - 15, 6, 1, '#c83a30'); for (const [a, b] of [[-9, -10], [6, -10], [8, -11], [-7, -11]]) rr(g, x + a, y + b, 2, 1, '#f0c850'); },
+    g4coins(g, x, y) { shade(g, x, y, 34); table(g, x - 16, y - 10, 32, 11, '#8a5a38'); for (let i = 0; i < 6; i++) { rr(g, x - 13 + i * 4.6, y - 12, 3, 2, '#f0c850'); rr(g, x - 13 + i * 4.6, y - 12, 1, 1, '#fff4b0'); rr(g, x - 12 + i * 4.6, y - 11, 1, 1, '#7a5010'); } },
+    g4seven(g, x, y) { shade(g, x, y, 12); table(g, x - 6, y - 7, 12, 8, '#8a5a38'); for (let i = 0; i < 7; i++) { rr(g, x - 2 + (i % 3 === 1 ? 1 : 0), y - 9 - i * 2, 4, 2, '#d8a838'); rr(g, x - 2 + (i % 3 === 1 ? 1 : 0), y - 9 - i * 2, 4, 1, '#ffe080'); } },
+    g4sieve(g, x, y) { shade(g, x, y, 30); table(g, x - 14, y - 9, 28, 10, '#9a6a40'); ell(g, x, y - 11, 12, 3, '#c8a058'); ell(g, x, y - 11, 10, 2, '#e4c888'); for (let i = 0; i < 12; i++) rr(g, x - 8 + (i * 7) % 16, y - 12 + (i % 3), 2, 1, i % 2 ? '#4a6a34' : '#2e4a26'); },
+    g4cake(g, x, y) { rr(g, x - 4, y - 14, 8, 3, '#c83a30'); rr(g, x - 4, y - 14, 8, 1, '#e87060'); rr(g, x + 1, y - 15, 4, 2, '#4a3020'); rr(g, x + 1, y - 15, 4, 1, '#6a4a30'); },
+    g4bowl2(g, x, y) { for (const d of [-8, 1]) { rr(g, x + d + 1, y - 5, 5, 1, '#ffffff'); rr(g, x + d, y - 4, 7, 1, '#2a3a58'); rr(g, x + d, y - 3, 7, 1, '#5a7eb0'); rr(g, x + d + 1, y - 2, 5, 1, '#3a5480'); rr(g, x + d + 2, y - 1, 3, 1, '#22304a'); } },
+    g4chick(g, x, y, t) { plate(g, x - 9, y - 3, 18); rr(g, x - 6, y - 8, 12, 5, '#b8682c'); rr(g, x - 5, y - 9, 9, 1, '#e8a050'); rr(g, x + 5, y - 7, 4, 2, '#d88a40'); rr(g, x - 6, y - 4, 12, 1, '#7a3c18'); smoke(g, x, y - 9, t, { n: 6, h: 16, a: 0.36 }); },
+    // 船上另一盞燈（沒點亮、點亮）；下游人家的木棧橋
+    g4lampoff(g, x, y) { line(g, x, y, x, y - 22, '#4a3420'); line(g, x, y - 22, x + 5, y - 22, '#4a3420'); rr(g, x + 3, y - 20, 5, 7, '#6a5a4a'); rr(g, x + 4, y - 20, 1, 7, '#8a7a66'); rr(g, x + 3, y - 21, 5, 1, '#3a2a1c'); rr(g, x + 3, y - 13, 5, 1, '#3a2a1c'); },
+    g4lampon(g, x, y, t) { line(g, x, y, x, y - 22, '#4a3420'); line(g, x, y - 22, x + 5, y - 22, '#4a3420'); rr(g, x + 3, y - 20, 5, 7, '#ffb84a'); rr(g, x + 4, y - 19, 3, 5, '#fff0b0'); rr(g, x + 3, y - 21, 5, 1, '#8a4a20'); rr(g, x + 3, y - 13, 5, 1, '#8a4a20'); g.globalAlpha = 0.17 + 0.03 * sin(t * 4); ell(g, x + 5, y - 17, 18, 14, '#ffd080'); g.globalAlpha = 0.3; for (let k = 0; k < 6; k++) rr(g, x + 3 + sin(t * 2 + k) * 2, y - 8 + k * 3, 5, 1, '#ffcf70'); g.globalAlpha = 1; },
+    g4pier(g, x, y) { for (const d of [-32, -8, 18]) { rr(g, x + d, y - 1, 3, 14, '#4a3422'); rr(g, x + d, y - 1, 1, 14, '#6a4e34'); g.globalAlpha = 0.3; rr(g, x + d - 2, y + 12, 7, 1, '#d8ecf4'); g.globalAlpha = 1; } rr(g, x - 38, y - 3, 76, 4, '#7a5a3a'); rr(g, x - 38, y - 3, 76, 1, '#a88258'); rr(g, x - 38, y + 1, 76, 1, '#3e2c1c'); for (let k = 0; k < 9; k++) rr(g, x - 32 + k * 9, y - 3, 1, 4, '#5a4028'); },
+    // 收人風：滿畫面的風和落葉；東邊天上裂開的一道白光；牆上一排排的「正」字；掛在灶邊牆上的銅勺
+    g4gale(g, x, y, t) { for (let i = 0; i < 26; i++) { const sp = 190 + (i * 37) % 90, w = 14 + (i * 11) % 22, a = ((i * 73 + t * sp) % 400) - 40, b = (i * 47) % 176; g.globalAlpha = 0.26 + (i % 4) * 0.07; rr(g, a, b, w, 1, '#eaf2ff'); } g.globalAlpha = 1; for (let i = 0; i < 16; i++) { const a = ((i * 61 + t * (130 + (i * 29) % 80)) % 380) - 30, b = (i * 41 + sin(t * 3 + i) * 9 + 180) % 176; rr(g, a, b, 2, 1, i % 3 ? '#c87830' : '#8aa04a'); if (Math.floor(t * 9 + i) % 2) rr(g, a + 1, b - 1, 1, 1, '#e8a850'); } },
+    g4rift(g, x, y, t) { const w = 1 + 0.5 * sin(t * 5); for (const [q, a] of [[17, 0.07], [10, 0.12], [5, 0.24]]) { g.globalAlpha = a; ell(g, x, y - 28, q + w, 30 + q * 0.5, '#e8f0ff'); } g.globalAlpha = 1; for (let k = 0; k < 52; k++) { const u = sin(k / 51 * Math.PI), h = u * 2.4 + w * 0.4 * u; rr(g, x - h + sin(k * 0.6) * 0.8, y - 54 + k, Math.max(1, h * 2), 1, '#ffffff'); } },
+    g4tally(g, x, y) { for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) { const a = x - 17 + i * 6, b = y - 16 + j * 8; rr(g, a, b, 5, 1, '#f4ead0'); rr(g, a + 2, b, 1, 5, '#f4ead0'); rr(g, a + 2, b + 2, 3, 1, '#f4ead0'); rr(g, a, b + 2, 1, 3, '#f4ead0'); rr(g, a, b + 5, 5, 1, '#f4ead0'); } },
+    g4ladle(g, x, y) { rr(g, x, y - 14, 1, 10, '#d89040'); rr(g, x + 1, y - 14, 1, 10, '#8a5020'); rr(g, x - 1, y - 15, 3, 1, '#3a2a1c'); rr(g, x - 3, y - 5, 7, 4, '#e0a050'); rr(g, x - 3, y - 5, 7, 1, '#ffd890'); rr(g, x - 2, y - 1, 5, 1, '#8a5020'); },
+    // 攤開的長名冊；一張空椅子；立在地上的舊舵輪；銅鏡；三層食盒；小桃樹（葉子捲著、結了一顆桃）；灶台下墊的石塊；馬槽
+    g4scroll(g, x, y) { rr(g, x - 38, y, 78, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 38, y - 7, 76, 7, '#e8dcb8'); rr(g, x - 38, y - 7, 76, 1, '#fff8e0'); rr(g, x - 38, y - 1, 76, 1, '#b8a878'); for (let k = 0; k < 17; k++) { g.globalAlpha = 0.35 + 0.6 * (k / 16); rr(g, x - 34 + k * 4, y - 5, 1, 3, '#4a4038'); if (k % 3) rr(g, x - 33 + k * 4, y - 4, 1, 2, '#4a4038'); } g.globalAlpha = 1; for (const d of [-41, 37]) { rr(g, x + d, y - 9, 4, 10, '#a88a58'); rr(g, x + d, y - 9, 1, 10, '#d8c08a'); rr(g, x + d, y - 10, 4, 1, '#5a3820'); rr(g, x + d, y + 1, 4, 1, '#5a3820'); } },
+    g4chair(g, x, y) { shade(g, x, y, 14); rr(g, x - 6, y - 19, 2, 19, '#6a4228'); rr(g, x - 6, y - 19, 1, 19, '#9a6a40'); rr(g, x - 4, y - 18, 1, 9, '#8a5a34'); rr(g, x - 6, y - 9, 12, 2, '#a87448'); rr(g, x - 6, y - 9, 12, 1, '#c89868'); rr(g, x + 4, y - 7, 2, 7, '#6a4228'); rr(g, x - 3, y - 7, 1, 6, '#4a2c18'); },
+    g4helm(g, x, y) { shade(g, x, y, 26); rr(g, x - 2, y - 13, 5, 13, '#5a3a22'); rr(g, x - 2, y - 13, 1, 13, '#8a6038'); rr(g, x - 7, y - 2, 15, 2, '#5a3a22'); const cy = y - 22; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; line(g, x, cy, x + Math.cos(a) * 14, cy + sin(a) * 14, '#a87448'); rr(g, x + Math.cos(a) * 14 - 1, cy + sin(a) * 14 - 1, 2, 2, '#d8b080'); } for (let k = 0; k < 40; k++) { const a = k * Math.PI / 20; rr(g, x + Math.cos(a) * 9.5, cy + sin(a) * 9.5, 2, 2, sin(a) < -0.2 ? '#c89058' : '#7a5030'); } rr(g, x - 2, cy - 2, 5, 5, '#e0b050'); rr(g, x - 1, cy - 1, 2, 2, '#fff0b0'); },
+    g4mirror(g, x, y, t) { shade(g, x, y, 16); rr(g, x - 6, y - 2, 13, 2, '#5a3820'); rr(g, x, y - 8, 1, 7, '#7a5030'); for (const d of [-8, 8]) rr(g, x + d, y - 22, 1, 20, '#7a5030'); ell(g, x, y - 16, 8, 9, '#a87830'); ell(g, x, y - 16, 6, 7, '#c8dce4'); ell(g, x - 1, y - 18, 4, 4, '#e8f4f8'); rr(g, x - 3 + R0(sin(t) * 1.2), y - 20, 1, 5, '#ffffff'); },
+    g4tier(g, x, y) { shade(g, x, y, 18); for (let k = 0; k < 3; k++) { rr(g, x - 8, y - 6 - k * 6, 16, 6, '#a83a2a'); rr(g, x - 8, y - 6 - k * 6, 16, 1, '#e08060'); rr(g, x - 8, y - 1 - k * 6, 16, 1, '#5a1a14'); } rr(g, x - 9, y - 19, 18, 1, '#5a1a14'); rr(g, x - 5, y - 24, 1, 5, '#8a5a34'); rr(g, x + 4, y - 24, 1, 5, '#8a5a34'); rr(g, x - 5, y - 24, 10, 1, '#c89058'); },
+    g4sapling(g, x, y) { shade(g, x, y, 14); ell(g, x, y - 1, 7, 2, '#6a4a2c'); line(g, x, y - 1, x, y - 20, '#7a5030'); line(g, x, y - 11, x - 5, y - 17, '#7a5030'); line(g, x, y - 13, x + 5, y - 19, '#7a5030'); for (const [a, b] of [[-6, -17], [-4, -15], [0, -21], [5, -19], [4, -16], [-1, -17]]) { rr(g, x + a, y + b, 1, 4, '#a0903c'); rr(g, x + a + 1, y + b + 2, 1, 2, '#6a6028'); } },
+    g4peach(g, x, y) { shade(g, x, y, 18); ell(g, x, y - 1, 7, 2, '#6a4a2c'); line(g, x, y - 1, x, y - 18, '#7a5030'); line(g, x, y - 11, x - 5, y - 17, '#7a5030'); line(g, x, y - 13, x + 5, y - 19, '#7a5030'); for (const [a, b, r] of [[-5, -19, 5], [5, -20, 5], [0, -24, 6]]) { ell(g, x + a, y + b, r, r - 1, '#3f7a34'); ell(g, x + a - 1, y + b - 1, r - 2, r - 3, '#68a84c'); } rr(g, x + 6, y - 16, 4, 4, '#f08a78'); rr(g, x + 6, y - 16, 2, 2, '#ffc8b0'); rr(g, x + 8, y - 17, 1, 1, '#3f7a34'); },
+    g4blocks(g, x, y) { shade(g, x, y, 26); for (const [a, b, w] of [[-12, -5, 9], [-2, -5, 8], [7, -5, 6], [-8, -10, 9], [2, -10, 8]]) { rr(g, x + a, y + b, w, 5, '#8e8a80'); rr(g, x + a, y + b, w, 1, '#b8b4a8'); rr(g, x + a, y + b + 4, w, 1, '#5a564e'); } },
+    g4trough(g, x, y) { shade(g, x, y, 34); rr(g, x - 16, y - 8, 32, 8, '#7a5030'); rr(g, x - 16, y - 8, 32, 1, '#a87848'); rr(g, x - 16, y - 1, 32, 1, '#4a2e1a'); for (let k = 0; k < 15; k++) { rr(g, x - 14 + k * 2, y - 11 + (k * 5) % 3, 1, 4, k % 3 ? '#d8b860' : '#a88838'); } },
+    g4lampb(g, x, y, t) { Village141.props198.g4lamp(g, x, y, t + 1); }, g4lampc(g, x, y, t) { Village141.props198.g4lamp(g, x, y, t + 2); }, g4lampd(g, x, y, t) { Village141.props198.g4lamp(g, x, y, t + 3); },
+    // 一棵被啃的白菜；一道沒人見過的菜；甜姑的銅鍋；客人跑掉時掉的一隻鞋
+    g4cab(g, x, y) { shade(g, x, y, 22); for (const d of [-7, 4]) { ell(g, x + d, y - 4, 5, 4, '#5a9a40'); ell(g, x + d, y - 5, 4, 3, '#98cc68'); ell(g, x + d, y - 5, 2, 2, '#e8f4c8'); } },
+    g4dish(g, x, y, t) { shade(g, x, y, 26); table(g, x - 12, y - 10, 24, 11, '#8a5a38'); plate(g, x - 9, y - 12, 18); for (const [a, c] of [[-6, '#e87848'], [-3, '#f0c850'], [0, '#78b050'], [3, '#f4ead0'], [5, '#c85a78']]) { rr(g, x + a, y - 15, 3, 3, c); rr(g, x + a, y - 15, 2, 1, '#fff4d8'); } smoke(g, x, y - 16, t, { n: 6, h: 16, a: 0.4 }); },
+    g4copper(g, x, y) { shade(g, x, y, 24); for (let k = 0; k < 10; k++) { const w = 11 - (k > 5 ? (k - 5) * 1.4 : 0); rr(g, x - w, y - 11 + k, w * 2, 1, '#c87838'); rr(g, x - w, y - 11 + k, 2, 1, '#f4b870'); rr(g, x + w - 3, y - 11 + k, 3, 1, '#8a4a1c'); } ell(g, x, y - 11, 11, 3, '#7a4018'); ell(g, x, y - 11, 9, 2, '#e8a058'); for (const d of [-14, 12]) rr(g, x + d, y - 10, 3, 2, '#8a4a1c'); rr(g, x - 6, y - 8, 1, 5, '#ffe0b0'); },
+    g4shoe(g, x, y) { rr(g, x - 5, y, 12, 1, 'rgba(0,0,0,0.35)'); rr(g, x - 5, y - 6, 5, 5, '#2e4a78'); rr(g, x - 4, y - 6, 3, 1, '#121c30'); rr(g, x, y - 4, 6, 3, '#2e4a78'); rr(g, x, y - 4, 5, 1, '#5a80b8'); rr(g, x - 5, y - 1, 12, 1, '#f4ead0'); },
+    // 大鐵鍋裡滾著紅湯，架在矮架子上
+    g4wok(g, x, y, t) { shade(g, x, y, 34); for (const q of [-13, 11]) rr(g, x + q, y - 8, 2, 8, '#5a3820'); for (let k = 0; k < 9; k++) { const w = 16 - (k > 3 ? (k - 3) * 1.8 : 0); rr(g, x - w, y - 15 + k, w * 2, 1, '#34343c'); rr(g, x - w, y - 15 + k, 2, 1, '#6a6a78'); } ell(g, x, y - 15, 16, 4, '#1e1e24'); ell(g, x, y - 15, 14, 3, '#c02a18'); for (let k = 0; k < 6; k++) rr(g, x - 10 + (k * 7 + Math.floor(t * 3)) % 20, y - 16 + k % 3, 2, 1, k % 2 ? '#ff7a40' : '#ffc080'); g.globalAlpha = 0.5 + 0.2 * sin(t * 9); rr(g, x - 6, y - 4, 12, 3, '#ff8a30'); rr(g, x - 3, y - 5, 5, 3, '#ffd060'); g.globalAlpha = 1; smoke(g, x, y - 18, t, { n: 9, h: 22, a: 0.4 }); },
+    // 桌上三副碗筷、兩壺酒；一案板小糖人；早上官道的霧
+    g4three(g, x, y) { for (const d of [-9, 0, 9]) { rr(g, x + d - 2, y - 3, 5, 1, '#fffaf0'); rr(g, x + d - 2, y - 2, 5, 1, '#4a6ea0'); rr(g, x + d - 1, y - 1, 3, 1, '#22304a'); rr(g, x + d + 4, y - 4, 1, 4, '#5a3216'); } for (const d of [-4, 5]) { rr(g, x + d - 1, y - 9, 3, 4, '#7a4a2a'); rr(g, x + d - 1, y - 10, 3, 1, '#c8302a'); } },
+    g4sugar(g, x, y) { shade(g, x, y, 26); table(g, x - 12, y - 10, 24, 11, '#9a6a40'); for (let i = 0; i < 8; i++) { const a = x - 10 + (i % 4) * 5 + (i > 3 ? 2 : 0), b = y - 10 - (i > 3 ? 0 : 4); rr(g, a, b - 3, 3, 3, i % 2 ? '#ffd070' : '#f8b050'); rr(g, a + 1, b - 5, 1, 2, '#ffe8a0'); } },
+    g4mist(g, x, y, t) { for (let i = 0; i < 7; i++) { const w = 60 + (i * 29) % 50, a = mist(i, t); g.globalAlpha = a; ell(g, ((i * 61 + t * 5) % 400) - 40, y - 22 - (i * 17) % 40, w, 6 + i % 3, '#eef2f4'); } g.globalAlpha = 1; },
+    // 香和傳音符燒出來的青煙；安魂符的金光
+    g4smoke(g, x, y, t) { shade(g, x, y, 12); rr(g, x - 5, y - 4, 10, 4, '#8a6a34'); rr(g, x - 5, y - 4, 10, 1, '#c8a458'); line(g, x, y - 5, x, y - 11, '#a03a2c'); rr(g, x, y - 12, 1, 1, '#ff9040'); smoke(g, x, y - 13, t, { n: 12, h: 46, a: 0.42, w: 10, c: '#a8d8d0' }); },
+    g4calm(g, x, y, t) { for (const [w, a] of [[34, 0.1], [22, 0.14], [11, 0.2]]) { g.globalAlpha = a + 0.03 * sin(t * 2 + w); ell(g, x, y - 5, w, R0(w * 0.55), '#ffd870'); } g.globalAlpha = 1; for (let k = 0; k < 10; k++) { const u = (t * 0.22 + k / 10) % 1; g.globalAlpha = 0.9 * (1 - u); rr(g, x - 18 + ((k * 37) % 36) + sin(t + k) * 2, y - 2 - u * 40, 1, 2, k % 3 ? '#ffe8a0' : '#ffffff'); } g.globalAlpha = 1; },
+    // 沒有人坐的椅子、小凳子
+    g4stool: stool,
+    // 舊木箱：蓋子開著，裡面露出一角紅布
+    g4chest(g, x, y) { shade(g, x, y, 24); rr(g, x - 11, y - 10, 22, 11, '#8a5a34'); rr(g, x - 11, y - 10, 22, 1, '#b88458'); rr(g, x - 11, y - 5, 22, 1, '#5a3820'); rr(g, x - 11, y - 18, 22, 7, '#6a4426'); rr(g, x - 10, y - 17, 20, 5, '#3a2414'); rr(g, x - 8, y - 12, 10, 3, '#c83a30'); rr(g, x + 3, y - 12, 5, 2, '#f0e4c8'); rr(g, x - 1, y - 7, 3, 3, '#e8c040'); },
+    // 靠牆的木梯
+    g4ladder(g, x, y) { shade(g, x, y, 14); line(g, x - 5, y, x - 3, y - 40, '#a87848', 2); line(g, x + 6, y, x + 4, y - 40, '#8a5a34', 2); for (let k = 5; k < 40; k += 6) rr(g, x - 4, y - k, 9, 1, '#c8986a'); },
+    // 臨時搭的攤子：一張長桌、碗筷和一鍋湯
+    g4stall(g, x, y, t) { shade(g, x, y, 46); table(g, x - 22, y - 13, 44, 14, '#7a5032'); rr(g, x - 17, y - 20, 13, 7, '#4a4a52'); rr(g, x - 18, y - 21, 15, 1, '#7a7a84'); for (let i = 0; i < 3; i++) { plate(g, x + 1 + i * 6, y - 13 - i, 6); } smoke(g, x - 11, y - 21, t, { n: 8, h: 20, a: 0.4, w: 6 }); },
+    // 一只碎掉的碗
+    g4shard(g, x, y) { for (const [a, b, w] of [[-6, -1, 4], [-1, 1, 3], [4, -2, 4], [1, -4, 2]]) { rr(g, x + a, y + b, w, 1, '#fffaf0'); rr(g, x + a + 1, y + b + 1, w - 1, 1, '#b8b0a0'); } g.globalAlpha = 0.4; ell(g, x, y + 1, 9, 1, '#c8a878'); g.globalAlpha = 1; },
+    // 掛起來的劍（一行一把，掛在牆上：站位的 y 就是劍的中間）
+    g4sword(g, x, y) { rr(g, x - 17, y - 1, 34, 3, '#6a4a2e'); rr(g, x - 17, y - 1, 34, 1, '#9a7450'); line(g, x - 12, y - 6, x + 15, y - 6, '#c8d0d8', 2); rr(g, x - 12, y - 7, 27, 1, '#f0f4f8'); rr(g, x - 14, y - 9, 2, 7, '#c89a40'); rr(g, x - 20, y - 7, 6, 3, '#5a3420'); rr(g, x - 9, y - 4, 1, 4, '#6a4a2e'); rr(g, x + 10, y - 4, 1, 4, '#6a4a2e'); },
+    // 掉在地上的半截木劍、舊帳冊、裝信的小木匣
+    g4wood(g, x, y) { rr(g, x - 7, y, 15, 1, 'rgba(0,0,0,0.3)'); line(g, x - 1, y - 2, x + 6, y - 1, '#c89a60', 2); rr(g, x - 1, y - 3, 1, 4, '#8a5a34'); line(g, x - 6, y - 2, x - 2, y - 2, '#6a4426', 2); rr(g, x + 6, y - 2, 1, 1, '#f0d8a8'); },
+    g4book(g, x, y) { rr(g, x - 6, y, 13, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 6, y - 4, 12, 4, '#a88a58'); rr(g, x - 6, y - 4, 12, 1, '#d8c08a'); rr(g, x - 5, y - 1, 11, 1, '#f4ead0'); rr(g, x - 6, y - 4, 2, 4, '#7a5a34'); rr(g, x - 1, y - 3, 4, 1, '#f4ead0'); },
+    g4box(g, x, y) { shade(g, x, y, 14); rr(g, x - 6, y - 6, 12, 6, '#8a5a34'); rr(g, x - 6, y - 6, 12, 1, '#b88458'); rr(g, x - 6, y - 3, 12, 1, '#5a3820'); rr(g, x - 1, y - 4, 2, 2, '#e8c040'); },
+    // 一盞點亮的船燈、桌上的小燈
+    g4lamp(g, x, y, t) { shade(g, x, y, 8); rr(g, x - 3, y - 9, 7, 8, '#ffcf70'); rr(g, x - 3, y - 9, 1, 8, '#a86a30'); rr(g, x + 3, y - 9, 1, 8, '#a86a30'); rr(g, x - 4, y - 10, 9, 1, '#7a4a24'); rr(g, x - 4, y - 1, 9, 1, '#7a4a24'); rr(g, x, y - 7 - R0(sin(t * 8) * 0.6), 1, 4, '#fff6c8'); g.globalAlpha = 0.17 + 0.03 * sin(t * 5); ell(g, x, y - 5, 18, 13, '#ffd080'); g.globalAlpha = 1; },
+  });
+  for (const k in Village141.props198) if (/^g4/.test(k)) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+
+  // 赤兔：紅馬、黑鬃、金馬鐙。腳下的點就是 (x, y)，朝右畫；走的時候四條腿輪流動，站著時偶爾低頭、甩尾巴
+  Village141.beast198 = Village141.beast198 || {};   // 駱駝以外的牲口：外觀的 beast157 名字 → 畫法(g, e)，art-07 畫人那一層會先查這裡
+  Village141.beast198.g4horse = function (g, e) {
+    const x = R0(e.x), y = R0(e.y), now = typeof ANIM !== 'undefined' ? ANIM.t : Date.now() / 1000;
+    const walk = !!(e.path && e.path.length), ph = (e.phase || 0) + now, cart = !!e.look.cart, B = cart ? '#8a5a38' : '#b83224', H = cart ? '#b08058' : '#dc5a40', D = cart ? '#5a3822' : '#7a1a14', K = '#1e1414';   // 一般拉車的馬：外觀多寫 cart: true（棕色，後面拖一輛板車）
+    const p = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(a, b, w || 1, h || 1); };
+    g.save();
+    try {
+      if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
+      p('rgba(0,0,0,0.25)', x - 13, y - 1, 27, 2);
+      if (e.face === -1) { g.translate(x * 2, 0); g.scale(-1, 1); }
+      if (cart) { p('rgba(0,0,0,0.25)', x - 48, y - 1, 34, 2); p('#7a5032', x - 48, y - 12, 32, 3); p('#a8784c', x - 48, y - 12, 32, 1); p('#5a3820', x - 48, y - 9, 32, 1); p('#8a6038', x - 16, y - 12, 14, 1); p('#c8a468', x - 44, y - 19, 11, 7); p('#e0c48c', x - 44, y - 19, 11, 1); p('#b89058', x - 32, y - 17, 12, 5); p('#d8b880', x - 32, y - 17, 12, 1); p('#7a5a30', x - 39, y - 19, 1, 7); const w = Math.floor(ph * 8) % 2 && walk; for (const cx of [x - 34]) { for (let a = 0; a < 16; a++) { const q = a / 16 * Math.PI * 2; p('#3a2414', R0(cx + Math.cos(q) * 6), R0(y - 6 + Math.sin(q) * 6)); } for (let k = -5; k < 6; k++) { p('#6a4426', cx + (w ? k : 0), y - 6 + (w ? 0 : k)); p('#6a4426', cx + (w ? 0 : k), y - 6 + (w ? k : 0)); } } }
+      const st = walk ? (Math.floor(ph * 9) % 2 ? 2 : -2) : 0, up = walk && Math.floor(ph * 9) % 2 ? 1 : 0;
+      const leg = (lx, d, far) => { p(far ? D : B, lx, y - 10, 2, 4); p(far ? D : B, lx + (d > 0 ? 1 : d < 0 ? -1 : 0), y - 6, 2, 4); p(K, lx + d, y - 2, 2, 2); };
+      leg(x - 7, st, true); leg(x + 5, -st, true); leg(x - 9, -st); leg(x + 7, st);
+      // 尾巴
+      const sw = !walk && (ph % 4) < 0.6 ? -1 : 0;
+      p(K, x - 12 + sw, y - 18 - up, 2, 3); p(K, x - 13 + sw - (walk ? 2 : 0), y - 15 - up, 2, 8);
+      // 身體
+      p(B, x - 10, y - 18 - up, 21, 8); p(H, x - 9, y - 19 - up, 19, 1); p(H, x - 9, y - 18 - up, 8, 1); p(D, x - 9, y - 11 - up, 19, 1); p(D, x - 10, y - 17 - up, 1, 5);
+      // 鞍
+      if (!cart) { p('#7a2030', x - 4, y - 20 - up, 9, 5); p('#f0c040', x - 4, y - 16 - up, 9, 1); p('#4a2a1a', x - 3, y - 21 - up, 7, 2); p('#f0c040', x, y - 14 - up, 1, 3); p('#f0c040', x - 1, y - 11 - up, 3, 1); } else p('#5a3a24', x - 2, y - 19 - up, 3, 8);
+      // 脖子、頭：站著時偶爾低頭；e.eat 是低著頭吃菜
+      const dn = e.look.eat ? 12 : !walk && (ph % 8) > 6.6 ? 4 : 0, hx = dn > 8 ? 2 : 0;
+      for (let k = 0; k < 9; k++) { const u = k / 8; p(B, x + 8 + R0(u * 5) + (dn > 8 ? R0(u * 3) : 0), y - 18 - up - R0(u * 8) + R0(u * dn), 4, 2); p(K, x + 7 + R0(u * 5) + (dn > 8 ? R0(u * 3) : 0), y - 19 - up - R0(u * 8) + R0(u * dn), 1, 3); }
+      const a = x + 13 + hx, b = y - 28 - up + dn;
+      p(B, a, b, 5, 5); p(B, a + 4, b + 1, 5, 4); p(H, a + 1, b, 5, 1); p(D, a + 5, b + 5, 4, 1); p('#4a1410', a + 8, b + 3, 1, 1); p('#fff', a + 3, b + 1, 1, 1); p('#120c0c', a + 4, b + 1, 1, 1);
+      p(K, a, b - 2, 1, 2); p(B, a + 1, b - 2, 1, 2); p(K, a - 1, b - 1, 2, 4); p('#f0c040', a + 5, b + 1, 1, 4); p('#5a2a1a', a + 1, b + 4, 5, 1);
+      // 騎在馬上的呂布：照他平常的樣子畫上半身
+      if (e.look.rider && typeof getCharSprite === 'function' && LOOKS[e.look.rider]) { const q = getCharSprite(LOOKS[e.look.rider], e.look.rider), im = q && q.idle; if (im) { const h = R0(im.height * 0.72); g.drawImage(im, 0, 0, im.width, h, x - R0(im.width / 2), y - 17 - up - h, im.width, h); p('#4a2a1a', x + 1, y - 17 - up, 3, 6); p('#1e1414', x + 1, y - 11 - up, 4, 2); } }
+    } finally { g.restore(); }
+    return true;
+  };
+  Stage140.look('o:呂布騎馬', { beast157: 'g4horse', rider: 'lubu', skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  Stage140.look('o:赤兔', { beast157: 'g4horse', skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  Stage140.look('o:拉車的馬', { beast157: 'g4horse', cart: true, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  Stage140.look('o:赤兔吃菜', { beast157: 'g4horse', eat: true, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+})();
+// 支線要演的手上動作：切菜（切豆腐、學煮麵、備料）、磨刀、替人下針。走位表寫 ['loop', 誰, 'g4cut']，寫 null 停下來
+(function () {
+  const R = Math.round;
+  Object.assign(Life32.ACTS, {
+    g4cut: {   // 小砧板擺在身前，刀一下一下往下切，白色的豆腐絲慢慢變多
+      P: 0.62,
+      body(k) { return { hide: 'R', hy: k > 0.3 && k < 0.62 ? 1 : 0 }; },
+      front(d) {
+        const up = d.k < 0.42 ? R(3 * d.k / 0.42) : d.k < 0.56 ? R(3 * (1 - (d.k - 0.42) / 0.14)) : 0, s = Math.floor(d.t / 0.62) % 5;
+        d.f('#7a5030', 4, -3, 2, 3); d.f('#7a5030', 12, -3, 2, 3); d.f('#c89a60', 3, -5, 12, 1); d.f('#8a6034', 3, -4, 12, 1);
+        d.f('#fffaf0', 10, -7, 4, 2); d.f('#d8d2c4', 10, -6, 4, 1); for (let i = 0; i <= s; i++) d.f(i % 2 ? '#e8e2d4' : '#fffaf0', 4 + i, -6, 1, 1);
+        d.f('#e8eef4', 9, -8 - up, 1, 3); d.f('#9aa4b0', 8, -8 - up, 1, 3); d.f('#5a3820', 7, -9 - up, 2, 1);
+        d.arm('R', 6, -8 - up);
+      },
+    },
+    g4grind: {   // 蹲著磨刀：刀在石頭上一來一回，偶爾閃一下
+      P: 1.1,
+      body(k) { return { hide: 'R', lx: k < 0.5 ? 1 : 0, hy: 1 }; },
+      front(d) {
+        const x = R(2.4 * Math.sin(d.k * Math.PI * 2));
+        d.f('#6a727c', 4, -2, 10, 2); d.f('#8a949e', 4, -2, 10, 1); d.f('#5a626c', 8, -2, 3, 1);
+        d.f('#e8eef4', 7 + x, -4, 6, 1); d.f('#9aa4b0', 7 + x, -3, 6, 1); d.f('#5a3820', 5 + x, -4, 2, 1);
+        if (d.k > 0.2 && d.k < 0.32) d.f('#ffffff', 12 + x, -5, 1, 1);
+        d.arm('R', 5 + x, -5);
+      },
+    },
+    g4polish: {   // 抱著一把沒有弦的黑色舊弓，拿布慢慢擦
+      P: 2.2,
+      body(k) { return { hide: 'R', hy: 1 }; },
+      front(d) {
+        const u = R(3 * Math.sin(d.k * Math.PI * 2));
+        for (let i = -8; i <= 8; i++) { const x = 6 - R(i * i / 18); d.f(i % 5 ? '#2a2024' : '#5a4650', x, -8 + i, 1, 1); d.f('#120c10', x + 1, -8 + i, 1, 1); }
+        d.f('#7a5a3a', 5, -9, 2, 3); d.arm('R', 5, -7 + u); d.f('#e8dcc0', 5, -7 + u, 3, 2);
+      },
+    },
+    g4needle: {   // 捏著銀針慢慢往下扎，停住，再收手
+      P: 2.6,
+      body(k) { return { hide: 'R', hy: 1, lx: k > 0.3 && k < 0.8 ? 1 : 0 }; },
+      front(d) {
+        const u = d.k < 0.3 ? d.k / 0.3 : d.k < 0.8 ? 1 : 1 - (d.k - 0.8) / 0.2, x = 6 + R(u * 3), y = -9 + R(u * 3);
+        d.arm('R', x, y); d.f('#f4f8ff', x + 1, y + 1, 1, 3); if (u === 1 && d.k < 0.45) d.f('#ffffff', x + 2, y + 3, 1, 1);
+      },
+    },
+  });
+})();
+// ---------- 後話（前半） ----------
+// 後話前半（阿蓮～墨羽）用的東西：粥鍋、壽宴的圓桌、貨擔、菜籃、米袋、雙刀的桌子、喝茶的小桌、茶帳板、驢車、鈴、梯子、清水盆、竹簡、乾草、雪地上的腳印，還有白狼
+//   跟 v197festbg 的 PROP 一樣放上場：['put', 'p:g5pot', 位置]；桌上擺了什麼由 Fest197.add({ g5table: 1 }) 這種開關決定
+(function () {
+  if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined' || !Village141.kit196 || !Village141.PROP197) return;
+  const { rr, sh, ell, hs, table, plate, sack, basket, smoke, glow } = Village141.kit196;
+  const R0 = Math.round, sin = Math.sin, F = (k) => (typeof Fest197 !== 'undefined' ? Fest197.on(k) : undefined);
+  const since = (k, t) => { const v = F(k); return Number.isFinite(v) ? Math.max(0, t - v) : -1; };
+  const line = (g, x0, y0, x1, y1, c, w) => BGX.line(g, x0, y0, x1, y1, c, w || 1);
+  // 單刀，橫著放：刀尖朝右
+  const saber = (g, x, y, nick) => { rr(g, x, y, 5, 2, '#5a3020'); rr(g, x, y, 5, 1, '#8a5236'); rr(g, x + 5, y - 1, 1, 4, '#d8b050'); rr(g, x + 6, y, 13, 2, '#8c9cac'); rr(g, x + 6, y, 13, 1, '#eef4fa'); rr(g, x + 18, y + 1, 1, 1, '#c0ccd8'); if (nick) rr(g, x + 13, y + 1, 1, 1, '#2a2e36'); };
+  const P5 = {
+    // 門口的大粥鍋：磚砌的灶、灶口的火、鍋裡的白粥、長柄勺
+    g5pot(g, x, y, t) {
+      rr(g, x - 18, y, 38, 2, 'rgba(0,0,0,0.28)');
+      for (let k = 0; k < 4; k++) for (let i = -1; i < 5; i++) { const bx = x - 16 + i * 8 + (k % 2) * 4, a = Math.max(x - 16, bx), b = Math.min(x + 16, bx + 7); if (b > a) { rr(g, a, y - 12 + k * 3, b - a, 2, k % 2 ? '#8a5a48' : '#9a6a54'); rr(g, a, y - 12 + k * 3, b - a, 1, '#b88470'); } }
+      rr(g, x - 6, y - 8, 12, 8, '#1c0e0a'); rr(g, x - 5, y - 9, 10, 1, '#1c0e0a');
+      for (let i = 0; i < 8; i++) { const h = 3 + Math.abs(sin(t * 8 + i * 1.7)) * 4; rr(g, x - 4 + i, y - h, 1, h, '#e8501a'); rr(g, x - 4 + i, y - h * 0.6, 1, h * 0.6, '#ffb040'); }
+      glow(g, x, y - 4, 16, '#ff8030', 0.35);
+      for (let k = 0; k < 8; k++) { const w = 17 - k * 0.9; rr(g, x - w, y - 20 + k, w * 2, 1, '#3a3e48'); rr(g, x - w, y - 20 + k, 3, 1, '#6a7280'); rr(g, x + w - 4, y - 20 + k, 4, 1, '#23262e'); }
+      ell(g, x, y - 20, 17, 3, '#565c68'); ell(g, x, y - 20, 15, 2, '#f4eedc'); rr(g, x - 9, y - 21, 7, 1, '#ffffff'); rr(g, x + 4, y - 20, 5, 1, '#fffdf4');
+      for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; if (u < 0.6) rr(g, x - 7 + i * 6, y - 20 - (u < 0.3 ? 1 : 0), 2, 1, '#ffffff'); }
+      line(g, x + 7, y - 21, x + 15, y - 33, '#a87c48'); line(g, x + 8, y - 21, x + 16, y - 33, '#6a4a28');
+      smoke(g, x, y - 23, t, { n: 12, h: 34, a: 0.42, w: 12 });
+    },
+    // 壽宴的圓桌：先是幾道菜，F('g5feast') 以後多一碗豆腐羹和一盤壽桃
+    g5round(g, x, y, t) {
+      ell(g, x, y, 25, 4, 'rgba(0,0,0,0.3)'); rr(g, x - 4, y - 12, 8, 11, '#5a3424'); rr(g, x - 4, y - 12, 2, 11, '#7a4a34'); rr(g, x - 9, y - 2, 18, 2, '#4a2a1c');
+      ell(g, x, y - 12, 31, 8, '#4a2418'); ell(g, x, y - 14, 31, 8, '#a83428'); ell(g, x, y - 15, 30, 7, '#c4483a'); ell(g, x, y - 16, 27, 5, '#cc5646');
+      for (const [dx, dy, c, h] of [[-20, -15, '#6aa84a', 3], [-9, -19, '#e0a050', 4], [10, -19, '#c87838', 4], [20, -15, '#f0d8a0', 3], [-12, -11, '#a8583a', 3], [13, -11, '#8ab060', 3]]) { ell(g, x + dx, y + dy, 6, 2, '#f8f4ea'); ell(g, x + dx, y + dy + 1, 5, 1, '#c8c0b0'); rr(g, x + dx - 3, y + dy - h + 1, 6, h, c); rr(g, x + dx - 2, y + dy - h + 1, 3, 1, sh(c, 0.35)); }
+      if (F('g5feast')) {
+        rr(g, x - 5, y - 13, 10, 3, '#f4f0e6'); rr(g, x - 4, y - 10, 8, 1, '#b8b0a0'); rr(g, x - 4, y - 13, 8, 1, '#dceaf0'); for (let i = 0; i < 4; i++) rr(g, x - 3 + i * 2, y - 13, 1, 1, '#ffffff'); smoke(g, x, y - 14, t, { n: 7, h: 18, a: 0.36, w: 5 });
+        rr(g, x - 7, y - 18, 14, 1, '#f8f4ea');
+        for (const [dx, dy] of [[-5, 0], [0, 0], [5, 0], [-2.5, -4], [2.5, -4]]) { const px = R0(x + dx), py = y - 19 + dy; rr(g, px - 2, py - 3, 5, 4, '#f8d0c8'); rr(g, px - 1, py - 4, 3, 1, '#f08a90'); rr(g, px, py - 5, 1, 1, '#e8606c'); rr(g, px - 2, py - 3, 1, 2, '#fff0ea'); rr(g, px - 2, py + 1, 2, 1, '#6aa04a'); }
+      }
+      smoke(g, x - 9, y - 22, t + 1, { n: 5, h: 14, a: 0.22 }); smoke(g, x + 12, y - 22, t + 3, { n: 5, h: 14, a: 0.22 });
+    },
+    // 貨郎的擔子：兩個木箱蓋著油布，扁擔擱在上面
+    g5pack(g, x, y) { for (const d of [-13, 13]) { rr(g, x + d - 8, y, 18, 2, 'rgba(0,0,0,0.28)'); rr(g, x + d - 7, y - 11, 15, 11, '#7a5636'); rr(g, x + d - 7, y - 11, 1, 11, '#a07a50'); rr(g, x + d - 7, y - 4, 15, 1, '#5a3c24'); rr(g, x + d - 8, y - 14, 17, 6, '#6a7258'); rr(g, x + d - 8, y - 14, 17, 1, '#98a080'); rr(g, x + d - 8, y - 9, 17, 1, '#4a5240'); rr(g, x + d, y - 14, 1, 9, '#c8b078'); } rr(g, x - 25, y - 16, 52, 2, '#a87c48'); rr(g, x - 25, y - 16, 52, 1, '#d8a868'); },
+    // 兩筐青菜
+    g5veg(g, x, y) {
+      for (const d of [-12, 12]) {
+        rr(g, x + d - 8, y, 18, 2, 'rgba(0,0,0,0.28)'); basket(g, x + d - 7, y, 15, 9, '#b08848');
+        for (let i = 0; i < 6; i++) { const px = x + d - 7 + i * 2.6, h = 4 + (i * 7 + d) % 3; rr(g, px, y - 9 - h, 3, h, i % 2 ? '#4a8a3a' : '#5ea046'); rr(g, px, y - 9 - h, 2, 1, '#90c868'); rr(g, px + 1, y - 10, 1, 2, '#e4ecd0'); }
+      }
+      rr(g, x - 22, y + 1, 46, 2, '#a87c48'); rr(g, x - 22, y + 1, 46, 1, '#d8a868');
+    },
+    g5sacks(g, x, y) { sack(g, x - 13, y, 14, 15, '#d8c8a0'); sack(g, x, y + 1, 14, 14, '#cdbb90'); },
+    // 吃醉雞的桌子：g5table 1 醉雞上桌、2 多一把單刀、3 兩把刀並排
+    g5knives(g, x, y, t) {
+      const n = F('g5table') || 0;
+      table(g, x - 21, y - 17, 42, 17, '#8a5a38');
+      if (n >= 1) { ell(g, x + 11, y - 17, 8, 2, '#f4f0e6'); rr(g, x + 5, y - 16, 12, 1, '#b8b0a0'); rr(g, x + 6, y - 21, 10, 4, '#d89848'); rr(g, x + 7, y - 22, 8, 1, '#f0c070'); rr(g, x + 7, y - 21, 3, 1, '#ffe0a0'); rr(g, x + 15, y - 20, 3, 2, '#f0c070'); smoke(g, x + 11, y - 23, t, { n: 7, h: 20, a: 0.34, w: 5 }); rr(g, x + 1, y - 20, 3, 3, '#7a4a2a'); rr(g, x + 1, y - 21, 3, 1, '#c8302a'); }
+      if (n >= 2) saber(g, x - 20, y - 17, true);
+      if (n >= 3) saber(g, x - 20, y - 20, false);
+    },
+    // 喝茶的小桌：g5tea 以後冒熱氣、茶是紅的（2 是白飯）
+    g5tea(g, x, y, t) {
+      table(g, x - 9, y - 12, 19, 12, '#94643e'); const on = F('g5tea');
+      for (const dx of [-5, 3]) { rr(g, x + dx, y - 14, 5, 2, '#f0ece0'); rr(g, x + dx + 1, y - 12, 3, 1, '#a8a494'); if (on) rr(g, x + dx + 1, y - 14, 3, 1, on === 2 ? '#ffffff' : '#b8402a'); }
+      if (on) smoke(g, x, y - 15, t + x, { n: 6, h: 18, a: 0.34, w: 5 });
+    },
+    // 擺著一壺酒的小桌
+    g5wine(g, x, y) { table(g, x - 9, y - 12, 19, 12, '#94643e'); rr(g, x - 4, y - 20, 7, 7, '#8a4a2c'); rr(g, x - 4, y - 20, 2, 6, '#b87048'); rr(g, x - 3, y - 22, 5, 2, '#c8302a'); rr(g, x - 1, y - 23, 1, 1, '#f0d060'); rr(g, x + 5, y - 14, 3, 2, '#f0ece0'); },
+    // 一壺春的茶帳板：發黑的木板、一行一行的名字和槓，邊上還包著晶殼（掛在牆上）
+    g5board(g, x, y) {
+      rr(g, x - 17, y - 20, 35, 21, 'rgba(0,0,0,0.35)'); rr(g, x - 18, y - 22, 36, 21, '#2e2018'); rr(g, x - 17, y - 21, 34, 19, '#4c382a'); for (let k = 0; k < 4; k++) rr(g, x - 17, y - 17 + k * 5, 34, 1, '#3e2d22');
+      for (let c = 0; c < 5; c++) { const px = x - 15 + c * 6.4; for (let k = 0; k < 3; k++) { rr(g, px, y - 20 + k * 3, 3, 1, '#e8dcc0'); rr(g, px + 1, y - 19 + k * 3, 1, 1, '#c8b898'); } for (let k = 0; k < 3; k++) rr(g, px, y - 10 + k * 2, 2 + (c * 3 + k) % 3, 1, '#c8a878'); }
+      for (const [dx, dy, h] of [[-19, -2, 5], [-16, 0, 7], [-12, 0, 4], [9, 0, 5], [13, 0, 8], [16, -1, 6], [17, -13, 4]]) { rr(g, x + dx, y + dy - h, 3, h, '#8a70d0'); rr(g, x + dx, y + dy - h, 1, h, '#d8c8ff'); rr(g, x + dx + 1, y + dy - h - 1, 1, 1, '#ffffff'); }
+      line(g, x - 12, y - 22, x, y - 28, '#a08858'); line(g, x + 12, y - 22, x, y - 28, '#a08858');
+    },
+    // 驢車：驢子朝右，車斗裡有包袱和稻草
+    g5cart(g, x, y, t) {
+      rr(g, x - 34, y, 68, 2, 'rgba(0,0,0,0.26)');
+      // 車
+      rr(g, x - 30, y - 15, 32, 6, '#8a6038'); rr(g, x - 30, y - 15, 32, 1, '#c09060'); rr(g, x - 30, y - 10, 32, 1, '#5e3e22'); for (let k = 0; k < 5; k++) rr(g, x - 28 + k * 7, y - 21, 1, 6, '#7a5230'); rr(g, x - 31, y - 22, 34, 2, '#a87848');
+      for (let i = 0; i < 14; i++) rr(g, x - 28 + i * 2, y - 18 - (i * 5) % 3, 3, 2, i % 2 ? '#e0c070' : '#c8a450'); rr(g, x - 24, y - 24, 11, 7, '#5a6a8a'); rr(g, x - 24, y - 24, 11, 1, '#8a9aba'); rr(g, x - 20, y - 26, 3, 2, '#5a6a8a'); rr(g, x - 9, y - 23, 8, 6, '#a85848'); rr(g, x - 9, y - 23, 8, 1, '#d08878');
+      line(g, x + 1, y - 12, x + 22, y - 9, '#7a5230', 2);
+      for (let a = 0; a < 24; a++) { const q = a / 24 * 6.283; rr(g, x - 15 + Math.cos(q) * 7, y - 7 + sin(q) * 7, 2, 2, '#4a3018'); } for (let a = 0; a < 4; a++) { const q = a / 4 * 3.1416 + 0.3; line(g, x - 15 - Math.cos(q) * 6, y - 7 - sin(q) * 6, x - 15 + Math.cos(q) * 6, y - 7 + sin(q) * 6, '#8a6038'); } rr(g, x - 16, y - 8, 3, 3, '#d0a060');
+      // 驢子
+      const B = '#8c8078', D = '#6a5f58', W = '#d8cec4', nod = sin(t * 0.9) > 0.7 ? 1 : 0;
+      for (const lx of [10, 13, 23, 26]) { rr(g, x + lx, y - 7, 2, 6, lx % 2 ? B : D); rr(g, x + lx, y - 1, 2, 1, '#2e2622'); }
+      rr(g, x + 9, y - 14, 19, 8, B); rr(g, x + 10, y - 15, 17, 1, B); rr(g, x + 9, y - 14, 18, 1, sh(B, 0.18)); rr(g, x + 11, y - 7, 15, 1, W); rr(g, x + 17, y - 16, 5, 6, '#a84838'); rr(g, x + 17, y - 16, 5, 1, '#d87868'); line(g, x + 8, y - 13, x + 7, y - 6, D); rr(g, x + 6, y - 6, 2, 2, '#3a302c');
+      rr(g, x + 26, y - 19 + nod, 5, 8, B); rr(g, x + 26, y - 20 + nod, 1, 7, '#4a403a'); rr(g, x + 28, y - 23 + nod, 7, 5, B); rr(g, x + 33, y - 21 + nod, 3, 4, W); rr(g, x + 35, y - 20 + nod, 1, 1, '#2e2622'); rr(g, x + 31, y - 22 + nod, 1, 1, '#1a1412'); rr(g, x + 28, y - 28 + nod, 2, 5, B); rr(g, x + 31, y - 28 + nod, 2, 5, B); rr(g, x + 29, y - 27 + nod, 1, 3, '#c8a098'); rr(g, x + 28, y - 18 + nod, 6, 1, '#a84838');
+    },
+    // 桃樹枝上的小銅鈴；g5chime 以後旁邊多一串劍鈴，mark('g5ring') 以後風吹過來會響
+    g5bell(g, x, y, t) {
+      const r = since('g5ring', t), sw = (r >= 0 ? 2.6 * Math.max(0.35, 1 - r / 7) : 0.3) * sin(t * 6.5), b = R0(sw * 0.6);
+      rr(g, x, y - 5, 1, 4, '#c03a30'); rr(g, x - 1 + b, y - 1, 3, 1, '#c8a048'); rr(g, x - 2 + b, y, 5, 3, '#a8863c'); rr(g, x - 2 + b, y, 1, 3, '#d8b860'); rr(g, x - 1 + b, y + 1, 1, 1, '#5a9a78'); rr(g, x + 2 + b, y + 2, 1, 1, '#5a9a78'); rr(g, x - 3 + b, y + 3, 7, 1, '#7a5e28'); rr(g, x + b, y + 4, 1, 1, '#e8d080');
+      if (F('g5chime')) {
+        const cx = x + 10; rr(g, cx - 1, y - 6, 10, 1, '#8a6a40'); rr(g, cx + 4, y - 9, 1, 3, '#b89a68');
+        for (let i = 0; i < 5; i++) { const q = R0(sw * (0.6 + i * 0.12) + (r >= 0 ? sin(t * 8 + i * 1.8) * 0.8 : 0)), h = 7 + (i * 3) % 4, px = cx - 1 + i * 2; rr(g, px, y - 5, 1, 2, '#b89a68'); rr(g, px + q, y - 3, 1, h, i % 2 ? '#dce8f4' : '#a8bccc'); rr(g, px + q, y - 3 + h, 1, 1, '#ffffff'); }
+        if (r >= 0 && r < 6) for (let k = 0; k < 3; k++) { const u = (r * 0.55 + k / 3) % 1; g.globalAlpha = (1 - u) * 0.55; for (let a = -4; a <= 4; a++) { const q = a * 0.16; rr(g, cx - 8 - Math.cos(q) * u * 60, y + 2 + sin(q) * u * 60, 1, 2, '#e8f4ff'); } } g.globalAlpha = 1;
+      }
+    },
+    g5ladder(g, x, y) { line(g, x - 5, y, x - 3, y - 44, '#8a6236', 2); line(g, x + 5, y, x + 3, y - 44, '#a87c48', 2); for (let k = 0; k < 8; k++) { const w = 4.6 - k * 0.24; rr(g, x - w, y - 4 - k * 5, w * 2, 1, '#c89a5c'); rr(g, x - w, y - 3 - k * 5, w * 2, 1, '#6a4a28'); } rr(g, x - 7, y, 15, 1, 'rgba(0,0,0,0.25)'); },
+    g5ladder2(g, x, y) { P5.g5ladder(g, x, y + 24); },   // 腳在下面 24 點的地方，爬上去的人才會畫在梯子前面
+    g5basin(g, x, y, t) { ell(g, x, y - 1, 13, 4, '#6a4a2c'); for (let k = 0; k < 5; k++) rr(g, x - 13 + k * 0.4, y - 6 + k, 26 - k * 0.8, 1, k === 1 ? '#c8a060' : '#94683c'); ell(g, x, y - 7, 13, 3, '#b88850'); ell(g, x, y - 7, 11, 2, '#7ab0c8'); rr(g, x - 6 + sin(t) * 2, y - 8, 6, 1, '#d8f0f8'); rr(g, x + 2 - sin(t) * 2, y - 6, 5, 1, '#a8d4e4'); },
+    // 攤在櫃檯上的竹簡和一盞小油燈（放在櫃檯前面，往上畫 37 點才會在檯面上）
+    g5slips(g, x, y0, t) { const y = y0 - 37; rr(g, x - 8, y - 2, 17, 3, '#6a5030'); for (let i = 0; i < 6; i++) { rr(g, x - 8 + i * 3, y - 4, 2, 5, i % 2 ? '#d8bc80' : '#e8d098'); rr(g, x - 8 + i * 3, y - 2 + (i % 2), 1, 2, '#4a3420'); } rr(g, x - 8, y - 3, 17, 1, '#8a4a34'); rr(g, x - 24, y - 4, 4, 4, '#a87840'); rr(g, x - 23, y - 6 - (sin(t * 7) > 0 ? 1 : 0), 2, 3, '#ffd070'); glow(g, x - 22, y - 5, 20, '#ffb050', 0.42); },
+    g5straw(g, x, y) { ell(g, x, y, 19, 3, 'rgba(0,0,0,0.22)'); for (let k = 0; k < 7; k++) { const w = 10 + k * 1.3; rr(g, x - w, y - 7 + k, w * 2, 1, k < 2 ? '#f0d890' : k > 5 ? '#a8863c' : '#d8b860'); } for (let i = 0; i < 34; i++) rr(g, x - 18 + hs(i, 81) * 36, y - 8 + hs(i, 82) * 10, 2 + hs(i, 83) * 4, 1, ['#fff0b0', '#b89040', '#e8c870'][i % 3]); },
+    // 雪地上的腳印：從後門外一路往右下出院子，左後腳那一串是拖著的
+    g5tracks(g) {
+      const at = (u) => [62 + u * 250, 96 + u * 58 + sin(u * 7) * 7];
+      for (let i = 0; i < 34; i++) { const [x, y] = at(i / 33), s = i % 2 ? 2 : -2; rr(g, x, y + s, 3, 2, 'rgba(66,82,112,0.62)'); rr(g, x + 3, y + s, 1, 1, 'rgba(66,82,112,0.5)'); if (i % 2 === 0) { rr(g, x - 6, y + s + 1, 6, 1, 'rgba(66,82,112,0.34)'); } rr(g, x, y + s + 2, 3, 1, 'rgba(255,255,255,0.5)'); }
+    },
+  };
+  Object.assign(Village141.PROP197, P5);
+  const reg = (id, k) => Stage140.look('p:' + id, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  for (const k in P5) reg(k, k);
+  for (const n of [1, 2, 3, 4]) reg('g5tea' + n, 'g5tea');
+  // 白狼：瘦、左後腿拖著走、耳朵上有一道缺口。沒在走路的時候都趴著，下巴擱在前腳上
+  Beast157.wolfold = (g, e) => {
+    const x = R0(e.x), y = R0(e.y), now = typeof ANIM !== 'undefined' ? ANIM.t : Date.now() / 1000, walk = !!(e.path && e.path.length), lie = !walk;
+    const B = '#eef2f8', S = '#c2ccda', D = '#8c98ac', K = '#4c5668', p = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+    g.save();
+    try {
+      if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
+      g.fillStyle = 'rgba(30,40,60,0.28)'; g.fillRect(x - 13, y - 1, 27, 2);
+      if (e.face === -1) { g.translate(x * 2, 0); g.scale(-1, 1); }
+      const head = (hx, hy) => {   // hx, hy：頭的左上角
+        p(K, hx - 1, hy - 1, 10, 7); p(B, hx, hy, 7, 5); p(B, hx + 6, hy + 2, 4, 3); p(S, hx, hy + 4, 9, 1); p('#22262e', hx + 9, hy + 2, 2, 1); p(K, hx + 7, hy + 5, 3, 1); p('#d8a030', hx + 5, hy + 1, 1, 1); p('#22262e', hx + 6, hy + 1, 1, 1);
+        p(K, hx - 1, hy - 4, 4, 4); p(B, hx, hy - 3, 2, 3); p('#e0b0b0', hx + 1, hy - 2, 1, 2); p(K, hx + 3, hy - 4, 4, 4); p(B, hx + 4, hy - 3, 2, 3); p(K, hx + 5, hy - 3, 1, 1);   // 右耳缺了一角
+      };
+      if (lie) {
+        const br = sin(now * 1.6) > 0.3 ? 1 : 0;
+        p(K, x - 14, y - 8 - br, 23, 8 + br); p(B, x - 13, y - 7 - br, 21, 6 + br); p(S, x - 13, y - 3, 21, 2); for (let k = 0; k < 4; k++) p(S, x - 4 + k * 3, y - 6, 1, 3); p(D, x - 12, y - 2, 6, 1);
+        p(K, x - 19, y - 4, 7, 4); p(B, x - 18, y - 3, 7, 2); p(S, x - 18, y - 2, 6, 1);
+        p(K, x + 6, y - 3, 13, 3); p(B, x + 7, y - 2, 11, 1);
+        head(x + 7, y - (F('g5wolfup') ? 11 : 8));
+      } else {
+        const st = walk ? (Math.floor(now * 6) % 2 ? 1 : -1) : 0, leg = (lx, d, c) => { p(K, lx - 1 + d, y - 7, 4, 7); p(c, lx + d, y - 7, 2, 6); p(D, lx + d, y - 1, 3, 1); };
+        p(K, x - 17, y - 13, 6, 4); p(B, x - 16, y - 12, 6, 2); p(K, x - 18, y - 11, 3, 6); p(B, x - 17, y - 10, 2, 4);
+        leg(x - 9, walk ? -2 : -1, S); leg(x + 5, -st, S);
+        p(K, x - 13, y - 15, 24, 10); p(B, x - 12, y - 14, 22, 5); p(S, x - 10, y - 9, 19, 2); p(B, x - 12, y - 9, 6, 2); p('#ffffff', x - 11, y - 14, 19, 1); for (let k = 0; k < 4; k++) p(S, x - 3 + k * 3, y - 12, 1, 4);
+        leg(x - 6, st, B); leg(x + 7, st, B);
+        p(K, x + 8, y - 18, 5, 10); p(B, x + 8, y - 17, 5, 8); p(S, x + 8, y - 10, 4, 1);
+        head(x + 11, y - 21);
+      }
+    } finally { g.restore(); }
+    return true;
+  };
+  Stage140.look('o:g5wolf', { beast157: 'wolfold' });   // 後話裡變老的那一頭（支線裡遠遠看到的是 G2 的 wolf）
+})();
+// ---------- 後話（後半） ----------
+// 後話（後半）用的東西：都是放在地上或小桌上的道具，走位表寫 ['put', 'p:g6…', 位置]，跟上面 v197festbg 的 p:bowl 一樣當成人放上場（ui-06 的 v198stage G6）
+(function () {
+  const { rr, sh, ell, table, plate, smoke } = Village141.kit196, R0 = Math.round, sin = Math.sin;
+  const tb = (g, x, y, c) => table(g, x - 17, y - 14, 34, 14, c || '#8a5a38');   // 小方桌，桌面在腳下往上 14 點
+  const ln = (g, a, b, c, d, col) => BGX.line(g, a, b, c, d, col, 1);
+  const halo = (g, x, y, w, h, c, a) => { for (let i = 1; i <= 7; i++) { g.globalAlpha = a / 3.2; ell(g, x, y, w * i / 7, h * i / 7, c); } g.globalAlpha = 1; };   // 疊七層，邊緣才不會硬
+  const paper = (g, x, y, w) => { rr(g, x, y, w, 2, '#fbf4e0'); rr(g, x, y + 1, w, 1, '#d8ccac'); rr(g, x + 1, y, w - 3, 1, '#8a7a6a'); };
+  const book = (g, x, y) => { rr(g, x - 7, y - 1, 15, 2, '#6a4a30'); rr(g, x - 6, y - 3, 6, 3, '#fbf4e0'); rr(g, x + 1, y - 3, 6, 3, '#f4ead0'); rr(g, x, y - 3, 1, 3, '#b8a888'); for (let k = 0; k < 2; k++) { rr(g, x - 5, y - 3 + k * 2, 4, 1, '#8a7a6a'); rr(g, x + 2, y - 3 + k * 2, 4, 1, '#8a7a6a'); } };
+  const lamp = (g, x, y, t) => { rr(g, x - 1, y - 2, 4, 2, '#6a4a2a'); rr(g, x, y - 5, 2, 3, '#a87848'); const f = R0(sin(t * 7) * 0.5); rr(g, x, y - 8 - f, 2, 3 + f, '#ffb040'); rr(g, x, y - 7, 1, 2, '#fff0b0'); halo(g, x + 1, y - 6, 13, 10, '#ffd080', 0.13); };
+  const bowl = (g, x, y) => { rr(g, x - 4, y - 4, 9, 1, '#fffaf0'); rr(g, x - 3, y - 3, 7, 2, '#e8e2d4'); rr(g, x - 3, y - 3, 7, 1, '#4a6aa8'); rr(g, x - 2, y - 1, 5, 1, '#b8b0a0'); rr(g, x - 3, y - 4, 7, 1, '#d8a050'); };
+  const shard = (g, x, y, w, h, t, i) => {   // 一片碎鏡：不規則的邊、裡面站著一個小七，每一片都跟他有一點不一樣
+    for (let k = 0; k < h; k++) { const a = k < 2 ? 2 - k : 0, b = k > h - 3 ? k - h + 3 : (k * 7 + i * 5) % 4 === 0 ? 1 : 0; rr(g, x + a - 1, y + k, w - a - b + 2, 1, '#3a4a68'); rr(g, x + a, y + k, w - a - b, 1, k < h / 2 ? '#cfe4f4' : '#a8c6e0'); }
+    const cx = x + (w >> 1), H = [0, 1, -1, 0, 1, 0][i], c = ['#7a2a2a', '#8a4a7a', '#3a6a5a', '#8a6a2a', '#4a5a8a', '#6a4a3a'][i];
+    rr(g, cx - 1, y + 3 - H, 3, 2, '#2a1c18'); rr(g, cx - 1, y + 5 - H, 3, 2, '#f0c8a0'); rr(g, cx - 2, y + 7 - H, 5, 3 + H, c); rr(g, cx - 1, y + 10, 1, h - 12, '#2a2220'); rr(g, cx + 1, y + 10, 1, h - 12, '#2a2220');
+    if (i % 2) rr(g, cx - 3, y + 6 - H, 1, 3, c); else rr(g, cx + 3, y + 6 - H, 1, 3, c);
+    const u = (t * 0.5 + i * 0.37) % 1; if (u < 0.3) { g.globalAlpha = 0.8; ln(g, x + 1 + R0(u * w * 2), y + 2, x + R0(u * w * 2) - 1, y + 5, '#ffffff'); g.globalAlpha = 1; }
+  };
+  const horse = (g, x, y, t, e, flag) => {   // 赤兔：朝右畫，朝左時翻過來；走路時四條腿輪流動
+    const walk = !!(e && e.moving), k = walk ? Math.floor(t * 9) % 4 : 0, st = [2, 0, -2, 0][k], bob = walk && k % 2 ? 1 : 0, B = '#b03a26', L = '#d8603c', D = '#7a2216', M = '#2a1210';
+    rr(g, x - 14, y - 1, 28, 2, 'rgba(0,0,0,0.25)');
+    g.save();
+    try {
+      if (e && e.face === -1) { g.translate(x * 2, 0); g.scale(-1, 1); }
+      const leg = (lx, d, c) => { rr(g, lx + (d > 0 ? 1 : d < 0 ? -1 : 0), y - 9, 2, 5, c); rr(g, lx + d, y - 5, 2, 4, c); rr(g, lx + d, y - 1, 2, 1, '#1a0e0c'); };
+      leg(x - 9, -st, D); leg(x + 7, st, D); leg(x - 7, st, B); leg(x + 5, -st, B);
+      const Y = y - bob;
+      rr(g, x - 11, Y - 17, 21, 9, B); rr(g, x - 10, Y - 18, 19, 1, L); rr(g, x - 11, Y - 10, 21, 2, D); rr(g, x - 12, Y - 16, 1, 5, B);
+      const tl = walk ? R0(sin(t * 9) * 1.5) : (t % 5 < 0.6 ? 1 : 0); rr(g, x - 14, Y - 17, 2, 3, M); rr(g, x - 15 - tl, Y - 15, 2, 7, M); rr(g, x - 16 - tl, Y - 10, 2, 3, M);
+      const dn = !walk && t % 8 > 6.4 ? 3 : 0;
+      rr(g, x + 8, Y - 21 + dn, 5, 7, B); rr(g, x + 10, Y - 25 + dn, 5, 6, B); rr(g, x + 8, Y - 25 + dn, 3, 10, M); rr(g, x + 12, Y - 27 + dn, 7, 5, B); rr(g, x + 12, Y - 27 + dn, 6, 1, L); rr(g, x + 17, Y - 24 + dn, 3, 2, D); rr(g, x + 12, Y - 29 + dn, 1, 2, B); rr(g, x + 14, Y - 29 + dn, 1, 2, D);
+      rr(g, x + 15, Y - 26 + dn, 1, 1, '#120808'); rr(g, x + 13, Y - 24 + dn, 6, 1, '#e8b848');
+      rr(g, x - 4, Y - 19, 9, 2, '#6a2a18'); rr(g, x - 4, Y - 17, 9, 5, '#2a4a7a'); rr(g, x - 4, Y - 13, 9, 1, '#e8b848'); rr(g, x - 5, Y - 20, 2, 2, '#8a3a20'); rr(g, x + 5, Y - 20, 1, 2, '#8a3a20');
+      if (flag) { rr(g, x - 7, Y - 46, 1, 32, '#1c1614'); rr(g, x - 8, Y - 46, 1, 30, '#3a302c'); for (let i = 0; i < 12; i++) { const w = R0(sin(t * (walk ? 13 : 4) - i * 0.7) * (walk ? 1.6 : 0.8)); rr(g, x - 9 - i, Y - 45 + w + (walk ? 0 : R0(i * 0.4)), 1, 8, i % 4 === 3 ? '#a02418' : '#c8342a'); } }
+    } finally { g.restore(); }
+  };
+  const Q = {
+    g6tb(g, x, y) { tb(g, x, y); },   // 空的小桌
+    g6sack(g, x, y) { rr(g, x - 6, y, 13, 1, 'rgba(0,0,0,0.25)'); rr(g, x - 6, y - 8, 12, 8, '#8a6a44'); rr(g, x - 5, y - 9, 10, 1, '#8a6a44'); rr(g, x - 6, y - 8, 2, 8, '#b08a5c'); rr(g, x + 4, y - 7, 2, 7, '#5e4428'); rr(g, x - 2, y - 12, 4, 3, '#a87c50'); rr(g, x - 3, y - 10, 6, 1, '#4a3420'); },   // 放在腳邊的包袱、竹簍
+    // —— 柳如煙：書台（帽子、醒木）、後面的班旗、寫信的桌子 ——
+    g6banner(g, x, y, t) {
+      for (const d of [-25, 24]) { rr(g, x + d, y - 48, 2, 48, '#5a3a24'); rr(g, x + d, y - 48, 1, 48, '#8a6040'); rr(g, x + d - 1, y - 50, 4, 2, '#d8a848'); }
+      rr(g, x - 24, y - 47, 48, 1, '#8a6040');
+      for (let i = 0; i < 46; i++) { const w = R0(sin(t * 1.3 + i * 0.16) * 0.9); rr(g, x - 23 + i, y - 46 + w, 1, 20, i % 9 === 8 ? '#b8a684' : '#cdbb98'); rr(g, x - 23 + i, y - 27 + w, 1, 1, '#8a7452'); if ((i * 5) % 13 === 0) rr(g, x - 23 + i, y - 26 + w, 1, 1, '#a89470'); }
+      const Z = { qing: ['...#...', '#######', '#.#.#..', '#######', '#.#.#..', '#.####.', '##.##.#'], yun: ['#######', '...#...', '#######', '#.#.#.#', '.#####.', '..#....', '.####.#'], ban: ['##.#.##', '.#.#..#', '##.#.##', '.#.#..#', '.#.#..#', '##.#.##', '..#....'] };
+      ['qing', 'yun', 'ban'].forEach((k, n) => { const ox = x - 18 + n * 13, w = R0(sin(t * 1.3 + (n * 13 + 8) * 0.16) * 0.9); Z[k].forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') { rr(g, ox + i * 1.4, y - 41 + w + j * 1.45, 2, 1, '#b02820'); } }); });
+    },
+    g6desk(g, x, y) { table(g, x - 15, y - 13, 30, 13, '#7a4a2c', '#a02c24'); rr(g, x - 11, y - 17, 8, 4, '#3a6a8a'); rr(g, x - 12, y - 15, 10, 2, '#e0c050'); rr(g, x - 9, y - 19, 4, 2, '#3a6a8a'); rr(g, x - 8, y - 20, 2, 1, '#d84a3a'); rr(g, x + 5, y - 15, 6, 2, '#2a1610'); rr(g, x + 5, y - 15, 6, 1, '#6a3a24'); },
+    g6stand(g, x, y) { table(g, x - 15, y - 13, 30, 13, '#7a4a2c', '#a02c24'); rr(g, x + 5, y - 15, 6, 2, '#2a1610'); rr(g, x + 5, y - 15, 6, 1, '#6a3a24'); rr(g, x - 9, y - 14, 9, 1, '#f4ead0'); rr(g, x - 9, y - 15, 9, 1, '#c8a468'); },   // 只有醒木和扇子
+    g6write(g, x, y, t) { tb(g, x, y); paper(g, x - 14, y - 16, 9); rr(g, x - 3, y - 16, 8, 3, '#c8b088'); rr(g, x - 3, y - 16, 2, 1, '#3a2418'); rr(g, x + 3, y - 14, 2, 1, '#3a2418'); lamp(g, x + 11, y - 14, t); },
+    // —— 艾山：桃木墓牌，嵌了星砂以後會亮 ——
+    g6plaque(g, x, y) { tb(g, x, y); rr(g, x - 5, y - 32, 11, 18, '#6a4028'); rr(g, x - 4, y - 32, 9, 18, '#a8683c'); rr(g, x - 4, y - 32, 1, 18, '#c88a58'); rr(g, x - 3, y - 33, 7, 1, '#a8683c'); for (const [a, b, w, h] of [[-2, -29, 5, 1], [0, -30, 1, 5], [-1, -26, 3, 1], [-2, -22, 5, 1], [0, -23, 1, 6], [-1, -19, 3, 1]]) rr(g, x + a, y + b, w, h, '#4a2414'); },
+    g6plaqueG(g, x, y, t) {
+      Q.g6plaque(g, x, y); const a = 0.8 + sin(t * 2.2) * 0.2;
+      halo(g, x, y - 23, 40, 30, '#a8d8ff', 0.16 * a); g.globalAlpha = a;
+      for (const [q, b, w, h] of [[-2, -29, 5, 1], [0, -30, 1, 5], [-1, -26, 3, 1], [-2, -22, 5, 1], [0, -23, 1, 6], [-1, -19, 3, 1]]) rr(g, x + q, y + b, w, h, '#eaf8ff');
+      for (let i = 0; i < 7; i++) { const u = (t * 0.22 + i / 7) % 1; g.globalAlpha = (1 - u) * 0.9; rr(g, x - 9 + (i * 13) % 19 + sin(t + i) * 2, y - 16 - u * 26, 1, 1, i % 2 ? '#fff4c0' : '#c8ecff'); } g.globalAlpha = 1;
+    },
+    g6log(g, x, y) { rr(g, x - 11, y, 23, 1, 'rgba(0,0,0,0.25)'); rr(g, x - 11, y - 6, 21, 6, '#7a4a30'); rr(g, x - 11, y - 6, 21, 1, '#a8704a'); rr(g, x - 11, y - 1, 21, 1, '#4a2a1a'); for (const d of [-7, -1, 5]) rr(g, x + d, y - 4, 3, 1, '#5a3422'); rr(g, x + 9, y - 6, 3, 6, '#d8a878'); rr(g, x + 10, y - 4, 1, 2, '#8a5a3a'); },
+    g6char(g, x, y) { for (const [a, b, w, h] of [[-6, -9, 13, 1], [-3, -11, 1, 4], [3, -11, 1, 4], [-5, -6, 11, 1], [-2, -7, 1, 4], [2, -7, 1, 4], [-2, -4, 5, 1], [-6, -2, 13, 1], [0, -4, 1, 7], [-3, 0, 2, 1], [2, 0, 2, 1], [-5, 1, 2, 1], [4, 1, 2, 1]]) rr(g, x + a, y + b, w, h, '#2a2420'); },   // 炭條寫的「葉」
+    g6char2(g, x, y) { for (const [a, b, w, h] of [[-5, -8, 9, 1], [4, -9, 3, 1], [-3, -11, 1, 5], [2, -10, 1, 3], [-6, -5, 8, 1], [3, -4, 4, 1], [-1, -6, 1, 4], [3, -7, 1, 4], [-2, -2, 6, 1], [-7, 0, 9, 1], [2, 1, 5, 1], [1, -3, 1, 6], [-4, 2, 2, 1], [4, 3, 3, 1]]) rr(g, x + a, y + b, w, h, '#3a322c'); },   // 他描的，歪七扭八
+    // —— 白芷：抽屜、攤開的《灶邊方》、陶罐 ——
+    g6drawer(g, x, y, t) { tb(g, x, y); rr(g, x - 13, y - 21, 15, 7, '#5a3820'); rr(g, x - 12, y - 20, 13, 5, '#8a5c34'); rr(g, x - 12, y - 20, 13, 1, '#b07c4c'); rr(g, x - 9, y - 18, 7, 3, '#e8d8b0'); rr(g, x - 7, y - 18, 1, 3, '#3a2a20'); rr(g, x - 4, y - 18, 1, 3, '#3a2a20'); lamp(g, x + 11, y - 14, t); },
+    g6book(g, x, y, t) { tb(g, x, y); book(g, x - 5, y - 14); lamp(g, x + 11, y - 14, t); },
+    g6jar(g, x, y, t) { tb(g, x, y); rr(g, x - 11, y - 23, 9, 9, '#a85c34'); rr(g, x - 12, y - 21, 11, 5, '#a85c34'); rr(g, x - 11, y - 22, 2, 7, '#d0865a'); rr(g, x - 11, y - 25, 9, 3, '#e8dcc0'); rr(g, x - 11, y - 23, 9, 1, '#c0402c'); smoke(g, x - 7, y - 26, t, { n: 5, h: 13, a: 0.25, w: 4 }); },
+    g6jarB(g, x, y, t) { Q.g6jar(g, x, y, t); rr(g, x + 2, y - 17, 11, 3, '#6a4a30'); rr(g, x + 2, y - 18, 11, 2, '#5a7a9a'); rr(g, x + 4, y - 18, 4, 1, '#f4ead0'); },
+    // —— 謝夫：蒸籠、多擺的一副碗筷 ——
+    g6steam(g, x, y, t) { tb(g, x, y); rr(g, x - 9, y - 21, 18, 7, '#c89a58'); rr(g, x - 9, y - 21, 18, 1, '#e8c890'); rr(g, x - 9, y - 18, 18, 1, '#8a6030'); rr(g, x - 10, y - 15, 20, 1, '#8a6030'); for (let i = 0; i < 4; i++) rr(g, x - 7 + i * 4, y - 23, 3, 2, '#f4d478'); smoke(g, x, y - 23, t, { n: 8, h: 22, a: 0.38, w: 6 }); },
+    g6steamB(g, x, y, t) { table(g, x - 19, y - 14, 41, 14, '#8a5a38'); smoke(g, x + 5, y - 23, t, { n: 8, h: 22, a: 0.38, w: 6 }); rr(g, x - 4, y - 21, 18, 7, '#c89a58'); rr(g, x - 4, y - 21, 18, 1, '#e8c890'); rr(g, x - 4, y - 18, 18, 1, '#8a6030'); rr(g, x - 5, y - 15, 20, 1, '#8a6030'); for (let i = 0; i < 3; i++) rr(g, x + 2 + i * 4, y - 23, 3, 2, '#f4d478'); bowl(g, x - 11, y - 14); rr(g, x - 13, y - 20, 4, 2, '#f4d478'); rr(g, x - 17, y - 16, 1, 3, '#5a3020'); },
+    g6porridge(g, x, y, t) { tb(g, x, y); bowl(g, x, y - 14); rr(g, x + 7, y - 15, 5, 1, '#c89a60'); smoke(g, x, y - 19, t, { n: 4, h: 11, a: 0.24, w: 3 }); },
+    g6clocks(g, x, y, t) { rr(g, x - 7, y, 15, 1, 'rgba(0,0,0,0.25)'); rr(g, x - 7, y - 11, 15, 11, '#7a5a38'); rr(g, x - 7, y - 11, 2, 11, '#a07c50'); rr(g, x - 7, y - 6, 15, 1, '#4a3420'); for (const [d, h] of [[-5, 15], [0, 18], [5, 14]]) { rr(g, x + d - 2, y - h, 5, 5, '#c8a050'); rr(g, x + d - 1, y - h + 1, 3, 3, '#fbf4e0'); rr(g, x + d, y - h + 1 + (Math.floor(t * 2 + d) % 2), 1, 1, '#2a1a10'); } },   // 修鐘師傅揹的那簍鐘
+    // —— 呂布：赤兔、橫在桌上的黑旗桿、縫好的小旗 ——
+    g6chitu(g, x, y, t, e) { horse(g, x, y, t, e, false); },
+    g6chituF(g, x, y, t, e) { horse(g, x, y, t, e, true); },
+    g6rod(g, x, y) { tb(g, x, y); rr(g, x - 27, y - 17, 54, 2, '#1c1614'); rr(g, x - 27, y - 17, 54, 1, '#4a3e38'); rr(g, x + 27, y - 18, 2, 4, '#3a302c'); },
+    g6sew(g, x, y) { Q.g6rod(g, x, y); rr(g, x - 9, y - 16, 12, 5, '#c8342a'); rr(g, x - 9, y - 16, 12, 1, '#e8604a'); rr(g, x - 7, y - 11, 9, 1, '#8a1c14'); rr(g, x + 7, y - 19, 8, 4, '#b08848'); rr(g, x + 7, y - 20, 8, 1, '#d8b878'); rr(g, x + 9, y - 21, 2, 1, '#e8e4da'); rr(g, x + 12, y - 21, 2, 1, '#c8342a'); },
+    g6pole(g, x, y, t) { rr(g, x - 4, y - 2, 9, 3, '#5a3a24'); rr(g, x, y - 50, 2, 49, '#1c1614'); rr(g, x, y - 50, 1, 49, '#4a3e38'); for (let i = 0; i < 9; i++) { const w = R0(sin(t * 1.6 - i * 0.6) * 0.7); rr(g, x + 2 + i, y - 49 + w + R0(i * 0.5), 1, 9, i % 4 === 3 ? '#a02418' : '#c8342a'); if (i % 2 === 0) { rr(g, x + 2 + i, y - 49 + w + R0(i * 0.5), 1, 1, '#f8d8b8'); rr(g, x + 2 + i, y - 41 + w + R0(i * 0.5), 1, 1, '#f8d8b8'); } if (i === 8) rr(g, x + 10, y - 48 + w + 4, 1, 7, '#e88a6a'); } },
+    // —— 甜姑：銅鍋 ——
+    g6pot(g, x, y) { rr(g, x - 8, y, 17, 1, 'rgba(0,0,0,0.25)'); for (let k = 0; k < 8; k++) { const w = 8 - (k > 5 ? k - 4 : k > 3 ? 1 : 0); rr(g, x - w, y - 8 + k, w * 2, 1, '#c07a34'); rr(g, x - w, y - 8 + k, 2, 1, '#e8a860'); rr(g, x + w - 2, y - 8 + k, 2, 1, '#8a4e1e'); } rr(g, x - 9, y - 9, 18, 1, '#f0c080'); rr(g, x - 7, y - 8, 14, 1, '#5a3214'); rr(g, x - 11, y - 7, 3, 2, '#8a4e1e'); rr(g, x + 8, y - 7, 3, 2, '#8a4e1e'); },
+    g6potD(g, x, y) { rr(g, x - 9, y, 18, 1, 'rgba(0,0,0,0.25)'); for (let k = 0; k < 8; k++) { const w = 5 + Math.min(4, k); rr(g, x - w, y - 8 + k, w * 2, 1, '#c07a34'); rr(g, x - w, y - 8 + k, 2, 1, '#e8a860'); rr(g, x + w - 2, y - 8 + k, 2, 1, '#8a4e1e'); } rr(g, x - 4, y - 8, 8, 1, '#e8b070'); for (const d of [-3, -1, 1, 3]) rr(g, x + d, y - 6, 1, 2, '#6a3814'); },
+    // —— 海老大：舵輪、桌上那片會亮的魚鱗 ——
+    g6wheel(g, x, y, t) {
+      rr(g, x - 10, y - 1, 21, 3, 'rgba(0,0,0,0.25)'); rr(g, x - 9, y - 3, 19, 3, '#5a3a22'); rr(g, x - 2, y - 14, 5, 12, '#6a4428'); rr(g, x - 2, y - 14, 1, 12, '#9a6a40');
+      const cx = x, cy = y - 20, a0 = sin(t * 0.5) * 0.25;
+      for (let i = 0; i < 8; i++) { const a = a0 + i * Math.PI / 4; ln(g, cx, cy, cx + R0(Math.cos(a) * 14), cy + R0(sin(a) * 14), '#8a5a34'); rr(g, cx + Math.cos(a) * 14 - 1, cy + sin(a) * 14 - 1, 2, 2, '#b88450'); }
+      for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; rr(g, cx + Math.cos(a) * 10 - 1, cy + sin(a) * 10 - 1, 2, 2, i > 22 ? '#a87444' : '#6a4024'); }
+      rr(g, cx - 2, cy - 2, 5, 5, '#c89a48'); rr(g, cx - 1, cy - 2, 2, 1, '#f0d080');
+    },
+    g6seven(g, x, y, t) { table(g, x - 26, y - 13, 52, 13, '#8a5a38'); for (let i = 0; i < 7; i++) { bowl(g, x - 21 + i * 7, y - 12 - (i % 2)); smoke(g, x - 21 + i * 7, y - 18, t + i, { n: 3, h: 10, a: 0.22, w: 3 }); } },   // 擺成一排的七碗湯
+    g6scale(g, x, y, t) { tb(g, x, y); halo(g, x, y - 18, 50, 30, '#a8f0e8', 0.2 + sin(t * 2) * 0.03); rr(g, x - 4, y - 20, 9, 6, '#5ab8b0'); rr(g, x - 3, y - 21, 7, 7, '#a8f0e0'); rr(g, x - 2, y - 20, 4, 4, '#f0fffa'); rr(g, x - 8, y - 15, 17, 1, '#6a5a7a'); },
+    // —— 小七：銅板塔、竹竿上的六片碎鏡（最上面站的是他本人）——
+    g6coins(g, x, y) { rr(g, x - 3, y, 8, 1, 'rgba(0,0,0,0.3)'); for (let i = 0; i < 7; i++) { const d = i % 2; rr(g, x - 3 + d, y - 1 - i * 1.4, 6, 1, i % 2 ? '#c89030' : '#f0c850'); } },
+    g6tower(g, x, y, t) {
+      rr(g, x - 20, y, 42, 2, 'rgba(0,0,0,0.28)'); table(g, x - 17, y - 14, 34, 14, '#8a5a38'); table(g, x - 12, y - 27, 24, 13, '#7a4e30'); rr(g, x - 7, y - 36, 14, 2, '#a87444'); rr(g, x - 6, y - 34, 2, 7, '#6a4428'); rr(g, x + 4, y - 34, 2, 7, '#6a4428');
+      rr(g, x + 21, y - 62, 2, 62, '#6a8a3a'); rr(g, x + 21, y - 62, 1, 62, '#a0c060'); for (let k = 8; k < 60; k += 10) rr(g, x + 21, y - 62 + k, 2, 1, '#4a6a28');
+      const P = [[23, -20], [8, -21], [24, -38], [7, -41], [24, -57], [9, -61]]; P.forEach(([a, b], i) => shard(g, x + a, y + b, 12, 16, t, i));
+    },
+    g6lamps(g, x, y, t) { for (const [d, k] of [[-9, 1], [8, 0]]) { const X = x + d; halo(g, X, y - 7, k ? 17 : 12, k ? 13 : 9, '#ffc870', 0.16 + sin(t * 3 + d) * 0.02); rr(g, X - 4 - k, y, 9 + k * 2, 1, 'rgba(0,0,0,0.25)'); rr(g, X - 3 - k, y - 10 - k * 2, 7 + k * 2, 10 + k * 2, '#5a3a22'); rr(g, X - 2 - k, y - 9 - k * 2, 5 + k * 2, 8 + k * 2, '#ffd890'); rr(g, X, y - 6 - R0(sin(t * 7 + d) * 0.5), 1 + k, 3, '#fff6d0'); rr(g, X - 4 - k, y - 11 - k * 2, 9 + k * 2, 1, '#8a5a34'); rr(g, X - 1, y - 14 - k * 2, 3, 1, '#8a5a34'); } },   // 船頭那兩盞，一大一小
+    // —— 秋水：削好的長竹竿，靠在門邊 ——
+    g6bamboo(g, x, y) { for (let k = 0; k < 92; k++) { const u = k / 92; rr(g, x + u * 13, y - k, 2, 1, k % 15 === 14 ? '#5a6a30' : '#b8c078'); rr(g, x + u * 13, y - k, 1, 1, k % 15 === 14 ? '#4a5a28' : '#dce4a4'); } },
+    // —— 莫回：門邊的碎鏡、兩碗麵 ——
+    g6glass(g, x, y, t) { tb(g, x, y); rr(g, x - 6, y - 17, 13, 3, '#4a5a78'); rr(g, x - 5, y - 18, 11, 3, '#c8dcf0'); rr(g, x - 3, y - 18, 3, 2, '#f8fcff'); rr(g, x + 2, y - 17, 2, 1, '#6a4a3a'); halo(g, x, y - 20, 22, 14, '#d8ecff', 0.14 + sin(t * 1.8) * 0.03); for (let i = 0; i < 5; i++) { const u = (t * 0.18 + i / 5) % 1; g.globalAlpha = 0.8 * sin(u * Math.PI); rr(g, x - 7 + i * 3.4 + sin(t + i) * 1.5, y - 34 + u * 16, 1, 1, '#ffffff'); } g.globalAlpha = 1; },
+    g6noodle(g, x, y, t) { tb(g, x, y); rr(g, x - 3, y - 16, 7, 2, '#c8dcf0'); rr(g, x - 1, y - 16, 2, 1, '#ffffff'); for (const d of [-11, 11]) { bowl(g, x + d, y - 14); smoke(g, x + d, y - 19, t + d, { n: 5, h: 15, a: 0.34, w: 4 }); } },
+    // —— 鍾晚：夾菜不用；慧明：佔了半個盤子的菇王傘心；血手：砧板上的魚、蒸好的魚片 ——
+    g6mush(g, x, y, t) { tb(g, x, y); rr(g, x - 14, y - 16, 28, 2, '#f4f0e6'); rr(g, x - 12, y - 14, 24, 1, '#b8b4aa'); for (const d of [-12, 8]) for (let i = 0; i < 2; i++) { rr(g, x + d + i * 3 - 1, y - 18 + i, 3, 2, '#e8c070'); rr(g, x + d + i * 3 - 1, y - 18 + i, 3, 1, '#f8e0a0'); } for (let k = 0; k < 7; k++) { const w = R0(4 + sin(k / 6 * Math.PI * 0.6) * 4); rr(g, x - w, y - 24 + k, w * 2, 1, k < 2 ? '#a8683c' : '#8a4e2a'); } rr(g, x - 3, y - 23, 4, 1, '#d8a070'); rr(g, x - 6, y - 17, 13, 1, '#5a3018'); smoke(g, x, y - 25, t, { n: 6, h: 16, a: 0.3, w: 5 }); },
+    g6cut(g, x, y) { tb(g, x, y); rr(g, x - 13, y - 16, 26, 2, '#d8b078'); rr(g, x - 13, y - 16, 26, 1, '#f0d0a0'); rr(g, x - 9, y - 19, 14, 3, '#9ab0c0'); rr(g, x - 8, y - 20, 11, 1, '#d8e8f0'); rr(g, x + 5, y - 20, 3, 5, '#7a90a4'); rr(g, x - 8, y - 18, 1, 1, '#1a1a20'); },
+    g6fish(g, x, y, t) { tb(g, x, y); rr(g, x - 11, y - 16, 22, 2, '#f4f0e6'); rr(g, x - 9, y - 14, 18, 1, '#b8b4aa'); for (let i = 0; i < 6; i++) { rr(g, x - 9 + i * 3, y - 18 + (i % 2), 4, 2, '#fdfaf2'); rr(g, x - 9 + i * 3, y - 17 + (i % 2), 4, 1, '#dce4e0'); } rr(g, x - 2, y - 19, 3, 1, '#7ab060'); smoke(g, x, y - 20, t, { n: 7, h: 18, a: 0.34, w: 5 }); },
+  };
+  Object.assign(Village141.props198 = Village141.props198 || {}, Q);
+  for (const k in Q) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+})();
+
+// ===== [v198qixibg] 七夕夜的四張夜景、攤子和道具 =====
+// 用途：七夕夜新版本（story-11 的 QIXI198）用的圖
+// - 新背景：lamp_bank 放水燈的溪邊、melon_shed 瓜棚、stubble 收割後的田、fisher_yard 河邊的漁家
+// - 現有場景裡多出來的東西：打鐵花的火星、天燈、下雨時丟下來的銅錢、初七的月亮只亮右邊一半（由 Fest197.fx 打開，演出表用 E 的第四個參數和 mark 設）
+// - 攤子和道具（套圈攤、銅鑼柱、皮影的白布、鳥籠、曇花……）當成人一樣放上場：['put', 'p:ring', 位置]，加在 v197festbg 的 PROP 裡
+(function () {
+  if (typeof Stage140 === 'undefined' || typeof Village141 === 'undefined' || !Village141.kit197) return;
+  const { rr, sh, ell, hs, mod, man, table, plate, basket, layer, smoke, glow, CLO } = Village141.kit196;
+  const { F, since, ent, ease, more, once, PROP } = Village141.kit197;
+  const R0 = Math.round, sin = Math.sin, cos = Math.cos, P = () => window.BG43, K = () => Village141.kit156, line = (g, a, b, c, d, col, w) => BGX.line(g, a, b, c, d, col, w || 1);
+
+  // ---------- 初七的夜空：銀河、兩岸的牛郎織女、右邊亮一半的月亮 ----------
+  const halfMoon = (g, x, y, r) => { for (let dy = -r; dy <= r; dy++) { const w = Math.sqrt(r * r + 2 - dy * dy); for (let dx = -R0(w); dx <= R0(w); dx++) rr(g, x + dx, y + dy, 1, 1, dx < -1 ? '#1c2648' : dx < 1 ? '#c8bc94' : dx > w - 2 ? '#ece0b0' : '#fff6d6'); } };
+  const bigStar = (g, x, y, c) => { rr(g, x - 1, y - 1, 3, 3, c); rr(g, x - 4, y, 9, 1, c); rr(g, x, y - 4, 1, 9, c); rr(g, x - 1, y, 3, 1, '#ffffff'); rr(g, x, y - 1, 1, 3, '#ffffff'); };
+  const night = (g, R, h, o) => {
+    const B = P(); B.ditherGrad(g, 0, h, ['#050920', '#0c1434', '#18244c', '#2a3a64']);
+    B.milkyWay(g, R, o.way[0], o.way[1], o.way[2], o.way[3], 34); B.milkyWay(g, R, o.way[0], o.way[1], o.way[2], o.way[3], 16, '#a8b4f0', '#ffffff');
+    B.stars(g, R, 130, h - 26, '#d8e0ff', '#ffe8b8'); for (const [x, y, c] of o.star) bigStar(g, x, y, c);
+    B.ditherGlow(g, o.moon[0] + 2, o.moon[1], 26, '#ffeebc', 0.3); halfMoon(g, o.moon[0], o.moon[1], 9);
+  };
+  // 現有的夜景畫的是滿月：七夕把左半邊蓋暗（月亮的位置照圖量的）
+  const MOON = { arch_bridge: [262, 24], moyu_hut: [70, 24], creek_boat: [214, 24], glade: [90, 24], market: [278, 22], mk_dock: [250, 24], mk_gate: [269, 22] };
+  for (const k in MOON) more(k, { back(g) { if (!F('half') || (k === 'arch_bridge' && Stage140.S.min < 1110)) return; const [x, y] = MOON[k]; for (let dy = -9; dy <= 9; dy++) { const w = Math.sqrt(83 - dy * dy); for (let dx = -R0(w); dx < 0; dx++) rr(g, x + dx, y + dy, 1, 1, dx > -2 ? '#8a8878' : k === 'market' || k === 'mk_gate' ? '#241c40' : '#18203e'); } } });
+
+  // ============ 一、放水燈的溪邊 ============
+  const lampBank = (g, R) => {
+    const B = P();
+    night(g, R, 104, { way: [36, 0, 300, 90], star: [[116, 22, '#d8e8ff'], [226, 66, '#ffe8c0']], moon: [38, 34] });
+    B.peaks(g, R, 98, 26, '#1e2a4c', { lit: '#32406a', dark: '#141c38', mist: '#4c5c8c', mistH: 12, mistA: 0.35, count: 5 });
+    B.houses(g, R, 101, '#181e36', '#f8c060'); rr(g, 0, 100, 320, 6, '#222c42'); rr(g, 0, 100, 320, 1, '#465272');
+    { const [c, q] = layer(); for (const x of [64, 196]) B.willow(q, R, x, 103, 36); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.66; q.fillStyle = '#101a38'; q.fillRect(0, 0, 320, 180); g.drawImage(c, 0, 0); }
+    for (let i = 0; i < 9; i++) man(g, 96 + i * 25 + R0(R() * 9), 104, ['#39406a', '#4a3a5c', '#2e4a5e', '#5a4448'][i % 4], i);   // 對岸放燈的人
+    B.water(g, R, 106, 154, '#22386a', '#0e1838', 40, '#ffeec0');
+    for (let i = 0; i < 170; i++) { const u = R(), x = 60 + u * 230 + (R() - 0.5) * 60, y = 110 + u * 34 + (R() - 0.5) * 8; rr(g, x, y, R() < 0.4 ? 2 : 1, 1, R() < 0.3 ? '#e8ecff' : '#6474ac'); }   // 銀河的倒影
+    // 近岸：草坡、下到水邊的石階、一塊可以坐的大石頭
+    const top = (x) => 151 + sin(x / 38) * 2.2 + sin(x / 11) * 0.8;
+    for (let x = 0; x < 320; x++) { const y = R0(top(x)); rr(g, x, y, 1, 180 - y, '#24342c'); rr(g, x, y, 1, 1, '#6a7c70'); rr(g, x, y + 1, 1, 2, '#384c40'); }
+    for (let i = 0; i < 420; i++) { const x = R0(R() * 320), y = R0(155 + R() * 25), h = 1 + R0(R() * 3); rr(g, x, y - h, 1, h, R() < 0.3 ? '#54705c' : R() < 0.5 ? '#182620' : '#30443a'); }
+    for (let i = 0; i < 4; i++) { const w = 64 + i * 8, y = 145 + i * 5; rr(g, 160 - w / 2, y, w, 5, '#4a5468'); rr(g, 160 - w / 2, y, w, 1, '#8a96aa'); rr(g, 160 - w / 2, y + 4, w, 1, '#222a3c'); for (let k = 0; k < 4; k++) rr(g, 160 - w / 2 + 6 + R() * (w - 14), y + 2, 5, 1, '#3c465a'); }
+    for (const [x0, n] of [[18, 10], [240, 9], [92, 6]]) for (let i = 0; i < n; i++) { const x = x0 + i * 3 + R() * 2, h = 13 + R() * 13, ln = 2 + R() * 4, y = top(x) + 2; line(g, x, y, x + ln, y - h, '#445650'); for (let k = 0; k < 6; k++) rr(g, x + ln + k * 0.5 - 1, y - h - 3 + k, 2, 1, k % 2 ? '#c8cce0' : '#98a2c0'); }
+    { const [c, q] = layer(); B.willow(q, R, 296, 172, 118); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.42; q.fillStyle = '#0e1830'; q.fillRect(0, 0, 320, 180); g.drawImage(c, 0, 0); }
+    B.rock(g, 58, 168, 30, 11, '#5c6478');
+  };
+  // 一盞水燈（s 大小；kind：紙燈、西瓜龍燈、挖兩個洞的西瓜燈）
+  const wlamp = (g, x, y, s, t, i, kind) => {
+    const f = 0.75 + 0.25 * sin(t * 5 + i * 1.7); x = R0(x); y = R0(y + sin(t * 1.3 + i) * 0.7);
+    glow(g, x, y - 1, 6 + s * 4, kind ? '#b8e060' : '#ff9a4a', 0.42 * f);
+    if (kind) {
+      for (let k = 0; k < 6; k++) { const w = Math.round(Math.sqrt(1 - Math.pow((k - 0.5) / 6, 2)) * 7); rr(g, x - w, y - 1 + k * 0.8, w * 2 + 1, 1, k % 2 ? '#2e6a38' : '#4a9a4a'); } rr(g, x - 6, y - 2, 13, 1, '#f0f4c8');
+      if (kind === 'dragon') { for (let q = 0; q < 5; q++) rr(g, x - 6 + q * 3, y - 5 - (q % 2) * 2, 3, 3, '#7ac858'); rr(g, x + 6, y - 10, 4, 4, '#a8e070'); rr(g, x + 9, y - 8, 3, 2, '#d8f8a0'); rr(g, x + 7, y - 9, 1, 1, '#1a2a10'); rr(g, x + 5, y - 12, 1, 2, '#e8f8b0'); rr(g, x + 8, y - 12, 1, 2, '#e8f8b0'); for (let q = 0; q < 4; q++) rr(g, x - 4 + q * 4, y + 1, 2, 1, '#e8ffb0'); }
+      else { rr(g, x - 5, y - 6, 11, 4, '#4a9a4a'); rr(g, x - 4, y - 7, 9, 1, '#6aba5a'); rr(g, x - 3, y - 5, 2, 2, '#fff0a0'); rr(g, x + 2, y - 5, 2, 2, '#fff0a0'); smoke(g, x + 1, y - 8, t, { n: 4, h: 9, a: 0.3, w: 2 }); }
+    } else { rr(g, x - s, y, s * 2 + 1, 1, '#8a2a20'); rr(g, x - s + 1, y - s - 1, s * 2 - 1, s + 1, ['#e8502e', '#f0a030', '#e8708a'][i % 3]); rr(g, x, y - s, 1, s, '#ffe8a0'); if (s > 1) rr(g, x - s, y - 1, 1, 1, '#ff9a58'); }
+    g.globalAlpha = 0.4 * f; for (let k = 0; k < 3 + s; k++) rr(g, x - 1 + sin(t * 3 + k + i), y + 2 + k * 2, 2 + (k % 2), 1, kind ? '#c8f070' : '#ff9a50'); g.globalAlpha = 1;
+  };
+  const drift = (g, t, n) => { for (let i = 0; i < n; i++) { const far = i % 3, y = [110, 119, 130][far] + hs(i, 5) * 6, x = mod(hs(i, 6) * 340 - t * [2, 3.2, 4.6][far], 344) - 12; wlamp(g, x, y, [1, 2, 3][far], t, i); } };
+  Village141.live.lamp_bank = {
+    back(g, t) {
+      drift(g, t, 21);
+      const a = since('mine', t); if (a >= 0) wlamp(g, 154 - a * 4.4, 147 - ease(a / 7) * 10, 3, t, 4);
+      const d = since('melons', t); if (d >= 0) {
+        const s = since('sink', t), dn = s < 0 ? 0 : ease(s / 3);
+        if (dn < 1) { g.save(); g.beginPath(); g.rect(0, 0, 320, 139); g.clip(); g.translate(146 - Math.min(d, 5) * 3, 137 + dn * 15); g.rotate(-dn * 0.9); wlamp(g, 0, 0, 3, t, 1, 'dragon'); g.restore(); }
+        if (s >= 0 && s < 5) for (let i = 0; i < 9; i++) { const u = mod(s * 0.9 + i / 9, 1); rr(g, 126 + hs(i, 4) * 10, 139 - u * 5, 2, 2, '#b8d0f0'); }
+        wlamp(g, 168 - Math.min(d, 5) * 2 - (s < 0 ? 0 : s * 5.4), 141 - (s < 0 ? 0 : Math.min(9, s * 0.7)), 3, t, 2, 'two');
+      }
+      for (let i = 0; i < 16; i++) { const x = mod(hs(i, 7) * 330 - t * 4, 330) - 5; g.globalAlpha = 0.3 + 0.3 * sin(t * 2 + i); rr(g, x, 108 + hs(i, 8) * 40, 5, 1, '#a8bce8'); } g.globalAlpha = 1;
+    },
+  };
+
+  // ============ 二、瓜棚 ============
+  const melonShed = (g, R) => {
+    const B = P();
+    night(g, R, 118, { way: [0, 30, 320, 10], star: [[96, 36, '#d8e8ff'], [232, 12, '#ffe8c0']], moon: [286, 58] });
+    B.peaks(g, R, 112, 24, '#1a2644', { lit: '#2c3a60', dark: '#121a34', mist: '#465684', mistH: 10, mistA: 0.3, count: 4 }); B.houses(g, R, 114, '#161c32', '#f4bc60');
+    B.ground(g, 114, '#2c3428', '#38432f', R, 160, 'earth'); for (let y = 118; y < 132; y += 4) for (let x = 0; x < 320; x += 3) rr(g, x + (y % 3), y, 2, 2, R() < 0.5 ? '#2a4632' : '#36583c');   // 遠處一畦一畦的菜
+    B.ditherGlow(g, 170, 158, 84, '#c8d4f0', 0.12);
+    // 竹竿搭的棚子：四根柱子、頂上的竹架
+    const post = (x, y0, y1) => { rr(g, x, y0, 4, y1 - y0, '#6a5a38'); rr(g, x, y0, 1, y1 - y0, '#a89460'); rr(g, x + 3, y0, 1, y1 - y0, '#3e341e'); for (let y = y0 + 9; y < y1; y += 17) rr(g, x - 1, y, 6, 1, '#8a784a'); rr(g, x - 3, y1 - 1, 10, 2, 'rgba(0,0,0,0.35)'); };
+    post(76, 52, 134); post(246, 52, 134);
+    for (let k = 0; k < 6; k++) rr(g, 30 - k * 6, 50 - k * 6 + 6, 262 + k * 12, 2, k % 2 ? '#6a5a38' : '#8a784a');
+    for (let x = 20; x < 312; x += 19) line(g, x + (x - 160) * 0.12, 26, 160 + (x - 160) * 0.86, 58, '#5a4c2e', 1);
+    // 藤蔓和葉子：棚頂密密一層，邊上垂下來
+    const LV = ['#122a20', '#1c3e2c', '#28563a', '#3a7048', '#5a925c'];
+    const leaf = (x, y, s) => { const c = 1 + ((R() * 3) | 0); for (let dy = -s; dy <= s; dy++) { const w = s + 1 - Math.abs(dy) * 0.7; rr(g, x - w, y + dy, w * 2, 1, LV[dy < 0 ? Math.min(4, c + 1) : c]); } rr(g, x, y - s, 1, s * 2, LV[Math.max(0, c - 1)]); };
+    for (let i = 0; i < 300; i++) { const x = R() * 330 - 5, y = 12 + Math.pow(R(), 0.8) * 48; leaf(R0(x), R0(y), 2 + ((R() * 3) | 0)); }
+    for (let i = 0; i < 34; i++) { const x = R0(4 + i * 9.4 + R() * 5), n = 3 + ((R() * 7) | 0); for (let k = 0; k < n; k++) { rr(g, x + sin(k) * 1.5, 58 + k * 4, 1, 4, '#28563a'); if (k % 2) leaf(R0(x + (k % 4 ? 3 : -3)), 60 + k * 4, 2); } }
+    // 掛著的絲瓜、瓠瓜
+    for (const [x, y, l] of [[104, 64, 24], [148, 60, 19], [196, 62, 27], [224, 62, 18], [52, 62, 22], [284, 60, 22]]) { rr(g, x, y - 5, 1, 6, '#5a925c'); for (let k = 0; k < l; k++) { const w = k < 3 ? 1 + k * 0.6 : k > l - 3 ? 2 : 3; rr(g, x - w, y + k, w * 2, 1, '#4a8a4c'); rr(g, x - w, y + k, 1, 1, '#a0c878'); rr(g, x + w - 1, y + k, 1, 1, '#26562f'); } rr(g, x - 1, y + l, 2, 2, '#e8d060'); }
+    for (const [x, y] of [[128, 66], [172, 70], [262, 66], [28, 66]]) { rr(g, x, y - 7, 1, 7, '#5a925c'); ell(g, x, y + 3, 3, 4, '#8aa860'); ell(g, x, y + 11, 6, 6, '#7a9a54'); ell(g, x - 2, y + 9, 2, 3, '#b8d08a'); }
+    // 地上：藤、小黃花、西瓜、竹籃、矮凳
+    for (let i = 0; i < 70; i++) leaf(R0(R() * 320), R0(134 + (R() < 0.5 ? R() * 8 : 36 + R() * 9)), 1 + ((R() * 2) | 0));
+    for (let i = 0; i < 26; i++) { const x = R0(R() * 320), y = R0(134 + (R() < 0.5 ? R() * 8 : 36 + R() * 8)); rr(g, x, y, 3, 2, '#d8b848'); rr(g, x + 1, y - 1, 1, 1, '#fff0a0'); }
+    for (const [x, y, r] of [[40, 160, 9], [58, 164, 7], [276, 162, 9], [294, 166, 7], [262, 168, 6]]) { ell(g, x, y + r - 2, r + 1, 2, 'rgba(0,0,0,0.35)'); ell(g, x, y, r, r - 1, '#2a5a34'); for (let k = -r + 2; k < r - 1; k += 4) for (let q = -r + 2; q < r - 2; q++) rr(g, x + k * Math.sqrt(1 - Math.pow(q / r, 2)), y + q, 1, 1, '#163a22'); rr(g, x - r / 2, y - r / 2, 3, 2, '#7ab070'); }
+    basket(g, 82, 170, 18, 11, '#8a7040');
+  };
+  Village141.live.melon_shed = {
+    back(g, t) {
+      for (let i = 0; i < 16; i++) { const x = 20 + hs(i, 3) * 280 + sin(t * 0.5 + i * 2) * 12, y = 84 + hs(i, 4) * 62 + cos(t * 0.7 + i) * 6, a = Math.max(0, sin(t * 1.4 + i * 1.9)); if (a < 0.05) continue; glow(g, x, y, 6, '#d0f080', 0.5 * a); g.globalAlpha = a; rr(g, x, y, 1, 1, '#f8ffc0'); g.globalAlpha = 1; }
+      const k = since('kids', t); if (k >= 0 && k < 1.6) for (let i = 0; i < 26; i++) { const u = k / 1.6; g.globalAlpha = 1 - u; rr(g, 236 + (hs(i, 5) - 0.5) * 60 * (0.3 + u), 128 + hs(i, 6) * 12 - 16 * u + 34 * u * u, 2, 2, i % 2 ? '#3a7048' : '#5a925c'); } g.globalAlpha = 1;   // 孩子鑽出來時抖落的葉子
+    },
+  };
+
+  // ============ 三、收割後的田 ============
+  const stubble = (g, R) => {
+    const B = P();
+    night(g, R, 112, { way: [320, 0, 20, 84], star: [[214, 20, '#d8e8ff'], [108, 66, '#ffe8c0']], moon: [282, 40] });
+    B.peaks(g, R, 104, 26, '#1c2848', { lit: '#2e3c64', dark: '#131b36', mist: '#4a5a8a', mistH: 12, mistA: 0.35, count: 5 });
+    B.houses(g, R, 106, '#161c32', '#f4bc60'); for (const x of [20, 150, 246, 300]) B.tree(g, R, x, 108, 20, '#141420', '#16263a', '#22384a');
+    B.ditherGrad(g, 106, 180, ['#3a3a34', '#4c4838', '#5a523c', '#4e4634']);
+    for (let r = 0; r < 14; r++) { const y = 110 + r * r * 0.36 + r * 0.9, h = 1 + r * 0.28, st = 3 + r * 0.55; for (let x = (r % 2) * st / 2; x < 320; x += st) { if (y > 178) break; rr(g, x, y - h, 1, h, R() < 0.5 ? '#9a8a5a' : '#7e7048'); if (r > 5) rr(g, x + 1, y - h + 1, 1, h, '#b8a670'); } rr(g, 0, y, 320, 1, 'rgba(20,18,20,0.25)'); }
+    // 田埂和水溝
+    for (let x = 0; x < 320; x++) { const y = 139 + sin(x / 30) * 1.4; rr(g, x, y, 1, 9, '#4a4a30'); rr(g, x, y, 1, 1, '#8a9058'); rr(g, x, y + 7, 1, 2, '#2a2a1e'); if (R() < 0.4) rr(g, x, y - 2, 1, 3, '#6a7a44'); }
+    for (let k = 0; k < 15; k++) rr(g, 0, 165 + k, 74 - k * 1.2, 1, k < 2 ? '#6a7a44' : k < 4 ? '#262a20' : k % 4 === 1 ? '#5a78a8' : '#22345c'); for (let i = 0; i < 12; i++) rr(g, R() * 54, 170 + R() * 9, 5, 1, '#8aa4d0');
+    // 稻草堆
+    const stack = (x, y, s) => { rr(g, x - s * 0.9, y - 1, s * 1.9, 3, 'rgba(0,0,0,0.35)'); for (let k = 0; k < s * 1.35; k++) { const u = k / (s * 1.35), w = s * (u < 0.35 ? 0.12 + u * 1.6 : 0.68 + sin((u - 0.35) * 4) * 0.12); for (let q = -w; q < w; q++) { const n = P().hash(R0(q), k, 9); rr(g, x + q, y - s * 1.35 + k, 1, 1, q < -w * 0.35 ? (n > 0.5 ? '#c8b478' : '#b09a5e') : q > w * 0.45 ? (n > 0.5 ? '#6a5a38' : '#54482e') : n > 0.6 ? '#a89258' : '#8c7848'); } } rr(g, x - 2, y - s * 1.35 - 5, 4, 7, '#a89258'); rr(g, x - s * 0.5, y - s * 0.8, s, 1, '#5a4a2c'); };
+    stack(256, 138, 26); stack(292, 146, 34); stack(24, 136, 20);
+  };
+  Village141.live.stubble = {
+    back(g, t) { for (let i = 0; i < 9; i++) { const x = 20 + hs(i, 3) * 290 + sin(t * 0.4 + i * 2) * 14, y = 112 + hs(i, 4) * 44, a = Math.max(0, sin(t * 1.3 + i * 1.7)); if (a > 0.05) { glow(g, x, y, 5, '#d0f080', 0.4 * a); rr(g, x, y, 1, 1, '#f4ffb8'); } } },
+    front(g, t) {
+      for (const [k, x0] of [['iron1', 206], ['iron2', 150]]) {   // 打鐵花：炸開、像下雨一樣落下來
+        const s = since(k, t); if (s < 0 || s > 4.6) continue;
+        glow(g, x0, 70, 90, '#ffb040', 0.5 * Math.max(0, 1 - s / 2.6)); glow(g, x0, 158, 120, '#ff9030', 0.2 * Math.max(0, 1 - s / 3.4));
+        for (let i = 0; i < 300; i++) {
+          const a = hs(i, 11) * 6.283, v = 34 + hs(i, 12) * 104, d = hs(i, 13) * 0.25, u = s - d, life = 2 + hs(i, 14) * 2.2; if (u < 0 || u > life) continue;
+          const dr = (1 - Math.exp(-u * 1.7)) / 1.7, x = x0 + cos(a) * v * dr, y = 64 + sin(a) * v * 0.8 * dr + 26 * u * u * 0.8, q = u / life; if (y > 172) continue;
+          g.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1; const c = q < 0.25 ? '#fffbe0' : q < 0.5 ? '#ffe078' : q < 0.75 ? '#ffa838' : '#e0581c';
+          rr(g, x, y, i % 4 ? 1 : 2, 1, c); if (i % 3 === 0) { g.globalAlpha *= 0.5; rr(g, x - cos(a) * 2, y - 2, 1, 2, c); }
+        }
+        g.globalAlpha = 1;
+      }
+      const w = since('wet', t), e = ent('tie');
+      if (e && F('hat') && w < 0) { const x = R0(e.x), y = R0(e.y + (e.dy || 0)) - 21; rr(g, x - 7, y + 3, 15, 2, '#c8a860'); rr(g, x - 4, y, 9, 3, '#dcc078'); rr(g, x - 4, y, 9, 1, '#f0dca0'); const h = since('burn', t); if (h >= 0) { glow(g, x, y - 2, 14, '#ff8020', 0.6); for (let i = 0; i < 9; i++) { const u = mod(t * 2.2 + i / 9, 1); rr(g, x - 4 + hs(i, 2) * 8, y - u * 9, 2, 2, u < 0.4 ? '#ffe070' : '#ff7820'); } } }   // 破草帽，和著火的破草帽
+      if (e && w >= 0 && w < 1.6) for (let i = 0; i < 44; i++) { const u = w / 1.6; g.globalAlpha = 1 - u; rr(g, e.x + (hs(i, 5) - 0.5) * 34 * (0.4 + u), e.y - 26 + hs(i, 6) * 8 - 10 * u + 40 * u * u, 1, 2, i % 3 ? '#a8d0f0' : '#e8f6ff'); } g.globalAlpha = 1;
+      if (e && w >= 0) for (let i = 0; i < 4; i++) { const u = mod(t * 0.9 + i / 4, 1); rr(g, e.x - 5 + i * 3.4, e.y - 15 + u * 15, 1, 2, '#a8d0f0'); }
+    },
+  };
+
+  // ============ 四、河邊的漁家 ============
+  const fisher = (g, R) => {
+    const B = P();
+    night(g, R, 108, { way: [150, 0, 330, 60], star: [[204, 14, '#d8e8ff'], [286, 58, '#ffe8c0']], moon: [262, 26] });
+    B.peaks(g, R, 100, 24, '#1c2848', { lit: '#2e3c64', dark: '#131b36', mist: '#4a5a8a', mistH: 10, mistA: 0.35, count: 4 });
+    rr(g, 0, 100, 320, 6, '#1c263c'); B.water(g, R, 104, 144, '#22386a', '#101c3e', 262, '#ffeec0');
+    // 河岸、停在岸邊的小船
+    B.ground(g, 138, '#4a4438', '#5a5344', R, 150, 'earth'); for (let x = 0; x < 320; x++) { rr(g, x, 137 + sin(x / 17), 1, 2, '#7a765e'); }
+    for (let k = 0; k < 9; k++) { const w = 40 - Math.pow(k - 1, 2) * 0.3; rr(g, 236 - w, 126 + k, w * 2, 1, k === 0 ? '#a8804e' : k < 3 ? '#7a5636' : '#4a3422'); } rr(g, 218, 119, 28, 8, '#5a4a30'); rr(g, 218, 119, 28, 1, '#94804e'); line(g, 270, 128, 296, 142, '#c8b888');
+    // 屋子：木板牆、茅草頂，窗子和門透出燈光
+    rr(g, 0, 78, 118, 66, '#6a5038'); for (let y = 82; y < 144; y += 6) rr(g, 0, y, 118, 1, '#4c3826'); for (let i = 0; i < 40; i++) rr(g, R() * 112, 80 + R() * 62, 5 + R() * 8, 1, R() < 0.5 ? '#7e6246' : '#5a4430'); rr(g, 114, 78, 4, 66, '#8a6a48'); rr(g, 0, 141, 118, 4, '#3a3028');
+    for (let k = 0; k < 34; k++) { const w = 74 + k * 2; for (let x = -10; x < w; x += 1) { const n = P().hash(R0(x / 2), k >> 2, 5); rr(g, x, 48 + k, 1, 1, k < 2 ? '#a89868' : k % 8 === 7 ? '#4e4430' : n < 0.3 ? '#665a3c' : n > 0.75 ? '#928256' : '#7c6e48'); } } for (let x = 0; x < 142; x += 3) rr(g, x, 82, 1, 2 + (x % 2), '#4e4430');
+    rr(g, 72, 96, 30, 48, '#3a2818'); rr(g, 75, 99, 24, 45, '#f0b860'); rr(g, 75, 99, 24, 14, '#ffd88a'); rr(g, 86, 99, 1, 45, '#a87038'); rr(g, 75, 120, 24, 1, '#a87038');
+    rr(g, 18, 98, 32, 24, '#3a2818'); rr(g, 20, 100, 28, 20, '#ffd078'); for (const x of [27, 34, 41]) rr(g, x, 100, 1, 20, '#8a5a30'); rr(g, 20, 110, 28, 1, '#8a5a30');
+    B.ditherGlow(g, 88, 140, 52, '#ffb858', 0.3);
+    // 晾著的漁網
+    for (const x of [142, 206]) { rr(g, x, 82, 3, 62, '#5a4630'); rr(g, x, 82, 1, 62, '#8a7050'); } rr(g, 136, 84, 78, 2, '#6a5438');
+    for (let x = 145; x < 206; x += 1) for (let y = 86; y < 128 - Math.abs(x - 175) * 0.5; y++) if ((x + y) % 7 === 0 || (x - y + 700) % 7 === 0) rr(g, x, y, 1, 1, '#a8b0a8'); for (let x = 148; x < 206; x += 9) rr(g, x, 127 - Math.abs(x - 175) * 0.5, 3, 2, '#c87848');
+    // 竹簍、魚乾、柴
+    basket(g, 6, 160, 18, 13, '#7a6238'); basket(g, 22, 164, 14, 10, '#8a7040'); for (let i = 0; i < 5; i++) { const x = 52 + i * 4; rr(g, 54 + i * 4, 88, 2, 9, '#a89878'); rr(g, 54 + i * 4, 88, 1, 9, '#d8c8a0'); rr(g, x + 2, 97, 2, 2, '#887858'); }
+    B.lantern(g, 108, 92, '#e0a03a', true);
+  };
+  Village141.live.fisher_yard = { back(g, t) { for (let i = 0; i < 12; i++) { const x = 122 + mod(hs(i, 7) * 200 + t * 4, 204); g.globalAlpha = 0.3 + 0.3 * sin(t * 2 + i); rr(g, x, 108 + hs(i, 8) * 26, 5, 1, '#a8bce8'); } g.globalAlpha = 1; smoke(g, 40, 47, t, { n: 7, h: 28, a: 0.24, w: 5 }); } };
+
+  // ---------- 天燈（小土坡）：F('wish') 開始以後一盞一盞飄上去 ----------
+  more('knoll', {
+    back(g, t) {
+      const s = since('wish', t); if (s < 0) return;
+      for (let i = 0; i < 24; i++) { const u = s + 14 - i * 1.5; if (u < 0) continue; const y = 132 - u * (5 + hs(i, 2) * 2), x = 26 + hs(i, 3) * 270 + sin(u * 0.5 + i) * 7 + u * 0.7, k = Math.max(0.35, 1 - (132 - y) / 150); if (y < -8) continue; const f = 0.8 + 0.2 * sin(t * 6 + i), w = R0(5 * k), h = R0(8 * k); glow(g, x, y, 14 * k, '#ffa840', 0.4 * f); for (let q = 0; q < h; q++) rr(g, x - w / 2 - (q < h * 0.5 ? 0.6 : 0), y - h / 2 + q, w + (q < h * 0.5 ? 1 : 0), 1, q < h * 0.3 ? '#e88038' : q < h * 0.7 ? '#ffb850' : '#ffe8a0'); }
+      const m = since('mywish', t); if (m >= 0) { const y = 126 - m * 7, x = 170 + sin(m * 0.7) * 5; if (y > -14) { glow(g, x, y, 24, '#ffb040', 0.55); for (let q = 0; q < 14; q++) { const w = q < 3 ? 4 + q : q < 9 ? 7 : 6; rr(g, x - w, y - 7 + q, w * 2, 1, q < 4 ? '#e88038' : q < 9 ? '#ffb850' : '#ffe8a0'); } for (let q = 0; q < 3; q++) rr(g, x - 1, y - 4 + q * 3, 3, 2, '#8a3a18'); } }
+      const b = since('blink', t); if (b >= 0) { const a = Math.abs(sin(Math.min(b, 2) * Math.PI)); bigStarA(g, 60, 26, a); } else bigStarA(g, 60, 26, 0.25); for (const [x, y] of [[36, 34], [46, 29], [74, 30], [84, 40], [102, 38], [104, 26]]) rr(g, x, y, 1, 1, '#fff4c8');
+    },
+  });
+  const bigStarA = (g, x, y, a) => { g.globalAlpha = 1; rr(g, x, y, 2, 2, '#ffffff'); g.globalAlpha = a; rr(g, x - 5, y, 12, 1, '#fff8d8'); rr(g, x, y - 5, 1, 12, '#fff8d8'); glow(g, x, y, 12, '#fff4c0', 0.7 * a); g.globalAlpha = 1; };
+
+  // ============ 攤子和道具 ============
+  const bird = (g, x, y, f, up) => { rr(g, x - 3, y - 3, 6, 4, '#1c2030'); rr(g, x - 1, y - 1, 3, 2, '#f0f0e8'); rr(g, x + f * 3, y - 5, 3, 3, '#1c2030'); rr(g, x + f * 3 + (f > 0 ? 3 : -1), y - 4, 1, 1, '#c8a040'); rr(g, x - f * 7, y - (up ? 5 : 2), 5, 1, '#2a4a6a'); rr(g, x - 1, y + 1, 1, 2, '#8a6a40'); rr(g, x + 1, y + 1, 1, 2, '#8a6a40'); };
+  const cloth = (g, x, y, w, h, c) => { for (let k = 0; k < w; k++) rr(g, x + k, y, 1, h - (k % 6 < 3 ? 0 : 1), k % 8 < 4 ? c : sh(c, -0.12)); rr(g, x, y, w, 1, sh(c, 0.25)); };
+  Object.assign(PROP, {
+    // 小書桌：代寫情書
+    letter(g, x, y, t, e, bare) { rr(g, x - 18, y, 38, 2, 'rgba(0,0,0,0.3)'); table(g, x - 17, y - 13, 35, 13, '#7a5436'); rr(g, x - 9, y - 15, 13, 3, '#f8f4e6'); rr(g, x - 7, y - 14, 8, 1, '#8a8478'); rr(g, x + 7, y - 16, 6, 3, '#2a2a34'); rr(g, x + 8, y - 17, 4, 1, '#4a4a58'); rr(g, x + 14, y - 20, 1, 6, '#a87840'); rr(g, x - 15, y - 15, 5, 2, '#e8dcc0'); if (bare) return; rr(g, x + 41, y - 34, 2, 33, '#6a4a30'); rr(g, x + 34, y - 35, 16, 21, '#e8d8b0'); rr(g, x + 34, y - 35, 16, 1, '#fff4d8'); for (let i = 0; i < 4; i++) { rr(g, x + 38, y - 32 + i * 4, 3, 3, '#5a3a28'); rr(g, x + 43, y - 32 + i * 4, 3, 3, '#a83a28'); } },
+    // 套圈攤：一排一排的東西；vase 還在、碎了
+    ring(g, x, y, t) { rr(g, x - 38, y - 2, 78, 4, 'rgba(0,0,0,0.28)'); for (let k = 0; k < 22; k++) rr(g, x - 32 - k * 0.3, y - 22 + k, 64 + k * 0.6, 1, k % 5 === 4 ? '#7a3a4a' : '#94485a'); [['#c8a860', 0], ['#5a8ab0', 1], ['#d86a4a', 0], ['#8a9a50', 1], ['#d8c0e0', 0]].forEach(([c, k], i) => { const px = x - 28 + i * 13; rr(g, px, y - 7 - k * 2, 6, 5 + k * 2, c); rr(g, px, y - 7 - k * 2, 2, 5 + k * 2, sh(c, 0.3)); }); rr(g, x - 26, y - 17, 5, 4, '#e8d8a0'); rr(g, x - 12, y - 18, 4, 5, '#c85a6a'); if (since('smash', t) < 0) { for (let k = 0; k < 11; k++) { const w = k < 3 ? 2 : 2 + sin((k - 2) / 9 * Math.PI) * 3; rr(g, x + 6 - w, y - 24 + k, w * 2, 1, '#7ab0c8'); rr(g, x + 6 - w, y - 24 + k, 1, 1, '#d0ecf4'); } } else for (let i = 0; i < 6; i++) rr(g, x - 1 + i * 3, y - 14 + (i % 3) * 2, 3, 2, i % 2 ? '#7ab0c8' : '#a8d0e0'); rr(g, x + 21, y - 21, 2, 8, '#8a5a30'); rr(g, x + 20, y - 22, 4, 2, '#b07a40'); const w = since('win', t); if (w >= 0) { ell(g, x + 22, y - 13, 6, 2, '#d8b868'); ell(g, x + 22, y - 13, 4, 1, '#94485a'); } },
+    // 敲銅鑼的木柱：gone 以後鑼不見了
+    gong(g, x, y, t) { rr(g, x - 8, y - 1, 17, 3, 'rgba(0,0,0,0.3)'); rr(g, x - 2, y - 74, 5, 74, '#7a5232'); rr(g, x - 2, y - 74, 1, 74, '#b08458'); rr(g, x + 2, y - 74, 1, 74, '#4a3220'); for (let i = 0; i < 6; i++) rr(g, x - 3, y - 14 - i * 9, 7, 1, '#d8b058'); rr(g, x - 9, y - 76, 19, 3, '#a83828'); rr(g, x - 7, y - 8, 15, 8, '#6a4630'); rr(g, x - 7, y - 8, 15, 2, '#a07850'); const s = since('gonghit', t); if (s < 0) { rr(g, x + 8, y - 73, 1, 5, '#c8b888'); ell(g, x + 8, y - 62, 7, 7, '#a87828'); ell(g, x + 7, y - 63, 6, 6, '#e0b048'); ell(g, x + 7, y - 63, 2, 2, '#fff0b0'); } else if (s < 1.6) { const u = s / 1.6, gx = x + 8 - u * 128, gy = y - 62 - sin(u * Math.PI) * 26 + u * 46; ell(g, gx, gy, 7, 2 + Math.abs(sin(s * 14)) * 5, '#e0b048'); glow(g, gx, gy, 12, '#ffe080', 0.4); } },
+    // 餛飩攤：鍋裡插著銅鑼
+    wonton(g, x, y, t) { rr(g, x - 22, y, 46, 2, 'rgba(0,0,0,0.3)'); table(g, x - 21, y - 14, 43, 14, '#7a5436'); ell(g, x - 8, y - 15, 11, 3, '#3a3a42'); ell(g, x - 8, y - 16, 10, 2, '#e8dcc0'); if (since('gonghit', t) > 1.5) { ell(g, x - 7, y - 20, 6, 6, '#a87828'); ell(g, x - 8, y - 20, 5, 5, '#e0b048'); ell(g, x - 8, y - 16, 10, 1, '#e8dcc0'); } for (let i = 0; i < 3; i++) rr(g, x + 8, y - 17 - i * 2, 8, 2, i % 2 ? '#f0ece0' : '#c8c0b0'); smoke(g, x - 8, y - 20, t, { n: 7, h: 22, a: 0.3, w: 7 }); },
+    // 皮影戲的白布（人站在後面）：shadow 決定布上的影子
+    screen(g, x, y, t) {
+      const u = since('down', t), m = F('shadow'); for (const d of [-50, 48]) { rr(g, x + d, y - 58, 3, 58, '#7a5232'); rr(g, x + d, y - 58, 1, 58, '#b08458'); rr(g, x + d - 2, y - 1, 7, 2, 'rgba(0,0,0,0.3)'); } rr(g, x - 52, y - 59, 106, 3, '#a83828');
+      if (u >= 0) { for (let k = 0; k < 7; k++) rr(g, x - 44 + k * 2, y - 7 + k, 88 - k * 4, 1, k < 2 ? '#fff4d8' : '#d8c8a0'); return; }
+      rr(g, x - 47, y - 56, 95, 46, '#f4dca0'); glow(g, x, y - 32, 46, '#fff4c0', 0.7); for (let k = 0; k < 5; k++) rr(g, x - 47, y - 56 + k * 11, 95, 1, 'rgba(160,110,50,0.14)'); rr(g, x - 47, y - 11, 95, 1, '#b08a50');
+      const C = '#4a2a20', hop = Math.abs(sin(t * 3)) * 3, wv = [0, 1, 2, 3, 4, 5].map((i) => [x - 44 + i * 16, y - 17 + sin(t * 2 + i) * 1.4]);
+      if (m) { for (const [a, b] of wv) rr(g, a, b, 10, 1, '#8a6a90'); }   // 銀河
+      const girl = (a, b, l) => { rr(g, a - 3, b - 22 + l, 6, 6, C); rr(g, a - 2, b - 25 + l, 5, 3, C); rr(g, a + 2, b - 26 + l, 3, 2, C); for (let k = 0; k < 15; k++) { const w = 2 + k * 0.42; rr(g, a - w, b - 16 + k, w * 2, 1, C); } line(g, a - 3, b - 13, a - 11, b - 17 + sin(t * 2) * 2, C, 1); rr(g, a - 1, b - 10, 1, 5, '#c84a3a'); };
+      const bun = (a, b) => { rr(g, a - 3, b - 9, 8, 8, C); rr(g, a - 3, b - 19, 2, 11, C); rr(g, a + 2, b - 19, 2, 11, C); ell(g, a - 7, b - 3, 7, 5, C); rr(g, a + 1, b - 6, 1, 1, '#f4dca0'); };
+      if (m === 'wait') girl(x + 24, y - 14, 0); else if (m === 'bunny') { girl(x + 24, y - 14, 0); bun(x - 26 + mod(t * 5, 34), y - 14 - hop); } else if (m === 'fall') { girl(x + 24, y - 14, 0); ell(g, x - 2, y - 16, 10, 4, C); rr(g, x + 7, y - 20, 9, 2, C); rr(g, x + 7, y - 16, 9, 2, C); } else if (m === 'kiss') { girl(x + 13, y - 14, 1); bun(x + 1, y - 14); }
+    },
+    // 舊書攤、銅鏡攤、茶攤、籤攤、糖畫攤
+    books(g, x, y) { rr(g, x - 26, y, 54, 2, 'rgba(0,0,0,0.3)'); table(g, x - 25, y - 12, 51, 12, '#6a4a32'); const C = ['#5a6a8a', '#8a4a3a', '#6a7a4a', '#a88a4a', '#5a4a6a']; for (let i = 0; i < 9; i++) { const h = 2 + (i % 3) * 2; for (let k = 0; k < h; k++) { rr(g, x - 23 + i * 5.4, y - 14 - k * 2, 5, 2, C[(i + k) % 5]); rr(g, x - 23 + i * 5.4 + 4, y - 14 - k * 2, 1, 1, '#f0e8d0'); } } },
+    mirrors(g, x, y, t) { rr(g, x - 28, y, 58, 2, 'rgba(0,0,0,0.3)'); cloth(g, x - 27, y - 12, 55, 12, '#5a3a5a'); rr(g, x - 27, y - 13, 55, 2, '#7a5a78'); for (let i = 0; i < 6; i++) { const px = x - 23 + i * 9.4, r = 3 + (i % 2); rr(g, px, y - 14, 1, 2, '#8a6a30'); ell(g, px, y - 17 - r, r, r, '#a87c30'); ell(g, px, y - 17 - r, r - 1, r - 1, '#d8e4d8'); const a = Math.max(0, sin(t * 1.2 + i)); g.globalAlpha = a; rr(g, px - 1, y - 18 - r, 1, 2, '#ffffff'); g.globalAlpha = 1; } },
+    teat(g, x, y, t) { rr(g, x - 16, y, 34, 2, 'rgba(0,0,0,0.3)'); table(g, x - 15, y - 11, 31, 11, '#8a6040'); for (const d of [-9, 7]) { rr(g, x + d, y - 14, 5, 3, '#e8e0d0'); smoke(g, x + d + 2, y - 15, t + d, { n: 4, h: 10, a: 0.28, w: 3 }); } rr(g, x - 2, y - 17, 7, 6, '#7a4a38'); rr(g, x - 1, y - 18, 5, 1, '#a86a50'); rr(g, x + 5, y - 16, 2, 1, '#7a4a38'); },
+    lots(g, x, y) { rr(g, x - 16, y, 34, 2, 'rgba(0,0,0,0.3)'); cloth(g, x - 15, y - 12, 31, 12, '#b83a30'); rr(g, x - 15, y - 13, 31, 1, '#e87060'); rr(g, x - 4, y - 21, 9, 9, '#8a5a30'); rr(g, x - 4, y - 21, 2, 9, '#b88048'); for (let i = 0; i < 5; i++) { rr(g, x - 3 + i * 1.6, y - 27 + (i % 3), 1, 7, '#e8d8a8'); rr(g, x - 3 + i * 1.6, y - 27 + (i % 3), 1, 2, '#c83a30'); } },
+    // 籤一支接一支掉出來（算命先生的桌上）
+    // 黃狗：會走會跑；嘴裡叼的東西看 fx 的 mouth（shoe 繡花鞋、bun 巧果）
+    dog(g, x, y, t, e) {
+      const s = e && e.face === -1 ? -1 : 1, run = e && e.moving, k = run ? R0(sin(t * 16) * 2) : 0, b = run && Math.abs(k) > 1 ? 1 : 0, Y = y - b + R0((e && e.dy) || 0), C = '#d8a860', D = '#b4803c', W = '#f4e2b8';
+      const p = (dx, dy, w, h, c) => rr(g, s > 0 ? x + dx : x - dx - w, Y + dy, w, h, c);
+      rr(g, x - 8, y, 16, 1, 'rgba(0,0,0,0.3)');
+      p(-6 - k, -3, 1, 3, D); p(4 + k, -3, 1, 3, D); p(-5 + k, -3, 2, 3, C); p(2 - k, -3, 2, 3, C); p(-5 + k, -1, 2, 1, W); p(2 - k, -1, 2, 1, W);
+      p(-7, -7, 12, 4, C); p(-6, -8, 10, 1, sh(C, 0.22)); p(-5, -4, 9, 1, W);
+      const w = sin(t * (run ? 14 : 9)) > 0 ? 1 : 0; p(-8, -10, 2, 4, C); p(-9 + w, -11, 2, 2, W);
+      p(4, -10, 3, 4, C); p(5, -13, 6, 5, C); p(5, -13, 5, 1, sh(C, 0.22)); p(9, -11, 4, 3, W); p(12, -11, 1, 1, '#2a1a14'); p(8, -12, 1, 1, '#1a1210'); p(4, -13, 2, 4, D); p(5, -8, 2, 1, '#c03828');
+      const m = F('mouth'); if (m === 'shoe') { p(10, -8, 7, 2, '#d84a5a'); p(15, -9, 2, 1, '#ffd0c0'); p(12, -8, 1, 1, '#ffd84a'); } else if (m === 'bun') { p(11, -8, 4, 2, '#e8b050'); p(11, -9, 3, 1, '#ffe0a0'); }
+    },
+    // 寄居蟹：背著小海螺，走走停停
+    crab(g, x, y, t, e) {
+      const k = e && e.moving && sin(t * 20) > 0 ? 1 : 0; rr(g, x - 4, y, 8, 1, 'rgba(0,0,0,0.3)');
+      rr(g, x - 3 + k, y - 1, 1, 1, '#c85a3a'); rr(g, x - k, y - 1, 1, 1, '#c85a3a'); rr(g, x + 3 - k, y - 1, 1, 1, '#c85a3a'); rr(g, x - 2, y - 2, 6, 1, '#e87a50'); rr(g, x + 3, y - 4, 1, 2, '#e87a50'); rr(g, x + 5, y - 3, 1, 2, '#f09a70'); rr(g, x + 3, y - 5, 1, 1, '#1a1210');
+      if (F('home')) { rr(g, x - 4, y - 6, 5, 4, '#f0e0c8'); rr(g, x - 3, y - 7, 3, 1, '#fff4e0'); rr(g, x - 3, y - 5, 2, 1, '#d8a888'); }
+    },
+    // 九娘坐著的時候露出來的九條尾巴（放在她後面一格）
+    tails(g, x, y, t) {
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI + (i + 0.5) / 9 * Math.PI, sw = sin(t * 1.4 + i * 0.7) * 0.12, L = 15 + (i % 2) * 2;
+        for (let k = 3; k <= L; k++) { const q = a + sw * (k / L) + (a < -Math.PI / 2 ? -1 : 1) * 0.02 * k, w = k < 5 ? 2 : k < L - 5 ? 3 : k < L - 1 ? 2 : 1, px = x + Math.cos(q) * k * 1.15, py = y - 4 + sin(q) * k * 0.9; rr(g, R0(px - w / 2), R0(py - w / 2), w, w, k > L - 4 ? '#f07898' : (i + k) % 5 === 0 ? '#e0d0dc' : '#fff4f8'); }
+      }
+    },
+    // 白墨拜魁星的小桌：兩支蠟燭、一碟巧果、魁星像（fx flip 翻到背面）
+    altar(g, x, y, t) {
+      rr(g, x - 18, y, 38, 2, 'rgba(0,0,0,0.3)'); table(g, x - 17, y - 13, 35, 13, '#7a5436');
+      for (const d of [-13, 13]) { rr(g, x + d - 1, y - 20, 3, 7, F('lit') ? '#f0e0d0' : '#c85040'); rr(g, x + d - 2, y - 14, 5, 1, '#c8a050'); if (F('lit')) { const f = sin(t * 9 + d) > 0 ? 1 : 0; rr(g, x + d, y - 23 - f, 1, 3 + f, '#ffd060'); rr(g, x + d, y - 22, 1, 1, '#fffbe0'); P().ditherGlow(g, x + d, y - 21, 9, '#ffc860', 0.3); } }
+      rr(g, x - 4, y - 24, 9, 11, '#e8d8b0'); rr(g, x - 4, y - 24, 9, 1, '#a83a28'); if (F('flip')) for (let i = 0; i < 3; i++) rr(g, x - 2 + i * 2, y - 21, 1, 6, '#2a2430'); else { rr(g, x - 1, y - 22, 3, 3, '#3a6ab0'); rr(g, x - 2, y - 19, 5, 4, '#a83a28'); rr(g, x + 3, y - 22, 1, 4, '#2a2430'); }
+      rr(g, x - 10, y - 14, 5, 1, '#e8e4da'); rr(g, x - 9, y - 16, 3, 2, '#e0a050');
+    },
+    // 寫字用的小桌（沒有招牌的）
+    desk(g, x, y) { PROP.letter(g, x, y, 0, null, true); },
+    seer(g, x, y, t) { PROP.lots(g, x, y); const s = since('luck', t); if (s >= 0) for (let i = 0; i < Math.min(9, Math.floor(s * 2.4) + 1); i++) { rr(g, x - 14 + i * 3.2, y - 14 - (i % 2), 1, 5, '#f4e8c0'); rr(g, x - 14 + i * 3.2, y - 14 - (i % 2), 1, 1, '#e0382a'); } },
+    sugar(g, x, y, t) { rr(g, x - 20, y, 42, 2, 'rgba(0,0,0,0.3)'); table(g, x - 19, y - 13, 39, 13, '#8a6040'); rr(g, x - 14, y - 14, 18, 2, '#e8e4dc'); ell(g, x + 11, y - 14, 5, 2, '#7a4a20'); ell(g, x + 11, y - 15, 4, 1, '#e8a040'); smoke(g, x + 11, y - 17, t, { n: 4, h: 10, a: 0.24, w: 3 }); rr(g, x - 22, y - 30, 2, 31, '#6a4a30'); rr(g, x - 26, y - 34, 11, 7, '#c8a868'); for (let i = 0; i < 4; i++) { rr(g, x - 27 + i * 4, y - 41, 1, 9, '#d8c090'); rr(g, x - 29 + i * 4, y - 45 + (i % 2) * 2, 4, 5, '#e89830'); rr(g, x - 28 + i * 4, y - 44 + (i % 2) * 2, 1, 1, '#ffe0a0'); } const f = since('phoenix', t); if (f >= 0) { g.globalAlpha = Math.min(1, f); for (const [a, b] of [[-10, -18], [-7, -20], [-4, -19], [-1, -21], [2, -19], [-12, -21], [-6, -23], [0, -24]]) rr(g, x + a, y + b, 3, 2, '#f0a030'); rr(g, x - 3, y - 25, 2, 2, '#ffd880'); g.globalAlpha = 1; } },
+    // 烤架、曇花、鳥籠、小燈、五個酒杯、水罈、冰酪的木桶、切開的西瓜、打針線的布包
+    grillq(g, x, y, t) { rr(g, x - 17, y, 36, 2, 'rgba(0,0,0,0.3)'); rr(g, x - 16, y - 12, 33, 6, '#3a3a42'); rr(g, x - 16, y - 12, 33, 1, '#6a6a74'); for (const d of [-13, 11]) rr(g, x + d, y - 6, 2, 6, '#2a2a30'); glow(g, x, y - 12, 26, '#ff8030', 0.45 + 0.1 * sin(t * 7)); for (let i = 0; i < 12; i++) rr(g, x - 14 + i * 2.5, y - 11, 2, 1, sin(t * 5 + i) > 0 ? '#ffb040' : '#e04a18'); for (let i = 0; i < 6; i++) { rr(g, x - 14 + i * 5, y - 18, 1, 7, '#c8a870'); rr(g, x - 15 + i * 5, y - 17, 3, 2, '#9a4a28'); rr(g, x - 15 + i * 5, y - 14, 3, 2, '#b86038'); } smoke(g, x, y - 18, t, { n: 9, h: 30, a: 0.3, w: 14 }); },
+    epi(g, x, y, t) { const s = since('bloom', t), c = since('close', t), u = c >= 0 ? 1 - ease(c / 4) * 0.8 : s < 0 ? 0.12 : 0.12 + ease(s / 6) * 0.88; rr(g, x - 7, y, 15, 2, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 9; k++) rr(g, x - 6 + k * 0.3, y - 9 + k, 12 - k * 0.6, 1, k < 2 ? '#c07a58' : '#94543a'); for (const [a, b] of [[-9, -24], [-5, -31], [6, -28], [10, -20], [2, -34]]) { line(g, x, y - 9, x + a, y + b, '#2e6a40', 2); line(g, x + 1, y - 9, x + a + 1, y + b, '#5a9a5a', 1); } line(g, x + 2, y - 22, x + 8, y - 27, '#7a9a5a', 1); const fx = x + 9, fy = y - 28; if (u > 0.2) glow(g, fx, fy, 8 + u * 22, '#f4f8ff', 0.45 * u); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = 2 + u * 6; line(g, fx, fy, fx + cos(a) * r, fy + sin(a) * r * 0.85, i % 2 ? '#ffffff' : '#e4ecf4', u > 0.5 ? 2 : 1); } if (u < 0.35) { ell(g, fx, fy, 2, 4, '#f0f4f0'); rr(g, fx - 2, fy - 3, 1, 5, '#d8b0a8'); } else rr(g, fx - 1, fy - 1, 3, 2, '#f8e890'); if (u > 0.8) for (let i = 0; i < 8; i++) { const v = mod(t * 0.2 + i / 8, 1); g.globalAlpha = 0.6 * (1 - v); rr(g, fx + sin(t + i * 2) * 14 * v, fy - v * 26, 1, 1, '#ffffff'); } g.globalAlpha = 1; },
+    cage(g, x, y) { rr(g, x - 9, y, 19, 2, 'rgba(0,0,0,0.3)'); rr(g, x - 9, y - 2, 19, 2, '#a07a48'); for (let i = 0; i < 7; i++) rr(g, x - 9 + i * 3, y - 16, 1, 15, '#c8a468'); for (let k = 0; k < 5; k++) rr(g, x - 9 + k * 2, y - 16 - k, 19 - k * 4, 1, '#b08a50'); rr(g, x, y - 23, 1, 2, '#8a6a38'); if (F('caged')) bird(g, x, y - 5, 1, false); },
+    cups(g, x, y) { for (let i = 0; i < 5; i++) { const px = x - 14 + i * 7; rr(g, px, y - 3, 5, 3, '#e8e4da'); rr(g, px, y - 3, 5, 1, '#c86a4a'); rr(g, px + 1, y, 3, 1, '#a8a498'); } rr(g, x + 22, y - 8, 7, 8, '#7a4a38'); rr(g, x + 23, y - 10, 5, 2, '#a86a50'); },
+    bowls5(g, x, y, t) { const n = since('drink', t); for (let i = 0; i < 6; i++) { const px = x - 24 + i * 8.6; rr(g, px, y - 4, 7, 1, '#f8f4ea'); rr(g, px, y - 3, 7, 2, '#dcd8cc'); rr(g, px + 1, y - 1, 5, 1, '#a8a498'); if (!(i === 4 && n > 6)) rr(g, px + 1, y - 4, 5, 1, '#7ab0d0'); const r = since('ding', t); if (r >= 0) { const v = mod(r * 1.6 - i * 0.18, 1.6); if (v < 0.6 && n < 0) { g.globalAlpha = 1 - v / 0.6; rr(g, px + 3 - v * 8, y - 6 - v * 8, 1, 1, '#ffffff'); rr(g, px + 3 + v * 8, y - 6 - v * 8, 1, 1, '#ffffff'); rr(g, px + 3, y - 7 - v * 12, 1, 2, '#ffe890'); g.globalAlpha = 1; } } } },
+    jars(g, x, y) { for (const d of [-8, 8]) { rr(g, x + d - 6, y, 13, 2, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 12; k++) { const w = 3 + sin(k / 11 * Math.PI) * 3; rr(g, x + d - w, y - 12 + k, w * 2, 1, '#6a5a50'); rr(g, x + d - w, y - 12 + k, 1, 1, '#a89484'); } rr(g, x + d - 3, y - 13, 6, 1, '#2a2420'); } },
+    ice(g, x, y, t) { rr(g, x - 11, y, 23, 2, 'rgba(0,0,0,0.3)'); if (F('quilt')) { for (let k = 0; k < 15; k++) { const w = 10 + sin(k / 14 * Math.PI) * 3; rr(g, x - w, y - 15 + k, w * 2, 1, k % 5 < 2 ? '#c86a7a' : '#a84a5c'); rr(g, x - w, y - 15 + k, 2, 1, '#e89aa4'); } } else { for (let k = 0; k < 12; k++) rr(g, x - 9, y - 12 + k, 19, 1, k === 2 || k === 9 ? '#8a8a94' : '#a87848'); for (let i = 0; i < 5; i++) rr(g, x - 9 + i * 4, y - 12, 1, 12, '#7a5230'); ell(g, x, y - 13, 8, 3, '#f8fcff'); ell(g, x - 2, y - 15, 4, 2, '#ffffff'); for (let i = 0; i < 6; i++) { const u = mod(t * 0.35 + i / 6, 1); g.globalAlpha = 0.4 * (1 - u); rr(g, x - 9 + hs(i, 4) * 18 + sin(t + i) * 2, y - 14 + u * 8, 4, 1, '#dcf0ff'); } g.globalAlpha = 1; } },
+    wmelon(g, x, y) { for (const [d, k] of [[-7, 0], [8, 2]]) { for (let q = 0; q < 6; q++) { const w = Math.sqrt(1 - Math.pow(q / 6.4, 2)) * 8; rr(g, x + d - w, y - 6 + q + k, w * 2, 1, q === 5 ? '#245a30' : '#3a8a44'); } ell(g, x + d, y - 6 + k, 8, 3, '#e8f0d0'); ell(g, x + d, y - 6 + k, 7, 2, '#e04848'); for (let i = 0; i < 4; i++) rr(g, x + d - 5 + i * 3, y - 7 + k + (i % 2), 1, 1, '#2a1a18'); } },
+    // 乾草堆、椅子、小桌的飯菜、木箱、喜鵲（在地上、在屋脊上）、門框上的刻痕
+    hay(g, x, y) { rr(g, x - 24, y, 50, 2, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 16; k++) { const w = 10 + k * 0.95; for (let q = -w; q < w; q += 2) rr(g, x + q, y - 16 + k, 2, 1, P().hash(R0(q), k, 4) > 0.5 ? '#d8bc70' : k > 11 ? '#8a6e38' : '#b89850'); } for (let i = 0; i < 12; i++) line(g, x - 22 + i * 4, y - 2 - (i % 3) * 4, x - 25 + i * 4.6, y - 6 - (i % 3) * 4, '#ecd890'); },
+    chair(g, x, y) { rr(g, x - 9, y + 1, 19, 2, 'rgba(0,0,0,0.3)'); rr(g, x - 9, y - 23, 19, 18, '#b89858'); for (let i = 0; i < 6; i++) rr(g, x - 8 + i * 3, y - 22, 1, 16, '#8a6e38'); rr(g, x - 10, y - 24, 21, 2, '#d8bc78'); rr(g, x - 10, y - 7, 21, 3, '#d0b068'); for (const d of [-9, 8]) rr(g, x + d, y - 4, 2, 6, '#8a6e38'); },
+    supper(g, x, y, t) { rr(g, x - 19, y, 40, 2, 'rgba(0,0,0,0.3)'); table(g, x - 18, y - 11, 37, 12, '#7a5436'); plate(g, x - 6, y - 12, 13); rr(g, x - 4, y - 14, 9, 2, '#c88a50'); rr(g, x + 4, y - 15, 3, 2, '#b07840'); for (const d of [-15, 11]) { rr(g, x + d, y - 14, 5, 3, '#e8e4da'); rr(g, x + d, y - 14, 5, 1, '#f8f0d8'); } smoke(g, x, y - 16, t, { n: 6, h: 18, a: 0.3, w: 8 }); },
+    box(g, x, y) { rr(g, x - 11, y, 23, 2, 'rgba(0,0,0,0.3)'); rr(g, x - 10, y - 9, 21, 9, '#8a6240'); rr(g, x - 10, y - 9, 21, 1, '#c09060'); for (const d of [-10, 9]) rr(g, x + d, y - 9, 2, 9, '#6a4830'); rr(g, x - 10, y - 5, 21, 1, '#6a4830'); },
+    // 屋脊上啄草籽的喜鵲
+    magpie(g, x, y, t) { const k = F('fly') ? since('fly', t) : -1; if (k >= 0) { const X = x + k * 34, Y = y - 6 - k * 26 + sin(t * 12) * 2; if (Y < -10) return; bird(g, X, Y, 1, true); rr(g, X - 4, Y - (sin(t * 16) > 0 ? 9 : 1), 7, 2, '#2a4a6a'); return; } const peck = sin(t * 3) > 0.55; bird(g, x, y - 2 + (peck ? 1 : 0), F('birdL') ? -1 : 1, !peck); if (F('crumbs')) for (let i = 0; i < 5; i++) rr(g, x + 5 + i * 2, y + 1 - (i % 2), 1, 1, '#f0d890'); },
+    marks(g, x, y) { rr(g, x - 2, y - 34, 5, 35, '#7a5838'); rr(g, x - 2, y - 34, 1, 35, '#b08a60'); for (let i = 0; i < 5; i++) rr(g, x - 1, y - 6 - i * 2.4, 3, 1, '#e8d0a0'); if (F('cut1')) rr(g, x - 2, y - 22, 5, 1, '#fff0c8'); if (F('cut2')) rr(g, x - 2, y - 24, 5, 1, '#fff0c8'); },
+    lampp(g, x, y, t) { rr(g, x - 3, y, 7, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 2, y - 2, 5, 2, '#6a4a30'); rr(g, x - 3, y - 9, 7, 7, '#f8d890'); rr(g, x - 1, y - 8, 3, 5, '#ffffff'); rr(g, x - 3, y - 10, 7, 1, '#6a4a30'); glow(g, x, y - 6, 26, '#ffc060', 0.5 + 0.06 * sin(t * 6)); },
+    // 對面樓上丟下來的銅錢
+    coins(g, x, y, t) { const s = since('coins', t); if (s < 0) return; for (let i = 0; i < 40; i++) { const d = hs(i, 3) * 2.2, u = s - d; if (u < 0) continue; const X = x - 70 + hs(i, 4) * 140, y1 = y - 14 + hs(i, 5) * 22, y0 = y - 110, Y = Math.min(y1, y0 + 190 * u * u + 30 * u); rr(g, X, Y, 2, 2, '#f0c848'); rr(g, X, Y, 1, 1, '#fff4b0'); if (Y >= y1 && u < 1.6) { g.globalAlpha = Math.max(0, 1 - (u - 0.8)); rr(g, X - 3, y1 + 1, 8, 1, '#c8e0f4'); g.globalAlpha = 1; } } },
+    pot(g, x, y, t) { rr(g, x - 9, y, 19, 2, 'rgba(0,0,0,0.3)'); for (const d of [-6, 5]) rr(g, x + d, y - 6, 2, 6, '#2a2a30'); for (let k = 0; k < 8; k++) { const w = 9 - k * 0.6; rr(g, x - w, y - 13 + k, w * 2, 1, k < 1 ? '#5a5a64' : '#33333c'); } ell(g, x, y - 13, 8, 2, '#ff8a28'); ell(g, x, y - 13, 6, 1, '#ffe890'); glow(g, x, y - 13, 22, '#ff9030', 0.55 + 0.1 * sin(t * 6)); for (let i = 0; i < 6; i++) { const u = mod(t * 0.8 + i / 6, 1); g.globalAlpha = 1 - u; rr(g, x - 6 + hs(i, 3) * 12, y - 14 - u * 16, 1, 1, '#ffd070'); } g.globalAlpha = 1; for (let i = 0; i < 7; i++) rr(g, x - 7 + i * 2, y - 3 - Math.abs(sin(t * 9 + i)) * 3, 2, 3, '#ff7a20'); },
+    tray(g, x, y) { rr(g, x - 12, y - 3, 25, 3, '#6a4a30'); rr(g, x - 12, y - 3, 25, 1, '#a07850'); for (let i = 0; i < 6; i++) { rr(g, x - 10 + i * 4, y - 6 - (i % 2), 3, 3, F('red') ? '#d83a2e' : '#e0a858'); rr(g, x - 10 + i * 4, y - 6 - (i % 2), 2, 1, F('red') ? '#ff8a70' : '#ffe0a0'); } },
+    stool(g, x, y) { rr(g, x - 6, y, 13, 1, 'rgba(0,0,0,0.3)'); rr(g, x - 6, y - 6, 13, 2, '#a07848'); rr(g, x - 5, y - 4, 2, 4, '#7a5832'); rr(g, x + 4, y - 4, 2, 4, '#7a5832'); },
+  });
+  for (const k in PROP) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+
+  // 溪中央的船：放水燈的人回去以後，剩下的燈擱在水上，撈起來一盞少一盞
+  more('creek_boat', { back(g, t) { const n = F('left'); if (!n) return; const k = since('scoop', t), gone = k < 0 ? 0 : Math.min(n, Math.floor(k / 1.1) + 1); for (let i = gone; i < n; i++) wlamp(g, 28 + mod(i * 61, 270), 104 + (i % 4) * 7, 1 + (i % 3), t, i); const b = since('back', t); if (b >= 0) wlamp(g, 236 + b * 5, 150 - Math.min(20, b * 2), 3, t, 0); } });
+
+  // ---------- 登記 ----------
+  // 巷尾的小屋原本只有白天：夜裡把整張壓暗，窗子和開著的門透出燈光（七夕夜更夫家）
+  const dayAlley = Village141.own('alley_end');
+  Village141.paint('alley_end', '巷尾的小屋', (g, R, day) => {
+    dayAlley(g, R, day); if (day) return;
+    const B = P(); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#34406e'; g.fillRect(0, 0, 320, 180); g.restore();
+    B.stars(g, R, 60, 60, '#d8e0ff', '#ffe8b8');
+    for (let dy = -9; dy <= 9; dy++) { const w = R0(Math.sqrt(83 - dy * dy)); rr(g, 282 - w, 32 + dy, w, 1, '#1a2450'); rr(g, 282, 32 + dy, w, 1, '#fff6d6'); }
+    B.ditherGlow(g, 285, 32, 22, '#ffeebc', 0.3);
+    for (const [x, y, w, h] of [[97, 95, 30, 22], [193, 95, 30, 22], [152, 93, 23, 41]]) { g.save(); g.globalAlpha = 0.55; g.fillStyle = '#ffb858'; g.fillRect(x, y, w, h); g.restore(); B.ditherGlow(g, x + w / 2, y + h / 2, 26, '#ffb858', 0.24); }
+  });
+  for (const [id, name, fn] of [['lamp_bank', '放水燈的溪邊', lampBank], ['melon_shed', '瓜棚', melonShed], ['stubble', '收割後的田', stubble], ['fisher_yard', '河邊的漁家', fisher]]) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }
+  const S = Stage140.SPOT, at = (o) => Object.assign({}, S.glade, { door: { x: -16, y: 160 } }, o);
+  S.lamp_bank = at({ steps: { x: 160, y: 160 }, stone: { x: 58, y: 168 } });
+  S.melon_shed = at({}); S.stubble = at({}); S.fisher_yard = at({ door: { x: 88, y: 146 } });
+  Object.assign(Amb180.STAGE, { lamp_bank: 'river', melon_shed: 'out_farm', stubble: 'out_farm', fisher_yard: 'river' });
 })();

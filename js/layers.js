@@ -492,7 +492,7 @@ const LAYER_ORDER = {
   'UI.checkBond': ['v108phase', 'v45teach', 'v25stats/clamp', 'v76bond'],
   'UI.choiceEvent': ['v42talk'],
   'UI.closeModal': ['v46duel', 'v25arena'],
-  'UI.dialog': ['v140play', 'v42talk', 'v42fall/wrap'],
+  'UI.dialog': ['v197seen', 'v140play', 'v42talk', 'v42fall/wrap'],
   'UI.dialogChain': ['v140play', 'v100quest'],
   'UI.dialogNext': ['v140play', 'v33music', 'v30lovers'],
   'UI.doTrain': ['v32core', 'v32core/asleep', 'v25stats/clamp', 'chronicle/ui'],

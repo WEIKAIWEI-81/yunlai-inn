@@ -113,11 +113,11 @@ const Menu42 = {
 
 const Set43 = {
   KEY: 'yunlai_set43',
-  sfxVol: null, font: 'px',
+  sfxVol: null, font: 'px', seen: true,   // seen：前幾輪演過的劇情自動跳過（ui-06 的 Seen197）
   load() {
-    try { const s = JSON.parse(localStorage.getItem(Set43.KEY) || 'null'); if (s) { if (typeof s.sfxVol === 'number') Set43.sfxVol = Math.max(0, Math.min(1, s.sfxVol)); if (s.font === 'clear') Set43.font = 'clear'; } } catch (e) { Dbg.err(e); }
+    try { const s = JSON.parse(localStorage.getItem(Set43.KEY) || 'null'); if (s) { if (typeof s.sfxVol === 'number') Set43.sfxVol = Math.max(0, Math.min(1, s.sfxVol)); if (s.font === 'clear') Set43.font = 'clear'; if (s.seen === false) Set43.seen = false; } } catch (e) { Dbg.err(e); }
   },
-  save() { try { localStorage.setItem(Set43.KEY, JSON.stringify({ sfxVol: Set43.sfxVol, font: Set43.font })); } catch (e) { Dbg.err(e); } },
+  save() { try { localStorage.setItem(Set43.KEY, JSON.stringify({ sfxVol: Set43.sfxVol, font: Set43.font, seen: Set43.seen })); } catch (e) { Dbg.err(e); } },
   // 音效音量：沒調過就跟音樂一樣（維持原本的聽感）
   sfxV() { return Set43.sfxVol != null ? Set43.sfxVol : (typeof BGM !== 'undefined' ? BGM.vol : 0.5); },
   sfxLevel() { return typeof Sfx !== 'undefined' && Sfx.on ? Set43.sfxV() * Set43.sfxV() : 0; },
@@ -139,6 +139,9 @@ const Set43 = {
       <h3>字型</h3>
       <div class="s43-row"><span>文字</span>${seg('s43font', [['px', '像素字'], ['clear', '清晰字']], Set43.font)}</div>
       <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
+      ${Seen197.shown() ? `<h3>劇情</h3>
+      <div class="s43-row"><span>重複</span>${seg('s43seen', [['on', '自動跳過'], ['off', '再演一次']], Set43.seen ? 'on' : 'off')}</div>
+      <p class="hint">前幾輪演過的劇情。主線每一輪都會演。</p>` : ''}
       ${typeof IOS29 !== 'undefined' && IOS29.canFs && IOS29.canFs() ? `<h3>畫面</h3>
       <div class="s43-row"><span>大小</span>${seg('s43fs', [['off', '一般'], ['on', '全螢幕']], IOS29.fsOn() ? 'on' : 'off')}</div>` : ''}
     </div>`;
@@ -386,12 +389,13 @@ const Stick43 = {
     }, UI);
 
     // 動作
-    UI.onAct(['set43', 's43music', 's43sfx', 's43font', 's43fs', 'mk43'], function (a, ds, _el, next) {
+    UI.onAct(['set43', 's43music', 's43sfx', 's43font', 's43seen', 's43fs', 'mk43'], function (a, ds, _el, next) {
       switch (a) {
         case 'set43': return Set43.open();
         case 's43music': Set43.setMusic(ds.v); return Set43.refresh();
         case 's43sfx': Set43.setSfx(ds.v === 'on'); return Set43.refresh();
         case 's43font': Set43.font = ds.v === 'clear' ? 'clear' : 'px'; Set43.save(); Set43.applyFont(); return Set43.refresh();
+        case 's43seen': Set43.seen = ds.v === 'on'; Set43.save(); return Set43.refresh();   // v197
         case 's43fs': if (IOS29.fsOn() !== (ds.v === 'on')) IOS29.fsToggle(); return;   // 切換好以後 fullscreenchange 會重畫
         case 'mk43': Mk43.sub = ds.v || 'food'; return UI.renderTabBody();
       }

@@ -533,6 +533,7 @@ const Amb45 = (function () {
       else for (let i = 0; i < 32; i++) r(g, Rn() * 320, Rn() * y1 * 0.8, 1, 1, Rn() < 0.3 ? '#ffffff' : '#c8d6ff');
       if (typeof PXBG43 !== 'undefined' && PXBG43.moon) PXBG43.moon(g, 282, 16, 7, '#faf4dc', '#d4e2ff', stops[1]);
       else { ditherGlow(g, 282, 16, 18, '#d4e2ff', 0.42); disc(g, 282, 16, 6, '#faf4dc'); }
+      if (e.half) for (let dy = -8; dy <= 8; dy++) { const w = Math.round(Math.sqrt(66 - dy * dy)); r(g, 282 - w, 16 + dy, w - 1, 1, stops[1]); r(g, 281, 16 + dy, 1, 1, '#8a8a90'); }   // v198：七夕是初七的半月
     } else if (!night && e.weather === 'sunny') {
       const sy = dusk ? Math.min(y1 - 14, 34) : isDawn(e.min) ? 24 : 16;
       const sx = dusk ? 276 : 284;
@@ -742,10 +743,11 @@ const Amb45 = (function () {
     if (c.key !== key) { const g = c.cv.getContext('2d'); g.clearRect(0, 0, 320, 180); c.meta = paint(g) || {}; c.key = key; c.out = null; }
     return c;
   };
-  const envKey = (e) => [e.lv, e.season, e.weather, sceneSkyColor(e.min), isDusk(e.min) ? 1 : 0, isNight(e.min) ? 1 : 0].join('|');
+  const envKey = (e) => [e.lv, e.season, e.weather, sceneSkyColor(e.min), isDusk(e.min) ? 1 : 0, isNight(e.min) ? 1 : 0, e.half ? 1 : 0].join('|');
   const env = (opts) => {
     const live = !opts.idleWorkers && !!(Sim.active || Sim.finished);
-    return { live, min: opts.min != null ? opts.min : Sim.t, lv: clamp(G.innLevel || 1, 1, 6), season: State.season(), weather: G.weather || 'sunny' };
+    const wx = Stage140.S.on && (Stage140.S.scene === 'front' || Stage140.S.scene === 'rest') && Fest197.on('wx');   // v197：那一段劇情寫了下雪，門口就下雪；v198：後院也一樣
+    return { live, min: opts.min != null ? opts.min : Sim.t, lv: clamp(G.innLevel || 1, 1, 6), season: State.season(), weather: wx || G.weather || 'sunny', half: !!(Stage140.S.on && Fest197.on('half')) };
   };
   // 現實時間的倍率：營業中跟著倍速走，暫停就停
   const pace = (e) => (e.live && Sim.active && !Sim.finished ? (Sim.paused ? 0 : (Sim.speed || 1)) : 1);

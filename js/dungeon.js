@@ -460,7 +460,7 @@ const EX_EVENTS = {
     title: '中元普渡', text: '七月是鬼門打開的時候。墓園裡飄滿了沒有人祭拜的遊魂。牠們不會害人，只是肚子餓。',
     choices: [
       { text: '擺上供品（-60 文）', req: () => x.G.money >= 60, reqText: '銀兩不足', fn: () => { x.money(-60); x.rep(12); x.buff('ward', 0.8); return '遊魂們吃飽以後就一個一個散開了，有幾個還回頭向你們作了個揖。（名聲 +12、本次探索受到的傷害 -20%）'; } },
-      { text: '讓玄塵誦經超度', req: () => x.with('xuan'), reqText: '需要玄塵同行', fn: () => { x.exp(80); const c = x.curio(null, true); return `玄塵盤腿坐了下來，念了一整夜的經。天快亮的時候，一個老鬼留下一件「${c}」當作謝禮。（經驗 +80）`; } },
+      { text: '讓玄塵誦經超度', req: () => x.with('xuan'), reqText: '需要玄塵同行', fn: () => { x.exp(80); const c = x.curio(null, true); return `玄塵盤腿坐了下來，把一卷經從頭念到尾。念完最後一句，一個老鬼走上前，留下一件「${c}」當作謝禮。（經驗 +80）`; } },
       { text: '繞道而行', fn: () => '你們悄悄繞開了。' },
     ] }) },
   s_lantern: { months: [8], floors: ['market'], weight: 3, once: true, make: (x) => ({

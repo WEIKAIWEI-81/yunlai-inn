@@ -312,7 +312,7 @@ function drawShowMat(g, x0, y0) {
 Object.assign(COMPANIONS.haire.attr, { art: ART_BASE.haire });
 Object.assign(COMPANIONS.ruyan.attr, { art: ART_BASE.ruyan });
 COMPANIONS.haire.bio += '她在燈塔上唱的漁歌，能讓整條船在風浪裡安靜下來。到了客棧，她站上表演台，大堂也跟著靜了。';
-COMPANIONS.ruyan.bio += '她也會站上表演台說書：說到緊要處，驚堂木一拍，整個大堂都屏住了氣，連跑堂都忘了上菜。';
+COMPANIONS.ruyan.bio += '她也會站上表演台說書：說到緊要處，醒木一拍，整個大堂都屏住了氣，連跑堂都忘了上菜。';
 Object.assign(EX_ROLES, {
   haire: { skill: { name: '潮聲', type: 'heal', base: 20, k: 'art', mul: 0.4, once: true, desc: '唱一段潮聲，回復生命（每場一次）' }, passive: '', tags: ['spirit'] },
 });
@@ -341,7 +341,7 @@ Object.assign(COMPANIONS, {
     name: '顧曲', title: '九霄樂師', lv: 108, c3: true, attr: { cook: 30, speed: 64, charm: 76, str: 40, art: 98 }, cb: { wu: 30, ling: 64, def: 38, agi: 66 },
     salary: 240, likes: ['甜', '清'], spec: { cu: ['仙膳'], cat: ['甜品'] },
     bio: '九霄瑤闕的樂師，懷裡抱著一把斷了一根弦的琵琶。三百年來，他每天傍晚都得替九霄鸞鳥奏同一首曲子，天空才會從白天變成黃昏。鸞鳥倒下之後，天上第一次沒有晚霞，他也第一次可以彈自己想彈的曲子。',
-    chat: ['同一首曲子彈了三百年，手指都記住了。現在得教它們點新的。', '客人吃飯的聲音、碗筷的聲音、跑堂喊「上菜」的聲音……這是我聽過最好的合奏。', '斷掉的那根弦，我不打算接回去。少一根弦，曲子才會不一樣。', '少掌櫃，你打算盤的節奏很好。要不要考慮來打鼓？', '曲有誤，我會回頭看。不過在這裡，好像沒人在意彈錯。'],
+    chat: ['同一首曲子彈了三百年，手指都記住了。現在得教它們點新的。', '客人吃飯的聲音、碗筷的聲音、跑堂喊「上菜」的聲音……這是我聽過最好的合奏。', '有一根弦斷了很久。少一根弦的那陣子，我才知道曲子也可以不一樣。', '少掌櫃，你打算盤的節奏很好。要不要考慮來打鼓？', '曲有誤，我會回頭看。不過在這裡，好像沒人在意彈錯。'],
   },
 });
 COMPANION_ORDER.push('guqu');
@@ -475,7 +475,7 @@ QUESTS.push({
 });
 QUEST.c3_gq = QUESTS[QUESTS.length - 1];
 if (typeof SIDE_VEIL !== 'undefined') Object.assign(SIDE_VEIL, {
-  c3_gq: ['瑤闕上那隻鳥，每天黃昏都要聽同一首曲子。', '曲子停了的那個早上，會有琵琶聲來敲門。', '他想要一個能坐下來彈琵琶的地方。'],
+  c3_gq: ['瑤闕的黃昏一直不肯過去，琵琶聲是從最裡面的正殿傳出來的。', '曲子停了的那個早上，會有琵琶聲來敲門。', '他想要一個能坐下來彈琵琶的地方。'],
 });
 if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(LEGENDS, ROMANCE, BOND_EVENTS);
 

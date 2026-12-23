@@ -983,7 +983,8 @@ Snd180.amp({ deny: 2.8, prop_paper: 5, act_harvest: 5, x_bell: 0.6, dish_learn: 
 const Act180 = {
   // 劇情裡拿出來的東西 → 聲音
   PROP: { paper: 'prop_paper', talisman: 'prop_paper', book: 'prop_paper', coin: 'prop_coin', token: 'prop_wood', cup: 'prop_cup', bowl: 'prop_cup', wine: 'prop_jar', jar: 'prop_jar',
-    blade: 'prop_blade', arrow: 'prop_wood', hammer: 'prop_wood', pole: 'prop_wood', lamp: 'prop_cloth', bundle: 'prop_cloth', flower: 'prop_cloth', herb: 'prop_cloth', fruit: 'prop_cloth' },
+    blade: 'prop_blade', arrow: 'prop_wood', hammer: 'prop_wood', pole: 'prop_wood', lamp: 'prop_cloth', bundle: 'prop_cloth', flower: 'prop_cloth', herb: 'prop_cloth', fruit: 'prop_cloth',
+    candy: 'prop_wood', sugar: 'prop_wood', brush: 'prop_wood', comb: 'prop_wood', shoe: 'prop_cloth', shell: 'prop_cup', mirror: 'prop_coin', leaf: 'prop_cloth', melon: 'prop_cloth', needle: 'prop_coin' },
   prop(k) { return Act180.PROP[k] || 'pickup'; },
   // 按鈕 → 聲音（沒有列的照原本的點擊聲）
   BTN: { harvest: 'act_harvest', harvestAll: 'act_harvest', plant: 'act_plant', sleep: 'act_sleep' },
@@ -1053,7 +1054,7 @@ const Amb180 = {
     if (!Sfx.on || Set43.sfxLevel() <= 0 || !BGM.unlocked || BGM.hidden || Snd180.quiet()) return null;
     if (Amb180.force) return Amb180.SCENE[Amb180.force] ? Amb180.force : null;
     const ph = Game.phase, S = Stage140.S;
-    if (S.on && S.scene !== 'f1' && !(ph === 'explore' && Explore.run && Explore.run.battle)) { const k = Amb180.STAGE[S.scene] || S.scene; if (Amb180.SCENE[k]) return k; }
+    if (S.on && S.scene !== 'f1' && !(ph === 'explore' && Explore.run && Explore.run.battle)) { let k = Amb180.STAGE[S.scene] || S.scene; if (typeof k === 'function') k = k(); if (Amb180.SCENE[k]) return k; }
     if (ph === 'explore') {
       const r = Explore.run, f = r && !r.battle && !r.over && Explore.floorDef();
       return f && Amb180.SCENE[f.id] ? f.id : null;
@@ -1148,6 +1149,9 @@ const Amb180 = {
     Amb180.one(A, H[0], H[1], Math.max(-0.8, Math.min(0.8, x == null ? 0 : x / 160 - 1)));
   },
 
+  // 劇情演到那一下才響的聲音（v197：鐘聲、落水、拉開木門）：k 是 EV 裡的名字，x 在畫面的哪裡
+  cueOne(k, v, x) { if (Amb180.cur && Sfx.ready() && !Snd180.quiet()) Amb180.one(Amb180.cur, k, v ?? 1, x == null ? 0 : x / 160 - 1); },
+
   // ---------- 一直有的底 ----------
   // 接得起來的長雜訊：粉紅（風、水）、棕（低沉的隆隆聲）。頭尾 0.6 秒疊在一起，循環的地方沒有接縫
   buf(kind) {
@@ -1203,7 +1207,9 @@ const Amb180 = {
 
   // ---------- 每一層 ----------
   STAGE: { front: 'out_front', farm: 'out_farm', rest: 'out_farm', xian_well: 'st_well', yamen: 'st_town', pawnshop: 'st_town', ye_home: 'st_house', sh_home: 'st_house', moyu_hut: 'st_house', cottage: 'st_house',
-    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_peak', tianque: 'yq1', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5' },
+    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_peak', tianque: 'yq1', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_peak', creek_snow: 'river', dock_snow: 'river',
+    peach_bank: 'river', dragon_race: 'river', race_boat: 'river', qiqiao: () => (Fest197.on('rain') && !Fest197.on('dry') ? 'rain' : 'st_town'), cake_shop: 'st_house', moon_bank: 'river', autumn_peak: 'st_peak', laba_shed: 'out_front',
+    alley_end: 'st_house', osm_yard: 'st_house', bell_fog: 'st_peak', muddy_creek: 'river', dragon_shed: 'river' },   // v196、v197：節日場景
   SCENE: {},
 };
 (function () {

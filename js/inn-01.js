@@ -1618,7 +1618,7 @@ const KITCHEN_INTEL_P = 0.4;
 //  需求 23：二周目起的新料理對手——七味行者・晏七味（不加入；特別的挑戰者，不算每月踢館）
 //  四月初二先來吃一頓，約好十月初二上門；輸了他會在鎮上多留五天再來，直到年底
 // ============================================================
-if (!TOOLS.qiweigourd) TOOLS.qiweigourd = { name: '七味葫蘆', job: 'cook', price: 9999, unique: true, tagBonus: 0.5, quality: 6, desc: '口味對味加成 +50%、品質 +6（晏七味留下的第七只葫蘆）' };
+if (!TOOLS.qiweigourd) TOOLS.qiweigourd = { name: '第八只葫蘆', job: 'cook', price: 9999, unique: true, tagBonus: 0.5, quality: 6, desc: '口味對味加成 +50%、品質 +6（晏七味寄放在這裡的，還是空的）' };
 const QIWEI = {
   id: 'qiwei', name: '晏七味', title: '七味行者', power: 215, panel: true,
   look: { skin: '#e3b08a', hair: '#3a3a44', style: ['topknot', 'beard'], acc: '#c8a050', cloth: '#5a7a6a', clothS: '#3a5a4a', accent: '#e0c070', pants: '#3a3a30' },
@@ -1657,7 +1657,7 @@ const Wanderer = {
       if (State.gainTool(sp.reward.tool)) got.push(`道具「${TOOLS[sp.reward.tool].name}」`);
       for (const k in sp.reward.kit) got.push(Duel.giveKit(k, sp.reward.kit[k]));
       lines.push(
-        [{ name: sp.name, look: sp.look }, '我師弟自稱「天下第二名廚」，因為他說第一的位子要留給師兄。……他不知道，師兄早就不做菜了，只會嚐。'],
+        [{ name: sp.name, look: sp.look }, '我師弟叫天廚子，到處跟人說自己是天下第二。他說第一的位子要留給師兄。……他不知道，師兄早就不做菜了，只會嚐。'],
         [{ name: sp.name, look: sp.look }, '這第八只葫蘆是空的，我本來要用它裝第八味。我找了三十年都沒有找到。今天輸給你們，我才知道自己還差得遠。'],
         [{ name: sp.name, look: sp.look }, '這只空葫蘆先掛在你們灶房門口。等我找到第八味，再回來拿。要是有人問起，就說是晏七味寄放在這裡的。'],
         ['narr', `晏七味把第八只葫蘆掛在灶房門口，背起剩下的七只，往北邊走了。（獲得：${got.join('、')}）`]);

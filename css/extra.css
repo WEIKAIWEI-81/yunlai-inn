@@ -4043,3 +4043,6 @@ table.market.crop181 td:nth-child(2) { white-space: nowrap; }
   #main.story190 > #stage-col { width: min(100%, (100vh - 165px) * 16 / 9); }
 }
 #stage-wrap.mv190 { z-index: 5; transform-origin: 0 0; will-change: transform; }   /* 縮放的時候蓋在面板上面 */
+
+/* ===== [v197seen] 演過的劇情自動跳過的時候，對話框藏起來（ui-06.js 的 Skip143、Seen197） ===== */
+body.skip197 #dialog { visibility: hidden; }

@@ -651,7 +651,7 @@ const BUSINESS_EVENTS = [
   {
     id: 'critic', weight: 1, cond: (ctx) => ctx.G.rep >= 100,
     make: (ctx) => ({
-      title: '神祕客人', text: '阿蓮低聲提醒：「掌櫃的，聽說今天有位美食家不露身分地到處試菜，可能會來咱們店裡……」',
+      title: '神祕客人', text: '阿蓮低聲提醒：「少掌櫃，聽說今天有位美食家不露身分地到處試菜，說不定會來我們店裡……」',
       choices: [{ text: '大家打起精神！', fn: () => { ctx.spawnCritic(); return '美食家的評價影響很大，可要好好招待。'; } }],
     }),
   },
@@ -754,7 +754,7 @@ const STORY = {
   letter1: [
     ['narr', '四月初一，叔父捎來了一封信。'],
     ['uncle', '「{P}，見字如面。一路向西，吃了不少酒樓，貴的很多，好吃的沒幾家。」'],
-    ['uncle', '「聽說客棧如今名聲「{REP}」，{COMMENT}」'],
+    ['uncle', '「聽說客棧如今名聲『{REP}』，{COMMENT}」'],
     ['uncle', '「照顧好阿蓮他們。叔父一切安好，勿念。」'],
   ],
   letter2: [
@@ -843,7 +843,7 @@ const BOND_EVENTS = {
       ['mo', '那一年的策論，在下寫的是地方官吏怎麼貪掉賑災的糧食……考官看了以後，當場就把在下的卷子撕了。'],
       ['mo', '在下並不後悔。只是……有時候還是會想，讀書究竟是為了什麼。'],
       ['player', '至少在這裡，{妳|你}的算盤讓大家都吃得上飯。'],
-      ['mo', '……掌櫃這一句話，勝過在下讀十年書。'],], reward: { attr: ['charm', 4], spec: '蓬海' } },
+      ['mo', '……掌櫃，剛才那句能不能再說一次？在下想抄在帳本第一頁。哪天又想不通了，翻開就看得到。'],], reward: { attr: ['charm', 4], spec: '蓬海' } },
     { lines: [['mo', '在下決定了，以後不再去考了。'],
       ['mo', '因為客棧的帳本比聖賢書還好看。誰欠了幾文錢、誰半夜偷吃了幾塊糕，全都寫在上面。'],
       ['mo', '在下為客棧寫了一首詩，就寫在帳本的扉頁上。至於把自己的字掛出去給人看，在下現在還不敢。'],
@@ -904,10 +904,14 @@ const BOND_EVENTS = {
       ['narr', '她遞過來一口鍋。鍋身很厚實，敲起來的聲音又清又亮。'],
       ['tie', '我用打劍的方法打了這口鍋，捶打了上千次，炒菜絕對不會黏鍋！'],
       ['tie', '我爹要是知道我拿鑄劍的手藝打鍋，大概會氣得跳腳。……不過鍋也是鐵打的，他應該會原諒我。'],], reward: { tool: 'tiewok', attr: ['cook', 4], spec: '烈陽' } },
-    { lines: [['tie', '少掌櫃，我想通了。'],
-      ['tie', '我爹說過，劍是拿來保護東西的。可是我想保護的，全都在這間客棧裡。'],
-      ['tie', '所以我不回鑄劍山莊了！我要當雲來客棧的打鐵……呃，打雜的！'],
-      ['narr', '那天晚上，客棧所有的菜刀都被她磨得能削鐵如泥。'],], reward: { attr: ['str', 6], rep: 60 } },
+    { lines: [['narr', '姜鐵兒把一個布包放在桌上，低著頭站在旁邊，難得一句話也不說。布包裡是一把斷成兩截的舊鍋鏟。'],
+      ['tie', '……是你叔父留下來的那一把。三天前，我想幫它把柄敲直，一錘下去就斷了。'],
+      ['tie', '阿蓮姊問我鍋鏟去哪了，我說拿去磨了。我騙了她三天。'],
+      ['tie', '以前在家裡打壞東西，我都趁我爹沒看到，趕快丟進爐子裡熔掉。可是這一把，熔掉就沒有了。我不想騙你們。'],
+      ['player', '接得回去嗎？'],
+      ['tie', '接得回去！可是接的地方，會留一道疤。'],
+      ['player', '那就留著。等叔父回來，我跟他說是妳接的。'],
+      ['narr', '那把鍋鏟掛回了灶房原來的位置。那天晚上，她把客棧所有的菜刀也拿出來磨了一遍，每一把都磨得能削鐵如泥。'],], reward: { attr: ['str', 6], rep: 60 } },
   ],
   xuan: [
     { lines: [['narr', '夜裡，玄塵坐在屋頂上，對著月亮畫符。'],
@@ -1113,7 +1117,7 @@ const LODGER_TITLE = {
   immortal: s => `${s}仙翁`, traveler: s => `旅人${s}三`,
 };
 const LODGER_LINES = {
-  farmer: ['進城賣柴，天黑了回不去，只好住一晚。', '這床太軟了，俺怕睡不著……', '你們家的飯，比俺婆娘煮的還香，可別跟她說。'],
+  farmer: ['來鎮上賣柴，天黑了回不去，只好住一晚。', '這床太軟了，俺怕睡不著……', '你們家的飯，比俺婆娘煮的還香，可別跟她說。'],
   kid: ['我第一次住客棧！'],
   scholar: ['在下進京趕考，路過貴寶地。這一路的盤纏，可全靠省吃儉用。', '貴店的燈火，讓人想起家中的書房。', '十年寒窗……但願這回能金榜題名。'],
   wanderer: ['江湖路遠，難得有張乾淨的床。', '掌櫃的，這附近不太平，夜裡門窗記得關好。', '這一路上，就屬你這兒的酒最對味。'],
@@ -1128,14 +1132,14 @@ const LODGER_LINES = {
 
 // 住客交談事件：ctx 由 State.lodgerCtx() 提供
 const LODGER_EVENTS = [
-  { id: 'loan', types: ['scholar'], weight: 3, make: (x) => ({
+  { id: 'loan', types: ['scholar'], weight: 3, cond: (x) => !(x.l.look && x.l.look.fig && x.l.look.fig.outfit === 'kid'), make: (x) => ({
     title: '落難書生', text: `${x.l.name}紅著臉說：「不瞞您說，在下的盤纏被扒手偷走了……能不能借在下 100 文進京趕考？等在下高中之後，一定加倍奉還！」`,
     choices: [
       { text: '借錢給對方（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足',
         fn: () => {
           x.money(-100);
-          if (Math.random() < 0.75) x.later(U.randInt(6, 10), { money: 300, rep: 25, text: `${x.l.name}高中了！派人送來 300 文，和一塊題著「慧眼識人」的匾額。（名聲 +25）` });
-          else x.later(10, { text: `${x.l.name}一直沒有消息……也許落榜了吧。` });
+          if (Math.random() < 0.75) x.later(U.randInt(5, 7), { money: 300, rep: 25, text: `${x.l.name}高中了！派人送來 300 文，和一塊題著「慧眼識人」的匾額。（名聲 +25）` });
+          else x.later(7, { text: `${x.l.name}一直沒有消息……也許落榜了吧。` });
           x.sat(10);
           return '書生千恩萬謝，說一定會回來報答。';
         } },
@@ -1170,7 +1174,7 @@ const LODGER_EVENTS = [
         fn: () => { x.rep(8); return `你耐心開導，${x.l.name}決定回家跟父母好好談談。（名聲 +8）`; } },
     ] }) },
   { id: 'talisman', types: ['taoist'], weight: 3, make: (x) => ({
-    title: '道長的符籙', text: `${x.l.name}捋著鬍鬚：「貧道看貴店的氣運，還可以再添三分。只要 80 文香油錢，貧道就替你畫一道招財符。」`,
+    title: '道長的符籙', text: `${x.l.name}${x.l.look && (x.l.look.style || []).includes('beard') ? '捋著鬍鬚' : '往門口看了一眼'}：「貧道看貴店的氣運，還可以再添三分。只要 80 文香油錢，貧道就替你畫一道招財符。」`,
     choices: [
       { text: '請道長畫符（-80 文）', req: () => x.G.money >= 80, reqText: '銀兩不足', fn: () => { x.money(-80); x.buff('guests', 0.12, 5); return '把符籙貼上門楣以後，好像真的有一股暖意。（五天內來客 +12%）'; } },
       { text: '心領了', fn: () => '道長微微一笑：「緣分還沒到，那就不強求了。」' },
@@ -1178,18 +1182,18 @@ const LODGER_EVENTS = [
   { id: 'inspection', types: ['official'], weight: 3, make: (x) => {
     const r = x.bestDish(3);
     return {
-      title: '大人的宵夜', text: `${x.l.name}微笑道：「本官想嚐嚐貴店的拿手好菜，當作宵夜。」`,
+      title: '想吃宵夜的客人', text: `${x.l.name}微笑道：「${x.l.look && x.l.look.t ? '我' : '本官'}想嚐嚐貴店的拿手好菜，當作宵夜。」`,
       choices: [
         { text: r ? `端上「${r.name}」` : '端上拿手好菜（需要三星以上的菜與食材）', req: () => !!r, reqText: '沒有可做的三星以上菜色',
           fn: () => { x.cook(r); const rep = 8 + r.tier * 4, m = r.price * 2; x.rep(rep); x.money(m); x.sat(15); return `${x.l.name}吃得讚不絕口：「好一道${r.name}！」（名聲 +${rep}、賞錢 ${m} 文）`; } },
-        { text: '端上一碗陽春麵', fn: () => { x.sat(5); x.rep(2); return '大人笑道：「這碗麵樸實不花俏，倒也難得。」（名聲 +2）'; } },
+        { text: '端上一碗陽春麵', fn: () => { x.sat(5); x.rep(2); return `${x.l.name}笑道：「這碗麵樸實不花俏，倒也難得。」（名聲 +2）`; } },
       ],
     };
   } },
   { id: 'critictaste', types: ['critic'], weight: 3, make: (x) => {
     const r = x.bestDish(1, '家常');
     return {
-      title: '美食家的考題', text: '美食家放下茶盞：「老夫想看看，你們能不能用最普通的食材，做出不普通的味道。」',
+      title: '美食家的考題', text: `美食家放下茶盞：「${x.l.look && x.l.look.g === 'f' ? '我' : '老夫'}想看看，你們能不能用最普通的食材，做出不普通的味道。」`,
       choices: [
         { text: r ? `端上「${r.name}」` : '端上家常菜（需要家常菜與食材）', req: () => !!r, reqText: '沒有可做的家常菜',
           fn: () => { x.cook(r); const m = G.recipes[r.id].mastery; if (m >= 30) { x.rep(20); x.sat(20); return `美食家細細品嚐，過了很久才說：「這${r.name}，有家的味道。」（名聲 +20）`; } x.rep(6); return `美食家點點頭：「火候還差一點，但心意到了。」（名聲 +6；家常菜熟練度 30 以上評價更高）`; } },
@@ -1212,8 +1216,8 @@ const LODGER_EVENTS = [
   { id: 'mason', types: ['farmer', 'traveler'], weight: 2, make: (x) => ({
     title: '石匠的好意', text: `${x.l.name}說：「我以前是石匠，後山那邊有片好石料。給我 30 文工錢，我幫你們搬些回來吧。」`,
     choices: [
-      { text: '雇他（-30 文）', req: () => x.G.money >= 30, reqText: '銀兩不足', fn: () => { x.money(-30); x.stone(8); return '隔天一早，門口多了一堆整整齊齊的石材。（石材 +8）'; } },
-      { text: '謝謝，不用了', fn: () => '「那就好好休息吧。」' },
+      { text: '雇他（-30 文）', req: () => x.G.money >= 30, reqText: '銀兩不足', fn: () => { x.money(-30); x.later(1, { stone: 8, text: `一早，門口多了一堆疊得整整齊齊的石材，是${x.l.name}搬回來的。（石材 +8）` }); return `${x.l.name}把工錢收好：「天一亮我就上山，搬回來就放在門口。」`; } },
+      { text: '謝謝，不用了', fn: () => `${x.l.name}點點頭：「好，哪天要用石料，再叫我一聲。」` },
     ] }) },
   { id: 'homesick', types: null, weight: 2, cond: (x) => x.l.home !== '家常', make: (x) => {
     const r = x.bestDish(1, x.l.home);

@@ -117,7 +117,7 @@ const ACHVS = [
     test: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]) },
   { id: 'bell', icon: '⚡', name: '雷息之後', desc: '三周目：打倒雲海天闕的雷閣舊主',
     test: () => !!G.dungeon.bosses.bellsoul },
-  { id: 'zhongwan', icon: '🎐', name: '守鐘人下凡', desc: '三周目：請到傳說夥伴鍾晚',
+  { id: 'zhongwan', icon: '🎐', name: '更夫下凡', desc: '三周目：請到傳說夥伴鍾晚',
     test: () => !!G.companions.zhongwan },
   { id: 'heart_zw', icon: '♥', name: '晚鐘', desc: '迎來鍾晚的好感度結局',
     test: () => !!Endings.got('h_zhongwan') },

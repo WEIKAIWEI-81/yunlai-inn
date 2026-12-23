@@ -649,7 +649,7 @@ const Explore = {
     let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
     const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
     if (!b.broken && b.mech === 'armor' && !o.mag) { const [sh, hit] = b.shell || EX_SHELL; dmg *= o.broken ? hit : brk ? (1 + sh) / 2 : sh; }   // 熔岩甲殼：甲殼完好時，刀劍拳腳只剩三成
-    if (!b.broken && !o.broken && b.mech === 'plate') dmg *= brk ? 0.8 : 0.4;              // 偃甲：所有傷害 -60%（v13：破招只剩 -20%）
+    if (!b.broken && !o.broken && b.mech === 'plate') { const p = (b.shell || EX_PLATE)[0]; dmg *= brk ? Math.min(1, (1 + p) / 2 + 0.1) : p; }   // 偃甲：銅甲完好時所有傷害只剩 EX_PLATE 那幾成，破招時少擋一大半
     if (b.mech === 'tide' && !o.qi && Explore.tideHigh(b) !== !!o.mag) dmg *= brk ? 0.7 : 0.45;   // v13：劍氣不受潮汐影響    // 潮汐：漲潮物理難傷、退潮術法難傷
     { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.hit) dmg = MX.hit(b, dmg, o, brk); }   // v15：新頭目特性（abyss.js）
     if (b.boss && b.adds && b.adds.length && !Explore.liveAdds(b).length) dmg *= EX_MINION.alone;   // v11：小兵都倒了，頭目孤立無援
@@ -1846,6 +1846,7 @@ const EX_BREATH = 0.4;   // 打贏一般妖物、異種以後，補回失去生�
 const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
 // 熔岩甲殼：[甲殼完好時刀劍拳腳剩幾成, 敲碎甲殼的那一下剩幾成, 碎了幾回合後長回來]。個別頭目、周目另外給的寫在 battle-11 的 BOSS117.SHELL（開打時記在 b.shell）
 const EX_SHELL = [0.3, 1, 3];
+const EX_PLATE = [0.4];   // 偃甲：[銅甲完好時所有傷害剩幾成]，個別頭目、周目另外給的一樣寫在 BOSS117.SHELL
 const EX_MINION = { share: 0.16, top: 0.2, hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
 
 // 戰鬥後的特殊劇情（救出夥伴）
@@ -1860,14 +1861,14 @@ const EX_AFTER = {
     const L = KEY101.locks('tomb').find((x) => x.carrier === 'boneknight');
     if (L) KEY101.give('tomb', L, { id: 'swordwill', name: Elite86.name('swordwill') });
     Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +30、獲得古玩「${name}」）`, 'up');
-    Explore.say([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +30，獲得古玩「${name}」。`]], next);
+    Explore.say(Seen197.s([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +30，獲得古玩「${name}」。`]], 'qingsword'), next);
   },
 };
 Explore.recruit = function (id, next) {
   if (G.companions[id]) return next();
   State.addCompanion(G, id);
   Explore.log(`${COMPANIONS[id].name}加入了雲來客棧！`, 'up');
-  Explore.say(EX_RECRUIT[id], () => { if (!Explore.headless) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); next(); });
+  Explore.say(Seen197.s(EX_RECRUIT[id], 'join:' + id), () => { if (!Explore.headless) UI.toast(`${COMPANIONS[id].name}加入了雲來客棧！`, 'good'); next(); });
 };
 
 // ============================================================

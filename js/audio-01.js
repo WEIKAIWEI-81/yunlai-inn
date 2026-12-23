@@ -1811,7 +1811,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const tn0 = Layers.below('Love32.tonight', 'v33music', Love32);
     Layers.add('Love32.tonight', 'v33music', function () {
       const L = tn0.apply(this, arguments);
-      if (L && typeof QIXI !== 'undefined' && G && G.partner && L.lines === QIXI[G.partner]) { L.lines = L.lines.map(x => x.slice()); mark(L.lines, 'love'); }
+      if (L && L.qixi) { L.lines = L.lines.map(x => x.slice()); mark(L.lines, 'love'); }   // v198：哪一種七夕夜都算
       return L;
     }, Love32);
   }

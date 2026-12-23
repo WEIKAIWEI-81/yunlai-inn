@@ -330,7 +330,7 @@ const Guest104 = {
   },
   // lines：要挑的句子；alt：全部不合時改用的句子（沒有就用原本的）
   fit(lines, look, alt) {
-    const re = look && Guest104.BAD[look.g];
+    const bad = look && Guest104.BAD[look.g], re = bad && { test: (t) => bad.test(t) || !!(look.t && /本官/.test(t)) };   // 師爺、捕頭、官夫人（look.t 有自己的稱呼）不說「本官」
     if (!re || !Array.isArray(lines)) return lines;
     const L = lines.filter((t) => !re.test(t));
     if (L.length) return L;
@@ -338,8 +338,11 @@ const Guest104 = {
     return A.length ? A : lines;
   },
 };
+// 住客提到店裡某一位夥伴的話，那個人在店裡才說（以前白墨、鐵山還沒來，客人就先稱讚「你們那位帳房」）
+const LODGER_WHO198 = [[/帳房/, 'mo'], [/擦桌子的大漢/, 'shan'], [/門口那道符/, 'xuan'], [/那位捕快/, 'shenyan'], [/八條尾巴/, 'jiu'], [/端盤子跑好快/, 'qing']];
 if (typeof State !== 'undefined') State.lodgerLines = function (l) {
-  const L = (typeof LODGER_LINES !== 'undefined' && (LODGER_LINES[l.type] || LODGER_LINES.traveler)) || null;
+  let L = (typeof LODGER_LINES !== 'undefined' && (LODGER_LINES[l.type] || LODGER_LINES.traveler)) || null;
+  if (L) L = L.filter((t) => LODGER_WHO198.every(([re, id]) => !re.test(t) || !!(G.companions && G.companions[id])));
   return L ? Guest104.fit(L, l.look, LODGER_LINES.traveler) : null;
 };
 
@@ -494,7 +497,7 @@ const LODGE104 = (() => {
       ]); } },
     { key: 'x104_yard', who: [{ t: ['artist'] }], make: (l) => { const x = X(l), n = l.name; return ev('借門口表演',
       `${n}來問你：「掌櫃的，明天能不能借門口那塊空地表演？我們不跟您要錢，看熱鬧的人愛給多少就給多少。」`, [
-        { text: '答應', fn: () => { x.buff('guests', 0.08, 1); x.sat(10); return '第二天，門口圍了一大圈人看表演，看完順便進來吃飯的人也多了。'; } },
+        { text: '答應', fn: () => { x.buff('guests', 0.08, 1); x.sat(10); return `${n}眼睛都亮了：「那我明天一早就去把鑼敲響！看完表演的人肚子一餓，剛好進您店裡吃飯。」`; } },
         { text: '婉拒', fn: () => `${n}點點頭：「沒關係，鎮口也很寬。」` },
       ]); } },
     { key: 'x104_dream', who: [{ t: ['soldier'] }], make: (l) => { const x = X(l), n = l.name; return ev('半夜的喊聲',
@@ -524,7 +527,7 @@ if (typeof LODGER_EVENTS !== 'undefined') LODGER_EVENTS.push(
   { id: 'escorthelp', types: ['escort'], weight: 3, make: (x) => ({
     title: '借一個人手', text: `${x.l.name}說：「掌櫃的，明天這趟鏢少一個人手。能不能借你們一位力氣大的夥計走半天？工錢 80 文。」`,
     choices: [
-      { text: '讓力氣大的夥計去一趟', fn: () => { x.money(80); x.sat(10); return `夥計傍晚回來，一身灰，交給你 80 文工錢，還說鏢師請大家吃了一頓好的。`; } },
+      { text: '讓力氣大的夥計去一趟', fn: () => { x.sat(10); x.later(2, { money: 80, text: `去幫${x.l.name}走鏢的夥計昨天傍晚回來了，一身灰，交給你 80 文工錢，還說鏢師請大家吃了一頓好的。` }); return `${x.l.name}抱拳說：「多謝！明天天亮就出發，傍晚一定把人平平安安送回來。」`; } },
       { text: '店裡人手也不夠', fn: () => `${x.l.name}點點頭：「明白，我再去鎮上問問。」` },
     ] }) },
   { id: 'elderrecipe', types: ['elder'], weight: 3, make: (x) => ({
@@ -543,7 +546,7 @@ if (typeof LODGER_EVENTS !== 'undefined') LODGER_EVENTS.push(
   { id: 'artiststay', types: ['artist'], weight: 3, make: (x) => ({
     title: '用表演抵房錢', text: `${x.l.name}有點不好意思：「掌櫃的，這幾天沒什麼人看表演。我想再多住一晚，可是錢不太夠……能不能用一場表演抵房錢？」`,
     choices: [
-      { text: '讓對方多住一晚，明天在門口表演', fn: () => { x.l.nights = (x.l.nights || 0) + 1; x.buff('guests', 0.06, 1); x.sat(12); return `${x.l.name}高興得在走廊上翻了個跟斗。第二天在門口表演了一整個下午，客人比平常多。`; } },
+      { text: '讓對方多住一晚，明天在門口表演', fn: () => { x.l.nights = (x.l.nights || 0) + 1; x.buff('guests', 0.06, 1); x.sat(12); return `${x.l.name}高興得在走廊上翻了個跟斗：「明天我就在門口演一整個下午，一定替你多招幾桌客人！」`; } },
       { text: '房錢不能少', fn: () => { x.sat(-4); return `${x.l.name}點點頭：「我明白，做生意不容易。」`; } },
     ] }) },
   { id: 'soldiernews', types: ['soldier'], weight: 3, make: (x) => ({
@@ -580,10 +583,10 @@ const BIZ104 = (() => {
   const herbs = ['gancao', 'jinyin', 'aicao', 'bohe', 'danggui', 'huangqi'];
   return [
     { id: 'b104_veg', cond: seated(['farmer']), make: (ctx) => ({ title: '吃不完的青菜',
-      text: '一位樵夫吃完飯，說家裡種的青菜吃不完，挑了一擔來，想便宜賣給你。',
+      text: '一位從鄉下來的客人吃完飯，說家裡種的青菜吃不完，挑了一擔來，想便宜賣給你。',
       choices: [
-        { text: '買下（-10 文）', req: () => ctx.G.money >= 10, reqText: '銀兩不足', fn: () => { ctx.money(-10); G.stock.veg = (G.stock.veg || 0) + 6; return '樵夫把青菜一把一把放進灶房，還說下次再挑蘿蔔來。（青菜 ×6）'; } },
-        { text: '店裡的菜夠用了', fn: () => '樵夫笑著說沒關係，挑著擔子往市集去了。' },
+        { text: '買下（-10 文）', req: () => ctx.G.money >= 10, reqText: '銀兩不足', fn: () => { ctx.money(-10); G.stock.veg = (G.stock.veg || 0) + 6; return '那位客人把青菜一把一把放進灶房，還說下次再挑蘿蔔來。（青菜 ×6）'; } },
+        { text: '店裡的菜夠用了', fn: () => '那位客人笑著說沒關係，挑著擔子往市集去了。' },
       ] }) },
     { id: 'b104_kid', cond: seated(['kid']), make: (ctx) => ({ title: '打翻的湯',
       text: '一個村童踮著腳去搆桌上的湯，「咚」的一聲，整碗湯打翻了，孩子自己也嚇得快哭出來。',

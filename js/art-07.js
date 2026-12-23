@@ -6899,7 +6899,7 @@ const Stage140 = (function () {
   const OUT = { front: 1, rest: 1, farm: 1 };
   const MAP = { mk_gate: 1, market: 1, mk_dock: 1 };   // v141：桃溪村內的三張圖
   const OPEN = (sc) => !!(OUT[sc] || MAP[sc]);   // 外面的場景：直線走、可以御劍
-  const PHASES = { prep: 1, night: 1, evening: 1, intro: 1 };
+  const PHASES = { prep: 1, night: 1, evening: 1, intro: 1, ending: 1 };   // v198：年底結局、真結局也在客棧裡演
   const SPEED = { walk: 46, slow: 22, run: 80, fly: 46 };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
   const S = { on: false, settle: false, scene: 'f1', ents: [], batches: [], fade: null, speaker: null, fast: 1, lastTick: 0, emotes: [], flash: null, props: [], fx: [], quake: null };
@@ -7012,8 +7012,9 @@ const Stage140 = (function () {
   const mk = (id, x, y, base) => {
     const e = Object.assign({ phase: Math.random() * 10 }, base || {}, { id, look: (base && base.look) || lookOf(id) || FOLK, x, y, path: [], speed: SPEED.walk, moving: false, face: 1, st140: true, alpha: 1, kind: 'walk' });
     e.um = id in UM ? UM[id] : (e.look && e.look.clothS) || '#c8442e';   // 門前下雨下雪時撐的傘：跟衣服同一個顏色
-    if (e.look && e.look.beast157) e.um = false;   // v157：駱駝不撐傘
+    if (e.look && (e.look.beast157 || e.look.noUm)) e.um = false;   // v157：駱駝不撐傘；v197：靠著門柱睡著的老更夫
     delete e.goal; delete e.party; delete e.carry; delete e.bubble;
+    if (e.look && e.look.prop197) { e.litter = 0; e.um = false; }   // v197：放在地上的東西（一碗粥、棋盤……），演完跟碎片一樣直接拿掉，不會走出門
     return e;
   };
   const spot = (sp, who) => {
@@ -7070,6 +7071,23 @@ const Stage140 = (function () {
       if (walkable(x, y) && !taken(x, y, who)) return { x, y };
     }
     return p;
+  };
+  // v198：大堂裡沒有戲份的人（待命的夥計）站在演戲的人要站的地方時，自己讓開一步，不擋在前面。
+  //   now：一開場就擺好位置的（put），直接換位置；其他的用走的。演過動作的人（e.acted）不讓
+  const yieldTo = (who, p, now) => {
+    if (S.scene !== 'f1' && S.scene !== 'f2') return;
+    const w = /^p:/.test(who) ? 18 : 13;
+    for (const e of S.ents) {
+      if (!e.home || e.gone || e.leaving || e.acted || !e.id || e.id === who || e.id === 'player' || e.path.length) continue;
+      if (Math.abs(e.x - p.x) >= w || Math.abs(e.y - p.y) >= 9) continue;
+      for (const [dx, dy] of [[32, 0], [-32, 0], [46, 0], [-46, 0], [32, 16], [-32, 16], [32, -16], [-32, -16], [0, 26], [0, -26], [62, 0], [-62, 0]]) {
+        const x = p.x + dx, y = p.y + dy;
+        if (!walkable(x, y) || (S.scene === 'f1' && x > 52 && x < 112 && y > 150)) continue;   // 櫃檯會擋住人，不讓到那裡
+        if (S.ents.some((q) => { if (q === e || q.gone || q.leaving || q.litter != null) return false; const z = q.path.length && q.target ? q.target : q; return Math.abs(z.x - x) < 15 && Math.abs(z.y - y) < 18; })) continue;
+        if (now) { e.x = x; e.y = y; } else walkTo(e, { x, y }, {});
+        break;
+      }
+    }
   };
   // 場景的入口：大堂是門外、門前看 from（L 左邊街上、R 右邊、door 從客棧裡走出來）、後院是後門、田地是籬笆門
   const entrance = (o) => {
@@ -7156,19 +7174,20 @@ const Stage140 = (function () {
     e.dy = -R(Math.sin(Math.PI * k) * (12 + Math.abs(tg.y - h.y0) * 0.14));
     if (k >= 1) { e.x = tg.x; e.y = tg.y; e.dy = 0; e.hop = null; e.path.shift(); hopSnd('land_soft'); }
   };
-  ACT.put = (b, who, sp) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
+  ACT.put = (b, who, sp) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); yieldTo(who, p, true); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
   ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; sfx('appear'); job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
   ACT.go = (b, who, sp, o) => {
     let e = find(who);
     if (!e) return ACT.in(b, who, sp, o);
     e.stoveMe = true; const p = clearSpot(spot(sp, who), sp, who); e.stoveMe = false; if (!p) return;
-    walkTo(e, p, o);
+    yieldTo(who, p); walkTo(e, p, o);
     job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; } return false; });
   };
   ACT.in = (b, who, sp, o) => {
     let e = find(who);
     if (e) return ACT.go(b, who, sp, o);
     const p = clearSpot(spot(sp, who), sp, who) || spot('mid');   // v160：先找好空位，再把人放進畫面（不然會把自己當成擋路的人）
+    yieldTo(who, p);
     const s = entrance(o); e = mk(who, s.x, s.y); S.ents.push(e);
     const fromDoor = (S.scene === 'front' || MAP[S.scene]) && o && o.from === 'door', fromBack = S.scene === 'rest' || S.scene === 'farm' || S.scene === 'f2' || (o && (o.from === 'stairs' || o.from === 'kitchen'));
     if (fromDoor || fromBack) e.alpha = 0;
@@ -7197,7 +7216,7 @@ const Stage140 = (function () {
   };
   ACT.fly = (b, who, o) => {
     const e = find(who); if (!e) return;
-    if (!OPEN(S.scene)) return ACT.out(b, who, {});   // 屋子裡不御劍：走出店門
+    if (!OPEN(S.scene) && !(e.look && e.look.beast157)) return ACT.out(b, who, {});   // 屋子裡不御劍：走出店門（v198：送信的白鶴照樣飛走）
     e.act = null; e.path = []; e.fly = 0; e.um = false; sfx('fly_up');
     job(b, (j, dt) => { if (e.gone) return true; e.fly += dt; e.y -= dt * SPEED.fly * Math.min(1, e.fly * 1.5); e.x += dt * 10 * (e.face || 1); if (e.fly > 0.8) e.alpha = Math.max(0, e.alpha - dt * 1.2); if (e.alpha <= 0 || e.y < -30) { e.gone = true; return true; } return false; });
   };
@@ -7309,7 +7328,8 @@ const Stage140 = (function () {
   const CROWD = ['挑擔的大叔', '提燈籠的小孩', '賣糖葫蘆的老伯', '買菜的大嬸', '趕集的書生', '逛街的姑娘', '牽著孩子的婦人', '背竹簍的少年', '拄拐杖的阿公', '挑花燈的小販'];
   const CROWD_Y = [150, 168, 160, 174, 156];
   const passer = (C, x) => {
-    const k = C.k++, right = Math.random() < 0.5, y = CROWD_Y[k % CROWD_Y.length] + R(Math.random() * 3);
+    const cy = (SPOT[S.scene] && SPOT[S.scene].crowdY) || CROWD_Y;   // v196：前面有攤子、桌子的場景，路人只走靠近畫面的那幾排
+    const k = C.k++, right = Math.random() < 0.5, y = cy[k % cy.length] + R(Math.random() * 3);
     const e = mk('o:' + CROWD[(k * 7 + C.seed) % CROWD.length] + '·' + k, x != null ? x : (right ? 334 : -14), y);
     e.passer = true; e.leaving = true; e.speed = SPEED.slow + 4 + R(Math.random() * 10);
     e.path = [{ x: right ? -16 : 336, y }]; e.face = right ? -1 : 1;
@@ -7448,7 +7468,12 @@ const Stage140 = (function () {
       try {
         if (!night && (h >= 17 || h < 6.5)) { g.globalAlpha = h >= 17 ? Math.min(0.3, 0.1 + (h - 17) * 0.14) : 0.18; g.fillStyle = h >= 17 ? '#c8603a' : '#5a6aa8'; g.fillRect(0, 0, 320, 180); }
       } finally { g.restore(); }
+      // v196：這個場景會動的東西（龍舟、水燈、飄雪……）：back 畫在人物後面、front 畫在人物前面，登記在 Village141.live
+      const LV = (V && V.live && V.live[S.scene]) || {};
+      const part = (fn) => { if (!fn) return; g.save(); try { fn(g, now()); } catch (e) { Dbg.err(e, 'v196live'); } finally { g.restore(); } };
+      part(LV.back);
       for (const e of this.list().slice().sort((a, b) => a.y - b.y)) { g.save(); try { Sim.drawEntity(g, e, min); } finally { g.restore(); } }
+      part(LV.front);
     },
     // 灶台旁：掌勺的人站 cookPos，旁邊再空一格
     //   灶台左邊、正前方、左前方，挑沒有人站的那一格（夜裡掌勺的人常站在灶台左邊）
@@ -7521,6 +7546,7 @@ const Stage140 = (function () {
       }
       for (const e of keep) e.sc = name;
       S.ents = keep; S.emotes = []; S.crowd = null;   // v149：換場景，路人不跟過去
+      S.props = S.props.filter((m) => keep.includes(m.e)); S.fx = S.fx.filter((m) => !m.e || keep.includes(m.e));   // v198：沒跟過去的人，手上的東西也不留在畫面上
     },
     // 跑一批動作；全部做完呼叫 cb
     run(actions, cb) {
@@ -7536,7 +7562,7 @@ const Stage140 = (function () {
         const o = optOf(a0) || {};
         const a = a0.slice();
         const who = a[1];
-        const go = (args) => { try { ACT[a[0]](b, ...args); } catch (e) { if (typeof console !== 'undefined') console.warn('v140stage', a[0], e); } };
+        const go = (args) => { try { const q = typeof args[0] === 'string' && find(args[0]); if (q) q.acted = true; ACT[a[0]](b, ...args); } catch (e) { if (typeof console !== 'undefined') console.warn('v140stage', a[0], e); } };
         const fire = Array.isArray(who) && a[0] !== 'seq' && a[0] !== 'scene' && a[0] !== 'wait' && a[0] !== 'cut'
           ? who.map((w, i) => () => go([w, Array.isArray(a[2]) ? a[2][i] : a[2], ...a.slice(3)]))
           : [() => go(a.slice(1))];
@@ -7632,7 +7658,7 @@ const Stage140 = (function () {
       if (!S.on) return;
       S.speaker = null; S.crowd = null;
       if (S.memo) { S.min = S.memo.min0; S.memo = null; }   // v156：回想到最後一句才結束的，演完就回到現在，回想裡的客人跟著不見
-      for (const e of S.ents) if (e.diner) e.gone = true;
+      for (const e of S.ents) if (e.diner || (e.look && e.look.prop197)) e.gone = true;
       if (S.scene !== 'f1') {
         const b = { jobs: [], cb: null, bg: true }; S.batches.push(b);
         this.start(b, [['scene', 'f1', null]]);
@@ -7847,8 +7873,20 @@ const Stage140 = (function () {
         case 'arrow': for (let i = 0; i < 9; i++) P('#8a6a3a', -4 + i, 4 - i); P('#d0d8e0', 4, -5, 2, 1); P('#d0d8e0', 5, -4, 1, 1); P('#f0e8d8', -5, 4, 1, 1); P('#f0e8d8', -4, 5, 1, 1); P('#f0e8d8', -6, 5, 1, 1); break;
         case 'hammer': P('#7a5030', 0, -2, 1, 7); P('#2a2a34', -3, -5, 7, 4); P('#6a6a78', -2, -5, 5, 1); P('#4a4a56', -2, -4, 5, 2); break;
         case 'token': P('#4a2a10', -3, -4, 6, 8); P('#c8903a', -2, -3, 4, 6); P('#f0c870', -2, -3, 1, 1); P('#7a5020', -1, -1, 2, 2); break;
+        case 'fur': P('#8a90a8', -3, -3, 7, 6); P('#f4f8ff', -2, -3, 5, 5); P('#ffffff', -1, -4, 3, 2); P('#c8d0e4', -2, 1, 4, 1); P('#ffffff', 2, -1, 2, 2); break;   // v198：一縷雪白的狐毛
         case 'fruit': P('#3a1a14', -3, -3, 6, 6); P('#f0a0a0', -2, -2, 4, 4); P('#ffd0c8', -2, -2, 1, 1); P('#d86a6a', 1, 0, 1, 1); P('#4a8a3a', 0, -4, 2, 1); break;
         case 'pole': for (let i = 0; i < 11; i++) P('#8a6034', -5 + i, 5 - i); P('#c89a5a', 4, -5, 2, 2); break;
+        // v198：七夕夜用的小東西（糖葫蘆、鞋、筆、梳子、海螺、小鏡子、葉子、西瓜、糖人、針）
+        case 'candy': P('#c89a5a', 0, -6, 1, 11); for (let i = 0; i < 3; i++) { P('#7a1a18', -2, -6 + i * 3, 5, 3); P('#e03a30', -1, -6 + i * 3, 3, 2); P('#ffc0a8', -1, -6 + i * 3, 1, 1); } break;
+        case 'shoe': P('#2a1810', -4, -1, 9, 4); P('#a8743e', -3, -2, 4, 4); P('#c8945a', -3, -2, 3, 1); P('#a8743e', 1, 0, 3, 2); P('#e8d0a0', -3, 2, 7, 1); break;
+        case 'brush': for (let i = 0; i < 6; i++) P('#a87838', -1 + i, -i + 1); P('#e8dcc0', -2, 2, 2, 1); P('#1a1a20', -3, 3, 2, 2); break;
+        case 'comb': P('#4a2c18', -4, -3, 9, 6); P('#c08a4a', -3, -2, 7, 2); for (let i = 0; i < 4; i++) P('#e0b070', -3 + i * 2, 0, 1, 3); break;
+        case 'shell': P('#5a4038', -4, -3, 8, 7); P('#f4dcc8', -3, -2, 6, 5); P('#d89a88', -2, 0, 4, 1); P('#d89a88', -1, 2, 3, 1); P('#fff6ec', -2, -2, 2, 1); P('#8a5a50', 2, 1, 2, 2); break;
+        case 'mirror': P('#5a3c10', -4, -5, 8, 8); P('#c8983a', -3, -5, 6, 7); P('#d4e6e0', -2, -4, 4, 5); P('#ffffff', -1, -3, 1, 2); P('#a87828', -1, 3, 2, 3); break;
+        case 'leaf': P('#1e4a22', -4, -1, 8, 3); P('#5aa046', -3, -1, 6, 2); P('#a0d070', -2, -1, 3, 1); P('#3a7030', 3, -2, 2, 1); break;
+        case 'melon': P('#1e4a26', -5, 1, 10, 2); P('#f0f4d8', -4, 0, 8, 1); P('#e84a48', -3, -2, 6, 2); P('#e84a48', -2, -3, 4, 1); P('#2a1614', -1, -1, 1, 1); P('#2a1614', 1, -2, 1, 1); break;
+        case 'sugar': P('#d8c090', 0, 0, 1, 6); P('#8a4a10', -3, -6, 6, 7); P('#f0a030', -2, -6, 4, 3); P('#f0a030', -2, -2, 4, 2); P('#ffe0a0', -1, -5, 1, 1); break;
+        case 'needle': for (let i = 0; i < 7; i++) P('#dfe8f0', -3 + i, 3 - i); P('#d8382e', 3, -4, 2, 1); P('#d8382e', 4, -3, 1, 4); P('#d8382e', 3, 1, 1, 3); break;
         case 'lamp': P('#2a1a10', 0, -7, 1, 2); P('#2a1a10', -2, -5, 5, 9); P('#e84a2a', -1, -4, 3, 7); P('#ffd080', 0, -3, 1, 5); break;
         default: P('#2a1a14', -3, -2, 7, 6); P('#b83a3a', -2, -1, 5, 4); P('#d85a4a', -1, -1, 3, 1); P('#2a1a14', 0, -3, 1, 1); P('#d85a4a', -1, -4, 1, 1); P('#d85a4a', 1, -4, 1, 1); break;
       }
@@ -7935,8 +7973,9 @@ const Stage140 = (function () {
     const de0 = Layers.below('Sim.drawEntity', 'v140stage', Sim);
     Layers.add('Sim.drawEntity', 'v140stage', function (g, e) {
       if (!e || !e.st140) return de0.apply(this, arguments);
+      if (e.look && e.look.prop197) { g.save(); try { return Village141.prop197(g, e); } finally { g.restore(); } }   // v198：淡入的時候會改透明度，畫完要改回來，不然後面的人跟著變淡   // v197：放在地上的東西（art-08 的 v197festbg）
       if (e.litter != null) return Stage140.litterFx(g, e);   // v184
-      if (e.look && e.look.beast157) { if (Beast157.draw(g, e)) return; }   // v157：演出裡的駱駝（art-08 的 v157camel）
+      if (e.look && e.look.beast157) { const f = (Village141.beast198 || {})[e.look.beast157]; if (f ? f(g, e) : Beast157.draw(g, e)) return; }   // v157：演出裡的駱駝（art-08 的 v157camel）
       if ((e.pose || e.bendT) && (e.moving || (e.path && e.path.length))) { e.pose = null; if (e.bendT) { e.bendT = 0; e.bend = 0; } }   // v142：一走動就站起來
       const flip = e.face === -1, dx = e.dx || 0, dy = e.dy || 0;
       if (!flip && !dx && !dy && !e.pose && !e.bend) return de0.apply(this, arguments);
@@ -8318,6 +8357,8 @@ const Village141 = (function () {
   const Village141 = {
     MAPS: { mk_gate: '桃溪村口', market: '桃溪夜市', mk_dock: '桃溪碼頭' },
     paint(id, name, fn) { OWN[id] = fn; Village141.MAPS[id] = name; },
+    own(id) { return OWN[id]; },   // v198：拿原本的畫法來改（夜裡的巷尾小屋）
+    live: {},   // v196：場景裡會動的東西 { 代號: { back(g, 秒), front(g, 秒) } }，Stage140.drawMap 每一格呼叫（art-08 的 v196festbg）
     // 'mk_dock@day'、'market@night'：畫好的 320×180 畫布（白天的夜市畫成菜市場）
     bg(key) {
       if (CACHE[key]) return CACHE[key];

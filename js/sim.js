@@ -21,7 +21,7 @@ const GUEST_LINES = {
   noMenu: ['沒有想吃的……', '太貴了，吃不起。'],
   foodWait: ['菜怎麼還沒來？', '小二！我的菜呢？', '廚房睡著了嗎？'],
   foodQuit: ['等這麼久，不吃了！', '拍桌！走人！'],
-  chatter: ['這湯頭真鮮！', '嗯～入口即化。', '掌櫃的真年輕啊。', '聽說後山礦坑鬧妖怪……', '再來一壺茶！', '這手藝，不輸京城！', '最近城裡不太平啊。', '聽說有人要來踢館呢。'],
+  chatter: ['這湯頭真鮮！', '嗯～入口即化。', '掌櫃的真年輕啊。', '聽說後山礦坑鬧妖怪……', '再來一壺茶！', '這手藝，不輸京城！', '最近鎮上不太平啊。', '聽說有人要來踢館呢。'],
   star5: ['好吃到想哭！', '這手藝，絕了！', '下次還要來！', '賓至如歸！'],
   star4: ['味道真不錯。', '吃得很滿足。', '值這個價！'],
   star3: ['還行吧。', '中規中矩。', '普普通通。'],
@@ -37,6 +37,15 @@ const GUEST_LINES = {
   lodgerMeal: ['先吃點東西再出門。', '早飯吃什麼好呢？'],
 };
 // 各種客人的口頭禪（有就優先抽）
+// v198：那個月才聽得到的閒話（月份 → 客人身分）。十一月：臘八的武林大會先有人提起（banquet.js 的群英宴）
+const MONTH_CHATTER = {
+  11: {
+    wanderer: ['聽說武林大會今年要在桃溪散會，我先來占個位子。', '臘八那幾天，半個江湖的人都會擠到這個鎮上來。'],
+    escort: ['臘月有武林大會，鏢局的人都接到帖子了。'],
+    merchant: ['武林大會要散在這個鎮上，我這一趟多進了兩車酒。'],
+    soldier: ['下個月江湖上的人都要來，上頭叫我們別跟人起衝突。'],
+  },
+};
 const GUEST_LINES_BY_TYPE = {
   farmer: { chatter: ['砍了一早上的柴……', '這辣勁夠味！'] },
   kid: { arrive: ['有甜的嗎？', '我要吃糖葫蘆！'], chatter: ['好甜好甜！', '娘說只能吃一碗……'] },
@@ -490,7 +499,7 @@ const Sim = {
       case 'eating':
         p.timer -= dt;
         if (Math.random() < dt * 0.02) { const m = U.pick(p.members); m.bubble = 'note'; m.bubbleT = 4; }
-        if (!p.chatted && Math.random() < dt * 0.025) { p.chatted = true; this.speak(U.pick(p.members), 'chatter', { pri: 0 }); }
+        if (!p.chatted && Math.random() < dt * 0.025) { const mc = (MONTH_CHATTER[State.month()] || {})[p.type]; p.chatted = true; this.speak(U.pick(p.members), mc && Math.random() < 0.25 ? mc : 'chatter', { pri: 0 }); }
         if (p.timer <= 0) this.payAndLeave(p);
         break;
       case 'toDesk':

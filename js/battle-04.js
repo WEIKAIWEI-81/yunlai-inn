@@ -234,7 +234,7 @@ const COMBO_SOLO = {
   mohui:    ['鏡中客',   '照影', { taken: 0.04 }],
   tiangu:   ['糖水老闆娘', '熬糖', { heal: 0.07 }],
   hailao:   ['破浪船老大', '破浪', { atk: 0.06 }],
-  zhongwan: ['天闕守鐘', '鳴鐘', { exp: 0.05 }],
+  zhongwan: ['天闕更夫', '鳴鐘', { exp: 0.05 }],
   guqu:     ['九霄樂師', '撥弦', { skill: 0.05 }],
   hongxiao: ['江湖舞娘', '舞袖', { crit: 0.03 }],
   xiaoqi:   ['眼明手快', '飛刀', { loot: 0.07 }],

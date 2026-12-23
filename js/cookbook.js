@@ -40,13 +40,22 @@ const FESTIVAL_RECIPES = {
   //   路上人來人往；演完畫面暗下來寫「回到客棧以後」，再接青苗加入（before：排在那一段前面）。阿蓮不在的時候照舊只有一句（line）
   //   v150：市集的燈謎攤猜中頭獎，得到悟道丹（prize，只在演了市集那一段時給；原本 v56exp 另外演的元宵燈會猜謎併進來，見 story-09 的 v149yuanxiao）
   '1-5':  { rid: 'tangyuan',      line: '元宵節。隔壁阿婆端來一碗湯圓：「搓圓子要用掌心，不要用指頭。」她手把手教了你一遍。',
-    before: 'join_miao', scene: () => (G.companions.lian ? YUANXIAO149() : null), prize: () => Exp56.add(1) },
-  '3-3':  { rid: 'qingtuan',      line: '上巳踏青。孩子們從河邊摘回一大把艾草，阿蓮笑著說：「拿來做青團吧！」' },
-  '5-5':  { rid: 'zongzi',        line: '端午節。鎮上家家戶戶都在包粽子，賣竹葉的大叔塞給你一把粽葉，順便示範怎麼綁繩。' },
-  '7-7':  { rid: 'qiaoguo',       line: '七夕。姑娘們在院子裡比巧手，捏出一盤盤花樣巧果，還硬拉著你一起學。' },
-  '8-10': { rid: 'mooncake',      line: '中秋節。老餅鋪的師傅喝多了兩杯，把壓箱底的五仁月餅方子念給你聽。' },
-  '9-9':  { rid: 'chongyangcake', line: '重陽節。登高回來的老人家帶了一籠花糕，說是「步步高升」，要你也學著做。' },
-  '12-8': { rid: 'labacongee',    line: '臘八節。寺裡的小沙彌送粥來，說：「師父說，好粥要熬一整夜。」順手留下了方子。' },
+    before: 'join_miao', scene: () => (G.companions.lian ? Fest197.scene('tangyuan') || YUANXIAO149() : null), prize: () => Exp56.add(1) },
+  // v196（2026-12-23 使用者要求）：其他六個節日也各有一整段劇情（story-11 的 Fest196）。元宵也一樣；上一輪已經會做的菜，不再寫「學會了」
+  //   v197：第二輪開始，每一輪換一種還沒演過的劇情（story-11 的 Fest197）
+  //   line 是劇情出錯時才用的一句話
+  '3-3':  { rid: 'qingtuan',      scene: () => Fest196.scene('3-3'), prize: () => Fest196.prize('3-3'),
+    line: '上巳踏青。孩子們從河邊摘回一大把艾草，阿蓮笑著說：「拿來做青團吧！」' },
+  '5-5':  { rid: 'zongzi',        scene: () => Fest196.scene('5-5'), prize: () => Fest196.prize('5-5'),
+    line: '端午節。鎮上家家戶戶都在包粽子，賣竹葉的大叔塞給你一把粽葉，順便示範怎麼綁繩。' },
+  '7-7':  { rid: 'qiaoguo',       scene: () => Fest196.scene('7-7'), prize: () => Fest196.prize('7-7'),
+    line: '七夕。姑娘們在院子裡比巧手，捏出一盤盤花樣巧果，還硬拉著你一起學。' },
+  '8-10': { rid: 'mooncake',      scene: () => Fest196.scene('8-10'), prize: () => Fest196.prize('8-10'),
+    line: '中秋節。老餅鋪的師傅喝多了兩杯，把壓箱底的五仁月餅方子念給你聽。' },
+  '9-9':  { rid: 'chongyangcake', before: 'sp_meet', scene: () => Fest196.scene('9-9'), prize: () => Fest196.prize('9-9'),
+    line: '重陽節。登高回來的老人家帶了一籠花糕，說是「步步高升」，要你也學著做。' },
+  '12-8': { rid: 'labacongee',    scene: () => Fest196.scene('12-8'), prize: () => Fest196.prize('12-8'),   // 排在 saga_finale 後面（story-11 搬的）
+    line: '臘八節。寺裡的小沙彌送粥來，說：「師父說，好粥要熬一整夜。」順手留下了方子。' },
 };
 // 難易度（1～5）：預設等於星數；下面是做法特別簡單或特別講究的菜
 //   影響：營業時掌勺的廚藝不到「18 + 難度 × 12」，出菜品質會下降；熟練度漲得快慢；料理踢館的廚藝要求
@@ -118,12 +127,13 @@ for (const key in FESTIVAL_RECIPES) {
   for (let d = 1; d <= 120; d++) if (State.month(d) === m && State.dom(d) === dd) { D = d; break; }
   if (D == null) continue;
   let sc = false;   // 這一次演的是不是那一段劇情（scene），不是只有一句
-  const def = { id: 'fest_rcp_' + f.rid, day: D, until: D, cond: () => !G.recipes[f.rid],
-    lines: () => { const s = f.scene && f.scene(); sc = !!s; return [...(s || [['narr', f.line]]), ['narr', `學會了節慶菜「${RECIPE[f.rid].name}」！（${RECIPE[f.rid].cuisine}・${RECIPE[f.rid].cat}・${'★'.repeat(RECIPE[f.rid].tier)}）`]]; },
+  const def = { id: 'fest_rcp_' + f.rid, day: D, until: D, cond: () => !G.recipes[f.rid] || !!(f.scene && f.scene()),
+    lines: () => { const s = f.scene && f.scene(); sc = !!s; return [...(s || [['narr', f.line]]), ...(G.recipes[f.rid] ? [] : [['narr', `學會了節慶菜「${RECIPE[f.rid].name}」！（${RECIPE[f.rid].cuisine}・${RECIPE[f.rid].cat}・${'★'.repeat(RECIPE[f.rid].tier)}）`]])]; },
     // v150：演了那一段劇情才有劇情裡的獎品（prize，例如元宵燈謎的悟道丹）；記一筆旗標，原本另外演的那一段（v56exp 的元宵燈謎）就不再演
-    now: () => { if (sc && f.prize) { f.prize(); G.dungeon.flags['festPrize_' + f.rid] = true; } },
+    //   v196：Fest196.played 記今天演過，下一段劇情開頭才知道要寫「回到客棧以後」
+    now: () => { if (sc) { Fest196.played = 'fest_rcp_' + f.rid + ':' + G.day; Fest197.done(f.rid); } if (sc && f.prize) { f.prize(); G.dungeon.flags['festPrize_' + f.rid] = true; } },
     // 2026-12-18：學會移到對話演完以後（after）。原本在 now（對話開始前）就學會，「學會新菜」的通知比街坊教你的對話先跳出來
-    after: () => { State.learn(f.rid); } };
+    after: () => { if (!G.recipes[f.rid]) State.learn(f.rid); } };
   const at = f.before ? STORY_DAYS.findIndex(e => e.id === f.before) : -1;   // v149：同一天早上要先演的，插在那一段前面
   if (at >= 0) STORY_DAYS.splice(at, 0, def); else STORY_DAYS.push(def);
 }

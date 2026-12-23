@@ -120,7 +120,7 @@ Order35.topic('mohui', 2, [
     opts: [
       { t: '明天我走前面，你跟著我走。', aff: 3, re: [['mohui', '好。'], ['mohui', '那你走慢一點，我才剛學。']] },
       { t: '櫃檯沒事吧？', aff: 1, re: [['mohui', '櫃檯沒事。我的額頭有事。'], ['mohui', '……不過我忍住了，沒回頭看它。']] },
-      { t: '鏡子學走路，本來就不像話。', aff: -3, re: [['mohui', '……'], ['mohui', '說得也是。那我回櫃檯後面掛著好了。']] },
+      { t: '撞成這樣，還是站著別動比較好。', aff: -3, re: [['mohui', '我掛在牆上幾百年，都沒有動過。'], ['mohui', '……好不容易才下來走，讓我再撞幾次吧。']] },
     ] },
 ]);
 
@@ -145,7 +145,7 @@ Order35.topic('mohui', 2, [
   }
 
   // ---------- 瑤光：投宿那天早上不一定下雪；金鈴不在客棧時換阿蓮開口（v155：上門改成天亮前，早上演） ----------
-  Order35.day('legend_yaoguang', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('下雪的清晨，') ? ['narr', l[1].replace('下雪的清晨，天還沒亮，', '天快亮的時候，')] : l)));
+  Order35.day('legend_yaoguang', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('下雪的清晨，') ? ['narr', l[1].replace('下雪的清晨，天還沒亮，', '天快亮的時候，')] : l[0] === 'player' && l[1].endsWith('外頭雪大。') ? ['player', l[1].replace('外頭雪大。', '外頭風涼。')] : l)));
   const yg2 = BOND_EVENTS.yaoguang && BOND_EVENTS.yaoguang[2];
   if (yg2) Order35.bond('yaoguang', 2, [{ when: () => !G.companions.jinling,
     lines: yg2.lines.map(l => (l[0] === 'jinling' ? ['lian', '……這樣的擺盤，阿蓮連想都沒有想過。'] : l)) }]);
@@ -192,7 +192,7 @@ Order35.topic('mohui', 2, [
   if (hmq && hmq[1]) Order35.step('huiming', 1, [{ when: () => bondsOf('huiming') >= 2,
     lines: swap(swap(hmq[1].lines,
       '鬧饑荒那年，他把最後一塊肉燒給了貧僧。那是貧僧這輩子最後一口葷。', '那年他燒給貧僧的最後一塊，就是這道菜。那是貧僧這輩子最後一口葷。'),
-      '所以禪師一直在找那個味道。', '這一盤，找到了嗎？') }]);
+      '所以禪師一直在找那個味道。', '禪師一直在找的，就是那個味道吧。這一盤，找到了嗎？') }]);
 
   // ---------- 血手廚魔：宗主的「好吃」可能先由食盒帶回來（原文改寫後已經不寫「除夕前」，日期不用再換） ----------
   const xs2 = BOND_EVENTS.xueshou && BOND_EVENTS.xueshou[2];
@@ -295,7 +295,7 @@ Order35.step('aishan', 4, [
   if (r2) Order35.bond('ruyan', 2, [{ when: () => mq('ruyan') >= 2,
     lines: swap(r2, '我本來打算，等故事收集夠了就離開。', '我本來打算，等戲單上的名字都圈上了就離開。') }]);
 
-  // ---------- 金鈴：好感 90 已經回絕過金鼎樓一次；娘的字條是專屬支線第三步才收到的 ----------
+  // ---------- 金鈴：好感 90 已經替金鼎樓做過一天壽宴（2026-12-24 改，原本是回絕過一次）；娘的字條是專屬支線第三步才收到的 ----------
   Order35.heartEnd('jinling', (L) => {
     let out = L;
     if (bondsOf('jinling') >= 3) out = swap(out, '金鼎樓派人來請金鈴回去掌勺，帶來的聘書比菜單還厚。', '金鼎樓又派人來請金鈴回去掌勺，這回帶來的聘書比菜單還厚。');
@@ -358,7 +358,8 @@ Order35.step('aishan', 4, [
       ['haire', '今年，是我自己下了燈塔，走到你的門口。'],
       ['haire', '……我等過很多船。這一次，換我自己上岸。'],
       hbEnd] },
-    { when: () => beatBefore('guiao'), lines: [
+    // v198：真結局之後的新世界，海若也不記得以前的事（story-11 的 v198newworld 另外有一段）
+    { when: () => beatBefore('guiao') && !Final.broken(), lines: [
       ['haire', '{P}，你知道嗎？你不是第一次來燈塔了。'],
       ['haire', '可是那一年過完以後，一切又從頭來過，我又站回了塔上。'],
       ['haire', '今年你又來了。你打倒了巨鰲，把我帶上了岸。'],
@@ -372,7 +373,7 @@ Order35.step('aishan', 4, [
   // ---------- 海若：上一輪住過客棧的話不是「第一個」冬天；自己上門的那一輪，戀人結局的燈塔 ----------
   Order35.heartEnd('haire', (L) => {
     let out = L;
-    if (met('haire')) out = swap(out, '{P}，你知道嗎？這是第一個不用一個人守的冬天。', '{P}，你知道嗎？今年冬天，又不用一個人守了。');
+    if (met('haire') && !Final.broken()) out = swap(out, '{P}，你知道嗎？這是第一個不用一個人守的冬天。', '{P}，你知道嗎？今年冬天，又不用一個人守了。');
     if (hrSelf()) out = swap(out, '可是這一年不一樣。你自己走到燈塔下面，抬頭看見了我。', '可是這一年不一樣。是我自己走到了你的門口。');
     if (!Story.boss('guiao')) out = swap(out, '海若帶你登上燈塔的最頂層。燈還亮著，海眼已經不再轉了。', '海若帶你登上燈塔的最頂層。燈還亮著，海眼在底下慢慢地轉。');
     return out;
@@ -381,7 +382,7 @@ Order35.step('aishan', 4, [
   // ---------- 莫回：鏡子「第一次照出他」只在專屬支線說（羈絆三的原文改寫後已經不這樣寫，不用再換） ----------
   const ms = MATE_QUESTS.mohui && MATE_QUESTS.mohui.steps;
   if (ms && ms[2] && Array.isArray(ms[2].lines)) Order35.step('mohui', 2, [{ when: () => bondsOf('mohui') >= 3,
-    lines: swap(ms[2].lines, '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡，第一次映出了一個白衣人的身影——有些模糊，可是真的照出來了。', '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡那個白衣人的身影，比平常清楚了一些。')
+    lines: swap(ms[2].lines, '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡，第一次映出了一個白衣人的身影，有些模糊，可是真的照出來了。', '他掌心的鏡痕亮了一下，慢慢淡去。銅鏡裡那個白衣人的身影，比平常清楚了一些。')
       .filter(l => l[1] !== '……原來我長這個樣子。') }]);
 
   // ---------- 鍾晚：門口的銅鈴，羈絆事件和專屬支線各掛一次 ----------
@@ -413,6 +414,9 @@ Order35.step('aishan', 4, [
     if (bondsOf('guqu') < 3) return text.replace('聽過顧曲彈「雲來」的人', '聽過顧曲彈琵琶的人');
     return text;
   });
+  // ---------- 孫婆婆：「一壺春」的招牌已經掛回側門了（v198） ----------
+  Order35.epi('sunpo', (tier, text) => (ER.f('spSignHung')
+    ? text.replace('孫婆婆說想在客棧側門重開「一壺春」。開起來以後，鎮上的老人家大概每天都會來這裡下棋聊天。', '孫婆婆往後大概還是天天在側門顧著「一壺春」。鎮上的老人家應該也會照樣來下棋聊天，坐到打烊才肯走。') : text));
   Order35.heartEnd('guqu', (L) => {
     let out = L;
     if (bondsOf('guqu') < 3) out = swap(out, '他彈起了「雲來」。琵琶聲在空蕩蕩的大堂裡繞了一圈，又一圈。', '他彈起了一首新曲子。琵琶聲在空蕩蕩的大堂裡繞了一圈，又一圈。');
@@ -449,7 +453,7 @@ Order35.bond('mo', 1, [
     ['mo', '掌櫃，考官說完那句話以後，就當場把在下的卷子撕了。'],
     ['mo', '在下並不後悔。只是……有時候還是會想，讀書究竟是為了什麼。'],
     ['player', '至少在這裡，{妳|你}的算盤讓大家都吃得上飯。'],
-    ['mo', '……掌櫃這一句話，勝過在下讀十年書。'],
+    ['mo', '……掌櫃，剛才那句能不能再說一次？在下想抄在帳本第一頁。哪天又想不通了，翻開就看得到。'],
   ] },
 ]);
 
@@ -512,7 +516,7 @@ Order35.heartEnd('mo', (L) => (Story.f('moExamDone')
       ['jiu', '可是那天之後，我一直不肯去想。牠走的路是牠自己選的，我跟自己說，那跟我沒關係。'],
       ['jiu', '擺了那桌酒我才明白，我還在等牠回來喝這一杯。今天天快亮的時候，我把那杯酒喝了。'],
       ['narr', '她低下頭，手指輕輕摸著膝上那縷新長出來的雪白狐毛，過了好一陣子，眼裡的難過才散去。'],
-      ['jiu', '第九條尾巴，就是那時候長出來的。牠倒下的那天它都沒動靜。原來卡住的不是牠，是我心裡這筆兄妹的舊帳。'],
+      ['jiu', '第九條尾巴，就是那時候長出來的。牠倒下的那天它一點動靜都沒有，我還當它不會來了。結果一杯酒下肚，它就冒出來了，害我打翻半壺。'],
       ['jiu', '喏，這縷毛分你，留著當個念想。別弄丟了，更不准拿去塞枕頭。這可是姊姊五百年的心事呢。'],
     ];
     const mark = () => { G.dungeon.flags.jiuLate = true; return true; };
@@ -632,21 +636,21 @@ const HINT39_PEND = {
   'jiu.3': '那條尾巴，要不要拿回來？帶著她回狐仙古林走一趟吧。',
   'tie.2': '劍胚又裂了。她想換一批好鐵再打一次，帶著她去後山礦坑探險吧。',
   'jinling.2': '那鍋粥的味道找回來了，她想把點心也做出味道。讓客棧多賣些點心吧。',
-  'jinling.3': '字條上寫著鄰縣的柳橋頭，她還拿不定主意。帶著她去桃溪夜市走走吧。',
+  'jinling.3': '字條上寫著鄰縣的柳橋頭，她還拿不定主意。帶著她去桃溪村內的夜市走走吧。',
   'shenyan.2': '{她|他}想把那天上山的路再走一次，帶著{她|他}出門夜探吧。',
-  'ruyan.1': '她想知道慶雲班的人後來都去了哪裡。帶著她去桃溪夜市問問吧。',
+  'ruyan.1': '她想知道慶雲班的人後來都去了哪裡。帶著她去桃溪村內的夜市問問吧。',
   'ruyan.2': '師姊還是沒有消息。等客棧的客人多起來吧。',
   'aishan.1': '他想讓鎮上的人多嚐嚐沙海的味道。讓客棧多賣些沙海菜吧。',
   'baizhi.1': '師父的針包，她還是不敢解開',
   'baizhi.2': '針包解開了，她想去採師父教她認的第一味藥。帶著她去狐仙古林探險吧。',
   'baizhi.3': '師父留下的話，她想好好記下來',
-  'baizhi.4': '她想照師父的法子熬一鍋藥',
+  'baizhi.4': '師父的針包裡還壓著半張沒寫完的方子，她想把它配完',
   'moyu.1': '天冷以後，他想回山腳的舊屋看看',
   'aniu.1': '一頓少吃三碗，還是湊不出束脩。讓阿牛在客棧好好上工吧。',
   'aniu.2': '三兩銀子的束脩，光靠他一個人扛不動',
   'sunpo.2': '那塊茶餅，她還捨不得開。等客棧的茶賣得熱鬧些吧。',
   'hongxiao.2': '最後那個動作，要有人接住她。等客棧的客人多起來，挑一個熱鬧的晚上吧。',
-  'xiaoqi.1': '第七枚銅板，師父沒來得及刻。帶著他去桃溪夜市逛逛吧。',
+  'xiaoqi.1': '第七枚銅板，師父沒來得及刻。帶著他去桃溪村內的夜市逛逛吧。',
   'xiaoqi.2': '暗格裡的紙條，他一直不敢看。先讓他上工分分心吧。',
   'laohuai.1': '他每天都要去後院看那棵小桃樹好幾回',
   'xiefu.1': '程序沒有寫停止的條件，謝夫不知道該怎麼停',
@@ -799,7 +803,7 @@ const Hint39 = {
         }
         return '<li class="dim"><i>・</i>？？？</li>';
       }).join('');
-      return `<div class="quest side mq ${fin ? 'done' : 'active'}"><div class="q-head"><div class="ens-cast">${pts}</div><div class="q-title"><b>${U.esc(e.name)}</b>${e.main ? '<span class="ens-main">主線旁支</span>' : ''}<span class="q-st ${fin ? 'done' : 'active'}">${fin ? '完成' : '進行中'}</span><small>${U.esc(who)}</small></div></div><div class="sub">${tx(e.desc)}</div><ul class="q-steps">${steps}</ul>${fin ? '<div class="sub ens-bonus">默契：兩位以上同隊戰鬥能力 +6%，全員上工經營能力 +3%</div>' : ''}</div>`;
+      return `<div class="quest side mq ${fin ? 'done' : 'active'}"><div class="q-head"><div class="ens-cast">${pts}</div><div class="q-title"><b>${U.esc(e.name)}</b>${e.main ? '<span class="ens-main">主線旁支</span>' : ''}<span class="q-st ${fin ? 'done' : 'active'}">${fin ? '完成' : '進行中'}</span><small>${U.esc(who)}</small></div></div><div class="sub">${tx(e.desc)}</div><ul class="q-steps">${steps}</ul>${fin ? '<div class="sub ens-bonus">默契：兩位以上一起出門，打起來更順手；大家都上工的日子，店裡也更順。</div>' : ''}</div>`;
     }).join('');
     return `<h3>共同支線 <small>${keys.filter(Ens.done).length}/${keys.length}・要參與的夥伴都在客棧；夜裡找其中一位閒聊</small></h3>${cards}`;
   },

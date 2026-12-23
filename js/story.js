@@ -30,7 +30,7 @@ Object.assign(COMPANIONS, {
   },
   ruyan: {
     name: '柳如煙', title: '說書人', lv: 16, attr: { cook: 18, speed: 30, charm: 66, str: 18 }, salary: 90, likes: ['甜', '清'], spec: { cu: ['雲澤'], cat: ['茶酒'] },
-    bio: '走南闖北的女說書人，一把摺扇、一塊驚堂木，說到精彩處能讓滿堂客人忘了動筷子。專門收集各地奇聞，最愛刨根問底。',
+    bio: '走南闖北的女說書人，一把摺扇、一塊醒木，說到精彩處能讓滿堂客人忘了動筷子。專門收集各地奇聞，最愛刨根問底。',
     chat: ['話說那天夜裡，月黑風高——少掌櫃，你怎麼先嚇到了？', '好故事跟好菜一樣，火候到了，自然有人捧場。', '今天那桌客人聽到入迷，連點了三壺茶呢。', '你們夜裡出門遇到的事，我都記在本子上了。', '說書人最怕什麼？台下有人比我先說出結局。'],
   },
   aishan: {
@@ -94,10 +94,13 @@ Object.assign(BOND_EVENTS, {
       ['narr', '小乞兒吃完，對她鞠了個躬才跑走。金鈴在門口站了好一會兒。'],
       ['jinling', '金鼎樓的客人吃完以後，只會挑毛病。……可是他連蒸籠紙都想舔乾淨。'],
       ['jinling', '{P}，這道「水晶蝦餃」的做法我寫給你。這不是金鼎樓的菜，是我自己想出來的。'],], reward: { recipe: 'hargow', attr: ['cook', 4], spec: '煙水' } },
-    { lines: [['jinling', '金鼎樓派人來了，說只要我回去，整間酒樓都是我的。'],
-      ['jinling', '我拒絕了。'],
-      ['jinling', '那裡的灶台又大又亮，可是菜做好了以後，連一個搶著試吃的人都沒有。'],
-      ['jinling', '所以，以後雲來客棧的灶，我跟阿蓮一人一半！說好了！'],], reward: { attr: ['cook', 6], rep: 80 } },
+    { lines: [['narr', '金鈴天沒亮就出了門，天黑才回來，袖子上沾著別人家灶房的油煙味。'],
+      ['jinling', '縣城有位老太太過八十大壽，訂的是金鼎樓的席面。偏偏大廚病倒了，灶上的老師傅昨天半夜跑來求我，就求這一天。'],
+      ['jinling', '我去了。……先說好，我是去老太太家裡做菜，沒有踏進金鼎樓的門。'],
+      ['narr', '她把一張寫滿字的菜單攤在桌上。最後一行「金縷羹」三個字被劃掉了，旁邊寫著「陽春麵」。'],
+      ['jinling', '那道羹光是擺盤就要三刻鐘，端上去早就涼了。我把它劃掉，煮了一碗麵。老太太連湯都喝完了，還問我是跟誰學的。'],
+      ['player', '妳怎麼說？'],
+      ['jinling', '……我說，是桃溪鎮一間客棧教我的。你笑什麼！灶上那鍋湯是誰熬的？淡了。讓開，我來。'],], reward: { attr: ['cook', 6], rep: 80 } },
   ],
   shenyan: [
     { lines: [['narr', '入夜剛巡完街，沈硯坐在院子石凳上擦著鐵尺。那把鐵尺早就亮得能照出人影了，{她|他}卻還是沒停手。'],
@@ -241,7 +244,7 @@ STORY.join_mo = [
 STORY.letter2 = [
   ['narr', '八月初一，叔父又捎來一封信。'],
   ['uncle', '「{P}，我要找的人已經見到了。二十年前的舊事，我們正在想辦法了結。」'],
-  ['uncle', '「客棧名聲「{REP}」，{COMMENT}」'],
+  ['uncle', '「路上遇到從桃溪過來的商隊，他們說我們客棧現在是『{REP}』。{COMMENT}」'],
   ['uncle', '「年底我就回去。我託食仙老友在十二月替我來嚐嚐你的手藝。他自己不方便下山，說會派個徒弟來。你好好準備吧。」'],
   ['player', '（他要找的人到底是誰，信裡還是一個字都沒有寫。）'],
 ];
@@ -250,10 +253,13 @@ STORY.letter2 = [
 // kind：main 影響結局｜side 影響寶物、菜譜、夥伴
 // v25：m1～m3 改列為角色支線（v25saga.js 把 kind 改成 side），真正的主線是 v25saga.js 的 x1～x4
 // steps[].done() 判斷完成；hint 是未完成時的提示
+// v198：任務說明（desc）只寫演到現在已經知道的事，後面才會講出來的，等演過那一段才換上去。QD(旗標)＝那一段演過了沒有
+const QD = (...ks) => typeof G !== 'undefined' && !!G && ks.some(k => !!Story.f(k));
 const QUESTS = [
   { id: 'm1', kind: 'main', name: '林家沉冤', cast: ['lian', 'jinling'],
     teaser: '二月，有人會上門打雲來客棧的主意……',
-    desc: '十二年前，御廚林家因一道壽宴菜被抄家。阿蓮是林家僅存的血脈，而縣城金鼎樓的金大福，似乎知道些什麼。',
+    get desc() { return QD('m1Ledger', 'm1Trial') || (typeof G !== 'undefined' && G && Story.bonds('lian') >= 2) ? '十二年前，御廚林家因一道壽宴菜被抄家。阿蓮是林家僅存的血脈，而縣城金鼎樓的金大福，似乎知道些什麼。'
+      : '縣城金鼎樓的金大福想買下雲來客棧。阿蓮一看到他，臉色就白了。十二年前她爺爺做菜的那場壽宴上，他也在。'; },
     started: () => Story.f('m1Start'),
     steps: [
       { text: '金鼎樓東家金大福上門，想買下雲來客棧', done: () => Story.f('m1Start') },
@@ -272,7 +278,8 @@ const QUESTS = [
     } },
   { id: 'm2', kind: 'main', name: '古墓夜哭', cast: ['shenyan', 'xuan'],
     teaser: '荒山那頭，夜裡似乎有綠色的火光……',
-    desc: '荒山古墓一帶接連有人失蹤，夜裡傳來哭聲。縣衙捕快沈硯為此住進客棧，而古墓深處沉睡著前朝的鎮北將軍。',
+    get desc() { return QD('keeperTold') || (typeof G !== 'undefined' && G && Story.boss('zombieking')) ? '荒山古墓一帶接連有人失蹤，夜裡傳來哭聲。縣衙捕快沈硯為此住進客棧，而古墓深處沉睡著前朝的鎮北將軍。'
+      : '荒山古墓一帶，三個月裡失蹤了五個樵夫，夜裡還看得到綠色的火光。縣衙捕快沈硯為了查這件案子，住進了客棧。'; },
     started: () => Story.f('m2Start'),
     steps: [
       { text: '捕快沈硯住進客棧查案', done: () => Story.f('m2Start') },
@@ -291,7 +298,8 @@ const QUESTS = [
     } },
   { id: 'm3', kind: 'main', name: '狐仙舊約', cast: ['jiu'],
     teaser: '四月，一陣香風會吹進客棧……',
-    desc: '神祕的狐仙胡九娘似乎認得這間客棧，也認得叔父。叔父口中的「舊事」，與狐仙古林深處的封印有關。',
+    get desc() { return QD('m3Truth', 'foxGraveJiu') ? '狐仙胡九娘認得這間客棧，也認得叔父。二十年前的那件舊事，跟狐仙古林深處的封印有關。'
+      : '狐仙胡九娘住進了客棧。她說自己只是下山遊玩，卻知道靠窗的那間房在哪裡，還對著門口的舊匾額看了很久。'; },
     started: () => Story.f('m3Start'),
     steps: [
       { text: '狐仙胡九娘來到客棧', done: () => Story.f('m3Start') },
@@ -318,13 +326,16 @@ const QUESTS = [
     ],
     result: () => Story.f('qingChoice') === 'leave' ? (Story.f('qingLetter') ? '離開・收到來信' : '離開') : Story.f('qingChoice') === 'stay' ? ((Story.bonds('qing') >= 2 || (typeof R52 !== 'undefined' && R52.joined52('qing'))) ? '留下' : null) : null },
   { id: 's2', kind: 'side', name: '天外隕鐵', cast: ['tie'], reward: '夥伴、傳家道具',
-    teaser: '後山礦坑的深處，傳來叮叮噹噹的聲音……', desc: '鑄劍世家的女兒為了尋找天外隕鐵，獨自闖進了後山礦坑。',
+    teaser: '後山礦坑的深處，傳來叮叮噹噹的聲音……', 
+    get desc() { return typeof G !== 'undefined' && G && G.companions.tie ? '鑄劍世家的女兒姜鐵兒想替爹找一塊天外隕鐵，一個人闖進了後山礦坑。'
+      : QD('tieHint') ? '礦工留下的工簿上寫著，暗河那頭傳來叮叮噹噹的打鐵聲。是誰會在那麼深的地方打鐵？'
+        : '聽說後山礦坑的深處，有時會傳出叮叮噹噹的聲音。'; },
     // v123：第一次到後山礦坑，跳出「有人走過的痕跡」（旗標 tieTrace，story-09 的 v123trace）才解鎖。v126 起要走到第二層「廢棄礦坑」才跳
     //   姜鐵兒不會被困在礦坑的時候（已經加入，或這一輪會自己上門）照舊：走到礦坑就算
     started: () => !!(Story.f('tieTrace') || Story.f('tieHint') || (Story.st().qOpen || {}).s2 != null
       || ((G.dungeon.reach.quarry || 0) >= 1 && (G.companions.tie || (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie'))))),
     steps: [
-      { text: '在礦坑撿到礦工日誌', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
+      { text: '在礦坑撿到礦工的工簿', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
       { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
       // v138（2026-12-18 使用者要求）：隕鐵帶回客棧，隔天早上姜鐵兒打好菜刀（s2_forge），在隕鐵上認出爹的鑿痕，才有下一步。
@@ -469,6 +480,7 @@ const STORY_DAYS = [
       ['jinling', '……這是我從我爹的密室裡偷出來的。'],
       ['jinling', '十二年前，林老御廚做的那道壽宴菜……是我爹買通了幫廚，在湯裡下了藥。貴人吃了中毒，林家就被抄了。御膳房的差事也就這樣落到了金鼎樓手裡。'],
       ['lian', '……爺爺……'],
+      ['narr', '阿蓮把帳冊接過去，翻到那一頁，手指在那行字上停了很久。灶上的水滾了，沒有人去掀鍋蓋。'],
       ['jinling', '我不知道該怎麼面對妳。金鼎樓那塊金字招牌……是偷來的。'],
       ['lian', '……下藥的不是妳。這本帳，是妳抱著跑來的。'],
       ['jinling', '我不回金鼎樓了。如果你們不嫌棄……讓我留下來。我要用自己的手，做一道乾乾淨淨的菜。'],
@@ -596,7 +608,7 @@ const STORY_DAYS = [
     lines: () => [
       ['narr', '五月初二，駝鈴叮噹，一支沙海駝隊在客棧門口停下借宿。'],
       ['aishan', '掌櫃的，打擾了！我是駝隊的廚子，艾山。'],
-      ['aishan', '前幾晚我們在桃溪河畔紮營，我母親留給我的香料袋……不見了。也可能是掉在後山的石場。'],
+      ['aishan', '前幾晚我們在桃溪河畔紮營，我娘留給我的香料袋……不見了。也可能是掉在後山的石場。'],
       ['aishan', '那個袋子對我很重要。駝隊會在鎮上休整到八月底。如果你們夜裡出門，能不能幫我留意一下？'],
       ['aishan', '袋子已經舊了，不值什麼錢。可是我離家以後，身上只剩這一樣她的東西。'],
     ], now: () => { Story.set('spiceQuest'); Story.set('spiceDay', G.day); } },   // v138：香料袋隔天以後才撿得到
@@ -651,7 +663,7 @@ const STORY_DAYS = [
     }, now: () => Story.set('qingLetter') },
   // —— 叔父來信 ——
   { id: 'letter1', day: SD(4, 1), lines: () => State.letterLines(STORY.letter1, 500) },
-  { id: 'letter2', day: SD(8, 1), lines: () => State.letterLines(STORY.letter2, 2000) },
+  { id: 'letter2', day: SD(8, 1), lines: () => State.letterLines(STORY.letter2, 2000, ['我走的時候可沒教過你這麼多，是你自己學會的。', '比我春天聽說的又好了不少。', '生意慢慢做，別急。先把每一桌客人招呼好就行了。']) },
 ];
 
 // ---------------- 劇情引擎 ----------------
@@ -771,6 +783,7 @@ const Story = {
       if (def.day != null && G.day < def.day) continue;
       if (def.until != null && G.day > def.until) { S.seen[def.id] = true; continue; }
       if (eve ? !def.eve : (def.eve && !late)) continue;
+      if (eve && Story.restEve && !def.restOk) continue;   // v196：公休的晚上只演 restOk 的
       if (def.cond && !def.cond()) continue;
       S.seen[def.id] = true;
       const lines = def.lines();
@@ -787,9 +800,9 @@ const Story = {
   },
   // v155：打烊以後、進入夜晚之前要演的劇情（def.eve）。格式跟 today() 一樣；經過 today() 的每一層（多周目換台詞等），
   //   但不放早上的提示記號（story-09 的 v100quest）、不演早上的帶菜傳聞（ui-02 的 v39bag）
-  tonight() {
-    Story.eve = true;
-    try { return Story.today(); } finally { Story.eve = false; }
+  tonight(rest) {
+    Story.eve = true; Story.restEve = !!rest;
+    try { return Story.today(); } finally { Story.eve = false; Story.restEve = false; }
   },
   // 新完成的主線／支線步驟
   progress() {
@@ -884,7 +897,7 @@ const Story = {
     const lines = R.ask.map(l => [...l]);
     lines[lines.length - 1] = [...lines[lines.length - 1], [
       C('回應這份心意（成為戀人）', () => { G.partner = id; c.aff = 100; for (const k in c.attr) c.attr[k] = Math.min(100, c.attr[k] + 3); G.rep += 50;
-        return [...R.yes, ['narr', `你與${State.name(id)}成為了戀人。（${State.name(id)}全能力 +3、名聲 +50）`]]; }),
+        return [...R.yes, ['narr', `你與${State.name(id)}成為了戀人。（${State.name(id)}全能力 +30、名聲 +50）`]]; }),
       C('珍惜彼此，維持現在的關係', () => { G.confidant = G.confidant || {}; G.confidant[id] = true;
         return [...R.no, ['narr', `${State.name(id)}成了你最信賴的知己。`]]; }),
     ]];
