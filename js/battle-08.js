@@ -3378,7 +3378,7 @@ const SK68 = {
   REGEN_K: 0.35,     // 藥膳：每回合每人回 (基礎 + 廚藝 × 倍率) × 0.35
   REGEN_TURNS: 3,
   CLEANSE_K: 0.3,    // 甘露齋湯：解除異狀時每人回 (基礎 + 廚藝 × 倍率) × 0.3
-  ZEN_TURNS: 3,
+  ZEN_TURNS: 3,      // 放的那一回合不算，之後三回合都有效（v194：以前少算一回合，首領每三回合一次的重擊剛好打在空檔）
   TYPES: { regen: 1, qi: 1, cleanse: 1, zen: 1, cover: 1 },
   run() { return typeof Explore !== 'undefined' ? Explore.run : null; },
   alive(r) { return r && r.hp && typeof HP42 !== 'undefined' ? HP42.alive(r) : (r ? r.party.slice() : []); },
@@ -3418,9 +3418,9 @@ const SK68 = {
     desc: '一缽清湯，喝下去心就定了。解除全隊的中毒、虛弱、封氣和魅惑，每個人再回復一點生命',
   }, ['one', 'all', 'once']);
   set('huiming', '醍醐灌頂', {
-    type: 'zen', ward: 0.85, once: true, cost: 6,
-    desc: '一掌拍在背心，讓大家心神清明。之後三回合，全隊不會陷入中毒、虛弱、封氣，受到的傷害 -15%（每場一次）',
-  }, ['pct', 'pctFix']);
+    type: 'zen', ward: 0.85, cost: 6,
+    desc: '一掌拍在背心，讓大家心神清明。之後三回合，全隊不會陷入中毒、虛弱、封氣，受到的傷害 -15%，會心提高',
+  }, ['pct', 'pctFix', 'once']);
   // 阿牛
   set('aniu', '鐵肩硬扛', {
     type: 'cover', cut: 0.65, ctr: 0.8, cost: 4,
@@ -3514,9 +3514,9 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       Explore.emit('heal', { id });
       Explore.log(`${name}使出「${s.name}」，${had ? '大家身上的異狀都解除了' : '大家的心定了下來'}${healTxt ? `，${healTxt}` : ''}。`, 'good');
     } else if (s.type === 'zen') {
-      b.zen = { until: b.round + SK68.ZEN_TURNS - 1, ward: s.ward || 0.85, name: s.name };
+      b.zen = { until: b.round + SK68.ZEN_TURNS, ward: s.ward || 0.85, crit: s.crit194 || 0, name: s.name };
       Explore.emit('buff', { id });
-      Explore.log(`${name}使出「${s.name}」，大家心神清明。之後三回合不會陷入異狀，受到的傷害 -${Math.round((1 - b.zen.ward) * 100)}%。`, 'good');
+      Explore.log(`${name}使出「${s.name}」，大家心神清明。之後三回合不會陷入異狀，受到的傷害 -${Math.round((1 - b.zen.ward) * 100)}%${b.zen.crit ? '，更容易打出會心一擊' : ''}。`, 'good');
     } else if (s.type === 'cover') {
       b.cover = { by: id, cut: s.cut || 0.65, ctr: s.ctr || 0.8, name: s.name };
       Explore.emit('guard', { id, skill: true });
@@ -3596,9 +3596,10 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     if (!b || r.over) return h;
     const parts = [];
     if (b.regen && b.regen.left > 0) parts.push(`${b.regen.name}（剩 ${b.regen.left} 回合）`);
-    if (SK68.zenOn(b)) parts.push(`${b.zen.name}（剩 ${b.zen.until - b.round + 1} 回合）`);
+    if (SK68.zenOn(b)) parts.push(`${b.zen.name}（剩 ${Math.min(SK68.ZEN_TURNS, b.zen.until - b.round + 1)} 回合）`);
     const cv = r.hp ? SK68.coverOn(r, b) : null;
     if (cv) parts.push(`${State.name(cv.by)}擋在前面`);
+    if (Martial.liftOn(b)) parts.push(`${b.lift194.name}（剩 ${Math.min(b.lift194.turns, b.lift194.until - b.round + 1)} 回合）`);
     return parts.length ? h + `<div class="ex-st ex-st68">${parts.join('・')}</div>` : h;
   }, Explore);
 })();
@@ -3620,7 +3621,10 @@ if (typeof autoPlan === 'function') {
     for (const t of SK68.alive(r)) { const m = b.mst[t]; if (!m) continue; if (m.seal > 0 || m.weak > 0) return true; poison += m.poison || 0; }
     return poison >= 2;
   };
-  const wantZen = (b, r) => (b.boss || b.elite || r.arena) ? (b.round <= 2 || b.charging) : (statusFoe(b) && b.round <= 3);
+  // v194（作者 2026-12-23：慧明禪師加強）：醍醐灌頂可以重複用，硬仗裡效果過了就再放一次
+  const wantZen = (b, r) => (b.boss || b.elite || r.arena) || (statusFoe(b) && b.round <= 3);
+  // v194：潮聲唱完大家出手會變重，硬仗裡效果過了就再唱，但是留最後一次補血
+  const wantSong = (id, s, b, r) => hard(b, r) && b.hp > 0 && !Martial.liftOn(b) && ((b.usedN || {})[id + ':' + s.name] || 0) < Skills.HEAL_TIMES - 1;
   const wantRegen = (b, r) => (hard(b, r) && (lowest(r) < 0.85 || b.charging)) || (Explore.hpLow && Explore.hpLow(r, thOf(b) + 0.1));
   const wantQi = (b, r) => {
     const a = SK68.alive(r); if (!a.length) return false;
@@ -3633,7 +3637,7 @@ if (typeof autoPlan === 'function') {
     if (!b || !r || r.over || !plan) return plan;
     if (typeof Brew !== 'undefined') { const m = Brew.stOf(b, id); if (m && m.seal > 0) return plan; }   // 封氣：放不出招式
     const qiNow = Explore.qiLeft ? Explore.qiLeft(id, r) : 999;
-    const mine = Skills.actives(id).filter(s => SK68.TYPES[s.type] && (!s.once || !b.used[id + ':' + s.name]) && qiNow >= (Explore.qiCost ? Explore.qiCost(s) : 0));
+    const mine = Skills.actives(id).filter(s => (SK68.TYPES[s.type] || s.lift) && (!s.once || !b.used[id + ':' + s.name]) && qiNow >= (Explore.qiCost ? Explore.qiCost(s) : 0));
     if (!mine.length) return plan;
     const pick = (t) => mine.find(s => s.type === t);
     const P = plan.kind === 'potion' ? POTIONS[plan.potion] : null;
@@ -3650,7 +3654,9 @@ if (typeof autoPlan === 'function') {
     // 蓄力時原本要護體、定身、打斷、削弱的，照舊
     if (b.charging && plan.kind === 'skill' && plan.skill && (plan.skill.type === 'guard' || plan.skill.stun || plan.skill.interrupt || plan.skill.weak)) return plan;
     if (pick('cleanse') && needCleanse(b, r)) return { kind: 'skill', skill: pick('cleanse') };
-    if (pick('zen') && !SK68.zenOn(b) && wantZen(b, r)) return { kind: 'skill', skill: pick('zen') };
+    if (pick('zen') && !(SK68.zenOn(b) && b.zen.until > b.round) && wantZen(b, r)) return { kind: 'skill', skill: pick('zen') };
+    const song = mine.find(s => s.lift);
+    if (song && wantSong(id, song, b, r)) return { kind: 'skill', skill: song };
     if (pick('regen') && !(b.regen && b.regen.left > 0) && wantRegen(b, r)) return { kind: 'skill', skill: pick('regen') };
     if (pick('qi') && wantQi(b, r)) return { kind: 'skill', skill: pick('qi') };
     return plan;
@@ -3666,7 +3672,7 @@ if (typeof autoPlan === 'function') {
 //  ・戰力排名高的（瑤光、劍無歸、鍾晚、玄塵）只多一點自身能力；排名低的給比較有用的招式
 //  ・採集系（青苗、阿牛、秋水、槐伯、孫婆婆）補戰鬥裡沒有人做的事，多半是「有機會」發生的奇效
 //  ・被動效果寫在 fx69（只算學會的人自己，不和別人的同類效果疊算）
-//      self 自身戰鬥能力倍率｜hpUp 自身生命上限｜rage 低血加攻｜psnP 打中有機會中毒｜echo 有機會追加一擊
+//      self 自身戰鬥能力倍率｜hpUp 自身生命上限｜rage 低血加攻｜psnP 打中有機會中毒｜psnK 打中毒的敵人加傷（v194）｜echo 有機會追加一擊
 //      drain 打中有機會替隊友回血｜snare 開場獸夾｜bossDmg 對頭目傷害｜puppet 開場傀儡擋傷｜hot 破防後全隊加傷
 //      counter 被打中有機會反擊｜leech 傷害回自己的血｜qiStart 開場回氣｜feast 打倒敵人全隊回血
 //      sweet 隊友危急時有機會馬上補血｜tea 每回合回一點血和氣｜lamp 隊友倒下時有機會喚醒
@@ -3700,7 +3706,7 @@ const SK69 = {
     for (const key in x) {
       const v = x[key];
       if (key === 'self') { o.self = {}; for (const t in v) o.self[t] = up(v[t]); }
-      else if (key === 'hpUp' || key === 'bossDmg' || key === 'hot') o[key] = up(v);
+      else if (key === 'hpUp' || key === 'bossDmg' || key === 'hot' || key === 'psnK') o[key] = up(v);
       else if (key === 'rage') o.rage = { th: v.th, mul: up(v.mul) };
       else if (key === 'psnP') o.psnP = cap(v, 0.6);
       else if (key === 'echo' || key === 'counter') o[key] = Object.assign({}, v, { p: cap(v.p, 0.6) });
@@ -3724,7 +3730,7 @@ const SK69 = {
   },
   mostHurt(r) { return SK69.hpOn(r) ? HP42.mostHurt(r) : (r ? r.party[0] : null); },
   foes(b) { return b ? [b, ...(Explore.liveAdds ? Explore.liveAdds(b) : [])].filter(x => x && x.hp > 0) : []; },
-  critOn(b) { return b && b.crit69 ? b.crit69.amt : 0; },
+  critOn(b) { return b ? (b.crit69 ? b.crit69.amt : 0) + (SK68.zenOn(b) ? b.zen.crit || 0 : 0) : 0; },   // 點睛＋醍醐灌頂（v194）
   dodgeOn(b) { return b && b.dodge69 && b.round <= b.dodge69.until ? b.dodge69.amt : 0; },
 };
 
@@ -3864,6 +3870,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     const rg = SK69.own(id, 'rage'); if (rg && SK69.hpOn(r) && SK69.ratio(r, id) < rg.th) m *= rg.mul;
     const bd = SK69.own(id, 'bossDmg'); if (bd && x === b && b.boss) m *= bd;
     if (b && b.broken && b.hot69) m *= b.hot69;
+    const pk = SK69.own(id, 'psnK'); if (pk && x.psn65 && x.psn65.left > 0) m *= pk;   // 狐火附骨：敵人身上有毒，燒得更旺
     const q = SK69.q; if (q && q.exec && x.hpMax && x.hp / x.hpMax < q.exec.th) { m *= q.exec.mul; q.execHit = true; }
     return raw * m;
   };
@@ -5424,7 +5431,7 @@ const DESC75 = {
   'jiu|狐火': ['青丘的真火', '單體術法攻擊 ×2.4，無視敵人的防禦'],
   'jiu|狐火燎原': ['青色狐火燒成一片', '群體術法攻擊 ×1.3'],
   'jiu|狐仙之眼': ['狐仙看得見埋在土裡的寶貝', '找到寶物的機率 ×1.5'],
-  'jiu|狐火附骨': ['狐火沾上身就甩不掉', '胡九娘打中敵人時，有機會讓敵人中毒'],
+  'jiu|狐火附骨': ['狐火沾上身就甩不掉', '胡九娘打中敵人時，有機會讓敵人中毒，打中毒的敵人傷害 +35%'],
   // —— 姜鐵兒 ——
   'tie|破甲錘': ['一錘敲碎敵人的盔甲', '單體物理攻擊 ×1.5，擊碎敵人的防禦，對岩石再 ×1.35、對機關再 ×1.15'],
   'tie|隕鐵開天錘': ['隕鐵大錘往地上一砸', '群體物理攻擊 ×1.2，敲碎主將的防禦，對岩石再 ×1.35、對機關再 ×1.15'],
@@ -5496,7 +5503,7 @@ const DESC75 = {
   'sunpo|四十年茶經': ['四十年的泡茶心得', '茶葉和藥材每次收成 +1，料理踢館做茶酒時評分 +15'],
   'sunpo|陳年老茶': ['隨身帶著一壺陳年老茶', '每回合結束時全隊回復一點生命和真氣，偶爾還能解掉一個人身上的中毒或虛弱'],
   // —— 海若 ——
-  'haire|潮聲': ['唱一段東海的潮聲', '恢復全場隊友生命，才藝越高回得越多，每場限用三次'],
+  'haire|潮聲': ['唱一段東海的潮聲', '恢復全場隊友生命，才藝越高回得越多，之後三回合全隊傷害 +40%，每場限用三次'],
   'haire|漁火謠': ['在表演台上唱東海的漁歌', '同一層樓的客人等菜更有耐心，小費 +4%'],
   'haire|長明燈': ['點起長明燈連角落的灰塵都看得見', '表演時所有雜役體魄 +80，每場戰鬥後全隊回復 4% 生命'],
   'haire|歸航燈': ['替夜裡的船點一盞燈', '隊友倒下時，海若有機會馬上用歌聲把人喚回來，生命回到四分之一，每場限一次'],
@@ -5547,7 +5554,7 @@ const DESC75 = {
   'laohuai|蜂箱': ['田邊擺了幾個蜂箱', '做農活的日子有機會收到蜂蜜'],
   // —— 慧明 ——
   'huiming|甘露齋湯': ['一缽清湯喝下去心就定了', '解除全隊的中毒、虛弱、封氣和魅惑，每個人再回復一點生命'],
-  'huiming|醍醐灌頂': ['一掌拍在背心讓人心神清明', '之後三回合全隊不會中毒、虛弱、封氣，受到的傷害 -15%，每場限用一次'],
+  'huiming|醍醐灌頂': ['一掌拍在背心讓人心神清明', '之後三回合全隊不會中毒、虛弱、封氣，受到的傷害 -15%，會心 +40%'],
   'huiming|以素仿葷': ['素菜做得比肉還像肉', '掌勺時廚藝 +70'],
   'huiming|一缽千家': ['托著缽走過千家門口', '跑堂時口才 +80，料理踢館掌勺評分 +8，受到亡者、鬼魅的傷害 -15%'],
   // —— 血手廚魔 ——

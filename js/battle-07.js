@@ -893,6 +893,12 @@ const HP42 = {
     Explore.cast(id, s, ['party']);
     Explore.emit('heal', { id });
     Explore.log(`${name}使出「${s.name}」，${HP42.healText(got)}。`, 'good');
+    // v194（作者 2026-12-23：海若加強）：帶 lift 的回復招式，之後幾回合全隊出手變重（倍率在 Martial.buff 算）
+    if (s.lift && r.battle) {
+      r.battle.lift194 = { k: s.lift.k, turns: s.lift.turns, until: r.battle.round + s.lift.turns, name: s.name };
+      Explore.emit('buff', { id });
+      Explore.log('大家的力氣也跟著回來了，出手比剛才重。', 'good');
+    }
     return got.reduce((a, x) => a + x.n, 0);
   },
   // 回復藥：單體的給傷得最重的人，全體的分給每個人

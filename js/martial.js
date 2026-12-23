@@ -104,7 +104,12 @@ const Martial = {
   eff(id) { const e = Martial.eff999(id); for (const k in e) e[k] /= CB_SCALE; return e; },
   mastery(id) { return WEAPON_MASTERY[id] || 1; },
   gearVal(id, w, k) { const v = (w && w[k]) || 0, t = Martial.accOf(id); return (v > 0 ? Math.round(v * Martial.mastery(id)) : v) + ((t && t[k]) || 0); },
-  buff() { const r = typeof Explore !== 'undefined' && Explore.run; return (r && r.battle && r.battle.buffMul) || 1; },
+  // 全隊出手的倍率：樂曲（整場，buffMul）× 潮聲（幾回合，lift194，v194）
+  liftOn(b) { return !!(b && b.lift194 && b.round <= b.lift194.until); },
+  buff() {
+    const r = typeof Explore !== 'undefined' && Explore.run, b = r && r.battle;
+    return b ? (b.buffMul || 1) * (Martial.liftOn(b) ? b.lift194.k : 1) : 1;
+  },
   // 主要靠哪一種攻擊（決定實戰經驗加在武力還是靈力）
   mainStat(id) {
     const acts = (typeof Skills !== 'undefined' ? Skills.list(id) : []).filter(s => s.kind === 'active' && (s.type === 'atk' || s.type === 'mag'));
