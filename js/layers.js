@@ -521,7 +521,7 @@ const LAYER_ORDER = {
   'VFX.wuming': ['v148pxfx'],
   'VFX.xinghe': ['v148pxfx'],
   'UI.tabFarm': ['v39ui'],
-  'UI.tabInn': ['v39ui', 'v25balance', 'v115pace'],
+  'UI.tabInn': ['v39ui', 'v25balance'],
   'UI.tabMarket': ['v43ui', 'v39shop', 'v31armor', 'v25cook', 'v25stats', 'martial'],
   'UI.tabMenu': ['v44b', 'v44rebal', 'v42menu', 'v49ui'],
   'UI.tabResearch': ['v111forge', 'v37brew'],

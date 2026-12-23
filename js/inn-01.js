@@ -212,7 +212,7 @@ const Ops = {
     // v161（作者 2026-12-20）：早上還在睡、晚一點才下樓的人，頭像淡掉，寫幾點上工
     const late = ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && typeof Sim !== 'undefined' && Sim.lateOf ? Sim.lateOf(id) : 0;
     return `<button class="ops-slot ${late ? 'late161' : ''}" style="--jc:${col}" data-act="opsSlot" data-job="${job}" data-i="${i}" title="${U.esc(State.name(id))}：體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `（太累，手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%）` : ''}${late ? `・早上還在睡，${Ops.lateText(late)}` : ''}・點一下換人">
-      ${Ops.pt(id, 3)}<b>${U.esc(State.name(id))}</b>${late ? `<small class="late161t">${Ops.lateText(late)}</small>` : ''}${UI.bar(c.stamina, State.maxSta(id), p < 0.4 ? 'red' : 'green')}</button>`;
+      ${Ops.pt(id, 3)}<b>${U.esc(State.name(id))}</b>${late ? `<small class="late161t">${Ops.lateText(late)}</small>` : ''}${UI.bar(c.stamina, State.maxSta(id), p < 0.4 ? 'red' : 'green')}${Tired115.tag(id)}</button>`;
   },
   boardHTML() {
     const rows = Ops.jobs().map(j => {
@@ -235,10 +235,10 @@ const Ops = {
       return `<div class="ops-row"><span class="ops-job" style="--jc:${OPS_JOB_COLOR[j]}"><b>${JOBS[j].name}</b><small>${occ.length}/${State.jobMax(j) > 9 ? '∞' : State.jobMax(j)}</small></span><div class="ops-slots${two ? ' fl162' : ''}">${cells}</div></div>`;
     }).join('');
     const rest = State.joined().filter(id => State.available(id) && G.companions[id].job === 'rest');
-    const away = State.joined().filter(id => !State.available(id));
+    const away = State.joined().filter(id => !State.available(id)), due = Tired115.dueOn();
     const chip = (id, off) => { const c = G.companions[id]; return `<button class="ops-chip ${off ? 'off' : ''}" data-act="opsMate" data-id="${id}" ${off ? 'disabled' : ''} title="${U.esc(State.name(id))}${off ? '（外出中）' : '：點一下排工作'}">${Ops.pt(id, 2)}<b>${U.esc(State.name(id))}</b>${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')}</button>`; };
     return `<div class="ops-board">${rows}
-      <div class="ops-row rest"><span class="ops-job" style="--jc:${OPS_JOB_COLOR.rest}"><b>休息</b><small>${rest.length}</small></span><div class="ops-slots">${rest.map(id => chip(id)).join('') || '<small class="ops-none">沒有人在休息</small>'}${away.map(id => chip(id, true)).join('')}</div></div></div>`;
+      <div class="ops-row rest"><span class="ops-job" style="--jc:${OPS_JOB_COLOR.rest}"><b>休息</b><small>${rest.length}</small></span><div class="ops-slots">${rest.map(id => chip(id)).join('') || '<small class="ops-none">沒有人在休息</small>'}${away.map(id => chip(id, true)).join('')}</div></div>${due.length ? `<p class="hint red">${due.map(id => U.esc(State.name(id))).join('、')}連做了五天以上，今天該休息一天，不然體力會恢復得越來越少。</p>` : ''}</div>`;
   },
   // 點格子：選誰來
   pickFor(job, i) {
@@ -250,7 +250,7 @@ const Ops = {
     const rows = ids.map(id => {
       const c = G.companions[id], here = c.job === job;
       return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div class="pk181"><div class="pk181-h"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><span class="pk181-j">${Ops.jobTag(id)}${!['cook', 'waiter', 'desk', 'cleaner'].includes(c.job) && ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && Sim.lateOf(id) ? `<span class="late161t">${Ops.lateText(Sim.lateOf(id))}</span>` : ''}</span></div>
-        <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span><span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
+        <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span><span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>${Tired115.tag(id, true)}${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
     }).join('');
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
     const btns = [{ text: '返回', fn: () => Ops.afterAssign() }];
@@ -267,7 +267,7 @@ const Ops = {
       return `<button class="chef-card ops-pick ${c.job === j ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${j}"><span class="ops-dot" style="background:${OPS_JOB_COLOR[j]}"></span><div><b>${JOBS[j].name}</b>
         <div class="sub">${JOBS[j].desc}${attr ? `・${ATTRS[attr]} ${Math.round((State.effAttr(id, j)[attr] || 0) * 10)}` : ''}</div>${full ? `<div class="sub red">名額已滿：會把${U.esc(State.name(occ[0]))}擠去休息</div>` : ''}</div></button>`;
     }).join('');
-    UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', fn: () => Ops.afterAssign() }], {});
+    UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}${Tired115.due(id) ? `，已經連做 ${Tired115.run(id)} 天，今天該休息一天了` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', fn: () => Ops.afterAssign() }], {});
   },
   assign(id, job, rep) {
     // v162：從「一樓」「二樓」那一組的空位排進來的，先站好那一層再排班（表演台換層的檢查才不會先挪錯人）
@@ -296,7 +296,10 @@ const Ops = {
   // —— 自動安排的排序（需求 7）：能力 × 手腳快慢，體力高的優先；太累的先讓他休息 ——
   autoScore(id, attr) { const p = Ops.staPct(id); return (G.companions[id].attr[attr] || 0) * Ops.fatigue(id) * (p < 0.4 ? 0.6 : 1) + p * 12; },
   autoPool(ids) {
-    const ok = ids.filter(id => Ops.staPct(id) >= 0.25);
+    let ok = ids.filter(id => Ops.staPct(id) >= 0.25);
+    // 做滿五天的人先休息；人手不夠開店時，從連做天數少的開始留下來
+    const due = ok.filter(id => Tired115.due(id)).sort((a, b) => Tired115.run(a) - Tired115.run(b) || Ops.staPct(b) - Ops.staPct(a));
+    if (due.length) { ok = ok.filter(id => !Tired115.due(id)); while (due.length && ok.length < Math.max(3, State.staffNeed())) ok.push(due.shift()); }
     return ok.sort((a, b) => Ops.staPct(b) - Ops.staPct(a));
   },
 
@@ -753,7 +756,7 @@ const Delve = {
     for (const t of Delve.today()) { if (t.done) continue; t.done = true; const o = Delve.resolve(t); if (o) Delve.report.push(o); }
     return Delve.report;
   },
-  clear() { if (G && G.teams) { G.teamPrev = G.teams.filter(t => t.day === G.day).map(t => ({ area: t.area, fi: t.fi, ids: [...t.ids] })); G.teams = []; } },
+  clear() { if (G && G.teams) { G.teamPrev = G.teams.filter(t => t.day === G.day).map(t => ({ area: t.area, fi: t.fi, ids: [...t.ids] })); for (const t of G.teams) for (const id of t.ids) Tired115.worked()[id] = 2; G.teams = []; } },   // 冒險隊那天不算顧店，也不算休息（v115pace）
   reportHTML() { return Delve.report.map(o => `<div class="rumor ${o.res === 'win' ? 'good' : o.res === 'fail' ? 'bad' : ''}">🗡 ${U.esc(o.text)}</div>`).join(''); },
   // ---------- 介面 ----------
   tabHTML() {

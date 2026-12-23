@@ -354,7 +354,7 @@ const Clock33 = {
     const tired = Ops.fatigue(id) < 1 ? `<small class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</small>` : '';
     const mq = !isP && typeof MateQuest !== 'undefined' ? MateQuest.btnHTML(id) : '';
     return `<div class="ccard c32">
-      <div class="c32-head"><b>${U.esc(State.name(id))}</b>${sexTag(id)}<span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${tired}</div>
+      <div class="c32-head"><b>${U.esc(State.name(id))}</b>${sexTag(id)}<span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${tired}${c.job === 'rest' ? '' : Tired115.tag(id, true)}</div>
       <div class="c32-l">${Ops.pt(id, 5)}${typeof Roster !== 'undefined' ? Roster.badge(id) : ''}${Card32.gears(id)}</div>
       <div class="c32-m">
         ${G.away && G.away[id] > G.day ? `<div class="away">暫時離開客棧（${G.away[id] - G.day} 天後回來）</div>` : ''}

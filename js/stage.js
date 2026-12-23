@@ -489,7 +489,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('UI.autoJobs', 'stage', function () {
       const out = aj0.apply(this, arguments);
       if (Stage.on()) for (const id of State.joined()) {
-        if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform') continue;
+        if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform' || (G.companions[id].job === 'rest' && Tired115.due(id))) continue;   // 做滿五天、正在休息的人不拉去表演
         if (State.jobCount('perform') >= State.jobMax('perform')) break;
         const j0 = G.companions[id].job; G.companions[id].job = 'perform';
         if (State.staffShort()) G.companions[id].job = j0;

@@ -3311,6 +3311,10 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
 .late161t { display: inline-block; font-size: 11px; font-weight: bold; color: #8a4a10; background: #fff1cc; border: 1px solid #e0b060; padding: 0 3px; line-height: 1.35; white-space: nowrap; }
 .ops-slot .late161t { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); }
 .chef-card .late161t { margin-left: 4px; }
+/* 連做 N 天的小標籤；做滿五天變紅（v115pace 的 Tired115.tag） */
+.run115 { display: inline-block; font-size: 11px; line-height: 1.35; padding: 0 3px; white-space: nowrap; color: var(--ink2); background: #f3e8cc; border: 1px solid #cdb88a; }
+.run115.due { font-weight: bold; color: #8c2314; background: #fbe0d6; border-color: #d08a78; }
+.ops-slot .run115 { padding: 0; border: 0; background: none; }   /* 格子很窄，只留紅字，排在體力條下面 */
 /* 打烊結算：分段小標題、店裡一項一行、沒吃到的客人的評語 */
 .sum161 .sum161-h { margin: 12px 0 4px; padding: 0 0 2px 8px; font-size: 14px; border-left: 4px solid var(--gold); border-bottom: 1px dashed #d8c088; }
 .sum161 .sum161-rows { line-height: 1.55; }
@@ -3512,7 +3516,7 @@ h3.tmap164 small { font-family: var(--font); font-size: 12px; color: #8a7a5a; ma
 .inn166-c.wide { grid-column: 1 / -1; }
 .inn166-c.wide b { white-space: normal; font-weight: normal; }
 .inn166-c.wide small { margin-left: auto; }
-.inn166.up { margin: 4px 0 2px; }
+.inn166.up { margin: 4px 0 2px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }   /* 「房價 45→60」比上面那排長，格子要寬一點才不會超出去 */
 .inn166.up .inn166-c.ch { border-color: #d8b860; background: #fff6da; }
 .upgrade.inn166u { flex-wrap: wrap; }
 .upgrade.inn166u > div { flex: 1 1 100%; }
@@ -4023,8 +4027,6 @@ table.market.crop181 td:nth-child(2) { white-space: nowrap; }
 }
 @media (orientation: landscape) and (max-height: 540px) and (max-width: 900px) { #topbar.top42 > .rep .repbar { display: none; } }   /* 844 寬放不下名聲的進度，原本擠成一小截壓在旁邊那格上 */
 @media (orientation: landscape) and (max-height: 540px) and (max-width: 900px) { #topbar.top42 { column-gap: 2px; } #topbar.top42 > .tb-item { padding-left: 4px; padding-right: 4px; } }
-/* 客棧升級的「80→110」在窄的手機上凸出格子，兩格一排就放得下 */
-@media (max-width: 385px) { .inn166.up { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }
 /* 魄商店的法寶說明整句寫完，不切掉 */
 @media (max-width: 760px) { .po175-d { -webkit-line-clamp: 5; } }
 

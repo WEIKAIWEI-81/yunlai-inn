@@ -779,9 +779,12 @@ const UI = {
       return `<div class="inn166 up">${out.join('')}</div>`;
     };
     const cost = (money, stone) => `${money ? `<span class="${G.money < money ? 'red' : ''}">${money.toLocaleString()} 文</span>` : ''}${money && stone ? '＋' : ''}${stone ? `<span class="${G.stone < stone ? 'red' : ''}">石材 ${stone}</span>` : ''}`;
+    // 開張滿幾天（v115pace 的 Inn115）也是升級的條件，直接寫在同一行：2026-12-23 作者回報「條件已滿但不能升級，沒顯示在這裡」，
+    //   原本是 v115pace 事後用取代塞進來的，v166 改版面以後對不上，字就不見了、按鈕還是擋著
+    const nLv = G.innLevel + 1, dayTxt = nx ? Inn115.text(nLv) : '';
     const up = nx ? `<div class="upgrade inn166u">
-        <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、<span class="${G.rep < nx.rep ? 'red' : ''}">名聲 ${nx.rep}</span></div></div>
-        <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) ? 'disabled' : ''}>升級</button></div>` : '';
+        <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、<span class="${G.rep < nx.rep ? 'red' : ''}">名聲 ${nx.rep}</span>${dayTxt ? `、${dayTxt}` : ''}</div></div>
+        <button class="btn primary" data-act="upgrade" ${G.money < nx.cost || G.rep < nx.rep || G.stone < (nx.stone || 0) || !Inn115.ok(nLv) ? 'disabled' : ''}>升級</button></div>` : '';
     // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     //   v183：還能買、能升級的排前面，等級不夠的接著，已經擺好的放最後（原本買過的擋在前面，要往下捲很久）
     const decRank = (d) => { const n = DecorLv.of(d.id); return n && !DecorLv.next(d.id) ? 2 : G.innLevel < d.lv ? 1 : 0; };
@@ -1368,6 +1371,7 @@ const UI = {
         <li><b>早上</b>：排菜單、採買、排夥計、種田、外出採集、研發新菜、升級客棧。</li>
         <li><b>營業</b>：客人上門，夥計自動做菜上菜。</li>
         <li><b>夜晚</b>：和夥伴、住客聊天，或出門夜探祕境。</li>
+        <li>每個人連做五天就要休息一天，不然睡覺恢復的體力會越來越少。</li>
       </ul>
       <h3>夥伴</h3>
       <ul>
