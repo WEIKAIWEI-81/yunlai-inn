@@ -189,7 +189,7 @@ const Armor = {
     const first = b.boss && !G.dungeon.bosses[b.id];
     let t = null;
     if (first) { if (Math.random() < ARMOR_DROP.boss) t = Armor.pick(Armory.bossTier(b.id)); }
-    else if (Math.random() < (b.elite ? ARMOR_DROP.elite : ARMOR_DROP.normal)) t = Armor.pick(Armory.tierFor(b.L || 1));
+    else if (Math.random() < (b.elite ? ARMOR_DROP.elite : ARMOR_DROP.normal) * Explore.dropK(b, r)) t = Armor.pick(Armory.tierFor(b.L || 1));
     if (!t) return null;
     Armor.give(t, !first);
     r.gain.armors = r.gain.armors || []; r.gain.armors.push(t);

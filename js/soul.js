@@ -122,7 +122,7 @@ const Soul = {
     const c3 = !!(r.area && (r.area.c3 || (r.area.floors && r.area.floors[r.fi] && r.area.floors[r.fi].c3)));
     n = Math.round(n * (ng ? SOUL.drop.ng : 1) * (c3 ? SOUL.drop.c3 : 1));
     // v52：再乘上 mul；小數的部分照機率多給一個，平均下來剛好是原本的 1.2 倍（一般妖物只掉 1～2 個，直接四捨五入會看不出差別）
-    const x = n * (SOUL.drop.mul || 1);
+    const x = n * (SOUL.drop.mul || 1) * Explore.dropK(b, r);
     n = Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0);
     if (!n) return 0;
     Soul.give(n, true);

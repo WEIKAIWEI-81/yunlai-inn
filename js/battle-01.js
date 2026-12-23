@@ -448,7 +448,7 @@ const Gear = {
     const out = [], first = b.boss && !G.dungeon.bosses[b.id];
     let t = null;
     if (first) { if (Math.random() < TRINKET_DROP.boss) t = Gear.pick(Armory.bossTier(b.id)); }
-    else if (Math.random() < (b.elite ? TRINKET_DROP.elite : TRINKET_DROP.normal)) t = Gear.pick(Armory.tierFor(b.L || 1));
+    else if (Math.random() < (b.elite ? TRINKET_DROP.elite : TRINKET_DROP.normal) * Explore.dropK(b, r)) t = Gear.pick(Armory.tierFor(b.L || 1));
     if (t) { Gear.give('trinket', t, !first); r.gain.trinkets = r.gain.trinkets || []; r.gain.trinkets.push(t); out.push(`飾品「${TRINKETS[t].name}」（${Tier.name(TRINKETS[t].tier)}）`); }
     if (b.boss) for (const w in ONLY_WEAPONS) {
       const d = ONLY_WEAPONS[w];

@@ -1138,7 +1138,7 @@ const Gear105 = {
     // v111：傳說那件 DROP_LEG、其他 DROP；帶傳說的異種另外那件稀世照 DROP，各擲各的
     const L = [GEAR105.FROM[b.id], GEAR105.FROM2[b.id]].filter(Boolean), out = [];
     for (const s of L) {
-      if (!(Math.random() < Gear105.rate(s))) continue;
+      if (!(Math.random() < Gear105.rate(s) * Explore.dropK(b))) continue;
       Gear105.give(s.k, s.id);
       const g = r.gain = r.gain || {};
       if (s.k === 'w') (g.gear = g.gear || []).push(s.id);
@@ -4045,28 +4045,6 @@ const ENC117 = {
     cograt: { 1: [0.95, 1.86], 2: [1.09, 1.57], 3: [1.25, 1.67], 4: [1.32, 1.52] },   // 機關鼠
     crystalgolem: { 1: [0.85, 1.33], 2: [1.09, 1.83], 3: [1.22, 1.74], 4: [1.77, 1.55] },   // 晶石傀儡
     deepeel: { 2: [0.83, 1.29], 3: [1.07, 1.53], 4: [1.15, 1.43] },   // 吞舟海鰻
-    echo_bellsoul: { 4: [1.07, 1.3] },   // 雷閣舊主・殘影
-    echo_blackfox: { 4: [1.03, 1.45] },   // 玄尾妖狐・殘影
-    echo_colossus: { 4: [1.16, 1.58] },   // 偃甲巨像・殘影
-    echo_deepwhale: { 4: [1.03, 1.86] },   // 沉淵古鯨・殘影
-    echo_emberwyrm: { 4: [0.83, 1.26] },   // 燼心地龍・殘影
-    echo_ferrylord: { 4: [1.23, 1.49] },   // 冥河擺渡人・殘影
-    echo_frostfox: { 4: [1.09, 1.23] },   // 玄霜木后・殘影
-    echo_guiao: { 4: [0.94, 1.79] },   // 玄溟巨鰲・殘影
-    echo_halberdsoul: { 4: [1.16, 1.49] },   // 畫戟戰魂・殘影
-    echo_lavagolem: { 4: [0.97, 1.32] },   // 熔岩石魔・殘影
-    echo_luanbird: { 4: [0.89, 1.04] },   // 九霄鸞鳥・殘影
-    echo_meteorhound: { 4: [0.87, 1.39] },   // 隕星天狗・殘影
-    echo_qianhui: { 4: [1.29, 1.46] },   // 千悔魘・殘影
-    echo_skyblade: { 4: [1.23, 1.58] },   // 天劍遺鋒・殘影
-    echo_skywolf: { 4: [1.06, 1.52] },   // 天狼星獸・殘影
-    echo_swordsoul: { 4: [1.21, 1.61] },   // 無名劍魄・殘影
-    echo_tianshu: { 4: [1.04, 1.53] },   // 萬機天樞・殘影
-    echo_wargeneral: { 4: [1.16, 1.55] },   // 破陣鬼將・殘影
-    echo_wuxiang: { 4: [1.17, 1.4] },   // 無相鏡主・殘影
-    echo_xiadragon: { 4: [1.01, 1.75] },   // 流霞蛟王・殘影
-    echo_yandemon: { 4: [1.11, 1.44] },   // 劍心魔・殘影
-    echo_zombieking: { 4: [1.31, 1.44] },   // 殭屍王・殘影
     echopuppet: { 2: [0.74, 1.48], 3: [0.64, 1.45], 4: [1.11, 1.4] },   // 回聲傀儡
     emberling: { 1: [0.87, 1.29], 2: [0.98, 1.72], 3: [1.37, 1.62], 4: [1.61, 1.47] },   // 炎魂
     firesteed: { 3: [0.99, 1.47], 4: [1, 1.32] },   // 引魂火駒
@@ -4181,6 +4159,43 @@ const ENC117 = {
     xiacarp: { 1: [1.14, 0.67], 2: [1.48, 0.68], 3: [2.1, 0.7], 4: [2.76, 0.67] },   // 龍門金鯉
     xiacrane: { 1: [0.83, 0.74], 2: [1.2, 0.72], 3: [1.42, 0.93], 4: [1.72, 0.88] },   // 千歲仙鶴
   },
+  // 碎裂迴廊裡的異種（作者 2026-12-23：小怪改成隨機異種）：等級都拉到迴廊那一層，跟在老家遇到時差很多，另外寫一張，代替上面的 EL
+  FIN: {
+    banneret: { 3: [1.21, 1.24], 4: [1.47, 1.05] },   // 帥旗亡魂
+    beaconfire: { 3: [1.1, 1.05], 4: [1.07, 0.91] },   // 狼煙火魁
+    bloodcoral: { 3: [1.2, 0.99], 4: [1.41, 0.98] },   // 千年血珊瑚
+    boneknight: { 3: [1.05, 1.22], 4: [1.15, 0.99] },   // 玄骨劍將
+    clockturtle: { 3: [0.89, 1.14], 4: [1.22, 1.03] },   // 千漏玄龜
+    firesteed: { 3: [1.28, 0.94], 4: [1.49, 0.8] },   // 幽冥角駒
+    foxguard: { 3: [0.96, 1.1], 4: [1.22, 0.95] },   // 白狐衛長
+    gearspider: { 3: [1.29, 1.05], 4: [1.54, 0.92] },   // 機蛛母
+    gearvine: { 3: [1.39, 0.77], 4: [1.47, 0.68] },   // 鐵心藤王
+    hazenewt: { 3: [1.01, 1.01], 4: [1.01, 0.88] },   // 丹霞火蠑王
+    icegolem: { 3: [0.77, 1.37], 4: [0.96, 1.38] },   // 萬年冰像
+    jaderabbit: { 3: [1.01, 1.03], 4: [1.35, 0.96] },   // 月宮兔將
+    jiaoghost: { 3: [0.77, 1.15], 4: [0.82, 1.16] },   // 黑珠鮫后
+    lanternfish: { 3: [1.23, 1.08], 4: [1.43, 1.07] },   // 冥燈魚王
+    mirrorimp: { 3: [0.69, 1.21], 4: [0.85, 1.02] },   // 千鏡妖
+    oreghoul: { 3: [0.85, 0.95], 4: [1.2, 0.78] },   // 礦脈屍王
+    peachspirit: { 3: [1.43, 0.94], 4: [1.7, 0.81] },   // 蟠桃樹王
+    puppet: { 3: [0.9, 1.1], 4: [1.16, 0.95] },   // 玄鐵傀儡
+    rat: { 3: [1.33, 1.07], 4: [1.65, 0.97] },   // 金齒鼠王
+    redfox: { 3: [1.2, 1.18], 4: [1.21, 1.01] },   // 赤狐夫人
+    regretwisp: { 3: [1.29, 1.15], 4: [1.38, 0.97] },   // 執念
+    scorpion: { 3: [1.28, 1.03], 4: [1.65, 0.93] },   // 晶毒蠍后
+    shadowhound: { 3: [1.23, 0.88], 4: [1.32, 0.78] },   // 影噬犬王
+    starbones: { 3: [0.79, 1], 4: [0.84, 0.85] },   // 星袍骨王
+    starmoth: { 3: [1.04, 1.3], 4: [1.11, 1.14] },   // 星砂蛾后
+    swordbamboo: { 3: [1.11, 0.95], 4: [1.11, 0.8] },   // 萬刃竹王
+    swordcrow: { 3: [0.81, 1.04], 4: [0.91, 0.92] },   // 寒鐵鴉王
+    swordghost: { 3: [1.45, 0.91], 4: [1.57, 0.78] },   // 劍痴亡魂
+    thunderroc: { 3: [0.82, 1.08], 4: [0.83, 0.96] },   // 九天雷鵬
+    warhorse: { 3: [1.46, 1.15], 4: [1.35, 0.92] },   // 火鬃戰駒
+    wilddog: { 3: [1.34, 1.01], 4: [1.51, 0.89] },   // 三目犬王
+    wildfox: { 3: [1.27, 0.94], 4: [1.59, 0.83] },   // 紫霧菇王
+    xiacarp: { 3: [1.34, 0.9], 4: [1.61, 0.9] },   // 龍門金鯉
+    xiacrane: { 3: [1, 1.08], 4: [1.15, 1.06] },   // 千歲仙鶴
+  },
   // 每一格可以寫一個數字（生命、攻擊一起乘），也可以寫 [生命, 攻擊] 分開乘。key：'hp' 或 'atk'
   mul(kind, id, c, key) { let v = BOSS117.at((ENC117[kind] || {})[id], c); if (Array.isArray(v)) v = v[key === 'atk' ? 1 : 0]; return Number.isFinite(v) ? v : 1; },
   // 幾隻一起來時每一隻再乘多少，[一隻, 兩隻, 三隻]，分兩人隊和三人隊（2026-12-22 作者：一、兩、三隻的勝率只能差十分左右，落單的兇一點、成群的弱一點）
@@ -4261,7 +4276,7 @@ const OVER117 = {
         const nf = 1 + (b.adds || []).length, np = (r.party || []).length, ov = b.el86 ? OVER117.k(b, r) : [1, 1];
         for (const x of [b, ...(b.adds || [])]) {
           if (!x || x.boss) continue;
-          const T = x.el86 ? 'EL' : 'MOB';
+          const T = !x.el86 ? 'MOB' : r.area && r.area.fin && ENC117.FIN[x.id] ? 'FIN' : 'EL';
           const gk = (key) => ENC117.mul(T, x.id, c, key) * (b.el86 ? 1 : ENC117.grp(nf, np, key) * (x === b ? 1 : ENC117.add(np, key)));   // 異種帶同夥的不照成群的規矩（EL 那張表就是連同夥一起量的）
           const kh = gk('hp') * ov[0], ka = gk('atk') * ov[1];
           if (kh !== 1) { x.hpMax = Math.max(1, Math.round(x.hpMax * kh)); x.hp = Math.max(1, Math.round(x.hp * kh)); }
@@ -4297,7 +4312,7 @@ const Pity132 = {
   // 這一層有沒有到保底的：回傳 { id, L } 或 null
   due(r) {
     const M = Pity132.g();
-    if (!M || !Pity132.live(r) || typeof Elite86 === 'undefined') return null;
+    if (!M || !Pity132.live(r) || typeof Elite86 === 'undefined' || (r.area && r.area.fin)) return null;   // 碎裂迴廊每一場都是隨機的異種
     let best = null;
     for (const m of Pity132.floorList()) if (Elite86.isVar(m.id) && (M[m.id] || 0) >= PITY132.N && (!best || M[m.id] > M[best.id])) best = m;
     return best;

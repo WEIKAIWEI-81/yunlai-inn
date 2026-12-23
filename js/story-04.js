@@ -10,7 +10,7 @@
 //    → 兩天後一位從沒出現過的客人來住店 → 向他打聽 → 山裡的裂痕「碎裂迴廊」開放
 //  ・迴廊五層；前三層往下各有一道砂牆，要三位「砂衛」身上的時砂才過得去：
 //      昨日之砂（熔岩深淵）→ 此刻之砂（倒影城）→ 來日之砂（青丘祭壇）
-//    砂衛要先在迴廊該層找到線索才會現身；迴廊小怪是以前打倒過的每一隻祕境頭目的殘影
+//    砂衛要先在迴廊該層找到線索才會現身；迴廊小怪是各處祕境的異種，每一場隨機一種（2026-12-23 作者；以前是打倒過的頭目殘影）
 //  ・v179（作者 2026-12-22）：最深處分兩輪演
 //      第一次：守護靈「司歲」。一定敲不碎沙漏；大家以為打倒守護靈就結束了，年底沙漏還是翻了（假結局，story-07 的 Saga52）
 //      之後的每一輪：拾光加入 → 過幾天說出湯勺的事（story-11 的 v179spoon）→ 雲中食仙上門比試 → 臘月初八、初九去打蝕歲龍、敲碎沙漏
@@ -37,7 +37,8 @@ const FINAL_KEYS = [
   { k: 'k4', name: '雲中仙勺', from: '料理對決贏過上門的雲中食仙', item: true },
 ];
 
-const FINAL_AREA = { name: '碎裂迴廊', icon: 'cloudtea', fin: true, gain: '魄、寶物；小怪全是以前打倒過的頭目殘影',
+// dropK：迴廊裡的妖物掉的東西（食材、錢、石材、藥、種子、縮地符、魄、裝備、礦石、圖紙）都乘這個，頭目不算（作者 2026-12-23；數字怎麼來的見 docs/碎裂迴廊改成隨機異種-2026-12-23.md）
+const FINAL_AREA = { name: '碎裂迴廊', icon: 'cloudtea', fin: true, dropK: 0.5, gain: '魄、寶物；各處祕境的異種都會出現',
   desc: '後山的山腹裂開了一道縫。縫裡不是石頭，是一條長廊。每一輪被翻掉的日子，都碎在裡面。前三層往下各有一道砂牆。', floors: [
   { id: 'jl1', name: '第一層・重疊的早晨', lv: 108, cost: 40, nodes: 3, ambush: 0.2, gate: 'jieKey1', gateText: '一道砂牆擋住了去路，砂子是由下往上流的（需要「昨日之砂」）',
     desc: '長廊兩側是一扇又一扇的門，每一扇門後都是同一個早晨：一月初一，雲來客棧開張。你推開哪一扇，裡面的自己都正要掛上招牌。',
@@ -113,10 +114,6 @@ const FINAL_TALK = {
   shalai: { enc: ['來日方長。不急。'], start: ['永遠不必急。', '慢慢來，反正還有明年。'], hurt: ['砂掉了，再堆就是。'], low: ['堆不起來了……'], charge: ['積砂成山。'], die: ['……原來，是有「來日」的。'] },
   sisui: { enc: ['閒人勿近。本靈在當值。'], start: ['子時未到，請勿催促。', '妨礙當值，記你一筆。'], hurt: ['這不合規矩。'], low: ['……' + finRounds() + '年來，頭一回有人打到這裡。'], charge: ['期滿——翻轉。'], die: ['本靈……終於能交差歇息了嗎？'] },
 };
-// 迴廊裡的小怪：以前打倒過的每一隻祕境頭目（含隱藏頭目）碎在迴廊裡的殘影——不是頭目，沒有特性與獎勵
-const FINAL_ECHO_TALK = { enc: ['……又是你？', '我不是已經被你打倒過了嗎。', '這是第幾輪的事了？'], start: ['……又回到這一刻了。', '同一招，不會輸兩次。'], hurt: ['這一劍，我記得。'], low: ['果然……又是這個結局……'], charge: ['這一招……上一次，沒能放完。'], die: ['這一輪，也到此為止。', '下次……沒有下次了吧。'] };
-const FINAL_ECHO_SPLIT = [4, 4, 5, 5, 4];
-
 // 頭目特性
 if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
   rewind: {
@@ -593,7 +590,8 @@ const Final = {
     const floorOf = (h) => { const a = DUNGEONS[h.area]; return a && a.floors.find(f => f.id === h.floor); };
     if (w) {
       Object.assign(ENEMIES, FINAL_ENEMIES); DUNGEONS.jie = FINAL_AREA;
-      Final.echoes();
+      try { Heaven.sync(); } catch (e) { Dbg.err(e, 'v30final'); }   // 異種名單要等雲海天闕接進來才齊
+      Final.wilds();
       if (!EX_AREA_ORDER.includes('jie')) EX_AREA_ORDER.push('jie');
       for (const h of FINAL_HIDDEN) { const f = floorOf(h); if (f) { f.special = f.special || {}; if (!f.special[1]) f.special[1] = h.ev; } }
       if (typeof BESTIARY_WHERE !== 'undefined') Object.assign(BESTIARY_WHERE, { shazuo: ['q5'], shaci: ['jy2'], shalai: ['f5'], sisui: ['jl5'] });
@@ -609,27 +607,10 @@ const Final = {
     if (typeof Bestiary !== 'undefined') Bestiary._where = null;
     return w;
   },
-  // 迴廊小怪：以前打倒過的每一隻祕境頭目（含隱藏頭目）的殘影。不是頭目、沒有特性與獎勵，等級照樓層重新訂；
-  // 用「不可列舉」的方式掛進 ENEMIES，圖鑑和蒐集的數量不會多出來
-  echoIds() {
-    const ids = [...new Set([...(typeof BOSS_IDS !== 'undefined' ? BOSS_IDS : []), ...(typeof HIDDEN_BOSSES !== 'undefined' ? HIDDEN_BOSSES : [])])].filter(id => ENEMIES[id] && !FINAL_ENEMIES[id]);
-    return ids.sort((a, b) => (LV193.boss(a, 1) || 0) - (LV193.boss(b, 1) || 0));
-  },
-  echoes() {
-    try { if (typeof Heaven !== 'undefined') Heaven.sync(); } catch (e) { Dbg.err(e); }
-    const ids = Final.echoIds(); let i = 0;
-    FINAL_AREA.floors.forEach((f, fi) => {
-      const part = ids.slice(i, i + FINAL_ECHO_SPLIT[fi]); i += FINAL_ECHO_SPLIT[fi];
-      const list = part.length ? part : ids.slice(-4);
-      f.enemies = list.map(id => {
-        const src = ENEMIES[id], eid = 'echo_' + id;
-        const d = { name: src.name + '・殘影', spr: src.spr, tags: [...(src.tags || [])], pal: src.pal, look: src.look, L: f.lv, hp: 1.3, atk: 1.04, echo: id };
-        Object.defineProperty(ENEMIES, eid, { value: d, enumerable: false, configurable: true, writable: true });
-        if (typeof MON_FORM !== 'undefined' && MON_FORM[id]) MON_FORM[eid] = MON_FORM[id];
-        if (typeof MONSTER_TALK !== 'undefined') MONSTER_TALK[eid] = FINAL_ECHO_TALK;
-        return [eid, f.lv];
-      });
-    });
+  // 迴廊小怪（作者 2026-12-23）：每一場都是隨機一種祕境異種（Elite86.chance），等級照樓層；只有劇情裡才有的異種（ELITE86.OWN）不會出現
+  // 同夥是隨機的一般妖物。打倒異種照平常記進圖鑑，跟在牠原本的祕境打倒一樣；掉落乘 FINAL_AREA.dropK（Explore.dropK）
+  wilds() {
+    for (const f of FINAL_AREA.floors) f.enemies = Object.keys(ELITE86.N).filter((id) => Elite86.isVar(id)).map((id) => [id, f.lv]);
   },
   // 全蒐集了、還沒開啟
   ready() { return !!(typeof G !== 'undefined' && G && !G.final && typeof Collect2 !== 'undefined' && Collect2.done()); },

@@ -865,8 +865,9 @@ const Elite86 = {
     const lf = Explore.lastFoes;
     return lf && lf.el86 ? lf.id : null;
   },
-  // 一周目 3%；二周目以後照 v19 的機會
+  // 一周目 3%；二周目以後照 v19 的機會；碎裂迴廊每一場都是（作者 2026-12-23）
   chance(r) {
+    if (r.area && r.area.fin) return 1;
     if (!Elite86.ng()) return ELITE86.P1;
     const sp = typeof FARM !== 'undefined' && FARM.eliteSpawn;
     return sp ? (r.areaId === 'jing' ? sp.jing : sp.ng) : 0.05;

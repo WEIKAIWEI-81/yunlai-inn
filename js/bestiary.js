@@ -203,7 +203,7 @@ const Bestiary = {
       const W = {}; Bestiary._whereC = c;
       const add = (eid, area, f, lv) => { (W[eid] = W[eid] || []).push({ area, floor: f.id, name: f.name, lv }); };
       for (const ak in DUNGEONS) for (const f of DUNGEONS[ak].floors) {
-        for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, LV193.nat(f, eid) || (Array.isArray(e) ? e[1] : ENEMIES[eid].L)); }
+        if (!DUNGEONS[ak].fin) for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, LV193.nat(f, eid) || (Array.isArray(e) ? e[1] : ENEMIES[eid].L)); }
         for (const k in f.special || {}) { const ev = EX_EVENTS[f.special[k]]; if (ev && ev.boss && ENEMIES[ev.boss]) add(ev.boss, ak, f, ENEMIES[ev.boss].L); }
       }
       for (const eid in BESTIARY_WHERE) { if (!ENEMIES[eid]) continue; for (const fid of BESTIARY_WHERE[eid]) for (const ak in DUNGEONS) { const f = DUNGEONS[ak].floors.find(x => x.id === fid); if (f && !(W[eid] || []).some(w => w.floor === fid)) add(eid, ak, f, ENEMIES[eid].L); } }

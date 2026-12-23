@@ -459,19 +459,19 @@ const Forge = {
       if (Math.random() < D.boss5 + (first ? D.boss5First : 0)) { Forge.give('hongmeng', 1, r); got.push(`${ORE111.hongmeng.name}×1`); }
       return;
     }
-    const tags = d.tags || [], el = !isAdd && (b.el86 || b.elite) && !b.after;
+    const tags = d.tags || [], el = !isAdd && (b.el86 || b.elite) && !b.after, dropK = Explore.dropK(b, r);
     const p = el ? FORGE111.FIGHT.elite : r.areaId === 'quarry' ? FORGE111.FIGHT.quarry : tags.includes('stone') ? FORGE111.FIGHT.stone : 0;
-    if (p > 0 && Math.random() < p) {
+    if (p > 0 && Math.random() < p * dropK) {
       const k = Forge.areaOre(r.areaId, L, r.fi);
       if (k) { Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); }
     }
-    if (!isAdd && !b.after && Math.random() < (el ? FORGE111.BP.elite : FORGE111.BP.fight)) {   // v127：鍛造圖紙（帶頭的那一隻）
+    if (!isAdd && !b.after && Math.random() < (el ? FORGE111.BP.elite : FORGE111.BP.fight) * dropK) {   // v127：鍛造圖紙（帶頭的那一隻）
       const bp = Forge.learn(Forge.bpCap(r.areaId, L, r.fi, false), 'fight', r, b.name || d.name);
       if (bp) got.push(`鍛造圖紙「${bp.name}」`);
     }
     // v130：副材料（異種；後山礦坑第三層以下的妖物）
     const cp = el ? FORGE130.DROP.elite : (r.areaId === 'quarry' && r.fi >= 2 ? FORGE130.DROP.qfight : 0);
-    if (cp && Math.random() < cp) { const k = Forge.catOre(r.areaId, L); if (k) { Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); } }
+    if (cp && Math.random() < cp * dropK) { const k = Forge.catOre(r.areaId, L); if (k) { Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); } }
   },
   // 採集（白天派人出去）：回傳要接在訊息後面的字
   onGather(e) {

@@ -1172,9 +1172,10 @@ const Elite100 = {
     const w = r && r === Explore.run && r.areaId === a ? Elite100.world(r) : 0;
     return Math.round(F.reduce((s, f) => s + (Number(f.lv) || 0), 0) / F.length) + ELITE100.LV_UP + w;
   },
-  // 這座祕境有這種妖物的樓層
+  // 這座祕境有這種妖物的樓層（碎裂迴廊每一層什麼異種都有，只看現在站的這一層）
   floorsOf(a, id) {
     const A = DUNGEONS[a];
+    if (A && A.fin) { const f = Explore.floorDef(); return f && A.floors.includes(f) ? [f] : []; }
     return A && !A.town && Array.isArray(A.floors) ? A.floors.filter((f) => f && Array.isArray(f.enemies) && f.enemies.some((e) => (Array.isArray(e) ? e[0] : e) === id)) : [];
   },
   // 2026-12-21：這一趟的世界變化讓妖物多幾級（art-01 v26world，lvSpec 最裡面那一層）

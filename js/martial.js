@@ -192,7 +192,7 @@ const Armory = {
     Martial.onWin(b);
     let w = null;
     if (b.boss && !G.dungeon.bosses[b.id]) w = Armory.pick(Armory.bossTier(b.id));
-    else if (Math.random() < (b.elite ? WEAPON_DROP.elite : WEAPON_DROP.normal)) w = Armory.pick(Armory.tierFor(b.L || 1));
+    else if (Math.random() < (b.elite ? WEAPON_DROP.elite : WEAPON_DROP.normal) * Explore.dropK(b, r)) w = Armory.pick(Armory.tierFor(b.L || 1));
     if (!w) return null;
     Armory.give(w);
     r.gain.gear = r.gain.gear || []; r.gain.gear.push(w);
