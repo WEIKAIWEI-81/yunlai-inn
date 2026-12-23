@@ -9,7 +9,7 @@
 //  ・雷閣舊主（敵人 id 沿用 bellsoul，存檔相容）：仙人留下看家的雷獸，背上一圈雷鼓。
 //    特性「九霄雷鼓」：每隔幾回合擂一次鼓、落雷打全隊，鼓聲越響出手越重；受傷後躲進雷雲。
 //  ・蝕歲龍（shisuilong）：專吃過去日子的古龍，盤在碎裂的沙漏上。只在第一次假結局之後出現。
-//    特性「吞歲」：吃得很飽、能擋掉一部分傷害；每隔幾回合吞下一天，體力倒回去；半血時吐出舊日子。
+//    特性「吞歲」：吃得很飽、能擋掉一部分傷害；每隔幾回合吞下一天，隊伍越佔上風咬得越大口；半血時吐出舊日子。
 //  ・兩隻都有四種姿勢的點陣圖（平時兩格、蓄力、出手、受創），各兩招（單體／群體）與招式圖示。
 //  （載入順序：放在 v52saga、v52bell 之後；只用包一層的方式接上舊系統）
 // ============================================================
@@ -97,6 +97,10 @@ const V52_LEIGE_TALK = {
   }
 })();
 
+// 蝕歲龍「吞歲」的數字（2026-12-23）：每 every 回合和每次變身時吞下一天；「上風」＝隊伍剩下的生命比例減掉牠剩下的比例
+//   bite 咬隊伍的力道、back 傷倒回去的力道（都乘上風）、heal 每次一定倒回去的一點、rage 上風多加的出手力道；
+//   cap 一回合受的傷超過生命上限的幾成以後，超過的部分只算 over
+const DEVOUR53 = { every: 2, bite: 1.35, back: 0.05, heal: 0.02, rage: 2, cap: 0.14, over: 0.3 };
 // ---------------- 頭目特性 ----------------
 if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
   thunder: {
@@ -124,36 +128,63 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     heavy: (b, r) => C3M.charm(b, r, '雷光一閃，%s渾身發麻，下回合不能行動！'),
     st: (b) => `⚡ 雷鼓 ${b.drums || 0} 通${b.cloud ? '・躲在雷雲裡' : ''}`,
   },
+  // 2026-12-23 作者決定「技能組審視，能力調整」：打得越順的隊伍越難佔便宜，強隊的勝率壓到七成上下，數字都在 DEVOUR53
   devour: {
     name: '吞歲',
-    tip: '蝕歲龍專吃過去的日子，身上的「飽足」會擋掉一部分傷害。每隔幾回合，牠會吞下一天，生命回到前兩回合的樣子，出手也跟著變重。生命剩一半時，牠會把吃下去的舊日子一口氣吐出來，重創全隊。蓄力後的重擊會吞掉一名隊員的這一刻，讓他下一回合不能行動。',
+    tip: '蝕歲龍專吃過去的日子，身上的「飽足」會擋掉一部分傷害，一口氣受了太重的傷，牠會把多出來的那些當成舊日子吞下去。每隔一回合，還有每次變身的時候，牠會吞下一天。牠最愛吃順風順水的日子，大家越是佔上風，牠咬得越大口，出手也越來越重。生命剩一半時，牠會把吃下去的舊日子一口氣吐出來，重創全隊。蓄力後的重擊會吞掉一名隊員的這一刻，讓他下一回合不能行動。',
+    // 頭目還剩多少（1 → 0，把後面階段會補回來的生命一起算進去）
+    left(b) {
+      const n = (b.ph113 && b.ph113.n) || 1, H = PH113.HEAL[3], C = PH113.CUT[3];
+      let s = 0, t = 0;
+      for (let i = 0; i < 3; i++) {
+        const top = i ? H[i - 1] : 1, low = C[i] || 0, up = Math.pow(PH113.UP, i), w = (top - low) * up;
+        t += w;
+        if (i + 1 > n) s += w; else if (i + 1 === n) s += Math.max(0, b.hp / b.hpMax - low) * up;
+      }
+      return { k: s / t, all: t / Math.pow(PH113.UP, n - 1) };
+    },
+    // 吞下一天：隊伍剩下的生命比牠多幾成，就照那個差距咬隊伍一口、把自己的傷倒回去一些
+    eat(b, k) {
+      const r = Explore.run, D = DEVOUR53, m = BOSS_MECH.devour.left(b);
+      const lead = Math.max(0, Math.min(1, r.pool / Math.max(1, r.pool0)) - m.k);
+      b.ate = (b.ate || 0) + 1; b.full = Math.min(3, b.full + 1);
+      b.meals = (b.meals || 0) + k * (0.5 + D.rage * lead);
+      const heal = Math.max(0, Math.min(b.hpMax - b.hp, Math.round(b.hpMax * k * (D.heal + lead * D.back * m.all))));
+      if (heal > 0) { b.hp += heal; if (Explore.floatEnemy) Explore.floatEnemy('+' + heal, '#60ff80'); }
+      const bite = Math.min(Math.round(r.pool0 * lead * D.bite * k), Math.max(0, Math.ceil(r.pool) - 1));
+      if (bite > 0) { r.pool = Math.max(1, r.pool - bite); Explore.shake = Math.max(Explore.shake || 0, 0.5); }
+      const big = lead > 0.15;
+      Explore.log(`${b.name}吞下了一天。${big ? '大家正打得順手，這一口咬得特別大！' : ''}${bite > 0 ? `全隊生命 -${bite}，` : ''}${heal > 0 ? `牠的傷倒回去 ${heal} 點，` : ''}出手更重了！`, 'boss');
+    },
     hit: (b, dmg, o, brk) => {
       if (b.full == null) b.full = 3;
       if (o.broken && b.full > 0) { b.full--; Explore.log(`${b.name}被打得吐出了一天，飽足剩 ${b.full} 層。`, 'good'); }
-      return dmg * (1 - 0.06 * b.full * (brk ? 0.75 : 1));
+      let d = dmg * (1 - 0.06 * b.full * (brk ? 0.75 : 1));
+      if (b.gulpR !== b.round) { b.gulpR = b.round; b.gulp = 0; }
+      const room = Math.max(0, b.hpMax * DEVOUR53.cap - b.gulp);
+      if (d > room) {
+        d = room + (d - room) * DEVOUR53.over;
+        if (!(b.round - b.gulpSaid < 3)) { b.gulpSaid = b.round; Explore.log(`傷來得太快，${b.name}張口把多出來的傷當成舊日子吞了下去！`, 'boss'); }
+      }
+      b.gulp += d;
+      return d;
     },
     atkMul: (b) => 1 + 0.05 * (b.meals || 0),
     end: (b, stunned) => {
       if (b.full == null) b.full = 3;
-      b.hist = b.hist || [];
-      if (!b.spat && b.hp > 0 && b.hp <= b.hpMax * 0.5) {
+      if (!(b.hp > 0)) return;
+      const ph = (b.ph113 && b.ph113.n) || 1, M = BOSS_MECH.devour;
+      if (!b.spat && (ph > 1 || b.hp <= b.hpMax * 0.5)) {
         b.spat = true;
         C3M.burn(b, 0.8, '牠把吃下去的舊日子一口氣吐了出來。一千多輪的砂壓在大家身上，全隊生命 -%n！');
       }
-      if (b.round % 4 === 0) {
-        if (stunned) Explore.log(`${b.name}被定住了，這一口沒能吞下去。`, 'good');
-        else {
-          b.meals = (b.meals || 0) + 1; b.full = Math.min(3, b.full + 1);
-          const back = b.hist.length >= 2 ? b.hist[b.hist.length - 2] : b.hp;
-          const heal = Math.max(0, Math.min(Math.round(b.hpMax * 0.06), back - b.hp));
-          if (heal > 0) b.hp = Math.min(b.hpMax, b.hp + heal);
-          Explore.log(heal > 0 ? `${b.name}吞下了一天。牠的傷倒回了兩回合前的樣子，回復 ${heal} 點生命，出手更重了！` : `${b.name}吞下了一天，出手更重了！`, 'boss');
-        }
-      }
-      b.hist.push(b.hp); if (b.hist.length > 4) b.hist.shift();
+      if (ph > (b.eatPh || 1)) { b.eatPh = ph; return M.eat(b, 1); }   // 剛變身：馬上吞一口，這一回合不再吞第二口
+      if (b.round % DEVOUR53.every !== 0) return;
+      if (stunned) Explore.log(`${b.name}被定住了，這一口只咬到一半。`, 'good');
+      M.eat(b, stunned ? 0.5 : 1);
     },
     heavy: (b, r) => C3M.charm(b, r, '%s的這一刻被牠一口吞掉了，下回合不能行動！'),
-    st: (b) => `⏳ 飽足 ${b.full == null ? 3 : b.full} 層・吞了 ${b.meals || 0} 天${b.spat ? '・舊日已吐出' : ''}`,
+    st: (b) => `⏳ 飽足 ${b.full == null ? 3 : b.full} 層・吞了 ${b.ate || 0} 天${b.spat ? '・舊日已吐出' : ''}`,
   },
 });
 
@@ -1060,7 +1091,7 @@ const BOSS55 = {
     sisui: { start: ['regretwisp', 'clockturtle'], call: ['clockturtle', 'regretwisp'], sk: '光陰回流' },
     shisuilong: { start: ['regretwisp', 'clockturtle'], call: ['regretwisp', 'echopuppet'], sk: '吐出舊日' },
   },
-  GAP: 6,          // 小怪比頭目低幾級
+  GAP: 2,          // 小怪比頭目低幾級（2026-12-23：頭目的等級改成跟建議等級一樣，6 → 2）
   P0: 0.08, P1: 0.34, PMAX: 0.38,   // 召喚機會：滿血 P0，每少一成血多 P1 的一成，最多 PMAX
   LOW: 0.25,       // 頭目血少於這個比例時，一次叫兩隻
   MAX: 4,          // 一場最多叫幾次
@@ -3712,7 +3743,7 @@ const SK69 = {
   // —— 戰力最強的四位：只多一點自身能力 ——
   add('yaoguang', { name: '星眸', lv: 70, fx69: { self: { per: 1.1 } }, desc: '看星象看久了，一眼就看得出破綻。瑤光自身的洞察 +10%' });
   add('yan', { name: '踏雪無痕', lv: 90, fx69: { self: { agi: 1.1 } }, desc: '腳步輕得踩在雪上都不留痕跡。劍無歸自身的矯健 +10%' });
-  add('zhongwan', { name: '守更', lv: 114, fx69: { self: { def: 1.1 } }, desc: '每晚守更，守出一身硬骨頭。鍾晚自身的防禦 +10%' });
+  add('zhongwan', { name: '守更', lv: 168, fx69: { self: { def: 1.1 } }, desc: '每晚守更，守出一身硬骨頭。鍾晚自身的防禦 +10%' });
   add('xuan', { name: '步罡踏斗', lv: 40, fx69: { self: { spd: 1.1 } }, desc: '踩著七星的步法出手。玄塵自身的迅捷 +10%' });
   // —— 中上 ——
   add('hailao', { name: '壓艙酒', lv: 55, fx69: { rage: { th: 0.3, mul: 1.3 } }, desc: '喝一口壓艙酒，越挨打越兇。海老大生命不到三成時，攻擊 ×1.3' });
@@ -3726,8 +3757,8 @@ const SK69 = {
   add('tie', { name: '趁熱打鐵', lv: 40, fx69: { hot: 1.12 }, desc: '敵人的防禦被擊碎時，姜鐵兒喊大家趁熱打鐵，全隊的傷害 +12%' });
   add('aniu', { name: '牛脾氣', lv: 32, fx69: { counter: { p: 0.3, mul: 0.9 } }, desc: '挨了打就一定要還手。阿牛被打中時，有機會立刻反擊' });
   add('mo', { name: '點睛', kind: 'active', type: 'critUp', amt: 0.10, once: true, cost: 4, lv: 30, vfx: 'talisman', desc: '在大家的兵器上各點一筆墨。這場戰鬥全隊的會心率 +10%（每場一次）' });   // 2026-12-17 使用者要求：會心率 +15% → +12%；2026-12-19 再改成 +10%
-  add('mohui', { name: '萬象照影', kind: 'active', type: 'mag', mul: 1.5, aoe: true, sure: true, cost: 7, lv: 98, vfx: 'mirror', desc: '術法 ×1.5，鏡光照遍所有敵人，必定命中' });
-  add('guqu', { name: '十面埋伏', kind: 'active', type: 'rout', wk69: 0.75, cut69: 0.6, cost: 5, lv: 116, vfx: 'wave', desc: '琵琶聲裡藏著千軍萬馬的殺聲，所有敵人下一次出手的力道 -25%，頭目蓄的力也有機會被打散' });
+  add('mohui', { name: '萬象照影', kind: 'active', type: 'mag', mul: 1.5, aoe: true, sure: true, cost: 7, lv: 130, vfx: 'mirror', desc: '術法 ×1.5，鏡光照遍所有敵人，必定命中' });
+  add('guqu', { name: '十面埋伏', kind: 'active', type: 'rout', wk69: 0.75, cut69: 0.6, cost: 5, lv: 162, vfx: 'wave', desc: '琵琶聲裡藏著千軍萬馬的殺聲，所有敵人下一次出手的力道 -25%，頭目蓄的力也有機會被打散' });
   add('xueshou', { name: '以血養刀', lv: 68, fx69: { leech: 0.2 }, desc: '打出去的血氣會流回掌心。血手廚魔造成傷害時，會回復一些自己的生命' });
   add('shan', { name: '老當益壯', lv: 30, fx69: { hpUp: 1.2 }, desc: '走鏢練出來的身子骨，到現在還是很硬朗。鐵山自身的生命上限 +20%' });
   // —— 戰力偏弱的：給比較有用的招 ——
@@ -3741,9 +3772,9 @@ const SK69 = {
   add('laohuai', { name: '放蜂', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 45, vfx: 'cloud', psn65: { k: 0.2 }, sk69: { net: { p: 0.15, boss: 0.04, text: '被蜂群叮得到處亂竄' } }, desc: '打開蜂箱放出一群蜜蜂，攻擊 ×1.0 打中所有敵人，被叮的會中毒，偶爾還會被叮得亂竄一回合' });
   add('tiangu', { name: '及時糖水', lv: 40, fx69: { sweet: { th: 0.3, p: 0.45 } }, desc: '看到有人快撐不住，甜姑會趕緊遞上一碗糖水。隊友生命不到三成時，甜姑有機會馬上替那位隊友回復生命，不必等到甜姑出手' });
   add('sunpo', { name: '陳年老茶', lv: 58, fx69: { tea: { hp: 0.03, qi: 0.04, clean: 0.15 } }, desc: '隨身帶著一壺陳年老茶。每回合結束時，全隊回復一點生命和真氣，偶爾還能解掉一個人身上的中毒或虛弱' });
-  add('haire', { name: '歸航燈', lv: 95, fx69: { lamp: { p: 0.5, pct: 0.25 } }, desc: '像替夜裡的船點一盞燈。隊友倒下時，海若有機會馬上用歌聲把人喚回來，回復四分之一的生命（每場一次）' });
+  add('haire', { name: '歸航燈', lv: 126, fx69: { lamp: { p: 0.5, pct: 0.25 } }, desc: '像替夜裡的船點一盞燈。隊友倒下時，海若有機會馬上用歌聲把人喚回來，回復四分之一的生命（每場一次）' });
   // —— 拾光：能打能補的萬用型 ——
-  add('shiguang', { name: '光陰似箭', kind: 'active', type: 'mag', mul: 2.2, sure: true, cost: 7, lv: 116, vfx: 'starfall', sk69: { drain: 0.35 }, desc: '術法 ×2.2，必定命中。打出去的時光會流回傷得最重的隊友身上，替那位隊友回復生命' });
+  add('shiguang', { name: '光陰似箭', kind: 'active', type: 'mag', mul: 2.2, sure: true, cost: 7, lv: 176, vfx: 'starfall', sk69: { drain: 0.35 }, desc: '術法 ×2.2，必定命中。打出去的時光會流回傷得最重的隊友身上，替那位隊友回復生命' });
   {
     const d = CHAR_SKILLS.shiguang, f = (n) => d && d.skills.find(x => x && x.name === n);
     const ls = f('流沙'); if (ls) { ls.mul = 1.6; ls.desc = '腳下的地變成流沙：術法 ×1.6，敵人下回合無法行動（頭目也比較容易陷住）'; }
@@ -3899,8 +3930,8 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         if (t === b) {
           if (E.stunImmune && E.stunImmune(b)) continue;
           const p = b.boss ? x69.net.boss * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : x69.net.p;
-          if (Math.random() < p && (b.boss || typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (b.boss) b.stunImm = Infinity; got.push(b.name); E.emit('stun', {}); }
-        } else if (Math.random() < x69.net.p && (typeof Res65 === 'undefined' || Res65.stunOk(t))) { t.stun = true; got.push(t.name); E.emit('stun', { add: true }); }
+          if (Math.random() < p && (b.boss || typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (E.stunWary(b)) b.stunImm = Infinity; got.push(b.name); E.emit('stun', {}); }
+        } else if (!E.stunImmune(t) && Math.random() < x69.net.p && (typeof Res65 === 'undefined' || Res65.stunOk(t))) { t.stun = true; got.push(t.name); E.emit('stun', { add: true }); }
       }
       if (got.length) E.log(`${got.join('、')}${x69.net.text || '被纏住了'}，下回合不能行動！`, 'good');
     }
@@ -4618,13 +4649,7 @@ const CMB71 = {
 // ===== [v72boss.js] 周目頭目等級、殺招、多周目獎勵 =====
 // ============================================================
 //  v72 多周目：一周目祕境變難、頭目殺招、獎勵（2026-12-13，構思見 docs/v72-二周目難度構思.md）
-//  一、等級
-//    ・一周目祕境的妖物：二周目 +35、三周目再 +35；最高到 112／122，最低那一層最多 100／110
-//      （取代 v39bal 的 LV39.ng：二周目 +20、三周目 +30）
-//    ・被上限切掉的等級，換成生命、攻擊加成（BONUS）
-//    ・偃師地宮、虎牢古關的頭目是二周目才打的，這兩個祕境二周目維持 +20，三周目才再加
-//    ・樓層的建議等級跟著周目變（getter），越級懲罰、畫面上的建議等級都照新的算
-//    ・頭目的等級照 BOSS 表，等級上限以上的部分同樣換成生命、攻擊加成
+//  一、等級：搬到 battle-11 的 LV193（2026-12-23）
 //  二、殺招（KILL72）
 //    ・頭目在「本來該打的周目」的下一個周目起才有；生命第一次掉到一半以下時開始蓄勢
 //      再下一個周目起（強化版）多一個效果，剩兩成時會再用一次
@@ -4642,101 +4667,7 @@ const CMB71 = {
 // ============================================================
 
 // ---------- 一、等級 ----------
-const LV72 = {
-  // 一般妖物：一周目的等級範圍 → 各周目的等級範圍（中間照比例對應）
-  AREA: {
-    quarry: { 1: [1, 37],  2: [36, 72],   3: [71, 107] },
-    tomb:   { 1: [18, 58], 2: [53, 93],   3: [88, 122] },
-    fox:    { 1: [36, 64], 2: [71, 99],   3: [106, 122] },
-    mech:   { 1: [40, 60], 2: [60, 80],   3: [95, 115] },
-    sword:  { 1: [58, 72], 2: [93, 107],  3: [110, 122] },
-    star:   { 1: [58, 72], 2: [93, 107],  3: [110, 122] },
-    hulao:  { 1: [68, 92], 2: [88, 112],  3: [110, 122] },
-    xia:    { 1: [72, 92], 2: [100, 112], 3: [110, 122] },
-  },
-  // 被上限切掉的等級換成的 [生命, 攻擊] 加成（每級生命 +2%、攻擊 +1%，最多 +30%、+15%）
-  BONUS: {
-    2: { xia: [0.22, 0.11] },
-    3: { tomb: [0.06, 0.03], fox: [0.12, 0.06], sword: [0.3, 0.15], star: [0.3, 0.15], hulao: [0.3, 0.15], xia: [0.3, 0.15] },
-  },
-  // 頭目的等級（那個祕境最高那一層 +4，不超過那個周目的等級上限）
-  BOSS: {
-    lavagolem: { 2: 76, 3: 111 }, zombieking: { 2: 97, 3: 120 }, blackfox: { 2: 103, 3: 120 }, colossus: { 3: 119 },
-    swordsoul: { 2: 110, 3: 120 }, skywolf: { 2: 110, 3: 120 }, halberdsoul: { 3: 120 }, xiadragon: { 2: 110, 3: 120 },
-  },
-  BOSSB: {
-    2: { swordsoul: [0.02, 0.01], skywolf: [0.02, 0.01], xiadragon: [0.3, 0.15] },
-    3: { zombieking: [0.24, 0.12], blackfox: [0.3, 0.15], swordsoul: [0.3, 0.15], skywolf: [0.3, 0.15], halberdsoul: [0.3, 0.15], xiadragon: [0.3, 0.15] },
-  },
-  cyc() { return Math.min(3, (typeof G !== 'undefined' && G && G.cycle) || 1); },
-  map(area, L, c = LV72.cyc()) {
-    const A = LV72.AREA[area]; if (!A || c < 2 || !A[c]) return L;
-    const [a0, a1] = A[1], [b0, b1] = A[c];
-    return Math.max(1, Math.round(b0 + (L - a0) * (b1 - b0) / Math.max(1, a1 - a0)));
-  },
-  here(r) {
-    if (!r || r.arena || !LV72.AREA[r.areaId] || LV72.cyc() < 2) return false;
-    const f = r.area && r.area.floors && r.area.floors[r.fi];
-    return !(f && f.c3);
-  },
-  boost(x, k) {
-    if (!x || !k || x._b72) return; x._b72 = true;
-    x.hp = Math.round(x.hp * (1 + k[0])); x.hpMax = Math.round(x.hpMax * (1 + k[0])); x.atk *= 1 + k[1];
-  },
-};
-
-(function () {
-  if (typeof DUNGEONS === 'undefined' || typeof Explore === 'undefined') return;
-  const E = Explore;
-  // v39 的「二周目 +20、三周目 +30」關掉，改用上面的表
-  if (typeof LV39 !== 'undefined') LV39.ng = {};
-
-  // 樓層的建議等級：照現在的周目算
-  for (const a in LV72.AREA) {
-    const A = DUNGEONS[a]; if (!A || !A.floors) continue;
-    for (const f of A.floors) {
-      if (!f || f.c3 || f._lv72) continue;
-      let base = f.lv; f._lv72 = true;
-      Object.defineProperty(f, 'lv', { get() { return LV72.map(a, base); }, set(v) { base = v; }, enumerable: true, configurable: true });
-    }
-  }
-
-  // 一般妖物（遇敵時帶頭的、同夥、劇情引發的戰鬥）
-  const lv0 = Layers.below('Explore.lvSpec', 'v72boss', E);
-  Layers.add('Explore.lvSpec', 'v72boss', function (m) {
-    m = lv0.apply(this, arguments);
-    const r = E.run;
-    if (!m || !LV72.here(r) || !ENEMIES[m.id] || ENEMIES[m.id].boss) return m;
-    return Object.assign({}, m, { L: LV72.map(r.areaId, m.L || ENEMIES[m.id].L || 1) });
-  }, E);
-
-  // 頭目的等級（小兵跟著頭目，v55boss 用頭目等級 -6）
-  const sb0 = Layers.below('Explore.startBattle', 'v72boss', E);
-  Layers.add('Explore.startBattle', 'v72boss', function (spec, opts) {
-    const s = typeof spec === 'string' ? { id: spec } : Array.isArray(spec) ? { id: spec[0], L: spec[1] } : spec;
-    const r = E.run, c = LV72.cyc(), T = s && LV72.BOSS[s.id];
-    if (T && T[c] && r && !r.arena) return sb0.call(this, Object.assign({}, s, { L: T[c] }), opts);
-    return sb0.apply(this, arguments);
-  }, E);
-
-  // 等級上限以上的部分：生命、攻擊加成
-  const mk0 = Layers.below('Explore.mkFoe', 'v72boss', E);
-  Layers.add('Explore.mkFoe', 'v72boss', function () {
-    const a = mk0.apply(this, arguments), r = E.run;
-    if (a && LV72.here(r)) LV72.boost(a, (LV72.BONUS[LV72.cyc()] || {})[r.areaId]);
-    return a;
-  }, E);
-  const pa0 = Layers.below('Explore.passiveAuras', 'v72boss', E);
-  Layers.add('Explore.passiveAuras', 'v72boss', function (b) {
-    const r = E.run;
-    if (b && r && !r.arena && LV72.cyc() >= 2) {
-      const c = LV72.cyc();
-      if (b.boss) { const k = (LV72.BOSSB[c] || {})[b.id]; if (k && LV72.BOSS[b.id] && LV72.BOSS[b.id][c]) LV72.boost(b, k); }
-      else if (LV72.here(r)) LV72.boost(b, (LV72.BONUS[c] || {})[r.areaId]);
-    }
-    return pa0 ? pa0.apply(this, arguments) : undefined;
-  }, E);
-})();
+// 2026-12-23：二、三周目的樓層、妖物、頭目等級搬到 battle-11 的 LV193
 
 // ---------- 二、殺招 ----------
 const KILL72 = {

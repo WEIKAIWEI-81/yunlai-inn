@@ -121,10 +121,6 @@ const AreaMemo = {
   if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v28) { DUEL_POWER.m[2] *= 0.93; DUEL_POWER._v28 = true; }
 })();
 
-// ---------- 等級比怪物低：很難突破 ----------
-// 隊伍平均比怪物低超過三級以後，每再低一級，怪物攻擊 +5%、生命 +3%（最多算 16 級）。算法在 battle-03 的 Balance.tune
-// 2026-12-23 作者：看怪物的等級、要有參考性。以前看建議等級，只加攻擊 4%
-if (typeof BAL !== 'undefined') BAL.gap = { from: 3, atk: 0.05, hp: 0.03, max: 16 };
 
 // ---------- 擂台的名聲跨周目累計 ----------
 (function () {

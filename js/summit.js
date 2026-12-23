@@ -1,38 +1,10 @@
 // 用途：三周目升級瓶頸、新食材和新菜
 // ============================================================
 //  v22：三周目的新高度
-//  ・等級上限：一、二周目 99；三周目起 110（state.js 的 State.maxLv）。99 以後每一級要的經驗多好幾倍（突破瓶頸）
-//  ・深層與雲海天闕的小怪跟著變強，三周目的頭目也稍微調高等級（隊伍能練到 110 了）
+//  ・等級上限和升級要的經驗在 state.js（MAX_LVS、LV_EXP），樓層和怪物的等級在 battle-11 的 LV193
 //  ・三周目的新奇材四種、新菜八道：六道研發、一道打倒雷閣舊主（敵人 id bellsoul）、一道顧曲入住時教你
 //  （載入順序：… → stage → achieve → summit → bgm → ui → main）
 // ============================================================
-
-const C3_EXP_K = 3;                 // 99 以後：升一級要的經驗 ×3
-const C3_FOE_L = { deep: 10, yunque: 10, boss: 6 };   // 三周目妖物的等級加成（深層小怪、雲海天闕小怪、三周目頭目）
-
-// ---------- 等級：99 以後突破瓶頸 ----------
-(function () {
-  const ln0 = Layers.below('State.lvNeed', 'summit', State);
-  Layers.add('State.lvNeed', 'summit', function (lv) { const n = ln0.call(State, lv); return lv >= MAX_LV ? Math.round(n * C3_EXP_K) : n; }, State);
-})();
-
-// ---------- 妖物：深層小怪、雲海天闕、三周目頭目 ----------
-(function () {
-  if (typeof DEEP !== 'undefined') for (const a in DEEP) {
-    const f = DEEP[a];
-    if (f && f.enemies && !f._v22) { f.enemies = f.enemies.map(e => Array.isArray(e) ? [e[0], e[1] + C3_FOE_L.deep] : e); f._v22 = true; }
-  }
-  if (typeof YUNQUE !== 'undefined' && YUNQUE && !YUNQUE._v22) {
-    for (const f of YUNQUE.floors) if (f.enemies) f.enemies = f.enemies.map(e => Array.isArray(e) ? [e[0], e[1] + C3_FOE_L.yunque] : e);
-    YUNQUE._v22 = true;
-  }
-  for (const id in ENEMIES) {   // 三周目頭目：直接打（不指定等級），改基本等級；雲海天闕的小怪等級寫在樓層上
-    const d = ENEMIES[id];
-    if (!d.c3 || d._v22L) continue;
-    if (d.boss) d.L += C3_FOE_L.boss; else d.L += C3_FOE_L.yunque;
-    d._v22L = true;
-  }
-})();
 
 // ---------- 三周目的奇材（人間買不到，只在深層與雲海天闕找得到） ----------
 Object.assign(INGREDIENTS, {

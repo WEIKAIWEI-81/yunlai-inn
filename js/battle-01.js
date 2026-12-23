@@ -112,10 +112,11 @@ const STAT_CAP0 = {};   // v192：照總和分出來的原始表。加入時的�
 // v165（2026-12-20 作者定的新能力規則，見 docs/新能力規則試算-2026-12-20.md）
 //   個人最大值：戰鬥六項單項最多 895、經營五項最多 995，都是 5 的倍數；總和照品級
 //   戰鬥能力＝等級那一段＋實戰＋魄（martial.js 的 State.cb）
-//     等級：Lv120 是「最大值 − 100」，Lv1 是它的三成，每升一級長一樣多（Caps.lvPart）
+//     等級：Lv180 是「最大值 − 100」，Lv1 是它的三成，每升一級長一樣多（Caps.lvPart）。2026-12-23 等級上限拉高，跟著從 Lv120 改成 Lv180
 //     實戰：打贏戰鬥、支線獎勵，一項最多 +100；魄：一項最多 +100，數值和上限一起加
-//   每一輪的上限＝那一輪滿級（99／110／120）時的等級那一段＋實戰 100＋魄；經營能力的上限照同一條等級曲線
-const STAT_RULE = { cmax: 895, bmax: 995, lv0: 0.3, topLv: 120, battle: 100, po: 100 };
+//   180 級以後（四周目起的 200 級）照同樣的幅度繼續長，200 級的等級那一段會比「最大值 − 100」多百分之八左右
+//   每一輪的上限＝那一輪滿級（100／140／180／200）時的等級那一段＋實戰 100＋魄；經營能力的上限是最大值 × biz（跟等級上限拉高以前一樣）
+const STAT_RULE = { cmax: 895, bmax: 995, lv0: 0.3, topLv: 180, battle: 100, po: 100, biz: [0.8765, 0.9412, 1] };
 const STAT_FIX = { player: { wu: 780, ling: 780 } };   // 作者 12-20：少掌櫃武力、靈力定在 780，多出來的照比例分給其他九項
 
 const Caps = {
@@ -157,12 +158,12 @@ const Caps = {
     if (BIZ_CAP[id]) BIZ_KEYS.forEach((k, i) => { t[k] = BIZ_CAP[id][i]; });   // v192：經營五項另外寫
     return STAT_CAP[id] = t;
   },
-  // v165：等級曲線。Lv1 是三成，Lv120 是全滿
-  lvK(L) { const n = Math.max(1, Math.min(STAT_RULE.topLv, Number.isFinite(L) ? L : 1)); return STAT_RULE.lv0 + (1 - STAT_RULE.lv0) * (n - 1) / (STAT_RULE.topLv - 1); },
+  // v165：等級曲線。Lv1 是三成，Lv180 是全滿，181～200 級照同樣的幅度往上加
+  lvK(L) { const n = Math.max(1, Math.min(MAX_LVS[MAX_LVS.length - 1], Number.isFinite(L) ? L : 1)); return STAT_RULE.lv0 + (1 - STAT_RULE.lv0) * (n - 1) / (STAT_RULE.topLv - 1); },
   // v165：戰鬥能力裡「等級那一段」：（最大值 − 100）× 等級曲線，取整數
   lvPart(id, k, L) { const t = Caps.table(id), m = t[k] != null ? t[k] : 0; return Math.round(Math.max(0, m - STAT_RULE.battle) * Caps.lvK(L)); },
-  // v165：這一輪的等級上限（一周目 99、二周目 110、三周目起 120）
-  lvTop() { return State.maxLv ? State.maxLv() : 99; },
+  // v165：這一輪的等級上限（State.maxLv）
+  lvTop() { return State.maxLv(); },
   of(id, k) { const t = Caps.table(id); return t[k] != null ? t[k] : 999; },          // 999 刻度
   // v149（2026-12-19 使用者要求「魄的突破上限是突破戰鬥能力的上限，不是單純加數值」）：用魄突破上限加上去的部分，存在 G.companions[id].capUp（跟著通關紀錄帶到下一輪，見 martial.js）；
   //   疊在這一輪的境界上限上面（battle-02 v26core 那一層），最多 999
@@ -188,9 +189,10 @@ const Caps = {
   },
   clampAll(g) { g = g || (typeof G !== 'undefined' ? G : null); if (g && g.companions) for (const id in g.companions) Caps.clamp(id, g); },
   capHTML(id) {
-    const t = Caps.table(id), r = typeof RARITY !== 'undefined' && RARITY[Caps.rarityOf(id)];
+    const t = Object.assign({}, Caps.table(id)), r = typeof RARITY !== 'undefined' && RARITY[Caps.rarityOf(id)], cb6 = STAT_KEYS.slice(0, 6), top = Caps.lvTop();
+    if (top > STAT_RULE.topLv) for (const k of cb6) t[k] += Caps.lvPart(id, k, top) - Caps.lvPart(id, k, STAT_RULE.topLv);   // 等級上限超過 180 級時多長的那一段
     const cell = (k) => `<span>${CB[k] || ATTRS[k] || k} <b>${t[k]}</b></span>`;
-    return `<div class="cap-box"><b>個人上限${r ? `（${r.name}・戰鬥 ${Caps.sum(id, STAT_KEYS.slice(0, 6))}・經營 ${Caps.sum(id, BIZ_KEYS)}）` : ''}</b><div class="cap-row">${STAT_KEYS.slice(0, 6).map(cell).join('')}</div><div class="cap-row">${STAT_KEYS.slice(6).map(cell).join('')}</div><small>不含裝備與被動加成。</small></div>`;
+    return `<div class="cap-box"><b>個人上限${r ? `（${r.name}・戰鬥 ${cb6.reduce((s, k) => s + t[k], 0)}・經營 ${Caps.sum(id, BIZ_KEYS)}）` : ''}</b><div class="cap-row">${STAT_KEYS.slice(0, 6).map(cell).join('')}</div><div class="cap-row">${STAT_KEYS.slice(6).map(cell).join('')}</div><small>不含裝備與被動加成。</small></div>`;
   },
 };
 for (const id in STAT_RAW) Caps.table(id);

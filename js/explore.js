@@ -649,7 +649,9 @@ const Explore = {
     if (!o.counter) Explore.hitSpark(b, crit);
     return dmg;
   },
-  stunImmune(b) { return !!(b && b.boss && b.stunImm && b.round <= b.stunImm); },
+  // 被定住以後會有防備、兩回合內定不住的敵人：頭目、異種（異種是作者 2026-12-23 加的）
+  stunWary(x) { return !!(x && (x.boss || x.el86)); },
+  stunImmune(x) { const b = (Explore.run && Explore.run.battle) || x; return !!(Explore.stunWary(x) && x.stunImm && (b.round || 0) <= x.stunImm); },
   reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${b.actor ? State.name(b.actor) : ''}生命 -${b.lastReflect}）` : ''; },
   // 一位隊員出手（依 autoPlan 自動決定）
   // v25：done(ms) 在這個人出完手之後呼叫（ms＝下一個行動前要停多久）；快轉／無頭時同步跑完
@@ -797,8 +799,8 @@ const Explore = {
         const dmg = Explore.hitAdd(tg, base * mul * (crit ? 1.6 : 1), crit, id, { broken: !!s.broken || !!s.pierce });
         let note = Explore.shatter(tg, s);
         if (s.stun && tg.hp > 0) {
-          if (typeof Res65 !== 'undefined' && !Res65.stunOk(tg)) note = `，但${tg.name}沒被定住`;   // v65：抗定
-          else { tg.stun = true; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
+          if (Explore.stunImmune(tg) || (typeof Res65 !== 'undefined' && !Res65.stunOk(tg))) note = `，但${tg.name}沒被定住`;   // v65：抗定
+          else { tg.stun = true; if (Explore.stunWary(tg)) tg.stunImm = Infinity; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
         }
         Explore.log(`${name}對${tg.name}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}！`, 'skill');
         if (typeof Res65 !== 'undefined' && tg.hp > 0) Res65.afterSkill(s, [tg], id);   // v65：中毒、弱化
@@ -814,7 +816,7 @@ const Explore = {
       if (s.stun) {
         b.stunTried = true;
         if (Explore.stunImmune(b)) note += `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
-        else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (b.boss) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
+        else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (Explore.stunWary(b)) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
         else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
       }
       if (s.interrupt && b.boss && b.charging && b.hp > 0) {   // v44：打斷蓄力
@@ -874,8 +876,8 @@ const Explore = {
     let heavy = false;
     if (b.stun) {
       b.stunnedNow = true; b.stun = false;
-      // 頭目被定住的這一回合過後，再兩回合內定不住（從真的停手這一回合算，不看是哪一回合被定的）
-      if (b.boss) b.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2);
+      // 頭目、異種被定住的這一回合過後，再兩回合內定不住（從真的停手這一回合算，不看是哪一回合被定的）
+      if (Explore.stunWary(b)) b.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2);
       Explore.log(`${b.name}被定住了，動彈不得！`, 'good');
       if (b.charging) Explore.log(`${b.name}蓄起的力量散掉了。`, 'good');
       b.charging = false; b.stunTried = false;
@@ -1742,11 +1744,13 @@ const Explore = {
     const r = Explore.run, b = r.battle;
     b.actor = null;
     const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, true) : 1;   // v65：弱化只到這一次出手
-    if (a.stun) { a.stun = false; Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
+    if (a.stun) { a.stun = false; if (Explore.stunWary(a)) a.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2); Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
     if (typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
     const sk = a.sk42 || null;   // v42c：小兵也有招式
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
-    const dmg = Explore.hurtOf(target, a.atk * wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15) - Explore.pdef() * 0.6, b, a.tags);
+    const pw = wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15), guard = Explore.pdef() * 0.6;
+    // 頭目的小兵只是來搗亂的：照頭目自己的普通攻擊算，一下是牠的 EX_MINION.share，最多 EX_MINION.top（作者 2026-12-23：不能超過王的五分之一）
+    const dmg = Explore.hurtOf(target, b.boss && !r.arena ? Math.min(EX_MINION.top, EX_MINION.share * pw) * (b.atk - guard) : a.atk * pw - guard, b, a.tags);
     Explore.emit('enemyAtk', { add: true });
     if (Explore.dodged(target, false)) { a.lunge = 0.3; if (sk && sk.res) sk.res.push({ id: target, dodge: true }); else Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，被${State.name(target)}側身閃開了！`, 'good'); return false; }
     r.pool -= dmg;
@@ -1818,7 +1822,7 @@ const EL_TWIN = { at: 0.72, p: { 2: 0.45, 3: 0.9 }, dmg: 0.92 };   // 異種剩�
 const EX_CHASE = { k: 0.7, n: 2 };   // 乘勝追擊：追擊那一下是平常普通攻擊的幾成、一次出手最多追幾下
 const EX_BREATH = 0.4;   // 打贏一般妖物、異種以後，補回失去生命的幾成
 const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
-const EX_MINION = { hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
+const EX_MINION = { share: 0.16, top: 0.2, hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
 
 // 戰鬥後的特殊劇情（救出夥伴）
 const EX_AFTER = {

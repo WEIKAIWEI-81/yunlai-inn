@@ -429,8 +429,6 @@ const LV39 = {
     xia:   [72, 79, 86, 92],
   },
   boss: { blackfox: 68, colossus: 64, swordsoul: 76, skywolf: 76, xiadragon: 96, halberdsoul: 99 },   // 2026-12-18：流霞蛟王 105 → 96、畫戟戰魂 105 → 99（作者決定；一周目上限 99）
-  // 二周目起：一周目祕境的妖物（頭目、深層除外）再往上
-  ng: { 2: 20, 3: 30 },
   c1areas: ['quarry', 'tomb', 'fox', 'mech', 'sword', 'star', 'hulao', 'xia'],
 };
 (function () {
@@ -455,16 +453,3 @@ const LV39 = {
   for (const id in B.boss) if (ENEMIES[id]) ENEMIES[id].L = B.boss[id];
 })();
 
-// 二周目起：一周目祕境的妖物再往上
-(function () {
-  if (typeof Explore === 'undefined' || !Explore.lvSpec) return;
-  // （改包 Explore.lvSpec：遇敵時帶頭的、同夥，還有劇情引發的戰鬥都會經過這裡）
-  const lv0 = Layers.below('Explore.lvSpec', 'v39bal', Explore);
-  Layers.add('Explore.lvSpec', 'v39bal', function (m) {
-    m = lv0.apply(this, arguments);
-    const r = Explore.run, c = (typeof G !== 'undefined' && G && G.cycle) || 1;
-    const k = c >= 2 && r && !r.arena && LV39.c1areas.includes(r.areaId) ? (LV39.ng[Math.min(3, c)] || 0) : 0;
-    const f = r && r.area && r.area.floors && r.area.floors[r.fi];
-    return k && !(f && f.c3) && m && ENEMIES[m.id] && !ENEMIES[m.id].boss ? Object.assign({}, m, { L: Math.max(1, (m.L || ENEMIES[m.id].L || 1) + k) }) : m;
-  }, Explore);
-})();

@@ -127,7 +127,7 @@ const Cycle = {
   // v184（作者 2026-12-22）：劍無歸、瑤光從第二輪起就能談戀愛（茶約、星願），不用上一輪加入過；其他人照舊看 met
   canLove(id) { return Cycle.met(id) || (Cycle.ng() && C1_LEGENDS.includes(id)); },
   // ---------- 通關紀錄 ----------
-  clearRec() { try { const s = localStorage.getItem(CLEAR_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
+  clearRec() { try { const s = localStorage.getItem(CLEAR_KEY); return s ? LV193.fixRec(JSON.parse(s)) : null; } catch (e) { return null; } },
   points(stars, trueEnd) { return 3 + (stars || 1) + (trueEnd ? 2 : 0); },
   // 學會的技能名稱（包含上一輪帶過來的）
   learnedSk(id) {
@@ -157,6 +157,7 @@ const Cycle = {
         best: Math.max(EV.rank.stars, (prev && prev.best) || 0), clears: ((prev && prev.clears) || 0) + 1,
         collect: Collect.summary(),
         carry: {
+          lv193: 1,   // 等級是上限拉高以後的（battle-11 的 LV193）
           recipes: Object.fromEntries(Object.entries(G.recipes).map(([id, r]) => [id, Math.round(r.mastery || 0)])),
           comps, psk, met, bosses, stock,
           money: Math.round(G.money), tools: G.tools.filter(t => TOOLS[t] && !TOOLS[t].unique),
@@ -170,7 +171,7 @@ const Cycle = {
   },
   // ---------- 開始二周目：全部自動繼承 ----------
   apply(g, rec) {
-    const C = rec.carry || {};
+    const C = LV193.fixRec(rec).carry || {};   // 等級上限拉高以前的通關紀錄，等級先換算（battle-11 的 LV193）
     const G0 = typeof G !== 'undefined' ? G : null;
     G = g;
     try {

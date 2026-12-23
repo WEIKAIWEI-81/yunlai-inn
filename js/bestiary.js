@@ -198,11 +198,12 @@ const Bestiary = {
 
   // —— 出沒地點 ——
   where(id) {
-    if (!Bestiary._where) {
-      const W = {};
+    const c = `${(typeof G !== 'undefined' && G && G.cycle) || 1}:${State.tier()}`;   // 等級跟著周目變
+    if (!Bestiary._where || Bestiary._whereC !== c) {
+      const W = {}; Bestiary._whereC = c;
       const add = (eid, area, f, lv) => { (W[eid] = W[eid] || []).push({ area, floor: f.id, name: f.name, lv }); };
       for (const ak in DUNGEONS) for (const f of DUNGEONS[ak].floors) {
-        for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, Array.isArray(e) ? e[1] : ENEMIES[eid].L); }
+        for (const e of f.enemies || []) { const eid = Array.isArray(e) ? e[0] : e; if (ENEMIES[eid]) add(eid, ak, f, LV193.nat(f, eid) || (Array.isArray(e) ? e[1] : ENEMIES[eid].L)); }
         for (const k in f.special || {}) { const ev = EX_EVENTS[f.special[k]]; if (ev && ev.boss && ENEMIES[ev.boss]) add(ev.boss, ak, f, ENEMIES[ev.boss].L); }
       }
       for (const eid in BESTIARY_WHERE) { if (!ENEMIES[eid]) continue; for (const fid of BESTIARY_WHERE[eid]) for (const ak in DUNGEONS) { const f = DUNGEONS[ak].floors.find(x => x.id === fid); if (f && !(W[eid] || []).some(w => w.floor === fid)) add(eid, ak, f, ENEMIES[eid].L); } }
@@ -212,14 +213,9 @@ const Bestiary = {
   },
   areaOf(id) { const w = Bestiary.where(id); return w.length ? w[0].area : 'other'; },
   // —— 可能的掉落物 ——
-  // v90：這一輪出沒的等級（二周目起一周目祕境的妖物會往上挪，跟遇敵時一樣算）
-  curLv(w) {
-    const A = DUNGEONS[w.area], f = A && A.floors && A.floors.find(x => x.id === w.floor);
-    return typeof LV72 !== 'undefined' && LV72.map && !(f && f.c3) ? LV72.map(w.area, w.lv) : w.lv;
-  },
   // v90：食材掉落的機會照等級算；出沒的地方等級不一樣時寫成範圍。k 是另外的倍數（異種）
   ingRateText(id, it, k = 1) {
-    const W = Bestiary.where(id) || [], lvs = W.length ? W.map(w => Bestiary.curLv(w)) : [(ENEMIES[id] && ENEMIES[id].L) || 1];
+    const W = Bestiary.where(id) || [], lvs = W.length ? W.map(w => w.lv) : [(ENEMIES[id] && ENEMIES[id].L) || 1];
     const pct = (L) => Math.max(1, Math.round(Math.min(0.9, Explore.ingRate(it, L) * k) * 100));
     const a = pct(Math.min.apply(null, lvs)), b = pct(Math.max.apply(null, lvs));
     return a === b ? a + '%' : a + '～' + b + '%';

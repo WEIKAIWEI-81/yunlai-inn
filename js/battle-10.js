@@ -415,8 +415,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 //  ・每層的妖物跟著往上（QUARRY99.MOB），救姜鐵兒那一戰的赤鱗蜥王跟著地底暗河往上（QUARRY99.STORY）
 //  ・熔岩石魔 Lv40（以前 37；v99 先調成 42，v103 照使用者的意思改成 40），開場的小兵跟著頭目變成 Lv34；一周目的強弱倍率改成 QUARRY99.TUNE
 //  ・炎魂 Lv37（v99 先調成 40，v103 照使用者的意思改成 37）
-//  ・二三周目照舊：二三周目的等級是從一周目的等級照比例換算的（v72 的 LV72.map，v97 換過表）。
-//    礦坑的換算先把新的一周目等級換回以前的等級（QUARRY99.back）再算，二三周目的樓層、妖物等級一級都沒變
+//  ・每一輪的等級 2026-12-23 搬到 battle-11 的 LV193，這裡的數字只剩下「同一層誰高誰低」有用
 //  ・圖鑑上的等級（最早遇得到的那一層）跟著新的等級重算
 //  （載入順序：放在 index.html 最後，v72boss、v97boss 都已經載入）
 // ============================================================
@@ -431,27 +430,11 @@ const QUARRY99 = {
   STORY: { cavelord: 21 },
   BOSS: 40,   // v103：42 → 40
   TUNE: [0.5, 0.5],
-  old: {},     // 樓層 id → 以前的一周目建議等級
-  inv: [],     // [新的等級, 以前的等級]，照新的等級排好；二三周目換算用
-  // 新的一周目等級換回以前的一周目等級（中間照比例內插，超過頭尾就照差距平移）
-  back(L) {
-    const T = QUARRY99.inv;
-    if (!T.length || !Number.isFinite(L)) return L;
-    if (L <= T[0][0]) return L - T[0][0] + T[0][1];
-    for (let i = 1; i < T.length; i++) {
-      const [a, x] = T[i - 1], [b, y] = T[i];
-      if (L <= b) return b === a ? y : x + (y - x) * (L - a) / (b - a);
-    }
-    const [a, x] = T[T.length - 1];
-    return x + (L - a);
-  },
 };
 
 (function () {
   if (typeof DUNGEONS === 'undefined' || typeof ENEMIES === 'undefined' || !DUNGEONS.quarry) return;
   const Q = QUARRY99, A = DUNGEONS.quarry;
-  const cyc = () => (typeof LV72 !== 'undefined' ? LV72.cyc() : Math.min(3, (typeof G !== 'undefined' && G && G.cycle) || 1));
-  const pairs = [];
 
   // ---------- 妖物 ----------
   for (const f of A.floors) {
@@ -460,40 +443,12 @@ const QUARRY99 = {
     f.enemies = (f.enemies || []).map((e) => {
       const id = Array.isArray(e) ? e[0] : e, d = ENEMIES[id];
       if (!d || d.boss || T[id] == null) return e;
-      const L0 = Array.isArray(e) ? e[1] : d.L;
-      pairs.push([T[id], L0]);
       return Array.isArray(e) ? [id, T[id]].concat(e.slice(2)) : [id, T[id]];
     });
   }
-  for (const id in Q.STORY) if (ENEMIES[id]) { pairs.push([Q.STORY[id], ENEMIES[id].L]); ENEMIES[id].L = Q.STORY[id]; }
+  for (const id in Q.STORY) if (ENEMIES[id]) ENEMIES[id].L = Q.STORY[id];
 
-  // ---------- 樓層的建議等級 ----------
-  // 一周目用新的；二周目以後用以前的一周目等級照 v72 的表換算（不經過下面的 back）
-  let map0 = null;
-  for (const f of A.floors) {
-    if (!f || f.c3 || f._q99 || Q.FLOOR[f.id] == null) continue;
-    f._q99 = true;
-    const old = f.lv;   // 載入時還沒有存檔，取到的是一周目的等級
-    Q.old[f.id] = old;
-    Object.defineProperty(f, 'lv', {
-      get() { return cyc() < 2 ? Q.FLOOR[f.id] : map0 ? map0.call(LV72, 'quarry', old) : old; },
-      set(v) { Q.FLOOR[f.id] = v; },
-      enumerable: true, configurable: true,
-    });
-  }
-
-  // ---------- 二三周目的換算 ----------
-  pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  Q.inv = pairs.filter((p, i) => !i || p[0] !== pairs[i - 1][0] || p[1] !== pairs[i - 1][1]);
-  if (typeof LV72 !== 'undefined' && LV72.map && !LV72._q99) {
-    LV72._q99 = true;
-    map0 = Layers.below('LV72.map', 'v99quarry', LV72);
-    Layers.add('LV72.map', 'v99quarry', function (area, L, c) {
-      const cc = c != null ? c : LV72.cyc();
-      if (area === 'quarry' && cc >= 2) return map0.call(this, area, Q.back(L), cc);
-      return map0.apply(this, arguments);
-    }, LV72);
-  }
+  for (const f of A.floors) if (f && !f.c3 && Q.FLOOR[f.id] != null) f.lv = Q.FLOOR[f.id];
 
   // ---------- 頭目 ----------
   if (ENEMIES.lavagolem) ENEMIES.lavagolem.L = Q.BOSS;
@@ -1177,7 +1132,7 @@ const ELITE100 = {
   LV_UP: 1,            // 異種等級 = 牠出現的那幾層的平均等級 + LV_UP（v147：一種異種在同一座祕境只有一個等級，見 Elite100.base；2 → 1）
   // 等級差（出門的人平均等級 − 異種等級）→ 強度倍率（生命、攻擊都乘）。比異種低的部分交給 Balance.tune 的越級懲罰
   // （2026-12-23：以前低 5 級以上會越來越弱，低 10 級的隊伍勝率反而比同級高）
-  CURVE: [[0, 1.36], [5, 1.36], [10, 1.17], [15, 1.05], [20, 1]],
+  CURVE: [[0, 1.36], [6, 1.34], [10, 1.3], [15, 1.2], [20, 1.1], [30, 1]],
   // v151（2026-12-19 作者決定）：這幾種異種最多只比原生的同種高幾級（{ 妖物: 級數 }，比的是牠出現的樓層裡等級最低的那一層的原生妖物，見 Elite100.natLv）
   //   帥旗亡魂身上有虎牢古關深層的鑰匙，以前比烽火台的旗手亡魂高：二周目 7 級（99 對 92）、三周目 19 級（125 對 106），改成都高 5 級
   GAP: { banneret: 5 },
@@ -1191,117 +1146,43 @@ const Elite100 = {
     return !!(x.el86 || (typeof Elite86 !== 'undefined' && Elite86.isOwn && Elite86.isOwn(x.id)));
   },
   // 異種的等級（v147：同一種異種在同一座祕境不管哪一層遇到都一樣，2026-12-18 使用者要求）
-  //   牠出現的那幾層，每一層取「建議等級」和「這一層原生的同種妖物等級」比較高的那個，平均後 +LV_UP；
-  //   兩邊都是這一輪、這一趟的等級（建議等級已經照周目換過，原生妖物經過 lvSpec，世界變化兩邊都加）
-  //   帶鑰匙的異種為了出現補進樓層的那一筆（v103tomb 的 TOMB103.added）不算原生的等級
+  //   牠出現的那幾層的建議等級（這一輪的，battle-11 的 LV193）平均後 +LV_UP，再加這一趟的世界變化；不會超過這一輪的等級上限
   //   原生的同種妖物在下面 lvSpec 那一層壓到「異種等級 − 1」
   //   找不到牠出現在哪一層（劇情地圖等）時，照舊用這一層的等級
-  //   2026-12-21 修正（docs/完整戰鬥平衡報告-2026-12-20.md 第九節）：以前快取沒分周目，周目的等級調整又加了兩次，
-  //   二周目的異種比建議等級高 3～24 級、三周目高 17～57 級
   lv(r, id) {
     const B = id && r && r.areaId ? Elite100.base(r.areaId, id, r) : null;
     if (B) {
       let L = Math.max(1, B);
       const g = ELITE100.GAP[id];   // v151
       if (Number.isFinite(g)) { const n = Elite100.natLv(r, id); if (n) L = Math.max(1, Math.min(L, n + g)); }
-      return L;
+      return Math.min(L, State.maxLv());
     }
     const f = typeof Explore !== 'undefined' && Explore.floorDef ? Explore.floorDef() : null;
     const L = f && Number(f.lv);
     if (!(Number.isFinite(L) && L > 0)) return null;
-    return Math.max(1, Math.round(Math.max(L, Elite100.floorMax(f)) + ELITE100.LV_UP));
+    return U.clamp(Math.round(Math.max(L, Elite100.floorMax(f)) + ELITE100.LV_UP), 1, State.maxLv());
   },
-  // v147：這種異種在這座祕境、這一輪、這一趟的等級；樓層接上、拿掉、換周目、世界變化不同時重算
-  //   r 是這一趟的祕境時，原生妖物照每一層經過 lvSpec 算（跟遇到時一樣）；不是時用資料表上的等級
+  // 這種異種在這座祕境、這一輪的等級；r 是這一趟的祕境時加上世界變化，不是時（圖鑑）不加
   base(a, id, r) {
+    const F = Elite100.floorsOf(a, id);
+    if (!F.length) return null;
+    const w = r && r === Explore.run && r.areaId === a ? Elite100.world(r) : 0;
+    return Math.round(F.reduce((s, f) => s + (Number(f.lv) || 0), 0) / F.length) + ELITE100.LV_UP + w;
+  },
+  // 這座祕境有這種妖物的樓層
+  floorsOf(a, id) {
     const A = DUNGEONS[a];
-    if (!A || A.town || !Array.isArray(A.floors)) return null;
-    const added = TOMB103.added || [], F = [];
-    const run = r && r === Explore.run && r.areaId === a && r.area === A && !r.arena ? r : null;
-    const w = run ? Elite100.world(run) : 0, cyc = (typeof G !== 'undefined' && G && G.cycle) || 1;
-    const C = Elite100._base || (Elite100._base = {}), key = [a, id, cyc, w, A.floors.length, added.length, run ? 'run' : 'raw'].join('/');
-    if (key in C) return C[key];
-    A.floors.forEach((f, i) => {
-      if (!f || !Array.isArray(f.enemies)) return;
-      const es = f.enemies.filter((e) => (Array.isArray(e) ? e[0] : e) === id);
-      if (!es.length) return;
-      const art = added.includes(a + '/' + f.id + '/' + id);
-      const nat = art ? 0 : run ? Elite100.natAt(run, i, es) : Math.max.apply(null, es.map((e) => (Array.isArray(e) ? Number(e[1]) : ENEMIES[id] && ENEMIES[id].L) || 0));
-      F.push(Math.max((Number(f.lv) || 0) + w, nat));
-    });
-    return (C[key] = F.length ? Math.round(F.reduce((x, y) => x + y, 0) / F.length) + ELITE100.LV_UP : null);
+    return A && !A.town && Array.isArray(A.floors) ? A.floors.filter((f) => f && Array.isArray(f.enemies) && f.enemies.some((e) => (Array.isArray(e) ? e[0] : e) === id)) : [];
   },
   // 2026-12-21：這一趟的世界變化讓妖物多幾級（art-01 v26world，lvSpec 最裡面那一層）
   world(r) {
     try { const c = r && !r.arena && typeof World !== 'undefined' ? World.at(r.areaId) : null; return (c && Number(c.lv)) || 0; }
     catch (e) { Dbg.err(e, 'v147world'); return 0; }
   },
-  // 2026-12-21：第 i 層原生的這種妖物在這一趟的等級（經過 lvSpec，還沒壓到「異種 − 1」），好幾筆取最高
-  natAt(r, i, es) {
-    const fi = r.fi, lead = Elite100.lead, calc = Elite100.calc;
-    let mx = 0;
-    Elite100.calc = true; Elite100.lead = false;
-    try {
-      r.fi = i;
-      for (const e of es) {
-        const id = Array.isArray(e) ? e[0] : e;
-        const m = Explore.lvSpec(Array.isArray(e) ? { id, L: e[1] } : { id }), L = Number(m && m.L);
-        if (Number.isFinite(L) && L > mx) mx = L;
-      }
-    } catch (e) { Dbg.err(e, 'v147nat'); }
-    finally { r.fi = fi; Elite100.calc = calc; Elite100.lead = lead; }
-    return mx;
-  },
-  // v151（2026-12-19 作者決定）：三周目才有的新樓層（f.c3，「？？？」那幾層），沒有異種的妖物往下挪，
-  //   挪的級數跟同一層有異種的那一種被壓到「異種 − 1」時挪的一樣，同一層的妖物都在同一帶（原本誰高誰低不變）
-  //   雲海天闕另外處理（battle-09 v97boss 的 LV97.YQ_PLAIN）
-  c3low(m) {
-    const r = typeof Explore !== 'undefined' ? Explore.run : null;
-    if (!m || Elite100.calc || !r || r.arena || r.areaId === 'yunque' || !r.area || !Array.isArray(r.area.floors)) return m;
-    const f = r.area.floors[r.fi];
-    if (!f || !f.c3 || !Array.isArray(f.enemies)) return m;
-    const d = Elite100.c3shift(r, f);
-    return d > 0 ? Object.assign({}, m, { L: Math.max(1, (Number(m.L) || ENEMIES[m.id].L || 1) - d) }) : m;
-  },
-  // v151：這一層有異種的妖物，原生的被往下壓了幾級（好幾種就取最多的）
-  c3shift(r, f) {
-    const lead = Elite100.lead, calc = Elite100.calc;
-    let d = 0;
-    try {
-      for (const e of f.enemies) {
-        const id = Array.isArray(e) ? e[0] : e;
-        if (!ENEMIES[id] || ENEMIES[id].boss || !Elite86.isVar(id)) continue;
-        Elite100.calc = true; Elite100.lead = false;
-        const m = Explore.lvSpec(Array.isArray(e) ? { id, L: e[1] } : { id });
-        Elite100.calc = calc; Elite100.lead = lead;
-        const V = Elite100.lv(r, id), L = Number(m && m.L) || 0;
-        if (V && L >= V) d = Math.max(d, L - (V - 1));
-      }
-    } catch (er) { Dbg.err(er, 'v151c3'); }
-    finally { Elite100.calc = calc; Elite100.lead = lead; }
-    return d;
-  },
-  // v151：原生的同種妖物在這一趟的等級。牠出現的每一層各自照那一層算（經過 lvSpec，還沒壓到「異種 − 1」），
-  //   取最低的那一層，也就是玩家最早遇到牠的地方；帶鑰匙補進去的那一筆不算。r 不是這一趟的祕境時不算
+  // v151：原生的同種妖物在這一趟最低幾級，也就是玩家最早遇到牠的地方；帶鑰匙補進去的那一筆（v103tomb 的 TOMB103.added）不算
   natLv(r, id) {
-    const a = r && r.areaId, F = r && r.area && Array.isArray(r.area.floors) ? r.area.floors : null;
-    if (!F || r !== Explore.run) return null;
-    const added = TOMB103.added || [], fi = r.fi, lead = Elite100.lead, calc = Elite100.calc;
-    let lo = null;
-    Elite100.calc = true; Elite100.lead = false;
-    try {
-      F.forEach((f, i) => {
-        if (!f || !Array.isArray(f.enemies) || added.includes(a + '/' + f.id + '/' + id)) return;
-        for (const e of f.enemies) {
-          if ((Array.isArray(e) ? e[0] : e) !== id) continue;
-          r.fi = i;
-          const m = Explore.lvSpec(Array.isArray(e) ? { id, L: e[1] } : { id }), L = Number(m && m.L);
-          if (Number.isFinite(L) && L > 0) lo = lo == null ? L : Math.min(lo, L);
-        }
-      });
-    } catch (e) { Dbg.err(e, 'v151gap'); lo = null; }
-    finally { r.fi = fi; Elite100.calc = calc; Elite100.lead = lead; }
-    return lo;
+    const added = TOMB103.added || [], F = Elite100.floorsOf(r && r.areaId, id).filter((f) => !added.includes(r.areaId + '/' + f.id + '/' + id));
+    return F.length ? Math.min(...F.map((f) => LV193.nat(f, id))) + Elite100.world(r) : null;
   },
   // v112：這一層一般妖物（不算頭目）照周目、季節調整之後的最高等級；不擲骰，重播時也一樣
   floorMax(f) {
@@ -1500,10 +1381,10 @@ if (typeof window !== 'undefined') window.Elite100 = Elite100;
     Layers.add('Explore.lvSpec', 'v100elite', function (m) {
       m = lv0.apply(this, arguments);
       if (!m || !ENEMIES[m.id] || ENEMIES[m.id].boss || typeof Elite86 === 'undefined') return m;
-      if (!Elite86.isVar(m.id)) return Elite100.c3low(m);   // v151：三周目新樓層沒有異種的妖物
+      if (!Elite86.isVar(m.id)) return m;
       if (!Elite100.lead) {
         // v147：原生的同種妖物比異種至少低 1 級
-        if (Elite100.calc || !E.run || E.run.arena) return m;
+        if (!E.run || E.run.arena) return m;
         const V = Elite100.lv(E.run, m.id), L0 = Number(m.L) || ENEMIES[m.id].L || 1;
         return V && L0 >= V ? Object.assign({}, m, { L: Math.max(1, V - 1) }) : m;
       }

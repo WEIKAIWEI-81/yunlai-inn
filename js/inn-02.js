@@ -268,15 +268,14 @@ const Duel31 = {
   // 比武對手的等級：比武當天開場時定下來（G.duelLv31[月]，存檔欄位，舊存檔沒有就照現在算），在那之前跟著客棧前三名走
   foeLv(m) {
     const v = typeof G !== 'undefined' && G && G.duelLv31 && G.duelLv31[m];
-    return Number.isFinite(v) ? v : Math.max(1, Math.round(Duel31.topAvg(DUEL_TIER.foe.top) + DUEL_TIER.foe.dL));
+    return Number.isFinite(v) ? v : U.clamp(Math.round(Duel31.topAvg(DUEL_TIER.foe.top) + DUEL_TIER.foe.dL), 1, State.maxLv());
   },
   raw: {},
   // 這個月比武對手原本的等級（不經過分級，免得互相呼叫）
   baseLv(m) {
     const base = Duel31.raw[m] ? Duel31.raw[m]() : null, f = base && base.fight;
     if (!f) return 0;
-    const c = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : (G && G.cycle) || 1;
-    return ARENA_BASE_LV(m, c, f.L);
+    return ARENA_BASE_LV(m, State.tier(), f.L);
   },
   // 'low' | 'high' | null（持平）
   calc(m) {

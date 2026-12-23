@@ -85,7 +85,7 @@ const Fit = {
     return { pct: Math.round(U.clamp(p, 0.3, 1.6) * 100) / 100, notes };
   },
   // —— 冒險隊 ——
-  need(L) { return 230 + 5 * L; },
+  need(L) { return Math.round(850 * Caps.lvK(L) - 20); },   // 跟著能力的等級曲線（battle-01 的 STAT_RULE）
   needOf(area) { return AREA_NEED[area] || ['wu', 'ling']; },
   st(id, k) { return typeof Martial !== 'undefined' && Martial.eff999 ? Math.round(Martial.eff999(id)[k] || 0) : 0; },
   delve(area, fi, ids) {

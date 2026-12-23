@@ -14,11 +14,11 @@
 // ============================================================
 
 // ---------- 強度參數（balance 重新校準時只改這一段） ----------
-// 月份 → 那個月玩家主力大概的等級 [一周目, 二周目, 三周目起]（Duel31.baseLv 用來判斷客棧領先還是落後）
+// 月份 → 那個月玩家主力大概的等級 [一周目, 二周目, 三周目, 等級上限 200 級的四周目起]（Duel31.baseLv 用來判斷客棧領先還是落後）
 // 2026-12-22 作者決定：對手實際的等級改成客棧前三名平均 +2（inn-02 的 Duel31.foeLv），不再照這張表
 // 2026-12-22：以前是一張一周目的表加上固定的差（44/50/56/60/64，二周目 +32、三周目 +46），一周目九、十月和二、三周目的對手比玩家低十到三十級，改成照進度一輪一輪寫
-const ARENA_LV = { 4: [44, 94, 106], 5: [50, 97, 108], 7: [60, 100, 110], 9: [76, 103, 112], 10: [84, 105, 114] };
-function ARENA_BASE_LV(m, c, d) { const L = ARENA_LV[m]; return L ? L[Math.max(1, Math.min(3, c || 1)) - 1] : d; }
+const ARENA_LV = { 4: [44, 102, 133, 174], 5: [49, 106, 137, 177], 7: [61, 113, 142, 181], 9: [79, 119, 147, 185], 10: [86, 123, 151, 188] };
+function ARENA_BASE_LV(m, c, d) { const L = ARENA_LV[m]; return L ? L[Math.max(1, Math.min(L.length, c || 1)) - 1] : d; }
 // 上場人數不同時，主將的血量、力道（一對一時體力池只有一個人）；php／patk 是同伴的血量、力道
 const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62, atk: 0.74, php: 0.75, patk: 0.87 }, 3: { hp: 0.6, atk: 1, php: 1.1, patk: 1 } };
 // 每一場的總調整：hp 主將血量｜atk 全隊力道｜php 同伴血量（預設 1）；c2、c3 可以另外指定二、三周目的數值
@@ -30,11 +30,11 @@ const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62
 // v188（作者 2026-12-22）：防禦改成按比例減傷以後，只重調攻擊（docs/防禦按比例減傷-2026-12-22.md）
 // 2026-12-23 作者要求全部重新平衡：對手等級改成客棧前三名平均 +2，建議等級四到七成（藥 3～5），生命、攻擊全部重量（docs/戰鬥全面重新平衡-2026-12-23.md）。高出對手的等級另外乘 OVER117.ar
 const ARENA_TUNE = {
-  4: { hp: 0.752, atk: 2.159, c2: { hp: 2.417, atk: 1.258 }, c3: { hp: 3.574, atk: 1.262 } },
-  5: { hp: 2.765, atk: 0.965, c2: { hp: 3.849, atk: 0.792 }, c3: { hp: 6.856, atk: 1.223 } },
-  7: { hp: 0.966, atk: 1.798, php: 0.45, c2: { hp: 1.032, atk: 1.957, php: 1 }, c3: { hp: 1.232, atk: 2.392, php: 1 } },
-  9: { hp: 2.283, atk: 0.951, c2: { hp: 2.822, atk: 1.078 }, c3: { hp: 5.096, atk: 1.277 } },
-  10: { hp: 1.989, atk: 1.204, c2: { hp: 2.76, atk: 1.074 }, c3: { hp: 4.07, atk: 1.185 } },
+  4: { hp: 0.916, atk: 1.861, c2: { hp: 1.682, atk: 1.268 }, c3: { hp: 1.848, atk: 1.331 }, c4: { hp: 3.352, atk: 1.001 } },
+  5: { hp: 2.793, atk: 0.809, c2: { hp: 4.9, atk: 0.613 }, c3: { hp: 5.594, atk: 0.795 }, c4: { hp: 6.288, atk: 0.821 } },
+  7: { hp: 1.245, atk: 1.931, php: 0.45, c2: { hp: 1.16, atk: 1.521, php: 0.8 }, c3: { hp: 1.2, atk: 1.792, php: 0.8 }, c4: { hp: 2.456, atk: 2.077, php: 0.8 } },
+  9: { hp: 1.723, atk: 0.957, c2: { hp: 3.159, atk: 1.02 }, c3: { hp: 5.017, atk: 1.239 }, c4: { hp: 5.378, atk: 1.157 } },
+  10: { hp: 1.449, atk: 0.883, c2: { hp: 2.391, atk: 0.897 }, c3: { hp: 3.302, atk: 1.074 }, c4: { hp: 4.443, atk: 0.995 } },
 };
 const ARENA_DRUM_CAP = 6;   // 戰鼓最多疊幾次
 const ARENA_COVER = 0.25;    // 每一位還站著的同伴替主將擋下的傷害比例（同伴自己有 cover 的以它為準；月影擋不了）
@@ -167,9 +167,9 @@ const ARENA_RIVAL = {
       return out.slice(0, 2);
     },
     size(m = Arena.m) { return 1 + Arena.partners(m).length; },
-    lv(m = Arena.m) { const f = CHALLENGERS[m - 1].fight; return ARENA_BASE_LV(m, cyc(), f.L); },
-    // 這一場的總調整：ARENA_TUNE[m]，可以用 c2／c3 另外指定二、三周目的數值
-    tune(m = Arena.m) { const T = ARENA_TUNE[m] || {}, c = Math.min(3, cyc()); const o = Object.assign({ hp: 1, atk: 1 }, T, c >= 3 ? (T.c3 || T.c2) : c === 2 ? T.c2 : null), v = Arena.over;   // over：出戰的人比對手高幾級時的 [生命, 攻擊]（battle-11 OVER117.ar，setup 算好）
+    lv(m = Arena.m) { const f = CHALLENGERS[m - 1].fight; return ARENA_BASE_LV(m, State.tier(), f.L); },
+    // 這一場的總調整：ARENA_TUNE[m]，可以用 c2／c3／c4 另外指定後面幾輪的數值（State.tier）
+    tune(m = Arena.m) { const T = ARENA_TUNE[m] || {}, c = State.tier(); const o = Object.assign({ hp: 1, atk: 1 }, T, (c >= 4 && T.c4) || (c >= 3 && T.c3) || (c >= 2 && T.c2) || null), v = Arena.over;   // over：出戰的人比對手高幾級時的 [生命, 攻擊]（battle-11 OVER117.ar，setup 算好）
       if (v) { o.hp *= v[0]; o.php = (o.php || 1) * v[0]; o.atk *= v[1]; } return o; },
     def(m) {
       const d = A0.def.call(Arena, m), n = Arena.size(m), S = ARENA_SIZE[Math.min(3, Arena.fielded || n)] || ARENA_SIZE[3], T = Arena.tune(m);
@@ -555,8 +555,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 const BAL = {
   mob: { hp: 1.15, atk: 1.25 },            // 一般妖物（含同夥、頭目的小兵）：相對 v24 的倍率
   boss: { hp: 1.2, atk: 1.2 },             // 頭目本體
-  gap: { from: 2, atk: 0.04, hp: 0.02, max: 16 },   // 敵人等級比隊伍平均高超過 from 級：每多一級 攻擊 +4%、體力 +2%（超過等級上限的部分不算）
-  need: { lo: 0.7, hi: 0.8, at: 80 },       // 升級所需經驗的倍率：低等 ×lo → at 級以上 ×hi（頭目變強、經驗會遞減，所以每一級要的經驗反而少一點）
+  gap: { from: 3, atk: 0.05, hp: 0.03, max: 16 },   // 敵人等級比隊伍平均高超過 from 級：每多一級 攻擊 +5%、生命 +3%，最多算 max 級（Balance.tune）
   step: null,                               // 深入下一層的等級門檻（null＝用 state.js 的 LV_STEP）
   decay: { from: 5, per: 0.12, min: 0.05 }, // 隊伍平均等級比妖物高超過 from 級：每多一級 經驗 −12%，最低半成（作者 2026-12-23 改嚴；以前是 8 級、−9%、一成）。夜探比的是妖物等級和這一層建議等級裡高的那個
   hi: { lo: 0.1, hi: 0.9, at: 10 },         // v160（作者 2026-12-20）：比隊伍平均高 1 級少拿一成經驗，越高少越多，高 at 級以上少九成（夜探和白天的冒險隊都算）
@@ -566,7 +565,6 @@ const BAL = {
 
 // 量測用：globalThis.__BAL 可以覆寫上面的數值（遊戲裡不會有）
 if (typeof globalThis !== 'undefined' && globalThis.__BAL) for (const k in globalThis.__BAL) { if (BAL[k] && typeof BAL[k] === 'object' && typeof globalThis.__BAL[k] === 'object') Object.assign(BAL[k], globalThis.__BAL[k]); else BAL[k] = globalThis.__BAL[k]; }
-BAL.expNeed = (lv) => BAL.need.lo + (BAL.need.hi - BAL.need.lo) * Math.min(1, lv / BAL.need.at);
 
 // ---------- 套用數值 ----------
 (function () {
@@ -585,30 +583,10 @@ const Balance = {
     if (!(d >= 1)) return 1;
     return Math.round((1 - (H.lo + (H.hi - H.lo) * (Math.min(d, H.at) - 1) / (H.at - 1))) * 100) / 100;
   },
-  // 敵人等級高過隊伍：更痛、更耐打
-  tune(b) {
-    const r = typeof Explore !== 'undefined' && Explore.run;
-    if (!b || !r || r.arena || b._v25tuned) return;
-    b._v25tuned = true;
-    const avg = Explore.avgLv(r), Gp = BAL.gap, cap = State.maxLv ? State.maxLv() : 99;
-    // 等級高過上限的頭目（練滿也追不上）：不吃頭目倍率，維持 v24 的強度
-    if (b.boss && (b.L || 0) > cap && !b._v25soft) { b._v25soft = true; b.atk /= BAL.boss.atk; b.hp = Math.round(b.hp / BAL.boss.hp); b.hpMax = Math.round(b.hpMax / BAL.boss.hp); }
-    for (const x of [b, ...(b.adds || [])]) {
-      const g = Math.min(Gp.max, Math.min(x.L || b.L || 1, cap) - avg - Gp.from);   // 超過等級上限的部分不算（練滿了就不再吃虧）
-      if (g <= 0) continue;
-      x.atk *= 1 + Gp.atk * g;
-      const k = 1 + Gp.hp * g; x.hp = Math.round(x.hp * k); x.hpMax = Math.round(x.hpMax * k);
-      x.over = g;
-    }
-    if (b.over && !Explore.headless) Explore.log(`${b.name}的等級遠在你們平均之上，這會是一場硬戰。`, 'bad');
-  },
+  tune(b) {},   // 敵人等級高過隊伍：battle-03 的 v31levels 那一段
 };
 
 (function () {
-  // 升級所需經驗
-  const ln0 = Layers.below('State.lvNeed', 'v25balance', State);
-  Layers.add('State.lvNeed', 'v25balance', function (lv) { return Math.max(4, Math.round(ln0.call(State, lv) * BAL.expNeed(lv))); }, State);
-
   if (typeof Explore !== 'undefined') {
     // 開打前：依等級差調整敵人
     const pa0 = Layers.below('Explore.passiveAuras', 'v25balance', Explore);
@@ -794,7 +772,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ============================================================
 //  v26 核心：菜系改名的舊存檔轉換、境界（周目成長上限）、初始能力調低、成長放慢
 //  ・菜系不再用現實地名：烈陽／赤霞／南溟／煙水／鼎嶽／蓬海／雲澤／蒼嶺／沙海（家常、仙膳不變）
-//  ・境界：每一輪的上限照那一輪的滿級算（v165：一周目 Lv99、二周目 Lv110、三周目起 Lv120，見 battle-01 的 STAT_RULE）
+//  ・境界：每一輪的上限照那一輪的滿級算（State.maxLv，見 battle-01 的 STAT_RULE）；經營能力看 STAT_RULE.biz
 //  ・初始能力：加入時的經營能力約為原本的八成五；每天顧店長的能力約少三成 —— 慢慢養，養滿要三輪
 //    （戰鬥能力 v165 起只看等級，見 martial.js 的 State.cb）
 // ============================================================
@@ -806,7 +784,7 @@ for (const k in CUISINE_OLD) if (!CUISINES[k]) Object.defineProperty(CUISINES, k
 const REALM = { names: ['', '凡境', '靈境', '仙境'], init: 0.85, join: 0.6, start: { xiefu: { cook: 72 } } };
 const Realm = {
   cycle() { return Math.max(1, Math.min(3, typeof Cycle !== 'undefined' ? Cycle.n() : 1)); },
-  k() { return Caps.lvK(Caps.lvTop()); },   // v165：這一輪練得到最大值的幾成（照等級曲線）
+  k() { return STAT_RULE.biz[Realm.cycle() - 1]; },   // 經營能力這一輪練得到最大值的幾成
   name() { return REALM.names[Realm.cycle()]; },
   // 舊存檔：住客的家鄉菜系、其他存著菜系名字的地方
   fix(g) {
@@ -827,11 +805,11 @@ const Realm = {
   // —— 境界：Caps.of 回傳「這一輪練得到的上限」，Caps.full 是終極上限 ——
   const of0 = Layers.below('Caps.of', 'v26core', Caps);
   Caps.full = function (id, k) { return of0.call(Caps, id, k); };
-  // v165：戰鬥六項＝這一輪滿級的等級那一段＋實戰 100＋魄；經營五項＝最大值 × 等級曲線（5 的倍數）
+  // v165：戰鬥六項＝這一輪滿級的等級那一段＋實戰 100＋魄；經營五項＝最大值 × 這一輪的比例（5 的倍數）
   Layers.add('Caps.of', 'v26core', function (id, k) {
     const L = Caps.lvTop();
     if (STAT_KEYS.indexOf(k) < 6) return Caps.lvPart(id, k, L) + STAT_RULE.battle + Caps.up(id, k);
-    return Math.min(STAT_RULE.bmax, Math.round(of0.call(Caps, id, k) * Caps.lvK(L) / 5) * 5 + Caps.up(id, k));   // v192：加上心得最多到 bmax
+    return Math.min(STAT_RULE.bmax, Math.round(of0.call(Caps, id, k) * Realm.k() / 5) * 5 + Caps.up(id, k));   // v192：加上心得最多到 bmax
   }, Caps);
   const ch0 = Layers.below('Caps.capHTML', 'v26core', Caps);
   Layers.add('Caps.capHTML', 'v26core', function (id) {

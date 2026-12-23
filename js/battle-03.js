@@ -70,78 +70,24 @@ if (typeof Cookbook !== 'undefined') {
 }
 
 ;
-// ===== [v31levels.js] 各周目等級上限、內容等級上調、建議等級 =====
+// ===== [v31levels.js] 等級比怪物低的懲罰、練到滿級的成就 =====
 // ============================================================
-//  v31：等級上限 一周目 99／二周目 110／三周目起 120
-//  ・二周目的祕境（歸墟海眼、鏡淵）與兩隻頭目（玄溟巨鰲、千悔魘）往上挪 8 級
-//  ・三周目的深層、雲海天闕、三周目頭目、碎裂迴廊與四隻終局頭目往上挪 10 級
-//  ・越級懲罰：看怪物自己的等級，超過這一輪上限的算上限；超過上限的頭目算建議等級 +4（Balance.refLv）
-//  ・經驗：99 以後 ×3（v22），110 以後再 ×1.25
+//  ・等級上限在 state.js（MAX_LVS：一周目 100、二周目 140、三周目起 180），樓層、怪物的等級在 battle-11 的 LV193
 //  （載入順序：… → v30final → v30fix → v31levels → …）
 // ============================================================
-const MAX_LV_C2 = 110;
-const MAX_LV_C3B = 120;
-const LV31 = { c2: 8, c2boss: 0, c3: 10, exp110: 1.25 };   // c2boss：二周目兩隻頭目不挪（樓層建議等級已經往上，滿級又多了 11 級）
-// 終局四頭目各自的建議等級（牠們出現在前面的祕境裡，不能看那一層的建議等級）
-const LV31_FIN_REC = { shazuo: 118, shaci: 118, shalai: 119, sisui: 120 };
-
-State.maxLv = function (g) {
-  g = g || (typeof G !== 'undefined' ? G : null);
-  const c = (g && g.cycle) || 1;
-  return c >= 3 ? MAX_LV_C3B : c === 2 ? MAX_LV_C2 : MAX_LV;
-};
-(function () {
-  const ln0 = Layers.below('State.lvNeed', 'v31levels', State);
-  Layers.add('State.lvNeed', 'v31levels', function (lv) { const n = ln0.call(State, lv); return lv >= MAX_LV_C2 ? Math.round(n * LV31.exp110) : n; }, State);
-})();
-
-// ---------- 內容往上挪 ----------
-(function () {
-  const pin = (f, d) => { if (f && f.enemies) f.enemies = f.enemies.map(e => Array.isArray(e) ? [e[0], e[1] + d].concat(e.slice(2)) : e); };
-  const floor = (f, d) => { if (!f || f._v31) return; f._v31 = true; if (f.lv) f.lv += d; pin(f, d); };
-  const foe = (id, d) => { const e = ENEMIES[id]; if (e && !e._v31) { e._v31 = true; e.L += d; } };
-  // 二周目
-  for (const a of ['guixu', 'jing']) for (const f of ((DUNGEONS[a] && DUNGEONS[a].floors) || [])) if (!f.c3) floor(f, LV31.c2);
-  for (const id of ['guiao', 'qianhui']) foe(id, typeof process !== 'undefined' && process.env && process.env.C2B ? +process.env.C2B : LV31.c2boss);
-  // 三周目
-  if (typeof DEEP !== 'undefined') for (const a in DEEP) floor(DEEP[a], LV31.c3);
-  if (typeof YUNQUE !== 'undefined' && YUNQUE) for (const f of YUNQUE.floors) floor(f, LV31.c3);
-  for (const id in ENEMIES) if (ENEMIES[id].c3) foe(id, LV31.c3);
-  if (typeof FINAL_AREA !== 'undefined') {
-    const to = [116, 117, 118, 119, 120];
-    FINAL_AREA.floors.forEach((f, i) => { if (f._v31) return; const d = (to[i] || 120) - f.lv; f._v31 = true; f.lv += d; pin(f, LV31.c3); });
-  }
-  if (typeof FINAL_ENEMIES !== 'undefined') for (const id in FINAL_ENEMIES) {
-    const e = FINAL_ENEMIES[id]; if (e._v31) continue; e._v31 = true; e.L += LV31.c3; if (LV31_FIN_REC[id]) e.rec = LV31_FIN_REC[id];
-  }
-  if (typeof FINAL_ECHO_LV !== 'undefined') for (let i = 0; i < FINAL_ECHO_LV.length; i++) FINAL_ECHO_LV[i] += LV31.c3;
-  // 三周目才加入的夥伴：跟著內容往上
-  const jl = { zhongwan: 114, guqu: 116 };
-  for (const id in jl) if (COMPANIONS[id] && COMPANIONS[id].lv < jl[id]) COMPANIONS[id].lv = jl[id];
-  if (COMPANIONS.shiguang && COMPANIONS.shiguang.lv < 116) COMPANIONS.shiguang.lv = 116;
-})();
-
 // ---------- 越級懲罰：看遇到的怪物等級 ----------
 // 作者 2026-12-23：改看怪物自己的等級（以前看這一層的建議等級，18 級的隊伍可以輕鬆打贏 27 級的異種）。
-// 隊伍平均比怪物低 BAL.gap.from 級以內不罰，之後每低一級，怪物攻擊、生命照 BAL.gap 增加；怪物等級最多算到這一輪的滿級。
+// 隊伍平均比怪物低 BAL.gap.from 級以內不罰，之後每低一級，怪物攻擊、生命照 BAL.gap 增加（怪物不會超過這一輪的滿級，見 LV193）。
 (function () {
   if (typeof BAL === 'undefined' || typeof Balance === 'undefined') return;
-  // 這一隻當作幾級來比。等級超過滿級的頭目（三周目 160 級以上）練滿也追不上，算建議等級 +4，跟其他頭目一樣
-  Balance.refLv = function (x, b, r) {
-    const cap = State.maxLv ? State.maxLv() : 99, L = x.L || b.L || 1;
-    if (!b.boss || L <= cap) return Math.min(L, cap);
-    const f = r.area && !r.area.town && r.area.floors && r.area.floors[r.fi], rec = (b.d && b.d.rec) || (f && f.lv) || cap;
-    return Math.min(cap, rec + 4);
-  };
   Balance.tune = function (b) {
     const r = typeof Explore !== 'undefined' && Explore.run;
     if (!b || !r || r.arena || b._v25tuned) return;
     b._v25tuned = true;
-    const avg = Explore.avgLv(r), Gp = BAL.gap, cap = State.maxLv ? State.maxLv() : 99;
-    if (b.boss && (b.L || 0) > cap && !b._v25soft) { b._v25soft = true; b.atk /= BAL.boss.atk; b.hp = Math.round(b.hp / BAL.boss.hp); b.hpMax = Math.round(b.hpMax / BAL.boss.hp); }
+    const avg = Explore.avgLv(r), Gp = BAL.gap;
     let worst = 0;
     for (const x of [b, ...(b.adds || [])]) {
-      const g = Math.min(Gp.max, Balance.refLv(x, b, r) - avg - Gp.from);
+      const g = Math.min(Gp.max, (x.L || b.L || 1) - avg - Gp.from);
       if (g <= 0) continue;
       x.atk *= 1 + Gp.atk * g;
       const k = 1 + Gp.hp * g; x.hp = Math.round(x.hp * k); x.hpMax = Math.round(x.hpMax * k);
@@ -154,14 +100,15 @@ State.maxLv = function (g) {
   };
 })();
 
-// ---------- 成就：練到 Lv120 ----------
+// ---------- 成就：練到三周目的滿級 ----------
+// 代號 lv99、lv110、lv120 是以前的滿級，存檔裡已經拿到的照舊算；等級上限拉高以後條件改成 100、140、180（前兩個在 honors.js）
 if (typeof ACHVS !== 'undefined' && typeof ACHV !== 'undefined' && !ACHV.lv120) {
-  const a = { id: 'lv120', icon: '☄', name: '超凡入聖', desc: '一位夥伴練到 Lv120（三周目起）', cat: 'explore', secret: () => true,
-    test: () => Math.max(...State.joined().map(id => State.lv(id))) >= 120 };
+  const a = { id: 'lv120', icon: '☄', name: '超凡入聖', desc: `一位夥伴練到 Lv${MAX_LVS[2]}（三周目起）`, cat: 'explore', secret: () => true,
+    test: () => Math.max(...State.joined().map(id => State.lv(id))) >= MAX_LVS[2] };
   const at = ACHVS.findIndex(x => x.id === 'lv110');
   if (at >= 0) ACHVS.splice(at + 1, 0, a); else ACHVS.push(a);
   ACHV.lv120 = a;
-  if (ACHV.lv110) ACHV.lv110.desc = '一位夥伴練到 Lv110（二周目起）';
+  if (ACHV.lv110) ACHV.lv110.desc = `一位夥伴練到 Lv${MAX_LVS[1]}（二周目起）`;
 }
 
 ;

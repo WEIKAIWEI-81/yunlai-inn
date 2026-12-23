@@ -28,9 +28,13 @@ const CN_DAY = ['', '初一', '初二', '初三', '初四', '初五', '初六', 
 const NIGHT_AP = 3;
 // v20：夜裡的行動點和外出分開算。每個行動點花 1 小時，說話最晚到子時 24:00；外出最晚 02:00 回來
 const NIGHT_START = 21 * 60, NIGHT_TALK_END = 24 * 60, NIGHT_OUT_END = 26 * 60, NIGHT_AP_MIN = 60;
-const MAX_LV = 99;
-const MAX_LV_C3 = 110;                                // v22：三周目起等級上限 110（深層的建議等級 100～109 才有意義）
-// v7：等級上限 99。戰鬥公式用「強度」lvPow（約 1〜20，等於舊版的等級），新等級 = 1 + (舊等級 − 1) × LV_K
+// 等級上限（作者 2026-12-23）：一周目 100、二周目 140、三周目 180；四周目起，以前某一輪打倒過司歲是 200，還沒打倒過照舊 180（State.tier）。樓層、怪物的等級也照這個排（battle-11 的 LV193）
+const MAX_LVS = [100, 140, 180, 200];
+const MAX_LV = MAX_LVS[0];
+// 升一級要的經驗：公式 25 × 強度^1.6 ÷ LV_K，再乘這裡的倍率。每一段 [從幾級起, 起點倍率, 終點倍率]，中間照比例
+// 作者 2026-12-23：雲生每一輪大約第 95～105 天升到那一輪的滿級。倍率是電腦玩家跑出來的（docs/等級上限與戰鬥重新平衡-2026-12-23.md）
+const LV_EXP = [[1, 0.68, 0.73], [100, 1.08, 1.2], [140, 0.68, 0.71], [180, 1.8, 1.9]];
+// 戰鬥公式用「強度」lvPow（Lv1 是 1、Lv99 是 20，等於很舊的版本的等級），等級 = 1 + (強度 − 1) × LV_K
 const LV_K = 98 / 19;
 const LV_STEP = 8;                                   // 深入下一層：隊伍平均等級需達「建議等級 − 8」（v25：原本 − 10）
 const lvPow = (lv) => 1 + (lv - 1) / LV_K;
@@ -39,7 +43,7 @@ const lvFromOld = (old) => Math.max(1, Math.round(1 + (old - 1) * LV_K));
 const State = {
   newGame(playerName) {
     const g = {
-      ver: SAVE_VER,
+      ver: SAVE_VER, lv193: 1,
       playerName: playerName || '雲生',
       gender: 'm',
       rp66L: 'g' + Date.now().toString(36),   // v121：這一份進度的代號，圖鑑的頭目重播只認同一份進度的紀錄（v66replay）；進下一輪會換回上一輪的
@@ -342,10 +346,20 @@ const State = {
 
   // —— 等級與體力 ——
   lv(id) { return (G.companions[id] && G.companions[id].lv) || 1; },
-  maxLv(g) { g = g || (typeof G !== 'undefined' ? G : null); return g && (g.cycle || 1) >= 3 ? MAX_LV_C3 : MAX_LV; },
+  // 這一輪是第幾階：一、二、三周目就是 1、2、3；四周目起要以前某一輪打倒過司歲才是 4（打倒的紀錄跟著 ngCarry.bosses 帶過來），不然還是 3
+  tier(g) {
+    g = g || (typeof G !== 'undefined' ? G : null);
+    const c = Math.max(1, (g && g.cycle) || 1);
+    return c < 4 ? c : ((g.ngCarry && g.ngCarry.bosses) || []).includes('sisui') ? 4 : 3;
+  },
+  maxLv(g) { return MAX_LVS[State.tier(g) - 1]; },
   pw(id) { return lvPow(State.lv(id)); },
   maxSta(id) { return Math.round(100 + (State.pw(id) - 1) * 5); },
-  lvNeed(lv) { return Math.max(4, Math.round(25 * Math.pow(lvPow(lv), 1.6) / LV_K)); },
+  lvNeed(lv) {
+    let i = 0; while (i + 1 < LV_EXP.length && lv >= LV_EXP[i + 1][0]) i++;
+    const [a, x, y] = LV_EXP[i], b = i + 1 < LV_EXP.length ? LV_EXP[i + 1][0] : MAX_LVS[MAX_LVS.length - 1];
+    return Math.max(4, Math.round(25 * Math.pow(lvPow(lv), 1.6) / LV_K * (x + (y - x) * U.clamp((lv - a) / (b - a), 0, 1))));
+  },
   restore(id, n) { const c = G.companions[id]; if (c) c.stamina = U.clamp(c.stamina + n, 0, State.maxSta(id)); },
   // 加經驗，回傳升到的等級清單
   gainExp(id, n) {

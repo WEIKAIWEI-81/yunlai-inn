@@ -714,7 +714,7 @@ const Delve = {
     for (const m of DELVE.loot[res]) Delve.scavenge(f, m, farmK, got);
     // 路上打的妖物
     let exp = 0, kills = 0;
-    const foes = (f.enemies || []).map(e => Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e }).filter(e => ENEMIES[e.id] && !ENEMIES[e.id].boss);
+    const foes = (f.enemies || []).map(e => Array.isArray(e) ? { id: e[0], L: LV193.nat(f, e[0]) || e[1] } : { id: e }).filter(e => ENEMIES[e.id] && !ENEMIES[e.id].boss);
     for (let i = 0; i < DELVE.fights[res] && foes.length; i++) {
       const e = U.pick(foes), d = ENEMIES[e.id], L = e.L || d.L || f.lv, P = lvPow(L);
       exp += Math.round((8 + 5 * P) * EX_NORMAL.exp); kills++;

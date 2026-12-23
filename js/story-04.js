@@ -115,7 +115,7 @@ const FINAL_TALK = {
 };
 // 迴廊裡的小怪：以前打倒過的每一隻祕境頭目（含隱藏頭目）碎在迴廊裡的殘影——不是頭目，沒有特性與獎勵
 const FINAL_ECHO_TALK = { enc: ['……又是你？', '我不是已經被你打倒過了嗎。', '這是第幾輪的事了？'], start: ['……又回到這一刻了。', '同一招，不會輸兩次。'], hurt: ['這一劍，我記得。'], low: ['果然……又是這個結局……'], charge: ['這一招……上一次，沒能放完。'], die: ['這一輪，也到此為止。', '下次……沒有下次了吧。'] };
-const FINAL_ECHO_LV = [178, 180, 182, 184, 186], FINAL_ECHO_SPLIT = [4, 4, 5, 5, 4];
+const FINAL_ECHO_SPLIT = [4, 4, 5, 5, 4];
 
 // 頭目特性
 if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
@@ -613,7 +613,7 @@ const Final = {
   // 用「不可列舉」的方式掛進 ENEMIES，圖鑑和蒐集的數量不會多出來
   echoIds() {
     const ids = [...new Set([...(typeof BOSS_IDS !== 'undefined' ? BOSS_IDS : []), ...(typeof HIDDEN_BOSSES !== 'undefined' ? HIDDEN_BOSSES : [])])].filter(id => ENEMIES[id] && !FINAL_ENEMIES[id]);
-    return ids.sort((a, b) => (ENEMIES[a].L || 0) - (ENEMIES[b].L || 0));
+    return ids.sort((a, b) => (LV193.boss(a, 1) || 0) - (LV193.boss(b, 1) || 0));
   },
   echoes() {
     try { if (typeof Heaven !== 'undefined') Heaven.sync(); } catch (e) { Dbg.err(e); }
@@ -623,11 +623,11 @@ const Final = {
       const list = part.length ? part : ids.slice(-4);
       f.enemies = list.map(id => {
         const src = ENEMIES[id], eid = 'echo_' + id;
-        const d = { name: src.name + '・殘影', spr: src.spr, tags: [...(src.tags || [])], pal: src.pal, look: src.look, L: FINAL_ECHO_LV[fi], hp: 1.3, atk: 1.04, echo: id };
+        const d = { name: src.name + '・殘影', spr: src.spr, tags: [...(src.tags || [])], pal: src.pal, look: src.look, L: f.lv, hp: 1.3, atk: 1.04, echo: id };
         Object.defineProperty(ENEMIES, eid, { value: d, enumerable: false, configurable: true, writable: true });
         if (typeof MON_FORM !== 'undefined' && MON_FORM[id]) MON_FORM[eid] = MON_FORM[id];
         if (typeof MONSTER_TALK !== 'undefined') MONSTER_TALK[eid] = FINAL_ECHO_TALK;
-        return [eid, FINAL_ECHO_LV[fi]];
+        return [eid, f.lv];
       });
     });
   },

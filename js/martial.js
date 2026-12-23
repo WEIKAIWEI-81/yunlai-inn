@@ -172,7 +172,7 @@ const Armory = {
   statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).join('・'); },
   pick(tier) { const L = Object.values(WEAPONS).filter(w => w.tier === tier && !w.only); return L.length ? U.pick(L).id : null; },
   // 依妖物等級決定掉哪一階
-  tierFor(L) { return L < 50 ? U.weighted([[1, 6], [2, 4]]) : L < 90 ? U.weighted([[2, 6], [3, 4]]) : L < 130 ? U.weighted([[3, 6], [4, 3]]) : U.weighted([[4, 8], [3, 3]]); },
+  tierFor(L) { return L < 50 ? U.weighted([[1, 6], [2, 4]]) : L < 90 ? U.weighted([[2, 6], [3, 4]]) : L < 140 ? U.weighted([[3, 6], [4, 3]]) : U.weighted([[4, 8], [3, 3]]); },
   bossTier(id) {
     const d = ENEMIES[id] || {};
     if (id === 'bellsoul') return 5;
