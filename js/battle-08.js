@@ -660,8 +660,6 @@ const Win55 = {
         if (!a.querySelector('.fl55')) a.insertAdjacentHTML('beforeend', '<small class="fl55">逃走了</small>');
       });
     });
-    // 保險：萬一抵達對話的「調暗、只畫背景」狀態還留著，打完就清掉，畫面照常畫出隊伍
-    try { const r = Explore.run; if (r && r.arr52 != null) r.arr52 = null; } catch (e) { Dbg.err(e); }
     document.querySelectorAll('.ex-turn').forEach((e) => { e.innerHTML = `⚔ 第 ${b.round || 1} 回合，${Win55.esc(b.name)}倒下了`; });
     document.querySelectorAll('.ex-order, .ex-acts').forEach((e) => { e.style.visibility = 'hidden'; });
   },
@@ -2877,7 +2875,7 @@ const RP66 = {
 
   // ---------- 隊伍狀態的複本 ----------
   runJSON(r) {
-    const seen = new WeakSet(), skip = { area: 1, battle: 1, encounter: 1, log: 1, pendingFight: 1, arr52: 1 };
+    const seen = new WeakSet(), skip = { area: 1, battle: 1, encounter: 1, log: 1, pendingFight: 1, came: 1 };
     return JSON.stringify(r, function (k, v) {
       if (this === r && skip[k]) return undefined;
       if (typeof v === 'function') return undefined;
@@ -2893,7 +2891,7 @@ const RP66 = {
     let r; try { r = JSON.parse(s); } catch (e) { return null; }
     const area = r && typeof DUNGEONS !== 'undefined' ? DUNGEONS[r.areaId] : null;
     if (!area || !area.floors || !area.floors[r.fi]) return null;
-    Object.assign(r, { area, battle: null, encounter: null, pendingFight: null, over: false, fast: false, log: [], arr52: null, rp66: true });
+    Object.assign(r, { area, battle: null, encounter: null, pendingFight: null, over: false, fast: false, log: [], came: null, rp66: true });
     if (r.hp && typeof HP42 !== 'undefined') {   // v42c：綜合體力是算出來的值
       delete r.pool; delete r.pool0;
       Object.defineProperty(r, 'pool', { configurable: true, enumerable: true, get() { return HP42.sum(r); }, set(v) { HP42.set(r, v); } });

@@ -144,7 +144,10 @@ const Explore = {
     return true;
   },
 
-  enter(fi) {
+  // 走進第 fi 層分兩段（作者 2026-12-23「進到首領房後人物沒有顯示出來」）：
+  //   walkIn：扣體力、換到那一層、寫標題，隊伍站到新的畫面上
+  //   enter ：walkIn（還沒走進來的話），再接埋伏、搜索。進去以後要先說話的（同行對話、回歸的夥伴）走 talkIn
+  walkIn(fi) {
     const r = Explore.run, f = r.area.floors[fi];
     Explore.spend(Explore.moveCost(f, r), r);
     // v42：可以往回走，所以每一層的探索進度記在這趟裡，回到走過的樓層接著原本的進度（搜過的地方不會又變豐富）
@@ -157,6 +160,19 @@ const Explore = {
     const fnm = r.area.town ? f.name : `第 ${fi + 1} 層・${f.name}`;
     if (back) Explore.log(`—— 回到${fnm} ——`, 'floor');
     else { Explore.log(`—— ${fnm} ——`, 'floor'); Explore.log(f.desc); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
+  },
+  // 先走進第 fi 層站好，在那裡說完 lines，再接 done（done 裡會叫 enter 把剩下的做完）。說話的時候 r.wait52 是 true，事件、通知都會等
+  talkIn(fi, lines, done) {
+    const r = Explore.run;
+    if (Explore.headless || !lines.length) return done();
+    if (r.came !== fi) { Explore.walkIn(fi); r.came = fi; Explore.render(); }
+    r.wait52 = true;
+    return Explore.say(lines, () => { r.wait52 = false; if (Explore.run === r && !r.over) return done(); });
+  },
+  enter(fi) {
+    const r = Explore.run, f = r.area.floors[fi];
+    if (r.came !== fi) Explore.walkIn(fi);
+    r.came = null;
     const reach = G.dungeon.reach[r.areaId] || 0;
     if (!r.area.town && fi + 1 > reach) {
       G.dungeon.reach[r.areaId] = fi + 1;
@@ -632,7 +648,7 @@ const Explore = {
     const def = b.broken || o.broken || o.pierce ? 0 : b.def * (typeof Res65 !== 'undefined' ? Res65.defK(b) : 1);   // v16：pierce 只無視防禦值，不破甲｜v65：弱化時防禦下降
     let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
     const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
-    if (!b.broken && !o.broken && b.mech === 'armor' && !o.mag) dmg *= brk ? 0.65 : 0.3;   // 熔岩甲殼：物理傷害 -70%
+    if (!b.broken && b.mech === 'armor' && !o.mag) { const [sh, hit] = b.shell || EX_SHELL; dmg *= o.broken ? hit : brk ? (1 + sh) / 2 : sh; }   // 熔岩甲殼：甲殼完好時，刀劍拳腳只剩三成
     if (!b.broken && !o.broken && b.mech === 'plate') dmg *= brk ? 0.8 : 0.4;              // 偃甲：所有傷害 -60%（v13：破招只剩 -20%）
     if (b.mech === 'tide' && !o.qi && Explore.tideHigh(b) !== !!o.mag) dmg *= brk ? 0.7 : 0.45;   // v13：劍氣不受潮汐影響    // 潮汐：漲潮物理難傷、退潮術法難傷
     { const MX = b.mech && BOSS_MECH[b.mech]; if (MX && MX.hit) dmg = MX.hit(b, dmg, o, brk); }   // v15：新頭目特性（abyss.js）
@@ -970,7 +986,7 @@ const Explore = {
       b.hp += n; Explore.floatEnemy('+' + n, '#60ff80');
       Explore.log(`${b.name}吸入墳中屍氣，生命回復 ${n}。`, 'boss');
     }
-    if (b.mech === 'armor' && b.broken && b.round - b.brokenAt >= 3) { b.broken = false; Explore.log(b.d.mechInfo && b.d.mechInfo.re ? b.d.mechInfo.re.replace('%s', b.name) : `熔岩重新凝固，${b.name}身上又長回了甲殼。`, 'boss'); }
+    if (b.mech === 'armor' && b.broken && b.round - b.brokenAt >= (b.shell || EX_SHELL)[2]) { b.broken = false; Explore.log(b.d.mechInfo && b.d.mechInfo.re ? b.d.mechInfo.re.replace('%s', b.name) : `熔岩重新凝固，${b.name}身上又長回了甲殼。`, 'boss'); }
     if (b.mech === 'plate' && b.round % 4 === 0 && (stunned || (b.stunImm && b.round <= b.stunImm))) Explore.log(`${b.name}的關節被卡住了，這回合修不了銅甲。`, 'good');   // v13：定身後兩回合內，修復機關也卡著
     else if (b.mech === 'plate' && b.round % 4 === 0) {
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.1));
@@ -1469,9 +1485,10 @@ const Explore = {
     g.translate(sx, sy);
     g.drawImage(bg.c, 0, 0);
     const t = Explore.t;
+    Explore.cam.dx = 0; Explore.cam.walk = Explore.cam.pan = false;
     { const dk = Explore.deco[fid]; if (dk) { try { dk(g, t); } catch (e) { Dbg.err(e, 'Explore.deco'); } } }
     // 光源（v180：走進王房的鏡頭推過去時，這一層的燈火先不畫）
-    const lamps = Far180.walking() ? [] : bg.L;
+    const lamps = Far180.walking() || Explore.cam.pan ? [] : bg.L;
     g.save();
     g.globalCompositeOperation = 'lighter';
     for (const L of lamps) {
@@ -1513,7 +1530,7 @@ const Explore = {
       const x0 = Explore.px(i), dg = Explore.anim.dodge, dgK = dg && dg.id === id ? 1 - dg.t / dg.d : -1;   // v44：閃避——往後一閃再回位
       if (dgK >= 0) { x -= Math.round(Math.sin(dgK * Math.PI) * 13); y -= Math.round(Math.sin(dgK * Math.PI) * 3); }
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
-      const walking = !r.battle && Explore.fade > 0.2;
+      const walking = (!r.battle && Explore.fade > 0.2) || Explore.cam.walk;
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3);
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
@@ -1827,6 +1844,8 @@ const EL_TWIN = { at: 0.72, p: { 2: 0.45, 3: 0.9 }, dmg: 0.92 };   // 異種剩�
 const EX_CHASE = { k: 0.7, n: 2 };   // 乘勝追擊：追擊那一下是平常普通攻擊的幾成、一次出手最多追幾下
 const EX_BREATH = 0.4;   // 打贏一般妖物、異種以後，補回失去生命的幾成
 const EX_ADD = { hp: 0.5, atk: 0.5, def: 0.8, exp: 0.7 };      // 同夥（相對一般妖物）
+// 熔岩甲殼：[甲殼完好時刀劍拳腳剩幾成, 敲碎甲殼的那一下剩幾成, 碎了幾回合後長回來]。個別頭目、周目另外給的寫在 battle-11 的 BOSS117.SHELL（開打時記在 b.shell）
+const EX_SHELL = [0.3, 1, 3];
 const EX_MINION = { share: 0.16, top: 0.2, hp: 0.17, atk: 0.165, def: 0.7, exp: 0.5, n: 2, bossHp: 1, alone: 1.22 };  // 頭目的小兵（n 隻；小兵全倒後頭目受到的傷害 ×alone）｜v122（2026-12-16 使用者決定）：小兵各帶一種小能力（BOSS55.AB，battle-08 v55boss）；生命試過 0.27 太難打，改回 0.17，攻擊 0.15→0.165
 
 // 戰鬥後的特殊劇情（救出夥伴）
@@ -1867,7 +1886,9 @@ Object.assign(Explore, {
   sfx: [], sparks: [], castSeq: 0,
   // 戰鬥站位：第 i 個人貼圖的左邊 x（貼圖寬 24）。v59：整排往後退 20，跟妖物拉開一點距離（原本 46）
   PX0: 26,
-  px(i) { return Explore.PX0 + i * 30; },
+  // cam：劇情的鏡頭（v195look，art-08 的 Explore.deco.q5）。dx 整隊往左右移幾格、walk 正在走、pan 鏡頭正在轉。每一格畫背景之前歸零
+  cam: { dx: 0, walk: false, pan: false },
+  px(i) { return Explore.PX0 + i * 30 + Explore.cam.dx; },
   memPos(id) { const r = Explore.run, i = Math.max(0, r ? r.party.indexOf(id) : 0); return { x: Explore.px(i) + 12, y: 148 }; },
   foePos(tg) {
     const r = Explore.run, b = r && (r.battle || Explore.lastFoes);

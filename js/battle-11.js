@@ -4097,7 +4097,7 @@ const BOSS117 = {
     frostfox: { 3: { hp: 0.634, atk: 0.52, def: 0.52 }, 4: { hp: 0.572, atk: 0.52, def: 0.52 } },   // 玄霜木后
     guiao: { 2: { hp: 0.785, atk: 0.75, def: 0.75 }, 3: { hp: 0.721, atk: 0.71, def: 0.71 }, 4: { hp: 0.72, atk: 0.71, def: 0.71 } },   // 玄溟巨鰲
     halberdsoul: { 2: { hp: 1.37, atk: 0.74, def: 0.74 }, 3: { hp: 1.33, atk: 0.87, def: 0.87 }, 4: { hp: 1.512, atk: 0.87, def: 0.87 } },   // 畫戟戰魂
-    lavagolem: { 1: { hp: 0.602, atk: 1.3, def: 1.3 }, 2: { hp: 0.563, atk: 0.96, def: 0.96 }, 3: { hp: 0.342, atk: 0.86, def: 0.86 }, 4: { hp: 0.484, atk: 0.86, def: 0.86 } },   // 熔岩石魔
+    lavagolem: { 1: { hp: 1.2, atk: 1.3, def: 0.8 }, 2: { hp: 0.563, atk: 0.96, def: 0.96 }, 3: { hp: 0.342, atk: 0.86, def: 0.86 }, 4: { hp: 0.484, atk: 0.86, def: 0.86 } },   // 熔岩石魔
     luanbird: { 3: { hp: 0.767, atk: 0.6, def: 0.6 }, 4: { hp: 0.347, atk: 0.6, def: 0.6 } },   // 九霄鸞鳥
     meteorhound: { 3: { hp: 0.763, atk: 0.71, def: 0.71 }, 4: { hp: 0.633, atk: 0.71, def: 0.71 } },   // 隕星天狗
     qianhui: { 2: { hp: 0.773, atk: 0.75, def: 0.75 }, 3: { hp: 0.701, atk: 0.72, def: 0.72 }, 4: { hp: 0.644, atk: 0.72, def: 0.72 } },   // 千悔魘
@@ -4142,7 +4142,7 @@ const BOSS117 = {
     frostfox: { 3: 1.915, 4: 1.897 },   // 玄霜木后
     guiao: { 2: 0.633, 3: 0.945, 4: 0.836 },   // 玄溟巨鰲
     halberdsoul: { 2: 0.36, 3: 0.486, 4: 0.471 },   // 畫戟戰魂
-    lavagolem: { 1: 1.423, 2: 1.67, 3: 1.515, 4: 1.649 },   // 熔岩石魔
+    lavagolem: { 1: 1.28, 2: 1.67, 3: 1.515, 4: 1.649 },   // 熔岩石魔
     luanbird: { 3: 1.429, 4: 1.448 },   // 九霄鸞鳥
     meteorhound: { 3: 1.756, 4: 1.652 },   // 隕星天狗
     qianhui: { 2: 1.669, 3: 1.595, 4: 2.408 },   // 千悔魘
@@ -4166,6 +4166,12 @@ const BOSS117 = {
   // 2026-12-21 作者（試玩 44l 後）：「普攻這樣就可以，技能傷害再減少5%」：招式傷害另外乘的倍率（{ 頭目: { 輪: 倍率 } }），普通攻擊不乘。
   //   開打時記在 b.sk117，explore.js enemyHit 有招式（b.sk42，包括殺招）時乘在攻擊上；殺招留下的持續燒傷也一起乘（MOVE113 blast）
   SK: { lavagolem: { 1: 0.95 } },
+  // 熔岩甲殼的厚度（{ 頭目: { 輪: [甲殼完好時刀劍拳腳剩幾成, 敲碎甲殼的那一下剩幾成, 碎了幾回合後長回來] } }；沒寫的照 explore.js 的 EX_SHELL）。
+  //   作者 2026-12-23「2人打才510生命，3~4回合就被打死了，確定有平衡?」：一周目的甲殼原本太厚（剩三成），敲得碎的姜鐵兒場場贏、不到 5 回合打完，
+  //   刀劍拳腳的隊伍一場都贏不了。甲殼改薄、敲碎的那一下先被甲殼吃掉一些、長回來得快，生命和攻擊跟著重量（docs/熔岩石魔-2026-12-23.md）
+  SHELL: { lavagolem: { 1: [0.7, 0.4, 1] } },
+  // 三個人一起打時另外乘的 [生命, 攻擊]（疊在 explore.js 三人同行的生命 ×1.5 上面）。一周目客棧 Lv3 以後才帶得了兩位夥伴，兩人和三人都會遇到石魔，要分開量
+  TRIO: { lavagolem: { 1: [1.15, 1.27] } },
   skK(id, c) { const v = BOSS117.at(BOSS117.SK[id], c); return Number.isFinite(v) ? v : 1; },
   // v179（作者 2026-12-22）：最終主線最快提早到第三輪，上面的數值是照第四輪年底的隊伍調的。第三輪的生命、攻擊再乘這個，第四輪起照舊
   //   量法：第三輪第 80 天的存檔、原本那一隊，見 docs/最終主線分兩輪-2026-12-22.md
@@ -4440,7 +4446,10 @@ const OVER117 = {
         if (kh !== 1) { b.hp = Math.round(b.hp * kh); b.hpMax = Math.round(b.hpMax * kh); }
         if (ka !== 1 && Number.isFinite(b.atk)) b.atk *= ka;
         if (kd !== 1 && Number.isFinite(b.def)) b.def *= kd;
-        const ks = BOSS117.skK(b.id, c);
+        const ks = BOSS117.skK(b.id, c), sh = BOSS117.at(BOSS117.SHELL[b.id], c);
+        if (sh) b.shell = sh;
+        const t3 = r.party.length > 2 ? BOSS117.at(BOSS117.TRIO[b.id], c) : null;
+        if (t3) { b.hp = Math.round(b.hp * t3[0]); b.hpMax = Math.round(b.hpMax * t3[0]); b.atk *= t3[1]; }
         if (ks !== 1) b.sk117 = ks;   // 招式傷害倍率（上面 BOSS117.SK）
       }
     } catch (e) { if (typeof console !== 'undefined') console.warn('v117tune', e); }

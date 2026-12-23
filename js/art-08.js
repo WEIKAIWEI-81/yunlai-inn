@@ -367,7 +367,7 @@
 //   arch_bridge 鎮口的三孔橋、knoll 鎮外的小土坡、tianque 雲海天闕、qingya 山頂的青崖觀、shanmen 山門前的石階、
 //   pawnshop 當舖、stele 溪邊的界碑、cottage 收鏢人家的院門、rock_road 山路上的亂石堆、glade 後山的林間空地（夜裡滿地螢火）
 // - 祕境已經有的地方直接用祕境的背景（Explore.bgFor）：lava 熔岩深淵（q5，加畫刻著「地火」的石柱）、sword_cliff 劍心崖（j3）
-// - v173：祕境裡的熔岩深淵（q5）播劇情對話時淡入這根「地火」石柱（Explore.deco.q5；戰鬥和平常走動是原本的背景）：還沒插回去時歪著、插釘那一段推正沉回去；石山上兩道熔岩會流動
+// - v173、v195look：打倒熔岩石魔以後，鏡頭轉到熔岩深淵的另一頭，才看得到這根「地火」石柱（Explore.deco.q5；戰鬥、平常走動和其他對話都是原本的背景）：還沒插回去時歪著、插釘那一段推正沉回去；石山上兩道熔岩會流動
 // - v184：mech_gate／mech_gate2 偃師地宮的大門（撞壞的／換上虎牢關城門的），支線「地宮的大門」用
 // - 站位寫在 Stage140.SPOT.<場景>；小船、三孔橋、土坡上的站位高度跟其他場景不一樣。演出表在 ui-06 的 PLAY140（找 v156）
 (function () {
@@ -1094,8 +1094,8 @@
     return G.dungeon.bosses.lavagolem ? 1 : 0;
   };
   // v173c：石山上兩道熔岩的流動（路線是 art-04 q5 記下的 Explore.q5fall）：亮紋和暗紋一段一段往下走，流進河裡的地方一閃一閃、濺起火星
-  const lavaFlow = (g, t) => {
-    const F = Explore.q5fall; if (!F) return;
+  const lavaFlow = (g, t, F = Explore.q5fall) => {
+    if (!F) return;
     g.save();
     try {
       for (const lx of F.xs) {
@@ -1113,22 +1113,69 @@
       }
     } finally { g.restore(); }
   };
-  // 作者 12-21：「戰鬥時一樣套用原本的背景，等播劇情時再換成這個鎮脈釘的背景」：
-  //   石柱只在這一層播劇情對話時淡入（面前有還活著的對手時不畫：打王、開打前的對話都是原本的背景），對話結束就收掉。
-  //   force：劇情用的靜態圖（Scene30）一定畫
-  let showT = null;
-  Explore.deco.q5 = (g, t, force) => {
-    lavaFlow(g, t);
-    let al = 1;
-    if (!force) {
-      const r = Explore.run, b = r && r.battle;
-      const show = !!UI.dlg && !(b && b.hp > 0) && !(r && r.encounter);
-      if (!show) { showT = null; return; }
-      if (showT == null) showT = t;
-      al = Math.min(1, (t - showT) / 0.7);
-    }
+  // v195look（作者 2026-12-23「先不顯示地火那一張，打敗以後感覺人物往另一個地方看去，換成地火那一張」）：
+  //   石柱在深淵的另一頭，跟石魔站的地方不是同一張圖。走進來、打王、平常的對話都是原本的背景；
+  //   播到「往另一頭看去」那幾句（LOOK_RE）時，鏡頭往右轉過去，隊伍從左邊走進新的畫面站好；對話結束再淡回原本的背景。
+  //   另一頭的圖用同一套畫法換亂數重畫再左右翻過來，接縫那裡有一根黑曜石柱擋在鏡頭前面。
+  //   force：劇情用的靜態圖（Scene30）直接畫另一頭
+  const LOOK_RE = /往深淵的另一頭看去|底下的地火慢慢靜了下來|地火燒得又穩又白/;
+  const LOOK = { wait: 0.25, pan: 1.5, inAt: 1.15, walk: 1.1, back: 0.6, off: 150 };
+  let far = null, buf = null, edge = null, lookT = null, lookEnd = null, lookRun = null;
+  // 另一頭的背景（沒有石柱），記住它自己那兩道熔岩的路線
+  const farSide = () => {
+    if (far) return far;
+    const F0 = (Explore.bgFor('q5'), Explore.q5fall), c = PX.canvas(320, 180), g = c.getContext('2d');
+    try { FLOOR_ART.q5(g, exRand('q5far')); far = { c, F: Explore.q5fall }; } finally { Explore.q5fall = F0; }
+    return far;
+  };
+  const drawFar = (g, t) => {
+    const f = farSide();
     g.save();
-    try { g.globalAlpha = al; pillarDraw(g, t, al); } finally { g.restore(); }
+    try { g.translate(320, 0); g.scale(-1, 1); g.drawImage(f.c, 0, 0); if (t != null) lavaFlow(g, t, f.F); } finally { g.restore(); }
+    if (t == null) firePillar(g); else pillarDraw(g, t, 1);
+  };
+  // 接縫的黑曜石柱：中間暗，兩邊被熔岩照亮一條，越靠近河面越亮
+  const seam = () => {
+    if (edge) return edge;
+    edge = PX.canvas(56, 180); const g = edge.getContext('2d'), n = (y, s) => Math.sin(y * 0.19 + s) * 2.6 + Math.sin(y * 0.47 + s * 2) * 1.6;
+    for (let y = 0; y < 180; y++) {
+      const wide = 18 + Math.pow(Math.abs(y - 84) / 96, 2) * 8, a = R0(28 - wide + n(y, 1)), b = R0(28 + wide + n(y, 4)), hot = Math.max(0, 1 - Math.abs(y - 128) / 46);
+      rr(g, a, y, b - a, 1, '#140807');
+      for (let x = a + 5; x < b - 4; x += 9) rr(g, x + R0(n(y, x) * 0.4), y, 1, 1, '#2a120d');   // 一根一根的稜線
+      rr(g, a, y, 2, 1, hot > 0.5 ? '#c8501c' : hot > 0.15 ? '#7e2c14' : '#3c160e'); rr(g, b - 2, y, 2, 1, hot > 0.5 ? '#c8501c' : hot > 0.15 ? '#7e2c14' : '#3c160e');
+      if (hot > 0.75) { rr(g, a, y, 1, 1, '#ffa040'); rr(g, b - 1, y, 1, 1, '#ffa040'); }
+    }
+    return edge;
+  };
+  Explore.deco.q5 = (g, t, force) => {
+    if (force) return drawFar(g, t);
+    const r = Explore.run, d = UI.dlg, b = r && r.battle;
+    const at = d && Array.isArray(d.lines) ? d.lines.findIndex((l) => Array.isArray(l) && typeof l[1] === 'string' && LOOK_RE.test(l[1])) : -1;
+    const want = at >= 0 && d.i >= at && !(b && b.hp > 0) && !(r && r.encounter);
+    if (r !== lookRun) { lookRun = r; lookT = lookEnd = null; }
+    if (want) { if (lookT == null || lookEnd != null) { lookT = t; lookEnd = null; } }
+    else if (lookT != null && lookEnd == null) lookEnd = t;
+    if (lookEnd != null && t - lookEnd >= LOOK.back) lookT = lookEnd = null;
+    lavaFlow(g, t);
+    if (lookT == null) return;
+    if (!buf) buf = PX.canvas(320, 180).getContext('2d');
+    drawFar(buf, t);
+    if (lookEnd != null) {   // 說完了：淡回原本的背景
+      g.save(); try { g.globalAlpha = 1 - (t - lookEnd) / LOOK.back; g.drawImage(buf.canvas, 0, 0); } finally { g.restore(); }
+      return;
+    }
+    const e = t - lookT, k0 = Math.max(0, Math.min(1, (e - LOOK.wait) / LOOK.pan)), off = R0(320 * k0 * k0 * (3 - 2 * k0)), C = Explore.cam;
+    // 隊伍：先跟著原本的畫面退到左邊外面，再從左邊走進來
+    const p = (e - LOOK.inAt) / LOOK.walk;
+    C.dx = p >= 1 ? 0 : p > 0 ? -R0(LOOK.off * (1 - p)) : -Math.min(LOOK.off, off);
+    C.walk = p > 0 && p < 1;
+    if (off >= 320) { g.drawImage(buf.canvas, 0, 0); return; }
+    if (off <= 0) return;
+    C.pan = true;
+    g.save();
+    try { g.translate(-off, 0); g.drawImage(Explore.bgFor('q5').c, 0, 0); lavaFlow(g, t); } finally { g.restore(); }
+    g.drawImage(buf.canvas, 320 - off, 0);
+    g.drawImage(seam(), 320 - off - 28, 0);
   };
   const pillarDraw = (g, t, al) => {
     const s = pillarState(t), src = pillarSrc();
@@ -1247,7 +1294,7 @@
     ['xian_well', '地窖的仙脈井', xianWell], ['yamen', '縣衙公堂', yamen], ['ye_home', '橋頭葉家', yeHome], ['moyu_hut', '山腳的舊屋', moyuHut],
     ['creek_boat', '桃溪上', creekBoat], ['arch_bridge', '三孔橋', archBridge], ['knoll', '鎮外的小土坡', knoll], ['tianque', '雲海天闕', tianque],
     ['qingya', '青崖觀', qingya], ['shanmen', '山門', shanmen], ['pawnshop', '當舖', pawnshop], ['stele', '溪邊的界碑', stele],
-    ['cottage', '收鏢的人家', cottage], ['rock_road', '山路', rockRoad], ['glade', '後山的林間空地', glade], ['lava', '熔岩深淵', dungeon('q5', firePillar)], ['sword_cliff', '劍心崖', dungeon('j3')],
+    ['cottage', '收鏢的人家', cottage], ['rock_road', '山路', rockRoad], ['glade', '後山的林間空地', glade], ['lava', '熔岩深淵', (g) => drawFar(g)], ['sword_cliff', '劍心崖', dungeon('j3')],
     ['mech_gate', '偃師地宮的大門', mechGate(false)], ['mech_gate2', '偃師地宮的大門', mechGate(true)],
   ];
   for (const [id, name, fn] of ADD) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }

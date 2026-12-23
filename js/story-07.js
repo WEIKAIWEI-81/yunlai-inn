@@ -13,8 +13,7 @@
 //  ・舊存檔：第一次用到時轉一次（記在 G.firstVisit.nf52），已經有 '夥伴:地區' 的，那個地區的第 1 層當作聽過。
 //  ・新的特殊組合：那幾位都在隊伍裡、第一次一起到那一層才觸發，每組一次（G.firstVisit['combo:key']，跟舊組合同一套）。
 //    舊的組合（tales.js 的 COMBO_TALK）照舊在出發時觸發。
-//  ・對話在真正進那一層之前播（畫面先顯示那一層、調暗，跟出發時的對話一樣），播完才進去（才會有埋伏、搜刮）；
-//    探索紀錄寫在那一層的標題後面（explore.js 的 Explore.onArriveLog 掛鉤）。
+//  ・人先走進那一層站好再播對話（explore.js 的 talkIn），播完才有埋伏、搜刮；探索紀錄寫在那一層的標題後面。
 //  ・帶著頭目愛吃的菜走到牠的地點：先播一小段，再出原本「要不要端出來」的選擇（同一趟只播一次）。
 //  （載入順序：… → v51icons → v52traveldata → v52travel）
 // ============================================================
@@ -206,33 +205,19 @@ const Travel52 = {
     let got = null;
     try { got = Travel52.arrive(r, fi); } catch (e) { if (typeof console !== 'undefined') console.error(e); }
     if (!got || !got.lines.length) return en0.apply(this, arguments);
-    r.pend52 = got;
     const self = this, args = arguments;
-    const go = () => {
-      r.arr52 = null; r.wait52 = false;
-      if (E.run !== r || r.over) return;
+    // 人先走進那一層、站在畫面上說話（explore.js 的 talkIn）。說完再寫紀錄、給獎勵；沒有走進去過的（無頭）由 onArriveLog 寫
+    return E.talkIn(fi, got.lines, () => {
+      r.pend52 = got;
+      if (r.came === fi) Travel52.flush(r);
       try { return en0.apply(self, args); } finally { Travel52.flush(r); }
-    };
-    r.arr52 = fi; r.wait52 = true;
-    E.say(got.lines, go);
+    });
   }, E);
   const oal0 = E.onArriveLog;
   E.onArriveLog = function () {
     if (typeof oal0 === 'function') oal0.apply(this, arguments);
     try { Travel52.flush(E.run); } catch (e) { if (typeof console !== 'undefined') console.error(e); }
   };
-
-  // 對話期間：畫面顯示要去的那一層（調暗），跟出發時的對話一樣
-  const d0 = Layers.below('Explore.draw', 'v52travel', E);
-  if (typeof d0 === 'function') {
-    Layers.add('Explore.draw', 'v52travel', function () {
-      const r = E.run;
-      if (!r || r.arr52 == null || r.battle) return d0.apply(this, arguments);
-      const fi = r.fi, nx = r.next;
-      r.fi = -1; r.next = r.arr52;
-      try { return d0.apply(this, arguments); } finally { r.fi = fi; r.next = nx; }
-    }, E);
-  }
 
   // ---------- 帶菜到頭目的地點：先播一小段，再問要不要端出來 ----------
   if (typeof Dish39 !== 'undefined' && Dish39.ask) {
@@ -904,7 +889,7 @@ R52.install();
       }
       for (const id of joined) Explore.log(`${State.name(id)}加入了雲來客棧！`, 'up');
       const self = this, args = arguments;
-      return Explore.say(lines, () => {
+      return Explore.talkIn(fi, lines, () => {   // 人先走進那一層，回來的夥伴站在面前說話
         if (!Explore.headless && typeof UI !== 'undefined' && UI.toast) for (const id of joined) UI.toast(`${State.name(id)}加入了雲來客棧！`, 'good');
         return en0.apply(self, args);
       });
@@ -1405,7 +1390,7 @@ const SAGA52_TXT = {
     ["narr","礦坑最底下的那一層，鎮上的人叫它熔岩深淵。"],
   ],
   "nd-5-4": [
-    ["narr","熔岩石魔倒下以後，牠一直靠著的那根石柱露了出來。石柱歪向一邊，有半截已經被頂出了地面。"],
+    ["narr","熔岩石魔倒下以後，你們往深淵的另一頭看去。牠平常靠著的那根石柱就在那裡，歪向一邊，有半截已經被頂出了地面。"],
     ["narr","柱身上刻滿符文，中間是「地火」兩個字。柱腳有一行小字，寫著「雲來客棧掌櫃立」。"],
     ["player","（雲來客棧掌櫃……是以前的哪一位掌櫃，把它插在這種地方？）"],
     ["narr","淡青色的氣正從柱腳的縫裡往外冒。你一走近，手心就燙得握不住拳頭。"],
@@ -1747,7 +1732,7 @@ const SAGA52_FOUR = {
 //   nail：插緊「地火」那一根的場景，青苗自己認出這就是她說的塞子；four：隔天早上 nd-5-5 換掉的句子（她昨天也在場）
 const SAGA52_MIAO = {
   nail: [
-    ['narr', '熔岩石魔倒下以後，牠一直靠著的那根石柱露了出來。石柱歪向一邊，有半截已經被頂出了地面。'],
+    ['narr', '熔岩石魔倒下以後，你們往深淵的另一頭看去。牠平常靠著的那根石柱就在那裡，歪向一邊，有半截已經被頂出了地面。'],
     ['narr', '柱身上刻滿符文，中間是「地火」兩個字。柱腳有一行小字，寫著「雲來客棧掌櫃立」。'],
     ['miao', '{P}，就是它！我說的那個熱熱的塞子，就是這根柱子。'],
     ['narr', '青苗跑到柱腳旁邊蹲下，把耳朵貼在地上。淡青色的氣正從柱腳的縫裡往外冒，你一走近，手心就燙得握不住拳頭。'],
