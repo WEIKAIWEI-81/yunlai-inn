@@ -1010,66 +1010,148 @@
   const dungeon = (key, more) => (g, R) => { try { g.drawImage(Explore.bgFor(key).c, 0, 0); if (more) more(g, R); } catch (e) { Dbg.err(e, 'v156place'); } };
   // 熔岩深淵裡刻著「地火」的石柱（鎮脈釘）
   // v173b（2026-12-21 作者：「把文字寫得更仙俠風一點，設計更帥氣一點」）：重畫成一根黑曜石的釘子。
-  //   由上到下：火焰形的釘尖和一顆火珠、兩角上翹的釘帽、銅箍（兩邊垂著鎖鏈和符牌）、鑲金邊的碑心刻粗筆的「地火」（金字紅邊）、
-  //   銅箍、一道往下寫的符籙、銅箍、兩層蓮座、地上一圈發光的陣紋。
-  //   Explore.deco.q5 會把 y 46～149 當柱身、150～161 當底座分開畫，改高度時那邊要跟著改
-  const firePillar = (g) => {
-    const B = P(), cx = 241;
-    const st = '#3a3038', hi = '#5e505a', lo = '#211a22', br = '#b88a3a', brH = '#f2cc66', brL = '#6a4a1c';
-    const row = (y, w, c) => rr(g, cx - (w >> 1), y, w, 1, c);
-    // 地上的陣紋（底座後面那半圈先畫）
-    for (let a = 0; a < 40; a++) { const th = a / 40 * Math.PI * 2, x = cx + R0(Math.cos(th) * 28), y = 157 + R0(Math.sin(th) * 4); rr(g, x, y, 1, 1, a % 4 === 3 ? '#7a2a10' : '#ff8a30'); }
-    // 柱身：三個面（左亮、中、右暗），下半段略收
-    for (let y = 62; y < 150; y++) {
-      const w = y < 112 ? 26 : 24, x = cx - (w >> 1);
-      rr(g, x, y, w, 1, st); rr(g, x, y, 4, 1, hi); rr(g, x + w - 5, y, 5, 1, lo); rr(g, x + 4, y, 1, 1, sh(hi, -0.2));
+  // v196nail（2026-12-23 作者：「稍微更精緻一點，『地火』的字寫法更古風一點，光影重一點點」）：
+  //   字改成小篆，刻進碑心再填金；光從左前方來，右邊和簷下、箍下壓暗，背後的熔岩河在兩邊描一道暖光，石座往前落一片影子。
+  //   由上到下：火焰捧珠的釘尖、瓦頂飛簷、銅箍、鑲金邊的碑心、回紋銅箍、一道往下寫的符籙、銅箍、仰覆蓮座、地上一圈發光的陣紋；
+  //   兩邊簷角垂著鎖鏈和符牌。
+  //   柱身和石座各畫一張：柱身多畫一截平常埋在地裡的（y 150 以下），歪著被頂出來的時候才看得到（pillarDraw）
+  const NAIL = { cx: 241, top: 38, foot: 150, deep: 20, face: [230, 64, 22, 42] };   // face：碑心裡面那一塊
+  const NAIL_DI = [   // 小篆「地」
+    '...##.........##....', '...##.........##....', '...##.....##..##..##', '...##.....##..##..##', '...##.....##..##..##', '.######...##..##..##',
+    '.######...##..##..##', '...##.....###.##.###', '...##.....#########.', '...##.....##.#####..', '...##.....##..##....', '...##.....##..##....',
+    '...##.....##..##....', '...##.....##......##', '...##.....##......##', '...##.....##......##', '########..###....###', '########..#########.'];
+  const NAIL_HUO = [   // 小篆「火」
+    '.........##.........', '.........##.........', '..##.....##.....##..', '..##.....##.....##..', '..##.....##.....##..', '...##....##....##...',
+    '...##....##....##...', '...###...##...###...', '........####........', '.......######.......', '......###..###......', '.....###....###.....',
+    '....###......###....', '...###........###...', '..###..........###..', '.###............###.', '.##..............##.', '.##..............##.'];
+  const NAIL_FU = [   // 符籙
+    '...#...#...#...', '...............', '.#############.', '#......#......#', '#.####.#.####.#', '..#..#.#.#..#..', '..#.##.#.##.#..', '..#....#....#..', '..###########..',
+    '.......#.......', '.#####.#.#####.', '.#...#.#.#...#.', '.#.#.#.#.#.#.#.', '.#.###.#.###.#.', '.#.....#.....#.', '.#############.', '.......#.......', '...#########...',
+    '...#...#...#...', '...#########...', '.......#.......', '..#....#....#..', '...##..#..##...', '.....#.#.#.....', '.#############.', '#......#......#', '.......####....'];
+  const NAIL_TIP = ['.....Y.....', '.....Y.....', '....YG.....', '....YGB....', '...YGGB....', '.Y.YGGB..G.', '.YGYOOGB.G.', '.YGOPPOGGB.', '..GOPPOGB..', '..BGOOGBD..', '...BGGBD...', '....BBD....'];
+  const NAIL_STONE = ['#0b0709', '#171016', '#251c24', '#382c36', '#50414c', '#6e5d67', '#94828a'], NAIL_GOLD = ['#38220c', '#6a451a', '#a37630', '#d6a548', '#f8da80', '#fff6cc'];
+  const NAIL_BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  // 照亮度挑色階，兩階中間用網點過渡
+  const nailTone = (pal, v, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(v + 0.25 + (NAIL_BY[y & 3][x & 3] + 0.5) / 32)))];
+  const nailFlat = (pal, v) => pal[Math.max(0, Math.min(pal.length - 1, Math.round(v)))];
+  const nailShaft = (g) => {
+    const B = P(), cx = NAIL.cx, R = exRand('nail'), [fx, fy, fw, fh] = NAIL.face;
+    const dot = (x, y, c) => rr(g, x, y, 1, 1, c);
+    const wAt = (y) => (y < 108 ? 32 : y < 143 ? 30 : 28);
+    // 上面有東西擋著光的地方：簷下、三道箍下
+    const under = (y) => [[63, 9], [113, 5], [147, 4]].reduce((s, [y0, n]) => (y >= y0 && y < y0 + n ? 1.5 * (1 - (y - y0) / n) : s), 0);
+    // 柱身：左面受光、正面往右漸暗、右面在暗處，兩邊邊緣被後面的熔岩河照出一道暖光
+    for (let y = 59; y < NAIL.foot + NAIL.deep; y++) {
+      const w = wAt(y), x0 = cx - (w >> 1), buried = y >= NAIL.foot, wide = Math.sin(y * 0.7) * 0.22;
+      for (let i = 0; i < w; i++) {
+        const x = x0 + i, u = i / (w - 1);
+        let v = i < 4 ? 4.5 : i < w - 6 ? 3.4 - u * 1.7 : 1.1;
+        v += (R() - 0.5) * 0.5 + wide - under(y); if (buried) v = v * 0.75 + (R() - 0.5) * 0.9;
+        dot(x, y, nailTone(NAIL_STONE, v, x, y));
+      }
+      if (!buried) dot(x0 + 4, y, NAIL_STONE[under(y) > 0.8 ? 3 : 6]);   // 左邊的稜線
+      dot(x0 + w - 6, y, NAIL_STONE[0]);
+      const hot = Math.exp(-Math.pow((y - 130) / 24, 2));   // 熔岩河在 y 120～140
+      if (hot > 0.12) { dot(x0, y, mix('#6e5d67', '#ff9a48', hot * 0.8)); dot(x0 + w - 1, y, mix('#251c24', '#f0702a', hot)); if (hot > 0.6) dot(x0 + w - 2, y, mix('#251c24', '#a03c18', hot)); }
     }
-    for (const [x, y, h] of [[232, 118, 6], [250, 126, 9], [235, 134, 4], [229, 70, 5], [251, 88, 7]]) rr(g, x, y, 1, h, lo);   // 石紋
-    // 釘尖：火焰形，中間一顆火珠
-    [1, 1, 2, 2, 4, 4, 6, 6, 8].forEach((w, k) => row(46 + k, w, k < 3 ? brH : br));
-    rr(g, cx - 1, 49, 1, 5, brH); rr(g, cx + 2, 52, 1, 3, brL);
-    B.ditherGlow(g, cx, 52, 7, '#ffb050', 0.5); rr(g, cx - 1, 51, 2, 3, '#fff0a0'); rr(g, cx - 2, 52, 4, 1, '#ffd060');
-    // 釘帽：兩角上翹
-    row(55, 30, hi); row(56, 34, st); row(57, 34, lo);
-    rr(g, cx - 18, 54, 2, 2, hi); rr(g, cx - 19, 53, 1, 1, hi); rr(g, cx + 16, 54, 2, 2, st); rr(g, cx + 18, 53, 1, 1, st);
-    // 銅箍（帶鉚釘）
-    const band = (y, w) => { row(y, w, brH); row(y + 1, w, br); row(y + 2, w, br); row(y + 3, w, brL); for (let x = cx - (w >> 1) + 2; x < cx + (w >> 1) - 1; x += 5) rr(g, x, y + 1, 1, 1, '#fff0b0'); };
-    band(58, 28); band(102, 28); band(143, 26);
-    // 兩邊垂下來的鎖鏈和符牌
-    for (const [x, n] of [[225, 14], [256, 18]]) {
-      for (let k = 0; k < n; k++) rr(g, x + (k % 2), 62 + k, 1, 1, k % 2 ? brL : br);
-      const y = 62 + n; rr(g, x - 1, y, 3, 6, '#c8a040'); rr(g, x - 1, y, 3, 1, brH); rr(g, x, y + 2, 1, 2, '#c02818');
+    // 裂紋和缺角：暗縫的右下邊有一點受光
+    for (const [x, y, s] of [[233, 115, 'dddrdd'], [250, 118, 'ddlddrdddd'], [231, 131, 'drddld'], [227, 72, 'ddrdd'], [253, 84, 'ddlddd'], [236, 152, 'ddrddrdd'], [247, 155, 'dldddld']]) {
+      let a = x, b = y; for (const c of s) { if (c === 'r') a++; else if (c === 'l') a--; b++; dot(a, b, NAIL_STONE[0]); dot(a + 1, b, NAIL_STONE[4]); }
     }
-    // 碑心：鑲金邊，裡面發著火光
-    rr(g, 231, 63, 20, 38, br); rr(g, 232, 64, 18, 36, '#1c1214');
-    B.ditherGlow(g, cx, 82, 22, '#ff8030', 0.42);
-    rr(g, 231, 63, 1, 1, brH); rr(g, 250, 63, 1, 1, brH); rr(g, 231, 100, 1, 1, brL); rr(g, 250, 100, 1, 1, brL);
-    // 「地火」：粗筆、筆尾帶鋒，先描一圈暗紅，再填金，筆畫上緣提亮
-    const DI = ['...#......#....', '...#...#..#....', '...#...#..#..#.', '...#...#######.', '.#####.#..#..#.', '...#...#..#..#.', '...#...#..#.##.', '...#...#..#....', '...#...#..#....', '...#.#.#......#', '...##..#......#', '..##...#......#', '.##....########', '#..............'];
-    const HUO = ['.......#.......', '.......##......', '..#....##....#.', '..##...##...##.', '...##..##..##..', '...#...##...#..', '.......##......', '......####.....', '......#..#.....', '.....##..##....', '....##....##...', '...##......##..', '..##........##.', '.##..........##', '##............#'];
-    const glyph = (rows, x0, y0) => {
-      const on = (i, j) => rows[j] && rows[j][i] === '#';
-      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) rr(g, x0 + i, y0 + j, 1, 1, '#8a2008'); });
-      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (on(i, j)) rr(g, x0 + i, y0 + j, 1, 1, on(i, j - 1) ? '#ffc050' : '#fff0a8'); });
+    // 釘尖：火焰捧著一顆珠子
+    const TC = { Y: '#ffeeb0', G: '#eebc54', B: '#a87428', D: '#54340f', O: '#ff9a38', P: '#fffbe0' };
+    B.ditherGlow(g, cx, 46, 9, '#ff9a40', 0.5);
+    NAIL_TIP.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (TC[r[i]]) dot(cx - 5 + i, 39 + j, TC[r[i]]); });
+    // 瓦頂：一壟一壟的瓦往下散開，簷角翹起來
+    [8, 12, 18, 26, 34, 42].forEach((w, k) => {
+      for (let i = 0; i < w; i++) { const x = cx - (w >> 1) + i, u = (i + 0.5) / w * 2 - 1, rib = i % 3 !== (w >> 1) % 3; dot(x, 50 + k, nailFlat(NAIL_STONE, (rib ? 4.6 : 1.8) - u * (rib ? 1.7 : 0.8) - (k < 2 ? 0.6 : 0))); }
+    });
+    for (let i = 0; i < 44; i++) dot(cx - 22 + i, 56, i % 4 === 1 ? NAIL_GOLD[i < 26 ? 5 : 3] : NAIL_GOLD[i < 26 ? 3 : 1]);   // 簷口的瓦當
+    for (const s of [-1, 1]) for (const [dx, dy, c] of [[21, 55, 4], [22, 55, 3], [22, 54, 4], [23, 54, 3], [23, 53, 4], [24, 52, 5]]) dot(s < 0 ? cx - dx - 1 : cx + dx, dy, NAIL_GOLD[s < 0 ? c : c - 1]);
+    rr(g, cx - 19, 57, 38, 1, NAIL_STONE[0]);
+    for (let i = 0; i < 36; i++) dot(cx - 18 + i, 58, i % 4 < 2 ? NAIL_STONE[i < 20 ? 4 : 2] : NAIL_STONE[0]);   // 簷下的斗拱
+    // 銅箍：左邊亮、右邊暗；fret 是一圈回紋
+    const FRET = ['####.', '#..#.', '#.##.', '#....'];
+    const band = (y, h, w, fret) => {
+      for (let k = 0; k < h; k++) for (let i = 0; i < w; i++) {
+        const u = i / (w - 1), x = cx - (w >> 1) + i;
+        let v = 2.6 + 1.4 * Math.exp(-Math.pow((u - 0.24) / 0.17, 2)) - Math.max(0, u - 0.5) * 2.4;
+        if (k === 0) v += 0.9; else if (k === h - 1) v -= 1.5;
+        else if (fret) v -= FRET[k - 1][i % 5] !== '#' ? 1.7 : 0;
+        else v += i % 5 !== 2 ? -0.4 : k === (h >> 1) ? 1.6 : k === (h >> 1) + 1 ? -1.6 : -0.4;   // 鉚釘
+        dot(x, y + k, nailFlat(NAIL_GOLD, v));
+      }
     };
-    glyph(DI, 234, 66); glyph(HUO, 234, 83);
-    // 下半段的符籙：一道往下寫的符
-    const fu = '#e0641c', fuH = '#ffa040';
-    rr(g, cx, 108, 1, 33, fu);
-    rr(g, cx - 4, 110, 9, 1, fuH); rr(g, cx - 4, 111, 1, 2, fu); rr(g, cx + 4, 111, 1, 2, fu);
-    rr(g, cx - 3, 115, 3, 1, fu); rr(g, cx - 3, 116, 1, 2, fu); rr(g, cx + 1, 115, 3, 1, fu); rr(g, cx + 3, 116, 1, 2, fu);
-    rr(g, cx - 3, 120, 7, 1, fuH); rr(g, cx - 3, 124, 7, 1, fu); rr(g, cx - 3, 120, 1, 5, fu); rr(g, cx + 3, 120, 1, 5, fu); rr(g, cx, 122, 1, 1, '#fff0a8');
-    for (const [dx, dy] of [[-2, 0], [-1, 1], [1, 1], [2, 0], [-3, 1], [3, 1]]) rr(g, cx + dx, 128 + dy, 1, 1, fu);
-    rr(g, cx - 5, 133, 11, 1, fuH); rr(g, cx - 5, 134, 1, 2, fu); rr(g, cx + 5, 134, 1, 2, fu);
-    rr(g, cx - 3, 137, 1, 1, fuH); rr(g, cx + 3, 137, 1, 1, fuH); rr(g, cx, 140, 4, 1, fu); rr(g, cx + 3, 139, 1, 1, fu);
-    // 兩層蓮座
-    rr(g, 224, 150, 34, 4, hi); rr(g, 224, 153, 34, 1, lo); rr(g, 253, 150, 5, 4, st);
-    rr(g, 220, 154, 42, 4, st); rr(g, 220, 154, 42, 1, hi); rr(g, 256, 155, 6, 3, lo);
-    for (let x = 222; x < 260; x += 6) { rr(g, x, 155, 4, 2, sh(st, 0.12)); rr(g, x + 1, 157, 2, 1, lo); }   // 蓮瓣
-    rr(g, 222, 158, 38, 1, '#ff7828'); rr(g, 226, 159, 30, 1, '#7a2a10');   // 座底的岩漿光
-    // 陣紋在前面的半圈
-    for (let a = 1; a < 20; a++) { const th = a / 40 * Math.PI * 2, x = cx + R0(Math.cos(th) * 28), y = 157 + R0(Math.sin(th) * 4); if (y >= 159) rr(g, x, y, 1, 1, a % 4 === 3 ? '#fff0a0' : '#ffa040'); }
+    band(59, 4, 34); band(107, 6, 34, true); band(142, 5, 32);
+    // 簷角垂下來的鎖鏈和符牌
+    for (const [x, n, d] of [[220, 15, 0], [261, 20, 1]]) {
+      for (let k = 0; k < n; k++) { const m = k % 5, y = 57 + k; if (m < 2) dot(x, y, NAIL_GOLD[2 - d]); else { dot(x - 1, y, NAIL_GOLD[4 - d]); dot(x + 1, y, NAIL_GOLD[2 - d]); if (m !== 3) dot(x, y, NAIL_GOLD[3 - d]); } }
+      const y = 57 + n;
+      rr(g, x - 2, y, 5, 9, NAIL_GOLD[3 - d]); rr(g, x - 2, y, 5, 1, NAIL_GOLD[5 - d]); rr(g, x - 2, y, 1, 9, NAIL_GOLD[4 - d]); rr(g, x + 2, y + 1, 1, 8, NAIL_GOLD[1]); rr(g, x - 1, y + 8, 4, 1, NAIL_GOLD[1]);
+      rr(g, x - 1, y + 2, 3, 5, '#3c0c08'); rr(g, x, y + 2, 1, 5, d ? '#b03a18' : '#d8501e'); dot(x - 1, y + 3, '#8a2410'); dot(x + 1, y + 5, '#8a2410');
+      rr(g, x - 1, y + 9, 3, 4, '#7a1a10'); rr(g, x - 1, y + 9, 1, 3, '#b83a22'); dot(x + 1, y + 12, '#4a0e08'); dot(x, y + 13, '#4a0e08');
+    }
+    // 碑心：外框左上亮、右下暗，裡面往下凹
+    rr(g, fx - 1, fy - 1, fw + 2, fh + 2, NAIL_GOLD[1]); rr(g, fx - 1, fy - 1, fw + 1, 1, NAIL_GOLD[4]); rr(g, fx - 1, fy - 1, 1, fh + 1, NAIL_GOLD[3]);
+    rr(g, fx, fy, fw, fh, '#160c0d'); rr(g, fx, fy, fw, 2, '#080405'); rr(g, fx, fy, 1, fh, '#080405'); rr(g, fx + fw - 1, fy + 2, 1, fh - 2, '#3c1c12'); rr(g, fx + 1, fy + fh - 1, fw - 1, 1, '#4a2214');
+    // 「地火」：刻進石頭再貼金。刻痕是斜的兩面，靠左上那一面背光、靠右下那一面受光；金箔舊了，有幾點磨掉的；旁邊的石頭映著一點紅光
+    const cut = (rows, x0, y0) => {
+      const on = (i, j) => !!rows[j] && rows[j][i] === '#';
+      for (let j = -3; j < rows.length + 3; j++) for (let i = -3; i < 23; i++) {
+        const x = x0 + i, y = y0 + j; if (x < fx || y < fy || x >= fx + fw || y >= fy + fh) continue;
+        if (on(i, j)) {
+          const f = j / rows.length, lit = on(i - 1, j) && on(i, j - 1) || !on(i + 1, j) && on(i - 1, j) || !on(i, j + 1) && on(i, j - 1);
+          dot(x, y, R() < 0.05 ? '#b8742a' : lit ? mix('#fff0b4', '#ffd070', f) : mix('#e8a040', '#cc6e22', f)); continue;
+        }
+        if (on(i + 1, j) || on(i, j + 1)) dot(x, y, '#050203');
+        else if (on(i - 1, j) || on(i, j - 1)) dot(x, y, '#6e2610');
+        else { let d = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (on(i + a, j + b)) d = Math.min(d, Math.hypot(a, b)); if (d < 4 && (4 - d) * 4 > NAIL_BY[y & 3][x & 3]) dot(x, y, d < 2.3 ? '#34100a' : '#260e0b'); }
+      }
+    };
+    cut(NAIL_DI, fx + 1, fy + 2); cut(NAIL_HUO, fx + 1, fy + 22);
+    for (const [x, y, sx, sy] of [[fx, fy, 1, 1], [fx + fw - 1, fy, -1, 1], [fx, fy + fh - 1, 1, -1], [fx + fw - 1, fy + fh - 1, -1, -1]]) { dot(x, y, NAIL_GOLD[3]); dot(x + sx, y, NAIL_GOLD[2]); dot(x, y + sy, NAIL_GOLD[2]); }   // 四個角的銅角
+    // 符籙：硃砂刻的，比碑心的字暗
+    NAIL_FU.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') { const x = cx - 8 + i, y = 114 + j; dot(x, y, (r[i - 1] !== '#' && r[i + 1] !== '#') || j % 7 === 3 ? '#e2621c' : '#ff9238'); if (r[i + 1] !== '#') dot(x + 1, y, '#120a0d'); } });
   };
+  const nailBase = (g) => {
+    const cx = NAIL.cx, dot = (x, y, c) => rr(g, x, y, 1, 1, c);
+    // 石座往前落在地上的影子（避開地上那道本來就在發光的熔岩縫）
+    for (let y = 158; y < 176; y++) { const k = (y - 158) / 18, hw = 27 + k * 7; g.save(); g.globalAlpha = 0.62 * (1 - k * 0.75); for (let x = R0(cx - hw); x < cx + hw; x++) if (!(y > 166 && y < 171 && x > 236 && x < 258) && (1 - k) * 20 * Math.min(1, (hw - Math.abs(x - cx)) / 5) > NAIL_BY[y & 3][x & 3]) dot(x, y, '#060203'); g.restore(); }
+    // 地上的陣紋：外圈一道連著的光，裡圈一段一段的；back 先畫後半圈
+    const ring = (back) => {
+      for (const [rx, ry, n, on] of [[30.4, 6, 240, () => true], [27, 4.6, 200, (a) => a % 10 < 6]]) for (let a = 0; a < n; a++) {
+        const th = a / n * Math.PI * 2, s = Math.sin(th); if ((s < 0) !== back || !on(a)) continue;
+        dot(cx - 0.5 + Math.cos(th) * rx, 158 + s * ry, back ? (rx > 29 ? '#c2521a' : '#7a2a10') : rx > 29 ? (a % 30 < 4 ? '#fff0a8' : '#ff9a3c') : '#c2521a');
+      }
+    };
+    ring(true);
+    // 蓮瓣：繞著石座一圈，越靠兩邊越窄；up 仰蓮（往上開）、否則覆蓮。每一瓣瓣尖受光、中間微微凹、兩瓣之間一道暗縫
+    const petals = (y0, h, r0, r1, n, up) => {
+      for (let k = 0; k < h; k++) {
+        const f = k / (h - 1), r = r0 + (r1 - r0) * f, fromTip = up ? k : h - 1 - k, ph = (x) => (Math.asin(Math.max(-1, Math.min(1, x / r))) / Math.PI + 0.5) * n;
+        for (let i = -Math.floor(r); i <= Math.floor(r); i++) {
+          const a = ph(i), c = a - Math.floor(a), seam = Math.floor(a) !== Math.floor(ph(i + 1)) || (fromTip === 0 && Math.abs(c - 0.5) > 0.26);
+          dot(cx - 0.5 + i, y0 + k, nailFlat(NAIL_STONE, seam ? 0 : 3.6 - i / r * 1.7 + (fromTip === 0 ? 1.5 : fromTip === 1 && Math.abs(c - 0.5) > 0.2 ? 0.9 : 0) - (fromTip > 1 ? 0.8 : 0) - (c > 0.6 ? 0.6 : 0)));
+        }
+      }
+    };
+    const slab = (y, w, v) => { for (let i = 0; i < w; i++) dot(cx - (w >> 1) + i, y, nailTone(NAIL_STONE, v - i / w * 2.4, cx + i, y)); };
+    slab(150, 38, 5.8); slab(151, 38, 2.6);
+    for (let y = 152; y < 156; y++) slab(y, 32, 0.4); petals(152, 4, 20, 17, 7, true);
+    for (let i = 0; i < 34; i++) dot(cx - 17 + i, 156, NAIL_GOLD[i < 4 ? 3 : i < 13 ? 4 : i < 22 ? 2 : 1]);
+    for (let y = 157; y < 162; y++) slab(y, 36 + (y - 157) * 2, 0.4); petals(157, 5, 19, 24, 9, false);
+    rr(g, cx - 25, 162, 50, 1, NAIL_STONE[0]);
+    for (let i = 0; i < 46; i++) if (Math.abs(i - 22.5) < 17 || i % 2) dot(cx - 23 + i, 162, Math.abs(i - 22.5) < 12 ? '#ff8a34' : '#a83c14');   // 座底透出來的火光
+    // 柱腳插進石座的地方壓一道暗影
+    g.save(); g.globalAlpha = 0.55; rr(g, cx - 14, 149, 28, 1, '#050203'); g.globalAlpha = 0.28; rr(g, cx - 14, 148, 28, 1, '#050203'); g.restore();
+    ring(false);
+  };
+  let nailC = null;
+  const nailSrc = () => {
+    if (!nailC) { nailC = { shaft: PX.canvas(320, 180), base: PX.canvas(320, 180) }; nailShaft(nailC.shaft.getContext('2d')); nailBase(nailC.base.getContext('2d')); }
+    return nailC;
+  };
+  const firePillar = (g) => { const s = nailSrc(); g.drawImage(s.shaft, 0, 0, 320, NAIL.foot, 0, 0, 320, NAIL.foot); g.drawImage(s.base, 0, 0); };
 
   // v173（2026-12-21 作者問「明明有一個地火相關的劇情背景，但演出沒有使用到」）：祕境裡的熔岩深淵（q5，熔岩石魔待的那一層）也畫這根石柱，
   //   站在石魔身後（打倒石魔、插鎮脈釘那一段是在祕境裡播的，客棧的演出在祕境裡不會開）
@@ -1077,8 +1159,7 @@
   //   ・插釘那一段（nd-5-4、青苗那一版）播到「石柱一寸一寸地沉回地裡」：石柱慢慢推正、沉回去，青氣停掉
   //   ・之後一直是插好的樣子，跟客棧演出用的 lava 場景同一張；血手廚魔在熔岩深淵那段的圖（Scene30）也照這樣畫
   const SINK_RE = /石柱一寸一寸地沉回地裡/;
-  let pilC = null, sinkT = null;
-  const pillarSrc = () => { if (!pilC) { pilC = PX.canvas(320, 180); firePillar(pilC.getContext('2d')); } return pilC; };
+  let sinkT = null;
   const sinkAt = (L) => (Array.isArray(L) ? L.findIndex((l) => Array.isArray(l) && typeof l[1] === 'string' && SINK_RE.test(l[1])) : -1);
   // 0：歪著、被頂出來；1：插好了
   const pillarState = (t) => {
@@ -1178,17 +1259,17 @@
     g.drawImage(seam(), 320 - off - 28, 0);
   };
   const pillarDraw = (g, t, al) => {
-    const s = pillarState(t), src = pillarSrc();
-    const lift = Math.round(18 * (1 - s)), tilt = -15 * (1 - s);
-    const shx = (y) => Math.round(tilt * (150 - y) / 100);   // 越高的地方往左偏越多，柱腳不動
-    for (let y = 46; y < 150; y++) { const dy = y - lift; g.drawImage(src, 212, y, 58, 1, 212 + shx(dy), dy, 58, 1); }
-    for (let dy = 150 - lift; dy < 150; dy++) g.drawImage(src, 212, 148, 58, 1, 212 + shx(dy), dy, 58, 1);   // 被頂出來的那一截
-    g.drawImage(src, 212, 150, 58, 12, 212, 150, 58, 12);   // 石座
+    const s = pillarState(t), src = nailSrc();
     if (s >= 1) {   // 插好了：碑心的字一明一暗
+      firePillar(g);
       g.save();
-      try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + 0.16 * Math.sin(t * 2.2)) * al; g.drawImage(src, 232, 64, 18, 36, 232, 64, 18, 36); } finally { g.restore(); }
+      try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.13 + 0.13 * Math.sin(t * 2.2)) * al; g.drawImage(src.shaft, ...NAIL.face, ...NAIL.face); } finally { g.restore(); }
       return;
     }
+    // 歪著：越高的地方往左偏越多，柱腳不動；平常埋在地裡的那一截被頂了出來
+    const lift = Math.round(18 * (1 - s)), tilt = -15 * (1 - s);
+    for (let dy = NAIL.top - lift; dy < NAIL.foot; dy++) g.drawImage(src.shaft, 210, dy + lift, 62, 1, 210 + Math.round(tilt * (NAIL.foot - dy) / 100), dy, 62, 1);
+    g.drawImage(src.base, 0, 0);
     // 柱腳的縫冒出來的淡青色的氣
     const a = 1 - s;
     g.save();
