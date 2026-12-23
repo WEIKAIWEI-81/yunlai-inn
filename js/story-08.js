@@ -1090,6 +1090,7 @@ const Keep85 = {
               F.stage = 'echo'; F.day = G.day; F.seen = false; F.told = true;
               Final.gh.next = 10;
               Final.sync();
+              self.dawn();
               return UI.dialog(Keep85.voiceLines(), go);
             }
           }

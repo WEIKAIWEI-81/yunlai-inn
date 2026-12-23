@@ -3778,12 +3778,23 @@ if (typeof window !== 'undefined') window.Jump183 = Jump183;
 //  ・換版面的時候，遊戲畫面從原本的位置和大小慢慢移到新的（只動 transform，畫布不重畫），面板和下面的紀錄淡入
 //  ・同一段程式裡清空又馬上畫回來的不算換（MutationObserver 等那段程式跑完才看），所以沒有劇情的早上不會忽大忽小
 //  ・系統開了「減少動態效果」就直接換，不演
+//  ・2026-12-23 作者：「早上的劇情變大視窗，然後只有一個解完支線的提示就縮小了」：真的有劇情要演（Fit190.scene）才清面板、放大；
+//    只有通知的早上由 main.js 的 Game.beginDay 先把準備頁畫好。從標題畫面進遊戲時直接換（sync(true)），不演縮放
 const Fit190 = {
   ms: 420,        // 畫面移動、縮放的時間
   fade: 300,      // 面板淡入的時間
   wait: 140,      // 面板晚一點才淡入，等畫面讓出位置
   L: [],          // 正在演的
-  sync() {
+  // 這一段算不算劇情：有人開口（旁白、少掌櫃不算），或扣掉通知以後還有兩句以上。
+  //   通知是【支線・……】……✓、（少掌櫃心裡想的下一步）、獲得……、學會了……這種句子
+  NOTE: /^(【|（|獲得|得到|學會了)/,
+  scene(L) {
+    if (!Array.isArray(L)) return false;
+    if (L.some((l) => l && l[0] !== 'narr' && l[0] !== 'player')) return true;
+    return L.filter((l) => l && !Fit190.NOTE.test(String(l[1]))).length >= 2;
+  },
+  // now：不演縮放，直接換
+  sync(now) {
     const main = document.getElementById('main'), p = document.getElementById('panel'), sw = document.getElementById('stage-wrap');
     if (!main || !p || !sw) return;
     const on = !p.firstChild;
@@ -3793,7 +3804,7 @@ const Fit190 = {
     p.style.display = '';
     Fit190.stop();
     main.classList.toggle('story190', on);
-    if (!sw.animate || !a.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (now === true || !sw.animate || !a.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const b = sw.getBoundingClientRect();
     if (b.width && (Math.abs(a.width - b.width) > 2 || Math.abs(a.left - b.left) > 2)) {
       sw.classList.add('mv190');

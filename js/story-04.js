@@ -1328,7 +1328,7 @@ const Final = {
       if (Final.ready()) {
         G.final = { stage: 'echo', day: G.day, keys: {}, clues: {}, q: [] }; Final.sync();
         Final.gh.next = 10;
-        return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: () => UI.dialog(Final.voiceLines(), go) }], { noClose: true });
+        return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: () => { this.dawn(); UI.dialog(Final.voiceLines(), go); } }], { noClose: true });
       }
       const F = Final.started() ? G.final : null;
       // 選擇不敲碎沙漏之後的每一輪：拾光第一天早上來應徵（等新一輪開頭的對話都播完再上門）
@@ -1338,7 +1338,7 @@ const Final = {
         return out;
       }
       // 打倒司歲之後還沒做決定（例如中途重新整理）：先決定
-      if (F && F.choose && !F.done && !F.spared) { F.choose = 'pending'; return Final.choose(); }
+      if (F && F.choose && !F.done && !F.spared) { F.choose = 'pending'; this.dawn(); return Final.choose(); }
       if (F && !F.done) {
         if (F.carried && !F.told && !((F.fake || 0) > 0)) {   // 假結局之後的輪迴由 v52saga 處理（拾光晚一點才上門）
           F.told = true; F.day = G.day;
@@ -1347,15 +1347,16 @@ const Final = {
           // 海若記得上一輪的事：主線還沒走完的話，新的一輪第一天她就上門
           if (st !== 'echo' && Final.hrNeed()) { const H = Final._L(); H.n('不久，門口飄來一股燈油的味道。'); H.hr('{P}，以前的事你都忘了，可是我還記得。所以這一次，我比以前早一點來找你們。'); H.n('守燈人海若加入了！'); lines.push(...H); Final.hrJoin(); }
           lines.push(['narr', `【最終主線「${FINAL_NAME}」】${st === 'open' ? '夜間祕境「碎裂迴廊」已開放' : st === 'guest' ? '步千山還住在店裡，可以向他打聽' : '照常營業，過兩天會有客人上門'}${ks.length ? `；上一輪拿到的${ks.join('、')}和線索都還在` : ''}。`]);
+          this.dawn();
           return UI.dialog(lines, go);
         }
         if (F.stage === 'echo') {
           const d = G.day - (F.day || 0);
-          if (d >= 2) { F.stage = 'guest'; return UI.dialog(Final.hrEnsure(Final.guestLines()), go); }
-          if (d >= 1 && !F.seen) { F.seen = true; const lines = Final.echoLines(); Final.hrJoin(); return UI.dialog(lines, go); }
+          if (d >= 2) { F.stage = 'guest'; this.dawn(); return UI.dialog(Final.hrEnsure(Final.guestLines()), go); }
+          if (d >= 1 && !F.seen) { F.seen = true; const lines = Final.echoLines(); Final.hrJoin(); this.dawn(); return UI.dialog(lines, go); }
         }
         const q = F.q || [];
-        if (Final.open() && q.length) { const lines = []; while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) return UI.dialog(Final.hrEnsure(lines), go); }
+        if (Final.open() && q.length) { const lines = []; while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) { this.dawn(); return UI.dialog(Final.hrEnsure(lines), go); } }
       }
       return go();
     }, Game);

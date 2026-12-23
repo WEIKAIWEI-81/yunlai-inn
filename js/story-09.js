@@ -157,6 +157,11 @@ const Hint100 = {
       r.hintHold = o;
     } catch (e) { Dbg.err(e, 'v175hold'); }
   },
+  // 今天早上的提示裡，有沒有真的有人出來說話的（只看，不記成演過）：main.js 的 Game.beginDay 用它決定畫面要不要放大
+  live() {
+    const H = Hint100.H(); if (!H) return false;
+    return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !H[k] && Hint100.voices(k, null).some(L => Fit190.scene(L)); });
+  },
   // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
   check(prev) {
     if (typeof G === 'undefined' || !G || !G.story) return [];

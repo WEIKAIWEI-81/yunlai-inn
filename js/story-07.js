@@ -2403,13 +2403,14 @@ Saga52.hookDay = function () {
       Saga52.convert();
       const F = Saga52.fin();
       if (F && !F.done && !F.broken) {
-        if (F.choose) { F.choose = 'pending'; return Final.choose(go); }
+        if (F.choose) { F.choose = 'pending'; self.dawn(); return Final.choose(go); }
         if ((F.fake || 0) > 0 && F.carried && !F.told && G.day >= Saga52.sgDay()) {
           F.told = true; F.day = G.day;
           const ks = FINAL_KEYS.filter((e) => Final.key(e.k)).map((e) => e.name);
           const lines = Saga52.joinLines();
           if (Final.hrNeed()) { lines.push(['narr', Saga52.T('92a219c-2')], [FINAL_HR, Saga52.T('92a219c-3')], ['narr', Saga52.T('92a219c-4')]); Final.hrJoin(); }
           lines.push(['narr', `【最終主線「${FINAL_NAME}」】夜間祕境「碎裂迴廊」已開放${ks.length ? `；上一輪拿到的${ks.join('、')}和線索都還在` : ''}。`]);
+          self.dawn();
           return UI.dialog(lines, () => { Final.join(); go(); });
         }
       }

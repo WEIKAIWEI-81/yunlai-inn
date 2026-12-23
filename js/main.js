@@ -88,6 +88,7 @@ const Game = {
     this.refreshIdle();
     $('#panel').innerHTML = '';
     $('#feed').innerHTML = '';
+    Fit190.sync(true);
     // 二周目跳過教學；v84：開場說完，阿蓮、蘇嵐的加入卡排進佇列（v75join.js），等教學說完就跳，不擋流程
     UI.dialog(STORY.prologue, () => {
       try { if (typeof Join75 !== 'undefined' && Join75.starters) Join75.starters(); } catch (e) { console.error(e); }
@@ -125,24 +126,34 @@ const Game = {
     UI.tab = 'menu';
     UI.renderTop();
     UI.renderPrep();
+    Fit190.sync(true);
     this.refreshIdle();
     UI.toast(`歡迎回來，${G.playerName}！`);
   },
 
   // ---------- 每一天 ----------
-  beginDay(notes) {
-    State.dayStart();
-    const evs = State.todaysStory();
+  // 早上的劇情開演前換成早上的樣子，清掉昨晚的面板和紀錄（面板空著，畫面就會放大：ui-06 的 Fit190）
+  //   beginDay 外面那幾層（最終主線、萬象之卷）在這裡之前就要演劇情的，也先呼叫它，不然會在昨晚的面板旁邊演
+  dawn() {
     this.phase = 'prep';
     UI.renderTop();
     this.refreshIdle();
     $('#panel').innerHTML = '';
     $('#feed').innerHTML = '';
+  },
+
+  beginDay(notes) {
+    State.dayStart();
+    const evs = State.todaysStory();
+    UI.tab = UI.tab || 'menu';
+    this.dawn();
+    // 2026-12-23 作者：「早上的劇情變大視窗，然後只有一個解完支線的提示就縮小了」
+    //   今天早上沒有劇情要演（只有任務進度、解鎖、採集帶回的線索這種通知）：先把準備頁畫好，通知跳在上面，畫面不放大
+    if (!evs.some(e => Fit190.scene(e.lines)) && !Hint100.live()) UI.renderPrep();
     // v161（作者 2026-12-20）：採集的人帶回祕境線索，先跳一張單子給玩家看，再演早上的劇情和下一步的提示；後面的日報照種類分段（ui-06 的 Morning161）
     const first = Morning161.early(notes), rest = notes.filter(n => !first.includes(n));
     const showNotes = () => {
       State.save();
-      UI.tab = UI.tab || 'menu';
       UI.renderPrep();
       this.refreshIdle();
       const fest = State.festival();
