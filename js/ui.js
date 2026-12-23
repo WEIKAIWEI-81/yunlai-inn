@@ -437,7 +437,7 @@ const UI = {
     const mbtn = `${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}<button class="btn sm" data-act="menu164">菜單分析</button>`;
     return `<h3 class="mh164">今日菜單 <small>${G.menu.length}/${lv.menu}</small><span class="mh164-b">${mbtn}</span></h3>
       <div class="mslots">${slots}</div>
-      <p class="hint">挑選今天要賣的菜。</p>
+      <p class="hint">挑選今天要賣的菜。${MenuBuy128.auto().on ? `開門時會自動把材料補到每道 ${MenuBuy128.auto().n} 份。` : ''}</p>
       <div class="spec-line">掌勺拿手：${specLine}</div>
       <h3 title="點一下加入或移出菜單">已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
       <div class="fchips">${chips}</div>

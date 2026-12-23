@@ -395,7 +395,7 @@ const EX_EVENTS = {
     title: '布滿灰塵的木箱', text: '角落裡擺著一只舊木箱，鎖頭早就鏽壞了。',
     choices: [
       { text: '打開看看', fn: () => {
-        if (Math.random() < 0.25) { x.fight(U.pick(x.floor.enemies), { elite: true }); return '箱蓋才剛掀開，裡面的東西就張開了嘴！'; }
+        if (Math.random() < 0.25) { x.fight(U.pick(KEY101.foes(Explore.run, x.floor.enemies)), { elite: true }); return '箱蓋才剛掀開，裡面的東西就張開了嘴！'; }
         return `箱子裡有 ${x.treasure()}！`; } },
       { text: '不碰為妙', fn: () => '還是小心一點比較好。' },
     ] }) },

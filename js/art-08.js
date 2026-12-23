@@ -2992,7 +2992,7 @@ const Far180 = (() => {
   const ready = (id) => {
     const r = Explore.run, f = r && Explore.floorDef();
     if (!f || f.id !== id || !Path109.idleRun(r) || walk.cur) return false;
-    return !Path109.q.some((x) => x.kind === 'key') && !Fanfare.q.length && Path109.calm();
+    return !Path109.busy && !Path109.q.some((x) => x.kind === 'key' || x.r === r) && !Fanfare.q.length && Path109.calm();   // v192：找到路的對話和通知也先說完
   };
   // 打開的程度（still：劇情裡的背景，不推進動畫）
   const level = (id, still) => {

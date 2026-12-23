@@ -195,6 +195,7 @@ const Game = {
 
   openBusiness() {
     if (!G.menu.length) { UI.toast('菜單是空的，先挑幾道菜吧！', 'bad'); UI.tab = 'menu'; UI.renderPrep(); return; }
+    MenuBuy128.runAuto();   // v192auto：開了「每天自動買」就先把不足的材料買好（ui-06.js）
     const go = () => {
       const duel = () => { if (State.isDuelDay()) Duel.start(() => this.startSim()); else this.startSim(); };
       if (typeof Hearts !== 'undefined' && Hearts.duelToday()) Hearts.duel(duel); else duel();
@@ -214,6 +215,8 @@ const Game = {
     UI.feedBuilt = false;
     $('#feed').innerHTML = '';
     Sim.init();
+    if (MenuBuy128.note && MenuBuy128.note.d === G.day && MenuBuy128.note.t) Sim.log(MenuBuy128.note.t, 'sys');
+    MenuBuy128.note = null;
     UI.renderBusiness();
   },
 

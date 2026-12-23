@@ -164,7 +164,7 @@ const Explore = {
       Explore.log(`首次抵達「${f.name}」！`, 'good');
       Explore.giveExp(n);
     }
-    if (!r.area.town && f.enemies.length) {
+    if (!r.area.town && f.enemies.length && !Path109.first(r, fi)) {   // v192：第一次走到王前房間，先演「被擋住的入口」，不會遇到埋伏
       const amb = Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高
       if (Math.random() < amb) {
         Explore.log('黑暗中有東西撲了過來，你們遭到埋伏！', 'bad');

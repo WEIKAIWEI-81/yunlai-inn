@@ -2988,6 +2988,11 @@ body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
 .mb128-row { display: flex; justify-content: flex-end; margin: 4px 0 2px; }
 .mb128-quick { display: flex; justify-content: center; gap: 6px; margin: -2px 0 8px; }
 .mb128-pop .b49-ing { max-height: 46vh; overflow-y: auto; }
+/* v192auto：每天自動買的開關，放在同一個視窗的最下面 */
+.ab192 { margin-top: 14px; padding: 8px 10px 4px; border: 2px solid var(--paper3); background: var(--paper-hi); }
+.ab192.on { border-color: var(--gold); }
+.ab192-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ab192-row b { font-size: 15px; }
 
 /* ===== [v128dex] 圖鑑視窗（夥伴、怪物、道具、裝備、菜餚） ===== */
 .dx128 > h2 { margin: 0 0 6px; }

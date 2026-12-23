@@ -298,6 +298,9 @@ const Dex112 = {
 // - 市集的貨走 State.buy、行商的貨走 UI.buyRare，手札照常記「採買」，錢不會扣成負數。
 // - 行商剩的份數不夠、或今天沒人賣的，照樣列出來，寫「今天買不到」。
 // - 銀兩不夠買齊時不買，視窗裡寫出來，玩家自己把份數調少。
+// - v192auto（作者 2026-12-23）：視窗下面有「每天自動買」的開關和份數。打開以後，按「開門營業」時（main.js 的 openBusiness）
+//   照份數把不足的材料買好、扣錢。錢不夠就一份一份補，補到買不起為止，不會扣成負數；今天買不到材料的菜跳過，不買它的其他材料。
+//   設定記在 G.autoBuy192 { on, n }，跟著周目帶到下一輪；買了什麼寫在當天營業紀錄的開頭（main.js 的 startSim）。
 const MenuBuy128 = {
   n: 5, MAX: 99, QUICK: [5, 10, 20],
   // 每道菜做 n 份還缺什麼：[{ k, lack, price, can, rare }]
@@ -340,7 +343,75 @@ const MenuBuy128 = {
       ${list.length ? `<ul class="b49-ing">${rows}</ul>` : '<p class="b49-note">每道菜都夠做這麼多份了。</p>'}
       ${some && !rich ? `<p class="b49-note bad">銀兩不夠買齊，把份數調少一點。</p>` : ''}
       <p class="b49-sum ${some && !rich ? 'bad' : ''}">合計 <b>${cost}</b> 文<small>持有 ${MenuBuy128.money()} 文</small></p>
-      <button class="btn primary b49-go" data-act="mb128go" ${some && rich ? '' : 'disabled'}>${go}</button>`;
+      <button class="btn primary b49-go" data-act="mb128go" ${some && rich ? '' : 'disabled'}>${go}</button>${MenuBuy128.autoHTML()}`;
+  },
+  // ---------- 每天自動買（v192auto） ----------
+  auto() {
+    const a = G.autoBuy192 && typeof G.autoBuy192 === 'object' ? G.autoBuy192 : (G.autoBuy192 = { on: false, n: 5 });
+    a.n = Number.isFinite(a.n) ? Math.max(1, Math.min(MenuBuy128.MAX, Math.floor(a.n))) : 5;
+    return a;
+  },
+  autoHTML() {
+    const A = MenuBuy128.auto();
+    const tog = `<div class="ab192-row"><b>每天自動買</b><span class="s43-seg"><button class="btn sm ${A.on ? '' : 'primary'}" data-act="ab192" data-v="off" aria-pressed="${!A.on}">關閉</button><button class="btn sm ${A.on ? 'primary' : ''}" data-act="ab192" data-v="on" aria-pressed="${A.on}">開啟</button></span></div>`;
+    if (!A.on) return `<div class="ab192">${tog}<p class="b49-note">開啟以後，每天按「開門營業」時會自動把不足的材料買好。</p></div>`;
+    const quick = MenuBuy128.QUICK.map(q => `<button class="btn sm ${q === A.n ? 'primary' : ''}" data-act="ab192set" data-n="${q}">${q} 份</button>`).join('');
+    return `<div class="ab192 on">${tog}
+      <div class="b49-step"><span>每道補到幾份</span><button class="btn b49-pm" data-act="ab192n" data-d="-1" ${A.n <= 1 ? 'disabled' : ''} aria-label="自動買少一份">－</button><b class="b49-n">${A.n}</b><button class="btn b49-pm" data-act="ab192n" data-d="1" ${A.n >= MenuBuy128.MAX ? 'disabled' : ''} aria-label="自動買多一份">＋</button></div>
+      <div class="mb128-quick">${quick}</div>
+      <p class="b49-note">按「開門營業」時自動買、自動扣錢。銀兩不夠就買到買不起為止。</p></div>`;
+  },
+  setAuto(o) {
+    const A = MenuBuy128.auto();
+    if ('on' in o) A.on = !!o.on;
+    if ('n' in o) A.n = Math.max(1, Math.min(MenuBuy128.MAX, Math.floor(+o.n) || 1));
+    MenuBuy128.redraw();
+    UI.renderTabBody();   // 菜單頁那行小字跟著改
+  },
+  // 要買什麼：一份一份、一道一道往上補，補到買不起或份數夠了。回傳 { buy: { 食材: 份數 }, cost, poor: 有菜因為錢不夠沒補滿, miss: [今天買不到的食材] }
+  autoPlan(n) {
+    const v = Object.assign({}, G.stock), m = G.market || {}, rare = {}, stop = {}, buy = {}, miss = new Set();
+    for (const k in m.rare || {}) rare[k] = m.rare[k].qty;
+    const market = (k) => m.prices && m.prices[k] != null;
+    let left = MenuBuy128.money(), cost = 0, poor = false;
+    for (let i = 0; i < n; i++) for (const rid of G.menu || []) {
+      const r = RECIPE[rid];
+      if (!r || stop[rid]) continue;
+      const need = []; let c = 0;
+      for (const k in r.ing) {
+        const q = r.ing[k] - (v[k] || 0);
+        if (q <= 0) continue;
+        if (!market(k) && !(rare[k] >= q)) { miss.add(k); stop[rid] = true; }
+        else { need.push([k, q]); c += q * (market(k) ? m.prices[k] : m.rare[k].price); }
+      }
+      if (stop[rid]) continue;
+      if (c > left) { stop[rid] = poor = true; continue; }
+      left -= c; cost += c;
+      for (const [k, q] of need) { buy[k] = (buy[k] || 0) + q; v[k] = (v[k] || 0) + q; if (!market(k)) rare[k] -= q; }
+      for (const k in r.ing) v[k] -= r.ing[k];
+    }
+    return { buy, cost, poor, miss: [...miss] };
+  },
+  // 按「開門營業」時呼叫：照設定買好，留一句話給今天的營業紀錄
+  runAuto() {
+    const A = MenuBuy128.auto();
+    if (!A.on || !G.menu || !G.menu.length) return;
+    const p = MenuBuy128.autoPlan(A.n), m0 = G.money;
+    for (const k in p.buy) {
+      if (G.market.prices && G.market.prices[k] != null) State.buy(k, p.buy[k]);
+      else for (let i = 0; i < p.buy[k]; i++) UI.buyRare(k);
+    }
+    const paid = m0 - G.money;
+    // 提醒視窗按了取消再開一次門：前面買的錢加在一起寫
+    const N = MenuBuy128.note && MenuBuy128.note.d === G.day ? MenuBuy128.note : (MenuBuy128.note = { d: G.day, paid: 0 });
+    N.paid += paid;
+    const t = [];
+    if (N.paid) t.push(`自動買了材料，花了 ${N.paid} 文。`);
+    if (p.poor) t.push(N.paid ? `銀兩不夠，有的菜沒有補到 ${A.n} 份。` : '銀兩不夠，今天沒有自動買材料。');
+    for (const [w, L] of [['今天不夠買', p.miss.filter(k => p.buy[k])], ['今天買不到', p.miss.filter(k => !p.buy[k])]]) if (L.length) t.push(`${L.map(k => MenuBuy128.nm(k)).join('、')}${w}。`);
+    N.t = t.join('');
+    if (paid || p.poor) UI.toast(t.slice(0, 2).join(''), p.poor ? 'bad' : 'good');
+    if (paid) { UI.renderTop(); UI.renderTabBody(); if (UI.renderFeedPrep) UI.renderFeedPrep(); }
   },
   open() {
     if (!G.menu || !G.menu.length) { UI.toast('今日菜單還沒有菜'); return; }
@@ -375,13 +446,19 @@ const MenuBuy128 = {
 if (typeof window !== 'undefined') window.MenuBuy128 = MenuBuy128;
 (function () {
   if (typeof UI === 'undefined' || !UI.onAct) return;
-  UI.onAct(['menuBuy128', 'mb128n', 'mb128set', 'mb128go'], function (a, ds, _el, next) {
+  UI.onAct(['menuBuy128', 'mb128n', 'mb128set', 'mb128go', 'ab192', 'ab192n', 'ab192set'], function (a, ds, _el, next) {
+    if (a === 'ab192') { MenuBuy128.setAuto({ on: ds.v === 'on' }); return; }
+    if (a === 'ab192n') { MenuBuy128.setAuto({ n: MenuBuy128.auto().n + (+ds.d || 0) }); return; }
+    if (a === 'ab192set') { MenuBuy128.setAuto({ n: ds.n }); return; }
     if (a === 'menuBuy128') { MenuBuy128.open(); return; }
     if (a === 'mb128n') { MenuBuy128.set(MenuBuy128.n + (+ds.d || 0)); return; }
     if (a === 'mb128set') { MenuBuy128.set(ds.n); return; }
     if (a === 'mb128go') { MenuBuy128.go(); return; }
     return next();
   }, 'v128buy.js');
+  // 自動買的設定帶到下一輪
+  Cycle.onRecord(function (r) { if (r && r.carry && G && G.autoBuy192) r.carry.autoBuy192 = Object.assign({}, G.autoBuy192); }, 'v128buy.js');
+  Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.autoBuy192; if (a && typeof a === 'object') g.autoBuy192 = Object.assign({}, a); }, 'v128buy.js');
 })();
 
 // ===== [v128dex] 圖鑑視窗：夥伴、怪物、道具、裝備、菜餚五個分頁，萬象之卷就是五種圖鑑收齊，另外加圖鑑和頭目的成就 =====
