@@ -17,6 +17,10 @@
 //    - Cloud54.gate：在標題按「繼續遊戲」「讀取存檔」，先等跟雲端比對完（Cloud54.seen）再接著玩，免得從舊的那份玩下去；
 //      雲端比較新就自動換過來、換好直接接著玩。沒網路、連不上、超過 GATE 就照這台的進度玩
 //    - 選進度的卡片多寫第幾天、早上或晚上、銀兩和名聲，兩份才分得出來
+//  ・作者 2026-12-24：沒有存檔的裝置登入時也會問要用哪一份，預設還是用這台的（空的）。
+//    - 這台只剩小紀錄（Cloud54.TRACE，沒有存檔、沒有通關紀錄）就直接換成雲端的，不問；雲端還沒有文件時也不把小紀錄傳上去佔位
+//    - 跟這份雲端同步過的裝置，自己刪掉存檔的照舊同步上去（sync 裡比 m.upd 的那一段在前面）
+//    - 要問的時候，這台沒有進行中的存檔、雲端有的，預設用雲端的
 // ============================================================
 const FB54 = {
   apiKey: 'AIzaSyAkhC0SMjcinUnswKOJPSgfDsjERUaG6wQ',
@@ -33,6 +37,7 @@ const Cloud54 = {
   DEV: 'inncloud54_dev',
   LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1', 'yunlai_inn_save_v1_bad'],
   PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
+  TRACE: ['yunlai_inn_met_v1', 'yunlai_inn_achv_v1'],   // 還沒存過檔也可能有的小紀錄：見過誰、成就（換存檔時成就會合併，不會少）
   GAP: 120000,                    // 例行檢查：兩次上傳至少隔兩分鐘（切到背景時例外）；v205：這台改成每 30 秒存一次，上傳的次數照舊
   GATE: 12000,                    // v205：按「繼續遊戲」以後，最多等雲端多久
   GAP_SAVE: 4000,                 // v106：存檔之後的上傳最少隔 4 秒
@@ -74,9 +79,13 @@ const Cloud54 = {
     return Cloud54.hash({ s: keys[S] || '', c: keys[C] || '' });
   },
   collect() {
-    const keys = {}; let has = false;
-    for (const k of Cloud54.keys()) { const v = localStorage.getItem(k); if (v != null) { keys[k] = v; if (k !== Cloud54.PLAY) has = true; } }
-    return { keys, h: Cloud54.hash(keys), empty: !has };
+    const keys = {}; let has = false, real = false;
+    for (const k of Cloud54.keys()) {
+      const v = localStorage.getItem(k); if (v == null) continue;
+      keys[k] = v;
+      if (k !== Cloud54.PLAY) { has = true; if (!Cloud54.TRACE.includes(k)) real = true; }
+    }
+    return { keys, h: Cloud54.hash(keys), empty: !has, bare: !real };   // empty：什麼都沒有；bare：什麼都沒有，或只有小紀錄
   },
   infoOf(keys) {
     const o = { has: false, name: '', cycle: 1, day: 0, play: 0, clr: 0 };
@@ -343,7 +352,7 @@ const Cloud54 = {
           Cloud54.ask(remote, local, 'cloud');
         }
       } else if (!remote) {
-        if (local.empty) Cloud54.done(null, local.h);
+        if (local.bare) Cloud54.done(null, local.h);
         else Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.fieldsOf(local), 'new'), local.h);
       } else if (remote.h === local.h) {
         Cloud54.done(remote.upd, local.h);
@@ -351,7 +360,7 @@ const Cloud54 = {
         // 雲端還是上次同步的那份，或是這台後來送上去、只是沒收到回應的那份：這台比較新，直接傳上去
         Cloud54.tried(local.h);
         Cloud54.done(await Cloud54.put(Cloud54.mainPath(), await Cloud54.bodyOf(local), remote.upd), local.h);
-      } else if (local.empty || (same && m.h === local.h)) {
+      } else if (local.bare || (same && m.h === local.h)) {
         // 這台沒有新進度，雲端比較新
         // v133：剛換完存檔回來（L）就不再自動換，改成讓玩家選，免得兩邊一直來回
         if (Cloud54.atTitle() && !L) await Cloud54.pull(remote, '已載入雲端的存檔');
@@ -443,7 +452,7 @@ const Cloud54 = {
       // v106：照遊戲裡最後存檔的時間比，比較新的那份標出來、當成預設
       const lt = li.at || m.lt || 0, rt = ri.at || remote.t || 0;
       const head0 = prefer;
-      if (prefer === '' && lt && rt && rt > lt) prefer = 'cloud';
+      if (prefer === '' && ((lt && rt && rt > lt) || (!li.has && ri.has))) prefer = 'cloud';
       const newer = lt && rt && lt !== rt ? (lt > rt ? 'local' : 'cloud') : '';
       const head = head0 === 'cloud'
         ? `<h3>雲端有比較新的進度</h3><p>${self ? '這台裝置上次離開遊戲時，最後一段進度沒有留下來，只存到了雲端。' : '這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。'}</p>`
@@ -453,7 +462,7 @@ const Cloud54 = {
         <div class="cl54-pick">${Cloud54.card(li, '這台裝置' + tag('local'), lt, prefer === '')}${Cloud54.card(ri, '雲端' + tag('cloud'), rt, prefer === 'cloud')}</div>
         <p class="hint">沒選的那份會留在雲端當備份，之後可以在「設定」裡換回來。</p></div>`,
         [{ text: '先不要', fn: () => { Cloud54.st = 'hold'; Cloud54.refresh(); } }]
-          .concat(local.empty ? [] : [{ text: '用這台裝置的', cls: prefer === 'cloud' ? '' : 'primary', fn: () => Cloud54.keepLocal(remote) }])
+          .concat(local.bare ? [] : [{ text: '用這台裝置的', cls: prefer === 'cloud' ? '' : 'primary', fn: () => Cloud54.keepLocal(remote) }])
           .concat([{ text: '用雲端的', cls: prefer === 'cloud' ? 'primary' : '', fn: () => Cloud54.takeCloud(remote) }]),
         { cls: 's43-modal', noClose: true });
     });
@@ -479,7 +488,7 @@ const Cloud54 = {
     Cloud54.hold = false; Cloud54.busy = true; Cloud54.st = 'sync'; Cloud54.refresh();
     try {
       const local = Cloud54.collect();
-      if (!local.empty) await Cloud54.put(Cloud54.bakPath(), await Cloud54.fieldsOf(local));
+      if (!local.bare) await Cloud54.put(Cloud54.bakPath(), await Cloud54.fieldsOf(local));   // 只有小紀錄就不備份，免得蓋掉真的備份
       await Cloud54.pull(remote, Game.phase === 'title' ? '已換成雲端的存檔' : '已換成雲端的存檔，按「繼續遊戲」接著玩');
     } catch (e) { Cloud54.busy = false; Cloud54.fail(e); }
   },
