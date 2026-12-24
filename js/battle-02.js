@@ -92,7 +92,7 @@ const ARENA_TEAMS = {
   9: [
     { key: 'huying', min: 1, name: '月影', title: '狐娘的幻影', n: 2, dL: -4, hp: 1.5, atk: 0.7, def: 0.9, spd: 1.35, mirror: true, afx: { evade: 0.6, cover: 0 },
       tip: '月光下站著三個她，只有一個是真的。',
-      enter: '月下狐娘：「猜猜看，哪一個才是我？」', down: '一道月影像水紋一樣散開了。' },
+      enter: '月下狐娘：「猜猜看，哪一個才是我？」', down: '一道月影散成了一圈水紋。' },
   ],
   10: [
     { key: 'xuegu', min: 1, name: '血鼓使', title: '魔教右使', dL: -4, hp: 0.8, atk: 0.6, def: 0.9, spd: 0.9, afx: { drum: 0.12 },
@@ -117,32 +117,32 @@ if (typeof TRINKETS !== 'undefined') {
 
 const ARENA_RIVAL = {
   intro: [
-    ['narr', '醉武公的身後還站著一個人。那個人穿著白衣、帶著一把長刀，刀柄上繫著一截褪了色的青穗。'],
-    [{ name: '醉武公', look: null }, '嗝……這是老夫的師姪，叫厲寒衣。她是從北地來的，話很少，刀很快。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父臨終前跟我說，如果找到接得住我三刀的人，就把刀穗交給他。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年。……可是沒有人接得住第一刀。'],
+    ['narr', '醉武公的身後還站著一個人，一身白衣，帶著一把長刀。刀柄上繫著一截青穗，早褪了色。'],
+    [{ name: '醉武公', look: null }, '嗝……這是老夫的師姪，厲寒衣。北地來的，話少，刀快。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父臨終前跟我說，找到接得住我三刀的人，就把刀穗交給他。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年。沒有人接得住第一刀。'],
     [{ name: '醉武公', look: null }, '嗝……老夫跟她說這裡有人接得住，她就一路跟來了。你們可別讓老夫丟臉。'],
     ['player', '那今天，就請姑娘出刀。'],
   ],
   win: [
-    ['narr', '三刀過後，厲寒衣站在原地，看著自己握刀的手，看了很久。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀是用來守關的。關被攻破的那一年，他一個人擋在城門口，出了三刀，然後就再也沒有回來。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人會忘記自己為什麼要拔刀。所以他要我去找一個能讓我「慢下來」的地方。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我一直以為，他要我找的是對手。……現在想想，他大概只是嫌我喝湯太快。'],
+    ['narr', '三刀過後，厲寒衣站在原地，看著自己握刀的手，連刀都忘了收。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀是用來守關的。關被攻破的那一年，他一個人擋在城門口，出了三刀。人沒有回來。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人，會忘記自己為什麼要拔刀。他要我去找一個能讓我「慢下來」的地方。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我以為他要我找的是對手。……他大概只是嫌我喝湯太快。'],
     ['narr', '她解下刀柄上的青穗，放在櫃檯上，又把那碗沒人動過的熱湯端起來，一口一口喝完了。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢就用這條刀穗來抵。明年四月，我會再來喝。'],
-    ['player', '好，明年四月妳再來的時候，我們會把湯熱好了等妳。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢，拿這條刀穗抵。明年四月，我再來喝。'],
+    ['player', '好。明年四月妳再來，我們把湯熱好了等妳。'],
     ['narr', '獲得飾品「寒衣刀穗」！'],
   ],
   again: [
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一回，我的刀慢了半分。……這是好事。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一回，我的刀慢了半分。這是好事。'],
     ['narr', '她放下一串銅錢，又要了一碗湯。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我會把這一碗湯慢慢喝完。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一碗，我慢慢喝。'],
   ],
   lose: [
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '……還是沒有人接得住。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '今天這碗湯我就不喝了。等你們接得住我的刀的那一天，我再來。'],
-    ['narr', '她把刀穗重新繫緊，轉身走進了晨霧裡。腳步很慢，像是還在等人叫住她。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '還是沒有人接得住。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '今天這碗湯我就不喝了。等你們接得住我的刀，我再來。'],
+    ['narr', '她把刀穗重新繫緊，轉身走進了晨霧裡。走得很慢，走到看不見了，也沒有人叫住她。'],
   ],
 };
 
@@ -646,11 +646,11 @@ const Balance = {
 // ---------- 法寶 ----------
 const FABAO = {
   xugeng:  { name: '續更香爐', icon: '爐', boss: 'lavagolem', effect: '每晚行動點 +1',
-    desc: '熔岩石魔的心口處嵌著一只巴掌大的銅香爐，爐火被地火煨了不知幾百年。點上一炷，夜好像就長了一截。' },
+    desc: '熔岩石魔的心口處嵌著一只巴掌大的銅香爐，爐火叫地火煨了不知幾百年。點上一炷，夜就長了一截。' },
   wangyan: { name: '忘言茶盞', icon: '盞', boss: 'zombieking', effect: '夜裡說話不耗時間（行動點照扣）',
-    desc: '將軍墳裡陪葬的一只素瓷茶盞。兩人對坐喝茶，話說得再久，更漏也像停在原處。「得意而忘言」。' },
+    desc: '將軍墳裡陪葬的一只素瓷茶盞。兩人對坐喝茶，話說得再久，更漏也停在原處。「得意而忘言」。' },
   guiyun:  { name: '踏月歸雲履', icon: '履', boss: 'guiao', legend: true, effect: '夜探歸來，隔天早上仍回復七成體力',
-    desc: '玄溟巨鰲背甲上生出的一雙雲紋軟履。穿著它走夜路，像是踩在月光上，回到客棧時一點也不覺得累。' },
+    desc: '玄溟巨鰲背甲上生出的一雙雲紋軟履。穿著它走夜路，步步踩著月光，回到客棧時一點也不覺得累。' },
 };
 const Fabao = {
   st() { G.fabao = G.fabao || {}; return G.fabao; },

@@ -104,23 +104,23 @@ const MAIN_VEIL = {
   m2: [
     '最近鎮上不太平，官府的人也許會來。',
     '古墓裡有人守著，也守著一段往事。',
-    '墓裡好像困著什麼人。',
+    '墓裡頭困著人。',
     '將軍有話，沒能寄出去。',
-    '墓的最深處，有誰還睡不安穩。',
+    '墓的最深處，有人還睡不安穩。',
   ],
   m3: [
     '林子裡的狐狸，最近常往鎮上跑。',
-    '她似乎有心事，多陪陪她。',
-    '古林深處，有一座小小的墳。',
-    '九月，二十年前的事會再被提起。',
-    '林子最深處，有什麼在等著。',
+    '她心裡擱著事，多陪陪她。',
+    '古林深處，有一座矮矮的墳。',
+    '九月，有人會重提二十年前的事。',
+    '林子最深處，有東西在等。',
   ],
 };
 if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(MAIN_VEIL);
 (function () {
   const t0 = Layers.below('Veil.text', 'honors', Veil);
   Layers.add('Veil.text', 'honors', function (q, s) {
-    if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t(v || '也許該四處打聽看看……'); }
+    if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t(v || '該四處打聽打聽了。'); }
     return Mask.t(t0.call(Veil, q, s));
   }, Veil);
 })();

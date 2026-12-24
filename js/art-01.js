@@ -1300,7 +1300,7 @@ const CLIMATE = {
     { w: ['rain'], name: '霧鎖古林', text: '林子裡起了大霧，三步外就看不見人；樹根上的靈芝吸飽了水氣。', cost: 1.2, item: { lingzhi: 1.7 } },
     { s: [3], w: ['snow'], name: '雪狐出沒', text: '雪地上滿是梅花似的腳印。牠們餓了一冬，特別兇。', lv: 2, bonus: [['lotus', 1, 1, 0.35]] },
     { s: [0], name: '桃花滿林', text: '整片林子都是粉色的。', item: { peach: 1.8 }, bonus: [['peach', 1, 2, 0.4]] },
-    { s: [1], name: '螢火之夜', text: '螢火蟲多得像星星掉進了林子，連路都照得亮。', item: { honey: 1.6 }, cost: 0.9 },
+    { s: [1], name: '螢火之夜', text: '螢火蟲滿林子飛，不打燈籠也看得見路。', item: { honey: 1.6 }, cost: 0.9 },
     { s: [2], name: '桂子飄香', text: '金桂開了，香得連狐狸都打噴嚏。', item: { osmanthus: 2 } },
     { s: [3], name: '林深葉盡', text: '葉子落光了，能找的東西少了。', loot: 0.8 },
   ],
@@ -1312,7 +1312,7 @@ const CLIMATE = {
   sword: [
     { w: ['snow'], name: '雪滿孤峰', text: '石階全埋在雪裡。雪線以上，老參的紅果格外顯眼。', cost: 1.25, item: { ginseng: 1.7 } },
     { s: [0], name: '峰頂新茶', text: '崖邊的野茶冒了新芽。', item: { tea: 1.8 } },
-    { s: [2], name: '秋風劍鳴', text: '風穿過萬柄殘劍，像有人在試劍。劍魂比平常活躍。', lv: 1, loot: 1.2 },
+    { s: [2], name: '秋風劍鳴', text: '風穿過萬柄殘劍，嗡嗡響個不停。劍魂比平常活躍。', lv: 1, loot: 1.2 },
     { w: ['rain'], name: '雨打殘劍', text: '石階濕滑。', cost: 1.15 },
   ],
   star: [
@@ -1323,7 +1323,7 @@ const CLIMATE = {
   hulao: [
     { s: [2], name: '古戰場秋祭', text: '秋風一起，關下的亡兵又列起了陣。', lv: 2, loot: 1.2 },
     { w: ['snow'], name: '雪擁關山', text: '關前的積雪深到膝蓋。', cost: 1.2 },
-    { s: [1], w: ['rain'], name: '雷雨戰鼓', text: '雷聲一響，像是千軍萬馬又擂起了鼓。', lv: 1 },
+    { s: [1], w: ['rain'], name: '雷雨戰鼓', text: '雷聲滾過關頭，一陣緊過一陣，跟擂鼓沒兩樣。', lv: 1 },
   ],
   xia: [
     { s: [0], name: '仙桃初熟', text: '島上的桃林結了第一批果。', item: { xiapeach: 1.7 } },
@@ -1338,7 +1338,7 @@ const CLIMATE = {
   ],
   jing: [
     { w: ['rain'], name: '鏡面生霧', text: '鏡子都蒙上了水氣，照不清人，也照不清妖。', lv: -1, loot: 0.9 },
-    { w: ['snow'], name: '雪映千鏡', text: '雪光在千面鏡子之間來回折射，亮得睜不開眼。', lv: 1, item: { jinghua: 1.6 } },
+    { w: ['snow'], name: '雪映千鏡', text: '雪光在千面鏡子之間來回照，亮得人睜不開眼。', lv: 1, item: { jinghua: 1.6 } },
     { s: [2], name: '水月秋明', text: '秋天的月亮，在鏡裡特別圓。', item: { shuiyue: 1.6 } },
   ],
   'loc:bamboo': [

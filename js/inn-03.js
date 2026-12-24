@@ -147,7 +147,7 @@ const Brew = {
     const unk = BREWS.filter(x => !Brew.known(x.id));
     if (unk.some(x => ids.every(k => x.ing[k]))) return { ok: false, msg: '藥性不足，好像還少了一味……' };
     if (unk.some(x => Object.keys(x.ing).every(k => ids.includes(k)))) return { ok: false, msg: '藥性相沖，也許該少放一兩樣。' };
-    return { ok: false, msg: U.pick(['熬出一鍋苦水，什麼用也沒有。', '藥渣黏在爐底，這一爐白費了。', G.companions.baizhi ? '白芷聞了一下，搖搖頭把它倒掉了。' : '聞起來不對，只好倒掉。']) };
+    return { ok: false, msg: U.pick(['熬出一鍋苦水，什麼用也沒有。', '藥渣黏在爐底，這一爐白費了。', G.companions.baizhi ? '白芷湊近聞了一下，皺著眉把它倒掉了。' : '聞起來不對，只好倒掉。']) };
   },
   make(id, n = 1) {
     const f = Brew.def(id);
@@ -454,7 +454,7 @@ if (typeof autoPlan === 'function') {
     const unk = BREWS.filter(x => !Brew.known(x.id));
     if (unk.some(x => ids.every(k => x.ing[k]))) out.msg = '藥性不足，好像還少了一味……';
     else if (unk.some(x => Object.keys(x.ing).every(k => ids.includes(k)))) out.msg = '藥性相沖，也許該少放一兩樣。';
-    else if (ids.every(k => HERBS[k])) out.msg = U.pick(G.companions.baizhi ? [...FAIL, '白芷聞了一下，搖搖頭把它倒掉了。'] : FAIL);
+    else if (ids.every(k => HERBS[k])) out.msg = U.pick(G.companions.baizhi ? [...FAIL, '白芷湊近聞了一下，皺著眉把它倒掉了。'] : FAIL);
     return out;
   }, State);
 })();

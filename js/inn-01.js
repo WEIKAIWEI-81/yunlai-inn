@@ -141,7 +141,7 @@ const Ops = {
       for (const fn of Ops.markers) { if (why) break; const r = fn(l); if (r) why = r === true ? '似乎有話想說' : String(r); }
       if (!why && typeof LODGER_EVENTS !== 'undefined') {
         const done = l.events || [], x = State.lodgerCtx(l);
-        if (LODGER_EVENTS.some(e => e.quest && (!e.types || e.types.includes(l.type)) && !done.includes(e.id) && (!e.cond || e.cond(x)))) why = '身上似乎帶著一樁事';
+        if (LODGER_EVENTS.some(e => e.quest && (!e.types || e.types.includes(l.type)) && !done.includes(e.id) && (!e.cond || e.cond(x)))) why = '身上帶著一樁事';
       }
     } catch (e) { why = ''; }
     return (Ops._mk[key] = why);
@@ -889,10 +889,10 @@ const Oddity = {
     if (kind === 'rumor') {
       const mr = typeof Secrets !== 'undefined' ? Secrets.giveRumor('market') : null;
       if (mr) t = `土裡翻出一截竹簡，上頭寫著：「${mr}」`;
-      else { const ru = State.makeRumor(); if (ru) t = `鋤頭勾起一片舊菜單，依稀寫著：「${ru.text}」`; }
+      else { const ru = State.makeRumor(); if (ru) t = `鋤頭勾起一片舊菜單，還認得出幾個字：「${ru.text}」`; }
     }
     if (kind === 'map' || (kind === 'rumor' && !t)) { const m = Oddity.giveMap(); if (m) t = `土裡埋著一只油紙包，裡面是一張${m}`; }
-    if (kind === 'curio') t = `鋤頭敲到了硬東西，是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
+    if (kind === 'curio') t = `鋤頭噹的一聲磕著了硬東西，是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
     if (kind === 'stone') { const n = U.randInt(4, 8); G.stone += n; t = `田埂下挖出幾塊上好的青石（石材 +${n}）`; }
     if (kind === 'seed') { State.giveSeed('huiguang', 1); t = `菜葉底下藏著一顆會發光的種子（${FARM.seedName.huiguang}×1）`; }
     if (!t) { const n = U.randInt(6, 18) * 10; G.money += n; t = `土裡挖出一只前人埋的錢罐（${n} 文）`; }
@@ -957,9 +957,9 @@ const Oddity = {
 // ============================================================
 const KID = {
   id: 'curiokid', name: '阿拾', title: '古玩童', dom: 6,
-  bio: '揹著一只比人還高的木箱，走遍各州收舊貨的孩子。沒人知道他幾歲，也沒人見過他長大。跟他換東西，光有銀子不行，還得拿出「有故事的東西」。',
-  hello: ['掌櫃的，有沒有「有故事的東西」？我拿好東西跟你換。', '銀子我也收，可光有銀子不行，銀子沒有故事。', '我的箱子裡，什麼都有，就是沒有不講價的東西。', '這一趟我只住一晚。箱子裡有幾樣東西，下回來就沒了。', '你那件古玩，上面有很老很老的手印。我喜歡。'],
-  bye: ['成交。它會去一個好地方的。', '嘿嘿，這筆不虧——我是說你不虧。', '好東西要給懂的人。'],
+  bio: '揹著一只比人還高的木箱，走遍各州收舊貨的孩子。問他幾歲，他不答，也沒人見他長高過。跟他換東西，光有銀子不行，還得拿出「有故事的東西」。',
+  hello: ['掌櫃的，有沒有「有故事的東西」？我拿好東西跟你換。', '銀子我也收。光拿銀子來可不行，銀子沒有故事。', '我這箱子裡什麼都有，就是沒有不講價的。', '這一趟我只住一晚。箱子裡有幾樣東西，下回來就沒了。', '你那件古玩，上面有很老很老的手印。我喜歡。'],
+  bye: ['成交。放心，我給它找個好人家。', '嘿嘿，這筆不虧——我是說你不虧。', '好東西，也得看給誰。'],
 };
 Object.assign(LOOKS, { curiokid: { skin: '#f6dcc0', hair: '#3a2a20', style: ['twinbuns', 'headband'], acc: '#c8a040', cloth: '#7a5a9a', clothS: '#5a3e78', accent: '#f0d070', pants: '#3a2a48' } });
 // cost：要付的古玩總價值；money：另外要付的銀兩；want：指定的古玩（即期）
@@ -1453,22 +1453,22 @@ if (typeof INN_RANKS !== 'undefined') {
 // v133：傳聞不說挑戰者的名字，只說是什麼樣的人（照 CHALLENGERS 當下那一位的 name 查；強弱兩版、二周目的替補都要有一列）
 //   句子是「聽說這個月要上門踢館的，是○○。」；十二月另外寫在 Kitchen.learn（聖上、季冬都不說）；查不到的照最後的通用說法
 const DUEL_RUMOR133 = {
-  '麥穗兒': '鎮口新開的那個滷肉攤的攤主',
+  '麥穗兒': '鎮口新開那家滷肉攤的攤主',
   '王麻子': '街邊擺攤的那個人，附近幾條街的攤子都得讓他三分',
-  '霍長庚': '州城一家大酒樓的主廚，要專程跑一趟過來',
+  '霍長庚': '州城一家大酒樓的主廚，專程跑這一趟',
   '甜姑': '渡口那家糖水鋪的老闆娘',
   '蜜三刀': '挑著擔子到處畫糖畫的手藝人',
   '金鈴': '縣城那家大酒樓老闆的女兒',
   '慧明禪師': '一位到處雲遊的和尚，素齋做得很好',
   '一粒': '一個下山來找師父的小和尚',
-  '御膳房總管': '京城來的人，說話細聲細氣的，好像在宮裡當差',
+  '御膳房總管': '京城來的人，說話細聲細氣，聽說是在宮裡當差的',
   '邵遠舟': '一位老廚子，自己的酒樓一年前被大火燒掉了',
-  '天廚子': '一位很有名的廚子，人家都說那手藝排得上天下第二',
+  '天廚子': '一位出了名的廚子，人家都說那手藝排得上天下第二',
   '卓青禾': '山上一個廚門的老掌門，已經二十年沒下過山了',
 };
 // v175：住客開口提起踢館的第一句。first＝這個月頭一次有人說；second＝已經聽過一位住客說了，這一位是另一個人，自己從頭講
 const DUEL_OPEN175 = {
-  first: ['對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。', '掌櫃的，有件事我想你應該要知道。', '說到這個，我來的路上聽人提起你們客棧。'],
+  first: ['對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。', '掌櫃的，有件事我得跟你說一聲。', '說到這個，我來的路上聽人提起你們客棧。'],
   second: ['掌櫃的，我前幾天在別的地方吃飯，聽鄰桌的人聊到你們客棧。', '對了掌櫃的，有個消息不知道你聽過沒有。', '掌櫃的，我在渡口等船的時候，聽到一件跟你們有關的事。'],
 };
 const Kitchen = {
@@ -1615,12 +1615,12 @@ const QIWEI = {
   id: 'qiwei', name: '晏七味', title: '七味行者', power: 215, panel: true,
   look: { skin: '#e3b08a', hair: '#3a3a44', style: ['topknot', 'beard'], acc: '#c8a050', cloth: '#5a7a6a', clothS: '#3a5a4a', accent: '#e0c070', pants: '#3a3a30' },
   team: ['晏七味', '葫蘆童子・阿酸', '葫蘆童子・阿辛'],
-  intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道。讓我看看，你們這半年長進了多少。',
+  intro: '半年前那碗飯的帳，今天來算。七只葫蘆，七種味道，我都揹來了。你們這半年長進多少，端上來瞧瞧。',
   narr: '七味行者・晏七味前來踢館！雙方各出三道菜。他只認「味有層次」的菜。',
   winLine: '……酸甜苦辣鹹鮮香，我背了三十年。今天這三道，我數不出是幾味。',
   loseLine: '味道是有了，層次還不夠。我在鎮上多住幾天，五天後再來。',
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
-    hint: ['我走了三十年，嚐過九州的味道。只有一種味道的菜，我一口就膩。', '一道菜裡有三種滋味互相襯著，那才叫功夫。'],
+    hint: ['九州我走了三十年，什麼味沒嚐過。一道菜只有一種味道，我一口就膩。', '三種滋味擱在一盤裡，誰也不壓過誰，那才叫功夫。'],
     special: (r) => r.tags.length >= 3 ? { mul: 1.15, note: '味有層次' } : r.tags.length <= 1 ? { mul: 0.85, note: '味道單薄' } : { mul: 1, note: '' } }),
   reward: { money: 2000, rep: 150, tool: 'qiweigourd', kit: { spice: 3 } },
 };
@@ -1649,14 +1649,14 @@ const Wanderer = {
       if (State.gainTool(sp.reward.tool)) got.push(`道具「${TOOLS[sp.reward.tool].name}」`);
       for (const k in sp.reward.kit) got.push(Duel.giveKit(k, sp.reward.kit[k]));
       lines.push(
-        [{ name: sp.name, look: sp.look }, '我師弟叫天廚子，到處跟人說自己是天下第二。他說第一的位子要留給師兄。……他不知道，師兄早就不做菜了，只會嚐。'],
-        [{ name: sp.name, look: sp.look }, '這第八只葫蘆是空的，我本來要用它裝第八味。我找了三十年都沒有找到。今天輸給你們，我才知道自己還差得遠。'],
-        [{ name: sp.name, look: sp.look }, '這只空葫蘆先掛在你們灶房門口。等我找到第八味，再回來拿。要是有人問起，就說是晏七味寄放在這裡的。'],
+        [{ name: sp.name, look: sp.look }, '我師弟叫天廚子，逢人就說自己天下第二，第一的位子要留給師兄。這傻子，他師兄早就不做菜了，光剩一張嘴會嚐。'],
+        [{ name: sp.name, look: sp.look }, '這第八只葫蘆是空的，留著裝第八味。找了三十年，沒找著。今天輸給你們，才曉得我離它還遠著呢。'],
+        [{ name: sp.name, look: sp.look }, '這只空葫蘆先掛你們灶房門口，等我找著第八味再回來拿。有人問，就說是晏七味寄放的。'],
         ['narr', `晏七味把第八只葫蘆掛在灶房門口，背起剩下的七只，往北邊走了。（獲得：${got.join('、')}）`]);
       if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🍶', `贏了七味行者・晏七味 ${D.sumMine}:${D.sumTheirs}`);
     } else {
       G.dungeon.flags.qwNext = G.day + Wanderer.RETRY;
-      lines.push(['narr', D.close ? '只差一點。晏七味臨走前多看了你們的灶台一眼：「火候到了，差的是搭配。」（五天後他會再來）' : '晏七味搖搖頭，背著葫蘆回鎮上的客店去了。（五天後他會再來）']);
+      lines.push(['narr', D.close ? '只差一點。晏七味臨走前又往你們灶台上瞧了瞧：「火候到了，差在搭配。」（五天後他會再來）' : '晏七味擱下筷子，背起葫蘆回鎮上的客店去了。（五天後他會再來）']);
       if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('🍶', `輸給七味行者・晏七味 ${D.sumMine}:${D.sumTheirs}`);
     }
     UI.closeModal();
@@ -1668,14 +1668,14 @@ STORY_DAYS.push({
   lines: () => {
     const q = { name: QIWEI.name, look: QIWEI.look };
     return [
-      ['narr', '一大早，客棧還沒開門，就有一個揹著八只葫蘆的中年人坐在門口的台階上等著。'],
-      [q, '掌櫃的，隨便來一碗飯。……不，不要隨便。把你們最平常的那一碗端來。'],
-      ['narr', '他吃得很慢，每一口都要停一停，像在數裡頭有幾種味道。吃完，他從其中七只葫蘆裡各倒了一點東西在空碗裡，推到你面前。'],
-      [q, '酸、甜、苦、辣、鹹、鮮、香。我叫晏七味，在外面走了三十年，身上就揹著這七樣東西。第八只葫蘆是空的，因為我還沒找到可以裝進去的第八味。'],
-      [q, '你們的飯味道是對的，就是做得太老實了。十月初二我會再來。到時候，你們用最拿手的三道菜，來換我的第八只葫蘆。'],
-      ['player', '好，那就約十月初二，我們會把灶火燒旺了等你來。'],
+      ['narr', '一大早，客棧還沒開門，門口的台階上已經坐了個中年人，身上揹著八只葫蘆，一動就磕得叮咚響。'],
+      [q, '掌櫃的，隨便來碗飯。……等等，別隨便。你們最平常的那一碗，端來。'],
+      ['narr', '他扒一口，停一停，嘴裡唸著數。吃完，他拔開其中七只葫蘆的塞子，各倒了一點東西在空碗裡，推到你面前。'],
+      [q, '酸、甜、苦、辣、鹹、鮮、香。我叫晏七味，在外頭走了三十年，身家就是這七樣。第八只葫蘆是空的，第八味還沒找著。'],
+      [q, '你們這飯，味道是對的，就是做得太老實。十月初二我再來。到時候，拿你們最拿手的三道菜，換我這第八只葫蘆。'],
+      ['player', '行，十月初二。灶火給你燒旺了等著。'],
       ['narr', '他留下一小包香料當作飯錢，背起葫蘆就走了。（獲得「秘製香料」×1）'],
-      ['narr', '空碗裡那七樣東西混在一起，聞起來竟然一點也不衝。'],
+      ['narr', '空碗裡那七樣東西混在一處，湊近了聞，竟然不衝。'],
     ];
   },
   now: () => { G.dungeon.flags.qwMeet = G.day; Duel.giveKit('spice', 1); },

@@ -314,24 +314,24 @@ const Game = {
     const rep = G.rep;
     const EV = Chronicle.evaluate();
     const lines = [
-      ['narr', '十二月初十，打烊之後。雪花靜靜地落在桃溪鎮的屋簷上。'],
-      ['narr', '門外傳來熟悉的腳步聲。'],
+      ['narr', '十二月初十，打烊之後。雪還在下，桃溪鎮的屋簷一片一片都白了。'],
+      ['narr', '門外傳來腳步聲，踩得雪嘎吱嘎吱響，到門檻前跺了兩下。'],
       ['uncle', '{P}，我回來了。'],
       ['uncle', '{長高了，也結實了……像個當家的男子漢了。|長大了，也更有主見了……像個當家的掌櫃了。}'],
     ];
     const fd = G.duelResults[12], emp = G.dungeon.flags.emperorDuel;
-    if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，結果在一間小客棧栽了跟頭……是你吧？哈哈哈！']);
-    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房不丟人，因為天底下能讓他們出宮的客棧沒有幾家。']);
-    else if (emp === 'draw') lines.push(['uncle', '聽說宮裡的貴客來過，兩邊還打成平手？能跟御膳房打平的客棧，我走過這麼多地方，一間都沒聽過。']);
-    else if (fd === 'win') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他那個誰都看不上眼的徒弟季冬，昨兒在你這裡輸了三道菜，氣得在雲上把筆記抄了三遍。……你竟然贏得了他，叔父真的沒想到。']);
-    else if (fd === 'draw') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟季冬跟你比了三道菜，總分一分不差。他回去悶了一整天，一直在想是哪一道少了一分。']);
-    else if (fd === 'lose') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟回去一路都在講你的菜，說火候還差一點，可是心意是有的。有心意比什麼都重要。']);
+    if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，在一間小客棧栽了個大跟頭。是你吧？哈哈哈！']);
+    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房，不丟人！能讓他們出宮的客棧，天底下有幾家？']);
+    else if (emp === 'draw') lines.push(['uncle', '聽說宮裡的貴客來過，兩邊還打成平手？我走過這麼多地方，能跟御膳房打平的客棧，一間都沒聽過。']);
+    else if (fd === 'win') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他那個誰都看不上眼的徒弟季冬，昨兒在你這裡輸了三道菜，氣得在雲上把筆記抄了三遍。……你竟然贏了他！叔父想都沒想到。']);
+    else if (fd === 'draw') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟季冬跟你比了三道菜，總分一分不差。他回去悶了一整天，就在想是哪一道少了一分。']);
+    else if (fd === 'lose') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟回去一路都在講你的菜。火候嘛，還差一點，心意是有的。能讓他講上一路，可不容易。']);
     // 三條主線的結果
     const MR = Story.mainResults();
     const SG = typeof Saga !== 'undefined';   // v25：主線改成四條（v25saga.js），舊三條是支線
     const done = SG ? Saga.done(MR) : Object.values(MR).filter(r => r !== 'fail').length;
-    if (MR.m3 === 'fail') lines.push(['uncle', '從西邊雪山回來的路上，我順道繞去青丘，總算把玄尾的封印補上了。我那個老朋友食仙只能在雲上看著，因為有天規在，他連一根手指都不能動。……咳，我這把老骨頭，差點就交代在那裡了。']);
-    else lines.push(['uncle', '從西邊雪山回來的路上，我順道經過青丘，祭壇上的妖氣竟然散了……是你們做的嗎？哈哈，那我這一年算是白擔心了！']);
+    if (MR.m3 === 'fail') lines.push(['uncle', '從西邊雪山回來，我順道繞去青丘，總算把玄尾的封印補上了。我那個老朋友食仙，有天規管著，只能在雲上乾瞪眼，一根手指都動不得。……咳，我這把老骨頭，差點就交代在那裡了。']);
+    else lines.push(['uncle', '從西邊雪山回來，我順道經過青丘，祭壇上的妖氣竟然散了。是你們做的？哈哈，害我白擔心一整年！']);
     // v198：先認出人，再說玄尾的事
     const jiuKnown = !!(G.companions.jiu && G.companions.jiu.aff >= 60);
     if (jiuKnown) {
@@ -340,12 +340,12 @@ const Game = {
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
     if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前{你}救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
-    if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安安靜靜的，鎮上的人說，再也沒聽過夜哭聲了。']);
+    if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊，安靜得很。鎮上的人說，再也沒聽過夜哭聲了。']);
     else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事，明年得好好查一查。']);
     const newLian = R52.joined52('lian');   // v202：第二輪起阿蓮是叔父出門以後才來的，年底是頭一次見面
     if (MR.m1 === 'best') lines.push(['uncle', newLian ? '林家的事，我在路上就聽說了。……妳就是阿蓮吧？妳爺爺可以瞑目了。' : '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
     else if (MR.m1 === 'good') lines.push(['uncle', '林家的冤屈，總算有人替他們說話了。剩下的，叔父陪你們慢慢討。']);
-    else lines.push(['uncle', newLian ? '我在路上聽說，林家的孩子在我們店裡掌勺。……妳就是阿蓮吧？金大福那個老狐狸做的事，還有林家的事，叔父不會忘的。' : '金大福那個老狐狸……阿蓮，林家的事，叔父不會忘的。']);
+    else lines.push(['uncle', newLian ? '我在路上聽說，林家的孩子在我們店裡掌勺。……妳就是阿蓮吧？林家的事，還有金大福那個老狐狸做的事，叔父都記著呢。' : '金大福那個老狐狸……阿蓮，林家的事，叔父都記著呢。']);
     lines.push(...Home202.lines());   // v202：打破的花瓶、斷過的鍋鏟，還有戀人跟叔父打招呼（story-11 的 v202story）
     if (SG) lines.push(...Saga.endingLines(MR));
     const trueEnd = done === (SG ? SAGA_IDS.length : 3) && rep >= 2500;
@@ -354,8 +354,8 @@ const Game = {
     if (typeof Cycle === 'undefined' || Cycle.recorded(rec)) State.clearSave();
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...EV.rank.lines);
-    if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，六根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);
-    lines.push(['narr', '那一夜，雲來客棧的燈火亮到很晚很晚。']);
+    if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，六根釘子都插緊了，你爹的話你也聽到了……你這一年做的事，頂得過我一輩子。'], ['uncle', '「客似雲來」這塊匾額，往後可算名副其實啦。']);
+    lines.push(['narr', '那一夜，雲來客棧的燈油添了又添，五更敲過，窗紙還是亮的。']);
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;
     if (END) lines.push(...END.lines);

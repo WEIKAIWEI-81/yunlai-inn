@@ -87,8 +87,8 @@ LOCATIONS.push(
     tools: ['cloudboots', 'jadefan', 'incense'], toolChance: 0.12 },
 );
 
-MAP_RUMORS.r_tide = { month: 2, src: ['lodger', 'market'], text: '漁人說，東海邊有一處「望潮灣」。每到大潮，海水會從很遠的地方帶東西過來，有黑得發亮的貝殼，有冰一樣冷的魚，還有香得像龍涎的海藻。退潮以後，灘上的水窪亮得像鏡子。' };
-MAP_RUMORS.r_ladder = { month: 1, c3: true, src: [], text: '雲遊的道士還說，他當年是從雪頂峰後面的「斷雲天梯」爬上雲海的。石階走到一半就斷在雲裡，雲裡長著白色的木耳，天河的水從更高的地方落下來。' };
+MAP_RUMORS.r_tide = { month: 2, src: ['lodger', 'market'], text: '漁人說，東海邊有一處「望潮灣」。每到大潮，海水不知從多遠的地方捲東西過來，有黑得發亮的貝殼，有冰手的魚，還有一股龍涎香的海藻。潮一退，灘上的水窪一個個亮得照見雲。' };
+MAP_RUMORS.r_ladder = { month: 1, c3: true, src: [], text: '雲遊的道士還說，他當年上雲海，走的是雪頂峰後面的「斷雲天梯」。石階走到一半，斷在雲裡。雲裡長著白木耳，天河的水從更高的地方淌下來。' };
 if (typeof NG_RUMORS !== 'undefined' && !NG_RUMORS.includes('r_tide')) NG_RUMORS.push('r_tide');
 SECRETS.loc.tide = { rumor: 'r_tide', ng: true, conds: [{ text: '名聲 2600', ok: () => G.rep >= 2600 }] };
 SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [

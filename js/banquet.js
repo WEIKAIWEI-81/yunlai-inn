@@ -18,7 +18,7 @@ const BANQUETS = [
     req: [{ cat: '湯羹', n: 1 }, { tag: '清', n: 2 }], served: 0.85, stars: 3.4, pay: 2500, rep: 80, fail: -150,
     host: { name: '周員外', look: { skin: '#efc39f', hair: '#2b2230', style: ['scholarcap', 'beard'], cloth: '#7a5a3a', clothS: '#5a3a20', accent: '#c8a050', pants: '#3a2a20' } },
     look: BQ_LOOK(['#2b2230', '#3b2a22'], [['scholarcap'], ['long', 'flower'], ['bun']], ['#a8d0b0', '#e0c8d8', '#c8d8e8'], '#3a3a50'),
-    offer: ['三月初三上巳節，周某想帶全家老小、親朋好友來貴店吃一頓踏青宴。', '人多，怕擠著別的客人，乾脆把整間店包下來，你看如何？'] },
+    offer: ['三月初三上巳節，周某想帶上一家老小，再叫些親朋好友，來貴店吃一頓踏青宴。', '人多，怕擠著別的客人，乾脆把整間店包下來。掌櫃的，你看如何？'] },
   { id: 'duanwu', m: 5, d: 5, lv: 3, name: '龍舟會慶功宴', guest: '龍舟健兒', likes: ['香', '辣'], waves: 3, patience: 70,
     homes: { '赤霞': 2, '烈陽': 1, '家常': 2 },
     req: [{ cat: '點心', n: 1 }, { tag: '香', n: 2 }], served: 0.88, stars: 3.5, pay: 4500, rep: 100, fail: -220,
@@ -30,7 +30,7 @@ const BANQUETS = [
     req: [{ cat: '甜品', n: 1 }, { cat: '湯羹', n: 1 }, { tag: '甜', n: 2 }], served: 0.9, stars: 3.7, pay: 7000, rep: 150, fail: -300,
     host: { name: '許老闆', look: { skin: '#efc39f', hair: '#4a3a30', style: ['topknot'], cloth: '#a03a4a', clothS: '#802a3a', accent: '#f0d060', pants: '#3a2a20' } },
     look: BQ_LOOK(['#2b2230', '#3b2a22'], [['long', 'flower'], ['bun', 'flower'], ['topknot']], ['#e05060', '#f0a0b0', '#c84050'], '#f0d060'),
-    offer: ['小女七夕出嫁，想在貴店擺喜宴。', '一輩子就這麼一次，酒菜、排場都不能馬虎。可千萬別讓賓客餓著、等著！'] },
+    offer: ['小女七夕出嫁，想在貴店擺喜宴。', '一輩子就這麼一次，酒菜、排場都不能馬虎。可千萬別叫賓客餓著、等著！'] },
   { id: 'zhongqiu', m: 8, d: 10, lv: 4, name: '縣太爺的賞月宴', guest: '官府貴客', likes: ['醇', '甜'], waves: 3, patience: 65,
     homes: { '煙水': 2, '雲澤': 1, '鼎嶽': 1 },
     req: [{ cat: '甜品', n: 1 }, { cat: '茶酒', n: 1 }, { tier: 4, n: 1 }], served: 0.9, stars: 3.8, pay: 10000, rep: 200, fail: -400,
@@ -42,13 +42,13 @@ const BANQUETS = [
     req: [{ cat: '蒸燉', n: 1 }, { tag: '補', n: 2 }], served: 0.9, stars: 3.6, pay: 6000, rep: 150, fail: -300,
     host: { name: '王家大少爺', look: { skin: '#efc39f', hair: '#2b2230', style: ['topknot'], cloth: '#8a6a2a', clothS: '#6a4a1a', accent: '#c83a2a', pants: '#3a2a20' } },
     look: BQ_LOOK(['#c8c4bc', '#e8e4dc'], [['bun'], ['bun', 'beard'], ['short']], ['#8a6a2a', '#7a3a3a', '#5a6a8a'], '#c83a2a'),
-    offer: ['重陽節是家父九十大壽，全鎮的長輩都要來祝壽。', '老人家牙口不好、脾胃也弱，菜要軟、要補……拜託掌櫃的了。'] },
+    offer: ['重陽節是家父九十大壽，全鎮的長輩都要來祝壽。', '老人家牙口不好，脾胃也弱，菜要軟、要補。拜託掌櫃的了。'] },
   { id: 'laba', m: 12, d: 8, lv: 5, name: '武林大會群英宴', guest: '江湖豪客', likes: ['辣', '醇', '補'], waves: 4, patience: 60,
     homes: { '烈陽': 2, '沙海': 2, '鼎嶽': 1, '赤霞': 1 },
     req: [{ cat: '燒烤', n: 1 }, { tag: '辣', n: 2 }, { tier: 4, n: 2 }], served: 0.92, stars: 3.9, pay: 16000, rep: 260, fail: -600,
     host: { name: '武林盟的使者', look: { skin: '#d39a72', hair: '#2b2230', style: ['ponytail', 'headband'], cloth: '#2a2a2a', clothS: '#1a1a1a', accent: '#c83a2a', pants: '#1a1a1a' } },
     look: BQ_LOOK(['#2b2230', '#5a3a28', '#c8c4bc'], [['hat'], ['ponytail', 'headband'], ['bald'], ['short']], ['#3a3a3a', '#5a3a3a', '#3a4a5a', '#7a2a2a'], '#b8a070'),
-    offer: ['臘八，武林大會在桃溪鎮散會。盟主有令：群英宴，就辦在天下名樓「雲來客棧」。', '四輪人馬，全是走南闖北的豪客，脾氣大、嘴又刁。辦砸了，整個江湖都會知道。'] },
+    offer: ['臘八，武林大會在桃溪鎮散會。盟主有令：群英宴，就辦在天下名樓「雲來客棧」。', '四輪人馬，全是走南闖北的豪客，脾氣大，嘴還刁。辦砸了，整個江湖都會知道。'] },
 ];
 for (const b of BANQUETS) {
   GUEST_TYPES['bq_' + b.id] = { name: b.guest, budget: [70, 340], likes: b.likes, patience: b.patience, lodge: 0, weight: 0, minRep: 0, bq: true, homes: b.homes, look: b.look };

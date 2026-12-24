@@ -711,7 +711,7 @@ const State = {
   todaysStory() { return Story.today(); }, // 劇情全部定義在 story.js
   // say：[很好, 不錯, 還不夠] 三種評語（八月那封信另外寫，不要跟四月的重複）
   letterLines(lines, target, say) {
-    const C = say || ['真是出乎我意料，叔父以你為傲！', '幹得不錯，繼續保持。', '還得再加把勁啊。記住，客人吃得開心，名聲自然就來了。'];
+    const C = say || ['真沒想到！叔父現在逢人就說，那是我家的客棧！', '幹得不錯，別鬆勁。', '還得再加把勁啊。別急著數錢，先讓客人吃好，名聲自己會來。'];
     const comment = G.rep >= target * 1.5 ? C[0] : G.rep >= target ? C[1] : C[2];
     return lines.map(([w, t]) => [w, t.replace('{REP}', State.repTitle()).replace('{COMMENT}', comment)]);
   },
@@ -775,7 +775,7 @@ const State = {
       if (sal > 0) {
         if (G.money >= sal) { G.money -= sal; notes.push(`月初發放夥計月俸，共 ${sal} 文。`); }
         else {
-          notes.push(`月俸 ${sal} 文發不出來……夥計們有些失望。（好感下降）`);
+          notes.push(`月俸 ${sal} 文發不出來。夥計們你看我、我看你，低頭幹活去了。（好感下降）`);
           G.money = Math.max(0, G.money - Math.floor(sal / 2));
           for (const id in G.companions) if (id !== 'player') G.companions[id].aff = Math.max(0, G.companions[id].aff - 8);
         }
@@ -1002,7 +1002,7 @@ const State = {
       if (r) {
         State.learn(r.id);
         const ings = Object.keys(r.ing).map(k => INGREDIENTS[k].name).join('、');
-        lines.push([sp, `說起我們${CUISINES[r.cuisine].region}，最有名的就是「${r.name}」了。`]);
+        lines.push([sp, `到了我們${CUISINES[r.cuisine].region}，沒吃過「${r.name}」，等於白走一趟。`]);
         lines.push([sp, `做法嘛，要用${ings}……來，我說給你聽。`]);
         lines.push(['narr', `學會了新菜「${r.name}」（${r.cuisine}・${r.cat}）！`]);
         return { lines, event: null };
@@ -1023,17 +1023,17 @@ const State = {
         const ingPool = [...new Set(RECIPES.filter(q => q.cuisine === l.home).flatMap(q => Object.keys(q.ing)).filter(k => !INGREDIENTS[k].rare))];
         const id = U.pick(ingPool.length ? ingPool : ['rice']), n = U.randInt(2, 3);
         x.item(id, n);
-        lines.push([sp, '這是我從家鄉帶來的，一點心意，請收下。']);
+        lines.push([sp, '從家鄉帶來的，不值幾個錢，掌櫃的收下吧。']);
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×${n}。`]);
       } else if (r < 0.8) {
         const n = U.randInt(3, 8) * 10;
         x.money(n);
-        lines.push([sp, '掌櫃的把我照顧得這麼周到，這點賞錢請你一定要收下。']);
+        lines.push([sp, '掌櫃的這麼照應，住得舒坦！這點賞錢，別跟我推。']);
         lines.push(['narr', `獲得賞錢 ${n} 文。`]);
       } else {
         const id = x.randRare();
         x.item(id, 1);
-        lines.push([sp, '我在路上得到一件好東西，還是留給懂料理的人吧。']);
+        lines.push([sp, '路上得了一件好東西。我不會做菜，帶著也是白帶，給你們吧。']);
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×1！`]);
       }
       return { lines, event: null };
@@ -1056,7 +1056,7 @@ const State = {
     // 閒聊
     x.sat(6);
     lines.push([sp, line0]);
-    if (l.home !== '家常') lines.push([sp, `我是${region}人。有機會的話，真想再吃一口家鄉菜。`]);
+    if (l.home !== '家常') lines.push([sp, `我是${region}人。出來這一趟，做夢都在吃家鄉菜。`]);
     lines.push(['narr', `${l.name}的心情好多了。（住客滿意度提升）`]);
     return { lines, event: null };
   },

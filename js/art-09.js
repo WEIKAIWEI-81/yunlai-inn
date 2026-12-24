@@ -1210,7 +1210,7 @@ const After201 = (() => {
     x5: { b: 'meteorhound', re: /蜷在斷岸邊睡著了/, dur: 1.2, back: true }, x5r: { b: 'meteorhound', re: /天河又流了起來/, dur: 3, back: true },
     h5d: { b: 'wargeneral', re: /戰鼓停了/, dur: 0.3, back: true },
     h5: { b: 'wargeneral', re: /一個接一個卸下了甲/, dur: 2.6, back: true },
-    yq2: { b: 'bellsoul', re: /雷雲一層一層散開了/, dur: 2, back: true },
+    yq2: { b: 'bellsoul', re: /雷雲一層一層散開/, dur: 2, back: true },
   }, t0 = {}, was = {}, seen = {};
   const at = (L, re) => Array.isArray(L) ? L.findIndex((l) => { const s = Array.isArray(l) ? l[l.length - 1] : l; return typeof s === 'string' && re.test(s); }) : -1;
   const k = (f, t) => {

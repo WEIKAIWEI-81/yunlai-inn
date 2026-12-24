@@ -301,22 +301,22 @@ for (const k of ['qipill', 'qidew', 'qielixir']) if (!POTION_ORDER.includes(k)) 
 //  v158（2026-12-20 使用者要求）：鐵匠鋪不再直接賣 shop 的專屬兵器，改賣它的鍛造圖紙（price 的三分之一，Gear.bpPrice），
 //    買了記進 G.forge111.known，再到冶煉頁照一般圖紙打造（inn-06 的 Forge.craftable 放行這幾件；祕境不會掉這幾張）
 const ONLY_WEAPONS = {
-  wuming:    { name: '無名劍',     kind: '劍', tier: 5, wu: 320, spd: 100, per: 60, only: ['yan'],      src: { bond: 3 },  lore: '劍身無銘。他說，名字留在了很遠的地方。' },
-  guanhong:  { name: '貫虹戟',     kind: '戟', tier: 5, wu: 360, def: 60,           only: ['lubu'],     src: { bond: 2 },  lore: '一戟刺出，像把天邊的虹扯了下來。' },
-  xuanji:    { name: '璇璣星盤',   kind: '珠', tier: 5, ling: 330, per: 60,         only: ['yaoguang'], src: { bond: 3 },  lore: '盤上二十八宿，夜裡會自己慢慢轉。' },
-  jiaowei:   { name: '焦尾琵琶',   kind: '琴', tier: 5, ling: 280, spd: 80,         only: ['guqu'],     src: { bond: 2 },  lore: '琴尾有一段燒焦的痕跡，音色卻清得像水。' },
+  wuming:    { name: '無名劍',     kind: '劍', tier: 5, wu: 320, spd: 100, per: 60, only: ['yan'],      src: { bond: 3 },  lore: '劍身無銘。問他，他說名字留在很遠的地方。' },
+  guanhong:  { name: '貫虹戟',     kind: '戟', tier: 5, wu: 360, def: 60,           only: ['lubu'],     src: { bond: 2 },  lore: '一戟刺出去，天邊那道虹都要缺一塊。' },
+  xuanji:    { name: '璇璣星盤',   kind: '珠', tier: 5, ling: 330, per: 60,         only: ['yaoguang'], src: { bond: 3 },  lore: '盤上刻著二十八宿，入了夜會自己轉。' },
+  jiaowei:   { name: '焦尾琵琶',   kind: '琴', tier: 5, ling: 280, spd: 80,         only: ['guqu'],     src: { bond: 2 },  lore: '琴尾燒焦了一截。弦一撥，音色清亮。' },
   wanzhong:  { name: '晚鐘槌',     kind: '錘', tier: 5, ling: 300, def: 80,         only: ['zhongwan'], src: { bond: 2 },  lore: '她巡夜時敲小鐘用的木槌，握柄磨得發亮。' },
   qinglan:   { name: '青嵐劍',     kind: '劍', tier: 4, wu: 230, agi: 80, spd: 60,  only: ['qing'],     src: { quest: 1 }, lore: '青嵐一脈的佩劍，出鞘時有山風的聲音。' },
   songfeng:  { name: '松風拂塵',   kind: '扇', tier: 4, ling: 240, spd: 40,         only: ['xuan'],     src: { quest: 1 }, lore: '師父留下的拂塵，塵尾是後山的松針。' },
   jiuwei:    { name: '九尾絨扇',   kind: '扇', tier: 4, ling: 250, agi: 60,         only: ['jiu'],      src: { boss: 'blackfox' }, lore: '扇面是狐尾的絨毛，搧起來有桃花的香氣。' },
   bailian:   { name: '百鍊鎚',     kind: '錘', tier: 4, wu: 260, def: 60,           only: ['tie'],      src: { shop: 6, price: 6000 }, lore: '她替自己打的第一把鎚，打壞了九十九次。' },
   chuanyun:  { name: '穿雲獵弓',   kind: '弓', tier: 4, wu: 200, per: 120,          only: ['moyu'],     src: { shop: 5, price: 5000 }, lore: '弦是山裡老藤搓的，射得穿雲。' },
-  zhenlang:  { name: '鎮浪拳套',   kind: '拳', tier: 4, wu: 240, def: 90,           only: ['hailao'],   src: { bond: 2 },  lore: '在浪頭上打出來的拳，拳套上還有鹽。' },
+  zhenlang:  { name: '鎮浪拳套',   kind: '拳', tier: 4, wu: 240, def: 90,           only: ['hailao'],   src: { bond: 2 },  lore: '在浪頭上練出來的拳，拳套縫裡還卡著鹽粒。' },
   lianwen:   { name: '蓮紋菜刀',   kind: '刀', tier: 3, wu: 90, per: 90, spd: 40,   only: ['lian'],     src: { bond: 2 },  lore: '家傳的菜刀，刀背刻著一朵蓮花。切菜、防身都用它。' },
   tiechi:    { name: '官府鐵尺',   kind: '棍', tier: 3, wu: 150, def: 60, per: 60,  only: ['shenyan'],  src: { quest: 1 }, lore: '量過無數案子的鐵尺。' },
   zhenyuan:  { name: '鎮遠鏢旗',   kind: '棍', tier: 3, wu: 120, def: 160,          only: ['shan'],     src: { bond: 2 },  lore: '鏢局散了，旗還在。旗桿是實心的鐵。' },
   xuanhu:    { name: '懸壺金針',   kind: '針', tier: 3, ling: 150, per: 90,         only: ['baizhi'],   src: { quest: 1 }, lore: '救人的針，也認得出人身上的死穴。' },
-  tiesuan:   { name: '鐵算盤',     kind: '珠', tier: 4, wu: 240, ling: 240, def: 45, agi: 45, per: 95, only: ['player'], src: { shop: 4, price: 4800 }, lore: '叔父留在櫃檯下的算盤，珠子是玄鐵打的，撥起來叮噹作響，敲妖撥帳都是一絕。' },
+  tiesuan:   { name: '鐵算盤',     kind: '珠', tier: 4, wu: 240, ling: 240, def: 45, agi: 45, per: 95, only: ['player'], src: { shop: 4, price: 4800 }, lore: '叔父留在櫃檯下的算盤，珠子是玄鐵打的。撥帳叮噹響，敲妖怪也叮噹響。' },
 };
 for (const k in ONLY_WEAPONS) { if (!WEAPONS[k]) { WEAPONS[k] = ONLY_WEAPONS[k]; WEAPONS[k].id = k; WEAPONS[k].unique = true; } }
 
@@ -325,32 +325,32 @@ for (const k in ONLY_WEAPONS) { if (!WEAPONS[k]) { WEAPONS[k] = ONLY_WEAPONS[k];
 const TRINKETS = {
   // 凡品：飾品攤
   copperring: { name: '銅指環',   tier: 1, def: 30, price: 160 },
-  redcord:    { name: '紅繩結', lore: '娘親給孩子繫的平安結。不值錢，可是每個人小時候都戴過。',   tier: 1, agi: 30, price: 160 },
-  windbell:   { name: '風鈴墜', lore: '小小一串銅鈴，跑起來叮叮噹噹的。',   tier: 1, spd: 30, price: 180 },
+  redcord:    { name: '紅繩結', lore: '娘親給孩子繫的平安結。不值幾文錢，誰小時候都戴過。',   tier: 1, agi: 30, price: 160 },
+  windbell:   { name: '風鈴墜', lore: '一小串銅鈴，人一跑就叮叮噹噹。',   tier: 1, spd: 30, price: 180 },
   inkbead:    { name: '墨玉珠', lore: '黑得發亮的玉珠，握久了手心會涼。',   tier: 1, ling: 30, qi: 10, price: 200 },
   tigerclaw:  { name: '虎爪墜', lore: '山裡獵戶打虎留下的爪子，掛在身上壯膽。',   tier: 1, wu: 30, price: 180 },
   // 良品：飾品攤（三月起）
-  jadepei:    { name: '青玉佩', lore: '刻著雲紋的青玉佩，戴著人也跟著穩重起來。',   tier: 2, ling: 40, qi: 30, price: 720 },
-  eagleeye:   { name: '鷹眼石', lore: '中間有一道金線的石頭，看起來像一隻睜著的眼睛。',   tier: 2, per: 70, price: 700 },
-  lightboots: { name: '輕雲履', lore: '鞋底薄得像紙，走路一點聲音都沒有。',   tier: 2, spd: 70, price: 740 },
+  jadepei:    { name: '青玉佩', lore: '刻著雲紋的青玉佩，戴上了，走路都不好意思蹦。',   tier: 2, ling: 40, qi: 30, price: 720 },
+  eagleeye:   { name: '鷹眼石', lore: '石頭中間一道金線，像一隻睜著的眼。',   tier: 2, per: 70, price: 700 },
+  lightboots: { name: '輕雲履', lore: '鞋底薄得透光，踩在木樓梯上都聽不見響。',   tier: 2, spd: 70, price: 740 },
   softarmor:  { name: '軟蝟甲片', tier: 2, def: 70, price: 700 },
-  swallow:    { name: '燕羽釵', lore: '釵頭是一片燕子的羽毛，插在頭上，人也輕快起來。',   tier: 2, agi: 70, price: 700 },
+  swallow:    { name: '燕羽釵', lore: '釵頭是一片燕子羽毛，插上以後，腳底都輕了。',   tier: 2, agi: 70, price: 700 },
   // 珍品：夜探、一周目的頭目；先鋒令、殿後鐵牌四月起飾品攤也買得到
-  qigourd:    { name: '聚氣葫蘆', lore: '巴掌大的葫蘆，打開蓋子能聞到山裡的霧氣。', tier: 3, qi: 60, qiRegen: 4 },
-  wolffang:   { name: '狼牙鍊', lore: '一串狼牙穿成的鍊子，戴上它，眼神都兇了幾分。',   tier: 3, wu: 80, per: 40 },
+  qigourd:    { name: '聚氣葫蘆', lore: '巴掌大的葫蘆，拔開塞子，一股山霧的潮氣。', tier: 3, qi: 60, qiRegen: 4 },
+  wolffang:   { name: '狼牙鍊', lore: '一串狼牙穿成的鍊子，戴著進村，狗都不敢叫。',   tier: 3, wu: 80, per: 40 },
   heartmirror:{ name: '護心鏡',   tier: 3, def: 110 },
-  cloudstep:  { name: '踏雲靴', lore: '靴底繡著雲紋，跳得比別人高一點。',   tier: 3, spd: 100, agi: 40 },
-  vanguard:   { name: '先鋒令', lore: '軍中先鋒拿的令牌。拿著它，就得第一個衝出去。',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
+  cloudstep:  { name: '踏雲靴', lore: '靴底繡著雲紋，一縱身，比旁人高出一截。',   tier: 3, spd: 100, agi: 40 },
+  vanguard:   { name: '先鋒令', lore: '軍中先鋒的令牌。誰接了它，誰頭一個衝。',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
   rearguard:  { name: '殿後鐵牌', lore: '撤退時走在最後面的人掛的鐵牌，上面全是刀痕。', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
   // 稀世：二周目的隱藏祕境、深層
-  icesoul:    { name: '玄冰魄', lore: '一塊永遠不會化的冰，握在手裡也不覺得冷。',   tier: 4, ling: 120, qi: 50 },
-  thunderseal:{ name: '驚雷印', lore: '印面刻著雷紋，蓋下去的時候會劈啪響一聲。',   tier: 4, order: 'first', firstP: 0.55, per: 60, note: '先手' },
+  icesoul:    { name: '玄冰魄', lore: '化不掉的一塊冰，握在手裡倒不凍手。',   tier: 4, ling: 120, qi: 50 },
+  thunderseal:{ name: '驚雷印', lore: '印面刻著雷紋，往紙上一蓋，劈啪一聲。',   tier: 4, order: 'first', firstP: 0.55, per: 60, note: '先手' },
   tortoise:   { name: '玄龜甲',   tier: 4, order: 'last', def: 160, note: '後手' },
   phoenix:    { name: '鳳羽', lore: '一根火紅的長羽，傳說是鳳凰飛過時掉下來的。',     tier: 4, agi: 120, spd: 80 },
   // 傳說：三周目的頭目
-  taixu:      { name: '太虛環', lore: '看不出是什麼做的環。戴上它，四周好像都安靜了下來。',   tier: 5, ling: 150, qi: 120, qiRegen: 8 },   // v125：靈力 100 → 150（原本比 4 品的玄冰魄 120 還低）
+  taixu:      { name: '太虛環', lore: '看不出是什麼做的環。一戴上，外頭的聲音都遠了。',   tier: 5, ling: 150, qi: 120, qiRegen: 8 },   // v125：靈力 100 → 150（原本比 4 品的玄冰魄 120 還低）
   heaveneye:  { name: '天眼通', lore: '嵌在額前的一枚晶石，看什麼都比別人早一步。',   tier: 5, per: 200 },
-  noshadow:   { name: '無影步', lore: '一雙黑色的軟靴，穿著它走在月光下，也看不到影子。',   tier: 5, spd: 150, agi: 70 },   // v125：迅捷 200 → 150、矯健 100 → 70（裝備評測比同品高太多）
+  noshadow:   { name: '無影步', lore: '一雙黑軟靴。穿著走過月亮地，腳底下沒有影子。',   tier: 5, spd: 150, agi: 70 },   // v125：迅捷 200 → 150、矯健 100 → 70（裝備評測比同品高太多）
   warlord:    { name: '霸王扳指', lore: '一枚粗大的玉扳指，聽說是古時一位霸王拉弓用的。', tier: 5, wu: 180, def: 80 },
 };
 for (const k in TRINKETS) TRINKETS[k].id = k;

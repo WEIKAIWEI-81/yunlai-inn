@@ -12,7 +12,7 @@ const ARENA_MONTHS = [4, 5, 7, 9, 10];
 Object.assign(CHALLENGERS[3], {
   title: '醉拳宗師',
   intro: '嗝……老夫這回不是來吃的。聽說你們這間客棧，連後山的妖怪都打得過？來來來，陪老夫過幾招！',
-  winLine: '妙哉！好俊的身手……老夫這張方子，就當是今天的酒錢！',
+  winLine: '妙哉！好俊的身手！老夫這張方子，就當是今天的酒錢！',
   loseLine: '嗝……年輕人，腳下虛浮，回去多練練。',
   fight: {
     L: 44, hp: 0.8, atk: 1.2, aura: '#e0b050', mech: 'reflect',
@@ -20,7 +20,7 @@ Object.assign(CHALLENGERS[3], {
     talk: {
       enc: ['嗝……來來來，誰先上？', '老夫喝了三壺，正好活動活動筋骨！'],
       hurt: ['哎喲，酒都醒了一半！', '好小子，有兩下子！'], low: ['好、好小子……再來一壺！'],
-      charge: ['看老夫這一招——醉臥沙場！'], stun: ['嗝？腳、腳怎麼動不了……'], die: ['不打了不打了，喝酒去！'],
+      charge: ['看老夫這一招——醉臥沙場！'], stun: ['嗝？腳、腳呢？老夫的腳怎麼動不了……'], die: ['不打了不打了，喝酒去！'],
     },
   },
 });
@@ -34,7 +34,7 @@ Object.assign(CHALLENGERS[4], {
     mi: { name: '越打越辣', tip: '火氣會越打越旺，每過一回合，攻擊力都會再提高。' },
     talk: {
       enc: ['來啊！讓你們嚐嚐辣的！', '姑奶奶的鞭子可不長眼！'],
-      hurt: ['嘶——有點意思！'], low: ['可惡……火氣上來了！'],
+      hurt: ['嘶——有兩下子！'], low: ['可惡，火氣上來了！'],
       charge: ['赤焰鞭——給我燒！'], stun: ['放開！這是什麼鬼東西！'], die: ['哼，算你們狠！'],
     },
   },
@@ -49,16 +49,16 @@ Object.assign(CHALLENGERS[6], {
     mi: { name: '左右開弓', tip: '雙拳停不下來，每回合會攻擊兩次。' },
     talk: {
       enc: ['來吧！讓你們見識東海的浪頭！', '老子在海上跟鯊魚打過架！'],
-      hurt: ['痛快！再來！'], low: ['好傢伙……比颱風還難纏！'],
+      hurt: ['痛快！再來！'], low: ['好傢伙，比颱風還難纏！'],
       charge: ['看我這一記——翻江倒海！'], stun: ['喂喂，綁得比纜繩還緊！'], die: ['服了服了，喝酒喝酒！'],
     },
   },
 });
 Object.assign(CHALLENGERS[8], {
   title: '妖市幻術師',
-  intro: '人間的廚子？呵呵，今天不比廚藝……讓我看看，你們看不看得穿妖市的幻術。',
-  winLine: '人類……真有意思。這張方子，賞你們了。',
-  loseLine: '果然，人類的眼睛太遲鈍了。',
+  intro: '人間的廚子？呵呵，今天不比廚藝。來，讓我瞧瞧，你們看不看得穿妖市的幻術。',
+  winLine: '呵，人類，有意思。這張方子，賞你們了。',
+  loseLine: '果然，人類的眼睛就是鈍。',
   fight: {
     L: 60, hp: 0.78, atk: 1.2, aura: '#b080ff', mech: 'evade',
     mi: { name: '月下幻影', tip: '身法很飄忽，攻擊常常會被閃開。蓄力後的重擊會魅惑隊員，被魅惑的人下一回合不能行動。' },
@@ -80,7 +80,7 @@ Object.assign(CHALLENGERS[9], {
       brk: '，血煞罡氣被打散了', re: '血色罡氣重新凝聚，%s又罩上了護體！', st: (b) => (b.broken ? '罡氣已散！' : '罡氣護體') },
     talk: {
       enc: ['本座手癢了，誰先來？', '放心，本座會留你們一口氣。'],
-      hurt: ['……有意思。'], low: ['本座……很久沒有流汗了。'],
+      hurt: ['……有意思。'], low: ['本座……多少年沒流過汗了。'],
       charge: ['血手印——！'], stun: ['區區藤蔓，也想困住本座？'], die: ['哈……哈哈，痛快！'],
     },
   },
@@ -169,7 +169,7 @@ const Arena = {
     if (Explore.headless) return Arena.cleanup();
     const lines = [[{ name: ch.name, look: ch.look }, won ? ch.winLine : ch.loseLine]];
     lines.push(['narr', won ? `比武勝利！獲得：${got.join('、')}。名聲 +${repDelta}` : `比武落敗……名聲 ${repDelta}。`]);
-    lines.push(['narr', `出戰的人經驗 +${exp}${ups.length ? `（${ups.join('、')}）` : ''}。打了一場，大家都有點累了。`]);
+    lines.push(['narr', `出戰的人經驗 +${exp}${ups.length ? `（${ups.join('、')}）` : ''}。打完這一場，誰都想先找張椅子坐下。`]);
     // v77：出戰的每個人各說一句，依組合而不同（js/v77arena.js）
     if (typeof ArenaTalk !== 'undefined') lines.push(...ArenaTalk.lines(r.party, won));
     else {

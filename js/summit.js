@@ -103,7 +103,7 @@ Cookbook.build();
     const out = r0.apply(this, arguments);
     if (typeof G !== 'undefined' && G && !G.recipes.wushifeast) {
       State.learn('wushifeast');
-      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '雷閣角落的櫃子裡留著一張泛黃的菜單，是仙人搬走時忘了帶走的，上面寫著四樣只有雲上才找得到的東西。學會了「九霄雷宴」！');
+      if (Array.isArray(out)) out.splice(Math.max(0, out.length - 1), 0, '雷閣角落的櫃子裡壓著一張泛黃的菜單，仙人搬走時忘了帶。上面寫著四樣東西，只有雲上才找得到。學會了「九霄雷宴」！');
     }
     return out;
   };
@@ -117,7 +117,7 @@ Cookbook.build();
     const out = t0.call(Legends, id);
     if (id === 'guqu' && !had && G.companions.guqu && !G.recipes.nichangsoup) {
       State.learn('nichangsoup');
-      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」。我聽了三百年，一直覺得它應該是甜的。'], ['narr', '顧曲照著曲子的段落，一段一段教你下料。學會了「霓裳羽衣羹」！']);
+      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」，我聽了三百年。我總覺得，它應該是甜的。'], ['narr', '顧曲哼一段，你下一樣料。哼到尾聲，剛好起鍋。學會了「霓裳羽衣羹」！']);
     }
     return out;
   }, Legends);

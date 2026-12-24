@@ -27,14 +27,14 @@ Object.assign(ENEMIES, {
 });
 if (typeof C3_ENEMIES !== 'undefined' && !C3_ENEMIES.includes('clockturtle')) C3_ENEMIES.push('clockturtle');
 if (typeof BESTIARY_INFO !== 'undefined') Object.assign(BESTIARY_INFO, {
-  gearspider: '偃師做來檢修水車的機關蜘蛛，八條腿各帶一把小鉗子。看到不認得的零件，就會把它拆下來。',
-  swordcrow: '在劍冢築巢的寒鴉，巢是用劍穗和斷劍片搭的。牠們把每一個上山的人，都當成來搶劍的。',
+  gearspider: '偃師做來檢修水車的機關蜘蛛，八條腿各帶一把小鉗子。碰上不認得的零件，一律拆下來。',
+  swordcrow: '在劍冢築巢的寒鴉，拿劍穗和斷劍片搭窩。誰上山，牠們都當是來搶劍的。',
   starmoth: '追著星光飛的大蛾，翅膀上的粉是碎掉的星砂。撲到誰身上，誰就眼前一片白，使不上力。',
   wardrum: '一面破了皮的戰鼓。鼓聲一響，四周的亡兵就跟著往前衝。鼓邊那一雙握著鼓槌的手，沒有身子。',
-  xiacarp: '逆著飛霞瀑往上跳的金鯉。傳說跳上瑤池的那一條會化成蛟，所以牠們不讓任何東西擋在前面。',
+  xiacarp: '逆著飛霞瀑往上跳的金鯉。傳說跳得上瑤池的那一條會化成蛟，誰擋在前面，牠們就撞誰。',
   deepeel: '住在鯨骨裡的大海鰻，身子能把整條迴廊繞一圈。那頭巨鯨的骨頭，就是牠一口一口啃乾淨的。',
-  maskshade: '戲台上的影子，戴著一張沒有五官的面具。牠演的是誰，面具上就會慢慢長出誰的臉。',
-  clockturtle: '背著一只銅漏壺的老龜，一步一滴，替天闕記著日子。牠走得很慢，可是從來沒有記錯過一天。',
+  maskshade: '戲台上的影子，戴著一張沒有五官的面具。牠演誰，面具上就長出誰的臉。',
+  clockturtle: '背著一只銅漏壺的老龜，一步一滴，替天闕記著日子。走是走得慢，一天也沒記錯過。',
 });
 if (typeof ENEMY_STATUS !== 'undefined') Object.assign(ENEMY_STATUS, { starmoth: 'weak', maskshade: 'seal' });
 
@@ -51,7 +51,7 @@ if (typeof MON_FORM !== 'undefined') Object.assign(MON_FORM, { gearspider: 'spid
 const FLOORS39 = {
   // 一周目祕境：等級照 v39bal 的表
   mech: { boss: 'boss_y3', lv: 54, f: { id: 'y2b', name: '千機水閘', nodes: 3,
-    desc: '地底的暗河被引進地宮，推著一座三丈高的水車。整座地宮的齒輪，都是從這裡開始轉的。',
+    desc: '地底的暗河引進地宮，推著一座三丈高的水車。整座地宮的齒輪，都從這裡轉起。',
     loot: [{ k: 'stone', p: 1, n: [5, 9] }, { k: 'tool', p: 0.08 }, { k: 'curio', id: 'bronze', p: 0.12 }, { k: 'potion', id: 'salve', p: 0.12, n: [1, 1] }],
     enemies: [['gearspider', 54], ['puppet', 52], ['mechbird', 53]], special: {} } },
   sword: { boss: 'boss_j3', lv: 68, f: { id: 'j2b', name: '洗劍池', nodes: 3, ambush: 0.2,
@@ -59,7 +59,7 @@ const FLOORS39 = {
     loot: [{ k: 'curio', id: 'sword', p: 0.25 }, { k: 'item', id: 'tea', p: 0.3, n: [1, 1] }, { k: 'money', p: 0.3, n: [40, 100] }, { k: 'potion', id: 'salve', p: 0.12, n: [1, 1] }],
     enemies: [['swordcrow', 68], ['swordslave', 66], ['swordghost', 67]], special: {} } },
   star: { boss: 'boss_x3', lv: 68, f: { id: 'x2b', name: '天河棧道', nodes: 3,
-    desc: '從星墜湖往上，一條白玉棧道貼著崖壁盤旋。腳下沒有地，只有一條慢慢流動的銀河。',
+    desc: '從星墜湖往上，一條白玉棧道貼著崖壁盤旋。棧道外頭沒有地，銀河就在腳底下流。',
     loot: [{ k: 'item', id: 'osmanthus', p: 0.25, n: [1, 1] }, { k: 'item', id: 'spring', p: 0.3, n: [1, 1] }, { k: 'curio', id: 'crystal', p: 0.2 }, { k: 'potion', id: 'salve', p: 0.12, n: [1, 1] }],
     enemies: [['starmoth', 68], ['jaderabbit', 65], ['meteorgolem', 66]], special: {} } },
   hulao: { boss: 'boss_h3', lv: 84, f: { id: 'h2b', name: '甕城', nodes: 3, ambush: 0.3,
@@ -67,12 +67,12 @@ const FLOORS39 = {
     loot: [{ k: 'curio', id: 'oldcoin', p: 0.25 }, { k: 'curio', id: 'sword', p: 0.15 }, { k: 'money', p: 0.4, n: [60, 140] }, { k: 'tool', p: 0.08 }, { k: 'potion', id: 'salve', p: 0.15, n: [1, 1] }],
     enemies: [['wardrum', 84], ['banneret', 82], ['oldsoldier', 81]], special: {} } },
   xia: { boss: 'boss_w3', lv: 86, f: { id: 'w2b', name: '飛霞瀑', nodes: 3,
-    desc: '蟠桃林的盡頭，一道瀑布從雲上落下來，被晚霞染成金紅色。石階就鑿在瀑布旁邊，一路通往瑤池。',
+    desc: '蟠桃林的盡頭，一道瀑布從雲上落下來，晚霞照得水花金紅金紅的。石階就鑿在瀑布旁邊，一路通往瑤池。',
     loot: [{ k: 'item', id: 'goldcarp', p: 0.2, n: [1, 1] }, { k: 'item', id: 'cloudtea', p: 0.2, n: [1, 1] }, { k: 'item', id: 'peach', p: 0.4, n: [1, 2] }, { k: 'tool', p: 0.08 }],
     enemies: [['xiacarp', 86], ['xiafox', 84], ['xiacrane', 83]], special: {} } },
   // 二、三周目祕境：等級夾在前後兩層中間
   guixu: { boss: 'boss_gx3', f: { id: 'gx2b', name: '鯨骨迴廊', nodes: 3,
-    desc: '一頭不知死了多少年的巨鯨沉在這裡，肋骨像一道道拱門，一路排到燈塔底下。骨縫裡長滿了會發光的海藻。',
+    desc: '一頭不知死了多少年的巨鯨沉在這裡，肋骨一道一道拱起來，排到燈塔底下。骨縫裡長滿了會發光的海藻。',
     loot: [{ k: 'item', id: 'dragonkelp', p: 0.25, n: [1, 1] }, { k: 'item', id: 'guibei', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'oldcoin', p: 0.2 }, { k: 'tool', p: 0.08 }, { k: 'potion', id: 'pill', p: 0.08, n: [1, 1] }],
     enemies: [['deepeel', 1], ['swirljelly', 0], ['jiaoghost', -1]], special: {} } },
   jing: { boss: 'boss_jy3', f: { id: 'jy2b', name: '回影戲台', nodes: 3,
@@ -80,7 +80,7 @@ const FLOORS39 = {
     loot: [{ k: 'item', id: 'jinghua', p: 0.25, n: [1, 1] }, { k: 'item', id: 'shuiyue', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'scrollart', p: 0.15 }, { k: 'tool', p: 0.1 }, { k: 'potion', id: 'pill', p: 0.08, n: [1, 1] }],
     enemies: [['maskshade', 1], ['regretwisp', 0], ['shadowblade', -1]], special: {} } },
   yunque: { boss: 'boss_yq3', f: { id: 'yq2b', name: '漏刻長廊', nodes: 3, c3: true,
-    desc: '雷閣到望更樓之間，是一條掛滿漏壺的長廊。大部分的漏壺早就乾了，壺底結著厚厚的水垢，只有幾只還在一滴一滴地滴，像是每天晚上都有人來添水。',
+    desc: '雷閣到望更樓之間，是一條掛滿漏壺的長廊。大半早就乾了，壺底結著厚厚的水垢，只剩幾只還在一滴一滴地滴。也不知是誰，每天晚上來添水。',
     loot: [{ k: 'item', id: 'cloudtea', p: 0.3, n: [1, 1] }, { k: 'item', id: 'moondew', p: 0.2, n: [1, 1] }, { k: 'money', p: 0.3, n: [200, 400] }, { k: 'tool', p: 0.12 }, { k: 'potion', id: 'elixir', p: 0.03, n: [1, 1] }],
     enemies: [['clockturtle', 1], ['skyguard', 0], ['thunderroc', -1]], special: {} } },
 };

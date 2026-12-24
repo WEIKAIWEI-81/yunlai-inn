@@ -114,7 +114,7 @@ const ENEMIES = {
   lavagolem: { name: '熔岩石魔', spr: 'golem',  L: 63, tags: ['stone', 'fire'], boss: true, mech: 'armor', pal: { o: '#1a0800', a: '#3a2a2a', b: '#2a1a1a', c: '#ff7a1a', e: '#ffd040' },
     reward: (x) => {
       x.giveTool('firecore'); x.stone(30); x.rep(60);
-      return ['熔岩石魔轟然倒下，化作一地焦黑的碎石。', '碎石中間，一團赤紅的火心還在跳。拿回去生火，灶台肯定旺。', '（獲得道具「赤炎火心爐」、石材 +30、名聲 +60）'];
+      return ['熔岩石魔膝頭一矮，轟地倒了下去。裂縫裡的火光一條一條熄掉，剩下一地焦黑的碎石。', '碎石中間，一團赤紅的火心還在跳。拿回去生火，灶台肯定旺。', '（獲得道具「赤炎火心爐」、石材 +30、名聲 +60）'];
     } },
   // —— 古墓 ——
   wisp:      { name: '遊魂',     spr: 'wisp',   L: 6,  tags: ['spirit'], pal: { o: '#1a2a2a', a: '#a8f0d0', c: '#e8fff0', e: '#1a3a2a', w: '#ffffff' } },
@@ -133,7 +133,7 @@ const ENEMIES = {
   zombieking:{ name: '殭屍王',   spr: 'zombie', L: 78, tags: ['undead'], boss: true, mech: 'regen', pal: { o: '#0a0808', h: '#d0a030', s: '#90a898', t: '#ff4020', e: '#ff1010', r: '#8a1a1a', R: '#5a1010', b: '#d0a030' },
     reward: (x) => {
       x.giveTool('generalsaber'); x.item('ginseng', 2); x.rep(100);   // v53：虎符改成「照難度隨機一件古玩」（v52loot.js）
-      return ['殭屍王發出一聲長嘯，身上的殘甲片片剝落，化作塵土。', '青銅棺裡，靜靜躺著一柄將軍佩刀。', '明天一早，桃溪鎮的茶館大概都在講「少掌櫃夜闖將軍陵」。', '（獲得道具「將軍佩刀」、千年人參 ×2、名聲 +100）'];
+      return ['殭屍王仰頭一聲長嘯，身上的殘甲一片一片剝落，沒等落地就成了塵土。', '青銅棺裡，躺著一柄將軍佩刀。', '明天一早，桃溪鎮的茶館大概都在講「少掌櫃夜闖將軍陵」。', '（獲得道具「將軍佩刀」、千年人參 ×2、名聲 +100）'];
     } },
   // —— 狐林 ——
   tanuki:    { name: '狸貓精',   spr: 'tanuki', L: 32,  tags: ['beast', 'spirit'], drop: ['peach', 0.3], pal: { o: '#1a1008', a: '#8a6a40', b: '#3a2a1a', e: '#f0e040', w: '#f0e8d8' } },
@@ -148,7 +148,7 @@ const ENEMIES = {
     reward: (x) => {
       x.giveTool('foxbell'); x.rep(120);   // v53：夜明珠改成「照難度隨機一件古玩」（v52loot.js）
       const r = x.recipe(5, '仙膳');
-      return ['玄尾妖狐化作一縷黑煙，消散在月光裡。', '祭壇上的古樹晃了晃，一只銀鈴掉進你手心，叮的一聲。', `（獲得道具「青丘狐仙鈴」、名聲 +120${r ? `，學會仙膳「${r}」` : ''}）`];
+      return ['玄尾妖狐的尾巴一條一條散開，化作一縷黑煙，風一吹就淡了。', '祭壇上的古樹晃了晃，一只銀鈴掉進你手心，叮的一聲。', `（獲得道具「青丘狐仙鈴」、名聲 +120${r ? `，學會仙膳「${r}」` : ''}）`];
     } },
 };
 const EX_BOSS = { hp: 5.5, atk: 1.6, def: 1.2, exp: 6 };
@@ -175,7 +175,7 @@ const DUNGEONS = {
   market: { name: '桃溪村內', icon: 'coin', town: true, gain: '奇遇、奇貨、傳聞、魚蝦', desc: '桃溪村的村口、夜市和碼頭。攤販、船家、各路奇人都有。', floors: [
     { id: 'mk_gate', name: '桃溪村口', lv: 1, cost: 6, nodes: 3, ev: 0.75, desc: '石牌坊底下掛著兩盞燈，驛道從這裡進村。老榕樹下還有幾個睡不著的人在聊天。',
       loot: [{ k: 'rumor', p: 0.3 }, { k: 'item', id: 'tea', p: 0.15, n: [1, 2] }], enemies: [] },
-    { id: 'market', name: '桃溪夜市', lv: 1, cost: 6, nodes: 3, ev: 0.85, desc: '人聲鼎沸，空氣裡飄著糖葫蘆和烤串的香味。',
+    { id: 'market', name: '桃溪夜市', lv: 1, cost: 6, nodes: 3, ev: 0.85, desc: '人擠著人，走幾步就是一個攤子，糖葫蘆挨著烤串，香味攪在一塊兒。',
       loot: [{ k: 'rumor', p: 0.3 }, { k: 'item', id: 'tea', p: 0.1, n: [1, 2] }, { k: 'item', id: 'sugar', p: 0.2, n: [1, 2] }], enemies: [] },
     { id: 'mk_dock', name: '桃溪碼頭', lv: 1, cost: 6, nodes: 3, ev: 0.75, desc: '夜裡打魚的船陸續靠岸，船頭的漁燈照著木棧道，到處是河水和魚的味道。',
       loot: [{ k: 'item', id: 'fish', p: 0.4, n: [1, 2] }, { k: 'item', id: 'shrimp', p: 0.25, n: [1, 2] }, { k: 'rumor', p: 0.2 }], enemies: [] },
@@ -188,30 +188,30 @@ const DUNGEONS = {
     { id: 'q1', name: '後山石場', lv: 1, cost: 8, nodes: 3, desc: '荒廢的採石場，月光下堆著不少好石料。', ambush: 0.15,
       loot: [{ k: 'stone', p: 1, n: [2, 4] }, { k: 'item', id: 'honey', p: 0.06, n: [1, 1] }, { k: 'curio', id: 'oldcoin', p: 0.06 }, { k: 'money', p: 0.2, n: [5, 20] }],
       enemies: ['rat', 'bat'], special: { 2: 'q_shed' } },
-    { id: 'q2', name: '廢棄礦坑', lv: 11, cost: 12, nodes: 3, desc: '腐朽的木樑撐著坑道，礦車還停在鐵軌上，像是礦工昨天才收工。',
+    { id: 'q2', name: '廢棄礦坑', lv: 11, cost: 12, nodes: 3, desc: '腐朽的木樑撐著坑道，礦車還停在鐵軌上，車斗裡的石頭只裝了一半。',
       loot: [{ k: 'stone', p: 1, n: [3, 6] }, { k: 'curio', id: 'statue', p: 0.08 }, { k: 'money', p: 0.25, n: [10, 40] }, { k: 'tool', p: 0.02 }],
       enemies: ['bat', ['beetle', 16]], special: { 3: 'q_journal' } },
-    { id: 'q3', name: '地底暗河', lv: 27, cost: 16, nodes: 3, desc: '漆黑的地底河無聲流淌，岸邊的蘑菇發著幽幽藍光。',
+    { id: 'q3', name: '地底暗河', lv: 27, cost: 16, nodes: 3, desc: '地底河黑漆漆的，走到跟前才看得出是水。岸邊的蘑菇發著幽幽藍光。',
       loot: [{ k: 'stone', p: 1, n: [3, 6] }, { k: 'item', id: 'fish', p: 0.5, n: [1, 2] }, { k: 'item', id: 'mushroom', p: 0.4, n: [1, 2] }, { k: 'curio', id: 'jadepend', p: 0.1 }, { k: 'item', id: 'spring', p: 0.08, n: [1, 1] }],
       enemies: ['lizard', 'cavelizard', ['beetle', 27]], special: { 2: 'q_tie' } },
     { id: 'q4', name: '水晶石窟', lv: 42, cost: 22, nodes: 3, desc: '整座石窟長滿了紫色、青色的水晶，亮得不用點火把。',
       loot: [{ k: 'stone', p: 1, n: [5, 9] }, { k: 'curio', id: 'crystal', p: 0.45 }, { k: 'curio', id: 'inkstone', p: 0.1 }, { k: 'rare', p: 0.12 }, { k: 'tool', p: 0.04 }],
       enemies: ['crystalgolem', 'scorpion'], special: { 3: 'q_meteor' } },
-    { id: 'q5', name: '熔岩深淵', lv: 58, cost: 26, nodes: 3, desc: '地底深處的熔岩河翻湧著熱浪，黑曜石的尖塔像一排排獠牙。',
+    { id: 'q5', name: '熔岩深淵', lv: 58, cost: 26, nodes: 3, desc: '熔岩河在地底翻湧，熱浪撲得人睜不開眼。黑曜石一根一根往上戳，尖得像獠牙。',
       loot: [{ k: 'stone', p: 1, n: [8, 13] }, { k: 'item', id: 'firepepper', p: 0.3, n: [1, 2] }, { k: 'curio', id: 'vase', p: 0.12 }, { k: 'tool', p: 0.06 }],
       enemies: ['lavalizard', 'emberling'], special: { 3: 'boss_q5' } },
   ] },
   tomb: { name: '荒山古墓', icon: 'curio', month: 2, hint: 'ruinsHint', gain: '古玩、寶物、將軍陵', desc: '荒山上的前朝墓園，最深處據說是鎮北將軍的陵墓。', floors: [
-    { id: 'g1', name: '墓園入口', lv: 6, cost: 10, nodes: 3, desc: '石牌坊上的字早已斑駁，歪斜的墓碑在霧裡若隱若現。', ambush: 0.2,
+    { id: 'g1', name: '墓園入口', lv: 6, cost: 10, nodes: 3, desc: '石牌坊上的字剝落得認不全。墓碑東倒西歪，霧一過來，只剩個尖。', ambush: 0.2,
       loot: [{ k: 'item', id: 'mushroom', p: 0.4, n: [1, 2] }, { k: 'money', p: 0.3, n: [10, 30] }, { k: 'curio', id: 'oldcoin', p: 0.15 }],
       enemies: ['wisp', 'wilddog'], special: { 2: 'g_keeper' } },
-    { id: 'g2', name: '陰森幽林', lv: 16, cost: 14, nodes: 3, desc: '扭曲的老樹遮住了月光，黑暗中有東西在看著你們。',
+    { id: 'g2', name: '陰森幽林', lv: 16, cost: 14, nodes: 3, desc: '扭曲的老樹遮住了月光，樹縫裡有眼睛在看著你們，不止一雙。',
       loot: [{ k: 'item', id: 'mushroom', p: 0.6, n: [1, 3] }, { k: 'item', id: 'honey', p: 0.12, n: [1, 1] }, { k: 'item', id: 'lingzhi', p: 0.06, n: [1, 1] }, { k: 'curio', id: 'sword', p: 0.08 }],
       enemies: ['vine', 'owl', ['wisp', 16]], special: { 3: 'g_redrope' } },
-    { id: 'g3', name: '墓園深處', lv: 27, cost: 20, nodes: 3, desc: '一排排高大的墳塚，殘破的石塔下鬼火飄搖。',
+    { id: 'g3', name: '墓園深處', lv: 27, cost: 20, nodes: 3, desc: '墳塚一排高過一排。石塔塌了半邊，底下飄著幾點鬼火。',
       loot: [{ k: 'curio', id: 'jadepend', p: 0.18 }, { k: 'curio', id: 'bronze', p: 0.1 }, { k: 'money', p: 0.3, n: [20, 60] }, { k: 'tool', p: 0.03 }],
       enemies: ['zombie', 'skeleton', 'ghostfire'], special: { 2: 'g_stele' } },
-    { id: 'g4', name: '亂葬崗', lv: 37, cost: 26, nodes: 3, desc: '血紅的月亮下，土丘連著土丘，烏鴉在枯枝上冷冷地叫著。',
+    { id: 'g4', name: '亂葬崗', lv: 37, cost: 26, nodes: 3, desc: '血紅的月亮下，土丘連著土丘。烏鴉停在枯枝上，人走近了也不飛。',
       loot: [{ k: 'curio', id: 'sword', p: 0.18 }, { k: 'curio', id: 'hairpin', p: 0.1 }, { k: 'money', p: 0.3, n: [30, 80] }, { k: 'item', id: 'ginseng', p: 0.04, n: [1, 1] }],
       enemies: [['zombie', 37], 'ghoul', 'wraith'], special: { 3: 'g_xuan' } },
     { id: 'g5', name: '將軍陵墓', lv: 53, cost: 30, nodes: 3, desc: '石砌的墓道兩旁立著石人石馬，火把的光照不到盡頭。',
@@ -222,19 +222,19 @@ const DUNGEONS = {
       enemies: ['zgeneral', ['tombguard', 68]], special: { 1: 'boss_g6' } },
   ] },
   fox: { name: '狐仙古林', icon: 'osmanthus', month: 5, rep: 1200, gain: '仙材、稀世寶物', desc: '只在深夜出現的林間小徑，盡頭是傳說中的青丘祭壇。', floors: [
-    { id: 'f1', name: '林間小徑', lv: 32, cost: 14, nodes: 3, desc: '紅色的牌坊後，石燈籠一盞一盞地亮起，像在為你們引路。',
+    { id: 'f1', name: '林間小徑', lv: 32, cost: 14, nodes: 3, desc: '過了紅色的牌坊，石燈籠一盞一盞自己亮了起來，往小徑深處排過去。',
       loot: [{ k: 'item', id: 'peach', p: 0.5, n: [1, 2] }, { k: 'item', id: 'honey', p: 0.2, n: [1, 1] }, { k: 'item', id: 'osmanthus', p: 0.1, n: [1, 1] }],
       enemies: ['tanuki', 'wildfox'], special: { 2: 'f_wedding' } },
-    { id: 'f2', name: '迷霧竹林', lv: 42, cost: 18, nodes: 3, desc: '白霧濃得化不開，每一根竹子看起來都一模一樣。',
+    { id: 'f2', name: '迷霧竹林', lv: 42, cost: 18, nodes: 3, desc: '白霧濃得化不開。竹子一根挨著一根，根根都長得一樣。',
       loot: [{ k: 'item', id: 'bamboo', p: 0.7, n: [2, 3] }, { k: 'item', id: 'tea', p: 0.4, n: [1, 2] }, { k: 'item', id: 'spring', p: 0.1, n: [1, 1] }],
       enemies: ['bamboospirit', 'mist'], special: { 2: 'f_maze' } },
-    { id: 'f3', name: '狐火溪谷', lv: 53, cost: 24, nodes: 3, desc: '溪谷裡飄著一團團藍色的狐火，照得溪水像撒滿了星星。',
+    { id: 'f3', name: '狐火溪谷', lv: 53, cost: 24, nodes: 3, desc: '溪谷裡飄著一團團藍色的狐火。水面上也是一團一團的，分不出哪個是影子。',
       loot: [{ k: 'item', id: 'fish', p: 0.4, n: [1, 2] }, { k: 'item', id: 'lotus', p: 0.1, n: [1, 1] }, { k: 'item', id: 'goldcarp', p: 0.05, n: [1, 1] }, { k: 'curio', id: 'foxjade', rare: true, p: 0.03 }],
       enemies: ['foxfire', 'redfox'], special: { 3: 'f_hermit' } },
     { id: 'f4', name: '月下狐冢', lv: 63, cost: 28, nodes: 3, desc: '大得嚇人的月亮底下，一座座小狐冢和石狐像，四周開滿白色的彼岸花。',
       loot: [{ k: 'item', id: 'osmanthus', p: 0.22, n: [1, 1] }, { k: 'curio', id: 'foxjade', rare: true, p: 0.08 }, { k: 'curio', id: 'hairpin', p: 0.18 }, { k: 'tool', p: 0.06 }],
       enemies: ['foxguard', 'phantom'], special: { 2: 'f_grave' } },
-    { id: 'f5', name: '青丘祭壇', lv: 73, cost: 32, nodes: 3, desc: '懸崖上的古老祭壇，神木上掛滿紅繩與燈籠，星空近得伸手可及。',
+    { id: 'f5', name: '青丘祭壇', lv: 73, cost: 32, nodes: 3, desc: '懸崖上的古老祭壇。神木上掛滿紅繩與燈籠，踮起腳，星星就在枝頭上。',
       loot: [{ k: 'item', id: 'ginseng', p: 0.12, n: [1, 1] }, { k: 'item', id: 'lingzhi', p: 0.18, n: [1, 1] }, { k: 'curio', id: 'pearl', rare: true, p: 0.06 }, { k: 'tool', p: 0.1 }],
       enemies: [['foxguard', 73], ['foxfire', 73]], special: { 3: 'boss_f5' } },
   ] },
@@ -263,16 +263,16 @@ const EX_EVENTS = {
   q_shed: { once: true, make: (x) => ({
     title: '廢棄工寮', text: '石場邊有間塌了一半的工寮，門板上還掛著「閒人勿進」的木牌。',
     choices: [
-      { text: '進去翻翻看', fn: () => { const n = U.randInt(30, 80); x.money(n); x.stone(4); x.exp(10); return `在破櫃子裡找到礦工藏的私房錢 ${n} 文，還有幾塊鑿好的石料。（石材 +4）`; } },
+      { text: '進去翻翻看', fn: () => { const n = U.randInt(30, 80); x.money(n); x.stone(4); x.exp(10); return `破櫃子的夾層裡塞著一包私房錢，${n} 文，也不知是哪個礦工藏的。旁邊還有幾塊鑿好的石料。（石材 +4）`; } },
       { text: '不打擾了', fn: () => '你們對著「閒人勿進」的木牌拜了拜，就走了。' },
     ] }) },
   q_journal: { once: true, make: (x) => ({
-    title: '礦工工簿', text: '坑道深處躺著一本被水泡皺的工簿，字寫得很潦草。',
+    title: '礦工工簿', text: '坑道深處躺著一本工簿，紙讓水泡皺了，字也寫得潦草。',
     choices: [
       { text: '翻開來看', fn: () => { x.exp(15); x.flag('tieHint', true); return '「第三天，暗河那頭傳來叮叮噹噹的打鐵聲，是誰在那裡？」工簿到這裡就斷了。（更深的「地底暗河」好像有人被困）'; } },
     ] }) },
   q_tie: { cond: (x) => !x.G.companions.tie, make: (x) => ({
-    title: '被困的少女', text: '暗河邊傳來叮叮噹噹的聲音。一個綁著頭巾的少女揮著大鐵錘，正被一群大蜥蜴團團圍住！',
+    title: '被困的少女', text: '暗河邊叮叮噹噹響成一片。一群大蜥蜴圍成了圈，圈子中間，一個綁著頭巾的少女掄著大鐵錘，來一隻砸一隻！',
     choices: [
       { text: '衝上去救人！', fn: () => { x.fight('cavelord', { elite: true, after: 'recruit_tie' }); return '「撐住！我們來了！」'; } },
       { text: '先退到一旁，再想辦法', fn: () => '你們悄悄退開了。身後的錘聲還沒停。' },
@@ -280,54 +280,54 @@ const EX_EVENTS = {
   // v138（2026-12-18 使用者要求）：隕鐵菜刀不再當場打好。姜鐵兒把隕鐵帶回客棧，隔天早上才演打刀（story.js 的 s2_forge）
   //   meteorDay＝拿到隕鐵的那天（打刀至少隔一天）；meteorTie＝姜鐵兒自己帶回去的（蠻力撬的是古玩，打刀時用掉那件古玩）
   q_meteor: { cond: (x) => !x.flag('meteorTaken'), make: (x) => ({
-    title: '天外隕鐵', text: '石窟盡頭，一塊漆黑的石頭嵌在岩壁裡，表面泛著星光般的細紋。',
+    title: '天外隕鐵', text: '石窟盡頭，岩壁裡嵌著一塊漆黑的石頭。湊近了看，石面上滿是細紋，一明一暗，跟星光一樣。',
     choices: [
       { text: '讓姜鐵兒動手', req: () => x.has('smith'), reqText: '需要姜鐵兒同行',
-        fn: () => { x.flag('meteorTaken', true); x.flag('meteorTie', true); x.flag('meteorDay', G.day); x.aff(6); return '「天外隕鐵！真的有！」姜鐵兒雙眼發亮，連忙把黑石鑿下來，用布包了好幾層，揹在背上。（取得天外隕鐵，好感 +6）'; } },
+        fn: () => { x.flag('meteorTaken', true); x.flag('meteorTie', true); x.flag('meteorDay', G.day); x.aff(6); return '「天外隕鐵！真的有！」姜鐵兒急得鑿子都拿反了。黑石鑿下來，她用布包了一層又一層，揹在背上，誰要幫忙都不給。（取得天外隕鐵，好感 +6）'; } },
       { text: '用蠻力撬下來（體力 -15）', req: () => x.has('strong') || x.attr('str') >= 35, reqText: '需要體魄 ≥ 350',
-        fn: () => { x.flag('meteorTaken', true); x.flag('meteorDay', G.day); x.stamina(-15); x.curio('meteor'); return '費了好大的勁，才把那塊黑石撬了下來。（獲得古玩「天外隕鐵」）'; } },
+        fn: () => { x.flag('meteorTaken', true); x.flag('meteorDay', G.day); x.stamina(-15); x.curio('meteor'); return '撬棍都彎了，那塊黑石才「咚」地掉了下來。（獲得古玩「天外隕鐵」）'; } },
       { text: '記下位置，改天再來', fn: () => '這石頭不太尋常。下次找個懂打鐵的人來看看。' },
     ] }) },
-  boss_q5: { boss: 'lavagolem', cond: (x) => !x.boss('lavagolem'), make: bossEvent('lavagolem', '深淵的盡頭，熔岩不停地翻湧。一個用岩漿和黑曜石堆成的巨人站了起來，兩隻眼睛冒著火。是熔岩石魔！') },
+  boss_q5: { boss: 'lavagolem', cond: (x) => !x.boss('lavagolem'), make: bossEvent('lavagolem', '深淵的盡頭，熔岩往兩邊分開。岩漿裹著黑曜石，一塊一塊往上堆，堆成個巨人站了起來，兩隻眼睛冒著火。是熔岩石魔！') },
 
   // —— 古墓 ——
   g_keeper: { make: (x) => ({
-    title: '守墓人', text: '墓園門口的小屋裡住著一位駝背的老守墓人，正就著油燈補衣服。',
+    title: '守墓人', text: '墓園門口的小屋裡住著一位駝背的老守墓人，正湊著油燈補衣服，線穿了三回才穿進針眼。',
     choices: [
       { text: '聽他講古', fn: () => { x.exp(12); const first = !x.flag('keeperTold'); x.flag('keeperTold', true); if (first) x.flag('keeperDay', x.G.day);   // v138：救人、家書都隔天以後
         // 第一次聽（古墓夜哭這一步）：先講亂葬崗被困的人，下一步的提示接的就是這件事
         // v153：多周目玄塵這一輪是在古墓門口遇到的（Story.xuan52），沒有被困：老人講的是在門口貼符的那一位
-        if (first && !x.G.companions.xuan) return Story.xuan52() ? '「前陣子常有個{小道姑|小道士}在墓園門口貼符，說是要上山捉妖。符貼了好幾次都掉下來……」（經驗 +12）'
+        if (first && !x.G.companions.xuan) return Story.xuan52() ? '「前陣子老有個{小道姑|小道士}在墓園門口貼符，說是要上山捉妖。那符啊，貼了掉，掉了又貼……」（經驗 +12）'
           : '「亂葬崗那頭，前陣子有個{小道姑|小道士}進去捉妖，被屍群圍了好幾天，到現在還沒見人出來……」（經驗 +12）';
         return U.pick([
-        '「墓園深處有一塊無字碑，要識字的人才看得出其中的門道。」', Story.xuan52() ? (x.G.companions.xuan ? '「前陣子在墓園門口貼符的那個{小道姑|小道士}，聽說住進鎮上的客棧了。」' : '「前陣子常有個{小道姑|小道士}在墓園門口貼符，說是要上山捉妖。」')
+        '「墓園深處有一塊無字碑，要識字的人才看得出其中的門道。」', Story.xuan52() ? (x.G.companions.xuan ? '「前陣子在墓園門口貼符的那個{小道姑|小道士}，聽說住進鎮上的客棧了。」' : '「前陣子老有個{小道姑|小道士}在墓園門口貼符，說是要上山捉妖。」')
           : x.G.companions.xuan ? '「亂葬崗那頭，前陣子有個{小道姑|小道士}進去捉妖，聽說被人救出來了。」' : '「亂葬崗那頭，前陣子有個{小道姑|小道士}進去捉妖，被屍群圍了好幾天……」',
-        '「將軍陵最裡面那道石門是鎖著的。鑰匙？聽說被墓裡一隻很兇的東西帶走了。」', x.boss('zombieking') ? '「鎮北將軍總算睡下了。墓園這些年，從沒這麼安靜過。」' : '「殭屍王啊……那是前朝的鎮北將軍，戰死以後怨氣一直散不掉。聽說牠力氣大得嚇人，一揮手就能把石碑打成兩截。」',
+        '「將軍陵最裡面那道石門是鎖著的。鑰匙？聽說被墓裡一隻很兇的東西帶走了。」', x.boss('zombieking') ? '「鎮北將軍總算睡下了。墓園這些年，從沒這麼安靜過。」' : '「殭屍王啊，那是前朝的鎮北將軍。戰死了，一口怨氣沒散。聽說牠一揮手，石碑就成了兩截。」',
         '「幽林裡那棵老槐樹下，常有個穿嫁衣的姑娘在哭。可憐啊，她等的人沒回來。」', '「將軍的親兵就葬在墓園深處和亂葬崗一帶，聽說有人把將軍的家書一起埋了……」']) + '（經驗 +12）'; } },
       { text: '買他的護身符（-50 文）', req: () => x.G.money >= 50, reqText: '銀兩不足',
         fn: () => { x.money(-50); x.buff('ward', 0.85); return '「戴著它，那些東西就不太敢近身了。」（本次探索受到的傷害 -15%）'; } },
-      { text: '打聲招呼就走', fn: () => '老人點點頭：「夜裡涼，早點回去。」' },
+      { text: '打聲招呼就走', fn: () => '老人咬斷線頭，眼睛沒離開衣服：「夜裡涼，早點回去。」' },
     ] }) },
   g_redrope: { once: true, make: (x) => ({
-    title: '老槐樹下的紅繩', text: '一棵老槐樹上繫滿了褪色的紅繩。樹下有一個穿著嫁衣的女子背對著你們，正在低聲哭泣。',
+    title: '老槐樹下的紅繩', text: '老槐樹上繫滿了褪色的紅繩。樹下有個穿著嫁衣的女子，背對著你們，哭得肩膀一抽一抽的。',
     choices: [
       { text: '煮一碗喜宴湯給她', req: () => x.has('cook') || x.pattr('cook') >= 30, reqText: '需要阿蓮同行或少掌櫃廚藝 ≥ 300',
-        fn: () => { const r = x.recipe(4); const c = x.curio('hairpin'); x.aff(3); return `「是家鄉的味道……」女子喝完湯，就化成點點螢光散開了。樹下留著一支${c}${r ? `，還有一張寫著「${r}」做法的紙條（已學會）` : ''}。`; } },
+        fn: () => { const r = x.recipe(4); const c = x.curio('hairpin'); x.aff(3); return `「是家鄉的味道……」女子捧著空碗，身子一點一點化成螢光，飄上了樹梢。樹下留著一支${c}${r ? `，還有一張寫著「${r}」做法的紙條（已學會）` : ''}。`; } },
       { text: '讓胡九娘和她說說話', req: () => x.has('spirit'), reqText: '需要胡九娘同行',
-        fn: () => { const c = x.curio('jadepend'); x.aff(5); return `胡九娘輕聲跟她說了幾句話，女子終於轉過身來，含著眼淚笑了一下，然後消失在月色裡。（獲得古玩「${c}」，好感 +5）`; } },
-      { text: '悄悄離開', fn: () => '你們躡手躡腳地走開了，可是哭聲一直跟到林子外面。' },
+        fn: () => { const c = x.curio('jadepend'); x.aff(5); return `胡九娘挨著她站了一會兒，低聲說了幾句話。女子轉過身來，朝胡九娘屈了屈膝，身影在月色裡淡了下去，樹下只剩一件東西。（獲得古玩「${c}」，好感 +5）`; } },
+      { text: '悄悄離開', fn: () => '你們躡手躡腳地走開了。那哭聲，一路跟到了林子外面。' },
     ] }) },
   g_stele: { once: true, make: (x) => ({
-    title: '無字碑', text: '一塊巨大的石碑立在墓群中央，碑面光滑，一個字也沒有。',
+    title: '無字碑', text: '墓群中央立著一塊巨大的石碑。碑面光溜溜的，一個字也沒有。',
     choices: [
       { text: '讓白墨仔細端詳', req: () => x.has('scholar') || x.pattr('charm') >= 35, reqText: '需要白墨同行或少掌櫃口才 ≥ 350',
-        fn: () => { x.exp(40); return `「這不是無字碑，是古法陰刻的遇水顯紋！」白墨潑上一瓢清水，細得像頭髮的刻痕吸了水，慢慢浮現出來，指出碑後藏著暗格。（獲得 ${x.treasure()}，經驗 +40）`; } },
+        fn: () => { x.exp(40); return `「誰說無字？這是古法陰刻，遇水顯紋！」白墨潑上一瓢清水，頭髮絲細的刻痕吸了水，一筆一筆浮出來，指的是碑後的暗格。（獲得 ${x.treasure()}，經驗 +40）`; } },
       { text: '讓玄塵用符咒照照', req: () => x.has('exorcist'), reqText: '需要玄塵同行',
-        fn: () => { x.exp(40); return `符紙一貼，碑面浮出一行金字：「錢財不要外露，藏在石碑後面」。（獲得 ${x.treasure()}，經驗 +40）`; } },
-      { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `摸了半天，居然真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '摸了半天什麼也沒有，還被石頭刮破了手。（體力 -5）'; } },
+        fn: () => { x.exp(40); return `玄塵捻了個訣，把符往碑上一拍，碑面浮出一行金字：「錢財不要外露，藏在石碑後面」。（獲得 ${x.treasure()}，經驗 +40）`; } },
+      { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `從碑頭摸到碑腳，居然真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '從碑頭摸到碑腳，沒摸著機關，倒讓石頭刮破了手。（體力 -5）'; } },
     ] }) },
   g_xuan: { cond: (x) => !x.G.companions.xuan && Story.dayAfter('keeperDay'), make: (x) => ({
-    title: '被困的{小道姑|小道士}', text: '亂葬崗中央，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外，殭屍一層又一層地圍著{她|他}……',
+    title: '被困的{小道姑|小道士}', text: '亂葬崗中央，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外，殭屍一層又一層，指甲把硃砂線刮得直冒煙……',
     choices: [
       { text: '殺進去救人！', fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「{小道姑|小道士}，撐住！」'; } },
       { text: '先撤退，養足精神再來', fn: () => '{小道姑|小道士}眼睜睜看著你們走了。最後那張符，不知道還能撐多久。' },
@@ -338,106 +338,106 @@ const EX_EVENTS = {
       { text: '讓玄塵破除封印', req: () => x.has('exorcist'), reqText: '需要玄塵同行',
         fn: () => { x.flag('tombGate', true); x.exp(30); return '玄塵咬破指尖，在門上畫了一道血符：「天地無極，乾坤借法——開！」石門轟然洞開。'; } },
       { text: '讓白墨解開謎題', req: () => x.has('scholar'), reqText: '需要白墨同行',
-        fn: () => { x.flag('tombGate', true); x.exp(30); return '「『非勇、非智、非法』，這六個字看起來是在擋人，其實是照古陣三才排的生門位。」白墨照順序輕輕推了碑側的三處暗紋，石門轟隆一聲向內敞開。'; } },
+        fn: () => { x.flag('tombGate', true); x.exp(30); return '「『非勇、非智、非法』，這六個字是拿來唬人的，排的其實是古陣三才的生門位。」白墨依序按下三處暗紋，石門轟隆一聲向內敞開。'; } },
       { text: '讓胡九娘看看', req: () => x.has('spirit'), reqText: '需要胡九娘同行',
-        fn: () => { x.flag('tombGate', true); x.exp(30); return '「這種小把戲，五百年前就見過了。」胡九娘輕輕一推，門後的機關就鬆開了。'; } },
+        fn: () => { x.flag('tombGate', true); x.exp(30); return '「這種小把戲，五百年前就見過了。」胡九娘伸出一根手指，在門上一點，門後的機關喀地鬆開了。'; } },
       { text: '用蠻力撞開（體力 -30）', req: () => x.has('strong') || x.attr('str') >= 45, reqText: '需要鐵山、姜鐵兒同行或體魄 ≥ 450',
         fn: () => { x.flag('tombGate', true); x.stamina(-30); return '一下、兩下、三下——「轟！」石門被硬生生撞出一個大洞。（體力 -30）'; } },
       { text: '先記下來，改天再來', fn: () => '看來得找個懂法術、懂學問，或是力氣大的夥伴同行。' },
     ] }) },
   boss_g6: { boss: 'zombieking', cond: (x) => !x.boss('zombieking'), make: (x) => ({
-    title: '殭屍王', text: '墳堂正中，青銅巨棺慢慢打開。一具身披殘甲的殭屍坐了起來，額頭上的符紙沒有風卻自己燒了起來。牠就是前朝的鎮北將軍，殭屍王！',
+    title: '殭屍王', text: '墳堂正中，青銅巨棺的蓋子吱嘎一聲挪開了。一具身披殘甲的殭屍坐了起來，額頭上的符紙無風自燃。是前朝的鎮北將軍，殭屍王！',
     choices: [
       { text: '念出將軍家書，再迎戰', req: () => x.flag('generalLetter'), reqText: '需要「將軍家書」',
-        fn: () => { x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王的動作停住了，眼睛裡的血光也暗了一些……（殭屍王的生命 -30%）'; } },
+        fn: () => { x.fight('zombieking', { weak: 0.7 }); return '你展開家書，一字一句念了出來。殭屍王舉到一半的手停住了，眼睛裡的血光暗了下去……（殭屍王的生命 -30%）'; } },
       { text: '迎戰！', fn: () => { x.fight('zombieking'); return '「上吧！」'; } },
       { text: '先撤退，養足精神再來', fn: () => '你們悄悄退了回來。' },
     ] }) },
 
   // —— 狐林 ——
   f_wedding: { once: true, make: (x) => ({
-    title: '狐嫁女', text: '樹林裡忽然亮起一串燈籠，一支迎親隊伍安安靜靜地走了過去。抬轎的、吹嗩吶的，全都是穿著紅衣的狐狸。',
+    title: '狐嫁女', text: '樹林裡忽然亮起一串燈籠，一支迎親隊伍走了過去，嗩吶舉在嘴邊，沒有聲音。抬轎的、吹嗩吶的，全是穿著紅衣的狐狸。',
     choices: [
-      { text: '屏住氣，靜靜看著', fn: () => { x.flag('foxWedding', true); const id = x.randRare(); x.item(id, 2); return `隊伍走遠以後，路邊留下了一個小紅包，裡面是 ${INGREDIENTS[id].name} ×2。這是狐狸給的喜錢。`; } },
+      { text: '屏住氣，靜靜看著', fn: () => { x.flag('foxWedding', true); const id = x.randRare(); x.item(id, 2); return `隊伍走遠了，路邊多了個小紅包，裡面是 ${INGREDIENTS[id].name} ×2。原來狐狸娶親，也興發喜錢。`; } },
       { text: '跟上去瞧瞧', fn: () => {
-        if (x.has('spirit')) { const c = x.curio('foxjade'); return `胡九娘笑著跟新娘子打了聲招呼。新娘子回送了她一枚${c}。`; }
-        x.stamina(-12); return '一眨眼，隊伍就不見了，你們在林子裡繞了大半天才走出來。（體力 -12）'; } },
+        if (x.has('spirit')) { const c = x.curio('foxjade'); return `胡九娘揚聲道了句恭喜。轎簾掀開一角，新娘子伸出手來，回送了她一枚${c}。`; }
+        x.stamina(-12); return '一眨眼，隊伍不見了，燈籠也滅了。你們在林子裡繞到腿軟才走出來。（體力 -12）'; } },
     ] }) },
   f_maze: { make: (x) => ({
-    title: '竹林迷陣', text: '你們在濃霧裡走了半天，結果又回到了原地……',
+    title: '竹林迷陣', text: '你們在濃霧裡走了快半個時辰，一低頭，地上是自己剛才踩的腳印……',
     choices: [
       { text: '讓青苗問問竹子', req: () => x.has('herb'), reqText: '需要青苗同行',
         fn: () => { x.item('spring', 2); x.exp(20); return '「竹子說，往有水聲的地方走！」青苗領著你們找到了一眼靈泉。（靈泉水 ×2，經驗 +20）'; } },
       { text: '讓胡九娘帶路', req: () => x.has('spirit'), reqText: '需要胡九娘同行',
-        fn: () => { x.item('osmanthus', 1); x.exp(20); return '胡九娘輕輕笑了一聲，霧氣就自己散開了，路邊還開著一株月桂。（月桂花 ×1，經驗 +20）'; } },
-      { text: '硬闖出去（體力 -12）', fn: () => { x.stamina(-12); return '你們撞了好幾次竹子，總算繞了出來。（體力 -12）'; } },
+        fn: () => { x.item('osmanthus', 1); x.exp(20); return '胡九娘「呵」了一聲，霧氣自己往兩邊讓開，路邊還開著一株月桂。（月桂花 ×1，經驗 +20）'; } },
+      { text: '硬闖出去（體力 -12）', fn: () => { x.stamina(-12); return '你們額頭上撞出兩個包，總算繞了出來。（體力 -12）'; } },
     ] }) },
   f_hermit: { once: true, make: (x) => ({
-    title: '溪谷隱士', text: '溪邊坐著一位白鬚老人，他正用狐火烤魚，香味一陣一陣飄過來。「{年輕人|小姑娘}，要不要嚐一口？」',
+    title: '溪谷隱士', text: '溪邊坐著一位白鬚老人，正借著狐火烤魚，魚油滴下去，滋啦一聲。「{年輕人|小姑娘}，要不要嚐一口？」',
     choices: [
       { text: '恭敬地請教料理之道', req: () => x.pattr('cook') >= 40 || x.has('cook'), reqText: '需要阿蓮同行或少掌櫃廚藝 ≥ 400',
-        fn: () => { const r = x.recipe(5, '仙膳'); if (r) return `老人哈哈大笑，把仙膳「${r}」的做法全部教給了你，一轉眼就不見了。你也把他烤魚的手法記了下來。`; x.exp(60); return '老人看了看你，說：「你學得夠多啦。」說完他就化成一陣清風不見了。不過你把他烤魚的手法記了下來。（經驗 +60）'; } },
-      { text: '謝過老人家，吃了魚', fn: () => { x.stamina(20); return '魚肉又鮮又甜，一口吃下去全身都暖洋洋的。你一邊吃一邊看，把老人烤魚的手法記了下來。（體力 +20）'; } },
+        fn: () => { const r = x.recipe(5, '仙膳'); if (r) return `老人哈哈大笑，把仙膳「${r}」的做法從頭到尾教給了你。你低頭默記一遍，再抬頭，人已經不見了。他烤魚的手法，你也記了下來。`; x.exp(60); return '老人上下打量你：「你學得夠多啦。」一陣清風過去，溪邊沒了人影。好在他烤魚的手法，你已經記了下來。（經驗 +60）'; } },
+      { text: '謝過老人家，吃了魚', fn: () => { x.stamina(20); return '魚肉又鮮又甜，一口下去，熱氣從肚子走到腳底。你一邊吃一邊看，把老人烤魚的手法記了下來。（體力 +20）'; } },
     ] }) },
   // v139：九月初五九娘說完二十年前的事以後，就找不到小狐冢了（任務卡上打叉）
   f_grave: { cond: (x) => !x.flag('foxGraveJiu') && !x.flag('m3Truth'), make: (x) => ({
-    title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。那字跡……居然和叔父的字一模一樣。',
+    title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。這筆字你認得，跟叔父的一模一樣。',
     choices: [
       // v138：九娘先在好感 60 的羈絆事件說過心事，而且隔天以後才會在墓前說起往事
       { text: '問問胡九娘', req: () => x.with('jiu') && Story.bonds('jiu') >= 2 && Story.bondAfter('jiu'), reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
-        fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘在墓前站了很久。「……這是當年他替我立的。他救了我以後，我傷還沒好，就自己跑回林子裡去了。他找不到我，大概以為我傷重死了。」她輕輕撫過碑上的字。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
+        fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘站在墓前，月亮從樹梢爬到了頭頂。「……這是當年他替我立的。他救了我，我傷還沒好，就自己跑回林子裡去了。他找不到我，大概當我傷重死了。」她拿指尖順著碑上的字描過去。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
       { text: '獻上一炷香', fn: () => { if (Math.random() < 0.35) return `墓前的土裡露出一角玉光。（獲得古玩「${x.curio('foxjade')}」）`; x.exp(15); return '你們恭恭敬敬地拜了三拜。（經驗 +15）'; } },
     ] }) },
-  boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '祭壇上的神木沒有風卻搖了起來，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著好幾條尾巴的巨狐從樹影中走了出來：「人類……也敢踏進青丘？」') },
+  boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '沒有風，祭壇上的神木卻搖了起來，紅繩上的鈴鐺響成一片。樹影裡走出一隻巨狐，通體漆黑，身後拖著好幾條尾巴：「人類……也敢踏進青丘？」') },
 
   // —— 各處隨機事件 ——
   chest: { floors: ['q2', 'q3', 'q4', 'q5', 'g3', 'g4', 'g5', 'g6', 'f3', 'f4', 'f5'], weight: 1.2, make: (x) => ({
     title: '布滿灰塵的木箱', text: '角落裡擺著一只舊木箱，鎖頭早就鏽壞了。',
     choices: [
       { text: '打開看看', fn: () => {
-        if (Math.random() < 0.25) { x.fight(U.pick(KEY101.foes(Explore.run, x.floor.enemies)), { elite: true }); return '箱蓋才剛掀開，裡面的東西就張開了嘴！'; }
+        if (Math.random() < 0.25) { x.fight(U.pick(KEY101.foes(Explore.run, x.floor.enemies)), { elite: true }); return '箱蓋剛掀開一條縫，裡面的東西就張開了嘴！'; }
         return `箱子裡有 ${x.treasure()}！`; } },
-      { text: '不碰為妙', fn: () => '還是小心一點比較好。' },
+      { text: '不碰為妙', fn: () => '鎖都壞成這樣了，還沒人來拿。算了，別碰。' },
     ] }) },
   spring: { floors: ['q3', 'g2', 'f2', 'f3'], weight: 1, make: (x) => ({
-    title: '清泉', text: '岩縫裡湧出一股清冽的泉水，四周長著青苔。',
+    title: '清泉', text: '岩縫裡湧出一股泉水，清得能看見底下的青苔。',
     choices: [
-      { text: '喝幾口歇歇腳', fn: () => { const n = U.randInt(12, 20); x.stamina(n); return `泉水很甘甜，喝下去以後疲勞都消失了。（體力 +${n}）`; } },
-      { text: '裝一壺帶回去', fn: () => { x.item('spring', 1); return '你們小心地裝了一壺。（靈泉水 ×1）'; } },
+      { text: '喝幾口歇歇腳', fn: () => { const n = U.randInt(12, 20); x.stamina(n); return `泉水甘甜。喝幾口，靠著石頭坐一坐，腿也不酸了。（體力 +${n}）`; } },
+      { text: '裝一壺帶回去', fn: () => { x.item('spring', 1); return '壺口湊近泉眼，咕嘟咕嘟接滿了一壺。（靈泉水 ×1）'; } },
     ] }) },
   shrine: { floors: ['q1', 'g1', 'g3', 'f1', 'f4'], weight: 0.8, make: (x) => ({
     title: '小土地廟', text: '路邊有座只有半人高的小土地廟，香爐裡還插著幾根燒完的香。',
     choices: [
-      { text: '投 10 文香油錢，拜一拜', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.buff('luck', 1.5); return '心裡踏實多了。（本次探索更容易找到東西）'; } },
-      { text: '坐在廟簷下歇一會', fn: () => { x.stamina(8); return '靠著廟牆休息了一陣子。（體力 +8）'; } },
+      { text: '投 10 文香油錢，拜一拜', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.buff('luck', 1.5); return '銅錢落進香爐，叮的一聲，聽著就踏實。（本次探索更容易找到東西）'; } },
+      { text: '坐在廟簷下歇一會', fn: () => { x.stamina(8); return '靠著廟牆歇了一陣，腳底板總算不燙了。（體力 +8）'; } },
     ] }) },
   herbalist: { floors: ['q1', 'q2', 'g1', 'g2', 'f1', 'f2'], weight: 0.8, make: (x) => ({
     title: '迷路的採藥人', text: '一個背著竹簍的採藥人坐在路邊，腳踝腫了一大塊。',
     choices: [
-      { text: '扶他一程（體力 -6）', fn: () => { x.stamina(-6); x.rep(3); const id = U.pick(['mushroom', 'honey', 'dates']); x.item(id, 2); return `採藥人不停地道謝，還硬塞給你們兩份${INGREDIENTS[id].name}。（名聲 +3）`; } },
-      { text: '告訴他下山的路', fn: () => '採藥人道了謝，一拐一拐地走了。' },
+      { text: '扶他一程（體力 -6）', fn: () => { x.stamina(-6); x.rep(3); const id = U.pick(['mushroom', 'honey', 'dates']); x.item(id, 2); return `採藥人謝了一路，分手的時候，硬從竹簍裡塞給你們兩份${INGREDIENTS[id].name}。（名聲 +3）`; } },
+      { text: '告訴他下山的路', fn: () => '採藥人拱拱手，一拐一拐地走了。' },
     ] }) },
   campfire: { floors: ['q2', 'q4', 'g4', 'f3'], weight: 0.8, make: (x) => ({
     title: '熄滅的營火', text: '路邊有一堆剛熄滅不久的營火，旁邊還有幾根沒燒完的柴。',
     choices: [
       { text: '重新生火休息', fn: () => {
         if (Math.random() < 0.3) { x.fight(U.pick(x.floor.enemies)); return '火光引來了不速之客！'; }
-        x.stamina(15); return '暖烘烘的火讓大家的精神都好了起來。（體力 +15）'; } },
+        x.stamina(15); return '火一旺，大家都圍了過來，鞋襪烤得直冒白煙。（體力 +15）'; } },
       { text: '繼續趕路', fn: () => '你們踢散了灰燼，繼續前進。' },
     ] }) },
 
   // ============ 季節與節令限定（seasons：0 春 1 夏 2 秋 3 冬；months：月份） ============
   s_peach: { seasons: [0], floors: ['river', 'f1'], weight: 2.5, once: true, make: (x) => ({
-    title: '桃花流水', text: '上游的桃花開了，粉色的花瓣順著溪水一片片漂下來，在月光下看起來就像一條花河。',
+    title: '桃花流水', text: '上游的桃花開了，花瓣順著溪水往下漂，一片挨著一片，月光底下都看不見水了。',
     choices: [
-      { text: '撈些花瓣和落果', fn: () => { x.item('peach', 3); return '你們撈了滿滿一兜，還撿到幾顆熟透的仙桃。（仙桃 ×3）'; } },
-      { text: '和同伴並肩賞花', req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(6); return `${x.name}輕聲說：「明年……也一起來看吧。」（好感 +6）`; } },
+      { text: '撈些花瓣和落果', fn: () => { x.item('peach', 3); return '你們撈了滿滿一兜，花瓣底下還滾著幾顆熟透的仙桃。（仙桃 ×3）'; } },
+      { text: '和同伴並肩賞花', req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(6); return `花瓣漂過去一撥，又來一撥。${x.name}忽然開口：「明年，也一起來看吧。」（好感 +6）`; } },
     ] }) },
   s_qingming: { seasons: [0], floors: ['g1', 'g3'], weight: 2.5, once: true, make: (x) => ({
-    title: '清明掃墓人', text: '一位白髮老婦人提著竹籃，正在吃力地替一座沒有人祭拜的孤墳拔草。',
+    title: '清明掃墓人', text: '一位白髮老婦人把竹籃擱在一邊，彎著腰替一座沒有人祭拜的孤墳拔草，拔兩把，捶一下腰。',
     choices: [
-      { text: '幫忙整理墳頭（體力 -6）', fn: () => { x.stamina(-6); x.rep(5); const r = x.recipe(3, '家常'); return `老婦人一直道謝，還把籃子裡的青團分給你們吃${r ? `，還教了「${r}」的做法` : ''}。（名聲 +5）`; } },
-      { text: '上一炷香', fn: () => { x.buff('ward', 0.85); return '香的煙慢慢升了起來，四周的陰氣好像淡了一些。（本次探索受到的傷害 -15%）'; } },
+      { text: '幫忙整理墳頭（體力 -6）', fn: () => { x.stamina(-6); x.rep(5); const r = x.recipe(3, '家常'); return `老婦人掀開籃子上的布，把青團一個一個往你們手裡塞${r ? `，還教了「${r}」的做法` : ''}。（名聲 +5）`; } },
+      { text: '上一炷香', fn: () => { x.buff('ward', 0.85); return '青煙直直往上升，四周的陰氣散了些。（本次探索受到的傷害 -15%）'; } },
     ] }) },
   s_shoots: { seasons: [0], floors: ['f2', 'g2'], weight: 2.5, once: true, make: (x) => ({
     title: '春筍破土', text: '一場春雨過後，竹根旁冒出了一片嫩黃的筍尖。',
@@ -445,94 +445,94 @@ const EX_EVENTS = {
       { text: '挖筍', fn: () => { const n = x.has('herb') ? 6 : 3; x.item('bamboo', n); return `你們挖了 ${n} 根鮮嫩的春筍${x.has('herb') ? '，青苗還找到了最肥的那幾根' : ''}。（竹筍 ×${n}）`; } },
     ] }) },
   s_firefly: { seasons: [1], floors: ['river', 'f1', 'g2'], weight: 2, make: (x) => ({
-    title: '流螢之夜', text: '草叢裡飛起成千上萬的螢火蟲，亮到你們能看清楚彼此的臉。',
+    title: '流螢之夜', text: '草叢裡飛起成千上萬的螢火蟲，亮得連對方鼻尖上的汗都看得見。',
     choices: [
-      { text: '靜靜欣賞', fn: () => { x.aff(4); x.stamina(8); return '看著看著，連疲勞都忘了。（好感 +4、體力 +8）'; } },
-      { text: '抓幾隻裝進紗燈', fn: () => { x.rep(3); return '你們把螢火蟲裝進紗燈，準備帶回去掛在客棧門口。這麼亮的燈，路過的人一定會停下來看。（名聲 +3）'; } },
+      { text: '靜靜欣賞', fn: () => { x.aff(4); x.stamina(8); return '你們在草地上坐了下來。一隻螢火蟲停在鞋尖上，誰也沒敢動腳。（好感 +4、體力 +8）'; } },
+      { text: '抓幾隻裝進紗燈', fn: () => { x.rep(3); return '你們把螢火蟲裝進紗燈，準備帶回去掛在客棧門口。夜裡趕路的人，老遠就看得見。（名聲 +3）'; } },
     ] }) },
   s_coldspring: { seasons: [1], floors: ['q3'], weight: 2.5, once: true, make: (x) => ({
-    title: '地底寒泉', text: '現在明明是盛夏，地底暗河旁邊卻有一眼冒著寒氣的泉水，岩壁上還結滿了冰晶。',
+    title: '地底寒泉', text: '外頭正是盛夏，地底暗河旁邊卻有一眼寒泉，水面冒著白氣，岩壁上結滿了冰晶。',
     choices: [
       { text: '裝幾壺回去', fn: () => { x.item('spring', 2); return '用寒泉水鎮過的甜湯，客人一定喜歡。（靈泉水 ×2）'; } },
-      { text: '痛快地喝幾口', fn: () => { x.stamina(22); return '泉水冰得透進骨頭裡，身上的暑氣一下子全消了！（體力 +22）'; } },
+      { text: '痛快地喝幾口', fn: () => { x.stamina(22); return '一口下去，冰得後腦勺發疼，身上的暑氣一下子全消了！（體力 +22）'; } },
     ] }) },
   s_ghostfest: { months: [7], floors: ['g2', 'g3', 'g4'], weight: 3, once: true, make: (x) => ({
-    title: '中元普渡', text: '七月是鬼門打開的時候。墓園裡飄滿了沒有人祭拜的遊魂。牠們不會害人，只是肚子餓。',
+    title: '中元普渡', text: '七月，鬼門開了。墓園裡飄滿了沒有人祭拜的遊魂，不害人，只跟在後頭，聞你們身上的飯味。',
     choices: [
-      { text: '擺上供品（-60 文）', req: () => x.G.money >= 60, reqText: '銀兩不足', fn: () => { x.money(-60); x.rep(12); x.buff('ward', 0.8); return '遊魂們吃飽以後就一個一個散開了，有幾個還回頭向你們作了個揖。（名聲 +12、本次探索受到的傷害 -20%）'; } },
-      { text: '讓玄塵誦經超度', req: () => x.with('xuan'), reqText: '需要玄塵同行', fn: () => { x.exp(80); const c = x.curio(null, true); return `玄塵盤腿坐了下來，把一卷經從頭念到尾。念完最後一句，一個老鬼走上前，留下一件「${c}」當作謝禮。（經驗 +80）`; } },
+      { text: '擺上供品（-60 文）', req: () => x.G.money >= 60, reqText: '銀兩不足', fn: () => { x.money(-60); x.rep(12); x.buff('ward', 0.8); return '供品吃得乾乾淨淨。遊魂一個一個散去，有幾個還回頭向你們作了個揖。（名聲 +12、本次探索受到的傷害 -20%）'; } },
+      { text: '讓玄塵誦經超度', req: () => x.with('xuan'), reqText: '需要玄塵同行', fn: () => { x.exp(80); const c = x.curio(null, true); return `玄塵盤膝坐下，把一卷經從頭念到尾。最後一句念完，一個老鬼飄上前來，留下一件「${c}」當作謝禮。（經驗 +80）`; } },
       { text: '繞道而行', fn: () => '你們悄悄繞開了。' },
     ] }) },
   s_lantern: { months: [8], floors: ['market'], weight: 3, once: true, make: (x) => ({
-    title: '中秋燈謎', text: '夜市掛滿了花燈，每盞燈下面都掛著一張謎題，只要猜中就能拿走彩頭。',
+    title: '中秋燈謎', text: '夜市掛滿了花燈，盞盞底下都吊著一張謎題，猜中了，彩頭就歸你。',
     choices: [
-      { text: '讓白墨出手', req: () => x.with('mo'), reqText: '需要白墨同行', fn: () => { x.item('osmanthus', 2); x.money(120); return '白墨一連猜中了十二題，攤主只好哭喪著臉把彩頭全部搬了出來。（月桂花 ×2、120 文）'; } },
+      { text: '讓白墨出手', req: () => x.with('mo'), reqText: '需要白墨同行', fn: () => { x.item('osmanthus', 2); x.money(120); return '白墨一連猜中了十二題，後面幾題，攤主還沒念完{她|他}就答了。攤主哭喪著臉，把彩頭全搬了出來。（月桂花 ×2、120 文）'; } },
       { text: '自己試試', fn: () => { if (x.pattr('charm') >= 20 || Math.random() < 0.4) { x.item('osmanthus', 1); return '猜中了一題！（月桂花 ×1）'; } return '一題都沒猜中……只好買了盞兔子燈安慰自己。'; } },
     ] }) },
   s_maple: { seasons: [2], floors: ['f1', 'f3'], weight: 2.5, once: true, make: (x) => ({
-    title: '楓林狐影', text: '滿山都是紅色的楓葉，有幾隻小狐狸在落葉堆裡打滾玩耍。',
+    title: '楓林狐影', text: '滿山的楓葉都紅了，幾隻小狐狸在落葉堆裡打滾，滾得一身都是葉子。',
     choices: [
-      { text: '讓胡九娘打聲招呼', req: () => x.with('jiu'), reqText: '需要胡九娘同行', fn: () => { const c = x.curio('foxjade'); x.aff(5); return `小狐狸們圍著胡九娘撒嬌，臨走之前還叼來了一塊${c}。（好感 +5）`; } },
-      { text: '遠遠看著就好', fn: () => { x.item('osmanthus', 1); return '狐狸們跑遠以後，落葉堆裡留下了一枝月桂。（月桂花 ×1）'; } },
+      { text: '讓胡九娘打聲招呼', req: () => x.with('jiu'), reqText: '需要胡九娘同行', fn: () => { const c = x.curio('foxjade'); x.aff(5); return `小狐狸們圍著胡九娘，直往她裙子底下鑽，臨走還叼來了一塊${c}。（好感 +5）`; } },
+      { text: '遠遠看著就好', fn: () => { x.item('osmanthus', 1); return '狐狸跑遠了，落葉堆裡留下一枝月桂。（月桂花 ×1）'; } },
     ] }) },
   s_autumn: { seasons: [2], floors: ['g2', 'q1'], weight: 2.5, once: true, make: (x) => ({
-    title: '秋收山貨', text: '已經是深秋了，樹林裡到處都是熟透的山貨。',
+    title: '秋收山貨', text: '深秋了。樹林裡走兩步，腳邊就是一樣熟透的山貨。',
     choices: [
-      { text: '撿個痛快', fn: () => { x.item('mushroom', 3); x.item('dates', 3); x.item('honey', 1); return '香菇、紅棗、野蜂蜜，你們裝了滿滿一大袋回去。（香菇 ×3、紅棗 ×3、蜂蜜 ×1）'; } },
+      { text: '撿個痛快', fn: () => { x.item('mushroom', 3); x.item('dates', 3); x.item('honey', 1); return '香菇、紅棗、野蜂蜜，見一樣撿一樣，最後袋口都紮不攏了。（香菇 ×3、紅棗 ×3、蜂蜜 ×1）'; } },
     ] }) },
   s_icefish: { seasons: [3], floors: ['river'], weight: 3, once: true, make: (x) => ({
     title: '冰上垂釣', text: '溪面結了厚厚一層冰。你們鑿開一個冰洞，放下釣線……',
     choices: [
-      { text: '耐心等待', fn: () => { x.item('fish', 3); if (Math.random() < 0.35 || x.attr('speed') >= 25) { x.item('goldcarp', 1); return '你們釣上了三條肥魚，最後竟然還釣到一條金鱗鯉！（鮮魚 ×3、金鱗鯉 ×1）'; } return '你們凍得一直跺腳，總算釣上了三條肥魚。（鮮魚 ×3）'; } },
+      { text: '耐心等待', fn: () => { x.item('fish', 3); if (Math.random() < 0.35 || x.attr('speed') >= 25) { x.item('goldcarp', 1); return '三條肥魚接連上鉤。收竿的時候線又一沉，拉上來，是一條金鱗鯉！（鮮魚 ×3、金鱗鯉 ×1）'; } return '你們凍得一直跺腳，總算釣上了三條肥魚。（鮮魚 ×3）'; } },
     ] }) },
   s_hotspring: { seasons: [3], floors: ['q2', 'q3', 'f3'], weight: 2, make: (x) => ({
-    title: '雪夜溫泉', text: '岩縫裡冒著白霧，原來是一眼天然的溫泉。外面飄著雪，泉水卻是暖洋洋的。',
+    title: '雪夜溫泉', text: '岩縫裡冒著白霧，撥開枯草，底下是一眼溫泉。雪往水面上落，還沒碰著就化了。',
     choices: [
-      { text: '泡一泡再走', fn: () => { x.stamina(25); x.aff(3); return '你們從頭暖到腳，疲勞全都消失了。（體力 +25、好感 +3）'; } },
+      { text: '泡一泡再走', fn: () => { x.stamina(25); x.aff(3); return '泡到手指頭都皺了，才有人捨得起來。（體力 +25、好感 +3）'; } },
     ] }) },
   s_snowfox: { seasons: [3], floors: ['f4', 'f5'], weight: 2.5, once: true, make: (x) => ({
-    title: '雪夜白狐', text: '雪地裡有一隻全身雪白的狐狸蹲在狐冢前面，好像在等誰。',
+    title: '雪夜白狐', text: '雪地裡蹲著一隻白狐，背上已經積了一層雪。牠守在狐冢前面，不知在等誰。',
     choices: [
-      { text: '讓胡九娘上前', req: () => x.with('jiu'), reqText: '需要胡九娘同行', fn: () => { const c = x.curio('pearl'); x.aff(6); return `白狐和胡九娘互相看了很久，最後牠在雪地上留下一顆${c}，就消失在風雪裡了。（好感 +6）`; } },
-      { text: '分牠一些乾糧', fn: () => { x.exp(40); x.buff('luck', 1.4); return '白狐吃完以後朝你們點了點頭，然後帶著你們繞過一段危險的路。（經驗 +40、本次探索更容易找到東西）'; } },
+      { text: '讓胡九娘上前', req: () => x.with('jiu'), reqText: '需要胡九娘同行', fn: () => { const c = x.curio('pearl'); x.aff(6); return `白狐和胡九娘隔著幾步，你看我，我看你，誰也沒出聲。一陣風雪捲過去，白狐不見了，雪地上留著一顆${c}。（好感 +6）`; } },
+      { text: '分牠一些乾糧', fn: () => { x.exp(40); x.buff('luck', 1.4); return '白狐吃得一粒不剩，抖抖身上的雪，走在前頭，帶著你們繞過一段危險的路。（經驗 +40、本次探索更容易找到東西）'; } },
     ] }) },
   s_newyear: { months: [12], floors: ['market'], weight: 3, once: true, make: (x) => ({
-    title: '年貨大街', text: '快要過年了，夜市裡擺滿了南北各地的年貨，到處都是叫賣的聲音。',
+    title: '年貨大街', text: '快要過年了，夜市裡南北年貨堆得比人高，叫賣聲一家壓過一家。',
     choices: [
       { text: '辦年貨（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足', fn: () => { x.money(-100); const a = x.randRare(), b = x.randRare(); x.item(a, 1); x.item(b, 1); x.item('ham', 3); return `你們買到了${INGREDIENTS[a].name}、${INGREDIENTS[b].name}，還有三條上好的火腿。`; } },
-      { text: '逛逛就好', fn: () => { x.aff(3); return '熱熱鬧鬧地逛了一圈。（好感 +3）'; } },
+      { text: '逛逛就好', fn: () => { x.aff(3); return '這攤嚐一口，那攤嚐一口，逛完出來已經半飽了。（好感 +3）'; } },
     ] }) },
 
   // ============ 需要前置事件（flag） ============
   p_letter: { flag: 'keeperTold', floors: ['g3', 'g4'], weight: 3, once: true, cond: () => Story.dayAfter('keeperDay') && (!G.companions.xuan || Story.joinAfter('xuan')), make: (x) => ({
-    title: '將軍的家書', text: '一座半塌的墳裡露出一只鏽蝕的鐵匣。守墓人說過，將軍的親兵就葬在這一帶……',
+    title: '將軍的家書', text: '一座墳塌了半邊，土裡露出一只鏽蝕的鐵匣。守墓人說過，將軍的親兵就葬在這一帶。',
     choices: [
-      { text: '打開鐵匣', fn: () => { x.flag('generalLetter', true); x.exp(30); return '匣裡是一封泛黃的家書，落款「鎮北將軍」，寫的全是問妻兒冷暖的話。念給殭屍王聽，說不定有用。（獲得「將軍家書」，經驗 +30）'; } },
+      { text: '打開鐵匣', fn: () => { x.flag('generalLetter', true); x.exp(30); return '匣裡是一封泛黃的家書，落款「鎮北將軍」。沒有一句軍情，問的都是家裡柴火夠不夠、孩子的冬衣做了沒有。念給殭屍王聽，說不定有用。（獲得「將軍家書」，經驗 +30）'; } },
     ] }) },
   p_foxgift: { flag: 'foxWedding', floors: ['f3', 'f4'], weight: 3, once: true, make: (x) => ({
-    title: '狐新娘的回禮', text: '溪邊站著一位穿紅嫁衣的姑娘，身後拖著一條毛茸茸的尾巴。她就是那天晚上的狐新娘！「那天晚上，謝謝你們沒有打擾我們。」',
+    title: '狐新娘的回禮', text: '溪邊站著一位穿紅嫁衣的姑娘，裙襬底下拖著一條毛茸茸的尾巴。是那天晚上的狐新娘！「那天晚上，多謝你們沒有出聲。」',
     choices: [
-      { text: '收下回禮', fn: () => { x.item('osmanthus', 2); x.item('lingzhi', 1); x.aff(3); x.buff('luck', 1.3); return '她送了你們兩枝月桂和一株靈芝，還說今晚狐林的路會好走一些。（月桂花 ×2、靈芝 ×1、本次探索更容易找到東西）'; } },
+      { text: '收下回禮', fn: () => { x.item('osmanthus', 2); x.item('lingzhi', 1); x.aff(3); x.buff('luck', 1.3); return '她送了你們兩枝月桂和一株靈芝，說今晚狐林裡的路，她都打過招呼了。（月桂花 ×2、靈芝 ×1、本次探索更容易找到東西）'; } },
     ] }) },
   // v138（2026-12-18 使用者要求）：要先在客棧打好隕鐵菜刀（姜鐵兒在刀上認出爹的鑿痕），而且至少隔一天才會遇到。
   //   蠻力撬回隕鐵、古玩又已經不在身上（沒辦法打刀）的話，照舊拿到隕鐵就會遇到
   p_tiefather: { need: ['tie'], with: ['tie'], flag: 'meteorTaken', floors: ['q4', 'q5'], weight: 3, once: true,
     cond: () => { const f = G.dungeon.flags; return G.tools.includes('meteorknife') ? G.day > (Number.isFinite(f.tieForged) ? f.tieForged : -1) : (!f.meteorTie && !(G.curios || []).includes('meteor')); },
     make: (x) => ({
-    title: '父親的鑄劍爐', text: '石窟深處有一座廢棄的鑄劍爐，爐壁上刻著一個「姜」字。姜鐵兒愣住了。',
+    title: '父親的鑄劍爐', text: '石窟深處有一座廢棄的鑄劍爐，爐壁上刻著一個「姜」字。姜鐵兒的錘子從肩上滑了下來，咚地砸在地上。',
     choices: [
       // v149（2026-12-19 使用者要求「姜鐵兒的事件給的道具太多，少一個」）：不再給「姜家祖傳鍛鎚」（跟專屬支線的「爹的鐵砧錘」重複）。
       //   鐵兒看爐邊石頭上的錘痕，學會爹開大料的手法（隕鐵開天錘的條件改成 tieFather 這個旗標）
-      { text: '陪她走近看看', fn: () => { x.flag('tieFather', true); x.affTo('tie', 8); return '「這是爹的爐子……原來他真的在這裡鍛過鐵。」爐邊的大石頭上留著好幾道很深的錘痕，都是斜著打下去的。鐵兒照著那幾道痕比了比，掄起自己的錘子往石頭上一砸，石頭從中間裂成兩半。「原來爹是這樣開大料的。」（姜鐵兒好感 +8）'; } },
+      { text: '陪她走近看看', fn: () => { x.flag('tieFather', true); x.affTo('tie', 8); return '「是爹的爐子……他真的在這裡鍛過鐵。」爐邊的大石頭上留著好幾道錘痕，又深又斜。鐵兒把手掌貼上去比了比，退開一步，掄起自己的錘子往石頭上一砸，石頭從中間裂成兩半。「原來爹是這樣開大料的。」（姜鐵兒好感 +8）'; } },
     ] }) },
 
   // ============ 需要招攬特定夥伴（need：已加入客棧；with：要帶在身邊） ============
   c_mo_books: { need: ['mo'], with: ['mo'], floors: ['market'], weight: 3, once: true, make: (x) => ({
     // v161（作者 2026-12-20 回報「表現很奇怪」）：重寫。白墨的稱呼跟著主角性別變（{她|他}），學到的菜寫清楚是殘卷裡的一頁
-    title: '舊書攤的孤本', text: '夜市角落有個舊書攤，攤主是個打瞌睡的老頭。白墨從一疊發黃的舊書裡抽出一本線裝冊子，手指微微發抖：「這、這是《食經》的殘卷！聽說早就失傳了……」老頭眼睛都沒睜開：「一百二十文，不講價。」',
+    title: '舊書攤的孤本', text: '夜市角落有個舊書攤，攤主是個打瞌睡的老頭。白墨從一疊發黃的舊書裡抽出一本線裝冊子，翻開一頁，趕緊又合上，怕風吹壞了：「這、這是《食經》的殘卷！聽說早就失傳了！」老頭眼睛都沒睜開：「一百二十文，不講價。」',
     choices: [
-      { text: '買下來（-120 文）', req: () => x.G.money >= 120, reqText: '銀兩不足', fn: () => { x.money(-120); x.affTo('mo', 5); const r = x.recipe(4); return r ? `白墨等不及回去，就著攤子的燈翻了起來。殘卷被蟲蛀了大半，只有一頁還看得清楚，寫的是「${r}」的做法。白墨一個字一個字抄下來，嘴角一路都沒放下來過。（學會「${r}」、白墨好感 +5）` : '白墨把書抱在懷裡，一路走一路翻。蟲蛀得太厲害，一道完整的菜都拼不出來，{她|他}還是說，光是看到前人寫的字就值得了。（白墨好感 +5）'; } },
-      { text: '讓白墨跟攤主講價', fn: () => { if (Math.random() < 0.5) { const r = x.recipe(3); return r ? `白墨從紙張、裝訂一路講到書裡蛀了幾頁，老頭聽得頭昏腦脹，揮揮手：「好好好，散掉的那幾頁送你們，書我留著賣別人。」散頁上剛好有一道完整的菜，是「${r}」。（學會「${r}」）` : '白墨從紙張、裝訂一路講到書裡蛀了幾頁，老頭聽得頭昏腦脹，最後塞給你們一本舊曆書，叫你們別再吵他睡覺。'; } x.affTo('mo', 2); return '老頭睜開一隻眼：「懂行的人才會跟我講價。一百二十文，少一文都不賣。」白墨只好依依不捨地把書放回去。（白墨好感 +2）'; } },
+      { text: '買下來（-120 文）', req: () => x.G.money >= 120, reqText: '銀兩不足', fn: () => { x.money(-120); x.affTo('mo', 5); const r = x.recipe(4); return r ? `白墨等不及回去，借著攤子的燈就翻了起來。殘卷讓蟲蛀了大半，只有一頁還看得清楚，寫的是「${r}」的做法。白墨一個字一個字抄下來，吹乾，疊好，貼身收著。（學會「${r}」、白墨好感 +5）` : '白墨把書抱在懷裡，一路走一路翻，差點撞上人家的攤子。蟲蛀得太厲害，一道完整的菜都拼不出來。{她|他}倒不心疼錢：「能看到前人這筆字，值了。」（白墨好感 +5）'; } },
+      { text: '讓白墨跟攤主講價', fn: () => { if (Math.random() < 0.5) { const r = x.recipe(3); return r ? `白墨從紙張講到裝訂，又從裝訂講到書裡蛀了幾頁。老頭聽得頭昏腦脹，直揮手：「好好好，散掉的那幾頁送你們，書我留著賣別人。」散頁上剛好有一道完整的菜，是「${r}」。（學會「${r}」）` : '白墨從紙張講到裝訂，又從裝訂講到書裡蛀了幾頁。老頭聽得頭昏腦脹，塞給你們一本舊曆書：「拿去，拿去，別吵我睡覺。」'; } x.affTo('mo', 2); return '老頭睜開一隻眼：「懂行的人才會跟我講價。一百二十文，少一文都不賣。」白墨把書放回去，走出兩步，又回來替它撣了撣灰。（白墨好感 +2）'; } },
     ] }) },
   c_miao_lingzhi: { need: ['miao'], with: ['miao'], floors: ['g2', 'f2', 'f3'], weight: 3, once: true, make: (x) => ({
     title: '千年靈芝', text: '青苗忽然蹲下來，撥開一叢枯草：「這裡、這裡！它在跟我打招呼！」',
@@ -541,53 +541,53 @@ const EX_EVENTS = {
     ] }) },
   // v140：爹娘上門道謝改到隔天早上（story-09.js 的 v140_cavein，名聲 +15 在那裡給）
   c_shan_cavein: { need: ['shan'], floors: ['q2', 'q3'], weight: 3, once: true, make: (x) => ({
-    title: '坑道塌方', text: '前面傳來轟隆一聲巨響，是坑道塌了！碎石堆裡有人在喊救命，原來是幾個偷偷跑來挖礦的少年。',
+    title: '坑道塌方', text: '前面轟隆一聲，坑道塌了！灰還沒落定，碎石堆裡就有人在喊救命，是幾個偷偷跑來挖礦的少年。',
     choices: [
-      { text: '讓鐵山撐住橫樑', req: () => x.with('shan'), reqText: '需要鐵山同行', fn: () => { x.stone(8); x.exp(30); x.flag('caveinDay', G.day); return '鐵山扛住了千斤重的橫樑，少年們一個一個爬了出來，每個人頭上都挨了他一記爆栗。少年們問了客棧的名字，說回去要讓爹娘上門道謝。（石材 +8、經驗 +30）'; } },
-      { text: '動手搬石頭（體力 -20）', fn: () => { x.stamina(-20); x.rep(8); return '你們搬了大半個時辰，總算把人救出來了。（名聲 +8）'; } },
+      { text: '讓鐵山撐住橫樑', req: () => x.with('shan'), reqText: '需要鐵山同行', fn: () => { x.stone(8); x.exp(30); x.flag('caveinDay', G.day); return '鐵山拿肩膀扛住了千斤重的橫樑，少年們一個一個爬了出來，一人頭上挨了他一記爆栗。幾個人捂著腦袋問了客棧的名字，說回去要讓爹娘上門道謝。（石材 +8、經驗 +30）'; } },
+      { text: '動手搬石頭（體力 -20）', fn: () => { x.stamina(-20); x.rep(8); return '你們搬了大半個時辰，手掌都磨出了血泡，總算把人救出來了。（名聲 +8）'; } },
     ] }) },
   // 打贏無名劍意才算發生過（explore.js 的 EX_AFTER.qing_sword 記下來）；離開或打輸了，以後還會再遇到
   c_qing_sword: { with: ['qing'], floors: ['g4', 'g5'], weight: 2.5, noflag: 'ev_c_qing_sword', make: (x) => ({
-    title: '劍冢', text: '亂石堆裡插著數不清的斷劍。忽然有一股劍意對準了蘇嵐，還傳來一個聲音：「拔劍。」',
+    title: '劍冢', text: '亂石堆裡插著數不清的斷劍，風一過，嗡嗡地響。一股劍意忽然對準了蘇嵐，有個聲音說：「拔劍。」',
     choices: [
       { text: '讓蘇嵐應戰', fn: () => { x.fight(['swordwill', 42], { elite: true, after: 'qing_sword' });   /* v157：劇情異種無名劍意（battle-11 的 v157storyel） */ return '「青嵐劍派蘇嵐，請賜教！」'; } },
-      { text: '拉著蘇嵐離開', fn: () => '蘇嵐被你拉著走，還回頭看了好幾眼。' },
+      { text: '拉著蘇嵐離開', fn: () => '蘇嵐被你拉著走，一路回頭，手還按在劍柄上。' },
     ] }) },
   c_lian_herbs: { with: ['lian'], floors: ['river', 'q1', 'g1'], weight: 2.5, once: true, make: (x) => ({
-    title: '野菜地', text: '阿蓮眼睛一亮：「這一片都是能吃的野菜！包餛飩最好吃了！」',
+    title: '野菜地', text: '阿蓮蹲下去翻葉子：「這個能吃，這個也能吃！少掌櫃，這一片都是野菜！包餛飩最好吃了！」',
     choices: [
-      { text: '幫她一起挖', fn: () => { x.item('veg', 4); const c = x.G.companions.lian; c.attr.cook = Math.min(100, c.attr.cook + 1); x.aff(3); return '你們挖了一大把野菜，阿蓮說明天要包一桌野菜餛飩。（青菜 ×4、阿蓮廚藝 +10、好感 +3）'; } },
+      { text: '幫她一起挖', fn: () => { x.item('veg', 4); const c = x.G.companions.lian; c.attr.cook = Math.min(100, c.attr.cook + 1); x.aff(3); return '你們挖了一大把野菜，阿蓮拿衣襟兜著，說明天要包一桌野菜餛飩。（青菜 ×4、阿蓮廚藝 +10、好感 +3）'; } },
     ] }) },
   c_jiu_friend: { need: ['jiu'], with: ['jiu'], floors: ['market', 'f1'], weight: 3, once: true, make: (x) => ({
-    title: '五百年的老相識', text: '一個賣糖人的老頭盯著胡九娘看了半天：「……九姑娘？妳一點都沒變啊！」',
+    title: '五百年的老相識', text: '一個賣糖人的老頭盯著胡九娘，手裡的糖絲都拉斷了：「九姑娘？妳一點都沒變啊！」',
     choices: [
-      { text: '聽他們敘舊', fn: () => { const c = x.curio('foxjade'); x.aff(6); return `原來老頭是一隻修成人形的老狸貓。分別的時候，他塞給胡九娘一塊${c}，說：「替我向二十年前請妳吃麵的那個人類小子問好。」（好感 +6）`; } },
+      { text: '聽他們敘舊', fn: () => { const c = x.curio('foxjade'); x.aff(6); return `老頭是一隻修成人形的老狸貓，笑起來鬍子還會抖。分別的時候，他塞給胡九娘一塊${c}：「二十年前請妳吃麵的那個人類小子，替我問聲好。」（好感 +6）`; } },
     ] }) },
   c_xuan_array: { need: ['xuan'], with: ['xuan'], floors: ['g3', 'g5'], weight: 3, once: true, make: (x) => ({
-    title: '師父的符陣', text: '玄塵在一座石台前面停了下來：「這是我師父留下來的鎮邪陣……它的陣眼鬆動了。」',
+    title: '師父的符陣', text: '玄塵在一座石台前面停了下來，拿袖子一抹，灰底下露出硃砂畫的線：「這是我師父留下來的鎮邪陣……陣眼鬆了。」',
     choices: [
-      { text: '幫{她|他}重新布陣', fn: () => { x.exp(60); x.buff('ward', 0.75); x.aff(5); return '陣法重新亮了起來，四周的陰氣一下子退得乾乾淨淨。（經驗 +60、本次探索受到的傷害 -25%、好感 +5）'; } },
+      { text: '幫{她|他}重新布陣', fn: () => { x.exp(60); x.buff('ward', 0.75); x.aff(5); return '硃砂線從陣眼一路亮到陣腳，四周的陰氣退得乾乾淨淨。（經驗 +60、本次探索受到的傷害 -25%、好感 +5）'; } },
     ] }) },
   c_tie_scrap: { with: ['tie'], floors: ['q1', 'q2'], weight: 2.5, once: true, make: (x) => ({
     title: '廢鐵山', text: '姜鐵兒在一堆廢棄礦具前挽起袖子：「這些都還能回爐！」',
     choices: [
-      { text: '讓她挑', fn: () => { x.stone(10); const t = Math.random() < 0.5 ? x.tool() : null; return `鐵兒挑出一堆好鐵，順手連壓在下頭的幾塊上好青石條也一起搬了回來……（石材 +10${t ? `，還打出了${t}` : ''}）`; } },
+      { text: '讓她挑', fn: () => { x.stone(10); const t = Math.random() < 0.5 ? x.tool() : null; return `鐵兒挑出一堆好鐵，連壓在下頭的幾塊青石條都沒放過，一起搬了回來。（石材 +10${t ? `，還打出了${t}` : ''}）`; } },
     ] }) },
   c_duo_mural: { need: ['mo', 'xuan'], with: ['mo', 'xuan'], floors: ['g5', 'g6'], weight: 3, once: true, make: (x) => ({
-    title: '陵墓壁畫', text: '墓道兩邊畫滿了壁畫，上面記著鎮北將軍的一生。' + ['mo', 'xuan'].filter((id) => x.with(id)).map((id) => COMPANIONS[id].name).join('和') + '在壁畫前面站了很久。',
+    title: '陵墓壁畫', text: '墓道兩邊畫滿了壁畫，一幅接著一幅，記的是鎮北將軍的一生。' + ['mo', 'xuan'].filter((id) => x.with(id)).map((id) => COMPANIONS[id].name).join('和') + '一幅一幅看過去，越走越慢。',
     choices: [
-      { text: '仔細研讀', fn: () => { x.exp(100); const r = x.recipe(5); return `最後一幅壁畫畫的是將軍打勝仗回來的慶功宴${r ? `，宴席上的菜式居然一道一道都畫了下來（學會「${r}」）` : ''}。（經驗 +100）`; } },
+      { text: '仔細研讀', fn: () => { x.exp(100); const r = x.recipe(5); return `最後一幅，畫的是將軍打了勝仗回來，擺的慶功宴${r ? `，宴席上的菜式居然一道一道都畫了下來（學會「${r}」）` : ''}。（經驗 +100）`; } },
     ] }) },
 };
 
 // 救出夥伴後的對話
 const EX_RECRUIT = {
   tie: [
-    ['tie', '呼……可算得救了！謝謝你們！我叫姜鐵兒，是鑄劍世家的女兒。'],
-    ['tie', '我是來找傳說中的「天外隕鐵」的，誰知坑道一塌把我堵裡頭三天，連鹽都沒有，烤蜥蜴咬起來跟草鞋底一樣……'],
-    ['player', '聽起來太慘了，要不要先來我們客棧吃頓熱騰騰的飽飯？'],
-    ['tie', '熱、熱騰騰的飯？！去！馬上就去！……放心，我可以幫你們打雜抵飯錢！'],
-    ['player', '不用抵啦，就請妳吃頓飯而已……'],
+    ['tie', '呼，可算得救了！謝謝你們！我叫姜鐵兒，是鑄劍世家的女兒。'],
+    ['tie', '我是來找傳說中的「天外隕鐵」的，誰知坑道一塌，把我堵在裡頭三天！連鹽都沒有，烤蜥蜴咬起來跟草鞋底一樣……'],
+    ['player', '三天？！走，先上我們客棧，吃頓熱騰騰的飽飯再說。'],
+    ['tie', '熱、熱騰騰的飯？！去！馬上就去！放心，我不白吃，我幫你們打雜抵飯錢！'],
+    ['player', '不用抵啦，就一頓飯。'],
     ['tie', '那哪行！我爹說吃人一碗飯，要還人一把刀！對了，你們灶房菜刀鈍不鈍？吃完我先幫你們打三把！走走走，客棧在哪邊？'],
     // v140：隊伍還要往下走，救出來的人先自己去客棧
     ['player', '客棧在山腳下的桃溪鎮，叫雲來客棧。我們還要往裡面走一段，妳先過去，跟店裡的人說是我請的。'],
@@ -595,8 +595,8 @@ const EX_RECRUIT = {
     ['narr', '姜鐵兒加入了！'],
   ],
   xuan: [
-    ['xuan', '無量天尊……貧道玄塵，多謝施主救命之恩！'],
-    ['xuan', '貧道是偷偷溜下山來捉妖的，結果妖沒有捉到，自己還差點被殭屍當成宵夜……'],
+    ['xuan', '無量天尊！貧道玄塵，多謝施主救命之恩！'],
+    ['xuan', '貧道是偷偷溜下山來捉妖的。妖沒捉到，倒差點成了殭屍的宵夜。'],
     ['player', '要不要來我們客棧歇歇腳？'],
     ['xuan', '客棧？有飯吃嗎？……咳，貧道是說，降妖除魔，義不容辭！'],
     ['player', '（玄塵剛剛先問的明明是有沒有飯吃。）'],

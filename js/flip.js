@@ -9,23 +9,23 @@
 const FLIP_IDS = ['qing', 'mo', 'shenyan', 'xuan'];
 const FLIP = {
   qing: {
-    f: { look: { ...LOOKS.qing }, title: '劍修', bio: '青嵐劍派下山歷練的女弟子，打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
-    m: { look: { ...LOOKS.qing, skin: '#e8b890', style: ['topknot', 'headband'] }, title: '劍修', bio: '青嵐劍派下山歷練的少年弟子，打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急、腳程快，最愛吃辣。' },
+    f: { look: { ...LOOKS.qing }, title: '劍修', bio: '青嵐劍派的女弟子，下山歷練時打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急，腳程快，吃什麼都要先找辣椒罐。' },
+    m: { look: { ...LOOKS.qing, skin: '#e8b890', style: ['topknot', 'headband'] }, title: '劍修', bio: '青嵐劍派的少年弟子，下山歷練時打破了雲伯的花瓶賠不起，只好留下來跑堂抵債。性子急，腳程快，吃什麼都要先找辣椒罐。' },
   },
   mo: {
     m: { look: { ...LOOKS.mo }, title: '書生', bio: COMPANIONS.mo.bio },
     f: { look: { ...LOOKS.mo, skin: '#f8dcc0', style: ['long', 'scholarcap'] }, title: '女書生',
-      bio: '女扮男裝考了三次科舉，三次落榜。字寫得好，算盤打得更好；滿口之乎者也，「在下」兩個字改不掉，心腸其實很軟。' },
+      bio: '女扮男裝考了三次科舉，三次落榜。字寫得好，算盤打得更好。滿口之乎者也，「在下」兩個字改不掉，心腸倒是軟的。' },
   },
   shenyan: {
     m: { look: { ...LOOKS.shenyan }, title: '捕快', bio: COMPANIONS.shenyan.bio },
     f: { look: { ...LOOKS.shenyan, skin: '#f3cba8', style: ['ponytail', 'hat'] }, title: '女捕快',
-      bio: '縣衙派駐桃溪鎮的女捕快，為了查荒山古墓一帶的失蹤案住進客棧。平常不太笑，做事一板一眼，衙門裡的男捕快都怕她三分。吃麵一定要加兩勺辣油。' },
+      bio: '縣衙派駐桃溪鎮的女捕快，為了查荒山古墓一帶的失蹤案住進客棧。不太笑，做事一板一眼，衙門裡的男捕快見了她都繞著走。吃麵一定要加兩勺辣油。' },
   },
   xuan: {
     m: { look: { ...LOOKS.xuan }, title: '小道士', bio: COMPANIONS.xuan.bio },
     f: { look: { ...LOOKS.xuan, skin: '#f8dcc0', style: ['long', 'bun'], acc: '#4a6ab0' }, title: '小道姑',
-      bio: '二十歲，從山上道觀偷溜下山捉妖的小道姑，道行不深、膽子不小，在亂葬崗被屍群困了三天三夜。嘴饞，最怕師父的戒尺。' },
+      bio: '二十歲，從山上道觀偷溜下山捉妖的小道姑。道行不深，膽子不小，在亂葬崗被屍群困了三天三夜。嘴饞，一提師父的戒尺就縮手。' },
   },
 };
 
