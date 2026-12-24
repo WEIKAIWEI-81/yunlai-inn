@@ -8,7 +8,6 @@
 .cbrow .capped b { color: #b06a00; }
 .cbrow .cb-qi b { color: #2f6fc0; }
 .wpn-btn .acc-sep { font-style: normal; color: #b08a50; margin: 0 1px; }
-.wpn-ic.acc { background: #2f7a7a; border-radius: 50%; }
 .wpn-row.nofit { opacity: 0.55; }
 .only-tag { font-size: 10px; padding: 0 4px; border: 1px solid var(--gold-deep); color: #a05a00; background: #fff4d8; border-radius: 2px; }
 .gear-tabs { margin: 6px 0; }
@@ -36,7 +35,6 @@
 .ex-order .eo.cur { transform: scale(1.18); border-color: #e0a020; box-shadow: 0 0 0 2px rgba(255, 210, 80, .6); z-index: 1; }
 .ex-order .eo i { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 9px; background: #e0a020; color: #fff; border-radius: 6px; padding: 0 2px; }
 .ex-order .eo.last i { background: #6a6a8a; }
-.ex-qipot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; }
 
 /* ===== [v25-ops.css] ===== */
 /* ============================================================
@@ -511,13 +509,6 @@ img.ii.wt4 { filter: drop-shadow(0 0 2px rgba(190, 140, 255, .7)); }
 .c32-l .mate-tags .role { flex-basis: 100%; text-align: center; border: 0; background: none; color: var(--ink2); font-size: 11px; padding: 0; }
 .c32-l .mate-tags > span.school, .c32-l .mate-tags > span.rar { flex: 0 0 auto; }
 
-/* —— 探索：畫面上方的進度與資源 —— */
-#ex-hud { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 2px; padding: 3px 7px; background: rgba(20, 12, 6, .62); border: 1px solid rgba(240, 200, 120, .45); color: #f0e0c0; pointer-events: none; font-size: 12px; z-index: 2; }
-#ex-hud[hidden], body:not([data-phase="explore"]) #ex-hud { display: none; }
-#ex-hud .ex-nodes, #ex-hud .ex-res { margin: 0; font-size: 12px; gap: 4px; }
-#ex-hud .ex-nodes i { width: 9px; height: 9px; border-width: 1px; }
-#ex-hud .ex-res > span:first-child, #ex-hud .ex-res small, #ex-hud .ex-nodes > span { color: #e8d4b0; }
-#ex-hud .ex-nodes small { color: #ffb0a0; }
 .rumor-need .rn.unk { background: #ece4d4; border-color: #a89878; border-style: dashed; color: #8a7a5a; }
 
 /* 表情符號換成的像素圖示 */
@@ -820,13 +811,6 @@ img.i38.in38 { display: inline-block; width: 16px; height: 16px; vertical-align:
 .d39-fav { font-style: normal; font-size: 11px; padding: 0 4px; background: var(--red); color: #fff; }
 .d39-opt small { color: var(--ink2); font-size: 11px; }
 .d39-eff { margin-left: 6px; color: var(--ink2); font-size: 11px; }
-.d39-lair, .d39-carry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; padding: 5px 8px; border: 2px solid var(--paper3); background: var(--paper-hi); font-size: 13px; }
-.d39-lair { border-color: #8a3a2a; background: #fbe8e0; color: #6a2010; }
-.d39-lair span { flex: 1 1 160px; }
-.d39-carry b { color: var(--ink); }
-.d39-carry small { flex: 1 1 120px; color: var(--ink2); font-size: 11px; }
-.d39-carry.done { opacity: .75; }
-.d39-k { font-size: 11px; padding: 0 5px; background: var(--ink); color: var(--paper); }
 
 /* —— 道具欄、帶菜出門的格子（v39bag） —— */
 .b39-bag { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; margin: 6px 0 2px; padding: 4px; background: var(--paper-hi); border: 2px solid var(--paper3); }
@@ -2059,7 +2043,7 @@ body.rp66 #topbar { display: none; }
 #rp66bar .btn { flex: none; }
 @keyframes rp66blink { 50% { opacity: 0.55; } }
 /* 重播的時候不能操作：探索按鈕、隨身物品、回氣藥收起來；戰法只看不能點 */
-body.rp66 .ex-acts.col, body.rp66 .ex-floorbtn, body.rp66 .ex-qipot, body.rp66 .b39-bag { display: none !important; }
+body.rp66 .ex-acts.col, body.rp66 .ex-floorbtn, body.rp66 .b39-bag { display: none !important; }
 body.rp66 .ex-tacbar { pointer-events: none; opacity: 0.75; }
 @media (max-width: 700px) {
   #rp66bar { gap: 6px; padding: 3px 6px; min-height: 34px; margin: 2px 2px 0; }
@@ -2890,7 +2874,6 @@ img.ore111.big { width: 28px; height: 28px; }
 .fg111-cats { display: flex; gap: 6px; margin: 2px 0 6px; flex-wrap: wrap; }
 .shop-list.fg111-list { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .shop-item.fg111 { align-items: stretch; }
-.shop-item.fg111 > .wpn-ic { flex: none; align-self: flex-start; margin-top: 3px; }
 .shop-item.fg111.unk { opacity: .55; }
 .fg111-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fg111-top { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
@@ -3143,7 +3126,7 @@ body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
 .g136-cell b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g136-cell.none { color: #b0a080; }
 .g136-cell.none em { font-style: normal; width: 22px; text-align: center; }
-.g136-cell img, .g136-cell .wpn-ic { flex: none; }
+.g136-cell img { flex: none; }
 @media (max-width: 520px) {
   .g136-slot b { font-size: 11px; }
   .g136-team { grid-template-columns: 1fr 1fr 1fr; }
@@ -3187,6 +3170,8 @@ body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
 .toast.skip143 b { display: block; margin-bottom: 2px; }
 .toast.skip143 ul { margin: 0; padding-left: 18px; }
 .toast.skip143 li { line-height: 1.6; }
+.toast.skip143::after { content: '×'; position: absolute; top: 2px; right: 8px; font-size: 16px; line-height: 1.4; color: var(--ink2); }   /* v203：點一下就收，看得出來可以點 */
+.toast.skip143 { position: relative; padding-right: 28px; }
 
 /* ===== [v147note] 收成奇遇、搜刮到的傳聞改成跳框 ===== */
 .note147 { margin: 8px 0; padding: 8px 10px; background: #fff7e0; border: 2px solid #d8b870; border-radius: 4px; line-height: 1.6; }
@@ -3674,7 +3659,7 @@ img { image-rendering: pixelated; }
 #ops-strip .st-dot i { font: 700 10px/12px var(--font); }
 /* 11. 圓角統一：面板和卡片是直角或 2px，只有說話泡泡、圓點、菜系膠囊保留圓角 */
 .duel-panel, .dside, .drule, .ds-review { border-radius: 0; }
-body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar-foe, .fb-row, .ens-main, #inn42 .m42, .tr130, .warn44, .cmb-line, .sig-row, .mq-btn, .mq-prog, .ch163-tag, .tk42-chip, .src-sum span, #ops-strip .st-rest, #ops-strip .st-warn { border-radius: var(--r-px); }
+body.ops-m #ops-strip, #top44, #bot114, .cl54-card, .sv63-slot, .sv63-brief, .ar-foe, .fb-row, .ens-main, #inn42 .m42, .tr130, .warn44, .cmb-line, .sig-row, .mq-btn, .mq-prog, .ch163-tag, .tk42-chip, #ops-strip .st-rest, #ops-strip .st-warn { border-radius: var(--r-px); }
 /* 12. 觸控裝置上太小的按鈕拉到 32px */
 @media (pointer: coarse) {
   .help-q, .mf44-dir { min-width: 32px; min-height: 32px; }
@@ -4046,3 +4031,41 @@ table.market.crop181 td:nth-child(2) { white-space: nowrap; }
 
 /* ===== [v197seen] 演過的劇情自動跳過的時候，對話框藏起來（ui-06.js 的 Skip143、Seen197） ===== */
 body.skip197 #dialog { visibility: hidden; }
+
+/* ===== [v203ui] 使用上的修正（2026-12-24 介面精查，程式在 ui-07.js 的 [v203ui]） ===== */
+/* 沒有標題的確認視窗：第一行字讓開右上角的「×」 */
+.modal-x + .modal-body > p:first-child { padding-right: 24px; }
+@media (min-width: 481px) { .mg42-modal .md42-head { padding-right: 36px; } }   /* 菜色說明右上角的售價也是；更窄的時候售價自己一行 */
+/* 現在不能按、但按了會說原因的按鈕（UI.why）：樣子跟灰色按鈕一樣 */
+:is(.btn, .job, .sk-up)[aria-disabled="true"] { opacity: .45; cursor: var(--c81-no); }
+.btn[aria-disabled="true"]:hover { background: var(--paper2); }
+.btn.primary[aria-disabled="true"]:hover { background: var(--red); }
+.btn[aria-disabled="true"]:active { transform: none; }
+/* 提示：手機上不要蓋住頂端列的銀兩，改在頂端列的下面；視窗開著時貼著最上緣，不蓋住視窗裡正在看的內容 */
+body.ops-m #toasts { top: calc(var(--tb145, 0px) + 12px + var(--sa-t)); }
+#modal.show ~ #toasts, body.ops-m #modal.show ~ #toasts { top: calc(6px + var(--sa-t)); }
+/* 年底結局頁：達成成就的提示放到下面，不要蓋住上面的客棧評價 */
+body:has(.title-screen.ending) #toasts, body.ops-m:has(.title-screen.ending) #toasts { top: auto; bottom: calc(12px + var(--sa-b)); }
+/* 結局畫廊的「結局／成就」：捲動時留在最上面 */
+.gal203 { position: sticky; top: -1px; z-index: 2; padding: 4px 0; background: var(--paper); }
+.gal203 .btn small { font-weight: normal; opacity: .85; }
+/* 年底結局頁：萬象之卷是淺色底，字要用深色 */
+.ending .collect { color: var(--ink); }
+/* 開門前那一格：第一輪第一次踢館之前，多一行說明 */
+#feed .duel203 { color: var(--ink2); font-size: 12px; }
+body.ops-m #feed .duel203 { color: var(--paper3); }
+/* 焦點停在整頁上時不用畫框（鍵盤用） */
+#tab-body:focus, .night-panel:focus { outline: none; }
+/* 營業：暫停按下去的時候亮起來 */
+.biz-speed .btn[data-act="hold203"].on { background: var(--gold2); }
+/* 手機：研發的鍋子和「試做！」釘在分頁下面，選下面的食材時看得到鍋子裡有什麼、按得到 */
+@media (max-width: 760px) and (min-height: 641px) and (orientation: portrait) {
+  body.ops-m .pot203 { position: sticky; top: calc(var(--stg144, 0px) + var(--sa-t) + var(--tabs203, 53px)); z-index: 5; }
+  body.ops-m .pot203 .pot { flex-wrap: nowrap; padding: 6px; gap: 6px; }
+  body.ops-m .pot203 .pot-slots { gap: 4px; }
+  body.ops-m .pot203 .pot-slot { flex: 1 1 46px; width: auto; min-width: 0; max-width: 62px; height: 46px; }
+  body.ops-m .pot203 .pot-slot small { white-space: nowrap; font-size: 10px; }   /* 四、五個字的食材名排得下 */
+  body.ops-m .pot203 .research-res { margin: 0; }
+}
+/* 手機沒有音樂檔可以選，載不到音樂時不要多出「載入音樂」 */
+@media (pointer: coarse) { .tb-bgm .bgm-load { display: none; } }

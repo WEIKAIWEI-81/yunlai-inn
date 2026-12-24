@@ -72,7 +72,7 @@ const Visit107 = {
     if (typeof document === 'undefined') return;
     const np = document.querySelector('#panel .night-panel');
     if (!np || !np.querySelectorAll) return;
-    for (const b of np.querySelectorAll('[data-act="visitorTalk"],[data-act="sagaTalk"]')) b.disabled = false;
+    for (const b of np.querySelectorAll('[data-act="visitorTalk"],[data-act="sagaTalk"]')) { b.disabled = false; b.removeAttribute('aria-disabled'); delete b.dataset.why; }   // v203：UI.why 寫的「不能按」也一起拿掉
   },
 };
 if (typeof window !== 'undefined') window.Visit107 = Visit107;
@@ -951,11 +951,6 @@ const Smith130 = {
   strMul(id) { const F = FORGE130; return Math.max(F.STR_MIN, Math.min(F.STR_MAX, F.STR_BASE + Smith130.str(id) / F.STR_DIV)); },
   // v132：有特殊效果（特殊能力，或不是加點數的那幾種奇效）
   special(id) { const S = Smith130.of(id); return !!(S.tr || FORGE130.SP_ODD.includes(S.odd)); },
-  // 能力：兵器、飾品看那一路（武力或靈力），防具看防禦；不算身上的裝備（v132 起成功率改看體魄，這個沒有再用到）
-  ab(id, R) {
-    const d = Forge.d(R), k = R.k === 'a' ? 'def' : Forge.lineOf(R.k, d) === 'S' ? 'ling' : 'wu';
-    try { const b = State.cb(id); return Math.max(0, (b && b[k]) || 0); } catch (e) { return 0; }
-  },
   // 姜鐵兒學會趁熱打鐵了沒
   hot() { try { return Skills.learned('tie').some(s => s.name === '趁熱打鐵'); } catch (e) { return false; } },
   // 少掌櫃的姜家鍛法（PLAYER_SKILLS.hammer，戀人時 forge 會換成較高的值）
@@ -1574,7 +1569,7 @@ const Work147 = {
   // v152（2026-12-19 使用者回報「夥伴的對話氣泡只有前幾天有，後來有時候一整天都看不到」）：Sim 每天重用同一個物件，
   //   全店的說話間隔 S.say147 沒有歸零，隔天會被前一天最後一句的時間（傍晚）擋住，幾乎整天都不能說。開門時一起清掉
   reset(S) { Work147.fx = []; if (S) S.say147 = null; },
-  desk(S) { return (S.workers || []).find((w) => w.job === 'desk') || null; },
+  desk(S) { return (S && S.deskHere && S.deskHere()) || null; },   // 早上還在睡的不算
   // 說一句（沒有畫面時不說，也不動亂數）
   say(S, w, ev) {
     if (!S || !S.speechOn || !w) return false;
@@ -2409,7 +2404,7 @@ const Gather158 = {
     const rows = own.map(t => {
       const d = TOOLS[t], at = on.indexOf(t);
       const btn = t === cur ? `<button class="btn sm" data-act="gt158Off" data-t="${t}">卸下</button>`
-        : at >= 0 ? `<button class="btn sm" disabled>裝在第 ${at + 1} 格</button>`
+        : at >= 0 ? `<button class="btn sm" data-act="gt160Put" data-t="${t}" data-i="${i}" ${UI.why(`已經裝在第 ${at + 1} 格了`)}>第 ${at + 1} 格</button>`
         : `<button class="btn sm primary" data-act="gt160Put" data-t="${t}" data-i="${i}">${cur ? '換上' : '裝上'}</button>`;
       return `<div class="shop-item ${at >= 0 ? 'using' : ''}">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>${btn}</div>`;
     }).join('');
@@ -2534,9 +2529,7 @@ const Duo160 = (function () {
       for (let i = 0; i < 6; i++) { const q = t * 1.1 + i * Math.PI / 3; px(g, mx + Math.cos(q) * 10, my + Math.sin(q) * 4 + ((t * 6 + i * 3) % 6) - 3, 1, 1, i % 2 ? c : '#ffd0d8'); }
     },
     glow(g, a, b, t, c) {
-      g.globalAlpha = 0.16 + 0.08 * Math.sin(t * 2);
-      g.fillStyle = c; g.beginPath(); g.ellipse((a.x + b.x) / 2, a.y - 8, (b.x - a.x) / 2 + 9, 10, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; Entry201.pool(g, (a.x + b.x) / 2, a.y - 8, (b.x - a.x) / 2 + 12, 12, c, c, 0.2 + 0.1 * Math.sin(t * 2));
     },
   };
   return {
@@ -2764,10 +2757,11 @@ const Dish163 = {
   broke(S, o) { if (Dish163.on(S) && o.dish163) { o.dish163 = 0; S.dish.cap = Math.max(0, S.dish.cap - 1); S.dish.broken++; } },
   breakOne(S, t) { if (Dish163.on(S) && t && t.dish163 > 0) { t.dish163--; S.dish.cap = Math.max(0, S.dish.cap - 1); S.dish.broken++; } },
   // 桌子收好（或客人氣走、桌子直接空出來）：碗盤進待洗堆；二樓有吊籃時先放著，等吊籃送下來
-  fromTable(S, t) {
+  //   gone：客人氣走的那一桌沒有人去收，不會有空盤放進吊籃，所以直接算進待洗堆（不然碗盤會一直留在樓上）
+  fromTable(S, t, gone) {
     if (!Dish163.on(S) || !t || !t.dish163) return;
     const n = t.dish163; t.dish163 = 0;
-    if (S.lift && t.x >= SCENE.F2) S.dish.up += n; else S.dish.dirty += n;
+    if (!gone && S.lift && t.x >= SCENE.F2) S.dish.up += n; else S.dish.dirty += n;
   },
   liftDown(S) { if (Dish163.on(S) && S.dish.up) { S.dish.dirty += S.dish.up; S.dish.up = 0; } },
   // 每一格對一次帳：找不到的碗盤（客人走了、做好沒人要的菜）都算進待洗堆
@@ -2796,7 +2790,7 @@ const Dish163 = {
     const cl = w.job === 'cleaner';
     if (!cl) {
       if (w.job !== 'cook' && w.job !== 'waiter') return false;
-      if (S.cleaners.length && D.clean > 0) return false;   // 有雜役就讓雜役洗，除非乾淨的已經用完
+      if (S.upN(S.cleaners) && D.clean > 0) return false;   // 有雜役就讓雜役洗，除非乾淨的已經用完
     }
     const n = Math.min(D.dirty, DISH163.batch[cl ? 'cleaner' : 'other']);
     const sp = (0.5 + (w.attr.str || 0) / 80) * (w.fat || 1) * (1 + (cl ? (S.jt.cleaner.clean || 0) : 0)) * Dish163.sinkMul();
@@ -3046,7 +3040,7 @@ const BIZ166 = ((seated) => {
       ] }) },
 
     { id: 'e166_full', lv: 'low', cond: seated(['traveler'], (p) => p.size === 1), make: (ctx) => ({ title: '沒位子了',
-      text: '一對母子站在門口，店裡的桌子全坐滿了。只有一位旅人自己佔著一張桌子，慢慢喝著茶。',
+      text: '一對母子站在門口往裡面看。桌子不是有人坐，就是還沒有收拾。只有一位旅人自己佔著一張大桌子，慢慢喝著茶。',
       choices: [
         { text: '請旅人跟別桌併一下', req: () => ctx.bestFloor('charm') >= 30, reqText: '需要在場夥計口才 ≥ 300',
           fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.money(20); ctx.rep(2); return `${w}過去客客氣氣地問了一聲，旅人爽快答應，端著茶跟隔壁桌擠在一起，還聊起了路上的見聞。（+20 文、名聲 +2）`; } },
@@ -3112,7 +3106,7 @@ const BIZ166 = ((seated) => {
           fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(10); return `${w}用屏風把雅間隔成兩半，兩邊的菜同時上。官老爺和商賈隔著屏風聊了起來，最後乾脆把屏風撤了，坐成一桌。（名聲 +10）`; } },
       ] }) },
 
-    { id: 'e166_queue', lv: 'high', make: (ctx) => ({ title: '門口的長隊',
+    { id: 'e166_queue', lv: 'high', cond: () => Sim.queue.length > 0, make: (ctx) => ({ title: '門口的長隊',
       text: '門口等位的客人一路排到了街口，把對面幾家鋪子的門都擋住了，鋪子掌櫃們出來抱怨。',
       choices: [
         { text: '發號碼牌，再請排隊的人喝茶（-150 文）', req: cash(ctx, 150), reqText: '銀兩不足',
@@ -3189,7 +3183,7 @@ const BIZ166 = ((seated) => {
       ] }) },
 
     { id: 'e166_poach', lv: 'high', cond: seated(['merchant']), make: (ctx) => {
-      const w = ctx.bestFloorWorker('cook');
+      const w = ctx.bestFloorWorker('cook', 'player');   // v200：富商不會挖少掌櫃本人
       return { title: '被挖角的夥計',
         text: `一位富商吃完飯，把${w}叫到桌邊：「京城新開的酒樓正缺人，我出三倍工錢，跟我走吧。」`,
         choices: [

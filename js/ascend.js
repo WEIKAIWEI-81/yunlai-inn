@@ -6,17 +6,7 @@
 //   ・廚房與二樓之間有「拉繩吊籃」：廚師把二樓的菜放進吊籃拉上去，也把二樓的空盤拉下來
 //   ・跑堂可以指定在二樓待命：從吊籃取菜、送二樓的菜、收二樓的桌子（見 sim.js）
 
-// ---------- 每一級的桌位（v21） ----------
-const F1_LAYOUT = {
-  4: [[88, 72], [184, 72], [88, 112], [184, 112]],
-  5: [[88, 72], [136, 72], [184, 72], [88, 112], [184, 112]],
-  6: [[88, 72], [136, 72], [184, 72], [88, 112], [136, 112], [184, 112]],
-};
-const F2_LAYOUT = {
-  4: [[110, 88], [180, 88], [110, 138], [180, 138]],
-  5: [[110, 88], [180, 88], [250, 88], [110, 138], [180, 138]],
-  6: [[110, 88], [180, 88], [250, 88], [110, 138], [180, 138], [250, 138]],
-};
+// ---------- 二樓和吊籃（v21） ----------
 const F2_FROM = 4;   // 第四級起有二樓
 // 吊籃：空盤最多疊幾疊（滿了二樓的人要等）、二樓托盤最多放幾道菜、廚師拉一次幾分鐘、吊籃上下幾分鐘
 const LIFT_CAP = 4, LIFT_TRAY = 4, LIFT_PULL = 1.2, LIFT_TRAVEL = 1.5;
@@ -24,15 +14,7 @@ const LIFT_CAP = 4, LIFT_TRAY = 4, LIFT_PULL = 1.2, LIFT_TRAVEL = 1.5;
 SCENE.lift1 = { x: 254, y: 48, pick: { x: 254, y: 66 } };
 SCENE.lift2 = { x: 1284, y: 48, pick: { x: 1284, y: 70 } };
 SCENE.waiterIdle2 = [{ x: 1262, y: 66 }, { x: 1248, y: 72 }, { x: 1266, y: 80 }, { x: 1236, y: 64 }];
-// 第 lv 級每一張桌子的位置（第 i 張對應 INN_LEVELS[lv].tables[i]）
-SCENE.slots = function (lv) {
-  const L = INN_LEVELS[Math.max(1, Math.min(INN_LEVELS.length - 1, lv || 1))];
-  const n = L.tables.length;
-  if ((lv || 1) < F2_FROM) return SCENE.tableSlots.slice(0, n).map(s => ({ x: s.x, y: s.y }));
-  const h1 = Math.ceil(n / 2), h2 = n - h1;
-  const a = (F1_LAYOUT[h1] || F1_LAYOUT[6]).slice(0, h1), b = (F2_LAYOUT[h2] || F2_LAYOUT[6]).slice(0, h2);
-  return [...a.map(([x, y]) => ({ x, y })), ...b.map(([x, y]) => ({ x: x + SCENE.F2, y }))];
-};
+// 每一級的桌位：SCENE.slots(lv) 在 inn-02（Table35）
 SCENE.n2F = function (lv) { return SCENE.slots(lv).filter(s => s.x >= SCENE.F2).length; };
 // 自動安排：有二樓時，身法第二快的跑堂上樓待命（第五級起、跑堂四人以上再多派一位）
 if (typeof State !== 'undefined') State.autoFloors = function () {
@@ -148,7 +130,7 @@ function drawInnUpstairs(g, opts) {
     g.fillStyle = gold ? '#8a2a1e' : '#3a2418'; g.fillRect(wx + 15, 8, 2, 22); g.fillRect(wx, 18, 32, 2);
     if (gold) { g.fillStyle = '#e0b048'; g.fillRect(wx - 2, 6, 36, 1); g.fillRect(wx - 2, 31, 36, 1); }
   };
-  for (const wx of [92, 168, 244]) win(wx);
+  for (const wx of [92, 168, 241]) win(wx);   // v201：最右邊那扇往左移，不被吊籃的架子蓋到
   // 字畫、匾額
   if (decor.painting) {
     g.fillStyle = '#3a2418'; g.fillRect(132, 6, 22, 28);
@@ -156,9 +138,7 @@ function drawInnUpstairs(g, opts) {
     g.fillStyle = '#2a2a2a'; for (let y = 11; y < 29; y += 4) g.fillRect(140, y, 6, 2);
     g.fillStyle = '#c83a2a'; g.fillRect(148, 27, 2, 2);
   }
-  g.fillStyle = '#2a1a10'; g.fillRect(208, 10, 26, 10);
-  g.fillStyle = xian ? '#2a6a6a' : gold ? '#a02a2a' : '#5a3820'; g.fillRect(209, 11, 24, 8);
-  g.fillStyle = '#f0c040'; for (let x = 212; x < 231; x += 6) g.fillRect(x, 13, 3, 4);   // 「雅座」匾
+  g.drawImage(Pic201('yazuo' + (xian ? 6 : gold ? 5 : 4), 32, 16, (R, c) => Glyph201.plaque(c, 15.5, 0, '雅座', { bg: xian ? '#1a4a4c' : gold ? '#7a1a18' : '#3a2010' })), 204, 11);   // 「雅座」匾（v201：真的字）
 
   // 樓梯口（左上，往下走回一樓）
   g.fillStyle = '#2a1a10'; g.fillRect(4, 40, 36, 38);
@@ -167,10 +147,20 @@ function drawInnUpstairs(g, opts) {
   g.fillStyle = RC; g.fillRect(40, 40, 3, 40); g.fillRect(2, 78, 41, 3); g.fillRect(2, 40, 2, 40);
   if (gold) { g.fillStyle = '#e0b048'; g.fillRect(40, 40, 1, 40); g.fillRect(2, 78, 41, 1); g.fillRect(40, 77, 4, 4); }
   // 往客房的走廊（右側）
-  g.fillStyle = '#3a2418'; g.fillRect(296, 42, 24, 70);
-  g.fillStyle = night ? '#f8d890' : '#efe4c8'; g.fillRect(299, 46, 18, 62);
-  g.fillStyle = gold ? '#8a2a1e' : '#5a3820'; g.fillRect(307, 46, 2, 62); for (let y = 52; y < 108; y += 8) g.fillRect(299, y, 18, 1);
-  g.fillStyle = gold ? '#e0b048' : '#c8a050'; g.fillRect(302, 40, 12, 3);   // 客房門牌
+  // v201：原本是一扇比人高兩倍半的門，改成沿著右牆的兩間客房，門的高度跟人配得上
+  g.drawImage(Pic201('rooms2' + (gold ? 1 : 0) + (night ? 1 : 0), 24, 72, (R) => {
+    const fr = gold ? ['#3a0e0a', '#8a2a1e', '#b8402e'] : ['#2a180e', '#5a3820', '#7a5032'];
+    R('#3a2418', 0, 0, 24, 72); R(fr[1], 1, 0, 23, 2); R(fr[2], 1, 0, 23, 1);
+    for (const y of [2, 37]) {
+      R(fr[1], 1, y, 22, 34); R(fr[2], 1, y, 22, 1); R(fr[0], 2, y + 5, 20, 28);
+      R(gold ? '#e0b048' : '#c8a050', 7, y + 1, 10, 3); R('#3a2010', 8, y + 2, 8, 1); R(gold ? '#ffe08a' : '#f0d890', 9, y + 2, 2, 1); R(gold ? '#ffe08a' : '#f0d890', 13, y + 2, 2, 1);   // 門牌
+      R(night ? '#f8d890' : '#efe4c8', 3, y + 6, 18, 17); if (night) { R('#ffeab0', 5, y + 11, 5, 9); R('#ffeab0', 14, y + 11, 5, 9); } else R('#fbf4e2', 3, y + 6, 18, 2);
+      for (const x of [6, 9, 15, 18]) R(fr[1], x, y + 6, 1, 17); for (let k = 9; k < 23; k += 4) R(fr[1], 3, y + k, 18, 1);
+      R(fr[1], 3, y + 23, 18, 10); R(fr[2], 3, y + 23, 18, 1); R(fr[0], 5, y + 25, 6, 6); R(fr[1], 6, y + 26, 4, 4); R(fr[0], 13, y + 25, 6, 6); R(fr[1], 14, y + 26, 4, 4);   // 門板
+      R(fr[0], 11, y + 5, 2, 28); R(gold ? '#e0b048' : '#c8a050', 10, y + 18, 1, 3); R(gold ? '#e0b048' : '#c8a050', 13, y + 18, 1, 3);   // 門縫、門環
+    }
+    R('#2a180e', 0, 71, 24, 1);
+  }), 296, 41);
   // 雅座之間的屏風
   const screen = (sx, sy) => {
     g.fillStyle = '#2a1a10'; g.fillRect(sx - 1, sy, 1, 24); g.fillRect(sx + 6, sy, 1, 24);
@@ -202,9 +192,9 @@ function drawInnUpstairs(g, opts) {
   if (gold) { g.fillStyle = '#e0b048'; g.fillRect(44, 170, 276, 1); for (let x = 50; x < 320; x += 18) g.fillRect(x, 174, 2, 2); }
   // 梁上的燈
   const glow = min > 17 * 60 || min < 7 * 60;
-  for (const lx of [70, 178, 262]) {
+  for (const lx of [70, 160, 237]) {   // v201：燈繩讓開窗戶
     g.fillStyle = '#3a2418'; g.fillRect(lx, 0, 1, 42);
-    if (glow) { g.fillStyle = xian ? 'rgba(160,240,220,0.16)' : 'rgba(255,180,80,0.18)'; g.fillRect(lx - 9, 38, 19, 16); }
+    if (glow) Lamp201.add(lx, 46, xian ? 'jade' : 'big', 22);
     if (xian) {   // 琉璃燈
       g.fillStyle = '#e0b048'; g.fillRect(lx - 4, 41, 9, 1); g.fillRect(lx - 4, 51, 9, 1);
       g.fillStyle = '#3a9a8a'; g.fillRect(lx - 3, 42, 7, 9);
@@ -266,9 +256,7 @@ function drawInnUpstairs(g, opts) {
       g.fillStyle = 'rgba(230,230,240,0.6)'; g.fillRect(hx + 2 + (s % 2), 161 - s, 1, 2); g.fillRect(hx + 3 - (s % 2), 157 - s, 1, 2);
     }
     // 樓梯口掛上「仙樓」的牌子
-    g.fillStyle = '#2a1a10'; g.fillRect(8, 8, 26, 7);
-    g.fillStyle = '#2a6a6a'; g.fillRect(9, 9, 24, 5);
-    g.fillStyle = '#f0c040'; g.fillRect(12, 10, 4, 3); g.fillRect(19, 10, 4, 3); g.fillRect(26, 10, 4, 3);
+    g.drawImage(Pic201('xianlou', 32, 16, (R, c) => Glyph201.plaque(c, 15.5, 0, '仙樓', { bg: '#1a4a4c' })), 5, 0);   // v201：真的字
   };
 })();
 
@@ -284,27 +272,4 @@ const Floor2 = {
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   UI.floor2 = false;
-  UI.syncFloor = function () {
-    const wrap = document.getElementById('stage-wrap'); if (!wrap) return;
-    let b = document.getElementById('floorBtn');
-    const ph = typeof Game !== 'undefined' ? Game.phase : '';
-    const show = !!(typeof G !== 'undefined' && G && State.has2F() && (ph === 'prep' || ph === 'business'));
-    if (!show) {
-      UI.floor2 = false;
-      if (b && b.style.display !== 'none') b.style.display = 'none';
-      return;
-    }
-    if (!b) {
-      b = document.createElement('button');
-      b.id = 'floorBtn'; b.className = 'floor-btn'; b.type = 'button';
-      b.title = '切換一樓／二樓的畫面';
-      b.addEventListener('click', () => { UI.floor2 = !UI.floor2; UI.syncFloor(); });
-      wrap.appendChild(b);
-    }
-    if (b.style.display === 'none') b.style.display = '';
-    const n = Floor2.guests();
-    const txt = UI.floor2 ? '⬇ 回一樓' : `⬆ 二樓雅座${n ? `（${n} 組客人）` : ''}`;
-    if (b.textContent !== txt) b.textContent = txt;
-    b.classList.toggle('on', !!UI.floor2);
-  };
 });

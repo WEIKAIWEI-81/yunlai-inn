@@ -37,6 +37,10 @@ const BGM100 = {
 (function () {
   if (typeof BGM === 'undefined') return;
 
+  // 頂端列重畫之後把控制鈕放回去（v200：原本在 BGM.init 裡直接換掉 UI.renderTop，把它的分層切成兩段）
+  const rt0 = Layers.below('UI.renderTop', 'bgm', UI);
+  Layers.add('UI.renderTop', 'bgm', function () { const out = rt0.apply(this, arguments); if (BGM.began) BGM.mount(); return out; }, UI);
+
   // 一般戰鬥曲打完不丟
   const dr0 = Layers.below('BGM.drop', 'v100bgm', BGM);
   Layers.add('BGM.drop', 'v100bgm', function (k) {

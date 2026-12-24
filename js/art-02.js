@@ -81,7 +81,7 @@ const QPortrait = {
     return c;
   },
 };
-if (typeof Portrait !== 'undefined') { Portrait.canvas25 = Portrait.canvas; Portrait.canvas = function (look) { return QPortrait.canvas(look); }; }
+if (typeof Portrait !== 'undefined') { Portrait.canvas = function (look) { return QPortrait.canvas(look); }; }
 if (typeof PX !== 'undefined' && PX.urlCache) for (const k of [...PX.urlCache.keys()]) if (String(k).startsWith('pt25u:')) PX.urlCache.delete(k);
 
 // ---------- 2. 怪物：仙俠味與魄力 ----------
@@ -90,103 +90,6 @@ const MON_NAME26 = {
   zombie: '行屍', ghoul: '屍煞犬', horde: '百屍陣', wildfox: '迷魂菇', vine: '纏魂藤', scorpion: '晶毒蠍', wisp: '遊魂燈', tanuki: '化形狸',
 };
 for (const k in MON_NAME26) if (ENEMIES[k] && !ENEMIES[k]._n26) { ENEMIES[k]._n26 = ENEMIES[k].name; ENEMIES[k].name = MON_NAME26[k]; }
-
-const MonFx = {
-  aura(d) {
-    const p = d.pal || {}, t = d.tags || [];
-    return ART26.hex(p.w || (t.includes('fire') ? '#ff9040' : t.includes('undead') ? '#9be07a' : (t.includes('spirit') || t.includes('ghost') || t.includes('sprite')) ? '#a8c8ff' : (t.includes('stone') || t.includes('machine')) ? '#7fe8ff' : t.includes('plant') ? '#c8f090' : p.e || '#ffd070'));
-  },
-  enhance(id, src, frame) {
-    const d = ENEMIES[id]; if (!d || typeof document === 'undefined') return src;
-    const S = src.width, c = PX.canvas(S, S), g = c.getContext('2d');
-    const im = src.getContext('2d').getImageData(0, 0, S, S), px = im.data;
-    const A = (x, y) => (x < 0 || y < 0 || x >= S || y >= S ? 0 : px[(y * S + x) * 4 + 3]);
-    const col = MonFx.aura(d), boss = !!d.boss, tags = d.tags || [], h = ART26.hash(id);
-    const rgba = (a) => `rgba(${col[0]},${col[1]},${col[2]},${a})`;
-    // 範圍、重心
-    let x0 = S, x1 = 0, y0 = S, y1 = 0, sx = 0, sy = 0, n = 0;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (A(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sx += x; sy += y; n++; }
-    if (!n) return src;
-    const cx = sx / n, cy = sy / n;
-    // 頭目：背後的法相光輪（一圈細光、八道芒）
-    if (boss) {
-      const R = Math.min(S * 0.47, Math.max(x1 - x0, y1 - y0) * 0.56), hx = cx, hy = Math.max(R * 0.9, cy - (y1 - y0) * 0.12);
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const dd = Math.hypot(x + 0.5 - hx, y + 0.5 - hy), an = Math.atan2(y + 0.5 - hy, x + 0.5 - hx);
-        const ring = Math.abs(dd - R) < 0.75, ring2 = Math.abs(dd - R * 0.72) < 0.5;
-        const ray = dd > R * 0.74 && dd < R * 1.12 && Math.abs(((an / (Math.PI / 4) + 16.5 + (frame ? 0.06 : 0)) % 1) - 0.5) < 0.07;
-        if (ring) { g.fillStyle = rgba(0.75); g.fillRect(x, y, 1, 1); }
-        else if (ray) { g.fillStyle = rgba(0.6); g.fillRect(x, y, 1, 1); }
-        else if (ring2) { g.fillStyle = rgba(0.3); g.fillRect(x, y, 1, 1); }
-        else if (dd < R) { g.fillStyle = rgba(0.07); g.fillRect(x, y, 1, 1); }
-      }
-    }
-    // 靈光：輪廓外一、兩格
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      if (A(x, y)) continue;
-      let near = 9;
-      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (A(x + i, y + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
-      if (near === 1) { g.fillStyle = rgba(boss ? 0.5 : 0.3); g.fillRect(x, y, 1, 1); }
-      else if (near === 2 && (boss || (x + y + (frame ? 1 : 0)) % 2 === 0)) { g.fillStyle = rgba(boss ? 0.24 : 0.12); g.fillRect(x, y, 1, 1); }
-    }
-    g.drawImage(src, 0, 0);
-    // 受光面、背光面：讓體積更明顯
-    const edge = (x, y) => !A(x, y);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (!A(x, y) || edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) continue;   // 只處理描邊以內
-      const lit = edge(x - 2, y) || edge(x, y - 2) || edge(x - 2, y - 2) , dark = edge(x + 2, y) || edge(x, y + 2);
-      if (lit && !dark) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, y, 1, 1); }
-      else if (dark && !lit) { g.fillStyle = 'rgba(10,6,24,.2)'; g.fillRect(x, y, 1, 1); }
-    }
-    // 眼睛發光
-    const eye = d.pal && d.pal.e ? ART26.hex(d.pal.e) : null;
-    if (eye) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = (y * S + x) * 4;
-      if (px[i + 3] && Math.abs(px[i] - eye[0]) + Math.abs(px[i + 1] - eye[1]) + Math.abs(px[i + 2] - eye[2]) < 12) {
-        g.fillStyle = `rgba(${eye[0]},${eye[1]},${eye[2]},${boss ? 0.5 : 0.3})`;
-        g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1);
-        g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x, y, 1, 1);
-      }
-    }
-    const k = S / 24, body = [];
-    for (let y = y0 + 2; y <= y1 - 2; y++) for (let x = x0 + 2; x <= x1 - 2; x++) if (A(x, y) && A(x - 2, y) && A(x + 2, y) && A(x, y - 2) && A(x, y + 2)) body.push([x, y]);
-    const pick = (i) => body.length ? body[(h + i * 7919) % body.length] : [Math.round(cx), Math.round(cy)];
-    // 殭屍・亡者：額上的鎮屍符
-    if (tags.includes('undead')) {
-      let tx = Math.round(cx), ty = y0; for (let y = y0; y <= y1 && !A(tx, y); y++) ty = y + 1;
-      const w = Math.max(2, Math.round(2.4 * k)), hh = Math.max(4, Math.round(5 * k));
-      g.fillStyle = '#f2dc6a'; g.fillRect(tx - (w >> 1), ty + 1, w, hh);
-      g.fillStyle = '#c8302a'; g.fillRect(tx - (w >> 1) + (w > 2 ? 1 : 0), ty + 2, 1, hh - 2); if (w > 2) g.fillRect(tx - (w >> 1), ty + 2 + (hh >> 1), w, 1);
-      g.fillStyle = 'rgba(60,40,10,.5)'; g.fillRect(tx - (w >> 1), ty + hh + 1, w, 1);
-    }
-    // 鬼魅・精怪：兩旁的魂火
-    if (tags.includes('spirit') || tags.includes('ghost') || tags.includes('sprite')) for (const [sgn, i] of [[-1, 0], [1, 1]]) {
-      const fx = Math.round(sgn < 0 ? Math.max(1, x0 - 2 * k) : Math.min(S - 2, x1 + 1.5 * k)), fy = Math.round(y0 + (y1 - y0) * (0.25 + 0.3 * i)) + ((frame + i) % 2);
-      g.fillStyle = rgba(0.95); g.fillRect(fx, fy, 1, 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(fx, fy + 1, 1, 1); g.fillStyle = rgba(0.45); g.fillRect(fx, fy - 1, 1, 1);
-    }
-    // 岩石・機關：身上發光的符文
-    if (tags.includes('stone')) for (let i = 0; i < (boss ? 6 : 3); i++) { const [x, y] = pick(i); g.fillStyle = rgba(0.95); g.fillRect(x, y, 1, 1); g.fillStyle = rgba(0.4); g.fillRect(x - 1, y, 1, 1); g.fillRect(x, y + 1, 1, 1); }
-    // 野獸：妖紋
-    if (tags.includes('beast')) for (let i = 0; i < (boss ? 5 : 3); i++) { const [x, y] = pick(i + 11); g.fillStyle = rgba(0.8); g.fillRect(x, y, 1, 1); if (A(x + 1, y - 1)) g.fillRect(x + 1, y - 1, 1, 1); if (boss && A(x + 2, y - 2)) g.fillRect(x + 2, y - 2, 1, 1); }
-    // 草木：飄散的靈光花粉
-    if (tags.includes('plant')) for (let i = 0; i < 4; i++) { const x = (h >>> (i * 3)) % S, y = Math.max(0, y0 - 1 + ((h >>> (i * 5)) % Math.max(3, (y1 - y0) >> 1)) - frame); if (!A(x, y)) { g.fillStyle = 'rgba(220,255,170,.9)'; g.fillRect(x, y, 1, 1); } }
-    // 火焰：頭頂的火星
-    if (tags.includes('fire')) for (let i = 0; i < (boss ? 6 : 3); i++) { const x = Math.round(x0 + ((h >>> (i * 4)) % Math.max(1, x1 - x0))), y = Math.max(0, y0 - 1 - ((i + frame) % 3)); g.fillStyle = i % 2 ? '#ffd060' : '#ff7a30'; g.fillRect(x, y, 1, 1); }
-    return c;
-  },
-};
-if (typeof MonArt !== 'undefined') {
-  const sp0 = Layers.below('MonArt.sprite', 'v26art', MonArt);
-  Layers.add('MonArt.sprite', 'v26art', function (id, size = 24, frame = 0) {
-    const key = 'en26:' + id + ':' + size + ':' + frame;
-    if (PX.cache.has(key)) return PX.cache.get(key);
-    let c = sp0.apply(this, arguments);
-    try { c = MonFx.enhance(id, c, frame); } catch (e) { Dbg.err(e); }
-    PX.cache.set(key, c);
-    return c;
-  }, MonArt);
-  if (typeof Bestiary !== 'undefined') Bestiary.urls = {};
-}
 
 // ---------- 3. 兵器、道具的專屬圖示 ----------
 const ICON_T = {
@@ -236,7 +139,6 @@ const ICON_T = {
   hairpin(P, v) { P.l(4, 20, 16, 8, 'a', 1); P.e(17.4, 6.4, 3.2, 3.2, 'b').d(16.6, 5.6, 'e', 1.8, 1.8); P.l(15, 10, 13.5, 14, 'b', 0.7, true).l(18, 10, 18.5, 14.5, 'b', 0.7, true); },
   scroll(P, v) { P.r(5, 6, 14, 12, 'a').r(3.6, 4.6, 16.8, 2.4, 'A').r(3.6, 17, 16.8, 2.4, 'A'); P.l(8, 9.6, 16, 9.6, 'b', 0.6, true).l(8, 12, 16, 12, 'b', 0.6, true).l(8, 14.4, 13, 14.4, 'b', 0.6, true); },
   vase(P, v) { P.e(12, 15, 5.8, 5.6, 'a').r(10, 5, 4, 6, 'a').r(8.6, 3.4, 6.8, 1.8, 'a'); P.l(7, 14, 17, 14, 'b', 0.8, true).d(10.8, 16, 'b', 2.4, 1.2); },
-  lock(P, v) { P.r(5, 10, 14, 9, 'a').e(12, 9, 4.4, 4.6, 'A').e(12, 9.4, 2.4, 2.8, '.').r(5, 10, 14, 9, 'a'); P.d(11, 13, 'e', 2, 3); },
   gostone(P, v) { P.e(8.6, 13.6, 5, 4.4, 'A').e(15.4, 10.6, 5, 4.4, 'a'); P.d(13.4, 8.6, 'w', 1.8, 1.4).d(6.6, 11.8, 'w', 1.4, 1); },
   box(P, v) { P.r(4.5, 9, 15, 10, 'a').r(4, 7, 16, 3, 'A'); P.d(10.8, 9, 'b', 2.4, 3).l(4.5, 14.5, 19.5, 14.5, 'A', 0.5, true); },
   paper(P, v) { P.r(6, 3.5, 12, 17, 'a'); for (let i = 0; i < 4; i++) P.l(8.5, 6.5 + i * 3.4, 15.5 - (i === 3 ? 3 : 0), 6.5 + i * 3.4, 'A', 0.6, true); P.d(14.4, 17, 'e', 2, 2); },
@@ -348,9 +250,6 @@ const ItemIcon = {
     const ic0 = iconCanvas;
     iconCanvas = function (key) { return typeof key === 'string' && key.includes(':') ? ItemIcon.canvas(key.replace(/~\d+$/, '')) : ic0.apply(this, arguments); };
   }
-  if (typeof window !== 'undefined') Boot.onLoad(() => {
-    if (typeof UI !== 'undefined' && UI.toolIcon) UI.toolIcon = function (t, size) { return TOOLS[t] ? ItemIcon.img('tool:' + t, size || 24) : ''; };
-  });
 })();
 
 ;
@@ -401,14 +300,6 @@ const ItemIcon = {
   const face = (P, x, y, r) => P.e(x, y, r, r, 'a').d(x - r * 0.62, y - r * 0.66, 'w', 1.6, 1.6);
 
   Object.assign(ICON_T, {
-    // —— 兵器、防具 ——
-    swords(P, v) {
-      P.l(5.5, 18.5, 20.5, 3.5, 'a', 2.3).l(18.5, 18.5, 3.5, 3.5, 'a', 2.3);
-      P.l(8.5, 15.5, 19.5, 4.5, 'w', 0.5, true).l(15.5, 15.5, 4.5, 4.5, 'w', 0.5, true);
-      P.l(3.8, 15.4, 8.6, 20.2, 'b', 1.7).l(20.2, 15.4, 15.4, 20.2, 'b', 1.7);
-      P.l(5.4, 18.6, 2.6, 21.4, 'A', 1.9).l(18.6, 18.6, 21.4, 21.4, 'A', 1.9);
-    },
-    shield(P, v) { P.r(4.5, 2.5, 15, 9.5, 'a').t(4.5, 11.5, 19.5, 11.5, 12, 22, 'a'); P.l(12, 4, 12, 19, 'b', 1.5, true).l(6.4, 9.6, 17.6, 9.6, 'b', 1.5, true).e(12, 9.6, 2.2, 2.2, 'b').d(6, 4, 'w', 1.6, 1.6); },
     // —— 播放控制、方向 ——
     play(P, v) { P.t(6, 3, 6, 21, 20.5, 12, 'a'); },
     back(P, v) { P.t(18, 3, 18, 21, 3.5, 12, 'a'); },
@@ -427,12 +318,6 @@ const ItemIcon = {
       P.l(12, 6.6, 12, 19, 'A', 0.8, true);
       for (let i = 0; i < 3; i++) P.l(4.6, 9 + i * 2.8, 10, 9.8 + i * 2.8, 'b', 0.6, true).l(14, 9.8 + i * 2.8, 19.4, 9 + i * 2.8, 'b', 0.6, true);
     },
-    books(P, v) {
-      P.r(3, 16.2, 17, 4.6, 'r').r(5, 11.6, 16, 4.6, 'u').r(3.6, 7, 15, 4.6, 'g');
-      P.r(17.8, 17, 2, 3, 'z', true).r(19, 12.4, 1.8, 3, 'z', true).r(16.4, 7.8, 2, 3, 'z', true);
-      P.l(5.6, 16.4, 5.6, 20.6, 'b', 0.7, true).l(7.6, 11.8, 7.6, 16, 'b', 0.7, true).l(6.2, 7.2, 6.2, 11.4, 'b', 0.7, true);
-    },
-    tome(P, v) { P.r(5.5, 2.5, 13.5, 18, 'a').r(7.5, 19.6, 11.5, 2, 'z').r(5.5, 2.5, 2.6, 19, 'A'); P.r(10.4, 5.6, 6, 4.2, 'b', true).l(11.6, 7.6, 15.2, 7.6, 'A', 0.5, true); },
     picture(P, v) {
       P.l(8, 3, 12, 0.8, 'A', 0.6, true).l(12, 0.8, 16, 3, 'A', 0.6, true);
       P.r(6.5, 4, 11, 15.5, 'a').r(5, 2.8, 14, 2, 'A').r(5, 19, 14, 2.2, 'A');
@@ -443,20 +328,6 @@ const ItemIcon = {
       P.e(12, 12.4, 8, 9.4, 'a');
       P.e(12, 5.6, 4.4, 2.8, 'r', true).t(4.8, 9.6, 10.6, 10.6, 7.2, 14, 'k', true).t(19.2, 9.6, 13.4, 10.6, 16.8, 14, 'k', true);
       P.d(7, 10.8, 'z', 1.4, 1.2).d(15.6, 10.8, 'z', 1.4, 1.2).l(12, 9, 12, 15, 'r', 1.2, true).e(12, 17.6, 2.8, 1.6, 'r', true);
-    },
-    medal(P, v) {
-      P.t(5, 1.5, 10.5, 1.5, 13.4, 11, 'r').t(19, 1.5, 13.5, 1.5, 10.6, 11, 'u');
-      P.e(12, 15.4, 6.4, 6.4, 'a').e(12, 15.4, 3.8, 3.8, 'b', true).d(8.6, 11.6, 'w', 1.6, 1.6);
-    },
-    trophy(P, v) {
-      P.e(5.4, 7.6, 3.4, 3.8, 'a').e(18.6, 7.6, 3.4, 3.8, 'a').e(5.4, 7.6, 1.7, 2, '.').e(18.6, 7.6, 1.7, 2, '.');
-      P.r(6.5, 3, 11, 6, 'a').e(12, 9, 5.5, 5.6, 'a').r(10.5, 13.6, 3, 3.6, 'a').r(7, 17, 10, 2, 'A').r(6, 19, 12, 2.8, 'n');
-      P.d(8.4, 4.4, 'w', 1.4, 4).r(9.6, 19.8, 4.8, 1, 'b', true);
-    },
-    crown(P, v) {
-      P.r(4, 13, 16, 6.5, 'a').t(4, 14, 4, 5.4, 10, 14, 'a').t(7.5, 14, 12, 3.6, 16.5, 14, 'a').t(14, 14, 20, 5.4, 20, 14, 'a');
-      P.d(3.4, 4.2, 'b', 1.6, 1.6).d(11.2, 2.4, 'b', 1.6, 1.6).d(19.2, 4.2, 'b', 1.6, 1.6);
-      P.d(6.4, 15.2, 'r', 2, 2).d(11, 15.2, 'u', 2, 2).d(15.6, 15.2, 'r', 2, 2).l(4, 18.4, 20, 18.4, 'A', 0.8, true);
     },
     // —— 心、表情、符號 ——
     heart(P, v) { hrt(P, 12, 11.6, 1, 'a'); if (v) hrt(P, 12, 11.2, 0.5, 'b', true); P.d(5.4, 6.4, 'w', 2, 2); },
@@ -555,12 +426,6 @@ const ItemIcon = {
       P.e(6.6, 6.4, 3.6, 2, 'g').e(17.4, 5.6, 3.2, 1.8, 'g').l(12, 7, 12.6, 3.2, 'n', 1);
     },
     dango(P, v) { P.l(3, 21.5, 20.8, 3.2, 'n', 1.2); P.e(16.4, 7.4, 3.9, 3.9, 'p').e(12, 11.8, 3.9, 3.9, 'z').e(7.6, 16.2, 3.9, 3.9, 'g'); P.d(15, 5.6, 'w', 1.2, 1.2); },
-    rice(P, v) { P.e(12, 11.6, 8.6, 5, 'z').d(8, 8.4, 'w', 1.4, 1.2); bowl(P, 12.6, 'a'); P.r(8.6, 19.6, 6.8, 2, 'A').l(4.4, 15.2, 19.6, 15.2, 'b', 0.8, true); },
-    noodles(P, v) {
-      P.l(12.6, 11, 19.6, 1.6, 'n', 1).l(14.6, 11.4, 22, 3.4, 'n', 1);
-      P.e(12, 12, 9, 2.6, 'f'); for (let i = 0; i < 3; i++) P.l(5 + i * 4.4, 11.6, 7 + i * 4.4, 13, 'y', 0.8, true);
-      bowl(P, 12.8, 'a'); P.r(8.6, 19.8, 6.8, 2, 'A').l(4.6, 15.6, 19.4, 15.6, 'b', 0.8, true);
-    },
     pot(P, v) {
       P.l(8.4, 7.6, 7.4, 3, 'w', 0.8).l(12, 7.4, 13, 2, 'w', 0.8).l(15.6, 7.6, 14.6, 3, 'w', 0.8);
       P.r(4, 11, 16, 8, 'a').e(12, 18.6, 8, 2.8, 'a').r(3, 9.4, 18, 2.4, 'A').r(1, 11.4, 2.6, 2, 'A').r(20.4, 11.4, 2.6, 2, 'A');
@@ -576,15 +441,6 @@ const ItemIcon = {
     },
     ingot(P, v) { P.e(12, 13.6, 9.4, 6.6, 'a').r(0, 0, 24, 13, '.'); P.e(4, 12, 3, 2.6, 'a').e(20, 12, 3, 2.6, 'a').e(12, 11.4, 5, 4, 'a'); P.d(9.6, 8.8, 'w', 2, 1.4).l(5, 17, 19, 17, 'A', 0.6, true); },
     // —— 住、行、器物 ——
-    bed(P, v) {
-      P.r(2.4, 6, 2.6, 16, 'n').r(19.4, 11.6, 2.4, 10.4, 'n');
-      P.r(4.6, 12.4, 15, 4, 'z').e(8, 11.4, 3, 1.8, 'z').r(10, 11, 9.6, 5.4, 'a').r(4, 16.4, 16, 2.6, 'n');
-    },
-    house(P, v) {
-      P.r(4.6, 11, 14.8, 10.4, 'a').t(0.8, 12, 23.2, 12, 12, 2.6, 'b').t(0.8, 12, 3.6, 12, 1.2, 9.6, 'b').t(23.2, 12, 20.4, 12, 22.8, 9.6, 'b');
-      P.r(10.2, 15, 3.6, 6.4, 'n').r(6, 14, 2.6, 2.6, 'u', true).r(15.4, 14, 2.6, 2.6, 'u', true);
-      if (v) P.e(3, 19.4, 3, 2.6, 'g').e(21, 19.4, 3, 2.6, 'g');
-    },
     tower(P, v) {
       const tip = (x, y, d) => P.t(x, y - 2.2, x - d * 3, y, x, y, 'b');
       P.r(4.4, 15.8, 15.2, 6.4, 'a').r(10.6, 17.6, 2.8, 4.6, 'k', true).r(5.8, 17.4, 3, 2.4, 'y', true).r(15.2, 17.4, 3, 2.4, 'y', true);
@@ -593,21 +449,10 @@ const ItemIcon = {
       poly(P, [[3.4, 9.6], [20.6, 9.6], [16, 4.8], [8, 4.8]], 'b'); tip(3, 9.6, -1); tip(21, 9.6, 1);
       P.r(7.4, 3.6, 9.2, 1.4, 'A').d(6.6, 2.4, 'y', 1.4, 1.6).d(16.2, 2.4, 'y', 1.4, 1.6);
     },
-    island(P, v) {
-      P.e(12, 20, 11, 3, 'u').e(12, 18, 8.6, 3.4, 'y');
-      P.l(11.4, 17.4, 13, 11, 'n', 1.4).l(13, 11, 14.2, 7.4, 'n', 1.4);
-      P.l(14.2, 7.4, 7.6, 9.6, 'g', 1.8).l(14.2, 7.4, 21, 10, 'g', 1.8).l(14.2, 7.4, 10.4, 3, 'g', 1.8).l(14.2, 7.4, 19.4, 3.4, 'g', 1.8);
-    },
     volcano(P, v) {
       poly(P, [[1.6, 21.8], [22.4, 21.8], [15.4, 9.4], [8.6, 9.4]], 'a');
       P.r(8.8, 9, 6.4, 1.8, 'f', true).l(10.4, 10.4, 8.6, 15, 'f', 1, true).l(13.8, 10.4, 15.4, 14, 'f', 1, true);
       P.e(9.6, 5.2, 2.6, 2.4, 'f').e(14.6, 4, 2.8, 2.6, 'f').e(12, 6.8, 2.8, 2, 'y');
-    },
-    cart(P, v) {
-      P.l(1.6, 3.6, 5, 4.4, 'A', 1.3).l(5, 4.4, 8, 16.4, 'A', 1.3).l(8, 16.4, 19.4, 16.4, 'A', 1.3);
-      poly(P, [[5.6, 6.4], [21.6, 6.4], [19.4, 14], [7.6, 14]], 'a');
-      for (let i = 1; i < 4; i++) P.l(6.4 + i * 3.8, 7, 7.4 + i * 3, 13.4, 'A', 0.5, true);
-      P.e(9.4, 19.8, 1.9, 1.9, 'k').e(17.6, 19.8, 1.9, 1.9, 'k');
     },
     basket(P, v) {
       arc(P, 12, 10.6, 7, PI, 2 * PI, 'A', 1.5);
@@ -628,27 +473,13 @@ const ItemIcon = {
       for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8, c = Math.cos(a), s = Math.sin(a); P.l(12 + c * 6, 12 + s * 6, 12 + c * 9.8, 12 + s * 9.8, 'a', 3.4); }
       P.e(12, 12, 7.4, 7.4, 'a').e(12, 12, 2.8, 2.8, '.');
     },
-    tools(P, v) {
-      P.l(4, 20.4, 15.6, 8.8, 'n', 1.7).l(12.6, 5.2, 19.6, 12.2, 'm', 4);
-      P.l(20, 20.4, 8.6, 9, 'm', 1.7).e(6.6, 7, 3.6, 3.6, 'm').r(3, 3, 3.4, 3.4, '.');
-    },
     anchor(P, v) {
       P.e(12, 4.2, 2.4, 2.4, 'a').e(12, 4.2, 1, 1, '.').l(12, 6.4, 12, 20.6, 'a', 1.8).l(7.4, 9, 16.6, 9, 'a', 1.6);
       arc(P, 12, 12.6, 8.4, 0.25, PI - 0.25, 'a', 1.8); P.t(1.6, 12, 6.2, 13.6, 3, 16.4, 'a').t(22.4, 12, 17.8, 13.6, 21, 16.4, 'a');
     },
-    flask(P, v) {
-      P.r(9.8, 3, 4.4, 8, 'a').e(12, 15.6, 7, 6.6, 'a');
-      P.e(12, 16.4, 5.6, 5.2, 'e', true).r(6, 9, 12, 4.6, 'a', true).l(7, 13.6, 17, 13.6, 'E', 0.6, true);
-      P.r(9, 2, 6, 1.8, 'A').d(9.4, 16, 'w', 1.2, 1.2).d(14, 18, 'w', 1, 1).d(8, 11.4, 'w', 1.2, 2);
-    },
     compass(P, v) {
       P.e(12, 12.6, 9.4, 9.4, 'a').e(12, 12.6, 7.2, 7.2, 'z', true).r(10.6, 1.4, 2.8, 2.4, 'a');
       P.t(12, 5.8, 10.2, 12.6, 13.8, 12.6, 'r', true).t(12, 19.4, 10.2, 12.6, 13.8, 12.6, 'm', true).d(11.4, 12, 'k', 1.4, 1.4);
-    },
-    clock(P, v) {
-      P.e(12, 12, 10, 10, 'b').e(12, 12, 8, 8, 'a', true);
-      P.d(11.4, 4.6, 'k', 1.2, 1.6).d(11.4, 17.8, 'k', 1.2, 1.6).d(4.4, 11.4, 'k', 1.6, 1.2).d(18, 11.4, 'k', 1.6, 1.2);
-      P.l(12, 12, 6.8, 12, 'k', 1.2, true).l(12, 12, 12, 5.8, 'k', 1, true).d(11.4, 11.4, 'r', 1.4, 1.4);
     },
     candle(P, v) {
       P.e(12, 20.6, 7.4, 2, 'b').r(8.8, 9.6, 6.4, 11, 'a').e(12, 9.6, 3.2, 1.2, 'a').e(9.4, 11.6, 1, 2, 'a');
@@ -661,10 +492,6 @@ const ItemIcon = {
       P.e(15.6, 14, 6.8, 6, 'a').e(17.4, 7.8, 2.2, 1.8, 'A');
       P.l(11.4, 12.6, 13.4, 14.6, 'z', 0.6, true).l(16, 16.6, 18, 18.4, 'z', 0.6, true).l(17.4, 11, 19.4, 12.8, 'z', 0.6, true).l(12.6, 17.4, 14.2, 18.8, 'z', 0.6, true);
     },
-    pack(P, v) {
-      arc(P, 12, 5.6, 3.4, PI, 2 * PI, 'n', 1.3);
-      P.r(5.6, 5.6, 12.8, 15.4, 'a').e(12, 6, 6.4, 2.6, 'a').r(5.6, 5.6, 12.8, 6.4, 'A').r(8.4, 14, 7.2, 5, 'A').d(11.2, 11, 'y', 1.6, 1.8);
-    },
     chime(P, v) {
       P.l(12, 0.6, 12, 3.4, 'A', 0.6, true);
       P.e(12, 10.4, 7.6, 7, 'a').r(0, 10.4, 24, 8, '.').r(4.4, 9.6, 15.2, 1.4, 'A');
@@ -674,12 +501,6 @@ const ItemIcon = {
     gift(P, v) {
       P.e(8.6, 5.2, 3.4, 2.4, 'b').e(15.4, 5.2, 3.4, 2.4, 'b').e(8.6, 5.2, 1.6, 1, '.').e(15.4, 5.2, 1.6, 1, '.');
       P.r(4, 10.6, 16, 10.8, 'a').r(3, 7.4, 18, 3.6, 'a').r(10.6, 7.4, 2.8, 14, 'b');
-    },
-    popper(P, v) {
-      P.t(2.2, 21.8, 9.4, 7.6, 16.4, 14.6, 'a');
-      P.l(4.4, 17.6, 6.4, 19.6, 'b', 0.8, true).l(6.2, 13.6, 10.4, 17.8, 'b', 0.8, true).l(8, 10, 14, 16, 'b', 0.8, true);
-      P.d(15, 3, 'r', 1.6, 1.6).d(19.6, 6.4, 'u', 1.6, 1.6).d(20.4, 12, 'g', 1.6, 1.6).d(11, 2.4, 'y', 1.6, 1.6).d(17.4, 9.4, 'y', 1.4, 1.4);
-      P.l(12.4, 9.6, 14, 5, 'p', 0.9).l(14.6, 11.8, 21, 16.6, 'u', 0.9);
     },
     confetti(P, v) {
       P.l(12, 0.6, 12, 3.4, 'n', 0.8, true);
@@ -700,17 +521,11 @@ const ItemIcon = {
       P.r(5, 2.4, 14, 19.6, 'z').r(5, 18.4, 14, 3.6, 'g');
       P.r(7.8, 8.2, 8.4, 5.4, 'r', true).r(9.2, 9.6, 5.6, 2.6, 'z', true).l(12, 4.8, 12, 16.4, 'r', 1.4, true);
     },
-    keys(P, v) {
-      P.r(2.4, 5, 19.2, 3, 'n').r(2.4, 8, 19.2, 11, 'z');
-      for (let i = 1; i < 5; i++) P.l(2.4 + i * 3.84, 8, 2.4 + i * 3.84, 19, 'm', 0.5, true);
-      for (const i of [1, 2, 4]) P.r(1.4 + i * 3.84, 8, 2, 6.4, 'k', true);
-    },
     drum(P, v) {
       P.l(14, 6, 20.6, 1.6, 'n', 1.1).l(10, 6, 3.4, 1.6, 'n', 1.1).d(20, 0.8, 'b', 1.6, 1.6).d(2.6, 0.8, 'b', 1.6, 1.6);
       P.r(3.6, 8.6, 16.8, 9.6, 'a').e(12, 18, 8.4, 2.6, 'a').e(12, 8.4, 8.4, 2.8, 'z');
       for (let i = 0; i < 5; i++) P.d(5 + i * 3.4, 11.4, 'y', 1, 1).d(5 + i * 3.4, 16.4, 'y', 1, 1);
     },
-    horn(P, v) { P.r(2.4, 10, 9, 4, 'A'); poly(P, [[10.6, 10.2], [19.6, 4], [19.6, 20], [10.6, 13.8]], 'a'); P.e(19.8, 12, 2.2, 8.2, 'b'); P.l(11, 11, 18, 6.2, 'w', 0.6, true); },
     note(P, v) { P.e(8.4, 17.6, 4.2, 3.2, 'a').l(11.8, 17, 11.8, 3, 'a', 1.6).l(11.8, 3, 17.4, 7, 'a', 1.6).l(17.4, 7, 16.6, 11.6, 'a', 1.4); },
     notes(P, v) { P.e(6.2, 18.6, 3.6, 2.8, 'a').e(16.4, 16.6, 3.6, 2.8, 'a').l(9.2, 18, 9.2, 5.6, 'a', 1.5).l(19.4, 16, 19.4, 3.6, 'a', 1.5); poly(P, [[9.2, 4.4], [19.4, 2.4], [19.4, 5.8], [9.2, 7.8]], 'a'); },
     // —— 人、妖、獸 ——
@@ -766,11 +581,6 @@ const ItemIcon = {
       P.e(15.4, 12.6, 5.8, 4.8, 'a').t(9.8, 8.6, 12.6, 8.6, 10.4, 13.8, '.').r(19.6, 12.6, 3, 9.6, 'u');
       P.d(13, 9.4, 'w', 3, 1.2).l(9.6, 3.6, 9.6, 7.4, 'A', 0.6, true).l(11.4, 4.4, 11.4, 7, 'A', 0.6, true).l(4, 6.8, 8, 6.8, 'A', 0.6, true);
     },
-    glove(P, v) {
-      P.e(13, 9.6, 7.6, 7.4, 'a').e(5.4, 12.6, 2.8, 3.8, 'a').r(7.4, 12, 11.6, 4.6, 'a');
-      P.r(7.4, 16.2, 11.4, 5.6, 'b').l(9.6, 17.4, 16.6, 17.4, 'A', 0.6, true).l(9.6, 19.8, 16.6, 19.8, 'A', 0.6, true);
-      P.l(7.4, 12.6, 9.4, 10.4, 'A', 0.6, true).d(10, 4.4, 'w', 3, 1.4);
-    },
     tea(P, v) {
       P.l(9, 7, 8, 4.4, 'z', 0.8).l(8, 4.4, 9, 1.6, 'z', 0.8).l(15, 7, 14, 4.4, 'z', 0.8).l(14, 4.4, 15, 1.6, 'z', 0.8);
       poly(P, [[3.2, 9], [20.8, 9], [17.2, 18.6], [6.8, 18.6]], 'a').e(12, 18.2, 5.4, 2, 'a').r(9, 19.4, 6, 2, 'A');
@@ -782,8 +592,6 @@ const ItemIcon = {
       leaf(P, 11.4, 11.6, 3.2, 21.8, 3, 'z'); leaf(P, 7.6, 16.4, 3.2, 21.8, 1.8, 'a', true);
     },
     // —— 圖表、循環 ——
-    chartup(P, v) { chart(P); P.l(4.6, 17.6, 9.4, 12, 'r', 1.6).l(9.4, 12, 13, 14.6, 'r', 1.6).l(13, 14.6, 17.6, 8, 'r', 1.6).t(14.4, 6, 19.6, 5, 18.6, 10, 'r'); },
-    chartdown(P, v) { chart(P); P.l(4.6, 6.4, 9.4, 12, 'g', 1.6).l(9.4, 12, 13, 9.4, 'g', 1.6).l(13, 9.4, 17.6, 16, 'g', 1.6).t(14.4, 18, 19.6, 19, 18.6, 14, 'g'); },
     loop(P, v) {
       P.l(3.8, 14.4, 3.8, 9, 'a', 2.4).l(3.8, 9, 5.8, 7, 'a', 2.4).l(5.8, 7, 15, 7, 'a', 2.4).t(14.6, 2.8, 14.6, 11.2, 21.4, 7, 'a');
       P.l(20.2, 9.6, 20.2, 15, 'a', 2.4).l(20.2, 15, 18.2, 17, 'a', 2.4).l(18.2, 17, 9, 17, 'a', 2.4).t(9.4, 12.8, 9.4, 21.2, 2.6, 17, 'a');
@@ -943,23 +751,6 @@ const EMOJI_ICON = {
 //  3. 傳說兵器會發光（圖示外圈的金光＋緩緩明滅）
 // ============================================================
 Object.assign(MON_DRAW, {
-  // 燼心地龍：盤成一圈的熔岩巨龍，圈中央是一顆跳動的火心
-  emberwyrm(P, f) {
-    const R = 7.4, cx = 12.5, cy = 14.5;
-    for (let i = 0; i < 15; i++) {                       // 身體：從尾（細）到頸（粗）繞一圈
-      const a = (200 - i * 21) * Math.PI / 180, r = 1.3 + i * 0.13, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R * 0.86;
-      P.e(x, y, r, r, i % 3 === 1 ? 'b' : 'a');
-      if (i % 2 === 0) P.d(x - 0.4, y - 0.4, 'w', 0.9, 0.9);                               // 鱗縫裡的岩漿
-      if (i % 3 === 0 && i > 2) P.t(x - 0.8, y - r, x + 0.8, y - r, x + Math.cos(a) * 1.4, y - r - 2 - (f ? 0.6 : 0), 'b');   // 背棘
-    }
-    P.l(4.4, 15.6, 1.4, 19 + (f ? 0.6 : 0), 'a', 1.2).t(0.4, 18.4, 2.6, 19, 1, 21.4, 'w');   // 尾尖的火
-    P.e(cx, cy, 3.2, 3.2, 'w').e(cx, cy, 2.2 + (f ? 0.3 : 0), 2.2 + (f ? 0.3 : 0), 'e', true).d(cx - 0.6, cy - 0.8, 'E', 1.2, 1.2);   // 火心
-    P.l(cx, cy - 3.4, cx, cy - 5.4 - (f ? 0.8 : 0), 'w', 0.7, true).l(cx - 3, cy + 1.6, cx - 4.4, cy + 2.4, 'w', 0.6, true).l(cx + 3, cy + 1.6, cx + 4.4, cy + 2.6, 'w', 0.6, true);
-    // 龍首：從圈頂探出來，朝左下看著火心
-    P.l(17.4, 8.6, 13.6, 5.4, 'a', 3.2).e(10.6, 5.2, 4, 2.9, 'a').t(5.4, 5.6, 9, 4, 9, 7.6, 'a').t(5.8, 6.8, 9.6, 7, 8.6, 9.2 + (f ? 0.5 : 0), 'b');
-    P.l(12, 3.2, 15.6, 0.6, 'b', 1.1).l(13.4, 4, 17.6, 2.2, 'b', 1.1).l(10.4, 2.8, 11.4, 0.6, 'b', 0.8);
-    P.d(8.6, 4.4, 'e', 1.5, 1.2).d(6, 5.4, 'w', 0.8, 0.8).l(6.4, 8, 4.6, 9.6 + (f ? 0.6 : 0), 'w', 0.6, true);
-  },
   // 霜尾狐后（舊畫法，v119 起不用；頭目改成玄霜木后）：站著的人形狐后，冰晶王冠、身後九道冰稜、手托雪珠
   snowqueen(P, f) {
     for (let i = 0; i < 9; i++) {                        // 九尾化成的冰稜，像背後的一輪冰屏

@@ -296,7 +296,7 @@ const COMBO_TALK = [
     lines: [['aniu', '鐵山大哥！比一比誰搬的石頭多！'], ['shan', '好小子，俺走鏢那會兒，{你}還在吃奶呢！'], ['narr', '兩人{你}一塊我一塊，把半個石場都搬空了。'], ['shan', '……呼、呼……這小子，有兩下子。'], ['aniu', '嘿嘿！俺天天扛米的！']],
     reward: (x) => { x.stone(30); x.affTo('shan', 4); x.affTo('aniu', 4); return '石材 +30、鐵山與阿牛好感 +4'; } },
   { key: 'quarry_blade', ids: ['qing', 'tie'], area: 'quarry',
-    lines: [['tie', '蘇嵐，劍拿來我看看。……刃口崩了三處，怎麼不早說！'], ['qing', '我、我怕你罵我嘛……'], ['tie', '這裡的石頭正好磨刀。坐好，一刻鐘就好！'], ['narr', '姜鐵兒就地生了一堆火，把蘇嵐的劍重新磨了一遍。劍身亮得能照出人影。']],
+    lines: [['tie', '蘇嵐，劍拿來我看看。……刃口崩了三處，怎麼不早說！'], ['qing', '我、我怕妳罵我嘛……'], ['tie', '這裡的石頭正好磨刀。坐好，一刻鐘就好！'], ['narr', '姜鐵兒就地生了一堆火，把蘇嵐的劍重新磨了一遍。劍身亮得能照出人影。']],
     reward: (x) => { const c = x.G.companions.qing; if (c) c.attr.str = Math.min(100, c.attr.str + 4); x.affTo('qing', 4); x.affTo('tie', 4); return '蘇嵐體魄 +40、蘇嵐與姜鐵兒好感 +4'; } },
   { key: 'star_caravan', ids: ['aishan', 'moyu'], area: 'star',
     lines: [['aishan', '墨羽，看那顆星。駝隊叫它「不動的釘子」。'], ['moyu', '山裡的獵人叫它「北邊的眼睛」。……一樣的星星。'], ['aishan', '順著它的方向看過去，下面那片雲裡好像有東西在發光。'], ['narr', '兩人循著星星的方向，在雲海邊找到一叢沒人見過的花。']],
@@ -308,7 +308,6 @@ const Tales = {
   visited(id, area) { return !!Tales.book()[id + ':' + area]; },
   // 帶瑤光去過幾個不同的地方（星燈）
   countWith(id) { return TALE_AREAS.filter(a => Tales.visited(id, a)).length; },
-  comboSeen(key) { return !!Tales.book()['combo:' + key]; },
   combosAt(area) { return COMBO_TALK.filter(c => c.area === area); },
   // 出發時：第一次同行的台詞、特殊組合
   onBegin(done) {

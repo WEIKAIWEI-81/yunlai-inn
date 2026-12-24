@@ -71,6 +71,8 @@ const Journal = {
     if (L.length >= JOURNAL_MAX.day) return;
     L.push({ i, t: Journal.clean(t) });
   },
+  // 收回今天寫過的一行（最後寫的那一行）
+  drop(t) { const L = Journal.list(), k = L.map(x => x.t).lastIndexOf(Journal.clean(t)); if (k >= 0) L.splice(k, 1); },
   clean(t) { return String(t).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); },
   short(t, n = 40) { t = Journal.clean(t); return t.length > n ? t.slice(0, n) + '…' : t; },
   // 同一天的同類動作合併成一行（採買、種田、收成）
@@ -137,7 +139,7 @@ const Journal = {
     if (!Journal.ok() || typeof UI === 'undefined') return;
     // v114：分享手札、看別人的手札（js/v114share.js）
     const sh = typeof Share114 !== 'undefined' ? [{ text: '分享手札', fn: () => Share114.openShare() }, { text: '看別人的手札', fn: () => Share114.openImport() }] : [];
-    UI.modal(Journal.html(), [...sh, { text: '闔上手札', cls: 'primary' }], { wide: true });
+    UI.modal(Journal.html(), [...sh, { text: '闔上手札' }], { wide: true });
   },
 };
 
@@ -157,7 +159,6 @@ const Journal = {
   wrap(State, 'buy', (ok, [id, n], pre) => { if (ok) Journal.bump('buy', '🛒', nm(id), n, pre.money - G.money); });
   wrap(State, 'plant', (ok, [i, crop], pre) => { if (ok) Journal.bump('plant', '🌱', (typeof CROPS !== 'undefined' && CROPS[crop] && CROPS[crop].name) || nm(crop), 1, pre.money - G.money); });
   wrap(State, 'harvest', (r) => { if (r) { const mm = String(r).match(/^(.+?)×(\d+)/); Journal.bump('harvest', '🌾', mm ? mm[1] : r, mm ? +mm[2] : 1); } });
-  wrap(State, 'research', (res, [ids]) => { if (res) Journal.add('🧪', `研發：${ids.map(nm).join('＋')} → ${res.msg}`); });
   wrap(State, 'sendExpedition', (_, [who, loc]) => { const L = LOCATIONS.find(l => l.id === loc); Journal.add('🧭', `派${State.name(who)}外出到${L ? L.name : loc}`); });
   wrap(State, 'resolveExpedition', (msg) => Journal.add('🎒', msg));
   wrap(State, 'buildRoom', (ok, _, pre) => { if (ok) Journal.add('🏮', `加蓋了一間客房（${pre.money - G.money} 文）`); });
@@ -282,7 +283,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   wrapUI(UI, 'talkLodger', (id) => { const l = G.lodgers.find(x => x.id === id); return { ln: l ? l.name : '住客' }; }, (pre) => { if (G.nightAP < pre.ap) Journal.add('🛏', `和住客${pre.ln}聊天`); });
   wrapUI(UI, 'talkVisitor', null, (pre, [id]) => { if (G.nightAP < pre.ap) Journal.add('🌟', `和來訪的${nameOf(id)}談話${G.companions[id] ? '，對方答應留下來了！' : ''}`); });
   wrapUI(UI, 'upgradeInn', null, (pre) => { if (G.innLevel > pre.inn) Journal.add('🏮', `客棧升級為「${INN_LEVELS[G.innLevel].name}」（${pre.money - G.money} 文）`); });
-  wrapUI(UI, 'buyDecor', (id) => ({ had: !!G.decor[id] }), (pre, [id]) => { if (!pre.had && G.decor[id]) { const d = DECORS.find(x => x.id === id); Journal.add('🏮', `添購裝潢「${d ? d.name : id}」（${pre.money - G.money} 文）`); } });
+  wrapUI(UI, 'buyDecor', (id) => ({ dl: DecorLv.of(id) }), (pre, [id]) => { const n = DecorLv.of(id); if (n > pre.dl) { const d = DECORS.find(x => x.id === id), nm = d ? d.name : id; Journal.add('🏮', `${pre.dl ? `裝潢「${nm}」升到第 ${n} 級` : `添購裝潢「${nm}」`}（${pre.money - G.money} 文）`); } });   // v203：升級也記
   wrapUI(UI, 'buyTool', null, (pre, [t]) => { if (G.tools.length > pre.tools && TOOLS[t]) Journal.add('🛠', `買下道具「${TOOLS[t].name}」（${pre.money - G.money} 文）`); });
   wrapUI(UI, 'buyRare', null, (pre, [id]) => { if (G.money < pre.money) Journal.bump('buy', '🛒', nm2(id), 1, pre.money - G.money); });
   wrapUI(UI, 'buyPotion', null, (pre, [k, n]) => { if (G.money < pre.money && POTIONS[k]) Journal.add('💊', `買了${POTIONS[k].name}×${n}（${pre.money - G.money} 文）`); });

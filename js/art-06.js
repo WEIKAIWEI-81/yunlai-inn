@@ -308,7 +308,7 @@ Boot.onLoad(() => {
   if (typeof Sim !== 'undefined') {
     const de0 = Layers.below('Sim.drawEntity', 'v55title', Sim);
     Layers.add('Sim.drawEntity', 'v55title', function (g, e) {
-      if (e && e.t55) { try { Title55.draw(g, e); } catch (err) { g.globalAlpha = 1; } return; }
+      if (e && e.t55) { try { Title55.draw(g, e); } catch (err) { g.globalAlpha = 1; Dbg.err(err, 'v55title'); } return; }
       return de0.apply(this, arguments);
     }, Sim);
     const dr0 = Layers.below('Sim.draw', 'v55title', Sim);
@@ -648,24 +648,10 @@ const Env55 = (function () {
         g.fillStyle = p.ag ? '#ff2a2a' : '#10201a'; g.fillRect(sx + 1, sy + 2, 1, 1); g.fillRect(sx + 3, sy + 2, 1, 1);
         return true;
       }
-      case 'b55wraith': {
-        // 暴走時掠過背景的巨型怨靈幻影（長曳尾＋發光紅／白眼）
-        const a0 = Math.sin(Math.min(1, life) * Math.PI) * 0.58, dir = p.vx >= 0 ? 1 : -1;
-        const sy = y + Math.round(Math.sin(p.t * 8 + p.ph) * 4);
-        g.fillStyle = p.c;
-        for (let t0 = 0; t0 < 5; t0++) { g.globalAlpha = a0 * (1 - t0 * 0.18); g.fillRect(x - dir * t0 * 5, sy + 2 + (t0 % 2), 6 - t0, 7 - t0); }
-        g.globalAlpha = a0 * 1.15; g.fillRect(x + 1, sy, 7, 2); g.fillRect(x, sy + 2, 9, 7);
-        g.fillStyle = p.eye || '#ff2828'; g.fillRect(x + (dir > 0 ? 5 : 2), sy + 4, 2, 2);
-        return true;
-      }
-      case 'b55pillar': {
-        // 暴走背景沖天能量光柱（鬼火柱、劍柱、血煞柱、冰柱等）
-        const env = Math.sin(Math.min(1, life) * Math.PI), h = Math.round(p.h * env), w = Math.max(2, Math.round(p.w * env));
-        if (h < 2) return true;
-        g.save(); g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = p.a * env; g.fillStyle = p.c; g.fillRect(x - w, y - h, w * 2, h);
-        g.globalAlpha = p.a * 1.3 * env; g.fillStyle = p.c2 || '#ffffff'; g.fillRect(x - Math.max(1, Math.floor(w * 0.4)), y - h, Math.max(2, Math.floor(w * 0.8)), h);
-        g.restore();
+      case 'b55wraith': Env201.wraith(g, x, y + Math.round(Math.sin(p.t * 8 + p.ph) * 4), p.vx >= 0 ? 1 : -1, p.c, p.eye || '#ff2828', p.t, Math.sin(Math.min(1, life) * Math.PI) * 0.72); return true;   // 暴走時掠過背景的巨型怨靈幻影
+      case 'b55pillar': {   // 暴走背景沖天能量光柱（鬼火柱、劍柱、血煞柱、冰柱等）
+        const env = Math.sin(Math.min(1, life) * Math.PI), h = Math.round(p.h * env);
+        if (h > 1) Env201.pillar(g, x, y, Math.max(2, p.w * env), h, p.c, p.c2 || '#ffffff', p.t, p.a * 1.4 * env);
         return true;
       }
       case 'b55flake': {
@@ -678,16 +664,9 @@ const Env55 = (function () {
       }
       case 'b55bolt': {
         // 暴走背景閃電折線
-        const a0 = (1 - life) * 0.85;
-        g.save(); g.globalCompositeOperation = 'lighter';
-        let cx = x, cy = 0;
-        for (let i = 0; i < 6; i++) {
-          const nx = cx + ((Math.sin(p.sd + i * 7.3) > 0 ? 1 : -1) * (4 + (i % 3) * 3)), ny = cy + 28;
-          g.globalAlpha = a0 * 0.55; g.strokeStyle = p.c; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(nx, ny); g.stroke();
-          g.globalAlpha = a0; g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(nx, ny); g.stroke();
-          cx = nx; cy = ny;
-        }
-        g.restore();
+        const L = [[x, 0]];
+        for (let i = 0; i < 6; i++) { const q = L[i]; L.push([q[0] + (Math.sin(p.sd + i * 7.3) > 0 ? 1 : -1) * (4 + (i % 3) * 3), q[1] + 28]); }
+        g.save(); g.globalCompositeOperation = 'lighter'; Env201.bolt(g, L, p.c, (1 - life) * 0.85, 4); g.restore();
         return true;
       }
       case 'b55orb': {
@@ -721,12 +700,7 @@ const Env55 = (function () {
         for (let i = -p.len / 2; i < p.len / 2; i += 1) { g.globalAlpha = a * (1 - Math.abs(i) / (p.len / 2)) * 0.9; g.fillRect(Math.round(p.x + ca * i), Math.round(p.y + sa * i), 2, 1); }
         return true;
       }
-      case 'b55beam': {
-        const a = Math.sin(life * Math.PI) * p.a;
-        g.globalAlpha = a * 0.5; g.fillStyle = p.c; g.fillRect(x - p.w, 0, p.w * 2 + 1, 176);
-        g.globalAlpha = a; g.fillRect(x - Math.floor(p.w / 3), 0, Math.max(1, Math.floor(p.w / 1.5)), 176);
-        return true;
-      }
+      case 'b55beam': Env201.beam(g, x, p.w, p.c, Math.sin(life * Math.PI) * p.a); return true;
       case 'b55shard': {
         const f = Math.floor(p.t * 6 + p.ph) % 3;
         g.globalAlpha = Math.min(1, (1 - life) * 4) * 0.85; g.fillStyle = p.c;
@@ -742,21 +716,11 @@ const Env55 = (function () {
         return true;
       }
       case 'b55jet': {   // 岩漿柱：衝上去再落下
-        const k = Math.sin(Math.min(1, life) * Math.PI), h = Math.round(p.h * k), w = p.w;
-        if (h < 1) return true;
-        g.globalAlpha = 0.95; g.fillStyle = '#d84a10'; g.fillRect(x - w, y - h, w * 2 + 1, h + 2);
-        g.fillStyle = '#ff9a30'; g.fillRect(x - w + 1, y - h + 1, Math.max(1, w * 2 - 1), h + 1);
-        g.fillStyle = '#fff0a0'; g.fillRect(x - Math.floor(w / 3), y - h + 2, Math.max(1, Math.floor(w / 1.5)), h);
-        g.fillStyle = '#ffb040'; g.fillRect(x - w - 1, y - h - 1, w * 2 + 3, 2);   // 頂端翻起來的岩漿
+        const h = Math.round(p.h * Math.sin(Math.min(1, life) * Math.PI));
+        if (h > 0) Env201.jet(g, x, y, p.w, h, p.t);
         return true;
       }
-      case 'b55glow': {   // 噴發時把附近照亮
-        const a = Math.sin(Math.min(1, life) * Math.PI) * 0.22, rr = Math.max(6, p.r);
-        g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ff7020';
-        for (let i = 0; i < 3; i++) { g.globalAlpha = a * (1 - i * 0.3); const w = rr * (1 + i * 0.6); g.fillRect(Math.round(x - w), Math.round(y - w * 0.9), Math.round(w * 2), Math.round(w)); }
-        g.restore();
-        return true;
-      }
+      case 'b55glow': Env201.glow(g, x, y, Math.max(6, p.r), Math.sin(Math.min(1, life) * Math.PI) * 0.22); return true;   // 噴發時把附近照亮
       case 'b55lava': {   // 噴出來的岩漿團，落回岩漿河就消失
         if (p.vy > 0 && p.y > p.y0 + 1) { p.t = p.life; return true; }
         g.globalAlpha = 1; g.fillStyle = p.vy < 0 ? '#ffd060' : '#ff7a20';
@@ -784,10 +748,7 @@ const Env55 = (function () {
       g.fillRect(0, 0, 320, w); g.fillRect(0, 180 - w, 320, w); g.fillRect(0, 0, w, 180); g.fillRect(320 - w, 0, w, 180);
     }
     // 玄霜木后低血量／暴走時畫面四角結霜
-    if (b && b.id === 'frostfox') {
-      g.globalAlpha = (frenzy ? 0.32 : 0.18) * k; g.fillStyle = '#d8f6ff';
-      for (let i = 0; i < 3; i++) { const s = 10 - i * 3; g.fillRect(0, 0, s * 2, s); g.fillRect(320 - s * 2, 0, s * 2, s); g.fillRect(0, 180 - s, s * 2, s); g.fillRect(320 - s * 2, 180 - s, s * 2, s); }
-    }
+    if (b && b.id === 'frostfox') Env201.frost(g, (frenzy ? 0.62 : 0.4) * k);
     g.restore();
   }
 
@@ -2013,7 +1974,7 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
     if (typeof document === 'undefined') return;
     if (!mistC) { mistC = document.createElement('canvas'); mistC.width = 320; mistC.height = 180; }
     const m = mistC.getContext('2d'), k = w / 24;
-    m.clearRect(0, 0, 320, 180);
+    m.clearRect(0, 0, 320, 180); let x0 = 320, x1 = 0, y0 = 180, y1 = 0;   // v201：記下霧實際佔的範圍，最後只貼那一塊
     for (const [cx, cy, rx, ry, tilt, sp, arcs, span, th] of MIST57) {
       const ct = Math.cos(tilt), st = Math.sin(tilt);
       for (let a = 0; a < arcs; a++) {
@@ -2024,12 +1985,13 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
           const ex = Math.cos(ang) * rx, ey = Math.sin(ang) * ry, u = cx + ex * ct - ey * st, v = cy + ex * st + ey * ct;
           const prof = Math.pow(Math.sin(Math.PI * s2), 0.8), hh = Math.max(1, Math.round(th * prof));
           const px = Math.round((x + u * k) / 2) * 2, py = Math.round((y + v * k) / 2) * 2;
-          m.fillStyle = '#efe0ff'; m.fillRect(px - 2, py - hh * 2 + 2, 4, hh * 4 - 2);
+          m.fillStyle = '#efe0ff'; m.fillRect(px - 2, py - hh * 2 + 2, 4, hh * 4 - 2); x0 = Math.min(x0, px - 2); x1 = Math.max(x1, px + 2); y0 = Math.min(y0, py - hh * 2 + 2); y1 = Math.max(y1, py + hh * 2);
           if (hh > 1) { m.fillStyle = '#ffffff'; m.fillRect(px - 2, py - hh + 2, 4, hh * 2 - 2); }
         }
       }
     }
-    g.save(); g.globalAlpha = layer === 'front' ? 0.55 : 0.6; g.drawImage(mistC, 0, 0); g.restore();
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(320, x1); y1 = Math.min(180, y1); if (x1 <= x0 || y1 <= y0) return;
+    g.save(); g.globalAlpha = layer === 'front' ? 0.55 : 0.6; g.drawImage(mistC, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); g.restore();
   };
 
   // ====================================================================
@@ -2252,7 +2214,7 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
       if (typeof document === 'undefined') return;
       if (!mistC) { mistC = document.createElement('canvas'); mistC.width = 320; mistC.height = 180; }
       const m = mistC.getContext('2d'), k = w / 24;
-      m.clearRect(0, 0, 320, 180);
+      m.clearRect(0, 0, 320, 180); let x0 = 320, x1 = 0, y0 = 180, y1 = 0;   // v201：只貼有霧的那一塊
       for (const [cx, cy, rx, ry, tilt, sp, arcs, span, th] of orbits) {
         const ct = Math.cos(tilt), st = Math.sin(tilt);
         for (let a = 0; a < arcs; a++) {
@@ -2263,12 +2225,13 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
             const ex = Math.cos(ang) * rx, ey = Math.sin(ang) * ry, u = cx + ex * ct - ey * st, v = cy + ex * st + ey * ct;
             const hh = Math.max(1, Math.round(th * Math.pow(Math.sin(Math.PI * s2), 0.8)));
             const px = Math.round((x + u * k) / 2) * 2, py = Math.round((y + v * k) / 2) * 2;
-            m.fillStyle = col; m.fillRect(px - 2, py - hh * 2 + 2, 4, hh * 4 - 2);
+            m.fillStyle = col; m.fillRect(px - 2, py - hh * 2 + 2, 4, hh * 4 - 2); x0 = Math.min(x0, px - 2); x1 = Math.max(x1, px + 2); y0 = Math.min(y0, py - hh * 2 + 2); y1 = Math.max(y1, py + hh * 2);
             if (hh > 1) { m.fillStyle = core; m.fillRect(px - 2, py - hh + 2, 4, hh * 2 - 2); }
           }
         }
       }
-      g.save(); g.globalAlpha = layer === 'front' ? aFront : aBack; g.drawImage(mistC, 0, 0); g.restore();
+      x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(320, x1); y1 = Math.min(180, y1); if (x1 <= x0 || y1 <= y0) return;
+      g.save(); g.globalAlpha = layer === 'front' ? aFront : aBack; g.drawImage(mistC, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); g.restore();
     };
   }
 
@@ -5265,15 +5228,7 @@ const SIZE58 = {};
       for (let i = 0; i < pts.length - 1; i++) LINE(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], lw, c, al);
     }
   };
-  const bellShape = (g, cx, by, w, h, body, hi, rim, a) => {
-    if (a <= 0) return;
-    g.globalAlpha = CL(a); g.fillStyle = body; g.beginPath();
-    g.moveTo(cx - w / 2, by); g.quadraticCurveTo(cx - w * 0.36, by - h * 0.22, cx - w * 0.3, by - h * 0.68);
-    g.quadraticCurveTo(cx - w * 0.28, by - h * 1.06, cx, by - h * 1.02); g.quadraticCurveTo(cx + w * 0.28, by - h * 1.06, cx + w * 0.3, by - h * 0.68);
-    g.quadraticCurveTo(cx + w * 0.36, by - h * 0.22, cx + w / 2, by); g.closePath(); g.fill();
-    P(g, cx - w / 2, by - 3, w, 3, rim, a);
-    P(g, cx - w * 0.2, by - h * 0.88, Math.max(1, w / 14), h * 0.72, hi, a * 0.65);
-  };
+  const bellShape = (g, cx, by, w, h, body, hi, rim, a) => Fx201.bell(g, cx, by, w, h, body, hi, rim, a);   // by＝鐘口；v201：畫法在 art-09，兩支檔案共用一份
   const fu = (g, x, y, rot, a) => {
     g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = CL(a);
     g.fillStyle = '#f0d860'; g.fillRect(-4, -8, 8, 16); g.fillStyle = '#c8a830'; g.fillRect(-4, -8, 8, 1); g.fillRect(-4, 7, 8, 1);
@@ -5443,9 +5398,11 @@ const SIZE58 = {};
     if (r > 0) {
       const a = 1 - r;
       LIT(g, () => {
+        // v201：五道光從鍋裡散開，又在敵人身上收成一道（原本一路射到畫面右邊，從敵人頭上飛過去）
+        const go = OUT(Math.min(1, r * 6)), wide = 1 - seg(r, 0.12, 0.5), ba = 1 - seg(r, 0.4, 0.85);
         FIVE.forEach((col, i) => {
-          const y = lerp(cy, 128 + (i - 2) * 11, Math.min(1, r * 2.2));
-          BEAM(g, cx, cy, 314, y, (6 - i * 0.3) * a + 0.8, col, a * 0.9);
+          const tt = list[i % list.length], at = (u) => [lerp(cx, tt.x, u), lerp(cy, tt.y, u) + Math.sin(u * Math.PI) * (i - 2) * 17 * wide];
+          for (let k = 0; k < 10; k++) { if (k / 10 >= go) break; const [xa, ya] = at(k / 10), [xb, yb] = at(Math.min(go, (k + 1) / 10)); BEAM(g, xa, ya, xb, yb, (6 - i * 0.3) * ba + 0.8, col, ba * 0.9); }
         });
         STAR(g, cx, cy, 14 + r * 24, '#ffffff', a, 8);
         list.forEach((t, j) => {
@@ -5527,6 +5484,7 @@ const SIZE58 = {};
   });
 
   // 菜刀快斬：疾風五連銀金刀弧＋橫貫十字金色大斬與收刀星芒
+  const CLEAVER = ['wwwwwwwww....', 'ssssssssd....', 'sssssss.dbbbb', 'ssssssssdbbbb', 'ssssssssd....', 'sssssssdd....', 'ddddddd......'];
   def('caidaozhan', 1.35, 0.3, 'wu_blade', (g, e, p, imp) => {
     const t = TG(e), c = e.from;
     const d = seg(p, 0, 0.22);
@@ -5539,9 +5497,11 @@ const SIZE58 = {};
       if (q <= 0 || q >= 1) return;
       const L = 26, w = lerp(-L, L, Math.min(1, q * 2.6)), cs = Math.cos(an), sn = Math.sin(an), qa = 1 - q;
       LIT(g, () => {
+        Fx201.cut(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 11 * qa, k === 4 ? '#e08820' : '#3c7cc8', qa, null);   // v201：刀光中間寬兩頭尖
         BEAM(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 7 * qa + 1.5, k === 4 ? '#ffd050' : '#a8dcff', qa);
         LINE(g, t.x + ox - cs * L, t.y + oy - sn * L, t.x + ox + cs * w, t.y + oy + sn * w, 1.8 * qa + 0.5, '#ffffff', qa);
       });
+      if (q < 0.45) SPR(g, CLEAVER, { s: '#c4ccd8', w: '#ffffff', d: '#7c8698', b: '#7a4a26' }, t.x + ox + cs * w, t.y + oy + sn * w - 4, 1, 1);   // v201：看得到砍下去的那把菜刀
     });
     // 壓軸橫貫十字金斬＋收刀星芒
     const fin = seg(p, 0.66, 0.98);
@@ -5567,6 +5527,8 @@ const SIZE58 = {};
       LIT(g, () => {
         g.globalAlpha = ga; g.strokeStyle = '#ffd858'; g.lineWidth = 3; g.beginPath(); g.arc(c.x + 10, c.y - 6, 14, -1.1, 1.1); g.stroke();
         g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); g.arc(c.x + 10, c.y - 6, 14, -1.1, 1.1); g.stroke();
+        Fx201.arc(g, c.x + 8, c.y - 6, 20, 22, -1.25, -1.25 + 2.5 * Math.min(1, gd * 3), 6, '#ffb030', ga * 0.9);   // v201：外面再一道厚的，和被撥開的火星
+        if (gd > 0.3) for (let k = 0; k < 5; k++) { const an = -0.9 + k * 0.45, d = 20 + (gd - 0.3) * 40; LINE(g, c.x + 8 + Math.cos(an) * d, c.y - 6 + Math.sin(an) * d, c.x + 8 + Math.cos(an) * (d + 6), c.y - 6 + Math.sin(an) * (d + 6), k % 2 ? 1 : 2, k % 2 ? '#ffffff' : '#ffd858', ga); }
         if (gd > 0.3 && gd < 0.7) STAR(g, c.x + 22, c.y - 6, 8, '#ffffff', 1 - Math.abs(gd - 0.5) * 5, 4);
       });
     }
@@ -5578,6 +5540,8 @@ const SIZE58 = {};
     if (r > 0) {
       const L = 28 * OUT(Math.min(1, r * 2.8)), a = 1 - r;
       LIT(g, () => {
+        Fx201.cut(g, t.x - L * 1.25, t.y - L * 0.94, t.x + L * 1.25, t.y + L * 0.94, 12 * a, '#d07818', a, null); Fx201.cut(g, t.x + L * 1.25, t.y - L * 0.94, t.x - L * 1.25, t.y + L * 0.94, 12 * a, '#2078b8', a, null);
+        RING(g, t.x, t.y, 6 + r * 30, 2.5 * a + 0.5, '#ffe898', a);
         BEAM(g, t.x - L, t.y - L * 0.75, t.x + L, t.y + L * 0.75, 6 * a + 1, '#ffd050', a);
         BEAM(g, t.x + L, t.y - L * 0.75, t.x - L, t.y + L * 0.75, 6 * a + 1, '#70e0ff', a);
         STAR(g, t.x, t.y, 8 + r * 14, '#ffffff', a, 4);
@@ -5704,17 +5668,21 @@ const SIZE58 = {};
         const sy = 44 + i * 7, vib = p >= 0.15 ? Math.sin(e.t * 38 + i * 1.4) * 3 * (1 - seg(p, 0.55, 1)) : 0;
         g.globalAlpha = 0.7 * strA; g.strokeStyle = i % 2 ? '#ffe070' : '#ffb860'; g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(14, sy); g.quadraticCurveTo(110, sy + vib, 210, sy); g.stroke();
+        // v201：撥弦的亮光沿著弦跑過去，撥到的地方散開一圈音浪
+        const pk = seg(p, 0.1 + i * 0.05, 0.42 + i * 0.05); if (pk > 0 && pk < 1) { const px = lerp(20, 204, pk); LINE(g, Math.max(14, px - 26), sy, px, sy, 2, '#ffb040', 0.8 * strA); LINE(g, Math.max(14, px - 10), sy, px, sy, 1, '#ffffff', strA); GLOW(g, px, sy, 7, '#ffe070', 0.8 * strA); }
       }
+      for (let k = 0; k < 3; k++) { const u = seg(p, 0.16 + k * 0.1, 0.5 + k * 0.1); if (u > 0 && u < 1) RING(g, 112, 58, 10 + u * 96, 2.4 * (1 - u) + 0.5, k % 2 ? '#ff9040' : '#ffe070', 0.75 * (1 - u) * a, 0.42); }
     });
     for (let k = 0; k < 10; k++) {
       const u = seg(p, 0.08 + k * 0.04, 0.55 + k * 0.04);
-      if (u > 0 && u < 1) SPR(g, NOTE, { y: k % 2 ? '#ffe060' : '#ff7048' }, 24 + k * 16 + Math.sin(u * 8) * 4, 48 + (k % 4) * 8 + u * 54, 1, (1 - u) * a);
+      if (u > 0 && u < 1) SPR(g, NOTE, { y: k % 2 ? '#ffe060' : '#ff7048' }, 24 + k * 16 + Math.sin(u * 8) * 4, 48 + (k % 4) * 8 + u * 54, k % 3 ? 1 : 2, (1 - u * u) * a);
     }
     const r = seg(p, imp, 1);
     if (r > 0) {
       LIT(g, () => e.party.forEach((m, i) => {
         flame(g, m.x, GY, 22 * (1 - r * 0.5), 6, ['#c82818', '#ff7028', '#ffe880'], e.t + i, 0.65 * (1 - r));
-        RING(g, m.x, GY, 4 + r * 18, 1.5, '#ffe070', 1 - r, 0.28);
+        for (const s of [-1, 1]) flame(g, m.x + s * 9, GY, 30 * (1 - r * 0.6), 5, ['#c82818', '#ff7028', '#ffe880'], e.t * 1.2 + i + s, 0.8 * (1 - r));   // v201：戰焰從身體兩邊竄起來，不蓋到臉
+        RING(g, m.x, GY, 4 + r * 18, 1.5, '#ffe070', 1 - r, 0.28); RING(g, m.x, GY, 8 + r * 26, 2.4 * (1 - r) + 0.5, '#ff9040', 1 - r, 0.28);
       }));
     }
     AT(e, p, imp, 'up', () => e.party.forEach(m => BURST(m.x, m.y, 10, ['#ff7030', '#ffe070', '#ffffff'], 55, 0.55)));
@@ -5906,7 +5874,10 @@ const SIZE58 = {};
     });
     if (p < 0.68) {
       const pa = Math.min(1, p * 6) * (1 - seg(p, 0.54, 0.68));
-      ELL(g, px, py, 9, 6, '#7a4a2a', pa); P(g, px - 3, py - 8, 6, 2, '#a87442', pa);
+      // v201：茶壺補上壺嘴、把手、壺蓋和高光，看得出是一把壺
+      LINE(g, px + 7, py + 1, px + 12, py - 4, 3, '#5a341c', pa); LINE(g, px + 8, py, px + 12, py - 5, 1, '#c08850', pa); RING(g, px - 10, py, 4, 2, '#5a341c', pa, 1.2);
+      ELL(g, px, py, 10, 7, '#4a2814', pa); ELL(g, px, py, 9, 6, '#7a4a2a', pa); ELL(g, px - 1, py - 2, 6, 3, '#a87442', pa); P(g, px - 5, py - 4, 4, 1, '#e0b070', pa); P(g, px - 5, py + 6, 10, 2, '#4a2814', pa);
+      P(g, px - 5, py - 7, 10, 2, '#4a2814', pa); P(g, px - 1, py - 10, 3, 2, '#c08850', pa); P(g, px - 3, py - 8, 6, 2, '#a87442', pa);
       FX.steam(g, px + 2, py - 10, (e.t * 0.9) % 1, '#fff4c8', 3);
       if (p > 0.14) LIT(g, () => {
         for (let y = 0; y < 44; y += 3) P(g, px + 9 + Math.sin(y * 0.3 + e.t * 18) * 1.2, py + y, 3, 3, y % 6 ? '#ffd868' : '#fff8d0', pa);
@@ -5918,6 +5889,7 @@ const SIZE58 = {};
         P(g, mm.x - 5, GY - 52 * (1 - r * 0.35), 10, 52 * (1 - r * 0.35), '#ffd868', 0.22 * ra);
         RING(g, mm.x, GY, 5 + r * 26, 2.2 * ra + 0.4, '#ffe078', ra, 0.26);
         RING(g, mm.x, GY, 3 + r * 16, 1.2, '#ffffff', 0.8 * ra, 0.26);
+        for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4, o = OUT(Math.min(1, r * 3)), dx = Math.cos(an) * 15 * o, dy = Math.sin(an) * 4 * o; ELL(g, mm.x + dx, GY + dy, 3.4, 1.6, k % 2 ? '#ffd868' : '#ff9ac0', 0.9 * ra); P(g, mm.x + dx, GY + dy, 1, 1, '#ffffff', ra); }   // v201：腳下開一朵金蓮
         GLOW(g, mm.x, mm.y - 4, 18 * ra + 3, '#ffd070', 0.55 * ra);
       }));
       HEAL(g, e, r, ['#ffd868', '#fff8d8', '#a0ffb8']);
@@ -6865,7 +6837,6 @@ const SIZE58 = {};
     return out;
   }, MonArt);
   MonArt.AURA62 = AURA;
-  MonArt.aura62Clear = () => memo.clear();
   window.__aura62c = memo;
   // 圖鑑：還沒遇過的剪影、文字裡的小圖示不加光環
   if (typeof Bestiary !== 'undefined' && Bestiary.sprite) {
@@ -6919,8 +6890,8 @@ const SIZE58 = {};
       // 腳掌底下一團電光；地上的電紋從腳正下方一圈圈往外散，越散越淡
       PAWS.forEach(([u, v], i) => {
         const px = x + u * k, py = y + (v + 0.5) * k, cx = px, cy = Math.max(py, GROUND);
-        for (const [rx, al] of [[1.9, 0.16], [1.2, 0.26]]) { g.globalAlpha = al + 0.06 * Math.sin(t * 9 + i); g.fillStyle = '#70f0ff'; g.beginPath(); g.ellipse(px, py, rx * k, rx * 0.3 * k, 0, 0, Math.PI * 2); g.fill(); }
-        if (cy - py > 6) { g.globalAlpha = 0.18; g.fillStyle = '#70f0ff'; g.beginPath(); g.ellipse(cx, cy, 1.6 * k, 0.4 * k, 0, 0, Math.PI * 2); g.fill(); }
+        for (const [rx, al] of [[1.9, 0.16], [1.2, 0.26]]) FX.disc(g, px, py, rx * k, rx * 0.3 * k, '#70f0ff', al + 0.06 * Math.sin(t * 9 + i));
+        if (cy - py > 6) FX.disc(g, cx, cy, 1.6 * k, 0.4 * k, '#70f0ff', 0.18);
         for (let ring = 0; ring < 2; ring++) {
           const ph = (t * 1.5 + i * 0.27 + ring * 0.5) % 1, rx = (1.0 + ph * 3.4) * k, ry = rx * 0.24, n = Math.round(12 + ph * 22);
           g.globalAlpha = (1 - ph) * 0.95; g.fillStyle = ring ? '#ffffff' : '#70f0ff';
@@ -7040,7 +7011,12 @@ const SIZE58 = {};
 
   function hook(g) {
     let st = 0, pa = null, pb = null;   // 0：沒事；1：剛畫了黑框；2：黑框＋暗紅底
+    // 戰鬥畫面每一格有上千次 fillRect 會經過這裡。讀 g.fillStyle 很慢（瀏覽器要把顏色轉成文字），所以先看大小像不像血條的外框，像的才讀
     g.fillRect = function (x, y, w, h) {
+      if (!st) {
+        if ((h === 5 || h === 4) && w >= 22 && g.fillStyle === '#1a1010') { pa = [x, y, w, h]; st = 1; return; }
+        return rect0.call(g, x, y, w, h);
+      }
       const fs = g.fillStyle;
       if (st === 1) {
         if (fs === '#4a1a1a' && x === pa[0] + 1 && y === pa[1] + 1 && h === pa[3] - 2) { pb = [x, y, w, h]; st = 2; return; }
@@ -7462,7 +7438,8 @@ const KI74 = {
       if (q <= 0) return;
       const r = seg(p, t0 + 0.07, t0 + 0.36);
       const xe = lerp(x1, x2, q), ye = lerp(y1, y2, q);
-      LIT(g, () => { LINE(g, x1, y1, xe, ye, 3 * (1 - r) + 0.6, '#ffe070', (1 - r) * a); LINE(g, x1, y1, xe, ye, 1, '#ffffff', (1 - r) * a); });
+      const ex = (xe - x1) * 0.18, ey = (ye - y1) * 0.18;   // v201：刀光兩頭多劃出去一點，中間寬兩頭尖
+      LIT(g, () => { Fx201.cut(g, x1 - ex, y1 - ey, xe + ex, ye + ey, (2 + 6 * q) * (1 - r), '#d08018', (1 - r) * a, '#fff4c0'); LINE(g, x1, y1, xe, ye, 3 * (1 - r) + 0.6, '#ffe070', (1 - r) * a); LINE(g, x1, y1, xe, ye, 1, '#ffffff', (1 - r) * a); if (r === 0) GLOW(g, xe, ye, 9, '#fff0a0', 0.9); });
       SAT(e, p, t0, 'x_slash', 'c' + i);
       AT(e, p, t0 + 0.07, 'c' + i, () => { for (let k = 0; k < 4; k++) SPK(xe, ye, (x2 - x1) * 1.6 + (k - 2) * 20, (y2 - y1) * 1.6 - 30, 200, 0.4, k % 2 ? '#ffe070' : '#ffffff', 1); });
     });
@@ -7470,6 +7447,7 @@ const KI74 = {
       const r = seg(p, imp, 1);
       LIT(g, () => { GLOW(g, t.x, t.y, h * 0.5 * (1 - r) + 3, '#fff0a0', 0.7 * (1 - r)); });
       RING(g, t.x, t.y, 6 + r * h * 0.7, 2.4 * (1 - r) + 0.4, '#ffe070', 1 - r);
+      LIT(g, () => { for (const [x1, y1, x2, y2] of L) { const d = r * 7, k = Math.abs(x2 - x1) > Math.abs(y2 - y1) ? [0, 1] : [1, 0]; for (const s of [-1, 1]) Fx201.cut(g, x1 + k[0] * d * s, y1 + k[1] * d * s, x2 + k[0] * d * s, y2 + k[1] * d * s, 3 * (1 - r), '#ffb030', 0.8 * (1 - r), null); } });   // v201：順著三道刀口往兩邊分開
     }
     AT(e, p, imp, 'hit', () => { SHAKE(0.3); BURST(t.x, t.y, 16, ['#ffe070', '#ffffff', '#f0c040'], 80, 0.5); });
     return { flash: p >= imp && p < imp + 0.04 ? 0.22 : 0 };
@@ -7484,23 +7462,34 @@ const KI74 = {
     if (p < 0.86) {
       const ma = Math.min(1, p * 6) * a;
       LIT(g, () => GLOW(g, mx, my, 16 + 6 * Math.sin(e.t * 9), '#a8e0ff', 0.45 * ma));
-      ELL(g, mx, my, 9, 11, '#8a6a30', ma); ELL(g, mx, my, 7.4, 9.4, '#d8ecff', ma); ELL(g, mx - 2, my - 2, 3.4, 5, '#ffffff', ma * 0.85);
+      ELL(g, mx, my, 13, 15, '#4a3010', ma); ELL(g, mx, my, 12, 14, '#c89040', ma); ELL(g, mx, my, 9, 11, '#8a6a30', ma); ELL(g, mx, my, 8, 10, '#3c78b0', ma); ELL(g, mx - 1, my - 1, 6.6, 8.6, '#7cc0ec', ma); ELL(g, mx - 2, my - 3, 3.4, 4, '#dcf2ff', ma);   // v201：鏡框和鏡面分得出來（原本是一片白的橢圓）
+      for (let k = 0; k < 12; k++) { const an = k * PI / 6; P(g, mx + Math.cos(an) * 10.6, my + Math.sin(an) * 12.6, 1, 1, k % 3 ? '#fff0b0' : '#6a4818', ma); }
+      const sh = seg(p, 0.1, 0.26) * ma; if (sh > 0) for (const [dx, dy, w, h] of [[-4, 2, 8, 4], [-5, 0, 3, 3], [3, 0, 2, 3], [-3, 6, 2, 2], [2, 6, 2, 2]]) P(g, mx + dx, my + dy, w, h, '#1c2c4c', sh * 0.85);   // 鏡子裡照出來的影子
+      if (sh > 0) { P(g, mx - 4, my + 1, 1, 1, '#ff4040', sh); P(g, mx - 1, my + 15, 3, 2, '#c89040', ma); P(g, mx, my + 17, 1, 5, '#d03a30', ma); P(g, mx - 1, my + 21, 3, 3, '#d03a30', ma); }
       for (let i = 0; i < 8; i++) { const an = e.t * 2 + i * PI / 4; P(g, mx + Math.cos(an) * 15, my + Math.sin(an) * 15, 2, 2, i % 2 ? '#ffffff' : '#a8e0ff', 0.7 * ma); }
     }
     SAT(e, p, 0.05, 'x_mirror');
     // 鏡光往上，再分到每個敵人頭上的碎鏡，折下去
     const up = seg(p, 0.28, 0.38);
-    if (up > 0 && p < imp + 0.2) LIT(g, () => LINE(g, mx, my, lerp(mx, 160, up), lerp(my, 18, up), 2, '#d8f4ff', 0.9 * (1 - seg(p, imp, imp + 0.2))));
+    if (up > 0 && p < imp + 0.2) LIT(g, () => {
+      const fa = 1 - seg(p, imp, imp + 0.2), ex = lerp(mx, 160, up), ey = lerp(my, 18, up);
+      LINE(g, mx, my, ex, ey, 7, '#2a68b0', 0.6 * fa); LINE(g, mx, my, ex, ey, 3, '#7cc8ff', 0.7 * fa); LINE(g, mx, my, ex, ey, 2, '#d8f4ff', 0.9 * fa);
+      if (up >= 1) { const k = 1 + 0.2 * Math.sin(e.t * 24); GLOW(g, 160, 18, 20 * k, '#7cc8ff', 0.8 * fa); STAR(g, 160, 18, 13 * k, '#ffffff', fa, 8); }   // v201：光在這裡散開
+    });
     T.forEach((t, i) => {
       const sx = t.x + (RND(e, i) - 0.5) * 16, sy = 26 + RND(e, i + 9) * 10;
       const q = seg(p, 0.38 + i * 0.025, imp - 0.02 + i * 0.01);
       if (q > 0) {
         const fa = 1 - seg(p, imp + 0.18, imp + 0.32);
-        P(g, sx - 2, sy - 3, 4, 6, '#d8ecff', fa); P(g, sx - 1, sy - 2, 1, 3, '#ffffff', fa);
-        LIT(g, () => { LINE(g, 160, 18, lerp(160, sx, q), lerp(18, sy, q), 1.6, '#c8ecff', 0.8 * fa); });
-        if (p >= imp) { const r = seg(p, imp, imp + 0.3); LIT(g, () => { LINE(g, sx, sy, t.x, t.y, 3 * (1 - r) + 0.6, '#a8e0ff', (1 - r)); LINE(g, sx, sy, t.x, t.y, 1, '#ffffff', 1 - r); }); }
+        LIT(g, () => { const ex = lerp(160, sx, q), ey = lerp(18, sy, q); LINE(g, 160, 18, ex, ey, 5, '#2a68b0', 0.6 * fa); LINE(g, 160, 18, ex, ey, 2, '#c8ecff', 0.8 * fa); });
+        for (let k = -6; k <= 6; k++) { const w = 5 - Math.abs(k) * 0.75; P(g, sx - w - 1, sy + k, w * 2 + 3, 1, '#6a4818', fa); if (Math.abs(k) < 6) { P(g, sx - w, sy + k, w * 2 + 1, 1, k < 0 ? '#a8dcf8' : '#5ea4d8', fa); if (Math.abs(k) < 4) P(g, sx - w + 1 + (k + 4 >> 1), sy + k, 2, 1, '#ffffff', fa); } }   // v201：一片一片菱形的碎鏡
+        if (p >= imp) { const r = seg(p, imp, imp + 0.3); LIT(g, () => { LINE(g, sx, sy + 6, t.x, t.y, 12 * (1 - r) + 1, '#2a68b0', 0.7 * (1 - r)); LINE(g, sx, sy + 6, t.x, t.y, 6 * (1 - r) + 1, '#7cc8ff', 0.8 * (1 - r)); LINE(g, sx, sy, t.x, t.y, 3 * (1 - r) + 0.6, '#a8e0ff', (1 - r)); LINE(g, sx, sy, t.x, t.y, 1, '#ffffff', 1 - r); GLOW(g, t.x, t.y, 20 * (1 - r) + 4, '#7cc8ff', 0.8 * (1 - r)); }); }
       }
-      if (p >= imp) { const r = seg(p, imp, 1); RING(g, t.x, t.y, 5 + r * 22, 2 * (1 - r) + 0.4, '#c8ecff', 1 - r); STAR(g, t.x, t.y - 4, 6 * (1 - r) + 1, '#ffffff', 1 - r); }
+      if (p >= imp) {
+        const r = seg(p, imp, 1); RING(g, t.x, t.y, 5 + r * 22, 2 * (1 - r) + 0.4, '#c8ecff', 1 - r); STAR(g, t.x, t.y - 4, 6 * (1 - r) + 1, '#ffffff', 1 - r);
+        RING(g, t.x, GY, 8 + r * 30, 2 * (1 - r) + 0.4, '#7cc8ff', 1 - r, 0.24);
+        for (let k = 0; k < 7; k++) { const an = k * 0.9 + RND(e, k + i * 9) * 0.7, d = 8 + r * 34, qx = t.x + Math.cos(an) * d, qy = t.y + Math.sin(an) * d * 0.8 + r * r * 14; P(g, qx - 1, qy - 2, 3, 5, k % 2 ? '#a8dcf8' : '#ffffff', 1 - r); P(g, qx - 2, qy - 1, 5, 3, k % 2 ? '#5ea4d8' : '#d8f0ff', 1 - r); }   // v201：碎鏡往外飛
+      }
     });
     SAT(e, p, imp - 0.02, 'x_beam');
     AT(e, p, imp, 'hit', () => { SHAKE(0.25); for (const t of T) BURST(t.x, t.y, 10, ['#a8e0ff', '#ffffff', '#d8ecff'], 60, 0.45); });
@@ -7594,6 +7583,16 @@ const KI74 = {
   // 漫天花雨：四把飛刀一把接一把飛出去，拖著花瓣，打中的地方濺出小火花
   def('huayu74', 1.6, 0.36, 'wu_blade', (g, e, p, imp) => {
     const c = e.from;
+    // v201：花瓣從一開始就在敵人頭上飄成一片，中間夾著斜斜射下來的細針，看得出是「花雨」（原本只有零星幾點）
+    { const xs = LIST(e).concat(e.tg74 || []).map((t) => t.x), x0 = Math.min(...xs) - 34, wd = Math.max(...xs) + 34 - x0, on = seg(p, 0.08, 0.3) * (1 - seg(p, 0.82, 1));
+      if (on > 0) {
+        for (let k = 0; k < 34; k++) {
+          const sp = 0.7 + RND(e, k + 60) * 0.8, u = (RND(e, k + 20) + p * 1.5 * sp) % 1, x = x0 + RND(e, k + 100) * wd - u * 16 + Math.sin(e.t * 4 + k) * 3, y = 44 + u * 118, big = k % 3 === 0, f = Math.floor(e.t * 7 + k) % 3, col = k % 4 === 0 ? '#ffffff' : k % 4 === 1 ? '#ffc4d8' : k % 4 === 2 ? '#ff88b0' : '#e05888', al = on * Math.min(1, u * 6, (1 - u) * 6);
+          if (f === 0) P(g, x, y, big ? 4 : 3, big ? 2 : 1, col, al); else if (f === 1) { P(g, x, y, 2, 2, col, al); P(g, x + 1, y + 1, 2, big ? 2 : 1, col, al); } else P(g, x + 1, y - 1, big ? 2 : 1, big ? 4 : 3, col, al);
+        }
+        LIT(g, () => { for (let k = 0; k < 9; k++) { const u = (RND(e, k + 200) + p * 3.4) % 1, x = x0 + 14 + RND(e, k + 230) * wd - u * 20, y = 30 + u * 132; LINE(g, x + 3, y - 13, x, y, 1, k % 2 ? '#c8dcf0' : '#ffd0dc', on * (1 - u * 0.4)); P(g, x, y, 1, 2, '#ffffff', on); } });
+      }
+    }
     if (!e.tg74) {   // 第一把打向招式的目標，其他三把打向戰場上隨機的敵人
       const r = E.run, b = r && (r.battle || E.lastFoes), L = [];
       try { if (b) { if (b.hp > 0) L.push(E.foePos(b)); for (const ad of E.liveAdds(b)) L.push(E.foePos(ad)); } } catch (err) { Dbg.err(err); }
@@ -7610,7 +7609,7 @@ const KI74 = {
         // v172（2026-12-21）：飛刀原本只有兩三格大，幾乎看不到；刀身加長、加刀柄和刀尖的亮點
         const ca = Math.cos(ang), sa = Math.sin(ang);
         LINE(g, x - ca * 9, y - sa * 9, x - ca * 5, y - sa * 5, 2, '#a86040', 1);
-        LIT(g, () => { LINE(g, x - ca * 5, y - sa * 5, x + ca * 5, y + sa * 5, 2, '#e0e8f0', 1); LINE(g, x - ca * 2, y - sa * 2, x + ca * 6, y + sa * 6, 1, '#ffffff', 1); GLOW(g, x + ca * 4, y + sa * 4, 4, '#ffffff', 0.6); });
+        LIT(g, () => { LINE(g, x - ca * 5, y - sa * 5, x + ca * 5, y + sa * 5, 2, '#e0e8f0', 1); LINE(g, x - ca * 2, y - sa * 2, x + ca * 6, y + sa * 6, 1, '#ffffff', 1); GLOW(g, x + ca * 4, y + sa * 4, 4, '#ffffff', 0.6); if (x - 34 > c.x) Fx201.cut(g, x - ca * 34, y - sa * 34, x + ca * 4, y + sa * 4, 5, '#e05888', 0.7, null); });
       }
       // 花瓣：打中之後從敵人頭上慢慢飄下來（招式名字裡的「花雨」原本看不出來）
       const fall = seg(p, t0 + 0.16, 1);
@@ -7719,6 +7718,11 @@ const KI74 = {
       const x = lerp(hx + 6, t.x, IN(q)), y = lerp(hy, t.y, q), ang = Math.atan2(t.y - hy, t.x - hx);
       LIT(g, () => { LINE(g, x - Math.cos(ang) * 16, y - Math.sin(ang) * 16, x, y, 3, '#ffd060', 0.7); LINE(g, x - Math.cos(ang) * 10, y - Math.sin(ang) * 10, x + Math.cos(ang) * 3, y + Math.sin(ang) * 3, 1, '#ffffff', 1); GLOW(g, x, y, 6, '#ffe890', 0.7); });
       for (let k = 1; k < 6; k++) P(g, x - Math.cos(ang) * k * 6 + Math.sin(k * 3) * 2, y - Math.sin(ang) * k * 6 + 2, 1, 1, '#ffd060', 1 - k / 6);
+      // v201：箭頭、箭羽，後面拖一條金沙
+      const ca = Math.cos(ang), sa = Math.sin(ang), at = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v];
+      LIT(g, () => { const [bx, by] = at(-64, 0); if (bx > hx) Fx201.cut(g, bx, by, x, y, 9, '#c87818', 0.7, '#ffd060'); for (let k = 0; k < 14; k++) { const [px, py] = at(-10 - k * 5, Math.sin(k * 2.1 + e.t * 30) * (1.5 + k * 0.5)); if (px > hx) P(g, px, py, k % 3 ? 1 : 2, k % 3 ? 1 : 2, k % 2 ? '#ffe890' : '#ffb040', 1 - k / 15); } });
+      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { const [px, py] = at(7 - k, s * k * 0.75); P(g, px, py, 1, 1, '#ffffff', 1); const [qx, qy] = at(5 - k, s * k * 0.5); P(g, qx, qy, 1, 1, '#ffd060', 1); }
+      for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const [px, py] = at(-13 - k * 2, s * (1 + k * 0.8)); LINE(g, ...at(-12 - k * 2, 0), px, py, 1, k % 2 ? '#fff0a0' : '#ff9040', 1); }
     }
     SAT(e, p, 0.3, 'x_whistle');
     // 鐘面
@@ -7727,6 +7731,10 @@ const KI74 = {
       RING(g, t.x, t.y, 6 + r * 20, 1.8 * (1 - r) + 0.4, '#ffd060', 1 - r);
       for (let k = 0; k < 12; k++) { const an = k * PI / 6; P(g, t.x + Math.cos(an) * (6 + r * 20), t.y + Math.sin(an) * (6 + r * 20), 2, 2, '#fff0a0', 1 - r); }
       LINE(g, t.x, t.y, t.x + Math.cos(-PI / 2 - r * PI * 2) * 10, t.y + Math.sin(-PI / 2 - r * PI * 2) * 10, 1.4, '#ffffff', 1 - r);
+      // v201：鐘面加大一圈，十二個刻度和一長一短兩根針倒著轉
+      const R1 = 12 + r * 24, ra = 1 - r; LIT(g, () => { ELL(g, t.x, t.y, R1, R1, '#c87818', 0.22 * ra); GLOW(g, t.x, t.y, 18 * ra + 3, '#ffd060', 0.7 * ra); }); RING(g, t.x, t.y, R1, 3 * ra + 0.6, '#ffe890', ra); RING(g, t.x, t.y, R1 - 4, 1, '#c87818', ra);
+      for (let k = 0; k < 12; k++) { const an = k * PI / 6, d = k % 3 ? 3 : 5; LINE(g, t.x + Math.cos(an) * (R1 - d - 2), t.y + Math.sin(an) * (R1 - d - 2), t.x + Math.cos(an) * (R1 - 2), t.y + Math.sin(an) * (R1 - 2), k % 3 ? 1 : 2, '#fff8d0', ra); }
+      for (const [sp, d, w] of [[2, 0.72, 2], [0.4, 0.46, 3]]) { const an = -PI / 2 - r * PI * 2 * sp; LINE(g, t.x, t.y, t.x + Math.cos(an) * R1 * d, t.y + Math.sin(an) * R1 * d, w, '#ffffff', ra); }
     }
     AT(e, p, imp, 'hit', () => {
       SHAKE(0.25); BURST(t.x, t.y, 14, ['#ffd060', '#ffffff', '#fff0a0'], 70, 0.5);
@@ -8376,9 +8384,7 @@ const Fin79 = {
   gather(g, F, t, a) {
     g.globalCompositeOperation = 'lighter';
     const R = 9 + 3 * Math.sin(t * 9) + 10 * Math.min(1, t / F.slow);
-    const gl = g.createRadialGradient(F.fx, F.fy, 0, F.fx, F.fy, R * 2.2);
-    gl.addColorStop(0, `rgba(255,240,190,${0.55 * a})`); gl.addColorStop(0.4, `rgba(255,190,80,${0.3 * a})`); gl.addColorStop(1, 'rgba(255,160,40,0)');
-    g.fillStyle = gl; g.fillRect(F.fx - R * 2.2, F.fy - R * 2.2, R * 4.4, R * 4.4);
+    Entry201.glow(g, F.fx, F.fy, R * 2.2, '255,180,64', 0.4 * a); Entry201.glow(g, F.fx, F.fy, R * 1.1, '255,240,190', 0.26 * a);
     for (let i = 0; i < 18; i++) {
       const ph = (t * 0.9 + i / 18) % 1, an = i * 2.39996 + Math.floor(t * 0.9 + i / 18) * 1.3, d = 96 * (1 - ph);
       g.fillStyle = i % 3 ? `rgba(255,220,120,${a * ph})` : `rgba(255,255,255,${a * ph})`;
@@ -8386,7 +8392,8 @@ const Fin79 = {
     }
     g.globalCompositeOperation = 'source-over';
   },
-  post(g, F) {
+  post(g, F) { Hard201.run(g, () => Fin79.paint(g, F)); },   // v201：集中線、劍光、衝擊波都對齊格子
+  paint(g, F) {
     const W = 320, H = 180, now = performance.now();
     const buf = Fin79.buffer(), bg = buf.getContext('2d');
     bg.imageSmoothingEnabled = false;
@@ -8500,16 +8507,12 @@ const Fin79 = {
     }, E);
     Object.keys(d0).forEach((k) => { if (!(k in E.draw)) E.draw[k] = d0[k]; });
     // 字還在的時候，對話、戰利品頁先等著
-    const gate = (o, k) => {
-      if (!o || typeof o[k] !== 'function') return;
-      const f0 = o[k];
-      o[k] = function () {
-        if (Fin79.gate) { const self = this, a = arguments; Fin79.gate.push(() => f0.apply(self, a)); return; }
-        return f0.apply(this, arguments);
-      };
+    const gate = (f0) => function () {
+      if (Fin79.gate) { const self = this, a = arguments; Fin79.gate.push(() => f0.apply(self, a)); return; }
+      return f0.apply(this, arguments);
     };
-    if (typeof UI !== 'undefined') gate(UI, 'dialog');
-    if (typeof Win55 !== 'undefined') gate(Win55, 'page');
+    Layers.wrap(UI, 'UI', 'dialog', 'v79finish', gate);
+    Layers.wrap(Win55, 'Win55', 'page', 'v79finish', gate);
     // 比武：結算起收著通知，對話說完才放（勁敵的那段對話也說完）
     if (typeof Arena !== 'undefined' && Arena.end && Arena.finish) {
       const ae0 = Layers.below('Arena.end', 'v79finish', Arena);

@@ -80,6 +80,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - `next(a2, ds2, el2)` 可以換掉參數再往下傳。
 - 想知道某個按鈕被誰處理，在主控台打 `UI.whoHandles('名稱')`。
 
+現在不能按的按鈕，用 `UI.why(原因)` 取代 `disabled`：`<button data-act="x" ${UI.why(錢不夠 ? '銀兩不足' : '')}>`。樣子一樣是灰的，按下去會跳出原因；空字串就是可以按。會用到的地方要自己再判斷一次能不能做，不要只靠按鈕擋。
+
 ### 周目：`Cycle.onRecord`／`Cycle.onApply`
 
 年底寫通關紀錄和下一輪開始套用，以前分別被 17 和 19 支檔案包。現在改成：
@@ -133,12 +135,14 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - **沒有進分層表、還是舊寫法的**：
   - 資料表型的物件：`MON_DRAW`、`FLOOR_ART`、`BGX`、`ICON_T`、`VFX`、`BOSS_LOOT`（每隻怪、每個場景各一個畫法，不算模組）。
   - 招式特效都由 `Explore.drawFx` 畫，畫完由 `Explore.fxEdge` 照形狀補描邊、白芯、命中震動和碎光。沒有登記在 `Explore.fxImp` 的招，命中時間登記在 `Explore.fxHit`（只給加強用）。
+  - 畫特效的時候，平滑的線條（`stroke`、`fill`）和轉了角度的方塊會由 art-09 的 `Hard201` 自動改成一格一格，照平常的寫法畫就好。頭目招式裡看得出是什麼的東西（重錘、岩石、火鳳、屍霧）放在 `Ult201`。一格要畫很多小塊的，先用 `Pic201` 存成小圖再貼：特效每一格會畫兩次（畫面和描邊各一次），逐點畫會很慢。
+  - 特效裡的錯誤會被接住、記到 `Dbg`，畫面上只是少了那個東西。改完特效要把 `Dbg.on` 設成 true 再看 `Dbg.list()`，平常它不記錄。
   - `Explore.emit`（v25sfx 給它裝了自己的 setter）。
   - 一開始就整個換掉、不呼叫舊函式的那一層（它就是分層最裡面的「原本的函式」）。
   - 暫時換掉再還原的寫法（try/finally 那種）本來就不是包裝。
   - v66replay 的 `visObj`（load 之後把 `BGM`、`Sfx`、`Mfx39`、`Pose39` 等整個物件的函式都包一層，用來切換亂數），在最外面。
-  - 2026-12-18 把原本被舊寫法切開的 6 個函式都搬進表裡了。`verify.js --layers` 現在只會列出 `UI.dialog`，那是暫時換掉再換回來的寫法，不是包裝。
-  - 表裡有三層實際上不會跑，因為上面那一層整個換掉、不往下叫：`State.research` 的 `chronicle/after`（手札記一筆研發）、`Armor.icon` 的 `v56ui`（防具圖示的提示框）、`MonArt.sprite` 的 `v26art`。表裡那三列有註解。要讓它們重新生效，就在上面那一層裡呼叫 `Layers.below` 拿到的函式。
+  - 2026-12-18 把原本被舊寫法切開的 6 個函式都搬進表裡了。2026-12-24 又搬了兩個：`UI.dialog`（擊倒字幕 v79finish）、`UI.renderTop`（音樂鈕 bgm，只有真的瀏覽器才會包，`verify.js` 看不到）。現在 `verify.js --layers` 應該回答「沒有」，有列出名字就是又有人用舊寫法包了。
+  - 整個換掉、不往下叫的層底下如果還有別的層，那些層都不會跑。2026-12-24 把這種情形清掉了（`State.research` 的手札、`Armor.icon` 的提示、`MonArt.sprite` 的舊光暈）。同一天也刪了一百多個「後面的檔案已經整個換掉、原本那一版還留著」的函式和圖。現在 `MonArt.sprite`、`Explore.enemySprite` 的 `v43mon` 就是最裡面的那一版。以後要整個換掉一個函式，直接改原本那一段，不要在後面另外寫一版。
 
 ### 改的時候容易出錯的地方
 

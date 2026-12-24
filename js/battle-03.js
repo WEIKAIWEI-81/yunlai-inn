@@ -143,7 +143,6 @@ const ARMORS = {
 };
 for (const k in ARMORS) ARMORS[k].id = k;
 const ARMOR_DROP = { normal: 0.01, elite: 0.07, boss: 0.45 };
-const ARMOR_SHOP = { 1: 1, 2: 3, 3: 5 };   // 階級 → 防具鋪幾月起有賣
 
 // 搬出飾品
 for (const k of ARMOR_MOVED) if (typeof TRINKETS !== 'undefined') delete TRINKETS[k];
@@ -156,7 +155,7 @@ const Armor = {
   of(id) { const c = typeof G !== 'undefined' && G && G.companions[id]; return (c && c.arm && ARMORS[c.arm]) || null; },
   equip(id, t) { const c = G.companions[id]; if (!c || !ARMORS[t] || Armor.free(t, id) <= 0) return false; c.arm = t; return true; },
   unequip(id) { const c = G.companions[id]; if (c) delete c.arm; },
-  icon(t) { return `<span class="wpn-ic acc wt${t.tier}">${t.order === 'last' ? '後' : '甲'}</span>`; },
+  icon(t) { return ItemIcon.img('a:' + t.id, 28, `wt${t.tier}`); },
   statText(t) {
     const p = Object.keys(CB).filter(k => t[k]).map(k => `${CB[k]} ${t[k] > 0 ? '+' : ''}${t[k]}`);
     p.push(`減傷 ${Math.round(t.guard * 100)}%`);
@@ -177,7 +176,6 @@ const Armor = {
     return d.name;
   },
   pick(tier) { const L = Object.values(ARMORS).filter(t => t.tier === tier); return L.length ? U.pick(L).id : null; },
-  shopList() { const m = State.month(); return Object.keys(ARMORS).filter(t => { const d = ARMORS[t]; return d.price && m >= (ARMOR_SHOP[d.tier] || 99); }); },
   buy(t) {
     const d = ARMORS[t];
     if (!d || !Armor.shopList().includes(t) || G.money < d.price) return false;
@@ -292,7 +290,6 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (k === 'a' && ARMORS[id]) { const n = ARMORS[id].name; return { form: /鏡/.test(n) ? 'mirror' : /袍|衣/.test(n) ? 'cloth' : /護腕/.test(n) ? 'fist' : 'plate', tier: ARMORS[id].tier || 1, seed: id }; }
     return sp0.apply(this, arguments);
   }, ItemIcon);
-  Layers.add('Armor.icon', 'v31armor', function (t) { return ItemIcon.img('a:' + t.id, 28, `wt${t.tier}`); }, Armor);
 });
 
 ;

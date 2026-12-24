@@ -101,7 +101,7 @@ const SIDE_VEIL = {
 if (typeof GenderText !== 'undefined') GenderText.add(SIDE_VEIL);
 
 const Veil = {
-  on(q) { return q.kind === 'side'; },
+  on(q) { return q.kind === 'side' || q.kind === 'main'; },
   text(q, s) {
     const i = q.steps.indexOf(s), v = SIDE_VEIL[q.id] && SIDE_VEIL[q.id][i];
     return v || '也許該四處打聽看看……';

@@ -121,55 +121,8 @@ EX_AREA_ORDER.push('xia');
 
 // ---------------- 背景 ----------------
 const XGX = {
-  clouds(g, R, y, n, c, a = 0.85) { g.save(); g.globalAlpha = a; for (let i = 0; i < n; i++) { const x = R() * 340 - 10; for (let k = 0; k < 4; k++) BGX.disc(g, x + k * 9, y + (R() - 0.5) * 6, 6 + Math.round(R() * 8), c); } g.restore(); },
   shell(g, x, y, w, c) { for (let dy = 0; dy < w / 2; dy++) { const ww = Math.round(w * Math.sqrt(1 - (dy / (w / 2)) ** 2)); BGX.r(g, x - ww / 2, y - dy, ww, 1, dy % 3 ? c : BGX.dark(c, 0.15)); } },
-  peachTree(g, R, x, y, h) {
-    BGX.r(g, x - 2, y - h, 4, h, '#5a3424'); BGX.line(g, x, y - h * 0.6, x - h * 0.3, y - h * 0.85, '#5a3424', 2); BGX.line(g, x, y - h * 0.5, x + h * 0.32, y - h * 0.8, '#5a3424', 2);
-    for (let i = 0; i < 9; i++) BGX.disc(g, x + (R() - 0.5) * h * 0.9, y - h + (R() - 0.6) * h * 0.45, Math.round(h * (0.14 + R() * 0.12)), i % 3 ? '#f8a8c8' : '#ffd0e0');
-    for (let i = 0; i < 4; i++) { const px = x + (R() - 0.5) * h * 0.7, py = y - h * 0.9 + R() * h * 0.3; BGX.disc(g, px, py, 2, '#ff8a9a'); BGX.r(g, px, py - 3, 1, 1, '#5ab04a'); }
-  },
-  pavilion(g, x, y, c) {
-    BGX.r(g, x - 30, y - 4, 60, 4, BGX.dark(c, 0.2));
-    for (const dx of [-24, -8, 8, 24]) BGX.r(g, x + dx - 1, y - 30, 3, 26, c);
-    for (let i = 0; i < 8; i++) BGX.r(g, x - 36 + i, y - 34 - i, 72 - i * 2, 1, i < 2 ? '#c8a050' : BGX.light(c, 0.1));
-    BGX.r(g, x - 1, y - 46, 2, 5, '#c8a050'); BGX.disc(g, x, y - 47, 2, '#f0d070');
-  },
 };
-Object.assign(FLOOR_ART, {
-  w1(g, R) {
-    BGX.vgrad(g, 0, 100, '#2a1840', '#e07a98'); BGX.stars(g, R, 40, 60, '#ffe0f0');
-    XGX.clouds(g, R, 40, 6, '#ffb0c0', 0.5); XGX.clouds(g, R, 70, 7, '#ffd0a0', 0.45);
-    BGX.moon(g, 70, 30, 10, '#fff4e8', '#ffd8e8');
-    BGX.water(g, R, 100, 128, '#b85a8a');
-    for (let i = 0; i < 30; i++) BGX.r(g, R() * 320, 124 + R() * 4, 6 + R() * 12, 1, '#ffe0f0');
-    BGX.ground(g, 128, '#f0c8a8', '#e0a888', R, 140);
-    for (let i = 0; i < 7; i++) XGX.shell(g, 20 + R() * 280, 150 + R() * 26, 8 + R() * 6, R() < 0.5 ? '#ffd8e0' : '#f8e8c8');
-    BGX.rock(g, 40, 140, 30, 18, '#a8788a'); BGX.rock(g, 282, 146, 38, 22, '#9a6a80');
-    XGX.shell(g, 160, 150, 26, '#ffc0d0');
-    return { L: [{ x: 160, y: 140, c: '#ffb0d0', r: 18 }, { x: 70, y: 30, c: '#ffe8f0', r: 22 }], fx: ['sparkles', 'petals'] };
-  },
-  w2(g, R) {
-    BGX.vgrad(g, 0, 110, '#2a1830', '#a85a7a'); BGX.stars(g, R, 50, 80, '#ffe8f4');
-    XGX.clouds(g, R, 96, 10, '#f8d0dc', 0.6);
-    BGX.ground(g, 124, '#5a8a4a', '#7aa860', R, 120); BGX.grass(g, R, 124, 180, '#8ab868', 80);
-    BGX.flowers(g, R, 0, 320, 132, 178, '#ffb0c8', 40);
-    for (const [x, h] of [[20, 70], [80, 54], [250, 60], [305, 74]]) XGX.peachTree(g, R, x, 132 + (h % 9), h);
-    XGX.peachTree(g, R, 160, 124, 88);
-    BGX.stoneLantern(g, 118, 160, '#d8d0c8'); BGX.stoneLantern(g, 204, 160, '#d8d0c8');
-    return { L: [{ x: 118, y: 146, c: '#ffd080', r: 10 }, { x: 204, y: 146, c: '#ffd080', r: 10 }], fx: ['petals', 'fireflies'] };
-  },
-  w3(g, R) {
-    BGX.vgrad(g, 0, 130, '#140c2a', '#5a3a7a'); BGX.stars(g, R, 120, 110, '#f0e8ff');
-    BGX.moon(g, 250, 34, 14, '#fffaf0', '#ffe8f8');
-    XGX.clouds(g, R, 124, 14, '#e8d8f0', 0.9);
-    BGX.r(g, 0, 132, 320, 48, '#d8d0e0');
-    for (let y = 140; y < 172; y++) { const w = 220 - Math.abs(y - 156) * 5; BGX.r(g, 160 - w / 2, y, w, 1, y % 4 ? '#7aa8d8' : '#a0c8f0'); }
-    for (let i = 0; i < 10; i++) BGX.r(g, 110 + R() * 100, 148 + R() * 18, 4 + R() * 8, 1, '#fffaf0');
-    XGX.pavilion(g, 160, 132, '#e8e4f0');
-    for (const x of [40, 74, 250, 284]) { BGX.r(g, x, 164, 1, 6, '#3a6a5a'); BGX.disc(g, x, 162, 4, '#7ae0c0'); BGX.disc(g, x, 161, 2, '#f0fff8'); }
-    return { L: [{ x: 160, y: 156, c: '#a0d0ff', r: 28 }, { x: 40, y: 162, c: '#80ffd0', r: 8 }, { x: 284, y: 162, c: '#80ffd0', r: 8 }], fx: ['sparkles'] };
-  },
-});
 
 // ---------------- 島上的事件 ----------------
 Object.assign(EX_EVENTS, {
@@ -200,7 +153,7 @@ Object.assign(EX_EVENTS, {
       { text: '陪他釣一會兒魚', fn: () => { x.exp(60); if (Math.random() < 0.5) { x.item('goldcarp', 1); return '你們坐了半個時辰，只釣到一條金鱗鯉。老漁翁說：「急什麼，仙島的魚是看緣分的。」（金鱗鯉 ×1、經驗 +60）'; } return '一條也沒釣到。老漁翁笑得斗笠都歪了。（經驗 +60）'; } },
     ] }) },
   w_teafairy: { floors: ['w2'], weight: 3, make: (x) => ({
-    title: '雲頂茶仙', text: '雲霧裡，一個穿綠衣的小姑娘正踮著腳採茶，看到你們嚇了一跳：「你、你們怎麼上來的？這片茶是要給天上喝的！」',
+    title: '雲頂茶仙', text: '雲霧裡，一個穿綠衣的小姑娘正踮著腳採茶，看到你們嚇了一跳：「{你}、你們怎麼上來的？這片茶是要給天上喝的！」',
     choices: [
       { text: '讓劍無歸跟她聊茶', req: () => x.with('yan'), reqText: '需要劍無歸同行',
         fn: () => { x.item('cloudtea', 3); x.affTo('yan', 3); return '劍無歸只看了一眼她手裡的茶芽：「這是頭採的茶，一芽一葉，早上的露水都還沒乾。是好茶。」茶仙高興得臉都紅了，硬是塞了三包給他。（雲頂仙茶 ×3、劍無歸好感 +3）'; } },

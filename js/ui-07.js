@@ -149,9 +149,9 @@
           [/讓他住下吧/, [['nod', 'player']]],
           [/深深作了一個揖/, [['face', 'o:少年', 'R'], seq(['bow', 'o:少年'], ['face', 'o:少年', 'L'], ['bow', 'o:少年'])], 'with'],
           [/帳房的燈一直亮到很晚/, [it('mo', 'book', 3), ['nod', 'o:少年']], 'with']]),
-        X5(E(/府試前一晚，打烊以後，白墨拿著一篇文章/, 'f1', undefined, {}, () => put5(['player', 144, 152, 'L']), [
-          [/府試前一晚/, [seq(come5('mo', 26, 74, 122, 150, 'R'), it('mo', 'paper', 2))], 'with'],
-          [/這是他明天要交的策論/, [['give', 'mo', 'player', 'paper']]],
+        X5(E(/少年上路的前一晚，打烊以後，白墨拿著一篇文章/, 'f1', undefined, {}, () => put5(['player', 144, 152, 'L']), [
+          [/少年上路的前一晚/, [seq(come5('mo', 26, 74, 122, 150, 'R'), it('mo', 'paper', 2))], 'with'],
+          [/這是他這幾天練的策論/, [['give', 'mo', 'player', 'paper']]],
           [/文章寫的是九年前的大旱/, [it('player', 'paper', 3)], 'with'],
           [/村裡的糧倉還是空的/, [low('player', 2.4)], 'with'],
           [/在下落榜三次/, [low('mo', 2)]],
@@ -396,7 +396,7 @@
           [/她不會用，夾了三次/, [em('o:白狐衛長', '…', 2.4)], 'with'],
           [/她的筷子停了/, [low('o:白狐衛長', 2.4)], 'with'],
           [/守的是什麼/, [em('o:白狐衛長', '淚', 3)]],
-          [/等到的是我帶人去打牠/, [low('jiu', 2.2)]],
+          [/等了二十年，等到的/, [low('jiu', 2.2)]],
           [/大人不會想再回去/, [['headshake', 'o:白狐衛長']]],
           [/哪一塊石頭鬆了/, [['nod', 'o:白狐衛長']]],
           [/大人不喜歡吵/, [['nod', 'o:白狐衛長']]],
@@ -1109,7 +1109,7 @@
           [/我只想把那句話收回來/, [['emote', WH, '淚', 2]]],
           [/^溫姑娘，我真的做不到/, [['droop', 'mohui', 2]]],
           [/我住下來等/, [['headshake', WH]]],
-          [/她收起當票，回樓上去了/, [['item', WH, 'paper', 1.4], seq(w(0.6), ['out', WH, { to: 'stairs' }]), seq(w(1.2), ['loop', 'mohui', 'polish'])], 'with']], { min: 1080 }),
+          [/她收起當票，回樓上去了/, [['item', WH, 'paper', 1.4], seq(w(0.6), ['out', WH, { to: 'stairs' }]), seq(w(1.2), ['loop', 'mohui', 'k_wipe'])], 'with']], { min: 1080 }),
         T('mohui', 1, 'pre', set([['p:g6tb', 134, 171], [WH, 110, 167, 'R'], ['player', 168, 157, 'L']]), [
           [/每天早上莫回拿著抹布下樓/, [['item', WH, 'cup', 3], ['in', 'mohui', { x: 142, y: 155 }, { from: 'stairs', run: true, face: 'L' }]], 'with'],
           [/^今天可以了嗎/, [['face', WH, 'mohui']]],
@@ -1193,7 +1193,7 @@
           [/^不用扣。多一雙筷子/, [['nod', 'player']]],
           [/小僧會洗碗、會掃地/, [['jump', YL]]],
           [/抱起桌上的髒碗往灶房跑了/, [['put', 'p:g6sack', { x: 122, y: 166 }], seq(['item', YL, 'plate', 4], ['go', YL, { x: 178, y: 172 }, { run: true }], ['out', YL, { to: 'kitchen', run: true }])], 'with'],
-          [/被禪師拎著後領帶回去睡覺/, [seq(['cut', ['time', 1380], ['put', YL, { x: 206, y: 164 }], ['face', YL, 'L'], ['put', 'huiming', { x: 232, y: 166 }], ['loop', YL, 'sweep']], w(1.4), go('huiming', 222, 162, 'L'), ['loop', YL, null], ['droop', YL, 1.4], w(0.4), ['call', () => [['out', 'huiming', { to: 'kitchen' }], ['out', YL, { to: 'kitchen' }]]])], 'with']]),
+          [/被禪師拎著後領帶回去睡覺/, [seq(['cut', ['time', 1380], ['put', YL, { x: 206, y: 164 }], ['face', YL, 'L'], ['put', 'huiming', { x: 232, y: 166 }], ['loop', YL, 'c_sweep']], w(1.4), go('huiming', 222, 162, 'L'), ['loop', YL, null], ['droop', YL, 1.4], w(0.4), ['call', () => [['out', 'huiming', { to: 'kitchen' }], ['out', YL, { to: 'kitchen' }]]])], 'with']]),
         Q(/慧明禪師坐在後院的菜畦邊/, 'rest', () => cast([['huiming', 188, 132, 'L', 'kneel'], ['player', 122, 132, 'R']]), [
           [/慧明禪師坐在後院的菜畦邊/, [go('player', 164, 133, 'R'), ['item', 'huiming', 'bowl', 3]], 'with'],
           [/一朵一朵都夾給了貧僧/, [['droop', 'huiming', 1.8]]],
@@ -1272,6 +1272,89 @@
     // ---------- 提示小場景 ----------
     // v100hint.js 的 s2:2：姜鐵兒坐在桌邊吃粥，聽到少掌櫃來才抬頭說話；自動規則讓她站到帳台旁邊
     { when: /姜鐵兒已經在大堂吃完了第三碗粥/, start: [['put', 'tie', ['seat', 1]], ['put', 'player', 'deskF']], cue: [[/姜鐵兒已經在大堂吃完了第三碗粥/, [['seq', ['item', 'tie', 'bowl', 2.4], ['go', 'player', ['near', 'tie', 22, 6]], ['face', 'player', 'tie'], ['face', 'tie', 'player']]], 'with'], ['@tie', [['face', 'tie', 'player']], 'pre']] },
+    //   v202：第二輪起她是自己循著灶火味找來的，一早蹲在爐子前面修爐門（story-11 的 v202story）
+    { when: /姜鐵兒蹲在爐子前面，正把爐門的鐵片/, scene: 'f1', start: [['put', 'tie', 'stove'], ['face', 'tie', 'R'], ['kneel', 'tie'], ['put', 'player', { x: 200, y: 152 }], ['face', 'player', 'R']], cue: [
+      [/姜鐵兒蹲在爐子前面，正把爐門的鐵片/, [['item', 'tie', 'hammer', 4], ['go', 'player', ['near', 'tie', -20, 8], { face: 'R' }]], 'with'],
+      [/^少掌櫃早！/, [['stand', 'tie'], ['face', 'tie', 'player'], ['jump', 'tie']], 'with'],
+      [/^天外隕鐵，就是從天上掉下來的鐵/, [['face', 'tie', 'player']]],
+      [/他一直想要一塊/, [['droop', 'tie', 1.6]]],
+      [/帶上我好不好/, [['jump', 'tie']]],
+      [/下回我們一起去/, [['nod', 'player']]]] },
+    // story-11.js 的 laba9_202：臘月初九早上，前一天做了抉擇以後大家的反應（五種）
+    E(/天剛亮你就出了一趟門，回來的時候袖子上都是石粉/, 'f1', 480, {}, () => cast([['lian', 152, 150, 'L'], ['miao', 178, 160, 'L'], ['qing', 204, 150, 'L'], ['shan', 228, 160, 'L']]), [
+      [/天剛亮你就出了一趟門/, [['in', 'player', { x: 126, y: 156 }, { from: 'door', face: 'R' }], ['item', 'player', 'blade', 4]], 'with'],
+      [/你一大早拿著菜刀去哪裡了/, [['emote', 'lian', '?', 1.6]]],
+      [/字刻得很醜/, [['emote', 'player', '汗', 1.8]]],
+      [/三袋麵粉都吃完了/, [['item', 'lian', 'bundle', 2.4]]],
+      [/它第一次像是睡著了/, [iff('miao', ['nod', 'miao'])]],
+      [/吃麵的時候撞了一下肩膀/, [iff('qing', ['jump', 'qing'])]],
+      [/今天照常開門吧/, [['nod', 'player']]]]),
+    E(/你就下到地窖看了一次井。走上樓梯/, 'f1', 440, {}, () => [...cast([['lian', 168, 150, 'R'], ['miao', 142, 158, 'R'], ['shan', 116, 150, 'R']]), ['put', 'player', { x: 236, y: 166 }], ['face', 'player', 'L']], [
+      [/你就下到地窖看了一次井。走上樓梯/, [['seq', ['go', 'player', { x: 194, y: 156 }, { slow: true, face: 'L' }], ['droop', 'player', 2]]], 'with'],
+      [/你的臉色好白/, [['item', 'lian', 'bowl', 3], ['emote', 'lian', '汗', 1.8]]],
+      [/它現在是跟著你的呼吸在動的/, [iff('miao', ['nod', 'miao'])]],
+      [/^往後要出鎮子辦事/, [near('shan', 'player', -22, 10, 'R')]],
+      [/到底能走多遠/, [['face', 'player', 'L']]]]),
+    E(/整間客棧靜得讓人有點不習慣/, 'f1', 480, {}, () => cast([['player', 126, 156, 'R'], ['lian', 152, 150, 'L'], ['miao', 178, 160, 'L']]), [
+      [/味道卻淡了一點/, [['item', 'lian', 'bowl', 3]]],
+      [/^……地底下好安靜/, [iff('miao', ['droop', 'miao', 2.4])]],
+      [/^是我請他們封的/, [['droop', 'player', 2]]],
+      [/大家昨天晚上都睡得很好/, [iff('miao', ['headshake', 'miao'])]],
+      [/早上打更的老何說/, [iff('shan', ['in', 'shan', { x: 102, y: 160 }, { from: 'door', face: 'R' }], ['item', 'shan', 'bundle', 2.4])], 'with'],
+      [/不過菜還是一樣要炒/, [['nod', 'player']]]]),
+    E(/地窖裡的水聲大得像有一條河從底下流過去/, 'f1', 480, {}, () => cast([['player', 126, 156, 'R'], ['lian', 152, 148, 'L']]), [
+      [/地窖裡的水聲大得像有一條河/, [['quake', 0.3, 1.6]], 'with'],
+      [/後院的冬菜一個晚上就長高了一截/, [iff('miao', ['in', 'miao', { x: 178, y: 158 }, { from: 'kitchen', run: true, face: 'L' }], ['item', 'miao', 'leaf', 3])], 'with'],
+      [/山裡頭也叫了一整夜/, [['emote', 'lian', '汗', 1.8]]],
+      [/把後門的門閂換成粗的了/, [iff('shan', ['in', 'shan', { x: 206, y: 152 }, { from: 'kitchen', face: 'L' }], ['item', 'shan', 'hammer', 2.4])], 'with'],
+      [/^井是我讓他們開的/, [['droop', 'player', 2]]]]),
+    E(/你就坐在大堂裡了。桌上的茶已經涼了/, 'f1', 440, {}, () => [...cast([['lian', 176, 112, 'L']]), ['put', 'player', ['seat', 0]], ['item', 'player', 'cup', 3], ['droop', 'player', 3]], [
+      [/你是不是沒有睡好/, [near('lian', 'player', 22, 8, 'L')], 'with'],
+      [/昨天我到底該說什麼/, [['droop', 'player', 2.6]]],
+      [/俺就守在門口，誰也別想進來/, [iff('shan', ['in', 'shan', ['near', 'player', -24, 14], { from: 'door', face: 'R' }])], 'with'],
+      [/阿蓮先去煮粥/, [iff('lian', ['nod', 'lian'])]],
+      [/把門打開吧，今天還是有客人要來的/, [['stand', 'player'], iff('lian', ['out', 'lian', { to: 'kitchen' }])], 'with']]),
+    // story-11.js 的 m2_case202：沈硯從荒山回來，坐下來吃麵，說找到失蹤的樵夫了；最後走到門口等粥
+    E(/一早，沈硯從荒山回來，鞋底全是泥/, 'f1', 480, {}, () => [...cast([['player', 150, 154, 'L'], ['lian', 210, 150, 'L']]), ['hide', 'shenyan']], [
+      [/一早，沈硯從荒山回來/, [['seq', ['in', 'shenyan', ['seat', 1], { from: 'door' }], ['face', 'shenyan', 'R'], ['wait', 0.6], iff('lian', ['go', 'lian', ['near', 'shenyan', 24, 10], { face: 'L' }], ['give', 'lian', 'shenyan', 'bowl'], ['go', 'lian', { x: 180, y: 150 }, { face: 'L' }])]], 'with'],
+      [/今天沒有加辣油/, [near('player', 'shenyan', 24, 10, 'L')], 'with'],
+      [/都不在了？/, [['droop', 'player', 2.4]]],
+      [/鎮口那張尋人的告示/, [['item', 'shenyan', 'paper', 3]]],
+      [/阿蓮再去煮一鍋粥/, [near('lian', 'player', 22, -4, 'L')], 'with'],
+      [/好，米多放一點/, [['face', 'player', 'lian'], iff('lian', ['nod', 'lian'], ['out', 'lian', { to: 'kitchen' }])]],
+      [/把那碗麵吃完，走到門口/, [['seq', ['item', 'shenyan', 'bowl', 1.6], ['stand', 'shenyan'], ['go', 'shenyan', { x: 44, y: 162 }, { face: 'R' }]]], 'with']]),
+    // story-11.js 的 er_miao_late202：六月過完了，青苗沒有開成花，坐在田埂上；最後跑到老桃樹旁邊道謝
+    E(/六月過完了。天剛亮，青苗坐在田埂上/, 'farm', 440, {}, () => cast([['miao', 172, 158, 'L', 'kneel'], ['player', 70, 158, 'R']]), [
+      [/六月過完了。天剛亮/, [['droop', 'miao', 6], go('player', 146, 160, 'R')], 'with'],
+      [/妳有沒有哪裡不舒服/, [['kneel', 'player']], 'with'],
+      [/老桃樹把它的靈氣分給我/, [['glow', 'miao', '#a8f090', 2.4]], 'with'],
+      [/我應該早一點帶妳去喝的|^是我不好。說好/, [['droop', 'player', 2]], 'with'],
+      [/明年我要開兩朵/, [['stand', 'miao'], ['stand', 'player'], ['jump', 'miao']], 'with'],
+      [/跑到老桃樹旁邊/, [scene('rest', [['miao', 196, 112, 'R'], ['player', 128, 114, 'R']], [['seq', go('miao', 258, 108, 'R', { run: true }), ['glow', 'miao', '#a8f090', 2]]], 445)], 'with']]),
+    // story-11.js 的 er_an_late202：重陽過了，牛大娘沒能來，阿牛坐在門檻上
+    E(/阿牛沒有去洗澡，一個人坐在門檻上/, 'f1', undefined, {}, () => cast([['aniu', 44, 162, 'L', 'kneel'], ['player', 156, 156, 'L']]), [
+      [/一個人坐在門檻上/, [go('player', 112, 156, 'L')], 'with'],
+      [/俺沒有叫娘來/, [['face', 'aniu', 'R'], ['droop', 'aniu', 3]], 'with'],
+      [/話到嘴邊又吞回去了|又小又擠/, [['emote', 'aniu', '汗', 1.8]], 'with'],
+      [/最好的那間/, [['nod', 'player']]],
+      [/請娘明年中秋來看月亮/, [['stand', 'aniu'], ['jump', 'aniu']], 'with'],
+      [/一口氣扛進了灶房/, [['seq', ['item', 'aniu', 'bundle', 3.4], go('aniu', 200, 160, 'R'), ['out', 'aniu', { to: 'kitchen' }]]], 'with']]),
+    // story-03.js 的 mq:huiming:3：全鎮的粥在客棧門口分（以前接不上的步驟，2026-12-24 接回來）
+    E(/八斤米，外加四斤紅豆/, 'front', 330, {}, () => cast([['p:g4vat', 160, 156], ['huiming', 186, 154, 'L'], ['player', 136, 154, 'R']]), [
+      [/肥水不流外人田/, [['emote', 'huiming', '汗', 1.8]], 'with'],
+      [/那鍋粥從清晨分到黃昏/, [['time', 420],
+        ['show', 'o:挑夫', { x: 238, y: 164 }], ['face', 'o:挑夫', 'L'], ['item', 'o:挑夫', 'bowl', 6],
+        ['seq', ['wait', 0.6], ['in', 'o:小乞丐', { x: 112, y: 160 }, { from: 'L', run: true, face: 'R' }], ['give', 'player', 'o:小乞丐', 'bowl'], ['jump', 'o:小乞丐'], ['out', 'o:小乞丐', { to: 'L' }]],
+        ['seq', ['wait', 0.3], ['in', 'o:老婦人', { x: 210, y: 160 }, { from: 'R', face: 'L' }], ['give', 'huiming', 'o:老婦人', 'bowl'], ['item', 'o:老婦人', 'bowl', 1.6]]], 'with'],
+      [/多舀的那半勺/, [['time', 1080], ['face', 'huiming', 'player']], 'with'],
+      [/自己只喝湯，也要讓別人碗裡多一點/, [['droop', 'huiming', 2.4]], 'with']]),
+    // story-03.js 的 mq:xueshou:3：食盒送出去，第七天空碗回來
+    E(/六百文、四隻雞。本座會還/, 'f1', undefined, {}, () => cast([['xueshou', 162, 154, 'L'], ['player', 136, 156, 'R']]), [
+      [/你別退後啊/, [['seq', go('player', 118, 158, 'R'), ['wait', 0.6], ['emote', 'xueshou', '汗', 1.8]]], 'with'],
+      [/食盒送出去的第七天/, [scene('front', [['xueshou', 168, 152, 'L'], ['player', 196, 154, 'L']], [
+        ['show', 'cHy1', { x: 142, y: 156 }], ['face', 'cHy1', 'R'],
+        ['seq', ['wait', 0.5], ['give', 'cHy1', 'xueshou', 'bowl'], ['bow', 'cHy1'], ['out', 'cHy1', { to: 'L' }]]], 540)], 'with'],
+      [/^……「(還是)?好吃。」/, [['item', 'xueshou', 'paper', 3], ['droop', 'xueshou', 2.6]], 'with']]),
     // v100hint.js 的 mq:guqu:2：顧曲低頭看琴盒的夾層，看了一會兒才開口
     { when: /顧曲打開琴盒的夾層，看了很久/, cue: [[/顧曲打開琴盒的夾層，看了很久/, [['go', 'player', ['near', 'guqu', -22, 4]], ['droop', 'guqu', 2.6]], 'with']] },
   );
@@ -1407,7 +1490,7 @@
       [/兩個賣瓜的為了搶位子吵了起來/, [go('shenyan', 196, 158, 'R'), go('player', 178, 162, 'R'), ['emote', ['o:賣瓜的大哥', 'o:賣瓜的老伯'], '怒', 2.4], ['jump', ['o:賣瓜的大哥', 'o:賣瓜的老伯'], { gap: 0.3 }]], 'with'], [/去吧，沒關係/, [['face', 'shenyan', 'L']]], [/就是一個時辰/, []], [/只站在原地咳了一聲/, [seq(['face', 'shenyan', 'R'], ['droop', 'shenyan', 0.8], ['face', 'o:賣瓜的大哥', 'L'], ['emote', ['o:賣瓜的大哥', 'o:賣瓜的老伯'], '!', 1.4])], 'with'], [/吃瓜，吃瓜/, [['give', 'o:賣瓜的大哥', 'shenyan', 'melon']]], [/我只是咳嗽/, []], [/你們站在路邊吃瓜/, [['item', ['shenyan'], 'melon', 2.6], ['item', 'player', 'melon', 2.6]], 'with']], [['crowd', 3]]),
     // ============ 柳如煙 ============
     Q(/柳如煙說的是《牛郎織女》/, 'f1', {}, [['ruyan', 160, 146, 'L'], ['player', 110, 158, 'R']], [
-      [/滿堂的姑娘都紅了眼眶/, [['item', 'ruyan', 'token', 2.4], ['emote', 'o:diner', '淚', 1]], 'with'], [/散場以後，她把你拉到後院/, [scene('rest', [['ruyan', 176, 126, 'L'], ['player', 150, 130, 'R']], [['item', 'ruyan', 'token', 2]])], 'with'], [/一直不敢在台上講/, []], [/咱們客棧那位沈捕快/, [['jump', 'ruyan']]], [/妳還說得那麼好聽/, []], [/我會自己划船過去/, [['jump', 'ruyan']]], [/輕輕敲了一下你的額頭/, [seq(near('ruyan', 'player', 14, 0, 'L'), ['jump', 'player'])], 'with'], [/在布莊門口排隊/, [['emote', 'ruyan', '♪', 2]]]], [['guests', 6]]),
+      [/滿堂的姑娘都紅了眼眶/, [['item', 'ruyan', 'token', 2.4], ['emote', 'o:diner', '淚', 1]], 'with'], [/散場以後，她把你拉到後院/, [scene('rest', [['ruyan', 176, 126, 'L'], ['player', 150, 130, 'R']], [['item', 'ruyan', 'token', 2]])], 'with'], [/一直不敢在台上講/, []], [/那位沈捕快/, [['jump', 'ruyan']]], [/妳還說得那麼好聽/, []], [/我會自己划船過去/, [['jump', 'ruyan']]], [/輕輕敲了一下你的額頭/, [seq(near('ruyan', 'player', 14, 0, 'L'), ['jump', 'player'])], 'with'], [/在布莊門口排隊/, [['emote', 'ruyan', '♪', 2]]]], [['guests', 6]]),
     Q(/柳如煙卻發不出聲音/, 'f1', {}, [['ruyan', 160, 146, 'L'], ['player', 136, 150, 'R']], [
       [/柳如煙卻發不出聲音/, [['droop', 'ruyan', 2]], 'with'], [/她在紙上寫字給你看/, [['item', 'ruyan', 'paper', 2.6]], 'with'], [/我不會說書啊/, [['jump', 'player']]], [/她又寫了一張/, [['item', 'ruyan', 'paper', 2.6]], 'with'], [/話說有一位姑娘/, [seq(go('player', 148, 142, 'L'), ['item', 'player', 'book', 2.6]), go('ruyan', 172, 142, 'L')]], [/她拿袖子一遮/, [['emote', 'ruyan', '怒', 1.2], ['item', 'player', 'book', 3], seq(wait(1.2), ['droop', 'ruyan', 1.4], ['guests', '!'])], 'with'],
       [/她的摺扇馬上敲在你頭上/, [seq(near('ruyan', 'player', 14, 0, 'L'), ['jump', 'player'], ['guests', 'cheer'])], 'with'], [/再念錯一次/, [['show', 'o:熱心的茶客', { x: 112, y: 162 }], ['jump', 'o:熱心的茶客']]], [/客人都散了以後/, [['guests', 0], ['out', 'o:熱心的茶客', {}], ['give', 'ruyan', 'player', 'paper']], 'with'], [/紙條上寫著/, [['item', 'player', 'paper', 3], ['face', 'player', 'L']], 'with']], [['guests', 8]]),
@@ -1943,14 +2026,15 @@ const Morning161 = {
   // notes：純文字的句子（會跳脫、加圖示）；extra：已經是 HTML 的句子（節日、行商），放在「今天」
   html(notes, extra) {
     const out = {};
-    const put = (k, h) => { (out[k] = out[k] || []).push(h); };
+    // v203：一模一樣的句子只寫一次（兩塊田的青菜同一天成熟，寫「2 塊田」）
+    const put = (k, h) => { const L = out[k] = out[k] || [], o = L.find(x => x.h === h); if (o) o.n++; else L.push({ h, n: 1 }); };
     for (const h of extra || []) put('today', h);
     for (const t of notes || []) {
       const s = String(t), sec = Morning161.SEC.find(x => x[2](s));
       put(sec ? sec[0] : 'etc', UI.iconText(sec && sec[0] === 'farm' ? s.replace(/^田園：/, '') : s));   // 小標題已經寫了田園
     }
     const order = [...Morning161.SEC.map(x => [x[0], x[1]]), ['etc', '其他']];
-    const body = order.filter(([k]) => out[k]).map(([k, n]) => `<div class="mr161 s-${k}"><h4>${n}</h4><ul class="notes">${out[k].map(h => `<li>${h}</li>`).join('')}</ul></div>`).join('');
+    const body = order.filter(([k]) => out[k]).map(([k, n]) => `<div class="mr161 s-${k}"><h4>${n}</h4><ul class="notes">${out[k].map(x => `<li>${x.h}${x.n > 1 ? (k === 'farm' ? `（${x.n} 塊田）` : `（${x.n} 次）`) : ''}</li>`).join('')}</ul></div>`).join('');
     return body ? `<div class="mr161s">${body}</div>` : '';
   },
 };
@@ -2039,6 +2123,8 @@ const Choice163 = {
   },
   // 數字鍵：先看事件彈窗，再看對話框的選項
   key(e) {
+    // 有選項的對話開著時，鍵盤的焦點還在開始這段對話的那顆按鈕上：空白鍵、Enter 不要再按到它
+    if ((e.code === 'Space' || e.code === 'Enter') && UI.dlg && UI.dlg.choices && e.target && e.target.closest && !e.target.closest('#dialog, #modal')) { e.preventDefault(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
     const tg = e.target, tn = tg && tg.tagName;
     if (tn === 'INPUT' || tn === 'TEXTAREA' || (tg && tg.isContentEditable)) return;
@@ -2223,7 +2309,7 @@ const Menu164 = {
     }).join('');
     return `<h2>菜單分析</h2>${headHTML}${menuHTML}${swap}<div class="mz175-rows">${rows}</div>`;
   },
-  open() { UI.modal(Menu164.html(), [{ text: '關閉', cls: 'primary', fn: () => { Menu164.swap = null; } }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
+  open() { UI.modal(Menu164.html(), [{ text: '關閉', fn: () => { Menu164.swap = null; } }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
   refresh() { if (UI.tab === 'menu' && UI.renderTabBody) UI.renderTabBody(); if (UI.renderFeedPrep && typeof Game !== 'undefined' && Game.phase === 'prep') UI.renderFeedPrep(); Menu164.open(); },
   add(id) {
     if (!RECIPE[id] || !G.recipes[id] || G.menu.includes(id)) return;
@@ -2429,3 +2515,176 @@ Play140.S.push(
       [/粥，還是熱的/, [['give', 'xiefu', 'haire', 'bowl']]],
     ] },
 );
+
+// ===== [v203ui] 使用上的修正：營業可以暫停、只用鍵盤也走得完、就寢前先問、結局畫廊分頁 =====
+// 用途：2026-12-24 介面精查。直接改在原本那段程式裡的，做法有變的標了 v203（只換字、換按鈕順序的沒有標）；這裡放新的部分
+//  ・營業（Hold203）：設定、存檔、夥計在忙什麼……這些視窗開著的時候時間停住，免得事件跳出來把正在看的視窗蓋掉；速度那一列多一顆「暫停」
+//  ・鍵盤（Keys203）：習得招式、學會新菜那種大卡片可以用 Enter、空白鍵、Esc 關；只有一顆按鈕的通知視窗，Enter 就是按那一顆；
+//    用鍵盤按完、面板重畫以後，焦點還給同一顆按鈕，不會每次都從頭 Tab 起
+//  ・就寢（Sleep203）：今晚什麼都還沒做就按「就寢」，先問一次；昨晚也是直接睡的就不再問
+//  ・開門前（Open203）：剩下的食材連一桌一份都不夠，先說一聲；沒辦法好好開門的時候，紅色放在「補食材」「自動安排夥計」「今日公休」上（ui-03 的 v43ui）
+//  ・滑鼠按到一半，按鈕剛好被重畫換掉（營業、戰鬥的畫面一直在更新），原本這一下會不見，現在會補按
+//  ・按了沒有反應的灰色按鈕（夜晚的閒聊、請吃飯、交談、出門……）改用 UI.why，按下去會說原因
+//  ・視窗（Keep203）：在裡面換裝備、升技能、加進菜單，視窗會整個重畫，留在原本捲到的位置，不要跳回最上面
+//  ・手機：換分頁、進祕境、遇到敵人時，最上面的內容不會被固定住的遊戲畫面蓋住（ui-02 的 Mob42.tabTop、panelTop）
+const Hold203 = {
+  paused: false,   // 按了「暫停」；換一個階段就還原（main.js 的 loop）
+  on() {
+    if (Hold203.paused || Fanfare.cur) return true;
+    const m = document.getElementById('modal');
+    return !!(m && m.classList.contains('show'));
+  },
+};
+UI.onAct('hold203', function () { Hold203.paused = !Hold203.paused; UI.renderBusiness(); }, 'v203ui');
+// 換速度就不暫停了；選過的速度跟著存檔走（sim.js 的 init），「快轉」只管當天，不記
+UI.onAct('speed', function (a, ds, el, next) { Hold203.paused = false; if (+ds.v <= 4) G.spd203 = +ds.v; return next(); }, 'v203ui');
+
+const Keys203 = {
+  kbd: false,      // 最後一次是用鍵盤按的
+  last: ['', ''],  // 最後用鍵盤按的是哪一顆（視窗裡的不算）
+  // 一顆按鈕的記號：動作名稱加上它帶的資料。loose：不看動作名稱（「放進鍋子」按完會變成「拿出來」），多看是哪一種按鈕
+  sig(el, loose) {
+    const b = el && el.closest ? el.closest('[data-act]') : null; if (!b) return '';
+    const d = Object.keys(b.dataset).filter((k) => k !== 'tip' && k !== 'why' && !(loose && k === 'act')).sort().map((k) => k + '=' + b.dataset[k]).join('&');
+    return loose ? `${b.tagName}.${b.classList[0] || ''}&${d}` : d;
+  },
+  // 記號一樣、又是同一種按鈕的最先（選好的夥伴會同時出現在隊伍格子和名單裡，焦點要留在名單上）
+  find(sig, loose, root) {
+    const L = [...(root || document).querySelectorAll('[data-act]')].filter((x) => x.getClientRects().length && !x.disabled);
+    const a = sig ? L.filter((x) => Keys203.sig(x) === sig) : [], b = loose ? L.filter((x) => Keys203.sig(x, true) === loose) : [];
+    return a.find((x) => b.includes(x)) || a[0] || b[0] || null;
+  },
+  focus(sig, loose, root) {
+    const b = Keys203.find(sig, loose, root);
+    if (b) b.focus({ preventScroll: true });
+    return !!b;
+  },
+  // 用鍵盤按完：焦點掉了（面板、視窗重畫過），就還給同一顆；那一顆不見了就停在這一頁的開頭
+  back(sig, loose, inModal) {
+    const ae = document.activeElement, m = document.getElementById('modal'), open = m.classList.contains('show');
+    if (UI.dlg || (ae && ae !== document.body && ae.isConnected && !(open && inModal && ae.classList.contains('modal-box')))) return;
+    if (Keys203.focus(sig, loose, open ? m : document) || open) return;
+    const c = document.getElementById('tab-body') || document.querySelector('#panel .night-panel');
+    if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }); }
+  },
+  // 只有一顆按鈕的通知視窗：Enter、空白鍵就是按那一顆（視窗裡還有別的東西可以按的不算，免得按錯）
+  one(e) {
+    const m = document.getElementById('modal'), ae = document.activeElement;
+    if (!m || !m.classList.contains('show') || UI.dlg) return false;
+    if (ae && ae !== document.body && !ae.classList.contains('modal-box')) return false;
+    const L = [...m.querySelectorAll('.modal-btns button')].filter((b) => !b.disabled);
+    if (L.length !== 1 || m.querySelector('.modal-body :is(button, [data-act], input, select, textarea, summary)')) return false;
+    e.preventDefault();
+    if (!e.repeat && Date.now() - (UI.modalAt || 0) > 450) L[0].click();   // 剛跳出來的那一下不算，免得一路按 Enter 看劇情時順手按掉
+    return true;
+  },
+};
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pointerdown', () => { Keys203.kbd = false; }, true);
+  let held = false, end = 0;   // held：這一次按住 Enter 是在看對話的時候按下去的；end：對話什麼時候結束的
+  window.addEventListener('keyup', () => { held = false; }, true);
+  window.addEventListener('keydown', (e) => {
+    if (UI.dlg) setTimeout(() => {   // 用鍵盤看完一段對話，焦點回到剛才按的那一顆（閒聊、交談、留在此地探索……）
+      if (UI.dlg || !Keys203.kbd) return;
+      end = Date.now(); try { Keys203.back(Keys203.last[0], Keys203.last[1], false); } catch (err) { Dbg.err(err, 'v203ui 對話後的焦點'); }
+    }, 60);
+    if (!/^(Enter|NumpadEnter|Space|Escape)$/.test(e.code)) return;
+    Keys203.kbd = true;
+    if (UI.dlg) held = true;
+    else if (e.code !== 'Escape' && ((held && e.repeat) || Date.now() - end < 450)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 一路按 Enter 看劇情，最後多按的那一下不要按到按鈕
+    if (!Fanfare.cur || !document.querySelector('#fanfare.show')) return;
+    e.preventDefault(); e.stopImmediatePropagation();   // 大卡片開著，後面的按鈕不要跟著被按到
+    if (!e.repeat) Fanfare.close();
+  }, true);
+  // 滑鼠按下去到放開之間，按鈕剛好被重畫換掉（營業中的頂端列、戰鬥中的面板每隔一下就重畫）：瀏覽器不會送出點擊，這裡補按
+  const DOWN = { el: null, sig: '', got: false };
+  const btn = (t) => (t && t.closest ? t.closest('[data-act], button') : null);
+  window.addEventListener('mousedown', (e) => { DOWN.el = e.button ? null : btn(e.target); DOWN.sig = Keys203.sig(DOWN.el); }, true);
+  window.addEventListener('mouseup', (e) => {
+    const b = DOWN.el, s = DOWN.sig; DOWN.el = null; DOWN.got = UI.tapCut = false;
+    const n = b && !e.button ? btn(document.elementFromPoint(e.clientX, e.clientY)) : null;
+    if (!n || !(n === b || (s && Keys203.sig(n) === s))) return;
+    setTimeout(() => { if (!DOWN.got && !UI.tapCut && n.isConnected && !n.disabled) n.click(); }, 0);   // UI.tapCut：連按兩下的第二下被擋掉了（ui.js 的 UI.tap），不是畫面吃掉的，不要補按
+  }, true);
+  window.addEventListener('click', (e) => { if (btn(e.target)) DOWN.got = true; }, true);
+  window.addEventListener('click', (e) => {
+    const b = Keys203.kbd && e.target && e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
+    const a = Keys203.sig(b), l = Keys203.sig(b, true), inModal = !!b.closest('#modal');
+    if (!inModal) Keys203.last = [a, l];
+    setTimeout(() => { try { Keys203.back(a, l, inModal); } catch (err) { Dbg.err(err, 'v203ui 焦點'); } }, 0);
+  }, true);
+}
+
+// 視窗重畫以後放回原本捲到的位置（ui.js 的 modal、closeModal 呼叫）
+const Keep203 = {
+  at: {},      // 這一串視窗各自捲到哪裡；按到視窗外面就清掉
+  hit: null,   // 最後一次按的是哪個視窗、按的是不是分頁或下面那排按鈕
+  // 視窗的記號：標題的字。數字不算（「4/5 格」按完會變），符號也不算（畫好以後會換成圖示）
+  name(m) {
+    const h = m.querySelector('h2, h3');
+    return h ? String(h.textContent).replace(/[^\p{L}]/gu, '') : '';
+  },
+  save(m) {
+    const b = m.querySelector('.modal-body'), k = b && Keep203.name(m);
+    if (k) Keep203.at[k] = b.scrollTop;
+  },
+  // 在這個視窗裡面按的，或是從它開出去的視窗回來，才放回去；換分頁、按下面的「下一步」都從頭看
+  put(m) {
+    const h = Keep203.hit; if (!h || Date.now() - h.t > 1000) return;
+    const b = m.querySelector('.modal-body'), k = b && Keep203.name(m), y = k && Keep203.at[k];
+    if (y && !(h.top && h.k === k)) b.scrollTop = y;
+  },
+};
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('click', (e) => {
+  const m = document.getElementById('modal');
+  if (!m || !m.contains(e.target)) { Keep203.at = {}; Keep203.hit = null; return; }
+  const b = e.target.closest('[data-act]');
+  Keep203.hit = { t: Date.now(), k: Keep203.name(m), top: !b || !b.closest('.modal-body') || /tab|gal203/i.test(b.dataset.act) };
+}, true);
+
+const Sleep203 = {
+  // 今晚什麼都還沒做：行動點一個都沒用、沒出門
+  idle() { return !G.outedTonight && !(G.nightMin > 0) && G.nightAP >= (State.apMax ? State.apMax() : NIGHT_AP); },
+  ask() {
+    if (!Sleep203.idle()) { G.lazy203 = false; return Game.sleep(); }
+    if (G.lazy203) return Game.sleep();
+    UI.confirm('今晚還沒有找人說話，也還沒出門。要直接睡到明天早上嗎？', () => { G.lazy203 = true; Game.sleep(); }, '就寢');
+  },
+};
+
+// 開門前的檢查：材料夠不夠、有沒有人能顧店（main.js 的 openBusiness 寫提醒，ui-03 的 v43ui 附上補救的按鈕）
+const Open203 = {
+  // 整張菜單一共還出得了幾份：共用的材料只算一次，數到 cap 就停
+  left(cap) {
+    const s = Object.assign({}, G.stock);
+    let n = 0, more = true;
+    while (more && n < cap) {
+      more = false;
+      for (const id of G.menu) {
+        const ing = RECIPE[id].ing;
+        if (n >= cap || !Object.keys(ing).every(k => (s[k] || 0) >= ing[k])) continue;
+        for (const k in ing) s[k] -= ing[k];
+        n++; more = true;
+      }
+    }
+    return n;
+  },
+  // 自動安排派得動幾個人（太累的不算）
+  staff() { return Ops.autoPool(State.joined().filter(id => State.available(id))).length; },
+  // 連一桌一份都不夠才提醒：[還剩幾份, 今天大概幾桌]。全部沒材料有另一句；按過「補食材」以後不再提
+  short() {
+    if (this.day === G.day) return null;
+    const t = State.estimateParties(), n = this.left(t);
+    return n && n < t ? [n, t] : null;
+  },
+};
+
+UI.onAct('gal203', function (a, ds) { Endings.tab203 = ds.v === 'ac' ? 'ac' : 'end'; Endings.open(); }, 'v203ui');
+UI.onAct('s43howto', function () { UI.showHowTo(() => Set43.open()); }, 'v203ui');
+// 外出頁、夥計頁的「取消」：今天剛派去採集的人，開門以前可以叫回來（state.js 的 recallExpedition）
+UI.onAct('recallExp', function (a, ds) {
+  const ok = State.recallExpedition(ds.who);
+  UI.toast(ok ? `${State.name(ds.who)}不去了，留在店裡` : `${State.name(ds.who)}已經走遠了，叫不回來`, ok ? 'good' : 'bad');
+  UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); Ops.refresh();
+}, 'v203ui');
+if (typeof window !== 'undefined') Object.assign(window, { Hold203, Keys203, Keep203, Sleep203, Open203 });

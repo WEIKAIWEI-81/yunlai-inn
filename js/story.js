@@ -21,7 +21,7 @@ Object.assign(COMPANIONS, {
   jinling: {
     name: '金鈴', title: '天才廚娘', lv: 35, attr: { cook: 56, speed: 34, charm: 30, str: 22 }, salary: 120, likes: ['鮮', '香'], spec: { cu: ['南溟'], cat: ['點心'] },
     bio: '縣城「金鼎樓」的少東家，十六歲掌勺、二十二歲名震一方的天才廚娘。嘴硬心軟，最受不了別人說她的菜「只有技巧，沒有味道」。',
-    chat: ['哼，這道菜我只是隨手做做，別以為是特地做給你吃的。', '阿蓮的刀工……我承認，比我好那麼一點點。', '金鼎樓的菜要擺盤三刻鐘，在這裡端上去三口就沒了。……不過，盤子都是空著回來的。', '今天的蝦餃皮我多擀了三遍。不准說不好吃。', '少掌櫃，你嚐嚐這個——喂，至少說句好吃吧！'],
+    chat: ['哼，這道菜我只是隨手做做，別以為是特地做給你吃的。', '阿蓮的刀工……我承認，比我好那麼一點點。', '金鼎樓的菜要擺盤三刻鐘，在這裡端上去三口就沒了。……不過，盤子都是空著回來的。', '今天的蝦餃皮我多擀了三遍。不准說不好吃。', '{P}，你嚐嚐這個——喂，至少說句好吃吧！'],
   },
   shenyan: {
     name: '沈硯', title: '捕快', lv: 22, attr: { cook: 16, speed: 50, charm: 28, str: 50 }, salary: 60, likes: ['醇', '辣'], spec: { cu: ['赤霞'], cat: ['飯麵'] },
@@ -154,7 +154,7 @@ Object.assign(BOND_EVENTS, {
 // ---------------- 感情線：好感 100 的「心意」事件（v103 以前是 95） ----------------
 // family：不以戀愛發展的角色（外表像孩子的青苗），改為家人線
 const ROMANCE = {
-  lian: { ask: [['narr', '打烊後的燈火昏黃柔和。阿蓮端來一碗剛煮好的桂花湯圓，輕輕推到你手邊，自己卻沒有回灶房，而是在你對面坐了下來。'], ['lian', '少掌櫃……我跟著叔父學做菜的時候，一直以為這輩子守好一口鍋、照看好這間客棧就夠了。'], ['lian', '可這一年天天看你忙進忙出，我才發現自己貪心了。我不想只當客棧的阿蓮，我想光明正大地坐在這張桌子的對面，往後每一年，不只用家人的身分，也用心上人的身分守著你。']],
+  lian: { ask: [['narr', '打烊後的燈火昏黃柔和。阿蓮端來一碗剛煮好的桂花湯圓，輕輕推到你手邊，自己卻沒有回灶房，而是在你對面坐了下來。'], ['lian', '少掌櫃……我剛來客棧的時候，一直以為這輩子守好一口鍋、照看好這間客棧就夠了。'], ['lian', '可這一年天天看你忙進忙出，我才發現自己貪心了。我不想只當客棧的阿蓮，我想光明正大地坐在這張桌子的對面，往後每一年，不只用家人的身分，也用心上人的身分守著你。']],
     yes: [['player', '我也一樣。往後的日子，不只是這間客棧，連我這個人都交給妳照看了。'], ['lian', '……！少掌櫃真是的，說得這麼直接。'], ['narr', '阿蓮紅著耳根低下頭，悄悄把碗裡最圓的兩顆湯圓撥進了你的碗裡。']],
     no: [['player', '阿蓮，妳對我來說就像親姊妹一樣，是最重要的家人。'], ['lian', '……嗯，我明白了。那少掌櫃明天也要好好吃飯，不許忙過了頭。'],
     ['narr', '她把那碗湯圓又往你這邊推了推，嘴角勉強彎出一點笑意，這才低頭吃起自己的。']] },
@@ -387,8 +387,13 @@ const RESULT_NAME = { best: '圓滿', good: '了結', fail: '未竟' };
 const C = (text, fn) => ({ text, fn });
 // v153（2026-12-19 使用者要求）：沈硯二月初八接下古墓的案子時，玄塵已經先住進客棧（沈硯加入前就從古墓帶回來）
 //   一周目和多周目的 m2_start（story-07 的 R52_ALT）都接這幾句；這一輪是在古墓門口遇到的（Story.xuan52）就不說被困
+// v202：二月初八以前就打倒殭屍王的：妖怪沒了，人還沒有找到，所以沈硯照樣接下案子
+const M2_EARLY202 = () => (Story.boss('zombieking') ? [
+  ['player', '荒山古墓？可是墓裡那隻殭屍王，我們前陣子不是已經打倒了嗎？'],
+  ['shenyan', '我知道。可是那五個人還是沒有找到。沒有找到人，就不能結案。'],
+] : []);
 const M2_XUAN153 = () => {
-  if (!G.companions.xuan) return [];
+  if (!Here202.in('xuan')) return [];
   if (Story.xuan52()) return [
     ['xuan', '荒山古墓？貧道前陣子就是去那邊捉妖，才遇到少掌櫃的。'],
     ['shenyan', '{妳|你}去過那裡？那一帶夜裡有什麼動靜？'],
@@ -412,14 +417,15 @@ const STORY_DAYS = [
     bridge: (prev) => (prev === 'fest_rcp_tangyuan' && G.companions.lian ? '買完菜，回到客棧以後……' : null),
     now: () => { Story.join('miao'); Story.unlock('farm'); } },
   { id: 'join_mo', day: SD(1, 8), cond: () => !G.companions.mo,
-    lines: () => STORY.join_mo, now: () => { Story.join('mo'); Story.unlock('research'); } },
+    lines: () => (Here202.in('lian') ? STORY.join_mo : STORY.join_mo.map((l) => (l[0] === 'lian' ? ['player', '快先進來，灶上有熱湯，先喝一碗再說。'] : l))),   // v202：阿蓮出門採集
+    now: () => { Story.join('mo'); Story.unlock('research'); } },
   { id: 'qing_mono', day: QING_MONO_FROM, eve: true, cond: () => !!G.companions.qing && !Story.f('qingChoice') && G.day >= Story.qingMonoDay(),
     lines: () => [
       ['narr', '打烊後，你一個人在櫃檯對帳。'],
       ['narr', '帳本最後一頁，夾著蘇嵐自己記的小冊子：「欠花瓶錢三百文，跑堂一天抵十文。」底下畫滿了歪歪扭扭的正字。'],
       ['player', '（已經抵了二十幾天了。再過幾天，{她|他}就還清了。）'],
       ['player', '（還清之後，大概就要回青嵐山了吧。）'],
-      ['narr', '窗外，蘇嵐還在院子裡練劍。你把小冊子夾回帳本，那一頁的帳，算了三遍都沒算對。'],
+      ['narr', `${Here202.in('qing') ? '窗外，蘇嵐還在院子裡練劍。' : '蘇嵐出門採集，還沒有回來。'}你把小冊子夾回帳本，那一頁的帳，算了三遍都沒算對。`],
     ], now: () => Story.set('qingMono', G.day) },
   { id: 'qing_decide', day: QING_DAY, cond: () => !!G.companions.qing && !Story.f('qingChoice'),
     lines: () => Story.qingDecide() },
@@ -451,7 +457,7 @@ const STORY_DAYS = [
   // —— 主線一 ——
   { id: 'm1_start', day: SD(2, 3),
     lines: () => [
-      ['narr', '二月初三，一頂華麗的轎子停在客棧門口。一個滿身綾羅的胖商人搖著金扇走了進來。'],
+      ['narr', `${State.dateStr()}，一頂華麗的轎子停在客棧門口。一個滿身綾羅的胖商人搖著金扇走了進來。`],
       ['qian', '在下是縣城金鼎樓的東家，金大福。聽說雲伯出遠門去了？'],
       ['qian', '雲來客棧這塊地風水倒好，可惜落在你手裡白白糟蹋了。我出兩千文，就當收塊地皮，你把店盤給金鼎樓怎麼樣？'],
       ['narr', '阿蓮手中的湯勺「噹」地一聲掉在地上。她臉色蒼白，緊緊咬著嘴唇。'],
@@ -473,9 +479,9 @@ const STORY_DAYS = [
       ['narr', '金鈴什麼也沒說，轉身就走。走到門口，又回頭看了阿蓮一眼。'],
     ], now: () => Story.set('m1Duel') },
   // v155（2026-12-19 使用者決定）：深夜的事改在打烊後演；原本結尾「天一亮沈硯遞狀紙、傍晚回來說開堂日期」拆到隔天早上的 m1_suit
-  { id: 'm1_join', day: SD(6, 4), eve: true, cond: () => Story.f('m1Start'),
+  { id: 'm1_join', day: SD(6, 4), eve: true, restOk: true, cond: () => Story.f('m1Start'),   // v202：公休的晚上也演
     lines: () => [
-      ['narr', '六月初四的深夜，有人用力拍著客棧的後門。'],
+      ['narr', `${G.day === SD(6, 4) ? '六月初四的' : ''}深夜，有人用力拍著客棧的後門。`],
       ['narr', '門一開，金鈴跌了進來，髮髻散亂，懷裡死死抱著一本泛黃的帳冊。'],
       ['jinling', '……這是我從我爹的密室裡偷出來的。'],
       ['jinling', '十二年前，林老御廚做的那道壽宴菜……是我爹買通了幫廚，在湯裡下了藥。貴人吃了中毒，林家就被抄了。御膳房的差事也就這樣落到了金鼎樓手裡。'],
@@ -488,14 +494,14 @@ const STORY_DAYS = [
     ], now: () => { Story.join('jinling'); Story.set('m1Ledger'); Story.set('m1Hunt'); Story.set('m1JoinDay', G.day); } },
   // v155：金鈴抱著帳冊進門的隔天早上，沈硯遞狀紙（m1JoinDay 是 v155 以後才記的；舊存檔已經在 m1_join 裡看過這一段，不再演）
   { id: 'm1_suit', cond: () => Number.isFinite(Story.f('m1JoinDay')) && Story.dayAfter('m1JoinDay') && !Story.f('m1Trial'),
-    lines: () => G.companions.shenyan ? [
+    lines: () => Here202.in('shenyan') ? [
       ['narr', '天一亮，沈硯就替阿蓮寫好了狀紙，送進縣衙。客棧還沒開門，{她|他}就回來了。'],
       ['shenyan', '狀紙遞上去了。知縣把案子排在十月初五升堂。'],
       ['shenyan', '十二年前的舊案，光靠一本帳冊還不夠。十月初五以前，能找到的證據都要找齊。'],
     ] : [
       ['narr', '天一亮，你就陪阿蓮去縣衙遞了狀紙。客棧開門以前，你們已經回來了。'],
       ['narr', '知縣把案子排在十月初五升堂。十二年前的舊案，光靠一本帳冊還不夠，開堂以前，能找到的證據都要找齊。'],
-    ] },
+    ], now: () => { if (!Here202.in('shenyan')) Story.set('m1SuitSelf', G.day); } },   // v202：開審那天說的是誰遞的狀紙
   { id: 'm1_file', cond: () => !!G.duelResults[8] && Story.f('m1Start'),
     lines: () => G.duelResults[8] === 'win' && !Story.f('m1File') ? [
       ['narr', '御膳房總管臨走前，悄悄塞給你一個油紙包。'],
@@ -511,11 +517,11 @@ const STORY_DAYS = [
       const n = ev.filter(Boolean).length;
       const L = [
         ['narr', '十月初五，縣衙公堂。'],
-        ['narr', '六月沈硯替阿蓮遞上的那張狀紙，今天開審。告的是金鼎樓東家金大福，十二年前在林家的御膳裡下毒。'],
+        ['narr', `六月${Story.f('m1SuitSelf') ? '你陪阿蓮' : '沈硯替阿蓮'}遞上的那張狀紙，今天開審。告的是金鼎樓東家金大福，十二年前在林家的御膳裡下毒。`],
         ['qian', '大人明鑑！什麼林家，草民聽都沒聽過！一間小客棧，也想汙衊金鼎樓？'],
       ];
       if (ev[0]) L.push(['lian', '這是林家殘譜。爺爺那道湯用的全是溫補的食材，絕不可能有毒。']);
-      if (ev[1] && G.companions.jinling) L.push(['jinling', '爹……這本帳冊是我從書房的密室裡拿出來的。上面記著，你給了幫廚五十兩銀子。'], ['qian', '鈴兒，妳……！'],
+      if (ev[1] && G.companions.jinling) L.push(['jinling', '爹……這本帳冊是我從書房的密室裡拿出來的。上面記著，{你}給了幫廚五十兩銀子。'], ['qian', '鈴兒，妳……！'],
       ['jinling', '爹，我在金鼎樓的灶前站了這麼多年，不想再做偷來的菜了。']);
       if (ev[2]) L.push(['shenyan', '御膳房的存檔在這裡。最後一個經手那道湯的人，就是金家安插進去的幫廚。']);
       if (n >= 3) L.push(['narr', '三樣證據都擺在眼前，金大福癱坐在地上。'], ['qian', '……好、好啊，連親生閨女都胳膊肘往外拐！不錯，是我幹的！憑什麼宮裡宮外眼裡就只有他一個林老頭？我金大福熬了半輩子，哪點比不上他！'],
@@ -539,16 +545,17 @@ const STORY_DAYS = [
     lines: () => [
       ['narr', '二月初八，一名佩刀的捕快大步走進客棧，「啪」地把一張告示拍在櫃檯上，嚇得早起喝茶的住客差點咬到舌頭。'],   // v156：早上還沒開門，只有住客
       ['shenyan', '縣衙捕快，沈硯。荒山古墓一帶，三個月內失蹤了五個樵夫。'],
+      ...M2_EARLY202(),   // v202：殭屍王已經倒下了
       ['shenyan', '我奉命駐守桃溪鎮查案，暫住貴店。房錢照衙門公帳結算；另外，我可以幫忙跑堂抵飯錢。'],
       ['player', '等等，佩著刀來端菜，客人不會嚇得把碗都扔了嗎……'],
       ['shenyan', '不會。只要沒做虧心事，捕快端菜有什麼好怕的？要是真有哪個客人嚇到當場招了偷雞摸狗的案子，正好順手鎖拿，一舉兩得。'],
-      ['shenyan', '對了，聽說貴店的麵配辣油一絕，待會兒替我多舀兩勺。夜裡要是看到荒山有綠色火光，請立刻通知我。'],
-      ...M2_XUAN153(),   // v153：玄塵已經先住進客棧了
+      ['shenyan', `對了，聽說貴店的麵配辣油一絕，待會兒替我多舀兩勺。${Story.boss('zombieking') ? '' : '夜裡要是看到荒山有綠色火光，請立刻通知我。'}`],
+      ...(Story.boss('zombieking') ? [] : M2_XUAN153()),   // v153：玄塵已經先住進客棧了
       ['narr', '沈硯加入了！'],
-    ], now: () => { Story.join('shenyan'); Story.set('m2Start'); } },
+    ], now: () => { Story.join('shenyan'); Story.set('m2Start'); Story.set('m2Day', G.day); } },   // m2Day（v202）：接下案子的那天，找到人的那一場隔兩天才演
   { id: 'm2_xuan', day: SD(7, 1), cond: () => !G.companions.xuan && Story.f('m2Start'),
     lines: () => [
-      ['narr', '七月初一，沈硯揹著一個人回到客棧。那是個渾身泥濘、道袍破得像掛了幾條布簾的{年輕道姑|年輕道士}。'],
+      ['narr', State.dateStr() + '，沈硯揹著一個人回到客棧。那是個渾身泥濘、道袍破得像掛了幾條布簾的{年輕道姑|年輕道士}。'],
       ['shenyan', '我在古墓外的亂葬崗撿到的。{她|他}一個人在那裡畫了三天三夜的符，硬是把殭屍群擋在半山腰沒讓牠們下山。'],
       ['xuan', '……無、無量天尊……貧道玄塵，降妖除魔本是分內之——'],
       ['xuan', '（咕嚕嚕——）……咳，降妖的事等會兒再說，請問貴店現在有熱粥配饅頭嗎？'],
@@ -558,7 +565,7 @@ const STORY_DAYS = [
   // —— 主線三 ——
   { id: 'm3_start', day: SD(4, 6), eve: true,
     lines: () => [
-      ['narr', '四月初六，天黑以後。一陣幽香飄進大堂，一位美艷的女子斜靠在門邊，身後好像有條雪白毛茸茸的尾巴一閃而過。'],
+      ['narr', `${G.day === SD(4, 6) ? '四月初六，' : ''}天黑以後。一陣幽香飄進大堂，一位美艷的女子斜靠在門邊，身後好像有條雪白毛茸茸的尾巴一閃而過。`],
       ['jiu', '呵呵，這就是雲來客棧？……果真一點都沒變呢。'],
       ['player', '（一點都沒變？還有剛剛晃過去的……是我眼花嗎？）'],
       ['jiu', '小掌櫃別揉眼睛了，你沒看錯。我叫胡九娘，是下山遊玩的……狐仙。收留姊姊一陣子如何？'],
@@ -568,9 +575,9 @@ const STORY_DAYS = [
       ['narr', '她轉身往樓上走，走之前卻望著門口那塊「客似雲來」的舊匾額，看了很久。'],
       ['narr', '胡九娘加入了！'],
     ], now: () => { Story.join('jiu'); Story.set('m3Start'); } },
-  { id: 'm3_truth', day: SD(9, 5), eve: true, cond: () => !!G.companions.jiu,
+  { id: 'm3_truth', day: SD(9, 5), eve: true, restOk: true, cond: () => !!G.companions.jiu,   // v202：公休的晚上也演
     lines: () => [
-      ['narr', '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。'],
+      ['narr', `${G.day === SD(9, 5) ? '九月初五，' : ''}${G.weather === 'rain' ? '入夜，雨剛停。' : G.weather !== 'sunny' ? '入夜，月亮躲在雲後面。' : G.day === SD(9, 5) ? '月圓之夜。' : '入夜以後，月亮很亮。'}胡九娘把你叫到屋頂上，手中的酒一口也沒喝。`],
       ['jiu', '小掌櫃，有件事，該告訴你了。'],
       ['jiu', '二十年前，青丘有一隻妖狐開始吞食生靈，叫做玄尾。牠是我們狐族的叛徒。'],
       ['jiu', '那一次我被牠咬得只剩半條命。是你叔父把我從林子裡撿回來，還餵我吃了一碗麵。那時候他還不是掌櫃，只在灶房掌勺。'],
@@ -582,7 +589,7 @@ const STORY_DAYS = [
       // v139：找過小狐冢的話，少掌櫃會提起那座墳
       ...(Story.f('foxGraveJiu') ? [['player', '我一直在想林子裡那座小狐冢。'], ['jiu', '嗯。他以為我死了，還替我立了一座墳。所以這一次，我想替他做點事。']] : []),
       ['jiu', '所以……在他回來之前，我想親手了結玄尾。小掌櫃，你願意陪我嗎？'],
-      Story.boss('blackfox') ? ['narr', '你輕輕按住她的手背，把青丘祭壇上玄尾已伏誅的事細細說了一遍。九娘怔了好半晌，眼角泛起水光，隨即又嗤地笑出聲來：「……虧我提心吊膽這許久，倒是我白操心了。」'] : ['narr', '九娘望著古林的方向，很久都沒有說話。'],
+      Story.boss('blackfox') ? ['narr', '你把那天晚上在青丘祭壇打倒玄尾的事，從頭到尾說給她聽。九娘愣了很久，眼眶紅了，接著又笑了出來：「……虧我這幾天一直提心吊膽，原來是白操心了。」'] : ['narr', '九娘望著古林的方向，很久都沒有說話。'],
     ], now: () => Story.set('m3Truth') },
   // —— 支線 ——
   // v156（2026-12-19 使用者要求）：在大堂說書是營業時的事，改成打烊後回想（回想的那幾句畫面褪色、大堂坐滿客人，見 ui-06 的演出表）
@@ -684,7 +691,7 @@ const Story = {
   seenCount() { return Object.keys(G.dungeon.seen || {}).length; },
   newTales() { return Story.seenCount() - (Story.f('ruyanBase') || 0); },
   // —— 功能解鎖 ——
-  TAB_UNLOCK: { explore: '隨劇情開放', farm: '隨劇情開放', research: '隨劇情開放' },
+  TAB_UNLOCK: { explore: '「外出」還沒開放，劇情走到那裡就會打開', farm: '「田園」還沒開放，劇情走到那裡就會打開', research: '「製作」還沒開放，劇情走到那裡就會打開' },
   unlocked(tab) { return !G.unlocks || G.unlocks[tab] !== false; },
   unlock(tab) { if (!G.unlocks) G.unlocks = {}; G.unlocks[tab] = true; Story.st().newTab[tab] = true; },
   join(id) { if (!G.companions[id]) State.addCompanion(G, id); },
@@ -777,7 +784,7 @@ const Story = {
   //   前一天晚上沒有經過打烊那一刻（G.eve155 不是昨天，例如無頭模擬把 Game.toNight 換掉了）時，照舊在早上演
   today() {
     Story.s2v138(); Story.x1v139();
-    const S = Story.st(), out = [], eve = !!Story.eve, late = !eve && G.eve155 !== G.day - 1;
+    const S = Story.st(), out = [], eve = !!Story.eve, late = !eve && G.day > 0 && G.eve155 !== G.day - 1;   // v200：第一天早上沒有前一晚，不能補演
     for (const def of STORY_DAYS) {
       if (S.seen[def.id]) continue;
       if (def.day != null && G.day < def.day) continue;
@@ -785,6 +792,7 @@ const Story = {
       if (eve ? !def.eve : (def.eve && !late)) continue;
       if (eve && Story.restEve && !def.restOk) continue;   // v196：公休的晚上只演 restOk 的
       if (def.cond && !def.cond()) continue;
+      if (Here202.wait(def, out)) continue;   // v202：要說話的人出門了，等他回來再演；約好的日子就請他提早趕回來（story-11 的 v202story）
       S.seen[def.id] = true;
       const lines = def.lines();
       if (def.now) def.now();
@@ -878,12 +886,6 @@ const Story = {
     if (q.kind === 'main' && G.day >= TOTAL_DAYS) return 'fail';
     return 'active';
   },
-  // 年底結算主線
-  mainResults() {
-    const res = {};
-    for (const q of QUESTS.filter(x => x.kind === 'main')) res[q.id] = q.result() || 'fail';
-    return res;
-  },
   // —— 感情線：好感 100 的心意事件 ——
   heartEvent(id) {
     const R = ROMANCE[id];
@@ -903,7 +905,6 @@ const Story = {
     ]];
     return { lines, note: '心意事件' };
   },
-  canHeart(id) { return !!ROMANCE[id]; },
   // —— 後日談 ——
   epilogue(id) {
     const T = EPI_TIERS[id] || {}, c = G.companions[id];
@@ -950,7 +951,7 @@ EX_EVENTS.boss_f5.make = (x) => ({
   title: ENEMIES.blackfox.name, text: '祭壇上的神木無風自動，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著好幾條尾巴的巨狐從樹影中走出來：「人類……也敢踏進青丘？」',
   choices: [
     { text: '讓胡九娘出面', req: () => x.with('jiu'), reqText: '需要胡九娘同行',
-      fn: () => { x.fight('blackfox', { weak: 0.8 }); return '「玄尾，二十年了。」胡九娘往前踏一步，身後的白尾一條條展開。「這一次，由我來了結你。」巨狐發出一聲怒嚎，身上的妖氣居然弱了幾分。（玄尾妖狐的生命 -20%）'; } },
+      fn: () => { x.fight('blackfox', { weak: 0.8 }); return '「玄尾，二十年了。」胡九娘往前踏一步，身後的白尾一條條展開。「這一次，由我來了結{你}。」巨狐發出一聲怒嚎，身上的妖氣居然弱了幾分。（玄尾妖狐的生命 -20%）'; } },
     { text: '迎戰！', fn: () => { x.fight('blackfox'); return '「上吧！」'; } },
     { text: '先撤退，養足精神再來', fn: () => '你們悄悄退了回來。' },
   ] });

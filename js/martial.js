@@ -13,7 +13,6 @@
 // v25：戰鬥能力六項，刻度 0～999（每個人的上限不同，見 v25stats.js 的 STAT_CAP）。戰鬥公式仍用「舊刻度」＝ 999 刻度 ÷ CB_SCALE
 const CB = { wu: '武力', ling: '靈力', def: '防禦', agi: '矯健', spd: '迅捷', per: '洞察' };
 const CB_TIP = { wu: '一般攻擊與武技的威力', ling: '術法的威力、真氣上限', def: '自己受到的傷害變少', agi: '閃避率', spd: '出手順序', per: '會心率' };
-const CB_MAX = 999;
 const DEF_CUT = { per: 3000, max: 0.4 };   // v188：防禦每 30 點，自己受到的傷害少 1%，最多少四成
 const MON_DMG = 0.9;   // 2026-12-22 作者：所有怪物造成的傷害少一成（招式、反彈、灼燒、中毒都算；比武的對手是人，不算）。用在 Explore.foeDmg
 const HIT_MAX = { mob: 0.45, el: 0.5, boss: 0.7, arena: 0.6, back: 0.25 };   // 2026-12-22 作者：「兩發就可以把人射死」。滿血的人一下最多被打掉生命上限的幾成，再高的重擊、越級都一樣
@@ -55,9 +54,7 @@ const WEAPONS = {
   zhenyue:    { name: '鎮嶽錘',     kind: '錘', tier: 5, wu: 33, def: 6, agi: -3, lore: '用一整塊山岩煉成的錘，舉得起來的人沒有幾個。' },
 };
 for (const k in WEAPONS) { const w = WEAPONS[k]; w.id = k; for (const a in CB) if (w[a]) w[a] *= CB_SCALE; }   // v25：兵器數值換成 999 刻度
-const WEAPON_SHOP = { 1: ['ironsword', 'pudao', 'huntbow', 'peachcharm', 'bronzebell'], 2: ['greensword', 'gauntlet', 'dateCharm', 'ironbow', 'shanhammer'] };
 const WEAPON_DROP = { normal: 0.01, elite: 0.08 };
-const WEAPON_KIND_CLS = { 劍: 'sw', 刀: 'sw', 戟: 'sw', 弓: 'bw', 拳: 'fi', 錘: 'fi', 棍: 'fi', 符: 'mg', 鈴: 'mg', 扇: 'mg', 珠: 'mg', 琴: 'mg', 鏢: 'bw', 針: 'bw' };
 
 const Martial = {
   cap(id, k) { return Caps.of(id, k); },
@@ -171,7 +168,6 @@ const Armory = {
     c.weapon = w; return true;
   },
   unequip(id) { const c = G.companions[id]; if (c) delete c.weapon; },
-  icon(w) { return `<span class="wpn-ic ${WEAPON_KIND_CLS[w.kind] || 'sw'} wt${w.tier}">${w.kind}</span>`; },
   // v136：裝備的一句說明，只放在滑鼠提示（data-tip）和圖鑑；兵器、飾品、防具共用
   tip(w) { return w && (w.lore || w.desc) ? ` data-tip="${U.esc(w.lore || w.desc)}"` : ''; },
   statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).join('・'); },
@@ -198,11 +194,6 @@ const Armory = {
     r.gain.gear = r.gain.gear || []; r.gain.gear.push(w);
     return `兵器「${WEAPONS[w].name}」（${Tier.name(WEAPONS[w].tier)}）`;
   },
-  shopList() {
-    const L = [...WEAPON_SHOP[1]];
-    if (G.companions.tie) L.push(...WEAPON_SHOP[2]);
-    return L;
-  },
   buy(w) {
     const d = WEAPONS[w];
     if (!d || !d.price || !Armory.shopList().includes(w)) return false;
@@ -211,19 +202,7 @@ const Armory = {
     return true;
   },
   // 裝備視窗
-  modal(id) {
-    if (typeof Gear !== 'undefined' && Gear.modal) return Gear.modal(id);   // v25：兵器＋飾品的裝備視窗
-    const c = G.companions[id], cur = Martial.gearOf(id);
-    const kinds = [...new Set(G.gear || [])].filter(w => WEAPONS[w]).sort((a, b) => WEAPONS[b].tier - WEAPONS[a].tier);
-    const rows = kinds.map(w => {
-      const d = WEAPONS[w], fr = Armory.free(w, id), on = c.weapon === w;
-      return `<div class="wpn-row ${on ? 'on' : ''}">${Armory.icon(d)}<div class="wr-main"><b>${d.name}</b>${Tier.badge(d.tier, d.tier >= INHERIT_TIER)}<small>${Armory.statText(d)}・持有 ${Armory.owned(w)}${fr < Armory.owned(w) - (on ? 1 : 0) ? `（別人在用 ${Armory.used(w, id)}）` : ''}</small></div>${on ? '<button class="btn sm" data-act="wpnOff" data-id="' + id + '">卸下</button>' : `<button class="btn sm" data-act="wpnSet" data-id="${id}" data-w="${w}" ${fr > 0 ? '' : 'disabled'}>裝備</button>`}</div>`;
-    }).join('');
-    const main = Martial.mainStat(id);
-    UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的兵器</h2>
-      <p class="hint">${Martial.html(id)}主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。兵器加的是戰鬥能力，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}</p>
-      <div class="wpn-list">${rows || '<p class="hint">還沒有兵器</p>'}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
-  },
+  modal(id) { return Gear.modal(id); },   // v25：兵器、防具、飾品同一個視窗
 };
 
 // ---------- 戰鬥公式：改看戰鬥能力 ----------
@@ -259,7 +238,6 @@ const Armory = {
   };
   Explore.critRate = function (id) { return Math.min(0.5, Math.max(0, Martial.eff(id).per) / 300); };     // v25：會心看洞察
   Explore.dodgeRate = function (id) { return Math.min(0.3, Math.max(0, Martial.eff(id).agi) / 330); };    // v25：矯健＝閃避率（最高 30%）
-  Explore.speedOf = function (id) { return Math.max(0, Martial.eff999(id).spd); };                        // v25：迅捷＝出手順序
 })();
 
 // ---------- 成長：升級時戰鬥能力也長（v165 起 State.cb 照等級重算，不用另外加） ----------

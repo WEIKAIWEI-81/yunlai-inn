@@ -8,7 +8,7 @@
 //  ・舊的九張採集地圖：二周目起、三周目起各多幾樣稀有食材（GATHER92.EXTRA），
 //      地圖越前面（越早開放）機率越低；三周目那一批是深層的地區稀有食材、三周目奇材，地心火鹽在赤焰谷。
 //      做法：派遣結算（State.resolveExpedition）和採集頁（UI.tabExplore）呼叫時暫時把這一輪的食材接在 loot 後面，結束換回來。
-//  ・食材出處：製作頁、內容一覽用的 Brew.src，和菜譜的「奇材」出處（NG_ING_SRC、C3_ING_SRC）都寫上白天採集的地點。
+//  ・菜譜的「奇材」出處（NG_ING_SRC、C3_ING_SRC）寫上白天採集的地點。
 //  ・兩張新地圖的圖示（ICON38 'lc:tide'、'lc:ladder'），和幾位夥伴喜歡的地方（PLACE_FIT）。
 // ============================================================
 
@@ -28,7 +28,6 @@ const GATHER92 = {
     xia:    { 2: [['huiguang', 1, 1, 0.1], ['dragonkelp', 1, 1, 0.1]], 3: [['qionghua', 1, 1, 0.1], ['starroot', 1, 1, 0.08]] },
     tide:   { 3: [['tieshen', 1, 1, 0.12]] },
   },
-  CN: { 2: '二周目起', 3: '三周目起' },
   cyc() {
     if (typeof Heaven !== 'undefined' && Heaven.n) return Heaven.n();
     if (typeof Cycle !== 'undefined' && Cycle.n) return Cycle.n();
@@ -143,23 +142,6 @@ SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
     }, UI);
   }
 
-  // ---------- 食材出處 ----------
-  if (typeof Brew !== 'undefined' && Brew.src) {
-    const src0 = Layers.below('Brew.src', 'v92gather', Brew);
-    Layers.add('Brew.src', 'v92gather', function (k) {
-      // 原本的寫法會把新地圖當成一開始就有，先拿掉，下面照周目另外寫
-      const idx = [];
-      LOCATIONS.forEach((l, i) => { if (GATHER92.NEW[l.id]) idx.push([i, l]); });
-      let out;
-      try {
-        for (let j = idx.length - 1; j >= 0; j--) LOCATIONS.splice(idx[j][0], 1);
-        out = src0.apply(this, arguments);
-      } finally { for (const [i, l] of idx) LOCATIONS.splice(i, 0, l); }
-      const w = GATHER92.where(k), parts = [];
-      for (const c of [2, 3]) { const ns = w.filter(x => x[1] === c).map(x => x[0]); if (ns.length) parts.push(`採集（${GATHER92.CN[c]}）：${ns.join('、')}`); }
-      return [out, ...parts].filter(Boolean).join('；');
-    }, Brew);
-  }
   // 菜譜的「奇材」出處
   for (const M of [typeof NG_ING_SRC !== 'undefined' ? NG_ING_SRC : null, typeof C3_ING_SRC !== 'undefined' ? C3_ING_SRC : null]) {
     if (!M) continue;

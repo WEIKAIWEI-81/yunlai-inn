@@ -118,13 +118,6 @@ const Fit = {
   estHTML(y) {
     return `<div class="fit-est"><span>本次收穫量預估：<b class="${Fit.cls(y.pct)}">${Math.round(y.pct * 100)}%</b></span>${y.notes.map(n => `<i class="fit-tag ${n.bad ? 'bad' : 'good'}">${U.esc(n.t)}</i>`).join('')}</div>`;
   },
-  // 夥伴卡上的地點標記（列表、內容一覽用）
-  placeText(id) {
-    return (PLACE_FIT[id] || []).map(([key, kind, why]) => {
-      const [t, k] = key.split(':'), nm = t === 'loc' ? ((LOCATIONS.find(l => l.id === k) || {}).name || k) : ((DUNGEONS[k] || {}).name || k);
-      return `${kind === 'dis' ? '不擅長' : '擅長'}${t === 'area' ? '（冒險隊）' : '（採集）'}：${nm}`;
-    });
-  },
 };
 
 // —— 採集：出發時記下預估，回來照這個倍率結算 ——
@@ -287,16 +280,6 @@ const Combo = {
   kind: null, heal: false,
   key(a, b) { const o = Object.keys(COMPANIONS); return o.indexOf(a) <= o.indexOf(b) ? `${a}+${b}` : `${b}+${a}`; },
   pair(a, b) { return COMBO_PAIR[`${a}+${b}`] || COMBO_PAIR[`${b}+${a}`] || null; },
-  merge(list, k = 1) {
-    const o = {};
-    for (const fx of list) for (const x in fx) {
-      if (x === 'vs') { o.vs = o.vs || {}; for (const t in fx.vs) o.vs[t] = (o.vs[t] || 0) + fx.vs[t]; }
-      else o[x] = (o[x] || 0) + fx[x];
-    }
-    const r = (v) => Math.round(v * k * 100) / 100;
-    for (const x in o) if (x === 'vs') { for (const t in o.vs) o.vs[t] = r(o.vs[t]); } else o[x] = r(o[x]);
-    return o;
-  },
   // 帶的夥伴 → { name, fx, ids, special }
   of(mates) {
     const ids = (mates || []).filter(id => id !== 'player' && COMBO_SOLO[id]);
@@ -404,7 +387,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const c = G.companions[id], pw = Fit.power(id);
       return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}"><div><b>${U.esc(State.name(id))}</b><div class="sub ${pw < l.req ? 'red' : 'g'}">能力 ${pw}${pw < l.req ? '（有風險）' : ''}</div><div class="sub">體力 ${Math.round(c.stamina)}・目前 ${Ops.jobTag(id)}</div>${Fit.estHTML(est[id])}</div></button>`;
     }).join('');
-    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p>${Rest166.chip(all)}<div class="chef-list">${rows || (Rest166.on ? '沒有在休息的夥計' : '沒有可派遣的夥計')}</div>`, [], { wide: true });
+    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p>${Rest166.chip(all)}<div class="chef-list">${rows || (Rest166.on ? '沒有在休息的夥計' : '沒有可派遣的夥計')}</div>`, [{ text: '返回' }], { wide: true });
   };
   if (typeof Explore === 'undefined') return;
   const om0 = Layers.below('Explore.openMates', 'v37team', Explore);

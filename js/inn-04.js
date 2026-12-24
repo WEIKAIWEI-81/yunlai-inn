@@ -2110,6 +2110,7 @@ const Barter65 = {
   canRefresh() { const S = Barter65.st(); return !!S.day && Barter65.refN() < BARTER65.refresh.length; },
   reroll() {
     const S = Barter65.st(); if (!Barter65.canRefresh()) return Barter65.open();
+    const t = performance.now(); if (t - (Barter65.rrT ?? -1e9) < 350) return; Barter65.rrT = t;   // 連按兩下只換一擔，不要第一擔還沒看就又付一次更貴的
     const cost = Barter65.refreshCost();
     if ((G.money || 0) < cost) { if (UI.toast) UI.toast(`身上的錢不夠，雇腳夫要 ${cost.toLocaleString()} 文。`, 'bad'); return; }
     const n = Barter65.refN() + 1;

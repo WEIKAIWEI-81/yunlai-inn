@@ -23,6 +23,8 @@ const J108 = {
   set(k, v) { G.dungeon.flags[k] = v == null ? true : v; },
   // v138：旗標記的是哪一天（j1Start、j1Plan、j2Start、j2Plan），那一天過去了沒；舊存檔記的是 true，算過去了
   after(k) { const v = G.dungeon.flags[k]; return typeof v !== 'number' || G.day > v; },
+  // v202：那一天過去 n 天了沒（j1Done 記的是哪一天；舊存檔記的是 true，算過去了）
+  since(k, n) { const v = G.dungeon.flags[k]; return typeof v !== 'number' || G.day - v >= n; },
   kept(q) { return typeof Keep85 !== 'undefined' && Keep85.has && Keep85.has(q); },
   planned(id) { try { return typeof R52 !== 'undefined' && R52.on() && R52.planned(id); } catch (e) { return false; } },
   // 這一條還會不會發生（保留下來的不再發生）
@@ -107,7 +109,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
 
   // ---------- 早上的劇情 ----------
   STORY_DAYS.push(
-    { id: 'j1_start', day: SD(5, 5), eve: true, cond: () => J108.route('j1') && !F('j1Start'),
+    { id: 'j1_start', day: SD(5, 5), eve: true, restOk: true, cond: () => J108.route('j1') && !F('j1Start'),   // v202：公休的晚上也演
       lines: () => [
         ['narr', `${G.day <= SD(5, 5) ? '端午的龍舟賽散場後，' : '傍晚，'}一個穿紅衣的姑娘坐在客棧門口，身邊放著一個破包袱。`],   // v155：改在打烊後演
         ['hongxiao', '……看什麼？沒見過戲班散夥的舞娘啊？'],
@@ -134,14 +136,14 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['player', '那就一起去。今天先把簿子上的數目一筆一筆對清楚，明天晚上我們陪妳到夜市，當面跟駱管事把帳算明白。'],
         ['xiaoqi', '算我一個！那塊攤位是我的，我也要去討回來。'],
       ], now: () => J108.set('j1Plan', G.day) },
-    { id: 'j1_wait', cond: () => J108.live('j1') && F('j1Done') && G.innLevel < 2 && !J108.both('j1'),
+    { id: 'j1_wait', cond: () => J108.live('j1') && F('j1Done') && J108.since('j1Done', 3) && G.innLevel < 2 && !J108.both('j1'),
       lines: () => [
         ['hongxiao', '包銀分完了。老徐抓了藥，兩個小徒弟也搭上回家的船了。'],
         ['hongxiao', '我是想留下來跳舞，可是你這間店實在太小，台子擺下去，客人就沒地方坐了。'],
         ['xiaoqi', '那我們先回夜市擺攤吧！掌櫃的，等客棧擴建了，我們再一起來。'],
         ['player', '好，說定了。'],
       ], now: () => J108.set('j1Wait') },
-    { id: 'j1_join', cond: () => J108.live('j1') && F('j1Done') && G.innLevel >= 2 && !J108.both('j1'),
+    { id: 'j1_join', cond: () => J108.live('j1') && F('j1Done') && J108.since('j1Done', 3) && G.innLevel >= 2 && !J108.both('j1'),
       lines: () => F('j1Wait') ? [
         ['narr', '紅綃和陸小七一起走進客棧，一個揹著包袱，一個頭頂疊著碗。'],
         ['xiaoqi', '掌櫃的，聽說客棧擴建了！說好的，我們來了。'],
@@ -161,12 +163,12 @@ if (typeof window !== 'undefined') window.J108 = J108;
     { id: 'j2_start', day: SD(6, 6), cond: () => J108.route('j2') && !F('j2Start'),
       lines: () => [
         ['narr', '一條小漁船靠在客棧後門的溪岸邊，船上的姑娘拎著兩簍魚上了岸。後面跟著一個皮膚黝黑的壯小伙，肩上還扛著一袋米。'],
-        ['lian', '阿牛，你今天也幫忙送米啊。'],
+        [Here202.in('lian') ? 'lian' : 'player', '阿牛，{你}今天也幫忙送米啊。'],
         ['qiushui', '……你們的魚販今天不會來了。他欠了我三個月的魚錢，跑了。'],
         ['aniu', '胡老三？俺也在找他！碼頭魚行的秤是他管的，俺們挑夫把魚簍扛上岸，工錢照秤上的斤兩算。'],
         ['aniu', '俺扛一百斤的簍子，肩膀知道是一百斤，他的秤只記七十斤。跟他講，他就說俺力氣大，扛輕的也覺得重。'],
         ['qiushui', '……我的魚也是。秤一過，總是少三成。'],
-        ['lian', '少三成？可是他賣給我們的魚，秤上可是一兩都沒少過。'],
+        [Here202.in('lian') ? 'lian' : 'player', '少三成？可是他賣給我們的魚，秤上可是一兩都沒少過。'],
         ['player', '（收魚用一顆秤砣，賣魚換另一顆。）'],
         ['aniu', '胡老三三天前把魚行的錢箱一捲，人就不見了。碼頭的人都說他躲起來了。'],
         ['qiushui', '我爹的藥錢，就在那三個月的魚錢裡。……我得把錢找回來。'],
@@ -183,7 +185,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
         ['aniu', '那這一串竹片是什麼？'],
         ['qiushui', '如意坊的賭籌。夜市裡那間賭坊。……胡老三的錢，原來都送進那裡了。'],
         ['aniu', '那他一定還會去！俺今晚就去堵他！'],
-        ['qiushui', '……不行。碼頭的人他都認得，你一進門，他就從後門跑了。他在水上比誰都滑。'],
+        ['qiushui', '……不行。碼頭的人他都認得，{你}一進門，他就從後門跑了。他在水上比誰都滑。'],
         ['qiushui', '客棧的人他也認得，可是他欠的不是你們的錢，不會一看到就跑。'],
         ['player', '我們才翻過他的船，他這一兩天一定躲著不敢露面。明天晚上我們再去，把這顆秤砣帶上，你們在碼頭等消息。'],
         ['aniu', '……好吧。那俺在碼頭守著他的船，他要是往水邊跑，俺就攔下來。'],
@@ -247,7 +249,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
       ] }) },
     j1_stage: { floors: ['market'], weight: 20, flag: 'j1Plan', noflag: 'j1Done', cond: () => J108.live('j1') && J108.after('j1Plan'), make: (x) => {
       const end = '駱管事當場把場子契收了回去，賈長順買場子的現銀，一文一文還給了順水班。陸小七的攤位也要回來了。紅綃抱著那本工錢簿，站在戲台下面，很久都沒說話。';
-      const done = (t, bonus) => { x.flag('j1Done', true); x.rep(20); return t + end + '（名聲 +20）' + (bonus || ''); };
+      const done = (t, bonus) => { x.flag('j1Done', G.day); x.rep(20); return t + end + '（名聲 +20）' + (bonus || ''); };
       return {
         title: '戲台邊的帳', text: '夜市的戲台掛上了新燈籠，台下擺著一張桌子，一個穿綢衫、嘴裡鑲金牙的胖子正在收攤位錢。紅綃一看見他，臉就沉了下來；陸小七頂著碗，站在她旁邊。',
         choices: [
@@ -256,7 +258,7 @@ if (typeof window !== 'undefined') window.J108 = J108;
             fn: () => { x.money(100); x.affTo('mo', 3); return done('白墨接過工錢簿，當著駱管事的面一筆一筆念出來：「十四口人，三個月工錢，加上包銀，一共是這個數。」念完又指了指桌上那包現銀：「賈老闆買場子付的，正好是這個數。」賈長順張著嘴，一句話也接不上。', '駱管事聽完直點頭，臨走前硬塞給白墨一個紅包：「{姑娘|先生}這本帳算得真清楚，一點謝禮，別推。」（100 文、白墨好感 +3）'); } },
           { text: '請沈硯亮出捕快腰牌', req: () => x.with('shenyan'), reqText: '需要沈硯同行',
             fn: () => { x.rep(10); x.affTo('shenyan', 3); return done('沈硯把腰牌往桌上一放：「捲走戲班的包銀，在縣衙是要立案的。」賈長順的臉一下子白了，連聲說錢都還、錢都還。', '圍過來看熱鬧的人越聚越多，大家都看見了，是雲來客棧的人陪著捕快替戲班討回了錢。（名聲再 +10、沈硯好感 +3）'); } },
-          { text: '找駱管事，把工錢簿攤開來說', fn: () => done('駱管事把工錢簿翻了一遍，又看了看包銀的數目，臉色越來越難看：「賈老闆，你買場子的錢，跟這簿子上的包銀一文不差啊。」賈長順抓起錢箱想走，圍過來看熱鬧的賣藝人越來越多，陸小七一伸腳就把他絆倒了。') },
+          { text: '找駱管事，把工錢簿攤開來說', fn: () => done('駱管事把工錢簿翻了一遍，又看了看包銀的數目，臉色越來越難看：「賈老闆，{你}買場子的錢，跟這簿子上的包銀一文不差啊。」賈長順抓起錢箱想走，圍過來看熱鬧的賣藝人越來越多，陸小七一伸腳就把他絆倒了。') },
         ],
       };
     } },

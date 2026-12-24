@@ -72,12 +72,6 @@ const VAR97 = {
     for (const x of L) if (c >= x.c) v = x;
     return v;
   },
-  // v99：圖鑑記到第幾輪的變化（舊存檔只記了碰上的那一輪，前面的一起算）
-  seenMax(id) {
-    const rc = VAR97.rec(id); if (!rc || !rc.v97) return 0;
-    let m = 0; for (const k in rc.v97) if (rc.v97[k]) m = Math.max(m, +k || 0);
-    return m;
-  },
   // v100：打倒過哪幾輪的變化（舊存檔沒有 v97k：打倒過這隻頭目，就照見過的算）
   beatRec(id) {
     const rc = VAR97.rec(id); if (!rc) return null;
@@ -196,8 +190,7 @@ const VAR97 = {
     const back = !(dmg > 0) || o.counter || !id ? 0 : mag ? (v.mback || 0) : (v.splash || 0);
     if (back > 0 && b.hp > 0 && r.pool > 0) {
       const n = E.backDmg(id, dmg * back * E.tactic().taken);
-      if (r.hp) r.aim = id;
-      r.pool -= n; if (r.hp) r.aim = null;
+      HP42.recoil(r, id, n);
       E.float(id, '-' + n, mag ? '#c8a0ff' : '#ff8040');
       b.v97back = (b.v97back || 0) + 1;
       if (b.v97back <= 3 || b.v97back % 4 === 0) V.log(mag ? `劍氣把術法震了回去，${State.name(id)}生命 -${n}。` : `${State.name(id)}被${v.c >= 3 && b.id === 'swordsoul' ? '劍意震回來' : '岩漿濺到'}，生命 -${n}。`, 'hurt');
@@ -924,7 +917,7 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
 
 // —— 藥鋪：分類字、體力藥每天的存貨 ——
 (function () {
-  if (typeof Ops === 'undefined' || !Ops.potionShopHTML) return;
+  if (typeof Ops === 'undefined') return;
   if (Ops.potionKeys) {
     const k0 = Layers.below('Ops.potionKeys', 'v100pot', Ops);
     Layers.add('Ops.potionKeys', 'v100pot', function () {
@@ -934,21 +927,6 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
       return L.filter(k => !(POTIONS[k] && POTIONS[k].sta100) || (st[k] || 0) > 0);   // 今天沒進貨的體力藥不擺出來
     }, Ops);
   }
-  const h0 = Layers.below('Ops.potionShopHTML', 'v100pot', Ops);
-  Layers.add('Ops.potionShopHTML', 'v100pot', function () {
-    let out = h0.apply(this, arguments);
-    if (typeof out !== 'string') return out;
-    out = out.replace(`傷藥・${POTIONS[POT100.lure].name}`, `夜探・${POTIONS[POT100.lure].name}`);
-    try {
-      const st = Pot100.staStock();
-      for (const k of Pot100.staKeys()) {
-        const n = st[k] || 0; if (n <= 0) continue;
-        out = out.replace(`${POTIONS[k].desc}・持有`, `${POTIONS[k].desc}・今天剩 ${n} 份・持有`);
-        if (n < 3) out = out.replace(`data-act="buyPotion" data-id="${k}" data-n="3"`, `data-act="buyPotion" data-id="${k}" data-n="3" disabled`);
-      }
-    } catch (e) { Dbg.err(e); }
-    return out;
-  }, Ops);
 })();
 
 // —— 出門帶藥、引怪的藥 ——

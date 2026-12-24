@@ -1755,7 +1755,7 @@ const PATH109 = {
     gx5: { w: '那隻眼睛', k: 'odd', d: '岩壁上有一隻好大的眼睛，閉得緊緊的', s: '眼皮底下透出一點光，後面好像很深。' },
     jy3: { w: '紅幕', k: 'odd', d: '戲台中間那面大鏡子被紅幕遮住了，上面還貼著一張符', s: '紅幕後面好像還有一個地方。' },
     jy5: { w: '那片白', k: 'odd', d: '樹林盡頭有一塊白得什麼都沒有，像一張還沒畫的紙', s: '仔細看，裡面好像有一點山的影子。' },
-    yq3: { w: '雷雲', k: 'mist', d: '長廊外面全是打雷的雲，走不出去', s: '雲裡好像有一座鐘樓。' },
+    yq3: { w: '雷雲', k: 'mist', d: '長廊外面全是打雷的雲，走不出去', s: '雲裡好像有一座高樓。' },
   },
   SEAL0: { w: '石門', k: 'hard', d: '前面有一道很大的石門，門上掛著鎖', s: '門後面應該還有路。' },
   // 跟這個地方特別有關的夥伴，試著打開的那一句另外寫（'王房:夥伴'）；有帶他就由他說
@@ -2693,31 +2693,6 @@ const Bag110 = {
     } else Explore.log('奇袋商看你們沒什麼興趣，背起袋子走了。', 'dim');
     Explore.render();
   },
-  def: {
-    make() {
-      const r = Explore.run, st = (r && r.qd110) || { used: {}, n: 0 };
-      const first = !st.n;
-      const text = first
-        ? '他身上掛的袋子叮叮噹噹響個不停。「別緊張，我是做生意的。三個袋子，一個一千文。裡面裝什麼？老實說我也不知道，袋子會自己挑主人。」'
-        : '奇袋商把剩下的袋子在你面前晃了晃。「還要再挑一個嗎？」';
-      const choices = QD110.KINDS.filter(k => !st.used[k]).map(k => ({
-        text: `${QD110.BAG[k].name}<small>${QD110.PRICE} 文・${QD110.BAG[k].feel}</small>`,
-        req: () => G.money >= QD110.PRICE, reqText: '銀兩不夠',
-        fn: () => Bag110.choose(k),
-      }));
-      choices.push({ text: first ? '不用了' : '這樣就好', fn: () => '奇袋商聳聳肩，把袋子甩回背上。「有緣再見。」一轉眼就不見了。' });
-      return { title: '奇袋商', text, choices };
-    },
-  },
-  choose(kind) {
-    const r = Explore.run;
-    const p = Bag110.buy(kind);
-    if (!p) return '奇袋商搖搖頭。「錢不夠的話，袋子是不會開的。」';
-    if (r && r.qd110) { r.qd110.used[kind] = p; r.qd110.n++; if (QD110.KINDS.some(k => !r.qd110.used[k])) r.restAgain = true; }
-    const d = Bag110.item(p), say = QD110.SAY[p.tier] || QD110.SAY[1];
-    try { Anim110.play(p); } catch (e) { Dbg.err(e); }
-    return `袋口一鬆，掉出了「${d.name}」（${Tier.name(p.tier)}${QD110.BAG[kind].what}）。奇袋商探頭看了一眼：${say[Math.floor(Math.random() * say.length)]}`;
-  },
 };
 
 // ---------- 奇袋動畫 ----------
@@ -2889,7 +2864,6 @@ const GEAR111 = {
 const Gear111 = {
   alias(k, id) { const m = GEAR111.GONE[k]; return m && m[id] ? m[id] : id; },
   gone(k, id) { const m = GEAR111.GONE[k]; return !!(m && m[id]); },
-  craftOnly(d) { return !!(d && d.craft111); },
   // 舊存檔：持有的、裝著的、今天店裡的貨都換掉
   fix(g) {
     if (!g || typeof g !== 'object') return;
@@ -2916,7 +2890,6 @@ if (typeof window !== 'undefined') window.Gear111 = Gear111;
   for (const id in GEAR111.GONE.w) hide(typeof WEAPONS !== 'undefined' ? WEAPONS : null, id);
   for (const id in GEAR111.GONE.a) hide(typeof ARMORS !== 'undefined' ? ARMORS : null, id);
   for (const id in GEAR111.GONE.t) hide(typeof TRINKETS !== 'undefined' ? TRINKETS : null, id);
-  if (typeof WEAPON_SHOP !== 'undefined') for (const t in WEAPON_SHOP) WEAPON_SHOP[t] = WEAPON_SHOP[t].filter(id => !Gear111.gone('w', id));
 
   // 再發到手上時換成保留的那件
   if (typeof Armory !== 'undefined' && Armory.give) {
@@ -3415,6 +3388,7 @@ const PH113 = {
     b.hp = Math.max(1, Math.round(b.hpMax * HL));   // 一下打穿門檻（甚至歸零）也一樣回到這裡
     b.atk *= PH113.UP;
     b.charging = false; b.stun = false; b.stunTried = false; b.weak = undefined;
+    if (b.stunImm === Infinity) b.stunImm = 0;   // 剛被定住、還沒停手就變身：那次定身沒了，不留冷卻（跟 KILL72.tryStart 一樣）
     b.psn65 = null; b.wk65 = null;
     b.saidLow = b.saidHurt = false;
     P.cd = PH113.FIRST; P.vuln = 0;
@@ -3556,6 +3530,7 @@ const PH113 = {
   },
   alive(r) { return typeof HP42 !== 'undefined' && r.hp ? HP42.alive(r) : r.party.slice(); },
   heal(b, k) {
+    if (!(b.hp > 0)) return 0;   // v200：殺招打出去時被護體反擊打倒了，就不再補血（跟偃甲巨像一樣）
     const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * k));
     if (n > 0) { b.hp += n; Explore.floatEnemy('+' + n, '#60ff80'); }
     return Math.max(0, n);
@@ -3578,7 +3553,7 @@ const KIND113 = {
       PH113.strike(b, { name: m.name, aoe: true, mul: m.mul || 0.95 });
       b.ph113.dot = { n: 3, k: 0.03 * (b.sk117 || 1), text: m.dot || '傷口', col: m.col || '#ff8040' };   // b.sk117：BOSS117.SK 的招式傷害倍率
     },
-    want: (s) => (s.mul || 0) >= 1.6 && s.type !== 'heal',
+    want: (s) => (s.type === 'atk' || s.type === 'mag') && (s.mul || 0) >= 1.6,   // 補血的招式也有 mul，不能只看倍率
   },
   // 刺向攻擊最高的人，護體擋不住，被刺中的人放不出招式
   pierce: {
@@ -3621,7 +3596,7 @@ const KIND113 = {
       const n = PH113.heal(b, 0.08);
       if (n) PH113.log(`${b.name}把吸來的生氣吞了下去（生命 +${n}）。`, 'boss');
     },
-    want: (s) => s.type !== 'mag' && !s.qi && s.type !== 'heal' && (s.mul || 0) > 0,
+    want: (s) => s.type === 'atk' && !s.qi && (s.mul || 0) > 0,
   },
   // 群體攻擊，再封住兩個人的招式
   curse: {
@@ -3701,7 +3676,7 @@ const PH113D = {
   luanbird: { ph: [{ tf: '全身燃起熊熊烈火，每一根羽毛都變成了火焰', line: '（牠的叫聲忽然拔高，整片晚霞跟著燒了起來）', aura: { k: ['flame', 'ember', 'flame'], c: ['#ffa030', '#e03010', '#fff8c0'] } }] },
   deepwhale: { ph: [{ tf: '背上的噴口噴出一道道水柱，四周的水越壓越重', line: '嗚————嗡！', aura: { k: ['bubble', 'ring', 'mist'], c: ['#4898e8', '#142c58', '#d0f4ff'] } }] },
   wuxiang: { ph: [{ tf: '身上的鏡面一塊塊翻轉，照出好幾個不一樣的你們', line: '汝等看到的吾，是哪一個？……都不是。', aura: { k: ['shard', 'ring', 'spark'], c: ['#d8ecff', '#6a78c4', '#ffffff'] } }] },
-  bellsoul: { ph: [{ tf: '頭頂的雷雲壓得更低，雷光順著身體不停往下竄', line: '（牠把那張棋桌整個護到肚子底下，背上的雷鼓一面接一面自己響了起來）', aura: { k: ['bolt', 'spark', 'ring'], c: ['#ffec68', '#5070ff', '#ffffff'] } }] },
+  bellsoul: { ph: [{ tf: '頭頂的雷雲壓得更低，雷光順著身體不停往下竄', line: '（牠退到門口，用整個身子擋住那扇門，背上的雷鼓一面接一面自己響了起來）', aura: { k: ['bolt', 'spark', 'ring'], c: ['#ffec68', '#5070ff', '#ffffff'] } }] },
   shazuo: { ph: [{ tf: '身上的砂一層層剝落又堆回去，好像在重演剛才的每一下', line: '昨日之傷，本衛記得一清二楚。這一下，不會再挨。', aura: { k: ['rewind', 'sand', 'spark'], c: ['#f4c450', '#c83e22', '#fff6d0'] } }] },
   shaci: { ph: [{ tf: '四周的砂粒停在半空，連風都不動了', line: '停下。此刻，不准走。', aura: { k: ['stasis', 'spark'], c: ['#8cd4ff', '#3a5e98', '#fff4c4'] } }] },
   shalai: { ph: [{ tf: '腳下的砂丘不停往上長，長出一根根砂刺', line: '來日方長……可惜，汝等沒有來日了。', aura: { k: ['mirage', 'sand', 'spark'], c: ['#ffe078', '#b87a28', '#ffffff'] } }] },
@@ -4635,7 +4610,7 @@ const Retry134 = {
     const s = Retry134.snap;
     if (!s || s.used) return;
     Retry134.pick = { tactic: TACTICS[G.tactic] ? G.tactic : 'balanced', healAt: HEAL_AT_OPTS.includes(G.healAt) ? G.healAt : 0.5 };
-    UI.modal(Retry134.setupHTML(), [{ text: '開始挑戰', cls: 'primary', fn: () => Retry134.go() }, { text: '回客棧 ▶', fn: () => { Retry134.pick = null; Fall42.finish(); } }], { noClose: true, cls: 'r134-box' });
+    UI.modal(Retry134.setupHTML(), [{ text: '回客棧', fn: () => { Retry134.pick = null; Fall42.finish(); } }, { text: '開始挑戰', cls: 'primary', fn: () => Retry134.go() }], { noClose: true, cls: 'r134-box' });
   },
   setupHTML() {
     const P = Retry134.pick, nm = U.esc(Retry134.snap ? Retry134.snap.name : '');

@@ -52,11 +52,11 @@ const V52_DRAGON_TALK = {
 };
 const V52_LEIGE_TALK = {
   enc: ['（雷雲裡傳出一聲低吼，柱子上纏著的閃電跟著亮了一下）'],
-  start: ['（牠用尾巴把那盤沒下完的棋掃到身後，像是在護著什麼）', '（背上的雷鼓輕輕響了一聲）'],
+  start: ['（牠往後退了兩步，把望更樓的門擋在身後，像是在護著什麼）', '（背上的雷鼓輕輕響了一聲）'],
   hurt: ['（牠甩了甩鬃毛，火花濺得滿地都是）'],
-  low: ['（牠退到棋桌旁邊，還是不肯讓開）'],
+  low: ['（牠退到石階上，還是不肯讓開）'],
   charge: ['（背上的雷鼓一面接一面亮了起來）'],
-  die: ['（牠趴在棋桌旁邊，把頭靠在前爪上，好像終於可以睡了）'],
+  die: ['（背上的雷鼓一面接一面安靜了下來。牠低下頭，往旁邊讓開了）'],
 };
 
 (function () {
@@ -113,7 +113,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     },
     atkMul: (b) => 1 + 0.06 * (b.drums || 0),
     end: (b, stunned) => {
-      if (b.cloud) { b.cloud--; if (!b.cloud) Explore.log(`雷雲散開了，${b.name}又站回了棋桌旁邊。`, 'dim'); }
+      if (b.cloud) { b.cloud--; if (!b.cloud) Explore.log(`雷雲散開了，${b.name}又站回了石階上。`, 'dim'); }
       for (const [k, at] of [['c60', 0.6], ['c30', 0.3]]) {
         if (b[k] || b.hp > b.hpMax * at || b.hp <= 0) continue;
         b[k] = 1; b.cloud = 2;
@@ -1565,14 +1565,14 @@ const TALK55 = {
   // 雷閣舊主：仙人搬走時留下看家的雷獸，把整座天闕當成自己的窩，不說話
   bellsoul: {
     enc: ['（雷雲裡傳出一聲低吼，柱子上纏著的閃電跟著亮了一下）'],
-    start: ['（牠用尾巴把那盤沒下完的棋掃到身後，像是在護著什麼）', '（背上的雷鼓輕輕響了一聲）', '（牠蹲在樓頂往下看著你們，一聲低吼，整片雷雲都壓了下來）'],
+    start: ['（牠往後退了兩步，把望更樓的門擋在身後，像是在護著什麼）', '（背上的雷鼓輕輕響了一聲）', '（牠蹲在樓頂往下看著你們，一聲低吼，整片雷雲都壓了下來）'],
     hurt: ['（牠甩了甩鬃毛，火花濺得滿地都是）', '（一面雷鼓被打歪了，牠趕緊扶正）'],
-    rage: ['（背上的雷鼓一起響了起來，整座雷閣都在晃）', '（牠吼了一聲，雷雲壓到了屋簷底下）'],
-    low: ['（牠退到棋桌旁邊，還是不肯讓開）', '（牠護著棋盤，鬃毛上的電光弱了下來）'],
+    rage: ['（背上的雷鼓一起響了起來，整座望更樓都在晃）', '（牠吼了一聲，雷雲壓到了屋簷底下）'],
+    low: ['（牠退到石階上，還是不肯讓開）', '（牠護著身後那扇門，鬃毛上的電光弱了下來）'],
     charge: ['（背上的雷鼓一面接一面亮了起來）'],
     stun: ['（牠的鬃毛全豎了起來，身子卻動不了）'], evade: ['（牠一縮身躲進雷雲裡）'],
     summon: ['（牠敲了一下雷鼓，望更樓裡走出了守衛）', '（鼓聲一響，看家的傀儡都醒了）'],
-    die: ['（牠趴在棋桌旁邊，把頭放在前爪上，眼睛還看著那盤沒下完的棋）'], flee: ['（牠目送你們下樓，又把棋盤擺了回去）'],
+    die: ['（背上的雷鼓一面接一面安靜了下來。牠低下頭，往旁邊讓開了）'], flee: ['（牠看著你們下樓，又走回門口趴了下來）'],
   },
   // 砂衛・昨日：司歲分出來的第一道砂，認為昨日已定
   shazuo: {
@@ -1660,7 +1660,7 @@ const TALK55_FURY = {
   luanbird: '（牠尖鳴一聲，翅膀上的霞火燒得比太陽還亮）',
   deepwhale: '……太久了。都，沉下去。',
   wuxiang: '猶豫這麼久，還沒選好麼？那吾替汝選。',
-  bellsoul: '（牠一爪拍在棋桌旁，背上的雷鼓一起炸響）',
+  bellsoul: '（牠一爪拍在石階上，背上的雷鼓一起炸響）',
   shazuo: '這一步，本衛看過一千次了。不必再拖。',
   shaci: '夠了。此刻，就此結束。',
   shalai: '慢慢來？……不，不能再慢慢來了！',
@@ -2134,17 +2134,6 @@ const Exp56 = {
   // 給 n 顆，回傳收穫文字
   give(n) { n = n || 1; Exp56.add(n); return `丹藥「${POTIONS[EXP56.id].name}」×${n}`; },
   full(id) { return State.lv(id) >= State.maxLv(); },
-  // 吃一顆：回傳 { n, lv0, lv, sk }；不能吃回傳 null
-  use(id) {
-    const c = G.companions[id];
-    if (!c || Exp56.have() < 1 || Exp56.full(id)) return null;
-    const lv0 = State.lv(id), n = State.lvNeed(lv0);
-    G.potions[EXP56.id] -= 1;
-    State.gainExp(id, n);
-    const lv = State.lv(id);
-    const sk = typeof Skills !== 'undefined' && Skills.newAt ? Skills.newAt(id, lv0, lv) : [];
-    return { n, lv0, lv, sk };
-  },
   // 服丹視窗多一段
   section(id) {
     const p = POTIONS[EXP56.id], n = Exp56.have(), full = Exp56.full(id), c = G.companions[id];
@@ -3052,7 +3041,7 @@ const RP66 = {
     Game.phase = 'explore';
     document.body.classList.add('rp66');
     RP66.bar(sum);
-    Explore.log(`—— 重播：第 ${sum.cycle} 輪・${sum.date} ——`, 'floor');
+    Explore.log(`—— 重播：第 ${sum.cycle} 周目・${sum.date} ——`, 'floor');
     try { Explore.render(); } catch (e) { console.error(e); }
     try { Explore.startBattle(pk.spec, Object.assign({}, pk.opts)); }
     catch (e) { console.error(e); RP66.stop(false); UI.toast('重播途中出了錯，先停下來', 'bad'); }
@@ -3134,7 +3123,7 @@ const RP66 = {
       if (top && top.parentNode) top.parentNode.insertBefore(el, top); else document.body.prepend(el);
     }
     const nm = (ENEMIES[S.id] || {}).name || '';
-    el.innerHTML = `<span class="rp66-tag">重播</span><span class="rp66-t"><b>${RP66.esc(nm)}</b><small>第 ${S.cycle} 輪・${RP66.esc(S.date)}・${RP66.esc(S.area)}${S.floor ? ' ' + RP66.esc(S.floor) : ''}</small></span><button class="btn sm" data-act="rp66stop">結束重播</button>`;
+    el.innerHTML = `<span class="rp66-tag">重播</span><span class="rp66-t"><b>${RP66.esc(nm)}</b><small>第 ${S.cycle} 周目・${RP66.esc(S.date)}・${RP66.esc(S.area)}${S.floor ? ' ' + RP66.esc(S.floor) : ''}</small></span><button class="btn sm" data-act="rp66stop">結束重播</button>`;
   },
 
   // ---------- 圖鑑 ----------
@@ -3170,7 +3159,7 @@ const RP66 = {
     }).join('');
     const tac = S.tac0 && S.tac && S.tac0 !== S.tac ? `戰法「${TN(S.tac0)}」，中途換成「${TN(S.tac)}」` : `戰法「${TN(S.tac || S.tac0)}」`;
     const foot = [tac, `打了 ${S.rounds} 回合`, S.potions ? `用了 ${S.potions} 次藥` : '沒有用藥'].join('・');
-    const where = `第 ${S.cycle} 輪・${esc(S.date)}・${esc(S.area)}${S.floor ? ` ${esc(S.floor)}` : ''}`;
+    const where = `第 ${S.cycle} 周目・${esc(S.date)}・${esc(S.area)}${S.floor ? ` ${esc(S.floor)}` : ''}`;
     const can = RP66.canNow();
     return `<div class="rp66" data-rp66="${esc(id)}">
       <div class="rp66-h"><b>最近一次擊敗</b><small>${where}</small></div>
@@ -3263,7 +3252,7 @@ RP66.install = function () {
     if (RP66.on()) RP66.after();
     return out;
   });
-  for (const k of ['enemyTurn', 'hitEnemy', 'hitAdd', 'enemyHit', 'dodged', 'buildOrder']) wrap(E, k, (f0) => function () {
+  for (const k of ['hitEnemy', 'hitAdd', 'enemyHit', 'dodged', 'buildOrder']) wrap(E, k, (f0) => function () {
     RP66.lg++;
     try { return f0.apply(this, arguments); } finally { RP66.lg--; }
   });
@@ -3322,7 +3311,6 @@ RP66.install = function () {
   });
   if (typeof Bag39 !== 'undefined') useWrap(Bag39, 'bag');
   if (typeof Brew !== 'undefined') useWrap(Brew, 'brew');
-  if (typeof E.useQiPotion === 'function') wrap(E, 'useQiPotion', (f0) => function () { if (watching()) return false; return f0.apply(this, arguments); });
 
   // —— 重播中不存檔 ——
   if (typeof State !== 'undefined') for (const k of ['save', 'write']) wrap(State, k, (f0) => function () { if (RP66.lock) return true; return f0.apply(this, arguments); });
@@ -3788,7 +3776,6 @@ const SK69 = {
     const zr = f('昨日重現'); if (zr) { zr.sk69 = { clean: true }; zr.desc = '把大家剛才受的傷換回「昨天的樣子」，全隊回復生命，身上的中毒、虛弱、封氣和魅惑也一起消失（每場一次）'; }
     const tx = f('千年同心'); if (tx) tx.desc = '跑堂時口才 +100；料理踢館掌勺評分 +10；全隊受到的傷害 -12%；遭到埋伏的機率減半';
   }
-  if (typeof HP42 !== 'undefined' && HP42.DESC) HP42.DESC['昨日重現'] = CHAR_SKILLS.shiguang && (CHAR_SKILLS.shiguang.skills.find(x => x.name === '昨日重現') || {}).desc;
   // 屬性
   if (typeof EL56 !== 'undefined' && EL56.SKILL) Object.assign(EL56.SKILL, { 萬象照影: 'shui', 拋網: 'shui', 庖丁解牛: 'jin', 漫天花雨: 'wu', 放蜂: 'mu' });
   // 技能圖示：戰鬥用的被動算「戰鬥」
@@ -3921,13 +3908,15 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     // 多段：剩下的飛刀
     if (x69.hits > 1 && hits.length) {
       const per = (s.type === 'mag' ? E.mag(id) : E.atk(id)) * (s.mul / x69.hits), out = [];
+      let rb = 0;   // 後面這幾把被震回來多少
       for (let k = 1; k < x69.hits; k++) {
-        const t = pickFoe(b); if (!t) break;
+        const t = SK69.isDown(r, id) ? null : pickFoe(b); if (!t) break;   // v200：自己被震倒了，剩下的就丟不出去
         const d = extraHit(id, t, per, s.sure);
+        if (t === b) rb += b.lastReflect || 0;
         out.push(d < 0 ? `${t.name}閃開` : `${t.name} ${d}`);
         if (b.hp <= 0) break;
       }
-      if (out.length) E.log(`又有 ${out.length} 把飛刀射中：${out.join('、')}。`, 'skill');
+      if (out.length) E.log(`又有 ${out.length} 把飛刀射中：${out.join('、')}${rb ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${name}生命 -${rb}）` : ''}。`, 'skill');
     }
     if (q.execHit) E.log(`${name}的刀順著筋骨切進要害，這一刀格外深！`, 'skill');
     // 群體定身機率（拋網、放蜂）
@@ -3995,7 +3984,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       if (g > 0) E.log(`血氣流回${name}的掌心，生命 +${g}。`, 'good');
     }
     const ec = SK69.own(id, 'echo');
-    if (ec && Math.random() < ec.p) {
+    if (ec && !SK69.isDown(r, id) && Math.random() < ec.p) {
       const last = hits[hits.length - 1].x, t = last && last.hp > 0 ? last : pickFoe(b);
       if (t) { const d = extraHit(id, t, E.atk(id) * ec.mul, false); E.log(d < 0 ? `${name}順勢再補一劍，被${t.name}閃開了。` : `${name}劍隨身轉，順勢再補一劍，${t.name}受到 ${d} 點傷害！`, 'skill'); }
     }
@@ -4065,7 +4054,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       const c = SK69.own(id, 'counter');
       if (Math.random() >= c.p) continue;
       const d = foe === b ? E.hitEnemy(E.atk(id) * c.mul, false, id, { counter: true }) : E.hitAdd(foe, E.atk(id) * c.mul, false, id, { counter: true });
-      if (d >= 0) { E.floatEnemy && foe === b && E.floatEnemy(d + '', '#ffe080'); E.log(`${State.name(id)}脾氣上來，掄起拳頭還手，${foe.name}受到 ${d} 點傷害！`, 'skill'); }
+      if (d >= 0) { E.log(`${State.name(id)}脾氣上來，掄起拳頭還手，${foe.name}受到 ${d} 點傷害！`, 'skill'); }
       if (foe !== b && foe.hp <= 0) E.addDown(foe);
     }
     // 及時糖水：隊友危急時有機會馬上補一碗（每回合一次）
@@ -4079,6 +4068,12 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       const g = SK69.heal(r, low, (18 + (at.cook || 0) * 0.5) * (typeof HP42 !== 'undefined' ? HP42.ONE : 1.3));
       if (g > 0) E.log(`${State.name(id)}趕緊遞上一碗糖水，${State.name(low)}生命 +${g}。`, 'good');
     }
+  };
+  // v200：頭目蓄殺招、放殺招的那幾手不會走到這一層，由 v72boss 叫這裡補（fn 回傳 undefined 表示這一手照舊，不用補）
+  SK69.foeTurn = (r, b, fn) => {
+    const before = snapHP(r), v = fn();
+    if (v !== undefined) { react(r, b, b, before); SK69.flush(r); }
+    return v;
   };
   const em0 = Layers.below('Explore.enemyMain', 'v69fourth', E);
   if (em0) Layers.add('Explore.enemyMain', 'v69fourth', function () {
@@ -4745,7 +4740,7 @@ const KILL72 = {
     [0, 1].filter(s => !used.has(s)).forEach((s, i) => {
       const id = ids[i % ids.length]; if (!ENEMIES[id]) return;
       const a = Explore.mkFoe({ id, L }, EX_MINION, s);
-      a.k72 = flag; a.hit = 0.45; b.adds.push(a); made.push(a);
+      a.k72 = flag; a.sum55 = true; a.hit = 0.45; b.adds.push(a); made.push(a);   // sum55：跟平常召喚出來的小兵一樣只掉魄
     });
     const cnt = {}; for (const a of made) cnt[a.d.name] = (cnt[a.d.name] || 0) + 1;
     const n = {}; for (const a of made) if (cnt[a.d.name] > 1) { n[a.d.name] = (n[a.d.name] || 0) + 1; a.name = a.d.name + '・' + '甲乙'[n[a.d.name] - 1]; }
@@ -4770,7 +4765,7 @@ Object.assign(KILL72.T, {
       KILL72.strike(b, { name: this.name, aoe: true, mul: 0.9 });
       KILL72.k(b).burn = 3;
       if (b.mech === 'armor') { b.broken = false; b.brokenAt = b.round; }
-      if (strong && r.pool > 0) { const m = KILL72.summon(b, ['lavalizard']); if (m.length) KILL72.log(`岩漿裡爬出了${m.map(a => a.name).join('、')}！`, 'boss'); }
+      if (strong && r.pool > 0 && b.hp > 0) { const m = KILL72.summon(b, ['lavalizard']); if (m.length) KILL72.log(`岩漿裡爬出了${m.map(a => a.name).join('、')}！`, 'boss'); }
     },
     want: (s) => !!(s.broken || (s.sk69 && s.sk69.breakMain)),
   },
@@ -4851,8 +4846,7 @@ Object.assign(KILL72.T, {
       if (o.mag || o.qi) { if (c.armed) c.mq++; return; }
       if (o.counter || !id || !(dmg > 0)) return;
       const back = Explore.backDmg(id, dmg * 0.7 * Explore.tactic().taken);
-      const rr = Explore.run; if (rr.hp) rr.aim = id;
-      rr.pool -= back; if (rr.hp) rr.aim = null;
+      HP42.recoil(Explore.run, id, back);
       Explore.float(id, '-' + back, '#ff8080');
     },
     check(b, r, c) { return c.mq >= 3; },
@@ -4893,7 +4887,7 @@ Object.assign(KILL72.T, {
           KILL72.strike(b, { name: this.name, verb: i ? '又咬了一口' : '咬了下去', aoe: false, mul: 0.55, target: who });
         }
       }
-      if (n && safe === n) KILL72.broke(b, r);
+      if (b.hp > 0 && n && safe === n) KILL72.broke(b, r);
     },
   },
   halberdsoul: {
@@ -4936,16 +4930,26 @@ Object.assign(KILL72.T, {
 
   // 頭目的回合：蓄勢、打出殺招
   const em0 = Layers.below('Explore.enemyMain', 'v72boss', E);
+  // v200：這一層自己處理的那幾手（蓄勢、放殺招）不會走進下面幾層，那幾層的收尾在這裡補：
+  //   傷害記在頭目名下（v42fall）、助威只算一次出手（v55boss）、反擊和糖水和歸航燈（v69fourth）
+  const own = (r, b, fn) => {
+    const s0 = Fall42.src; Fall42.src = b.name;
+    try {
+      const v = SK69.foeTurn(r, b, fn);
+      if (v !== undefined && b.cheerHit55) { b.cheer55 = 0; b.cheerHit55 = false; }
+      return v;
+    } finally { Fall42.src = s0; }
+  };
   Layers.add('Explore.enemyMain', 'v72boss', function () {
     const r = E.run, b = r && r.battle;
     if (b && b.twin124) return em0.apply(this, arguments);   // v124：蝕歲龍、司歲多出手的那一次只做普通攻擊，不算殺招的出手
-    if (b && b.boss && typeof PH113 !== 'undefined') { const ph = PH113.turn(b, r); if (ph !== undefined) return ph; }   // v113：變身後的殺招
+    if (b && b.boss && typeof PH113 !== 'undefined') { const ph = own(r, b, () => PH113.turn(b, r)); if (ph !== undefined) return ph; }   // v113：變身後的殺招
     if (!b || !b.boss || !K.on(b, r)) return em0.apply(this, arguments);
     const k = K.k(b), t = K.def(b);
     if (b.stun) k.lastStun = b.round;
     K.tryStart(b, r);
     if (k.cur) K.check(b, r);
-    if (k.cur) {
+    if (k.cur) return own(r, b, () => {
       b.stun = false; b.charging = false;
       const c = k.cur;
       if (c.left > 0) {
@@ -4966,7 +4970,7 @@ Object.assign(KILL72.T, {
       t.release.call(t, b, r, c, strong);
       b.weak = undefined; if (typeof Res65 !== 'undefined') Res65.spent(b);
       return true;
-    }
+    });
     return em0.apply(this, arguments);
   }, E);
 
@@ -5642,7 +5646,7 @@ Desc75.apply();
 if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => { try { Desc75.apply(); } catch (e) { console.error(e); } }, 20));
 
 // 圖示上的簡短提示：跳過短說明，只顯示效果
-if (typeof SKI47 !== 'undefined' && SKI47.brief) {
+if (typeof SKI47 !== 'undefined') {
   SKI47.brief = function (s) {
     if (!s) return '';
     let d = typeof s.desc === 'function' ? s.desc() : s.desc;

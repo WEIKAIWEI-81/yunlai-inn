@@ -113,7 +113,6 @@ const Brew = {
     if (!G.brewRumors) G.brewRumors = [];
     return G;
   },
-  on() { return typeof Story === 'undefined' || Story.unlocked('research'); },
   name(k) { return HERBS[k] ? HERBS[k].name : INGREDIENTS[k] ? INGREDIENTS[k].name : k; },
   have(k) { Brew.g(); return G.stock[k] || 0; },
   take(k, n) { G.stock[k] = Math.max(0, (G.stock[k] || 0) - n); },
@@ -265,13 +264,6 @@ const Brew = {
     if (c.crit) t.push(`會心 +${Math.round(c.crit * 100)}%`);
     if (c.immune) t.push('不受異狀');
     return t.join('・');
-  },
-  chips(r) {
-    if (!r || r.arena || r.over) return '';
-    const ks = BREW_ORDER.filter(k => POTIONS[k] && (G.potions[k] || 0) > 0 && (POTIONS[k].cure ? Brew.hasAny(r.battle, POTIONS[k].cure) : Brew.better(POTIONS[k], r)));
-    const bt = Brew.buffText(r);
-    if (!ks.length && !bt) return '';
-    return `<div class="ex-qipot ex-brewpot"><span>藥囊</span>${ks.map(k => `<button class="fchip" data-act="ex" data-op="brew" data-id="${k}" title="${U.esc(POTIONS[k].desc)}">${POTIONS[k].name} ×${G.potions[k]}</button>`).join('')}${bt ? `<small class="g">藥效：${bt}</small>` : ''}</div>`;
   },
   stLine(r) {
     const b = r && r.battle;
@@ -431,12 +423,6 @@ Brew.dayRumor = function () { return Brew.on() && Math.random() < 0.2 ? Brew.mak
     if (boss && (first || Math.random() < 0.35)) Brew.gain('longxue', 1, r);
     return out;
   }, E);
-  const ac0 = Layers.below('Explore.act', 'v37brew', E);
-  Layers.add('Explore.act', 'v37brew', function (op, ds) { if (op === 'brew') return Brew.use(ds.id); return ac0.apply(this, arguments); }, E);
-  const q0 = Layers.below('Explore.qiPotHTML', 'v37brew', E);
-  Layers.add('Explore.qiPotHTML', 'v37brew', function (r) { return q0.apply(this, arguments) + (r && !r.battle && !r.encounter ? Brew.chips(r) : ''); }, E);
-  const t0 = Layers.below('Explore.tacticHTML', 'v37brew', E);
-  Layers.add('Explore.tacticHTML', 'v37brew', function () { const out = t0.apply(this, arguments), r = E.run; return r && !r.over && (r.battle || r.encounter) ? out + Brew.chips(r) : out; }, E);
   const p0 = Layers.below('Explore.partyHTML', 'v37brew', E);
   Layers.add('Explore.partyHTML', 'v37brew', function (r) { return p0.apply(this, arguments) + Brew.stLine(r); }, E);
 })();
@@ -630,21 +616,6 @@ const HERB_MERCHANT = ['danggui', 'huangqi', 'shouwu', 'tianma', 'changpu', 'qiy
   }, State);
 })();
 
-// —— 去哪裡找（製作頁、內容一覽用） ——
-Brew.src = function (k) {
-  const ing = INGREDIENTS[k] || {}, out = [];
-  if (!ing.rare) out.push('市集');
-  if (HERB_MERCHANT.includes(k)) out.push('行商');
-  const c = Object.values(CROPS).find(x => x.herb && x.item === k);
-  if (c) out.push(c.needHerbalist ? '田園（白芷加入後能種）' : '田園');
-  const locs = LOCATIONS.filter(l => l.loot.some(x => x[0] === k)).map(l => l.name);
-  if (locs.length) out.push('採集：' + locs.join('、'));
-  const ds = Object.keys(DUNGEONS).filter(a => (DUNGEONS[a].floors || []).some(f => (f.loot || []).some(l => l.k === 'item' && l.id === k))).map(a => DUNGEONS[a].name);
-  if (ds.length) out.push('祕境：' + ds.join('、'));
-  if (k === 'longxue') out.push('打倒祕境頭目');
-  return out.join('；');
-};
-
 // —— 藥膳 ——
 [
   R('aiyeegg',        '艾葉煎蛋',   '家常', '炒菜', { egg: 1, aicao: 1 },                                  18,  8, ['清', '香'],       1, '#c8d070'),
@@ -688,9 +659,6 @@ Cookbook.build();
 //  ・料理踢館多一位副審「藥鋪掌櫃」：想吃藥膳
 //  （載入順序：… → v39bal → v39cook → v39shop → …）
 // ============================================================
-
-// ---------- 菜譜圖鑑：拿掉上方的來源分類 ----------
-Cookbook.summaryHTML = function () { return ''; };
 
 // ---------- 原有的菜改用藥材 ----------
 // [id, 新食材, 新售價, 新名字]

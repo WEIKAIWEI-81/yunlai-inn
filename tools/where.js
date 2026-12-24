@@ -87,19 +87,22 @@ if (key) {
   const reAssign = new RegExp(`(?:^|[^\\w$.])${alias}\\.${esc(key)}\\s*=[^=]`);
   const reSave = new RegExp(`=\\s*${alias}\\.${esc(key)}\\s*[;,]`);
   const reDef = new RegExp(`^\\s{0,4}(?:async\\s+)?${esc(key)}\\s*(?:\\(|:\\s*(?:async\\s+)?(?:function|\\())`);
-  const reDecl = new RegExp(`^(?:const|let|var)\\s+${esc(obj)}\\s*=`);
+  // 物件字面值從哪裡開始：宣告，或 Object.assign(物件, {（可以縮在別的函式裡，前面也可以有 if (…)）；到縮排一樣的 } 為止
+  const reDecl = new RegExp(`^(\\s*)(?:(?:const|let|var)\\s+${esc(obj)}\\s*=|(?:if \\(.*\\) )?Object\\.assign\\(${alias}\\s*,)`);
   for (const f of files) {
-    let inObj = false;
+    let inObj = null;
     src[f].forEach((l, i) => {
-      if (reDecl.test(l)) inObj = true; else if (inObj && /^};?\s*$/.test(l)) inObj = false;
-      if (inObj && reDef.test(l)) hits.def.push(show(f, i));
+      const d = l.match(reDecl); if (d) inObj = d[1]; else if (inObj != null && l.startsWith(inObj + '}') && /^}\)?;?\s*$/.test(l.slice(inObj.length))) inObj = null;
+      if (inObj != null && reDef.test(l)) hits.def.push(show(f, i));
       if (f !== 'js/layers.js' && reAssign.test(l)) hits.wrap.push(show(f, i));
       else if (reSave.test(l)) hits.set.push(show(f, i));
       if (l.includes(obj + '.' + key)) hits.use++;
     });
   }
   console.log(`${obj}.${key}`);
-  console.log(hits.def.length ? '定義：\n' + hits.def.join('\n') : '定義：沒有在物件字面值裡找到（可能是後來才加上去的，看下面第一筆）');
+  const late = !hits.def.length && hits.wrap.length > 0;   // 物件字面值裡沒有：第一次指定的那一個就是原本的函式
+  if (late) hits.def.push(hits.wrap.shift());
+  console.log(hits.def.length ? `定義${late ? '（在物件外面指定的）' : ''}：\n` + hits.def.join('\n') : '定義：沒有在物件字面值裡找到（可能是後來才加上去的，看下面第一筆）');
   if (hits.wrap.length) console.log(`用舊寫法換掉 ${hits.wrap.length} 次（不在分層表裡；照載入順序，越下面越外層；load 事件或 setTimeout 裡裝的實際順序用 tools/patch-trace.js 確認）：\n` + hits.wrap.join('\n'));
   // 分層表（js/layers.js 的 LAYER_ORDER）：由外到內列出每一層在哪裡
   let order = null;

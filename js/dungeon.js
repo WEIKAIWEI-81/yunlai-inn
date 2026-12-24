@@ -384,8 +384,8 @@ const EX_EVENTS = {
     title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。那字跡……居然和叔父的字一模一樣。',
     choices: [
       // v138：九娘先在好感 60 的羈絆事件說過心事，而且隔天以後才會在墓前說起往事
-      { text: '問問胡九娘', req: () => x.who === 'jiu' && Story.bonds('jiu') >= 2 && Story.bondAfter('jiu'), reqText: x.who === 'jiu' ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
-        fn: () => { x.flag('foxGraveJiu', true); x.aff(10); x.c.attr.charm = Math.min(100, x.c.attr.charm + 3); return '胡九娘在墓前站了很久。「……這是當年他替我立的。他救了我以後，我傷還沒好，就自己跑回林子裡去了。他找不到我，大概以為我傷重死了。」她輕輕撫過碑上的字。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
+      { text: '問問胡九娘', req: () => x.with('jiu') && Story.bonds('jiu') >= 2 && Story.bondAfter('jiu'), reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
+        fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘在墓前站了很久。「……這是當年他替我立的。他救了我以後，我傷還沒好，就自己跑回林子裡去了。他找不到我，大概以為我傷重死了。」她輕輕撫過碑上的字。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
       { text: '獻上一炷香', fn: () => { if (Math.random() < 0.35) return `墓前的土裡露出一角玉光。（獲得古玩「${x.curio('foxjade')}」）`; x.exp(15); return '你們恭恭敬敬地拜了三拜。（經驗 +15）'; } },
     ] }) },
   boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '祭壇上的神木沒有風卻搖了起來，紅繩上的鈴鐺一齊響起。一隻通體漆黑、身後拖著好幾條尾巴的巨狐從樹影中走了出來：「人類……也敢踏進青丘？」') },
@@ -546,7 +546,8 @@ const EX_EVENTS = {
       { text: '讓鐵山撐住橫樑', req: () => x.with('shan'), reqText: '需要鐵山同行', fn: () => { x.stone(8); x.exp(30); x.flag('caveinDay', G.day); return '鐵山扛住了千斤重的橫樑，少年們一個一個爬了出來，每個人頭上都挨了他一記爆栗。少年們問了客棧的名字，說回去要讓爹娘上門道謝。（石材 +8、經驗 +30）'; } },
       { text: '動手搬石頭（體力 -20）', fn: () => { x.stamina(-20); x.rep(8); return '你們搬了大半個時辰，總算把人救出來了。（名聲 +8）'; } },
     ] }) },
-  c_qing_sword: { with: ['qing'], floors: ['g4', 'g5'], weight: 2.5, once: true, make: (x) => ({
+  // 打贏無名劍意才算發生過（explore.js 的 EX_AFTER.qing_sword 記下來）；離開或打輸了，以後還會再遇到
+  c_qing_sword: { with: ['qing'], floors: ['g4', 'g5'], weight: 2.5, noflag: 'ev_c_qing_sword', make: (x) => ({
     title: '劍冢', text: '亂石堆裡插著數不清的斷劍。忽然有一股劍意對準了蘇嵐，還傳來一個聲音：「拔劍。」',
     choices: [
       { text: '讓蘇嵐應戰', fn: () => { x.fight(['swordwill', 42], { elite: true, after: 'qing_sword' });   /* v157：劇情異種無名劍意（battle-11 的 v157storyel） */ return '「青嵐劍派蘇嵐，請賜教！」'; } },
@@ -573,7 +574,7 @@ const EX_EVENTS = {
       { text: '讓她挑', fn: () => { x.stone(10); const t = Math.random() < 0.5 ? x.tool() : null; return `鐵兒挑出一堆好鐵，順手連壓在下頭的幾塊上好青石條也一起搬了回來……（石材 +10${t ? `，還打出了${t}` : ''}）`; } },
     ] }) },
   c_duo_mural: { need: ['mo', 'xuan'], with: ['mo', 'xuan'], floors: ['g5', 'g6'], weight: 3, once: true, make: (x) => ({
-    title: '陵墓壁畫', text: '墓道兩邊畫滿了壁畫，上面記著鎮北將軍的一生。白墨和玄塵在壁畫前面站了很久。',
+    title: '陵墓壁畫', text: '墓道兩邊畫滿了壁畫，上面記著鎮北將軍的一生。' + ['mo', 'xuan'].filter((id) => x.with(id)).map((id) => COMPANIONS[id].name).join('和') + '在壁畫前面站了很久。',
     choices: [
       { text: '仔細研讀', fn: () => { x.exp(100); const r = x.recipe(5); return `最後一幅壁畫畫的是將軍打勝仗回來的慶功宴${r ? `，宴席上的菜式居然一道一道都畫了下來（學會「${r}」）` : ''}。（經驗 +100）`; } },
     ] }) },
@@ -623,13 +624,7 @@ const BGX = {
   hex(c) { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; },
   mix(a, b, t) { const A = BGX.hex(a), B = BGX.hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); },
   r(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
-  vgrad(g, y0, y1, c0, c1) { const n = Math.max(1, y1 - y0); for (let y = y0; y < y1; y += 2) BGX.r(g, 0, y, 320, 2, BGX.mix(c0, c1, (y - y0) / n)); },
   disc(g, cx, cy, rad, c) { for (let dy = -rad; dy <= rad; dy++) { const w = Math.round(Math.sqrt(rad * rad - dy * dy)); BGX.r(g, cx - w, cy + dy, w * 2 + 1, 1, c); } },
-  glow(g, cx, cy, rad, c, a = 0.12) { g.save(); g.globalAlpha = a; for (let k = rad; k > 1; k -= Math.max(2, rad / 5)) BGX.disc(g, cx, cy, Math.round(k), c); g.restore(); },
-  stars(g, R, n, y1, c = '#c8c8f0') { for (let i = 0; i < n; i++) BGX.r(g, R() * 320, R() * y1, 1, 1, R() < 0.25 ? '#ffffff' : c); },
-  moon(g, x, y, rad, c = '#f4f0d8', halo = '#f8f4e0') { BGX.glow(g, x, y, rad * 3, halo, 0.06); BGX.disc(g, x, y, rad, c); BGX.disc(g, x - rad * 0.35, y - rad * 0.2, Math.max(1, Math.round(rad * 0.22)), BGX.mix(c, '#a09878', 0.35)); BGX.disc(g, x + rad * 0.3, y + rad * 0.35, Math.max(1, Math.round(rad * 0.15)), BGX.mix(c, '#a09878', 0.3)); },
-  ridge(g, R, baseY, amp, c, step = 4, rough = 0.5) { let h = amp * (0.3 + R() * 0.5); for (let x = 0; x < 320; x += step) { h = Math.max(2, Math.min(amp, h + (R() - 0.5) * amp * rough)); BGX.r(g, x, baseY - h, step, 200, c); } },
-  ground(g, y, c, c2, R, n = 160) { BGX.r(g, 0, y, 320, 180 - y, c); for (let i = 0; i < n; i++) BGX.r(g, R() * 320, y + 1 + R() * (179 - y), 1 + (R() < 0.3 ? 1 : 0), 1, c2); },
   line(g, x0, y0, x1, y1, c, w = 1) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) BGX.r(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); },
   dark(c, t = 0.35) { return BGX.mix(c, '#000000', t); },
   light(c, t = 0.25) { return BGX.mix(c, '#ffffff', t); },
@@ -644,11 +639,6 @@ const BGX = {
     for (let i = 0; i < 5; i++) { BGX.r(g, x - 1, y - 14 + i * 2, i % 2 ? 2 : 3, 1, k); } BGX.r(g, x + 2, y - 9, 1, 3, d);
     BGX.r(g, x + 9, y - 1, 3, 1, k); BGX.r(g, x + 10, y - 4, 1, 3, '#a05a3a');
   },
-  grave(g, x, y, w, c, stele) {
-    const h = Math.round(w * 0.45), d = BGX.dark(c, 0.25);
-    for (let dy = 0; dy < h; dy++) { const ww = Math.round(w * Math.sqrt(1 - (dy / h) ** 2)); BGX.r(g, x - ww, y - dy, ww * 2, 1, dy < 2 ? d : c); BGX.r(g, x - ww, y - dy, 2, 1, BGX.light(c, 0.12)); }
-    if (stele) { BGX.r(g, x - 5, y - h - 10, 10, 14, stele); BGX.r(g, x - 6, y - h - 12, 12, 2, BGX.dark(stele, 0.3)); BGX.r(g, x - 1, y - h - 7, 2, 7, BGX.dark(stele, 0.4)); }
-  },
   branch(g, R, x, y, ang, len, w, c, depth) {
     const x1 = x + Math.cos(ang) * len, y1 = y - Math.sin(ang) * len;
     BGX.line(g, x, y, x1, y1, c, w);
@@ -656,232 +646,20 @@ const BGX = {
     for (let i = 0; i < 2; i++) BGX.branch(g, R, x1, y1, ang + (R() - 0.5) * 1.5, len * (0.55 + R() * 0.2), Math.max(1, w - 1), c, depth - 1);
   },
   deadTree(g, R, x, y, h, c) { BGX.r(g, x - 2, y - h * 0.4, 4, h * 0.4, c); BGX.branch(g, R, x, y - h * 0.4, Math.PI / 2 + (R() - 0.5) * 0.3, h * 0.5, 3, c, 4); },
-  tree(g, R, x, y, h, trunk, leaf, leaf2) { BGX.r(g, x - 2, y - h, 4, h, trunk); for (let i = 0; i < 7; i++) BGX.disc(g, x + (R() - 0.5) * h * 0.8, y - h + (R() - 0.6) * h * 0.4, Math.round(h * (0.16 + R() * 0.14)), i % 2 ? leaf : leaf2); },
-  pine(g, x, y, h, c) { const d = BGX.dark(c, 0.3); BGX.r(g, x - 1, y - h * 0.25, 3, h * 0.25, '#2a1a10'); for (let i = 0; i < 3; i++) { const top = y - h + i * h * 0.22, hh = h * 0.4; for (let k = 0; k < hh; k++) { const w = Math.round(k * (0.55 + i * 0.08)); BGX.r(g, x - w, top + k, w * 2 + 1, 1, k > hh - 2 ? d : c); } } },
-  bamboo(g, R, x, y, h, c) { const d = BGX.dark(c, 0.3); BGX.r(g, x, y - h, 3, h, c); BGX.r(g, x + 2, y - h, 1, h, d); for (let k = y - 8; k > y - h; k -= 10 + Math.floor(R() * 4)) { BGX.r(g, x - 1, k, 5, 1, d); if (R() < 0.5) BGX.line(g, x + 3, k, x + 10, k - 4, c); else BGX.line(g, x, k, x - 7, k - 3, c); } },
-  rock(g, x, y, w, h, c) { const d = BGX.dark(c), l = BGX.light(c); for (let dy = 0; dy < h; dy++) { const t = dy / h; const ww = Math.round(w * (0.55 + 0.45 * Math.sqrt(t))); BGX.r(g, x - ww / 2, y - h + dy, ww, 1, c); } BGX.r(g, x - w * 0.22, y - h + 1, w * 0.25, 2, l); BGX.r(g, x - w / 2, y - 2, w, 2, d); },
-  crystal(g, x, y, h, w, c) { const l = BGX.light(c, 0.45), d = BGX.dark(c, 0.3); for (let k = 0; k < h; k++) { const t = k / h; const ww = Math.max(1, Math.round(w * (t < 0.3 ? t / 0.3 : 1))); BGX.r(g, x - ww / 2, y - h + k, ww, 1, c); BGX.r(g, x - ww / 2, y - h + k, Math.max(1, ww / 3), 1, l); BGX.r(g, x + ww / 2 - 1, y - h + k, 1, 1, d); } },
-  stal(g, x, y, len, w, c, down = true) { for (let k = 0; k < len; k++) { const ww = Math.max(1, Math.round(w * (1 - k / len))); BGX.r(g, x - ww / 2, down ? y + k : y - k, ww, 1, c); } },
-  mush(g, x, y, c) { BGX.r(g, x, y - 3, 1, 3, '#d8e8e0'); BGX.r(g, x - 2, y - 5, 5, 2, c); BGX.r(g, x - 1, y - 6, 3, 1, c); },
-  lantern(g, x, y, c = '#d83a2a') { BGX.r(g, x, y - 6, 1, 3, '#2a1a10'); BGX.r(g, x - 2, y - 3, 5, 6, c); BGX.r(g, x - 3, y - 2, 7, 4, c); BGX.r(g, x - 2, y - 4, 5, 1, '#3a2a10'); BGX.r(g, x - 2, y + 3, 5, 1, '#3a2a10'); BGX.r(g, x - 1, y - 1, 1, 2, BGX.light(c, 0.5)); },
-  stoneLantern(g, x, y, c = '#8a8a80') { const d = BGX.dark(c); BGX.r(g, x - 4, y - 2, 9, 2, d); BGX.r(g, x - 1, y - 10, 3, 8, c); BGX.r(g, x - 3, y - 15, 7, 5, c); BGX.r(g, x - 2, y - 14, 5, 3, '#f0d070'); BGX.r(g, x - 5, y - 17, 11, 2, d); BGX.r(g, x - 1, y - 19, 3, 2, d); },
   bones(g, R, x, y) { for (let i = 0; i < 3; i++) { const a = R() * Math.PI; BGX.line(g, x + i * 3, y, x + i * 3 + Math.cos(a) * 5, y - Math.sin(a) * 2, '#d8d4c4'); } },
   skull(g, x, y) { BGX.r(g, x - 2, y - 4, 5, 3, '#e0dccc'); BGX.r(g, x - 1, y - 1, 3, 1, '#e0dccc'); BGX.r(g, x - 1, y - 3, 1, 1, '#1a1010'); BGX.r(g, x + 1, y - 3, 1, 1, '#1a1010'); },
-  coffin(g, x, y, c = '#4a2a1a', open = false) { const d = BGX.dark(c); BGX.r(g, x - 12, y - 6, 24, 6, c); BGX.r(g, x - 12, y - 1, 24, 1, d); BGX.r(g, x - 12, y - 6, 3, 6, d); if (open) { BGX.r(g, x - 4, y - 12, 22, 3, c); BGX.r(g, x - 4, y - 10, 22, 1, d); } else BGX.r(g, x - 13, y - 8, 26, 2, BGX.light(c, 0.1)); },
   crow(g, x, y) { BGX.r(g, x - 1, y - 2, 3, 2, '#101010'); BGX.r(g, x - 3, y - 3, 2, 1, '#101010'); BGX.r(g, x + 2, y - 3, 2, 1, '#101010'); BGX.r(g, x + 1, y - 2, 1, 1, '#c03020'); },
   statue(g, x, y, c = '#7a7a70') { const d = BGX.dark(c), l = BGX.light(c, 0.15); BGX.r(g, x - 7, y - 3, 14, 3, d); BGX.r(g, x - 5, y - 24, 10, 21, c); BGX.r(g, x - 4, y - 31, 8, 7, c); BGX.r(g, x - 5, y - 34, 10, 3, d); BGX.r(g, x - 3, y - 28, 2, 1, d); BGX.r(g, x + 1, y - 28, 2, 1, d); BGX.r(g, x - 6, y - 20, 12, 3, l); BGX.r(g, x - 1, y - 17, 2, 12, d); BGX.r(g, x + 4, y - 24, 1, 21, d); },
-  pillar(g, x, y, w, h, c) { const d = BGX.dark(c), l = BGX.light(c, 0.15); BGX.r(g, x - w / 2, y - h, w, h, c); BGX.r(g, x - w / 2, y - h, 2, h, l); BGX.r(g, x + w / 2 - 2, y - h, 2, h, d); BGX.r(g, x - w / 2 - 2, y - 4, w + 4, 4, d); BGX.r(g, x - w / 2 - 2, y - h, w + 4, 4, d); },
-  torch(g, x, y) { BGX.r(g, x - 1, y, 3, 8, '#4a3020'); BGX.r(g, x - 2, y, 5, 2, '#2a1a10'); },
   brazier(g, x, y, c = '#5a4a3a') { const d = BGX.dark(c); BGX.r(g, x - 7, y - 12, 15, 4, c); BGX.r(g, x - 6, y - 8, 13, 2, d); BGX.r(g, x - 5, y - 6, 2, 6, d); BGX.r(g, x + 4, y - 6, 2, 6, d); BGX.r(g, x - 1, y - 6, 3, 6, c); },
   banner(g, x, y, w, h, c) { const d = BGX.dark(c, 0.3); BGX.r(g, x - w / 2 - 2, y, w + 4, 2, '#3a2a10'); BGX.r(g, x - w / 2, y + 2, w, h, c); BGX.r(g, x - w / 2, y + 2, 1, h, d); BGX.r(g, x - 2, y + 8, 4, h - 16, '#e8c860'); for (let i = 0; i < w; i += 3) BGX.r(g, x - w / 2 + i, y + 2 + h, 2, 3, d); },
   chest(g, x, y, c = '#8a5a2a') { const d = BGX.dark(c); BGX.r(g, x - 8, y - 9, 16, 9, c); BGX.r(g, x - 8, y - 11, 16, 3, BGX.light(c, 0.1)); BGX.r(g, x - 8, y - 6, 16, 1, d); BGX.r(g, x - 1, y - 8, 3, 4, '#f0c040'); BGX.r(g, x - 8, y - 11, 1, 11, d); BGX.r(g, x + 7, y - 11, 1, 11, d); },
-  archway(g, x, y, w, h, c, roof) { const d = BGX.dark(c); BGX.r(g, x - w / 2, y - h, 5, h, c); BGX.r(g, x + w / 2 - 5, y - h, 5, h, c); BGX.r(g, x - w / 2 + 4, y - h, 1, h, d); BGX.r(g, x - w / 2 - 6, y - h - 4, w + 12, 5, c); BGX.r(g, x - w / 2 - 2, y - h + 6, w + 4, 3, c); BGX.r(g, x - 8, y - h + 1, 16, 5, BGX.dark(c, 0.15)); BGX.r(g, x - w / 2 - 9, y - h - 8, w + 18, 4, roof); BGX.r(g, x - w / 2 - 11, y - h - 6, 3, 2, roof); BGX.r(g, x + w / 2 + 8, y - h - 6, 3, 2, roof); },
-  frame(g, x, y, w, h, c = '#6a4a2a') { const d = BGX.dark(c); BGX.r(g, x - w / 2, y - h, 4, h, c); BGX.r(g, x + w / 2 - 4, y - h, 4, h, c); BGX.r(g, x - w / 2 - 3, y - h - 4, w + 6, 5, c); BGX.r(g, x - w / 2 - 3, y - h, w + 6, 1, d); BGX.r(g, x - w / 2 + 3, y - h, 1, h, d); },
-  rails(g, y, c = '#6a6a6a') { BGX.r(g, 0, y, 320, 1, c); BGX.r(g, 0, y + 5, 320, 1, c); for (let x = 2; x < 320; x += 9) BGX.r(g, x, y - 1, 3, 8, '#4a3020'); BGX.r(g, 0, y, 320, 1, c); BGX.r(g, 0, y + 5, 320, 1, c); },
-  minecart(g, x, y) { BGX.r(g, x - 12, y - 12, 24, 9, '#5a4a40'); BGX.r(g, x - 13, y - 13, 26, 2, '#7a6a5a'); BGX.r(g, x - 10, y - 15, 20, 3, '#8a8a90'); BGX.r(g, x - 7, y - 17, 8, 3, '#7a7a80'); BGX.disc(g, x - 7, y - 2, 2, '#2a2a2a'); BGX.disc(g, x + 7, y - 2, 2, '#2a2a2a'); },
-  crane(g, x, y) { BGX.r(g, x - 2, y - 70, 4, 70, '#5a3a20'); BGX.line(g, x, y - 66, x + 46, y - 74, '#5a3a20', 3); BGX.line(g, x, y - 40, x + 22, y - 66, '#4a3018', 2); BGX.r(g, x + 44, y - 72, 1, 30, '#c8b890'); BGX.rock(g, x + 44, y - 34, 12, 9, '#a8a098'); BGX.r(g, x - 8, y - 4, 16, 4, '#4a3018'); },
-  water(g, R, y0, y1, c) { BGX.r(g, 0, y0, 320, y1 - y0, c); for (let i = 0; i < 40; i++) BGX.r(g, R() * 320, y0 + 2 + R() * (y1 - y0 - 3), 4 + R() * 10, 1, BGX.light(c, 0.15 + R() * 0.15)); },
-  lava(g, R, y0, y1) { BGX.r(g, 0, y0, 320, y1 - y0, '#e8601a'); BGX.r(g, 0, y0, 320, 2, '#ffd060'); for (let i = 0; i < 50; i++) BGX.r(g, R() * 320, y0 + 2 + R() * (y1 - y0 - 3), 3 + R() * 9, 1, R() < 0.5 ? '#ffb030' : '#c03a10'); },
   flowers(g, R, x0, x1, y0, y1, c, n) { for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); BGX.r(g, x, y, 1, 3, '#3a6a3a'); BGX.r(g, x - 1, y - 1, 3, 1, c); BGX.r(g, x, y - 2, 1, 1, c); } },
   grass(g, R, y0, y1, c, n) { for (let i = 0; i < n; i++) { const x = R() * 320, y = y0 + R() * (y1 - y0); BGX.r(g, x, y - 2, 1, 2, c); BGX.r(g, x + 1, y - 3, 1, 3, c); } },
   fence(g, x0, x1, y, c) { for (let x = x0; x < x1; x += 7) BGX.r(g, x, y - 12, 2, 12, c); BGX.r(g, x0, y - 9, x1 - x0, 1, c); BGX.r(g, x0, y - 4, x1 - x0, 1, c); },
-  houses(g, R, baseY, c) { let x = -10; while (x < 330) { const w = 30 + R() * 30, h = 14 + R() * 18; BGX.r(g, x, baseY - h, w, h + 10, c); BGX.r(g, x - 5, baseY - h - 4, w + 10, 4, c); BGX.r(g, x - 7, baseY - h - 6, 3, 2, c); BGX.r(g, x + w + 4, baseY - h - 6, 3, 2, c); if (R() < 0.6) BGX.r(g, x + w * 0.3, baseY - h + 5, 4, 4, '#e8a040'); x += w + 6 + R() * 8; } },
-  stall(g, x, y, roof, cloth) { BGX.r(g, x - 20, y - 30, 2, 30, '#4a3020'); BGX.r(g, x + 18, y - 30, 2, 30, '#4a3020'); for (let i = 0; i < 6; i++) BGX.r(g, x - 24 + i, y - 34 + i, 48 - i * 2, 1, i % 2 ? roof : BGX.light(roof, 0.2)); BGX.r(g, x - 22, y - 12, 44, 3, '#6a4a2a'); BGX.r(g, x - 20, y - 9, 40, 9, cloth); for (let i = 0; i < 5; i++) BGX.r(g, x - 16 + i * 8, y - 15, 5, 3, ['#f0c040', '#e05040', '#70c060', '#f0f0e0', '#d08040'][i]); },
   lanternString(g, x0, x1, y, sag, cols) { for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0); BGX.r(g, x, y + Math.sin(t * Math.PI) * sag, 1, 1, '#2a1a10'); } const L = []; for (let i = 1; i < 8; i++) { const t = i / 8, x = x0 + (x1 - x0) * t, yy = y + Math.sin(t * Math.PI) * sag + 5; BGX.lantern(g, x, yy, cols[i % cols.length]); L.push({ x, y: yy, c: '#ffb060', r: 8 }); } return L; },
-  bridge(g, x, y, w, c) { const d = BGX.dark(c); for (let i = 0; i <= w; i++) { const t = i / w; const yy = y - Math.sin(t * Math.PI) * 14; BGX.r(g, x + i, yy, 1, 4, c); BGX.r(g, x + i, yy + 4, 1, 1, d); if (i % 6 === 0) BGX.r(g, x + i, yy - 6, 1, 6, d); } for (let i = 0; i <= w; i++) { const t = i / w; BGX.r(g, x + i, y - Math.sin(t * Math.PI) * 14 - 6, 1, 1, d); } },
-  willow(g, R, x, y) { BGX.r(g, x - 3, y - 50, 6, 50, '#3a2a1a'); for (let i = 0; i < 26; i++) { const sx = x - 26 + R() * 52, len = 20 + R() * 26; for (let k = 0; k < len; k++) BGX.r(g, sx + Math.sin(k / 6) * 1.5, y - 56 + k, 1, 1, R() < 0.5 ? '#2a5a2a' : '#3a6a30'); } BGX.disc(g, x, y - 56, 14, '#2a4a24'); },
   reeds(g, R, x0, x1, y, c) { for (let x = x0; x < x1; x += 2 + R() * 3) { const h = 8 + R() * 14; BGX.r(g, x, y - h, 1, h, c); if (R() < 0.4) BGX.r(g, x - 1, y - h - 3, 2, 4, '#8a6a3a'); } },
-  altar(g, x, y, c = '#8a8a90') { const d = BGX.dark(c); BGX.r(g, x - 34, y - 6, 68, 6, d); BGX.r(g, x - 28, y - 12, 56, 6, c); BGX.r(g, x - 20, y - 22, 40, 10, c); BGX.r(g, x - 20, y - 22, 40, 2, BGX.light(c, 0.2)); BGX.r(g, x - 6, y - 30, 12, 8, d); BGX.r(g, x - 3, y - 34, 6, 4, '#c8a040'); },
-  sacredTree(g, R, x, y) { BGX.r(g, x - 6, y - 70, 12, 70, '#4a3020'); BGX.r(g, x - 9, y - 6, 18, 6, '#3a2418'); for (let i = 0; i < 12; i++) BGX.disc(g, x + (R() - 0.5) * 80, y - 80 + (R() - 0.5) * 36, 10 + Math.round(R() * 10), i % 2 ? '#1e3a2a' : '#2a4a34'); BGX.r(g, x - 7, y - 50, 14, 2, '#e03030'); BGX.r(g, x - 7, y - 46, 14, 1, '#f0e0c0'); const L = []; for (let i = 0; i < 5; i++) { const lx = x - 34 + i * 17, ly = y - 66 + (i % 2) * 10; BGX.r(g, lx, ly - 10, 1, 10, '#e03030'); BGX.lantern(g, lx, ly + 3, '#e04030'); L.push({ x: lx, y: ly + 3, c: '#ffa050', r: 7 }); } return L; },
-  foxShrine(g, x, y, c = '#c8c4bc') { const d = BGX.dark(c, 0.3); BGX.r(g, x - 9, y - 3, 18, 3, d); BGX.r(g, x - 6, y - 14, 12, 11, c); BGX.r(g, x - 8, y - 17, 16, 3, '#b83030'); BGX.r(g, x - 2, y - 10, 4, 7, '#2a1a1a'); BGX.r(g, x - 14, y - 9, 4, 6, c); BGX.r(g, x - 14, y - 11, 1, 2, c); BGX.r(g, x - 11, y - 11, 1, 2, c); BGX.r(g, x + 10, y - 9, 4, 6, c); BGX.r(g, x + 10, y - 11, 1, 2, c); BGX.r(g, x + 13, y - 11, 1, 2, c); },
   lily(g, x, y, c) { BGX.r(g, x, y - 6, 1, 6, '#3a5a3a'); BGX.r(g, x - 2, y - 8, 1, 2, c); BGX.r(g, x + 2, y - 8, 1, 2, c); BGX.r(g, x - 1, y - 9, 3, 2, c); BGX.r(g, x, y - 11, 1, 2, c); },
-  eyes(g, x, y, c) { BGX.r(g, x, y, 2, 1, c); BGX.r(g, x + 5, y, 2, 1, c); },
-  pagoda(g, x, y, c) { for (let i = 0; i < 5; i++) { const w = 26 - i * 4, yy = y - i * 13; BGX.r(g, x - w / 2, yy - 10, w, 10, c); BGX.r(g, x - w / 2 - 5, yy - 12, w + 10, 2, c); } BGX.r(g, x - 1, y - 74, 2, 10, c); },
-  blocks(g, y0, y1, c) { const d = BGX.dark(c, 0.25), l = BGX.light(c, 0.08); BGX.r(g, 0, y0, 320, y1 - y0, c); for (let y = y0, row = 0; y < y1; y += 12, row++) { BGX.r(g, 0, y, 320, 1, d); for (let x = (row % 2) * 14; x < 320; x += 28) { BGX.r(g, x, y, 1, 12, d); BGX.r(g, x + 1, y + 1, 26, 1, l); } } },
 };
 
-// 各樓層的背景（回傳光源與動態效果）
-const FLOOR_ART = {
-  market(g, R) {
-    BGX.vgrad(g, 0, 110, '#10142e', '#3a2442'); BGX.stars(g, R, 30, 60);
-    BGX.houses(g, R, 108, '#1a1226'); BGX.houses(g, R, 116, '#261a2c');
-    BGX.ground(g, 120, '#4a3a34', '#5a4840', R, 100);
-    for (let y = 126; y < 180; y += 9) BGX.r(g, 0, y, 320, 1, '#3a2c28');
-    const L = [...BGX.lanternString(g, -10, 330, 30, 14, ['#e04030', '#f0a030']), ...BGX.lanternString(g, 20, 300, 52, 10, ['#f0a030', '#e04030'])];
-    BGX.stall(g, 50, 132, '#b83a2a', '#e8d8b0'); BGX.stall(g, 160, 128, '#3a6aa0', '#e0c890'); BGX.stall(g, 272, 132, '#4a8a4a', '#e8d8b0');
-    return { L, fx: ['lights'] };
-  },
-  river(g, R) {
-    BGX.vgrad(g, 0, 104, '#0c1230', '#283858'); BGX.stars(g, R, 60, 90); BGX.moon(g, 250, 32, 11);
-    BGX.ridge(g, R, 104, 26, '#18223e', 4, 0.6); BGX.ridge(g, R, 108, 14, '#1a2a30', 3, 0.5);
-    BGX.r(g, 0, 104, 320, 14, '#1e3024'); BGX.water(g, R, 118, 150, '#18304e');
-    for (let i = 0; i < 8; i++) BGX.r(g, 244 + (R() - 0.5) * 10, 120 + i * 4, 6 + R() * 10, 1, '#c8c8a0');
-    BGX.ground(g, 150, '#24402a', '#2e5034', R, 80); BGX.grass(g, R, 150, 180, '#3a6a3a', 70);
-    BGX.willow(g, R, 34, 150); BGX.bridge(g, 200, 120, 80, '#6a4a30'); BGX.reeds(g, R, 100, 180, 152, '#4a6a3a'); BGX.reeds(g, R, 286, 320, 152, '#4a6a3a');
-    return { L: [], fx: ['fireflies'] };
-  },
-  q1(g, R) {
-    BGX.vgrad(g, 0, 100, '#241a36', '#6a4a58'); BGX.stars(g, R, 25, 50);
-    BGX.ridge(g, R, 96, 30, '#3a2c3a', 6, 0.4);
-    for (let i = 0; i < 6; i++) { const x = i * 58 + R() * 10, h = 30 + R() * 30; BGX.r(g, x, 128 - h, 56, h, '#8a8078'); BGX.r(g, x, 128 - h, 56, 3, '#a8a098'); BGX.r(g, x + 54, 128 - h, 2, h, '#6a625a'); for (let k = 0; k < 3; k++) BGX.r(g, x + 4 + R() * 40, 128 - h + 6 + R() * (h - 10), 10, 1, '#6a625a'); }
-    BGX.ground(g, 128, '#5a5048', '#6a6058', R, 220);
-    BGX.rock(g, 110, 156, 26, 16, '#9a9088'); BGX.rock(g, 128, 160, 18, 10, '#8a8078'); BGX.rock(g, 282, 158, 30, 18, '#9a9088'); BGX.rock(g, 300, 164, 16, 9, '#7a7068');
-    BGX.crane(g, 180, 132); BGX.lantern(g, 176, 88, '#e0a030');
-    return { L: [{ x: 176, y: 88, c: '#ffc060', r: 9 }], fx: ['dust'] };
-  },
-  q2(g, R) {
-    BGX.r(g, 0, 0, 320, 180, '#2a1e16');
-    for (let i = 0; i < 400; i++) BGX.r(g, R() * 320, R() * 140, 2 + R() * 4, 1 + R() * 2, R() < 0.5 ? '#36281e' : '#22180f');
-    BGX.vgrad(g, 0, 20, '#120c08', '#2a1e16');
-    BGX.ground(g, 140, '#3a2c22', '#4a3a2c', R, 160); BGX.rails(g, 160);
-    const L = [];
-    for (const x of [40, 150, 260]) { BGX.frame(g, x, 140, 70, 108); BGX.lantern(g, x, 46, '#e0a030'); L.push({ x, y: 46, c: '#ffb050', r: 12 }); }
-    BGX.minecart(g, 210, 160); BGX.rock(g, 100, 142, 16, 8, '#5a4a3a'); BGX.rock(g, 300, 144, 20, 10, '#5a4a3a');
-    return { L, fx: ['lights', 'drips'] };
-  },
-  q3(g, R) {
-    BGX.vgrad(g, 0, 180, '#0a161c', '#14262c');
-    for (let i = 0; i < 300; i++) BGX.r(g, R() * 320, R() * 130, 2 + R() * 3, 1, '#0e1e24');
-    for (let x = 0; x < 320; x += 10 + R() * 14) BGX.stal(g, x, 0, 10 + R() * 30, 4 + R() * 6, '#1e3238');
-    BGX.r(g, 0, 118, 320, 14, '#1a2a2a'); BGX.water(g, R, 132, 152, '#0c2a3a');
-    BGX.ground(g, 152, '#1e2e2a', '#283a34', R, 120);
-    const L = [];
-    for (let i = 0; i < 14; i++) { const x = R() * 320, y = i < 7 ? 120 + R() * 8 : 156 + R() * 18; BGX.mush(g, x, y, '#40e0d0'); L.push({ x, y: y - 5, c: '#60f0e0', r: 5 }); }
-    BGX.rock(g, 70, 132, 24, 12, '#2a3a3a'); BGX.rock(g, 250, 132, 30, 14, '#2a3a3a');
-    return { L, fx: ['lights', 'drips', 'sparkles'] };
-  },
-  q4(g, R) {
-    BGX.vgrad(g, 0, 180, '#140c24', '#2a1a40');
-    for (let x = 0; x < 320; x += 14 + R() * 16) BGX.stal(g, x, 0, 8 + R() * 22, 5 + R() * 6, '#2a1c3c');
-    g.save(); g.globalAlpha = 0.08; for (let i = 0; i < 4; i++) { const x = 40 + i * 80; for (let y = 0; y < 140; y++) BGX.r(g, x + y * 0.3, y, 14, 1, '#c8a0ff'); } g.restore();
-    BGX.ground(g, 140, '#2a1a3a', '#3a2850', R, 140);
-    const L = [];
-    const cl = [['#9a5af0', 30], ['#40c8e8', 70], ['#c070f0', 120], ['#50e0f0', 200], ['#a060ff', 250], ['#40d0e0', 300]];
-    for (const [c, x] of cl) { const by = 140 + R() * 10; BGX.crystal(g, x, by, 26 + R() * 30, 8 + R() * 4, c); BGX.crystal(g, x - 8, by, 14 + R() * 12, 6, BGX.dark(c, 0.15)); BGX.crystal(g, x + 9, by, 16 + R() * 10, 6, BGX.light(c, 0.1)); L.push({ x, y: by - 20, c, r: 14 }); }
-    for (let i = 0; i < 10; i++) BGX.crystal(g, R() * 320, 160 + R() * 18, 6 + R() * 8, 4, R() < 0.5 ? '#9a5af0' : '#40c8e8');
-    return { L, fx: ['lights', 'sparkles'] };
-  },
-  q5(g, R) {
-    BGX.vgrad(g, 0, 124, '#140404', '#4a1206');
-    for (let x = 0; x < 320; x += 18 + R() * 20) { const h = 30 + R() * 60; for (let k = 0; k < h; k++) { const w = Math.max(1, Math.round(9 * (1 - k / h))); BGX.r(g, x - w / 2, 120 - k, w, 1, k < 3 ? '#3a1408' : '#1a0806'); } }
-    BGX.r(g, 0, 116, 320, 8, '#2a0e08'); BGX.lava(g, R, 124, 138);
-    BGX.ground(g, 138, '#2a1410', '#3a1c14', R, 140);
-    for (let i = 0; i < 6; i++) BGX.r(g, R() * 320, 142 + R() * 34, 6 + R() * 10, 1, '#e0501a');
-    BGX.rock(g, 150, 150, 30, 12, '#1e0e0a'); BGX.rock(g, 300, 162, 34, 14, '#1e0e0a'); BGX.rock(g, 14, 152, 22, 10, '#1e0e0a');
-    return { L: [{ x: 80, y: 130, c: '#ff8030', r: 30 }, { x: 240, y: 130, c: '#ff8030', r: 30 }, { x: 160, y: 130, c: '#ffa040', r: 24 }], fx: ['lights', 'embers'] };
-  },
-  g1(g, R) {
-    BGX.vgrad(g, 0, 120, '#161c2a', '#4a5262'); BGX.stars(g, R, 20, 50); BGX.moon(g, 60, 30, 10, '#e8e4d0');
-    BGX.ridge(g, R, 112, 22, '#1e2430', 3, 0.7);
-    BGX.ground(g, 122, '#2e3428', '#3a4032', R, 160);
-    BGX.fence(g, 0, 110, 128, '#3a3a3a'); BGX.fence(g, 210, 320, 128, '#3a3a3a');
-    BGX.archway(g, 160, 132, 72, 54, '#7a7a74', '#3a3a40');
-    BGX.deadTree(g, R, 30, 140, 70, '#1a1614');
-    for (const [x, y] of [[90, 146], [118, 152], [228, 148], [258, 156], [292, 146], [72, 166], [200, 170]]) BGX.tomb(g, x, y, R() < 0.5 ? '#8a8a94' : '#7a7a84');
-    BGX.grass(g, R, 130, 180, '#3a4a32', 60);
-    return { L: [], fx: ['fog'] };
-  },
-  g2(g, R) {
-    BGX.vgrad(g, 0, 180, '#070c0a', '#162016');
-    for (let i = 0; i < 10; i++) BGX.deadTree(g, R, R() * 320, 130, 60 + R() * 40, '#141c16');
-    for (let i = 0; i < 7; i++) BGX.eyes(g, 20 + R() * 280, 60 + R() * 60, R() < 0.5 ? '#f0e040' : '#e04040');
-    for (let i = 0; i < 6; i++) BGX.deadTree(g, R, R() * 320, 150, 70 + R() * 40, '#0c120e');
-    BGX.ground(g, 140, '#141c14', '#1e281c', R, 140);
-    for (let i = 0; i < 12; i++) BGX.mush(g, R() * 320, 150 + R() * 28, '#8a5ac0');
-    return { L: [], fx: ['fogPurple', 'fireflies'] };
-  },
-  g3(g, R) {
-    BGX.vgrad(g, 0, 120, '#12182a', '#2c3242'); BGX.stars(g, R, 30, 70);
-    BGX.pagoda(g, 268, 118, '#1a1e2a'); BGX.ridge(g, R, 118, 12, '#1c2230', 4, 0.5);
-    BGX.ground(g, 120, '#262a24', '#30342c', R, 160);
-    for (const [x, y, w] of [[40, 132, 22], [110, 128, 18], [200, 130, 20], [300, 134, 24]]) BGX.grave(g, x, y, w, '#3a3e34', '#7a7a74');
-    for (const [x, y, w] of [[70, 160, 26], [250, 164, 28]]) BGX.grave(g, x, y, w, '#40443a', '#8a8a84');
-    BGX.statue(g, 160, 150, '#6a6a64');
-    BGX.grass(g, R, 124, 180, '#3a4232', 50);
-    return { L: [], fx: ['wisps'] };
-  },
-  g4(g, R) {
-    BGX.vgrad(g, 0, 120, '#1a0606', '#4a1616'); BGX.moon(g, 230, 36, 16, '#d84a3a', '#ff6040');
-    BGX.ridge(g, R, 116, 18, '#2a0e0e', 4, 0.6);
-    BGX.ground(g, 120, '#2a1e18', '#3a2a20', R, 160);
-    for (let i = 0; i < 9; i++) { const x = R() * 320, y = 128 + R() * 40, w = 14 + R() * 12, h = 6 + R() * 6; for (let dy = 0; dy < h; dy++) BGX.r(g, x - w * Math.sqrt(1 - (dy / h) ** 2), y - dy, 2 * w * Math.sqrt(1 - (dy / h) ** 2), 1, dy < 1 ? '#22160f' : '#3a2a1e'); }
-    BGX.deadTree(g, R, 40, 130, 80, '#140a0a'); BGX.deadTree(g, R, 290, 136, 70, '#140a0a');
-    BGX.crow(g, 52, 70); BGX.crow(g, 30, 82); BGX.crow(g, 284, 84);
-    for (let i = 0; i < 8; i++) BGX.bones(g, R, R() * 300, 140 + R() * 36);
-    for (let i = 0; i < 5; i++) BGX.skull(g, R() * 320, 140 + R() * 36);
-    BGX.coffin(g, 180, 156, '#3a2018', true);
-    for (let i = 0; i < 4; i++) BGX.r(g, 90 + i * 60, 140 - R() * 6, 2, 14, '#5a4030');
-    return { L: [], fx: ['fogRed'] };
-  },
-  g5(g, R) {
-    BGX.blocks(g, 0, 132, '#3a3630');
-    BGX.r(g, 0, 50, 320, 22, '#2e2a24'); for (let x = 6; x < 320; x += 30) { BGX.r(g, x, 54, 18, 14, '#46423a'); BGX.r(g, x + 4, 58, 10, 6, '#2e2a24'); }
-    BGX.vgrad(g, 0, 16, '#0e0c0a', '#3a3630');
-    BGX.ground(g, 132, '#2a2620', '#36322a', R, 100);
-    for (let y = 140; y < 180; y += 10) BGX.r(g, 0, y, 320, 1, '#1e1a16');
-    for (let x = 0; x < 320; x += 40) BGX.line(g, 160 + (x - 160) * 0.3, 132, x, 180, '#1e1a16');
-    BGX.statue(g, 34, 150); BGX.statue(g, 286, 150); BGX.statue(g, 94, 138, '#6a6a62'); BGX.statue(g, 226, 138, '#6a6a62');
-    const L = [];
-    for (const x of [64, 160, 256]) { BGX.torch(g, x, 82); L.push({ x: x + 1, y: 79, c: '#ffa040', r: 16, flame: true }); }
-    return { L, fx: ['lights'] };
-  },
-  g6(g, R) {
-    BGX.vgrad(g, 0, 140, '#0e0606', '#2a1010');
-    for (const x of [24, 84, 236, 296]) BGX.pillar(g, x, 140, 16, 140, '#6a1a18');
-    for (const x of [54, 266]) BGX.banner(g, x, 10, 16, 60, '#8a2a1a');
-    BGX.ground(g, 140, '#1a1410', '#241c16', R, 100);
-    BGX.r(g, 110, 128, 100, 6, '#3a3028'); BGX.r(g, 100, 134, 120, 6, '#2a2018');
-    BGX.r(g, 124, 106, 72, 22, '#3a5a4a'); BGX.r(g, 120, 102, 80, 5, '#4a6a5a'); BGX.r(g, 124, 106, 72, 2, '#5a8a6a'); for (let x = 130; x < 194; x += 12) BGX.r(g, x, 112, 6, 10, '#2a4a3a');
-    BGX.brazier(g, 100, 150, '#4a4a3a'); BGX.brazier(g, 220, 150, '#4a4a3a');
-    BGX.chest(g, 12, 170); BGX.chest(g, 28, 176, '#7a4a20'); BGX.chest(g, 290, 176); BGX.chest(g, 308, 168, '#9a6a2a'); BGX.chest(g, 150, 150, '#9a6a2a');
-    return { L: [{ x: 100, y: 136, c: '#40ff80', r: 18, flame: true, fc: '#60ff90' }, { x: 220, y: 136, c: '#40ff80', r: 18, flame: true, fc: '#60ff90' }], fx: ['lights', 'wispsGreen'] };
-  },
-  f1(g, R) {
-    BGX.vgrad(g, 0, 130, '#0a1636', '#1e3058'); BGX.stars(g, R, 50, 80); BGX.moon(g, 270, 30, 12);
-    for (let i = 0; i < 8; i++) BGX.tree(g, R, R() * 320, 120, 40 + R() * 20, '#1a1410', '#14281e', '#1a3224');
-    BGX.ground(g, 126, '#1c2c24', '#24362c', R, 120);
-    for (let y = 126; y < 180; y++) { const w = 16 + (y - 126) * 1.6; BGX.r(g, 160 - w / 2, y, w, 1, BGX.mix('#3a4a40', '#4a5a4c', (y - 126) / 54)); }
-    BGX.archway(g, 160, 128, 60, 48, '#b83028', '#2a1a1a');
-    const L = [];
-    for (const [x, y] of [[96, 140], [224, 140], [70, 160], [250, 160]]) { BGX.stoneLantern(g, x, y); L.push({ x, y: y - 13, c: '#ffd070', r: 9 }); }
-    BGX.grass(g, R, 130, 180, '#2a4a34', 60);
-    return { L, fx: ['lights', 'fireflies'] };
-  },
-  f2(g, R) {
-    BGX.vgrad(g, 0, 180, '#0c1c14', '#2a4434');
-    for (let i = 0; i < 26; i++) BGX.bamboo(g, R, R() * 320, 150, 150, '#2a4a30');
-    for (let i = 0; i < 18; i++) BGX.bamboo(g, R, R() * 320, 160, 160, '#3a6a3e');
-    BGX.ground(g, 150, '#1a2a1e', '#243828', R, 100);
-    for (let i = 0; i < 12; i++) BGX.bamboo(g, R, R() * 320, 182, 182, '#4a8a4a');
-    g.save(); g.globalAlpha = 0.18; BGX.r(g, 0, 60, 320, 120, '#d8e8e0'); g.restore();
-    return { L: [], fx: ['fogHeavy'] };
-  },
-  f3(g, R) {
-    BGX.vgrad(g, 0, 120, '#0e1636', '#283a5a'); BGX.stars(g, R, 50, 70);
-    for (let y = 30; y < 140; y++) { const w = 70 - (y - 30) * 0.2 + Math.sin(y / 7) * 6; BGX.r(g, 0, y, w, 1, '#141c2a'); BGX.r(g, 320 - w - Math.sin(y / 9) * 5, y, w + 10, 1, '#141c2a'); }
-    BGX.ground(g, 132, '#1a2634', '#22303e', R, 100);
-    for (let y = 132; y < 180; y++) { const cx = 160 + Math.sin(y / 12) * 30, w = 10 + (y - 132) * 1.2; BGX.r(g, cx - w / 2, y, w, 1, (y % 3) ? '#1e3a5a' : '#2a4a70'); }
-    BGX.rock(g, 110, 160, 20, 12, '#2a3442'); BGX.rock(g, 230, 166, 26, 14, '#2a3442'); BGX.rock(g, 60, 146, 16, 10, '#2a3442');
-    BGX.flowers(g, R, 0, 320, 136, 178, '#a0c0ff', 40);
-    return { L: [], fx: ['wispsBlue'] };
-  },
-  f4(g, R) {
-    BGX.vgrad(g, 0, 130, '#141634', '#3a3a62'); BGX.stars(g, R, 40, 80);
-    BGX.moon(g, 160, 58, 34, '#f8f4e4', '#fff8e8');
-    BGX.ridge(g, R, 124, 16, '#1a1c34', 4, 0.5);
-    BGX.ground(g, 126, '#20283a', '#2a3448', R, 100);
-    for (const [x, y] of [[18, 144], [124, 138], [178, 140], [300, 146]]) BGX.foxShrine(g, x, y);
-    for (let i = 0; i < 40; i++) BGX.lily(g, R() * 320, 150 + R() * 30, R() < 0.8 ? '#f0f0f8' : '#e04040');
-    return { L: [], fx: ['petals'] };
-  },
-  f5(g, R) {
-    BGX.vgrad(g, 0, 140, '#160a2a', '#4a2a62'); BGX.stars(g, R, 120, 120, '#e8d8ff');
-    for (let i = 0; i < 3; i++) BGX.disc(g, 40 + i * 120, 20 + i * 10, 1, '#ffffff');
-    BGX.ridge(g, R, 150, 10, '#1a1028', 4, 0.4);
-    for (let y = 140; y < 180; y++) { const w = 260 + (y - 140) * 2; BGX.r(g, 160 - w / 2, y, w, 1, BGX.mix('#2a2238', '#1e1a2a', (y - 140) / 40)); }
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; BGX.r(g, 160 + Math.cos(a) * 70 - 3, 150 + Math.sin(a) * 10 - 16, 6, 16, '#6a6478'); }
-    BGX.altar(g, 160, 162, '#7a7488');
-    const L = BGX.sacredTree(g, R, 268, 150);
-    return { L, fx: ['lights', 'sparkles', 'petals'] };
-  },
-};
+// 各樓層的背景（回傳光源與動態效果）：畫法在 js/art-04.js、js/art-07.js，深層在 js/heaven.js
+const FLOOR_ART = {};

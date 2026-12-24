@@ -315,8 +315,6 @@ const Chest42 = {
     }
     return out;
   }, Bestiary);
-  // 原本的「到了就自動發」改成寶箱
-  Bestiary.checkGoals = function () { };
   // 圖鑑畫面：上面的里程碑換成寶箱列，每個祕境標題旁放一個寶箱
   Bestiary.html = function () {
     const ids = Bestiary.ids(), total = ids.length;
@@ -444,9 +442,9 @@ const Fall42 = {
     const again = typeof Retry134 !== 'undefined' && Retry134.can(c.r, c.b);
     const doll = typeof Doll189 !== 'undefined' && Doll189.can(c.r, c.b);
     const btns = [];
-    if (again) btns.push({ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() });   // v153：先選戰法、自動補血再重來
+    btns.push(again || doll ? { text: '回客棧', fn: () => Fall42.finish() } : { text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() });   // v203：回去放左邊，跟其他視窗一樣
     if (doll) btns.push({ text: `用${POTIONS[DOLL189.id].name}`, cls: again ? '' : 'primary', fn: () => Doll189.use() });
-    btns.push(again || doll ? { text: '回客棧 ▶', fn: () => Fall42.finish() } : { text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() });
+    if (again) btns.push({ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() });   // v153：先選戰法、自動補血再重來
     UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
   },
   finish() {
@@ -665,7 +663,7 @@ const Fall42 = {
     Fall42.start(r, b, () => f0.apply(self, args));
   });
   // 演出的時候戰鬥不再往下走（已經排好的出手也取消）
-  for (const k of ['turnStep', 'round', 'roundEnd', 'memberAct', 'memberDo', 'enemyTurn', 'enemyMain', 'enemyHit', 'addAttack']) wrap(E, k, (f0) => function () {
+  for (const k of ['turnStep', 'round', 'roundEnd', 'memberAct', 'memberDo', 'enemyMain', 'enemyHit', 'addAttack']) wrap(E, k, (f0) => function () {
     const r = E.run, b = r && r.battle;
     if (b && b.fallen42) return;
     return f0.apply(this, arguments);
@@ -783,6 +781,11 @@ const HP42 = {
     if (HP42.down(r, id) || !(n > 0)) return;
     r.hp[id] -= n;
     if (r.hp[id] <= 0.0001) HP42.knock(r, id);
+  },
+  // v200：反震、濺回來的傷害只算在出手的人身上；他已經倒下就沒有了，不分給別人
+  recoil(r, id, n) {
+    const t = id || r.aim;
+    if (r.hp && t && r.hp[t] != null) HP42.hurt(r, t, n); else r.pool -= n;
   },
   // 沒有特定對象的消耗（走路、陷阱、毒霧）：依各人剩下的體力分攤
   hurtSplit(r, n) {
@@ -1035,17 +1038,20 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       if (b.potLeft != null) b.potLeft--;
       if (Explore.emit) Explore.emit('potion', { id, potion: plan.potion });
       const tail = `（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`;
+      const pm = VAR97.potMul(b), bad = pm < 1 ? '藥沾到屍氣，變質了。' : '';   // v200：屍毒瘴氣會讓藥變質，救人的藥也一樣（原本有人倒下時照樣全滿）
       if (p.reviveAll) {
-        const up = fallen.filter(t => HP42.revive(r, t, 1));
-        const n = HP42.healSplit(r, 99999);
+        const got = pm < 1 ? HP42.healEach(r, Math.round(Math.max(...r.party.map(x => r.hpMax[x] || 0)) * pm)) : null;   // 先補還站著的，再把倒下的救起來
+        const up = fallen.filter(t => HP42.revive(r, t, pm));
+        const n = got ? got.reduce((a, x) => a + x.n, 0) : HP42.healSplit(r, 99999);
         if (Explore.cast) Explore.cast(id, { vfx: 'potion' }, ['party'], true);
+        if (got) { HP42.floats(got); Explore.log(`${name}拿出「${p.name}」${up.length ? `，${up.map(State.name).join('、')}站了起來` : ''}，${HP42.healText(got)}。${bad}${tail}`, 'good'); return { crit: false, n }; }
         Explore.log(`${name}拿出「${p.name}」${up.length ? `，${up.map(State.name).join('、')}站了起來` : ''}，大家的生命全滿了。${tail}`, 'good');
         return { crit: false, n };
       }
       const t = plan.target && HP42.down(r, plan.target) ? plan.target : fallen[0];
-      const v = t ? HP42.revive(r, t, p.revive) : 0;
+      const v = t ? HP42.revive(r, t, p.revive * pm) : 0;
       if (Explore.cast) Explore.cast(id, { vfx: 'potion' }, [t || 'party'], true);
-      Explore.log(t ? `${name}把「${p.name}」餵給${State.name(t)}，${State.name(t)}站了起來。（生命 ${v}）${tail}` : `${name}拿出「${p.name}」，可是沒有人需要。${tail}`, 'good');
+      Explore.log(t ? `${name}把「${p.name}」餵給${State.name(t)}，${State.name(t)}站了起來。（生命 ${v}）${bad}${tail}` : `${name}拿出「${p.name}」，可是沒有人需要。${tail}`, 'good');
       return { crit: false };
     }
     const s = plan.skill;
@@ -1287,8 +1293,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
         finally { getCharSprite = gc0; if (own) g.drawImage = di0; else delete g.drawImage; }   // eslint-disable-line no-global-assign
       } else out = d0.apply(this, arguments);
       // 頭上的小體力條
-      if (!inFall && r.fi >= 0) try {   // 出發對話時還沒有人站在畫面上，不畫頭上的體力條
-        g.save();
+      if (!inFall && r.fi >= 0) { g.save(); try {   // 出發對話時還沒有人站在畫面上，不畫頭上的體力條
         const sx = g.canvas && g.canvas.width ? g.canvas.width / 320 : 1;
         g.setTransform(sx, 0, 0, sx, 0, 0);
         r.party.forEach((id, i) => {
@@ -1299,8 +1304,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
           g.fillStyle = '#3a2020'; g.fillRect(x + 1, y + 1, 18, 1);
           if (pc > 0) { g.fillStyle = pc < 0.3 ? '#e04040' : '#60c050'; g.fillRect(x + 1, y + 1, Math.max(1, Math.round(18 * pc)), 1); }
         });
-        g.restore();
-      } catch (e) { Dbg.err(e); }
+      } catch (e) { Dbg.err(e); } finally { g.restore(); } }
       return out;
     }, Explore);
     Explore.draw._hp42 = true;
@@ -1383,23 +1387,10 @@ const MSK42 = {
     }
     return t.map(([name, aoe]) => ({ name, aoe: !!aoe }));
   },
-  // 頭目：這次蓄力要用的招（輪流；第一次隨機）
-  plan(b) {
-    if (b.sk42plan) return b.sk42plan;
-    const L = MSK42.of(b); if (!L || !L.length) return null;
-    if (b.sk42n == null) b.sk42n = Math.floor(Math.random() * L.length);
-    b.sk42plan = L[b.sk42n % L.length]; b.sk42n++;
-    return b.sk42plan;
-  },
   mk(s, boss) {
     if (!s) return null;
     const k = MSK42.SKMUL[s.name] ?? 1;   // v153
     return { name: s.name, aoe: s.aoe, verb: `使出「${s.name}」`, mul: (s.aoe ? (boss ? MSK42.BOSS_AOE : MSK42.AOE) : (boss ? 1 : MSK42.ONE)) * k };
-  },
-  // 圖鑑的一行
-  row(id) {
-    const L = MSK42.of({ id }); if (!L || !L.length) return '';
-    return `<div class="bx-row"><b>招式</b>${L.map(s => `${s.name}<small>（${s.aoe ? '群體' : '單體'}）</small>`).join('、')}</div>`;
   },
   // 群體招：輪流打每一個還站著的人，紀錄合成一行
   sweep(x, sk, call, guardTail) {
@@ -1468,7 +1459,11 @@ const MSK42 = {
     const sk = a.sk42 = MSK42.mk(MSK42.of(a)[0], false);
     try {
       if (!sk.aoe) return aa0.apply(this, arguments);
-      return MSK42.sweep(a, sk, () => aa0.call(this, a), tail(b));
+      // v200：群體招對每個人各叫一次原本的 addAttack，所以要不要改幫頭目在這裡只問一次，弱化也等整招打完才算用掉
+      try {
+        if (BOSS55.act(a, b)) return;
+        return MSK42.sweep(a, sk, () => aa0.call(this, a), tail(b));
+      } finally { Res65.spent(a); }
     } finally { a.sk42 = null; }
   }, Explore);
 })();
@@ -1617,7 +1612,7 @@ const MSK42 = {
     Layers.add('Delve.cost', 'v44rebal', function (area, fi, ids) {
       const c = co0.call(this, area, fi);
       if (!ids || !ids.length) return c;
-      return Math.max(8, Math.round(c * delveSum(ids).costMul));
+      return c - Math.round(c * (1 - delveSum(ids).costMul));   // v200：跟下面結算時退回體力的算法一樣，視窗寫的才不會差 1
     }, Delve);
 
     const rv0 = Layers.below('Delve.resolve', 'v44rebal', Delve);
@@ -1685,7 +1680,7 @@ const MSK42 = {
         return ok;
       },
       duelWins() { if (typeof G === 'undefined' || !G || !G.duelResults) return 0; let n = 0; for (let m = 1; m <= 12; m++) if (G.duelResults[m] === 'win') n++; return n; },
-      taughtN() { let n = 0; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate && !s.self) { try { if (Skills.pCan(k)) n++; } catch (e) { Dbg.err(e); } } } return n; },
+      taughtN() { let n = 0; if (!G) return n; for (const k in PLAYER_SKILLS) { const s = PLAYER_SKILLS[k]; if (s && s.mate && !s.self) { try { if (Skills.pCan(k)) n++; } catch (e) { Dbg.err(e); } } } return n; },
       feastMul() { let n = 0; try { n = P44.taughtN(); } catch (e) { Dbg.err(e); } return Math.round((1.5 + 0.03 * n) * 100) / 100; },
     };
     // 全部 38 招（2 天生 + 3 自學 + 32 夥伴好感 90 + 1 隱藏夥伴拾光好感 90）
@@ -2065,7 +2060,7 @@ const MSK42 = {
         <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
         ${typeof SKI47 !== 'undefined' ? SKI47.legendHTML() : ''}<div class="psk44-tabs">${tabs}</div>
         <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>${alwaysHTML}`,
-        UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [], { wide: true, cls: 'psk44-modal' });
+        UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [{ text: '關閉' }], { wide: true, cls: 'psk44-modal' });
     };
 
     UI.onAct('pskTab44', function (a, ds, _el, next) {
@@ -2164,7 +2159,6 @@ const HP48 = {
   // 體魄（面板上的數字）
   str(id) { const c = G.companions[id]; return c && c.attr ? Math.round((c.attr.str || 0) * 10) : 0; },
   k(id) { return HP48.BASE + HP48.str(id) / HP48.STEP; },
-  max(id) { return Math.max(1, Math.round(State.maxSta(id) * HP48.k(id))); },
   // 現在出門的話，戰鬥體力有幾成
   ready(id) {
     const c = G.companions[id], p = c ? Math.max(0, c.stamina) / Math.max(1, State.maxSta(id)) : 1;

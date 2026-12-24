@@ -1,8 +1,8 @@
-// 用途：藥鋪每一格改成上面名字和說明、下面持有／價錢／「購買」（換掉 `Ops.potionShopHTML`），按購買跳出 －／＋ 選份數的視窗，超過今天剩的份數或銀兩不夠會寫原因（`Shop103`，買的時候照樣走 `buyPotion`）；圖鑑一律不寫等級（包 `Bestiary.detail`）。樣式在 css/v103.css（另外夥伴卡夠寬時技能排成一欄四列）
+// 用途：藥鋪每一格改成上面名字和說明、下面持有／價錢／「購買」（`Ops.potionShopHTML`），按購買跳出 －／＋ 選份數的視窗，超過今天剩的份數或銀兩不夠會寫原因（`Shop103`，買的時候照樣走 `buyPotion`）；圖鑑一律不寫等級（包 `Bestiary.detail`）。樣式在 css/v103.css（另外夥伴卡夠寬時技能排成一欄四列）
 // ============================================================
 //  v103：藥鋪的版面和買幾份的視窗、圖鑑不寫等級（2026-12-14）
 //  ・藥鋪每一格：上面是名字、品級、說明，下面一列是持有（體力藥加今天剩幾份）、價錢和一個「購買」鈕
-//    （換掉 Ops.potionShopHTML；擺哪些藥照 Ops.potionKeys，v100pot 拿掉今天沒進貨的體力藥那一段照舊）
+//    （Ops.potionShopHTML；擺哪些藥照 Ops.potionKeys，v100pot 拿掉今天沒進貨的體力藥那一段照舊）
 //  ・按「購買」跳出視窗，用 －／＋ 選份數；想買的超過藥鋪今天剩的份數、或銀兩不夠時，下面寫出原因
 //    （買的時候照樣走 buyPotion 這個動作，v100pot 扣體力藥存貨那一段照舊）
 //  ・圖鑑一律不寫等級：出沒的地方後面的「Lv」、紀錄裡的「遇過最高 Lv」都拿掉（等級每一輪會變）
@@ -86,7 +86,7 @@ const Shop103 = {
 };
 
 (function () {
-  if (typeof Ops !== 'undefined' && Ops.potionShopHTML && typeof POTIONS !== 'undefined') {
+  if (typeof Ops !== 'undefined' && typeof POTIONS !== 'undefined') {
     Ops.potionShopHTML = function () { return Shop103.html(); };
   }
   if (typeof UI !== 'undefined' && UI.onAct) {

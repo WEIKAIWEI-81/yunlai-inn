@@ -60,13 +60,6 @@ const Sig = {
     if (!quiet && typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'gear', icon: typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + id, 32) : '✦', title: '得到專屬道具', name: d.name, sub: `${typeof Tier !== 'undefined' ? Tier.name(d.tier) : ''}・${State.name(id)}專用`, desc: Sig.statText(d) + `<br>${d.lore}`, who: id });
     return d.name;
   },
-  // 夥伴卡上的一行
-  rowHTML(id) {
-    const d = SIGNATURE[id]; if (!d || id === 'player') return '';
-    const ic = typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + id, 20) : '✦';
-    if (!Sig.has(id)) return `<div class="sig-row locked">${ic}<span>專屬道具：？？？<small>完成專屬支線取得</small></span></div>`;
-    return `<div class="sig-row">${ic}<span><b>${U.esc(d.name)}</b>${typeof Tier !== 'undefined' ? Tier.badge(d.tier, true) : ''}<small>${Sig.statText(d)}</small></span></div>`;
-  },
 };
 
 // ---------- 專屬支線：依品級加長 ----------
@@ -190,11 +183,11 @@ const MQ26_STEPS = {
       ['narr', '海老大從船廠扛回一具破浪號大修時換下來的舊舵輪，咚一聲立在了客棧後院，震得青苗剛種下的小蔥全歪向一邊。'],
       ['hailao', '這個空著的舵，現在老子自己肯握了。船在不在海上，已經不要緊了。']] }],
   zhongwan: [
-    { hint: '歲末雪夜前，想泡一壺桂花茶', aff: 80, need: { item: { tea: 8, osmanthus: 4 } }, reward: { aff: 4 }, lines: [
+    { hint: '她想泡一壺桂花茶', aff: 80, need: { item: { tea: 8, osmanthus: 4 } }, reward: { aff: 4 }, lines: [
       ['zhongwan', '天闕上沒有四季，也沒有茶。我以前老聽過路仙鶴提起「品茗」，還以為茶葉是要生嚼的呢。我替仙人報了那麼久的更，卻連他們愛喝什麼都不知道。'],
       ['narr', '你泡了一壺桂花茶。鍾晚先倒了一杯放在對面的空位上，才捧起自己那一杯，很慢很慢地喝完了。'],
       ['zhongwan', '原來桂花這麼香。對面那一杯是倒給仙人的，這是我改不掉的習慣。少掌櫃不用幫我收，等茶放涼了，我會自己倒掉。'],
-      ['player', '那一杯就留著吧，不用倒掉。等明年桂花開了，我會早一點泡給妳喝，到時候一樣泡兩杯。']] },
+      ['player', '那一杯就留著吧，不用倒掉。等桂花又開的時候，我會早一點泡給妳喝，到時候一樣泡兩杯。']] },
     { hint: '等客棧蓋到雲上（客棧 6 級）', aff: 90, cond: () => G.innLevel >= 6, reward: { aff: 6, attr: ['ling', 30] }, lines: [
       ['narr', '那一夜，鍾晚提著她那口小鐘，爬上雲來仙樓的頂樓，敲了十二下。'],
       ['zhongwan', '以前在天闕報更的時候，我都敲得很輕，就怕吵醒仙人。可是那裡其實根本沒有人在聽。'],
@@ -276,7 +269,9 @@ const MQ26_STEPS = {
       ['guqu', '第一個音，是為這間客棧彈的。'],
       ['guqu', '你們聽不懂宮商角徵羽也沒關係。只要肯坐著聽完、別在最高音的時候「咔嚓」嗑瓜子，就算是我的知音了。']] }],
 };
-for (const id in MQ26_STEPS) { const q = MATE_QUESTS[id]; if (q && !q._v26) { q._v26 = true; q.steps.push(...MQ26_STEPS[id]); } }
+// 接到各位的專屬支線後面。慧明、血手的支線在 story-03 才登記，那邊補完再叫一次（接過的不會重複接）
+MQ26.addSteps = () => { for (const id in MQ26_STEPS) { const q = MATE_QUESTS[id]; if (q && !q._v26) { q._v26 = true; q.steps.push(...MQ26_STEPS[id]); } } };
+MQ26.addSteps();
 
 // ============================================================
 //  共同支線：ENSEMBLES[id] = { name, cast, teaser, desc, main?, steps: [{ hint, aff, need, cond, field, lines, reward }], bonus }
@@ -297,13 +292,13 @@ const ENSEMBLES = {
       { hint: '讓這道菜在踢館的檯面上亮相（料理踢館勝 3 場）', aff: 72, cond: () => MQ26.duelWins() >= 3 && Object.keys(G.duelResults).some(m => G.duelResults[m] === 'win' && !(typeof ARENA_MONTHS !== 'undefined' && ARENA_MONTHS.includes(+m)) && SD(+m, (G.duelDays || {})[m] || 1) > Ens.st('e1').day), lines: [
         ['narr', '料理踢館上，評審吃完這道菜、放下筷子的時候，灶房裡傳出三個人同時鬆一口氣的聲音。'], ['jinling', '我就說收汁要聽我的。'], ['aishan', '是炭火的功勞！'], ['lian', '……是三口灶一起的功勞。'],
         ['narr', '從那天起，雲來客棧的灶房多了一條規矩，湯要三個人都嚐過，才准出鍋。']], reward: { rep: 80, money: 300 } }] },
-  e2: { name: '最後一趟鏢路', cast: ['shan', 'qing', 'moyu'], teaser: '有人託了一趟鏢，路要穿過荒山。', desc: '老鏢師、少年劍客、山中獵戶。一個認路，一個開路，一個斷後。',
+  e2: { name: '最後一趟鏢路', cast: ['shan', 'qing', 'moyu'], teaser: '有人託了一趟鏢，路要穿過荒山。', desc: '老鏢師、年輕劍客、山中獵戶。一個認路，一個開路，一個斷後。',
     steps: [
       { hint: '一封寄到客棧的託鏢信', aff: 45, lines: [
         ['shan', '這封信……是俺從前的東家寫的。他說俺們十一年前最後一趟鏢，有一只箱子到現在還埋在荒山的半路上。'], ['qing', '那還等什麼？走啊！'], ['moyu', '荒山的路我熟。夜裡走山路，要聽我的。'],
-        ['shan', '……俺本來想一個人去的。'], ['qing', '鐵山大哥，你這句話要罰酒。']] },
+        ['shan', '……俺本來想一個人去的。'], ['qing', '鐵山大哥，{你}這句話要罰酒。']] },
       { hint: '三個人一起走一趟荒山古墓（夜探並打贏一場）', aff: 58, field: { area: 'tomb', text: '鐵山、蘇嵐、墨羽之中的兩位同隊，到荒山古墓打贏一場' }, lines: [
-        ['narr', '亂石堆下，鏢箱還在。封條上的字被雨泡得看不清了。'], ['moyu', '有東西跟著我們。三個，不，四個。'], ['qing', '我左邊兩個！'], ['shan', '後面交給俺！'],
+        ['narr', '前一趟先把路探熟了，這一次三個人一起上山。亂石堆下，鏢箱還在。封條上的字被雨泡得看不清了。'], ['moyu', '有東西跟著我們。三個，不，四個。'], ['qing', '我左邊兩個！'], ['shan', '後面交給俺！'],
         ['narr', '打完之後，三個人靠著鏢箱坐下來，才發現彼此的背都是汗。']], reward: { rep: 40 } },
       { hint: '把鏢送到', aff: 70, need: { money: 200 }, lines: [
         ['narr', '收鏢的是一個十一歲的小姑娘，她躲在她娘的身後往外看。箱子裡只有一雙小小的虎頭鞋。'], ['shan', '……都十一年了。東家在信上說，這雙鞋是他當年欠閨女的滿月禮。'],
@@ -324,7 +319,7 @@ const ENSEMBLES = {
     steps: [
       { hint: '誰壓軸', aff: 45, cond: () => G.innLevel >= 4, lines: [
         ['hongxiao', '壓軸當然是舞。客人看完舞，才捨得多給賞錢。'], ['ruyan', '壓軸應該是說書。要是沒有那句「且聽下回分解」，客人明天怎麼會再來？'], ['xiaoqi', '那、那我可以開場嗎？我接碗不會掉的！'],
-        ['narr', '兩個大人同時轉過頭：「你排中間！」']] },
+        ['narr', '兩個大人同時轉過頭：「{你}排中間！」']] },
       { hint: '三個人要排一齣新戲，得置辦行頭', aff: 60, need: { money: 500 }, lines: [
         ['ruyan', '我說故事，紅綃跳故事裡的人，小七……小七演那隻偷桃的猴子。'], ['xiaoqi', '為什麼我是猴子！'], ['hongxiao', '因為猴子最討喜。來，把這身行頭穿上。'],
         ['narr', '排練的那幾天，後院摔破了十一只碗。陸小七說是猴子摔的。']], reward: { rep: 40 } },
@@ -334,10 +329,10 @@ const ENSEMBLES = {
   e5: { name: '一畝三分地', cast: ['miao', 'laohuai', 'aniu', 'qiushui'], teaser: '後院那塊荒了很久的角落，有人想把它種起來。', desc: '種田的、種樹的、挑擔的、打魚的。四雙手，要讓一塊死地活過來。',
     steps: [
       { hint: '後院的荒地', aff: 40, lines: [
-        ['miao', '這塊地種什麼就死什麼，因為土是酸的。'], ['laohuai', '土酸不用怕。老漢接過的那些樹，根都是往酸土裡扎的。'], ['aniu', '俺去河邊挑淤泥！一天二十擔！'], ['qiushui', '我知道哪一段河的泥最肥。你跟著我的船走。'],
+        ['miao', '這塊地種什麼就死什麼，因為土是酸的。'], ['laohuai', '土酸不用怕。老漢接過的那些樹，根都是往酸土裡扎的。'], ['aniu', '俺去河邊挑淤泥！一天二十擔！'], ['qiushui', '我知道哪一段河的泥最肥。{你}跟著我的船走。'],
         ['narr', '四個人蹲在地頭，像在商量一件天大的事。']] },
       { hint: '要肥、要石、要種子', aff: 55, need: { stone: 30, item: { fish: 5, veg: 6 } }, lines: [
-        ['narr', '他們用魚骨漚肥，用石頭壘田埂，河泥也翻了三遍。阿牛的肩膀磨破了一層皮。'], ['laohuai', '你慢點挑，地又不會跑。'], ['aniu', '俺不累！'], ['miao', '……你們看。'],
+        ['narr', '他們用魚骨漚肥，用石頭壘田埂，河泥也翻了三遍。阿牛的肩膀磨破了一層皮。'], ['laohuai', '{你}慢點挑，地又不會跑。'], ['aniu', '俺不累！'], ['miao', '……你們看。'],
         ['narr', '翻開的土裡，鑽出了一條蚯蚓。四個人圍著牠看了半天。']], reward: { rep: 30 } },
       { hint: '等到第一次收成（客棧 3 級、春夏兩季）', aff: 68, cond: () => G.innLevel >= 3 && State.season() <= 1, lines: [
         ['narr', '那塊地長出來的第一批菜，比別處的都小。'], ['miao', '可是甜。'], ['qiushui', '跟河水一樣甜。'], ['laohuai', '明年，老漢要在地頭接一棵桃樹。'], ['aniu', '俺娘說，自己種的菜，吃了不生病！'],
@@ -345,24 +340,25 @@ const ENSEMBLES = {
   e6: { name: '絕頂之約', cast: ['yan', 'yaoguang', 'lubu'], teaser: '三個不該出現在同一間客棧的人，約了一場架。', desc: '劍仙、謫仙、戰神。他們都是天下第一，所以從來沒有人敢陪他們喝酒。',
     steps: [
       { hint: '大堂裡的三張桌子', aff: 50, lines: [
-        ['lubu', '那個白頭髮的！聽說你的劍很快？'], ['yan', '比你端盤子快一點。'], ['yaoguang', '兩位如果要動手，請先把帳結了。星象說，今晚會打破十七只碗。'],
+        ['lubu', '那個白頭髮的！聽說{你}的劍很快？'], ['yan', '比{你}端盤子快一點。'], ['yaoguang', '兩位如果要動手，請先把帳結了。星象說，今晚會打破十七只碗。'],
         ['narr', '三個人各佔一張桌子，整個大堂的客人都不敢大聲喝湯。'], ['player', '……要打的話，去山上打，別在店裡打。']] },
       { hint: '三個人一起去一趟孤峰劍冢（夜探並打贏一場）', aff: 65, field: { area: 'sword', text: '劍無歸、瑤光、呂布之中的兩位同隊，到孤峰劍冢打贏一場' }, lines: [
-        ['narr', '那一夜沒有人看清楚發生了什麼。只知道山頂的雲被劈開了三次。'], ['lubu', '哈哈哈哈！痛快！'], ['yan', '你的戟，比傳聞裡說的還要重。'], ['yaoguang', '兩位都沒有贏。贏的是我，因為我一只碗都沒有打破。'],
+        ['narr', '從孤峰劍冢回來以後，呂布說還沒有打過癮，三個人又自己上了一次山。那一夜沒有人看清楚發生了什麼。只知道山頂的雲被劈開了三次。'], ['lubu', '哈哈哈哈！痛快！'], ['yan', '{你}的戟，比傳聞裡說的還要重。'], ['yaoguang', '兩位都沒有贏。贏的是我，因為我一只碗都沒有打破。'],
         ['narr', '回客棧的路上，三個人第一次走在一起。']], reward: { rep: 100 } },
       { hint: '打完架，該喝酒了', aff: 80, need: { item: { wine: 9 } }, lines: [
         ['narr', '那天晚上，三個人喝了九罈酒。喝到第七罈，呂布開始說起赤兔的事。到了第八罈，劍無歸說出了師弟的名字。'], ['yaoguang', '我沒有醉。星星本來就會轉。'], ['lubu', '白頭髮的，下回再打！'], ['yan', '……下回，改喝茶。'],
         ['narr', '隔天，三個天下第一都沒起床。呂布的跑堂活，阿蓮一個人扛了。']], reward: { rep: 150 } }] },
   m1: { name: '守脈三人', main: 'x2', cast: ['tie', 'xuan', 'miao'], teaser: '仙脈光靠釘子是鎮不住的，還得有人守著。', desc: '主線「仙脈暴走」熔岩深淵那一段的一部分。打鐵的認得石頭，修道的認得靈氣，種田的認得土。三個人合起來，才看得懂地底下那條仙脈。',
     steps: [
-      { hint: '仙脈的事，三個人各懂一部分', aff: 45, cond: () => Ens.sagaOn('x2'), lines: [
-        ['tie', '後山礦坑越往有火的那一層走，石頭敲起來的聲音越不對勁，聽起來像是空的。'], ['xuan', '石頭不是空的。是它裡面仙脈的氣被抽走了。'], ['miao', '難怪……後山的桃樹，這兩年開花開得越來越晚。'],
-        ['narr', '三個人把各自知道的事攤在桌上，拼出了一張誰也沒見過的圖。圖上最不對勁的地方，就是礦坑最底下的熔岩深淵。']] },
+      // v202：熔岩石魔已經倒下、釘子已經插回去以後才演到的，換一種說法
+      { hint: '仙脈的事，三個人各懂一部分', aff: 45, cond: () => Ens.sagaOn('x2'), get lines() { const fixed = Story.boss('lavagolem'); return [
+        ['tie', fixed ? '礦坑最底下那根釘子都插回去了，可是我今天又去敲了一圈，那邊的石頭敲起來還是不對勁，聽起來像是空的。' : '後山礦坑越往有火的那一層走，石頭敲起來的聲音越不對勁，聽起來像是空的。'], ['xuan', '石頭不是空的。是它裡面仙脈的氣被抽走了。'], ['miao', '難怪……後山的桃樹，這兩年開花開得越來越晚。'],
+        ['narr', fixed ? '三個人把各自知道的事攤在桌上，拼出了一張誰也沒見過的圖。釘子是插回去了，可是圖上最不對勁的地方，還是礦坑最底下的熔岩深淵。' : '三個人把各自知道的事攤在桌上，拼出了一張誰也沒見過的圖。圖上最不對勁的地方，就是礦坑最底下的熔岩深淵。']]; } },
       { hint: '熔岩深淵安靜下來以後，三個人一起下一趟後山礦坑（夜探並打贏一場）', aff: 58, cond: () => !!(G.dungeon && G.dungeon.bosses && G.dungeon.bosses.lavagolem), field: { area: 'quarry', text: '熔岩深淵安靜下來以後，姜鐵兒、玄塵、青苗之中的兩位同隊，到後山礦坑打贏一場' }, lines: [
-        ['narr', '熔岩深淵裡那根刻著「地火」的石柱，在三個人面前慢慢亮了起來。'], ['xuan', '就是這裡。這根鎮脈釘的底下，是仙脈分出來的一處「脈眼」。'], ['tie', '石頭由我來墊穩，符就由你來補，至於苗丫頭妳……'], ['miao', '我把帶來的桃核埋在釘子腳下。土裡要有根，才留得住仙脈的氣。'],
+        ['narr', '往下的路清乾淨以後，三個人一起走到了礦坑最底下。熔岩深淵裡那根刻著「地火」的石柱，在三個人面前慢慢亮了起來。'], ['xuan', '就是這裡。這根鎮脈釘的底下，是仙脈分出來的一處「脈眼」。'], ['tie', '石頭由我來墊穩，符就由{你}來補，至於苗丫頭妳……'], ['miao', '我把帶來的桃核埋在釘子腳下。土裡要有根，才留得住仙脈的氣。'],
         ['narr', '符補好了，石頭墊穩了，桃核也埋進了土裡。腳下傳來一聲很輕很輕的震動，像是地底下繃緊的東西終於鬆開了。']], reward: { rep: 60 } },
       { hint: '守脈要用的東西', aff: 70, need: { stone: 50, item: { lingzhi: 2, peach: 3 } }, lines: [
-        ['narr', '三個人後來又去看了三次。每一次，那根釘子都比上一次亮一點。'], ['tie', '成了！這一根釘子以後不用我們再補，它自己就能站得穩了。'], ['xuan', '這麼多年來，大概沒有人像這樣守過仙脈。'], ['miao', '因為這麼多年來，沒有哪一間客棧會讓打鐵的、修道的和種田的坐在同一張桌子上吧。'],
+        ['narr', '三個人後來又下去看過。那根釘子比上一次亮了很多。'], ['tie', '成了！這一根釘子以後不用我們再補，它自己就能站得穩了。'], ['xuan', '這麼多年來，大概沒有人像這樣守過仙脈。'], ['miao', '因為這麼多年來，沒有哪一間客棧會讓打鐵的、修道的和種田的坐在同一張桌子上吧。'],
         ['narr', '（「仙脈暴走」：熔岩深淵的脈眼以後有人守著了）']], reward: { rep: 120 } }] },
   m2: { name: '兩張帖子之間', main: 'x1', cast: ['mo', 'shenyan', 'ruyan'], teaser: '仙盟和玄冥宗各說各的道理。有三個人決定自己去查。', desc: '主線「仙魔之約」的旁支。一個會看帳，一個會查案，一個會聽人說話。兩邊都不肯說出來的那一半，要從字裡行間去找。',
     steps: [
@@ -448,34 +444,16 @@ const Ens = {
   // 默契：這個人身上生效的倍率
   fightK(id) {
     if (!G || !G.ens) return 1;
-    const r = typeof Explore !== 'undefined' && Explore.run, party = (r && r.party) || (typeof Arena !== 'undefined' && Arena.party) || null; if (!party) return 1;
+    const r = typeof Explore !== 'undefined' && Explore.run, party = (r && r.party) || null; if (!party) return 1;
     let k = 1; for (const e in ENSEMBLES) if (Ens.done(e) && ENSEMBLES[e].cast.includes(id) && ENSEMBLES[e].cast.filter(x => party.includes(x)).length >= 2) k += 0.06;
     return k;
   },
   workK(id) {
     if (!G || !G.ens) return 1;
-    let k = 1; for (const e in ENSEMBLES) if (Ens.done(e) && ENSEMBLES[e].cast.includes(id) && ENSEMBLES[e].cast.every(x => G.companions[x] && G.companions[x].job && G.companions[x].job !== 'rest')) k += 0.03;
+    let k = 1; for (const e in ENSEMBLES) if (Ens.done(e) && ENSEMBLES[e].cast.includes(id) && ENSEMBLES[e].cast.every(x => State.available(x) && G.companions[x].job && G.companions[x].job !== 'rest')) k += 0.03;
     return k;
   },
   nm(id) { return G.companions[id] ? State.name(id) : '？？'; },
-  storyHTML() {
-    const keys = Object.keys(ENSEMBLES).filter(k => ENSEMBLES[k].cast.some(id => G.companions[id]));
-    if (!keys.length) return '';
-    const tx = (s) => U.esc(typeof Gender !== 'undefined' ? Gender.tx(s, 'narr') : s);
-    const cards = keys.map(k => {
-      const e = ENSEMBLES[k], n = Ens.n(k), tot = e.steps.length, fin = n >= tot, all = Ens.all(k);
-      const pts = e.cast.map(id => G.companions[id] ? `<img class="pt qcast" src="${portraitURL(LOOKS[id], 3)}" alt="">` : '<span class="pt qcast ens-q">？</span>').join('');
-      const who = e.cast.map(Ens.nm).join('、');
-      if (!all) return `<div class="quest side mq locked"><div class="q-head"><div class="ens-cast">${pts}</div><div class="q-title"><b>？？？</b><span class="q-st">人還沒到齊</span><small>${U.esc(who)}</small></div></div><div class="sub">${tx(e.teaser)}</div></div>`;
-      const steps = e.steps.map((s, i) => {
-        if (i < n) return `<li class="ok"><i>✓</i>${tx(s.hint)}</li>`;
-        if (i === n) { const nd = typeof MateQuest !== 'undefined' ? MateQuest.needText(s) : ''; return `<li><i>○</i>${tx(s.hint)}${s.aff ? `<small>每個人的好感都要 ${s.aff}</small>` : ''}${nd ? `<small>要準備：${nd}</small>` : ''}${s.field ? `<small>${U.esc(s.field.text)}${Ens.st(k).field ? '（已完成）' : ''}</small>` : ''}${Ens.ready(k) ? '<small class="mq-go">✦ 今晚找其中一位聊聊</small>' : ''}</li>`; }
-        return '<li class="dim"><i>・</i>？？？</li>';
-      }).join('');
-      return `<div class="quest side mq ${fin ? 'done' : 'active'}"><div class="q-head"><div class="ens-cast">${pts}</div><div class="q-title"><b>${U.esc(e.name)}</b>${e.main ? '<span class="ens-main">主線旁支</span>' : ''}<span class="q-st ${fin ? 'done' : 'active'}">${fin ? '完成' : `${n}/${tot}`}</span><small>${U.esc(who)}</small></div></div><div class="sub">${tx(e.desc)}</div><ul class="q-steps">${steps}</ul>${fin ? '<div class="sub ens-bonus">默契：兩位以上同隊戰鬥能力 +6%，全員上工經營能力 +3%</div>' : ''}</div>`;
-    }).join('');
-    return `<h3>共同支線 <small>${keys.filter(Ens.done).length}/${keys.length}・要參與的夥伴都在客棧；夜裡找其中一位閒聊</small></h3>${cards}`;
-  },
 };
 
 // ---------- 掛上去 ----------
@@ -507,8 +485,6 @@ const Ens = {
   // 夜探打贏：共同支線的實地步驟
   const win0 = Layers.below('Explore.win', 'v26quests', Explore);
   Layers.add('Explore.win', 'v26quests', function () { try { Ens.onWin(); } catch (e) { Dbg.err(e); } return win0.apply(this, arguments); }, Explore);
-  // 主線：守脈三人完成 → 多算一枚鬆開的釘子
-  if (typeof Saga !== 'undefined' && Saga.nails) { const n0 = Layers.below('Saga.nails', 'v26quests', Saga); Layers.add('Saga.nails', 'v26quests', function () { return Math.min(3, n0.apply(this, arguments) + (G && G.ens && Ens.done('m1') ? 1 : 0)); }, Saga); }
   // 周目繼承：專屬道具帶到下一輪
   if (typeof Cycle !== 'undefined') {
     Cycle.onRecord(function (r) {
@@ -559,8 +535,6 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const at = h.indexOf('<h3>感情線');
     return at >= 0 ? h.slice(0, at) + add + h.slice(at) : h + add;
   }, UI);
-  // 夥伴卡：專屬道具
-  if (typeof MateQuest !== 'undefined' && MateQuest.btnHTML) { const b0 = Layers.below('MateQuest.btnHTML', 'v26quests', MateQuest); Layers.add('MateQuest.btnHTML', 'v26quests', function (id) { return Sig.rowHTML(id) + b0.apply(this, arguments); }, MateQuest); }
 });
 
 ;
@@ -635,19 +609,6 @@ const MQTask = {
   // v108：要去問的人（talk）還不在客棧時，不卡住：改成少掌櫃自己去鎮上打聽（台詞在 v25quests 那一步的 alt、v100hint 的替代版）
   absent(t) { return !!(t && t.type === 'talk' && typeof G !== 'undefined' && G && G.companions && !G.companions[t.who]); },
   done(id) { const t = MQTask.cur(id); return !t || MQTask.absent(t) || MQTask.count(id) >= MQTask.need(t); },
-  // 任務內容（給劇情頁與一覽）
-  goal(id, t) {
-    const nm = (x) => (typeof State !== 'undefined' && typeof G !== 'undefined' && G ? State.name(x) : (COMPANIONS[x] || {}).name || x);
-    const who = nm(id);
-    if (t.type === 'hunt') return `帶${who}夜探，打倒${t.tag ? MQ27_TAG[t.tag] || t.tag : '妖物'} ${t.n} 隻`;
-    if (t.type === 'area') return `帶${who}去「${(DUNGEONS[t.area] || {}).name || t.area}」，打贏 ${t.n} 場`;
-    if (t.type === 'visit') return `帶${who}一起去「${(DUNGEONS[t.area] || {}).name || t.area}」 ${t.n} 趟`;
-    if (t.type === 'work') return `讓${who}上工 ${t.n} 天`;
-    if (t.type === 'sell') return `客棧賣出${t.cu ? (t.cu === '家常' ? '家常菜' : t.cu) : t.cat ? t.cat + '類的菜' : '菜餚'} ${t.n} 道`;
-    if (t.type === 'serve') return `客棧招待 ${t.n} 位客人`;
-    if (t.type === 'talk') return `夜裡去找${nm(t.who)}聊聊`;
-    return '';
-  },
   // 現在這一步能不能累計（支線已經開始、輪到這一步）
   live(id) { return !!(G && G.companions[id] && MateQuest.has(id) && !MateQuest.done(id) && MateQuest.started(id) && MQTask.cur(id)); },
   add(id, n) {
@@ -691,11 +652,11 @@ const MQTask = {
 // ---------- 掛上去 ----------
 (function () {
   if (typeof MateQuest === 'undefined') return;
-  // 步驟的提示：後面接上任務內容與進度
-  for (const id in MQ27_TASKS) {
+  // 步驟的提示：後面接上任務內容與進度（story-03 登記慧明、血手的任務以後再叫一次，掛過的跳過）
+  MQTask.addHints = () => { for (const id in MQ27_TASKS) {
     const q = MATE_QUESTS[id]; if (!q) continue;
     for (const i in MQ27_TASKS[id]) {
-      const s = q.steps[i], t = MQ27_TASKS[id][i]; if (!s) continue;
+      const s = q.steps[i], t = MQ27_TASKS[id][i]; if (!s || s.task) continue;
       const base = s.hint || '';
       s.task = t;
       Object.defineProperty(s, 'hint', { configurable: true, enumerable: true, get() {
@@ -704,7 +665,8 @@ const MQTask = {
         return `${base}——${t.text}【${MQTask.goal(id, t)}${p}】`;
       } });
     }
-  }
+  } };
+  MQTask.addHints();
   const ok0 = Layers.below('MateQuest.stepOK', 'v27quests', MateQuest);
   Layers.add('MateQuest.stepOK', 'v27quests', function (id) { return ok0.apply(this, arguments) && MQTask.done(id); }, MateQuest);
   // 夜探

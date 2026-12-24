@@ -20,25 +20,6 @@ const Card32 = {
     const b = (tab, lab, d) => `<button class="c32-gear ${d ? 'on' : ''}" data-act="gear32" data-id="${id}" data-tab="${tab}"><i>${lab}</i><span>${d ? U.esc(d.name) : '－'}</span></button>`;
     return `<div class="c32-gears">${b('weapon', '武器', w)}${b('armor', '防具', a)}${b('trinket', '飾品', t)}</div>`;
   },
-  fight(id) {
-    if (typeof Martial === 'undefined' || !Martial.html) return '';
-    return Martial.html(id).replace(/<button class="wpn-btn"[\s\S]*?<\/button>/g, '').replace(/<i class="cb-tag">[^<]*<\/i>/, '');
-  },
-  // 夜晚卡用：經營、戰鬥各一行數字
-  stats(id) {
-    const c = G.companions[id];
-    const biz = Object.keys(ATTRS).map(k => `<span>${ATTRS[k]} <b>${Caps.disp(c.attr[k])}</b></span>`).join('');
-    return `<div class="c32-sline"><i>經營</i>${biz}</div><div class="c32-sline fight">${Card32.fight(id)}</div>`;
-  },
-  skills(id) {
-    const L = Skills.list(id);
-    const btn = (s, i) => {
-      const ok = Skills.ok(id, s), lv = ok && typeof Soul !== 'undefined' ? Soul.lv(id, s.name) : 0;
-      return `<button class="c32-sk ${ok ? '' : 'lock'} ${s.kind}" data-act="sk32" data-id="${id}" data-i="${i}">${ok ? '' : '<i class="c32-lock">鎖</i>'}<b>${U.esc(s.name)}</b>${lv ? `<small>Lv${lv}${Card32.boost(id) ? '<em>+1</em>' : ''}</small>` : ''}</button>`;
-    };
-    const sw = id === 'player' ? '<button class="c32-sk sw" data-act="pskills">切換技能</button>' : '';
-    return `<div class="c32-sks">${L.map(btn).join('')}${sw}</div>`;
-  },
   boost(id) { return typeof SigT !== 'undefined' && SigT.on(id) ? SIG_TRINKET_BOOST : 0; },
   skillModal(id, i) {
     const s = Skills.list(id)[i]; if (!s) return;
@@ -48,46 +29,7 @@ const Card32 = {
     const why = ok ? '' : `<p class="red">${U.esc(Skills.reqText(s))}</p>`;
     const bo = Card32.boost(id) ? `<p class="g">戴著專屬飾品：效果多算一級</p>` : '';
     UI.modal(`<div class="c32-skm"><h2>${typeof SKI47 !== 'undefined' ? SKI47.img(s, id, 44, 'ski47-h') : ''}${U.esc(s.name)} <small>${typeof SKI47 !== 'undefined' ? SKI47.label(s, id).split('・')[0] + '・' : ''}${s.kind === 'active' ? '主動' : '被動'}${lv ? `・Lv${lv}` : ''}</small></h2>
-      <p>${s.desc || ''}</p>${why}${bo}<div class="c32-skm-up">${up}</div></div>`, [{ text: '關閉', cls: 'primary' }]);
-  },
-  staff(id, attrs, jobs) {
-    const c = G.companions[id], def = COMPANIONS[id], isP = id === 'player';
-    const tired = Ops.fatigue(id) < 1 ? `<small class="red">　手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</small>` : '';
-    const mq = !isP && typeof MateQuest !== 'undefined' ? MateQuest.btnHTML(id) : '';
-    return `<div class="ccard c32">
-      <div class="c32-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}</div>
-      <div class="c32-l">${Ops.pt(id, 5)}${typeof Roster !== 'undefined' ? Roster.badge(id) : ''}${Card32.gears(id)}</div>
-      <div class="c32-m">
-        ${G.away && G.away[id] > G.day ? `<div class="away">暫時離開客棧（${G.away[id] - G.day} 天後回來）</div>` : ''}
-        <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>${tired}</div>
-        <div class="c32-box"><i>經營</i><div class="attrs">${attrs}</div><div class="likes">拿手：${UI.specChips(id)}${def.farmer ? '<small class="g">　農活專家</small>' : ''}</div></div>
-        <div class="c32-box"><i>戰鬥</i>${Card32.fight(id)}</div>
-      </div>
-      <div class="c32-r">${isP ? '' : `<div class="c32-aff">${UI.hearts(c.aff, c.affx || 0)}</div>`}${Card32.skills(id)}${mq}</div>
-      <div class="c32-j">${jobs}</div>
-    </div>`;
-  },
-  night(id) {
-    const c = G.companions[id], def = COMPANIONS[id], isP = id === 'player';
-    const away = !State.available(id);
-    const zz = !isP && !away && typeof Life !== 'undefined' ? Life.asleep(id) : false;
-    const canAct = isP ? !State.nightOver() : State.mateOK(id);
-    const maxed = State.lv(id) >= State.maxLv();
-    const likes = !isP && def.likes.length ? `<span class="c32-likes">${def.likes.map(t => UI.tagChip(t)).join('')}</span>` : '';
-    const sleepTag = !isP && typeof Life !== 'undefined' ? Life.tag(id) : '';
-    const btns = away ? '<div class="away">外出中</div>' : `<div class="jobs">
-      ${isP ? '' : `<button class="job${G.chattedToday[id] ? ' c159-done' : ''}" data-act="chat" data-id="${id}" ${!canAct || zz || G.chattedToday[id] ? 'disabled' : ''}>${G.chattedToday[id] ? '聊過了' : '閒聊'}</button>
-      <span class="c32-treat"><button class="job" data-act="treat" data-id="${id}" ${!canAct || zz ? 'disabled' : ''}>請吃飯</button>${likes}</span>`}
-      <button class="job" data-act="train" data-id="${id}" ${!canAct || c.stamina < 12 || zz ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button></div>`;
-    return `<div class="ccard night c32n ${away ? 'away-card' : ''} ${zz ? 'asleep' : ''}">
-      <div class="c32-l">${Ops.pt(id, 5)}${Card32.gears(id, true)}</div>
-      <div class="c32-m">
-        <div class="cc-head"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><small>${def.title}</small>${UI.relTag(id)}${isP ? '' : UI.hearts(c.aff, c.affx || 0)}${sleepTag}</div>
-        <div class="stam">體力 ${UI.bar(c.stamina, State.maxSta(id), c.stamina < 40 ? 'red' : 'green')} ${Math.round(c.stamina)}<small>/${State.maxSta(id)}</small>　經驗 ${UI.bar(maxed ? 1 : (c.exp || 0), maxed ? 1 : State.lvNeed(State.lv(id)), 'gold')}</div>
-        <div class="c32-box"><i>能力值</i>${Card32.stats(id)}</div>
-        <div class="c32-box"><i>技能</i>${Card32.skills(id)}${!isP && typeof MateQuest !== 'undefined' ? MateQuest.btnHTML(id) : ''}</div>
-        ${btns}
-      </div></div>`;
+      <p>${s.desc || ''}</p>${why}${bo}<div class="c32-skm-up">${up}</div></div>`, [{ text: '關閉' }]);
   },
 };
 
@@ -117,7 +59,6 @@ const SigT = {
   const own0 = Layers.below('Sig.has', 'v32ui', Sig);
   Sig.owned = function (id) { return own0.apply(this, arguments); };
   Layers.add('Sig.has', 'v32ui', function (id) { return own0.apply(this, arguments) && SigT.on(id); }, Sig);
-  Sig.rowHTML = function () { return ''; };
   const give0 = Layers.below('Sig.give', 'v32ui', Sig);
   Layers.add('Sig.give', 'v32ui', function (id, quiet) {
     const nm = give0.apply(this, arguments);
@@ -134,8 +75,6 @@ const SigT = {
     if (t && t.sig) return `${Sig.statText(SIGNATURE[t.sig])}・技能效果 +${SIG_TRINKET_BOOST} 級（${State.name(t.sig)}專屬）`;
     return st0.apply(this, arguments);
   }, Gear);
-  const ic0 = Layers.below('Gear.icon', 'v32ui', Gear);
-  Layers.add('Gear.icon', 'v32ui', function (t) { return t && t.sig && typeof ItemIcon !== 'undefined' ? ItemIcon.img('sig:' + t.sig, 22) : ic0.apply(this, arguments); }, Gear);
   // 只有本人能戴
   const eq0 = Layers.below('Gear.equip', 'v32ui', Gear);
   Layers.add('Gear.equip', 'v32ui', function (id, t) { const d = TRINKETS[t]; if (d && d.only && !d.only.includes(id)) return false; return eq0.apply(this, arguments); }, Gear);
@@ -228,11 +167,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       try {
         const p = document.getElementById('panel'), wrap = document.getElementById('stage-wrap');
         if (p && wrap) {
-          let hud = document.getElementById('ex-hud');
-          if (!hud) { hud = document.createElement('div'); hud.id = 'ex-hud'; wrap.appendChild(hud); }
           const nodes = p.querySelector('.ex-nodes'), res = p.querySelector('.ex-res');
           if (nodes) nodes.remove(); if (res) res.remove();   // v33：改畫在畫布左上角（Hud33）
-          hud.hidden = true;
         }
       } catch (e) { Dbg.err(e); }
       return out;
@@ -317,7 +253,7 @@ const Clock33 = {
 
 (function () {
   // 名字旁不再重複職業（「廚娘」和「家常主廚」只留稱號）
-  if (typeof Roster !== 'undefined' && Roster.badge) {
+  if (typeof Roster !== 'undefined') {
     Roster.badge = function (id) {
       const r = Roster.rarity(id), sc = typeof Skills !== 'undefined' ? Skills.school(id) : null;
       return `<div class="mate-tags">${r ? `<span class="rar ${r.cls}">${r.name}</span>` : ''}${sc ? `<span class="school ${sc}">${SCHOOL_NAME[sc]}</span>` : ''}</div>`;
@@ -372,9 +308,10 @@ const Clock33 = {
     const zz = !isP && !away && typeof Life !== 'undefined' ? Life.asleep(id) : false;
     const canAct = isP ? !State.nightOver() : zz ? (Life.waitMin ? Life.waitMin(id) > 0 : false) : State.mateOK(id);   // 晚醒的夥伴：可以等他醒
     const sleepTag = !isP && typeof Life !== 'undefined' ? Life.tag(id) : '';
+    const why = canAct ? '' : G.nightAP < 1 ? State.apWhy() : zz ? `${State.name(id)}已經睡了` : State.apWhy();   // v203：不能按的按鈕，按了說原因
     const btns = away ? '<div class="away">外出中</div>' : `<div class="jobs">
-      ${isP ? '' : `<button class="job${G.chattedToday[id] ? ' c159-done' : ''}" data-act="chat" data-id="${id}" ${!canAct || G.chattedToday[id] ? 'disabled' : ''}>${G.chattedToday[id] ? '聊過了' : '閒聊'}</button><button class="job" data-act="treat" data-id="${id}" ${!canAct ? 'disabled' : ''}>請吃飯</button>`}
-      <button class="job" data-act="train" data-id="${id}" ${!canAct || c.stamina < 12 ? 'disabled' : ''}>${isP ? '自修' : '切磋指點'}</button></div>`;
+      ${isP ? '' : `<button class="job${G.chattedToday[id] ? ' c159-done' : ''}" data-act="chat" data-id="${id}" ${UI.why(G.chattedToday[id] ? `今晚已經跟${State.name(id)}聊過了` : why)}>${G.chattedToday[id] ? '聊過了' : '閒聊'}</button><button class="job" data-act="treat" data-id="${id}" ${UI.why(why)}>請吃飯</button>`}
+      <button class="job" data-act="train" data-id="${id}" ${UI.why(why || (c.stamina < 12 ? `${isP ? '' : State.name(id)}體力不夠，先好好休息吧` : ''))}>${isP ? '自修' : '切磋指點'}</button></div>`;
     return `<div class="ccard night c32n ${away ? 'away-card' : ''} ${zz ? 'asleep' : ''}">
       <div class="c32-l">${Ops.pt(id, 5)}${Card32.gears(id, true)}</div>
       <div class="c32-m">
@@ -406,7 +343,7 @@ const Tip33 = {
     clearTimeout(Tip33.timer); Tip33.timer = setTimeout(Tip33.hide, Math.min(6000, 1800 + text.length * 80));
   },
   hide() { if (Tip33.el) Tip33.el.hidden = true; },
-  textOf(el) { return el.getAttribute('title') || el.getAttribute('data-tip') || ''; },
+  textOf(el) { return el.getAttribute('data-tip') || el.getAttribute('title') || ''; },
   clicky(el) { return !!el.closest('button, a, input, select, textarea, label, [data-act]'); },
 };
 if (typeof window !== 'undefined' && typeof document !== 'undefined') Boot.onLoad(() => {
@@ -549,7 +486,7 @@ if (typeof Explore !== 'undefined') {
     const a = DUNGEONS[areaId];
     const f0 = a.floors[0];
     const max = Explore.maxMates();
-    if (!Explore.sel || Explore.sel.area !== areaId) Explore.sel = { area: areaId, ids: (Explore.sel && Explore.sel.ids) || [] };
+    if (!Explore.sel || Explore.sel.area !== areaId) Explore.sel = { area: areaId, ids: (Explore.sel && Explore.sel.ids) || G.mates203 || [] };
     const ids = State.joined().filter(id => id !== 'player' && State.available(id));
     Explore.sel.ids = Explore.sel.ids.filter(id => ids.includes(id) && P33.ok(id)).slice(0, max);
     const sel = Explore.sel.ids;

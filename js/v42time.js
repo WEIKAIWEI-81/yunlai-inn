@@ -78,14 +78,14 @@ const Play42 = {
   // 一輪結束的結算
   cycleHTML() {
     const n = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1;
-    const tot = n > 1 && G.playPrev != null ? `<div class="pt42-row"><span>從第一輪算起</span><b>${Play42.fmt(Play42.totalMs())}</b></div>` : '';
-    return `<div class="pt42"><div class="pt42-row"><span>${n > 1 ? `第 ${n} 輪的` : '這一輪的'}遊戲時間</span><b>${Play42.fmt(Play42.cycleMs())}</b></div>${tot}${Play42.note()}</div>`;
+    const tot = n > 1 && G.playPrev != null ? `<div class="pt42-row"><span>從第 1 周目算起</span><b>${Play42.fmt(Play42.totalMs())}</b></div>` : '';
+    return `<div class="pt42"><div class="pt42-row"><span>${n > 1 ? `第 ${n} 周目的` : '這一輪的'}遊戲時間</span><b>${Play42.fmt(Play42.cycleMs())}</b></div>${tot}${Play42.note()}</div>`;
   },
   // 真結局
   trueHTML() {
     const R = Play42.rounds();
-    const each = R.length > 1 ? `<div class="pt42-cyc">${R.map(x => `<span>第 ${x.c} 輪 ${Play42.fmt(x.ms)}</span>`).join('')}</div>` : '';
-    return `<div class="pt42 big"><small>從第一輪走到真結局</small><b>一共花了 ${Play42.fmt(Play42.totalMs())}</b>${each}${Play42.note()}</div>`;
+    const each = R.length > 1 ? `<div class="pt42-cyc">${R.map(x => `<span>第 ${x.c} 周目 ${Play42.fmt(x.ms)}</span>`).join('')}</div>` : '';
+    return `<div class="pt42 big"><small>從第 1 周目走到真結局</small><b>一共花了 ${Play42.fmt(Play42.totalMs())}</b>${each}${Play42.note()}</div>`;
   },
 };
 

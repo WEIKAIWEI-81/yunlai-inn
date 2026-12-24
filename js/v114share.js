@@ -135,7 +135,7 @@ const Share114 = {
     const duel = [];
     for (let m = 1; m <= 12; m++) { const r = d.du ? d.du[m] : undefined; duel.push(`<i class="${r === 1 ? 'w' : r === 0 ? 'l' : r === 2 ? 'd' : ''}" title="${CN_NUM[m]}月">${r === 1 ? '勝' : r === 0 ? '敗' : r === 2 ? '平' : '－'}</i>`); }
     return `<div class="sh114-card">
-      <div class="sh114-t"><b>${E(d.n || '無名掌櫃')}</b> 的經營手札<small>第 ${N(d.c) || 1} 輪・記到第 ${N(d.d) + 1} 天${d.at ? `・${E(d.at)} 分享` : ''}</small></div>
+      <div class="sh114-t"><b>${E(d.n || '無名掌櫃')}</b> 的經營手札<small>第 ${N(d.c) || 1} 周目・記到第 ${N(d.d) + 1} 天${d.at ? `・${E(d.at)} 分享` : ''}</small></div>
       ${d.rk ? `<div class="sh114-rk">${Share114.stars(d.rs)} ${E(d.rk)}</div>` : ''}
       <div class="sh114-st"><span>客棧<b>${E(d.inn || '')}</b></span><span>名聲<b>${N(d.rep)}</b></span><span>銀兩<b>${N(d.mo)}</b></span>
         <span>營業<b>${N(T.biz)} 天</b></span><span>公休<b>${N(T.rest)} 天</b></span><span>夜探<b>${N(T.ex)} 次</b></span>
@@ -252,7 +252,7 @@ const Share114 = {
       c.textBaseline = 'top'; c.fillStyle = '#5a2a14';
       c.font = Share114.font(30, true); c.fillText('雲來客棧・經營手札', 40, 36);
       c.font = Share114.font(18); c.fillStyle = '#3a2a20';
-      c.fillText(`${String(d.n || '無名掌櫃')}　第 ${N(d.c) || 1} 輪・記到第 ${N(d.d) + 1} 天${d.at ? '・' + d.at : ''}`, 40, 80);
+      c.fillText(`${String(d.n || '無名掌櫃')}　第 ${N(d.c) || 1} 周目・記到第 ${N(d.d) + 1} 天${d.at ? '・' + d.at : ''}`, 40, 80);
       let y = 112;
       if (d.rk) { c.font = Share114.font(24, true); c.fillStyle = '#a0301c'; c.fillText(`${Share114.stars(d.rs)}  ${d.rk}`, 40, y); y += 40; }
       c.font = Share114.font(17); c.fillStyle = '#3a2a20';
@@ -289,13 +289,15 @@ const Share114 = {
   },
 
   // ---------- 開啟分享連結 ----------
-  fromHash() {
+  fromHash(live) {
     let h = '';
     try { h = String(location.hash || ''); } catch (e) { Dbg.err(e); }
     if (!/^#share=/.test(h)) return;
     const r = Share114.decode(h);
     try { history.replaceState(null, '', String(location.href).split('#')[0]); } catch (e) { Dbg.err(e); }
     if (typeof UI === 'undefined' || !UI.modal) return;
+    // 遊戲進行中貼的：正在等玩家選的視窗（營業事件、打烊結算）被蓋掉的話，那一天會走不下去
+    if (live && Game.phase !== 'title' && (UI.dlg || document.querySelector('#modal.show, #overlay.show'))) return UI.toast('先把眼前的事情做完，再貼一次連結');
     if (!r.ok) { UI.modal(`<h2>手札分享</h2><p>${Share114.esc(r.why)}</p>`, [{ text: '知道了', cls: 'primary' }]); return; }
     Share114.show(r.data);
   },
@@ -316,6 +318,6 @@ if (typeof window !== 'undefined') window.Share114 = Share114;
   }, 'v114share.js');
   if (typeof window !== 'undefined' && window.addEventListener) {
     Boot.onLoad(() => setTimeout(() => { try { Share114.fromHash(); } catch (e) { Dbg.err(e); } }, 600));
-    window.addEventListener('hashchange', () => { try { Share114.fromHash(); } catch (e) { Dbg.err(e); } });
+    window.addEventListener('hashchange', () => { try { Share114.fromHash(true); } catch (e) { Dbg.err(e); } });
   }
 })();

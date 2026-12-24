@@ -23,10 +23,12 @@ const Save106 = {
   // 現在存檔，讀回來能不能原樣接著玩
   ok() {
     if (typeof G === 'undefined' || !G || G.day == null || typeof Game === 'undefined') return false;
+    if (State.gone === G) return false;   // 剛按了「放棄進度、重新開始」
     if (Game.phase !== 'prep' && Game.phase !== 'night') return false;
     if (typeof Explore !== 'undefined' && Explore.run) return false;
     if (typeof RP66 !== 'undefined' && (RP66.real || RP66.lock || RP66.mode)) return false;
     if (typeof document === 'undefined') return true;
+    if (UI.telling()) return false;   // v200：當天的劇情已經記成演過，後面幾段還沒演；這時候存下來又關掉，剩下的劇情和獎勵就沒了
     const d = document.getElementById('dialog');
     if (d && d.classList.contains('show')) return false;
     const ov = document.getElementById('overlay');

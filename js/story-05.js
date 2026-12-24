@@ -233,7 +233,7 @@ Order35.topic('mohui', 2, [
 
 // ---------- 艾山：駝隊已經走了（好感 90 那次，或九月起），送別宴改成駝隊回程路過 ----------
 Order35.step('aishan', 4, [
-  { when: () => Story.bonds('aishan') >= 3 || G.day >= SD(9, 1) || (typeof R52 !== 'undefined' && R52.joined52 && R52.joined52('aishan') && !(G.dungeon && G.dungeon.flags && G.dungeon.flags.spiceQuest)), lines: [
+  { when: () => Story.bonds('aishan') >= 3 || G.day >= SD(9, 1) || (typeof R52 !== 'undefined' && R52.joined52 && R52.joined52('aishan')), lines: [
     ['aishan', '少掌櫃！駝隊路過鎮上了，可是他們只待一晚。今晚我要烤一隻全羊，替兄弟們餞行！'],
     ['narr', '後院的炭火燒到半夜。駝隊的人一邊吃一邊唱，唱到第三段，所有人都跟著艾山的調子走。'],
     ['aishan', '頭駝的鈴，他們留給我了。他們說這只鈴掛在哪裡，哪裡就是我的家。'],
@@ -284,7 +284,7 @@ Order35.step('aishan', 4, [
   Order35.heartEnd('shenyan', (L) => (bondsOf('shenyan') >= 3 ? swap(L, '縣衙要調我回城裡。可是我……推掉了。', '縣衙又要調我回城裡。可是我……又推掉了。') : L));
   // 腰牌是好感 90 那次才掛上櫃檯的
   Order35.epi('shenyan', (tier, text) => ((tier === '摯友' || tier === '知己') && bondsOf('shenyan') < 3
-    ? text.replace('櫃檯上那塊腰牌，成了比門神還靈的護身符。', '有沈捕頭在，鎮上連偷雞的都少了。') : text));
+    ? text.replace('櫃檯上那塊腰牌，說不定會比門神還靈。', '有沈捕頭在，鎮上大概連偷雞的都會少很多。') : text));
 
   // ---------- 柳如煙：戲班的事專屬支線先說了；「收集故事」其實是在找人 ----------
   const r0 = cp(BOND_EVENTS.ruyan && BOND_EVENTS.ruyan[0]);
@@ -299,7 +299,7 @@ Order35.step('aishan', 4, [
   Order35.heartEnd('jinling', (L) => {
     let out = L;
     if (bondsOf('jinling') >= 3) out = swap(out, '金鼎樓派人來請金鈴回去掌勺，帶來的聘書比菜單還厚。', '金鼎樓又派人來請金鈴回去掌勺，這回帶來的聘書比菜單還厚。');
-    if (mq('jinling') < 3) out = swap(out, '娘留字條說我如今的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！', '這一年，有人說我的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！');
+    if (mq('jinling') < 3) out = swap(out, '娘留字條說我現在的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！', '這一年，有人說我的菜「有味道了」，可這味道是誰陪我一鍋鍋熬焦了才找回來的，你自己心裡清楚！……不准得意！');
     return out;
   });
 
@@ -323,13 +323,10 @@ Order35.step('aishan', 4, [
   // 換掉一行的文字，保留後面的選項
   const swap = (L, from, to) => L.map(l => (l[1] === from ? [l[0], to, ...l.slice(2)] : l));
 
-  // 主線三（九月初五）：那天不一定看得到月亮；九娘若親手了結過玄尾，不會不知道
+  // 主線三（九月初五）：九娘若親手了結過玄尾，不會不知道（那天看不看得到月亮，寫在 story.js 那一場的第一句）
   Order35.day('m3_truth', (L) => {
-    const w = G.weather;
-    if (w === 'rain') L = swap(L, '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。', '九月初五，入夜，雨剛停。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。');
-    else if (w !== 'sunny') L = swap(L, '九月初五，月圓之夜。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。', '九月初五，入夜，月亮躲在雲後面。胡九娘把你叫到屋頂上，手中的酒一口也沒喝。');
     if (Story.boss('blackfox') && Order35.f('foxJiu')) {
-      L = L.filter(l => l[1] !== '你輕輕按住她的手背，把青丘祭壇上玄尾已伏誅的事細細說了一遍。九娘怔了好半晌，眼角泛起水光，隨即又嗤地笑出聲來：「……虧我提心吊膽這許久，倒是我白操心了。」');
+      L = L.filter(l => !/^你把那天晚上在青丘祭壇打倒玄尾的事/.test(l[1]));
       L = swap(L, '所以……在他回來之前，我想親手了結玄尾。小掌櫃，你願意陪我嗎？', '所以在他回來之前，我非親手了結玄尾不可。……那一天，謝謝你陪我。');
       L.push(['narr', '九娘這才舉起酒杯，一口喝乾。']);
     }
@@ -405,7 +402,7 @@ Order35.step('aishan', 4, [
   Order35.epi('zhongwan', (tier, text) => {
     if (bondsOf('zhongwan') >= 3 || mqN('zhongwan') >= 3) return text;
     if (tier === '疏遠') return text.replace('門口的銅鈴不見了', '鍾晚的房間空了');
-    return text.replace('雲來客棧門口掛著一枚小銅鈴。', '後來，鍾晚把腰間的小銅鈴掛在了客棧門口。');
+    return text.replace('雲來客棧門口多了一枚小銅鈴，客人推門的時候會「叮」地響一聲。', '鍾晚說，想把腰間那枚小銅鈴掛在客棧門口，讓客人推門的時候「叮」地響一聲。');
   });
 
   // ---------- 顧曲：「雲來」是好感 90 的羈絆事件才寫好的；斷弦是專屬支線才接回去的 ----------
@@ -502,14 +499,14 @@ Order35.heartEnd('mo', (L) => (Story.f('moExamDone')
   const js5 = MQ && MQ.steps && MQ.steps[5];
   if (js5 && Array.isArray(js5.lines) && js5.lines.some(l => l[1] === '牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。'))
     Order35.step('jiu', 5, [{ when: () => !Order35.f('foxJiu'),
-      lines: swap(js5.lines, [['牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。', '牠倒下去的時候，我心口忽然一鬆。隔得再遠，我還是知道。']]) }]);
+      lines: swap(js5.lines, [['牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。', '牠倒下去的那天，我心口忽然一鬆，當時還不知道是為什麼。後來聽你說起，我才曉得，是牠不在了。']]) }]);
   // ---------- v160（作者 2026-12-20）：擺那桌酒之前（或當天）就打倒了玄尾：尾巴不是在牠倒下的那天長的 ----------
   //   foxMq 是打倒玄尾那時候支線走完幾步（explore.js）；還沒走到 5（擺酒那一步還沒做）就是先打倒的。
   //   擺酒那一段結束時演的提示（v100hint 的 mq:jiu:5）也是看那時候打倒了沒，兩邊一致。
   //   這個版本播過，身世最後一句也跟著換（G.dungeon.flags.jiuLate，story-01 的 backstory）
   if (js5 && Array.isArray(js5.lines)) {
     const early = () => { const fm = G.dungeon.flags.foxMq; return Number.isFinite(fm) && fm < 5 && MateQuest.n('jiu') === 5; };
-    const fall = (jiu) => jiu ? ['jiu', '那天在祭壇底下，牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。'] : ['jiu', '牠倒下去的那天，我心口忽然一鬆。隔得再遠，我還是知道。'];
+    const fall = (jiu) => jiu ? ['jiu', '那天在祭壇底下，牠倒下去的時候，叫了我的小名。已經五百年沒有人那樣叫過我了。'] : ['jiu', '牠倒下去的那天，我心口忽然一鬆，當時還不知道是為什麼。後來聽你說起，我才曉得，是牠不在了。'];
     const lateLines = (jiu) => [
       ['narr', '這幾天夜裡，胡九娘都在屋頂上坐到天亮。那只沒人喝的酒杯，一直擺在她身邊。'],
       fall(jiu),
@@ -645,7 +642,7 @@ const HINT39_PEND = {
   'baizhi.2': '針包解開了，她想去採師父教她認的第一味藥。帶著她去狐仙古林探險吧。',
   'baizhi.3': '師父留下的話，她想好好記下來',
   'baizhi.4': '師父的針包裡還壓著半張沒寫完的方子，她想把它配完',
-  'moyu.1': '天冷以後，他想回山腳的舊屋看看',
+  'moyu.1': '入秋以後，他想回山腳的舊屋看看',
   'aniu.1': '一頓少吃三碗，還是湊不出束脩。讓阿牛在客棧好好上工吧。',
   'aniu.2': '三兩銀子的束脩，光靠他一個人扛不動',
   'sunpo.2': '那塊茶餅，她還捨不得開。等客棧的茶賣得熱鬧些吧。',

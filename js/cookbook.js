@@ -67,7 +67,6 @@ const RECIPE_DIFF = {
   lionhead: 4, boiledsilk: 4, hargow: 4, beggarchicken: 4, westlakefish: 4, dongpo: 4, hundredtofu: 4, roastduck: 4,
   crabbun: 5, dragongate: 5, starriver: 5,
 };
-const DIFF_MASTERY = [1.4, 1.2, 1, 0.85, 0.7];   // 熟練度成長倍率（難度 1～5）
 const STORY_SRC = {
   hundredbirds: '主線「林家沉冤」：公堂上三道菜都讓老饕叫好',
   roastleg: '支線「沙海駝隊」：艾山加入時',
@@ -109,14 +108,7 @@ const Cookbook = {
     return '';
   },
   icon(rid) { return SRC_KIND[Cookbook.k(rid)].icon; },
-  diffDots(r) { return '●'.repeat(r.diff || r.tier) + '○'.repeat(5 - (r.diff || r.tier)); },
   need(r) { return 18 + (r.diff || r.tier) * 12; },
-  // 圖鑑上方的統計
-  summaryHTML() {
-    const n = {}, k = {};
-    for (const r of RECIPES) { const s = Cookbook.k(r.id); n[s] = (n[s] || 0) + 1; if (G.recipes[r.id]) k[s] = (k[s] || 0) + 1; }
-    return `<div class="src-sum">${SRC_ORDER.filter(s => n[s]).map(s => `<span title="${SRC_KIND[s].name}">${SRC_KIND[s].icon} ${SRC_KIND[s].name} ${k[s] || 0}/${n[s]}</span>`).join('')}</div>`;
-  },
 };
 Cookbook.build();
 
@@ -139,7 +131,7 @@ for (const key in FESTIVAL_RECIPES) {
 }
 
 // —— 研發只做得出「研發」類的菜；其他菜會提示要去哪裡學 ——
-Layers.add('State.research', 'cookbook', function (ids) {
+State.research = function (ids) {
   for (const id of ids) if ((G.stock[id] || 0) < 1) return { ok: false, msg: '食材不足。' };
   ids.forEach(id => G.stock[id]--);
   const set = [...new Set(ids)].sort().join(',');
@@ -156,7 +148,7 @@ Layers.add('State.research', 'cookbook', function (ids) {
   if (unknown.find(r => [...chosen].every(k => r.ing[k]))) return { ok: false, msg: '味道不錯，但總覺得還少了一味……' };
   if (unknown.find(r => Object.keys(r.ing).every(k => chosen.has(k)))) return { ok: false, msg: '味道太雜了，也許該少放一兩樣東西。' };
   return { ok: false, msg: U.pick(['一鍋黑漆漆的……這是什麼？', '阿蓮默默把這盤菜倒掉了。', '連後院的狗都不吃。', '味道……很有創意。']) };
-}, State);
+};
 // 傳聞只講研發得出來的菜
 State.makeRumor = function () {
   const m = State.month();

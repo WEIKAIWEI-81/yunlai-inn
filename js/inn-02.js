@@ -48,7 +48,7 @@ if (typeof Soul !== 'undefined') {
       const h = b0.apply(this, arguments);
       if (!/sk-up/.test(h)) return h;
       const L = Soul.lv(id, s.name), c = Soul.costOf(L), m = Soul.moneyOf(L), can = Soul.n() >= c && G.money >= m;
-      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : 'disabled '}title="花 $2 個魄、${m} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m} 文</button>`);
+      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : UI.why(Soul.n() >= c ? '銀兩不足' : G.money >= m ? '魄不足' : '魄和銀兩都不足') + ' '}title="花 $2 個魄、${m} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m} 文</button>`);
     };
   })(Soul.btn);
 }
@@ -333,7 +333,6 @@ const Duel31 = {
     return o;
   },
   // 給介面用：這個月的踢館是哪一級
-  label(m) { const t = Duel31.tier(m); return t ? DUEL_TIER.name[t] : ''; },
 };
 
 // ---------- 把 CHALLENGERS 的那幾格換成「看情況」的 ----------
@@ -498,15 +497,7 @@ const Life = {
     return s < w ? (h >= s && h < w) : (h >= s || h < w);
   },
   hh(h) { return String(h).padStart(2, '0') + ':00'; },
-  tag(id) {
-    const L = Life.of(id); if (!L) return '';
-    const tip = L.why ? ` title="${U.esc(L.why)}"` : '';
-    if (!L.sleep) return `<span class="c32-zz off"${tip}>不用睡</span>`;
-    if (Life.asleep(id)) return `<span class="c32-zz"${tip}>睡著了・${Life.hh(L.sleep[1])} 醒</span>`;
-    return `<span class="c32-zz off"${tip}>${Life.hh(L.sleep[0])} 睡</span>`;
-  },
   // 今晚還醒著的時段（給夜晚卡片的說明用）
-  awakeNow(id) { return !Life.asleep(id); },
   // 現在睡著、但 02:00 前會醒，醒來還來得及做一件事：要等幾分鐘（不行就回傳 -1）
   waitMin(id) {
     const L = Life.of(id); if (!L || !L.sleep || !Life.asleep(id) || G.nightAP < 1) return -1;
@@ -670,6 +661,13 @@ const Love32 = {
   free(id) { return !!(G.companions[id] && G.partner !== id && !(G.family && G.family[id]) && !(G.confidant && G.confidant[id]) && !Love32.pairOf(id)); },
   here(id) { return !!(G.companions[id] && State.available(id)); },
   dayNo(m, d) { return (m - 1) * DAYS_PER_MONTH + (d - 1); },
+  // v202：這一對兩個人都在客棧住滿 n 天了沒（沒有記加入日子的舊存檔算住滿了）
+  stay(cp, n) { return [cp.a, cp.b].every((id) => { const c = G.companions[id], d = c && c.joinedDay; return !!c && (!Number.isFinite(d) || G.day - d >= n); }); },
+  // v202：晚幾天才演到的，開頭寫死的日子（九月初四、十月初三）換成今天
+  dated(cp) {
+    if (G.day === Love32.dayNo(cp.by.m, cp.by.d)) return cp.lines;
+    return cp.lines.map((l, i) => (i ? l : [l[0], l[1].replace(/^[^，。]*月[^，。]*，/, State.dateStr() + '，')]));
+  },
   // 劇情頁：已經湊成一對的夥伴
   pairsHTML() {
     const done = (G.love32 && G.love32.done) || {};
@@ -694,10 +692,10 @@ const Love32 = {
       const both = Love32.here(cp.a) && Love32.here(cp.b);
       // 期限前玩家已經和其中一位在一起：這一對就不會成了
       if ((G.companions[cp.a] && !Love32.free(cp.a)) || (G.companions[cp.b] && !Love32.free(cp.b))) { (G.love32.gone = G.love32.gone || {})[k] = true; continue; }
-      if (cp.hint && both && !(G.love32.hint || {})[k] && G.day >= Love32.dayNo(cp.hint.m, cp.hint.d) && G.day < Love32.dayNo(cp.by.m, cp.by.d))
+      if (cp.hint && both && !(G.love32.hint || {})[k] && Love32.stay(cp, 3) && G.day >= Love32.dayNo(cp.hint.m, cp.hint.d) && G.day < Love32.dayNo(cp.by.m, cp.by.d))
         return { lines: cp.hint.lines, after: () => { (G.love32.hint = G.love32.hint || {})[k] = true; } };
-      if (both && G.day >= Love32.dayNo(cp.by.m, cp.by.d))
-        return { lines: cp.lines, after: () => {
+      if (both && Love32.stay(cp, 10) && G.day >= Love32.dayNo(cp.by.m, cp.by.d))
+        return { lines: Love32.dated(cp), after: () => {
           (G.love32.done = G.love32.done || {})[k] = true;
           G.couple32 = G.couple32 || {}; G.couple32[cp.a] = cp.b; G.couple32[cp.b] = cp.a;
           if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('♥', `${State.name(cp.a)}和${State.name(cp.b)}在一起了`);
@@ -902,8 +900,7 @@ if (typeof drawTable === 'function') {
     g.fillStyle = 'rgba(30,12,4,0.2)';
     if (t.seats >= 8) { g.fillRect(x - 18, y + 9, 36, 3); g.fillRect(x - 14, y + 12, 28, 1); }
     else { g.fillRect(x - 19, y + 7, 38, 3); g.fillRect(x - 17, y + 10, 34, 1); }
-    g.fillStyle = red ? '#6a2a1a' : '#5a3820';
-    for (const s of S) g.fillRect(s.x - 3, s.y - 2, 6, 4);   // 凳子
+    for (const s of S) Inn201.stool(g, s.x - 3, s.y - 2, lv);   // 凳子（art-09）
     if (t.seats >= 8) {
       const R = [11, 14, 16, 17, 18, 19, 19, 19, 19, 19, 18, 17, 16, 14, 11];
       innRows(g, x, y - 9, R, '#2a1a10');

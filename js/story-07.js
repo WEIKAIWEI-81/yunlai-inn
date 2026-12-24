@@ -43,10 +43,10 @@ const TRAVEL52_NEWWORLD = {
  "嗯。在沙漏底下看的時候，我以為我認得路，自己走進來就不認得了。不過迷路的感覺還不錯。": "嗯。我也不認得路。不過迷路的感覺還不錯。",
  "既然上一輪站過左邊了，那我這次就改站右邊吧。": "那我們站遠一點，等它落下去再走。",
  "嗯。你站在右邊，這是頭一回。": "好。我幫你數。",
- "這是一座倒過來的桃溪鎮，連我們的客棧也在裡面。我以前從沙漏底下看了客棧一千多年，看到的樣子跟這個有點像。": "這是一座倒過來的桃溪鎮，連我們的客棧也在裡面。招牌也是反的，可是我還是認得出來。",
+ "我以前從沙漏底下看了客棧一千多年，看到的樣子跟這個有點像。": "這裡也有一間我們的客棧。招牌上的字是反的，可是我還是認得出來。",
  "其實我每一年走進客棧的時候，也有一句話一直沒有說出口。": "我也有一句話想說。等我想好了，我會馬上說，不要放到變成這樣。",
  "這座天闕我以前來過。那時候這些燈就沒有人點了。": "這座天闕好安靜。這些燈都沒有人點。",
- "這座樓還是空的，跟我上次來一樣。只有樓頂的木架，有人擦得很乾淨。": "這座樓是空的。只有樓頂的木架，有人擦得很乾淨。",
+ "這座樓還是空的，跟我上次來的時候一樣。": "這座樓是空的，走路的聲音聽起來好大。",
  "我每一年都會數，而且每一年數出來都不太一樣。": "我剛來就數過了，昨天又數了一次。",
  // 海若（第 26 條）：新世界的她只記得守燈的事，不認得少掌櫃
  "{P}，以前我在水鏡裡看過你走這裡。那時候腳印一樣留不住，現在只有我還記得。": "{P}，我們走過去，腳印一下子就不見了。可是我會記得我們走過。",
@@ -63,7 +63,7 @@ const TRAVEL52_AGAIN = {
  "嗯。你站在右邊，這是頭一回。": ["lavaR", "嗯。兩邊你都站過了，我都記得。"],
  "路的兩邊站著石人和石馬，一邊各有十二個，排得很整齊。火把照不到盡頭。以前從沙漏底下看，好像沒有這麼長。": ["tomb5", "路的兩邊站著石人和石馬，一邊各有十二個，跟上一輪一樣整齊。這條路我走過，可是每次走都覺得比較長。"],
  "嗯。在沙漏底下看的時候，我以為我認得路，自己走進來就不認得了。不過迷路的感覺還不錯。": ["bamboo", "嗯。上一輪也迷路了。路我記得，可是竹子又長高了，看起來就不一樣了。"],
- "我們的腳底下是一條河，流得很慢。{P}，我有點害怕。連害怕是什麼感覺，我也是頭一回知道。": ["glass", "我們的腳底下是一條河，流得很慢。{P}，這裡我還是會怕。手可以借我嗎？"]
+ "這條河流得很慢。{P}，我有點害怕。連害怕是什麼感覺，我也是頭一回知道。": ["glass", "這條河還是流得很慢。{P}，這裡我還是會怕。手可以借我嗎？"]
 };
 
 const NC52_REWARD = {
@@ -136,7 +136,17 @@ const Travel52 = {
   seg(id, areaId, k) {
     const D = Travel52.data, a = D && D.first[id] && D.first[id][areaId], v = D && D.alt && D.alt[`${id}.${areaId}.${k}`];
     if (v) { try { if (v[0]()) return v[1]; } catch (e) { Dbg.err(e, 'Travel52.alt'); } }   // 支線做完、某人還沒加入……換一套話
+    try { const p = D && k && Travel52.later(id, areaId, k, a && a[k]); if (p) return p; } catch (e) { Dbg.err(e, 'Travel52.later'); }
     return (a && k && a[k]) || null;
+  },
+  // v202：頭目倒下了沒有（用聚魄寶珠喚回來的不算）
+  bossDown(k) { return Story.boss(k) && !(typeof Orb39 !== 'undefined' && Orb39.on(k)); },
+  // v202：頭目已經倒下（或守塔的海若住進客棧）以後，才第一次走到這一層的夥伴，換一套話（V52_TRAVEL.later，story-06.js，寫法見那裡）
+  later(id, areaId, k, base) {
+    const T = Travel52.data.later && Travel52.data.later[`${areaId}.${k}`], P0 = T && base && T.to[id];
+    if (!P0) return null;
+    const down = Travel52.bossDown(T.boss), P = typeof P0 === 'function' ? P0(down) : down ? P0 : null;
+    return P && P.map((t) => (Array.isArray(t) ? t : typeof t === 'number' ? base[t] : t.startsWith('你：') ? ['player', t.slice(2)] : [id, t]));
   },
   heard(id, areaId, k) { return !!Travel52.book()[`nf:${id}:${areaId}:${k}`]; },
   // 資料裡的句子 → 對話框的 [說話人, 文字]；mate＝同行夥伴（沒有就略過那句）
@@ -199,6 +209,8 @@ const Travel52 = {
       out.logs.push([`【特殊組合・${c.ids.map(id => State.name(id)).join('＆')}】${got}`, 'good']);
       out.gifts.push(c);
     }
+    // v202：二選一沒有留下來的那一位，回去的地方留了一點東西（story-11 的 Pair184.TRACE）
+    if (typeof Pair184 !== 'undefined') out.lines.push(...Pair184.trace(r, area, k, B));
     // v136：戀人在某些地方多說幾句（LOVER136，story-09.js）；這一趟已經有別的對話，就留到下次
     if (!out.lines.length && typeof Lover136 !== 'undefined') {
       const lv = Lover136.at(r, area, k, B);
@@ -546,7 +558,7 @@ const V52_RETURN = {
     lian: ['阿蓮'], qing: ['蘇嵐'], mo: ['白墨'], miao: ['青苗'], shan: ['鐵山'],
     jiu: ['胡九娘', '九娘'], tie: ['姜鐵兒', '鐵兒'], xuan: ['玄塵'], jinling: ['金鈴'],
     shenyan: ['沈硯'], ruyan: ['柳如煙', '如煙'], aishan: ['艾山'], yan: ['劍無歸'],
-    xiefu: ['謝夫'], lubu: ['呂布'], yaoguang: ['瑤光'], baizhi: ['白芷'], moyu: ['墨羽'],
+    xiefu: ['謝夫'], lubu: ['呂布', '赤兔'], yaoguang: ['瑤光'], baizhi: ['白芷'], moyu: ['墨羽'],
     aniu: ['阿牛'], sunpo: ['孫婆婆'], haire: ['海若'], mohui: ['莫回'], tiangu: ['甜姑'],
     hailao: ['海老大'], zhongwan: ['鍾晚'], guqu: ['顧曲'], hongxiao: ['紅綃'],
     xiaoqi: ['陸小七', '小七'], qiushui: ['秋水'], laohuai: ['槐伯'],
@@ -1043,7 +1055,7 @@ const V52_EVENTS = {
     {"i":"ne-q_mushroom-o1","t":"叫醒牠問路","cost":[],"r":{"i":"ne-q_mushroom-r1","t":"牠迷迷糊糊地指了一個方向，又睡著了。你們照著走，少繞了一大段路。（經驗 +30）","fx":[["exp",30]]}},
     {"i":"ne-q_mushroom-o2","t":"悄悄繞過去","cost":[],"r":{"i":"ne-q_mushroom-r2","t":"你們踮著腳走開了。身後的藍光還是一亮一暗，牠睡得很熟。","fx":[]}}
   ] },
-  {"key":"q_chime","sid":"ne-q_chime","intro":["石窟裡的水晶一敲就響，每一根的聲音高低都不一樣。岩壁上有礦工刻下的一段曲譜，旁邊寫著「敲對了請你喝酒」。"],"area":"後山礦坑","map":"水晶石窟", "opts": [
+  {"key":"q_chime","sid":"ne-q_chime","intro":["石窟裡的水晶一敲就響，每一根的聲音高低都不一樣。岩壁上有礦工刻下的一段曲譜，旁邊寫著「敲對了請{你}喝酒」。"],"area":"後山礦坑","map":"水晶石窟", "opts": [
     {"i":"ne-q_chime-o0","t":"照著曲譜敲一遍","cost":[],"r":{"i":"ne-q_chime-r0","t":"你們試了好多次才敲對。最後一個音落下，一塊石板鬆開了，裡面是礦工存的酒錢。（90 文、經驗 +20、體力 -8）","fx":[["money",90],["exp",20],["sta",-8]]}},
     {"i":"ne-q_chime-o1","t":"大家隨便亂敲","cost":[],"r":{"i":"ne-q_chime-r1","t":"整座石窟嗡嗡地響，一點也不成調。大家的耳朵都麻了，可是敲得很痛快。（好感 +4）","fx":[["aff",4]]}},
     {"i":"ne-q_chime-o2","t":"敲下一塊水晶帶走","cost":[],"r":{"i":"ne-q_chime-r2","t":"水晶一敲下來就不亮了，看起來跟普通石頭沒有兩樣。（石材 +3、體力 -6）","fx":[["stone",3],["sta",-6]]},"w":{"i":"ne-q_chime-w2","who":"tie","t":"姜鐵兒順著紋路只敲了一下，就敲下來一整塊。她說這種石頭拿來磨刀最好。（石材 +8）","fx":[["stone",8]]}}
@@ -1118,7 +1130,7 @@ const V52_EVENTS = {
     {"i":"ne-sw_tassel-o2","t":"不去打擾，繼續走","cost":[],"r":{"i":"ne-sw_tassel-r2","t":"你們放輕腳步，從那柄劍旁邊走了過去。","fx":[]}}
   ] },
   {"key":"sw_pit","sid":"ne-sw_pit","intro":["坑邊坐著一個年輕劍客，抱著一柄斷劍。他說師父要他把劍埋進坑裡，可是他坐了三天還是捨不得。"],"area":"孤峰劍冢","map":"萬劍坑", "opts": [
-    {"i":"ne-sw_pit-o0","t":"勸他把劍放下去","cost":[],"r":{"i":"ne-sw_pit-r0","t":"他閉著眼睛鬆了手。坑底的白霧裡傳來一聲劍鳴，他聽完哭了，接著又笑了。（經驗 +40、名聲 +3）","fx":[["exp",40],["rep",3]]},"w":{"i":"ne-sw_pit-w0","who":"yan","t":"劍無歸只說了一句：「你把劍埋了，才會一直記得它。」劍客愣了很久，雙手把劍慢慢放了下去。（經驗 +60、劍無歸好感 +3）","fx":[["exp",60],["affTo","yan",3]]}},
+    {"i":"ne-sw_pit-o0","t":"勸他把劍放下去","cost":[],"r":{"i":"ne-sw_pit-r0","t":"他閉著眼睛鬆了手。坑底的白霧裡傳來一聲劍鳴，他聽完哭了，接著又笑了。（經驗 +40、名聲 +3）","fx":[["exp",40],["rep",3]]},"w":{"i":"ne-sw_pit-w0","who":"yan","t":"劍無歸只說了一句：「{你}把劍埋了，才會一直記得它。」劍客愣了很久，雙手把劍慢慢放了下去。（經驗 +60、劍無歸好感 +3）","fx":[["exp",60],["affTo","yan",3]]}},
     {"i":"ne-sw_pit-o1","t":"勸他把劍帶回去","cost":[],"r":{"i":"ne-sw_pit-r1","t":"他鬆了一口氣，把斷劍包好背在身上，硬是塞給你們一點酒錢。（60 文）","fx":[["money",60]]}},
     {"i":"ne-sw_pit-o2","t":"陪他坐一會兒","cost":[],"r":{"i":"ne-sw_pit-r2","t":"你們陪他坐到腳都麻了，他還是沒有決定，不過他向你們道了謝。","fx":[]}}
   ] },
@@ -1287,7 +1299,7 @@ const V52_EVENTS = {
   {"key":"d_hiddentail","sid":"ng-d_hiddentail","intro":["一位戴著斗笠的客人低頭吃麵，凳子底下露出一截毛茸茸的尾巴。鄰桌的人看見了，開始交頭接耳，那位客人的耳朵越來越紅。"],"cat":"營業中", "opts": [
     {"i":"ng-d_hiddentail-o0","t":"拿塊桌布替他擋一下","cost":[],"r":{"i":"ng-d_hiddentail-r0","t":"你假裝擦桌子，順手把桌布垂下來蓋住了尾巴。客人小聲說了句謝謝，走的時候在碗底下多壓了幾枚銅錢。（小費 +15 文）","fx":[["tip",15]]}},
     {"i":"ng-d_hiddentail-o1","t":"大聲說「來者是客」","cost":[],"r":{"i":"ng-d_hiddentail-r1","t":"店裡安靜了一下，有人點頭，也有一桌人放下筷子結帳走了。那位客人把斗笠摘下來，露出一對尖耳朵，安心地吃完了麵。（名聲 +4，在座客人滿意度 -5）","fx":[["rep",4],["sat",-5]]}},
-    {"i":"ng-d_hiddentail-o2","t":"請夥計過去陪他坐坐","cost":[],"r":{"i":"ng-d_hiddentail-r2","t":"夥計坐下來陪他說了幾句話，鄰桌還是不時偷看。那位客人吃得很快，付了錢就走了。（+12 文）","fx":[["money",12]]},"w":{"i":"ng-d_hiddentail-w2","who":"jiu","t":"胡九娘在對面坐下，把自己的尾巴也晃出來一截：「呵，小掌櫃這間店不講究有沒有尾巴，你就慢慢吃吧。」鄰桌的人看了，反而不好意思再議論了。（名聲 +4，小費 +10 文）","fx":[["rep",4],["tip",10]]}}
+    {"i":"ng-d_hiddentail-o2","t":"請夥計過去陪他坐坐","cost":[],"r":{"i":"ng-d_hiddentail-r2","t":"夥計坐下來陪他說了幾句話，鄰桌還是不時偷看。那位客人吃得很快，付了錢就走了。（+12 文）","fx":[["money",12]]},"w":{"i":"ng-d_hiddentail-w2","who":"jiu","t":"胡九娘在對面坐下，把自己的尾巴也晃出來一截：「呵，小掌櫃這間店不講究有沒有尾巴，{你}就慢慢吃吧。」鄰桌的人看了，反而不好意思再議論了。（名聲 +4，小費 +10 文）","fx":[["rep",4],["tip",10]]}}
   ] },
   {"key":"d_noodlebet","sid":"ng-d_noodlebet","intro":["兩個碼頭工人拍著桌子打賭，看誰吃的麵多，一口氣點了二十碗。看熱鬧的人越圍越多，把走道都堵住了。"],"cat":"營業中", "opts": [
     {"i":"ng-d_noodlebet-o0","t":"讓他們比個痛快","cost":[],"r":{"i":"ng-d_noodlebet-r0","t":"兩個人吃到第九碗都趴下了，圍觀的人笑成一團。麵錢賺到了，可是湯灑得到處都是，別桌的客人也被吵得吃不安穩。（+40 文，在座客人滿意度 -8）","fx":[["money",40],["sat",-8]]}},
@@ -1297,7 +1309,7 @@ const V52_EVENTS = {
   {"key":"d_bugscam","sid":"ng-d_bugscam","intro":["一個客人吃到只剩最後一口，忽然從碗裡夾出一隻蟲，拍著桌子大喊：「你們就給客人吃這個？這頓飯不能收錢，還得賠我！」那隻蟲看起來乾巴巴的。"],"cat":"營業中", "opts": [
     {"i":"ng-d_bugscam-o0","t":"當場指出蟲是乾的","cost":[],"r":{"i":"ng-d_bugscam-r0","t":"你說湯裡泡過的蟲不會這麼乾。那人的臉色變了，丟下飯錢就走，出門時還踢翻了一張凳子。（+25 文，名聲 +2，在座客人滿意度 -3）","fx":[["money",25],["rep",2],["sat",-3]]}},
     {"i":"ng-d_bugscam-o1","t":"免了這頓飯錢了事","cost":[],"r":{"i":"ng-d_bugscam-r1","t":"那人得意地走了。鄰桌有兩位客人開始低頭翻自己的碗，接下來好幾桌都吃得不太放心。（名聲 -2，在座客人滿意度 -5）","fx":[["rep",-2],["sat",-5]]}},
-    {"i":"ng-d_bugscam-o2","t":"請夥計來看看那隻蟲","cost":[],"r":{"i":"ng-d_bugscam-r2","t":"夥計看了半天也說不出什麼，兩邊僵持了好一會兒。最後各退一步，這頓飯只收了一半的錢。（+12 文）","fx":[["money",12]]},"w":{"i":"ng-d_bugscam-w2","who":"shenyan","t":"沈硯亮出腰牌冷冷看了一眼：「這隻蟲少說曬了三天，你袖口裡還藏著兩隻。是乖乖結帳，還是跟我回縣衙走一趟？」那人嚇得腿軟，趕緊付清飯錢，還多賠了十文壓驚。（+35 文，名聲 +4）","fx":[["money",35],["rep",4]]}}
+    {"i":"ng-d_bugscam-o2","t":"請夥計來看看那隻蟲","cost":[],"r":{"i":"ng-d_bugscam-r2","t":"夥計看了半天也說不出什麼，兩邊僵持了好一會兒。最後各退一步，這頓飯只收了一半的錢。（+12 文）","fx":[["money",12]]},"w":{"i":"ng-d_bugscam-w2","who":"shenyan","t":"沈硯亮出腰牌冷冷看了一眼：「這隻蟲少說曬了三天，{你}袖口裡還藏著兩隻。是乖乖結帳，還是跟我回縣衙走一趟？」那人嚇得腿軟，趕緊付清飯錢，還多賠了十文壓驚。（+35 文，名聲 +4）","fx":[["money",35],["rep",4]]}}
   ] },
   {"key":"d_rainshelter","sid":"ng-d_rainshelter","intro":["外頭忽然下起大雨，七、八個路人擠進門來躲雨。他們不點菜，就站在門邊，把雨水滴了一地。"],"cat":"營業中", "opts": [
     {"i":"ng-d_rainshelter-o0","t":"每人送一杯熱茶（-15 文）","cost":[["money",-15]],"r":{"i":"ng-d_rainshelter-r0","t":"躲雨的人捧著茶連聲道謝，有人說等雨停了要帶家人來吃飯。門口那塊地還是濕了一大片。（名聲 +4）","fx":[["rep",4]]}},
@@ -1423,7 +1435,7 @@ const SAGA52_TXT = {
     [{"name":"老礦工"},"還有人說，河邊那個石頭堆成的大傢伙比去年大了一圈，整天靠著一根石柱不動。"],
     ["player","石柱？礦坑底下怎麼會有石柱？"],
     [{"name":"老礦工"},"這我也不知道啊。聽說石柱上面刻滿了字，可是沒有人敢走近去看。"],
-    ["miao","{P}，我說的那個熱熱的塞子，應該就在那裡。"],
+    ["miao","少掌櫃，我說的那個熱熱的塞子，應該就在那裡。"],
     ["player","（頭又暈了一下，掌心跟著燙起來，像握了塊燒紅的炭。）"],
     ["narr","礦坑最底下的那一層，鎮上的人叫它熔岩深淵。"],
   ],
@@ -1458,7 +1470,7 @@ const SAGA52_TXT = {
     ["player","（頭沒有之前那麼暈了。）"],
   ],
   "nd-5-7": [
-    ["narr","無名劍魄散去以後，崖邊那柄巨劍的影子底下露出了一根石柱，只比劍柄矮一點。"],
+    ["narr","無名劍魄散去以後，崖邊那半截巨劍的旁邊露出了一根石柱。"],
     ["narr","柱身上刻著「劍心」。石柱被劍氣削得坑坑疤疤，整根往崖外歪了過去。"],
     ["player","原來那個劍魄一直貼著這根釘子，在吸底下冒出來的氣。"],
     ["narr","你們頂著崖上的風把石柱推正，再壓回石縫裡。山道上斜插的古劍同時輕輕響了一聲。"],
@@ -1490,7 +1502,7 @@ const SAGA52_TXT = {
   "nd-5-9": [
     ["narr","第六根鎮脈釘插緊的隔天，你一早醒來，發現頭不暈了。"],
     ["narr","你攤開手掌看了看。手心是涼的，握起拳頭也不再發麻。"],
-    ["miao","{P}！小河的聲音回來了，嘩啦嘩啦的，沒有再亂沖了！"],
+    ["miao","少掌櫃！小河的聲音回來了，嘩啦嘩啦的，沒有再亂沖了！"],
     ["narr","後院的田裡，新冒出來的菜苗只有一指高。青苗拔起一棵，根是白的。"],
     ["miao","你身上那條靈脈也順回去了。我現在看你身上的靈脈，就跟看那口井一樣清楚。"],
     ["player","這樣就沒事了嗎？"],
@@ -1501,7 +1513,7 @@ const SAGA52_TXT = {
   "nd-5-10": [
     ["player","（釘子上寫的「雲來客棧掌櫃」就是爹。叔父信裡說，六根都是他二十年前親手插的。）"],
     ["player","（後山、古墓、青丘、劍心崖、摘星台、瑤池，這六個地方爹當年一個人全都走過了。）"],
-    ["miao","{P}，你在笑什麼？"],
+    ["miao","少掌櫃，你在笑什麼？"],
     ["player","沒什麼。我只是覺得，我們這一年走過的路，原來我爹以前也走過一遍。"],
     ["miao","那個人把釘子插得很深喔。要不是有妖物天天靠著去吸仙脈的氣，這些釘子再過二十年也不會鬆。"],
   ],
@@ -1535,7 +1547,7 @@ const SAGA52_TXT = {
   ],
   "nd-5-14": [
     ["narr","老匾額還掛在門楣上，只是裡頭的靈光已經散了，往後再也不會顯靈了。"],
-    ["uncle","老匾額顯靈的那一晚，你爹本來在跟我說話，說到一半忽然停下來，一個人笑了很久。我問他笑什麼，他說店裡坐滿了，還有人站著吃麵。"],
+    ["uncle","老匾額顯靈的那一晚，你爹笑完以後還跟我說，店裡坐滿了，還有人站著吃麵。"],
     ["uncle","他跟你說了什麼？"],
     ["player","他把這口井託付給我，我也答應他了。可是到了臘月初八那一天，我還是鎮不住它。"],
     ["uncle","那不是你的錯。仙脈漏了一整年，你的靈脈一直是亂的；釘子也沒全部插緊，換成誰站在那裡都一樣鎮不住。"],
@@ -1734,16 +1746,17 @@ const SAGA52_FOUR = {
   // 地方的線索：[條件, 台詞]，照順序找第一個說得出來的人
   place: {
     zombieking: [
-      [() => !!G.companions.shenyan, [['shenyan', '陰墓我知道，鎮上的人都這樣叫荒山上那座古墓。我查失蹤案的時候進去過，最裡面是鎮北將軍的墳堂，越往裡走越冷。']]],
-      [() => !!G.companions.xuan, [['xuan', '陰墓……八成是荒山上那座古墓。貧道在亂葬崗被困的那三天，夜夜都聽見最裡面傳出哭聲，陰氣重得連符都點不著。']]],
+      [() => Here202.in('shenyan'), [['shenyan', '陰墓我知道，鎮上的人都這樣叫荒山上那座古墓。我查失蹤案的時候進去過，最裡面是鎮北將軍的墳堂，越往裡走越冷。']]],
+      [() => Here202.in('xuan') && R52.joined52('xuan'), [['xuan', '陰墓……八成是荒山上那座古墓。貧道在墓門口貼符的那天晚上，聽見最裡面傳出哭聲，陰氣重得連符都貼不住。']]],   // v202：第二輪起沒有被困三天
+      [() => Here202.in('xuan'), [['xuan', '陰墓……八成是荒山上那座古墓。貧道在亂葬崗被困的那三天，夜夜都聽見最裡面傳出哭聲，陰氣重得連符都點不著。']]],
       [() => true, [['lian', '陰墓……鎮上的人都這樣叫荒山上那座古墓。聽說最裡面埋著一位將軍，晚上常有人聽見那裡有哭聲。']]],
     ],
     blackfox: [
-      [() => !!G.companions.jiu, [['jiu', '青丘？那是狐仙古林最裡面的祭壇，祭壇旁邊有一棵掛滿紅繩的神木。那片林子，姊姊熟得很。']]],
+      [() => Here202.in('jiu'), [['jiu', '青丘？那是狐仙古林最裡面的祭壇，祭壇旁邊有一棵掛滿紅繩的神木。那片林子，姊姊熟得很。']]],
       [() => true, [['lian', '青丘是狐仙古林最裡面的祭壇。']]],
     ],
     swordsoul: [
-      [() => !!G.companions.qing, [['qing', '我聽師父說過，附近的孤峰有一座劍冢，裡面有個地方叫做劍心崖。'], ['qing', '師父還說，三百年前有一位劍仙走上孤峰，就再也沒有下來。沒有人知道他叫什麼名字，劍修都叫他無名劍仙。']]],
+      [() => Here202.in('qing'), [['qing', '我聽師父說過，附近的孤峰有一座劍冢，裡面有個地方叫做劍心崖。'], ['qing', '師父還說，三百年前有一位劍仙走上孤峰，就再也沒有下來。沒有人知道他叫什麼名字，劍修都叫他無名劍仙。']]],
       [() => true, [['lian', '劍心崖在孤峰劍冢上面。']]],
     ],
   },
@@ -1752,14 +1765,14 @@ const SAGA52_FOUR = {
     const star = left.includes('skywolf'), pool = left.includes('xiadragon');
     if (!star && !pool) return [];
     const nm = star && pool ? '摘星跟瑤池' : star ? '摘星' : '瑤池';
-    if (G.companions.yaoguang) {
+    if (Here202.in('yaoguang')) {
       const L = [];
       if (star) L.push(['yaoguang', '摘星就是雪頂峰後面那座摘星台呀，以前星宮的人都從那裡上下。']);
       if (pool) L.push(['yaoguang', '瑤池在流霞仙島最高的地方，那裡離天最近。']);
       return L;
     }
     // v184：瑤光不在、劍無歸在的那一輪，由他說
-    if (G.companions.yan) {
+    if (Here202.in('yan')) {
       const L = [];
       if (star) L.push(['yan', '雪頂峰後面有一座摘星台。在孤峰上，夜裡看得到那裡的光。']);
       if (pool) L.push(['yan', '瑤池在流霞仙島最高的地方。那張航路圖上有寫。']);
@@ -1776,7 +1789,7 @@ const SAGA52_MIAO = {
   nail: [
     ['narr', '熔岩石魔倒下以後，你們往深淵的另一頭看去。牠平常靠著的那根石柱就在那裡，歪向一邊，有半截已經被頂出了地面。'],
     ['narr', '柱身上刻滿符文，中間是「地火」兩個字。柱腳有一行小字，寫著「雲來客棧掌櫃立」。'],
-    ['miao', '{P}，就是它！我說的那個熱熱的塞子，就是這根柱子。'],
+    ['miao', '少掌櫃，就是它！我說的那個熱熱的塞子，就是這根柱子。'],
     ['narr', '青苗跑到柱腳旁邊蹲下，把耳朵貼在地上。淡青色的氣正從柱腳的縫裡往外冒，你一走近，手心就燙得握不住拳頭。'],
     ['miao', '底下的氣跑得好急。柱子歪掉了，縫一直開著，根本塞不住。'],
     ['player', '（雲來客棧掌櫃……是以前的哪一位掌櫃，把它插在這種地方？）'],
@@ -1863,7 +1876,7 @@ const Saga52 = {
     const n = left.length;
     const L = [
       ['miao', n ? `熱熱的那個塞子已經不漏了。可是我仔細聽了一個晚上，發現還有${N[n]}個地方在漏。` : '熱熱的那個塞子已經不漏了。我仔細聽了一個晚上，其他地方好像也都沒有在漏了。'],
-      ['player', '柱子背面刻了六個名字。地火是後山這一根，另外五個是陰墓、青丘、劍心、摘星和瑤池。'],
+      ['player', (Story.f('svNail_lavagolem') ? '' : '我把那根石柱的樣子又想了一遍。') + '柱子背面刻了六個名字。地火是後山這一根，另外五個是陰墓、青丘、劍心、摘星和瑤池。'],   // v202：石魔比仙脈暴走早倒下的，沒有演過插釘的場景
       ['miao', '這種柱子叫鎮脈釘，是有人釘在仙脈上，不讓它的靈氣到處亂跑的。'],
     ];
     // 還沒插緊的地方：跟那裡有因緣的人說
@@ -1955,11 +1968,17 @@ const Saga52 = {
   },
   mainEnd(R) {
     if (R.kind === 'good') return ENDING.true ? ENDING.true.lines() : [];
-    if (R.kind === 'well') return ENDING.three ? ENDING.three.lines() : [];
-    if (R.kind === 'chose') return Saga52.L(R.k === 'xian' ? 'nz-4-2' : 'nz-4-3');
+    // v202：沒有讀過八月那封信夾層（sgTruth）的人，爹是誰、已經過世了，都是這時候才聽叔父說（nd-5-15 本來就有寫，其他三種補上）
+    const told = !!Saga.f('sgTruth'), add = (L, at) => { if (!told && L.length > at) L.splice(at, 0, ...Home202.father()); return L; };
+    if (R.kind === 'well') return ENDING.three ? add(ENDING.three.lines(), 2) : [];
+    if (R.kind === 'chose') {
+      const L = Saga52.L(R.k === 'xian' ? 'nz-4-2' : 'nz-4-3');
+      if (told && R.k === 'mo') L[0][1] = '吃完麵，叔父到後院站了一會兒。菜圃裡的菜才幾天沒人管，已經長到了膝蓋。';   // 讀過信的，前面已經坐下來吃過麵了
+      return add(L, L.length - 1);
+    }
     if (R.kind === 'lost') return Saga52.L('nd-5-14');
     // v139：臘月初八沒能做出抉擇（作者 2026-12-18 定的走向）
-    if (R.kind === 'wait') return [['narr', '我想，往後仙盟和玄冥宗的人，一定會在雲來客棧裡大打出手吧。到了那一天，這間客棧大概也開不下去了。']];
+    if (R.kind === 'wait') return add([['narr', '我想，往後仙盟和玄冥宗的人，一定會在雲來客棧裡大打出手吧。到了那一天，這間客棧大概也開不下去了。']], 0);
     if (R.kind === 'none') {
       const L = Saga52.L('nd-5-15');
       // 讀過八月那封信：不說「什麼都不知道」，改成知道該做什麼卻來不及（作者 2026-12-13 第 51 題）
@@ -2053,7 +2072,7 @@ const Saga52 = {
   sgDay() {
     let d = SD(1, 5);
     const P = typeof R52 !== 'undefined' && R52.P ? R52.P() : null;
-    if (P && P.self && typeof R52_SELF !== 'undefined') for (const id of R52_SELF) if (P.self[id] != null) d = Math.max(d, P.self[id]);
+    if (P && P.self && typeof R52_SELF !== 'undefined') for (const id of R52_SELF) if (P.self[id] != null && !(id === 'jinling' && P.m1j)) d = Math.max(d, P.self[id]);   // v200：林家沉冤重演時金鈴四月才來，不等她
     return d + 1;
   },
   // 台詞開頭的「一月初一。」換成上門的那一天
@@ -2125,9 +2144,6 @@ function V52_DRAGON_REWARD(x) {
 //  接上舊系統
 // ============================================================
 (function () {
-  // ---------- 鎮脈釘：四根，只看頭目（守脈三人不再多算一根） ----------
-  Saga.nails = function () { return SAGA_NAILS.filter((k) => G.dungeon.bosses[k]).length; };
-
   // ---------- 早上的劇情 ----------
   const sv = STORY_DAYS.find((d) => d.id === 'sv_start');
   if (sv) { const n0 = sv.now; sv.now = function () { if (Story.f('svDay') == null) Story.set('svDay', G.day); return n0 && n0.apply(this, arguments); }; }
@@ -2336,10 +2352,10 @@ function V52_DRAGON_REWARD(x) {
     let html = '';
     try { html = Final.reportHTML(); } catch (e) { Dbg.err(e); }
     try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { Dbg.err(e); }
-    try { State.clearSave(); } catch (e) { Dbg.err(e); }
     try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { Dbg.err(e); }
     // 不重新開始的話，下一輪接著玩（最終主線已經結束，拾光每一輪都會來）
-    try { if (typeof Cycle !== 'undefined') Cycle.recordClear(Chronicle.evaluate(), Saga.route().kind === 'good'); } catch (e) { Dbg.err(e); }
+    // 通關紀錄寫好了才刪存檔（跟 Game.ending 一樣）
+    try { if (Cycle.recorded(Cycle.recordClear(Chronicle.evaluate(), Saga.route().kind === 'good'))) State.clearSave(); } catch (e) { console.error(e); }
     try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { Dbg.err(e); }
     Saga52.askRestart((wiped) => {
       Saga52.restarted = wiped;
@@ -2438,7 +2454,7 @@ Saga52.hookDay = function () {
         if ((F.fake || 0) > 0 && F.carried && !F.told && G.day >= Saga52.sgDay()) {
           F.told = true; F.day = G.day;
           const ks = FINAL_KEYS.filter((e) => Final.key(e.k)).map((e) => e.name);
-          const lines = Saga52.joinLines();
+          const lines = [...Here202.lines(['lian']), ...Saga52.joinLines()];   // v202：阿蓮在外面就趕回來
           if (Final.hrNeed()) { lines.push(['narr', Saga52.T('92a219c-2')], [FINAL_HR, Saga52.T('92a219c-3')], ['narr', Saga52.T('92a219c-4')]); Final.hrJoin(); }
           lines.push(['narr', `【最終主線「${FINAL_NAME}」】夜間祕境「碎裂迴廊」已開放${ks.length ? `；上一輪拿到的${ks.join('、')}和線索都還在` : ''}。`]);
           self.dawn();
@@ -2745,17 +2761,17 @@ const R52_ALT = {
     lines: () => [
       ['narr', '二月初八一早，沈硯從縣衙回來，把一張告示拍在櫃檯上。'],
       ['shenyan', '荒山古墓那一帶，三個月內失蹤了五個樵夫。縣衙剛剛把這個案子交給我。'],
-      ['shenyan', '我奉命留在桃溪鎮查案。以後我能跑堂的時間會少一點，夜裡也常常要出門。'],
+      ...M2_EARLY202(),   // v202：殭屍王已經倒下了（story.js）
+      ['shenyan', Story.boss('zombieking') ? '我奉命留在桃溪鎮，把這個案子查完。以後我能跑堂的時間會少一點，夜裡也常常要上山。' : '我奉命留在桃溪鎮查案。以後我能跑堂的時間會少一點，夜裡也常常要出門。'],
       ['player', '反正{妳|你}天天都在這裡吃麵。查案需要客棧幫忙的話，{妳|你}儘管開口。'],
-      ['shenyan', '……嗯。夜裡如果有人看見荒山那邊有綠色的火光，請立刻告訴我。'],
-      ...M2_XUAN153(),   // v153：玄塵已經先住進客棧了（story.js）
+      ...(Story.boss('zombieking') ? [['shenyan', '……嗯。']] : [['shenyan', '……嗯。夜裡如果有人看見荒山那邊有綠色的火光，請立刻告訴我。'], ...M2_XUAN153()]),   // v153：玄塵已經先住進客棧了（story.js）
     ],
   },
   // 四月初六：胡九娘想起舊匾額
   m3_start: {
     id: 'jiu',
     lines: () => [
-      ['narr', '四月初六，天黑以後。胡九娘沒有坐在大堂喝酒，一個人站在門口，望著那塊「客似雲來」的舊匾額。'],
+      ['narr', `${G.day === SD(4, 6) ? '四月初六，' : ''}天黑以後。胡九娘沒有坐在大堂喝酒，一個人站在門口，望著那塊「客似雲來」的舊匾額。`],
       ['player', '九娘，外面風大，妳站在這裡做什麼？'],
       ['jiu', '呵，小掌櫃，我在狐林跟你說過，你身上的麵湯味，我好像在哪裡聞過。'],
       ['jiu', '那天我說沒什麼，是騙你的。很久以前，我也在這塊匾額底下站過。那時候的客棧跟現在差不多，一點都沒變呢。'],

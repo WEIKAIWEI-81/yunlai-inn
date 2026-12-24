@@ -193,13 +193,6 @@ const Duel = {
     const fest = State.festival();
     return Object.assign({ season: SEASON_LIKES[State.season()], fest: fest && fest.likes ? fest : null }, base);
   },
-  hintLines(dm) {
-    if (dm.hint) return dm.hint.concat(this.ruleLines(dm));
-    const L = [SEASON_TALK[State.season()]];
-    L.push(`今天想吃${CAT_WORDS[dm.cat]}，要${dm.tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`);
-    if (dm.fest) L.push(`今天是${dm.fest.name}，應個景也不錯。`);
-    return L.concat(this.ruleLines(dm));
-  },
   ruleLines(dm) {
     const L = [];
     if (dm.taboo) L.push(`先說好，我今天不碰「${dm.taboo}」的東西。${TASTE_WORDS[dm.taboo]}的菜就別端上來了。`);
@@ -442,56 +435,6 @@ const Duel = {
   },
 
   // ---------- 選菜與廚師 ----------
-  pickUI() {
-    const dm = this.dm, J = this.judge(), intel = this.intel();
-    const kitAny = DUEL_KIT_ORDER.some(k => this.kitN(k) > 0);
-    const slotHTML = this.slots.map((s, i) => {
-      const r = s.rid && RECIPE[s.rid];
-      const C = DUEL_COURSE[i], K = s.kit && DUEL_KIT[s.kit];
-      const oppTag = intel >= 2 ? (dm.sig === i ? '<em class="dk-sig">對手的招牌菜</em>' : dm.weak === i ? '<em class="dk-weak">對手的弱項</em>' : '') : '';
-      return `<div class="dslot-wrap"><button class="dslot ${this.cur === i ? 'cur' : ''}" data-act="duelSlot" data-i="${i}">
-        <span class="dslot-n">第 ${i + 1} 道・${C.name}${C.w !== 1 ? `<em class="dk-w">×${C.w}</em>` : ''}${oppTag}</span>
-        <span class="dslot-dish">${r ? `${iconImg(s.rid, 24)}<b>${r.name}</b>` : '<i>選一道菜</i>'}</span>
-        <span class="dslot-chef">${s.chef ? `<img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>` : '<i>選掌勺廚師</i>'}</span>
-      </button>${kitAny ? `<button class="dkit ${K ? 'on' : ''}" data-act="duelKit" data-i="${i}" title="${K ? K.desc : '臨場道具：每道菜可以用一件，點一下切換'}">${K ? `${K.icon} ${K.name}` : '＋臨場道具'}</button>` : ''}</div>`;
-    }).join('');
-    const sideHTML = (dm.side || []).map(sd => { const J = DUEL_JUDGES[sd.id]; return `<span class="dside ${intel >= 1 ? '' : 'unk'}" title="${intel >= 1 ? '' : '晚上跟住客打聽，才知道偏好'}">${J.icon} <b>${J.name}</b>${intel >= 1 ? `：${U.esc(this.sidePref(sd))}` : '：偏好？？？'}</span>`; }).join('');
-    const ruleHTML = `${dm.taboo ? `<span class="drule bad">🚫 忌口：${UI.tagChip(dm.taboo)}（${DUEL_TABOO} 分）</span>` : ''}${dm.feat ? `<span class="drule">🥇 主題食材：<b>${INGREDIENTS[dm.feat].name}</b>（用了 +${DUEL_FEAT}；三道都沒用，每道 ${DUEL_NOFEAT}）</span>` : ''}`;
-    const kitHTML = kitAny ? `<div class="dkit-have">臨場道具：${DUEL_KIT_ORDER.filter(k => this.kitN(k)).map(k => `<span title="${DUEL_KIT[k].desc}">${DUEL_KIT[k].icon} ${DUEL_KIT[k].name} ×${this.kitN(k) - this.slots.filter(x => x.kit === k).length}</span>`).join('')}</div>` : '';
-    const usedD = new Set(this.slots.map(s => s.rid).filter(Boolean)), usedC = new Set(this.slots.map(s => s.chef).filter(Boolean));
-    const known = Object.keys(G.recipes).sort((a, b) => RECIPE[b].tier - RECIPE[a].tier || G.recipes[b].mastery - G.recipes[a].mastery);
-    const dishes = known.map(id => {
-      const r = RECIPE[id];
-      return `<button class="duel-dish ${usedD.has(id) ? 'used' : ''}" data-act="duelDish" data-id="${id}" ${usedD.has(id) ? 'disabled' : ''}>
-        ${iconImg(id, 28)}
-        <div class="dn"><b>${r.name}</b> <span class="tier">${'★'.repeat(r.tier)}</span>${dm.taboo && r.tags.includes(dm.taboo) ? '<em class="dk-weak">忌口</em>' : ''}${dm.feat && r.ing[dm.feat] ? '<em class="dk-sig">主題食材</em>' : ''}<div>${r.tags.map(t => UI.tagChip(t)).join('')}${UI.cuChip(r.cuisine)}<span class="chip">${r.cat}</span></div></div>
-        <div class="ds ${G.recipes[id].mastery < DUEL_MASTERY.raw ? 'raw' : G.recipes[id].mastery >= 80 ? 'ripe' : ''}">熟練<br><b>${Math.floor(G.recipes[id].mastery)}</b></div>
-      </button>`;
-    }).join('');
-    const chefs = this.chefs().map(id => {
-      const c = G.companions[id], sp = State.specOf(id);
-      return `<button class="chef-card ${usedC.has(id) ? 'used' : ''}" data-act="duelChef" data-id="${id}" ${usedC.has(id) && this.chefs().length >= 3 ? 'disabled' : ''}>
-        <img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
-        <div><b>${U.esc(State.name(id))}</b><div class="sub">廚藝 <b>${Math.round(c.attr.cook * 10)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、')}</div></div>
-      </button>`;
-    }).join('');
-    const ready = this.slots.every(s => s.rid && s.chef);
-    const step = this.slots[this.cur] && !this.slots[this.cur].rid ? 'dish' : 'chef';
-    UI.modal(`<div class="duel duel2">
-      <h2>🍳 經營系踢館 — 排菜與廚師</h2>
-      <div class="duel-theme"><img class="pt small" src="${portraitURL(J.look, 3)}" alt="">
-        <div><small>${U.esc(J.name)}的需求：</small>${this.hintLines(dm).map(t => `<div>「${U.esc(t)}」</div>`).join('')}</div></div>
-      ${sideHTML || ruleHTML ? `<div class="duel-panel">${sideHTML ? `<div class="dsides"><small>副審</small>${sideHTML}</div>` : ''}${ruleHTML ? `<div class="drules">${ruleHTML}</div>` : ''}</div>` : ''}
-      <div class="duel-opp">對手：${this.opp.map(o => `<span>${U.esc(o.chef)}</span>`).join('、')}${intel >= 2 ? '' : '<small>（招牌菜與弱項：沒打聽到）</small>'}</div>
-      <p class="hint">壓軸 ×${DUEL_COURSE[2].w}；熟練不到 ${DUEL_MASTERY.raw} 算生疏；三道種類別重複。${this.chefs().length >= 3 ? '每位廚師只能掌勺一道。' : '同一個人連續掌勺會累（-15%）。'}</p>
-      ${kitHTML}
-      <div class="dslots">${slotHTML}</div>
-      <div class="duel2-cols">
-        <div class="${step === 'dish' ? 'focus' : ''}"><h3>菜</h3><div class="duel-dishes">${dishes}</div></div>
-        <div class="${step === 'chef' ? 'focus' : ''}"><h3>掌勺廚師</h3><div class="chef-list duel-chefs">${chefs}</div></div>
-      </div>
-    </div>`, [{ text: ready ? '🍽 上菜！' : `還差 ${this.slots.filter(s => !s.rid || !s.chef).length} 個空位`, cls: 'primary', disabled: !ready, fn: () => this.go() }], { noClose: true, wide: true });
-  },
   nextEmpty() {
     const i = this.slots.findIndex(s => !s.rid || !s.chef);
     if (i >= 0) this.cur = i;
@@ -543,7 +486,7 @@ const Duel = {
     const L = [], R = this.rounds || [], dm = this.dm;
     const P = R.map(rd => Object.fromEntries(rd.sc.parts));
     const avgM = Math.round(R.reduce((s, rd) => s + ((G.recipes[rd.rid] || {}).mastery || 0), 0) / Math.max(1, R.length));
-    if (avgM < 60) L.push(`三道菜平均熟練只有 ${avgM}。平常多放上菜單賣，練熟了再來（滿熟練每道 +${Math.round(100 * DUEL_MASTERY.k)} 分）。`);
+    if (avgM < 60) L.push(`三道菜平均熟練只有 ${avgM}。平常多放上菜單賣，練熟了再來。`);
     const bad = R.filter((rd, i) => P[i]['手藝不足']).map(rd => `${State.name(rd.chef)}做「${RECIPE[rd.rid].name}」`);
     if (bad.length) L.push(`手藝撐不起菜：${bad.join('、')}。換廚藝更高的人，或選容易一點的菜。`);
     for (const s of dm.side || []) {

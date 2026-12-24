@@ -68,7 +68,6 @@ const FINAL_HIDDEN = [
   { id: 'shaci', key: 'k2', area: 'jing', floor: 'jy2', clue: 'c2', ev: 'boss_fin2' },
   { id: 'shalai', key: 'k3', area: 'fox', floor: 'f5', clue: 'c3', ev: 'boss_fin3' },
 ];
-const FINAL_OLD_IDS = ['heiguo', 'luoque', 'dengmian', 'jiezhu', 'jinzhong', 'kongxi', 'weigui'];   // 舊版的頭目代號（舊存檔的圖鑑紀錄不算）
 const finKey = (x, k, lines) => { if (G.final) { G.final.keys = G.final.keys || {}; G.final.keys[k] = true; (G.final.q = G.final.q || []).push(k); } Final.flags(); x.rep(150); const po = typeof Soul !== 'undefined' ? Soul.give(30) : 0; return [...lines, `（獲得「${FINAL_KEYS.find(e => e.k === k).name}」。名聲 +150${po ? `、魄 +${po}` : ''}）`]; };
 const FINAL_ENEMIES = {
   shazuo: { name: '砂衛・昨日', spr: 'golem', L: 172, tags: ['stone', 'spirit'], boss: true, fin: true, mech: 'rewind', hp: 1.6, atk: 1.1,
@@ -189,56 +188,6 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
 });
 
 // 專屬造型
-if (typeof MON_DRAW !== 'undefined') Object.assign(MON_DRAW, {
-  // 砂衛・昨日：砂做的人形，胸口一面倒著走的日晷，砂粒往上飄
-  fin_past(P, f) {
-    const s = f ? 0.8 : 0;
-    P.e(12, 21.6, 7.6, 2.2, 'b').e(12, 20.8, 5.4, 1.5, 'a');
-    P.t(5.6, 20.8, 12, 7.6, 18.4, 20.8, 'a').t(9, 20.8, 12, 12, 15, 20.8, 'b');
-    P.l(8.2, 11.6, 3.4, 15 + s, 'a', 1.9).l(15.8, 11.6, 20.6, 15 - s, 'a', 1.9);
-    P.e(12, 5.8, 3.4, 3.4, 'a').d(10, 5.2, 'e', 1.3, 1.3).d(12.8, 5.2, 'e', 1.3, 1.3);
-    P.e(12, 14.4, 3.8, 3.8, 'w').e(12, 14.4, 2.8, 2.8, 'h', true);
-    P.l(12, 14.4, f ? 9.8 : 10.2, f ? 13 : 14.4, 'r', 0.6, true).l(12, 14.4, f ? 11.2 : 12.8, 12.4, 'e', 0.5, true);
-    P.d(3.6, 9 - s, 'y', 0.9, 0.9).d(19.8, 7 + s, 'y', 0.9, 0.9).d(6.2, 3.6 + s, 'y', 0.8, 0.8).d(17.6, 2.6 - s * 0.5, 'y', 0.8, 0.8).d(1.8, 12.6 + s, 'y', 0.8, 0.8);
-  },
-  // 砂衛・此刻：灰藍色的石砂人，捧著不動的鐘擺；身邊的雨滴停在半空
-  fin_now(P, f) {
-    P.r(6.6, 20.8, 10.8, 2.6, 'b');
-    P.t(7, 20.8, 12, 8.6, 17, 20.8, 'a').t(9.6, 20.8, 12, 12.6, 14.4, 20.8, 'b');
-    P.e(12, 6, 3.3, 3.5, 'a').r(8.5, 3.2, 7, 1.7, 'b');
-    P.l(9.8, 6.4, 11.3, 6.4, 'e', 0.5, true).l(12.7, 6.4, 14.2, 6.4, 'e', 0.5, true);
-    P.l(8.2, 11.4, 10.6, 14.2, 'a', 1.9).l(15.8, 11.4, 13.4, 14.2, 'a', 1.9);
-    P.l(12, 13, 12, 17.6, 'y', 0.6, true).e(12, 18.4, 1.9, 1.9, 'y');
-    if (f) P.d(12.5, 17.6, 'w', 0.8, 0.8);
-    P.d(3.2, 4.6, 'w', 0.8, 1.7).d(5.4, 13, 'w', 0.8, 1.7).d(19.6, 8, 'w', 0.8, 1.7).d(21.2, 15.6, 'w', 0.8, 1.7).d(17.4, 2.2, 'w', 0.8, 1.7).d(1.6, 18.6, 'w', 0.8, 1.7);
-  },
-  // 砂衛・來日：越堆越高的砂丘，頂上半張臉，砂從天上一直落下來
-  fin_next(P, f) {
-    const s = f ? 0.8 : 0;
-    P.l(12, 0, 12, 3.2 - s, 'y', 0.6, true);
-    P.t(10.2, 3.4 - s, 13.8, 3.4 - s, 12, 5.6 - s, 'w').t(10.2, 7.8 - s, 13.8, 7.8 - s, 12, 5.6 - s, 'y');
-    P.e(12, 20.6, 10.8, 3.2, 'b');
-    P.t(1.8, 21.4, 12, 7.4 - s, 22.2, 21.4, 'a').t(12, 7.4 - s, 22.2, 21.4, 14, 21.4, 'b');
-    P.d(8.6, 13, 'e', 1.5, 1.4).d(12.2, 13, 'e', 1.5, 1.4);
-    P.l(8, 11.6, 10.4, 12, 'e', 0.5, true).l(11.8, 12, 14.2, 11.6, 'e', 0.5, true);
-    P.l(9.4, 16.4, 12.6, 16.4, 'e', 0.5, true);
-    P.d(4.6, 18.4 + s, 'y', 0.9, 0.9).d(18.6, 17 - s, 'y', 0.9, 0.9).d(16, 13.6 + s, 'y', 0.8, 0.8).d(6.6, 15.4 - s, 'y', 0.8, 0.8);
-  },
-  // 司歲：砂色長袍、高帽，一手握著頂端有沙漏的長杖，一手拿著一張打勾用的長紙
-  fin_keeper(P, f) {
-    const s = f ? 0.8 : 0;
-    P.t(4.6, 23.4, 11, 7.8, 17.4, 23.4, 'a').t(8, 23.4, 11, 11.6, 14, 23.4, 'b');
-    for (let i = 0; i < 4; i++) P.t(5 + i * 3.2, 22.2, 8 + i * 3.2, 22.2, 6.5 + i * 3.2 + (i % 2 ? s : -s), 24, 'b');
-    P.e(11, 6.4, 3.2, 3.4, 'w').r(7.6, 2.6, 6.8, 1.7, 'h').r(9, 0.4, 4, 2.4, 'h').d(10.4, 1.2, 'y', 1.2, 0.9);
-    P.d(9.4, 6, 'e', 1.2, 1.1).d(11.9, 6, 'e', 1.2, 1.1).l(10, 8.2, 12, 8.2, 'e', 0.5, true);
-    P.l(14, 12, 18.6, 13.4, 'a', 1.9).l(8, 12, 4.8, 14.4, 'a', 1.9);
-    P.l(19.2, 3, 19.2, 23.4, 'r', 0.9);
-    P.t(16.4, 3.4, 22, 3.4, 19.2, 7.4, 'c').t(16.4, 11.4, 22, 11.4, 19.2, 7.4, 'c');
-    P.t(17.8, 4.2, 20.6, 4.2, 19.2, f ? 5.6 : 6.2, 'y').t(17.4, 11, 21, 11, 19.2, f ? 8.6 : 9.2, 'y');
-    P.r(16, 2.6, 6.4, 0.9, 'r').r(16, 11.4, 6.4, 0.9, 'r');
-    P.r(2.2, 13.4, 3.8, 6.6 + s, 'w').d(2.8, 14.6, 'e', 2.4, 0.5).d(2.8, 16.2, 'e', 2.4, 0.5).d(2.8, 17.8, 'e', 2.4, 0.5);
-  },
-});
 if (typeof MON_FORM !== 'undefined') Object.assign(MON_FORM, { shazuo: 'fin_past', shaci: 'fin_now', shalai: 'fin_next', sisui: 'fin_keeper' });
 
 const finClue = (k) => { if (G.final) { G.final.clues = G.final.clues || {}; if (!G.final.clues[k]) { G.final.clues[k] = true; if (k === 'c4') (G.final.q = G.final.q || []).push('c4'); } } };
@@ -281,73 +230,6 @@ if (typeof EX_EVENTS !== 'undefined') Object.assign(EX_EVENTS, {
   } },
 });
 
-if (typeof FLOOR_ART !== 'undefined') Object.assign(FLOOR_ART, {
-  // 長廊：兩排朱門、一盞盞燈；其中一扇燒焦了
-  jl1(g, R) {
-    BGX.vgrad(g, 0, 180, '#0a0818', '#2a1c3a');
-    BGX.stars(g, R, 40, 60, '#c8b8ff');
-    for (let i = 0; i < 6; i++) {
-      const x = 20 + i * 56, h = 78 + (i % 2) * 8, burnt = i === 3;
-      BGX.r(g, x, 140 - h, 30, h, burnt ? '#1a1210' : '#5a1c20'); BGX.r(g, x + 3, 140 - h + 4, 24, h - 4, burnt ? '#2a1c16' : '#7a2a2a'); BGX.r(g, x + 14, 140 - h + 4, 2, h - 4, burnt ? '#0a0604' : '#3a1010');
-      if (burnt) { for (let k = 0; k < 14; k++) BGX.r(g, x + 3 + R() * 22, 140 - h + 6 + R() * (h - 10), 2, 1, R() < 0.5 ? '#ff6020' : '#5a2a10'); }
-      else { BGX.r(g, x + 9, 140 - h / 2, 2, 2, '#e0b040'); BGX.r(g, x + 19, 140 - h / 2, 2, 2, '#e0b040'); BGX.lantern(g, x + 15, 140 - h - 4, '#ffb040'); }
-    }
-    BGX.ground(g, 140, '#1a1428', '#2c2440', R, 120);
-    for (let x = 0; x < 320; x += 24) BGX.r(g, x, 140, 22, 1, '#6a5a90');
-    return { L: [{ x: 60, y: 52, c: '#ffb040', r: 16 }, { x: 203, y: 100, c: '#ff5020', r: 14 }, { x: 284, y: 52, c: '#ffb040', r: 16 }], fx: ['sparkles', 'dust'] };
-  },
-  // 長桌：一張沒有盡頭的宴席
-  jl2(g, R) {
-    BGX.vgrad(g, 0, 180, '#120a14', '#3a2030');
-    for (const x of [30, 110, 210, 290]) BGX.pillar(g, x, 150, 10, 120, '#4a2a2a');
-    for (let x = 20; x < 320; x += 40) BGX.lantern(g, x, 40 + ((x * 7) % 12), '#ff7040');
-    BGX.r(g, 0, 118, 320, 6, '#6a3a20'); BGX.r(g, 0, 124, 320, 16, '#4a2614');
-    for (let x = 8; x < 320; x += 18) { BGX.r(g, x, 114, 8, 4, (x / 18) % 3 < 1 ? '#f0e0c0' : (x / 18) % 3 < 2 ? '#c84a3a' : '#7ab060'); BGX.r(g, x + 1, 113, 6, 1, '#fff8e8'); }
-    BGX.ground(g, 140, '#1c1018', '#2e1c28', R, 110);
-    BGX.glow(g, 160, 110, 70, '#ff9050', 0.1);
-    return { L: [{ x: 60, y: 46, c: '#ff7040', r: 14 }, { x: 160, y: 110, c: '#ff9050', r: 30 }, { x: 260, y: 46, c: '#ff7040', r: 14 }], fx: ['lights', 'dust'] };
-  },
-  // 帳房：堆到看不見頂的帳簿
-  jl3(g, R) {
-    BGX.vgrad(g, 0, 180, '#060608', '#1c1810');
-    for (let sx = 6; sx < 320; sx += 44) {
-      BGX.r(g, sx, 0, 36, 144, '#2a1c10'); BGX.r(g, sx + 2, 0, 32, 144, '#1a1008');
-      for (let y = 4; y < 140; y += 12) { BGX.r(g, sx + 2, y + 10, 32, 2, '#3a2814'); for (let x = sx + 3; x < sx + 33; x += 3) { const c = ['#6a2a20', '#2a4a5a', '#5a4a20', '#3a3a3a', '#4a2a4a'][Math.floor(R() * 5)]; const hh = 7 + Math.floor(R() * 3); BGX.r(g, x, y + 10 - hh, 2, hh, BGX.dark(c, y / 260)); } }
-    }
-    BGX.ground(g, 144, '#16120c', '#241c12', R, 90);
-    for (let i = 0; i < 7; i++) { const x = 20 + R() * 280, n = 2 + Math.floor(R() * 4); for (let k = 0; k < n; k++) BGX.r(g, x + (k % 2), 162 - k * 3, 12, 3, k % 2 ? '#5a4a20' : '#6a2a20'); }
-    BGX.lantern(g, 160, 60, '#ffd070'); BGX.glow(g, 160, 60, 50, '#ffd070', 0.1);
-    return { L: [{ x: 160, y: 60, c: '#ffd070', r: 26 }], fx: ['dust'] };
-  },
-  // 無人之棧：桌椅都在，一個人也沒有
-  jl4(g, R) {
-    BGX.vgrad(g, 0, 180, '#141820', '#2a2c34');
-    BGX.r(g, 0, 30, 320, 6, '#2a2018'); for (let x = 12; x < 320; x += 60) BGX.pillar(g, x, 146, 8, 116, '#3a2c20');
-    for (const x of [70, 190]) { BGX.r(g, x, 50, 40, 34, '#0e1420'); BGX.r(g, x + 19, 50, 2, 34, '#3a2c20'); BGX.r(g, x, 66, 40, 2, '#3a2c20'); BGX.r(g, x + 26, 54, 6, 6, '#c8d0e0'); }
-    BGX.r(g, 250, 96, 60, 48, '#3a2a1c'); BGX.r(g, 250, 96, 60, 4, '#5a4028');
-    for (const x of [40, 110, 180]) { BGX.r(g, x, 120, 34, 4, '#5a4028'); BGX.r(g, x + 3, 124, 3, 20, '#3a2a1c'); BGX.r(g, x + 28, 124, 3, 20, '#3a2a1c'); BGX.r(g, x - 10, 132, 8, 12, '#3a2a1c'); BGX.r(g, x + 36, 132, 8, 12, '#3a2a1c'); BGX.r(g, x + 12, 117, 8, 3, '#d8d8e0'); }
-    for (const x of [30, 150, 270]) BGX.lantern(g, x, 46, '#4a4a54');
-    BGX.ground(g, 144, '#201c1c', '#2c2828', R, 60);
-    BGX.glow(g, 96, 66, 40, '#a0b0d0', 0.06);
-    return { L: [{ x: 96, y: 60, c: '#a0b0d0', r: 18 }, { x: 216, y: 60, c: '#a0b0d0', r: 18 }], fx: ['dust'] };
-  },
-  // 沙漏之心：一個空門框，門後懸著輪迴沙漏
-  jl5(g, R) {
-    BGX.vgrad(g, 0, 180, '#04030a', '#181028');
-    BGX.stars(g, R, 120, 150, '#e8e0ff');
-    BGX.glow(g, 160, 96, 80, '#fff0c0', 0.14);
-    BGX.r(g, 132, 44, 56, 100, '#fff4d8'); BGX.r(g, 138, 50, 44, 94, '#fffaf0');
-    // 門後的輪迴沙漏：上半快流盡了
-    for (let i = 0; i < 9; i++) { const w = 18 - i * 2; BGX.r(g, 160 - w, 58 + i * 4, w * 2, 4, '#cfe6f2'); BGX.r(g, 160 - w, 130 - i * 4, w * 2, 4, '#cfe6f2'); if (i > 5) BGX.r(g, 160 - w + 1, 58 + i * 4, w * 2 - 2, 4, '#e8b840'); if (i < 6) BGX.r(g, 160 - w + 1, 130 - i * 4, w * 2 - 2, 4, '#e8b840'); }
-    BGX.r(g, 159, 94, 2, 36, '#e8b840'); BGX.r(g, 140, 54, 40, 4, '#7a4a28'); BGX.r(g, 140, 134, 40, 4, '#7a4a28');
-    BGX.r(g, 122, 36, 10, 108, '#5a3a20'); BGX.r(g, 188, 36, 10, 108, '#5a3a20'); BGX.r(g, 116, 28, 88, 10, '#7a4a28'); BGX.r(g, 112, 24, 96, 5, '#3a2414');
-    for (let y = 44; y < 140; y += 6) { BGX.r(g, 124, y, 6, 1, '#c8a060'); BGX.r(g, 190, y, 6, 1, '#c8a060'); }
-    BGX.ground(g, 144, '#100c1c', '#221a34', R, 100);
-    for (let i = 0; i < 26; i++) BGX.r(g, 100 + R() * 120, 148 + R() * 28, 2, 2, '#e0b040');
-    return { L: [{ x: 160, y: 96, c: '#fff0c0', r: 40 }], fx: ['sparkles', 'lights'] };
-  },
-});
-
 
 // ============================================================
 //  隱藏夥伴「拾光」：沙漏底下沉了一千多輪的善意。打倒司歲（假結局）以後的每一輪，一月裡加入
@@ -378,7 +260,7 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
   // 真結局之後再開一輪是新的平行世界：簡介、閒聊、出門的話都不提以前的事（作者 2026-12-13 第 53、54 題）
   const NEW_WORLD = {
     bio: '輪迴沙漏裡生出來的寶靈：砂金色頭髮，看不出年紀，說起話來比叔父還老成。他不記得自己是怎麼來的，一月初一那天就站在客棧門口，說要來應徵。他沒有像人那樣慢慢長大，走路一直不太穩，可是擦桌子、端菜、算帳、打架都會一點。',
-    chat: ['阿蓮剛才打翻了醬油，可是她一打翻就笑了。我想再多看幾次。', '你問我是誰，我說「來應徵的」。其實我自己也還在想這個問題。', '以前我只能在沙漏底下看。現在可以站在旁邊看，還可以幫忙端菜。差很多。', '呂將軍說要教我射箭。他第一箭就射歪了，我決定以後站遠一點。',
+    chat: ['阿蓮剛才打翻了醬油，可是她一打翻就笑了。我想再多看幾次。', '你問我是誰，我說「來應徵的」。其實我自己也還在想這個問題。', '沙漏裡面什麼都沒有。這裡有人在吵架，有人在炒菜，還有人叫我幫忙端菜。差很多。', '呂將軍說要教我射箭。他第一箭就射歪了，我決定以後站遠一點。',
       '你們做的每一件事，我都是第一次看到，所以我想全部記下來。', '我走路還是不太穩。沙漏裡沒有地，我也沒有像人那樣一點一點長大。', '我不用領工錢。我想吃很多很多頓團圓飯，請從那裡扣。'],
     out: ['這條路我是第一次走。前面那棵樹長得真怪。', '前面轉角好像有東西。走慢一點比較好。', '夜裡的風是涼的。沙漏裡沒有風。'],
   };
@@ -407,7 +289,7 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
       ['player', '記什麼？'], [id, '記你們今年做了什麼。到了年底你們都會忘記，我不會忘。可是只有我一個人記得的話，沒有人能替我作證。'], ['player', '那第一頁寫什麼？'],
       ['narr', '拾光想了很久，在第一頁寫下一行字：「今天少掌櫃問我第一頁寫什麼。」'], ['player', '……這也要記？'], [id, '要。這一年的事，每一件都要。']], reward: { attr: ['charm', 4] } },
     { lines: [['narr', '打烊後，拾光一個人坐在門口的台階上，回頭看著櫃檯上那只更漏。'], ['player', '在等什麼？'],
-      [id, '等今年過完。十二月初十的子時，沙漏會翻過去。你們會忘了今年，也會忘了我。'], [id, '然後一月初一，我會再走到這個門口。你會問我「你是誰」。'],
+      [id, '等今年過完。十二月初十的子時，沙漏會翻過去。你們會忘了今年，也會忘了我。'], [id, '然後一月初一，我會再走到這個門口。你會問我「{你}是誰」。'],
       ['player', '……那我先說好。明年你來的時候，直接進來，不用敲門。'], [id, '你明年不會記得這句話。'], ['player', '大概不會。可是你會替我記得，對吧？'],
       [id, '……嗯。我替你記得。'], ['narr', '那天晚上，你陪他在台階上坐了很久。誰也沒有再提明年。']], reward: { rep: 200 } },
   ]);
@@ -593,7 +475,6 @@ const Final = {
   haunt() { return !!(Final.started() && !Final.sealed() && !G.final.done); },
   key(k) { return !!(Final.started() && (G.final.keys || {})[k]); },
   clue(k) { return !!(Final.started() && (G.final.clues || {})[k]); },
-  keyCount() { return FINAL_KEYS.filter(e => !e.item && Final.key(e.k)).length; },
   // 時砂 → 樓層的砂牆；去過的最深一層也記在主線裡（帶到下一輪）
   flags() {
     if (!Final.open() || !G.dungeon) return;
@@ -637,11 +518,10 @@ const Final = {
   wilds() {
     for (const f of FINAL_AREA.floors) f.enemies = Object.keys(ELITE86.N).filter((id) => Elite86.isVar(id)).map((id) => [id, f.lv]);
   },
-  // 全蒐集了、還沒開啟
-  ready() { return !!(typeof G !== 'undefined' && G && !G.final && typeof Collect2 !== 'undefined' && Collect2.done()); },
   _L() {
     const L = [];
-    L.say = (id, t) => { if (G.companions[id]) L.push([id, t]); return L; };
+    // v202：出門採集、離店的人不說話（在祕境裡、年底結局照舊）
+    L.say = (id, t) => { if (G.companions[id] && (Game.phase === 'ending' || (typeof Explore !== 'undefined' && Explore.run) || Here202.in(id))) L.push([id, t]); return L; };
     L.n = (t) => { L.push(['narr', t]); return L; };
     L.p = (t) => { L.push(['player', t]); return L; };
     L.hr = (t) => { if (COMPANIONS[FINAL_HR]) L.push([FINAL_HR, t]); return L; };   // 海若一定在場（最終主線開始後會自己上門）
@@ -734,7 +614,7 @@ const Final = {
       [B, '山是不會自己長高的。多出來的那一步就在山腰上，因為那裡裂開了一道縫。縫裡面不是石頭，而是一條走廊。在下不敢進去。'],
       [B, '還有一件怪事。在下每次走到那個岔路口都會繞著鎮子走，從沒想過要進來。這一回是那道縫裂開了，在下才「想起來」這裡有個鎮子。']);
     L.p('（原來外面的人一直進不來，直到山上裂了一道縫。那個求救的聲音，會不會就是從縫裡傳出來的？）');
-    L.hr('一定是。那種地方大概很暗，你們進去以後，腳步放慢一點。');
+    if (Here202.in(FINAL_HR)) L.hr('一定是。那種地方大概很暗，你們進去以後，腳步放慢一點。');
     L.push([B, '掌櫃的如果要去看，在下就把圖給你。在下別的都不求，只要你回來告訴在下，裡頭一共有幾步就行了。'],
     ['player', '好，我回來一步一步數給你聽。']);
     L.n('【碎裂迴廊】夜間祕境多了「碎裂迴廊」。前三層往下各有一道砂牆。');
@@ -760,15 +640,15 @@ const Final = {
       L.say('lian', '我就知道！……奇怪，我明明不記得這件事，為什麼會這麼高興。');
       L.hr('他說一千多年？……我在燈塔上記了三百年，還以為那已經很久了。');
       L.hr('原來沙漏底下還有一個人，他記的時間是我的三倍，而且一直是一個人。');
-      if (G.companions.lubu && G.companions.yan) { L.say('lubu', '他記得一千多年的事？那吾輸給劍無歸的次數……他也都記得嗎？'); L.say('yan', '不用他記。我記得。'); }
+      if (Here202.in('lubu') && Here202.in('yan')) { L.say('lubu', '他記得一千多年的事？那吾輸給劍無歸的次數……他也都記得嗎？'); L.say('yan', '不用他記。我記得。'); }
       L.n('【昨日之砂】碎裂迴廊第一層的砂牆可以過了。');
     } else if (k === 'k2') {
       L.n('隔天早上。');
       L.say('zhongwan', '我在天闕只管報今晚的更，從來沒有想過明天。原來不只是我，這裡的每一個人都沒有真的走到過明年。');
-      L.p('等沙漏停了，日子就走得到除夕，也走得到明年。到時候除夕那一夜的更，就請妳來報。');
+      L.p(Here202.in('zhongwan') ? '等沙漏停了，日子就走得到除夕，也走得到明年。到時候除夕那一夜的更，就請妳來報。' : '等沙漏停了，日子就走得到除夕，也走得到明年。');
       L.hr('守護靈每翻一次沙漏，就會把那一年的時光留一點在自己身上。難怪歸墟的燈照不到它，因為它身上的時光比歸墟還要深。');
-      L.say('aniu', '俺不懂。它那麼強，為啥不直接把咱們趕出去？');
-      L.say('mohui', '因為它不在乎。它只管翻沙漏。不管我們做了什麼，對它來說到了隔年都不算數。');
+      if (Here202.in('aniu')) L.say('aniu', '俺不懂。它那麼強，為啥不直接把咱們趕出去？'); else L.p('它那麼強，為什麼不直接把我們趕出去？');
+      if (Here202.in('mohui')) L.say('mohui', '因為它不在乎。它只管翻沙漏。不管我們做了什麼，對它來說到了隔年都不算數。'); else L.hr('因為它不在乎。它只管翻沙漏。不管我們做了什麼，對它來說到了隔年都不算數。');
       L.p('那就做一件隔年還算數的事。');
       L.n('【此刻之砂】碎裂迴廊第二層的砂牆可以過了。');
     } else if (k === 'k3') {
@@ -776,7 +656,7 @@ const Final = {
       L.say('qing', '所以我們這一千多年，都是被人當成戲在看嗎？');
       L.say('lian', '可是……他們看到我端錯菜會笑耶。會笑的人，應該不是壞人吧。');
       L.say('lubu', '有人在看吾？還看了一千多年？那吾轅門射戟的那一箭，他們有沒有看到？');
-      if (G.companions.shenyan) {
+      if (Here202.in('shenyan')) {
         L.say('shenyan', '……那我查的案子，是不是每一年都從頭查起？');
         L.n('沒有人接話。');
         L.say('shenyan', '難怪有幾條路，我第一次走就知道哪裡有石頭。');
@@ -795,7 +675,7 @@ const Final = {
       L.hr('我一直以為，能一年一年記下去的只有我一個。莫回的鏡子有時候照得到別的時候的影子，可是他自己也說不出那是哪一天。每一年到了最後，大家都會忘記，只剩下我一個人站在燈塔上。');
       L.hr('原來他一直在沙漏底下，記得比我還要久。……下次見到他，我想跟他說一聲辛苦了。');
       L.say('lubu', '那還等什麼！把那個守護靈打倒，不就沒有人會去翻沙漏了嗎？');
-      L.p('嗯。拾光也是這麼說的。守護靈就在沙漏前面。');
+      L.p(Here202.in('lubu') ? '嗯。拾光也是這麼說的。守護靈就在沙漏前面。' : '拾光說，只要把守護靈打倒，就沒有人會再翻沙漏了。守護靈就在沙漏前面。');
       L.hr('它身上有一千多年的時光，不好對付。去之前，先把傷養好，把藥帶齊。');
       L.say('lian', '等打完了，請他上來吃飯吧。那副「給還沒到的人」的碗筷，說不定就是他的。');
       L.n('【沙漏之心】守護靈就在碎裂迴廊的最深處。');
@@ -865,40 +745,11 @@ const Final = {
     L.hr('如果敲碎了沙漏，我也會跟大家一樣開始忘記，這三百年的事會一點一點淡掉。不過那樣的話，我就不用再一個人記著了。');
     L.hr('如果再過一年，我會繼續記得所有的事，也會記得拾光。而且這一次，記得的人不只我一個了。');
     L.hr('不管是哪一邊，我都撐得住。你就選你想過的日子吧。');
-    if (G.partner && G.companions[G.partner] && G.partner !== FINAL_HR) L.push([G.partner, '不管你選哪一邊，我都在。']);
+    if (G.partner && G.companions[G.partner] && G.partner !== FINAL_HR) {   // v202：戀人沒有一起進祕境，就想起出門前說過的話
+      if (typeof Explore !== 'undefined' && Explore.run ? Explore.inParty(G.partner) : Here202.in(G.partner)) L.push([G.partner, '不管你選哪一邊，我都在。']);
+      else L.p(`（出門之前，${State.name(G.partner)}跟我說過：「不管{你|妳}在裡面做了什麼決定，我都在這裡等{你|妳}。」）`);
+    }
     return L;
-  },
-  chooseHTML() {
-    return `<div class="fin-choice"><h2>要敲碎輪迴沙漏嗎？</h2>
-      <div class="fc-opt"><b>🥄 敲碎沙漏</b><ul>
-        <li>這個一直重來的世界會毀滅，不會再有下一輪。</li>
-        <li>每個人都會繼續往前走，進入真結局。</li>
-        <li><b class="red">多周目的存檔會全部刪除：</b>目前的存檔、周目數，以及所有會帶到下一輪的東西（等級、能力、銀兩、道具、寶物、菜譜熟練、圖鑑……）。之後從新遊戲重新開始。</li>
-        <li>會留下：結局畫廊、成就，以及這次的真結局紀錄。</li></ul></div>
-      <div class="fc-opt"><b>⏳ 不敲碎</b><ul>
-        <li>守護靈已經倒下，拾光重獲自由。輪迴會繼續：這一年在這裡結束，進入下一輪，東西照常帶過去。</li>
-        <li>下一輪起，拾光會加入客棧；但大家都會忘記這一年發生的事。</li>
-        <li>最終主線就此結束，之後不能再敲碎沙漏。</li></ul></div></div>`;
-  },
-  choose() {
-    if (Final.choosing) return;
-    Final.choosing = true;
-    UI.dialog(Final.chooseLines(), () => Final.chooseModal());
-  },
-  chooseModal() {
-    UI.modal(Final.chooseHTML(), [{ text: '🥄 敲碎沙漏', cls: 'primary', fn: () => Final.confirm('break') }, { text: '⏳ 不敲碎', fn: () => Final.confirm('spare') }], { noClose: true, wide: true });
-  },
-  confirm(mode) {
-    const brk = mode === 'break';
-    UI.modal(`<p>${brk ? '確定要敲碎沙漏嗎？<br><b class="red">多周目的存檔會全部刪除，無法復原。</b>' : '確定不敲碎沙漏嗎？<br>輪迴會繼續，拾光從下一輪起加入；<b>最終主線就此結束，之後不能再敲碎沙漏。</b>'}</p>`,
-      [{ text: '再想想', fn: () => Final.chooseModal() }, { text: brk ? '敲碎' : '不敲碎', cls: 'primary', fn: () => Final.decide(mode) }], { noClose: true });
-  },
-  decide(mode) {
-    const F = G.final;
-    Final.choosing = false;
-    F.choose = mode === 'break' ? 'breaking' : 'sparing';
-    if (mode === 'break') return UI.dialog(Final.smashLines(), () => { F.choose = 'break'; F.done = true; if (G.dungeon) G.dungeon.flags.hourglassBroken = true; Final.after(); });
-    UI.dialog(Final.spareLines(), () => { F.choose = 'spare'; F.spared = true; Final.after(); });
   },
   smashLines() {
     const L = Final._L(), S = FINAL_MATE;
@@ -922,15 +773,21 @@ const Final = {
       [S, '沙漏翻過去以後，你們會忘了今天，也會忘了我。沒關係。'], [S, '我記得就好。我很會記得。']);
     L.hr('我也會記得。');
     L.push([S, '……妳願意？']);
-    L.hr('歸墟裡的時光跟外面流得不一樣，所以以前的事我一直記得。往後的每一年，我都會記得你，也會記得今天的事。');
-    L.hr('以後不用你一個人記了。我們兩個一起記。');
+    L.hr('歸墟裡的時光跟外面流得不一樣，所以以前的事我一直記得。往後的每一年，我都會記得{你}，也會記得今天的事。');
+    L.hr('以後不用{你}一個人記了。我們兩個一起記。');
     L.push([S, '……嗯。一起記。']);
     L.n('最後一粒砂落了下來。沒有人去碰它，沙漏自己翻了過來。這一次，底下沒有人被壓回去。');
     return L;
   },
   // 抉擇之後：還在祕境裡就照常離開（離開時播結局）；不在祕境裡（例如讀檔）就直接播
   after() {
-    if (typeof Explore !== 'undefined' && Explore.run) return Explore.close();
+    if (Explore.run) {
+      // 再過一輪：這一年還要接著過，照常結算（體力、好感、夜裡的時間、沒帶出門的藥），按「回到客棧」才關
+      if (!(G.final && G.final.done) && !Explore.run.over) return Explore.finish(false);
+      // 真結局直接播：先把沒帶出門的藥放回去，通關紀錄才帶得走
+      Pot100.unstash();
+      return Explore.close();
+    }
     Final.ending();
   },
   // 依最終主線的狀態播結局；沒有要播的回傳 false
@@ -1012,7 +869,7 @@ const Final = {
       L.push([S, '請問，這裡缺人嗎？擦桌子、端菜、算帳、打架，我都會一點。']);
       L.p('……我們見過嗎？');
       L.push([S, '沒有。這是第一次。……對你們來說是。']);
-      L.say('lian', '好奇怪。我總覺得雲伯回來的那一頓飯，桌上該多擺一副碗筷，而且那一副是給你的。');
+      L.say('lian', '好奇怪。我總覺得雲伯回來的那一頓飯，桌上該多擺一副碗筷，而且那一副是給{你}的。');
       L.push([S, '……說好的事，我會做到。']);
       L.p('說好的？跟誰？');
       L.push([S, '跟一個已經忘記的人。不要緊，我記得就好。']);
@@ -1033,7 +890,7 @@ const Final = {
       } else {
         L.push([S, `第${N}次的初次見面。我數得很清楚，一次都沒有少。`], [S, '每一次，你們都還是讓我進門。所以我一直數下去。']);
       }
-      L.say('lian', '好奇怪。我總覺得雲伯回來的那一頓飯，桌上該多擺一副碗筷，而且那一副是給你的。');
+      L.say('lian', '好奇怪。我總覺得雲伯回來的那一頓飯，桌上該多擺一副碗筷，而且那一副是給{你}的。');
       L.push([S, '說好的事，我會做到。']);
     }
     L.n('沙漏之心「拾光」加入了！（品級：絕世）');
@@ -1055,7 +912,7 @@ const Final = {
   joinWhenFree() {
     if (Final._joining || typeof document === 'undefined') return;
     Final._joining = true;
-    const busy = () => document.querySelector('#dialog.show') || document.querySelector('#modal.show') || document.querySelector('#overlay.show') || (typeof Game !== 'undefined' && Game.phase !== 'prep');
+    const busy = () => UI.telling() || document.querySelector('#dialog.show') || document.querySelector('#modal.show') || document.querySelector('#overlay.show') || (typeof Game !== 'undefined' && Game.phase !== 'prep');
     let n = 0;
     const tick = () => {
       if (typeof G === 'undefined' || !G || !G.final || G.companions[FINAL_MATE]) { Final._joining = false; return; }
@@ -1136,12 +993,13 @@ const Final = {
     if (good) G.final.broken = true;
     const html = good ? Final.reportHTML() : mode === 'spare' ? Final.spareHTML() : Final.badHTML();
     try { if (typeof Achv !== 'undefined' && Achv.check) Achv.check(true); } catch (e) { Dbg.err(e); }
-    try { State.clearSave(); } catch (e) { Dbg.err(e); }
     if (good) {
+      State.clearSave();
       try { localStorage.setItem(FINAL_KEY, JSON.stringify({ v: 4, name: G.playerName, gender: G.gender, cycles: typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1, t: Date.now(), html })); } catch (e) { Dbg.err(e); }
       Final.wipe();
     } else {
-      try { const EV = Chronicle.evaluate(); if (typeof Cycle !== 'undefined') Cycle.recordClear(EV, false); } catch (e) { Dbg.err(e); }
+      // 通關紀錄寫好了才刪存檔（跟 Game.ending 一樣）
+      try { if (Cycle.recorded(Cycle.recordClear(Chronicle.evaluate(), false))) State.clearSave(); } catch (e) { console.error(e); }
     }
     try { if (typeof Regret !== 'undefined') Regret.clear(); } catch (e) { Dbg.err(e); }
     Final.showReport(html, mode);
@@ -1236,8 +1094,6 @@ const Final = {
     }, Explore);
   }
   if (typeof Bestiary !== 'undefined') { wrap(Bestiary, 'ids'); wrap(Bestiary, 'where'); }
-  // 殘影不算進圖鑑的數量
-  if (typeof Bestiary !== 'undefined' && Bestiary.killed) Bestiary.killed = function () { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => !/^echo_/.test(k) && ENEMIES[k] && B[k].k > 0).length; };
   if (typeof Warp !== 'undefined') Object.keys(Warp).forEach(k => { if (typeof Warp[k] === 'function') wrap(Warp, k); });
 
   // 雲中食仙的特別挑戰：開店前上門（排在天璇、晏七味之後）
@@ -1361,12 +1217,6 @@ const Final = {
     Layers.add('Game.beginDay', 'v30final', function (notes) {
       Final.sync();
       const go = () => bd0.call(this, notes);
-      // 萬象之卷收齊：慶祝視窗，按下確定之後有人求救
-      if (Final.ready()) {
-        G.final = { stage: 'echo', day: G.day, keys: {}, clues: {}, q: [] }; Final.sync();
-        Final.gh.next = 10;
-        return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: () => { this.dawn(); UI.dialog(Final.voiceLines(), go); } }], { noClose: true });
-      }
       const F = Final.started() ? G.final : null;
       // 選擇不敲碎沙漏之後的每一輪：拾光第一天早上來應徵（等新一輪開頭的對話都播完再上門）
       if (F && (F.spared || F.broken)) {
@@ -1374,8 +1224,6 @@ const Final = {
         if (COMPANIONS[FINAL_MATE] && !G.companions[FINAL_MATE]) Final.joinWhenFree();
         return out;
       }
-      // 打倒司歲之後還沒做決定（例如中途重新整理）：先決定
-      if (F && F.choose && !F.done && !F.spared) { F.choose = 'pending'; this.dawn(); return Final.choose(); }
       if (F && !F.done) {
         if (F.carried && !F.told && !((F.fake || 0) > 0)) {   // 假結局之後的輪迴由 v52saga 處理（拾光晚一點才上門）
           F.told = true; F.day = G.day;
@@ -1389,18 +1237,18 @@ const Final = {
         }
         if (F.stage === 'echo') {
           const d = G.day - (F.day || 0);
-          if (d >= 2) { F.stage = 'guest'; this.dawn(); return UI.dialog(Final.hrEnsure(Final.guestLines()), go); }
-          if (d >= 1 && !F.seen) { F.seen = true; const lines = Final.echoLines(); Final.hrJoin(); this.dawn(); return UI.dialog(lines, go); }
+          if (d >= 2) { F.stage = 'guest'; this.dawn(); return UI.dialog([...Here202.lines(['haire']), ...Final.hrEnsure(Final.guestLines())], go); }
+          if (d >= 1 && !F.seen) { F.seen = true; const lines = [...Here202.lines(['lian', 'haire']), ...Final.echoLines()]; Final.hrJoin(); this.dawn(); return UI.dialog(lines, go); }
         }
         const q = F.q || [];
-        if (Final.open() && q.length) { const lines = []; while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) { this.dawn(); return UI.dialog(Final.hrEnsure(lines), go); } }
+        if (Final.open() && q.length) { const lines = Here202.lines(['lian', 'haire']); while (q.length) lines.push(...Final.morning(q.shift())); if (lines.length) { this.dawn(); return UI.dialog(Final.hrEnsure(lines), go); } }
       }
       return go();
     }, Game);
     // 夜晚：料理對決當天，食仙留下來說話
     const tn0 = Layers.below('Game.toNight', 'v30final', Game);
     Layers.add('Game.toNight', 'v30final', function () {
-      if (Final.started() && G.final.night) { const k = G.final.night; G.final.night = null; return UI.dialog(Final.nightLines(k), () => tn0.apply(this, arguments)); }
+      if (Final.started() && G.final.night) { const k = G.final.night; G.final.night = null; return UI.dialog([...Here202.lines(['haire']), ...Final.nightLines(k)], () => tn0.apply(this, arguments)); }
       return tn0.apply(this, arguments);
     }, Game);
     // 主畫面：真結局紀錄（多周目存檔已刪除，紀錄還在）；選擇不敲碎的那條路
@@ -1591,7 +1439,7 @@ const CHAT_TOPICS_A = {
         { t: '謝了，我先收好。', aff: 1, re: [['tie', '收好喔，別拿去剁骨頭。剁骨頭的，我另外打一把給你。']] },
         { t: '我那把舊刀，用得好好的。', aff: -3, re: [['tie', '刃都捲了，切蔥都切不斷，你還說好用！'], ['tie', '好，你切給我看。……你看，藕斷絲連耶。那是蔥，不是藕！']] },
       ] },
-    { say: [['tie', '今天的辣椒一點都不辣！'], ['tie', '少掌櫃，我想在後院種火鳳椒，好不好？']],
+    { cond: () => !!G.companions.miao, say: [['tie', '今天的辣椒一點都不辣！'], ['tie', '少掌櫃，我想在後院種火鳳椒，好不好？']],
       opts: [
         { t: '火鳳椒那麼貴，種了誰吃？', aff: -3, re: [['tie', '我吃啊！'], ['tie', '……算了，當我沒說。']] },
         { t: '好，我去跟青苗要塊地。', aff: 3, re: [['tie', '太好了！'], ['tie', '收成那天我炒一大鍋，辣哭你！']] },
@@ -1657,7 +1505,7 @@ const CHAT_TOPICS_A = {
         { t: '幫他們把籬笆補上？竹子我出。', aff: 3, re: [['shenyan', '……這倒是個辦法。'], ['shenyan', '明天我去補。竹子錢，記我帳上。']] },
         { t: '連雞都要管，辛苦{妳|你}了。', aff: 1, re: [['shenyan', '雞的事，也是事。']] },
       ] },
-    { say: [['shenyan', '我昨天試著說了一個笑話。'], ['shenyan', '青苗哭了。']],
+    { cond: () => !!G.companions.miao, say: [['shenyan', '我昨天試著說了一個笑話。'], ['shenyan', '青苗哭了。']],
       opts: [
         { t: '說給我聽聽，我不會哭。', aff: 3, re: [['shenyan', '有個捕快去抓賊。賊跑了。……說完了。'], ['narr', '你忍不住笑出聲。沈硯愣了一下，嘴角動了動，又板了回去。']] },
         { t: '{妳|你}板著臉講，誰聽得出是笑話？', aff: -3, re: [['shenyan', '我的臉就長這樣。'], ['shenyan', '……不說了。']] },
@@ -1695,7 +1543,7 @@ const CHAT_TOPICS_A = {
 
   // ---------- 艾山 ----------
   aishan: [
-    { say: [['aishan', '我在後院挖了個土爐，要拿來烤饢。'], ['aishan', '鐵山大哥以為我要埋什麼東西，拿著鏟子在旁邊站了一下午。']],
+    { cond: () => !!G.companions.shan, say: [['aishan', '我在後院挖了個土爐，要拿來烤饢。'], ['aishan', '鐵山大哥以為我要埋什麼東西，拿著鏟子在旁邊站了一下午。']],
       opts: [
         { t: '烤好了叫我，我搬板凳去等。', aff: 3, re: [['aishan', '哈哈！好！'], ['aishan', '剛出爐的饢要用手撕，燙也要撕。我教你。']] },
         { t: '挖之前，先說一聲嘛。', aff: 1, re: [['aishan', '我說了！'], ['aishan', '……用我們的話說的。']] },
@@ -1773,7 +1621,7 @@ const CHAT_TOPICS_A = {
         { t: '刻吧，字刻大一點。', aff: 3, re: [['lubu', '好！'], ['lubu', '客官一看托盤，就知道是誰上的菜！']] },
         { t: '先學會不撞桌子再說。', aff: -3, re: [['lubu', '少掌櫃說話，比張翼德還難聽。']] },
       ] },
-    { say: [['lubu', '赤兔又偷吃了後院的菜。'], ['lubu', '青苗罰吾挑三天水。吾挑了，可是赤兔還在吃。']],
+    { cond: () => !!G.companions.miao, say: [['lubu', '赤兔又偷吃了後院的菜。'], ['lubu', '青苗罰吾挑三天水。吾挑了，可是赤兔還在吃。']],
       opts: [
         { t: '我請青苗在牆邊替赤兔種一畦。', aff: 3, re: [['lubu', '少掌櫃！'], ['lubu', '赤兔跟了吾半輩子，頭一回有人替牠著想。']] },
         { t: '再偷吃，就把赤兔賣了。', aff: -3, re: [['lubu', '賣赤兔？'], ['lubu', '……少掌櫃，這話不好笑。']] },
@@ -2118,7 +1966,7 @@ const CHAT_TOPICS_B = {
         { t: '敲輕一點就好。', aff: 1, re: [['huiming', '貧僧試過了。'], ['huiming', '輕到後來，自己先睡著了。']] },
         { t: '那就別敲了，這裡又不是寺。', aff: -3, re: [['huiming', '施主說得是。這裡不是寺。'], ['narr', '隔天清晨，後院一片安靜。慧明禪師坐在灶前，手在膝上一下一下地空敲。']] },
       ] },
-    { say: [['huiming', '今日有個孩子問貧僧：「師父，你的頭為什麼這麼亮？」'], ['huiming', '貧僧一時答不上來。施主替貧僧想想？']],
+    { say: [['huiming', '今日有個孩子問貧僧：「師父，{你}的頭為什麼這麼亮？」'], ['huiming', '貧僧一時答不上來。施主替貧僧想想？']],
       opts: [
         { t: '就說：方便晚上替客人照路。', aff: 3, re: [['huiming', '哈哈哈！善哉，善哉。'], ['huiming', '施主有慧根。那孩子明天再問，貧僧就這麼答。']] },
         { t: '說是天天擦的？', aff: 1, re: [['huiming', '貧僧不擦。'], ['huiming', '出家人不打誑語，所以這個答案不能用。']] },
@@ -2428,7 +2276,7 @@ const QIXI = {
   ],
   xueshou: [
     ['narr', '血手廚魔端來一盤巧果。每一塊都是紅的，紅得發亮。'],
-    ['xueshou', '紅麴染的。本座的手染了二十年，巧果也該染一染。'],
+    ['xueshou', '紅麴染的。本座的手染了三十年，巧果也該染一染。'],
     ['narr', '隔壁的孩子探頭看了一眼，尖叫一聲跑了。'],
     ['xueshou', '……本座一個字都還沒說。'],
     ['xueshou', '嚇人的是本座的名號，巧果是無辜的。吃。'],
@@ -2566,5 +2414,6 @@ const QUEST_DISHES = {
   'zhongwan.3':  { name: '除夕桂花茶', ing: { tea: 8, osmanthus: 4 },   serve: '一壺桂花茶。鍾晚捧著杯子，很慢很慢地喝完。' },
   // ---- v29rivals.js ----
   'huiming.1':   { name: '素東坡肉',   ing: { tofu: 4, mushroom: 4 },   serve: '豆腐壓了一夜、炸了三遍，再用香菇汁煨成的素東坡肉。' },
+  'huiming.3':   { name: '全鎮紅豆粥', ing: { rice: 8, redbean: 4 },  serve: '天還沒亮，一大鍋紅豆粥就抬到了客棧門口。' },
   'xueshou.1':   { name: '雪白雞粥',   ing: { rice: 4, chicken: 3 },    serve: '一鍋雞粥，雪白的，一點紅都沒有。' },
 };

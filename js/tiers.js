@@ -17,7 +17,6 @@ const TIERS = [null,
 const INHERIT_TIER = 3;   // 珍品以上會繼承
 const POTION_TIER = { salve: 1, pill: 2, elixir: 4 };
 const RELIC_TIER = { pill: 3, glass: 4, mirror: 5 };
-const WARP_TIER = 3, SEED_TIER = 4;
 
 const Tier = {
   tool(t) {

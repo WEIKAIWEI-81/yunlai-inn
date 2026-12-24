@@ -326,126 +326,12 @@ Object.assign(EX_EVENTS, {
 
 // ---------------- 祕境背景 ----------------
 const LGX = {
-  gear(g, x, y, rad, c) {
-    const d = BGX.dark(c, 0.3);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; BGX.r(g, x + Math.cos(a) * rad - 2, y + Math.sin(a) * rad - 2, 4, 4, c); }
-    BGX.disc(g, x, y, rad - 1, c); BGX.disc(g, x, y, Math.max(2, rad * 0.55), d); BGX.disc(g, x, y, Math.max(1, rad * 0.22), c);
-  },
-  pipe(g, x0, x1, y, c) { BGX.r(g, x0, y, x1 - x0, 4, c); BGX.r(g, x0, y, x1 - x0, 1, BGX.light(c, 0.2)); for (let x = x0 + 10; x < x1; x += 30) BGX.r(g, x, y - 1, 3, 6, BGX.dark(c, 0.3)); },
-  sword(g, x, y, h, c = '#a8b0b8') {
-    BGX.r(g, x, y - h, 2, h, c); BGX.r(g, x + 2, y - h, 1, h, BGX.dark(c, 0.3)); BGX.r(g, x - 3, y - h - 1, 9, 2, '#6a5a3a');
-    BGX.r(g, x, y - h - 6, 3, 5, '#4a3020'); BGX.r(g, x, y - h - 7, 3, 1, '#c8a050');
-  },
   armillary(g, x, y, rad, c) {
     g.save(); g.strokeStyle = c; g.lineWidth = 1.5;
-    for (const [rx, ry] of [[rad, rad * 0.35], [rad * 0.35, rad], [rad, rad]]) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.stroke(); }
+    for (const [rx, ry] of [[rad, rad * 0.35], [rad * 0.35, rad], [rad, rad]]) Hard201.run(g, () => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.stroke(); });   // v201：畫成一格一格的
     g.restore(); BGX.disc(g, x, y, 4, '#f0e8a0');
   },
-  wall(g, R, y, c) { for (let x = 0; x < 320; x += 16) { const h = 34 + R() * 26 - (R() < 0.25 ? 18 : 0); BGX.r(g, x, y - h, 16, h, c); BGX.r(g, x, y - h, 16, 2, BGX.light(c, 0.12)); for (let k = y - h + 8; k < y; k += 8) BGX.r(g, x, k, 16, 1, BGX.dark(c, 0.25)); } },
 };
-Object.assign(FLOOR_ART, {
-  y1(g, R) {
-    BGX.vgrad(g, 0, 180, '#120c06', '#2a1c10');
-    BGX.blocks(g, 0, 132, '#3a2a18');
-    for (const [x, y, r] of [[40, 50, 16], [70, 80, 10], [250, 46, 20], [290, 92, 12], [160, 30, 9]]) LGX.gear(g, x, y, r, '#8a6a3a');
-    LGX.pipe(g, 0, 320, 104, '#6a5030'); LGX.pipe(g, 100, 320, 20, '#5a4428');
-    BGX.ground(g, 132, '#2a2014', '#3a2c1c', R, 120);
-    for (let x = 0; x < 320; x += 24) BGX.r(g, x, 140 + (x % 48 ? 0 : 2), 22, 1, '#4a3820');
-    BGX.lantern(g, 120, 70, '#40c8d8'); BGX.lantern(g, 210, 70, '#40c8d8');
-    return { L: [{ x: 120, y: 70, c: '#60e0f0', r: 12 }, { x: 210, y: 70, c: '#60e0f0', r: 12 }], fx: ['dust'] };
-  },
-  y2(g, R) {
-    BGX.vgrad(g, 0, 140, '#160e06', '#3a2814');
-    LGX.gear(g, 160, 20, 46, '#7a5a30'); LGX.gear(g, 70, 40, 24, '#8a6a3a'); LGX.gear(g, 250, 40, 24, '#8a6a3a');
-    for (const x of [20, 300]) BGX.pillar(g, x, 140, 16, 140, '#5a4020');
-    BGX.ground(g, 140, '#2a1e10', '#3a2a18', R, 100);
-    for (const x of [60, 100, 220, 260]) BGX.statue(g, x, 150, '#9a7a48');
-    BGX.brazier(g, 140, 156, '#5a4a3a'); BGX.brazier(g, 180, 156, '#5a4a3a');
-    return { L: [{ x: 140, y: 142, c: '#ffb050', r: 14, flame: true }, { x: 180, y: 142, c: '#ffb050', r: 14, flame: true }], fx: ['embers', 'dust'] };
-  },
-  y3(g, R) {
-    BGX.vgrad(g, 0, 140, '#100a06', '#2a1a10');
-    BGX.blocks(g, 0, 140, '#2e2014');
-    for (let i = 0; i < 6; i++) BGX.r(g, 20 + i * 50, 30 + R() * 10, 30, 22, '#d8c8a0'), BGX.r(g, 24 + i * 50, 36 + R() * 8, 22, 1, '#6a5a3a');
-    BGX.ground(g, 140, '#241a10', '#342616', R, 100);
-    BGX.r(g, 40, 140, 80, 6, '#5a3a20'); BGX.r(g, 44, 146, 4, 20, '#3a2414'); BGX.r(g, 112, 146, 4, 20, '#3a2414');
-    BGX.statue(g, 80, 140, '#8a7048');
-    BGX.r(g, 220, 110, 50, 40, '#4a3020'); BGX.r(g, 226, 120, 38, 24, '#1a0c06'); BGX.r(g, 232, 130, 26, 12, '#ff8030');
-    BGX.disc(g, 160, 96, 6, '#40e0f0');
-    return { L: [{ x: 245, y: 136, c: '#ff9040', r: 16 }, { x: 160, y: 96, c: '#40f0ff', r: 20 }], fx: ['embers', 'sparkles'] };
-  },
-  j1(g, R) {
-    BGX.vgrad(g, 0, 120, '#0e1424', '#3a4a62'); BGX.stars(g, R, 50, 70); BGX.moon(g, 260, 30, 10);
-    BGX.ridge(g, R, 100, 40, '#d8e0ec', 5, 0.5); BGX.ridge(g, R, 112, 24, '#2a3448', 4, 0.6);
-    BGX.ground(g, 124, '#c8d0dc', '#a8b4c4', R, 160);
-    for (let i = 0; i < 14; i++) LGX.sword(g, 10 + i * 23 + R() * 6, 140 + R() * 34, 14 + R() * 10, R() < 0.5 ? '#9aa0a8' : '#8a7060');
-    BGX.pine(g, 30, 140, 40, '#1a2a2a'); BGX.pine(g, 296, 136, 44, '#1a2a2a');
-    return { L: [], fx: ['fog'] };
-  },
-  j2(g, R) {
-    BGX.vgrad(g, 0, 180, '#0a0e18', '#1a2232');
-    for (let y = 60; y < 180; y += 6) for (let i = 0; i < 10; i++) LGX.sword(g, R() * 320, y + R() * 6, 8 + (y - 60) / 8, BGX.mix('#4a5468', '#a8b0c0', (y - 60) / 120));
-    g.save(); g.globalAlpha = 0.25; BGX.r(g, 0, 40, 320, 50, '#c8d4e8'); g.restore();
-    return { L: [], fx: ['fogHeavy', 'wispsBlue'] };
-  },
-  j3(g, R) {
-    BGX.vgrad(g, 0, 130, '#0c1020', '#3a4a6a'); BGX.stars(g, R, 70, 90); BGX.moon(g, 70, 34, 14);
-    g.save(); g.globalAlpha = 0.85; for (let i = 0; i < 9; i++) BGX.disc(g, R() * 320, 136 + R() * 16, 14 + R() * 16, '#d0d8e8'); g.restore();
-    for (let y = 130; y < 180; y++) BGX.r(g, 0, y, 200 - (y - 130) * 0.8, 1, BGX.mix('#3a3e4a', '#22252e', (y - 130) / 50));
-    BGX.r(g, 120, 40, 8, 96, '#c8d0dc'); BGX.r(g, 128, 40, 4, 96, '#8a94a4'); BGX.r(g, 106, 36, 36, 6, '#6a5a3a'); BGX.r(g, 120, 14, 12, 22, '#3a2818'); BGX.disc(g, 126, 12, 5, '#c8a050');
-    return { L: [{ x: 126, y: 80, c: '#c0d8ff', r: 26 }], fx: ['sparkles'] };
-  },
-  x1(g, R) {
-    BGX.vgrad(g, 0, 140, '#0a0820', '#2a2458'); BGX.stars(g, R, 160, 140, '#e8e0ff');
-    for (let i = 0; i < 9; i++) { const y = 176 - i * 9, w = 220 - i * 18; BGX.r(g, 160 - w / 2, y, w, 9, BGX.mix('#e8e8f0', '#9a98b8', i / 9)); BGX.r(g, 160 - w / 2, y, w, 1, '#ffffff'); }
-    const L = [];
-    for (const [x, y] of [[40, 160], [80, 140], [240, 140], [280, 160]]) { BGX.stoneLantern(g, x, y, '#c8c4d8'); L.push({ x, y: y - 14, c: '#a0c0ff', r: 10 }); }
-    return { L, fx: ['sparkles'] };
-  },
-  x2(g, R) {
-    BGX.vgrad(g, 0, 100, '#06061a', '#1a1a48'); BGX.stars(g, R, 120, 96, '#d8e0ff');
-    BGX.ridge(g, R, 100, 20, '#e0e4f0', 4, 0.5);
-    BGX.r(g, 0, 100, 320, 80, '#0a0c28');
-    for (let i = 0; i < 160; i++) BGX.r(g, R() * 320, 104 + R() * 70, 1, 1, R() < 0.3 ? '#ffffff' : '#8a98ff');
-    for (const [x, c] of [[60, '#7a8aff'], [150, '#a0f0ff'], [250, '#c0a0ff']]) BGX.crystal(g, x, 176, 18 + R() * 10, 7, c);
-    return { L: [{ x: 150, y: 160, c: '#a0f0ff', r: 18 }], fx: ['sparkles', 'fireflies'] };
-  },
-  x3(g, R) {
-    BGX.vgrad(g, 0, 140, '#08061a', '#30245a');
-    g.save(); g.globalAlpha = 0.18; for (let i = 0; i < 260; i++) { const t = R(); BGX.r(g, t * 320, 20 + Math.sin(t * 6) * 18 + R() * 30, 2, 1, '#e8e0ff'); } g.restore();
-    BGX.stars(g, R, 150, 130, '#e8e0ff');
-    g.save(); g.globalAlpha = 0.9; for (let i = 0; i < 10; i++) BGX.disc(g, R() * 320, 150 + R() * 20, 14 + R() * 14, '#c8c8e0'); g.restore();
-    for (let y = 140; y < 160; y++) { const w = 240 - (y - 140) * 2; BGX.r(g, 160 - w / 2, y, w, 1, '#d8d4e4'); }
-    LGX.armillary(g, 160, 100, 34, '#e0c070');
-    return { L: [{ x: 160, y: 100, c: '#fff0a0', r: 30 }], fx: ['sparkles'] };
-  },
-  h1(g, R) {
-    BGX.vgrad(g, 0, 120, '#1a0606', '#5a2018'); BGX.moon(g, 240, 34, 13, '#f07050', '#f08060');
-    LGX.wall(g, R, 124, '#3a2420');
-    BGX.ground(g, 124, '#3a2a1a', '#4a3622', R, 160);
-    for (const x of [50, 140, 210, 290]) BGX.banner(g, x, 100 + R() * 20, 10, 30, '#7a1a10');
-    BGX.bones(g, R, 90, 160); BGX.bones(g, R, 250, 170); BGX.skull(g, 180, 166);
-    return { L: [], fx: ['dust', 'fogRed'] };
-  },
-  h2(g, R) {
-    BGX.vgrad(g, 0, 130, '#200808', '#6a2a14');
-    BGX.r(g, 120, 40, 80, 100, '#5a3a28'); BGX.r(g, 116, 36, 88, 6, '#6a4a32'); for (let y = 50; y < 140; y += 10) BGX.r(g, 120, y, 80, 1, '#4a2e20');
-    BGX.r(g, 140, 20, 40, 18, '#3a2418');
-    BGX.ground(g, 140, '#3a2618', '#4a3220', R, 120);
-    LGX.wall(g, R, 150, '#4a2e22');
-    return { L: [{ x: 160, y: 18, c: '#ff8030', r: 30, flame: true, fc: '#ffb040' }], fx: ['embers'] };
-  },
-  h3(g, R) {
-    BGX.vgrad(g, 0, 120, '#0e0608', '#3a1818'); BGX.stars(g, R, 30, 50); BGX.moon(g, 60, 28, 11, '#f0e8d0');
-    BGX.r(g, 40, 70, 240, 70, '#4a3a34'); for (let y = 76; y < 140; y += 8) BGX.r(g, 40, y, 240, 1, '#3a2c28');
-    BGX.r(g, 130, 96, 60, 44, '#1a1010'); BGX.r(g, 130, 96, 60, 4, '#2a1a18');
-    BGX.r(g, 60, 40, 200, 30, '#6a2a1a'); BGX.r(g, 50, 34, 220, 8, '#3a1a14'); BGX.r(g, 140, 46, 40, 14, '#d8c080');
-    BGX.ground(g, 140, '#2a2020', '#3a2c2a', R, 120);
-    BGX.torch(g, 110, 120); BGX.torch(g, 210, 120);
-    BGX.banner(g, 70, 74, 12, 40, '#8a1a10'); BGX.banner(g, 240, 74, 12, 40, '#8a1a10');
-    return { L: [{ x: 110, y: 116, c: '#ff9040', r: 12, flame: true }, { x: 210, y: 116, c: '#ff9040', r: 12, flame: true }], fx: ['embers'] };
-  },
-});
 
 // ---------------- 傳說夥伴 ----------------
 HAIR_STYLES.plume = [[0, 0, 'a..........a'], [1, 0, '.a........a.'], [2, 1, 'a'], [2, 10, 'a']];
@@ -459,7 +345,7 @@ Object.assign(COMPANIONS, {
   yan: {
     name: '劍無歸', title: '白髮劍仙', lv: 89, attr: { cook: 20, speed: 99, charm: 46, str: 98 }, salary: 300, likes: ['清', '醇'], spec: { cu: ['煙水'], cat: ['茶酒'] },
     bio: '鬚髮皆白、面容卻像二十多歲青年的劍客。三百年前一劍封住孤峰劍冢，從此下落不明。嗜茶如命，最討厭別人叫他「老前輩」。',
-    chat: ['這茶，火候差了三息。……不過，還能喝。', '劍？我已經很久沒拔劍了。上次拔劍……大概是兩百年前吧。', '「老前輩」三個字，再讓我聽到一次，你就去後院劈柴。', '客棧熱鬧，挺好。劍冢太安靜了。', '你端盤子的手法，下盤不穩。來，我教你。'],
+    chat: ['這茶，火候差了三息。……不過，還能喝。', '劍？我已經很久沒拔劍了。上次拔劍……大概是三百年前吧。', '「老前輩」三個字，再讓我聽到一次，你就去後院劈柴。', '客棧熱鬧，挺好。劍冢太安靜了。', '你端盤子的手法，下盤不穩。來，我教你。'],
   },
   xiefu: {
     name: '謝夫', title: '偃甲廚師', lv: 47, attr: { cook: 92, speed: 70, charm: 12, str: 60 }, salary: 20, likes: ['鮮', '香'], spec: { cu: ['仙膳'], cat: ['炒菜', '蒸燉'] },
@@ -474,12 +360,12 @@ Object.assign(COMPANIONS, {
   yaoguang: {
     name: '瑤光', title: '星宮謫仙', lv: 68, attr: { cook: 58, speed: 66, charm: 70, str: 62 }, salary: 200, likes: ['甜', '清'], spec: { cu: ['仙膳'], cat: ['甜品'] },
     bio: '北斗第七星「瑤光」墜落凡間化成的少女。學什麼都很快，唯獨不懂人間的規矩。第一次見到糖葫蘆的時候，盯著看了整整半個時辰。',
-    chat: ['天上什麼都有，就是沒有糖葫蘆。所以我決定不回去了。', '今天有位客人對我說「謝謝」。我回了三次「不客氣」，他就跑了。', '從天上看，桃溪鎮只是一個小小的光點。原來裡面住了這麼多人。', '少掌櫃，「打烊」是什麼意思？可以不要打烊嗎？', '星星會眨眼，是因為它們在偷看人間喔。'],
+    chat: ['天上什麼都有，就是沒有糖葫蘆。所以我決定不回去了。', '今天有位客人對我說「謝謝」。我回了三次「不客氣」，他就跑了。', '從天上看，桃溪鎮只是一個小小的光點。原來裡面住了這麼多人。', '{P}，「打烊」是什麼意思？可以不要打烊嗎？', '星星會眨眼，是因為它們在偷看人間喔。'],
   },
 });
 COMPANION_ORDER.push('xiefu', 'yaoguang', 'yan', 'lubu');
 Object.assign(OUTING_TALK, {
-  yan: ['跟緊。這種地方的妖物，我閉著眼也砍得到。', '三百年沒走夜路了……月色倒是沒變。'],
+  yan: ['跟緊。這種地方的妖物，我閉著眼也砍得到。', '三百年沒有跟人一起走過夜路，現在倒是走慣了。'],
   xiefu: ['感應到：山珍菌類三株，可入鍋。', '夜視明珠：已啟。少掌櫃，請走謝夫身後。'],
   lubu: ['哈哈哈！區區小妖，吾一戟一個！', '這月色，讓吾想起了虎牢關……'],
   yaoguang: ['夜裡的人間，也好漂亮。', '那顆是天權，那顆是玉衡……我的家在那裡。'],
@@ -528,7 +414,7 @@ Object.assign(BOND_EVENTS, {
     { lines: [['xiefu', '主人在最後一份手記裡寫：「希望我做的偃甲，有一天能替別人煮一碗讓人想家的湯。」'], ['xiefu', '謝夫研究了三百年，終於把它熬出來了。'], ['narr', '謝夫端出一碗清湯。你喝了一口，那是你小時候叔父常常煮的那種味道。'], ['xiefu', '少掌櫃……流眼淚了？按照主人的手記，這就叫做「好吃」。']], reward: { recipe: 'homesoup', attr: ['cook', 3] } },
   ],
   lubu: [
-    { lines: [['lubu', '少掌櫃！吾今日一人端了一百二十盤菜！'], ['player', '……然後摔了三十盤。'], ['lubu', '哈哈哈！勝敗乃兵家常事！明日吾端兩百盤！'], ['lian', '拜託你慢一點……']], reward: { attr: ['speed', 3] } },
+    { lines: [['lubu', '少掌櫃！吾今日一人端了一百二十盤菜！'], ['player', '……然後摔了三十盤。'], ['lubu', '哈哈哈！勝敗乃兵家常事！明日吾端兩百盤！'], ['lian', '拜託{你}慢一點……']], reward: { attr: ['speed', 3] } },
     { lines: [['narr', '深夜，呂布一個人坐在屋頂上，望著北方。'], ['lubu', '……少掌櫃。吾當年，辜負了很多人。'], ['lubu', '義父、主公、兄弟……吾總是在換地方，從來沒有一個地方，讓吾想留下來。'], ['lubu', '這裡的飯，好吃。大家，也很吵。……吾，不想換地方了。'],
     ['player', '那就別換了。這裡的飯，每天都有你一份。']], reward: { attr: ['charm', 4] } },
     { lines: [['narr', '一個鬧事的惡霸帶著二十個打手衝進客棧。'], ['lubu', '……在吾的客棧鬧事？'], ['narr', '呂布拿起托盤。一眨眼的工夫，二十個打手整整齊齊地躺在門外，桌上的茶一滴也沒灑。'], ['lubu', '客官，您的茶。請慢用。'], ['narr', '「雲來客棧的跑堂一個人打退了二十個人」，這件事很快就傳遍了整個縣城。']], reward: { rep: 150 } },

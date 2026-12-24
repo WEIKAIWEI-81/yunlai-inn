@@ -95,8 +95,8 @@ const AreaMemo = {
         for (const r of RIVALS) if ((all || met.includes(r.id)) && G.duelResults[r.m] && G.duelResults[r.m] !== 'win' && !G.companions[r.id]) { fix.push([r.m, G.duelResults[r.m]]); G.duelResults[r.m] = 'win'; }
       }
     } catch (e) { Dbg.err(e); }
-    const out = c0.apply(this, arguments);
-    for (const [m, v] of fix) G.duelResults[m] = v;
+    let out;
+    try { out = c0.apply(this, arguments); } finally { for (const [m, v] of fix) G.duelResults[m] = v; }
     // 三周目起：比武輸了，對手也會留下還沒學過的那道菜
     try {
       if (G && G.duelResults && Cycle.n() >= 3) for (let m = 1; m <= 12; m++) {
@@ -126,7 +126,6 @@ const AreaMemo = {
 (function () {
   if (typeof Skills === 'undefined' || !Skills.arenaWins) return;
   const aw0 = Layers.below('Skills.arenaWins', 'v28cycle', Skills);
-  Skills.arenaNow = function () { return aw0.call(Skills); };
   // 前幾輪累計的勝場記在 G.arenaWinsPrev（G.arenaPrev 是 v25arena 記「上一場的出賽名單」用的陣列，不能共用）
   const prevWins = () => {
     if (!G) return 0;
@@ -314,7 +313,10 @@ const IOS29 = {
   IOS29.fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   IOS29.fsToggle = () => {
     const d = document, el = d.documentElement;
-    try { if (IOS29.fsOn()) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { Dbg.err(e); }
+    try {
+      const q = IOS29.fsOn() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (q && q.catch) q.catch((e) => Dbg.err(e, '全螢幕'));   // 瀏覽器不准時是用 promise 回報的
+    } catch (e) { Dbg.err(e); }
   };
 
   const ready = () => {

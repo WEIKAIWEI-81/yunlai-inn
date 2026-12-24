@@ -206,10 +206,11 @@ function drawShowStage(g, x0, y0, n) {
   F('rgba(20,8,4,0.22)', x0 - 1, y0 + 16, 50, 2);   // 台底影子
   if (n >= 3) {   // 綵樓：朱紅木柱、飛簷翹角橫楣、中央金紋小匾、雙拱彩綢
     // 兩根朱漆圓柱與柱礎
-    F('#4a120e', x0 - 2, y0 - 24, 3, 39); F('#4a120e', x0 + 47, y0 - 24, 3, 39);
-    F('#8e221a', x0 - 2, y0 - 24, 2, 38); F('#8e221a', x0 + 47, y0 - 24, 2, 38);
-    F('#c44634', x0 - 2, y0 - 23, 1, 36); F('#c44634', x0 + 47, y0 - 23, 1, 36);
+    F('#4a120e', x0 - 2, y0 - 19, 3, 34); F('#4a120e', x0 + 47, y0 - 19, 3, 34);
+    F('#8e221a', x0 - 2, y0 - 19, 2, 33); F('#8e221a', x0 + 47, y0 - 19, 2, 33);
+    F('#c44634', x0 - 2, y0 - 18, 1, 31); F('#c44634', x0 + 47, y0 - 18, 1, 31);
     F('#3a2418', x0 - 3, y0 + 13, 5, 3); F('#3a2418', x0 + 46, y0 + 13, 5, 3);
+    y0 += 5;   // v201：屋頂降低，後面那排桌子的客人才不會整個頭被屋頂蓋住（畫完屋頂再加回來）
     // 飛簷翹角黛瓦頂
     F('#2a202c', x0 - 6, y0 - 29, 60, 2); F('#46384a', x0 - 5, y0 - 29, 58, 1);
     F('#2a202c', x0 - 8, y0 - 30, 3, 1); F('#2a202c', x0 + 53, y0 - 30, 3, 1);   // 兩端翹角
@@ -227,6 +228,7 @@ function drawShowStage(g, x0, y0, n) {
     }
     F('#f0c040', x0 + 23, y0 - 22, 2, 5); F('#c83428', x0 + 23, y0 - 18, 2, 1);
     F('#f0c040', x0, y0 - 22, 1, 6); F('#f0c040', x0 + 47, y0 - 22, 1, 6);
+    y0 -= 5;
   }
   if (n >= 2) {   // 兩階立體木台階
     F('#3a2010', x0 + 13, y0 + 16, 22, 4);
@@ -261,7 +263,7 @@ function drawShowStage(g, x0, y0, n) {
     F('#2a180c', x0 - 3, y0 + 14, 5, 2); F('#2a180c', x0 + 46, y0 + 14, 5, 2);   // 柱腳座
     const lw = n >= 2 ? 6 : 4, ly = t - (n >= 2 ? 4 : 3);
     for (const lx of [x0 - 1, x0 + 48]) {
-      F('rgba(255,190,90,0.14)', lx - lw / 2 - 2, ly - 1, lw + 4, lw + 3);   // 暖燈暈
+      Lamp201.add(lx, ly + (lw >> 1), 'sm');   // 入夜才有的燈暈
       F('#e0b048', lx - lw / 2, ly - 1, lw, 1);
       F('#b8241e', lx - lw / 2, ly, lw, lw);
       F('#e84836', lx - lw / 2 + 1, ly + 1, lw - 2, lw - 2);
@@ -271,7 +273,7 @@ function drawShowStage(g, x0, y0, n) {
     }
   } else {        // 3 級：柱上宮燈（暖暈＋金框＋紅穗）
     for (const lx of [x0 - 1, x0 + 48]) {
-      F('rgba(255,196,100,0.16)', lx - 5, y0 - 14, 11, 11);
+      Lamp201.add(lx, y0 - 8, 'sm');
       F('#e0b048', lx - 3, y0 - 12, 7, 1); F('#9c1818', lx - 2, y0 - 11, 5, 6);
       F('#e84a3a', lx - 1, y0 - 10, 3, 4); F('#ffe488', lx, y0 - 9, 1, 2);
       F('#e0b048', lx - 3, y0 - 11, 1, 6); F('#e0b048', lx + 3, y0 - 11, 1, 6);
@@ -491,8 +493,16 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       if (Stage.on()) for (const id of State.joined()) {
         if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform' || (G.companions[id].job === 'rest' && Tired115.due(id))) continue;   // 做滿五天、正在休息的人不拉去表演
         if (State.jobCount('perform') >= State.jobMax('perform')) break;
-        const j0 = G.companions[id].job; G.companions[id].job = 'perform';
-        if (State.staffShort()) G.companions[id].job = j0;
+        // v200：原本的崗位會空掉的話（柳如煙常常先被排去櫃檯），從休息的人裡挑一位補上；補不到就不拉這個人
+        const j0 = G.companions[id].job, empty = () => STAFF_JOBS.includes(j0) && !State.jobCount(j0);
+        let sub = null; G.companions[id].job = 'perform';
+        if (empty()) {
+          const at = JOBS[j0].attr;
+          sub = State.joined().filter(x => State.available(x) && G.companions[x].job === 'rest' && !Tired115.due(x) && !Stage.can(x) && Ops.staPct(x) >= 0.25)
+            .sort((a, b) => Ops.autoScore(b, at) - Ops.autoScore(a, at))[0] || null;
+          if (sub) { G.companions[sub].job = j0; Ops.stamp(sub); }
+        }
+        if (State.staffShort() || empty()) { G.companions[id].job = j0; if (sub) G.companions[sub].job = 'rest'; }
       }
       if (Stage.on()) Stage.fix();   // v160：一座台站不下的人換到另一層
       if (UI.renderTabBody) UI.renderTabBody();

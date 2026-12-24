@@ -32,7 +32,7 @@ Object.assign(COMPANIONS, {
 });
 COMPANION_ORDER.push(...RIVAL_IDS);
 Object.assign(OUTING_TALK, {
-  tiangu: ['夜市！夜市一定有賣糖葫蘆！', '晚上的風涼涼的，最適合喝一碗溫溫的甜湯。', '走夜路的時候含一顆糖，就不怕了。……我才沒有怕！'],
+  tiangu: ['我帶了一包糖葫蘆！等一下走累了，一人一串！', '晚上的風涼涼的，最適合喝一碗溫溫的甜湯。', '走夜路的時候含一顆糖，就不怕了。……我才沒有怕！'],
   hailao: ['夜裡看星星認路，是船老大的本事！跟我走！', '這條路沒浪，走起來真不習慣，哈哈哈！', '有妖怪？正好，老子的拳頭癢了！'],
 });
 Object.assign(EX_ROLES, {
@@ -148,9 +148,12 @@ const NEW_SPECIALS = [
   { at: 'rich', e: { id: 'rivals', cat: 'special', name: '不打不相識', icon: '🥊', desc: '來踢館的人，最後都留了下來。',
     hint: '料理踢館的甜姑、戰鬥系踢館的海老大，都加入客棧',
     cond: () => RIVAL_IDS.every(id => G.companions[id]),
-    lines: () => [['narr', '十二月初十的雪夜，客棧大堂熱鬧得不得了。'], ['tiangu', '海老大！{你}的烤魚又烤焦了啦！'], ['hailao', '焦的才香！你的糖水才甜得膩死人！'],
-      ['player', '……你們兩個，今年是來踢館的，還記得嗎？'], ['tiangu', '嘻嘻，對呀！結果館沒踢成，自己倒是被「踢」進來了！'], ['hailao', '哈哈哈！不打不相識！來，乾了這杯！'],
-      ['narr', '這一年還沒過完，桃溪鎮上就已經傳開了：去雲來客棧踢館可得小心，輸了怕是要被留下來打雜吧。']] } },
+    lines: () => [['narr', '十二月初十的雪夜，客棧大堂熱鬧得不得了。'], ['tiangu', '海老大！{你}的烤魚又烤焦了啦！'], ['hailao', '焦的才香！妳的糖水才甜得膩死人！'],
+      // v202：第二輪起自己跟來的（夜市賣紅豆湯的甜姑、把船開進河裡的海老大），沒有踢過館
+      ['player', R52.joined52('tiangu') || R52.joined52('hailao') ? '……你們兩個，當初都沒打算要住下來，還記得嗎？' : '……你們兩個，今年是來踢館的，還記得嗎？'],
+      ['tiangu', R52.joined52('tiangu') ? '嘻嘻，對呀！我本來是要去渡口的，走著走著就走進來了！' : '嘻嘻，對呀！結果館沒踢成，自己倒是被「踢」進來了！'],
+      ['hailao', R52.joined52('hailao') ? '哈哈哈！老子的船到現在還停在河口！不開了！來，乾了這杯！' : '哈哈哈！不打不相識！來，乾了這杯！'],
+      ['narr', R52.joined52('tiangu') || R52.joined52('hailao') ? '這一年還沒過完，桃溪鎮上就已經傳開了：進雲來客棧可得小心，坐下來喝了一碗湯，恐怕就捨不得走了吧。' : '這一年還沒過完，桃溪鎮上就已經傳開了：去雲來客棧踢館可得小心，輸了怕是要被留下來打雜吧。']] } },
   { at: 'rich', e: { id: 'skyinn', cat: 'special', name: '雲上仙樓', icon: '🏯', desc: '客棧高到快碰到雲了。',
     hint: '二周目：客棧擴建到第六級「雲來仙樓」',
     cond: () => G.innLevel >= 6,
@@ -161,7 +164,7 @@ const NEW_SPECIALS = [
   { at: 'rich', e: { id: 'master', cat: 'special', name: '千錘百鍊', icon: '✨', desc: '連妖怪都成了客棧的教頭。',
     hint: `用「魄」把 ${MASTER_N} 個技能練到 Lv5`,
     cond: () => Rivals.maxed() >= MASTER_N,
-    lines: () => [['narr', '年底，夥伴們在後院比劃了一整天。劍光、拳風、符火、湯香……什麼都有。'], ['uncle', '這些招式……比我年輕時在江湖上見過的還要精純。'],
+    lines: () => [['narr', '叔父回來的那一夜，夥伴們把這一年練的招式，在後院一樣一樣比劃給他看。劍光、拳風、符火、湯香……什麼都有。'], ['uncle', '這些招式……比我年輕時在江湖上見過的還要精純。'],
       ['uncle', '{P}，你是怎麼讓大家練成這樣的？'], ['player', '打了很多妖怪，收了很多「魄」。'],
       ['uncle', '……哈哈，好一個掌櫃，連妖怪都成了客棧的教頭。'], ['narr', '我想，往後桃溪鎮方圓百里，大概再也沒有妖物敢隨便靠近了吧。']] } },
 ];
@@ -176,8 +179,6 @@ SPECIAL_ORDER.push(...ENDINGS.filter(e => e.cat === 'special').map(e => e.id));
 
 // ---------- 邏輯 ----------
 const Rivals = {
-  def(id) { return RIVALS.find(r => r.id === id); },
-  is(id) { return RIVAL_IDS.includes(id); },
   // 贏了踢館、還沒加入、還沒來過 → 當晚上門
   check() {
     if (typeof G === 'undefined' || !G || !G.duelResults) return [];
@@ -192,7 +193,6 @@ const Rivals = {
     }
     return came;
   },
-  visiting(id) { return (G.visitors || []).some(v => v.id === id && !G.companions[id]); },
   maxed() {
     let n = 0;
     const m = (G && G.skLv) || {};

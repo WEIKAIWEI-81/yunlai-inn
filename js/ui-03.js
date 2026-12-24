@@ -70,16 +70,12 @@ const Menu42 = {
       { text: on ? '移出菜單' : isFull ? '菜單已滿' : '加入菜單', cls: on ? '' : 'primary', disabled: isFull, fn: () => UI.toggleMenu(id) },
     ], { cls: 'mg42-modal' });
   },
-  full0: null,
 };
 
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const install = () => {
-    if (typeof UI === 'undefined' || !UI.recipeCard || UI.recipeCard._m42) return;
-    Menu42.full0 = UI.recipeCard;
-    UI.recipeCard = function (id, on) { return Menu42.cell(id, on); };
-    UI.recipeCard._m42 = true;
+    if (typeof UI === 'undefined') return;
     const tm0 = Layers.below('UI.tabMenu', 'v42menu', UI);
     Layers.add('UI.tabMenu', 'v42menu', function () { return tm0.apply(this, arguments).replace('<div class="rgrid">', '<div class="rgrid mg42">').replace('title="點一下加入或移出菜單"', 'title="點一道菜看詳細；右上角的按鈕直接加入或移出"'); }, UI);
     UI.onAct('menu42', function (a, ds, _el, next) {
@@ -130,24 +126,26 @@ const Set43 = {
     const on = typeof Sfx !== 'undefined' && Sfx.on;
     const seg = (act, list, cur) => `<span class="s43-seg">${list.map(([v, t]) => `<button class="btn sm ${cur === v ? 'primary' : ''}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</span>`;
     return `<div class="s43">
+      <h2>設定</h2>
       <h3>音樂</h3>
-      <div class="s43-row"><span>播放</span>${seg('s43music', [['off', '關閉'], ['mp3', 'MP3'], ['syn', '程式合成']], m)}</div>
+      <div class="s43-row"><span>播放</span>${seg('s43music', [['off', '關'], ['mp3', 'MP3'], ['syn', '程式合成']], m)}</div>
       <div class="s43-row"><span>音量</span><input type="range" min="0" max="100" step="1" value="${mv}" data-s43="music" aria-label="音樂音量"><b class="s43-v">${mv}</b></div>
       <h3>音效</h3>
-      <div class="s43-row"><span>播放</span>${seg('s43sfx', [['off', '關閉'], ['on', '開啟']], on ? 'on' : 'off')}</div>
+      <div class="s43-row"><span>播放</span>${seg('s43sfx', [['off', '關'], ['on', '開']], on ? 'on' : 'off')}</div>
       <div class="s43-row"><span>音量</span><input type="range" min="0" max="100" step="1" value="${sv}" data-s43="sfx" aria-label="音效音量"><b class="s43-v">${sv}</b></div>
       <h3>字型</h3>
       <div class="s43-row"><span>文字</span>${seg('s43font', [['px', '像素字'], ['clear', '清晰字']], Set43.font)}</div>
       <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
       ${Seen197.shown() ? `<h3>劇情</h3>
-      <div class="s43-row"><span>重複</span>${seg('s43seen', [['on', '自動跳過'], ['off', '再演一次']], Set43.seen ? 'on' : 'off')}</div>
-      <p class="hint">前幾輪演過的劇情。主線每一輪都會演。</p>` : ''}
+      <div class="s43-row"><span>演過的</span>${seg('s43seen', [['on', '自動跳過'], ['off', '再演一次']], Set43.seen ? 'on' : 'off')}</div>
+      <p class="hint">前幾輪演過的支線和節日可以自動跳過，該拿的東西照樣拿得到。主線每一輪都會演。</p>` : ''}
       ${typeof IOS29 !== 'undefined' && IOS29.canFs && IOS29.canFs() ? `<h3>畫面</h3>
       <div class="s43-row"><span>大小</span>${seg('s43fs', [['off', '一般'], ['on', '全螢幕']], IOS29.fsOn() ? 'on' : 'off')}</div>` : ''}
+      ${Game.phase && Game.phase !== 'title' ? '<h3>說明</h3><div class="s43-row"><button class="btn sm" data-act="s43howto">遊戲說明</button></div>' : ''}
     </div>`;
   },
   open() {
-    const btns = [{ text: '關閉', cls: 'primary' }];
+    const btns = [{ text: '關閉' }];
     if (typeof Game !== 'undefined' && Game.phase && Game.phase !== 'title') btns.unshift({ text: '回到開始畫面', cls: 's84-home', fn: () => Set43.home() });   // v84：遊戲中才有
     UI.modal(Set43.html(), btns, { cls: 's43-modal' });
   },
@@ -270,22 +268,6 @@ const Stick43 = {
     const L = Set43.sfxLevel();
     Synth.sfxBus.gain.setTargetAtTime(Math.min(1, L * 1.1 + (L > 0 ? 0.05 : 0)), Synth.ctx.currentTime, 0.05);
   };
-  if (typeof Sfx !== 'undefined') {
-    Sfx.ready = function () {
-      if (!Sfx.on || typeof Synth === 'undefined' || !Synth.ok() || Set43.sfxLevel() <= 0) return false;
-      if (typeof BGM !== 'undefined' && (!BGM.unlocked || BGM.hidden)) return false;
-      if (!Synth.init()) return false;
-      Synth.resume();
-      if (!Sfx.bus) {
-        const C = Synth.ctx;
-        const lim = C.createDynamicsCompressor();
-        lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.12;
-        lim.connect(Synth.sfxBus);
-        Sfx.bus = C.createGain(); Sfx.bus.gain.value = 0.85; Sfx.bus.connect(lim);
-      }
-      return true;
-    };
-  }
 
   // Esc、點外面暗處：關掉有 × 的彈窗
   document.addEventListener('keydown', (e) => {
@@ -308,6 +290,8 @@ const Stick43 = {
     const t = e.target; if (!t || !t.dataset || !t.dataset.s43) return;
     const v = Math.max(0, Math.min(100, +t.value || 0)) / 100;
     const out = t.parentElement && t.parentElement.querySelector('.s43-v'); if (out) out.textContent = Math.round(v * 100);
+    // 還沒調過音效音量的，先固定成現在聽到的大小：原本跟著音樂走，把音樂拉到 0 連音效、環境音都會不見
+    if (t.dataset.s43 === 'music' && Set43.sfxVol == null) { Set43.sfxVol = BGM.vol; Set43.save(); }
     if (t.dataset.s43 === 'music' && typeof BGM !== 'undefined') { BGM.unlock(); BGM.setVol(v); if (v === 0) BGM.muted = true; BGM.save(); BGM.paint(); }
     if (t.dataset.s43 === 'sfx') { Set43.sfxVol = v; Set43.save(); if (typeof Synth !== 'undefined') Synth.vol(); }
   });
@@ -359,13 +343,23 @@ const Stick43 = {
           UI.confirm = c0;
           const fixes = [];
           const empty = G.menu.filter(id => State.servings(id) === 0);
-          if (empty.length && UI.restock && State.restockPlan) {
-            const cost = State.restockPlan(5).cost;
-            if (cost > 0) fixes.push({ text: `補食材（${cost} 文）`, fn: () => { UI.restock(5); setTimeout(() => Game.openBusiness(), 0); } });
+          const few = Open203.short();
+          if ((empty.length || few) && UI.restock && State.restockPlan) {
+            // v203：錢不夠每道補五份就少補幾份；連一份都買不起，按鈕變灰並寫原因（以前按了只會回到同一個視窗）
+            let n = 5, cost = State.restockPlan(5).cost;
+            while (n > 1 && cost > G.money) cost = State.restockPlan(--n).cost;
+            if (cost > G.money) fixes.push({ text: `補食材（要 ${cost} 文，錢不夠）`, disabled: true });
+            else if (cost > 0) fixes.push({ text: `補食材（${cost} 文）`, fn: () => { UI.restock(n); Open203.day = G.day; setTimeout(() => Game.openBusiness(), 0); } });
           }
-          if ((!State.jobCount('cook') || !State.jobCount('desk')) && UI.autoJobs) fixes.push({ text: '自動安排夥計', fn: () => { UI.autoJobs(); UI.renderTabBody && UI.renderTabBody(); setTimeout(() => Game.openBusiness(), 0); } });
+          // v203：派得動的人夠才附「自動安排夥計」；沒人掌勺又全都太累，換成「今日公休」（以前按了自動安排還是沒人，又回到同一個視窗）
+          const cook = State.jobCount('cook'), can = Open203.staff();
+          if ((!cook || !State.jobCount('desk')) && UI.autoJobs && can >= (cook ? 3 : 1)) fixes.push({ text: '自動安排夥計', fn: () => { UI.autoJobs(); UI.renderTabBody && UI.renderTabBody(); setTimeout(() => Game.openBusiness(), 0); } });
+          else if (!cook) fixes.unshift({ text: '今日公休', fn: () => setTimeout(() => UI.act('restDay', {}), 0) });
           if (!fixes.length) return c0.apply(this, arguments);
-          UI.modal(`<p>${text}</p>`, [{ text: '取消' }, ...fixes, { text: yesText || '確定', cls: 'primary', fn: yes }]);
+          // v203：沒人掌勺、菜單有一半以上做不出來，或剩下的食材明顯不夠，紅色放在補救的按鈕上，「照樣開門」用一般的樣子（位置都不變）
+          const fix = fixes.find(f => !f.disabled), bad = fix && (!cook || few || empty.length * 2 >= G.menu.length);
+          if (bad) fix.cls = 'primary';
+          UI.modal(`<p>${text}</p>`, [{ text: '取消' }, ...fixes, { text: yesText || '確定', cls: bad ? '' : 'primary', fn: yes }]);
         };
         try { return ob0.apply(this, arguments); } finally { UI.confirm = c0; }
       }, Game);

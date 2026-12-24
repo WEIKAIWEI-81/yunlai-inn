@@ -77,6 +77,7 @@ const Hearts = {
 };
 
 // 第 100 點好感時（v103 以前是 95），任務還沒完成：劍無歸可以先拜師；瑤光說心願還沒完成
+//   （v45pact 起心意事件不先擋下來，改演 story-06 的 PACT，這兩段不會播，只留著文字）
 const HEART_WAIT = {
   yan: () => {
     const c = G.companions.yan, R = ROMANCE.yan;
@@ -105,15 +106,6 @@ const HEART_ASK = {
   },
 };
 
-// 第 100 點好感（v103 以前是 95）：任務沒完成就先擋下（UI.checkBond 一開頭會問這裡；回傳要播的對話，或 'skip'，或 null＝照常）
-Hearts.gate = function (id) {
-  const c = G.companions[id];
-  if (!HEART_Q[id] || !c || c.bonds !== 3 || c.aff < 100 || Hearts.over(id) || Hearts.ready(id) || (G.partner && G.partner !== id)) return null;
-  const H = Hearts.st(id);
-  if (H.wait != null) return 'skip';
-  H.wait = G.day;
-  return HEART_WAIT[id]();
-};
 (function () {
   const baseHeart = Layers.below('Story.heartEvent', 'hearts', Story);
   Layers.add('Story.heartEvent', 'hearts', function (id) {
@@ -135,7 +127,7 @@ EPI_TIERS.yan.love = '劍無歸說他不回孤峰劍冢了。往後每年初雪�
 // ---------------- 早上的劇情 ----------------
 STORY_DAYS.push(
   { id: 'h_yan_start', cond: () => { const c = G.companions.yan; return !!c && c.bonds >= 2 && !Hearts.over('yan'); },
-    lines: () => [['narr', '清晨，後院飄著茶香。劍無歸一個人坐在石桌前，桌上擺著兩隻茶杯。'], ['player', '在等人嗎？'], ['yan', '……三百年前，山下擺茶攤的那位故人跟我約好，要用流霞仙島的雲頂茶和劍心崖的雪水，替我泡一壺「歸來茶」。'], ['yan', '他說：「等你哪天不想再一個人了，就回來喝。」'], ['yan', '可等我封了劍冢山門、再下山找他的時候，山腳的茶攤早就空了。那壺茶，到最後還是沒能喝上。'], ['yan', '流霞仙島，凡人是上不去的。至於劍心崖……那裡有我不想見到的東西。'],
+    lines: () => [['narr', '清晨，後院飄著茶香。劍無歸一個人坐在石桌前，桌上擺著兩隻茶杯。'], ['player', '在等人嗎？'], ['yan', '……三百年前，山下擺茶攤的那位故人跟我約好，要用流霞仙島的雲頂茶和劍心崖的雪水，替我泡一壺「歸來茶」。'], ['yan', '他說：「等{你}哪天不想再一個人了，就回來喝。」'], ['yan', '可等我封了劍冢山門、再下山找他的時候，山腳的茶攤早就空了。那壺茶，到最後還是沒能喝上。'], ['yan', '流霞仙島，凡人是上不去的。至於劍心崖……那裡有我不想見到的東西。'],
     ['player', '劍心崖那裡有什麼？'], ['narr', '他把第二隻茶杯推到你面前，裡面是空的。']],
     now: () => { Hearts.st('yan').start = G.day; } },
   { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.stock.cloudtea || 0) >= 1 && (G.weather === 'snow' || G.day >= SD(12, 1)),
@@ -158,7 +150,7 @@ Object.assign(EX_EVENTS, {
   h_yan_demon: { floors: ['j3'], weight: 40, boss: 'yandemon', cond: (x) => x.with('yan') && Hearts.st('yan').start != null && x.flag('yanTeaLeaf') && !x.boss('yandemon'), make: (x) => ({
     title: '劍心魔', text: '崖邊的巨劍前面，站著一個白衣白髮的人影，長得和劍無歸一模一樣。劍無歸停下腳步：「三百年前，我就是在這裡把自己的心封進劍裡的。那是我留下來的心魔。」',
     choices: [
-      { text: '「我們陪你一起。」（迎戰）', fn: () => { x.fight('yandemon'); return '劍無歸拔出了劍。這一次，他不是一個人。'; } },
+      { text: '「我們陪{你}一起。」（迎戰）', fn: () => { x.fight('yandemon'); return '劍無歸拔出了劍。這一次，他不是一個人。'; } },
       { text: '先撤退，養足精神再來', fn: () => '人影沒有追上來。它只是站在原地，看著劍無歸。' },
     ] }) },
   h_yao_pool: { floors: ['w3'], weight: 40, cond: (x) => x.with('yaoguang') && Hearts.on('yaoguang') && Hearts.lamps() >= YAO_LAMPS && !x.flag('yaoPool')
@@ -175,7 +167,6 @@ QUESTS.push(
   { id: 'h_yan', kind: 'side', name: HEART_Q.yan.name, cast: ['yan'], reward: '劍無歸的心意', teaser: '',
     desc: '三百年前，有人跟劍無歸約好，要用流霞仙島的雲頂茶、劍心崖的雪水泡一壺「歸來茶」。可是那個人沒有等到他。',
     started: () => Hearts.st('yan').start != null,
-    result: () => G.partner === 'yan' ? '戀人' : G.family && G.family.yan ? '師徒' : G.confidant && G.confidant.yan ? '知己' : null,
     steps: [
       { text: '聽劍無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
       { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '劍無歸知道流霞仙島怎麼走；他要同行' },
@@ -186,7 +177,6 @@ QUESTS.push(
   { id: 'h_yao', kind: 'side', name: HEART_Q.yaoguang.name, cast: ['yaoguang'], reward: '瑤光的心意', teaser: '',
     desc: '墜到凡間的星星，除夕一定要回到天上。除非她在人間點亮七盞星燈，再讓天上的姊姊們看見。',
     started: () => Hearts.st('yaoguang').start != null,
-    result: () => G.partner === 'yaoguang' ? '戀人' : G.confidant && G.confidant.yaoguang ? '知己' : null,
     steps: [
       { text: '聽瑤光說起天上的規矩', done: () => Hearts.st('yaoguang').start != null },
       { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次同行，點亮一盞' },
@@ -218,7 +208,6 @@ for (const id of Object.keys(LEGENDS)) LEGENDS[id].arrive = 1;
 Legends.roomOf = (id) => G.rooms.findIndex(r => r.occ === 'L:' + id || r.hold === 'L:' + id);
 Legends.freeRoom = () => { const i = G.rooms.findIndex(r => !r.occ && !r.hold && !r.dirty); return i >= 0 ? i : G.rooms.findIndex(r => !r.occ && !r.hold); };
 Legends.leavingRoom = () => G.rooms.findIndex(r => !r.hold && typeof r.occ === 'number' && (G.lodgers.find(l => l.id === r.occ) || {}).checkout);
-Legends.isRoom = (r) => (typeof r.occ === 'string' && r.occ.startsWith('L:')) || !!r.hold;
 // 住進客房（沒有空房就訂下今天退房的那一間）／退房。v184：兩位合不來的傳說夥伴也用這兩個（story-11 的 Pair184）
 Legends.takeRoom = (id) => {
   if (Legends.roomOf(id) >= 0) return;

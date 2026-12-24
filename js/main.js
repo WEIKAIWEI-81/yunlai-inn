@@ -34,13 +34,13 @@ const Game = {
         <div class="title-sub">～ 仙俠客棧經營物語 ～</div>${window.BUILD ? `<div class="title-ver" style="font-size:11px;opacity:.6;margin-top:2px">版本 ${window.BUILD}</div>` : ''}
         <div class="title-btns">
           ${has ? '<button class="btn big primary" data-act="continue">繼續遊戲</button>' : ''}
-          ${rec ? `<button class="btn big ${has ? '' : 'primary'}" data-act="ngGame">二周目・第 ${rec.cycle + 1} 輪</button>` : ''}
+          ${rec ? `<button class="btn big ${has ? '' : 'primary'}" data-act="ngGame">開始第 ${rec.cycle + 1} 周目</button>` : ''}
           <button class="btn big ${rec || has ? '' : 'primary'}" data-act="newGame">${rec ? '從頭開始（不繼承）' : '開始新遊戲'}</button>
           ${has ? '' : '<button class="btn big" data-act="continue" disabled>繼續遊戲</button>'}
           ${typeof Endings !== 'undefined' ? `<button class="btn big" data-act="gallery">🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></button>` : ''}
           <button class="btn big" data-act="howto">遊戲說明</button>
         </div>
-        ${rec ? `<div class="title-rec">上一輪：${U.esc(rec.name)}・${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}${rec.trueEnd ? '・真結局' : ''}・二周目會繼承技能、能力、食材、銀兩與傳聞</div>` : ''}
+        ${rec ? `<div class="title-rec">上一輪：${U.esc(rec.name)}・${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}${rec.trueEnd ? '・真結局' : ''}・下一周目會繼承技能、能力、食材、銀兩與傳聞</div>` : ''}
         <div class="title-foot">原創作品・靈感來自經典客棧經營遊戲</div>
       </div>
     </div>`;
@@ -63,7 +63,7 @@ const Game = {
       ${State.hasSave() ? '<p class="hint red">開始新遊戲會覆蓋原本的存檔。</p>' : ''}`,
       [{ text: '取消' }, { text: rec ? '下一步：查看繼承 ▶' : '開始！', cls: 'primary', keep: true, fn: () => UI.act('startNamed', {}) }]);
     UI._gender = g0;
-    setTimeout(() => { const i = $('#name-input'); if (i) { i.focus(); i.select(); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) UI.act('startNamed', {}); e.stopPropagation(); }); } }, 50);   // v183：用注音、拼音選字時按的 Enter 不算
+    setTimeout(() => { const i = $('#name-input'); if (i) { i.focus(); i.select(); i.addEventListener('click', () => setTimeout(() => { if (i.value === i.defaultValue) i.select(); }, 0), { once: true }); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) UI.act('startNamed', {}); e.stopPropagation(); }); } }, 50);   // v183：用注音、拼音選字時按的 Enter 不算；v203：手機要點一下才打得了字，第一次點就把預設的名字選起來
   },
 
   // v15：二周目的繼承（全部自動帶過去，這裡只是讓玩家看一眼）
@@ -100,6 +100,8 @@ const Game = {
   afterRewind(from, d, id) {
     UI.closeModal();
     Explore.run = null;
+    // 被撕掉的那幾天還留在記憶體裡的東西：學會的招式（重新學會時照樣跳卡片）、踢館當天鎖住的對手、那天自動買材料花的錢
+    Fanfare.log = Fanfare.log.filter(x => x.day < d); Fanfare.seen = {}; Duel31.lock = null; MenuBuy128.note = null;
     this.phase = 'prep';
     UI.tab = 'menu';
     $('#panel').innerHTML = '';
@@ -213,9 +215,11 @@ const Game = {
       if (typeof Hearts !== 'undefined' && Hearts.duelToday()) Hearts.duel(duel); else duel();
     };
     const warns = [];
-    if (!State.jobCount('cook')) warns.push('沒有人掌勺，客人點了菜也沒人做！');
+    if (!State.jobCount('cook')) warns.push(Open203.staff() ? '沒有人掌勺，客人點了菜也沒人做！' : '沒有人掌勺，大家都太累了。');
     const empty = G.menu.filter(id => State.servings(id) === 0);
     if (empty.length) warns.push(`這些菜沒有食材：${empty.map(id => RECIPE[id].name).join('、')}`);
+    const few = Open203.short();   // v203
+    if (few) warns.push(`剩下的食材只夠做 ${few[0]} 份菜，今天大概會來 ${few[1]} 桌客人。`);
     if (!State.jobCount('desk')) warns.push('櫃檯沒人，投宿的旅客無法入住。');
     if (State.staffShort()) warns.push(`人手不足：「${State.level().name}」至少要 ${State.staffNeed()} 個人顧店，目前只有 ${State.staffNow()} 人（大家手腳會變慢）。`);   // v16
     if (warns.length) UI.confirm(`<b>確定要開門嗎？</b><ul>${warns.map(w => `<li>${w}</li>`).join('')}</ul>`, go, '照樣開門');
@@ -266,8 +270,8 @@ const Game = {
     { const br = typeof Brew !== 'undefined' ? Brew.dayRumor() : null; if (br) extra += `<div class="rumor">💊 有位走方郎中在店裡歇腳，聊起一帖藥方：「${U.esc(br.text)}」<small>（已記在「製作」頁的配藥）</small></div>`; }   // v37
     const newTitle = State.repTitle();
     if (newTitle !== prevTitle && G.rep > 0) extra += `<div class="rumor good">${s.repDelta >= 0 ? `🎉 客棧名聲提升為「${newTitle}」！` : `📉 客棧名聲跌落為「${newTitle}」……`}</div>`;
-    const nx = INN_LEVELS[G.innLevel + 1];
-    if (nx && G.money >= nx.cost && G.rep >= nx.rep) extra += `<div class="rumor good">🏮 客棧可以升級為「${nx.name}」了！到「客棧」頁看看。</div>`;
+    const nx = State.nextLevel();   // 六級要二周目；石材也要夠，不然過去看按鈕是灰的
+    if (nx && G.money >= nx.cost && G.rep >= nx.rep && G.stone >= (nx.stone || 0)) extra += `<div class="rumor good">🏮 客棧可以升級為「${nx.name}」了！到「客棧」頁看看。</div>`;
     if (s.banquet && typeof Banquet !== 'undefined') extra = Banquet.summaryHTML(s) + extra;
     UI.renderTop();
     UI.showSummary(s, extra, () => {
@@ -289,7 +293,7 @@ const Game = {
     const bqNote = typeof Banquet !== 'undefined' ? Banquet.onRest() : null;
     const co = State.quickCheckouts();
     G.history.push({ day: G.day, income: 0, rep: G.rep, rest: true });
-    UI.modal(`<h2>公休一日・${State.dateStr()}</h2><p>今天客棧沒有開門。大家睡了個懶覺，在鎮上逛了逛，精神好多了。</p><p class="g">所有夥計體力 +45、好感 +1，客房都打掃乾淨了。</p>${bqNote ? `<p class="red">🏮 ${U.esc(bqNote)}</p>` : ''}${co.length ? `<h3>住客退房</h3><ul class="reviews">${co.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul>` : ''}`,
+    UI.modal(`<h2>公休一日・${State.dateStr()}</h2><p>今天客棧沒有開門。大家睡了個懶覺，在鎮上逛了逛，精神好多了。</p><p class="g">所有夥計恢復了將近一半的體力，好感 +1，客房都打掃乾淨了。</p>${bqNote ? `<p class="red">🏮 ${U.esc(bqNote)}</p>` : ''}${co.length ? `<h3>住客退房</h3><ul class="reviews">${co.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul>` : ''}`,
       [{ text: '進入夜晚 ▶', cls: 'primary', fn: () => { if (G.day >= TOTAL_DAYS - 1) this.ending(); else this.toNight(); } }], { noClose: true });
   },
 
@@ -331,26 +335,23 @@ const Game = {
     // v198：先認出人，再說玄尾的事
     const jiuKnown = !!(G.companions.jiu && G.companions.jiu.aff >= 60);
     if (jiuKnown) {
-      lines.push(['jiu', '……是你。']);
+      lines.push(['jiu', '……是{你}。']);
       lines.push(['uncle', '小狐狸？……好久不見了。有沒有吃飽？傷口還疼嗎？']);
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
-    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前你救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
+    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前{你}救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
     if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安安靜靜的，鎮上的人說，再也沒聽過夜哭聲了。']);
     else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事，明年得好好查一查。']);
-    if (MR.m1 === 'best') lines.push(['uncle', '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
+    const newLian = R52.joined52('lian');   // v202：第二輪起阿蓮是叔父出門以後才來的，年底是頭一次見面
+    if (MR.m1 === 'best') lines.push(['uncle', newLian ? '林家的事，我在路上就聽說了。……妳就是阿蓮吧？妳爺爺可以瞑目了。' : '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
     else if (MR.m1 === 'good') lines.push(['uncle', '林家的冤屈，總算有人替他們說話了。剩下的，叔父陪你們慢慢討。']);
-    else lines.push(['uncle', '金大福那個老狐狸……阿蓮，林家的事，叔父不會忘的。']);
-    if (G.partner && G.companions[G.partner]) {
-      lines.push(['uncle', `對了……${COMPANIONS[G.partner].name}，怎麼一直站在你身邊？`]);
-      lines.push([G.partner, '……雲伯好。']);
-      lines.push(['uncle', '哦——原來如此！哈哈哈，好、好！這一年，你得到的可不只是名聲啊。']);
-    }
+    else lines.push(['uncle', newLian ? '我在路上聽說，林家的孩子在我們店裡掌勺。……妳就是阿蓮吧？金大福那個老狐狸做的事，還有林家的事，叔父不會忘的。' : '金大福那個老狐狸……阿蓮，林家的事，叔父不會忘的。']);
+    lines.push(...Home202.lines());   // v202：打破的花瓶、斷過的鍋鏟，還有戀人跟叔父打招呼（story-11 的 v202story）
     if (SG) lines.push(...Saga.endingLines(MR));
     const trueEnd = done === (SG ? SAGA_IDS.length : 3) && rep >= 2500;
     const rec = typeof Cycle !== 'undefined' ? Cycle.recordClear(EV, trueEnd) : null;   // v14：通關紀錄（二周目用）
-    // 通關紀錄寫好了才刪存檔：萬一紀錄出錯，存檔還在，重新整理可以再過一次年底
-    if (rec || typeof Cycle === 'undefined') State.clearSave();
+    // 通關紀錄寫好了才刪存檔：萬一紀錄出錯，或空間不夠寫不進去，存檔還在，重新整理可以再過一次年底
+    if (typeof Cycle === 'undefined' || Cycle.recorded(rec)) State.clearSave();
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...EV.rank.lines);
     if (trueEnd) lines.push(['uncle', '井還在，燈還亮著，六根釘子都插緊了，你爹的話你也聽到了……這一年你做的事，比我這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算名副其實了。']);
@@ -397,7 +398,7 @@ const Game = {
         <p class="hint">支線　${sides}</p>
         <h3>後日談</h3><ul class="epilogues">${eps}</ul>
         ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
-        ${rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、劍無歸「茶約」與瑤光「星願」兩段戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}
+        ${rec && !Cycle.recorded(rec) ? '<div class="ng-next">瀏覽器的儲存空間不夠，通關紀錄沒有存進去。這一輪的存檔還留著：刪掉用不到的手動存檔，再從開始畫面按「繼續遊戲」，把最後一天重新過一次。</div>' : rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、劍無歸「茶約」與瑤光「星願」兩段戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}
         <div class="title-btns"><button class="btn big" data-act="journal">📜 經營手札</button>${typeof Endings !== 'undefined' ? '<button class="btn big" data-act="gallery">🎞 結局畫廊</button>' : ''}<button class="btn big primary" data-act="toTitle">回到標題</button></div>
       </div>
     </div>`;
@@ -410,14 +411,14 @@ const Game = {
   loop(now) {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (document.body.dataset.phase !== this.phase) document.body.dataset.phase = this.phase; // 給手機版面判斷目前階段
+    if (document.body.dataset.phase !== this.phase) { document.body.dataset.phase = this.phase; Hold203.paused = false; setTimeout(Mob42.panelTop, 60); } // 給手機版面判斷目前階段；v203：換了階段，面板從頭看
     if (typeof ANIM !== 'undefined') ANIM.t += dt;   // v42：小動畫的現實時間
     try {
       if (this.phase === 'explore') {
         Explore.update(dt);
         Explore.draw(this.ctx);
       } else if (this.phase === 'business') {
-        Sim.update(dt);
+        if (!Hold203.on()) Sim.update(dt);   // v203：設定、存檔這些視窗開著，或按了「暫停」，時間就停住（ui-07 的 Hold203）
         Sim.draw(this.ctx);
         this.hudT += dt;
         if (this.hudT > 0.15) { this.hudT = 0; UI.updateBusinessHUD(); }

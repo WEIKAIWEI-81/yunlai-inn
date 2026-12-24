@@ -21,7 +21,7 @@ const Sfx = {
 
   now() { return typeof performance !== 'undefined' ? performance.now() : Date.now(); },
   ready() {
-    if (!Sfx.on || typeof Synth === 'undefined' || !Synth.ok() || Synth.level() <= 0) return false;
+    if (!Sfx.on || typeof Synth === 'undefined' || !Synth.ok() || (typeof Set43 !== 'undefined' ? Set43.sfxLevel() : Synth.level()) <= 0) return false;   // v43 起音效有自己的音量
     if (typeof BGM !== 'undefined' && (!BGM.unlocked || BGM.hidden)) return false;
     if (!Synth.init()) return false;
     Synth.resume();
@@ -404,12 +404,9 @@ Object.assign(Sfx, {
 
 // ---------- 掛接 ----------
 (function () {
-  // 設定：讀回音效開關；BGM 存檔時把 sfx 欄位一起寫回去
+  // 設定：讀回音效開關（寫回去在 BGM.save、Sfx.setOn）
   try { const s = JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem('yunlai_bgm')) || 'null'); if (s && s.sfx === false) Sfx.on = false; } catch (e) { Dbg.err(e); }
   if (typeof BGM !== 'undefined') {
-    if (BGM.save) {
-      BGM.save = function () { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: !!BGM.preferSyn, sfx: Sfx.on })); } catch (e) { Dbg.err(e); } };   // v42c：連 MIDI 的選擇一起存
-    }
     if (BGM.build) { const b0 = Layers.below('BGM.build', 'v25sfx', BGM); Layers.add('BGM.build', 'v25sfx', function () { const w = b0.apply(this, arguments); Sfx.mountBtn(); return w; }, BGM); }
     if (BGM.mount) { const m0 = Layers.below('BGM.mount', 'v25sfx', BGM); Layers.add('BGM.mount', 'v25sfx', function () { const out = m0.apply(this, arguments); Sfx.mountBtn(); return out; }, BGM); }
   }

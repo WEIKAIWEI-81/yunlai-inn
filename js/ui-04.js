@@ -217,17 +217,6 @@ const Ms49 = {
         (m, head, id, img) => Ms49.full(id) ? `${head}<span class="ms49f" title="熟練度已滿">${img}</span>` : m);
     }, UI);
   }
-  // 菜譜圖鑑
-  for (const fn of ['tabResearch', 'bookHTML', 'cookbookHTML']) {
-    if (typeof UI[fn] !== 'function') continue;
-    const f0 = UI[fn];
-    UI[fn] = function () {
-      const out = f0.apply(this, arguments);
-      if (typeof out !== 'string') return out;
-      return out.replace(/(<div class="book " data-act="bookSrc" data-id="([^"]+)"[^>]*>)(<img class="pxicon[^>]*>)/g,
-        (m, head, id, img) => Ms49.full(id) ? `${head}<span class="ms49f" title="熟練度已滿">${img}</span>` : m);
-    };
-  }
 })();
 
 ;
@@ -330,8 +319,6 @@ const Tip55 = {
 };
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  // Tip33 讀 title 的地方也改讀 data-tip
-  if (typeof Tip33 !== 'undefined') Tip33.textOf = (el) => el.getAttribute('data-tip') || el.getAttribute('title') || '';
   const start = () => {
     Tip55.sweep(document.body);
     // 沒有瀏覽器的環境（無頭測試）到這裡為止，不要丟錯誤讓同一支檔案後面的段落跟著停掉
@@ -348,11 +335,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       const el = e.target.closest && e.target.closest('[data-tip]');
       if (el === Tip55.cur) return;
       Tip55.hide();
+      if (Tip55.at && Math.hypot(e.clientX - Tip55.at.x, e.clientY - Tip55.at.y) < 4) return;   // v203：剛按完、滑鼠沒動，是底下的畫面換掉了
+      Tip55.at = null;
       if (!el) return;
       Tip55.cur = el;
       Tip55.timer = setTimeout(() => { if (Tip55.cur === el) Tip55.show(el); }, Tip55.DELAY);
     }, true);
-    document.addEventListener('mousedown', () => Tip55.hide(), true);
+    document.addEventListener('mousedown', (e) => { Tip55.hide(); Tip55.at = { x: e.clientX, y: e.clientY }; }, true);
     window.addEventListener('scroll', () => Tip55.hide(), true);
     window.addEventListener('blur', () => Tip55.hide());
   };
@@ -474,15 +463,7 @@ const EL56UI = {
         return c;
       } catch (e) { return src; }
     }, SKI47);
-    // 技能的簡易說明：技能說明的第一句（去掉升級加成那段）
-    SKI47.brief = function (s) {
-      if (!s) return '';
-      let d = typeof s.desc === 'function' ? s.desc() : s.desc;
-      d = String(d || '').replace(/<[^>]*>/g, '').replace(/〔[^〕]*〕/g, '').trim();
-      d = d.split('；')[0].replace(/[。，、：]$/, '');
-      if (d.length > 38) { const cut = Math.max(d.lastIndexOf('，', 38), d.lastIndexOf('、', 38)); d = cut > 12 ? d.slice(0, cut) : d.slice(0, 38) + '…'; }
-      return d;
-    };
+    // SKI47.brief（圖示上的簡短提示）在 battle-08 的 v75desc
     SKI47.tip = function (s, id, extra) {
       const b = SKI47.brief(s);
       return `${s.name}（${SKI47.label(s, id)}）${extra || ''}${b ? '\n' + b : ''}`;
@@ -501,15 +482,6 @@ const EL56UI = {
     }, SKI47);
   }
   // —— 兵器、防具 ——
-  if (typeof Armory !== 'undefined' && Armory.statText) {
-    const st0 = Layers.below('Armory.statText', 'v56ui', Armory);
-    Layers.add('Armory.statText', 'v56ui', function (w) {
-      const t = st0.apply(this, arguments);
-      const k = w && (w.id || Object.keys(WEAPONS).find((x) => WEAPONS[x] === w));
-      const el = k && EL56.WEAPON[k];
-      return el && el !== 'wu' && EL56UI.gearText ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;   // v100：平常不寫（名字前面有屬性方塊）
-    }, Armory);
-  }
   // 兵器、防具的小圖示：滑鼠移上去看名稱、能力和屬性
   // v130b：說明文字裡可能有帶 data-tip 的小標籤（冶煉的特殊能力），提示是純文字，換成「名字（說明）」，其他標籤拿掉
   const plain = (t) => String(t || '').replace(/<span[^>]*data-tip="([^"]*)"[^>]*>([\s\S]*?)<\/span>/g, '$2（$1）').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -523,15 +495,6 @@ const EL56UI = {
   if (typeof Armor !== 'undefined' && Armor.icon) {
     const ia0 = Layers.below('Armor.icon', 'v56ui', Armor);
     Layers.add('Armor.icon', 'v56ui', function (a) { const h = ia0.apply(this, arguments); try { return a && a.name ? iconTip(h, a.name, (Armor.statText ? Armor.statText(a) : '') + elTxt(EL56.ARMOR[keyOf(typeof ARMORS !== 'undefined' ? ARMORS : null, a)])) : h; } catch (e) { return h; } }, Armor);
-  }
-  if (typeof Armor !== 'undefined' && Armor.statText) {
-    const sa0 = Layers.below('Armor.statText', 'v56ui', Armor);
-    Layers.add('Armor.statText', 'v56ui', function (a) {
-      const t = sa0.apply(this, arguments);
-      const k = a && (a.id || (typeof ARMORS !== 'undefined' && Object.keys(ARMORS).find((x) => ARMORS[x] === a)));
-      const el = k && EL56.ARMOR[k];
-      return el && el !== 'wu' && EL56UI.gearText ? `${t}${t ? '・' : ''}${EL56.NAME[el]}屬性` : t;   // v100：平常不寫
-    }, Armor);
   }
 })();
 

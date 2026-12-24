@@ -162,18 +162,6 @@ function portraitURL(look, scale = 6, bg = null) {
   return url;
 }
 
-function spriteURL(look, scale = 4) {
-  const key = 'sp:' + JSON.stringify(look) + scale;
-  if (PX.urlCache.has(key)) return PX.urlCache.get(key);
-  const spr = getCharSprite(look).idle;
-  const c = PX.canvas(12 * scale, 18 * scale), g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(spr, 0, 0, 12 * scale, 18 * scale);
-  const url = c.toDataURL();
-  PX.urlCache.set(key, url);
-  return url;
-}
-
 // ---------------- 圖示 ----------------
 const ICON_DEFS = {
   rice:     { rows: ['........', '..wwww..', '.wwwwww.', 'oooooooo', 'obbbbbbo', '.obbbbo.', '..oooo..', '........'], pal: { w: '#f8f4e8', o: '#3a2418', b: '#a0603a' } },
@@ -473,7 +461,7 @@ function drawInnBackground(g, opts) {
   g.fillStyle = 'rgba(20,8,4,0.22)'; g.fillRect(0, 3, 320, 5); g.fillStyle = 'rgba(20,8,4,0.12)'; g.fillRect(0, 8, 320, 4);
   g.fillStyle = '#3a2418'; g.fillRect(0, 36, 320, 4);
   g.fillStyle = '#4a2c1a'; g.fillRect(0, 0, 320, 3);
-  if (lv === 1) { g.fillStyle = '#c8c0b0'; g.fillRect(1, 1, 6, 1); g.fillRect(1, 1, 1, 6); g.fillRect(2, 2, 3, 3); g.fillStyle = '#6a4228'; g.fillRect(3, 3, 1, 1); }   // 牆角的蜘蛛網
+  if (lv === 1) Inn201.web(g);   // 牆角的蜘蛛網（v201：art-09）
   if (lv >= 2 && !twoF) { g.fillStyle = '#8a5e3c'; g.fillRect(0, 28, 236, 8); g.fillStyle = '#5a3820'; g.fillRect(0, 28, 236, 1); for (let x = 8; x < 236; x += 24) g.fillRect(x, 29, 1, 7); }   // 護牆板
 
   const sky = sceneSkyColor(min);
@@ -540,13 +528,7 @@ function drawInnBackground(g, opts) {
     };
     door(48); door(66);
     door(192); door(210);   // v159：戲台改成表演台（stage.js 的 drawShowStage），牆上不再掛紅幕
-    for (const wx of [94, 158]) drawWin(wx, 2, 12);
-    if (decor.painting) {   // 字畫掛在二樓
-      g.fillStyle = '#3a2418'; g.fillRect(134, 1, 18, 14);
-      g.fillStyle = '#f0e8d0'; g.fillRect(135, 2, 16, 12);
-      g.fillStyle = '#6a8a7a'; g.fillRect(137, 8, 4, 5); g.fillRect(140, 6, 5, 7); g.fillRect(144, 9, 4, 4);
-      g.fillStyle = '#c83a2a'; g.fillRect(147, 3, 2, 2);
-    }
+    InnWin43(g, opts);   // 窗戶、字畫（art-04）。v201：要先畫好才畫樓上的客人，不然經過窗前的人頭會被窗戶蓋掉
     // 樓上的客人（住客在走廊上走動、雅間的客人）
     drawUpstairs(g, Math.min(7, (opts.lodgers || 0) + (opts.busy ? (gold ? 3 : 2) : 0)), gold);
     // 欄杆
@@ -562,7 +544,6 @@ function drawInnBackground(g, opts) {
     // 樓下的牆（在迴廊的陰影裡）
     g.fillStyle = '#4a2c1a'; g.fillRect(0, 30, W2, 6);
     g.fillStyle = '#3a2214'; g.fillRect(0, 30, W2, 1);
-    if (decor.goldsign) { g.fillStyle = '#2a1a10'; g.fillRect(130, 27, 28, 9); g.fillStyle = '#f0c040'; g.fillRect(131, 28, 26, 7); g.fillStyle = '#a02a2a'; g.fillRect(134, 30, 20, 3); }
     // 撐住迴廊的柱子
     for (const px of [40, 126, 230]) {
       g.fillStyle = gold ? '#8a2a1e' : '#4a2c1a'; g.fillRect(px, 0, 4, 44);
@@ -570,6 +551,7 @@ function drawInnBackground(g, opts) {
       if (gold) { g.fillStyle = '#e0b048'; g.fillRect(px - 1, 24, 6, 2); g.fillRect(px - 1, 41, 6, 3); }
       else { g.fillStyle = '#2a1a10'; g.fillRect(px - 1, 42, 6, 2); }
     }
+    if (decor.goldsign) Inn201.goldSign(g, DecorLv.lvOf(decor.goldsign, 'goldsign'));   // 金字招牌掛在迴廊欄杆前面
   }
 
   // 樓梯（左上）；四級起一路接上二樓；v155：一級一級畫出踏面和立面（drawInnStairs）
@@ -587,8 +569,7 @@ function drawInnBackground(g, opts) {
   drawInnStairs(g, 40, [6, 7, 7, 7, 8], 0, gold, true, 0);
 
   // 候客長凳（左牆）
-  g.fillStyle = '#5a3820'; g.fillRect(4, 104, 6, 56);
-  g.fillStyle = gold ? '#a82a26' : '#7a5032'; g.fillRect(4, 104, 6, 2);
+  Inn201.bench(g, lv);
 
   // 門口（下方）
   g.fillStyle = '#3a2418'; g.fillRect(16, 176, 30, 4);
@@ -605,15 +586,8 @@ function drawInnBackground(g, opts) {
   const stoves = INN_LEVELS[lv].stoves;
   for (let i = 0; i < 3; i++) {
     const s = SCENE.stoves[i];
-    if (i >= stoves) {
-      g.fillStyle = '#5a5048'; g.fillRect(s.x - 8, s.y - 6, 18, 16);
-      continue;
-    }
-    g.fillStyle = twoF ? '#6a4a3a' : '#5a3a2a'; g.fillRect(s.x - 9, s.y - 8, 20, 20);
-    g.fillStyle = twoF ? '#9a6a48' : '#8a5a3a'; g.fillRect(s.x - 8, s.y - 7, 18, 4);
-    g.fillStyle = '#2a2a2a'; g.fillRect(s.x - 6, s.y - 4, 14, 8); // 鍋
-    g.fillStyle = gold ? '#c88040' : '#4a4a4a'; g.fillRect(s.x - 5, s.y - 3, 12, 2);
-    g.fillStyle = '#3a1a10'; g.fillRect(s.x - 4, s.y + 5, 10, 6); // 灶口
+    if (i >= stoves) { Inn201.coldStove(g, s.x, s.y); continue; }   // 還沒開的灶
+    Inn201.stove(g, s.x, s.y, lv);
     if (stoveFire && stoveFire[i]) {
       const f = Math.floor(ANIM.t * 6 + i) % 2;
       g.fillStyle = '#f08020'; g.fillRect(s.x - 3, s.y + 7 - f, 8, 4 + f);
@@ -629,23 +603,12 @@ function drawInnBackground(g, opts) {
   if (lv >= 3) for (let i = 0; i < 4; i++) { g.fillStyle = gold ? '#c88040' : '#8a8a8a'; g.fillRect(255 + i * 15, 27, 8, 5); g.fillStyle = '#3a2418'; g.fillRect(258 + i * 15, 26, 2, 1); }   // 掛著的銅鍋
 
   // 出菜櫃台（直立）；二級起掛上門簾
-  g.fillStyle = '#5a3820'; g.fillRect(234, 50, 10, 100);
-  g.fillStyle = '#8a5e3c'; g.fillRect(234, 50, 10, 3);
-  g.fillStyle = '#3a2418'; g.fillRect(234, 150, 10, 2);
-  g.fillStyle = '#7a5032'; g.fillRect(236, 54, 6, 94);
+  Inn201.pass(g, lv);
   if (lv >= 2) { g.fillStyle = gold ? '#a82a26' : '#2a4a7a'; g.fillRect(233, 40, 12, 8); g.fillStyle = gold ? '#e0b048' : '#e8e0d0'; g.fillRect(238, 42, 2, 4); g.fillStyle = '#1a1a1a'; g.fillRect(236, 47, 1, 1); g.fillRect(241, 47, 1, 1); }
 
   // 櫃檯（前台）、屏風：v160 改成跟桌子、人一起照前後順序畫（Sim.draw 的 drawInnCounter、drawInnScreen），站在後面的人會被擋住
   // 盆景：v159 改成跟桌子、人一起照前後順序畫（Sim.draw 的 Plant159），不畫在地板上
-  // 說書台
-  if (decor.storyteller) {
-    g.fillStyle = '#5a3820'; g.fillRect(200, 42, 26, 8);
-    g.fillStyle = '#c83a2a'; g.fillRect(204, 40, 18, 3);
-  }
-  // 雅座（簾子）
-  if (decor.vip) {
-    g.fillStyle = '#c0a060'; for (let i = 0; i < 5; i++) g.fillRect(44 + i * 3, 41, 1, 14);
-  }
+  // 說書台、雅座包廂、帳房書架、祖師爺神龕：v201 改成在牆根的陰影之後畫（art-04 的 polishInnFloor 叫 Inn201.decor）
   // v25：牆腳、櫃台投在地上的陰影；白天窗外的光斜斜落在地板上；入夜後整間店是燈籠的暖色
   g.fillStyle = 'rgba(20,8,4,0.2)'; g.fillRect(40, 40, 194, 2); g.fillStyle = 'rgba(20,8,4,0.1)'; g.fillRect(40, 42, 194, 2);
   g.fillStyle = 'rgba(20,8,4,0.16)'; g.fillRect(230, 52, 4, 100); g.fillRect(62, 170, 36, 2);
@@ -711,10 +674,15 @@ function drawUpstairs(g, n, gold) {
     const x = Math.round(Math.max(48, Math.min(226, spots[i % spots.length] + Math.sin(T * 0.22 + i * 1.7) * 9)));
     const bob = Math.floor(T * 1.5 + i * 0.7) % 2;
     const [hair, cloth] = cols[i % cols.length];
+    // v201：補上衣領、頭髮和眼睛；臉朝著正在走的方向
+    const y = 6 - bob, dir = Math.cos(T * 0.22 + i * 1.7) >= 0 ? 1 : -1;
+    g.fillStyle = '#2a1a14'; g.fillRect(x - 4, 13, 9, 10); g.fillRect(x - 3, y - 1, 7, 8);
     g.fillStyle = cloth; g.fillRect(x - 3, 13, 7, 10);
-    g.fillStyle = '#f0c8a0'; g.fillRect(x - 2, 8 - bob, 5, 5);
-    g.fillStyle = hair; g.fillRect(x - 2, 7 - bob, 5, 2); g.fillRect(x - 3, 8 - bob, 1, 3);
-    if (gold && i % 3 === 0) { g.fillStyle = '#e0b048'; g.fillRect(x + 1, 6 - bob, 1, 1); }   // 頭上的金簪
+    g.fillStyle = '#f0e8d8'; g.fillRect(x - 1, 13, 3, 1); g.fillRect(x, 14, 1, 1);
+    g.fillStyle = '#f0c8a0'; g.fillRect(x - 2, y + 2, 5, 5);
+    g.fillStyle = hair; g.fillRect(x - 3, y, 7, 2); g.fillRect(dir > 0 ? x - 3 : x + 3, y + 2, 1, 4); g.fillRect(dir > 0 ? x - 2 : x + 2, y + 2, 1, 1); g.fillRect(x - 1, y - 1, 3, 1);
+    g.fillStyle = '#2a1a14'; g.fillRect(x - 1 + (dir > 0 ? 1 : 0), y + 4, 1, 1); g.fillRect(x + 1 + (dir > 0 ? 1 : 0), y + 4, 1, 1);
+    if (gold && i % 3 === 0) { g.fillStyle = '#e0b048'; g.fillRect(x + 1, y - 2, 2, 1); }   // 頭上的金簪
   }
 }
 
@@ -722,13 +690,13 @@ function drawLanterns(g, decor, min) {
   const lv = SCENE.lux || 1;
   // v159：紅燈籠分三級：一對、一整排、一整排再拉一條小燈串
   const ln = DecorLv.lvOf(decor.lantern, 'lantern');
-  const xs = ln >= 2 ? [44, 84, 128, 196, 230] : ln === 1 ? [84, 128, 196] : [128];
+  // v201：四級起讓開柱子、雅座的門、說書台和站在窗邊的人；三級的小燈串（art-08）用同一排位置
+  const xs = lv >= 4 ? (ln >= 2 ? [66, 93, 120, 199, 225] : ln === 1 ? [66, 120, 199] : [120]) : ln >= 2 ? [44, 84, 128, 192, 230] : ln === 1 ? [84, 128, 192] : [128];
   const glow = min > 17 * 60 || min < 7 * 60;
   const top = lv >= 4 ? 30 : 0;   // 四級起掛在二樓的樓板下
-  for (const x0 of xs) {
-    const x = lv >= 4 && (x0 === 44 || x0 === 128 || x0 === 230) ? x0 + (x0 === 230 ? -8 : 8) : x0;   // 讓開柱子
+  for (const x of xs) {
     g.fillStyle = '#3a2418'; g.fillRect(x, top, 1, 34 - top);
-    if (glow) { g.fillStyle = 'rgba(255,180,80,0.07)'; g.fillRect(x - 13, 25, 27, 30); g.fillRect(x - 10, 28, 21, 23); g.fillStyle = 'rgba(255,196,96,0.1)'; g.fillRect(x - 7, 30, 15, 18); g.fillRect(x - 5, 32, 11, 13); }   // v25：一層層暈開
+    if (glow) Lamp201.add(x, 38, 'big', 22);   // v201：光等整間店變暗以後才畫（art-09 的 Lamp201）
     if (lv >= 5) {   // 宮燈
       g.fillStyle = '#e0b048'; g.fillRect(x - 4, 33, 9, 1); g.fillRect(x - 4, 43, 9, 1);
       g.fillStyle = '#a81a1a'; g.fillRect(x - 3, 34, 7, 9);
@@ -742,7 +710,7 @@ function drawLanterns(g, decor, min) {
       g.fillStyle = '#f0c040'; g.fillRect(x, 43, 1, 3);
     }
   }
-  if (ln >= 3) drawLanternString159(g, xs, top, glow, lv);
+  if (ln >= 3) drawLanternString159(g, xs, top, glow, lv, !!decor.goldsign);
 }
 
 function drawTable(g, t) {
@@ -751,9 +719,8 @@ function drawTable(g, t) {
   const w = seats >= 4 ? 26 : 20;
   g.fillStyle = 'rgba(30,12,4,0.2)'; g.fillRect(x - w / 2 + 1, y + 7, w - 2, 3); g.fillRect(x - w / 2 + 3, y + 10, w - 6, 1);   // v25：桌子的影子
   // 凳子
-  g.fillStyle = lv >= 5 ? '#6a2a1a' : '#5a3820';
-  g.fillRect(x - w / 2 - 9, y + 2, 6, 4); g.fillRect(x + w / 2 + 3, y + 2, 6, 4);
-  if (seats >= 4) { g.fillRect(x - 3, y - 11, 6, 4); g.fillRect(x - 3, y + 12, 6, 4); }
+  Inn201.stool(g, x - w / 2 - 9, y + 2, lv); Inn201.stool(g, x + w / 2 + 3, y + 2, lv);
+  if (seats >= 4) { Inn201.stool(g, x - 3, y - 11, lv); Inn201.stool(g, x - 3, y + 12, lv); }
   if (lv >= 5 && seats >= 4) {
     // 天下名樓：大圓桌、紅桌巾、金邊
     const R = [8, 11, 12, 13, 13, 13, 13, 13, 12, 11, 8];
@@ -791,4 +758,5 @@ function drawAmbient(g, min) {
   if (h >= 18) a = Math.min(0.28, (h - 18) * 0.14);
   if (h < 7.5) a = 0.2;
   if (a > 0) { g.fillStyle = `rgba(30,20,60,${a})`; g.fillRect(0, 0, 320, 180); }
+  Lamp201.flush(g, min);   // v201：變暗以後才畫燈籠的光
 }

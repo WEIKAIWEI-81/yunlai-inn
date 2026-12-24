@@ -290,10 +290,6 @@ const Cycle = {
       const c0 = ev.cond; ev.cond = () => Cycle.canLove(cid) && c0();
     }
     // 一周目：劍無歸與瑤光只能成為師徒／知己，第二輪起才能成為戀人
-    if (typeof Hearts !== 'undefined') {
-      const gate0 = Layers.below('Hearts.gate', 'cycle', Hearts);
-      Layers.add('Hearts.gate', 'cycle', function (id) { if (C1_LEGENDS.includes(id) && !Cycle.canLove(id)) return null; return gate0.call(this, id); }, Hearts);
-    }
     const he0 = Layers.below('Story.heartEvent', 'cycle', Story);
     Layers.add('Story.heartEvent', 'cycle', function (id) {
       if (!C1_LEGENDS.includes(id) || Cycle.canLove(id)) return he0.call(Story, id);
@@ -316,6 +312,8 @@ const Cycle = {
 //  每一項自己包 try/catch，一項出錯只跳過那一項。通關紀錄最後只寫一次（Cycle.writeClear）。
 // ============================================================
 Cycle.recordSteps = []; Cycle.applySteps = []; Cycle.recordArgSteps = []; Cycle.applyRecSteps = [];
+// 通關紀錄整理好、也寫進瀏覽器了嗎（recordClear 的回傳值）：寫進去了才可以刪目前的存檔
+Cycle.recorded = (rec) => !!rec && rec.saved !== false;
 (function () {
   const src = () => { try { const m = String(new Error().stack).split('\n').slice(3, 4).join('').match(/js\/([\w.-]+\.js):(\d+)/); return m ? m[1] + ':' + m[2] : '?'; } catch (e) { return '?'; } };
   Cycle.onRecord = (fn, s) => Cycle.recordSteps.push({ fn, src: s || src() });
@@ -323,13 +321,23 @@ Cycle.recordSteps = []; Cycle.applySteps = []; Cycle.recordArgSteps = []; Cycle.
   Cycle.onRecordArgs = (fn, s) => Cycle.recordArgSteps.push({ fn, src: s || src() });
   Cycle.onApplyRec = (fn, s) => Cycle.applyRecSteps.push({ fn, src: s || src() });
   const run = (list, label, call) => { for (const s of list) { try { call(s.fn); } catch (e) { console.error(`${label}（${s.src}）出錯：`, e); } } };
-  // 寫不進去時先刪最舊的後悔藥回溯點再試（年底本來就要清掉）
+  // 寫不進去時先刪最舊的後悔藥回溯點再試（年底本來就要清掉）；還是不夠，就把目前的存檔拿開再寫一次
+  //   （寫好以後它本來就要刪），真的寫不進去就原封不動放回去
   Cycle.writeClear = function (rec) {
     let s; try { s = JSON.stringify(rec); } catch (e) { console.error(e); return false; }
+    const put = () => { try { localStorage.setItem(CLEAR_KEY, s); return true; } catch (e) { return false; } };
     for (let k = 0; k < 60; k++) {
-      try { localStorage.setItem(CLEAR_KEY, s); return true; }
-      catch (e) { if (!(typeof Regret !== 'undefined' && Regret.trim && Regret.trim())) break; }
+      if (put()) return true;
+      if (!Regret.trim()) break;
     }
+    try {
+      const cur = localStorage.getItem(SAVE_KEY);
+      if (cur != null) {
+        localStorage.removeItem(SAVE_KEY);
+        if (put()) return true;
+        localStorage.setItem(SAVE_KEY, cur);
+      }
+    } catch (e) { console.error(e); }
     console.error('通關紀錄寫不進去：瀏覽器的儲存空間不夠');
     if (typeof UI !== 'undefined' && UI.toast) UI.toast('通關紀錄存不進去，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
     return false;
@@ -341,7 +349,7 @@ Cycle.recordSteps = []; Cycle.applySteps = []; Cycle.recordArgSteps = []; Cycle.
     const r = recBase.apply(this, args);
     if (!r || !r.carry) return r;
     run(Cycle.recordSteps, '通關紀錄', (fn) => fn(r, args[0], args[1]));
-    Cycle.writeClear(r);
+    r.saved = Cycle.writeClear(r);   // 有沒有真的寫進去：沒寫進去就不能刪目前的存檔（Cycle.recorded）
     return r;
   };
   Cycle.apply = function (g, rec) {
@@ -381,7 +389,6 @@ const Collect = {
   },
   done() { return Collect.items().every(i => i.have >= i.total); },
   summary() { const o = {}; for (const i of Collect.items()) o[i.key] = [i.have, i.total]; return o; },
-  missingSides() { return Collect.sides().filter(q => !Collect.sideDone(q)).map(q => q.name); },
   html() {
     const it = Collect.items(), all = it.every(i => i.have >= i.total);
     return `<details class="collect" ${all ? 'open' : ''}><summary>📚 收集冊 ${all ? '・<b>全收集達成！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 項完成`}${Cycle.ng() ? `<span class="ng-tag">第 ${Cycle.n()} 周目</span>` : ''}</summary>
@@ -497,8 +504,9 @@ const Regret = {
     g.runId = G.runId;
     (J.days[d] = J.days[d] || []).push({ i: RELICS[id].icon, t: `用了「${RELICS[id].name}」，從第 ${from + 1} 天回到了這一天的早上` });
     G = g;
+    // 回溯點可能是遊戲更新以前留的：跟讀檔走同一條路，補上新欄位、換算等級（存不進去的時候只能直接換算）
+    if (State.save()) G = State.load() || G; else State.migrate(G);
     if (typeof Gender !== 'undefined') Gender.apply(G);
-    State.save();
     if (typeof Game !== 'undefined' && Game.afterRewind) Game.afterRewind(from, d, id);
     return true;
   },

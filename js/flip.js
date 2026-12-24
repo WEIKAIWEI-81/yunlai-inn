@@ -29,12 +29,6 @@ const FLIP = {
   },
 };
 
-const Flip = {
-  // 這位夥伴現在的性別
-  sex(id) { return FLIP[id] ? (Gender.is() ? 'm' : 'f') : null; },
-  is(id) { return FLIP_IDS.includes(id); },
-};
-
 // 資料裡的 {男|女} 標記：開新遊戲／讀檔時就地換成對應的文字（原文另外存著，換性別時再換一次）
 const GenderText = {
   roots: [],
@@ -57,7 +51,8 @@ const GenderText = {
   },
   apply(f) {
     if (!GenderText.store) GenderText.scan();
-    for (const [o, k, t] of GenderText.store) o[k] = t.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (f ? b : a));
+    // v202：{妳|你}＝對蘇嵐、白墨、沈硯、玄塵說的。女主角時留成 {你}，播放的時候才不會又被改成「妳」（跟 folk.js 的 Gender.tx 一樣）
+    for (const [o, k, t] of GenderText.store) o[k] = (f ? t.replace(/\{妳\|你\}/g, '{你}') : t).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (f ? b : a));
   },
 };
 GenderText.add(COMPANIONS, BOND_EVENTS, ROMANCE, EPI_TIERS, EPILOGUES, QUESTS, OUTING_TALK, STORY, EX_RECRUIT, LEGENDS);

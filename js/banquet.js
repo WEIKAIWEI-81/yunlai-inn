@@ -57,7 +57,6 @@ for (const b of BANQUETS) {
 const Banquet = {
   st() { return G.banquets || (G.banquets = {}); },
   dayOf(b) { return SD(b.m, b.d); },
-  get(id) { return BANQUETS.find(b => b.id === id); },
   // 今天要辦的包場（已接下、還沒辦）
   today() { const b = BANQUETS.find(x => Banquet.dayOf(x) === G.day); if (!b) return null; const s = Banquet.st()[b.id]; return s && s.acc && !s.res ? b : null; },
   next() { return BANQUETS.find(b => { const s = Banquet.st()[b.id]; return s && s.acc && !s.res && Banquet.dayOf(b) > G.day; }) || null; },
@@ -201,9 +200,10 @@ for (const b of BANQUETS) {
   const pay = S.payAndLeave;
   S.payAndLeave = function (p) {
     if (!p.bq || !this.bq) return pay.call(this, p);
-    const s = this.stats, m0 = G.money, r0 = s.revenue, t0 = s.tips, rep0 = s.repDelta, st0 = s.stars.slice(), f0 = this.floaters.length;
+    const s = this.stats, m0 = G.money, st0 = s.stars.slice(), f0 = this.floaters.length;
+    const keep = { revenue: s.revenue, tips: s.tips, repDelta: s.repDelta, teaFee: s.teaFee, freshDishes: s.freshDishes, freshBonus: s.freshBonus };   // v200：茶位錢、新鮮菜多賺的也沒有收，打烊結算不能寫
     pay.call(this, p);
-    G.money = m0; s.revenue = r0; s.tips = t0; s.repDelta = rep0;
+    G.money = m0; Object.assign(s, keep);
     let stars = s.stars.findIndex((n, i) => n > st0[i]); if (stars < 0) stars = 3;
     if (this.floaters.length > f0) { const f = this.floaters[f0]; f.text = '★'.repeat(stars); f.color = stars >= 4 ? '#ffe070' : '#c8c8c8'; }
     this.bq.served++; this.bq.starSum += stars;

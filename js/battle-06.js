@@ -275,7 +275,7 @@ const Dish39 = {
       const lines = [
         '祭壇上妖氣早已散去，只剩一縷淡淡的黑煙還繞著殘碑不肯散。',
         '胡九娘走上前去，指尖輕點眉心，一滴赤金色的狐血落在碑上。',
-        '「……哥哥，別再守著舊仇了。你教我放的第一把火，我到現在還會。」',
+        '「……哥哥，別再守著舊仇了。{你}教我放的第一把火，我到現在還會。」',
         '黑煙微微一顫，化成滿天青火，隨風散了。山風吹過青丘，再也沒有半點怨氣。',
         '（主線「狐仙舊約」心結解開了，圓滿！胡九娘好感 +10、名聲 +80）',
       ];
@@ -325,37 +325,7 @@ const Dish39 = {
   },
   fx() { const r = typeof Explore !== 'undefined' && Explore.run; return r && r.dishEaten39; },
   // ---------- 介面 ----------
-  boxHTML(r) {
-    if (!r || r.arena) return '';
-    const f = Explore.floorDef(r), out = [];
-    if (f && f.lair39) {
-      const id = f.lair39, nm = ENEMIES[id].name, want = Dish39.favOf(id), av = Dish39.avail(id), has = av && r.dish39 === want;
-      const line = !av ? `${nm}已經不在了。` : has ? `${nm}的地盤。` : Dish39.known(id) ? `${nm}的地盤。聽說牠愛吃『${Dish39.name(want)}』。` : `${nm}的地盤。牠不肯現身，也許要帶牠愛吃的東西來。`;
-      out.push(`<div class="d39-lair"><span>${line}</span>${has ? `<button class="btn ex-btn primary" data-act="dish39sum"><b>用『${Dish39.name(want)}』召喚${nm}</b></button>` : ''}</div>`);
-    }
-    if (r.dish39) out.push(`<div class="d39-carry"><span class="d39-k">隨身菜</span><b>『${Dish39.name(r.dish39)}』</b><small>${Dish39.fxText(r.dish39)}</small><button class="btn sm" data-act="dish39eat">吃掉</button></div>`);
-    else if (r.dishEaten39) out.push(`<div class="d39-carry done"><span class="d39-k">吃過了</span><b>『${Dish39.name(r.dishEaten39.rid)}』</b><small>${DISH_FX39[r.dishEaten39.k][r.dishEaten39.big]}</small></div>`);
-    return out.join('');
-  },
   favMap() { const M = {}; for (const id in BOSS_DISH39) if (Dish39.known(id) && Dish39.where(id)) (M[BOSS_DISH39[id][0]] = M[BOSS_DISH39[id][0]] || []).push(id); return M; },
-  pickHTML() {
-    const S = Explore.sel || {}, fav = Dish39.favMap();
-    const ok = Object.keys(G.recipes).filter((k) => RECIPE[k] && Dish39.canCook(k));
-    const sortK = (a, b) => (fav[b] ? 1 : 0) - (fav[a] ? 1 : 0) || RECIPE[b].tier - RECIPE[a].tier || RECIPE[b].price - RECIPE[a].price;
-    const favTag = (rid) => (fav[rid] || []).map((b) => `<em class="d39-fav">${ENEMIES[b].name}愛吃</em>`).join('');
-    const opt = (rid, note) => `<button class="d39-opt ${S.dish39 === rid ? 'on' : ''} ${note ? 'off' : ''}" ${note ? 'disabled' : `data-act="dish39set" data-id="${rid}"`}>
-      <span class="d39-n"><b>${RECIPE[rid].name}</b><i class="d39-c">${DISH_CLS39[Dish39.cls(rid)].name}</i>${favTag(rid)}</span>
-      <small>${note || Dish39.fxText(rid)}</small></button>`;
-    const miss = Object.keys(fav).filter((rid) => !ok.includes(rid)).map((rid) => opt(rid, G.recipes[rid] ? `缺：${Dish39.missing(rid).join('、')}` : '還不會做'));
-    return `<h2>帶哪一道菜出門？</h2><p class="hint">出發時用庫存的食材做好帶走。</p>
-      <div class="d39-list"><button class="d39-opt ${!S.dish39 ? 'on' : ''}" data-act="dish39set" data-id=""><span class="d39-n"><b>不帶</b></span></button>${miss.join('')}${ok.sort(sortK).map((rid) => opt(rid)).join('')}</div>`;
-  },
-  rowHTML() {
-    const S = Explore.sel || {};
-    if (S.dish39 && !Dish39.canCook(S.dish39)) S.dish39 = null;
-    const rid = S.dish39;
-    return `<div class="p33-row"><span class="p33-k">隨身菜</span><span class="p33-v"><button class="fchip ${rid ? 'on' : ''}" data-act="dish39pick">${rid ? `『${Dish39.name(rid)}』` : '不帶'} ▼</button>${rid ? `<small class="d39-eff">${Dish39.fxText(rid)}</small>` : ''}</span></div>`;
-  },
   // ---------- 三周目深層 ----------
   syncDeep() {
     if (typeof DEEP === 'undefined') return;
@@ -585,7 +555,6 @@ const DISH_STORY39 = {
   Layers.add('Explore.giveExp', 'v39dish', function (n) { const e = Dish39.fx(), a = [].slice.call(arguments); if (e && e.k === 'exp' && n > 0) a[0] = Math.round(n * V.exp[e.big]); return ge0.apply(this, a); }, E);
   const mc0 = Layers.below('Explore.moveCost', 'v39dish', E);
   Layers.add('Explore.moveCost', 'v39dish', function (f, r) { const v = mc0.apply(this, arguments), rr = r || E.run, e = rr && rr.dishEaten39; return e && e.k === 'move' ? Math.round(v * V.move[e.big]) : v; }, E);
-  if (E.qiPotHTML) { const q0 = Layers.below('Explore.qiPotHTML', 'v39dish', E); Layers.add('Explore.qiPotHTML', 'v39dish', function (r) { return q0.apply(this, arguments) + Dish39.boxHTML(r || E.run); }, E); }
 })();
 
 // ---------- 介面 ----------
@@ -620,10 +589,6 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       };
       try { return om0.apply(this, arguments); } finally { UI.modal = m0; }
     }, E);
-  }
-  if (typeof P33 !== 'undefined' && P33.sumText) {
-    const st0 = Layers.below('P33.sumText', 'v39dish', P33);
-    Layers.add('P33.sumText', 'v39dish', function () { return st0.apply(this, arguments); }, P33);   // v42：隨身菜已經單獨一條，摘要不再重複
   }
   // 打烊時聽到的傳聞
   if (UI.showSummary) {

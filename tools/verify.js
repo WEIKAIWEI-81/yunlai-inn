@@ -223,7 +223,7 @@ if (DAYS > 0 && !opt('--dump') && !opt('--chains') && !has('--layers') && !has('
       UI.modal = function () {}; UI.showSummary = function (s, e, cb) { if (typeof cb === 'function') cb(); };
       UI.checkUnlocks = function (cb) { if (typeof cb === 'function') cb(); };
       UI.unlockPopup = function (l, cb) { if (typeof cb === 'function') cb(); };
-      UI.showBusinessEvent = function (ev, done) { let t = ''; try { const c = ev.choices && ev.choices[0]; if (c && c.fn) t = c.fn() || ''; } catch (e) { errs.push('biz ' + ev.title + ': ' + e.message); } done(t, ev.title); };
+      UI.showBusinessEvent = function (ev, done) { let t = ''; try { const c = (ev.choices || []).find((x) => !x.req || x.req()); if (c && c.fn) t = c.fn() || ''; } catch (e) { errs.push('biz ' + ev.title + ': ' + e.message); } done(t, ev.title); };
       UI.confirm = function (t, yes) { if (typeof yes === 'function') yes(); };
       safe('newGame', () => Game.newGame('雲生', 'm', false));
       Game.toNight = function () { this.phase = 'night'; };

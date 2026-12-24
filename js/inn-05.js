@@ -40,10 +40,6 @@ if (typeof window !== 'undefined') window.Feast100 = Feast100;
     r.tier = FEAST100.tier; r.diff = FEAST100.diff; r.duel100 = true;
     if (typeof RECIPE_DIFF !== 'undefined') RECIPE_DIFF[id] = FEAST100.diff;
   }
-  // 難易度的點：6 顆的時候不再補空點（原本 '○'.repeat(5 - 6) 會出錯）
-  if (typeof Cookbook !== 'undefined' && Cookbook.diffDots) {
-    Cookbook.diffDots = function (r) { const d = r.diff || r.tier; return '●'.repeat(d) + '○'.repeat(Math.max(0, 5 - d)); };
-  }
 })();
 
 // —— 學會、讀檔、睡覺到隔天 ——
@@ -186,10 +182,16 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
   if (typeof UI === 'undefined' || !UI.onAct || typeof PoShop === 'undefined' || !PoShop.cash) return;
   UI.onAct('po101Cash', function (a, ds) {
     if (!G) return;
-    const msg = PoShop.cash(ds.n === 'all' ? 'all' : +ds.n);
-    if (msg) UI.toast(msg, /不夠|沒有/.test(msg) ? '' : 'good');
-    PoShop.open();
-    if (UI.renderTop) UI.renderTop();
+    const go = () => {
+      const msg = PoShop.cash(ds.n === 'all' ? 'all' : +ds.n);
+      if (msg) UI.toast(msg, /不夠|沒有/.test(msg) ? '' : 'good');
+      PoShop.open();
+      if (UI.renderTop) UI.renderTop();
+    };
+    const have = Math.floor(Soul.n());
+    if (ds.n !== 'all' || !(have > 0)) return go();
+    // v203：「全部」一按，練技能要用的魄就一個都不剩，先問一次（不換就回到魄商店）
+    UI.modal(`<p>要把 ${have.toLocaleString()} 個魄全部換成 ${(have * CASH101.rate).toLocaleString()} 文嗎？<br>換了就換不回來，練技能也要用到魄。</p>`, [{ text: '取消', fn: () => PoShop.open() }, { text: '全部換掉', cls: 'primary', fn: go }], { noClose: true });
   }, 'v101cash.js');
 });
 
@@ -304,7 +306,7 @@ const GUEST_LINES104 = {
   official: { arrive: ['給本官找張安靜的桌子。'], chatter: ['這一帶的百姓過得還可以。', '回衙門以前，先吃頓好的。'], foodWait: ['本官還有公務在身。'], star5: ['好！回京以後，本官要跟同僚說說這家店。'], star4: ['嗯，不錯，不錯。'], star2: ['這樣的手藝，還得多練。'] },
   traveler: { arrive: ['掌櫃的，先來碗熱湯。', '總算到了有飯吃的地方。'], chatter: ['下一站要走多遠呢……'], foodWait: ['走了一天的路，再等一下也不算什麼……吧。'], star5: ['這一路上，就這頓最好吃！'], star4: ['熱呼呼的，好吃。'], star2: ['還是路上的乾糧比較實在。'] },
   immortal: { arrive: ['人間的香氣，隔著雲就聞到了。'], chatter: ['上次吃人間的飯，已經是很久以前的事了。'], star5: ['好，好。這一口能抵十年修行。'], star4: ['不錯，有煙火氣。'], star2: ['人間也不是每一處都好吃。'] },
-  escort: { arrive: ['小二，快！鏢車在外頭等著。', '來三碗飯、一壺酒！'], chatter: ['這趟鏢送完，就能回家過年了。', '前面那段山路，晚上別走。'], queueWait: ['排這麼久，鏢車都要被人牽走了。'], foodWait: ['快一點，鏢車不等人！'], star5: ['好！走鏢這麼多年，頭一回吃到這麼好的。'], star4: ['吃得紮實，夠我再走一百里。'], star2: ['這種菜，鏢局的伙房都比你強。'] },
+  escort: { arrive: ['小二，快！鏢車在外頭等著。', '來三碗飯、一壺酒！'], chatter: ['這趟鏢送完，就能回家住幾天了。', '前面那段山路，晚上別走。'], queueWait: ['排這麼久，鏢車都要被人牽走了。'], foodWait: ['快一點，鏢車不等人！'], star5: ['好！走鏢這麼多年，頭一回吃到這麼好的。'], star4: ['吃得紮實，夠我再走一百里。'], star2: ['這種菜，鏢局的伙房都比你強。'] },
   elder: { arrive: ['慢慢來，我不急。', '有沒有軟一點的菜？'], chatter: ['我年輕的時候，這條街還沒這麼熱鬧。', '老伴以前最愛吃這一味。'], foodWait: ['不急不急，菜好就好。'], star5: ['好啊，好啊，吃到以前的味道了。'], star4: ['燉得軟，老人家咬得動。'], star2: ['這太硬了，我咬不動啊。'] },
   artist: { arrive: ['今天的賞錢夠吃一頓好的了！', '小二，便宜又大碗的有哪些？'], chatter: ['下午到鎮口再翻幾個跟斗。', '這頓吃完，晚上還得練嗓子。'], foodWait: ['等菜等得我都想翻個跟斗了。'], star5: ['好吃！我給你們唱一段！'], star4: ['吃飽了，翻跟斗都輕快了。'], star2: ['吃了這個，晚上怎麼唱得出來……'] },
   soldier: { arrive: ['小二，三碗飯，越快越好。', '換防路過，吃完就走。'], chatter: ['營裡的伙夫要是有這手藝就好了。', '聽說邊關又要調人了……'], foodWait: ['軍令在身，我只有半個時辰。'], star5: ['好！這頓我能吃三碗！'], star4: ['夠飽，夠香。'], star2: ['這比營裡的大鍋飯還差。'] },
@@ -438,7 +440,6 @@ const LODGE104 = (() => {
   const tx = (t, who) => (typeof Gender !== 'undefined' && Gender.tx ? Gender.tx(t, who || 'npc') : t);
   const ev = (title, text, choices) => ({ title, text: tx(text), choices: choices.map((c) => Object.assign({}, c, { text: tx(c.text, 'player'), fn: () => tx(c.fn()) })) });
   const cost = (n) => ({ req: () => G.money >= n, reqText: '銀兩不足' });
-  const giveSta = (n) => { const c = G.companions.player; c.stamina = U.clamp(Math.round(c.stamina + n), 0, State.maxSta('player')); };
   return [
     { key: 'x104_lamp', who: [{ t: ['scholar'] }], make: (l) => { const x = X(l), n = l.name; return ev('添燈油',
       `夜深了，${n}的房裡還亮著燈。過了一會兒，${n}拿著燈下樓：「掌櫃的，燈油快燒完了，能不能再添一點？我想把這篇文章寫完。」`, [

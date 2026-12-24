@@ -66,10 +66,10 @@ const NEW_ENDINGS_21 = [
   { at: 'bell', e: { id: 'hidden', cat: 'special', name: '群魔盡伏', icon: '👹', desc: '藏在最深處的頭目，一隻不剩。',
     hint: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座祕境的底層、雲海天闕）`,
     cond: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]),
-    lines: () => [['narr', '年底，客棧後院堆滿了這一年從祕境深處帶回來的東西：巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛，還有一段撞鐘的木杵。'],
+    lines: () => [['narr', '叔父回來的那一夜，推開後門就愣住了。後院堆滿了這一年從祕境深處帶回來的東西：巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛，還有一段撞鐘的木杵。'],
       ['uncle', '這些……全是你打下來的？'], ['player', '大家一起打的。'],
       ['uncle', '叔父年輕時聽說過其中一兩樣，一輩子都沒敢去找。你倒好，一網打盡了。'],
-      ['narr', '從那年起，說書先生多了一段新故事：「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。茶館裡回回叫好，沒人計較那其實花了一整年。']] } },
+      ['narr', '我想，往後說書先生大概會多一段新故事，叫「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。茶館裡大概回回都會叫好，也沒有人會計較那其實花了一整年吧。']] } },
   { at: 'grand', e: { id: 'rekindle', cat: 'special', name: '前緣再續', icon: '💞', desc: '上一輪的那個人，這一輪也牽起了你的手。',
     hint: '連續兩輪，都和同一位夥伴成為戀人',
     cond: () => { const C = Cycle.carry(); return !!(G.partner && C && C.prevPartner === G.partner); },
@@ -179,19 +179,7 @@ const Achv = {
     for (const a of ACHVS) { if (got[a.id]) continue; let ok = false; try { ok = !!a.test(); } catch (e) { ok = false; } if (ok && Achv.give(a.id)) fresh.push(a.id); }
     return fresh;
   },
-  html() {
-    const g = Achv.load().got;
-    const card = (a) => {
-      const r = g[a.id], sec = !r && a.secret && a.secret();
-      return `<div class="ac-card ${r ? 'on' : 'off'}"><span class="ac-icon">${r ? a.icon : sec ? '？' : a.icon}</span><div><b>${r || !sec ? a.name : '？？？'}</b><small>${sec ? '完成某件事之後才會出現' : a.desc}</small>${r ? `<i>第 ${r.cy} 周目達成</i>` : ''}</div></div>`;
-    };
-    return `<div class="eg-sec achv"><h3>🏅 成就 <small>${Achv.count()}/${ACHVS.length}・二周目以後的新目標</small></h3><div class="ac-grid">${ACHVS.map(card).join('')}</div></div>`;
-  },
 };
-(function () {
-  const h0 = Layers.below('Endings.html', 'achieve', Endings);
-  Layers.add('Endings.html', 'achieve', function () { return h0.call(this).replace(/(<\/p>)/, `$1${Achv.html()}`); }, Endings);
-})();
 
 // ---------- 魄商店：技能練滿之後 ----------
 const PO_SHOP = {

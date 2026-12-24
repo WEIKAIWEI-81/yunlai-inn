@@ -38,7 +38,6 @@ const LV_EXP = [[1, 0.68, 0.73], [100, 1.08, 1.2], [140, 0.68, 0.71], [180, 1.8,
 const LV_K = 98 / 19;
 const LV_STEP = 8;                                   // 深入下一層：隊伍平均等級需達「建議等級 − 8」（v25：原本 − 10）
 const lvPow = (lv) => 1 + (lv - 1) / LV_K;
-const lvFromOld = (old) => Math.max(1, Math.round(1 + (old - 1) * LV_K));
 
 const State = {
   newGame(playerName) {
@@ -288,7 +287,8 @@ const State = {
     }
   },
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } },
-  clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { Dbg.err(e); } },
+  gone: null,   // 存檔已經刪掉的那一份 G：關頁、每兩分鐘的自動存檔（v106save）不會再把它寫回去
+  clearSave() { State.gone = G; try { localStorage.removeItem(SAVE_KEY); } catch (e) { Dbg.err(e); } },
 
   // —— 日期 ——
   month(d = G.day) { return Math.floor(d / DAYS_PER_MONTH) + 1; },
@@ -310,8 +310,6 @@ const State = {
   level() { return INN_LEVELS[G.innLevel]; },
   // v20：下一級（第六級要二周目）；二樓有沒有桌子
   nextLevel() { const nx = INN_LEVELS[G.innLevel + 1]; if (!nx) return null; if (nx.cycle && !(typeof Cycle !== 'undefined' && Cycle.n() >= nx.cycle)) return null; return nx; },
-  lockedLevel() { const nx = INN_LEVELS[G.innLevel + 1]; return nx && nx.cycle && !State.nextLevel() ? nx : null; },
-  has2F(lv = G && G.innLevel) { const L = INN_LEVELS[lv]; return !!L && L.tables.some((_, i) => SCENE.tableSlots[i] && SCENE.tableSlots[i].x >= SCENE.F2); },
 
   // —— 夥計 ——
   name(id) { return id === 'player' ? G.playerName : COMPANIONS[id].name; },
@@ -338,10 +336,6 @@ const State = {
     if (job !== 'rest' && State.jobCount(job) >= State.jobMax(job)) return false;
     c.job = job;
     return true;
-  },
-  fatigue(id) {
-    const s = G.companions[id].stamina;
-    return s < 20 ? 0.6 : s < 40 ? 0.8 : 1;
   },
 
   // —— 等級與體力 ——
@@ -518,14 +512,6 @@ const State = {
     G.stats.discovered++;
     G.rumors = G.rumors.filter(r => r.rid !== rid);
     return true;
-  },
-  // 隨機學會一道還不會的菜
-  learnRandom(maxTier, cuisine, minTier = 1) {
-    let pool = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxTier && r.tier >= minTier && (!cuisine || r.cuisine === cuisine));
-    if (!pool.length) return null;
-    const r = U.pick(pool);
-    State.learn(r.id);
-    return r;
   },
   decorBonus() {
     const b = { guests: 0, sat: 0, rich: 0, patience: 0, lodge: 0, roomPrice: 0, lodgeSat: 0 };
@@ -839,8 +825,19 @@ const State = {
   sendExpedition(who, locId) {
     const loc = LOCATIONS.find(l => l.id === locId);
     if (who === 'player' || !State.available(who)) return false;   // v157（2026-12-19 使用者要求）：少掌櫃不能派去採集
-    G.expeditions.push({ who, loc: locId, daysLeft: loc.days });
+    G.expeditions.push({ who, loc: locId, daysLeft: loc.days, sent: G.day, was: G.companions[who].job });   // sent、was：哪一天派出去的、原本排什麼崗位（叫回來用）
     G.companions[who].job = 'rest';
+    return true;
+  },
+  // 今天才派出去的人，開門以前可以叫回來。回到原本的崗位（已經排滿就先休息），這一趟不算
+  canRecall(e) { return !!e && e.sent === G.day && Game.phase === 'prep'; },
+  recallExpedition(who) {
+    const e = G.expeditions.find(x => x.who === who);
+    if (!State.canRecall(e)) return false;
+    G.expeditions.splice(G.expeditions.indexOf(e), 1);
+    State.setJob(who, e.was || 'rest');
+    if (G.gather171 && G.gather171[who] > 0) G.gather171[who]--;   // 後話數的採集次數（story-10 的 v171after）
+    Journal.drop(`派${State.name(who)}外出到${LOCATIONS.find(l => l.id === e.loc).name}`);
     return true;
   },
 
@@ -896,42 +893,6 @@ const State = {
       while (extra > 0 && L.length) { const t = Math.min(L[0][1], extra); L[0][1] -= t; extra -= t; if (L[0][1] <= 0) L.shift(); }
       if (L.length) G.fresh[k] = L; else delete G.fresh[k];
     }
-  },
-
-  // —— 研發 ——
-  research(ids) {
-    for (const id of ids) if ((G.stock[id] || 0) < 1) return { ok: false, msg: '食材不足。' };
-    ids.forEach(id => G.stock[id]--);
-    const set = [...new Set(ids)].sort().join(',');
-    const match = RECIPES.find(r => Object.keys(r.ing).sort().join(',') === set);
-    if (match) {
-      if (G.recipes[match.id]) return { ok: false, known: true, msg: `做出了「${match.name}」——這道菜早就會了。` };
-      State.learn(match.id);
-      return { ok: true, rid: match.id, msg: `成功研發出新菜「${match.name}」（${match.cuisine}）！` };
-    }
-    const chosen = new Set(ids);
-    const unknown = RECIPES.filter(r => !G.recipes[r.id]);
-    const sub = unknown.find(r => [...chosen].every(k => r.ing[k]));
-    if (sub) return { ok: false, msg: '味道不錯，但總覺得還少了一味……' };
-    const sup = unknown.find(r => Object.keys(r.ing).every(k => chosen.has(k)));
-    if (sup) return { ok: false, msg: '味道太雜了，也許該少放一兩樣東西。' };
-    return { ok: false, msg: U.pick(['一鍋黑漆漆的……這是什麼？', '阿蓮默默把這盤菜倒掉了。', '連後院的狗都不吃。', '味道……很有創意。']) };
-  },
-  makeRumor() {
-    const m = State.month();
-    const maxT = m >= 8 ? 5 : m >= 5 ? 4 : 3;
-    const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxT && !G.rumors.some(x => x.rid === r.id));
-    if (!unknown.length) return null;
-    const r = U.pick(unknown);
-    const names = Object.keys(r.ing).map(k => INGREDIENTS[k].name);
-    const texts = [
-      `聽說把${names.join('、')}放在一起料理，滋味絕妙。`,
-      `一位老饕說：「${names.join('配')}，那才叫人間美味！」`,
-      `${CUISINES[r.cuisine].region}有道菜用了${names.join('和')}，名叫「${r.name}」。`,
-    ];
-    const rumor = { rid: r.id, text: U.pick(texts) };
-    G.rumors.push(rumor);
-    return rumor;
   },
 
   // —— 寶物 ——

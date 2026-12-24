@@ -369,7 +369,6 @@ const Gear = {
     c.acc = t; return true;
   },
   unequip(id) { const c = G.companions[id]; if (c) delete c.acc; },
-  icon(t) { return `<span class="wpn-ic acc wt${t.tier}">${t.order === 'first' ? '先' : t.order === 'last' ? '後' : '飾'}</span>`; },
   statText(t) {
     const p = Object.keys(CB).filter(k => t[k]).map(k => `${CB[k]} ${t[k] > 0 ? '+' : ''}${t[k]}`);
     if (t.qi) p.push(`真氣 +${t.qi}`);
@@ -400,15 +399,6 @@ const Gear = {
     for (const n of L) { if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show(n); else if (typeof UI !== 'undefined' && UI.toast) UI.toast(`${n.title}「${n.name}」`, 'good'); }
   },
   pick(tier) { const L = Object.values(TRINKETS).filter(t => t.tier === tier); return L.length ? U.pick(L).id : null; },
-  // 專屬兵器的來源說明（給列表頁、裝備視窗用）
-  srcText(w) {
-    const s = (WEAPONS[w] || {}).src || {};
-    if (s.bond) return '羈絆事件時本人拿出來';
-    if (s.shop) return '鐵匠鋪買圖紙，再冶煉打造（姜鐵兒在客棧時）';
-    if (s.boss) return '打倒特定頭目';
-    if (s.quest) return '完成專屬支線';
-    return '';
-  },
   // v159：羈絆事件演完時本人交出來（BondGear159.give）。這裡只補舊存檔：那一次羈絆事件已經演過、兵器卻還沒拿到的（每天早上檢查）
   affCheck() {
     for (const w in ONLY_WEAPONS) {
@@ -429,11 +419,6 @@ const Gear = {
     if (!d || !p || !Gear.onlyShop().includes(w) || G.money < p) return false;
     G.money -= p; Forge.g(); G.forge111.known['w:' + w] = 1;
     return true;
-  },
-  // 飾品攤：凡品天天有；良品三月起；先鋒令、殿後鐵牌四月起
-  shopList() {
-    const m = State.month();
-    return Object.keys(TRINKETS).filter(t => { const d = TRINKETS[t]; return d.price && (d.tier === 1 || (d.tier === 2 && m >= 3) || (d.tier === 3 && m >= 4)); });
   },
   buy(t) {
     const d = TRINKETS[t];
@@ -755,26 +740,6 @@ Object.assign(Explore, {
     }
     return Math.round(tot);
   },
-  qiPotions() { return Object.keys(POTIONS).filter(k => POTIONS[k].qi && (G.potions[k] || 0) > 0); },
-  // 沒在戰鬥時手動用回氣藥：給真氣最少的人（全隊型的藥就全隊）
-  useQiPotion(k) {
-    const r = Explore.run, p = POTIONS[k];
-    if (!r || r.over || r.battle || r.encounter || !p || !p.qi || !((G.potions[k] || 0) > 0)) return false;
-    const low = [...r.party].sort((a, c) => Explore.qiLeft(a, r) / Explore.qiMax(a, r) - Explore.qiLeft(c, r) / Explore.qiMax(c, r))[0];
-    if (!p.all && Explore.qiLeft(low, r) >= Explore.qiMax(low, r)) { if (!Explore.headless && typeof UI !== 'undefined') UI.toast('大家的真氣都是滿的', ''); return false; }
-    G.potions[k]--;
-    const n = Explore.qiAdd(p.all ? null : low, p.qi, r);
-    Explore.emit('potion', { id: low, potion: k });
-    Explore.float(low, '+' + n, '#80c0ff');
-    Explore.log(`${p.all ? '大家' : State.name(low)}服下「${p.name}」，真氣回復 ${n}。（剩 ${G.potions[k]} 個）`, 'good');
-    Explore.render();
-    return true;
-  },
-  qiPotHTML(r) {
-    const ks = Explore.qiPotions();
-    if (!ks.length || !r || r.arena) return '';
-    return `<div class="ex-qipot"><span>回氣</span>${ks.map(k => `<button class="fchip" data-act="ex" data-op="qipot" data-id="${k}" title="${U.esc(POTIONS[k].desc || '')}">${POTIONS[k].name} ×${G.potions[k]}</button>`).join('')}</div>`;
-  },
 
   // ---------- 出手順序 ----------
   spdOf(id) {
@@ -898,7 +863,6 @@ Object.assign(Explore, {
   Layers.add('Explore.update', 'v25battle', function (dt) {
     if (Explore.flashT > 0) Explore.flashT = Math.max(0, Explore.flashT - dt);
     Explore.heartTick(dt);
-    if (Explore.anim && Explore.anim.dodge) { Explore.anim.dodge.t -= dt; if (Explore.anim.dodge.t <= 0) Explore.anim.dodge = null; }
     if (Explore.hitStop > 0) { Explore.hitStop -= dt; dt *= 0.04; }
     else if (Explore.slowmo > 0) { Explore.slowmo -= dt; dt *= 0.3; }
     return u0.call(this, dt);

@@ -253,9 +253,9 @@ const Ops = {
         <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span><span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>${Tired115.tag(id, true)}${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
     }).join('');
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
-    const btns = [{ text: '返回', fn: () => Ops.afterAssign() }];
-    if (cur) btns.unshift({ text: `讓${State.name(cur)}休息`, fn: () => { G.companions[cur].job = 'rest'; Ops.afterAssign(); } });
-    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list pk181-l">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true });
+    const btns = [{ text: '返回', keep: true, fn: () => Ops.afterAssign() }];
+    if (cur) btns.unshift({ text: `讓${State.name(cur)}休息`, keep: true, fn: () => { G.companions[cur].job = 'rest'; Ops.afterAssign(); } });
+    UI.modal(`<h2>${JOBS[job].name}・第 ${i + 1} 格</h2><p class="hint">${JOBS[job].desc}。${hint}</p><div class="chef-list pk181-l">${rows || '<p class="hint">沒有能排的人</p>'}</div>`, btns, { wide: true, onClose: Ops.leave });
   },
   // 點一個人：排去哪
   pickJob(id) {
@@ -267,7 +267,7 @@ const Ops = {
       return `<button class="chef-card ops-pick ${c.job === j ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${j}"><span class="ops-dot" style="background:${OPS_JOB_COLOR[j]}"></span><div><b>${JOBS[j].name}</b>
         <div class="sub">${JOBS[j].desc}${attr ? `・${ATTRS[attr]} ${Math.round((State.effAttr(id, j)[attr] || 0) * 10)}` : ''}</div>${full ? `<div class="sub red">名額已滿：會把${U.esc(State.name(occ[0]))}擠去休息</div>` : ''}</div></button>`;
     }).join('');
-    UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}${Tired115.due(id) ? `，已經連做 ${Tired115.run(id)} 天，今天該休息一天了` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', fn: () => Ops.afterAssign() }], {});
+    UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}${Tired115.due(id) ? `，已經連做 ${Tired115.run(id)} 天，今天該休息一天了` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', keep: true, fn: () => Ops.afterAssign() }], { onClose: Ops.leave });
   },
   assign(id, job, rep) {
     // v162：從「一樓」「二樓」那一組的空位排進來的，先站好那一層再排班（表演台換層的檢查才不會先挪錯人）
@@ -281,16 +281,18 @@ const Ops = {
     if (out) UI.toast(`${State.name(id)}頂上「${JOBS[job].name}」，${State.name(out)}改去休息`);
     Ops.afterAssign();
   },
+  leave() { Ops.inModal = false; },   // 按 ×、Esc 或旁邊的暗處把視窗關掉：不再回到「位置安排」
   afterAssign() {
+    const back = Ops.inModal;   // 關視窗會把 inModal 設回 false，先記下來
     UI.closeModal();
-    if (Ops.inModal) Ops.openBoard();
+    if (back) Ops.openBoard();
     if (Game.phase === 'prep') { UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); }
     Ops.refresh();
   },
   openBoard() {
     Ops.inModal = true;
     UI.modal(`<h2>位置安排</h2><p class="hint">點格子換人、點休息的人排工作。名額滿了，後排進來的人會擠掉最早排的。</p>${Ops.boardHTML()}`,
-      [{ text: '自動安排', fn: () => { UI.autoJobs(); Ops.openBoard(); }, keep: true }, { text: '完成', cls: 'primary' }], { wide: true, onClose: () => { Ops.inModal = false; } });
+      [{ text: '自動安排', fn: () => { UI.autoJobs(); Ops.openBoard(); }, keep: true }, { text: '完成', cls: 'primary' }], { wide: true, onClose: Ops.leave });
   },
 
   // —— 自動安排的排序（需求 7）：能力 × 手腳快慢，體力高的優先；太累的先讓他休息 ——
@@ -327,14 +329,6 @@ const Ops = {
     const order = typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : [];
     return [...order, ...Object.keys(POTIONS).filter(k => !order.includes(k))].filter(k => POTIONS[k] && POTIONS[k].price);
   },
-  potionShopHTML() {
-    const rows = Ops.potionKeys().map(k => {
-      const p = POTIONS[k], have = (G.potions && G.potions[k]) || 0;
-      return `<div class="shop-item potion-item">${UI.potionIcon(k)}<div><b>${p.qi ? '回氣' : p.sta ? '體力' : '傷藥'}・${p.name}</b>${typeof Tier !== 'undefined' && Tier.potionBadge ? Tier.potionBadge(k) : ''}<small>${p.desc}・持有 ${have}</small></div>
-        <span class="shop-buys">${[1, 3].map(n => `<button class="btn sm" data-act="buyPotion" data-id="${k}" data-n="${n}" ${G.money < p.price * n ? 'disabled' : ''}>${n > 1 ? `×${n}　` : ''}${p.price * n} 文</button>`).join('')}</span></div>`;
-    }).join('');
-    return `<h3 title="夜探、比武時，生命或真氣低於設定比例會自動服用">藥鋪</h3><div class="shop-list">${rows}</div>`;
-  },
 
   // —— 客房小窗（需求 38） ——
   roomsHTML() {
@@ -360,7 +354,7 @@ const Ops = {
     };
     const st = State.roomStatus();
     return `<div class="rm-head"><b>客房</b><small>住 ${st.occ}/${st.total}${st.dirty ? `・<span class="red">待掃 ${st.dirty}</span>` : ''}</small>
-      ${pages > 1 ? `<span class="rm-nav"><button class="rm-btn" data-act="roomPage" data-d="-1" ${Ops.roomPage <= 0 ? 'disabled' : ''}>◀</button><i>${Ops.roomPage + 1}/${pages}</i><button class="rm-btn" data-act="roomPage" data-d="1" ${Ops.roomPage >= pages - 1 ? 'disabled' : ''}>▶</button></span>` : ''}</div>
+      ${pages > 1 ? `<span class="rm-nav"><button class="rm-btn" data-act="roomPage" data-d="-1" aria-label="上一頁客房" ${Ops.roomPage <= 0 ? 'disabled' : ''}>◀</button><i>${Ops.roomPage + 1}/${pages}</i><button class="rm-btn" data-act="roomPage" data-d="1" aria-label="下一頁客房" ${Ops.roomPage >= pages - 1 ? 'disabled' : ''}>▶</button></span>` : ''}</div>
       <div class="rm-list">${R.slice(from, from + OPS_ROOMS_PER_PAGE).map((r, i) => cell(r, from + i).replace('<div class="rm', `<div data-ri="${from + i}" class="rm`)).join('')}</div>`;
   },
   // —— 手機：疊在遊戲畫面裡的夥計位置小圖示列 ——
@@ -379,7 +373,7 @@ const Ops = {
   },
   bizStaffModal() {
     const el = document.getElementById('biz-staff');
-    UI.modal(`<h2>夥計在忙什麼</h2><div class="biz-staff ops-bizlist">${el ? el.innerHTML : ''}</div>`, [{ text: '關閉', cls: 'primary' }], {});
+    UI.modal(`<h2>夥計在忙什麼</h2><div class="biz-staff ops-bizlist">${el ? el.innerHTML : ''}</div>`, [{ text: '關閉' }], {});
   },
   ensureDom() {
     if (typeof document === 'undefined') return false;
@@ -485,13 +479,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const inExplore = () => typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && typeof Mask !== 'undefined';
 
-  UI.onAct(['opsSlot', 'opsMate', 'opsAssign', 'opsStrip', 'opsBoard', 'roomPage', 'rumorSel', 'rumorFill', 'setJob', 'autoJobs', 'setFloor', 'sendExp', 'buildRoom', 'upgrade'], function (a, ds, el, next) {
+  UI.onAct(['opsSlot', 'opsMate', 'opsAssign', 'opsStrip', 'roomPage', 'rumorSel', 'rumorFill', 'setJob', 'autoJobs', 'setFloor', 'sendExp', 'buildRoom', 'upgrade'], function (a, ds, el, next) {
     switch (a) {
       case 'opsSlot': Ops.fl162 = ds.f ? { job: ds.job, f: +ds.f === 2 ? 2 : 1 } : null; Ops.pickFor(ds.job, +ds.i); return;   // v162：從哪一層的空位點進來
       case 'opsMate': Ops.pickJob(ds.id); return;
       case 'opsAssign': Ops.assign(ds.id, ds.job, ds.rep); return;
       case 'opsStrip': if (Game.phase === 'prep') Ops.openBoard(); else if (Game.phase === 'business') Ops.bizStaffModal(); return;
-      case 'opsBoard': Ops.openBoard(); return;
       case 'roomPage': Ops.roomPage += +ds.d; Ops.refresh(); return;
       case 'rumorSel': UI.rumorSel = UI.rumorSel === ds.id ? null : ds.id; UI.renderTabBody(); return;
       case 'rumorFill': {
@@ -992,7 +985,7 @@ const KID_GOODS = {
   // —— 即期：只有這一次來訪才有 ——
   s_glass:  { name: () => `${RELICS.glass.name} ×1`, want: 'sundial', money: 1500, timed: true, cond: () => typeof Regret !== 'undefined', give: () => Regret.give('glass', 1) },
   s_weapon: { name: () => `${typeof Tier !== 'undefined' ? Tier.name(4) : '稀世'}兵器 ×1`, want: 'swordtassel', money: 2000, timed: true, cond: () => typeof Armory !== 'undefined' && State.month() >= 6, give: () => `兵器「${Armory.give(Armory.pick(4))}」` },
-  s_recipe: { name: () => '古食譜（四階以上）', want: 'oldmenu', money: 1500, timed: true, cond: () => RECIPES.some(r => !G.recipes[r.id] && r.tier >= 4), give: () => { const r = State.learnRandom(5, null, 4); return r ? `學會了「${r.name}」` : null; } },
+  s_recipe: { name: () => '古食譜（四階以上）', want: 'oldmenu', money: 1500, timed: true, cond: () => RECIPES.some(r => !G.recipes[r.id] && r.tier >= 4 && Cookbook.ok(r, 'explore')), give: () => { const r = State.learnRandom(5, null, 4); return r ? `學會了「${r.name}」` : null; } },
   s_herb:   { name: () => '千年人參 ×8', want: 'herbgourd', money: 0, timed: true, give: () => { G.stock.ginseng = (G.stock.ginseng || 0) + 8; } },
   s_po:     { name: () => '魄 ×80', want: 'soulbell', money: 3300, timed: true, cond: () => typeof Soul !== 'undefined', give: () => { G.po = (G.po || 0) + 80; } },
   s_tool:   { name: () => '寶物道具 ×1', want: 'luban', money: 1500, timed: true, give: () => State.treasureTool() },
@@ -1091,6 +1084,7 @@ const Kid = {
   trade(i) {
     const o = Kid.offers()[i], d = o && Kid.def(o);
     if (!o || !d || o.left <= 0) return null;
+    if (d.timed && d.cond && !d.cond()) return null;   // v200：今晚已經給不出來了（菜都學會、藏寶處不夠），先不要收東西
     if (d.want) {
       const at = G.curios.indexOf(d.want); if (at < 0) return null;
       G.curios.splice(at, 1);
@@ -1298,12 +1292,10 @@ const SHOW_TRAIT = {
     haire(g, e, t) {   // 歌聲的波紋往外散，漁燈一明一暗，偶爾飄一顆音符
       for (let i = 0; i < 3; i++) {
         const q = (t * 0.25 + i / 3) % 1, r = 4 + q * 14;
-        g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = i % 2 ? '#bfe8ff' : '#7ac0f0'; g.lineWidth = 1;
-        g.beginPath(); g.ellipse(Math.round(e.x), Math.round(e.y - 16), r, r * 0.45, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+        g.globalAlpha = (1 - q) * 0.8;
+        Entry201.arc(g, Math.round(e.x), Math.round(e.y - 16), r, r * 0.45, Math.PI * 1.05, Math.PI * 1.95, 0, [[1, i % 2 ? '#bfe8ff' : '#7ac0f0']]);
       }
-      g.globalAlpha = 0.16 + 0.1 * Math.sin(t * 1.5); g.fillStyle = '#ffd070';
-      g.beginPath(); g.ellipse(Math.round(e.x - 7), Math.round(e.y - 9), 5, 4, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; Entry201.glow(g, e.x - 7, e.y - 9, 7, '#ffd070', 0.34 + 0.2 * Math.sin(t * 1.5));
       px(g, e.x - 7, e.y - 8, 1, 6, '#6a4a2a'); px(g, e.x - 8, e.y - 10, 3, 3, '#ffd070');   // 手邊一盞漁燈
       const q = (t * 0.2) % 1; if (q < 0.7) { g.globalAlpha = 1 - q / 0.7; note(g, e.x + 6 + q * 8, e.y - 20 - q * 10, '#e8f6ff'); g.globalAlpha = 1; }
     },

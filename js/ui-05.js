@@ -205,7 +205,7 @@ const UI100 = {
       try { return typeof h === 'string' ? h + UI100.chip(typeof WEAPONS !== 'undefined' ? WEAPONS : null, typeof EL56 !== 'undefined' ? EL56.WEAPON : null, w) : h; } catch (e) { return h; }
     }, Armory);
   }
-  // 防具：v31armor 等頁面載完才換上圖示（會蓋掉之前包的），所以也等載完再包
+  // 防具：等頁面載完再包，方塊才會在最外面
   const wrapArmor = () => {
     if (typeof Armor === 'undefined' || !Armor.icon || Armor.icon._u100) return;
     const ia0 = Layers.below('Armor.icon', 'v100ui', Armor);

@@ -75,7 +75,7 @@ const Slot63 = {
     if (ph !== 'prep' && ph !== 'night') return '營業、結算或劇情進行中不能存檔，等開店前或晚上再存。';
     if (typeof Explore !== 'undefined' && Explore.run) return '外出途中不能存檔，回到客棧再存。';
     const d = document.getElementById('dialog');
-    if (d && d.classList.contains('show')) return '對話進行中不能存檔。';
+    if ((d && d.classList.contains('show')) || UI.telling()) return '對話進行中不能存檔。';   // v200：當天的劇情已經全部記成演過，兩段中間存下來，還沒演的就不會再演了
     const ov = document.getElementById('overlay');
     if (ov && ov.classList.contains('show')) return '這個畫面不能存檔。';
     return '';
@@ -97,9 +97,9 @@ const Slot63 = {
     let body;
     if (!o) body = `<div class="sv63-info"><span class="sv63-none">${auto ? '還沒有存檔' : '空白'}</span></div>`;
     else if (o.cleared) body = `${Slot63.face(o)}<div class="sv63-info">
-        <div class="sv63-l1"><b>${U.esc(o.name)}</b><span>第 ${o.cleared} 輪已走完</span></div>
+        <div class="sv63-l1"><b>${U.esc(o.name)}</b><span>第 ${o.cleared} 周目已走完</span></div>
         <div class="sv63-l2">${U.esc(o.rank)} ${'★'.repeat(Math.min(5, o.stars))}</div>
-        <div class="sv63-l3">可以開始第 ${o.cleared + 1} 輪</div></div>`;
+        <div class="sv63-l3">可以開始第 ${o.cleared + 1} 周目</div></div>`;
     else body = `${Slot63.face(o)}<div class="sv63-info">
         <div class="sv63-l1"><b>${U.esc(o.name)}</b><span>第 ${o.cycle} 周目</span>${o.inn ? `<span>${U.esc(o.inn)}</span>` : ''}</div>
         <div class="sv63-l2"><b>第 ${o.day + 1} 天</b><span>${State.dateStr(o.day)}・${o.night ? '晚上' : '早上'}</span></div>
@@ -125,7 +125,7 @@ const Slot63 = {
   open() {
     const m = document.getElementById('modal');
     if (m && m.classList.contains('show') && !m.querySelector('.sv63, .s43')) { UI.toast('請先關閉目前的視窗，再打開存檔'); return; }
-    UI.modal(Slot63.html(), [{ text: '關閉', cls: 'primary' }], { cls: 's43-modal sv63-modal' });
+    UI.modal(Slot63.html(), [{ text: '關閉' }], { cls: 's43-modal sv63-modal' });
   },
   // 確認視窗：取消就回到存檔列表
   ask(text, yesText, fn) {
@@ -181,7 +181,7 @@ const Slot63 = {
   },
   brief(o) {
     if (!o) return '';
-    const s = o.cleared ? `${U.esc(o.name)}・第 ${o.cleared} 輪已走完` : `${U.esc(o.name)}・第 ${o.cycle} 周目・第 ${o.day + 1} 天（${State.dateStr(o.day)}・${o.night ? '晚上' : '早上'}）`;
+    const s = o.cleared ? `${U.esc(o.name)}・第 ${o.cleared} 周目已走完` : `${U.esc(o.name)}・第 ${o.cycle} 周目・第 ${o.day + 1} 天（${State.dateStr(o.day)}・${o.night ? '晚上' : '早上'}）`;
     return `<p class="sv63-brief">${s}${o.t ? `<small>存檔時間 ${Slot63.when(o.t)}</small>` : ''}</p>`;
   },
   del(n) {
@@ -210,7 +210,7 @@ const Slot63 = {
       if (!title) return Slot63.reload(n);
       UI.closeModal();
       if (s.save) { Game.continueGame(); UI.toast(`已讀取第 ${n} 格`, 'good'); }
-      else { Game.showTitle(); UI.toast(`已讀取第 ${n} 格，可以開始第 ${o.cleared + 1} 輪`, 'good'); }
+      else { Game.showTitle(); UI.toast(`已讀取第 ${n} 格，可以開始第 ${o.cleared + 1} 周目`, 'good'); }
       if (typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke();
     });
   },

@@ -47,7 +47,8 @@ const BGM = {
   load() {
     try { const s = JSON.parse(localStorage.getItem('yunlai_bgm') || 'null'); if (s) { BGM.vol = Math.max(0, Math.min(1, +s.vol)); if (isNaN(BGM.vol)) BGM.vol = 0.5; BGM.muted = !!s.muted; BGM.preferSyn = !!s.syn; } } catch (e) { Dbg.err(e); }
   },
-  save() { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: BGM.preferSyn })); } catch (e) { Dbg.err(e); } },
+  // v42c：連 MIDI 的選擇、音效開關一起存
+  save() { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: !!BGM.preferSyn, sfx: Sfx.on })); } catch (e) { Dbg.err(e); } },
   // v28：這首要放程式合成的音樂嗎？（沒有 mp3，或玩家按了 🎹 指定要聽程式音樂）
   syn(key) { return BGM.preferSyn ? (typeof Synth !== 'undefined' && !!Synth.ok()) : !!(BGM.missing[key] && !BGM.custom[key]); },
   level() { return BGM.muted ? 0 : BGM.vol * BGM.vol; },   // 平方：滑桿低段比較好調
@@ -194,22 +195,6 @@ const BGM = {
     if (typeof Synth !== 'undefined') Synth.vol();
     BGM.save(); BGM.paint();
   },
-  toggle() {
-    BGM.muted = !BGM.muted;
-    if (!BGM.muted && BGM.vol === 0) BGM.vol = 0.5;
-    for (const k in BGM.audio) BGM.audio[k].muted = BGM.muted;   // iOS 不能調音量，至少要能靜音
-    BGM.unlock();
-    if (BGM.cur) BGM.play(BGM.cur);   // 在點擊當下就停／放（iOS 要在點擊裡才能開始放）
-    if (typeof Synth !== 'undefined') Synth.vol();
-    BGM.save(); BGM.paint();
-  },
-  // v28：mp3 和程式合成的音樂之間切換
-  toggleSyn() {
-    BGM.preferSyn = !BGM.preferSyn;
-    BGM.unlock(); BGM.save();
-    if (BGM.cur) BGM.play(BGM.cur);
-    BGM.paint();
-  },
   unlock() {
     if (BGM.unlocked) return;
     BGM.unlocked = true;
@@ -281,6 +266,7 @@ const BGM = {
     delete BGM.missing[key];
     const a = BGM.audio[key];
     if (a) { a.pause(); delete BGM.audio[key]; }
+    if (typeof IOS29 !== 'undefined' && IOS29.cur === key) IOS29.cur = null;   // iOS 全部曲子共用一個播放器：讓它重新讀這一首，不然還停在載不到的那個網址
   },
   restore(done) {
     let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
@@ -309,12 +295,7 @@ const BGM = {
     if (typeof document === 'undefined' || typeof Audio === 'undefined') return;
     BGM.load();
     BGM.restore(() => { BGM.ready = true; BGM.cur = null; BGM.update(); });
-    // 頂端列重畫之後把控制鈕放回去（ui.js 在這支檔案之後才載入，所以等到這裡再包）
-    if (typeof UI !== 'undefined' && UI.renderTop && !UI.renderTop._bgm) {
-      const r0 = UI.renderTop;
-      UI.renderTop = function () { const out = r0.apply(this, arguments); BGM.mount(); return out; };
-      UI.renderTop._bgm = true;
-    }
+    BGM.began = true;   // 從這裡開始，頂端列重畫之後會把控制鈕放回去（包 UI.renderTop 的那一層在 v100bgm.js）
     // 瀏覽器規定：要先點一下畫面才能出聲
     const go = () => { BGM.unlock(); };
     ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, go, { capture: true, passive: true }));
@@ -815,7 +796,8 @@ const Synth = {
     Synth.track = null; Synth.cur = null;
   },
   fadeOut(g, t, k) {
-    [g, g._wet].forEach(x => { if (x) x.gain.setTargetAtTime(0.0001, t, k); });
+    // 還在淡入就又換曲：先把還沒走完的淡入取消，不然舊曲會繼續升到滿音量，跟新曲疊在一起
+    [g, g._wet].forEach(x => { if (!x) return; const a = x.gain, v = a.value; a.cancelScheduledValues(t); a.setValueAtTime(v, t); a.setTargetAtTime(0.0001, t, k); });
     setTimeout(() => { try { g.disconnect(); if (g._wet) g._wet.disconnect(); if (g._w) g._w.disconnect(); } catch (e) { Dbg.err(e); } }, 1500);
   },
   tick() {

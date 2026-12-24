@@ -118,7 +118,6 @@ const MAIN_VEIL = {
 };
 if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(MAIN_VEIL);
 (function () {
-  Veil.on = (q) => q.kind === 'side' || q.kind === 'main';
   const t0 = Layers.below('Veil.text', 'honors', Veil);
   Layers.add('Veil.text', 'honors', function (q, s) {
     if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t(v || '也許該四處打聽看看……'); }
@@ -217,7 +216,7 @@ const ACHV_CATS = [
   add('mate', [
     ['mates10', '👥', '高朋滿座', '客棧裡有 10 位夥伴', () => mates().length >= 10],
     ['mates20', '🎎', '濟濟一堂', '客棧裡有 20 位夥伴', () => mates().length >= 20],
-    ['met30', '🀄', '天下英雄', '結識全部 30 位夥伴（哪一輪都算）', () => Object.keys(COMPANIONS).filter(id => id !== 'player' && Mask.met()[id]).length >= 30],
+    ['met30', '🀄', '天下英雄', '結識 30 位夥伴（哪一輪都算）', () => Object.keys(COMPANIONS).filter(id => id !== 'player' && Mask.met()[id]).length >= 30],
     ['schools', '🧩', '四系齊聚', '經營、表演、戰鬥、作物四系都有人', () => ['biz', 'show', 'fight', 'farm'].every(sc => mates().some(id => Skills.school(id) === sc))],
     ['farmall', '🌾', '田園牧歌', '作物系的夥伴全部到齊', () => allIn(school('farm'))],
     ['showall', '🎭', '笙歌鼎沸', '表演系的夥伴全部到齊', () => allIn(school('show'))],
@@ -264,10 +263,14 @@ const ACHV_CATS = [
     return `<div class="eg-card off">${pt}<div><b>${e.cid && known ? `${COMPANIONS[e.cid].name}・？？？` : '？？？'}</b><small>尚未解鎖</small></div></div>`;
   }, Endings);
   Endings.html = function () {
-    const g = Endings.load().got;
-    return `<h2>🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></h2>
+    // v203：結局和成就分成兩頁（原本成就排在前面，手機上要捲十幾個畫面才看得到結局）
+    const g = Endings.load().got, ac = Endings.tab203 === 'ac';
+    const seg = [['end', '結局', Endings.count(), Endings.total()], ['ac', '成就', Achv.count(), ACHVS.length]]
+      .map(([k, t, n, m]) => `<button class="btn sm ${(k === 'ac') === ac ? 'primary' : ''}" data-act="gal203" data-v="${k}" aria-pressed="${(k === 'ac') === ac}">${t} <small>${n}/${m}</small></button>`).join('');
+    const head = `<h2>🎞 結局畫廊</h2><div class="make-sub gal203">${seg}</div>`;
+    if (ac) return head + Achv.html();
+    return `${head}
       <p class="hint">看過的結局可以點「重看」。</p>
-      ${Achv.html()}
       ${END_CATS.map(c => { const L = ENDINGS.filter(e => e.cat === c.id); return `<div class="eg-sec"><h3>${c.name} <small>${L.filter(e => g[e.id]).length}/${L.length}・${c.sub}</small></h3><div class="eg-grid">${L.map(e => Endings.card(e, g)).join('')}</div></div>`; }).join('')}`;
   };
   // 成就：分區

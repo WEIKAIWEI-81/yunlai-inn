@@ -18,7 +18,6 @@ const SCHOOL_NAME = { biz: '經營派', fight: '戰鬥派' };
 //   vfx：戰鬥特效（explore.js 的 VFX）
 const SKILL_MAX = 3;
 const RK_ICON = { lv: '⬆', aff: '💗', story: '📜', event: '✦', explore: '🗺', duel: '⚔' };
-const RK_NAME = { lv: '等級', aff: '好感', story: '劇情', event: '事件', explore: '探索', duel: '比武' };
 const SKQ = {
   aff: (id, n) => () => !!(G.companions[id] && G.companions[id].aff >= n),
   bond: (id, n) => () => Story.bonds(id) >= n,

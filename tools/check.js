@@ -8,12 +8,12 @@
 //   1. js/ 裡的檔案和 index.html 載入的一樣多，沒有忘了載入或多出來的檔案
 //   2. 不能有新的檔名。只能是基準裡已經有的檔案；新的合併檔（領域-編號.js）要等同領域前一包超過 600 KB 才能開
 //   3. css/ 只有 style.css 和 extra.css
-//   4. 每支程式語法正確（node --check）
+//   4. 每支程式語法正確（跟 node --check 一樣只解析、不執行；在同一個程序裡做，不用每支檔案各開一個 node）
 //   5. 不能再用舊寫法換掉既有的函式（X.f = function ...）。要包一層請用 js/layers.js 的 Layers.add
 //   6. 分層表（LAYER_ORDER）和實際登記的先後一致，表裡沒有登記不到的名字
 //   7. 合併檔的每一段都有「// ===== [段名] 用途 =====」標題；獨立的檔案第一行是「// 用途：」
 //   8. index.html 的 ?v=、window.BUILD、version.json 三個版本號一致
-const fs = require('fs'), path = require('path'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), cp = require('child_process'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const BASE = path.join(__dirname, 'check-baseline.json');
 const ACCEPT = process.argv.includes('--accept');
@@ -40,7 +40,7 @@ if (base) for (const f of onDisk) {
 // 3
 for (const f of fs.readdirSync(path.join(root, 'css'))) if (f.endsWith('.css') && f !== 'style.css' && f !== 'extra.css') bad.push(`css/${f}：樣式請加進 css/extra.css，不要開新的樣式表`);
 // 4
-for (const f of onDisk) { const r = cp.spawnSync(process.execPath, ['--check', path.join(root, 'js', f)], { encoding: 'utf8' }); if (r.status !== 0) bad.push(`js/${f} 語法錯誤：` + String(r.stderr).split('\n').slice(0, 5).join(' ').slice(0, 200)); }
+for (const f of onDisk) { try { new vm.Script(fs.readFileSync(path.join(root, 'js', f), 'utf8'), { filename: 'js/' + f }); } catch (e) { bad.push(`js/${f} 語法錯誤：` + String(e.stack).split('\n').slice(0, 5).join(' ').slice(0, 200)); } }
 // 7
 for (const f of onDisk) {
   const s = fs.readFileSync(path.join(root, 'js', f), 'utf8');

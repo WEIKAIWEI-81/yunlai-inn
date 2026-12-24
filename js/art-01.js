@@ -1125,22 +1125,6 @@ const Life32 = {
       default: { const k = (t * 0.5) % 4; return { x: 0, y: k > 3.7 ? 1 : 0 }; }   // still：偶爾吸一口氣
     }
   },
-  // 把垂在身側的手藏起來的貼圖（手改由動作自己畫）
-  spr(look, hide) {
-    if (!hide || typeof buildCharGrid !== 'function') return getCharSprite(look).idle;
-    const key = 'l32:' + hide + JSON.stringify(look);
-    if (PX.cache.has(key)) return PX.cache.get(key);
-    const rows = buildCharGrid(look, false).map(r => r.split(''));
-    const fix = (c, o) => {
-      if (rows[12][c] !== 's') return;
-      rows[12][c] = 'k'; if (rows[12][o] === 'd') rows[12][o] = '.'; if (rows[11][c] === 'd') rows[11][c] = 'k';
-    };
-    if (hide.includes('L')) fix(2, 1);
-    if (hide.includes('R')) fix(9, 10);
-    const c = PX.fromRows(rows.map(r => r.join('')), charPalette(look));
-    PX.cache.set(key, c);
-    return c;
-  },
   // —— 晚上的招牌動作：整個人（貼圖＋道具）都在這裡畫；沒有這個動作就回傳 false ——
   drawAct(g, e, t) {
     const A = Life32.ACTS[e.act];
@@ -1208,23 +1192,6 @@ const Life32 = {
       case 'spin': return { st, x: Math.round(s * 16), y: 0, flip: Math.floor(k * 8) % 2 === 1 };
       default: return { st, x: Math.round(s * 18), y: 0 };
     }
-  },
-  // 出手時的特效：x,y 是角色左上角（畫成 24×36）
-  battleFx(g, o, x, y) {
-    if (!o) return;
-    if (o.glow) {
-      g.save(); g.globalAlpha = 0.5 * o.glow; g.fillStyle = '#b8d8ff';
-      g.fillRect(x + 2, y + 6, 20, 1); g.fillRect(x, y + 14, 24, 1); g.fillRect(x + 2, y + 24, 20, 1);
-      g.fillRect(x + 4, y - 2 - Math.round(o.glow * 4), 2, 2); g.fillRect(x + 18, y - 4 - Math.round(o.glow * 3), 2, 2);
-      g.restore();
-    }
-    if (o.shot != null && o.shot > 0.2) {
-      const p = (o.shot - 0.2) / 0.8, sx = x + 22 + Math.round(p * 150), sy = y + 16;
-      g.fillStyle = o.many ? '#e0e8f0' : '#f0e0a0';
-      if (o.many) { g.fillRect(sx, sy - 4, 3, 1); g.fillRect(sx - 6, sy, 3, 1); g.fillRect(sx - 2, sy + 4, 3, 1); }
-      else { g.fillRect(sx - 8, sy, 9, 1); g.fillRect(sx, sy - 1, 2, 3); }
-    }
-    if (o.shake && typeof Explore !== 'undefined') Explore.shake = Math.max(Explore.shake || 0, 0.2);
   },
 };
 
@@ -1445,7 +1412,6 @@ const World = {
   note(key) { const c = World.at(key); return c ? `【${c.name}】${c.text}${c.text ? '　' : ''}（${World.fxText(c)}）` : ''; },
   // 今天各地的風土（給一覽用）
   today() { return Object.keys(CLIMATE).map(k => [k, World.at(k)]).filter(x => x[1]); },
-  lootOf(c, loot, idOf, pIdx) { return loot; },
 };
 
 (function () {
@@ -1505,7 +1471,7 @@ const World = {
       const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, w = G.weather, s = State.season();
       const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
       g.save();
-      if (w === 'rain') { g.strokeStyle = 'rgba(190,210,240,.55)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 46; i++) { const x = (rnd(i, 1) * 360 + t * 60) % 340 - 10, y = (rnd(i, 2) * 180 + t * 260 * (0.8 + rnd(i, 3) * 0.4)) % 180; g.moveTo(x, y); g.lineTo(x - 2, y + 6); } g.stroke(); g.fillStyle = 'rgba(20,30,60,.16)'; g.fillRect(0, 0, 320, 180); }
+      if (w === 'rain') { g.fillStyle = 'rgba(190,210,240,.55)'; for (let i = 0; i < 46; i++) { const x = (rnd(i, 1) * 360 + t * 60) % 340 - 10, y = (rnd(i, 2) * 180 + t * 260 * (0.8 + rnd(i, 3) * 0.4)) % 180, X = Math.round(x), Y = Math.round(y); for (let k = 0; k < 3; k++) g.fillRect(X - k, Y + k * 2, 1, 2); } g.fillStyle = 'rgba(20,30,60,.16)'; g.fillRect(0, 0, 320, 180); }
       else if (w === 'snow') { g.fillStyle = 'rgba(245,248,255,.9)'; for (let i = 0; i < 40; i++) { const y = (rnd(i, 2) * 180 + t * (14 + rnd(i, 3) * 16)) % 180, x = (rnd(i, 1) * 320 + Math.sin(t * 0.8 + i) * 6 + 320) % 320; g.fillRect(Math.round(x), Math.round(y), rnd(i, 4) > 0.7 ? 2 : 1, rnd(i, 4) > 0.7 ? 2 : 1); } g.fillStyle = 'rgba(220,230,250,.07)'; g.fillRect(0, 0, 320, 180); }
       else if (s === 0) { g.fillStyle = 'rgba(255,190,205,.9)'; for (let i = 0; i < 14; i++) { const y = (rnd(i, 2) * 180 + t * (10 + rnd(i, 3) * 8)) % 180, x = (rnd(i, 1) * 320 + t * 12 + Math.sin(t + i) * 8) % 320; g.fillRect(Math.round(x), Math.round(y), 2, 1); } }
       else if (s === 1) { for (let i = 0; i < 12; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 2.1)); g.fillStyle = `rgba(200,255,140,${a.toFixed(2)})`; const x = rnd(i, 1) * 320 + Math.sin(t * 0.5 + i) * 10, y = 60 + rnd(i, 2) * 100 + Math.cos(t * 0.7 + i * 1.7) * 6; g.fillRect(Math.round(x), Math.round(y), 1, 1); } }

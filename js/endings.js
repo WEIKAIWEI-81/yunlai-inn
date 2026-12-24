@@ -59,8 +59,8 @@ const ENDINGS = [
   { id: 'emperor', cat: 'special', name: '御賜金匾', icon: '🏆', desc: '連宮裡都知道桃溪鎮有一間客棧。',
     hint: '在御膳房總管面前守住雲來客棧的招牌',
     cond: () => G.dungeon.flags.emperorDuel === 'win',
-    lines: () => [['narr', '十二月初十的午後，一隊宮裡的人馬踩著雪停在雲來客棧門口。'], ['narr', '為首的，正是那位在客棧栽了跟頭的御膳房總管。身後的侍從抬著一塊蓋著紅綢的匾額。'],
-      [ZONGGUAN(), '聖上嚐了咱家帶回去的那道菜，說了一句「朕的御膳房，竟然比不上一間鄉下客棧」。'], [ZONGGUAN(), '咳……這塊匾額，是聖上親筆寫的。'],
+    lines: () => [['narr', '十二月初十的夜裡，門外忽然傳來車馬聲。一隊宮裡的人馬踩著雪停在雲來客棧門口。'], ['narr', '為首的，正是昨天在客棧栽了跟頭的御膳房總管。身後的侍從抬著一塊蓋著紅綢的匾額。'],
+      [ZONGGUAN(), '聖上昨天回去的路上，一句話都沒有說。到了晚上，他才說了一句「朕的御膳房，竟然比不上一間鄉下客棧」。'], [ZONGGUAN(), '咳……這塊匾額，是聖上親筆寫的，工匠趕了一天一夜才刻好。'],
       ['narr', '紅綢揭開，匾上是四個金色的大字：「天下一味」。'], ['uncle', '哈哈哈……{P}，咱們雲家一代一代守著這間客棧，今天總算光宗耀祖了！']] },
   { id: 'legends', cat: 'special', name: '群仙赴宴', icon: '🌠', desc: '劍光、星光，和一陣好香的酒菜味。',
     hint: '劍無歸、瑤光、謝夫、呂布、海若、莫回同一年都在客棧（合不來的要先和好）',
@@ -146,16 +146,16 @@ const HEART_ENDINGS = {
       ['tie', '這把劍不是給你的，是給客棧的！把它掛在大堂上，以後誰敢來鬧事，就讓他看看！']],
     love: [['narr', '你伸手要接劍，姜鐵兒卻一把抓住你的手，盯著你的手指看。'], ['tie', '……那枚鐵戒指，你一直戴著呢。'],
       ['player', '妳打的東西，我哪裡捨得拿下來。'], ['tie', '嘿嘿……那把劍是給客棧的，那個才是只給你一個人的。'],
-      ['tie', '爹說，打鐵的人一輩子只給一個人打戒指。我一錘一錘敲了三天三夜才打好的，所以不准還我喔！'], ['player', '還你？我還想要一對。'],
+      ['tie', '爹說，打鐵的人一輩子只給一個人打戒指。我一錘一錘敲了三天三夜才打好的，所以不准還我喔！'], ['player', '還妳？我還想要一對。'],
       ['tie', '……那、那明天就開爐！']] },
   xuan: { name: '十卦一準',
     lines: [['narr', '十二月初十的雪夜，玄塵神神祕祕地把三枚銅錢往桌上一撒。'], ['xuan', '少掌櫃，貧道替客棧算了明年的卦，大吉！上上大吉！'],
       ['player', '這次真的有算嗎？'], ['xuan', '……有算！這次真的有算！雖然師父說貧道的卦十卦九不準……'],
       ['xuan', '可是貧道這一年想明白了一件事。卦準不準其實不要緊，要緊的是跟誰一起等那一卦應驗。'],
-      ['narr', '前些日子師父來信催{她|他}回山，玄塵的回信只有一句話：「弟子在山下修行，修得正好。」我想，明年師父大概也不會急著催了吧。']],
+      ['narr', '前些日子師父來信，問{她|他}過年要不要回山上。玄塵的回信只有一句話：「弟子在山下修行，修得正好。」我想，師父看了大概會罵一句，然後又把信摺好收起來吧。']],
     love: [['xuan', '少掌櫃……其實貧道還偷偷算過一卦。'], ['player', '又算了什麼？'],
       ['xuan', '算的是姻緣。……十卦裡面，就只有那一卦是準的。'], ['player', '卦象怎麼說？'],
-      ['xuan', '卦象說：「你喜歡的人就在眼前，如果再不開口，就要錯過了。」'], ['narr', '玄塵說完，自己先笑倒在桌上，銅錢叮叮噹噹滾了一地。你彎腰去撿，三枚全是正面。']] },
+      ['xuan', '卦象說：「{妳|你}喜歡的人就在眼前，如果再不開口，就要錯過了。」'], ['narr', '玄塵說完，自己先笑倒在桌上，銅錢叮叮噹噹滾了一地。你彎腰去撿，三枚全是正面。']] },
   baizhi: { name: '最後一帖藥',
     lines: [['narr', '白芷把藥箱放在櫃檯上，從裡頭拿出一張摺得整整齊齊的藥方。'], ['baizhi', '這是我今年開的最後一帖藥，開給你的。'],
       ['narr', '藥方上只寫了幾行字：「早睡。按時吃飯。累了就說。有事，叫白芷。」'], ['baizhi', '我走遍了煙水，替很多人治過病，可是從來沒有在一個地方待過這麼久。'],
@@ -178,7 +178,7 @@ const HEART_ENDINGS = {
       ['aniu', '她說她要好好看一看，讓俺吃不下飯的那個人，到底長什麼樣子。'], ['player', '吃不下飯？你不是每天吃五碗嗎？'],
       ['aniu', '剛喜歡上你的那幾天……俺只吃得下四碗。嘿嘿，對俺來說，這可是大事！'], ['narr', '阿牛撓著頭傻笑，耳朵紅得像碼頭上剛出鍋的蝦。']] },
   sunpo: { name: '一壺老茶',
-    lines: [['narr', '孫婆婆在大堂泡了一壺老茶，把你和雲伯都叫了過來。'], ['sunpo', '你們叔姪兩個，一個小時候偷過我的茶餅，一個長大了就接手管客棧，都是讓人操心的孩子。'],
+    lines: [['narr', '孫婆婆在大堂泡了一壺老茶，把你和雲伯都叫了過來。'], ['sunpo', '你們叔姪兩個，一個小時候偷過我的茶點，一個長大了就接手管客棧，都是讓人操心的孩子。'],
       ['uncle', '孫婆婆，那都是四十年前的事了……'], ['sunpo', '四十年前的事，婆婆到現在還記得清清楚楚。今年發生的這些事，婆婆一樣不會忘。'],
       ['sunpo', '來，喝茶。茶涼了，就再泡一壺。日子嘛，就是這樣一壺一壺過下去的。']],
     fam: [['sunpo', '乖孫，婆婆這輩子最得意的事，就是老了老了，多了你這個親{孫子|孫女}。']] },
@@ -205,7 +205,7 @@ const HEART_ENDINGS = {
       ['ruyan', '要不要聽？「從此以後」。'], ['narr', '柳如煙把醒木輕輕放進你手裡。'],
       ['ruyan', '後面的部分，咱們一起寫。']] },
   aishan: { name: '有饢有茶',
-    lines: [['narr', '後院架起了烤爐，艾山一邊撒孜然，一邊用家鄉話唱著歌。'], ['aishan', '少掌櫃，這首歌是我娘在駝隊裡唱給我聽的。歌詞的意思是，有饢也有茶的地方就是家。'],
+    lines: [['narr', '後院架起了烤爐，艾山一邊撒孜然，一邊用家鄉話唱著歌。'], ['aishan', '少掌櫃，這首歌是我小時候在綠洲，我娘唱給我聽的。歌詞的意思是，有饢也有茶的地方就是家。'],
       ['aishan', '我跟著駝隊走了這麼多年，一直以為家在路的盡頭。'], ['aishan', '結果我才走到半路，就有一間客棧天天替我留著燈。'],
       ['narr', '那晚的羊腿烤得金黃，整條街都聞到了香味。鄰居們端著碗來敲門，客棧又熱鬧到了半夜。']],
     love: [['aishan', '少掌櫃，下次駝隊經過的時候，我帶你去看沙漠的星星。'], ['player', '沙漠的星星，跟這裡的不一樣嗎？'],
@@ -266,8 +266,6 @@ const Endings = {
   },
   save(st) { try { localStorage.setItem(END_KEY, JSON.stringify(st)); return true; } catch (e) { return false; } },
   got(id) { return Endings.load().got[id] || null; },
-  count() { const g = Endings.load().got; return ENDINGS.filter(e => g[e.id]).length; },
-  total() { return ENDINGS.length; },
   // 這一輪請得到的夥伴（一周目沒有謝夫、呂布、海若、莫回）
   mateIds() { const ng = typeof Cycle !== 'undefined' && Cycle.ng(); return Object.keys(COMPANIONS).filter(id => id !== 'player' && (ng || !NG_ONLY_MATES.includes(id))); },
   legendIds() { const ng = typeof Cycle !== 'undefined' && Cycle.ng(); return LEGEND_MATES.filter(id => COMPANIONS[id] && (ng || !NG_ONLY_MATES.includes(id))); },
@@ -325,12 +323,6 @@ const Endings = {
     if (!r) return `<div class="eg-card off">${pt}<div><b>${e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・？？？` : '？？？'}</b><small>${e.hint}</small></div></div>`;
     const tags = [r.love ? '戀人' : '', r.fam ? ((typeof ROMANCE !== 'undefined' && ROMANCE[e.cid] && ROMANCE[e.cid].famTag) || '家人') : ''].filter(Boolean).join('・');
     return `<div class="eg-card on">${pt}<div><b>${e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.name}</b><small>${e.desc || e.hint}${tags ? `（${tags}）` : ''}</small><i>第 ${r.cy} 周目首次達成${r.n > 1 ? `・共 ${r.n} 次` : ''}</i></div><button class="btn small" data-act="endReplay" data-id="${e.id}">▶ 重看</button></div>`;
-  },
-  html() {
-    const g = Endings.load().got;
-    return `<h2>🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></h2>
-      <p class="hint">十二月初十打烊後播放結局：主線、評價，達成特別條件的「特殊結局」，以及好感 ${END_HEART_AFF} 以上夥伴的一幕（戀人或家人多一段）。看過的結局會留在這裡，重開新遊戲也不會消失。</p>
-      ${END_CATS.map(c => { const L = ENDINGS.filter(e => e.cat === c.id); return `<div class="eg-sec"><h3>${c.name} <small>${L.filter(e => g[e.id]).length}/${L.length}・${c.sub}</small></h3><div class="eg-grid">${L.map(e => Endings.card(e, g)).join('')}</div></div>`; }).join('')}`;
   },
   open() { UI.modal(Endings.html(), [{ text: '關閉' }], { wide: true, cls: 'gallery' }); },
   // 重看：用當時的名字和性別播放

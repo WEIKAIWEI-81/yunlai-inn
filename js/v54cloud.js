@@ -246,6 +246,7 @@ const Cloud54 = {
     const m = document.getElementById('modal'), d = document.getElementById('dialog');
     if (m && m.classList.contains('show') && !m.querySelector('.cl54, .s43')) return false;
     if (d && d.classList.contains('show')) return false;
+    if (typeof UI !== 'undefined' && UI.telling && UI.telling()) return false;   // v200：早上兩段劇情的空檔也不跳選擇視窗
     if (typeof Explore !== 'undefined' && Explore.run) return false;
     const ph = typeof Game !== 'undefined' ? Game.phase : 'title';
     return ph === 'title' || ph === 'prep' || ph === 'night';
@@ -510,7 +511,7 @@ const Cloud54 = {
   },
   open() {
     Cloud54.load().catch(() => Cloud54.refresh());
-    UI.modal(`<div class="s43">${Cloud54.html()}</div>`, [{ text: '關閉', cls: 'primary' }], { cls: 's43-modal' });
+    UI.modal(`<div class="s43">${Cloud54.html()}</div>`, [{ text: '關閉' }], { cls: 's43-modal' });
     Cloud54.loadBak();
   },
   async loadBak() {
@@ -540,6 +541,7 @@ const Cloud54 = {
     'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；當初如果是用 Google 登入的，請按 Google 登入',
     'auth/too-many-requests': '試太多次了，請過一陣子再試',
     'auth/network-request-failed': '連不上網路，請檢查連線',
+    'auth/internal-error': '登入時連不上伺服器，請檢查網路，等一下再試',
     'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許這個網站跳出視窗後再按一次',
     'auth/operation-not-supported-in-this-environment': '這裡不能用 Google 登入，請改用電子郵件登入',
     'auth/web-storage-unsupported': '這個瀏覽器不能保存登入狀態，請關掉無痕模式再試',
@@ -551,6 +553,7 @@ const Cloud54 = {
   },
   errText(e) {
     const c = e && e.code;
+    if (!Cloud54.online() && (!c || /network|internal-error/.test(c))) return '現在沒有網路，連上網以後再登入一次';   // v203
     return Cloud54.ERR[c] || `登入失敗${c ? `（${c}）` : ''}`;
   },
   google() {

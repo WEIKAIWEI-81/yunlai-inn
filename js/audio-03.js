@@ -828,8 +828,7 @@ const Roar118 = {
     const o = Voice41.opt(id, b);
     o.p *= 0.84 * deep; o.s = 1.9 * (n >= 3 ? 1.15 : 1); o.one = false; o.charge = true;
     const row = VOICE41.vol[k], vol = (row && row[0]) || 1;
-    setTimeout(() => Snd180.lower(0.45, 1600), (delay || 0) * 1000);   // v180：吼的時候音樂讓開
-    return Voice41.play('roar118:' + Voice41.uid(b) + ':' + n, delay || 0, 1500, (t, d) => {
+    const heard = Voice41.play('roar118:' + Voice41.uid(b) + ':' + n, delay || 0, 1500, (t, d) => {
       const nz = (...a) => Sfx.nz(...a), thump = (...a) => Sfx.thump(...a), tone = (...a) => Sfx.tone(...a);
       // 低吼：喉嚨裡壓著的低頻和粗糙的氣聲，慢慢變大
       tone(d, t, 0.5, { f0: 46 * deep, f1: 58 * deep, v: 0.22, a: 0.35, drive: 'soft' });
@@ -844,6 +843,8 @@ const Roar118 = {
       // 地面跟著震一下
       thump(d, t1 + 0.04, 70 * deep, 30, 0.7, 0.5);
     }, Roar118.VOL);
+    if (heard) setTimeout(() => Snd180.lower(0.45, 1600), (delay || 0) * 1000);   // v180：吼的時候音樂讓開（音效音量是 0、沒有吼聲的時候不用）
+    return heard;
   },
 };
 
@@ -1207,7 +1208,7 @@ const Amb180 = {
 
   // ---------- 每一層 ----------
   STAGE: { front: 'out_front', farm: 'out_farm', rest: 'out_farm', xian_well: 'st_well', yamen: 'st_town', pawnshop: 'st_town', ye_home: 'st_house', sh_home: 'st_house', moyu_hut: 'st_house', cottage: 'st_house',
-    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_peak', tianque: 'yq1', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_peak', creek_snow: 'river', dock_snow: 'river',
+    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_peak', tianque: 'yq1', leige: 'yq2', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_peak', creek_snow: 'river', dock_snow: 'river',
     peach_bank: 'river', dragon_race: 'river', race_boat: 'river', qiqiao: () => (Fest197.on('rain') && !Fest197.on('dry') ? 'rain' : 'st_town'), cake_shop: 'st_house', moon_bank: 'river', autumn_peak: 'st_peak', laba_shed: 'out_front',
     alley_end: 'st_house', osm_yard: 'st_house', bell_fog: 'st_peak', muddy_creek: 'river', dragon_shed: 'river' },   // v196、v197：節日場景
   SCENE: {},
@@ -1288,7 +1289,7 @@ const Amb180 = {
   const eating = { on: () => !Sim.paused && (Sim.parties || []).some((p) => p.state === 'eating') };
   const cooking = { on: () => !Sim.paused && cooks() > 0 };
   const washing = { on: () => !Sim.paused && !!(Sim.dish && Sim.dish.washer && !Sim.dish.washer.path.length) };
-  const paid = { on: () => !Sim.paused && !!Sim.desk && seated() > 0 };
+  const paid = { on: () => !Sim.paused && !!Sim.deskHere() && seated() > 0 };
   Object.assign(Amb180.SCENE, {
     // —— 客棧 ——
     inn: { wet: 0.12, bed: [['folk', 0.55, () => Math.min(1, seated() / 14)], ['fire', 0.3, () => (cooks() ? 1 : 0.35)], ['pan', 0.6, () => (Sim.paused ? 0 : Math.min(1, cooks() / 2))], ['rain', 0.55, () => (G.weather === 'rain' ? 1 : 0)]],

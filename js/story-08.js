@@ -102,7 +102,7 @@ const ADD76 = {
   },
   aniu: {
     2: [['narr', '第二天一早，後院傳來一聲巨響。阿牛把一袋米從肩膀上摔了過去，米袋沒破，地上多了一個坑。'],
-      ['shan', '對了！就是這股巧勁！以後碰上個子比你大的妖物，就照這樣摔！']],
+      ['shan', '對了！就是這股巧勁！以後碰上個子比{你}大的妖物，就照這樣摔！']],
   },
   sunpo: {
     2: [['sunpo', '好，那老婆子就站在旁邊看著。順便把後院那幾棵茶樹也照顧照顧。'],
@@ -982,7 +982,7 @@ const Keep85 = {
   // 等開場的對話、視窗都結束（回到準備畫面）再播，跟 Final.joinWhenFree 一樣
   whenFree(lines) {
     if (typeof document === 'undefined' || typeof UI === 'undefined' || !UI.dialog) return;
-    const busy = () => document.querySelector('#dialog.show') || document.querySelector('#modal.show') || document.querySelector('#overlay.show') || (typeof Game !== 'undefined' && Game.phase !== 'prep');
+    const busy = () => UI.telling() || document.querySelector('#dialog.show') || document.querySelector('#modal.show') || document.querySelector('#overlay.show') || (typeof Game !== 'undefined' && Game.phase !== 'prep');
     let n = 0;
     const tick = () => {
       if (busy()) { if (++n < 1200) setTimeout(tick, 300); return; }
@@ -1058,7 +1058,7 @@ const Keep85 = {
 
   // ---------- 最終主線 ----------
   if (typeof Final === 'undefined') return;
-  Final.ready = () => false;   // 收齊之後不再隔天就開始：年底拾光求救，下一輪才開始（下面的 beginDay、ending）
+  // 收齊萬象之卷不會隔天就開始：年底拾光求救，下一輪才開始（下面的 beginDay、ending）
   const hn0 = Layers.below('Final.haunt', 'v85keep', Final);
   Layers.add('Final.haunt', 'v85keep', function () { if (Keep85.callStage()) return false; return hn0.apply(this, arguments); }, Final);
   // v128：萬象之卷慶祝視窗的字改在 story-04.js 原本那一句（五種圖鑑），原本換字的那一層拿掉
@@ -1084,7 +1084,7 @@ const Keep85 = {
         if (typeof G !== 'undefined' && G) {
           Keep85.prep();
           // v128：萬象之卷改成累計所有周目的圖鑑，慶祝過一次就記在 G.dex128.cele（跟著周目帶走），之後每一輪不再跳
-          if (!G.final && !(G.c85 && G.c85.cele != null) && !(G.dex128 && G.dex128.cele) && typeof Collect2 !== 'undefined' && Collect2.done()) {
+          if (!G.final && !(G.c85 && G.c85.cele != null) && !(G.dex128 && G.dex128.cele != null) && typeof Collect2 !== 'undefined' && Collect2.done()) {
             G.c85 = { cele: G.day };
             G.dex128 = G.dex128 || {}; G.dex128.cele = G.day;
             if (typeof UI !== 'undefined' && UI.modal) return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: go }], { noClose: true });
@@ -1097,7 +1097,7 @@ const Keep85 = {
               Final.gh.next = 10;
               Final.sync();
               self.dawn();
-              return UI.dialog(Keep85.voiceLines(), go);
+              return UI.dialog([...Here202.lines(['lian']), ...Keep85.voiceLines()], go);
             }
           }
         }

@@ -47,14 +47,15 @@ const ARENA_AOE_ADD = 0.6;   // 群攻落在同伴身上只剩幾成（擂台上
 // heal 每隔一回合替傷得最重的人回復（佔體力上限的比例）｜seal 打中時抽走對方真氣的比例｜drum 每回合全隊力道 +x
 const ARENA_FX = {
   first: (v) => '出手永遠搶在前頭',
-  opener: (v) => `第一刀力道 ×${v}`,
+  opener: () => '第一刀特別重',
   fan: () => '每兩回合替主將添一把火',
-  cover: (v) => v ? `人還站著，主將受到的傷害 -${Math.round(v * 100)}%` : '影子護不了本尊',
-  hard: (v) => `刀劍拳腳只傷得了 ${Math.round(v * 100)}%`,
-  evade: (v) => `刀劍拳腳有 ${Math.round(v * 100)}% 落空`,
-  heal: (v) => `隔一回合替同伴回復 ${Math.round(v * 100)}% 生命`,
-  seal: (v) => `專挑出招最勤的人下手，打中就抽走 ${Math.round(v * 100)}% 真氣`,
-  drum: (v) => `每回合全隊力道 +${Math.round(v * 100)}%`,
+  // v203：這幾句寫在比武準備頁和戰鬥紀錄，不寫幾 %
+  cover: (v) => v ? '只要還站著，就會替主將擋下攻擊' : '影子護不了本尊',
+  hard: (v) => v < 0.7 ? '刀劍拳腳很難打傷他' : '刀劍拳腳不太打得動他',
+  evade: (v) => v >= 0.4 ? '刀劍拳腳常常落空' : '刀劍拳腳有時會落空',
+  heal: () => '會替傷得最重的同伴療傷',
+  seal: () => '專挑出招最勤的人下手，打中會抽走真氣',
+  drum: () => '全隊的力道一回合比一回合重',
 };
 
 const ARENA_LOOKS = {
@@ -250,9 +251,9 @@ const ARENA_RIVAL = {
       }).join('');
       const need = Math.min(n, Arena.pool().length), ok = sel.length === need;
       UI.modal(`<div class="duel arena-pick">
-        <h2>⚔ 戰鬥系踢館 — 比武（${n} 對 ${n}）</h2>
+        <h2>⚔ 戰鬥系踢館 — 比武 <small>${n} 對 ${n}</small></h2>
         <div class="ar-foes">${foes}</div>
-        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>對面全部打倒才算贏</b>；「猛攻」先打主將，其他戰法先收拾同伴。主將身邊每多一人，受到的傷害少 ${Math.round(ARENA_COVER * 100)}%；群攻打在同伴身上只剩 ${Math.round(ARENA_AOE_ADD * 10)} 成。藥品最多用 ${BOSS_POTIONS} 次。</p>
+        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>對面全部打倒才算贏</b>；「猛攻」先打主將，其他戰法先打同伴。同伴還站著的時候，主將比較不容易受傷。藥品最多用 ${BOSS_POTIONS} 次。</p>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="chef-list ar-list">${cards}</div>
       </div>`, [{ text: ok ? `⚔ 開打（${sel.map(id => State.name(id)).join('、')}）` : `還要再選 ${need - sel.length} 人`, cls: 'primary', disabled: !ok, keep: true, fn: () => Arena.fight() }], { noClose: true, wide: true });
@@ -732,8 +733,6 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
-  // 說話不耗時間
-  UI.spendAP = function () { G.nightAP = Math.max(0, G.nightAP - 1); State.spendNight(Fabao.talkMin()); };
   // 頂欄：法寶
   const rt0 = Layers.below('UI.renderTop', 'v25balance', UI);
   Layers.add('UI.renderTop', 'v25balance', function () {

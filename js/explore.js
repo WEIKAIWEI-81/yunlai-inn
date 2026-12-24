@@ -103,11 +103,7 @@ const Explore = {
     return { ok: true, cost, prev };
   },
 
-  // ---------- 屬性 ----------
-  atk(id) { const c = G.companions[id]; return 5 + c.attr.str * 0.25 + c.attr.speed * 0.1 + State.pw(id) * 2.4; },
-  mag(id) { const c = G.companions[id]; return 5 + c.attr.charm * 0.25 + c.attr.cook * 0.05 + State.pw(id) * 2.4; },
-  pdef(r = Explore.run) { const p = Explore.party(r); return p.reduce((s, id) => s + G.companions[id].attr.str * 0.08 + State.pw(id) * 1.1, 0) / p.length; },
-  role(id) { return EX_ROLES[id] || EX_ROLES.player; },
+  // ---------- 屬性：攻擊、術法、防禦在 js/martial.js 的「戰鬥公式」 ----------
 
   // ---------- 開始／結束 ----------
   begin(areaId, mates, to) {
@@ -116,6 +112,7 @@ const Explore = {
     const startMin = State.nightNow(), maxSlots = State.outSlots();
     if (!Array.isArray(mates)) mates = mates && mates !== 'player' ? [mates] : [];
     mates = [...new Set(mates)].filter(id => id !== 'player' && G.companions[id]).slice(0, Explore.maxMates());
+    G.mates203 = mates.slice();   // v203：下次出門先幫玩家選好同一批人，重開遊戲也記得
     const party = ['player', ...mates];
     const start = {}; let pool = 0;
     for (const id of party) { start[id] = Math.round(G.companions[id].stamina); pool += start[id]; }
@@ -425,7 +422,6 @@ const Explore = {
     }
     return out;
   },
-  pickEvent(f) { const evs = Explore.eventPool(f); return evs.length ? U.weighted(evs.map(e => [e, e.def.weight || 1])) : null; },
   event(def, id, x) {
     x = x || Explore.ctx();
     if (def.once) G.dungeon.flags['ev_' + id] = true;
@@ -516,12 +512,6 @@ const Explore = {
   },
 
   // ---------- 戰鬥（自動） ----------
-  // v19：二周目的祕境裡，妖物偶爾會以「★精英」身分出現（迴光果種子只從精英身上掉）
-  ngElite() {
-    const r = Explore.run;
-    if (typeof FARM === 'undefined' || !FARM.eliteSpawn || typeof Cycle === 'undefined' || !Cycle.ng() || !r || r.arena || (r.area && r.area.town)) return {};
-    return Math.random() < (r.areaId === 'jing' ? FARM.eliteSpawn.jing : FARM.eliteSpawn.ng) ? { elite: true } : {};
-  },
   pickEnemy(f) {
     const e = U.pick(f.enemies);
     return Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e };
@@ -660,7 +650,7 @@ const Explore = {
     else if (b.hp > 0 && !b.saidHurt && b.hp < b.hpMax * 0.5) { b.saidHurt = true; Explore.mon(b.id, 'hurt'); }
     if (b.mech === 'reflect' && !o.mag && !o.counter && !o.qi && b.hp > 0) {
       const back = Explore.backDmg(id, dmg * 0.3 * T.taken);
-      r.pool -= back; b.lastReflect = back;
+      HP42.recoil(r, id, back); b.lastReflect = back;
       Explore.float(id, '-' + back, '#ff8080');
     }
     Explore.floatEnemy(dmg + '', crit ? '#ffa030' : '#ffffff', crit);
@@ -672,6 +662,7 @@ const Explore = {
   },
   // 被定住以後會有防備、兩回合內定不住的敵人：頭目、異種（異種是作者 2026-12-23 加的）
   stunWary(x) { return !!(x && (x.boss || x.el86)); },
+  winding(b) { return !!(b && ((b.k72 && b.k72.cur) || (b.ph113 && b.ph113.cur))); },   // 正在蓄殺招（這段時間 stunImm 借來當「定不住」的記號）
   stunImmune(x) { const b = (Explore.run && Explore.run.battle) || x; return !!(Explore.stunWary(x) && x.stunImm && (b.round || 0) <= x.stunImm); },
   reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${b.actor ? State.name(b.actor) : ''}生命 -${b.lastReflect}）` : ''; },
   // 一位隊員出手（依 autoPlan 自動決定）
@@ -836,7 +827,7 @@ const Explore = {
       if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一招力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
       if (s.stun) {
         b.stunTried = true;
-        if (Explore.stunImmune(b)) note += `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
+        if (Explore.stunImmune(b)) note += Explore.winding(b) ? `，但${b.name}正全力蓄勢，定不住` : b.stunImm === 9999 ? `，但${b.name}已經定不住了` : `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
         else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (Explore.stunWary(b)) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
         else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
       }
@@ -928,12 +919,6 @@ const Explore = {
     if (typeof Res65 !== 'undefined') Res65.spent(b);   // v65：弱化只到這一次出手
     return heavy;
   },
-  // 舊名稱（相容）：主將＋所有小兵一起動
-  enemyTurn() {
-    const r = Explore.run, b = r.battle;
-    Explore.enemyMain();
-    for (const a of Explore.liveAdds(b)) { if (r.pool <= 0) break; Explore.addAttack(a); }
-  },
   // v121：頭目生命 ×1.5 以後，比武以外的頭目戰狂暴晚一點開始（BOSS_LATE_HUNT）；比武照舊
   arenaFight(b) { const r = Explore.run; return !!((r && r.arena) || (b && (b.arena || (b.d && b.d.arena)))); },
   lateAt(b) { return Explore.arenaFight(b) ? BOSS_LATE : BOSS_LATE_HUNT; },
@@ -987,7 +972,7 @@ const Explore = {
       Explore.log(`${b.name}吸入墳中屍氣，生命回復 ${n}。`, 'boss');
     }
     if (b.mech === 'armor' && b.broken && b.round - b.brokenAt >= (b.shell || EX_SHELL)[2]) { b.broken = false; Explore.log(b.d.mechInfo && b.d.mechInfo.re ? b.d.mechInfo.re.replace('%s', b.name) : `熔岩重新凝固，${b.name}身上又長回了甲殼。`, 'boss'); }
-    if (b.mech === 'plate' && b.round % 4 === 0 && (stunned || (b.stunImm && b.round <= b.stunImm))) Explore.log(`${b.name}的關節被卡住了，這回合修不了銅甲。`, 'good');   // v13：定身後兩回合內，修復機關也卡著
+    if (b.mech === 'plate' && b.round % 4 === 0 && (stunned || (b.stunImm && b.round <= b.stunImm))) Explore.log(!stunned && Explore.winding(b) ? `${b.name}正忙著蓄勢，沒有空修銅甲。` : `${b.name}的關節被卡住了，這回合修不了銅甲。`, 'good');   // v13：定身後兩回合內，修復機關也卡著
     else if (b.mech === 'plate' && b.round % 4 === 0) {
       const n = Math.min(b.hpMax - b.hp, Math.round(b.hpMax * 0.1));
       b.hp += n; b.broken = false;
@@ -1042,16 +1027,11 @@ const Explore = {
     if (b.guard && i === 0 && !(b.guardP < 1 && Math.random() >= b.guardP)) {   // v101：guardP 是反擊的機會（鐵鍋護身一半）
       const g = b.guard;
       const cd = Explore.hitEnemy(Explore.atk(g) * (b.guardC || 0.6), false, g, { counter: true });
-      Explore.floatEnemy(cd + '', '#ffe080');
-      Explore.log(`${State.name(g)}借力反擊，造成 ${cd} 點傷害！`, 'skill');
+      if (cd >= 0) { Explore.floatEnemy(cd + '', '#ffe080'); Explore.log(`${State.name(g)}借力反擊，造成 ${cd} 點傷害！`, 'skill'); }
+      else Explore.log(`${State.name(g)}借力反擊，打中的卻是幻影！`, 'dim');   // hitEnemy 回傳 -1 是沒打中
     }
   },
-  // 頭目特性提示（事件彈窗用）與戰鬥中的狀態
-  bossTipHTML(id) {
-    const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
-    if (!m) return '';
-    return `<div class="boss-tip"><b>⚠ 頭目特性「${m.name}」</b>${m.tip}<br><small>頭目戰中最多只能用 ${Explore.potCap(d)} 次藥品。</small></div>${Explore.tacticHTML()}`;
-  },
+  // 頭目在戰鬥中的狀態（事件彈窗的提示在 ui-02 的 Bag39.bossTip）
   tideHigh(b) { return Math.floor((b.round || 0) / 2) % 2 === 0; },
   mechStatus(b) {
     const m = b.mech && (b.d.mechInfo || BOSS_MECH[b.mech]);
@@ -1117,11 +1097,13 @@ const Explore = {
     const sn = Explore.fx('snack');
     if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的生命 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     // v140：goHome＝頭目倒下後的劇情說大家走出去了（假結局），演完就回客棧
-    const next = () => { if (Explore.run.pool <= 0) return Explore.finish(true); if (Explore.run.goHome) return Explore.finish(false); Explore.render(); };
+    const next = () => { if (!Explore.run) return; if (Explore.run.pool <= 0) return Explore.finish(true); if (Explore.run.goHome) return Explore.finish(false); Explore.render(); };
     if (b.boss) {
       G.dungeon.bosses[b.id] = true;
       if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
       if (b.id === 'blackfox' && !Number.isFinite(G.dungeon.flags.foxMq)) G.dungeon.flags.foxMq = MateQuest.n('jiu');   // v160：打倒的時候胡九娘的支線走到第幾步（擺酒之前就打倒的，最後一段換台詞，story-05）
+      if (b.id === 'qianhui') G.dungeon.flags.mirrorLubu = Explore.inParty('lubu') ? 1 : 0;   // v202：呂布有沒有同行（呂布的支線最後一步換台詞，story-11 的 v202story）
+      if (b.id === 'zombieking' && !Number.isFinite(G.dungeon.flags.zkDay)) G.dungeon.flags.zkDay = G.day;   // v202：殭屍王倒下的那天（沈硯兩天以後找到失蹤的樵夫，story-11 的 v202story）
       const lines = d.reward ? d.reward(Explore.ctx()) : [];
       lines.forEach(t => Explore.log(t, 'boss'));
       UI.renderTop && !Explore.headless && UI.renderTop();
@@ -1171,7 +1153,7 @@ const Explore = {
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
         <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">最深到達第 ${reach} 層 ${depth}</span>`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
     }).join('');
-    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [], { wide: true });
+    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [{ text: '返回' }], { wide: true });
   },
   openMates(areaId) {
     const a = DUNGEONS[areaId];
@@ -1233,7 +1215,6 @@ const Explore = {
         if (Explore.run && Explore.run.battle) Explore.log(`戰法改為「${TACTICS[G.tactic].name}」。`, 'dim');
         if (Explore.run) Explore.render();
         break;
-      case 'go': Explore.begin(ds.area, ds.who); break;
       case 'explore': Explore.explore(); break;
       case 'deeper': Explore.descend(); break;
       case 'up': Explore.ascend(); break;
@@ -1243,7 +1224,6 @@ const Explore = {
       case 'flee': Explore.decide('flee'); break;
       case 'fast': if (Explore.run) { Explore.run.fast = true; Explore.render(); } break;
       case 'speed': G.exSpeed = G.exSpeed === 2 ? 1 : 2; if (Explore.run) Explore.render(); break;   // v25：戰鬥節奏
-      case 'qipot': Explore.useQiPotion(ds.id); break;
     }
   },
 
@@ -1323,6 +1303,9 @@ const Explore = {
           <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b><small>帶著收穫回家</small></button>
         </div>${Explore.qiPotHTML(r)}`;
     }
+    // v203：手機上往下捲過以後，換樓層、遇到敵人、打完了，最上面的名字、體力、進度要看得到
+    const at = [r.areaId, r.fi, en ? 'e' + en.spec.id : '', b ? 'b' : ''].join('|');
+    if (Explore.at203 !== at) { Explore.at203 = at; setTimeout(Mob42.panelTop, 0); }
     const ck = Explore.clock(r.slots), tl2 = Explore.timeLeft();
     const clock = `<div class="ex-clock"><b>${ck.sc}</b><span>${ck.hm}</span><span class="ex-slots">${Array.from({ length: r.maxSlots != null ? r.maxSlots : EX_SLOTS }, (_, i) => `<i class="${i < r.slots ? 'used' : ''}"></i>`).join('')}</span><small>還能行動 <b class="${tl2 <= 2 ? 'red' : ''}">${tl2}</b> 次</small></div>`;
     const mini = r.log.slice(-3).map(l => `<div class="exl ${l.cls}">${U.esc(l.text)}</div>`).join('');
@@ -1387,9 +1370,15 @@ const Explore = {
     const r = Explore.run;
     Explore.run = null;
     Explore.floaters = []; Explore.parts = [];
+    Game.phase = 'night';   // v200：先換成夜晚，回來就演的劇情才不會演在全黑的畫面上
     Game.toNight();
     UI.renderTop();
-    if (r && r.mates.length) { const q = [...r.mates]; const nx = () => q.length ? UI.checkBond(q.shift(), nx) : UI.renderNight(); nx(); }
+    if (r && r.mates.length) {
+      const q = [...r.mates], nx = () => q.length ? UI.checkBond(q.shift(), nx) : UI.renderNight();
+      // v200：回來先演的那一段演完，再接羈絆事件（兩段會互相蓋掉）；等的時候已經去睡了，就留到下次聊天再演
+      const go = () => { if (Game.phase !== 'night' || Explore.run) return; if (UI.telling()) return setTimeout(go, 200); nx(); };
+      go();
+    }
   },
 
   // ============================================================
@@ -1403,14 +1392,6 @@ const Explore = {
     const c = PX.canvas(320, 180), g = c.getContext('2d');
     const res = (FLOOR_ART[id] || FLOOR_ART.q1)(g, exRand(id)) || {};
     return (Explore.bg[id] = { c, L: res.L || [], fx: res.fx || [] });
-  },
-  enemySprite(id) {
-    const key = 'en:' + id;
-    if (PX.cache.has(key)) return PX.cache.get(key);
-    const d = ENEMIES[id];
-    const c = PX.fromRows(ENEMY_SPR[d.spr], d.pal);
-    PX.cache.set(key, c);
-    return c;
   },
   float(id, text, color) {
     const r = Explore.run;
@@ -1493,9 +1474,7 @@ const Explore = {
     g.globalCompositeOperation = 'lighter';
     for (const L of lamps) {
       const fl = 0.75 + 0.25 * Math.sin(t * 6 + L.x) * Math.sin(t * 3.3 + L.y);
-      g.globalAlpha = 0.09 * fl;
-      g.fillStyle = L.c;
-      for (let k = L.r; k > 1; k -= Math.max(1.5, L.r / 4)) { g.beginPath(); g.arc(L.x, L.y, k * (0.9 + 0.1 * fl), 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = fl; Env201.lamp(g, L.x, L.y, L.r * (0.9 + 0.1 * fl), L.c);
     }
     g.restore();
     for (const L of lamps) if (L.flame) {
@@ -1507,7 +1486,7 @@ const Explore = {
     for (const p of Explore.parts) {
       const life = p.t / p.life;
       switch (p.k) {
-        case 'fog': g.globalAlpha = p.a * Math.min(1, p.t / 4) * (1 - Math.max(0, life - 0.8) * 5); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.w, 6); g.fillRect(Math.round(p.x + 8), Math.round(p.y - 3), p.w - 16, 3); break;
+        case 'fog': g.globalAlpha = p.a * Math.min(1, p.t / 4) * (1 - Math.max(0, life - 0.8) * 5); Env201.fog(g, Math.round(p.x), Math.round(p.y), p.w, p.c); break;
         case 'fly': g.globalAlpha = 0.5 + 0.5 * Math.sin(p.t * 5 + p.x); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
         case 'wisp': g.globalAlpha = Math.sin(life * Math.PI) * 0.8; g.fillStyle = p.c; g.fillRect(Math.round(p.x + Math.sin(p.t * 2) * 3), Math.round(p.y), 2, 3); g.globalAlpha *= 0.3; g.fillRect(Math.round(p.x + Math.sin(p.t * 2) * 3) - 1, Math.round(p.y) - 1, 4, 5); break;
         case 'ember': g.globalAlpha = 1 - life; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
@@ -1582,8 +1561,8 @@ const Explore = {
         try {
           g.globalCompositeOperation = 'lighter';
           const gw = L57 ? L57.glow : w, ga = 0.12 + 0.06 * Math.sin(t * 4), gc = d.pal.e || '#ff4040';
-          for (let k = gw * 0.7; k > 4; k -= gw * 0.12) FX.disc(g, hx57, hy57, k, k, gc, b.charging ? ga * 0.6 : ga);
-          if (b.charging) { const cr = Math.min(gw * 0.42, 64); for (let k = cr; k > 4; k -= cr * 0.2) FX.disc(g, hx57, hy57, k, k, '#ff3020', 0.1 + 0.05 * Math.sin(t * 8)); }
+          Env201.halo(g, hx57, hy57, gw * 0.7, 6, gc, b.charging ? ga * 0.6 : ga);
+          if (b.charging) { Env201.halo(g, hx57, hy57, Math.min(gw * 0.42, 64), 5, '#ff3020', 0.1 + 0.05 * Math.sin(t * 8)); }
         } finally { g.restore(); }
       }
       if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
@@ -1765,9 +1744,10 @@ const Explore = {
   addAttack(a) {
     const r = Explore.run, b = r.battle;
     b.actor = null;
-    const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, true) : 1;   // v65：弱化只到這一次出手
+    const wide = !!(a.sk42 && a.sk42.aoe);   // v200：群體招每個人各叫一次這裡，只該做一次的事在 battle-07 的 v42skill 那一層做
+    const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, !wide) : 1;   // v65：弱化只到這一次出手
     if (a.stun) { a.stun = false; if (Explore.stunWary(a)) a.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2); Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
-    if (typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
+    if (!wide && typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
     const sk = a.sk42 || null;   // v42c：小兵也有招式
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);
     const pw = wk65 * (sk && sk.mul ? sk.mul : 1) * U.rand(0.85, 1.15), guard = Explore.pdef() * 0.6;
@@ -1800,7 +1780,6 @@ const Explore = {
   // v57：小兵腳底的高度——頭目戰的小兵站在頭目前面一點
   addFoot(boss) { return boss ? 169 : 162; },
   // v57：小兵的大小（16 的倍數）。頭目變大後，頭目戰的小兵改成和一般妖物一樣大（原本是 2）
-  addSc(boss) { return 3; },
   // v58：一般妖物在戰場上的大小（畫面像素，偶數）。照造型定（SIZE58，見 v58mon.js），精英大一號，一般戰的同夥小一點
   foeW(id, elite) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return elite ? Math.round(f * 1.22 / 2) * 2 : f; },
   addW(id, boss) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return Math.round(f * (boss ? 1 : 0.9) / 2) * 2; },
@@ -1854,6 +1833,7 @@ const EX_AFTER = {
   recruit_tie(next) { Explore.recruit('tie', next); if (typeof Forge !== 'undefined' && Forge.soonNote) Forge.soonNote(); },   // v126：加入以後畫面空下來，跳「冶煉」解鎖（inn-06 的 v111forge）
   recruit_xuan(next) { Explore.recruit('xuan', next); },
   qing_sword(next) {
+    G.dungeon.flags.ev_c_qing_sword = true;   // 這一輪不會再遇到「劍冢」（dungeon.js 的 c_qing_sword）
     const c = G.companions.qing;
     if (c) c.attr.speed = Math.min(100, c.attr.speed + 3);
     const name = Explore.gCurio('sword');
@@ -1983,25 +1963,34 @@ Object.assign(Explore, {
     if (!C) {
       const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
       const c = mk(), o = mk(), x = c.getContext('2d', { willReadFrequently: true }), y = o.getContext('2d');
-      C = Explore._fxC = { x, o, y, im: y.createImageData(W, H), body: new Uint8Array(W * H) };
+      C = Explore._fxC = { x, o, y, im: y.createImageData(W, H), body: new Uint8Array(W * H), lo: new Int16Array(H), hi: new Int16Array(H) };
     }
     const x = C.x, sp = Explore.sparks, n0 = sp.length, sh = Explore.shake;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
-    try { for (const [f, e, p] of live) { x.save(); try { f(x, e, p); } finally { x.restore(); } } }   // 音效、火花都只發一次，剛才已經發過
+    try { for (const [f, e, p] of live) { x.save(); try { Hard201.run(x, f, e, p); } finally { x.restore(); } } }   // 音效、火花都只發一次，剛才已經發過
     catch (err) { Dbg.err(err, 'fxEdge'); return; }
     finally { if (Explore.sparks === sp) sp.length = Math.min(sp.length, n0); Explore.shake = sh; }
-    const s = x.getImageData(0, 0, W, H).data, A = new Uint32Array(s.buffer), D = C.im.data, B = C.body;
-    let r = 0, gg = 0, b = 0, n = 0, x0 = W, x1 = 0, y0 = H, y1 = 0;   // x0～y1：有特效的範圍，外面不用算
+    const s = x.getImageData(0, 0, W, H).data, A = new Int32Array(s.buffer), D = C.im.data, B = C.body, lo = C.lo, hi = C.hi;
+    let r = 0, gg = 0, b = 0, n = 0, y0 = H, y1 = -1;   // y0～y1：有特效的那幾排；lo、hi：每一排從哪裡到哪裡，外面不用算
     D.fill(0);
     B.fill(0);
-    for (let i = 0, k = 0; i < B.length; i++, k += 4) {
-      if (!A[i]) continue;
-      const m = Math.max(s[k], s[k + 1], s[k + 2]);
-      B[i] = s[k + 3] >= 150 && m >= 150 ? (m >= 235 && m - Math.min(s[k], s[k + 1], s[k + 2]) >= 60 ? 2 : 1) : 0;
-      if (B[i]) { const u = i % W, v = (i - u) / W; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; }
-      if (B[i] && Math.min(s[k], s[k + 1], s[k + 2]) < 190) { r += s[k]; gg += s[k + 1]; b += s[k + 2]; n++; }
+    // 放招的時候每一格都要看五萬多個點，所以一次讀一個整數（最高的 8 位是透明度），沒畫到的點比一次就跳過
+    for (let j = 0, i = 0; j < H; j++) {
+      lo[j] = W; hi[j] = -1;
+      for (let u = 0; u < W; u++, i++) {
+        const c = A[i];
+        if (c >>> 24 < 150) continue;
+        const cr = c & 255, cg = c >> 8 & 255, cb = c >> 16 & 255, m = Math.max(cr, cg, cb);
+        if (m < 150) continue;
+        const l = Math.min(cr, cg, cb);
+        B[i] = m >= 235 && m - l >= 60 ? 2 : 1;
+        if (hi[j] < 0) lo[j] = u;
+        hi[j] = u;
+        if (l < 190) { r += cr; gg += cg; b += cb; n++; }
+      }
+      if (hi[j] >= 0) { if (j < y0) y0 = j; y1 = j; }
     }
-    for (let j = Math.max(2, y0 - 1), je = Math.min(H - 3, y1 + 1); j <= je; j++) for (let i = Math.max(2, x0 - 1), ie = Math.min(W - 3, x1 + 1); i <= ie; i++) {
+    for (let j = Math.max(2, y0 - 1), je = Math.min(H - 3, y1 + 1); j <= je; j++) for (let i = Math.max(2, Math.min(lo[j - 1], lo[j] - 1, lo[j + 1])), ie = Math.min(W - 3, Math.max(hi[j - 1], hi[j] + 1, hi[j + 1])); i <= ie; i++) {
       const q = j * W + i, k = q * 4;
       if (B[q]) {
         // 白芯只加在細長的光束、火舌、刀光中間；大塊的東西（鐘、鏡子、月亮）留著原本的明暗
@@ -2015,7 +2004,7 @@ Object.assign(Explore, {
         D[k] = s[v * 4] * 0.2; D[k + 1] = s[v * 4 + 1] * 0.14; D[k + 2] = s[v * 4 + 2] * 0.24 + 8; D[k + 3] = 215; break;
       }
     }
-    if (x1 >= x0) { C.y.putImageData(C.im, 0, 0); g.globalAlpha = 1; g.drawImage(C.o, 0, 0); }
+    if (y1 >= y0) { C.y.putImageData(C.im, 0, 0); g.globalAlpha = 1; g.drawImage(C.o, 0, 0); }
     for (const [, e, p] of live) {
       const at = imps[e.k];
       if (at == null || p < at || (e.fired && e.fired._v177) || !(e.to || []).length || !e.fired) continue;
@@ -2041,7 +2030,7 @@ Object.assign(Explore, {
       const f = VFX[e.k];
       if (!f) continue;
       g.save();
-      const o = f(g, e, p) || {};
+      const o = Hard201.run(g, f, e, p) || {};   // v201：平滑的線條和旋轉改成對齊格子（art-09）
       g.restore();
       flash = Math.max(flash, o.flash || 0); dark = Math.max(dark, o.dark || 0);
       live.push([f, e, p]);

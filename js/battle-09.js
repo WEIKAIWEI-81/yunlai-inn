@@ -1846,7 +1846,6 @@ const DEEP89 = {
   on: {},        // 祕境 → 這一層現在有沒有接上
   // 名字：沒聽過深層傳聞時是「？？？」（跟 v73 一樣）
   shown(a) { return typeof DEEP73 === 'undefined' || DEEP73.heard(a) || DEEP73.open(a); },
-  ingName(a) { const k = DEEP89.A[a] && DEEP89.A[a].ing; return k && INGREDIENTS[k] ? INGREDIENTS[k].name : ''; },
   // 接上／拿掉新樓層：放在深層後面、深層頭目的地盤前面
   sync() {
     if (typeof DEEP === 'undefined') return;
@@ -2401,7 +2400,7 @@ const MON90 = {
     A.form = form;
     DEEP88.M[id] = A;   // 疊圖照 v88 的掛法畫
     ENEMIES[id] = {
-      name: A.name, spr: R.spr, L: R.L, tags: A.tags.slice(), c3: true, deep88: true, ref88: A.ref, _v31: true, v90: true,
+      name: A.name, spr: R.spr, L: R.L, tags: A.tags.slice(), c3: true, deep88: true, ref88: A.ref, own88: !!(A.body || A.own), _v31: true, v90: true,
       hp: A.hp, atk: A.atk, def: A.def, pal: Object.assign({}, R.pal || {}, A.pal),
     };
     if (A.drop && INGREDIENTS[A.drop[0]]) ENEMIES[id].drop = A.drop.slice();

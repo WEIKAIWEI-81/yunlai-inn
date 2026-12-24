@@ -135,7 +135,7 @@ Object.assign(BOSS_MECH, {
     name: '萬劍朝宗',
     tip: '天劍遺鋒有劍意護身，被刀劍拳腳打中時，會把一部分傷害反彈回隊伍。每隔幾回合，它會凝聚一次劍意，下一擊會特別重。',
     hit: (b, dmg, o) => {
-      if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Explore.backDmg(null, Math.max(1, dmg) * 0.2 * Explore.tactic().taken); r.pool -= back; b.lastReflect = back; }
+      if (C3M.phys(o) && b.hp > 0) { const r = Explore.run, back = Explore.backDmg(null, Math.max(1, dmg) * 0.2 * Explore.tactic().taken); HP42.recoil(r, b.actor, back); b.lastReflect = back; }
       return dmg;
     },
     atkMul: (b) => b.focus ? 1.6 : 1,
@@ -384,68 +384,8 @@ SECRETS.area.yunque = { rumor: 'r_yunque', c3: true, conds: [
 
 // ---------------- 祕境畫面 ----------------
 const HGX = {
-  tint(g, c, a) { g.save(); g.globalAlpha = a; BGX.r(g, 0, 0, 320, 180, c); g.restore(); },
-  gear(g, cx, cy, rad, c) { const d = BGX.dark(c, 0.3); BGX.disc(g, cx, cy, rad, c); BGX.disc(g, cx, cy, Math.max(1, rad * 0.45), d); for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) BGX.r(g, cx + Math.cos(a) * (rad + 1) - 2, cy + Math.sin(a) * (rad + 1) - 2, 4, 4, c); },
-  cloud(g, x, y, w, c) { BGX.disc(g, x, y, w * 0.18, c); BGX.disc(g, x + w * 0.22, y - w * 0.08, w * 0.22, c); BGX.disc(g, x + w * 0.48, y, w * 0.2, c); BGX.r(g, x - w * 0.1, y, w * 0.7, w * 0.12, c); },
-  sword(g, x, y, h, c, tilt) { BGX.line(g, x, y, x + tilt, y - h, c); BGX.r(g, x - 3, y - 3, 7, 1, BGX.dark(c, 0.3)); },
   bolt(g, R, x, y, h, c) { let px = x, py = y; while (py < y + h) { const nx = px + (R() - 0.5) * 14, ny = py + 6 + R() * 8; BGX.line(g, px, py, nx, ny, c); px = nx; py = ny; } },
-  bell(g, cx, cy, w, c) { const d = BGX.dark(c, 0.35), l = BGX.light(c, 0.3); for (let k = 0; k < w * 1.1; k++) { const t = k / (w * 1.1), hw = w * (0.32 + 0.22 * t * t); BGX.r(g, cx - hw, cy + k, hw * 2, 1, k % 9 < 1 ? d : c); BGX.r(g, cx - hw, cy + k, 2, 1, l); } BGX.r(g, cx - w * 0.58, cy + w * 1.1, w * 1.16, 3, d); BGX.r(g, cx - 4, cy - 6, 8, 6, d); },
 };
-// 深層：在原本最深一層的畫上，疊一層更深、更暗的景色
-const DEEP_ART = {
-  q6: { base: 'q5', tint: '#3a0800', a: 0.45, fx: ['embers', 'sparkles'], draw(g, R) { BGX.lava(g, R, 160, 180); for (let i = 0; i < 6; i++) BGX.crystal(g, 20 + R() * 280, 158, 10 + R() * 14, 6, '#ff6a3a'); BGX.glow(g, 160, 150, 60, '#ff7020', 0.12); return [{ x: 160, y: 150, c: '#ff8040', r: 30 }]; } },
-  g7: { base: 'g6', tint: '#020a10', a: 0.5, fx: ['wispsBlue', 'fog'], draw(g, R) { BGX.water(g, R, 146, 180, '#0a2028'); BGX.r(g, 120, 146, 80, 6, '#2a1a10'); BGX.r(g, 196, 132, 2, 16, '#3a2a1a'); BGX.lantern(g, 198, 132, '#40ffc0'); for (let i = 0; i < 8; i++) BGX.lantern(g, 20 + R() * 280, 60 + R() * 70, '#40a0ff'); return [{ x: 198, y: 132, c: '#60ffd0', r: 16 }]; } },
-  f6: { base: 'f5', tint: '#d0e0ff', a: 0.3, fx: ['sparkles', 'fog'], draw(g, R) { BGX.r(g, 0, 150, 320, 30, '#e8f0ff'); for (let i = 0; i < 60; i++) BGX.r(g, R() * 320, R() * 150, 1, 1, '#ffffff'); for (let i = 0; i < 9; i++) BGX.disc(g, 20 + R() * 280, 40 + R() * 90, 2, '#a0d8ff'); return [{ x: 160, y: 90, c: '#c0e8ff', r: 24 }]; } },
-  y4: { base: 'y3', tint: '#0a0804', a: 0.45, fx: ['dust', 'sparkles'], draw(g, R) { HGX.gear(g, 60, 70, 26, '#7a6028'); HGX.gear(g, 104, 46, 14, '#8a7038'); HGX.gear(g, 250, 80, 32, '#6a5020'); HGX.gear(g, 200, 40, 12, '#8a7038'); BGX.glow(g, 250, 80, 30, '#60f0ff', 0.08); return [{ x: 250, y: 80, c: '#80f0ff', r: 18 }]; } },
-  j4: { base: 'j3', tint: '#04060c', a: 0.45, fx: ['wisps', 'sparkles'], draw(g, R) { BGX.r(g, 120, 0, 80, 180, '#02030a'); BGX.glow(g, 160, 90, 40, '#a0e0ff', 0.1); for (let i = 0; i < 26; i++) HGX.sword(g, 10 + R() * 300, 60 + R() * 110, 10 + R() * 16, '#c0d0e8', (R() - 0.5) * 6); return [{ x: 160, y: 90, c: '#a0e0ff', r: 26 }]; } },
-  x4: { base: 'x3', tint: '#080418', a: 0.4, fx: ['sparkles', 'lights'], draw(g, R) { for (let i = 0; i < 160; i++) BGX.r(g, R() * 320, 20 + R() * 34, 1, 1, R() < 0.3 ? '#fff0a0' : '#c8d0ff'); for (let i = 0; i < 4; i++) { const x = 40 + R() * 240; BGX.line(g, x, 10, x - 30, 50, '#ffd080'); } return [{ x: 160, y: 36, c: '#c8d0ff', r: 30 }]; } },
-  h4: { base: 'h3', tint: '#1a0404', a: 0.4, fx: ['embers', 'fogRed'], draw(g, R) { for (let i = 0; i < 6; i++) BGX.banner(g, 20 + i * 56, 70 + (i % 2) * 8, 10, 30, '#6a1a10'); BGX.brazier(g, 70, 158); BGX.brazier(g, 250, 158); BGX.disc(g, 160, 120, 16, '#5a3a20'); BGX.disc(g, 160, 120, 12, '#d8c090'); return [{ x: 70, y: 146, c: '#ff8040', r: 14 }, { x: 250, y: 146, c: '#ff8040', r: 14 }]; } },
-  w4: { base: 'w3', tint: '#ffd8a0', a: 0.22, fx: ['petals', 'sparkles'], draw(g, R) { for (let i = 0; i < 5; i++) HGX.cloud(g, R() * 300, 30 + R() * 50, 50 + R() * 40, '#fff4e8'); BGX.archway(g, 160, 120, 90, 70, '#c8402a', '#e0a040'); BGX.glow(g, 160, 90, 50, '#ffe0a0', 0.12); return [{ x: 160, y: 90, c: '#ffe0a0', r: 30 }]; } },
-  gx4: { base: 'gx3', tint: '#000208', a: 0.6, fx: ['wispsBlue', 'drips'], draw(g, R) { BGX.disc(g, 160, 90, 22, '#0a2030'); BGX.disc(g, 160, 90, 12, '#a0f0ff'); BGX.disc(g, 160, 90, 5, '#02060c'); for (let i = 0; i < 40; i++) BGX.disc(g, R() * 320, R() * 180, 1, '#4a8aa8'); return [{ x: 160, y: 90, c: '#a0f0ff', r: 22 }]; } },
-  jy4: { base: 'jy3', tint: '#f4f4fa', a: 0.65, fx: ['sparkles', 'fog'], draw(g, R) { BGX.r(g, 0, 150, 320, 30, '#e8e8f0'); for (let i = 0; i < 18; i++) BGX.r(g, R() * 320, 150 + R() * 28, 6 + R() * 14, 1, '#d0d0e0'); BGX.glow(g, 160, 100, 50, '#ffffff', 0.15); return [{ x: 160, y: 100, c: '#ffffff', r: 34 }]; } },
-};
-for (const fid in DEEP_ART) {
-  const A = DEEP_ART[fid];
-  FLOOR_ART[fid] = function (g, R) {
-    const base = FLOOR_ART[A.base] ? FLOOR_ART[A.base](g, R) || {} : {};
-    HGX.tint(g, A.tint, A.a);
-    const L = A.draw(g, R) || [];
-    return { L: [...(base.L || []).slice(0, 2), ...L], fx: A.fx };
-  };
-}
-Object.assign(FLOOR_ART, {
-  yq1(g, R) {
-    BGX.vgrad(g, 0, 120, '#5a8ad8', '#f8e0c0');
-    BGX.disc(g, 262, 34, 14, '#fff8e0'); BGX.glow(g, 262, 34, 40, '#fff0c0', 0.1);
-    for (let i = 0; i < 8; i++) HGX.cloud(g, R() * 320, 20 + R() * 60, 40 + R() * 40, '#ffffff');
-    BGX.r(g, 0, 128, 320, 52, '#f4f0f8');
-    for (let i = 0; i < 12; i++) HGX.cloud(g, R() * 320, 126 + R() * 30, 50 + R() * 50, i % 2 ? '#ffffff' : '#e8e4f4');
-    for (let k = 0; k < 14; k++) { const x = 40 + k * 14, y = 170 - k * 9; BGX.r(g, x, y, 40, 4, '#e8e4d8'); BGX.r(g, x, y + 4, 40, 2, '#b8b0a0'); }
-    BGX.archway(g, 236, 52, 50, 40, '#c8402a', '#e0b048');
-    return { L: [{ x: 262, y: 34, c: '#fff0c0', r: 30 }, { x: 236, y: 30, c: '#ffe0a0', r: 16 }], fx: ['sparkles', 'petals'] };
-  },
-  yq2(g, R) {
-    BGX.vgrad(g, 0, 180, '#0a0c20', '#2a2a48');
-    for (let i = 0; i < 10; i++) HGX.cloud(g, R() * 320, 10 + R() * 40, 60 + R() * 50, i % 2 ? '#1a1c34' : '#24264a');
-    HGX.bolt(g, R, 60, 0, 90, '#fff4a0'); HGX.bolt(g, R, 268, 0, 70, '#e0e8ff');
-    BGX.pagoda(g, 160, 150, '#5a2a2a');
-    for (const x of [96, 224]) BGX.pillar(g, x, 160, 10, 80, '#3a3a5a');
-    for (let i = 0; i < 9; i++) HGX.cloud(g, R() * 320, 150 + R() * 24, 50 + R() * 40, '#1c1e38');
-    BGX.lantern(g, 130, 100, '#ffe060'); BGX.lantern(g, 190, 100, '#ffe060');
-    return { L: [{ x: 60, y: 40, c: '#fff4a0', r: 24 }, { x: 160, y: 100, c: '#ffe060', r: 18 }], fx: ['sparkles', 'fog'] };
-  },
-  yq3(g, R) {
-    BGX.vgrad(g, 0, 180, '#04040c', '#1a1430');
-    BGX.stars(g, R, 90, 120, '#e8e0ff');
-    BGX.moon(g, 60, 36, 10);
-    for (const x of [100, 220]) BGX.pillar(g, x, 160, 12, 120, '#5a4a30');
-    BGX.r(g, 90, 36, 140, 8, '#3a2a18'); BGX.r(g, 84, 30, 152, 6, '#5a3a20');
-    HGX.bell(g, 160, 50, 44, '#c89838');
-    BGX.glow(g, 160, 90, 60, '#ffd070', 0.12);
-    for (let i = 0; i < 10; i++) HGX.cloud(g, R() * 320, 154 + R() * 22, 50 + R() * 50, '#2a2440');
-    return { L: [{ x: 160, y: 90, c: '#ffd070', r: 34 }, { x: 60, y: 36, c: '#f8f4e0', r: 14 }], fx: ['sparkles', 'lights'] };
-  },
-});
 
 // ---------------- 三周目才接上的地圖 ----------------
 const C3_ENEMIES = Object.keys(ENEMIES).filter(k => ENEMIES[k].c3);

@@ -69,7 +69,8 @@ const Sim = {
     this.paused = false;
     this.finished = false;
     this.closed = false;
-    if (this.speed > 4) this.speed = 2;   // 快轉只維持一天
+    if (G.spd203) this.speed = G.spd203;   // v203：上次選的速度跟著存檔走
+    else if (this.speed > 4) this.speed = 2;   // 快轉只維持一天
     this.t = OPEN_MIN;
     this.nextId = 1;
     this.dec = State.decorBonus();
@@ -257,7 +258,7 @@ const Sim = {
     if (this.closed) {
       const remaining = this.parties.filter(p => p.state !== 'gone');
       if (!remaining.length || this.t >= CLOSE_MIN + 100) {
-        for (const p of remaining) { this.cancelOrders(p); }
+        for (const p of remaining) { if (p.state === 'eating') this.payAndLeave(p); else this.cancelOrders(p); }   // v200：菜已經上桌的照樣結帳
         this.finish();
       }
     }
@@ -424,7 +425,7 @@ const Sim = {
           if (p.intent === 'lodge') {
             const room = this.deskHere() ? this.reserveRoom() : -1;
             if (room < 0) {
-              this.stats.lodgeTurned++;
+              if (this.deskHere()) this.stats.lodgeTurned++; else this.stats.lodgeNoDesk = (this.stats.lodgeNoDesk || 0) + 1;   // v200：櫃檯沒人的分開記，結算才不會寫成客房不足
               this.leave(p, 'dots');
               this.speak(lead, this.deskHere() ? 'noRoom' : 'noDesk', { pri: 2 });
               this.log(this.deskHere() ? `一組${this.gname(p)}想投宿，可惜沒有空房了。` : `一組${this.gname(p)}想投宿，櫃檯卻沒人招呼，只好離開。`, 'warn');
@@ -527,13 +528,6 @@ const Sim = {
         if (this.allArrived(p)) this.remove(p);
         break;
     }
-  },
-
-  layoutQueue() {
-    this.queue.forEach((p, qi) => {
-      const spot = SCENE.queue[qi];
-      p.members.forEach((m, k) => { m.path = this.makePath(m.x, m.y, spot.x + k * 9, spot.y + k); });
-    });
   },
 
   // ---------- 住宿 ----------
@@ -672,7 +666,7 @@ const Sim = {
 
   freeTable(p, dirty) {
     if (!p.table) return;
-    if (!dirty) Dish163.fromTable(this, p.table);   // v163：客人沒吃完就走，桌上的碗盤直接收去洗
+    if (!dirty) Dish163.fromTable(this, p.table, true);   // v163：客人沒吃完就走，桌上的碗盤直接收去洗
     p.table.party = null;
     p.table.dirty = dirty;
     p.table = null;
@@ -719,7 +713,7 @@ const Sim = {
     if (this.speechOn && total + tip > 0) InnSnd.cue('inn_coin');
     this.stats.revenue += total; this.stats.tips += tip;
     this.stats.served++;
-    { const dw = Work147.desk(this); if (!(dw && Work147.oops(this, dw))) Work147.say(this, dw, 'bye'); }   // v149：客人結帳時櫃台也可能算錯帳，賠 5 文
+    { const dw = Work147.desk(this); if (!(dw && !p.bq && Work147.oops(this, dw))) Work147.say(this, dw, 'bye'); }   // v149：客人結帳時櫃台也可能算錯帳，賠 5 文
     this.stats.stars[stars]++;
     if (home) this.stats.homeTaste++;
     let rep = STAR_REP[stars] * (1 + 0.25 * (p.size - 1));
@@ -736,7 +730,7 @@ const Sim = {
     this.makeReview(p, stars, avgQ, matched, home);
     if (typeof React104 !== 'undefined') React104.paid(this, p, stars, avgQ);   // v104：小店端出好菜、大店只有小菜時，客人的反應
     if (p.T.critic) this.log(`美食家給了 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} 的評價！（名聲 ${rep >= 0 ? '+' : ''}${Math.round(rep)}）`, stars >= 4 ? 'good' : 'bad');
-    else this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}結帳 ${total + tip} 文 ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
+    else this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}${p.bq ? '吃完了' : `結帳 ${total + tip} 文`} ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
     if (p.T.immortal && stars >= 4) {
       const gift = U.pick(['lingzhi', 'lotus', 'spring', 'osmanthus', 'ginseng']);
       G.stock[gift] = (G.stock[gift] || 0) + 1;
@@ -942,32 +936,34 @@ const Sim = {
 
   // 依職位優先順序找工作；有指派到工作則回傳 true
   findWork(w) {
+    // 現在真的在做事的人數。看名單長度的話，跑堂還在樓上睡、或全都在二樓待命時，菜做好了會沒有人端
+    const n1 = this.upN(this.waiters, 1), n2 = this.upN(this.waiters, 2), nc = this.upN(this.cleaners);
     if (w.job === 'cook') {
       if (this.lift && this.lift.plates >= Lift166.cap() && this.goLift(w, null)) return true;   // v21：吊籃裝滿空盤，先拉下來
       // 沒有跑堂時，出菜台快滿了就先端菜：不然下一道做好放不上去，廚子會站著等空位（hold），客人也等不到菜
-      if (!this.waiters.length && this.pass.filter(Boolean).length >= this.pass.length - 1 && this.tryDeliver(w)) return true;
+      if (!n1 && this.pass.filter(Boolean).length >= this.pass.length - 1 && this.tryDeliver(w)) return true;
       if (this.kq.length && Dish163.ok(this)) { this.startCooking(w); return true; }   // v163：沒有乾淨的碗盤就做不了新的菜
       if (this.lift && this.lift.plates > 0 && this.goLift(w, null)) return true;
-      if (!this.waiters.length && this.tryDeliver(w)) return true;
-      if (!this.waiters.length && !this.cleaners.length && this.tryClean(w)) return true;
+      if (!n1 && this.tryDeliver(w)) return true;
+      if (!n1 && !nc && this.tryClean(w, n2 ? 1 : 0)) return true;
       if (Dish163.tryWash(this, w)) return true;   // v163：沒事做（或等碗盤）就去洗碗
     } else if (w.job === 'waiter') {
       if (w.floor === 2) return this.tryLift2(w) || this.tryClean(w, 2);   // v21：二樓待命：取吊籃的菜、收二樓的桌子
       if (this.tryDeliver(w)) return true;
-      const f1 = this.waiters2.length ? 1 : 0;   // 樓上有人待命，就只顧一樓
+      const f1 = n2 ? 1 : 0;   // 樓上有人待命，就只顧一樓
       const dirty = this.tables.filter(t => t.dirty && !t.cleanClaim && (!f1 || t.x < SCENE.F2)).length;
-      const freeCl = this.cleaners.filter(c => !(c.task && c.task.type === 'wash')).length;   // v163：在洗碗的雜役不算，跑堂幫忙收桌
+      const freeCl = this.cleaners.filter(c => !c.late && !c.wake159 && !(c.task && c.task.type === 'wash')).length;   // v163：在洗碗的雜役不算，跑堂幫忙收桌
       if ((!freeCl || dirty > freeCl) && this.tryClean(w, f1)) return true;
       if (!this.pass.some(o => o && !o.claimed) && Dish163.tryWash(this, w)) return true;   // v163：沒有雜役時跑堂有空就洗碗
-      if (!this.cleaners.length && !this.pass.some(o => o && !o.claimed) && this.tryRoom(w)) return true;
+      if (!nc && !this.pass.some(o => o && !o.claimed) && this.tryRoom(w)) return true;
     } else if (w.job === 'cleaner') {
       if (Dish163.low(this) && Dish163.tryWash(this, w)) return true;   // v163：乾淨的碗盤不多了，先洗碗
       if (this.tryClean(w)) return true;
       const ready = this.pass.filter(o => o && !o.claimed).length;
-      if (Dish163.on(this) && (ready >= 2 || !this.waiters.length) && this.tryDeliver(w)) return true;   // v163：多了洗碗，出菜台上積著菜就先幫忙端
+      if (Dish163.on(this) && (ready >= 2 || !n1) && this.tryDeliver(w)) return true;   // v163：多了洗碗，出菜台上積著菜就先幫忙端
       if (Dish163.tryWash(this, w)) return true;
       if (this.tryRoom(w)) return true;
-      if ((ready >= 2 || !this.waiters.length) && this.tryDeliver(w)) return true;
+      if ((ready >= 2 || !n1) && this.tryDeliver(w)) return true;
     }
     return false;
   },
@@ -1009,7 +1005,7 @@ const Sim = {
     w.done = (w.done || 0) + 1;
     this.stats.dishCount[o.rid] = (this.stats.dishCount[o.rid] || 0) + 1;
     if (o.state === 'cancelled' || o.party.state !== 'waitFood') { w.task = null; return; }
-    if (this.useLift && o.party.table && o.party.table.x >= SCENE.F2) { this.goLift(w, o); return; }   // v21：二樓的菜放進吊籃
+    if (this.useLift && this.upN(this.waiters2) && o.party.table && o.party.table.x >= SCENE.F2) { this.goLift(w, o); return; }   // v21：二樓的菜放進吊籃（二樓的人還沒下床就放出菜台，由一樓的人端上去）
     Work147.say(this, w, 'cooked');
     const slot = this.pass.indexOf(null);
     if (slot < 0) { w.task = { type: 'hold', order: o }; return; }
@@ -1136,7 +1132,6 @@ const Sim = {
   addFloater(x, y, text, color) { this.floaters.push({ x, y, text, color, life: 10 }); },
 
   // ---------- 事件 ----------
-  floorWorkers() { return this.workers; },
   // v159：LIFE 的醒來時間在開門以後（早上還在睡）的人，醒來 30 分才上工；回傳那個時刻（一天中的分鐘），照常上工回傳 0
   lateOf(id) {
     const L = typeof LIFE !== 'undefined' ? LIFE[id] : null, s = L && L.sleep;
@@ -1146,6 +1141,8 @@ const Sim = {
   },
   // v159：櫃檯的人已經下樓了才算有人顧櫃檯
   deskHere() { const d = this.desk; return d && !d.late && !d.wake159 ? d : null; },
+  // 名單裡已經下樓上工的有幾個人（早上還在睡、正從樓梯走下來的不算）；fl：1、2 只算在一樓、二樓的
+  upN(L, fl) { let n = 0; for (const w of L) if (!w.late && !w.wake159 && (!fl || (w.floor === 2 ? 2 : 1) === fl)) n++; return n; },
   triggerEvent() {
     const ctx = this.eventCtx();
     const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight]);
@@ -1167,9 +1164,9 @@ const Sim = {
       rep(n) { self.stats.repDelta += n; },
       money(n) { const d = Math.max(-G.money, n); G.money += d; self.stats.eventMoney += d; },   // 錢不會扣到負的（v52events 也一樣）
       allSat(n) { self.parties.forEach(p => { if (p.table) p.penalty -= n; }); },
-      bestFloor(attr) { return self.workers.reduce((m, w) => Math.max(m, w.attr[attr]), 0); },
-      bestFloorWorker(attr) { let b = null; self.workers.forEach(w => { if (!b || w.attr[attr] > b.attr[attr]) b = w; }); return b ? b.name : '夥計'; },
-      hasDesk() { return !!self.desk; },
+      bestFloor(attr) { return self.workers.reduce((m, w) => (w.late || w.wake159 ? m : Math.max(m, w.attr[attr])), 0); },   // 早上還在睡的人不算在場
+      bestFloorWorker(attr, skip) { let b = null; self.workers.forEach(w => { if (w.id !== skip && !w.late && !w.wake159 && (!b || w.attr[attr] > b.attr[attr])) b = w; }); return b ? b.name : '夥計'; },
+      hasDesk() { return !!self.deskHere(); },
       boost() {
         self.boosted = true;
         const extra = Math.max(2, Math.round(self.arrivals.length * 0.3));

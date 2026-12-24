@@ -92,36 +92,6 @@ TAG_NAMES.human = '武人';
 const ARENA_AREA = { name: '客棧前院', town: true, floors: [{ id: 'arena', name: '比武擂台', lv: 1, nodes: 1,
   desc: '街坊鄰居圍了一圈看熱鬧。比武點到為止：雙方都是滿生命開打，輸了不會受傷，但會掉名聲。' }] };
 
-FLOOR_ART.arena = function (g, R) {
-  BGX.vgrad(g, 0, 96, '#8ab8e0', '#f0e0c0');
-  BGX.disc(g, 268, 26, 9, '#fff4d0'); BGX.glow(g, 268, 26, 24, '#fff0c0', 0.1);
-  BGX.ridge(g, R, 90, 22, '#9ab0c4', 6, 0.4);
-  BGX.houses(g, R, 100, '#a89a8a');
-  // 客棧門面
-  BGX.r(g, 70, 52, 180, 56, '#d8b888');
-  for (let x = 74; x < 250; x += 22) BGX.r(g, x, 52, 2, 56, '#b89868');
-  BGX.r(g, 58, 42, 204, 6, '#5a3a32'); BGX.r(g, 52, 46, 216, 5, '#4a2e28'); BGX.r(g, 50, 44, 4, 3, '#4a2e28'); BGX.r(g, 266, 44, 4, 3, '#4a2e28');
-  BGX.r(g, 64, 36, 192, 6, '#6a4a3a');
-  BGX.r(g, 136, 24, 48, 14, '#3a2418'); BGX.r(g, 138, 26, 44, 10, '#2a1a10');
-  for (let i = 0; i < 2; i++) { BGX.r(g, 147 + i * 18, 28, 8, 6, '#f0c860'); BGX.r(g, 149 + i * 18, 30, 4, 2, '#2a1a10'); }
-  BGX.r(g, 140, 70, 40, 38, '#5a3a22'); BGX.r(g, 159, 70, 2, 38, '#3a2414');
-  BGX.r(g, 90, 64, 24, 18, '#8a6a4a'); BGX.r(g, 206, 64, 24, 18, '#8a6a4a');
-  BGX.r(g, 92, 66, 20, 14, '#f0e0b8'); BGX.r(g, 208, 66, 20, 14, '#f0e0b8');
-  BGX.lantern(g, 124, 60, '#d83a2a'); BGX.lantern(g, 196, 60, '#d83a2a');
-  // 石板前院
-  BGX.ground(g, 108, '#b0a08a', '#9a8a74', R, 140);
-  for (let y = 114; y < 180; y += 10) BGX.r(g, 0, y, 320, 1, '#9a8a74');
-  for (let y = 108, k = 0; y < 180; y += 10, k++) for (let x = (k % 2) * 16; x < 320; x += 32) BGX.r(g, x, y, 1, 10, '#9a8a74');
-  // 擂台邊的旗子與看熱鬧的人
-  BGX.banner(g, 18, 70, 12, 34, '#c83a2a'); BGX.banner(g, 302, 70, 12, 34, '#3a6aa0');
-  const crowd = ['#5a4a6a', '#7a4a3a', '#3a5a4a', '#6a5a3a', '#4a4a6a'];
-  for (let i = 0; i < 9; i++) {
-    const x = i < 5 ? 6 + i * 11 : 262 + (i - 5) * 13, y = 116 + (i % 2) * 4, c = crowd[i % crowd.length];
-    BGX.r(g, x - 3, y - 12, 7, 12, c); BGX.r(g, x - 2, y - 17, 5, 5, '#e8c098'); BGX.r(g, x - 2, y - 18, 5, 2, '#2a2230');
-  }
-  return { L: [{ x: 124, y: 60, c: '#ffb060', r: 6 }, { x: 196, y: 60, c: '#ffb060', r: 6 }], fx: ['petals'] };
-};
-
 const Arena = {
   is(m = State.month()) { return !!(CHALLENGERS[m - 1] && CHALLENGERS[m - 1].fight); },
   key(m) { return 'ar_' + m; },
@@ -131,80 +101,9 @@ const Arena = {
     const ch = CHALLENGERS[m - 1], f = ch.fight;
     return { name: ch.name, look: ch.look, L: f.L, tags: ['human'], boss: true, arena: true, mech: f.mech, mechInfo: f.mi, hp: f.hp, atk: f.atk, def: f.def || 1, pal: { e: f.aura } };
   },
-  mates() { return State.joined().filter(id => id !== 'player' && State.available(id)); },
   score(id) { return State.lv(id) * 3 + (Skills.school(id) === 'fight' ? 6 : 0); },
-  suggest() { return Arena.mates().sort((a, b) => Arena.score(b) - Arena.score(a)).slice(0, 2); },
 
-  // ---------- 選人 ----------
-  pick(m, onDone) {
-    Arena.m = m; Arena.onDone = onDone;
-    Arena.sel = ['player', ...Arena.suggest()];
-    Arena.pickUI();
-  },
-  pickUI() {
-    const ch = Arena.ch(), f = ch.fight;
-    const ids = ['player', ...Arena.mates().sort((a, b) => Arena.score(b) - Arena.score(a))];
-    const cards = ids.map(id => {
-      const on = Arena.sel.includes(id);
-      return `<button class="chef-card ${on ? 'on' : ''}" data-act="arena" data-op="pick" data-id="${id}" ${id === 'player' ? 'title="少掌櫃一定要上場"' : ''}>
-        <img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">
-        <div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span>${on ? ` <span class="chip g">${id === 'player' ? '必定出戰' : '出戰'}</span>` : ''}
-        <div class="sub">${[SCHOOL_NAME[Skills.school(id)], `生命 ${typeof HP48 !== 'undefined' ? HP48.max(id) : State.maxSta(id)}`].filter(Boolean).join('・')}</div>
-        <div class="sub">${Skills.short(id)}</div></div></button>`;
-    }).join('');
-    const avg = Arena.sel.reduce((s, id) => s + State.lv(id), 0) / Arena.sel.length;
-    const danger = f.L >= avg + 15 ? '<span class="red">非常危險</span>' : f.L >= avg + 5 ? '<span class="red">有點棘手</span>' : f.L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
-    UI.modal(`<div class="duel arena-pick">
-      <h2>⚔ 戰鬥系踢館 — 比武</h2>
-      <div class="duel-theme"><img class="pt" src="${portraitURL(ch.look, 4)}" alt="">
-        <div><b>${U.esc(ch.title)}・${U.esc(ch.name)}</b>（Lv ${f.L}）<br><small>出戰隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</small></div></div>
-      <div class="boss-tip"><b>⚠ 招式特性「${f.mi.name}」</b>${f.mi.tip}</div>
-      <p class="hint">少掌櫃上場，最多再挑兩位夥伴。藥品最多用 ${BOSS_POTIONS} 次。</p>
-      <div class="ex-tacbar">${Explore.tacticHTML()}</div>
-      <div class="chef-list">${cards}</div>
-    </div>`, [{ text: `⚔ 開打（${Arena.sel.map(id => State.name(id)).join('、')}）`, cls: 'primary', fn: () => Arena.fight() }], { noClose: true, wide: true });
-  },
-  act(op, ds) {
-    if (op !== 'pick' || ds.id === 'player') return;
-    const s = Arena.sel;
-    if (s.includes(ds.id)) Arena.sel = s.filter(x => x !== ds.id);
-    else if (s.length < 3) s.push(ds.id);
-    else { s.pop(); s.push(ds.id); }
-    Arena.pickUI();
-  },
-
-  // ---------- 開打 ----------
-  setup(party) {
-    const m = Arena.m, key = Arena.key(m), d = Arena.def(m);
-    ENEMIES[key] = d;
-    ARENA_AREA.floors[0].lv = d.L;
-    const start = {}; let pool = 0;
-    for (const id of party) { start[id] = State.maxSta(id); pool += start[id]; }
-    Explore.run = {
-      arena: true, areaId: 'arena', area: ARENA_AREA, party, mate: party[1] || null, mates: party.slice(1), start, pool, pool0: pool,
-      fi: 0, nodes: 0, searched: 0, slots: 0, deepest: 1, buffs: {}, seen: {}, battle: null, encounter: null, pendingFight: null, over: false, fast: false,
-      kills: 0, gain: { stone: 0, money: 0, items: {}, curios: [], tools: [], recipes: [], other: [] }, exp: {}, ups: {}, log: [],
-    };
-    for (const id of party) { Explore.run.exp[id] = 0; Explore.run.ups[id] = []; }
-    Explore.log(`${Arena.ch().name}在客棧前院擺開架勢，看熱鬧的街坊圍了一圈。`);
-    Explore.startBattle({ id: key, L: d.L });
-  },
-  fight() {
-    UI.closeModal();
-    Game.phase = 'explore';
-    Explore.anim = {}; Explore.floaters = []; Explore.parts = [];
-    Explore.fade = 1;
-    Arena.setup([...Arena.sel]);
-  },
-  // 無頭模擬（測試用）：回傳是否勝利
-  sim(m, mates) {
-    const h = Explore.headless;
-    Explore.headless = true;
-    Arena.m = m; Arena.onDone = null;
-    try { Arena.setup(['player', ...mates.filter(id => id !== 'player')].slice(0, 3)); }
-    finally { Explore.headless = h; }
-    return G.duelResults[m] === 'win';
-  },
+  // ---------- 選人、開打、無頭模擬：js/battle-02.js 的 Object.assign(Arena, …) ----------
 
   // ---------- 畫面（探索戰鬥介面，拿掉夜間時鐘） ----------
   render(base) {

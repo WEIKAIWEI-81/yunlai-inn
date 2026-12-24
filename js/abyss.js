@@ -136,7 +136,7 @@ BOSS_MECH.regret = {
     b.hist[b.round] = b.hp;
     if (b.round % 4 !== 0) return;
     if (b.calm186 >= b.round) { Explore.log(`${b.name}想把時光倒回去，卻一時想不起剛才的事。`, 'good'); return; }   // 甜姑的糖水
-    if (stunned || Explore.stunImmune(b)) { Explore.log(`${b.name}想把時光倒回去，卻被定住了，鏡面裂開一道縫！`, 'good'); return; }
+    if (stunned || Explore.stunImmune(b)) { Explore.log(!stunned && Explore.winding(b) ? `${b.name}正忙著蓄勢，沒有把時光倒回去。` : `${b.name}想把時光倒回去，卻被定住了，鏡面裂開一道縫！`, 'good'); return; }
     const prev = b.hist[b.round - 3];
     if (prev == null || prev <= b.hp) return;
     const n = Math.min(prev - b.hp, Math.round(b.hpMax * 0.2));
@@ -209,75 +209,9 @@ BOSS_IDS.push('guiao', 'qianhui');
 
 // ---------------- 新祕境的畫面 ----------------
 const AGX = {
-  hull(g, x, y, w, h, c, tilt) { const d = BGX.dark(c, 0.3), l = BGX.light(c, 0.12); for (let i = 0; i < w; i++) { const yy = y + Math.round(i * tilt); BGX.r(g, x + i, yy, 1, h - Math.round(Math.abs(i - w / 2) / w * h * 0.5), i % 6 ? c : d); } BGX.r(g, x, y + Math.round(w * tilt * 0.5) - 1, w, 1, l); },
-  mast(g, x, y, h, c) { BGX.r(g, x, y - h, 2, h, c); BGX.r(g, x - 8, y - h + 8, 18, 1, c); BGX.line(g, x + 1, y - h + 2, x + 14, y - h + 26, BGX.dark(c, 0.2)); },
-  swirl(g, cx, cy, rad, c) { for (let k = rad; k > 2; k -= 5) { const t = k / rad; g.save(); g.globalAlpha = 0.35 + 0.4 * (1 - t); for (let a = 0; a < Math.PI * 2; a += 0.06) { const rr = k + Math.sin(a * 3 + k) * 2; BGX.r(g, cx + Math.cos(a) * rr * 1.6, cy + Math.sin(a) * rr * 0.5, 2, 1, BGX.mix(c, '#ffffff', 1 - t)); } g.restore(); } },
-  tower(g, x, y, h, c) { const d = BGX.dark(c, 0.25); for (let k = 0; k < h; k++) { const w = 18 - k / h * 8; BGX.r(g, x - w / 2, y - k, w, 1, k % 14 < 3 ? '#b03a30' : c); BGX.r(g, x + w / 2 - 2, y - k, 2, 1, d); } BGX.r(g, x - 9, y - h - 10, 18, 10, '#3a3a3a'); BGX.r(g, x - 6, y - h - 9, 12, 7, '#fff2b0'); BGX.r(g, x - 10, y - h - 13, 20, 3, '#2a2a2a'); },
-  pane(g, x, y, w, h, c) { BGX.r(g, x - 1, y - 1, w + 2, h + 2, BGX.dark(c, 0.5)); BGX.r(g, x, y, w, h, c); BGX.line(g, x + 2, y + h - 3, x + w - 3, y + 2, BGX.light(c, 0.5)); BGX.r(g, x + 2, y + 2, 2, h - 4, BGX.light(c, 0.3)); },
   crack(g, R, cx, cy, n, len, c) { for (let i = 0; i < n; i++) { let x = cx, y = cy, a = R() * Math.PI * 2; for (let k = 0; k < len; k += 4) { const nx = x + Math.cos(a) * 4, ny = y + Math.sin(a) * 4; BGX.line(g, x, y, nx, ny, c); x = nx; y = ny; a += (R() - 0.5) * 0.8; } } },
   coral(g, R, x, y, h, c) { BGX.r(g, x, y - h, 2, h, c); for (let k = 0; k < 4; k++) { const yy = y - h * (0.3 + R() * 0.6), s = R() < 0.5 ? -1 : 1; BGX.line(g, x + 1, yy, x + 1 + s * (4 + R() * 6), yy - 4 - R() * 6, c, 1); } },
 };
-Object.assign(FLOOR_ART, {
-  gx1(g, R) {
-    BGX.vgrad(g, 0, 130, '#02121a', '#0a3a44');
-    for (let i = 0; i < 14; i++) BGX.r(g, R() * 320, R() * 120, 1, 6 + R() * 10, '#1a5a64');
-    AGX.hull(g, 20, 104, 90, 30, '#3a2a1a', 0.08); AGX.mast(g, 70, 104, 70, '#4a3a28');
-    AGX.hull(g, 200, 96, 110, 36, '#4a3220', -0.06); AGX.mast(g, 240, 98, 80, '#5a4430'); AGX.mast(g, 285, 100, 56, '#5a4430');
-    BGX.ground(g, 132, '#1a3a3a', '#2a4a48', R, 140);
-    for (let i = 0; i < 4; i++) BGX.bones(g, R, 30 + R() * 260, 150 + R() * 20);
-    BGX.lantern(g, 92, 96, '#40e0c0'); BGX.lantern(g, 228, 92, '#40e0c0');
-    return { L: [{ x: 92, y: 96, c: '#60f0d0', r: 14 }, { x: 228, y: 92, c: '#60f0d0', r: 14 }], fx: ['drips', 'wispsBlue'] };
-  },
-  gx2(g, R) {
-    BGX.vgrad(g, 0, 180, '#04182a', '#0e4a5a');
-    for (let x = 0; x < 320; x += 6) BGX.r(g, x, 0, 1, 34 + (x * 7 % 23), '#2a6a7a');
-    for (const x of [30, 100, 220, 290]) { BGX.r(g, x - 7, 0, 14, 40, '#2a5a6a'); BGX.r(g, x - 10, 38, 20, 4, '#1a4a58'); }
-    for (const x of [30, 100, 220, 290]) BGX.pillar(g, x, 150, 14, 96, '#3a7a84');
-    BGX.ground(g, 150, '#1a4a50', '#2a5a60', R, 100);
-    for (let i = 0; i < 10; i++) AGX.coral(g, R, 10 + R() * 300, 156 + R() * 18, 10 + R() * 14, R() < 0.5 ? '#e06a8a' : '#f0a040');
-    for (let i = 0; i < 26; i++) BGX.r(g, R() * 320, 60 + R() * 90, 1, 1, '#c0f8ff');
-    BGX.glow(g, 160, 80, 40, '#60e0f0', 0.1);
-    return { L: [{ x: 160, y: 80, c: '#80f0ff', r: 22 }, { x: 60, y: 46, c: '#ffb080', r: 10 }, { x: 260, y: 46, c: '#ffb080', r: 10 }], fx: ['wispsBlue', 'sparkles'] };
-  },
-  gx3(g, R) {
-    BGX.vgrad(g, 0, 110, '#020610', '#0a1a30'); BGX.stars(g, R, 70, 90, '#c8e8ff');
-    BGX.r(g, 0, 100, 320, 80, '#06182a');
-    AGX.swirl(g, 150, 136, 40, '#2a6a8a');
-    AGX.tower(g, 262, 150, 84, '#e8e4dc');
-    BGX.glow(g, 262, 60, 56, '#fff0a0', 0.08);
-    BGX.line(g, 262, 60, 120, 20, '#fff4c0'); BGX.line(g, 262, 62, 110, 40, '#fff4c0');
-    BGX.rock(g, 228, 158, 70, 20, '#2a3a40');
-    return { L: [{ x: 262, y: 60, c: '#fff0a0', r: 26 }, { x: 150, y: 136, c: '#60e0f0', r: 18 }], fx: ['fog', 'sparkles'] };
-  },
-  jy1(g, R) {
-    BGX.vgrad(g, 0, 180, '#100a1e', '#2a2048');
-    for (let x = 6; x < 320; x += 30) { const h = 40 + ((x * 13) % 30); AGX.pane(g, x, 40 + ((x * 7) % 20), 20, h, '#8a90c8'); }
-    BGX.ground(g, 140, '#1a1430', '#2a2240', R, 100);
-    for (let x = 0; x < 320; x += 20) BGX.r(g, x, 140, 18, 1, '#6a6aa0');
-    for (let i = 0; i < 30; i++) BGX.r(g, R() * 320, 145 + R() * 30, 2, 1, '#c8d0ff');
-    return { L: [{ x: 80, y: 70, c: '#c0c8ff', r: 14 }, { x: 240, y: 70, c: '#c0c8ff', r: 14 }], fx: ['sparkles', 'dust'] };
-  },
-  jy2(g, R) {
-    BGX.vgrad(g, 0, 90, '#1a1030', '#4a3a6a');
-    g.save(); g.translate(0, 90); g.scale(1, -1); BGX.houses(g, R, 60, '#3a2a50'); g.restore();
-    BGX.r(g, 0, 88, 320, 4, '#c8b8f0');
-    BGX.vgrad(g, 92, 180, '#4a3a6a', '#1a1030');
-    BGX.houses(g, R, 150, '#2a2040');
-    BGX.r(g, 136, 112, 48, 38, '#5a3a2a'); BGX.r(g, 130, 106, 60, 8, '#3a2418'); BGX.r(g, 150, 124, 20, 26, '#2a1a10'); BGX.r(g, 146, 114, 28, 8, '#d8c080');
-    BGX.lantern(g, 134, 120, '#d83a6a'); BGX.lantern(g, 186, 120, '#d83a6a');
-    return { L: [{ x: 134, y: 120, c: '#ff80a0', r: 12 }, { x: 186, y: 120, c: '#ff80a0', r: 12 }], fx: ['fogPurple', 'sparkles'] };
-  },
-  jy3(g, R) {
-    BGX.vgrad(g, 0, 180, '#050208', '#1a0a24');
-    BGX.stars(g, R, 40, 180, '#8a6aa0');
-    BGX.glow(g, 160, 80, 70, '#c080ff', 0.08);
-    BGX.disc(g, 160, 80, 52, '#3a2a4a'); BGX.disc(g, 160, 80, 48, '#a8a0c8'); BGX.disc(g, 160, 80, 44, '#d8d4f0');
-    AGX.crack(g, R, 160, 80, 7, 44, '#3a2a4a');
-    for (let i = 0; i < 14; i++) { const x = R() * 320, y = R() * 170; AGX.pane(g, x, y, 4 + R() * 6, 4 + R() * 6, '#9a90c0'); }
-    BGX.r(g, 0, 160, 320, 20, '#0a0410');
-    return { L: [{ x: 160, y: 80, c: '#e0c8ff', r: 30 }], fx: ['fogPurple', 'wisps'] };
-  },
-});
 
 // ---------------- 新祕境的事件 ----------------
 Object.assign(EX_EVENTS, {

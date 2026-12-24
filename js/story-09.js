@@ -58,13 +58,11 @@ const Hint100 = {
   call(id) { try { return typeof Path109 !== 'undefined' && Path109.call ? Path109.call(id) : '少掌櫃'; } catch (e) { Dbg.err(e, 'v162call'); return '少掌櫃'; } },
   fill(L) { return L.map(l => [l[0], Hint100.txt(String(l[1]).replace(/\{C\}/g, () => Hint100.call(l[0])))].concat(l.slice(2))); },
   // v162（作者 2026-12-20「整整五段劇情，四段都是阿蓮跟雲生」）：這一步能演的每一個版本（lines、alt，再加上 js/v100hint.js 的 more）
-  //   客棧裡說話的人要在店裡；都不行的話退回以前的做法（lines、alt 只看有沒有加入）
-  voices(key, party) {
+  //   客棧裡說話的人要在店裡。v202：都不在就回傳空的，由 check 改成少掌櫃自己想的那一句（any＝不管人在不在，只給「前幾輪演過沒有」用）
+  voices(key, party, any) {
     const S = HINT100_SCENE[key]; if (!S) return [];
     const ok = (L) => Array.isArray(L) && L.length;
-    let V = [S.lines, S.alt, ...(S.more || [])].filter(L => ok(L) && Hint100.cast(L, party, !party));
-    if (!V.length && !party) V = [S.lines, S.alt].filter(L => ok(L) && Hint100.cast(L, party));
-    return V.map(Hint100.fill);
+    return [S.lines, S.alt, ...(S.more || [])].filter(L => ok(L) && Hint100.cast(L, party, !party && !any)).map(Hint100.fill);
   },
   pick(key, party) { return Hint100.voices(key, party)[0] || null; },
   topic(key) { const S = HINT100_SCENE[key]; return (S && S.topic) || null; },
@@ -177,11 +175,11 @@ const Hint100 = {
       if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
       // v175（作者 2026-12-21）：出門前就在客棧走到的步驟（例如當晚聽完殷照夜的話），不在祕境裡突然演，留到早上
       if (party && Explore.run.hintHold && Explore.run.hintHold[k]) continue;
-      const V = Hint100.voices(k, party), L = V[0] || null;
+      const V = Hint100.voices(k, party), L = V[0] || null, V0 = L ? V : Hint100.voices(k, party, true);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
       // v197：支線的提示，前幾輪演過同一段就不再演，記進那條支線的對話，跳一行通知
-      if (Seen197.hint(q, V)) { Hint100.log('q:' + q.id, V[0]); Seen197.hintNote(q); continue; }
+      if (Seen197.hint(q, V0)) { Hint100.log('q:' + q.id, V0[0]); Seen197.hintNote(q); continue; }
       items.push({ k, q, V, L: L || Hint100.lines(q.name, Veil.text(q, q.steps[j])) });
     }
     // v162：排好以後，同一個人連著說的（或連著兩段都是少掌櫃心裡想的）接成一段對話，中間一句「某某又想起一件事」
@@ -382,7 +380,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
   const xu = cp('xuan', 0);
   const xA = '說是寫信，其實是畫一道傳音符。', xB = '{妳|你}在亂葬崗撐了三天三夜。';
   if (has(xu, xA)) first('xuan', 0, [{ when: () => mq('xuan') >= 2 || back('xuan'), get lines() {
-    let L = xu;
+    let L = xu.map(l => [...l]);   // v202：一定要給副本。GenderText 會把它拿到的句子就地換成定字，換到原稿的話下面的 xB 就對不上了
     if (mq('xuan') >= 2) L = swap(L, xA, '說是寫信，其實是畫一道傳音符。上回那張一筆都沒歪，師父還回了話。貧道想再畫一張，結果又歪了。');
     if (back('xuan')) L = swap(L, xB, '{妳|你}一個人就敢進古墓捉妖。要是真的笨，是不敢去的。');
     return L;
@@ -404,7 +402,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
       if (out !== 'quest' || id === 'qing') return out;
       const c = G.companions[id], th = [30, 60, 90][c.bonds], s = MateQuest.step(id);
       const sa = MateQuest.gateAff ? MateQuest.gateAff(id) : (s && s.aff) || 0;   // v108：用這一段的門檻（40／70）比
-      if (th != null && c.aff >= th && typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id] && BOND_EVENTS[id][c.bonds] && s && sa > th) return 'bond';
+      if (th != null && c.aff >= th && typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id] && BOND_EVENTS[id][c.bonds] && s && sa > th && !MateQuest.bondMissing(id).length) return 'bond';
     } catch (e) { Dbg.err(e); }
     return out;
   }, MateQuest);
@@ -437,7 +435,7 @@ const Letter100 = {
       out.push([State.name(id), DUNGEONS[a].name]);
     }
     for (const id in P.story || {}) {
-      if (G.companions[id] || !COMPANIONS[id] || typeof R52_STORY === 'undefined' || !R52_STORY[id]) continue;
+      if (G.companions[id] || Pair184.held(id) || !COMPANIONS[id] || typeof R52_STORY === 'undefined' || !R52_STORY[id]) continue;
       const a = R52_STORY[id][0], D = DUNGEONS[a]; if (!D || !open(a)) continue;
       if (R52.storyOK && !R52.storyOK(id)) continue;
       const f = R52.storyFloor ? R52.storyFloor(id) : -1, fl = D.floors && D.floors[f];
@@ -456,7 +454,7 @@ const Letter100 = {
       ['narr', '信的最後，署名只有兩個字：「作者」。'],
       ['player', '作者？……寫什麼的作者？'],
     ];
-    if (G.companions.lian) L.push(
+    if (Here202.in('lian')) L.push(
       ['lian', '鎮上會寫字的就那幾個，沒聽說有誰叫這個名字。'],
       ['lian', '該不會是哪個說書的，把咱們客棧寫進故事裡了吧？'],
       ['player', '那他最好把我寫得{英俊|漂亮}一點。']);
@@ -538,6 +536,7 @@ const Seg108 = {
     if (s176 && s176.walk) return MateQuest.gapOK(id) ? '' : `上一段剛說完，${MateQuest.gapLeft(id) <= 1 ? '明天' : '後天'}晚上以後再出發`;
     // v138：間隔改成 2 天；條件都齊了的話，對方會說要準備一下
     if (!MateQuest.gapOK(id)) { const t = MateQuest.gapLeft(id) <= 1 ? '明天' : '後天'; return MateQuest.stepOK(id) ? `都準備好了，對方說要再想一下，${t}晚上再找對方聊聊` : `上一段剛說完，${t}晚上以後再找對方聊聊`; }
+    if (MateQuest.stepOK(id) && MateQuest.missing(id).length) return `等${MateQuest.missing(id).map((x) => State.name(x)).join('、')}回來以後，再找對方聊聊`;   // v202：旁邊要開口的人出門了
     return '';
   },
   // v160（作者 2026-12-20）：這一步要交的東西備齊了、要辦的事做完了（不算只是等交情、等天數的步驟）
@@ -549,6 +548,7 @@ const Seg108 = {
   // 辦妥以後，什麼時候能找對方聊：'今晚'、'明天'、'後天'、'N 天後'、'回來以後'
   when(id) {
     if (!State.available(id)) return '回來以後';
+    if (MateQuest.missing(id).length) return `等${MateQuest.missing(id).map((x) => State.name(x)).join('、')}回來以後，`;   // v202：旁邊要開口的人出門了
     if (!MateQuest.gapOK(id)) { const n = MateQuest.gapLeft(id); return n <= 1 ? '明天' : n === 2 ? '後天' : `${n} 天後`; }
     if (Seg108.today(id) || (G.chattedToday && G.chattedToday[id])) return '明天';
     return '今晚';
@@ -644,7 +644,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 // 艾山好感 90：二周目以後自己回來、這一輪沒有駝隊來借宿時，駝隊不在鎮上（九月以後的版本在 v35order.js，排在前面）
 (function () {
   if (typeof Order35 === 'undefined' || !Order35.bond) return;
-  Order35.bond('aishan', 2, [{ when: () => typeof R52 !== 'undefined' && R52.joined52 && R52.joined52('aishan') && !(G.dungeon.flags.spiceQuest), lines: [
+  Order35.bond('aishan', 2, [{ when: () => typeof R52 !== 'undefined' && R52.joined52 && R52.joined52('aishan'), lines: [
     ['aishan', '今天有個西邊來的商人捎了一封信，是駝隊的領隊寫的。他問我，什麼時候回去。'],
     ['aishan', '我想了一整夜。……還是回信跟他說，不回去了。駝隊少了一個廚子，頂多就是大家瘦一圈。'],
     ['aishan', '在沙漠裡，找到有水的地方就該停下來。我已經找到了。'],
@@ -919,6 +919,9 @@ const Probe123 = {
       ['lieyao', '不過有件事我看得出來，守在祕境裡的那些大妖，變得越來越厲害了。說不定，跟底下那些東西醒過來有關係。'],
       ['lieyao', '那些路不是最近才有的，本來就在那裡，只是一直被壓著。壓住路口的，就是守在最深那一層的頭目。'],
       ['lieyao', '牠們守在那裡，等於是替底下的東西看門。只要打倒那一層的頭目，往下的路就會開。'],
+      // v202：找到路的那座祕境，頭目可能早就打倒了
+      ...(P.area && Story.boss(DEEP73.GUARD[P.area]) ? [['player', `可是${A}的頭目，我們早就打倒了。那條路還是走不過去。`],
+        ['lieyao', '頭目倒下以後，牠留下來的妖氣還會堵在路口，要過好一陣子才散得掉。你們打倒過的那幾座，現在再去一次，應該就走得過去了。']] : []),
       ['lieyao', '底下盤踞的是什麼，我把打聽到的都寫在這張紙上了。'],
       ['narr', '他從懷裡拿出一張摺得皺皺的紙。上面寫著十座祕境的名字，每個名字後面，都跟著一隻妖物的名字。'],
       ['lieyao', '這些東西，比你們打過的頭目都要兇。要不要下去，你們自己衡量。'],
@@ -1589,7 +1592,7 @@ const LOVER136 = {
     'sword.2': [['tie', '這些劍都是被主人放下的。'], ['tie', '{P}，我要替你打一把劍。不是那種好看的，是用一輩子都不會斷的那種。'], ['player', '那它就不會被埋到這裡來了。'], ['tie', '對！我打的劍，只會掛在客棧的牆上。……還有，你不准把它借給別人。']],
   },
   jinling: {
-    'xia.3': [['jinling', '{P}，你看這個顏色。我一直想做一道菜，顏色要跟這個瀑布一樣。'], ['player', '那就做啊，你一定做得出來。'], ['jinling', '哼，做是做得出來。只是……這個綠色，我試了兩次，端出來都像抹布水。'], ['jinling', '你、你不准笑！第三次我叫你來試吃，你要全部喝完！']],
+    'xia.3': [['jinling', '{P}，你看這個顏色。我一直想做一道菜，顏色要跟這個瀑布一樣。'], ['player', '那就做啊，妳一定做得出來。'], ['jinling', '哼，做是做得出來。只是……這個綠色，我試了兩次，端出來都像抹布水。'], ['jinling', '你、你不准笑！第三次我叫你來試吃，你要全部喝完！']],
     'tomb.4': [['jinling', '烏鴉叫得好難聽。{P}，你走慢一點。'], ['jinling', '我不是怕！我只是在想，埋在這裡的人走的時候，大概都沒有人在旁邊。'], ['jinling', '……以後不管發生什麼事，你都要在我旁邊。這是本小姐的命令。'], ['player', '好，我記住了。']],
   },
   shenyan: {
@@ -1598,7 +1601,7 @@ const LOVER136 = {
   },
   ruyan: {
     'jing.3': [['ruyan', '上次我說，這個戲台我不想多看。'], ['ruyan', '台上的人一直在演沒說出口的話。……{P}，我不想變成他們。'], ['ruyan', '所以我現在就說。這一折，我想跟你一起說到最後。'], ['player', '那我就一直坐在台下聽。'], ['ruyan', '不行，你要上台。這一折是兩個人的戲。']],
-    'hulao.4': [['ruyan', '白門樓這一段，說書的人都不愛講，因為結局太難收了。'], ['player', '那你會怎麼收？'], ['ruyan', '以前我會把扇子一收，說一句「下回分解」就走。'], ['ruyan', '現在我不想再這樣收了。{P}，我們的故事不要下回分解，就這樣一直往下說。']],
+    'hulao.4': [['ruyan', '白門樓這一段，說書的人都不愛講，因為結局太難收了。'], ['player', '那妳會怎麼收？'], ['ruyan', '以前我會把扇子一收，說一句「下回分解」就走。'], ['ruyan', '現在我不想再這樣收了。{P}，我們的故事不要下回分解，就這樣一直往下說。']],
   },
   aishan: {
     'star.2': [['aishan', '阿娜說，在沙漠裡迷路的時候，就跟著最亮的那顆星走。'], ['aishan', '{P}，我教你唱一首歌。駝隊的人想念一個人的時候，就會唱這首。'], ['narr', '艾山輕輕唱了起來。歌詞你一句都聽不懂，可是湖裡的星星好像跟著亮了一點。'], ['player', '這首歌在唱什麼？'], ['aishan', '哈哈，不告訴你！等你學會了，我再告訴你。']],
@@ -1609,7 +1612,7 @@ const LOVER136 = {
     'fox.4': [['yaoguang', '以前在天上，誰都碰不到我，我也碰不到誰。'], ['yaoguang', '掉下來以後，我才知道人的手是熱的。'], ['narr', '瑤光把手伸過來，輕輕握住你的手。'], ['yaoguang', '{P}，你的手也是熱的。這樣就好。']],
   },
   baizhi: {
-    'tomb.2': [['baizhi', '{P}，手伸出來，我替你把一下脈。'], ['player', '現在？在這種地方？'], ['baizhi', '有東西在看我們，你的心跳很快，我要確認一下。'], ['baizhi', '……嗯，跳得很快。不過應該不是因為害怕吧？'], ['player', '你明明知道答案。'], ['baizhi', '我是大夫，大夫就是要問清楚。']],
+    'tomb.2': [['baizhi', '{P}，手伸出來，我替你把一下脈。'], ['player', '現在？在這種地方？'], ['baizhi', '有東西在看我們，你的心跳很快，我要確認一下。'], ['baizhi', '……嗯，跳得很快。不過應該不是因為害怕吧？'], ['player', '妳明明知道答案。'], ['baizhi', '我是大夫，大夫就是要問清楚。']],
     'quarry.3': [['baizhi', '這裡的濕氣很重，回去以後你要喝兩碗薑湯。'], ['player', '上次不是只要一碗嗎？'], ['baizhi', '上次是上次。現在不一樣了，你的身體我要多管一點。'], ['baizhi', '……我看過太多人硬撐，最後撐不住。你要是哪裡不舒服，一定要第一個跟我說。']],
   },
   moyu: {
@@ -1734,7 +1737,7 @@ if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({ id: 'v140_cavein',
       choices: [
         { text: '捲起袖子幫忙', fn: () => { x.stamina(-10); x.money(20); return '你們跟著挑夫一袋一袋把米扛上岸。船老大塞了一把銅錢過來：「辛苦了，買碗熱湯喝。」（20 文、體力 -10）'; } },
         { text: '請阿牛幫忙', req: () => x.with('aniu'), reqText: '需要阿牛同行',
-          fn: () => { x.money(40); x.affTo('aniu', 3); return '阿牛一肩扛兩袋，走得比挑夫還快。卸完了，船老大看著他直搖頭：「小兄弟，你這力氣不來碼頭真是可惜了。」阿牛摸摸頭，笑得很開心。（40 文）'; } },
+          fn: () => { x.money(40); x.affTo('aniu', 3); return '阿牛一肩扛兩袋，走得比挑夫還快。卸完了，船老大看著他直搖頭：「小兄弟，{你}這力氣不來碼頭真是可惜了。」阿牛摸摸頭，笑得很開心。（40 文）'; } },
         { text: '不關我們的事', fn: () => '你們從貨船邊走了過去。身後傳來船老大的催促聲。' },
       ] }) },
     v141_ferry: { floors: ['mk_dock'], weight: 2, make: (x) => ({
@@ -2967,7 +2970,7 @@ const CLOSE166 = {
           { t: '別再等了，她都走了。', aff: -3, re: [['tie', '我沒有在等！'], ['tie', '……我只是出去看一下而已。看一下又不會怎樣。']] },
           { t: '妳每次都會跑出去看喔？', aff: 1, re: [['tie', '會啊！'], ['tie', '只要有人說「那把劍」，我的腳就自己動了。']] },
         ],
-        love: { say: [['tie', '{P}，今天我站在那把劍底下看了好久。'], ['tie', '爹打的劍，她留下的鞘，我修的鞘口。……我在想，旁邊要是能再掛一樣我跟你一起做的就好了。']],
+        love: { say: [['tie', '{P}，今天我站在那把劍底下看了好久。'], ['tie', '爹畫的圖，我打的劍，她留下的鞘。……我在想，旁邊要是能再掛一樣我跟你一起做的就好了。']],
           opts: [
             { t: '橫樑會不會太重？', aff: -3, re: [['tie', '……我打的掛環，再掛十把都不會掉。'], ['tie', '哼，我在跟你說這個，你在想橫樑。']] },
             { t: '那明天就來做，做什麼都好。', aff: 3, re: [['tie', '真的？那我現在就去挑鐵！'], ['tie', '……你不用很會打，歪歪的才看得出來是我們兩個做的。']] },
@@ -2978,7 +2981,7 @@ const CLOSE166 = {
         { t: '來來往往的劍客那麼多。', aff: -3, re: [['tie', '我知道很多啦。'], ['tie', '……我只是說說而已。你就當我沒說。']] },
         { t: '妳記得她長什麼樣子嗎？', aff: 1, re: [['tie', '不記得。我那時候太小了。'], ['tie', '可是我想，她看到那把劍，應該就知道是誰打的。']] },
       ],
-      love: { say: [['tie', '{P}，要是哪天有個女劍客抬頭看那把無鋒劍看了很久，你要來叫我喔。'], ['tie', '我想跟她說，我爹打完了那把劍。……還有，我現在過得很好，身邊有你。']],
+      love: { say: [['tie', '{P}，要是哪天有個女劍客抬頭看那把無鋒劍看了很久，你要來叫我喔。'], ['tie', '我想跟她說，爹要送她的那把劍，打完了。……還有，我現在過得很好，身邊有你。']],
         opts: [
           { t: '她說不定不會來了。', aff: -3, re: [['tie', '我知道啊。我已經等了十幾年，再等幾年也不會少一塊肉。'], ['tie', '……而且現在有你陪我一起等，你要負責看下午。我看早上。']] },
           { t: '到時候我陪妳一起過去。', aff: 3, re: [['tie', '……嗯。'], ['tie', '我怕我一開口就哭。你在旁邊的話，我應該說得出話。']] },
@@ -3030,7 +3033,7 @@ const CLOSE166 = {
       love: { say: [['tie', '{P}，下雨天爐子點不起來，我好無聊喔。'], ['tie', '你教我打算盤好不好？我坐你旁邊，你撥一下，我學一下。']],
         opts: [
           { t: '好，手指放這裡。', aff: 1, re: [['tie', '……你的手指好冰喔。'], ['tie', '等一下，我先幫你搓一搓再學。算盤又不會跑掉。']] },
-          { t: '學會了，帳本分妳一半。', aff: 3, re: [['tie', '那以後櫃檯也要擺兩張凳子。你一張，我一張。'], ['tie', '嘿嘿，有客人來結帳，我就說「你等一下喔」，然後慢慢撥。']] },
+          { t: '學會了，帳本分妳一半。', aff: 3, re: [['tie', '那以後櫃檯也要擺兩張凳子。你一張，我一張。'], ['tie', '嘿嘿，有客人來結帳，我就說「{你}等一下喔」，然後慢慢撥。']] },
           { t: '妳坐太近了，我會算錯。', aff: -3, re: [['tie', '你平常一個人算，也會算錯啊！'], ['tie', '好啦，我坐到對面去。……對面看，字都是反的，我怎麼學！']] },
         ] } },
     { say: [['tie', '{P}，昨晚是你幫我蓋的被子吧？'], ['tie', '我在爐子邊睡著了，醒來身上多了一條被子。被角還壓了一把小鐵鉗，怕被風吹走。']],
@@ -6382,7 +6385,7 @@ const CLOSE166 = {
       opts: [
         { t: '半仙？師父會算命嗎？', aff: 1, re: [['laohuai', '不會，不會。'], ['laohuai', '老頭子只算得出哪棵樹哪天開花。人的事，老頭子算不準。']] },
         { t: '一棵樹結三種果，當然是半仙。', aff: 3, re: [['laohuai', '好，好。你也聽說了。'], ['laohuai', '等你學會了，老頭子就叫你小半仙。']] },
-        { t: '聽起來像江湖上騙錢的。', aff: -3, re: [['laohuai', '老頭子也這麼想，所以誰叫都不應。'], ['laohuai', '就只有一回沒忍住。人家喊「槐半仙，你鞋帶掉了」，老頭子就回頭了。']] },
+        { t: '聽起來像江湖上騙錢的。', aff: -3, re: [['laohuai', '老頭子也這麼想，所以誰叫都不應。'], ['laohuai', '就只有一回沒忍住。人家喊「槐半仙，{你}鞋帶掉了」，老頭子就回頭了。']] },
       ] },
     { say: [['laohuai', '{P}，老頭子想在櫃檯上放一罐蜂蜜，給客人沾著吃。'], ['laohuai', '不收錢。']],
       opts: [
@@ -6589,7 +6592,7 @@ const CLOSE166 = {
           { t: '兇，可是我聽懂了。', aff: 3, re: [['xueshou', '還是兇？本座已經改過三次了。'], ['xueshou', '本座的意思是，你想吃什麼都跟本座說。就這樣，沒有別的意思。']] },
           { t: '那我偶爾吃外面也不行？', aff: -3, re: [['xueshou', '……本座沒說不行。'], ['xueshou', '你想去就去。本座去洗鍋了。']] },
         ] } },
-    { say: [['xueshou', '那個端了十二趟紅麴燒肉的小二，今天跑來說要跟本座學切菜。'], ['xueshou', '本座說：「學不會，你別想走出灶房。」他居然點頭了。']],
+    { say: [['xueshou', '那個端了十二趟紅麴燒肉的小二，今天跑來說要跟本座學切菜。'], ['xueshou', '本座說：「學不會，{你}別想走出灶房。」他居然點頭了。']],
       alt: [{ when: () => After171.done('xueshou'),   // v198：後話裡小二（十二）已經拿到出師刀了
         say: [['xueshou', '十二今天自己掌了一道菜。本座在旁邊站了一刻鐘，一句話都沒說。'], ['xueshou', '客人把盤子吃空了。本座……去後院站了一下。']],
         opts: [

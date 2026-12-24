@@ -84,13 +84,6 @@ const BOSS_LOOT = {
 Object.assign(TOOLS, {
   monscroll: { name: '百妖圖譜', job: 'desk', price: 0, unique: true, attr: { charm: 8, speed: 4 }, desc: '口才 +80、身法 +40（怪物圖鑑收集 45 種的獎勵）' },
 });
-const BESTIARY_GOALS = [
-  { n: 5, text: '金創藥 ×3', give: () => { G.potions.salve = (G.potions.salve || 0) + 3; } },
-  { n: 15, text: '800 文', give: () => { G.money += 800; } },
-  { n: 25, text: '回春丹 ×2', give: () => { G.potions.pill = (G.potions.pill || 0) + 2; } },
-  { n: 35, text: '九轉還魂丹 ×1、名聲 +80', give: () => { G.potions.elixir = (G.potions.elixir || 0) + 1; G.rep += 80; } },
-  { n: 45, text: '道具「百妖圖譜」', give: () => { State.gainTool('monscroll'); } },
-];
 
 // ---------------- 怪物會說的話 ----------------
 // enc 遇敵｜start 開戰｜hurt 受傷過半｜low 快倒下｜charge 蓄力｜die 被打倒｜flee 我方逃走
@@ -161,7 +154,7 @@ const Bestiary = {
   get(id) { return (G && G.bestiary && G.bestiary[id]) || null; },
   rec(id) { const B = Bestiary.book(); return B[id] || (B[id] = { s: 1, k: 0, d: {} }); },
   seen(id) { if (G && ENEMIES[id]) Bestiary.rec(id).s = 1; },
-  killed() { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => ENEMIES[k] && B[k].k > 0).length; },
+  killed() { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => !/^echo_/.test(k) && ENEMIES[k] && B[k].k > 0).length; },   // 碎裂迴廊的殘影（echo_）不算進數量
   seenCount() { const B = (G && G.bestiary) || {}; return Object.keys(B).filter(k => ENEMIES[k]).length; },
   // 打倒一隻：記錄次數、最高等級與掉落物
   kill(b, drops) {
@@ -175,21 +168,9 @@ const Bestiary = {
     if (e.k === 1) {
       e.f = G.day;
       Explore.log(`📖 怪物圖鑑新增：「${nm}」（已收集 ${Bestiary.killed()} 種${boss ? '' : `・弱點解析 ${Bestiary.weakPct(b.id)}%`}）`, 'up');
-      Bestiary.checkGoals();
     } else if (e.k === BX_WEAK.need) Explore.log(`📖 ${nm}的弱點解析完成，之後對牠的傷害 +5%。`, 'up');
     else if (e.k === BX_WEAK.deep) Explore.log(`📖 已經打倒 ${e.k} 隻${nm}，對牠的弱點瞭如指掌，之後對牠的傷害 +10%。`, 'up');
     else if (!boss && e.k < BX_WEAK.need) Explore.log(`📖 ${nm}的弱點解析 ${Bestiary.weakPct(b.id)}%`, 'up');
-  },
-  checkGoals() {
-    G.bestiaryGoals = G.bestiaryGoals || {};
-    const n = Bestiary.killed();
-    for (const g of BESTIARY_GOALS) {
-      if (n < g.n || G.bestiaryGoals[g.n]) continue;
-      G.bestiaryGoals[g.n] = G.day;
-      g.give();
-      Explore.log(`📖 圖鑑收集 ${g.n} 種！獲得獎勵：${g.text}`, 'up');
-      if (!Explore.headless && typeof UI !== 'undefined' && typeof document !== 'undefined') UI.toast(`📖 怪物圖鑑收集 ${g.n} 種：${g.text}`, 'good');
-    }
   },
   // 打得越多越熟悉弱點
   dmgBonus(id) { const e = Bestiary.get(id); const k = e ? e.k || 0 : 0; return k >= BX_WEAK.deep ? 1.1 : k >= BX_WEAK.need ? 1.05 : 1; },
@@ -361,30 +342,6 @@ const Bestiary = {
       ${ctr.length ? `<div class="bx-row"><b>剋制</b>${ctr.join('、')}</div>` : ''}
       <div class="bx-row bxd"><b>掉落</b>${drops}</div>
     </div></div>`;
-  },
-  html() {
-    const ids = Bestiary.ids(), total = ids.length;
-    const groups = {};
-    for (const id of ids) (groups[Bestiary.areaOf(id)] = groups[Bestiary.areaOf(id)] || []).push(id);
-    const order = [...EX_AREA_ORDER, ...Object.keys(DUNGEONS).filter(k => !EX_AREA_ORDER.includes(k)), 'other'].filter(k => groups[k]);
-    const secs = order.map(ak => {
-      const list = groups[ak].sort((a, b) => (ENEMIES[a].boss ? 1 : 0) - (ENEMIES[b].boss ? 1 : 0) || ENEMIES[a].L - ENEMIES[b].L);
-      const any = list.some(id => Bestiary.get(id));
-      const A = DUNGEONS[ak];
-      const nm = !A ? '其他' : (A.secret && !any) ? '？？？（祕境）' : A.name;
-      const got = list.filter(id => (Bestiary.get(id) || {}).k > 0).length;
-      return `<h3 class="bx-area">${nm}<small>${got}/${list.length}</small></h3><div class="bx-grid">${list.map(id => Bestiary.card(id)).join('')}</div>`;
-    }).join('');
-    const done = (G.bestiaryGoals || {});
-    const n = Bestiary.killed();
-    const goals = BESTIARY_GOALS.map(g => `<span class="bx-goal ${done[g.n] != null ? 'ok' : n >= g.n ? 'ok' : ''}">${g.n} 種<small>${g.text}</small></span>`).join('');
-    return `<div class="bestiary">
-      <h2>📖 怪物圖鑑</h2>
-      <div class="bx-sum">遭遇 <b>${Bestiary.seenCount()}</b>／${total}・擊敗 <b>${n}</b>／${total}　${UI.bar(n, total, 'gold')}</div>
-      <div class="bx-goals">${goals}</div>
-      <div id="bx-detail-wrap">${Bestiary.detail(Bestiary.sel)}</div>
-      ${secs}
-    </div>`;
   },
   open(id) {
     const shown = !!document.querySelector('#modal.show .bestiary, #modal.show .dx128');

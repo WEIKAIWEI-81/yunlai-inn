@@ -363,13 +363,11 @@ const DISH_TALK39 = {
 (function () {
   if (typeof Explore === 'undefined') return;
   const E = Explore;
-  Dish39.boxHTML = () => '';            // 地盤、隨身菜的框：改由道具欄處理
   Dish39.rowHTML = Bag39.rowHTML;
   Dish39.pickHTML = Bag39.pickHTML;
   E.bossTipHTML = Bag39.bossTip;
   // 回氣、藥囊、隨身菜 → 一排道具欄
-  Layers.add('Explore.qiPotHTML', 'v39bag', function (r) { return Bag39.html(r || E.run); }, E);
-  if (typeof Brew !== 'undefined') Brew.chips = () => '';
+  E.qiPotHTML = (r) => Bag39.html(r || E.run);
   const t0 = Layers.below('Explore.tacticHTML', 'v39bag', E);
   Layers.add('Explore.tacticHTML', 'v39bag', function () { const out = t0.apply(this, arguments), r = E.run; return r && !r.over && (r.battle || r.encounter) ? out + Bag39.html(r) : out; }, E);
   // 召喚的詢問：短一點
@@ -377,7 +375,7 @@ const DISH_TALK39 = {
     const r = E.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return;
     const id = Dish39.lairBoss(); if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return;
     UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(r.dish39, 40)}<div><h2>大妖的氣息</h2><small>用『${Dish39.name(r.dish39)}』把牠引出來？</small></div></div></div>`,
-      [{ text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }, { text: '先不要' }], { cls: 'b39-modal' });
+      [{ text: '先不要' }, { text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }], { cls: 'b39-modal' });
   };
 })();
 
@@ -440,8 +438,10 @@ const Note42 = {
     document.body.appendChild(d);
     Note42.cur = d;
     if (typeof Sfx !== 'undefined' && Sfx.play) { try { Sfx.play(o.done ? 'levelup' : 'reveal'); } catch (e) { Dbg.err(e, 'v42note 音效'); } }
+    let gone = false;
     const close = () => {
-      if (Note42.cur !== d) return;
+      if (gone || Note42.cur !== d) return;
+      gone = true;   // 收起的動畫還在跑時又點一下，不要再排一次（下一張卡會留在畫面上收不掉）
       clearTimeout(Note42.timer);
       d.classList.add('out');
       setTimeout(() => { d.remove(); Note42.cur = null; Note42.next(); }, 320);
@@ -483,11 +483,31 @@ const Mob42 = {
     if (want !== h.classList.contains('lock42')) h.classList.toggle('lock42', want);
   },
   // 換分頁之後：分頁列以上捲過頭了，就把面板的開頭帶回畫面最上面
+  // v203：狀態列、遊戲畫面、分頁固定在上面以後（v144、v145），只看面板的頂端不夠，新分頁最上面那幾列會被蓋住。
+  //   改成看內容的開頭：內容要在分頁列的下面，分頁列（不固定的矮手機）要在遊戲畫面的下面
   tabTop() {
     if (!Mob42.portrait()) return;
     const p = document.getElementById('panel'); if (!p) return;
-    const y = p.getBoundingClientRect().top - Mob42.top();
-    if (y < 0) window.scrollBy(0, y);
+    const np = p.querySelector(':scope > .night-panel'), bar = np ? np.querySelector(':scope > .nt42') : p.querySelector(':scope > .tabs');
+    if (!bar) return Mob42.panelTop();
+    const L = np ? [...np.children].filter((x) => x !== bar && !x.matches('.actions, .outing-bar') && x.getClientRects().length) : [p.querySelector('#tab-body')].filter(Boolean);   // 「就寢」那一列在分頁的上面，不用算
+    const b = bar.getBoundingClientRect();
+    document.body.style.setProperty('--tabs203', Math.round(b.height) + 'px');   // 研發的鍋子要釘在分頁列下面（css 的 [v203ui]）
+    const at = Math.min(...L.map((x) => x.getBoundingClientRect().top));
+    const y = Math.min(at - b.bottom, b.top - Mob42.line());
+    if (y < -1) window.scrollBy({ top: y, left: 0, behavior: 'instant' });
+  },
+  // 上面固定住的那一塊，下緣在哪裡（沒有固定的就是狀態列）
+  line() {
+    const sw = document.getElementById('stage-wrap');
+    return sw && getComputedStyle(sw).position === 'sticky' ? sw.getBoundingClientRect().bottom : Mob42.top();
+  },
+  // v203：換到別的畫面（準備、營業、夜晚、探索、遇敵……），面板的開頭要看得到
+  panelTop() {
+    if (!Mob42.portrait()) return;
+    const p = document.getElementById('panel'); if (!p || !p.firstChild) return;
+    const y = p.getBoundingClientRect().top - Mob42.line();
+    if (y < -1) window.scrollBy({ top: y, left: 0, behavior: 'instant' });
   },
 };
 
