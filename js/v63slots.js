@@ -119,7 +119,7 @@ const Slot63 = {
     const note = why === 'title' ? '<p class="hint">在主畫面按「複製第一格」，會把第一格的存檔複製到那一格。</p>'
       : why ? `<p class="hint red">${why}</p>` : '';
     return `<div class="sv63"><h3>存檔</h3>
-      <p class="hint">第一格是自動存檔。讀取第二到第五格時，會換到第一格接著玩。</p>${note}
+      <p class="hint">第一格是自動存檔，第二到第五格要自己按才會更新。讀取第二到第五格時，會換到第一格接著玩。</p>${note}
       <div class="sv63-list">${Array.from({ length: Slot63.N }, (_, i) => Slot63.card(i + 1, why, has1)).join('')}</div></div>`;
   },
   open() {
@@ -251,6 +251,7 @@ const Slot63 = {
   resume() {
     let n = null; try { n = sessionStorage.getItem(Slot63.GO); sessionStorage.removeItem(Slot63.GO); } catch (e) { Dbg.err(e); }
     if (!n || typeof Game === 'undefined' || Game.phase !== 'title') return;
+    if (n === 'cloud') { if (State.hasSave()) Cloud54.gate(() => Game.continueGame(), true); return; }   // v205：在標題按了「繼續遊戲」，等到雲端比較新的那份換進來
     if (State.hasSave()) { Game.continueGame(); if (Game.phase !== 'title') UI.toast(n === '1' ? '已讀取第一格的自動存檔' : `已讀取第 ${n} 格`, 'good'); }
     else UI.toast(`已讀取第 ${n} 格`, 'good');
   },
@@ -303,7 +304,7 @@ const Slot63 = {
 
   UI.onAct(['sv63open', 'sv63save', 'sv63load', 'sv63del'], function (a, ds, _el, next) {
     switch (a) {
-      case 'sv63open': return Slot63.open();
+      case 'sv63open': return Cloud54.gate(() => Slot63.open());   // v205：標題畫面先等跟雲端比對完
       case 'sv63save': return Slot63.save(+ds.n);
       case 'sv63load': return Slot63.load(+ds.n);
       case 'sv63del': return Slot63.del(+ds.n);

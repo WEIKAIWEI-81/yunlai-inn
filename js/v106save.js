@@ -1,8 +1,9 @@
-// 用途：自動存檔變多和手動存檔的雲端確認（2026-12-16）：進夜晚（含外出回來）、每兩分鐘、切到背景前自動存（`Save106.auto`，只在準備時間或晚上不在外面、沒有對話和選擇視窗時；內容沒變不重寫，包 `Game.toNight`、`State.write`），每次先寫本機再 `Cloud54.poke(…, 'save')` 排隊上傳；第二到五格和第一格「立即存檔」（`sv106now`）有登入就跳上傳進度（`Save106.upload` → `Cloud54.flush`），讀回雲端比對過才說已存到雲端，失敗說已存在這台裝置、連上網後自動補傳；左下角雲端小標 `Badge106`（掛在 `Cloud54.onSt`）。待上傳記號存在 `inncloud54` 的 `pend`／`tried`（不跟雲端同步）。v54cloud.js 同時改成背景／關頁直接送出、上線和回前景補傳、兩邊都有新進度時用遊戲存檔時間標「比較新」。樣式在 css/v106.css
+// 用途：自動存檔變多和手動存檔的雲端確認（2026-12-16）：進夜晚（含外出回來）、每 30 秒、切到背景前自動存（`Save106.auto`，只在準備時間或晚上不在外面、沒有對話和選擇視窗時；內容沒變不重寫，包 `Game.toNight`、`State.write`），每次先寫本機再 `Cloud54.poke(…, 'save')` 排隊上傳；第二到五格和第一格「立即存檔」（`sv106now`）有登入就跳上傳進度（`Save106.upload` → `Cloud54.flush`），讀回雲端比對過才說已存到雲端，失敗說已存在這台裝置、連上網後自動補傳；左下角雲端小標 `Badge106`（掛在 `Cloud54.onSt`）。待上傳記號存在 `inncloud54` 的 `pend`／`tried`（不跟雲端同步）。v54cloud.js 同時改成背景／關頁直接送出、上線和回前景補傳、兩邊都有新進度時用遊戲存檔時間標「比較新」。樣式在 css/v106.css
 // ============================================================
 //  v106：自動存檔變多、手動存檔等雲端確認、雲端狀態小標
 //  ・自動存檔（只在讀檔後能原樣接回去的時候：準備時間、晚上沒有外出、沒有對話和選擇視窗）：
-//    進夜晚（營業或公休結束、外出回來都會經過 Game.toNight）、每兩分鐘、切到背景或關頁之前
+//    進夜晚（營業或公休結束、外出回來都會經過 Game.toNight）、每 30 秒、切到背景或關頁之前
+//    v205：原本每兩分鐘。手機切出去那一刻存的可能留不住，平常存密一點，最多只少半分鐘
 //    當下不能存（例如回來後還有羈絆對話）就每 1.5 秒再看一次，最多等 3 分鐘
 //    跟上次自動存檔比沒有變（不算存檔時間、遊戲時間）就不重寫
 //  ・每次都先寫本機（State.write，不留回溯點），再交給雲端排隊上傳（Cloud54.poke 'save'）；
@@ -14,7 +15,7 @@
 //  ・樣式在 css/v106.css
 // ============================================================
 const Save106 = {
-  EVERY: 120000,       // 每兩分鐘看一次
+  EVERY: 30000,        // 每 30 秒看一次
   RETRY: 1500,         // 當下不能存時，多久再看一次
   TRIES: 120,          // 最多再看幾次（約 3 分鐘）
   TIMEOUT: 20000,      // 手動存檔等雲端回應最多 20 秒
@@ -65,7 +66,7 @@ const Save106 = {
     if (s && s === Save106.sig) return false;
     if (!Save106.write()) return false;
     Save106.lastWhy = why || '';
-    if (typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke(why === 'hide' ? 0 : 1500, 'save');
+    if (typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke(why === 'hide' ? 0 : 1500, why === 'timer' ? 'tick' : 'save');
     return true;
   },
   // 當下不能存就晚一點再試
@@ -123,7 +124,8 @@ const Save106 = {
   now() {
     const why = typeof Slot63 !== 'undefined' ? Slot63.why() : '';
     if (why) { UI.toast(why === 'title' ? '請先開始或繼續遊戲' : why, 'bad'); return; }
-    if (!Save106.write()) return;   // 寫不進去時 State.write 自己會提醒
+    State.failT = 0;
+    if (!Save106.write()) return;   // 寫不進去時 State.write 自己會提醒（failT 歸零：手動存檔每次都提醒）
     if (typeof Cloud54 !== 'undefined' && Cloud54.poke && !Save106.logged()) Cloud54.poke();
     Save106.upload('第一格', () => { if (typeof Slot63 !== 'undefined') setTimeout(() => Slot63.open(), 0); });
   },
@@ -141,6 +143,7 @@ const Badge106 = {
       e.id = 'cl106-badge'; e.className = 'cl106-badge';
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
+        if (State.saveErr > 0) return Slot63.open();   // v205：空間不夠，去刪用不到的存檔
         if (typeof Cloud54 === 'undefined' || !Cloud54.user) return;
         if (Cloud54.st === 'hold') { if (Cloud54.idle()) Cloud54.syncNow(); else UI.toast('等這一段結束再選'); }
         else if (Cloud54.st === 'err' || Cloud54.st === 'net') { Cloud54.failN = 0; Cloud54.waitTo = 0; Cloud54.poke(0, 'online'); }
@@ -165,6 +168,8 @@ const Badge106 = {
       else if (st === 'ok' && Badge106.prev === 'sync') { txt = '☁ 已存到雲端'; cls = 'good'; keep = false; }
       Badge106.prev = st;
     }
+    // v205：這台存不進去的時候，雲端那份也是舊的，不能寫「已存到雲端」
+    if (State.saveErr > 0 && !title) { txt = '存檔失敗，儲存空間不夠'; cls = 'warn'; keep = true; }
     clearTimeout(Badge106.t);
     if (!txt) { e.classList.remove('on'); return; }
     e.textContent = txt;
@@ -181,7 +186,8 @@ const Badge106 = {
   if (typeof State !== 'undefined' && State.write) {
     const w0 = Layers.below('State.write', 'v106save', State);
     Layers.add('State.write', 'v106save', function (g) {
-      const ok = w0.apply(this, arguments);
+      const bad = State.saveErr > 0, ok = w0.apply(this, arguments);
+      if (bad !== State.saveErr > 0) Badge106.show();
       try { if (ok && typeof G !== 'undefined' && g === G) Save106.sig = Save106.sigOf(); } catch (e) { Dbg.err(e); }
       return ok;
     }, State);
@@ -197,7 +203,7 @@ const Badge106 = {
     }, Game);
   }
 
-  // 每兩分鐘
+  // 固定隔一段時間（Save106.EVERY）
   setInterval(() => { try { Save106.auto('timer'); } catch (e) { console.error(e); } }, Save106.EVERY);
 
   // 切到背景、關頁：先存本機。掛在 window 的捕獲階段，會比 v54cloud.js 的上傳先跑

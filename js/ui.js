@@ -328,7 +328,7 @@ const UI = {
       case 'arena': Arena.act(ds.op, ds); break;
       // 標題
       case 'newGame': Game.askName(); break;
-      case 'continue': Game.continueGame(); break;
+      case 'continue': Cloud54.gate(() => Game.continueGame(), true); break;   // v205：雲端可能有比較新的進度，先比對完
       case 'howto': UI.showHowTo(); break;
       case 'startNamed': { const gd = UI._gender === 'f' ? 'f' : 'm', nm = ($('#name-input').value || '').replace(/[<>&]/g, '').trim() || DEFAULT_NAME[gd]; if (Game._ng) Game.askInherit(nm, gd); else Game.newGame(nm, gd); break; }
       case 'pickGender': {

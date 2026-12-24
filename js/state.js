@@ -238,9 +238,13 @@ const State = {
     State.saveFail();
     return false;
   },
+  failT: 0,
   saveFail() {
     State.saveErr = (State.saveErr || 0) + 1;
-    if (State.saveErr === 1 && typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
+    // v205：以前只提醒第一次，之後都沒存進去也不知道；改成每隔一分鐘再提醒（手動存檔每次都提醒，畫面角落的小標也會一直寫著）
+    if (State.saveErr > 1 && Date.now() - State.failT < 60000) return;
+    State.failT = Date.now();
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
   },
   // 開寶箱、吃丹藥之後補存一次。只在讀檔後能原樣接回去的時候存：準備階段，或晚上沒有外出的時候；不另留回溯點
   saveNow() {

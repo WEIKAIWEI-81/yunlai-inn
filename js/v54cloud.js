@@ -13,6 +13,10 @@
 //    - 每次試著上傳都記下那份的雜湊（meta.tried）：上次送出去其實成功、只是沒收到回應時，下次比對認得出雲端那份是這台自己的，不會誤以為有兩份進度
 //    - Cloud54.flush()：手動存檔用，等前一次上傳結束、立刻上傳、再讀回雲端比對雜湊，回傳 'ok'／'offline'／'hold'／'fail'／'nouser'
 //    - 選進度的卡片照遊戲裡的存檔時間（info.at）寫，比較新的那份標出來
+//  ・v205（作者 2026-12-24「顯示存到雲端了，存檔卻沒有更新」）：手機切出遊戲時，最後一次存檔雲端收到了、這台卻可能沒留住。
+//    - Cloud54.gate：在標題按「繼續遊戲」「讀取存檔」，先等跟雲端比對完（Cloud54.seen）再接著玩，免得從舊的那份玩下去；
+//      雲端比較新就自動換過來、換好直接接著玩。沒網路、連不上、超過 GATE 就照這台的進度玩
+//    - 選進度的卡片多寫第幾天、早上或晚上、銀兩和名聲，兩份才分得出來
 // ============================================================
 const FB54 = {
   apiKey: 'AIzaSyAkhC0SMjcinUnswKOJPSgfDsjERUaG6wQ',
@@ -29,10 +33,12 @@ const Cloud54 = {
   DEV: 'inncloud54_dev',
   LOCAL_ONLY: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_inn_snaps_v1', 'yunlai_inn_save_v1_bad'],
   PLAY: 'yunlai_play42',          // 每秒都在變，不算「進度有變」
-  GAP: 30000,                     // 例行檢查：兩次上傳至少隔 30 秒（切到背景時例外）
+  GAP: 120000,                    // 例行檢查：兩次上傳至少隔兩分鐘（切到背景時例外）；v205：這台改成每 30 秒存一次，上傳的次數照舊
+  GATE: 12000,                    // v205：按「繼續遊戲」以後，最多等雲端多久
   GAP_SAVE: 4000,                 // v106：存檔之後的上傳最少隔 4 秒
   KEEP: 63000,                    // v106：keepalive 一次最多送 64KB，超過就只能等下次開啟補傳
   SETTLE: [1000, 2500],           // v133：換成雲端存檔以後，等多久再重新整理（第一次、重試）；馬上重新整理的話，iPhone 主畫面版可能沒把剛寫的存起來
+  seen: false, goOn: false,       // v205：開這一頁以後跟雲端比對過了沒有；換好雲端的存檔以後要不要直接接著玩
   landed: null,                   // v133：這次開頁是剛換成雲端存檔、重新整理回來的（網址帶 cl54=第幾次.換進去的主存檔雜湊 Cloud54.fp）
   user: null, auth: null, ready: null,
   busy: false, again: false, hold: false, pend: null,
@@ -76,7 +82,7 @@ const Cloud54 = {
     const o = { has: false, name: '', cycle: 1, day: 0, play: 0, clr: 0 };
     let g = null;
     try { g = keys.yunlai_inn_save_v1 ? JSON.parse(keys.yunlai_inn_save_v1) : null; } catch (e) { g = null; }
-    if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; o.at = Number.isFinite(g.savedAt) ? g.savedAt : 0; }
+    if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; o.at = Number.isFinite(g.savedAt) ? g.savedAt : 0; o.night = g.savedPhase === 'night'; o.money = Math.round(g.money || 0); o.rep = Math.round(g.rep || 0); }
     try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { Dbg.err(e); }
     try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { Dbg.err(e); }
     return o;
@@ -231,7 +237,7 @@ const Cloud54 = {
     if (u) {
       Cloud54.setMeta({ on: true, email: u.email || '' });
       try { Promise.resolve(u.getIdToken()).then(t => Cloud54.noteTok(t), () => { }); } catch (e) { Dbg.err(e); }
-      if (!had) { Cloud54.hold = false; Cloud54.bak = undefined; Cloud54.sync('login'); }
+      if (!had) { Cloud54.hold = false; Cloud54.seen = false; Cloud54.bak = undefined; Cloud54.sync('login'); }
     } else {
       Cloud54.st = 'off'; Cloud54.tok = ''; Cloud54.tokExp = 0; Cloud54.pre = null;
       if (Cloud54.meta().on) Cloud54.setMeta({ on: false });   // 登入過期或在別處登出了：下次開遊戲不必再載入登入元件
@@ -256,7 +262,14 @@ const Cloud54 = {
     if (Cloud54.idle()) fn(); else Cloud54.pend = setTimeout(() => Cloud54.whenIdle(fn), 2000);
   },
   // why：'save' = 剛存檔（v106：預設），'tick' = 每 30 秒的例行檢查
-  poke(ms, why) { const w = why || 'save'; clearTimeout(Cloud54.timer); Cloud54.timer = setTimeout(() => Cloud54.check(w), ms == null ? 1500 : ms); },
+  // v205：剛存檔的那一次還在排隊時，例行檢查不要把它換掉（例行檢查要隔比較久才傳）
+  poke(ms, why) {
+    const w = why || 'save';
+    if (w === 'tick' && Cloud54.timer && Cloud54.timerWhy !== 'tick') return;
+    clearTimeout(Cloud54.timer);
+    Cloud54.timerWhy = w;
+    Cloud54.timer = setTimeout(() => { Cloud54.timer = 0; Cloud54.check(w); }, ms == null ? 1500 : ms);
+  },
   // 進度有變就上傳（先不讀雲端，直接帶「雲端還是上次那一版」的條件寫入；不是的話再整個比對）
   // v106：回傳 'same'（雲端已經是這份）、'ok'、'offline'、'wait'（排隊中）、'hold'、'fail'、'sync'（改走整個比對）
   async check(why) {
@@ -297,6 +310,7 @@ const Cloud54 = {
     // v106：傳上去的就是這台現在的進度，才把「待上傳」清掉
     try { if (Cloud54.collect().h === h) o.pend = 0; } catch (e) { Dbg.err(e); }
     Cloud54.setMeta(o);
+    Cloud54.seen = true;
     Cloud54.lastPut = Date.now(); Cloud54.st = 'ok'; Cloud54.err = ''; Cloud54.failN = 0; Cloud54.waitTo = 0;
     Cloud54.refresh();
   },
@@ -353,6 +367,30 @@ const Cloud54 = {
     Cloud54.busy = false;
     if (Cloud54.again) { Cloud54.again = false; Cloud54.poke(1000); }
   },
+  // v205：在標題按「繼續遊戲」「讀取存檔」時，還沒跟雲端比對完就先等一下。fn：可以接著玩了
+  waiting() {
+    return !!(Cloud54.meta().on && !Cloud54.seen && !Cloud54.hold && Cloud54.online() && Cloud54.ready && Cloud54.st !== 'err' && Cloud54.st !== 'net')
+      && typeof Game !== 'undefined' && Game.phase === 'title';
+  },
+  gate(fn, go) {
+    if (!Cloud54.waiting()) return fn();
+    let over = false, iv = 0;
+    const mine = () => document.querySelector('#modal.show .cl54-gate');
+    const end = (ok) => {
+      if (over) return;
+      over = true; clearInterval(iv); Cloud54.goOn = false;
+      if (mine()) UI.closeModal();   // 換成雲端存檔、選進度的視窗已經跳出來的話，不關它
+      if (ok) fn();
+    };
+    Cloud54.goOn = !!go;
+    UI.modal('<div class="cl54 cl54-x cl54-gate"><h3>正在確認雲端的存檔……</h3><p>看看雲端有沒有比較新的進度。</p></div>', [{ text: '不等了，直接繼續', fn: () => end(true) }], { cls: 's43-modal', noClose: true });
+    const t0 = Date.now();
+    iv = setInterval(() => {
+      if (Cloud54.hold) return end(false);
+      if (!Cloud54.waiting()) return end(true);
+      if (Date.now() - t0 > Cloud54.GATE) { end(true); UI.toast('雲端還沒有回應，先用這台裝置的進度', 'bad'); }
+    }, 100);
+  },
   atTitle() {
     return typeof Game !== 'undefined' && Game.phase === 'title' && Cloud54.idle() && !!document.querySelector('#overlay .title-screen');
   },
@@ -382,7 +420,7 @@ const Cloud54 = {
     // 換好了才記「已同步」：換到一半失敗的話，不能讓它以為雲端和這台一樣
     Cloud54.setMeta(Object.assign({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now(), pend: 0 }, metaOver || {}));
     Cloud54.pre = null;
-    try { sessionStorage.setItem('cl54msg', msg || ''); } catch (e) { Dbg.err(e); }
+    try { sessionStorage.setItem('cl54msg', msg || ''); if (Cloud54.goOn && typeof Slot63 !== 'undefined') sessionStorage.setItem(Slot63.GO, 'cloud'); } catch (e) { Dbg.err(e); }   // v205：換好以後直接接著玩（Slot63.resume）
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）；雲端這邊也先停手（關頁時不再比對、上傳）
     const si = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
@@ -395,18 +433,21 @@ const Cloud54 = {
   },
 
   // ---------- 兩份進度不同：讓玩家挑 ----------
-  ask(remote, local, prefer) {
-    Cloud54.hold = true; Cloud54.st = 'hold'; Cloud54.refresh();
+  async ask(remote, local, prefer) {
+    Cloud54.hold = true; Cloud54.seen = true; Cloud54.st = 'hold'; Cloud54.refresh();
+    let ri = remote.info || {};
+    try { ri = Cloud54.infoOf(await Cloud54.payload(remote)); } catch (e) { Dbg.err(e, '雲端那份的摘要'); }   // v205：舊版傳上去的摘要沒有銀兩、早晚，直接看內容
+    if (!Cloud54.hold) return;
     Cloud54.whenIdle(() => {
-      const li = Cloud54.infoOf(local.keys), m = Cloud54.meta(), ri = remote.info || {};
+      const li = Cloud54.infoOf(local.keys), m = Cloud54.meta(), self = remote.dev === Cloud54.dev();
       // v106：照遊戲裡最後存檔的時間比，比較新的那份標出來、當成預設
       const lt = li.at || m.lt || 0, rt = ri.at || remote.t || 0;
       const head0 = prefer;
       if (prefer === '' && lt && rt && rt > lt) prefer = 'cloud';
       const newer = lt && rt && lt !== rt ? (lt > rt ? 'local' : 'cloud') : '';
       const head = head0 === 'cloud'
-        ?'<h3>雲端有比較新的進度</h3><p>這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。</p>'
-        : '<h3>有兩份不同的進度</h3><p>這台裝置和雲端各有一份進度，請選要用哪一份。</p>';
+        ? `<h3>雲端有比較新的進度</h3><p>${self ? '這台裝置上次離開遊戲時，最後一段進度沒有留下來，只存到了雲端。' : '這台裝置上次同步之後沒有再玩，雲端的進度是在別的地方玩的。'}</p>`
+        : `<h3>有兩份不同的進度</h3><p>${self ? '這台裝置上次離開遊戲時，最後一段進度只存到了雲端，之後又從舊的地方接著玩。' : '這台裝置和雲端各有一份進度。'}請選要用哪一份。</p>`;
       const tag = (w) => newer === w ? '（比較新）' : '';
       UI.modal(`<div class="cl54">${head}
         <div class="cl54-pick">${Cloud54.card(li, '這台裝置' + tag('local'), lt, prefer === '')}${Cloud54.card(ri, '雲端' + tag('cloud'), rt, prefer === 'cloud')}</div>
@@ -443,10 +484,11 @@ const Cloud54 = {
     } catch (e) { Cloud54.busy = false; Cloud54.fail(e); }
   },
   card(o, label, t, hi) {
-    const date = o.has && typeof State !== 'undefined' ? State.dateStr(o.day) : '';
+    const date = o.has && typeof State !== 'undefined' ? `第 ${o.day + 1} 天・${State.dateStr(o.day)}${o.night == null ? '' : o.night ? '・晚上' : '・早上'}` : '';
     const play = o.play && typeof Play42 !== 'undefined' ? Play42.fmt(o.play) : '';
     return `<div class="cl54-card ${hi ? 'hi' : ''}"><b>${label}</b>
       ${o.has ? `<span>${U.esc(o.name)}・第 ${o.cycle} 周目</span><span>${date}</span>` : '<span>沒有進行中的存檔</span>'}
+      ${o.has && o.money != null ? `<span>${o.money.toLocaleString()} 文・名聲 ${(o.rep || 0).toLocaleString()}</span>` : ''}
       ${o.clr ? `<span>已走完 ${o.clr} 輪</span>` : ''}
       ${play ? `<span>遊戲時間 ${play}</span>` : ''}
       ${t ? `<small>最後存檔 ${Cloud54.when(t)}</small>` : ''}</div>`;
@@ -755,7 +797,7 @@ const Cloud54 = {
   document.addEventListener('visibilitychange', () => {
     if (!Cloud54.user) return;
     if (document.visibilityState === 'hidden') Cloud54.hide();
-    else if (!Cloud54.hold) { Cloud54.failN = 0; Cloud54.waitTo = 0; Cloud54.sync('back'); }
+    else if (!Cloud54.hold) { if (Game.phase === 'title') Cloud54.seen = false; Cloud54.failN = 0; Cloud54.waitTo = 0; Cloud54.sync('back'); }
   });
   window.addEventListener('pagehide', () => { if (Cloud54.user) Cloud54.hide(); });
   // v106：網路恢復就把這台還沒傳上去的進度補傳
