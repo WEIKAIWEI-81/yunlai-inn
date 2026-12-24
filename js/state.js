@@ -229,23 +229,79 @@ const State = {
   save() { return State.write(G); },
   // 寫主存檔。空間不夠時先刪掉最舊的回溯點再試（主存檔優先）；真的寫不進去就提醒玩家
   write(g) {
+    if (State.frozen && document.querySelector('.lv208')) return false;   // v208：正要換頁，舊的進度不寫（見 State.leave）
     let s;
     try { s = JSON.stringify(g); } catch (e) { console.error(e); State.saveFail(); return false; }
     for (let k = 0; k < 60; k++) {
-      try { localStorage.setItem(SAVE_KEY, s); State.saveErr = 0; return true; }
-      catch (e) { if (!(typeof Regret !== 'undefined' && Regret.trim && Regret.trim())) break; }
+      try { localStorage.setItem(SAVE_KEY, s); }
+      catch (e) { if (typeof Regret !== 'undefined' && Regret.trim && Regret.trim()) continue; break; }
+      if (!State.kept(SAVE_KEY, s)) { State.saveFail('lost'); return false; }
+      State.saveErr = 0;
+      State.watch(s, g && g.savedAt);
+      return true;
     }
     State.saveFail();
     return false;
   },
-  failT: 0,
-  saveFail() {
+
+  // ---------- v208：寫完讀回來比對 ----------
+  // 作者 2026-12-25「明明顯示上傳成功，但沒有蓋過去」：寫入被擋掉（或瀏覽器沒有收下）時 setItem 不會報錯，
+  // 所以寫完一定讀回來比。沒寫進去就照實說，不能說「已存好」
+  kept(k, v) { try { return localStorage.getItem(k) === v; } catch (e) { return false; } },
+  // iPhone 的瀏覽器可能先收下、過一下才退回原本的內容（網頁收不到錯誤），所以過一秒再看一次主存檔。
+  // 變成比較舊的那一份才算（別的分頁寫了比較新的、存檔被刪掉都不算）
+  watch(v, at) {
+    clearTimeout(State.watchT);
+    State.watchT = setTimeout(() => {
+      if (State.frozen || State.kept(SAVE_KEY, v)) return;
+      let g = null; try { g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { Dbg.err(e); }
+      if (!g || !(g.savedAt < at)) return;
+      if (typeof Save106 !== 'undefined') Save106.sig = '';   // 下一次自動存檔要重寫，不能當成沒有變
+      State.saveFail('lost');
+      if (typeof Badge106 !== 'undefined') Badge106.show();
+    }, 1000);
+    if (State.watchT && State.watchT.unref) State.watchT.unref();   // 無頭工具：不要為了這個等
+  },
+
+  // ---------- v208：離開這一頁（重新整理、換網址） ----------
+  // 存檔已經換成別份、頁面還沒重新整理的這段時間，要擋住遊戲，別讓它把記憶體裡的舊進度寫回去。
+  // 以前三個地方各自改掉 Storage.prototype.setItem，改了就回不來：手機網路不穩時重新整理會失敗、舊的頁面留在原地，
+  // 玩家接著玩，之後每一次存檔都不見，訊息還說存好了。現在一律走 State.leave，換不過去會停下來問玩家
+  frozen: false,
+  LEAVE: 10000,   // 等多久還在這一頁，就當成沒換過去
+  freeze() {
+    State.frozen = true;
+    if (State.frz) return;
+    State.frz = true;
+    const si = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k) { if (State.frozen && /^yunlai_/.test(String(k))) return; return si.apply(this, arguments); };
+  },
+  // go：真的去換頁；o.text：等的時候寫什麼；o.back、o.stay：換不過去時可以留下來接著玩（按鈕的字、按了做什麼），沒給就只能再試一次
+  leave(go, o = {}) {
+    const box = (h, p, b) => UI.modal(`<div class="cl54 cl54-x lv208"><h3>${h}</h3><p>${p}</p></div>`, b, { cls: 's43-modal', noClose: true });
+    const off = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+    const run = () => {
+      if (off()) return fail();   // 沒有網路就不要換，換了會變成瀏覽器的錯誤頁
+      box(o.text || '正在重新整理……', '畫面會重新整理一次。', []);
+      clearTimeout(State.leaveT);
+      State.leaveT = setTimeout(fail, State.LEAVE);
+      try { go(); } catch (e) { console.error(e); }
+    };
+    const fail = () => box(off() ? '現在沒有網路' : '畫面沒有換過去', off() ? '重新整理要有網路。等連上網路再試一次。' : '可能是網路不穩。請確認有網路，再試一次。',
+      (o.back ? [{ text: o.back, fn: () => { clearTimeout(State.leaveT); try { window.stop(); } catch (e) { Dbg.err(e); } State.frozen = false; o.stay && o.stay(); } }] : []).concat([{ text: '再試一次', cls: 'primary', fn: () => setTimeout(run, 0) }]));
+    run();
+  },
+  failT: 0, saveWhy: '',
+  // why：'lost'＝寫了沒有留住；沒給＝空間不夠
+  saveFail(why) {
     State.saveErr = (State.saveErr || 0) + 1;
+    State.saveWhy = why || '';
     // v205：以前只提醒第一次，之後都沒存進去也不知道；改成每隔一分鐘再提醒（手動存檔每次都提醒，畫面角落的小標也會一直寫著）
     if (State.saveErr > 1 && Date.now() - State.failT < 60000) return;
     State.failT = Date.now();
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast(why === 'lost' ? State.LOST : '存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
   },
+  LOST: '這台裝置沒有把存檔收下來。先不要關掉遊戲，過一會兒再存一次。',
   // 開寶箱、吃丹藥之後補存一次。只在讀檔後能原樣接回去的時候存：準備階段，或晚上沒有外出的時候；不另留回溯點
   saveNow() {
     if (!G || typeof Game === 'undefined') return false;
@@ -277,11 +333,13 @@ const State = {
   },
   // 把 own 這幾個 key 整組換成 keys（換成雲端存檔用）。寫到一半空間不夠，就整組還原成原本的，回傳 false
   swapStore(keys, own) {
+    if (State.frozen) return false;   // v208：擋著寫入的時候，刪得掉、寫不進去，會把存檔弄不見
+    clearTimeout(State.watchT);
     const old = {};
     for (const k of own) { try { old[k] = localStorage.getItem(k); } catch (e) { old[k] = null; } }
     try {
       for (const k of own) localStorage.removeItem(k);
-      for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries(keys)) { localStorage.setItem(k, v); if (!State.kept(k, v)) throw new Error('沒有寫進去：' + k); }
       return true;
     } catch (e) {
       console.error(e);

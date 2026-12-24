@@ -116,6 +116,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 
 新增存檔欄位時，舊存檔讀進來要補預設值（`State.migrate` 或讀檔時判斷）。要跟著雲端存檔走的鍵，記得加進 v54cloud.js 和 v63slots.js 的清單。
 
+**換頁和擋寫入（v208）**：遊戲中要重新整理或換網址，一律用 `State.leave(go, {text, back, stay})`，不要直接寫 `location.reload()`。存檔已經換成別份、還沒換頁的那段時間要擋住舊進度，用 `State.freeze()`，不要自己改 `Storage.prototype.setItem`。手機網路不穩時換頁會失敗、舊的頁面留在原地，以前擋住寫入的東西沒有還原，之後每次存檔都不見，畫面還說存好了。寫完存檔要用 `State.kept(鍵, 內容)` 讀回來比對，才能跟玩家說存好了。測試在 `docs/雲端存檔測試-工具-2026-12-24/` 的 t7、t8。
+
 ## 六、包很多層的函式
 
 ### 包裝已經改成分層表（2026-12-16）

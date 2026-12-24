@@ -431,14 +431,12 @@ const Cloud54 = {
     Cloud54.pre = null;
     try { sessionStorage.setItem('cl54msg', msg || ''); if (Cloud54.goOn && typeof Slot63 !== 'undefined') sessionStorage.setItem(Slot63.GO, 'cloud'); } catch (e) { Dbg.err(e); }   // v205：換好以後直接接著玩（Slot63.resume）
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每秒都會存一次）；雲端這邊也先停手（關頁時不再比對、上傳）
-    const si = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
+    State.freeze();
     Cloud54.hold = true;
-    if (typeof UI !== 'undefined') UI.modal('<div class="cl54 cl54-x"><h3>正在換成雲端的存檔……</h3><p>畫面會重新整理一次。</p></div>', [], { cls: 's43-modal', noClose: true });
     const wait = Cloud54.SETTLE[Math.min(n, Cloud54.SETTLE.length) - 1];
     let url = location.pathname + location.search;
     try { const u = new URL(location.href); u.searchParams.set('cl54', n + '.' + Cloud54.fp(put)); u.hash = ''; url = u.pathname + u.search; } catch (e) { Dbg.err(e); }
-    setTimeout(() => location.replace(url), wait);
+    State.leave(() => setTimeout(() => location.replace(url), wait), { text: '正在換成雲端的存檔……' });   // v208：沒換過去就請玩家再試一次
   },
 
   // ---------- 兩份進度不同：讓玩家挑 ----------

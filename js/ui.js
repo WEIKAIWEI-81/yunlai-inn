@@ -299,7 +299,7 @@ const UI = {
       case 'buyDecor': UI.buyDecor(ds.id); break;
       case 'buildRoom': if (State.buildRoom()) { UI.toast('加蓋了一間客房！', 'good'); UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); } break;
       case 'sellCurio': { const id = G.curios[+ds.i]; const v = State.sellCurio(+ds.i); if (v) UI.toast(`「${CURIOS[id].name}」賣得 ${v} 文`, 'good'); UI.renderTop(); UI.renderTabBody(); break; }
-      case 'restart': UI.confirm('確定要放棄目前的進度嗎？<br>第一格的自動存檔會刪掉，沒辦法復原。第二到第五格的存檔不會動。', () => { State.clearSave(); location.reload(); }, '放棄進度'); break;
+      case 'restart': UI.confirm('確定要放棄目前的進度嗎？<br>第一格的自動存檔會刪掉，沒辦法復原。第二到第五格的存檔不會動。', () => { State.clearSave(); State.leave(() => location.reload(), { text: '正在重新開始……' }); }, '放棄進度'); break;
       // 營業
       case 'open': Game.openBusiness(); break;
       case 'restDay': UI.confirm('今天公休一日？<br>所有夥計休息、恢復體力並稍微增加好感，但今天沒有收入。', () => Game.restDay(), '公休'); break;

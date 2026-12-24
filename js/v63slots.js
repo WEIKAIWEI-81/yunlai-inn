@@ -137,9 +137,11 @@ const Slot63 = {
   },
 
   // ---------- 寫入一格（空間不夠時先刪最舊的回溯點再試） ----------
+  lost: false,   // v208：上一次 put 失敗是因為寫了沒有留住（不是空間不夠）
   put(k, v) {
+    Slot63.lost = false;
     for (let i = 0; i < 60; i++) {
-      try { localStorage.setItem(k, v); return true; }
+      try { localStorage.setItem(k, v); Slot63.lost = !State.kept(k, v); return !Slot63.lost; }   // v208：讀回來比對
       catch (e) { if (!(typeof Regret !== 'undefined' && Regret.trim && Regret.trim())) break; }
     }
     return false;
@@ -168,11 +170,11 @@ const Slot63 = {
     const why = Slot63.why();
     if (why && why !== 'title') { UI.toast(why, 'bad'); return; }
     const go = () => {
-      const s = Slot63.pack(why);
+      const s = Slot63.pack(why), k = Slot63.key(n);
       if (!s) { UI.toast('第一格沒有存檔可以複製', 'bad'); return; }
-      if (!Slot63.put(Slot63.key(n), s)) { UI.toast('存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，空出一些位置。', 'bad'); return Slot63.after(); }
+      if (!Slot63.put(k, s)) { UI.toast(Slot63.lost ? State.LOST : '存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，空出一些位置。', 'bad'); return Slot63.after(); }
       // v106：有登入雲端就等雲端確認存好了才說存好
-      if (typeof Save106 !== 'undefined' && Save106.upload) return Save106.upload(`第 ${n} 格`, () => setTimeout(() => Slot63.open(), 0));
+      if (typeof Save106 !== 'undefined' && Save106.upload) return Save106.upload(`第 ${n} 格`, () => setTimeout(() => Slot63.open(), 0), () => State.kept(k, s));
       Slot63.after(`已存到第 ${n} 格`);
     };
     const old = Slot63.info(Slot63.read(n));
@@ -206,8 +208,9 @@ const Slot63 = {
     }
     const cur = Slot63.info(Slot63.read(1));
     Slot63.ask(`<p>要讀取第 ${n} 格嗎？</p>${Slot63.brief(o)}${cur ? `<p class="red">第一格的自動存檔會換成這一份${title ? '' : '，目前還沒存的進度也會不見'}。</p>` : ''}`, '讀取', () => {
+      const old = {}; for (const k of Slot63.runKeys().concat(SNAP_KEY)) { const v = Slot63.get(k); if (v != null) old[k] = v; }
       if (!Slot63.swap(s)) return Slot63.after();
-      if (!title) return Slot63.reload(n);
+      if (!title) return Slot63.reload(n, old);
       UI.closeModal();
       if (s.save) { Game.continueGame(); UI.toast(`已讀取第 ${n} 格`, 'good'); }
       else { Game.showTitle(); UI.toast(`已讀取第 ${n} 格，可以開始第 ${o.cleared + 1} 周目`, 'good'); }
@@ -239,14 +242,23 @@ const Slot63 = {
     } catch (e) { Dbg.err(e); }
     return true;
   },
-  // 遊戲中讀檔：重新整理頁面後接著玩
-  reload(n) {
+  // 遊戲中讀檔：重新整理頁面後接著玩。old：換掉以前第一格的內容（換不過去、玩家決定不讀了就放回去）
+  reload(n, old) {
     try { sessionStorage.setItem(Slot63.GO, String(n)); } catch (e) { Dbg.err(e); }
     // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每 10 秒會存一次）
-    const si = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
-    try { if (typeof Cloud54 !== 'undefined') Cloud54.hold = true; } catch (e) { Dbg.err(e); }
-    location.reload();
+    State.freeze();
+    const held = typeof Cloud54 !== 'undefined' && Cloud54.hold;
+    if (typeof Cloud54 !== 'undefined') Cloud54.hold = true;
+    State.leave(() => location.reload(), { text: '正在讀取存檔……', back: '先不讀了，接著玩', stay: () => Slot63.stay(old, held) });
+  },
+  // v208：重新整理失敗，玩家留在原本這一頁：第一格放回原本的，再把現在的進度存起來
+  stay(old, held) {
+    try { sessionStorage.removeItem(Slot63.GO); } catch (e) { Dbg.err(e); }
+    if (old && Object.keys(old).length) State.swapStore(old, Slot63.runKeys().concat(SNAP_KEY));
+    if (typeof Regret !== 'undefined') Regret.st = null;
+    if (typeof Cloud54 !== 'undefined') Cloud54.hold = !!held;
+    if (!Slot63.why() && typeof Save106 !== 'undefined') Save106.write();
+    if (typeof Cloud54 !== 'undefined' && Cloud54.poke) Cloud54.poke();
   },
   resume() {
     let n = null; try { n = sessionStorage.getItem(Slot63.GO); sessionStorage.removeItem(Slot63.GO); } catch (e) { Dbg.err(e); }

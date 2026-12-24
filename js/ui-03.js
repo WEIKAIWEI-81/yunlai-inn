@@ -158,10 +158,8 @@ const Set43 = {
   },
   goHome(save) {
     if (save && typeof Slot63 !== 'undefined' && Slot63.pack) { try { Slot63.pack(''); } catch (e) { console.error(e); } }
-    // 重新整理之前，遊戲別再把舊的進度寫回去（遊玩時間每 10 秒會存一次）。重新整理後就是開始畫面
-    const si = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) { if (/^yunlai_/.test(String(k))) return; return si.call(this, k, v); };
-    location.reload();
+    // v208：這裡不用擋寫入（存檔就是現在這一份）。重新整理失敗的話可以留下來接著玩
+    State.leave(() => location.reload(), { text: '正在回到開始畫面……', back: '留在這裡接著玩' });
   },
   refresh() { const b = document.querySelector('#modal .s43'); if (b) b.outerHTML = Set43.html(); },
 
