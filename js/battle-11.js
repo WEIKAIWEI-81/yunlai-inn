@@ -5361,3 +5361,602 @@ if (typeof window !== 'undefined') window.LV193 = LV193;
   Layers.add('State.migrate', 'v193levels', function (g) { const out = mg0.apply(this, arguments); try { LV193.fixG(out || g); } catch (e) { Dbg.err(e, 'v193'); } return out; }, State);
   Bestiary._where = null;
 })();
+
+// ===== [v206dish] 隨身菜多幾種用法：坐下來吃、加料、拿菜引開妖物、聞香來的客人 =====
+// 用途：作者 2026-12-24「把各種菜餚帶出到秘境的功能做得更多元有趣」
+//  ・食盒（一次帶好幾道）、吃掉的效果寫在 battle-06 的 v39dish，挑菜的畫面在 ui-02 的 v39bag
+//  ・Camp206 坐下來吃：花 30 分鐘，回的生命比較多、補一點體力；可以把這一趟撿到的食材加進去，多一種小效果。合口味的夥伴會說話、好感和真氣上升
+//  ・Guest206 坐下來吃的時候，香味有時會引來客人。見過幾次記在 G.guest206，第一次有選項，第三次道別送禮；一趟最多來一位
+//  ・Feed206 隨機遇到妖物時，可以端一道菜出來。愛吃的：吃完就走，這次探索的收穫照拿；會吃但不愛的、異種：只分心，你們先動手；不吃東西的：不理你
+//    牠愛吃什麼記在圖鑑（G.bestiary[id].fd206），跟著圖鑑帶到下一輪
+//  ・客人的劇情、夥伴的台詞都是助手寫的小段子，沒有牽動主線和支線
+const TASTE206 = {
+  // 夥伴：hit 這道菜合口味、sit 坐下來吃（不合口味也會說）
+  lian: { hit: ['這道阿蓮最愛吃了！阿蓮可以再添一點嗎？', '好好吃……{C}也趁熱吃。'], sit: ['阿蓮把碗都帶齊了，一個都沒少喔。', '在外面吃飯，飯好像特別香呢。'] },
+  qing: { hit: ['這個夠味！{C}，再給我一碗。', '……好吃。別看我，我平常吃飯也是這麼快。'], sit: ['你們慢慢吃，我坐外面這一側，有動靜我先看到。', '劍先放旁邊。……好啦，放在手碰得到的地方。'] },
+  mo: { hit: ['在下正想著這個味道，{C}就端出來了。', '好吃。在下……在下可以再盛半碗嗎？'], sit: ['從前在路上，在下都是啃乾餅。能坐下來吃熱的，真好。', '在下來生火。……{C}，火摺子在哪一邊？'] },
+  miao: { hit: ['吶，這個青苗喜歡！青苗可以吃兩份嗎？', '好香喔。旁邊的草也在問這是什麼。'], sit: ['吶，青苗留了幾顆飯粒給螞蟻。', '青苗坐在{C}旁邊！這裡比較暖。'] },
+  shan: { hit: ['嘿，這個對俺的胃口！一碗不夠。', '香！俺走鏢那些年要是吃得到這個就好了。'], sit: ['俺走鏢的時候，一天裡最盼的就是這一頓。', '{C}多吃點，等下的路還長。'] },
+  jiu: { hit: ['哎呀，{C}真會挑。這個姊姊我喜歡。', '姊姊我活了五百年，還是覺得熱騰騰的最好吃。'], sit: ['吃慢一點，沒有人跟你搶。……好啦，姊姊我剛剛是夾了一塊。', '火交給姊姊我，吹一口就著了。'] },
+  tie: { hit: ['這個好吃！吃完覺得鎚子都變輕了。', '我還要！打鐵的人胃口就是大嘛。'], sit: ['我把爐子架好了，火候交給我。', '等一下，碗底有點燙，先用布墊著。'] },
+  xuan: { hit: ['無量天尊……這個太好吃了，貧道的筷子停不下來。', '師父說吃飯七分飽就好。……貧道明天再聽師父的。'], sit: ['貧道在四周貼了符，大家可以放心吃。……應該可以。', '貧、貧道坐中間好了，中間比較暖。'] },
+  jinling: { hit: ['哼，做得還可以嘛。……再給我一點。', '這個味道是對的。不准笑，我吃得快是怕它涼掉！'], sit: ['地上好髒……算了，你把布鋪好，我就坐。', '火太大了啦！熱菜要用小火，這還要我教嗎。'] },
+  shenyan: { hit: ['合我的口味。……我慢慢吃，你們不用等我。', '這個好。吃完這頓，後半夜都不會睏。'], sit: ['我坐這邊，看得到路口。你們先吃。', '吃完把火弄熄，別留下痕跡。'] },
+  ruyan: { hit: ['這一口下去，我連詞都忘了。好吃！', '說書的嘴很挑，能讓我說不出話的菜沒幾道。'], sit: ['圍著火吃飯，最適合講故事了。我講一段短的？', '這一段要寫進書裡，就叫「夜裡的一頓飯」。'] },
+  aishan: { hit: ['對了，就是這個味道！我天天都想吃。', '好香！這個配烤饢，我可以吃三張。'], sit: ['駝隊過夜也是這樣，大家圍一圈，鍋放中間。', '在沙漠裡，誰找到水，誰就先吃第一口。今天給{C}先吃。'] },
+  yan: { hit: ['……不錯。', '還有沒有？再來一點。'], sit: ['坐。吃完再走。', '我不餓。……拿來吧。'] },
+  xiefu: { hit: ['謝夫比對過了。這道，好吃。', '謝夫申請，再一份。'], sit: ['火候，剛好。謝夫看著，不會焦。', '大家一起吃，比較慢。謝夫不覺得，是浪費時間。'] },
+  lubu: { hit: ['哈哈！痛快！再來三碗！', '好！這才是給猛將吃的東西！'], sit: ['吾來分！一人一份，誰都不准少！……吾的這份大一點，理所當然。', '坐著吃飯，吾還真有點不習慣。平常都是站著端菜。'] },
+  yaoguang: { hit: ['{C}，這個好好吃。……我可以多吃一點嗎？', '好好吃。{C}，謝謝你把它帶出來。'], sit: ['大家坐在一起吃，好像就沒有那麼暗了。', '{C}，你也吃，不要只看著我。'] },
+  baizhi: { hit: ['這道好，吃了身子會暖。我多盛一碗。', '味道合我的意。……你們也別挑食。'], sit: ['慢慢嚼，吃太快會胃痛。', '先洗手再拿筷子。水在這邊。'] },
+  moyu: { hit: ['……好吃。', '……再一碗。'], sit: ['……火，我來顧。', '……吃吧。周圍我看過了。'] },
+  aniu: { hit: ['俺愛吃這個！俺等一下多扛一點東西。', '好吃！俺可以把盤子也舔乾淨嗎？'], sit: ['俺揹得最多，俺也吃得最多，這樣才公平嘛。', '俺把石頭搬來當椅子了，大家坐。'] },
+  sunpo: { hit: ['哎喲，這味道好，婆婆就愛這一口。', '好吃，好吃。{C}，你也多吃一點。'], sit: ['來來來，都坐下。飯要坐著吃，才會長肉。', '婆婆帶了熱茶，一人一杯，不要急。'] },
+  haire: { hit: ['{C}，這個味道，我會記得。', '好吃。……我還想再吃一口。'], sit: ['火光很暖。跟燈塔上的燈不一樣。', '以前我都是一個人吃。{C}，這樣比較好。'] },
+  mohui: { hit: ['……好吃。', '這個味道，我以前沒有嚐過。'], sit: ['飯是熱的。……照在鏡子裡，就看不出來。', '……我坐這裡就好。'] },
+  tiangu: { hit: ['嘻嘻，好好吃喔！{C}最好了。', '這個我可以吃一整鍋耶！'], sit: ['吃完飯要吃甜的嘛，我帶了糖，一人一顆。', '在外面也吃得到熱的，好幸福喔。'] },
+  hailao: { hit: ['好！這才叫下飯！', '哈，對老子的胃口！船上的伙食要是有這個，沒人肯下船。'], sit: ['在船上吃飯要用搶的，在這裡倒是不用。來，吃！', '老子看過了，這塊地夠平，坐！'] },
+  zhongwan: { hit: ['好吃。……夜裡能吃到這個，真好。', '這個我喜歡。我會慢慢吃。'], sit: ['更夫吃宵夜，都是站著吃的。坐著吃舒服多了。', '{C}先吃吧，時辰我看著。'] },
+  guqu: { hit: ['好吃。……好吃到想彈一段。', '這道菜的味道前後都很順，像一段好曲子。'], sit: ['火的聲音很好聽，劈啪劈啪的。', '我彈一小段吧，吃飯的時候聽，剛剛好。'] },
+  hongxiao: { hit: ['……好吧，這個我可以多吃兩口。', '好吃！先說好，胖了算你的。'], sit: ['你坐過來一點，風都從你那邊吹進來。', '裙子不能沾到地。……你的外衣借我墊一下。'] },
+  xiaoqi: { hit: ['鏘鏘！一眨眼就變不見了！……進小七肚子裡了。', '好吃！小七要吃三碗，然後翻三個跟斗！'], sit: ['小七來變個戲法：火來！……{C}，火摺子借小七一下。', '一邊吃一邊看小七丟盤子，好不好？……好啦，先吃完再丟。'] },
+  qiushui: { hit: ['好吃。……很久沒有這樣慢慢吃飯了。', '這個我喜歡。{C}，謝謝。'], sit: ['我撿了些乾柴，夠燒到吃完。', '……在船上吃飯，碗會晃。這裡很穩。'] },
+  laohuai: { hit: ['好，好。這個老頭子吃得下兩碗。', '這味道好。人老了，就念著這一口。'], sit: ['不急，慢慢吃。山又不會跑。', '果子收完的那天，大家也是這樣圍著吃。'] },
+  huiming: { hit: ['阿彌陀佛。這道菜貧僧很喜歡。', '善哉。做這道菜的人，一定很用心。'], sit: ['吃飯之前，先謝過種米的人。', '貧僧把碗洗好了，{C}放著就好。'],
+    meat: ['諸位慢用，貧僧帶了素包子。', '阿彌陀佛，這道貧僧就不吃了。火貧僧來顧。'] },
+  xueshou: { hit: ['哼，還行。……再切一塊來。', '火候過得去。本座說過得去，就是很好。'], sit: ['火生得這麼小，熱到明天？讓開，本座來。', '哼，本座坐這裡，是因為這裡沒有風。'] },
+  shiguang: { hit: ['{C}，這個好吃。我記下來了。', '好吃。……可以再給我一點嗎？'], sit: ['大家一起吃飯，時間會過得比較快。', '火快熄了，我去撿柴。'] },
+};
+// 坐下來吃的開場：看菜的種類
+const CAMP_OPEN206 = {
+  xian: '蓋子一掀開，香氣就散了出去，連旁邊的石頭都像亮了一點。',
+  herb: '藥香慢慢散開，聞著就覺得手腳暖了起來。',
+  tea: '小炭爐上的水滾了，茶香一點一點飄出來。',
+  wine: '酒一溫熱，香味就藏不住了，大家都往爐子邊靠了靠。',
+  spicy: '菜剛熱好，就有人被辣味嗆得打了個噴嚏。',
+  soup: '湯在爐子上咕嘟咕嘟地滾，大家捧著碗等著。',
+  rare: '菜端出來的時候沒有人說話，全都在看。',
+  meat: '油花滋滋地響，肉香一下子就飄了老遠。',
+  sea: '熱氣裡帶著一股鮮味，聞著就餓。',
+  sweet: '甜香飄開來，大家的肩膀都放鬆了。',
+  staple: '一人一份，捧在手裡熱熱的。',
+  veg: '菜還綠綠的，熱一熱，又有了剛出鍋的樣子。',
+};
+const CAMP_ALONE206 = ['一個人吃飯，聽得見自己嚼東西的聲音。', '你慢慢吃完，把碗擦乾淨收好。路好像也沒有那麼長了。', '你一邊吃，一邊看著爐子裡的火星往上飄。'];
+
+// 妖物愛吃的種類，和端給牠以後的樣子。沒寫的照種族（岩石、機關不吃東西，其他都會吃一點）；會吃東西的都愛珍饈和仙膳
+const FEED_LOVE206 = {
+  rat: ['staple,sweet', '老鼠叼起最大的一塊就跑，一路掉著渣。'],
+  bat: ['meat', '血蝠倒掛在上面，一口一口把肉撕下來，吃完就閉上眼睛睡了。'],
+  beetle: ['sweet', '甲蟲把甜點滾成一顆球，推著推著就走遠了。'],
+  lizard: ['soup,sea,herb', '菌絲慢慢纏上那道菜，吸得一滴不剩，整把傘亮了起來，不再理你們了。'],
+  cavelizard: ['sea', '蜥蜴一口全吞了，肚子鼓鼓的，慢吞吞爬回暗河裡去。'],
+  scorpion: ['spicy', '毒蠍舉著尾巴繞了兩圈，鉗子一夾，把菜拖進石縫裡去了。'],
+  crystalgolem: ['tea', '晶石傀儡把茶澆在自己身上，晶石亮了一圈，站著不動了。'],
+  lavalizard: ['spicy', '赤焰螭吃得鼻孔冒火，打了個嗝，鑽回岩漿裡去。'],
+  emberling: ['wine', '炎魂撲在酒上，呼的一聲燒得老高，燒完就飄走了。'],
+  wisp: ['sweet,staple', '遊魂燈圍著熱菜轉了好幾圈，燈火暖了一點，晃晃悠悠飄遠了。'],
+  wilddog: ['meat', '野犬叼起肉就跑，跑了幾步，還回頭看了一眼。'],
+  vine: ['soup,herb', '老藤的根鬚伸進碗裡，吸飽以後鬆開了路，縮回樹下。'],
+  owl: ['meat,sea', '幽瞳梟叼走最大的一塊，飛到高處，背對著你們吃。'],
+  zombie: ['staple', '行屍捧著飯不動了。看那個樣子，生前應該餓過很久。'],
+  ghostfire: ['soup,tea,herb', '鬼火湊近熱氣，藍色的火慢慢轉成黃色，安安靜靜地飄走了。'],
+  wraith: ['sweet', '怨靈對著那道甜食看了很久，哭聲停了，身影慢慢淡掉。'],
+  boneknight: ['meat,wine', '白骨將把盤子擺正，規規矩矩地坐下來吃。吃完朝你們抱了抱拳，讓開了路。'],
+  tombguard: ['wine', '你們照祭祀的規矩把酒灑在地上，石衛往旁邊讓了一步。'],
+  zgeneral: ['meat', '殭屍將一把抓起肉，蹲在墓碑邊啃了起來，再也沒有抬頭。'],
+  tanuki: ['meat,sweet,wine,spicy', '狸貓精笑瞇瞇地接過去，朝你們拱拱手，一轉身就不見了。'],
+  wildfox: ['soup', '菇群把湯吸得一滴不剩，一個個鼓得圓圓的，連氣味都忘了放。'],
+  bamboospirit: ['tea', '竹精捧著茶聞了半天，點點頭，讓出一條路來。'],
+  mist: ['tea,soup,herb', '霧妖把熱氣一口一口吸進去。霧淡了，前面的路也看得見了。'],
+  foxfire: ['meat,soup', '狐火在菜上面繞了一圈，香味沒了，火也心滿意足地飄走了。'],
+  redfox: ['meat,soup', '赤狐妖舔了舔嘴角，尾巴一甩，端著菜走了，連碗都沒有還。'],
+  foxguard: ['wine', '妖狐衛左右看了看，確定沒有人在看，抱起酒就躲到石頭後面去了。'],
+  phantom: ['staple,soup,veg', '幻影變成你們的樣子，學著你們吃飯，吃著吃著，模樣慢慢散了。'],
+  cograt: ['staple,sweet', '機關鼠把渣子一粒一粒掃乾淨，掃完就走了，沒有再看你們。'],
+  puppet: ['tea', '木甲護衛接過茶盤，端得穩穩的，轉身送去不知道哪一間屋子。'],
+  mechbird: ['staple', '木鳶叼起一塊，照著老路飛走，大概是要送回鳥巢。'],
+  gearspider: ['soup,wine', '湯水順著縫流進齒輪裡，千足機蛛卡了兩下，停在原地不動了。'],
+  swordwisp: ['wine', '劍魂沾了一點酒，劍鳴聲低了下去，慢慢沉回土裡。'],
+  swordghost: ['wine', '劍客的亡魂喝完一杯，把空杯倒扣在地上，抱拳走了。'],
+  swordslave: ['staple,meat,veg', '劍奴放下手上的鏽劍，捧起碗，吃了很久很久。'],
+  swordcrow: ['meat,sea', '寒鴉啄走一大塊，丟下一根羽毛就飛了。'],
+  starfox: ['sweet', '星狐先把一塊甜點藏好，再回來叼第二塊，忙得沒空理你們。'],
+  jaderabbit: ['veg,sweet,herb', '玉兔精抱著菜蹲到一旁，三兩口吃完，又回去搗藥了。'],
+  meteorgolem: ['soup', '隕石傀儡把熱湯倒在胸口，冒出一陣白煙，坐下來不動了。'],
+  starmoth: ['sweet', '星砂蛾停在糖上，翅膀一張一合，再也不肯飛起來。'],
+  oldsoldier: ['staple,meat,spicy,veg', '亡兵捧著碗站得筆直，一口一口吃完，然後把刀收回了鞘裡。'],
+  warhorse: ['veg,staple', '戰馬低頭把菜吃完，用鼻子頂了頂你的手，踏著步子走了。'],
+  banneret: ['wine', '旗手把旗插在地上，自己喝了一口，又往地上灑了一口，扛起旗走了。'],
+  wardrum: ['meat,wine', '鼓魂聞著香味停了下來，輕輕敲了兩下收兵的鼓點。'],
+  xiacrab: ['staple,veg', '霞殼蟹用鉗子一點一點夾著吃，吃完，橫著走開了。'],
+  xiacrane: ['sea', '仙鶴叼起來仰頭吞下，拍拍翅膀，飛過水面去了。'],
+  peachspirit: ['wine', '蟠桃樹精的枝條捲起酒壺，喝得花都開了。'],
+  xiafox: ['sweet,meat', '靈狐的尾巴亮了一下，叼起菜鑽進桃林裡。'],
+  xiacarp: ['staple', '金鯉探出水面，把飯粒一顆一顆吃光，轉身跳上了瀑布。'],
+  xiawisp: ['tea', '精魄在熱氣裡轉了一圈，顏色深了一點，飄回霞光裡。'],
+  jadegolem: ['tea', '玉像雙手接過茶，擺在自己面前，坐回原來的位子。'],
+  wreckbone: ['wine', '骸兵抱著酒壺哼起跑船的歌，搖搖晃晃走回船艙裡。'],
+  jiaoghost: ['sweet', '鮫人的怨靈嚐了一口，掉下一顆眼淚，轉身游進暗處。'],
+  swirljelly: ['soup,tea', '水母把湯捲進身體裡，整隻變成了湯的顏色，慢慢漂走了。'],
+  lanternfish: ['sea,meat', '燈魚一口吞掉，頭上的燈閃了兩下，沉回黑暗裡。'],
+  deepeel: ['meat,sea', '海鰻張嘴一吸，什麼都沒剩下。牠打了個嗝，游走了。'],
+  mirrorimp: ['sweet', '每一塊碎片裡都照出一份甜點，碎鏡妖數了又數，忘了要攔你們。'],
+  shadowblade: ['staple,soup', '影武者蹲下來，學著你們吃飯的樣子，一口一口地吃。'],
+  regretwisp: ['soup,staple,herb', '悔念繞著熱氣停了下來。不知道是誰，輕輕說了一聲對不起。'],
+  maskshade: ['wine', '無面伶影沒有嘴，把酒往臉上一潑，甩著水袖下場了。'],
+  echopuppet: ['tea,sweet', '回聲傀儡把「慢用」兩個字學了十幾遍，端著盤子走了。'],
+  veindrake: ['spicy', '火蓮合起花瓣，包住那道辣菜，過了一會兒，吐出一口煙。'],
+  magmacolossus: ['meat,spicy', '巨像把菜按在發燙的胸口上，烤得焦香，就坐在那裡聞。'],
+  soullamp: ['tea', '燈姬把燈放下，喝完那杯茶，才又提起燈走遠。'],
+  letheguard: ['soup', '骨卒喝了湯，愣了好一會兒，好像想起了什麼，慢慢走開了。'],
+  snowfox: ['wine,spicy', '熱氣薰過去，雪蓮旁邊的雪化了一圈，花苞舒服地垂了下來。'],
+  frostmoth: ['sweet', '凝霜蛾撲在糖上，翅膀上的霜都化了。'],
+  armillspider: ['sweet', '璇璣蛛把甜點一塊塊排成星星的樣子，排好以後就不動了。'],
+  goldkite: ['meat', '機鳶把那塊肉當成獵物，抓起來往高處飛走了。'],
+  abysssword: ['wine', '劍魄的劍尖沾了沾酒，在地上寫了一個「謝」字。'],
+  ninesword: ['tea,wine', '九把劍圍著杯子轉了一圈，一把一把收了起來。'],
+  starcarp: ['sweet,staple', '星鯉一口吞下去，尾巴一甩，濺了你們一身星光。'],
+  starsteed: ['soup', '銅儀對著圓圓的湯碗轉了半圈，把它當成月亮，專心看了起來。'],
+  ghostarmor: ['staple', '鬼甲裡沒有人，飯卻一口一口少了。吃完以後，它靠著牆坐了下來。'],
+  bonedrum: ['wine', '骨鼓把酒全喝了進去，再敲就只剩下噗噗的聲音。'],
+  jadecrane: ['soup,tea', '玉蚌張開殼，喝得一滴不剩，又輕輕合上了。'],
+  jadeblossom: ['tea', '樹靈把茶澆在自己根上，落了你們一肩的花。'],
+  abyssjiao: ['sea,meat', '淵鱗螭叼起來就往深處游，尾巴一掃，把路也讓了出來。'],
+  abysscrab: ['staple,sea', '玄蟹把盤子頂到背上，連菜帶盤一起搬走了。'],
+  mirrormask: ['sweet', '照影伶對著那盤點心唱了半段，唱完，人就不見了。'],
+  shardwraith: ['soup', '裂鏡魅照了照湯面，看見自己是完整的，就不肯再抬頭了。'],
+  cloudspirit: ['tea,soup,herb', '雲靈吸飽了熱氣，變成一小片雨雲，飄走了。'],
+  thunderroc: ['meat,spicy', '雷翼鵬一爪把整盤抓走，翅膀一拍，遠處響了一聲雷。'],
+  skyguard: ['wine', '天闕守衛看了看那壺酒，又看了看四周，把身子轉了過去。'],
+  clockturtle: ['veg,staple,herb', '玄龜慢慢地嚼，嚼完已經過了很久，牠早就忘了要攔你們。'],
+  chimepuppet: ['soup', '鐘韻傀儡把碗輕輕敲了一下，聽著那聲音，站著不動了。'],
+};
+
+// 聞香來的客人。look：路人的樣子（同一個人每次都長一樣；ghost 是鬼魂，沒有影子）；spr：妖物的圖、w 大小；self：主角自己的樣子（鏡淵的倒影）
+//   where 在哪些祕境（沒寫是哪裡都會來）、like 會被哪幾種菜引來（沒寫是什麼菜都來）
+//   prop 手上或背上的東西（Camp206.prop）
+//   pot 停在鍋子上面多高（沒寫就是走到爐子旁邊）；shy 第一次先站在遠處，選完才靠過來
+//   first 第一次（有選項）、again 第二次、last 第三次（道別，送比較好的東西）、after 之後（沒寫就不會再來）
+//   台詞：n 旁白、g 客人、p 主角。fn 給東西，回傳要寫在旁白裡的字
+const GUESTS206 = [
+  { id: 'mouse', name: '缺耳的灰鼠', spr: 'rat', w: 24, where: ['quarry', 'tomb', 'fox', 'sword', 'star', 'hulao'], like: ['staple', 'sweet', 'veg'],
+    first: { l: [['n', '爐子旁邊的石縫裡，探出一顆灰色的小腦袋，左邊的耳朵缺了一角。'], ['n', '牠盯著你們的碗，兩隻前腳一直在搓。']],
+      c: [
+        ['撥一小口給牠', [['n', '灰鼠先把東西塞滿兩邊的臉頰，才慢慢嚼。吃完牠鑽回石縫，過了一會兒又鑽出來，在你腳邊放下一樣東西。']], (R) => R.curio()],
+        ['假裝沒看見', [['n', '灰鼠等了一會兒，自己把地上的飯粒撿光，抬頭看了你一眼才走。地上被牠收拾得乾乾淨淨。']], null]] },
+    again: [[['n', '石縫裡又探出那顆缺了一角耳朵的腦袋。牠這次直接走到你的碗旁邊坐下。'], ['n', '吃完以後，牠從臉頰裡吐出一樣東西，推到你面前。']], (R) => R.coin(1)],
+    last: [[['n', '灰鼠今天沒有先看碗。牠咬住你的衣角，往牆角拖了兩步。'], ['n', '牆角的石板底下，藏著牠這些日子攢下來的東西，排得整整齊齊。'], ['n', '牠從裡面挑出最大的一樣，推到你手邊，又把石板蓋了回去。']], (R) => R.treasure()],
+    after: [[['n', '灰鼠帶著兩隻更小的灰鼠來了，三隻排成一排，一起搓著前腳。'], ['n', '小的那兩隻吃得滿臉都是。臨走的時候，牠們合力推來一樣東西。']], (R) => R.stone(1)] },
+  { id: 'cook', name: '老佟', prop: 'wok', look: { skin: '#e3b08a', hair: '#3a2a24', style: ['bandana', 'beard'], acc: '#c83a2a', cloth: '#7a4a2a', clothS: '#5a3420', accent: '#e8dcc0', pants: '#3a2a24', fig: { outfit: 'short', bangs: 'spiky', eye: 'smile', eyeCol: '#2a1810', trait: 'towel' } }, where: ['quarry', 'tomb', 'fox', 'sword', 'star', 'hulao', 'xia'], like: ['rare', 'xian', 'spicy', 'meat', 'soup', 'sea', 'wine', 'herb'],
+    first: { l: [['n', '暗處先傳來鍋鏟碰鐵鍋的聲音，接著走出一個背著大鐵鍋的人。'], ['g', '我聞著味道走了兩里路。別誤會，我不討飯，我就想問一句，這是怎麼做的？'], ['g', '我姓佟，人家叫我老佟。我一輩子就做一件事，到處走，到處學做菜。']],
+      c: [
+        ['請他坐下來一起吃', [['n', '老佟吃得很慢，每嚼一口就閉一下眼睛。'], ['g', '好。這一頓不白吃，我把路上聽來的事說給你們聽。']], (R) => R.rumor()],
+        ['把做法說給他聽', [['n', '老佟掏出一本油膩膩的小冊子，一個字一個字記下來。'], ['g', '記下了。你肯教，我也不小氣，這包你拿去。']], (R) => R.spice(3)]] },
+    again: [[['n', '老佟背著鐵鍋，又從暗處冒了出來。'], ['g', '又是你們啊。我前幾天試著做了你們那道菜，鹹了。手藝這種事，急不來。'], ['n', '他把鐵鍋放下來當椅子坐，從懷裡摸出一包東西塞給你。']], (R) => R.spice(3)],
+    last: [[['g', '我要往南邊去了，聽說那邊有人會用竹筒蒸魚。'], ['g', '這本冊子裡有一道菜，我一直想找個人接著做。看你們吃飯的樣子，就是你們了。'], ['n', '老佟撕下一頁給你，背起鐵鍋，叮叮噹噹地走遠了。']], (R) => R.recipe()] },
+  { id: 'courier', name: '趕夜路的信差', prop: 'bag', look: { skin: '#f0c8a0', hair: '#2b2230', style: ['short', 'headband'], acc: '#c83a2a', cloth: '#3a6a8a', clothS: '#28506a', accent: '#e8dcc0', pants: '#3a3a40', fig: { outfit: 'wuxia', bangs: 'spiky', eye: 'bright', eyeCol: '#2a1810', trait: 'scarf' } }, where: ['quarry', 'tomb', 'fox', 'sword', 'star', 'hulao'], like: ['tea', 'staple', 'veg', 'soup'],
+    first: { l: [['n', '一個背著信袋的年輕人急急忙忙地趕路，看到火光，腳步慢了下來。'], ['g', '借個火！我送信抄近路，走到一半，燈油燒完了。']],
+      c: [
+        ['讓他坐下來吃一點', [['n', '信差三兩口就吃完了，把碗刮得發亮。'], ['g', '熱的就是不一樣。來，我把這一帶的近路說給你們聽。']], (R) => R.sta(30)],
+        ['分他一點燈油', [['n', '信差把燈點好，照了照你們的臉，牢牢記住。'], ['g', '下回有你們客棧的信，我第一個送。']], (R) => R.rep(6)]] },
+    again: [[['g', '我就知道是你們，這一帶只有你們煮東西會這麼香。'], ['g', '今天這封信，地址寫「老槐樹底下那一家」。這附近有七棵老槐樹，我已經敲錯六家的門了。'], ['n', '大家幫他算了算，只剩一棵還沒去過。信差抹抹嘴，順便告訴你們一條近路，又跑了。']], (R) => R.sta(30)],
+    last: [[['g', '我升了！以後跑大路，騎馬，不用再鑽山路了。'], ['g', '這幾張是我以前趕急件用的，現在用不著，留給你們。'], ['n', '他把符紙放在你手裡，背起信袋。這一次，他是慢慢走的。']], (R) => R.warp(2)] },
+  { id: 'doctor', name: '唐大夫', prop: 'box', look: { ghost: true, skin: '#d8dcd4', hair: '#e0dcd4', style: ['topknot', 'goatee'], acc: '#4a6a6a', cloth: '#8a9a9a', clothS: '#64757a', accent: '#d8d0b8', pants: '#4a5258', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', eyeCol: '#28303a', trait: 'herbs' } }, where: ['tomb', 'fox', 'hulao', 'guixu'], like: ['herb'],
+    first: { l: [['n', '一個穿長衫的老人站在火光邊上。火照得到他的衣角，卻照不出影子。'], ['g', '老夫姓唐，生前是個大夫。死了以後，就只剩鼻子還靈。'], ['g', '能在這種地方聞到藥膳的味道，也算難得。']],
+      c: [
+        ['盛一碗給他', [['n', '唐大夫捧著碗聞了很久，熱氣從他身上穿了過去。'], ['g', '好，好。喝不到，聞一聞也夠了。這包藥你們帶著。']], (R) => R.potion(1)],
+        ['問他藥材該什麼時候下鍋', [['g', '水滾第二次，把火轉小再放。你問得好，當年我那幾個徒弟，沒有一個問過。'], ['n', '他越講越高興，你們聽到爐火快熄了才想起來要添炭。']], (R) => R.exp(1)]] },
+    again: [[['n', '唐大夫已經坐在爐子旁邊等了。'], ['g', '這回火候對了，比上回好。'], ['n', '他帶你們認了幾樣長在附近的草藥。']], (R) => R.herb(3)],
+    last: [[['g', '老夫當年還有一個病人沒看完。那天下大雪，走到半路就倒了，藥還在箱子裡。'], ['g', '那個人早就不在了。藥還是該給用得到的人。'], ['n', '唐大夫打開藥箱，把最後幾包藥放在爐子邊。再抬頭的時候，人已經不見了。']], (R) => R.potion(3)] },
+  { id: 'soldier', name: '守夜的老兵', prop: 'spear', look: { ghost: true, skin: '#c8bcb0', hair: '#9a9490', style: ['topknot', 'brows', 'beard'], acc: '#8a2a2a', cloth: '#5a5a4a', clothS: '#40403a', accent: '#a08a58', pants: '#3a3a38', fig: { outfit: 'armor', bangs: 'spiky', eye: 'sharp', eyeCol: '#28303a' } }, where: ['tomb', 'hulao'], like: ['staple', 'meat', 'wine', 'soup', 'spicy'],
+    first: { l: [['n', '一個披著舊甲的老兵拄著長槍走過來，盔甲上結著一層薄霜。'], ['g', '什麼人在這裡生火？……哦，是吃飯啊。那不要緊。'], ['g', '我守這一班，守了很久了。你們來的路上，有沒有看見來換班的人？']],
+      c: [
+        ['盛一碗給他', [['n', '老兵把槍靠在牆上，兩隻手捧著碗，好一會兒才說話。'], ['g', '還燙手呢。……上一回吃到燙手的飯，還是出征的前一天。']], (R) => R.stone(1.5)],
+        ['告訴他沒看見', [['g', '沒看見，就是還沒到時候。'], ['g', '你們慢慢吃，這一帶我替你們看著。']], (R) => R.ward()]] },
+    again: [[['n', '老兵聽見碗筷聲就過來了，這次自己帶了碗。'], ['g', '你們幾個人，誰守前半夜，誰守後半夜？……沒有排？這怎麼行。'], ['n', '他替你們排了一張班表，連誰先打水都寫上了。大家照著歇了一會兒。']], (R) => R.sta(30)],
+    last: [[['n', '老兵今天沒有拿槍。他看著你，好像在等一句話。'], ['p', '換班了。剩下的交給我們。'], ['n', '老兵愣了一下，慢慢站直，朝你行了一個軍禮。'], ['g', '那……那我就回去睡了。'], ['n', '他走了幾步就看不見了。地上留著一樣擦得很亮的舊東西。']], (R) => R.curio(true)] },
+  { id: 'foxkit', name: '紅尾小狐狸', spr: 'redfox', w: 30, shy: true, where: ['fox', 'star', 'xia'], like: ['meat', 'soup', 'sea', 'spicy'],
+    first: { l: [['n', '暗處亮起一對眼睛。一隻小狐狸探出頭來，尾巴紅得像火。'], ['n', '牠往前走兩步，又退一步，鼻子動個不停。']],
+      c: [
+        ['撕一塊放在地上，往後退開', [['n', '小狐狸飛快地叼走，躲到石頭後面吃。吃完牠又探出頭，把一樣東西推到你們看得到的地方。']], (R) => R.item('chicken', 2)],
+        ['拿著碗等牠自己過來', [['n', '小狐狸歪著頭想了很久，終於走過來，就著你的手吃完，還舔了一下你的手指。'], ['n', '牠跑出去叫了兩聲，有一條路上的草自己讓開了。']], (R) => R.luck()]] },
+    again: [[['n', '小狐狸叼著一片大葉子來，葉子上放著幾顆果子。'], ['n', '牠把葉子推到你面前，才去看你的碗。']], (R) => R.item('peach', 2)],
+    last: [[['n', '小狐狸後面跟著一隻大狐狸。大狐狸在遠處坐下，沒有靠近，只朝你們低了低頭。'], ['n', '小狐狸用尾巴蹭了一下你的手背，轉身跑了回去。兩條紅尾巴一前一後，慢慢走遠了。'], ['n', '牠剛才坐過的地方，留著一樣東西。']], (R) => R.treasure()],
+    after: [[['n', '遠處有一條紅尾巴晃了一下。你們留了一點菜在石頭上。'], ['n', '走的時候回頭看，菜已經沒了，石頭上放著幾枚銅錢。']], (R) => R.coin(1)] },
+  { id: 'doll', name: '歪頭的木偶', spr: 'puppet', w: 34, where: ['mech'], like: null,
+    first: { l: [['n', '齒輪聲停了一下。一具歪著頭的小木偶站在爐子旁邊，手裡捧著一個空托盤。'], ['n', '它看看托盤，又看看你們的碗，好像在等什麼。']],
+      c: [
+        ['把吃完的碗放到托盤上', [['n', '木偶把碗端走，過了一會兒又端回來，洗得乾乾淨淨，還照大小排成了一排。托盤底下多了一樣東西。']], (R) => R.stone(1.5)],
+        ['盛一碗熱的放上去', [['n', '木偶端著碗在原地轉了一圈，不知道該送給誰。最後它把碗放回你面前，退了一步，彎下腰。'], ['n', '那碗飯被它捂得更熱了。']], (R) => R.heal(0.12)]] },
+    again: [[['n', '木偶早就把位子擺好了，連地都擦過了。你們吃飯的時候，它就站在旁邊，誰的碗空了就往前走一步。'], ['n', '它走路一頓一頓的。你們替它把卡在胸口的一根木籤拔出來，它轉了轉脖子，頭好像沒那麼歪了。']], (R) => R.sta(30)],
+    last: [[['n', '木偶把托盤放在你手上，自己空著手，看著你。'], ['n', '你盛了一碗熱的放上去，端到它面前。'], ['n', '木偶很久都沒有動。後來它學著你們的樣子，坐了下來。'], ['n', '走的時候，它從身上拆下一樣用不著的東西，放進你的手心。']], (R) => R.tool()],
+    after: [[['n', '木偶坐在老地方，面前擺著一個空碗。你們替它盛滿，它點了點頭。'], ['n', '回頭看的時候，它還坐在那裡，聞著那碗熱氣。']], (R) => R.stone(1)] },
+  { id: 'crow', name: '叼亮片的烏鴉', spr: 'swordcrow', w: 30, pot: 20, where: ['sword', 'star', 'hulao'], like: ['meat', 'sea', 'spicy', 'rare', 'staple'],
+    first: { l: [['n', '一隻黑得發亮的烏鴉落在你們的鍋蓋上，一點都不怕人。'], ['n', '牠啄了兩下鍋蓋，叮叮響，好像在敲門。']],
+      c: [
+        ['夾一塊給牠', [['n', '烏鴉一口吞下，飛走了。你們正要收拾，牠又飛回來，丟下幾枚亮晶晶的東西。']], (R) => R.coin(1.3)],
+        ['掀開鍋蓋讓牠自己挑', [['n', '烏鴉挑了最大的一塊，又挑了第二大的一塊，最後把你的筷子也叼走了。'], ['n', '過了一會兒，筷子被丟了回來，上面還多套了一樣東西。']], (R) => R.curio()]] },
+    again: [[['n', '烏鴉把一枚銅錢排在你面前，又排了一枚，然後抬頭看你。'], ['n', '牠大概是學會買東西了。']], (R) => R.coin(1.3)],
+    last: [[['n', '烏鴉帶你們走到一處斷牆後面。那裡有一個鳥窩，窩裡沒有蛋，全是亮的東西。'], ['n', '牠在窩裡翻了很久，叼出壓在最底下的那一樣，放在你手上，然後飛得老高。']], (R) => R.treasure()],
+    after: [[['n', '烏鴉停在高處叫了三聲，往旁邊看了一眼。'], ['n', '你們往那邊找，石縫裡真的卡著東西。']], (R) => R.stone(1.3)] },
+  { id: 'crab', name: '揹破碗的寄居蟹', spr: 'xiacrab', w: 26, where: ['guixu', 'xia'], like: null,
+    first: { l: [['n', '沙子裡鑽出一隻寄居蟹，揹的不是海螺，是半個破碗。'], ['n', '牠走到你們的碗旁邊比了比大小，走開兩步，又回來比了一次。']],
+      c: [
+        ['送牠一個小碗', [['n', '寄居蟹在新碗裡轉了三圈，把自己塞好，朝你們揮了揮鉗子。'], ['n', '舊的那半個碗，牠留給了你們。']], (R) => R.curio()],
+        ['撥一點飯菜給牠', [['n', '寄居蟹夾起菜，先在水裡洗一洗，再放進嘴裡。'], ['n', '吃完，牠挖開沙子，推了一樣東西出來。']], (R) => R.item('shrimp', 3)]] },
+    again: [[['n', '寄居蟹又來了，碗裡還裝著一點水。牠把水倒掉，把碗擺在地上，自己站到旁邊等。'], ['n', '原來牠是來裝飯的。裝滿以後，牠用鉗子在沙上畫了幾下，你們照著找，真的挖到了東西。']], (R) => R.coin(1.3)],
+    last: [[['n', '這次來了一整排寄居蟹，有揹茶杯的，有揹酒盅的。揹碗的那隻走在最前面，爬上了你的手背。'], ['n', '牠把鉗子裡夾著的東西放在你手心，停了一會兒，才慢慢爬走。']], (R) => R.treasure()],
+    after: [[['n', '沙地上留著一排小小的腳印，一直通到你們上次吃飯的地方。'], ['n', '揹碗的寄居蟹已經在那裡等了。']], (R) => R.item('crab', 2)] },
+  { id: 'mirror', name: '倒影', self: true, where: ['jing'], like: null,
+    first: { l: [['n', '你一抬頭，對面也有一個爐子。爐子後面坐著你自己，手裡端著一樣的碗。'], ['n', '你夾菜，倒影也夾菜。可是倒影比你快了一點點。']],
+      c: [
+        ['把碗往前推一點', [['n', '對面的碗也推了過來。兩個碗在鏡面上碰了一下，叮的一聲，碗裡的菜換了一邊。'], ['n', '味道一樣，只是比剛才更熱。']], (R) => R.heal(0.12)],
+        ['問倒影好不好吃', [['g', '……好吃。'], ['n', '倒影說話的時候，你沒有張嘴。']], (R) => R.exp(1)]] },
+    again: [[['n', '對面的爐子也點起來了。這次倒影先夾，你不知不覺跟著學。'], ['g', '你昨天沒有好好吃飯。'], ['n', '你想了想，好像真的是這樣。你把碗裡的吃完，一粒都沒有剩。']], (R) => R.sta(30)],
+    last: [[['n', '對面的爐子沒有點。倒影坐在那裡，把手放在鏡面上。'], ['g', '這裡只有你們會坐下來吃飯。'], ['g', '以後也要記得吃。你吃了，我就飽了。'], ['n', '鏡面起了一圈水紋，你的手心裡多了一樣東西。']], (R) => R.treasure()],
+    after: [[['n', '對面的爐子又點起來了。你們一人一口，誰也沒有說話。']], (R) => R.qi(0.3)] },
+  { id: 'miner', name: '老薛', prop: 'lamp', look: { skin: '#b88058', hair: '#a8a49c', style: ['kerchief', 'beard'], acc: '#5a6a7a', cloth: '#6a5a48', clothS: '#4e4234', accent: '#c8a868', pants: '#3a332c', fig: { outfit: 'short', bangs: 'neat', eye: 'smile', eyeCol: '#2a1810', trait: 'towel' } }, where: ['quarry'], like: ['spicy', 'meat', 'wine', 'staple', 'soup', 'tea'],
+    first: { l: [['n', '那頭晃過來一盞油燈。提燈的是個老礦工，臉上的煤灰比鬍子還多。'], ['g', '我就說嘛，這坑裡哪來的飯菜香。我還以為是我餓昏了。'], ['g', '我姓薛，替他們看著坑口的器具，一個晚上要走三趟。']],
+      c: [
+        ['添一碗給他', [['n', '老薛蹲在爐子邊，呼嚕呼嚕吃得滿頭是汗。'], ['g', '舒坦！來，我告訴你們哪一面牆敲得動。']], (R) => R.stone(2)],
+        ['問他這一帶要小心什麼', [['g', '那些東西怕吵。你走路踩重一點，牠們就先躲開了。'], ['n', '老薛踩了幾步給你們看，整條坑道都是回音。']], (R) => R.ward()]] },
+    again: [[['g', '今晚走第二趟就聞到了。第三趟我走快一點。'], ['g', '我以前那個徒弟，吃飯總是把肉留到最後。有一回放下碗去提水，回來就被老鼠叼走了。'], ['n', '老薛自己說完，自己笑了半天，走的時候又指了一面牆給你們。']], (R) => R.stone(2)],
+    last: [[['g', '上頭說坑口要換人看了，叫我回家抱孫子。'], ['g', '這包東西跟了我二十年，家裡用不著，你們拿去。'], ['n', '老薛把布包塞給你，提著燈，一路哼著歌走遠了。']], (R) => R.stone(4) + '、' + R.tool()] },
+  { id: 'rabbit', name: '搗藥的小白兔', spr: 'jaderabbit', w: 28, where: ['star', 'xia', 'yunque'], like: ['veg', 'sweet', 'tea', 'herb', 'xian', 'staple'],
+    first: { l: [['n', '一隻小白兔抱著一根比自己還高的木杵，走一步停一下地過來了。'], ['n', '牠把木杵靠在你們的鍋子旁邊，坐下來喘氣。']],
+      c: [
+        ['盛一點給牠', [['n', '小白兔吃得臉頰鼓鼓的。吃完牠站起來，拿木杵在你的空碗裡咚咚咚搗了幾下，碗裡多了一點藥。']], (R) => R.potion(1)],
+        ['替牠搬木杵', [['n', '木杵看起來不大，卻要兩隻手才抬得動。小白兔在前面帶路，走幾步就回頭看你們有沒有跟上。'], ['n', '放好以後，牠從石頭後面抱出一把花，塞進你懷裡。']], (R) => R.item('osmanthus', 1)]] },
+    again: [[['n', '小白兔來借火，把一鍋藥放在你們的爐子上一起煮。'], ['n', '藥滾了以後，牠分了你們一包，自己靠著鍋子睡著了。']], (R) => R.potion(1)],
+    last: [[['n', '小白兔帶來一個很小的石臼，放在你面前，又指了指天上。'], ['n', '月亮正好升到頭頂。牠把藥倒進石臼裡，搗了整整一百下，一下都沒有少。'], ['n', '搗好的藥裝了好幾包，牠用兩隻前腳捧著，交到你手上。']], (R) => R.potion(3)],
+    after: [[['n', '小白兔今天沒有帶木杵。牠兩手空空坐在爐子邊，吃完就靠著你睡著了。'], ['n', '你們也跟著歇了一會兒。']], (R) => R.sta(30)] },
+  { id: 'cloud', name: '迷路的小雲', spr: 'cloudspirit', w: 30, pot: 26, where: ['yunque'], like: null,
+    first: { l: [['n', '一小團雲飄到爐子上面，被熱氣一托，往上彈了一下，又飄回來。'], ['n', '牠好像覺得很好玩，來來回回彈了七八次。']],
+      c: [
+        ['多添一塊炭', [['n', '熱氣旺了起來，小雲彈得老高，落下來的時候下了幾滴雨，剛好落在你們的空杯子裡。']], (R) => R.item('spring', 1)],
+        ['拿碗蓋把熱氣蓋住', [['n', '小雲等了一會兒，整團趴在碗蓋上，不肯走了。大家靠著牠歇了一下，軟軟的。']], (R) => R.sta(30)]] },
+    again: [[['n', '小雲早就等在爐子旁邊了。鍋蓋一掀開，牠就一頭鑽進熱氣裡，再出來的時候大了一圈。'], ['n', '牠飄到前面替你們開路，走到哪裡，哪裡的霧就散開。']], (R) => R.luck()],
+    last: [[['n', '小雲今天是跟著一大片雲來的。大片的雲停在遠處，好像在等牠。'], ['n', '小雲繞著你們轉了一圈，在你手心裡放下一樣東西，慢慢飄了過去。']], (R) => R.treasure()],
+    after: [[['n', '天上有一小團雲，一直跟在你們上面。吃飯的時候，牠替你們擋住了風。']], (R) => R.heal(0.12)] },
+];
+
+// —— 給客人的回禮、收下的東西：都照這一層的等級算，不會太多 ——
+const Reward206 = {
+  lv() { const f = Explore.floorDef(); return (f && f.lv) || 1; },
+  coin(k) { const n = Math.round((30 + Reward206.lv() * 1.6) * k * U.rand(0.85, 1.15)); Explore.gMoney(n); return `${n} 文`; },
+  stone(k) { const n = Math.max(2, Math.round((3 + Reward206.lv() / 30) * k)); Explore.gStone(n); return `石材 +${n}`; },
+  item(id, n) { Explore.gItem(id, n); return `${INGREDIENTS[id].name} ×${n}`; },
+  spice(n) { return Reward206.item(U.pick(['chili', 'pepper', 'cumin', 'sesame', 'sugar', 'vinegar']), n); },
+  herb(n) { return Reward206.item(U.pick(['gancao', 'bohe', 'aicao', 'jinyin', 'danggui', 'huangqi', 'shouwu', 'tianma']), n); },
+  potion(n) { const k = Reward206.lv() < 40 ? 'salve' : 'pill'; Explore.gPotion(k, n); return `${POTIONS[k].name} ×${n}`; },
+  curio(rare) { return `古玩「${Explore.gCurio(null, !!rare)}」`; },
+  treasure() { return Explore.ctx().treasure(); },
+  tool() { return Explore.gTreasureTool(); },
+  recipe() { const nm = Explore.gRecipe(4, null, 3); return nm ? `學會『${nm}』` : Reward206.coin(3); },
+  rumor() { const t = Explore.ctx().rumor(); return t ? `聽到一則傳聞：${t}` : Reward206.coin(1); },
+  warp(n) { Warp.give(n); const g = Explore.run.gain; g.warp = (g.warp || 0) + n; return `${WARP.name} ×${n}`; },
+  exp(k) { const n = Math.round((8 + 5 * lvPow(Reward206.lv())) * k); Explore.giveExp(n); return `經驗 +${n}`; },
+  rep(n) { G.rep += n; return `名聲 +${n}`; },
+  sta(n) { const g = HP48.rest(Explore.run, n); return g ? `體力 +${g}` : Reward206.qi(0.3); },   // 本來就是滿的：換成真氣
+  heal(p) { const r = Explore.run, n = Explore.heal(Math.round(r.pool0 * p)); return n ? `生命 +${n}` : Reward206.qi(0.3); },
+  qi(p) { const r = Explore.run; for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * p), r); return '真氣回復'; },
+  luck() { const b = Explore.run.buffs; b.luck = Math.max(b.luck || 1, 1.3); return '搜刮收穫上升'; },
+  ward() { const b = Explore.run.buffs; b.ward = Math.min(b.ward || 1, 0.88); return '隊伍受到的傷害下降'; },
+};
+
+const Guest206 = {
+  P: 0.55,   // 有客人聞得到這道菜的香味時，來的機會（一趟最多一位）
+  st() { return G.guest206 || (G.guest206 = {}); },
+  n(id) { return Guest206.st()[id] || 0; },
+  // 這裡、這道菜，會引來誰
+  pool(r, rid) {
+    if (!r || r.area.town || r.guest206) return [];
+    const cls = Dish39.cls(rid);
+    return GUESTS206.filter((v) => (!v.where || v.where.includes(r.areaId)) && (!v.like || v.like.includes(cls)) && (Guest206.n(v.id) < 3 || v.after));
+  },
+  roll(r, rid) {
+    const L = Guest206.pool(r, rid);
+    if (!L.length || Math.random() >= Guest206.P) return null;
+    return U.weighted(L.map((v) => [v, Guest206.n(v.id) < 3 ? 3 : 1]));   // 還有故事沒說完的先來
+  },
+  // 說話的人
+  who(v) {
+    if (v.self) return { name: v.name, look: LOOKS.player, noact: true };   // 倒影由 Camp206 畫
+    return v.look ? { name: v.name, look: v.look } : 'narr';
+  },
+  lines(v, L) { const g = Guest206.who(v); return L.map(([w, t]) => [w === 'g' ? g : w === 'p' ? 'player' : 'narr', t]); },
+  // 演一段；done 之後回到探索
+  play(v, done) {
+    const S = Guest206.st(), n = Guest206.n(v.id), r = Explore.run;
+    r.guest206 = v.id; S[v.id] = n + 1;
+    const give = (fn) => { let t = ''; if (fn) { t = fn(Reward206); Explore.log(`${v.name}：${t}。`, 'loot'); UI.renderTop(); } return t ? [['narr', `（${t}）`]] : []; };
+    if (n || !v.shy) Camp206.come();
+    if (n === 0) {
+      const L = Guest206.lines(v, v.first.l), last = L[L.length - 1];
+      last.push(v.first.c.map(([text, l, fn]) => ({ text, fn: () => { Camp206.come(); return Guest206.lines(v, l).concat(give(fn)); } })));
+      return Explore.say(L, done);
+    }
+    const [l, fn] = n === 1 ? v.again : n === 2 ? v.last : v.after;
+    const L = Guest206.lines(v, l).concat(give(fn));
+    Explore.say(n > 2 ? Talk159.quiet(L) : L, done);
+  },
+};
+
+// ---------- 坐下來吃 ----------
+const Camp206 = {
+  STA: 8,        // 補的體力：每個人 STA，再加菜的等級 ×STA_T
+  STA_T: 4,
+  AFF: 2, QI: 0.2,   // 合口味的夥伴：好感、真氣（同一趟每人一次）
+  MEAT: ['wine', 'kaixuan', 'dragonshrimp', 'guibei', 'icecod', 'yinyu', 'tieshen'],   // 肉、河鮮以外，慧明也不吃的
+  show: null,    // 畫面上的爐子：{ r, fi, rid, al, off, guest }
+  why(r) {
+    if (!r || r.over || r.battle || r.encounter) return '現在不行';
+    if (Dish39.lairBoss()) return '這裡不能久留';
+    return Explore.timeLeft(r) > 0 ? '' : '夜已深';
+  },
+  // 這一趟撿到、可以拿來加料的食材
+  adds(r) { const g = (r && r.gain && r.gain.items) || {}; return Object.keys(g).filter((k) => g[k] > 0 && (G.stock[k] || 0) > 0 && INGREDIENTS[k]); },
+  open(rid) {
+    const r = Explore.run; if (Camp206.why(r) || !Dish39.box(r).includes(rid)) return;
+    const L = Camp206.adds(r); if (!L.length) return Camp206.start(rid);
+    const tile = (k) => { const fx = Dish39.ingFx(k); return `<button class="b39-tile" data-act="camp206" data-id="${rid}" data-k="${k}">${typeof iconImg === 'function' ? iconImg(k, 32) : ''}<span class="b39-tst">${Bag39.stat((DISH_STAT39[fx] || ['heal'])[0], 0)}</span><i>${INGREDIENTS[k].name}</i><small>${DISH_FX39[fx][0]}</small></button>`; };
+    UI.modal(`<h2>要不要加點料？</h2><p class="hint">把路上撿到的食材加一份進『${Dish39.name(rid)}』裡。</p><div class="b39-grid c206">${L.map(tile).join('')}</div>`,
+      [{ text: '返回' }, { text: '不加，直接吃', cls: 'primary', fn: () => setTimeout(() => Camp206.start(rid), 0) }], { cls: 'd39-modal' });
+  },
+  // 這位夥伴吃不吃這道菜、合不合口味：'hit'、'sit'、'meat'（慧明不吃葷、不喝酒）
+  taste(id, rid) {
+    const c = COMPANIONS[id], r = RECIPE[rid]; if (!c || !r) return 'sit';
+    if (TASTE206[id] && TASTE206[id].meat && (/酒|釀/.test(r.name) || Object.keys(r.ing).some((k) => Camp206.MEAT.includes(k) || ING39.meat.includes(k) || ING39.sea.includes(k)))) return 'meat';
+    return (c.likes || []).some((t) => (r.tags || []).includes(t)) ? 'hit' : 'sit';
+  },
+  say(id, kind) {
+    const T = TASTE206[id], L = T && T[kind]; if (!L) return null;
+    return U.pick(L).split('{C}').join(Path109.call(id));
+  },
+  // 邊走邊吃：合口味的夥伴說一句（只寫在紀錄裡）
+  murmur(r, rid) {
+    const L = r.mates.filter((id) => Camp206.taste(id, rid) === 'hit'); if (!L.length) return;
+    const id = U.pick(L), t = Camp206.say(id, 'hit'); if (t) Explore.log(`${State.name(id)}：「${t}」`, 'dim');
+  },
+  start(rid, add) {
+    const r = Explore.run; if (Camp206.why(r) || !Dish39.box(r).includes(rid)) return false;
+    if (add && !Camp206.adds(r).includes(add)) add = null;
+    if (add) { G.stock[add]--; r.gain.items[add]--; if (!r.gain.items[add]) delete r.gain.items[add]; }
+    Explore.tick();
+    Dish39.eat(rid, { camp: true, add });
+    const tier = (RECIPE[rid] && RECIPE[rid].tier) || 1, sta = HP48.rest(r, Camp206.STA * r.party.length + Camp206.STA_T * tier);
+    if (sta) Explore.log(`坐了一會兒，體力 +${sta}。`, 'good');
+    // 合口味的夥伴
+    const like = r.mates.filter((id) => Camp206.taste(id, rid) === 'hit'), T = r.taste206 || (r.taste206 = {}), happy = like.filter((id) => !T[id]);
+    for (const id of happy) { T[id] = 1; Aff.add(G.companions[id], Camp206.AFF); Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * Camp206.QI), r); }
+    if (happy.length) Explore.log(`這道菜很合${happy.map((id) => State.name(id)).join('、')}的口味。`, 'good');
+    if (Explore.headless) return true;
+    // 台詞：開場、最多兩位夥伴（合口味的先說）、客人
+    const L = [['narr', `你們找了塊平整的地方坐下，把小炭爐架起來。${CAMP_OPEN206[Dish39.cls(rid)]}`]];
+    const rest = Camp206.mix(r.mates.filter((id) => !like.includes(id)));
+    for (const id of Camp206.mix(like).concat(rest).slice(0, 2)) { const t = Camp206.say(id, Camp206.taste(id, rid)); if (t) L.push([id, t]); }
+    if (!r.mates.length) L.push(['narr', U.pick(CAMP_ALONE206)]);
+    const v = Guest206.roll(r, rid);
+    const S = Camp206.show = { r, fi: r.fi, rid, al: 0, off: false, guest: null, no: r.party.map((id) => id !== 'player' && Camp206.taste(id, rid) === 'meat') };
+    const fin = () => { S.off = true; if (Explore.run === r && !r.over) Explore.render(); };
+    Explore.render();
+    Explore.say(Talk159.quiet(L), () => {
+      if (!v || Explore.run !== r || r.over) return fin();
+      if (v.self) { S.self = 0; S.fire2 = Guest206.n(v.id) !== 2; }   // 倒影：對面多一個爐子和一個你（最後一次爐子沒有點）
+      if (v.spr) S.guest = { id: v.id, spr: v.spr, w: v.w, al: 0, x: 312, tx: 232, up: 0, pot: v.pot || 0 };   // 從右邊走進來，先停在遠一點的地方
+      if (v.prop && !(v.id === 'soldier' && Guest206.n(v.id) === 2)) S.prop = { k: v.prop, name: v.name };   // 老兵最後一次沒有拿槍
+      Guest206.play(v, fin);
+    });
+    return true;
+  },
+  mix(L) { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  // 動物客人走到爐子旁邊（或停到鍋子上面）；吃完從右邊離開
+  come() { const S = Camp206.show, v = S && S.guest; if (v) { v.tx = Camp206.X(S.r) + (v.pot ? 0 : 14 + v.w / 2); v.tup = v.pot; } },
+  X(r) { return Math.min(178, Explore.px(r.party.length - 1) + 52); },
+  // ---------- 畫面：隊伍坐著（explore.js 畫隊伍的地方叫）。身子往下 6 格、腿收成盤坐，手上捧著碗，輪流湊到嘴邊 ----------
+  sitK(r) { const S = Camp206.show; return S && S.r === r && !r.battle && !r.encounter ? Math.round(S.al * 6) : 0; },
+  sit(g, img, x, y, k, i, t) {
+    g.save();
+    try { g.beginPath(); g.rect(x - 40, 0, 104, 166); g.clip(); g.drawImage(img, 0, 0, 12, 18, x, y + k, 24, 36); } finally { g.restore(); }
+    if (k < 5) return;
+    g.drawImage(img, 0, 15, 12, 2, x - 3, 161, 30, 5);   // 盤著的腿
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x + 1, 165, 22, 1);
+    if (Camp206.show.no[i]) return;   // 不吃這道菜的人手上沒有碗
+    const b = (t * 0.32 + i * 0.37) % 1, up = b < 0.3 ? Math.round(Math.sin(b / 0.3 * Math.PI) * 4) : 0, bx = x + 9, by = 159 - up;   // 碗
+    g.fillStyle = '#2a2028'; g.fillRect(bx - 1, by, 10, 2); g.fillRect(bx, by + 2, 8, 2); g.fillRect(bx + 1, by + 4, 6, 1);
+    g.fillStyle = '#f0ead8'; g.fillRect(bx, by, 8, 2); g.fillRect(bx + 1, by + 2, 6, 2);
+    g.fillStyle = '#c8bca0'; g.fillRect(bx + 5, by + 2, 2, 2); g.fillStyle = '#c87840'; g.fillRect(bx + 1, by, 6, 1);
+  },
+  // 路人的東西（人是 Act159 畫的，面向左；這一層在他後面，所以都露在身體兩側）
+  prop(g, k, x, y, t) {
+    const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    if (k === 'wok') {   // 背上的大鐵鍋
+      R('#16141a', 14, 10, 14, 18); R('#16141a', 12, 13, 18, 12); R('#3a3840', 14, 12, 13, 14); R('#3a3840', 13, 14, 16, 10); R('#5c5a66', 24, 14, 3, 9); R('#7e7c8a', 26, 15, 1, 5); R('#16141a', 28, 17, 3, 4);
+    } else if (k === 'spear') {   // 長槍
+      R('#2a1c12', -5, -8, 3, 44); R('#7a5636', -4, -8, 1, 44); R('#5a626c', -6, -18, 5, 10); R('#c8d2dc', -5, -19, 3, 10); R('#f0f6fa', -5, -17, 1, 7); R('#b03028', -6, -8, 5, 4);
+    } else if (k === 'box') {   // 腳邊的藥箱
+      R('#22140c', 24, 21, 14, 14); R('#7a4a28', 25, 23, 12, 11); R('#a06a3c', 25, 23, 12, 2); R('#22140c', 28, 18, 6, 3); R('#22140c', 25, 28, 12, 1); R('#e8c860', 30, 26, 2, 2); R('#e8c860', 30, 30, 2, 2);
+    } else if (k === 'bag') {   // 信袋
+      R('#2a1c10', 18, 17, 11, 11); R('#b08850', 19, 18, 9, 9); R('#d0aa70', 19, 18, 9, 3); R('#f4ead0', 21, 15, 5, 3); R('#b03028', 22, 16, 2, 1);
+    } else if (k === 'lamp') {   // 提燈
+      g.save(); g.globalCompositeOperation = 'lighter'; Env201.halo(g, x - 4, y + 24, 26, 4, '#ffb050', (0.07 + 0.015 * Math.sin(t * 5)) * g.globalAlpha); g.restore();
+      R('#2a1c12', -5, 14, 8, 1); R('#2a1c12', -5, 15, 1, 4); R('#2a2018', -8, 18, 7, 11); R('#ffce6a', -7, 20, 5, 7); R('#fff2c0', -5, 22, 2, 4);
+    }
+  },
+  // 寄居蟹背上的半個破碗
+  bowl(g, x, y, al) {
+    const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    g.save(); g.globalAlpha = al;
+    R('#2a2430', -4, 0, 10, 2); R('#2a2430', -7, 2, 16, 3); R('#2a2430', -8, 5, 18, 5);
+    R('#e8ecf0', -4, 1, 9, 2); R('#e8ecf0', -6, 3, 14, 3); R('#cfd6de', -7, 6, 16, 3); R('#4a78b0', -7, 6, 16, 1); R('#4a78b0', -3, 3, 2, 1); R('#4a78b0', 2, 3, 2, 1); R('#fff', -4, 2, 3, 1);
+    R('#2a2430', 5, 1, 2, 3); R('#2a2430', 4, 4, 1, 3); R('#2a2430', 7, 3, 2, 2);   // 缺口和裂痕
+    g.restore();
+  },
+  // 泥爐和鍋子
+  stove(g, x, y, rid, t) {
+    const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+    R('rgba(0,0,0,0.35)', -11, 0, 22, 3);
+    R('#3a2018', -8, -10, 16, 11); R('#8a4c30', -7, -9, 14, 9); R('#b06a44', -7, -9, 3, 9); R('#6a3622', 4, -9, 3, 9);
+    R('#2a1008', -4, -6, 8, 5);
+    const f = 2 + Math.round(Math.abs(Math.sin(t * 9)) * 2); R('#ff7a28', -3, -1 - f, 6, f); R('#ffd060', -1, -1 - Math.max(1, f - 1), 3, Math.max(1, f - 1));
+    // 鍋
+    R('#241c20', -9, -16, 18, 6); R('#4a4048', -8, -16, 16, 5); R('#6e6470', -8, -16, 16, 1); R('#241c20', -11, -15, 2, 2); R('#241c20', 9, -15, 2, 2);
+    Feed206.dish(g, rid, x, y - 15, 14);
+  },
+  // ---------- 畫面：小炭爐、鍋子、熱氣、暖光；動物客人站在右邊 ----------
+  draw(g, dt) {
+    const S = Camp206.show, r = Explore.run; if (!S) return;
+    if (r !== S.r || r.fi !== S.fi || r.battle || r.encounter || r.over) { Camp206.show = null; return; }
+    S.al = Math.max(0, Math.min(1, S.al + (S.off ? -dt * 1.6 : dt * 3)));
+    if (S.off && S.al <= 0 && !(S.guest && S.guest.al > 0)) { Camp206.show = null; return; }
+    const t = Explore.t || 0, x = Camp206.X(r), y = 164;
+    g.save();
+    try {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      Env201.halo(g, x, y - 8, 58, 6, '#ff9a40', (0.045 + 0.01 * Math.sin(t * 7) * Math.sin(t * 3.1)) * S.al);
+      g.restore();
+      g.globalAlpha = S.al;
+      Camp206.stove(g, x, y, S.rid, t);
+      // 熱氣
+      for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; g.globalAlpha = S.al * 0.5 * Math.sin(k * Math.PI); g.fillStyle = '#fff6e8'; g.fillRect(Math.round(x - 4 + i * 4 + Math.sin(t * 2 + i * 2 + k * 5) * 2), Math.round(y - 26 - k * 16), 2, 3); }
+      if (S.self !== undefined) {   // 鏡淵的倒影：左右相反，比這一邊快一點點
+        S.self = Math.max(0, Math.min(1, S.self + (S.off ? -dt * 1.6 : dt * 1.2)));
+        const px = Explore.px(0), i0 = r.party.indexOf('player');
+        g.save();
+        try {
+          g.globalAlpha = 0.72 * S.self; g.translate(px + 24 + 262, 0); g.scale(-1, 1);
+          Camp206.sit(g, getCharSprite(LOOKS.player).idle, px, 130, 6, i0, t + 0.35);
+          if (S.fire2) Camp206.stove(g, px + 52, y, S.rid, t);
+        } finally { g.restore(); }
+        g.globalAlpha = S.al;
+      }
+      const pa = S.prop && Act159.list.find((a) => a.name === S.prop.name);
+      if (pa) { g.globalAlpha = Math.max(0, Math.min(1, pa.al)); Camp206.prop(g, S.prop.k, Math.round(pa.x), Math.round(pa.y), t); }
+      const v = S.guest;
+      if (v) {
+        if (S.off) { v.tx = 340; v.tup = 0; }
+        v.al = Math.max(0, Math.min(1, v.al + (S.off && v.x > 268 ? -dt * 2 : dt * 2)));
+        const d = v.tx - v.x, st = Math.min(Math.abs(d), (S.off ? 96 : 64) * dt); v.x += Math.sign(d) * st;
+        v.up += Math.max(-60 * dt, Math.min(60 * dt, (v.tup || 0) - v.up));
+        g.globalAlpha = 1;
+        Feed206.beast(g, v.spr, v.w, v.x, v.al, (Math.abs(d) > 1 ? (Math.floor(t * 8) % 2 ? -2 : 0) : Math.sin(t * 2.4) > 0.86 ? 1 : 0) - Math.round(v.up), d > 1);
+        if (v.id === 'crab') Camp206.bowl(g, Math.round(v.x), 143, v.al);
+      }
+    } finally { g.restore(); }
+  },
+};
+
+// ---------- 端菜給妖物 ----------
+const Feed206 = {
+  EAT: ['beast', 'aquatic', 'undead', 'ghost', 'sprite', 'plant'],   // 會吃東西的種族；岩石、機關不吃
+  sc: null,   // 吃完離開的那一幕：{ r, fi, id, rid, w, t }
+  // 牠對這道菜：2 愛吃、1 會吃、0 不理
+  taste(id, rid) {
+    const cls = Dish39.cls(rid), T = FEED_LOVE206[id];
+    if (T && T[0].split(',').includes(cls)) return 2;
+    if (!RACE112.races(ENEMIES[id].tags).some((k) => Feed206.EAT.includes(k))) return 0;
+    return cls === 'xian' || cls === 'rare' ? 2 : 1;
+  },
+  rec(id) { const e = Bestiary.rec(id); return e.fd206 || (e.fd206 = {}); },
+  known(id, rid) { const e = Bestiary.get(id), m = e && e.fd206; return m ? m[Dish39.cls(rid)] : undefined; },
+  // 圖鑑「愛吃」：試過、牠愛吃的
+  loves(id) { const e = Bestiary.get(id), m = e && e.fd206; return m ? Object.keys(m).filter((k) => m[k] === 2 && DISH_CLS39[k]).map((k) => DISH_CLS39[k].name) : []; },
+  // 能不能端菜：隨機遇到的才行（頭目、劇情、第一次進礦坑的那一場都不行）
+  can(r) { const e = r && r.encounter; return !!(e && e.loot && !r.arena && !ENEMIES[e.spec.id].boss && !Explore.mineRats(r) && Dish39.box(r).length); },
+  btnHTML(r) { return Feed206.can(r) ? '<button class="btn ex-btn" data-act="feed206"><b>🍲 端一道菜出來</b><small>看牠吃不吃</small></button>' : ''; },
+  sniff(r) {
+    if (!Feed206.can(r)) return;
+    const s = r.encounter.spec; if (Dish39.box(r).some((rid) => Feed206.taste(s.id, rid) === 2)) Explore.log(`${Explore.foeName(s.id, r.encounter.opts)}沒有馬上撲過來，一直盯著你們的食盒。`, 'mark');
+  },
+  open() {
+    const r = Explore.run; if (!Feed206.can(r)) return;
+    const s = r.encounter.spec, W = ['試過了，牠不理', '試過了，牠會吃', '牠愛吃'];
+    const tile = (rid) => { const k = Feed206.known(s.id, rid); return `<button class="b39-tile ${k === 0 ? 'off' : ''}" data-act="feed206go" data-id="${rid}">${Bag39.dishImg(rid, 32)}<i>${Dish39.name(rid)}</i><small>${DISH_CLS39[Dish39.cls(rid)].name}${k === undefined ? '' : `<br>${W[k]}`}</small></button>`; };
+    UI.modal(`<h2>端哪一道給${Explore.foeName(s.id, r.encounter.opts)}？</h2><div class="b39-grid c206">${Dish39.box(r).map(tile).join('')}</div>`, [{ text: '返回' }], { cls: 'd39-modal' });
+  },
+  go(rid) {
+    const r = Explore.run; if (!Feed206.can(r) || !Dish39.box(r).includes(rid)) return false;
+    const e = r.encounter, id = e.spec.id, d = ENEMIES[id], nm = Explore.foeName(id, e.opts), k = Feed206.taste(id, rid), more = (e.spec.adds || []).length, el = !!(e.opts && e.opts.elite);
+    Feed206.rec(id)[Dish39.cls(rid)] = k;
+    if (k === 0) {
+      Explore.log(`你們把『${Dish39.name(rid)}』擺在地上。${nm}看都不看一眼，還是擋在路中間。你們只好把菜收回來。`, 'dim');
+      if (!Explore.headless) Explore.render();
+      return 0;
+    }
+    Dish39.take(r, rid);
+    Explore.log(`你們把『${Dish39.name(rid)}』擺在地上，退開幾步。`, 'mark');
+    if (k === 2 && !el) {
+      r.encounter = null;
+      const T = FEED_LOVE206[id], own = T && T[0].split(',').includes(Dish39.cls(rid));
+      Explore.log((own ? T[1] : `${nm}聞到香味就走不動了，整盤吃得乾乾淨淨，心滿意足地走開。`) + (more > 1 ? '其他幾隻也跟著散了。' : more ? '另一隻也跟著走了。' : ''), 'good');
+      Feed206.sc = { r, fi: r.fi, id, rid, w: Explore.foeW(id, false), t: 0 };
+      if (e.loot) { Explore.scavenge(e.loot.f, e.loot.mul); r.searched++; }
+      const got = []; Explore.ingDrop(d, got, [], 2, false, e.spec.L);
+      if (got.length) Explore.log(`牠待過的地方留下了${got.join('、')}。`, 'loot');
+      if (!Explore.headless) Explore.render();
+      return 2;
+    }
+    // 分心：你們先動手
+    r.encounter = null;
+    const cls = Dish39.cls(rid);
+    Explore.log(el ? `${nm}低頭吃了起來，眼睛卻一直沒有離開你們。` : `${nm}低下頭吃了起來。你們趁機先動手！`, 'good');
+    Explore.startBattle(e.spec, Object.assign({}, e.opts, { loot: e.loot, fromEnc: true, fed206: { rid, cls, love: k === 2 } }));
+    return 1;
+  },
+  // startBattle 裡叫的：第一次輪到牠們時還在吃；喝了酒的出手輕一些、被辣到的先受點傷
+  start(b, o) {
+    for (const x of [b, ...(b.adds || [])]) { x.stun = true; x.eat206 = o.rid; }
+    if (o.cls === 'wine' || o.love) for (const x of [b, ...(b.adds || [])]) x.atk *= 0.9;
+    if (o.cls === 'spicy') { b.hp = Math.round(b.hp * 0.9); Explore.log(`${b.name}被辣得直甩頭。`, 'good'); }
+    else if (o.cls === 'wine') Explore.log(`${b.name}喝得搖搖晃晃。`, 'good');
+  },
+  busy(x) { x.eat206 = null; return U.pick([`${x.name}還埋著頭吃，沒空理你們。`, `${x.name}捨不得放下嘴邊的菜，慢了一步。`, `${x.name}滿嘴都是菜，來不及出手。`]); },
+  // ---------- 畫面 ----------
+  _d: {},
+  dish(g, rid, cx, by, s) {
+    if (Feed206._d[rid] === undefined) { let c = null; try { c = iconCanvas(rid) || null; } catch (e) { Dbg.err(e, 'Feed206.dish'); } Feed206._d[rid] = c; }
+    const c = Feed206._d[rid]; if (c) g.drawImage(c, 0, 0, c.width, c.height, Math.round(cx - s / 2), Math.round(by - s), s, s);
+  },
+  beast(g, id, w, cx, al, dn, flip) {
+    const spr = Explore.enemySprite(id, w / 2); if (!spr) return;
+    const fly = ['bat', 'wisp', 'ghost', 'bird'].includes(ENEMIES[id].spr) ? 6 : 0, x = Math.round(cx - w / 2), y = 166 - w - fly + dn, q = MonArt.padRect ? MonArt.padRect(spr, x, y, w, w) : [x, y, w, w];
+    const a0 = g.globalAlpha; g.globalAlpha = Math.max(0, Math.min(1, al));
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(Math.round(cx - w * 0.35), 164, Math.round(w * 0.7), 3);
+    g.save();
+    try { if (flip) { g.translate(Math.round(cx) * 2, 0); g.scale(-1, 1); } g.drawImage(spr, 0, 0, spr.width, spr.height, q[0], q[1], q[2], q[3]); } finally { g.restore(); }   // 往右走的時候轉過身
+    g.globalAlpha = a0;
+  },
+  draw(g, dt) {
+    const r = Explore.run, b = r && r.battle;
+    if (b && b.eat206 && b.round <= 1) { g.save(); try { Feed206.dish(g, b.eat206, 206, 166, 14); } finally { g.restore(); } }
+    const S = Feed206.sc; if (!S) return;
+    if (r !== S.r || r.fi !== S.fi || r.battle || r.encounter || r.over) { Feed206.sc = null; return; }
+    S.t += dt;
+    const go = Math.max(0, S.t - 1.7), al = 1 - go / 0.9; if (al <= 0) { Feed206.sc = null; return; }
+    g.save();
+    try {
+      if (S.t < 1.5) Feed206.dish(g, S.rid, 212, 166, 14);
+      Feed206.beast(g, S.id, S.w, 240 - (S.t < 1.7 ? 4 : 0) + go * 46, al, S.t < 1.7 ? (Math.floor(S.t * 5) % 2 ? 2 : 0) : Math.floor(S.t * 8) % 2 ? -2 : 0, S.t >= 1.7);
+    } finally { g.restore(); }
+  },
+};
+if (typeof window !== 'undefined') Object.assign(window, { Camp206, Guest206, Feed206, GUESTS206, Reward206 });
+
+(function () {
+  let last = 0;
+  const dr0 = Layers.below('Explore.draw', 'v206dish', Explore);
+  Layers.add('Explore.draw', 'v206dish', function (g) {
+    const out = dr0.apply(this, arguments);
+    if (Camp206.show || Feed206.sc || (Explore.run && Explore.run.battle && Explore.run.battle.eat206)) {
+      const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
+      try { Camp206.draw(g, dt); Feed206.draw(g, dt); } catch (e) { Dbg.err(e, 'v206dish'); }
+    } else last = 0;
+    return out;
+  }, Explore);
+})();
+UI.onAct(['camp206', 'feed206', 'feed206go'], function (a, ds) {
+  if (a === 'feed206') return Feed206.open();
+  UI.closeModal();
+  setTimeout(() => (a === 'camp206' ? Camp206.start(ds.id, ds.k) : Feed206.go(ds.id)), 0);
+}, 'battle-11.js');

@@ -1771,12 +1771,15 @@ UI.onAct('dlgSkip', function () { Skip143.start(); }, 'v143skip');
 //   挑好以後那幾道菜用得到的食材排到表的最前面、換成金色底（ui.js tabMarket 的 pick152），名字底下寫是哪幾道菜要用；
 //  ・菜市場沒賣的食材（自家田裡、行商、祕境才有的）列在按鈕旁邊，附上庫存
 //  ・開著「只看今日菜單用料」時，挑的菜用得到的食材也照樣列出來
+//  ・v206（作者 2026-12-24）：已經打聽到是哪個頭目愛吃的菜，菜名旁邊寫出那個頭目的名字（Mk152.boss），選單裡排前面；採買表上的菜名也一樣
 //  ・挑的菜只記在這一次開著的遊戲裡（Mk152.pick），不進存檔；讀檔或換一輪以後還沒學會的菜自動拿掉
 const Mk152 = {
   pick: [],
   list() { Mk152.pick = Mk152.pick.filter((r) => RECIPE[r] && G && G.recipes && G.recipes[r]); return Mk152.pick; },
   // 挑的菜裡，哪幾道用得到這樣食材
   uses(id) { return Mk152.list().filter((r) => RECIPE[r].ing && RECIPE[r].ing[id]); },
+  // 打聽到愛吃這道菜的頭目：名字的小牌子（還沒打聽到就是空的）
+  boss(r) { return (Dish39.favMap()[r] || []).map((id) => `<em class="boss206">${ENEMIES[id].name}</em>`).join(''); },
   chips() {
     const P = Mk152.list();
     let h = `<button class="fchip ${P.length ? 'on' : ''}" data-act="mkt152">選菜譜看用料${P.length ? `<small>${P.length} 道</small>` : ''}</button>`;
@@ -1789,11 +1792,11 @@ const Mk152 = {
   },
   card(r) {
     const R = RECIPE[r], ing = Object.keys(R.ing || {}).map((k) => (INGREDIENTS[k] ? INGREDIENTS[k].name : k)).join('、');
-    return `<button class="mk152-r ${Mk152.pick.includes(r) ? 'on' : ''}" data-act="mkt152r" data-id="${r}">${iconImg(r, 24)}<span><b>${R.name}</b><small>${ing}</small></span></button>`;
+    return `<button class="mk152-r ${Mk152.pick.includes(r) ? 'on' : ''}" data-act="mkt152r" data-id="${r}">${iconImg(r, 24)}<span><b>${R.name}${Mk152.boss(r)}</b><small>${ing}</small></span></button>`;
   },
   open() {
     Mk152.list();
-    const all = Object.keys(RECIPE).filter((r) => G.recipes[r]);
+    const fav = Dish39.favMap(), all = Object.keys(RECIPE).filter((r) => G.recipes[r]).sort((a, b) => (fav[b] ? 1 : 0) - (fav[a] ? 1 : 0));
     const menu = all.filter((r) => G.menu.includes(r)), rest = all.filter((r) => !G.menu.includes(r));
     const sec = (t, L) => (L.length ? `<h3>${t}</h3><div class="mk152-grid">${L.map(Mk152.card).join('')}</div>` : '');
     UI.modal(`<h2>選菜譜看用料</h2><p class="hint">點選想做的菜，再按「完成」。採買表上會亮出這些菜用得到的食材。</p>${sec('今日菜單', menu)}${sec('其他學會的菜', rest)}`, [

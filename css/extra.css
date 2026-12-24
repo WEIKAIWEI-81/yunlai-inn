@@ -860,6 +860,20 @@ img.i38.in38 { display: inline-block; width: 16px; height: 16px; vertical-align:
 .b39-det > div { display: flex; flex-direction: column; gap: 1px; }
 .b39-det small { font-size: 11px; color: var(--ink2); }
 .b39-det small.red { color: var(--red2); }
+/* v206：食盒（挑好的菜一格一格排在上面）、加料和端菜的格子 */
+.b39-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px; background: #fff0d0; border: 2px solid #d09a50; }
+.b39-box > b { color: var(--red2); font-size: 13px; }
+.b39-grid + .b39-det { min-height: 118px; box-sizing: border-box; }   /* 說明的高度固定，連點幾道菜時格子不會跳 */
+.b39-slot { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; min-height: 56px; padding: 3px 2px; background: var(--paper-hi); border: 2px dashed var(--paper3); color: var(--ink2); }
+button.b39-slot { cursor: pointer; border: 2px solid var(--red); color: var(--ink); }
+button.b39-slot:hover { background: #fbe8e0; }
+.b39-slot.lock { opacity: .6; background: var(--paper2); }
+.b39-slot img.pxicon { width: 32px; height: 32px; image-rendering: pixelated; }
+.b39-slot i { font-style: normal; font-size: 11px; line-height: 1.2; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.b39-grid.c206 { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.c206 .b39-tile small { font-size: 11px; line-height: 1.25; color: var(--ink2); }
+.b42d-one { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.b42d-one img { flex: none; image-rendering: pixelated; }
 .b39-row { display: inline-flex; align-items: center; gap: 4px; }
 .b39-row img.pxicon { image-rendering: pixelated; }
 .b39-mech { margin: 6px 0; padding: 3px 8px; background: #fbe8e0; border: 2px solid #c06048; font-size: 13px; }
@@ -3203,6 +3217,7 @@ table.market .pk152 { display: block; margin-left: 26px; font-size: 11px; font-w
 .mk152-r:hover { border-color: var(--ink2); }
 .mk152-r.on { background: #ffe38a; border-color: #c08a10; }
 .mk152-r b { display: block; font-size: 13px; }
+.boss206 { display: inline-block; margin-left: 5px; padding: 0 4px; font-style: normal; font-weight: normal; font-size: 11px; line-height: 1.45; color: #fff4e0; background: var(--red2); white-space: nowrap; }   /* v206：愛吃這道菜的頭目 */
 .mk152-r small { display: block; font-size: 11px; line-height: 1.25; color: var(--ink2); }
 
 /* ===== [v154expanel] 外出面板：不重複左邊的記錄、組合固定排在隊伍下面 ===== */

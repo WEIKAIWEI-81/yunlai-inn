@@ -274,9 +274,9 @@ const Travel52 = {
     const ask0 = Layers.below('Dish39.ask', 'v52travel', Dish39);
     Layers.add('Dish39.ask', 'v52travel', function () {
       const r = E.run;
-      if (!r || r.over || r.battle || r.encounter || !r.dish39) return ask0.apply(this, arguments);
+      if (!r || r.over || r.battle || r.encounter) return ask0.apply(this, arguments);
       const id = Dish39.lairBoss();
-      if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return ask0.apply(this, arguments);
+      if (!id || !Dish39.box(r).includes(Dish39.favOf(id)) || !Dish39.avail(id)) return ask0.apply(this, arguments);
       r.nl52 = r.nl52 || {};
       if (r.nl52[id]) return ask0.apply(this, arguments);
       let lines = [];

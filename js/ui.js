@@ -485,7 +485,7 @@ const UI = {
       const p = m.prices[id], base = INGREDIENTS[id].price;
       const trend = p > base * 1.08 ? '<i class="up">▲</i>' : p < base * 0.92 ? '<i class="down">▼</i>' : '';
       const used = usedOf(id), pk = Mk152.uses(id);
-      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name).join('、')}</small>` : ''}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
+      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name + Mk152.boss(r)).join('、')}</small>` : ''}</td><td>${p} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
         <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${UI.why(G.money < p * n ? '銀兩不足' : '')}>+${n}</button>`).join('')}</td></tr>`;
     }).join('');
     // v128：一鍵備料搬到菜單頁的「購買不足的材料」（ui-06.js v128buy）
@@ -849,7 +849,7 @@ const UI = {
     G.innLevel++;
     while (G.farm.length < nx.plots) G.farm.push({ crop: null, progress: 0 });
     State.syncRooms();
-    UI.toast(`客棧升級為「${nx.name}」！${[3, 5].includes(G.innLevel) ? '每個職位的道具欄 +1。' : ''}店面變大了，顧店至少要 ${nx.staff} 個人（跑堂最多 ${nx.waiter} 人、雜役最多 ${nx.cleaner} 人）。`, 'good');
+    UI.toast(`客棧升級為「${nx.name}」！${[3, 5].includes(G.innLevel) ? '每個職位的道具欄 +1。' : ''}${DISH_SLOTS206.includes(G.innLevel) ? '食盒多一格，出門可以多帶一道菜。' : ''}店面變大了，顧店至少要 ${nx.staff} 個人（跑堂最多 ${nx.waiter} 人、雜役最多 ${nx.cleaner} 人）。`, 'good');
     UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); Game.refreshIdle();
     // v157（2026-12-19 使用者回報：升到四級，「表演」按下升級就能用，解鎖提示卻等到打烊才跳）：升級完馬上看一次（二樓、表演、仙樓這類）
     UI.checkUnlocks(() => { UI.renderTop(); UI.renderTabBody(); });

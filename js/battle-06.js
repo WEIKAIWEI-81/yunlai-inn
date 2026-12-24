@@ -105,7 +105,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ===== [v39dish.js] 隨身菜、頭目地盤與用菜召喚 =====
 // ============================================================
 //  v39 隨身菜、頭目召喚
-//  ・晚上出門可以帶一道菜（出發時用庫存的食材現做）；在外面吃掉：回綜合體力，再加一種效果（看菜的種類）
+//  ・晚上出門可以帶菜（出發時用庫存的食材現做）；在外面吃掉：回生命，再加一種效果（看菜的種類）
+//  ・v206：一次可以帶好幾道（食盒 r.box39，客棧 3 級、5 級各多一格）；坐下來吃、加料、餵妖物、聞香來的客人在 battle-11 的 v206dish
 //  ・頭目所在的那一層變成「頭目的地盤」：原本的食材、古玩、妖物、事件搬到上一層；在地盤裡探索什麼也找不到
 //    （劍無歸、瑤光的心事，最終主線的砂之頭目，照舊在原地）
 //  ・每個頭目都有愛吃的菜；帶著那道菜走進地盤，會問要不要用它把頭目引出來（第一次也一樣）
@@ -195,6 +196,13 @@ const ING39 = {
   staple: ['rice', 'glutinous', 'flour'],
 };
 
+// v206：照名字和食材分會分錯的幾道，直接寫明（湯圓是甜點、鍋塌豆腐沒有湯、茶香蝦仁是蝦）
+const DISH_CLS_FIX206 = { 雲澤湯圓: 'sweet', 鍋塌豆腐: 'veg', 茶香蝦仁: 'sea', 蟹黃湯包: 'sea', 滷肉飯: 'meat', 醬牛肉: 'meat' };
+// v206：客棧升到這幾級，食盒各多一格（一開始一格）
+const DISH_SLOTS206 = [3, 5];
+// v206：打頭目時，吃過的菜只剩一半的效果（以前唯一的一道菜都拿去引頭目了，打頭目時身上不會有菜的效果）
+const DISH_BOSS206 = 0.5;
+
 const Dish39 = {
   PREV: {},     // 地盤的樓層 id → 東西搬去的那一層
   DEEPL: {},    // 深層頭目的地盤（三周目才接上）
@@ -204,6 +212,7 @@ const Dish39 = {
   name(rid) { return RECIPE[rid] ? RECIPE[rid].name : ''; },
   cls(rid) {
     const r = RECIPE[rid]; if (!r) return 'veg';
+    if (DISH_CLS_FIX206[r.name]) return DISH_CLS_FIX206[r.name];
     const ks = Object.keys(r.ing), I = (k) => INGREDIENTS[k] || {}, has = (L) => ks.some((k) => L.includes(k)), n = r.name;
     if (ks.some((k) => I(k).xian)) return 'xian';
     if (ks.some((k) => I(k).herb)) return 'herb';
@@ -226,6 +235,28 @@ const Dish39 = {
   canCook(rid) { const r = RECIPE[rid]; return !!(r && G.recipes[rid] && Object.keys(r.ing).every((k) => (G.stock[k] || 0) >= Dish39.need(r, k))); },
   missing(rid) { const r = RECIPE[rid]; return r ? Object.keys(r.ing).filter((k) => (G.stock[k] || 0) < Dish39.need(r, k)).map((k) => INGREDIENTS[k].name) : []; },
   cook(rid) { const r = RECIPE[rid]; for (const k in r.ing) G.stock[k] = Math.max(0, (G.stock[k] || 0) - Dish39.need(r, k)); },
+  // ---------- 食盒（v206） ----------
+  slots() { return 1 + DISH_SLOTS206.filter((lv) => G.innLevel >= lv).length; },
+  // 食盒裡的菜（還沒吃、還沒用掉的）
+  box(r = Explore.run) { return (r && r.box39) || []; },
+  // 從食盒拿出一道
+  take(r, rid) { const L = Dish39.box(r), i = L.indexOf(rid); if (i < 0) return false; L.splice(i, 1); return true; },
+  // 出發設定挑好的菜
+  sel() { const S = Explore.sel; if (!S) return []; if (!Array.isArray(S.box39)) S.box39 = []; return S.box39; },
+  // 庫存夠不夠把這幾道都做出來
+  canCookAll(list) {
+    const use = {};
+    for (const rid of list) { if (!Dish39.canCook(rid)) return false; const r = RECIPE[rid]; for (const k in r.ing) use[k] = (use[k] || 0) + Dish39.need(r, k); }
+    return Object.keys(use).every((k) => (G.stock[k] || 0) >= use[k]);
+  },
+  // 吃過的菜現在有沒有這種效果：沒有是 -1，小是 0，大是 1
+  on(k, r = Explore.run) { const e = r && r.dishEaten39; return !e ? -1 : e.k === k ? e.big : e.k2 === k ? 0 : -1; },
+  // 這種效果現在的數字（none：沒有效果時的值）。打頭目只剩一半
+  val(k, vk, none, r = Explore.run) {
+    const i = Dish39.on(k, r); if (i < 0) return none;
+    const v = DISH_VAL39[vk][i];
+    return r.battle && r.battle.boss && !r.arena ? none + (v - none) * DISH_BOSS206 : v;
+  },
   // ---------- 頭目 ----------
   favOf(id) { return BOSS_DISH39[id] ? BOSS_DISH39[id][0] : null; },
   heard(id) { return !!(G && G.bossDish39 && G.bossDish39[id]); },
@@ -286,7 +317,7 @@ const Dish39 = {
     }
     if (!Dish39.avail(id)) { Explore.log(`${nm}已經不在這裡了，四下空蕩蕩的。`, 'dim'); return 'render'; }
     Explore.log('這裡妖氣很重，暗處好像躲著一頭大妖。', 'mark');   // 還沒現身前不說是哪個頭目
-    if (r.dish39 && r.dish39 === want) {
+    if (Dish39.box(r).includes(want)) {
       if (Explore.headless) { if (Dish39.autoSummon(id)) Dish39.summon(); return; }
       setTimeout(() => Dish39.ask(), 0);
     } else if (Dish39.known(id)) Explore.log(`聽說盤踞在這裡的大妖愛吃『${Dish39.name(want)}』。`, 'dim');
@@ -294,36 +325,56 @@ const Dish39 = {
     return 'render';
   },
   ask() {
-    const r = Explore.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return;
-    const id = Dish39.lairBoss(); if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return;
-    UI.modal(`<h2>大妖的氣息</h2><p>是否要用『${Dish39.name(r.dish39)}』把牠引出來？</p>`,
-      [{ text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }, { text: '先不要' }], { cls: 'd39-ask' });
+    // 詢問的視窗寫在 ui-02 的 v39bag
   },
   summon() {
-    const r = Explore.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return false;
-    const f = Explore.floorDef(r), id = f && f.lair39; if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return false;
+    const r = Explore.run; if (!r || r.over || r.battle || r.encounter) return false;
+    const f = Explore.floorDef(r), id = f && f.lair39, rid = id && Dish39.favOf(id); if (!id || !Dish39.box(r).includes(rid) || !Dish39.avail(id)) return false;
     const ev = Dish39.evOf[id], def = EX_EVENTS[ev]; if (!def) return false;
-    const nm = Dish39.name(r.dish39);
-    r.dishUsed39 = r.dish39; r.dish39 = null;
+    const nm = Dish39.name(rid);
+    Dish39.take(r, rid);
     Explore.log(`你們把『${nm}』擺在地上，香味慢慢散開……`, 'mark');
     Explore.event(def, ev, Explore.ctx());
     return true;
   },
   // ---------- 吃掉 ----------
-  eat() {
-    const r = Explore.run; if (!r || !r.dish39 || r.battle || r.encounter || r.over) return false;
-    const rid = r.dish39, k = Dish39.fxKey(rid), big = Dish39.big(rid), V = DISH_VAL39;
-    r.dish39 = null; r.dishEaten39 = { rid, k, big };
-    const n = Explore.heal(Math.round(r.pool0 * Dish39.healPct(rid)));
-    if (k === 'ward') r.buffs.ward = Math.min(r.buffs.ward || 1, V.ward[big]);
-    if (k === 'luck') r.buffs.luck = Math.max(r.buffs.luck || 1, V.luck[big]);
-    if (k === 'aff' && typeof Aff !== 'undefined') for (const id of r.mates) Aff.add(G.companions[id], V.aff[big]);
-    if (k === 'calm' && Explore.qiAdd && Explore.qiMax) for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * V.calm[big]), r);
-    Explore.log(`大家分著吃了『${Dish39.name(rid)}』，全隊生命 +${n}。${DISH_FX39[k][big]}。`, 'good');
-    if (!Explore.headless) Explore.render();
+  // o.camp：坐下來吃（回得多一些、補一點體力）；o.add：加的料（食材代號），多一種小效果（v206，battle-11 的 Camp206 叫的）
+  eat(rid, o = {}) {
+    const r = Explore.run; if (!r || r.battle || r.encounter || r.over || !Dish39.take(r, rid)) return false;
+    const k = Dish39.fxKey(rid), V = DISH_VAL39, e = { rid, k, big: Dish39.big(rid) };
+    const k2 = o.add ? Dish39.ingFx(o.add) : null;
+    if (k2 === k) e.big = 1; else if (k2) e.k2 = k2;
+    r.dishEaten39 = e;
+    const n = Explore.heal(Math.round(r.pool0 * Dish39.healPct(rid) * (o.camp ? Dish39.CAMP_HEAL : 1)));
+    // 只在吃的當下算一次的效果（受傷變輕、收穫變多寫在 explore.js 的 mitigate、scavenge）
+    const once = (key, big) => {
+      if (key === 'aff') for (const id of r.mates) Aff.add(G.companions[id], V.aff[big]);
+      if (key === 'calm') for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * V.calm[big]), r);
+    };
+    once(k, e.big); if (e.k2) once(e.k2, 0);
+    const fx = DISH_FX39[k][e.big] + (e.k2 ? `、${DISH_FX39[e.k2][0]}` : '');
+    Explore.log(o.camp ? `大家圍著坐下來，把『${Dish39.name(rid)}』${o.add ? `加上${INGREDIENTS[o.add].name}` : ''}熱了熱，慢慢吃完${n ? `，全隊生命 +${n}` : ''}。${fx}。`
+      : `大家邊走邊分著吃了『${Dish39.name(rid)}』${n ? `，全隊生命 +${n}` : ''}。${fx}。`, 'good');
+    if (!Explore.headless && !o.camp) Explore.render();
     return true;
   },
-  fx() { const r = typeof Explore !== 'undefined' && Explore.run; return r && r.dishEaten39; },
+  CAMP_HEAL: 1.5,
+  // 食材拿來加料，會多哪一種效果
+  ingFx(k) {
+    const I = INGREDIENTS[k] || {}, has = (L) => L.includes(k);
+    if (I.xian) return 'exp';
+    if (I.herb || k === 'ginseng' || k === 'lingzhi') return 'potion';
+    if (has(ING39.spicy)) return 'crit';
+    if (k === 'tea' || k === 'spring') return 'calm';
+    if (k === 'wine') return 'brave';
+    if (has(ING39.meat)) return 'atk';
+    if (has(ING39.sea)) return 'dodge';
+    if (has(ING39.sweet)) return 'aff';
+    if (I.rare) return 'treasure';
+    if (has(ING39.staple)) return 'move';
+    if (['egg', 'tofu', 'lotusroot', 'sesame'].includes(k)) return 'ward';
+    return 'luck';
+  },
   // ---------- 介面 ----------
   favMap() { const M = {}; for (const id in BOSS_DISH39) if (Dish39.known(id) && Dish39.where(id)) (M[BOSS_DISH39[id][0]] = M[BOSS_DISH39[id][0]] || []).push(id); return M; },
   // ---------- 三周目深層 ----------
@@ -424,11 +475,12 @@ const DISH_STORY39 = {
       const ev = m0.apply(this, arguments);
       try {
         const r = Explore.run; if (!r || !ev || !Array.isArray(ev.choices)) return ev;
-        const rid = r.dish39, nm = rid ? Dish39.name(rid) : '';
-        const ok = () => !!(r.dish39 && (!S.big || Dish39.big(r.dish39)) && (!S.cls || Dish39.cls(r.dish39) === S.cls));
-        const c = { text: S.text(ok() ? nm : ''), req: ok, reqText: S.reqText || '要隨身帶著一道菜',
-          fn: () => { r.dishUsed39 = r.dish39; r.dish39 = null; return S.fn(x); } };
-        ev.choices.splice(Math.max(0, ev.choices.length - 1), 0, c);
+        // v206：食盒裡用得上的每一道各一個選項（最多三道）；一道都沒有就留一個不能選的
+        const fit = (rid) => (!S.big || Dish39.big(rid)) && (!S.cls || Dish39.cls(rid) === S.cls);
+        const L = Dish39.box(r).filter(fit).slice(0, 3), mk = (rid) => ({ text: S.text(rid ? Dish39.name(rid) : ''), req: () => !!rid && Dish39.box(r).includes(rid), reqText: S.reqText || '要隨身帶著一道菜',
+          fn: () => { Dish39.take(r, rid); return S.fn(x); } });
+        const cs = L.length ? L.map(mk) : [mk(null)];
+        ev.choices.splice(Math.max(0, ev.choices.length - 1), 0, ...cs);
       } catch (e) { Dbg.err(e); }
       return ev;
     };
@@ -481,17 +533,24 @@ const DISH_STORY39 = {
   if (typeof Explore === 'undefined') return;
   const E = Explore;
   // ---------- 出發：用庫存食材做好帶走 ----------
-  const take = () => { const r = E.run, rid = Dish39.pending; if (!r || !rid || r.over) return; Dish39.pending = null; r.dish39 = rid; r.dishEaten39 = null; E.log(`出門前做好了『${Dish39.name(rid)}』，用布包著帶上。`, 'dim'); };
+  const take = () => {
+    const r = E.run, L = Dish39.pending; if (!r || !L || r.over) return;
+    Dish39.pending = null; r.box39 = L; r.dishEaten39 = null;
+    E.log(`出門前做好了${L.map((rid) => `『${Dish39.name(rid)}』`).join('、')}，${L.length > 1 ? '裝進食盒' : '用布包著'}帶上。`, 'dim');
+  };
   const b0 = Layers.below('Explore.begin', 'v39dish', E);
   Layers.add('Explore.begin', 'v39dish', function (areaId) {
-    const want = E.sel && E.sel.dish39, r0 = E.run;
+    const want = Dish39.sel().slice(0, Dish39.slots()), r0 = E.run;
     Dish39.pending = null;
-    if (want && typeof G !== 'undefined' && G && !G.outedTonight && State.outSlots() >= 1 && Dish39.canCook(want)) { Dish39.cook(want); Dish39.pending = want; }
+    if (want.length && !G.outedTonight && State.outSlots() >= 1) {
+      const L = want.filter((rid) => { if (!Dish39.canCook(rid)) return false; Dish39.cook(rid); return true; });
+      if (L.length) Dish39.pending = L;
+    }
     const out = b0.apply(this, arguments);
-    if (E.sel) E.sel.dish39 = null;
+    if (E.sel) E.sel.box39 = [];
     if (Dish39.pending) {
-      if (out === false || E.run === r0) { const r = RECIPE[Dish39.pending]; for (const k in r.ing) G.stock[k] = (G.stock[k] || 0) + Dish39.need(r, k); }   // 沒出門：食材還回去
-      else take();
+      if (out === false || E.run === r0) { for (const rid of Dish39.pending) { const r = RECIPE[rid]; for (const k in r.ing) G.stock[k] = (G.stock[k] || 0) + Dish39.need(r, k); } }   // 沒出門：食材還回去
+      else { G.box206 = Dish39.pending.slice(); take(); }   // G.box206：上一次帶的，出發設定可以一次選回來
     }
     Dish39.pending = null;
     return out;
@@ -528,33 +587,31 @@ const DISH_STORY39 = {
   const fi0 = Layers.below('Explore.finish', 'v39dish', E);
   Layers.add('Explore.finish', 'v39dish', function () {
     const r = E.run;
-    if (r && !r.over && r.dish39) { E.log(`回程路上，大家把沒動過的『${Dish39.name(r.dish39)}』分著吃了。`, 'dim'); r.dish39 = null; }
+    if (r && !r.over && Dish39.box(r).length) { E.log(`回程路上，大家把沒動過的${Dish39.box(r).map((rid) => `『${Dish39.name(rid)}』`).join('、')}分著吃了。`, 'dim'); r.box39 = []; }
     return fi0.apply(this, arguments);
   }, E);
   // ---------- 吃掉之後的效果 ----------
-  const V = DISH_VAL39;
+  // v206：加了料會有兩種效果；打頭目時只剩一半（Dish39.val）
+  const D = Dish39;
   for (const k of ['atk', 'mag']) {
-    Layers.wrap(E, 'Explore', k, 'v39dish/fx', (f0) =>
-    function () { const v = f0.apply(this, arguments), e = Dish39.fx(); return e && (e.k === 'atk' || e.k === 'brave') ? v * V[e.k][e.big] : v; });
+    Layers.wrap(E, 'Explore', k, 'v39dish/fx', (f0) => function () { return f0.apply(this, arguments) * D.val('atk', 'atk', 1) * D.val('brave', 'brave', 1); });
   }
   const fx0 = Layers.below('Explore.fx', 'v39dish', E);
   Layers.add('Explore.fx', 'v39dish', function (key) {
-    let v = fx0.apply(this, arguments);
-    const r = arguments.length > 1 ? arguments[1] : E.run, e = r && r.dishEaten39; if (!e) return v;
-    if (key === 'crit' && e.k === 'crit') v = (v || 0) + V.crit[e.big];
-    else if (key === 'potion' && e.k === 'potion') v = (v || 1) * V.potion[e.big];
-    else if (key === 'treasure' && e.k === 'treasure') v = (v || 1) * V.treasure[e.big];
-    else if (key === 'ambush' && (e.k === 'calm' || e.k === 'brave')) v = (v == null ? 1 : v) * V[e.k === 'calm' ? 'ambushCalm' : 'ambushBrave'][e.big];
+    const v = fx0.apply(this, arguments), r = arguments.length > 1 ? arguments[1] : E.run;
+    if (!r || !r.dishEaten39) return v;
+    if (key === 'crit' && D.on('crit', r) >= 0) return (v || 0) + D.val('crit', 'crit', 0, r);
+    if (key === 'potion' && D.on('potion', r) >= 0) return (v || 1) * D.val('potion', 'potion', 1, r);
+    if (key === 'treasure' && D.on('treasure', r) >= 0) return (v || 1) * D.val('treasure', 'treasure', 1, r);
+    if (key === 'ambush' && (D.on('calm', r) >= 0 || D.on('brave', r) >= 0)) return (v == null ? 1 : v) * D.val('calm', 'ambushCalm', 1, r) * D.val('brave', 'ambushBrave', 1, r);
     return v;
   }, E);
-  if (typeof E.dodgeOf === 'function') {
-    const d0 = Layers.below('Explore.dodgeOf', 'v39dish', E);
-    Layers.add('Explore.dodgeOf', 'v39dish', function () { const v = d0.apply(this, arguments), e = Dish39.fx(); return e && e.k === 'dodge' ? v + V.dodge[e.big] : v; }, E);
-  }
+  const d0 = Layers.below('Explore.dodgeOf', 'v39dish', E);
+  Layers.add('Explore.dodgeOf', 'v39dish', function () { return d0.apply(this, arguments) + D.val('dodge', 'dodge', 0); }, E);
   const ge0 = Layers.below('Explore.giveExp', 'v39dish', E);
-  Layers.add('Explore.giveExp', 'v39dish', function (n) { const e = Dish39.fx(), a = [].slice.call(arguments); if (e && e.k === 'exp' && n > 0) a[0] = Math.round(n * V.exp[e.big]); return ge0.apply(this, a); }, E);
+  Layers.add('Explore.giveExp', 'v39dish', function (n) { const i = D.on('exp'), a = [].slice.call(arguments); if (i >= 0 && n > 0) a[0] = Math.round(n * DISH_VAL39.exp[i]); return ge0.apply(this, a); }, E);
   const mc0 = Layers.below('Explore.moveCost', 'v39dish', E);
-  Layers.add('Explore.moveCost', 'v39dish', function (f, r) { const v = mc0.apply(this, arguments), rr = r || E.run, e = rr && rr.dishEaten39; return e && e.k === 'move' ? Math.round(v * V.move[e.big]) : v; }, E);
+  Layers.add('Explore.moveCost', 'v39dish', function (f, r) { const v = mc0.apply(this, arguments), i = D.on('move', r || E.run); return i >= 0 ? Math.round(v * DISH_VAL39.move[i]) : v; }, E);
 })();
 
 // ---------- 介面 ----------
@@ -595,11 +652,15 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const ss0 = Layers.below('UI.showSummary', 'v39dish', UI);
     Layers.add('UI.showSummary', 'v39dish', function (s, extra) { const a = [].slice.call(arguments); if (Dish39.lastKnown) { a[1] = Dish39.relabel(extra); Dish39.lastKnown = null; } return ss0.apply(this, a); }, UI);
   }
-  // 圖鑑：頭目愛吃什麼
+  // 圖鑑：愛吃什麼
   if (typeof Bestiary !== 'undefined' && Bestiary.detail) {
     const bd0 = Layers.below('Bestiary.detail', 'v39dish', Bestiary);
     Layers.add('Bestiary.detail', 'v39dish', function (id) {
       const h = bd0.apply(this, arguments);
+      if (id && ENEMIES[id] && !ENEMIES[id].boss) {   // v206：端菜試出來的
+        const L = Feed206.loves(id), at = '<div class="bx-row"><b>出沒</b>';
+        return L.length ? h.replace(at, `<div class="bx-row"><b>愛吃</b>${L.join('、')}</div>${at}`) : h;
+      }
       if (!id || !BOSS_DISH39[id] || !Dish39.known(id)) return h;
       const row = `<div class="bx-row"><b>愛吃</b>『${Dish39.name(Dish39.favOf(id))}』</div>`, mk = '<div class="bx-row"><b>出沒</b>';
       if (h.includes(mk)) return h.replace(mk, row + mk);
@@ -613,12 +674,9 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('Delve.openDraft', 'v39dish', function () { const out = od0.apply(this, arguments); if (fixDv()) Delve.modal(); return out; }, Delve);
   }
   // dish39pick／dish39set（挑隨身菜）由 v39bag.js 處理，它比這裡晚登記，所以先拿到
-  UI.onAct(['dish39eat', 'dish39sum', 'dvArea'], function (a, ds, _el, next) {
-    ds = ds || {};
-    if (a === 'dish39eat') { Dish39.eat(); return; }
-    if (a === 'dish39sum') { Dish39.summon(); return; }
+  UI.onAct('dvArea', function (a, ds, _el, next) {
     const out = next();
-    if (a === 'dvArea' && fixDv()) Delve.modal();
+    if (fixDv()) Delve.modal();
     return out;
   }, 'v39dish.js');
 });

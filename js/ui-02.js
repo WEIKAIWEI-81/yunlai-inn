@@ -10,7 +10,7 @@
 //  ・隨身菜點開：吃掉；在頭目的地盤還能「獻上」——是牠愛吃的就把牠引出來，不是的話什麼也不會發生
 //  ・藥品隨時能用（戰鬥中也行；頭目戰照樣算在用藥次數裡）
 //  ・效果一律用小圖示表示「什麼會上升」；文字縮短成「隊伍會心率上升」這樣
-//  ・帶菜出門的選單改成圖示格子，點一下看內容
+//  ・帶菜出門的選單改成圖示格子，點一下看內容。v206：食盒可以裝好幾道，有「跟上次一樣」；外出時每一道各一格，點開可以邊走邊吃、坐下來吃
 //  ・頭目出現時的說明縮短（頭目特性點開才看）
 //  ・主線要打頭目時，會有人提醒該帶什麼菜
 //  （載入順序：… → v39dish → v39bag → v39pose）
@@ -99,7 +99,7 @@ const Bag39 = {
   // ---------- 道具欄 ----------
   items(r) {
     const L = [];
-    if (r.dish39) L.push({ k: 'dish', rid: r.dish39 });
+    for (const rid of Dish39.box(r)) L.push({ k: 'd:' + rid, rid });
     const ord = (typeof POTION_ORDER !== 'undefined' ? POTION_ORDER : []).concat(Object.keys(POTIONS).filter((k) => POTIONS[k].qi), typeof BREW_ORDER !== 'undefined' ? BREW_ORDER : [],
       Object.keys(POTIONS).filter((k) => POTIONS[k].qd170 || POTIONS[k].doll189));   // v170：奇袋鈴、v189：替劫木偶（battle-11 的 Summon170、Doll189）
     for (const k of [...new Set(ord)]) if (POTIONS[k] && (G.potions[k] || 0) > 0) L.push({ k: 'p:' + k, pk: k });
@@ -108,7 +108,7 @@ const Bag39 = {
   // 目前身上的效果（吃過的菜、配的藥）
   onStats(r) {
     const out = [];
-    const e = r.dishEaten39; if (e) for (const k of DISH_STAT39[e.k] || []) out.push([k, e.big]);
+    const e = r.dishEaten39; if (e) { for (const k of DISH_STAT39[e.k] || []) out.push([k, e.big]); for (const k of DISH_STAT39[e.k2] || []) out.push([k, 0]); }
     const c = r.brew;
     if (c) {
       if (c.dmg > 1) out.push(['atk', c.dmg >= 1.2]);
@@ -123,7 +123,7 @@ const Bag39 = {
     const L = Bag39.items(r), on = Bag39.onStats(r);
     if (!L.length && !on.length) return '';
     const cell = (it) => {
-      if (it.k === 'dish') return `<button class="b39-it dish" data-act="bag39" data-k="dish" title="${Dish39.name(it.rid)}">${Bag39.dishImg(it.rid, 28)}<em class="b39-sb">${Bag39.stat(Bag39.dishStats(it.rid)[1] || 'heal', Dish39.big(it.rid))}</em><i class="b39-n">${Dish39.name(it.rid)}</i></button>`;
+      if (it.rid) return `<button class="b39-it dish" data-act="bag39" data-k="${it.k}" title="${Dish39.name(it.rid)}">${Bag39.dishImg(it.rid, 28)}<em class="b39-sb">${Bag39.stat(Bag39.dishStats(it.rid)[1] || 'heal', Dish39.big(it.rid))}</em><i class="b39-n">${Dish39.name(it.rid)}</i></button>`;
       const p = POTIONS[it.pk];
       return `<button class="b39-it" data-act="bag39" data-k="${it.k}" title="${p.name}">${Bag39.potImg(it.pk, 28)}<b class="b39-c">${G.potions[it.pk]}</b><i class="b39-n">${p.name}</i></button>`;
     };
@@ -134,7 +134,7 @@ const Bag39 = {
   why(it) {
     const r = Explore.run; if (!r || r.over) return '不在外面';
     const b = r.battle;
-    if (it.k === 'dish') return b || r.encounter ? '打完再吃' : '';
+    if (it.rid) return b || r.encounter ? '打完再吃' : '';
     const k = it.pk, p = POTIONS[k]; if (!p || !((G.potions[k] || 0) > 0)) return '用完了';
     if (p.doll189) return '倒下時才用得到';   // v189：在戰鬥結算那裡用
     if (p.qd170) return Summon170.why(r);   // v170：奇袋鈴
@@ -170,12 +170,12 @@ const Bag39 = {
     return true;
   },
   // 在頭目的地盤獻上隨身菜
-  offer() {
-    const r = Explore.run; if (!r || !r.dish39 || r.battle || r.encounter || r.over) return false;
+  offer(rid) {
+    const r = Explore.run; if (!r || r.battle || r.encounter || r.over || !Dish39.box(r).includes(rid)) return false;
     const id = Dish39.lairBoss(); if (!id) return false;
-    if (r.dish39 === Dish39.favOf(id) && Dish39.avail(id)) return Dish39.summon();
-    const nm = Dish39.name(r.dish39);
-    r.dishUsed39 = r.dish39; r.dish39 = null;
+    if (rid === Dish39.favOf(id) && Dish39.avail(id)) return Dish39.summon();
+    const nm = Dish39.name(rid);
+    Dish39.take(r, rid);
     Explore.log(`你們把『${nm}』奉上，等了好一陣子……什麼也沒有發生。`, 'dim');
     if (!Explore.headless) {
       Explore.render();
@@ -189,16 +189,21 @@ const Bag39 = {
     const it = Bag39.items(r).find((x) => x.k === key); if (!it) return;
     const why = Bag39.why(it), btn = [];
     let head, sub, st, txt, note = '';
-    if (it.k === 'dish') {
-      const rid = it.rid, big = Dish39.big(rid);
+    if (it.rid) {
+      const rid = it.rid, big = Dish39.big(rid), e = r.dishEaten39;
       head = Bag39.dishImg(rid, 48); sub = `${DISH_CLS39[Dish39.cls(rid)].name}・隨身菜`;
       st = Bag39.stats(Bag39.dishStats(rid), big, true);
       txt = `回復生命・${Dish39.fxText(rid)}`;
-      const fav = Object.keys(BOSS_DISH39).filter((b) => BOSS_DISH39[b][0] === rid && Dish39.known(b));
-      if (fav.length) note = `${fav.map((b) => ENEMIES[b].name).join('、')}愛吃`;
-      btn.push({ text: why ? `吃掉<small>（${why}）</small>` : '吃掉', cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(), 0) });
+      const notes = [], fav = Object.keys(BOSS_DISH39).filter((b) => BOSS_DISH39[b][0] === rid && Dish39.known(b));
+      if (fav.length) notes.push(`${fav.map((b) => ENEMIES[b].name).join('、')}愛吃`);
+      if (e && !why) notes.push(`吃了會換掉『${Dish39.name(e.rid)}』的效果`);
+      const cw = why || Camp206.why(r);
+      if (!cw) notes.push('坐下來慢慢吃可以歇歇腳，說不定會有誰聞到香味過來');
+      note = notes.join('<br>');
+      btn.push({ text: `坐下來吃<small>（${cw || '30 分鐘'}）</small>`, cls: 'primary', disabled: !!cw, fn: () => setTimeout(() => Camp206.open(rid), 0) });
+      btn.push({ text: why ? `邊走邊吃<small>（${why}）</small>` : '邊走邊吃', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(rid), 0) });
       const lb = Dish39.lairBoss();
-      if (lb && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(), 0) });
+      if (lb && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(rid), 0) });
     } else {
       const k = it.pk, p = POTIONS[k];
       head = Bag39.potImg(k, 48); sub = `${p.qd170 || p.doll189 ? '奇物' : p.brew ? '配的藥' : p.qi ? '回氣藥' : p.sta ? '體力藥' : '傷藥'}・持有 ${G.potions[k]}`;
@@ -208,7 +213,7 @@ const Bag39 = {
       btn.push({ text: why ? `${verb}<small>（${why}）</small>` : verb, cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Bag39.use(k), 0) });
     }
     btn.push({ text: '返回' });
-    const name = it.k === 'dish' ? Dish39.name(it.rid) : POTIONS[it.pk].name;
+    const name = it.rid ? Dish39.name(it.rid) : POTIONS[it.pk].name;
     UI.modal(`<div class="b39-pop"><div class="b39-ph">${head}<div><h2>${name}</h2><small>${sub}</small></div></div>
       <div class="b39-ps">${st}</div><p>${txt}</p>${note ? `<p class="b39-fav">${note}</p>` : ''}</div>`, btn, { cls: 'b39-modal' });
   },
@@ -216,6 +221,7 @@ const Bag39 = {
     const r = Explore.run; if (!r) return;
     const rows = [];
     const e = r.dishEaten39; if (e) rows.push(`<li>${Bag39.stats(DISH_STAT39[e.k] || [], e.big)}<span>『${Dish39.name(e.rid)}』：${DISH_FX39[e.k][e.big]}</span></li>`);
+    if (e && e.k2) rows.push(`<li>${Bag39.stats(DISH_STAT39[e.k2] || [], 0)}<span>加的料：${DISH_FX39[e.k2][0]}</span></li>`);
     const bt = typeof Brew !== 'undefined' && Brew.buffText ? Brew.buffText(r) : '';
     if (bt) rows.push(`<li>${Bag39.stats(Bag39.onStats({ brew: r.brew }).map((x) => x[0]), 0)}<span>藥效：${bt}</span></li>`);
     UI.modal(`<h2>目前的效果</h2><ul class="b39-onl">${rows.join('')}</ul>`, [{ text: '返回' }], { cls: 'b39-modal' });
@@ -224,43 +230,61 @@ const Bag39 = {
   // ---------- 帶菜出門：圖示格子 ----------
   filt: '',
   pickHTML() {
-    const S = Explore.sel || {}, fav = Dish39.favMap(), F = Bag39.filt;
+    const sel = Dish39.sel(), max = Dish39.slots(), fav = Dish39.favMap(), F = Bag39.filt;
     const ok = Object.keys(G.recipes).filter((k) => RECIPE[k] && Dish39.canCook(k));
+    const more = (rid) => sel.includes(rid) || Dish39.canCookAll((max > 1 ? sel : []).concat(rid));   // 庫存夠再多做這一道
     const miss = Object.keys(fav).filter((rid) => !ok.includes(rid) && RECIPE[rid]);
     const sortK = (a, b) => (fav[b] ? 1 : 0) - (fav[a] ? 1 : 0) || RECIPE[b].tier - RECIPE[a].tier || RECIPE[b].price - RECIPE[a].price;
     const keyOf = (rid) => Dish39.fxKey(rid);
     const all = miss.concat(ok.sort(sortK));
     const shown = all.filter((rid) => !F || (F === 'fav' ? !!fav[rid] : keyOf(rid) === F));
-    const tile = (rid) => {
-      const can = ok.includes(rid), on = S.dish39 === rid;
-      return `<button class="b39-tile ${on ? 'on' : ''} ${can ? '' : 'off'} ${fav[rid] ? 'fav' : ''}" data-act="dish39set" data-id="${rid}">${Bag39.dishImg(rid, 32)}<span class="b39-tst">${Bag39.stat((DISH_STAT39[keyOf(rid)] || ['heal'])[0], Dish39.big(rid))}</span><i>${RECIPE[rid].name}</i></button>`;
-    };
+    const tile = (rid) => `<button class="b39-tile ${sel.includes(rid) ? 'on' : ''} ${ok.includes(rid) && more(rid) ? '' : 'off'} ${fav[rid] ? 'fav' : ''}" data-act="dish39set" data-id="${rid}">${Bag39.dishImg(rid, 32)}<span class="b39-tst">${Bag39.stat((DISH_STAT39[keyOf(rid)] || ['heal'])[0], Dish39.big(rid))}</span><i>${RECIPE[rid].name}</i></button>`;
+    // 食盒：挑好的菜，點一下拿出來；還沒開的格子寫幾級才有
+    const cells = Array.from({ length: 1 + DISH_SLOTS206.length }, (_, i) => {
+      const rid = sel[i];
+      if (rid) return `<button class="b39-slot on" data-act="dish39set" data-id="${rid}" title="拿出來">${Bag39.dishImg(rid, 32)}<i>${RECIPE[rid].name}</i></button>`;
+      return i < max ? '<span class="b39-slot"><i>空格</i></span>' : `<span class="b39-slot lock"><i>客棧 ${DISH_SLOTS206[i - 1]} 級</i></span>`;
+    }).join('');
+    const last = Bag39.last();
+    const box = `<div class="b39-box"><b>食盒</b>${cells}${last ? '<button class="btn sm" data-act="dish206last">跟上次一樣</button>' : ''}</div>`;
     // 篩選：愛吃、各種效果
     const keys = [...new Set(all.map(keyOf))];
     const fchip = (v, inner, t) => `<button class="fchip b39-f ${F === v ? 'on' : ''}" data-act="dish39filt" data-v="${v}" title="${t}">${inner}</button>`;
     const filters = fchip('', '全部', '全部') + (Object.keys(fav).length ? fchip('fav', '愛吃', '頭目愛吃') : '')
       + Object.keys(DISH_STAT39).filter((k) => keys.includes(k)).map((k) => fchip(k, `<img src="${Bag39.statURL(DISH_STAT39[k][0])}" width="14" height="14" alt="">`, DISH_FX39[k][0])).join('');
-    // 選中的那一道
-    const rid = S.dish39 || Bag39.peek;
-    let det = '<p class="hint">點一道菜看看。出發時用庫存的食材做好帶走。</p>';
+    // 剛剛點的那一道
+    const rid = Bag39.peek || sel[sel.length - 1];
+    let det = '<div class="b39-det"><small>點一道菜放進食盒，再點一次拿出來。出發時用庫存的食材做好帶走。</small></div>';
     if (rid && RECIPE[rid]) {
       const can = ok.includes(rid), fb = fav[rid] || [];
-      const note = can ? '' : G.recipes[rid] ? `缺：${Dish39.missing(rid).join('、')}` : '還不會做';
+      const note = !can ? (G.recipes[rid] ? `缺：${Dish39.missing(rid).join('、')}` : '還不會做') : sel.includes(rid) ? '' : !more(rid) ? '食材不夠再多做這一道' : sel.length >= max && max > 1 ? '食盒滿了，先拿出一道' : '';
       det = `<div class="b39-det">${Bag39.dishImg(rid, 40)}<div><b>${RECIPE[rid].name}</b><small>${DISH_CLS39[Dish39.cls(rid)].name}</small>
         <div class="b39-ps">${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}</div>
         <small>回復生命・${Dish39.fxText(rid)}</small>${fb.length ? `<small class="b39-fav">${fb.map((b) => ENEMIES[b].name).join('、')}愛吃</small>` : ''}${note ? `<small class="red">${note}</small>` : ''}</div></div>`;
     }
-    return `<h2>帶哪一道菜？</h2><div class="b39-filt">${filters}</div>
-      <div class="b39-grid"><button class="b39-tile none ${!S.dish39 ? 'on' : ''}" data-act="dish39set" data-id=""><span class="b39-no">✕</span><i>不帶</i></button>${shown.map(tile).join('')}</div>${det}`;
+    return `<h2>帶哪些菜？</h2>${box}<div class="b39-filt">${filters}</div>
+      <div class="b39-grid"><button class="b39-tile none ${sel.length ? '' : 'on'}" data-act="dish39set" data-id=""><span class="b39-no">✕</span><i>都不帶</i></button>${shown.map(tile).join('')}</div>${det}`;
+  },
+  // 上一次帶的那幾道，現在還做得出來的（跟目前挑的一樣就不用列）
+  last() {
+    const L = []; for (const rid of (G.box206 || []).slice(0, Dish39.slots())) if (RECIPE[rid] && !L.includes(rid) && Dish39.canCookAll(L.concat(rid))) L.push(rid);
+    return L.length && L.join() !== Dish39.sel().join() ? L : null;
+  },
+  // 點一道菜：放進食盒／拿出來。只有一格的時候直接換掉
+  set(rid) {
+    const L = Dish39.sel();
+    if (!rid) { L.length = 0; Bag39.peek = null; return; }
+    Bag39.peek = rid;
+    const i = L.indexOf(rid); if (i >= 0) { L.splice(i, 1); return; }
+    if (Dish39.slots() === 1) { L.length = 0; if (Dish39.canCook(rid)) L.push(rid); return; }
+    if (L.length < Dish39.slots() && Dish39.canCookAll(L.concat(rid))) L.push(rid);
   },
   rowHTML() {
-    const S = Explore.sel || {};
-    if (S.dish39 && !Dish39.canCook(S.dish39)) S.dish39 = null;
-    const rid = S.dish39;
+    const L = Dish39.sel(); while (L.length && (L.length > Dish39.slots() || !Dish39.canCookAll(L))) L.pop();
     // v42：從「出發設定」裡拿出來，放在隊伍下面，單獨一條
-    const v = rid ? `${Bag39.dishImg(rid, 28)}<span class="b42d-n"><b>${Dish39.name(rid)}</b><span class="b42d-st">${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}</span></span>`
-      : '<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑一道帶在身上</small></span>';
-    return `<button class="b42d ${rid ? 'on' : ''}" data-act="dish39pick"><span class="b42d-k">🍲<i>隨身菜</i></span>${v}<span class="b42d-go">${rid ? '換一道' : '挑選'} ▸</span></button>`;
+    const one = (rid) => `<span class="b42d-one">${Bag39.dishImg(rid, 28)}<span class="b42d-n"><b>${Dish39.name(rid)}</b><span class="b42d-st">${Bag39.stats(L.length > 1 ? Bag39.dishStats(rid).slice(1) : Bag39.dishStats(rid), Dish39.big(rid))}</span></span></span>`;
+    const v = L.length ? L.map(one).join('') : `<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑${Dish39.slots() > 1 ? `，最多 ${Dish39.slots()} 道` : '一道帶在身上'}</small></span>`;
+    return `<button class="b42d ${L.length ? 'on' : ''}" data-act="dish39pick"><span class="b42d-k">🍲<i>隨身菜</i></span>${v}<span class="b42d-go">${L.length ? '換菜' : '挑選'} ▸</span></button>`;
   },
   // ---------- 頭目出現：說明縮短 ----------
   bossTip(id) {
@@ -372,9 +396,9 @@ const DISH_TALK39 = {
   Layers.add('Explore.tacticHTML', 'v39bag', function () { const out = t0.apply(this, arguments), r = E.run; return r && !r.over && (r.battle || r.encounter) ? out + Bag39.html(r) : out; }, E);
   // 召喚的詢問：短一點
   Dish39.ask = function () {
-    const r = E.run; if (!r || r.over || r.battle || r.encounter || !r.dish39) return;
-    const id = Dish39.lairBoss(); if (!id || r.dish39 !== Dish39.favOf(id) || !Dish39.avail(id)) return;
-    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(r.dish39, 40)}<div><h2>大妖的氣息</h2><small>用『${Dish39.name(r.dish39)}』把牠引出來？</small></div></div></div>`,
+    const r = E.run; if (!r || r.over || r.battle || r.encounter) return;
+    const id = Dish39.lairBoss(), rid = id && Dish39.favOf(id); if (!id || !Dish39.box(r).includes(rid) || !Dish39.avail(id)) return;
+    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(rid, 40)}<div><h2>大妖的氣息</h2><small>用『${Dish39.name(rid)}』把牠引出來？</small></div></div></div>`,
       [{ text: '先不要' }, { text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }], { cls: 'b39-modal' });
   };
 })();
@@ -383,20 +407,20 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Explore === 'undefined') return;
   const E = Explore;
   const back = () => E.openMates(E.sel.area);
-  const pick = () => UI.modal(Bag39.pickHTML(), [{ text: '確定', cls: 'primary', fn: back }], { wide: true, cls: 'd39-modal b39-pick', noClose: true });
-  UI.onAct(['bag39', 'bag39on', 'dish39pick', 'dish39filt', 'dish39set'], function (a, ds, _el, next) {
+  // 點一道就重畫一次視窗：捲到哪裡要留著
+  const pick = (keep) => {
+    const q = () => document.querySelector('.b39-pick .b39-grid'), top = keep && q() ? q().scrollTop : 0;
+    UI.modal(Bag39.pickHTML(), [{ text: '確定', cls: 'primary', fn: back }], { wide: true, cls: 'd39-modal b39-pick', noClose: true });
+    if (top && q()) q().scrollTop = top;
+  };
+  UI.onAct(['bag39', 'bag39on', 'dish39pick', 'dish39filt', 'dish39set', 'dish206last'], function (a, ds, _el, next) {
     ds = ds || {};
     if (a === 'bag39') { Bag39.open(ds.k); return; }
     if (a === 'bag39on') { Bag39.openOn(); return; }
     if (a === 'dish39pick') { Bag39.peek = null; pick(); return; }
     if (a === 'dish39filt') { Bag39.filt = ds.v || ''; pick(); return; }
-    if (a === 'dish39set') {
-      const id = ds.id || null;
-      if (!id) { if (E.sel) E.sel.dish39 = null; Bag39.peek = null; }
-      else if (Dish39.canCook(id)) { if (E.sel) E.sel.dish39 = id; Bag39.peek = null; }
-      else { if (E.sel) E.sel.dish39 = null; Bag39.peek = id; }
-      pick(); return;
-    }
+    if (a === 'dish39set') { Bag39.set(ds.id || null); pick(true); return; }
+    if (a === 'dish206last') { const L = Bag39.last(); if (L) { E.sel.box39 = L; Bag39.peek = null; } pick(true); return; }
     return next();
   }, 'v39bag.js');
 });

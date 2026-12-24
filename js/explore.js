@@ -305,7 +305,7 @@ const Explore = {
   // ---------- 搜刮 ----------
   scavenge(f, mul) {
     const r = Explore.run, got = [], heard = [];   // heard：v147 搜刮到的傳聞另外跳一個框，紀錄一下就被擠掉了看不清楚
-    const luck = r.buffs.luck || 1;
+    const luck = Math.max(r.buffs.luck || 1, Dish39.val('luck', 'luck', 1));   // v206：隨身菜的效果
     const herb = Explore.fx('herb'), trea = Explore.fx('treasure') || 1, stoneMul = Explore.fx('stone') || 1;
     for (const l of f.loot) {
       let p = l.p * (l.k === 'aff' ? (mul >= 1 ? 1 : 0) : l.k === 'stone' ? Math.min(1, mul * 1.6) : mul * luck);
@@ -555,6 +555,7 @@ const Explore = {
     Explore.anim.enemyIn = 1;
     Explore.mon(spec.id, 'enc');
     if (Explore.headless) return Explore.decide(Explore.headlessPolicy ? Explore.headlessPolicy(r, spec) : 'fight');
+    Feed206.sniff(r);   // v206：食盒裡有牠愛吃的菜
     Explore.render();
   },
   decide(kind) {
@@ -609,6 +610,7 @@ const Explore = {
     if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${Explore.potCap(d)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
     Explore.passiveAuras(r.battle);
+    if (opts.fed206) Feed206.start(r.battle, opts.fed206);   // v206：拿菜引開牠們，趁牠們在吃先動手
     Explore.render();
     Explore.later(() => Explore.round(), 650);
   },
@@ -890,7 +892,7 @@ const Explore = {
       b.stunnedNow = true; b.stun = false;
       // 頭目、異種被定住的這一回合過後，再兩回合內定不住（從真的停手這一回合算，不看是哪一回合被定的）
       if (Explore.stunWary(b)) b.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2);
-      Explore.log(`${b.name}被定住了，動彈不得！`, 'good');
+      Explore.log(b.eat206 ? Feed206.busy(b) : `${b.name}被定住了，動彈不得！`, 'good');
       if (b.charging) Explore.log(`${b.name}蓄起的力量散掉了。`, 'good');
       b.charging = false; b.stunTried = false;
     } else if (b.boss && !b.charging && !b.twin124 && b.round % 3 === 0) {   // v124：多出手的那一次不開始蓄力
@@ -1253,7 +1255,7 @@ const Explore = {
           ${hp != null ? `<div class="ex-hp">${UI.bar(hp, hpMax, 'red')} <small>${hp} / ${hpMax}</small></div>` : ''}${extra || ''}</div>`;
     const addsHTML = (list, tg) => list && list.length ? `<div class="ex-adds">${list.map(a => {
       const dd = ENEMIES[a.id], LL = a.L || dd.L, live = a.hp == null || a.hp > 0;
-      return `<span class="ex-add ${live ? '' : 'down'} ${a === tg ? 'tg' : ''}"><b>${a.name || dd.name}</b> <small>Lv ${LL}</small>${a.hp != null ? (live ? UI.bar(a.hp, a.hpMax, 'red') : '<small>倒下</small>') : ''}${a.stun && live ? '<small>定身</small>' : ''}</span>`;
+      return `<span class="ex-add ${live ? '' : 'down'} ${a === tg ? 'tg' : ''}"><b>${a.name || dd.name}</b> <small>Lv ${LL}</small>${a.hp != null ? (live ? UI.bar(a.hp, a.hpMax, 'red') : '<small>倒下</small>') : ''}${a.stun && live ? `<small>${a.eat206 ? '還在吃' : '定身'}</small>` : ''}</span>`;
     }).join('')}</div>` : '';
     if (en) {
       const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv(), Ld = Explore.dangerLv(en, L);
@@ -1261,6 +1263,7 @@ const Explore = {
       body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
+          ${Feed206.btnHTML(r)}
           <button class="btn ex-btn" data-act="ex" data-op="flee"><b>🏃 逃走</b><small>放棄這次探索的收穫，但會留在原地</small></button>
         </div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>`;
@@ -1517,7 +1520,8 @@ const Explore = {
       const wBeat = t * 7 + i * 0.7, wPh = walking ? Math.floor(wBeat) % 4 : 0;
       const wImg = wPh === 1 ? spr.walk : wPh === 3 ? (spr.walk2 || spr.walk) : spr.idle;
       Move191.cur = { id, img: wImg, p: Move191.man(id, i, walking ? wBeat : -1) };   // v191：身體、頭髮、衣襬分段動
-      g.drawImage(wImg, 0, 0, 12, 18, x, y + bob - (walking && wPh % 2 ? 1 : 0), 24, 36);
+      const sit = walking ? 0 : Camp206.sitK(r);   // v206：坐下來吃的時候，圍著爐子坐著
+      if (sit) Camp206.sit(g, wImg, x, y, sit, i, t); else g.drawImage(wImg, 0, 0, 12, 18, x, y + bob - (walking && wPh % 2 ? 1 : 0), 24, 36);
       Move191.cur = null;
       if (fx32 && fx32.flip) g.restore();
       // v44：殘影——閃避、衝上去出手時，身後留下幾個漸淡的影子
@@ -1733,7 +1737,7 @@ const Explore = {
     dmg *= 1 - (G.tactic === 'guard' ? 0.6 : 0.45) * nDef / r.party.length;   // 全隊防禦：-45%（堅守 -60%）
     if (b.guard) { const W = b.guardW || (typeof MSK42 !== 'undefined' && MSK42.GUARD ? MSK42.GUARD : [0.45, 0.4]); dmg *= (G.tactic === 'guard' ? W[1] : W[0]) * (b.guardK || 1); }
     dmg *= T.taken;
-    if (r.buffs.ward) dmg *= r.buffs.ward;
+    dmg *= Math.min(r.buffs.ward || 1, Dish39.val('ward', 'ward', 1));   // v206：隨身菜的效果
     const ward = Explore.fx('ward');
     if (ward) for (const t of tags) if (ward[t]) { dmg *= ward[t]; break; }
     if (ward && ward.all) dmg *= ward.all;
@@ -1746,7 +1750,7 @@ const Explore = {
     b.actor = null;
     const wide = !!(a.sk42 && a.sk42.aoe);   // v200：群體招每個人各叫一次這裡，只該做一次的事在 battle-07 的 v42skill 那一層做
     const wk65 = typeof Res65 !== 'undefined' ? Res65.atkK(a, !wide) : 1;   // v65：弱化只到這一次出手
-    if (a.stun) { a.stun = false; if (Explore.stunWary(a)) a.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2); Explore.log(`${a.name}被定住了，動彈不得！`, 'good'); return; }
+    if (a.stun) { a.stun = false; if (Explore.stunWary(a)) a.stunImm = b.round + ((typeof MSK42 !== 'undefined' && MSK42.STUN_IMM) || 2); Explore.log(a.eat206 ? Feed206.busy(a) : `${a.name}被定住了，動彈不得！`, 'good'); return; }
     if (!wide && typeof BOSS55 !== 'undefined' && BOSS55.act(a, b)) return;   // v122：頭目的小兵有時不出手，改幫頭目補血或助威
     const sk = a.sk42 || null;   // v42c：小兵也有招式
     const target = sk && sk.target ? sk.target : r.hp && typeof HP42 !== 'undefined' ? HP42.pick(r) : U.pick(r.party);

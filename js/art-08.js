@@ -1484,7 +1484,7 @@ const Act159 = {
   keyOf(w) { return typeof w === 'object' ? (w && w.look && !w.narr ? 'o:' + w.name : null) : w; },
   lookOf(w) {
     if (!w || w === 'narr' || w === 'player' || w === 'mate') return null;
-    if (typeof w === 'object') return w.narr ? null : w.look || null;
+    if (typeof w === 'object') return w.narr || w.noact ? null : w.look || null;   // noact：人物由別的地方畫（v206 鏡淵的倒影）
     if (COMPANIONS[w]) return LOOKS[w] || null;
     if (NPCS[w] && NPCS[w].look) return NPCS[w].look;
     return null;
@@ -1547,8 +1547,8 @@ const Act159 = {
       const x = Math.round(a.x), y = Math.round(a.y + (moving ? (k % 2 ? -1 : 0) : Math.sin(t * 3 + a.x) * 0.6));
       g.save();
       try {
-        g.globalAlpha = Math.max(0, Math.min(1, a.al));
-        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3);
+        g.globalAlpha = Math.max(0, Math.min(1, a.al)) * (a.look.ghost ? 0.78 : 1);
+        if (!a.look.ghost) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3); }   // v206：鬼魂沒有影子
         // 面向左邊（隊伍那一邊）
         g.translate(x * 2 + 24, 0); g.scale(-1, 1);
         g.drawImage(img, 0, 0, 12, 18, x, y, 24, 36);

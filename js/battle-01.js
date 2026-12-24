@@ -398,7 +398,8 @@ const Gear = {
     const L = Gear.news; Gear.news = [];
     for (const n of L) { if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show(n); else if (typeof UI !== 'undefined' && UI.toast) UI.toast(`${n.title}「${n.name}」`, 'good'); }
   },
-  pick(tier) { const L = Object.values(TRINKETS).filter(t => t.tier === tier); return L.length ? U.pick(L).id : null; },
+  // 夥伴的信物（only）只能從專屬支線拿到，不會隨機掉
+  pick(tier) { const L = Object.values(TRINKETS).filter(t => t.tier === tier && !t.only); return L.length ? U.pick(L).id : null; },
   // v159：羈絆事件演完時本人交出來（BondGear159.give）。這裡只補舊存檔：那一次羈絆事件已經演過、兵器卻還沒拿到的（每天早上檢查）
   affCheck() {
     for (const w in ONLY_WEAPONS) {
