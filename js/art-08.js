@@ -5330,8 +5330,8 @@ Object.assign(Move191, {
     },
     g3_redfog(g, x, y, t) { const e = ent('xueshou') || { x, y }; for (let i = 0; i < 3; i++) smoke(g, e.x - 10 + i * 10, e.y - 1, t + i * 1.7, { n: 11, h: 34, a: 0.38, w: 18, c: i % 2 ? '#d83040' : '#a81c34', v: 0.22 }); glow(g, e.x, e.y - 10, 30, '#ff3040', 0.22 + 0.05 * sin(t * 3)); },   // 血手的紅霧
     g3_steam(g, x, y, t) { const u = since('steam', t); if (u > 2.6) return; const k = 1 - u / 2.6; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, v = mod(u * 1.6 + hs(i, 1), 1), r = 3 + v * 26; al(g, 0.7 * k * (1 - v), () => ell(g, x + s * r, y - 14 - hs(i, 2) * 6 - v * 14 * hs(i, 3), 2 + v * 4, 1 + v * 3, i % 3 ? '#ffffff' : '#d8e4ec')); } },   // 謝夫噴出來的蒸汽
-    g3_vine(g, x, y, t) {   // 地板縫裡鑽出來的藤蔓，接住掉下來的碗
-      const u = ease(since('vine', t) / 0.5), h = R0(17 * u); rr(g, x - 5, y, 11, 1, '#3a2418'); for (let k = 0; k <= h; k++) { const w = sin(k * 0.5 + t * 1.5) * 2; rr(g, x + w, y - k, 2, 1, '#4e9a3e'); rr(g, x + w, y - k, 1, 1, '#84cc60'); if (k % 5 === 3) { rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 2, '#6abc4e'); rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 1, '#a8e480'); } }
+    g3_vine(g, x, y, t, e) {   // 地板縫裡鑽出來的藤蔓，接住掉下來的碗；收掉的時候縮回地板縫裡
+      const u = Math.min(ease(since('vine', t) / 0.5), e && e.alpha != null ? e.alpha : 1), h = R0(17 * u); rr(g, x - 5, y, 11, 1, '#3a2418'); for (let k = 0; k <= h; k++) { const w = sin(k * 0.5 + t * 1.5) * 2; rr(g, x + w, y - k, 2, 1, '#4e9a3e'); rr(g, x + w, y - k, 1, 1, '#84cc60'); if (k % 5 === 3) { rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 2, '#6abc4e'); rr(g, x + w + (k % 2 ? 2 : -3), y - k, 3, 1, '#a8e480'); } }
       if (u > 0.3) { const bx = x + sin(h * 0.5 + t * 1.5) * 2, by = y - h - 1; rr(g, bx - 5, by - 4, 11, 1, '#fffaf0'); rr(g, bx - 4, by - 3, 9, 2, '#dcd8cc'); rr(g, bx - 3, by - 1, 7, 1, '#a8a498'); rr(g, bx - 6, by - 2, 2, 3, '#6abc4e'); rr(g, bx + 6, by - 2, 2, 3, '#6abc4e'); }
     },
     g3_orbit(g, x, y, t) {   // 七點星光繞著少掌櫃轉

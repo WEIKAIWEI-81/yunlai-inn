@@ -6951,7 +6951,7 @@ const Stage140 = (function () {
   //  ['go', 誰, 站位, {slow, run}]        走過去（不在畫面上就從入口走進來）
   //  ['out', 誰, {to, slow}]              走出去，走完才算做完（大堂：走出店門；to 'stairs' 上樓、'kitchen' 走進廚房後面；門前：to L／R／door）
   //  ['fly', 誰]                 御劍飛走（慢慢往上飄、淡掉）
-  //  ['fade', 誰] ／ ['show', 誰, 站位]   原地淡掉／原地淡入
+  //  ['fade', 誰] ／ ['show', 誰, 站位]   原地淡掉／原地淡入（['fade', 誰, { quiet: true }] 不出聲）
   //  ['face', 誰, 'L'｜'R'｜另一個人]      轉向
   //  ['emote', 誰, '!'｜'?'｜'…'｜'♥'｜'怒'｜'♪'｜'zz'｜'汗'｜'淚', 秒]   頭上冒一個小符號（汗：額頭冒汗；淚：臉上掉眼淚）
   //  v142（2026-12-18 使用者要求：拿出東西、揮劍、沉默這些地方加上動作、特效、表情）：
@@ -7052,7 +7052,7 @@ const Stage140 = (function () {
     e.act = null; e.path = []; e.fly = 0; e.um = false; sfx('fly_up');
     job(b, (j, dt) => { if (e.gone) return true; e.fly += dt; e.y -= dt * SPEED.fly * Math.min(1, e.fly * 1.5); e.x += dt * 10 * (e.face || 1); if (e.fly > 0.8) e.alpha = Math.max(0, e.alpha - dt * 1.2); if (e.alpha <= 0 || e.y < -30) { e.gone = true; return true; } return false; });
   };
-  ACT.fade = (b, who) => { const e = find(who); if (!e) return; e.act = null; sfx('vanish'); job(b, (j, dt) => { if (e.gone) return true; e.alpha = Math.max(0, e.alpha - dt * 1.4); if (e.alpha <= 0) { e.gone = true; return true; } return false; }); };
+  ACT.fade = (b, who, o) => { const e = find(who); if (!e) return; e.act = null; if (!(o && o.quiet)) sfx('vanish'); job(b, (j, dt) => { if (e.gone) return true; e.alpha = Math.max(0, e.alpha - dt * 1.4); if (e.alpha <= 0) { e.gone = true; return true; } return false; }); };
   ACT.hide = (b, who) => { const e = find(who); if (e) e.gone = true; };
   ACT.face = (b, who, d) => { const e = find(who); if (!e) return; if (d === 'L') e.face = -1; else if (d === 'R') e.face = 1; else { const t = find(d); if (t) facePt(e, t); } };
   ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); };

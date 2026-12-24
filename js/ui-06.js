@@ -1725,6 +1725,7 @@ const Play140 = (function () {
           if (resident(e.id)) continue;    // 剛加入的夥伴：留下來，等一下會走到自己的位置
           if (Play140.joins(p, e.id)) { e.keep = true; continue; }   // 這一場寫到「某某加入了」：對話框關掉以後才真的加入，留下來不走
           if (sc !== 'f1') continue;       // 別的場景：切回大堂時自然不見
+          if (e.look && e.look.prop197) { acts.push(['fade', e.id, { quiet: true }]); continue; }   // v204（作者 2026-12-24：青苗的藤蔓走出房門才繼續劇情）：放上場的東西（藤蔓、鏢旗、茶壺……）不是人，原地收掉，不走出店門
           acts.push(['out', e.id, Play140.lodger(e.id) ? { to: 'stairs' } : {}]);   // 住在樓上的訪客回房
         }
       }
