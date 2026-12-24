@@ -321,7 +321,7 @@ const Game = {
     ];
     const fd = G.duelResults[12], emp = G.dungeon.flags.emperorDuel;
     if (emp === 'win') lines.push(['uncle', '回來的路上聽說，御膳房的總管奉旨出宮，在一間小客棧栽了個大跟頭。是你吧？哈哈哈！']);
-    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房，不丟人！能讓他們出宮的客棧，天底下有幾家？']);
+    else if (emp === 'lose') lines.push(['uncle', '聽說宮裡的貴客來過？輸給御膳房不丟人！能讓他們出宮的客棧，天底下有幾家？']);
     else if (emp === 'draw') lines.push(['uncle', '聽說宮裡的貴客來過，兩邊還打成平手？我走過這麼多地方，能跟御膳房打平的客棧，一間都沒聽過。']);
     else if (fd === 'win') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他那個誰都看不上眼的徒弟季冬，昨兒在你這裡輸了三道菜，氣得在雲上把筆記抄了三遍。……你竟然贏了他！叔父想都沒想到。']);
     else if (fd === 'draw') lines.push(['uncle', '半路上遇見食仙的仙鶴捎信，說他徒弟季冬跟你比了三道菜，總分一分不差。他回去悶了一整天，就在想是哪一道少了一分。']);
@@ -340,12 +340,12 @@ const Game = {
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
     if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前{你}救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
-    if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊，安靜得很。鎮上的人說，再也沒聽過夜哭聲了。']);
-    else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事，明年得好好查一查。']);
+    if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安靜得很。鎮上的人說再也沒聽過夜哭聲了。']);
+    else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事明年得好好查一查。']);
     const newLian = R52.joined52('lian');   // v202：第二輪起阿蓮是叔父出門以後才來的，年底是頭一次見面
-    if (MR.m1 === 'best') lines.push(['uncle', newLian ? '林家的事，我在路上就聽說了。……妳就是阿蓮吧？妳爺爺可以瞑目了。' : '林家的事，我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
-    else if (MR.m1 === 'good') lines.push(['uncle', '林家的冤屈，總算有人替他們說話了。剩下的，叔父陪你們慢慢討。']);
-    else lines.push(['uncle', newLian ? '我在路上聽說，林家的孩子在我們店裡掌勺。……妳就是阿蓮吧？林家的事，還有金大福那個老狐狸做的事，叔父都記著呢。' : '金大福那個老狐狸……阿蓮，林家的事，叔父都記著呢。']);
+    if (MR.m1 === 'best') lines.push(['uncle', newLian ? '林家的事我在路上就聽說了。……妳就是阿蓮吧？妳爺爺可以瞑目了。' : '林家的事我在路上就聽說了。阿蓮……妳爺爺可以瞑目了。'], ['lian', '……嗯！']);
+    else if (MR.m1 === 'good') lines.push(['uncle', '林家的冤屈，總算有人替他們說話了。剩下的叔父陪你們慢慢討。']);
+    else lines.push(['uncle', newLian ? '我在路上聽說，林家的孩子在我們店裡掌勺。……妳就是阿蓮吧？林家的事，還有金大福那個老狐狸做的事，叔父都記著呢。' : '金大福那個老狐狸……阿蓮，林家的事叔父都記著呢。']);
     lines.push(...Home202.lines());   // v202：打破的花瓶、斷過的鍋鏟，還有戀人跟叔父打招呼（story-11 的 v202story）
     if (SG) lines.push(...Saga.endingLines(MR));
     const trueEnd = done === (SG ? SAGA_IDS.length : 3) && rep >= 2500;

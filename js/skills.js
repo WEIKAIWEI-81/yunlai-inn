@@ -40,7 +40,7 @@ const CHAR_SKILLS = {
   qing: { school: 'fight', skills: [
     { name: '青嵐劍訣', kind: 'active', lv: 1, type: 'atk', mul: 1.7, crit: true, cost: 6, vfx: 'slash', desc: '攻擊 ×1.7，必定會心（等於 ×2.7）' },
     { name: '警覺', kind: 'passive', lv: 27, rk: 'lv', fx: { ambush: 0.5 }, desc: '遭到埋伏的機率減半' },
-    { name: '流雲劍式', kind: 'active', type: 'atk', mul: 2.2, sure: true, duelMul: 1.4, cost: 7, vfx: 'cloud', rk: 'story', req: () => Story.f('qingChoice') === 'stay' && Story.bonds('qing') >= 2, reqText: '支線「蘇嵐的去留」：留下來，並撐過「師兄上門」', desc: '攻擊 ×2.2，劍走流雲、必定命中；比武時再 ×1.4' },
+    { name: '流雲劍式', kind: 'active', type: 'atk', mul: 2.2, sure: true, duelMul: 1.4, cost: 7, vfx: 'cloud', rk: 'story', req: () => Story.f('qingChoice') === 'stay' && Story.bonds('qing') >= 2, reqText: '支線「蘇嵐的去留」：留下來並撐過「師兄上門」', desc: '攻擊 ×2.2，劍走流雲、必定命中；比武時再 ×1.4' },
   ] },
   mo: { school: 'biz', skills: [
     { name: '能言善道', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 6 } }, bizExp: { all: 0.15 }, desc: '站櫃檯時口才 +6；教大家識字算帳，全店經營經驗 +15%' },

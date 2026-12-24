@@ -1002,7 +1002,7 @@ const State = {
       if (r) {
         State.learn(r.id);
         const ings = Object.keys(r.ing).map(k => INGREDIENTS[k].name).join('、');
-        lines.push([sp, `到了我們${CUISINES[r.cuisine].region}，沒吃過「${r.name}」，等於白走一趟。`]);
+        lines.push([sp, `到了我們${CUISINES[r.cuisine].region}，沒吃過「${r.name}」等於白走一趟。`]);
         lines.push([sp, `做法嘛，要用${ings}……來，我說給你聽。`]);
         lines.push(['narr', `學會了新菜「${r.name}」（${r.cuisine}・${r.cat}）！`]);
         return { lines, event: null };
@@ -1028,7 +1028,7 @@ const State = {
       } else if (r < 0.8) {
         const n = U.randInt(3, 8) * 10;
         x.money(n);
-        lines.push([sp, '掌櫃的這麼照應，住得舒坦！這點賞錢，別跟我推。']);
+        lines.push([sp, '掌櫃的這麼照應，住得舒坦！這點賞錢別跟我推。']);
         lines.push(['narr', `獲得賞錢 ${n} 文。`]);
       } else {
         const id = x.randRare();

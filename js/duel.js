@@ -47,7 +47,7 @@ const EMPEROR = {
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
     hint: ['朕的御膳房，道道都是五星的珍饈。不夠五星的菜，朕連筷子都不動。'],
     special: (r) => r.tier >= 5 ? { mul: 1, note: '' } : r.tier === 4 ? { mul: 0.6, note: '不夠五星' } : { mul: 0.35, note: '不夠五星' } }),
-  winLine: '……民間居然有這種手藝。聖上說，要給你們題一塊匾。',
+  winLine: '……民間居然有這種手藝。聖上說要給你們題一塊匾。',
   loseLine: '聖上說，菜是好菜，只是還差了一口氣。來年再來嚐。',
   reward: { recipe: 'cloudfeast', money: 3000, rep: 300, tool: 'ladle' },
 };
@@ -111,13 +111,13 @@ const DUEL_DRAW_LINES = {
   金鈴: '平手……？金鼎樓跟一間客棧平手？……這件事，你們不准到處講！',
   慧明禪師: '善哉。兩邊的菜分不出高下。貧僧回去再想一想，是哪裡還沒想通。',
   一粒: '一、一樣分？那師父算是贏回來了，還是沒有贏回來啊……',
-  御膳房總管: '平手？咱家在宮裡當差這麼多年，還沒碰過這種事。回去這一趟，可不好寫。',
+  御膳房總管: '平手？咱家在宮裡當差這麼多年，還沒碰過這種事。回去這一趟可不好寫。',
   天廚子: '平手。天下第二跟你們打成平手，那這個第二，我得回去重新想一想。',
   邵遠舟: '平手。歇了一年的刀，還能跟你們打平，邵某今晚可以多喝兩杯了。等歸鶴樓開張，我們再比一場。',
   卓青禾: '不分高下。老身二十年沒下山，頭一趟就碰上個平手。方子等你們贏了老身再說。',
   季冬: '三道菜加起來，一分不差！我回去要怎麼跟師父說？師父一定會笑我。',
 };
-const DUEL_DRAW_EMPEROR = '聖上說，兩邊的菜一樣好，匾先不題，等分出高下再說。';
+const DUEL_DRAW_EMPEROR = '聖上說兩邊的菜一樣好，匾先不題，等分出高下再說。';
 
 const Duel = {
   // ---------- 出題 ----------
@@ -196,7 +196,7 @@ const Duel = {
   ruleLines(dm) {
     const L = [];
     if (dm.taboo) L.push(`先說好，我今天不碰「${dm.taboo}」的東西。${TASTE_WORDS[dm.taboo]}的菜就別端上來了。`);
-    if (dm.feat) L.push(`還有，今天的主題是「${INGREDIENTS[dm.feat].name}」。三道菜裡，總得讓我吃到它。`);
+    if (dm.feat) L.push(`還有，今天的主題是「${INGREDIENTS[dm.feat].name}」。三道菜裡總得讓我吃到它。`);
     return L;
   },
   // v133：每月的主審輪流換人（MAIN_JUDGE133）；聖上、步千山這種自己帶評審的照舊
@@ -229,7 +229,7 @@ const Duel = {
     const fight = !this.sp && this.ch.fight && typeof Arena !== 'undefined';
     const pre = this.emperor ? EMPEROR.pre : !this.sp && m === 12 ? STORY.finalDuel : [];
     const lines = [...pre,
-      ...(pre.length ? [] : [['narr', '「砰」的一聲，客棧的門被人一把推開，門板撞在牆上，又彈了回來。']]),
+      ...(pre.length ? [] : [['narr', '「砰」的一聲，客棧的門被人一把推開，門板撞在牆上又彈了回來。']]),
       [{ name: this.ch.name, look: this.ch.look }, this.ch.intro],
       ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！【戰鬥系踢館】這回不比廚藝，比拳腳。` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
     ];
@@ -519,15 +519,15 @@ const Duel = {
     const cls = this.reactCls(score), hi = cls === 'r3' || cls === 'r4', lo = cls === 'r0' || cls === 'r1';
     const dm = this.dm || {};
     if (sc.note) {
-      if (sc.mul > 1) return `「……${sc.note}。${nm}這一口，我記住了。」`;
+      if (sc.mul > 1) return `「……${sc.note}。${nm}這一口我記住了。」`;
       return hi || cls === 'r2' ? `「${nm}的滋味是有的，可惜${sc.note}。」` : `「${sc.note}。${nm}還差了一截。」`;
     }
-    if (P['犯忌口']) return hi ? `「${nm}做得是好，可我說過，今天不碰「${dm.taboo}」的。」` : `「我說過，今天不碰「${dm.taboo}」的。」`;
+    if (P['犯忌口']) return hi ? `「${nm}做得是好，可我說過今天不碰「${dm.taboo}」的。」` : `「我說過今天不碰「${dm.taboo}」的。」`;
     if (P['手藝不足'] && P['手藝不足'] <= DUEL_BADHAND) return hi ? `「${nm}是好菜。掌勺的手再穩一點就好了。」` : `「${nm}是好菜，可惜火候差太多。掌勺的還撐不起它。」`;
     if (!dm.hint) {
       const tm = P['合口味'] || 0, cf = P['合種類'] || 0;
       if (tm && cf) {
-        if (lo) return `「${nm}，我想吃的就是這個。可惜，做得差了點。」`;
+        if (lo) return `「${nm}，我想吃的就是這個。可惜做得差了點。」`;
         return tm >= 36 ? `「就是這個！${nm}，正是我今天想吃的。」` : `「嗯，${nm}合我的胃口。」`;
       }
       if (!tm && !cf) return hi ? `「${nm}做得真好，只可惜不是我今天點的。」` : lo ? `「${nm}不是我今天想吃的，做得也普通。」` : `「${nm}……味道不壞，可不是我今天想吃的。」`;
@@ -543,9 +543,9 @@ const Duel = {
     const rough = !!(sc && sc.parts && sc.parts.some(([k, v]) => v < 0 && /手藝不足|生疏|火候不足/.test(k)));
     const J = this.judge(), self = this.emperor ? null : J.self !== undefined ? J.self : '老夫';
     if (score >= 160) return { cls: 'r4', act: U.pick(['評審屁股都離了椅子，眼睛還釘在盤子上！', '評審手中的筷子「啪」地斷成兩截！', '一口下去，評審放下筷子，拿袖子去揉眼睛，說是灶煙熏的。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，就這一口！', ...(self ? [`${self}活了這把歲數，今天才算吃過飯！`] : [])]) };
-    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛。菜早嚥下去了，腮幫子還在動。', '滿堂賓客跟著嚥了口口水。']), say: U.pick([...(rough ? [] : ['好！火候、刀工、滋味，樣樣到位！']), '妙啊！這一道，有功夫！', '香得我差點把舌頭吞下去。']) };
+    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉上眼睛。菜早嚥下去了，腮幫子還在動。', '滿堂賓客跟著嚥了口口水。']), say: U.pick([...(rough ? [] : ['好！火候、刀工、滋味，樣樣到位！']), '妙啊！這一道有功夫！', '香得我差點把舌頭吞下去。']) };
     if (score >= 90) return { cls: 'r2', act: U.pick(['評審沒說話，筷子又伸了過去。', '評審「嗯」了一聲。']), say: U.pick(['不錯，有幾分功夫。', '中規中矩，挑不出大毛病。']) };
-    if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下，嚥了，臉上看不出什麼。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
+    if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下就嚥了，臉上看不出什麼。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
     return { cls: 'r0', act: U.pick(['評審皺起眉頭，把筷子擱下了。', '評審的臉一陣青一陣白。']), say: U.pick(['這……下一道吧。', '可惜了這些好食材。']) };
   },
   cookTalk(rid, chefName, bad) {
@@ -706,7 +706,7 @@ const Duel = {
     else if (res.draw) lines.push(['narr', `平手。（總分 ${res.mine} : ${res.theirs}）獲得：${res.got.join('、')}。名聲 +${res.repDelta}`]);
     else if (res.close) lines.push(['narr', `惜敗……（總分 ${res.mine} : ${res.theirs}）只差一點就贏了。街坊都說這一場輸得漂亮，名聲沒有掉。掌勺的幾位廚藝進步了一點。`]);
     else lines.push(['narr', `守館失利……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝進步了一點。`]);
-    if (this.emperor && res.won) lines.push(['narr', '聖上提筆，題了四個字：「天下一味」。這塊御賜的匾，掛上了雲來客棧的大堂。']);
+    if (this.emperor && res.won) lines.push(['narr', '聖上提筆題了四個字：「天下一味」。這塊御賜的匾掛上了雲來客棧的大堂。']);
     // v133：掌勺的每個人各說一句，寫好的兩人組合先說（台詞在 story-09.js 的 v133talk）
     if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close, res.draw));
     else {

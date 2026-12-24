@@ -24,7 +24,7 @@ const BESTIARY_INFO = {
   emberling: '熔岩深淵裡飄蕩的火焰精魂，飄到哪裡，哪裡就燒起來。',
   lavagolem: '岩漿裹著黑曜石，長成了巨人，盤踞在熔岩深淵最深處。',
   // 古墓
-  wisp: '迷路的亡魂，大多沒有惡意。看見燈火，就一路跟著走。',
+  wisp: '迷路的亡魂，大多沒有惡意。看見燈火就一路跟著走。',
   wilddog: '在墓園一帶覓食的野狗，餓急了連人都敢咬。',
   vine: '吸了陰氣的老藤，會悄悄纏住路人的腳。根部常長著肥美的香菇。',
   owl: '半夜咕咕叫的貓頭鷹妖，最愛在人背後突然出聲。',
@@ -62,7 +62,7 @@ const BESTIARY_INFO = {
   meteorgolem: '天外隕石落在摘星台後化成的傀儡，身上還燒著星火。',
   skywolf: '天狼星墜地化成的巨狼，一出手就是連環兩爪。',
   oldsoldier: '千年前死在虎牢關前的士兵，到現在還守著城門。',
-  warhorse: '古戰場上失去主人的戰馬，鬃毛上燒著火，跑過的地方，草都焦了。',
+  warhorse: '古戰場上失去主人的戰馬，鬃毛上燒著火，跑過的地方草都焦了。',
   banneret: '至死不肯放下軍旗的旗手。旗在，人在。',
   halberdsoul: '虎牢古關上的戰魂，手持一柄月牙長戟，越打越狂。',
 };
@@ -95,8 +95,8 @@ const MONSTER_TALK = {
   foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不可辱。'], die: ['玄尾大人……'] },
   phantom: { enc: ['你心裡最怕什麼？我就是什麼。', '猜猜看，哪一個才是真的我？'], hurt: ['嘻嘻，打中的是影子喔。'], die: ['……被看穿了。'] },
   mist: { enc: ['迷路吧，永遠迷路吧……', '回不去了，回不去了……'], die: ['霧……散了。'] },
-  bamboospirit: { enc: ['這片竹林，不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……哪有那麼容易折斷！'], die: ['哼，竹子明年還會再長出來……'] },
-  owl: { enc: ['咕咕……今晚的獵物，就是你們。', '咕——回頭看看？'], die: ['咕……'] },
+  bamboospirit: { enc: ['這片竹林不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……哪有那麼容易折斷！'], die: ['哼，竹子明年還會再長出來……'] },
+  owl: { enc: ['咕咕……今晚的獵物就是你們。', '咕——回頭看看？'], die: ['咕……'] },
   vine: { enc: ['餓……好餓。', '沙沙……抓住了。'], die: ['……沙。'] },
   wraith: { enc: ['好冷，好冷啊……', '為什麼沒有人來找我……'], hurt: ['好痛……'], low: ['不要再丟下我……'], die: ['……謝謝。終於可以走了。'] },
   wisp: { enc: ['陪我……玩。', '你們也迷路了嗎……'], die: ['……要熄了。'] },
@@ -113,9 +113,9 @@ const MONSTER_TALK = {
   // —— 頭目 ——
   lavagolem: { start: ['……轟。誰吵醒我？', '熔岩……吞掉一切。'], hurt: ['……痛。'], low: ['岩漿……冷了。'], charge: ['轟隆隆隆——！'], die: ['終於……可以睡了。'], flee: ['……走吧。'] },
   zombieking: { start: ['誰……擾了本將軍的長眠？', '北疆的戰鼓……又響了嗎？'], hurt: ['好！再來！'], low: ['本將軍還不能倒下……'], charge: ['全軍——衝鋒！'], die: ['……終於可以卸甲了。'], flee: ['哼，懦夫。'] },
-  blackfox: { start: ['二十年了……又是人類。', '你們身上，有那隻白狐的味道。'], hurt: ['有點本事嘛。'], low: ['不……我不甘心！'], charge: ['看清楚——這才是妖狐的真本事！'], die: ['……月亮，還是那麼亮啊。'], flee: ['逃吧，逃得越遠越好。'] },
+  blackfox: { start: ['二十年了……又是人類。', '你們身上有那隻白狐的味道。'], hurt: ['有點本事嘛。'], low: ['不……我不甘心！'], charge: ['看清楚——這才是妖狐的真本事！'], die: ['……月亮，還是那麼亮啊。'], flee: ['逃吧，逃得越遠越好。'] },
   colossus: { start: ['地宮守衛，第零號。啟動。', '主人的工坊，不容侵犯。'], hurt: ['裝甲受損。啟動修復。'], low: ['主人的命令，無法完成……'], charge: ['能量充填：百分之百。'], die: ['……主人，您回來了嗎？'] },
-  swordsoul: { start: ['持劍者，報上名來。', '劍冢之中，只論劍，不論生死。'], hurt: ['不錯的一劍。'], low: ['原來我也會輸……'], charge: ['看劍！'], die: ['……替我，把劍帶出去吧。'], flee: ['劍心不定，回去再練吧。'] },
+  swordsoul: { start: ['持劍者，報上名來。', '劍冢之中，只論劍，不論生死。'], hurt: ['不錯的一劍。'], low: ['原來我也會輸……'], charge: ['看劍！'], die: ['……替我把劍帶出去吧。'], flee: ['劍心不定，回去再練吧。'] },
   halberdsoul: { start: ['來者何人！報上名來！', '吾之畫戟，久未飲血！'], hurt: ['痛快！痛快！'], low: ['哈哈哈……天下竟還有這等高手！'], charge: ['看吾畫戟——！'], die: ['……好。這一戰，吾輸得心服。'], flee: ['回來！與吾再戰三百回合！'] },
 };
 // 不會說話的妖物：依外形冒出心情或叫聲
@@ -369,8 +369,9 @@ const Bestiary = {
     const d = ENEMIES[id]; if (!d) return null;
     const T = MONSTER_TALK[id], P = MONSTER_TALK_P[ev] || [0, 0];
     const tx = (s) => (typeof Gender !== 'undefined' ? Gender.tx(s, 'npc') : s);
-    if (T && T[ev] && Math.random() < P[0]) return { text: tx(U.pick(T[ev])), talk: true };
-    if (T && ev === 'start' && T.enc && !d.boss && Math.random() < 0.3) return { text: tx(U.pick(T.enc)), talk: true };
+    const L = T && !d.boss ? Mon207.pick(id, ev) : T && T[ev];   // v207：每種妖物自己的句子、遇過很多次、某位夥伴在場（battle-11.js）
+    if (L && L.length && Math.random() < P[0] * (Mon207.wild(id) ? Mon207.TALKP : 1)) return { text: tx(U.pick(L)), talk: true };
+    if (T && ev === 'start' && T.enc && !d.boss && Math.random() < 0.2) return { text: tx(U.pick(T.enc)), talk: true };
     if (Math.random() >= P[1]) return null;
     // v126：先看妖物自己寫的 mood，再看畫法（v119 起熒光菌妖、地心火蓮的 spr 是 lizard，畫法卻是草木），最後才看 spr。
     //   以前只看 spr，v119 把 lizard 那組改成菇的台詞，赤鱗蜥王、赤焰螭這些蜥蜴也跟著冒「噗……噗……」

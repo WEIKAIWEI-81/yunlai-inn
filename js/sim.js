@@ -10,31 +10,31 @@ const LODGE_HOURS = { 14: 2, 15: 3, 16: 4, 17: 5, 18: 5, 19: 3 };
 
 // ---------- 客人的台詞（v7）：直接在頭上冒出對話氣泡 ----------
 const GUEST_LINES = {
-  arrive: ['好香啊！', '就這家吧！', '聽說這兒的菜不錯。', '肚子餓扁了……', '小二，有位子嗎？', '今天吃什麼好呢？'],
-  arriveLodge: ['天色晚了，住一宿吧。', '掌櫃的，有空房嗎？', '走了一天，腿都快斷了……'],
-  full: ['客滿了？下回再來……', '怎麼又沒位子！', '唉，生意也太好了吧。'],
-  noRoom: ['沒空房了？', '唉，只好再趕一段路了。'],
-  noDesk: ['櫃檯怎麼沒人？', '有人在嗎？……算了。'],
-  queueWait: ['還要等多久啊？', '前面的快一點嘛……', '餓得頭昏眼花……', '腳都站痠了。'],
-  queueQuit: ['不等了！', '什麼破店，哼！', '等到天黑啦！'],
-  order: ['來一份{dish}！', '我要{dish}！', '{dish}看起來不錯。', '小二，{dish}！'],
-  noMenu: ['沒有想吃的……', '太貴了，吃不起。'],
-  foodWait: ['菜怎麼還沒來？', '小二！我的菜呢？', '廚房睡著了嗎？'],
-  foodQuit: ['等這麼久，不吃了！', '拍桌！走人！'],
-  chatter: ['這湯頭真鮮！', '嗯～入口即化。', '掌櫃的真年輕啊。', '聽說後山礦坑鬧妖怪……', '再來一壺茶！', '這手藝，不輸京城！', '最近鎮上不太平啊。', '聽說有人要來踢館呢。'],
-  star5: ['好吃到想哭！', '這手藝，絕了！', '下次還要來！', '賓至如歸！'],
-  star4: ['味道真不錯。', '吃得很滿足。', '值這個價！'],
-  star3: ['還行吧。', '中規中矩。', '普普通通。'],
-  star2: ['這也叫菜？', '有點失望……', '下次不來了。'],
-  star1: ['難吃死了！', '什麼鬼東西！'],
-  star0: ['難吃死了！', '什麼鬼東西！'],
-  home: ['這是……家鄉的味道！', '跟我娘煮的一模一樣……'],
-  critic: ['嗯……（振筆疾書）', '有意思。', '這一道，我記下了。'],
-  checkin: ['住一晚，要乾淨的房。', '給我間安靜的房。', '有熱水嗎？'],
-  down: ['早啊！睡得真好。', '伸個懶腰～', '今天也要趕路囉。'],
-  downCheckout: ['該上路了。', '退房！', '住得挺好的。'],
-  back: ['回來了，累死我了。', '外頭好冷……', '今天收穫不錯！'],
-  lodgerMeal: ['先吃點東西再出門。', '早飯吃什麼好呢？'],
+  arrive: ['老遠就聞到香味了。', '就這家吧，人多的店錯不了。', '聽說這兒的菜不錯。', '餓扁了餓扁了……', '小二，有位子嗎？', '今天吃什麼好呢？', '來都來了，吃頓好的。'],
+  arriveLodge: ['天色晚了，住一宿吧。', '掌櫃的，還有空房嗎？', '走了一天，腿都不像自己的了。', '今晚就歇在這兒，明天再趕路。'],
+  full: ['又客滿？我下回早點來。', '一張空桌都沒有啊……', '生意這麼好，看來今天輪不到我。', '白跑一趟。'],
+  noRoom: ['一間都沒有了？', '唉，只好再趕一段路了。', '早知道先託人來訂房。'],
+  noDesk: ['櫃檯怎麼沒人？', '有人在嗎？……算了。', '喂——誰來招呼一聲？'],
+  queueWait: ['還要等多久啊？', '前面那桌怎麼還在喝茶……', '餓得頭昏眼花。', '腳都站痠了。', '聞得到吃不到，最難受。'],
+  queueQuit: ['不等了！我路上買個包子算了。', '再等下去天都黑了！', '我是來吃飯的，不是來罰站的！', '走了走了，換一家。'],
+  order: ['來一份{dish}！', '我要{dish}！', '{dish}看起來不錯。', '小二，{dish}！', '先上{dish}，不夠再叫。', '就{dish}吧，聽人說過好幾回了。'],
+  noMenu: ['翻來翻去，沒有想吃的。', '太貴了，吃不起。', '算了，回家煮麵。'],
+  foodWait: ['菜怎麼還沒來？', '小二！我的菜呢？', '茶都喝完兩壺了……', '廚房裡還有人在嗎？'],
+  foodQuit: ['等這麼久，不吃了！', '走了！我回家自己下麵！', '這桌菜你們留著自己吃吧！'],
+  chatter: ['這湯頭真鮮！', '一進嘴就化了，嚼都不用嚼。', '掌櫃的真年輕啊。', '聽說後山礦坑鬧妖怪，夜裡沒人敢走那條路。', '再來一壺茶！', '這手藝不輸京城！', '最近鎮上不太平啊。', '聽說有人要來踢館。', '這塊我留到最後吃。', '湯先別收，我還要喝。', '昨晚沒睡好，吃飽了回去補一覺。'],
+  star5: ['好吃到舌頭都要吞下去了！', '這手藝絕了！', '明天還來，後天也來！', '盤子是我舔乾淨的，別笑。'],
+  star4: ['味道真不錯。', '吃得很滿足。', '值這個價！', '下回帶朋友來。'],
+  star3: ['還行吧。', '不好不壞，填飽肚子。', '普普通通。', '跟路口那攤差不多。'],
+  star2: ['這也叫菜？', '白走這一趟……', '下次不來了。', '鹽是不是放了兩回？'],
+  star1: ['難吃死了！', '這什麼鬼東西！', '我的銀子啊……'],
+  star0: ['難吃死了！', '這什麼鬼東西！', '呸呸呸！'],
+  home: ['這是……家鄉的味道！', '跟我娘煮的一模一樣……', '好多年沒吃到這一味了。'],
+  critic: ['嗯……（振筆疾書）', '有意思。', '這一道我記下了。', '先別跟我說話，讓我再嚐一口。'],
+  checkin: ['住一晚，被子要曬過的。', '給我間安靜的房。', '有熱水嗎？想泡泡腳。', '別給我靠樓梯的那間。'],
+  down: ['早啊！一覺睡到天亮。', '伸個懶腰～', '今天也要趕路囉。', '樓下在煮什麼？香得我睡不著。'],
+  downCheckout: ['該上路了。', '掌櫃的，退房！', '住得挺好，下回路過再來。'],
+  back: ['回來了，累死我了。', '逛了一圈，鞋底都磨薄了。', '今天收穫不錯！'],
+  lodgerMeal: ['先吃點東西再出門。', '早飯吃什麼好呢？', '肚子比雞還早叫。'],
 };
 // 各種客人的口頭禪（有就優先抽）
 // v198：那個月才聽得到的閒話（月份 → 客人身分）。十一月：臘八的武林大會先有人提起（banquet.js 的群英宴）
@@ -47,14 +47,14 @@ const MONTH_CHATTER = {
   },
 };
 const GUEST_LINES_BY_TYPE = {
-  farmer: { chatter: ['砍了一早上的柴……', '這辣勁夠味！'] },
+  farmer: { chatter: ['砍了一早上的柴，手到現在還在抖。', '這辣勁夠味！'] },
   kid: { arrive: ['有甜的嗎？', '我要吃糖葫蘆！'], chatter: ['好甜好甜！', '娘說只能吃一碗……'] },
   scholar: { arrive: ['子曰：食不厭精。'], chatter: ['此味只應天上有。', '明年一定要考上……'] },
-  wanderer: { arrive: ['店家，好酒好菜儘管上！'], chatter: ['江湖路遠，難得一頓好飯。'] },
-  merchant: { chatter: ['這價錢……還算公道。', '最近銀兩不好賺啊。'] },
-  official: { arrive: ['本官微服出巡。'], chatter: ['嗯，有點意思。'] },
-  traveler: { chatter: ['走了三天三夜……', '這兒的風景真好。'] },
-  immortal: { arrive: ['這裡有仙氣。'], chatter: ['人間煙火，別有滋味。'] },
+  wanderer: { arrive: ['店家，好酒好菜儘管上！'], chatter: ['啃了半個月乾糧，總算吃到熱的。'] },
+  merchant: { chatter: ['這價錢……還算公道。', '最近銀子不好賺啊，跑三個鎮才賣掉一車。'] },
+  official: { arrive: ['本官微服出巡，不必聲張。'], chatter: ['嗯，有點意思。'] },
+  traveler: { chatter: ['走了三天三夜，總算能坐下來吃飯。', '這兒的風景真好。'] },
+  immortal: { arrive: ['這裡有仙氣。'], chatter: ['山上什麼都有，就是沒有這股油煙味。'] },
 };
 
 const Sim = {
@@ -404,6 +404,7 @@ const Sim = {
   speak(m, key, opt = {}) {
     if (!this.speechOn || !m || Math.random() > (opt.p == null ? 1 : opt.p)) return;
     let lines = Array.isArray(key) ? key : null;
+    if (!lines) lines = Guest207.lines(m, key);   // v207：這一桌的性子、天氣和時辰（inn-06.js）
     if (!lines) {
       const t = m.party && GUEST_LINES_BY_TYPE[m.party.type];
       lines = (t && t[key] && Math.random() < 0.6) ? t[key] : GUEST_LINES[key];
@@ -412,7 +413,7 @@ const Sim = {
     if (!lines || !lines.length) return;
     let text = U.pick(lines);
     if (opt.dish) text = text.split('{dish}').join(opt.dish);
-    this.speechQ.push({ m, text, pri: opt.pri == null ? 1 : opt.pri });
+    this.speechQ.push({ m, text, pri: opt.pri == null ? 1 : opt.pri, cls: Guest207.cls(m, key, text) });
     if (this.speechQ.length > 12) this.speechQ.shift();
   },
 
@@ -500,7 +501,7 @@ const Sim = {
       case 'eating':
         p.timer -= dt;
         if (Math.random() < dt * 0.02) { const m = U.pick(p.members); m.bubble = 'note'; m.bubbleT = 4; }
-        if (!p.chatted && Math.random() < dt * 0.025) { const mc = (MONTH_CHATTER[State.month()] || {})[p.type]; p.chatted = true; this.speak(U.pick(p.members), mc && Math.random() < 0.25 ? mc : 'chatter', { pri: 0 }); }
+        if (!p.chatted && Math.random() < dt * 0.025) { const mc = (MONTH_CHATTER[State.month()] || {})[p.type]; p.chatted = true; if (!Guest207.duo(this, p)) this.speak(U.pick(p.members), mc && Math.random() < 0.25 ? mc : 'chatter', { pri: 0 }); }
         if (p.timer <= 0) this.payAndLeave(p);
         break;
       case 'toDesk':

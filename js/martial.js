@@ -39,14 +39,14 @@ const WEAPONS = {
   // 珍品：夜探（中後段）、一周目的頭目
   qiushui:    { name: '秋水劍',     kind: '劍', tier: 3, wu: 15, agi: 4, lore: '劍身亮得像一泓秋水，照得出人影。' },
   zidian:     { name: '紫電符',     kind: '符', tier: 3, ling: 16, agi: 2, lore: '符紙上的硃砂是紫色的，畫好以後會劈啪作響。' },
-  xuanhammer: { name: '玄鐵重錘',   kind: '錘', tier: 3, wu: 19, def: 4, agi: -3, lore: '玄鐵鑄的錘子，放在桌上，桌腳會往下陷。' },
-  meteordart: { name: '流星鏢',     kind: '鏢', tier: 3, wu: 12, agi: 9, lore: '鏢尾繫著紅綢，一脫手，只看得見一道紅光。' },
+  xuanhammer: { name: '玄鐵重錘',   kind: '錘', tier: 3, wu: 19, def: 4, agi: -3, lore: '玄鐵鑄的錘子放在桌上，桌腳會往下陷。' },
+  meteordart: { name: '流星鏢',     kind: '鏢', tier: 3, wu: 12, agi: 9, lore: '鏢尾繫著紅綢，一脫手就只看得見一道紅光。' },
   jadefan:    { name: '白玉骨扇',   kind: '扇', tier: 3, ling: 13, agi: 5, lore: '扇骨是白玉磨的，搧起風來涼颼颼的。' },
   // 稀世：二周目的隱藏祕境、深層
   hanguang:   { name: '寒光劍',     kind: '劍', tier: 4, wu: 22, agi: 6, lore: '一出鞘，旁邊茶碗裡的熱氣先沒了。' },
   jiuxiao:    { name: '九霄雷符',   kind: '符', tier: 4, ling: 24, agi: 2, lore: '畫符的人在雷雨夜爬上山頂才畫成，符紙邊緣還有焦痕。' },
   zhenhai:    { name: '鎮海鐵棍',   kind: '棍', tier: 4, wu: 20, def: 8, lore: '本來是船家壓艙的鐵棍，揮起來帶著海風的聲音。' },
-  fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10, lore: '弓梢綁著一根火紅的長羽，一拉弦，羽毛就亮起來。' },
+  fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10, lore: '弓梢綁著一根火紅的長羽，一拉弦羽毛就亮起來。' },
   // 傳說：三周目的頭目
   taie:       { name: '太阿劍',     kind: '劍', tier: 5, wu: 30, agi: 8, lore: '傳說中的古劍，年歲沒人說得清，劍身上半點鏽都沒有。' },
   hunyuan:    { name: '混元珠',     kind: '珠', tier: 5, ling: 31, def: 6, lore: '一顆渾圓的珠子，湊近了看，裡頭有雲在轉。' },

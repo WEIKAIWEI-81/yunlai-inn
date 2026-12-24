@@ -36,7 +36,7 @@ const BANQUETS = [
     req: [{ cat: '甜品', n: 1 }, { cat: '茶酒', n: 1 }, { tier: 4, n: 1 }], served: 0.9, stars: 3.8, pay: 10000, rep: 200, fail: -400,
     host: { name: '縣衙師爺', look: { skin: '#e8c0a0', hair: '#2b2230', style: ['scholarcap', 'beard'], cloth: '#3a4a7a', clothS: '#2a3a5a', accent: '#c8a050', pants: '#2a2a3a' } },
     look: BQ_LOOK(['#2b2230', '#c8c4bc'], [['scholarcap', 'beard'], ['hat'], ['bun', 'flower']], ['#3a4a7a', '#7a3a2a', '#a07a2a'], '#c8a050'),
-    offer: ['中秋夜，縣太爺要宴請城裡的士紳賞月。大人點名，就要「雲來客棧」。', '來的都是有頭有臉的人物。辦好了，大人面上有光；辦砸了……你自己掂量。'] },
+    offer: ['中秋夜，縣太爺要宴請城裡的士紳賞月。大人點名就要「雲來客棧」。', '來的都是有頭有臉的人物。辦好了，大人面上有光；辦砸了……你自己掂量。'] },
   { id: 'chongyang', m: 9, d: 9, lv: 3, name: '王老太爺九十壽宴', guest: '壽宴長輩', likes: ['補', '清'], waves: 3, patience: 85,
     homes: { '家常': 2, '蒼嶺': 1, '雲澤': 1 },
     req: [{ cat: '蒸燉', n: 1 }, { tag: '補', n: 2 }], served: 0.9, stars: 3.6, pay: 6000, rep: 150, fail: -300,
@@ -48,7 +48,7 @@ const BANQUETS = [
     req: [{ cat: '燒烤', n: 1 }, { tag: '辣', n: 2 }, { tier: 4, n: 2 }], served: 0.92, stars: 3.9, pay: 16000, rep: 260, fail: -600,
     host: { name: '武林盟的使者', look: { skin: '#d39a72', hair: '#2b2230', style: ['ponytail', 'headband'], cloth: '#2a2a2a', clothS: '#1a1a1a', accent: '#c83a2a', pants: '#1a1a1a' } },
     look: BQ_LOOK(['#2b2230', '#5a3a28', '#c8c4bc'], [['hat'], ['ponytail', 'headband'], ['bald'], ['short']], ['#3a3a3a', '#5a3a3a', '#3a4a5a', '#7a2a2a'], '#b8a070'),
-    offer: ['臘八，武林大會在桃溪鎮散會。盟主有令：群英宴，就辦在天下名樓「雲來客棧」。', '四輪人馬，全是走南闖北的豪客，脾氣大，嘴還刁。辦砸了，整個江湖都會知道。'] },
+    offer: ['臘八，武林大會在桃溪鎮散會。盟主有令：群英宴就辦在天下名樓「雲來客棧」。', '四輪人馬，全是走南闖北的豪客，脾氣大，嘴還刁。辦砸了，整個江湖都會知道。'] },
 ];
 for (const b of BANQUETS) {
   GUEST_TYPES['bq_' + b.id] = { name: b.guest, budget: [70, 340], likes: b.likes, patience: b.patience, lodge: 0, weight: 0, minRep: 0, bq: true, homes: b.homes, look: b.look };

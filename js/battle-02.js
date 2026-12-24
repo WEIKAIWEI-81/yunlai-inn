@@ -122,7 +122,7 @@ const ARENA_RIVAL = {
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父臨終前跟我說，找到接得住我三刀的人，就把刀穗交給他。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年。沒有人接得住第一刀。'],
     [{ name: '醉武公', look: null }, '嗝……老夫跟她說這裡有人接得住，她就一路跟來了。你們可別讓老夫丟臉。'],
-    ['player', '那今天，就請姑娘出刀。'],
+    ['player', '那今天就請姑娘出刀。'],
   ],
   win: [
     ['narr', '三刀過後，厲寒衣站在原地，看著自己握刀的手，連刀都忘了收。'],
@@ -130,14 +130,14 @@ const ARENA_RIVAL = {
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人，會忘記自己為什麼要拔刀。他要我去找一個能讓我「慢下來」的地方。'],
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我以為他要我找的是對手。……他大概只是嫌我喝湯太快。'],
     ['narr', '她解下刀柄上的青穗，放在櫃檯上，又把那碗沒人動過的熱湯端起來，一口一口喝完了。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢，拿這條刀穗抵。明年四月，我再來喝。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢拿這條刀穗抵。明年四月我再來喝。'],
     ['player', '好。明年四月妳再來，我們把湯熱好了等妳。'],
     ['narr', '獲得飾品「寒衣刀穗」！'],
   ],
   again: [
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一回，我的刀慢了半分。這是好事。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一回我的刀慢了半分。這是好事。'],
     ['narr', '她放下一串銅錢，又要了一碗湯。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一碗，我慢慢喝。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一碗我慢慢喝。'],
   ],
   lose: [
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '還是沒有人接得住。'],

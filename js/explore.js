@@ -623,7 +623,8 @@ const Explore = {
     const A = Explore.monAnchor || (Explore.monAnchor = { mon: true, x: 240, y: 110 });
     A.t = performance.now();
     Explore.speechQ = Explore.speechQ || [];
-    Explore.speechQ.push({ m: A, text: t.text, pri: ENEMIES[id] && ENEMIES[id].boss ? 2 : 1, cls: t.mood ? 'mood mon' : 'mon' });
+    const text = ev === 'ko' ? Mon207.who(t.text) : t.text;   // v207：打倒一位夥伴時說的話
+    Explore.speechQ.push({ m: A, text, pri: ENEMIES[id] && ENEMIES[id].boss ? 2 : 1, cls: t.mood ? 'mood mon' : 'mon' + Mon207.cls(id, text) });
     if (Explore.speechQ.length > 6) Explore.speechQ.shift();
   },
   // 打中敵人：回傳傷害，被閃過回傳 -1。o.mag 術法｜o.holy 剋制技能｜o.broken 這一擊無視防禦｜o.counter 反擊

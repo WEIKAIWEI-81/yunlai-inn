@@ -1254,9 +1254,9 @@ const UI = {
     layer.style.fontSize = Math.max(10, Math.min(15, W / 34)) + 'px';
     const now = performance.now();
     while (Q.length) {
-      const q = Q.shift();
+      const q = Q.shift(), stay = (q.pri >= 2 ? 3200 : 2600) + Math.max(0, Math.min(24, q.text.length - 14)) * 70;   // v207：字多的句子多留一會兒
       const same = UI.speech.find(s => s.m === q.m);
-      if (same) { same.szW = 0; same.el.textContent = gx(q.text); same.until = now + (q.pri >= 2 ? 3200 : 2600); same.pri = q.pri; same.el.className = 'say' + (q.pri >= 2 ? ' big' : '') + (q.cls ? ' ' + q.cls : ''); continue; }
+      if (same) { same.szW = 0; same.el.textContent = gx(q.text); same.until = now + stay; same.pri = q.pri; same.el.className = 'say' + (q.pri >= 2 ? ' big' : '') + (q.cls ? ' ' + q.cls : ''); continue; }
       if (UI.speech.length >= 4) {
         const low = UI.speech.filter(s => s.pri < q.pri).sort((a, b) => a.until - b.until)[0];
         if (!low) continue;
@@ -1266,7 +1266,7 @@ const UI = {
       el.className = 'say' + (q.pri >= 2 ? ' big' : '') + (q.cls ? ' ' + q.cls : '');
       el.textContent = gx(q.text);
       layer.appendChild(el);
-      UI.speech.push({ m: q.m, el, until: now + (q.pri >= 2 ? 3200 : 2600), pri: q.pri });
+      UI.speech.push({ m: q.m, el, until: now + stay, pri: q.pri });
     }
     // v203：好幾個人同時說話，泡泡往上讓開，不疊在一起；營業時真的放不下，閒聊的那一句先藏著，等有位置再出來。也不蓋住右上角切換樓層的那排按鈕
     UI.speech.sort((a, b) => (b.pri || 0) - (a.pri || 0));   // 重要的先排位置

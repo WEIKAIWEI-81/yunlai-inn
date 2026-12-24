@@ -816,6 +816,7 @@ const HP42 = {
     if (!quiet && HP42.alive(r).length) {
       (r.koq = r.koq || []).push(id);   // 「誰倒下了」排在這一擊的紀錄後面
       if (Explore.emit) Explore.emit('down', { id });
+      Mon207.ko();   // v207：對手看到有人倒下，說一句
     }
   },
   revive(r, id, pct) {

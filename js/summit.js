@@ -117,7 +117,7 @@ Cookbook.build();
     const out = t0.call(Legends, id);
     if (id === 'guqu' && !had && G.companions.guqu && !G.recipes.nichangsoup) {
       State.learn('nichangsoup');
-      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」，我聽了三百年。我總覺得，它應該是甜的。'], ['narr', '顧曲哼一段，你下一樣料。哼到尾聲，剛好起鍋。學會了「霓裳羽衣羹」！']);
+      if (Array.isArray(out)) out.push(['guqu', '天上有一首曲子叫「霓裳羽衣」，我聽了三百年。我總覺得它應該是甜的。'], ['narr', '顧曲哼一段，你下一樣料。哼到尾聲，剛好起鍋。學會了「霓裳羽衣羹」！']);
     }
     return out;
   }, Legends);

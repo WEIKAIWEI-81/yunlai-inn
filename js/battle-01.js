@@ -330,7 +330,7 @@ const TRINKETS = {
   inkbead:    { name: '墨玉珠', lore: '黑得發亮的玉珠，握久了手心會涼。',   tier: 1, ling: 30, qi: 10, price: 200 },
   tigerclaw:  { name: '虎爪墜', lore: '山裡獵戶打虎留下的爪子，掛在身上壯膽。',   tier: 1, wu: 30, price: 180 },
   // 良品：飾品攤（三月起）
-  jadepei:    { name: '青玉佩', lore: '刻著雲紋的青玉佩，戴上了，走路都不好意思蹦。',   tier: 2, ling: 40, qi: 30, price: 720 },
+  jadepei:    { name: '青玉佩', lore: '刻著雲紋的青玉佩，戴上了走路都不好意思蹦。',   tier: 2, ling: 40, qi: 30, price: 720 },
   eagleeye:   { name: '鷹眼石', lore: '石頭中間一道金線，像一隻睜著的眼。',   tier: 2, per: 70, price: 700 },
   lightboots: { name: '輕雲履', lore: '鞋底薄得透光，踩在木樓梯上都聽不見響。',   tier: 2, spd: 70, price: 740 },
   softarmor:  { name: '軟蝟甲片', tier: 2, def: 70, price: 700 },
@@ -339,7 +339,7 @@ const TRINKETS = {
   qigourd:    { name: '聚氣葫蘆', lore: '巴掌大的葫蘆，拔開塞子，一股山霧的潮氣。', tier: 3, qi: 60, qiRegen: 4 },
   wolffang:   { name: '狼牙鍊', lore: '一串狼牙穿成的鍊子，戴著進村，狗都不敢叫。',   tier: 3, wu: 80, per: 40 },
   heartmirror:{ name: '護心鏡',   tier: 3, def: 110 },
-  cloudstep:  { name: '踏雲靴', lore: '靴底繡著雲紋，一縱身，比旁人高出一截。',   tier: 3, spd: 100, agi: 40 },
+  cloudstep:  { name: '踏雲靴', lore: '靴底繡著雲紋，一縱身就比旁人高出一截。',   tier: 3, spd: 100, agi: 40 },
   vanguard:   { name: '先鋒令', lore: '軍中先鋒的令牌。誰接了它，誰頭一個衝。',   tier: 3, order: 'first', wu: 60, per: 40, price: 1800, note: '先手' },   // v125：只有開戰第一回合先出手（拿掉之後每回合四成機會先出手，那一段在頭目戰反而拖累隊伍），加上武力 60、洞察 40
   rearguard:  { name: '殿後鐵牌', lore: '撤退時走在最後面的人掛的鐵牌，上面全是刀痕。', tier: 3, order: 'last', def: 80, wu: 40, price: 1800, note: '後手' },
   // 稀世：二周目的隱藏祕境、深層
