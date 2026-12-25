@@ -118,6 +118,12 @@ UI.onAct('myAct', function (a, ds, el, next) {
 
 **換頁和擋寫入（v208）**：遊戲中要重新整理或換網址，一律用 `State.leave(go, {text, back, stay})`，不要直接寫 `location.reload()`。存檔已經換成別份、還沒換頁的那段時間要擋住舊進度，用 `State.freeze()`，不要自己改 `Storage.prototype.setItem`。手機網路不穩時換頁會失敗、舊的頁面留在原地，以前擋住寫入的東西沒有還原，之後每次存檔都不見，畫面還說存好了。寫完存檔要用 `State.kept(鍵, 內容)` 讀回來比對，才能跟玩家說存好了。測試在 `docs/雲端存檔測試-工具-2026-12-24/` 的 t7、t8。
 
+**存檔留兩份（v210，state.js 的 `Store210`）**：iPhone 的瀏覽器會先收下 localStorage 的內容，過幾毫秒又整個退回舊的，也不報錯。所以 `yunlai_` 開頭的鍵和 `inncloud54` 每次寫入都會再寫一份到 IndexedDB（`inn_store210`），開遊戲時兩邊比對，用比較新的補另一邊。其他程式照常用 `localStorage.getItem／setItem／removeItem`，不用改寫法，只要記得：
+- 要列出有哪些鍵用 `Store210.keys()`，不要自己數 `localStorage.length`（被退回時會少）。
+- 要確定真的有留住用 `await Store210.sure(鍵)`：兩邊至少一邊有收到才是 true。
+- 開遊戲就要用到存檔的事，等 `Store210.ready`。
+- 掉了也沒關係的設定放進 `Store210.SKIP`。不要反覆寫一大塊沒用到的資料（像試寫空間）。
+
 ## 六、包很多層的函式
 
 ### 包裝已經改成分層表（2026-12-16）

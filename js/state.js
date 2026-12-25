@@ -8,6 +8,166 @@ const SAVE_BAD_KEY = 'yunlai_inn_save_v1_bad';   // 讀不出來的存檔備份�
 const SAVE_VER = 8;
 let G = null;
 
+// ===== [v210store] 存檔同時留兩份：localStorage 之外再寫一份 IndexedDB =====
+// 用途：iPhone 的瀏覽器會先收下存檔、過幾毫秒又整個退回原本的內容，也不報錯（WebKit 的錯誤 322337：反覆改寫超過 1 KB 的內容就會碰到）。
+//   作者 2026-12-24、12-25 三次「顯示上傳成功，存檔卻沒有更新」。這裡接在最底層，其他程式照常用 localStorage 就好：
+//   ・寫：localStorage 和 IndexedDB 都寫。這一頁寫過的內容記在 mem，之後讀到的一律是最後寫的那份，上傳雲端也是
+//   ・開遊戲：兩邊比對，用比較新的那一份補另一邊（check）。比完（ready）才收掉載入畫面、才跟雲端比對
+//   ・換頁之前先等 IndexedDB 寫完（State.leave）
+//   ・放在這裡（不是 sys 包）是因為要比所有讀寫存檔的程式先跑
+const Store210 = {
+  DB: 'inn_store210', ST: 'kv',
+  STAMP: 'inn_store210_n',   // localStorage 裡每一筆是什麼時候寫的、內容的指紋：比對哪一邊比較新
+  SKIP: ['yunlai_bgm', 'yunlai_bgm_files', 'yunlai_set43', 'yunlai_play42'],   // 設定、每 10 秒寫一次的遊戲時間：掉了也沒關係
+  WAIT: 5000,                // 開遊戲時最多等多久
+  mem: new Map(), todo: new Map(), safe: new Map(),   // 這一頁寫過的（null＝刪掉）｜還沒寫進 IndexedDB 的｜IndexedDB 已經收下的
+  raw: null, db: null, at: {}, n: 0, t: 0, fails: 0, last: Promise.resolve(false), ready: Promise.resolve(), fixed: 0,
+
+  has(k) { return /^(yunlai_|inncloud54)/.test(k) && !Store210.SKIP.includes(k); },
+  fp(v) { if (v == null) return '-'; let h = 0x811c9dc5; for (let i = 0; i < v.length; i++) { h ^= v.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); },
+  install() {
+    if (typeof window === 'undefined' || typeof Storage === 'undefined') return;
+    const S = Store210, P = Storage.prototype, gi = P.getItem, si = P.setItem, ri = P.removeItem;
+    let ls = null; try { ls = window.localStorage; } catch (e) { return; }
+    if (!(ls instanceof Storage)) return;
+    S.raw = { get: (k) => gi.call(ls, k), set: (k, v) => si.call(ls, k, v), del: (k) => ri.call(ls, k) };
+    try { S.at = JSON.parse(S.raw.get(S.STAMP) || '{}') || {}; } catch (e) { S.at = {}; }
+    P.getItem = function (k) { return this === ls && S.mem.has(String(k)) ? S.mem.get(String(k)) : gi.apply(this, arguments); };
+    P.setItem = function (k, v) {
+      const r = si.apply(this, arguments);   // 空間不夠會在這裡丟出錯誤，照舊由寫的人處理
+      if (this === ls && S.has(String(k))) S.put(String(k), String(v));
+      return r;
+    };
+    P.removeItem = function (k) {
+      const r = ri.apply(this, arguments);
+      if (this === ls && S.has(String(k))) S.put(String(k), null);
+      return r;
+    };
+    // 別的分頁寫了新的：這一頁跟著用新的
+    window.addEventListener('storage', (e) => {
+      if (e.storageArea !== ls) return;
+      if (e.key == null) { S.mem.clear(); S.todo.clear(); } else if (S.has(e.key)) { S.mem.delete(e.key); S.todo.delete(e.key); }
+    });
+    window.addEventListener('pagehide', () => { S.flush(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') S.flush(); });
+    S.ready = Promise.race([S.check().catch((e) => { Dbg.err(e, '存檔兩邊比對'); }), new Promise((r) => setTimeout(r, S.WAIT))]);
+  },
+  put(k, v) {
+    const S = Store210;
+    S.n = Math.max(S.n + 1, Date.now());
+    S.mem.set(k, v); S.todo.set(k, { v, n: S.n });
+    S.stamp(k, v, S.n); S.saveStamp();
+    if (!S.t) S.t = setTimeout(S.flush, 60);
+  },
+  stamp(k, v, n) { Store210.at[k] = [n, Store210.fp(v)]; },
+  saveStamp() { try { Store210.raw.set(Store210.STAMP, JSON.stringify(Store210.at)); } catch (e) { Dbg.err(e); } },
+
+  open() {
+    const S = Store210;
+    if (S.opening) return S.opening;
+    return (S.opening = new Promise((ok) => {
+      try {
+        if (typeof indexedDB === 'undefined') return ok(null);
+        const q = indexedDB.open(S.DB, 1);
+        q.onupgradeneeded = () => { q.result.createObjectStore(S.ST); };
+        q.onsuccess = () => { S.db = q.result; S.db.onclose = () => { S.db = null; S.opening = null; }; ok(S.db); };
+        q.onerror = q.onblocked = () => { S.opening = null; ok(null); };
+      } catch (e) { S.opening = null; Dbg.err(e); ok(null); }
+    }));
+  },
+  // 把還沒寫的寫進 IndexedDB。寫不進去就留著，晚一點連同資料庫重新打開再試。回傳有沒有全部寫好
+  flush() {
+    const S = Store210;
+    clearTimeout(S.t); S.t = 0;
+    if (!S.raw) return Promise.resolve(false);
+    if (!S.todo.size) return S.last;
+    const list = [...S.todo]; S.todo.clear();
+    const run = async () => {
+      const db = S.db || await S.open();
+      const ok = !!db && await new Promise((done) => {
+        try {
+          const tx = db.transaction(S.ST, 'readwrite', { durability: 'strict' }), st = tx.objectStore(S.ST);
+          for (const [k, x] of list) st.put({ v: x.v, n: x.n }, k);
+          tx.oncomplete = () => done(true);
+          tx.onerror = tx.onabort = () => done(false);
+        } catch (e) { Dbg.err(e); done(false); }
+      });
+      if (ok) { S.fails = 0; for (const [k, x] of list) S.safe.set(k, x.v); return true; }
+      for (const [k, x] of list) if (!S.todo.has(k) && S.mem.get(k) === x.v) S.todo.set(k, x);
+      try { if (S.db) S.db.close(); } catch (e) { Dbg.err(e); }
+      S.db = null; S.opening = null;
+      if (++S.fails <= 20 && !S.t) S.t = setTimeout(S.flush, Math.min(30000, 1000 * S.fails));
+      return false;
+    };
+    return (S.last = S.last.then(run, run));
+  },
+
+  // localStorage 這一筆是什麼時候的：存檔看裡面寫的時間，其他看指紋對不對得上
+  timeOf(k, v) {
+    const a = Store210.at[k];
+    let t = a && a[1] === Store210.fp(v) ? a[0] : 0, m = null;
+    if (v && k === SAVE_KEY) m = /"savedAt":(\d+)/.exec(v);
+    else if (v && /^yunlai_slot/.test(k)) m = /^\{"v":1,"t":(\d+)/.exec(v);
+    if (m) t = Math.max(t, +m[1]);
+    return t;
+  },
+  // 開遊戲：兩邊比對，比較新的補過去
+  async check() {
+    const S = Store210, db = await S.open();
+    if (!db) return;
+    const rows = await new Promise((ok) => {
+      const m = new Map(), q = db.transaction(S.ST, 'readonly').objectStore(S.ST).openCursor();
+      q.onsuccess = () => { const c = q.result; if (!c) return ok(m); m.set(String(c.key), c.value); c.continue(); };
+      q.onerror = () => ok(null);
+    });
+    if (!rows) return;
+    const fix = [], names = new Set(rows.keys());
+    for (const k of S.keys()) if (S.has(k)) names.add(k);
+    for (const r of rows.values()) S.n = Math.max(S.n, r.n);
+    for (const k of names) {
+      if (S.mem.has(k)) continue;   // 這一頁剛寫過，以這一頁的為準
+      const v = S.raw.get(k), r = rows.get(k), t = S.timeOf(k, v);
+      if (r && r.v === v) S.safe.set(k, v);
+      else if (!r || t > r.n) S.todo.set(k, { v, n: t || 1 });
+      else fix.push([k, r.v, r.n]);
+    }
+    // 等太久、玩家已經用舊的那份開始玩了：主存檔還沒寫過就換成新的，重新整理接著玩；已經寫過的以這一頁的為準（上面跳過了）
+    const live = typeof Game !== 'undefined' && Game.phase && Game.phase !== 'title';
+    if (fix.length && (!live || fix.some(x => x[0] === SAVE_KEY))) {
+      for (const [k, v, n] of fix) {
+        S.mem.set(k, v); S.safe.set(k, v); S.stamp(k, v, n);
+        try { if (v == null) S.raw.del(k); else S.raw.set(k, v); } catch (e) { Dbg.err(e); }
+      }
+      S.saveStamp(); S.fixed = fix.length;
+      if (live) Slot63.reload(1); else S.again();
+    }
+    if (S.todo.size) S.flush();
+  },
+  // 存檔換過以後，已經讀進記憶體的小紀錄重讀，標題畫面重畫
+  again() {
+    if (typeof Mask !== 'undefined') Mask._met = null;
+    if (typeof Regret !== 'undefined') Regret.st = null;
+    if (typeof Game !== 'undefined' && Game.phase === 'title' && document.querySelector('#overlay .title-screen')) Game.showTitle();
+  },
+  // 現在有哪些鍵（localStorage 被退回時，以這一頁寫的為準）
+  keys() {
+    const s = new Set();
+    for (let i = 0; i < localStorage.length; i++) s.add(localStorage.key(i));
+    for (const [k, v] of Store210.mem) { if (v == null) s.delete(k); else s.add(k); }
+    return [...s];
+  },
+  // 這一筆現在的內容，兩邊至少有一邊真的收下了嗎
+  async sure(k) {
+    const S = Store210;
+    if (!S.raw) return true;
+    const v = localStorage.getItem(k);
+    if (S.raw.get(k) === v) return true;
+    await S.flush();
+    return S.safe.has(k) && S.safe.get(k) === v;
+  },
+};
+Store210.install();
+
 const U = {
   rand: (a, b) => a + Math.random() * (b - a),
   randInt: (a, b) => Math.floor(a + Math.random() * (b - a + 1)),
@@ -237,7 +397,7 @@ const State = {
       catch (e) { if (typeof Regret !== 'undefined' && Regret.trim && Regret.trim()) continue; break; }
       if (!State.kept(SAVE_KEY, s)) { State.saveFail('lost'); return false; }
       State.saveErr = 0;
-      State.watch(s, g && g.savedAt);
+      State.watch(s);
       return true;
     }
     State.saveFail();
@@ -249,13 +409,11 @@ const State = {
   // 所以寫完一定讀回來比。沒寫進去就照實說，不能說「已存好」
   kept(k, v) { try { return localStorage.getItem(k) === v; } catch (e) { return false; } },
   // iPhone 的瀏覽器可能先收下、過一下才退回原本的內容（網頁收不到錯誤），所以過一秒再看一次主存檔。
-  // 變成比較舊的那一份才算（別的分頁寫了比較新的、存檔被刪掉都不算）
-  watch(v, at) {
+  // v210：兩個地方都沒有留住才算（見 Store210）
+  watch(v) {
     clearTimeout(State.watchT);
-    State.watchT = setTimeout(() => {
-      if (State.frozen || State.kept(SAVE_KEY, v)) return;
-      let g = null; try { g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { Dbg.err(e); }
-      if (!g || !(g.savedAt < at)) return;
+    State.watchT = setTimeout(async () => {
+      if (State.frozen || await Store210.sure(SAVE_KEY) || !State.kept(SAVE_KEY, v)) return;
       if (typeof Save106 !== 'undefined') Save106.sig = '';   // 下一次自動存檔要重寫，不能當成沒有變
       State.saveFail('lost');
       if (typeof Badge106 !== 'undefined') Badge106.show();
@@ -285,7 +443,8 @@ const State = {
       box(o.text || '正在重新整理……', '畫面會重新整理一次。', []);
       clearTimeout(State.leaveT);
       State.leaveT = setTimeout(fail, State.LEAVE);
-      try { go(); } catch (e) { console.error(e); }
+      // v210：等存檔在 IndexedDB 那邊寫完再走（最多一秒半）
+      Promise.race([Store210.flush(), new Promise((r) => setTimeout(r, 1500))]).catch((e) => { Dbg.err(e); }).then(() => { try { go(); } catch (e) { console.error(e); } });
     };
     const fail = () => box(off() ? '現在沒有網路' : '畫面沒有換過去', off() ? '重新整理要有網路。等連上網路再試一次。' : '可能是網路不穩。請確認有網路，再試一次。',
       (o.back ? [{ text: o.back, fn: () => { clearTimeout(State.leaveT); try { window.stop(); } catch (e) { Dbg.err(e); } State.frozen = false; o.stay && o.stay(); } }] : []).concat([{ text: '再試一次', cls: 'primary', fn: () => setTimeout(run, 0) }]));
@@ -297,7 +456,7 @@ const State = {
     State.saveErr = (State.saveErr || 0) + 1;
     State.saveWhy = why || '';
     // v205：以前只提醒第一次，之後都沒存進去也不知道；改成每隔一分鐘再提醒（手動存檔每次都提醒，畫面角落的小標也會一直寫著）
-    if (State.saveErr > 1 && Date.now() - State.failT < 60000) return;
+    if (why === 'lost' ? Date.now() - State.failT < 300000 : State.saveErr > 1 && Date.now() - State.failT < 60000) return;   // v210：沒有留住的提醒隔五分鐘，每次自動存檔都跳太吵
     State.failT = Date.now();
     if (typeof UI !== 'undefined' && UI.toast) UI.toast(why === 'lost' ? State.LOST : '存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
   },

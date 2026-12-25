@@ -61,9 +61,7 @@ const Cloud54 = {
 
   // ---------- 要同步的資料 ----------
   keys() {
-    const out = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k)) out.push(k); }
-    return out.sort();
+    return Store210.keys().filter(k => /^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k)).sort();   // v210：以這一頁寫的為準
   },
   hash(keys) {
     let h = 0x811c9dc5, n = 0;
@@ -94,6 +92,7 @@ const Cloud54 = {
     if (g) { o.has = true; o.name = g.playerName || ''; o.cycle = g.cycle || 1; o.day = g.day || 0; o.play = g.playMs || 0; o.at = Number.isFinite(g.savedAt) ? g.savedAt : 0; o.night = g.savedPhase === 'night'; o.money = Math.round(g.money || 0); o.rep = Math.round(g.rep || 0); }
     try { const p = keys[Cloud54.PLAY] && JSON.parse(keys[Cloud54.PLAY]); if (p && g && p.rid === g.rid42 && p.ms > o.play) o.play = p.ms; } catch (e) { Dbg.err(e); }
     try { const r = keys.yunlai_inn_clear_v1 && JSON.parse(keys.yunlai_inn_clear_v1); if (r && r.cycle) o.clr = r.cycle; } catch (e) { Dbg.err(e); }
+    for (const k of ['cycle', 'day', 'play', 'clr', 'money', 'rep']) if (o[k] != null) o[k] = Number.isFinite(+o[k]) ? +o[k] : 0;   // v210：這些會直接寫進畫面，只收數字
     return o;
   },
 
@@ -334,6 +333,7 @@ const Cloud54 = {
     Cloud54.poke(wait);
   },
   async sync(why) {
+    await Store210.ready;   // v210：這台裝置的兩份存檔先比完，才知道這台是哪一份
     if (!Cloud54.user) return;
     if (Cloud54.busy) { Cloud54.again = true; return; }
     if (!Cloud54.online()) { Cloud54.st = 'net'; Cloud54.refresh(); return; }   // v106：連上網（online 事件）再來
@@ -348,8 +348,8 @@ const Cloud54 = {
       if (remote && L && Cloud54.fp(local.keys) !== L.h) {
         if (L.n < Cloud54.SETTLE.length) await Cloud54.pull(remote, '已換成雲端的存檔', null, L.n + 1);
         else {
-          if (typeof UI !== 'undefined') UI.toast('雲端的存檔沒有存進這台裝置。請再選一次，或先用這台的進度。', 'bad');
-          Cloud54.ask(remote, local, 'cloud');
+          // v210：這台兩個地方都留不住，就不重新整理了，直接在這一頁換成雲端的（之後的進度照樣會傳到雲端）
+          if (!await Cloud54.pullHere(remote)) Cloud54.ask(remote, local, 'cloud');
         }
       } else if (!remote) {
         if (local.bare) Cloud54.done(null, local.h);
@@ -439,6 +439,20 @@ const Cloud54 = {
     State.leave(() => setTimeout(() => location.replace(url), wait), { text: '正在換成雲端的存檔……' });   // v208：沒換過去就請玩家再試一次
   },
 
+  // v210：不重新整理，直接在標題畫面換成雲端的存檔
+  async pullHere(doc) {
+    if (typeof Game === 'undefined' || Game.phase !== 'title') return false;
+    const keys = await Cloud54.payload(doc), put = {};
+    for (const [k, v] of Object.entries(keys)) if (/^yunlai_/.test(k) && !Cloud54.LOCAL_ONLY.includes(k) && typeof v === 'string') put[k] = v;
+    Cloud54.mergeAchv(put);
+    if (!State.swapStore(put, Cloud54.keys())) return false;
+    Cloud54.setMeta({ uid: Cloud54.user.uid, upd: doc.upd, h: Cloud54.hash(put), synced: true, at: Date.now(), lt: doc.t || Date.now(), pend: 0 });
+    Cloud54.pre = null; Cloud54.seen = true; Cloud54.st = 'ok';
+    Store210.again(); Cloud54.refresh();
+    UI.toast('已載入雲端的存檔', 'good');
+    return true;
+  },
+
   // ---------- 兩份進度不同：讓玩家挑 ----------
   async ask(remote, local, prefer) {
     Cloud54.hold = true; Cloud54.seen = true; Cloud54.st = 'hold'; Cloud54.refresh();
@@ -490,7 +504,9 @@ const Cloud54 = {
       await Cloud54.pull(remote, Game.phase === 'title' ? '已換成雲端的存檔' : '已換成雲端的存檔，按「繼續遊戲」接著玩');
     } catch (e) { Cloud54.busy = false; Cloud54.fail(e); }
   },
-  card(o, label, t, hi) {
+  card(o0, label, t, hi) {
+    const o = Object.assign({}, o0);
+    for (const k of ['cycle', 'day', 'play', 'clr', 'money', 'rep']) if (o[k] != null) o[k] = Number.isFinite(+o[k]) ? +o[k] : 0;   // v210：雲端附的摘要也一樣，只收數字
     const date = o.has && typeof State !== 'undefined' ? `第 ${o.day + 1} 天・${State.dateStr(o.day)}${o.night == null ? '' : o.night ? '・晚上' : '・早上'}` : '';
     const play = o.play && typeof Play42 !== 'undefined' ? Play42.fmt(o.play) : '';
     return `<div class="cl54-card ${hi ? 'hi' : ''}"><b>${label}</b>

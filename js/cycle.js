@@ -434,6 +434,8 @@ const Regret = {
   need() { let n = 0; try { n = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { Dbg.err(e); } return Math.max(120000, n * 2 + 60000); },
   // 還有沒有空位：試寫一塊比主存檔大一倍的暫存，寫得進去才算夠
   room() {
+    // v210：明顯還有位置就不試寫（每天寫一大塊再刪掉，iPhone 的存檔檔案會越長越大）。每家瀏覽器至少有 5 MB，一個字最多兩個位元組
+    try { let n = Regret.need(); for (const k of Store210.keys()) n += k.length + (localStorage.getItem(k) || '').length; if (n * 2 < 4500000) return true; } catch (e) { Dbg.err(e); }
     try { localStorage.setItem(Regret.PROBE, 'x'.repeat(Regret.need())); localStorage.removeItem(Regret.PROBE); return true; }
     catch (e) { try { localStorage.removeItem(Regret.PROBE); } catch (x) { Dbg.err(x); } return false; }
   },

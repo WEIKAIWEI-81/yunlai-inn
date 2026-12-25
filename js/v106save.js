@@ -93,11 +93,13 @@ const Save106 = {
   // label：「第 2 格」這種；after：結束後要做的事（回到存檔列表）；has：這台裝置真的留住這份存檔了嗎（v208，說「已存到」之前再看一次）
   upload(label, after, has) {
     const fin = () => { try { if (after) after(); } catch (e) { console.error(e); } };
-    const lost = () => {
-      UI.modal(`<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '好', cls: 'primary', fn: fin }], { cls: 's43-modal', noClose: true });
+    // v210：雲端收到了就講清楚，不要讓玩家以為進度不見了
+    const lost = (res) => {
+      UI.modal(res === 'ok' ? `<div class="cl106"><h3>已存到雲端</h3><p class="cl106-msg cl106-warn">這台裝置沒有把存檔收下來，不過雲端已經存好了。下次打開遊戲會換成雲端的。</p></div>`
+        : `<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '好', cls: 'primary', fn: fin }], { cls: 's43-modal', noClose: true });
       return 'lost';
     };
-    if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(() => { if (has && !has()) return lost(); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
+    if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(async () => { if (has && !await has()) return lost(); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
     UI.modal(`<div class="cl106"><h3>已存到${label}</h3>
       <p class="cl106-msg">已存在這台裝置，正在傳到雲端……</p>
       <div class="cl106-bar"><i style="width:8%"></i></div></div>`, [], { cls: 's43-modal', noClose: true });
@@ -110,10 +112,10 @@ const Save106 = {
     let tm = 0;
     const slow = new Promise(r => { tm = setTimeout(() => r('fail'), Save106.TIMEOUT); });
     const run = Promise.resolve().then(() => Cloud54.flush((k) => { const s = Save106.STEP[k]; if (s) set(s[0], s[1]); }));
-    return Promise.race([run, slow]).catch(() => 'fail').then((res) => {
+    return Promise.race([run, slow]).catch(() => 'fail').then(async (res) => {
       clearTimeout(tm);
       if (!Save106.MSG[res]) res = 'fail';
-      if (has && !has()) return lost();
+      if (has && !await has()) return lost(res);
       const good = res === 'ok';
       const btns = res === 'hold'
         ? [{ text: '之後再說', fn: fin }, { text: '現在選', cls: 'primary', fn: () => Cloud54.syncNow() }]
@@ -134,7 +136,7 @@ const Save106 = {
     if (!Save106.write()) return;   // 寫不進去時 State.write 自己會提醒（failT 歸零：手動存檔每次都提醒）
     if (typeof Cloud54 !== 'undefined' && Cloud54.poke && !Save106.logged()) Cloud54.poke();
     Save106.upload('第一格', () => { if (typeof Slot63 !== 'undefined') setTimeout(() => Slot63.open(), 0); },
-      () => { const g = Slot63.json(Slot63.get(SAVE_KEY)); return !!g && g.savedAt >= t0; });
+      async () => { const g = Slot63.json(Slot63.get(SAVE_KEY)); return !!g && g.savedAt >= t0 && await Store210.sure(SAVE_KEY); });
   },
 };
 

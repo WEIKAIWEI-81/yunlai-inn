@@ -174,7 +174,7 @@ const Slot63 = {
       if (!s) { UI.toast('第一格沒有存檔可以複製', 'bad'); return; }
       if (!Slot63.put(k, s)) { UI.toast(Slot63.lost ? State.LOST : '存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的存檔，空出一些位置。', 'bad'); return Slot63.after(); }
       // v106：有登入雲端就等雲端確認存好了才說存好
-      if (typeof Save106 !== 'undefined' && Save106.upload) return Save106.upload(`第 ${n} 格`, () => setTimeout(() => Slot63.open(), 0), () => State.kept(k, s));
+      if (typeof Save106 !== 'undefined' && Save106.upload) return Save106.upload(`第 ${n} 格`, () => setTimeout(() => Slot63.open(), 0), async () => State.kept(k, s) && await Store210.sure(k));
       Slot63.after(`已存到第 ${n} 格`);
     };
     const old = Slot63.info(Slot63.read(n));
@@ -351,7 +351,7 @@ const Slot63 = {
     try { mount(); } catch (e) { Dbg.err(e); }
     setTimeout(() => { try { mount(); } catch (e) { Dbg.err(e); } }, 600);
     // 其他檔案的包裝（晚上存檔接回晚上等）在載入後 30 毫秒才掛好，等它們掛完再接著玩
-    setTimeout(() => { try { Slot63.resume(); } catch (e) { console.error(e); } }, 250);
+    setTimeout(() => Store210.ready.then(() => { try { Slot63.resume(); } catch (e) { console.error(e); } }), 250);   // v210：兩份存檔比完再接著玩
   };
   if (document.readyState === 'complete') boot(); else Boot.onLoad(boot);
 })();
