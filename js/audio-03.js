@@ -1078,8 +1078,9 @@ const InnSnd = {
 //  ・音樂用程式合成（MIDI）的時候，曲子本身就帶著水滴、風鈴這些聲音，這裡就不再放同一種
 //  ・要改哪一層：SCENE 裡一層一行。ev 的寫法是 [聲音, 大小, 最短隔幾秒, 最長隔幾秒, 選項]；選項 far＝遠遠的、season＝哪幾季才有（0 春～3 冬）、on＝什麼時候才有
 const Amb180 = {
-  LEVEL: 1.4,        // 整體大小（v209：原本 1，多數地方比音樂小太多，等於聽不到）
-  UP: { inn: 4, st_bake: 0.79, q4: 1.65, y2b: 0.67, j2: 0.81, x1: 0.87, h4b: 0.6, yq2: 0.72, rain: 0.6, out_rest: 2.02, st_race: 0.62, st_house: 1.26, g8: 1.15, y3: 0.73, j2b: 1.35, x2: 1.14, h1: 0.6, h5: 0.6, w4b: 0.8, gx4: 1.41, jy3: 1.12, jl5: 0.68, inn_day: 1.88, st_well: 1.97, st_boat: 0.78, st_hill: 1.15, river: 0.74, q6: 0.72, g4: 0.86, f1: 0.85, j3: 0.68, h2: 0.6, w5: 0.81, gx4b: 1.77, yq3: 0.82, st_town: 1.27, st_fog: 0.72, q1: 0.78, q6b: 1.39, g5: 1.15, f2: 0.61, f7: 0.7, y4b: 2.14, x3: 1.4, h2b: 0.8, gx1: 1.69, gx5: 1.25, jy4b: 0.81, jl1: 1.15, inn_up: 2.1, st_alley: 1.75, st_creek: 0.81, st_wood: 0.76, q2: 1.88, g6: 0.74, f3: 0.76, y1: 1.93, y5: 1.3, j4b: 0.72, x4: 1.22, h3: 0.72, w2b: 0.6, gx2: 1.35, jy1: 1.15, jy5: 0.7, jl2: 0.87, out_front: 1.8, st_yard: 1.13, st_snow: 0.6, mk_gate: 1.2, q3: 0.75, g7: 1.39, j1: 0.77, j5: 0.67, x4b: 1.24, h4: 0.72, gx2b: 1.97, jy2: 0.6, yq1: 0.78 },            // v209：這一層另外再大或再小幾倍（量過以後讓每一層差不多大；鏡淵、終局迴廊本來就該安靜，只補一半）
+  LEVEL: 1.4,        // 偶爾響一下的聲音的大小（一直墊著的底看下面的 LOW）
+  LOW: { inn: 0.83, out_front: 0.66, st_alley: 0.3, st_fog: 0.62, st_hill: 0.46, mk_dock: 0.67, q4: 0.36, g1: 0.52, g6: 0.66, f2: 0.7, f6b: 0.38, y3: 0.78, j2: 0.65, x4: 0.46, h2b: 0.6, w1: 0.56, w4b: 0.53, gx3: 0.73, jy5: 0.84, jl1: 0.45, rain: 0.94, out_farm: 0.66, st_yard: 0.52, st_creek: 0.64, st_peak: 0.77, river: 0.74, q5: 0.62, g2: 0.71, g7: 0.53, f3: 0.71, y4: 0.64, j2b: 0.51, x1: 0.88, x4b: 0.41, h3: 0.67, w2: 0.51, w5: 0.94, gx4: 0.43, jy2b: 0.6, jl2: 0.56, inn_day: 0.79, out_rest: 0.71, st_bake: 0.35, st_snow: 0.59, st_wood: 0.56, q1: 0.68, q6: 0.79, g3: 0.52, g7b: 0.68, f4: 0.54, y1: 0.33, y4b: 0.3, x2: 0.56, x5: 0.52, h4: 0.63, w2b: 0.83, gx1: 0.35, gx4b: 0.34, jy3: 0.46, jl3: 0.6, inn_night: 0.63, st_well: 0.31, st_race: 0.5, st_congee: 0.26, mk_gate: 0.31, q2: 0.32, q6b: 0.38, g4: 0.85, g8: 0.61, f5: 0.46, y2: 0.54, y5: 0.43, j4: 0.4, x2b: 0.6, h4b: 0.78, w3: 0.57, gx2: 0.41, gx5: 0.48, jy4: 0.6, yq2b: 0.52, jl4: 0.68, inn_up: 0.45, st_town: 0.27, st_boat: 0.47, st_house: 0.38, market: 0.62, q3: 0.81, q7: 0.52, g5: 0.44, f1: 0.5, f6: 0.77, y2b: 0.94, j4b: 0.59, x3: 0.41, h2: 0.8, h5: 0.76, w4: 0.77, gx2b: 0.31, jy1: 0.52, jy4b: 0.76, yq3: 0.93, jl5: 0.66 },           // v209b：一直墊著的底（風、水、火）每一處再乘幾倍。作者說更新後背後一直有雜聲、像風聲，所以全部降回 45y 的大小或更小；調的時候用 底聲.js 量
+  UP: { inn: 0.85, st_bake: 0.79, q4: 1.65, y2b: 0.67, j2: 0.81, x1: 0.87, h4b: 0.6, yq2: 0.72, rain: 0.6, out_rest: 1, st_race: 0.62, st_house: 1.26, g8: 1.15, y3: 0.73, j2b: 1.35, x2: 1.14, h1: 0.6, h5: 0.6, w4b: 0.8, gx4: 1.41, jy3: 1.12, jl5: 0.68, inn_day: 0.8, st_well: 1.97, st_boat: 0.78, st_hill: 1.15, river: 0.74, q6: 0.72, g4: 0.86, f1: 0.85, j3: 0.68, h2: 0.6, w5: 0.81, gx4b: 1.77, yq3: 0.82, st_town: 1.27, st_fog: 0.72, q1: 0.78, q6b: 1.39, g5: 1.15, f2: 0.61, f7: 0.7, y4b: 2.14, x3: 1.4, h2b: 0.8, gx1: 1.69, gx5: 1.25, jy4b: 0.81, jl1: 1.15, inn_up: 1, st_alley: 1.75, st_creek: 0.81, st_wood: 0.76, q2: 1.88, g6: 0.74, f3: 0.76, y1: 1.93, y5: 1.3, j4b: 0.72, x4: 1.22, h3: 0.72, w2b: 0.6, gx2: 1.35, jy1: 1.15, jy5: 0.7, jl2: 0.87, out_front: 1, st_yard: 1.13, st_snow: 0.6, mk_gate: 1.2, q3: 0.75, g7: 1.39, j1: 0.77, j5: 0.67, x4b: 1.24, h4: 0.72, gx2b: 1.97, jy2: 0.6, yq1: 0.78 },            // v209：這一層另外再大或再小幾倍（量過以後讓每一層差不多大；鏡淵、終局迴廊本來就該安靜，只補一半）
   cur: null, id: null, at: null, last: {}, gap: {}, timer: 0, bufs: {},
   force: null,       // 試聽用：主控台打 Amb180.force = 'q5' 就一直放那一層，打 Amb180.force = null 恢復
 
@@ -1128,7 +1129,7 @@ const Amb180 = {
     A.out.gain.setValueAtTime(0, t); A.out.gain.setTargetAtTime(lv, t + 0.25, 0.9);
     A.wet.gain.setValueAtTime(0, t); A.wet.gain.setTargetAtTime((D.wet ?? 0.5) * lv, t + 0.25, 0.9);
     A.out.connect(Synth.sfxBus); A.wet.connect(Synth.verb);
-    for (const [k, v, on] of D.bed || []) Amb180.BED[k](A, v, on || null);
+    for (const [k, v, on] of D.bed || []) Amb180.BED[k](A, v * (Amb180.LOW[id] ?? 1), on || null);
     (D.ev || []).forEach((e, i) => { A.next[i] = t + 0.8 + Math.random() * e[3] * 0.7; });
     return A;
   },
@@ -1146,6 +1147,12 @@ const Amb180 = {
     for (const L of A.loops) {
       const m = L.on ? L.on() : 1;
       if (t < L.next && m === L.m) continue;
+      if (L.lull) {                                            // v209b：風吹一陣就停一段，停的時候完全沒有聲音
+        if (t >= L.next) { L.up = !L.up; L.next = t + (L.up ? rnd(4, 8) : rnd(9, 22)); }
+        L.g.gain.setTargetAtTime(L.up ? L.v * m * rnd(0.5, 1) : 0, t, L.up ? 1.5 : 1.9);
+        if (L.f && L.up) L.f.frequency.setTargetAtTime(rnd(L.fr[0], L.fr[1]), t, 2.5);
+        L.m = m; continue;
+      }
       const T = rnd(L.T[0], L.T[1]);
       L.g.gain.setTargetAtTime(L.v * m * rnd(L.sw, 1), t, m === L.m ? T * 0.4 : 0.5);
       if (L.f) L.f.frequency.setTargetAtTime(rnd(L.fr[0], L.fr[1]), t, T * 0.45);
@@ -1235,22 +1242,22 @@ const Amb180 = {
   loop(A, kind, rate, type, f, q, v, o) {
     o = o || {};
     const C = Synth.ctx, g = C.createGain(), fl = Synth.filt(type, f, q, g);
-    g.gain.value = o.on ? 0 : v * 0.7; g.connect(A.out); if (A.wet) g.connect(A.wet);
+    g.gain.value = o.on || o.lull ? 0 : v * 0.7; g.connect(A.out); if (A.wet) g.connect(A.wet);
     const own = kind !== 'white';
     [[rate, -0.5], [rate * 1.37, 0.5]].forEach(([r, p]) => {
       const s = C.createBufferSource(); s.buffer = own ? Amb180.buf(kind) : Synth.noises[kind]; s.loop = true; s.playbackRate.value = r;
       if (C.createStereoPanner && !o.mono) { const pn = C.createStereoPanner(); pn.pan.value = p; s.connect(pn); pn.connect(fl); } else s.connect(fl);
       s.start(C.currentTime, Math.random() * (s.buffer.duration - 0.1)); A.srcs.push(s);
     });
-    A.loops.push({ g, v, sw: o.sw ?? 0.45, T: o.T || [2.5, 7], f: o.fr ? fl : null, fr: o.fr, on: o.on || null, m: o.on ? -1 : 1, next: 0 });
+    A.loops.push({ g, v, sw: o.sw ?? 0.45, T: o.T || [2.5, 7], f: o.fr ? fl : null, fr: o.fr, on: o.on || null, m: o.on ? -1 : 1, next: 0, lull: !!o.lull, up: Math.random() < 0.6 });
   },
   BED: {
-    wind(A, v, on) { Amb180.loop(A, 'pink', 0.55, 'bandpass', 420, 0.7, v * 0.19, { fr: [240, 760], sw: 0.25, on }); },                       // 山風
-    high(A, v, on) { Amb180.loop(A, 'pink', 0.7, 'bandpass', 900, 1.6, v * 0.16, { fr: [560, 1500], sw: 0.15, T: [2, 6], on }); Amb180.BED.wind(A, v * 0.6, on); },   // 高處的風，多一點呼嘯
+    wind(A, v, on) { Amb180.loop(A, 'pink', 0.55, 'bandpass', 420, 0.7, v * 0.19, { fr: [240, 760], sw: 0.25, on, lull: 1 }); },                       // 山風
+    high(A, v, on) { Amb180.loop(A, 'pink', 0.7, 'bandpass', 900, 1.6, v * 0.16, { fr: [560, 1500], sw: 0.15, T: [2, 6], on, lull: 1 }); Amb180.BED.wind(A, v * 0.6, on); },   // 高處的風，多一點呼嘯
     cave(A, v, on) { Amb180.loop(A, 'brown', 0.5, 'lowpass', 260, 0.7, v * 0.13, { fr: [170, 340], sw: 0.6, on }); Amb180.loop(A, 'pink', 0.4, 'bandpass', 330, 5, v * 0.13, { fr: [260, 420], sw: 0.2, on }); },   // 洞裡空空的迴響
-    air(A, v, on) { Amb180.loop(A, 'pink', 0.45, 'bandpass', 620, 7, v * 0.32, { fr: [520, 760], sw: 0.15, T: [4, 9], on }); },                    // 很靜的地方，一點點空氣聲
-    leaf(A, v, on) { Amb180.loop(A, 'pink', 0.8, 'bandpass', 2100, 0.55, v * 0.17, { fr: [1500, 2900], sw: 0.12, T: [1.6, 5], on }); },            // 樹葉、竹葉（v209：最上面那一段嘶嘶聲拿掉）
-    snow(A, v, on) { Amb180.loop(A, 'pink', 0.4, 'bandpass', 330, 0.9, v * 0.24, { fr: [220, 480], sw: 0.3, T: [3, 9], on }); },                  // v209：下雪天，風悶悶的，別的聲音都少了
+    air(A, v, on) { Amb180.loop(A, 'pink', 0.45, 'bandpass', 620, 7, v * 0.32, { fr: [520, 760], sw: 0.15, T: [4, 9], on, lull: 1 }); },                    // 很靜的地方，一點點空氣聲
+    leaf(A, v, on) { Amb180.loop(A, 'pink', 0.8, 'bandpass', 2100, 0.55, v * 0.17, { fr: [1500, 2900], sw: 0.12, T: [1.6, 5], on, lull: 1 }); },            // 樹葉、竹葉（v209：最上面那一段嘶嘶聲拿掉）
+    snow(A, v, on) { Amb180.loop(A, 'pink', 0.4, 'bandpass', 330, 0.9, v * 0.24, { fr: [220, 480], sw: 0.3, T: [3, 9], on, lull: 1 }); },                  // v209：下雪天，風悶悶的，別的聲音都少了
     stream(A, v, on) { Amb180.loop(A, 'pink', 1, 'bandpass', 1000, 0.7, v * 0.12, { fr: [800, 1350], sw: 0.7, T: [0.8, 2.2], on }); Amb180.loop(A, 'pink', 0.6, 'bandpass', 380, 1, v * 0.1, { sw: 0.7, T: [1, 3], on }); },   // 流動的水
     fall(A, v, on) { Amb180.loop(A, 'pink', 0.9, 'lowpass', 2200, 0.4, v * 0.1, { fr: [1700, 2700], sw: 0.8, on }); Amb180.loop(A, 'brown', 0.8, 'lowpass', 420, 0.6, v * 0.08, { sw: 0.75, on }); },   // 瀑布
     lake(A, v, on) { Amb180.loop(A, 'pink', 0.45, 'lowpass', 520, 0.6, v * 0.17, { fr: [300, 800], sw: 0.2, T: [1.8, 4], on }); },               // 靜靜的水面拍岸
@@ -1316,8 +1323,8 @@ const Amb180 = {
   EV.crack = [4, (t, d) => I().crack(t, 1, d)];
   EV.glint = [1.3, (t, d) => { const N = [84, 86, 88, 91, 93, 96]; let x = t; for (let i = int(1, 3); i > 0; i--) { clang(d, x, Synth.hz(N[int(0, 5)]), rnd(1, 1.7), 0.05, 0.7, [1, 2.0, 3.01]); x += rnd(0.12, 0.45); } }];
   // 風、鈴、鐘、劍
-  EV.gust = [2, (t, d) => { const T = rnd(2.6, 4.4); nz(d, t, T, { type: 'bandpass', f0: rnd(300, 420), f1: rnd(700, 1100), sw: T * 0.5, q: 1.4, v: 0.22, a: T * 0.45, kind: 'pink', wet: 0.2 }); }];
-  EV.rustle = [3.2, (t, d) => { const T = rnd(1, 2); nz(d, t, T, { type: 'highpass', f0: 2400, f1: 3600, v: 0.1, a: T * 0.4, kind: 'pink' }); nz(d, t, T * 0.9, { type: 'bandpass', f0: 3600, q: 0.7, v: 0.07, a: T * 0.4, kind: 'grain' }); }];
+  EV.gust = [1.2, (t, d) => { const T = rnd(2.6, 4.4); nz(d, t, T, { type: 'bandpass', f0: rnd(300, 420), f1: rnd(700, 1100), sw: T * 0.5, q: 1.4, v: 0.22, a: T * 0.45, kind: 'pink', wet: 0.2 }); }];
+  EV.rustle = [2, (t, d) => { const T = rnd(1, 2); nz(d, t, T, { type: 'highpass', f0: 2400, f1: 3600, v: 0.1, a: T * 0.4, kind: 'pink' }); nz(d, t, T * 0.9, { type: 'bandpass', f0: 3600, q: 0.7, v: 0.07, a: T * 0.4, kind: 'grain' }); }];
   EV.chime = [1.7, (t, d) => { let x = t; for (let i = int(1, 3); i > 0; i--) { I().chime(x, 1, d); x += rnd(0.1, 0.5); } }];
   EV.stone = [0.49, (t, d) => clang(d, t, rnd(700, 860), 2.6, 0.1, 0.7, [1, 2.71, 5.1])];                                   // 遠遠一聲磬
   EV.bell = [0.27, (t, d) => { clang(d, t, 196, 3.6, 0.17, 0.7, [1, 2.0, 2.42, 3.02, 4.2]); tone(d, t, 3.2, { type: 'hollow', f0: 98, v: 0.09, a: 0.08, wet: 0.5 }); }];
@@ -1360,19 +1367,19 @@ const Amb180 = {
   const paid = { on: () => !Sim.paused && !!Sim.deskHere() && seated() > 0 };
   Object.assign(Amb180.SCENE, {
     // —— 客棧 ——
-    inn: { wet: 0.12, bed: [['folk', 0.55, () => Math.min(1, seated() / 14)], ['fire', 0.3, () => (cooks() ? 1 : 0.35)], ['pan', 0.6, () => (Sim.paused ? 0 : Math.min(1, cooks() / 2))], ['rain', 0.45, rain], ['snow', 0.4, snow]],
+    inn: { wet: 0.12, bed: [['rain', 0.45, rain]],
       ev: [['clink', 0.5, 3, 9, eating], ['chop', 0.4, 7, 18, cooking], ['toss', 0.5, 6, 15, cooking], ['dish', 0.55, 1.6, 4, washing], ['abacus', 0.35, 14, 34, paid]] },
     rain: { wet: 0.15, bed: [['rain', 0.7]], ev: [['drip', 0.5, 2, 6]] },
     // v209：還沒開門的早上（街上遠遠的人聲、鳥、掃地）、關門以後（爐火、蟲、更夫）、樓上
-    inn_day: { wet: 0.15, bed: [['folk', 0.22, () => (snow() ? 0.4 : 1) + Math.min(2, diners() / 4)], ['wind', 0.16], ['fire', 0.16], ['rain', 0.5, rain], ['snow', 0.7, snow]],
-      ev: [['songbird', 0.5, 9, 26, bird], ['steps', 0.35, 20, 50, far], ['broom', 0.4, 30, 75, { day: 1, dry: 1, far: 1 }], ['chime', 0.3, 26, 60, far], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
-    inn_night: { wet: 0.2, bed: [['air', 0.35], ['fire', 0.42], ['folk', 0.3, () => Math.min(2, diners() / 4)], ['rain', 0.5, rain], ['snow', 0.8, snow]],
-      ev: [['cricket', 0.5, 5, 16, Object.assign({ far: 1 }, summer)], ['frog', 0.3, 18, 44, Object.assign({ far: 1 }, frogs)], ['creak', 0.35, 20, 50], ['owl', 0.35, 45, 110, nbird], ['clapper', 0.35, 70, 160, { far: 1, night: 1 }], ['dogs', 0.3, 90, 220, { far: 1, night: 1 }], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
-    inn_up: { wet: 0.2, bed: [['air', 0.45], ['folk', 0.14, () => (Sim.active ? 1.6 : 0.3)], ['rain', 0.7, rain], ['snow', 0.6, snow]], ev: [['creak', 0.45, 10, 28], ['steps', 0.3, 22, 50, far], ['cricket', 0.35, 8, 22, Object.assign({ far: 1 }, summer)], ['songbird', 0.4, 14, 36, bird]] },
+    inn_day: { wet: 0.15, bed: [['rain', 0.5, rain]],
+      ev: [['songbird', 0.35, 9, 26, bird], ['steps', 0.7, 20, 50, far], ['broom', 0.8, 30, 75, { day: 1, dry: 1, far: 1 }], ['chime', 0.3, 26, 60, far], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
+    inn_night: { wet: 0.2, bed: [['rain', 0.5, rain]],
+      ev: [['cricket', 0.35, 5, 16, Object.assign({ far: 1 }, summer)], ['frog', 0.3, 18, 44, Object.assign({ far: 1 }, frogs)], ['creak', 0.35, 20, 50], ['owl', 0.35, 45, 110, nbird], ['clapper', 0.35, 70, 160, { far: 1, night: 1 }], ['dogs', 0.3, 90, 220, { far: 1, night: 1 }], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
+    inn_up: { wet: 0.2, bed: [['rain', 0.7, rain]], ev: [['creak', 0.45, 10, 28], ['steps', 0.6, 22, 50, far], ['cricket', 0.28, 8, 22, Object.assign({ far: 1 }, summer)], ['songbird', 0.3, 14, 36, bird]] },
     // —— 劇情演出的外景 ——
-    out_front: { wet: 0.3, bed: [['wind', 0.35, calm], ['folk', 0.3, () => (Amb180.dark() ? 0.15 : 1) + crowdN() / 5], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.5, 6, 16, summer], ['chime', 0.4, 12, 30, far], ['songbird', 0.5, 8, 22, bird], ['steps', 0.45, 11, 28, { day: 1, far: 1 }]] },
-    out_farm: { wet: 0.25, bed: [['leaf', 0.45, calm], ['wind', 0.2], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.55, 5, 14, summer], ['rustle', 0.4, 9, 22, { dry: 1 }], ['songbird', 0.6, 6, 18, bird], ['frog', 0.45, 10, 26, frogs]] },
-    out_rest: { wet: 0.22, bed: [['leaf', 0.3, calm], ['wind', 0.22], ['stream', 0.3, () => ((G.decor.hotspring || G.decor.rockery) && !snow() ? 1 : 0)], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.55, 5, 14, summer], ['songbird', 0.6, 6, 18, bird], ['flag', 0.35, 14, 34, { day: 1, dry: 1 }], ['chop', 0.3, 40, 90, { day: 1, far: 1 }]] },
+    out_front: { wet: 0.3, bed: [['rain', 0.6, rain]], ev: [['cricket', 0.35, 6, 16, summer], ['chime', 0.4, 12, 30, far], ['songbird', 0.35, 8, 22, bird], ['steps', 0.45, 11, 28, { day: 1, far: 1 }]] },
+    out_farm: { wet: 0.25, bed: [['rain', 0.6, rain]], ev: [['cricket', 0.4, 5, 14, summer], ['rustle', 0.3, 9, 22, { dry: 1 }], ['songbird', 0.4, 6, 18, bird], ['frog', 0.45, 10, 26, frogs]] },
+    out_rest: { wet: 0.22, bed: [['stream', 0.3, () => ((G.decor.hotspring || G.decor.rockery) && !snow() ? 1 : 0)], ['rain', 0.6, rain]], ev: [['cricket', 0.4, 5, 14, summer], ['songbird', 0.4, 6, 18, bird], ['flag', 0.35, 14, 34, { day: 1, dry: 1 }], ['chop', 0.3, 40, 90, { day: 1, far: 1 }]] },
     st_well: { wet: 0.8, bed: [['cave', 0.7]], ev: [['drip', 0.8, 3, 8], ['glint', 0.4, 10, 24, far]] },
     st_town: { wet: 0.2, bed: [['folk', 0.6, () => (Amb180.dark() ? 0.3 : 1) + crowdN() / 6], ['wind', 0.3]], ev: [['steps', 0.45, 9, 24, far], ['songbird', 0.4, 14, 34, bird]] },
     // v209：節日和劇情裡原本借別處聲音的地方
