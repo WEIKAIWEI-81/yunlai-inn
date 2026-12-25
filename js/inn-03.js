@@ -709,7 +709,7 @@ if (typeof DUEL_JUDGES !== 'undefined') {
 // ===== [v39shop.js] 每日兵器飾品防具店與行商貨 =====
 // ============================================================
 //  v39 商店
-//  ・鐵匠鋪（兵器）、飾品攤、防具鋪：每天各進 4 件貨，抽到什麼賣什麼；買走就沒了
+//  ・鐵匠鋪（兵器）、飾品攤、防具鋪：每天進幾件貨看 SHOP39.n（兵器 6、飾品 5、防具 4），抽到什麼賣什麼；買走就沒了
 //    凡品最常見，良品次之；每家每天 5% 機會有一件珍品（四月起）；稀世不在這三家賣
 //    兵器的良品以上要姜鐵兒在才打得出來（跟以前一樣）
 //  ・行商（每月四日、八日、節慶）偶爾帶一件稀世的兵器、飾品或防具（一周目六月起）
@@ -719,7 +719,7 @@ if (typeof DUEL_JUDGES !== 'undefined') {
 //  （載入順序：… → v39cook → v39shop → v39hint → v39ui）
 // ============================================================
 const SHOP39 = {
-  n: 4,
+  n: { weapon: 6, trinket: 5, armor: 4 },   // v211：種類變多，兵器和飾品多進幾件
   maxTier: 3,                               // 每天的店只賣到珍品
   weight: { 1: 10, 2: 7 },
   rareP: 0.05,                              // 每家店每天有珍品的機率（最多一件）
@@ -751,9 +751,9 @@ const Shop39 = {
   draw(kind) {
     const D = Shop39.defs[kind](), L = Shop39.pool(kind), out = [];
     const top = L.filter(id => D[id].tier === SHOP39.maxTier);
-    if (top.length && Math.random() < SHOP39.rareP) out.push(U.pick(top));
-    const bag = L.filter(id => D[id].tier < SHOP39.maxTier).map(id => [id, SHOP39.weight[D[id].tier] || 1]);
-    while (out.length < SHOP39.n && bag.length) {
+    if (top.length && Math.random() < SHOP39.rareP) out.push(kind === 'weapon' ? Gear211.pickW(top.map(id => D[id])) : U.pick(top));
+    const bag = L.filter(id => D[id].tier < SHOP39.maxTier).map(id => [id, (SHOP39.weight[D[id].tier] || 1) * (kind === 'weapon' ? Gear211.weight(D[id]) : 1)]);   // v211：有人會用的兵器比較常進
+    while (out.length < SHOP39.n[kind] && bag.length) {
       const id = U.weighted(bag); out.push(id);
       bag.splice(bag.findIndex(x => x[0] === id), 1);
     }
@@ -777,7 +777,7 @@ const Shop39 = {
     if (State.month() < M[4] || Math.random() >= SHOP39.merchantP) return;
     const kinds = ['weapon', 'trinket', 'armor'].filter(k => Shop39.rare(k).length && (k !== 'weapon' || (G.companions && G.companions.tie)));
     if (!kinds.length) return;
-    const kind = U.pick(kinds), id = U.pick(Shop39.rare(kind));
+    const kind = U.pick(kinds), L = Shop39.rare(kind), id = kind === 'weapon' ? Gear211.pickW(L.map(k => WEAPONS[k])) : U.pick(L);
     m.gear39 = { kind, id, price: Shop39.defs[kind]()[id].price, sold: false };
   },
   icon(kind, d) { try { return kind === 'weapon' ? Armory.icon(d) : kind === 'trinket' ? Gear.icon(d) : Armor.icon(d); } catch (e) { return ''; } },

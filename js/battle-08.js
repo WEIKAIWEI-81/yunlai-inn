@@ -541,7 +541,7 @@ const Loot52 = {
     for (const k of [0, 1]) { const M = L.filter(d => n(d) <= k); if (M.length) return M; }
     return L;
   },
-  pick(cat, tier) { const L = Loot52.pool(cat, tier); return L.length ? U.pick(L).id : null; },
+  pick(cat, tier) { const L = Loot52.pool(cat, tier); return cat === 'w' ? Gear211.pickW(L) : L.length ? U.pick(L).id : null; },   // v211：兵器比較容易挑到有人會用的
   // 圖鑑裡「首次擊敗」多出來的幾行（名字裡不放頓號：內容清單用頓號切開）
   lines(id) {
     const T = LOOT52[id]; if (!T) return [];

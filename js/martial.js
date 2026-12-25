@@ -157,7 +157,7 @@ State.cb = function (id) {
 // ---------- 兵器的取得與裝備 ----------
 const Armory = {
   can(id) { return !!id; },   // v25：經營、表演、作物系也能裝兵器（外出、冒險隊、比武都用得到）
-  fits(id, w) { const d = WEAPONS[w]; return !!d && (!d.only || d.only.includes(id)); },
+  fits(id, w) { return Gear211.fits(id, w); },   // v211：每個人只會用幾種兵器（battle-11 的 WIELD211）
   owned(w) { return (G.gear || []).filter(x => x === w).length; },
   used(w, except) { return State.joined().filter(id => id !== except && G.companions[id].weapon === w).length; },
   free(w, except) { return Armory.owned(w) - Armory.used(w, except); },
@@ -170,8 +170,8 @@ const Armory = {
   unequip(id) { const c = G.companions[id]; if (c) delete c.weapon; },
   // v136：裝備的一句說明，只放在滑鼠提示（data-tip）和圖鑑；兵器、飾品、防具共用
   tip(w) { return w && (w.lore || w.desc) ? ` data-tip="${U.esc(w.lore || w.desc)}"` : ''; },
-  statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).join('・'); },
-  pick(tier) { const L = Object.values(WEAPONS).filter(w => w.tier === tier && !w.only); return L.length ? U.pick(L).id : null; },
+  statText(w) { return Object.keys(CB).filter(k => w[k]).map(k => `${CB[k]} ${w[k] > 0 ? '+' : ''}${w[k]}`).concat(w.qi ? `真氣 +${w.qi}` : []).join('・'); },
+  pick(tier) { return Gear211.pickW(Object.values(WEAPONS).filter(w => w.tier === tier && !w.only && !w.e105 && !w.arenaOnly)); },   // v211：客棧裡有人會用的比較容易挑到
   // 依妖物等級決定掉哪一階
   tierFor(L) { return L < 50 ? U.weighted([[1, 6], [2, 4]]) : L < 90 ? U.weighted([[2, 6], [3, 4]]) : L < 140 ? U.weighted([[3, 6], [4, 3]]) : U.weighted([[4, 8], [3, 3]]); },
   bossTier(id) {
@@ -322,7 +322,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const h = tm0.apply(this, arguments);
       const rows = Armory.shopList().map(w => {
         const d = WEAPONS[w];
-        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small></div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+        return `<div class="shop-item">${Armory.icon(d)}<div${Armory.tip(d)}><b>兵器・${d.name}</b>${Tier.badge(d.tier)}<span class="k211">${d.kind}</span><small>${Armory.statText(d)}${Armory.owned(w) ? `・持有 ${Armory.owned(w)}` : ''}</small>${Gear211.usersHTML(d)}</div><button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
       }).join('');
       return h + `<h3 title="每人可裝一件，加戰鬥能力${G.companions.tie ? '' : '。姜鐵兒在的話會多幾件良品'}">鐵匠鋪・兵器</h3><div class="shop-list">${rows}</div>`;
     }, UI);

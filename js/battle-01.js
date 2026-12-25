@@ -275,8 +275,8 @@ if (typeof window !== 'undefined') window.BizGrow = BizGrow;
 const Qi = {
   max(id) {
     if (typeof G === 'undefined' || !G || !G.companions[id]) return 0;
-    const e = Martial.eff999(id), t = Martial.accOf(id);
-    return Math.round(30 + Math.max(0, e.ling) * 0.1 + State.lv(id) * 0.5 + ((t && t.qi) || 0));
+    const e = Martial.eff999(id), t = Martial.accOf(id), w = WEAPONS[G.companions[id].weapon];   // v211：珠子一類的兵器也加真氣
+    return Math.round(30 + Math.max(0, e.ling) * 0.1 + State.lv(id) * 0.5 + ((t && t.qi) || 0) + ((w && w.qi) || 0));
   },
   // 一招要耗多少真氣：技能可用 s.qi 指定；否則照原本的體力消耗換算
   cost(s) {
@@ -469,8 +469,8 @@ const Gear = {
     if (mode === 'on') btn = `<button class="btn sm" data-act="${S.off}" data-id="${id}">卸下</button>`;
     else if (mode === 'free') btn = `<button class="btn sm primary" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
     else if (mode === 'taken') btn = who.map(h => `<button class="btn sm" data-act="gearTake" data-id="${id}" data-from="${h}" data-slot="${slot}" data-k="${k}">從${U.esc(State.name(h))}拿來</button>`).join('');
-    const why = mode === 'no' ? `<small class="g136-why">${d.only ? `只有${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}能用` : '不能用'}</small>` : '';
-    return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${only}${users}<small>${S.stat(d)}${count ? `・${count}` : ''}</small>${why}</div><div class="g136-btns">${btn}</div></div>`;
+    const why = mode === 'no' ? `<small class="g136-why">${d.only ? `只有${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}能用` : slot === 'weapon' ? `${U.esc(State.name(id))}不會用${d.kind}` : '不能用'}</small>` : '';
+    return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}${users}<small>${S.stat(d)}${count ? `・${count}` : ''}</small>${why}</div><div class="g136-btns">${btn}</div></div>`;
   },
   // 全隊：每個人身上的三樣
   teamHTML(cur) {
@@ -511,12 +511,13 @@ const Gear = {
       if (kinds.length && !on.length && !free.length && !taken.length) body = `<p class="hint">沒有${State.name(id)}能用的${S.name}。</p>` + body;
     }
     const main = Martial.mainStat(id);
+    const kd = t === 'weapon' ? Gear211.kinds(id) : null;   // v211：這個人會用哪幾種
     const head = t === 'armor' ? '防具加防禦，也能減少隊伍受到的傷害。'
       : `主要靠<b>${CB[main]}</b>出手（${main === 'ling' ? '術法' : '武技'}）。裝備加的是戰鬥能力，外出、冒險隊、比武都算，不影響白天顧店。${Martial.mastery(id) > 1 ? `<br>⭐ 兵器專精：兵器的加成 ×${Martial.mastery(id)}。` : ''}`;
     UI.modal(`<h2>⚔ ${U.esc(State.name(id))}的裝備</h2>
       <div class="hint gear-head">${Martial.html(id)}${head}</div>
       ${Caps.capHTML(id)}
-      ${slots}
+      ${slots}${t === 'weapon' ? `<p class="hint k211-can">會用的兵器：${kd ? kd.map(k => `<span class="k211">${k}</span>`).join('') : '每一種都會'}</p>` : ''}
       <div class="wpn-list g136-list">${body}</div>`, [{ text: '關閉' }], { cls: 'wpn-modal' });
   },
 };
@@ -780,7 +781,7 @@ Object.assign(Explore, {
 
   // ---------- 閃避 ----------
   dodgeOf(id) {
-    if (typeof Explore.dodgeRate === 'function') return Math.max(0, Math.min(DODGE_CAP, Explore.dodgeRate(id)));
+    if (typeof Explore.dodgeRate === 'function') return Math.max(0, Math.min(DODGE_CAP, Explore.dodgeRate(id) + Gear211.dodge(id)));
     const e = typeof Martial !== 'undefined' ? Martial.eff(id) : null;
     return Math.max(0, Math.min(DODGE_CAP, (e ? e.agi : G.companions[id].attr.speed) / 400));
   },

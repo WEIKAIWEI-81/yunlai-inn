@@ -4744,7 +4744,9 @@
 // ============================================================
 const POSE39 = {
   // 普攻：兵器種類 → 動作
-  atk: { '劍': 'sword', '刀': 'blade', '棍': 'staff', '錘': 'hammer', '戟': 'halberd', '扇': 'fan', '符': 'talisman', '珠': 'orb', '針': 'needle', '弓': 'bow', '鏢': 'dart', '拳': 'fist', '鈴': 'bell', '琴': 'qin' },
+  atk: { '劍': 'sword', '刀': 'blade', '棍': 'staff', '錘': 'hammer', '戟': 'halberd', '扇': 'fan', '符': 'talisman', '珠': 'orb', '針': 'needle', '弓': 'bow', '鏢': 'dart', '拳': 'fist', '鈴': 'bell', '琴': 'qin',
+    // v211：新的兵器種類
+    '槍': 'spear', '弩': 'crossbow', '鞭': 'whip', '筆': 'brush', '杖': 'cane', '拂塵': 'whisk', '燈': 'lantern', '鏡': 'mirror', '尺': 'ruler', '算盤': 'abacus' },
   // 沒拿兵器時的普攻
   bare: {
     player: 'fist', lian: 'cleaver', qing: 'sword', mo: 'brush', miao: 'palm', shan: 'fist', jiu: 'fan', tie: 'hammer', xuan: 'talisman',
@@ -4786,7 +4788,7 @@ const Pose39 = {
     return typeof Martial !== 'undefined' && Martial.mainStat && Martial.mainStat(id) === 'ling' ? 'palm' : 'fist';
   },
   skillMotion(id, vfx, type) {
-    if (vfx && POSE39.skill[vfx]) return POSE39.skill[vfx];
+    if (vfx && POSE39.skill[vfx]) return /^bow/.test(POSE39.skill[vfx]) && Pose39.weaponKind(id) === '弩' ? 'crossbow' : POSE39.skill[vfx];   // v211：拿弩的人射箭類招式也是端著弩
     if (type && POSE39.type[type]) return POSE39.type[type];
     return Pose39.atkMotion(id);
   },
@@ -4956,6 +4958,19 @@ const P39I = {
     const s = (k || 0) * 6; d.glow(() => { d.px(C.steam, x + Math.round(Math.sin(s) * 1), y - 2 - Math.floor(s % 2)); d.px(C.steam, x + 2 + Math.round(Math.cos(s)), y - 3 - Math.floor((s + 1) % 2)); }, 0.5);
   },
   sparks(d, x, y, k, col, n = 3, spread = 6) { d.glow(() => { for (let i = 0; i < n; i++) { const a = i * 2.4 + k * 5, r = 1 + ((k * 3 + i * 0.37) % 1) * spread; d.px(col, x + Math.cos(a) * r, y + Math.sin(a) * r); } }, 0.7); },
+  // v211：槍頭、弩、鞭子、手杖、拂塵、提燈、算盤
+  spearHead(d, t, deg) { const C = d.C; d.ray(C.steelD, t.x, t.y, deg, 0, 1); d.ray(C.steel, t.x, t.y, deg, 1, 3); const p = d.at(t.x, t.y, deg, 3); d.px(C.white, p.x, p.y); d.px(C.red, t.x, t.y + 1); d.px(C.red, t.x - 1, t.y + 1); },
+  crossbow(d, h, loaded) {
+    const C = d.C; d.line(C.woodD, h.x - 2, h.y, h.x + 4, h.y); d.px(C.wood, h.x - 2, h.y + 1);
+    for (let y = -2; y <= 2; y++) d.px(C.iron, h.x + (Math.abs(y) > 1 ? 3 : 4), h.y + y);
+    const sx = h.x + (loaded ? 1 : 3); d.line('#e8e0d0', h.x + 3, h.y - 2, sx, h.y); d.line('#e8e0d0', h.x + 3, h.y + 2, sx, h.y);
+    if (loaded) d.px(C.steel, h.x + 5, h.y);
+  },
+  whip(d, h, len, amp, ph) { const C = d.C; d.px(C.woodD, h.x, h.y, 2, 1); let e = h; for (let i = 2; i <= len; i++) { e = { x: h.x + i, y: h.y + Math.round(Math.sin(ph - i * 0.7) * amp * (1 - i / (len + 5))) }; d.px(i % 3 ? '#8a5228' : '#c08850', e.x, e.y); } return e; },
+  cane(d, h, deg, glow) { const C = d.C, t = P39I.shaft(d, h, deg, 5, 4, C.wood); d.px(C.woodD, t.x - 1, t.y - 1, 3, 2); d.px(C.jade, t.x, t.y - 1); if (glow) d.glow(() => d.px(C.jade, t.x - 1, t.y - 2, 3, 3), 0.5 * glow); return t; },
+  whisk(d, h, deg, lag = 0) { const C = d.C; d.ray(C.woodD, h.x, h.y, deg + 180, 1, 1); const t = P39I.shaft(d, h, deg, 0, 2, C.wood); d.px(C.gold, t.x, t.y); for (const o of [-16, 0, 16]) d.ray(o ? '#d8dce8' : C.white, t.x, t.y, deg + o + lag, 1, 4); return d.at(t.x, t.y, deg + lag, 4); },
+  lantern(d, h, glow) { const C = d.C; d.px(C.woodD, h.x, h.y + 1); d.px('#f0a040', h.x - 1, h.y + 2, 3, 3); d.px('#fff4b8', h.x, h.y + 3); d.px(C.red, h.x, h.y + 5); d.glow(() => d.px('#ffd070', h.x - 2, h.y + 1, 5, 5), 0.25 + 0.4 * (glow || 0)); },
+  abacus(d, x, y) { const C = d.C; d.px(C.woodD, x, y, 6, 4); d.px(C.gold, x + 1, y + 1); d.px(C.red, x + 3, y + 1); d.px(C.gold, x + 4, y + 2); d.px(C.red, x + 1, y + 2); },
   qin(d, x, y) { const C = d.C; d.px(C.wood, x - 1, y, 3, 3); d.px(C.woodD, x, y + 1); d.line(C.woodD, x + 1, y, x + 4, y - 4); },
 };
 
@@ -5016,6 +5031,56 @@ const POSE39_MOTIONS = {
     const h = d.armTo('R', hx, hy); d.armTo('L', lx, hy);
     const t = P39I.shaft(d, h, 0, 6, ph === 'wind' ? 7 : 9, d.C.woodD); P39I.halberdHead(d, t, 0);
     if (ph === 'act' && k < 0.5) d.glow(() => d.line('#ffffff', t.x - 9, t.y - 1, t.x - 3, t.y - 1), 0.45);
+  },
+  // —— v211：槍（跟戟同一個刺法，收得比較快）——
+  spear(d, k, ph) {
+    const hx = ph === 'wind' ? P39.lerp(10, 8.5, k) : P39.kf(k, [[0, 8.5], [0.2, 12], [0.6, 11], [1, 10.5]]), hy = ph === 'wind' ? P39.lerp(12, 11, k) : 11;
+    const lx = ph === 'wind' ? P39.lerp(6, 4.5, k) : P39.kf(k, [[0, 4.5], [0.2, 7], [1, 6]]);
+    const h = d.armTo('R', hx, hy); d.armTo('L', lx, hy);
+    const t = P39I.shaft(d, h, 0, 6, ph === 'wind' ? 6 : 8, d.C.wood); P39I.spearHead(d, t, 0);
+    if (ph === 'act' && k < 0.5) d.glow(() => { d.line('#ffffff', t.x - 8, t.y - 1, t.x - 1, t.y - 1); d.line('#ffffff', t.x - 5, t.y + 1, t.x, t.y + 1); }, 0.5);
+  },
+  // —— 弩：端平，扣一下，往後頓 ——
+  crossbow(d, k, ph) {
+    const q = ph === 'wind' ? P39.ease(k) : 1, kick = ph === 'act' && k < 0.25 ? 1 : 0;
+    const h = d.armTo('R', P39.lerp(9, 11.5, q) - kick, P39.lerp(12, 10, q)); d.armTo('L', P39.lerp(2, 7, q) - kick, P39.lerp(12, 11, q));
+    P39I.crossbow(d, h, ph === 'wind');
+    if (ph === 'act' && k < 0.45) d.glow(() => { const x = h.x + 6 + Math.round(k * 26); d.line('#fff0a0', x, h.y, x + 4, h.y); }, 0.9 - k * 1.6);
+  },
+  // —— 鞭：手往後帶，甩出去，尾巴啪的一聲 ——
+  whip(d, k, ph) {
+    d.armTo('L', 1, 12);
+    if (ph === 'wind') { const h = d.armTo('R', P39.lerp(9, 10, P39.ease(k)), P39.lerp(12, 7, P39.ease(k))); d.px(d.C.woodD, h.x, h.y - 1); for (let i = 1; i <= 6; i++) d.px(i % 3 ? '#8a5228' : '#c08850', h.x - i, h.y - 2 + Math.round(Math.sin(k * 5 + i * 0.8) * 1.4)); return; }
+    const h = d.armTo('R', P39.kf(k, [[0, 10], [0.3, 12], [1, 11]]), P39.kf(k, [[0, 7], [0.3, 10], [1, 11]]));
+    const e = P39I.whip(d, h, Math.round(P39.kf(k, [[0, 3], [0.35, 13], [0.6, 12], [1, 5]])), P39.kf(k, [[0, 3.5], [0.35, 1], [1, 2.4]]), k * 12);
+    if (k > 0.28 && k < 0.6) d.glow(() => { for (const [x, y] of [[1, 0], [2, -1], [2, 1], [0, -2], [0, 2]]) d.px('#fff4c0', e.x + x, e.y + y); }, 0.9);
+  },
+  // —— 杖：舉起來，往前一點 ——
+  cane(d, k, ph) {
+    d.armTo('L', 1, 12);
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10, q), P39.lerp(12, 8.5, q)) : d.armTo('R', P39.kf(k, [[0, 10], [0.25, 12], [1, 11]]), P39.kf(k, [[0, 8.5], [0.25, 10], [1, 10.5]]));
+    const t = P39I.cane(d, h, ph === 'wind' ? -90 : P39.kf(k, [[0, -90], [0.25, -38], [1, -60]]), q);
+    if (ph === 'act') P39I.sparks(d, t.x + 1, t.y, k, '#c0ffd8', 5, 5);
+  },
+  // —— 拂塵：往前一甩，長毛慢半拍跟上 ——
+  whisk(d, k, ph) {
+    POSE39_MOTIONS._swing(d, k, ph, { len: 6, trail: '#e8f0ff', draw: (h, a) => P39I.whisk(d, h, a, ph === 'wind' ? 24 * k : P39.kf(k, [[0, 24], [0.3, -46], [0.6, -14], [1, 20]])) });
+  },
+  // —— 燈：提高，燈光往外推 ——
+  lantern(d, k, ph) {
+    d.armTo('L', 1, 12);
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    const h = ph === 'wind' ? d.armTo('R', P39.lerp(9, 10.5, q), P39.lerp(12, 7.5, q)) : d.armTo('R', P39.kf(k, [[0, 10.5], [0.3, 12], [1, 11.5]]), P39.kf(k, [[0, 7.5], [0.3, 8], [1, 8.5]]));
+    P39I.lantern(d, h, q);
+    if (ph === 'act') POSE39_MOTIONS._rings(d, h.x + 1, h.y + 3, k, '#ffe0a0');
+  },
+  // —— 算盤：一手托著，一手把珠子彈出去 ——
+  abacus(d, k, ph) {
+    const q = ph === 'wind' ? P39.ease(k) : 1;
+    d.armTo('L', P39.lerp(2, 5, q), P39.lerp(12, 11.5, q)); P39I.abacus(d, 5, 10);
+    d.armTo('R', ph === 'wind' ? P39.lerp(9, 8.5, q) : P39.kf(k, [[0, 8.5], [0.2, 12], [1, 11]]), ph === 'wind' ? P39.lerp(12, 10, q) : 10);
+    if (ph === 'act') for (let i = 0; i < 3; i++) { const s = P39.seg(k, i * 0.12, 0.6 + i * 0.12); if (s > 0 && s < 1) d.px(i % 2 ? d.C.red : d.C.gold, 12 + s * 12, 9 + i - s * 2); }
   },
   halberdSweep(d, k, ph) {
     POSE39_MOTIONS._swing(d, k, ph, { len: 11, trail: '#ffe0a0', keys: [[0, 10, 7], [0.35, 12, 10], [0.6, 11, 13], [1, 11, 12]], ang: [[0, -95], [0.35, 0], [0.6, 50], [1, 40]],
@@ -9306,10 +9371,10 @@ const MK39 = {
       try { M(d, st.k, st.ph); } catch (err) { Pose39.lastErr = st.m + ': ' + err.message; }
 
       // 刀光劍影與武學招式光弧（依兵器與動作自動補上俐落經典遊戲像素刀光、槍芒、拳勁、靈波！）
-      const SLASH_M = { sword: 1, blade: 1, scimitar: 1, cleaver: 1, chop: 1, halberdSweep: 1, swordDance: 1, scimitarSpin: 1, staff: 1, hammer: 1, bigHammer: 1, ladle: 1 };
-      const THRUST_M = { halberd: 1, fork: 1, ruler: 1, swordfinger: 1, swordpoint: 1, needle: 1, bow: 1, bowRapid: 1, dart: 1, throwMany: 1 };
+      const SLASH_M = { whip: 1, whisk: 1, sword: 1, blade: 1, scimitar: 1, cleaver: 1, chop: 1, halberdSweep: 1, swordDance: 1, scimitarSpin: 1, staff: 1, hammer: 1, bigHammer: 1, ladle: 1 };
+      const THRUST_M = { spear: 1, crossbow: 1, abacus: 1, halberd: 1, fork: 1, ruler: 1, swordfinger: 1, swordpoint: 1, needle: 1, bow: 1, bowRapid: 1, dart: 1, throwMany: 1 };
       const IMPACT_M = { fist: 1, punchRapid: 1, bigPunch: 1, grabThrow: 1, palm: 1, redPalm: 1, groundPalm: 1, steamPush: 1, wok: 1 };
-      const ARC_M = { fan: 1, fanCast: 1, ribbon: 1, dance: 1, brush: 1, splash: 1, qin: 1, bell: 1, bellRing: 1, mirror: 1, orb: 1, orbUp: 1, talisman: 1, talismanUp: 1, waveArms: 1 };
+      const ARC_M = { cane: 1, lantern: 1, fan: 1, fanCast: 1, ribbon: 1, dance: 1, brush: 1, splash: 1, qin: 1, bell: 1, bellRing: 1, mirror: 1, orb: 1, orbUp: 1, talisman: 1, talismanUp: 1, waveArms: 1 };
 
       if (st.ph === 'wind' && (st.k || 0) > 0.55 && (SLASH_M[st.m] || THRUST_M[st.m])) {
         // 蓄勢收刀／舉劍時的「十字寒芒星光」！

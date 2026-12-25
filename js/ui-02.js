@@ -108,7 +108,7 @@ const Bag39 = {
   // 目前身上的效果（吃過的菜、配的藥）
   onStats(r) {
     const out = [];
-    const e = r.dishEaten39; if (e) { for (const k of DISH_STAT39[e.k] || []) out.push([k, e.big]); for (const k of DISH_STAT39[e.k2] || []) out.push([k, 0]); }
+    const e = r.dishEaten39; if (e && !e.mix) for (const k of DISH_STAT39[e.k] || []) out.push([k, e.big]);   // 搭出來的效果另外畫（Mix211.tag）
     const c = r.brew;
     if (c) {
       if (c.dmg > 1) out.push(['atk', c.dmg >= 1.2]);
@@ -120,14 +120,14 @@ const Bag39 = {
   },
   html(r) {
     if (!r || r.arena || r.over || typeof G === 'undefined') return '';
-    const L = Bag39.items(r), on = Bag39.onStats(r);
-    if (!L.length && !on.length) return '';
+    const L = Bag39.items(r), on = Bag39.onStats(r), mix = r.dishEaten39 && r.dishEaten39.mix ? Mix211.tag(r.dishEaten39.mix, true) : '';
+    if (!L.length && !on.length && !mix) return '';
     const cell = (it) => {
       if (it.rid) return `<button class="b39-it dish" data-act="bag39" data-k="${it.k}" title="${Dish39.name(it.rid)}">${Bag39.dishImg(it.rid, 28)}<em class="b39-sb">${Bag39.stat(Bag39.dishStats(it.rid)[1] || 'heal', Dish39.big(it.rid))}</em><i class="b39-n">${Dish39.name(it.rid)}</i></button>`;
       const p = POTIONS[it.pk];
       return `<button class="b39-it" data-act="bag39" data-k="${it.k}" title="${p.name}">${Bag39.potImg(it.pk, 28)}<b class="b39-c">${G.potions[it.pk]}</b><i class="b39-n">${p.name}</i></button>`;
     };
-    const onH = on.length ? `<button class="b39-on" data-act="bag39on" title="目前的效果">${on.map(([k, b]) => Bag39.stat(k, b)).join('')}</button>` : '';
+    const onH = on.length || mix ? `<button class="b39-on" data-act="bag39on" title="目前的效果">${mix}${on.map(([k, b]) => Bag39.stat(k, b)).join('')}</button>` : '';
     return `<div class="b39-bag">${onH}${L.map(cell).join('')}</div>`;
   },
   // ---------- 能不能用 ----------
@@ -196,7 +196,7 @@ const Bag39 = {
       txt = `回復生命・${Dish39.fxText(rid)}`;
       const notes = [], fav = Object.keys(BOSS_DISH39).filter((b) => BOSS_DISH39[b][0] === rid && Dish39.known(b));
       if (fav.length) notes.push(`${fav.map((b) => ENEMIES[b].name).join('、')}愛吃`);
-      if (e && !why) notes.push(`吃了會換掉『${Dish39.name(e.rid)}』的效果`);
+      if (e && !why) notes.push(Mix211.hint(rid, r));
       const cw = why || Camp206.why(r);
       if (!cw) notes.push('坐下來慢慢吃可以歇歇腳，說不定會有誰聞到香味過來');
       note = notes.join('<br>');
@@ -220,8 +220,7 @@ const Bag39 = {
   openOn() {
     const r = Explore.run; if (!r) return;
     const rows = [];
-    const e = r.dishEaten39; if (e) rows.push(`<li>${Bag39.stats(DISH_STAT39[e.k] || [], e.big)}<span>『${Dish39.name(e.rid)}』：${DISH_FX39[e.k][e.big]}</span></li>`);
-    if (e && e.k2) rows.push(`<li>${Bag39.stats(DISH_STAT39[e.k2] || [], 0)}<span>加的料：${DISH_FX39[e.k2][0]}</span></li>`);
+    const e = r.dishEaten39; if (e) rows.push(e.mix ? `<li>${Mix211.tag(e.mix)}<span>${Mix211.text(e.mix)}</span></li>` : `<li>${Bag39.stats(DISH_STAT39[e.k] || [], e.big)}<span>『${Dish39.name(e.rid)}』：${DISH_FX39[e.k][e.big]}</span></li>`);
     const bt = typeof Brew !== 'undefined' && Brew.buffText ? Brew.buffText(r) : '';
     if (bt) rows.push(`<li>${Bag39.stats(Bag39.onStats({ brew: r.brew }).map((x) => x[0]), 0)}<span>藥效：${bt}</span></li>`);
     UI.modal(`<h2>目前的效果</h2><ul class="b39-onl">${rows.join('')}</ul>`, [{ text: '返回' }], { cls: 'b39-modal' });
@@ -246,7 +245,7 @@ const Bag39 = {
       return i < max ? '<span class="b39-slot"><i>空格</i></span>' : `<span class="b39-slot lock"><i>客棧 ${DISH_SLOTS206[i - 1]} 級</i></span>`;
     }).join('');
     const last = Bag39.last();
-    const box = `<div class="b39-box"><b>食盒</b>${cells}${last ? '<button class="btn sm" data-act="dish206last">跟上次一樣</button>' : ''}</div>`;
+    const box = `<div class="b39-box"><b>食盒</b>${cells}${last ? '<button class="btn sm" data-act="dish206last">跟上次一樣</button>' : ''}<button class="btn sm" data-act="mix211book">吃過的搭配</button>${Mix211.boxHTML(sel)}</div>`;
     // 篩選：愛吃、各種效果
     const keys = [...new Set(all.map(keyOf))];
     const fchip = (v, inner, t) => `<button class="fchip b39-f ${F === v ? 'on' : ''}" data-act="dish39filt" data-v="${v}" title="${t}">${inner}</button>`;
@@ -413,11 +412,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     UI.modal(Bag39.pickHTML(), [{ text: '確定', cls: 'primary', fn: back }], { wide: true, cls: 'd39-modal b39-pick', noClose: true });
     if (top && q()) q().scrollTop = top;
   };
-  UI.onAct(['bag39', 'bag39on', 'dish39pick', 'dish39filt', 'dish39set', 'dish206last'], function (a, ds, _el, next) {
+  UI.onAct(['bag39', 'bag39on', 'dish39pick', 'dish39filt', 'dish39set', 'dish206last', 'mix211book'], function (a, ds, _el, next) {
     ds = ds || {};
     if (a === 'bag39') { Bag39.open(ds.k); return; }
     if (a === 'bag39on') { Bag39.openOn(); return; }
     if (a === 'dish39pick') { Bag39.peek = null; pick(); return; }
+    if (a === 'mix211book') { UI.modal(Mix211.bookHTML(), [{ text: '返回', cls: 'primary', fn: () => setTimeout(() => pick(true), 0) }], { cls: 'b39-modal' }); return; }
     if (a === 'dish39filt') { Bag39.filt = ds.v || ''; pick(); return; }
     if (a === 'dish39set') { Bag39.set(ds.id || null); pick(true); return; }
     if (a === 'dish206last') { const L = Bag39.last(); if (L) { E.sel.box39 = L; Bag39.peek = null; } pick(true); return; }

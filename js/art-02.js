@@ -173,7 +173,7 @@ const ICON_T = {
   scarecrow(P, v) { P.l(12, 8, 12, 22, 'A', 1.2).l(4, 11.5, 20, 11.5, 'A', 1.2); P.e(12, 6.4, 3, 3, 'a').t(7, 4.6, 17, 4.6, 12, 0.6, 'b').r(9, 10, 6, 7, 'a'); P.d(10.8, 6, 'e', 1, 1).d(12.6, 6, 'e', 1, 1); },
   seed(P, v) { P.e(12, 15, 4.6, 5.6, 'a').l(12, 10, 12, 5, 'b', 1).e(15, 5.6, 3, 1.8, 'b').d(10.4, 13, 'w', 1.4, 1.8); },
 };
-const ICON_KIND = { 劍: 'sword', 刀: 'saber', 戟: 'halberd', 弓: 'bow', 拳: 'fist', 錘: 'hammer', 棍: 'staff', 符: 'talisman', 鈴: 'bell', 扇: 'fan', 珠: 'orb', 琴: 'lute', 鏢: 'dart', 針: 'needle' };
+const ICON_KIND = { 劍: 'sword', 刀: 'saber', 戟: 'halberd', 弓: 'bow', 拳: 'fist', 錘: 'hammer', 棍: 'staff', 符: 'talisman', 鈴: 'bell', 扇: 'fan', 珠: 'orb', 琴: 'lute', 鏢: 'dart', 針: 'needle', 槍: 'halberd', 弩: 'bow', 鞭: 'cord', 筆: 'brush', 杖: 'staff', 拂塵: 'feather', 燈: 'censer', 鏡: 'mirror', 尺: 'staff', 算盤: 'abacus' };
 // 名字裡的字 → 圖樣（由上往下找第一個對得上的）
 const ICON_WORD = [
   ['菜刀', 'knife'], ['佩刀', 'saber'], ['圍裙', 'apron'], ['燉盅', 'jar'], ['砧板', 'block'], ['蒸籠', 'steamer'], ['筆記', 'scroll'], ['玉簡', 'scroll'], ['口訣', 'scroll'], ['汗巾', 'cloth'], ['抹布', 'cloth'], ['托盤', 'disc'],

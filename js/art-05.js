@@ -25,7 +25,7 @@
   const KIND = {
     sword: 'thin', swordDance: 'thin', swordfinger: 'thin', swordpoint: 'thin',
     blade: 'wide', cleaver: 'wide', scimitar: 'wide', chop: 'wide', scimitarSpin: 'wide',
-    halberd: 'sweep', fork: 'sweep', halberdSweep: 'sweep',
+    halberd: 'sweep', fork: 'sweep', halberdSweep: 'sweep', spear: 'sweep', whip: 'wide', whisk: 'wide', crossbow: 'line', abacus: 'line', cane: 'ring',
     needle: 'line', dart: 'line', bow: 'line',
     hammer: 'ring', staff: 'ring', fist: 'ring', palm: 'ring', ruler: 'ring', ladle: 'ring', bigPunch: 'ring',
   };

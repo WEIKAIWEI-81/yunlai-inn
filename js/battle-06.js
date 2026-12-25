@@ -250,7 +250,8 @@ const Dish39 = {
     return Object.keys(use).every((k) => (G.stock[k] || 0) >= use[k]);
   },
   // 吃過的菜現在有沒有這種效果：沒有是 -1，小是 0，大是 1
-  on(k, r = Explore.run) { const e = r && r.dishEaten39; return !e ? -1 : e.k === k ? e.big : e.k2 === k ? 0 : -1; },
+  // v211：兩樣不同類的東西吃在一起會變成另一種效果（e.mix，battle-11 的 Mix211），原本的效果就不算了
+  on(k, r = Explore.run) { const e = r && r.dishEaten39; return !e || e.mix || e.k !== k ? -1 : e.big; },
   // 這種效果現在的數字（none：沒有效果時的值）。打頭目只剩一半
   val(k, vk, none, r = Explore.run) {
     const i = Dish39.on(k, r); if (i < 0) return none;
@@ -338,12 +339,14 @@ const Dish39 = {
     return true;
   },
   // ---------- 吃掉 ----------
-  // o.camp：坐下來吃（回得多一些、補一點體力）；o.add：加的料（食材代號），多一種小效果（v206，battle-11 的 Camp206 叫的）
+  // o.camp：坐下來吃（回得多一些、補一點體力）；o.add：加的料（食材代號）（v206，battle-11 的 Camp206 叫的）
+  // v211：加了料就跟料搭，沒加料就跟上一道菜搭。同一類的效果更足；不同類的變成另一種效果，不會兩種都拿到（Mix211）
   eat(rid, o = {}) {
     const r = Explore.run; if (!r || r.battle || r.encounter || r.over || !Dish39.take(r, rid)) return false;
-    const k = Dish39.fxKey(rid), V = DISH_VAL39, e = { rid, k, big: Dish39.big(rid) };
-    const k2 = o.add ? Dish39.ingFx(o.add) : null;
-    if (k2 === k) e.big = 1; else if (k2) e.k2 = k2;
+    const k = Dish39.fxKey(rid), V = DISH_VAL39, e = { rid, k, big: Dish39.big(rid) }, old = r.dishEaten39;
+    const k2 = o.add ? Dish39.ingFx(o.add) : old ? old.k : null;
+    if (k2 === k) e.big = 1;
+    else if (k2) { e.mix = Mix211.pair(k, k2); e.mbig = Math.max(e.big, o.add ? 0 : old.big); }
     r.dishEaten39 = e;
     const n = Explore.heal(Math.round(r.pool0 * Dish39.healPct(rid) * (o.camp ? Dish39.CAMP_HEAL : 1)));
     // 只在吃的當下算一次的效果（受傷變輕、收穫變多寫在 explore.js 的 mitigate、scavenge）
@@ -351,10 +354,11 @@ const Dish39 = {
       if (key === 'aff') for (const id of r.mates) Aff.add(G.companions[id], V.aff[big]);
       if (key === 'calm') for (const id of r.party) Explore.qiAdd(id, Math.round(Explore.qiMax(id, r) * V.calm[big]), r);
     };
-    once(k, e.big); if (e.k2) once(e.k2, 0);
-    const fx = DISH_FX39[k][e.big] + (e.k2 ? `、${DISH_FX39[e.k2][0]}` : '');
-    Explore.log(o.camp ? `大家圍著坐下來，把『${Dish39.name(rid)}』${o.add ? `加上${INGREDIENTS[o.add].name}` : ''}熱了熱，慢慢吃完${n ? `，全隊生命 +${n}` : ''}。${fx}。`
-      : `大家邊走邊分著吃了『${Dish39.name(rid)}』${n ? `，全隊生命 +${n}` : ''}。${fx}。`, 'good');
+    if (!e.mix) once(k, e.big);
+    const fx = e.mix ? '' : `${DISH_FX39[k][e.big]}。`;
+    Explore.log(o.camp ? `大家圍著坐下來，把『${Dish39.name(rid)}』${o.add ? `加上${INGREDIENTS[o.add].name}` : ''}熱了熱，慢慢吃完${n ? `，全隊生命 +${n}` : ''}。${fx}`
+      : `大家邊走邊分著吃了『${Dish39.name(rid)}』${n ? `，全隊生命 +${n}` : ''}。${fx}`, 'good');
+    if (e.mix) Mix211.eaten(r, e);
     if (!Explore.headless && !o.camp) Explore.render();
     return true;
   },
@@ -560,6 +564,7 @@ const DISH_STORY39 = {
     take();
     const out = en0.apply(this, arguments);
     const r = E.run;
+    Mix211.floor(r);
     try { if (Dish39.onEnter() === 'render' && r && !E.headless && !r.battle && !r.encounter && !r.over) E.render(); } catch (e) { if (typeof console !== 'undefined') console.error(e); }
     return out;
   }, E);
@@ -591,7 +596,7 @@ const DISH_STORY39 = {
     return fi0.apply(this, arguments);
   }, E);
   // ---------- 吃掉之後的效果 ----------
-  // v206：加了料會有兩種效果；打頭目時只剩一半（Dish39.val）
+  // 打頭目時只剩一半（Dish39.val）；兩樣東西搭出來的效果在 battle-11 的 Mix211
   const D = Dish39;
   for (const k of ['atk', 'mag']) {
     Layers.wrap(E, 'Explore', k, 'v39dish/fx', (f0) => function () { return f0.apply(this, arguments) * D.val('atk', 'atk', 1) * D.val('brave', 'brave', 1); });
@@ -603,15 +608,16 @@ const DISH_STORY39 = {
     if (key === 'crit' && D.on('crit', r) >= 0) return (v || 0) + D.val('crit', 'crit', 0, r);
     if (key === 'potion' && D.on('potion', r) >= 0) return (v || 1) * D.val('potion', 'potion', 1, r);
     if (key === 'treasure' && D.on('treasure', r) >= 0) return (v || 1) * D.val('treasure', 'treasure', 1, r);
+    if (key === 'ambush' && Mix211.is('first', r)) return (v == null ? 1 : v) * Mix211.val('first', 1, r);
     if (key === 'ambush' && (D.on('calm', r) >= 0 || D.on('brave', r) >= 0)) return (v == null ? 1 : v) * D.val('calm', 'ambushCalm', 1, r) * D.val('brave', 'ambushBrave', 1, r);
     return v;
   }, E);
   const d0 = Layers.below('Explore.dodgeOf', 'v39dish', E);
   Layers.add('Explore.dodgeOf', 'v39dish', function () { return d0.apply(this, arguments) + D.val('dodge', 'dodge', 0); }, E);
   const ge0 = Layers.below('Explore.giveExp', 'v39dish', E);
-  Layers.add('Explore.giveExp', 'v39dish', function (n) { const i = D.on('exp'), a = [].slice.call(arguments); if (i >= 0 && n > 0) a[0] = Math.round(n * DISH_VAL39.exp[i]); return ge0.apply(this, a); }, E);
+  Layers.add('Explore.giveExp', 'v39dish', function (n) { const i = D.on('exp'), a = [].slice.call(arguments); if (i >= 0 && n > 0) a[0] = Math.round(n * DISH_VAL39.exp[i]); const out = ge0.apply(this, a); Mix211.teach(n, a[1], (m, ids) => ge0.call(this, m, ids)); return out; }, E);
   const mc0 = Layers.below('Explore.moveCost', 'v39dish', E);
-  Layers.add('Explore.moveCost', 'v39dish', function (f, r) { const v = mc0.apply(this, arguments), i = D.on('move', r || E.run); return i >= 0 ? Math.round(v * DISH_VAL39.move[i]) : v; }, E);
+  Layers.add('Explore.moveCost', 'v39dish', function (f, r) { const v = mc0.apply(this, arguments), i = D.on('move', r || E.run); return i >= 0 ? Math.round(v * DISH_VAL39.move[i]) : Mix211.is('full', r || E.run) ? Math.round(v * MIX211.full.walk) : v; }, E);
 })();
 
 // ---------- 介面 ----------

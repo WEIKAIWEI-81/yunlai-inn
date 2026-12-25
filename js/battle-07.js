@@ -885,14 +885,14 @@ const HP42 = {
     if (typeof Combo !== 'undefined' && Combo.heal && Combo.fx) { const fx = Combo.fx(r); if (fx && fx.heal) raw = raw * (1 + fx.heal); }
     if (HP42.healKind(s) === 'one') {
       const t = HP42.validTarget(r, plan && plan.target) || HP42.mostHurt(r);
-      const n = HP42.healOne(r, t, Math.round(raw * HP42.ONE));
+      const n = HP42.healOne(r, t, Math.round(raw * HP42.ONE * Gear211.healK(id, t)));   // v211：杖、針
       if (t) Explore.float(t, '+' + n, '#60ff80');
       Explore.cast(id, s, [t || 'party']);
       Explore.emit('heal', { id });
       Explore.log(t ? `${name}使出「${s.name}」，${State.name(t)}生命 +${n}。` : `${name}使出「${s.name}」。`, 'good');
       return n;
     }
-    const got = HP42.healEach(r, Math.round(raw * HP42.ALL));
+    const got = HP42.alive(r).map(t => ({ id: t, n: HP42.healOne(r, t, Math.round(raw * HP42.ALL * Gear211.healK(id, t))) }));
     HP42.floats(got);
     Explore.cast(id, s, ['party']);
     Explore.emit('heal', { id });

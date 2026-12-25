@@ -794,6 +794,11 @@ const GEAR105 = {
     double:    { name: '追擊', ic: ['m_xclaw', 0, ['#8a70c8', '#3a2a6a', '#f0e8ff']], d: (v) => `普通攻擊有機會再追擊一下（${Gear105.cheng(v.mul)}傷害）${v.crit ? '，會心時一定追擊' : ''}` },
     splash:    { name: '餘波', ic: ['wave', 0, ['#4a9ae0', '#1a4a80', '#d8f0ff']], d: (v) => `普通攻擊的餘波會打到${v.all ? '其他敵人' : '另一個敵人'}（${Gear105.cheng(v.mul)}傷害）` },
   },
+  // v211：同一種效果有兩件時，哪一件比較強（數字的直接比，不用寫）
+  RANK: {
+    streak: (v) => v.step * v.max, exec: (v) => v.mul, charge: (v) => v.mul, desperate: (v) => v.mul * v.hp, stun: (v) => v.p, shatter: (v) => v.p, psn: (v) => v.p * v.k, weak: (v) => v.p,
+    double: (v) => v.p * v.mul, splash: (v) => v.mul * (v.all ? 2 : 1), taunt: (v) => v.cut, sure: (v) => v.mark || 0.0001, lastStand: () => 0.0001, drunk: (v) => v[0] + v[1],
+  },
   IMM: { poison: '中毒', weak: '虛弱', seal: '被封氣' },
   FROM: {},   // 異種 id → { k, id, d }（下面填）
   FROM2: {},  // v111：帶傳說裝備的異種多帶的那件稀世（second: true）
@@ -809,23 +814,29 @@ const Gear105 = {
   },
   def(k, id) { return k === 'w' ? WEAPONS[id] : k === 't' ? TRINKETS[id] : (typeof ARMORS !== 'undefined' ? ARMORS[id] : null); },
   // 這個人身上三件裝備的效果合起來；src 記每一種效果是哪一件給的（寫紀錄用）
+  // v211：同一種效果兩件都有，只取比較強的那一件；外出的菜搭出來的效果（Mix211.fx）也併進來，沒有 src
   fx(id) {
     const c = typeof G !== 'undefined' && G && G.companions && G.companions[id];
     if (!c) return null;
     const L = [c.weapon && WEAPONS[c.weapon], c.arm && typeof ARMORS !== 'undefined' && ARMORS[c.arm], c.acc && TRINKETS[c.acc]];
+    const eat = Mix211.fx(); if (eat) L.push({ name: '', fx105: eat });
     let o = null;
     for (const d of L) {
       if (!d || !d.fx105) continue;
       o = o || { src: {} };
       for (const k in d.fx105) {
-        if (k === 'immune') o.immune = [...new Set([...(o.immune || []), ...d.fx105.immune])];
-        else o[k] = d.fx105[k];
+        const v = d.fx105[k];
+        if (k === 'immune') o.immune = [...new Set([...(o.immune || []), ...v])];
+        else if (o[k] !== undefined && Gear105.rank(k, o[k]) >= Gear105.rank(k, v)) continue;
+        else o[k] = v;
         o.src[k] = d.name;
       }
     }
     return o;
   },
-  anyone(r, k) { return !!(r && r.party && r.party.some(id => { const f = Gear105.fx(id); return f && f[k]; })); },
+  // 同一種效果比大小：數字直接比，物件看 GEAR105.RANK
+  rank(k, v) { const f = GEAR105.RANK[k]; return typeof v === 'number' ? v : f && v && typeof v === 'object' ? f(v) : v ? 0.0001 : 0; },
+  anyone(r, k) { const K = [].concat(k); return !!(r && r.party && r.party.some(id => { const f = Gear105.fx(id); return f && K.some(x => f[x]); })); },
   ratio(r, id) { return r && r.hp && r.hpMax && r.hpMax[id] > 0 ? Math.max(0, r.hp[id]) / r.hpMax[id] : 1; },
   alive(x) { return !!(x && x.hp > 0 && !x.fled); },
   down(r, id) { return !!(r && r.down && r.down[id]); },
@@ -905,14 +916,24 @@ const Gear105 = {
 
   // ---------- 出手這一邊 ----------
   // 打出去之前的倍率（x：打的是誰；normal：這一下是不是普通攻擊本身）
-  dmgK(r, b, x, id, f, normal) {
+  dmgK(r, b, x, id, f, normal, crit) {
     let k = 1;
     if (normal && f.streak) k *= 1 + f.streak.step * Math.min(f.streak.max, (b.st105 && b.st105[id]) || 0);
     if (f.exec && x && x.hpMax > 0 && x.hp / x.hpMax < f.exec.hp) k *= f.exec.mul;
     if (f.charge && x === b && b.boss && b.charging) k *= f.charge.mul;
     if (f.opener && b.round === 1) k *= f.opener;
+    if (f.round1 && b.round === 1) k *= f.round1;   // v211
+    if (f.drunk) k *= U.rand(f.drunk[0], f.drunk[1]);
     if (f.desperate && Gear105.ratio(r, id) < f.desperate.hp) k *= f.desperate.mul;
     if (f.spell && Gear105.act && Gear105.act.id === id && Gear105.act.kind === 'skill') k *= 1 + f.spell;   // v111：招式的傷害
+    // v211：利刃、漫捲、穿楊、漸強、鎮惡、清道、雪恨
+    if (f.crit2 && crit) k *= (1.6 + f.crit2) / 1.6;
+    if (f.group && Gear105.act && Gear105.act.id === id && Gear105.act.skill && Gear105.act.skill.aoe) k *= 1 + f.group;
+    if (f.snipe && x && x.hpMax > 0 && x.hp / x.hpMax >= f.snipe.hp) k *= f.snipe.mul;
+    if (f.rise) k *= 1 + f.rise.step * Math.max(0, Math.min(f.rise.max, (b.round || 1) - 1));
+    if (f.vsBoss && x === b && b.boss) k *= 1 + f.vsBoss;
+    if (f.vsMob && !(x === b && b.boss)) k *= 1 + f.vsMob;
+    if (f.avenge) k *= 1 + f.avenge * r.party.filter(t => Gear105.down(r, t)).length;
     return k;
   },
   markK(x) { return x && x.mk105 && x.mk105.v ? 1 + x.mk105.v : 1; },
@@ -921,7 +942,7 @@ const Gear105 = {
     const r = Explore.run, b = r && r.battle;
     if (!b || !Gear105.alive(x)) return null;
     const o = Object.assign({ e105: true }, extra || {});
-    const raw = Explore.atk(id) * mul;
+    const raw = Explore.hitAtk(id) * mul;   // v211：靠術法的人照術法算
     if (x === b) return Explore.hitEnemy(raw, false, id, o);
     const d = Explore.hitAdd(x, raw, false, id, o);
     if (x.hp <= 0) Explore.addDown(x);
@@ -985,10 +1006,15 @@ const Gear105 = {
         }
       }
     }
+    // v211：打倒對手回一點生命
+    if (f.reap && A.hits.some(h => h.x.hp <= 0) && r.hp && !Gear105.down(r, id)) {
+      const n = HP42.healOne(r, id, Math.max(1, Math.round(r.hpMax[id] * f.reap)));
+      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'reap:' + id, `${nm}的${f.src.reap}晃了一下，生命 +${n}。`); }
+    }
     if (f.steal && plan.kind === 'attack' && A.hits.length && r.hp && typeof HP42 !== 'undefined' && !Gear105.down(r, id)) {
       const tot = A.hits.filter(h => h.normal).reduce((s, h) => s + h.dmg, 0);
       const n = tot > 0 ? HP42.healOne(r, id, Math.round(tot * f.steal)) : 0;
-      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'steal:' + id, `${nm}的${f.src.steal}亮了一下，從傷口吸回 ${n} 點生命。`); }
+      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'steal:' + id, f.src.steal ? `${nm}的${f.src.steal}亮了一下，從傷口吸回 ${n} 點生命。` : `${nm}越打越有精神，生命 +${n}。`); }
     }
     if (f.drain && r.hp && typeof HP42 !== 'undefined') {
       const tot = A.hits.reduce((s, h) => s + h.dmg, 0), t = HP42.mostHurt(r);
@@ -1016,8 +1042,18 @@ const Gear105 = {
     if (f.taunt) k *= 1 - f.taunt.cut;
     if (f.heavyCut && x === b && b.heavy42) k *= 1 - f.heavyCut;
     if (f.aoeCut && x && x.sk42 && x.sk42.aoe) k *= 1 - f.aoeCut;
+    // v211：照破（妖物的招式）、格擋（有機會架開）
+    if (f.skCut && x && x.sk42) k *= 1 - f.skCut;
+    if (f.parry && Math.random() < f.parry.p) {
+      k *= 1 - f.parry.cut;
+      Explore.float(t, '架開', '#ffe0a0');
+      Gear105.once(b, 'parry:' + t, `${State.name(t)}用${f.src.parry}架住這一下，卸掉了大半力道。`, 'dim');
+    }
     return k;
   },
+  // v211：燈護（全隊受到的傷害少一點，只算還站著的人裡最高的那一盞）
+  wardK(r) { let m = 0; for (const id of r.party) { if (Gear105.down(r, id)) continue; const f = Gear105.fx(id); if (f && f.ward > m) m = f.ward; } return 1 - m; },
+  CUTS: ['taunt', 'heavyCut', 'aoeCut', 'skCut', 'parry'],
   // 扣血那一刻：護甲、留一口氣、反彈、回氣。回傳真的要扣的量
   onHurt(r, id, n) {
     const b = r.battle, f = Gear105.fx(id);
@@ -1026,8 +1062,8 @@ const Gear105 = {
     if (f.shield && b.sh105 && b.sh105[id] > 0) {
       const a = Math.min(b.sh105[id], n);
       b.sh105[id] -= a; n -= a;
-      if (a >= 1 && b.sh105[id] < 1) Gear105.say(`${nm}的${f.src.shield}擋下最後 ${Math.round(a)} 點傷害，護甲碎了。`, 'dim');
-      else if (a >= 1) { Gear105.once(b, 'sh:' + id, `${nm}的${f.src.shield}擋下了 ${Math.round(a)} 點傷害。`, 'dim'); Explore.float(id, '擋' + Math.round(a), '#c0d0e0'); }
+      if (a >= 1 && b.sh105[id] < 1) Gear105.say(f.src.shield ? `${nm}的${f.src.shield}擋下最後 ${Math.round(a)} 點傷害，護甲碎了。` : `${nm}悶哼一聲，肚子裡那點底子用完了。`, 'dim');
+      else if (a >= 1) { Gear105.once(b, 'sh:' + id, f.src.shield ? `${nm}的${f.src.shield}擋下了 ${Math.round(a)} 點傷害。` : `${nm}吃飽了站得穩，少受了 ${Math.round(a)} 點傷害。`, 'dim'); Explore.float(id, '擋' + Math.round(a), '#c0d0e0'); }
     }
     if (f.lastStand && n > 0 && n >= r.hp[id] - 0.0001 && r.hp[id] >= 1 && !(b.ls105 && b.ls105[id])) {
       (b.ls105 = b.ls105 || {})[id] = true;
@@ -1057,14 +1093,14 @@ const Gear105 = {
       const d = Math.max(1, Math.round(n * f.thorns));
       x.hp = Math.max(0, x.hp - d);
       Gear105.floatFoe(x, d + '', '#d8d8ff');
-      Gear105.once(b, 'th:' + id, `${State.name(id)}的${f.src.thorns}割傷了${x.name}，造成 ${d} 點傷害。`, 'skill');
+      Gear105.once(b, 'th:' + id, f.src.thorns ? `${State.name(id)}的${f.src.thorns}割傷了${x.name}，造成 ${d} 點傷害。` : `${State.name(id)}硬挨了這一下，${x.name}自己也震得發麻，受到 ${d} 點傷害。`, 'skill');
       if (x !== b && x.hp <= 0) Explore.addDown(x);
     }
     for (const [x, id, f] of ct) {
       if (!Gear105.alive(x) || Gear105.down(r, id) || !(r.pool > 0)) continue;
-      const raw = Explore.atk(id) * f.dodgeCtr;
+      const raw = Explore.hitAtk(id) * f.dodgeCtr;
       const d = x === b ? Explore.hitEnemy(raw, false, id, { counter: true }) : Explore.hitAdd(x, raw, false, id, {});
-      if (d >= 0) Explore.log(`${State.name(id)}閃開之後，${f.src.dodgeCtr}裡的鏡影跟著反擊，對${x.name}造成 ${d} 點傷害。`, 'skill');
+      if (d >= 0) Explore.log(f.src.dodgeCtr ? `${State.name(id)}閃開之後，${f.src.dodgeCtr}${f.src.dodgeCtr === '千鏡衣' ? '裡的鏡影' : ''}跟著反擊，對${x.name}造成 ${d} 點傷害。` : `${State.name(id)}一閃身，順勢反打一下，對${x.name}造成 ${d} 點傷害。`, 'skill');
       if (x !== b && x.hp <= 0) Explore.addDown(x);
     }
     Gear105.purge(r);
@@ -1110,10 +1146,12 @@ const Gear105 = {
   roundStart(r, b) {
     if (!b._i105) {
       b._i105 = true;
+      Mix211.start(r, b);
       for (const id of r.party) {
         const f = Gear105.fx(id);
         if (!f || !f.shield || !r.hpMax || Gear105.down(r, id)) continue;
         (b.sh105 = b.sh105 || {})[id] = Math.round(r.hpMax[id] * f.shield);
+        if (!f.src.shield) continue;   // 吃飽了墊底，不用說
         Gear105.say(`${State.name(id)}的${f.src.shield}喀喀作響，張開了一層護甲。`, 'dim');
         Gear105.callout(id, f.src.shield);
       }
@@ -1134,9 +1172,16 @@ const Gear105 = {
     for (const id of r.party) {
       if (Gear105.down(r, id)) continue;
       const f = Gear105.fx(id);
-      if (!f || !f.regen) continue;
+      if (!f) continue;
+      // v211：每回合回一點真氣（琴、菜）；中毒、虛弱在回合結束時退掉（菜）
+      if (f.qiRound && Explore.qiAdd) { const q = Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * f.qiRound)), r); if (q > 0) Explore.float(id, '+' + q, '#80c0ff'); }
+      if (f.shake) {
+        const m = b.mst && b.mst[id], gone = m ? ['poison', 'weak'].filter((k) => m[k] > 0) : [];
+        if (gone.length) { for (const k of gone) delete m[k]; if (!Object.keys(m).length) delete b.mst[id]; Gear105.say(`${State.name(id)}出了一身汗，${gone.map((k) => (BREW_STATUS[k] ? BREW_STATUS[k].name : k)).join('、')}退掉了。`); }
+      }
+      if (!f.regen) continue;
       const n = HP42.healOne(r, id, Math.max(1, Math.round(r.hpMax[id] * f.regen)));
-      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'rg:' + id, `${State.name(id)}的${f.src.regen}散出藥香，生命 +${n}。`); }
+      if (n > 0) { Explore.float(id, '+' + n, '#60ff80'); Gear105.once(b, 'rg:' + id, f.src.regen ? `${State.name(id)}的${f.src.regen}散出藥香，生命 +${n}。` : `${State.name(id)}緩過一口氣，生命 +${n}。`); }
     }
   },
 
@@ -1160,13 +1205,23 @@ const Gear105 = {
     return out.length ? out.join('、') : null;
   },
   rate(s) { return s && s.d && s.d.tier >= 5 ? GEAR105.DROP_LEG : GEAR105.DROP; },
+  // 這件異種裝備以前拿到過沒有：看圖鑑的紀錄（跟著周目走），再看現在手上（冶煉過的 id「原本~編號」也算）
+  had(k, id) {
+    try {
+      if (Dex128.st().gear[`${k}:${id}`]) return true;
+      return ((k === 'w' ? G.gear : k === 'a' ? G.armors : G.trinkets) || []).some(x => String(x).split('~')[0] === id);
+    } catch (e) { Dbg.err(e, 'v105gear'); return false; }
+  },
+  // 視窗只在第一次拿到時跳（作者 2026-12-25），之後照樣收進倉庫，戰利品頁也看得到
   give(k, id) {
     const d = Gear105.def(k, id); if (!d) return null;
+    const had = Gear105.had(k, id);
+    try { Dex128.st().gear[`${k}:${id}`] = 1; } catch (e) { Dbg.err(e, 'v105gear'); }
     if (k === 'w') Armory.give(id);
     else if (k === 'a') Armor.give(id, true);
     else { Gear.list().push(id); if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('◈', `得到飾品「${d.name}」`); }
     const st = k === 'w' ? Armory.statText(d) : k === 'a' ? Armor.statText(d) : Gear.statText(d);
-    if (typeof Gear !== 'undefined' && Gear.news) Gear.news.push({ kind: 'gear', icon: k === 'w' ? '⚔' : k === 'a' ? '🛡' : '◈', title: `得到${GEAR105.SLOT[k]}`, name: d.name, sub: `${Tier.name(d.tier)}・${GEAR105.SLOT[k]}${d.kind ? `・${d.kind}` : ''}`, desc: st });
+    if (!had && Gear.news) Gear.news.push({ kind: 'gear', icon: k === 'w' ? '⚔' : k === 'a' ? '🛡' : '◈', title: `得到${GEAR105.SLOT[k]}`, name: d.name, sub: `${Tier.name(d.tier)}・${GEAR105.SLOT[k]}${d.kind ? `・${d.kind}` : ''}`, desc: st });
     return d.name;
   },
 };
@@ -1236,7 +1291,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
   Layers.add('Explore.memberDo', 'v105gear', function (id, plan) {
     const r = E.run, b = r && r.battle;
     if (!S.on(r) || !plan) return md0.apply(this, arguments);
-    const keep = S.act, A = S.act = { id, kind: plan.kind, hits: [] };
+    const keep = S.act, A = S.act = { id, kind: plan.kind, skill: plan.skill || null, hits: [] };
     let info;
     try { info = md0.apply(this, arguments); }
     finally { S.act = keep; }
@@ -1263,7 +1318,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     const f = S.fx(id);
     let k = 1;
     try {
-      if (f && plain) k *= S.dmgK(r, b, x, id, f, normal);
+      if (f && plain) k *= S.dmgK(r, b, x, id, f, normal, isAdd ? args[2] : args[1]);
       if (!o.counter) k *= S.markK(x);
       if (f && normal && f.pierce) o = Object.assign({}, o, isAdd ? { broken: true } : { pierce: true });
       if (f && f.sure && !o.counter && !isAdd) o = Object.assign({}, o, { sure: true });
@@ -1314,9 +1369,10 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     try {
       const r = E.run;
       if (!S.att || !S.on(r) || !r.hp || typeof HP42 === 'undefined') return out;
-      if (!S.anyone(r, 'taunt') && !S.anyone(r, 'heavyCut') && !S.anyone(r, 'aoeCut')) return out;
+      const w = S.wardK(r);
+      if (!S.anyone(r, S.CUTS)) return out * w;
       const t = S.victim(r, b);
-      return t ? out * S.cutK(r, b, t) : out;
+      return (t ? out * S.cutK(r, b, t) : out) * w;
     } catch (e) { warn(e); return out; }
   }, E);
   if (typeof HP42 !== 'undefined') {
@@ -1387,7 +1443,7 @@ if (typeof window !== 'undefined') window.Gear105 = Gear105;
     const go0 = Layers.below('Gear.order', 'v105gear', Gear);
     Layers.add('Gear.order', 'v105gear', function (id) {
       const v = go0.apply(this, arguments);
-      try { const r = E.run, b = r && r.battle; if (b && b.round === 1 && S.on(r)) { const f = S.fx(id); if (f && f.opener) return 'first'; } } catch (e) { warn(e); }
+      try { const r = E.run, b = r && r.battle; if (b && b.round === 1 && S.on(r)) { const f = S.fx(id); if (f && (f.opener || f.first)) return 'first'; } } catch (e) { warn(e); }
       return v;
     }, Gear);
   }
@@ -2150,7 +2206,7 @@ const Path109 = {
   },
   // ---------- 找路 ----------
   // v127：同一層第 n 次探索找到路的機會
-  chance(n) { return n >= PATH109.MAX ? 1 : Math.min(1, PATH109.P + PATH109.STEP * Math.max(0, n - 1)); },
+  chance(n) { return n >= PATH109.MAX ? 1 : Math.min(1, PATH109.P + PATH109.STEP * Math.max(0, n - 1) + Mix211.val('path', 0) + Gear211.out('path')); },
   // v192seal：下一層是王房的話，回傳擋住路的東西（PATH109.SEAL）
   seal(next) {
     if (!next) return null;
@@ -5704,7 +5760,8 @@ const Camp206 = {
   open(rid) {
     const r = Explore.run; if (Camp206.why(r) || !Dish39.box(r).includes(rid)) return;
     const L = Camp206.adds(r); if (!L.length) return Camp206.start(rid);
-    const tile = (k) => { const fx = Dish39.ingFx(k); return `<button class="b39-tile" data-act="camp206" data-id="${rid}" data-k="${k}">${typeof iconImg === 'function' ? iconImg(k, 32) : ''}<span class="b39-tst">${Bag39.stat((DISH_STAT39[fx] || ['heal'])[0], 0)}</span><i>${INGREDIENTS[k].name}</i><small>${DISH_FX39[fx][0]}</small></button>`; };
+    // v211：加的料跟菜不同類，會搭出另一種效果；沒試過的不說
+    const tile = (k) => { const p = Mix211.pair(Dish39.fxKey(rid), Dish39.ingFx(k)), ok = Mix211.known(p); return `<button class="b39-tile" data-act="camp206" data-id="${rid}" data-k="${k}">${typeof iconImg === 'function' ? iconImg(k, 32) : ''}<span class="b39-tst">${ok ? Mix211.tag(p) : ''}</span><i>${INGREDIENTS[k].name}</i><small>${!p ? '效果更足' : ok ? MIX211[Mix211.id(p)].name : '沒試過'}</small></button>`; };
     UI.modal(`<h2>要不要加點料？</h2><p class="hint">把路上撿到的食材加一份進『${Dish39.name(rid)}』裡。</p><div class="b39-grid c206">${L.map(tile).join('')}</div>`,
       [{ text: '返回' }, { text: '不加，直接吃', cls: 'primary', fn: () => setTimeout(() => Camp206.start(rid), 0) }], { cls: 'd39-modal' });
   },
@@ -6200,3 +6257,592 @@ const Mon207 = {
   Object.assign(MONSTER_TALK_P, { start: [Mon207.STARTP, 0], hurt: [0.75, 0.5], stun: [0.8, 0.9], evade: [0.5, 0.6], ko: [Mon207.KOP, 0] });
 })();
 if (typeof window !== 'undefined') window.Mon207 = Mon207;
+
+// ===== [v211mix] 外出的菜：兩樣不同類的東西吃在一起，變成另一種效果 =====
+// 用途：2026-12-25 作者「不同類型的東西吃了不一定是疊加狀態，而是有不同的驚喜或效果……避免又增加攻擊又減傷」
+//  ・只有一道菜：照舊是那一類的效果。同一類的吃兩份（兩道菜，或菜加料）：效果更足
+//  ・不同類的：原本兩種效果都不算，換成 PAIR211 裡的那一種（66 種搭法、26 種效果）。沒有一種是攻擊和減傷一起給的
+//  ・加了料就跟料搭；沒加料就跟上一道菜搭。第三道跟第二道搭
+//  ・打頭目時一樣只剩一半（DISH_BOSS206）；數字分兩級，兩樣裡有一樣是功夫菜就算第二級
+//  ・沒吃過的搭法不說會變成什麼，吃過就記在 G.eat211（帶到下一輪），挑菜的視窗可以翻「吃過的搭配」
+//  ・戰鬥裡的效果：MIX211.fx 併進每個人的 Gear105.fx（跟裝備的效果同一套，同一種只取比較強的，不會加在一起）
+//    其他的：MIX211.v 由 Mix211.val 查，用在 explore.js 的 win／addDown／ingDrop／mitigate／exploreCost、battle-06 的 v39dish、Path109.chance
+const MIX_ORDER211 = ['atk', 'crit', 'brave', 'ward', 'move', 'potion', 'calm', 'exp', 'treasure', 'dodge', 'aff', 'luck'];
+// t：說明；ic：小圖示（ICON_T）；fx(級, 打幾折)：戰鬥效果；v：[小, 大]，沒有效果時是 1 或 0
+const MIX211 = {
+  chase:  { name: '追打', t: '普通攻擊有機會再補一下', ic: ['m_xclaw', 0, ['#8a70c8', '#3a2a6a', '#f0e8ff']], fx: (i, h) => ({ double: { p: [0.18, 0.3][i] * h, mul: 0.6, txt: '順手又補了一下' } }) },
+  drunk:  { name: '醉拳', t: '出手忽輕忽重', ic: ['gourd', 0, ['#c88a48', '#6a4020', '#ffe8b0']], fx: (i, h) => ({ drunk: [0.7, 1.3 + [0.18, 0.34][i] * h] }) },
+  thorn:  { name: '硬碰硬', t: '挨打的時候，對手也會痛', ic: ['m_sandthorn', 0, ['#9aa2ac', '#4a525c', '#f0f4f8']], fx: (i, h) => ({ thorns: [0.12, 0.22][i] * h }) },
+  burst:  { name: '一鼓作氣', t: '每場打鬥的第一回合，出手特別重', ic: ['drum', 0, ['#d84838', '#7a2018', '#ffe0a0']], fx: (i, h) => ({ round1: 1 + [0.25, 0.45][i] * h }) },
+  steal:  { name: '補進身子', t: '普通攻擊打中時，回一點生命', ic: ['m_fang', 0, ['#d83040', '#7a1820', '#ffc8c8']], fx: (i, h) => ({ steal: [0.08, 0.15][i] * h }) },
+  qiround:{ name: '順氣', t: '打鬥時每回合回一點真氣', ic: ['swirl', 0, ['#5a9ad0', '#2a4a80', '#e0f0ff']], fx: (i, h) => ({ qiRound: [0.03, 0.05][i] * h }) },
+  exec:   { name: '看準要害', t: '對手快倒下時，出手更重', ic: ['m_cleave', 0, ['#b84050', '#5a1a24', '#ffd8d8']], fx: (i, h) => ({ exec: { hp: 0.3, mul: 1 + [0.2, 0.35][i] * h } }) },
+  counter:{ name: '滑不留手', t: '閃開攻擊的時候，跟著反打一下', ic: ['sk74_mirrors', 0, ['#b8d0e8', '#5a7090', '#ffffff']], fx: (i, h) => ({ dodgeCtr: [0.5, 0.8][i] * h }) },
+  sweat:  { name: '一身輕', t: '中毒、虛弱很快就會退', ic: ['cloud', 0, ['#b8e0d0', '#4a8a78', '#ffffff']], fx: () => ({ shake: true }) },
+  desperate: { name: '豁出去', t: '自己快倒下時，出手更重', ic: ['anger', 0, ['#e04848', '#802020', '#ffd0c0']], fx: (i, h) => ({ desperate: { hp: 0.35, mul: 1 + [0.25, 0.45][i] * h } }) },
+  qicut:  { name: '心靜', t: '招式耗的真氣變少', ic: ['moon', 0, ['#b8c8f0', '#5a6aa0', '#ffffff']], fx: (i, h) => ({ qiCut: [0.12, 0.22][i] * h }) },
+  shield: { name: '肚子有底', t: '每場開打時，先擋掉一點傷害', ic: ['shield', 0, ['#8ab0d8', '#3a5a8a', '#f0f8ff']], fx: (i, h) => ({ shield: [0.06, 0.12][i] * h }) },
+  heavy:  { name: '沉得住氣', t: '受到蓄力的重擊時，傷害下降', ic: ['block', 0, ['#a89880', '#5a4a3a', '#f0e8d8']], fx: (i, h) => ({ heavyCut: [0.2, 0.36][i] * h }) },
+  regen:  { name: '慢慢養好', t: '打鬥時每回合回一點生命', ic: ['sprout', 0, ['#58b04a', '#2e6a2a', '#e8f8b0']], fx: (i, h) => ({ regen: [0.01, 0.018][i] * h }) },
+  first:  { name: '耳聰目明', t: '搶先出手，不容易被偷襲', ic: ['bolt', 0, ['#f4cc48', '#a87a18', '#fff8c0']], v: [0.5, 0.3], fx: () => ({ first: true }) },
+  mood:   { name: '滋味難說', t: '每場打鬥的感覺都不一樣', ic: ['dizzy', 0, ['#c070d0', '#6a3080', '#f8e0ff']], L: ['chase', 'burst', 'thorn', 'steal', 'qicut', 'regen', 'exec'] },
+  full:   { name: '吃撐了', t: '受到的傷害下降，走路比較費力', ic: ['rice', 0, ['#f0ead8', '#8a6a4a', '#ffffff']], v: [0.9, 0.82], walk: 1.2 },
+  after:  { name: '身子暖', t: '每打贏一場，全隊回一些生命', ic: ['heart', 0, ['#f07090', '#a03050', '#fff0f4']], v: [0.04, 0.08] },
+  rest:   { name: '細水長流', t: '每走到新的一層，全隊回一些生命', ic: ['wave', 0, ['#4a9ae0', '#1a4a80', '#d8f0ff']], v: [0.04, 0.08] },
+  light:  { name: '腳步輕', t: '探索比較不花體力', ic: ['feather', 0, ['#c8e0f0', '#6a8aa0', '#ffffff']], v: [0.75, 0.55] },
+  path:   { name: '眼睛亮', t: '更容易找到往下的路', ic: ['m_eye', 0, ['#f0be38', '#8a6418', '#fff8d0']], v: [0.1, 0.2] },
+  greed:  { name: '財氣', t: '打贏拿到的錢變多', ic: ['moneybag', 0, ['#e0a840', '#7a4a18', '#fff0a0']], v: [1.4, 1.8] },
+  dress:  { name: '一點不浪費', t: '更容易從妖物身上拿到食材', ic: ['basket', 0, ['#c09050', '#6a4420', '#ffe8b0']], v: [1.3, 1.6] },
+  warm:   { name: '有說有笑', t: '打贏以後，夥伴的好感會上升', ic: ['smile', 0, ['#f4c848', '#a07020', '#fff8d0']], v: [3, 5] },
+  teach:  { name: '互相提點', t: '等級最低的人得到更多經驗', ic: ['book', 0, ['#7a4ab0', '#3a2060', '#f4ecff']], v: [0.3, 0.6] },
+  dud:    { name: '藥性沖掉了', t: '多回一些生命，沒有別的效果', ic: ['wilt', 0, ['#90a070', '#4a5a38', '#e0e8c8']], v: [0.08, 0.14] },
+};
+// 誰配誰：[效果, 吃下去的感覺]（鍵照 MIX_ORDER211 的先後）
+const PAIR211 = {
+  'atk+crit': ['chase', '肉香裡混著辣勁，大家越吃越來勁，手都停不下來。'],
+  'atk+brave': ['drunk', '大口吃肉，大口喝酒。站起來的時候，每個人的腳步都有點晃。'],
+  'atk+ward': ['thorn', '肉吃完了，湯也喝得一滴不剩，渾身上下硬邦邦的。'],
+  'atk+move': ['burst', '有飯有肉，吃得飽飽的，大家都想先找個對手活動活動。'],
+  'atk+potion': ['steal', '肉香蓋過了藥味，吃下去的東西全補進了身子裡。'],
+  'atk+calm': ['qiround', '吃完肉再喝茶，嘴裡不膩，氣也跟著順了。'],
+  'atk+exp': ['exec', '仙膳帶走了肉的腥氣，大家的眼睛變得很利，哪裡是要害一看就知道。'],
+  'atk+treasure': ['greed', '這一頓吃掉不少錢，大家都說今晚一定要賺回來。'],
+  'atk+dodge': ['counter', '有魚有肉，吃得飽又不覺得重，腳下特別靈活。'],
+  'atk+aff': ['warm', '吃完肉還有甜的，大家的話都多了起來。'],
+  'atk+luck': ['dress', '有葷有素，搭得剛剛好。還沒吃完，就有人在想下一頓要煮什麼。'],
+  'crit+brave': ['drunk', '辣菜配酒，越吃越熱，每張臉都紅得像燈籠。'],
+  'crit+ward': ['sweat', '辣得直冒汗，再喝一碗熱湯，身上的濁氣全跟著汗出來了。'],
+  'crit+move': ['burst', '辣得每個人多扒了一碗飯，肚子裡像有一團火。'],
+  'crit+potion': ['desperate', '藥膳本來就苦，再加上辣，吃得人眼淚直流。這個都吃得下，還有什麼好怕的。'],
+  'crit+calm': ['qicut', '剛剛還辣得張嘴哈氣，一口茶下去，人就靜了下來。'],
+  'crit+exp': ['exec', '辣味一衝，仙膳的靈氣直上腦門，整個人都醒了。'],
+  'crit+treasure': ['path', '好東西加了辣，眼睛一下子亮了起來，暗處也看得清楚。'],
+  'crit+dodge': ['chase', '魚蝦鮮，辣子香，筷子一雙比一雙快。'],
+  'crit+aff': ['mood', '又甜又辣，誰也說不上來這是什麼味道。'],
+  'crit+luck': ['sweat', '青菜拌辣子，吃得滿頭是汗，身子反而輕鬆了。'],
+  'brave+ward': ['after', '喝了酒再喝湯，從肚子一路暖到指尖。'],
+  'brave+move': ['full', '酒足飯飽。大家摸著肚子站起來，誰也走不快。'],
+  'brave+potion': ['dud', '喝到一半才有人想起來，吃藥的時候不能喝酒。藥性全沖掉了。'],
+  'brave+calm': ['first', '剛有一點酒意，又讓濃茶壓了下去。人醒著，膽子也還在。'],
+  'brave+exp': ['path', '喝到半醉，好像有個白鬍子老人朝前面指了指。再一看，什麼人也沒有。'],
+  'brave+treasure': ['greed', '好酒好菜擺了一地，吃完誰都覺得今晚會發財。'],
+  'brave+dodge': ['counter', '喝了酒，腳步東倒西歪的，反而誰也碰不著。'],
+  'brave+aff': ['warm', '喝了酒又吃甜的，平常不好意思說的話，今晚都說了。'],
+  'brave+luck': ['mood', '青菜配酒，墊不了肚子。每個人醉的樣子都不一樣。'],
+  'ward+move': ['shield', '湯泡飯，呼嚕呼嚕兩大碗，肚子裡踏實得很。'],
+  'ward+potion': ['after', '藥膳配熱湯，暖意留在身上，久久不散。'],
+  'ward+calm': ['qiround', '喝了湯又喝茶，一肚子都是水，氣倒是順得很。'],
+  'ward+exp': ['shield', '仙膳和著湯喝下去，身上像多蓋了一層東西。'],
+  'ward+treasure': ['after', '這一鍋料下得很足，吃完好一陣子，身上都還是熱的。'],
+  'ward+dodge': ['heavy', '魚湯熬得發白，喝下去，心也跟著定了。'],
+  'ward+aff': ['after', '先喝湯，再吃甜的，心裡暖洋洋的。'],
+  'ward+luck': ['sweat', '清湯配青菜，吃得乾乾淨淨，身上一點負擔都沒有。'],
+  'move+potion': ['rest', '飯裡拌了藥膳，補得慢，後勁卻很長。'],
+  'move+calm': ['light', '吃飽了喝口茶，坐了一會兒，大家的腿都不酸了。'],
+  'move+exp': ['light', '仙膳配飯，身子輕得像要飄起來。'],
+  'move+treasure': ['path', '好菜下飯，吃完精神很好，看東西都比平常遠。'],
+  'move+dodge': ['light', '魚蝦配飯，不油不膩，走起路來很輕快。'],
+  'move+aff': ['rest', '飯後有甜的，誰都不急著走，慢慢來就好。'],
+  'move+luck': ['dress', '粗茶淡飯，走到哪裡都有力氣彎腰撿東西。'],
+  'potion+calm': ['qicut', '藥膳配茶，味道苦到了一塊，氣也順到了一塊。'],
+  'potion+exp': ['sweat', '藥膳和仙膳一起下肚，身上的濁氣都散了。'],
+  'potion+treasure': ['rest', '名貴的料全燉在藥裡，一口一口補進去。'],
+  'potion+dodge': ['regen', '魚鮮蓋過了藥味，吃著吃著，傷口就不疼了。'],
+  'potion+aff': ['regen', '先苦後甜。藥吃完了，糖還含在嘴裡。'],
+  'potion+luck': ['regen', '藥膳配青菜，清清淡淡的，身子自己會慢慢養好。'],
+  'calm+exp': ['qiround', '仙膳配茶，丹田裡像有一股細細的泉水，一直往上冒。'],
+  'calm+treasure': ['path', '好茶配好菜，心一靜，連遠處的風從哪裡來都聽得出來。'],
+  'calm+dodge': ['first', '魚蝦配清茶，吃完耳朵都靈了，遠遠就聽見草裡有動靜。'],
+  'calm+aff': ['warm', '喝茶配甜點，大家聊起了小時候的事。'],
+  'calm+luck': ['qicut', '青菜配茶，吃得像在廟裡，心也靜了。'],
+  'exp+treasure': ['path', '仙膳配珍饈，吃完以後，看什麼都清清楚楚。'],
+  'exp+dodge': ['first', '仙膳配魚鮮，身子一輕，手腳比腦子還快。'],
+  'exp+aff': ['teach', '吃得開心，大家把自己練功的訣竅都說了出來。'],
+  'exp+luck': ['dress', '仙膳配青菜，鼻子變得很靈，哪裡有能吃的，一聞就知道。'],
+  'treasure+dodge': ['greed', '山珍海味都有了，像在過年。過年就該有紅包。'],
+  'treasure+aff': ['mood', '每一口的味道都不一樣，吃得人心裡七上八下。'],
+  'treasure+luck': ['dress', '好料切碎了炒青菜，盤子裡一點都沒有剩。'],
+  'dodge+aff': ['mood', '魚配甜點。大家你看我，我看你，還是吃完了。'],
+  'dodge+luck': ['light', '魚蝦配青菜，吃完肚子不撐，正好走路。'],
+  'aff+luck': ['warm', '青菜吃完了才有甜的，大家搶著把盤子清空。'],
+};
+const Mix211 = {
+  // 兩種效果湊成一組的代號；同一類沒有
+  pair(a, b) { const i = MIX_ORDER211.indexOf(a), j = MIX_ORDER211.indexOf(b); return i < 0 || j < 0 || i === j ? null : i < j ? `${a}+${b}` : `${b}+${a}`; },
+  id(p) { return PAIR211[p] ? PAIR211[p][0] : null; },
+  // 吃過的搭法
+  book() { return (G.eat211 = G.eat211 || {}); },
+  known(p) { return !!(p && G.eat211 && G.eat211[p]); },
+  // 現在身上的那一種（沒有是 null）。滋味難說：打鬥時換成這一場抽到的
+  cur(r = Explore.run) {
+    const e = r && r.dishEaten39; if (!e || !e.mix) return null;
+    const id = Mix211.id(e.mix), b = r.battle;
+    return id === 'mood' && b && b.mood211 ? b.mood211 : id;
+  },
+  is(id, r = Explore.run) { return !!r && !r.arena && Mix211.cur(r) === id; },
+  lv(r) { return r.dishEaten39.mbig ? 1 : 0; },
+  half(r) { return r.battle && r.battle.boss ? DISH_BOSS206 : 1; },
+  // 不是戰鬥的那幾種：現在的數字（none：沒有效果時的值）
+  val(id, none, r = Explore.run) {
+    if (!Mix211.is(id, r)) return none;
+    return none + (MIX211[id].v[Mix211.lv(r)] - none) * Mix211.half(r);
+  },
+  // 戰鬥效果：併進 Gear105.fx
+  fx(r = Explore.run) {
+    const id = r && !r.arena && r.battle ? Mix211.cur(r) : null, M = id && MIX211[id];
+    return M && M.fx ? M.fx(Mix211.lv(r), Mix211.half(r)) : null;
+  },
+  text(p) { const M = MIX211[Mix211.id(p)]; return M ? `${M.name}：${M.t}` : ''; },
+  // ---------- 吃下去、打贏、走到新的一層 ----------
+  eaten(r, e) {
+    const id = Mix211.id(e.mix), M = MIX211[id], fresh = !Mix211.known(e.mix);
+    Mix211.book()[e.mix] = 1;
+    Explore.log(`${PAIR211[e.mix][1]}（${M.name}：${M.t}）`, 'mark');
+    if (id === 'dud') { const n = Explore.heal(Math.round(r.pool0 * M.v[e.mbig ? 1 : 0])); if (n) Explore.log(`全隊生命 +${n}。`, 'good'); }
+    if (!Explore.headless && fresh) UI.toast(`${Mix211.icon(e.mix)}吃出新的搭配「${M.name}」`, 'good');
+  },
+  start(r, b) {
+    const e = r.dishEaten39; if (!e || !e.mix || Mix211.id(e.mix) !== 'mood') return;
+    b.mood211 = U.pick(MIX211.mood.L);
+    Explore.log(`肚子裡的東西翻了一下，這一場的感覺是「${MIX211[b.mood211].name}」。`, 'dim');
+  },
+  win(r, b) {
+    if (r.arena || !r.dishEaten39) return;
+    if (Mix211.is('after', r)) { const n = Explore.heal(Math.round(r.pool0 * Mix211.val('after', 0, r))); if (n > 0) Explore.log(`身上還留著一股暖意，全隊生命 +${n}。`, 'good'); }
+    if (Mix211.is('warm', r) && r.mates.length && (r.warm211 || 0) < Mix211.val('warm', 0, r)) {
+      r.warm211 = (r.warm211 || 0) + 1;
+      const id = U.pick(r.mates); Aff.add(G.companions[id], 1);
+      Explore.log(`${State.name(id)}收起兵器，接著剛才吃飯時的話題說了下去。（好感 +1）`, 'good');
+    }
+  },
+  floor(r) {
+    if (!r || r.over || r.battle || !Mix211.is('rest', r)) return;
+    const S = r.rest211 || (r.rest211 = {}), k = r.fi; if (S[k]) return;
+    S[k] = 1;
+    const n = Explore.heal(Math.round(r.pool0 * Mix211.val('rest', 0, r))); if (n > 0) Explore.log(`剛才那一頓的後勁上來了，全隊生命 +${n}。`, 'good');
+  },
+  // 互相提點：等級最低的那一位多拿一份（指定給誰的經驗不算）
+  teach(n, ids, give) {
+    const r = Explore.run; if (ids || !(n > 0) || !Mix211.is('teach', r) || r.party.length < 2) return;
+    const id = r.party.reduce((a, c) => (State.lv(c) < State.lv(a) ? c : a));
+    const m = Math.round(n * MIX211.teach.v[Mix211.lv(r)]); if (m < 1) return;
+    if (!r.teach211) { r.teach211 = 1; Explore.log(`大家一人一句，把剛才那一場說給${State.name(id)}聽。`, 'dim'); }
+    give(m, [id]);
+  },
+  // ---------- 畫面 ----------
+  icon(p, size = 14) { const M = MIX211[Mix211.id(p)], s = M ? Gear105.icon(M.ic) : ''; return s ? s.replace('width="16" height="16"', `width="${size}" height="${size}"`) : ''; },
+  tag(p, named) { const M = MIX211[Mix211.id(p)]; return M ? `<span class="b39-st" title="${M.name}">${Mix211.icon(p)}${named ? `<i>${M.name}</i>` : ''}</span>` : ''; },
+  // 這道菜現在吃下去會怎樣（還沒吃過的搭法不說）
+  hint(rid, r = Explore.run) {
+    const e = r && r.dishEaten39; if (!e) return '';
+    const k = Dish39.fxKey(rid), p = Mix211.pair(k, e.k), nm = Dish39.name(e.rid);
+    if (!p) return `跟剛才的『${nm}』是同一類，效果會更足`;
+    return Mix211.known(p) ? `剛才吃過『${nm}』，搭起來是「${Mix211.text(p)}」` : `剛才吃過『${nm}』，搭起來會怎樣，要吃了才知道`;
+  },
+  // 食盒裡照順序吃，兩道兩道搭起來的樣子
+  boxHTML(L) {
+    const out = [];
+    for (let i = 1; i < L.length; i++) {
+      const p = Mix211.pair(Dish39.fxKey(L[i - 1]), Dish39.fxKey(L[i]));
+      out.push(!p ? '同一類，效果更足' : Mix211.known(p) ? `${Mix211.tag(p, true)}` : '沒試過的搭配');
+    }
+    return out.length ? `<small class="m211-box">照順序吃：${out.join('、')}</small>` : '';
+  },
+  clsName(fx) { for (const k in DISH_CLS39) if (DISH_CLS39[k].fx === fx) return DISH_CLS39[k].name; return ''; },
+  bookHTML() {
+    const L = Object.keys(PAIR211).filter(Mix211.known), n = Object.keys(PAIR211).length;
+    const row = (p) => { const [a, b] = p.split('+'); return `<li>${Mix211.icon(p, 20)}<div><b>${MIX211[Mix211.id(p)].name}</b><small>${Mix211.clsName(a)}＋${Mix211.clsName(b)}</small><span>${MIX211[Mix211.id(p)].t}</span></div></li>`; };
+    return `<h2>吃過的搭配</h2><p class="hint">${L.length}／${n}。兩樣不同類的東西吃在一起，會變成另一種效果。</p>${L.length ? `<ul class="m211-l">${L.map(row).join('')}</ul>` : '<p>還沒有。外出時吃兩道不同的菜，或在菜裡加點料試試看。</p>'}`;
+  },
+};
+if (typeof window !== 'undefined') Object.assign(window, { MIX211, PAIR211, Mix211 });
+Cycle.onRecord(function (r) { if (r && r.carry) r.carry.eat211 = Object.assign({}, G.eat211); }, 'v211mix');
+Cycle.onApply(function (g, rec) { if (g) g.eat211 = Object.assign({}, rec && rec.carry && rec.carry.eat211); }, 'v211mix');
+;
+// ===== [v211gear] 兵器種類、誰會用哪一種、每種兵器的特性，新兵器、防具、飾品 =====
+// 用途：每位夥伴只能拿自己會用的種類（WIELD211）；同一種兵器有同一個特性（KIND211.fx，品階越高越強）；新增 10 種兵器和一批新裝備（GEAR211）
+// ============================================================
+//  v211（2026-12-25 使用者要求）：裝備的屬性和能力重新想過，同樣的東西不要那麼多
+//  ・誰會用什麼：WIELD211（作者 2026-12-25 看過整張表，照這樣定；沒寫的人和少掌櫃什麼都能用）。專屬兵器只有本人能用，不看種類。判斷在 Armory.fits（martial.js）
+//  ・特性寫成 fx105 那種特殊效果，小標籤、冶煉強化、同效果取強的都照 v105gear 的作法
+//    兵器：KIND211[種類].fx(品階)；防具：ARM211[種類].fx(品階)。異種裝備自己有能力，不另外給
+//    稀世、傳說和專屬兵器另外多一樣（PLUS211、GEAR211 裡的 fx）
+//  ・新的特殊效果（NEWFX211）：會心、格擋、招式、回復、探索這幾類，掛的地方見 Gear211 和各檔的 v211 註解
+//    帶在身上就整隊有份的（walk、coin、food、path、xp、rest）由 Gear211.out 查，隊伍裡取最高的一件
+//  ・取得：店裡進貨、隨機掉落、頭目掉落、鍛造圖紙，都比較容易挑到客棧裡有人會用的種類（Gear211.weight）
+//  ・舊存檔：手上的兵器不會用的，放回倉庫，另外補一把同品階會用的，隔天早上跳一次說明（Gear211.fix）
+//  ・圖示在 art-09 的 [v211icon]，出手動作在 art-04 的 POSE39，聲音在 audio-02 的 SFX_KIND
+// ============================================================
+const WIELD211 = {
+  lian: ['刀', '扇'], qing: ['劍'], mo: ['筆', '扇'], miao: ['杖', '鈴'], shan: ['拳', '槍'], jiu: ['扇', '珠'], tie: ['錘'], xuan: ['符', '拂塵'],
+  jinling: ['刀', '鈴'], shenyan: ['劍', '弓'], ruyan: ['扇', '筆'], aishan: ['刀', '鞭'], yan: ['劍'], xiefu: ['弩', '拳'], lubu: ['戟', '槍'], yaoguang: ['珠', '鏡'],
+  baizhi: ['針', '杖'], moyu: ['弓', '弩'], aniu: ['棍', '錘'], sunpo: ['杖'], haire: ['燈', '鈴'], mohui: ['鏡'], tiangu: ['扇', '杖'], hailao: ['拳', '棍'],
+  zhongwan: ['鈴', '燈'], guqu: ['琴'], hongxiao: ['鞭', '劍'], xiaoqi: ['鏢'], qiushui: ['槍'], laohuai: ['棍', '杖'], huiming: ['杖', '珠'], xueshou: ['刀', '拳'],
+};
+const at211 = (L) => (t) => L[Math.max(1, Math.min(5, t)) - 1];
+// 種類的順序就是清單上的順序；fx(t) 是這種兵器在品階 t 的特性
+const KIND211 = {
+  '劍': { fx: (t) => ({ streak: { step: at211([0.03, 0.04, 0.05, 0.06, 0.07])(t), max: 5 } }) },
+  '刀': { fx: (t) => ({ crit2: at211([0.1, 0.15, 0.2, 0.25, 0.3])(t) }) },
+  '槍': { fx: (t) => ({ splash: { mul: at211([0.15, 0.2, 0.25, 0.3, 0.35])(t), txt: '槍勢沒收，順手又刺中一個' } }) },
+  '戟': { fx: (t) => ({ splash: { mul: at211([0.1, 0.12, 0.15, 0.18, 0.22])(t), all: true, txt: '一戟掃開' } }) },
+  '棍': { fx: (t) => ({ parry: { p: at211([0.08, 0.1, 0.12, 0.14, 0.16])(t), cut: 0.5 } }) },
+  '錘': { fx: (t) => ({ shatter: { p: at211([0.1, 0.12, 0.15, 0.18, 0.22])(t), boss: at211([0.05, 0.06, 0.08, 0.09, 0.11])(t) } }) },
+  '鞭': { fx: (t) => ({ weak: { p: at211([0.12, 0.15, 0.18, 0.22, 0.26])(t) } }) },
+  '拳': { fx: (t) => ({ double: { p: at211([0.1, 0.12, 0.15, 0.18, 0.22])(t), mul: 0.5, txt: '又補上一拳' } }) },
+  '弓': { fx: (t) => ({ snipe: { hp: 0.7, mul: at211([1.06, 1.08, 1.1, 1.12, 1.15])(t) } }) },
+  '弩': { fx: () => ({ pierce: true }) },
+  '鏢': { fx: (t) => ({ psn: { p: at211([0.15, 0.18, 0.2, 0.25, 0.3])(t), k: at211([0.1, 0.1, 0.12, 0.15, 0.18])(t) } }) },
+  '尺': { fx: () => ({ stun: { p: 0.12, boss: 0.3, txt: '被鐵尺鎖住了手腳' } }) },
+  '符': { fx: (t) => ({ spell: at211([0.03, 0.04, 0.05, 0.07, 0.09])(t) }) },
+  '扇': { fx: (t) => ({ group: at211([0.05, 0.06, 0.08, 0.1, 0.12])(t) }) },
+  '筆': { fx: (t) => ({ mark: at211([0.03, 0.04, 0.05, 0.06, 0.08])(t) }) },
+  '珠': { fx: (t) => ({ winQi: at211([0.08, 0.1, 0.12, 0.15, 0.2])(t) }) },
+  '琴': { fx: (t) => ({ qiRound: at211([0.02, 0.02, 0.03, 0.03, 0.04])(t) }) },
+  '鈴': { fx: (t) => ({ hitQi: at211([0.02, 0.02, 0.03, 0.03, 0.04])(t) }) },
+  '拂塵': { fx: (t) => ({ qiCut: at211([0.05, 0.06, 0.08, 0.1, 0.12])(t) }) },
+  '杖': { fx: (t) => ({ heal: at211([0.06, 0.08, 0.1, 0.13, 0.16])(t) }) },
+  '針': { fx: (t) => ({ rescue: at211([0.1, 0.12, 0.15, 0.2, 0.25])(t) }) },
+  '燈': { fx: (t) => ({ ward: at211([0.02, 0.02, 0.03, 0.04, 0.05])(t) }) },
+  '鏡': { fx: (t) => ({ skCut: at211([0.08, 0.1, 0.12, 0.15, 0.18])(t) }) },
+  '算盤': { fx: () => ({ coin: 0.3 }) },
+};
+// 防具分四種：重鎧擋重擊、輕甲好閃、法袍好回復、披風擋群體招式
+const ARM211 = {
+  '重鎧': { fx: (t) => ({ heavyCut: at211([0.06, 0.08, 0.1, 0.13, 0.16])(t) }) },
+  '輕甲': { fx: (t) => ({ dodge: at211([0.01, 0.02, 0.02, 0.03, 0.04])(t) }) },
+  '法袍': { fx: (t) => ({ healUp: at211([0.06, 0.08, 0.1, 0.13, 0.16])(t) }) },
+  '披風': { fx: (t) => ({ aoeCut: at211([0.06, 0.08, 0.1, 0.13, 0.16])(t) }) },
+};
+
+// ---------- 原本就有的裝備：換種類、換數值、多一樣能力 ----------
+const PLUS211 = {
+  kind: { songfeng: '拂塵', longxu: '拂塵', zhunu: '弩', tiechi: '尺', zhenyuan: '槍', tiesuan: '算盤' },
+  // 弓改看洞察（準頭），不再跟鏢、扇一樣是矯健
+  stat: { huntbow: { agi: 0, per: 30 }, ironbow: { agi: 0, per: 40 }, fengling: { agi: 0, per: 100 }, lingxiao: { agi: 0, per: 140 }, hunyuan: { qi: 60 } },
+  armor: {
+    leather: '輕甲', softarmor: '輕甲', silkguard: '輕甲', pantao: '輕甲', huwei: '輕甲',
+    chainmail: '重鎧', heartmirror: '重鎧', scalemail: '重鎧', tortoise: '重鎧', coldiron: '重鎧', mingwang: '重鎧', xuangu: '重鎧', xuantie: '重鎧', bingjia: '重鎧', qianlou: '重鎧',
+    lingpao: '法袍', cloudrobe: '法袍', xingyi: '法袍', jadeshroud: '法袍', kelou: '法袍',
+    tieyu: '披風', qianjing: '披風',
+  },
+  w: {
+    hanguang: { weak: { p: 0.15 } }, taie: { vsBoss: 0.08 }, zhenhai: { shield: 0.1 }, zhenyue: { stun: { p: 0.1, boss: 0.3, txt: '被震得站不穩' } },
+    fengling: { exec: { hp: 0.25, mul: 1.15 } }, lingxiao: { sure: true }, jiuxiao: { charge: { mul: 1.15, p: 0.1 } },
+    xingling: { healUp: 0.15 }, jiuyou: { drain: 0.05 }, hunyuan: { rise: { step: 0.03, max: 5 } },
+    // 專屬兵器
+    wuming: { sure: true }, guanhong: { pierce: true }, xuanji: { sure: true }, jiaowei: { weak: { p: 0.25 } }, qinglan: { dodge: 0.04 }, songfeng: { thorns: 0.1 },
+    jiuwei: { weak: { p: 0.3 } }, bailian: { heavyCut: 0.15 }, chuanyun: { sure: true }, zhenlang: { heavyCut: 0.2 }, lianwen: { food: 0.25 },
+    zhenyuan: { taunt: { w: 1.8, cut: 0.1 } }, xuanhu: { immune: ['poison'] },
+  },
+  // 晚鐘槌打出來的是鐘聲，不是碎甲
+  own: { wanzhong: { stun: { p: 0.12, boss: 0.3, txt: '被鐘聲震住了' }, hitQi: 0.03 } },
+  a: {
+    softarmor: { thorns: 0.06 }, heartmirror: { shield: 0.06 },
+    tortoise: { taunt: { w: 1.6, cut: 0.08 } }, coldiron: { thorns: 0.08 }, silkguard: { immune: ['poison'] }, xingyi: { qiCut: 0.08 },
+    jadeshroud: { regen: 0.02 }, mingwang: { immune: ['charm', 'seal'] },
+  },
+  t: {
+    jadepei: { winQi: 0.05 }, eagleeye: { crit2: 0.1 }, lightboots: { walk: 0.08 }, swallow: { dodgeCtr: 0.3 },
+    wolffang: { exec: { hp: 0.25, mul: 1.12 } }, cloudstep: { path: 0.04 }, lingzhui: { spell: 0.05 },
+    icesoul: { qiRound: 0.02 }, phoenix: { revive: 0.15 }, taixu: { spell: 0.08 }, heaveneye: { sure: true }, noshadow: { dodge: 0.04 }, warlord: { exec: { hp: 0.3, mul: 1.2 } },
+  },
+};
+
+// ---------- 新裝備（數值是 999 刻度；p 是價錢，沒寫就照品階） ----------
+const GEAR211 = {
+  PRICE: { w: { 1: 140, 2: 690, 3: 4200, 4: 14000 }, a: { 1: 280, 2: 1300, 3: 6000, 4: 18000 }, t: { 1: 180, 2: 720, 3: 4500, 4: 15000 } },
+  W: {
+    // 劍
+    chixia:     { name: '赤霞劍', kind: '劍', tier: 3, wu: 140, per: 50, el: 'huo', lore: '劍身映著一層紅光，傍晚拿出來最好看。' },
+    jinghong:   { name: '驚鴻劍', kind: '劍', tier: 4, wu: 205, spd: 90, el: 'jin', fx: { dodge: 0.03 }, lore: '輕得像沒拿東西。一揮出去，對方還沒看清楚。' },
+    // 刀
+    liuyedao:   { name: '柳葉刀', kind: '刀', tier: 1, wu: 50, per: 20, el: 'mu', lore: '刀身細長，像一片柳葉，走江湖的人常帶在腰上。' },
+    yanling:    { name: '雁翎刀', kind: '刀', tier: 2, wu: 95, per: 40, el: 'wu', lore: '刀尖往上翹一點，像大雁翅膀上的長羽。' },
+    zhanma:     { name: '斬馬刀', kind: '刀', tier: 3, wu: 155, per: 45, el: 'tu', lore: '刀柄跟刀身一樣長，要兩隻手才掄得動。' },
+    minghong:   { name: '鳴鴻刀', kind: '刀', tier: 4, wu: 215, per: 85, el: 'jin', fx: { opener: 1.15 }, lore: '出鞘的時候會響一聲，像鳥叫。' },
+    yinxue:     { name: '飲血刀', kind: '刀', tier: 4, wu: 225, per: 60, el: 'mo', fx: { steal: 0.08 }, lore: '刀上有一道紅痕，怎麼擦都擦不掉。' },
+    longque:    { name: '大夏龍雀', kind: '刀', tier: 5, wu: 290, per: 110, el: 'huo', fx: { exec: { hp: 0.25, mul: 1.2 } }, lore: '刀環上鑄著一隻龍雀，嘴裡叼著環，搖一搖會響。' },
+    // 槍
+    baila:      { name: '白蠟槍', kind: '槍', tier: 1, wu: 50, spd: 20, el: 'mu', lore: '白蠟木削的槍桿，壓得彎，也彈得回來。' },
+    hongying:   { name: '紅纓槍', kind: '槍', tier: 2, wu: 95, spd: 40, el: 'wu', lore: '槍頭下綁一撮紅纓，血就不會順著槍桿流到手上。' },
+    fenshui:    { name: '分水槍', kind: '槍', tier: 3, wu: 145, spd: 55, el: 'shui', lore: '漁家用來趕大魚的長槍，入水沒有聲音。' },
+    liquan:     { name: '瀝泉槍', kind: '槍', tier: 4, wu: 210, spd: 90, el: 'shui', fx: { pierce: true }, lore: '傳說是從一口泉水裡拿出來的，那口泉一直有大蟒守著。' },
+    huojian:    { name: '火尖槍', kind: '槍', tier: 5, wu: 295, spd: 120, el: 'huo', fx: { opener: 1.25 }, lore: '槍尖燒著一團火，下雨天也不會滅。' },
+    // 戟
+    huagan:     { name: '畫桿戟', kind: '戟', tier: 3, wu: 160, def: 40, el: 'wu', lore: '桿子上畫滿花紋，擺在架上像裝飾，拿起來才知道有多沉。' },
+    hutou:      { name: '虎頭戟', kind: '戟', tier: 4, wu: 225, def: 60, el: 'mo', fx: { vsMob: 0.1 }, lore: '戟頭鑄成虎頭的樣子，月牙刃從虎口裡伸出來。' },
+    // 棍
+    zaomu:      { name: '棗木棍', kind: '棍', tier: 1, wu: 45, def: 30, hp: 4, el: 'mu', lore: '一整根棗木，怎麼打都不會斷，就是有點重。' },
+    qimei:      { name: '齊眉棍', kind: '棍', tier: 2, wu: 85, def: 60, hp: 6, el: 'wu', lore: '豎起來剛好到眉毛，這個長短最好使。' },
+    panlong:    { name: '盤龍棍', kind: '棍', tier: 3, wu: 135, def: 85, hp: 8, el: 'tu', lore: '兩頭包銅，中間刻著一條龍，握久了花紋會印在手心。' },
+    qingtian:   { name: '擎天棍', kind: '棍', tier: 5, wu: 290, def: 120, hp: 14, el: 'tu', fx: { heavyCut: 0.2 }, lore: '從山上一根石柱裡鑿出來的，聽說那座山後來矮了一截。' },
+    // 錘
+    datie:      { name: '打鐵錘', kind: '錘', tier: 1, wu: 70, agi: -15, el: 'wu', lore: '打鐵鋪裡最常見的錘子，打鐵、打妖怪都行。' },
+    zhenlei:    { name: '震雷甕金錘', kind: '錘', tier: 4, wu: 270, agi: -35, el: 'jin', fx: { stun: { p: 0.08, boss: 0.25, txt: '被雷聲震住了' } }, lore: '兩個錘頭都有甕那麼大，碰在一起就像打雷。' },
+    // 弓
+    zhuyue:     { name: '逐月弓', kind: '弓', tier: 3, wu: 145, per: 50, el: 'xian', lore: '晚上掛在牆上，看起來就像一彎月亮。' },
+    // 弩
+    shounu:     { name: '手弩', kind: '弩', tier: 1, wu: 50, spd: 25, el: 'wu', lore: '巴掌大的小弩，藏在袖子裡，別人看不出來。' },
+    liannu:     { name: '連珠弩', kind: '弩', tier: 2, wu: 90, spd: 35, el: 'mu', lore: '一次裝十支短箭，扣著不放就一直射。' },
+    shenbi:     { name: '神臂弩', kind: '弩', tier: 3, wu: 150, spd: 30, el: 'wu', lore: '要用腳踩著才拉得開，射出去能穿兩層門板。' },
+    fuyuan:     { name: '伏遠弩', kind: '弩', tier: 4, wu: 215, spd: 80, el: 'mu', fx: { snipe: { hp: 0.7, mul: 1.1 } }, lore: '射得最遠的一種弩。對面還沒看到你，箭就到了。' },
+    wanji:      { name: '萬機天羅弩', kind: '弩', tier: 5, wu: 295, spd: 110, el: 'jin', fx: { double: { p: 0.2, mul: 0.5, txt: '機括一響，又補了一箭' } }, lore: '機括有上百個零件，每次拆開再裝回去，總會多出一個。' },
+    // 鞭
+    mabian:     { name: '馬鞭', kind: '鞭', tier: 1, wu: 45, agi: 30, el: 'wu', lore: '趕車用的鞭子，甩得夠響，馬就乖。' },
+    shepi:      { name: '蛇皮鞭', kind: '鞭', tier: 2, wu: 85, agi: 45, el: 'mu', lore: '用蛇皮編的，摸起來滑滑涼涼的。' },
+    jiujie:     { name: '九節鞭', kind: '鞭', tier: 3, wu: 140, agi: 50, per: 20, el: 'jin', lore: '九節鐵鍊接成的鞭子，沒練過的人會先打到自己。' },
+    huoshe:     { name: '火蛇鞭', kind: '鞭', tier: 4, wu: 205, agi: 80, el: 'huo', fx: { psn: { p: 0.18, k: 0.12 } }, lore: '揮出去的時候，像一條火蛇在空中扭。' },
+    chanlong:   { name: '纏龍鞭', kind: '鞭', tier: 5, wu: 285, agi: 130, el: 'shui', fx: { steal: 0.08 }, lore: '用一截蛟龍的筋做的，泡過水會變長。' },
+    // 拳
+    chanshou:   { name: '纏手布', kind: '拳', tier: 1, wu: 50, hp: 4, el: 'wu', lore: '一捲粗布條，纏緊了，打起來手才不會破。' },
+    lieshi:     { name: '裂石拳套', kind: '拳', tier: 3, wu: 150, hp: 8, el: 'tu', lore: '套在手上打石頭，碎的是石頭。' },
+    chiyan:     { name: '赤炎拳套', kind: '拳', tier: 4, wu: 220, hp: 10, el: 'huo', fx: { desperate: { hp: 0.35, mul: 1.2 } }, lore: '拳頭握緊了會發燙，冬天可以拿來暖手。' },
+    fumo:       { name: '金剛伏魔拳套', kind: '拳', tier: 5, wu: 300, hp: 16, el: 'xian', fx: { immune: ['charm', 'seal'] }, lore: '寺裡傳下來的銅拳套，指節的地方磨得發亮。' },
+    // 鏢
+    feihuang:   { name: '飛蝗石', kind: '鏢', tier: 1, wu: 45, agi: 30, el: 'tu', lore: '河邊撿的圓石頭，手感好的才留著。' },
+    liuyebiao:  { name: '柳葉鏢', kind: '鏢', tier: 2, wu: 80, agi: 55, el: 'mu', lore: '薄薄一片，一手可以抓五六支。' },
+    tougu:      { name: '透骨釘', kind: '鏢', tier: 4, wu: 190, agi: 110, el: 'mo', fx: { exec: { hp: 0.25, mul: 1.15 } }, lore: '細得像針。中了當下不痛，過一會兒才痛。' },
+    mantian:    { name: '漫天星', kind: '鏢', tier: 5, wu: 270, agi: 170, el: 'xian', fx: { splash: { mul: 0.2, all: true, txt: '散開的飛鏢也打中了' } }, lore: '一把撒出去，夜裡看就像滿天的星星。' },
+    // 符
+    xuanbing:   { name: '玄冰符', kind: '符', tier: 3, ling: 155, def: 20, el: 'shui', lore: '紙上結著一層薄霜，揣在懷裡肚子會涼。' },
+    lihuo:      { name: '離火符', kind: '符', tier: 4, ling: 235, per: 30, el: 'huo', fx: { rise: { step: 0.02, max: 5 } }, lore: '硃砂裡摻了火油，收的時候要離爐灶遠一點。' },
+    wuyue:      { name: '五嶽真形符', kind: '符', tier: 5, ling: 320, def: 40, el: 'tu', fx: { shield: 0.12 }, lore: '上面畫著五座山。明明是一張紙，卻要用兩隻手拿。' },
+    // 扇
+    zhugu:      { name: '竹骨扇', kind: '扇', tier: 1, ling: 50, agi: 25, el: 'mu', lore: '街上賣的摺扇，扇面空白，愛畫什麼自己畫。' },
+    tiegu:      { name: '鐵骨扇', kind: '扇', tier: 2, ling: 90, agi: 40, el: 'jin', lore: '扇骨換成了鐵條，合起來能當短棍敲人。' },
+    liuhuo:     { name: '流火扇', kind: '扇', tier: 4, ling: 230, agi: 75, el: 'huo', fx: { vsMob: 0.1 }, lore: '搧一下，火苗就順著風跑，烤餅的時候很好用。' },
+    shanhe:     { name: '山河扇', kind: '扇', tier: 5, ling: 305, agi: 90, el: 'shui', fx: { aoeCut: 0.15 }, lore: '扇面畫著一整片江山，看久了會覺得裡面的人在走動。' },
+    // 鈴
+    quchong:    { name: '驅蟲鈴', kind: '鈴', tier: 2, ling: 95, def: 35, el: 'mu', lore: '掛在藥田邊的鈴，蟲子一聽就走。' },
+    zhenhun:    { name: '鎮魂鈴', kind: '鈴', tier: 3, ling: 150, def: 50, el: 'xian', lore: '守夜的人用的鈴，搖一下，心就定了。' },
+    // 琴
+    jiuliu:     { name: '舊柳琴', kind: '琴', tier: 1, ling: 50, spd: 15, el: 'wu', lore: '當鋪角落裡的舊琴，少了一根弦軸，拿筷子頂著也能彈。' },
+    wutong:     { name: '梧桐琴', kind: '琴', tier: 2, ling: 100, spd: 30, el: 'wu', lore: '梧桐木做的，放得越久，聲音越好。' },
+    lvqi:       { name: '綠綺琴', kind: '琴', tier: 4, ling: 230, spd: 70, el: 'mu', fx: { healUp: 0.15 }, lore: '上了綠漆的琴，弦一響，旁邊的草都跟著動。' },
+    haozhong:   { name: '號鐘琴', kind: '琴', tier: 5, ling: 300, spd: 90, el: 'jin', fx: { rise: { step: 0.03, max: 5 } }, lore: '聲音大得像在敲鐘，彈起來隔壁鎮都聽得見。' },
+    // 珠
+    munian:     { name: '木念珠', kind: '珠', tier: 1, ling: 50, qi: 10, el: 'mu', lore: '木頭珠子串的，被人摸得油亮。' },
+    hupo:       { name: '琥珀珠', kind: '珠', tier: 2, ling: 95, qi: 20, el: 'tu', lore: '裡面封著一隻小蟲，對著光，看得見牠的腳。' },
+    dingfeng:   { name: '定風珠', kind: '珠', tier: 3, ling: 150, qi: 30, el: 'xian', lore: '拿在手裡，旁邊的風就停了。' },
+    bishui:     { name: '避水珠', kind: '珠', tier: 4, ling: 225, qi: 45, el: 'shui', fx: { aoeCut: 0.12 }, lore: '丟進水裡，水會自己讓開一條路。' },
+    // 筆
+    langhao:    { name: '狼毫筆', kind: '筆', tier: 1, ling: 50, per: 25, el: 'wu', lore: '書生常用的筆，寫壞了也不心疼。' },
+    zihao:      { name: '紫毫筆', kind: '筆', tier: 2, ling: 95, per: 40, el: 'shui', lore: '用兔子背上最硬的那幾根毛做的，寫出來的字很有力。' },
+    dianjing:   { name: '點睛筆', kind: '筆', tier: 3, ling: 150, per: 60, el: 'shui', lore: '拿來畫龍千萬別點眼睛，點了牠會飛走。' },
+    panguan:    { name: '判官筆', kind: '筆', tier: 4, ling: 225, per: 100, el: 'mo', fx: { exec: { hp: 0.25, mul: 1.2 } }, lore: '筆頭是鐵的，寫不了字，點穴倒是很準。' },
+    chunqiu:    { name: '春秋筆', kind: '筆', tier: 5, ling: 310, per: 130, el: 'shui', fx: { charge: { mul: 1.25, p: 0.2 } }, lore: '寫下去的字擦不掉，落筆之前要想清楚。' },
+    // 杖
+    tengzhang:  { name: '藤杖', kind: '杖', tier: 1, ling: 45, hp: 5, el: 'mu', lore: '老藤彎成的手杖，爬山、趕雞都用得到。' },
+    taomu:      { name: '桃木杖', kind: '杖', tier: 2, ling: 90, hp: 8, el: 'xian', lore: '桃木削的。老人家說帶著它走夜路，比較安心。' },
+    jiuzhu:     { name: '九節竹杖', kind: '杖', tier: 3, ling: 145, hp: 10, el: 'mu', lore: '剛好九節，多一節少一節都不算。' },
+    pangen:     { name: '盤根木杖', kind: '杖', tier: 4, ling: 215, hp: 16, el: 'tu', fx: { regen: 0.02 }, lore: '杖頭是一整團樹根，春天還會冒新芽。' },
+    jiuhuan:    { name: '九環錫杖', kind: '杖', tier: 5, ling: 300, hp: 22, el: 'xian', fx: { immune: ['poison', 'weak'] }, lore: '杖頭掛著九個環，走一步響一聲，山路上的蛇都先躲開。' },
+    // 拂塵
+    zongmao:    { name: '棕毛拂塵', kind: '拂塵', tier: 1, ling: 50, def: 15, el: 'wu', lore: '用棕毛綁的，平常拿來趕蒼蠅。' },
+    zhuwei:     { name: '麈尾拂塵', kind: '拂塵', tier: 2, ling: 95, def: 25, el: 'mu', lore: '鹿尾巴的毛做的，甩起來很順。' },
+    qingyu:     { name: '青玉拂塵', kind: '拂塵', tier: 3, ling: 150, def: 40, el: 'tu', lore: '柄是一整塊青玉，夏天握著特別舒服。' },
+    yunzhan:    { name: '雲展拂塵', kind: '拂塵', tier: 4, ling: 225, def: 50, el: 'xian', fx: { aoeCut: 0.12 }, lore: '塵尾散開的時候，像一朵雲。' },
+    taiqing:    { name: '太清拂塵', kind: '拂塵', tier: 5, ling: 315, def: 70, el: 'jin', fx: { regen: 0.02 }, lore: '塵尾雪白，掉進泥裡撿起來，還是白的。' },
+    // 針
+    yinzhen:    { name: '銀針', kind: '針', tier: 1, ling: 45, per: 25, el: 'wu', lore: '看病用的銀針，變黑了就是有毒。' },
+    meihua:     { name: '梅花針', kind: '針', tier: 2, ling: 90, per: 45, el: 'mu', lore: '五根一排，扎下去會留一朵梅花印。' },
+    fengwei:    { name: '蜂尾針', kind: '針', tier: 3, ling: 140, per: 70, el: 'mo', lore: '針尾彎了一個小鉤，扎進去就不容易掉。' },
+    bingpo:     { name: '冰魄針', kind: '針', tier: 4, ling: 220, per: 110, el: 'shui', fx: { weak: { p: 0.2 } }, lore: '冰做的針，扎完就化了，找都找不到。' },
+    dujie:      { name: '渡厄金針', kind: '針', tier: 5, ling: 300, per: 150, el: 'mu', fx: { lastStand: true }, lore: '聽說把人從鬼門關前拉回來過，拉過三次。' },
+    // 燈
+    zhudeng:    { name: '竹燈籠', kind: '燈', tier: 1, ling: 45, def: 30, el: 'huo', lore: '竹篾糊紙做的，風大的時候要拿手擋著。' },
+    youzhi:     { name: '油紙燈', kind: '燈', tier: 2, ling: 90, def: 40, el: 'wu', lore: '紙上刷了桐油，下小雨也不怕。' },
+    changming:  { name: '長明燈', kind: '燈', tier: 3, ling: 145, def: 60, el: 'huo', lore: '添一次油可以點一整年，守燈的人輕鬆很多。' },
+    yinhun:     { name: '引魂燈', kind: '燈', tier: 4, ling: 215, def: 90, el: 'mo', fx: { reap: 0.06 }, lore: '燈光是青色的。提著走夜路，後面總有腳步聲跟著。' },
+    wannian:    { name: '萬年龍燈', kind: '燈', tier: 5, ling: 300, def: 120, el: 'shui', fx: { revive: 0.2 }, lore: '燈裡燒的是龍油，海水也澆不熄。' },
+    // 鏡
+    tongjing:   { name: '小銅鏡', kind: '鏡', tier: 1, ling: 50, spd: 15, el: 'wu', lore: '照臉用的小鏡子，邊上磕了一個角。' },
+    linghua:    { name: '菱花鏡', kind: '鏡', tier: 2, ling: 95, spd: 35, el: 'wu', lore: '背面刻著菱花，擦亮了，連頭髮絲都看得清楚。' },
+    zhaoyao:    { name: '照妖鏡', kind: '鏡', tier: 3, ling: 150, spd: 40, el: 'xian', lore: '妖怪在裡面藏不住尾巴，人倒是跟平常一樣。' },
+    shuiyue:    { name: '水月鏡', kind: '鏡', tier: 4, ling: 225, spd: 85, el: 'shui', fx: { dodge: 0.03 }, lore: '鏡面像一層水，手指一碰就起波紋。' },
+    kunlun:     { name: '崑崙鏡', kind: '鏡', tier: 5, ling: 310, spd: 120, el: 'xian', fx: { thorns: 0.12 }, lore: '聽說是崑崙山上一塊冰磨成的，照什麼都特別清楚。' },
+  },
+  A: {
+    jinzhuang:  { name: '粗布勁裝', kind: '輕甲', tier: 1, def: 40, agi: 20, guard: 0.03, hp: 3, el: 'wu', p: 240, lore: '袖口綁緊的粗布衣，動起來不礙手。' },
+    tengjia:    { name: '藤甲', kind: '重鎧', tier: 1, def: 65, agi: -10, guard: 0.04, hp: 6, el: 'mu', p: 330, lore: '藤條泡了油編成的甲，怕火，千萬別靠近爐灶。' },
+    mianpao:    { name: '棉布道袍', kind: '法袍', tier: 1, ling: 20, def: 35, guard: 0.03, hp: 3, el: 'wu', p: 260, lore: '洗得發白的道袍，口袋多，放符紙剛好。' },
+    yexing:     { name: '夜行披風', kind: '披風', tier: 2, def: 70, spd: 30, guard: 0.05, hp: 5, el: 'wu', lore: '黑布縫的披風，晚上往牆邊一站，誰也看不到。' },
+    baicao:     { name: '百草藥袍', kind: '法袍', tier: 3, ling: 50, def: 110, guard: 0.07, hp: 10, el: 'mu', lore: '染布的水是用草藥煮的，穿著有股藥味，蚊子不敢靠近。' },
+    chitong:    { name: '赤銅鎧', kind: '重鎧', tier: 3, def: 210, spd: -20, guard: 0.08, hp: 13, el: 'huo', lore: '打得發紅的銅甲，在太陽下站久了會燙。' },
+    yunbao:     { name: '雲豹皮甲', kind: '輕甲', tier: 3, def: 140, agi: 40, guard: 0.07, hp: 8, el: 'mu', lore: '一整張雲豹皮縫的，花紋沒有兩件一樣。' },
+    yayu:       { name: '鴉羽披風', kind: '披風', tier: 3, def: 130, spd: 45, guard: 0.07, hp: 8, el: 'mo', lore: '幾百根烏鴉羽毛縫成的，抖一抖還會掉毛。' },
+    huohuan:    { name: '火浣披風', kind: '披風', tier: 4, def: 190, spd: 60, guard: 0.09, hp: 11, el: 'huo', fx: { skCut: 0.1 }, lore: '髒了就丟進火裡燒一燒，拿出來就乾淨了。' },
+    leiwen:     { name: '雷紋戰甲', kind: '重鎧', tier: 4, def: 270, guard: 0.10, hp: 16, el: 'jin', fx: { shield: 0.12 }, lore: '甲片上有被雷劈過的紋路，摸起來會麻一下。' },
+    suyue:      { name: '素月仙衣', kind: '法袍', tier: 4, ling: 100, def: 170, guard: 0.09, hp: 10, el: 'xian', fx: { hitQi: 0.03 }, lore: '在月光底下看，找不到一條縫線。' },
+    jiaoxiao:   { name: '鮫綃披風', kind: '披風', tier: 5, def: 300, spd: 90, guard: 0.12, hp: 14, el: 'shui', fx: { skCut: 0.12 }, lore: '鮫人織的紗，下水不會濕，曬太陽不會褪色。' },
+    jiuli:      { name: '九黎戰鎧', kind: '重鎧', tier: 5, wu: 80, def: 380, guard: 0.12, hp: 20, el: 'mo', fx: { desperate: { hp: 0.35, mul: 1.2 } }, lore: '不知道傳了多少代，上面每一道刀痕，都有人記得是誰砍的。' },
+    tianluo:    { name: '天羅軟甲', kind: '輕甲', tier: 5, def: 320, agi: 90, guard: 0.12, hp: 14, el: 'jin', fx: { dodgeCtr: 0.5 }, lore: '細得像網子的軟甲，捲起來可以塞進袖子。' },
+  },
+  T: {
+    // 帶著走山路、找東西的
+    caoxie:     { name: '草鞋', tier: 1, spd: 20, fx: { walk: 0.06 }, p: 120, lore: '走山路的人都穿這個，一雙穿不過三個月。' },
+    zhulou:     { name: '小竹簍', tier: 1, agi: 15, fx: { food: 0.12 }, p: 150, lore: '背在背後的竹簍，看到什麼能吃的就往裡面丟。' },
+    tongqian:   { name: '銅錢串', tier: 1, per: 15, fx: { coin: 0.12 }, p: 170, lore: '一串舊銅錢。老人家說錢會去找錢。' },
+    luopan:     { name: '小羅盤', tier: 2, per: 40, fx: { path: 0.05 }, lore: '指針有點歪，不過歪的方向都一樣。' },
+    shuinang:   { name: '行軍水囊', tier: 2, def: 40, hp: 4, fx: { rest: 0.02 }, lore: '牛皮縫的水囊，打完一架，大家輪流喝一口。' },
+    jiushu:     { name: '線裝舊書', tier: 3, ling: 60, fx: { xp: 0.06 }, lore: '書邊寫滿了字，都是前一個主人吃過的虧。' },
+    xunbao:     { name: '尋寶圖殘卷', tier: 3, per: 60, fx: { food: 0.25 }, lore: '缺了一半的圖，剩下那半畫的全是野菜長在哪裡。' },
+    jinchan:    { name: '三足金蟾', tier: 4, per: 90, hp: 6, fx: { coin: 0.35 }, lore: '嘴裡含著一枚銅錢，睡一覺起來，有時候會變成兩枚。' },
+    sinan:      { name: '司南玉佩', tier: 5, per: 80, spd: 100, fx: { walk: 0.15, path: 0.08 }, lore: '玉雕的小勺子，放在哪裡都會自己轉向南邊。' },
+    // 打架用的
+    niujiao:    { name: '牛角號', tier: 2, wu: 45, fx: { rise: { step: 0.02, max: 5 } }, lore: '吹一聲，後面的人就知道該往前衝。' },
+    liulizhu:   { name: '琉璃珠', tier: 2, ling: 45, fx: { skCut: 0.08 }, lore: '對著光看是七彩的，小孩子都想要。' },
+    yaonang:    { name: '繡花藥囊', tier: 3, ling: 60, hp: 5, fx: { heal: 0.1 }, lore: '囊裡分了十二格，每一格的藥味都不一樣。' },
+    quanshao:   { name: '獵犬哨', tier: 3, wu: 70, spd: 30, fx: { vsMob: 0.08 }, lore: '人聽不見聲音，狗跟妖怪都聽得見。' },
+    yuanyang:   { name: '鴛鴦佩', tier: 3, def: 60, agi: 30, hp: 5, fx: { avenge: 0.12 }, lore: '本來是一對的，現在只剩一半。' },
+    longlin:    { name: '龍鱗護符', tier: 4, wu: 100, def: 40, fx: { vsBoss: 0.08 }, lore: '一片巴掌大的鱗，舉起來對著太陽，也不透光。' },
+    zhanqi:     { name: '百戰旗穗', tier: 4, wu: 80, spd: 40, fx: { reap: 0.05 }, lore: '從戰旗上剪下來的一截穗子，打贏一場就多打一個結。' },
+    guanxing:   { name: '觀星墜', tier: 4, ling: 110, per: 30, fx: { spell: 0.08 }, lore: '墜子裡的亮點會動，跟天上的星星走得一樣快。' },
+    xuanyuan:   { name: '軒轅指環', tier: 5, wu: 150, per: 60, fx: { crit2: 0.2 }, lore: '沉甸甸的一枚銅環，戴上去手就不抖了。' },
+    kunlunyu:   { name: '崑崙暖玉', tier: 5, ling: 130, def: 40, hp: 12, fx: { ward: 0.04 }, lore: '握著會慢慢變暖，下雪天大家都想靠過來。' },
+  },
+};
+
+// ---------- 新的特殊效果：小標籤（名字、圖示、說明） ----------
+const NEWFX211 = {
+  crit2:   { name: '利刃', ic: ['sk_cleaverslash', 0, ['#c8d0d8', '#5a626c', '#ff8060']], d: (v) => `會心一擊的傷害再 +${Gear105.pc(v)}` },
+  parry:   { name: '格擋', ic: ['sk_carrypole', 0, ['#a87848', '#5a3a20', '#ffe0a0']], d: (v) => `挨打時有機會架開，那一下的傷害 -${Gear105.pc(v.cut)}` },
+  snipe:   { name: '穿楊', ic: ['sk_hawkeye', 0, ['#58a868', '#2a5a38', '#f0ffd8']], d: (v) => `對生命還有${Gear105.cheng(v.hp)}以上的對手，傷害 ×${v.mul}` },
+  group:   { name: '漫捲', ic: ['m_sandwhirl', 0, ['#88c0e8', '#3a6a98', '#ffffff']], d: (v) => `群體招式的傷害 +${Gear105.pc(v)}` },
+  heal:    { name: '妙手', ic: ['sk_healneedle', 0, ['#68c088', '#2a6a48', '#f0fff0']], d: (v) => `自己使出的回復招式，效果 +${Gear105.pc(v)}` },
+  rescue:  { name: '急救', ic: ['sk_apricotpill', 0, ['#f0a058', '#a05a20', '#fff0d8']], d: (v) => `替生命不到四成的人回復時，效果 +${Gear105.pc(v)}` },
+  ward:    { name: '燈護', ic: ['lantern', 0, ['#f0b048', '#a05a18', '#fff8c8']], d: (v) => `全隊受到的傷害 -${Gear105.pc(v)}` },
+  skCut:   { name: '照破', ic: ['sk_mirrorbreak', 0, ['#a8c8e8', '#4a6a90', '#ffffff']], d: (v) => `受到妖物的招式時，傷害 -${Gear105.pc(v)}` },
+  dodge:   { name: '輕身', ic: ['feather', 0, ['#b8e0f0', '#5a90a8', '#ffffff']], d: () => '更容易閃開攻擊' },
+  winQi:   { name: '聚靈', ic: ['orb', 0, ['#88a8f0', '#3a50a0', '#f0f4ff']], d: (v) => `打贏一場以後，回復自己真氣的 ${Gear105.pc(v)}` },
+  qiRound: { name: '餘韻', ic: ['notes', 0, ['#c090e0', '#6a4090', '#fff0ff']], d: (v) => `每回合結束時，回復自己真氣的 ${Gear105.pc(v)}` },
+  rise:    { name: '漸強', ic: ['horn', 0, ['#e0a050', '#8a5a20', '#fff0c0']], d: (v) => `打得越久，出手越重（最多 +${Gear105.pc(v.step * v.max)}）` },
+  vsBoss:  { name: '鎮惡', ic: ['crown', 0, ['#f0c040', '#a07818', '#ff6048']], d: (v) => `對頭目的傷害 +${Gear105.pc(v)}` },
+  vsMob:   { name: '清道', ic: ['broom', 0, ['#c89858', '#6a4a28', '#ffe8b0']], d: (v) => `對頭目以外的妖物，傷害 +${Gear105.pc(v)}` },
+  avenge:  { name: '雪恨', ic: ['broken', 0, ['#d05060', '#6a2030', '#ffd0d0']], d: (v) => `每有一位隊友倒下，傷害 +${Gear105.pc(v)}` },
+  reap:    { name: '收魂', ic: ['soul', 0, ['#60c8b0', '#2a6a60', '#e8fff8']], d: (v) => `打倒對手時，回復自己生命的 ${Gear105.pc(v)}` },
+  walk:    { name: '健步', ic: ['boots', 0, ['#a07040', '#5a3a20', '#ffe0b0']], d: (v) => `帶著它探索，全隊少花 ${Gear105.pc(v)} 體力` },
+  coin:    { name: '招財', ic: ['moneybag', 0, ['#d8a840', '#8a6418', '#fff0a0']], d: (v) => `打贏時撿到的銀兩 +${Gear105.pc(v)}` },
+  food:    { name: '搜羅', ic: ['basket', 0, ['#c09050', '#6a4a24', '#90d060']], d: (v) => `更容易撿到食材和藥材（+${Gear105.pc(v)}）` },
+  path:    { name: '認路', ic: ['compass', 0, ['#c8a050', '#6a5024', '#f04838']], d: () => '更容易找到往下的路' },
+  xp:      { name: '心得', ic: ['book', 0, ['#6888c0', '#34508a', '#fff8e0']], d: (v) => `全隊得到的經驗 +${Gear105.pc(v)}` },
+  rest:    { name: '喘息', ic: ['teapot', 0, ['#a87050', '#5a3828', '#ffe8d0']], d: (v) => `打贏一場以後，全隊生命 +${Gear105.pc(v)}` },
+};
+Object.assign(GEAR105.FX, NEWFX211);
+Object.assign(GEAR105.RANK, { parry: (v) => v.p * v.cut, snipe: (v) => v.mul - 1, rise: (v) => v.step * v.max });
+
+const Gear211 = {
+  // ---------- 誰會用什麼 ----------
+  kinds(id) { return id === 'player' ? null : WIELD211[id] || null; },   // null＝什麼都能用
+  can(id, kind) { const L = Gear211.kinds(id); return !L || L.includes(kind); },
+  fits(id, w) { const d = WEAPONS[w]; return !!d && (d.only ? d.only.includes(id) : Gear211.can(id, d.kind)); },
+  // 客棧裡會用這一種的人（少掌櫃什麼都會，不列）
+  users(kind) { return State.joined().filter(id => id !== 'player' && WIELD211[id] && WIELD211[id].includes(kind)); },
+  // 店裡、圖紙、裝備視窗的一句：只寫已經在客棧的人
+  usersText(d) {
+    if (!d || !d.kind || d.only || !KIND211[d.kind]) return '';
+    const L = Gear211.users(d.kind).map(id => U.esc(State.name(id)));
+    return L.length ? `會用的人：${L.join('、')}` : '客棧裡還沒有人會用（少掌櫃可以）';
+  },
+  usersHTML(d) { const t = Gear211.usersText(d); return t ? `<small class="k211-who">${t}</small>` : ''; },
+  // 隨機挑兵器時的比重：有人會用的種類比較容易出現
+  weight(d) { return d && d.kind && KIND211[d.kind] && Gear211.users(d.kind).length ? 4 : 1; },
+  pickW(L) { return L.length ? U.weighted(L.map(d => [d.id, Gear211.weight(d)])) : null; },
+
+  // ---------- 帶在身上整隊有份的（探索、銀兩、經驗）：隊伍裡最高的那一件 ----------
+  out(k, r = typeof Explore !== 'undefined' ? Explore.run : null) {
+    if (!r || r.arena || !r.party) return 0;
+    let m = 0;
+    for (const id of r.party) { const f = Gear105.fx(id); if (f && f[k] > m) m = f[k]; }
+    return m;
+  },
+  // 打贏一場以後（explore.js 的 win）
+  win(r) {
+    if (!r || r.arena || !r.party) return;
+    for (const id of r.party) {
+      if (Gear105.down(r, id)) continue;
+      const f = Gear105.fx(id);
+      if (f && f.winQi && Explore.qiAdd) { const q = Explore.qiAdd(id, Math.max(2, Math.round(Explore.qiMax(id, r) * f.winQi)), r); if (q > 0) Explore.float(id, '+' + q, '#80c0ff'); }
+    }
+    const k = Gear211.out('rest', r);
+    if (k > 0) { const n = Explore.heal(Math.round(r.pool0 * k)); if (n > 0) Explore.log(`大家坐下來歇了一口氣，全隊生命 +${n}。`, 'good'); }
+  },
+  // 自己使出的回復招式（battle-07 的 healSkill）：t 是要補的人，沒給就只看使出的人
+  healK(id, t) {
+    const r = Explore.run; if (!r || !Gear105.on(r)) return 1;
+    const f = Gear105.fx(id); if (!f) return 1;
+    return (1 + (f.heal || 0)) * (t && f.rescue && Gear105.ratio(r, t) < 0.4 ? 1 + f.rescue : 1);
+  },
+  // 閃避（explore 的 dodgeOf）
+  dodge(id) { const r = Explore.run; if (!r || !Gear105.on(r)) return 0; const f = Gear105.fx(id); return (f && f.dodge) || 0; },
+
+  // ---------- 舊存檔 ----------
+  // 不會用的兵器放回倉庫，另外補一把同品階會用的（沒有同品階的就往下找）。每個存檔只做一次；之後少數漏網的（例如換周目）只放下來不補
+  spare(id, t) {
+    const L = Object.values(WEAPONS).filter(d => !d.only && !d.unique && !d.arenaOnly && Gear211.can(id, d.kind) && d.tier <= t);
+    const sum = (d) => Object.keys(CB).reduce((s, k) => s + (d[k] || 0), 0);
+    L.sort((a, b) => b.tier - a.tier || sum(b) - sum(a) || (a.id < b.id ? -1 : 1));
+    return L.length ? L[0] : null;
+  },
+  fix(g) {
+    if (!g || typeof g !== 'object' || !g.companions) return;
+    const first = !g.wield211, list = [];
+    for (const id in g.companions) {
+      const c = g.companions[id], d = c && c.weapon && WEAPONS[c.weapon];
+      if (!d || Gear211.fits(id, c.weapon)) continue;
+      delete c.weapon;
+      const s = first ? Gear211.spare(id, d.tier) : null;
+      if (s) { (g.gear = g.gear || []).push(s.id); c.weapon = s.id; }
+      list.push([id, d.name, s ? s.name : '']);
+    }
+    g.wield211 = 1;
+    if (first && list.length) g.wieldNote211 = list;
+  },
+  // 早上說一次換了什麼
+  note() {
+    const L = G && G.wieldNote211; if (!Array.isArray(L) || !L.length) return;
+    delete G.wieldNote211;
+    if (typeof Explore !== 'undefined' && Explore.headless) return;
+    Gear.news.push({ kind: 'gear', icon: '⚔', title: '各人換上順手的兵器', name: '兵器分了種類', sub: '原本拿的都收在倉庫裡',
+      desc: L.map(([id, a, b]) => `${State.name(id)}：${a}${b ? `→${b}` : '放下了'}`).join('、') });
+  },
+};
+if (typeof window !== 'undefined') Object.assign(window, { WIELD211, KIND211, ARM211, GEAR211, Gear211 });
+
+// ---------- 放進兵器、防具、飾品的表 ----------
+(function () {
+  const put = (T, k, src, map) => {
+    for (const id in src) {
+      const { fx, p, el, ...rest } = src[id], d = Object.assign(rest, { id });
+      const price = p || GEAR211.PRICE[k][d.tier];
+      if (price) d.price = price;
+      if (fx) d.fx105 = Object.assign({}, fx);
+      T[id] = d;
+      if (map && el) map[id] = el;
+    }
+  };
+  put(WEAPONS, 'w', GEAR211.W, EL56.WEAPON);
+  put(ARMORS, 'a', GEAR211.A, EL56.ARMOR);
+  put(TRINKETS, 't', GEAR211.T, null);
+  // 原本就有的：種類、數值
+  for (const id in PLUS211.kind) if (WEAPONS[id]) WEAPONS[id].kind = PLUS211.kind[id];
+  for (const id in PLUS211.stat) { const d = WEAPONS[id], s = PLUS211.stat[id]; if (d) for (const k in s) { if (s[k]) d[k] = s[k]; else delete d[k]; } }
+  for (const id in PLUS211.armor) if (ARMORS[id]) ARMORS[id].kind = PLUS211.armor[id];
+  // 種類的特性＋各自多的一樣；異種裝備的能力不動
+  const trait = (T, K, plus, own) => {
+    for (const id in T) {
+      const d = T[id]; if (!d || d.e105) continue;
+      const k = own && own[id] ? own[id] : K && K[d.kind] ? K[d.kind].fx(d.tier) : null;
+      if (k || plus[id] || d.fx105) d.fx105 = Object.assign({}, k, d.fx105, plus[id]);
+    }
+  };
+  trait(WEAPONS, KIND211, PLUS211.w, PLUS211.own);
+  trait(ARMORS, ARM211, PLUS211.a);
+  trait(TRINKETS, null, PLUS211.t);
+})();
+
+// ---------- 舊存檔、早上的說明 ----------
+Layers.wrap(State, 'State', 'migrate', 'v211gear', (f0) => function (g) { const out = f0.apply(this, arguments); try { Gear211.fix(out || g); } catch (e) { Dbg.err(e, 'v211gear'); } return out; });
+Layers.wrap(State, 'State', 'newGame', 'v211gear', (f0) => function () { const g = f0.apply(this, arguments); if (g) g.wield211 = 1; return g; });
+Layers.wrap(State, 'State', 'dayStart', 'v211gear', (f0) => function () { const out = f0.apply(this, arguments); try { Gear211.note(); } catch (e) { Dbg.err(e, 'v211gear'); } return out; });

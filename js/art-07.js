@@ -216,6 +216,13 @@ const Stance85 = {
       case 'brush': d.line(C.wood, h.x, h.y, h.x + 1, h.y - 2); d.px(C.ink, h.x + 1, h.y - 3); return { x: h.x + 1, y: h.y - 3 };
       case 'mirror': d.px('#8a6a3a', h.x, h.y - 2, 3, 3); d.px('#e0ecf8', h.x + 1, h.y - 1); return h;
       case 'ribbon': { const t = Stance85.now(); for (let i = 1; i <= 6; i++) d.px(d.accent, h.x + i, h.y + Math.round(Math.sin(t * 4 + i) * 1.5)); return h; }
+      case 'spear': { const t = P39I.shaft(d, h, ang, o.back != null ? o.back : 4, o.len || 7, C.wood); P39I.spearHead(d, t, ang); return t; }   // v211
+      case 'crossbow': P39I.crossbow(d, h, true); return h;
+      case 'whip': { const t = Stance85.now(); d.px(C.woodD, h.x, h.y, 2, 1); for (let i = 1; i <= 5; i++) d.px(i % 3 ? '#8a5228' : '#c08850', h.x + 1 + Math.round(Math.sin(t * 2 + i) * 0.8), h.y + i); return h; }
+      case 'cane': return P39I.cane(d, h, ang > -60 ? -90 : ang, 0);
+      case 'whisk': return P39I.whisk(d, h, ang, Math.sin(Stance85.now() * 1.6) * 10);
+      case 'lantern': P39I.lantern(d, h, 0.4 + 0.3 * Math.sin(Stance85.now() * 3)); return h;
+      case 'abacus': P39I.abacus(d, h.x - 2, h.y - 2); return h;
       default: return null;   // 拳、掌：空手
     }
   },

@@ -76,8 +76,8 @@ const Explore = {
     if (a.rep && G.rep < a.rep) return { ok: false, why: `需要名聲 ${a.rep}` };
     return { ok: true };
   },
-  moveCost(f, r = Explore.run) { return Math.round(f.cost * (Skills.fx(r.party, 'moveLess') || 1) * (r.party.length > 2 ? 1.25 : 1)); },
-  exploreCost(f, r = Explore.run) { return Math.max(2, Math.round(Explore.moveCost(f, r) / 2)); },
+  moveCost(f, r = Explore.run) { return Math.round(f.cost * (Skills.fx(r.party, 'moveLess') || 1) * (r.party.length > 2 ? 1.25 : 1) * (1 - Gear211.out('walk', r))); },   // v211：草鞋一類的飾品
+  exploreCost(f, r = Explore.run) { return Math.max(2, Math.round(Explore.moveCost(f, r) / 2 * Mix211.val('light', 1, r))); },
   // v48：走路、探索用的是「體力」，和戰鬥體力分開（js/v48hp.js）；沒有那個檔就照舊扣在一起
   staLeft(r = Explore.run) { return r && !r.arena && typeof HP48 !== 'undefined' ? HP48.left(r) : r.pool; },
   spend(n, r = Explore.run) { if (r && !r.arena && typeof HP48 !== 'undefined') HP48.spend(r, n); else r.pool -= n; },
@@ -349,7 +349,7 @@ const Explore = {
   },
   // lv：這隻妖物這一場的等級（v90，沒給就用圖鑑上的等級）
   ingDrop(d, got, dk, k = 1, extra = true, lv) {
-    const m = k * Explore.dropK(d) * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1);
+    const m = k * Explore.dropK(d) * (Explore.fx('herb') ? 1.3 : 1) * (Explore.fx('drop') || 1) * Mix211.val('dress', 1) * (1 + Gear211.out('food'));   // v211：菜搭出來的效果、竹簍一類的飾品
     const L = (d.drop ? [d.drop] : []).concat(extra && Array.isArray(d.drops) ? d.drops : []);
     const LV = Number.isFinite(lv) ? lv : (d.L || 1);
     for (const it of L) {
@@ -380,7 +380,7 @@ const Explore = {
   // ---------- 經驗 ----------
   giveExp(n, ids) {
     const r = Explore.run;
-    const gain = Math.round(n);
+    const gain = Math.round(n * (1 + Gear211.out('xp', r)));   // v211：帶著舊書一類的飾品
     // v160（作者 2026-12-20）：比隊伍平均高的人拿的經驗打折（高 1 級少一成，高 10 級以上少九成；battle-02 的 Balance.hiK）
     const avg = !r.arena && typeof Balance !== 'undefined' && Balance.hiK ? Explore.avgLv(r) : null;
     for (const id of (ids || r.party)) {
@@ -1074,7 +1074,7 @@ const Explore = {
       const fl = r.area && r.area.floors && r.area.floors[r.fi], its = fl && fl.loot ? fl.loot.filter(l => l.k === 'item' && INGREDIENTS[l.id] && !INGREDIENTS[l.id].rare) : [];
       if (its.length && Math.random() < (b.elite ? 0.5 : 0.25) * dropK) { const id = U.pick(its).id; Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); }
     }
-    if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * dropK * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * dropK * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
     if ((b.tags.includes('stone') || b.tags.includes('machine')) && Math.random() < 0.5 * dropK) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06) * dropK) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
     if (!r.arena && typeof POTIONS !== 'undefined' && POTIONS.qipill) {   // 30m：回氣藥也會掉（精英、頭目；二周目起的頭目偶爾掉太清玉液）
@@ -1097,6 +1097,8 @@ const Explore = {
       const miss = r.party.reduce((s, id) => s + Math.max(0, (r.hpMax[id] || 0) - (r.hp[id] || 0)), 0), n = miss > 0 ? Explore.heal(Math.round(miss * EX_BREATH)) : 0;
       if (n > 0) Explore.log(`大家喘了口氣，生命回復 ${n}。`, 'good');
     }
+    Mix211.win(r, b);   // v211：菜搭出來的效果
+    Gear211.win(r);   // v211：打贏以後回真氣、喘口氣的裝備
     const sn = Explore.fx('snack');
     if (sn) { const n = Explore.heal(Math.max(sn, Math.round((r.pool0 || 0) * sn / 200))); if (n) { Explore.log(`隨身的點心派上用場，大家的生命 +${n}。`, 'good'); Explore.cast(r.party[0], { vfx: 'snack' }, ['party'], true); } }
     // v140：goHome＝頭目倒下後的劇情說大家走出去了（假結局），演完就回客棧
@@ -1727,7 +1729,7 @@ const Explore = {
     Explore.giveExp(a.exp);
     const got = [], dk = [], d = a.d, dropK = Explore.dropK(a, r);
     Explore.ingDrop(d, got, dk, 0.8, !r.arena, a.L);
-    if (Math.random() < 0.2 * dropK) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1)); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (Math.random() < 0.2 * dropK) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
     if ((a.tags.includes('stone') || a.tags.includes('machine')) && Math.random() < 0.35 * dropK) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (typeof Soul !== 'undefined') { const n = Soul.drop(a, true); if (n) got.push(`魄 +${n}`); }   // v20
     if (got.length) Explore.log(`戰利品：${got.join('、')}`, 'loot');
@@ -1740,7 +1742,7 @@ const Explore = {
     dmg *= 1 - (G.tactic === 'guard' ? 0.6 : 0.45) * nDef / r.party.length;   // 全隊防禦：-45%（堅守 -60%）
     if (b.guard) { const W = b.guardW || (typeof MSK42 !== 'undefined' && MSK42.GUARD ? MSK42.GUARD : [0.45, 0.4]); dmg *= (G.tactic === 'guard' ? W[1] : W[0]) * (b.guardK || 1); }
     dmg *= T.taken;
-    dmg *= Math.min(r.buffs.ward || 1, Dish39.val('ward', 'ward', 1));   // v206：隨身菜的效果
+    dmg *= Math.min(r.buffs.ward || 1, Dish39.val('ward', 'ward', 1), Mix211.val('full', 1));   // v206：隨身菜的效果
     const ward = Explore.fx('ward');
     if (ward) for (const t of tags) if (ward[t]) { dmg *= ward[t]; break; }
     if (ward && ward.all) dmg *= ward.all;

@@ -124,7 +124,7 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 //      玄黃神鐵（原本的天外隕鐵，跟姜鐵兒的支線撞名）、離火赤晶、蒼龍髓、九天星砂、幽冥魂玉
 //    礦石用量：凡品、良品礦石 ×3，珍品、稀世礦石 ×2（FORGE111.COST、LING）；傳說裝備只要 1 塊傳說礦石，加上兩種稀世礦石
 //    打法改叫「鍛造圖紙」，只從祕境探索（搜刮）、打倒妖物、打倒頭目拿到（FORGE111.BP），客棧打烊的鐵匠、白天採集、冒險隊都不給了；
-//      姜鐵兒加入時先會兩張凡品（FORGE111.START：鐵劍、牛皮短甲；舊存檔已經會的照舊）。
+//      姜鐵兒加入時先會三張凡品（FORGE111.START：鐵劍、打鐵錘、牛皮短甲；舊存檔已經會的照舊）。
 //      還沒拿到的圖紙在冶煉頁不顯示（以前顯示「？？？」）
 //  ・異種掉的裝備、專屬兵器、信物不能打造
 //    v158（2026-12-20 使用者要求）：例外是鐵匠鋪「量身打造」賣圖紙的專屬兵器（Forge.shopOnly），買了圖紙照一般配方打，
@@ -181,7 +181,7 @@ const FORGE111 = {
   // v127：鍛造圖紙（原本的打法傳聞 RUMOR { inn 0.12, search 0.02, gather 0.06, delve 0.05 } 拿掉）
   //   search：祕境每次搜刮｜fight：打倒一般妖物｜elite：打倒異種｜boss：第一次打倒頭目｜bossAgain：喚回的頭目再打倒
   BP: { search: 0.04, fight: 0.02, elite: 0.15, boss: 1, bossAgain: 0.3 },
-  START: ['w:ironsword', 'a:leather'],   // 姜鐵兒加入時先會的兩張凡品
+  START: ['w:ironsword', 'w:datie', 'a:leather'],   // 姜鐵兒加入時先會的三張凡品（v211 多了她自己會用的打鐵錘）
   CAT: { w: '兵器', a: '防具', t: '飾品' },
 };
 
@@ -201,7 +201,7 @@ const Forge = {
     if (!Number.isFinite(F.vn)) F.vn = 0;
     // v126：note 記「冶煉已解鎖」跳過了沒有。舊存檔裡姜鐵兒早就加入（凡品的打法已經發過，start 有值）的，當成已經跳過
     if (F.note == null) F.note = Forge.on() && F.start ? 1 : 0;
-    if (Forge.on() && !F.start) { F.start = 1; for (const id of FORGE111.START) if (Forge.get(id)) F.known[id] = 1; }   // 姜鐵兒一來就會兩張凡品圖紙（v127 前是全部凡品）
+    if (Forge.on() && !F.start) { F.start = 1; for (const id of FORGE111.START) if (Forge.get(id)) F.known[id] = 1; }   // 姜鐵兒一來就會三張凡品圖紙（v127 前是全部凡品）
     return G;
   },
   on() { return !!(typeof G !== 'undefined' && G && G.companions && G.companions.tie); },
@@ -396,7 +396,7 @@ const Forge = {
     const roll = Math.random();
     const pool = Forge.recipes().filter(R => !Forge.known(R.id) && R.tier <= cap && Forge.dropOK(R));
     if (!pool.length) return null;
-    const w = pool.map(x => src === 'boss' ? x.tier * x.tier : x.tier), tot = w.reduce((a, b) => a + b, 0);
+    const w = pool.map(x => (src === 'boss' ? x.tier * x.tier : x.tier) * (x.k === 'w' ? Gear211.weight(Forge.d(x)) : 1)), tot = w.reduce((a, b) => a + b, 0);
     let t = roll * tot, R = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i++) { t -= w[i]; if (t < 0) { R = pool[i]; break; } }
     if (r && r._rp111) return null;   // 重播：亂數照擲，不給東西
@@ -535,7 +535,7 @@ const Forge = {
       const L = Forge.lacks(R), own = Forge.owned(R), lock = R.tier > flv;   // v130：冶煉爐等級不夠的圖紙照樣列出來，不能打
       const btn = lock ? `<button class="btn sm" disabled>冶煉爐 ${R.tier} 級</button>` : `<button class="btn sm ${L.length ? '' : 'primary'}" data-act="forge111" data-id="${R.id}">打造</button>`;
       const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';   // v158：量身打造的圖紙
-      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${only}</div><small class="fg111-st">${Forge.statOf(R)}</small>
+      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</div><small class="fg111-st">${Forge.statOf(R)}</small>${R.k === 'w' ? Gear211.usersHTML(d) : ''}
         <div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>
         <div class="fg111-foot"><span class="fg111-have">持有 ${own}</span>${btn}</div></div></div>`;
     }).join('');

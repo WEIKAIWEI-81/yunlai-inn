@@ -182,6 +182,15 @@ const Sfx = {
   L.swing_bell = (t, d) => { clang(d, t, 1320, 0.72, 0.13, 0.55, [1, 2.0, 2.76, 4.1, 5.4]); clang(d, t + 0.09, 1760, 0.52, 0.075, 0.55, [1, 2.0, 2.76]); };
   L.swing_fan = (t, d) => { modal(d, t, [[1200, 14, 1], [2700, 12, 0.7]], 0.24, 0.12, 0.005); whoosh(d, t + 0.01, 0.15, 1100, 3500, 0.22, 1.5); whoosh(d, t + 0.11, 0.18, 750, 2500, 0.22, 1.2); tone(d, t + 0.1, 0.28, { type: 'hollow', f0: 660, f1: 990, v: 0.06, wet: 0.4 }); };
   L.swing_orb = (t, d) => { tone(d, t, 0.52, { type: 'hollow', f0: 220, f1: 660, v: 0.14, wet: 0.5, fm: [1.5, 1.2, 0.2], a: 0.12 }); clang(d, t + 0.24, 1320, 0.44, 0.06, 0.55, [1, 2.01, 3.0]); };
+  // v211：新的兵器種類
+  L.swing_spear = (t, d) => { whoosh(d, t, 0.12, 620, 3400, 0.3, 1.7); clang(d, t + 0.1, 1750, 0.24, 0.06, 0.32, [1, 1.5, 2.76]); thump(d, t + 0.1, 150, 60, 0.1, 0.22); };   // 直直一刺
+  L.swing_crossbow = (t, d) => { modal(d, t, [[210, 9, 1.2], [640, 12, 0.7]], 0.16, 0.2, 0.004); nz(d, t, 0.03, { type: 'bandpass', f0: 1500, q: 1.4, v: 0.22, a: 0.001, kind: 'pink' }); whoosh(d, t + 0.02, 0.12, 2800, 6400, 0.2, 3.4); };   // 機括一扣，箭就出去
+  L.swing_whip = (t, d) => { whoosh(d, t, 0.2, 500, 3600, 0.26, 1.6); nz(d, t + 0.19, 0.03, { type: 'highpass', f0: 2200, v: 0.34, a: 0.0006, kind: 'white' }); thump(d, t + 0.19, 240, 110, 0.05, 0.2); };   // 甩出去，尾巴啪一聲
+  L.swing_brush = (t, d) => { nz(d, t, 0.16, { type: 'bandpass', f0: 1300, f1: 2300, q: 0.9, v: 0.13, a: 0.03, kind: 'grain' }); tone(d, t + 0.08, 0.34, { type: 'hollow', f0: 520, f1: 780, v: 0.09, wet: 0.45 }); };
+  L.swing_whisk = (t, d) => { whoosh(d, t, 0.24, 900, 2600, 0.24, 0.9); whoosh(d, t + 0.1, 0.18, 1400, 4200, 0.14, 1.4); };
+  L.swing_lantern = (t, d) => { tone(d, t, 0.46, { type: 'hollow', f0: 392, f1: 587, v: 0.12, wet: 0.5, a: 0.06 }); nz(d, t + 0.05, 0.3, { type: 'lowpass', f0: 700, v: 0.12, a: 0.08, kind: 'brown' }); };
+  L.swing_mirror = (t, d) => { clang(d, t, 1980, 0.5, 0.06, 0.55, [1, 2.0, 3.01]); tone(d, t + 0.04, 0.36, { type: 'hollow', f0: 660, f1: 1320, v: 0.08, wet: 0.5 }); };
+  L.swing_abacus = (t, d) => { [0, 0.05, 0.09].forEach((k) => modal(d, t + k, [[1500 + Math.random() * 500, 16, 1], [3100, 14, 0.5]], 0.07, 0.16, 0.003)); whoosh(d, t + 0.08, 0.1, 2600, 5200, 0.14, 3); };
 
   // —— 術法、武技（依特效） ——
   L.spell_fire = (t, d) => {
@@ -345,7 +354,8 @@ const Sfx = {
 
 // ---------- 對應表 ----------
 // 兵器類別 → 揮擊音
-const SFX_KIND = { 劍: 'swing_sword', 刀: 'swing_blade', 弓: 'swing_bow', 鏢: 'swing_dart', 拳: 'swing_fist', 錘: 'swing_heavy', 棍: 'swing_heavy', 符: 'swing_charm', 鈴: 'swing_bell', 扇: 'swing_fan', 珠: 'swing_orb' };
+const SFX_KIND = { 劍: 'swing_sword', 刀: 'swing_blade', 弓: 'swing_bow', 鏢: 'swing_dart', 拳: 'swing_fist', 錘: 'swing_heavy', 棍: 'swing_heavy', 符: 'swing_charm', 鈴: 'swing_bell', 扇: 'swing_fan', 珠: 'swing_orb',
+  戟: 'spell_halberd', 針: 'spell_needle', 琴: 'x80_pipa', 槍: 'swing_spear', 弩: 'swing_crossbow', 鞭: 'swing_whip', 筆: 'swing_brush', 杖: 'swing_orb', 拂塵: 'swing_whisk', 燈: 'swing_lantern', 鏡: 'swing_mirror', 尺: 'swing_blade', 算盤: 'swing_abacus' };   // v211
 // 招式特效（explore.js 的 VFX 表）→ 音效
 const SFX_VFX = {
   slash: 'swing_sword', cloud: 'spell_cloud', swords: 'spell_qi', oneSword: 'spell_onesword', knife: 'spell_knife', scimitar: 'spell_scimitar', halberd: 'spell_halberd',
@@ -374,7 +384,7 @@ Object.assign(Sfx, {
     const kind = Sfx.weaponKind(id);
     if (s.vfx && SFX_VFX[s.vfx] && !(s.vfx === 'slash' && kind)) return SFX_VFX[s.vfx];
     if (s.type === 'atk' || s.vfx === 'slash' || (!s.type && !s.vfx)) return (kind && SFX_KIND[kind]) || 'swing_sword';
-    if (s.type === 'mag' && kind && /符|鈴|扇|珠/.test(kind) && !s.vfx) return SFX_KIND[kind];
+    if (s.type === 'mag' && kind && /符|鈴|扇|珠|筆|杖|拂塵|燈|鏡|針|琴/.test(kind) && !s.vfx) return SFX_KIND[kind];
     return SFX_TYPE[s.type] || 'swing_sword';
   },
   // battle 模組的事件 → 音效

@@ -670,15 +670,23 @@ const Dex128 = {
     }
     if (tab === 'item' || tab === 'gear') {
       const L = Dex128.list(tab), cats = tab === 'item' ? Dex128.ICATS : Dex128.GCATS;
-      const secs = cats.map(c => {
-        const sub = L.filter(x => x.c === c.k);
-        if (!sub.length) return '';
+      const sec = (c, name, sub) => {
         const cards = sub.map(x => {
           if (tab === 'item') { let ic = ''; try { ic = c.ic(x.id); } catch (e) { Dbg.err(e); } return Dex128.card(x.key, x.got, ic, c.nm(x.id)); }
           const d = c.T()[x.id]; let ic = ''; try { ic = c.ic(d); } catch (e) { Dbg.err(e); }
           return Dex128.card(x.key, x.got, ic, d.name);
         }).join('');
-        return Dex128.sec(c.name, sub, cards);
+        return Dex128.sec(name, sub, cards);
+      };
+      // v211：兵器、防具照種類分段，同一段照品階排；沒有種類的放最後
+      const KD = { w: typeof KIND211 !== 'undefined' ? KIND211 : null, a: typeof ARM211 !== 'undefined' ? ARM211 : null };
+      const secs = cats.map(c => {
+        const sub = L.filter(x => x.c === c.k), K = tab === 'gear' ? KD[c.k] : null;
+        if (!sub.length) return '';
+        if (!K) return sec(c, c.name, sub);
+        const T = c.T(), by = {};
+        for (const x of sub) { const k = K[T[x.id].kind] ? T[x.id].kind : ''; (by[k] = by[k] || []).push(x); }
+        return [...Object.keys(K), ''].filter(k => by[k]).map(k => sec(c, k ? `${c.name}・${k}` : `${c.name}・其他`, by[k].sort((a, b) => T[a.id].tier - T[b.id].tier))).join('');
       }).join('');
       return `<div class="dx128-body">${secs}</div>`;
     }
