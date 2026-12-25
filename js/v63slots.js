@@ -332,7 +332,7 @@ const Slot63 = {
     if (!b) {
       b = document.createElement('button');
       b.type = 'button'; b.className = 'sv63-btn'; b.textContent = '存檔'; b.setAttribute('aria-label', '存檔');
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (BGM.unlock) BGM.unlock(); Slot63.open(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (BGM.unlock) BGM.unlock(); Synth.sfx('tick'); Slot63.open(); });
     }
     if (set && b.nextSibling !== set) w.insertBefore(b, set);
     else if (!set && !b.parentNode) w.appendChild(b);

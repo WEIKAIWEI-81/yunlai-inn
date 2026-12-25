@@ -267,6 +267,7 @@ const V52Ev = {
       return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
         fn: () => { const r = c.fn(); jr(c, r); UI.renderTop(); UI.modal(`<h2>${ev.title}</h2><p>${r}</p>`, [{ text: btn || '繼續', cls: 'primary', fn: () => done(r) }], { noClose: true }); } };
     });
+    Act180.say('event');   // v209：有事發生，敲一下梆子
     UI.modal(`<h2>${ev.icon || '⚡'} ${ev.title}</h2><p>${ev.text}</p>`, choices, { noClose: true, choices: true });   // v163：選項直排（ui-06 的 Choice163）
   },
 
@@ -2324,6 +2325,7 @@ const Barter65 = {
     Barter65.sel = null;
     try { State.saveNow(); } catch (e) { console.error(e); }
     try { UI.renderNight(); } catch (e) { console.error(e); }
+    Act180.done('in_rattle');   // v209：貨郎搖搖撥浪鼓
     if (UI.toast) UI.toast(`換到「${got}」`, 'good');
     Barter65.open('「謝啦！」');
   },

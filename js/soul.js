@@ -171,6 +171,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (a !== 'skUp') return next();
     const L = Soul.up(ds.id, ds.name);
     if (!L) { UI.toast && UI.toast('魄或銀兩不夠，或還沒學會這個技能'); return; }
+    Act180.done('ui_skill');
     UI.toast && UI.toast(`✨ ${State.name(ds.id)}的「${ds.name}」練到 Lv${L}！`);
     const inModal = el && el.closest && el.closest('.psk44-modal');   // 在少掌櫃的技能視窗裡按的：重開那個視窗，數字才會更新
     if (inModal && ds.id === 'player' && UI.playerSkills) UI.playerSkills();

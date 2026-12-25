@@ -121,6 +121,7 @@ const Banquet = {
     const rec = Banquet.st()[b.id] = Object.assign(Banquet.st()[b.id] || {}, { res: ok ? 'win' : 'lose', served: q.served, parties: q.parties, avg: Math.round(avg * 100) / 100, pay, rep });
     G.stats.banquets = (G.stats.banquets || 0) + (ok ? 1 : 0);
     s.banquet = { id: b.id, name: b.name, ok, pay, rep, served: q.served, parties: q.parties, avg, reqs: q.reqs, need: { served: b.served, stars: b.stars } };
+    if (sim.speechOn) Act180.say(ok ? 'cheer' : 'in_huff', 1, 0.2);
     sim.log(ok ? `「${b.name}」圓滿成功！主人家結清酬金 ${pay} 文。` : `「${b.name}」辦砸了……主人家只付了 ${pay} 文，拂袖而去。`, ok ? 'good' : 'bad');
     if (ok && typeof Warp !== 'undefined') sim.log(`主人家另外塞了一包謝禮：${Warp.give(WARP.prize.banquet)}。`, 'good');   // v17
     return rec;

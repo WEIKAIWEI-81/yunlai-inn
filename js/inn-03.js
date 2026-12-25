@@ -514,7 +514,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       case 'makeSub': UI.makeSub = ds.v === 'brew' ? 'brew' : 'cook'; UI.renderTabBody(); return;
       case 'brewMake': {
         const n = +ds.n || 1;
-        if (Brew.make(ds.id, n)) UI.toast(`配好了「${POTIONS[ds.id].name}」×${n}`, 'good'); else UI.toast('藥材不夠', 'bad');
+        if (Brew.make(ds.id, n)) Act180.done('in_brew'), UI.toast(`配好了「${POTIONS[ds.id].name}」×${n}`, 'good'); else UI.toast('藥材不夠', 'bad');
         UI.renderTabBody(); return;
       }
       // v84：點藥方只是選起來，下面列出材料（跟研發的傳聞一樣）
@@ -535,7 +535,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         const nm = (L) => L.map(x => Brew.name(x.k) + (x.lack > 1 ? `×${x.lack}` : '')).join('、');
         if (!r.can.length && !r.no.length) { UI.toast('材料都有了'); return; }
         if (r.cost < 0) { UI.toast('銀兩不足！', 'bad'); return; }
-        if (r.can.length) UI.toast(`買了${nm(r.can)}，花了 ${r.cost} 文${r.no.length ? `。${nm(r.no)}今天買不到` : ''}`, r.no.length ? 'bad' : 'good');
+        if (r.can.length) Act180.done('in_goods'), UI.toast(`買了${nm(r.can)}，花了 ${r.cost} 文${r.no.length ? `。${nm(r.no)}今天買不到` : ''}`, r.no.length ? 'bad' : 'good');
         else UI.toast(`${nm(r.no)}今天買不到`, 'bad');
         UI.renderTop(); UI.renderTabBody(); return;
       }

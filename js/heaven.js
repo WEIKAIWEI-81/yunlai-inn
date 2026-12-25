@@ -103,7 +103,7 @@ Object.assign(BOSS_MECH, {
     tip: '玄霜木后身邊立著三棵一模一樣的冰樹，刀劍拳腳常常會先打到冰樹上。冰樹碎了，過幾回合又會重新長出來。',
     hit: (b, dmg, o, brk) => {
       if (b.clones == null) b.clones = 3;
-      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('碎', '#c8e8ff'); if (!b.clones) Explore.log(`${b.name}的冰樹全碎了，本體露了出來！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
+      if (b.clones > 0 && C3M.phys(o)) { b.clones--; Explore.floatEnemy('碎', '#c8e8ff'); if (Explore.emit) Explore.emit('sfx80', { n: 'ex_ice', delay: 0.05 }); if (!b.clones) Explore.log(`${b.name}的冰樹全碎了，本體露了出來！`, 'good'); return dmg * (brk ? 0.3 : 0.1); }
       return dmg;
     },
     end: (b, stunned) => {

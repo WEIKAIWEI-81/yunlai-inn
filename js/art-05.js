@@ -2667,7 +2667,7 @@ const Amb45 = (function () {
       if (!bar) {
         bar = document.createElement('div'); bar.id = 'view45';
         bar.innerHTML = NAMES.map(([k, n]) => `<button type="button" data-v45="${k}">${n}<i></i></button>`).join('');
-        bar.addEventListener('click', (ev) => { const b = ev.target.closest('[data-v45]'); if (b) { ev.stopPropagation(); View45.set(b.dataset.v45); } });
+        bar.addEventListener('click', (ev) => { const b = ev.target.closest('[data-v45]'); if (b) { ev.stopPropagation(); Synth.sfx('ui_page'); View45.set(b.dataset.v45); } });
         wrap.appendChild(bar);
       }
       if (bar.style.display === 'none') bar.style.display = '';

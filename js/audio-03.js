@@ -37,7 +37,7 @@
   L.d80_wok = (t, d) => { clang(d, t, 610, 0.48, 0.17, 0.3, [1, 2.31, 3.72, 5.18]); thump(d, t, 180, 80, 0.09, 0.3); nz(d, t, 0.03, { type: 'highpass', f0: 3000, v: 0.16, a: 0.0008, kind: 'white' }); };   // 鍋底挨一下：「鏘」
   L.d80_guard = (t, d) => { tone(d, t, 0.34, { type: 'hollow', f0: 330, f1: 220, v: 0.1, wet: 0.45 }); clang(d, t, 1100, 0.32, 0.12, 0.4, [1, 2.0, 3.01]); thump(d, t, 140, 60, 0.12, 0.38); };          // 真氣護盾挨打
   L.d80_cover = (t, d) => { thump(d, t, 92, 34, 0.34, 0.6); nz(d, t, 0.18, { type: 'lowpass', f0: 700, f1: 160, v: 0.34, a: 0.002, kind: 'brown' }); tone(d, t + 0.03, 0.22, { type: 'glottal', f0: 128, f1: 96, v: 0.13, lp: 650, drive: 'soft' }); };   // 肩膀硬吃：悶響＋一聲「嗯」
-  L.d80_zen = (t, d) => { I().bell(t, 84, 1.0, 0.45, d); tone(d, t, 0.6, { type: 'hollow', f0: hz(60), v: 0.05, wet: 0.6, a: 0.12 }); thump(d, t, 150, 70, 0.08, 0.18); };                   // 心定：一聲清磬，力道散掉
+  L.d80_zen = (t, d) => { I().bell(t, U.pick([76, 79, 81]), 1.0, 0.45, d); tone(d, t, 0.6, { type: 'hollow', f0: hz(60), v: 0.05, wet: 0.6, a: 0.12 }); thump(d, t, 150, 70, 0.08, 0.18); };                   // 心定：一聲清磬，力道散掉
   L.d80_block = (t, d) => { modal(d, t, [[420, 9, 1.1], [1060, 11, 0.7]], 0.5, 0.1, 0.004); thump(d, t, 150, 70, 0.12, 0.42); nz(d, t, 0.06, { f0: 1500, q: 1.2, v: 0.14, a: 0.001, kind: 'pink' }); };   // 兵器架住
 
   // —— 借力反擊 ——
@@ -47,9 +47,9 @@
   L.d80_ctr_cover = (t, d) => { whoosh(d, t, 0.16, 200, 900, 0.24, 0.8); thump(d, t + 0.12, 110, 36, 0.3, 0.3); nz(d, t + 0.12, 0.2, { type: 'lowpass', f0: 600, f1: 150, v: 0.16, a: 0.003, kind: 'brown' }); };   // 借力一頂
 
   // —— 被動技 ——
-  L.d80_ward = (t, d) => { tone(d, t, 0.32, { type: 'hollow', f0: 880, f1: 660, v: 0.05, wet: 0.55 }); [2093, 2637].forEach((f, i) => tone(d, t + i * 0.03, 0.4, { type: 'sine', f0: f, v: 0.035, wet: 0.6 })); };   // 護盾一閃
-  L.d80_aura_ward = (t, d) => { tone(d, t, 0.7, { type: 'hollow', f0: 196, f1: 294, v: 0.08, wet: 0.55, a: 0.2 }); notes(d, t + 0.08, 'bell', [72, 79], 0.1, 0.4); };
-  L.d80_aura_crit = (t, d) => { [96, 100, 103].forEach((m, i) => tone(d, t + i * 0.05, 0.5, { type: 'sine', f0: hz(m), v: 0.07, wet: 0.6 })); nz(d, t, 0.4, { type: 'highpass', f0: 4200, v: 0.04, a: 0.1, kind: 'grain' }); };
+  L.d80_ward = (t, d) => { tone(d, t, 0.32, { type: 'hollow', f0: 880, f1: 660, v: 0.05, wet: 0.55 }); [1480, 1970].forEach((f, i) => clang(d, t + i * 0.03, f, 0.5, 0.035, 0.6, [1, 2.0, 3.01])); };   // 護盾一閃
+  L.d80_aura_ward = (t, d) => { tone(d, t, 0.7, { type: 'hollow', f0: 196, f1: 294, v: 0.08, wet: 0.55, a: 0.2 }); notes(d, t + 0.08, 'bell', U.pick([[72, 79], [67, 74], [69, 76]]), 0.1, 0.4); };
+  L.d80_aura_crit = (t, d) => { U.pick([[88, 91, 96], [86, 91, 93], [84, 88, 93]]).forEach((m, i) => clang(d, t + i * 0.05, hz(m), 0.55, 0.05, 0.6, [1, 2.0, 3.01])); nz(d, t, 0.4, { type: 'highpass', f0: 4200, v: 0.04, a: 0.1, kind: 'grain' }); };
   L.d80_aura_duel = (t, d) => { I().taiko(t, 0.34, d); I().taiko(t + 0.12, 0.22, d); };
 
   // —— 狀態、每回合的效果 ——
@@ -157,7 +157,7 @@
   const LOG80 = [
     [/的藥力慢慢發散/, 's80_regen', 0.05],
     [/早一步察覺動靜/, 's80_first', 0.05],
-    [/亂了陣腳/, 's80_rout', 0.1],
+    [/^(?!.*破解).*亂了陣腳/, 's80_rout', 0.1],
     [/雷火震得.+手腳發麻/, 's80_weak', 0.15],
     [/在旁邊搧風點火/, 'a80_fan', 0.05],
   ];
@@ -979,16 +979,33 @@ const Snd180 = {
   Object.assign(Sfx.GAP, { deny: 200, dish_learn: 500, appear: 500, vanish: 500, flash_soft: 400, fly_up: 400, kneel_down: 200 });
 })();
 // 量過以後（docs/音效總檢視-工具）把太小聲、太大聲的調到跟其他音效差不多
-Snd180.amp = (T) => { for (const k in T) { const f = Sfx.lib[k], v = T[k]; Sfx.lib[k] = (t, d) => { const g = Synth.gn(v, d); g._wet = d._wet; f(t, g); }; } };
+Snd180.amp = (T) => { for (const k in T) { const f = Sfx.lib[k], v = T[k]; Sfx.lib[k] = (t, d) => { const g = Synth.gn(v, d); g._wet = d._wet; f(t, g); }; Sfx.lib[k].src = f.src || f; } };
 Snd180.amp({ deny: 2.8, prop_paper: 5, act_harvest: 5, x_bell: 0.6, dish_learn: 0.75 });
 const Act180 = {
   // 劇情裡拿出來的東西 → 聲音
   PROP: { paper: 'prop_paper', talisman: 'prop_paper', book: 'prop_paper', coin: 'prop_coin', token: 'prop_wood', cup: 'prop_cup', bowl: 'prop_cup', wine: 'prop_jar', jar: 'prop_jar',
     blade: 'prop_blade', arrow: 'prop_wood', hammer: 'prop_wood', pole: 'prop_wood', lamp: 'prop_cloth', bundle: 'prop_cloth', flower: 'prop_cloth', herb: 'prop_cloth', fruit: 'prop_cloth',
-    candy: 'prop_wood', sugar: 'prop_wood', brush: 'prop_wood', comb: 'prop_wood', shoe: 'prop_cloth', shell: 'prop_cup', mirror: 'prop_coin', leaf: 'prop_cloth', melon: 'prop_cloth', needle: 'prop_coin' },
-  prop(k) { return Act180.PROP[k] || 'pickup'; },
+    candy: 'prop_wood', sugar: 'prop_wood', brush: 'prop_wood', comb: 'prop_wood', shoe: 'prop_cloth', shell: 'prop_cup', mirror: 'prop_coin', leaf: 'prop_cloth', melon: 'prop_cloth', needle: 'prop_coin', bun: 'prop_cloth', plate: 'prop_cup', fur: 'prop_cloth', zbell: 'prop_coin' },
+  prop(k) { return Act180.PROP[k] || 'prop_cloth'; },
+  // v209：放一聲。環境音的單響（Amb180.EV）和音效庫都找得到，同名的先用環境音那一個；v 大小、dl 晚幾秒
+  say(n, v, dl) {
+    if (!n) return;
+    if (!Amb180.EV[n]) Synth.sfx(n, dl, v); else if (dl) setTimeout(() => Amb180.cueOne(n, v), dl * 1000); else Amb180.cueOne(n, v);
+  },
   // 按鈕 → 聲音（沒有列的照原本的點擊聲）
-  BTN: { harvest: 'act_harvest', harvestAll: 'act_harvest', plant: 'act_plant', sleep: 'act_sleep' },
+  // v209：'ui_' 開頭的只是翻頁、選項的輕響；其他的是那件事自己的聲音，後面不再加「叮」。做不做得成要等按完才知道的（冶煉、製藥、播種）寫在那一段程式裡
+  BTN: { harvest: 'act_harvest', harvestAll: 'act_harvest', tab: 'ui_page', nt42: 'ui_page', dx128tab: 'ui_page', makeSub: 'ui_page', gearTab: 'ui_page', journal: 'ui_page', bestiary: 'ui_page', gallery: 'ui_page', dlgChoice: 'ui_choice', startNamed: 'ui_stamp',
+    lodgerTalk: 'knock', visitorTalk: 'knock', treatDish: 'in_table', trainAttr: 'in_spar', equip: 'prop_wood', unequip: 'prop_wood', wpnSet: 'prop_blade', armSet: 'in_armor', accSet: 'in_jade', sendExp: 'in_pack', exp56use: 'potion', pill48use: 'potion', poBuy: 'in_jade', po101Cash: 'in_jade' },
+  // 這件事有自己的聲音：記下時間，後面的「叮」和銅錢聲就不再加（free 看得到）；fail＝連「不行」的悶聲也不要
+  did: -1e9, fail: false,
+  done(n, v, dl, fail) { Act180.did = Sfx.now(); Act180.fail = !!fail; Act180.say(n, v, dl); },
+  free(bad) { return Sfx.now() - Act180.did > 250 || (bad && !Act180.fail); },
+  // 天亮、入夜：一天各一次。晴天雞叫和鳥叫，下雨是雨聲，下雪很安靜
+  dawn() {
+    const k = (G.cycle || 1) + ':' + G.day; if (Act180.dayK === k) return; Act180.dayK = k;
+    Act180.say({ rain: 'day_rain', snow: 'day_snow' }[G.weather] || 'day_dawn', 1, 0.8);
+  },
+  dusk() { const k = (G.cycle || 1) + ':' + G.day; if (Act180.duskK === k) return; Act180.duskK = k; Act180.say('day_dusk', 1, 0.4); },   // 從外面回來會再進一次夜晚，更夫只敲一次
 };
 
 // ===== [v180inn] 營業時的聲音：客人進門、下鍋、上菜、結帳、洗碗、吊籃、打烊 =====
@@ -997,7 +1014,8 @@ const Act180 = {
 //  ・下鍋照菜的種類：炒菜滋啦、湯倒水、蒸的冒蒸氣、烤的劈啪、茶倒進杯子、點心揉麵
 //  ・翻炒、切菜、碗筷聲、雨聲這些一直有的，跟祕境的環境音放在一起（下面 v180amb 的 inn、rain）
 const InnSnd = {
-  GAP: { inn_door: 2600, inn_fry: 1700, inn_soup: 1700, inn_steam: 1700, inn_grill: 1700, inn_tea: 1700, inn_dough: 1700, inn_plate: 1000, inn_serve: 1300, inn_coin: 1300, inn_clear: 1600, inn_lift: 2600, inn_burn: 800, inn_spill: 800, inn_close: 3000 },
+  GAP: { in_stool: 3200, in_out: 4200, in_stairs: 5000, in_slam: 2500, in_huff: 3000, in_sweep: 9000, in_call: 14000, in_rattle: 6000, show_gavel: 2000, show_pipa: 2000, show_sing: 4000, show_sleeve: 1500, show_bowl: 400, show_spin: 2000, show_dart: 900, in_applause: 8000,
+    inn_door: 2600, inn_fry: 1700, inn_soup: 1700, inn_steam: 1700, inn_grill: 1700, inn_tea: 1700, inn_dough: 1700, inn_plate: 1000, inn_serve: 1300, inn_coin: 1300, inn_clear: 1600, inn_lift: 2600, inn_burn: 800, inn_spill: 800, inn_close: 3000 },
   COOK: { 炒菜: 'inn_fry', 飯麵: 'inn_fry', 燒烤: 'inn_grill', 湯羹: 'inn_soup', 蒸燉: 'inn_steam', 茶酒: 'inn_tea', 甜品: 'inn_dough', 點心: 'inn_dough' },
   last: {}, at: 0,
   cue(name) {
@@ -1009,6 +1027,21 @@ const InnSnd = {
       InnSnd.at = InnSnd.last[name] = now;
       return true;
     } catch (e) { Dbg.err(e, 'v180inn'); return false; }
+  },
+  // v209：表演台上的人。照動作的拍點出聲（inn-01 的 Stage.props 每畫一格叫一次），但要隔幾輪才響一次，不然一整天聽下來會煩；停下來、沒在看那層樓就不響
+  //  [聲音, 動作幾秒一輪, 這一輪的哪一刻, 每幾輪響一次]；陸小七每 10 秒換一套把戲
+  SHOW: { ruyan: [['show_gavel', 5, 0.72, 2]], guqu: [['show_pipa', 1.6, 0.5, 7]], haire: [['show_sing', 4, 0.05, 4]], hongxiao: [['show_sleeve', 3, 0.42, 3]] },
+  XQ: [['show_bowl', 2.86, 0.3, 1], ['show_spin', 5, 0.2, 1], ['show_dart', 1.6, 0.58, 1], ['show_bowl', 1.6, 0.05, 1]],
+  beat: {},
+  show(e, t) {
+    if (!Sim.active || Sim.paused || !Sfx.on) return;
+    const bow = e.act && !/^p1(57|61)_/.test(e.act), B = InnSnd.beat[e.id] || (InnSnd.beat[e.id] = {});
+    if (bow) { if (!B.bow) InnSnd.cue('in_applause'); B.bow = true; return; }
+    B.bow = false;
+    for (const [s, P, at, every] of e.id === 'xiaoqi' ? [InnSnd.XQ[Show157.xq(t)]] : InnSnd.SHOW[e.id] || []) {
+      const n = Math.floor(t / P - at), k = s + P; if (B[k] === n) continue;
+      const first = B[k] == null; B[k] = n; if (!first && ((n % every) + every) % every === 0) InnSnd.cue(s);
+    }
   },
   cook(rid) { const r = RECIPE[rid]; return InnSnd.cue(InnSnd.COOK[r && r.cat] || 'inn_fry'); },
 };
@@ -1045,7 +1078,8 @@ const InnSnd = {
 //  ・音樂用程式合成（MIDI）的時候，曲子本身就帶著水滴、風鈴這些聲音，這裡就不再放同一種
 //  ・要改哪一層：SCENE 裡一層一行。ev 的寫法是 [聲音, 大小, 最短隔幾秒, 最長隔幾秒, 選項]；選項 far＝遠遠的、season＝哪幾季才有（0 春～3 冬）、on＝什麼時候才有
 const Amb180 = {
-  LEVEL: 1,          // 整體大小
+  LEVEL: 1.4,        // 整體大小（v209：原本 1，多數地方比音樂小太多，等於聽不到）
+  UP: { inn: 4, st_bake: 0.79, q4: 1.65, y2b: 0.67, j2: 0.81, x1: 0.87, h4b: 0.6, yq2: 0.72, rain: 0.6, out_rest: 2.02, st_race: 0.62, st_house: 1.26, g8: 1.15, y3: 0.73, j2b: 1.35, x2: 1.14, h1: 0.6, h5: 0.6, w4b: 0.8, gx4: 1.41, jy3: 1.12, jl5: 0.68, inn_day: 1.88, st_well: 1.97, st_boat: 0.78, st_hill: 1.15, river: 0.74, q6: 0.72, g4: 0.86, f1: 0.85, j3: 0.68, h2: 0.6, w5: 0.81, gx4b: 1.77, yq3: 0.82, st_town: 1.27, st_fog: 0.72, q1: 0.78, q6b: 1.39, g5: 1.15, f2: 0.61, f7: 0.7, y4b: 2.14, x3: 1.4, h2b: 0.8, gx1: 1.69, gx5: 1.25, jy4b: 0.81, jl1: 1.15, inn_up: 2.1, st_alley: 1.75, st_creek: 0.81, st_wood: 0.76, q2: 1.88, g6: 0.74, f3: 0.76, y1: 1.93, y5: 1.3, j4b: 0.72, x4: 1.22, h3: 0.72, w2b: 0.6, gx2: 1.35, jy1: 1.15, jy5: 0.7, jl2: 0.87, out_front: 1.8, st_yard: 1.13, st_snow: 0.6, mk_gate: 1.2, q3: 0.75, g7: 1.39, j1: 0.77, j5: 0.67, x4b: 1.24, h4: 0.72, gx2b: 1.97, jy2: 0.6, yq1: 0.78 },            // v209：這一層另外再大或再小幾倍（量過以後讓每一層差不多大；鏡淵、終局迴廊本來就該安靜，只補一半）
   cur: null, id: null, at: null, last: {}, gap: {}, timer: 0, bufs: {},
   force: null,       // 試聽用：主控台打 Amb180.force = 'q5' 就一直放那一層，打 Amb180.force = null 恢復
 
@@ -1054,15 +1088,24 @@ const Amb180 = {
     if (typeof document === 'undefined' || Explore.headless || typeof G === 'undefined' || !G) return null;
     if (!Sfx.on || Set43.sfxLevel() <= 0 || !BGM.unlocked || BGM.hidden || Snd180.quiet()) return null;
     if (Amb180.force) return Amb180.SCENE[Amb180.force] ? Amb180.force : null;
-    const ph = Game.phase, S = Stage140.S;
+    const ph = Game.phase, S = Stage140.S, hall = () => (Amb180.dark() ? 'inn_night' : 'inn_day');
     if (S.on && S.scene !== 'f1' && !(ph === 'explore' && Explore.run && Explore.run.battle)) { let k = Amb180.STAGE[S.scene] || S.scene; if (typeof k === 'function') k = k(); if (Amb180.SCENE[k]) return k; }
     if (ph === 'explore') {
       const r = Explore.run, f = r && !r.battle && !r.over && Explore.floorDef();
       return f && Amb180.SCENE[f.id] ? f.id : null;
     }
     if (BGM.ev) return null;                                   // 踢館、天子品評
-    if (ph === 'business') return Sim.active ? 'inn' : null;
-    return (ph === 'prep' || ph === 'evening' || ph === 'night') && G.weather === 'rain' ? 'rain' : null;
+    // v209：原本只有雨天才有聲音。白天、夜裡、樓上各一層；營業和準備的時候切到門前、後院、田地看，聲音跟著過去
+    const V = S.on ? 'f1' : window.View45 ? View45.cur() : 'f1', out = { front: 'out_front', rest: 'out_rest', farm: 'out_farm', f2: 'inn_up' }[V];
+    if (ph === 'business') return Sim.active ? out || 'inn' : S.on ? hall() : null;
+    if (ph === 'prep') return out || hall();
+    return ph === 'evening' || ph === 'night' || ph === 'ending' || (ph === 'intro' && S.on) ? hall() : null;
+  },
+  // v209：現在的天氣、是不是夜裡。演劇情的時候照那一場寫的（Fest197.set({ wx })、S.min），不看外面真正的天氣
+  wx() { return (Stage140.S.on && Fest197.on('wx')) || G.weather || 'sunny'; },
+  dark() {
+    const S = Stage140.S, ph = Game.phase, m = S.on && Number.isFinite(S.min) ? S.min : ph === 'business' ? Sim.t : ph === 'prep' ? 460 : 1260;
+    return m < 330 || m >= 1110;
   },
   tick() {
     try {
@@ -1080,10 +1123,10 @@ const Amb180 = {
 
   // ---------- 開始、停止 ----------
   start(id) {
-    const C = Synth.ctx, D = Amb180.SCENE[id], t = C.currentTime;
+    const C = Synth.ctx, D = Amb180.SCENE[id], t = C.currentTime, lv = Amb180.LEVEL * (Amb180.UP[id] || 1);
     const A = { id, D, out: C.createGain(), wet: C.createGain(), loops: [], srcs: [], next: [] };
-    A.out.gain.setValueAtTime(0, t); A.out.gain.setTargetAtTime(Amb180.LEVEL, t + 0.25, 0.9);
-    A.wet.gain.setValueAtTime(0, t); A.wet.gain.setTargetAtTime((D.wet ?? 0.5) * Amb180.LEVEL, t + 0.25, 0.9);
+    A.out.gain.setValueAtTime(0, t); A.out.gain.setTargetAtTime(lv, t + 0.25, 0.9);
+    A.wet.gain.setValueAtTime(0, t); A.wet.gain.setTargetAtTime((D.wet ?? 0.5) * lv, t + 0.25, 0.9);
     A.out.connect(Synth.sfxBus); A.wet.connect(Synth.verb);
     for (const [k, v, on] of D.bed || []) Amb180.BED[k](A, v, on || null);
     (D.ev || []).forEach((e, i) => { A.next[i] = t + 0.8 + Math.random() * e[3] * 0.7; });
@@ -1111,7 +1154,8 @@ const Amb180 = {
     (A.D.ev || []).forEach((e, i) => {
       if (t < A.next[i]) return;
       const o = e[4] || {};
-      A.next[i] = t + rnd(e[2], e[3]);
+      A.next[i] = t + (o.every ? o.every() : rnd(e[2], e[3]));
+      if ((o.day && Amb180.dark()) || (o.night && !Amb180.dark()) || (o.dry && /rain|snow/.test(Amb180.wx()))) return;   // v209：蟲和夜鳥晚上才叫、下雨下雪不叫
       if (o.on && !o.on()) { A.next[i] = t + 1 + Math.random(); return; }
       if (o.season && !o.season.includes(State.season())) return;
       if (Amb180.inTune(e[0])) return;
@@ -1151,7 +1195,13 @@ const Amb180 = {
   },
 
   // 劇情演到那一下才響的聲音（v197：鐘聲、落水、拉開木門）：k 是 EV 裡的名字，x 在畫面的哪裡
-  cueOne(k, v, x) { if (Amb180.cur && Sfx.ready() && !Snd180.quiet()) Amb180.one(Amb180.cur, k, v ?? 1, x == null ? 0 : x / 160 - 1); },
+  // v209：改走自己的一條線。原本要那個地方有環境音才會響，客棧大堂寫好的十幾聲都沒出來；換場景的頭兩秒也會太小聲
+  cueOne(k, v, x) {
+    if (!Sfx.on || !Sfx.ready() || Snd180.quiet()) return;
+    const C = Synth.ctx; let Q = Amb180.solo;
+    if (!Q || Q.ctx !== C) { Q = Amb180.solo = { ctx: C, out: C.createGain(), wet: C.createGain() }; Q.out.gain.value = 1.2; Q.wet.gain.value = 0.5; Q.out.connect(Synth.sfxBus); Q.wet.connect(Synth.verb); }
+    Amb180.one(Q, k, v ?? 1, x == null ? 0 : x / 160 - 1);
+  },
 
   // ---------- 一直有的底 ----------
   // 接得起來的長雜訊：粉紅（風、水）、棕（低沉的隆隆聲）。頭尾 0.6 秒疊在一起，循環的地方沒有接縫
@@ -1159,6 +1209,16 @@ const Amb180 = {
     if (Amb180.bufs[kind] && Amb180.bufs[kind].sampleRate === Synth.ctx.sampleRate) return Amb180.bufs[kind];
     const C = Synth.ctx, sr = C.sampleRate, n = Math.floor(sr * 7), m = Math.floor(sr * 0.6), x = new Float32Array(n + m);
     let a = 0, b = 0, c = 0, y = 0, dc = 0;
+    // v209：柴火的劈啪、沙粒也做成七秒（原本借音效的兩秒，聽久了會發現同一串一直重來）；劈啪有疏有密
+    if (kind === 'crackle' || kind === 'grain') {
+      const fire = kind === 'crackle', N = n + m, cnt = Math.floor((fire ? 26 : 820) * N / sr);
+      for (let p = 0, at = Math.random() * N; p < cnt; p++) {
+        if (!fire || Math.random() < 0.35) at = Math.random() * N; else at = (at + sr * (0.004 + Math.random() * 0.06)) % N;
+        const i0 = Math.floor(at), len = fire ? 90 : 32, dec = fire ? 0.76 + Math.random() * 0.18 : 0.6 + Math.random() * 0.28;
+        let e = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.pow(Math.random(), fire ? 2.2 : 1) * 0.8);
+        for (let k = 0; k < len && i0 + k < N; k++) { x[i0 + k] += e * (fire && k ? Math.random() * 0.65 + 0.35 : 1); e *= fire ? dec : -dec; }
+      }
+    } else
     for (let i = 0; i < n + m; i++) {
       const w = Math.random() * 2 - 1;
       if (kind === 'brown') { y = 0.99 * y + w * 0.1; dc += 0.002 * (y - dc); x[i] = y - dc; }
@@ -1176,7 +1236,7 @@ const Amb180 = {
     o = o || {};
     const C = Synth.ctx, g = C.createGain(), fl = Synth.filt(type, f, q, g);
     g.gain.value = o.on ? 0 : v * 0.7; g.connect(A.out); if (A.wet) g.connect(A.wet);
-    const own = kind === 'pink' || kind === 'brown';
+    const own = kind !== 'white';
     [[rate, -0.5], [rate * 1.37, 0.5]].forEach(([r, p]) => {
       const s = C.createBufferSource(); s.buffer = own ? Amb180.buf(kind) : Synth.noises[kind]; s.loop = true; s.playbackRate.value = r;
       if (C.createStereoPanner && !o.mono) { const pn = C.createStereoPanner(); pn.pan.value = p; s.connect(pn); pn.connect(fl); } else s.connect(fl);
@@ -1189,28 +1249,29 @@ const Amb180 = {
     high(A, v, on) { Amb180.loop(A, 'pink', 0.7, 'bandpass', 900, 1.6, v * 0.16, { fr: [560, 1500], sw: 0.15, T: [2, 6], on }); Amb180.BED.wind(A, v * 0.6, on); },   // 高處的風，多一點呼嘯
     cave(A, v, on) { Amb180.loop(A, 'brown', 0.5, 'lowpass', 260, 0.7, v * 0.13, { fr: [170, 340], sw: 0.6, on }); Amb180.loop(A, 'pink', 0.4, 'bandpass', 330, 5, v * 0.13, { fr: [260, 420], sw: 0.2, on }); },   // 洞裡空空的迴響
     air(A, v, on) { Amb180.loop(A, 'pink', 0.45, 'bandpass', 620, 7, v * 0.32, { fr: [520, 760], sw: 0.15, T: [4, 9], on }); },                    // 很靜的地方，一點點空氣聲
-    leaf(A, v, on) { Amb180.loop(A, 'pink', 0.9, 'highpass', 2600, 0.5, v * 0.13, { fr: [2100, 3600], sw: 0.12, T: [1.6, 5], on }); },            // 樹葉、竹葉
+    leaf(A, v, on) { Amb180.loop(A, 'pink', 0.8, 'bandpass', 2100, 0.55, v * 0.17, { fr: [1500, 2900], sw: 0.12, T: [1.6, 5], on }); },            // 樹葉、竹葉（v209：最上面那一段嘶嘶聲拿掉）
+    snow(A, v, on) { Amb180.loop(A, 'pink', 0.4, 'bandpass', 330, 0.9, v * 0.24, { fr: [220, 480], sw: 0.3, T: [3, 9], on }); },                  // v209：下雪天，風悶悶的，別的聲音都少了
     stream(A, v, on) { Amb180.loop(A, 'pink', 1, 'bandpass', 1000, 0.7, v * 0.12, { fr: [800, 1350], sw: 0.7, T: [0.8, 2.2], on }); Amb180.loop(A, 'pink', 0.6, 'bandpass', 380, 1, v * 0.1, { sw: 0.7, T: [1, 3], on }); },   // 流動的水
     fall(A, v, on) { Amb180.loop(A, 'pink', 0.9, 'lowpass', 2200, 0.4, v * 0.1, { fr: [1700, 2700], sw: 0.8, on }); Amb180.loop(A, 'brown', 0.8, 'lowpass', 420, 0.6, v * 0.08, { sw: 0.75, on }); },   // 瀑布
     lake(A, v, on) { Amb180.loop(A, 'pink', 0.45, 'lowpass', 520, 0.6, v * 0.17, { fr: [300, 800], sw: 0.2, T: [1.8, 4], on }); },               // 靜靜的水面拍岸
     deep(A, v, on) { Amb180.loop(A, 'brown', 0.42, 'lowpass', 330, 0.9, v * 0.16, { fr: [180, 420], sw: 0.45, T: [3, 8], on }); },               // 深水裡
     lava(A, v, on) { Amb180.loop(A, 'brown', 0.4, 'lowpass', 190, 0.8, v * 0.2, { fr: [120, 250], sw: 0.5, T: [1.6, 5], on }); Amb180.loop(A, 'brown', 0.9, 'bandpass', 430, 0.9, v * 0.12, { fr: [320, 560], sw: 0.3, T: [1, 3], on }); },   // 熔岩隆隆聲（多墊一層中頻，手機喇叭也聽得到）
-    fire(A, v, on) { Amb180.loop(A, 'crackle', 0.62, 'highpass', 1500, 0.5, v * 0.17, { sw: 0.4, T: [0.6, 2], on }); Amb180.loop(A, 'pink', 0.5, 'lowpass', 460, 0.6, v * 0.11, { fr: [300, 620], sw: 0.4, T: [0.7, 2], on }); },   // 火盆、火把
+    fire(A, v, on) { Amb180.loop(A, 'crackle', 0.7, 'bandpass', 1700, 0.45, v * 0.11, { fr: [1300, 2300], sw: 0.35, T: [0.6, 2], on }); Amb180.loop(A, 'pink', 0.5, 'lowpass', 460, 0.6, v * 0.11, { fr: [300, 620], sw: 0.4, T: [0.7, 2], on }); },   // 火盆、火把
     engine(A, v, on) { Amb180.loop(A, 'brown', 0.7, 'bandpass', 150, 2.4, v * 0.3, { fr: [130, 175], sw: 0.7, on }); Amb180.loop(A, 'pink', 0.35, 'bandpass', 540, 4, v * 0.12, { fr: [480, 600], sw: 0.4, on }); },   // 大機關在轉
     folk(A, v, on) { Amb180.loop(A, 'pink', 0.5, 'bandpass', 560, 1.5, v * 0.18, { fr: [420, 760], sw: 0.25, T: [0.5, 1.6], on }); Amb180.loop(A, 'pink', 0.7, 'bandpass', 1300, 2, v * 0.07, { fr: [1000, 1800], sw: 0.1, T: [0.4, 1.2], on }); },   // 遠遠一片人聲
-    sand(A, v, on) { Amb180.loop(A, 'grain', 0.55, 'bandpass', 3000, 0.7, v * 0.24, { fr: [2300, 3900], sw: 0.15, T: [1.5, 5], on }); },          // 沙子細細地刮過去
-    rain(A, v, on) { Amb180.loop(A, 'pink', 1, 'highpass', 1500, 0.4, v * 0.12, { fr: [1200, 1900], sw: 0.75, on }); Amb180.loop(A, 'grain', 0.8, 'bandpass', 2600, 0.6, v * 0.06, { sw: 0.6, on }); },
-    pan(A, v, on) { Amb180.loop(A, 'white', 0.8, 'highpass', 3400, 0.5, v * 0.04, { fr: [2900, 4400], sw: 0.35, T: [0.5, 1.6], on }); Amb180.loop(A, 'crackle', 0.9, 'highpass', 2600, 0.5, v * 0.07, { sw: 0.4, T: [0.5, 1.6], on }); },   // 鍋子裡的油
+    sand(A, v, on) { Amb180.loop(A, 'grain', 0.5, 'bandpass', 1050, 1, v * 0.33, { fr: [750, 1450], sw: 0.15, T: [1.5, 5], on }); },          // 沙子細細地刮過去
+    rain(A, v, on) { Amb180.loop(A, 'pink', 0.9, 'bandpass', 1500, 0.4, v * 0.15, { fr: [1150, 1900], sw: 0.7, on }); Amb180.loop(A, 'grain', 0.7, 'bandpass', 2100, 0.6, v * 0.09, { sw: 0.5, on }); Amb180.loop(A, 'brown', 0.8, 'lowpass', 420, 0.6, v * 0.06, { sw: 0.6, on }); },   // v209：雨打在瓦上，低一點、厚一點
+    pan(A, v, on) { Amb180.loop(A, 'pink', 0.95, 'bandpass', 3000, 0.7, v * 0.09, { fr: [2400, 3700], sw: 0.3, T: [0.5, 1.6], on }); Amb180.loop(A, 'crackle', 0.8, 'bandpass', 2300, 0.6, v * 0.1, { sw: 0.35, T: [0.5, 1.6], on }); },   // 鍋子裡的油
   },
 
   // ---------- 偶爾響一下的 ----------（[讓大小差不多的倍數, 做法]；倍數用 docs/音效總檢視-工具 量出來的）
   EV: {},
 
   // ---------- 每一層 ----------
-  STAGE: { front: 'out_front', farm: 'out_farm', rest: 'out_farm', xian_well: 'st_well', yamen: 'st_town', pawnshop: 'st_town', ye_home: 'st_house', sh_home: 'st_house', moyu_hut: 'st_house', cottage: 'st_house',
-    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_peak', tianque: 'yq1', leige: 'yq2', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_peak', creek_snow: 'river', dock_snow: 'river',
-    peach_bank: 'river', dragon_race: 'river', race_boat: 'river', qiqiao: () => (Fest197.on('rain') && !Fest197.on('dry') ? 'rain' : 'st_town'), cake_shop: 'st_house', moon_bank: 'river', autumn_peak: 'st_peak', laba_shed: 'out_front',
-    alley_end: 'st_house', osm_yard: 'st_house', bell_fog: 'st_peak', muddy_creek: 'river', dragon_shed: 'river' },   // v196、v197：節日場景
+  STAGE: { f2: 'inn_up', kitchen: 'inn_up', room: 'inn_up', front: 'out_front', farm: 'out_farm', rest: 'out_rest', sword_cliff: 'j3', mech_gate: 'y1', mech_gate2: 'y1', g3_creek: 'river', g3_room: 'st_house', xian_well: 'st_well', yamen: 'st_town', pawnshop: 'st_town', ye_home: 'river', sh_home: 'st_yard', moyu_hut: 'st_wood', cottage: 'st_yard',   // v209：這幾處畫的是院子，原本放的是屋裡的爐火聲
+    creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_creek', tianque: 'yq1', leige: 'yq2', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_snow', creek_snow: 'st_snow', dock_snow: 'river',
+    peach_bank: 'river', dragon_race: 'st_race', race_boat: 'st_boat', qiqiao: () => (Fest197.on('rain') && !Fest197.on('dry') ? 'rain' : 'st_town'), cake_shop: 'st_bake', moon_bank: 'river', autumn_peak: 'st_peak', laba_shed: 'st_congee',
+    alley_end: 'st_alley', osm_yard: 'st_yard', bell_fog: 'st_fog', muddy_creek: 'river', dragon_shed: 'river' },   // v196、v197：節日場景
   SCENE: {},
 };
 (function () {
@@ -1246,7 +1307,7 @@ const Amb180 = {
   EV.toss = [1.6, (t, d) => Sfx.lib.wok_toss(t, d)];
   EV.dish = [4.4, (t, d) => Sfx.lib.inn_wash(t, d)];
   EV.abacus = [3.5, (t, d) => { let x = t; for (let i = int(3, 6); i > 0; i--) { I().abacus(x, 1, d); x += rnd(0.1, 0.2); } }];
-  EV.page = [6.9, (t, d) => Sfx.lib.prop_paper(t, d)];
+  EV.page = [1.9, (t, d) => { const s = rnd(0.85, 1.15); nz(d, t, 0.24 * s, { type: 'bandpass', f0: 900 * s, f1: 1900 * s, v: 0.3, a: 0.09, kind: 'pink' }); nz(d, t + 0.27 * s, 0.12, { type: 'lowpass', f0: 1300, f1: 500, v: 0.26, a: 0.012, kind: 'pink' }); }];   // 翻一頁：紙慢慢掀過去，落下來
   // 火、熔岩、冰
   EV.lavablob = [0.68, (t, d) => { for (let i = int(1, 3), x = t; i > 0; i--) { tone(d, x, 0.2, { f0: rnd(70, 110), f1: rnd(150, 230), v: 0.34, a: 0.02 }); nz(d, x + 0.13, 0.22, { type: 'lowpass', f0: 700, f1: 240, v: 0.18, a: 0.01, kind: 'brown' }); x += rnd(0.22, 0.6); } }];
   EV.rumble = [0.37, (t, d) => { nz(d, t, 3.2, { type: 'lowpass', f0: 130, f1: 320, sw: 1.4, v: 0.5, a: 1.2, kind: 'brown' }); nz(d, t + 0.4, 2.2, { type: 'bandpass', f0: 380, q: 1, v: 0.14, a: 0.8, kind: 'brown' }); }];
@@ -1266,7 +1327,7 @@ const Amb180 = {
   EV.meteor = [2.7, (t, d) => { nz(d, t, 0.95, { type: 'bandpass', f0: 5200, f1: 1500, q: 1.6, v: 0.11, a: 0.18, kind: 'pink', wet: 0.4 }); clang(d, t + 0.1, Synth.hz(98), 0.9, 0.022, 0.8, [1, 2.0]); }];
   EV.thunder = [0.49, (t, d) => I().thunder(t + rnd(0.15, 0.5), 1, d)];
   EV.drum = [0.45, (t, d) => { const P = Math.random() < 0.5 ? [0, 0.7, 1.05] : [0, 0.5]; P.forEach((k) => { thump(d, t + k, 92, 44, 0.5, 0.4); nz(d, t + k, 0.18, { type: 'lowpass', f0: 420, v: 0.12, a: 0.004, kind: 'brown' }); }); }];
-  EV.sand = [8, (t, d) => I().sand(t, 1, d)];
+  EV.sand = [2.4, (t, d) => { let x = t; for (let i = int(2, 4); i > 0; i--) { const s = rnd(0.5, 1.1); nz(d, x, s, { type: 'bandpass', f0: rnd(1300, 1900), f1: rnd(600, 900), v: rnd(0.16, 0.3), a: s * 0.35, kind: 'grain', rate: 0.55 }); x += s * rnd(0.5, 0.9); } }];   // 沙子一小股一小股流下來
   EV.moan = [0.98, (t, d) => { const f = rnd(190, 240); tone(d, t, 2.7, { type: 'hollow', f0: f, f1: f * 0.76, v: 0.11, a: 0.9, wet: 0.7, jit: [0.012, 0.4] }); nz(d, t, 2.6, { type: 'bandpass', f0: f * 3.2, f1: f * 2.3, q: 6, v: 0.09, a: 0.9, kind: 'pink', wet: 0.4 }); }];
   EV.steps = [1.3, (t, d) => { const n = int(3, 6); for (let i = 0; i < n; i++) { const v = 0.24 * Math.sin((i + 1) / (n + 1) * Math.PI); thump(d, t + i * 0.56, 130, 66, 0.1, v); nz(d, t + i * 0.56 + 0.02, 0.08, { type: 'bandpass', f0: 1500, q: 0.8, v: v * 0.3, a: 0.01, kind: 'grain' }); } }];
   EV.buzz = [2, (t, d) => { tone(d, t, 1.5, { type: 'rasp', f0: rnd(104, 124), f1: rnd(112, 136), v: 0.11, a: 0.5, lp: 900, jit: [0.05, 0.6] }); }];
@@ -1282,8 +1343,15 @@ const Amb180 = {
   EV.frog = [4.8, (t, d) => { for (let i = int(2, 4), x = t; i > 0; i--) { for (let k = 0; k < 5; k++) tone(d, x + k * 0.034, 0.03, { type: 'rasp', f0: 175, f1: 205, v: 0.2, a: 0.004, lp: 1100, hp: 260 }); x += rnd(0.36, 0.6); } }];
   EV.whale = [1, (t, d) => I().whale(t, 1, d)];
   EV.crowd = [2.6, (t, d) => I().crowd(t, 1, d)];
+  // v209：補聲音時新做的，也放進來給各地方和走位表用（第一個數字由量測決定）
+  const lib = (n, v) => [v, (t, d) => Sfx.lib[n](t, d)];
+  Object.assign(EV, { broom: lib('in_sweep', 2), porridge: lib('st_growlbelly', 1.2), row: lib('st_row', 0.8), dragon: lib('st_dragon', 0.7), saw: lib('st_saw', 3), snoring: lib('st_snore', 2), dogs: lib('st_dog', 0.5), cat: lib('st_cat', 0.35), hoof: lib('st_hooves', 1.4), firecracker: [0.8, (t, d) => { for (let i = 0; i < 16; i++) { const x = t + i * rnd(0.05, 0.11); nz(d, x, 0.04, { type: 'bandpass', f0: rnd(600, 1300), q: 0.9, v: rnd(0.1, 0.3), a: 0.0008, kind: 'white' }); } }] });
 
-  const far = { far: 1 }, warm = { season: [0, 1, 2] }, summer = { season: [1, 2] }, frogs = { season: [0, 1] };
+  const far = { far: 1 }, warm = { season: [0, 1, 2] }, summer = { season: [1, 2], night: 1, dry: 1 }, frogs = { season: [0, 1], night: 1 };
+  const rain = () => (Amb180.wx() === 'rain' ? 1 : 0), snow = () => (Amb180.wx() === 'snow' ? 1 : 0), calm = () => (snow() ? 0.4 : 1);
+  const bird = { season: [0, 1, 2], day: 1, dry: 1, far: 1 }, nbird = { night: 1, dry: 1, far: 1 }, wet = { on: () => !!rain() };
+  const diners = () => Stage140.S.ents.filter((e) => e.diner && !e.gone).length, crowdN = () => (Stage140.S.on && Stage140.S.crowd ? Stage140.S.crowd.n : 0);   // 演出來的客人、路人
+  const feast = { on: () => diners() > 0 };
   const cooks = () => (Sim.workers || []).filter((w) => w.task && w.task.type === 'cook' && !w.path.length).length;
   const seated = () => (Sim.parties || []).reduce((n, p) => n + (p.table ? p.size : 0), 0);
   const eating = { on: () => !Sim.paused && (Sim.parties || []).some((p) => p.state === 'eating') };
@@ -1292,23 +1360,40 @@ const Amb180 = {
   const paid = { on: () => !Sim.paused && !!Sim.deskHere() && seated() > 0 };
   Object.assign(Amb180.SCENE, {
     // —— 客棧 ——
-    inn: { wet: 0.12, bed: [['folk', 0.55, () => Math.min(1, seated() / 14)], ['fire', 0.3, () => (cooks() ? 1 : 0.35)], ['pan', 0.6, () => (Sim.paused ? 0 : Math.min(1, cooks() / 2))], ['rain', 0.55, () => (G.weather === 'rain' ? 1 : 0)]],
+    inn: { wet: 0.12, bed: [['folk', 0.55, () => Math.min(1, seated() / 14)], ['fire', 0.3, () => (cooks() ? 1 : 0.35)], ['pan', 0.6, () => (Sim.paused ? 0 : Math.min(1, cooks() / 2))], ['rain', 0.45, rain], ['snow', 0.4, snow]],
       ev: [['clink', 0.5, 3, 9, eating], ['chop', 0.4, 7, 18, cooking], ['toss', 0.5, 6, 15, cooking], ['dish', 0.55, 1.6, 4, washing], ['abacus', 0.35, 14, 34, paid]] },
     rain: { wet: 0.15, bed: [['rain', 0.7]], ev: [['drip', 0.5, 2, 6]] },
+    // v209：還沒開門的早上（街上遠遠的人聲、鳥、掃地）、關門以後（爐火、蟲、更夫）、樓上
+    inn_day: { wet: 0.15, bed: [['folk', 0.22, () => (snow() ? 0.4 : 1) + Math.min(2, diners() / 4)], ['wind', 0.16], ['fire', 0.16], ['rain', 0.5, rain], ['snow', 0.7, snow]],
+      ev: [['songbird', 0.5, 9, 26, bird], ['steps', 0.35, 20, 50, far], ['broom', 0.4, 30, 75, { day: 1, dry: 1, far: 1 }], ['chime', 0.3, 26, 60, far], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
+    inn_night: { wet: 0.2, bed: [['air', 0.35], ['fire', 0.42], ['folk', 0.3, () => Math.min(2, diners() / 4)], ['rain', 0.5, rain], ['snow', 0.8, snow]],
+      ev: [['cricket', 0.5, 5, 16, Object.assign({ far: 1 }, summer)], ['frog', 0.3, 18, 44, Object.assign({ far: 1 }, frogs)], ['creak', 0.35, 20, 50], ['owl', 0.35, 45, 110, nbird], ['clapper', 0.35, 70, 160, { far: 1, night: 1 }], ['dogs', 0.3, 90, 220, { far: 1, night: 1 }], ['drip', 0.4, 2, 7, wet], ['clink', 0.5, 2, 7, feast]] },
+    inn_up: { wet: 0.2, bed: [['air', 0.45], ['folk', 0.14, () => (Sim.active ? 1.6 : 0.3)], ['rain', 0.7, rain], ['snow', 0.6, snow]], ev: [['creak', 0.45, 10, 28], ['steps', 0.3, 22, 50, far], ['cricket', 0.35, 8, 22, Object.assign({ far: 1 }, summer)], ['songbird', 0.4, 14, 36, bird]] },
     // —— 劇情演出的外景 ——
-    out_front: { wet: 0.3, bed: [['wind', 0.35], ['rain', 0.7, () => (G.weather === 'rain' ? 1 : 0)]], ev: [['cricket', 0.5, 6, 16, summer], ['chime', 0.4, 12, 30, far]] },
-    out_farm: { wet: 0.25, bed: [['leaf', 0.4], ['rain', 0.7, () => (G.weather === 'rain' ? 1 : 0)]], ev: [['cricket', 0.55, 5, 14, summer], ['rustle', 0.4, 9, 22]] },
+    out_front: { wet: 0.3, bed: [['wind', 0.35, calm], ['folk', 0.3, () => (Amb180.dark() ? 0.15 : 1) + crowdN() / 5], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.5, 6, 16, summer], ['chime', 0.4, 12, 30, far], ['songbird', 0.5, 8, 22, bird], ['steps', 0.45, 11, 28, { day: 1, far: 1 }]] },
+    out_farm: { wet: 0.25, bed: [['leaf', 0.45, calm], ['wind', 0.2], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.55, 5, 14, summer], ['rustle', 0.4, 9, 22, { dry: 1 }], ['songbird', 0.6, 6, 18, bird], ['frog', 0.45, 10, 26, frogs]] },
+    out_rest: { wet: 0.22, bed: [['leaf', 0.3, calm], ['wind', 0.22], ['stream', 0.3, () => ((G.decor.hotspring || G.decor.rockery) && !snow() ? 1 : 0)], ['rain', 0.6, rain], ['snow', 0.9, snow]], ev: [['cricket', 0.55, 5, 14, summer], ['songbird', 0.6, 6, 18, bird], ['flag', 0.35, 14, 34, { day: 1, dry: 1 }], ['chop', 0.3, 40, 90, { day: 1, far: 1 }]] },
     st_well: { wet: 0.8, bed: [['cave', 0.7]], ev: [['drip', 0.8, 3, 8], ['glint', 0.4, 10, 24, far]] },
-    st_town: { wet: 0.2, bed: [['folk', 0.35], ['wind', 0.25]], ev: [['steps', 0.4, 12, 28, far]] },
+    st_town: { wet: 0.2, bed: [['folk', 0.6, () => (Amb180.dark() ? 0.3 : 1) + crowdN() / 6], ['wind', 0.3]], ev: [['steps', 0.45, 9, 24, far], ['songbird', 0.4, 14, 34, bird]] },
+    // v209：節日和劇情裡原本借別處聲音的地方
+    st_alley: { wet: 0.35, bed: [['wind', 0.45], ['folk', 0.3, () => (Amb180.dark() ? 0.2 : 1)]], ev: [['cricket', 0.5, 6, 16, summer], ['steps', 0.45, 13, 30, far], ['dogs', 0.35, 50, 120, { night: 1, far: 1 }], ['cat', 0.4, 40, 100, { night: 1, far: 1 }]] },
+    st_yard: { wet: 0.25, bed: [['wind', 0.4], ['leaf', 0.3], ['rain', 0.6, rain], ['snow', 0.8, snow]], ev: [['songbird', 0.6, 6, 18, bird], ['cricket', 0.55, 5, 14, summer], ['creak', 0.3, 20, 46], ['rustle', 0.4, 11, 26, { dry: 1 }]] },
+    st_bake: { wet: 0.15, bed: [['fire', 0.75], ['folk', 0.25]], ev: [['torch', 0.5, 7, 18], ['clunk', 0.25, 18, 40, far], ['creak', 0.3, 18, 40]] },
+    st_race: { wet: 0.25, bed: [['folk', 1.5], ['lake', 0.6]], ev: [['crowd', 0.9, 4, 11], ['drum', 0.8, 3.5, 9, far], ['splash', 0.5, 6, 16], ['flag', 0.4, 9, 22]] },
+    st_boat: { wet: 0.2, bed: [['stream', 0.8], ['folk', 0.8]], ev: [['row', 0.8, 1, 1, { every: () => 6.283 / (3 + 2.4 * (Fest196.pace || 1)) }], ['crowd', 0.7, 6, 14, far], ['splash', 0.4, 4, 11]] },   // 划一槳打一下鼓，快慢跟畫面上的船一樣（art-08 的 raceBack）
+    st_fog: { wet: 0.7, bed: [['wind', 0.7], ['snow', 0.5]], ev: [['gust', 0.55, 9, 22], ['drip', 0.4, 8, 20, far]] },   // 重陽的濃霧：故事裡鐘還沒敲，這裡不放鐘
+    st_creek: { wet: 0.4, bed: [['stream', 0.6], ['wind', 0.5]], ev: [['gust', 0.5, 11, 26], ['cricket', 0.5, 6, 16, summer], ['songbird', 0.45, 11, 28, bird]] },
+    st_snow: { wet: 0.4, bed: [['snow', 1.2], ['stream', 0.12]], ev: [['gust', 0.45, 12, 30], ['drip', 0.3, 14, 34]] },
+    st_congee: { wet: 0.2, bed: [['fire', 0.75], ['folk', 0.7], ['snow', 0.8, snow]], ev: [['porridge', 0.7, 1.6, 4.5], ['clink', 0.5, 4, 11], ['crowd', 0.35, 14, 32, far], ['gust', 0.35, 16, 36]] },
     st_house: { wet: 0.2, bed: [['air', 0.4], ['fire', 0.25]], ev: [['creak', 0.35, 14, 34]] },
     st_hill: { wet: 0.4, bed: [['wind', 0.7]], ev: [['gust', 0.6, 9, 22], ['cricket', 0.4, 9, 22, summer]] },
     st_peak: { wet: 0.6, bed: [['high', 0.7]], ev: [['gust', 0.6, 8, 20], ['bell', 0.4, 26, 60, far]] },
-    st_wood: { wet: 0.35, bed: [['leaf', 0.7]], ev: [['rustle', 0.6, 6, 16], ['nightbird', 0.5, 14, 34, far]] },
+    st_wood: { wet: 0.35, bed: [['leaf', 0.7]], ev: [['rustle', 0.6, 6, 16], ['nightbird', 0.5, 14, 34, nbird], ['songbird', 0.5, 8, 22, bird], ['cricket', 0.45, 7, 18, summer]] },
     // —— 桃溪村內 ——
-    mk_gate: { wet: 0.3, bed: [['wind', 0.35], ['leaf', 0.4], ['folk', 0.18]], ev: [['nightbird', 0.6, 14, 34, far], ['cricket', 0.6, 5, 14, summer], ['rustle', 0.5, 9, 22]] },
+    mk_gate: { wet: 0.3, bed: [['wind', 0.35], ['leaf', 0.4], ['folk', 0.24, () => 1 + crowdN() / 1.5]], ev: [['dragon', 0.75, 2, 2, { every: () => 1.8, on: () => Stage140.S.on && Fest197.on('dragon') === 'run' }], ['songbird', 0.5, 9, 24, bird], ['nightbird', 0.6, 14, 34, nbird], ['cricket', 0.6, 5, 14, summer], ['rustle', 0.5, 9, 22]] },
     market: { wet: 0.15, bed: [['folk', 0.95], ['pan', 0.35]], ev: [['crowd', 0.7, 9, 22], ['clink', 0.45, 7, 18, far], ['chime', 0.35, 18, 40, far]] },
-    mk_dock: { wet: 0.25, bed: [['lake', 0.95], ['folk', 0.12]], ev: [['slosh', 0.7, 4, 11], ['creak', 0.45, 10, 24], ['rope', 0.4, 12, 28], ['splash', 0.5, 16, 38]] },
-    river: { wet: 0.2, bed: [['stream', 0.8], ['leaf', 0.25]], ev: [['cricket', 0.7, 4, 12, summer], ['frog', 0.55, 8, 20, frogs], ['nightbird', 0.45, 22, 48, far]] },
+    mk_dock: { wet: 0.25, bed: [['lake', 0.95], ['folk', 0.12]], ev: [['slosh', 0.7, 4, 11], ['creak', 0.45, 10, 24], ['rope', 0.4, 12, 28], ['splash', 0.5, 16, 38], ['songbird', 0.35, 14, 34, bird]] },
+    river: { wet: 0.2, bed: [['stream', 0.8], ['leaf', 0.25]], ev: [['cricket', 0.7, 4, 12, summer], ['frog', 0.55, 8, 20, frogs], ['nightbird', 0.45, 22, 48, nbird], ['songbird', 0.5, 9, 24, bird]] },
     // —— 後山礦坑：越往下越熱 ——
     q1: { wet: 0.4, bed: [['wind', 0.85]], ev: [['rope', 0.6, 9, 22], ['gust', 0.6, 9, 22], ['pebble', 0.5, 14, 32, far]] },
     q2: { wet: 0.8, bed: [['cave', 0.95]], ev: [['pebble', 0.75, 8, 20], ['creak', 0.55, 13, 30], ['drip', 0.5, 7, 18, far], ['dust', 0.5, 14, 32]] },
@@ -1403,7 +1488,7 @@ const Amb180 = {
     jl2: { wet: 0.9, bed: [['folk', 0.4], ['air', 0.4]], ev: [['clink', 0.7, 4, 12, far], ['crowd', 0.5, 13, 30, far]] },
     jl3: { wet: 0.6, bed: [['air', 0.55]], ev: [['page', 0.75, 5, 14], ['creak', 0.45, 15, 34], ['tock', 0.35, 18, 40, far]] },
     jl4: { wet: 0.6, bed: [['air', 0.4], ['wind', 0.3]], ev: [['creak', 0.65, 10, 24], ['steps', 0.4, 24, 52, far], ['clink', 0.3, 26, 56, far]] },
-    jl5: { wet: 0.9, bed: [['sand', 1], ['air', 0.5]], ev: [['sand', 0.8, 6, 15], ['glint', 0.5, 11, 26], ['moan', 0.35, 26, 56, far]] },
+    jl5: { wet: 0.9, bed: [['sand', 1], ['air', 0.5]], ev: [['sand', 0.8, 6, 15], ['glint', 0.35, 14, 32], ['moan', 0.35, 26, 56, far]] },
   });
 
   if (typeof window !== 'undefined') window.Amb180 = Amb180;
@@ -1412,3 +1497,427 @@ const Amb180 = {
     Amb180.timer = setInterval(Amb180.tick, 250);
   });
 })();
+
+// ===== [v209曲目] 合成曲各地各時候的版本：夜裡的客棧、摘星台、虎牢、二三周目的戰鬥、異種 =====
+// 用途：作者 2026-12-25「把目前遊戲內的程式製作的音樂與音效清點，必要時可重置」。合成曲只有音樂鈕切到 MIDI、或 mp3 載不到的時候才放
+//  ・原本夜裡的客棧放白天那首熱鬧的；摘星台借雲海天闕、虎牢借孤峰劍冢；一般戰鬥三級和異種全是同一首。這裡各有自己的編法
+//  ・換配器、每一輪的變化在 audio-01 的 Synth.lap；哪裡換成哪一首在 Synth.ALT
+(function () {
+  if (typeof SYN_TRACKS === 'undefined') return;
+  const T = SYN_TRACKS;
+  // 拿一首來改：up 升幾個半音、fast 快幾倍、keep 只留哪幾段、m／a 把樂器換成 [樂器, 大小倍數, 八度]（給 null 就拿掉）、more 每段多加的伴奏、d 鑼鼓換掉或加上
+  const remix = (key, o) => {
+    const B = T[key], part = (list, map) => (list || []).map((x) => { if (!map || !(x[0] in map)) return x; const c = map[x[0]]; return c && [c[0], x[1] * c[1], x[2] + (c[2] || 0)].concat(x.slice(3)); }).filter(Boolean);
+    return Object.assign({}, B, { do: B.do + (o.up || 0), bpm: Math.round(B.bpm * (o.fast || 1)) }, o.set, {
+      S: B.S.filter((s, i) => !o.keep || o.keep.includes(i)).map((s, i) => Object.assign({}, s, { m: part(s.m, o.m), a: part(s.a, o.a).concat(i || !o.lead ? o.more || [] : []), d: Object.assign({}, s.d, o.d), hit: o.hit === null ? null : s.hit })),
+    });
+  };
+  // 只有兩、三段的地點曲各加一段安靜的，一輪從四、五十秒變成一分多鐘。i 是插在第幾段
+  const bridge = (key, i, sec) => T[key].S.splice(i, 0, sec);
+  bridge('market', 1, { ch: '613 461 135 572 246 613 572 135',   // 夜市人少一點的那一頭：揚琴慢慢逛，二胡在後面
+    m: [['yangqin', 0.85, 0, "3' 2' 1' 6 1'- 6-|6 5 6 1' 6---|5 3 5 6 1'- 2'-|2'--- 0 5 6 1'|2' 3' 2' 1' 6- 2'-|1' 6 5 3 6---|5 6 1' 2' 3' 2' 1' 6|5------ 0"], ['erhu', 0.4, -1, "|1'--- 6---||5'--- 2'---||3'--- 1'---||5'-------"]],
+    a: [['pipa', 0.32, 1, '0---2---1---2---'], ['ruan', 0.7, 0, '0-------2-------', 'b']], d: { clap: 'x-------x-----o-', woodHi: '----o-------o---' } });
+  bridge('river', 2, { ch: '613 461 135 572 613 461 572 135',   // 月亮上來，古琴問、簫在對岸答
+    m: [['guqin', 0.85, 0, "6- 1'- 3'---|0--- 1'- 6-|5- 3- 5---|0--- 2'- 7-|6- 1'- 3'---|4'- 3'- 1'---|2'- 1'- 6- 5-|1'-------"], ['xiao', 0.5, 1, "|0--- 3'- 5'-||0--- 2'- 5-||0--- 6- 1'-||3-------"]],
+    a: [['sheng', 0.2, 1, 'x---------------', 'c'], ['zheng', 0.3, 0, '0---------------|--------2---3---']] });
+  bridge('quarry', 2, { ch: '613 461 246 3#57 613 461 572 613',   // 坑道最深的地方，只剩塤和滴水
+    m: [['xun', 0.8, 0, "6,--- 1- 2-|4--- 3- 1-|2--- 1- 6,-|7,---- 0--|3--- 2- 1-|4--- 6- 4-|5-- 3 2---|6,-------"]],
+    a: [['guqin', 0.45, 0, '0-------------1-|----------------'], ['qing', 0.25, 1, '----------------|----------3-----'], ['sub', 0.7, 0, '0---------------', 'b']], d: { taiko: 'o---------------|----------------', anvil: '----------------|----------------|------o---------|----------------' } });
+  bridge('tomb', 2, { ch: '613 461 246 613 461 3#57 246 613',   // 神道上慢慢走：古琴一步一步，編鐘在後面
+    m: [['guqin', 0.9, 0, "6,- 1- 3---|4- 3- 1---|2--- 4- 6-|3------ 0|6,- 4- 6---|#5- 7- 3'---|2'- 1'- 6- 4-|6-------"]],
+    a: [['bianzhong', 0.42, 0, '0---------------|--------0-------'], ['choir', 0.22, 0, 'x---------------', 'c'], ['sub', 0.6, 0, '0---------------', 'b']], d: { taiko: 'o---------------|----------------', wood: '----------------|------------o---' } });
+  bridge('fox', 2, { ch: '613 461 572 613 246 461 572 613',   // 狐火停下來，簫很遠，鋼片琴像星星
+    m: [['xiao', 0.8, 1, "3'--- 2'- 1'-|6--- 1'- 2'-|5'--- 2'---|3'-------|2'--- 1'- 6-|1'--- 6- 4-|5- 6- 1'- 2'-|6-------"], ['celesta', 0.5, 1, "|0--- 6'/ 5'/ 3'/ 2'/ 1'-||0----- 3'/ 5'/ 6'||0--- 1''/ 6'/ 5'/ 3'/ 2'-||0----- 6' 3'"]],
+    a: [['zheng', 0.3, 1, '0---2---3---2---'], ['sheng', 0.35, 1, 'x---------------', 'c']], d: { frame: 'o---------------' } });
+  bridge('mech', 2, { ch: '26 15 26 52',   // 機關慢下來，只剩滴答和古箏
+    m: [['zheng', 0.8, 0, "2/ 3/ 5/ 6/ 5- 3- 2-|1/ 2/ 3/ 5/ 3- 2- 1-|2/ 3/ 5/ 6/ 1'- 6- 5-|2-------"]],
+    a: [['ruan', 0.6, 0, '0-------------1-', 'b'], ['sheng', 0.24, 1, 'x---------------', 'c']], d: { tick: 'o---o---o---o---', bangzi: '----------------|------------o---' } });
+  bridge('sword', 1, { ch: '461 572 613 613 246 357 613 613',   // 雪地裡走著一個人：簫貼著地面，遠處有鼓
+    m: [['xiao', 0.8, 1, "4'--- 3'- 1'-|2'--- 7- 5-|6-- 7 1'- 3'-|6------ 0|2'--- 4'- 6'-|3'--- 2'- 7-|1'-- 7 6- 3-|6-------"]],
+    a: [['guqin', 0.5, -1, '0---2---3---2---|0-------2-------'], ['strings', 0.3, 0, 'x---------------', 'c']], d: { taiko: '----------------|o-----o---------' } });
+  bridge('xia', 2, { ch: '461 135 246 135 461 357 246 572',   // 退潮：簫和古箏一人一句
+    m: [['xiao', 0.8, 1, "1'--- 6- 4-|5--- 3---|2- 4- 6- 1'-|5-------|6- 1'- 2'- 1'-|7--- 5- 3-|2- 3- 5- 6-|5-------"], ['zheng', 0.5, 0, "|0--- 5/ 3/ 2/ 1/ 3-||0--- 1'/ 6/ 5/ 3/ 5-||0--- 7/ 5/ 3/ 2/ 3-||0--- 5/ 6/ 1'/ 2'/ 5'-"]],
+    a: [['choir', 0.38, 1, 'x---------------', 'c'], ['celesta', 0.3, 2, '------3-------2-'], ['bassPluck', 0.6, 0, '0---------------', 'b']], d: { frame: 'o---------------' } });
+  bridge('guixu', 1, { ch: '613 246 461 3#57 613 246 357 613',   // 打轉的水停下來，塤在很深的地方
+    m: [['xun', 0.8, 0, "6--- 3---|4-- 3 2---|1--- 4- 6-|#5------ 0|6--- 1'- 7-|6- 4- 2---|7,-- 1 2- 3-|6,-------"]],
+    a: [['sub', 0.9, 0, '0---------------', 'b'], ['choir', 0.3, 0, 'x---------------', 'c'], ['bianzhong', 0.38, 0, '0---------------|--------0-------']] });
+  bridge('jing', 2, { ch: '613 246 135 135 613 461 613 613',   // 客棧的旋律一小節一小節倒著走回去
+    m: [['fan', 0.85, 0, SYN_IM.slice().reverse().join('|')]],
+    a: [['rev', 0.5, 1, '--------0-------|--------2-------'], ['huqin', 0.24, 0, 'x---------------', 'c'], ['sub', 0.6, 0, '0---------------', 'b']] });
+  // 夜裡的客棧：打烊以後，同一個主題放慢，簫在樓上吹，古琴和泛音留很多空白，最後只剩幾個音
+  T.inn_night = { bpm: 62, do: 62, close: 1, wet: 0.16, gain: 1.35, fx: [['chime', 4, 0.35]], S: [
+    { ch: '15 63 26 15', m: [['guqin', 0.8, -1, "5- 6- 1'---|6--- 5---|3- 5- 2'---|1'-------"]], a: [['fan', 0.45, 0, '--------------0-|------0---------|----------1-----|----------------']] },
+    { ch: '15 15 15 52 63 15 63 15', m: [['xiao', 0.85, 1, SYN_INN_A]], a: [['guqin', 0.5, -1, '0-------2-------|0-----------1---', 'b'], ['sheng', 0.22, 0, 'x---------------|----------------', 'c']] },
+    { ch: '63 26 52 15', m: [['fan', 0.8, 0, "6--- 3---|2--- 6---|5--- 2'---|1'-------"]], a: [['guqin', 0.45, -1, '0---------------|0-------1-------', 'b']] },
+    { ch: '52 63 15 52 63 15 26 15', m: [['erhu', 0.55, 0, "5--- 3- 2-|6--- 5---|3- 5- 1'- 6-|5-------|6- 1'- 2'- 1'-|5--- 3---|2- 3- 5- 6-|1'-------"]], a: [['yangqin', 0.22, 0, '0-----2-----3---|----2-------1---'], ['guqin', 0.45, -1, '0---------------', 'b']] },
+    { ch: '15 15', m: [['guqin', 0.7, -1, "1'- 5- 3---|1-------"]], a: [['fan', 0.4, 1, '--------0-------|----------------']] },
+  ] };
+  // 摘星台：把雲海天闕抬高三度、放慢，笛子換成鋼片琴、古箏換成泛音，拿掉大鼓和齊奏那一段，像星圖慢慢轉
+  T.star = remix('yunque', { up: 3, fast: 0.84, keep: [0, 1, 2, 4], hit: null, m: { dizi: ['celesta', 1.15, 0], zheng: ['yunluo', 0.7, 0], paixiao: ['fan', 1, 0] }, a: { zheng: ['celesta', 0.8, 1], huqin: ['choir', 1.1] },
+    d: { taiko: '----------------' }, set: { wet: 0.34, gain: 1.75, fx: [['shimmer', 6, 0.7], ['chime', 9, 0.6]] } });
+  // 虎牢：同一段蒼涼的調子降下來，古琴換成馬頭琴，城頭的大鼓一直在響，遠遠有號角
+  T.hulao = remix('sword', { up: -2, fast: 1.14, m: { guqin: ['matouqin', 0.8, 1], xiao: ['erhu', 0.85, -1], erhu: ['horn', 0.9, -1] }, a: { guqin: ['ruan', 1.1, 0] }, more: [['horn', 0.22, -1, '----------------|0---------------']],
+    d: { taiko: 'x-------o-----o-|x-------o---o-o-', tanggu: '----o-------o---' }, set: { wet: 0.12, fx: [['wind', 5, 0.8], ['sand', 7, 0.8]] } });
+  // 二級的一般戰鬥（機關城、劍冢、摘星台、虎牢、仙島）：降小三度，馬頭琴領頭，加號角
+  T.battle2 = remix('battle', { up: -3, fast: 1.05, m: { erhu: ['matouqin', 0.92, 1], dizi: ['paixiao', 1.05], suona: ['erhu', 0.8] }, more: [['horn', 0.26, -1, '0-------1-------']], d: { tanggu: 'x--x--x-x--x--x-', bangu: '--o---o-----o-oo' } });
+  // 三級（海眼、鏡淵、天闕、深層）：再低一點、快一點，低沉的人聲墊底，排鼓一直滾
+  T.battle3 = remix('battle', { up: -5, fast: 1.09, m: { erhu: ['suona', 0.62], suona: ['horn', 0.85], dizi: ['erhu', 0.8] }, more: [['darkChoir', 0.34, 1, 'x---------------', 'c']], d: { tanggu: 'x---x-x-x---x-x-', paigu: 'o-xo--x-o-xo-xx-', taiko: 'x-----x-x-------' } });
+  // 異種：快、尖，琵琶搶在前面，小鑼和板鼓催著
+  T.elite86 = remix('battle', { up: -2, fast: 1.13, m: { erhu: ['pipa', 1.1], dizi: ['suona', 0.6], suona: ['pipa', 1.15] }, more: [['stacc', 0.4, 0, '0-0-1-0-0-0-1-0-']], d: { bangu: 'x-ooo-oox-ooo-oo', sgong: '------------x---|----x-------x-x-' } });
+
+  const area = () => (Explore.run && Explore.run.areaId) || '';
+  Synth.ALT.inn = () => (Game.phase === 'evening' || Game.phase === 'night' ? 'inn_night' : null);
+  Synth.ALT.yunque = () => (area() === 'star' ? 'star' : null);
+  Synth.ALT.sword = () => (area() === 'hulao' ? 'hulao' : null);
+})();
+
+// ===== [v209音效] 重做常響的提示音，補上原本沒有聲音的客棧、劇情、祕境和頭目招式 =====
+// 用途：作者 2026-12-25「讓人不會聽膩、不要刺耳、有沒有不符合會沒有加上音效的事件或特效或環境」
+//  ・按鈕、銅錢、撿到東西這些一直響的，原本是固定兩個高音的「叮」，現在是木頭、銅錢、布包真的會有的聲音，每次的高低和節拍都不一樣
+//  ・要改哪個聲音多大：Sfx.VOL（這一段最後面），是用 docs/音樂音效清點-工具-2026-12-25 量出來再調的
+//  ・新聲音的名字：ui 介面、in_ 客棧、st_ 劇情演出、ex_ 祕境、bs_ 頭目招式。劇情的走位表直接寫 snd('st_dog') 就會響
+(function () {
+  const L = Sfx.lib, nz = Sfx.nz, tone = Sfx.tone, clang = Sfx.clang, modal = Sfx.modal, whoosh = Sfx.whoosh, thump = Sfx.thump, bubble = Sfx.bubble, notes = Sfx.notes;
+  const { vox, VW, am, woodKnock, stoneClack, boneKnock, glassTink, splash, hum, fireRoar, crackle, stickSlip, grind, ratchet, clunk, thud, bellR } = Sfx.part;
+  const I = () => Synth.inst, rnd = (a, b) => a + Math.random() * (b - a), int = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[int(0, a.length - 1)];
+  const ev = (k, t, d) => Amb180.EV[k][1](t, d);
+  // 銅錢：一枚一枚碰在一起；瓷碗：碰一下；腳步：f 越低越重，g 是踩在什麼上面（1 泥沙、0 木板）
+  const coins = (d, t, n, v, gap) => { let x = t; for (let i = 0; i < n; i++) { const f = rnd(1450, 2250); modal(d, x, [[f, 110, 1], [f * 1.63, 90, 0.6], [f * 2.41, 60, 0.25]], v * rnd(0.6, 1), 0.12, 0.003); x += gap * rnd(0.5, 1.6); } return x; };
+  const china = (d, t, f, v) => modal(d, t, [[f, 60, 1], [f * 2.32, 44, 0.45], [f * 3.9, 26, 0.18]], v, 0.18, 0.003);
+  const step = (d, t, f, v, g) => { thump(d, t, f, f * 0.5, 0.09, v); if (g) nz(d, t + 0.01, 0.09, { type: 'bandpass', f0: 1300, q: 0.8, v: v * 0.4 * g, a: 0.012, kind: 'grain' }); else modal(d, t, [[f * 2.4, 9, 1], [f * 5.2, 9, 0.35]], v * 0.45, 0.1, 0.004); };
+  const cloth = (d, t, v, l) => nz(d, t, l || 0.2, { type: 'bandpass', f0: 1100, f1: 650, q: 0.8, v, a: 0.05, kind: 'pink' });
+  const pour = (d, t, dur, v) => { nz(d, t, dur, { type: 'bandpass', f0: 620, f1: 1150, q: 1.3, v, a: 0.05, kind: 'pink' }); for (let i = 0; i < dur * 13; i++) bubble(d, t + rnd(0.02, dur), rnd(420, 760) * (1 + i / 30), v * 0.65, 0.08); };
+  const hammer = (d, t, v) => { modal(d, t, [[310, 11, 1.2], [760, 12, 0.7], [1700, 10, 0.25]], v, 0.15, 0.004); thump(d, t, 170, 80, 0.07, v * 0.7); };
+  const pops = (d, t, dur, n, v) => { for (let i = 0; i < n; i++) { const x = t + dur * (i + rnd(-0.4, 0.4)) / n + 0.02; nz(d, x, 0.035, { type: 'bandpass', f0: rnd(700, 1500), q: 0.9, v: v * rnd(0.4, 1), a: 0.0008, kind: 'white', drive: 'soft' }); thump(d, x, 210, 90, 0.04, v * 0.4); } };   // 鞭炮
+  const claps = (d, t, dur, n, v) => { for (let i = 0; i < n; i++) { const k = Math.sin((i + 1) / (n + 1) * Math.PI); nz(d, t + dur * Math.random(), 0.045, { type: 'bandpass', f0: rnd(850, 1650), q: 1.3, v: v * rnd(0.35, 0.9) * (0.5 + k * 0.5), a: 0.001, kind: 'pink' }); } };
+  // 一群人一起出聲：n 個人，高低不同
+  const crowd = (d, t, dur, n, v, F, F1) => { for (let i = 0; i < n; i++) { const f = i % 3 === 0 ? rnd(230, 330) : rnd(125, 200); vox(d, t + rnd(0, 0.16), dur * rnd(0.7, 1.05), { type: 'glottal', f0: f, fp: f * 1.22, pt: 0.3, f1: f * 0.9, F: F || VW.a, F1: F1 || VW.o, fs: i % 3 === 0 ? 1.15 : 1, br: 0.28, jit: 0.02, v: v * rnd(0.5, 1), a: 0.09, wet: 0.3, hold: 0.55 }); } };
+
+  // —— 介面 ——
+  L.tick = (t, d) => { const f = pick([640, 720, 810]); modal(d, t, [[f, 13, 1.1], [f * 2.35, 11, 0.3]], 0.16, 0.05, 0.004); };
+  L.coin = (t, d) => { coins(d, t, int(3, 5), 0.15, 0.05); thump(d, t + 0.02, 230, 130, 0.05, 0.06); };
+  L.pickup = (t, d) => { cloth(d, t, 0.09, 0.14); modal(d, t + 0.06, [[520, 12, 1], [1250, 10, 0.4]], 0.12, 0.06, 0.004); notes(d, t + 0.08, 'celesta', pick([[76, 81], [74, 79], [79, 84], [72, 79]]), 0.08, 0.5); };
+  L.chime = (t, d) => notes(d, t, pick(['celesta', 'yunluo']), pick([[72, 79], [74, 81], [76, 79], [79, 76], [72, 76, 79]]), 0.09, 0.6);
+  L.event = (t, d) => { I().bangzi(t, 0.35, d); notes(d, t + 0.05, 'qing', [pick([67, 69, 72, 74])], 0.1, 0.7); };
+  L.learn = (t, d) => { ev('page', t, Synth.gn(0.4, d)); notes(d, t + 0.1, 'celesta', pick([[72, 76, 79], [74, 79, 81], [69, 74, 76]]), 0.1, 0.8); };
+  L.floor = (t, d) => { const n = int(3, 4); for (let i = 0; i < n; i++) step(d, t + i * 0.27 * rnd(0.93, 1.07), rnd(112, 134), 0.2 * (1 - i * 0.14), 1); I().gong(t + 0.35, 0.16, d); };   // 走幾階石階，後面一聲很遠的鑼
+  L.encounter = (t, d) => { const i = I(), k = int(0, 2); if (k === 0) { i.dizi(t, 69, 0.12, 0.6, d); i.dizi(t + 0.13, 75, 0.25, 0.6, d); } else if (k === 1) notes(d, t, 'pipa', [57, 63, 69, 63], 0.055, 0.7); else notes(d, t, 'dizi', [74, 68], 0.14, 0.6); i.taiko(t + (k === 1 ? 0.2 : 0), 0.6, d); if (Math.random() < 0.5) i.taiko(t + 0.22, 0.4, d); };
+  L.bad = (t, d) => notes(d, t, 'pipa', pick([[62, 61], [60, 57], [64, 60], [59, 58]]), 0.13, 0.6);
+  L.achv = (t, d) => { const i = I(); notes(d, t, 'zheng', pick([[72, 76, 79, 84, 88], [67, 72, 74, 79, 84], [69, 72, 76, 81, 84]]), 0.075, 1); i.bell(t + 0.38, 79, 1, 0.5, d); i.cymbal(t + 0.36, 0.35, d); };
+  L.clatter = (t, d) => { thump(d, t, 210, 90, 0.07, 0.24); let x = t; for (let i = 0; i < 9; i++) { china(d, x, rnd(900, 2500), 0.24 * (1 - i * 0.07)); x += 0.02 + i * 0.014 * rnd(0.6, 1.5); } nz(d, t, 0.13, { type: 'bandpass', f0: 2300, f1: 1500, q: 0.7, v: 0.16, a: 0.001, kind: 'crackle' }); };   // 碗盤摔在地上，碎片彈開
+  L.knock = (t, d) => { const n = int(2, 3), g = rnd(0.16, 0.22); for (let i = 0; i < n; i++) { modal(d, t + i * g, [[255, 11, 1.3], [590, 10, 0.8], [1180, 8, 0.3]], 0.36, 0.14, 0.005); thump(d, t + i * g, 150, 82, 0.06, 0.24); } };   // 指節敲在門板上
+  L.duel = (t, d) => { I().gong(t, 0.6, d); I().taiko(t + 0.05, 0.7, d); };
+  L.ui_page = (t, d) => { nz(d, t, 0.12, { type: 'bandpass', f0: 1900, f1: 3000, q: 0.8, v: 0.12, a: 0.03, kind: 'grain' }); nz(d, t + 0.08, 0.1, { type: 'bandpass', f0: 2600, f1: 1500, q: 0.8, v: 0.1, a: 0.02, kind: 'pink' }); };
+  L.ui_choice = (t, d) => { modal(d, t, [[470, 16, 1.2], [1120, 14, 0.6]], 0.2, 0.1, 0.004); modal(d, t + 0.05, [[390, 14, 1]], 0.09, 0.1, 0.004); };   // 木牌翻過來
+  L.ui_stamp = (t, d) => { cloth(d, t, 0.06, 0.1); thump(d, t + 0.1, 190, 86, 0.09, 0.34); modal(d, t + 0.1, [[340, 9, 1], [820, 9, 0.4]], 0.16, 0.06, 0.005); };
+  L.ui_unlock = (t, d) => { clunk(d, t, { p: 1.5 }, 0.6); modal(d, t + 0.13, [[980, 40, 1], [2150, 34, 0.5]], 0.2, 0.2, 0.003); notes(d, t + 0.26, 'yunluo', pick([[67, 72, 79], [69, 76, 79], [67, 74, 76]]), 0.1, 0.8); I().taiko(t + 0.26, 0.35, d); };   // 鎖頭彈開
+  L.ui_skill = (t, d) => { whoosh(d, t, 0.26, 400, 1700, 0.13, 1.2); notes(d, t + 0.1, 'zheng', pick([[67, 72, 76], [69, 74, 79], [64, 69, 74]]), 0.07, 0.6); };
+
+  // —— 一天的時辰 ——
+  const rooster = (d, t, v) => { const p = rnd(0.94, 1.06); [[0, 0.15, 470, 540], [0.2, 0.14, 560, 620], [0.4, 0.28, 640, 860], [0.67, 0.8, 850, 500]].forEach(([k, l, a, b], i) => vox(d, t + k, l, { type: 'rasp', f0: a * p, f1: b * p, F: [[880, 4, 3.6], [1650, 5, 2.2], [2700, 7, 0.5]], br: 0.12, jit: 0.02, hold: 0.62, v: v * (i > 2 ? 1 : 0.65), a: 0.025, wet: 0.45 })); };
+  L.day_dawn = (t, d) => { rooster(d, t, 0.13); const x = t + 1.8; ev('songbird', x, Synth.gn(0.9, d)); ev('songbird', x + rnd(0.6, 1), Synth.gn(0.6, d)); };
+  L.day_rain = (t, d) => { ev('gust', t, Synth.gn(0.7, d)); for (let i = 0; i < 4; i++) I().drip(t + 0.4 + i * rnd(0.22, 0.5), 0.6, d); };
+  L.day_snow = (t, d) => { nz(d, t, 2.6, { type: 'bandpass', f0: 260, f1: 420, q: 1.6, v: 0.24, a: 1.1, kind: 'pink' }); thud(d, t + 1.5, 130, 0.16, 0.2); };   // 悶悶的風，屋簷掉下一塊雪
+  L.day_dusk = (t, d) => { ev('clapper', t, d); I().gong(t + 1.15, 0.1, d); };   // 更夫：篤——篤篤
+
+  // —— 客棧 ——
+  L.in_out = (t, d) => { stickSlip(d, t, 0.22, { p: 0.7 }, 0.07); modal(d, t + 0.24, [[270, 10, 1.1], [640, 10, 0.4]], 0.14, 0.1, 0.006); };
+  L.in_stool = (t, d) => { stickSlip(d, t, rnd(0.12, 0.2), { p: rnd(0.55, 0.8) }, 0.12); thump(d, t + 0.18, 170, 96, 0.05, 0.1); };
+  L.in_stairs = (t, d) => { for (let i = 0; i < 4; i++) { step(d, t + i * 0.23 * rnd(0.92, 1.1), rnd(125, 150), 0.18, 0); if (i % 2) stickSlip(d, t + i * 0.23 + 0.03, 0.08, { p: 0.6 }, 0.07); } };
+  L.in_slam = (t, d) => { thump(d, t, 190, 70, 0.12, 0.5); modal(d, t, [[330, 9, 1.2], [820, 9, 0.7]], 0.34, 0.12, 0.005); china(d, t + 0.03, rnd(1100, 1500), 0.16); china(d, t + 0.08, rnd(1500, 2100), 0.1); stickSlip(d, t + 0.3, 0.26, { p: 0.65 }, 0.16); };   // 拍桌子，碗跳起來，凳子往後推
+  L.in_huff = (t, d) => { nz(d, t, 0.22, { type: 'lowpass', f0: 900, f1: 260, v: 0.24, a: 0.04, kind: 'pink' }); for (let i = 0; i < 4; i++) step(d, t + 0.16 + i * 0.17, 140, 0.2 * (1 - i * 0.2), 0); };
+  L.in_gong = (t, d) => I().sgong(t, 0.5, d);
+  L.in_spill = (t, d) => { const x = coins(d, t, 7, 0.17, 0.05); const f = rnd(1500, 1900); let g = 0.13, y = x; for (let i = 0; i < 9; i++) { modal(d, y, [[f, 90, 1], [f * 1.6, 70, 0.4]], 0.08 * (1 - i * 0.07), 0.12, 0.003); y += g; g *= 0.8; } };   // 銅錢撒了，最後一枚在桌上轉到停
+  L.in_total = (t, d) => { let x = t; for (let i = int(6, 9); i > 0; i--) { I().abacus(x, 0.9, d); x += rnd(0.06, 0.15); } coins(d, x + 0.1, 4, 0.14, 0.06); };
+  L.in_sweep = (t, d) => { [0, 0.42].forEach((k) => nz(d, t + k, 0.34, { type: 'bandpass', f0: rnd(1900, 2400), f1: 1200, q: 0.7, v: 0.16, a: 0.12, kind: 'grain' })); };
+  L.in_applause = (t, d) => { claps(d, t, 1.4, 26, 0.12); if (Math.random() < 0.6) vox(d, t + rnd(0.1, 0.4), 0.38, { type: 'glottal', f0: rnd(170, 230), fp: 290, pt: 0.35, f1: 200, F: VW.a, F1: VW.o, br: 0.25, v: 0.12, a: 0.04, wet: 0.2 }); };
+  L.in_goods = (t, d) => { coins(d, t, 3, 0.14, 0.05); cloth(d, t + 0.18, 0.12, 0.2); thump(d, t + 0.32, 150, 74, 0.1, 0.26); };
+  L.in_set = (t, d) => { thump(d, t, 130, 62, 0.12, 0.36); modal(d, t, [[360, 10, 1.1], [860, 10, 0.5]], 0.2, 0.12, 0.005); };   // 家具放下
+  L.in_build = (t, d) => { for (let i = 0; i < 2; i++) nz(d, t + i * 0.3, 0.26, { type: 'bandpass', f0: i ? 1000 : 1350, f1: i ? 1350 : 1000, q: 1.6, v: 0.2, a: 0.05, kind: 'grain', rate: 0.6 }); [0.7, 0.93, 1.14].forEach((k) => hammer(d, t + k, 0.32)); };   // 鋸兩下、敲三下
+  L.in_upgrade = (t, d) => { hammer(d, t, 0.36); hammer(d, t + 0.26, 0.4); I().gong(t + 0.6, 0.35, d); pops(d, t + 0.62, 1.5, 26, 0.24); };   // 敲好招牌，鑼一響，放鞭炮
+  L.in_forge = (t, d) => { [0, 0.34, 0.66].forEach((k, i) => { clang(d, t + k, rnd(560, 640), 0.42, 0.13 + i * 0.02, 0.22, [1, 2.3, 3.7, 5.2]); thump(d, t + k, 150, 60, 0.09, 0.3); }); nz(d, t + 1.02, 0.85, { type: 'bandpass', f0: 2300, f1: 1200, q: 0.6, v: 0.2, a: 0.03, kind: 'white' }); for (let i = 0; i < 5; i++) bubble(d, t + 1.1 + i * 0.09, rnd(260, 520), 0.08); };   // 三鎚，淬水
+  L.in_forgefail = (t, d) => { clang(d, t, 520, 0.2, 0.12, 0.15, [1, 2.3, 3.7]); thud(d, t + 0.02, 120, 0.3, 0.16); boneKnock(d, t + 0.04, 780, 0.2); coins(d, t + 0.2, 3, 0.1, 0.09); };
+  L.in_furnace = (t, d) => { for (let i = 0; i < 4; i++) { stoneClack(d, t + i * 0.16, rnd(420, 640), 0.2); thump(d, t + i * 0.16, 130, 70, 0.07, 0.24); } fireRoar(d, t + 0.72, 1, 0.24); };
+  L.in_brew = (t, d) => { for (let i = 0; i < 3; i++) { stoneClack(d, t + i * 0.27, rnd(620, 760), 0.17); nz(d, t + i * 0.27 + 0.04, 0.16, { type: 'bandpass', f0: 1100, q: 1, v: 0.11, a: 0.03, kind: 'grain' }); } pour(d, t + 0.9, 0.4, 0.08); modal(d, t + 1.4, [[640, 14, 1.2], [1500, 10, 0.4]], 0.16, 0.08, 0.004); };   // 搗藥、倒進瓶子、塞上
+  L.in_cookfail = (t, d) => { thump(d, t, 180, 60, 0.18, 0.42); nz(d, t, 0.5, { type: 'lowpass', f0: 900, f1: 240, v: 0.26, a: 0.01, kind: 'brown' }); nz(d, t + 0.08, 0.8, { type: 'bandpass', f0: 1700, f1: 800, q: 0.7, v: 0.1, a: 0.08, kind: 'pink' }); bubble(d, t + 0.24, 210, 0.16); bubble(d, t + 0.46, 170, 0.12); };   // 「噗」，冒煙
+  L.in_dig = (t, d) => { L.act_plant(t, d); clunk(d, t + 0.52, { p: 1.3 }, 0.6); };   // 鏟子碰到硬的東西
+  L.in_pack = (t, d) => { cloth(d, t, 0.15, 0.24); modal(d, t + 0.2, [[820, 20, 1], [1900, 16, 0.4]], 0.09, 0.08, 0.004); for (let i = 0; i < 4; i++) step(d, t + 0.4 + i * 0.3, 128, 0.2 * (1 - i * 0.2), 1); };   // 背上包袱走遠
+  L.in_table = (t, d) => { china(d, t, rnd(850, 1050), 0.18); thump(d, t, 200, 120, 0.05, 0.12); [0.2, 0.27].forEach((k) => modal(d, t + k, [[1350, 14, 1], [2700, 10, 0.3]], 0.09, 0.06, 0.003)); };   // 放碗、擺筷子
+  L.in_spar = (t, d) => { let x = t; for (let i = 0; i < 3; i++) { whoosh(d, x, 0.09, 400, 1500, 0.12, 1.2); modal(d, x + 0.08, [[rnd(560, 760), 16, 1.2], [rnd(1300, 1700), 14, 0.6]], 0.3, 0.12, 0.004); x += rnd(0.22, 0.34); } };   // 木劍
+  L.in_armor = (t, d) => { cloth(d, t, 0.13, 0.2); for (let i = 0; i < 4; i++) modal(d, t + 0.07 + i * 0.04 * rnd(0.7, 1.3), [[rnd(700, 1100), 26, 1], [rnd(1800, 2500), 22, 0.4]], 0.11, 0.1, 0.003); };
+  L.in_jade = (t, d) => { modal(d, t, [[rnd(1050, 1300), 70, 1], [2700, 50, 0.35]], 0.13, 0.25, 0.003); modal(d, t + 0.09, [[rnd(1300, 1600), 60, 1]], 0.07, 0.25, 0.003); };
+  L.in_rattle = (t, d) => { cloth(d, t, 0.1, 0.18); let x = t + 0.16; for (let i = 0; i < 7; i++) { thump(d, x, i % 2 ? 330 : 280, 190, 0.05, 0.16); modal(d, x, [[i % 2 ? 900 : 760, 12, 1]], 0.09, 0.08, 0.003); x += rnd(0.07, 0.1); } };   // 撥浪鼓
+  L.in_banquet = (t, d) => { const i = I(); [0, 0.2, 0.3, 0.5].forEach((k) => i.taiko(t + k, 0.45, d)); [0, 0.3].forEach((k) => i.nao(t + k, 0.35, d)); i.luo(t + 0.5, 0.4, d); };
+  L.in_call = (t, d) => { const f = rnd(150, 230); vox(d, t, 0.24, { type: 'glottal', f0: f, f1: f * 1.25, F: VW.e, F1: VW.a, br: 0.2, v: 0.16, a: 0.03, wet: 0.2 }); vox(d, t + 0.28, 0.6, { type: 'glottal', f0: f * 1.35, f1: f * 1.05, F: VW.a, F1: VW.o, br: 0.2, v: 0.16, a: 0.04, wet: 0.25, hold: 0.6, vib: [5, 0.012, 0.2] }); };   // 門口吆喝
+  L.in_doorbang = (t, d) => { thump(d, t, 130, 44, 0.3, 0.7); modal(d, t, [[190, 8, 1.3], [450, 9, 0.9], [1050, 9, 0.4]], 0.6, 0.25, 0.008); modal(d, t + 0.26, [[230, 9, 1], [540, 9, 0.5]], 0.24, 0.2, 0.006); stickSlip(d, t + 0.34, 0.3, { p: 0.6 }, 0.1); };   // 門被撞開，彈回來
+
+  // —— 表演台 ——
+  L.show_gavel = (t, d) => { modal(d, t, [[430, 10, 1.3], [1050, 10, 0.9], [2300, 8, 0.4]], 0.5, 0.16, 0.004); thump(d, t, 230, 110, 0.05, 0.3); };
+  L.show_pipa = (t, d) => { const P = pick([[69, 72, 74], [74, 72, 69, 67], [76, 74, 72], [67, 69, 74, 76], [62, 69, 74]]); notes(d, t, 'pipa', P, pick([0.16, 0.2, 0.12]), 0.55); };
+  const SONG = [[69, 72, 74, 72], [74, 72, 69, 67], [67, 69, 72, 69], [76, 74, 72, 74]];
+  L.show_sing = (t, d) => { let x = t; pick(SONG).forEach((m, i, a) => { const l = i === a.length - 1 ? 1.1 : rnd(0.42, 0.6), f = Synth.hz(m - 2); vox(d, x, l + 0.12, { type: 'glottal', f0: f, f1: f * (i % 2 ? 0.99 : 1.01), F: i % 2 ? VW.o : VW.a, F1: VW.u, fs: 1.15, br: 0.2, vib: [5.2, 0.013, 0.16], v: 0.13, a: 0.09, wet: 0.5, hold: 0.7 }); x += l; }); };
+  L.show_sleeve = (t, d) => { whoosh(d, t, 0.42, 380, 1300, 0.16, 0.9); nz(d, t + 0.32, 0.2, { type: 'lowpass', f0: 900, f1: 300, v: 0.12, a: 0.02, kind: 'pink' }); I().bangu(t + 0.34, 0.25, d); };
+  L.show_bowl = (t, d) => { china(d, t, rnd(880, 1200), 0.2); };
+  L.show_spin = (t, d) => am(d, t, 0.9, { noise: 1, kind: 'pink', f: 900, rate: 11, rate1: 14, v: 0.14, a: 0.2 });
+  L.show_dart = (t, d) => { whoosh(d, t, 0.13, 900, 2600, 0.17, 2); modal(d, t + 0.13, [[360, 12, 1.2], [930, 12, 0.7]], 0.32, 0.1, 0.004); thump(d, t + 0.13, 210, 100, 0.05, 0.2); };
+
+  // —— 劇情演出：鳥獸、人聲 ——
+  L.st_rooster = (t, d) => rooster(d, t, 0.16);
+  const bark = (d, t, f, v) => vox(d, t, 0.15, { type: 'rasp', f0: f, fp: f * 1.55, pt: 0.3, f1: f * 0.75, F: VW.a, F1: VW.o, fs: 1.1, subh: 0.25, br: 0.35, puff: 0.12, jit: 0.04, v, a: 0.008, wet: 0.35, drive: 'soft' });
+  L.st_dog = (t, d) => { let x = t; for (let i = 0; i < int(2, 3); i++) { bark(d, x, 225, 0.2); x += rnd(0.24, 0.34); } x = t + rnd(0.5, 0.8); for (let i = 0; i < int(2, 4); i++) { bark(d, x, 330, 0.08); x += rnd(0.2, 0.3); } };   // 近的一隻、遠的一隻
+  L.st_cat = (t, d) => { const f = rnd(470, 560); vox(d, t, 0.62, { type: 'reed', f0: f, fp: f * 1.4, pt: 0.35, f1: f * 0.8, F: VW.i, F1: VW.a, fs: 1.2, ft: 0.5, br: 0.12, v: 0.12, a: 0.07, wet: 0.25, hold: 0.55 }); };
+  L.st_horse = (t, d) => { Voice41.lib.VOX.neigh.cry(t, d, { p: rnd(0.92, 1.04), s: 1, v: 1, sub: '' }); };
+  const hoof = (d, t, v) => { modal(d, t, [[rnd(560, 700), 13, 1.2], [rnd(1250, 1500), 11, 0.5]], v, 0.14, 0.004); thump(d, t, 160, 86, 0.05, v * 0.7); };
+  L.st_hooves = (t, d) => { let x = t, g = 0.13; for (let i = 0; i < 12; i++) { hoof(d, x, 0.08 + 0.2 * Math.min(1, i / 7)); x += i % 4 === 3 ? g * 1.8 : g; if (i > 6) g *= 1.12; } };   // 由遠到近，勒住
+  L.st_cart = (t, d) => { L.st_hooves(t, d); nz(d, t, 2.4, { type: 'lowpass', f0: 420, f1: 300, v: 0.24, a: 0.9, kind: 'brown' }); for (let i = 0; i < 5; i++) stickSlip(d, t + 0.3 + i * 0.42, 0.12, { p: 0.6 }, 0.07); };
+  L.st_camel = (t, d) => { let x = t; for (let i = 0; i < 7; i++) { const f = i % 3 === 1 ? 560 : 430; modal(d, x, [[f, 46, 1.2], [f * 2.1, 40, 0.6], [f * 3.4, 30, 0.25]], rnd(0.14, 0.24), 0.3, 0.004); x += rnd(0.22, 0.42); } };
+  L.st_baby = (t, d) => { let x = t; for (let i = 0; i < 3; i++) { const f = rnd(400, 450), l = rnd(0.55, 0.8); vox(d, x, l, { type: 'reed', f0: f, fp: f * 1.3, pt: 0.25, f1: f * 0.85, F: VW.a, F1: VW.e, fs: 1.25, br: 0.2, jit: 0.025, vib: [6, 0.02, 0.1], v: 0.12, a: 0.04, wet: 0.4, hold: 0.6 }); x += l + 0.12; nz(d, x, 0.16, { type: 'bandpass', f0: 1200, f1: 1700, q: 1.2, v: 0.05, a: 0.08, kind: 'pink' }); x += 0.2; } };
+  L.st_sob = (t, d) => { let x = t; for (let i = 0; i < 4; i++) { const f = rnd(300, 360); vox(d, x, i % 2 ? 0.5 : 0.22, { type: 'hollow', f0: f, fp: f * 1.12, pt: 0.3, f1: f * 0.8, F: VW.u, F1: VW.o, fs: 1.1, br: 0.5, jit: 0.02, v: 0.1, a: 0.04, wet: 0.65 }); x += i % 2 ? 0.75 : 0.3; } };
+  L.st_sniff = (t, d) => { [0, 0.24].forEach((k, i) => nz(d, t + k, 0.13 + i * 0.05, { type: 'bandpass', f0: 900, f1: 1500, q: 1.4, v: 0.1, a: 0.05, kind: 'pink' })); };
+  L.st_snore = (t, d) => { am(d, t, 0.85, { type: 'rasp', f0: 62, f: 520, rate: 24, v: 0.16, a: 0.4 }); nz(d, t + 1.05, 0.6, { type: 'bandpass', f0: 800, f1: 500, q: 1.2, v: 0.07, a: 0.2, kind: 'pink' }); };
+  L.cheer = (t, d) => { crowd(d, t, 1.2, 8, 0.1); claps(d, t + 0.25, 1.5, 24, 0.09); };
+  L.st_laugh = (t, d) => { const f = rnd(150, 210); for (let i = 0; i < 5; i++) vox(d, t + i * 0.16, 0.12, { type: 'glottal', f0: f * (1.25 - i * 0.05), f1: f, F: VW.a, br: 0.45, puff: 0.08, v: 0.13 * (1 - i * 0.12), a: 0.01, wet: 0.2 }); };
+  L.st_growlbelly = (t, d) => { for (let i = 0; i < 6; i++) bubble(d, t + i * 0.08 * rnd(0.7, 1.4), rnd(110, 190), 0.2); am(d, t, 0.6, { type: 'rasp', f0: 74, f1: 58, f: 420, rate: 17, v: 0.1, a: 0.1 }); };
+  // —— 劇情演出：東西、動作 ——
+  L.st_dragon = (t, d) => { const i = I(); [0, 0.18, 0.36, 0.45, 0.54, 0.9, 1.08, 1.26, 1.35, 1.44].forEach((k, n) => i.tanggu(t + k, n % 5 === 0 ? 0.7 : 0.45, d)); [0, 0.36, 0.9, 1.26].forEach((k) => i.nao(t + k, 0.3, d)); i.luo(t + 0.54, 0.35, d); i.luo(t + 1.44, 0.4, d); };   // 舞龍的鑼鼓
+  L.st_row = (t, d) => { I().taiko(t, 0.5, d); stickSlip(d, t + 0.05, 0.14, { p: 0.7 }, 0.06); nz(d, t + 0.12, 0.42, { type: 'bandpass', f0: 520, f1: 1100, q: 0.8, v: 0.18, a: 0.1, kind: 'pink' }); for (let i = 0; i < 3; i++) bubble(d, t + rnd(0.25, 0.5), rnd(380, 700), 0.06, 0.1); };   // 鼓一下、划一槳
+  L.st_sedan = (t, d) => { for (let i = 0; i < 4; i++) { stickSlip(d, t + i * 0.36, 0.16, { p: 0.75 }, 0.09); step(d, t + i * 0.36 + 0.1, 130, 0.14, 1); } thud(d, t + 1.55, 140, 0.26, 0.14); };
+  L.st_woodfish = (t, d) => { [0, 0.52, 1.04].forEach((k) => modal(d, t + k, [[590, 26, 1.3], [1270, 18, 0.4]], 0.3, 0.3, 0.005)); };
+  L.st_pour = (t, d) => { pour(d, t, 0.75, 0.09); china(d, t + 0.85, rnd(1300, 1600), 0.09); };
+  L.st_write = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.22 * rnd(0.85, 1.2), rnd(0.12, 0.22), { type: 'bandpass', f0: rnd(1500, 2100), f1: rnd(1100, 1500), q: 0.9, v: 0.09, a: 0.04, kind: 'grain' }); };
+  L.st_erhu = (t, d) => notes(d, t, 'erhu', pick([[69, 72, 74, 69], [74, 72, 69, 67], [67, 69, 72, 74]]), 0.34, 0.5);
+  L.st_yunlai = (t, d) => { const M = [69, 72, 74, 76, 74, 72, 69, 67], T = [0, 0.32, 0.64, 0.8, 1.12, 1.44, 1.76, 2.08]; M.forEach((m, i) => I().pipa(t + T[i], m, i === 7 ? 1.4 : 0.4, 0.6, d)); };   // 琵琶彈一句「雲來」
+  L.st_leaf = (t, d) => { const f = rnd(980, 1120); tone(d, t, 0.34, { type: 'reed', f0: f, f1: f * 1.12, v: 0.05, lp: 2400, a: 0.03, jit: [0.02, 0.8] }); nz(d, t, 0.3, { type: 'bandpass', f0: f * 1.5, q: 2, v: 0.06, a: 0.03, kind: 'pink' }); };
+  L.st_saw = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.3, 0.26, { type: 'bandpass', f0: i % 2 ? 950 : 1300, f1: i % 2 ? 1300 : 950, q: 1.6, v: 0.22, a: 0.05, kind: 'grain', rate: 0.6 }); };
+  L.st_leaves = (t, d) => { ev('rustle', t, Synth.gn(2.2, d)); thump(d, t, 170, 90, 0.07, 0.16); };
+  L.st_rub = (t, d) => { [0, 0.2, 0.4].forEach((k, i) => nz(d, t + k, 0.17, { type: 'bandpass', f0: i % 2 ? 900 : 1300, q: 0.8, v: 0.12, a: 0.06, kind: 'pink' })); };
+  L.st_stir = (t, d) => { [0, 0.34].forEach((k, i) => { stickSlip(d, t + k, 0.2, { p: 1.5 }, 0.035); nz(d, t + k, 0.24, { type: 'bandpass', f0: i ? 1500 : 1100, f1: i ? 1000 : 1600, q: 1.2, v: 0.07, a: 0.08, kind: 'pink' }); }); for (let i = 0; i < 4; i++) bubble(d, t + rnd(0.05, 0.6), rnd(260, 480), 0.06, 0.09); };   // 湯勺在鍋裡攪
+  L.st_pan = (t, d) => { for (let i = 0; i < 3; i++) clang(d, t + i * rnd(0.15, 0.2), rnd(500, 620), 0.18, 0.07, 0.12, [1, 2.28, 3.65]); };   // 鍋鏟敲鍋邊
+  L.open = (t, d) => { [0, 0.24].forEach((k) => { modal(d, t + k, [[rnd(250, 290), 9, 1.3], [640, 10, 0.7], [1300, 8, 0.25]], 0.24, 0.2, 0.008); thump(d, t + k, 130, 62, 0.11, 0.2); }); stickSlip(d, t + 0.52, 0.4, { p: 0.75 }, 0.08); clang(d, t + 0.95, pick([392, 440]), 1.5, 0.045, 0.5, [1, 2.0, 2.76]); notes(d, t + 1.0, 'celesta', pick([[72, 79], [74, 79], [76, 81]]), 0.14, 0.35); };   // 卸門板、推開門，門邊的磬響一聲
+  L.skill = (t, d) => { whoosh(d, t, 0.32, 420, 1700, 0.18, 1.1); notes(d, t + 0.12, 'celesta', [pick([72, 74, 76])], 0.1, 0.4); };
+  L.ex_lure = (t, d) => { china(d, t, 760, 0.16); thump(d, t, 170, 100, 0.06, 0.12); L.ex_growl(t + 1.1, Synth.gn(0.6, d)); };   // 盤子放到地上，遠處有東西低低地哼了一聲
+  L.st_boom = (t, d) => { thump(d, t, 110, 40, 0.3, 0.34); nz(d, t, 0.4, { type: 'lowpass', f0: 420, f1: 130, v: 0.24, a: 0.01, kind: 'brown' }); };   // 輕輕一震
+  L.st_floorboom = (t, d) => { thump(d, t, 140, 62, 0.16, 0.36); modal(d, t, [[210, 9, 1.2], [480, 9, 0.5]], 0.24, 0.12, 0.006); };
+  L.st_well = (t, d) => { nz(d, t, 1.4, { type: 'lowpass', f0: 260, f1: 900, sw: 0.6, v: 0.34, a: 0.4, kind: 'brown', wet: 0.4 }); for (let i = 0; i < 10; i++) bubble(d, t + rnd(0.1, 1.1), rnd(180, 620), 0.12, 0.35); [0.2, 0.55, 0.85].forEach((k) => modal(d, t + k, [[240, 9, 1.2], [560, 9, 0.5]], 0.24, 0.4, 0.006)); };   // 井水翻上來，拍著井欄
+  L.st_geyser = (t, d) => { L.st_well(t, d); nz(d, t + 0.1, 1.2, { type: 'bandpass', f0: 500, f1: 1700, sw: 0.4, q: 0.7, v: 0.3, a: 0.14, kind: 'pink', wet: 0.35 }); splash(d, t + 0.7, 0.3, 1.5); };
+  L.st_skyrip = (t, d) => { nz(d, t, 2, { type: 'lowpass', f0: 130, f1: 420, sw: 1.2, v: 0.4, a: 0.8, kind: 'brown', wet: 0.4 }); tone(d, t + 0.2, 1.8, { type: 'hollow', f0: 110, f1: 147, v: 0.12, a: 0.7, wet: 0.6 }); modal(d, t + 0.05, [[300, 10, 1], [830, 12, 0.6], [1700, 12, 0.3]], 0.26, 0.5, 0.006); };   // 天裂開
+  L.st_woodcrack = (t, d) => { modal(d, t, [[700, 10, 1.2], [1500, 10, 0.8], [2600, 8, 0.3]], 0.4, 0.16, 0.003); nz(d, t, 0.06, { type: 'bandpass', f0: 1700, q: 0.8, v: 0.22, a: 0.0008, kind: 'crackle' }); };
+  L.st_sign = (t, d) => { ev('gust', t, Synth.gn(1.4, d)); for (let i = 0; i < 4; i++) { modal(d, t + 0.7 + i * rnd(0.26, 0.42), [[380, 12, 1.1], [900, 10, 0.5]], 0.2, 0.15, 0.005); } };   // 風把招牌吹得哐哐響
+  L.st_bowstring = (t, d) => { tone(d, t, 1, { type: 'glottal', f0: 147, f1: 142, v: 0.24, lp: 900, a: 0.003, wet: 0.2 }); modal(d, t, [[290, 14, 1], [760, 12, 0.4]], 0.2, 0.1, 0.005); };
+  L.st_spark = (t, d) => { nz(d, t, 0.05, { type: 'bandpass', f0: 2100, q: 0.9, v: 0.2, a: 0.001, kind: 'crackle' }); nz(d, t + 0.05, 0.4, { type: 'lowpass', f0: 420, f1: 900, sw: 0.16, v: 0.18, a: 0.07, kind: 'pink' }); };   // 點蠟燭
+  L.st_blow = (t, d) => nz(d, t, 0.3, { type: 'bandpass', f0: 1000, f1: 520, q: 0.8, v: 0.14, a: 0.08, kind: 'pink' });
+  L.st_ironflower = (t, d) => { clang(d, t, 620, 0.3, 0.1, 0.2, [1, 2.3, 3.7]); nz(d, t + 0.06, 1.3, { type: 'bandpass', f0: 2400, f1: 1400, q: 0.6, v: 0.16, a: 0.05, kind: 'crackle' }); for (let i = 0; i < 12; i++) nz(d, t + 0.1 + rnd(0, 1), 0.05, { type: 'bandpass', f0: rnd(1500, 2800), q: 2, v: rnd(0.05, 0.14), a: 0.002, kind: 'white' }); };   // 打鐵花
+  L.st_snowstep = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.5, 0.24, { type: 'bandpass', f0: 1500, f1: 700, q: 0.8, v: 0.2, a: 0.06, kind: 'grain', rate: 0.6 }); [1.7, 1.92].forEach((k) => { thump(d, t + k, 150, 78, 0.08, 0.3); cloth(d, t + k + 0.02, 0.08, 0.1); }); };   // 踩雪三步，在門口跺腳
+  L.st_rewind = (t, d) => { const S = Synth, g = S.bus(d, 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.42); [196, 392, 541, 797].forEach((f, i) => S.osc('sine', f * 1.03, t, t + 1.45, S.gn(0.5 / (1 + i * 0.7), g))); for (let i = 0; i < 9; i++) modal(d, t + 1.35 - 1.3 / (1 + i * 0.45), [[i % 2 ? 1300 : 1050, 18, 1]], 0.12, 0.3, 0.003); thump(d, t + 1.42, 120, 50, 0.3, 0.34); };   // 鐘聲倒著回來
+  L.st_bell3 = (t, d) => { [[0, 0.5], [0.55, 1.2], [1.5, 1.6]].forEach(([k, l]) => clang(d, t + k, 660, l, 0.1, 0.45, [1, 2.0, 2.76, 4.07])); };   // 先一短，再兩長
+  L.st_joy = (t, d) => notes(d, t, 'yunluo', pick([[72, 74, 76], [74, 76, 79], [76, 74, 79]]), 0.13, 0.4);   // 頭上冒 ♪
+  L.st_steps = (t, d) => { for (let i = 0; i < 3; i++) step(d, t + i * 0.2 * rnd(0.92, 1.1), rnd(130, 160), 0.16, 0); };
+  L.st_run = (t, d) => { for (let i = 0; i < 6; i++) step(d, t + i * 0.13 * rnd(0.92, 1.1), rnd(130, 165), 0.2, 0.7); };
+  L.st_collapse = (t, d) => { cloth(d, t, 0.16, 0.24); thump(d, t + 0.14, 130, 56, 0.18, 0.34); };
+  L.st_feast = (t, d) => { for (let i = 0; i < 4; i++) china(d, t + rnd(0, 1.2), rnd(900, 1500), rnd(0.08, 0.15)); crowd(d, t, 0.9, 4, 0.05, VW.e, VW.a); };
+
+  // —— 祕境 ——
+  L.ex_search = (t, d) => { nz(d, t, 0.42, { type: 'bandpass', f0: rnd(1500, 2100), f1: rnd(1100, 1500), q: 0.7, v: 0.15, a: 0.12, kind: 'grain' }); let x = t + rnd(0.2, 0.34); for (let i = int(1, 3); i > 0; i--) { stoneClack(d, x, rnd(620, 1200), 0.1); x += rnd(0.08, 0.2); } };
+  L.ex_none = (t, d) => { let x = t; for (let i = 0; i < 4; i++) { stoneClack(d, x, rnd(700, 1100), 0.11 * (1 - i * 0.2)); x += 0.09 + i * 0.05; } };
+  L.ex_flee = (t, d) => { for (let i = 0; i < 7; i++) step(d, t + i * 0.12 * rnd(0.9, 1.1), rnd(125, 155), 0.22 * (1 - i * 0.1), 1); };
+  L.ex_box = (t, d) => { stickSlip(d, t, 0.42, { p: 0.95 }, 0.14); modal(d, t + 0.46, [[260, 10, 1.2], [610, 10, 0.6]], 0.28, 0.14, 0.006); if (Math.random() < 0.7) coins(d, t + 0.6, 3, 0.08, 0.06); };
+  L.ex_mimic = (t, d) => { stickSlip(d, t, 0.2, { p: 1 }, 0.14); boneKnock(d, t + 0.26, 760, 0.3); thump(d, t + 0.26, 170, 64, 0.12, 0.46); vox(d, t + 0.34, 0.4, { type: 'rasp', f0: 118, f1: 76, F: VW.a, F1: VW.o, subh: 0.4, br: 0.3, jit: 0.05, v: 0.22, a: 0.03, drive: 'soft' }); };
+  L.ex_drink = (t, d) => { splash(d, t, 0.1, 0.5); for (let i = 0; i < 3; i++) { const x = t + 0.42 + i * 0.27; bubble(d, x, 250 + i * 25, 0.16); thump(d, x + 0.04, 190, 110, 0.06, 0.12); } };
+  L.ex_fire = (t, d) => { [0, 0.24].forEach((k) => { stoneClack(d, t + k, 1250, 0.18); nz(d, t + k, 0.05, { type: 'bandpass', f0: 2200, q: 1, v: 0.14, a: 0.001, kind: 'crackle' }); }); fireRoar(d, t + 0.44, 1.1, 0.17); };
+  L.ex_incense = (t, d) => { coins(d, t, 1, 0.2, 0.1); clang(d, t + 0.22, 740, 1.2, 0.05, 0.5, [1, 2.0, 2.76]); };
+  L.ex_door = (t, d) => { grind(d, t, 1.1, { p: 0.9 }, 0.36); thud(d, t + 1.08, 80, 0.34, 0.3); };   // 石門磨著地開
+  L.ex_mech = (t, d) => { ratchet(d, t, { p: 0.7, v: 0.8 }, 8, 0.07); clunk(d, t + 0.66, { p: 0.9 }, 1); };
+  L.ex_ice = (t, d) => { ev('icecrack', t, Synth.gn(1.4, d)); for (let i = 0; i < 6; i++) glassTink(d, t + 0.08 + rnd(0, 0.4), rnd(1500, 3000), 0.045, 0.5); };
+  L.ex_good = (t, d) => { modal(d, t, [[540, 16, 1]], 0.1, 0.2, 0.004); notes(d, t + 0.03, 'celesta', pick([[74, 76], [72, 76], [76, 81]]), 0.1, 0.55); };
+  L.ex_dull = (t, d) => { thump(d, t, 130, 62, 0.2, 0.3); modal(d, t, [[300, 12, 1.1], [690, 10, 0.4]], 0.14, 0.25, 0.006); };
+  L.ex_warp = (t, d) => { L.x_burnpaper ? L.x_burnpaper(t, d) : nz(d, t, 0.3, { type: 'bandpass', f0: 1700, q: 0.8, v: 0.12, a: 0.05, kind: 'crackle' }); nz(d, t + 0.2, 1, { type: 'bandpass', f0: 380, f1: 1500, sw: 0.7, q: 1.2, v: 0.26, a: 0.5, kind: 'pink', wet: 0.4 }); };
+  L.ex_loot = (t, d) => { cloth(d, t, 0.16, 0.24); coins(d, t + 0.2, 6, 0.13, 0.05); modal(d, t + 0.42, [[430, 12, 1.1], [980, 10, 0.4]], 0.16, 0.08, 0.005); };
+  L.ex_home = (t, d) => { L.in_out(t, d); thump(d, t + 0.62, 140, 66, 0.13, 0.32); cloth(d, t + 0.6, 0.1, 0.2); };
+  const munch = (d, t, n, f, v) => { for (let i = 0; i < n; i++) nz(d, t + i * 0.24 * rnd(0.88, 1.15), 0.1, { type: 'bandpass', f0: f * rnd(0.8, 1.25), q: 0.8, v: v * rnd(0.7, 1), a: 0.012, kind: 'grain', rate: 0.6 }); };
+  L.ex_eat = (t, d) => { munch(d, t, 4, 1500, 0.14); thump(d, t + 1.02, 180, 100, 0.07, 0.12); };
+  L.ex_sitmeal = (t, d) => { fireRoar(d, t, 1.2, 0.1); china(d, t + 0.3, rnd(900, 1200), 0.13); munch(d, t + 0.7, 3, 1400, 0.1); china(d, t + 1.5, rnd(1000, 1400), 0.09); for (let i = 0; i < 6; i++) bubble(d, t + 0.4 + i * 0.16, rnd(220, 420), 0.07); };
+  L.ex_feed = (t, d) => { china(d, t, 820, 0.18); thump(d, t, 170, 100, 0.06, 0.14); munch(d, t + 0.35, 5, 700, 0.3); for (let i = 0; i < 3; i++) step(d, t + 1.75 + i * 0.36, 96, 0.24 * (1 - i * 0.25), 1); };
+  L.revive = (t, d) => { nz(d, t, 0.75, { type: 'bandpass', f0: 620, f1: 1500, q: 1.2, v: 0.2, a: 0.5, kind: 'pink' }); thump(d, t + 0.72, 80, 44, 0.14, 0.32); thump(d, t + 0.94, 76, 42, 0.16, 0.26); notes(d, t + 0.7, 'yunluo', [67, 72, 76], 0.12, 0.6); };   // 吸進一口氣，心又跳了
+  L.ex_getup = (t, d) => { cloth(d, t, 0.14, 0.26); step(d, t + 0.3, 125, 0.18, 1); step(d, t + 0.5, 135, 0.15, 1); };
+  L.ex_alldown = (t, d) => { for (let i = 0; i < 4; i++) { const x = t + i * 0.17 * rnd(0.9, 1.2); cloth(d, x, 0.12, 0.16); thump(d, x + 0.08, rnd(95, 125), 42, 0.2, 0.36); } };
+  L.ex_doll = (t, d) => { L.st_woodcrack(t, d); L.revive(t + 0.25, d); };
+  L.ex_ting = (t, d) => { modal(d, t, [[1450, 90, 1], [3350, 60, 0.3]], 0.26, 0.45, 0.003); whoosh(d, t + 0.02, 0.16, 1700, 700, 0.12, 1.6); };   // 打在鏡壁上，彈開
+  L.ex_stance = (t, d) => { whoosh(d, t, 0.1, 500, 1500, 0.12, 1.2); clang(d, t + 0.09, 1150, 0.22, 0.09, 0.2, [1, 2.7, 4.3]); modal(d, t + 0.09, [[420, 10, 1]], 0.16, 0.08, 0.005); };   // 兵器往身前一橫
+  L.ex_shell = (t, d) => { grind(d, t, 0.34, { p: 1.3 }, 0.24); clunk(d, t + 0.34, { p: 0.8 }, 0.8); };
+  L.ex_growl = (t, d) => { vox(d, t, 0.8, { type: 'rasp', f0: 74, fp: 98, pt: 0.4, f1: 62, F: VW.o, F1: VW.a, subh: 0.45, br: 0.3, jit: 0.06, v: 0.26, a: 0.14, drive: 'soft' }); };
+  L.ex_slurp = (t, d) => { nz(d, t, 0.42, { type: 'bandpass', f0: 1500, f1: 600, q: 1.8, v: 0.2, a: 0.22, kind: 'pink' }); bubble(d, t + 0.4, 240, 0.16); bubble(d, t + 0.48, 310, 0.12); };
+  L.ex_platebreak = (t, d) => { for (let i = 0; i < 6; i++) modal(d, t + i * 0.035 * rnd(0.6, 1.5), [[rnd(700, 1300), 24, 1], [rnd(1900, 2700), 20, 0.5]], 0.24 * (1 - i * 0.12), 0.18, 0.003); thump(d, t, 150, 64, 0.1, 0.3); };
+  L.ex_grit = (t, d) => { vox(d, t, 0.34, { type: 'glottal', f0: 142, f1: 104, F: VW.u, br: 0.3, jit: 0.03, v: 0.24, a: 0.03, drive: 'soft' }); step(d, t + 0.22, 110, 0.24, 1); };
+  L.ex_woodblock = (t, d) => { modal(d, t, [[300, 10, 1.3], [720, 11, 0.9], [1500, 9, 0.35]], 0.44, 0.12, 0.005); thump(d, t, 140, 66, 0.1, 0.32); };
+  L.ex_woodfall = (t, d) => { for (let i = 0; i < 6; i++) modal(d, t + i * 0.075 * rnd(0.7, 1.5), [[rnd(260, 560), 12, 1.2], [rnd(800, 1400), 12, 0.6]], 0.34 * (1 - i * 0.1), 0.14, 0.005); };
+  L.ex_dig = (t, d) => { L.act_plant(t, d); L.ex_box(t + 0.5, d); };
+  L.ex_nightdrum = (t, d) => { [0, 0.7].forEach((k) => { thump(d, t + k, 100, 46, 0.45, 0.4); nz(d, t + k, 0.16, { type: 'lowpass', f0: 420, v: 0.12, a: 0.003, kind: 'brown' }); }); };   // 更鼓
+  L.ex_ambush = (t, d) => { nz(d, t, 0.22, { type: 'bandpass', f0: 900, f1: 2100, q: 0.8, v: 0.24, a: 0.03, kind: 'grain' }); thump(d, t + 0.12, 150, 56, 0.16, 0.44); I().taiko(t + 0.16, 0.7, d); };
+  // 頭目身上的東西壞掉
+  L.ex_bellcrack = (t, d) => { clang(d, t, 233, 0.6, 0.16, 0.4, [1, 1.93, 2.51, 3.7, 5.2]); modal(d, t, [[620, 10, 1.1], [1500, 12, 0.6]], 0.4, 0.3, 0.004); };
+  L.ex_geardrop = (t, d) => { clang(d, t, 470, 0.3, 0.12, 0.2, [1, 2.3, 3.9]); [0.2, 0.36, 0.47, 0.55].forEach((k, i) => modal(d, t + k, [[rnd(560, 760), 24, 1], [1700, 18, 0.4]], 0.26 * (1 - i * 0.18), 0.16, 0.004)); };
+  L.ex_stormoff = (t, d) => { I().thunder(t, 0.5, d); nz(d, t + 0.3, 1.8, { type: 'lowpass', f0: 380, f1: 70, v: 0.3, a: 0.1, kind: 'brown', wet: 0.4 }); };
+  L.ex_sandfall = (t, d) => { nz(d, t, 1.3, { type: 'bandpass', f0: 2100, f1: 900, q: 0.6, v: 0.26, a: 0.16, kind: 'grain', rate: 0.7 }); nz(d, t, 1.2, { type: 'lowpass', f0: 520, f1: 160, v: 0.24, a: 0.1, kind: 'brown' }); };
+  L.ex_drumrip = (t, d) => { thump(d, t, 110, 40, 0.24, 0.44); nz(d, t + 0.02, 0.34, { type: 'bandpass', f0: 1300, f1: 500, q: 0.9, v: 0.32, a: 0.004, kind: 'crackle' }); };
+  L.ex_stonefall = (t, d) => { modal(d, t, [[240, 9, 1.3], [560, 10, 0.8]], 0.5, 0.3, 0.007); thud(d, t + 0.5, 62, 0.6, 0.6); for (let i = 0; i < 6; i++) stoneClack(d, t + 0.55 + rnd(0, 0.6), rnd(460, 1000), 0.14); };
+
+  // —— 頭目的招式 ——
+  L.bs_bite = (t, d) => { whoosh(d, t, 0.1, 320, 1100, 0.2, 1); boneKnock(d, t + 0.08, 620, 0.42); thump(d, t + 0.08, 150, 52, 0.16, 0.62); boneKnock(d, t + 0.13, 940, 0.2); };   // 上下顎「喀」一聲合起來
+  L.bs_claw = (t, d) => { for (let i = 0; i < 3; i++) nz(d, t + i * 0.035, 0.16, { type: 'bandpass', f0: 1300 + i * 220, f1: 2300, q: 1.1, v: 0.34, a: 0.01, kind: 'crackle' }); whoosh(d, t, 0.16, 380, 1900, 0.28, 1); thump(d, t + 0.1, 140, 60, 0.12, 0.36); };
+  L.bs_thorn = (t, d) => { stickSlip(d, t, 0.3, { p: 0.7 }, 0.26); nz(d, t, 0.3, { type: 'lowpass', f0: 500, f1: 170, v: 0.36, a: 0.02, kind: 'brown' }); for (let i = 0; i < 4; i++) { whoosh(d, t + 0.12 + i * 0.05, 0.08, 500, 2300, 0.18, 1.8); boneKnock(d, t + 0.17 + i * 0.05, rnd(700, 1100), 0.18); } };
+  L.bs_sandbreath = (t, d) => { nz(d, t, 1.2, { type: 'bandpass', f0: 1300, f1: 2600, q: 0.6, v: 0.4, a: 0.2, kind: 'grain', rate: 0.7 }); nz(d, t, 1.2, { type: 'lowpass', f0: 600, f1: 300, v: 0.34, a: 0.2, kind: 'brown', jit: [90, 0.6] }); };
+  L.bs_troop = (t, d) => { for (let i = 0; i < 4; i++) { thump(d, t + i * 0.15, 105, 48, 0.1, 0.42); nz(d, t + i * 0.15, 0.07, { type: 'bandpass', f0: 1100, q: 0.8, v: 0.18, a: 0.003, kind: 'grain' }); } for (let i = 0; i < 4; i++) { whoosh(d, t + 0.6 + i * 0.03, 0.09, 600, 2700, 0.2, 1.8); thump(d, t + 0.69 + i * 0.03, 190, 80, 0.07, 0.24); } };   // 一隊兵踏步，長槍一起刺出來
+  L.bs_wolf = (t, d) => { const V = Voice41.lib.VOX.howl; V.cry(t, d, { p: 0.72, s: 1.4, v: 1, sub: '', boss: true }); };
+  L.bs_corpses = (t, d) => { for (let i = 0; i < 6; i++) vox(d, t + rnd(0, 0.35), rnd(0.8, 1.3), { type: 'rasp', f0: rnd(68, 112), f1: rnd(56, 74), F: VW.o, F1: VW.u, subh: 0.45, br: 0.4, jit: 0.05, v: 0.13, a: 0.16, wet: 0.35, drive: 'soft' }); };
+  L.bs_miasma = (t, d) => { nz(d, t, 1.2, { type: 'bandpass', f0: 1500, f1: 700, q: 0.8, v: 0.3, a: 0.3, kind: 'pink', jit: [180, 0.5] }); for (let i = 0; i < 8; i++) bubble(d, t + 0.1 + i * 0.12, rnd(160, 420), 0.15); };
+  L.bs_river = (t, d) => { nz(d, t, 1.5, { type: 'lowpass', f0: 320, f1: 900, sw: 0.8, v: 0.38, a: 0.5, kind: 'brown', wet: 0.3 }); splash(d, t + 0.5, 0.24, 1.5); vox(d, t + 0.2, 1.2, { type: 'hollow', f0: 294, fp: 392, pt: 0.4, f1: 233, F: VW.u, F1: VW.o, br: 0.5, vib: [4.8, 0.03, 0.15], v: 0.14, a: 0.2, wet: 0.8 }); };
+  L.bs_stop = (t, d) => { for (let i = 0; i < 4; i++) modal(d, t + i * 0.13, [[i % 2 ? 1050 : 1350, 20, 1], [2700, 14, 0.3]], 0.26, 0.25, 0.004); thud(d, t + 0.54, 72, 0.5, 0.4); tone(d, t + 0.54, 1, { type: 'hollow', f0: 131, f1: 129, v: 0.13, a: 0.01, wet: 0.7 }); };   // 滴答滴答，突然停住
+  L.bs_iceforest = (t, d) => { for (let i = 0; i < 5; i++) { modal(d, t + i * 0.1, [[rnd(700, 1000), 12, 1.1], [rnd(1900, 2700), 18, 0.6]], 0.34, 0.4, 0.004); thump(d, t + i * 0.1, 160, 70, 0.09, 0.26); } nz(d, t, 0.8, { type: 'bandpass', f0: 700, f1: 2000, q: 0.8, v: 0.18, a: 0.3, kind: 'pink', wet: 0.2 }); };
+  L.bs_swords = (t, d) => { for (let i = 0; i < 6; i++) { clang(d, t + i * 0.07 * rnd(0.8, 1.25), rnd(1000, 1650), 0.4, 0.05, 0.4, [1, 2.7, 4.2]); whoosh(d, t + i * 0.07, 0.12, 600, 2400, 0.14, 1.6); } };
+  L.bs_gulp = (t, d) => { nz(d, t, 0.7, { type: 'bandpass', f0: 1400, f1: 320, q: 1, v: 0.32, a: 0.45, kind: 'grain', rate: 0.7 }); tone(d, t + 0.66, 0.34, { f0: 128, f1: 52, v: 0.5, a: 0.02, drive: 'soft', wet: 0.3 }); bubble(d, t + 0.72, 130, 0.24); };
+  L.bs_bigdrum = (t, d) => { const i = I(); [0, 0.2, 0.36, 0.72].forEach((k, n) => i.taiko(t + k, n === 3 ? 0.9 : 0.6, d)); };
+  L.bs_dolls = (t, d) => { ratchet(d, t, { p: 0.75, v: 0.9 }, 9, 0.06); for (let i = 0; i < 3; i++) clunk(d, t + 0.56 + i * 0.14, { p: 0.9 + i * 0.15 }, 0.8); };
+
+  // —— 踢館 ——
+  L.duel_lost = (t, d) => { I().gong(t, 0.4, d); thump(d, t + 0.02, 95, 48, 0.3, 0.4); };
+  L.duel_tie = (t, d) => { I().sgong(t, 0.6, d); I().taiko(t + 0.02, 0.5, d); };
+
+  Object.assign(Sfx.GAP, { x_foxcry: 6000, achv: 600, ui_unlock: 500, day_dawn: 3000, day_dusk: 3000, encounter: 400, floor: 700, ex_search: 250, ex_alldown: 1200, cheer: 900, st_steps: 260, st_run: 400, st_sniff: 900, st_joy: 900, st_boom: 200, st_feast: 1200, chime: 260, event: 250, ex_ting: 120, ex_stance: 200, revive: 300, ex_growl: 500 });
+  // 量出來太大聲或太小聲的，在這裡調（數字是倍數）。重要的時刻約 -15～-18，常常會響的約 -30～-46
+  // —— 頭目具名招式：畫法一樣、內容不一樣的，照招式的名字換（art-07 的 SND）——
+  const B = Sfx.BOSS = {}, set = (k, m) => { for (const n in m) for (const x of n.split('、')) (B[x] = B[x] || {})[k] = m[n]; };
+  set('sum', { '召舊部、揮旗聚兵、擂鼓點兵': 'bs_bigdrum', 狐火喚靈: 'spell_foxfire', '劍冢迴響、劍林豎起、心魔分影': 'bs_swords', 星嚎喚群: 'bs_wolf', 流星化獸: 'spell_meteor', 悔念成形: 'x_ghost93', '霞浪捲鱗、鯨歌引魚': 'x_tide', 海眼漩渦: 'x_whirlpool93', 渡魂上岸: 'bs_river',
+    '機匣吐偶、萬機開匣': 'bs_dolls', 冰樹叢生: 'bs_iceforest', 鏡中走出: 'x_mirror', 鐘聲喚守: 'x_bigbell', '流砂聚形、凝砂成兵、砂中來客、吐出舊日': 'x_sand', 光陰回流: ['x_rewind', 'x_sand'] });
+  set('scl', { '巨鰲咬合、蛟牙、天狼噬、天狗吞月、吞日一咬': 'bs_bite', '燼心龍爪、王屍爪': 'bs_claw', 鎮宅雷爪: ['bs_claw', 'x_zap'] });
+  set('sth', { '悔之刺、來日荊棘': 'bs_thorn' });
+  set('mb', { '流砂倒捲、舊日砂息': 'bs_sandbreath' });
+  set('bar', { 來日無多: 'bs_sandbreath', '鬼兵衝陣、鬼將點兵': 'bs_troop', 萬劍歸宗: 'bs_swords' });
+  set('rum', { 砂丘崩塌: 'x_rumble' }); set('erupt', { 砂丘崩塌: 'ex_sandfall' });
+  set('hw', { 無始鐘鳴: 'x_bigbell', 星嚎: 'bs_wolf', '屍氣瀰漫、千悔夢魘': 'bs_miasma' });
+  set('sp', { 冥河引渡: 'bs_river', '屍王號令、萬屍朝王': 'bs_corpses' });
+  set('sts', { 凝時砂暴: 'x_sand' });
+  set('ssm', { 渡魂槳: ['x_boomdeep', 'x_splash'], 昨日之拳: ['x_boomdeep', 'x_sand'], 鐘杵: ['x_boomdeep', 'x_bigbell'], 巨鯨撞擊: ['x_boomdeep', 'x_tide'] });
+  Object.assign(Sfx.VOL, {
+    fanfare: 0.45, levelup: 0.45, score_good: 0.38, win: 0.56, boss_ko: 0.63, dish_learn: 0.5, achv: 0.32, reveal: 0.75, score_ok: 0.8,
+    x_heal_warm: 0.35, x_heal_herb: 0.35, x_heal_chime: 0.55, wu_heal: 0.7, x_war: 0.63, wu_music: 0.63, x_tide: 0.7, x_dance: 0.7, swing_bell: 0.75, x_lotus: 0.8, d80_zen: 0.8,
+    tick: 2.9, coin: 1.7, pickup: 0.35, chime: 0.42, event: 0.55, learn: 0.5, bad: 0.28, encounter: 0.65, floor: 2, knock: 1.5, clatter: 1.7, cheer: 0.7,
+    ui_page: 2.3, ui_choice: 2.6, ui_skill: 0.26, ui_unlock: 0.7, day_dawn: 0.32, day_dusk: 2.2, day_rain: 1.2, day_snow: 1.4,
+    in_out: 2.8, in_stool: 1.9, in_stairs: 1.6, in_spill: 2.4, in_sweep: 2.2, in_goods: 1.4, in_call: 0.45, in_forge: 0.5, in_brew: 1.8, in_dig: 1.6, in_spar: 1.3, in_armor: 1.8, in_table: 2.1, in_jade: 8, in_cookfail: 0.85, in_gong: 1.3, in_build: 1.2,
+    show_gavel: 0.8, show_pipa: 0.22, show_sing: 0.2, show_bowl: 5, show_dart: 1.3, show_sleeve: 1.1,
+    st_horse: 0.1, st_rooster: 0.4, st_yunlai: 0.4, st_erhu: 0.3, st_sob: 0.33, st_bell3: 0.5, st_cat: 0.4, st_baby: 0.5, st_joy: 0.4, st_dog: 0.7, st_leaves: 0.7, st_steps: 1.9, st_run: 1.5, st_woodfish: 1.9, st_camel: 2.5, st_snore: 2.2, st_saw: 4.8, st_write: 7, st_hooves: 1.6, st_sniff: 3.8, st_woodcrack: 1.8, st_rub: 1.7, st_boom: 1.3, st_leaf: 1.7,
+    ex_good: 0.5, ex_search: 1.6, ex_none: 1.9, ex_flee: 1.8, ex_dig: 1.8, ex_feed: 3.5, ex_eat: 3.4, ex_box: 2.1, ex_ting: 3.2, ex_loot: 1.7, ex_woodfall: 2.4, ex_platebreak: 1.7, ex_ice: 1.5, ex_mech: 1.6, ex_shell: 1.6, ex_woodblock: 1.8, ex_dull: 1.3, ex_getup: 1.6, ex_doll: 0.8, ex_alldown: 1.5, ex_nightdrum: 1.3, ex_drumrip: 1.4, ex_sandfall: 1.4, ex_stonefall: 1.6, ex_grit: 1.2,
+    bs_wolf: 0.24, bs_river: 0.5, bs_claw: 2.3, bs_thorn: 2.3, bs_troop: 1.9, bs_dolls: 2, bs_stop: 2.3, bs_sandbreath: 1.5, bs_miasma: 1.5, bs_corpses: 1.3, bs_iceforest: 1.6, bs_gulp: 1.6, bs_bite: 1.5,
+    x_sand: 1, inn_plate: 1.7, w87_drone: 1.6, open: 0.8, skill: 0.6, st_pan: 0.6, st_stir: 1.3, ex_lure: 1.3,
+    // 拿實際的 mp3 音樂比過（聽得到嗎.js），會被音樂整個蓋住的放大到剛好聽得到
+    spell_vine: 1.5, dodge_foe: 1.2, enemy_atk: 1.2, lose: 1.9, d80_ctr: 1.3, x80_spearrise: 2.1, land_soft: 2.1, kneel_down: 1.3, prop_cup: 1.4, prop_wood: 2.5, prop_cloth: 2.3, act_plant: 1.3, inn_door: 1.4, inn_tea: 1.3,
+    inn_dough: 1.9, inn_serve: 1.7, inn_coin: 1.2, inn_wash: 1.2, inn_lift: 1.2, in_pack: 1.3, show_spin: 1.4, st_growlbelly: 2, st_sedan: 1.3, st_spark: 1.5, st_blow: 2.2, st_feast: 1.2, ex_warp: 1.3, x_rockclack93: 1.5,
+    wu_blade: 1.7, wu_heavy: 1.2, wu_sand: 1.4, wu_fire: 1.6, wu_bow: 1.2, x_tickback: 1.1, x_cloud: 1.3, x_jingle: 1.3, x_spin: 1.5, x_grab: 1.9, x_brush: 2.8, x_rustle: 1.7, x_rumble: 1.2, x_formation: 1.5,
+    x_bowdraw: 1.5, x_lockon: 1.4,
+  });
+})();
+// —— 劇情演出（art-07 的 Stage140、ui-06 的 Play140 叫這裡）——
+//  ・一直做的動作（['loop', 誰, 動作]）照它的節拍出聲：[聲音, 節拍裡的哪幾刻, 前兩輪以後每幾輪才響一次, 大小]，不會一直響到煩
+Object.assign(Act180, {
+  LOOP: {
+    gavel: ['show_gavel', [0.62], 3], pipa: ['show_pipa', [0.02], 4], p157_pipa: ['show_pipa', [0.02], 5], p157_sing: ['show_sing', [0.05], 3], ribbon: ['show_sleeve', [0.2, 0.7], 3], p157_dance: ['show_sleeve', [0.15, 0.6], 3],
+    juggle: ['show_bowl', [0.3], 3], p157_juggle: ['show_bowl', [0.2, 0.7], 3], stir: ['st_stir', [0.3], 4, 0.8], taste: ['ex_slurp', [0.55], 3, 0.5], gobble: ['ex_eat', [0.1], 3, 0.8], spice: ['ex_search', [0.4], 3], abacus: ['abacus', [0.1], 3, 0.7],
+    foxfire: ['ex_fire', [0.1], 4, 0.5], brew: ['in_brew', [0.3], 3, 0.8], pound: ['inn_dough', [0.55], 3, 0.9], chop: ['chop', [0.56], 3, 1], forge: ['anvil', [0.57], 3, 0.55], punch: ['swing_fist', [0.08, 0.38], 3, 0.5], k_wipe: ['st_rub', [0.2], 4, 0.6],
+    carve: ['st_rub', [0.3], 3, 0.5], wok: ['inn_fry', [0.64], 3, 0.8], bell: ['bell', [0.3], 2, 0.5], k_grill: ['inn_grill', [0.1], 4, 0.8], k_sweet: ['st_stir', [0.3], 4, 0.7], k_dough: ['inn_dough', [0.5], 3, 0.8], net: ['splash', [0.3], 3, 0.5],
+    g4grind: ['st_rub', [0.4], 3, 0.6], g4polish: ['st_rub', [0.3], 3, 0.6], g4cut: ['chop', [0.5], 5, 0.4], c_sweep: ['in_sweep', [0.3], 2], e_rice191: ['ex_eat', [0.1], 4, 0.7], e_pick191: ['prop_cup', [0.4], 3, 0.6], k_wok: ['inn_fry', [0.5], 3, 0.8], k_soup: ['inn_soup', [0.4], 4, 0.6], w_towel: ['prop_cloth', [0.4], 3, 0.6],
+  },
+  // 忽然現身、忽然不見：會法術的人和妖怪才有那種空靈的聲音；擺出來的東西照材質輕輕一聲；一般人從旁邊走出來不出聲
+  MAGIC: /^(miao|heshi|xueshou|haire|xuan|shiguang|o:天璇|p:g1(ward|ring|fog|spill)|p:g4(rift|seven|fu))$/,
+  STUFF: [[/^p:(bowls?|feast|g4(bowl|dish|cup)|g3_pot|supper)/, 'prop_cup'], [/^p:(chess|g1ladder|g4(ladder|chest|blocks|helm|ladle)|g3_owl|vat|tab)/, 'prop_wood'], [/^p:g4(clay|cake|purse|shoe)|^p:(umb|g3_shoes)/, 'prop_cloth'], [/^p:g4lamp/, 'st_spark'], [/^p:g4(bell|mirror)/, 'prop_coin'], [/^p:dog/, 'st_dog'], [/^p:g1dove/, 'songbird']],
+  show(id, gone) {
+    const s = String(id);
+    if (Act180.MAGIC.test(s)) return gone ? 'vanish' : 'appear';
+    if (gone || !/^p:/.test(s)) return '';
+    const m = Act180.STUFF.find((x) => x[0].test(s)); return m ? m[1] : '';
+  },
+  // 畫面震動：輕的是東西落地、拍桌子的悶響，中等是地底傳來的震動，重的才是撞擊
+  quake(sec, amp) { return amp >= 3 ? 'hit_heavy' : sec >= 0.8 || amp >= 1.6 ? 'rumble' : amp < 0.9 ? 'st_floorboom' : 'st_boom'; },
+  FEEL: { '♪': 'st_joy', 淚: 'st_sniff', zz: 'st_snore' },
+
+  // —— 旁白寫到聲音的句子 ——
+  //  [句子, 聲音, 晚幾秒, 大小, 'q'＝這一句畫面震動時不要再放原本的震動聲]；一句對到第一條就停。每場演出顯示那一句的時候放一次，跳過劇情時不放
+  LINE: [
+    [/斷成兩截，斷口處/, 'ex_stonefall', 0.2, 1.2, 'q'], [/最後一個齒輪咔噠一聲停住/, 'ex_geardrop', 0.3, 1, 'q'], [/滿天劍意落回地面/, 'bs_swords', 0.1, 0.8], [/蜷在斷岸邊睡著了/, 'st_snore', 0.8, 1.2], [/戰鼓停了/, 'bs_bigdrum', 0, 0.5], [/一個接一個卸下了甲/, 'in_armor', 0.3, 1.2], [/雷雲一層一層散開/, 'ex_stormoff', 0.2],
+    [/^(深夜，後院喀啦喀啦地響|白芷坐在藥碾子前)/, 'st_rub', 0.2], [/泥殼「喀」地裂開/, 'st_woodcrack', 0.3], [/桌腳斷了/, 'st_woodcrack', 0.3, 1.4], [/大堂裡響起一片喝采|傳來一陣叫好|跟著整間大堂|舞龍的人全跳了起來/, 'cheer', 0.3, 0.8],
+    [/門軸吱呀一聲/, 'creak', 0.2, 1.4], [/「砰」的一聲，客棧的門/, 'in_doorbang', 0, 0.9], [/客棧大門差點被整扇撞飛/, 'in_doorbang', 0, 1.3, 'q'], [/「哐當」一聲把一把舊大刀拍在櫃檯上/, 'clatter', 0.7], [/傳來「匡啷」一聲/, 'clatter', 0.2, 1, 'q'],
+    [/^夜裡有人敲門|^這時候信差敲了門|有人敲客棧的門|^她敲了三下門|客棧大門挨了三下/, 'knock', 0.2, 1, 'q'], [/慧明禪師一邊敲|門外傳來木魚聲/, 'st_woodfish', 0.3], [/客棧天天清早讓木魚/, 'st_woodfish', 0.3, 0.7],
+    [/狗叫成一片/, 'st_dog', 0.4], [/遠處的狗叫了兩聲/, 'st_dog', 0.8, 0.5], [/先是一聲貓叫|怪聲是一隻來偷吃糖渣的野貓|一隻橘貓從柴堆後面/, 'st_cat', 0.3], [/^一隻小黃狗|一隻小黃狗叼著巧果/, 'st_dog', 0.6, 0.7],
+    [/一聲接一聲地嘶鳴|^赤兔又叫了一聲|赤兔正好叫了一聲/, 'st_horse', 0.2], [/赤兔打了個響鼻/, 'st_horse', 0.4, 0.5], [/門外忽然傳來車馬聲/, 'st_hooves', 0.1], [/一隊車馬停在雲來客棧門口/, 'st_cart', 0.1], [/翻身上馬，繞著客棧跑|呂布在門口勒住了馬|^馬蹄聲往北邊遠了/, 'st_hooves', 0.1],
+    [/駝鈴叮噹|駝鈴響出去老遠|傳來一陣駝鈴|小駝隊在客棧門前/, 'st_camel', 0.2], [/轎子停在門口/, 'st_sedan', 0.1],
+    [/夜空裂開了一道淡金色的口子|天幕從裡面掀起了一角/, 'st_skyrip', 0, 1, 'q'], [/天上裂了一道口子|東邊的天上裂開一道細細的白/, 'st_skyrip', 0, 0.5, 'q'], [/地窖裡的井水翻湧不止|地窖裡的井水忽漲忽落|那就是天門。地窖的井水|地窖裡的水聲隆隆/, 'st_well', 0, 1, 'q'], [/井水轟的一聲漲起來|井水跟著往上衝了一截/, 'st_geyser', 0.1, 1, 'q'],
+    [/腳下的石板底下響了一聲/, 'st_well', 0.2, 0.4, 'q'], [/「喀」地響了一聲|門軸「喀」的一聲卡了進去/, 'st_woodcrack', 0, 1.4, 'q'], [/碗盤碎了一地|一摞碗「嘩啦」一聲|碎了十二個碗/, 'clatter', 0, 1, 'q'],
+    [/外頭梆子一響/, 'clapper', 0.4, 1.2], [/抓起梆子就敲/, 'clapper', 0.8, 1.3], [/還打著呼嚕/, 'st_snore', 0.3], [/五更敲過，窗紙|三更敲過了|三更都敲過了/, 'clapper', 0.2, 0.9],
+    [/^他彈起了「雲來」/, 'st_yunlai', 0.3], [/大堂裡傳來琵琶聲|^那天晚上，琵琶聲響到很晚|響起一陣清亮的琵琶聲|^琵琶聲一響|^他彈起了一首新曲子|^他撥了第一個音|隨手撥了一下琵琶|撥了一下那根接回去的第四根弦|琵琶彈的是宮裡的譜|把宮裡的結尾彈了一遍/, 'show_pipa', 0.3], [/他用兩根手指把筋繃直/, 'st_bowstring', 0.4, 0.6], [/胡琴又響了起來/, 'st_erhu', 0.2],
+    [/弓身「嗡」地一聲/, 'st_bowstring', 0.4], [/招牌晃得哐哐響/, 'st_sign', 0.1, 0.8], [/掉出一把小木劍/, 'prop_wood', 0.6, 1.6], [/肚子咕嚕一聲/, 'st_growlbelly', 0.1, 1.4, 'q'], [/關節響了兩聲/, 'ratchet', 0.4, 1, 'q'],
+    [/^歡呼聲、碰杯聲、笑聲/, 'cheer', 0.2], [/油滴進炭裡滋滋響/, 'inn_grill', 0.3], [/灶膛裡的火劈啪一響/, 'ex_fire', 0.2, 0.8], [/叮叮噹噹的打鐵聲|^後院叮叮噹噹響個不停/, 'anvil', 0, 0.5], [/銅錢叮叮噹噹滾了一地/, 'prop_coin', 0.3, 1.4],
+    [/鼓聲從上游一陣一陣傳過來/, 'drum', 0.4, 1.4], [/鑼聲一響，兩條船/, 'duel', 0], [/湯匙叮叮噹噹直敲碗邊/, 'clink', 0.4, 1.4], [/桂花嘩啦啦往下掉|桂花嘩地落/, 'st_leaves', 0.3], [/(往樹根那邊挪，)?腳底下「咚」/, 'st_floorboom', 0.3, 1.6],
+    [/左邊的山溝裡傳來了哭聲/, 'st_sob', 0.5, 0.7], [/更夫家傳出了孩子的哭聲/, 'st_baby', 0.2], [/「哇」地一聲哭了出來|「哇」的一聲哭了出來|孩子「哇」地哭出聲來/, 'st_sob', 0.2], [/抱著阿蓮哭了|抱頭大哭/, 'st_sob', 0.4, 0.6],
+    [/葉子「嗶」地響了/, 'st_leaf', 0.5], [/把竹哨放到嘴邊，吹了一聲/, 'st_leaf', 0.4], [/齒輪咬著齒輪/, 'ratchet', 0.2, 1.6], [/刀脫了手，噹啷一聲/, 'clatter', 0.2], [/^二樓「咚」的一聲/, 'st_floorboom', 0, 1.8, 'q'], [/^樓梯咚咚咚一陣亂響/, 'st_run', 0, 1.6, 'q'], [/砧板咚咚咚地響/, 'chop', 0.2, 1.2],
+    [/先一短，再兩長/, 'st_bell3', 0.2], [/鐵羽打了個旋/, 'swordfly', 0.3], [/^千鏡妖碎了一地/, 'ex_ice', 0.1], [/^海若唱起了那首漁歌|^海若唱一句/, 'show_sing', 0.4], [/艾山唱了起來|艾山清清喉嚨，開口就唱/, 'show_sing', 0.5, 0.8], [/那碗甜湯.{0,12}結|「喀」的一聲，那碗甜湯/, 'icecrack', 0.2, 1.4],
+    [/算盤珠子撥得噼啪響|算盤打得劈哩啪啦/, 'abacus', 0.2], [/^你拍著桌子，顧曲撥著/, 'show_gavel', 0.2], [/柳如煙醒木一拍|把醒木也帶來了|^柳如煙醒木/, 'show_gavel', 0.4, 1.3], [/外頭打雷了/, 'thunder', 0.2],
+    [/踩得雪嘎吱嘎吱響/, 'st_snowstep', 0.2], [/^白鶴叫了一聲/, 'crane', 0.2], [/^燈芯「噗」的一聲滅了/, 'st_blow', 0.2], [/燈芯爆了一聲/, 'st_spark', 0.2], [/門楣下的銅鈴|銅鈴「叮」的一聲|^風一過，叮的一聲|風一吹，叮鈴|^風吹過來，銅鈴響了一聲|門楣上的銅鈴響了一聲|^銅鈴響了一聲/, 'chime', 0.3, 0.7], [/山道兩旁的舊劍在風裡叮叮作響/, 'swordfly', 0.3, 0.8],
+    [/林子深處遠遠一聲狼嚎/, 'bs_wolf', 0.3, 0.2], [/貓頭鷹又叫了三聲/, 'owl', 0.2, 1.2], [/雨點就劈劈啪啪打了下來/, 'thunder', 0, 0.4], [/鍋鏟噹噹噹敲了十幾下/, 'st_pan', 0.1, 1.2, 'q'], [/木勺就敲/, 'prop_wood', 0.4], [/^「啪」的一聲，桌上的茶盞/, 'show_gavel', 0, 1.4],
+    [/倒下，盔甲嘩啦散了一地/, 'clatter', 0.1], [/鐵藤喀啦喀啦/, 'rope', 0.2, 1.4], [/有人(把房門拍得震天響|砰砰地拍)/, 'knock', 0, 1.2, 'q'], [/嘿嘿笑|哈哈大笑起來|笑得趴倒|整桌人都笑|全笑了/, 'st_laugh', 0.3],
+  ],
+  // —— 祕境和戰鬥的紀錄 ——
+  //  [句子, 聲音, 晚幾秒, 大小]；對到這裡的就不再放原本照類別的聲音。只用音效庫的名字（戰鬥重播的亂數不能動）
+  LOG: [
+    [/^(你們仔細搜索了附近|翻開碎石與落葉|沿著小路往裡走，找到)/, 'ex_search'], [/^沒找到什麼值錢的東西/, 'ex_none', 0.5], [/^你們來到了這一層的某個地方/, 'st_steps'],
+    [/青煙一捲，腳下的路縮成了一步/, 'ex_warp'], [/^黑暗中有東西撲了過來/, 'ex_ambush'], [/再一個時辰就得回去/, 'ex_nightdrum', 0.2, 0.8], [/夜已深，再不回去/, 'ex_nightdrum', 0.2, 1.2], [/^照著藏寶圖上的記號/, 'ex_dig', 0.3],
+    [/^大家圍著坐下來，把『/, 'ex_sitmeal', 0.2], [/^大家邊走邊分著吃了/, 'ex_eat', 0.1], [/^(大家)?服下「/, 'potion'], [/擺在地上，香味慢慢散開/, 'ex_lure', 0.1], [/擺在地上，退開幾步/, 'ex_feed', 0.1], [/看都不看一眼，還是擋在路中間/, 'ex_growl', 0.2, 0.7],
+    [/被扶了起來，還能勉強走路/, 'ex_getup', 0.5], [/喀的一聲裂成兩半/, 'st_woodcrack', 0, 1.6], [/最後一個人也倒下了/, 'ex_alldown', 0.2], [/^(生命見底，再也撐不住|腳下一軟)/, 's80_down', 0.3], [/被魅惑了，這回合只是呆站著/, 'ex_dull', 0, 0.7],
+    [/鏡壁被一箭射穿/, 'mirror_break', 0.1], [/的冰樹全碎了/, 'ex_ice', 0.15, 1.2], [/^鐘罩(被這一擊震碎|撐不住，碎)了/, 'ex_bellcrack', 0.1], [/的齒輪被敲掉了/, 'ex_geardrop', 0.15], [/^這一擊把雷雲打散了/, 'ex_stormoff', 0.1], [/^這一擊把砂丘打散了/, 'ex_sandfall', 0.1], [/^鼓面被震破了一角/, 'ex_drumrip', 0.1],
+    [/吞下了一天。/, 'bs_gulp'], [/周身凝起一層護體罡氣/, 'guard', 0.6], [/身上的護體罡氣散了/, 'vanish'], [/擺出守勢，一時很難打傷/, 'ex_shell', 0.3], [/越打越兇了/, 'ex_growl', 0.3], [/吸走了一口元氣/, 'ex_slurp', 0.3], [/的傷勢好了一些，生命回復/, 's80_regen', 0.3],
+    [/點傷害，護甲碎了。$/, 'ex_platebreak', 0.15], [/咬牙撐住，留下一口氣|穩住了氣息！$/, 'ex_grit', 0.2], [/的木甲傀儡被打散了/, 'ex_woodfall', 0.15], [/放出一具木甲傀儡/, 'bs_dolls', 0.2, 0.6],
+  ],
+  // 祕境事件選完以後的那一句（紀錄的類別是 result）：照寫的是什麼事配聲音，都對不到的再看是得是失
+  RES: [
+    [/裡面的東西就張開了嘴/, 'ex_mimic'], [/^箱子裡有|銅匣裡是|^匣裡是|鐵箱拖出來|箱子出來了|木箱泡得發脹|一箱玄貝|把鐵盒包好|剛把錢匣抱起來|底下壓著個油紙包/, 'ex_box'],
+    [/石門(轟然|轟隆)|撞出一個大洞/, 'ex_door', 1.3], [/碑後的暗格|一塊鬆動的石頭|閘門(升過|一開)|整片滑開|把木板蓋回去/, 'ex_door'], [/機關喀地鬆開|齒輪|喀啦一聲裂開|轉軸|銅閥|絞盤|銅手臂|傀儡|機關鼠|機關，把他放|閘桿/, 'ex_mech'],
+    [/鏡子碎了一地|倒影碎成|碎成了滿湖/, 'ex_ice'], [/一小塊一小塊地鑿|冰才化開/, 'ex_ice'], [/霧鐘「噹」|第五口鐘|跟著鐘聲|風鈴/, 'x_bell'], [/在四面城牆之間來回撞|把鼓槌|踩著鼓點|鑼鼓敲完/, 'drum'],
+    [/銅錢落進香爐/, 'ex_incense'], [/青煙直直|香煙卻直直|兩炷香的煙|恭恭敬敬地拜了三拜/, 'st_spark'],
+    [/泉水甘甜|湖水(入口|是溫的)|壺口湊近泉眼|一口下去，冰得|捧起泉水|茶淡得|封泥一揭|泥封一敲開|酒囊|倒了幾|用葉子一滴一滴|壺裡的茶/, 'ex_drink'], [/甜湯|包子是肉餡|麵煮得很好|這攤嚐一口|吃得一粒不剩|分著吃了|邊吃邊|三兩口吞了|叼著餅|嚐了一口/, 'ex_eat'],
+    [/碑面浮出|捻訣|往生咒|硃砂線|畫了一張符|對著符紙|掏出黃紙|整了整道袍/, 'spell_talisman'],
+    [/火一旺|火一生|柴添了|火塘燒起來|點亮|火光一亮|烤著雷火|架在雷火|煙一燻|火苗晃/, 'ex_fire'], [/(燈一熄|火苗就滅|芯剪掉)/, 'st_blow'],
+    [/撥著琵琶|抱著琵琶/, 'show_pipa'], [/醒木一拍/, 'show_gavel'], [/哼起|哼到|哼了|唱|歌停了|歌聲停了/, 'show_sing'],
+    [/一撈就|往水裡一撈|小漁網|撒網|借了一張網|網在半|上鉤|釣上|倒進你們的竹簍|簍子邊|水桶|流光了|水花全砸|丟回浪裡|下一道浪|三道浪|浪頭離|倒流的水|接水|划到湖心/, 'x_splash'],
+    [/挖(了|到|起來|出)|野菜|幾根筍|連根種下|填回去|把土蓋回去|塞進去，青光|鑿到/, 'act_plant'], [/搬了大半個時辰|石頭上一砸|橫樑/, 'ex_stonefall'], [/撬棍|劈了一堆柴/, 'st_woodcrack'],
+    [/撈了滿滿一兜|落葉堆|見一樣撿一樣|摘下|雪蓮摘了|你們撿起來收好|撿到了|割了一大把|蓮蓬一摘|刮了一點蜜|刮進罐子|抖下幾顆/, 'act_harvest'],
+    [/撥出來。蜂后|銅蜂/, 'ex_mech'], [/花貓/, 'st_cat'], [/黃狗/, 'st_dog'], [/戰馬|小紅馬|石馬/, 'st_horse', 0.5], [/劍雨|拔出了劍|把劍一柄|握住劍柄|請賜教|劍尖|拿掃帚當劍|兵器/, 'prop_blade'], [/小錘子|打鐵聲/, 'anvil_hit', 0.7],
+    [/刻了/, 'st_rub'], [/帳冊|家書|紙上哪裡|工簿|水程簿|簿子裡|抄(了|完|下來|，)|海圖|殘卷|曆書|整疊紙|那張紙|，寫了/, 'prop_paper'], [/\d 文(、|）)|私房錢|碎銀|一把銅錢|新銅錢|銅錢(用麻繩|，沉|一枚)/, 'prop_coin'],
+    [/^你們?(悄悄|輕手輕腳|躡手躡腳|放輕|踮著|貼著|沿著|從.{0,12}走(了)?過|繞|退|沒有坐下|不敢再出聲|摀著耳朵|背貼著)|退回去|退了(回來|出來)|走開了/, 'st_steps'],
+    [/（(全隊)?體力 -[^、）]*）|好感 -/, 'ex_dull', 0.8], [/（.*(獲得|取得|學會|×|經驗 \+|名聲 \+|好感 \+|體力 \+|更容易找到|受到的傷害 -)/, 'ex_good'],
+  ],
+  // 回傳 true＝已經配好聲音，不用再照類別放
+  log(text, cls) {
+    try {
+      const m = (cls === 'result' ? Act180.RES : Act180.LOG).find((x) => x[0].test(text));
+      if (!m || Snd180.quiet()) return false;
+      if (m[1] === 'ex_none') { setTimeout(() => { const r = Explore.run; if (r && !UI.dlg && !r.encounter && !r.battle && !Snd180.quiet()) Synth.sfx('ex_none'); }, 450); return true; }   // 接著就遇到事件的話，不用放「沒找到」
+      if (cls === 'result') Synth.sfx(m[1], 0.05, m[2]); else Synth.sfx(m[1], m[2] || 0, m[3]);
+      return true;
+    } catch (e) { Dbg.err(e, 'v209log'); return false; }
+  },
+  // 坐下來吃的時候：爐火、碗筷、嚼東西的聲音，隔幾秒一下，收爐子就停
+  meal(on) {
+    const next = () => setTimeout(() => { if (!on()) return; if (!Snd180.quiet()) Synth.sfx(Act180.MEAL[Math.floor(Math.random() * Act180.MEAL.length)], 0, 0.6); next(); }, 2600 + Math.random() * 2600);
+    next();
+  },
+  MEAL: ['ex_eat', 'prop_cup', 'inn_soup', 'ex_slurp', 'x_campfire', 'prop_cup'],
+
+  // 顯示一句對話時叫一次（ui.js 的 renderDialog、ui-06 的 v140play）
+  line(d) {
+    try {
+      if (!d || d.snd209 === d.i || Snd180.quiet() || !Sfx.on) return;
+      d.snd209 = d.i; Act180.hush = false;
+      const L = d.lines[d.i], s = Array.isArray(L) && L[0] === 'narr' && typeof L[1] === 'string' ? L[1] : '';
+      if (!s) return;
+      const m = Act180.LINE.find((x) => x[0].test(s)); if (!m) return;
+      Act180.hush = m[4] === 'q'; Act180.say(m[1], m[3], m[2] || 0);
+    } catch (e) { Dbg.err(e, 'v209line'); }
+  },
+});

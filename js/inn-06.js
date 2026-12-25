@@ -588,11 +588,13 @@ const Forge = {
     const R = Forge.get(Forge.sel); if (!R) return;
     const out = Forge.make(R.id, { smith: Forge.smith, cat: Forge.catSel });
     if (!out.ok) {
+      if (out.fail) Act180.done('in_forgefail', 1, 0, true);
       UI.toast(out.msg, 'bad');
       Forge.redraw();
       if (out.fail) { UI.renderTop(); UI.renderTabBody(); }
       return;
     }
+    Act180.done('in_forge');
     UI.closeModal();
     UI.toast(`${out.msg}到夥伴卡上的裝備按鈕換上`, 'good');
     try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
@@ -601,6 +603,7 @@ const Forge = {
   // 冶煉爐升級（v130）
   upGo() {
     const out = Forge.up();
+    if (out.ok) Act180.done('in_furnace');
     UI.toast(out.msg, out.ok ? 'good' : 'bad');
     if (out.ok) { UI.renderTop(); UI.renderTabBody(); }
   },
@@ -1339,11 +1342,13 @@ Object.assign(Forge, {
   reGo() {
     const out = Forge.reforge(Forge.reSel, { smith: Forge.smith, cat: Forge.catSel });
     if (!out.ok) {
+      if (out.fail) Act180.done('in_forgefail', 1, 0, true);
       UI.toast(out.msg, 'bad');
       Forge.redraw();
       if (out.fail) { UI.renderTop(); UI.renderTabBody(); }
       return;
     }
+    Act180.done('in_forge', 0.8);
     UI.closeModal();
     UI.toast(out.msg, 'good');
     try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
@@ -1517,6 +1522,7 @@ const Farm136 = {
     let n = 0;
     for (const [i, k] of plan) { if (!State.plant(i, k)) continue; got[k] = (got[k] || 0) + 1; n++; }
     if (!n) { UI.toast('銀兩不夠買種子', 'bad'); return; }
+    Act180.done('act_plant');
     const list = Object.keys(got).map(k => `${CROPS[k].name}×${got[k]}`).join('、');
     UI.toast(`種下：${list}${n < empty ? `（還有 ${empty - n} 塊空著，銀兩不夠了）` : ''}`);
     UI.renderTop(); UI.renderTabBody();
@@ -1613,7 +1619,7 @@ const Work147 = {
       const st = kind === 'burn' && SCENE.stoves && SCENE.stoves[w.stove], dp = SCENE.deskPos;
       const at = st ? { x: st.x, y: st.y } : kind === 'desk' && dp ? { x: dp.x, y: dp.y - 6 } : { x: w.x, y: w.y };
       Work147.fx.push({ kind, x: at.x, y: at.y, t0: ANIM.t, seed: Math.random() * 6 });
-      if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'coin');
+      if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'in_spill');   // v209：算錯帳是銅錢撒了，原本跟賺錢同一聲
       else InnSnd.cue(kind === 'burn' ? 'inn_burn' : 'inn_spill');   // v180：炒焦、打翻水桶
       if (lost > 0) { S.addFloater(at.x, at.y - 18, '-' + lost, '#ff6a5a'); S.log(`${State.name(w.id)}${WORK147.NAME[kind]}，賠了 ${lost} 文。`, 'bad'); }
     }
@@ -2971,6 +2977,7 @@ const Greet163 = {
     t.shout = S.t;
     if (!S.speechOn || (!first && Math.random() < 0.4)) return;
     const o = Greet163.lines(S, w);
+    InnSnd.cue('in_call');
     S.speak(w, o.L, { pri: 0, dish: o.dish });
     w.say147 = S.t;
     Job150.cue(w, 'say');

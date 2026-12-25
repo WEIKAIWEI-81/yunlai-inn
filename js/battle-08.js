@@ -736,6 +736,7 @@ const Win55 = {
   },
   page(W, done) {
     if (typeof UI === 'undefined' || !UI.modal) { Win55.release(W); return done && done(); }
+    Act180.say('ex_loot', 1, 0.1);
     UI.modal(Win55.pageHTML(W), [{ text: '收下 ▶', cls: 'primary', fn: () => { Win55.release(W); if (done) done(); } }], { noClose: true, wide: true, cls: 'lt55-box' });
   },
   // 頭目倒下到戰利品頁看完之前，成就、法寶大圖、小提示都先收著（用 v42fall 的那一套）

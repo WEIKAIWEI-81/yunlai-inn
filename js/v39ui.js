@@ -75,6 +75,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     for (const j of idx) { if (!G.farm[j] || G.farm[j].crop) continue; if (!State.plant(j, crop)) break; n++; }
     UI.closeModal();
     const lack = c.seedItem ? '種子' : '銀兩';   // 野生種子用完會改花銀兩，不夠時一樣說銀兩
+    if (n) Act180.done('act_plant');
     if (!n) UI.toast(`${lack}不足`, 'bad');
     else if (n < idx.length) UI.toast(`種了 ${n} 塊，${lack}不夠了`, 'bad');
     UI.renderTop(); UI.renderTabBody();

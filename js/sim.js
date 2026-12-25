@@ -248,6 +248,7 @@ const Sim = {
       this.closed = true;
       this.arrivals = [];
       for (const p of [...this.queue]) { this.queue.splice(this.queue.indexOf(p), 1); this.exitParty(p, 'dots'); if (!p.checkedIn) { this.stats.turned++; this.lostRev(p, 'close'); } }
+      if (this.speechOn) InnSnd.cue('in_gong');   // v209：敲一下小鑼，不收客了
       this.log('打烊了，不再接待新客人。', 'sys');
     }
     for (const p of [...this.parties]) this.updateParty(p, dt);
@@ -352,6 +353,7 @@ const Sim = {
 
   // 住客早上下樓：退房的先騰出房間，有些人會順便吃早飯
   lodgerDown(l) {
+    if (this.speechOn) InnSnd.cue('in_stairs');
     if (l.checkout) { State.removeLodger(l, true); this.checkoutList.push(l); }
     const p = this.spawnParty(null, null, { lodger: l, from: 'stairs', state: 'descend' });
     this.speak(p.members[0], l.checkout ? 'downCheckout' : 'down', { p: 0.5 });
@@ -360,6 +362,7 @@ const Sim = {
   // 續住的住客傍晚回來，直接上樓
   lodgerBack(l) {
     if (!G.lodgers.includes(l)) return;
+    if (this.speechOn) InnSnd.cue('inn_door');
     const p = this.spawnParty(null, null, { lodger: l, state: 'returning' });
     p.members.forEach((m, k) => { m.path = [...m.path, ...this.makePath(SCENE.door.x + k * 7, SCENE.door.y, SCENE.stairsFoot.x + k * 5, SCENE.stairsFoot.y)]; });
   },
@@ -462,6 +465,7 @@ const Sim = {
           if (this.queuePenalty < 12) { this.queuePenalty += 2; this.stats.repDelta -= 2; }
           this.lodgerSat(p, -8);
           this.exitParty(p, 'angry');
+          if (this.speechOn) InnSnd.cue('in_huff');
           this.speak(lead, 'queueQuit', { pri: 2 });
           this.log(`${this.gname(p)}等不及，氣呼呼地走了。`, 'bad');
         } else if (p.queueWait * decay > p.patience * 0.6 && !lead.bubble) {
@@ -471,7 +475,7 @@ const Sim = {
         break;
       }
       case 'toSeat':
-        if (this.allArrived(p)) { p.state = 'ordering'; p.timer = 3; lead.bubble = 'question'; lead.bubbleT = 3; }
+        if (this.allArrived(p)) { if (this.speechOn) InnSnd.cue('in_stool'); p.state = 'ordering'; p.timer = 3; lead.bubble = 'question'; lead.bubbleT = 3; }
         break;
       case 'ordering':
         p.timer -= dt;
@@ -489,6 +493,7 @@ const Sim = {
           this.stats.repDelta -= 3;
           this.lodgerSat(p, -15);
           this.exitParty(p, 'angry');
+          if (this.speechOn) InnSnd.cue('in_slam');
           this.speak(lead, 'foodQuit', { pri: 2 });
           this.log(`${this.gname(p)}等菜等太久，拍桌走人了！`, 'bad');
         } else {
@@ -521,6 +526,7 @@ const Sim = {
         break;
       case 'toStairs':
         if (this.allArrived(p)) {
+          if (this.speechOn) InnSnd.cue('in_stairs');
           p.members.forEach(m => { m.alpha -= dt * 0.25; m.y -= dt * 0.3; });
           if (lead.alpha <= 0) this.remove(p);
         }
@@ -736,6 +742,7 @@ const Sim = {
       const gift = U.pick(['lingzhi', 'lotus', 'spring', 'osmanthus', 'ginseng']);
       G.stock[gift] = (G.stock[gift] || 0) + 1;
       this.stats.gifts.push(INGREDIENTS[gift].name);
+      if (this.speechOn) Act180.say('ex_good', 0.8, 0.5);
       this.log(`仙客留下了一份${INGREDIENTS[gift].name}作為謝禮！`, 'good');
     }
     this.freeTable(p, true);
@@ -785,6 +792,7 @@ const Sim = {
   },
 
   remove(p) {
+    if (this.speechOn && p.state === 'leaving') InnSnd.cue('in_out');   // v209：客人出門，門輕輕闔上
     p.state = 'gone';
     const i = this.parties.indexOf(p);
     if (i >= 0) this.parties.splice(i, 1);
@@ -798,6 +806,7 @@ const Sim = {
       w.late = 0; w.wake159 = true; w.alpha = 0; w.path = []; w.task = null;
       const top = w.floor === 2 && SCENE.stairsTop2;
       w.x = top ? top.x : SCENE.stairs.x; w.y = top ? top.y - 18 : 62;
+      if (this.speechOn) InnSnd.cue('in_stairs');
       this.log(`${w.name}睡醒了，下樓來幫忙。`, 'sys');
     }
     if (w.wake159) {
@@ -909,6 +918,7 @@ const Sim = {
             return;
           }
           if (task.phase === 'work') {
+            if (this.speechOn) InnSnd.cue('in_sweep');
             task.left -= dt;
             if (task.left <= 0) {
               if (G.rooms[task.room]) G.rooms[task.room].dirty = false;

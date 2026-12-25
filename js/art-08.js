@@ -2008,6 +2008,7 @@ Object.assign(ICON_DEFS, {
         FX.ring(g, t.x, t.y, 4 + r * 18, 3 * (1 - r) + 0.5, cols[0], 1 - r);
         FX.glow(g, t.x, t.y, 13 * (1 - r) + 2, cols[1], 0.75 * (1 - r));
         FX.once(e, 'b' + t.x, () => Explore.burst(t.x, t.y, 14, cols, 70, 0.5));
+        FX.once(e, 'snd', () => { if (!Explore.headless) Sfx.play('x_boomfire', 0, 0.6); });   // v209：火打中的那一下
         if (hearts) {
           for (let i = 0; i < 4; i++) {
             const a = (e.seed + i * 97) % 360 * Math.PI / 180, d = 6 + r * 12;
@@ -3163,13 +3164,13 @@ const Far180 = (() => {
     if (!P) { if (!ready(id)) return 0; P = play[id] = { t0: now() + WAIT, snd: 0, r: Explore.run }; }
     P.at = now();
     const k = (now() - P.t0) / OPEN;
-    if (k > 0 && !P.snd) { P.snd = 1; Synth.sfx(HARD.includes(id) ? 'clatter' : 'skill'); }
+    if (k > 0 && !P.snd) { P.snd = 1; Synth.sfx(HARD[id] || 'x_cloud'); }
     if (k < 1) return Math.max(0, k);
     delete st()[id]; delete play[id];
-    Synth.sfx('chime');
+    Synth.sfx('ex_good');
     return 1;
   };
-  const HARD = ['q4', 'g5', 'f6b', 'y2b', 'y4b'];   // 石頭、機關、冰：聲音用碰撞聲
+  const HARD = { q4: 'ex_door', g5: 'ex_door', f6b: 'ex_ice', y2b: 'ex_mech', y4b: 'ex_mech' };   // v209：石頭磨開、冰裂、機關轉動各用自己的聲音（原本都是碗盤摔破），其他是雲霧散開
   const draw = (g, id, t, still) => {
     const F = FAR[id]; if (!F) return;
     const u = level(id, still), C = cache[id] || (cache[id] = { g: null, u: -1, at: 0, ms: 0 });

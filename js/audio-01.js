@@ -491,12 +491,67 @@ const Synth = {
 
   // ---------- 樂器 ----------
   hz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
+  // v209：音比「起音加衰減」還短的時候，衰減走到一半就收掉。原本會先平平響著、結束那一刻突然掉下去、後面又冒出一小聲（箏、琵琶、揚琴聽起來像電子琴就是這個原因）
   env(g, t, a, peak, dec, sus, rel, end) {
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + a);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * sus), t + a + dec);
-    g.gain.setValueAtTime(Math.max(0.0001, peak * sus), end);
-    g.gain.exponentialRampToValueAtTime(0.0001, end + rel);
+    const p = g.gain, lo = (x) => Math.max(0.0001, x);
+    a = Math.min(a, Math.max(0.002, (end - t) * 0.6));
+    p.setValueAtTime(0.0001, t);
+    p.linearRampToValueAtTime(peak, t + a);
+    if (end < t + a + dec) p.exponentialRampToValueAtTime(lo(peak * Math.pow(sus, (end - t - a) / dec)), end);
+    else { p.exponentialRampToValueAtTime(lo(peak * sus), t + a + dec); p.setValueAtTime(lo(peak * sus), end); }
+    p.exponentialRampToValueAtTime(0.0001, end + rel);
+  },
+  // v209：撥弦樂器的一條弦。先算好一段「撥一下、自己慢慢停下來」的波形，之後每次彈同一個音直接放，比三個振盪器省，也比較像真的弦：
+  //   高的泛音先消失、低音留比較久、撥的位置和琴身的共鳴都在裡面。每個音做兩份，輪著用，連彈同一個音才不會一模一樣
+  //   t60 中音停下來要幾秒、br 指甲或琴槌的亮度（0～1）、damp 弦的悶度、pos 撥在弦的哪裡、len 留多長、two 兩條弦一起響（揚琴）、body 琴身共鳴 [頻率, Q, 量]
+  STRING: {
+    zheng: { t60: 3.0, br: 0.55, damp: 0.24, pos: 0.12, len: 2.6, body: [[230, 1.4, 0.5], [560, 1.8, 0.35]] },
+    pipa: { t60: 1.15, br: 0.72, damp: 0.3, pos: 0.2, len: 1.3, body: [[420, 2, 0.6], [1050, 2.4, 0.4]] },
+    yangqin: { t60: 1.9, br: 0.5, damp: 0.2, pos: 0.08, len: 1.9, two: 1.0022, body: [[300, 1.6, 0.4], [900, 2, 0.25]] },
+    guqin: { t60: 4.6, br: 0.3, damp: 0.36, pos: 0.22, len: 3.4, body: [[150, 1.6, 0.6], [340, 2, 0.4]] },
+    ruan: { t60: 1.7, br: 0.42, damp: 0.42, pos: 0.26, len: 1.8, body: [[190, 1.8, 0.7], [420, 2, 0.4]] },
+  },
+  strings: {}, strN: 0,
+  // 放在裡面一層（str、lap）：這些只給合成引擎自己用
+  str: {
+  make(kind, m) {
+    const S = Synth, k = kind + ':' + m, L = S.strings[k] || (S.strings[k] = { b: [], n: 0 });
+    const i = L.n++ % 2; L.at = ++S.strN;
+    if (L.b[i]) return L.b[i];
+    // 太久沒用的先丟掉，免得手機記憶體一直長
+    const ks = Object.keys(S.strings); if (ks.length > 150) ks.sort((a, b) => S.strings[a].at - S.strings[b].at).slice(0, 40).forEach((x) => delete S.strings[x]);
+    return (L.b[i] = S.str.buf(S.STRING[kind], m, 77 + m * 31 + i * 1013));
+  },
+  buf(D, m, seed) {
+    const S = Synth, sr = 24000, n = Math.floor(sr * D.len), out = new Float32Array(n), R = S.rng(seed); for (let i = 0; i < 9; i++) R();
+    const one = (f, v, pos) => {
+      // 弦來回一趟要幾格；繞一圈的濾波會多花一點時間，先扣掉，零頭用全通濾波補，音才準
+      const w = 2 * Math.PI * f / sr, d = D.damp * Math.min(1, 460 / f + 0.08), per = sr / f, lag = Math.atan2(d * Math.sin(w), 1 - d + d * Math.cos(w)) / w;
+      let N = Math.floor(per - lag - 0.3), fr = per - lag - N; const ap = (1 - fr) / (1 + fr);
+      const t60 = Math.min(D.len * 1.5, D.t60 * Math.pow(2, (60 - m) / 26)), g0 = Math.pow(10, -3 * per / sr / t60) / Math.sqrt((1 - d) * (1 - d) + d * d + 2 * d * (1 - d) * Math.cos(w)), g = Math.min(0.99995, g0);
+      const x = new Float32Array(N), y = new Float32Array(N), br = Math.min(0.95, D.br * (0.75 + f / 1600) + 0.06); let lp = 0, lp2 = 0, mean = 0;
+      for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) { lp += br * ((R() * 2 - 1) - lp); lp2 += br * (lp - lp2); x[i] = lp2; }
+      const p = Math.max(1, Math.round(N * pos)); for (let i = 0; i < N; i++) { y[i] = x[i] - x[(i - p + N) % N]; mean += y[i]; }
+      let e = 0; for (let i = 0; i < N; i++) { y[i] -= mean / N; e += y[i] * y[i]; } const k = v / Math.sqrt(e / N + 1e-9);
+      let j = 0, prev = 0, ax = 0, ay = 0;
+      for (let i = 0; i < n; i++) { const c = y[j]; out[i] += c * k; const z = g * ((1 - d) * c + d * prev); prev = c; ay = ap * z + ax - ap * ay; ax = z; y[j] = ay; if (++j >= N) j = 0; }
+    };
+    const f0 = S.hz(m); one(f0, D.two ? 0.72 : 1, D.pos); if (D.two) one(f0 * D.two, 0.6, D.pos * 1.3);
+    // 琴身：幾個共鳴，讓聲音有木箱的樣子
+    const dry = out.slice();
+    for (const [f, q, a] of D.body) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const x = dry[i], y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; out[i] += y * a * 2; } }
+    // 每個音調到一樣大聲（看前 0.12 秒），頭尾收乾淨
+    let e = 0; const h = Math.floor(sr * 0.12); for (let i = 0; i < h; i++) e += out[i] * out[i]; const k = 0.24 * Math.pow(2, (m - 60) / 60) / Math.sqrt(e / h + 1e-9), nf = Math.floor(sr * 0.25);
+    for (let i = 0; i < n; i++) { let v = out[i] * k * Math.min(1, i / 14); if (n - i < nf) v *= (n - i) / nf; out[i] = v; }
+    const b = S.ctx.createBuffer(1, n, sr); b.getChannelData(0).set(out); return b;
+  },
+  // 彈一個音：hold 秒以後手按住弦，聲音很快收掉。lp 琴音整體的亮度；bend 剛撥下去弦比較緊，音會高一點點再回來
+  pluck(kind, t, m, dur, hold, v, g, o, bend) {
+    const S = Synth, C = S.ctx, b = S.str.make(kind, m), s = C.createBufferSource(), e = C.createGain(), end = t + Math.min(hold, b.duration - 0.05);
+    s.buffer = b; s.connect(e); e.connect(g); e.gain.setValueAtTime(v, t); e.gain.setValueAtTime(v, end); e.gain.setTargetAtTime(0, end, 0.07);
+    if (!S.orn([[{ frequency: s.playbackRate }, 1]], t, 1, dur, o) && bend) { s.playbackRate.setValueAtTime(bend, t); s.playbackRate.exponentialRampToValueAtTime(1, t + 0.06); }
+    s.start(t); s.stop(Math.min(end + 0.5, t + b.duration)); return s;
+  },
   },
   osc(type, f, t, stop, dest, detune) {
     const o = Synth.ctx.createOscillator();
@@ -569,22 +624,14 @@ const Synth = {
   inst: {
     // 古箏：撥弦，亮音很快收掉
     zheng(t, m, dur, v, dest, o) {
-      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.35), lp = S.filt('lowpass', 2600, 0.7, g);
-      lp.frequency.setValueAtTime(Math.min(3000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(520, f * 1.5), t + 0.6);   // v28b：亮音收短、不嗡
-      const end = t + Math.min(Math.max(dur, 0.3), 1.6);
-      S.env(g, t, 0.004, 0.32 * v, 0.9, 0.15, 0.3, end);
-      const o1 = S.osc('sawtooth', f, t, end + 0.35, lp), o2 = S.osc('triangle', f * 2, t, end + 0.35, S.gn(0.6, lp), 4), o3 = S.osc('sine', f, t, end + 0.35, S.gn(0.45, g));
-      if (!S.orn([[o1, 1], [o2, 2], [o3, 1]], t, f, dur, o)) { o1.frequency.setValueAtTime(f * 1.012, t); o1.frequency.exponentialRampToValueAtTime(f, t + 0.05); }
+      const S = Synth, g = S.bus(dest, 0.35);
+      S.str.pluck('zheng', t, m, dur, Math.min(Math.max(dur * 1.5, 0.55), 2.3), 0.72 * v, g, o, 1.007);
     },
     // 琵琶：比古箏更脆、更短（v28b：改成三角波為主，加一點指甲撥弦聲，不再像電子聲）
     pipa(t, m, dur, v, dest, o) {
-      const S = Synth, f = S.hz(m), g = S.bus(dest, 0.25), lp = S.filt('lowpass', 2400, 0.8, g);
-      lp.frequency.setValueAtTime(Math.min(3400, f * 7), t); lp.frequency.exponentialRampToValueAtTime(Math.max(600, f * 1.6), t + 0.22);
-      const end = t + Math.min(Math.max(dur, 0.12), 0.7);
-      S.env(g, t, 0.002, 0.4 * v, 0.32, 0.12, 0.14, end);
-      const a = S.osc('triangle', f, t, end + 0.2, lp), b = S.osc('sawtooth', f, t, end + 0.2, S.gn(0.55, lp), 3);
-      S.orn([[a, 1], [b, 1]], t, f, dur, o);
-      S.puff(t, 'bandpass', 2200, 1.5, 0.001, 0.018, 0.05 * v, g);
+      const S = Synth, g = S.bus(dest, 0.25);
+      S.str.pluck('pipa', t, m, dur, Math.min(Math.max(dur * 1.2, 0.16), 1.1), 0.62 * v, g, o, 1.004);
+      S.puff(t, 'bandpass', 2000, 1.2, 0.001, 0.016, 0.045 * v, g);
     },
     // 笛子：明亮的氣音，帶顫音
     dizi(t, m, dur, v, dest, o) {
@@ -706,11 +753,13 @@ const Synth = {
     const chord = (s) => { const tones = []; s.replace(/([#b]?)([1-7])/g, (_, a, d) => { let m = pitch(a, +d, ''); const pv = tones[tones.length - 1]; if (!tones.length) { while (m >= T.do) m -= 12; } else { while (m <= pv) m += 12; if (T.close) while (m - 12 > pv) m -= 12; } tones.push(m); }); return tones; };
     const tone = (c, i) => c[i % c.length] + 12 * Math.floor(i / c.length);
     const put = (at, e) => { e.step = at.s + Math.floor(at.o); const fr = at.o - Math.floor(at.o); if (fr > 0.001) e.fr = fr; ev.push(e); };   // 不在格子上的音（三十二分音符、掃弦）記下小數
-    let bar0 = 0;
+    let bar0 = 0; const secs = [];
+    const tag = (from, p) => { for (let i = from; i < ev.length; i++) if (!ev[i].p) ev[i].p = p; };   // v209：這個音屬於哪一個聲部（旋律 m0、伴奏 a0、鑼鼓 d），每一輪換配器時要用
     (T.S || []).forEach((sec, si) => {
       const chs = sec.ch.trim().split(/\s+/).map(chord), n = chs.length, s0 = bar0 * 16;
+      const me = { at: s0, m: (sec.m || []).map((x, i) => ({ p: 'm' + i, inst: x[0] })), a: (sec.a || []).map((x, i) => ({ p: 'a' + i, low: x[4] === 'b' })) }; secs.push(me);
       // 旋律聲部
-      for (const [inst, v, oct, str, det] of sec.m || []) str.split('|').forEach((bs, b) => {
+      (sec.m || []).forEach(([inst, v, oct, str, det], mi) => { const e0 = ev.length; str.split('|').forEach((bs, b) => {
         if (b >= n || !bs.trim()) return;
         let off = 0;
         for (const tok of bs.trim().split(/\s+/)) {
@@ -726,10 +775,10 @@ const Synth = {
           off += len;
         }
         if (Math.abs(off - 16) > 0.001) Synth.warn.push(key + ' 段' + si + ' 第' + (b + 1) + '小節 ' + inst + '：長度 ' + off + '（應該是 16）');
-      });
+      }); tag(e0, 'm' + mi); });
       // 伴奏型（s：掃弦，和弦音一根一根很快地撥下去，最上面再加高八度）
-      for (const [inst, v, oct, pats, flag] of sec.a || []) {
-        const P = pats.split('|');
+      (sec.a || []).forEach(([inst, v, oct, pats, flag], ai) => {
+        const P = pats.split('|'), e0 = ev.length;
         for (let b = 0; b < n; b++) {
           const p = P[b % P.length], c = chs[b];
           for (let s = 0; s < 16; s++) {
@@ -742,12 +791,15 @@ const Synth = {
             else ev.push({ step, inst, m: tone(c, +ch) + 12 * oct, len, v: v * (s % 4 ? 0.85 : 1) });
           }
         }
-      }
+        tag(e0, 'a' + ai);
+      });
       // 鼓組（最後一小節換上過門）
+      const d0 = ev.length;
       for (let b = 0; b < n; b++) {
         const D = (sec.f && b === n - 1) ? Object.assign({}, sec.d, sec.f) : (sec.d || {});
         for (const k in D) { const P = D[k].split('|'), p = P[b % P.length]; for (let s = 0; s < 16; s++) if (VEL[p[s]]) ev.push({ step: s0 + b * 16 + s, inst: k, d: 1, v: VEL[p[s]] }); }
       }
+      tag(d0, 'd');
       (sec.hit || []).forEach(k => ev.push({ step: s0, inst: k, d: 1, v: k === 'gong' ? 0.5 : 0.9 }));   // 鑼本身很響，收一點
       bar0 += n;
     });
@@ -756,11 +808,40 @@ const Synth = {
     for (const [k, c, v] of T.fx || []) for (let i = 0; i < c; i++) ev.push({ step: Math.floor((i + R() * 0.8) * total / c), inst: k, d: 1, v });
     const steps = Array.from({ length: total }, () => []);
     for (const e of ev) { if (!Synth.inst[e.inst]) { Synth.warn.push(key + '：沒有「' + e.inst + '」這個樂器'); continue; } steps[e.step % total].push(e); }
-    return (Synth.songs[key] = { T, steps, bars: bar0 });
+    return (Synth.songs[key] = { T, steps, bars: bar0, secs, at: Object.fromEntries(secs.map((x, i) => [x.at, i])) });
   },
-  playEv(e, T, t, sp, dest) {
-    const f = Synth.inst[e.inst]; if (!f) return;
-    return e.d ? f(t, e.v, dest) : f(t, e.m, e.len * sp, e.v, dest, e.o);
+  // 演奏一個音。v209：真人不會每一下都剛好打在拍子上、一樣大力，所以時間差幾毫秒、輕重差一點；mix 是這一段這一輪的配器（下面的 mix）
+  playEv(e, T, t, sp, dest, mix) {
+    if (mix && mix.off[e.p]) return;
+    const w = mix && mix.swap[e.p], f = Synth.inst[w ? w[0] : e.inst]; if (!f) return;
+    const r = Math.random, tt = t + (r() - 0.4) * (e.d ? 0.007 : 0.014), v = e.v * (0.9 + r() * 0.2) * (w ? w[1] : 1);
+    return e.d ? f(tt, v, dest) : f(tt, e.m + (w ? w[2] || 0 : 0), e.len * sp, v, dest, e.o);
+  },
+  // v209：曲子第一輪照樂譜演奏；之後每一段都換一點樣子，免得一直聽到一模一樣的東西——
+  //  旋律偶爾換一樣樂器（撥弦換撥弦、吹拉換吹拉，大小補到差不多）、伴奏抽掉一兩個聲部、鑼鼓歇一下，偶爾只剩主奏和低音；
+  //  場景曲每一輪中間停幾秒，讓耳朵休息，有時跳過一段。戰鬥曲不停也不跳，只稍微換配器
+  SWAP: {
+    dizi: [['paixiao', 1.1], ['erhu', 0.85]], paixiao: [['dizi', 0.85], ['erhu', 0.75]], erhu: [['dizi', 1.1], ['xun', 1.1]], xun: [['paixiao', 1.1], ['erhu', 0.85]], xiao: [['xun', 0.8, -12], ['paixiao', 0.85, -12]],
+    zheng: [['yangqin', 1.2], ['pipa', 1.15]], pipa: [['yangqin', 1.05], ['ruan', 1.15]], yangqin: [['zheng', 0.78], ['pipa', 0.95]], guqin: [['ruan', 1], ['zheng', 0.68]], suona: [['erhu', 0.62]],
+  },
+  laps: {}, ALT: {},
+  lap: {
+  enter(tr, i) {
+    const S = Synth, r = Math.random, L = tr.song.secs;
+    if (i === 0 && tr.went) { S.laps[tr.key] = (S.laps[tr.key] || 0) + 1; if (tr.calm) tr.next += 1.8 + r() * 3.4; }
+    const again = tr.went || S.laps[tr.key]; tr.went = true;
+    if (again && tr.calm && L.length > 2 && i > 0 && i < L.length - 1 && !tr.hop && r() < 0.2) { tr.hop = true; i++; tr.step = L[i].at; } else tr.hop = false;
+    tr.mix = S.laps[tr.key] ? S.lap.mix(L[i], tr.calm) : null;
+  },
+  mix(sec, calm) {
+    const off = {}, swap = {}, r = Math.random, solo = calm && sec.m.length > 0 && r() < 0.18;
+    sec.a.forEach((x) => { if (!x.low && (solo || r() < (calm ? 0.3 : 0.15))) off[x.p] = 1; });
+    if (solo || (calm && r() < 0.3)) off.d = 1;
+    sec.m.forEach((x) => { const c = Synth.SWAP[x.inst]; if (c && r() < (calm ? 0.35 : 0.2)) swap[x.p] = c[Math.floor(r() * c.length)]; });
+    return { off, swap };
+  },
+  // 同一首場景曲在不同的地方、時候有不同的編法（見 audio-03 的 v209曲目）
+  alt(key) { const f = Synth.ALT[key], k = f && f(); return k && typeof SYN_TRACKS !== 'undefined' && SYN_TRACKS[k] ? k : key; },
   },
 
   // ---------- 播放：排程器 ----------
@@ -769,21 +850,23 @@ const Synth = {
     if (!SYN_TRACKS[key]) key = 'inn';
     if (!Synth.init()) return;
     Synth.resume();
-    if (Synth.cur === key && Synth.track) return;
+    const use = Synth.lap.alt(key);
+    if (Synth.cur === key && Synth.track && Synth.track.key === use) return;
     const C = Synth.ctx, t = C.currentTime;
     // v128：舊曲先淡出，新曲等一下才淡入（戰鬥曲快一點）
     const quick = typeof BGM_FIGHT !== 'undefined' && BGM_FIGHT.test(String(key));
     let t1 = t;
-    if (Synth.track) { const old = Synth.track; Synth.pos[Synth.cur] = old.step; Synth.fadeOut(old.g, t, quick ? 0.12 : 0.22); t1 = t + (quick ? 0.35 : 0.75); }
+    if (Synth.track) { const old = Synth.track; Synth.pos[old.key] = old.step; Synth.fadeOut(old.g, t, quick ? 0.12 : 0.22); t1 = t + (quick ? 0.35 : 0.75); }
     const tIn = t1 + (quick ? 0.6 : 1.3);
-    const song = Synth.compose(key); if (!song || !song.steps.length) return;
+    const song = Synth.compose(use); if (!song || !song.steps.length) return;
     const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.0001, t1); g.gain.linearRampToValueAtTime(song.T.gain || 1, tIn); g.connect(Synth.music);
     // 這首曲子自己的殘響線：跟著淡入淡出（Synth.mverb 在音量之後，靜音時回音也一起靜音）
     const rv = Synth.mverb || Synth.verb;
     g._wet = C.createGain(); g._wet.gain.setValueAtTime(0.0001, t); g._wet.gain.setValueAtTime(0.0001, t1); g._wet.gain.linearRampToValueAtTime(song.T.gain || 1, tIn); g._wet.connect(rv);
     if (song.T.wet) { const w = C.createGain(); w.gain.value = song.T.wet; g.connect(w); w.connect(rv); g._w = w; }   // 這首多加的殘響（坑道、墓室、深海）
     const restart = typeof BGM_RESTART !== 'undefined' && BGM_RESTART.includes(key);
-    Synth.track = { key, song, g, step: restart ? 0 : (Synth.pos[key] || 0) % song.steps.length, next: t1 + 0.12 };
+    if (restart) Synth.laps[use] = (Synth.laps[use] ?? -1) + 1;   // 每次從頭放的曲子（戰鬥），第二次開始就換配器
+    Synth.track = { key: use, song, g, step: restart ? 0 : (Synth.pos[use] || 0) % song.steps.length, next: t1 + 0.12, calm: !quick && !/^(arena|cook|emperor|settle)$/.test(key) };
     Synth.cur = key;
     if (!Synth.timer) Synth.timer = setInterval(Synth.tick, 25);
   },
@@ -791,7 +874,7 @@ const Synth = {
     if (Synth.timer) { clearInterval(Synth.timer); Synth.timer = null; }   // 沒有曲子在放，排程器也停下（play 會再開）
     if (!Synth.track || !Synth.ctx) { Synth.cur = null; return; }
     const old = Synth.track, t = Synth.ctx.currentTime;
-    Synth.pos[Synth.cur] = old.step;
+    Synth.pos[old.key] = old.step;
     Synth.fadeOut(old.g, t, 0.3);
     Synth.track = null; Synth.cur = null;
   },
@@ -805,50 +888,21 @@ const Synth = {
     const C = Synth.ctx, T = tr.song.T, sp = 60 / T.bpm / 4;
     if (tr.next < C.currentTime - 0.5) tr.next = C.currentTime + 0.05;   // 分頁在背景太久：跳過
     while (tr.next < C.currentTime + 0.15) {
+      const i = tr.song.at[tr.step];
+      if (i != null) { if (tr.went && Synth.lap.alt(Synth.cur) !== tr.key) { Synth.play(Synth.cur); return; } Synth.lap.enter(tr, i); }
       const swing = (T.swing && tr.step % 2) ? sp * T.swing : 0;
-      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing + (e.fr ? e.fr * sp : 0), sp, tr.g); } catch (err) { Dbg.err(err); } }
+      for (const e of tr.song.steps[tr.step]) { try { Synth.playEv(e, T, tr.next + swing + (e.fr ? e.fr * sp : 0), sp, tr.g, tr.mix); } catch (err) { Dbg.err(err); } }
       tr.step = (tr.step + 1) % tr.song.steps.length;
       tr.next += sp;
     }
   },
 
   // ---------- 音效 ----------
-  SFX_GAP: { hit: 70, crit: 70, hurt: 90, tick: 40, skill: 120, pickup: 80, kill: 80 },
-  sfx(name) {
-    // v180：看音效自己的開關和音量（原本看音樂的，把音樂關掉時銅板、敲門這些聲音會跟著不見）；跟其他音效走同一條有音量保護的線
-    if (Snd180.quiet() || !Sfx.ready()) return;
-    const now = performance.now(), gap = Synth.SFX_GAP[name] || 150;
-    if (Synth.last[name] && now - Synth.last[name] < gap) return;
-    Synth.last[name] = now;
-    const S = Synth, I = S.inst, t = S.ctx.currentTime + 0.01, d = S.uiBus || (S.uiBus = S.gn(0.8, Sfx.bus));   // 0.8：多過一道保護會大聲一點，扣回來
-    const seq = (inst, notes, step, v) => notes.forEach((m, i) => I[inst](t + i * step, m, step * 1.6, v || 1, d));
-    switch (name) {
-      case 'tick': I.wood(t, 0.35, d, true); break;
-      case 'open': I.bell(t, 91 - 12, 1, 0.9, d); I.bell(t + 0.16, 88 - 12, 1, 0.8, d); break;
-      case 'coin': seq('bell', [84, 91], 0.07, 0.6); break;
-      case 'hit': { const g = S.bus(d); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); S.noiseSrc(t, 0.12, S.filt('bandpass', 1400, 1.1, g), 1, 'pink'); const g2 = S.bus(d), dr = S.drive('soft', g2); g2.gain.setValueAtTime(0.34, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.13); const o = S.osc('sine', 240, t, t + 0.14, dr); o.frequency.exponentialRampToValueAtTime(75, t + 0.12); break; }
-      case 'crit': { const g = S.bus(d, 0.35); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); S.noiseSrc(t, 0.18, S.filt('bandpass', 1800, 0.85, g), 1, 'pink'); const g2 = S.bus(d, 0.45); g2.gain.setValueAtTime(0.14, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); [1760, 1766, 2642, 4120].forEach((f, i) => S.osc('sine', f, t + (i > 1 ? 0.015 : 0), t + 0.44 - i * 0.06, S.gn(0.45 / (1 + i * 0.5), g2))); break; }
-      case 'skill': { const g = S.bus(d, 0.4), bp = S.filt('bandpass', 420, 2.2, g); bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.25); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.36, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); S.noiseSrc(t, 0.35, bp, 1, 'pink'); I.zheng(t + 0.06, 79, 0.4, 0.8, d); break; }
-      case 'hurt': { const g = S.bus(d), dr = S.drive('soft', g); g.gain.setValueAtTime(0.46, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); const o = S.osc('sine', 155, t, t + 0.25, dr); o.frequency.exponentialRampToValueAtTime(48, t + 0.2); S.noiseSrc(t, 0.14, S.filt('lowpass', 950, 1, g), 1, 'pink'); break; }
-      case 'heal': seq('bell', [72, 76, 79, 84], 0.07, 0.7); break;
-      case 'levelup': seq('zheng', [67, 69, 72, 74, 76, 79], 0.06, 1); I.bell(t + 0.38, 84, 1, 0.9, d); break;
-      case 'learn': seq('bell', [76, 79, 84], 0.1, 0.8); break;
-      case 'floor': I.gong(t, 0.35, d); break;
-      case 'encounter': I.dizi(t, 69, 0.12, 0.9, d); I.dizi(t + 0.13, 75, 0.25, 0.9, d); I.taiko(t, 0.6, d); break;
-      case 'boss': I.gong(t, 1, d); I.taiko(t, 1, d); I.taiko(t + 0.25, 0.8, d); I.taiko(t + 0.5, 1, d); break;
-      case 'charge': { const g = S.bus(d, 0.3), bp = S.filt('bandpass', 200, 4, g); bp.frequency.setValueAtTime(200, t); bp.frequency.exponentialRampToValueAtTime(1800, t + 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); S.noiseSrc(t, 0.72, bp); break; }
-      case 'kill': I.wood(t, 0.6, d); I.bell(t + 0.04, 84, 0.2, 0.4, d); break;
-      case 'win': seq('zheng', [72, 76, 79, 84], 0.09, 1); I.bell(t + 0.36, 88, 1, 0.8, d); I.cymbal(t + 0.36, 0.7, d); break;
-      case 'lose': seq('xiao', [72, 70, 67, 63], 0.22, 1); break;
-      case 'pickup': seq('bell', [88, 93], 0.06, 0.55); break;
-      case 'bad': seq('pipa', [62, 61], 0.12, 0.7); break;
-      case 'event': I.bell(t, 79, 1, 0.6, d); break;
-      case 'chime': seq('bell', [79, 84], 0.09, 0.6); break;
-      case 'achv': seq('zheng', [72, 76, 79, 84, 88], 0.07, 1); I.bell(t + 0.35, 91, 1, 1, d); I.cymbal(t + 0.35, 0.5, d); break;
-      case 'duel': I.gong(t, 0.7, d); I.taiko(t + 0.05, 0.8, d); break;
-      case 'clatter': [0, 0.07, 0.16].forEach((k, i) => { const g = S.bus(d); g.gain.setValueAtTime(0.3 - i * 0.08, t + k); g.gain.exponentialRampToValueAtTime(0.0001, t + k + 0.09); S.noiseSrc(t + k, 0.1, S.filt('bandpass', 4200 - i * 600, 1.4, g), 1); }); break;   // v147：碗盤摔破
-      case 'knock': [0, 0.17, 0.34].forEach((k) => I.wood(t + k, 0.75, d, true)); break;   // v147：咚咚咚的敲門聲（來訪的人站在客棧門外）
-    }
+// v209：這裡原本有二十幾個手寫的舊音效，都換成音效庫（audio-02、audio-03 的 Sfx.lib）的新版本了，這裡只負責照名字找
+  // dl 晚幾秒、v 另外再大或再小幾倍；第二個參數是文字（'log'）的時候是記錄文字觸發的，外層（audio-02）看完就用不到了
+  sfx(name, dl, v) {
+    const k = Sfx.lib[name] ? name : SFX_ALIAS[name];
+    if (k) Sfx.play(k, typeof dl === 'number' ? dl : 0, v);
   },
 };
 
@@ -858,7 +912,7 @@ const Synth = {
     const l0 = Layers.below('Explore.log', 'synth', Explore);
     Layers.add('Explore.log', 'synth', function (text, cls) {
       const out = l0.apply(this, arguments);
-      if (!Explore.headless && typeof text === 'string') {
+      if (!Explore.headless && typeof text === 'string' && !Act180.log(text, cls)) {   // v209：先看有沒有專屬的聲音（audio-03 的 Act180.LOG、RES）
         let s = null;
         if (/升到了 Lv/.test(text)) s = 'levelup';
         else if (/習得新技能/.test(text)) s = 'learn';
@@ -868,7 +922,7 @@ const Synth = {
         else if (/擊退了/.test(text) && cls === 'good') s = 'win';
         else if (/倒下了！/.test(text)) s = 'kill';
         else if (/蓄力/.test(text)) s = 'charge';
-        else if (/(?:生命|體力)耗盡/.test(text)) s = 'lose';
+        else if (/(?:生命|體力)耗盡|大家都倒下了|最後一個人也倒下了|再也撐不住了/.test(text)) s = 'lose';
         else if (cls === 'hurt') s = 'hurt';
         else if (/回復/.test(text) && cls === 'good') s = 'heal';
         else if (cls === 'skill') s = /會心/.test(text) ? 'crit' : 'skill';
@@ -884,7 +938,7 @@ const Synth = {
   }
   if (typeof Achv !== 'undefined' && Achv.give) {
     const g0 = Layers.below('Achv.give', 'synth', Achv);
-    Layers.add('Achv.give', 'synth', function () { const ok = g0.apply(this, arguments); if (ok) Synth.sfx('achv'); return ok; }, Achv);
+    Layers.add('Achv.give', 'synth', function () { const ok = g0.apply(this, arguments); if (ok) Act180.done('achv'); return ok; }, Achv);
   }
 })();
 // 瀏覽器規定：要在點擊當下建立／喚醒音訊
@@ -892,21 +946,27 @@ if (typeof window !== 'undefined') ['pointerdown', 'keydown', 'touchstart'].forE
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
   const t0 = Layers.below('UI.toast', 'synth', UI);
-  Layers.add('UI.toast', 'synth', function (msg, cls) { const out = t0.apply(this, arguments); if (cls === 'good') Synth.sfx('chime'); else if (cls === 'bad') Synth.sfx('deny'); return out; }, UI);
+  Layers.add('UI.toast', 'synth', function (msg, cls) {
+    const out = t0.apply(this, arguments);
+    // v209：晚一步才響。同一件事已經有自己的聲音（打鐵、搗藥、銅錢……）就不再加「叮」，兩聲疊在一起聽不清楚
+    if (cls === 'good' || cls === 'bad') setTimeout(() => { if (Act180.free(cls === 'bad')) Synth.sfx(cls === 'bad' ? 'deny' : 'chime'); }, 0);
+    return out;
+  }, UI);
   const clickSfx = (a) => {
     Synth.actSounded = true;
-    if (a === 'open') Synth.sfx('open');
-    else if (a === 'buy' || a === 'sell' || a === 'sellCurio' || a === 'upgrade') Synth.sfx('coin');
-    else Synth.sfx(Act180.BTN[a] || 'tick');   // v180：收成、播種、睡覺有自己的聲音（audio-03）
+    const n = Act180.BTN[a];   // v180：有自己聲音的按鈕（audio-03）
+    if (n && !/^ui_/.test(n)) Act180.done(n); else Synth.sfx(n || 'tick');
   };
   UI.onAct(null, function (a, _ds, _el, next) { clickSfx(a); return next(); }, 'synth.js');
   // 外層的掛鉤先處理掉、沒有傳到這一層的按鈕（配藥、寶珠、服丹、選單格……）也要有點擊聲：
   // 點擊一開始先歸零，按鈕處理完以後還沒響過就補響
-  window.addEventListener('click', () => { Synth.actSounded = false; }, true);
+  let cash = null;
+  window.addEventListener('click', () => { Synth.actSounded = false; cash = G && G.money; }, true);
   window.addEventListener('click', (e) => {
-    if (Synth.actSounded) return;
-    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
-    if (el && !el.disabled && el.dataset.act) clickSfx(el.dataset.act);
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null, a = el && !el.disabled && el.dataset.act;
+    if (a && !Synth.actSounded) clickSfx(a);
+    // v209：按完以後錢變了就是銅錢聲。原本只有買食材、賣古玩有，買菜譜、珍稀食材、兵器、丹藥都沒有；錢不夠沒買成的也不會響
+    if (a && G && Number.isFinite(cash) && G.money !== cash && !/^(open|sleep|continue|startNamed)$/.test(a) && Act180.free()) Act180.done('coin');
   });
 });
 
@@ -967,20 +1027,14 @@ Object.assign(Synth.inst, {
   },
   // 揚琴：竹槌敲鋼弦，清脆帶一點金屬尾音
   yangqin(t, m, dur, v, dest, o) {
-    const S = Synth, f = S.hz(m), g = S.bus(dest, 0.4), end = t + Math.min(Math.max(dur, 0.25), 1.1);
-    S.env(g, t, 0.002, 0.3 * v, 0.5, 0.12, 0.2, end);
-    const a = S.osc('triangle', f, t, end + 0.25, g), b = S.osc('sine', f * 2, t, end + 0.25, S.gn(0.45, g), 5), c = S.osc('sine', f * 4.02, t, t + 0.12, S.gn(0.1, g));
-    S.orn([[a, 1], [b, 2], [c, 4.02]], t, f, dur, o);
-    S.puff(t, 'bandpass', 3200, 1, 0.001, 0.018, 0.04 * v, g);
+    const S = Synth, g = S.bus(dest, 0.4);
+    S.str.pluck('yangqin', t, m, dur, Math.min(Math.max(dur * 1.4, 0.4), 1.6), 0.5 * v, g, o);
+    S.puff(t, 'bandpass', 2600, 1, 0.001, 0.014, 0.03 * v, g);
   },
   // 古琴：低沉的撥弦，餘韻很長，尾巴帶一點吟猱
   guqin(t, m, dur, v, dest, o) {
-    const S = Synth, f = S.hz(m), g = S.bus(dest, 0.5), end = t + Math.min(Math.max(dur, 0.6), 2.6);
-    const lp = S.filt('lowpass', 1500, 1, g); lp.frequency.setValueAtTime(1700, t); lp.frequency.exponentialRampToValueAtTime(420, t + 0.9);
-    S.env(g, t, 0.004, 0.32 * v, 1.4, 0.2, 0.5, end);
-    const a = S.osc('triangle', f, t, end + 0.6, lp), b = S.osc('sawtooth', f, t, end + 0.6, S.gn(0.3, lp));
-    if (!S.orn([[a, 1], [b, 1]], t, f, dur, o)) [a, b].forEach(x => { x.frequency.setValueAtTime(f * 1.02, t); x.frequency.exponentialRampToValueAtTime(f, t + 0.09); });
-    if (dur > 0.5) S.vib([a, b], t, end + 0.6, 4.2, f * 0.009, 0.35);
+    const S = Synth, g = S.bus(dest, 0.5), hold = Math.min(Math.max(dur * 1.3, 1), 3.2), s = S.str.pluck('guqin', t, m, dur, hold, 0.6 * v, g, o, 1.014);
+    if (dur > 0.5) S.vib([{ frequency: s.playbackRate }], t, t + hold, 4.2, 0.0075, 0.4);   // 左手在弦上輕輕揉
   },
   // 古琴泛音：輕觸琴弦的空靈聲
   fan(t, m, dur, v, dest) {
@@ -1024,12 +1078,8 @@ Object.assign(Synth.inst, {
   },
   // 阮：圓圓的撥弦，彈低音和節奏
   ruan(t, m, dur, v, dest, o) {
-    const S = Synth, f = S.hz(m), g = S.bus(dest, 0.12), lp = S.filt('lowpass', 1200, 0.8, g);
-    lp.frequency.setValueAtTime(Math.min(2200, f * 10), t); lp.frequency.exponentialRampToValueAtTime(Math.max(250, f * 2), t + 0.35);
-    const end = t + Math.min(Math.max(dur, 0.15), 0.9);
-    S.env(g, t, 0.003, 0.34 * v, 0.5, 0.25, 0.12, end);
-    const a = S.osc('triangle', f, t, end + 0.15, lp), b = S.osc('sawtooth', f, t, end + 0.15, S.gn(0.4, lp), -4);
-    S.orn([[a, 1], [b, 1]], t, f, dur, o);
+    const S = Synth, g = S.bus(dest, 0.12);
+    S.str.pluck('ruan', t, m, dur, Math.min(Math.max(dur * 1.1, 0.2), 1.2), 0.62 * v, g, o, 1.005);
   },
   // 編鐘：青銅鐘，一口鐘同時有兩個音（差小三度），尾音很長
   bianzhong(t, m, dur, v, dest) {

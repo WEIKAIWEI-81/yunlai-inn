@@ -803,7 +803,7 @@ const Delve = {
     [{ text: '取消' }, { text: D.ids.length < 2 ? '至少選兩人' : '出發', cls: 'primary', disabled: D.ids.length < 2, keep: true, fn: () => {
       if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }
       if (!Delve.send(D.area, D.fi, D.ids, D.slot)) { UI.toast('這一隊排不出去', 'bad'); return; }
-      UI.closeModal(); UI.toast(`冒險隊出發前往${DUNGEONS[D.area].name}！`, 'good'); Delve.draft = null; Delve.refresh();
+      Act180.done('in_pack'); UI.closeModal(); UI.toast(`冒險隊出發前往${DUNGEONS[D.area].name}！`, 'good'); Delve.draft = null; Delve.refresh();
     } }], { wide: true, cls: 'dv-modal' });
   },
   refresh() { if (UI.renderTabBody) UI.renderTabBody(); if (typeof Game !== 'undefined' && Game.refreshIdle) Game.refreshIdle(); if (UI.renderFeedPrep && Game.phase === 'prep') UI.renderFeedPrep(); },
@@ -1151,6 +1151,7 @@ const Kid = {
     if (a === 'kidTrade') {
       const t = Kid.trade(+ds.i);
       if (!t) { UI.toast('還換不了', 'bad'); return Kid.modal(); }
+      Act180.done('in_goods');
       UI.toast(`換到了：${t}`, 'good');
       if (UI.renderTop) UI.renderTop();
       if (UI.renderNight && Game.phase === 'night') UI.renderNight();
@@ -1311,7 +1312,7 @@ const SHOW_TRAIT = {
   //   所以 v32anim 畫完招牌動作也會呼叫這裡（原本從 v157 起道具和 v160 的雙人效果都沒畫出來）
   Stage.props = function (g, e, sim) {
     if (!e || e.job !== 'perform' || e.kind !== 'worker') return;
-    try { (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, Show157.clock(e)); if (e.duoL) Duo160.draw(sim || Sim, g, e); } catch (err) { Dbg.err(err); }   // v160：兩個人同台，左邊那位畫完再畫兩人合起來的效果；v161：用現實的秒數
+    try { InnSnd.show(e, Show157.clock(e)); (SHOW_ANIM[e.id] || SHOW_ANIM._)(g, e, Show157.clock(e)); if (e.duoL) Duo160.draw(sim || Sim, g, e); } catch (err) { Dbg.err(err); }   // v160：兩個人同台，左邊那位畫完再畫兩人合起來的效果；v161：用現實的秒數
     g.globalAlpha = 1;
   };
   // 表演安排的提示：列出每個人的招牌

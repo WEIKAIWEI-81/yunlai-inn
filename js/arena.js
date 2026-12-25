@@ -144,6 +144,7 @@ const Arena = {
     r.over = true; r.won = won;
     if (won) { r.battle = null; Explore.anim.enemyDie = EX_DIE_FADE; Explore.anim.dying = { id: b.id }; Explore.mon(b.id, 'die'); }
     else if (r.battle) r.battle.actor = null;
+    Act180.say(won ? 'duel' : 'duel_lost', 1, 0.5); if (won) Act180.say('cheer', 1, 1.2);   // v209
     Explore.log(won ? `${b.name}收住架勢，拱手認輸！` : `大家的力氣都用完了，${b.name}收手笑了笑。`, won ? 'good' : 'bad');
     const exp = Math.round(b.exp * (won ? 1 : 0.3));
     Explore.giveExp(exp);

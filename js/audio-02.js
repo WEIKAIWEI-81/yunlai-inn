@@ -36,7 +36,7 @@ const Sfx = {
   },
   has(name) { return !!Sfx.lib[name]; },
   // 播一個音效。delay：幾秒後才響（配合特效的錯開）
-  play(name, delay) {
+  play(name, delay, vol) {   // vol：這一次另外再大或再小幾倍（v209）
     const fn = Sfx.lib[name];
     if (!fn) return false;
     try {
@@ -50,12 +50,26 @@ const Sfx = {
       // 短時間內疊太多聲音：後面的自動小聲一點，再多就不響（v180：照真正響的時間算，見 audio-03 的 Snd180.slot）
       const n = Snd180.slot(now, delay, name);
       if (n < 0) return false;
-      const C = Synth.ctx, g = Snd180.out((0.93 + Math.random() * 0.14) / Math.sqrt(1 + n * 0.6));
+      const C = Synth.ctx, g = Snd180.out((0.93 + Math.random() * 0.14) * (Sfx.VOL[name] ?? 1) * (vol ?? 1) / Math.sqrt(1 + n * 0.6));
       Snd180.duck(name, delay);
-      fn(C.currentTime + 0.012 + Math.max(0, delay || 0), g);
+      Sfx.rnd.vary(name, fn, () => fn(C.currentTime + 0.012 + Math.max(0, delay || 0), g));
       setTimeout(() => Snd180.off(g), 6000 + (delay || 0) * 1000);
       return true;
     } catch (e) { return false; }
+  },
+
+  // v209：同一個聲音每次響都差一點，才不會像同一段錄音一直重播。
+  //  整個聲音一起高一點或低一點（vp）：有旋律的只動 0.5%，其他的動 4%；下面每個零件的長短、大小、音色再各自動一點
+  vp: 1, tuned: {}, hurtT: 0,
+  rnd: {
+  vary(name, fn, go) {
+    const T = Sfx.tuned[name] ?? (Sfx.tuned[name] = /hz\(|notes\(|\.(bell|zheng|pipa|xiao|dizi)\(/.test(String(fn.src || fn)));
+    Sfx.vp = 1 + (Math.random() - 0.5) * (T ? 0.01 : 0.08);
+    try { return go(); } finally { Sfx.vp = 1; }
+  },
+  j(a) { return 1 + (Math.random() - 0.5) * 2 * a; },
+  // 妖物出手的事件比「有沒有閃開」早一步送出來，所以挨打聲等這一刻的事都講完再放；中間有人閃開（dodge）就取消
+  hurt(dl) { Sfx.hurtT = setTimeout(() => Sfx.play('hurt', dl), 0); },
   },
 
   // ---------- 合成用的小零件 ----------
@@ -63,10 +77,11 @@ const Sfx = {
   nz(d, t, dur, o) {
     const S = Synth, g = S.bus(d, o.wet || 0);
     const out = o.drive ? S.drive(o.drive, g) : g;
-    const f = S.filt(o.type || 'bandpass', Math.max(20, o.f0 || 1000), o.q || 1, out);
-    if (o.f1) { f.frequency.setValueAtTime(Math.max(20, o.f0 || 1000), t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + (o.sw || dur)); }
+    const k = Sfx.vp * Sfx.rnd.j(0.05), f0 = Math.max(20, (o.f0 || 1000) * k); dur *= Sfx.rnd.j(0.07);
+    const f = S.filt(o.type || 'bandpass', f0, o.q || 1, o.type === 'highpass' ? S.filt('lowpass', Math.max(5200, f0 * 1.6), 0.5, out) : out);   // v209：滋啦、蒸氣、玻璃渣最上面那一段（最刺耳的）收掉
+    if (o.f1) { f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 * k), t + (o.sw || dur)); }
     if (o.jit && S.jitter) S.jitter(f.frequency, t, dur, o.jit[0], o.jit[1]);
-    const a = Math.min(o.a || 0.004, dur * 0.9), v = o.v || 0.3;
+    const a = Math.min(o.a || 0.004, dur * 0.9), v = (o.v || 0.3) * Sfx.rnd.j(0.14);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     const kind = o.kind || (o.type === 'highpass' ? 'white' : (o.type === 'lowpass' || (o.f0 && o.f0 < 2000)) ? 'pink' : 'white');
     S.noiseSrc(t, dur, f, o.rate, kind);
@@ -74,16 +89,16 @@ const Sfx = {
   },
   // 單一振盪器（支援自訂生物波形、滑音、FM、飽和與自然抖動）
   tone(d, t, dur, o) {
-    const S = Synth, C = S.ctx, g = S.bus(d, o.wet || 0);
-    const a = Math.min(o.a || 0.003, dur * 0.9), v = o.v || 0.3;
+    const S = Synth, C = S.ctx, g = S.bus(d, o.wet || 0); dur *= Sfx.rnd.j(0.05);
+    const a = Math.min(o.a || 0.003, dur * 0.9), v = (o.v || 0.3) * Sfx.rnd.j(0.09);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let dest = g;
     if (o.lp) dest = S.filt('lowpass', o.lp, 0.7, dest);
     if (o.hp) dest = S.filt('highpass', o.hp, 0.7, dest);
     if (o.drive) dest = S.drive(o.drive, dest);
-    const f0 = Math.max(12, o.f0 || 220);
+    const f0 = Math.max(12, (o.f0 || 220) * Sfx.vp);
     const osc = S.osc(o.type || 'sine', f0, t, t + dur, dest, o.det);
-    if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(12, o.f1), t + (o.sw || dur));
+    if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(12, o.f1 * Sfx.vp), t + (o.sw || dur));
     if (o.fm) {
       const m = C.createOscillator(), mg = C.createGain(), idx = f0 * o.fm[1];
       m.frequency.setValueAtTime(Math.max(1, f0 * o.fm[0]), t);
@@ -100,15 +115,26 @@ const Sfx = {
     exc.gain.setValueAtTime(0.0001, t); exc.gain.linearRampToValueAtTime(v || 0.3, t + Math.min(0.0008, ed * 0.3)); exc.gain.exponentialRampToValueAtTime(0.0001, t + ed);
     S.noiseSrc(t, ed + 0.01, exc, 1, kind || 'white');
     for (const [f, q, g] of modes) {
-      const ff = Math.max(40, Math.min(14000, f)), qq = q || 14;
+      const ff = Math.max(40, Math.min(14000, f * Sfx.vp * Sfx.rnd.j(0.02))), qq = q || 14;
       const comp = Math.min(11, Math.sqrt(nyq / Math.max(35, ff / qq)) * 0.56);
-      const bp = S.filt('bandpass', ff, qq, S.gn((g || 1) * comp, out));
+      const bp = S.filt('bandpass', ff, qq, S.gn((g || 1) * comp * Sfx.rnd.j(0.2), out));
       exc.connect(bp);
     }
   },
   // 金屬聲：敲擊瞬態＋微失諧拍頻泛音，聽起來像真正的鋼刃或青銅器
+  // v209：高的刀劍聲（1700 以上）原本幾乎只有一根純音，聽起來是「嗶」。真的鋼片同時有好幾個不成比例的音，越高的停得越快，
+  //  所以改成七個疊在一起、每次高低都差一點，再加一小片刀鋒擦過去的沙沙聲；鈴、磬、星星那種有音高的（倍數是 2）照舊，只是越高越小聲
+  STEEL: [[0.46, 0.34, 0.8], [0.71, 0.5, 1], [1, 0.5, 0.9], [1.19, 0.42, 0.75], [1.52, 0.4, 0.6], [1.87, 0.3, 0.45], [2.43, 0.22, 0.32]],
   clang(d, t, f, dur, v, wet, ratios) {
     const rs = ratios || [1, 2.76, 5.4, 8.93];
+    if (f > 1700 && Math.abs(rs[1] - 2) > 0.03) {
+      const w = v * Math.pow(1700 / f, 0.35);
+      Sfx.nz(d, t, 0.014, { f0: Math.min(6500, f * 1.8), q: 1.6, v: w * 1.1, a: 0.0006, kind: 'white' });
+      Sfx.nz(d, t + 0.004, Math.max(0.05, dur * 0.4), { f0: Math.min(5200, f * 1.5), f1: Math.min(4200, f * 1.2), q: 2.2, v: w * 0.55, a: 0.006, kind: 'pink', wet: (wet || 0) * 0.5 });
+      for (const [r, a, l] of Sfx.STEEL) Sfx.tone(d, t, dur * l, { type: 'sine', f0: f * r * Sfx.rnd.j(0.025), v: w * a * 0.8, a: 0.0015, wet: wet || 0 });
+      return;
+    }
+    if (f > 2000) v *= Math.pow(2000 / f, 0.6);
     Sfx.nz(d, t, 0.012, { f0: Math.min(9000, f * 2.2), q: 4.5, v: v * 0.9, a: 0.0006, kind: 'white' });
     rs.forEach((r, i) => {
       const fd = dur / (1 + i * 0.58), vv = v / (1 + i * 0.82);
@@ -133,7 +159,8 @@ const Sfx = {
     Sfx.tone(d, t, du, { f0: f, f1: f * 1.88, sw: du * 0.85, v: v || 0.14, a: 0.0025, wet: wet || 0.12 });
     Sfx.nz(d, t, 0.006, { f0: Math.min(7000, f * 2.8), q: 5, v: (v || 0.14) * 0.35, a: 0.0006, kind: 'white' });
   },
-  notes(d, t, inst, list, step, v) { list.forEach((m, i) => Synth.inst[inst](t + i * step, m, step * 1.6, v || 1, d)); },
+  notes(d, t, inst, list, step, v) { list.forEach((m, i) => Synth.inst[inst](t + i * step * Sfx.rnd.j(i ? 0.06 : 0), m, step * 1.6, (v || 1) * Sfx.rnd.j(0.14), d)); },
+  VOL: {},   // v209：哪個音效要大一點、小一點（audio-03 的 v209音效）
 
   lib: {},
 };
@@ -300,9 +327,9 @@ const Sfx = {
   };
   L.boss_in = (t, d) => { const i = I(); i.gong(t, 1, d); i.taiko(t, 1, d); i.taiko(t + 0.22, 0.8, d); i.taiko(t + 0.44, 1, d); tone(d, t, 1.25, { type: 'rasp', f0: 49, f1: 65, v: 0.16, lp: 280, a: 0.45, drive: 'soft' }); nz(d, t, 1.1, { type: 'lowpass', f0: 200, v: 0.24, a: 0.35, kind: 'brown' }); };
   L.boss_ko = (t, d) => { L.ko(t, d); nz(d, t + 0.2, 1.15, { type: 'lowpass', f0: 1800, f1: 75, v: 0.42, wet: 0.45, a: 0.02, kind: 'brown', drive: 'soft' }); thump(d, t + 0.2, 82, 24, 1.05, 0.62); const i = I(); i.gong(t + 0.5, 0.8, d); notes(d, t + 0.9, 'zheng', [67, 72, 76, 79, 84], 0.09, 1); i.cymbal(t + 1.35, 0.7, d); };
-  L.win = (t, d) => { notes(d, t, 'zheng', [72, 76, 79, 84], 0.085, 1); const i = I(); i.bell(t + 0.34, 88, 1, 0.8, d); i.cymbal(t + 0.34, 0.6, d); i.taiko(t, 0.6, d); };
+  L.win = (t, d) => { const k = U.pick([[72, 76, 79, 84], [67, 72, 76, 79], [69, 72, 76, 81], [72, 74, 79, 84]]); notes(d, t, 'zheng', k, 0.085, 1); const i = I(); i.bell(t + 0.34, k[2], 1, 0.7, d); i.cymbal(t + 0.34, 0.6, d); i.taiko(t, 0.6, d); };
   L.lose = (t, d) => { notes(d, t, 'xiao', [72, 70, 67, 63], 0.22, 1); thump(d, t + 0.7, 80, 40, 0.6, 0.3); };
-  L.levelup = (t, d) => { notes(d, t, 'zheng', [67, 69, 72, 74, 76, 79], 0.055, 1); I().bell(t + 0.36, 84, 1, 0.9, d); nz(d, t, 0.5, { f0: 800, f1: 5200, q: 2, v: 0.08, a: 0.35, kind: 'pink' }); };
+  L.levelup = (t, d) => { const k = U.pick([[67, 69, 72, 74, 76, 79], [64, 67, 69, 72, 74, 76], [69, 72, 74, 76, 79, 81]]); notes(d, t, 'zheng', k, 0.055, 1); I().bell(t + 0.36, k[5], 1, 0.7, d); nz(d, t, 0.5, { f0: 800, f1: 5200, q: 2, v: 0.08, a: 0.35, kind: 'pink' }); };
   L.qi_out = (t, d) => { nz(d, t, 0.36, { type: 'bandpass', f0: 2400, f1: 520, q: 1.4, v: 0.2, a: 0.015, kind: 'pink' }); tone(d, t, 0.32, { type: 'hollow', f0: 310, f1: 125, v: 0.16, wet: 0.22 }); };   // 洩氣聲
 
   // —— 提示音、料理踢館 ——
@@ -310,9 +337,9 @@ const Sfx = {
   L.heart = (t, d) => { thump(d, t, 74, 40, 0.13, 0.34); thump(d, t + 0.2, 66, 36, 0.16, 0.24); };   // 有人快倒下時的心跳
   L.drum = (t, d) => { I().wood(t, 0.5, d, true); thump(d, t, 150, 78, 0.09, 0.24); };
   L.drumroll = (t, d) => { for (let i = 0; i < 12; i++) { const k = i / 12, x = t + i * 0.075 * (1 - k * 0.35); thump(d, x, 132 + (i % 2) * 8, 68, 0.09, 0.14 + k * 0.3); nz(d, x, 0.035, { type: 'bandpass', f0: 1100, q: 1.5, v: 0.1 + k * 0.15, a: 0.001, kind: 'pink' }); } };
-  L.reveal = (t, d) => { const i = I(); i.cymbal(t, 0.6, d); i.taiko(t, 0.9, d); notes(d, t + 0.02, 'bell', [79, 84, 91], 0.07, 0.7); };
-  L.score_good = (t, d) => { const i = I(); i.taiko(t, 1, d); notes(d, t + 0.03, 'zheng', [76, 79, 84, 88], 0.06, 1); i.cymbal(t + 0.2, 0.5, d); };
-  L.score_ok = (t, d) => { I().taiko(t, 0.8, d); notes(d, t + 0.03, 'bell', [76, 79], 0.08, 0.6); };
+  L.reveal = (t, d) => { const i = I(); i.cymbal(t, 0.5, d); i.taiko(t, 0.9, d); notes(d, t + 0.02, 'bell', U.pick([[67, 72, 79], [69, 74, 76], [67, 74, 79]]), 0.08, 0.5); };
+  L.score_good = (t, d) => { const i = I(); i.taiko(t, 1, d); notes(d, t + 0.03, 'zheng', U.pick([[76, 79, 84, 88], [72, 76, 79, 84], [74, 79, 81, 86]]), 0.06, 1); i.cymbal(t + 0.2, 0.5, d); };
+  L.score_ok = (t, d) => { I().taiko(t, 0.8, d); notes(d, t + 0.03, 'yunluo', U.pick([[72, 74], [74, 76], [69, 72]]), 0.08, 0.8); };
   L.score_bad = (t, d) => { I().taiko(t, 0.7, d); notes(d, t + 0.05, 'pipa', [63, 60], 0.13, 0.7); };
 })();
 
@@ -358,14 +385,15 @@ Object.assign(Sfx, {
       case 'swing': P(SFX_KIND[data.kind] || SFX_KIND[Sfx.weaponKind(data.id)] || 'swing_sword'); break;
       case 'cast': P(SFX_VFX[data.vfx] || (data.skill && Sfx.forSkill(data.id, data.skill)) || SFX_TYPE[data.type] || 'spell_talisman'); break;
       case 'hit': P(data.crit ? 'hit_crit' : data.heavy ? 'hit_heavy' : data.side === 'party' || data.target === 'party' ? 'hurt' : 'hit_light'); break;
-      case 'dodge': P(data.foe || data.by === 'enemy' || data.side === 'enemy' ? 'dodge_foe' : 'dodge'); break;
-      case 'guard': P(data.block || data.hit ? 'block' : 'guard'); break;
+      case 'revive': P('revive'); break;
+      case 'dodge': if (!data.foe) clearTimeout(Sfx.hurtT); P(data.foe || data.by === 'enemy' || data.side === 'enemy' ? 'dodge_foe' : 'dodge'); break;
+      case 'guard': P(data.block || data.hit ? 'block' : data.arm ? 'ex_stance' : 'guard'); break;   // v209：arm 是普通的防禦架勢（兵器往身前一橫），不是護體神功
       case 'reflect': P('reflect'); break;
       case 'heal': P('heal'); break;
       case 'buff': P('buff'); break;
       case 'stun': P('stun'); break;
       case 'break': P(data.mirror || data.kind === 'mirror' ? 'mirror_break' : 'armor_break'); break;
-      case 'enemyAtk': P(data.heavy ? 'enemy_heavy' : 'enemy_atk'); if (data.dmg !== 0 && !data.miss) Sfx.play('hurt', dl + (data.heavy ? 0.12 : 0.08)); break;
+      case 'enemyAtk': P(data.heavy ? 'enemy_heavy' : 'enemy_atk'); if (data.dmg !== 0 && !data.miss) Sfx.rnd.hurt(dl + (data.heavy ? 0.12 : 0.08)); break;
       case 'charge': P('enemy_charge'); break;
       case 'ko': P(data.boss ? 'boss_ko' : 'ko'); break;
       case 'bossIn': P('boss_in'); break;
@@ -411,16 +439,14 @@ Object.assign(Sfx, {
     if (BGM.mount) { const m0 = Layers.below('BGM.mount', 'v25sfx', BGM); Layers.add('BGM.mount', 'v25sfx', function () { const out = m0.apply(this, arguments); Sfx.mountBtn(); return out; }, BGM); }
   }
 
-  // 舊的 Synth.sfx：關掉音效時全部安靜；有新版的名稱改用新版；戰鬥記錄的備援在 emit 出現後停用
+  // Synth.sfx：關掉音效時全部安靜；戰鬥記錄的備援在 emit 出現後停用
   if (typeof Synth !== 'undefined' && Synth.sfx && !Synth.sfx._v25) {
     const s0 = Layers.below('Synth.sfx', 'v25sfx', Synth);
     Layers.add('Synth.sfx', 'v25sfx', function (name, src) {
       if (!Sfx.on) return;
-      if (src === 'log' && Sfx.emitSeen && SFX_LOG_BATTLE[name]) return;
+      if (src === 'log' && Sfx.emitSeen && SFX_LOG_BATTLE[name] && (/^(kill|win|lose|levelup|charge)$/.test(name) || (Explore.run && Explore.run.battle))) return;   // v209：受傷、回復的句子只在戰鬥中讓給事件，平常的照響
       if (src === 'log' && name === 'skill' && Sfx.castAt && Sfx.now() - Sfx.castAt < 400) return;   // 招式的聲音已經由 cast 出過了
-      const k = Sfx.lib[name] ? name : SFX_ALIAS[name];
-      if (k && Sfx.lib[k]) { Sfx.play(k); return; }
-      return s0.call(this, name);
+      return s0.apply(this, arguments);
     }, Synth);
     Synth.sfx._v25 = true;
   }
@@ -487,11 +513,11 @@ Object.assign(Sfx, {
       const root = document.querySelector('.dshow'); if (!root) return;
       const once = (el, key, fn) => { if (!el) return; let m = el._sfxSeen; if (!m) m = el._sfxSeen = {}; if (!m[key]) { m[key] = 1; fn(); } };
       root.querySelectorAll('.ds-side').forEach(el => {
-        if (el.classList.contains('cooking')) once(el, 'cook', () => Sfx.play('drumroll'));
+        if (el.classList.contains('cooking')) once(el, 'cook', () => { Sfx.play('drumroll'); const rd = Duel.rounds && Duel.rounds[Duel.round], r = rd && RECIPE[el.id === 'ds-me' ? rd.rid : rd.opp && rd.opp.rid]; Sfx.play(InnSnd.COOK[r && r.cat] || 'inn_fry', 0.15); });
         if (el.classList.contains('reveal')) once(el, 'rev', () => Sfx.play('reveal'));
-        if (el.classList.contains('win')) once(el, 'win', () => Sfx.play('win'));
+        if (el.classList.contains('win')) once(el, 'win', () => Sfx.play(el.id === 'ds-opp' ? 'duel_lost' : 'win'));
         const sc = el.querySelector('.ds-score');
-        if (sc && sc.classList.contains('done')) once(sc, 'done', () => Sfx.play(sc.className.match(/great|good|perfect|god|top/) ? 'score_good' : sc.className.match(/bad|poor|low|worst/) ? 'score_bad' : 'score_ok'));
+        if (sc && sc.classList.contains('done')) once(sc, 'done', () => Sfx.play(/\br[34]\b/.test(sc.className) ? 'score_good' : /\br[01]\b/.test(sc.className) ? 'score_bad' : 'score_ok'));
       });
       root.querySelectorAll('.ds-parts .pp').forEach(el => { if (!seen.has(el)) { seen.add(el); Sfx.play(el.classList.contains('neg') ? 'score_bad' : 'drum'); } });
     };
@@ -504,7 +530,7 @@ Object.assign(Sfx, {
       const f0 = Layers.below('Duel.showFinal', 'v25sfx', Duel);
       Layers.add('Duel.showFinal', 'v25sfx', function () {
         const out = f0.apply(this, arguments);
-        Sfx.play('drumroll'); Sfx.play(this.won ? 'fanfare' : this.draw ? 'event' : 'lose', 1.35);
+        Sfx.play('drumroll'); Sfx.play(this.won ? 'fanfare' : this.draw ? 'duel_tie' : 'lose', 1.35); if (this.won) Sfx.play('cheer', 1.7);
         return out;
       }, Duel);
     }
@@ -581,23 +607,24 @@ const VOICE41 = {
   tag: [['human', 'shout'], ['fire', 'flame'], ['stone', 'rumble'], ['undead', 'groan'], ['plant', 'creak'], ['spirit', 'wail'], ['beast', 'bark']],
   // 各種聲音的音量（離線算圖量過，把每一種調到差不多大）：出場、出手、受傷、倒下、平時、蓄力
   vol: {
-    squeak: [0.76, 2.63, 0.98, 0.38, 3.5, 1.53],  gear: [2.78, 3.17, 3.15, 1.88, 3.5, 3.21],  clock: [2.12, 3.43, 2.11, 1.69, 3.5, 3.5],  bat: [3.5, 3.5, 2.19, 0.97, 3.5, 3.5],
-    caw: [0.45, 0.93, 0.54, 0.75, 0, 0.51],  screech: [0.27, 0.25, 0.32, 0.51, 3.5, 0.38],  hoot: [1.32, 2.4, 3.5, 1.92, 0, 1.36],  crane: [0.36, 0.29, 0.26, 0.6, 3.5, 0.5],
-    phoenix: [0.63, 1.3, 1.31, 1.04, 3.5, 0.57],  bark: [0.7, 0.81, 3.16, 0.38, 1.5, 0.7],  fox: [0.81, 0.63, 3.5, 0.52, 0, 0.49],  ninefox: [0.27, 0.65, 0.5, 0.39, 3.5, 0.22],
-    howl: [0.27, 0.61, 0.36, 0.23, 0, 0.26],  roar: [0.39, 0.44, 0.58, 0.34, 1.54, 0.47],  whale: [0.25, 0.67, 0.34, 0.76, 1.61, 1.09],  bloop: [3.11, 3.36, 3.5, 2.9, 3.5, 2.77],
-    eel: [1.15, 3.5, 0.83, 1.26, 3.5, 1.17],  crab: [3.5, 2.93, 3.5, 3.5, 3.5, 3.09],  bug: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5],  scorp: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5],
-    moth: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5],  hiss: [2.46, 2.37, 3.5, 1.06, 3.5, 2.44],  rumble: [0.74, 1.12, 3.5, 0.45, 3.5, 0.77],  wail: [1.08, 1.58, 3.5, 0.23, 0.58, 0.69],
-    ghostfire: [1.62, 3.5, 2.21, 3.5, 3.5, 0.96],  flame: [2.33, 3.5, 3.5, 2.93, 3.5, 2.02],  shimmer: [1.94, 3.5, 3.5, 1.96, 3.5, 1.9],  groan: [0.7, 1.82, 1.82, 0.72, 1.92, 0.81],
-    rattle: [3.5, 3.5, 3.5, 1.68, 3.5, 3.5],  creak: [3.49, 3.5, 3.5, 0.88, 3.5, 3.5],  wind: [1.83, 3.5, 2.29, 3.5, 3.5, 3.5],  drum: [0.3, 0.33, 1.93, 0.34, 0.88, 0.32],
-    bell: [0.41, 1.09, 2.19, 0.59, 3.37, 2.3],  blade: [1.75, 3.5, 3.5, 1.64, 3.5, 2.69],  demon: [1.49, 2.56, 2.23, 0.89, 0, 1.59],  shout: [1.48, 2.69, 2.11, 1.29, 0, 1.63],
-    neigh: [0.23, 1.31, 0.4, 0.38, 3.5, 0.23],  rabbit: [1.35, 2.38, 1.24, 0.61, 3.5, 1.44],  tanuki: [0.77, 1.72, 0.98, 1, 2.86, 0.85],  glass: [3.5, 3.5, 3.5, 2.68, 3.5, 3.5],
-    mask: [2.14, 3.5, 3.5, 2.44, 3.5, 2.77],  ferry: [0.45, 3.5, 2.95, 0.99, 3.5, 0.72],  sand: [1.66, 3.5, 2.18, 1.47, 3.5, 1.72],
+    squeak: [0.36, 0.61, 0.29, 0.21, 0.39, 0.83],  gear: [2.51, 3.1, 1.34, 1.48, 2.29, 2.41],  clock: [1.34, 2.19, 2.11, 1.65, 4.31, 3.16],  bat: [3.42, 3.5, 0.59, 0.51, 6.75, 3.5],
+    caw: [0.33, 0.4, 0.54, 0.51, 0, 0.51],  screech: [0.14, 0.25, 0.32, 0.51, 6.59, 0.38],  hoot: [1.59, 2.4, 1.43, 1.92, 0, 1.36],  crane: [0.25, 0.29, 0.26, 0.6, 6.3, 0.5],
+    phoenix: [0.3, 0.52, 1.31, 0.51, 1.4, 0.57],  bark: [0.57, 0.58, 0.95, 0.24, 0.8, 0.7],  fox: [0.64, 0.27, 1.53, 0.31, 0, 0.49],  ninefox: [0.12, 0.32, 0.5, 0.19, 6.22, 0.22],
+    howl: [0.26, 0.46, 0.36, 0.24, 0, 0.26],  roar: [0.5, 0.44, 0.46, 0.44, 1.33, 0.47],  whale: [0.44, 1.55, 0.34, 1.47, 2.84, 1.83],  bloop: [2.93, 2.27, 2.26, 2.15, 2.26, 2.77],
+    eel: [1.61, 3.84, 0.83, 1.26, 3.75, 1.17],  crab: [1.95, 3.18, 2.51, 4.89, 2.23, 3.09],  bug: [3.8, 2.5, 3.5, 7.4, 2.5, 3.5],  scorp: [2.4, 3.2, 3.5, 3.5, 2.6, 3.5],
+    moth: [4.9, 9.1, 3.5, 4.2, 4.3, 3.5],  hiss: [1.14, 2.06, 1.46, 2.21, 3.12, 2.44],  rumble: [1.77, 1.76, 3.62, 0.94, 2.31, 0.77],  wail: [0.79, 0.81, 2.31, 0.19, 0.33, 0.69],
+    ghostfire: [1.6, 5.06, 2.21, 4.26, 5.81, 0.96],  flame: [2.55, 4.21, 5.36, 2.61, 2.91, 2.02],  shimmer: [1.54, 3.5, 3.5, 1.83, 1.48, 1.9],  groan: [1.15, 1.55, 1.28, 1.01, 1.47, 0.81],
+    rattle: [3.62, 3.84, 3.12, 2.24, 2.78, 3.5],  creak: [3.92, 5.36, 4.11, 1.64, 2.84, 3.5],  wind: [2.93, 3.38, 2.29, 3.34, 4.11, 2.01],  drum: [1.09, 1.15, 2.02, 1.15, 1.21, 0.6],
+    bell: [1.09, 1.52, 1.26, 1.54, 2.74, 3],  blade: [0.68, 2.81, 1.11, 0.66, 0.94, 1.28],  demon: [1.49, 1.49, 2.23, 0.65, 0, 1.59],  shout: [1.4, 1.84, 1.09, 0.93, 0, 1.63],
+    neigh: [0.15, 1.85, 0.4, 0.38, 2.37, 0.23],  rabbit: [0.56, 0.95, 0.33, 0.29, 2.16, 1.44],  tanuki: [1.34, 2.14, 0.98, 0.63, 2.1, 0.85],  glass: [3.3, 2.7, 1.2, 1.9, 2.8, 4.3],
+    mask: [1.08, 2.62, 2.16, 1.25, 1.62, 2.77],  ferry: [0.72, 3.46, 2.95, 1.02, 2.62, 0.72],  sand: [5.5, 6.44, 2.18, 4.55, 4.94, 5.57],
   },
-  stVol: { claw: 3.5, bite: 2.38, slam: 0.87, sting: 3.5, spit: 3.5, spell: 3.5, slash: 3.5, sweep: 2.69, peck: 3.5, rush: 1, tail: 1.33, vine: 2.64, wave: 1.8, breath: 3.5, sword: 3.17, beam: 3.5 },
-  mechVol: { absorb: 2.8, reshell: 2.08, tideHi: 1.3, tideLo: 2.03, clones: 3.49, gear: 3.5, focus: 2.48, charm: 3.09, fizzle: 2.86, stun: 3.32, reflect: 2.82 },
-  aoeVol: { fire: 0.74, meteor: 0.41, miasma: 2.64, spirit: 3.32, water: 1.25, stone: 0.65, shock: 1.15, sound: 0.3, sand: 3.5 },
-  pulseVol: { rewind: 3.5, stasis: 2.64, flip: 2.17, dune: 3.5, bell: 0.47, pressure: 0.4, voidmirror: 1.08, nirvana: 0.84, warcry: 0.29, meteor: 0.4, soulferry: 0.33, regret: 0.29, illusion: 3.5, gearcore: 2.93, swordwill: 2.2, magma: 0.95, abyss: 0.59, tide: 2.19, evade: 3.5, regen: 2.45, enrage: 0.32 },
-  statusVol: { poison: 3.41, weak: 3.5, seal: 3.5 },
+  stVol: { claw: 2.56, bite: 2.27, slam: 1.29, sting: 2.97, spit: 3.79, spell: 2.54, slash: 1.51, sweep: 2.98, peck: 2.81, rush: 1.91, tail: 1.21, vine: 2.76, wave: 1.6, breath: 1.55, sword: 1.7, beam: 3.97, thunder: 1.84, drum: 1.63 },
+  skVol: { web: 4.79, heal: 2.72, flame: 1.46, spear: 1.58, beam: 3.2, flurry: 2.54, frost: 2.34, thunder: 1.48, rock: 1.35, meteor: 0.83, sound: 0.21, sand: 2.99, poison: 2.14, water: 1.3 },
+  mechVol: { absorb: 1.69, reshell: 1.09, tideHi: 1.15, tideLo: 1.73, clones: 1.87, gear: 1.55, focus: 1.2, charm: 1.6, fizzle: 3.17, stun: 1.96, reflect: 1.55 },
+  aoeVol: { fire: 1.11, meteor: 0.83, miasma: 2, spirit: 1.35, water: 1.18, stone: 1.34, shock: 1.91, sound: 0.92, sand: 2.31 },
+  pulseVol: { rewind: 1.9, stasis: 0.74, flip: 1.26, dune: 1.64, bell: 0.76, pressure: 1.58, voidmirror: 1.16, nirvana: 0.25, warcry: 0.43, meteor: 0.59, soulferry: 0.19, regret: 0.2, illusion: 3.16, gearcore: 0.97, swordwill: 0.85, magma: 1.16, abyss: 1.4, tide: 0.96, evade: 1.64, regen: 2.13, enrage: 0.71 },
+  statusVol: { poison: 3.41, weak: 2.9, seal: 1.6 },
   // 同一隻妖物同一種聲音，最快多久響一次（毫秒）
   gap: { cry: 1400, atk: 220, hurt: 500, die: 300, state: 1800, charge: 900 },
   evIx: { cry: 0, atk: 1, hurt: 2, die: 3, state: 4, charge: 5 },
@@ -652,7 +679,7 @@ const Voice41 = {
       Voice41.last[key] = now; Voice41.recent.push(now);
       const C = Synth.ctx, g = Snd180.out((vol == null ? 1 : vol) / Math.sqrt(1 + n * 0.6));
       const dl = Math.max(0, delay || 0);
-      fn(C.currentTime + 0.012 + dl, g);
+      Sfx.rnd.vary('v41', fn, () => fn(C.currentTime + 0.012 + dl, g));
       setTimeout(() => Snd180.off(g), 6000 + dl * 1000);
       return true;
     } catch (e) { return false; }
@@ -686,7 +713,14 @@ const Voice41 = {
     if (heavy) o.s *= 1.35;
     const dl = (i || 0) * 0.14 / Voice41.spd();
     const S = Voice41.lib && Voice41.lib.STYLE; if (!S) return;
-    const f = S[st] || S.claw;
+    // v209：有名字的招式照畫面放聲音（畫面早就照招式名換了，聲音原本只看牠平常怎麼出手）。一招打很多人時只響一次
+    const sk = x.sk42, sp = !x.boss && sk && sk.name && typeof MFX39 !== 'undefined' && MFX39.skillSpec ? MFX39.skillSpec(sk.name) : null, sf = sp && Voice41.lib.SKILL[sp[0]];
+    if (sf) {
+      Voice41.play('sk:' + Voice41.uid(x), dl, 500, (t, d) => sf(t, d, Object.assign({}, o, { sub: sp[1] || '' })), (VOICE41.skVol[sp[0]] || 1) * (o.add ? 0.8 : 1));
+      if (Math.random() < 0.35) Voice41.say(x, 'atk', dl + 0.1);
+      return;
+    }
+    const f = (Voice41.voiceOf(id) === 'drum' && st === 'wave' && S.drum) || S[st] || S.claw;
     Voice41.play('hit:' + Voice41.uid(x) + ':' + (i || 0), dl, 60, (t, d) => f(t, d, o), (VOICE41.stVol[st] || 1) * (o.add ? 0.8 : 1) * (heavy ? 1.15 : 1));
     if (heavy || Math.random() < (x.boss ? 0.5 : 0.4)) Voice41.say(x, 'atk', Math.max(0, dl - 0.04));
   },
@@ -747,7 +781,7 @@ const Voice41 = {
       mix.connect(bp);
     });
 
-    const f0 = jitF(o.f0 || 180);
+    const f0 = jitF(o.f0 || 180) * Sfx.vp;
     const os = S.osc(o.type || 'glottal', f0, t, t + dur, body);
     const pt = dur * (o.pt || 0.28);
     if (o.fp) os.frequency.exponentialRampToValueAtTime(Math.max(15, o.fp * (f0 / (o.f0 || 180))), t + pt);
@@ -1187,15 +1221,15 @@ const Voice41 = {
         for (let i = 0; i < one(o, 12); i++) click(d, t + i * 0.021, rnd(3400, 5600) * o.p, 0.2, 16);
         am(d, t, 0.38 * L(o), { type: 'rasp', f0: 132 * o.p, f: 960, rate: 42, v: 0.13, depth: 0.72 });
       },
-      atk(t, d, o) { for (let i = 0; i < 6; i++) click(d, t + i * 0.019, rnd(3400, 5600), 0.2, 16); click(d, t + 0.14, 1850, 0.32, 12); },
+      atk(t, d, o) { for (let i = 0; i < 6; i++) click(d, t + i * 0.019, rnd(2100, 3400), 0.2, 14); click(d, t + 0.14, 1850, 0.32, 12); },
       die(t, d, o) { am(d, t, 0.6, { type: 'rasp', f0: 155 * o.p, f1: 48 * o.p, f: 920, rate: 40, rate1: 9, v: 0.13 }); for (let i = 0; i < 5; i++) click(d, t + i * (0.06 + i * 0.03), 3900, 0.16, 14); },
       state(t, d, o) { for (let i = 0; i < 6; i++) click(d, t + i * 0.028, rnd(3500, 5500), 0.13, 15); },
     },
     // 蠍子：硬殼喀喀＋毒嘶＋尾節沙沙作響
     scorp: {
       cry(t, d, o) {
-        for (let i = 0; i < one(o, 8); i++) click(d, t + i * 0.028, rnd(3000, 5200), 0.2, 15);
-        nz(d, t + 0.09, 0.35, { type: 'bandpass', f0: 4400, q: 1.5, v: 0.14, a: 0.04, kind: 'pink' });
+        for (let i = 0; i < one(o, 8); i++) click(d, t + i * 0.028, rnd(2000, 3300), 0.2, 13);
+        nz(d, t + 0.09, 0.35, { type: 'bandpass', f0: 2600, q: 1.5, v: 0.14, a: 0.04, kind: 'pink' });
         if (!o.one) nz(d, t + 0.38, 0.22, { type: 'bandpass', f0: 2600, q: 2.0, v: 0.16, a: 0.015, kind: 'grain' });
       },
       atk(t, d, o) { for (let i = 0; i < 4; i++) click(d, t + i * 0.024, rnd(3600, 4800), 0.22, 14); },
@@ -1204,7 +1238,7 @@ const Voice41 = {
     // 星砂蛾：天鵝絨般的柔軟拍翅＋細碎晶光
     moth: {
       cry(t, d, o) { am(d, t, 0.52 * L(o), { noise: true, kind: 'pink', f: 820, rate: 25, v: 0.15, depth: 0.75 }); for (let i = 0; i < one(o, 4); i++) glassTink(d, t + 0.05 + i * 0.09, rnd(3200, 5400), 0.06, 0.65); },
-      atk(t, d, o) { nz(d, t, 0.3, { type: 'bandpass', f0: 2800, f1: 5200, q: 1.4, v: 0.14, a: 0.04, kind: 'grain' }); glassTink(d, t + 0.1, 4400, 0.07, 0.65); },
+      atk(t, d, o) { nz(d, t, 0.3, { type: 'bandpass', f0: 1500, f1: 2700, q: 1.2, v: 0.16, a: 0.04, kind: 'grain' }); glassTink(d, t + 0.1, rnd(2300, 3000), 0.06, 0.65); },
       die(t, d, o) { for (let i = 0; i < 6; i++) glassTink(d, t + i * 0.08, 5200 - i * 440, 0.06, 0.65); am(d, t, 0.6, { noise: true, kind: 'pink', f: 820, rate: 24, rate1: 6, v: 0.1 }); },
       state(t, d, o) { am(d, t, 0.42, { noise: true, kind: 'pink', f: 820, rate: 25, v: 0.09 }); glassTink(d, t + 0.18, rnd(3600, 5400), 0.045, 0.65); },
     },
@@ -1335,7 +1369,7 @@ const Voice41 = {
       atk(t, d, o) { Sfx.whoosh(d, t, 0.2, 420, 2400, 0.22, 1.3); nz(d, t + 0.04, 0.3, { type: 'bandpass', f0: 3600, q: 1.0, v: 0.14, a: 0.03, kind: 'grain' }); },
       hurt(t, d, o) { woodKnock(d, t, 560 * o.p, 0.32); nz(d, t, 0.08, { type: 'highpass', f0: 1600, v: 0.26, a: 0.001, kind: 'crackle' }); nz(d, t, 0.24, { type: 'bandpass', f0: 3600, q: 1.0, v: 0.11, a: 0.02, kind: 'grain' }); },
       die(t, d, o) { stickSlip(d, t, 1.05, o, 0.36); nz(d, t + 0.75, 0.62, { type: 'lowpass', f0: 2100, f1: 180, v: 0.36, a: 0.01, kind: 'brown' }); thud(d, t + 0.82, 68, 0.44, 0.42); },
-      state(t, d, o) { nz(d, t, 0.62, { type: 'bandpass', f0: 3600, q: 0.9, v: 0.24, a: 0.1, kind: 'grain', rate: 0.72 }); },
+      state(t, d, o) { nz(d, t, 0.62, { type: 'bandpass', f0: 1900, q: 0.9, v: 0.28, a: 0.1, kind: 'grain', rate: 0.72 }); },
     },
     // 雲靈：多層掠空山風（粉紅＋棕噪風嘯，帶微弱風哨共振）
     wind: {
@@ -1443,14 +1477,14 @@ const Voice41 = {
     // 鏡妖：清脆薄玻璃碎響＋空幽酒杯共鳴
     glass: {
       cry(t, d, o) {
-        for (let i = 0; i < one(o, 6); i++) glassTink(d, t + Math.random() * 0.36, rnd(2800, 6400), 0.065, 0.55);
-        nz(d, t, 0.2, { type: 'highpass', f0: 5400, v: 0.06, a: 0.015, kind: 'crackle' });
+        for (let i = 0; i < one(o, 6); i++) glassTink(d, t + Math.random() * 0.36, rnd(1700, 3600), 0.065, 0.55);   // v209：妖物的玻璃聲、蟲聲整批放低，原本太尖
+        nz(d, t, 0.2, { type: 'bandpass', f0: 2600, q: 0.8, v: 0.08, a: 0.015, kind: 'crackle' });
         if ((o.sub === 'wail' || o.sub === 'void') && !o.one) vox(d, t + 0.1, 1.25 * L(o), { type: 'hollow', f0: 330 * o.p, fp: 440 * o.p, pt: 0.36, f1: 275 * o.p, F: VW.u, br: 0.4, vib: [5, 0.025, 0.14], v: 0.14, a: 0.2, wet: o.sub === 'void' ? 0.88 : 0.74 });
       },
-      atk(t, d, o) { nz(d, t, 0.15, { type: 'highpass', f0: 3800, v: 0.15, a: 0.015, kind: 'crackle' }); for (let i = 0; i < 4; i++) glassTink(d, t + 0.04 + i * 0.038, rnd(3200, 6500), 0.065, 0.45); },
-      hurt(t, d, o) { nz(d, t, 0.06, { type: 'highpass', f0: 3000, v: 0.34, a: 0.001, kind: 'crackle' }); for (let i = 0; i < 5; i++) glassTink(d, t + i * 0.026, rnd(3000, 6200), 0.12, 0.45); },
-      die(t, d, o) { if (Sfx.lib.mirror_break) Sfx.lib.mirror_break(t, d); for (let i = 0; i < 8; i++) glassTink(d, t + 0.1 + i * 0.07, rnd(2600, 6800), 0.08, 0.55); },
-      state(t, d, o) { glassTink(d, t, rnd(3200, 5600), 0.11, 0.72); glassTink(d, t + 0.11, rnd(3800, 6200), 0.08, 0.72); },
+      atk(t, d, o) { nz(d, t, 0.15, { type: 'bandpass', f0: 2400, q: 0.7, v: 0.19, a: 0.015, kind: 'crackle' }); for (let i = 0; i < 4; i++) glassTink(d, t + 0.04 + i * 0.038, rnd(1800, 3800), 0.065, 0.45); },
+      hurt(t, d, o) { nz(d, t, 0.06, { type: 'bandpass', f0: 2200, q: 0.7, v: 0.38, a: 0.002, kind: 'crackle' }); for (let i = 0; i < 5; i++) glassTink(d, t + i * 0.026, rnd(1700, 3600), 0.12, 0.45); },
+      die(t, d, o) { if (Sfx.lib.mirror_break) Sfx.lib.mirror_break(t, d); for (let i = 0; i < 8; i++) glassTink(d, t + 0.1 + i * 0.07, rnd(1600, 3900), 0.08, 0.55); },
+      state(t, d, o) { glassTink(d, t, rnd(1800, 3000), 0.11, 0.72); glassTink(d, t + 0.11, rnd(2200, 3500), 0.08, 0.72); },
     },
     // 無面伶影：清脆花梨木梆子＋空靈幽怨京劇戲腔
     mask: {
@@ -1557,7 +1591,7 @@ const Voice41 = {
   };
   const PULSE = {
     rewind(t, d) { for (let i = 0; i < 6; i++) woodKnock(d, t + i * 0.09, (i % 2 ? 1860 : 1320), 0.15); const S = Synth, g = S.bus(d, 0.52); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.66); S.noiseSrc(t, 0.7, S.filt('bandpass', 1450, 1.5, g), 1, 'pink'); },
-    stasis(t, d) { ping(d, t, 2093, 0.05, 1.2, 0.72); ping(d, t + 0.04, 3136, 0.032, 1.1, 0.72); for (let i = 0; i < 4; i++) glassTink(d, t + i * 0.12, 4000 + i * 320, 0.045, 0.72); },
+    stasis(t, d) { ping(d, t, 1047, 0.05, 1.2, 0.72); ping(d, t + 0.04, 1568, 0.032, 1.1, 0.72); for (let i = 0; i < 4; i++) glassTink(d, t + i * 0.12, 2100 + i * 220, 0.04, 0.72); },
     flip(t, d) { nz(d, t, 0.25, { f0: 600, f1: 3500, q: 1.5, v: 0.22, a: 0.1, kind: 'pink' }); nz(d, t + 0.25, 0.25, { f0: 3500, f1: 600, q: 1.5, v: 0.22, a: 0.05, kind: 'pink' }); bellR(d, t + 0.2, 523, 1.25, 0.065); },
     dune(t, d) { AOE.sand(t, d); },
     bell(t, d) { bellR(d, t, 196, 2.45, 0.2); tn(d, t, 2.0, { f0: 98, v: 0.11, a: 0.02, wet: 0.55 }); },
@@ -1590,7 +1624,7 @@ const Voice41 = {
     charm(t, d) { tn(d, t, 0.72, { type: 'hollow', f0: 660, f1: 1320, v: 0.085, a: 0.1, wet: 0.62, vib: [6, 0.025, 0.12] }); for (let i = 0; i < 3; i++) ping(d, t + 0.2 + i * 0.1, Synth.hz(88 + i * 3), 0.045, 0.52, 0.65); },
     pulse(t, d, b) { const f = b && PULSE[b.mech]; if (f) f(t, d); else { tn(d, t, 0.7, { type: 'hollow', f0: 82, v: 0.25, a: 0.05, wet: 0.45 }); am(d, t, 0.7, { type: 'hollow', f0: 164, f: 1800, rate: 9, v: 0.1 }); } },
     fizzle(t, d) { nz(d, t, 0.46, { f0: 2100, f1: 220, q: 1.4, v: 0.24, a: 0.01, kind: 'pink' }); thud(d, t + 0.2, 118, 0.26, 0.2); },
-    stun(t, d) { for (let i = 0; i < 4; i++) ping(d, t + i * 0.12, 2400 + (i % 2) * 480, 0.045, 0.22, 0.48); },
+    stun(t, d) { for (let i = 0; i < 4; i++) ping(d, t + i * 0.12, 1320 + (i % 2) * 260, 0.045, 0.22, 0.48); },
     reflect(t, d) { clang(d, t, 2400, 0.28, 0.085, 0.34, [1, 2.76]); W(d, t + 0.05, 0.2, 4000, 1200, 0.15, 2); },
     status(t, d, b, o) {
       if (o.sub === 'poison') { for (let i = 0; i < 5; i++) bubble(d, t + i * 0.065, rnd(240, 520), 0.13); nz(d, t + 0.08, 0.32, { type: 'bandpass', f0: 3200, q: 1.4, v: 0.09, a: 0.04, kind: 'pink' }); }
@@ -1599,8 +1633,38 @@ const Voice41 = {
     },
   };
 
+  // v209：雷閣舊主的普通攻擊、鼓類妖物的普通攻擊（原本拿爪子聲和水花聲代替）
+  STYLE.thunder = (t, d, o) => { crackle(d, t, 0.16, 8, 0.2 * o.s); nz(d, t + 0.05, 0.07, { type: 'bandpass', f0: 1700, q: 0.8, v: 0.32 * o.s, a: 0.001, kind: 'crackle', drive: 'soft' }); nz(d, t + 0.07, 0.7, { type: 'lowpass', f0: 620, f1: 90, v: 0.4 * o.s, a: 0.008, kind: 'brown', wet: 0.35 }); };
+  STYLE.drum = (t, d, o) => { Sfx.thump(d, t, 120, 48, 0.36, 0.5 * o.s); nz(d, t, 0.12, { type: 'lowpass', f0: 700, f1: 200, v: 0.2, a: 0.001, kind: 'brown' }); tn(d, t + 0.03, 0.5, { type: 'sine', f0: 74, f1: 52, v: 0.24 * o.s, a: 0.04, wet: 0.4, drive: 'soft' }); };
+  // v209：小怪、異種有名字的招式，照畫面的種類放（種類見 art-04 的 MFX39.skillSpec；o.sub 是細分）
+  const SKILL = {
+    flame(t, d, o) { if (o.sub === 'wisp' || o.sub === 'fox') { for (let i = 0; i < 4; i++) { const x = t + i * 0.1 * rnd(0.8, 1.2); nz(d, x, 0.3, { type: 'bandpass', f0: rnd(500, 800), f1: rnd(1300, 2100), q: 1.6, v: 0.18, a: 0.09, kind: 'pink', wet: 0.3 }); } tn(d, t, 0.8, { type: 'hollow', f0: 410, f1: 560, v: 0.07, a: 0.2, wet: 0.6, vib: [5, 0.03, 0.1] }); crackle(d, t + 0.1, 0.5, 6, 0.1); } else { fireRoar(d, t, o.sub === 'stream' ? 0.95 : 0.65, 0.3); if (o.sub === 'burst' || o.sub === 'lotus') thud(d, t + 0.16, 78, 0.4, 0.4); } },
+    flurry(t, d, o) {   // 一串破空聲：羽毛、葉子軟，刀劍帶鋼片聲，鏡子是玻璃
+      const n = 6, soft = /leaf|petal|feather|wing/.test(o.sub);
+      for (let i = 0; i < n; i++) { const x = t + i * 0.062 * rnd(0.8, 1.25); W(d, x, 0.1, soft ? 700 : 1100, soft ? 2300 : 3600, 0.17, 1.8); if (o.sub === 'mirror') glassTink(d, x + 0.07, rnd(2200, 3600), 0.05, 0.4); else if (!soft && i % 2) clang(d, x + 0.07, rnd(1750, 2300), 0.16, 0.04, 0.25); else if (soft) nz(d, x + 0.06, 0.06, { type: 'bandpass', f0: rnd(1800, 2800), q: 1, v: 0.12, a: 0.004, kind: 'grain' }); }
+    },
+    rock(t, d, o) { W(d, t, 0.13, 220, 780, 0.2); thud(d, t + 0.12, 78, 0.56, 0.46); const iron = o.sub === 'iron' || o.sub === 'gold'; if (iron) clang(d, t + 0.12, 540, 0.5, 0.12, 0.25, [1, 2.3, 3.7, 5.2]); for (let i = 0; i < 7; i++) (o.sub === 'crystal' ? glassTink : stoneClack)(d, t + 0.14 + Math.random() * 0.42, o.sub === 'crystal' ? rnd(1600, 2800) : rnd(480, 1300), o.sub === 'crystal' ? 0.045 : 0.15); if (o.sub === 'magma') fireRoar(d, t + 0.14, 0.5, 0.18); },
+    sound(t, d, o) {
+      if (o.sub === 'drum') { [0, 0.2, 0.34].forEach((k, i) => STYLE.drum(t + k, d, Object.assign({}, o, { s: i === 2 ? 1.1 : 0.75 }))); return; }
+      if (o.sub === 'bell') { bellR(d, t, 233, 1.7, 0.16); tn(d, t + 0.05, 1.1, { type: 'hollow', f0: 117, v: 0.1, a: 0.06, wet: 0.5 }); return; }
+      if (o.sub === 'song') { vox(d, t, 0.95, { type: 'hollow', f0: 392, fp: 523, pt: 0.35, f1: 440, F: VW.u, F1: VW.a, br: 0.3, vib: [5.2, 0.022, 0.16], v: 0.24, a: 0.12, wet: 0.75 }); return; }
+      vox(d, t, 1.05, { type: 'hollow', f0: 330, fp: 420, pt: 0.25, f1: 196, F: VW.o, F1: VW.u, br: 0.55, vib: [4.6, 0.035, 0.1], v: 0.24, a: 0.1, wet: 0.75 });
+    },
+    poison(t, d, o) { if (o.sub === 'undead') { for (let i = 0; i < 3; i++) vox(d, t + i * 0.13, 0.7, { type: 'rasp', f0: rnd(78, 104), f1: 66, F: VW.o, F1: VW.u, subh: 0.4, br: 0.4, jit: 0.05, v: 0.15, a: 0.1, wet: 0.35 }); return; } nz(d, t, 0.8, { type: 'bandpass', f0: 1900, f1: 900, q: 0.9, v: 0.2, a: 0.16, kind: 'pink', jit: [200, 0.5] }); for (let i = 0; i < 6; i++) bubble(d, t + 0.1 + i * 0.1 * rnd(0.8, 1.2), rnd(200, 480), 0.13); if (o.sub === 'venom') { W(d, t, 0.08, 900, 2600, 0.16, 2); click(d, t + 0.07, 1500, 0.2, 9); } },
+    web(t, d, o) { if (o.sub === 'chain') { for (let i = 0; i < 8; i++) modal(d, t + i * 0.055 * rnd(0.8, 1.2), [[rnd(1100, 1700), 20, 1], [rnd(2700, 3500), 18, 0.5]], 0.2, 0.25, 0.003); thud(d, t + 0.44, 120, 0.3, 0.16); return; } W(d, t, 0.2, 380, 1900, 0.2, 1.4); if (o.sub === 'vine') stickSlip(d, t + 0.12, 0.45, { p: 0.9 }, 0.24); else for (let i = 0; i < 4; i++) tn(d, t + 0.14 + i * 0.06, 0.16, { type: 'glottal', f0: 240 + i * 70, f1: 330 + i * 80, v: 0.09, lp: 1500 }); nz(d, t + 0.1, 0.35, { type: 'bandpass', f0: 2400, q: 0.9, v: 0.1, a: 0.05, kind: 'grain' }); },
+    spear(t, d, o) { for (let i = 0; i < 3; i++) { W(d, t + i * 0.09, 0.09, 600, 2900, 0.24, 1.8); Sfx.thump(d, t + i * 0.09 + 0.07, 190, 80, 0.08, 0.26); } if (o.sub === 'coral') for (let i = 0; i < 4; i++) boneKnock(d, t + 0.1 + i * 0.05, rnd(900, 1500), 0.14); else clang(d, t + 0.24, 1250, 0.24, 0.06, 0.25, [1, 2.7, 4.3]); if (o.sub === 'flag') Sfx.nz(d, t + 0.1, 0.3, { type: 'lowpass', f0: 800, f1: 260, v: 0.24, a: 0.03, kind: 'pink' }); },
+    frost(t, d) { nz(d, t, 0.6, { type: 'bandpass', f0: 800, f1: 2500, q: 0.8, v: 0.22, a: 0.18, kind: 'pink', wet: 0.2 }); for (let i = 0; i < 5; i++) glassTink(d, t + 0.12 + i * 0.055 * rnd(0.8, 1.2), rnd(1500, 3000), 0.05, 0.5); modal(d, t + 0.44, [[1100, 14, 1.1], [2500, 18, 0.7]], 0.32, 0.35, 0.004); thud(d, t + 0.44, 150, 0.24, 0.18); },
+    meteor(t, d, o) { AOE.meteor(t, d); if (o.sub === 'star') for (let i = 0; i < 3; i++) ping(d, t + 0.1 + i * 0.12, Synth.hz(91 - i * 3), 0.03, 0.4, 0.6); },
+    sand(t, d, o) { nz(d, t, 0.8, { f0: 1700, f1: 3600, q: 0.8, v: 0.28, a: 0.2, kind: 'grain', rate: 0.7 }); nz(d, t, 0.8, { f0: 700, f1: 1500, q: 0.8, v: 0.16, a: 0.2, kind: 'pink' }); if (o.sub === 'time') for (let i = 0; i < 4; i++) woodKnock(d, t + i * 0.16, i % 2 ? 1250 : 1600, 0.12); else if (o.sub === 'heal') SKILL.heal(t + 0.2, d); },
+    water(t, d, o) { if (o.sub === 'heal') { SKILL.heal(t, d); return; } nz(d, t, 0.5, { type: 'lowpass', f0: 260, f1: 720, v: 0.28, a: 0.22, kind: 'brown' }); splash(d, t + 0.26, 0.4, 1.2); },
+    heal(t, d) { for (let i = 0; i < 5; i++) bubble(d, t + i * 0.09, rnd(280, 560), 0.1); tn(d, t, 0.7, { type: 'hollow', f0: 220, f1: 330, v: 0.1, a: 0.22, wet: 0.45 }); },
+    beam(t, d) { tn(d, t, 0.5, { type: 'reed', f0: 330, f1: 880, v: 0.08, lp: 2200, wet: 0.4, a: 0.12, jit: [0.02, 0.8] }); hum(d, t, 0.55, 196, 0.1, 0.35); nz(d, t + 0.2, 0.32, { type: 'bandpass', f0: 1500, f1: 2600, q: 1.1, v: 0.2, a: 0.05, kind: 'pink' }); },
+    thunder(t, d, o) { STYLE.thunder(t, d, Object.assign({}, o, { s: 1.25 })); },
+  };
+
   // 各種聲音（試聽與測試也從這裡拿）
-  Voice41.lib = { VOX, STYLE, MECH, AOE, PULSE };
+  Voice41.lib = { VOX, STYLE, MECH, AOE, PULSE, SKILL };
+  Sfx.part = { vox, VW, am, tn, flap, woodKnock, stoneClack, boneKnock, glassTink, splash, hum, fireRoar, crackle, stickSlip, grind, ratchet, clunk, thud, bellR, ping };   // v209：audio-03 補聲音時也用同一套零件
 })();
 
 // ============================================================
@@ -1629,7 +1693,7 @@ const Voice41 = {
         if (b && boss) (b.adds || []).slice(0, 2).forEach((a, i) => V.say(a, 'cry', 1.3 + i * 0.3));
       } else if (ev === 'charge') V.say(b || id, 'charge', 0.05);
       else if (ev === 'hurt' || ev === 'low') V.say(b || id, 'hurt', 0.05);
-      else if (ev === 'flee') V.say(id, 'hurt', 0.05);
+      else if (ev === 'flee') Sfx.play('ex_flee', 0.05);   // v209：悄悄退開是放輕的腳步聲，原本是妖物挨打的叫聲
       else if (ev === 'die') { if (!V.dead[id] || now - V.dead[id] > 1500) { V.dead[id] = now; V.say(id, 'die', 0.05); } }
     } catch (e) { Dbg.err(e); }
     return out;
@@ -1689,7 +1753,7 @@ const Voice41 = {
             const heavy = q.heavy || !!data.heavy;
             V.attack(q.x, heavy, q.i);
             if (heavy) Sfx.play('enemy_heavy', dl + 0.06);
-            if (data.dmg !== 0 && !data.miss) Sfx.play('hurt', dl + (heavy ? 0.14 : 0.1) + (q.i || 0) * 0.14 / V.spd());
+            if (data.dmg !== 0 && !data.miss) Sfx.rnd.hurt(dl + (heavy ? 0.14 : 0.1) + (q.i || 0) * 0.14 / V.spd());
             return;
           }
         } else if (ev === 'ko') {

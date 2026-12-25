@@ -109,6 +109,7 @@ const Game = {
     UI.renderTop();
     UI.renderPrep();
     this.refreshIdle();
+    Act180.done('st_rewind');
     UI.toast(`${RELICS[id].icon} 時光倒流……回到了第 ${d + 1} 天（${State.dateStr(d)}）的早上`, 'good');
   },
 
@@ -130,6 +131,7 @@ const Game = {
     UI.renderPrep();
     Fit190.sync(true);
     this.refreshIdle();
+    Act180.say('in_out');
     UI.toast(`歡迎回來，${G.playerName}！`);
   },
 
@@ -138,6 +140,7 @@ const Game = {
   //   beginDay 外面那幾層（最終主線、萬象之卷）在這裡之前就要演劇情的，也先呼叫它，不然會在昨晚的面板旁邊演
   dawn() {
     this.phase = 'prep';
+    Act180.dawn();   // v209：天亮的聲音，一天一次
     UI.renderTop();
     this.refreshIdle();
     $('#panel').innerHTML = '';
@@ -231,6 +234,7 @@ const Game = {
     UI.feedBuilt = false;
     $('#feed').innerHTML = '';
     Sim.init();
+    Act180.say('open'); if (Sim.bq) Act180.say('in_banquet', 1, 1.5);   // v209：真的開門了才卸門板（原本按下去、還在問「確定要開門嗎」就響了）
     if (MenuBuy128.note && MenuBuy128.note.d === G.day && MenuBuy128.note.t) Sim.log(MenuBuy128.note.t, 'sys');
     MenuBuy128.note = null;
     UI.renderBusiness();
@@ -269,6 +273,7 @@ const Game = {
     }
     { const br = typeof Brew !== 'undefined' ? Brew.dayRumor() : null; if (br) extra += `<div class="rumor">💊 有位走方郎中在店裡歇腳，聊起一帖藥方：「${U.esc(br.text)}」<small>（已記在「製作」頁的配藥）</small></div>`; }   // v37
     const newTitle = State.repTitle();
+    if (ups.length || newTitle !== prevTitle) Act180.say(ups.length ? 'levelup' : s.repDelta >= 0 ? 'score_good' : 'duel_lost', 0.8, 2.8);
     if (newTitle !== prevTitle && G.rep > 0) extra += `<div class="rumor good">${s.repDelta >= 0 ? `🎉 客棧名聲提升為「${newTitle}」！` : `📉 客棧名聲跌落為「${newTitle}」……`}</div>`;
     const nx = State.nextLevel();   // 六級要二周目；石材也要夠，不然過去看按鈕是灰的
     if (nx && G.money >= nx.cost && G.rep >= nx.rep && G.stone >= (nx.stone || 0)) extra += `<div class="rumor good">🏮 客棧可以升級為「${nx.name}」了！到「客棧」頁看看。</div>`;
@@ -299,11 +304,13 @@ const Game = {
 
   toNight() {
     this.phase = 'night';
+    Act180.dusk();   // v209：更夫敲梆子
     this.refreshIdle();
     UI.renderNight();
   },
 
   sleep() {
+    Act180.done('act_sleep');
     const notes = State.advanceDay();
     this.beginDay(notes);
   },

@@ -735,7 +735,7 @@ const Explore = {
       Explore.log(`${name}趁隙服下「${p.name}」，生命回復 ${n}。（剩 ${G.potions[plan.potion]} 個${b.potLeft != null ? `・這場還能再用 ${b.potLeft} 次` : ''}）`, 'good');
       return info;
     }
-    if (plan.kind === 'defend') { b.defend[id] = true; Explore.emit('guard', { id }); Explore.log(`${name}擺出防禦架勢。`, 'dim'); return info; }
+    if (plan.kind === 'defend') { b.defend[id] = true; Explore.emit('guard', { id, arm: true }); Explore.log(`${name}擺出防禦架勢。`, 'dim'); return info; }
     const tg = Explore.aimMain(plan, b) ? b : Explore.target(b);
     const on = Explore.liveAdds(b).length ? b.name : '';
     info.crit = crit;
@@ -1334,6 +1334,7 @@ const Explore = {
     const r = Explore.run;
     const skHTML = Skills.sweepHTML();   // v12：探索中解鎖的技能
     if (Explore.headless) { Explore.run = null; return; }
+    if (!r.arena) Act180.say('ex_home', 1, 0.3);   // v209：推門回客棧、放下包袱
     const g = r.gain;
     // v162（作者 2026-12-20「探索的收穫也做整理」）：收穫照種類分成幾行（錢財、食材、藥品、古玩、裝備、礦石和圖紙、其他），
     //   每一樣前面有圖示，同樣的東西合成一格寫數量；以前沒列出來的兵器、飾品、防具、礦石、鍛造圖紙、法寶和鑰匙也列進來
@@ -1697,6 +1698,7 @@ const Explore = {
     return `，${x.name}的鏡壁被一箭射穿，碎了一地，這回合和下回合群體攻擊打得到`;
   },
   wallFloat(x) {
+    if (Explore.emit) Explore.emit('sfx80', { n: 'ex_ting' });   // v209：打在鏡壁上彈開
     if (x && x.add) { if (!Explore.headless) Explore.floaters.push({ x: Explore.addX(x) + U.rand(-4, 4), y: 112, text: '無效', color: '#b8c8ff', t: 0 }); }
     else Explore.floatEnemy('無效', '#b8c8ff');
   },

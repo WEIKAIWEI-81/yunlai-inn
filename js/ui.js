@@ -67,6 +67,7 @@ const UI = {
     const sum = {}, order = [];
     for (const t of crops) { const m = String(t).match(/^(.+?)×(\d+)$/), k = m ? m[1] : String(t); if (!(k in sum)) { sum[k] = 0; order.push(k); } sum[k] += m ? +m[2] : 0; }
     const chips = order.map(k => `<span class="hv161">${UI.nameIcon(k, 24)}<b>${U.esc(k)}</b>${sum[k] ? `<i>×${sum[k]}</i>` : ''}</span>`).join('');
+    if (odd.length) Act180.say('in_dig', 1, 0.35);   // v209：鏟子碰到東西
     if (!odd.length) { UI.toast(`收成：<span class="hv161s sm">${order.map(k => `<span class="hv161">${UI.nameIcon(k, 16)}${U.esc(k)}${sum[k] ? `×${sum[k]}` : ''}</span>`).join('')}</span>`, 'good'); return; }
     UI.modal(`<h2>收成</h2><div class="hv161s">${chips}</div>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${UI.iconText(t)}</div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
   },
@@ -179,6 +180,7 @@ const UI = {
   },
   renderDialog() {
     const d = UI.dlg;
+    Act180.line(d);   // v209：旁白寫到敲門、狗叫、鐘聲……就放那個聲音（audio-03）
     const [who, raw, choices] = d.lines[d.i];
     let sp = UI.speaker(who);
     const mask = typeof Mask !== 'undefined' && typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && !/加入了/.test(raw);   // v25：探索中還沒加入的隊友一律遮名
@@ -244,6 +246,7 @@ const UI = {
     if (list.some(u => u.kind !== 'map' && u.kind !== 'func' && u.kind !== 'fabao')) tips.push('可以在準備階段的「劇情」分頁查看進度。');
     if (list.some(u => u.kind === 'map')) tips.push('新的祕境可以從「夜間探索」或「外出」分頁前往。');
     for (const u of list) if (u.tip && !tips.includes(u.tip)) tips.push(u.tip);   // v127：祕境、採集地也可以帶一句
+    Act180.say('ui_unlock', 1, 0.15);
     UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}<p class="hint">${tips.join('<br>')}</p></div>`, [{ text: '知道了', cls: 'primary' }], { onClose: cb, noClose: true });
   },
   checkUnlocks(cb) { const un = Story.unlockNotes(); if (un.length) UI.unlockPopup(un, cb); else if (cb) cb(); },
@@ -297,7 +300,7 @@ const UI = {
       // 客棧
       case 'upgrade': UI.upgradeInn(); break;
       case 'buyDecor': UI.buyDecor(ds.id); break;
-      case 'buildRoom': if (State.buildRoom()) { UI.toast('加蓋了一間客房！', 'good'); UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); } break;
+      case 'buildRoom': if (State.buildRoom()) { Act180.done('in_build'); UI.toast('加蓋了一間客房！', 'good'); UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); } break;
       case 'sellCurio': { const id = G.curios[+ds.i]; const v = State.sellCurio(+ds.i); if (v) UI.toast(`「${CURIOS[id].name}」賣得 ${v} 文`, 'good'); UI.renderTop(); UI.renderTabBody(); break; }
       case 'restart': UI.confirm('確定要放棄目前的進度嗎？<br>第一格的自動存檔會刪掉，沒辦法復原。第二到第五格的存檔不會動。', () => { State.clearSave(); State.leave(() => location.reload(), { text: '正在重新開始……' }); }, '放棄進度'); break;
       // 營業
@@ -533,6 +536,7 @@ const UI = {
     if (!cost) { UI.toast('食材已經足夠了'); return; }
     if (G.money < cost) { UI.toast(`銀兩不足（需要 ${cost} 文）`, 'bad'); return; }
     for (const k in plan) State.buy(k, plan[k]);
+    Act180.done('in_goods');
     UI.toast(`備料完成，花費 ${cost} 文`, 'good');
     UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep();
   },
@@ -760,7 +764,7 @@ const UI = {
     const res = State.research(UI.potSel);
     if (!/^(食材不足|藥材不夠)/.test(res.msg)) Journal.add('🧪', `研發：${UI.potSel.map((k) => INGREDIENTS[k].name).join('＋')} → ${res.msg}`);   // v200：手札記得試過哪些配法
     UI.lastResearch = (res.ok ? `<b class="g">✦ ${res.msg}</b>` : res.msg);
-    if (res.ok) UI.toast(res.msg, 'good');
+    if (res.ok) UI.toast(res.msg, 'good'); else if (!/^(食材不足|藥材不夠)/.test(res.msg)) Act180.done('in_cookfail');
     UI.potSel = UI.potSel.filter(k => (G.stock[k] || 0) > 0);
     UI.renderTabBody(); UI.renderTabs();
   },
@@ -849,6 +853,7 @@ const UI = {
     G.innLevel++;
     while (G.farm.length < nx.plots) G.farm.push({ crop: null, progress: 0 });
     State.syncRooms();
+    Act180.done('in_upgrade');
     UI.toast(`客棧升級為「${nx.name}」！${[3, 5].includes(G.innLevel) ? '每個職位的道具欄 +1。' : ''}${DISH_SLOTS206.includes(G.innLevel) ? '食盒多一格，出門可以多帶一道菜。' : ''}店面變大了，顧店至少要 ${nx.staff} 個人（跑堂最多 ${nx.waiter} 人、雜役最多 ${nx.cleaner} 人）。`, 'good');
     UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep(); Game.refreshIdle();
     // v157（2026-12-19 使用者回報：升到四級，「表演」按下升級就能用，解鎖提示卻等到打烊才跳）：升級完馬上看一次（二樓、表演、仙樓這類）
@@ -858,6 +863,7 @@ const UI = {
     const d = DECOR[id], n = DecorLv.of(id), nx = n ? DecorLv.next(id) : d;   // v159：買過的、可以升級的就升一級
     if (!d || !nx || G.money < nx.cost || G.innLevel < (nx.inn || d.lv) || G.stone < (nx.stone || 0)) return;   // v166：客棧六級才有的那一級
     G.money -= nx.cost; G.stone -= nx.stone || 0; G.decor[id] = d.up ? n + 1 : true;
+    Act180.done('in_set');
     UI.toast(n ? `「${d.name}」升到第 ${n + 1} 級` : `擺上了「${d.name}」`, 'good');
     UI.renderTop(); UI.renderTabBody();
   },
@@ -934,11 +940,13 @@ const UI = {
       const ok = !c.req || c.req();
       return { text: c.text + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim', fn: () => { const r = c.fn(); UI.renderTop(); UI.modal(`<h2>${ev.title}</h2><p>${r}</p>`, [{ text: '繼續營業', cls: 'primary', fn: () => done(r) }], { noClose: true }); } };
     });
+    Act180.say('event');
     UI.modal(`<h2>⚡ ${ev.title}</h2><p>${ev.text}</p>`, ctxChoices, { noClose: true, choices: true });   // v163：選項直排
   },
 
   // ---------- 打烊結算 ----------
   showSummary(s, extra, onClose) {
+    Act180.say('in_total', 1, 1.2);   // v209：上完門板，算盤撥幾下、把錢倒進櫃子
     const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0) - (s.oopsLoss147 || 0);   // v149：扣掉夥計搞砸賠的錢
     // v161（作者 2026-12-20）：沒吃到就走的客人（Sim.lostRev 記的）也算進星等分布、平均評價和評語，評語才公正；名聲照原本算，不受影響
     const LR = s.lostRev || [], st = s.stars.slice();

@@ -4997,7 +4997,7 @@ const Summon170 = {
     if (!r || Summon170.why(r) || !((G.potions[id] || 0) > 0)) return false;
     G.potions[id]--;
     r.qd170n = (r.qd170n || 0) + 1;
-    Anim110.snd('swing_charm');
+    Anim110.snd('swing_bell');
     Explore.log(`你搖響了「${POTIONS[id].name}」，清脆的鈴聲在四周迴盪開來。（剩 ${G.potions[id]} 個）`, 'good');
     Explore.log('沒過多久，一個背著一大串布袋的矮胖男人循著鈴聲小跑過來。', 'mark');
     Bag110.start(r, SUMMON170.SAY);
@@ -5744,6 +5744,7 @@ const Camp206 = {
     const v = Guest206.roll(r, rid);
     const S = Camp206.show = { r, fi: r.fi, rid, al: 0, off: false, guest: null, no: r.party.map((id) => id !== 'player' && Camp206.taste(id, rid) === 'meat') };
     const fin = () => { S.off = true; if (Explore.run === r && !r.over) Explore.render(); };
+    Act180.meal(() => !S.off && Explore.run === r && !r.over);
     Explore.render();
     Explore.say(Talk159.quiet(L), () => {
       if (!v || Explore.run !== r || r.over) return fin();

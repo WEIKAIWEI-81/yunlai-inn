@@ -439,6 +439,7 @@ const MenuBuy128 = {
     const res = MenuBuy128.buy(MenuBuy128.n);
     if (!res) { MenuBuy128.redraw(); return; }
     UI.closeModal();
+    Act180.done('in_goods');
     UI.toast(`買好了，花了 ${res.cost} 文。${res.miss.length ? `${res.miss.join('、')}今天買不到。` : ''}`, 'good');
     UI.renderTop(); UI.renderTabBody(); if (UI.renderFeedPrep) UI.renderFeedPrep();
   },
@@ -1939,7 +1940,7 @@ const Play140 = (function () {
       // v30lovers 的場景指令（'scene' 開頭的那一句）交給它
       const line = d.lines[d.i];
       if (Array.isArray(line) && line[0] === 'scene') return rd0.apply(this, arguments);
-      p.at = d.i;
+      p.at = d.i; Act180.line(d);
       let A = { pre: [], with: [] };
       try { A = Play140.onLine(p, line, d.i); } catch (e) { if (typeof console !== 'undefined') console.error(e); }
       const self = this, args = arguments, at = d.i;
@@ -2926,7 +2927,7 @@ const PLAY140 = [
       [/藍船一開始就衝在前面/, [['call', () => { Fest196.lead = -0.9; }], ['wait', 1.4]], 'with'],
       [/你的鼓點沒有變/, [['call', () => { Fest196.lead = 1.1; }], ['wait', 2]], 'with'],
       [/你越敲越快/, [['call', () => { Fest196.pace = 2; Fest196.lead = 1.5; }], ['wait', 1.6]], 'with'],
-      [/後排有兩支槳撞在一起/, [['call', () => { Fest196.pace = 1; Fest196.lead = 0.1; }], ['quake', 0.4, 1], ['emote', 'player', '!', 1.4]], 'with'],
+      [/後排有兩支槳撞在一起/, [['call', () => { Fest196.pace = 1; Fest196.lead = 0.1; }], ['quake', 0.4, 1, 'prop_wood'], ['emote', 'player', '!', 1.4]], 'with'],
       [/紅船只差半個龍頭/, [['call', () => { Fest196.lead = -0.7; }], ['wait', 1.4]], 'with'],
       [/贏了！我們贏了/, [['jump', 'o:陳會首']]],
       [/船靠了岸，看熱鬧的人/, [['call', () => {
@@ -3048,7 +3049,7 @@ Play140.S.push(...PLAY140);
   const go = (id, x, y, face, o) => { const a = ['go', id, { x, y }, Object.assign({ face }, o || {})]; return comp(id) ? iff(id, a) : a; };
   const near = (id, to, dx, dy, face, o) => { const a = ['go', id, ['near', to, dx, dy], Object.assign({ face }, o || {})]; return comp(id) ? iff(id, a) : a; };
   const from = (id, x0, y0, x, y, face, o) => { const a = ['seq', ['show', id, { x: x0, y: y0 }], ['go', id, { x, y }, Object.assign({ face }, o || {})]]; return comp(id) ? iff(id, a) : a; };   // 從畫面裡的某個地方走出來
-  const fx = (o) => ['call', () => { F().add(o); }], mark = (...k) => ['call', () => { F().mark(...k); }], snd = (n, v) => ['call', () => { try { if (n === 'gong') Synth.sfx('duel'); else Amb180.cueOne(n, v); } catch (e) { Dbg.err(e, 'v197stage'); } }];
+  const fx = (o) => ['call', () => { F().add(o); }], mark = (...k) => ['call', () => { F().mark(...k); }], snd = (n, v) => ['call', () => { try { Act180.say(n === 'gong' ? 'duel' : n, v); } catch (e) { Dbg.err(e, 'v197stage'); } }];
   // 換場景：站位表同上，換好以後轉向、放路人
   const scene = (name, list, more, min) => ['call', () => {
     const L = list.filter((q) => q[0] && (!comp(q[0]) || av(q[0]))), pl = {}; for (const [id, x, y] of L) pl[id] = { x, y };
@@ -3136,7 +3137,7 @@ Play140.S.push(...PLAY140);
       [/十幾個人抓著繩子/, [['call', () => { const c = porter(); return [['seq', ['seq', go('player', 88, 160, 'R', { run: true })], ['call', () => { F().mark('pull'); }], ['wait', 1.2]], go('o:陳會首', 70, 163, 'R', { run: true }), go('o:扛繩子的大漢', 52, 166, 'R', { run: true }), go('o:捲起袖子的少年', 34, 164, 'R', { run: true }), ...(c ? [go(c, 18, 168, 'R', { run: true })] : [])]; }]], 'with'],
       [/喊大聲一點！/, [['call', () => (porter() ? [['jump', porter()]] : [])]]],
       [/老柳樹一寸一寸地立了起來/, [['seq', go('player', 72, 161, 'R', { slow: true }), ['wait', 1.6], fx({ tree: 'up' }), go('player', 96, 156, 'R')]], 'with'],
-      [/樹幹鋸成三段/, [['seq', go('o:扛繩子的大漢', 150, 152, 'L', { run: true }), ['slash', 'o:扛繩子的大漢', 3], fx({ tree: 'cut' })]], 'with'],
+      [/樹幹鋸成三段/, [['seq', go('o:扛繩子的大漢', 150, 152, 'L', { run: true }), ['slash', 'o:扛繩子的大漢', 3, 'st_saw'], fx({ tree: 'cut' })]], 'with'],
       [/一人分幾根/, [mark('twig'), go('player', 146, 152, 'R'), go('miao', 128, 152, 'R'), go('lian', 178, 152, 'L'), ['item', 'player', 'herb', 2.4]], 'with'],
       [/溪水從黃的變成淺黃/, [mark('clear'), ['call', () => [['kneel', ['player', 'lian', 'miao', 'o:陳會首', 'o:扛繩子的大漢'], { gap: 0.2 }]]], ['wait', 2]], 'with'],
       [/^好了，洗手！/, [['stand', ['player', 'lian', 'miao', 'o:陳會首', 'o:扛繩子的大漢']]]],
@@ -3288,7 +3289,7 @@ Play140.S.push(...PLAY140);
       [/你們在樹下鋪好一塊大布/, [fx({ sheet: 1 }), go('player', 160, 166, 'R'), go('o:桂花樹下的老婆婆', 256, 160, 'L')], 'with'],
       [/你抱著樹幹往上爬/, [['seq', go('player', 200, 152, 'R', { run: true }), ['put', 'player', { x: 206, y: 122 }], ['wait', 0.4], ['put', 'player', { x: 210, y: 98 }], ['wait', 0.4], ['put', 'player', { x: 246, y: 80 }], ['emote', 'player', '!', 1.4], mark('shake'), ['tremble', 'player', 2.6]]], 'with'],
       [/就這樣掛著，再晃幾下/, [['tremble', 'player', 2]]],
-      [/你舉起竹竿，對準最密的那一枝/, [['seq', go('player', 212, 164, 'R'), ['item', 'player', 'pole', 3], ['slash', 'player', 2], mark('shake')]], 'with'],
+      [/你舉起竹竿，對準最密的那一枝/, [['seq', go('player', 212, 164, 'R'), ['item', 'player', 'pole', 3], ['slash', 'player', 2, 'st_leaves'], mark('shake')]], 'with'],
       [/老婆婆站在花雨裡沒有躲/, [['call', () => { const e = Stage140.S.ents.find((x) => x.id === 'player' && !x.gone); return e && e.y < 130 ? [['put', 'player', { x: 236, y: 164 }]] : []; }], go('o:桂花樹下的老婆婆', 222, 162, 'L')], 'with'],
       [/拉著布往樹根那邊挪/, [['call', () => [av('lian') ? go('lian', 176, 160, 'R') : go('player', 176, 160, 'R')]], ['emote', ['lian', 'player'], '?', 1.6]], 'with'],
       [/撥開落葉和泥土/, [fx({ sheet: 0, jar: 'shut' }), go('player', 206, 158, 'L')], 'with'],
@@ -4846,7 +4847,7 @@ Play140.S.push(...PLAY140);
         T(/這只缽跟了貧僧三十年/, [c(/磨得發亮的舊缽捧過來/, gv('huiming', 'player', 'bowl')), c(/化過千家的飯/, it('player', 'bowl', 3)), c(/出家人沒有家/, lp('huiming', 'f150_palms')), c(/上，中間隔著一張飯桌/, lp('huiming'), ['bow', 'huiming']), c(/那只舊缽，?又放回了櫃檯上/, sq(['go', 'player', 'deskR', { face: 'L' }], ['show', 'p:bowl', { x: 88, y: 158 }]))], { start: mid('huiming') }),
         T(/血手廚魔把你堵在灶房門口/, [c(/你聽完，?要是敢笑/, em('xueshou', '怒', 1.4)), c(/本座這雙手，江湖上人人都怕/, ['tremble', 'xueshou', 1]), c(/本座想替你做一輩子的飯/, em('xueshou', '汗')), c(/^……好。很好/, ['nod', 'xueshou']), c(/本座就讓他——吃到撐/, lp('xueshou', 'f150_hips')), c(/鍋鏟掉了兩次/, lp('xueshou'), sq(['go', 'xueshou', { x: 288, y: 130 }], it('xueshou', 'hammer', 0.5), snd('clink', 1), em('xueshou', '!', 1), wt(0.8), ['go', 'xueshou', 'stove'], it('xueshou', 'hammer', 0.5), snd('clink', 1), em('xueshou', '汗')))], { scene: 'kitchen', start: [['put', 'xueshou', 'kdoor'], ['put', 'player', { x: 268, y: 160 }], fc('xueshou', 'R'), fc('player', 'L')] }),
         // ---------- 教本事 ----------
-        T(/接招不能硬頂/, [c(/就把鍋舉起來/, it('player', 'plate', 3)), c(/阿蓮砍嘍，你接接看/, it('lian', 'blade', 3)), c(/阿蓮的鍋鏟噹噹噹敲了十幾下/, ['slash', 'lian', 4], ['tremble', 'player', 2.2], sq(wt(2.4), ['go', 'player', { x: 142, y: 152 }, { run: true, face: 'R' }], ['quake', 0.25, 3], ['go', 'lian', { x: 180, y: 150 }, { run: true, face: 'L' }], em('lian', '♪')))], { start: [['put', 'player', { x: 136, y: 152 }], ['put', 'lian', { x: 162, y: 150 }], fc('player', 'R'), fc('lian', 'L')] }),
+        T(/接招不能硬頂/, [c(/就把鍋舉起來/, it('player', 'plate', 3)), c(/阿蓮砍嘍，你接接看/, it('lian', 'blade', 3)), c(/阿蓮的鍋鏟噹噹噹敲了十幾下/, ['slash', 'lian', 4, 'st_pan'], ['tremble', 'player', 2.2], sq(wt(2.4), ['go', 'player', { x: 142, y: 152 }, { run: true, face: 'R' }], ['quake', 0.25, 3], ['go', 'lian', { x: 180, y: 150 }, { run: true, face: 'L' }], em('lian', '♪')))], { start: [['put', 'player', { x: 136, y: 152 }], ['put', 'lian', { x: 162, y: 150 }], fc('player', 'R'), fc('lian', 'L')] }),
         T(/最後這一勾往上挑/, [c(/這張定身符，貧道教你畫/, it('xuan', 'talisman', 4)), c(/筆一落下去就不能停/, lp('xuan', 'fu')), c(/你畫的符比玄塵的還歪/, lp('xuan'), lp('player', 'fu'), sq(wt(2.2), lp('player'), it('player', 'talisman', 4), ['flash', '#e8f0ff', 0.25], ['glow', 'player', '#a8ccff', 2.4], em('xuan', '!', 1.4)))], { start: table('xuan') }),
         B(/本座看你顛鍋看了一年/, 'rest', 1290, [['xueshou', 184, 128, 'R'], ['player', 208, 132, 'L']], [c(/把手伸出來/, fc('player', 'L')), c(/到掌心才放出去/, lp('xueshou', 'f150_palms')), c(/一掌拍上院子裡的木樁/, lp('xueshou'), fc('player', 'R'), sq(['go', 'xueshou', { x: 194, y: 129 }, { face: 'R' }], ['slash', 'player', 1], no('post'), pr('palm', 230, 134), ['quake', 0.45, 5], ['glow', 'player', '#ff6a40', 2.4], ['flash', '#ff8050', 0.2]))], [pr('post', 230, 134)]),
         B(/晚上有狼摸過來/, 'rest', 1320, [['aishan', 142, 128, 'R'], ['player', 170, 132, 'L']], [c(/油燒到冒煙，手穩住/, lp('aishan', 'wok')), c(/艾山把鍋交到你手上/, lp('aishan'), fc('player', 'R'), lp('player', 'wok'), sq(wt(1.6), pr('burst', 182, 124), ['flash', '#ffb060', 0.4], ['quake', 0.3, 3], lp('player'), wt(1), no('burst'), em('aishan', '♪')))]),
@@ -5685,7 +5686,7 @@ Play140.S.push(...PLAY140);
         ]),
         // —— 甜姑 ——
         Q(/甜姑把她那口銅鍋刷得鋥亮/, 'f1', null, [C([['p:g4copper', 150, 166], ['tiangu', 168, 156, 'L'], ['player', 122, 156, 'R']]), ['loop', 'tiangu', 'g4polish']], [
-          [/甜姑把她那口銅鍋刷得鋥亮/, [S(W(1.4), go('player', 132, 160, 'R'), ['loop', 'tiangu', null], ['slash', 'tiangu', 1], ['jump', 'player'], go('player', 118, 157, 'R'))]],
+          [/甜姑把她那口銅鍋刷得鋥亮/, [S(W(1.4), go('player', 132, 160, 'R'), ['loop', 'tiangu', null], ['slash', 'tiangu', 1, 'st_rub'], ['jump', 'player'], go('player', 118, 157, 'R'))]],
           [/鎮上的人都說我不孝/, [['emote', 'tiangu', '怒', 1.8]], 'with'],
           [/是我娘自己叫我換的/, [['droop', 'tiangu', 3]], 'with'],
         ]),

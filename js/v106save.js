@@ -99,7 +99,7 @@ const Save106 = {
         : `<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '好', cls: 'primary', fn: fin }], { cls: 's43-modal', noClose: true });
       return 'lost';
     };
-    if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(async () => { if (has && !await has()) return lost(); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
+    if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(async () => { if (has && !await has()) return lost(); Act180.done('ui_stamp'); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
     UI.modal(`<div class="cl106"><h3>已存到${label}</h3>
       <p class="cl106-msg">已存在這台裝置，正在傳到雲端……</p>
       <div class="cl106-bar"><i style="width:8%"></i></div></div>`, [], { cls: 's43-modal', noClose: true });
@@ -117,6 +117,7 @@ const Save106 = {
       if (!Save106.MSG[res]) res = 'fail';
       if (has && !await has()) return lost(res);
       const good = res === 'ok';
+      if (good) Act180.say('ui_stamp');
       const btns = res === 'hold'
         ? [{ text: '之後再說', fn: fin }, { text: '現在選', cls: 'primary', fn: () => Cloud54.syncNow() }]
         : [{ text: '好', cls: 'primary', fn: fin }];

@@ -184,7 +184,7 @@
           [/把少年的信夾進了那本舊帳/, [scene('f1', [['mo', 79, 154, 'R'], ['player', 112, 160, 'L']], [it('mo', 'paper', 1.4), it('mo', 'book', 3)])], 'with']]),
         // ---------- 青苗：替走路的人響 ----------
         E(/門板都上好了，外頭才有人拍門/, 'f1', undefined, {}, () => put5(['player', 86, 142, 'L'], ['miao', 150, 148, 'L']), [
-          [/外頭才有人拍門/, [snd('gate'), go5('player', 54, 160, 'L')], 'with'],
+          [/外頭才有人拍門/, [snd('knock'), go5('player', 54, 160, 'L')], 'with'],
           [/門外是個挑擔子的貨郎/, [door5('o:貨郎', 34, 170, 'R')], 'with'],
           [/先進來烤火/, [go5('player', 106, 154, 'R'), go5('o:貨郎', 126, 162, 'R', { d: 0.3 }), seq(w(1.8), ['put', 'p:g5pack', { x: 134, y: 178 }])]],
           [/又摸黑走回來半里路/, [['headshake', 'o:貨郎']]],
@@ -260,7 +260,7 @@
           [/槐伯先去了一趟後院/, [scene('rest', [['laohuai', 262, 110, 'R']], [it('laohuai', 'jar', 3)])], 'with']]),
         // ---------- 鐵山：第二趟鏢 ----------
         E(/夜深了，有人拍門/, 'f1', undefined, {}, () => put5(['player', 136, 156, 'L'], ['shan', 90, 142, 'L']), [
-          [/拍三下就停住/, [seq(snd('gate'), w(0.8), snd('gate'))], 'with'],
+          [/拍三下就停住/, [seq(snd('knock'), w(0.8), snd('knock'))], 'with'],
           [/鐵山去開的門/, [seq(go5('shan', 52, 158, 'L'), door5('o:周家少年', 32, 170, 'R'))], 'with'],
           [/的手怎麼了/, [em('shan', '!')]],
           [/我爹的刀丟了/, [low('o:周家少年', 2.2)]],
@@ -573,7 +573,7 @@
           [/^我跟你去。$/, [['nod', 'player']]],
           [/這件事，?我自己來/, [['stand', 'moyu']]]]),
         E(/有人敲客棧的門，敲得又急又亂/, 'f1', undefined, { wx: 'snow' }, () => put5(['player', 110, 156, 'L'], ['moyu', 160, 150, 'L']), [
-          [/敲得又急又亂/, [seq(snd('gate'), w(0.4), snd('gate')), go5('player', 54, 156, 'L')], 'with'],
+          [/敲得又急又亂/, [seq(snd('knock'), w(0.4), snd('knock')), go5('player', 54, 156, 'L')], 'with'],
           [/是安生。他懷裡抱著一雙新棉鞋/, [seq(door5('o:安生', 34, 168, 'R', { run: true }), it('o:安生', 'bundle', 3), ['tremble', 'o:安生', 1.4])], 'with'],
           [/後門外面，趴著一頭狼/, [em('o:安生', '!'), em('moyu', '!')]],
           [/墨羽已經往後門走了/, [scene('rest', [['o:g5wolf', 116, 118, 'L'], ['moyu', 76, 104, 'R'], ['player', 56, 126, 'R'], ['o:安生', 40, 74, 'R']])], 'with'],
@@ -1417,7 +1417,7 @@
       [/你是來看她的/, [['nod', 'o:抱著花的年輕人']]], [/年輕人對著樓上喊了/, [seq(go('o:抱著花的年輕人', 226, 148, 'L'), ['jump', 'o:抱著花的年輕人'], wait(0.6), ['item', 'o:抱著花的年輕人', 'paper', 2.4])], 'with'], [/我就說吧/, [['jump', 'qing'], ['face', 'qing', 'player']]], [/妳自己當初憋了多久/, []], [/關門了關門了/, [['emote', 'qing', '汗', 1.6], go('qing', 162, 142, 'L', { run: true })]]]),
     // ============ 白墨 ============
     Q(/白墨在院子裡擺了一張小桌/, 'rest', {}, [['mo', 180, 124, 'L'], ['player', 122, 130, 'R'], ['p:altar', 152, 132]], [
-      [/沒有一年靈過/, [['droop', 'mo', 1.6]]], [/把魁星像翻過來/, [fx({ flip: 1 }), sfx('tick')], 'with'], [/祂還欠在下三張榜/, [['nod', 'mo']]], [/白墨點上蠟燭/, [fx({ lit: 1 }), sfx('spark'), ['bow', 'mo'], near('player', 'mo', -46, 6, 'R')], 'with'],
+      [/沒有一年靈過/, [['droop', 'mo', 1.6]]], [/把魁星像翻過來/, [fx({ flip: 1 }), sfx('tick')], 'with'], [/祂還欠在下三張榜/, [['nod', 'mo']]], [/白墨點上蠟燭/, [fx({ lit: 1 }), sfx('st_spark'), ['bow', 'mo'], near('player', 'mo', -46, 6, 'R')], 'with'],
       [/掌櫃！偷聽/, [['jump', 'mo'], ['emote', 'mo', '!', 1.6]]], [/在下另外再念一遍/, [seq(['face', 'mo', 'R'], ['bow', 'mo'])]]]),
     Q(/白墨在街角支起一張小桌/, 'market', {}, [['mo', 226, 153, 'L'], ['p:letter', 206, 162], ['player', 266, 166, 'L'], ['o:不識字的挑夫', 164, 162, 'R']], [
       [/能賺回一刀好紙/, [['item', 'mo', 'brush', 2]]], [/先生，我不會說話/, [go('o:不識字的挑夫', 180, 161, 'R'), ['droop', 'o:不識字的挑夫', 1.2]]], [/照著他的話寫/, [seq(['item', 'mo', 'brush', 1.4], ['give', 'mo', 'o:不識字的挑夫', 'paper'], ['jump', 'o:不識字的挑夫'], go('mo', 226, 153, 'L')), seq(wait(4), ['out', 'o:不識字的挑夫', { to: 'L' }])], 'with'],
@@ -1452,7 +1452,7 @@
       [/她自己先笑了/, [seq(['jump', 'tie'], ['item', 'tie', 'token', 2.4])], 'with'], [/不准嫌醜/, [['give', 'tie', 'player', 'token']]]]),
     Q(/姜鐵兒把你帶到田邊的空地上/, 'stubble', {}, [['p:pot', 208, 164], ['player', 60, 160, 'R'], ['tie', 84, 160, 'R']], [
       [/姜鐵兒把你帶到田邊的空地上/, [go('tie', 186, 160, 'L'), go('player', 150, 162, 'R')], 'with'], [/你站遠一點|等一下踢到你/, [['jump', 'tie'], go('player', 92, 160, 'R')]], [/鐵匠自己會做/, []], [/她扣上一頂破草帽/, [fx({ hat: 1 }), seq(['face', 'tie', 'R'], ['item', 'tie', 'pole', 1], ['jump', 'tie'], mark('iron1'), sfx('hit'))], 'with'],
-      [/鐵水在半空中炸開/, [snd('thunder'), wait(1.8)], 'with'], [/好看嗎/, [['face', 'tie', 'L']]], [/妳的帽子著火了/, [mark('burn'), ['jump', 'player'], ['emote', 'player', '!', 1.6]]], [/咦？啊/, [['jump', 'tie'], ['tremble', 'tie', 1]]],
+      [/鐵水在半空中炸開/, [snd('st_ironflower'), wait(1.8)], 'with'], [/好看嗎/, [['face', 'tie', 'L']]], [/妳的帽子著火了/, [mark('burn'), ['jump', 'player'], ['emote', 'player', '!', 1.6]]], [/咦？啊/, [['jump', 'tie'], ['tremble', 'tie', 1]]],
       [/你提起旁邊的水桶/, [seq(go('player', 168, 160, 'R', { run: true }), mark('wet'), snd('splash'), wait(0.6), kn('tie'))], 'with'], [/這一勺換你打/, [seq(up('tie'), go('player', 160, 160, 'R'), ['give', 'tie', 'player', 'pole'], ['jump', 'player'], mark('iron2'), sfx('hit'), wait(1.4))]]]),
     Q(/還有人來敲後門/, 'rest', {}, [['tie', T.l[0], T.l[1], 'R', 'kneel'], ['p:lampp', T.top[0] + 10, T.top[1]], ['o:駝背的老爺爺', 150, 122, 'R'], ['player', 126, 128, 'R']], [
       [/還有人來敲後門/, [sfx('knock'), go('o:駝背的老爺爺', 226, 122, 'R', { slow: true }), go('player', 204, 128, 'R')], 'with'], [/還接得起來嗎/, [['item', 'o:駝背的老爺爺', 'bundle', 2.4], ['droop', 'o:駝背的老爺爺', 1.6]]], [/爺爺你坐，很快就好/, [up('tie'), ['face', 'tie', 'L'], ['give', 'o:駝背的老爺爺', 'tie', 'needle']]],

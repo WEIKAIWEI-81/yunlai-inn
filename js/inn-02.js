@@ -752,6 +752,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const cost = can.reduce((s, k) => s + G.market.prices[k], 0);
     if (can.length && G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
     for (const k of can) State.buy(k, 1);
+    if (can.length) Act180.done('in_goods');
     if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買！`, 'bad');
     else UI.toast(`買了${Rumor32.names(can)}，花了 ${cost} 文`, 'good');
     UI.renderTop(); UI.renderTabBody();

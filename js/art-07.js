@@ -7007,7 +7007,7 @@ const Stage140 = (function () {
     if (k >= 1) { e.x = tg.x; e.y = tg.y; e.dy = 0; e.hop = null; e.path.shift(); hopSnd('land_soft'); }
   };
   ACT.put = (b, who, sp) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); yieldTo(who, p, true); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
-  ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; sfx('appear'); job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
+  ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; sfx(Act180.show(who)); job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
   ACT.go = (b, who, sp, o) => {
     let e = find(who);
     if (!e) return ACT.in(b, who, sp, o);
@@ -7021,6 +7021,7 @@ const Stage140 = (function () {
     const p = clearSpot(spot(sp, who), sp, who) || spot('mid');   // v160：先找好空位，再把人放進畫面（不然會把自己當成擋路的人）
     yieldTo(who, p);
     const s = entrance(o); e = mk(who, s.x, s.y); S.ents.push(e);
+    if (S.scene === 'f1' || (o && /door|stairs/.test(o.from || ''))) sfx(o && o.from === 'stairs' ? 'in_stairs' : o && o.from === 'kitchen' ? '' : S.scene === 'f1' ? 'inn_door' : 'in_out');   // v209
     const fromDoor = (S.scene === 'front' || MAP[S.scene]) && o && o.from === 'door', fromBack = S.scene === 'rest' || S.scene === 'farm' || S.scene === 'f2' || (o && (o.from === 'stairs' || o.from === 'kitchen'));
     if (fromDoor || fromBack) e.alpha = 0;
     if (S.scene === 'f1' && !(o && (o.from === 'stairs' || o.from === 'kitchen'))) e.path = [{ x: 30, y: 174 }, ...route(30, 174, p.x, p.y)];
@@ -7042,23 +7043,41 @@ const Stage140 = (function () {
     const end = ex.path[ex.path.length - 1];
     job(b, () => {
       if (ex.fadeAt && e.path.length <= 1) { const d = dist(e, end); if (d < ex.fadeAt) e.alpha = Math.max(0, Math.min(e.alpha, d / ex.fadeAt)); }
-      if (e.gone || !e.path.length || off(e)) { e.gone = true; return true; }
+      if (e.gone || !e.path.length || off(e)) { if (!e.gone && !off(e) && (S.scene === 'f1' || (o && o.to === 'door'))) sfx(o && o.to === 'stairs' ? 'in_stairs' : o && o.to === 'kitchen' ? '' : 'in_out'); e.gone = true; return true; }
       return false;
     });
   };
   ACT.fly = (b, who, o) => {
     const e = find(who); if (!e) return;
     if (!OPEN(S.scene) && !(e.look && e.look.beast157)) return ACT.out(b, who, {});   // 屋子裡不御劍：走出店門（v198：送信的白鶴照樣飛走）
-    e.act = null; e.path = []; e.fly = 0; e.um = false; sfx('fly_up');
+    e.act = null; e.path = []; e.fly = 0; e.um = false; sfx(e.look && e.look.beast157 ? 'crane' : 'fly_up');
     job(b, (j, dt) => { if (e.gone) return true; e.fly += dt; e.y -= dt * SPEED.fly * Math.min(1, e.fly * 1.5); e.x += dt * 10 * (e.face || 1); if (e.fly > 0.8) e.alpha = Math.max(0, e.alpha - dt * 1.2); if (e.alpha <= 0 || e.y < -30) { e.gone = true; return true; } return false; });
   };
-  ACT.fade = (b, who, o) => { const e = find(who); if (!e) return; e.act = null; if (!(o && o.quiet)) sfx('vanish'); job(b, (j, dt) => { if (e.gone) return true; e.alpha = Math.max(0, e.alpha - dt * 1.4); if (e.alpha <= 0) { e.gone = true; return true; } return false; }); };
+  ACT.fade = (b, who, o) => { const e = find(who); if (!e) return; e.act = null; if (!(o && o.quiet)) sfx(Act180.show(who, true)); job(b, (j, dt) => { if (e.gone) return true; e.alpha = Math.max(0, e.alpha - dt * 1.4); if (e.alpha <= 0) { e.gone = true; return true; } return false; }); };
   ACT.hide = (b, who) => { const e = find(who); if (e) e.gone = true; };
   ACT.face = (b, who, d) => { const e = find(who); if (!e) return; if (d === 'L') e.face = -1; else if (d === 'R') e.face = 1; else { const t = find(d); if (t) facePt(e, t); } };
-  ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); };
+  ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); if (Act180.FEEL[k]) sfx(Act180.FEEL[k]); };
   ACT.wait = (b, sec) => { const T = typeof sec === 'number' ? sec : 0.6; job(b, (j, dt) => (j.t += dt) >= T); };
   // ---------- v142：小動作和特效 ----------
-  const sfx = (n) => { try { if (S.fast <= 1 && typeof Synth !== 'undefined' && Synth.sfx) Synth.sfx(n); } catch (e) { Dbg.err(e); } };
+  const sfx = (n, v) => { try { if (n && S.fast <= 1) Act180.say(n, v); } catch (e) { Dbg.err(e); } };
+  // v209：走路的聲音很輕，一次只放一個人的；跑步、下雪、騎馬各不一樣。一直做的動作照節拍出聲（audio-03 的 Act180.LOOP）
+  const soundStep = (dt) => {
+    let w = null;
+    for (const e of S.ents) {
+      if (e.gone) { e.lp = null; continue; }
+      if (e.moving && !e.passer && !e.fly && !e.hop && e.alpha > 0.3 && !/^p:/.test(String(e.id)) && (!w || (e.speed || 0) > (w.speed || 0))) w = e;
+      const L = e.lp && e.act === e.lp.k ? Act180.LOOP[e.act] : null; if (!L) { e.lp = null; continue; }
+      const P = Life32.ACTS[e.act].P, p = ((Life32.now() + e.phase) % P + P) % P / P, b = e.lp;
+      if (p < b.p) b.n++;
+      if (b.n < 2 || b.n % L[2] === 0) for (const h of L[1]) if ((b.p < h && p >= h) || (p < b.p && h <= p)) sfx(L[0], (L[3] ?? 1) * (b.n < 2 ? 1 : 0.7));
+      b.p = p;
+    }
+    S.stepT = (S.stepT || 0) - dt;
+    if (w && S.stepT <= 0) {
+      const run = w.speed >= SPEED.run, horse = w.id === 'b:horse';
+      sfx(horse ? 'st_hooves' : /snow/.test(S.scene) || (OPEN(S.scene) && Amb180.wx() === 'snow') ? 'st_snowstep' : run ? 'st_run' : 'st_steps', horse ? 0.6 : w.speed <= SPEED.slow ? 0.6 : 0.9); S.stepT = horse ? 1.7 : run ? 0.75 : 1.05;
+    }
+  };
   ACT.item = (b, who, kind, sec) => {
     const e = find(who); if (!e) return;
     e.act = null; S.props = S.props.filter((m) => m.e !== e && m.to !== e);
@@ -7085,7 +7104,7 @@ const Stage140 = (function () {
       return m.t >= m.fly + 0.15 || !S.props.includes(m);
     });
   };
-  ACT.slash = (b, who, n) => {
+  ACT.slash = (b, who, n, snd) => {   // v209：snd＝借這個動作做別的事時換聲音（鋸木頭、打桂花、擦東西）
     const e = find(who); if (!e) return;
     e.act = null; e.pose = null;
     const N = Math.max(1, Math.min(4, n || 1)), T = 0.42;
@@ -7093,7 +7112,7 @@ const Stage140 = (function () {
     job(b, (j, dt) => {
       if (e.gone) return true;
       t += dt;
-      while (k < N && t >= k * T) { S.fx.push({ k: 'slash', x: e.x + 2 * (e.face || 1), y: e.y - 10, f: e.face || 1, t: 0, dur: 0.36, v: k % 2 }); sfx('swing_sword'); k++; }
+      while (k < N && t >= k * T) { S.fx.push({ k: 'slash', x: e.x + 2 * (e.face || 1), y: e.y - 10, f: e.face || 1, t: 0, dur: 0.36, v: k % 2 }); sfx(typeof snd === 'string' ? snd : 'swing_sword'); k++; }
       const u = t - (k - 1) * T;
       e.dx = u < 0.06 ? R((e.face || 1) * 2 * u / 0.06) : u < 0.2 ? 2 * (e.face || 1) : u < 0.3 ? (e.face || 1) : 0;
       if (k >= N && t >= N * T) { e.dx = 0; return true; }
@@ -7126,8 +7145,8 @@ const Stage140 = (function () {
   //   預設：練劍一整套（3.2 秒）、打鐵敲三下
   // v156：chop 劈柴（動作畫在 art-08 的 v156away）、wok 炒菜（借掌勺的甩鍋動作；v180：每甩一次鍋響一聲）
   const PRACTICE = { sword: { hits: [[0.13, 0], [0.5, 1]], snd: 'swing_sword' }, forge: { hits: [[0.57, 0]], snd: 'anvil_hit', n: 3 },
-    chop: { hits: [[0.56, 0]], snd: 'hit_light', n: 4 }, wok: { hits: [[0.64, 0]], snd: 'wok_toss', n: 3 },
-    bell: { hits: [], snd: '' }, punch: { hits: [], snd: '' } };   // v200：敲鈴、出拳的聲音走位表自己放
+    chop: { hits: [[0.56, 0]], snd: 'chop', n: 4 }, wok: { hits: [[0.64, 0]], snd: 'wok_toss', n: 3 },
+    bell: { hits: [], snd: '' }, punch: { hits: [[0.08, 0], [0.38, 1]], snd: 'swing_fist' } };   // v200：敲鈴、出拳的聲音走位表自己放
   ACT.practice = (b, who, kind, sec) => {
     const e = find(who), A = Life32.ACTS[kind], C = PRACTICE[kind];
     if (!e) return;
@@ -7185,15 +7204,16 @@ const Stage140 = (function () {
   //   ['time', 分鐘]：畫面的時辰換成那個時候（例如在外面坐到太陽偏西）
   //   ['loop', 誰, 動作]：一直做那個晚上的招牌動作（Life32.ACTS，例如 'chop' 劈柴），不等它做完；['loop', 誰, null] 停下來
   ACT.time = (b, m) => { if (Number.isFinite(m)) S.min = m; };
-  ACT.loop = (b, who, kind) => { const e = find(who); if (!e) return; e.path = []; e.pose = null; e.act = kind && Life32.ACTS[kind] ? kind : null; e.phase = -Life32.now(); };
+  ACT.loop = (b, who, kind) => { const e = find(who); if (!e) return; e.path = []; e.pose = null; e.act = kind && Life32.ACTS[kind] ? kind : null; e.phase = -Life32.now(); e.lp = e.act ? { k: kind, p: 0, n: 0 } : null; };
   const DINER = ['挑夫', '書生', '大嬸', '跑單幫的', '老伯', '姑娘', '鏢師', '貨郎', '阿婆', '少年', '船家', '教書先生'];
   ACT.guests = (b, n, sec) => {
     const on = S.ents.filter((e) => e.diner && !e.gone);
-    if (n === 'cheer') { on.forEach((e) => ACT.jump(b, e.id)); return; }
+    if (n === 'cheer') { on.forEach((e) => ACT.jump(b, e.id)); sfx('cheer', 0.9); return; }
     if (typeof n === 'string') { on.forEach((e) => ACT.emote(b, e.id, n, sec)); return; }
     on.forEach((e) => { e.gone = true; });
     const N = Math.max(0, Math.min(12, Number.isFinite(n) ? n : 6));
     if (!N || S.scene !== 'f1') return;
+    sfx('st_feast');
     const L = [];
     try { for (const t of tables()) for (let k = 0; k < t.seats; k++) { const q = Sim.seatPos(t, k); if (q) L.push({ x: q.x, y: q.y, tx: t.x }); } } catch (e) { Dbg.err(e); }
     const free = L.filter((q) => !S.ents.some((e) => !e.gone && Math.abs(e.x - q.x) < 10 && Math.abs(e.y - q.y) < 8));
@@ -7226,18 +7246,18 @@ const Stage140 = (function () {
   ACT.jump = (b, who) => wob(b, who, 0.36, (e, t) => { e.dy = -R(Math.sin(Math.PI * t / 0.36) * 5); });
   ACT.tremble = (b, who, sec) => wob(b, who, typeof sec === 'number' ? sec : 1.2, (e, t) => { e.dx = Math.floor(t * 16) % 2 ? 1 : 0; });
   ACT.kneel = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'kneel'; e.poseT = 0; sfx('kneel_down'); job(b, (j, dt) => (j.t += dt) >= 0.3); };
-  ACT.lie = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'lie'; e.poseT = 0; sfx('hit_light'); job(b, (j, dt) => (j.t += dt) >= 0.35); };
+  ACT.lie = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'lie'; e.poseT = 0; sfx('st_collapse'); job(b, (j, dt) => (j.t += dt) >= 0.35); };
   ACT.stand = (b, who) => { const e = find(who); if (e) e.pose = null; };
   ACT.glow = (b, who, c, sec) => {
     const e = find(who); if (!e) return;
     S.fx = S.fx.filter((m) => !(m.k === 'glow' && m.e === e));
     S.fx.push({ k: 'glow', e, c: c || '#ffe08a', t: 0, dur: typeof sec === 'number' ? sec : 2.6 });
-    sfx('spell_talisman');
+    sfx(S.props.some((m) => m.k === 'talisman' && m.e === e) ? 'spell_talisman' : 'shimmer', 0.8);   // v209：拿著符的才是畫符聲
     job(b, (j, dt) => (j.t += dt) >= 0.6);
   };
-  ACT.quake = (b, sec, amp) => {
+  ACT.quake = (b, sec, amp, snd) => {
     S.quake = { t: 0, dur: typeof sec === 'number' ? sec : 0.5, a: amp || 2 };
-    sfx('hit_heavy');
+    if (!Act180.hush) sfx(typeof snd === 'string' ? snd : Act180.quake(S.quake.dur, S.quake.a));   // v209：原本不管多輕都是戰鬥的重擊聲
     job(b, () => !S.quake || S.quake.t >= S.quake.dur);
   };
   ACT.flash = (b, c, sec) => {
@@ -7441,6 +7461,7 @@ const Stage140 = (function () {
       // v149：路人走到另一頭就不見；還在熱鬧的場景就補新的路人
       for (const e of S.ents) if (e.passer && !e.path.length) e.gone = true;
       if (S.crowd) crowdStep(dtAll);
+      soundStep(dtAll);
       // 動作（同一格裡可以連著做完好幾個）
       for (let pass = 0; pass < 4; pass++) {
         let more = false;
@@ -8230,7 +8251,8 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
   const LIT = (g, fn) => { g.save(); try { g.globalCompositeOperation = 'lighter'; fn(); } finally { g.restore(); } };
   const live = () => { const r = E.run; return !!(r && !E.headless && typeof document !== 'undefined' && !r.fast); };
   const quiet = () => typeof Sfx === 'undefined' || !!(E.run && E.run.fast);
-  const SND = (e, k, name) => FX.once(e, 's148_' + k, () => { if (!quiet() && Sfx.play) try { Sfx.play(name); } catch (err) { Dbg.err(err, 'v148pxfx'); } });
+  // v209：同一種畫法不同頭目用的聲音不一樣（咬、爪、砂、鼓……），照招式的名字換（audio-03 的 Sfx.BOSS；k 是這一下的代號）
+  const SND = (e, k, name) => FX.once(e, 's148_' + k, () => { if (!quiet() && Sfx.play) try { const o = Sfx.BOSS[e.name], n = (o && o[k]) || name; for (const x of Array.isArray(n) ? n : [n]) if (x) Sfx.play(x); } catch (err) { Dbg.err(err, 'v148pxfx'); } });
   const SHAKE = (v) => { E.shake = Math.max(E.shake || 0, v); };
 
   // 像素折線閃電（外暗邊 → 主色 → 純白芯＋分岔）
@@ -9750,6 +9772,7 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
     },
     // S10. 砂衛・此刻單體：靜止十二刻度時鐘框＋斷時十字斬（此刻一擊）
     s_stasis(g, e, p, c1, c2, c3) {
+      SND(e, 't0', 'bs_stop');
       const imp = 0.26, { T, ty } = partyTarget(e), t = e.tg || T[0], tx = t.x, tgy = t.y || ty;
       const env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
       if (env > 0.01) {
@@ -9780,6 +9803,7 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
     },
     // 18. 砂衛・此刻群體：凝滯時砂停頓→水平時刃橫切（凝時砂暴）
     stasisstorm(g, e, p, c1, c2, c3) {
+      SND(e, 't0', 'bs_stop');
       const imp = 0.28, { T, tx, ty } = partyTarget(e), env = seg(p, 0, 0.14) * (1 - seg(p, 0.82, 1));
       if (env > 0.01) P(g, 0, 0, 320, 180, '#0a1830', 0.22 * env);
       const hold = seg(p, 0, 0.26);
@@ -9812,6 +9836,7 @@ if (typeof window !== 'undefined') window.Village141 = Village141;
     },
     // 19. 砂衛・此刻二階殺招：全場時停領域＋巨型靜止鐘面與懸停時針齊射碎鐘（此刻凝滯）
     timestop(g, e, p, c1, c2, c3) {
+      SND(e, 't0', 'bs_stop');
       const imp = 0.44, { T, tx, ty } = partyTarget(e);
       const dark = 0.48 * seg(p, 0, 0.16) * (1 - seg(p, 0.84, 1));
       if (dark > 0.01) P(g, 0, 0, 320, 180, '#081428', dark);
