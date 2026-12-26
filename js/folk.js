@@ -230,7 +230,7 @@ Object.assign(EPI_TIERS, {
 
 // ---------------- 加入的劇情 ----------------
 STORY_DAYS.push(
-  // 白芷：客棧裡救人，託你找七星草
+  // 白芷：客棧裡救人，託你找夜明草（v216：原本叫七星草，跟平常採得到的藥材同名，作者 2026-12-27 要求任務道具不跟採集品共用名稱）
   // v156（2026-12-19 使用者要求）：中午營業時的事，改成打烊後回想（eve，story-09 的 v155eve 演）。
   //   早上演會跟踢館隔天金鈴上門那一場接在一起；回想的那幾句畫面褪色、大堂坐滿客人（ui-06 的演出表）
   { id: 'bz_start', day: SD(3, 8), eve: true, cond: () => !G.companions.baizhi,
@@ -244,15 +244,15 @@ STORY_DAYS.push(
       ['narr', '客人都散了，那位背藥箱的女子還坐在角落裡。等你擦完桌子，她才走了過來。'],
       ['player', '中午多虧了妳。那位客人要是在店裡出了事，我這客棧也不用開了。'],
       ['baizhi', '舉手之勞。在下白芷，走方行醫的。聽街坊說，雲來客棧的掌櫃常帶夥計往後山走動？'],
-      ['baizhi', '我在找一味「七星草」。長在後山礦坑深處的岩縫裡，七片葉子，夜裡會發微光。要是碰上了，麻煩順手幫我採一株。'],
+      ['baizhi', '我在找一味「夜明草」。長在後山礦坑深處的岩縫裡，七片葉子，夜裡會發微光。要是碰上了，麻煩順手幫我採一株。'],
     ], now: () => { Story.set('bzQuest'); } },
-  { id: 'bz_join', cond: () => Story.f('bzHerb') && !G.companions.baizhi,
+  { id: 'bz_join', cond: () => Story.f('bzHerb') && Story.rested('bzHerb') && !G.companions.baizhi,
     lines: () => [
-      ['baizhi', '這是……七星草！連根鬚都沒斷！'],
+      ['baizhi', '這是……夜明草！連根鬚都沒斷！'],
       ['baizhi', '我師父的醫案裡有一帖治癆病的方子，就差這一味藥。我找了整整三年。'],
       ['baizhi', '……掌櫃的，這份人情太大了，我還不起。'],
       ['baizhi', '這樣吧，我留下來。你們夜裡四處亂鑽，磕著碰著是早晚的事，得有個大夫跟著。'],
-      ['player', '那株七星草只是順路採的，妳不用這麼客氣……'],
+      ['player', '那株夜明草只是順路採的，妳不用這麼客氣……'],
       ['baizhi', '大夫的話你得聽。藥箱我已經擺在櫃檯旁邊了。最下面那一層，誰都別碰。'],
       ['player', '最下面那一層裝了什麼？'],
       ['baizhi', '幾種見血封喉的……咳，驅蟲藥粉。總之手別伸進去就是了。'],
@@ -318,9 +318,9 @@ STORY_DAYS.push(
 // 夜間探索的事件
 Object.assign(EX_EVENTS, {
   q_herb: { hunt: true, floors: ['q2', 'q3'], weight: 3, flag: 'bzQuest', noflag: 'bzHerb', cond: (x) => !x.G.companions.baizhi, make: (x) => ({
-    title: '七星草', text: '岩縫深處長著一株小草，七片葉子排成勺子的形狀，暗地裡自己泛著星光。白芷說的「七星草」，就是它！',
+    title: '夜明草', text: '岩縫深處長著一株小草，七片葉子排成勺子的形狀，暗地裡自己泛著星光。白芷說的「夜明草」，就是它！',
     choices: [
-      { text: '小心地連根挖起', fn: () => { x.flag('bzHerb', true); x.exp(20); return '你們用濕布把七星草包好，揣進懷裡。回去交給白芷吧！'; } },
+      { text: '小心地連根挖起', fn: () => { x.flag('bzHerb', true); x.exp(20); return '你們用濕布把夜明草包好，揣進懷裡。回去交給白芷吧！'; } },
       { text: '先記下位置', fn: () => '你們在岩壁上刻了個記號，下次再來。' },
     ] }) },
   g_hunter: { hunt: true, floors: ['g1', 'g2'], weight: 3, flag: 'myRumor', cond: (x) => !x.G.companions.moyu, make: (x) => ({
@@ -348,11 +348,11 @@ EX_RECRUIT.moyu = [
 // 支線
 QUESTS.splice(QUESTS.findIndex(q => q.id === 's5') + 1, 0,
   { id: 's6', kind: 'side', name: '遊方女醫', cast: ['baizhi'], reward: '夥伴',
-    teaser: '三月，客棧裡會有人病倒……', desc: '在大堂救了急症商人的走方女大夫白芷，正在尋找傳說中的藥草「七星草」。',
+    teaser: '三月，客棧裡會有人病倒……', desc: '在大堂救了急症商人的走方女大夫白芷，正在尋找傳說中的藥草「夜明草」。',
     started: () => Story.f('bzQuest') || !!G.companions.baizhi,
     steps: [
       { text: '走方大夫白芷出手救人', done: () => Story.f('bzQuest') || !!G.companions.baizhi },
-      { text: '找到七星草', done: () => Story.f('bzHerb') || !!G.companions.baizhi, hint: '夜間探索・後山礦坑的「廢棄礦坑」或「地底暗河」' },
+      { text: '找到夜明草', done: () => Story.f('bzHerb') || !!G.companions.baizhi, hint: '夜間探索・後山礦坑的「廢棄礦坑」或「地底暗河」' },
       { text: '白芷加入客棧', done: () => !!G.companions.baizhi },
     ],
     result: () => G.companions.baizhi ? '完成' : null },

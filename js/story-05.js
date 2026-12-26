@@ -139,7 +139,7 @@ Order35.topic('mohui', 2, [
   if (HA) {
     let ask0 = HA.ask, yes0 = HA.yes;
     Object.defineProperty(HA, 'ask', { configurable: true, enumerable: true, set(v) { ask0 = v; },
-      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，劍無歸在後院泡了一壺茶，用的是那天剩下的雲頂仙茶。', '夜裡，劍無歸在後院泡了一壺茶。用的是那天剩下的雲頂仙茶。'); } });
+      get() { return snow() ? ask0 : swap(ask0, '下雪的夜裡，劍無歸在後院泡了一壺茶，用的是那天剩下的老樹茶芽。', '夜裡，劍無歸在後院泡了一壺茶。用的是那天剩下的老樹茶芽。'); } });
     Object.defineProperty(HA, 'yes', { configurable: true, enumerable: true, set(v) { yes0 = v; },
       get() { return snow() ? yes0 : swap(yes0, '雪落進兩隻茶杯裡，一沾茶湯就化了。', '兩隻茶杯挨著，熱氣飄到一處去了。'); } });
   }

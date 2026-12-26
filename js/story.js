@@ -437,7 +437,7 @@ const STORY_DAYS = [
   // —— 支線・天外隕鐵：拿到隕鐵的隔天早上，姜鐵兒在後院打好隕鐵菜刀（v138，2026-12-18 使用者要求） ——
   //   切隕鐵的時候認出爹的鑿痕，所以知道要回水晶石窟往深處找（下一步的提示在 v100hint.js 的 s2:4）。
   //   蠻力撬回來的（古玩）也算，打刀時用掉那件古玩；古玩已經不在身上就不演
-  { id: 's2_forge', cond: () => !!Story.f('meteorTaken') && State.available('tie') && !G.tools.includes('meteorknife') && Story.f('tieForged') == null
+  { id: 's2_forge', cond: () => !!Story.f('meteorTaken') && Story.rested('meteorTaken') && State.available('tie') && !G.tools.includes('meteorknife') && Story.f('tieForged') == null
       && G.day > (Number.isFinite(Story.f('meteorDay')) ? Story.f('meteorDay') : -1) && (!!Story.f('meteorTie') || (G.curios || []).includes('meteor')),
     lines: () => [
       ...(Story.f('meteorTie') ? [['narr', '天剛亮，後院的爐火還沒熄。姜鐵兒從礦坑回來就沒闔過眼，守著爐子敲了一整夜。']]
@@ -624,7 +624,7 @@ const STORY_DAYS = [
       ['aishan', '駝隊會在鎮上休整到八月底。你們夜裡要是出門，幫我留意留意行不行？'],
       ['aishan', '袋子舊了，不值什麼錢。可我離家以後，身上就剩這一樣是她的。'],
     ], now: () => { Story.set('spiceQuest'); } },
-  { id: 's4_join', cond: () => Story.f('spiceFound') && !G.companions.aishan,
+  { id: 's4_join', cond: () => Story.f('spiceFound') && Story.rested('spiceFound') && !G.companions.aishan,
     lines: () => [
       ['aishan', '我的香料袋！是它，真的是它！你們替我找回來了！'],
       ['narr', '艾山接過褪色的小布袋，湊到鼻子前吸了一大口，兩隻手把它按在胸口不肯放。'],
@@ -684,6 +684,22 @@ const Story = {
   set(k, v = true) { G.dungeon.flags[k] = v; },
   // v138（2026-12-18 使用者訂的通則：下一步至少隔一天。v215：要在祕境裡找的人、東西不算，支線一開始就找得到）：旗標 k 記的那一天已經過去了沒。沒記過（舊存檔、沒走那條路）算過去了
   dayAfter(k) { const d = G.dungeon.flags[k]; return !Number.isFinite(d) || G.day > d; },
+  // v216（作者 2026-12-27）：支線開始的當天晚上就拿到要找的東西，中間空一整天才有下一步（三月初六開始、當晚找到，三月初八才上門）；
+  //   隔天以後才找到的照舊，找到的隔天早上就有下一步。
+  //   FIND 寫「東西的旗標: 這條支線開始找了沒」。每天換日記下哪些已經在找（G.dungeon.findAM，State.advanceDay 呼叫），拿到的那一刻（探索事件的 x.flag）不在裡面，就是今天才開始的。
+  //   等著它的那一段劇情，條件加上 Story.rested(旗標)
+  FIND: {
+    bzHerb: () => Story.f('bzQuest'), spiceFound: () => Story.f('spiceQuest'), miaoWater: () => Story.f('miaoSoil'), spSign: () => !!G.companions.sunpo,
+    myWolf: () => Story.bonds('moyu') >= 1, lhShard: () => Story.f('lhStart'), meteorTaken: () => !!G.companions.tie, sgStele: () => Story.f('sgCellar'),
+    j1Seen: () => Story.f('j1Start'), j2Clue: () => Story.f('j2Start'),
+  },
+  findDawn() { G.dungeon.findAM = Object.keys(Story.FIND).filter(k => Story.FIND[k]()); },
+  found(k) {
+    const am = G.dungeon.findAM;   // 舊存檔第一次換日以前沒有這張表：照舊隔天
+    if (!Story.FIND[k] || !Array.isArray(am) || am.includes(k) || !Story.FIND[k]()) return;
+    (G.dungeon.findRest = G.dungeon.findRest || {})[k] = G.day + 1;
+  },
+  rested(k) { const d = (G.dungeon.findRest || {})[k]; return !Number.isFinite(d) || G.day > d; },
   // 林家沉冤第 i 樣證據：對質過了就看對質那天有沒有（m1Ev），還沒對質就看現在（now）
   m1Ev(i, now) { const e = G.dungeon.flags.m1Ev; return Story.f('m1Trial') && Array.isArray(e) ? !!e[i] : now(); },
   // 這位夥伴加入（joinedDay）已經過了一天沒
@@ -713,8 +729,8 @@ const Story = {
   // —— 蘇嵐的去留 ——
   qingMonoDay() { const S = Story.st(); if (S.qingMonoDay == null) S.qingMonoDay = U.randInt(QING_MONO_FROM, QING_DAY - 5); return S.qingMonoDay; },
   // 還債前 1~5 天的夜晚，找蘇嵐閒聊會觸發
-  // v138：早上的獨白和夜裡的心事不在同一天
-  qingHesitate() { return !!G.companions.qing && !!Story.f('qingMono') && Story.dayAfter('qingMono') && !Story.f('qingTalk') && !Story.f('qingChoice') && G.day >= QING_DAY - 5 && G.day < QING_DAY; },
+  // v216（作者 2026-12-27）：三月初五以後才打開帳本的話，當晚就能去找蘇嵐（v138 原本要等隔天）
+  qingHesitate() { return !!G.companions.qing && !!Story.f('qingMono') && !Story.f('qingTalk') && !Story.f('qingChoice') && G.day >= QING_DAY - 5 && G.day < QING_DAY; },
   qingTalkLines() {
     return [
       ['narr', '夜深了。蘇嵐一個人坐在後院的石階上，手裡捏著那本記帳的小冊子。'],
@@ -811,7 +827,7 @@ const Story = {
     return out;
   },
   // v155：打烊以後、進入夜晚之前要演的劇情（def.eve）。格式跟 today() 一樣；經過 today() 的每一層（多周目換台詞等），
-  //   但不放早上的提示記號（story-09 的 v100quest）、不演早上的帶菜傳聞（ui-02 的 v39bag）
+  //   提示只演今晚新走到的步驟（story-09 的 v100quest，v216）、不演早上的帶菜傳聞（ui-02 的 v39bag）
   tonight(rest) {
     Story.eve = true; Story.restEve = !!rest;
     try { return Story.today(); } finally { Story.eve = false; Story.restEve = false; }
@@ -926,7 +942,7 @@ Object.assign(EX_EVENTS, {
   s_spicebag: { hunt: true, floors: ['river', 'q1', 'q2'], flag: 'spiceQuest', noflag: 'spiceFound', weight: 4, cond: () => !Story.f('spiceFail') && G.day < SD(9, 1), make: (x) => ({
     title: '繡花布袋', text: '草叢裡卡著一個小布袋，繡的是異國花紋。隔著兩步遠，孜然香就衝進鼻子裡了。',
     choices: [
-      { text: '收起來帶回去', fn: () => { x.flag('spiceFound', true); x.exp(10); return '是艾山的香料袋！明天一早就拿去還給他。（經驗 +10）'; } },
+      { text: '收起來帶回去', fn: () => { x.flag('spiceFound', true); x.exp(10); return '是艾山的香料袋！等他來店裡，就拿去還給他。（經驗 +10）'; } },
     ] }) },
   // v139：公堂對質以後就不會再出現。v215：六月金鈴說起舊書攤就找得到（原本要等到七月）
   p_palacefile: { hunt: true, floors: ['market'], flag: 'm1Hunt', noflag: 'm1File', weight: 3, cond: () => !Story.f('m1Trial'), make: (x) => ({

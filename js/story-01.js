@@ -1969,9 +1969,12 @@ const Saga = {
     const g = Saga.guests().find(x => x.id === id);
     if (!g) return;   // v107：跟主線的客人說話不花行動點
     if (typeof Visit107 !== 'undefined') Visit107.mark('saga:' + id);
-    const lines = g.talk();
+    const held = Hint100.snap(), lines = g.talk();   // v216：客人走了以後，店裡的人接著提示下一步（story-09 的 v100quest）
     UI.renderTop();
-    UI.dialog(g.tag ? Seen197.s(lines, 'guest:' + g.id) : lines, () => { UI.renderTop(); UI.renderNight(); if (g.after) try { g.after(); } catch (e) { console.error(e); } });
+    UI.dialog(g.tag ? Seen197.s(lines, 'guest:' + g.id) : lines, () => {
+      UI.renderTop(); UI.renderNight();
+      Hint100.now(held, (told) => { if (told) UI.renderNight(); if (g.after) try { g.after(); } catch (e) { console.error(e); } });
+    });
   },
 
   // —— 雲來舊事：老跑堂 ——
@@ -2452,7 +2455,7 @@ STORY_DAYS.push(
       ['narr', '「約定刻在溪邊的界碑上。以後看到這卷手札的人如果不信，自己去看。——雲來子」'],
       ['player', '（難怪客棧蓋在這裡。它自己就是井蓋。）'],
     ], now: () => { Story.set('sgCellar'); } },
-  { id: 'sg_truth', day: SD(8, 2), eve: true, cond: () => !!Story.f('sgStele'),
+  { id: 'sg_truth', day: SD(8, 2), eve: true, cond: () => !!Story.f('sgStele') && Story.rested('sgStele'),
     lines: () => [
       ['narr', '收拾櫃檯的時候，你又拿起叔父八月初一寄來的那封厚信封，對著燈火一照，封底壓著暗蠟，裡頭還藏著一張摺得很小的信紙。看來他是怕信在路上被外人看到。'],
       ['uncle', '「{P}，溪邊的界碑，你大概已經看過了。有些事叔父本來該早點告訴你的。」'],

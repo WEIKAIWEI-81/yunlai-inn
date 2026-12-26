@@ -203,7 +203,7 @@ STORY_DAYS.push(
       ['miao', '少掌櫃，晚上去河邊的時候，帶我一起去好不好？'],
       ['player', '好。下次夜裡去河邊，就帶妳去。'],
     ], now: () => ER.set('miaoSoil', G.day) },
-  { id: 'er_miao_bloom', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !!ER.f('miaoWater'),
+  { id: 'er_miao_bloom', until: SD(6, 10), cond: () => !!ER.f('miaoQuest') && !!ER.f('miaoWater') && (Story.rested('miaoWater') || G.day >= SD(6, 10)),   // v216：花期最後一天不再等
     lines: () => [
       ['narr', '天剛亮，田園裡飄來一陣花香。'],
       ['narr', '青苗站在田中央，頭頂的嫩葉之間，開出了一朵指甲大的白花。整片田的菜苗，都朝她那邊彎下了腰。'],
@@ -268,7 +268,7 @@ STORY_DAYS.push(
       ER.reward({ attr: [['aniu', 'str', 5], ['aniu', 'speed', 3]], rep: 80, aff: [['aniu', 8]] }),
     ], now: () => ER.set('anMom', G.day) })),
   // —— s14 老茶館的招牌 ——
-  { id: 'er_sp_hang', cond: () => !!ER.f('spSign') && ER.cat('茶酒') >= 6,
+  { id: 'er_sp_hang', cond: () => !!ER.f('spSign') && Story.rested('spSign') && ER.cat('茶酒') >= 6,
     lines: () => [
       ['narr', '一早，夥計們踩著梯子，把一塊斑駁的木招牌掛到了客棧側門上。'],
       ['narr', '招牌上三個大字，漆褪得只剩淡淡的筆畫：「一壺春」。'],
@@ -279,7 +279,7 @@ STORY_DAYS.push(
       ER.reward({ rep: 120, money: 500, aff: [['sunpo', 8]] }),
     ], now: () => ER.set('spSignHung', G.day) },
   // —— s15 白狼 ——
-  { id: 'er_my_wolfback', cond: () => !!ER.f('myWolf') && Story.bonds('moyu') >= 2,
+  { id: 'er_my_wolfback', cond: () => !!ER.f('myWolf') && Story.rested('myWolf') && Story.bonds('moyu') >= 2,
     lines: () => [
       ['narr', '天還沒亮，墨羽就把你搖醒了。'],
       ['moyu', '你來看。'],
@@ -325,7 +325,7 @@ STORY_DAYS.push(
       ['wanderer', '那是時光留下的碎片，散落在各地最深的地方。後山、古墓、狐林，還有那些祕境，都有。'],
       ['wanderer', '帶三片回來給我，我就告訴你我是誰。'],
     ], now: () => ER.set('lhStart', G.day) },
-  { id: 'er_lh_door', cond: () => !!ER.f('lhStart') && ER.shards() >= 3 && typeof Secrets !== 'undefined' && !Secrets.heard('r_jing')
+  { id: 'er_lh_door', cond: () => !!ER.f('lhStart') && ER.shards() >= 3 && Story.rested('lhShard') && typeof Secrets !== 'undefined' && !Secrets.heard('r_jing')
       && !Story.boss('qianhui') && !G.companions.mohui,   // v202：以前開過鏡淵的，可以先打倒千悔魘，那時候鏡子已經找回來了
     lines: () => [
       ['narr', '一早，白衣客又坐在那個角落。你把三片碎片放在他面前，碎片一挨近，光就亮了幾分。'],
@@ -366,7 +366,7 @@ Object.assign(EX_EVENTS, {
   er_lh_shard: { hunt: true, huntKey: () => ER.shards(), floors: LH_FLOORS, weight: 15, flag: 'lhStart', cond: (x) => ER.shards() < 3 && !Story.boss('qianhui') && !G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)], make: (x) => ({
     title: '時光碎片', text: '黑暗中懸著一片指甲大小的碎鏡，鏡光微弱，映出來的竟是雲來客棧。一磚一瓦你都認得。燈下有幾個人走來走去，臉也眼熟，名字卻一個都叫不出來。',
     choices: [
-      { text: '伸手接住碎片', fn: () => { G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)] = G.day; return `碎片落在掌心，冰冰涼涼的。（時光碎片 ${ER.shards()}/3）`; } },
+      { text: '伸手接住碎片', fn: () => { G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)] = G.day; Story.found('lhShard'); return `碎片落在掌心，冰冰涼涼的。（時光碎片 ${ER.shards()}/3）`; } },
     ] }) },
 });
 

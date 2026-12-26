@@ -972,6 +972,7 @@ const State = {
     if (tired.length) notes.push(`${tired.map(id => State.name(id)).join('、')}昨晚出門探索，今早還很疲倦（沒有回復體力）。`);
     G.exploredTonight = [];
     G.day++;
+    Story.findDawn();   // v216：記下今天早上已經在找的任務道具（當晚開始、當晚就拿到的，要多隔一天）
     State.ageFresh();   // v19：放太久的自家食材不再算新鮮
     DexGift.daily();    // v213：無頭測試每天早上把圖鑑達成的寶箱領掉（平常玩要自己去圖鑑打開）
     // 延後發生的事

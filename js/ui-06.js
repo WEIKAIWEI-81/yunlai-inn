@@ -1602,7 +1602,7 @@ const Play140 = (function () {
       // 少掌櫃在櫃檯後面：客人站櫃檯前面；v147：自己人（住在客棧的）站櫃檯右邊，不站到門口那一側（使用者回報「阿蓮總是走到門口跟雲生說話」）
       const offs = atDesk ? (resident(id) ? [[30, 2], [30, 13], [44, 7], [44, -5]] : [[0, 21], [17, 22], [-17, 22], [30, 14], [-28, 14]])
         : [[16, 0], [-16, 0], [16, 10], [-16, 10], [30, 0], [-30, 0], [30, 10], [-30, 10], [0, 14], [44, 4], [-44, 4]];
-      const busy = (x, y) => S.ents.some((e) => !e.gone && e.id !== id && Math.abs((e.target && e.path.length ? e.target.x : e.x) - x) < 11 && Math.abs((e.target && e.path.length ? e.target.y : e.y) - y) < 7);
+      const busy = (x, y) => S.ents.some((e) => !e.gone && e.id !== id && Math.abs((e.target && e.path.length ? e.target.x : e.x) - x) < 12 && Math.abs((e.target && e.path.length ? e.target.y : e.y) - y) < 10);   // v216：上下差不到半個身子也算疊在一起
       const zones = (sc === 'f1' && typeof Path42 !== 'undefined' && typeof Table35 !== 'undefined') ? Stage140.tablesNow().map((t) => Path42.zone(t)) : [];
       const inTable = (x, y) => zones.some((Z) => x > Z.l - 5 && x < Z.r + 5 && y > Z.t - 2 && y < Z.b + 18);
       const bounds = sc === 'f1' ? (kitchen ? [252, 312, 76, 174] : [40, 232, 62, 176]) : sc === 'front' || (Stage140.MAP && Stage140.MAP[sc]) ? [20, 300, 142, 176] : sc === 'rest' ? [40, 300, 70, 170] : sc === 'farm' ? [40, 300, 150, 176] : [0, 9999, 0, 9999];
@@ -1656,7 +1656,7 @@ const Play140 = (function () {
         && !zones.some((Z) => x > Z.l - 5 && x < Z.r + 5 && y > Z.t - 2 && y < Z.b + 14)
         && !fixed.some((Q) => Path42.inside(Q, x, y))
         && !taken.some((q) => Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 7)
-        && !others.some((e) => Math.abs(e.x - x) < 11 && Math.abs(e.y - y) < 7);
+        && !others.some((e) => Math.abs(e.x - x) < 12 && Math.abs(e.y - y) < 10);
       const pick = (offs, side) => {
         for (const [dx, dy] of offs) if (free(c.x + dx, c.y + dy)) return { x: c.x + dx, y: c.y + dy };
         let best = null, bd = 1e9;
@@ -2121,7 +2121,8 @@ const home184 = (k) => () => {
   const v = (Pair184.guest(k) || [])[1];
   return k === 'star' ? (v === 'yan' ? [['put', 'yaoguang', ['seatR', 0]]] : [['put', 'yan', ['seat', 0]]]) : v === 'xiefu' ? [['put', 'lubu', 'kitchen']] : [['put', 'xiefu', 'stove']];
 };
-const first184 = (k) => ['call', () => { const v = (Pair184.guest(k) || [])[1]; return v ? [['in', v, k === 'gate' ? 'midL' : 'L2', { from: 'stairs' }]] : []; }];
+//   v216：直接走到第一句要站的地方（原本先走到中間，又被叫去別處，繞了一大圈）
+const first184 = (k) => ['call', () => { const v = (Pair184.guest(k) || [])[1]; return v ? [['in', v, k === 'gate' ? gate184()[v] : v === 'yan' ? ['near', 'yaoguang', -4, 18] : 'L2', { from: 'stairs' }]] : []; }];
 const PLAY140 = [
   // —— v184 傳說夥伴二選一：劍無歸和瑤光（劍氣會讓瑤光心口的光變暗）、謝夫和呂布（撞壞地宮大門），文字在 story-11 的 v184pair ——
   //   剛上門就起衝突的：前半場是原本的上門介紹（legends.js），照自動規則演，從衝突那一句起照這裡的站位
@@ -2762,7 +2763,7 @@ const PLAY140 = [
   // errands.js:233：旁白寫金鈴一道一道上菜，自動規則要等她開口才從後門出來；改成上菜那一句就端著菜出來
   { tag: 'er_jl_feast', when: /後院的老桃樹下擺了一張空桌，桌邊多放了一副碗筷/, cue: [[/金鈴一道一道地上菜/, [['in', 'jinling', 'midR']]]] },
   // errands.js:256：牛大娘本來就站在門口看招牌；自動規則讓她從街上走來。阿牛是「衝出去」，改成從店門跑出來
-  { tag: 'er_an_mom', when: /胳膊上挎著竹籃/, start: [['put', 'niumom', 'midL'], ['put', 'player', 'midR'], ['face', 'niumom', 'R']], cue: [['@aniu', [['in', 'aniu', ['near', 'niumom', 14, 6], { from: 'door', run: true }]]], [/一把背起了老婦人，在大堂裡轉了一圈又一圈/, [['seq', ['scene', 'f1', { player: 'desk', niumom: { x: 140, y: 138 }, aniu: { x: 140, y: 142 } }], ...[[176, 150], [140, 160], [104, 150], [140, 138]].map(([x, y]) => ['call', () => [['go', 'aniu', { x, y: y + 4 }, { run: true }], ['go', 'niumom', { x, y: y - 6 }, { run: true }]]])]], 'with'], [/放下來、放下來/, [['go', 'niumom', { x: 122, y: 160 }, { face: 'L' }], ['go', 'aniu', { x: 142, y: 160 }, { face: 'L' }]], 'pre'], [/自家雞窩裡撿的/, [['go', 'niumom', 'deskR', { face: 'L' }], ['item', 'niumom', 'bundle', 2.4]], 'with'], [/他一個人扛三個人的貨/, [['emote', 'aniu', '♪', 1.8]], 'with']] },
+  { tag: 'er_an_mom', when: /胳膊上挎著竹籃/, start: [['put', 'niumom', 'midL'], ['put', 'player', 'midR'], ['face', 'niumom', 'R']], cue: [['@aniu', [['in', 'aniu', ['near', 'niumom', 14, 6], { from: 'door', run: true }]]], [/一把背起了老婦人，在大堂裡轉了一圈又一圈/, [['seq', ['scene', 'f1', { player: 'desk', niumom: { x: 140, y: 138 }, aniu: { x: 140, y: 142 } }], ...[[176, 150], [140, 160], [104, 150], [140, 138]].map(([x, y]) => ['call', () => [['go', 'aniu', { x, y: y + 4 }, { run: true, pass: true }], ['go', 'niumom', { x, y: y - 6 }, { run: true, pass: true }]]])]], 'with'], [/放下來、放下來/, [['go', 'niumom', { x: 122, y: 160 }, { face: 'L' }], ['go', 'aniu', { x: 142, y: 160 }, { face: 'L' }]], 'pre'], [/自家雞窩裡撿的/, [['go', 'niumom', 'deskR', { face: 'L' }], ['item', 'niumom', 'bundle', 2.4]], 'with'], [/他一個人扛三個人的貨/, [['emote', 'aniu', '♪', 1.8]], 'with']] },
   // errands.js:280：天還沒亮被叫醒，接著看的是門口石階上的老參、遠處山坡；自動規則一直在大堂演
   { tag: 'er_my_wolfback', when: /天還沒亮，墨羽就把你搖醒了/, min: 320, cue: [[/客棧門口的石階上/, [['seq', ['scene', 'front', { player: 'mid', moyu: 'midR' }], ['put', 'p:ginseng', { x: 160, y: 138 }], ['face', 'player', 'R'], ['face', 'moyu', 'R'], ['show', 'b:wolf', { x: 292, y: 146 }], ['face', 'b:wolf', 'L'], ['wait', 1.4], ['face', 'b:wolf', 'R'], ['fade', 'b:wolf']]], 'with'], [/^……是那傢伙|是那傢伙/, [['droop', 'moyu', 2]], 'with'], [/是人自己沒有耐心/, [['seq', ['go', 'moyu', { x: 178, y: 142 }, { face: 'L' }], ['hide', 'p:ginseng'], ['item', 'moyu', 'herb', 2.2]]], 'with']] },
   // errands.js:317：白衣客本來就坐在角落；自動規則讓他從門外走進來

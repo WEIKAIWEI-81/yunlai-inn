@@ -543,7 +543,7 @@ const Explore = {
       booking(n) { G.bookings = (G.bookings || 0) + n; },
       exp(n) { Explore.giveExp(n); },
       buff(kind, v) { r.buffs[kind] = v; },
-      flag(k, v) { if (v === undefined) return !!G.dungeon.flags[k]; G.dungeon.flags[k] = v; return v; },
+      flag(k, v) { if (v === undefined) return !!G.dungeon.flags[k]; G.dungeon.flags[k] = v; if (v) Story.found(k); return v; },
       boss(id) { return !!G.dungeon.bosses[id]; },
       fight(id, opts) { r.pendingFight = { id, opts: opts || {} }; },
     };

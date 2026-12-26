@@ -251,14 +251,22 @@ const NightPlace = {
     return out;
   },
   // people：[{ id, spot, act }]，照順序排；先讓每個人試自己那一區的位置，剩下的找最近的空地
-  place(people, tables, stoves) {
+  // v216：keep { 人: 剛才的位置 }：今晚已經站好的人不換位置（以前有一個人去睡，其他人全部重排，大家沒事也走來走去）；
+  //   block [{ x, y }]：來訪的人站的地方，自己人不站在那裡
+  place(people, tables, stoves, keep, block) {
     const seats = [];
     for (let k = 0; k < 8; k++) for (const t of tables) if (k < t.seats) seats.push(Seat214.table(t, k));   // v214：座位帶著坐法（art-09）
     const placed = [], pos = new Map();
     const ok = (e) => placed.every(o => !this.hit(e, o));
     // v214：坐在桌邊的是能坐著做的事；打鐵、踏步畫符這種站著做的，找大堂裡的空地，不站在凳子上
     const prefs = p => p.spot !== 'table' && NIGHT_SPOTS[p.spot] ? NIGHT_SPOTS[p.spot] : !p.act || Seat214.SITS[p.act] ? seats : NIGHT_SPOTS.open;
+    for (const q of block || []) placed.push({ x: q.x, y: q.y, bx: this.box(null) });
+    if (keep) for (const p of people) {
+      const k = keep[p.id]; if (!k || k.act !== p.act) continue;
+      const e = { x: k.x, y: k.y, bx: this.box(p.act), seat: k.seat }; if (ok(e)) { placed.push(e); pos.set(p, e); }
+    }
     for (const p of people) {
+      if (pos.has(p)) continue;
       const bx = this.box(p.act);
       for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx, seat: s.k ? s : null }; if (ok(e) && (prefs(p) === seats || !this.onTable(s.x, s.y, tables))) { placed.push(e); pos.set(p, e); break; } }
     }
@@ -1238,12 +1246,15 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
           const L = LIFE[id] || { spot: 'table', act: id === 'player' ? 'abacus' : null };
           people.push({ id, spot: L.spot, act: L.act });
         }
-        const pos = NightPlace.place(people, tables, State.level().stoves || 1);
+        // v216：今晚排過的位置留著（換天、客棧升級就重新排）
+        const key = G.day + '|' + G.innLevel, old = this.night216 && this.night216.key === key ? this.night216.at : null, at = {};
+        const pos = NightPlace.place(people, tables, State.level().stoves || 1, old, Inn42.standing());
         for (const p of people) {
           const e = pos.get(p);
+          if (e) at[p.id] = { x: e.x, y: e.y, seat: e.seat, act: p.act };
           if (e) list.push({ id: p.id, look: LOOKS[p.id], x: e.x, y: e.y, moving: false, phase: Math.random() * 10, act: p.act, seat214: e.seat || undefined });
         }
-        this.idleWorkers = list;
+        this.idleWorkers = list; this.night216 = { key, at };
       } else if (Array.isArray(this.idleWorkers)) {
         // 白天待命的人也帶上 id（才有自己的待機動作）
         const byLook = new Map(State.joined().map(id => [LOOKS[id], id]));

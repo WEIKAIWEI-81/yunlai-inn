@@ -10,6 +10,8 @@
 //    說話的人還沒加入客棧就換備用的版本；都沒有的話，退回劇情頁「○」那一行的句子（少掌櫃心裡想的口氣）
 //    任務卡上的支線：夜探事件、救人加入之後當場演；其他（早上劇情、營業、打倒頭目）隔天早上演
 //    夥伴專屬支線、共同支線：夜裡那段對話一結束就演
+//    v216（作者 2026-12-27）：打烊後的劇情、夜裡上門的客人、夜裡的羈絆事件讓支線開始或往前走的，人走了就由店裡的人接著提示，
+//      不用等到隔天早上，當晚就能出門去做（Hint100.snap 先記下原本走到哪裡，演完用 Hint100.now 只演新走到的）
 //    已經提示過的步驟記在 G.story.hint100，不會重複；保留下來的支線（v85keep）不提示
 //    2026-12-17：演出來的小劇情也記進劇情頁那條任務的對話紀錄（Hint100.log → Talk42.note），點任務卡可以重看
 //    v162（2026-12-20 作者）：同一天早上好幾段時，從 lines／alt／more 挑版本讓每段盡量換人說，同一個地方的排在一起，
@@ -24,6 +26,7 @@
 // ---------- 支線的下一步提示 ----------
 // 小劇情的台詞表（js/v100hint.js 填）：鍵是「支線id:步驟」「mq:夥伴id:步驟」「ens:代號:步驟」，步驟是接下來要做的那一步
 //   { lines: [[說話的人, 台詞], ...], alt: [...] }：lines 裡有人還沒加入客棧就改用 alt；都不行就用一句內心話
+//   v216：eve＝打烊以後馬上演的版本（[版本, ...] 或回傳這種陣列的函式）；沒寫就用原本的，原本的台詞早上、晚上都要說得通
 const HINT100_SCENE = {};
 function HS100(o) { Object.assign(HINT100_SCENE, o); }
 const Hint100 = {
@@ -59,10 +62,10 @@ const Hint100 = {
   fill(L) { return L.map(l => [l[0], Hint100.txt(String(l[1]).replace(/\{C\}/g, () => Hint100.call(l[0])))].concat(l.slice(2))); },
   // v162（作者 2026-12-20「整整五段劇情，四段都是阿蓮跟雲生」）：這一步能演的每一個版本（lines、alt，再加上 js/v100hint.js 的 more）
   //   客棧裡說話的人要在店裡。v202：都不在就回傳空的，由 check 改成少掌櫃自己想的那一句（any＝不管人在不在，只給「前幾輪演過沒有」用）
-  voices(key, party, any) {
+  voices(key, party, any, night) {
     const S = HINT100_SCENE[key]; if (!S) return [];
-    const ok = (L) => Array.isArray(L) && L.length;
-    return [S.lines, S.alt, ...(S.more || [])].filter(L => ok(L) && Hint100.cast(L, party, !party && !any)).map(Hint100.fill);
+    const ok = (L) => Array.isArray(L) && L.length, E = night && S.eve ? (typeof S.eve === 'function' ? S.eve() : S.eve) : null;
+    return (E || [S.lines, S.alt, ...(S.more || [])]).filter(L => ok(L) && Hint100.cast(L, party, !party && !any)).map(Hint100.fill);
   },
   pick(key, party) { return Hint100.voices(key, party)[0] || null; },
   // v215：這一步的提示已經說不通了（當晚就找到了一部分）：不演，記成演過
@@ -148,22 +151,30 @@ const Hint100 = {
   },
   // v175：出發的那一刻（explore.js 的 Explore.begin）記下「已經走到、提示還沒演」的步驟。
   //   這些是在客棧裡走到的，祕境裡不演（check 會跳過），隔天早上在客棧演；這一趟裡才走到的步驟照舊當場演
-  hold(r) {
+  hold(r) { const o = r && Hint100.snap(); if (o) r.hintHold = o; },
+  // 已經走到、提示還沒演的步驟（v175 出門前、v216 夜裡的劇情開始前各記一次）
+  snap() {
     try {
       if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139();
-      const H = Hint100.H(); if (!H || !r) return;
-      const o = {};
+      const H = Hint100.H() || Hint100.H(), o = {};
       for (const q of Hint100.quests()) { const j = Hint100.pending(q); if (j > 0 && !H[q.id + ':' + j]) o[q.id + ':' + j] = 1; }
-      r.hintHold = o;
-    } catch (e) { Dbg.err(e, 'v175hold'); }
+      return o;
+    } catch (e) { Dbg.err(e, 'v175hold'); return null; }
+  },
+  // v216：夜裡在客棧演完一段，接著演這一段新走到的步驟（held 是演之前的 snap；原本就在等的照舊留到早上）。next(有沒有演)
+  now(held, next) {
+    let L = [];
+    try { if (held) L = Hint100.check(null, held); } catch (e) { Dbg.err(e, 'v216hint'); }
+    if (!L.length || (typeof Explore !== 'undefined' && Explore.headless)) return next(false);
+    return UI.dialog(L, () => next(true));
   },
   // 今天早上的提示裡，有沒有真的有人出來說話的（只看，不記成演過）：main.js 的 Game.beginDay 用它決定畫面要不要放大
   live() {
     const H = Hint100.H(); if (!H) return false;
     return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !q.steps[j].told && !H[k] && !Hint100.moot(k) && Hint100.voices(k, null).some(L => Fit190.scene(L)) && !Seen197.hint(q, Hint100.voices(k, null)); });
   },
-  // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
-  check(prev) {
+  // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人；held：v216 夜裡接著演時，原本就在等的步驟不演）
+  check(prev, held) {
     if (typeof G === 'undefined' || !G || !G.story) return [];
     try { if (Story.s2v138) Story.s2v138(); if (Story.x1v139) Story.x1v139(); } catch (e) { Dbg.err(e); }   // v138：舊存檔「天外隕鐵」的步驟換編號（讀檔後還沒過早上就出門也要換）
     const H = Hint100.H(); if (!H) return [];
@@ -171,13 +182,13 @@ const Hint100 = {
     for (const q of Hint100.quests()) {
       const j = Hint100.pending(q); if (j < 0) continue;
       const k = q.id + ':' + j;
-      if (H[k]) continue;
+      if (H[k] || (held && held[k])) continue;
       if (j === 0 || q.steps[j].told || Hint100.moot(k)) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代；v214：步驟寫 told 的也是
       // v140：寫成在客棧裡說的話（inn: true），在祕境裡不演，留到早上在客棧演
       if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
       // v175（作者 2026-12-21）：出門前就在客棧走到的步驟（例如當晚聽完殷照夜的話），不在祕境裡突然演，留到早上
       if (party && Explore.run.hintHold && Explore.run.hintHold[k]) continue;
-      const V = Hint100.voices(k, party), L = V[0] || null, V0 = L ? V : Hint100.voices(k, party, true);
+      const V = Hint100.voices(k, party, false, !!held), L = V[0] || null, V0 = L ? V : Hint100.voices(k, party, true, !!held);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
       if (!L && Veil.text(q, q.steps[j]) === Veil.NONE) continue;   // v214：沒有寫提示的步驟，不演那句跟任務無關的「該四處打聽打聽了」
@@ -213,16 +224,18 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
   // 早上：劇情播完以後，接著演新走到的步驟
   //   早上的劇情裡可能有選擇（例如留不留孫婆婆），選完才知道走到哪一步，所以先放一個記號，整串播完才算
   const t0 = Layers.below('Story.today', 'v100quest', Story);
+  //   v216：打烊後的劇情（Story.tonight）也放，演完、人走了就提示；只演今晚新走到的步驟，沒有劇情的晚上不放
   Layers.add('Story.today', 'v100quest', function () {
+    const held = Story.eve ? Hint100.snap() : null;
     const out = t0.apply(this, arguments);
-    if (Array.isArray(out) && !Story.eve) out.push({ hint100: true, lines: [] });   // v155：打烊後的劇情（Story.tonight）不放，提示留到早上
+    if (Array.isArray(out) && (!Story.eve || (held && out.length))) out.push({ hint100: true, lines: [], held });
     return out;
   }, Story);
   if (typeof UI !== 'undefined' && UI.dialogChain) {
     const dc0 = Layers.below('UI.dialogChain', 'v100quest', UI);
     Layers.add('UI.dialogChain', 'v100quest', function (list, onDone) {
       if (!Array.isArray(list) || !list.some(e => e && e.hint100)) return dc0.apply(this, arguments);
-      const rest = list.filter(e => !(e && e.hint100));
+      const rest = list.filter(e => !(e && e.hint100)), held = list.find(e => e && e.hint100).held;
       return dc0.call(this, rest, function () {
         const args = arguments, self = this, end = () => onDone && onDone.apply(self, args);
         let L = [], prev = null;
@@ -230,7 +243,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
         const raw = (e) => { for (const o of [Object.getPrototypeOf(e), e]) { const d = o && Object.getOwnPropertyDescriptor(o, 'lines'); if (d && Array.isArray(d.value) && d.value.length) return d.value; } return null; };
         try { for (let i = rest.length - 1; i >= 0 && !prev; i--) { const R = rest[i] && raw(rest[i]); if (R) prev = Hint100.main(R) || 'none'; } } catch (e) { Dbg.err(e, 'v160hint'); }
         if (prev === 'none') prev = null;
-        try { L = Hint100.check(prev); } catch (e) { if (typeof console !== 'undefined') console.warn('v100quest', e); }
+        try { L = Hint100.check(prev, held); } catch (e) { if (typeof console !== 'undefined') console.warn('v100quest', e); }
         if (L.length) return UI.dialog(L, end);
         return end();
       });
@@ -613,12 +626,14 @@ const Seg108 = {
         if (!c || id === 'player') return cb0.apply(this, arguments);
         if (Seg108.today(id)) return after && after();
         const b0 = c.bonds, h0 = typeof Hearts !== 'undefined' && typeof HEART_Q !== 'undefined' && HEART_Q[id] ? JSON.stringify(Hearts.st(id) || {}) : '';
+        const held = Hint100.snap();   // v216：這次羈絆事件讓支線往前走的，演完接著提示
         return cb0.call(this, id, function () {
+          const self = this, args = arguments;
           try {
             const h1 = typeof Hearts !== 'undefined' && typeof HEART_Q !== 'undefined' && HEART_Q[id] ? JSON.stringify(Hearts.st(id) || {}) : '';
             if (c.bonds !== b0 || h1 !== h0) Seg108.mark(id);
           } catch (e) { Dbg.err(e); }
-          return after && after.apply(this, arguments);
+          return Hint100.now(held, () => after && after.apply(self, args));
         });
       }, UI);
     }
@@ -1892,6 +1907,7 @@ STORY_DAYS.push({ id: 's2_end',
 // 用途：2026-12-19 使用者回報三月初二的劇情（快打烊時兩位客人同時上門）在早上播、播完又回到白天；同類的劇情一起改到打烊後
 //  ・STORY_DAYS 的劇情加上 eve: true 就是打烊後的劇情。早上的 Story.today 跳過它們，進入夜晚（Game.toNight）時由 Story.tonight 演（story.js）
 //  ・一天只在打烊那一刻看一次（G.eve155 記日子）；外出回來、讀晚上的存檔都不會再演
+//  ・v216（作者 2026-12-27）：這些劇情開啟或推進的支線，人走了就接著演下一步的提示（v100quest），當晚就能去做
 //  ・公休那天客棧沒開門，留到下一個營業日打烊後（v196：def.restOk 的照演，例如中秋夜的溪邊）
 //  ・前一晚沒有經過這裡（無頭模擬把 Game.toNight 換掉了）時，早上照舊演（story.js 的 Story.today 看 G.eve155）
 //  ・排在多周目夥伴傍晚上門（story-07 的 v52return）外面：先演主線支線，再演上門的人；等 v52return 掛好才掛（越晚掛越外層）

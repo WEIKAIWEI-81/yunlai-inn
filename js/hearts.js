@@ -94,7 +94,7 @@ const HEART_WAIT = {
 // 任務完成後的告白
 const HEART_ASK = {
   yan: {
-    ask: [['narr', '下雪的夜裡，劍無歸在後院泡了一壺茶，用的是那天剩下的雲頂仙茶。'], ['yan', '三百年前，有個人說要用這種茶替我泡一壺。他沒有等到我。'], ['yan', '我本來以為，這茶得一個人喝到天荒地老。'], ['yan', '結果那壺歸來茶，是你泡成的。……你那天說的心意，現在還算數嗎？']],
+    ask: [['narr', '下雪的夜裡，劍無歸在後院泡了一壺茶，用的是那天剩下的老樹茶芽。'], ['yan', '三百年前，有個人說要用這種茶替我泡一壺。他沒有等到我。'], ['yan', '我本來以為，這茶得一個人喝到天荒地老。'], ['yan', '結果那壺歸來茶，是你泡成的。……你那天說的心意，現在還算數嗎？']],
     yes: [['yan', '……傻子。我比你大三百歲。'], ['yan', '算了。往後的茶都由你來泡。'], ['narr', '雪落進兩隻茶杯裡，一沾茶湯就化了。']],
     no: [['yan', '……也好。'], ['yan', '那你就叫我一聲師父。這一聲我等了三百年。'], ['narr', '你成了白髮劍仙唯一的弟子。（少掌櫃體魄、身法 +50）']],
   },
@@ -124,10 +124,11 @@ STORY_DAYS.push(
     lines: () => [['narr', '清晨，後院飄著茶香。劍無歸一個人坐在石桌前，桌上擺著兩隻茶杯。'], ['player', '等人？'], ['yan', '三百年前，山下有個擺茶攤的故人。他跟我約好，要用流霞仙島的雲頂茶、劍心崖的雪水，替我泡一壺「歸來茶」。'], ['yan', '他說：「等{你}哪天不想再一個人了，就回來喝。」'], ['yan', '等我封了劍冢山門，下山找他，山腳的茶攤已經空了。那壺茶沒喝上。'], ['yan', '流霞仙島凡人上不去。至於劍心崖……那裡有我不想見的東西。'],
     ['player', '劍心崖上有什麼？'], ['narr', '他沒有答話，把第二隻茶杯推到你面前。杯子是空的。']],
     now: () => { Hearts.st('yan').start = G.day; } },
-  { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.stock.cloudtea || 0) >= 1 && (G.weather === 'snow' || G.day >= SD(12, 1)),
-    lines: () => [['narr', '初雪的早上。從劍心崖帶回來的雪水一直封著，今天才開。你把水煮滾，再把雲頂仙茶撥進壺裡，手比平常慢了許多。'], ['narr', '茶香飄出後院的時候，劍無歸正好推門出來。他一隻手還搭在門板上，就這麼站住了。'], ['yan', '……就是這個味道。水溫高了半分，茶葉多放了兩片。湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶怎麼喝都忘了。'],
+  // v216：泡茶用的是摘回來的「老樹茶芽」（只看旗標 yanTeaLeaf），不再用掉倉庫裡的雲頂仙茶（那是平常採得到的食材）
+  { id: 'h_yan_tea', cond: () => Hearts.on('yan') && Hearts.f('yanDemon') && !Hearts.f('yanTeaDone') && (G.weather === 'snow' || G.day >= SD(12, 1)),
+    lines: () => [['narr', '初雪的早上。從劍心崖帶回來的雪水一直封著，今天才開。你把水煮滾，再把那包老樹茶芽撥進壺裡，手比平常慢了許多。'], ['narr', '茶香飄出後院的時候，劍無歸正好推門出來。他一隻手還搭在門板上，就這麼站住了。'], ['yan', '……就是這個味道。水溫高了半分，茶葉多放了兩片。湊合。'], ['yan', '那個人說得沒錯，我是該回來的。一個人待久了，連茶怎麼喝都忘了。'],
     ['player', '往後想喝，說一聲就好。雪水喝完了，我們再上劍心崖去裝。'], ['narr', '他把那壺茶喝得見了底，抬眼看你，頭一回笑了。（劍無歸好感 +8）']],
-    now: () => { G.stock.cloudtea--; G.dungeon.flags.yanTeaDone = G.day; const c = G.companions.yan; Aff.add(c, 8); } },
+    now: () => { G.dungeon.flags.yanTeaDone = G.day; const c = G.companions.yan; Aff.add(c, 8); } },
   { id: 'h_yao_start', eve: true, cond: () => { const c = G.companions.yaoguang; return !!c && c.bonds >= 2 && !Hearts.over('yaoguang'); },
     lines: () => [['narr', '夜裡，瑤光坐在屋頂上晃著腿數天上的星星，數亂了又從頭數起。'], ['yaoguang', '{P}，天上的規矩好煩人喔。我出門忘了關星門，天璇姊姊能唸上三天。最煩的一條是，墜到凡間的星星，到了歲末那天一定要回去。'], ['yaoguang', '除非……在人間點亮七盞「星燈」。'], ['player', '星燈？'], ['yaoguang', '跟心裡最在乎的人，一起去一個沒去過的地方，我的心口就會亮起一盞。'], ['yaoguang', '七盞都亮了，還要到人間最高、離天最近的瑤池去，讓天上的姊姊們看見。'], ['yaoguang', '你陪我去，好不好？']],
     now: () => { Hearts.st('yaoguang').start = G.day; } },
@@ -138,7 +139,7 @@ Object.assign(EX_EVENTS, {
   h_yan_leaf: { hunt: true, floors: ['w2'], weight: 40, cond: (x) => x.with('yan') && Hearts.st('yan').start != null && !x.flag('yanTeaLeaf'), make: (x) => ({
     title: '雲頂老茶樹', text: '桃林最深處，一棵老茶樹從雲裡長出來，樹幹上刻著兩個模糊的字。劍無歸站在樹下，指頭順著那兩個字的筆畫，一劃一劃地走。',
     choices: [
-      { text: '陪他摘下新芽', fn: () => { x.flag('yanTeaLeaf', true); x.item('cloudtea', 1); x.affTo('yan', 5); return '「……是他的名字。」劍無歸摘下幾片新芽，用布包好，揣進懷裡。（茶約：取得雲頂老茶樹的新芽、雲頂仙茶 ×1、劍無歸好感 +5）'; } },
+      { text: '陪他摘下新芽', fn: () => { x.flag('yanTeaLeaf', true); x.affTo('yan', 5); return '「……是他的名字。」劍無歸摘下幾片新芽，用布包好，揣進懷裡。（茶約：取得「老樹茶芽」、劍無歸好感 +5）'; } },
     ] }) },
   h_yan_demon: { hunt: true, floors: ['j3'], weight: 40, boss: 'yandemon', cond: (x) => x.with('yan') && Hearts.st('yan').start != null && x.flag('yanTeaLeaf') && !x.boss('yandemon'), make: (x) => ({
     title: '劍心魔', text: '崖邊的巨劍前面，站著一個白衣白髮的人影，長得和劍無歸一模一樣。劍無歸停下腳步：「三百年前，我在這裡把自己的心封進了劍裡。那是我留下來的心魔。」',
@@ -163,7 +164,7 @@ QUESTS.push(
       { text: '聽劍無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
       { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '劍無歸知道流霞仙島怎麼走；他要同行' },
       { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
-      { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '倉庫裡要留一份雲頂仙茶；十月起的雪天早上（十二月起不看天氣）' },
+      { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '十月起的雪天早上（十二月起不看天氣）' },
       { text: '和劍無歸的交情夠深', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
     ] },
   { id: 'h_yao', kind: 'side', name: HEART_Q.yaoguang.name, cast: ['yaoguang'], reward: '瑤光的心意', teaser: '',

@@ -713,6 +713,28 @@ const Inn42 = {
     if (/(門口|門外|門檻外|敲門|敲得|咚、咚|門板)/.test(t)) return 'out';
     return null;
   },
+  // 今晚站在大堂裡等著說話的來訪的人（v216：從 refreshIdle 搬出來，排自己人的位置時也要避開他們）
+  standing() {
+    const out = [], D = Inn42.DOOR;
+    let k = 0;
+    try {
+      for (const v of (G.visitors || []).filter(v => v && !G.companions[v.id] && LOOKS[v.id] && !Inn42.gone(v.id))) {
+        const w = Inn42.where(v.id);   // v147：門外、樓上客房的人不站在大堂
+        if (w === 'out' || w === 'room') continue;
+        const p = w || { x: D.x + (k++) * D.dx, y: D.y };
+        out.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: p.x, y: p.y, moving: false, phase: Math.random() * 10, visitor: true });
+      }
+      // v155（2026-12-19 使用者要求「衛清商來訪應該是先站在門口，有來訪標誌；主角去找他談話才走進來坐下」）：
+      //   主線夜裡上門的客人（Saga.guests）有寫 door 的，今晚還沒談過話就跟來訪的人一樣站在門口；door 是劇情裡說話的那個人
+      for (const g of Saga.guests()) {
+        if (!g.door || Visit107.talked('saga:' + g.id)) continue;
+        const N = NPCS[g.npc] || NPCS[g.door];
+        if (!N || !N.look) continue;
+        out.push({ id: 'v:' + g.door, look: N.look, x: D.x + (k++) * D.dx, y: D.y, moving: false, phase: Math.random() * 10, visitor: true, saga: g.id, nm: N.name });
+      }
+    } catch (e) { Dbg.err(e, 'v42inn'); }
+    return out;
+  },
   // 今晚已經談過話（答應了就加入，沒答應就先走了）
   gone(id) { return typeof Visit107 !== 'undefined' && Visit107.talked('vis:' + id); },
   // 站在門外敲門的人
@@ -797,23 +819,7 @@ const Inn42 = {
       const out = ri0.apply(this, arguments);
       try {
         if (this.phase === 'night' && G && Array.isArray(this.idleWorkers)) {
-          this.idleWorkers = this.idleWorkers.filter(e => !(e && e.visitor));
-          const vs = (G.visitors || []).filter(v => v && !G.companions[v.id] && LOOKS[v.id] && !Inn42.gone(v.id));
-          let k = 0;
-          for (const v of vs) {
-            const w = Inn42.where(v.id);   // v147：門外、樓上客房的人不站在大堂
-            if (w === 'out' || w === 'room') continue;
-            const p = w || { x: Inn42.DOOR.x + (k++) * Inn42.DOOR.dx, y: Inn42.DOOR.y };
-            this.idleWorkers.push({ id: 'v:' + v.id, look: LOOKS[v.id], x: p.x, y: p.y, moving: false, phase: Math.random() * 10, visitor: true });
-          }
-          // v155（2026-12-19 使用者要求「衛清商來訪應該是先站在門口，有來訪標誌；主角去找他談話才走進來坐下」）：
-          //   主線夜裡上門的客人（Saga.guests）有寫 door 的，今晚還沒談過話就跟來訪的人一樣站在門口；door 是劇情裡說話的那個人
-          for (const g of Saga.guests()) {
-            if (!g.door || Visit107.talked('saga:' + g.id)) continue;
-            const N = NPCS[g.npc] || NPCS[g.door];
-            if (!N || !N.look) continue;
-            this.idleWorkers.push({ id: 'v:' + g.door, look: N.look, x: Inn42.DOOR.x + (k++) * Inn42.DOOR.dx, y: Inn42.DOOR.y, moving: false, phase: Math.random() * 10, visitor: true, saga: g.id, nm: N.name });
-          }
+          this.idleWorkers = this.idleWorkers.filter(e => !(e && e.visitor)).concat(Inn42.standing());
         }
         Inn42.rebuild();
       } catch (e) { Dbg.err(e); }

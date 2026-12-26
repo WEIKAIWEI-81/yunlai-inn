@@ -6843,9 +6843,16 @@ const Stage140 = (function () {
   const away = (id) => {
     try { return !!(id && id !== 'player' && typeof G !== 'undefined' && G && G.companions && G.companions[id] && !State.available(id)); } catch (e) { Dbg.err(e, 'v161away'); return false; }
   };
+  // v216（作者 2026-12-27：「角色走出門以後可能會走進來在走出去一次」）：
+  //   夜裡來訪的人（待命名單裡的 'v:id'）開演時改用本名。以前收尾只比對 id，演完會以為他不在了，從門口再放一個一樣的人走回來，
+  //   等夜晚畫面重排、名單裡沒有他，他又走出去一次。現在 'v:id' 和 id 算同一個人；今晚已經談完話的（spent）不再算待命的人
+  const bid = (id) => String(id).replace(/^v:/, '');
+  const spent = (h) => {
+    try { return !!(h && h.visitor && (h.saga ? Visit107.talked('saga:' + h.saga) : Inn42.gone(bid(h.id)))); } catch (e) { Dbg.err(e, 'v216spent'); return false; }
+  };
   const home = (id) => {
     if (away(id)) return null;
-    const L = (typeof Game !== 'undefined' && Game.idleWorkers) || [];
+    const L = ((typeof Game !== 'undefined' && Game.idleWorkers) || []).filter((h) => h && !spent(h));
     return L.find((e) => e.id === id) || L.find((e) => e.id === 'v:' + id) || null;   // v147：來訪的人在待命名單裡是 'v:id'
   };
   const mk = (id, x, y, base) => {
@@ -6890,14 +6897,14 @@ const Stage140 = (function () {
   const taken = (x, y, who) => S.ents.some((e) => {
     if (e.gone || e.leaving || e.id === who || e.passer || e.diner || e.litter != null) return false;
     const q = e.path.length && e.target ? e.target : e;
-    return Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 8;
+    return Math.abs(q.x - x) < 12 && Math.abs(q.y - y) < 10;
   });
   const walkable = (x, y) => {
     const sc = S.scene, F2 = SCENE.F2;
     if (sc === 'f1' || sc === 'f2') {
       const up = sc === 'f2', lx = up ? x - F2 : x;
       const kit = !up && lx > 244;
-      if (kit ? (lx < 252 || lx > 312 || y < 76 || y > 174) : (lx < 40 || lx > 232 || y < 62 || y > 176)) return false;
+      if (kit ? (lx < 252 || lx > 312 || y < 76 || y > 174) : (lx < 40 || lx > 232 || y < 54 || y > 176)) return false;
       try {
         if (typeof Path42 !== 'undefined' && !up && Path42.fixed1(G && G.decor).some((Rc) => Path42.inside(Rc, x, y))) return false;
         if (typeof Path42 !== 'undefined' && typeof Table35 !== 'undefined') return !tables().filter((t) => (t.x >= F2) === up).some((t) => { const Z = Path42.zone(t); return x > Z.l - 5 && x < Z.r + 5 && y > Z.t - 2 && y < Z.b + 18; });
@@ -6917,6 +6924,35 @@ const Stage140 = (function () {
     }
     return p;
   };
+  // v216：他的位置上站著等下一段劇情的人（hold157，例如少掌櫃站在櫃檯裡）：先不走回去，不然兩個人疊在一起
+  const heldAt = (e, h) => S.ents.some((q) => q !== e && !q.gone && q.hold157 && Math.abs(q.x - h.x) < 12 && Math.abs(q.y - h.y) < 10);
+  // v216（作者 2026-12-27：「任務角色走進後會跟客棧內的角色重疊」）：(x, y) 附近有沒有別人站著或正要走過去；skip：不用避開的人
+  const stage = (e) => !e.gone && !e.leaving && e.litter == null && !e.passer && !e.diner && !(e.look && e.look.prop197);
+  const crowdAt = (x, y, w, h, skip) => S.ents.some((e) => { if (!stage(e) || skip.includes(e.id)) return false; const q = e.path.length && e.target ? e.target : e; return Math.abs(q.x - x) < w && Math.abs(q.y - y) < h; });
+  const DESKY = (x, y) => S.scene === 'f1' && x > 52 && x < 112 && y > 150;   // 櫃檯會擋住人，不讓到那裡
+  // 讓開的人去哪裡：原本坐著的換到最近的空椅子；站著的先試旁邊一步，太擠就找最近的空地（以前找不到就不讓，兩個人疊在一起）
+  const aside = (e, p, who) => {
+    const skip = [e.id, who], far = (x, y) => Math.abs(x - p.x) >= 14 || Math.abs(y - p.y) >= 12;
+    //   隔著出菜櫃台、桌子的空地，走過去要繞一大圈（灶房的人讓一步卻走到大堂去）：先挑走幾步就到的
+    const close = (x, y) => { let L = 0, a = e; for (const q of route(e.x, e.y, x, y)) { L += dist(a, q); a = q; } return L <= dist(e, { x, y }) * 1.5 + 16; };
+    if (e.pose === 'sit' && e.seat) {
+      const L = Seat214.list(S.scene, []).filter((s) => far(s.x, s.y) && !crowdAt(s.x, s.y, 10, 9, skip)).sort((a, b) => dist(e, a) - dist(e, b));
+      if (L.length) return { x: L[0].x, y: L[0].y, seat: L[0] };
+    }
+    for (const [dx, dy] of [[32, 0], [-32, 0], [46, 0], [-46, 0], [32, 16], [-32, 16], [32, -16], [-32, -16], [0, 26], [0, -26], [62, 0], [-62, 0]]) {
+      const x = p.x + dx, y = p.y + dy;
+      if (walkable(x, y) && !DESKY(x, y) && !crowdAt(x, y, 15, 18, skip) && close(x, y)) return { x, y };
+    }
+    let best = null, bd = 1e9;
+    for (let dy = -100; dy <= 100; dy += 4) for (let dx = -120; dx <= 120; dx += 4) {
+      const x = p.x + dx, y = p.y + dy; let d = Math.hypot(dx, dy * 1.4);
+      if (d >= bd || !far(x, y) || !walkable(x, y) || DESKY(x, y) || crowdAt(x, y, 14, 11, skip)) continue;
+      if (!close(x, y)) d += 200;
+      if (d >= bd) continue;
+      best = { x, y }; bd = d;
+    }
+    return best;
+  };
   // v198：大堂裡沒有戲份的人（待命的夥計）站在演戲的人要站的地方時，自己讓開一步，不擋在前面。
   //   now：一開場就擺好位置的（put），直接換位置；其他的用走的。演過動作的人（e.acted）不讓
   const yieldTo = (who, p, now) => {
@@ -6924,16 +6960,35 @@ const Stage140 = (function () {
     const w = /^p:/.test(who) ? 18 : 13;
     for (const e of S.ents) {
       if (!e.home || e.gone || e.leaving || e.acted || !e.id || e.id === who || e.id === 'player' || e.path.length) continue;
-      if (Math.abs(e.x - p.x) >= w || Math.abs(e.y - p.y) >= 9) continue;
-      for (const [dx, dy] of [[32, 0], [-32, 0], [46, 0], [-46, 0], [32, 16], [-32, 16], [32, -16], [-32, -16], [0, 26], [0, -26], [62, 0], [-62, 0]]) {
-        const x = p.x + dx, y = p.y + dy;
-        if (!walkable(x, y) || (S.scene === 'f1' && x > 52 && x < 112 && y > 150)) continue;   // 櫃檯會擋住人，不讓到那裡
-        if (S.ents.some((q) => { if (q === e || q.gone || q.leaving || q.litter != null) return false; const z = q.path.length && q.target ? q.target : q; return Math.abs(z.x - x) < 15 && Math.abs(z.y - y) < 18; })) continue;
-        if (now) { e.x = x; e.y = y; } else walkTo(e, { x, y }, {});
-        break;
-      }
+      if (Math.abs(e.x - p.x) >= w || Math.abs(e.y - p.y) >= 10) continue;
+      const q = aside(e, p, who); if (!q) continue;
+      if (now) { up214(e); e.x = q.x; e.y = q.y; if (q.seat) sitDown(e, q.seat, true); continue; }
+      walkTo(e, q, {});
+      if (!q.seat) continue;
+      const b = { jobs: [], cb: null, bg: true }, j0 = e.path; S.batches.push(b);
+      job(b, () => { if (e.gone || off(e) || e.path !== j0) return true; if (e.path.length) return false; sitDown(e, q.seat); return true; });
     }
   };
+  // v216：待命的人都讓過了，那裡還是有人（剛說過話的人、少掌櫃、別的客人）：後來的人往旁邊挪到剛好不疊住
+  //   椅子已經有人坐：換最近的空椅子。寫 ['near', 人, …] 的，本來就要靠近那個人，不避開他
+  const unstack = (p, sp, who) => {
+    if (!p || /^(p|b):/.test(who) || sp === 'home') return p;
+    const skip = [who]; if (Array.isArray(sp) && sp[0] === 'near') skip.push(sp[1]);
+    if (!crowdAt(p.x, p.y, 9, 8, skip)) return p;
+    if (Array.isArray(sp) && (sp[0] === 'seat' || sp[0] === 'seatR')) {
+      const L = Seat214.list(S.scene, []).filter((s) => !crowdAt(s.x, s.y, 10, 9, skip)).sort((a, b) => dist(p, a) - dist(p, b));
+      if (L.length && dist(p, L[0]) < 90) return { x: L[0].x, y: L[0].y };
+    }
+    let best = null, bd = 1e9;
+    for (let dy = -24; dy <= 24; dy += 2) for (let dx = -40; dx <= 40; dx += 2) {
+      const x = p.x + dx, y = p.y + dy, d = Math.hypot(dx, dy * 1.6);
+      if (d >= bd || !walkable(x, y) || crowdAt(x, y, 13, 10, skip)) continue;
+      best = { x, y }; bd = d;
+    }
+    return best || p;
+  };
+  // 這個人要站到哪裡：先看站位表，再請擋在那裡的待命的人讓開，最後確定不跟別人疊在一起
+  const landing = (who, sp, now) => { const p = clearSpot(spot(sp, who), sp, who); if (!p) return p; yieldTo(who, p, now); return unstack(p, sp, who); };
   // 場景的入口：大堂是門外、門前看 from（L 左邊街上、R 右邊、door 從客棧裡走出來）、後院是後門、田地是籬笆門
   const entrance = (o) => {
     const sc = S.scene, f = o && o.from;
@@ -7064,26 +7119,25 @@ const Stage140 = (function () {
     if (f) return go();
     job(b, (j, dt) => { if (e.gone || off(e)) return true; if (e.path.length) return false; if (!t) { go(); t = 0.001; return false; } return (t += dt) >= Seat214.DUR + 0.02; });
   };
-  ACT.put = (b, who, sp, o) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); yieldTo(who, p, true); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; up214(e); e.born = now(); if (chair(sp, o)) sitDown(e, seatOf(e), true); };
+  ACT.put = (b, who, sp, o) => { const p = landing(who, sp, true) || spot('mid'); let e = find(who); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; up214(e); e.born = now(); if (chair(sp, o)) sitDown(e, seatOf(e), true); };
   ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; sfx(Act180.show(who)); job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
   ACT.go = (b, who, sp, o) => {
     let e = find(who);
     if (!e) return ACT.in(b, who, sp, o);
-    e.stoveMe = true; const p = clearSpot(spot(sp, who), sp, who); e.stoveMe = false; if (!p) return;
-    yieldTo(who, p); walkTo(e, p, o);
+    e.stoveMe = true; let p; try { p = o && o.pass ? spot(sp, who) : landing(who, sp); } finally { e.stoveMe = false; } if (!p) return;   // v216：pass 只是經過（揹著人繞圈），照寫好的路線走，不避開旁邊的人
+    walkTo(e, p, o);
     const j0 = e.path; job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; if (chair(sp, o) && e.path === j0 && !e.gone && !off(e)) sitDown(e, seatOf(e)); return true; } return false; });
   };
   ACT.in = (b, who, sp, o) => {
     let e = find(who);
     if (e) return ACT.go(b, who, sp, o);
-    const p = clearSpot(spot(sp, who), sp, who) || spot('mid');   // v160：先找好空位，再把人放進畫面（不然會把自己當成擋路的人）
-    yieldTo(who, p);
+    const p = landing(who, sp) || spot('mid');   // v160：先找好空位，再把人放進畫面（不然會把自己當成擋路的人）
     const s = entrance(o); e = mk(who, s.x, s.y); S.ents.push(e);
     if (S.scene === 'f1' || (o && /door|stairs/.test(o.from || ''))) sfx(o && o.from === 'stairs' ? 'in_stairs' : o && o.from === 'kitchen' ? '' : S.scene === 'f1' ? 'inn_door' : 'in_out');   // v209
     const fromDoor = (S.scene === 'front' || MAP[S.scene]) && o && o.from === 'door', fromBack = S.scene === 'rest' || S.scene === 'farm' || S.scene === 'f2' || (o && (o.from === 'stairs' || o.from === 'kitchen'));
     if (fromDoor || fromBack) e.alpha = 0;
     if (S.scene === 'f1' && !(o && (o.from === 'stairs' || o.from === 'kitchen'))) e.path = [{ x: 30, y: 174 }, ...route(30, 174, p.x, p.y)];
-    else if ((S.scene === 'front' || MAP[S.scene]) && !fromDoor) e.path = [{ x: s.x < 0 ? 40 : 280, y: p.y }, { x: p.x, y: p.y }];
+    else if ((S.scene === 'front' || MAP[S.scene]) && !fromDoor) e.path = [{ x: s.x < 0 ? Math.min(40, p.x) : Math.max(280, p.x), y: p.y }, { x: p.x, y: p.y }];   // v216：站在很旁邊的人不走過頭再折回來
     else if (S.scene === 'farm') e.path = [{ x: 18, y: 76 }, { x: 18, y: p.y }, { x: p.x, y: p.y }];
     else if (S.scene === 'rest') e.path = [{ x: 33, y: 70 }, { x: p.x, y: p.y }];
     else e.path = route(s.x, s.y, p.x, p.y);
@@ -7148,7 +7202,7 @@ const Stage140 = (function () {
     if (!e) return;
     if (!r || r === e) return ACT.item(b, who, kind);
     e.act = null; r.act = null;
-    if (!e.path.length && dist(e, r) > 34) { const sd = e.x <= r.x ? -1 : 1; walkTo(e, { x: R(r.x + sd * 16), y: R(r.y) }, {}); }   // 已經在走過去的就不改路線
+    if (!e.path.length && dist(e, r) > 34) { const sd = e.x <= r.x ? -1 : 1; walkTo(e, unstack({ x: R(r.x + sd * 16), y: R(r.y) }, ['near', to], who), {}); }   // 已經在走過去的就不改路線
     let m = null;
     job(b, () => {
       if (e.gone || r.gone) return true;
@@ -7214,8 +7268,16 @@ const Stage140 = (function () {
     let t = 0, k0 = 0, ready = false;
     const go = () => { ready = true; e.act = kind; e.phase = -Life32.now(); k0 = 0; };   // 從起手式開始
     // 練劍兩邊都會揮到：旁邊站得太近的人，先往另一邊走開幾步
-    const o = kind === 'sword' ? S.ents.filter((x) => x !== e && !x.gone && Math.abs(x.y - e.y) < 10 && Math.abs(x.x - e.x) < 26).sort((a, z) => Math.abs(a.x - e.x) - Math.abs(z.x - e.x))[0] : null;
-    if (o) walkTo(e, { x: R(o.x + (e.x >= o.x ? 1 : -1) * 26), y: R(e.y) }, {}); else go();
+    //   v216：只看最近的那個人的話，會走到另一個人身上；改成找最近的、兩邊都空的地方
+    let to = null;
+    if (kind === 'sword') {
+      const near = (x) => S.ents.reduce((m, q) => (q !== e && stage(q) && Math.abs(q.y - e.y) < 10 ? Math.min(m, Math.abs(q.x - x)) : m), 99);
+      if (near(e.x) < 26) {
+        let gap = near(e.x);
+        for (let d = 2; d <= 60 && gap < 26; d += 2) for (const s of [1, -1]) { const x = R(e.x + s * d), n = near(x); if (n > gap && walkable(x, R(e.y))) { gap = n; to = { x, y: R(e.y) }; if (gap >= 26) break; } }
+      }
+    }
+    if (to) walkTo(e, to, {}); else go();
     job(b, (j, dt) => {
       if (e.gone) return true;
       if (!ready) { if (e.path.length) return false; go(); }
@@ -7405,13 +7467,15 @@ const Stage140 = (function () {
       if (!live()) return false;
       // 少掌櫃今天沒有站崗的位置（農活、休息）：站在櫃檯後面；v147：櫃檯已經有人站（昨天別人顧櫃檯），改站到櫃檯右邊，不疊在一起
       const stand = () => {
-        const d = SCENE.deskPos, busy = S.ents.some((e) => e.id !== 'player' && !e.gone && Math.abs(e.x - d.x) < 12 && Math.abs(e.y - d.y) < 10);
-        return busy ? { x: 112, y: 156 } : { x: d.x, y: d.y };
+        const d = SCENE.deskPos, at = (q) => Math.abs(q.x - d.x) < 12 && Math.abs(q.y - d.y) < 10;
+        const busy = S.ents.some((e) => e.id !== 'player' && !e.gone && (at(e) || (e.home && home(e.id) && at(home(e.id)))));   // v216：顧櫃檯的人剛才讓開、等一下會走回來的也算
+        return busy ? unstack({ x: 112, y: 156 }, null, 'player') : { x: d.x, y: d.y };   // v216：櫃檯右邊也有人就再往旁邊
       };
       if (!S.on) {
+        S.scene = 'f1';
         S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look && !away(e.id))).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true })).map((e) => resume214(e, home(e.id)));   // v161：已經出門的人不上場
         if (!S.ents.some((e) => e.id === 'player') && typeof LOOKS !== 'undefined') { const p = stand(); S.ents.push(mk('player', p.x, p.y, { home: true })); }
-        S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.relPl161 = false;
+        S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.relPl161 = false;
       } else {
         // v157：等下一段的人（release 留在原地的）接著演，這一段演完再看要不要走
         for (const e of S.ents) if (e.hold157) e.hold157 = null;
@@ -7448,8 +7512,8 @@ const Stage140 = (function () {
       const keep = [];
       if (name === 'f1' || name === 'f2') {
         for (const h of (Game.idleWorkers || [])) {
-          if (!h || !h.look || (place && h.id in place) || away(h.id)) continue;   // v161：出門的人不回到原位
-          const o = old.find((e) => e.id && e.id === h.id);
+          if (!h || !h.look || (place && (h.id in place || bid(h.id) in place)) || away(h.id) || spent(h)) continue;   // v161：出門的人不回到原位；v216：談完話走掉的客人也不再站回門口
+          const o = old.find((e) => e.id && bid(e.id) === bid(h.id));
           keep.push(o ? Object.assign(o, { x: h.x, y: h.y, path: [], act: h.act, alpha: 1, leaving: false, rel: false, fly: 0 }) : mk(h.id, h.x, h.y, { look: h.look, act: h.act, phase: h.phase, home: true }));
           resume214(keep[keep.length - 1], h);
         }
@@ -7463,6 +7527,7 @@ const Stage140 = (function () {
       }
       for (const e of keep) e.sc = name;
       S.ents = keep; S.emotes = []; S.crowd = null;   // v149：換場景，路人不跟過去
+      if (place) for (const id in place) { const e = find(id); if (e) yieldTo(id, { x: e.x, y: e.y }, true); }   // v216：換回大堂，待命的人站在演戲的人那裡就先讓開
       if (place) for (const id in place) { const q = place[id] && place[id].pose; if (/^(floor|sit(Low|Edge|Own)?)$/.test(q || '')) ACT[q]({ jobs: [] }, id); }   // v214：站位裡寫了坐法的人，畫面亮起來就已經坐好
       S.props = S.props.filter((m) => keep.includes(m.e)); S.fx = S.fx.filter((m) => !m.e || keep.includes(m.e));   // v198：沒跟過去的人，手上的東西也不留在畫面上
     },
@@ -7590,7 +7655,7 @@ const Stage140 = (function () {
         const h = e.id ? home(e.id) : null;
         if (!(e.pose === 'sit' && h && h.seat214 && dist(e, h) <= 1)) e.pose = null;   // v214：本來就坐在桌邊的人繼續坐著
         e.dx = 0; e.dy = 0; e.bend = 0; e.bendT = 0;   // v142：跪著、倒著的人站起來
-        if (h) { if (dist(e, h) > 1) walkTo(e, h, { run: dist(e, h) > 120 }); }
+        if (h) continue;   // 走回原位：下面一起做
         else if (!e.leaving && !e.keep && S.scene === 'f1') {
           // v147：住在客棧的人（少掌櫃、夥伴）不走出店門：白天下田的從灶房後門去田裡、出門採集的才走大門，其他（休息、晚上回房）上樓
           let o = {};
@@ -7603,12 +7668,13 @@ const Stage140 = (function () {
           if (o.to === 'stairs') { S.upstairs = S.upstairs || {}; S.upstairs[e.id] = true; }   // v157：下一段又要他說話時從樓梯下來（Play140.enter）
         }
       }
+      for (const e of S.ents) { const h = !e.gone && e.id ? home(e.id) : null; if (h && dist(e, h) > 1 && !heldAt(e, h)) walkTo(e, h, { run: dist(e, h) > 120 }); }
     },
     // 待命的人裡畫面上沒有的（演出時走出店門、上樓的），從門口（或樓梯）走回來
     comeBack() {
       if (S.scene !== 'f1') return;
       for (const h of (Game.idleWorkers || [])) {
-        if (!h || !h.id || !h.look || away(h.id) || S.ents.some((e) => e.id === h.id && !e.gone)) continue;   // v161：出門的人不從門口走回來
+        if (!h || !h.id || !h.look || away(h.id) || spent(h) || S.ents.some((e) => e.id && !e.gone && bid(e.id) === bid(h.id))) continue;   // v161：出門的人不從門口走回來；v216：來訪的人不會多一個
         const up = !!S.upstairs && S.upstairs[h.id];
         const e = mk(h.id, up ? 22 : 30, up ? 50 : 204, { look: h.look, act: h.act, phase: h.phase, home: true });
         e.path = up ? route(22, 50, h.x, h.y) : [{ x: 30, y: 174 }, ...route(30, 174, h.x, h.y)]; e.target = { x: h.x, y: h.y };
@@ -7633,7 +7699,7 @@ const Stage140 = (function () {
           continue;
         }
         if (!h) { if (!e.leaving) leaveBy(e, {}); if (!e.path.length) e.gone = true; else all = false; continue; }
-        if (dist(e, h) > 1.5) { all = false; if (!e.path.length || !e.target || dist(e.target, h) > 1.5) walkTo(e, h, {}); }
+        if (dist(e, h) > 1.5 && !heldAt(e, h)) { all = false; if (!e.path.length || !e.target || dist(e.target, h) > 1.5) walkTo(e, h, {}); }
       }
       // 待命的人裡，演出的時候被拿掉的（例如走出店門的夥伴回來了）就不用等
       // v157：只剩等下一段的人（hold157）：畫面留著，不還回去（S.held157 讓轉場不用等他們走）
