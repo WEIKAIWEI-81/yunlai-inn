@@ -567,7 +567,7 @@ const Rest32 = {
       }
       if (Array.isArray(notes)) {
         const i = notes.findIndex(n => /昨晚出門探索/.test(n));
-        const txt = Object.keys(groups).map(k => { const [hm, p] = k.split('|'); return `${groups[k].join('、')}昨晚 ${hm} 才睡，體力只回復了 ${p}%。`; });
+        const txt = Object.keys(groups).map(k => { const [hm, p] = k.split('|'); return +p >= 100 ? '' : `${groups[k].join('、')}昨晚 ${hm} 才睡，體力只回復了 ${p}%。`; }).filter(Boolean);   // 回滿的不寫
         if (i >= 0) notes.splice(i, 1, ...txt); else notes.push(...txt);
       }
       return notes;

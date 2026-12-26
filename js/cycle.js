@@ -226,7 +226,7 @@ const Cycle = {
     };
     const rows = INHERIT.map(o => `<div class="ih-row on sum"><b>✓ ${o.name}</b><span class="ih-cost">${facts[o.id] || ''}</span><small>${o.desc}</small></div>`).join('');
     return `<h2>第 ${rec.cycle + 1} 周目・繼承</h2>
-      <p class="hint">上一輪的評價是「${U.esc(rec.rank)}」${rec.trueEnd ? '（真結局）' : ''}。下面這些會全部帶進新的一輪；任務、劇情與客棧的規模從頭開始。${INHERIT_AUTO}</p>
+      <p class="hint">上一輪的評價是「${U.esc(rec.rank)}」${rec.trueEnd ? '，結局是「客似雲來」' : ''}。下面這些會全部帶進新的一輪；任務、劇情與客棧的規模從頭開始。${INHERIT_AUTO}</p>
       <div class="ih-list">${rows}</div>
       <p class="hint">這一輪，會遇見上一輪沒見過的人和地方。</p>`;
   },

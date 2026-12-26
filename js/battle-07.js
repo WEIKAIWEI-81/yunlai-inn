@@ -445,7 +445,10 @@ const Fall42 = {
     btns.push(again || doll ? { text: '回客棧', fn: () => Fall42.finish() } : { text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() });   // v203：回去放左邊，跟其他視窗一樣
     if (doll) btns.push({ text: `用${POTIONS[DOLL189.id].name}`, cls: again ? '' : 'primary', fn: () => Doll189.use() });
     if (again) btns.push({ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() });   // v153：先選戰法、自動補血再重來
-    UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
+    const show = () => UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
+    // v212：同一位首領輸超過五次，先跳一張提醒（ui-07.js 的 Lose212），看完再出結算
+    let due = false; try { due = Lose212.due(Lose212.add(c.r, c.b)); } catch (e) { Dbg.err(e, 'v212lose'); }
+    if (due) Lose212.show(c.r, c.b, show); else show();
   },
   finish() {
     const c = Fall42.cur; Fall42.cur = null;
@@ -2061,7 +2064,7 @@ const MSK42 = {
         <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
         ${typeof SKI47 !== 'undefined' ? SKI47.legendHTML() : ''}<div class="psk44-tabs">${tabs}</div>
         <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>${alwaysHTML}`,
-        UI._pskBack ? [{ text: '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [{ text: '關閉' }], { wide: true, cls: 'psk44-modal' });
+        UI._pskBack ? [{ text: UI._pskBack.label || '返回出門準備', cls: 'primary', fn: UI._pskBack }] : [{ text: '關閉' }], { wide: true, cls: 'psk44-modal' });
     };
 
     UI.onAct('pskTab44', function (a, ds, _el, next) {

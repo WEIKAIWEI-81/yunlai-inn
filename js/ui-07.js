@@ -1746,7 +1746,22 @@ const Skip143 = {
     const more = Skip143.diff(Skip143.base, now).filter((d) => !Skip143.rows.some((r) => r.includes(d)));
     const rows = Skip143.rows.concat(more);
     Skip143.rows = []; Skip143.base = now;
-    if (rows.length || auto) Skip143.notice(rows, auto);
+    if (rows.length || auto) Skip143.later(rows, auto);
+  },
+  // 2026-12-26（作者）：跳過的內容、夥伴加入的卡、清晨的通知以前會疊在一起，改成一張一張出。
+  //   清晨的通知先出，加入的卡等它關掉（下面的 Fanfare.waits），跳過的內容最後。停在要選的那一句時照舊馬上出
+  pend: null, pendT: 0,
+  later(rows, auto) {
+    const p = Skip143.pend;
+    Skip143.pend = p ? { rows: p.rows.concat(rows.filter((r) => !p.rows.includes(r))), auto: p.auto && auto } : { rows, auto };
+    if (!Skip143.pendT) Skip143.pendT = setInterval(Skip143.pump, 150);
+    Skip143.pump();
+  },
+  pump() {
+    const p = Skip143.pend;
+    if (p && (Skip143.on || document.querySelector('#modal.show') || Fanfare.cur || (Fanfare.q.length && !UI.dlg))) return;
+    clearInterval(Skip143.pendT); Skip143.pendT = 0; Skip143.pend = null;
+    if (p) Skip143.notice(p.rows, p.auto);
   },
   // 跳完的通知：疊在提示的位置，點一下就收掉
   notice(rows, auto) {
@@ -1764,6 +1779,7 @@ const Skip143 = {
   },
 };
 if (typeof window !== 'undefined') window.Skip143 = Skip143;
+Fanfare.waits.push((soft) => soft && !!document.querySelector('#modal.show .mr161-modal, #modal.show.mr161-modal'));   // 清晨的通知關掉以後才跳卡片
 UI.onAct('dlgSkip', function () { Skip143.start(); }, 'v143skip');
 
 // ===== [v152mktpick] 採買頁「選菜譜看用料」：挑幾道菜，那些菜用得到的食材在菜市場的表上亮起來 =====
@@ -2539,7 +2555,7 @@ const Hold203 = {
   },
 };
 UI.onAct('hold203', function () { Hold203.paused = !Hold203.paused; UI.renderBusiness(); }, 'v203ui');
-// 換速度就不暫停了；選過的速度跟著存檔走（sim.js 的 init），「快轉」只管當天，不記
+// 換速度就不暫停了；選過的速度跟著存檔走（sim.js 的 init），「快轉」只管當天，不記（設定裡可以改成每天自動，Set43.fast）
 UI.onAct('speed', function (a, ds, el, next) { Hold203.paused = false; if (+ds.v <= 4) G.spd203 = +ds.v; return next(); }, 'v203ui');
 
 const Keys203 = {
@@ -2691,3 +2707,166 @@ UI.onAct('recallExp', function (a, ds) {
   UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); Ops.refresh();
 }, 'v203ui');
 if (typeof window !== 'undefined') Object.assign(window, { Hold203, Keys203, Keep203, Sleep203, Open203 });
+
+// ===== [v212lose] 同一位首領輸超過五次：提醒弱點，請玩家看看技能要不要調整（Lose212） =====
+// 用途：2026-12-26 作者決定（decisions.md 第 169 條）。原本輸再多次，畫面上也不會多說什麼，玩家只能一直用同一套去撞
+//   ・這一輪輸給同一位首領第六次的時候跳一次，之後每多輸五次再跳一次（11、16……）。小怪、異種、比武不算
+//   ・內容：怕什麼屬性、什麼屬性打不太動（照這一輪真正的抗性，EL56.res）；一句戰法的方向（WAY）；出戰的人現在帶的技能和等級
+//   ・不點名夥伴，不寫數字。WAY 的方向用全戰鬥模擬器四種戰法各打一次比出來的，首領重調以後要再對一次
+//     （docs/全戰鬥模擬器-2026-12-17/敵人倍率-2026-12-26/ 的 tacrun.js 和 waychk.js；2026-12-26 倍率寫進去以後對過，「堅守」加強以後又對一次）
+//   ・按「回客棧調整技能」：照平常的戰敗流程回去，夜裡沒有別的事在演的時候，打開出戰的人的技能（可以直接升級）
+//   ・次數記在 G.lose212（{ 首領: 次數 }，新的一輪從零開始）。重新挑戰會把 G 換回開打前，所以 Retry134 的那份複本也一起記
+const LOSE212 = 5;
+const Lose212 = {
+  // 陣列：第一輪、第二輪……各一句，後面沒寫的照最後一句。輪數照 State.tier()（司歲倒下以前都算第三輪），跟首領的強度一致
+  WAY: {
+    lavagolem: [
+      '牠的甲殼很硬，不先打碎，怎麼打都不太痛。可以考慮「破招」。',
+      '火漿會濺到打牠的人，打得太急，自己也傷得重。可以考慮「堅守」。',
+      '牠身上的熱氣一直在燒人，拖得越久越吃虧。可以考慮「猛攻」。',
+    ],
+    zombieking: [
+      '牠會一直把傷養回來，打得太慢就白打了。可以考慮「猛攻」。',
+      '屍毒會越積越多，拖得越久越撐不住。可以考慮「猛攻」。',
+      '牠的銅皮很硬，傷又好得快，慢慢磨是磨不倒的。可以考慮「猛攻」。',
+    ],
+    blackfox: [
+      '牠蓄力之後那一下會迷住人，別讓牠順順地打出來。可以考慮「破招」。',
+      '牠蓄力之後那一下會迷住人，別讓牠順順地打出來。可以考慮「破招」。',
+      '牠現在下手比以前狠，拖得越久越吃虧。可以考慮「猛攻」。',
+      '牠蓄力之後那一下會迷住人，別讓牠順順地打出來。可以考慮「破招」。',
+    ],
+    skywolf: '牠出手很快，只顧著打，人很快就倒了。可以考慮「堅守」。',
+    swordsoul: [
+      '它的劍意會把傷害震回來，打得太急，自己先倒下。可以考慮「堅守」。',
+      '打它的時候自己也會受傷，拖得越久傷得越重。可以考慮「猛攻」。',
+      '它的劍意會把傷害震回來，打得太急，自己先倒下。可以考慮「堅守」。',
+      '它的劍意會把傷害震回來，打得太急，自己先倒下。可以考慮「破招」。',
+    ],
+    xiadragon: [
+      '牠護身的方式一直在變，急著打只是白費力氣。可以考慮「堅守」。',
+      '牠護身的方式一直在變，要找準牠露出破綻的時候。可以考慮「破招」。',
+      '牠護身的方式一直在變，拖得越久越難對付。可以考慮「猛攻」。',
+      '牠護身的方式一直在變，要找準牠露出破綻的時候。可以考慮「破招」。',
+    ],
+    yandemon: '它的招式又快又重，只顧著打，很快就撐不住了。可以考慮「堅守」。',
+    colossus: '它的銅甲很厚，修好了還會再裝回去，要先想辦法打破。可以考慮「破招」。',
+    guiao: '漩渦會越轉越急，牠拖得越久力氣越大。可以考慮「猛攻」。',
+    halberdsoul: '它越打越兇，拖得越久越難收拾。可以考慮「猛攻」。',
+    qianhui: [
+      '它會讓時間倒流，傷也跟著不見了，慢慢磨是磨不完的。可以考慮「猛攻」。',
+      '它會讓時間倒流，傷也跟著不見了，慢慢磨是磨不完的。可以考慮「猛攻」。',
+      '它會讓時間倒流，傷也跟著不見了，慢慢磨是磨不完的。可以考慮「猛攻」。',
+      '它蓄力之後那一下很重，只顧著打會撐不到最後。可以考慮「均衡」。',
+    ],
+    emberwyrm: [
+      '牠身上的熔甲很硬，不先打碎，怎麼打都不太痛。可以考慮「破招」。',
+      '牠身上的熔甲很硬，不先打碎，怎麼打都不太痛。可以考慮「破招」。',
+      '牠身上的熔甲很硬，不先打碎，怎麼打都不太痛。可以考慮「破招」。',
+      '牠蓄力之後那一下很重，只顧著打會撐不到最後。可以考慮「堅守」。',
+    ],
+    ferrylord: '亡魂會一直被吸過去養傷，打得太慢就白打了。可以考慮「猛攻」。',
+    frostfox: [
+      '冰樹碎了還會再長，慢慢砍是砍不完的。可以考慮「猛攻」。',
+      '冰樹碎了還會再長，慢慢砍是砍不完的。可以考慮「猛攻」。',
+      '冰樹碎了還會再長，慢慢砍是砍不完的。可以考慮「猛攻」。',
+      '冰樹老是擋在前面，要趁露出破綻的時候動手。可以考慮「破招」。',
+    ],
+    tianshu: '它身上的齒輪越多越厲害，要先把齒輪打下來。可以考慮「破招」。',
+    meteorhound: [
+      '流星雨會打到每一個人，拖得越久，大家傷得越重。可以考慮「猛攻」。',
+      '流星雨會打到每一個人，拖得越久，大家傷得越重。可以考慮「猛攻」。',
+      '流星雨會打到每一個人，拖得越久，大家傷得越重。可以考慮「猛攻」。',
+      '流星雨會打到每一個人，只顧著打牠，大家會先撐不住。可以考慮「堅守」。',
+    ],
+    skyblade: [
+      '它會把傷害震回來，拖得越久，自己傷得越重。可以考慮「猛攻」。',
+      '它會把傷害震回來，拖得越久，自己傷得越重。可以考慮「猛攻」。',
+      '它會把傷害震回來，拖得越久，自己傷得越重。可以考慮「猛攻」。',
+      '它會把傷害震回來，打得太急，自己先倒下。可以考慮「堅守」。',
+    ],
+    luanbird: '牠快倒下的時候還會再站起來一次，力氣要一口氣用上去。可以考慮「猛攻」。',
+    wargeneral: '戰鼓會越敲越響，它拖得越久越強。可以考慮「猛攻」。',
+    deepwhale: '潮壓會越來越重，拖得越久，大家越撐不住。可以考慮「猛攻」。',
+    wuxiang: '它會把打得最重的那一下還回來，打得太急，自己先倒下。可以考慮「均衡」。',
+    bellsoul: '牠的鼓會越敲越響，出手也越來越重。可以考慮「猛攻」。',
+    shazuo: '它會把你們打的傷害記下來，再一次還給大家，打得太急會吃大虧。可以考慮「均衡」。',
+    shaci: '刀劍常常停在半空中，打不到它，要找準時間鬆開的時候。可以考慮「破招」。',
+    shalai: '它身上的砂會越積越厚，拖得越久越打不動。可以考慮「猛攻」。',
+    sisui: '沙漏每翻一次，那邊的力氣就更大一些，拖不得。可以考慮「猛攻」。',
+    shisuilong: '牠會一直吞日子，出手也越來越重，拖不得。可以考慮「猛攻」。',
+  },
+  add(r, b) {
+    if (!r || !b || !b.boss || r.arena || r.rp66 || !G) return 0;
+    const m = G.lose212 = G.lose212 || {};
+    m[b.id] = (m[b.id] ?? 0) + 1;
+    const s = Retry134.snap;
+    if (s && s.r === r) { const g = JSON.parse(s.g); g.lose212 = m; s.g = JSON.stringify(g); }
+    return m[b.id];
+  },
+  due(n) { return n > LOSE212 && (n - LOSE212 - 1) % 5 === 0; },
+  way(id) {
+    const w = Lose212.WAY[id];
+    return Array.isArray(w) ? w[Math.min(w.length, State.tier()) - 1] : w || '';
+  },
+  row(k, v) { return v ? `<div class="p33-row"><span class="p33-k">${k}</span><span class="p33-v">${v}</span></div>` : ''; },
+  // 一個人帶的技能：圖示、名字、等級，會傷人的招式加上屬性
+  skills(id) {
+    return Skills.list(id).filter(Boolean).map((s) => {
+      const el = EL56.skillEl(s), ok = Skills.ok(id, s);
+      return `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 10px 2px 0">${SKI47.img(s, id, 18)} ${U.esc(s.name)} ${el && el !== 'wu' ? EL56UI.chip(el) : ''}${ok ? Soul.badge(id, s) : '<small>還沒學會</small>'}</span>`;
+    }).join('');
+  },
+  html(r, b) {
+    const R = EL56.res(b.id), L = { up: [], dn: [], zero: [] };
+    for (const k of EL56.KEYS) { const t = EL56UI.kind(b.id, k, R); if (t) L[t].push(EL56UI.chip(k)); }
+    const T = TACTICS[G.tactic] || TACTICS.balanced;
+    return `<h2>又輸給${U.esc(b.name)}了</h2>
+      <p>已經輸了 ${G.lose212[b.id]} 次。再去之前，先想想對手的弱點，也看看大家的技能要不要重新調整。</p>
+      <div class="p33-rows">
+        ${Lose212.row('比較怕', L.up.join('') || '沒有特別怕的屬性')}
+        ${Lose212.row('打不太動', L.dn.concat(L.zero).join(''))}
+        ${Lose212.row('打法', U.esc(Lose212.way(b.id)))}
+        ${Lose212.row('用的戰法', T.name)}
+      </div>
+      <h3>出戰的人帶的技能</h3>
+      <div class="p33-rows">${r.party.map((id) => Lose212.row(`${U.esc(State.name(id))}<small>Lv ${State.lv(id)}</small>`, Lose212.skills(id))).join('')}</div>`;
+  },
+  show(r, b, next) {
+    const ids = r.party.slice();
+    UI.modal(Lose212.html(r, b), [
+      { text: '先看戰鬥結果', fn: next },
+      { text: '回客棧調整技能', cls: 'primary', fn: () => { Lose212.wait(ids); Fall42.finish(); } },
+    ], { noClose: true, wide: true, cls: 'lose212-box' });
+  },
+  // 回到客棧的夜裡，等劇情、通知都結束再打開技能
+  timer: 0,
+  wait(ids) {
+    clearInterval(Lose212.timer);
+    const day = G.day, t0 = Date.now();
+    Lose212.timer = setInterval(() => {
+      if (!G || G.day !== day || Date.now() - t0 > 900000) return clearInterval(Lose212.timer);
+      if (Game.phase !== 'night' || Explore.run || UI.telling() || UI.dlg || Skip143.on || Fanfare.cur || Fanfare.q.length || document.querySelector('#modal.show, #overlay.show')) return;
+      clearInterval(Lose212.timer);
+      Lose212.team(ids);
+    }, 300);
+  },
+  team(ids) {
+    Lose212.ids = ids;
+    UI.modal(`<h2>大家的技能</h2><p>魄 ${Soul.n()} 個，銀兩 ${G.money.toLocaleString()} 文。</p>
+      ${ids.filter((id) => G.companions[id]).map((id) => `<h3>${U.esc(State.name(id))} <small>Lv ${State.lv(id)}</small></h3>${Skills.html(id)}`).join('')}`,
+    [{ text: '關閉', cls: 'primary' }], { wide: true, cls: 'lose212-team' });
+  },
+};
+// soul.js 的 skUp 也是載入完成後才登記、不往下傳，所以這裡要比它晚登記
+if (typeof window !== 'undefined') Boot.onLoad(() => UI.onAct(['skUp', 'pskills'], function (a, ds, el, next) {
+  if (!el || !el.closest || !el.closest('.lose212-team')) return next();
+  if (a === 'pskills') {
+    UI._pskBack = Object.assign(() => Lose212.team(Lose212.ids), { label: '回到大家的技能' });
+    return UI.playerSkills();
+  }
+  const out = next();
+  Lose212.team(Lose212.ids);
+  return out;
+}, 'v212lose'));
+if (typeof window !== 'undefined') window.Lose212 = Lose212;

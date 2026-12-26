@@ -69,6 +69,15 @@ const FINAL_HIDDEN = [
   { id: 'shalai', key: 'k3', area: 'fox', floor: 'f5', clue: 'c3', ev: 'boss_fin3' },
 ];
 const finKey = (x, k, lines) => { if (G.final) { G.final.keys = G.final.keys || {}; G.final.keys[k] = true; (G.final.q = G.final.q || []).push(k); } Final.flags(); x.rep(150); const po = typeof Soul !== 'undefined' ? Soul.give(30) : 0; return [...lines, `（獲得「${FINAL_KEYS.find(e => e.k === k).name}」。名聲 +150${po ? `、魄 +${po}` : ''}）`]; };
+// 2026-12-26（作者）：三月初就走得到砂衛・昨日面前，隊伍的等級常常還差一大截
+//   finLv：任務卡上的建議等級；finEarly：平均低 6 級以上時，同行的人說一句還太早（呂布不會說這種話，改成少掌櫃自己心裡有數）
+const finL = (id) => (ENEMIES[id] || FINAL_ENEMIES[id]).L;   // 還沒走到最終主線時，ENEMIES 裡沒有砂衛
+const finLv = (id) => `建議等級 ${finL(id)}。`;
+const finEarly = (id) => {
+  const r = Explore.run; if (!r || !(r.party || []).length || Explore.avgLv(r) > finL(id) - 6) return '';
+  const w = r.party.find((p) => p !== 'player' && p !== 'lubu' && COMPANIONS[p]);
+  return w ? `${COMPANIONS[w].name}伸手攔住你，壓低了聲音：「現在去還太早，先回去練一陣子再來。」` : '你往後退了半步。現在去還太早，先回去練一陣子再來比較好。';
+};
 const FINAL_ENEMIES = {
   shazuo: { name: '砂衛・昨日', spr: 'golem', L: 172, tags: ['stone', 'spirit'], boss: true, fin: true, mech: 'rewind', hp: 1.6, atk: 1.1,
     pal: { o: '#2a1c08', a: '#e0b860', b: '#a87a30', w: '#f8f0d8', h: '#fffaf0', r: '#c03020', e: '#40200a', y: '#f8dc80' },
@@ -217,7 +226,7 @@ if (typeof EX_EVENTS !== 'undefined') Object.assign(EX_EVENTS, {
       { text: '「你為什麼想出去？」', fn: () => { finClue('c4'); x.exp(300); return '「因為我全都記得。阿蓮第一次把那鍋湯煮好的那天，我看了一千多次。每一次她都笑成那樣，到了隔年又不會煮了。我想看她『第二年』會煮出什麼。」他放下抹布，看著自己腳邊的地磚。「沙漏就在這一層的下面，守護靈站在它前面，每一年都是它動手翻的。我被壓在底下出不去。你們打得贏它，就沒有人會再翻沙漏了。」（經驗 +300。線索：守護靈在迴廊的最深處）'; } },
       { text: '「你叫什麼名字？」', fn: () => { finClue('c4'); x.exp(300); return '「沒有。在沙漏裡用不到。」他把抹布翻了個面。「我在底下只做一件事，把翻掉的時光一點一點撿起來。」那就叫「拾光」。他把這兩個字念了三遍。「好。比『喂』好聽。」他放下抹布，看著自己腳邊的地磚。「沙漏就在這一層的下面，守護靈站在它前面，每一年都是它動手翻的。我被壓在底下出不去。你們打得贏它，就沒有人會再翻沙漏了。」（經驗 +300。線索：守護靈在迴廊的最深處）'; } },
     ] }) },
-  boss_fin1: { boss: 'shazuo', cond: () => finHas('c1') && !finHas('k1'), make: bossEvent('shazuo', '岩漿邊立著一個砂做的人形，胸口嵌著一面日晷，指針倒著走。岩漿濺上來燒掉它一條手臂，下一息手臂又原樣長了回去。它轉過頭來：「昨日已定，不得更改。退回去。」') },
+  boss_fin1: { boss: 'shazuo', cond: () => finHas('c1') && !finHas('k1'), make: (x) => { const e = bossEvent('shazuo', '岩漿邊立著一個砂做的人形，胸口嵌著一面日晷，指針倒著走。岩漿濺上來燒掉它一條手臂，下一息手臂又原樣長了回去。它轉過頭來：「昨日已定，不得更改。退回去。」')(x); e.text += finEarly('shazuo'); return e; } },
   boss_fin2: { boss: 'shaci', cond: () => finHas('c2') && finHas('k1') && !finHas('k2'), make: bossEvent('shaci', '倒過來的城裡，雨、落葉、一隻正要起飛的鳥，全都懸在半空。城中央站著一個灰藍色的砂人，雙手捧著一座不會動的鐘擺，眼睛閉著。「此刻即是全部。」它說。「不必有下一刻。」') },
   boss_fin3: { boss: 'shalai', cond: () => finHas('c3') && finHas('k2') && !finHas('k3'), make: bossEvent('shalai', '祭壇整個埋在一座砂丘底下。砂從看不見的高處往下落，砂丘越堆越高，丘頂露出半張臉，眼珠子過了幾息才轉到你們身上。「來日方長。」它說。「不急。永遠不必急。」') },
   boss_jl5: { boss: 'sisui', cond: (x) => !x.flag('hourglassBroken') && !(G.final && (G.final.done || G.final.bad || G.final.choose || G.final.spared)), make: (x) => {

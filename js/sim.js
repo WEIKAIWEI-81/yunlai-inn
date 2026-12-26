@@ -70,6 +70,7 @@ const Sim = {
     this.finished = false;
     this.closed = false;
     if (G.spd203) this.speed = G.spd203;   // v203：上次選的速度跟著存檔走
+    if (Set43.fast && !Explore.headless) this.speed = 30;   // 設定裡選了「每天自動」快轉（作者 2026-12-26）
     else if (this.speed > 4) this.speed = 2;   // 快轉只維持一天
     this.t = OPEN_MIN;
     this.nextId = 1;

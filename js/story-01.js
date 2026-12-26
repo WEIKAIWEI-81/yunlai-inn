@@ -2599,7 +2599,9 @@ STORY_DAYS.push(
     lines: () => Saga.finaleLines(), now: () => {} },
   // —— 二周目起：似曾相識 ——
   // v139：上一輪「今天給不了答案」（wait）的沒有回音
-  { id: 'saga_echo', day: SD(3, 3), cond: () => Saga.ng() && ['xian', 'mo', 'ren'].includes(Saga.prev()) && !!Story.f('sxStart'),
+  // 2026-12-26：字條寫「昨晚第一次見到掌櫃」，過了三月初五就不演了。Saga.prev() 到臘月初八會換成這一輪的抉擇，
+  //   以前上一輪是 wait 的人，臘月初九才收到這一份
+  { id: 'saga_echo', day: SD(3, 3), until: SD(3, 5), cond: () => Saga.ng() && !Story.f('sxChoice') && ['xian', 'mo', 'ren'].includes(Saga.prev()) && !!Story.f('sxStart'),
     lines: () => {
       const k = Saga.prev();
       return k === 'xian' ? [['narr', '清早開門，門檻上放著一小罐茶葉，罐底壓著一張字條，沒有署名。'], ['narr', '「昨晚第一次見到掌櫃，總覺得在哪裡見過，還欠了貴店一杯茶。冒昧送來，請收下。」'], ['narr', '（獲得茶葉 ×6、回春丹 ×1）']]

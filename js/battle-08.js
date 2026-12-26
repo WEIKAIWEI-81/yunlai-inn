@@ -646,10 +646,10 @@ const Win55 = {
   esc(t) { return typeof U !== 'undefined' && U.esc ? U.esc(String(t)) : String(t); },
   clone(o) { try { return JSON.parse(JSON.stringify(o || {})); } catch (e) { return {}; } },
 
-  // ---------- 頭目卡改成倒下的樣子 ----------
+  // ---------- 對手的卡改成倒下的樣子（頭目，還有打贏直接接對話的精英戰） ----------
   koCard(b) {
     if (typeof document === 'undefined') return;
-    document.querySelectorAll('.ex-enemy.boss').forEach((box) => {
+    document.querySelectorAll('.ex-enemy').forEach((box) => {
       box.classList.add('ko55');
       box.querySelectorAll('.warn, .boss-mech').forEach((e) => e.remove());
       if (!box.querySelector('.ko55-tag')) box.insertAdjacentHTML('beforeend', '<div class="ko55-tag">倒下了</div>');
@@ -931,10 +931,11 @@ if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
   const w0 = Layers.below('Explore.win', 'v55win', E);
   Layers.add('Explore.win', 'v55win', function () {
     const r = E.run, b = r && r.battle;
-    if (!b || !b.boss || r.arena || E.headless || typeof document === 'undefined') return w0.apply(this, arguments);
-    // 頭目卡先改成倒下的樣子
+    if (!b || (!b.boss && !b.after) || r.arena || E.headless || typeof document === 'undefined') return w0.apply(this, arguments);
+    // 對手的卡先改成倒下的樣子。b.after＝打贏直接接對話的精英戰（救姜鐵兒、玄塵、墨羽，劍冢），對話期間面板不會重畫，不改就停在「自動戰鬥中」
     b.hp = 0; b.charging = false; b.stun = false;
     try { E.render(); Win55.koCard(b); } catch (e) { Dbg.err(e); }
+    if (!b.boss) return w0.apply(this, arguments);
     const W = Win55.cur = {
       r, b, first: !G.dungeon.bosses[b.id], gain0: Win55.clone(r.gain), exp0: Object.assign({}, r.exp), ups0: Win55.clone(r.ups),
       rep0: G.rep, pot0: Object.assign({}, G.potions || {}), soul: 0, relics: [], regrets: [], lootLines: [], said: false,
@@ -3642,7 +3643,6 @@ if (typeof autoPlan === 'function') {
     // 敵人蓄力要打單一個人：擋到前面
     const cv = pick('cover');
     if (cv && b.charging && b.hp > 0) { const nx = Explore.skillOf ? Explore.skillOf(b) : null; if (!(nx && nx.aoe)) return { kind: 'skill', skill: cv }; }
-    if (cv && G.tactic === 'guard' && b.boss && !b.cover) return { kind: 'skill', skill: cv };
     // 蓄力時原本要護體、定身、打斷、削弱的，照舊
     if (b.charging && plan.kind === 'skill' && plan.skill && (plan.skill.type === 'guard' || plan.skill.stun || plan.skill.interrupt || plan.skill.weak)) return plan;
     if (pick('cleanse') && needCleanse(b, r)) return { kind: 'skill', skill: pick('cleanse') };

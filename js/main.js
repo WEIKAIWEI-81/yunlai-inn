@@ -40,7 +40,7 @@ const Game = {
           ${typeof Endings !== 'undefined' ? `<button class="btn big" data-act="gallery">🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></button>` : ''}
           <button class="btn big" data-act="howto">遊戲說明</button>
         </div>
-        ${rec ? `<div class="title-rec">上一輪：${U.esc(rec.name)}・${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}${rec.trueEnd ? '・真結局' : ''}・下一周目會繼承技能、能力、食材、銀兩與傳聞</div>` : ''}
+        ${rec ? `<div class="title-rec">上一輪：${U.esc(rec.name)}・${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}${rec.trueEnd ? '・客似雲來' : ''}・下一周目會繼承技能、能力、食材、銀兩與傳聞</div>` : ''}
         <div class="title-foot">原創作品・靈感來自經典客棧經營遊戲</div>
       </div>
     </div>`;
@@ -405,6 +405,7 @@ const Game = {
         <p class="hint">支線　${sides}</p>
         <h3>後日談</h3><ul class="epilogues">${eps}</ul>
         ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
+        ${rec && rec.cycle === 1 ? '<div class="end-story">初十的子時快到了，櫃檯上的更漏好像倒著滴了一下。<br>再睜開眼，說不定又是一月初一。今年來不及做的事，也許到那時候才做得成。</div>' : ''}
         ${rec && !Cycle.recorded(rec) ? '<div class="ng-next">瀏覽器的儲存空間不夠，通關紀錄沒有存進去。這一輪的存檔還留著：刪掉用不到的手動存檔，再從開始畫面按「繼續遊戲」，把最後一天重新過一次。</div>' : rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到標題就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、銀兩、傳聞、菜譜和道具會全部帶過去，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、劍無歸「茶約」與瑤光「星願」兩段戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}
         <div class="title-btns"><button class="btn big" data-act="journal">📜 經營手札</button>${typeof Endings !== 'undefined' ? '<button class="btn big" data-act="gallery">🎞 結局畫廊</button>' : ''}<button class="btn big primary" data-act="toTitle">回到標題</button></div>
       </div>

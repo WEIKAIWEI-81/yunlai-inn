@@ -294,11 +294,11 @@ const POTION_ORDER = ['salve', 'pill', 'elixir'];
 const HEAL_AT_OPTS = [0.3, 0.5, 0.7];
 
 // ---------------- 戰法（v7）：出門前或戰鬥中都能切換 ----------------
-// dmg 造成傷害倍率｜taken 受到傷害倍率｜heal 自動補血門檻的增減
+// dmg 造成傷害倍率｜taken 受到傷害倍率｜heal 自動補血門檻的增減｜back 頂住頭目蓄力的那一招以後，每個人下一次出手的倍率（Explore.heldOff）
 const TACTICS = {
   balanced: { name: '均衡', dmg: 1,    taken: 1,    heal: 0,    desc: '攻守兼顧：敵人蓄力時全隊防禦。' },
   assault:  { name: '猛攻', dmg: 1.15, taken: 1.3,  heal: -0.1, desc: '全力進攻，造成和受到的傷害都會增加。敵人蓄力時也不會停手（護體技能照用）。' },
-  guard:    { name: '堅守', dmg: 0.8,  taken: 0.75, heal: 0.1,  desc: '穩住陣腳，造成和受到的傷害都會減少，也會提早補血。打頭目時，護體技能會一直撐著。' },
+  guard:    { name: '堅守', dmg: 0.8,  taken: 0.75, heal: 0.1,  back: 1.4, desc: '穩住陣腳，造成和受到的傷害都會減少，也會提早補血。頂住頭目蓄力的重擊以後，會趁機反打。' },
   break:    { name: '破招', dmg: 0.95, taken: 1,    heal: 0,    desc: '專找對手的破綻，優先使用破防、定身和剋制的招式，一般攻擊會稍微弱一點。' },
 };
 const TACTIC_ORDER = ['balanced', 'assault', 'guard', 'break'];
@@ -354,7 +354,7 @@ function autoPlan(id, b, r) {
     if (wk && b.boss && !(b.weak < 1)) return { kind: 'skill', skill: wk };
     if (T !== 'assault') return { kind: 'defend' };   // 猛攻：蓄力也不停手
   }
-  if (T === 'guard' && b.boss && guard) return { kind: 'skill', skill: guard };   // 堅守：護體每回合都撐著
+  // 2026-12-26（作者）：「堅守」原本護體每回合都撐著，那個人就一直沒空出手，首領戰拖到最後一定輸。現在跟別的戰法一樣只在蓄力時用，改成頂住以後反打
   { const bf = acts.find(s => s.type === 'buff'); if (bf && !(b.buffMul > 1) && (b.boss || b.elite || Explore.liveAdds(b).length)) return { kind: 'skill', skill: bf }; }   // v21：先奏樂
   const vsOf = (s) => { if (!s.vs) return 1; for (const t of b.tags) if (s.vs[t]) return s.vs[t]; return 1; };
   const atk = acts.filter(s => s.type === 'atk' || s.type === 'mag');

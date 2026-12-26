@@ -5387,21 +5387,25 @@ Object.assign(Move191, {
   Object.assign(Village141.PROP, PR);
   for (const k in PR) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
 
-  // ---------- 桃溪的河灘（海老大天沒亮拉你去抓魚）：天剛亮、對岸的樹林、鵝卵石灘 ----------
+  // ---------- 桃溪的河灘（海老大半夜拉你去抓魚）：有月亮的夜裡、對岸的樹林、鵝卵石灘（2026-12-26 從天剛亮改成夜裡） ----------
   const ct = (x) => 112 + sin(x * 0.021) * 4, cb = (x) => 140 + sin(x * 0.026 + 1) * 4, P = () => window.BG43;
   const shoal = (g, R) => {
-    const B = P(); B.ditherGrad(g, 0, 90, ['#33446e', '#6a6e98', '#c08c94', '#f2b88c', '#ffdca8']); ell(g, 232, 78, 11, 11, '#ffe8b8'); ell(g, 232, 78, 8, 8, '#fff8e0');
-    B.cloud(g, 40, 26, 86, 10, '#e8b8a8', '#b88c98', '#7c6c8c'); B.cloud(g, 176, 38, 104, 9, '#ffd0ac', '#d89c98', '#8c7490'); B.peaks(g, R, 92, 36, '#6c7898', { lit: '#a08c98', dark: '#4c5878', mist: '#f0c8b0', mistH: 18, mistA: 0.6, count: 5 });
+    const B = P(); B.ditherGrad(g, 0, 92, ['#0a1030', '#14204a', '#22315e', '#3a4a76']); B.stars(g, R, 60, 66, '#d0d8ff', '#ffe4a8');
+    B.ditherGlow(g, 232, 36, 46, '#ffe8b0', 0.26); BGX.disc(g, 232, 36, 13, '#cdb98a'); BGX.disc(g, 232, 36, 12, '#fff4d0'); BGX.disc(g, 231, 35, 10, '#fffae6');
+    B.cloud(g, 40, 26, 86, 9, '#8088ac', '#4a5684', '#2c3860'); B.cloud(g, 176, 56, 104, 8, '#8088ac', '#4a5684', '#2c3860'); B.peaks(g, R, 92, 36, '#222e50', { lit: '#36446a', dark: '#161f3a', mist: '#5a6a94', mistH: 14, mistA: 0.35, count: 5 });
+    // 樹、河水、石灘照白天的顏色畫在另一張上，整張壓暗再貼回來
+    const top = g, L = PX.canvas(320, 180); g = L.getContext('2d');
     B.ditherGrad(g, 88, 116, ['#7c8c5c', '#66804c', '#50703e']); rr(g, 0, 116, 320, 64, '#a89478'); const PF = { trunk: '#4a3a34', leaf: '#4c7848', hi: '#8ca45c', lo: '#2e5236' };
     for (const [x, y, h] of [[10, 104, 46], [44, 100, 34], [78, 102, 40], [118, 99, 30], [150, 101, 36], [188, 99, 30], [262, 101, 38], [296, 104, 46]]) { rr(g, x - 13, y, 28, 2, 'rgba(30,50,30,0.35)'); Village141.kit156.fineTree(g, R, x, y, h, PF); }
-    for (let x = 0; x < 320; x++) { const a = R0(ct(x)), b = R0(cb(x)); rr(g, x, a - 2, 1, 2, '#5a6a40'); for (let y = a; y < b; y++) { const u = (y - a) / (b - a), n = B.vnoise(x * 0.06, y * 0.42, 7), s = Math.abs(x - 232) < 16 - u * 6 && hs(x >> 2, y) > 0.4; rr(g, x, y, 1, 1, s ? '#ffe0b0' : u < 0.1 ? '#34546c' : n > 0.66 ? '#c8b8b4' : n > 0.48 ? '#7ca0b4' : n > 0.3 ? '#5c869e' : '#466e88'); } rr(g, x, b, 1, 2, '#e8dcc4'); }
+    for (let x = 0; x < 320; x++) { const a = R0(ct(x)), b = R0(cb(x)); rr(g, x, a - 2, 1, 2, '#5a6a40'); for (let y = a; y < b; y++) { const u = (y - a) / (b - a), n = B.vnoise(x * 0.06, y * 0.42, 7), s = Math.abs(x - 232) < 16 - u * 6 && hs(x >> 2, y) > 0.4; rr(g, x, y, 1, 1, s ? '#fff0c8' : u < 0.1 ? '#34546c' : n > 0.66 ? '#c8b8b4' : n > 0.48 ? '#7ca0b4' : n > 0.3 ? '#5c869e' : '#466e88'); } rr(g, x, b, 1, 2, '#e8dcc4'); }
     for (let y = 138; y < 180; y++) for (let x = 0; x < 320; x++) { if (y < cb(x) + 2) continue; const n = B.vnoise(x * 0.09, y * 0.2, 3); rr(g, x, y, 1, 1, n > 0.6 ? '#b8a488' : n > 0.35 ? '#a89478' : '#96826a'); }
     for (let i = 0; i < 330; i++) { const x = R0(hs(i, 1) * 320), y = R0(144 + hs(i, 2) * 35), w = 2 + R0(hs(i, 3) * 4 * (y - 130) / 50); if (y < cb(x) + 3) continue; const c = ['#8a8684', '#a8a09a', '#746e6c', '#c0b4a4', '#96785c'][i % 5]; rr(g, x, y + 1, w + 1, 1, '#6e5e4c'); rr(g, x, y - 1, w, 2, c); rr(g, x, y - 1, Math.max(1, w - 1), 1, sh(c, 0.25)); }
     for (let i = 0; i < 9; i++) B.rock(g, [8, 26, 60, 98, 226, 252, 280, 300, 314][i], [148, 156, 146, 145, 146, 148, 152, 147, 160][i], 6 + hs(i, 5) * 9, 4 + hs(i, 6) * 4, i % 2 ? '#7c7876' : '#8e8880');
     for (const [x0, n] of [[4, 9], [300, 9]]) for (let i = 0; i < n; i++) { const x = x0 + i * 2.4, h = 16 + hs(i, 8) * 16; BGX.line(g, x, 178, x + (hs(i, 9) - 0.5) * 9, 178 - h, i % 2 ? '#5c7840' : '#7c9850', 1); }
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.6; g.fillStyle = '#121c3c'; g.fillRect(0, 0, 320, 180); top.drawImage(L, 0, 0);
   };
   Village141.paint('g3_creek', '桃溪的河灘', shoal); Stage140.MAP.g3_creek = 1;
-  Village141.live.g3_creek = { back(g, t) { for (let i = 0; i < 30; i++) { const x = mod(hs(i, 31) * 340 - t * (8 + hs(i, 33) * 7), 340) - 10, y = ct(x) + 3 + hs(i, 32) * (cb(x) - ct(x) - 5); al(g, 0.45, () => rr(g, x, y, 5 + hs(i, 34) * 6, 1, i % 3 ? '#e8f0f0' : '#ffe0b8')); } for (let x = 0; x < 320; x += 2) if (sin(x * 0.2 + t * 1.6) > 0.2) rr(g, x, cb(x) + 1 + sin(t * 1.2 + x * 0.05), 2, 1, '#f8f0e0'); } };
+  Village141.live.g3_creek = { back(g, t) { for (let i = 0; i < 30; i++) { const x = mod(hs(i, 31) * 340 - t * (8 + hs(i, 33) * 7), 340) - 10, y = ct(x) + 3 + hs(i, 32) * (cb(x) - ct(x) - 5); al(g, 0.45, () => rr(g, x, y, 5 + hs(i, 34) * 6, 1, i % 3 ? '#7c94bc' : '#d8c8a0')); } for (let x = 0; x < 320; x += 2) if (sin(x * 0.2 + t * 1.6) > 0.2) rr(g, x, cb(x) + 1 + sin(t * 1.2 + x * 0.05), 2, 1, '#8c9cbc'); } };
   Stage140.SPOT.g3_creek = Object.assign({}, Stage140.SPOT.glade, { door: { x: -16, y: 160 } });
   // 孫婆婆的房間（心意那一場在她房裡說）：左邊一架茶罐、中間格子窗、右邊架子床，床前一只打開的木箱
   const dz = (x, y) => ((x + y) % 2 ? 0.05 : -0.05) + (hs(x, y) - 0.5) * 0.16;   // 燈光邊緣用點點過渡

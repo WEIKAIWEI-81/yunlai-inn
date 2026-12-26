@@ -241,7 +241,7 @@ const ARENA_RIVAL = {
             <span class="ar-tools"><button class="btn sm" data-act="arena" data-op="gear" data-id="${id}">裝備</button>${id === 'player' ? '<button class="btn sm" data-act="arena" data-op="psk">配招</button>' : ''}</span></div></div>`;
       }).join('');
       const avg = sel.length ? sel.reduce((s, id) => s + State.lv(id), 0) / sel.length : 0;
-      const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
+      const danger = L >= avg + 15 ? '<span class="red">非常危險</span>' : L >= avg + 5 ? '<span class="red">有點棘手</span>' : L <= avg - 10 ? '<span class="g">輕而易舉</span>' : L <= avg - 5 ? '<span class="g">占上風</span>' : '勢均力敵';
       const foe = (look, name, title, lv, trait, tip, main) => `<div class="ar-foe ${main ? 'main' : ''}"><img class="pt" src="${portraitURL(look, 4)}" alt=""><div><b>${U.esc(title)}・${U.esc(name)}</b> <span class="lv">Lv ${lv}</span>${main ? ' <span class="chip">主將</span>' : ''}<div class="ar-trait">「${trait}」</div><div class="sub">${tip}</div></div></div>`;
       const seenP = {};
       const foes = foe(ch.look, ch.name, ch.title, L, f.mi.name, f.mi.tip, true) + ps.map(p => {

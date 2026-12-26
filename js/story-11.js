@@ -3134,18 +3134,35 @@ if (typeof window !== 'undefined') window.FatherNews178 = FatherNews178;
 //  ・打烊後的劇情 last178：第一次能去的那天晚上演一次。只有守護靈倒下以後的輪迴（沙漏上是蝕歲龍）才有
 //  ・蝕歲龍面前的對話 dragonLines()：拾光同行有加戲，沒有同行就千里傳音；打贏以後 arrive() 補上他（和海若）趕到的旁白
 const Last178 = {
-  FIRST: SD(12, 8), LAST: SD(12, 9),
+  FIRST: SD(12, 8), LAST: SD(12, 9), WARN: SD(11, 2),
   // 三條主線都有了結
   settled() {
     const k = Story.f('sxChoice');
     return !!(Story.f('sagaFinale') && k && k !== 'wait' && Saga.vein() && Story.f('sgTruth'));
   },
   open() { return G.day >= Last178.FIRST && G.day <= Last178.LAST && Last178.settled(); },
+  // 2026-12-26（作者）：少了哪一件就說哪一件，十一月先提醒一次（last178nov）
+  //   nails：還沒插緊的釘子有幾根；why()：接在砂霧後面的那句話，都有了結就是空字串
+  //   臘月初八以前還沒選，看的是到時候有沒有得選：兩邊的信任都不夠才算
+  CN: ['', '一', '兩', '三', '四', '五', '六'],
+  nails() { return Saga.vein() ? 0 : Math.max(0, SAGA_NAILS.length - Saga.nails()); },
+  unsure() {
+    const k = Story.f('sxChoice');
+    if (k) return k === 'wait';
+    return Saga.tx() < SAGA_TRUST && Saga.tm() < SAGA_TRUST && !(Saga.tx() >= SAGA_TRUST_REN && Saga.tm() >= SAGA_TRUST_REN);
+  },
+  why() {
+    const L = [], n = Last178.nails();
+    if (!Saga.vein()) L.push(n ? `地底下還有${Last178.CN[n] || n}處在震` : '仙脈還沒有靜下來');
+    if (!Story.f('sgTruth')) L.push('叔父信裡的事還沒弄明白');
+    if (Last178.unsure() || (G.day >= Last178.FIRST && !Story.f('sxChoice'))) L.push(G.day >= Last178.FIRST ? '那口井的事沒有答案' : '兩邊來爭井的人都還信不過你');
+    return L.join('，');
+  },
   // v179（作者 2026-12-22）：只有蝕歲龍的輪迴才有砂霧；守護靈是司歲的那一輪隨時可以去
   fog() { return Final.open() && (G.final.fake || 0) > 0 && !Last178.open(); },
   gateText() {
     if (typeof G === 'undefined' || !G || !G.dungeon) return '砂霧太濃，看不到往下的路';
-    if (G.day >= Last178.FIRST && !Last178.settled()) return '砂霧太濃，看不到往下的路。這一年還有事情沒有了結';
+    if (G.day >= Last178.FIRST && !Last178.settled()) return `砂霧太濃，看不到往下的路。${Last178.why() || '這一年還有事情沒有了結'}`;
     return '砂霧太濃，看不到往下的路';
   },
   // 任務卡最後一步的提示
@@ -3153,8 +3170,9 @@ const Last178 = {
     try {
       if (!Last178.fog()) return t;
       if (G.day > Last178.LAST) return '砂霧又蓋住了往下的路。';
-      if (G.day >= Last178.FIRST) return '往下的路還蓋著砂霧。這一年有事情沒有了結，走不過去。';
-      return G.final.fog178 || MateQuest.done(FINAL_MATE) ? '仙脈、那口井和家裡的事都了結以後，臘月初八、初九的晚上砂霧才會散。' : '迴廊第四層往下，路被砂霧蓋住了。';
+      if (G.day >= Last178.FIRST) return `往下的路還蓋著砂霧。${Last178.why() || '這一年有事情沒有了結'}，走不過去。`;
+      const now = G.day >= Last178.WARN ? Last178.why() : '';
+      return G.final.fog178 || MateQuest.done(FINAL_MATE) || Story.f('last178nov') ? `仙脈、那口井和家裡的事都了結以後，臘月初八、初九的晚上砂霧才會散。${now ? `現在${now}。` : ''}` : '迴廊第四層往下，路被砂霧蓋住了。';
     } catch (e) { Dbg.err(e, 'v178last'); return t; }
   },
   // 拾光還沒來客棧的那一輪，玩家不知道他的名字，照 story-04 的寫法用「？？？」
@@ -3178,6 +3196,19 @@ const Last178 = {
     s('要打破沙漏，這是最後的機會。沒有打破，初十的子時一到，所有人又會忘記彼此，從一月初一重新來過。');
     n('大堂裡沒有人說話，只剩更漏一滴一滴地響。');
     s('帶誰去由你決定。我不在旁邊的話，也會把聲音送到你那裡。');
+    return L;
+  },
+  // 十一月初：還有沒了結的事，先說一次。拾光還沒來客棧的那一輪只聽得見聲音
+  novLines() {
+    const w = Last178.VOICE === FINAL_VOICE ? FINAL_VOICE : FINAL_MATE, n = Last178.nails(), L = [];
+    L.push(w === FINAL_MATE ? ['narr', '打烊以後，拾光坐在櫃檯邊數更漏的水滴，數著數著停了下來。'] : ['narr', '打烊以後，你正要吹熄櫃檯上的燈，耳邊忽然有人說話，聲音隔得很遠。']);
+    L.push([w, '{P}，往沙漏去的那條路，只有臘月初八、初九兩個晚上走得過去。'],
+      [w, '可是沙漏照著你這一年在走。到了那時候還有事情沒有了結，砂霧就不會散。'],
+      ['player', '還差什麼？']);
+    if (!Saga.vein()) L.push([w, n ? `地底下還在震。我聽了好幾天，還有${Last178.CN[n] || n}處沒有安靜下來。` : '仙脈還在晃，要再等它靜下來。']);
+    if (!Story.f('sgTruth')) L.push([w, Story.f('sgCellar') && !Story.f('sgStele') ? '你家裡的事也是。溪邊那塊界碑，你還沒有去看過。' : '你家裡的事也是，叔父那邊還有話沒有跟你說完。']);
+    if (Last178.unsure()) L.push([w, '還有那口井。臘月初八，兩邊的人都會來問你。照現在這樣，你說什麼他們都不會信。']);
+    L.push(['player', '還有一個多月，來得及。'], [w, '嗯。日子我會幫你數著。']);
     return L;
   },
   // 走到第四層，還過不去
@@ -3243,6 +3274,9 @@ Arrive123.add(function (r) {
 STORY_DAYS.push({ id: 'last178', day: Last178.FIRST, until: Last178.LAST, eve: true,
   cond: () => Final.open() && (G.final.fake || 0) > 0 && !!G.companions[FINAL_MATE] && Last178.open() && !G.final.fakeNow && !G.final.done && !Sg176.fog(),
   lines: () => Last178.eveLines(), now: () => Story.set('last178') });
+STORY_DAYS.push({ id: 'last178nov', day: Last178.WARN, until: SD(11, 28), eve: true,
+  cond: () => Final.open() && (G.final.fake || 0) > 0 && !G.final.fakeNow && !G.final.done && !!Last178.why(),
+  lines: () => Last178.novLines(), now: () => Story.set('last178nov') });
 
 // ===== [v178talks] 補上幾件舊事的說明：兩個歸墟、六年前的大水、工坊裡做到一半的機關人 =====
 // 用途：作者 2026-12-22 決定第 105、115、116 題

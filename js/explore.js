@@ -639,7 +639,7 @@ const Explore = {
       return -1;
     }
     const def = b.broken || o.broken || o.pierce ? 0 : b.def * (typeof Res65 !== 'undefined' ? Res65.defK(b) : 1);   // v16：pierce 只無視防禦值，不破甲｜v65：弱化時防禦下降
-    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
+    let dmg = raw * T.dmg * Explore.backK(b) * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
     const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
     if (!b.broken && b.mech === 'armor' && !o.mag) { const [sh, hit] = b.shell || EX_SHELL; dmg *= o.broken ? hit : brk ? (1 + sh) / 2 : sh; }   // 熔岩甲殼：甲殼完好時，刀劍拳腳只剩三成
     if (!b.broken && !o.broken && b.mech === 'plate') { const p = (b.shell || EX_PLATE)[0]; dmg *= brk ? Math.min(1, (1 + p) / 2 + 0.1) : p; }   // 偃甲：銅甲完好時所有傷害只剩 EX_PLATE 那幾成，破招時少擋一大半
@@ -668,12 +668,31 @@ const Explore = {
   winding(b) { return !!(b && ((b.k72 && b.k72.cur) || (b.ph113 && b.ph113.cur))); },   // 正在蓄殺招（這段時間 stunImm 借來當「定不住」的記號）
   stunImmune(x) { const b = (Explore.run && Explore.run.battle) || x; return !!(Explore.stunWary(x) && x.stunImm && (b.round || 0) <= x.stunImm); },
   reflectNote(b) { return b.lastReflect ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${b.actor ? State.name(b.actor) : ''}生命 -${b.lastReflect}）` : ''; },
+  // 戰法「堅守」（作者 2026-12-26）：頭目蓄力的那一招（平常的重擊、殺招都算）真的打出來，而且有人防禦或護體擋著，還站著的每個人下一次打中對手時傷害 ×TACTICS.guard.back
+  //   b.back 記著誰還沒用掉；補血、吃藥不算用掉。中途換成別的戰法就沒有這個效果
+  heldOff(b) {
+    const r = Explore.run;
+    if (!r || r.over || r.battle !== b || !b.boss || !(b.hp > 0) || G.tactic !== 'guard' || !(b.guard || Object.keys(b.defend).length)) return;
+    const up = r.party.filter((id) => !(r.down && r.down[id]));
+    if (!up.length) return;
+    b.back = {}; b.backUsed = null; b.backSay = true;
+    for (const id of up) b.back[id] = true;
+    Explore.log('大家頂住了這一招，正好趁機反打！', 'good');
+  },
+  backK(b) {
+    const id = b && b.actor;
+    if (!id || !b.back || !b.back[id] || G.tactic !== 'guard') return 1;
+    b.backUsed = id;
+    if (b.backSay) { b.backSay = false; Explore.callout(id, '換我們了！'); }   // 只有第一個出手的人喊
+    return TACTICS.guard.back;
+  },
   // 一位隊員出手（依 autoPlan 自動決定）
   // v25：done(ms) 在這個人出完手之後呼叫（ms＝下一個行動前要停多久）；快轉／無頭時同步跑完
   memberAct(id, done) {
     const r = Explore.run, b = r.battle, name = State.name(id);
     done = done || (() => {});
     delete b.defend[id]; if (b.guard === id) b.guard = null;   // v25：防禦、護體撐到自己下一次出手為止
+    if (b.backUsed) { delete b.back[b.backUsed]; b.backUsed = null; }
     b.actor = id;
     if (b.charm && b.charm[id]) {
       delete b.charm[id];
@@ -882,7 +901,7 @@ const Explore = {
       try { heavy = Explore.enemyMain(); } finally { b.twin124 = false; }
       return after(Explore.pace(heavy ? 'heavy' : 'enemy'), true);
     }
-    if (u.x === b) { const heavy = Explore.enemyMain(); after(Explore.pace(heavy ? 'heavy' : 'enemy'), true); }
+    if (u.x === b) { const heavy = Explore.enemyMain(); if (heavy) Explore.heldOff(b); after(Explore.pace(heavy ? 'heavy' : 'enemy'), true); }
     else { Explore.addAttack(u.x); after(Explore.pace('add'), true); }
   },
   // 主將的行動（被定身／蓄力／攻擊）。回傳是不是重擊
@@ -1262,7 +1281,7 @@ const Explore = {
     }).join('')}</div>` : '';
     if (en) {
       const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv(), Ld = Explore.dangerLv(en, L);
-      const danger = Ld >= avg + 10 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 15 ? '<span class="g">輕而易舉</span>' : '勢均力敵';
+      const danger = Ld >= avg + 10 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 10 ? '<span class="g">輕而易舉</span>' : Ld <= avg - 5 ? '<span class="g">占上風</span>' : '勢均力敵';
       body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
@@ -1706,7 +1725,7 @@ const Explore = {
   },
   hitAdd(a, raw, crit, id, o = {}) {
     const T = Explore.tactic();
-    let dmg = raw * T.dmg * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(a.id) : 1) - (o.broken ? 0 : a.def * (typeof Res65 !== 'undefined' ? Res65.defK(a) : 1));   // v65：弱化時防禦下降
+    let dmg = raw * T.dmg * Explore.backK(Explore.run.battle) * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(a.id) : 1) - (o.broken ? 0 : a.def * (typeof Res65 !== 'undefined' ? Res65.defK(a) : 1));   // v65：弱化時防禦下降
     dmg = Math.max(1, Math.round(dmg));
     a.hp = Math.max(0, a.hp - dmg);
     a.hit = 0.25;
