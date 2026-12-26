@@ -6529,6 +6529,7 @@ STORY_DAYS.push(
 //  ・Dawn202：臘月初九早上，大家對前一天的抉擇有反應（原本從初八中午一直到年底都沒有人提起）
 //  ・Home202.away：二選一沒有留下來的那一位（Pair184），年底叔父會問起，飯桌上替他留位子；在他回去的地方也會看到他留下的東西（Pair184.TRACE）
 //  ・Case202：古墓夜哭裡失蹤的五個樵夫，原本一直沒有下落。打倒殭屍王兩天以後，沈硯找到人、結了案
+//    v213（作者 2026-12-26）：打倒殭屍王的時候沒帶沈硯的，沈硯會來拜託一次，帶去將軍陵墓找到人，支線才算完
 //  ・花開之時、寫給娘的信：過了期限沒做到的，青苗、阿牛各有一場交代（er_miao_late202、er_an_late202）
 //  ・二月初八以前就打倒殭屍王、二月初二以前就打倒熔岩石魔的（第二輪起），開場的說法跟著改（story.js 的 M2_EARLY202、story-01.js 的 sv_start）
 //  ・頭目已經倒下以後才第一次走到那一層的夥伴，說的話換一套（資料在 story-06.js 的 V52_TRAVEL.later，引擎是 story-07.js 的 Travel52.later）；四層的樓層介紹也跟著換
@@ -6602,7 +6603,7 @@ const Here202 = {
     er_shan_letter: ['shan'], er_shan_bout: ['shan', 'lian'], er_miao_start: ['miao'], er_miao_soil: ['miao'], er_miao_bloom: ['miao'],
     er_jl_start: ['jinling'], er_an_letter: ['aniu'], er_sp_hang: ['sunpo'], er_my_wolfback: ['moyu'], m2_xuan: ['shenyan'], m3_start: ['jiu'], s5_exam: ['mo'],
     ab_feast: ['haire', 'mohui'], h_yan_start: ['yan'], h_yan_tea: ['yan'], h_yao_start: ['yaoguang'], gx178: ['haire'], flood178: ['qiushui', 'laohuai'], flood178b: ['qiushui'],
-    m2_case202: ['shenyan'], er_miao_late202: ['miao'], er_an_late202: ['aniu'],
+    m2_case202: ['shenyan'], m2_ask213: ['shenyan'], er_miao_late202: ['miao'], er_an_late202: ['aniu'],
     ship199: ['xiefu', 'haire'], ship199b: ['xiefu', 'haire'], fin_hr_sg: ['haire', 'shiguang'], spoon179: ['shiguang', 'haire'],
     pair_star_clash: ['lian'], pair_gate_clash: ['lian'], pair_gate_owe: ['lian'], pair_star_made: ['lian'],
     // 後話裡在旁邊搭話的人
@@ -6794,14 +6795,74 @@ STORY_DAYS.push({ id: 'laba9_202', day: SD(12, 9), until: SD(12, 9), cond: () =>
 const Case202 = {
   past(k, n) { const d = Story.f(k); return !Number.isFinite(d) || G.day - d >= n; },
   open() { return !!Story.f('m2Start') && Story.boss('zombieking') && !Story.st().seen.m2_case202 && !Keep85.has('m2') && !!G.companions.shenyan && G.day < SAGA_FINALE; },
-  due() { return Case202.open() && !Orb39.on('zombieking') && Case202.past('zkDay', 2) && Case202.past('m2Day', 2); },
+  due() { return Case202.open() && Case202.shen() && !Orb39.on('zombieking') && Case202.past('zkDay', 2) && Case202.past('m2Day', 2) && Case202.past('m2Visit', 1); },
+  // ---------- v213（作者 2026-12-26）：打倒殭屍王的時候沒帶沈硯，不算圓滿 ----------
+  //   m2Shen：打倒的時候沈硯在場（explore.js），或之後帶去過將軍陵墓，就是 1。m2Ask＝沈硯來拜託的那天、m2Visit＝帶去的那天
+  //   舊存檔沒有 m2Shen：樵夫的案子已經結了的算去過；還沒結的看經營手札那一趟有沒有沈硯
+  shen() {
+    if (Keep85.has('m2')) return true;
+    if (!Story.boss('zombieking')) return false;
+    const F = G.dungeon.flags;
+    if (F.m2Shen == null) F.m2Shen = Story.st().seen.m2_case202 || Case202.wasThere() ? 1 : 0;
+    return !!F.m2Shen;
+  },
+  wasThere() {
+    const D = (G.journal && G.journal.days) || {}, nm = COMPANIONS.shenyan.name;
+    for (const d in D) for (const e of D[d] || []) if (e && e.x && Array.isArray(e.l) && String(e.t).includes(nm)) {
+      const i = e.l.findIndex((t) => /^⚔ 頭目戰：殭屍王/.test(t));
+      if (i >= 0 && e.l.slice(i).some((t) => /^✓/.test(t))) return true;
+    }
+    return false;
+  },
+  // 還等著帶沈硯去（臘月初八以後就來不及了）
+  pending() { return Story.boss('zombieking') && !Case202.shen() && G.day < SAGA_FINALE; },
+  stepOn() { return Story.boss('zombieking') && !Keep85.has('m2') && (!Case202.shen() || Story.f('m2Visit') != null); },
+  askDue() { return Case202.open() && !Case202.shen() && !Orb39.on('zombieking') && Case202.past('zkDay', 2) && Case202.past('m2Day', 2); },
+  askLines() {
+    const me = Path109.call('shenyan');
+    return [
+      ['narr', '一早，沈硯坐在靠門那一桌，桌上攤著一張紙。紙上寫著五個名字，沒有一個劃掉。'],
+      ['shenyan', `${me}。殭屍王倒了，那五個樵夫還是沒有下落。`],
+      ['player', '我們打倒牠就下山了，沒有往旁邊找。'],
+      ['shenyan', Case202.early() ? '山上我找過了，都沒有。只剩墓裡面還沒看。' : '縣衙說可以結案了。人沒找到，我不結。'],
+      ['shenyan', '我想去將軍陵墓裡面看一看。那條路你走過，帶我去一趟。'],
+      ['player', '好。下次去荒山古墓，我們一起走進去。'],
+      ['shenyan', '嗯。火把我多帶幾根。'],
+      ['narr', '{她|他}把那張紙照著摺痕折好，收進了懷裡。'],
+    ];
+  },
+  tombLines() {
+    return [
+      ['narr', '墓道裡沒有聲音，兩旁的石人石馬站得整整齊齊。沈硯舉著火把，貼著牆一步一步照過去，照到那排石馬後面，停了下來。'],
+      ['shenyan', `${Path109.call('shenyan')}。在這裡。`],
+      ['narr', '石馬後面有五個人，背靠著牆站成一排，手裡握著柴刀。火把照到臉上，沒有一個人眨眼。'],
+      ['player', '他們……還在站崗？'],
+      ['shenyan', '將軍把他們當成自己的兵，叫了進來。將軍走了，沒有人跟他們說。'],
+      ['narr', '火光再往裡面照，五個人的後面還有人影，一個挨著一個，身上都是舊盔甲。沈硯把火把舉高，一張臉一張臉地看過去。'],
+      ['narr', '看到最後一個，{她|他}把火把放低了。'],
+      ['shenyan', '……沒有五歲的孩子。'],
+      ['narr', '{她|他}站了一會兒，才走回那五個樵夫面前，把腰牌拿出來，讓他們看清楚。'],
+      ['shenyan', '縣衙捕快，沈硯。將軍已經睡下了。你們可以回家了。'],
+      ['narr', '柴刀一把一把落在地上，五個人慢慢倒了下來。後面的人影朝沈硯抱了抱拳，一個接一個淡掉了。'],
+      ['player', '……都不在了。'],
+      ['shenyan', '嗯。五個人的名字，我都記得。'],
+      ['narr', '沈硯蹲下來，把柴刀一把一把撿起來，整整齊齊放在他們手邊。'],
+      ['shenyan', '回去以後我去叫縣衙的人。天亮以前，把他們抬下山。'],
+    ];
+  },
   // 案子算不算結了（沈硯的話題「荒山那邊可以走了」、他的後話要等這個）：結案的隔天起
   closed() { return !Case202.open() && Case202.past('m2CaseDay', 1); },
   // 接案的時候殭屍王已經倒下了
   early() { return Number.isFinite(Story.f('zkDay')) && Number.isFinite(Story.f('m2Day')) && Story.f('zkDay') < Story.f('m2Day'); },
   lines() {
+    const went = Story.f('m2Visit') != null;   // v213：是跟少掌櫃一起去找到的，不用再說在哪裡找到
     return [
       ['narr', '一早，沈硯從荒山回來，鞋底全是泥。{她|他}坐下來點了一碗麵，麵端上來，辣油罐就在手邊，{她|他}沒動。'],
+      ...(went ? [
+        ['player', '{妳|你}今天沒加辣油。……那五個人，都抬下山了？'],
+        ['shenyan', '都抬下來了。天亮以前，縣衙的人把他們送回家了。'],
+        ['shenyan', Case202.early() ? '縣衙把案子交給我的時候說過，要是找不到人，就當作是殭屍王害的，結案。還好沒有結。' : '縣衙催了好幾次，要我結案。還好沒有結。'],
+      ] : [
       ['player', '{妳|你}今天沒加辣油。……是那五個樵夫，找到了？'],
       ['shenyan', '找到了。五個都在將軍陵的墓道裡，靠牆那排石馬後面。火把照不到，一直沒人看見。'],
       ['shenyan', Story.f('letterRead') ? '將軍以前把他們當成自己的兵，叫了進去。將軍走了，他們也都躺下來了。柴刀整整齊齊放在手邊。'
@@ -6810,6 +6871,7 @@ const Case202 = {
       ['shenyan', '都不在了。天亮以前，縣衙的人把他們抬下山，送回家了。'],
       ['shenyan', Case202.early() ? '縣衙把案子交給我的時候說過，要是找不到人，就當作是殭屍王害的，結案。沒找到人，我不結。'
         : '殭屍王倒下以後，縣衙就說可以結案了。沒找到人，我不結。'],
+      ]),
       ['shenyan', '鎮口那張尋人的告示，我剛才撕下來了。現在可以結了。'],
       ...(Here202.in('lian') ? [['lian', `${Path109.call('lian')}，阿蓮再煮一鍋粥，給那五戶人家送過去好不好？`], ['player', '好，米多放一點。']]
         : [['player', '灶上還有米。我煮一鍋粥，給那五戶人家送過去。']]),
@@ -6820,6 +6882,17 @@ const Case202 = {
 };
 if (typeof window !== 'undefined') window.Case202 = Case202;
 STORY_DAYS.push({ id: 'm2_case202', cond: () => Case202.due(), lines: () => Case202.lines(), now: () => Story.set('m2CaseDay', G.day) });
+// v213：沈硯來拜託（打倒殭屍王兩天以後的早上），帶去將軍陵墓（第 5 層，石人石馬的墓道）就演找到樵夫的那一段；沒等沈硯開口就帶去的也算
+STORY_DAYS.push({ id: 'm2_ask213', cond: () => Case202.askDue(), lines: () => Case202.askLines(), now: () => Story.set('m2Ask', G.day) });
+Arrive123.add(function (r) {
+  const f = r.areaId === 'tomb' && r.area && r.area.floors && r.area.floors[r.fi];
+  if (!f || f.id !== 'g5' || !(r.party || []).includes('shenyan') || !Case202.open() || Case202.shen() || Orb39.on('zombieking')) return null;
+  return {
+    title: '墓道裡的五個人', text: '沈硯停在墓道口，把火把點亮，朝石馬那一排照了過去。', log: '沈硯在石馬後面找到了失蹤的五個樵夫。',
+    now() { G.dungeon.flags.m2Shen = 1; Story.set('m2Visit', G.day); if (G.companions.shenyan) Aff.add(G.companions.shenyan, 5); },
+    after(next) { Explore.say(Case202.tombLines(), next); },
+  };
+});
 
 // ---------- 有期限的兩條支線，過了期限以後的一場（任務卡寫「花期已過」「大娘沒能來」，以前沒有人再提起） ----------
 STORY_DAYS.push(

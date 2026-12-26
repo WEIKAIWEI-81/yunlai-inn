@@ -614,6 +614,7 @@ const Dex128 = {
     for (const id in G.left || {}) put(M, id);
     try { const C = typeof Cycle !== 'undefined' && Cycle.carry ? Cycle.carry() : null; for (const id of (C && C.met) || []) put(M, id); } catch (e) { Dbg.err(e); }
     for (const [id, t] of Dex128.relTags()) { const r = d.rel[id] || (d.rel[id] = {}); if (!r[t]) r[t] = 1; }
+    DexGift.check();   // v213：有沒有新的寶箱可以開
   },
   // ---------- 頭目 ----------
   bossIds() {
@@ -645,38 +646,41 @@ const Dex128 = {
   frame(tab, body) {
     Dex128.tab = tab;
     const it = Dex128.items();
+    let all = 0, here = 0;
     const tabs = DEX128.TABS.map(([k, nm]) => {
       const c = it.find(i => i.key === k) || { have: 0, total: 0 };
-      return `<button class="dx128-tab ${k === tab ? 'on' : ''} ${c.total && c.have >= c.total ? 'full' : ''}" data-act="dx128tab" data-k="${k}">${nm}<small>${c.have}/${c.total}</small></button>`;
+      const box = Chest42.readyKeys(k).length;   // v213：這一頁有幾個寶箱可以開
+      all += box; if (k === tab) here = box;
+      return `<button class="dx128-tab ${k === tab ? 'on' : ''} ${c.total && c.have >= c.total ? 'full' : ''}" data-act="dx128tab" data-k="${k}">${nm}<small>${c.have}/${c.total}</small>${box ? `<i class="dx128-box" title="有 ${box} 個寶箱可以打開"><img src="${Chest42.img('wood', false)}" alt="">${box}</i>` : ''}</button>`;
     }).join('');
     if (tab === 'mon' && typeof body === 'string') body = body.replace(/<h2>📖 怪物圖鑑<\/h2>/, '');
     // 2026-12-17 使用者要求：夥伴、道具、裝備頁的說明欄跟分頁列一起固定在上面，往下滑也看得到，不用滑回去
     const det = tab === 'mate' || tab === 'item' || tab === 'gear' ? '<div id="dx128-detail"><p class="hint">點一格看詳細。還沒拿到的只會顯示「？？？」。</p></div>' : '';
-    return `<div class="dx128"><h2>📖 圖鑑</h2><div class="dx128-top"><div class="dx128-tabs">${tabs}</div>${det}</div>${body}</div>`;
+    return `<div class="dx128"><h2>📖 圖鑑${all > here ? `<button class="btn sm primary dx128-all" data-act="bxChestAll" data-kind="all">寶箱全部打開（${all}）</button>` : ''}</h2><div class="dx128-top"><div class="dx128-tabs">${tabs}</div>${det}</div>${body}</div>`;
   },
   card(key, got, ic, nm, extra) {
     return `<button class="dx128-c ${got ? 'got' : 'unk'} ${Dex128.sel === key ? 'on' : ''}" data-act="dx128pick" data-k="${key}">${got ? `<span class="dx128-ic">${ic}</span>` : '<span class="dx128-ic dx128-q">？</span>'}<b>${got ? U.esc(nm) : '？？？'}</b>${extra || ''}</button>`;
   },
-  sec(name, L, cards) { return `<h3 class="dx128-h">${name}<small>${L.filter(x => x.got).length}/${L.length}</small></h3><div class="dx128-grid">${cards}</div>`; },
+  sec(name, L, cards, box) { return `<h3 class="dx128-h">${name}<small>${L.filter(x => x.got).length}/${L.length}</small>${box ? Chest42.chestBtn(box, true) : ''}</h3><div class="dx128-grid">${cards}</div>`; },
   body(tab) {
-    if (tab === 'dish') return `<div class="dx128-body dx128-dish">${UI.dishBookHTML()}</div>`;
+    if (tab === 'dish') return `<div class="dx128-body dx128-dish">${Chest42.trackHTML('dish')}${UI.dishBookHTML()}</div>`;
     if (tab === 'mate') {
       const L = Dex128.list('mate');
       const cards = L.map(x => { const ri = x.got ? Dex128.relIcons(x.id) : ''; return Dex128.card('m:' + x.id, x.got, typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[x.id] ? `<img class="pt small" src="${portraitURL(LOOKS[x.id], 3)}" alt="">` : '', COMPANIONS[x.id].name, ri ? `<span class="dx128-rel">${ri}</span>` : ''); }).join('');
       // 圖示說明：只列出現過的關係
       const used = [...new Set(L.filter(x => x.got).flatMap(x => Dex128.relOf(x.id)))];
       const legend = used.length ? `<p class="dx128-relkey">${used.map(t => `${DEX128.REL[t] || DEX128.REL['家人']} ${U.esc(t)}`).join('　')}</p>` : '';
-      return `<div class="dx128-body">${legend}<div class="dx128-grid mate">${cards}</div></div>`;
+      return `<div class="dx128-body">${Chest42.trackHTML('mate')}${legend}<div class="dx128-grid mate">${cards}</div></div>`;
     }
     if (tab === 'item' || tab === 'gear') {
       const L = Dex128.list(tab), cats = tab === 'item' ? Dex128.ICATS : Dex128.GCATS;
-      const sec = (c, name, sub) => {
+      const sec = (c, name, sub, k) => {
         const cards = sub.map(x => {
           if (tab === 'item') { let ic = ''; try { ic = c.ic(x.id); } catch (e) { Dbg.err(e); } return Dex128.card(x.key, x.got, ic, c.nm(x.id)); }
           const d = c.T()[x.id]; let ic = ''; try { ic = c.ic(d); } catch (e) { Dbg.err(e); }
           return Dex128.card(x.key, x.got, ic, d.name);
         }).join('');
-        return Dex128.sec(name, sub, cards);
+        return Dex128.sec(name, sub, cards, DexGift.boxOf(tab, c.k + (k ? '/' + k : '')));
       };
       // v211：兵器、防具照種類分段，同一段照品階排；沒有種類的放最後
       const KD = { w: typeof KIND211 !== 'undefined' ? KIND211 : null, a: typeof ARM211 !== 'undefined' ? ARM211 : null };
@@ -686,9 +690,9 @@ const Dex128 = {
         if (!K) return sec(c, c.name, sub);
         const T = c.T(), by = {};
         for (const x of sub) { const k = K[T[x.id].kind] ? T[x.id].kind : ''; (by[k] = by[k] || []).push(x); }
-        return [...Object.keys(K), ''].filter(k => by[k]).map(k => sec(c, k ? `${c.name}・${k}` : `${c.name}・其他`, by[k].sort((a, b) => T[a.id].tier - T[b.id].tier))).join('');
+        return [...Object.keys(K), ''].filter(k => by[k]).map(k => sec(c, k ? `${c.name}・${k}` : `${c.name}・其他`, by[k].sort((a, b) => T[a.id].tier - T[b.id].tier), k || '-')).join('');
       }).join('');
-      return `<div class="dx128-body">${secs}</div>`;
+      return `<div class="dx128-body">${Chest42.trackHTML(tab)}${secs}</div>`;
     }
     return '';
   },

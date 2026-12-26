@@ -289,11 +289,15 @@ const QUESTS = [
         get hint() { return Story.xuan52() ? '夜間探索・荒山古墓' : '古墓的亂葬崗；七月前沒救出的話，沈硯會帶{她|他}回來'; } },
       { text: '找到將軍家書', done: () => Story.f('generalLetter'), hint: '聽過守墓人講古後，在古墓第 3 層「墓園深處」或第 4 層「亂葬崗」尋找' },
       { text: '讓殭屍王安息', done: () => Story.boss('zombieking'), hint: '古墓最深處「將軍墳堂」；陵墓石門的封印要等七月中元過後（八月起）才會鬆動。先念出將軍家書再迎戰，結果最好' },
+      // v213（作者 2026-12-26）：打倒殭屍王的時候沒帶沈硯，案子還不算完：沈硯會來找少掌櫃，帶他去一趟將軍陵墓才結束（story-11 的 Case202）
+      { text: '和沈硯去將軍陵墓找那五個樵夫', done: () => Case202.shen(), show: () => Case202.stepOn(),
+        get hint() { return Story.f('m2Ask') ? '帶沈硯再去一次荒山古墓，走到「將軍陵墓」' : '五個樵夫還沒有下落，先回客棧等沈硯的消息'; } },
     ],
-    result: () => Story.boss('zombieking') ? (Story.f('letterRead') ? 'best' : 'good') : null,
+    result: () => !Story.boss('zombieking') || Case202.pending() ? null : Story.f('letterRead') && Case202.shen() ? 'best' : 'good',
     endText: {
       best: '將軍聽完家書，闔上了眼，墓中的亡魂一個個散去。沈硯一張臉一張臉地看過去，看到最後，沒有一個五歲的孩子。',   // v168：阿墨沒有死在古墓（story-10 的 v168sib）
-      good: '殭屍王降伏了，荒山夜裡再沒有哭聲。那封家書將軍至死都沒等到。',
+      get good() { return typeof G !== 'undefined' && G && Story.f('letterRead') ? '將軍聽完家書，闔上了眼，荒山夜裡再沒有哭聲。失蹤的五個樵夫一直沒有找到，沈硯桌上那份案卷也一直沒有闔上。'
+        : '殭屍王降伏了，荒山夜裡再沒有哭聲。那封家書將軍至死都沒等到。'; },
       fail: '荒山古墓的哭聲，一入夜還是有。鎮上的人天一黑就閂門窗。',
     } },
   { id: 'm3', kind: 'main', name: '狐仙舊約', cast: ['jiu'],

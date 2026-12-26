@@ -6945,7 +6945,8 @@ const Stage140 = (function () {
     if (sc === 'front' || MAP[sc]) { const p = to === 'R' ? spot('edgeR') : to === 'door' ? spot('door') : to === 'L' ? spot('edgeL') : (e.x >= 160 ? spot('edgeR') : spot('edgeL')); return { path: [{ x: p.x, y: e.y < 140 ? 150 : e.y }, p], fadeAt: to === 'door' ? 10 : 0 }; }
     if (sc === 'rest') return { path: [{ x: 33, y: 70 }, spot('out')], fadeAt: 8 };
     if (sc === 'farm') return { path: [{ x: 18, y: Math.max(70, e.y) }, spot('gate'), { x: 4, y: 58 }], fadeAt: 10 };
-    if (to === 'stairs' || sc === 'f2') return { path: [...route(e.x, e.y, SCENE.stairsFoot.x, SCENE.stairsFoot.y), { x: 22, y: 50 }], fadeAt: 14 };
+    if (sc === 'f2') { const p = spot('stairs'); return { path: [{ x: p.x + 14, y: p.y + 10 }, p], fadeAt: 10 }; }   // v213：在樓上的人走到樓梯口下樓
+    if (to === 'stairs') return { path: [...route(e.x, e.y, SCENE.stairsFoot.x, SCENE.stairsFoot.y), { x: 22, y: 50 }], fadeAt: 14 };
     if (to === 'kitchen') return { path: [...route(e.x, e.y, 300, 150), { x: 314, y: 150 }], fadeAt: 10 };
     return { path: [...route(e.x, e.y, 30, 174), { x: 30, y: 206 }], fadeAt: 0 };
   };
@@ -7602,11 +7603,21 @@ const Stage140 = (function () {
           const k = Math.floor(now() * 3) % 4;
           g.fillStyle = '#5a3a2a'; for (let i = 0; i < 3; i++) if (i < k || k === 0) g.fillRect(x - 3 + i * 3, y + 3, 1, 1);
         }
+        // v213：驚嘆號、問號這些符號不跟說話的框疊在一起，兩個人的符號靠太近也讓開：先往上挪，上面沒位置就放到旁邊
+        const put = sp && sp.alpha > 0.6 && !sp.moving ? [{ l: R(sp.x - off + (sp.dx || 0)) - 6, r: R(sp.x - off + (sp.dx || 0)) + 7, t: R(sp.y) - 31 + Stage140.lift(sp), b: R(sp.y) - 21 + Stage140.lift(sp) }] : [];
         for (const m of S.emotes) {
           const e = m.e; if (e.gone) continue;
+          if (m.k === '…' && e === sp && put.length) continue;   // 說話的框裡已經有三個點了，不用再冒一個一樣的
           if (m.k === '淚' || m.k === '汗') { Stage140.faceFx(g, m, R(e.x - off + (e.dx || 0)), R(e.y) + Stage140.lift(e)); continue; }
           const x = R(e.x - off + (e.dx || 0) + (m.k === '♪' ? Math.sin(m.t * 5) * 2 : 0)), y = R(e.y) - 31 - R(Math.min(1, m.t * 6) * 2) + Stage140.lift(e) - (m.k === '♪' || m.k === 'zz' ? R(m.t * 3) : 0);
-          Stage140.icon(g, m.k, x, y);
+          const bx = R(e.x - off + (e.dx || 0)), by = R(e.y) - 33 + Stage140.lift(e), up = m.k === '♪' || m.k === 'zz' ? 5 : 0;
+          const hit = (qx, qy) => put.find((q) => qx - 5 < q.r && qx + 6 > q.l && qy - 4 - up < q.b && qy + 9 > q.t);
+          let ox = 0, oy = 0;
+          for (let k = 0, q; k < 4 && (q = hit(bx, by + oy)); k++) oy = q.t - 10 - by;
+          if (oy && by + oy - up < 5) { oy = 0; ox = [15, -15, 28, -28].find((d) => bx + d > 8 && bx + d < 312 && !hit(bx + d, by)) || 0; }
+          put.push({ l: bx + ox - 5, r: bx + ox + 6, t: by + oy - 4 - up, b: by + oy + 9 });
+          if (m.ox == null) { m.ox = ox; m.oy = oy; } else { m.ox += (ox - m.ox) * 0.35; m.oy += (oy - m.oy) * 0.35; }   // 演到一半才有人開口：慢慢讓開
+          Stage140.icon(g, m.k, R(x + m.ox), R(y + m.oy));
         }
         // v142：發光（畫在人身上）、劍光、手上的東西
         for (const f of S.fx) { if (f.k === 'glow') Stage140.glowFx(g, f, off); else if (f.k === 'slash') Stage140.slashFx(g, f, off); else if (f.k === 'dish') Stage140.dishFx(g, f, off); }
@@ -7826,7 +7837,7 @@ const Stage140 = (function () {
         const f0 = V ? V.force : null, c0 = V ? V.cast : null, fl0 = UI.floor2;
         try {
           if (V) { V.force = OUT[sc] ? sc : sc === 'f2' ? 'f2' : 'f1'; V.cast = OUT[sc] ? o.idleWorkers : null; }
-          UI.floor2 = sc === 'f2' && State.has2F();
+          UI.floor2 = o.up2 = sc === 'f2';   // v213：還沒有二樓雅座的客棧，樓上的戲也要看得到人（以前退回大堂，人卻站在二樓的位置，整段看不到）
           d0.call(this, g, o);
         } finally { if (V) { V.force = f0; V.cast = c0; } UI.floor2 = fl0; }
         Stage140.overlay(g);

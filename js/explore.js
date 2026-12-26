@@ -1127,6 +1127,7 @@ const Explore = {
       if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
       if (b.id === 'blackfox' && !Number.isFinite(G.dungeon.flags.foxMq)) G.dungeon.flags.foxMq = MateQuest.n('jiu');   // v160：打倒的時候胡九娘的支線走到第幾步（擺酒之前就打倒的，最後一段換台詞，story-05）
       if (b.id === 'qianhui') G.dungeon.flags.mirrorLubu = Explore.inParty('lubu') ? 1 : 0;   // v202：呂布有沒有同行（呂布的支線最後一步換台詞，story-11 的 v202story）
+      if (b.id === 'zombieking') G.dungeon.flags.m2Shen = Explore.inParty('shenyan') || G.dungeon.flags.m2Shen ? 1 : 0;   // v213：沈硯在不在場。不在的話，之後要帶沈硯去一趟陵墓（story-11 的 Case202）
       if (b.id === 'zombieking' && !Number.isFinite(G.dungeon.flags.zkDay)) G.dungeon.flags.zkDay = G.day;   // v202：殭屍王倒下的那天（沈硯兩天以後找到失蹤的樵夫，story-11 的 v202story）
       const lines = d.reward ? d.reward(Explore.ctx()) : [];
       lines.forEach(t => Explore.log(t, 'boss'));

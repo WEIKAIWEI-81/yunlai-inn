@@ -14,10 +14,11 @@
 //  ・和原本的圖鑑獎勵一樣，每一輪重新算（圖鑑本身會繼承，所以下一輪一開始就有寶箱可以開）。
 //  ・舊存檔：原本已經領過的 5～45 種（G.bestiaryGoals）算已經打開。
 //  ・模擬（headless）：一達成就自動打開，數值和以前一樣照領。
+//  ・v213（作者 2026-12-26）：夥伴、道具、裝備、菜餚四種圖鑑也有寶箱（ui-07 的 DexGift，key 是 'd:' 開頭），畫面、開箱、通知都共用這裡的
 //  （載入順序：… → ui → v42chest → main）
 // ============================================================
 
-// 獎勵寫法：['money', n]｜['potion', id, n]｜['warp', n]｜['po', n]｜['rep', n]｜['relic', id, n]｜['tool', id]｜['curio', 可否出珍品]｜['item', id, n]
+// 獎勵寫法：['money', n]｜['potion', id, n]｜['warp', n]｜['po', n]｜['rep', n]｜['relic', id, n]｜['tool', id]｜['curio', 可否出珍品]｜['item', id, n]｜['ore', id, n]｜['stone', n]
 const BX_MILES = [
   { n: 5,  tier: 'wood',   gifts: [['potion', 'salve', 3], ['money', 300]] },
   { n: 15, tier: 'wood',   gifts: [['money', 800], ['warp', 1]] },
@@ -103,6 +104,7 @@ const Chest42 = {
   areaIds(a) { const x = Chest42.areas().find((v) => v.key === a); return x ? x.ids : []; },
   opened(key) {
     if (!G) return false;
+    if (key[0] === 'd') return !!(G.dexChest && G.dexChest[key] != null);
     if (key[0] === 'm') return !!(G.bestiaryGoals && G.bestiaryGoals[+key.slice(1)] != null);
     return !!(G.bxChest && G.bxChest[key.slice(2)] != null);
   },
@@ -119,24 +121,28 @@ const Chest42 = {
   },
   gotCell(k) { return k.startsWith('el:') ? Chest42.varGot(k.slice(3)) : Chest42.got(k); },
   done(key) {
+    if (key[0] === 'd') return DexGift.done(key);
     if (key[0] === 'm') return Bestiary.killed() >= +key.slice(1);
     const L = Chest42.areaAll(key.slice(2));
     return L.length > 0 && L.every((k) => Chest42.gotCell(k));
   },
   ready(key) { return !Chest42.opened(key) && Chest42.done(key); },
-  keys() { return [...Chest42.miles().map((m) => 'm' + m.n), ...Chest42.areas().map((a) => 'a:' + a.key)]; },
-  readyKeys() { try { return G ? Chest42.keys().filter((k) => Chest42.ready(k)) : []; } catch (e) { return []; } },
-  tier(key) { return key[0] === 'm' ? (BX_MILES.find((m) => 'm' + m.n === key) || {}).tier || 'wood' : 'jade'; },
-  title(key) { return key[0] === 'm' ? `打倒 ${key.slice(1)} 種` : `${DUNGEONS[key.slice(2)].name}・全部打倒`; },   // v130：原本寫「收集」，跟圖鑑亮起來的數字分不清
+  // kind：哪一種圖鑑（DEX128.TABS 的代號），不寫就是怪物
+  keys(kind = 'mon') { return kind === 'mon' ? [...Chest42.miles().map((m) => 'm' + m.n), ...Chest42.areas().map((a) => 'a:' + a.key)] : DexGift.keys(kind); },
+  readyKeys(kind) { try { return G ? Chest42.keys(kind).filter((k) => Chest42.ready(k)) : []; } catch (e) { return []; } },
+  readyAll() { return DEX128.TABS.flatMap(([k]) => Chest42.readyKeys(k)); },
+  tier(key) { return key[0] === 'd' ? DexGift.tier(key) : key[0] === 'm' ? (BX_MILES.find((m) => 'm' + m.n === key) || {}).tier || 'wood' : 'jade'; },
+  title(key) { return key[0] === 'd' ? DexGift.title(key) : key[0] === 'm' ? `打倒 ${key.slice(1)} 種` : `${DUNGEONS[key.slice(2)].name}・全部打倒`; },   // v130：原本寫「收集」，跟圖鑑亮起來的數字分不清
   // 祕境：還沒遇過裡面任何一種妖物的隱藏祕境，名字和內容都不說
   hidden(key) {
-    if (key[0] === 'm') return false;
+    if (key[0] !== 'a') return false;
     const a = key.slice(2), A = DUNGEONS[a];
     return !!(A && A.secret && !Chest42.areaIds(a).some((id) => Bestiary.get(id)));
   },
 
   // ---------- 內容 ----------
   gifts(key) {
+    if (key[0] === 'd') return DexGift.gifts(key);
     if (key[0] === 'm') return (BX_MILES.find((m) => 'm' + m.n === key) || {}).gifts || [];
     const a = key.slice(2), A = DUNGEONS[a]; if (!A) return [];
     const lv = Math.max(...A.floors.map((f) => f.lv || 1));
@@ -159,6 +165,8 @@ const Chest42 = {
     if (k === 'tool') return `道具「${TOOLS[a].name}」`;
     if (k === 'curio') return '古玩 ×1';
     if (k === 'item') return `${INGREDIENTS[a].name} ×${b}`;
+    if (k === 'ore') return `${ORE111[a].name} ×${b}`;
+    if (k === 'stone') return `石材 ×${a}`;
     return '';
   },
   give(g) {
@@ -172,12 +180,15 @@ const Chest42 = {
     if (k === 'tool') { if (!G.tools.includes(a)) State.gainTool(a); return Chest42.label(g); }
     if (k === 'curio') return `古玩「${State.addCurio(null, a)}」`;
     if (k === 'item') { G.stock[a] = (G.stock[a] || 0) + b; return Chest42.label(g); }
+    if (k === 'ore') { Forge.give(a, b); return Chest42.label(g); }
+    if (k === 'stone') { G.stone = (G.stone || 0) + a; return Chest42.label(g); }
     return '';
   },
   // 打開：記下日期、發獎勵；回傳實際拿到的東西
   grant(key) {
     if (!Chest42.ready(key)) return null;
-    if (key[0] === 'm') { G.bestiaryGoals = G.bestiaryGoals || {}; G.bestiaryGoals[+key.slice(1)] = G.day; }
+    if (key[0] === 'd') { G.dexChest = G.dexChest || {}; G.dexChest[key] = G.day; }
+    else if (key[0] === 'm') { G.bestiaryGoals = G.bestiaryGoals || {}; G.bestiaryGoals[+key.slice(1)] = G.day; }
     else { G.bxChest = G.bxChest || {}; G.bxChest[key.slice(2)] = G.day; }
     const raw = Chest42.gifts(key), got = raw.map((g) => Chest42.give(g));
     if (typeof Journal !== 'undefined' && Journal.add) try { Journal.add('📖', `打開圖鑑寶箱「${Chest42.title(key)}」：${got.join('、')}`); } catch (e) { Dbg.err(e); }
@@ -200,11 +211,11 @@ const Chest42 = {
   chestBtn(key, mini) {
     const st = Chest42.opened(key) ? 'done' : Chest42.done(key) ? 'ready' : 'lock';
     const tip = Chest42.hidden(key) ? '？？？' : Chest42.title(key);
-    return `<button class="bxc ${st} ${mini ? 'mini' : ''} t-${Chest42.tier(key)}" data-act="bxChest" data-key="${key}" title="${tip}"><img src="${Chest42.img(Chest42.tier(key), st === 'done')}" alt="">${mini ? '' : `<small>${key.slice(1)}</small>`}</button>`;
+    return `<button class="bxc ${st} ${mini ? 'mini' : ''} t-${Chest42.tier(key)}" data-act="bxChest" data-key="${key}" title="${tip}"><img src="${Chest42.img(Chest42.tier(key), st === 'done')}" alt="">${mini ? '' : `<small>${key[0] === 'd' ? DexGift.need(key) : key.slice(1)}</small>`}</button>`;
   },
-  trackHTML() {
-    const M = Chest42.miles(); if (!M.length) return '';
-    const k = Bestiary.killed();
+  trackHTML(kind = 'mon') {
+    const mon = kind === 'mon', M = mon ? Chest42.miles() : DexGift.miles(kind); if (!M.length) return '';
+    const k = mon ? Bestiary.killed() : Dex128.count(kind).have;
     // 進度條：照寶箱的位置分段算（寶箱平均排開）
     let pos = 0;
     for (let i = 0; i < M.length; i++) {
@@ -212,10 +223,10 @@ const Chest42 = {
       const prev = i ? M[i - 1].n : 0; pos = i ? i - 1 + (k - prev) / (M[i].n - prev) : 0; break;
     }
     const pct = M.length > 1 ? Math.min(100, (pos / (M.length - 1)) * 100) : (k >= M[0].n ? 100 : 0);
-    const ready = Chest42.readyKeys();
+    const ready = Chest42.readyKeys(kind), nm = DEX128.TABS.find((t) => t[0] === kind)[1];
     return `<div class="bxc-track">
-      <div class="bxc-head"><b>怪物圖鑑進度獎勵</b>${ready.length ? `<button class="btn sm primary" data-act="bxChestAll">全部打開（${ready.length}）</button>` : ''}</div>
-      <div class="bxc-rail"><div class="bxc-line"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bxc-row">${M.map((m) => Chest42.chestBtn('m' + m.n)).join('')}</div></div>
+      <div class="bxc-head"><b>${nm}圖鑑進度獎勵</b>${ready.length ? `<button class="btn sm primary" data-act="bxChestAll" data-kind="${kind}">全部打開（${ready.length}）</button>` : ''}</div>
+      <div class="bxc-rail"><div class="bxc-line"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bxc-row">${M.map((m) => Chest42.chestBtn(mon ? 'm' + m.n : m.key)).join('')}</div></div>
     </div>`;
   },
   // 點一下沒辦法開的寶箱：在旁邊說明裡面有什麼、怎樣才能開
@@ -224,17 +235,19 @@ const Chest42 = {
     let st;
     if (op) st = '已經打開過了。';
     else if (Chest42.done(key)) st = '可以打開了。';
+    else if (key[0] === 'd') st = DexGift.state(key);
     else if (key[0] === 'm') st = `打倒 ${key.slice(1)} 種妖物就能打開。現在 ${Bestiary.killed()} 種。`;
     else if (hid) st = '還沒去過這個地方。';
     else { const L = Chest42.areaAll(key.slice(2)); st = `這裡的妖物（含異種）全部打倒過就能打開。現在 ${L.filter((k) => Chest42.gotCell(k)).length}/${L.length}。`; }
-    const items = hid ? '<li>？？？</li>' : Chest42.gifts(key).map((g) => `<li>${Chest42.label(g)}</li>`).join('');
+    const L = hid ? [] : Chest42.gifts(key), cu = L.filter((g) => g[0] === 'curio').length;   // 古玩不只一件的話合成一行
+    const items = hid ? '<li>？？？</li>' : L.filter((g, i) => g[0] !== 'curio' || L.findIndex((x) => x[0] === 'curio') === i).map((g) => `<li>${g[0] === 'curio' ? `古玩 ×${cu}` : Chest42.label(g)}</li>`).join('');
     return `<div class="bxc-info t-${Chest42.tier(key)}" data-key="${key}"><img src="${Chest42.img(Chest42.tier(key), op)}" alt=""><div><b>${hid ? '？？？' : Chest42.title(key)}</b><p>${st}</p><ul>${items}</ul></div></div>`;
   },
   showInfo(key, btn) {
     const old = document.querySelector('.bxc-info'), same = old && old.dataset.key === key;
     if (old) old.remove();
     if (same) return;
-    const anchor = btn.closest('.bxc-track') || btn.closest('.bx-area');
+    const anchor = btn.closest('.bxc-track') || btn.closest('.bx-area, .dx128-h, .book-head');
     if (anchor) anchor.insertAdjacentHTML('afterend', Chest42.infoHTML(key));
   },
 
@@ -242,16 +255,16 @@ const Chest42 = {
   open(keys) {
     keys = keys.filter((k) => Chest42.ready(k));
     if (!keys.length) return;
-    const mb = document.querySelector('.modal-body'), keep = document.querySelector('.modal-box .bestiary') && mb ? mb.scrollTop : 0;
+    const mb = document.querySelector('.modal-body'), keep = document.querySelector('.modal-box .bestiary, .modal-box .dx128') && mb ? mb.scrollTop : 0;
     const res = keys.map((k) => Chest42.grant(k)).filter(Boolean);
     try { UI.renderTop(); } catch (e) { Dbg.err(e, 'v42chest'); }   // v152（2026-12-19 使用者回報）：寶箱給的錢、名聲要馬上反映在上方的狀態列
     const list = Chest42.merge(res);
-    const many = res.length > 1;
-    const boxes = res.map((r) => `<div class="bxc-one t-${Chest42.tier(r.key)}"><div class="bxc-stage"><i class="bxc-burst"></i><img class="bxc-box" data-tier="${Chest42.tier(r.key)}" src="${Chest42.img(Chest42.tier(r.key), false)}" alt=""></div>${many ? `<small>${Chest42.title(r.key)}</small>` : ''}</div>`).join('');
+    const many = res.length > 1, MAX = 12;   // v213：新的一輪一開始可能有幾十個，畫面上只畫前面 12 個，拿到的東西照樣全部列出來
+    const boxes = res.slice(0, MAX).map((r) => `<div class="bxc-one t-${Chest42.tier(r.key)}"><div class="bxc-stage"><i class="bxc-burst"></i><img class="bxc-box" data-tier="${Chest42.tier(r.key)}" src="${Chest42.img(Chest42.tier(r.key), false)}" alt=""></div>${many ? `<small>${Chest42.title(r.key)}</small>` : ''}</div>`).join('');
     const html = `<div class="bxc-open ${many ? 'many' : ''}">
       <h2>${many ? `打開了 ${res.length} 個寶箱` : Chest42.title(res[0].key)}</h2>
-      <div class="bxc-boxes">${boxes}</div>
-      <ul class="bxc-got">${list.map((t, i) => `<li style="animation-delay:${(1.05 + i * 0.16).toFixed(2)}s">${t}</li>`).join('')}</ul>
+      <div class="bxc-boxes">${boxes}</div>${res.length > MAX ? `<p class="hint">還有 ${res.length - MAX} 個也一起打開了。</p>` : ''}
+      <ul class="bxc-got">${list.map((t, i) => `<li style="animation-delay:${(1.05 + Math.min(i * 0.16, 2.4)).toFixed(2)}s">${t}</li>`).join('')}</ul>
     </div>`;
     UI.modal(html, [{ text: '返回圖鑑', cls: 'primary', fn: () => setTimeout(() => Chest42.back(keep), 0) }], { cls: 'bxc-modal', onClose: null });
     try { if (typeof Sfx !== 'undefined') { Sfx.play('drumroll'); Sfx.play('levelup', 0.9); } } catch (e) { Dbg.err(e); }
@@ -263,12 +276,13 @@ const Chest42 = {
     try { State.saveNow(); } catch (e) { console.error(e); }
   },
   back(keep) {
-    Bestiary.open(Bestiary.sel);   // 從寶箱回到圖鑑：原本點開的那一隻照舊（關掉圖鑑再打開才收起來）
+    if (typeof Dex128 !== 'undefined' && Dex128.tab !== 'mon') Dex128.open(Dex128.tab);   // v213：從哪一頁開的寶箱就回到哪一頁
+    else Bestiary.open(Bestiary.sel);   // 從寶箱回到圖鑑：原本點開的那一隻照舊（關掉圖鑑再打開才收起來）
     const mb = document.querySelector('.modal-body'); if (mb) mb.scrollTop = keep || 0;
   },
   // 一次開很多個：同樣的東西加在一起
   merge(res) {
-    const sum = {}, order = [], ID = ['potion', 'relic', 'item'];
+    const sum = {}, order = [], ID = ['potion', 'relic', 'item', 'ore'];
     let u = 0;
     for (const r of res) r.raw.forEach((g, i) => {
       if (g[0] === 'tool' || g[0] === 'curio') { const k = 'x' + (u++); sum[k] = { text: r.got[i] }; order.push(k); return; }   // 道具、古玩：一件一行
@@ -282,7 +296,7 @@ const Chest42 = {
   // ---------- 圖鑑按鈕上的寶箱數 ----------
   badge() {
     if (typeof document === 'undefined') return;
-    const n = Chest42.readyKeys().length;
+    const n = Chest42.readyAll().length;
     document.querySelectorAll('[data-act="bestiary"]').forEach((b) => {
       let el = b.querySelector('.bxc-badge');
       if (!n) { if (el) el.remove(); b.dataset.bxc = '0'; return; }
@@ -355,7 +369,7 @@ const Chest42 = {
         const btn = document.querySelector(`.bxc[data-key="${k}"]`); if (btn) Chest42.showInfo(k, btn);
         return;
       }
-      if (a === 'bxChestAll') return Chest42.open(Chest42.readyKeys());
+      if (a === 'bxChestAll') return Chest42.open(ds.kind === 'all' ? Chest42.readyAll() : Chest42.readyKeys(ds.kind));
       return next();
     }, 'v42chest.js');
   }

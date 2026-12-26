@@ -4131,3 +4131,14 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 .gr46-fx .tr130 { margin: 0; }
 /* 冶煉清單：誰換上會變強（inn-06 的 Forge.upHTML） */
 .shop-item small.fg111-up, .b49-head small.fg111-up { display: block; color: #2f6b2a; font-weight: 700; }
+
+/* ===== [v213dexgift] 夥伴、道具、裝備、菜餚圖鑑的寶箱：分頁上的數量、標題旁的小寶箱 ===== */
+.dx128-tab { position: relative; }
+.dx128-box { position: absolute; top: -6px; right: -3px; z-index: 1; display: inline-flex; align-items: center; gap: 1px; padding: 0 4px 0 2px; font-style: normal; font-size: 11px; line-height: 15px; color: #fff6e0; background: var(--red); border: 1px solid var(--ink); pointer-events: none; }
+.dx128-box img { width: 16px; height: 13px; image-rendering: pixelated; }
+.dx128-all { margin-left: 10px; font-size: 13px; vertical-align: middle; }
+.dx128-h .bxc.mini, .book-head .bxc.mini { float: none; margin: 0 0 0 6px; vertical-align: middle; }
+@media (max-width: 600px) {
+  .dx128-box { top: -9px; right: -5px; padding: 0 5px; }
+  .dx128-box img { display: none; }
+}

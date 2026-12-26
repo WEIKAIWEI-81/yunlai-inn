@@ -752,7 +752,7 @@ const UI = {
         const how = Cookbook.text(r.id), dif = r.diff || r.tier;
         return `<div class="book ${k ? '' : 'unk'}" data-act="bookSrc" data-id="${r.id}" title="${k ? r.name + '（' + r.cat + '・難易度 ' + dif + '）：' + Object.keys(r.ing).map(x => INGREDIENTS[x].name).join('+') : '尚未習得・' + r.cat + '・難易度 ' + dif + '｜取得方式：' + how}">${k ? iconImg(r.id, 24) : '<span class="q">？</span>'}<small>${k ? r.name : '？？？'}</small><i>${'★'.repeat(r.tier)}</i><b class="bsrc">${Cookbook.icon(r.id)}</b></div>`;
       }).join('');
-      return `<div class="book-cu"><div class="book-head">${UI.cuChip(cu)}<small>${CUISINES[cu].region}・${kn}/${list.length}</small></div><div class="bookgrid">${cells}</div></div>`;
+      return `<div class="book-cu"><div class="book-head">${UI.cuChip(cu)}<small>${CUISINES[cu].region}・${kn}/${list.length}</small>${Chest42.chestBtn(DexGift.boxOf('dish', cu), true)}</div><div class="bookgrid">${cells}</div></div>`;
     }).join('');
     const h = `<h3 title="點一道菜看取得方式">菜譜 <small>${Object.keys(G.recipes).filter(id => RECIPE[id]).length}/${RECIPES.length}</small></h3>
       ${book}`;
@@ -1280,6 +1280,14 @@ const UI = {
     UI.speech.sort((a, b) => (b.pri || 0) - (a.pri || 0));   // 重要的先排位置
     const put = [], fs = UI.speech.length ? document.getElementById('view45') : null, fr = fs && fs.getClientRects().length ? fs.getBoundingClientRect() : null, lr = fr && layer.getBoundingClientRect();
     const bar = fr && { l: fr.left - lr.left - 2, r: fr.right - lr.left + 2, b: fr.bottom - lr.top + 3 };
+    // v213（作者 2026-12-26）：客人、夥計頭上的符號（菜、驚嘆號、汗、音符……）也要讓開，說的話不蓋在上面。大小照 art-05 的 Sim.drawBubble：菜 20 格高、其他 10 格高，底邊在頭頂上 20 格
+    const icH = (e) => (e.bubble ? (String(e.bubble).startsWith('dish:') ? 20 : 10) : 0), ics = [];
+    if (mode === 'biz') for (const e of [...Sim.parties.flatMap(p => p.members), ...(Sim.workers || []), Sim.desk]) {
+      const h = e ? icH(e) : 0;
+      if (!h || (e.alpha != null && e.alpha <= 0.3) || (e.x >= SCENE.F2) !== !!(UI.floor2 && State.has2F())) continue;
+      const X = e.x - (e.x >= SCENE.F2 ? SCENE.F2 : 0), T = Math.max(2, e.y - 20 - h);
+      ics.push({ m: e, l: (X - h / 2 - 3) / 320 * W, r: (X + h / 2 + 3) / 320 * W, t: (T - 1) / 180 * H, b: (T + h + 1) / 180 * H });
+    }
     UI.speech = UI.speech.filter(s => {
       const m = s.m;
       const gone = m.mon ? now - (m.t || 0) > 1600 : ((m.alpha != null && m.alpha <= 0.05) || (m.kind === 'worker' ? !(Sim.workers || []).includes(m) : !Sim.parties.includes(m.party)));   // v147：夥伴也會說話
@@ -1293,16 +1301,19 @@ const UI = {
       const bw = s.bw || 0, bh = s.bh || 0, hw = Math.min(W / 2, bw / 2 + 4);
       const x = Math.max(hw, Math.min(W - hw, raw));
       const top = bar && x + bw / 2 > bar.l && x - bw / 2 < bar.r ? Math.max(4, bar.b) : 4;
-      let y = Math.max(bh + top, (m.y - (m.mon ? 0 : m.bubble ? 33 : 21)) / 180 * H);
+      let y = Math.max(bh + top, (m.y - (m.mon ? 0 : m.bubble ? 23 + icH(m) : 21)) / 180 * H);
       if (bw && s.el.style.display !== 'none') {
         const y0 = y, hit = (v) => put.find((p) => x - bw / 2 < p.r + 3 && x + bw / 2 > p.l - 3 && v - bh < p.b + 3 && v > p.t - 9);
-        for (let k = 0, p; k < 5 && (p = hit(y)); k++) y = p.t - 9;   // 9：上面那個泡泡的小尖角
+        const hitI = (v) => ics.find((p) => p.m !== m && x - bw / 2 < p.r && x + bw / 2 > p.l && v - bh < p.b && v > p.t - 7);
+        for (let k = 0, p; k < 8 && (p = hit(y) || hitI(y)); k++) y = p.t - 9;   // 9：上面那個泡泡的小尖角
         if (y - bh < top) y = y0;   // 上面沒有位置了，就留在原地
-        s.dy = (s.dy || 0) + ((y - y0) - (s.dy || 0)) * 0.3;         // 慢慢讓開，不要一跳一跳的
+        s.dy = s.dy == null ? y - y0 : s.dy + ((y - y0) - s.dy) * 0.3;         // 慢慢讓開，不要一跳一跳的（v213：剛冒出來的那一格直接放到讓開的位置）
         s.off = mode === 'biz' && !(s.pri >= 2) && hit(y) ? now : s.off && now - s.off < 400 ? s.off : 0;
         s.el.style.visibility = s.off ? 'hidden' : '';
         if (!s.off) put.push({ l: x - bw / 2, r: x + bw / 2, t: y - bh, b: y });
         y = y0 + s.dy;
+        // v213：上面沒有位置、還是蓋到符號的，那個符號先不畫，這句話說完就回來（sim.js 的 draw 看 icOff）
+        if (!s.off) for (const p of ics) if (x - bw / 2 < p.r - 2 && x + bw / 2 > p.l + 2 && y - bh < p.b - 1 && y + 6 > p.t + 1) p.m.icOff = now;
       }
       const tail = Math.max(-(bw / 2 - 10), Math.min(bw / 2 - 10, raw - x));
       s.el.style.setProperty('--tail', (Number.isFinite(tail) ? Math.round(tail) : 0) + 'px');

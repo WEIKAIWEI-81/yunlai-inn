@@ -136,10 +136,10 @@ if (typeof window !== 'undefined') window.Visit107 = Visit107;
 //  （載入順序：放在 v111gear.js 之後；樣式在 css/v111.css）
 // ============================================================
 const ORE111 = {
-  tie:      { name: '玄鐵砂',   tier: 1, c: '#8a9098', d: '後山礦坑、西嶺礦場' },   // v170：d 加上採集地西嶺礦場
-  tong:     { name: '赤銅砂',   tier: 1, c: '#c8783a', d: '後山礦坑、西嶺礦場' },
-  wujin:    { name: '烏金石',   tier: 2, c: '#40404e', d: '後山礦坑深處、西嶺礦場' },
-  lingjing: { name: '青靈晶',   tier: 2, c: '#78d6f0', d: '後山礦坑深處、西嶺礦場' },
+  tie:      { name: '玄鐵砂',   tier: 1, c: '#8a9098', d: '後山礦坑最多，西嶺礦場、各地祕境、採集偶爾也有' },   // v170：d 加上採集地西嶺礦場；v213：其他地方也撿得到一些
+  tong:     { name: '赤銅砂',   tier: 1, c: '#c8783a', d: '後山礦坑最多，西嶺礦場、各地祕境、採集偶爾也有' },
+  wujin:    { name: '烏金石',   tier: 2, c: '#40404e', d: '後山礦坑深處最多，西嶺礦場、各地祕境、採集偶爾也有' },
+  lingjing: { name: '青靈晶',   tier: 2, c: '#78d6f0', d: '後山礦坑深處最多，西嶺礦場、各地祕境、採集偶爾也有' },
   hantie:   { name: '寒魄鐵',   tier: 3, c: '#a8d0e8', d: '各地祕境' },
   yuehua:   { name: '月魄銀',   tier: 3, c: '#e4e6f6', d: '各地祕境' },
   xuanjin:  { name: '紫府玄金', tier: 4, c: '#c8a040', d: '高處的祕境、頭目' },
@@ -173,8 +173,12 @@ const FORGE111 = {
   },
   LING: { 1: 3, 2: 3, 3: 2, 4: 2 },   // 有靈力的防具多要的靈力那一路礦石（照那一階礦石的倍數，v127 前都是 1）
   // 礦石掉落
-  SEARCH: { quarry: [0.4, 1, 2], other: [0.3, 1, 1] },   // 每次搜刮：機會、最少、最多
-  FIGHT: { quarry: 0.12, stone: 0.12, elite: 0.25 },       // 打贏：後山礦坑的妖物、石頭類的妖物、異種
+  SEARCH: { quarry: [0.6, 1, 3], other: [0.3, 1, 1] },   // 每次搜刮：機會、最少、最多（v213：後山礦坑原本 0.4、1～2 塊）
+  // v213（作者 2026-12-26「其餘地點探索也會拿到一些礦石，讓獲取的途徑變多，但要平衡，後山礦場還是拿低級礦石最多的地方」）：
+  //   後山礦坑以外的地方也有凡品、良品礦石。search：祕境搜刮（建議等級 60 以上的樓層 high）｜town：桃溪河畔、桃溪村內｜
+  //   fight：打贏一般妖物｜gather：採集（西嶺礦場以外）｜delve：冒險隊。p2：是良品的機會，其他是凡品
+  LOW: { search: 0.1, high: 0.05, town: 0.06, fight: 0.025, gather: 0.2, delve: 0.35, p2: 0.35 },
+  FIGHT: { quarry: 0.16, stone: 0.12, elite: 0.25 },       // 打贏：後山礦坑的妖物（v213：原本 0.12）、石頭類的妖物、異種
   BOSS5: [0.4, 0.6, 0.85],                                   // 頭目掉傳說礦石：一、二、三周目以後；第一次打倒再 +0.3
   BOSS4: [1, 2],                                             // 頭目一定掉 1～2 塊稀世礦石
   // 每座祕境偏哪一路（另一路也會掉，少一點）
@@ -261,6 +265,8 @@ const Forge = {
     const t = lv >= 90 ? 4 : lv >= 60 ? (Math.random() < 0.3 ? 4 : 3) : 3;
     return FORGE111[Forge.pickLine(FORGE111.PREF[areaId] || 'M')][t];
   },
+  // 凡品、良品礦石隨便一種；v213
+  lowOre(p2 = FORGE111.LOW.p2) { return FORGE111[Math.random() < 0.5 ? 'M' : 'S'][Math.random() < p2 ? 2 : 1]; },
   bossOre5(id) {
     const el = typeof EL56 !== 'undefined' && EL56.monEl ? EL56.monEl(id) : 'wu';
     return FORGE111.EL5[el] || 'yuntie';
@@ -430,6 +436,10 @@ const Forge = {
       const k = Forge.areaOre(r.areaId, L, fi);
       if (k) { const n = U.randInt(S[1], S[2]); Forge.give(k, n, r); Forge.logGot(r, `撿到礦石「${ORE111[k].name}」×${n}。`); }
     }
+    if (!q) {   // v213：其他地方偶爾也有低級的礦石
+      const town = !!(DUNGEONS[r.areaId] && DUNGEONS[r.areaId].town), W = FORGE111.LOW;
+      if (Math.random() < (town ? W.town : L >= 60 ? W.high : W.search)) { const k = Forge.lowOre(), n = town ? 1 : U.randInt(1, 2); Forge.give(k, n, r); Forge.logGot(r, `撿到礦石「${ORE111[k].name}」×${n}。`); }
+    }
     if (Math.random() < FORGE111.BP.search) {   // v127：鍛造圖紙（後山礦坑也撿得到）
       const bp = Forge.learn(Forge.bpCap(r.areaId, L, fi, false), 'search', r);
       if (bp) Forge.logGot(r, `${bp.text}（已記在「製作」的冶煉）`);
@@ -477,6 +487,7 @@ const Forge = {
     // v130：副材料（異種；後山礦坑第三層以下的妖物）
     const cp = el ? FORGE130.DROP.elite : (r.areaId === 'quarry' && r.fi >= 2 ? FORGE130.DROP.qfight : 0);
     if (cp && Math.random() < cp * dropK) { const k = Forge.catOre(r.areaId, L); if (k) { Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); } }
+    if (!p && Math.random() < FORGE111.LOW.fight * dropK) { const k = Forge.lowOre(); Forge.give(k, 1, r); got.push(`${ORE111[k].name}×1`); }   // v213：其他地方的一般妖物，偶爾帶著低級的礦石
   },
   // 採集（白天派人出去）：回傳要接在訊息後面的字
   onGather(e) {
@@ -488,6 +499,7 @@ const Forge = {
       const t = req >= 60 && Math.random() < 0.3 ? 4 : 3, k = FORGE111[Math.random() < 0.5 ? 'M' : 'S'][t];
       Forge.give(k, 1); out.push(`還找到礦石「${ORE111[k].name}」×1。`);
     }
+    if (loc.id !== 'mine' && Math.random() < FORGE111.LOW.gather) { const k = Forge.lowOre(), n = U.randInt(1, 2); Forge.give(k, n); out.push(`路上撿到礦石「${ORE111[k].name}」×${n}。`); }   // v213
     return out.join('');   // v127：採集不再聽到打法
   },
   // 冒險隊
@@ -497,7 +509,8 @@ const Forge = {
     if (!f) return '';
     const out = [];
     const p = (t.area === 'quarry' ? FORGE111.SEARCH.quarry[0] : FORGE111.SEARCH.other[0]) * (res === 'win' ? 1 : 0.5);
-    if (Math.random() < p) { const k = Forge.areaOre(t.area, f.lv, t.fi); if (k) { const n = t.area === 'quarry' ? U.randInt(1, 2) : 1; Forge.give(k, n); out.push(`礦石「${ORE111[k].name}」×${n}`); } }
+    if (Math.random() < p) { const k = Forge.areaOre(t.area, f.lv, t.fi); if (k) { const n = t.area === 'quarry' ? U.randInt(1, 3) : 1; Forge.give(k, n); out.push(`礦石「${ORE111[k].name}」×${n}`); } }
+    if (t.area !== 'quarry' && Math.random() < FORGE111.LOW.delve * (res === 'win' ? 1 : 0.5)) { const k = Forge.lowOre(), n = U.randInt(1, 2); Forge.give(k, n); out.push(`礦石「${ORE111[k].name}」×${n}`); }   // v213
     return out.length ? `另外帶回${out.join('、')}。` : '';   // v127：冒險隊不再帶回打法
   },
 
@@ -507,7 +520,7 @@ const Forge = {
     Forge.g();
     const ks = FORGE111.ORDER.filter(k => (G.ore111[k] || 0) > 0);
     const cells = ks.map(k => `<span class="ore111-c ot${ORE111[k].tier}" data-tip="${ORE111[k].name}（${typeof Tier !== 'undefined' ? Tier.name(ORE111[k].tier) : ''}）：${ORE111[k].d}">${Forge.icon(k)}<b>${G.ore111[k]}</b></span>`).join('');   // v136：只放圖示和數量，名稱在提示裡
-    return `<div class="ore111-bar"><span class="ore111-c st" data-tip="石材">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡挖得到，也可以派人去西嶺礦場採。</small>'}</div>`;
+    return `<div class="ore111-bar"><span class="ore111-c st" data-tip="石材">${typeof iconImg === 'function' ? iconImg('stone', 20) : ''}<b>${Math.max(0, G.stone || 0)}</b></span>${cells || '<small class="dim">還沒有礦石。後山礦坑裡最多，別的地方偶爾也撿得到，也可以派人去西嶺礦場採。</small>'}</div>`;
   },
   matsHTML(R, big) {
     // v136：材料只放圖示和數量（銀兩寫「文」），名稱和手上有多少放在提示裡，省空間
@@ -3551,3 +3564,118 @@ const Guest207 = {
   },
 };
 if (typeof window !== 'undefined') window.Guest207 = Guest207;
+
+// ===== [v213ore] 礦石的奇遇：祕境、河邊、村裡、店裡都可能遇到跟礦石有關的事（可以重複遇到） =====
+// 用途：作者 2026-12-26「讓礦石能獲取的途徑變多一點（打怪、採集、探索、趣聞等），但要平衡，後山礦場還是能拿低級礦石最多的地方」
+//  ・打怪、採集、搜刮、冒險隊多出來的低級礦石寫在上面的 FORGE111.LOW（[v111forge]）；這一段是奇遇和店裡的事件
+//  ・姜鐵兒加入以後才會遇到（跟礦石一樣）；同一趟同一件只遇到一次，每一輪都能再遇到
+//  ・祕境奇遇 ORE213（EX_EVENTS）
+//    v213_ore_cart  翻倒的礦車      後山礦坑 q2、q3
+//    v213_ore_vein  露出來的礦脈    荒山古墓 g2、狐仙古林 f3（姜鐵兒同行多一個選項）
+//    v213_ore_arms  生鏽的兵器堆    荒山古墓 g4、孤峰劍冢 j1、虎牢古關 h1
+//    v213_ore_gear  鬆掉的齒輪      偃師地宮 y1、y2
+//    v213_ore_star  還溫著的小坑    摘星台 x1、x2
+//    v213_ore_wreck 泡爛的貨箱      歸墟海眼 gx1
+//    v213_ore_mirror 鏡子裡的礦石   鏡淵 jy1
+//    v213_ore_pan   淘砂的老人      桃溪河畔、桃溪碼頭
+//    v213_ore_junk  收破銅爛鐵的擔子 桃溪夜市、桃溪村口
+//  ・店裡的事件 BIZ213：e213_miner 拿礦砂抵飯錢、e213_iron 少了買主的生鐵、e213_kid 會發亮的石頭
+const Ore213 = {
+  on() { return Forge.on(); },
+  // 拿 n 塊低級礦石（p2：每一塊是良品的機會），回傳「（玄鐵砂 ×2、赤銅砂 ×1）」；在祕境裡會算進這一趟的收穫
+  take(n, p2 = 0) {
+    const got = {}, r = typeof Explore !== 'undefined' && Explore.run ? Explore.run : null;
+    const a = Forge.lowOre(p2), b = Forge.lowOre(p2);
+    for (let i = 0; i < n; i++) { const k = i % 2 ? b : a; got[k] = (got[k] || 0) + 1; }
+    for (const k in got) Forge.give(k, got[k], r);
+    return `（${Object.keys(got).map((k) => `${ORE111[k].name} ×${got[k]}`).join('、')}）`;
+  },
+};
+Object.assign(EX_EVENTS, {
+  v213_ore_cart: { floors: ['q2', 'q3'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '翻倒的礦車', text: '坑道轉彎的地方翻著一輛礦車，四個輪子朝天，車斗裡的礦砂撒了一地，跟泥水混在一起。',
+    choices: [
+      { text: '蹲下來慢慢挑（體力 -6）', fn: () => { x.stamina(-6); return `大家圍著那灘泥水，一把一把淘，淘到手指都皺了。裝起來掂一掂，還真不少。${Ore213.take(U.randInt(4, 5), 0.2)}`; } },
+      { text: '抓兩把就走', fn: () => `你在最上面抓了兩把，抖掉泥水，塞進布袋裡。${Ore213.take(2)}` },
+    ] }) },
+  v213_ore_vein: { floors: ['g2', 'f3'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '露出來的礦脈', text: '前陣子的大雨沖掉了一片土，底下的石頭露出一條暗紅色的紋路。拿指甲一刮，刮下一層細細的粉。',
+    choices: [
+      ...(x.with('tie') ? [{ text: '讓姜鐵兒敲', fn: () => { x.affTo('tie', 3); return `姜鐵兒把耳朵貼在石頭上，拿鎚子敲了三下，指著旁邊一塊不起眼的灰石頭：「紅的那條是空的，東西在這裡面。」一鎚下去，石頭裂成兩半，斷面亮晶晶的。${Ore213.take(4, 0.5)}（姜鐵兒好感 +3）`; } }] : []),
+      { text: '拿石頭敲幾塊下來（體力 -8）', fn: () => { x.stamina(-8); return `虎口震得發麻，總算敲下來幾塊。${Ore213.take(3, 0.35)}`; } },
+      { text: '趕路要緊', fn: () => '你拍掉手上的紅粉，記住了這個地方，繼續往前走。' },
+    ] }) },
+  v213_ore_arms: { floors: ['g4', 'j1', 'h1'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '生鏽的兵器堆', text: '路邊堆著一堆舊兵器，刀口缺的缺、槍頭斷的斷，鏽得黏成了一團。最底下幾把還沒有鏽透，敲起來聲音很脆。',
+    choices: [
+      { text: '挑沒鏽透的帶回去熔', fn: () => `挑挑揀揀，把還能用的幾塊鐵包了起來。剩下的，你們照原來的樣子堆好。${Ore213.take(3, 0.35)}` },
+      { text: '一把一把擺整齊，不拿', fn: () => { x.exp(20); x.aff(2); return '用過這些兵器的人，早就不在了。大家默默把刀槍排成一排，才接著往前走。（經驗 +20、同行夥伴好感 +2）'; } },
+    ] }) },
+  v213_ore_gear: { floors: ['y1', 'y2'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '鬆掉的齒輪', text: '牆上一整排齒輪停著不動，有幾顆已經鬆了，用手一撥就晃。地上掉了兩顆，拿起來沉得很。',
+    choices: [
+      { text: '撿地上的', fn: () => `兩顆齒輪撞在一起，噹的一聲，整條迴廊都聽得見。你們站住等了一會兒，什麼都沒有來。${Ore213.take(2, 0.7)}` },
+      { text: '連牆上鬆的也拆下來（體力 -8）', fn: () => { x.stamina(-8); return `拆到第三顆，牆裡「喀」的一聲，整排齒輪往下滑了半格。大家手忙腳亂退開，再也沒有人敢伸手。${Ore213.take(4, 0.6)}`; } },
+    ] }) },
+  v213_ore_star: { floors: ['x1', 'x2'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '還溫著的小坑', text: '草地上燒出一個臉盆大的小坑，邊上的草都焦了。坑底躺著幾塊黑漆漆的石頭，手伸過去，還有一點溫度。',
+    choices: [
+      { text: '用布包起來帶走', fn: () => `布角燙出一個小洞，你換了隻手繼續捧著。${Ore213.take(3, 0.6)}` },
+      { text: '等石頭涼了，坐下來看一會兒星星', fn: () => { x.stamina(8); return `天上又滑過去兩顆，落在很遠的地方。等到石頭涼透，你們一人揣一塊在懷裡。（體力 +8）${Ore213.take(1, 0.6)}`; } },
+    ] }) },
+  v213_ore_wreck: { floors: ['gx1'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '泡爛的貨箱', text: '沙子裡埋著半個貨箱，木板泡得一捏就碎。箱子上還看得出「生鐵」兩個字，不知道是哪一年、哪一條船要送去哪裡的。',
+    choices: [
+      { text: '把箱子挖出來（體力 -8）', fn: () => { x.stamina(-8); return `最上面一層鏽得跟餅乾一樣，底下幾塊倒還好好的。${Ore213.take(U.randInt(4, 5), 0.2)}`; } },
+      { text: '撿露在外面的', fn: () => `你從木板縫裡摳出兩塊，沙子馬上又把洞填滿了。${Ore213.take(2, 0.2)}` },
+    ] }) },
+  v213_ore_mirror: { floors: ['jy1'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '鏡子裡的礦石', text: '碎鏡子裡照出一堆礦石，回頭一看，身後的地上什麼都沒有。',
+    choices: [
+      { text: '伸手到鏡子裡拿', fn: () => `手伸進去，涼得像伸進井水裡。摸到什麼就抓什麼，抽回來一看，手裡真的握著東西。鏡子裡的那個你，手上空空的。${Ore213.take(3, 0.6)}` },
+      { text: '不碰鏡子裡的東西', fn: () => { x.exp(20); return '你把手收回來。鏡子裡的那個你也把手收回去，慢了半拍。（經驗 +20）'; } },
+    ] }) },
+  v213_ore_pan: { floors: ['river', 'mk_dock'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '淘砂的老人', text: '一位老人捲著褲管站在水裡，拿一個木盆晃來晃去，把水和細沙慢慢晃掉。看見有人來，老人把盆子遞過來：「看，黑的是鐵，紅的是銅。一個晚上也就這麼一小把。」',
+    choices: [
+      { text: '幫老人淘一會兒（體力 -5）', fn: () => { x.stamina(-5); return `晃了半天，你盆子裡只剩下沙子。老人笑得直拍大腿，從自己的袋子裡倒了一些給你：「工錢，拿去。」${Ore213.take(2)}`; } },
+      { text: '跟老人買一小袋（-90 文）', req: () => x.G.money >= 90, reqText: '銀兩不足', fn: () => { x.money(-90); return `老人把袋口紮緊，又解開，多抓了一把放進去：「你們客棧的麵給得多，我也給得多。」${Ore213.take(3)}`; } },
+      { text: '站在岸邊聊兩句', fn: () => '老人說，上游的山裡一定有礦，可惜走不動了，只能在這裡等它自己流下來。' },
+    ] }) },
+  v213_ore_junk: { floors: ['market', 'mk_gate'], weight: 2, cond: Ore213.on, make: (x) => ({
+    title: '收破銅爛鐵的擔子', text: '一個挑擔子的人把一堆破鍋、斷鏟子倒在地上分揀，見你停下來看，立刻站直了：「都是好鐵！熔一熔就跟新的一樣。一袋一百文，要不要？」',
+    choices: [
+      { text: '買一袋（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足', fn: () => { x.money(-100); return `袋子提起來沉甸甸的。回去倒出來一看，裡面還混了一把缺角的湯勺。${Ore213.take(3, 0.2)}`; } },
+      { text: '自己蹲下來挑（-160 文）', req: () => x.G.money >= 160, reqText: '銀兩不足', fn: () => { x.money(-160); return `你一塊一塊拿起來敲，聲音悶的不要。挑擔子的人越看越不是滋味：「早知道你懂，我就不倒出來了。」${Ore213.take(3, 0.8)}`; } },
+      { text: '搖搖頭走開', fn: () => '那人也不生氣，把一口破鍋敲得噹噹響，轉頭去招呼下一位。' },
+    ] }) },
+});
+const BIZ213 = (function () {
+  const at = (t) => () => Forge.on() && Sim.parties && Sim.parties.some((p) => p.table && ['toSeat', 'ordering', 'waitFood', 'eating'].includes(p.state) && t.includes(p.type));
+  return [
+    { id: 'e213_miner', cond: at(['traveler', 'farmer']), make: (ctx) => ({ title: '拿礦砂抵飯錢',
+      text: '一位客人吃完飯，把身上的口袋全翻了出來，臉一路紅到脖子，最後把一個小布袋放在桌上：「掌櫃的，礦上的工錢還沒發……這袋礦砂，抵得了這頓嗎？」',
+      choices: [
+        { text: '收下礦砂（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); return `你替那位客人把帳記平。那人鬆了一口氣，臨走前還教你怎麼看礦砂的成色。${Ore213.take(3)}`; } },
+        { text: '這頓算我請（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); ctx.rep(4); return '那人愣了好一會兒，把布袋收回懷裡，朝你深深鞠了一躬。隔壁桌的客人看在眼裡，多點了一壺酒。（名聲 +4）'; } },
+        { text: '請客人回去拿錢', fn: () => { ctx.rep(-1); return '那人低著頭出了門。傍晚，銅錢用紙包著，放在門檻上。（名聲 -1）'; } },
+      ] }) },
+    { id: 'e213_iron', cond: at(['escort', 'merchant']), make: (ctx) => ({ title: '少了買主的生鐵',
+      text: '門口停著一輛車，押車的人坐在桌邊嘆氣：「說好要買的人跑了，這半箱生鐵總不能再拉回去。掌櫃的，便宜算你，要不要？」',
+      choices: [
+        { text: '買下來（-260 文）', req: () => ctx.G.money >= 260, reqText: '銀兩不足', fn: () => { ctx.money(-260); return `兩個人合力才把箱子抬進後院。押車的人心情一好，又加點了一盤肉。${Ore213.take(6, 0.35)}`; } },
+        { text: '替他問問在座的客人', fn: () => { ctx.rep(2); return '一位客人說表哥就是打鐵的，寫了個地址。押車的人把紙條收好，連說了好幾聲謝。（名聲 +2）'; } },
+      ] }) },
+    { id: 'e213_kid', cond: at(['kid']), make: (ctx) => ({ title: '會發亮的石頭',
+      text: '村童把一塊石頭舉得高高的，踮著腳往櫃檯上放：「掌櫃的，這個會發亮！可以換糖嗎？」',
+      choices: [
+        { text: '給一把糖（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return `村童把糖塞得兩邊臉頰鼓鼓的，跑到門口又跑回來：「後山還有！我明天再撿！」（名聲 +1）${Ore213.take(1, 0.8)}`; } },
+        { text: '石頭留著，糖也給（-5 文）', fn: () => { ctx.money(-5); ctx.rep(3); return '村童看看糖，又看看石頭，決定兩樣都放進同一個口袋。旁邊的客人都笑了。（名聲 +3）'; } },
+      ] }) },
+  ];
+})();
+(function () {
+  const base = BUSINESS_EVENTS.filter((e) => !e.v52 && !e.v104 && !e.v166);
+  const w = base.length ? Math.round(base.reduce((s, e) => s + (e.weight || 1), 0) / base.length * 60) / 100 : 1;   // 跟 v166 的事件一樣多
+  for (const e of BIZ213) if (!BUSINESS_EVENTS.some((b) => b.id === e.id)) BUSINESS_EVENTS.push(Object.assign({ weight: w, v213: true }, e));
+})();

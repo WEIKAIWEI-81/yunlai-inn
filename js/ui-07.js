@@ -1317,12 +1317,18 @@
     // story-11.js 的 m2_case202：沈硯從荒山回來，坐下來吃麵，說找到失蹤的樵夫了；最後走到門口等粥
     E(/一早，沈硯從荒山回來，鞋底全是泥/, 'f1', 480, {}, () => [...cast([['player', 150, 154, 'L'], ['lian', 210, 150, 'L']]), ['hide', 'shenyan']], [
       [/一早，沈硯從荒山回來/, [['seq', ['in', 'shenyan', ['seat', 1], { from: 'door' }], ['face', 'shenyan', 'R'], ['wait', 0.6], iff('lian', ['go', 'lian', ['near', 'shenyan', 24, 10], { face: 'L' }], ['give', 'lian', 'shenyan', 'bowl'], ['go', 'lian', { x: 180, y: 150 }, { face: 'L' }])]], 'with'],
-      [/妳今天沒加辣油/, [near('player', 'shenyan', 24, 10, 'L')], 'with'],
+      [/今天沒加辣油/, [near('player', 'shenyan', 24, 10, 'L')], 'with'],
       [/都不在了？/, [['droop', 'player', 2.4]]],
       [/鎮口那張尋人的告示/, [['item', 'shenyan', 'paper', 3]]],
       [/阿蓮再煮一鍋粥/, [near('lian', 'player', 22, -4, 'L')], 'with'],
       [/好，米多放一點/, [['face', 'player', 'lian'], iff('lian', ['nod', 'lian'], ['out', 'lian', { to: 'kitchen' }])]],
       [/把那碗麵吃完，走到門口/, [['seq', ['item', 'shenyan', 'bowl', 1.6], ['stand', 'shenyan'], ['go', 'shenyan', { x: 44, y: 162 }, { face: 'R' }]]], 'with']]),
+    // story-11.js 的 m2_ask213：打倒殭屍王的時候沒帶沈硯，沈硯來拜託少掌櫃帶路去將軍陵墓
+    E(/一早，沈硯坐在靠門那一桌，桌上攤著一張紙/, 'f1', 480, {}, () => [...cast([['player', 206, 154, 'L']]), ['put', 'shenyan', ['seat', 1]], ['face', 'shenyan', 'R'], ['item', 'shenyan', 'paper', 5]], [
+      [/殭屍王倒了，那五個樵夫/, [near('player', 'shenyan', 24, 10, 'L')], 'with'],
+      [/我們打倒牠就下山了/, [['droop', 'player', 2]]],
+      [/下次去荒山古墓/, [['nod', 'player']]],
+      [/照著摺痕折好/, [['item', 'shenyan', 'paper', 1.6]], 'with']]),
     // story-11.js 的 er_miao_late202：六月過完了，青苗沒有開成花，坐在田埂上；最後跑到老桃樹旁邊道謝
     E(/六月過完了。天剛亮，青苗坐在田埂上/, 'farm', 440, {}, () => cast([['miao', 172, 158, 'L', 'kneel'], ['player', 70, 158, 'R']]), [
       [/六月過完了。天剛亮/, [['droop', 'miao', 6], go('player', 146, 160, 'R')], 'with'],
@@ -2870,3 +2876,161 @@ if (typeof window !== 'undefined') Boot.onLoad(() => UI.onAct(['skUp', 'pskills'
   return out;
 }, 'v212lose'));
 if (typeof window !== 'undefined') window.Lose212 = Lose212;
+
+// ===== [v213dexgift] 夥伴、道具、裝備、菜餚四種圖鑑的蒐集獎勵：進度寶箱和「這一類收齊」寶箱（DexGift） =====
+// 用途：作者 2026-12-26「每一種圖鑑都加上蒐集獎勵（像怪物圖鑑那樣），獎品依照遊玩測試的結果，給予平衡」
+//  ・跟怪物圖鑑的寶箱用同一套畫面和規則（battle-07 的 Chest42）：自己點開才有，每一輪重新算（圖鑑會繼承，所以新的一輪一開始就有得開）
+//  ・進度寶箱（MILES）：n 是要收集到幾種，'all' 是全部收齊；類別寶箱（CAT、catGifts）：道具照分類、裝備照種類、菜餚照菜系，全部收齊才開，
+//    不到三種東西的類別沒有寶箱
+//  ・獎品：夥伴給體力藥和悟道丹、道具給符和藥、裝備給石材和礦石、菜餚給少見的食材；錢和名聲給得少，免得新的一輪一開始就能一直擴建
+//    段落照電腦玩家 12 份六輪的收集進度排（一周目大約拿得到夥伴 5 個、道具 5 個、裝備 3～4 個、菜餚 5～6 個）
+//  ・key：'d:圖鑑:m:數量'、'd:圖鑑:c:類別'；打開過的記在 G.dexChest { key: 日期 }，不帶到下一輪
+//  ・通知：收集到剛好可以開的時候跳一句，等戰鬥、對話、視窗都結束（Dex128.busy）
+const DEXGIFT213 = {
+  UNIT: { mate: '位', item: '種', gear: '件', dish: '道' },
+  HOW: { mate: '加入過', item: '拿到過', gear: '拿到過', dish: '學會' },
+  MILES: {
+    mate: [
+      { n: 4, tier: 'wood', gifts: [['potion', 'xingjun', 2], ['money', 100]] },
+      { n: 8, tier: 'wood', gifts: [['potion', 'jianbu', 1], ['curio', false]] },
+      { n: 12, tier: 'wood', gifts: [['potion', 'wudao', 1], ['money', 300]] },
+      { n: 16, tier: 'silver', gifts: [['potion', 'shenxing', 1], ['po', 10]] },
+      { n: 20, tier: 'silver', gifts: [['potion', 'wudao', 2], ['curio', true]] },
+      { n: 24, tier: 'silver', gifts: [['money', 1000], ['po', 20]] },
+      { n: 28, tier: 'gold', gifts: [['relic', 'pill', 1], ['potion', 'wudao', 3]] },
+      { n: 'all', tier: 'gold', gifts: [['relic', 'glass', 1], ['money', 3000], ['po', 80]] },
+    ],
+    item: [
+      { n: 30, tier: 'wood', gifts: [['warp', 1], ['potion', 'salve', 2]] },
+      { n: 60, tier: 'wood', gifts: [['potion', 'ganlin', 2], ['money', 200]] },
+      { n: 90, tier: 'wood', gifts: [['warp', 1], ['po', 10]] },
+      { n: 120, tier: 'silver', gifts: [['potion', 'yulu', 1], ['curio', false]] },
+      { n: 150, tier: 'silver', gifts: [['potion', 'pill', 2], ['money', 800]] },
+      { n: 175, tier: 'silver', gifts: [['warp', 2], ['po', 25]] },
+      { n: 200, tier: 'gold', gifts: [['potion', 'elixir', 1], ['curio', true]] },
+      { n: 225, tier: 'gold', gifts: [['relic', 'pill', 1], ['po', 50]] },
+      { n: 'all', tier: 'gold', gifts: [['relic', 'mirror', 1], ['money', 5000], ['po', 120]] },
+    ],
+    gear: [
+      { n: 5, tier: 'wood', gifts: [['stone', 10], ['ore', 'tong', 6]] },
+      { n: 15, tier: 'wood', gifts: [['stone', 15], ['ore', 'tie', 9]] },
+      { n: 30, tier: 'wood', gifts: [['ore', 'wujin', 6], ['money', 300]] },
+      { n: 45, tier: 'silver', gifts: [['stone', 30], ['ore', 'lingjing', 6], ['ore', 'huowen', 1]] },
+      { n: 65, tier: 'silver', gifts: [['ore', 'hantie', 6], ['po', 15]] },
+      { n: 90, tier: 'silver', gifts: [['stone', 60], ['ore', 'yuehua', 6], ['ore', 'rongxin', 1]] },
+      { n: 120, tier: 'gold', gifts: [['ore', 'xuanjin', 6], ['money', 2000]] },
+      { n: 160, tier: 'gold', gifts: [['ore', 'xingyin', 6], ['ore', 'tiangong', 1], ['po', 40]] },
+      { n: 'all', tier: 'gold', gifts: [['stone', 200], ['ore', 'hongmeng', 1], ['money', 5000], ['po', 120]] },
+    ],
+    dish: [
+      { n: 15, tier: 'wood', gifts: [['item', 'honey', 3], ['money', 100]] },
+      { n: 30, tier: 'wood', gifts: [['item', 'spring', 2], ['money', 150]] },
+      { n: 50, tier: 'wood', gifts: [['item', 'osmanthus', 3], ['rep', 15]] },
+      { n: 70, tier: 'silver', gifts: [['item', 'firepepper', 3], ['money', 400]] },
+      { n: 90, tier: 'silver', gifts: [['item', 'lingzhi', 2], ['item', 'lotus', 2], ['rep', 30]] },
+      { n: 110, tier: 'silver', gifts: [['item', 'goldcarp', 3], ['money', 800]] },
+      { n: 130, tier: 'gold', gifts: [['item', 'xiapeach', 2], ['item', 'cloudtea', 2], ['rep', 60]] },
+      { n: 145, tier: 'gold', gifts: [['item', 'jadeshroom', 2], ['item', 'dragonkelp', 2], ['po', 30]] },
+      { n: 'all', tier: 'gold', gifts: [['relic', 'glass', 1], ['money', 3000], ['rep', 100]] },
+    ],
+  },
+  // 道具的每一類；裝備、菜餚照數量算（DexGift.catGifts）
+  CAT: {
+    ing: [['item', 'qionghua', 2], ['item', 'baiguo', 2], ['money', 2000]],
+    herb: [['potion', 'baicao', 1], ['item', 'qixing', 2]],
+    pot: [['potion', 'taiyi', 1], ['potion', 'elixir', 1], ['po', 50]],
+    cur: [['curio', true], ['curio', true], ['money', 3000]],
+    tool: [['money', 2000], ['po', 40]],
+    fab: [['warp', 2], ['po', 20]],
+    rel: [['warp', 2], ['potion', 'yulu', 1]],
+    ore: [['ore', 'hongmeng', 1], ['stone', 60]],
+    sig: [['relic', 'pill', 1], ['po', 100]],
+  },
+  MIN: 3,   // 至少幾種東西的類別才有寶箱
+};
+const DexGift = {
+  known: null, _g: null, _c: {}, _t: 0,
+  // 收集到幾種、每一類幾種：同一次畫面會問幾百次，算過的先留著（0.05 秒內，或 Dex128.scan 重新掃過就重算）
+  stat(kind) {
+    const now = Date.now();
+    if (now - DexGift._t > 50 || DexGift._c.G !== G) { DexGift._c = { G }; DexGift._t = now; }
+    return DexGift._c[kind] || (DexGift._c[kind] = Object.assign(Dex128.count(kind), { cats: DexGift.catsOf(kind) }));
+  },
+  // 'd:item:m:30' → { kind, t: 'm'／'c', id }
+  parse(key) { const [, kind, t, id] = /^d:([^:]+):([mc]):(.*)$/.exec(key) || []; return { kind, t, id }; },
+  miles(kind) {
+    const all = DexGift.stat(kind).total;
+    return (DEXGIFT213.MILES[kind] || []).filter((m) => m.n === 'all' || m.n < all).map((m) => ({ key: `d:${kind}:m:${m.n}`, n: m.n === 'all' ? all : m.n, tier: m.tier, gifts: m.gifts }));
+  },
+  mile(key) { const p = DexGift.parse(key); return DexGift.miles(p.kind).find((m) => m.key === key) || null; },
+  need(key) { const m = DexGift.mile(key); return m ? m.n : 0; },
+  // 每一類有幾種、收到幾種：[{ id, name, have, total }]，照圖鑑上的順序
+  cats(kind) { return DexGift.stat(kind).cats; },
+  catsOf(kind) {
+    const L = Dex128.list(kind), by = {}, out = [];
+    const put = (id, name, x) => { const c = by[id] || (out.push(by[id] = { id, name, have: 0, total: 0 }), by[id]); c.total++; if (x.got) c.have++; };
+    for (const x of L) {
+      if (kind === 'item') put(x.c, Dex128.ICATS.find((c) => c.k === x.c).name, x);
+      else if (kind === 'gear') {
+        const C = Dex128.GCATS.find((c) => c.k === x.c), k = x.c === 't' ? '' : C.T()[x.id].kind;
+        if (x.c === 't') put('t', C.name, x); else if (k) put(`${x.c}/${k}`, `${C.name}・${k}`, x);
+      } else if (kind === 'dish') put(RECIPE[x.id].cuisine, `${RECIPE[x.id].cuisine}菜系`, x);
+    }
+    return out.filter((c) => c.total >= DEXGIFT213.MIN);
+  },
+  cat(key) { const p = DexGift.parse(key); return DexGift.cats(p.kind).find((c) => c.id === p.id) || null; },
+  // 圖鑑上某一段標題旁邊的寶箱（沒有就回傳空字串）
+  boxOf(kind, id) { return DexGift.cats(kind).some((c) => c.id === id) ? `d:${kind}:c:${id}` : ''; },
+  keys(kind) { return [...DexGift.miles(kind).map((m) => m.key), ...DexGift.cats(kind).map((c) => `d:${kind}:c:${c.id}`)]; },
+  done(key) {
+    const p = DexGift.parse(key);
+    if (p.t === 'm') { const n = DexGift.need(key); return n > 0 && DexGift.stat(p.kind).have >= n; }
+    const c = DexGift.cat(key); return !!c && c.have >= c.total;
+  },
+  tier(key) { const m = DexGift.parse(key).t === 'm' && DexGift.mile(key); return m ? m.tier : 'jade'; },
+  title(key) {
+    const p = DexGift.parse(key), nm = (DEX128.TABS.find((t) => t[0] === p.kind) || [])[1];
+    if (p.t === 'm') return p.id === 'all' ? `${nm}圖鑑全部收齊` : `${nm} ${p.id} ${DEXGIFT213.UNIT[p.kind]}`;
+    const c = DexGift.cat(key); return c ? `${c.name}全部${p.kind === 'dish' ? '學會' : '收齊'}` : '';
+  },
+  state(key) {
+    const p = DexGift.parse(key), u = DEXGIFT213.UNIT[p.kind], how = DEXGIFT213.HOW[p.kind];
+    if (p.t === 'm') return `${how} ${DexGift.need(key)} ${u}就能打開。現在 ${DexGift.stat(p.kind).have} ${u}。`;
+    const c = DexGift.cat(key); return `這一類全部${how}就能打開。現在 ${c.have}/${c.total}。`;
+  },
+  gifts(key) {
+    const p = DexGift.parse(key);
+    if (p.t === 'm') return (DexGift.mile(key) || {}).gifts || [];
+    return DexGift.catGifts(p.kind, DexGift.cat(key));
+  },
+  catGifts(kind, c) {
+    if (!c) return [];
+    if (kind === 'item') return DEXGIFT213.CAT[c.id] || [];
+    if (kind === 'gear') return c.id === 't' ? [['ore', 'hongmeng', 1], ['money', 5000], ['po', 60]] : [['ore', c.total >= 6 ? 'tiangong' : 'rongxin', 1], ['stone', c.total * 5], ['money', c.total * 100]];
+    // 菜系：那個菜系用到最貴的兩種食材
+    const ing = new Set(RECIPES.filter((r) => r.cuisine === c.id).flatMap((r) => Object.keys(r.ing)));
+    return [...[...ing].sort((a, b) => (INGREDIENTS[b].price || 0) - (INGREDIENTS[a].price || 0)).slice(0, 2).map((k) => ['item', k, 2]), ['money', c.total * 40]];
+  },
+  ready() { return DEX128.TABS.filter(([k]) => k !== 'mon').flatMap(([k]) => Chest42.readyKeys(k)); },
+  // 剛好可以開的時候說一聲（Dex128.scan 掃完手上的東西以後呼叫）。讀檔、新的一輪原本就能開的不跳，圖鑑按鈕上有數字
+  check() {
+    DexGift._c = {};
+    if (typeof G === 'undefined' || !G || (typeof Explore !== 'undefined' && Explore.headless)) return;
+    const now = DexGift.ready();
+    if (DexGift._g !== G || !DexGift.known) { DexGift._g = G; DexGift.known = new Set(now); return; }
+    if (Dex128.busy()) return;
+    const add = now.filter((k) => !DexGift.known.has(k));
+    if (!add.length) return;
+    add.forEach((k) => DexGift.known.add(k));
+    const names = [...new Set(add.map((k) => DEX128.TABS.find((t) => t[0] === DexGift.parse(k).kind)[1]))];
+    UI.toast(`📖 ${names.join('、')}圖鑑裡有寶箱可以打開了`, 'good');
+    Chest42.badge();
+  },
+  // 無頭測試：每天早上把可以開的都領掉
+  daily() {
+    if (typeof Explore === 'undefined' || !Explore.headless) return;
+    Dex128.scan(true);   // 掃完會呼叫 check，順便清掉留著的數字
+    for (const k of DexGift.ready()) Chest42.grant(k);
+  },
+};
+if (typeof window !== 'undefined') window.DexGift = DexGift;

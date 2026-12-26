@@ -65,6 +65,7 @@ function drawLiftBasket(g, x, y, dishes, plates) {
 function drawInnUpstairs(g, opts) {
   const { level, decor = {}, min = 600, season = 0, weather } = opts;
   const lv = Math.max(4, level || 4), gold = lv >= 5, xian = lv >= 6;
+  const plain = (level || 4) < F2_FROM;   // v213：四級以前樓上只有客房，沒有雅座（只有劇情會演到這裡）
   const night = min > 18 * 60 || min < 6 * 60;
   SCENE.lux = Math.min(6, lv);
   const T = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
@@ -91,7 +92,7 @@ function drawInnUpstairs(g, opts) {
         g.fillRect(cx, cy + 2, 8, 1); g.fillRect(cx + 1, cy + 1, 3, 1); g.fillRect(cx + 4, cy, 3, 1); g.fillRect(cx + 7, cy + 1, 1, 1); g.fillRect(cx, cy + 1, 1, 1);
       }
     }
-  } else {
+  } else if (!plain) {
     g.fillStyle = '#7a4a2a'; g.fillRect(90, 66, 180, 96);
     g.fillStyle = '#8e5a36'; g.fillRect(92, 68, 176, 92);
     g.fillStyle = '#c8a060'; g.fillRect(94, 70, 172, 1); g.fillRect(94, 157, 172, 1);
@@ -138,7 +139,7 @@ function drawInnUpstairs(g, opts) {
     g.fillStyle = '#2a2a2a'; for (let y = 11; y < 29; y += 4) g.fillRect(140, y, 6, 2);
     g.fillStyle = '#c83a2a'; g.fillRect(148, 27, 2, 2);
   }
-  g.drawImage(Pic201('yazuo' + (xian ? 6 : gold ? 5 : 4), 32, 16, (R, c) => Glyph201.plaque(c, 15.5, 0, '雅座', { bg: xian ? '#1a4a4c' : gold ? '#7a1a18' : '#3a2010' })), 204, 11);   // 「雅座」匾（v201：真的字）
+  g.drawImage(Pic201('yazuo' + (xian ? 6 : gold ? 5 : plain ? 3 : 4), 32, 16, (R, c) => Glyph201.plaque(c, 15.5, 0, plain ? '客房' : '雅座', { bg: xian ? '#1a4a4c' : gold ? '#7a1a18' : '#3a2010' })), 204, 11);   // 「雅座」匾（v201：真的字）
 
   // 樓梯口（左上，往下走回一樓）
   g.fillStyle = '#2a1a10'; g.fillRect(4, 40, 36, 38);
@@ -173,7 +174,7 @@ function drawInnUpstairs(g, opts) {
   const L = Math.min(INN_LEVELS.length - 1, lv), seatsOf = INN_LEVELS[L].tables;
   const up = SCENE.slots(L).map((s, i) => ({ x: s.x - SCENE.F2, y: s.y, seats: seatsOf[i] })).filter(t => t.x >= 0);
   const ext = (t) => typeof Table35 !== 'undefined' ? Table35.ext(t) : { hw: t.seats >= 4 ? 23 : 20 };
-  for (const a of up) {
+  if (!plain) for (const a of up) {
     const b = up.filter(t => t.y === a.y && t.x > a.x).sort((p, q) => p.x - q.x)[0];
     if (!b) continue;
     const l = a.x + ext(a).hw, r = b.x - ext(b).hw;

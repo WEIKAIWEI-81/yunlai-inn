@@ -1239,7 +1239,8 @@ const Sim = {
     const fire = [false, false, false];
     if (live) this.cooks.forEach(w => { if (w.task && w.task.type === 'cook') fire[w.stove] = true; });
     // v20：畫面可以切到二樓（二樓的人和桌子座標都是 x + F2）
-    const F2 = SCENE.F2, v2 = !!(typeof UI !== 'undefined' && UI.floor2 && State.has2F());
+    // v213：客棧四級以前沒有二樓雅座，可是樓上還是有客房；劇情演到樓上時（opts.up2）照樣畫樓上
+    const F2 = SCENE.F2, v2 = !!(typeof UI !== 'undefined' && UI.floor2 && (State.has2F() || opts.up2));
     if (v2) drawInnUpstairs(g, { level: G.innLevel, decor, min, season: State.season(), weather: G.weather, busy: live && this.parties.length > 2, live: live && !!this.lift });
     else drawInnBackground(g, { level: G.innLevel, decor, min, season: State.season(), weather: G.weather, stoveFire: fire, lodgers: (G.lodgers || []).length, busy: live && this.parties.length > 2, live: live && !!this.lift });
     if (live && this.lift && typeof drawLiftBasket === 'function') this.drawLift(g, v2);   // v16：二樓迴廊有住客時亮燈
@@ -1304,7 +1305,7 @@ const Sim = {
     if (v2) { g.save(); g.translate(-F2, 0); }
     try {
       if (live) Work147.draw(g, v2);   // v147：炒焦、摔破碗盤這類的動畫
-      for (const e of ents) if (e.bubble && (e.alpha == null || e.alpha > 0.3)) this.drawBubble(g, e);
+      for (const e of ents) if (e.bubble && (e.alpha == null || e.alpha > 0.3) && !(e.icOff && performance.now() - e.icOff < 150)) this.drawBubble(g, e);   // v213：icOff＝被說話的泡泡蓋住了，先不畫（ui.js 的 syncSpeech）
       if (live) for (const f of this.floaters) {
         if ((f.x >= F2) !== v2) continue;
         const w = miniTextWidth(f.text);

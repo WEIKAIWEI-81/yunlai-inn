@@ -973,6 +973,7 @@ const State = {
     G.exploredTonight = [];
     G.day++;
     State.ageFresh();   // v19：放太久的自家食材不再算新鮮
+    DexGift.daily();    // v213：無頭測試每天早上把圖鑑達成的寶箱領掉（平常玩要自己去圖鑑打開）
     // 延後發生的事
     const due = (G.pending || []).filter(p => p.day <= G.day);
     G.pending = (G.pending || []).filter(p => p.day > G.day);

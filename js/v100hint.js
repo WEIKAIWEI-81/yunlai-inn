@@ -2116,5 +2116,5 @@ HS100({
   'x2:8': 'star', 'l_yaoguang:1': 'star', 'l_yaoguang:2': 'star', 'l_yaoguang:3': 'star',
   'l_lubu:1': 'hulao', 'l_lubu:2': 'hulao', 'l_lubu:3': 'hulao',
   'l_xiefu:1': 'yanshi', 'l_xiefu:2': 'yanshi', 'l_xiefu:3': 'yanshi',
-  'x1:3': 'tomb', 'x1:4': 'tomb', 'x2:5': 'tomb', 'm2:1': 'tomb', 'm2:2': 'tomb', 'm2:3': 'tomb', 'm2:4': 'tomb', 's7:1': 'tomb',
+  'x1:3': 'tomb', 'x1:4': 'tomb', 'x2:5': 'tomb', 'm2:1': 'tomb', 'm2:2': 'tomb', 'm2:3': 'tomb', 'm2:4': 'tomb', 'm2:5': 'tomb', 's7:1': 'tomb',
 });

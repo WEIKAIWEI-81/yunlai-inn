@@ -361,7 +361,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
   const syH = '弟弟是在這附近的山裡不見的。';
   if (has(sy, syH)) first('shenyan', 2, [
     { when: () => mq('shenyan') >= 4, lines: swap(sy, syH, '弟弟的衣冠塚在這附近的山上，娘也搬來鎮上了。我哪裡都不想去。') },
-    { when: () => boss('zombieking') && flag('letterRead'), lines: swap(sy, syH, '古墓的亡魂都散了，裡面沒有阿墨。他還在這附近的山裡。我不想離得太遠。') },
+    { when: () => boss('zombieking') && flag('letterRead') && Case202.shen(), lines: swap(sy, syH, '古墓的亡魂都散了，裡面沒有阿墨。他還在這附近的山裡。我不想離得太遠。') },
   ]);
 
   // 姜鐵兒（好感 30）：無鋒劍已經打完；二周目以後沒有被困在暗河
