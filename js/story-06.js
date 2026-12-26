@@ -11,6 +11,8 @@
 //    早上的劇情一段一段分開記（同一個早上有兩段也不會混在一起）
 //  ・存在經營手札裡（G.journal.talk42），每一筆有編號（G.talkSeq42）；用後悔寶物回到過去時，之後的紀錄自動作廢
 //  ・2026-12-17：支線做完一步接著演的提示小劇情（v100quest 的 Hint100）也記進那條任務（Talk42.note）
+//  ・v214（作者 2026-12-26「跟沈硯的對話沒有加到對話紀錄」）：演完任務進度沒有變的那幾場也要記。
+//    早上、打烊後的劇情照 Talk42.DAYS 對到任務，新的劇情日 id 要用同樣的開頭，不然就在表裡加一行
 //  （載入順序：… → v42top → v42talk）
 // ============================================================
 
@@ -19,6 +21,7 @@ const Talk42 = {
   cp: null,          // 上一次對帳時各任務的進度
   cur: null,         // 正在播的對話
   tags: [],          // 早上的劇情：哪一段屬於哪幾條任務
+  born: null,        // 正要開始播的那一筆（第一句畫出來的時候用）
   evPre: null,
 
   ok() { return typeof G !== 'undefined' && G && G.day != null && typeof Game !== 'undefined' && Game.phase !== 'ending' && Game.phase !== 'title'; },
@@ -27,8 +30,36 @@ const Talk42 = {
     const J = Talk42.J(), seq = typeof G.talkSeq42 === 'number' ? G.talkSeq42 : 0;
     if (!Array.isArray(J.talk42)) J.talk42 = [];
     if (J.talk42.some(e => e.s > seq)) J.talk42 = J.talk42.filter(e => e.s <= seq);   // 回到過去：之後的作廢
+    if (J.talk42v !== 214) { J.talk42v = 214; try { Talk42.mend(J.talk42); } catch (e) { Dbg.err(e, 'v214mend'); } }
     return J.talk42;
   },
+
+  // v214：46f 以前的存檔。古墓夜哭跟沈硯的那幾場沒有記到，照演過的日子補進去；跟任務無關的那一句「該四處打聽打聽了」拿掉
+  mend(L) {
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].l.length === 1 && String(L[i].l[0][1]).includes(Veil.NONE)) L.splice(i, 1);
+    const put = (d, f) => {
+      if (!Number.isFinite(d)) return;
+      const l = f().map(x => [Talk42.who(x[0]), x[1]]), tx = new Set(l.filter(x => x[0] === 'narr').map(x => x[1]));
+      if (L.some(e => e.q.includes('q:m2') && e.l.some(x => tx.has(x[1])))) return;
+      let i = L.length; while (i > 0 && L[i - 1].d > d) i--;
+      L.splice(i, 0, { s: i ? L[i - 1].s : 0, d, q: ['q:m2'], l });
+    };
+    put(Story.f('m2Ask'), () => Case202.askLines());
+    put(Story.f('m2Visit'), () => Case202.tombLines());
+    put(Story.f('m2CaseDay'), () => Case202.lines());
+  },
+
+  // ---------- 早上、打烊後的劇情（STORY_DAYS 的 id）屬於哪一條任務 ----------
+  DAYS: [
+    [/^m([123])_/, 'q:m$1'], [/^(?:qing_mono|qing_decide|qing_bro_sugar|s1_\w+)$/, 'q:s1'], [/^s([2-5])_/, 'q:s$1'],
+    [/^bz_/, 'q:s6'], [/^my_rumor$/, 'q:s7'], [/^an_/, 'q:s8'], [/^sp_/, 'q:s9'], [/^j([12])_/, 'q:j$1'],
+    [/^er_shan_/, 'q:s10'], [/^er_miao_/, 'q:s11'], [/^er_jl_/, 'q:s12'], [/^er_an_/, 'q:s13'], [/^er_sp_/, 'q:s14'], [/^er_my_/, 'q:s15'], [/^er_sx_/, 'q:s16'],
+    [/^(?:er_lh_\w+|legend_mohui)$/, 'q:s17'], [/^legend_haire$/, 'q:s18'], [/^legend_zhongwan$/, 'q:c3_zw'], [/^legend_guqu$/, 'q:c3_gq'],
+    [/^legend_(xiefu|yan|yaoguang|lubu)$/, 'q:l_$1'], [/^h_(yan|yao)_/, 'q:h_$1'], [/^v184_xia$/, 'q:h_yan'], [/^pair_(star|gate)_/, 'q:pair_$1'],
+    [/^(?:sx_\w+|saga_echo|gx178|laba9_202|saga_finale)$/, 'q:x1'], [/^sv(?:52)?_/, 'q:x2'], [/^sg_/, 'q:x3'], [/^(?:st_\w+|saga_finale)$/, 'q:x4'],
+    [/^(?:last178(?:nov)?|sisui179|spoon179|fin_hr_sg)$/, 'final'],
+  ],
+  dayKeys(id) { return Talk42.DAYS.filter(([re]) => re.test(id || '')).map(([re, k]) => String(id).match(re)[0].replace(re, k)); },
 
   // ---------- 每條任務的進度 ----------
   safe(f) { try { return f(); } catch (e) { return '?'; } },
@@ -49,7 +80,7 @@ const Talk42 = {
     if (!a || !b) return [];
     return Object.keys(b).filter(k => a[k] !== undefined && a[k] !== b[k]);
   },
-  check() { if (Talk42.ok()) Talk42.cp = Talk42.sigAll(); },
+  check() { if (Talk42.ok()) { Talk42.list(); Talk42.cp = Talk42.sigAll(); } },   // v214：先叫一次 list，舊存檔要在演新的劇情以前補好（mend），不然會重複
 
   // ---------- 提示的小劇情（2026-12-17 使用者要求：遊戲裡演出來的提示也記進劇情頁） ----------
   // 支線做完一步接著演的那一小段（story-09.js 的 Hint100），演的時候任務進度已經不會再變，對帳記不到，
@@ -104,6 +135,11 @@ const Talk42 = {
     Talk42.push(ent, [...keys]);
     if (ent.after) for (const [e, ks] of ent.after.splice(0)) Talk42.push(e, ks);   // v161：這段播的時候排進來的提示，接在後面
     Talk42.cp = now;
+  },
+  // v214：走進某一層跳出來的事件（story-09 的 Arrive123）。視窗那段話記一筆；後面接著說的話，播的時候照任務進度的變化記
+  arrive(e, pre) {
+    if (!Talk42.ok() || !pre || typeof pre !== 'object') return;
+    Talk42.push({ d: G.day, ti: e.title, l: [['narr', String(e.text || '')]] }, Talk42.diff(pre, Talk42.sigAll()));
   },
   // 這段對話是不是早上某一段劇情
   tagOf(lines) {
@@ -163,14 +199,15 @@ const Talk42 = {
   },
   show(key) {
     if (!key || !G) return;
-    const L = Talk42.list().filter(e => e.q.includes(key));
+    const all = Talk42.list(), L = all.filter(e => e.q.includes(key));
     let body = '', lastD = null;
     for (const e of L) {
       if (e.d !== lastD) { body += `<div class="tk42-day">${U.esc(State.dateStr(e.d))}</div>`; lastD = e.d; }
       body += `<div class="tk42-e ${e.ti ? 'ev' : ''}">${e.ti ? `<div class="tk42-ti">✦ ${U.esc(typeof Gender !== 'undefined' ? Gender.tx(e.ti, 'narr') : e.ti)}</div>` : ''}${e.l.map(Talk42.lineHTML).join('')}</div>`;
     }
     if (!body) body = '<p class="hint">還沒有這條任務的對話紀錄。</p>';
-    body += '<p class="hint tk42-note">這項紀錄加入以前的對話沒有存下來。</p>';
+    // v214：從一月就開始記的存檔什麼都沒漏，不寫這一句（很舊的存檔、或太多被擠掉的才寫）
+    if (all.length && all[0].d > 31) body += '<p class="hint tk42-note">更早以前的對話沒有存下來。</p>';
     UI.modal(`<h2>📜 ${U.esc(Talk42.title(key))}・對話紀錄</h2><div class="tk42">${body}</div>`, [{ text: '關閉' }], { wide: true, cls: 'tk42-modal' });
   },
 };
@@ -190,8 +227,8 @@ const Talk42 = {
         const out = n0 ? n0.apply(this, arguments) : undefined;
         try {
           const L = def._L, pre = def._pre; def._L = null; def._pre = null;
-          if (pre && Array.isArray(L) && L.length) {
-            const keys = Talk42.diff(pre, Talk42.sigAll());
+          if (Array.isArray(L) && L.length) {
+            const keys = [...new Set([...Talk42.dayKeys(def.id), ...Talk42.diff(pre, Talk42.sigAll())])];
             const texts = L.slice(0, 6).map(l => Array.isArray(l) ? l[1] : null).filter(Boolean);
             if (keys.length && texts.length) Talk42.tags.push({ texts, keys });
           }
@@ -201,7 +238,7 @@ const Talk42 = {
     }
     if (typeof Story !== 'undefined' && Story.today) {
       const td0 = Layers.below('Story.today', 'v42talk', Story);
-      Layers.add('Story.today', 'v42talk', function () { Talk42.tags = []; const out = td0.apply(this, arguments); try { Talk42.check(); } catch (e) { Dbg.err(e); } return out; }, Story);
+      Layers.add('Story.today', 'v42talk', function () { Talk42.tags = []; try { Talk42.check(); } catch (e) { Dbg.err(e); } const out = td0.apply(this, arguments); try { Talk42.check(); } catch (e) { Dbg.err(e); } return out; }, Story);
     }
 
     // —— 對話 ——
@@ -225,7 +262,10 @@ const Talk42 = {
         try { return onDone && onDone.apply(this, arguments); }
         finally { if (ent && !ent.done) { try { Talk42.finish(ent); } catch (e) { Dbg.err(e); } } }
       };
-      const out = d0.call(this, lines, done);
+      // v214：第一句在 d0 裡面就畫了，那時候還沒有接上這一筆，祕境裡的對話第一句都沒有記到。先放在 born，畫的時候接上
+      let out;
+      Talk42.born = ent;
+      try { out = d0.call(this, lines, done); } finally { Talk42.born = null; }
       if (ent) { Talk42.cur = ent; if (UI.dlg) UI.dlg._t42 = ent; }
       return out;
     }, UI);
@@ -233,7 +273,8 @@ const Talk42 = {
     const rd0 = Layers.below('UI.renderDialog', 'v42talk', UI);
     Layers.add('UI.renderDialog', 'v42talk', function () {
       try {
-        const d = UI.dlg, ent = d && d._t42, l = d && d.lines && d.lines[d.i];
+        const d = UI.dlg; if (d && !d._t42 && Talk42.born) d._t42 = Talk42.born;
+        const ent = d && d._t42, l = d && d.lines && d.lines[d.i];
         if (ent && Array.isArray(l) && typeof l[1] === 'string' && ent.at !== d.i) { ent.at = d.i; ent.l.push([Talk42.who(l[0]), l[1]]); }
       } catch (e) { Dbg.err(e); }
       return rd0.apply(this, arguments);

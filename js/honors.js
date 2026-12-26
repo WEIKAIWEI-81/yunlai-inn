@@ -107,6 +107,8 @@ const MAIN_VEIL = {
     '墓裡頭困著人。',
     '將軍有話沒能寄出去。',
     '墓的最深處，有人還睡不安穩。',
+    // v214（作者 2026-12-26 回報這一步只寫「該四處打聽打聽了」）：沈硯來拜託以前、以後
+    () => (Story.f('m2Ask') != null ? '帶沈硯走一趟荒山古墓，到將軍陵墓裡面找那五個樵夫。' : '殭屍王倒了，那五個樵夫還是沒有下落。沈硯還在找。'),
   ],
   m3: [
     '林子裡的狐狸，最近常往鎮上跑。',
@@ -120,7 +122,7 @@ if (typeof GenderText !== 'undefined' && GenderText.add) GenderText.add(MAIN_VEI
 (function () {
   const t0 = Layers.below('Veil.text', 'honors', Veil);
   Layers.add('Veil.text', 'honors', function (q, s) {
-    if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t(v || '該四處打聽打聽了。'); }
+    if (q.kind === 'main') { const v = MAIN_VEIL[q.id] && MAIN_VEIL[q.id][q.steps.indexOf(s)]; return Mask.t((typeof v === 'function' ? v() : v) || Veil.NONE); }
     return Mask.t(t0.call(Veil, q, s));
   }, Veil);
 })();

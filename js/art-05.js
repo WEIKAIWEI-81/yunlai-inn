@@ -1902,10 +1902,12 @@ const Amb45 = (function () {
     list() {
       const ids = State.joined().filter(id => State.available(id) && LOOKS[id] && (!G.companions[id].job || G.companions[id].job === 'rest'));
       const used = {}, out = [], N = REST_SPOTS.length;
+      const seats = G.innLevel >= 2 ? Seat214.PLACE.rest() : [];   // v214：最後兩個位置是石桌旁的石凳：坐著，只給能坐著做事的人（一級是老樹樁，站在旁邊）
       for (const id of ids.slice(0, N)) {
-        let h = hash(id) % N; while (used[h]) h = (h + 1) % N; used[h] = 1;
-        const L = typeof LIFE !== 'undefined' ? LIFE[id] : null;
-        out.push({ id, look: LOOKS[id], x: REST_SPOTS[h].x, y: REST_SPOTS[h].y, act: (L && L.act) || 'abacus', phase: (hash(id) % 97) / 9, moving: false, text: (L && L.doing) || '撥著算盤算帳' });
+        const L = typeof LIFE !== 'undefined' ? LIFE[id] : null, sit = Seat214.SITS[(L && L.act) || 'abacus'];
+        let h = hash(id) % N; for (let i = 0; i < N && (used[h] || (h >= N - 2 && seats.length && !sit)); i++) h = (h + 1) % N; used[h] = 1;
+        const s = seats[h - (N - 2)];
+        out.push({ id, look: LOOKS[id], x: s ? s.x : REST_SPOTS[h].x, y: s ? s.y : REST_SPOTS[h].y, seat214: s, act: (L && L.act) || 'abacus', phase: (hash(id) % 97) / 9, moving: false, text: (L && L.doing) || '撥著算盤算帳' });
       }
       return out;
     },
@@ -1959,7 +1961,7 @@ const Amb45 = (function () {
     const wind = e.weather === 'sunny' ? 1 : 2;
     // v161（作者 2026-12-20：「後院的曬衣服，人物在衣服後面時也要被遮住」）：
     //   腳站在竹竿那條線後面（y < LAUNDRY_Y）的人先畫，再畫衣服、蓋一次竹竿和繩子；其他人照舊畫在衣服前面
-    const ents = (View45.cast ? View45.cast.slice() : Rest.list()).sort((a, b) => a.y - b.y);   // v140：劇情演出時只畫演出的人
+    const ents = (View45.cast ? View45.cast.slice() : Rest.list()).sort((a, b) => Seat214.z(a) - Seat214.z(b));   // v140：劇情演出時只畫演出的人；v214：坐椅子的人畫在椅子前面
     const back = ents.filter((p) => p.y < LAUNDRY_Y), front = ents.filter((p) => p.y >= LAUNDRY_Y);
     for (const p of back) Sim.drawEntity(g, p, e.min);
     if (back.length) drawLaundryPoles(g, false);
@@ -9662,6 +9664,8 @@ const Idle55 = {
     const ly = Math.max(0, Math.min(1, R(p.ly) || 0));
     // 呼吸下沉與點頭同時發生時，總下沉最多 1px，避免頭陷進胸口
     const hy = Math.max(0, Math.min(1 - ly, R(p.hy) || 0));
+    const seat = Seat214.cur;   // v214：坐著的人（art-09）：影子、腿、翻面都由 Seat214.draw 畫
+    if (seat) { Move191.upper(g, spr, x0 - 6, y0 - 18 + ly, 0, hy, Move191.gust(t, s)); return true; }
     const sx = x0 - 6, sy = y0 - 18 + (R(p.y) || 0);
     g.fillStyle = p.shadow ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.25)';
     g.fillRect(x0 - 4, y0 - 1, 8, 2);

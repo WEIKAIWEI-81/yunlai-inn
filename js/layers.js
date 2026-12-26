@@ -400,7 +400,7 @@ const LAYER_ORDER = {
   'Sig.has': ['v32ui'],
   'Sim.draw': ['v140stage', 'v45view', 'v44b', 'v55title', 'v50dishicon', 'v30final'],
   'Sim.drawBubble': ['v51icons'],
-  'Sim.drawEntity': ['v140stage', 'v44b', 'v55title', 'v25ops', 'v32anim', 'v25party'],
+  'Sim.drawEntity': ['v140stage', 'v214seat', 'v44b', 'v55title', 'v25ops', 'v32anim', 'v25party'],
   'Sim.init': ['v75stage', 'v70skill', 'v52events', 'v44rebal', 'v25party', 'stage'],
   'Sim.makeGuestLook': ['v45view'],
   'Sim.payAndLeave': ['v25party', 'stage'],

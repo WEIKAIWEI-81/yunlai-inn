@@ -894,14 +894,14 @@ if (typeof Sim !== 'undefined') {
 // 畫：六人長桌、八人圓桌（雙人、四人桌用原本的畫法）
 if (typeof drawTable === 'function') {
   const dt0 = drawTable;
-  drawTable = function (g, t) {
-    if (!(t.seats >= 6)) return dt0(g, t);
+  drawTable = function (g, t, noStools) {
+    if (!(t.seats >= 6)) return dt0(g, t, noStools);
     const { x, y, dirty } = t, lv = SCENE.lux || 1, red = lv >= 5;
     const S = Table35.seats(t);
     g.fillStyle = 'rgba(30,12,4,0.2)';
     if (t.seats >= 8) { g.fillRect(x - 18, y + 9, 36, 3); g.fillRect(x - 14, y + 12, 28, 1); }
     else { g.fillRect(x - 19, y + 7, 38, 3); g.fillRect(x - 17, y + 10, 34, 1); }
-    for (const s of S) Inn201.stool(g, s.x - 3, s.y - 2, lv);   // 凳子（art-09）
+    if (!noStools) for (const s of S) Inn201.stool(g, s.x - 3, s.y - 2, lv);   // 凳子（art-09）
     if (t.seats >= 8) {
       const R = [11, 14, 16, 17, 18, 19, 19, 19, 19, 19, 18, 17, 16, 14, 11];
       innRows(g, x, y - 9, R, '#2a1a10');

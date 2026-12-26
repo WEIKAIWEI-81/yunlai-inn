@@ -9089,6 +9089,8 @@ const MK39 = {
         if (p.hx < -1) p.hx = -1; else if (p.hx > 1) p.hx = 1;
         if (p.hy < 0) p.hy = 0; else if (p.hy > 1) p.hy = 1;
         if (p.ly < 0) p.ly = 0;
+        const seat = Seat214.cur;   // v214：坐著做（art-09）：整個人不移動、不轉身，影子和腿由 Seat214.draw 畫
+        if (seat) { p.x = p.y = p.st = 0; p.flip = false; if (p.ly > 1) p.ly = 1; }
         const ex = R(e.x), ey = R(e.y), cx = ex + p.x, fy = ey + p.y, ux = cx + p.lx, uy = fy + p.ly, hx = ux + p.hx, hy = uy + p.hy;
         const look = e.look, cloth = look.cloth || '#6a6a6a';
         const sleeveBase = look.clothS || CH43.tone(cloth, -0.26);
@@ -9128,7 +9130,7 @@ const MK39 = {
           },
         };
         d.spr0 = getCharSprite(look, e.id).idle;
-        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(cx - 4, ey - 1, 8, 2);
+        if (!seat) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(cx - 4, ey - 1, 8, 2); }
         g.save();
         if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
         try {
@@ -9138,7 +9140,7 @@ const MK39 = {
           if (!p.shut && Idle55.blink(t || 0, sd, 3.8)) p.shut = true;
           const spr = Life32.spr(look, p.hide, p.shut, e.id), sx = cx - 6, sy = fy - 18;
           if (p.st) { g.drawImage(spr, 0, 16, 6, 2, sx - p.st, sy + 16, 6, 2); g.drawImage(spr, 6, 16, 6, 2, sx + 6 + p.st, sy + 16, 6, 2); }
-          else g.drawImage(spr, 0, 16, 12, 2, sx, sy + 16, 12, 2);
+          else if (!seat) g.drawImage(spr, 0, 16, 12, 2, sx, sy + 16, 12, 2);
           const gs = Move191.gust(t || 0, sd);
           Move191.upper(g, spr, sx + p.lx, sy + p.ly, p.hx, p.hy, gs);
           if (A.front) A.front.call(A, d);

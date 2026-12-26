@@ -6748,7 +6748,7 @@ const Stage140 = (function () {
 
   // ---------- 站位 ----------
   // 大堂：一樓的桌子最低在 y 126 左右，y 132～172 是空的走道；櫃台（帳台）在 x 62～98、y 158～170；廚房在 x 250 以右，從 y 166 的缺口進出
-  const ROOFY = [80, 80, 78, 76, 52, 48, 36];
+  const ROOFY = [80, 80, 78, 76, 45, 38, 41];   // 屋脊的高度；v214：四級以上照 v182 重畫的門面對過（六級原本浮在三樓窗戶前面）
   const SPOT = {
     f1: {
       outside: { x: 30, y: 204 }, door: { x: 30, y: 174 }, inside: { x: 38, y: 160 },
@@ -6854,6 +6854,12 @@ const Stage140 = (function () {
     if (e.look && (e.look.beast157 || e.look.noUm)) e.um = false;   // v157：駱駝不撐傘；v197：靠著門柱睡著的老更夫
     delete e.goal; delete e.party; delete e.carry; delete e.bubble;
     if (e.look && e.look.prop197) { e.litter = 0; e.um = false; }   // v197：放在地上的東西（一碗粥、棋盤……），演完跟碎片一樣直接拿掉，不會走出門
+    return e;
+  };
+  // v214：待命的人本來就坐在桌邊（名單裡的 seat214）：開演、換回大堂時照樣坐著
+  const resume214 = (e, h) => {
+    const s = h && h.seat214 && dist(e, h) <= 1 ? h.seat214 : null;
+    if (s) { e.pose = 'sit'; e.seat = s; e.poseT = 1; if (s.k === 'side') e.face = s.f; } else if (e.pose === 'sit' || e.pose === 'floor') { e.pose = null; e.seat = null; }
     return e;
   };
   const spot = (sp, who) => {
@@ -6971,7 +6977,12 @@ const Stage140 = (function () {
   //  ['crowd', 人數]             v149：外面的場景一直有幾個路人走過去（市集、節慶），換場景或演完就停
   //  ['nod', 誰] ／ ['headshake', 誰]   點頭／搖頭
   //  ['bow', 誰] ／ ['droop', 誰, 秒]   行禮（上身往前一欠）／低頭一陣子
-  //  ['kneel', 誰] ／ ['lie', 誰] ／ ['stand', 誰]   跪下、坐在地上／倒下／站起來（一走動就自動站起來）
+  //  ['kneel', 誰] ／ ['lie', 誰] ／ ['stand', 誰]   跪下、蹲下／倒下／站起來（一走動就自動站起來）
+  //  v214：['sit', 誰, 哪裡]      坐到椅子上。不寫哪裡＝身邊最近的空椅子（桌邊的凳子、後院的石凳、放在地上的 p:stool……），附近沒有就自己帶一張小凳子；
+  //                              'edge' 坐在邊上、腳懸空（屋脊、船邊）；'low' 坐在矮的東西上（門檻、田埂、木箱）；'own' 一定用自己帶的小凳子；也可以給站位（走過去坐旁邊的椅子）
+  //  ['floor', 誰]               席地而坐（盤腿坐在地上）
+  //  ['sitLow', 誰] ／ ['sitEdge', 誰] ／ ['sitOwn', 誰]   上面三種坐法的短寫；進場的站位也可以直接寫 pose: 'sit'（或 sitLow、sitEdge、sitOwn、floor），畫面亮起來就已經坐好
+  //  走到 ['seat', n]／['seatR', n] 的人會自己坐下（不要坐就在最後放 { stand: true }）；坐著可以點頭、說話、拿東西、做能坐著做的招牌動作（Seat214.SITS），練劍、打鐵就會站起來
   //  ['jump', 誰]                 跳一下（嚇一跳、跳起來）
   //  ['tremble', 誰, 秒]          發抖
   //  ['glow', 誰, 顏色, 秒]       身上發光、光點往上飄（畫符、施法、心核亮起）
@@ -7014,14 +7025,53 @@ const Stage140 = (function () {
     e.dy = -R(Math.sin(Math.PI * k) * (12 + Math.abs(tg.y - h.y0) * 0.14));
     if (k >= 1) { e.x = tg.x; e.y = tg.y; e.dy = 0; e.hop = null; e.path.shift(); hopSnd('land_soft'); }
   };
-  ACT.put = (b, who, sp) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); yieldTo(who, p, true); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; };
+  // v214：坐下。seatOf 找椅子，sitDown 坐上去（now＝剛擺上場的人，一開始就坐好）
+  const SITAT = { edge: { gy: 3, h: 4, k: 'edge', hang: true }, low: { gy: 0, h: 3, k: 'low' }, own: { gy: 1, h: 4, k: 'side', own: true, free: 1 } };
+  const chair = (sp, o) => Array.isArray(sp) && (sp[0] === 'seat' || sp[0] === 'seatR') && !(o && o.stand);
+  const up214 = (e) => { if (e.pose === 'sit' || e.pose === 'floor') { e.pose = null; e.seat = null; } e.rise214 = null; };
+  const seatOf = (e, at) => {
+    const f = e.face === -1 ? -1 : 1;
+    if (SITAT[at]) return Object.assign({ x: R(e.x), y: R(e.y), f }, SITAT[at]);
+    const p = (at && spot(at, e.id)) || e, s = Seat214.near(S.scene, S.ents, e, p.x, p.y, at ? 14 : 24);
+    return s ? Object.assign({ f }, s, s.f ? null : { f }) : Object.assign({ x: R(p.x), y: R(p.y), f }, SITAT.own);
+  };
+  const sitDown = (e, s, now) => {
+    if (e.act && !Seat214.SITS[e.act]) e.act = null;
+    e.path = []; e.moving = false; e.x = s.x; e.y = s.y; e.pose = 'sit'; e.seat = s; e.poseT = now ? 1 : 0; e.rise214 = null;
+    if (!now && s.k === 'side' && !s.free) e.face = s.f;
+    e.bend = 0; e.bendT = 0; if (!now) sfx('kneel_down', 0.55);
+  };
+  const fresh = (e) => now() - (e.born || 0) < 0.6 || !!(S.fade && S.fade.k > 0.5);
+  ACT.sit = (b, who, at) => {
+    const e = find(who); if (!e) return;
+    if (typeof at === 'object' && at && !Array.isArray(at) && at.x == null) at = null;   // 只放了 { d: 秒 }、{ gap: 秒 }
+    if (e.pose === 'sit' && !at && !e.path.length) return;
+    let s = null, t = 0;
+    if (!e.path.length && fresh(e)) return sitDown(e, seatOf(e, at), true);
+    job(b, (j, dt) => {
+      if (e.gone || off(e)) return true;
+      if (e.path.length) return false;   // 還在走，走到了再坐
+      if (!s) { s = seatOf(e, at); if (dist(e, s) > 16) { walkTo(e, { x: s.x, y: s.y }, {}); return false; } if (dist(e, s) > 1.5) { e.path = [{ x: s.x, y: s.y }]; e.speed = SPEED.walk; e.target = s; return false; } }
+      if (!t) { sitDown(e, s); t = 0.001; return false; }
+      return (t += dt) >= Seat214.DUR;
+    });
+  };
+  for (const [n, at] of [['sitLow', 'low'], ['sitEdge', 'edge'], ['sitOwn', 'own']]) ACT[n] = (b, who) => ACT.sit(b, who, at);   // 站位表的姿勢欄用這三個名字
+  ACT.floor = (b, who) => {
+    const e = find(who); if (!e) return;
+    const f = fresh(e) && !e.path.length; let t = 0;
+    const go = () => { if (e.act && !Seat214.SITS[e.act]) e.act = null; e.moving = false; e.pose = 'floor'; e.poseT = f ? 1 : 0; e.rise214 = null; e.bend = 0; e.bendT = 0; if (!f) sfx('kneel_down', 0.6); };
+    if (f) return go();
+    job(b, (j, dt) => { if (e.gone || off(e)) return true; if (e.path.length) return false; if (!t) { go(); t = 0.001; return false; } return (t += dt) >= Seat214.DUR + 0.02; });
+  };
+  ACT.put = (b, who, sp, o) => { const p = clearSpot(spot(sp, who), sp, who) || spot('mid'); let e = find(who); yieldTo(who, p, true); if (!e) { e = mk(who, p.x, p.y); S.ents.push(e); } e.x = p.x; e.y = p.y; e.path = []; e.act = null; e.alpha = 1; up214(e); e.born = now(); if (chair(sp, o)) sitDown(e, seatOf(e), true); };
   ACT.show = (b, who, sp) => { ACT.put(b, who, sp); const e = find(who); e.alpha = 0; sfx(Act180.show(who)); job(b, (j, dt) => { e.alpha = Math.min(1, e.alpha + dt * 1.6); return e.alpha >= 1; }); };
   ACT.go = (b, who, sp, o) => {
     let e = find(who);
     if (!e) return ACT.in(b, who, sp, o);
     e.stoveMe = true; const p = clearSpot(spot(sp, who), sp, who); e.stoveMe = false; if (!p) return;
     yieldTo(who, p); walkTo(e, p, o);
-    job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; } return false; });
+    const j0 = e.path; job(b, () => { if (e.gone || !e.path.length || off(e)) { if (o && o.face) e.face = o.face === 'L' ? -1 : 1; if (chair(sp, o) && e.path === j0 && !e.gone && !off(e)) sitDown(e, seatOf(e)); return true; } return false; });
   };
   ACT.in = (b, who, sp, o) => {
     let e = find(who);
@@ -7040,7 +7090,7 @@ const Stage140 = (function () {
     e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.target = p;
     job(b, (j, dt) => {
       if (e.alpha < 1) e.alpha = Math.min(1, e.alpha + dt * 2.4);
-      if (e.gone || !e.path.length || off(e)) { if (!e.gone) e.alpha = 1; if (o && o.face) e.face = o.face === 'L' ? -1 : 1; return true; }
+      if (e.gone || !e.path.length || off(e)) { if (!e.gone) e.alpha = 1; if (o && o.face) e.face = o.face === 'L' ? -1 : 1; if (chair(sp, o) && !e.gone && !off(e)) sitDown(e, seatOf(e)); return true; }
       return false;
     });
   };
@@ -7058,7 +7108,7 @@ const Stage140 = (function () {
   ACT.fly = (b, who, o) => {
     const e = find(who); if (!e) return;
     if (!OPEN(S.scene) && !(e.look && e.look.beast157)) return ACT.out(b, who, {});   // 屋子裡不御劍：走出店門（v198：送信的白鶴照樣飛走）
-    e.act = null; e.path = []; e.fly = 0; e.um = false; sfx(e.look && e.look.beast157 ? 'crane' : 'fly_up');
+    up214(e); e.act = null; e.path = []; e.fly = 0; e.um = false; sfx(e.look && e.look.beast157 ? 'crane' : 'fly_up');
     job(b, (j, dt) => { if (e.gone) return true; e.fly += dt; e.y -= dt * SPEED.fly * Math.min(1, e.fly * 1.5); e.x += dt * 10 * (e.face || 1); if (e.fly > 0.8) e.alpha = Math.max(0, e.alpha - dt * 1.2); if (e.alpha <= 0 || e.y < -30) { e.gone = true; return true; } return false; });
   };
   ACT.fade = (b, who, o) => { const e = find(who); if (!e) return; e.act = null; if (!(o && o.quiet)) sfx(Act180.show(who, true)); job(b, (j, dt) => { if (e.gone) return true; e.alpha = Math.max(0, e.alpha - dt * 1.4); if (e.alpha <= 0) { e.gone = true; return true; } return false; }); };
@@ -7212,7 +7262,7 @@ const Stage140 = (function () {
   //   ['time', 分鐘]：畫面的時辰換成那個時候（例如在外面坐到太陽偏西）
   //   ['loop', 誰, 動作]：一直做那個晚上的招牌動作（Life32.ACTS，例如 'chop' 劈柴），不等它做完；['loop', 誰, null] 停下來
   ACT.time = (b, m) => { if (Number.isFinite(m)) S.min = m; };
-  ACT.loop = (b, who, kind) => { const e = find(who); if (!e) return; e.path = []; e.pose = null; e.act = kind && Life32.ACTS[kind] ? kind : null; e.phase = -Life32.now(); e.lp = e.act ? { k: kind, p: 0, n: 0 } : null; };
+  ACT.loop = (b, who, kind) => { const e = find(who); if (!e) return; e.path = []; if (!((e.pose === 'sit' || e.pose === 'floor') && (!kind || Seat214.SITS[kind]))) e.pose = null; e.act = kind && Life32.ACTS[kind] ? kind : null; e.phase = -Life32.now(); e.lp = e.act ? { k: kind, p: 0, n: 0 } : null; };
   const DINER = ['挑夫', '書生', '大嬸', '跑單幫的', '老伯', '姑娘', '鏢師', '貨郎', '阿婆', '少年', '船家', '教書先生'];
   ACT.guests = (b, n, sec) => {
     const on = S.ents.filter((e) => e.diner && !e.gone);
@@ -7223,13 +7273,13 @@ const Stage140 = (function () {
     if (!N || S.scene !== 'f1') return;
     sfx('st_feast');
     const L = [];
-    try { for (const t of tables()) for (let k = 0; k < t.seats; k++) { const q = Sim.seatPos(t, k); if (q) L.push({ x: q.x, y: q.y, tx: t.x }); } } catch (e) { Dbg.err(e); }
+    try { for (const t of tables()) for (let k = 0; k < t.seats; k++) { const q = Seat214.table(t, k); if (q) L.push({ x: q.x, y: q.y, tx: t.x, s: q }); } } catch (e) { Dbg.err(e); }
     const free = L.filter((q) => !S.ents.some((e) => !e.gone && Math.abs(e.x - q.x) < 10 && Math.abs(e.y - q.y) < 8));
     for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
     const k0 = Math.floor(Math.random() * DINER.length);
     free.slice(0, N).forEach((q, i) => {
       const e = mk('o:' + DINER[(k0 + i) % DINER.length] + '·' + i, q.x, q.y);
-      e.diner = true; e.party = { state: 'eating' }; e.face = q.x < q.tx ? 1 : q.x > q.tx ? -1 : (i % 2 ? 1 : -1);
+      e.diner = true; e.party = { state: 'eating' }; e.face = q.x < q.tx ? 1 : q.x > q.tx ? -1 : (i % 2 ? 1 : -1); sitDown(e, q.s, true);
       S.ents.push(e);
     });
   };
@@ -7255,7 +7305,11 @@ const Stage140 = (function () {
   ACT.tremble = (b, who, sec) => wob(b, who, typeof sec === 'number' ? sec : 1.2, (e, t) => { e.dx = Math.floor(t * 16) % 2 ? 1 : 0; });
   ACT.kneel = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'kneel'; e.poseT = 0; sfx('kneel_down'); job(b, (j, dt) => (j.t += dt) >= 0.3); };
   ACT.lie = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'lie'; e.poseT = 0; sfx('st_collapse'); job(b, (j, dt) => (j.t += dt) >= 0.35); };
-  ACT.stand = (b, who) => { const e = find(who); if (e) e.pose = null; };
+  ACT.stand = (b, who) => {
+    const e = find(who); if (!e) return;
+    if (e.pose === 'sit' || e.pose === 'floor') e.rise214 = { s: e.pose === 'sit' && e.seat ? e.seat : { x: e.x, y: e.y, gy: 1, h: 1, k: 'floor' }, t: 0, dur: 0.22 };
+    e.pose = null; e.seat = null;
+  };
   ACT.glow = (b, who, c, sec) => {
     const e = find(who); if (!e) return;
     S.fx = S.fx.filter((m) => !(m.k === 'glow' && m.e === e));
@@ -7333,7 +7387,7 @@ const Stage140 = (function () {
       const LV = (V && V.live && V.live[S.scene]) || {};
       const part = (fn) => { if (!fn) return; g.save(); try { fn(g, now()); } catch (e) { Dbg.err(e, 'v196live'); } finally { g.restore(); } };
       part(LV.back);
-      for (const e of this.list().slice().sort((a, b) => a.y - b.y)) { g.save(); try { Sim.drawEntity(g, e, min); } finally { g.restore(); } }
+      for (const e of this.list().slice().sort((a, b) => Seat214.z(a) - Seat214.z(b))) { g.save(); try { Sim.drawEntity(g, e, min); } finally { g.restore(); } }
       part(LV.front);
     },
     // 灶台旁：掌勺的人站 cookPos，旁邊再空一格
@@ -7355,7 +7409,7 @@ const Stage140 = (function () {
         return busy ? { x: 112, y: 156 } : { x: d.x, y: d.y };
       };
       if (!S.on) {
-        S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look && !away(e.id))).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true }));   // v161：已經出門的人不上場
+        S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look && !away(e.id))).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true })).map((e) => resume214(e, home(e.id)));   // v161：已經出門的人不上場
         if (!S.ents.some((e) => e.id === 'player') && typeof LOOKS !== 'undefined') { const p = stand(); S.ents.push(mk('player', p.x, p.y, { home: true })); }
         S.scene = 'f1'; S.batches = []; S.emotes = []; S.fade = null; S.upstairs = null; S.min = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.relPl161 = false;
       } else {
@@ -7397,16 +7451,19 @@ const Stage140 = (function () {
           if (!h || !h.look || (place && h.id in place) || away(h.id)) continue;   // v161：出門的人不回到原位
           const o = old.find((e) => e.id && e.id === h.id);
           keep.push(o ? Object.assign(o, { x: h.x, y: h.y, path: [], act: h.act, alpha: 1, leaving: false, rel: false, fly: 0 }) : mk(h.id, h.x, h.y, { look: h.look, act: h.act, phase: h.phase, home: true }));
+          resume214(keep[keep.length - 1], h);
         }
       }
       if (place) for (const id in place) {
         const p = spot(place[id], id) || spot('mid');
         const o = old.find((e) => e.id === id);
         const e = o ? Object.assign(o, { x: p.x, y: p.y, path: [], act: null, alpha: 1, leaving: false, fly: 0 }) : mk(id, p.x, p.y);
-        keep.push(e);
+        if (e.pose === 'sit' || e.pose === 'floor') { e.pose = null; e.seat = null; }   // v214：椅子留在原本的場景
+        keep.push(e); e.born = now();
       }
       for (const e of keep) e.sc = name;
       S.ents = keep; S.emotes = []; S.crowd = null;   // v149：換場景，路人不跟過去
+      if (place) for (const id in place) { const q = place[id] && place[id].pose; if (/^(floor|sit(Low|Edge|Own)?)$/.test(q || '')) ACT[q]({ jobs: [] }, id); }   // v214：站位裡寫了坐法的人，畫面亮起來就已經坐好
       S.props = S.props.filter((m) => keep.includes(m.e)); S.fx = S.fx.filter((m) => !m.e || keep.includes(m.e));   // v198：沒跟過去的人，手上的東西也不留在畫面上
     },
     // 跑一批動作；全部做完呼叫 cb
@@ -7504,6 +7561,7 @@ const Stage140 = (function () {
       if (S.flash && (S.flash.t += dtAll) >= S.flash.dur) S.flash = null;
       for (const e of S.ents) {
         if (e.pose) e.poseT = (e.poseT || 0) + dtAll;
+        if (e.rise214) { e.rise214.t += dtAll; if (e.rise214.t >= e.rise214.dur || e.moving || e.path.length) e.rise214 = null; }
         if (e.bendT > 0 && (e.bendT -= dtAll) <= 0) { e.bendT = 0; e.bend = 0; }
       }
       if (S.settle) this.settleStep();
@@ -7529,8 +7587,9 @@ const Stage140 = (function () {
       this.comeBack();
       for (const e of S.ents) {
         if (e.gone) continue;
-        e.pose = null; e.dx = 0; e.dy = 0; e.bend = 0; e.bendT = 0;   // v142：跪著、倒著的人站起來
         const h = e.id ? home(e.id) : null;
+        if (!(e.pose === 'sit' && h && h.seat214 && dist(e, h) <= 1)) e.pose = null;   // v214：本來就坐在桌邊的人繼續坐著
+        e.dx = 0; e.dy = 0; e.bend = 0; e.bendT = 0;   // v142：跪著、倒著的人站起來
         if (h) { if (dist(e, h) > 1) walkTo(e, h, { run: dist(e, h) > 120 }); }
         else if (!e.leaving && !e.keep && S.scene === 'f1') {
           // v147：住在客棧的人（少掌櫃、夥伴）不走出店門：白天下田的從灶房後門去田裡、出門採集的才走大門，其他（休息、晚上回房）上樓
@@ -7659,8 +7718,9 @@ const Stage140 = (function () {
     },
     // v142：跪下、倒下時頭往下移了多少（說話框、符號、手上的東西跟著）
     lift(e) {
-      const k = Math.min(1, (e.poseT || 0) / 0.25);
-      return (e.dy || 0) + (e.pose === 'kneel' ? R(2 * k) + R(k) : e.pose === 'lie' ? R(13 * k) : 0) + (e.bend && !e.bendHead ? e.bend : 0);
+      if (e.rise214) { const u = Math.max(0, 1 - e.rise214.t / e.rise214.dur); return (e.dy || 0) + R(Seat214.dy(e.rise214.s) * u); }
+      const k = Math.min(1, (e.poseT || 0) / (e.pose === 'sit' || e.pose === 'floor' ? Seat214.DUR : 0.25));
+      return (e.dy || 0) + (e.pose === 'kneel' ? R(2 * k) + R(k) : e.pose === 'lie' ? R(13 * k) : e.pose === 'floor' ? R(3 * k) : e.pose === 'sit' && e.seat ? R(Seat214.dy(e.seat) * k) : 0) + (e.bend && !e.bendHead ? e.bend : 0);
     },
     // 臉上的符號：淚（兩邊眼角往下掉）、汗（額頭邊一滴往下滑）
     faceFx(g, m, x, y) {
@@ -7849,8 +7909,18 @@ const Stage140 = (function () {
       if (e.look && e.look.prop197) { g.save(); try { return Village141.prop197(g, e); } finally { g.restore(); } }   // v198：淡入的時候會改透明度，畫完要改回來，不然後面的人跟著變淡   // v197：放在地上的東西（art-08 的 v197festbg）
       if (e.litter != null) return Stage140.litterFx(g, e);   // v184
       if (e.look && e.look.beast157) { const f = (Village141.beast198 || {})[e.look.beast157]; if (f ? f(g, e) : Beast157.draw(g, e)) return; }   // v157：演出裡的駱駝（art-08 的 v157camel）
-      if ((e.pose || e.bendT) && (e.moving || (e.path && e.path.length))) { e.pose = null; if (e.bendT) { e.bendT = 0; e.bend = 0; } }   // v142：一走動就站起來
+      if ((e.pose || e.bendT || e.rise214) && (e.moving || (e.path && e.path.length))) { e.pose = null; e.seat = null; e.rise214 = null; if (e.bendT) { e.bendT = 0; e.bend = 0; } }   // v142：一走動就站起來
       const flip = e.face === -1, dx = e.dx || 0, dy = e.dy || 0;
+      // v214：坐在椅子上、盤腿坐在地上、還有起身的過渡（art-09 的 Seat214）。被挪開的人就不是坐著了
+      if (e.pose === 'sit' && (!e.seat || Math.abs(e.x - e.seat.x) > 1.5 || Math.abs(e.y - e.seat.y) > 1.5)) { e.pose = null; e.seat = null; }
+      if (e.pose === 'sit' || e.pose === 'floor' || e.rise214) {
+        if (e.alpha != null && e.alpha <= 0) return;
+        const rs = e.rise214, s = rs ? rs.s : e.pose === 'sit' ? e.seat : { x: e.x, y: e.y, gy: 1, h: 1, k: 'floor' };
+        const k = rs ? Math.max(0, 1 - rs.t / rs.dur) : Math.min(1, (e.poseT || 0) / Seat214.DUR);
+        g.save();
+        try { g.translate(dx, dy); Seat214.draw(g, e, s, k, rs ? null : () => de0.apply(this, arguments)); } finally { g.restore(); }
+        return;
+      }
       if (!flip && !dx && !dy && !e.pose && !e.bend) return de0.apply(this, arguments);
       const x = R(e.x), y = R(e.y);
       g.save();

@@ -253,13 +253,14 @@ const NightPlace = {
   // people：[{ id, spot, act }]，照順序排；先讓每個人試自己那一區的位置，剩下的找最近的空地
   place(people, tables, stoves) {
     const seats = [];
-    for (let k = 0; k < 8; k++) for (const t of tables) if (k < t.seats) seats.push(Sim.seatPos(t, k));
+    for (let k = 0; k < 8; k++) for (const t of tables) if (k < t.seats) seats.push(Seat214.table(t, k));   // v214：座位帶著坐法（art-09）
     const placed = [], pos = new Map();
     const ok = (e) => placed.every(o => !this.hit(e, o));
-    const prefs = p => p.spot === 'table' || !NIGHT_SPOTS[p.spot] ? seats : NIGHT_SPOTS[p.spot];
+    // v214：坐在桌邊的是能坐著做的事；打鐵、踏步畫符這種站著做的，找大堂裡的空地，不站在凳子上
+    const prefs = p => p.spot !== 'table' && NIGHT_SPOTS[p.spot] ? NIGHT_SPOTS[p.spot] : !p.act || Seat214.SITS[p.act] ? seats : NIGHT_SPOTS.open;
     for (const p of people) {
       const bx = this.box(p.act);
-      for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx }; if (ok(e) && (prefs(p) === seats || !this.onTable(s.x, s.y, tables))) { placed.push(e); pos.set(p, e); break; } }
+      for (const s of prefs(p)) { const e = { x: s.x, y: s.y, bx, seat: s.k ? s : null }; if (ok(e) && (prefs(p) === seats || !this.onTable(s.x, s.y, tables))) { placed.push(e); pos.set(p, e); break; } }
     }
     const grid = this.grid(tables, stoves);
     for (const p of people) {
@@ -1240,7 +1241,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         const pos = NightPlace.place(people, tables, State.level().stoves || 1);
         for (const p of people) {
           const e = pos.get(p);
-          if (e) list.push({ id: p.id, look: LOOKS[p.id], x: e.x, y: e.y, moving: false, phase: Math.random() * 10, act: p.act });
+          if (e) list.push({ id: p.id, look: LOOKS[p.id], x: e.x, y: e.y, moving: false, phase: Math.random() * 10, act: p.act, seat214: e.seat || undefined });
         }
         this.idleWorkers = list;
       } else if (Array.isArray(this.idleWorkers)) {

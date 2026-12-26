@@ -101,10 +101,11 @@ const SIDE_VEIL = {
 if (typeof GenderText !== 'undefined') GenderText.add(SIDE_VEIL);
 
 const Veil = {
+  NONE: '該四處打聽打聽了。',   // 沒有寫提示的步驟。只給任務卡用，不演也不記（story-09 的 Hint100.check）
   on(q) { return q.kind === 'side' || q.kind === 'main'; },
   text(q, s) {
     const i = q.steps.indexOf(s), v = SIDE_VEIL[q.id] && SIDE_VEIL[q.id][i];
-    return v || '該四處打聽打聽了。';
+    return (typeof v === 'function' ? v() : v) || Veil.NONE;   // v214：字會跟著進度變的寫成函式（honors.js 的 MAIN_VEIL.m2）
   },
   // 支線的步驟清單：做完的照常顯示，下一步給提示，其餘一律「？？？」
   stepsHTML(q, st) {
@@ -127,6 +128,7 @@ const Veil = {
       if (typeof Hint100 === 'undefined' || !G || !G.story || !G.story.hint100) return false;
       if (!Hint100.quests().includes(q)) return false;
       const j = q.steps.indexOf(s);
+      if (s.told) return false;   // v214：由劇情本身交代的步驟，不用等提示的小劇情
       return j > 0 && j === Hint100.pending(q) && !G.story.hint100[q.id + ':' + j];
     } catch (e) { Dbg.err(e, 'v161veil'); return false; }
   },

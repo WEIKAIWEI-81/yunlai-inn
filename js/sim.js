@@ -1253,7 +1253,15 @@ const Sim = {
     const sl = SCENE.slots ? SCENE.slots(G.innLevel) : SCENE.tableSlots;
     const tables0 = live ? this.tables : State.level().tables.map((seats, i) => ({ x: sl[i].x, y: sl[i].y, seats, dirty: false }));
     const tables = tables0.filter(t => (t.x >= F2) === v2);
-    const items = tables.map(t => ({ y: t.y, draw: () => drawTable(g, t) }));
+    // v214：每張凳子照自己的前後畫，桌子後面那一排的人就會坐在凳子前面、桌子後面（下半身自然藏在桌面後）
+    const items = [], stoolLv = SCENE.lux || 1;
+    for (const t of tables) {
+      items.push({ y: t.y, draw: () => drawTable(g, t, true) });
+      for (let k = 0; k < t.seats; k++) {
+        const q = this.seatPos(t, k);
+        if (q) items.push({ y: q.y - 0.5, draw: () => Inn201.stool(g, q.x - 3, q.y - (t.seats <= 4 && k >= 2 ? 3 : 2), stoolLv) });
+      }
+    }
     if (decor.plant) for (const p of Plant159.spots(v2)) items.push({ y: p.y, draw: () => Plant159.draw(g, p.x, p.y, DecorLv.lvOf(decor.plant, 'plant')) });   // v159：盆景跟人、桌子一起排前後
     for (const it of Stage.items(g, v2)) items.push(it);   // v159：表演台也一起排前後
     if (!v2) {   // v160：一樓的櫃檯、屏風也一起排前後（站在後面的人被擋住，sprites.js 的 drawInnCounter／drawInnScreen）
@@ -1269,7 +1277,7 @@ const Sim = {
       ents0.push(...opts.idleWorkers);
     }
     const ents = ents0.filter(e => (e.x >= F2) === v2);
-    ents.forEach(e => items.push({ y: e.y, draw: () => this.drawEntity(g, e, min) }));
+    ents.forEach(e => items.push({ y: Seat214.z(e), draw: () => this.drawEntity(g, e, min) }));   // v214：坐在桌子後面那一排的人，畫在凳子前面
     items.sort((a, b) => a.y - b.y);
     if (v2) { g.save(); g.translate(-F2, 0); }
     try {   // 中途出錯也要把二樓的平移還原
@@ -1336,6 +1344,7 @@ const Sim = {
     const beat = (ANIM.t + off) * rate, phase = Math.floor(beat) % 4;
     // v191：客人站著、坐著等、吃飯都有自己的小動作
     if (e.party && !e.moving && !(e.carry && e.carry.length) && Move191.guest(g, e)) return;
+    if (Seat214.cur && Idle55.draw(g, e, 'still', ANIM.t + off)) return;   // v214：坐著的人，腿另外畫
     let img = spr.idle;
     let bob = 0;
     if (e.moving) {

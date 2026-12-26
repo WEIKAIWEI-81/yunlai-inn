@@ -290,7 +290,8 @@ const QUESTS = [
       { text: '找到將軍家書', done: () => Story.f('generalLetter'), hint: '聽過守墓人講古後，在古墓第 3 層「墓園深處」或第 4 層「亂葬崗」尋找' },
       { text: '讓殭屍王安息', done: () => Story.boss('zombieking'), hint: '古墓最深處「將軍墳堂」；陵墓石門的封印要等七月中元過後（八月起）才會鬆動。先念出將軍家書再迎戰，結果最好' },
       // v213（作者 2026-12-26）：打倒殭屍王的時候沒帶沈硯，案子還不算完：沈硯會來找少掌櫃，帶他去一趟將軍陵墓才結束（story-11 的 Case202）
-      { text: '和沈硯去將軍陵墓找那五個樵夫', done: () => Case202.shen(), show: () => Case202.stepOn(),
+      //   told：下一步由沈硯自己來說（m2_ask213），不另外演提示
+      { text: '和沈硯去將軍陵墓找那五個樵夫', told: true, done: () => Case202.shen(), show: () => Case202.stepOn(),
         get hint() { return Story.f('m2Ask') ? '帶沈硯再去一次荒山古墓，走到「將軍陵墓」' : '五個樵夫還沒有下落，先回客棧等沈硯的消息'; } },
     ],
     result: () => !Story.boss('zombieking') || Case202.pending() ? null : Story.f('letterRead') && Case202.shen() ? 'best' : 'good',

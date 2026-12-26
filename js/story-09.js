@@ -158,7 +158,7 @@ const Hint100 = {
   // 今天早上的提示裡，有沒有真的有人出來說話的（只看，不記成演過）：main.js 的 Game.beginDay 用它決定畫面要不要放大
   live() {
     const H = Hint100.H(); if (!H) return false;
-    return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !H[k] && Hint100.voices(k, null).some(L => Fit190.scene(L)) && !Seen197.hint(q, Hint100.voices(k, null)); });
+    return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !q.steps[j].told && !H[k] && Hint100.voices(k, null).some(L => Fit190.scene(L)) && !Seen197.hint(q, Hint100.voices(k, null)); });
   },
   // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
   check(prev) {
@@ -170,7 +170,7 @@ const Hint100 = {
       const j = Hint100.pending(q); if (j < 0) continue;
       const k = q.id + ':' + j;
       if (H[k]) continue;
-      if (j === 0) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代
+      if (j === 0 || q.steps[j].told) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代；v214：步驟寫 told 的也是
       // v140：寫成在客棧裡說的話（inn: true），在祕境裡不演，留到早上在客棧演
       if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
       // v175（作者 2026-12-21）：出門前就在客棧走到的步驟（例如當晚聽完殷照夜的話），不在祕境裡突然演，留到早上
@@ -178,6 +178,7 @@ const Hint100 = {
       const V = Hint100.voices(k, party), L = V[0] || null, V0 = L ? V : Hint100.voices(k, party, true);
       if (!L && party && HINT100_SCENE[k]) continue;   // 祕境裡說話的人沒跟來：留到早上在客棧演
       H[k] = 1;
+      if (!L && Veil.text(q, q.steps[j]) === Veil.NONE) continue;   // v214：沒有寫提示的步驟，不演那句跟任務無關的「該四處打聽打聽了」
       // v197：支線的提示，前幾輪演過同一段就不再演，記進那條支線的對話，跳一行通知
       if (Seen197.hint(q, V0)) { Hint100.log('q:' + q.id, V0[0]); Seen197.hintNote(q); continue; }
       items.push({ k, q, V, L: L || Hint100.lines(q.name, Veil.text(q, q.steps[j])) });
@@ -684,6 +685,7 @@ const Arrive123 = {
   //   e.btn（例如「記下來，回去告訴獵妖人」）變成最後一句底下的選項
   play(r, e, next) {
     const done = () => { if (next) next(); };
+    const pre = Talk42.safe(() => Talk42.sigAll());
     try { e.now(); } catch (err) { console.error(err); }
     Explore.log(`✦ ${e.title}：${e.log || e.text}`, 'event');
     if (!Arrive123.ui()) return done();
@@ -698,6 +700,7 @@ const Arrive123 = {
         if (e.after) { try { return e.after(fin); } catch (err) { console.error(err); } }
         fin();
       };
+      Talk42.arrive(e, pre);   // v214：跟任務有關的，這段話也記進對話紀錄
       const ev = { title: e.title, text: e.text, choices: e.btn ? [{ text: e.btn, fn: () => '' }] : [] };
       try { Talk159.play(ev, after); } catch (err) { Dbg.err(err, 'Arrive123.play'); after(); }
     };

@@ -2455,3 +2455,260 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     },
     seam: (g) => { for (let y = 0; y < 180; y++) for (let i = 0; i < 32; i++) { const u = i / 31; dot(g, 12 + i, y, tone(JADE.map((c) => P().mix(c, '#2a1c54', 0.42)), 5.6 - Math.abs(u - 0.28) * 5.4 + (P().vnoise(i * 0.12, y * 0.05, 4) - 0.5) * 1.2, i, y)); } for (const y of [20, 148]) { rr(g, 9, y, 38, 8, JADE[3]); rr(g, 9, y, 38, 1, JADE[6]); rr(g, 9, y + 7, 38, 1, JADE[0]); rr(g, 9, y + 3, 38, 2, GOLD[2]); rr(g, 9, y + 3, 18, 1, GOLD[4]); } for (let y = 40; y < 140; y++) { const b = Math.cos(y * 0.075); if (b > -0.2) for (let k = -3; k < 4; k++) dot(g, R0(28 + Math.sin(y * 0.075) * 13) + k, y, flat(PINK.map((c) => P().mix(c, '#2a1c54', 0.35)), 2.6 - k * 0.4 - ((y + k) % 4 === 0 ? 1 : 0))); } } });
 })();
+
+;
+// ===== [v214seat] 坐姿：真的坐在椅子上，和盤腿坐在地上 =====
+// 用途：作者 2026-12-26「『坐下』的動作請改進，讓人物是真的坐著，例如客棧裡跟坐在後院的這個椅子上。席地而坐則是另外的動作」。
+//   以前劇情裡的坐下跟跪下是同一個姿勢（kneel），店裡的客人、夜裡圍著桌子的夥伴、後院歇著的人則是直直站在凳子上。
+//   ・Seat214.draw(g, e, 座位, 做到幾成, 原本的畫法)：腰以下換成坐著的大腿、小腿、鞋，臉、頭髮、手上的動作照原本的畫法（眨眼、呼吸、吃飯、打算盤都在）。
+//     原本的畫法（Idle55.draw、Life32.drawAct、Move191.upper）看到 Seat214.cur 就只畫胸口以上、不畫腳和影子、不自己翻面。
+//   ・座位：{ x, y } 人的位置（跟站著一樣是腳底）、gy 鞋底在 y 下面幾點、h 大腿底下到鞋底幾點（椅子越高越大）、
+//     k 坐法（'side' 側坐，腿朝 f 那一邊；'front' 正面坐；'floor' 盤腿坐在地上）、f 腿朝哪邊（1 右、-1 左）、
+//     z 排前後用的 y（坐在桌子後面那一排的人要畫在凳子前面）、own 自己帶一張小凳子、hang 腳懸空（屋簷、船邊，沒有影子）。
+//   ・誰會坐：店裡的客人（Seat214.of）、夜裡在桌邊的夥伴和後院石凳上的人（名單裡的 e.seat214）、劇情裡的 ['sit', 誰] 和 ['floor', 誰]（art-07 的 v140stage）。
+//   ・新的場景有椅子：在 Seat214.PLACE 加一行，劇情裡的 ['sit', 誰] 就會自己找到。
+const Seat214 = {
+  cur: null,   // 正在畫哪一個座位上的人
+  DUR: 0.32,   // 坐下來的過渡時間（秒）
+  // 坐著也能做的招牌動作；其他的（練劍、打鐵、撒網……）要站起來
+  SITS: { gobble: 1, pipa: 1, gavel: 1, brew: 1, abacus: 1, beads: 1, carve: 1, foxfire: 1, sprout: 1, mirror: 1, jar: 1, hourglass: 1, gear: 1, taste: 1, pound: 1, lantern: 1, bell: 1, juggle: 1, stir: 1, e_rice191: 1, e_pick191: 1, e_cup191: 1, g4polish: 1, mend: 1 },
+  // 腰以下的樣子，字母跟人物圖一樣（charPalette），每排 18 個字（第 9 欄對準人物中心 x）。
+  // 身體照原本的人物圖畫到第 13 列（保留胸口、手臂、長髮與腰帶），蓋在 lap0 上面，大腿、小腿和鞋照 Q 版二頭身比例接在腰下。
+  LOW: {
+    side: {
+      lap0: '....kLcccccLLk....',
+      lap1: '....kLccccLLck....',
+      knee: '....kCCk..kPpk....',
+      under: '....kCCk..kCck....',
+      shin: '..........kPpk....',
+      shoe: '..........oFFfo...',
+      shoeUp: '..........oFfo....',
+    },
+    front: {
+      lap0: '...kLLccccccLLk...',
+      lap1: '...kLccCkkCccLk...',
+      under: '....kCCk..kCCk....',
+      shin: '.....kPk..kPk.....',
+      shoe: '....oFfo..ofFo....',
+    },
+    low: [
+      '...kLLccccccLLk...',
+      '...kCCpk..kpCCk...',
+      '....oFfo..ofFo....',
+    ],
+    edge: {
+      0: ['....kLccccccLk....', '....kLLcCCcLLk....', '.....kPk..kPk.....', '.....oFo..oFo.....'],
+      L: ['....kLccccccLk....', '....kLLcCCcLLk....', '.....oFo..kPk.....', '..........oFo.....'],
+      R: ['....kLccccccLk....', '....kLLcCCcLLk....', '.....kPk..oFo.....', '.....oFo..........'],
+    },
+    floor: [
+      '...kLLccccccLLk...',
+      '...kCCcPppPcCCk...',
+      '....kkofFFfokk....',
+    ],
+  },
+  lowH(s) {
+    if (s.k === 'floor' || s.k === 'low') return 3;
+    if (s.k === 'edge') return 4;
+    return Math.max(4, Math.min(6, s.h || 4));
+  },
+  low(look, id, k, h, swing) {
+    const sw = swing || 0;
+    const key = 'seat214:' + (id || '') + ':' + k + h + ':' + sw + ':' + JSON.stringify(look);
+    if (PX.cache.has(key)) return PX.cache.get(key);
+    const L = Seat214.LOW[k] || Seat214.LOW.front;
+    let rows;
+    if (k === 'floor' || k === 'low') rows = L;
+    else if (k === 'edge') rows = L[sw] || L[0];
+    else {
+      const H = Math.max(4, Math.min(6, h || 4));
+      if (k === 'side') {
+        rows = H <= 4
+          ? [L.lap0, L.lap1, sw ? L.under : L.knee, sw ? L.shoeUp : L.shoe]
+          : [L.lap0, L.lap1, L.under, ...Array(H - 4).fill(L.shin), sw ? L.shoeUp : L.shoe];
+      } else {
+        rows = H <= 4
+          ? [L.lap0, L.lap1, L.shin, L.shoe]
+          : [L.lap0, L.lap1, L.under, ...Array(H - 4).fill(L.shin), L.shoe];
+        if (sw === 'L' || sw === 'R') {
+          rows = rows.slice();
+          const a = rows[rows.length - 2], b = rows[rows.length - 1];
+          rows[rows.length - 2] = sw === 'L' ? '....oFfo' + a.slice(8) : a.slice(0, 10) + 'ofFo....';
+          rows[rows.length - 1] = sw === 'L' ? '........' + b.slice(8) : b.slice(0, 10) + '........';
+        }
+      }
+    }
+    const c = PX.fromRows(rows.map((r) => r.slice(0, 18).padEnd(18, '.')), charPalette(look, id || undefined));
+    PX.cache.set(key, c);
+    return c;
+  },
+  // 上半身（第 0～13 列，第 13 列疊在 lap0 上）往下移幾點（跟站著比）
+  dy(s) { return (s.gy || 0) + 5 - Seat214.lowH(s); },
+  // 排前後用的 y
+  z(e) { const s = e && (e.pose === 'sit' ? e.seat : Seat214.of(e)); return s && s.z != null ? s.z : e.y; },
+  // 桌子 t 的第 k 個座位。左右兩張和八人圓桌斜側側坐、朝著桌子；上下的正面坐（桌子與凳子在 Sim.draw 分開排前後，上面那排的人下半身自然藏在桌面後面）
+  table(t, k) {
+    const q = Sim.seatPos(t, k); if (!q) return null;
+    const side = k < 2 || (t.seats >= 8 && k >= 4), back = q.y < t.y;
+    return { x: q.x, y: q.y, gy: back && t.seats < 8 ? 3 : 2, h: 4, k: side ? 'side' : 'front', f: q.x > t.x ? -1 : 1, t: 1 };
+  },
+  // 平常（不是演劇情的時候）這個人坐在哪裡；沒有坐著就是 null
+  of(e) {
+    if (!e || e.st140 || e.moving || (e.path && e.path.length) || (e.carry && e.carry.length)) return null;
+    const h = e.seat214;
+    if (h && Math.abs(e.x - h.x) < 1.5 && Math.abs(e.y - h.y) < 1.5) return h;
+    const p = e.party, t = p && p.table;
+    if (!t || (p.state !== 'ordering' && p.state !== 'waitFood' && p.state !== 'eating')) return null;
+    const c = e._st214;
+    if (c && c.t === t && c.x === e.x && c.y === e.y) return c.s;
+    let s = null;
+    for (let k = 0; k < t.seats && !s; k++) { const q = Sim.seatPos(t, k); if (q && Math.abs(q.x - e.x) < 3 && Math.abs(q.y - e.y) < 3) s = Seat214.table(t, k); }
+    e._st214 = { t, x: e.x, y: e.y, s };
+    return s;
+  },
+  // 背景裡畫好的椅子（桌子旁邊的不用寫）
+  PLACE: {
+    rest: () => (G && G.innLevel >= 2 ? [{ x: 268, y: 118, gy: 0, h: 5, k: 'side', f: 1 }, { x: 300, y: 118, gy: 0, h: 5, k: 'side', f: -1 }] : [{ x: 284, y: 112, gy: 0, h: 5, k: 'front' }]),
+    autumn_peak: () => [[134, 157, 1], [142, 168, 1], [165, 172, 0], [188, 168, -1], [196, 157, -1]].map(([x, y, f]) => ({ x, y: y + 5, gy: 0, h: 5, k: f ? 'side' : 'front', f: f || 1 })),
+    mk_gate: () => [{ x: 23, y: 166, gy: 1, h: 5, k: 'front' }, { x: 36, y: 166, gy: 1, h: 5, k: 'front' }, { x: 254, y: 156, gy: 0, h: 4, k: 'side', f: 1 }, { x: 298, y: 156, gy: 0, h: 4, k: 'side', f: -1 }],
+  },
+  // 搬進來的椅子：['put', 'p:stool', …] 這些道具，椅面高度與坐法
+  PROP: {
+    stool: { h: 5, k: 'side', free: 1 },
+    g4stool: { h: 5, k: 'side', free: 1 },
+    chair: { h: 6, gy: 1, k: 'front' },
+    g4chair: { h: 6, gy: -1, k: 'side', f: 1 },
+  },
+  // 這個場景的每一個座位
+  list(sc, ents) {
+    const out = [];
+    if (sc === 'f1' || sc === 'f2') { for (const t of Stage140.tablesNow()) if ((t.x >= SCENE.F2) === (sc === 'f2')) for (let k = 0; k < t.seats; k++) { const s = Seat214.table(t, k); if (s) out.push(s); } }
+    else if (Seat214.PLACE[sc]) out.push(...Seat214.PLACE[sc]());
+    for (const p of ents || []) {
+      const m = !p.gone && typeof p.id === 'string' && /^p:([a-z0-9]+)/.exec(p.id);
+      const cfg = m && (Seat214.PROP[m[1].replace(/_?\d+$/, '')] || Seat214.PROP[m[1]]);
+      if (cfg) out.push(Object.assign({ x: Math.round(p.x), y: Math.round(p.y), gy: 0, z: p.y + 0.4 }, cfg));
+    }
+    return out;
+  },
+  // 離 (x, y) 最近、還沒有人坐的椅子
+  near(sc, ents, e, x, y, r) {
+    let b = null, bd = r;
+    for (const s of Seat214.list(sc, ents)) {
+      const d = Math.hypot(s.x - x, (s.y - y) * 1.2);
+      const mine = Math.hypot(s.x - e.x, s.y - e.y) < 1.5;   // 劇情把這個人直接擺在這張椅子上：原本待命坐在這裡、還沒輪到的人不算
+      if (d <= bd && !ents.some((q) => q !== e && !q.gone && !q.leaving && !(mine && q.home && !q.acted) && !(q.path && q.path.length) && q.pose === 'sit' && q.seat && q.seat.x === s.x && q.seat.y === s.y && Math.hypot(q.x - s.x, q.y - s.y) < 3)) { b = s; bd = d; }
+    }
+    return b;
+  },
+  // 胡九娘坐著時，身後露出的蓬鬆白狐尾（原本畫在第 14～15 列，坐下時補回身後並隨呼吸微擺）
+  tail(g, look, tx, baseY, f, side, t, s) {
+    const pal = charPalette(look, 'jiu'), wag = Math.sin(t * 2.4 + s * 6) > 0.55 ? -1 : 0;
+    const dir = side ? -f : 1, ox = tx + dir * 4, oy = baseY - 5 + wag;
+    const P = (c, dx, dy) => { g.fillStyle = c; g.fillRect(ox + dx * dir, oy + dy, 1, 1); };
+    P(pal.j, 1, -1); P(pal.j, 2, -1); P(pal.j, 3, 0); P(pal.j, 3, 1); P(pal.j, 2, 2); P(pal.j, 1, 2);
+    P(pal.w, 2, 0); P(pal.a, 1, 0); P(pal.a, 2, 1); P(pal.g, 1, 1);
+  },
+  // 坐著時的自然小動作：屋脊／船邊偶爾輕輕晃腳，焦急的客人輕點一下鞋尖
+  footSwing(e, s, k) {
+    if (k < 0.92) return 0;
+    const t = typeof ANIM !== 'undefined' ? ANIM.t : (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
+    const sd = typeof Idle55 !== 'undefined' ? Idle55.seed(e) : 0.37;
+    if (s.hang && s.k === 'edge') {
+      const ph = (t + sd * 9) % 3.6;
+      if (ph < 0.45) return 'L';
+      if (ph > 1.8 && ph < 2.25) return 'R';
+      return 0;
+    }
+    if (e._i191 === 'fidget' && !s.hang && (s.k === 'front' || s.k === 'side')) {
+      const ph = (t + sd * 9) % 3.6;
+      if (ph < 0.16 || (ph > 0.34 && ph < 0.5)) return s.k === 'side' ? 'R' : (sd > 0.5 ? 'R' : 'L');
+    }
+    return 0;
+  },
+  // k：坐下去的動作做到幾成（0～1）；fn：照原本的畫法畫這個人（沒有給就畫不動的）
+  draw(g, e, s, k, fn) {
+    const R = Math.round, x = R(s.x), y0 = R(s.y), sole = y0 + (s.gy || 0), look = e.look, img = getCharSprite(look, e.id).idle;
+    const f0 = s.f === -1 ? -1 : 1;
+    const f = s.free ? (e.st140 ? (e.face === -1 ? -1 : 1) : e.flip ? -1 : f0) : f0;
+    const face = e.st140 ? (e.face === -1 ? -1 : 1) : e.flip ? -1 : e.face ? (e.face < 0 ? -1 : 1) : f;
+    const al = e.alpha != null && e.alpha < 1 ? Math.max(0, e.alpha) : 1;
+    const tx = s.k === 'side' ? x - f : x;
+    const flipAt = (px, d) => { if (d < 0) { g.translate(px * 2, 0); g.scale(-1, 1); } };
+    // 自帶小凳子：對準臀部中心 tx，凳腳跟鞋底貼齊；剛坐下時淡入
+    if (s.own) { g.globalAlpha = al * (k < 0.25 ? k / 0.25 : 1); Inn201.stool(g, tx - 3, sole - 4, 1); g.globalAlpha = 1; }
+    // 第一段（k < 0.30）：屈膝下蹲準備坐下，腰身自然重疊不露縫
+    if (k < 0.3) {
+      const u = k / 0.3, sx = R(x + (tx - x) * u), py = R(y0 + (s.hang ? 0 : Math.min(1, s.gy || 0)) * u), drop = u > 0.35 ? 1 : 0;
+      g.save();
+      try {
+        g.globalAlpha = al;
+        if (!s.hang) { g.fillStyle = 'rgba(0,0,0,0.24)'; g.fillRect(sx - 4, py - 1, 8, 2); }
+        flipAt(sx, face);
+        g.drawImage(img, 0, 13, 12, 5, sx - 6, py - 5 + drop, 12, 5 - drop);
+        g.drawImage(img, 0, 0, 12, 14, sx - 6, py - 18 + drop, 12, 14);
+      } finally { g.restore(); }
+      return;
+    }
+    // 第二～四段：整體降到椅面（無縫）→ 輕微落座緩衝 → 坐穩開始日常動作
+    const lift = k < 0.48 ? -1 : 0, settle = k >= 0.68 && k < 0.88 ? 1 : 0;
+    const dy = Seat214.dy(s), low = Seat214.low(look, e.id, s.k, s.h, Seat214.footSwing(e, s, k));
+    const upperY = y0 + dy + lift + settle, isJiu = e.id === 'jiu' || (look && look._cid === 'jiu');
+    g.save();
+    try {
+      g.globalAlpha = al;
+      if (!s.hang) {
+        g.fillStyle = 'rgba(0,0,0,0.22)';
+        if (s.k === 'floor') g.fillRect(x - 6, sole - 1, 12, 2);
+        else if (s.k === 'side') g.fillRect(x + (f > 0 ? -4 : -6), sole - 1, 10, 2);
+        else g.fillRect(x - 5, sole - 1, 10, 2);
+      }
+      if (isJiu) { const t = typeof ANIM !== 'undefined' ? ANIM.t : 0; Seat214.tail(g, look, tx, upperY, f, s.k === 'side', t, typeof Idle55 !== 'undefined' ? Idle55.seed(e) : 0.3); }
+      if (s.k === 'side') flipAt(x, f);
+      g.drawImage(low, x - 9, sole - low.height + lift);
+    } finally { g.restore(); }
+    const X = e.x, Y = e.y;
+    g.save();
+    try {
+      flipAt(tx, face);
+      if (fn && k >= 0.9 && al === 1 && !e.bend) { e.x = tx; e.y = upperY; Seat214.cur = s; fn(); }
+      else {   // 坐下途中、淡入淡出、點頭、行禮：保留胸口與腰帶（第 0～13 列）
+        const b = Math.min(2, e.bend || 0), cut = e.bendHead ? 8 : 10, t = upperY - 18;
+        g.globalAlpha = al;
+        g.drawImage(img, 0, cut, 12, 14 - cut, tx - 6, t + cut, 12, 14 - cut);
+        g.drawImage(img, 0, 0, 12, cut, tx - 6 + (b > 1 && !e.bendHead ? 1 : 0), t + b, 12, cut);
+      }
+    } finally { Seat214.cur = null; e.x = X; e.y = Y; g.restore(); }
+  },
+};
+if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {   // 排在 v44b（40 毫秒）後面、v140stage（500 毫秒）前面，跟分層表一致
+  if (typeof Sim === 'undefined' || !Sim.drawEntity) return;
+  const d0 = Layers.below('Sim.drawEntity', 'v214seat', Sim);
+  Layers.add('Sim.drawEntity', 'v214seat', function (g, e) {
+    if (Seat214.cur) return d0.apply(this, arguments);
+    if (e && !e.st140 && (e.moving || (e.path && e.path.length))) { e._wasWalk214 = true; e._sit214T = 0; return d0.apply(this, arguments); }
+    const s = Seat214.of(e);
+    if (!s || typeof getCharSprite !== 'function' || (e.alpha != null && e.alpha <= 0)) return d0.apply(this, arguments);
+    let k = 1;
+    if (e.party && !e.seat214) {
+      const t = typeof ANIM !== 'undefined' ? ANIM.t : 0;
+      if (e._wasWalk214) { e._sit214T = t; e._wasWalk214 = false; }
+      if (e._sit214T) { k = Math.min(1, Math.max(0, (t - e._sit214T) / Seat214.DUR)); if (k >= 1) e._sit214T = 0; }
+    }
+    Seat214.draw(g, e, s, k, () => d0.apply(this, arguments));
+  }, Sim);
+}, 100));
+// 坐著補網：漁網攤在腿上、拖到地上，竹梭子穿過去再拉緊。演出表寫 ['loop', 誰, 'mend']
+if (typeof Life32 !== 'undefined' && Life32.ACTS) Life32.ACTS.mend = {
+  P: 2.4,
+  body(k) { return { hide: 'LR', hy: k > 0.1 && k < 0.8 ? 1 : 0 }; },
+  front(d) {
+    const R = Math.round, k = d.k, N = '#d8d0b0', M = '#a8a084';
+    for (let y = -5; y <= 0; y++) { const x1 = y < -3 ? 9 : 10 + (y + 3) * 2; for (let x = y < -3 ? 1 : 4; x <= x1; x++) { const a = (x + y + 60) % 4 === 0, b = (x - y + 60) % 4 === 0; if (a || b) d.f(a && b ? '#f4eed4' : x > 9 ? M : N, x, y); } }
+    for (const x of [8, 12, 16]) d.f('#b8643a', x, 0, 2, 1);
+    d.arm('L', 2, -5);
+    const u = k < 0.35 ? k / 0.35 : k < 0.5 ? 1 : k < 0.7 ? 1 - (k - 0.5) / 0.2 : 0, x = 5 + R(u * 3), y = -6 - R(k >= 0.5 && k < 0.9 ? 3 * Math.sin((k - 0.5) / 0.4 * Math.PI) : 0);
+    if (y < -6) d.u('#f4eed4', x, y + 1, 1, -5 - y);
+    d.arm('R', x, y); d.u('#8a5a2c', x + 1, y, 3, 1); d.u('#d0a060', x + 1, y - 1, 2, 1);
+  },
+};

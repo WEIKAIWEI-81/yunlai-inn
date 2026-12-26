@@ -720,14 +720,16 @@ function drawLanterns(g, decor, min) {
   if (ln >= 3) drawLanternString159(g, xs, top, glow, lv, !!decor.goldsign);
 }
 
-function drawTable(g, t) {
+function drawTable(g, t, noStools) {
   const { x, y, seats, dirty } = t;
   const lv = SCENE.lux || 1;
   const w = seats >= 4 ? 26 : 20;
   g.fillStyle = 'rgba(30,12,4,0.2)'; g.fillRect(x - w / 2 + 1, y + 7, w - 2, 3); g.fillRect(x - w / 2 + 3, y + 10, w - 6, 1);   // v25：桌子的影子
-  // 凳子
-  Inn201.stool(g, x - w / 2 - 9, y + 2, lv); Inn201.stool(g, x + w / 2 + 3, y + 2, lv);
-  if (seats >= 4) { Inn201.stool(g, x - 3, y - 11, lv); Inn201.stool(g, x - 3, y + 12, lv); }
+  // 凳子（Sim.draw 會照前後分開畫，直接叫 drawTable 還是連凳子一起畫）
+  if (!noStools) {
+    Inn201.stool(g, x - w / 2 - 9, y + 2, lv); Inn201.stool(g, x + w / 2 + 3, y + 2, lv);
+    if (seats >= 4) { Inn201.stool(g, x - 3, y - 11, lv); Inn201.stool(g, x - 3, y + 12, lv); }
+  }
   if (lv >= 5 && seats >= 4) {
     // 天下名樓：大圓桌、紅桌巾、金邊
     const R = [8, 11, 12, 13, 13, 13, 13, 13, 12, 11, 8];
