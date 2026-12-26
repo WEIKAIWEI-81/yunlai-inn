@@ -4113,3 +4113,21 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 .k211-can { margin: 8px 0 4px; }
 .k211-can .k211 { margin: 0 3px 0 0; }
 .k211-who { display: block; opacity: .82; }
+
+/* ===== [v46gear] 採買頁的裝備卡（inn-03 的 Shop39.card）：名稱、能力、特性、會用的人各一列，價錢一樣寬 ===== */
+.shop-list.gr46-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.shop-item.gr46 { gap: 6px; }
+.gr46 > img { flex: none; }
+.gr46 > .btn { flex: none; min-width: 66px; padding-left: 4px; padding-right: 4px; text-align: center; white-space: nowrap; }
+.shop-item.gr46 > .gr46-m { align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.shop-item.gr46 .gr46-h { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.shop-item.gr46 .gr46-h b { display: inline-flex; align-items: center; white-space: nowrap; }
+.gr46-h .el56 { order: 1; margin: 0 0 0 4px; }
+.gr46-h .tier, .gr46-h .k211 { margin: 0; line-height: 15px; vertical-align: 0; }
+.shop-item.gr46 .gr46-st, .shop-item.fg111 .gr46-st { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 0 4px; line-height: 1.45; }
+.gr46-st > span { white-space: nowrap; }
+.gr46-st > .w { grid-column: 1 / -1; }
+.shop-item.gr46 .gr46-fx, .shop-item.fg111 .gr46-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+.gr46-fx .tr130 { margin: 0; }
+/* 冶煉清單：誰換上會變強（inn-06 的 Forge.upHTML） */
+.shop-item small.fg111-up, .b49-head small.fg111-up { display: block; color: #2f6b2a; font-weight: 700; }

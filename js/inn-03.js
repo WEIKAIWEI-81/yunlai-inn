@@ -782,6 +782,22 @@ const Shop39 = {
   },
   icon(kind, d) { try { return kind === 'weapon' ? Armory.icon(d) : kind === 'trinket' ? Gear.icon(d) : Armor.icon(d); } catch (e) { return ''; } },
   stat(kind, d) { try { return kind === 'weapon' ? Armory.statText(d) : kind === 'trinket' ? Gear.statText(d) : Armor.statText(d); } catch (e) { return ''; } },
+  // 能力排成固定寬的格子、特性標籤另起一列（採買頁的裝備卡、冶煉頁的圖紙共用）；tail 接在特性後面
+  rows(kind, d, tail = '') {
+    const fx = Gear105.chips(d), all = Shop39.stat(kind, d);
+    const st = (fx && all.endsWith(fx) ? all.slice(0, -fx.length) : all).split('・').filter(Boolean);
+    return `<small class="gr46-st">${st.map(t => `<span${/^\S\S [-+]?\d+%?$/.test(t) ? '' : ' class="w"'}>${t}</span>`).join('')}</small>${fx || tail ? `<small class="gr46-fx">${fx}${tail}</small>` : ''}`;
+  },
+  // 採買頁的裝備卡（鐵匠鋪、量身打造、飾品攤、防具鋪、行商共用）：一列只放一種東西，每張卡的順序都一樣
+  //   名稱和標籤／能力（一格一項，上下對齊）／特性和持有幾件／會用的人；右邊是價錢。
+  //   名稱外面用 span，屬性方塊（ui-05 的 UI100.place）才找得到名稱；排在名稱後面是樣式做的（extra.css 的 gr46）
+  card(kind, d, o) {
+    const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';
+    return `<div class="shop-item gr46">${Shop39.icon(kind, d)}<div class="gr46-m"${Armory.tip(d)}>
+      <span class="gr46-h"><b>${o.pre || ''}${d.name}</b>${Tier.badge(d.tier)}${kind === 'weapon' && d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</span>
+      ${Shop39.rows(kind, d, o.own ? `<span>持有 ${o.own}</span>` : '')}
+      ${kind === 'weapon' ? Gear211.usersHTML(d) : ''}</div>${o.btn}</div>`;
+  },
   buyMerchant() {
     const x = G.market && G.market.gear39; if (!x || x.sold || G.money < x.price) return false;
     G.money -= x.price; x.sold = true;
@@ -793,7 +809,7 @@ const Shop39 = {
   merchantHTML() {
     const x = G.market && G.market.gear39; if (!x) return '';
     const d = Shop39.defs[x.kind]()[x.id]; if (!d) return '';
-    return `<h3>行商・稀世${Shop39.KIND_NAME[x.kind]}</h3><div class="shop-list"><div class="shop-item">${Shop39.icon(x.kind, d)}<div><b>${Shop39.KIND_NAME[x.kind]}・${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(d.tier) : ''}<small>${Shop39.stat(x.kind, d)}</small></div><button class="btn sm" data-act="buyGear39" ${x.sold || G.money < x.price ? 'disabled' : ''}>${x.sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button></div></div>`;
+    return `<h3>行商・稀世${Shop39.KIND_NAME[x.kind]}</h3><div class="shop-list gr46-list">${Shop39.card(x.kind, d, { btn: `<button class="btn sm" data-act="buyGear39" ${x.sold || G.money < x.price ? 'disabled' : ''}>${x.sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button>` })}</div>`;
   },
 };
 

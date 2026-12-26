@@ -274,9 +274,9 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const h = tm0.apply(this, arguments);
       const rows = Armor.shopList().map(t => {
         const d = ARMORS[t];
-        return `<div class="shop-item">${Armor.icon(d)}<div${Armory.tip(d)}><b>防具・${d.name}</b>${Tier.badge(d.tier)}<small>${Armor.statText(d)}${Armor.owned(t) ? `・持有 ${Armor.owned(t)}` : ''}</small></div><button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button></div>`;
+        return Shop39.card('armor', d, { own: Armor.owned(t), btn: `<button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button>` });
       }).join('');
-      return h + `<h3 title="每人可穿一件">防具鋪</h3><div class="shop-list">${rows}</div>`;
+      return h + `<h3 title="每人可穿一件">防具鋪</h3><div class="shop-list gr46-list">${rows}</div>`;
     }, UI);
   }
 });

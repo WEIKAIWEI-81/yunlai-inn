@@ -1858,11 +1858,13 @@ const EL56 = {
     '萬劍歸宗': 'wu', '無名一劍': 'wu', '破甲錘': 'wu', '劍氣縱橫': 'wu', '飛刀': 'wu', '菜刀快斬': 'wu', '見招拆招': 'wu',
   },
   // ---------- 兵器 ----------
+  // 2026-12-26（作者）：凡品、良品的木太多，八件兵器換了屬性：這裡的開光符 peachcharm（仙），其他在 battle-11 的 GEAR211。防具留木，不然荒山古墓前兩層會變很難
+  // 全部兵器加防具的比例（作者 2026-12-26）：無 20%、木火水土雷合起來 60%（各 21 件）、仙 10%、魔 10%。頭目大多耐無，所以無多放在凡品到珍品。加裝備或換屬性時照這個比例
   WEAPON: {
-    ironsword: 'wu', pudao: 'wu', huntbow: 'mu', peachcharm: 'mu', bronzebell: 'xian',
+    ironsword: 'wu', pudao: 'wu', huntbow: 'mu', peachcharm: 'xian', bronzebell: 'xian',
     greensword: 'mu', gauntlet: 'tu', dateCharm: 'jin', ironbow: 'mu', shanhammer: 'tu',
     qiushui: 'shui', zidian: 'jin', xuanhammer: 'tu', meteordart: 'huo', jadefan: 'xian',
-    hanguang: 'shui', jiuxiao: 'jin', zhenhai: 'shui', fengling: 'huo',
+    hanguang: 'wu', jiuxiao: 'jin', zhenhai: 'shui', fengling: 'huo',
     taie: 'huo', hunyuan: 'xian', lingxiao: 'mu', zhenyue: 'tu',
     wuming: 'wu', guanhong: 'mo', xuanji: 'xian', jiaowei: 'mu', wanzhong: 'xian',
     qinglan: 'mu', songfeng: 'jin', jiuwei: 'huo', bailian: 'huo', chuanyun: 'mu', zhenlang: 'shui',
@@ -1870,7 +1872,7 @@ const EL56 = {
   },
   // ---------- 防具 ----------
   ARMOR: {
-    copperring: 'wu', leather: 'mu', softarmor: 'mu', chainmail: 'jin', heartmirror: 'xian', scalemail: 'shui',
+    copperring: 'wu', leather: 'mu', softarmor: 'mu', chainmail: 'jin', heartmirror: 'wu', scalemail: 'shui',
     cloudrobe: 'xian', tortoise: 'shui', coldiron: 'tu', silkguard: 'mu', jadeshroud: 'tu', mingwang: 'huo',
   },
 
