@@ -1492,10 +1492,10 @@ const Explore = {
     g.translate(sx, sy);
     g.drawImage(bg.c, 0, 0);
     const t = Explore.t;
-    Explore.cam.dx = 0; Explore.cam.walk = Explore.cam.pan = false;
+    Explore.cam.dx = 0; Explore.cam.walk = Explore.cam.pan = false; Explore.cam.L = null;
     { const dk = Explore.deco[fid]; if (dk) { try { dk(g, t); } catch (e) { Dbg.err(e, 'Explore.deco'); } } }
     // 光源（v180：走進王房的鏡頭推過去時，這一層的燈火先不畫）
-    const lamps = Far180.walking() || Explore.cam.pan ? [] : bg.L;
+    const lamps = Far180.walking() || Explore.cam.pan ? [] : Explore.cam.L || bg.L;
     g.save();
     g.globalCompositeOperation = 'lighter';
     for (const L of lamps) {
@@ -1895,8 +1895,8 @@ Object.assign(Explore, {
   sfx: [], sparks: [], castSeq: 0,
   // 戰鬥站位：第 i 個人貼圖的左邊 x（貼圖寬 24）。v59：整排往後退 20，跟妖物拉開一點距離（原本 46）
   PX0: 26,
-  // cam：劇情的鏡頭（v195look，art-08 的 Explore.deco.q5）。dx 整隊往左右移幾格、walk 正在走、pan 鏡頭正在轉。每一格畫背景之前歸零
-  cam: { dx: 0, walk: false, pan: false },
+  // cam：劇情的鏡頭（v195look，art-08 的 Nail212）。dx 整隊往左右移幾格、walk 正在走、pan 鏡頭正在轉、L 這一格的燈火（v212：鎮脈釘的另一頭有自己的燈，null 就用背景的）。每一格畫背景之前歸零
+  cam: { dx: 0, walk: false, pan: false, L: null },
   px(i) { return Explore.PX0 + i * 30 + Explore.cam.dx; },
   memPos(id) { const r = Explore.run, i = Math.max(0, r ? r.party.indexOf(id) : 0); return { x: Explore.px(i) + 12, y: 148 }; },
   foePos(tg) {

@@ -360,6 +360,80 @@
 })();
 
 ;
+// ===== [v212cam] 鎮脈釘的鏡頭：轉到同一層的另一頭，看石柱被壓回去 =====
+// 用途：v195look 給「地火」寫的，v212nail 起六根共用。地火的圖在下面的 [v156place]，另外五根的圖在 art-09 的 [v212nail]
+//   石柱不在頭目站的那張圖上，在同一層的「另一頭」。走進來、打王、平常的對話都是原本的背景；
+//   播到 look 那一句時，鏡頭往右轉過去，隊伍從左邊走進新的畫面站好；對話結束再淡回原本的背景
+// ・add(樓層, o)：boss 頭目、look 轉鏡頭的句子、sink 把石柱壓回去的句子、
+//     far(g, t, s, o) 畫另一頭（s 是 0 歪著～1 插好；t 是 null 就畫不會動的）、near(g, t) 原本那張背景上會動的東西、seam() 兩張圖接縫擋在鏡頭前面的柱子、
+//     push 大家走過去的句子、to 走到哪裡（最前面那個人的右邊 x）、pull 拉住鐵鍊往後退的句子、pullBy 退幾格、haul 用力時再往哪邊挪幾格、lamps() 另一頭的燈火、thud 插到底時震一下、still 靜態圖（Scene30）也畫另一頭、hold 對話結束淡回去的時候停在最後一格
+// ・prog(名稱, 句子, 秒數, 時間)：唸到那一句以後走了多少（0～1）；還沒唸到是 0，這段對話沒有那一句是 -1
+const Nail212 = (() => {
+  const T = {}, since = {}, R0 = Math.round, LOOK = { wait: 0.25, pan: 1.5, inAt: 1.15, walk: 1.1, back: 0.6, off: 150 };
+  const find = (L, re) => (Array.isArray(L) ? L.findIndex((l) => Array.isArray(l) && typeof l[1] === 'string' && re.test(l[1])) : -1);
+  const prog = (key, re, dur, t) => {
+    const d = UI.dlg, at = d ? find(d.lines, re) : -1;
+    if (at < 0 || d.i < at) { delete since[key]; return at < 0 ? -1 : 0; }
+    if (since[key] == null || t < since[key]) since[key] = t;
+    return Math.min(1, (t - since[key]) / dur);
+  };
+  // 0：歪著、被頂出來；1：插好了
+  const state = (id, t) => {
+    const o = T[id], p = prog(id + ':sink', o.sink, o.dur || 1.8, t); if (p >= 0) return p;
+    const pd = Saga52.pend;   // 頭目倒下以後、插釘那一段還沒開始播（先停一下看倒下的樣子）
+    if (pd && find(pd.after, o.sink) >= 0) return 0;
+    return G.dungeon.bosses[o.boss] ? 1 : 0;
+  };
+  let buf = null;
+  const deco = (id) => {
+    const o = T[id]; let lookT = null, lookEnd = null, lookRun = null, hit = false;
+    return (g, t, force) => {
+      if (force) return o.still ? o.far(g, t, 1, o) : o.near && o.near(g, t, force);
+      const r = Explore.run, d = UI.dlg, b = r && r.battle, C = Explore.cam, at = d ? find(d.lines, o.look) : -1;
+      const want = at >= 0 && d.i >= at && !(b && b.hp > 0) && !(r && r.encounter);
+      if (r !== lookRun) { lookRun = r; lookT = lookEnd = null; }
+      if (want) { if (lookT == null || lookEnd != null) { lookT = t; lookEnd = null; } }
+      else if (lookT != null && lookEnd == null) lookEnd = t;
+      if (lookEnd != null && t - lookEnd >= LOOK.back) lookT = lookEnd = null;
+      if (lookT == null) { if (o.near) o.near(g, t); return; }
+      if (!buf) buf = PX.canvas(320, 180).getContext('2d');
+      // 走到石柱旁邊，跟著石柱一起用力。reach 走到了沒（0～1，走到之前石柱不會動）；hand 最前面那個人的手、held 正拉著鐵鍊（劍心那一根）
+      const walkUp = !!o.push && !!d && find(d.lines, o.push) >= 0;   // 這段對話裡有沒有走過去的句子（姜鐵兒打隕鐵鐵心那一段沒有，石柱照原本插好的樣子）
+      let q = 0, D = 0, hx = 0;
+      if (walkUp && t - lookT >= LOOK.inAt + LOOK.walk) {
+        hx = Explore.PX0 + ((r && r.party ? r.party.length : 1) - 1) * 30 + 24; D = Math.max(0, o.to - hx);
+        q = Math.max(0, prog(id + ':push', o.push, 0.35 + D / 120, t));
+      }
+      o.reach = q;
+      const s = walkUp && q < 1 ? 0 : state(id, t), back = q >= 1 && o.pull ? Math.max(0, prog(id + ':pull', o.pull, 0.7, t)) : 0;
+      const near = q > 0 ? R0(D * q + (o.pullBy || 0) * back + (o.haul || 0) * s) + (s > 0 && s < 1 ? R0(Math.sin(t * 11)) : 0) : null;
+      o.hand = hx + (near || 0); o.held = back > 0.15;
+      if (!(o.hold && lookEnd != null)) o.far(buf, t, s, o);
+      if (lookEnd != null) {   // 說完了：淡回原本的背景
+        if (o.near) o.near(g, t);
+        g.save(); try { g.globalAlpha = 1 - (t - lookEnd) / LOOK.back; g.drawImage(buf.canvas, 0, 0); } finally { g.restore(); }
+        return;
+      }
+      const e = t - lookT, k0 = Math.max(0, Math.min(1, (e - LOOK.wait) / LOOK.pan)), off = R0(320 * k0 * k0 * (3 - 2 * k0));
+      // 隊伍：先跟著原本的畫面退到左邊外面，再從左邊走進來
+      const p = (e - LOOK.inAt) / LOOK.walk;
+      C.dx = p >= 1 ? 0 : p > 0 ? -R0(LOOK.off * (1 - p)) : -Math.min(LOOK.off, off);
+      C.walk = p > 0 && p < 1;
+      if (near != null) { C.dx = near; if (q < 1 || (back > 0 && back < 1) || (o.pull && s > 0 && s < 1)) C.walk = true; }
+      if (o.thud) { if (s >= 1 && !hit && prog(id + ':sink', o.sink, o.dur || 1.8, t) >= 1) Explore.shake = 0.3; hit = s >= 1; }
+      if (off >= 320) { g.drawImage(buf.canvas, 0, 0); C.L = o.lamps ? o.lamps(id) : null; return; }
+      if (off <= 0) { if (o.near) o.near(g, t); return; }
+      C.pan = true;
+      g.save();
+      try { g.translate(-off, 0); g.drawImage(Explore.bgFor(id).c, 0, 0); if (o.near) o.near(g, t); } finally { g.restore(); }
+      g.drawImage(buf.canvas, 320 - off, 0);
+      g.drawImage(o.seam(), 320 - off - 28, 0);
+    };
+  };
+  // near 沒寫的話，用這一層原本登記的（各層的動態背景）
+  const add = (id, o) => { if (!o.near) o.near = Explore.deco[id] || null; T[id] = o; Explore.deco[id] = deco(id); };
+  return { T, add, prog, state, find, LOOK };
+})();
 // ===== [v156place] 劇情演到客棧外面的其他地方：仙脈井、縣衙公堂、桃溪小船、三孔橋等十四張圖，加上借祕境背景的兩個地方 =====
 // 用途：2026-12-19 使用者要求「所有劇情如果需要的背景，都請一並繪製」：原本走出店門、對著空大堂講完的劇情，改到那個地方演
 // - Village141.paint 登記的新場景（有白天、夜裡兩張的照劇情時辰挑；地底和屋裡只有一張）：
@@ -1141,22 +1215,6 @@
   //   ・石魔還沒倒下：石柱歪向左邊、半截被頂出地面，柱腳的縫冒淡青色的氣（nd-5-3「整天靠著一根石柱不動」、nd-5-4「歪向一邊，有半截已經被頂出了地面」）
   //   ・插釘那一段（nd-5-4、青苗那一版）播到「石柱一寸一寸地沉回地裡」：石柱慢慢推正、沉回去，青氣停掉
   //   ・之後一直是插好的樣子，跟客棧演出用的 lava 場景同一張；血手廚魔在熔岩深淵那段的圖（Scene30）也照這樣畫
-  const SINK_RE = /石柱一寸一寸地沉回地裡/;
-  let sinkT = null;
-  const sinkAt = (L) => (Array.isArray(L) ? L.findIndex((l) => Array.isArray(l) && typeof l[1] === 'string' && SINK_RE.test(l[1])) : -1);
-  // 0：歪著、被頂出來；1：插好了
-  const pillarState = (t) => {
-    const d = UI.dlg, at = d ? sinkAt(d.lines) : -1;
-    if (at >= 0) {
-      if (d.i < at) { sinkT = null; return 0; }
-      if (sinkT == null) sinkT = t;
-      return Math.min(1, (t - sinkT) / 1.8);
-    }
-    sinkT = null;
-    const pd = Saga52.pend;   // 石魔倒下以後、插釘那一段還沒開始播（先停一下看倒下的樣子）
-    if (pd && sinkAt(pd.after) >= 0) return 0;
-    return G.dungeon.bosses.lavagolem ? 1 : 0;
-  };
   // v173c：石山上兩道熔岩的流動（路線是 art-04 q5 記下的 Explore.q5fall）：亮紋和暗紋一段一段往下走，流進河裡的地方一閃一閃、濺起火星
   const lavaFlow = (g, t, F = Explore.q5fall) => {
     if (!F) return;
@@ -1178,13 +1236,9 @@
     } finally { g.restore(); }
   };
   // v195look（作者 2026-12-23「先不顯示地火那一張，打敗以後感覺人物往另一個地方看去，換成地火那一張」）：
-  //   石柱在深淵的另一頭，跟石魔站的地方不是同一張圖。走進來、打王、平常的對話都是原本的背景；
-  //   播到「往另一頭看去」那幾句（LOOK_RE）時，鏡頭往右轉過去，隊伍從左邊走進新的畫面站好；對話結束再淡回原本的背景。
+  //   石柱在深淵的另一頭，跟石魔站的地方不是同一張圖。鏡頭怎麼轉寫在上面的 Nail212（六根鎮脈釘共用）。
   //   另一頭的圖用同一套畫法換亂數重畫再左右翻過來，接縫那裡有一根黑曜石柱擋在鏡頭前面。
-  //   force：劇情用的靜態圖（Scene30）直接畫另一頭
-  const LOOK_RE = /往深淵的另一頭看去|底下的地火慢慢靜了下來|地火燒得又穩又白/;
-  const LOOK = { wait: 0.25, pan: 1.5, inAt: 1.15, walk: 1.1, back: 0.6, off: 150 };
-  let far = null, buf = null, edge = null, lookT = null, lookEnd = null, lookRun = null;
+  let far = null, edge = null;
   // 另一頭的背景（沒有石柱），記住它自己那兩道熔岩的路線
   const farSide = () => {
     if (far) return far;
@@ -1192,11 +1246,11 @@
     try { FLOOR_ART.q5(g, exRand('q5far')); far = { c, F: Explore.q5fall }; } finally { Explore.q5fall = F0; }
     return far;
   };
-  const drawFar = (g, t) => {
+  const drawFar = (g, t, s = 1) => {
     const f = farSide();
     g.save();
     try { g.translate(320, 0); g.scale(-1, 1); g.drawImage(f.c, 0, 0); if (t != null) lavaFlow(g, t, f.F); } finally { g.restore(); }
-    if (t == null) firePillar(g); else pillarDraw(g, t, 1);
+    if (t == null) firePillar(g); else pillarDraw(g, t, s);
   };
   // 接縫的黑曜石柱：中間暗，兩邊被熔岩照亮一條，越靠近河面越亮
   const seam = () => {
@@ -1211,42 +1265,13 @@
     }
     return edge;
   };
-  Explore.deco.q5 = (g, t, force) => {
-    if (force) return drawFar(g, t);
-    const r = Explore.run, d = UI.dlg, b = r && r.battle;
-    const at = d && Array.isArray(d.lines) ? d.lines.findIndex((l) => Array.isArray(l) && typeof l[1] === 'string' && LOOK_RE.test(l[1])) : -1;
-    const want = at >= 0 && d.i >= at && !(b && b.hp > 0) && !(r && r.encounter);
-    if (r !== lookRun) { lookRun = r; lookT = lookEnd = null; }
-    if (want) { if (lookT == null || lookEnd != null) { lookT = t; lookEnd = null; } }
-    else if (lookT != null && lookEnd == null) lookEnd = t;
-    if (lookEnd != null && t - lookEnd >= LOOK.back) lookT = lookEnd = null;
-    lavaFlow(g, t);
-    if (lookT == null) return;
-    if (!buf) buf = PX.canvas(320, 180).getContext('2d');
-    drawFar(buf, t);
-    if (lookEnd != null) {   // 說完了：淡回原本的背景
-      g.save(); try { g.globalAlpha = 1 - (t - lookEnd) / LOOK.back; g.drawImage(buf.canvas, 0, 0); } finally { g.restore(); }
-      return;
-    }
-    const e = t - lookT, k0 = Math.max(0, Math.min(1, (e - LOOK.wait) / LOOK.pan)), off = R0(320 * k0 * k0 * (3 - 2 * k0)), C = Explore.cam;
-    // 隊伍：先跟著原本的畫面退到左邊外面，再從左邊走進來
-    const p = (e - LOOK.inAt) / LOOK.walk;
-    C.dx = p >= 1 ? 0 : p > 0 ? -R0(LOOK.off * (1 - p)) : -Math.min(LOOK.off, off);
-    C.walk = p > 0 && p < 1;
-    if (off >= 320) { g.drawImage(buf.canvas, 0, 0); return; }
-    if (off <= 0) return;
-    C.pan = true;
-    g.save();
-    try { g.translate(-off, 0); g.drawImage(Explore.bgFor('q5').c, 0, 0); lavaFlow(g, t); } finally { g.restore(); }
-    g.drawImage(buf.canvas, 320 - off, 0);
-    g.drawImage(seam(), 320 - off - 28, 0);
-  };
-  const pillarDraw = (g, t, al) => {
-    const s = pillarState(t), src = nailSrc();
+  Nail212.add('q5', { boss: 'lavagolem', look: /往深淵的另一頭看去|底下的地火慢慢靜了下來|地火燒得又穩又白/, sink: /石柱一寸一寸地沉回地裡/, push: /你一走近，手心就燙|倒下來就麻煩了/, to: 208, haul: 4, thud: true, far: drawFar, near: (g, t) => lavaFlow(g, t), seam, still: true });
+  const pillarDraw = (g, t, s) => {
+    const src = nailSrc();
     if (s >= 1) {   // 插好了：碑心的字一明一暗
       firePillar(g);
       g.save();
-      try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.13 + 0.13 * Math.sin(t * 2.2)) * al; g.drawImage(src.shaft, ...NAIL.face, ...NAIL.face); } finally { g.restore(); }
+      try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.13 + 0.13 * Math.sin(t * 2.2); g.drawImage(src.shaft, ...NAIL.face, ...NAIL.face); } finally { g.restore(); }
       return;
     }
     // 歪著：越高的地方往左偏越多，柱腳不動；平常埋在地裡的那一截被頂了出來
@@ -1257,10 +1282,10 @@
     const a = 1 - s;
     g.save();
     try {
-      g.globalAlpha = 0.7 * a * al; rr(g, 227, 150, 28, 1, '#8ff0e0');
+      g.globalAlpha = 0.7 * a; rr(g, 227, 150, 28, 1, '#8ff0e0');
       for (let i = 0; i < 7; i++) {
         const ph = (t * 0.55 + i / 7) % 1, x = 229 + ((i * 9) % 24) + Math.round(Math.sin(t * 2 + i) * 2), y = 150 - Math.round(ph * 34);
-        g.globalAlpha = (1 - ph) * 0.65 * a * al; rr(g, x, y, 1, 2, '#a8fff0');
+        g.globalAlpha = (1 - ph) * 0.65 * a; rr(g, x, y, 1, 2, '#a8fff0');
       }
     } finally { g.restore(); }
   };
@@ -3547,47 +3572,121 @@ if (typeof window !== 'undefined') window.Move191 = Move191;
 // ---------- 人物（v191）：身體、頭髮、衣襬跟著動作一段一段動 ----------
 //  人物圖是 12×18 格，直接一橫排一橫排挪：頭那邊挪得多、腳踩在原地，頭髮和衣襬比身體慢半拍。
 //  p 的單位是半格：sh 上身往前傾（負的往後仰）、ux 腰以上整塊平移、y 離地（負的往上）、cr 往下蹲、hy 低頭、
-//  lx／rx 左右腳挪開、ly／ry 左右腳抬起、hr 頭髮往後飄、hm 衣襬往後飄、ph 飄動的相位
+//  lx／rx 左右腳挪開、ly／ry 左右腳抬起、hr 頭髮往後飄、hm 衣襬往後飄、hw／mw 頭髮、衣襬來回擺多少、ph 擺到哪裡
+//  頭髮、衣襬的飄動（2026-12-26 作者說人物邊緣的線和點一直飄來飄去，像雜點）：
+//  ・原本把每一排最外面三格硬拉長、縮短，描邊忽粗忽細，臉頰、劍柄、藥箱也被拉到，而且每一排各跳各的
+//  ・現在看圖的字母格（PX.fromRows 記的 _rows）：只挪頭髮和衣襬最外面那一道描邊，空出來的用旁邊的顏色補，
+//    描邊永遠一格寬；整束頭髮、整片衣襬一起擺，越靠近尾端挪得越多。拼好的圖留著重複用（swing）
+//  ・新的人物圖一定要用 PX.fromRows／fromWide 做，才看得到字母格；看不到的就不飄，照原圖畫
 Object.assign(Move191, {
+  // 字母格，左右各多 2 欄
+  grid(img) { return img._g16 || (img._g16 = img._wide ? img._wide._rows : (img._rows || []).map((r) => `..${r}..`)); },
+  // 會飄的是哪幾排：[左, 右]，每一邊是 { 第幾排: { i 描邊離邊上幾欄, n 描邊幾格寬, room 往裡最多縮幾格, k 飄多少, hem 是衣襬, out 只往外飄, free 裡面是空的（馬尾的尖端） } }；
+  // low：蹲低的姿勢，衣襬落在第 16 排。外面擋著手、兵器、配件的那一排不列，才不會一起跳
+  locks(img) {
+    if (img._locks) return img._locks;
+    const G = Move191.grid(img), out = img._locks = [{}, {}];
+    if (G.length !== 18 || G[0].length !== 16) return out;
+    const face = G.findIndex((r) => /[sS]/.test(r));   // 臉從哪一排開始
+    let hb = 16; while (hb > 12 && /[pPfF]/.test(G[hb])) hb--;   // 衣襬最下面那一排
+    out.low = hb === 16;
+    out.forEach((L, S) => {
+      const at = (r, i) => (G[r] && G[r][S ? 15 - i : i]) || '.', edge = (r) => { let i = 0; while (i < 16 && at(r, i) === '.') i++; return i; };
+      const hair = (r) => { const i = edge(r); return at(r, i) === 'q' && 'hHZ'.includes(at(r, i + 1)) && (r < face || /[^.qhHZ]/.test(G[r])); };   // 鬍子那一排整排都是毛，不算
+      // 頭髮：從頭頂往下找到臉旁邊的最後一排
+      let e = -1; for (let r = 2; r < 15; r++) { if (hair(r)) e = r; else if (e >= 0 && 'dsS'.includes(at(r, edge(r)))) break; }
+      if (e >= 0) {
+        const i0 = edge(e), i1 = edge(e + 1), tie = i1 === i0 && at(e + 1, i0) === 'k' && 'bBaADg'.includes(at(e + 1, i0 + 1)) && at(e + 1, i0 + 2) === 'k';   // tie：髮尾綁著帶子
+        const tip = at(e + 1, i1) === 'q' && i1 - i0 <= 1, last = tip || tie ? e + 1 : e;
+        if (last - face >= 3) {   // 長髮、馬尾：尾端下面空著才會擺
+          let t0 = e; while (hair(t0 - 1)) t0--;
+          const root = Math.max(face, t0 - 1);
+          if (tie || at(last + 1, edge(last)) === '.') for (let r = root + 1; r <= last; r++) L[r] = { i: edge(r), n: 1, room: r > e ? 0 : 1, k: (r - root) / (last - root), free: at(r, edge(r) + 1) === '.' };
+        } else if (e <= face && 'dsS'.includes(at(e + 1, i1))) for (let r = e; r > e - 2 && hair(r) && edge(r) === i0; r--) L[r] = { i: i0, n: 1, room: 0, k: 0.24, out: 1 };   // 短髮
+      }
+      // 衣襬：腰帶以下兩排
+      for (let j = 0; j < 2; j++) {
+        const r = hb - j, i = edge(r); let n = 0, room = 0;
+        while ('ko'.includes(at(r, i + n))) n++;
+        if (!n || n > 2 || (j && /^[^ko]*[ko]+[^bB]?[bB]/.test(G[r]))) break;
+        while (room < 2 && 'cCLKwWDbB'.includes(at(r, i + n + room))) room++;
+        if (!room) break;
+        L[r] = { i, n, room, k: j ? 0.6 : 1, hem: 1 };
+      }
+    });
+    return out;
+  },
+  // 頭髮飄 a 點、衣襬飄 b 點（正的往左）的人物圖，一格 s 點、16 欄寬；沒有東西要動就回傳 null
+  SWING: new Map(), sid: 0,
+  swing(img, s, a, b) {
+    if (!a && !b) return null;
+    const T = Move191.SWING, key = `${img._sid || (img._sid = ++Move191.sid)},${s},${a},${b}`;
+    if (T.has(key)) return T.get(key);
+    const G = Move191.grid(img), E = Move191.locks(img), D = [{}, {}], W = 16 * s;
+    let any = false, c = null;
+    E.forEach((L, S) => {
+      for (const r in L) {
+        const q = L[r], v = (q.hem ? b : a) * q.k, o = (v < 0 ? -Math.round(-v) : Math.round(v)) * (S ? -1 : 1);   // 正的往外
+        D[S][r] = o > 0 ? Math.min(o, q.i * s) : q.out ? 0 : -Math.min(-o, q.room * s);
+        if (D[S][r]) any = true;
+      }
+    });
+    if (any) {
+      // 每一排挪好以後佔到哪些點
+      const cov = G.map((row, r) => {
+        const m = new Uint8Array(W); for (let i = 0; i < 16; i++) if (row[i] !== '.') m.fill(1, i * s, i * s + s);
+        const l = D[0][r] || 0, q = D[1][r] || 0;
+        if (l) { const x = E[0][r].i * s; if (l > 0) { m.fill(1, x - l, x); if (E[0][r].free) m.fill(0, x + s - l, x + s); } else m.fill(0, x, x - l); }
+        if (q) { const x = W - E[1][r].i * s; if (q > 0) { m.fill(1, x, x + q); if (E[1][r].free) m.fill(0, x - s, x - s + q); } else m.fill(0, x + q, x); }
+        return m;
+      });
+      const src = img._wide || PX.canvas(16, 18); if (!img._wide) src.getContext('2d').drawImage(img, 2, 0);
+      c = PX.canvas(W, 18 * s); const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      for (let r = 0; r < 18; r++) {
+        const l = D[0][r] || 0, q = D[1][r] || 0, A = E[0][r], B = E[1][r], y = r * s, c0 = l ? A.i + A.n : 0, c1 = q ? 16 - B.i - B.n : 16;
+        g.drawImage(src, c0, r, c1 - c0, 1, c0 * s, y, (c1 - c0) * s, s);
+        // 空出來的那一段用裡面的顏色；上面或下面露在外面有一整格寬，就畫成描邊
+        const fill = (x0, x1, line, inner) => {
+          const open = (x) => !(cov[r - 1] && cov[r - 1][x]) || !(cov[r + 1] && cov[r + 1][x]), ok = 'hHZcCLKwWDbB'.includes(G[r][inner]);
+          for (let x = x0, z; x < x1; x = z) { const o = open(x); z = x + 1; while (z < x1 && open(z) === o) z++; g.drawImage(src, !ok || (o && z - x >= s) ? line : inner, r, 1, 1, x, y, z - x, s); }
+        };
+        if (l) { if (l > 0 && !A.free) fill(c0 * s - l, c0 * s, c0 - 1, c0); g.drawImage(src, A.i, r, A.n, 1, A.i * s - l, y, A.n * s, s); }
+        if (q) { if (q > 0 && !B.free) fill(c1 * s, c1 * s + q, c1, c1 - 1); g.drawImage(src, c1, r, B.n, 1, c1 * s + q, y, B.n * s, s); }
+      }
+    }
+    if (T.size > 800) T.clear();   // 客人的長相有幾千種，全部留著會吃掉太多記憶體
+    T.set(key, c); return c;
+  },
   strips(draw, img, x, y, s, p) {
     const R = Math.round, u = s / 2, v = (n) => R((n || 0) * u) || 0, Y = y + v(p.y), cr = v(p.cr), hy = v(p.hy), ph = p.ph || 0;
-    // 腳
-    draw(img, 0, 16, 6, 2, x + v(p.lx), Y + 16 * s - v(p.ly), 6 * s, 2 * s);
-    draw(img, 6, 16, 6, 2, x + 6 * s + v(p.rx), Y + 16 * s - v(p.ry), 6 * s, 2 * s);
+    // 頭髮、衣襬現在飄幾點：先取整再分給每一排，整束才會一起動
+    const far = (n) => Math.max(-2 * s, Math.min(2 * s, n < 0 ? -R(-n * u) : R(n * u)));
+    const sw = Move191.swing(img, s, far((p.hr || 0) + (p.hw || 0) * Math.sin(ph)), far((p.hm || 0) + (p.mw || 0) * Math.sin(ph * 0.9 + 1)));
+    const big = sw || img._wide, e = sw ? s : 1, low = Move191.locks(img).low ? 1 : 0;
+    // r 排起的 n 排，左上角放在 (X, Y1)，畫成 H 高
+    const put = (r, n, X, Y1, H) => { if (big) draw(big, 0, r * e, 16 * e, n * e, X - 2 * s, Y1, 16 * s, H); else draw(img, 0, r, 12, n, X, Y1, 12 * s, H); };
+    // 腳（蹲低的姿勢第 16 排是衣襬，不跟著腳走）
+    const f = 16 + low;
+    draw(img, 0, f, 6, 18 - f, x + v(p.lx), Y + f * s - v(p.ly), 6 * s, (18 - f) * s);
+    draw(img, 6, f, 6, 18 - f, x + 6 * s + v(p.rx), Y + f * s - v(p.ry), 6 * s, (18 - f) * s);
+    if (low) put(16, 1, x, Y + 16 * s, s);
     // 身體（10～15 排）和頭（0～9 排），由下往上，挪位置跟下面一排不同時也不會露出縫
-    // 位移相同的幾排併成一塊畫（v201：畫面一樣，畫的次數剩三分之一）：X1、y1、o1 是這一塊的位置和飄動，H 是高度，n 是幾排
-    let X1 = 0, y1 = 0, o1 = 0, H = 0, n = 0;
-    const put = (r) => {
-      if (!o1) { draw(img, 0, r, 12, n, X1, y1, 12 * s, H); return; }
-      const a = 3 * s + o1, b = 3 * s - o1;   // 左邊三格往後拉長（或縮短），右邊三格跟著縮短（或拉長）
-      if (a > 0) draw(img, 0, r, 3, n, X1 - o1, y1, a, H);
-      draw(img, 3, r, 6, n, X1 + 3 * s, y1, 6 * s, H);
-      if (b > 0) draw(img, 9, r, 3, n, X1 + 9 * s, y1, b, H);
-    };
+    // 位移相同的幾排併成一塊畫（v201：畫面一樣，畫的次數剩三分之一）：X1、y1 是這一塊的位置，H 是高度，n 是幾排
+    let X1 = 0, y1 = 0, H = 0, n = 0;
     for (let r = 15; r >= 0; r--) {
       const head = r < 10, X = x + v((r < 13 ? p.ux || 0 : 0) + (p.sh || 0) * Math.min(1, (16 - r) / 13)), yy = Y + r * s + cr + (head ? hy : 0);
       const h = s + (r === 15 && cr < 0 ? -cr : 0) + (r === 9 && hy < 0 ? -hy : 0);
-      // 髮尾、衣襬：越下面飄得越多，一排一排錯開才像波浪
-      let f = 0;
-      if (r >= 4 && r < 10) f = (p.hr || 0) * (r - 3) / 6 + (p.hw || 0) * Math.sin(ph - r * 0.7);
-      else if (r >= 12) f = (p.hm || 0) * (r - 11) / 4 + (p.mw || 0) * Math.sin(ph * 0.9 - r * 0.8 + 1);
-      const o = Math.max(-2 * s, Math.min(2 * s, R(f * u)));
-      if (n && X === X1 && o === o1 && h === s && H === n * s && yy === y1 - s) { y1 = yy; H += s; n++; continue; }
-      if (n) put(r + 1);
-      X1 = X; y1 = yy; o1 = o; H = h; n = 1;
+      if (n && X === X1 && h === s && H === n * s && yy === y1 - s) { y1 = yy; H += s; n++; continue; }
+      if (n) put(r + 1, n, X1, y1, H);
+      X1 = X; y1 = yy; H = h; n = 1;
     }
-    put(0);
+    put(0, n, X1, y1, H);
   },
   // 只畫腰以上（1 倍大小，腳另外畫）：客棧的待命和日常動作用
   upper(g, img, x, y, hx, hy, f) {
-    // 由下往上：衣襬（14、15 排）、腰身（10～13）、髮尾（7～9）、頭（0～6），沒在飄的跟旁邊併成一塊
-    const part = (r, n, X, Y, o) => {
-      if (!o) { g.drawImage(img, 0, r, 12, n, X, Y + r, 12, n); return; }
-      g.drawImage(img, 0, r, 3, n, X - o, Y + r, 3 + o, n); g.drawImage(img, 3, r, 6, n, X + 3, Y + r, 6, n); g.drawImage(img, 9, r, 3, n, X + 9, Y + r, 3 - o, n);
-    };
-    const a = Math.round((f.hr || 0) / 2), b = Math.round((f.hm || 0) / 2);
-    if (b) { part(14, 2, x, y, b); part(10, 4, x, y, 0); } else part(10, 6, x, y, 0);
-    if (a) { part(7, 3, x + hx, y + hy, a); part(0, 7, x + hx, y + hy, 0); } else part(0, 10, x + hx, y + hy, 0);
+    const sw = Move191.swing(img, 1, Math.round((f.hr || 0) / 2), Math.round((f.hm || 0) / 2)), q = sw || img, m = sw ? 2 : 0, w = 12 + 2 * m;
+    g.drawImage(q, 0, 10, w, 6, x - m, y + 10, w, 6);             // 身體
+    g.drawImage(q, 0, 0, w, 10, x - m + hx, y + hy, w, 10);       // 頭
   },
   // 肩膀那一排挪了多少（手臂和兵器要跟著走）
   armOff(p, s) { const u = s / 2, R = Math.round; return [R(((p.ux || 0) + (p.sh || 0) * 5 / 13) * u) || 0, (R((p.y || 0) * u) + R((p.cr || 0) * u)) || 0]; },
@@ -3665,7 +3764,7 @@ Object.assign(Move191, {
   HURT: { sh: [[0, 0], [0.18, -5], [0.5, -3], [1, 0]], cr: [[0, 0], [0.3, 2], [1, 0]], lx: [[0, 0], [0.25, -2], [1, 0]], hr: [[0, 0], [0.2, -4], [0.6, 1], [1, 0]], hm: [[0, 0], [0.25, -3], [0.65, 1], [1, 0]] },
   DODGE: { sh: [[0, 0], [0.35, -4], [0.7, -2], [1, 0]], cr: [[0, 0], [0.3, 1], [0.75, 2], [1, 0]], lx: [[0, 0], [0.4, -2], [1, 0]], ry: [[0, 0], [0.35, 3], [0.7, 0], [1, 0]], hr: [[0, 0], [0.3, -4], [0.75, 2], [1, 0]], hm: [[0, 0], [0.35, -4], [0.8, 2], [1, 0]] },
   // 站著：呼吸、衣服輕輕晃
-  breathe(t, n) { return { cr: Math.sin(t * 2 + n) > 0.25 ? 1 : 0, hw: 0.6, mw: 0.62 + 0.3 * Math.sin(t * 0.7 + n), ph: t * 2.6 + n * 2 }; },
+  breathe(t, n) { return { cr: Math.sin(t * 2 + n) > 0.25 ? 1 : 0, hw: 0.8, mw: 0.8, ph: t * 2.2 + n * 2 }; },
 
   // 隊員這一刻的身體。walk 是走路的拍子（0～4），不在走就是 -1
   man(id, n, walk) {
@@ -3673,7 +3772,7 @@ Object.assign(Move191, {
     const t = Move191.now(), A = Explore.anim || {}, p = Move191.breathe(t, n * 1.7);
     if (walk >= 0) {   // 一步拆成四拍：踩下去、抬腳、換腳
       const w = Math.floor(walk) % 4, q = walk % 1;
-      p.cr = w % 2 ? (q < 0.5 ? 1 : 0) : 0; p.sh = 1.4; p.hr = 1.4 + Math.sin(walk * Math.PI); p.hm = 1.5 + 1.2 * Math.sin(walk * Math.PI / 2);
+      p.cr = w % 2 ? (q < 0.5 ? 1 : 0) : 0; p.sh = 1.4; p.hw = p.mw = 0; p.hr = 1.5 + 0.7 * Math.sin(walk * Math.PI); p.hm = 1.5 + 0.8 * Math.sin(walk * Math.PI / 2);   // 頭髮、衣襬跟著踏步的拍子甩，不另外晃
       if (w === 0) { p.ry = Math.sin(q * Math.PI) * 2; p.rx = q * 2 - 1; } else if (w === 2) { p.ly = Math.sin(q * Math.PI) * 2; p.lx = q * 2 - 1; }
       return p;
     }
@@ -3701,7 +3800,9 @@ Object.assign(Move191, {
   foe(g, x, d, s, main, enc) {
     const t = Move191.now(), n = (x && x.slot != null ? x.slot + 1 : 0) * 1.9 + 0.6, p = Move191.breathe(t, n);
     const q = x && !enc ? Move191.dying(x, main) || Move191.frame(x, main) : null, m = Move191.foeMotion(x, d);
-    let st = { m, ph: 'wind', k: 0.04 + 0.05 * Math.sin(t * 2 + n) }, ph = 'idle';
+    // 站著：手臂和兵器用蓄力最開頭的樣子，跟著呼吸一次動一下（2026-12-26：原本慢慢來回，手臂、護手、尖端各跳各的）。
+    // rest：只是站著，不要畫蓄力時身邊的聚氣點和腳下的光（以前一直都在，像有點和線在旁邊飄）
+    let st = { m, ph: 'wind', k: p.cr ? 0.09 : 0.01, rest: true }, ph = 'idle';
     if (q && (q.pose === 'wind' || q.pose === 'atk')) {
       const s0 = Move191.st.get(x); st = { m, ph: q.pose === 'wind' ? 'wind' : 'act', k: q.pose === 'atk' && s0 && s0.pose ? Math.min(1, (t - s0.t0) / Move191.D.atk) : q.i / (Move191.N[q.pose] - 1) };
       ph = st.ph; p.cr = 0; Move191.pose(p, st);
@@ -3718,7 +3819,7 @@ Object.assign(Move191, {
   innWalk(g, e, img, x, y, beat) {
     const t = ANIM.t, L = e._w191 || (e._w191 = { x: e.x, y: e.y, d: 0, t }), w = Math.floor(beat) % 4, q = beat % 1;
     if (Math.abs(e.x - L.x) > 0.6) { L.d = e.x > L.x ? 1 : -1; L.x = e.x; L.y = e.y; } else if (Math.abs(e.y - L.y) > 1.5) { L.d = 0; L.x = e.x; L.y = e.y; }
-    const f = L.d * (w % 2 ? 2 : 1), p = { hr: f, hm: L.d * 2 * (w < 2 ? 1 : 0.6), hw: L.d ? 0 : 0.8, mw: 1.1, ph: beat * Math.PI / 2 };
+    const f = w % 2 ? 2 : 0, p = { hr: L.d * f, hm: L.d ? L.d * f : w === 1 ? 2 : w === 3 ? -2 : 0 };   // 跨步那一拍往後甩一格，直著走就左右輪流擺
     if (w === 0 && q > 0.4) p.ry = 2; else if (w === 2 && q > 0.4) p.ly = 2;
     Move191.strips((...a) => g.drawImage(...a), img, x, y, 1, p);
   },

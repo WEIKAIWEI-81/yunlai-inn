@@ -190,7 +190,7 @@ const UI100 = {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll('.el100g:not([data-p])').forEach((c) => {
       const nx = c.nextElementSibling;
-      const b = nx && (nx.matches('b') ? nx : nx.querySelector(':scope > b, :scope > span > b'));
+      const b = nx && (nx.matches('b') ? nx : nx.querySelector(':scope > b, :scope > span > b, :scope > .fg111-top > b'));   // fg111-top：冶煉頁的圖紙卡
       if (b) { c.setAttribute('data-p', '1'); b.insertBefore(c, b.firstChild); }
       else c.remove();
     });

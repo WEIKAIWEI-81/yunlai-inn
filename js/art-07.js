@@ -31,6 +31,9 @@ const Stance85 = {
   smooth(k) { k = Stance85.clamp(k); return k * k * (3 - 2 * k); },
   lerp(a, b, k) { return a + (b - a) * k; },
   kf(k, keys) { return typeof P39 !== 'undefined' ? P39.kf(k, keys) : keys[keys.length - 1][1]; },
+  // 慢慢來回晃（v 是 -1～1）只停在兩頭，n = 3 時中間也停。2026-12-26：兵器的角度一直慢慢變的話，護手、刀背、亮點、尖端
+  // 會各自在不同的時間跳一格，看起來像雜點在飄；停在幾個固定的位置，整把一次換過去就乾淨了
+  step(v, n = 2) { return n > 2 && Math.abs(v) < 0.625 ? 0 : v < 0 ? -1 : 1; },
 
   // ---------- 時間工具：同一個人的 fr（身體）和 draw（手）用同一組，動作才對得上 ----------
   timer(t, s) {
@@ -125,19 +128,16 @@ const Stance85 = {
     fix(2, 1); fix(9, 10);
     if (eye && eye !== 'open') Stance85.eyes(base, eye);
     const dy = +dyS || 0, dx = +leanS || 0;
-    const out = Array.from({ length: 18 }, () => Array(12).fill('.'));
+    const out = Array.from({ length: 18 }, () => Array(16).fill('.'));   // 左右各多 2 欄：身子往旁邊傾的時候，長頭髮、馬尾邊上的描邊才不會被切掉（2026-12-26）
     for (const y of [16, 17]) for (let x = 0; x < 12; x++) {
       const ch = base[y][x]; if (ch === '.') continue;
-      const nx = (legs === 'wide' || legs === 'crouch') && x < 6 ? x - 1 : x;   // 跨開：左腳往外一格
-      if (nx >= 0) out[y][nx] = ch;
+      out[y][x + 2 - ((legs === 'wide' || legs === 'crouch') && x < 6 ? 1 : 0)] = ch;   // 跨開：左腳往外一格
     }
     for (let y = 15; y >= 0; y--) for (let x = 0; x < 12; x++) {
       const ch = base[y][x]; if (ch === '.') continue;
-      const ny = y + dy, nx = x + (y < 13 ? dx : 0);
-      if (ny > 17 || nx < 0 || nx > 11) continue;
-      out[ny][nx] = ch;
+      if (y + dy <= 17) out[y + dy][x + 2 + (y < 13 ? dx : 0)] = ch;
     }
-    const c = PX.fromRows(out.map(r => r.join('')), charPalette(look, id || undefined));
+    const c = PX.fromWide(out.map(r => r.join('')), charPalette(look, id || undefined));
     c._s85 = 1;
     PX.cache.set(key, c);
     return c;
@@ -220,7 +220,7 @@ const Stance85 = {
       case 'crossbow': P39I.crossbow(d, h, true); return h;
       case 'whip': { const t = Stance85.now(); d.px(C.woodD, h.x, h.y, 2, 1); for (let i = 1; i <= 5; i++) d.px(i % 3 ? '#8a5228' : '#c08850', h.x + 1 + Math.round(Math.sin(t * 2 + i) * 0.8), h.y + i); return h; }
       case 'cane': return P39I.cane(d, h, ang > -60 ? -90 : ang, 0);
-      case 'whisk': return P39I.whisk(d, h, ang, Math.sin(Stance85.now() * 1.6) * 10);
+      case 'whisk': return P39I.whisk(d, h, ang, Stance85.step(Math.sin(Stance85.now() * 1.6), 3) * 10);
       case 'lantern': P39I.lantern(d, h, 0.4 + 0.3 * Math.sin(Stance85.now() * 3)); return h;
       case 'abacus': P39I.abacus(d, h.x - 2, h.y - 2); return h;
       default: return null;   // 拳、掌：空手
@@ -281,7 +281,7 @@ const ST85 = {
         return;
       }
       const h = K.R(10, 11);
-      K.W(h, -40 + Math.sin(K.t * 2.1 + K.s * 6) * 4);
+      K.W(h, -40 + Stance85.step(Math.sin(K.t * 2.1 + K.s * 6)) * 4);
       K.LF(Stance85.lerp(4, 6, nose), Stance85.lerp(13, 8, nose));
     },
   },
@@ -367,7 +367,7 @@ const ST85 = {
     draw(d, K) {
       K.L2(1, 13, 3, 14);
       const h = K.R(9, 9);
-      K.W(h, -60 + Math.sin(K.t * 2.2 + K.s * 9) * 10, { open: true });
+      K.W(h, -60 + Stance85.step(Math.sin(K.t * 2.2 + K.s * 9), 3) * 10, { open: true });
       const fy = 8 + Math.round(Math.sin(K.t * 2 + 1) * 1.5), f = Math.floor(K.t * 8) % 2 ? '#ffb050' : '#ff7030';
       K.glow(() => { d.px(f, -2, fy, 2, 2); d.px('#ffe0a0', -2, fy + 1); d.px(f, -2 + Math.floor(K.t * 6) % 2, fy - 1); }, 0.85);
     },
@@ -381,7 +381,7 @@ const ST85 = {
       const w = K.win(5.5, 0, 0.28);
       const u = w >= 0 ? Stance85.kf(w, [[0, 0], [0.18, 1], [0.82, 1], [1, 0]]) : 0;
       const h = K.R(10, Stance85.lerp(10, 8.8, u));
-      K.W(h, Stance85.lerp(-45, -18, u) + (u > 0.7 ? Math.sin(K.t * 4.5) * 6 : 0), { open: u > 0.35 });
+      K.W(h, Stance85.lerp(-45, -18, u) + (u > 0.7 ? Stance85.step(Math.sin(K.t * 4.5)) * 6 : 0), { open: u > 0.35 });
     },
   },
   // 白墨：書攤開拿在前面，另一手提筆在空中寫字，寫幾筆就看一眼書
@@ -487,7 +487,7 @@ const ST85 = {
     fr: (T) => ({ lean: Math.round(Math.sin(T.t * 1.6 + T.s * 6) * 0.8) }),
     draw(d, K) {
       const h = K.R(10, 12);
-      K.W(h, 8 + Math.sin(K.t * 1.6 + K.s * 6) * 10);
+      K.W(h, 8 + Stance85.step(Math.sin(K.t * 1.6 + K.s * 6), 3) * 10);   // 跟身子一起換邊
       K.L(1, 7);
       const n = K.win(2.4, 0, 0.6);
       if (n >= 0) K.glow(() => { const x = 11 + Math.round(n * 2), y = 6 - Math.round(n * 5); d.px('#fff0b0', x, y, 1, 3); d.px('#fff0b0', x - 1, y + 2, 2, 1); d.px('#fff0b0', x + 1, y); }, 0.9 * (1 - n));
@@ -744,7 +744,7 @@ const ST85 = {
     draw(d, K) {
       if (Stance85.bare(K.wk)) { K.R(10, 10); K.LF(6, 11); return; }
       const h = K.R(10, 11);
-      K.W(h, -40 + Math.sin(K.t * 2 + K.s * 6) * 4);
+      K.W(h, -40 + Stance85.step(Math.sin(K.t * 2 + K.s * 6)) * 4);
       K.LF(4, 13);
     },
   },

@@ -2891,7 +2891,7 @@ img.ore111.big { width: 28px; height: 28px; }
 .shop-item.fg111.unk { opacity: .55; }
 .fg111-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fg111-top { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
-.shop-item .fg111-top b { display: inline; }
+.shop-item .fg111-top b { display: inline-flex; align-items: center; }
 .fg111-st { display: block; line-height: 1.45; }
 .fg111-mat.rumor-need { margin: 3px 0 0; padding: 3px 4px; gap: 3px; font-size: 11px; }
 .fg111-mat .rn { padding: 0 4px; }
@@ -4122,7 +4122,7 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 .shop-item.gr46 > .gr46-m { align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .shop-item.gr46 .gr46-h { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 .shop-item.gr46 .gr46-h b { display: inline-flex; align-items: center; white-space: nowrap; }
-.gr46-h .el56 { order: 1; margin: 0 0 0 4px; }
+.gr46-h .el56, .fg111-top .el56 { order: 1; margin: 0 0 0 4px; }
 .gr46-h .tier, .gr46-h .k211 { margin: 0; line-height: 15px; vertical-align: 0; }
 .shop-item.gr46 .gr46-st, .shop-item.fg111 .gr46-st { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 0 4px; line-height: 1.45; }
 .gr46-st > span { white-space: nowrap; }

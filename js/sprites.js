@@ -25,6 +25,13 @@ const PX = {
         g.fillRect(x, y, 1, 1);
       }
     }
+    c._rows = rows;   // 頭髮、衣襬飄動時要看字母格才知道哪裡是描邊（art-08 的 Move191.locks）
+    return c;
+  },
+  // 16 欄的人物格（左右各多 2 欄）→ 12 欄的圖。身體往旁邊挪、有格子超出 12 欄時，整張另外留在 _wide，畫身體時用它，邊上的描邊才不會被切掉
+  fromWide(rows, pal) {
+    const c = PX.fromRows(rows.map(r => r.slice(2, 14)), pal);
+    if (rows.some(r => /[^.]/.test(r.slice(0, 2) + r.slice(14)))) c._wide = PX.fromRows(rows, pal);
     return c;
   },
 

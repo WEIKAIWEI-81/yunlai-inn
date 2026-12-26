@@ -1817,3 +1817,641 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     kunlunyu: [(P) => { P.l(12, 1.2, 12, 5, 'r', 1.4); poly(P, [[12, 4], [18.6, 7.4], [19.6, 14], [14.4, 20.6], [8, 20], [4.4, 13], [6.6, 6.6]], 'a'); P.e(12.4, 13, 3.8, 3.8, 'f', true).e(12.4, 13, 1.9, 1.9, 'e', true).d(7.4, 7.6, 'w', 2, 2); }, { a: '#e0f4e8' }, fxGlint([[2, 3], [14, 3]], '#fff0c8', true)],
   });
 })();
+
+// ===== [v212nail] 另外五根鎮脈釘（陰墓、青丘、劍心、摘星、瑤池）的造型，和打倒頭目以後把它壓回去的畫面 =====
+// 用途：2026-12-26 作者要求「鎮脈釘的其餘場景也都加上對應的鎮脈釘壓回劇情，並設計更符合該場景的鎮脈釘」
+// - 做法跟熔岩深淵的「地火」一樣：鏡頭轉到同一層的另一頭，才看得到歪著、冒青氣的石柱（鏡頭在 art-08 的 Nail212，台詞在 story-07 的 SAGA212）
+// - 跟著台詞演四件事：撥開遮住字的東西（wipe）、大家走過去（push）、一寸一寸壓回去（sink）、那個地方起了什麼變化（after）
+// - 每根釘子分三張圖：shaft 柱身（連同平常埋在地裡的那一截，歪著的時候一列一列錯開）、base 石座、cover 遮住字的東西
+//   陰墓 將軍墳堂 g6：古墓的神道柱，頂上蹲著辟邪，銅綠箍、鐵鍊、黃符；字被青苔蓋住；壓回去以後兩盆綠火變小
+//   青丘 青丘祭壇 f5：九條狐尾捧著月亮，朱紅碑心；字被褪色的紅繩纏住；神木的樹根抱著柱腳；燈籠晃一下
+//   劍心 劍心崖 j3：一把倒插的石劍，滿身劍痕；字被雪蓋住；往崖外歪，大家拉著鐵鍊把它拉回來；古劍一把一把亮起來
+//   摘星 摘星台 x3：深藍石頭嵌金線，頂上一架小渾天儀，柱身嵌北斗七星，壓下去時一顆一顆亮；字被石粉蓋住；銀河流得慢一點
+//   瑤池 雲頂瑤池 w3：白玉華表，蓮苞含珠、兩片雲板、蛟龍盤柱；字被水草纏住；先是水退露出池底，壓回去以後水漲滿，映出宮闕
+(function () {
+  if (typeof Nail212 === 'undefined') return;
+  const P = () => window.BG43, R0 = Math.round, CX = 241, FOOT = 150, DEEP = 22;
+  const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const rr = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const dot = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const mix = (a, b, k) => P().mix(a, b, Math.max(0, Math.min(1, k)));
+  const tone = (pal, v, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(v + 0.25 + (BY[y & 3][x & 3] + 0.5) / 32)))];
+  const flat = (pal, v) => pal[Math.max(0, Math.min(pal.length - 1, Math.round(v)))];
+  const paper = (fn) => { const c = PX.canvas(320, 180); fn(c.getContext('2d')); return c; };
+  const line = (x0, y0, x1, y1, fn) => { const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) fn(R0(x0 + (x1 - x0) * i / n), R0(y0 + (y1 - y0) * i / n), i); };
+  // 用字元排出來的小圖：數字是 pal 的第幾階，其他字母查 more
+  const stamp = (g, rows, x0, y0, pal, more = {}) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const k = r[i]; if (k === '.' || k === ' ') continue; const c = more[k] || pal[+k]; if (c) dot(g, x0 + i, y0 + j, c); } });
+
+  // 同上，外面先描一圈深色的邊
+  const stampEdge = (g, rows, x0, y0, pal, more, edge) => { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { rr(g, x0 + i - 1, y0 + j, 3, 1, edge); rr(g, x0 + i, y0 + j - 1, 1, 3, edge); } }); stamp(g, rows, x0, y0, pal, more); };
+
+  // ---------- 十個小篆 ----------
+  const GLYPH = {
+    yin: ['#####.......##......', '##..##.....####.....', '##..##....##..##....', '#####....##....##...', '##..##..##......##..', '##..##.##..###...##.', '#####.......###.....', '##..##..##########..', '##..##..........##..', '#####..........##...', '##............##....', '##......##########..', '##......##########..', '##..................', '##.....############.', '##.....############.', '##.........##.......', '##........##...##...', '##.......##.....##..', '##.......#########..'],
+    mu: ['.##.##.##..##.##.##.', '.##.##.##..##.##.##.', '..######....######..', '....##........##....', '...##############...', '...##..........##...', '...##############...', '...##..........##...', '...##############...', '.........##.........', '.##################.', '.......##..##.......', '.....###....###.....', '.#####..####..#####.', '.##......##......##.', '.........##.........', '....############....', '.........##.........', '.........##.........', '.##################.'],
+    qing: ['.........##.........', '...##....##....##...', '...##....##....##...', '...##############...', '.........##.........', '.........##.........', '..################..', '.........##.........', '.........##.........', '.##################.', '....................', '...##############...', '...##..........##...', '...##..######..##...', '...##..........##...', '...##..######..##...', '...##..........##...', '..##...........##...', '.###..........###...'],
+    qiu: ['.............####...', '........#######.....', '....######..........', '....##..............', '....##..............', '....##..............', '....##..............', '....##############..', '....##############..', '....##.......##.....', '....##.......##.....', '....##.......##.....', '....##.......##.....', '....##.......##.....', '....##.......##.....', '....##.......##.....', '.##################.', '.##################.'],
+    jian: ['.....##..........##.', '....####.........##.', '...##..##....##..##.', '..##....##...##..##.', '.##......##..##..##.', '##.######.#..##..##.', '.............##..##.', '#####.#####..##..##.', '##.##.##.##..##..##.', '##.##.##.##..##..##.', '#####.#####..##..##.', '..##....##...##..##.', '..##....##...##..##.', '..##....##.......##.', '.####..####......##.', '##.##.##..##.....##.', '##..#.##..##.##..##.', '#...###....#..####..'],
+    xin: ['........##..........', '........###.........', '.........###........', '....##....##........', '....##.........##...', '....##.........###..', '.##.##..........##..', '.##.##..........###.', '.##.##...........##.', '.##.##..............', '##..##..........##..', '##..##..........##..', '##..###.........##..', '.....###.......###..', '......###########...', '.......#########....'],
+    zhai: ['...##........##.....', '...##........##.....', '...##..############.', '######...##....##...', '######....##..##....', '...##..############.', '...##..##........##.', '...##..##...##...##.', '...###.##.######.##.', '.####..##...##...##.', '###.#..##...##...##.', '...##..##.######.##.', '...##..##.##..##.##.', '...##..##.##..##.##.', '...##..##.######.##.', '...##..##........##.', '...##..##........##.', '.####..##......####.'],
+    xing: ['....############....', '....##........##....', '....##........##....', '....############....', '....##........##....', '....##........##....', '....############....', '....................', '...##....##.........', '...##....##.........', '..################..', '..##.....##.........', '.##......##.........', '...##############...', '.........##.........', '.........##.........', '.........##.........', '.##################.'],
+    yao: ['........##########..', '######..##..##..##..', '######..##..##..##..', '..##...##...##..##..', '..##................', '..##.....##.........', '..##....###########.', '######..##...##.....', '######.......##.....', '..##...############.', '..##...############.', '..##.........##.....', '..##.....##..##..##.', '..##.....##..##..##.', '..##.....##..##..##.', '######...##..##..##.', '######...##########.'],
+    chi: ['...##.......##....##', '...##.......##....##', '##.##.##.##.##.##.##', '##.##.##.##.##.##.##', '.#.##.#..##.##.##.##', '...##....##.##.##.##', '...##....##.##.##.##', '...##....###.##.###.', '...##....#########..', '...##....##.#####...', '...##....##..##.....', '.#.##.#..##..##.....', '##.##.##.##..##.....', '##.##.##.##......##.', '...##....##......##.', '...##....##......##.', '...##....###....###.', '...##.....########..'],
+  };
+  // 把字刻進碑心：C = { hi, hi2 受光面上下兩色, lo, lo2 背光面, dark 刻痕暗邊, rim 刻痕亮邊, halo: [近, 遠], worn 磨掉的地方 }
+  const cut = (g, rows, x0, y0, face, C, R) => {
+    const [fx, fy, fw, fh] = face, on = (i, j) => !!rows[j] && rows[j][i] === '#';
+    for (let j = -3; j < rows.length + 3; j++) for (let i = -3; i < 23; i++) {
+      const x = x0 + i, y = y0 + j; if (x < fx || y < fy || x >= fx + fw || y >= fy + fh) continue;
+      if (on(i, j)) {
+        const f = j / rows.length, lit = on(i - 1, j) && on(i, j - 1) || !on(i + 1, j) && on(i - 1, j) || !on(i, j + 1) && on(i, j - 1);
+        dot(g, x, y, R() < 0.05 ? C.worn : lit ? mix(C.hi, C.hi2, f) : mix(C.lo, C.lo2, f)); continue;
+      }
+      if (on(i + 1, j) || on(i, j + 1)) dot(g, x, y, C.dark);
+      else if (on(i - 1, j) || on(i, j - 1)) dot(g, x, y, C.rim);
+      else { let d = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (on(i + a, j + b)) d = Math.min(d, Math.hypot(a, b)); if (d < 4 && (4 - d) * 4 > BY[y & 3][x & 3]) dot(g, x, y, d < 2.3 ? C.halo[0] : C.halo[1]); }
+    }
+  };
+  // 碑心：外框左上亮、右下暗，裡面往下凹
+  const plate = (g, [fx, fy, fw, fh], pal, bg) => {
+    rr(g, fx - 2, fy - 2, fw + 4, fh + 4, pal[0]);
+    rr(g, fx - 1, fy - 1, fw + 2, fh + 2, pal[1]); rr(g, fx - 1, fy - 1, fw + 1, 1, pal[4]); rr(g, fx - 1, fy - 1, 1, fh + 1, pal[3]);
+    rr(g, fx, fy, fw, fh, bg[1]); rr(g, fx, fy, fw, 2, bg[0]); rr(g, fx, fy, 1, fh, bg[0]); rr(g, fx + fw - 1, fy + 2, 1, fh - 2, bg[2]); rr(g, fx + 1, fy + fh - 1, fw - 1, 1, bg[2]);
+    for (const [x, y, sx, sy] of [[fx, fy, 1, 1], [fx + fw - 1, fy, -1, 1], [fx, fy + fh - 1, 1, -1], [fx + fw - 1, fy + fh - 1, -1, -1]]) { dot(g, x, y, pal[3]); dot(g, x + sx, y, pal[2]); dot(g, x, y + sy, pal[2]); }
+  };
+  // 箍：左邊亮、右邊暗。kind：rivet 鉚釘、fret 回紋、wave 水波、key 刻度
+  const BAND = { fret: ['####.', '#..#.', '#.##.', '#....'], wave: ['.##..', '#..#.', '#...#', '.....'], key: ['#.#.#', '#...#', '#...#', '#.#.#'] };
+  const band = (g, y, h, w, pal, kind = 'rivet', cx = CX) => {
+    const top = pal.length - 1;
+    for (let k = 0; k < h; k++) for (let i = 0; i < w; i++) {
+      const u = i / (w - 1); let v = top * 0.52 + 1.4 * Math.exp(-Math.pow((u - 0.24) / 0.17, 2)) - Math.max(0, u - 0.5) * 2.4;
+      if (k === 0) v += 0.9; else if (k === h - 1) v -= 1.5;
+      else if (kind === 'rivet') v += i % 5 !== 2 ? -0.4 : k === (h >> 1) ? 1.6 : k === (h >> 1) + 1 ? -1.6 : -0.4;
+      else v -= BAND[kind][(k - 1) % 4][i % 5] !== '#' ? 1.7 : 0;
+      dot(g, cx - (w >> 1) + i, y + k, flat(pal, v));
+    }
+  };
+  const slab = (g, y, w, v, pal, cx = CX) => { for (let i = 0; i < w; i++) dot(g, cx - (w >> 1) + i, y, tone(pal, v - i / w * 2.4, cx + i, y)); };
+  // 蓮瓣：up 仰蓮、否則覆蓮（跟「地火」的石座同一種畫法）
+  const petals = (g, y0, h, r0, r1, n, up, pal, cx = CX) => {
+    for (let k = 0; k < h; k++) {
+      const r = r0 + (r1 - r0) * k / (h - 1), tip = up ? k : h - 1 - k, ph = (x) => (Math.asin(Math.max(-1, Math.min(1, x / r))) / Math.PI + 0.5) * n;
+      for (let i = -Math.floor(r); i <= Math.floor(r); i++) {
+        const a = ph(i), c = a - Math.floor(a), seam = Math.floor(a) !== Math.floor(ph(i + 1)) || (tip === 0 && Math.abs(c - 0.5) > 0.26);
+        dot(g, R0(cx - 0.5 + i), y0 + k, flat(pal, seam ? 0 : 3.6 - i / r * 1.7 + (tip === 0 ? 1.5 : tip === 1 && Math.abs(c - 0.5) > 0.2 ? 0.9 : 0) - (tip > 1 ? 0.8 : 0) - (c > 0.6 ? 0.6 : 0)));
+      }
+    }
+  };
+  // 一節一節的鐵鍊
+  const chain = (g, x0, y0, x1, y1, pal) => line(x0, y0, x1, y1, (x, y, i) => { const m = i % 5, flatWay = Math.abs(x1 - x0) > Math.abs(y1 - y0); if (m < 2) dot(g, x, y, pal[1]); else { const [ax, ay] = flatWay ? [0, 1] : [1, 0]; dot(g, x - ax, y - ay, pal[3]); dot(g, x + ax, y + ay, pal[1]); dot(g, x, y, m === 3 ? pal[0] : pal[2]); } });
+  // 石座往前落在地上的影子
+  const shadow = (g, hw0, y0 = 160, a = 0.6) => { g.save(); try { g.globalAlpha = a; for (let y = y0; y < y0 + 14; y++) { const k = (y - y0) / 14, hw = hw0 + k * 6; for (let x = R0(CX - hw); x < CX + hw; x++) if ((1 - k) * 20 * Math.min(1, (hw - Math.abs(x - CX)) / 5) > BY[y & 3][x & 3]) dot(g, x, y, '#05040a'); } } finally { g.restore(); } };
+  // 地上的陣紋：外圈一道、裡圈一段一段的；back 是後半圈
+  const ring = (g, back, c, rx0 = 31, y = 159) => {
+    for (const [rx, ry, n, on] of [[rx0, 6, 240, () => true], [rx0 - 4, 4.6, 200, (a) => a % 10 < 6]]) for (let a = 0; a < n; a++) {
+      const th = a / n * Math.PI * 2, s = Math.sin(th); if ((s < 0) !== back || !on(a)) continue;
+      dot(g, R0(CX - 0.5 + Math.cos(th) * rx), R0(y + s * ry), back ? (rx === rx0 ? c[1] : c[0]) : rx === rx0 ? (a % 30 < 4 ? c[3] : c[2]) : c[1]);
+    }
+  };
+  // 遮住字的東西：照 paint 畫好以後，分成 12 格由上往下撥開（只有碑心那一塊會被撥掉，旁邊的留在柱身上）
+  const wipeSet = (paint, [fx, fy, fw, fh]) => {
+    const full = paper(paint), side = paper((g) => { g.drawImage(full, 0, 0); g.clearRect(fx, fy, fw, fh); }), N = 12;
+    const d = full.getContext('2d').getImageData(fx, fy, fw, fh), list = [];
+    for (let f = 0; f < N; f++) list.push(paper((g) => {
+      const im = g.createImageData(fw, fh);
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const i = (y * fw + x) * 4; if (y / fh * 0.72 + P().vnoise(x * 0.3, y * 0.3, 7) * 0.28 < f / N) continue; for (let c = 0; c < 4; c++) im.data[i + c] = d.data[i + c]; }
+      g.putImageData(im, fx, fy);
+    }));
+    return { side, list, N };
+  };
+  const NAILS = {}, made = {};
+  // 每根釘子的圖只畫一次
+  const layers = (k) => {
+    if (made[k]) return made[k];
+    const o = NAILS[k], w = o.cover ? wipeSet(o.cover, o.face) : null;
+    return (made[k] = { back: paper(o.back), back2: o.back2 ? paper(o.back2) : null, shaft: paper((g) => { o.shaft(g); if (w) g.drawImage(w.side, 0, 0); }), base: paper(o.base), front: o.front ? paper(o.front) : null, wipe: w, seam: null });
+  };
+  // 一根釘子在這一刻的樣子：s 0 歪著～1 插好；tilt 每 100 格往旁邊偏幾格、lift 被頂起來幾格
+  const show = (k, g, t, s) => {
+    const o = NAILS[k], S = layers(k), prog = (name, dur) => (o[name] ? Nail212.prog(k + ':' + name, o[name], dur, t) : -1);
+    const near = Nail212.T[k].reach, w = near == null || near >= 1 ? Math.max(0, prog('wipe', 1.3)) : 0, after = s >= 1 ? Math.max(0, prog('after', o.afterDur || 1.4)) : 0, q = { w, after, s }; lastAfter = after;
+    g.drawImage(S.back, 0, 0);
+    if (S.back2 && after > 0 && !o.fill) { g.save(); try { g.globalAlpha = after; g.drawImage(S.back2, 0, 0); } finally { g.restore(); } }
+    if (o.live) o.live(g, t, q, 0);
+    const e = s < 1 ? s * s * (3 - 2 * s) : 1, lift = R0(o.lift * (1 - e)), tilt = o.tilt * (1 - e), jig = s > 0 && s < 1 ? R0(Math.sin(t * 26) * 0.6) : 0, X = (y) => R0(tilt * (FOOT - y) / 100) + jig;
+    const rows = (c) => { for (let y = Math.max(0, o.top - lift); y < FOOT; y++) g.drawImage(c, 180, y + lift, 120, 1, 180 + X(y), y, 120, 1); };
+    rows(S.shaft);
+    if (S.wipe && w < 1) rows(S.wipe.list[Math.min(S.wipe.N - 1, Math.floor(w * S.wipe.N))]);
+    if (o.lit) o.lit(g, t, q, X, lift);
+    // 碑心的字一明一暗；插好以後亮一點
+    { const [fx, fy, fw, fh] = o.face, a = (0.1 + 0.1 * Math.sin(t * 2.2)) * (0.4 + 0.6 * w) + (s >= 1 ? 0.06 : 0);
+      if (w >= 1) { g.save(); try { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, a); for (let y = fy - lift; y < fy + fh - lift; y++) if (y < FOOT) g.drawImage(S.shaft, fx, y + lift, fw, 1, fx + X(y), y, fw, 1); } finally { g.restore(); } }
+      if (w > 0 && w < 1) for (let i = 0; i < 12; i++) {   // 撥下來的碎屑
+        const ph = (w * 2.4 + i * 0.37) % 1, y = fy - lift + w * fh * 0.9 + ph * 26; if (y > FOOT + 6) continue;
+        g.save(); g.globalAlpha = 1 - ph * 0.7; dot(g, R0(fx + (i * 7 + 3) % fw + X(y) + Math.sin(ph * 6 + i) * 2), R0(y), o.bits[i % o.bits.length]); g.restore();
+      } }
+    g.drawImage(S.base, 0, 0);
+    // 柱腳的縫冒出來的淡青色的氣（六根都是同一條仙脈，顏色一樣）
+    if (s < 1) {
+      const a = 1 - s; g.save();
+      try {
+        g.globalAlpha = 0.7 * a; rr(g, CX - 14, FOOT, 28, 1, '#8ff0e0');
+        for (let i = 0; i < 11; i++) { const ph = (t * 0.55 + i / 11) % 1, x = CX - 14 + ((i * 9) % 28) + R0(Math.sin(t * 2 + i) * 2), y = FOOT - R0(ph * (30 + (i % 3) * 8)); g.globalAlpha = (1 - ph) * 0.65 * a; rr(g, x, y, 1, 2, '#a8fff0'); }
+      } finally { g.restore(); }
+    }
+    if (S.front) g.drawImage(S.front, 0, 0);
+    if (o.live) o.live(g, t, q, 1);
+    // 插到底那一下，柱腳兩邊揚起來的灰
+    if (s >= 1) { const d = prog('sink', (o.dur || 1.8) + 0.9), u = d < 0 ? 1 : (d * ((o.dur || 1.8) + 0.9) - (o.dur || 1.8)) / 0.9;
+      if (u > 0 && u < 1) { g.save(); try { for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, r = 18 + u * (14 + (i * 7) % 26), y = 161 - Math.sin(u * Math.PI) * (3 + (i * 5) % 9); g.globalAlpha = (1 - u) * 0.8; rr(g, R0(CX + sd * r), R0(y), 2, 1, o.dust[i % o.dust.length]); } } finally { g.restore(); } } }
+  };
+  let lastAfter = 0;   // 正在演的這一根，那個地方變化到哪裡（綠火的光跟著變小）
+  const nail = (id, o) => { NAILS[id] = o; Nail212.add(id, { boss: o.boss, look: o.look, sink: o.sink, dur: o.dur, push: o.wipe ? new RegExp(o.wipe.source + '|' + o.push.source) : o.push, wipe: o.wipe, after: o.after, to: o.to || 208, pull: o.pull, pullBy: o.pullBy || 0, haul: o.haul || 0, lamps: o.lamps || (() => []), thud: true, hold: true, far: (g, t, s) => show(id, g, t, s), seam: () => { const S = layers(id); return S.seam || (S.seam = PX.canvas(56, 180), o.seam(S.seam.getContext('2d')), S.seam); } }); };
+
+  // ---------- 陰墓：將軍墳堂後面的神道柱 ----------
+  const TOMB = ['#060a0a', '#0f1819', '#1b2a2a', '#2c4140', '#43605a', '#66867c', '#98b6a6'], VERD = ['#0a1a17', '#173a32', '#2c6352', '#4a9078', '#82c4a2', '#d0f0d8'], MOSS = ['#0e2014', '#1b3a20', '#2f5c2e', '#4c8240', '#7cae58'];
+  const BIXIE = [   // 辟邪：蹲坐，回頭看著來人，背上收著翅膀
+    '......66.6..............', '.....5445545............', '....544443445...55......', '...5444443345..5445.....', '..54G44433445.544332....', '.544444333345544332.....', '.533443332344543321..4..', '..6.6433332343332.1.543.', '....5443322333221...4.32', '...544433323322222....32', '...5443332222332222..32.', '...543.4322233443221.32.', '...443.443.2344332213.2.', '..5443.443..34332221332.', '..543.5443..3433222132..', '.5543.543..54333222121..', '.4443.4443.443333222211.', '.3222.3222.322222111110.'];
+  const mossy = (g, x, y, k) => { const v = P().vnoise(x * 0.35, y * 0.3, 11) * 2.4 + P().hash(x, y, 4) * 1.2 + k; dot(g, x, y, flat(MOSS, v)); };
+  // 一片青苔：越靠邊越稀，下緣垂下幾條
+  const mossPatch = (g, cx, cy, rx, ry, seed) => {
+    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (P().vnoise(x * 0.4, y * 0.4, seed) - 0.5) * 0.9; if (d < 0.86) mossy(g, x, y, (cy - y) / ry * 0.7 + 0.5); }
+    for (let i = 0; i < rx / 1.6; i++) { const x = R0(cx - rx * 0.7 + P().hash(i, seed, 1) * rx * 1.4), n = 2 + R0(P().hash(i, seed, 2) * 6); for (let k = 0; k < n; k++) dot(g, x, cy + R0(ry * 0.6) + k, MOSS[k > n - 2 ? 3 : 1]); }
+  };
+  const tombShaft = (g) => {
+    const R = exRand('nail-yin'), face = NAILS.g6.face;
+    // 瓜稜柱身：一條一條凹下去的稜，左前方受光
+    for (let y = 50; y < FOOT + DEEP; y++) {
+      const w = y < 58 ? 28 : 30, x0 = CX - (w >> 1), buried = y >= FOOT;
+      for (let i = 0; i < w; i++) {
+        const u = (i + 0.5) / w * 2 - 1, th = (Math.asin(u) / Math.PI + 0.5) * 10, fr = th - Math.floor(th);
+        let v = 3.7 - Math.pow(Math.abs(u + 0.42), 1.5) * 2.2 + (fr < 0.16 ? -2 : fr < 0.36 ? -0.5 : fr > 0.8 ? 1.1 : 0.3) + (R() - 0.5) * 0.7 + (P().vnoise(i * 0.2, y * 0.11, 3) - 0.5) * 1.6;
+        if (y < 62) v -= (62 - y) * 0.16; if (y > 104 && y < 116) v -= (116 - y) * 0.12; if (buried) v = v * 0.7 + (R() - 0.5);
+        dot(g, x0 + i, y, tone(TOMB, v, x0 + i, y));
+      }
+      dot(g, x0, y, mix(TOMB[3], '#3cc878', 0.28 + 0.16 * Math.sin(y * 0.3)));   // 後面的綠火照出來的邊
+      dot(g, x0 + w - 1, y, mix(TOMB[1], '#3cc878', 0.42 + 0.16 * Math.sin(y * 0.24 + 1)));
+    }
+    for (const [x, y, s] of [[232, 118, 'dddrddl'], [250, 128, 'ddlddrd'], [236, 138, 'ddrddd'], [246, 154, 'dlddrdd']]) { let a = x, b = y; for (const c of s) { if (c === 'r') a++; else if (c === 'l') a--; b++; dot(g, a, b, TOMB[0]); dot(g, a + 1, b, TOMB[5]); } }
+    // 頂上：覆蓮托著一塊圓盤，辟邪蹲在上面
+    petals(g, 46, 5, 14, 18, 7, false, TOMB);
+    for (let i = 0; i < 40; i++) { dot(g, CX - 20 + i, 44, flat(TOMB, 6.2 - i * 0.07)); dot(g, CX - 20 + i, 45, flat(TOMB, 4 - i * 0.06)); dot(g, CX - 19 + Math.min(i, 37), 46, flat(TOMB, 2.4 - i * 0.05)); }
+    rr(g, CX - 15, 51, 30, 1, TOMB[0]);
+    stamp(g, BIXIE, CX - 13, 26, TOMB, { G: '#9cffc0' }); dot(g, CX - 10, 30, '#3cc878'); dot(g, CX - 9, 29, '#3cc878');
+    // 石額：方方正正往前凸出來的一塊，四邊刻著小雲頭，碑心刻「陰墓」
+    const [fx, fy, fw, fh] = face;
+    for (let y = fy - 6; y < fy + fh + 5; y++) for (let x = fx - 5; x < fx + fw + 5; x++) { const l = x - (fx - 5), t = y - (fy - 6), r = fx + fw + 4 - x, b = fy + fh + 4 - y; let v = 3.8 - l * 0.04 + (R() - 0.5) * 0.7 + (P().vnoise(x * 0.2, y * 0.2, 6) - 0.5) * 1.2; if (!l || !t) v = 6; else if (!r || !b) v = 0.4; else if (r === 1 || b === 1) v = 1.6; dot(g, x, y, tone(TOMB, v, x, y)); }
+    for (const [x, y] of [[fx - 4, fy - 5], [fx + fw, fy - 5], [fx - 4, fy + fh + 1], [fx + fw, fy + fh + 1]]) { dot(g, x, y, TOMB[1]); dot(g, x + 1, y, TOMB[1]); dot(g, x + 2, y + 1, TOMB[1]); dot(g, x, y + 2, TOMB[1]); dot(g, x + 1, y + 1, TOMB[6]); }
+    for (let x = fx + 2; x < fx + fw - 2; x += 5) { rr(g, x, fy - 4, 3, 1, TOMB[1]); dot(g, x + 1, fy - 3, TOMB[1]); rr(g, x, fy + fh + 2, 3, 1, TOMB[1]); dot(g, x + 1, fy + fh + 1, TOMB[5]); }
+    plate(g, face, VERD, ['#020605', '#07110f', '#1c3a30']);
+    const C = { hi: '#e2ffe4', hi2: '#a4f4bc', lo: '#5cc488', lo2: '#2f9464', worn: '#2c6a4c', dark: '#010403', rim: '#1f6a48', halo: ['#0f3a28', '#0b241b'] };
+    cut(g, GLYPH.yin, fx + 1, fy + 2, face, C, R); cut(g, GLYPH.mu, fx + 1, fy + 24, face, C, R);
+    // 銅綠箍、交叉的鐵鍊、鎮著的黃符
+    band(g, 109, 6, 34, VERD, 'fret'); band(g, 143, 5, 34, VERD, 'rivet');
+    const IRON = ['#0a0c0e', '#23292c', '#4c5659', '#8c9a98'];
+    chain(g, CX - 14, 116, CX + 13, 141, IRON); chain(g, CX + 13, 116, CX - 14, 141, IRON);
+    for (let j = 0; j < 24; j++) { const x = CX - 5 + (j > 15 ? 1 : 0); rr(g, x + 1, 117 + j, 10, 1, TOMB[0]); rr(g, x, 116 + j, 10, 1, j % 7 === 6 ? '#c08c34' : '#e0b04c'); dot(g, x, 116 + j, '#f6d886'); dot(g, x + 9, 116 + j, '#a06c24'); }
+    stamp(g, ['..######..', '....##....', '.########.', '.#..##..#.', '.#.####.#.', '...#..#...', '.######.#.', '......#.#.', '.####.#.#.', '.#..#.###.', '.#.##.....', '.#.######.', '.#......#.', '.######.#.', '....##....', '.########.', '....##....', '..#.##.#..', '.#..##..#.', '....##....'], CX - 5, 118, [], { '#': '#a4281c' });
+    dot(g, CX - 5, 139, TOMB[1]); dot(g, CX - 4, 139, TOMB[1]); dot(g, CX + 5, 138, TOMB[1]); dot(g, CX + 5, 139, TOMB[1]);   // 符紙缺了角
+    // 青苔（擦不掉的那些）
+    mossPatch(g, CX + 12, 100, 4, 9, 3); mossPatch(g, CX - 13, 134, 4, 7, 5); mossPatch(g, CX + 9, 147, 6, 4, 8); mossPatch(g, CX - 9, 46, 6, 2, 9);
+  };
+  const tombBase = (g) => {
+    shadow(g, 30, 163);
+    ring(g, true, ['#0c2c20', '#17583c', '#3cc878', '#c8ffd8'], 33, 160);
+    // 方座：上面一圈盤著兩條螭，頭在正面碰在一起，中間一顆珠子
+    slab(g, 150, 40, 5.8, TOMB); slab(g, 151, 40, 2.4, TOMB);
+    for (let y = 152; y < 159; y++) for (let i = 0; i < 42; i++) { const x = CX - 21 + i, u = i / 41 * 2 - 1, a = i * 0.62 + (y - 152) * 0.9, sc = Math.sin(a) + Math.cos((y - 152) * 1.8 - i * 0.3) * 0.4; dot(g, x, y, tone(TOMB, 2.9 - u * 1.5 + sc * 1.1 - (y === 152 ? 1.2 : 0) - (y === 158 ? 1 : 0), x, y)); }
+    for (const s of [-1, 1]) stamp(g, s < 0 ? ['..55555..', '.5454445.', '544V44445', '4444444.6', '.3333336.', '..222222.'] : ['..44444..', '.4343334.', '3333V3334', '5.3333333', '.52222222', '.111111..'], s < 0 ? CX - 12 : CX + 3, 152, TOMB, { V: '#b8ffd0' });
+    rr(g, CX - 2, 153, 4, 4, VERD[4]); dot(g, CX - 2, 153, VERD[3]); dot(g, CX + 1, 156, VERD[1]); dot(g, CX - 1, 153, '#f4fff4'); dot(g, CX + 1, 153, VERD[2]); dot(g, CX - 2, 156, VERD[2]);
+    slab(g, 159, 48, 6, TOMB); for (let y = 160; y < 164; y++) slab(g, y, 48, 3 - (y - 160) * 0.5, TOMB); slab(g, 164, 48, 0, TOMB);
+    for (let x = CX - 22; x < CX + 20; x += 6) { rr(g, x, 161, 4, 1, TOMB[1]); dot(g, x, 162, TOMB[1]); dot(g, x + 2, 162, TOMB[5]); }
+    mossPatch(g, CX - 20, 160, 5, 3, 21); mossPatch(g, CX + 17, 162, 6, 3, 22);
+    g.save(); try { g.globalAlpha = 0.5; rr(g, CX - 16, 149, 32, 1, '#020404'); g.globalAlpha = 0.25; rr(g, CX - 16, 148, 32, 1, '#020404'); } finally { g.restore(); }
+    ring(g, false, ['#0c2c20', '#17583c', '#3cc878', '#c8ffd8'], 33, 160);
+  };
+  // 巨棺後面：最裡面那堵牆，一張青銅饕餮臉；棺材從背面看，銅箍一圈一圈；地上有拖過的痕跡
+  const TAOTIE = ['....##..................##....', '..####..................####..', '.###......................###.', '.##...####..........####...##.', '.##..######........######..##.', '.########.##..##..##.########.', '..######..###.##.###..######..', '....##.....########.....##....', '..########..######..########..', '.###....###..####..###....###.', '.##.####.##..####..##.####.##.', '.##.#OO#.##..####..##.#OO#.##.', '.##.####.##.######.##.####.##.', '.###....###.######.###....###.', '..########.###..###.########..', '......###..##.##.##..###......', '...##......########......##...', '..####.##..........##.####....', '..##.######################...', '..##..##.##.##..##.##.##..##..', '...##..#..#..#..#..#..#..##...', '....###................###....'];
+  const tombBack = (dim) => (g) => {
+    const B = P(), R = exRand('nail-yin-bg');
+    B.ditherGrad(g, 0, 140, ['#070405', '#120809', '#1c0e10', '#241214']);
+    B.bricks(g, 0, 14, 320, 141, '#33201f', { bw: 26, bh: 13, seed: 16, tone: (x, y) => -Math.abs(x - 170) * 0.0011 - (y < 40 ? (40 - y) * 0.004 : 0) + 0.02 });
+    rr(g, 0, 0, 320, 14, '#150a0a'); rr(g, 0, 12, 320, 2, '#5c4a26'); for (let x = 2; x < 320; x += 20) { rr(g, x, 4, 12, 8, '#331612'); rr(g, x, 4, 12, 1, '#54261c'); } B.dougong(g, 0, 320, 14, '#203430');
+    // 牆上的青銅饕餮臉
+    { const x0 = 112, y0 = 30; g.save(); g.globalAlpha = 0.55; for (let y = 24; y < 84; y++) for (let x = 104; x < 181; x++) { const d = Math.max(Math.abs(x - 142) / 38, Math.abs(y - 54) / 30); if (d < 1 && (1 - d) * 26 > BY[y & 3][x & 3]) dot(g, x, y, '#0c0607'); } g.restore();
+      TAOTIE.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { const x = x0 + i * 2, y = y0 + j * 2, up = !TAOTIE[j - 1] || TAOTIE[j - 1][i] === '.', dn = !TAOTIE[j + 1] || TAOTIE[j + 1][i] === '.', v = 2.2 - i * 0.03 + (R() - 0.5) * 0.8; if (r[i] === 'O') { rr(g, x, y, 2, 2, dim ? '#2c6352' : '#6cffa8'); continue; } rr(g, x + 1, y + 2, 2, 1, '#060304'); for (let a = 0; a < 2; a++) { dot(g, x + a, y, flat(VERD, v + (up ? 1.4 : 0))); dot(g, x + a, y + 1, flat(VERD, v - (dn ? 1.3 : 0.2))); } } }); }
+    // 兩根殿柱、斷掉的旗桿、蜘蛛網
+    B.column(g, 16, 18, 142, 16, '#5c1e1a', { dragon: '#8c6828', stone: '#544a42' }); B.column(g, 286, 18, 142, 16, '#5c1e1a', { dragon: '#8c6828', stone: '#544a42' });
+    g.save(); g.globalAlpha = 0.3; for (const [x, y, s] of [[34, 20, 1], [284, 20, -1]]) for (let k = 0; k < 5; k++) { line(x, y, x + s * (8 + k * 6), y + 30 - k * 6, (a, b, i) => { if (i % 2) dot(g, a, b, '#b8b0a8'); }); if (k) line(x + s * (4 + k * 3), y + 15 - k * 3, x + s * (1 + k * 3), y + 18 - k * 3 + 4, (a, b) => dot(g, a, b, '#b8b0a8')); } g.restore();
+    // 地面
+    B.ditherGrad(g, 140, 180, ['#1a1413', '#14100f', '#0c0a09']); B.paving(g, 141, '#1e1816', { hz: 92, rowH: 16, tileW: 60, line: '#0a0706', hi: '#2c2420', seed: 12, moss: '#1e3420' });
+    // 巨棺的背面：石臺、棺身、棺蓋、銅箍；尾端緊挨著石柱
+    B.bricks(g, 66, 134, 212, 146, '#443a32', { bw: 16, bh: 6, seed: 5 }); rr(g, 64, 133, 150, 1, '#7a6a58'); rr(g, 66, 146, 146, 1, '#080505');
+    for (let y = 92; y < 133; y++) for (let x = 76; x < 206; x++) {
+      const lid = y < 105, a = lid ? 74 + (y < 95 ? (95 - y) : 0) : 78, b = lid ? 208 - (y < 95 ? (95 - y) : 0) : 204; if (x < a || x >= b) continue;
+      let v = lid ? 3.5 - (y - 92) * 0.18 : 2.5 - (y - 105) * 0.045; v += (B.vnoise(x * 0.09, y * 0.22, 5) - 0.5) * 2 - (x - 140) * 0.006; if (y === 92) v = 5; if (y === 104 || y === 105) v = 0.3;
+      if (!lid) { const q = (x - 78) % 21, r = y - 110; if (r >= 0 && r < 17 && q > 3 && q < 18) { if (q === 4 || q === 17 || r === 0 || r === 16) v -= 1.5; else if ((q === 7 || q === 14 || r === 4 || r === 12) && q > 6 && q < 15 && r > 3 && r < 13) v += 1.1; } }
+      dot(g, x, y, tone(VERD, v, x, y));
+    }
+    for (const x of [82, 118, 156, 194]) { rr(g, x, 92, 6, 41, '#4a3414'); rr(g, x, 92, 5, 41, '#8c6a2e'); rr(g, x, 92, 1, 41, '#d0a452'); for (let y = 96; y < 132; y += 7) { rr(g, x + 2, y, 2, 2, '#e0bc6c'); dot(g, x + 3, y + 1, '#3a2810'); } }
+    // 拖痕：石臺從左邊一路磨過來
+    for (const [y, a, b] of [[149, 20, 188], [152, 8, 196], [156, 26, 176]]) for (let x = a; x < b; x++) if (B.hash(x >> 2, y, 5) > 0.24) { dot(g, x, y, '#3a302a'); dot(g, x, y + 1, '#0a0706'); }
+    // 牆角堆著的陪葬
+    BGX.chest(g, 40, 150, '#5a3a1c'); for (const [x, y, w] of [[272, 158, 9], [284, 163, 7], [58, 160, 6]]) { rr(g, x, y, w, 1, '#c8bca0'); dot(g, x - 1, y - 1, '#e4dcc4'); dot(g, x + w, y + 1, '#a09478'); rr(g, x, y + 1, w, 1, '#0a0706'); }
+    // 兩盆綠火（畫火在 live）
+    for (const x of [48, 296]) { B.ditherGlow(g, x, 122, dim ? 13 : 30, '#24c068', dim ? 0.2 : 0.42); const c = '#4c4034'; rr(g, x - 7, 141, 15, 4, B.shade(c, -0.5)); rr(g, x - 8, 140, 17, 2, c); rr(g, x - 8, 140, 9, 1, B.shade(c, 0.35)); rr(g, x - 5, 144, 11, 2, c); for (const d of [-6, 0, 5]) rr(g, x + d, 145, 2, 7, B.shade(c, -0.3)); rr(g, x - 1, 142, 3, 1, '#b08a3c'); }
+  };
+  nail('g6', { boss: 'zombieking', face: [230, 60, 22, 46], top: 22, lift: 18, tilt: -15,
+    look: /往青銅巨棺的後面看去/, wipe: /把青苔一把一把抹掉/, push: /把它從棺材邊推開/, sink: /石柱離開棺材，一寸一寸沉回地裡/, after: /四周的綠火暗了下去/,
+    shaft: tombShaft, base: tombBase, back: tombBack(false), back2: tombBack(true), bits: ['#2f5c2e', '#4c8240', '#1b3a20'], dust: ['#6a625a', '#46403a', '#8a8074'],
+    cover: (g) => { const [fx, fy, fw, fh] = NAILS.g6.face; for (let y = fy - 4; y < fy + fh + 5; y++) for (let x = fx - 4; x < fx + fw + 4; x++) { const inn = x >= fx && x < fx + fw && y >= fy && y < fy + fh, v = P().vnoise(x * 0.32, y * 0.28, 17); if (inn ? v < 0.93 : v > 0.62) mossy(g, x, y, 0.6 + (v - 0.5)); } for (let i = 0; i < 9; i++) { const x = fx + 1 + i * 2 + (i % 3), n = 3 + (i * 5) % 7; for (let k = 0; k < n; k++) dot(g, x, fy + fh + 3 + k, MOSS[k > n - 2 ? 4 : 2]); } },
+    lamps: () => [48, 296].map((x) => ({ x, y: 132, c: '#40ff88', r: Math.round(18 - lastAfter * 11) })),
+    live: (g, t, q, layer) => {
+      if (layer) return;
+      const k = 1 - q.after * 0.68, F = ['#0c6a3c', '#24c068', '#6cff9c', '#e4ffe8'];
+      for (const [x, d] of [[48, 0], [296, 2]]) { const n = Math.floor(t * 9 + d) % 4; P().fire(g, x + [0, 1, 0, -1][n], 141, 12 * (0.55 + k * 0.45), (17 + [0, 2, 1, 3][n]) * k, F); if (k > 0.6) for (let i = 0; i < 3; i++) { const ph = (t * 0.8 + i * 0.33 + d) % 1; g.save(); g.globalAlpha = 1 - ph; dot(g, R0(x + Math.sin(ph * 7 + i * 2) * 4), R0(126 - ph * 26), '#9cffc0'); g.restore(); } }
+    },
+    seam: (g) => { for (let y = 0; y < 180; y++) for (let i = 0; i < 34; i++) { const u = i / 33, x = 11 + i; let c = P().mix('#4c1814', '#120606', Math.min(1, Math.abs(u - 0.3) * 1.5)); if (i < 1) c = '#2c7a50'; if (i > 32) c = '#1c5438'; dot(g, x, y, c); }
+      for (let y = 0; y < 180; y++) { const a = Math.sin(y * 0.085), b = Math.cos(y * 0.085); if (b > -0.3) for (let k = -3; k < 4; k++) dot(g, R0(28 + a * 14) + k, y, k === -3 ? '#4a3410' : (y + k * 2) % 6 < 2 ? '#d0a040' : '#8a6424'); }
+      for (const y of [18, 150]) { rr(g, 9, y, 38, 8, '#6a4c1c'); rr(g, 9, y, 38, 1, '#d8b05c'); rr(g, 9, y + 7, 38, 1, '#241806'); for (let x = 13; x < 46; x += 6) { rr(g, x, y + 3, 2, 2, '#e8c878'); } } } });
+
+  // ---------- 青丘：神木樹根底下的狐柱 ----------
+  const FOXS = ['#120c20', '#261c3c', '#42355f', '#66588b', '#9081b3', '#beb2d9', '#eee8fa'], GOLD = ['#38220c', '#6a451a', '#a37630', '#d6a548', '#f8da80', '#fff6cc'], ROPE = ['#30100f', '#702622', '#a84a3e', '#d2806a', '#eeb49c'];
+  const FOXFACE = ['5.........4', '56.......54', '5r6.....5r4', '56655555544', '56bb555bb44', '.565b5b544.', '..5665544..', '...56k43...', '....534....'];
+  const FOXSIT = [   // 石座兩邊的小石狐（臉朝左；右邊那一隻左右翻過來）
+    '.5...5......', '.56.55......', '.5r5r54.....', '5665544.....', '6b55b43.....', '.655443.....', '..6k433...4.', '...55433.454', '..565443.545', '..5654433454', '..6554433354', '..65.5433343', '..65.5433332', '..65.443333.', '.565.544332.', '5555555433..'];
+  // 纏在柱身上的一圈繩子：兩頭高、中間低，一股一股的
+  const rope = (g, y, w, slope = 0, th = 3, cx = CX) => { for (let i = 0; i < w; i++) { const u = i / (w - 1) * 2 - 1, yy = R0(y + (1 - u * u) * 2 + slope * u); for (let k = 0; k < th; k++) dot(g, cx - (w >> 1) + i, yy + k, flat(ROPE, 2.5 - u * 0.9 + (k === 0 ? 0.9 : k === th - 1 ? -1.4 : 0) + ((i + k * 2) % 4 < 1 ? -1.3 : 0))); dot(g, cx - (w >> 1) + i, yy + th, FOXS[0]); } };
+  const bell = (g, x, y) => { rr(g, x + 1, y - 2, 1, 2, ROPE[2]); rr(g, x, y, 3, 1, GOLD[4]); rr(g, x - 1, y + 1, 5, 2, GOLD[3]); dot(g, x - 1, y + 1, GOLD[5]); dot(g, x + 3, y + 2, GOLD[1]); rr(g, x, y + 3, 3, 1, GOLD[2]); dot(g, x + 1, y + 3, GOLD[0]); };
+  const wish = (g, x, y, d = 0) => { rr(g, x + 3, y - 3, 1, 3, ROPE[2]); rr(g, x + 1, y - 1, 5, 1, '#e0b888'); rr(g, x, y, 7, 7, d ? '#a87a4c' : '#c89a68'); rr(g, x, y, 1, 7, '#ecca9c'); rr(g, x + 6, y + 1, 1, 6, '#6c4828'); rr(g, x, y + 7, 7, 1, '#3c2414'); rr(g, x + 2, y + 2, 3, 1, '#4a2c1c'); rr(g, x + 3, y + 2, 1, 4, '#4a2c1c'); dot(g, x + 1, y + 4, '#4a2c1c'); dot(g, x + 5, y + 4, '#4a2c1c'); };
+  const foxShaft = (g) => {
+    const R = exRand('nail-qiu'), face = NAILS.f5.face, B = P();
+    // 六角柱：看得到三個面，左面受光
+    for (let y = 56; y < FOOT + DEEP; y++) {
+      const w = 30, x0 = CX - 15, buried = y >= FOOT;
+      for (let i = 0; i < w; i++) {
+        let v = i < 7 ? 5.2 - i * 0.06 : i < 23 ? 3.8 - (i - 7) * 0.05 : 1.7;
+        if (i === 7) v = 5.9; if (i === 22) v = 1.1; if (i === 0) v -= 0.8;
+        v += (R() - 0.5) * 0.5 + (B.vnoise(i * 0.22, y * 0.13, 4) - 0.5) * 1.3; if (y < 66) v -= (66 - y) * 0.18; if (y > 116 && y < 124) v -= (124 - y) * 0.16; if (buried) v = v * 0.72 + (R() - 0.5);
+        dot(g, x0 + i, y, tone(FOXS, v, x0 + i, y));
+      }
+      dot(g, x0 + w - 1, y, mix(FOXS[2], '#78c4ff', 0.4 + 0.2 * Math.sin(y * 0.2)));
+    }
+    // 九條尾巴往上散開，外側的在後面
+    B.ditherGlow(g, CX, 38, 24, '#9c8cff', 0.34);
+    for (const k of [-4, 4, -3, 3, -2, 2, -1, 1, 0]) {
+      const pts = []; let x = CX - 0.5 + k * 0.8, y = 53, a = k * 0.27; const L = 27 - Math.abs(k) * 0.9;
+      for (let i = 0; i <= L; i++) { const s = i / L; pts.push([x, y, 1.1 + 2.7 * Math.sin(Math.PI * Math.pow(s, 0.9) * 0.93), s]); a += k * 0.0105 * (1 + s * 1.6); x += Math.sin(a); y -= Math.cos(a); }
+      for (const grow of [1, 0]) for (const [px, py, r, s] of pts) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.hypot(dx, dy), rad = r + grow * 0.9; if (d > rad) continue; const X = R0(px + dx), Y = R0(py + dy);
+        if (grow) { dot(g, X, Y, FOXS[0]); continue; }
+        const lit = -(dx * 0.8 + dy * 0.5) / Math.max(1, r); dot(g, X, Y, s > 0.8 ? mix('#8cc8ff', '#f4fcff', (s - 0.8) * 4 + lit * 0.5) : tone(FOXS, 4 + lit * 1.8 - Math.abs(k) * 0.12 - (s < 0.3 ? 1 : 0), X, Y));
+      }
+    }
+    // 月亮和狐臉
+    for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d < 8.6) dot(g, CX + x, 45 + y, d > 7.4 ? GOLD[x + y < 0 ? 4 : 1] : tone(['#8c6c8c', '#c8a8a8', '#ecd8b4', '#fff4d0'], 2.6 - (x + y) * 0.12, x + 40, y + 40)); }
+    stamp(g, FOXFACE, CX - 5, 41, FOXS, { r: '#d8402e', b: '#2a1438', k: '#1a0c1c' });
+    // 柱頭
+    petals(g, 53, 4, 13, 18, 7, true, FOXS); for (let i = 0; i < 38; i++) dot(g, CX - 19 + i, 57, i % 5 === 2 ? GOLD[i < 22 ? 5 : 2] : GOLD[i < 22 ? 3 : 1]); rr(g, CX - 16, 58, 32, 1, FOXS[0]);
+    // 碑心「青丘」
+    plate(g, face, GOLD, ['#2a0608', '#5c1214', '#8e2822']);
+    const C = { hi: '#ffffff', hi2: '#d4f0ff', lo: '#8cccf4', lo2: '#5a98e0', worn: '#a06a86', dark: '#210306', rim: '#b04a40', halo: ['#7c2230', '#6a181c'] };
+    cut(g, GLYPH.qing, face[0] + 1, face[1] + 3, face, C, R); cut(g, GLYPH.qiu, face[0] + 1, face[1] + 25, face, C, R);
+    band(g, 112, 6, 34, GOLD, 'fret'); band(g, 143, 5, 34, GOLD, 'rivet');
+    // 狐火浮雕
+    for (const [cx, by, h] of [[CX, 140, 18], [CX - 11, 140, 11], [CX + 11, 140, 11]]) for (let j = 0; j < h; j++) { const s = j / h, hw = h * 0.3 * Math.sin(Math.PI * Math.pow(1 - s, 0.7)) * (1 - s * 0.35), sw = Math.sin(s * 4 + cx) * h * 0.1; for (let x = -Math.ceil(hw); x <= Math.ceil(hw); x++) { const e = Math.abs(x) / (hw + 0.5); if (e > 1) continue; dot(g, R0(cx + x + sw), by - j, e > 0.72 ? FOXS[x < 0 ? 6 : 1] : e < 0.35 && s < 0.5 ? '#cdeaff' : mix('#5a78c8', '#a4d4ff', 1 - s)); } }
+    // 褪色的紅繩、鈴鐺、祈願的木牌
+    rope(g, 118, 34, -1.6); rope(g, 126, 34, 1.4); rope(g, 134, 34, -1);
+    for (const [x, y, n] of [[CX - 17, 121, 13], [CX + 15, 128, 11], [CX - 3, 138, 7]]) for (let k = 0; k < n; k++) dot(g, x + (k > n - 4 ? (k % 2) : 0), y + k, ROPE[k % 3 ? 2 : 1]);
+    wish(g, CX - 21, 131); wish(g, CX + 14, 122, 1); bell(g, CX + 5, 130); bell(g, CX - 9, 123);
+  };
+  const foxBase = (g) => {
+    shadow(g, 28, 162);
+    ring(g, true, ['#2a1a4a', '#5c4494', '#b890ff', '#f4e8ff'], 32, 159);
+    slab(g, 150, 38, 6, FOXS); slab(g, 151, 38, 2.4, FOXS); petals(g, 152, 5, 19, 16, 7, true, FOXS); for (let i = 0; i < 34; i++) dot(g, CX - 17 + i, 157, GOLD[i < 4 ? 3 : i < 13 ? 4 : i < 22 ? 2 : 1]);
+    slab(g, 158, 44, 6, FOXS); for (let y = 159; y < 163; y++) slab(g, y, 44, 3 - (y - 159) * 0.5, FOXS); slab(g, 163, 44, 0, FOXS);
+    for (let x = CX - 19; x < CX + 18; x += 7) { rr(g, x, 160, 4, 1, FOXS[1]); dot(g, x + 1, 161, FOXS[5]); }
+    g.save(); try { g.globalAlpha = 0.45; rr(g, CX - 16, 149, 32, 1, '#08040e'); } finally { g.restore(); }
+    ring(g, false, ['#2a1a4a', '#5c4494', '#b890ff', '#f4e8ff'], 32, 159);
+  };
+  // 樹根：圓的，上面被狐尾磨得發亮
+  const root = (g, pts, w0, w1, lit = 0.5) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let at = 0;
+    for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.ceil(seg[i - 1] * 1.5); for (let k = 0; k <= n; k++) { const s = (at + seg[i - 1] * k / n) / L, r = (w0 + (w1 - w0) * s) / 2, x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) { if (dx * dx + dy * dy > r * r) continue; const X = R0(x + dx), Y = R0(y + dy), v = 2.2 - (dy + dx * 0.45) / Math.max(1, r) * 1.7 + (P().vnoise((X + Y) * 0.35, (Y - X) * 0.12, 9) - 0.5) * 1.8; dot(g, X, Y, flat(['#140c12', '#2a1a1e', '#4a2f2c', '#6e4a3e', '#96705a', '#c8a488'], v + (dy < -r * 0.5 ? lit : 0))); } } at += seg[i - 1]; } };
+  const LANTERN = [[172, 38], [201, 27], [214, 58], [280, 52], [307, 36], [142, 26]];
+  const foxBack = (g) => {
+    const B = P(), R = exRand('nail-qiu-bg');
+    B.ditherGrad(g, 0, 138, ['#0e0620', '#201242', '#38205e', '#523274']);
+    B.milkyWay(g, R, 0, 20, 220, 70, 20, '#6a4ca4', '#e8d8ff'); B.stars(g, R, 90, 110, '#e8d8ff', '#ffe8c0');
+    B.peaks(g, R, 134, 26, '#201438', { lit: '#3e2a62', dark: '#120a24', mist: '#8e6eb4', mistH: 14, mistA: 0.36, count: 4 });
+    B.cloudSea(g, R, 140, 16, '#644888', '#3c285a', '#201438');
+    B.ground(g, 140, '#261e38', '#382e4e', R, 90, 'stone');
+    // 遠遠近近的老石柱，柱頭點著狐火
+    for (const [x, y, h] of [[26, 146, 34], [62, 143, 22], [98, 145, 28], [138, 143, 18]]) { B.column(g, x - 3, y - h, y, 7, '#5c5674', { dragon: '#8c84a8', stone: '#746c90' }); rr(g, x - 3, y - h + 6, 7, 2, '#a83430'); B.ditherGlow(g, x, y - h - 3, 9, '#9ce0ff', 0.36); rr(g, x - 1, y - h - 4, 2, 3, '#d8f4ff'); }
+    B.stoneLantern(g, 160, 154, '#6a6284');
+    // 神木：粗壯的樹幹佔住右邊，樹冠蓋到頭頂
+    const bark = ['#120a12', '#26161c', '#402728', '#5e3e36', '#80594a', '#a87e66'];
+    for (let y = 0; y < 158; y++) { const k = y / 158, l = R0(279 - Math.pow(k, 5) * 26 + Math.sin(y * 0.06) * 3), r = 320; for (let x = l; x < r; x++) { const u = (x - l) / 44; let v = 3.2 - u * 2.2 + Math.sin((x + Math.sin(y * 0.05) * 5) * 0.9) * 0.9 + (B.vnoise(x * 0.3, y * 0.07, 7) - 0.5) * 2.4; if (x === l) v = 4.6; dot(g, x, y, tone(bark, v, x, y)); } }
+    rr(g, 276, 104, 44, 5, '#a83430'); rr(g, 276, 104, 44, 1, '#e87860'); rr(g, 276, 108, 44, 1, '#541412'); for (const x of [284, 298, 311]) for (let k = 0; k < 9; k++) rr(g, x + (k > 3 ? (k % 4 < 2 ? 1 : 0) : 0), 109 + k, 4, 1, k % 3 ? '#e8e0f0' : '#b0a4c4');
+    B.limb(g, [[290, 40], [256, 22], [204, 12], [150, 8]], 9, 3, '#4a302c'); B.limb(g, [[236, 18], [214, 30]], 3, 1, '#4a302c');
+    B.foliage(g, [[134, 6, 26, 10], [170, 2, 30, 12], [206, 6, 28, 11], [246, 0, 34, 14], [288, 8, 36, 17], [312, 20, 20, 13]], ['#101f2c', '#18323a', '#24484a', '#38685c', '#5a8c74'], 3);
+    B.foliage(g, [[150, 0, 24, 8], [190, -2, 26, 10], [230, 0, 26, 9], [272, 0, 30, 13], [306, 6, 24, 12]], ['#152a34', '#204244', '#2e5c52', '#4a8068', '#80b08c'], 5);
+    // 後面的樹根
+    root(g, [[288, 138], [262, 143], [236, 146], [208, 150]], 10, 4, 0.3); root(g, [[300, 150], [276, 156], [262, 152]], 12, 6, 0.2);
+    for (let i = 0; i < 26; i++) { const x = R0(R() * 260), y = 146 + R0(R() * 30); rr(g, x, y - 2, 1, 2, '#3e5c50'); dot(g, x + 1, y - 1, '#2c443e'); }
+  };
+  nail('f5', { boss: 'blackfox', face: [230, 63, 22, 46], top: 22, lift: 18, tilt: -13,
+    look: /往神木的樹根底下看去/, wipe: /把紅繩一圈一圈解開/, push: /把它扶正，再壓回樹根底下/, sink: /石柱順著樹根的縫，一寸一寸沉回地裡/, after: /神木上的燈籠晃了一下/, afterDur: 2,
+    shaft: foxShaft, base: foxBase, back: foxBack, bits: ['#a84a3e', '#d2806a', '#702622'], dust: ['#8a7ea4', '#5a4e78', '#4a3a34'],
+    front: (g) => { root(g, [[320, 160], [286, 163], [262, 160], [240, 163], [214, 170]], 13, 4, 0.9); root(g, [[277, 152], [262, 153], [252, 158]], 7, 3, 0.7); root(g, [[212, 158], [220, 156], [228, 158]], 3, 5, 0.8); for (const [x, y] of [[286, 158], [250, 157], [232, 160]]) rr(g, x, y, 5, 1, '#f0d8c0');
+      // 兩隻小石狐：一隻坐在石墩上，一隻坐在樹根上
+      const L = CX - 44, Rx = CX + 27; for (let i = -1; i < 14; i++) dot(g, Rx + i, 158, '#1a0e14');
+      stamp(g, FOXSIT, L, 149, FOXS, { r: '#d8402e', b: '#2a1438', k: '#1a0c1c' }); stamp(g, FOXSIT.map((r) => r.split('').reverse().join('')), Rx, 142, FOXS.map((c) => P().shade(c, -0.16)), { r: '#c83828', b: '#2a1438', k: '#1a0c1c' });
+      rr(g, L - 1, 165, 14, 1, FOXS[5]); rr(g, L - 1, 166, 14, 3, FOXS[3]); rr(g, L - 1, 169, 14, 1, FOXS[0]); },
+    cover: (g) => { const [fx, fy, fw, fh] = NAILS.f5.face; rr(g, fx, fy, fw, fh, '#2a0a0c'); for (let i = 0; i < 12; i++) rope(g, fy - 3 + i * 4, 32, i % 2 ? 1.4 : -1.2); for (let i = 0; i < 7; i++) rope(g, fy - 4 + i * 7, 32, i % 2 ? 5 : -5); wish(g, fx + 2, fy + 12); wish(g, fx + 12, fy + 26, 1); bell(g, fx + 15, fy + 9); bell(g, fx + 5, fy + 32); },
+    lamps: () => LANTERN.map(([x, y]) => ({ x, y, c: '#ff8060', r: 9 })),
+    live: (g, t, q, layer) => {
+      const a = q.after > 0 && q.after < 1 ? 7 * (1 - q.after) * Math.sin(q.after * 16) : 0;
+      if (!layer) { for (const [i, [x, y]] of LANTERN.entries()) { const dx = R0(a * (0.8 + (i % 3) * 0.2) + Math.sin(t * 1.1 + i * 2) * 0.7); line(x, 4, x + dx, y - 5, (X, Y) => dot(g, X, Y, '#7a2a26')); P().lantern(g, x + dx, y, '#f05a40', true); } return; }
+      for (const [x, d, y0] of [[CX - 40, 0, 145], [CX + 35, 2, 138]]) { const n = Math.floor(t * 8 + d) % 4, y = y0 + R0(Math.sin(t * 2 + d)); P().ditherGlow(g, x, y - 3, 8, '#8cd4ff', 0.34); rr(g, x - 1, y - 4, 3, 5, '#5cacf0'); rr(g, x, y - 6 - (n & 1), 1, 6, '#b4e4ff'); rr(g, x, y - 2, 1, 2, '#ffffff'); }
+      for (let i = 0; i < 7; i++) { const ph = (t * 0.09 + i / 7) % 1, x = 30 + (i * 47) % 270 + Math.sin(t + i) * 8, y = 150 - ph * 90; g.save(); g.globalAlpha = Math.sin(ph * Math.PI) * 0.7; dot(g, R0(x), R0(y), '#ffe0a8'); g.restore(); }
+    },
+    seam: (g) => { for (let y = 0; y < 180; y++) { const a = R0(9 + Math.sin(y * 0.05) * 3 - Math.pow(y / 180, 6) * 8), b = R0(47 + Math.sin(y * 0.043 + 2) * 3 + Math.pow(y / 180, 6) * 8); for (let x = a; x < b; x++) { const u = (x - a) / (b - a); let v = 2.6 - u * 2 + Math.sin((x + Math.sin(y * 0.06) * 4) * 0.8) * 0.9 + (P().vnoise(x * 0.3, y * 0.06, 3) - 0.5) * 2; if (x === a) v = 3.6; if (x === b - 1) v = 2.4; dot(g, x, y, tone(['#08050c', '#160d16', '#2a1a22', '#40292c', '#5c4038'], v, x, y)); } } rr(g, 9, 70, 40, 5, '#7c2422'); rr(g, 9, 70, 40, 1, '#c05444'); rr(g, 9, 74, 40, 1, '#340c0c'); } });
+
+  // ---------- 劍心：倒插在崖邊的石劍 ----------
+  const STEEL = ['#080c18', '#172036', '#2a3953', '#465a78', '#6c83a3', '#9cb1cb', '#e0ebf8'], SNOW = ['#7c90ae', '#a4b6d0', '#c8d6e8', '#e6eff8', '#ffffff'], IRONC = ['#0a0c12', '#262c38', '#525c6c', '#98a4b4'];
+  const snowOn = (g, x0, x1, y, h, seed) => { for (let x = x0; x < x1; x++) { const e = Math.min(1, Math.min(x - x0, x1 - 1 - x) / 3 + 0.35), n = Math.max(1, R0(h * e * (0.7 + P().vnoise(x * 0.35, 2, seed) * 0.7))); for (let k = 0; k < n; k++) dot(g, x, y - k, SNOW[k === n - 1 ? 4 : k > n / 2 ? 3 : 2]); if (P().hash(x, seed, 3) > 0.72) dot(g, x, y + 1, SNOW[1]); } };
+  const swordShaft = (g) => {
+    const R = exRand('nail-jian'), face = NAILS.j3.face, B = P();
+    // 劍身：兩邊是刃，中間起脊；刃口被削出一個一個缺角
+    const chip = [[72, 1, -1], [73, 2, -1], [74, 1, -1], [96, 1, 1], [97, 2, 1], [98, 3, 1], [99, 1, 1], [117, 2, -1], [118, 3, -1], [119, 1, -1], [127, 1, 1], [128, 2, 1], [138, 2, -1], [139, 1, -1], [135, 1, 1]];
+    for (let y = 62; y < FOOT + DEEP; y++) {
+      const w = 30, x0 = CX - 15, buried = y >= FOOT, cL = (chip.find((c) => c[0] === y && c[2] < 0) || [0, 0])[1], cR = (chip.find((c) => c[0] === y && c[2] > 0) || [0, 0])[1];
+      for (let i = cL; i < w - cR; i++) {
+        let v = i < 5 ? 5.3 - i * 0.12 : i < 15 ? 4.1 - (i - 5) * 0.06 : i < 25 ? 2.7 - (i - 15) * 0.05 : 1.5; if (i === 14) v = 5.8; if (i === 15) v = 1.2; if (i === 5) v = 2.6; if (i === 24) v = 0.8; if (i === cL) v = 6.4; if (i === w - 1 - cR) v = 3.6;
+        v += (R() - 0.5) * 0.5 + (B.vnoise(i * 0.25, y * 0.1, 8) - 0.5) * 1.5; if (y < 72) v -= (72 - y) * 0.2; if (buried) v = v * 0.7 + (R() - 0.5);
+        dot(g, x0 + i, y, tone(STEEL, v, x0 + i, y));
+      }
+    }
+    // 一劍疊著一劍的劍痕
+    for (const [x, y, n, sl] of [[227, 114, 24, 0.34], [229, 121, 26, -0.42], [226, 126, 20, 0.62], [236, 118, 20, 0.86], [228, 137, 26, -0.24], [231, 141, 22, 0.3], [226, 133, 14, -0.9], [240, 146, 15, -0.7], [228, 154, 24, 0.4], [230, 166, 22, -0.4], [227, 109, 12, 0.5]]) for (let i = 0; i < n; i++) { const yy = R0(y + i * sl), xx = x + i; if (xx < 227 || xx > 254 || yy < 64) continue; const th = i > 3 && i < n - 4 ? 1 : 0; dot(g, xx, yy, STEEL[0]); if (th) dot(g, xx, yy + 1, i % 6 === 2 ? '#5cc0f0' : STEEL[0]); dot(g, xx, yy + 1 + th, STEEL[xx < CX ? 6 : 4]); }
+    // 碑心「劍心」：開在劍脊上的一道槽
+    plate(g, face, STEEL.slice(1).map((c, i) => (i > 2 ? c : STEEL[i])), ['#030814', '#0a1830', '#2a4a70']);
+    const C = { hi: '#ffffff', hi2: '#d0f4ff', lo: '#78ccf6', lo2: '#3e94d8', worn: '#3a6a94', dark: '#02050c', rim: '#2a5e8c', halo: ['#15385c', '#0f2846'] };
+    cut(g, GLYPH.jian, face[0] + 1, face[1] + 3, face, C, R); cut(g, GLYPH.xin, face[0] + 1, face[1] + 24, face, C, R);
+    // 劍格：中間一張獸面，兩端雲頭往下捲
+    for (let i = -25; i <= 25; i++) { const a = Math.abs(i) / 25, d = R0(a * a * 5), h = a > 0.86 ? 8 : 7 - R0(a * 2); for (let k = 0; k < h; k++) { let v = 4.4 - i * 0.05 + (k === 0 ? 1.6 : k === h - 1 ? -2.6 : -k * 0.25) + (R() - 0.5) * 0.5; if (a > 0.72 && k > 1 && k < h - 1 && (R0(a * 25) + k) % 3 === 0) v -= 2; dot(g, CX + i, 54 + d + k, tone(STEEL, v, CX + i, k)); } }
+    for (const s of [-1, 1]) { const x = CX + s * 25; for (const [dx, dy, v] of [[0, 8, 4], [0, 9, 3], [s, 7, 4], [s, 8, 3], [s, 9, 2], [-s, 9, 3], [-s, 10, 2], [s, 6, 5], [s * 2, 7, 3]]) dot(g, x + dx, 54 + 4 + dy - 3, STEEL[Math.max(0, v - (s > 0 ? 1 : 0))]); }
+    stamp(g, ['..5.........4..', '.565.55555.443.', '556655555554433', '.5bb5.555.4bb3.', '.5bwb55554bwb3.', '..5555654443...', '...54444433....', '....w.44.w.....'], CX - 7, 52, STEEL, { b: '#0a1424', w: '#a8ecff' });
+    rr(g, CX - 14, 62, 28, 1, STEEL[0]);
+    // 劍柄：纏著皮繩；劍首是一個環
+    for (let y = 36; y < 53; y++) for (let i = -5; i < 6; i++) { const wrap = (y + i + 20) % 5; dot(g, CX + i, y, i === -5 || i === 5 ? STEEL[i < 0 ? 3 : 0] : flat(['#1a0e12', '#38201e', '#5e3a30', '#8a5c48', '#b48868'], 2.6 - i * 0.28 + (wrap === 0 ? -1.8 : wrap === 1 ? 1.1 : 0))); }
+    band(g, 34, 3, 15, GOLD); band(g, 49, 3, 15, GOLD);
+    for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d > 7.7 || d < 3.7) continue; dot(g, CX + x, 26 + y, tone(STEEL, 3.6 - (x * 0.7 + y * 0.9) * 0.34 - (Math.abs(d - 5.7) > 1.4 ? 1.1 : -0.4), x + 40, y + 40)); }
+    // 積雪：劍首、劍格上面
+    snowOn(g, CX - 5, CX + 6, 19, 2, 3); snowOn(g, CX - 25, CX - 8, 57, 4, 4); snowOn(g, CX + 9, CX + 25, 57, 3, 5); for (let i = -24; i < -8; i++) dot(g, CX + i, 58, SNOW[1]);
+    // 套在劍格上的鐵鍊（一頭斷了，垂下來那一段在 lit 裡畫）
+    for (let k = 0; k < 9; k++) { rr(g, CX - 21, 54 + k, 4, 1, IRONC[k % 3 === 2 ? 0 : 1]); rr(g, CX - 20, 54 + k, 1, 1, IRONC[k % 3 === 0 ? 3 : 2]); }
+  };
+  const swordBase = (g) => {
+    const B = P(); shadow(g, 30, 162, 0.35);
+    ring(g, true, ['#16304c', '#2e6898', '#7cd0ff', '#ffffff'], 34, 159);
+    B.crag(g, { x0: 208, x1: 276, y0: 146, y1: 168, seed: 33, cw: 9, ch: 8, rim: 0.5, pal: ['#0c1220', '#1c2638', '#303e56', '#4a5c78', '#6c82a0', '#a8bcd4'], inside: (x, y) => { const u = Math.abs(x - CX) / 31, h = 150 + (B.vnoise(x * 0.28, 1, 4) - 0.5) * 5 - (u > 0.5 && u < 0.78 ? 3 : 0); return u < 1 && y > h + Math.pow(u, 4) * 9 && y < 166 - Math.pow(u, 3) * 5; } });
+    for (const [a, b, y, h] of [[213, 226, 150, 3], [256, 269, 150, 3], [222, 236, 156, 2], [246, 260, 157, 2]]) snowOn(g, a, b, y, h, a);
+    for (const [x, y, s] of [[229, 152, 'dldldd'], [252, 152, 'drdrdd'], [240, 153, 'ddrdd']]) { let a = x, b = y; for (const c of s) { if (c === 'r') a++; else if (c === 'l') a--; else b++; dot(g, a, b, '#050812'); } }
+    ring(g, false, ['#16304c', '#2e6898', '#7cd0ff', '#ffffff'], 34, 159);
+  };
+  // 山道上斜插的古劍：[x, 地面 y, 高, 斜多少]
+  const OLDSW = [[24, 112, 13, -2], [48, 118, 14, 3], [70, 108, 12, 2], [94, 122, 16, -3], [30, 134, 18, 3], [118, 131, 17, 2], [66, 139, 20, -4], [142, 140, 21, 4], [176, 143, 19, -3]];
+  const swordBack = (g) => {
+    const B = P(), R = exRand('nail-jian-bg'), pal = ['#141a28', '#222a3c', '#364056', '#4e5c76', '#6c7e9a', '#a4b8d2'];
+    B.ditherGrad(g, 0, 134, ['#080c1c', '#141e3c', '#24365c', '#4c6892']); B.stars(g, R, 84, 98, '#d4e2ff', '#fff0c8');
+    B.cloud(g, 150, 30, 74, 12, '#6c86b0', '#465e86', '#2c4064'); B.cloud(g, 268, 62, 60, 10, '#6c86b0', '#465e86', '#2c4064');
+    B.peaks(g, R, 132, 40, '#32486c', { lit: '#5c7ca8', dark: '#1c2c48', snow: '#d0deef', mist: '#b8cae0', mistH: 16, mistA: 0.5, sharp: 1.6, count: 4 });
+    B.cloudSea(g, R, 138, 30, '#e4ecf6', '#a4b6d0', '#5a6e92'); B.cloudSea(g, R, 166, 30, '#ccd8ea', '#8296b8', '#425478');
+    // 左邊往上的山道
+    const hill = (x) => 98 + Math.pow(Math.max(0, x) / 178, 1.7) * 44 + (B.vnoise(x * 0.07, 4, 6) - 0.5) * 9;
+    B.crag(g, { x0: 0, x1: 196, y0: 84, y1: 150, pal, seed: 24, cw: 13, ch: 12, snow: '#dce8f4', snowH: 5, inside: (x, y) => y > hill(x) });
+    for (let k = 0; k < 7; k++) { const y = 113 + k * 4.2, x = 40 + Math.sin(k * 0.9) * 26 + k * 9, w = 15 + k * 4; for (let i = 0; i < w; i++) for (let j = 0; j < 5; j++) dot(g, R0(x + i), R0(y + j), j === 4 ? '#4e5c76' : j === 3 ? '#8c9eb8' : i < 2 || i > w - 3 ? '#a4b8d2' : j ? '#c8d6e8' : '#f0f6fe'); }
+    for (const [x, y, h, d] of OLDSW.slice(0, 6)) B.sword(g, x, y, h, x % 3 ? '#8c9cb4' : '#b0c0d6', d);
+    // 崖頂的雪地，右邊就是懸崖
+    const top = paper((c) => { B.bank(c, 140, ['#5c6c88', '#8496b4', '#aabcd4', '#c8d6e8', '#f0f6fe'], { seed: 27, amp: 5, stones: 18 }); }), edge = (y) => R0(283 + (y - 138) * 0.62 + (B.vnoise(y * 0.3, 3, 5) - 0.5) * 9);
+    for (let y = 136; y < 180; y++) { const e = edge(y); g.drawImage(top, 0, y, e, 1, 0, y, e, 1); }
+    for (let y = 137; y < 180; y++) { const e = edge(y); for (let x = e; x < 320; x++) { const d = 1 - (x - e) / 46; if (d * 13 > BY[y & 3][x & 3]) dot(g, x, y, d > 0.55 ? '#24344e' : '#3c5070'); } }   // 崖外的雲海壓暗，看得出底下是空的
+    for (let y = 139; y < 180; y++) { const e = edge(y), n = 3 + R0(B.vnoise(y * 0.35, 6, 2) * 5); rr(g, e - 3, y, 3, 1, '#ffffff'); for (let k = 0; k < n; k++) dot(g, e + k, y, pal[k < 1 ? 4 : k < 3 ? 2 : 0]); if (y % 5 === 0) rr(g, e - 5, y, 3, 1, '#a4b8d2'); }   // 崖邊：雪簷下面露出一圈石頭，再過去就是雲海
+    // 往懸崖那邊裂開的縫
+    for (const s of ['ddrrdrrrdrrrdrrrrdrr', 'drrddrrrdrr']) { let a = 262, b = s.length > 12 ? 158 : 152; for (const c of s) { if (c === 'r') a++; else b++; dot(g, a, b, '#26344c'); dot(g, a, b + 1, '#e8f0fa'); } }
+    for (const [x, y, h, d] of OLDSW.slice(6)) { B.sword(g, x, y, h, '#a4b4cc', d); snowOn(g, x - 4, x + 5, y + 1, 2, x); }
+    B.pine(g, 8, 144, 44, '#24424a');
+  };
+  nail('j3', { boss: 'swordsoul', face: [230, 66, 22, 44], top: 16, lift: 13, tilt: 16, to: 206, pullBy: -26, haul: -12, dur: 2.2,
+    look: /往巨劍後面的崖邊看去/, wipe: /把結在上頭的冰雪拍掉/, push: /拉住這條鐵鍊/, pull: /拉住這條鐵鍊/, sink: /一寸一寸從崖邊拉了回來/, after: /山道上斜插的古劍，齊齊嗡了一聲/, afterDur: 2.4,
+    shaft: swordShaft, base: swordBase, back: swordBack, bits: ['#ffffff', '#c8d6e8', '#e6eff8'], dust: ['#f0f6fe', '#c8d6e8', '#8496b4'],
+    cover: (g) => { const [fx, fy, fw, fh] = NAILS.j3.face; for (let y = fy - 3; y < fy + fh + 5; y++) for (let x = fx - 4; x < fx + fw + 4; x++) { const inn = x >= fx && x < fx + fw && y >= fy && y < fy + fh, v = P().vnoise(x * 0.3, y * 0.24, 13), e = P().vnoise(x * 0.5, y * 0.4, 14); if (inn || e > 0.62) dot(g, x, y, tone(SNOW, 1.2 + v * 3 - (x - CX) * 0.05, x, y)); } for (let i = 0; i < 8; i++) { const x = fx + 1 + i * 3, n = 2 + (i * 5) % 6; for (let k = 0; k < n; k++) dot(g, x, fy + fh + 3 + k, SNOW[k === n - 1 ? 4 : 2]); } },
+    lit: (g, t, q, X, lift) => {
+      // 紅色的劍穗，被崖上的風吹得橫過來
+      const tx = CX + 6 + X(26 - lift), ty = 27 - lift;
+      for (let i = 0; i < 36; i++) { const u = i / 35, y = R0(ty + u * 7 + Math.sin(i * 0.28 - t * 7) * (1 + u * 3)), h = i < 4 ? 1 : i < 8 ? 4 : R0(3 + u * 2); rr(g, tx + i, y, 1, h, i >= 4 && i < 8 ? '#d6a548' : i % 5 < 2 ? '#8e2a2a' : '#b83a34'); dot(g, tx + i, y, i >= 4 && i < 8 ? '#f8da80' : '#e0604c'); }
+      // 鐵鍊：平常垂在地上；大家拉著的時候繃得直直的
+      const ax = CX - 19 + X(62 - lift), ay = 62 - lift, o = Nail212.T.j3;
+      if (o.held && q.s < 1) { const hx = o.hand - 3, hy = 151, sag = q.s > 0 ? 0 : 5; let px = ax, py = ay; for (let i = 1; i <= 8; i++) { const u = i / 8, nx = ax + (hx - ax) * u, ny = ay + (hy - ay) * u + Math.sin(u * Math.PI) * sag; chain(g, px, py, nx, ny, IRONC); px = nx; py = ny; } }
+      else { chain(g, ax, ay, ax - 3, 158, IRONC); chain(g, ax - 3, 159, ax - 17, 161, IRONC); chain(g, ax - 17, 161, ax - 26, 159, IRONC); }
+    },
+    live: (g, t, q, layer) => {
+      if (!layer) {   // 古劍一把一把亮起來
+        const e = q.after * 2.4;
+        if (e > 0) OLDSW.forEach(([x, y, h, d], i) => { const u = (e - i * 0.16) / 0.7; if (u <= 0 || u >= 1) return; const a = Math.sin(u * Math.PI); g.save(); try { g.globalAlpha = a; line(x, y - 1, x + d, y - h, (X, Y) => { dot(g, X, Y, '#e8fbff'); }); P().ditherGlow(g, x + d, y - h * 0.6, 9, '#8cdcff', 0.5 * a); const k = R0(3 * a); rr(g, x + d - k, y - h, k * 2 + 1, 1, '#ffffff'); rr(g, x + d, y - h - k, 1, k * 2 + 1, '#ffffff'); } finally { g.restore(); } });
+        return;
+      }
+      g.save(); try { for (let i = 0; i < 34; i++) { const sp = 0.5 + (i % 5) * 0.16, x = (i * 53 + t * 90 * sp) % 340 - 10, y = (i * 37 + t * 16 * sp + Math.sin(t * 2 + i) * 4) % 176; g.globalAlpha = 0.35 + (i % 3) * 0.2; rr(g, R0(x), R0(y), i % 4 ? 1 : 3, 1, '#f4faff'); } } finally { g.restore(); }
+    },
+    seam: (g) => { const B = P(); B.crag(g, { x0: 0, x1: 56, y0: 0, y1: 180, seed: 41, cw: 12, ch: 20, rim: 0.35, pal: ['#080b14', '#10172a', '#1a2438', '#28364e', '#3c4e6a', '#6c84a4'], inside: (x, y) => x > 9 + Math.sin(y * 0.07) * 4 + (B.vnoise(y * 0.2, 1, 3) - 0.5) * 6 && x < 47 + Math.sin(y * 0.06 + 2) * 4 + (B.vnoise(y * 0.2, 5, 3) - 0.5) * 6 }); for (const [y, a, b] of [[34, 14, 34], [78, 24, 46], [121, 11, 30], [158, 18, 44]]) snowOn(g, a, b, y, 4, y); } });
+
+  // ---------- 摘星：渾天儀底座下面的星柱 ----------
+  const NIGHT = ['#04051a', '#0c1138', '#19215c', '#2b3a86', '#475ab0', '#7a8cd4', '#c0ccf8'], CLOUDJ = ['#34305a', '#5a5688', '#8884b2', '#b4b0d2', '#dad8ec', '#f8f6ff'], DUSTP = ['#4c4a62', '#6e6c84', '#9492a6', '#bab8c8', '#dedce6'];
+  const DIPPER = [[250, 118], [253, 126], [245, 129], [241, 121], [235, 125], [231, 132], [232, 140]];   // 北斗七星，由斗口到斗柄
+  const starShaft = (g) => {
+    const R = exRand('nail-xing'), face = NAILS.x3.face, B = P();
+    for (let y = 56; y < FOOT + DEEP; y++) {
+      const w = 30, x0 = CX - 15, buried = y >= FOOT;
+      for (let i = 0; i < w; i++) {
+        let v = i < 7 ? 4.6 : i < 23 ? 3.1 - (i - 7) * 0.05 : 1.3; if (i === 7) v = 5.6; if (i === 22) v = 0.6; if (i === 0) v = 3.6;
+        v += (R() - 0.5) * 0.5 + (B.vnoise(i * 0.2, y * 0.12, 12) - 0.5) * 1.3; if (y < 64) v -= (64 - y) * 0.2; if (y > 114 && y < 120) v -= (120 - y) * 0.2; if (buried) v = v * 0.7 + (R() - 0.5);
+        dot(g, x0 + i, y, tone(NIGHT, v, x0 + i, y));
+      }
+      dot(g, x0 + w - 1, y, mix(NIGHT[2], '#a8a0e8', 0.4 + 0.2 * Math.sin(y * 0.2)));
+      if (!buried) for (const x of [x0 + 7, x0 + 22]) dot(g, x, y, GOLD[x < CX ? 4 : 1]);   // 稜線嵌金
+    }
+    for (let i = 0; i < 46; i++) { const x = CX - 14 + Math.floor(R() * 28), y = 112 + Math.floor(R() * 58); dot(g, x, y, R() < 0.3 ? '#e8ecff' : '#6a7ac8'); }   // 石頭裡的星沙
+    // 刻度盤：一圈細細的刻度，下面用雲頭托著
+    for (let y = -4; y <= 4; y++) for (let x = -24; x <= 24; x++) { const d = Math.hypot(x / 24, y / 4.2); if (d > 1) continue; const a = Math.atan2(y / 4.2, x / 24), tk = Math.floor((a + Math.PI) / Math.PI * 24 + 0.5) % 2; dot(g, CX + x, 51 + y, d > 0.86 ? GOLD[y > 1 ? (x < 6 ? 4 : 2) : 3] : d > 0.62 ? (tk ? GOLD[x < 6 ? 4 : 2] : NIGHT[1]) : d > 0.54 ? GOLD[2] : NIGHT[y < 0 ? 2 : 3]); }
+    for (let x = -24; x <= 24; x++) { const y = 51 + R0(4.2 * Math.sqrt(Math.max(0, 1 - x * x / 576))); rr(g, CX + x, y, 1, 3, GOLD[x < -14 ? 3 : x < 2 ? 4 : x < 14 ? 2 : 1]); dot(g, CX + x, y + 3, GOLD[0]); if (x % 4 === 0) dot(g, CX + x, y + 1, GOLD[0]); }
+    petals(g, 58, 4, 19, 15, 7, true, NIGHT); rr(g, CX - 14, 62, 28, 1, NIGHT[0]);
+    // 托著渾天儀的兩條小銅龍
+    for (const s of [-1, 1]) { for (const [dx, y, w, v] of [[10, 48, 3, 3], [11, 46, 3, 3], [12, 44, 3, 4], [12, 42, 3, 3], [11, 40, 3, 4], [13, 39, 3, 4], [14, 38, 2, 5]]) { rr(g, s < 0 ? CX - dx - w + 1 : CX + dx, y, w, 2, GOLD[Math.max(1, v - (s > 0 ? 1 : 0))]); } } rr(g, CX - 1, 44, 3, 4, GOLD[3]); rr(g, CX - 4, 47, 9, 2, GOLD[2]); rr(g, CX - 4, 47, 5, 1, GOLD[4]);
+    // 碑心「摘星」：夜空一樣的底，零零落落幾顆星
+    plate(g, face, GOLD, ['#02030f', '#090d32', '#2a347e']); for (let i = 0; i < 16; i++) dot(g, face[0] + 1 + Math.floor(R() * 20), face[1] + 2 + Math.floor(R() * 40), i % 3 ? '#3a4690' : '#8c9ae0');
+    const C = { hi: '#fffff4', hi2: '#ffec9c', lo: '#f4c654', lo2: '#cc8f2e', worn: '#8c7a52', dark: '#010108', rim: '#6c5c62', halo: ['#2c2c5e', '#181c4e'] };
+    cut(g, GLYPH.zhai, face[0] + 1, face[1] + 3, face, C, R); cut(g, GLYPH.xing, face[0] + 1, face[1] + 24, face, C, R);
+    band(g, 110, 5, 34, GOLD, 'key'); band(g, 143, 5, 34, GOLD, 'rivet');
+    // 北斗七星：先把星和連線嵌好（還沒亮）
+    for (let i = 1; i < 7; i++) line(...DIPPER[i - 1], ...DIPPER[i], (x, y) => dot(g, x, y, GOLD[1])); line(...DIPPER[3], ...DIPPER[0], (x, y) => dot(g, x, y, GOLD[1]));
+    for (const [x, y] of DIPPER) { rr(g, x - 1, y - 1, 3, 3, GOLD[1]); dot(g, x, y, GOLD[3]); dot(g, x - 1, y - 1, GOLD[2]); }
+  };
+  const starBase = (g) => {
+    shadow(g, 32, 163, 0.4);
+    ring(g, true, ['#4a3a1c', '#96702c', '#f0c860', '#fffbe0'], 35, 160);
+    slab(g, 150, 38, 6, NIGHT); slab(g, 151, 38, 2.2, NIGHT); petals(g, 152, 4, 20, 17, 7, true, NIGHT); for (let i = 0; i < 36; i++) dot(g, CX - 18 + i, 156, GOLD[i < 4 ? 3 : i < 14 ? 4 : i < 24 ? 2 : 1]);
+    for (const [y0, w] of [[157, 44], [161, 52]]) { slab(g, y0, w, 6, NIGHT); for (let y = y0 + 1; y < y0 + 4; y++) slab(g, y, w, 3 - (y - y0) * 0.4, NIGHT); for (let x = CX - (w >> 1) + 3; x < CX + (w >> 1) - 3; x += 6) { rr(g, x, y0 + 1, 3, 1, GOLD[x < CX ? 3 : 1]); dot(g, x + 1, y0 + 2, GOLD[x < CX ? 4 : 2]); } }
+    slab(g, 165, 52, 0, NIGHT);
+    for (const [x, y] of [[CX - 16, 157], [CX - 11, 156], [CX - 6, 157]]) for (let k = 0; k < 8; k++) { dot(g, x + R0(k * 0.4), y + k, '#02030c'); dot(g, x + 1 + R0(k * 0.4), y + k, NIGHT[6]); }   // 星獸的爪痕
+    g.save(); try { g.globalAlpha = 0.5; rr(g, CX - 16, 149, 32, 1, '#02020c'); } finally { g.restore(); }
+    ring(g, false, ['#4a3a1c', '#96702c', '#f0c860', '#fffbe0'], 35, 160);
+  };
+  const starBack = (g) => {
+    const B = P(), R = exRand('nail-xing-bg');
+    B.ditherGrad(g, 0, 146, ['#050314', '#120e36', '#261c58', '#3e2e78']);
+    B.milkyWay(g, R, 0, 66, 320, 8, 30, '#7068c8', '#efeaff'); B.milkyWay(g, R, 0, 62, 320, 12, 16, '#8c84dc', '#ffffff'); B.stars(g, R, 150, 128, '#e8e0ff', '#fff0b8');
+    B.peaks(g, R, 142, 24, '#241c4c', { lit: '#44387c', dark: '#141030', mist: '#a6a0d8', mistH: 14, mistA: 0.45, count: 5 });
+    B.cloudSea(g, R, 146, 36, '#dad6ee', '#9894c2', '#4a467a');
+    B.railing(g, 0, 138, 319, 138, '#dcd8ee', { gap: 20, h: 12 });
+    B.terrace(g, 138, '#b6b0d0', { hz: 88, y1: 175, rowH: 16, tileW: 60, seed: 9 });
+    // 大渾天儀：在左邊，靠石柱這一角的底座被震開了
+    for (const s of [-1, 1]) { B.limb(g, [[78 + s * 30, 140], [78 + s * 26, 129], [78 + s * 33, 118], [78 + s * 28, 108]], 6, 3, '#a8803c'); rr(g, 78 + s * 29 - 2, 105, 6, 3, '#f0cc70'); }
+    B.ditherGlow(g, 78, 88, 52, '#ffe898', 0.34); LGX.armillary(g, 78, 88, 40, '#e0bc62');
+    rr(g, 62, 131, 32, 5, '#8a6a34'); rr(g, 62, 131, 32, 1, '#e8c870'); rr(g, 48, 136, 60, 7, '#5c4422'); rr(g, 48, 136, 60, 1, '#d8b458'); rr(g, 48, 142, 60, 1, '#2c1e0e'); for (let x = 52; x < 104; x += 7) { rr(g, x, 138, 4, 1, '#a07c3c'); rr(g, x, 140, 4, 1, '#3a2a14'); }
+    for (let x = 36; x < 122; x++) for (let y = 143; y < 151; y++) { const top = y === 143; dot(g, x, y, top ? '#f4f2ff' : tone(['#5a5688', '#7c78a6', '#9e9ac0', '#c0bcd8'], 2.4 - (x - 36) * 0.012 + (B.vnoise(x * 0.2, y * 0.3, 4) - 0.5) * 1.6 - (y > 148 ? 1 : 0), x, y)); }
+    // 震開的那一角：斷口、翻起來的石板、碎塊，一路裂到石柱腳下
+    for (let y = 136; y < 152; y++) { const e = R0(112 - (y - 136) * 0.9 + (B.vnoise(y * 0.6, 2, 3) - 0.5) * 6); for (let x = e; x < 124; x++) dot(g, x, y, y < 144 ? tone(['#a8a2c6', '#c2bcda', '#dcd8ec'], 1 + B.vnoise(x * 0.3, y * 0.3, 2) * 1.4, x, y) : B.mix('#b6b0d0', '#8c86ae', B.vnoise(x * 0.3, y * 0.4, 8))); rr(g, e - 1, y, 2, 1, '#2c2648'); }
+    B.railing(g, 104, 138, 128, 138, '#dcd8ee', { gap: 20, h: 12 });
+    for (const [x, y, w, h] of [[114, 150, 11, 6], [128, 146, 7, 4], [131, 157, 13, 7], [150, 150, 8, 5], [104, 156, 8, 5], [168, 148, 6, 4], [184, 156, 9, 5]]) { rr(g, x + 1, y + h, w, 1, '#4c4672'); for (let j = 0; j < h; j++) for (let i = 0; i < w - (j ? 0 : 2); i++) dot(g, x + i + (j ? 0 : 1), y + j, flat(CLOUDJ, 4.4 - i * 0.16 - j * 0.35 + (j === 0 ? 1 : 0) - (i > w - 3 ? 1.2 : 0))); }
+    for (const s of ['rrdrrrdrrrrdrrrrdrrrrrdrrrrdrrrrrrdrrrrdrrrrdrrrrrrrdrrrrrrrr', 'rrrdrrrrrrdrrrrrrrrdrrrrrr']) { let a = s.length > 40 ? 122 : 158, b = s.length > 40 ? 149 : 158; for (const c of s) { if (c === 'r') a += 1.55; else b++; dot(g, R0(a), b, '#3c3660'); dot(g, R0(a) + 1, b, '#3c3660'); dot(g, R0(a), b + 1, '#e4e0f4'); } }
+    g.save(); try { g.globalAlpha = 0.6; for (let a = 0; a < 6.28; a += 0.03) rr(g, R0(CX + Math.cos(a) * 62), R0(160 + Math.sin(a) * 12), 1, 1, '#b8882c'); } finally { g.restore(); }   // 台面的金色星盤
+  };
+  let flow = 0, flowT = null;
+  nail('x3', { boss: 'skywolf', face: [230, 64, 22, 43], top: 20, lift: 16, tilt: -15, dur: 2.4,
+    look: /往塌掉的那一角看去/, wipe: /把上頭的石粉吹掉/, push: /先把它推正/, sink: /石柱一寸一寸沉回台基裡/, after: /頭頂的銀河流得慢了一點/, afterDur: 1.6,
+    shaft: starShaft, base: starBase, back: starBack, bits: ['#dedce6', '#bab8c8', '#9492a6'], dust: ['#e4e0f0', '#b4b0cc', '#8a7a70'],
+    front: (g) => { for (const [x, y, w, h] of [[202, 166, 13, 6], [276, 165, 15, 7], [216, 169, 9, 3], [266, 169, 8, 3]]) P().mound(g, x, y, w, h, '#6a5a58'); for (const [x, y] of [[196, 162], [208, 159], [286, 160], [272, 163], [292, 166], [190, 168]]) { rr(g, x, y, 3, 2, '#c2bcda'); rr(g, x, y + 2, 3, 1, '#4c4672'); } },
+    cover: (g) => { const [fx, fy, fw, fh] = NAILS.x3.face; for (let y = fy - 3; y < fy + fh + 4; y++) for (let x = fx - 4; x < fx + fw + 4; x++) { const inn = x >= fx && x < fx + fw && y >= fy && y < fy + fh, v = P().vnoise(x * 0.26, y * 0.26, 23), e = P().hash(x, y, 6); if (inn || e < 0.34) dot(g, x, y, tone(DUSTP, 0.8 + v * 3 + (e - 0.5) * 0.9 - (x - CX) * 0.04, x, y)); } },
+    lit: (g, t, q, X, lift) => {
+      // 柱頂的小渾天儀：子午環慢慢轉
+      const y0 = 33 - lift, x0 = CX + X(y0), r = 12, B = P();
+      B.ditherGlow(g, x0, y0, 17, '#ffe898', 0.36); const m = Math.cos(t * 0.7) * r, n = Math.cos(t * 0.7 + 1.6) * r;
+      B.pxRing(g, x0, y0, Math.abs(n), r, 0, GOLD[1]); B.pxRing(g, x0, y0, r, 4, -0.42, '#7a90e0'); B.pxRing(g, x0, y0, Math.abs(m), r, 0, GOLD[3]); B.pxRing(g, x0, y0, r, 3.4, 0, GOLD[3]); B.pxRing(g, x0, y0, r, r, 0, GOLD[4]); B.pxRing(g, x0, y0, r + 1, r + 1, 0, GOLD[2]);
+      rr(g, x0 - 1, y0 - 3, 3, 7, '#fff0a8'); rr(g, x0 - 3, y0 - 1, 7, 3, '#fff0a8'); rr(g, x0 - 1, y0 - 1, 3, 3, '#ffffff'); dot(g, x0, y0 - r - 2, GOLD[5]);
+      // 北斗：壓下去的時候一顆一顆亮
+      const k = q.s >= 1 ? 7 : Math.floor(q.s * 7.6);
+      for (let i = 0; i < k; i++) { const [sx, sy] = DIPPER[i], y = sy - lift, x = sx + X(y); if (i) { const [px, py] = DIPPER[i - 1]; line(px + X(py - lift), py - lift, x, y, (a, b) => dot(g, a, b, '#ffe890')); } if (i === 3) { const [px, py] = DIPPER[0]; line(px + X(py - lift), py - lift, x, y, (a, b) => dot(g, a, b, '#ffe890')); } }
+      for (let i = 0; i < k; i++) { const [sx, sy] = DIPPER[i], y = sy - lift, x = sx + X(y), tw = Math.sin(t * 3 + i * 1.7) > 0.3 ? 1 : 0; g.save(); g.globalAlpha = 0.5; rr(g, x - 2 - tw, y, 5 + tw * 2, 1, '#fff0a0'); rr(g, x, y - 2 - tw, 1, 5 + tw * 2, '#fff0a0'); g.restore(); rr(g, x - 1, y - 1, 3, 3, '#ffe890'); dot(g, x, y, '#ffffff'); }
+    },
+    lamps: () => [{ x: 78, y: 88, c: '#fff0a0', r: 24 }],
+    live: (g, t, q, layer) => {
+      if (layer) return;
+      if (flowT == null || t < flowT || t - flowT > 1) flowT = t; flow += (t - flowT) * (0.075 - 0.058 * q.after); flowT = t;   // 銀河：先是流得很急，插好以後慢下來
+      g.save(); try { for (let i = 0; i < 90; i++) { const h = P().hash(i, 3, 9), ph = (flow * (0.7 + h * 0.6) + i / 90 + h) % 1, x = 330 - ph * 340, o = (P().hash(i, 5, 2) + P().hash(i, 6, 2) - 1) * 24, y = 8 + ph * 58 + Math.sin(ph * 5) * 6 + o, a = 1 - Math.abs(o) / 26, len = R0(5 - 4 * q.after); g.globalAlpha = a * 0.8; rr(g, R0(x), R0(y), Math.max(1, i % 3 ? len >> 1 : len), 1, i % 4 ? '#c8c4ff' : '#ffffff'); } } finally { g.restore(); }
+    },
+    seam: (g) => { const J = CLOUDJ; for (let y = 0; y < 180; y++) for (let i = 0; i < 32; i++) { const u = i / 31, fl = Math.sin(Math.asin(u * 2 - 1) * 7) * 0.5; dot(g, 12 + i, y, tone(J.map((c) => P().mix(c, '#1a1640', 0.5)), 4 - Math.abs(u - 0.28) * 4.6 + fl, i, y)); } for (const y of [22, 146]) { rr(g, 9, y, 38, 9, GOLD[2]); rr(g, 9, y, 38, 1, GOLD[4]); rr(g, 9, y + 8, 38, 1, GOLD[0]); for (let x = 12; x < 46; x += 5) rr(g, x, y + 3, 2, 3, GOLD[x < 28 ? 4 : 1]); } } });
+
+  // ---------- 瑤池：池底的白玉華表 ----------
+  const JADE = ['#2c2856', '#565290', '#8682b6', '#b2b0d6', '#d8d8f0', '#f2f2fc', '#ffffff'], PINK = ['#4a1636', '#8c3462', '#cc6490', '#f29cb8', '#ffd6e2'], CORAL = ['#5a1428', '#a8304a', '#e0586c', '#ff9c98'], WEED = ['#0a2622', '#144638', '#287050', '#4a9a6c', '#88ce94'];
+  const LOTUS = ['........6........', '.......656.......', '......66555......', '......66554......', '...5.6655544.4...', '..66.6655444.54..', '..665.665543.544.', '.5665.665443.5443', '.5666..6544..5443', '5.6665.6543.5544.', '66.6655.54.55443.', '666.66555455443.4', '.666.6655544433.4', '.5665.665544433.4', '..5665.66554433..', '...5665.655443...', '....566555443....', '......55443......'];
+  // 蛟頭（作者 2026-12-26 要求換設計，原本是側面）：從正面看過來，跟流霞蛟王一樣是粉臉、金眼、奶油色的角、紫色的鰭。只排左半邊（最後一欄是正中間），右半邊翻過來、離中間遠一點的地方暗一階
+  const DRAGON_HALF = ['.c.................', '.dcb....c..........', '..dcb..cd.........o', 'cc.dcb.cdb.......no', '.dccdcbdb.......nno', '...ccdcdb......0nmo', '.....ccdcb.00..0mno', '......bcdb0444003mn', '.x.....b04444400334', 'vwx..x.034444440034', '.vwx.wx030004444034', 'x.vwxvw030YY0004434', 'wx.uvwv0300YYGK0334', '.vwx.uv03330GGK0222', '..uvwx.033443000334', 'x..uvw.033444333222', 'wx...uv023340444334', '.vwxx..022304444444', '..uvwx..02304004444', '...vw...01230KK3433', '.....mn..0122333322', '....mno..0111222111', '...mno...00TRRTRRRR', '..mno.....0TRRRRSSS', '..mn......0TRRRSSSS', '..mn.......0TRTRSSS', '...m.......03T3TRTR', '............0333333', '.............002222', '............m.0nono', '...............nmno', '................mno', '.................mn', '..................m'];
+  const DRAGON_C = { a: '#6a4a3a', b: '#b08c6c', c: '#ecd4a4', d: '#fff8e4', u: '#3c1c5c', v: '#7848ac', w: '#ae84dc', x: '#dcc6fc', m: '#8c7cc0', n: '#cfc0f0', o: '#ffffff', G: '#f0b030', Y: '#fff09a', K: '#1a0410', T: '#ffffff', R: '#38041c', S: '#e0586c' };
+  const DRAGON_DIM = { d: 'c', c: 'b', x: 'w', w: 'v', v: 'u', o: 'n', n: 'm', 4: '3', 3: '2', 2: '1', Y: 'G' };
+  const DRAGON = DRAGON_HALF.map((r) => r + [...r.slice(0, -1)].reverse().map((k, i) => (i > 3 && DRAGON_DIM[k]) || k).join(''));
+  // 盤在柱身上的蛟身：從右邊繞到左邊的一段，背上一排鰭，肚子是淺色的橫鱗
+  const coil = (g, y, w, slope, th) => { for (let i = 0; i < w; i++) { const u = i / (w - 1) * 2 - 1, y0 = R0(y + (1 - u * u) * 3 + slope * u); for (let k = 0; k < th; k++) { const f = k / (th - 1), sc = ((i + (k % 4 < 2 ? 0 : 2)) % 4 === 0) || k % 2 === 0 && (i + k) % 4 === 1; dot(g, CX - (w >> 1) + i, y0 + k, f > 0.72 ? (i % 3 ? PINK[4] : PINK[3]) : flat(PINK, 3.2 - u * 1.1 - f * 0.9 + (k === 0 ? 0.8 : 0) - (sc && k ? 1 : 0))); } dot(g, CX - (w >> 1) + i, y0 + th, JADE[1]); if (i % 4 < 3 && i > 1 && i < w - 2) rr(g, CX - (w >> 1) + i, y0 - (i % 4 === 1 ? 2 : 1), 1, i % 4 === 1 ? 2 : 1, i % 4 === 1 ? PINK[4] : PINK[1]); } };
+  const jadeShaft = (g) => {
+    const R = exRand('nail-yao'), face = NAILS.w3.face, B = P();
+    for (let y = 52; y < FOOT + DEEP; y++) {
+      const w = 30, x0 = CX - 15, buried = y >= FOOT;
+      for (let i = 0; i < w; i++) {
+        const u = (i + 0.5) / w * 2 - 1; let v = 5.4 - Math.pow(Math.abs(u + 0.38), 1.45) * 3 + (B.vnoise(i * 0.12, y * 0.07, 14) - 0.5) * 1.5 + (R() - 0.5) * 0.3;
+        if (Math.abs(B.vnoise(i * 0.1 + 3, y * 0.05, 15) - 0.5) < 0.035) v -= 0.9;   // 玉的紋理
+        if (y < 64) v -= (64 - y) * 0.16; if (y > 113 && y < 119) v -= (119 - y) * 0.2; if (buried) v -= 1.1 + (y - FOOT) * 0.03;
+        dot(g, x0 + i, y, tone(JADE, v, x0 + i, y));
+      }
+      dot(g, x0 + w - 1, y, mix(JADE[2], '#7cd8f0', 0.45 + 0.2 * Math.sin(y * 0.22)));
+      if (buried && y % 6 === 0) for (let i = 2; i < 28; i++) if (B.hash(i, y, 2) > 0.4) dot(g, x0 + i, y, '#7cb0b8');   // 平常泡在水裡的水線
+    }
+    // 兩片雲板：左邊大、右邊小，雲頭往上捲
+    const cloud = (s, n, y) => { for (let i = 0; i < n; i++) { const x = s < 0 ? CX - 15 - i : CX + 14 + i, h = i < 3 ? 7 : i < n - 7 ? 6 : 5, d = i > n - 8 ? -R0((i - n + 8) * 0.4) : 0; for (let k = 0; k < h; k++) dot(g, x, y + d + k, flat(JADE, (s < 0 ? 5.2 : 3.6) - k * 0.55 + (k === 0 ? 1 : 0) - (k === h - 1 ? 1.4 : 0))); }
+      const cx = s < 0 ? CX - 15 - n + 3 : CX + 14 + n - 3, cy = y - 3; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const r = Math.hypot(a, b); if (r > 5.2) continue; const th = Math.atan2(b, a * -s), sp = (r - (th + Math.PI) / (2 * Math.PI) * 2.6 + 6) % 2.6; dot(g, cx + a, cy + b, flat(JADE, (s < 0 ? 5 : 3.8) - (a + b) * 0.16 - (sp < 0.9 ? 2.6 : 0))); }
+      for (const q of [6, 12]) if (q < n - 6) { const x = s < 0 ? CX - 15 - q : CX + 14 + q; rr(g, x - 1, y + 6, 3, 2, JADE[s < 0 ? 3 : 2]); dot(g, x, y + 8, JADE[2]); } };
+    cloud(-1, 22, 54); cloud(1, 17, 56);
+    // 承露盤和含珠的蓮苞
+    petals(g, 44, 5, 16, 11, 7, true, JADE); for (let i = 0; i < 36; i++) { dot(g, CX - 18 + i, 42, flat(JADE, 7 - i * 0.07)); dot(g, CX - 18 + i, 43, GOLD[i < 6 ? 3 : i < 16 ? 4 : i < 26 ? 2 : 1]); } rr(g, CX - 11, 49, 22, 3, JADE[2]); rr(g, CX - 11, 49, 10, 3, JADE[4]); rr(g, CX - 13, 51, 26, 1, JADE[1]);
+    stamp(g, LOTUS, CX - 9, 24, JADE); for (const [x, y] of [[CX - 1, 24], [CX - 8, 30], [CX + 6, 29], [CX - 9, 33], [CX + 7, 33]]) { dot(g, x, y, PINK[3]); dot(g, x, y + 1, PINK[4]); }
+    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) < 4.3) dot(g, CX - 1 + x, 33 + y, flat(['#a87a9c', '#e0b0c8', '#ffe0ec', '#ffffff'], 2.4 - (x + y) * 0.42)); B.ditherGlow(g, CX - 1, 33, 13, '#ffc8e4', 0.3);
+    // 碑心「瑤池」
+    plate(g, face, GOLD, ['#02181e', '#083c48', '#2a8890']);
+    const C = { hi: '#ffffff', hi2: '#ffeaf4', lo: '#f8c0d8', lo2: '#dc90b6', worn: '#5a9aa0', dark: '#011014', rim: '#2e8a94', halo: ['#14626e', '#0e4e5a'] };
+    cut(g, GLYPH.yao, face[0] + 1, face[1] + 3, face, C, R); cut(g, GLYPH.chi, face[0] + 1, face[1] + 23, face, C, R);
+    band(g, 111, 5, 34, GOLD, 'wave');
+    coil(g, 153, 36, 4, 8); coil(g, 140, 36, 4, 8); coil(g, 127, 36, 4, 8);   // 最下面那一圈平常在石座底下，歪著的時候才看得到
+    stampEdge(g, DRAGON, CX - 19, 115, PINK, DRAGON_C, PINK[0]);
+    for (const d of [-1, 1]) for (let k = 0; k < 24; k++) { const x = CX - 1 + d * R0(10 + 13 * Math.sin(Math.min(1, k / 15) * 1.57) - (k > 17 ? (k - 17) * 0.7 : 0)), y = 133 + R0(k < 5 ? -k * 0.3 : (k - 5) * 0.78); dot(g, x, y + 1, PINK[1]); dot(g, x, y, k > 20 || d > 0 ? PINK[2] : PINK[3]); }   // 龍鬚
+  };
+  const coral = (g, x, y, h, s, d = 0) => { const grow = (x0, y0, a, l, w) => { if (l < 2) return; let px = x0, py = y0; for (let i = 0; i < l; i++) { px += Math.sin(a); py -= Math.cos(a); for (let k = 0; k < w; k++) dot(g, R0(px) + k, R0(py), CORAL[Math.max(0, (k === 0 ? 2 : 1) + (i > l - 3 ? 1 : 0) - d)]); } grow(px, py, a - 0.55, l * 0.62, Math.max(1, w - 1)); grow(px, py, a + 0.5, l * 0.6, Math.max(1, w - 1)); }; grow(x, y, s, h, 3); };
+  const jadeBase = (g) => {
+    shadow(g, 30, 163, 0.35);
+    ring(g, true, ['#1c5a70', '#3a94b0', '#9cecff', '#ffffff'], 35, 160);
+    slab(g, 150, 38, 6.6, JADE); slab(g, 151, 38, 3.4, JADE); petals(g, 152, 5, 21, 17, 7, true, JADE); for (let i = 0; i < 36; i++) dot(g, CX - 18 + i, 157, GOLD[i < 4 ? 3 : i < 14 ? 4 : i < 24 ? 2 : 1]);
+    petals(g, 158, 6, 20, 26, 9, false, JADE.map((c, i) => P().mix(c, PINK[Math.min(4, i)], 0.36))); slab(g, 164, 54, 5.4, JADE); slab(g, 165, 54, 2.4, JADE); slab(g, 166, 54, 0.4, JADE);
+    g.save(); try { g.globalAlpha = 0.4; rr(g, CX - 16, 149, 32, 1, '#241c4a'); } finally { g.restore(); }
+    ring(g, false, ['#1c5a70', '#3a94b0', '#9cecff', '#ffffff'], 35, 160);
+    coral(g, 204, 166, 8, -0.2); coral(g, 276, 167, 9, 0.24, 0); coral(g, 283, 169, 6, 0.4, 1);
+    for (const [x, y] of [[212, 168], [268, 170]]) { rr(g, x, y, 6, 1, '#ffe8d8'); rr(g, x - 1, y + 1, 8, 2, '#f0c0b0'); for (let i = 0; i < 8; i += 2) dot(g, x - 1 + i, y + 2, '#a86a6c'); rr(g, x, y + 3, 6, 1, '#4a3050'); }
+  };
+  const STEPS = [[-6, 168, 34], [34, 165, 30], [70, 168, 34], [110, 165, 32], [148, 168, 32], [184, 166, 24]];   // 池底高起來的踏石
+  const steps = (g) => { for (const [x, y, w] of STEPS) { for (let j = 0; j < 7; j++) { const m = j < 1 || j > 5 ? 2 : j < 2 ? 1 : 0; for (let i = m; i < w - m; i++) dot(g, x + i, y + j, j > 4 ? JADE[j === 6 ? 0 : 1] : tone(JADE, 4.6 - i / w * 1.4 - j * 0.12 + (j === 0 ? 1.4 : 0) + (P().vnoise((x + i) * 0.2, y + j * 0.5, 6) - 0.5) * 1.4, x + i, y + j)); } } };
+  const jadeSky = (g) => {
+    const B = P(), R = exRand('nail-yao-bg');
+    B.ditherGrad(g, 0, 128, ['#100a28', '#22184c', '#3c2a6c', '#62448a']); B.stars(g, R, 104, 96, '#f0e8ff', '#ffeec8');
+    B.peaks(g, R, 124, 26, '#34245a', { lit: '#5e448a', dark: '#20143c', mist: '#d8c4ec', mistH: 14, mistA: 0.45, count: 5 });
+    B.cloudSea(g, R, 122, 24, '#f4ecf8', '#d0c0e4', '#8e7ab0');
+    // 雲上的宮闕：中間一座兩層的大殿，兩邊各一座樓
+    const hall = (cx, y, w, h, c) => { rr(g, cx - (w >> 1), y - h, w, h, '#d6cee8'); for (let x = cx - (w >> 1); x <= cx + (w >> 1); x += 8) { rr(g, x - 1, y - h, 3, h, '#f4f0fc'); rr(g, x + 1, y - h, 1, h, '#9c90c0'); } for (let x = cx - (w >> 1) + 3; x < cx + (w >> 1) - 3; x += 8) { rr(g, x, y - h + 3, 4, h - 3, '#ffe0a0'); rr(g, x, y - h + 3, 4, 1, '#b8804c'); rr(g, x + 1, y - h + 5, 1, h - 5, '#c89858'); } B.roof(g, cx, y - h, w + 18, 14, { c }); };
+    for (const [cx, y, w, h] of [[44, 118, 26, 14], [166, 119, 26, 14]]) hall(cx, y, w, h, '#5a6ca4');
+    rr(g, 66, 116, 80, 4, '#ece6f6'); rr(g, 66, 116, 80, 1, '#ffffff'); rr(g, 66, 119, 80, 1, '#a498c8'); hall(106, 116, 52, 16, '#6476b0'); hall(106, 86, 32, 11, '#6476b0');
+    B.cloud(g, 6, 112, 70, 13, '#ffffff', '#e4d8f0', '#b4a4d0'); B.cloud(g, 130, 114, 84, 12, '#ffffff', '#e4d8f0', '#b4a4d0'); B.cloud(g, 236, 108, 90, 16, '#ffffff', '#e4d8f0', '#b4a4d0');
+    // 池子對岸的白玉欄杆
+    rr(g, 0, 134, 320, 5, '#e4def0'); rr(g, 0, 134, 320, 1, '#ffffff'); rr(g, 0, 138, 320, 1, '#8c80b4'); B.railing(g, 0, 134, 319, 134, '#ece8f6', { gap: 26, h: 11 });
+  };
+  const poolDry = (g) => {
+    const B = P(); jadeSky(g);
+    // 退了水的池子：對岸的池壁一道一道水痕，池底的濕沙、卵石、一窪一窪的水
+    for (let y = 139; y < 180; y++) for (let x = 0; x < 320; x++) { const wall = y < 147, v = B.vnoise(x * 0.05, y * 0.24, 5) + (B.vnoise(x * 0.2, y * 0.3, 6) - 0.5) * 0.4; dot(g, x, y, wall ? tone(['#4a5a86', '#6a7ca6', '#8c9cc0', '#b0bcd8'], 3.2 - (y - 139) * 0.34 - (y % 3 === 0 ? 0.9 : 0) - (x % 24 === 0 ? 1 : 0), x, y) : tone(['#243a56', '#35506c', '#4a6a82', '#658698', '#88a6ae'], 1.4 + v * 2.2 - (y - 147) * 0.024, x, y)); }
+    rr(g, 0, 147, 320, 1, '#22304c');
+    for (const [x, y, w] of [[16, 153, 46], [96, 151, 58], [182, 155, 26], [286, 153, 40], [60, 176, 50], [250, 176, 46]]) for (let j = -2; j <= 2; j++) { const hw = w / 2 * Math.sqrt(1 - j * j / 7); rr(g, R0(x + w / 2 - hw), y + j, R0(hw * 2), 1, j === -2 ? '#cdeeff' : j < 1 ? '#7cb4e0' : '#5a90c4'); if (!j) rr(g, R0(x + w * 0.3), y, R0(w * 0.24), 1, '#e8f8ff'); }
+    for (let i = 0; i < 54; i++) { const x = R0(B.hash(i, 1, 3) * 318), y = 150 + R0(B.hash(i, 2, 3) * 28), w = 2 + R0(B.hash(i, 3, 3) * 3); rr(g, x, y, w, 1, ['#a8bcc4', '#c8b8d0', '#8ca4b4'][i % 3]); rr(g, x, y + 1, w, 1, '#1c2c44'); }
+    for (const [x, y] of [[40, 158], [132, 158], [300, 162], [88, 160]]) { for (const d of [-3, 0, 3]) line(x, y, x + d, y - 6 - (d ? 0 : 2), (a, b) => dot(g, a, b, WEED[2])); }
+    steps(g);
+  };
+  const poolFull = (g) => {
+    const B = P(); jadeSky(g); const src = paper(jadeSky);
+    B.ditherGrad(g, 139, 180, ['#8ac4ee', '#6aa4dc', '#4a7ebc', '#3a66a4']);
+    // 倒影：欄杆、宮闕、星空整個翻過來，越近越暗、一行一行有一點晃
+    for (let y = 139; y < 180; y++) { const sy = 138 - (y - 139) * 1.86; g.save(); try { for (const [d, a] of [[0, 0.86 - (y - 139) * 0.004], [-1, 0.45]]) { g.globalAlpha = a; g.drawImage(src, 0, R0(sy) + d, 320, 1, y % 9 === 4 ? 1 : 0, y, 320, 1); } g.globalAlpha = 0.2 + (y - 139) * 0.004; rr(g, 0, y, 320, 1, '#5a9ae0'); } finally { g.restore(); } }
+    rr(g, 0, 139, 320, 1, '#dff4ff');
+    for (let i = 0; i < 40; i++) { const x = R0(B.hash(i, 5, 7) * 300), y = 142 + R0(B.hash(i, 6, 7) * 36), w = 5 + R0((y - 140) * 0.35 * B.hash(i, 7, 7)); g.save(); g.globalAlpha = 0.55; rr(g, x, y, w, 1, i % 3 ? '#cdeaff' : '#ffffff'); g.restore(); }
+    for (const [x, y] of [[26, 152], [120, 154], [300, 156], [170, 148]]) { rr(g, x - 6, y + 1, 13, 1, '#1c4a58'); rr(g, x - 5, y, 11, 1, '#3c9478'); rr(g, x - 3, y - 1, 7, 1, '#64bc94'); B.ditherGlow(g, x, y - 4, 8, '#ffd0ec', 0.36); for (const [a, b, w, c] of [[-3, -3, 7, '#f29cb8'], [-2, -5, 5, '#ffd6e2'], [-1, -6, 3, '#ffffff']]) rr(g, x + a, y + b, w, 2, c); dot(g, x, y - 4, '#ffe890'); }
+    steps(g);
+  };
+  nail('w3', { boss: 'xiadragon', face: [230, 65, 22, 43], top: 22, lift: 17, tilt: -14, dur: 2.4, to: 206,
+    look: /往池子正中央看去/, wipe: /把纏在上頭的水草扯開/, push: /踩著池底的石頭走過去/, sink: /石柱一寸一寸沉回池底/, after: /池水從四面八方漲了回來/, afterDur: 2.6, fill: true,
+    shaft: jadeShaft, base: jadeBase, back: poolDry, back2: poolFull, bits: ['#287050', '#4a9a6c', '#88ce94'], dust: ['#cdeeff', '#9cd8f4', '#ffffff'],
+    cover: (g) => { const [fx, fy, fw, fh] = NAILS.w3.face; rr(g, fx, fy, fw, fh, WEED[0]); for (let i = 0; i < 19; i++) { const x0 = fx - 4 + i * 1.7, y0 = fy - 5 + (i * 7) % 6, n = fh + 2 + (i * 11) % (i < 7 ? 5 : 13); for (let k = 0; k < n; k++) { const x = R0(x0 + Math.sin(k * 0.17 + i * 1.9) * 2.2), w = k < n - 5 ? 2 : 1; for (let a = 0; a < w; a++) dot(g, x + a, y0 + k, flat(WEED, 2.2 + Math.sin(k * 0.35 + i) * 0.9 + (a ? -1 : 0.7) - (x - CX) * 0.05)); if (k % 6 === i % 6) { dot(g, x - 1, y0 + k, WEED[3]); dot(g, x + 2, y0 + k - 1, WEED[2]); } } } },
+    live: (g, t, q, layer) => {
+      const e = q.after, S = layers('w3'), top = R0(182 - 43 * e * (2 - e));
+      if (!layer) {
+        if (e > 0) { g.drawImage(S.back2, 0, top, 320, 180 - top, 0, top, 320, 180 - top); if (e < 1) { rr(g, 0, top, 320, 1, '#ffffff'); rr(g, 0, top + 1, 320, 1, '#bfe6ff'); for (let i = 0; i < 26; i++) rr(g, (i * 47 + R0(t * 60)) % 320, top - 1 - (i % 2), 3, 1, '#e8f8ff'); } }
+        return;
+      }
+      if (e > 0) {   // 水漫過石座
+        g.save(); try { const y0 = Math.max(160, top); g.globalAlpha = 0.7; if (y0 < 180) g.drawImage(S.back2, 180, y0, 124, 180 - y0, 180, y0, 124, 180 - y0); if (y0 < 168) rr(g, CX - 25, y0, 50, 1, '#e8f8ff'); for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3) % 1; g.globalAlpha = (1 - ph) * 0.8 * e; for (let a = 0; a < 6.28; a += 0.08) { const s = Math.sin(a); if (s < 0) continue; dot(g, R0(CX + Math.cos(a) * (24 + ph * 30)), R0(162 + s * (4 + ph * 7)), '#e8f8ff'); } } } finally { g.restore(); }
+      }
+    },
+    seam: (g) => { for (let y = 0; y < 180; y++) for (let i = 0; i < 32; i++) { const u = i / 31; dot(g, 12 + i, y, tone(JADE.map((c) => P().mix(c, '#2a1c54', 0.42)), 5.6 - Math.abs(u - 0.28) * 5.4 + (P().vnoise(i * 0.12, y * 0.05, 4) - 0.5) * 1.2, i, y)); } for (const y of [20, 148]) { rr(g, 9, y, 38, 8, JADE[3]); rr(g, 9, y, 38, 1, JADE[6]); rr(g, 9, y + 7, 38, 1, JADE[0]); rr(g, 9, y + 3, 38, 2, GOLD[2]); rr(g, 9, y + 3, 18, 1, GOLD[4]); } for (let y = 40; y < 140; y++) { const b = Math.cos(y * 0.075); if (b > -0.2) for (let k = -3; k < 4; k++) dot(g, R0(28 + Math.sin(y * 0.075) * 13) + k, y, flat(PINK.map((c) => P().mix(c, '#2a1c54', 0.35)), 2.6 - k * 0.4 - ((y + k) % 4 === 0 ? 1 : 0))); } } });
+})();

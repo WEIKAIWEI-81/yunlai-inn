@@ -9204,37 +9204,25 @@ const MK39 = {
       fix(2, 1); fix(9, 10);
 
       // 依戰鬥階段做出真實的身體動態張力（不破壞像素顆粒！）
-      let rows = baseRows;
+      // 左右各多 2 欄（2026-12-26）：以前往後收的時候，最左邊那一格描邊會被擠掉，長頭髮的人一出手邊線就不見
+      const feet = (a, b) => { rows[16] = `..${a}..`.split(''); rows[17] = `..${b}..`.split(''); };
+      let rows = baseRows.map(r => ['.', '.', ...r, '.', '.']);
+      const move = (n, dy, dx) => {   // 前 n 排往下 dy 格、往旁邊 dx(第幾排) 格
+        rows = Array.from({ length: 18 }, () => Array(16).fill('.'));
+        for (let y = 0; y < n; y++) for (let x = 0; x < 12; x++) if (baseRows[y][x] !== '.') rows[y + dy][x + 2 + dx(y)] = baseRows[y][x];
+      };
       if (mode === 'wind') {
         // 蓄勢：頭與上身微伏後收（左移 1px 並下壓 1px），雙腳穩紮馬步！
-        rows = Array.from({ length: 18 }, () => Array(12).fill('.'));
-        for (let y = 0; y < 15; y++) for (let x = 0; x < 12; x++) {
-          const ny = Math.min(15, y + 1), nx = Math.max(0, x - (y < 13 ? 1 : 0));
-          if (baseRows[y][x] !== '.') rows[ny][nx] = baseRows[y][x];
-        }
-        rows[16] = '.oPpo..oPpo.'.split('');
-        rows[17] = '.oFfo..oFfo.'.split('');
+        move(15, 1, (y) => (y < 13 ? -1 : 0)); feet('.oPpo..oPpo.', '.oFfo..oFfo.');
       } else if (mode === 'act') {
         // 出手：上身前傾壓進（右移 1px），前腳踏出、後腳蹬直的帥氣弓步！
-        rows = Array.from({ length: 18 }, () => Array(12).fill('.'));
-        for (let y = 0; y < 16; y++) for (let x = 0; x < 12; x++) {
-          const nx = Math.min(11, x + (y < 14 ? 1 : 0));
-          if (baseRows[y][x] !== '.') rows[y][nx] = baseRows[y][x];
-        }
-        rows[16] = '.oPpo...oPpo'.split('');
-        rows[17] = '.oFfo...oFfo'.split('');
+        move(16, 0, (y) => (y < 14 ? 1 : 0)); feet('.oPpo...oPpo', '.oFfo...oFfo');
       } else if (mode === 'hurt') {
         // 受創：上身後仰 1px
-        rows = Array.from({ length: 18 }, () => Array(12).fill('.'));
-        for (let y = 0; y < 16; y++) for (let x = 0; x < 12; x++) {
-          const nx = Math.max(0, x - (y < 12 ? 1 : 0));
-          if (baseRows[y][x] !== '.') rows[y][nx] = baseRows[y][x];
-        }
-        rows[16] = baseRows[16];
-        rows[17] = baseRows[17];
+        move(16, 0, (y) => (y < 12 ? -1 : 0)); feet(baseRows[16].join(''), baseRows[17].join(''));
       }
 
-      const c = PX.fromRows(rows.map(r => r.join('')), charPalette(look, cid || undefined));
+      const c = PX.fromWide(rows.map(r => r.join('')), charPalette(look, cid || undefined));
       PX.cache.set(key, c);
       return c;
     };
@@ -9354,7 +9342,7 @@ const MK39 = {
       };
 
       // 蓄勢前搖（wind）：角色腳底微光與周身匯聚專屬色系經典像素靈氣點！
-      if (st.ph === 'wind') {
+      if (st.ph === 'wind' && !st.rest) {   // rest：比武的對手只是站著（Move191.foe）
         d.back(() => {
           d.glow(() => {
             const q = st.k || 0.5;
