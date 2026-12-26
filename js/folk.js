@@ -245,7 +245,7 @@ STORY_DAYS.push(
       ['player', '中午多虧了妳。那位客人要是在店裡出了事，我這客棧也不用開了。'],
       ['baizhi', '舉手之勞。在下白芷，走方行醫的。聽街坊說，雲來客棧的掌櫃常帶夥計往後山走動？'],
       ['baizhi', '我在找一味「七星草」。長在後山礦坑深處的岩縫裡，七片葉子，夜裡會發微光。要是碰上了，麻煩順手幫我採一株。'],
-    ], now: () => { Story.set('bzQuest'); Story.set('bzDay', G.day); } },   // v138：七星草隔天以後才找得到
+    ], now: () => { Story.set('bzQuest'); } },
   { id: 'bz_join', cond: () => Story.f('bzHerb') && !G.companions.baizhi,
     lines: () => [
       ['baizhi', '這是……七星草！連根鬚都沒斷！'],
@@ -317,13 +317,13 @@ STORY_DAYS.push(
 
 // 夜間探索的事件
 Object.assign(EX_EVENTS, {
-  q_herb: { floors: ['q2', 'q3'], weight: 3, flag: 'bzQuest', noflag: 'bzHerb', cond: (x) => !x.G.companions.baizhi && Story.dayAfter('bzDay'), make: (x) => ({
+  q_herb: { hunt: true, floors: ['q2', 'q3'], weight: 3, flag: 'bzQuest', noflag: 'bzHerb', cond: (x) => !x.G.companions.baizhi, make: (x) => ({
     title: '七星草', text: '岩縫深處長著一株小草，七片葉子排成勺子的形狀，暗地裡自己泛著星光。白芷說的「七星草」，就是它！',
     choices: [
       { text: '小心地連根挖起', fn: () => { x.flag('bzHerb', true); x.exp(20); return '你們用濕布把七星草包好，揣進懷裡。回去交給白芷吧！'; } },
       { text: '先記下位置', fn: () => '你們在岩壁上刻了個記號，下次再來。' },
     ] }) },
-  g_hunter: { floors: ['g1', 'g2'], weight: 3, flag: 'myRumor', cond: (x) => !x.G.companions.moyu, make: (x) => ({
+  g_hunter: { hunt: true, floors: ['g1', 'g2'], weight: 3, flag: 'myRumor', cond: (x) => !x.G.companions.moyu, make: (x) => ({
     title: '樹上的獵戶', text: '老樹下躺著一張斷了弦的長弓。一群野狗圍著樹幹狂吠，樹皮都刨爛了。樹枝上，一個年輕獵戶抱著箭袋，嘴唇發白。',
     choices: [
       { text: '衝上去救人！', fn: () => { x.fight(['packlord', StoryEl157.lv(Math.max(16, (x.floor.lv || 6) + 2))], { elite: true, after: 'recruit_moyu' });   /* v157：劇情異種鐵脊狗王（battle-11 的 v157storyel） */ return '「喂——樹下那群畜生，往這邊來！」'; } },

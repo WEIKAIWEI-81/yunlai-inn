@@ -196,11 +196,10 @@ portraitURL = function (look, scale = 6, bg = null) {
   const key = 'pt25u:' + JSON.stringify(look) + scale + bg;
   if (PX.urlCache.has(key)) return PX.urlCache.get(key);
   const src = Portrait.canvas(look), k = Math.max(1, Math.round(14 * scale / 24));
-  const c = PX.canvas(24 * k, 24 * k), g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); }
-  g.drawImage(src, 0, 0, 24, 24, 0, 0, c.width, c.height);
-  const url = c.toDataURL();
+  const url = PX.toURL(24 * k, 24 * k, (g, c) => {
+    if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(src, 0, 0, 24, 24, 0, 0, c.width, c.height);
+  });
   PX.urlCache.set(key, url);
   return url;
 };

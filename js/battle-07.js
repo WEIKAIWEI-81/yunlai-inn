@@ -83,7 +83,17 @@ const Chest42 = {
     return (Chest42._img[k] = PX.fromRows(BXC_ROWS[open ? 'open' : 'shut'], BXC_PAL[tier]).toDataURL());
   },
   got(id) { const e = G && G.bestiary && G.bestiary[id]; return !!(e && e.k > 0); },
-  ids() {
+  // v215（作者 2026-12-27「圖鑑開啟時有點慢」）：每一種妖物住在哪一區，開一次圖鑑會問幾十遍，每一遍都要把全部妖物算過。
+  //   同一次點擊裡算過的先留著，做完就清掉（無頭模擬不留）
+  _memo: null,
+  memo(k, f) {
+    if (typeof document === 'undefined' || Explore.headless) return f();
+    let M = Chest42._memo;
+    if (!M || M.G !== G) { M = Chest42._memo = { G }; Promise.resolve().then(() => { if (Chest42._memo === M) Chest42._memo = null; }); }
+    return k in M ? M[k] : (M[k] = f());
+  },
+  ids() { return Chest42.memo('ids', Chest42.idsNow); },
+  idsNow() {
     const ng = typeof Cycle !== 'undefined' && Cycle.ng && Cycle.ng();
     const ngOnlyAreas = ['mech', 'hulao', 'guixu', 'jing'];
     return Bestiary.ids().filter((id) => {
@@ -95,7 +105,8 @@ const Chest42 = {
   total() { return Chest42.ids().length; },
   miles() { const t = Chest42.total(); return BX_MILES.filter((m) => m.n <= t); },
   // 有寶箱的祕境：照圖鑑的排列順序
-  areas() {
+  areas() { return Chest42.memo('areas', Chest42.areasNow); },
+  areasNow() {
     const groups = {};
     for (const id of Chest42.ids()) { const a = Bestiary.areaOf(id); (groups[a] = groups[a] || []).push(id); }
     const order = [...EX_AREA_ORDER, ...Object.keys(DUNGEONS).filter((k) => !EX_AREA_ORDER.includes(k))];

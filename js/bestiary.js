@@ -297,11 +297,10 @@ const Bestiary = {
       if (x1 >= 0) { sw = Math.min(W, Math.max(base, x1 - x0 + 1, y1 - y0 + 1)); sx = Math.max(0, Math.min(W - sw, Math.round((x0 + x1 + 1 - sw) / 2))); sy = Math.max(0, Math.min(W - sw, Math.round((y0 + y1 + 1 - sw) / 2))); }
     }
     const k = Math.max(1, Math.round(16 * scale / sw));
-    const c = PX.canvas(sw * k, sw * k), g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
-    if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
-    return (Bestiary.urls[key] = c.toDataURL());
+    return (Bestiary.urls[key] = PX.toURL(sw * k, sw * k, (g, c) => {
+      g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
+      if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
+    }));
   },
   tagChips(id) { return (ENEMIES[id].tags || []).filter(t => TAG_NAME[t]).map(t => `<span class="bx-tag ${t}">${TAG_NAME[t] || t}</span>`).join(''); },
   card(id) {
@@ -309,7 +308,7 @@ const Bestiary = {
     const st = !e ? 'unk' : e.k > 0 ? 'got' : 'seen';
     const name = st === 'unk' ? '？？？' : d.name;
     return `<button class="bx-card ${st} ${d.boss ? 'boss' : ''} ${Bestiary.sel === id ? 'on' : ''}" data-act="bxPick" data-id="${id}">
-      <img src="${Bestiary.sprite(id, 3, st === 'unk')}" alt=""><b>${name}</b><small>${st === 'got' ? `×${e.k}` : st === 'seen' ? '未擊敗' : '未遭遇'}</small></button>`;
+      ${Pic215.slot('bx:' + id, () => `<img src="${Bestiary.sprite(id, 3, st === 'unk')}" alt="">`)}<b>${name}</b><small>${st === 'got' ? `×${e.k}` : st === 'seen' ? '未擊敗' : '未遭遇'}</small></button>`;
   },
   detail(id) {
     if (!id) return `<div class="bx-detail empty"><p class="hint">點下方的妖物看詳細資料。遇過的會記下名字和模樣，打倒之後才記下習性與掉落物。</p></div>`;
@@ -352,6 +351,7 @@ const Bestiary = {
     const body = Bestiary.html();
     UI.modal(typeof Dex128 !== 'undefined' ? Dex128.frame('mon', body) : body, [{ text: '關閉' }], { wide: true });
     const mb = document.querySelector('.modal-body'); if (mb) mb.scrollTop = keep;
+    Pic215.run(mb);
   },
   pick(id) {
     Bestiary.sel = id;

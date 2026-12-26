@@ -750,14 +750,14 @@ const UI = {
       const cells = list.map(r => {
         const k = !!G.recipes[r.id];
         const how = Cookbook.text(r.id), dif = r.diff || r.tier;
-        return `<div class="book ${k ? '' : 'unk'}" data-act="bookSrc" data-id="${r.id}" title="${k ? r.name + '（' + r.cat + '・難易度 ' + dif + '）：' + Object.keys(r.ing).map(x => INGREDIENTS[x].name).join('+') : '尚未習得・' + r.cat + '・難易度 ' + dif + '｜取得方式：' + how}">${k ? iconImg(r.id, 24) : '<span class="q">？</span>'}<small>${k ? r.name : '？？？'}</small><i>${'★'.repeat(r.tier)}</i><b class="bsrc">${Cookbook.icon(r.id)}</b></div>`;
+        return `<div class="book ${k ? '' : 'unk'}" data-act="bookSrc" data-id="${r.id}" title="${k ? r.name + '（' + r.cat + '・難易度 ' + dif + '）：' + Object.keys(r.ing).map(x => INGREDIENTS[x].name).join('+') : '尚未習得・' + r.cat + '・難易度 ' + dif + '｜取得方式：' + how}">${k ? Pic215.slot('dish:' + r.id, () => iconImg(r.id, 24)) : '<span class="q">？</span>'}<small>${k ? r.name : '？？？'}</small><i>${'★'.repeat(r.tier)}</i><b class="bsrc">${Cookbook.icon(r.id)}</b></div>`;
       }).join('');
       return `<div class="book-cu"><div class="book-head">${UI.cuChip(cu)}<small>${CUISINES[cu].region}・${kn}/${list.length}</small>${Chest42.chestBtn(DexGift.boxOf('dish', cu), true)}</div><div class="bookgrid">${cells}</div></div>`;
     }).join('');
     const h = `<h3 title="點一道菜看取得方式">菜譜 <small>${Object.keys(G.recipes).filter(id => RECIPE[id]).length}/${RECIPES.length}</small></h3>
       ${book}`;
     if (typeof Ms49 === 'undefined' || !Ms49.full) return h;
-    return h.replace(/(<div class="book " data-act="bookSrc" data-id="([^"]+)"[^>]*>)(<img class="pxicon[^>]*>)/g,
+    return h.replace(/(<div class="book " data-act="bookSrc" data-id="([^"]+)"[^>]*>)(<span class="pic215[^>]*><\/span>)/g,
       (m, head, id, img) => Ms49.full(id) ? `${head}<span class="ms49f" title="熟練度已滿">${img}</span>` : m);
   },
   doResearch() {
@@ -1157,7 +1157,7 @@ const UI = {
     if (MateQuest.bondMissing(id).length) return after();   // v202：旁邊還有別人要開口的，等那個人回店裡再演
     const ev = BOND_EVENTS[id][c.bonds];
     c.bonds++;
-    c.bondDay = G.day;   // v138：記下這一天，接在羈絆事件後面的支線步驟隔天以後才發生（Story.bondAfter）
+    c.bondDay = G.day;   // v138：記下這一天（story-10 的後話用它隔開）
     // v159：這一次要交出專屬兵器的，劇情後面接上拿出兵器的那幾句（story-09 的 BondGear159），演完才給
     UI.dialog(Seen197.s((typeof Order35 !== 'undefined' ? Order35.lines(ev) : ev.lines).concat(BondGear159.lines(id, c.bonds)), 'bond:' + id + ':' + c.bonds), () => {
       const rw = ev.reward || {};

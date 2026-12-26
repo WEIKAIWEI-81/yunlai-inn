@@ -229,9 +229,8 @@ const ItemIcon = {
     key = String(key).replace(/~\d+$/, '');   // v130：冶煉出來的那一件（id 後面帶 ~編號）照原本那一件畫
     const k = 'iiu:' + key + '@' + scale;
     if (PX.urlCache.has(k)) return PX.urlCache.get(k);
-    const src = ItemIcon.canvas(key), c = PX.canvas(src.width * scale, src.height * scale), g = c.getContext('2d');
-    g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
-    const u = c.toDataURL(); PX.urlCache.set(k, u); return u;
+    const src = ItemIcon.canvas(key), u = PX.toURL(src.width * scale, src.height * scale, (g, c) => g.drawImage(src, 0, 0, c.width, c.height));
+    PX.urlCache.set(k, u); return u;
   },
   // 專屬道具用 'sig_xxx' 的寫法也可以
   img(key, size = 24, cls = '') {

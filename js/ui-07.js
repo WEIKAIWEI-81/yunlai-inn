@@ -2952,10 +2952,14 @@ const DEXGIFT213 = {
 };
 const DexGift = {
   known: null, _g: null, _c: {}, _t: 0,
-  // 收集到幾種、每一類幾種：同一次畫面會問幾百次，算過的先留著（0.05 秒內，或 Dex128.scan 重新掃過就重算）
+  // 收集到幾種、每一類幾種：同一次畫面會問幾百次，算過的先留著，這一次點擊（重畫）做完、或 Dex128.scan 重新掃過就重算。
+  //   v215：原本只留 0.05 秒，手機算一種就超過 0.05 秒，等於每問一次都重算，圖鑑才會開很久。無頭模擬照舊看時間
   stat(kind) {
     const now = Date.now();
-    if (now - DexGift._t > 50 || DexGift._c.G !== G) { DexGift._c = { G }; DexGift._t = now; }
+    if (DexGift._c.G !== G || (Explore.headless && now - DexGift._t > 50)) {
+      const C = DexGift._c = { G }; DexGift._t = now;
+      Promise.resolve().then(() => { if (DexGift._c === C) DexGift._c = {}; });
+    }
     return DexGift._c[kind] || (DexGift._c[kind] = Object.assign(Dex128.count(kind), { cats: DexGift.catsOf(kind) }));
   },
   // 'd:item:m:30' → { kind, t: 'm'／'c', id }

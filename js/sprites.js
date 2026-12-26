@@ -12,6 +12,15 @@ const PX = {
     c.width = w; c.height = h;
     return c;
   },
+  // v215：畫一張小圖、轉成圖片網址。共用同一張畫布，比每張圖開一張新的快一倍（圖鑑一頁有兩三百張）
+  //   draw(g, c) 裡只能把準備好的圖貼上去，不能再呼叫 toURL
+  toURL(w, h, draw) {
+    const c = PX._uc || (PX._uc = PX.canvas(1, 1)), g = PX._ug || (PX._ug = c.getContext('2d', { willReadFrequently: true }));
+    c.width = w; c.height = h;
+    g.imageSmoothingEnabled = false;
+    draw(g, c);
+    return c.toDataURL();
+  },
 
   // 由字串陣列 + 調色盤產生 canvas
   fromRows(rows, pal) {
@@ -274,10 +283,7 @@ function iconURL(key, scale = 3) {
   const k = key + '@' + scale;
   if (PX.urlCache.has(k)) return PX.urlCache.get(k);
   const src = iconCanvas(key);
-  const c = PX.canvas(src.width * scale, src.height * scale), g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(src, 0, 0, c.width, c.height);
-  const url = c.toDataURL();
+  const url = PX.toURL(src.width * scale, src.height * scale, (g, c) => g.drawImage(src, 0, 0, c.width, c.height));
   PX.urlCache.set(k, url);
   return url;
 }

@@ -344,28 +344,26 @@ STORY_DAYS.push(
 //  夜間探索的支線事件
 // ============================================================
 Object.assign(EX_EVENTS, {
-  // v138：青苗提清泉的隔天以後才找得到
-  er_miao_spring: { floors: ['river'], weight: 30, flag: 'miaoSoil', noflag: 'miaoWater', with: ['miao'], cond: () => Story.dayAfter('miaoSoil'), make: (x) => ({   // v136：青苗說過靈氣夠了、提過清泉以後才找得到
+  er_miao_spring: { hunt: true, floors: ['river'], weight: 30, flag: 'miaoSoil', noflag: 'miaoWater', with: ['miao'], make: (x) => ({   // v136：青苗說過靈氣夠了、提過清泉以後才找得到
     title: '月下清泉', text: '河灣的大石後面，一股泉水汩汩地往外冒，水面上浮著一層銀色的霧。青苗踮起腳，頭頂的葉子先探了過去。',
     choices: [
       { text: '讓青苗喝下清泉', fn: () => { x.flag('miaoWater', true); x.exp(15); return '青苗捧起泉水喝了一口，頭頂的葉子刷地挺了起來，葉尖微微發亮。「好甜……我覺得快要開花了！」'; } },
       { text: '先記下位置', fn: () => '你們在石上刻了個記號，等準備好了再來取水。' },
     ] }) },
-  // v138：孫婆婆加入的隔天以後才找得到舊招牌
-  er_sp_sign: { floors: ['market'], weight: 30, need: ['sunpo'], with: ['sunpo'], noflag: 'spSign', cond: () => Story.joinAfter('sunpo'), make: (x) => ({
+  er_sp_sign: { hunt: true, floors: ['market'], weight: 30, need: ['sunpo'], with: ['sunpo'], noflag: 'spSign', make: (x) => ({
     title: '舊貨攤的招牌', text: '夜市角落的舊貨攤上，一堆破鍋爛碗底下壓著一塊斑駁的木板。孫婆婆停下腳步，伸手去摸上面的刻痕，一筆一筆地摸。',
     choices: [
       { text: '問攤主多少錢', fn: () => { x.flag('spSign', true); x.money(-60); return '「這破木頭？給六十文就拿走吧。」孫婆婆把這塊「一壺春」的招牌抱在懷裡，一路上沒開過口，擦灰擦得兩隻袖口都黑了。'; } },
       { text: '下次再來', fn: () => '孫婆婆摸著木板看了又看，末了還是放下了。「……下次吧。」' },
     ] }) },
-  // v138：墨羽說起白狼（羈絆事件）的隔天以後才遇得到
-  er_my_wolf: { floors: ['g2', 'g3'], weight: 30, with: ['moyu'], noflag: 'myWolf', cond: () => Story.bonds('moyu') >= 1 && Story.bondAfter('moyu'), make: (x) => ({
+  // 墨羽說起白狼（羈絆事件）以後遇得到
+  er_my_wolf: { hunt: true, floors: ['g2', 'g3'], weight: 30, with: ['moyu'], noflag: 'myWolf', cond: () => Story.bonds('moyu') >= 1, make: (x) => ({
     title: '受傷的白狼', text: '林子深處傳來低低的嗚咽。一頭白狼的後腿被捕獸夾夾住，雪白的毛染紅了一片。墨羽站住了。牠的耳朵上有一道小小的缺口，跟他小時候放走的那頭小狼一樣。',
     choices: [
       { text: '讓墨羽替牠解開捕獸夾、包紮傷口', fn: () => { x.flag('myWolf', true); x.exp(20); x.affTo('moyu', 5); return '墨羽低聲說著話，一步一步挨近。白狼齜著牙，沒有咬下去。夾子一鬆，牠一瘸一拐地走進了黑暗，臨走回頭看了你們一眼。'; } },
       { text: '別靠近，太危險了', fn: () => '你們退開了。走出半里地，還聽得見身後的嗚咽聲。' },
     ] }) },
-  er_lh_shard: { floors: LH_FLOORS, weight: 15, flag: 'lhStart', cond: (x) => Story.dayAfter('lhStart') && ER.shards() < 3 && !Story.boss('qianhui') && !G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)], make: (x) => ({
+  er_lh_shard: { hunt: true, huntKey: () => ER.shards(), floors: LH_FLOORS, weight: 15, flag: 'lhStart', cond: (x) => ER.shards() < 3 && !Story.boss('qianhui') && !G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)], make: (x) => ({
     title: '時光碎片', text: '黑暗中懸著一片指甲大小的碎鏡，鏡光微弱，映出來的竟是雲來客棧。一磚一瓦你都認得。燈下有幾個人走來走去，臉也眼熟，名字卻一個都叫不出來。',
     choices: [
       { text: '伸手接住碎片', fn: () => { G.dungeon.flags['lhShard_' + LH_AREA(x.floor.id)] = G.day; return `碎片落在掌心，冰冰涼涼的。（時光碎片 ${ER.shards()}/3）`; } },

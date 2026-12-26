@@ -1019,18 +1019,17 @@ const Elite86 = {
       if (x1 >= 0) { sw = Math.min(W, Math.max(base, x1 - x0 + 1, y1 - y0 + 1)); sx = Math.max(0, Math.min(W - sw, Math.round((x0 + x1 + 1 - sw) / 2))); sy = Math.max(0, Math.min(W - sw, Math.round((y0 + y1 + 1 - sw) / 2))); }
     }
     const k = Math.max(1, Math.round(16 * scale / sw));
-    const c = PX.canvas(sw * k, sw * k), g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
-    if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#3a2450'; g.fillRect(0, 0, c.width, c.height); }
-    return (Elite86.urls[key] = c.toDataURL());
+    return (Elite86.urls[key] = PX.toURL(sw * k, sw * k, (g, c) => {
+      g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
+      if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#3a2450'; g.fillRect(0, 0, c.width, c.height); }
+    }));
   },
 
   // ---------- 圖鑑 ----------
   card(id) {
     const e = Elite86.get(id), met = Elite86.met(id), key = Elite86.key(id), st = !met ? 'unk' : e.k > 0 ? 'got' : 'seen';
     return `<button class="bx-card bx86c ${st} ${Bestiary.sel === key ? 'on' : ''}" data-act="bxPick" data-id="${key}">
-      <img src="${Elite86.sprite(id, 3, !met)}" alt=""><b>${met ? Elite86.name(id) : '？？？'}</b><small>${st === 'unk' ? '未遭遇' : st === 'got' ? `×${e.k}` : '未擊敗'}</small></button>`;
+      ${Pic215.slot('bx:' + key, () => `<img src="${Elite86.sprite(id, 3, !met)}" alt="">`)}<b>${met ? Elite86.name(id) : '？？？'}</b><small>${st === 'unk' ? '未遭遇' : st === 'got' ? `×${e.k}` : '未擊敗'}</small></button>`;
   },
   dropList(id) {
     const d = ENEMIES[id], out = [];

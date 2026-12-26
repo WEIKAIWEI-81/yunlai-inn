@@ -41,8 +41,6 @@ const LOC_MAPS = {
 
 const Secrets = {
   heard(rid) { return !!(G.mapRumors && G.mapRumors[rid]); },
-  // v138：聽到傳聞的隔天以後（hear 記的本來就是聽到那天 +1），才找得到地圖
-  heardBefore(rid) { const d = G.mapRumors && G.mapRumors[rid]; return !!d && (!Number.isFinite(d) || G.day >= d); },
   hear(rid) {
     if (!MAP_RUMORS[rid] || Secrets.heard(rid)) return null;
     G.mapRumors[rid] = G.day + 1;
@@ -96,7 +94,7 @@ const Secrets = {
     // v159：第一次從赤焰谷回來，帶回狐仙古林的傳聞
     if (loc.id === 'fire' && Secrets.hear('r_fox')) return ['傳聞「狐仙古林」'];
     const mp = LOC_MAPS[loc.id];
-    if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heardBefore(mp.rumor)) return [];
+    if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heard(mp.rumor)) return [];
     if (power < loc.req && Math.random() < 0.5) return [];
     G.dungeon.flags[mp.flag] = true;
     G.story.news = (G.story.news || 0) + 1;
@@ -251,14 +249,14 @@ EX_AREA_ORDER.push('mech', 'sword', 'star', 'hulao');
 // ---------------- 祕境事件 ----------------
 Object.assign(EX_EVENTS, {
   // 取得地圖
-  q_mechmap: { floors: ['q4'], weight: 6, cond: (x) => Secrets.heardBefore('r_mech') && !x.flag('mapMech'), make: (x) => ({
+  q_mechmap: { hunt: true, floors: ['q4'], weight: 6, cond: (x) => Secrets.heard('r_mech') && !x.flag('mapMech'), make: (x) => ({
     title: '晶壁裡的銅匣', text: '一面水晶牆裡，封著一個刻滿齒輪花紋的銅匣。湊近了看，水晶是後來才長上去的，把匣子整個吞在裡頭。',
     choices: [
       { text: '用力敲開水晶', fn: () => { x.flag('mapMech', true); x.stamina(-8); x.exp(30); return '你敲到虎口發麻，水晶才喀啦一聲裂開。銅匣裡是一卷畫滿機關的圖紙，「偃師機關圖」！圖上標著礦坑底下還有一層。（體力 -8、經驗 +30）'; } },
       { text: '讓懂行的人找機關', req: () => x.has('smith') || x.has('scholar'), reqText: '需要姜鐵兒、白墨或柳如煙同行',
         fn: () => { x.flag('mapMech', true); x.exp(40); return '「這裡有個暗扣。」夥伴伸手一按，水晶牆整片滑開。銅匣裡是一卷「偃師機關圖」，圖上標著礦坑底下還有一層！（經驗 +40）'; } },
     ] }) },
-  r_bottle: { floors: ['river'], weight: 6, cond: (x) => Secrets.heardBefore('r_isle') && !x.flag('mapIsle'), make: (x) => ({
+  r_bottle: { hunt: true, floors: ['river'], weight: 6, cond: (x) => Secrets.heard('r_isle') && !x.flag('mapIsle'), make: (x) => ({
     title: '漂流瓶', text: '月光下，一個封著蠟的瓷瓶順著溪水漂了過來，在石頭上磕了一下，卡在你腳邊的縫裡。',
     choices: [
       { text: '撿起來打開', fn: () => { x.flag('mapIsle', true); return '瓶子裡是一張泛黃的「舊海圖」，上頭用硃砂圈出東海外的一座小島，旁邊寫著「蓬萊」。'; } },

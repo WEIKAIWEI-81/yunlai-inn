@@ -266,12 +266,12 @@ const EX_EVENTS = {
       { text: '進去翻翻看', fn: () => { const n = U.randInt(30, 80); x.money(n); x.stone(4); x.exp(10); return `破櫃子的夾層裡塞著一包私房錢，${n} 文，也不知是哪個礦工藏的。旁邊還有幾塊鑿好的石料。（石材 +4）`; } },
       { text: '不打擾了', fn: () => '你們對著「閒人勿進」的木牌拜了拜就走了。' },
     ] }) },
-  q_journal: { once: true, make: (x) => ({
+  q_journal: { hunt: true, once: true, make: (x) => ({
     title: '礦工工簿', text: '坑道深處躺著一本工簿，紙讓水泡皺了，字也寫得潦草。',
     choices: [
       { text: '翻開來看', fn: () => { x.exp(15); x.flag('tieHint', true); return '「第三天，暗河那頭傳來叮叮噹噹的打鐵聲，是誰在那裡？」工簿到這裡就斷了。（更深的「地底暗河」好像有人被困）'; } },
     ] }) },
-  q_tie: { cond: (x) => !x.G.companions.tie, make: (x) => ({
+  q_tie: { hunt: true, cond: (x) => !x.G.companions.tie, make: (x) => ({
     title: '被困的少女', text: '暗河邊叮叮噹噹響成一片。一群大蜥蜴圍成了圈，圈子中間，一個綁著頭巾的少女掄著大鐵錘，來一隻砸一隻！',
     choices: [
       { text: '衝上去救人！', fn: () => { x.fight('cavelord', { elite: true, after: 'recruit_tie' }); return '「撐住！我們來了！」'; } },
@@ -279,7 +279,7 @@ const EX_EVENTS = {
     ] }) },
   // v138（2026-12-18 使用者要求）：隕鐵菜刀不再當場打好。姜鐵兒把隕鐵帶回客棧，隔天早上才演打刀（story.js 的 s2_forge）
   //   meteorDay＝拿到隕鐵的那天（打刀至少隔一天）；meteorTie＝姜鐵兒自己帶回去的（蠻力撬的是古玩，打刀時用掉那件古玩）
-  q_meteor: { cond: (x) => !x.flag('meteorTaken'), make: (x) => ({
+  q_meteor: { hunt: (x) => x.has('smith') || x.attr('str') >= 35, cond: (x) => !x.flag('meteorTaken'), make: (x) => ({
     title: '天外隕鐵', text: '石窟盡頭，岩壁裡嵌著一塊漆黑的石頭。湊近了看，石面上滿是細紋，一明一暗跟星光一樣。',
     choices: [
       { text: '讓姜鐵兒動手', req: () => x.has('smith'), reqText: '需要姜鐵兒同行',
@@ -294,7 +294,7 @@ const EX_EVENTS = {
   g_keeper: { make: (x) => ({
     title: '守墓人', text: '墓園門口的小屋裡住著一位駝背的老守墓人，正湊著油燈補衣服，線穿了三回才穿進針眼。',
     choices: [
-      { text: '聽他講古', fn: () => { x.exp(12); const first = !x.flag('keeperTold'); x.flag('keeperTold', true); if (first) x.flag('keeperDay', x.G.day);   // v138：救人、家書都隔天以後
+      { text: '聽他講古', fn: () => { x.exp(12); const first = !x.flag('keeperTold'); x.flag('keeperTold', true);
         // 第一次聽（古墓夜哭這一步）：先講亂葬崗被困的人，下一步的提示接的就是這件事
         // v153：多周目玄塵這一輪是在古墓門口遇到的（Story.xuan52），沒有被困：老人講的是在門口貼符的那一位
         if (first && !x.G.companions.xuan) return Story.xuan52() ? '「前陣子老有個{小道姑|小道士}在墓園門口貼符，說是要上山捉妖。那符啊，貼了掉，掉了又貼……」（經驗 +12）'
@@ -327,7 +327,7 @@ const EX_EVENTS = {
         fn: () => { x.exp(40); return `玄塵捻了個訣，把符往碑上一拍，碑面浮出一行金字：「錢財不要外露，藏在石碑後面」。（獲得 ${x.treasure()}，經驗 +40）`; } },
       { text: '摸摸看有沒有機關', fn: () => { if (Math.random() < 0.3) return `從碑頭摸到碑腳，居然真的按到一塊鬆動的石頭！（獲得 ${x.treasure()}）`; x.stamina(-5); return '從碑頭摸到碑腳，沒摸著機關，倒讓石頭刮破了手。（體力 -5）'; } },
     ] }) },
-  g_xuan: { cond: (x) => !x.G.companions.xuan && Story.dayAfter('keeperDay'), make: (x) => ({
+  g_xuan: { hunt: true, cond: (x) => !x.G.companions.xuan, make: (x) => ({
     title: '被困的{小道姑|小道士}', text: '亂葬崗中央，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡的符紙只剩最後一張。圈外殭屍一層又一層，指甲把硃砂線刮得直冒煙……',
     choices: [
       { text: '殺進去救人！', fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「{小道姑|小道士}，撐住！」'; } },
@@ -381,11 +381,11 @@ const EX_EVENTS = {
       { text: '謝過老人家，吃了魚', fn: () => { x.stamina(20); return '魚肉又鮮又甜，一口下去，熱氣從肚子走到腳底。你一邊吃一邊看，把老人烤魚的手法記了下來。（體力 +20）'; } },
     ] }) },
   // v139：九月初五九娘說完二十年前的事以後，就找不到小狐冢了（任務卡上打叉）
-  f_grave: { cond: (x) => !x.flag('foxGraveJiu') && !x.flag('m3Truth'), make: (x) => ({
+  f_grave: { hunt: (x) => x.with('jiu') && Story.bonds('jiu') >= 2, cond: (x) => !x.flag('foxGraveJiu') && !x.flag('m3Truth'), make: (x) => ({
     title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。這筆字你認得，跟叔父的一模一樣。',
     choices: [
-      // v138：九娘先在好感 60 的羈絆事件說過心事，而且隔天以後才會在墓前說起往事
-      { text: '問問胡九娘', req: () => x.with('jiu') && Story.bonds('jiu') >= 2 && Story.bondAfter('jiu'), reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
+      // v138：九娘先在好感 60 的羈絆事件說過心事，才會在墓前說起往事（v215：當晚就可以）
+      { text: '問問胡九娘', req: () => x.with('jiu') && Story.bonds('jiu') >= 2, reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
         fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘站在墓前，月亮從樹梢爬到了頭頂。「……這是當年他替我立的。他救了我，我傷還沒好就自己跑回林子裡去了。他找不到我，大概當我傷重死了。」她拿指尖順著碑上的字描過去。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
       { text: '獻上一炷香', fn: () => { if (Math.random() < 0.35) return `墓前的土裡露出一角玉光。（獲得古玩「${x.curio('foxjade')}」）`; x.exp(15); return '你們恭恭敬敬地拜了三拜。（經驗 +15）'; } },
     ] }) },
@@ -505,20 +505,20 @@ const EX_EVENTS = {
     ] }) },
 
   // ============ 需要前置事件（flag） ============
-  p_letter: { flag: 'keeperTold', floors: ['g3', 'g4'], weight: 3, once: true, cond: () => Story.dayAfter('keeperDay') && (!G.companions.xuan || Story.joinAfter('xuan')), make: (x) => ({
+  p_letter: { hunt: true, flag: 'keeperTold', floors: ['g3', 'g4'], weight: 3, once: true, make: (x) => ({
     title: '將軍的家書', text: '一座墳塌了半邊，土裡露出一只鏽蝕的鐵匣。守墓人說過，將軍的親兵就葬在這一帶。',
     choices: [
       { text: '打開鐵匣', fn: () => { x.flag('generalLetter', true); x.exp(30); return '匣裡是一封泛黃的家書，落款「鎮北將軍」。沒有一句軍情，問的都是家裡柴火夠不夠、孩子的冬衣做了沒有。念給殭屍王聽，說不定有用。（獲得「將軍家書」，經驗 +30）'; } },
     ] }) },
-  p_foxgift: { flag: 'foxWedding', floors: ['f3', 'f4'], weight: 3, once: true, make: (x) => ({
+  p_foxgift: { hunt: true, flag: 'foxWedding', floors: ['f3', 'f4'], weight: 3, once: true, make: (x) => ({
     title: '狐新娘的回禮', text: '溪邊站著一位穿紅嫁衣的姑娘，裙襬底下拖著一條毛茸茸的尾巴。是那天晚上的狐新娘！「那天晚上多謝你們沒有出聲。」',
     choices: [
       { text: '收下回禮', fn: () => { x.item('osmanthus', 2); x.item('lingzhi', 1); x.aff(3); x.buff('luck', 1.3); return '她送了你們兩枝月桂和一株靈芝，說今晚狐林裡的路，她都打過招呼了。（月桂花 ×2、靈芝 ×1、本次探索更容易找到東西）'; } },
     ] }) },
-  // v138（2026-12-18 使用者要求）：要先在客棧打好隕鐵菜刀（姜鐵兒在刀上認出爹的鑿痕），而且至少隔一天才會遇到。
+  // v138（2026-12-18 使用者要求）：要先在客棧打好隕鐵菜刀（姜鐵兒在刀上認出爹的鑿痕）。v215（作者 2026-12-27）：不用再隔一天，早上打好、當晚就找得到。
   //   蠻力撬回隕鐵、古玩又已經不在身上（沒辦法打刀）的話，照舊拿到隕鐵就會遇到
   p_tiefather: { need: ['tie'], with: ['tie'], flag: 'meteorTaken', floors: ['q4', 'q5'], weight: 3, once: true,
-    cond: () => { const f = G.dungeon.flags; return G.tools.includes('meteorknife') ? G.day > (Number.isFinite(f.tieForged) ? f.tieForged : -1) : (!f.meteorTie && !(G.curios || []).includes('meteor')); },
+    cond: () => { const f = G.dungeon.flags; return G.tools.includes('meteorknife') || (!f.meteorTie && !(G.curios || []).includes('meteor')); },
     make: (x) => ({
     title: '父親的鑄劍爐', text: '石窟深處有一座廢棄的鑄劍爐，爐壁上刻著一個「姜」字。姜鐵兒的錘子從肩上滑了下來，咚地砸在地上。',
     choices: [

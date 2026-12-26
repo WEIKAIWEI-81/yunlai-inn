@@ -578,6 +578,8 @@ const DISH_STORY39 = {
     const cost = E.exploreCost(f);
     if (E.staLeft(r) <= cost || E.timeLeft() <= 0) return;
     E.spend(cost, r); r.nodes++; E.tick();
+    const due = E.huntDue(f, true);   // v215：累積搜索到上限，一定找到（explore.js）
+    if (due) return E.event(due.def, due.id);
     const sp = f.special && f.special[r.nodes], spDef = sp && EX_EVENTS[sp];
     if (spDef && Dish39.story(sp, spDef)) {
       const x = E.ctx();

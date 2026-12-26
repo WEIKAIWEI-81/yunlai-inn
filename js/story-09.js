@@ -65,6 +65,8 @@ const Hint100 = {
     return [S.lines, S.alt, ...(S.more || [])].filter(L => ok(L) && Hint100.cast(L, party, !party && !any)).map(Hint100.fill);
   },
   pick(key, party) { return Hint100.voices(key, party)[0] || null; },
+  // v215：這一步的提示已經說不通了（當晚就找到了一部分）：不演，記成演過
+  moot(key) { const S = HINT100_SCENE[key]; return !!(S && S.skip && S.skip()); },
   topic(key) { const S = HINT100_SCENE[key]; return (S && S.topic) || null; },
   // 這一步的小劇情；沒有寫、或說話的人不在，就用 fallback
   scene(key, fallback) { return Hint100.pick(key) || fallback; },
@@ -158,7 +160,7 @@ const Hint100 = {
   // 今天早上的提示裡，有沒有真的有人出來說話的（只看，不記成演過）：main.js 的 Game.beginDay 用它決定畫面要不要放大
   live() {
     const H = Hint100.H(); if (!H) return false;
-    return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !q.steps[j].told && !H[k] && Hint100.voices(k, null).some(L => Fit190.scene(L)) && !Seen197.hint(q, Hint100.voices(k, null)); });
+    return Hint100.quests().some(q => { const j = Hint100.pending(q), k = q.id + ':' + j; return j > 0 && !q.steps[j].told && !H[k] && !Hint100.moot(k) && Hint100.voices(k, null).some(L => Fit190.scene(L)) && !Seen197.hint(q, Hint100.voices(k, null)); });
   },
   // 新走到的步驟：回傳要演的台詞（prev：v160 前面剛演完的那段劇情說最多話的人）
   check(prev) {
@@ -170,7 +172,7 @@ const Hint100 = {
       const j = Hint100.pending(q); if (j < 0) continue;
       const k = q.id + ':' + j;
       if (H[k]) continue;
-      if (j === 0 || q.steps[j].told) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代；v214：步驟寫 told 的也是
+      if (j === 0 || q.steps[j].told || Hint100.moot(k)) { H[k] = 1; continue; }   // 開頭那一步由劇情本身交代；v214：步驟寫 told 的也是
       // v140：寫成在客棧裡說的話（inn: true），在祕境裡不演，留到早上在客棧演
       if (party && HINT100_SCENE[k] && HINT100_SCENE[k].inn) continue;
       // v175（作者 2026-12-21）：出門前就在客棧走到的步驟（例如當晚聽完殷照夜的話），不在祕境裡突然演，留到早上
@@ -751,7 +753,7 @@ Arrive123.add(function (r) {
 // v130（2026-12-17 使用者要求）：姜家祖傳鍛鎚（隕鐵開天錘的條件）原本是礦坑第 4、5 層的隨機事件 p_tiefather，
 //   運氣不好搜很多次都碰不到。改成拿到天外隕鐵以後，帶姜鐵兒走進「水晶石窟」（或在那裡按「探索」）就一定跳（樓層照 p_tiefather.floors，現在只有 q4）。
 //   條件照 dungeon.js 的 p_tiefather（要姜鐵兒同行、拿到隕鐵），給的東西也照它；跳過就記 ev_p_tiefather，隨機事件不會再出現
-// v138（2026-12-18 使用者要求）：p_tiefather 多了條件，要先在客棧打好隕鐵菜刀、而且隔一天（見 dungeon.js）。
+// v138（2026-12-18 使用者要求）：p_tiefather 多了條件，要先在客棧打好隕鐵菜刀（見 dungeon.js；v215 起當晚就可以去）。
 //   事件關掉以後先演姜鐵兒接下來想做什麼（Hint100），演完才跳「習得新招式：隕鐵開天錘」。
 //   原本事件一關就能打下一場，姜鐵兒在戰鬥裡先用出這一招、通知才跳，她的話也等打完才說
 Arrive123.add(function (r) {

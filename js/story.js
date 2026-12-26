@@ -623,7 +623,7 @@ const STORY_DAYS = [
       ['aishan', '前幾晚我們在桃溪河畔紮營，我娘留給我的香料袋……不見了。後山的石場也去過，說不定掉在那邊。'],
       ['aishan', '駝隊會在鎮上休整到八月底。你們夜裡要是出門，幫我留意留意行不行？'],
       ['aishan', '袋子舊了，不值什麼錢。可我離家以後，身上就剩這一樣是她的。'],
-    ], now: () => { Story.set('spiceQuest'); Story.set('spiceDay', G.day); } },   // v138：香料袋隔天以後才撿得到
+    ], now: () => { Story.set('spiceQuest'); } },
   { id: 's4_join', cond: () => Story.f('spiceFound') && !G.companions.aishan,
     lines: () => [
       ['aishan', '我的香料袋！是它，真的是它！你們替我找回來了！'],
@@ -682,12 +682,11 @@ const STORY_DAYS = [
 const Story = {
   f(k) { return G.dungeon.flags[k]; },
   set(k, v = true) { G.dungeon.flags[k] = v; },
-  // v138（2026-12-18 使用者訂的通則：下一步至少隔一天）：旗標 k 記的那一天已經過去了沒。沒記過（舊存檔、沒走那條路）算過去了
+  // v138（2026-12-18 使用者訂的通則：下一步至少隔一天。v215：要在祕境裡找的人、東西不算，支線一開始就找得到）：旗標 k 記的那一天已經過去了沒。沒記過（舊存檔、沒走那條路）算過去了
   dayAfter(k) { const d = G.dungeon.flags[k]; return !Number.isFinite(d) || G.day > d; },
   // 林家沉冤第 i 樣證據：對質過了就看對質那天有沒有（m1Ev），還沒對質就看現在（now）
   m1Ev(i, now) { const e = G.dungeon.flags.m1Ev; return Story.f('m1Trial') && Array.isArray(e) ? !!e[i] : now(); },
-  // 這位夥伴上一次羈絆事件（UI.checkBond 記的 bondDay）已經過了一天沒；加入那天（joinedDay）也一樣
-  bondAfter(id) { const c = G.companions[id]; return !!c && (!Number.isFinite(c.bondDay) || G.day > c.bondDay); },
+  // 這位夥伴加入（joinedDay）已經過了一天沒
   joinAfter(id) { const c = G.companions[id]; return !!c && (!Number.isFinite(c.joinedDay) || G.day > c.joinedDay); },
   boss(id) { return !!G.dungeon.bosses[id]; },
   bonds(id) { const c = G.companions[id]; return c ? c.bonds : 0; },
@@ -924,13 +923,13 @@ const Story = {
 
 // ---------------- 探索中的新事件（支線／主線證據） ----------------
 Object.assign(EX_EVENTS, {
-  s_spicebag: { floors: ['river', 'q1', 'q2'], flag: 'spiceQuest', noflag: 'spiceFound', weight: 4, cond: () => !Story.f('spiceFail') && G.day < SD(9, 1) && Story.dayAfter('spiceDay'), make: (x) => ({
+  s_spicebag: { hunt: true, floors: ['river', 'q1', 'q2'], flag: 'spiceQuest', noflag: 'spiceFound', weight: 4, cond: () => !Story.f('spiceFail') && G.day < SD(9, 1), make: (x) => ({
     title: '繡花布袋', text: '草叢裡卡著一個小布袋，繡的是異國花紋。隔著兩步遠，孜然香就衝進鼻子裡了。',
     choices: [
       { text: '收起來帶回去', fn: () => { x.flag('spiceFound', true); x.exp(10); return '是艾山的香料袋！明天一早就拿去還給他。（經驗 +10）'; } },
     ] }) },
-  // v139：公堂對質以後就不會再出現
-  p_palacefile: { floors: ['market'], flag: 'm1Hunt', noflag: 'm1File', weight: 3, cond: (x) => State.month() >= 7 && !Story.f('m1Trial'), make: (x) => ({
+  // v139：公堂對質以後就不會再出現。v215：六月金鈴說起舊書攤就找得到（原本要等到七月）
+  p_palacefile: { hunt: true, floors: ['market'], flag: 'm1Hunt', noflag: 'm1File', weight: 3, cond: () => !Story.f('m1Trial'), make: (x) => ({
     title: '舊書攤', text: '夜市角落的舊書攤上，壓著一疊蓋有朱紅官印的泛黃紙張。攤主瞇著眼說：「這是宮裡流出來的，識貨的人就拿去。」',
     choices: [
       { text: '讓懂行的同伴辨認', req: () => x.has('scholar'), reqText: '需要白墨或柳如煙同行',

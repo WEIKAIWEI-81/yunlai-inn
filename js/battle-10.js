@@ -1148,7 +1148,7 @@ const Elite100 = {
     const F = Elite100.floorsOf(a, id);
     if (!F.length) return null;
     const w = r && r === Explore.run && r.areaId === a ? Elite100.world(r) : 0;
-    return Math.round(F.reduce((s, f) => s + (Number(f.lv) || 0), 0) / F.length) + ELITE100.LV_UP + w;
+    return Math.round(F.reduce((s, f) => s + (Number(f.lv) || 0), 0) / F.length) + (DUNGEONS[a].fin ? 0 : ELITE100.LV_UP) + w;   // 碎裂迴廊的異種就是那一層的等級（2026-12-26）
   },
   // 這座祕境有這種妖物的樓層（碎裂迴廊每一層什麼異種都有，只看現在站的這一層）
   floorsOf(a, id) {

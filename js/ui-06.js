@@ -477,6 +477,43 @@ const DEX128 = {
   // 2026-12-17 使用者要求：成為過戀人、知己、家人（各種 famTag）的夥伴，在夥伴圖鑑上各有一個圖示
   REL: { 戀人: '💕', 知己: '🍵', 家人: '🏡', 師徒: '📜', 祖孫: '🧓', 義父: '🛡', 結義: '🍶', 拜把: '🍻', 搭檔: '🎪', 道友: '☯', 方外之交: '📿' },
 };
+// v215（作者 2026-12-27「圖鑑開啟時有點慢」）：圖鑑一頁有兩三百張小圖，原本全部畫完才顯示視窗。
+//   改成先放空位（slot），視窗出來以後再畫：剛打開先畫一下子（畫過的很快，一次就補齊），其餘等快捲到了才畫，每一格畫面只畫一點點，不會卡住
+const Pic215 = {
+  F: {}, Q: [], ob: null, on: false,
+  FIRST: 60, STEP: 20,   // 剛打開時、之後每一格畫面，最多花幾毫秒畫圖
+  slot(key, make) { Pic215.F[key] = make; return `<span class="pic215" data-pic="${key}"></span>`; },
+  fill(el) {
+    if (!el.isConnected) return;
+    const f = Pic215.F[el.dataset.pic]; let h = '';
+    try { h = f ? f() : ''; } catch (e) { Dbg.err(e, 'pic215'); }
+    if (h) el.outerHTML = h; else el.classList.remove('pic215');
+  },
+  run(root) {
+    if (Pic215.ob) Pic215.ob.disconnect();
+    Pic215.ob = null; Pic215.Q = [];
+    const L = root ? [...root.querySelectorAll('.pic215')] : [], t0 = performance.now();
+    const all = typeof IntersectionObserver === 'undefined';
+    let i = 0;
+    while (i < L.length && (all || performance.now() - t0 < Pic215.FIRST)) Pic215.fill(L[i++]);
+    if (i >= L.length) return;
+    const ob = Pic215.ob = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { ob.unobserve(e.target); Pic215.Q.push(e.target); }
+      Pic215.pump();
+    }, { root, rootMargin: '300px 0px' });
+    for (; i < L.length; i++) ob.observe(L[i]);
+  },
+  pump() {
+    if (Pic215.on || !Pic215.Q.length) return;
+    Pic215.on = true;
+    requestAnimationFrame(() => {
+      Pic215.on = false;
+      const t0 = performance.now();
+      while (Pic215.Q.length && performance.now() - t0 < Pic215.STEP) Pic215.fill(Pic215.Q.shift());
+      Pic215.pump();
+    });
+  },
+};
 const Dex128 = {
   tab: 'mon', sel: null, _scan: 0,
   st(g) {
@@ -658,15 +695,16 @@ const Dex128 = {
     const det = tab === 'mate' || tab === 'item' || tab === 'gear' ? '<div id="dx128-detail"><p class="hint">點一格看詳細。還沒拿到的只會顯示「？？？」。</p></div>' : '';
     return `<div class="dx128"><h2>📖 圖鑑${all > here ? `<button class="btn sm primary dx128-all" data-act="bxChestAll" data-kind="all">寶箱全部打開（${all}）</button>` : ''}</h2><div class="dx128-top"><div class="dx128-tabs">${tabs}</div>${det}</div>${body}</div>`;
   },
+  // ic：畫圖示的函式，視窗出來以後才呼叫（Pic215）
   card(key, got, ic, nm, extra) {
-    return `<button class="dx128-c ${got ? 'got' : 'unk'} ${Dex128.sel === key ? 'on' : ''}" data-act="dx128pick" data-k="${key}">${got ? `<span class="dx128-ic">${ic}</span>` : '<span class="dx128-ic dx128-q">？</span>'}<b>${got ? U.esc(nm) : '？？？'}</b>${extra || ''}</button>`;
+    return `<button class="dx128-c ${got ? 'got' : 'unk'} ${Dex128.sel === key ? 'on' : ''}" data-act="dx128pick" data-k="${key}">${got ? `<span class="dx128-ic">${ic ? Pic215.slot(key, ic) : ''}</span>` : '<span class="dx128-ic dx128-q">？</span>'}<b>${got ? U.esc(nm) : '？？？'}</b>${extra || ''}</button>`;
   },
   sec(name, L, cards, box) { return `<h3 class="dx128-h">${name}<small>${L.filter(x => x.got).length}/${L.length}</small>${box ? Chest42.chestBtn(box, true) : ''}</h3><div class="dx128-grid">${cards}</div>`; },
   body(tab) {
     if (tab === 'dish') return `<div class="dx128-body dx128-dish">${Chest42.trackHTML('dish')}${UI.dishBookHTML()}</div>`;
     if (tab === 'mate') {
       const L = Dex128.list('mate');
-      const cards = L.map(x => { const ri = x.got ? Dex128.relIcons(x.id) : ''; return Dex128.card('m:' + x.id, x.got, typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[x.id] ? `<img class="pt small" src="${portraitURL(LOOKS[x.id], 3)}" alt="">` : '', COMPANIONS[x.id].name, ri ? `<span class="dx128-rel">${ri}</span>` : ''); }).join('');
+      const cards = L.map(x => { const ri = x.got ? Dex128.relIcons(x.id) : ''; return Dex128.card('m:' + x.id, x.got, typeof portraitURL === 'function' && typeof LOOKS !== 'undefined' && LOOKS[x.id] ? () => `<img class="pt small" src="${portraitURL(LOOKS[x.id], 3)}" alt="">` : null, COMPANIONS[x.id].name, ri ? `<span class="dx128-rel">${ri}</span>` : ''); }).join('');
       // 圖示說明：只列出現過的關係
       const used = [...new Set(L.filter(x => x.got).flatMap(x => Dex128.relOf(x.id)))];
       const legend = used.length ? `<p class="dx128-relkey">${used.map(t => `${DEX128.REL[t] || DEX128.REL['家人']} ${U.esc(t)}`).join('　')}</p>` : '';
@@ -676,9 +714,9 @@ const Dex128 = {
       const L = Dex128.list(tab), cats = tab === 'item' ? Dex128.ICATS : Dex128.GCATS;
       const sec = (c, name, sub, k) => {
         const cards = sub.map(x => {
-          if (tab === 'item') { let ic = ''; try { ic = c.ic(x.id); } catch (e) { Dbg.err(e); } return Dex128.card(x.key, x.got, ic, c.nm(x.id)); }
-          const d = c.T()[x.id]; let ic = ''; try { ic = c.ic(d); } catch (e) { Dbg.err(e); }
-          return Dex128.card(x.key, x.got, ic, d.name);
+          if (tab === 'item') return Dex128.card(x.key, x.got, () => c.ic(x.id), c.nm(x.id));
+          const d = c.T()[x.id];
+          return Dex128.card(x.key, x.got, () => c.ic(d), d.name);
         }).join('');
         return Dex128.sec(name, sub, cards, DexGift.boxOf(tab, c.k + (k ? '/' + k : '')));
       };
@@ -739,6 +777,7 @@ const Dex128 = {
     if (tab === 'mon') return Bestiary.open();   // 原本的怪物圖鑑（過濾列、圖鑑寶箱都照常），Bestiary.open 會套上這個視窗的分頁
     Dex128.tab = tab; Dex128.sel = null;
     UI.modal(Dex128.frame(tab, Dex128.body(tab)), [{ text: '關閉' }], { wide: true });
+    Pic215.run(document.querySelector('.modal-body'));
   },
 };
 if (typeof window !== 'undefined') window.Dex128 = Dex128;

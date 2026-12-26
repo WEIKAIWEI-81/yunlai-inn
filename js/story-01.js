@@ -1883,13 +1883,13 @@ const Saga = {
   },
   // 荒山古墓的斷劍、殘旗交給了誰（sxSword／sxBanner：wei、yin、keep），第二次夜談照這個說
   //   舊存檔只記了 sxRelic（兩樣一起看到）：照以前的台詞
-  // 斷劍、殘旗什麼時候找得到：兩次夜談都聽過、隔天以後；七月初六以前；找到一樣以後隔天才找得到另一樣（舊存檔兩樣一起找過的就不再出現）
+  // 斷劍、殘旗什麼時候找得到：兩次夜談都聽過以後，七月初六以前（舊存檔兩樣一起找過的就不再出現）。v215：不用再隔一天，同一晚兩樣都找得到
   relicOpen(x) {
-    return !!x.flag('sxMo1') && !Story.f('sxBrawl') && !Story.f('sxRelic') && Story.dayAfter('sxHeardDay') && Story.dayAfter('sxRelicDay');
+    return !!x.flag('sxMo1') && !Story.f('sxBrawl') && !Story.f('sxRelic');
   },
-  // 找到其中一樣：記下交給誰、哪一天；兩樣都找到了，最後補一句當年的事
+  // 找到其中一樣：記下交給誰；兩樣都找到了，最後補一句當年的事
   relicPick(x, key, who, text, tx = 0, tm = 0) {
-    x.flag(key, who); Story.set('sxRelicDay', G.day);
+    x.flag(key, who);
     const n = who === 'keep' ? 12 : 20; x.exp(n);
     const t = Saga.trust(tx, tm), both = Story.f('sxSword') && Story.f('sxBanner');
     return text + (both ? '二十年前的那三天，一邊為了斷妖物的路燒了村子，一邊拿人血去餵仙脈。兩邊的人都有份。兩邊的卷宗翻到底，大概都找不到這一頁。' : '') + `（${t ? t + '、' : ''}經驗 +${n}）`;
@@ -2011,7 +2011,7 @@ const Saga = {
   // 2026-12-17 使用者要求：少掌櫃是什麼都不知道的外人，聽到這些事要有自己的反應（會問、會吃驚、會想），不是只會端茶。
   //   照少掌櫃這時候已經知道多少來說：K 0＝只看過匾額背後的名字、1＝聽秦老說過那口井、2＝打開過地窖的石門
   talkXian1() {
-    Saga.set('sxXian1'); Saga.set('sxXian1Day', G.day); Saga.set('sxHeardDay', G.day);   // v138：記下聽到的那天（紅衣客、荒山殘旗都隔天以後）
+    Saga.set('sxXian1'); Saga.set('sxXian1Day', G.day); Saga.set('sxHeardDay', G.day);   // v138：記下聽到的那天（紅衣客隔天以後才來；海若的話看 sxHeardDay）
     const f = Saga.f, K = f('sgCellar') ? 2 : f('sgElder') ? 1 : 0;
     // v178（作者 2026-12-22）：真的是茶才寫「沏一壺」；泡不出茶的時候端一道清淡的菜，衛清商的話跟著變（以前會寫成沏一壺豆腐、沏一壺酒）
     const tea = Saga.dish(r => r.cat === '茶酒' && /茶|茗|烏龍/.test(r.name));
@@ -2062,7 +2062,7 @@ const Saga = {
     return L;
   },
   talkMo1() {
-    Saga.set('sxMo1'); Saga.set('sxHeardDay', G.day);   // v138：荒山殘旗隔天以後才找得到
+    Saga.set('sxMo1'); Saga.set('sxHeardDay', G.day);
     const f = Saga.f, x = !!f('sxXian1'), K = f('sgCellar') ? 2 : f('sgElder') ? 1 : 0;
     // v178：先挑菜，做不出菜才給酒，酒寫「倒上」和「喝」
     const spicy = r => r.tags.includes('辣') || r.tags.includes('醇');
@@ -2451,7 +2451,7 @@ STORY_DAYS.push(
       ['narr', '「我和仙盟、玄冥宗約好了二十年。這二十年裡，客棧的燈不滅、門不關，兩家都不能靠近這口井。我趁這段時間出去，找真正的辦法。」'],
       ['narr', '「約定刻在溪邊的界碑上。以後看到這卷手札的人如果不信，自己去看。——雲來子」'],
       ['player', '（難怪客棧蓋在這裡。它自己就是井蓋。）'],
-    ], now: () => { Story.set('sgCellar'); Story.set('sgCellarDay', G.day); } },   // v138：河畔界碑隔天以後才找得到
+    ], now: () => { Story.set('sgCellar'); } },
   { id: 'sg_truth', day: SD(8, 2), eve: true, cond: () => !!Story.f('sgStele'),
     lines: () => [
       ['narr', '收拾櫃檯的時候，你又拿起叔父八月初一寄來的那封厚信封，對著燈火一照，封底壓著暗蠟，裡頭還藏著一張摺得很小的信紙。看來他是怕信在路上被外人看到。'],
@@ -2578,7 +2578,7 @@ STORY_DAYS.push(
       ...(Here202.in('miao') && Story.f('svStart') ? [['miao', '少掌櫃，地底下的仙脈本來就漏得好急，這幾天還一直往上跑。'], ['miao', '我本來想不通它要跑去哪裡。現在知道了，是那道線在上面拉它呀！']] : []),
       ['player', '（為什麼偏偏是我們家的屋頂……）'],
       ['narr', '遠處的山裡，不知是什麼東西，朝著那道光長長地叫了一聲。'],
-    ], now: () => { Story.set('stStart'); Story.set('stStartDay', G.day); } },   // v138：水晶裡的天隔天以後才看得到
+    ], now: () => { Story.set('stStart'); } },
   { id: 'st_record', day: SD(9, 8), cond: () => !!Story.f('stStart'),
     lines: () => [
       ['narr', '九月初八。入秋以後，那道裂痕已經寬到白天也看得見。天上多了一彎月牙，掛在那裡，一整天都不動。'],
@@ -2617,7 +2617,7 @@ STORY_DAYS.push(
 
 // ---------- 夜探事件 ----------
 Object.assign(EX_EVENTS, {
-  sg_stele: { floors: ['river'], flag: 'sgCellar', noflag: 'sgStele', weight: 40, cond: () => Story.dayAfter('sgCellarDay'), make: (x) => ({
+  sg_stele: { hunt: true, floors: ['river'], flag: 'sgCellar', noflag: 'sgStele', weight: 40, make: (x) => ({
     title: '溪畔的界碑', text: '月光下，溪邊的蘆葦叢裡露出半截青石。撥開一看，是一塊齊腰高的石碑，三面都有字，三個人的筆跡。',
     choices: [
       { text: '把三面的字都讀完', fn: () => { x.flag('sgStele', true); x.exp(20);
@@ -2625,7 +2625,7 @@ Object.assign(EX_EVENTS, {
     ] }) },
   // 2026-12-17 作者決定：塞子（地火鎮脈釘）只有在熔岩石魔待的地方看得到，所以裂隙改成打倒熔岩石魔以後才會遇到；
   //   裂縫裡漏出來的是以前漏掉、還卡在石頭裡的氣，不再從裂縫看見塞子。仙脈暴走做完或主線結局演過以後就不再出現。
-  sv_crack: { floors: ['q2', 'q3'], flag: 'svStart', noflag: 'svCrack', weight: 40, cond: () => Story.boss('lavagolem') && !Story.f('svVein') && !Story.f('sagaFinale'), make: (x) => ({
+  sv_crack: { hunt: true, floors: ['q2', 'q3'], flag: 'svStart', noflag: 'svCrack', weight: 40, cond: () => Story.boss('lavagolem') && !Story.f('svVein') && !Story.f('sagaFinale'), make: (x) => ({
     title: '地脈的裂隙', text: '坑道的岩壁上裂了一道縫，有一人高，裡頭透出淡青色的光，跟熔岩深淵那根石柱腳下冒出來的氣一模一樣。走近一點，兩條腿都沒那麼沉了。',
     choices: [
       { text: '湊近往裂縫深處看', fn: () => { x.flag('svCrack', true); x.stamina(15); x.exp(20);
@@ -2633,9 +2633,9 @@ Object.assign(EX_EVENTS, {
       { text: '用石塊把裂縫堵上', fn: () => { x.flag('svCrack', true); x.stone(4);
         return '你們把裂縫旁邊鬆掉的石塊撬下來，一塊一塊塞進去，青光暗了下去。氣散不出去，大概會慢慢滲回地底。多出來幾塊好石頭，順手帶回客棧。（石材 +4）'; } },
     ] }) },
-  // v139：斷劍在陰森幽林、殘旗在墓園深處，分開找；找到一樣以後，隔天才找得到另一樣。七月初六刀光以後就都找不到了（任務卡上打叉）
+  // v139：斷劍在陰森幽林、殘旗在墓園深處，分開找。七月初六刀光以後就都找不到了（任務卡上打叉）
   //   交給衛清商：仙盟 +1、玄冥宗 −1；交給殷照夜：玄冥宗 +1、仙盟 −1；不去動它：不加不減。sxSword／sxBanner 記交給誰（第二次夜談照這個說）
-  sx_sword: { floors: ['g2'], flag: 'sxXian1', noflag: 'sxSword', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
+  sx_sword: { hunt: true, floors: ['g2'], flag: 'sxXian1', noflag: 'sxSword', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
     title: '林子裡的斷劍', text: '林子深處有一片空地，寸草不生，土是焦黑的，地上插著半截斷劍。劍格上刻著太清仙盟的雲紋，劍刃上的血槽卻是用來放血的，那是玄冥宗的手法。血槽裡的血早就乾成了黑色。',
     choices: [
       { text: '把斷劍帶回去，交給衛清商', fn: () => Saga.relicPick(x, 'sxSword', 'wei',
@@ -2645,7 +2645,7 @@ Object.assign(EX_EVENTS, {
       { text: '不去驚動，默默記下位置', fn: () => Saga.relicPick(x, 'sxSword', 'keep',
         '你們沒有動它，只把劍格上的雲紋和血槽的形狀記了下來。') },
     ] }) },
-  sx_banner: { floors: ['g3'], flag: 'sxXian1', noflag: 'sxBanner', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
+  sx_banner: { hunt: true, floors: ['g3'], flag: 'sxXian1', noflag: 'sxBanner', weight: 40, cond: (x) => Saga.relicOpen(x), make: (x) => ({
     title: '墓園深處的殘旗', text: '墓園深處有一排燒過的舊墳，墳頭的土到現在還是黑的。最後一座墳前壓著一面太清仙盟的旗，燒得只剩一角。旗上還認得出幾個字：「……桃溪西村七十三口，為了斷妖物的路，燒掉。」',
     choices: [
       { text: '把殘旗帶回去，交給殷照夜', fn: () => Saga.relicPick(x, 'sxBanner', 'yin',
@@ -2656,7 +2656,7 @@ Object.assign(EX_EVENTS, {
         '你們沒有動它。旗子燒得只剩一角，「燒掉」那兩個字倒還清清楚楚。') },
     ] }) },
   // v139：九月初八讀到縣志以後就看不到了（任務卡上打叉）
-  st_sky: { floors: ['q4', 'f3'], flag: 'stStart', noflag: 'stSky', weight: 40, cond: () => !Story.f('stRecord') && Story.dayAfter('stStartDay'), make: (x) => ({
+  st_sky: { hunt: true, floors: ['q4', 'f3'], flag: 'stStart', noflag: 'stSky', weight: 40, cond: () => !Story.f('stRecord'), make: (x) => ({
     title: '映在裡面的天', text: '這裡每一塊會發光的石頭裡，都映著同一道淡金色的裂痕。抬頭一看，頭頂上只有岩壁和樹影。',
     choices: [
       { text: '盯著其中最大的一塊看', fn: () => { x.flag('stSky', true); x.exp(25);

@@ -2,6 +2,7 @@
 // ============================================================
 //  夜間探索：多層地圖、體力（v42c 起每人各自一條）、戰鬥、等級
 // ============================================================
+const HUNT_MAX = 12;           // v215：支線要找的人、東西，累積搜索幾次以內一定找到（Explore.huntDue）
 const EX_SLOTS = 10;           // v20：21:00 出門最多行動 10 次（最晚 02:00 回來）；實際次數看出門的時刻
 const EX_START = 21 * 60;      // 預設 21:00 出門，每次行動 30 分鐘
 const EX_YIELD = [1, 0.8, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15, 0.12];  // 同一層越搜越少
@@ -57,6 +58,37 @@ const Explore = {
     if (def.with && !def.with.some(id => r.party.includes(id))) return false;
     if (def.cond && !def.cond(x)) return false;
     return true;
+  },
+  // v215（作者 2026-12-27）：支線要找的人、要找的東西（EX_EVENTS 寫 hunt 的），在遇得到的地圖上累積搜索 HUNT_MAX 次以內一定找到。
+  //   抽中的機率照舊，搜到最後一次還沒遇到才直接出現；遇到妖物、別的事件的那幾次也算。次數記在 G.dungeon.hunt，跨夜、跨地圖累積
+  //   hunt 可以寫函式（x）：現在還要不要找；huntKey：同一個事件要找好幾次的（時光碎片），每一次分開算
+  //   不給樓層就回傳現在所有還在找的
+  hunts(f) {
+    const x = Explore.ctx(), sp = f ? Object.values(f.special || {}) : [], out = [];
+    for (const id in EX_EVENTS) {
+      const d = EX_EVENTS[id];
+      if (!d.hunt || (f && !((d.floors || []).includes(f.id) || sp.includes(id)))) continue;
+      if (typeof d.hunt === 'function' && !d.hunt(x)) continue;
+      if ((d.once && G.dungeon.flags['ev_' + id]) || Explore.run.seen[id] || !Explore.evOK(d, x)) continue;
+      out.push({ id, def: d, key: d.huntKey ? id + ':' + d.huntKey() : id });
+    }
+    return out;
+  },
+  // 把這一次搜索算進去，有沒有非出現不可的：回傳 { id, def } 或 null。count：真的搜了，次數記下來
+  //   同時在找好幾樣時，一次只會出現一樣，排在後面的要留得出位子，所以會提早一兩次（跟這一層的東西會在別層碰在一起的也一起排）
+  huntDue(f, count) {
+    const T = G.dungeon.hunt || {}, L = Explore.hunts(f);
+    if (!L.length) return null;
+    for (const h of L) h.n = (T[h.key] || 0) + 1;
+    if (count) { G.dungeon.hunt = T; for (const h of L) T[h.key] = h.n; }
+    L.sort((a, b) => b.n - a.n);
+    const all = L.slice(), fl = new Set(L.flatMap(h => h.def.floors || []));
+    for (const h of Explore.hunts()) {
+      if (all.some(o => o.id === h.id) || !(h.def.floors || []).some(k => fl.has(k))) continue;
+      h.n = T[h.key] || 0; all.push(h);
+    }
+    all.sort((a, b) => b.n - a.n);
+    return all.some((h, i) => h.n + i >= HUNT_MAX) ? L[0] : null;
   },
   // 某地區所有可能的事件（圖鑑用）
   areaEvents(areaId) {
@@ -204,6 +236,13 @@ const Explore = {
     const spDef = sp && EX_EVENTS[sp];
     const spX = spDef && Explore.ctx();
     const spOK = spDef && Explore.evOK(spDef, spX) && !(spDef.once && G.dungeon.flags['ev_' + sp]);
+    const due = Explore.huntDue(f, true);
+    if (due) {   // v215：找了這麼多次，這一次一定找到
+      Explore.scavenge(f, 0.55 * y);
+      r.searched++;
+      if (spOK && sp !== due.id) r.nodes--;   // 這一步本來是固定地點：留給下一次搜索
+      return Explore.event(due.def, due.id);
+    }
     const must = Explore.mineRats(r) && r.nodes >= MINE_RATS.must;   // 第一趟礦坑：還沒打過，第二次搜索起一定遇到
     if (!spOK && !r.area.town && f.enemies.length && (must || Math.random() < Explore.encRate(Explore.eventPool(f).length ? 0.42 : 0.6, f, 'explore'))) {
       return Explore.meet(f, 0.55 * y);

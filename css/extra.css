@@ -3008,6 +3008,11 @@ body.b114 #top44 { bottom: calc(46px + var(--sa-b, 0px)); }
 .dx128-c.unk { opacity: .55; background: #f1ead6; }
 .dx128-c.on { border-color: #a3221c; background: #fff1c8; }
 .dx128-ic { display: flex; align-items: center; justify-content: center; min-height: 30px; }
+/* v215：圖鑑的小圖還沒畫好時先留的空位（ui-06.js 的 Pic215），大小跟畫好的一樣，版面才不會跳 */
+.pic215 { display: inline-block; width: 28px; height: 28px; flex: none; }
+.bx-card .pic215 { width: 48px; height: 48px; }
+.book .pic215 { width: 24px; height: 24px; }
+.dx128-grid.mate .pic215 { width: 40px; height: 40px; }
 .dx128-q { font-size: 20px; font-weight: bold; color: var(--ink2); }
 .dx128-fu { display: inline-block; width: 26px; height: 26px; background: #f2d36b; color: #a3221c; font: 700 15px/26px serif; text-align: center; border-radius: 3px; }
 #dx128-detail { margin: 0 0 8px; padding: 6px 8px; border: 2px solid var(--paper3); background: #fffdf4; min-height: 44px; }
