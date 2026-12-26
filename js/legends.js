@@ -76,10 +76,11 @@ const Secrets = {
       : d.conds.map(() => '<li>○ ？？？</li>').join('');
     const name = heard ? Secrets.name(kind, id) : '？？？';
     const desc = heard ? (kind === 'area' ? DUNGEONS[id].desc : LOCATIONS.find(l => l.id === id).desc) : '從沒聽說過的地方。也許哪天會有人提起它……';
-    const icon = heard ? iconImg(kind === 'area' ? DUNGEONS[id].icon : 'question', 32) : iconImg('question', 32);
-    const body = `${icon}<div><b>${name}</b><span class="ex-chip sec">祕境</span><small>${desc}</small>
+    // 外出頁的地點卡：聽過傳聞的由 art-03 補上地點圖示，這裡不再放問號；沒聽過的問號放在同一個位置，字才會對齊
+    const icon = kind === 'area' ? iconImg(heard ? DUNGEONS[id].icon : 'question', 32) : heard ? '' : iconImg('question', 32, 'loc38');
+    const body = `<div><b>${name}</b><span class="ex-chip sec">祕境</span><small>${desc}</small>
       <div class="sub">${heard && kind === 'area' ? `共 ${floors} 層・` : ''}解鎖條件：</div><ul class="sec-conds">${conds}</ul></div>`;
-    return kind === 'area' ? `<div class="spot locked secret ${heard ? '' : 'unknown'}">${body}</div>` : `<div class="loc locked secret ${heard ? '' : 'unknown'}"><div class="loc-main sec-main">${body}</div></div>`;
+    return kind === 'area' ? `<div class="spot locked secret ${heard ? '' : 'unknown'}">${icon}${body}</div>` : `<div class="loc locked secret ${heard ? '' : 'unknown'}">${icon}<div class="loc-main sec-main">${body}</div></div>`;
   },
   // 住客、夜市給的傳聞：優先給祕境傳聞
   giveRumor(src) {

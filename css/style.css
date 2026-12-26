@@ -209,7 +209,13 @@ h3.merchant { color: #7a3a8a !important; }
 .loot { display: flex; gap: 2px; align-items: center; margin-top: 2px; }
 .tool-hint { font-size: 11px; color: #7a3a8a; font-weight: bold; margin-left: 4px; }
 .active-exp { background: #f0e0f8; border: 2px solid #b8a0c8; padding: 4px 8px; margin: 6px 0; font-size: 13px; }
-.active-exp ul { margin: 2px 0; padding-left: 20px; }
+/* 每一列分成名字、箭頭、地點、天數、取消五欄，全部的列一起對齊；取消靠右，跟下面地點卡的「派遣」同一直線 */
+.active-exp ul { display: grid; grid-template-columns: auto auto auto 1fr auto; grid-auto-rows: 1fr; align-items: center; gap: 6px 8px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.active-exp li { display: contents; }
+.active-exp li > :first-child { grid-column: 1; }
+.active-exp li > i { font-style: normal; color: var(--ink2); }
+.active-exp li > small { color: var(--ink2); white-space: nowrap; }
+.active-exp li > .btn { grid-column: 5; }
 
 /* ---------- 研發 ---------- */
 .pot { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--wood); border: 3px solid var(--ink); }
@@ -757,7 +763,6 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .spot.locked.secret, .loc.locked.secret { opacity: 1; cursor: default; background: #efe8f6; border: 2px dashed #8a74b0; }
 .spot.secret.unknown, .loc.secret.unknown { background: #e6e0ea; filter: grayscale(0.5); }
 .spot.secret.unknown b, .loc.secret.unknown b { letter-spacing: 2px; color: var(--ink2); }
-.loc .sec-main { display: flex; gap: 10px; align-items: flex-start; }
 .sec-conds { list-style: none; margin: 2px 0 0; padding: 0; font-size: 12px; color: var(--ink2); }
 .sec-conds li.ok { color: var(--green); font-weight: bold; }
 .sec-items { display: flex; flex-wrap: wrap; gap: 4px; }

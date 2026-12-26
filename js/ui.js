@@ -704,11 +704,11 @@ const UI = {
         <div>${locked ? `<small>${l.repReq ? `名聲 ${l.repReq} 解鎖` : `${CN_NUM[l.month]}月開放`}</small>` : busy.length ? `<small>${busy.join('、')}探索中</small>` : `<button class="btn sm primary" data-act="explore" data-loc="${l.id}">派遣</button>`}</div>
       </div>`;
     }).join('');
-    const active = G.expeditions.map(e => `<li>${U.esc(State.name(e.who))} → ${LOCATIONS.find(l => l.id === e.loc).name}（剩 ${e.daysLeft} 天）${State.canRecall(e) ? ` <button class="btn sm" data-act="recallExp" data-who="${e.who}">取消</button>` : ''}</li>`).join('');
+    const active = G.expeditions.map(e => `<li><span>${U.esc(State.name(e.who))}</span><i>→</i><span>${LOCATIONS.find(l => l.id === e.loc).name}</span><small>剩 ${e.daysLeft} 天</small>${State.canRecall(e) ? `<button class="btn sm" data-act="recallExp" data-who="${e.who}">取消</button>` : ''}</li>`).join('');
     const items = Secrets.items();
     return `<p class="hint">派夥計外出採集食材，外出期間不在客棧工作。</p>
       ${Gather158.panelHTML()}
-      ${active ? `<div class="active-exp"><b>外出中：</b><ul>${active}</ul></div>` : ''}
+      ${active ? `<div class="active-exp"><b>外出中</b><ul>${active}</ul></div>` : ''}
       <div class="locs">${list}</div>
       ${Rumor162.html()}
       ${items.length ? `<h3>祕境寶物</h3><div class="sec-items">${items.map(n => `<span class="ex-chip sec">${n}</span>`).join('')}</div>` : ''}`;
