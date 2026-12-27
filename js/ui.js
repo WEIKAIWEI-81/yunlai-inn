@@ -806,17 +806,17 @@ const UI = {
         <button class="btn primary" data-act="upgrade" ${UI.why(G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : G.rep < nx.rep ? '名聲不足' : !Inn115.ok(nLv) ? '開張的天數還不夠' : '')}>升級</button></div>` : '';
     // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     //   v183：還能買、能升級的排前面，等級不夠的接著，已經擺好的放最後（原本買過的擋在前面，要往下捲很久）
-    const decRank = (d) => { const n = DecorLv.of(d.id); return n && !DecorLv.next(d.id) ? 2 : G.innLevel < d.lv ? 1 : 0; };
+    const decRank = (d) => { const n = DecorLv.of(d.id); return n && !DecorLv.next(d.id) ? 2 : DecorLv.lack(d.id).length ? 1 : 0; };
     const decor = DECORS.slice().sort((a, b) => decRank(a) - decRank(b)).map(d => {
       const n = DecorLv.of(d.id), mx = DecorLv.top(d.id), nx = n ? DecorLv.next(d.id) : d, cur = DecorLv.cur(d.id) || d;   // v166：最多幾級照客棧等級（六級多一級）
-      const lock = G.innLevel < d.lv;
+      const lack = DecorLv.lack(d.id);   // v222：升級也有條件（客棧幾級、名聲多少）
       const tag = mx > 1 ? `<i class="dec159-lv">${n ? `${n}／${Math.max(mx, n)} 級` : `共 ${mx} 級`}</i>` : '';
       const fl = d.id === 'stage' && n && State.has2F() ? Stage.floorPick() : '';
       // v166（作者 2026-12-20「排整齊」）：名稱和等級一行、說明在下，價錢和按鈕固定在卡片最底下一行
       const foot = !nx ? '<span class="g">已擺設</span>'
-        : `<span class="dec166-cost">${cost(nx.cost, nx.stone)}</span><button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${UI.why(lock ? `客棧要先升到 Lv${d.lv}` : G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : '')}>${n ? '升級' : '購買'}</button>`;
+        : `<span class="dec166-cost">${cost(nx.cost, nx.stone)}</span><button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${UI.why(lack.length ? lack[0].why : G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : '')}>${n ? '升級' : '購買'}</button>`;
       return `<div class="shop-item dec166 ${n && !nx ? 'owned' : ''}"><div class="dec166-m"><div class="dec166-h"><b>${d.name}</b>${tag}</div>`
-        + `<small>${cur.desc}</small>${n && nx ? `<small class="dec166-nx">下一級：${nx.desc}</small>` : ''}${lock ? `<small class="red">需客棧 Lv${d.lv}</small>` : ''}${fl}</div>`
+        + `<small>${cur.desc}</small>${n && nx ? `<small class="dec166-nx">下一級：${nx.desc}</small>` : ''}${lack.length ? `<small class="red">需${lack.map(x => x.text).join('、')}</small>` : ''}${fl}</div>`
         + `<div class="dec166-f">${foot}</div></div>`;
     }).join('');
     const rs = State.roomStatus();
@@ -868,7 +868,7 @@ const UI = {
   },
   buyDecor(id) {
     const d = DECOR[id], n = DecorLv.of(id), nx = n ? DecorLv.next(id) : d;   // v159：買過的、可以升級的就升一級
-    if (!d || !nx || G.money < nx.cost || G.innLevel < (nx.inn || d.lv) || G.stone < (nx.stone || 0)) return;   // v166：客棧六級才有的那一級
+    if (!d || !nx || G.money < nx.cost || DecorLv.lack(id).length || G.stone < (nx.stone || 0)) return;   // v166：客棧六級才有的那一級；v222：其他級也有條件
     G.money -= nx.cost; G.stone -= nx.stone || 0; G.decor[id] = d.up ? n + 1 : true;
     Act180.done('in_set');
     UI.toast(n ? `「${d.name}」升到第 ${n + 1} 級` : `擺上了「${d.name}」`, 'good');

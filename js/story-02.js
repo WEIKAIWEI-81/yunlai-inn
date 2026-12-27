@@ -551,7 +551,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  原本很多步驟只看好感度；現在每位夥伴的支線中段都有要去辦的事：
 //    hunt  帶他一起夜探，打倒指定種類的妖物 n 隻
 //    area  帶他去指定的地方，打贏 n 場
-//    visit 帶他一起去夜市／河畔 n 趟（那裡沒有妖物）。v218：走到那一層才算一趟，每一趟演一小段（MQ27_TRIPS）；floor 是要走到的那一層，沒寫就是第一層
+//    visit 帶他一起去夜市／河畔 n 趟（那裡沒有妖物）。v218：走到那一層才算一趟，每一趟演一小段（MQ27_TRIPS）；floor 是要走到的那一層，沒寫就是第一層，每一趟不同層就寫成陣列（MQTask.floorOf）
 //    work  讓他上工 n 天
 //    sell  客棧賣出指定菜系／菜類的菜 n 道
 //    serve 客棧招待 n 位客人
@@ -575,7 +575,7 @@ const MQ27_TASKS = {
       ['laohuai', '鎮口有個老翁，天天在那兒曬太陽，九十多歲嘍。他家祖上一直住在鎮上，老一輩的事，一代一代傳下來的。你帶那丫頭去問問他。'],
       ['narr', '槐伯說完，轉頭看著後院那棵老桃樹。你再跟他說話，他沒聽見。']] }, 3: { type: 'work', n: 5, text: '她想在田裡多待幾天，等那個聲音' } },
   shan:     { 1: { type: 'hunt', n: 5, text: '那少年在打聽一趟舊鏢路：帶鐵山夜探，把路重走一遍' }, 3: { type: 'area', area: 'quarry', n: 4, text: '當年出事的地方在後山：帶鐵山回去看看' } },
-  jiu:      { 2: { type: 'sell', cat: '茶酒', n: 20, text: '樑上的東西她不急著拿，想先看看客人在這裡喝酒的樣子' }, 3: { type: 'area', area: 'fox', n: 4, text: '答案在狐仙古林：帶她回去走一趟' } },
+  jiu:      { 2: { type: 'sell', cat: '茶酒', n: 20, text: '樑上的東西她不急著拿，想先看看客人在這裡喝酒的樣子' }, 3: { type: 'visit', area: 'fox', floor: ['f1', 'f3'], n: 2, text: '答案在狐仙古林：帶她回去走一趟' } },   // v222：原本是打贏四場就辦妥，到了當地沒有對話
   tie:      { 2: { type: 'area', area: 'quarry', n: 5, text: '她想換一批好鐵再打一次：帶她去後山礦坑' } },
   xuan:     { 1: { type: 'hunt', tag: 'undead', n: 5, text: '符要畫得端正，得先在亡者身上試過：帶{她|他}夜探' }, 3: { type: 'hunt', tag: 'spirit', n: 5, text: '那道符只對鬼魅有用：帶{她|他}去試' } },
   jinling:  { 2: { type: 'sell', cat: '點心', n: 20, text: '粥的味道找回來了，她想把點心也做出味道' }, 3: { type: 'visit', area: 'market', floor: 'market', n: 2, text: '字條上寫著鄰縣的柳橋頭，她還拿不定主意：帶她去夜市走走' } },
@@ -624,6 +624,32 @@ const MQ27_TRIPS = (() => {
         ['miao', '不是這裡啦！是客棧後院，老桃樹自己的腳底下。'],
         ['player', '那回去以後，我們到後院挖挖看。'],
         ['miao', '嗯！要慢慢挖喔，弄斷了根，它會痛的。'],
+      ],
+    ],
+    // v222（作者 2026-12-28「九娘的第九條尾巴，要我帶她回古林，但到了也是自動完成沒有什麼對話」）：第一趟在林間小徑，第二趟在狐火溪谷
+    'jiu.3': [
+      [
+        ['narr', '石燈籠一盞一盞亮起來。兩隻小狐狸跟在胡九娘後面，盯著她的尾巴看，看到第八條，又從頭看了一遍。'],
+        ['jiu', '別數了，就八條。'],
+        ['narr', '其中一隻湊上來，用鼻子在她的裙子後面頂來頂去，好像在找還有一條藏到哪裡去了。'],
+        ['jiu', '五百年前奴家走這條路，兩邊的狐狸頭都不敢抬。哪有誰敢湊得這麼近。'],
+        ['player', '那條尾巴拿回來，牠們就不敢了。'],
+        ['jiu', '是啊。來之前，奴家還挺想再走一次那樣的路。'],
+        ['narr', '小狐狸找累了，趴下來，把頭枕在她的尾巴上。她站在原地等了一會兒，沒有把尾巴抽走。'],
+        ['jiu', '……先不想了。下回陪奴家走遠一點，到狐火溪谷去。那裡有個地方，奴家好多年沒去看過了。'],
+      ],
+      [
+        ['narr', '胡九娘沿著溪走，走到一塊大石頭前面停下來。石頭中間凹了一塊，積滿了落葉。'],
+        ['jiu', '奴家以前就坐在這裡修尾巴。一坐就是好幾年，石頭都坐凹了。'],
+        ['player', '坐那麼久，都在想什麼？'],
+        ['jiu', '想成仙啊。九條尾巴修滿了就去渡劫，渡過了就是神仙。'],
+        ['player', '成仙以後呢？'],
+        ['jiu', '……以後？奴家倒是沒想過。'],
+        ['narr', '她拿袖子把落葉掃掉，坐了上去。坐沒多久又站起來，揉了揉腰。'],
+        ['jiu', '又冷又硬。以前到底是怎麼坐得住的？'],
+        ['player', '店裡靠窗那張椅子有墊子，回去坐那張。'],
+        ['jiu', '那張本來就是奴家的。'],
+        ['jiu', '走吧，回客棧。奴家想把樑上那個木匣拿下來，再看一看。'],
       ],
     ],
     'jinling.3': [
@@ -753,7 +779,7 @@ const MQTask = {
   st(id) {
     G.mqT = G.mqT || {};
     const i = MateQuest.n(id);
-    if (!G.mqT[id] || G.mqT[id].i !== i) G.mqT[id] = { i, c: 0 };
+    if (!G.mqT[id] || G.mqT[id].i !== i) G.mqT[id] = { i, c: 0, t: (MQTask.of(id, i) || {}).type };   // v222：記下是哪一種事，之後換了種類認得出舊存檔（state.js 的 migrate）
     return G.mqT[id];
   },
   need(t) { return t.type === 'talk' ? 1 : t.n; },
@@ -790,6 +816,8 @@ const MQTask = {
   //    以前就跑滿趟數的存檔：夜裡聊、再去一趟都會演
   //  ・其他人跑完最後一趟，隔天晚上起才能找本人聊（rest，MateQuest.gapLeft 會看）
   trips(id) { return MQ27_TRIPS[id + '.' + MateQuest.n(id)] || []; },
+  // v222：這一趟要走到哪一層（floor 寫成陣列的，一趟一層）
+  floorOf(id, t) { return Array.isArray(t.floor) ? t.floor[Math.min(MQTask.count(id), t.floor.length - 1)] : t.floor; },
   here(id) { const t = MQTask.cur(id); return !!t && t.type === 'visit' && MQTask.trips(id).length < t.n; },
   rest(id) { const s = G && G.mqT && G.mqT[id]; return s && s.d != null && s.d >= G.day && s.i === MateQuest.n(id) ? 1 : 0; },
   // 今晚帶他去，到了會不會演
@@ -803,7 +831,7 @@ const MQTask = {
   visits(r) {
     const F = r.area && r.area.floors, f = F && F[r.fi], out = [];
     if (f) MQTask.each('visit', (id, t) => {
-      if (t.area === r.areaId && f.id === (t.floor || F[0].id) && (r.party || []).includes(id) && !(r.trip218 && r.trip218[id]) && MQTask.visitOK(id)) out.push(id);
+      if (t.area === r.areaId && f.id === (MQTask.floorOf(id, t) || F[0].id) && (r.party || []).includes(id) && !(r.trip218 && r.trip218[id]) && MQTask.visitOK(id)) out.push(id);
     });
     return out;
   },

@@ -221,7 +221,7 @@ const Ops = {
       const occ = Ops.occupants(j), n = Math.max(Ops.slotsOf(j), occ.length);
       // v162（作者 2026-12-20「跑堂怎麼設定 1、2 樓？表演那個 12 樓設定方式不好，換一個更好的方式」）：
       //   樓層有差的職位（有送菜升降梯時的跑堂、有二樓時的表演）分成「一樓」「二樓」兩組，每個人卡片下面一顆「▲ 二樓／▼ 一樓」換樓層；
-      //   還有空位時兩組各一格「＋」，從哪一組排進來就站哪一層（Ops.fl162，opsAssign 時套用）。取代 v160 那一排一樓／二樓按鈕
+      //   還有空位時兩組各一格「＋」（v222：那一層的表演台已經站滿就不放），從哪一組排進來就站哪一層（Ops.fl162，opsAssign 時套用）。取代 v160 那一排一樓／二樓按鈕
       const two = (j === 'waiter' && State.hasLift()) || (j === 'perform' && State.has2F());
       let cells;
       if (two) {
@@ -230,7 +230,7 @@ const Ops = {
         cells = [1, 2].map((f) => {
           const mine = occ.map((id, i) => [id, i]).filter(([id]) => flOf(id) === f);
           const cards = mine.map(([id, i]) => `<span class="ops-fw162">${Ops.slotHTML(j, i, id)}<button class="ops-mv162" data-act="setFloor" data-id="${id}" data-f="${3 - f}" title="改到${f === 1 ? '二' : '一'}樓">${f === 1 ? '▲ 二樓' : '▼ 一樓'}</button></span>`).join('');
-          const plus = free > 0 ? Ops.slotHTML(j, occ.length, null).replace('data-act="opsSlot"', `data-act="opsSlot" data-f="${f}"`) : '';
+          const plus = free > 0 && (j !== 'perform' || mine.length < Stage.cap()) ? Ops.slotHTML(j, occ.length, null).replace('data-act="opsSlot"', `data-act="opsSlot" data-f="${f}"`) : '';
           return `<div class="ops-flg162"><i>${f === 1 ? '一樓' : '二樓'}</i>${cards || plus ? cards + plus : '<small class="ops-none">沒有人</small>'}</div>`;
         }).join('');
       } else cells = Array.from({ length: n }, (_, i) => Ops.slotHTML(j, i, occ[i])).join('');

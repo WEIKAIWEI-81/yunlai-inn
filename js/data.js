@@ -213,17 +213,18 @@ RECIPES.forEach(r => RECIPE[r.id] = r);
 const START_RECIPES = ['noodle', 'friedrice', 'greens', 'tofusoup', 'tea', 'bun'];   // v147：麻辣豆腐換成蛋花豆腐羹
 
 // ---------------- 客棧等級 ----------------
-// tables: 每張桌的座位數；stone: 升級所需石材
+// tables: 每張桌的座位數；stone: 升級所需石材；開張要滿幾天在 v115pace.js 的 INN115
+// v222（作者 2026-12-28「避免一下就升到最滿玩家喪失目標」）：名聲四級 1500 → 1800、五級 3000 → 3800、六級 4500 → 5500
 // v163（作者 2026-12-20）：灶台一、二級 1 個，三、四級 2 個，五、六級 3 個（掌勺的人數上限跟著灶台走）
 const INN_LEVELS = [
   null,
   { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
   { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
   { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 500,  stone: 20, roomPrice: 60 },
-  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 20000, rep: 1500, stone: 40, roomPrice: 80 },
-  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 40000, rep: 3000, stone: 60, roomPrice: 110 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 20000, rep: 1800, stone: 40, roomPrice: 80 },
+  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 40000, rep: 3800, stone: 60, roomPrice: 110 },
   // v20：二周目起才能擴建的第六級（作者 2026-12-22 由三周目提早）；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
-  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 4500, stone: 100, roomPrice: 150, cycle: 2 },
+  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 5500, stone: 100, roomPrice: 150, cycle: 2 },
 ];
 // v16：店越大要的人手越多——staff：店裡（掌勺、跑堂、櫃檯、雜役）至少要幾個人；waiter／cleaner：這兩個職位最多幾人
 Object.assign(INN_LEVELS[1], { staff: 3, waiter: 3, cleaner: 2 });
@@ -245,17 +246,20 @@ const REP_TITLES = [
 // lodgeSat：住客滿意度加成
 // v166（作者 2026-12-20）：升級的錢調貴一點；客棧升到第六級，每一樣裝潢都可以再升一級（up 裡寫 inn: 6 的那一級，客棧六級才看得到、買得到）
 //   洗碗台改成 +30%／+60%／+70%，第四級（客棧六級）才是 +100%
+// v222（作者 2026-12-28「裝潢都讓他有點升級條件，不要一等就可以把所有升到最高級」）：up 裡的 lv 是客棧要幾級、rep 是要多少名聲才能升到那一級。
+//   跟 inn 不同，還沒到也看得到，卡片上寫出還差什麼（DecorLv.lack）。原本就升上去的不降級
+//   二級：盆景 2、紅燈籠 2；三級：盆景 3、洗碗台 2；四級：紅燈籠 3、表演台 1、2（2 要名聲）；五級：洗碗台 3、表演台 3；六級：每樣再一級
 const DECORS = [
   { id: 'sign',     name: '新招牌',   cost: 300,   lv: 1, desc: '來客 +10%',            guests: 0.10,
     up: [{ inn: 6, cost: 3000, desc: '來客 +14%', guests: 0.14 }] },
   // v159（作者 2026-12-20）：盆景、紅燈籠、表演台可以升級，up 是第 2 級起每一級的總數
   { id: 'plant',    name: '盆景',     cost: 100,   lv: 1, desc: '滿意度 +1',            sat: 1,
-    up: [{ cost: 120, desc: '滿意度 +1.5', sat: 1.5 }, { cost: 200, desc: '滿意度 +2', sat: 2 }, { inn: 6, cost: 800, desc: '滿意度 +3', sat: 3 }] },
+    up: [{ lv: 2, cost: 120, desc: '滿意度 +1.5', sat: 1.5 }, { lv: 3, cost: 200, desc: '滿意度 +2', sat: 2 }, { inn: 6, cost: 800, desc: '滿意度 +3', sat: 3 }] },
   // v163（作者 2026-12-20）：洗碗台，洗碗越來越快（Dish163 讀 wash）
   { id: 'sink',     name: '洗碗台',   cost: 300,   lv: 1, desc: '洗碗速度 +30%',        wash: 0.3,
-    up: [{ cost: 1200, desc: '洗碗速度 +60%', wash: 0.6 }, { cost: 3000, stone: 10, desc: '洗碗速度 +70%', wash: 0.7 }, { inn: 6, cost: 8000, stone: 20, desc: '洗碗速度 +100%', wash: 1.0 }] },
+    up: [{ lv: 3, cost: 1200, desc: '洗碗速度 +60%', wash: 0.6 }, { lv: 5, cost: 3000, stone: 10, desc: '洗碗速度 +70%', wash: 0.7 }, { inn: 6, cost: 8000, stone: 20, desc: '洗碗速度 +100%', wash: 1.0 }] },
   { id: 'lantern',  name: '紅燈籠',   cost: 150,   lv: 1, desc: '來客 +2%',             guests: 0.02,
-    up: [{ cost: 250, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { cost: 400, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }, { inn: 6, cost: 1500, desc: '來客 +7%，滿意度 +1.5', guests: 0.07, sat: 1.5 }] },
+    up: [{ lv: 2, cost: 250, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { lv: 4, cost: 400, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }, { inn: 6, cost: 1500, desc: '來客 +7%，滿意度 +1.5', guests: 0.07, sat: 1.5 }] },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4,
     up: [{ inn: 6, cost: 2000, stone: 12, desc: '住客滿意 +6', lodgeSat: 6 }] },
   { id: 'stonelion',name: '石獅子',   cost: 500,   lv: 2, stone: 12, desc: '來客 +8%',          guests: 0.08,
@@ -276,10 +280,10 @@ const DECORS = [
     up: [{ inn: 6, cost: 10000, stone: 40, desc: '滿意度 +4，住客滿意 +7', sat: 4, lodgeSat: 7 }] },
   { id: 'lift',     name: '拉繩吊籃', cost: 12000, lv: 4, stone: 20, desc: '二樓的菜和空盤用吊籃上下，跑堂可以在二樓待命',   // v35：原本升四級就有
     up: [{ inn: 6, cost: 24000, stone: 20, desc: '吊籃上下更快，一次多放兩道菜、兩疊空盤', fast: 1 }] },   // v166：Lift166（inn-06）讀 fast
-  { id: 'stage',    name: '表演台',   cost: 6000,  lv: 4, stone: 6,  desc: '來客 +8%，滿意度 +1，表演更好看', guests: 0.08, sat: 1, perf: 1.1,   // v159：原本的戲台
-    up: [{ cost: 9000, stone: 8, desc: '來客 +14%，滿意度 +1.5，表演更好看', guests: 0.14, sat: 1.5, perf: 1.18 },
-         { cost: 12000, stone: 10, desc: '來客 +20%，滿意度 +2，表演更好看', guests: 0.2, sat: 2, perf: 1.25 },
-         { inn: 6, cost: 24000, stone: 15, desc: '來客 +26%，滿意度 +2.5，表演更好看', guests: 0.26, sat: 2.5, perf: 1.32 }] },
+  { id: 'stage',    name: '表演台',   cost: 6000,  lv: 4, stone: 6,  desc: '來客 +8%，滿意度 +1，表演更好看，可以排 2 個人表演', guests: 0.08, sat: 1, perf: 1.1,   // v159：原本的戲台
+    up: [{ lv: 4, rep: 2600, cost: 9000, stone: 8, desc: '來客 +14%，滿意度 +1.5，表演更好看，一座台子站得下 2 個人', guests: 0.14, sat: 1.5, perf: 1.18 },
+         { lv: 5, cost: 12000, stone: 10, desc: '來客 +20%，滿意度 +2，表演更好看，可以排 3 個人表演', guests: 0.2, sat: 2, perf: 1.25 },
+         { inn: 6, cost: 24000, stone: 15, desc: '來客 +26%，滿意度 +2.5，表演更好看，可以排 4 個人表演', guests: 0.26, sat: 2.5, perf: 1.32 }] },
   { id: 'hotspring',name: '後院溫泉', cost: 24000, lv: 4, stone: 40, desc: '房價 +50%，住宿 +20%，住客滿意 +8', roomPrice: 0.5, lodge: 0.2, lodgeSat: 8,
     up: [{ inn: 6, cost: 48000, stone: 40, desc: '房價 +70%，住宿 +28%，住客滿意 +11', roomPrice: 0.7, lodge: 0.28, lodgeSat: 11 }] },
   { id: 'goldsign', name: '金字招牌', cost: 50000, lv: 5, desc: '來客 +25%，滿意度 +5', guests: 0.25, sat: 5,
@@ -303,6 +307,15 @@ const DecorLv = {
   at(id, n) { const d = DECOR[id]; return !d || n <= 1 ? d : d.up[n - 2]; },
   cur(id) { const n = DecorLv.of(id); return n ? DecorLv.at(id, n) : null; },
   next(id) { const n = DecorLv.of(id); return n < DecorLv.top(id) ? DecorLv.at(id, n + 1) : null; },
+  // v222：下一級還差什麼條件（還沒買的就看第一級）。回傳 [{ text 卡片上寫的, why 按鈕按下去說的 }]，空的就是可以買
+  lack(id) {
+    const d = DECOR[id], n = DecorLv.of(id), nx = n ? DecorLv.next(id) : d, out = [];
+    if (!nx) return out;
+    const lv = nx.inn || nx.lv || d.lv;
+    if (G.innLevel < lv) out.push({ text: `客棧 Lv${lv}`, why: `客棧要先升到 Lv${lv}` });
+    if (nx.rep && G.rep < nx.rep) out.push({ text: `名聲 ${U.n(nx.rep)}`, why: `名聲要到 ${U.n(nx.rep)}` });
+    return out;
+  },
   perf() { const d = DecorLv.cur('stage'); return (d && d.perf) || 1; },   // 表演台讓表演更好看的倍數
 };
 

@@ -382,6 +382,7 @@ const State = {
       g.ver = 8;
     }
     if (g.equip && !Array.isArray(g.equip.gather)) g.equip.gather = [];   // v158：外出頁的採集道具格子
+    { const s = g.mqT && g.mqT.jiu; if (s && s.i === 3 && !s.t) { if (s.c < 4) s.c = 0; s.t = 'visit'; } }   // v222：胡九娘回古林那一步從「打贏四場」改成走兩趟，還沒辦妥的從第一趟開始，辦妥的不用重走
     if (g.dungeon.flags.mineRats === undefined) g.dungeon.flags.mineRats = g.dungeon.reach.quarry ? 0 : 1;   // 礦坑第一場的老鼠：去過的舊存檔不再出現
     State.syncRooms(g);
     return g;

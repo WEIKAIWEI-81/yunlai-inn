@@ -605,7 +605,7 @@ const HINT39_PEND = {
   'shan.1': '十一年了，鐵山還是不敢去見老周的家人。帶著他出門夜探，讓他散散心吧。',
   'shan.3': '話說開了，那孩子還沒走。帶著鐵山去後山礦坑探險吧。',
   'jiu.2': '那條尾巴後來怎麼樣了，她沒有說。讓客棧多賣些茶酒吧。',
-  'jiu.3': '那條尾巴要不要拿回來？帶著她回狐仙古林走一趟吧。',
+  get 'jiu.3'() { return MQTask.count('jiu') ? '九娘想去狐火溪谷看一個地方。帶著她回狐仙古林，走到溪谷那裡吧。' : '那條尾巴要不要拿回來？帶著她從狐仙古林的林間小徑走進去看看吧。'; },   // v222：兩趟走的地方不一樣
   'tie.2': '劍胚又裂了。她想換一批好鐵再打一次，帶著她去後山礦坑探險吧。',
   'jinling.2': '那鍋粥的味道找回來了，她想把點心也做出味道。讓客棧多賣些點心吧。',
   'jinling.3': '字條上寫著鄰縣的柳橋頭，她還拿不定主意。帶著她去桃溪村內的夜市走走吧。',
@@ -687,7 +687,7 @@ const Hint39 = {
     const who = nm(id);
     if (t.type === 'hunt') return t.tag ? `帶著${who}去對付${(typeof MQ27_TAG !== 'undefined' && MQ27_TAG[t.tag]) || '妖物'}吧` : `帶著${who}出門夜探吧`;
     if (t.type === 'area') return `帶著${who}去${Hint39.area(t.area)}探險吧`;
-    if (t.type === 'visit') { const f = t.floor && DUNGEONS[t.area].floors.find((x) => x.id === t.floor); return `帶著${who}去${f ? f.name : Hint39.area(t.area)}走走吧`; }
+    if (t.type === 'visit') { const at = MQTask.floorOf(id, t), f = at && DUNGEONS[t.area].floors.find((x) => x.id === at); return `帶著${who}去${f ? f.name : Hint39.area(t.area)}走走吧`; }
     if (t.type === 'work') return `讓${who}在客棧上工一陣子吧`;
     if (t.type === 'sell') return `讓客棧多賣些${t.cu ? (t.cu === '家常' ? '家常菜' : t.cu + '菜') : t.cat ? t.cat : '菜'}吧`;
     if (t.type === 'serve') return '等客棧的客人多起來吧';
