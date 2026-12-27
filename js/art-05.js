@@ -5938,7 +5938,8 @@ const DishIcon = (function () {
           const w = ic.width + 4, h = ic.height + 4;
           const x = Math.round(e.x);
           const y = Math.max(2, Math.round(e.y - 20 - h));
-          const left = Math.max(2, Math.min(318 - w, x - Math.floor(w / 2)));
+          const x0 = e.x >= SCENE.F2 ? SCENE.F2 : 0;   // 二樓的人座標多 F2：左右範圍也要跟著移，不然框會被推到畫面外，頭上只剩尖角那個黑點
+          const left = Math.max(x0 + 2, Math.min(x0 + 318 - w, x - Math.floor(w / 2)));
           g.fillStyle = '#2a1a14'; g.fillRect(left - 1, y - 1, w + 2, h + 2);
           g.fillStyle = '#fffaf0'; g.fillRect(left, y, w, h);
           g.fillStyle = '#2a1a14'; g.fillRect(x - 1, y + h + 1, 2, 1);
