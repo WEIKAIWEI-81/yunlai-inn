@@ -1528,8 +1528,19 @@ if (typeof window !== 'undefined') window.Beast157 = Beast157;
 //    旁白寫他去拿東西再回來（抱回、跑回來……）的，往右跑出去再自己跑回來（mode：away 出去、back 回來）
 //  ・對話結束：剛加入客棧、還沒走的夥伴自己走回去（一樣往左出畫面）；路人淡掉
 //  ・畫在 Explore.draw 的 v159actor 這一層（頭目殺招特效那一層的裡面，特效會蓋在人物上面）
+//  ・v224（作者 2026-12-28「先畫上赤兔」）：跟著隊伍來的牲口（pet）。旁白寫到牠，就照 PET 那張表走動；對話結束往左走回隊伍後面、出畫面
 const Act159 = {
   list: [], dlg: null, at: -1, last: 0,
+  pet: null,   // 現在畫面上的牲口，一次一隻：{ x, to, turn, dn, puff, cry, out, al, t }
+  // [旁白, 做什麼]。by：走到隊伍最前面那個人往右幾點；to：走到畫面上哪裡；turn：站定以後朝哪邊（1 右＝東邊，-1 左）；dn：頭低幾點（20 是拱地）；puff：噴一口氣，沙子往前飛；rock：鼻子底下的碎石頭（1 一堆，2 拱開了）；cry：抬頭叫
+  PET: [
+    [/赤兔自己往前走，走到一片塌掉的馬廄前面/, { by: 92, turn: -1, dn: 20, rock: 1 }],
+    [/赤兔拱開石頭，底下只有沙/, { turn: -1, dn: 20, puff: 0.7, rock: 2 }],
+    [/赤兔先掉了頭，朝著東邊叫了起來/, { turn: 1, cry: 1.6 }],
+    [/牠一路上了烽火台，繞過那堆火/, { to: 264, turn: 1 }],
+    [/赤兔對著它叫了一聲/, { turn: 1, cry: 1.2 }],
+    [/他走在赤兔的東邊/, { out: true }],
+  ],
   // 走掉的寫法。「走了幾步」「抱走了」「往那邊看去」「沒離開」「急著下山」都不算
   LEAVE: /(跑(?!堂)|奔|一溜煙|(?<![帶搶拿偷抱扛拖叫吹沖])走了(?![進回出過調一兩三四五幾半個趟圈段步])|(?<![沒不未])離開|(?<![伸看望照瞧])去了|往[^。，！？]{0,10}([^看望瞧照伸]去|走(?![到過]))|(?<!急著|想要?|打算|準備|不敢)下山|(?<!伸)出去了|先回|回去了|走遠|告辭)/g,
   RUN: /(跑|奔|一溜煙|衝)/,
@@ -1587,6 +1598,7 @@ const Act159 = {
     const w = l[0], t = String(l[1] || '');
     const narr = w === 'narr' || (w && typeof w === 'object' && w.narr);
     if (!narr) return;
+    Act159.petLine(t, r);
     const here = Act159.list.filter(a => a.name && (a.mode === 'in' || a.mode === 'stand'));
     for (const [a, run, rest] of Act159.leavers(t, here)) {
       const again = d.lines.slice(i + 1).some(x => Array.isArray(x) && Act159.keyOf(x[0]) === a.key);   // 後面還有話要說
@@ -1595,11 +1607,52 @@ const Act159 = {
     }
   },
   // 對話結束：剛加入的夥伴走回客棧，其他人淡掉
-  end() { for (const a of Act159.list) if (a.mode === 'in' || a.mode === 'stand' || a.mode === 'away' || a.mode === 'back') a.mode = a.mate && G.companions[a.key] ? 'walk' : 'fade'; },
+  end() { if (Act159.pet) Act159.pet.out = true; for (const a of Act159.list) if (a.mode === 'in' || a.mode === 'stand' || a.mode === 'away' || a.mode === 'back') a.mode = a.mate && G.companions[a.key] ? 'walk' : 'fade'; },
+  petLine(t, r) {
+    const row = Act159.PET.find(([re]) => re.test(t));
+    if (!row) return;
+    const o = row[1], front = Explore.px(r.party.length - 1) + 12;
+    if (!Act159.pet || Act159.pet.out) { if (o.out) return; Act159.pet = { x: front + 36, al: 0, t: 0 }; }
+    const a = Act159.pet;
+    if (o.out) { a.out = true; return; }
+    if (o.to != null || o.by) a.to = o.to != null ? o.to : Math.min(264, front + o.by);
+    if (a.to == null) a.to = a.x;
+    if (o.rock) a.rock = { n: o.rock, x: a.to + o.turn * 46 };
+    a.turn = o.turn; a.dn = o.dn || 0; a.puff = o.puff || 0; a.cry = a.cry0 = o.cry || 0;
+  },
+  petDraw(g, dt) {
+    const a = Act159.pet, F = 168;   // F：腳踩的高度，跟從隊伍前面經過的人一樣
+    a.t += dt; a.al = Math.min(1, a.al + dt * 4);
+    const go = a.out || Math.abs(a.to - a.x) > 0.5;
+    if (a.out) { a.x -= 80 * dt; a.face = -1; if (a.x < -60) { Act159.pet = null; return; } }
+    else if (go) { const s = Math.sign(a.to - a.x); a.face = s; a.x = s > 0 ? Math.min(a.to, a.x + 64 * dt) : Math.max(a.to, a.x - 64 * dt); }
+    else a.face = a.turn;
+    // 噴氣、叫：走到了才開始
+    if (!go && a.puff > 0) { a.puff -= dt; if (Math.random() < dt * 45) (a.sand = a.sand || []).push({ x: a.x + a.face * 48, y: F - 5 - Math.random() * 4, vx: a.face * (45 + Math.random() * 45), vy: -8 - Math.random() * 14, t: 0, c: Math.random() < 0.5 ? '#d8bc88' : '#b89868' }); }
+    let hop = 0, cry = false;
+    if (!go && a.cry > 0) { const u = a.cry0 - a.cry; a.cry -= dt; cry = true; hop = Math.round(Math.abs(Math.sin(u * 5)) * 2); }
+    if (a.out) a.gone = (a.gone || 0) + dt;   // 碎石頭跟著淡掉
+    if (a.rock) for (const [u, v, w, h] of a.rock.n === 1 ? [[-7, 0, 6, 4], [-1, 0, 7, 5], [-4, 4, 5, 3], [5, 0, 4, 3]] : [[-15, 0, 6, 4], [-10, 0, 4, 3], [9, 0, 7, 5], [15, 0, 4, 3]]) {
+      const X = Math.round(a.rock.x) + u;
+      g.globalAlpha = Math.max(0, 1 - (a.gone || 0));
+      g.fillStyle = '#6a625c'; g.fillRect(X, F - v - h, w, h); g.fillStyle = '#948a80'; g.fillRect(X, F - v - h, w - 1, 1); g.globalAlpha = 1;
+    }
+    if (a.sand) {
+      a.sand = a.sand.filter((s) => (s.t += dt) < 0.8);
+      for (const s of a.sand) { s.x += s.vx * dt; s.vy += 46 * dt; s.y = Math.min(F - 1, s.y + s.vy * dt); g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), 2, 1); }
+    }
+    const x = Math.round(a.x), clock = typeof ANIM !== 'undefined' ? ANIM.t : 0;
+    g.save();
+    try {
+      g.translate(x, F); g.scale(2, 2);   // 祕境的人物是兩倍大，馬也放大兩倍
+      Village141.beast198.g4horse(g, { x: 0, y: -hop, alpha: a.al, face: a.face, path: go ? [1] : null, phase: a.t - clock, look: { dn: go ? 0 : cry ? -4 : a.dn } });
+      if (cry && Math.floor(a.t * 6) % 2) { g.fillStyle = '#f4e6c0'; const m = a.face; for (const [u, v, w] of [[25, -31, 2], [26, -28, 3], [25, -25, 2]]) g.fillRect(m > 0 ? u : -u - w, v - hop, w, 1); }   // 叫的時候嘴邊三道短線
+    } finally { g.restore(); }
+  },
   sync() {
     const r = Explore.run, d = UI.dlg, ok = Act159.live(r);
-    if (r !== Act159.run) { Act159.run = r; Act159.list = []; Act159.dlg = null; }   // 新的一趟：上一趟走到一半的人不要跟過來
-    if (!ok) { if (!r || r.battle || r.encounter) Act159.list = []; Act159.dlg = null; return; }
+    if (r !== Act159.run) { Act159.run = r; Act159.list = []; Act159.dlg = null; Act159.pet = null; }   // 新的一趟：上一趟走到一半的人不要跟過來
+    if (!ok) { if (!r || r.battle || r.encounter) { Act159.list = []; Act159.pet = null; } Act159.dlg = null; return; }
     if (d !== Act159.dlg) {
       Act159.dlg = d; Act159.at = -1;
       if (d && Array.isArray(d.lines)) Act159.cast(d, r); else Act159.end();
@@ -1610,6 +1663,7 @@ const Act159 = {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const dt = Math.min(0.05, Math.max(0, (now - (Act159.last || now)) / 1000)); Act159.last = now;
     try { Act159.sync(); } catch (e) { Dbg.err(e, 'Act159.sync'); }
+    if (Act159.pet) Act159.petDraw(g, dt);
     if (!Act159.list.length) return;
     for (const a of Act159.list) {
       if (a.mode === 'in') { a.al = Math.min(1, a.al + dt * 4); if (a.al >= 1) a.mode = 'stand'; }
@@ -5740,7 +5794,7 @@ Object.assign(Move191, {
       // 鞍
       if (!cart) { p('#7a2030', x - 4, y - 20 - up, 9, 5); p('#f0c040', x - 4, y - 16 - up, 9, 1); p('#4a2a1a', x - 3, y - 21 - up, 7, 2); p('#f0c040', x, y - 14 - up, 1, 3); p('#f0c040', x - 1, y - 11 - up, 3, 1); } else p('#5a3a24', x - 2, y - 19 - up, 3, 8);
       // 脖子、頭：站著時偶爾低頭；e.eat 是低著頭吃菜
-      const dn = e.look.eat ? 12 : !walk && (ph % 8) > 6.6 ? 4 : 0, hx = dn > 8 ? 2 : 0;
+      const dn = e.look.dn || (e.look.eat ? 12 : !walk && (ph % 8) > 6.6 ? 4 : 0), hx = dn > 8 ? 2 : 0;
       for (let k = 0; k < 9; k++) { const u = k / 8; p(B, x + 8 + R0(u * 5) + (dn > 8 ? R0(u * 3) : 0), y - 18 - up - R0(u * 8) + R0(u * dn), 4, 2); p(K, x + 7 + R0(u * 5) + (dn > 8 ? R0(u * 3) : 0), y - 19 - up - R0(u * 8) + R0(u * dn), 1, 3); }
       const a = x + 13 + hx, b = y - 28 - up + dn;
       p(B, a, b, 5, 5); p(B, a + 4, b + 1, 5, 4); p(H, a + 1, b, 5, 1); p(D, a + 5, b + 5, 4, 1); p('#4a1410', a + 8, b + 3, 1, 1); p('#fff', a + 3, b + 1, 1, 1); p('#120c0c', a + 4, b + 1, 1, 1);

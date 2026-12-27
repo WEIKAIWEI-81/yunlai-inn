@@ -382,7 +382,11 @@ const State = {
       g.ver = 8;
     }
     if (g.equip && !Array.isArray(g.equip.gather)) g.equip.gather = [];   // v158：外出頁的採集道具格子
-    { const s = g.mqT && g.mqT.jiu; if (s && s.i === 3 && !s.t) { if (s.c < 4) s.c = 0; s.t = 'visit'; } }   // v222：胡九娘回古林那一步從「打贏四場」改成走兩趟，還沒辦妥的從第一趟開始，辦妥的不用重走
+    // v222（胡九娘）、v223（鐵山、姜鐵兒、白芷、呂布、海若、莫回）：帶去祕境那一步從「打贏幾場」改成走兩趟。還沒辦妥的從第一趟開始，辦妥的不用重走。{ 誰: [第幾步, 原本要打贏幾場] }
+    for (const [id, [i, n]] of Object.entries({ jiu: [3, 4], shan: [3, 4], tie: [2, 5], baizhi: [2, 3], lubu: [2, 4], haire: [2, 3], mohui: [2, 3] })) {
+      const s = g.mqT && g.mqT[id];
+      if (s && s.i === i && s.t !== 'visit') { if (s.c < n) s.c = 0; s.t = 'visit'; }
+    }
     if (g.dungeon.flags.mineRats === undefined) g.dungeon.flags.mineRats = g.dungeon.reach.quarry ? 0 : 1;   // 礦坑第一場的老鼠：去過的舊存檔不再出現
     State.syncRooms(g);
     return g;

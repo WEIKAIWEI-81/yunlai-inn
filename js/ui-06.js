@@ -5781,7 +5781,7 @@ Play140.S.push(...PLAY140);
           [/^怕。/, [['face', 'mohui', 'player']], 'with'],
         ]),
         Q(/莫回在後院擺了一張空椅子/, 'rest', 1320, [C([['p:g4chair', 140, 126], ['mohui', 176, 124, 'L', 'sitOwn'], ['player', 224, 130, 'L']])], [
-          [/從鏡淵回來的那天晚上/, [go('player', 206, 130, 'L')]],
+          [/從鏡淵回來以後，有一天晚上/, [go('player', 206, 130, 'L')]],
           [/我把你困在那一天，困了九百九十九次/, [['stand', 'mohui'], ['bow', 'mohui']], 'with'],
           [/銅鏡裡第一次映出|銅鏡裡那個白衣人/, [S(['glow', 'mohui', '#d8ecff', 2.6], ['show', 'p:g4mirror', { x: 156, y: 134 }])]],
           [/鬢角翹起來一撮/, [['face', 'mohui', 'L'], ['emote', 'mohui', '!', 1.6]], 'with'],
