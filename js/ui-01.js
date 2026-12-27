@@ -454,6 +454,7 @@ const P33 = {
     if (typeof MQTask === 'undefined' || !MQTask.live || !MQTask.live(id)) return '';
     const t = MQTask.cur(id);
     if (!t || !((t.type === 'area' || t.type === 'visit') && t.area === areaId) && !(t.type === 'hunt' && !t.tag)) return '';
+    if (t.type === 'visit' && !MQTask.visitOK(id)) return '';   // v218：今晚帶去也不會有劇情（跑完了、交情還不夠）
     return `<i class="p33-q" title="${U.esc(MQTask.goal(id, t))}">任務</i>`;
   },
   // 地點的風土、舊地重遊：只留【名稱】與效果，全文放提示

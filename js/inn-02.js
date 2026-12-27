@@ -499,9 +499,9 @@ const Life = {
   hh(h) { return String(h).padStart(2, '0') + ':00'; },
   // 今晚還醒著的時段（給夜晚卡片的說明用）
   // 現在睡著、但 02:00 前會醒，醒來還來得及做一件事：要等幾分鐘（不行就回傳 -1）
-  waitMin(id) {
-    const L = Life.of(id); if (!L || !L.sleep || !Life.asleep(id) || G.nightAP < 1) return -1;
-    const now = State.nightNow(), w = L.sleep[1] * 60, at = w >= now ? w : w + 24 * 60;
+  waitMin(id, min) {   // min：從幾點算（沒給就是現在）
+    const L = Life.of(id), now = min == null ? State.nightNow() : min; if (!L || !L.sleep || !Life.asleep(id, now) || G.nightAP < 1) return -1;
+    const w = L.sleep[1] * 60, at = w >= now ? w : w + 24 * 60;
     return at + NIGHT_AP_MIN <= NIGHT_OUT_END ? at - now : -1;
   },
 };

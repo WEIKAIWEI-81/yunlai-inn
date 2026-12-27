@@ -561,12 +561,19 @@ const Seg108 = {
     const c = G.companions[id]; if (!c || c.aff < MateQuest.gateAff(id)) return false;   // 交情還不夠的照舊寫要等交情
     return !!((s.task && typeof MQTask !== 'undefined' && MQTask.done(id)) || MateQuest.stepOK(id));
   },
-  // 辦妥以後，什麼時候能找對方聊：'今晚'、'明天'、'後天'、'N 天後'、'回來以後'
+  // v218：今晚還聊得到嗎。要醒著、或 02:00 以前會醒；時間和力氣也要夠。夜探途中照這一趟走到幾點算
+  tonight(id) {
+    const r = Explore.run, m = r && !r.over && r.startMin != null ? Math.max(State.nightNow(), r.startMin + r.slots * 30) : State.nightNow();
+    if (G.nightAP < 1 || m + NIGHT_AP_MIN > NIGHT_OUT_END) return false;
+    return !Life.asleep(id, m) || Life.waitMin(id, m) >= 0;
+  },
+  // 辦妥以後，什麼時候能找對方聊：'今晚'、'明天'、'後天'、'N 天後'、'回來以後'、'等交情再深一些，'
   when(id) {
     if (!State.available(id)) return '回來以後';
+    if (G.companions[id].aff < MateQuest.gateAff(id)) return '等交情再深一些，';
     if (MateQuest.missing(id).length) return `等${MateQuest.missing(id).map((x) => State.name(x)).join('、')}回來以後，`;   // v202：旁邊要開口的人出門了
     if (!MateQuest.gapOK(id)) { const n = MateQuest.gapLeft(id); return n <= 1 ? '明天' : n === 2 ? '後天' : `${n} 天後`; }
-    if (Seg108.today(id) || (G.chattedToday && G.chattedToday[id])) return '明天';
+    if (Seg108.today(id) || (G.chattedToday && G.chattedToday[id]) || !Seg108.tonight(id)) return '明天';   // v218：對方已經睡了，也是明天
     return '今晚';
   },
   goText(id) { const wh = Seg108.when(id), nm = State.name(id); return wh === '今晚' ? `今晚可以找${nm}聊聊` : `${wh}再跟${nm}聊聊吧`; },
@@ -587,7 +594,7 @@ const Seg108 = {
           const nx = (s.task && typeof MQTask !== 'undefined' && MQTask.absent && MQTask.absent(s.task) && Seg108.ABSENT[id + '.' + i]) || (H ? H.next(id, i, s) : (s.hint || '……'));
           // v160：事情辦妥了：換成打勾的圖示和綠色，後面接什麼時候再找對方聊
           if (Seg108.settled(id, s)) return `<li class="mq160-ok"><i>✔</i>${tx(nx)}<small class="mq160-go">事情辦妥了・${U.esc(Seg108.goText(id))}</small></li>`;
-          return `<li><i>○</i>${tx(nx)}${w ? `<small>${U.esc(w)}</small>` : ''}${nd ? `<small>要準備：${nd}</small>` : ''}${ok ? '<small>事情辦妥了</small>' : ''}${ready && !Seg108.today(id) ? '<small class="mq-go">✦ 今晚可以找對方聊聊</small>' : ''}</li>`;
+          return `<li><i>○</i>${tx(nx)}${w ? `<small>${U.esc(w)}</small>` : ''}${nd ? `<small>要準備：${nd}</small>` : ''}${ok ? '<small>事情辦妥了</small>' : ''}${ready && !Seg108.today(id) ? `<small class="mq-go">✦ ${Seg108.when(id) === '今晚' ? '今晚可以找對方聊聊' : `${Seg108.when(id)}再找對方聊聊吧`}</small>` : ''}</li>`;
         }
         return '<li class="dim"><i>・</i>？？？</li>';
       };
@@ -687,7 +694,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 // ============================================================
 const Arrive123 = {
   list: [],
-  // fn(r) 回傳 { title, text, btn, log, now(), after(next) } 或 null
+  // fn(r) 回傳 { title, text, btn, log, now(), after(next) } 或 null。v218：沒有 text 的，跑完 now() 直接跑 after（台詞由 after 自己演）
   add(fn) { Arrive123.list.push(fn); },
   idle(r) { return !!(r && typeof Explore !== 'undefined' && Explore.run === r && !r.arena && !r.rp66 && !r.over && !r.battle && !r.encounter && r.fi >= 0); },
   due(r) {
@@ -704,7 +711,7 @@ const Arrive123 = {
     const done = () => { if (next) next(); };
     const pre = Talk42.safe(() => Talk42.sigAll());
     try { e.now(); } catch (err) { console.error(err); }
-    Explore.log(`✦ ${e.title}：${e.log || e.text}`, 'event');
+    if (e.text) Explore.log(`✦ ${e.title}：${e.log || e.text}`, 'event');
     if (!Arrive123.ui()) return done();
     try { Explore.render(); } catch (err) { Dbg.err(err); }
     // 畫面更新時跳出來的「習得新招式」這類卡片先讓它們播完，免得蓋在事件上面
@@ -717,6 +724,7 @@ const Arrive123 = {
         if (e.after) { try { return e.after(fin); } catch (err) { console.error(err); } }
         fin();
       };
+      if (!e.text) return after();
       Talk42.arrive(e, pre);   // v214：跟任務有關的，這段話也記進對話紀錄
       const ev = { title: e.title, text: e.text, choices: e.btn ? [{ text: e.btn, fn: () => '' }] : [] };
       try { Talk159.play(ev, after); } catch (err) { Dbg.err(err, 'Arrive123.play'); after(); }
@@ -794,6 +802,9 @@ Arrive123.add(function (r) {
     },
   };
 });
+
+// v218：夥伴的專屬支線要「帶他去那個地方」的步驟，走到了演一小段（story-02 的 MQTask.arrive）
+Arrive123.add((r) => MQTask.arrive(r));
 
 (function () {
   if (typeof Explore === 'undefined') return;

@@ -179,7 +179,7 @@ const LAYER_ORDER = {
   'Explore.areaEvents': ['v30final/sync', 'heaven/sync'],
   'Explore.atk': ['v39dish/fx'],
   'Explore.beat': ['v113phase', 'v39mfx'],
-  'Explore.begin': ['v100bgm', 'v100pot', 'v44rebal', 'v39dish', 'v37team', 'v30final', 'v28cycle', 'v27quests', 'heaven/sync', 'chronicle'],
+  'Explore.begin': ['v100bgm', 'v100pot', 'v44rebal', 'v39dish', 'v37team', 'v30final', 'v28cycle', 'heaven/sync', 'chronicle'],
   'Explore.bgFor': ['v98arena', 'v45amb', 'v25art'],
   'Explore.bossFloor': ['heaven/sync'],
   'Explore.bossTipHTML': ['v113phase', 'v97var', 'v74fx', 'v72boss'],

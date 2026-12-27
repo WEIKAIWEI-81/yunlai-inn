@@ -712,7 +712,7 @@ const Hint39 = {
     const who = nm(id);
     if (t.type === 'hunt') return t.tag ? `帶著${who}去對付${(typeof MQ27_TAG !== 'undefined' && MQ27_TAG[t.tag]) || '妖物'}吧` : `帶著${who}出門夜探吧`;
     if (t.type === 'area') return `帶著${who}去${Hint39.area(t.area)}探險吧`;
-    if (t.type === 'visit') return `帶著${who}去${Hint39.area(t.area)}走走吧`;
+    if (t.type === 'visit') { const f = t.floor && DUNGEONS[t.area].floors.find((x) => x.id === t.floor); return `帶著${who}去${f ? f.name : Hint39.area(t.area)}走走吧`; }
     if (t.type === 'work') return `讓${who}在客棧上工一陣子吧`;
     if (t.type === 'sell') return `讓客棧多賣些${t.cu ? (t.cu === '家常' ? '家常菜' : t.cu + '菜') : t.cat ? t.cat : '菜'}吧`;
     if (t.type === 'serve') return '等客棧的客人多起來吧';

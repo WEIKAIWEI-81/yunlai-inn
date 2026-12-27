@@ -1155,7 +1155,7 @@ const Play140 = (function () {
     ok() {
       if (Play140.off || typeof Stage140 === 'undefined' || !Stage140.live()) return false;
       if (typeof document === 'undefined' || !document.getElementById('scene')) return false;
-      if (typeof Explore !== 'undefined' && Explore.run && Game.phase === 'explore') return false;
+      if (typeof Explore !== 'undefined' && Explore.run && Game.phase === 'explore' && !Stage140.out) return false;
       return true;
     },
     // 找演出表
@@ -1202,7 +1202,7 @@ const Play140 = (function () {
         for (const e of Stage140.S.ents) delete e.back155;
       }
       if (s && s.extras) for (const id in s.extras) Stage140.look(id, s.extras[id]);
-      Stage140.S.min = s && s.min != null ? s.min : null;
+      Stage140.S.min = !Stage140.out && s && s.min != null ? s.min : null;   // v218：夜探途中演的，時間照這一趟走到幾點
       // 自動：開頭兩句的旁白寫在哪裡
       if (!s || s.scene == null) {
         const head = Play140.head(lines);
@@ -1800,7 +1800,11 @@ const Play140 = (function () {
           acts.push(['out', e.id, Play140.lodger(e.id) ? { to: 'stairs' } : {}]);   // 住在樓上的訪客回房
         }
       }
-      const done = () => { P.fin = 0; Play140.block(false); Stage140.release(); if (cb) cb(); };
+      const done = () => {
+        P.fin = 0; Play140.block(false);
+        if (Stage140.out) { Stage140.reset(); Explore.fade = 1; } else Stage140.release();   // v218：夜探途中演的，直接回到夜探的畫面
+        if (cb) cb();
+      };
       if (!acts.length) return done();
       P.fin = Date.now();   // v150：收尾走位中（Fanfare 等它，見 Play140.busy）
       Play140.block(true);
@@ -1986,10 +1990,10 @@ const Play140 = (function () {
       if (Array.isArray(lines) && Array.isArray(lines.segs) && lines.segs.length > 1 && Play140.ok()) return Play140.segs(lines, onDone);
       const tag = P.tag || P.btn; P.tag = null;
       if (P.cur) { const old = P.cur; P.cur = null; old.dead = true; Play140.showBox(); }
-      if (!Array.isArray(lines) || !lines.length || !Play140.ok()) return d0.apply(this, arguments);
+      if (!Array.isArray(lines) || !lines.length || !Play140.ok()) { Stage140.out = false; return d0.apply(this, arguments); }
       let p = null;
       try { p = Play140.make(lines, tag); } catch (e) { if (typeof console !== 'undefined') console.error(e); }
-      if (!p) return d0.apply(this, arguments);
+      if (!p) { Stage140.out = false; return d0.apply(this, arguments); }
       P.cur = p; p.pending = true;
       const done = onDone;
       try {

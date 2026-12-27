@@ -427,7 +427,7 @@ const Game = {
     try {
       if (this.phase === 'explore') {
         Explore.update(dt);
-        Explore.draw(this.ctx);
+        if (!(Stage140.out && Stage140.drawOut(this.ctx))) Explore.draw(this.ctx);   // v218：在當地演的那一場用走位舞台畫
       } else if (this.phase === 'business') {
         if (!Hold203.on()) Sim.update(dt);   // v203：設定、存檔這些視窗開著，或按了「暫停」，時間就停住（ui-07 的 Hold203）
         Sim.draw(this.ctx);

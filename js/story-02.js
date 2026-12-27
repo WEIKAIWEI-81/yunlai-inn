@@ -544,7 +544,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  原本很多步驟只看好感度；現在每位夥伴的支線中段都有要去辦的事：
 //    hunt  帶他一起夜探，打倒指定種類的妖物 n 隻
 //    area  帶他去指定的地方，打贏 n 場
-//    visit 帶他一起去夜市／河畔 n 趟（那裡沒有妖物）
+//    visit 帶他一起去夜市／河畔 n 趟（那裡沒有妖物）。v218：走到那一層才算一趟，每一趟演一小段（MQ27_TRIPS）；floor 是要走到的那一層，沒寫就是第一層
 //    work  讓他上工 n 天
 //    sell  客棧賣出指定菜系／菜類的菜 n 道
 //    serve 客棧招待 n 位客人
@@ -571,16 +571,16 @@ const MQ27_TASKS = {
   jiu:      { 2: { type: 'sell', cat: '茶酒', n: 20, text: '樑上的東西她不急著拿，想先看看客人在這裡喝酒的樣子' }, 3: { type: 'area', area: 'fox', n: 4, text: '答案在狐仙古林：帶她回去走一趟' } },
   tie:      { 2: { type: 'area', area: 'quarry', n: 5, text: '她想換一批好鐵再打一次：帶她去後山礦坑' } },
   xuan:     { 1: { type: 'hunt', tag: 'undead', n: 5, text: '符要畫得端正，得先在亡者身上試過：帶{她|他}夜探' }, 3: { type: 'hunt', tag: 'spirit', n: 5, text: '那道符只對鬼魅有用：帶{她|他}去試' } },
-  jinling:  { 2: { type: 'sell', cat: '點心', n: 20, text: '粥的味道找回來了，她想把點心也做出味道' }, 3: { type: 'visit', area: 'market', n: 2, text: '字條上寫著鄰縣的柳橋頭，她還拿不定主意：帶她去夜市走走' } },
+  jinling:  { 2: { type: 'sell', cat: '點心', n: 20, text: '粥的味道找回來了，她想把點心也做出味道' }, 3: { type: 'visit', area: 'market', floor: 'market', n: 2, text: '字條上寫著鄰縣的柳橋頭，她還拿不定主意：帶她去夜市走走' } },
   shenyan:  { 2: { type: 'hunt', n: 6, text: '{她|他}想回山上把那天的路再走一次：帶{她|他}夜探' }, 3: { type: 'work', n: 5, text: '{她|他}要想一想，先照常上工幾天' } },
-  ruyan:    { 1: { type: 'visit', area: 'market', n: 2, text: '戲單上的班子，夜市裡也許有人記得：帶她去打聽' }, 2: { type: 'serve', n: 200, text: '師姊還是沒有消息，等客棧的客人多起來' }, 3: { type: 'work', n: 5, text: '那半句詞，她想在台前慢慢磨出來' } },
+  ruyan:    { 1: { type: 'visit', area: 'market', floor: 'market', n: 2, text: '戲單上的班子，夜市裡也許有人記得：帶她去打聽' }, 2: { type: 'serve', n: 200, text: '師姊還是沒有消息，等客棧的客人多起來' }, 3: { type: 'work', n: 5, text: '那半句詞，她想在台前慢慢磨出來' } },
   aishan:   { 1: { type: 'sell', cu: '沙海', n: 15, text: '夾層縫得很密，他不急著拆，想先讓鎮上嚐嚐沙海的味道' }, 3: { type: 'visit', area: 'river', n: 2, text: '橋頭那戶人家住在河邊：帶他去一趟' } },
   baizhi:   { 2: { type: 'area', area: 'fox', n: 3, text: '師父教她認的第一味藥長在古林裡：帶她去採' } },
   moyu:     { 3: { type: 'hunt', tag: 'beast', n: 8, text: '弓弦要用獸筋來絞：帶他夜探獵獸' } },
   aniu:     { 1: { type: 'work', n: 6, text: '別讓他半夜再去碼頭，讓他在客棧好好上工' } },
   sunpo:    { 2: { type: 'sell', cat: '茶酒', n: 25, text: '等客棧的茶賣得熱鬧起來，她才肯把東西拿出來' } },
   hongxiao: { 1: { type: 'work', n: 5, text: '陪她熬夜之前，先讓她在台上把身段找回來' }, 2: { type: 'serve', n: 200, text: '要一個夠熱鬧的晚上，等客棧的客人多起來' } },
-  xiaoqi:   { 1: { type: 'visit', area: 'market', n: 3, text: '那個攤子在夜市深處：帶他去看個清楚' }, 2: { type: 'work', n: 5, text: '紙條他還不敢看，先讓他上工分分心' } },
+  xiaoqi:   { 1: { type: 'visit', area: 'market', floor: 'market', n: 3, text: '那個攤子在夜市深處：帶他去看個清楚' }, 2: { type: 'work', n: 5, text: '紙條他還不敢看，先讓他上工分分心' } },
   qiushui:  { 2: { type: 'visit', area: 'river', n: 3, text: '那盞燈要在下游的河面上點：帶她去桃溪河畔' } },
   laohuai:  { 2: { type: 'work', n: 6, text: '樹要人天天看著，讓他在田裡多待幾天' } },
   xiefu:    { 2: { type: 'sell', n: 80, text: '要改寫心核裡的做法，它得先記下八十道菜出鍋時客人的表情' } },
@@ -594,6 +594,151 @@ const MQ27_TASKS = {
   zhongwan: { 2: { type: 'work', n: 10, text: '答應要陪她回天闕，得先把客棧這幾天的事忙完' } },
   guqu:     { 1: { type: 'serve', n: 300, text: '{他|他}要聽夠三百位客人的聲音' }, 2: { type: 'work', n: 6, text: '斷弦拿出來了，{他|他}想在台上再坐幾天' } },
 };
+
+// v218（作者 2026-12-27「到桃溪河畔後探索，直接觸發任務步驟解決，沒有對話是正常的嗎?」）：帶去當地的那幾步，每一趟到了都演一小段
+//   鍵是「夥伴id.第幾步」，裡面一列是一趟。說話的人寫成物件的是路人：{ name, as: [客人類型, 挑哪一種樣子] }，樣子由 ui-07 的 Talk159.npc 挑
+//   比 MQ27_TASKS 的 n 少寫一趟的（陸小七、海老大）：最後一趟就在當地演這一步原本的劇情（MATE_QUESTS 的 lines）
+const MQ27_TRIPS = (() => {
+  const PORRIDGE = { name: '粥攤老闆', as: ['merchant', { g: 'm', n: null }] }, PEDDLER = { name: '賣藥的', as: ['doctor', { g: 'm' }] }, ESCORT = { name: '鏢師', as: ['escort', { g: 'm' }] };
+  return {
+    'miao.1': [
+      [
+        ['narr', '青苗脫了鞋，兩隻腳踩進溪邊的泥裡，十根腳趾一縮一縮的。'],
+        ['miao', '吶，找到了！老桃樹有一條根，伸到這裡來喝水。'],
+        ['player', '那它有沒有說，夢裡那個人在挖什麼？'],
+        ['miao', '它咕嚕咕嚕一直喝，都不理我。'],
+        ['miao', '下次你再帶我來好不好？等它喝飽了，我再問它一次。'],
+      ],
+      [
+        ['narr', '青苗又把腳踩進泥裡。溪水漫過她的腳背，她閉著眼睛，連腳趾都不動了。'],
+        ['miao', '吶，老桃樹今天肯說話了。'],
+        ['miao', '它說它的根底下有一個硬硬的東西。根繞著那個東西長，繞了好幾圈，一直沒有鬆開過。'],
+        ['player', '就在這裡？我去找根棍子來挖。'],
+        ['miao', '不是這裡啦！是客棧後院，老桃樹自己的腳底下。'],
+        ['player', '那回去以後，我們到後院挖挖看。'],
+        ['miao', '嗯！要慢慢挖喔，弄斷了根，它會痛的。'],
+      ],
+    ],
+    'jinling.3': [
+      [
+        ['narr', '金鈴走在前面，糖葫蘆、烤串、炒栗子一路買過去，全塞到你手上。'],
+        ['player', '妳自己不吃？'],
+        ['jinling', '本小姐在看人家的火候。你吃就好。'],
+        ['narr', '前面有個賣粥的攤子，鍋蓋一掀，白煙冒了出來。金鈴腳跟一轉，往另一邊走。'],
+        ['player', '那攤是賣粥的。'],
+        ['jinling', '我看到了！我又不餓！……栗子給我一顆。'],
+      ],
+      [
+        ['narr', '又走到那個賣粥的攤子。這次金鈴沒有轉彎，在攤子前面站住了。'],
+        [PORRIDGE, '姑娘，來一碗？剛滾的。'],
+        ['jinling', '我問一下。鄰縣的柳橋頭，走過去要多久？'],
+        [PORRIDGE, '那不遠。天亮出門，吃午飯以前就到了。'],
+        ['jinling', '……這麼近啊。'],
+        ['narr', '她從口袋裡摸出一顆糖，剝開糖紙，看了看，又包了回去。'],
+        ['player', '哪天想去，跟我說一聲，我准妳的假。'],
+        ['jinling', '誰、誰說我要去了！我就是問問路！'],
+      ],
+    ],
+    'ruyan.1': [
+      [
+        ['narr', '柳如煙今晚走得慢，聽見外地口音的攤販，就停下來聊兩句。'],
+        ['ruyan', '大叔，{你}走南闖北的，聽過慶雲班嗎？唱戲的。'],
+        [PEDDLER, '慶雲班？十幾年沒聽人提過嘍。不是台塌了，人都散了嗎？'],
+        ['ruyan', '是啊，散了。我想知道他們散了以後，都去了哪裡。'],
+        ['narr', '賣藥的說不曉得。柳如煙還是掏錢買了他一帖膏藥。'],
+        ['player', '妳又沒有哪裡痠。'],
+        ['ruyan', '跟人家打聽了半天，總不好空著手走嘛。少掌櫃，下回再陪我來問問別攤。'],
+      ],
+      [
+        ['narr', '酒攤上坐著兩個歇腳的鏢師，正在講路上的笑話。柳如煙端著茶湊了過去。'],
+        [ESCORT, '我們鏢局有個老哥，走山路走到一半會翻兩個跟斗，說不翻腿要生鏽。'],
+        ['ruyan', '他翻完是不是還要亮個相，擺好了才肯往下走？'],
+        [ESCORT, '咦，姑娘妳怎麼知道？'],
+        ['narr', '柳如煙沒答話。她從袖子裡抽出小本子，背過身翻到最後面，拿硃筆畫了一個圈。'],
+        ['player', '找到人了？'],
+        ['ruyan', '找到一個。是我們班的武生，我小時候叫他師叔。……嘻，這麼多年了，他還在翻。'],
+        ['narr', '她把本子合上，裡面夾的一張紙露出一角，邊上燒得焦黑。'],
+        ['ruyan', '少掌櫃的眼睛真尖。這裡人多，回去我再拿給你看。'],
+      ],
+    ],
+    'aishan.3': [
+      [
+        ['narr', '順著溪岸往上走，就看得到鎮口的三孔橋。艾山從懷裡掏出那塊桃木小牌，舉高了跟橋比。'],
+        ['aishan', '一個孔，兩個孔，三個孔！真的是同一座！'],
+        ['player', '橋頭那圈矮牆，應該就是葉家了。要過去嗎？'],
+        ['aishan', '等、等一下！少掌櫃，娘的娘，你們這邊怎麼叫？'],
+        ['player', '外婆。'],
+        ['aishan', '外婆。外婆好，我是阿蓁的兒子……不行不行，講太快了，會嚇到老人家！今天先練習，下次再過去！'],
+      ],
+      [
+        ['narr', '這次艾山一路走到了橋頭。院門關著，矮牆裡一盞燈都沒點。'],
+        ['aishan', '外婆好！我是阿蓁的兒子，我叫艾山！……少掌櫃，我練了好幾天，這次沒有講太快吧？'],
+        ['player', '剛剛好。'],
+        ['narr', '他舉起手要敲門，看見自己指甲縫裡都是孜然，又放下來，在褲子上擦。'],
+        ['player', '燈都熄了，這時候敲門會把人嚇醒。改天挑個白天再來吧。'],
+        ['aishan', '對，老人家要睡覺！白天來，我先把手洗乾淨！'],
+        ['narr', '他踮起腳往牆裡看。院子裡有一棵桃樹，枝子伸到了牆外頭。'],
+      ],
+    ],
+    'xiaoqi.1': [
+      [
+        ['narr', '陸小七帶著你一路鑽到夜市最裡面。牆角只有一塊空地，地上留著兩道車輪印。'],
+        ['xiaoqi', '咦？前幾天明明在這裡的。'],
+        ['player', '{你}到底看到了什麼？'],
+        ['xiaoqi', '沒什麼啦，八成是我眼花！少掌櫃，那邊有人在吞火，吞得比我還假。走走走，去看！'],
+      ],
+      [
+        ['narr', '牆角還是空的。隔壁賣糖葫蘆的大嬸說，那個賣舊貨的到處換地方擺，貨沒賣完，過幾天總會繞回來。'],
+        ['xiaoqi', '喔，這樣啊。'],
+        ['narr', '他把這幾天的賞錢掏出來，一枚一枚數過去，數完又塞回口袋。'],
+        ['player', '{你}想買什麼？'],
+        ['xiaoqi', '沒有啊！我是在數夠不夠請你吃糖葫蘆。……不夠。少掌櫃，你請我。'],
+      ],
+    ],
+    'qiushui.2': [
+      [
+        ['narr', '秋水沿著溪岸往下游走，走到河道轉彎的地方停住，蹲下來把手伸進水裡。'],
+        ['qiushui', '水涼了。這幾天不會下雨。'],
+        ['player', '那盞燈，妳想好了嗎？'],
+        ['qiushui', '……還沒有。再看一下水。'],
+      ],
+      [
+        ['narr', '河道轉彎那頭，有一艘晚歸的漁船。船頭的燈在蘆葦後面一亮一暗，越走越近。'],
+        ['qiushui', '你看那艘船。這麼黑，看不到船上的人。'],
+        ['qiushui', '可是看到燈，就知道船在哪裡。'],
+        ['player', '那妳的船呢？晚上別人也看得到吧。'],
+        ['qiushui', '看得到。只看得到一盞。'],
+      ],
+      [
+        ['narr', '秋水今晚沒有往下游走。她坐在岸邊，拔了一根蘆葦，在手指上繞了兩圈。'],
+        ['qiushui', '我哥那盞燈，燈芯我都換新的。換了六年。'],
+        ['qiushui', '一次也沒點過。我也不知道它還亮不亮。'],
+        ['player', '要不要點點看？'],
+        ['narr', '蘆葦在她手上斷成了兩截。'],
+        ['qiushui', '……燈罩上都是灰。我回去先擦一擦。'],
+      ],
+    ],
+    'hailao.2': [
+      [
+        ['narr', '順著桃溪往下走，河面越來越寬。到了河口，一條船都沒有靠，只聽得到水聲。'],
+        ['hailao', '喂——！是誰約老子來的！出來！'],
+        ['narr', '蘆葦叢裡撲通兩聲，兩隻青蛙跳進了水裡。'],
+        ['player', '信上有沒有寫哪一天？'],
+        ['hailao', '沒有！連名字都沒寫！老子船上要是有人這樣寫航海日誌，早就罰去刷甲板了！'],
+      ],
+      [
+        ['narr', '海老大挑了塊大石頭坐下，盯著河口外面。一艘船遠遠開過去，沒有轉進來。'],
+        ['hailao', '吃水太淺。不是破浪號。'],
+        ['player', '{你}以為是破浪號？'],
+        ['hailao', '放屁！老子就是隨口看看！'],
+        ['narr', '他撿起一顆石子要丟，捏在手上，沒丟出去。'],
+        ['hailao', '……大副說的那趟礁門，算算日子，早就該過了。'],
+        ['hailao', '信寫得這麼不清不楚，會不會是船上出了事，不敢跟老子講？'],
+        ['player', '人還沒來，先別往壞處想。我們下次再來等。'],
+      ],
+    ],
+  };
+})();
 
 const MQTask = {
   of(id, i) { return (MQ27_TASKS[id] || {})[i] || null; },
@@ -611,12 +756,16 @@ const MQTask = {
   done(id) { const t = MQTask.cur(id); return !t || MQTask.absent(t) || MQTask.count(id) >= MQTask.need(t); },
   // 現在這一步能不能累計（支線已經開始、輪到這一步）
   live(id) { return !!(G && G.companions[id] && MateQuest.has(id) && !MateQuest.done(id) && MateQuest.started(id) && MQTask.cur(id)); },
-  add(id, n) {
+  // quiet：先不跳「事情辦妥了」（等當地那一段演完再由 tell 跳）
+  add(id, n, quiet) {
     const t = MQTask.cur(id), s = MQTask.st(id), need = MQTask.need(t);
     if (s.c >= need) return;
     s.c = Math.min(need, s.c + n);
-    if (s.c >= need && typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined') { if (typeof Note42 !== 'undefined') Note42.mateTask(id, MATE_QUESTS[id] ? MATE_QUESTS[id].title : ''); else UI.toast(`✦ ${State.name(id)}的專屬支線：事情辦妥了，夜裡找${State.name(id)}聊聊`, 'good'); }
+    if (s.c < need) return;
+    if (t.type === 'visit') s.d = G.day;   // v218：哪一天辦妥的（rest）
+    if (!quiet) MQTask.tell(id);
   },
+  tell(id) { if (typeof document !== 'undefined') Note42.mateTask(id, MATE_QUESTS[id] ? MATE_QUESTS[id].title : ''); },
   each(type, fn) { if (!G) return; for (const id in MQ27_TASKS) { if (!MQTask.live(id)) continue; const t = MQTask.cur(id); if (t.type === type || (type === 'fight' && (t.type === 'hunt' || t.type === 'area'))) fn(id, t); } },
   // 夜探打贏一場
   onWin(b) {
@@ -628,10 +777,53 @@ const MQTask = {
       if (t.type === 'area' && r.areaId === t.area) MQTask.add(id, 1);
     });
   },
-  // 出門
-  onBegin(areaId, mates) {
-    const L = Array.isArray(mates) ? mates : mates ? [mates] : [];
-    MQTask.each('visit', (id, t) => { if (t.area === areaId && L.includes(id)) MQTask.add(id, 1); });
+  // ---------- v218：帶去當地的步驟（visit） ----------
+  //  ・帶著本人走到那一層才算一趟，一晚一趟（r.trip218），到了演 MQ27_TRIPS 的那一段。以前是一出門就算，到了當地沒有劇情
+  //  ・最後一趟沒有另外寫台詞的（here）：在當地演這一步原本的劇情，演完這一步就過了，不用回客棧再聊
+  //    以前就跑滿趟數的存檔：夜裡聊、再去一趟都會演
+  //  ・其他人跑完最後一趟，隔天晚上起才能找本人聊（rest，MateQuest.gapLeft 會看）
+  trips(id) { return MQ27_TRIPS[id + '.' + MateQuest.n(id)] || []; },
+  here(id) { const t = MQTask.cur(id); return !!t && t.type === 'visit' && MQTask.trips(id).length < t.n; },
+  rest(id) { const s = G && G.mqT && G.mqT[id]; return s && s.d != null && s.d >= G.day && s.i === MateQuest.n(id) ? 1 : 0; },
+  // 今晚帶他去，到了會不會演
+  visitOK(id) {
+    const t = MQTask.cur(id);
+    if (!t || t.type !== 'visit' || !MQTask.live(id)) return false;
+    if (MQTask.count(id) < MQTask.trips(id).length) return true;
+    return MQTask.here(id) && MateQuest.condOK(id) && MateQuest.gapOK(id) && !MateQuest.missing(id).length;   // 原本那一場：交情、天數照專屬支線的規矩
+  },
+  // 隊伍裡有誰的一趟要在這一層演
+  visits(r) {
+    const F = r.area && r.area.floors, f = F && F[r.fi], out = [];
+    if (f) MQTask.each('visit', (id, t) => {
+      if (t.area === r.areaId && f.id === (t.floor || F[0].id) && (r.party || []).includes(id) && !(r.trip218 && r.trip218[id]) && MQTask.visitOK(id)) out.push(id);
+    });
+    return out;
+  },
+  // 走到那一層跳的事件（登記在 story-09 的 Arrive123）。兩位以上都有事的，一位演完接下一位
+  arrive(r) {
+    const ids = MQTask.visits(r);
+    if (!ids.length) return null;
+    return {
+      title: MATE_QUESTS[ids[0]].title,
+      now() { r.trip218 = r.trip218 || {}; for (const id of ids) { r.trip218[id] = 1; if (!Arrive123.ui()) MQTask.trip(id); } },
+      after(next) { const q = ids.slice(), go = () => { const id = Explore.run === r && !r.over ? q.shift() : null; if (!id) return next(); Act159.end(); MQTask.trip(id, go); }; go(); },   // Act159.end：上一段的路人先退場
+    };
+  },
+  // 演這一趟（沒有給 next 的是無頭測試，只算進度）
+  trip(id, next) {
+    const T = MQTask.trips(id), k = MQTask.count(id), q = MATE_QUESTS[id];
+    if (k >= T.length) {
+      if (!next) { MateQuest.advance(id); return Seg108.mark(id); }
+      Explore.log(`✦ ${q.title}：${Order35.lines(MateQuest.step(id))[0][1]}`, 'event');
+      Stage140.reset(); Stage140.out = true;   // 客棧裡寫好的走位（攤子、木箱、豆苗）在當地照樣演
+      return MateQuest.play(id, next);
+    }
+    MQTask.add(id, 1, true);
+    if (!next) return;
+    const lines = T[k].map(([w, t]) => [w && w.as ? Talk159.npc(w.name, ...w.as) : w, t]);
+    Explore.log(`✦ ${q.title}：${lines[0][1]}`, 'event');
+    Explore.say(Seen197.s(Hint100.quiet(Hint100.log('mq:' + id, lines)), 'mq:' + id), () => { if (MQTask.done(id)) MQTask.tell(id); next(); });
   },
   // 打烊
   onClose(s) {
@@ -673,10 +865,6 @@ const MQTask = {
   if (typeof Explore !== 'undefined' && Explore.win) {
     const w0 = Layers.below('Explore.win', 'v27quests', Explore);
     Layers.add('Explore.win', 'v27quests', function () { const b = Explore.run && Explore.run.battle; const out = w0.apply(this, arguments); try { MQTask.onWin(b); } catch (e) { Dbg.err(e); } return out; }, Explore);
-  }
-  if (typeof Explore !== 'undefined' && Explore.begin) {
-    const b0 = Layers.below('Explore.begin', 'v27quests', Explore);
-    Layers.add('Explore.begin', 'v27quests', function (areaId, mates) { const out = b0.apply(this, arguments); try { if (out !== false && Explore.run && Explore.run.areaId === areaId) MQTask.onBegin(areaId, Explore.run.party || mates); } catch (e) { Dbg.err(e); } return out; }, Explore);
   }
   const hook = () => {
     // 打烊

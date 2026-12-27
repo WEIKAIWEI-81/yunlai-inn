@@ -116,8 +116,8 @@ const MateQuest = {
     const nd = MateQuest.step(id).need || {};
     return ((nd.item || nd.stone) && MateQuest.PREP_ITEM[id]) || MateQuest.PREP[id];
   },
-  // 還要等幾晚（1＝明天晚上）
-  gapLeft(id) { const d = (G && G.mqDay || {})[id]; return d == null ? 0 : Math.max(0, MateQuest.GAP - (G.day - d)); },
+  // 還要等幾晚（1＝明天晚上）。v218：帶去當地的步驟今晚才跑完的，也要等到明天（MQTask.rest）
+  gapLeft(id) { const d = (G && G.mqDay || {})[id]; return Math.max(0, d == null ? 0 : MateQuest.GAP - (G.day - d), MQTask.rest(id)); },
   split(id) {
     const q = MATE_QUESTS[id]; if (!q || !q.steps || !q.steps.length) return 0;
     const st = q.steps; let k = 0;
@@ -133,7 +133,7 @@ const MateQuest = {
     return q.start && q.start.aff != null ? q.start.aff : 40;
   },
   // 上一步之後隔了幾天了沒（不夠的話今晚不會往下走）
-  gapOK(id) { const d = (G && G.mqDay || {})[id]; return d == null || G.day - d >= MateQuest.GAP; },
+  gapOK(id) { return MateQuest.gapLeft(id) <= 0; },
   needText(s) {
     const nd = s && s.need; if (!nd) return '';
     const p = [];
@@ -149,8 +149,9 @@ const MateQuest = {
     if (nd.money && G.money < nd.money) return false;
     return true;
   },
-  // 這一步的條件都到了嗎（不看「今天聊過沒」）
-  stepOK(id) {
+  // 這一步的條件都到了嗎（不看「今天聊過沒」）。stepOK 外面還有一層看要辦的任務（story-02 的 MQTask），condOK 不看任務
+  stepOK(id) { return MateQuest.condOK(id); },
+  condOK(id) {
     const c = G && G.companions[id], s = MateQuest.step(id);
     if (!c || !s || id === 'player' || !MateQuest.started(id)) return false;
     if (c.aff < MateQuest.gateAff(id)) return false;   // v108：只看這一段的門檻（40／70）

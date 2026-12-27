@@ -30,7 +30,8 @@ const Talk42 = {
     const J = Talk42.J(), seq = typeof G.talkSeq42 === 'number' ? G.talkSeq42 : 0;
     if (!Array.isArray(J.talk42)) J.talk42 = [];
     if (J.talk42.some(e => e.s > seq)) J.talk42 = J.talk42.filter(e => e.s <= seq);   // 回到過去：之後的作廢
-    if (J.talk42v !== 214) { J.talk42v = 214; try { Talk42.mend(J.talk42); } catch (e) { Dbg.err(e, 'v214mend'); } }
+    const v = J.talk42v || 0;
+    if (v < 218) { J.talk42v = 218; try { if (v < 214) Talk42.mend(J.talk42); Talk42.mend218(J.talk42); } catch (e) { Dbg.err(e, 'v218mend'); } }
     return J.talk42;
   },
 
@@ -47,6 +48,23 @@ const Talk42 = {
     put(Story.f('m2Ask'), () => Case202.askLines());
     put(Story.f('m2Visit'), () => Case202.tombLines());
     put(Story.f('m2CaseDay'), () => Case202.lines());
+  },
+
+  // v218（作者 2026-12-27：青苗的「花開之時」記進了「埋桃核的人」）：以前好感一到、專屬支線剛開始的那一刻，正在演的不相干的對話也記進去。
+  //   舊存檔拿掉每位夥伴專屬支線的第一筆：裡面沒有那條支線的台詞，而且是別條任務的劇情、或有選項的閒聊，才拿掉
+  mend218(L) {
+    for (const id in MATE_QUESTS) {
+      const key = 'mq:' + id, i = L.findIndex(e => e.q.includes(key)), e = L[i];
+      if (!e || !(e.q.some(k => k !== key) || e.l.some(x => x[0] === '>'))) continue;
+      const tx = new Set(), put = f => { const l = Talk42.safe(f); if (Array.isArray(l)) for (const x of l) if (Array.isArray(x)) tx.add(x[1]); };
+      MATE_QUESTS[id].steps.forEach((s, n) => {
+        put(() => (typeof s.lines === 'function' ? s.lines() : s.lines)); for (const a of s.alt || []) put(() => a.lines);
+        const h = HINT100_SCENE[`${key}:${n}`]; if (h) for (const f of [() => h.lines, () => h.alt]) put(f);
+      });
+      if (e.l.some(x => tx.has(x[1]))) continue;
+      e.q = e.q.filter(k => k !== key);
+      if (!e.q.length) L.splice(i, 1);
+    }
   },
 
   // ---------- 早上、打烊後的劇情（STORY_DAYS 的 id）屬於哪一條任務 ----------
@@ -70,7 +88,7 @@ const Talk42 = {
     }
     if (typeof MATE_QUESTS !== 'undefined' && typeof MateQuest !== 'undefined') for (const id in MATE_QUESTS) {
       if (!G.companions[id]) continue;
-      out['mq:' + id] = Talk42.safe(() => (MateQuest.started(id) ? 1 : 0) + ':' + MateQuest.n(id));
+      out['mq:' + id] = Talk42.safe(() => MateQuest.n(id));   // v218：只看走到第幾步。好感剛好到了開始的門檻，不算這條支線的劇情
     }
     if (typeof ENSEMBLES !== 'undefined' && typeof Ens !== 'undefined') for (const k in ENSEMBLES) out['ens:' + k] = Talk42.safe(() => Ens.n(k));
     if (typeof Final !== 'undefined' && G.final) out.final = Talk42.safe(() => JSON.stringify(G.final));

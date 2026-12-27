@@ -6806,7 +6806,7 @@ const Stage140 = (function () {
   };
 
   // ---------- 小工具 ----------
-  const live = () => !!(typeof G !== 'undefined' && G && typeof Game !== 'undefined' && PHASES[Game.phase] && !(typeof Explore !== 'undefined' && Explore.headless));
+  const live = () => !!(typeof G !== 'undefined' && G && typeof Game !== 'undefined' && (PHASES[Game.phase] || (Stage140.out && Game.phase === 'explore')) && !(typeof Explore !== 'undefined' && Explore.headless));
   const lookOf = (id) => {
     if (X[id]) return X[id];
     if (typeof LOOKS !== 'undefined' && LOOKS[id]) return LOOKS[id];
@@ -7460,6 +7460,17 @@ const Stage140 = (function () {
       const taken = (q) => S.ents.some((e) => !e.gone && Math.abs((e.path.length && e.target ? e.target : e).x - q.x) < 12 && Math.abs((e.path.length && e.target ? e.target : e).y - q.y) < 16 && !e.stoveMe);
       return C.find((q) => !taken(q)) || C[0];
     },
+    // v218（陸小七的舊貨攤、海老大的河口）：夜探途中，下一段對話用這個舞台演。MQTask.trip 打開，演完由 Play140.finish 收掉，回到夜探的畫面
+    //   只能用自己畫背景的場景（MAP）。淡出以前還是夜探的畫面，全黑的時候才換過來
+    out: false,
+    drawOut(g) {
+      if (!S.on) return false;
+      const r = Explore.run;
+      if (MAP[S.scene]) { Sim.draw(g, { min: r ? r.startMin + r.slots * 30 : 22 * 60, idleWorkers: [] }); return true; }
+      Explore.draw(g); Stage140.tick();
+      if (S.fade && S.fade.k > 0) { g.save(); try { g.globalAlpha = Math.min(1, S.fade.k); g.fillStyle = '#0a0606'; g.fillRect(0, 0, 320, 180); } finally { g.restore(); } }
+      return true;
+    },
     look(id, lk) { X[id] = lk; },
     tablesNow() { return tables(); },
     // 接手畫面（已經在演或正在收尾就接著用現在的人）
@@ -7710,7 +7721,7 @@ const Stage140 = (function () {
         try { if (typeof Game !== 'undefined' && PHASES[Game.phase] && Game.refreshIdle) Game.refreshIdle(); } catch (e) { Dbg.err(e, 'v161away'); }
       }
     },
-    reset() { S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; },
+    reset() { Stage140.out = false; S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; },
     // 演出用的名單：給 Sim.draw 當 idleWorkers
     list() { return S.ents.filter((e) => !e.gone); },
     // 頭上的小對話框（說話的人）、小符號、淡入淡出
