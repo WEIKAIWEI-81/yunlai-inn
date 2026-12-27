@@ -1576,7 +1576,7 @@ const Explore = {
       if (dgK >= 0) { x -= Math.round(Math.sin(dgK * Math.PI) * 13); y -= Math.round(Math.sin(dgK * Math.PI) * 3); }
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
       const walking = (!r.battle && Explore.fade > 0.2) || Explore.cam.walk;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3);
+      if (!LOOKS[id].noshade) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3); }
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
       if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }

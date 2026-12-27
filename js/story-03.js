@@ -594,9 +594,9 @@ const LOVE_PLACE = {
       ['haire', '以前的你，我都記得。怎麼開張，怎麼手忙腳亂。然後一切從頭來過，你又把我忘了。'], ['haire', '這一年不一樣。你自己走到燈塔下面，抬頭看見了我。'],
       ['player', '以後每一年我都記得。'], ['haire', '那我以後點燈，就等你一個人。歡迎回來。'], ['narr', '燈光照例掃過海面。這一次她沒有跟著去看。']] },
   mohui: { floor: 'jy2', place: '鏡淵・倒影城',
-    lines: [['narr', '倒影城裡每一面牆都是鏡子。莫回走在前面，他走一步，滿牆的他也走一步。他低著頭，不往兩邊看。'],
+    lines: [['narr', '倒影城裡每一面牆都是鏡子。莫回走在前面，{她|他}走一步，滿牆的{她|他}也走一步。{她|他}低著頭，不往兩邊看。'],
     ['mohui', '一下子這麼多個自己。我還不習慣。'], ['mohui', '這裡照得出人最想回去的那一天。從前的客人，都是哭著進來的。'],
-      ['mohui', '少掌櫃，你看看你的那一面。裡面是什麼？'], ['narr', '你看向鏡子。鏡子裡沒有別的日子，就是今天的你，袖口還捲著，旁邊站著他。'],
+      ['mohui', '少掌櫃，你看看你的那一面。裡面是什麼？'], ['narr', '你看向鏡子。鏡子裡沒有別的日子，就是今天的你，袖口還捲著，旁邊站著{她|他}。'],
       ['mohui', '……你沒有想回去的那一天。'], ['mohui', '那我也沒有了。'], ['narr', '滿城的鏡子同時亮了一下。莫回抬起頭，一面一面看過去，把每一個自己都看了一遍。']] },
   xueshou: { floor: 'q5', place: '後山礦坑・熔岩深淵',
     lines: [['narr', '熔岩深淵的熱氣撲面而來。血手廚魔在一塊燒得發紅的石頭前蹲下，掀開上面的陶甕。'], ['xueshou', '本座的紅麴，二十年來都用地火養著。這個地方，玄冥宗上下沒有第二個人知道。'],
@@ -688,7 +688,7 @@ const LOVE_PLACE = {
       const gy = { gx3: 164, x2: 164, q3: 164, yq1: 164 }[floor] || 150;
       const put = (look, x, flip) => { try {
         const s = getCharSprite(look).idle, w = s.width, h = s.height, y = gy - h;
-        g.fillStyle = 'rgba(0,0,0,0.35)'; const k = Math.round(w * 0.42), cx = Math.round(x + w / 2); g.fillRect(cx - k + 2, gy - 2, k * 2 - 4, 1); g.fillRect(cx - k, gy - 1, k * 2, 2); g.fillRect(cx - k + 2, gy + 1, k * 2 - 4, 1);
+        if (!look.noshade) { g.fillStyle = 'rgba(0,0,0,0.35)'; const k = Math.round(w * 0.42), cx = Math.round(x + w / 2); g.fillRect(cx - k + 2, gy - 2, k * 2 - 4, 1); g.fillRect(cx - k, gy - 1, k * 2, 2); g.fillRect(cx - k + 2, gy + 1, k * 2 - 4, 1); }
         if (flip) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(s, 0, 0); g.restore(); } else g.drawImage(s, x, y);
       } catch (e) { Dbg.err(e); } };
       put(LOOKS.player, 138, false);

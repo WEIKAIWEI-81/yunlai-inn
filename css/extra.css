@@ -312,8 +312,9 @@ body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * img { h
 /* ===== [v25-quests.css] ===== */
 /* v25 quests：專屬支線、✦ 標示、身世 */
 .job.mq-on, button.mq-on { position: relative; border-color: #e0b040 !important; box-shadow: 0 0 0 1px rgba(240, 190, 70, .45), 0 0 10px rgba(240, 190, 70, .35); }
-.mq-star { display: inline-block; margin-left: 4px; color: #f0b830; font-style: normal; font-weight: 700; animation: mqTwinkle 1.4s ease-in-out infinite; text-shadow: 0 0 6px rgba(255, 210, 90, .9); }
-@keyframes mqTwinkle { 0%, 100% { opacity: .55; transform: scale(.9) rotate(0deg); } 50% { opacity: 1; transform: scale(1.25) rotate(20deg); } }
+/* 7×7 點的小圖放大兩倍（ui-02 的 Mark42）；一亮一暗是一格一格跳，不漸變 */
+.mq-star { display: inline-block; width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; image-rendering: pixelated; animation: mqTwinkle 1.4s steps(1) infinite; }
+@keyframes mqTwinkle { 0%, 100% { opacity: 1; } 60% { opacity: .55; } }
 .mq-row { margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .mq-btn { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid #c8a050; background: linear-gradient(#fff6dc, #f3e2b4); color: #6a4a10; cursor: pointer; }
 .mq-btn:hover { filter: brightness(1.05); }
@@ -417,7 +418,7 @@ body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * img { h
 .ens-cast{display:flex;gap:2px;flex:none}.ens-cast .pt{width:28px;height:28px}
 .ens-q{display:inline-flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25);border-radius:6px;color:#bbb;font-weight:700}
 .ens-main{margin-left:6px;padding:0 6px;border-radius:8px;background:#8a2a2a;color:#ffe9b0;font-size:11px}
-.ens-bonus{color:#e9c46a}.mq-star.ens{color:#7fd4ff}
+.ens-bonus{color:#e9c46a}
 .realm-note{display:block;color:#e9c46a}
 .climate{color:#9fd6a8;font-size:.92em}
 
@@ -1064,9 +1065,14 @@ body.ops-m .ex-panel > .b39-bag { order: -4; margin: 0 0 6px; }
 #inn42 .m42.knock47.hit47 { animation: knock47 0.6s steps(2) 1; }
 @keyframes knock47 { 0%, 100% { transform: translate(-50%, -100%); } 17% { transform: translate(calc(-50% - 2px), -100%); } 33% { transform: translate(calc(-50% + 2px), -100%); } 50% { transform: translate(calc(-50% - 2px), -100%); } 67% { transform: translate(calc(-50% + 2px), -100%); } }
 @keyframes m42 { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, calc(-100% - 3px)); } }
+/* 閒聊的泡泡是 11×13 點的點陣圖：寬度照畫面的 320 點算，一點跟場景的一點一樣大（手機上最少兩倍），跳的時候剛好跳一點 */
+#inn42 .m42.px42 { width: max(3.4375%, 22px); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; line-height: 0; animation: px42 1.2s steps(1) infinite; }
+#inn42 .m42.px42::after { content: none; }
+#inn42 .px42 img { display: block; width: 100%; image-rendering: pixelated; }
+@keyframes px42 { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, -107.7%); } }
 .ccard.hl42, .lcard.hl42 { animation: hl42 1.8s ease-out; }
 @keyframes hl42 { 0%, 45% { box-shadow: 0 0 0 3px #f0b030, 0 0 14px 4px rgba(240, 176, 48, 0.85); } 100% { box-shadow: 0 0 0 0 rgba(240, 176, 48, 0); } }
-@media (prefers-reduced-motion: reduce) { #inn42 .m42 { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #inn42 .m42, #inn42 .m42.px42, .mq-star { animation: none; } }
 
 /* v42c 頂端列精簡（js/v42top.js） */
 #topbar.top42 { min-height: 0; padding: 3px 6px; gap: 3px 4px; }
@@ -3350,7 +3356,7 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
 
 /* ===== v161 還在睡的夥伴：閒聊鈕掛月亮（story-01 MateQuest.decorate） ===== */
 .job.mq-wait, button.mq-wait { border-color: #8aa0d0 !important; box-shadow: 0 0 0 1px rgba(140, 160, 220, .45), 0 0 8px rgba(140, 160, 220, .3); }
-.mq-star.mq-moon { color: #9fb4e8; animation: none; text-shadow: 0 0 6px rgba(150, 175, 240, .7); }
+.mq-star.mq-moon { animation: none; }
 
 /* ===== v162（作者 2026-12-20）：排列整齊、頭目圖示、祕境傳聞分組、探索收穫分類 ===== */
 /* 外出頁的採集道具：格子一樣大，一排的格數照總格數（3 格一排三格，4 格兩排兩格） */
@@ -3384,6 +3390,7 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
 .rm162-r[open] > summary { color: #8a4b12; font-weight: bold; }
 .rm162-r > p { margin: 0 0 5px 1em; font-size: 12px; line-height: 1.55; color: var(--ink, #3a2a1a); }
 .rm162-new { font-style: normal; font-size: 11px; color: #fff; background: #c8442e; padding: 0 4px; margin-left: 6px; vertical-align: 1px; }
+.rm162-new.been { color: #3f6a3a; background: #dfe8c8; box-shadow: inset 0 0 0 1px #8fae78; font-weight: normal; }
 /* 探索收穫：照種類一行一行 */
 .sum162 { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); align-items: start; gap: 6px; margin: 2px 0; }
 .sum162 > b { padding-top: 5px; color: var(--ink2, #7a6a50); font-weight: normal; font-size: 13px; }
@@ -3856,6 +3863,7 @@ body .fs29-tip, body .fs29-btn { z-index: 35; }
 .jump183 .dim .pt { opacity: 0.4; }
 .jump183 i { position: absolute; right: 0; top: 0; min-width: 14px; line-height: 14px; font-style: normal; font-size: 11px; text-align: center; color: #fff; background: var(--red); }
 .jump183 i.ok { background: #3a7a3a; }
+.jump183 i .mq-star { display: block; margin: 1px; animation: none; }
 .clist .ccard { scroll-margin-top: 8px; }
 .night-panel .clist .ccard { scroll-margin-top: 64px; }
 @media (max-width: 960px) and (min-height: 541px), (max-width: 960px) and (orientation: portrait) {
@@ -4366,9 +4374,6 @@ body.ops-m .sj217 ~ :is(h3, .quest, .q-done183) { scroll-margin-top: calc(var(--
 /* —— 夥計卡的裝備名字：放不下就換第二行，不截掉 —— */
 .c32-gear span { white-space: normal; line-height: 1.25; text-wrap: balance; }
 /* —— 看不清楚的字 —— */
-.job .mq-star { color: var(--red); text-shadow: none; }
-.job .mq-star.ens { color: var(--blue); }
-.job .mq-star.mq-moon { color: #4a5fa8; }
 .ops-job { text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
 .mz164-s .mz181-p { color: var(--ink2); }
 /* —— 太小的按鈕：技能視窗、換樓層、客房翻頁 —— */

@@ -1638,7 +1638,7 @@ const Act159 = {
       g.save();
       try {
         g.globalAlpha = Math.max(0, Math.min(1, a.al)) * (a.look.ghost ? 0.78 : 1);
-        if (!a.look.ghost) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3); }   // v206：鬼魂沒有影子
+        if (!a.look.ghost && !a.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3); }   // v206：鬼魂沒有影子
         // 面向左邊（隊伍那一邊）；往右走的時候面向右邊
         if (!a.right) { g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
         g.drawImage(img, 0, 0, 12, 18, x, y, 24, 36);

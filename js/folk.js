@@ -23,7 +23,7 @@ const Gender = {
     // {你}：這個「你」不跟著主角性別變成「妳」。夥伴對男性夥伴（或性別跟著主角變的夥伴）說話時用。
     let keep = false;
     if (s.indexOf('{') >= 0) {
-      if (f) s = s.replace(/\{妳\|你\}/g, '{你}');   // v202：蘇嵐、白墨、沈硯、玄塵在女主角這邊是男的，別人對他們說的「你」不要再變成「妳」
+      if (f) s = s.replace(/\{妳\|你\}/g, '{你}');   // v202：FLIP_IDS 這幾位（flip.js）在女主角這邊是男的，別人對他們說的「你」不要再變成「妳」
       s = s.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (f ? b : a));
       if (typeof G !== 'undefined' && G) s = s.replace(/\{P\}/g, G.playerName);
       if (s.indexOf('{你}') >= 0) { s = s.replace(/\{你\}/g, '\u0001'); keep = true; }

@@ -9669,7 +9669,7 @@ const Idle55 = {
     if (seat) { Move191.upper(g, spr, x0 - 6, y0 - 18 + ly, 0, hy, Move191.gust(t, s)); return true; }
     const sx = x0 - 6, sy = y0 - 18 + (R(p.y) || 0);
     g.fillStyle = p.shadow ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.25)';
-    g.fillRect(x0 - 4, y0 - 1, 8, 2);
+    if (!e.look.noshade) g.fillRect(x0 - 4, y0 - 1, 8, 2);
     if (e.flip) { g.save(); g.translate(x0 * 2, 0); g.scale(-1, 1); }
     if (p.tap) {
       const L = p.tap === 'L' ? 1 : 0, Rr = p.tap === 'R' ? 1 : 0;
@@ -10321,7 +10321,7 @@ Object.assign(Act55, {
     const cuffCol = look.accent || shade55(cloth, 0.24);
     const d = {
       g, e, t, k, p, look, cx, fy, v: e.v55 || A.def || null,
-      skin: look.skin || '#f6d3b3', cloth, sleeve, hair: look.hair || '#2b2230',
+      skin: look.hand || look.skin || '#f6d3b3', cloth, sleeve, hair: look.hair || '#2b2230',
       f: put(cx, fy), u: put(ux, uy), h: put(hx, hy),
       al(v) { g.globalAlpha = Math.max(0, Math.min(1, v)); },
       ln(c, a0, b0, a1, b1, base) {
@@ -10354,7 +10354,7 @@ Object.assign(Act55, {
     const lie = !!A.lie, inv = !!A.inv, sit = A.sit || '';
     // 影子
     g.fillStyle = lie ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.26)';
-    g.fillRect(cx - (lie ? 7 : sit ? 6 : 4), ey - 1, lie ? 14 : sit ? 12 : 8, 2);
+    if (!look.noshade) g.fillRect(cx - (lie ? 7 : sit ? 6 : 4), ey - 1, lie ? 14 : sit ? 12 : 8, 2);
     g.save();
     if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
     try {

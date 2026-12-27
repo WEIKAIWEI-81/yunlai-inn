@@ -73,8 +73,9 @@ const NG_ING_SRC = {
 
 // ---------------- 傳聞與解鎖 ----------------
 MAP_RUMORS.r_guixu = { month: 4, src: ['lodger', 'market'], text: '東海最東邊，海水是往下流的。漁人管那裡叫「歸墟」，天下的水都流進那個海眼裡。海眼邊上有座燈塔，燈從來沒熄過。' };
-MAP_RUMORS.r_jing = { month: 1, src: ['story'], text: '白衣客說，他是一面碎掉的鏡子，另一半掉進了「鏡淵」。那裡的每一面鏡子都映著某個人後悔的事。最深處住著一頭會倒轉時光的「千悔魘」。' };
+MAP_RUMORS.r_jing = { month: 1, src: ['story'], text: '白衣客說，{她|他}是一面碎掉的鏡子，另一半掉進了「鏡淵」。那裡的每一面鏡子都映著某個人後悔的事。最深處住著一頭會倒轉時光的「千悔魘」。' };
 NG_RUMORS.push('r_guixu', 'r_jing');
+GenderText.add(MAP_RUMORS);
 SECRETS.area.guixu = { rumor: 'r_guixu', ng: true, conds: [{ text: '取得「海眼羅盤」（派夥伴到「蓬萊外島」採集）', ok: () => !!G.dungeon.flags.mapGuixu }, { text: '名聲 2600', ok: () => G.rep >= 2600 }] };
 SECRETS.area.jing = { rumor: 'r_jing', ng: true, conds: [{ text: '時光碎片 3 片（支線「輪迴客」）', ok: () => typeof ER !== 'undefined' && ER.shards() >= 3 }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] };
 LOC_MAPS.isle = { rumor: 'r_guixu', flag: 'mapGuixu', name: '海眼羅盤' };
@@ -265,9 +266,9 @@ Object.assign(EX_EVENTS, {
 const NG_MATES = ['haire', 'mohui'];
 Object.assign(LOOKS, {
   haire: { skin: '#f0dcd0', hair: '#2a4a5a', style: ['long'], acc: '#60e0d0', cloth: '#3a6a7a', clothS: '#24485a', accent: '#f0d070', pants: '#1a3040' },
-  mohui: { skin: '#f4e4d8', hair: '#c8d0e8', style: ['long'], acc: '#a080d0', cloth: '#f0f0f4', clothS: '#c8c8d8', accent: '#a080d0', pants: '#9a98b8' },
+  mohui: { ...FLIP.mohui.f.look },   // 性別跟主角相反，兩套長相在 flip.js
 });
-if (typeof NPCS !== 'undefined' && NPCS.wanderer) NPCS.wanderer.look = LOOKS.mohui;
+if (typeof NPCS !== 'undefined' && NPCS.wanderer) Object.defineProperty(NPCS.wanderer, 'look', { configurable: true, enumerable: true, get: () => LOOKS.mohui });   // 還沒報上名字的那位也是莫回，長相跟著換
 Object.assign(COMPANIONS, {
   haire: {
     name: '海若', title: '歸墟守燈人', lv: 92, attr: { cook: 44, speed: 74, charm: 62, str: 66 }, salary: 180, likes: ['鮮', '清'], spec: { cu: ['蓬海'], cat: ['湯羹'] },
@@ -276,7 +277,7 @@ Object.assign(COMPANIONS, {
   },
   mohui: {
     name: '莫回', title: '鏡中客', lv: 95, attr: { cook: 36, speed: 86, charm: 84, str: 58 }, salary: 0, likes: ['甜', '醇'], spec: { cu: ['煙水'], cat: ['點心'] },
-    bio: '一面古鏡化成的白衣客。很久以前，他替一位後悔的掌櫃把時光倒回去，一次又一次，倒到自己碎成兩半。現在他說只想看看「往前走」是什麼樣子。月俸：一塊擦鏡布。',
+    bio: FLIP.mohui.f.bio,
     chat: ['別太常回頭。這句話我常拿來說自己，今天借你用。', '客人照鏡子整理衣冠的時候，我都會偷偷幫他們把頭髮撥好。', '少掌櫃，你袖子快沾到湯了。我在鏡子裡先看到的。', '鏡子照出來的，都是剛才的你。站在櫃檯就不一樣了，每天都有新的客人進來。', '月俸？擦鏡布就好。要軟一點的。'],
   },
 });
@@ -333,8 +334,8 @@ Object.assign(EPILOGUES, {
 Object.assign(EPI_TIERS, {
   haire: { low: '也許在某個起霧的早上，海若會留下一盞燈，回到歸墟去。燈塔的燈應該會再亮起來，只是塔上恐怕沒有人再揮手了。', mid: '海若往後大概還是每天傍晚在客棧門口點燈。她說，岸上的燈比海上的好點，點燈的時候，背後有人在吵吵鬧鬧。',
     love: '海若說她不回燈塔了，歸墟的燈想交給後來的守燈人，她自己的燈就掛在雲來客棧門口。往後每天晚上，她應該都會提著火摺子，等你打烊，兩個人一起點。' },
-  mohui: { low: '說不定哪天早上，櫃檯後的鏡子就空了，鏡面上只留著一行字：「麵在鍋裡，趁熱。」', mid: '莫回應該還是會站在櫃檯後面，替每一位客人照出最好的樣子。衣領歪了的，頭髮亂了的，他都會偷偷撥正。',
-    love: '莫回會做麵、會算帳，還會在你嘆氣的時候把算盤搶走。往後的日子鏡子照不出來。他說那就兩個人一起走過去看。' },
+  mohui: { low: '說不定哪天早上，櫃檯後的鏡子就空了，鏡面上只留著一行字：「麵在鍋裡，趁熱。」', mid: '莫回應該還是會站在櫃檯後面，替每一位客人照出最好的樣子。衣領歪了的，頭髮亂了的，{她|他}都會偷偷撥正。',
+    love: '莫回會做麵、會算帳，還會在你嘆氣的時候把算盤搶走。往後的日子鏡子照不出來。{她|他}說那就兩個人一起走過去看。' },
 });
 
 // 投宿：打倒頭目的隔天早上，有空房才住進來；晚上去找他們交談
@@ -345,8 +346,8 @@ Object.assign(LEGENDS, {
     ['player', '好。以後打烊，最後一盞燈留給妳。'], ['narr', '歸墟守燈人海若加入了！']],
     no: [['haire', '這間店的燈還太少了。'], ['haire', '海上的船，要很遠就看得見燈才行。等這裡成了「大客棧」，再讓我留下來吧。']] },
   mohui: { arrive: 1, need: () => G.innLevel >= 5, needText: '客棧升到第五級「天下名樓」',
-    intro: [['narr', '一大早，櫃檯後面的鏡面起了一圈漣漪。你一回頭，他已經坐在角落了，跟那天一樣，面前擺著一杯涼掉的茶。'], ['wanderer', '鏡子的另一半，找回來了。謝謝你。'], ['wanderer', '那位掌櫃的悔恨也散了。接下來要做什麼，我不知道。'], ['wanderer', '我可以在這裡住幾天嗎？不必回頭的客棧，我想看看是什麼樣子。'],
-    ['player', '住多久都行。不過你的茶每次都放到涼，這回我先替你換一杯滾燙的。'], ['narr', '白衣客住了下來。等他住上一兩天，晚上再去和他談談。']],
+    intro: [['narr', '一大早，櫃檯後面的鏡面起了一圈漣漪。你一回頭，{她|他}已經坐在角落了，跟那天一樣，面前擺著一杯涼掉的茶。'], ['wanderer', '鏡子的另一半，找回來了。謝謝你。'], ['wanderer', '那位掌櫃的悔恨也散了。接下來要做什麼，我不知道。'], ['wanderer', '我可以在這裡住幾天嗎？不必回頭的客棧，我想看看是什麼樣子。'],
+    ['player', '住多久都行。不過{妳|你}的茶每次都放到涼，這回我先替{妳|你}換一杯滾燙的。'], ['narr', '白衣客住了下來。等{她|他}住上一兩天，晚上再去和{她|他}談談。']],
     yes: [['mohui', '這幾天我站在櫃檯後面，看著客人一個一個進來、一個一個離開。'], ['mohui', '他們沒有一個人想回到昨天。我看了一天，第二天又看了一天。'], ['mohui', '我叫「莫回」，那位掌櫃替我取的名字。他自己做不到不回頭，就把這兩個字給了我。'], ['mohui', '讓我留下來吧。我想替他好好往前走一次。'], ['narr', '鏡中客莫回加入了！']],
     no: [['wanderer', '這裡很好。離「不必回頭」，還差一點。'], ['wanderer', '那位掌櫃的客棧，曾經是天下第一的名樓。等這裡也成了「天下名樓」，我就留下來。']] },
 });

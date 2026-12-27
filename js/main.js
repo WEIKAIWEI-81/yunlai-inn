@@ -388,7 +388,7 @@ const Game = {
     const rank = (id) => (G.partner === id ? 1000 : 0) + (G.companions[id] ? G.companions[id].aff : -1);
     const eps = ids.sort((a, b) => rank(b) - rank(a)).map(id => {
       const e = Story.epilogue(id); if (!e) return '';
-      return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff, G.companions[id].affx || 0) : ''}<br>${e.text}</div></li>`;
+      return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff, G.companions[id].affx || 0) : ''}<br>${Gender.tx(e.text, 'narr')}</div></li>`;
     }).join('');
     const mains = QUESTS.filter(q => q.kind === 'main').map(q => `<li><b>${q.name}</b> <span class="q-st done ${MR[q.id]}">${RESULT_NAME[MR[q.id]]}</span><br>${q.endText[MR[q.id]]}</li>`).join('');
     // v123：三周目才有的支線（q.c3）沒開始就不列

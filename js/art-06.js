@@ -264,7 +264,7 @@ const Title55 = {
       const img = phase === 1 ? spr.walk : phase === 3 ? (spr.walk2 || spr.walk) : spr.idle;
       const bob = phase % 2;
       const x = Math.round(e.x), y = Math.round(e.y);
-      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - 4, y - 1, 8, 2);
+      if (!e.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - 4, y - 1, 8, 2); }
       if (e.flip) { g.save(); g.translate(x * 2, 0); g.scale(-1, 1); }
       g.drawImage(img, x - 6, y - 18 - bob);
       if (e.wprop) Act55.carry(g, e, bob);

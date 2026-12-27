@@ -30,7 +30,8 @@ const PX = {
       for (let x = 0; x < w; x++) {
         const ch = rows[y][x];
         if (ch === '.' || ch === ' ' || !pal[ch]) continue;
-        g.fillStyle = pal[ch];
+        // 手跟臉不同顏色的人（look.hand：血手廚魔）：12×18 的全身圖，只有垂手的那兩欄換色
+        g.fillStyle = pal.hand && ch === 's' && w === 12 && h === 18 && y > 10 && y < 14 && (x === 2 || x === 9) ? pal.hand : pal[ch];
         g.fillRect(x, y, 1, 1);
       }
     }

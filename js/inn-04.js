@@ -920,27 +920,61 @@ const Draw64 = (() => {
     if (!bare) return getCharSprite(look).idle;
     const key = JSON.stringify(look);
     const ROOM_HATS101 = ['hat', 'scholarcap', 'cap', 'wusha', 'hood', 'veil'];   // v101：新的帽子在房裡也摘下來
-    if (!sprCache.has(key)) sprCache.set(key, getCharSprite(Object.assign({}, look, { style: (look.style || ['short']).filter(s => !ROOM_HATS101.includes(s)) })).idle);
+    if (!sprCache.has(key)) {
+      const st = look.style || ['short'], left = st.filter(s => !ROOM_HATS101.includes(s));
+      sprCache.set(key, getCharSprite(Object.assign({}, look, { style: left }, left.length < st.length ? { bare: true } : null)).idle);   // bare：照概念圖整張畫的人也把帽子摘下來
+    }
     return sprCache.get(key);
   };
   const setOf = (look) => (look ? getCharSprite(look) : null);   // 待機和走路的畫格
-  // v135：背影（站在窗邊往外看）：頭上的臉、眼睛換成頭髮的顏色；光頭就換成膚色
+  // v135：背影（站在窗邊往外看）。2026-12-27 重寫：左右對調，臉換成頭髮，領口、衣襟、胸前的花紋都拿掉，
+  // 只留兩側的衣料、腰帶和下襬，長髮垂到背上。背後另外有東西的人（行囊、狐尾、罩衫）寫在 CHAR_ROWS 的 back：'.' 照自動的，'_' 清掉
   const backCache = new Map();
+  const BACK_FAM = { c: 'LcCK', b: 'BbDD', a: 'gaAA', p: 'FpPP', w: 'wwWW', v: 'vvVV', t: 'ttTT', h: 'HhZZ', s: 'ssSS' };   // 亮、本色、暗、最暗
+  const famOf = (ch) => Object.keys(BACK_FAM).find(k => BACK_FAM[k].includes(ch));
+  // 左右對調以後光還是從左邊來：同一列有亮有暗的料子，亮暗也跟著換；整列只有一種深淺的不動
+  const flipRow = (r) => r.split('').reverse().map((ch, x, a) => { const f = BACK_FAM[famOf(ch)]; if (!f) return ch; const lit = a.includes(f[0]), dim = f[0] !== f[1] && (a.includes(f[2]) || a.includes(f[3])); return !lit || !dim ? ch : ch === f[0] ? f[2] : ch === f[1] ? ch : f[0]; });
+  const BACK_SPAN = { 10: [4, 7], 11: [3, 8], 12: [3, 8], 13: [3, 8], 14: [3, 8], 15: [2, 9], 16: [2, 9] };   // 每一列衣服的左右邊界
+  const backGrid = (look) => {
+    const st = look.style || [], bald = st.includes('bald'), two = st.includes('split') || st.includes('splitF');   // split、splitF：莫回男女兩版，頭髮一半黑一半白
+    const spec = typeof Char43 !== 'undefined' && look.spec && Char43.CHAR_ROWS[look.spec];
+    const rows = buildCharGrid(look, false).map(flipRow);
+    const hair = (x) => (two ? (x < 6 ? 'h' : 'a') : bald ? (x > 7 ? 'S' : 's') : x > 7 ? 'Z' : 'h');
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 12; x++) {
+      const ch = rows[y][x];
+      if ('sSmeEy'.includes(ch) || (y > 5 && 'wvV'.includes(ch) && ch !== '.') || (y > 5 && y < 9 && x > 2 && x < 9 && ch === 'o')) rows[y][x] = hair(x);
+      else if (ch === 'd' && !bald) rows[y][x] = 'q';
+      else if (ch === 'r') rows[y][x] = 'a';   // 額前的寶石
+      if (st.includes('goggles') && (y === 4 || y === 5) && 'TtgaA'.includes(ch)) rows[y][x] = y === 5 ? 'T' : hair(x);   // 護目鏡背後只有一條皮帶
+      if (st.includes('splitF') && y === 5 && 'vV'.includes(ch)) rows[y][x] = 'V';   // 銀帶在腦後是一整條
+    }
+    const skirt = !'.o'.includes(rows[16][5]) || !'.o'.includes(rows[16][6]);
+    let body = 'c';
+    for (let y = 10; y < (skirt ? 17 : 16); y++) {
+      const [l, r] = BACK_SPAN[y], cells = rows[y].slice(l, r + 1).map(famOf);
+      let f = cells[0] === cells[cells.length - 1] ? cells[0] : 'c';   // 兩側的衣料會繞到背後
+      if (y === 11) body = f = f && f !== 'h' ? f : 'c';
+      if (y === 12) f = body;
+      if (y === 13) { const n = {}; for (const k of cells) if (k) n[k] = (n[k] || 0) + 1; f = Object.keys(n).sort((p, q) => n[q] - n[p])[0]; }   // 腰帶：這一列最多的那種料子
+      if (!f || (f === 'h' && y === 10)) f = 'c';
+      for (let x = l; x <= r; x++) { const k = (x - l) / (r - l); rows[y][x] = BACK_FAM[f][k < 0.3 ? 0 : k < 0.65 ? 1 : k < 0.99 || y < 15 ? 2 : 3]; }
+    }
+    if (st.includes('long')) {   // 長髮蓋在背上，最後一列收窄
+      const has = (y) => [0, 1, 10, 11].some(x => 'hHZa'.includes(rows[y][x]) && (rows[y][x] !== 'a' || two));
+      let y = 10;
+      if (has(9)) { rows[9][2] = hair(2); rows[9][9] = hair(9); }
+      for (; y < 13 && has(y); y++) for (let x = y === 12 ? 3 : 2; x <= (y === 12 ? 8 : 9); x++) rows[y][x] = hair(x);
+      for (let x = 4; x < 8; x++) rows[y][x] = two ? hair(x) : x < 6 ? 'h' : 'Z';
+    }
+    if (spec && spec.back) for (const y in spec.back) [...spec.back[y]].forEach((ch, x) => { if (ch !== '.') rows[y][x] = ch === '_' ? '.' : ch; });
+    return rows.map(r => r.join(''));
+  };
   const backOf = (look) => {
     if (!look) return null;
     const key = JSON.stringify(look);
     if (backCache.has(key)) return backCache.get(key);
     let c = null;
-    try {
-      const bald = (look.style || []).includes('bald');
-      const rows = buildCharGrid(look, false).map(r => r.split(''));
-      for (let y = 0; y < 10; y++) for (let x = 0; x < 12; x++) {
-        const ch = rows[y][x];
-        if ('sSmeEyw'.includes(ch)) rows[y][x] = bald ? 's' : 'h';
-        else if (ch === 'd' && !bald) rows[y][x] = 'q';
-      }
-      c = PX.fromRows(rows.map(r => r.join('')), charPalette(look));
-    } catch (e) { c = sprOf(look); }
+    try { c = PX.fromRows(backGrid(look), charPalette(look)); } catch (e) { Dbg.err(e, '背影'); c = sprOf(look); }
     backCache.set(key, c);
     return c;
   };
@@ -1732,14 +1766,14 @@ const Draw64 = (() => {
     atWindow(g, p, t) {
       const s = backOf(p.look); if (!s) return;
       const cx = 48, fy = 28, k = (t % 7) / 7, dx = k > 0.6 && k < 0.85 ? 1 : 0;
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      if (!p.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2); }
       g.drawImage(s, cx - 6 + dx, fy - 18);
     },
     // —— v135：站在床和桌子中間（伸懶腰、練拋球） ——
     stand(g, T, p, t) {
       const d = p.d, cx = 40, fy = 41, sk = skinOf(p.look), s = sprOf(p.look);
       if (!s) return;
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      if (!p.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2); }
       if (d === 'boxing') { D.boxing(g, p, s, cx, fy, sk, t); return; }   // v161
       if (d === 'juggle') {
         g.drawImage(s, cx - 6, fy - 18);
@@ -1869,7 +1903,7 @@ const Draw64 = (() => {
       else { x = x0; moving = false; dir = -1; }
       const cx = Math.round(x), fy = 63;
       const fr = moving ? [S.walk || S.idle, S.idle, S.walk2 || S.walk || S.idle, S.idle][Math.floor(t * 6) % 4] : S.idle;
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2);
+      if (!p.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(cx - 4, fy - 1, 8, 2); }
       g.save();
       try {
         if (dir < 0) { g.translate(cx * 2, 0); g.scale(-1, 1); }

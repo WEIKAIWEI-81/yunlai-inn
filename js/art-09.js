@@ -2643,7 +2643,7 @@ const Seat214 = {
       g.save();
       try {
         g.globalAlpha = al;
-        if (!s.hang) { g.fillStyle = 'rgba(0,0,0,0.24)'; g.fillRect(sx - 4, py - 1, 8, 2); }
+        if (!s.hang && !look.noshade) { g.fillStyle = 'rgba(0,0,0,0.24)'; g.fillRect(sx - 4, py - 1, 8, 2); }
         flipAt(sx, face);
         g.drawImage(img, 0, 13, 12, 5, sx - 6, py - 5 + drop, 12, 5 - drop);
         g.drawImage(img, 0, 0, 12, 14, sx - 6, py - 18 + drop, 12, 14);
@@ -2657,7 +2657,7 @@ const Seat214 = {
     g.save();
     try {
       g.globalAlpha = al;
-      if (!s.hang) {
+      if (!s.hang && !look.noshade) {
         g.fillStyle = 'rgba(0,0,0,0.22)';
         if (s.k === 'floor') g.fillRect(x - 6, sole - 1, 12, 2);
         else if (s.k === 'side') g.fillRect(x + (f > 0 ? -4 : -6), sole - 1, 10, 2);

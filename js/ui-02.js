@@ -658,6 +658,29 @@ const Night42 = {
 //  （載入順序：… → v42aff → v42inn）
 // ============================================================
 
+// 作者 2026-12-27（「閒聊符號改成更像素的方式」）：✦ 和月亮改用點陣圖畫，不用字型裡的符號
+//   gold 有話要說、ens 共同支線、moon 還在睡、lite 頭像列紅底上的；bubble 是頭上的泡泡，一點跟場景的一點一樣大
+const Mark42 = {
+  STAR: ['...d...', '...m...', '..mhm..', 'dmhhhmd', '..mhm..', '...m...', '...d...'],
+  MOON: ['..mmm..', '.mh....', 'mh.....', 'mh.....', 'mhh...m', '.mmhhm.', '..mmm..'],
+  PAL: {
+    gold: { d: '#8a3a08', m: '#d0700c', h: '#ffc83c' }, ens: { d: '#1c3f80', m: '#2f70c0', h: '#8accff' },
+    moon: { m: '#4a5fa8', h: '#93a6ea' }, lite: { d: '#ffd060', m: '#ffeaa0', h: '#ffffff' },
+  },
+  _u: {},
+  url(key, rows, pal) { return Mark42._u[key] || (Mark42._u[key] = PX.fromRows(rows, pal).toDataURL()); },
+  // 夜卡按鈕、頭像列上的小圖
+  star(kind) {
+    const src = Mark42.url(kind, kind === 'moon' ? Mark42.MOON : Mark42.STAR, Mark42.PAL[kind]);
+    return `<img class="mq-star${kind === 'moon' ? ' mq-moon' : ''}" src="${src}" alt="">`;
+  },
+  // 頭上的泡泡：11×13 點，圓角、下面有小尖角，中間是同一顆星
+  bubble(kind) {
+    const rows = ['.kkkkkkkkk.', 'kwwwwwwwwwk', ...Mark42.STAR.map((r) => 'kw' + r.replace(/\./g, 'w') + 'wk'), 'ksssssssssk', '.kkkwwwkkk.', '....kwk....', '.....k.....'];
+    return `<img src="${Mark42.url('b:' + kind, rows, { k: '#2a1a14', w: '#fff8e6', s: '#e8d0a0', ...Mark42.PAL[kind] })}" alt="">`;
+  },
+};
+
 const Inn42 = {
   DOOR: { x: 34, y: 162, dx: 14 },
   sig: '',
@@ -700,7 +723,8 @@ const Inn42 = {
     // v161（作者 2026-12-20：「明明有閒聊事件但頭上沒顯示出符號」）：原本用 State.apOK（跟住客交談的時限 23:00），
     //   夥伴其實聊到 01:00 都可以（State.mateOK，也看有沒有睡著），夜卡的 ✦ 照這個掛（MateQuest.decorate），頭上的跟著一樣
     if (!State.mateOK(id) || (G.chattedToday && G.chattedToday[id])) return null;
-    try { return MateQuest.mark(id); } catch (e) { return null; }
+    // 作者 2026-12-27：共同支線（夜卡上是藍色的星）輪到這個人的時候，頭上也要有
+    try { return MateQuest.mark(id) || (Ens.readyFor(id) ? 'ens' : null); } catch (e) { Dbg.err(e, 'v42inn'); return null; }
   },
   name(id) { try { return State.name(id); } catch (e) { return COMPANIONS[id] ? COMPANIONS[id].name : ''; } },
   // v147：來訪的人照劇情在哪裡：'room' 住在樓上的客房、'out' 客棧門外、{x, y} 大堂裡的某處、null 就站在門內
@@ -746,7 +770,7 @@ const Inn42 = {
   rebuild() {
     const l = Inn42.layer(); if (!l || !Inn42.on()) return;
     const list = (Game.idleWorkers || []).filter(e => e && e.id && !e.moving && e.x < SCENE.F2 && Inn42.settled(e));
-    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) ? 'm' : ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
+    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) || ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
     if (sig === Inn42.sig && l.childElementCount) return;
     Inn42.sig = sig;
     const pct = (v, n) => (v / n * 100).toFixed(2) + '%';
@@ -760,7 +784,7 @@ const Inn42 = {
       const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
       const box = `<button class="p42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y + 1, 180)}"></button>`;
       const bub = vis ? `<button class="m42 vis" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">來訪</button>`
-        : m ? `<button class="m42" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">✦</button>` : '';
+        : m ? `<button class="m42 px42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(Math.round(e.x) + 0.5, 320)};top:${pct(Math.round(e.y) - 18, 180)}">${Mark42.bubble(m === 'ens' ? 'ens' : 'gold')}</button>` : '';
       return box + bub;
     }).join('');
   },

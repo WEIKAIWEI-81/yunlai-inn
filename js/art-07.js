@@ -133,6 +133,7 @@ const Stance85 = {
       const ch = base[y][x]; if (ch === '.') continue;
       out[y][x + 2 - ((legs === 'wide' || legs === 'crouch') && x < 6 ? 1 : 0)] = ch;   // 跨開：左腳往外一格
     }
+    if (out[16][7] === '.' && base[16][5] !== '.' && !'.k'.includes(base[16][6])) out[16][7] = out[16][8];   // 長裙的下襬跨開時補上中間那一格（中間本來就開衩的不補）
     for (let y = 15; y >= 0; y--) for (let x = 0; x < 12; x++) {
       const ch = base[y][x]; if (ch === '.') continue;
       if (y + dy <= 17) out[y + dy][x + 2 + (y < 13 ? dx : 0)] = ch;
@@ -8014,7 +8015,7 @@ const Stage140 = (function () {
           if (img) {
             const k = Math.min(1, (e.poseT || 0) / 0.25), f = flip ? -1 : 1;
             if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
-            g.fillStyle = 'rgba(0,0,0,0.25)';
+            g.fillStyle = e.look.noshade ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.25)';
             if (e.pose === 'lie') {
               g.fillRect(x - (f > 0 ? 2 : 16), y - 1, 18, 2);
               g.translate(x, y - R(5 * k)); g.rotate(f * k * Math.PI / 2); if (flip) g.scale(-1, 1);

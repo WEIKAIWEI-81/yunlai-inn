@@ -19,6 +19,20 @@ Object.assign(HAIR_STYLES, {
   turban: [[1, 0, '...oooooo...'], [2, 0, '..oaaaaaao..'], [3, 0, '.oaaAaaaaao.'], [4, 0, '.oaAabbaAao.'], [5, 0, '.oAaaaaaaAo.']],
   // 陰陽髮：左半邊換成另一個顏色（放在 long 後面，連垂下來的那一綹一起換）
   split: [[3, 3, 'aaa'], [4, 2, 'aaaa'], [5, 2, 'aAAa'], [6, 1, 'aaa'], [7, 1, 'a'], [8, 1, 'a'], [9, 1, 'a'], [10, 1, 'a'], [11, 1, 'a'], [12, 1, 'aa']],
+  // 莫回女版：中分的長直髮，左邊黑、右邊白，一路垂到裙子上（放在 long 後面）
+  splitF: [
+    [3, 3, 'aAahHh'], [4, 2, 'aAaahHhZ'], [5, 1, 'aaA....hhh'], [6, 1, 'aa......hh'],
+    [7, 1, 'a........h'], [8, 1, 'a........h'], [9, 1, 'a........h'], [10, 1, 'a........h'], [11, 1, 'a........h'],
+    [12, 0, 'oas......sho'], [13, 0, 'oa........ho'], [14, 0, 'oa........Zo'], [15, 0, '.o........o.'],
+  ],
+  // 額頭一圈銀帶，正中嵌一面小圓鏡
+  mirrorband: [[5, 2, 'VVVvvVVV'], [6, 5, 'VV']],
+  // 及頸短髮：兩邊包住臉，髮尾往外翹一點
+  bob: [
+    [6, 0, 'oh........ho'], [7, 0, 'oh........ho'], [8, 0, 'oh........Zo'], [9, 0, 'ohh......hZo'], [10, 0, '.oo......oo.'],
+  ],
+  // 別在耳邊的小沙漏髮飾
+  glasspin: [[3, 8, 'AAA'], [4, 8, 'hwh'], [5, 8, 'Zah'], [6, 8, 'AAA']],
   // 三角頭巾：只包頭頂，瀏海露在外面
   kerchief: [[2, 0, '...oooooo...'], [3, 0, '..oaaaaaao..'], [4, 0, '.oaaaaaaaao.']],
   // 側邊一條麻花辮，辮尾綁著髮繩
@@ -66,73 +80,120 @@ Object.assign(HAIR_STYLES, {
   chefribbon: [[2, 0, '...owwwwo...'], [3, 0, '..owWwwWwo..']],
 });
 
+// 夥伴的髮型和帽子（形狀寫在上面的 HAIR 表）。衣服、髮色在下面的 LOOKS_CG，每個人的樣子以那邊為準
 const LOOKS30 = {
-  // 莫回：一面碎成兩半的鏡子——黑白各半的長髮、深色長袍（原本和劍無歸一樣是白髮白衣）
-  mohui:    { hair: '#eef0fa', style: ['long', 'split'], acc: '#221c34', cloth: '#2c2646', clothS: '#1a1630', accent: '#c8d0e8', pants: '#15122a' },
+  // 莫回的男女兩套長相都寫在 flip.js
   // 海老大：紅頭巾、獨眼罩（原本和鐵山一樣是頭帶加鬍子）
-  hailao:   { style: ['bandana', 'beard', 'eyepatch'], acc: '#b83030' },
+  hailao:   { style: ['bandana', 'beard', 'eyepatch'] },
   // 甜姑：白頭巾、側邊麻花辮（原本和阿蓮一樣是髮髻加花）
-  tiangu:   { hair: '#7a4a2a', style: ['kerchief', 'sidebraid'], acc: '#fff4f6', accent: '#e05080' },
+  tiangu:   { style: ['kerchief', 'sidebraid'] },
   // 金鈴：金衣、綁鈴鐺的雙馬尾（原本和柳如煙、瑤光一樣是長髮加花，又和紅綃一樣穿紅）
-  jinling:  { style: ['twintails'], acc: '#f0c060', cloth: '#e8c040', clothS: '#b89020', accent: '#c03a2a', pants: '#7a2a20' },
+  jinling:  { style: ['twintails'] },
   // 柳如煙：長髮盤髻、橫插一支金簪
-  ruyan:    { style: ['long', 'bun', 'pin'], acc: '#f0d070' },
+  ruyan:    { style: ['long', 'bun', 'pin'] },
   // 瑤光：頭頂一圈星環
-  yaoguang: { style: ['long', 'halo'], acc: '#f0e080' },
+  yaoguang: { style: ['long', 'halo'] },
   // 姜鐵兒：額頭上推著打鐵用的護目鏡（原本和蘇嵐一樣是馬尾加頭帶）
-  tie:      { style: ['ponytail', 'goggles'], acc: '#70c8e0' },
+  tie:      { style: ['ponytail', 'goggles'] },
   // 鍾晚：長髮加兩個小髻（原本和顧曲、海若一樣只有長髮）
   zhongwan: { style: ['long', 'twinbuns'] },
   // 顧曲：束髮、金色抹額
   guqu:     { style: ['long', 'topknot', 'headband'] },
-  // 艾山：沙海白羽纏頭巾、赤紅金邊西域袍（和胡商客人徹底拉開）
-  aishan:   { style: ['turbanfeather', 'beard'], acc: '#f8f0dc', cloth: '#b84030', clothS: '#88281c', accent: '#f0c040', pants: '#4a2820' },
+  // 艾山：插白羽的纏頭巾（和胡商客人拉開）
+  aishan:   { style: ['turbanfeather', 'beard'] },
   // 血手廚魔：暗紅色的高帽
-  xueshou:  { style: ['long', 'toque'], acc: '#4a1420' },
-  // 雲生（男少掌櫃）：高束金帶少年髮髻、亮青藍金邊掌櫃袍（和衛清商及路人拉開）
-  player:   { style: ['innknot'], acc: '#e8b848', cloth: '#3e6896', clothS: '#2a4c74', accent: '#f0c448', pants: '#322620' },
+  xueshou:  { style: ['long', 'toque'] },
+  // 雲生（男少掌櫃）：高束金帶的少年髮髻（和衛清商、路人拉開）
+  player:   { style: ['innknot'] },
   // 白墨：竹青白儒袍、儒生青玉軟巾配垂帶（和玄塵、書生客人拉開）
-  mo:       { hair: '#222838', style: ['scholarribbon'], acc: '#3a5878', cloth: '#dce8dc', clothS: '#a6bca8', accent: '#3e6480', pants: '#3a4a58' },
-  // 玄塵：天青金黃道袍、蓮花金玉小道冠插白玉簪（和白墨、雲生、道士客人拉開）
-  xuan:     { hair: '#2a2234', style: ['daoguan'], acc: '#f0d868', cloth: '#3c68bc', clothS: '#284a8e', accent: '#f8dc58', pants: '#242c44' },
+  mo:       { style: ['scholarribbon'] },
+  // 玄塵：金色小道冠，穿黑白太極袍（作者 2026-12-27：藍袍跟男女主角太像）
+  xuan:     { style: ['daoguan'] },
   // 劍無歸：銀白長髮半束精鋼銀冠與深藍飄帶、霜白深墨藍交領劍仙袍（和白衣劍客、仙翁、食仙拉開）
-  yan:      { hair: '#eef2fa', style: ['long', 'swordhair'], acc: '#7098c8', cloth: '#e8eef8', clothS: '#b4c2d8', accent: '#34588a', pants: '#3a465c' },
+  yan:      { style: ['long', 'swordhair'] },
   // 阿蓮：髮髻加雪白廚娘束髮巾（和千金客人拉開）
-  lian:     { style: ['bun', 'chefribbon', 'flower'], acc: '#f06878', cloth: '#efe2c6', clothS: '#cbb896', accent: '#c84232' },
+  lian:     { style: ['bun', 'chefribbon', 'flower'] },
   // 白芷：俐落側辮配翠綠抹額、草藥綠白大夫袍（和白墨女版、路人大夫拉開）
-  baizhi:   { style: ['sidebraid', 'headband'], acc: '#38a070', cloth: '#d8eee2', clothS: '#a4cab6', accent: '#2e8858', pants: '#3a5448' },
+  baizhi:   { style: ['sidebraid', 'headband'] },
   // 孫婆婆：紫紅老茶婆棉襖配金簪（和槐伯、老奶奶客人拉開）
-  sunpo:    { style: ['bun', 'pin'], acc: '#f0d070', cloth: '#8e4468', clothS: '#662c4a', accent: '#f0c868' },
+  sunpo:    { style: ['bun', 'pin'] },
   // 槐伯：農人青綠頭巾配長鬚（和叔父、孫婆婆、秦老拉開）
-  laohuai:  { style: ['kerchief', 'beard'], acc: '#88aa58', cloth: '#687e3c', clothS: '#4a5e28', accent: '#d8b058' },
-  // 沈硯：加強捕快緋紅領飾（和墨羽拉開）
-  shenyan:  { accent: '#d83830' },
+  laohuai:  { style: ['kerchief', 'beard'] },
+  // 性別另一版的髮型
+  qing_m:   { style: ['topknot', 'headband'] },
+  mo_f:     { style: ['long', 'scholarribbon'] },
+  xuan_f:   { style: ['sidebraid', 'daoguan'] },
+  shenyan_f: { style: ['ponytail', 'hat'] },
   // 料理評審主審：戴烏紗官帽（和光頭慧明禪師拉開）
   judge:    { style: ['wusha', 'beard'], acc: '#6a1a1a' },
 };
-for (const id in LOOKS30) if (typeof LOOKS !== 'undefined' && LOOKS[id]) Object.assign(LOOKS[id], LOOKS30[id]);
-// 同步主角男版與性別翻轉夥伴（白墨、玄塵、沈硯）的男女雙版外觀，確保換性別與各動作一致
-if (typeof PLAYER_LOOKS !== 'undefined' && PLAYER_LOOKS.m) Object.assign(PLAYER_LOOKS.m, LOOKS30.player);
-if (typeof FLIP !== 'undefined') {
-  if (FLIP.mo) {
-    Object.assign(FLIP.mo.m.look, LOOKS30.mo);
-    Object.assign(FLIP.mo.f.look, LOOKS30.mo, { skin: '#f8dcc0', style: ['long', 'scholarribbon'] });
-  }
-  if (FLIP.xuan) {
-    Object.assign(FLIP.xuan.m.look, LOOKS30.xuan);
-    Object.assign(FLIP.xuan.f.look, LOOKS30.xuan, { skin: '#f8dcc0', style: ['sidebraid', 'daoguan'] });
-  }
-  if (FLIP.shenyan) {
-    Object.assign(FLIP.shenyan.m.look, LOOKS30.shenyan);
-    Object.assign(FLIP.shenyan.f.look, LOOKS30.shenyan);
-  }
-}
-// 同步踢館對手（甜姑、海老大、血手廚魔）的外觀，免得踢館時長得和夥伴版本不同
+// 照概念圖定的顏色（2026-12-27）。spec：帽子、頭髮、衣服整張畫在 art-04.js 的 CHAR_ROWS，同一個代號。
+// 上面 LOOKS30 的髮型還要留著：房裡摘下帽子、背影、頭髮飄動會用到。
+// 性別跟著主角變的人，另一個性別寫成 代號_m／代號_f；最後五位是劇情人物。
+const LOOKS_CG = {
+/*COLORS*/
+  player: { skin: '#f6d3b3', hair: '#2b2230', cloth: '#3e6896', clothS: '#2a4c74', accent: '#f0c448', acc: '#e8b848', pants: '#322620', spec: 'player' },   // 雲生（男主角）
+  player_f: { skin: '#f6d3b3', hair: '#2b2230', cloth: '#4a6a8a', clothS: '#38506a', accent: '#c8a050', acc: '#f094a0', pants: '#3a2a20', spec: 'player_f' },   // 雲裳（女主角）
+  lian: { skin: '#f6d3b3', hair: '#3b2a22', cloth: '#efe2c6', clothS: '#cbb896', accent: '#c84232', acc: '#f08c98', pants: '#6a4a3a', spec: 'lian' },   // 阿蓮
+  qing: { skin: '#f3cba8', hair: '#2b2230', cloth: '#5aa08a', clothS: '#3a7a6a', accent: '#e0e0d0', acc: '#2a8a7a', pants: '#2a3a3a', spec: 'qing' },   // 蘇嵐（女）
+  qing_m: { skin: '#e8b890', hair: '#2b2230', cloth: '#5aa08a', clothS: '#3a7a6a', accent: '#e0e0d0', acc: '#2a8a7a', pants: '#2a3a3a', spec: 'qing_m' },   // 蘇嵐（男）
+  mo: { skin: '#f6d3b3', hair: '#222838', cloth: '#dce8dc', clothS: '#a6bca8', accent: '#3e6480', acc: '#3a5878', pants: '#3a4a58', spec: 'mo' },   // 白墨（男）
+  mo_f: { skin: '#f8dcc0', hair: '#222838', cloth: '#dce8dc', clothS: '#a6bca8', accent: '#3e6480', acc: '#3a5878', pants: '#3a4a58', spec: 'mo_f' },   // 白墨（女）
+  miao: { skin: '#f8e0c0', hair: '#5aa040', cloth: '#a8d070', clothS: '#7aa050', accent: '#f0a0b0', acc: '#3a8a2a', pants: '#5a7a3a', spec: 'miao' },   // 青苗
+  shan: { skin: '#d39a72', hair: '#3b2a22', cloth: '#8a5a3a', clothS: '#6a4228', accent: '#c8a050', acc: '#8a2a2a', pants: '#3a2a20', spec: 'shan' },   // 鐵山
+  jiu: { skin: '#f8e0d0', hair: '#f0eef8', cloth: '#b82e3e', clothS: '#881e2c', accent: '#f0c060', acc: '#f0eef8', pants: '#6e1c28', spec: 'jiu' },   // 胡九娘
+  tie: { skin: '#f0c8a0', hair: '#5a2a1a', cloth: '#c86a3a', clothS: '#9a4a2a', accent: '#3a3a3a', acc: '#70c8e0', pants: '#4a3a2a', spec: 'tie' },   // 姜鐵兒
+  xuan: { skin: '#f6d3b3', hair: '#2a2234', cloth: '#f4f1ea', clothS: '#c8c4bc', accent: '#f0cc48', acc: '#30303c', pants: '#242430', spec: 'xuan' },   // 玄塵（男）
+  xuan_f: { skin: '#f8dcc0', hair: '#2a2234', cloth: '#f4f1ea', clothS: '#c8c4bc', accent: '#f0cc48', acc: '#30303c', pants: '#242430', spec: 'xuan_f' },   // 玄塵（女）
+  jinling: { skin: '#f6d3b3', hair: '#1a1418', cloth: '#e8c040', clothS: '#b89020', accent: '#c03a2a', acc: '#f0c060', pants: '#7a2a20', spec: 'jinling' },   // 金鈴
+  shenyan: { skin: '#efc39f', hair: '#1a1418', cloth: '#3a465c', clothS: '#263044', accent: '#c83630', acc: '#22222c', pants: '#1a1a1a', spec: 'shenyan' },   // 沈硯（男）
+  shenyan_f: { skin: '#f3cba8', hair: '#1a1418', cloth: '#3a465c', clothS: '#263044', accent: '#c83630', acc: '#22222c', pants: '#1a1a1a', spec: 'shenyan_f' },   // 沈硯（女）
+  ruyan: { skin: '#f6d3b3', hair: '#2b2230', cloth: '#7a5aa0', clothS: '#5a3a80', accent: '#f0e0a0', acc: '#f0d070', pants: '#4a3a5a', spec: 'ruyan' },   // 柳如煙
+  aishan: { skin: '#d39a72', hair: '#3b2a22', cloth: '#b84030', clothS: '#88281c', accent: '#f0c040', acc: '#f8f0dc', pants: '#4a2820', spec: 'aishan' },   // 艾山
+  baizhi: { skin: '#f6d8bc', hair: '#2b2230', cloth: '#d8eee2', clothS: '#a4cab6', accent: '#2e8858', acc: '#38a070', pants: '#3a5448', spec: 'baizhi' },   // 白芷
+  moyu: { skin: '#e8b890', hair: '#1a1418', cloth: '#4a5a34', clothS: '#34401f', accent: '#a07040', acc: '#c8b290', pants: '#3a2a1a', spec: 'moyu' },   // 墨羽
+  aniu: { skin: '#c8906a', hair: '#2a1a14', cloth: '#a08050', clothS: '#7a6038', accent: '#5a3a20', acc: '#e0e0d0', pants: '#4a3a28', spec: 'aniu' },   // 阿牛
+  sunpo: { skin: '#efc8a8', hair: '#d8d4cc', cloth: '#8e4468', clothS: '#662c4a', accent: '#f0c868', acc: '#b87848', pants: '#564034', spec: 'sunpo' },   // 孫婆婆
+  hongxiao: { skin: '#f8d8c0', hair: '#2a1018', cloth: '#d83a4a', clothS: '#a82838', accent: '#f0c040', acc: '#e04060', pants: '#b82838', spec: 'hongxiao' },   // 紅綃
+  xiaoqi: { skin: '#e8b890', hair: '#1a1410', cloth: '#e0a030', clothS: '#b07a18', accent: '#3a6ab0', acc: '#f0a020', pants: '#3a2a20', spec: 'xiaoqi' },   // 陸小七
+  qiushui: { skin: '#e8c0a0', hair: '#1a2028', cloth: '#5a8aa0', clothS: '#406878', accent: '#e0e0d0', acc: '#c8b070', pants: '#2a3a48', spec: 'qiushui' },   // 秋水
+  laohuai: { skin: '#d8a880', hair: '#b8b0a0', cloth: '#687e3c', clothS: '#4a5e28', accent: '#d8b058', acc: '#88aa58', pants: '#6b533e', spec: 'laohuai' },   // 槐伯
+  tiangu: { skin: '#f6d3b3', hair: '#7a4a2a', cloth: '#f0b0c0', clothS: '#d090a0', accent: '#e05080', acc: '#fff4f6', pants: '#c8b8a8', spec: 'tiangu' },   // 甜姑
+  hailao: { skin: '#d39a72', hair: '#3b2a22', cloth: '#3a6aa0', clothS: '#2a4a80', accent: '#f0f0f0', acc: '#b83030', pants: '#2a3a5a', spec: 'hailao' },   // 海老大
+  yan: { skin: '#f6dcc4', hair: '#eef2fa', cloth: '#e8eef8', clothS: '#b4c2d8', accent: '#34588a', acc: '#7098c8', pants: '#dce4f2', spec: 'yan' },   // 劍無歸
+  yaoguang: { skin: '#f8e4d8', hair: '#3a3268', cloth: '#ece6fa', clothS: '#c4b8e8', accent: '#7a6ad0', acc: '#f0e080', pants: '#5a4a8a', spec: 'yaoguang' },   // 瑤光
+  xiefu: { skin: '#b8c0c8', hair: '#6a7480', cloth: '#a07848', clothS: '#7a5830', accent: '#58d8e8', acc: '#4ab8c8', pants: '#4a3a28', spec: 'xiefu' },   // 謝夫
+  lubu: { skin: '#e0b08a', hair: '#1a1418', cloth: '#a02a2a', clothS: '#7a1a1a', accent: '#e0b040', acc: '#c8382c', pants: '#3a2a20', spec: 'lubu' },   // 呂布
+  haire: { skin: '#f0dcd0', hair: '#2a4a5a', cloth: '#3a6a7a', clothS: '#24485a', accent: '#e2be62', acc: '#8ecdc0', pants: '#1a3040', spec: 'haire' },   // 海若
+  mohui: { skin: '#f4e4d8', hair: '#eef0fa', cloth: '#2c2646', clothS: '#1a1630', accent: '#c8d0e8', acc: '#221c34', pants: '#15122a', spec: 'mohui' },   // 莫回（男）
+  mohui_f: { skin: '#f8e8de', hair: '#eef0fa', cloth: '#45407a', clothS: '#2e2a58', accent: '#c8d0e8', acc: '#2a2640', pants: '#2e2a58', spec: 'mohui_f' },   // 莫回（女）
+  zhongwan: { skin: '#f6e6d6', hair: '#3a2a3a', cloth: '#f2e8d0', clothS: '#cbb88e', accent: '#c8861a', acc: '#e8b84a', pants: '#c4b094', spec: 'zhongwan' },   // 鍾晚
+  guqu: { skin: '#f6e2d0', hair: '#1e1a2a', cloth: '#3a4a8a', clothS: '#283468', accent: '#f0d070', acc: '#7ad0f0', pants: '#1e2448', spec: 'guqu' },   // 顧曲
+  huiming: { skin: '#efc39f', hair: '#efc39f', cloth: '#d8a040', clothS: '#b88030', accent: '#8a2a2a', acc: '#a8d8c0', pants: '#3a3634', spec: 'huiming' },   // 慧明禪師
+  xueshou: { skin: '#e6bfa6', hand: '#b23428', hair: '#7c1c1e', cloth: '#342632', clothS: '#201620', accent: '#b82a2a', acc: '#682832', pants: '#1a1a1a', spec: 'xueshou' },   // 血手廚魔
+  shiguang: { skin: '#fbead4', hair: '#f0d078', cloth: '#f6f0e0', clothS: '#d8c8a0', accent: '#e0be68', acc: '#c8d0d8', pants: '#dfd4bc', spec: 'shiguang' },   // 拾光（男）
+  shiguang_f: { skin: '#fcecd8', hair: '#e8c06a', cloth: '#f8f2e4', clothS: '#dccca8', accent: '#e0b860', acc: '#78a4cc', pants: '#e0d4be', spec: 'shiguang_f' },   // 拾光（女）
+  uncle: { skin: '#efc39f', hair: '#c8c4bc', cloth: '#826040', clothS: '#5c422a', accent: '#3a2a20', acc: '#567898', pants: '#3a2a20', spec: 'uncle' },   // 叔父雲伯
+  wei: { skin: '#f6d3b3', hair: '#141824', cloth: '#f0f5ff', clothS: '#c0d0e8', accent: '#4a80c8', acc: '#88b8f0', pants: '#dce6f4', spec: 'wei' },   // 衛清商
+  yin: { skin: '#f3cba8', hair: '#2a1018', cloth: '#7a1828', clothS: '#500e1a', accent: '#d8a848', acc: '#c42434', pants: '#2a1418', spec: 'yin' },   // 殷照夜
+  heshi: { skin: '#f8f0e8', hair: '#f4f4fa', cloth: '#fafafa', clothS: '#d2d8e4', accent: '#d83030', acc: '#d83030', pants: '#2a2a34', spec: 'heshi' },   // 鶴使
+  zongguan: { skin: '#f6d3b3', hair: '#9a9490', cloth: '#d0a030', clothS: '#a88020', accent: '#8a2a2a', acc: '#303038', pants: '#2a2a32', spec: 'zongguan' },   // 御膳房總管
+  buqian: { skin: '#e8c8a0', hair: '#4a3a2a', cloth: '#5a7a6a', clothS: '#3e5a4c', accent: '#e8dcb0', acc: '#b89a5a', pants: '#4a4034', spec: 'buqian' },   // 步千山
+  /*COLORS-END*/
+};
+for (const T of [LOOKS30, LOOKS_CG]) for (const id in T) if (LOOKS[id]) Object.assign(LOOKS[id], T[id]);
+Object.assign(PLAYER_LOOKS.m, LOOKS30.player, LOOKS_CG.player);
+Object.assign(PLAYER_LOOKS.f, LOOKS_CG.player_f);
+// 性別會變的夥伴兩套都要換，換性別和各種動作才會一致
+for (const id of FLIP_IDS) for (const x of ['m', 'f']) Object.assign(FLIP[id][x].look, LOOKS30[id], LOOKS30[id + '_' + x], LOOKS_CG[id + '_' + x] || LOOKS_CG[id]);
+if (typeof EMPEROR !== 'undefined') Object.assign(EMPEROR.look, LOOKS_CG.zongguan);
+// 同步踢館對手（甜姑、海老大、血手廚魔、慧明禪師、御膳房總管）的外觀，免得踢館時長得和夥伴版本不同
 if (typeof CHALLENGERS !== 'undefined' && typeof LOOKS !== 'undefined') {
-  const chSync = { '甜姑': 'tiangu', '海老大': 'hailao', '血手廚魔': 'xueshou' };
+  const chSync = { '甜姑': 'tiangu', '海老大': 'hailao', '血手廚魔': 'xueshou', '慧明禪師': 'huiming' };
   for (const ch of CHALLENGERS) {
     const cid = ch && chSync[ch.name];
     if (cid && LOOKS[cid]) Object.assign(ch.look, LOOKS[cid]);
+    if (ch.name === '御膳房總管') Object.assign(ch.look, LOOKS_CG.zongguan);
   }
 }
 // 劇情重要 NPC 補上專屬外觀與 fig（和少掌櫃、劍無歸、夥伴拉開辨識度）
@@ -161,6 +222,7 @@ if (typeof NPCS !== 'undefined') {
       fig: { outfit: 'daoist', bangs: 'neat', eye: 'mystic', eyeCol: '#c02828', trait: 'whisk' },
     });
   }
+  for (const id of ['wei', 'yin', 'heshi']) if (NPCS[id]) Object.assign(NPCS[id].look, LOOKS_CG[id]);   // 照概念圖定的顏色和衣服
   if (NPCS.qinlao && NPCS.qinlao.look) {
     Object.assign(NPCS.qinlao.look, { fig: { outfit: 'elder', bangs: 'bald', eye: 'smile', eyeCol: '#3a2c1e', trait: 'cane' } });
   }
@@ -1167,7 +1229,7 @@ const Life32 = {
     };
     d.spr0 = getCharSprite(look).idle;
     // 影子留在地上
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx - 4, ey - 1, 8, 2);
+    if (!look.noshade) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx - 4, ey - 1, 8, 2); }
     g.save();
     if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
     try {

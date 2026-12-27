@@ -523,8 +523,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const id0 = el.dataset.id, slp = Game.phase === 'night' && typeof Life !== 'undefined' && Life.asleep(id0);
       if (slp && !(Life.waitMin(id0) > 0)) return;
       el.classList.add('mq-on'); el.classList.toggle('mq-wait', slp);
-      if (slp) { el.insertAdjacentHTML('beforeend', '<i class="mq-star mq-moon">☾</i>'); el.title = `${State.name(id0)}現在還在睡，${Life.hh(Life.of(id0).sleep[1])} 才會醒`; return; }
-      el.insertAdjacentHTML('beforeend', '<i class="mq-star ens">✦</i>'); el.title = `共同支線「${ENSEMBLES[k].name}」`;
+      if (slp) { el.insertAdjacentHTML('beforeend', Mark42.star('moon')); el.title = `${State.name(id0)}現在還在睡，${Life.hh(Life.of(id0).sleep[1])} 才會醒`; return; }
+      el.insertAdjacentHTML('beforeend', Mark42.star('ens')); el.title = `共同支線「${ENSEMBLES[k].name}」`;
     });
   }, MateQuest);
   // 劇情頁
@@ -588,7 +588,7 @@ const MQ27_TASKS = {
   yan:      { 2: { type: 'area', area: 'sword', n: 4, text: '那句話指的是孤峰劍冢：帶他回去一趟' } },
   lubu:     { 2: { type: 'area', area: 'hulao', n: 4, text: '赤兔夜裡不安分：帶他回虎牢古關走走' } },
   haire:    { 2: { type: 'area', area: 'guixu', n: 3, text: '名冊泡爛的頭幾頁還夾在燈塔的石縫裡：帶她回去取' } },
-  mohui:    { 2: { type: 'area', area: 'jing', n: 3, text: '說那句話以前，他想先回鏡淵看看：帶他去' } },
+  mohui:    { 2: { type: 'area', area: 'jing', n: 3, text: '說那句話以前，{她|他}想先回鏡淵看看：帶{她|他}去' } },
   tiangu:   { 2: { type: 'sell', cat: '甜品', n: 25, text: '她想先看看客人吃她的甜品是什麼臉' } },
   hailao:   { 2: { type: 'visit', area: 'river', n: 3, text: '信上約在河口碰頭：帶他去桃溪河畔' } },
   zhongwan: { 2: { type: 'work', n: 10, text: '答應要陪她回天闕，得先把客棧這幾天的事忙完' } },

@@ -1040,6 +1040,7 @@ const State = {
     BizGrow.add(e.who, 'str', 1);
     BizGrow.add(e.who, 'speed', 1);
     if (!hurt) c.stamina = Math.max(0, c.stamina - 20 * gx.sta);
+    Rumor162.gone()[loc.id] = G.day;   // 祕境傳聞的「去過」標記（ui-07）
     let msg = `${name}從${loc.name}回來了！`;
     msg += got.length ? `帶回：${got.join('、')}。` : '可惜什麼也沒找到。';
     if (hurt) msg += `（${name}受了點傷，體力耗盡）`;

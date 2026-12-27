@@ -185,10 +185,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ============================================================
 //  v33：介面第二輪（性別標記、手機提示、探索畫面上的進度、卡片排版）
 // ============================================================
-// 性別：FLIP_IDS 的四位跟主角相反
+// 性別：FLIP_IDS 的六位（蘇嵐、白墨、沈硯、玄塵、莫回、拾光）跟主角相反
 const SEX33 = {
   f: ['lian', 'miao', 'jiu', 'tie', 'jinling', 'ruyan', 'yaoguang', 'baizhi', 'sunpo', 'haire', 'tiangu', 'zhongwan', 'hongxiao', 'qiushui'],
-  m: ['shan', 'aishan', 'yan', 'xiefu', 'lubu', 'moyu', 'aniu', 'mohui', 'hailao', 'guqu', 'xiaoqi', 'laohuai', 'huiming', 'xueshou', 'shiguang'],
+  m: ['shan', 'aishan', 'yan', 'xiefu', 'lubu', 'moyu', 'aniu', 'hailao', 'guqu', 'xiaoqi', 'laohuai', 'huiming', 'xueshou'],
 };
 const Sex33 = {
   of(id) {

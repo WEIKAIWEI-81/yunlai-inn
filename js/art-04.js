@@ -8343,6 +8343,8 @@ const MK39 = {
   //         nature | herb | monk | elder | official | pirate | desert | constable | mirror | sea | time | kid
   // bangs:  neat | sideL | sideR | part | spiky | soft | swept | bald | fringe
   // eye:    bright | sharp | gentle | smile | mystic | cool
+  // 2026-12-27 起，外觀帶 spec 的人（夥伴、主角、幾位劇情人物）整張照概念圖畫在下面的 CHAR_ROWS，
+  // 這裡的 outfit、trait 只剩路人和摘下帽子的時候會用到；eye、eyeCol、fx 照樣有用。
   const CHAR_SPEC = {
     player:   { outfit: 'innkeeper', bangs: 'sideR',  eye: 'bright', eyeCol: '#243048', fx: '#ffe078', trait: 'coin' },
     player_f: { outfit: 'innkeeper', bangs: 'soft',   eye: 'bright', eyeCol: '#382438', fx: '#ffb8c8', trait: 'ribbon' },
@@ -8370,6 +8372,7 @@ const MK39 = {
     sunpo:    { outfit: 'elder',     bangs: 'part',   eye: 'smile',  eyeCol: '#3a2230', fx: '#f0d098', trait: 'shawl' },
     haire:    { outfit: 'sea',       bangs: 'soft',   eye: 'mystic', eyeCol: '#186878', fx: '#78f0e8', trait: 'pearl' },
     mohui:    { outfit: 'mirror',    bangs: 'swept',  eye: 'cool',   eyeCol: '#4a5898', fx: '#c8d8ff', trait: 'splitcloth' },
+    mohui_f:  { outfit: 'mirrorF',   bangs: 'none',   eye: 'cool',   eyeCol: '#5a68a8', fx: '#c8d8ff', trait: 'splitcloth', skirt: 'mirrorF' },
     tiangu:   { outfit: 'chef',      bangs: 'soft',   eye: 'smile',  eyeCol: '#5a2838', fx: '#ffb8d0', trait: 'bow' },
     hailao:   { outfit: 'pirate',    bangs: 'spiky',  eye: 'sharp',  eyeCol: '#1c3050', fx: '#70c4ff', trait: 'earring' },
     zhongwan: { outfit: 'daoist',    bangs: 'fringe', eye: 'gentle', eyeCol: '#6a4414', fx: '#ffe088', trait: 'bellchest' },
@@ -8382,8 +8385,11 @@ const MK39 = {
     huiming:  { outfit: 'monk',      bangs: 'bald',   eye: 'smile',  eyeCol: '#3a2818', fx: '#ffe890', trait: 'beads' },
     xueshou:  { outfit: 'demonchef', bangs: 'swept',  eye: 'sharp',  eyeCol: '#a01824', fx: '#ff4858', trait: 'bloodcollar' },
     shiguang: { outfit: 'time',      bangs: 'soft',   eye: 'mystic', eyeCol: '#a07018', fx: '#ffe490', trait: 'hourglass' },
+    shiguang_f: { outfit: 'timeF',   bangs: 'soft',   eye: 'mystic', eyeCol: '#a07018', fx: '#ffe490', trait: null, skirt: 'timeF' },
   };
 
+  // 性別另一版：帽子、頭髮、衣服另外畫在 CHAR_ROWS，眼神、光效跟原本那一列一樣
+  for (const k of ['qing_m', 'mo_f', 'xuan_f', 'shenyan_f']) CHAR_SPEC[k] = { ...CHAR_SPEC[k.slice(0, -2)] };
   // 為既有的 LOOKS / PLAYER_LOOKS / FLIP 標記角色代號，並提供指紋反查
   const FP_MAP = new Map();
   function fpKey(lk) {
@@ -8443,6 +8449,7 @@ const MK39 = {
     // v101：外觀上自己帶了 fig（評審、各種客人），就照它畫
     if (look && look.fig) return Object.assign({ id: 'guest', outfit: 'innkeeper', bangs: 'neat', eye: 'bright', eyeCol: '#241c20', fx: '#ffe088', trait: null }, look.fig);
     const id = explicitId || charIdOf(look);
+    if (look && look.spec && CHAR_SPEC[look.spec]) return { ...CHAR_SPEC[look.spec], id: id || look.spec };   // 莫回、拾光的女版：衣服頭髮照另一列，其他仍算同一個人
     if (id && CHAR_SPEC[id]) return { id, ...CHAR_SPEC[id] };
     // 路人／客人：依髮型與布色自動挑出合適的經典剪裁與眼神，一樣細緻有質感！
     const st = (look && look.style) || [];
@@ -8469,7 +8476,7 @@ const MK39 = {
     const pants = look.pants || '#3a2a20';
     // 描邊用的深色：白髮、白衣的人照比例調暗會變成淺灰，在亮的背景上輪廓會散掉，所以再往深色壓到固定的亮度以下
     const edge = (c) => { let h = c; for (let i = 0; i < 6; i++) { const n = parseInt(h.slice(1), 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11); if (l <= 92) break; h = CH43.mix(h, '#2a2038', 0.22); } return h; };
-    return Object.assign(base, {
+    return Object.assign(base, look.hand ? { hand: look.hand } : null, {
       // 髮絲 3 階（H 暖亮光、h 本色、Z 深髮絲影）
       H: CH43.tone(hair, 0.34),
       Z: CH43.tone(hair, -0.26),
@@ -8698,6 +8705,24 @@ const MK39 = {
       '..oLcwccCo..',
       '.oWLcwccWKo.',
     ],
+    // 莫回女版：深紫藍長裙，領口、胸前、裙襬有銀色的鏡裂紋，腰上一條銀白寬帶
+    mirrorF: [
+      '...okwwko...',
+      '..oLcwKbCo..',
+      '.osLcCbcCso.',
+      '..oDbbbbDo..',
+      '..oLccbKCo..',
+      '.oLbcCKcbKo.',
+    ],
+    // 拾光女版：米白長裙滾淡金邊，金色腰帶上一條水藍細帶
+    timeF: [
+      '...obwwbo...',
+      '..oLcbwbCo..',
+      '.osLccbbCso.',
+      '..oDbaabDo..',
+      '..oLccaCCo..',
+      '.oLccbaccCo.',
+    ],
     kid: [
       '...owbbwo...',
       '..oLcbccCo..',
@@ -8707,6 +8732,263 @@ const MK39 = {
       '.ocLcbccCko.',
     ],
   };
+  // 長裙的下襬：第 16、17 列（站著、左腳在前、右腳在前、跨開腿出招）。中間留一格開衩，腿跨開時才不會裂出一條縫
+  const SKIRT = {
+    mirrorF: {
+      idle: ['.obcbKkccbo.', '...ofo.ofo..'], walk: ['obcbcKkccbo.', '..ofo...oo..'], walk2: ['.obcbKkcccbo', '..oo...ofo..'],
+      wide: ['.oLbcbcKkcbccbo.', '..oFfo...oFfo...'],
+    },
+    timeF: {
+      idle: ['.bLbcKkcLbL.', 'G..KwK.KwK.b'], walk: ['bLcbcKkcbLb.', '.GKwK...KK.G'], walk2: ['.bLbcKkcbcLb', 'G.KK...KwKG.'],
+      wide: ['.bLbLcbKkcbLcbL.', 'G.KwwK.b.KwwK.G.'],
+    },
+  };
+  // 照概念圖整張畫好的人（2026-12-27）：18 列 × 12 字，帽子、頭髮、衣服、鞋都在裡面。外觀帶 spec 才會用到，代號跟 CHAR_SPEC 同一列。
+  // 走路、出招、坐下的時候，手腳和裙襬由 rowsGrid、rowsSkirt 自己變，這裡只寫站著的樣子。
+  // w1、w2：左腳、右腳在前的時候要換掉的格子 [欄, 列, 字母]（馬尾、飄帶、翎子擺動）
+  const CHAR_ROWS = {
+/*ROWS*/
+    player: { rows: [   // 雲生（男主角）
+      '.....oo.....', '....oHho....', '...obbbbo...', '..ohhhhhbo..', '.ohHHhhHhbo.', '.ohHHhhhZZo.',
+      '.ohhshsshZo.', '.ossessesso.', '.osmEssEmso.', '..oSssssSo..', '...oLwwCo...', '..oLcwccCo..',
+      '.osLccccCso.', '..oBbbbbDo..', '..oLcccwCo..', '.oLLcccWCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    player_f: { rows: [   // 雲裳（女主角）
+      '...oooo.....', '..oHhhHo....', '.ogaBbooo...', 'ohhHhhhhho..', 'ohhHHhhHhho.', 'ohhHHhhhZZo.',
+      'ohhhshsshho.', 'ohssessesso.', 'ohsmEssEmso.', 'ohoSssssSo..', '.o.oLwwCo...', '..oLcwccCo..',
+      '.osLccccCso.', '..oBbbbbDo..', '..oLccbwCo..', '.oLLccDWCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    lian: { rows: [   // 阿蓮
+      '............', '............', '...oooooo...', '..owwwwwWo..', '.owhHHhhHWo.', 'gahHHhhhZZo.',
+      'aghhshsshho.', 'ohssessesso.', 'ohsmEssEmso.', '.ooSssssSo..', '...oBssbo...', '..oLcbbcCo..',
+      '.osLbcccCso.', '..oCcccCCo..', '..oFLccCPo..', '.oFpLccCpPo.', '.oFFppppPPo.', '..ofo..ofo..',
+    ], back: { 13: '...wwwwWW...' } },
+    qing: { rows: [   // 蘇嵐（女）
+      '...oooo.....', '..oHhhHo....', '.ooobbooo...', 'ohhHhhhhho..', 'ohhHHhhHhho.', 'bbBbbbbbbbo.',
+      'ohhhshsshho.', 'ohssessesso.', 'ohssEssEsso.', 'ohoSssssSo..', '.o.oBssbo...', '..oLcbbcCo..',
+      '.osLbcccCso.', '..oFppppPo..', '..oLbcccCo..', '.oLLbcccCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    qing_m: { rows: [   // 蘇嵐（男）
+      '....oooo....', '....oHho....', '...oohhoo...', '..ohHhhHho..', '.ohHHhhHhho.', '.oBbbbbbbbo.',
+      '.ohhshsshZbb', '.ossessesso.', '.ossEssEsso.', '..oSssssSo..', '...oBssbo...', '..oLcbbcCo..',
+      '.osLbcccCso.', '..oFppppPo..', '..oLbcccCo..', '.oLLbpPcCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    mo: { rows: [   // 白墨（男）
+      '..oooooooo..', '..oaaggaao..', '.oaaaaaaaao.', '.oAAbbbbAAo.', '.ohHHhhHhho.', '.ohHHHZhZZo.',
+      '.ohhsssshho.', '.ossEssEsso.', '.osmessemso.', '..oSssssSo..', '...obwwbo...', '..oLcbbCCo..',
+      '.osLLbcCCso.', '..oBbbbbDo..', '..oLLbcCCo..', '.oLLcbccCCo.', '.oLLccccCCo.', '..oFo..oFo..',
+    ] },
+    mo_f: { rows: [   // 白墨（女）
+      '..oooooooo..', '..oaaggaao..', '.oaaaaaaaao.', '.oAAbbbbAAo.', '.ohHHhhHhab.', '.ohHHHZhZZao',
+      'ohhhsssshhAo', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'oh.obwwbo.ho', 'oZoLcbbCCoZo',
+      '.osLLbcCCso.', '..oBbbbbDo..', '..oLLbcCCo..', '.oLLcbccCCo.', '.oLLccccCCo.', '..oFo..oFo..',
+    ] },
+    miao: { rows: [   // 青苗
+      '....a..a....', '.oo..aa..oo.', 'obhoooooohbo', 'ohohhhhhhoho', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      '.ohhHsshhho.', '.osssssssso.', '.osmessemso.', '..oSssssSo..', '...oLwwCo...', '..oLLcccCo..',
+      '.osLLcccCso.', '..oBbbbbDo..', '..oLLccbCo..', '.oCCCaaaAAo.', '..osso.osso.', '..otTo.otTo.',
+    ] },
+    shan: { rows: [   // 鐵山
+      '....oooo....', '....oHho....', '...oohhoo...', '..ohhhhhho..', '.ohHHhhHhho.', '.oBbbbbbbbo.',
+      'Bbhhshsshho.', '.ossessesso.', '.ossEssEsso.', '..ohhhhhho..', '...oLwwCo...', '..owWLccCo..',
+      '.oswWLccCso.', '..ogaaaaAo..', '..oLaLccCo..', '.oLLacccCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    jiu: { rows: [   // 胡九娘
+      '..o......o..', '.omo....omo.', '.oaaooooaao.', '..ohhhhhho..', '.ohHHhhHhGo.', '.ohHHhhhZGY.',
+      'ohZssshhhhho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'gaooLwwCooag', '.goLccccCog.',
+      'aosLccccCsoa', 'gaoBbbbbDoag', '.goLccbCCog.', 'aoLLccBccCoa', '.oLLccccCCo.', '..oFo..oFo..',
+    ], back: { 13: '...BogaoD...', 14: '...ogaaAo...', 15: '..LogaaAoC..', 16: '..LLogAoCK..' } },
+    tie: { rows: [   // 姜鐵兒
+      '.....oooo...', '....oHHhho..', '...oohhhhho.', '..ohHHhhhho.', '.oTgaTTgaTho', '.ohaAhhaAhho',
+      '.ohhshsshhho', '.ossessessho', '.osmEssEmsho', '..oSssssSoho', '...oLwwco.o.', '..oLLccCCo..',
+      '.osLLccCCso.', '..ottttTTo..', '..oBbbbDDo..', '.oBBbbbbDDo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    xuan: { rows: [   // 玄塵（男）
+      '.....BB.....', '...obBBbo...', '...ohhhho...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHsssshZo.',
+      '.ohssssssho.', '.ossEssEsso.', '.osmessemso.', '..oSssssSo..', '...owwwwo...', '..owacwAwo..',
+      '.oswaawAAso.', '..oaBbbbAo..', '..owaaaAWo..', '.owWaaaAWWo.', '..owWo.owWo.', '..oPpo.oPpo.',
+    ], back: { 10: '....wwWW....', 11: '...wgaaAW...', 12: '...wgaaAW...', 14: '...wgaaAW...', 15: '..wwgaaAWW..' } },
+    xuan_f: { rows: [   // 玄塵（女）
+      '.....BB.....', '...obBBbo...', '...ohhhho...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHhsshhZo.',
+      '.ohhssssshoo', '.ossEssEssho', '.osmessemsHo', '..oSssssSoho', '...owwwwohho', '..owacwAwoZo',
+      '.oswaawAAsb.', '..oaBbbbAo..', '..owaaaAWo..', '.owWaaaAWWo.', '..owWo.owWo.', '..oPpo.oPpo.',
+    ], back: { 10: '....wwWW....', 11: '...wgaaAW...', 12: '...wgaaAW...', 14: '...wgaaAW...', 15: '..wwgaaAWW..' } },
+    jinling: { rows: [   // 金鈴
+      '............', '............', '.o.oooooo.o.', 'obohhhhhhobo', 'oghHHhhHhhgo', 'ohhHHhhhZZho',
+      'ohhhHsshhhho', 'ohssessessho', 'ohsmEssEmsho', 'ohoSssssSoho', '.o.obwwbo.o.', '..oLLbcCCo..',
+      '.osLLcbCCso.', '..owwwwWWo..', '..oBwwwWDo..', '.oBBwwwWDDo.', '.oBBbbbbDDo.', '..oFo..oFo..',
+    ] },
+    shenyan: { rows: [   // 沈硯（男）
+      '...oooooo...', '...ogaaao...', '..obgaaabo..', '..ogaaaaAo..', '.oagaaaaAAo.', '.oAAAAAAAAo.',
+      '.ohssssssZo.', '.ossessesso.', '.ossEssEsso.', '..oSssssSo..', '...oBbbDo...', '..oLcwwCCo..',
+      '.osLLccCCso.', '..oaaGYAAo..', '..oLLcKCCo..', '.oLLccKCCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    shenyan_f: { rows: [   // 沈硯（女）
+      '...oooooo...', '...ogaaao...', '.oBgaaaaAbo.', '..ogaaaaAo..', '.oagaaaaAAo.', 'ooAAAAAAAAo.',
+      'ohhhssssZZo.', 'ohssessesso.', 'ohssEssEsso.', 'ohoSssssSo..', '.o.oBbbDo...', '..oLcwwCCo..',
+      '.osLLccCCso.', '..oaaGYAAo..', '..oLLcKCCo..', '.oLLccKCCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    ruyan: { rows: [   // 柳如煙
+      '....oooo....', '..aohHHhoa..', '...ohhhho...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      'ohZssshhhhho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', '.o.oLwwCo.o.', '..oLLcCCCo..',
+      '.osBLccCbso.', '..oBbbbbDo..', '..oBLccCDo..', '.oBLLccCCDo.', '.oLLccccCCo.', '..oFo..oFo..',
+    ] },
+    aishan: { rows: [   // 艾山
+      '.......oggo.', '...ooooggo..', '..oggaagao..', '.ogaaAaraAo.', '.oaaAaaAAao.', '.oAaaaaaaAo.',
+      '.ohhssssZho.', '.ossessesso.', '.osmEssEmso.', '..ohhhhhho..', '...oLwwCo...', '..oLcwwcCo..',
+      '.osLcwwcCso.', '..oBBbbDDo..', '..oLcwWcCo..', '.oLLcPPcCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    baizhi: { rows: [   // 白芷
+      '............', '............', '...oooooo...', '..ohhhhhho..', '.obbbbbbbbo.', '.ohHHhhhZZbb',
+      '.ohhshsshhob', '.ossEssEsso.', '.osmessemso.', '..oSssssSho.', '...obwwbohtT', '..oLcbbcHotT',
+      '.osLccbcZsoT', '..obBbbbDotT', '..oLccbcCo..', '.oLLccbcCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    moyu: { rows: [   // 墨羽
+      '............', '............', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      '.ohhhhsssZho', '.ossessessho', '.ossEssEssZo', '..oSssssSoo.', '...ogaaAo...', '..oLcccbDo..',
+      '.osLccbcCso.', '..oBBbbDDo..', '..oLLccCCo..', '.oLLccKCCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    aniu: { rows: [   // 阿牛
+      '............', '............', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhho.', '.obbbbbbbbo.',
+      '.ohhshsshhbb', '.ossessesso.', '.osmEssEmso.', '..oSssssSo..', '...ogssao...', '..oLgccaCo..',
+      '.osLLccCCso.', '..oBbbbbDo..', '..oLLccCCo..', '.oLLccKCCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    sunpo: { rows: [   // 孫婆婆
+      '....oooo....', '...ohHHhoaa.', '...ohhhho...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHHZhZZo.',
+      '.ohhsssshho.', '.osssssssso.', '.osmessemso.', '..oSssssSo..', '...oLwbCo...', '..oLLbcCCo..',
+      '.osLbccCCso.', '..oLLccCCo..', '..oFFppPPo..', '.oFFppPpPPo.', '.oFppPPpPPo.', '..offo.offo.',
+    ] },
+    hongxiao: { rows: [   // 紅綃
+      '............', '.oo......oo.', 'ohhoooooohho', 'ohohhhhhhaao', '.ohHHhhHhao.', '.ohHHhhhZZo.',
+      '.ohhHsshhho.', '.ossessesso.', '.osmEssEmso.', '..oSssssSo..', '...obwwbo...', '..oLcbbCCo..',
+      '.osLcbccCso.', '..oBbbbbDo..', '..oLccccCo..', '.oLLccccCKo.', '.oLccKccCKo.', '..oFfo.oFfo.',
+    ] },
+    xiaoqi: { rows: [   // 陸小七
+      '....oooo....', '....oHho....', '...oohhoo...', '..ohhhhhho..', '.ohHHhhHhho.', '.obbbbbbbbo.',
+      '.ohhshsshhbb', '.ossessesso.', '.osmEssEmso.', '..oSssssSo..', '...obwwbo...', '..oLcbTcCo..',
+      '.osLcTccCso.', '..obBbbbDo..', '..oLccbcCo..', '.oLLccbcCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    qiushui: { rows: [   // 秋水
+      '............', '.....oo.....', '...ooaaoo...', '..oaggaaao..', 'oaagaaaaaaao', '.oAaAAAAAAo.',
+      '.ohHssshhZo.', '.ossessesso.', 'ohsmEssEmso.', 'ohoSssssSo..', '.o.obssbo...', '..oLcbbCCo..',
+      '.osLcbccCso.', '..ogaaaaAo..', '..oLccccCo..', '.oLLccccCKo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    laohuai: { rows: [   // 槐伯
+      '............', '............', '...oooooo...', '..oaggaaao..', '.oaaaaaaaao.', '.ohHHhhhZZao',
+      '.ohhsssshhAo', '.osssssssso.', '.osmessemso.', '..ohhhhhho..', '...oLssCo...', '..oLccKCCo..',
+      '.osLcKccCso.', '..oBbbbbDo..', '..oLccccCo..', '.oLLccccCKo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    tiangu: { rows: [   // 甜姑
+      '............', '............', '...oooooo...', '..oaggaaao..', '.oaaaaaaaao.', '.ohHHhhhZZo.',
+      'ohhhshsshho.', 'ohsssssssso.', 'ohsmessemso.', 'ohoSssssSo..', 'oH.obwwbo...', 'ohoLcbbCCo..',
+      '.osLcbccCso.', '..owwwwwWo..', '..oLwwwWCo..', '.oLLwwwWCKo.', '.oLcccccCKo.', '..oFfo.oFfo.',
+    ] },
+    hailao: { rows: [   // 海老大
+      '............', '............', '...oooooo...', '..oaggaaao..', '.oaaaaaaaao.', '.oAAAAAAAoo.',
+      '.ohhshssohaa', '.ossesooosoa', '.ossEssEsso.', '..ohhhhhho..', '...ohhhho...', '..oLcBwcCo..',
+      '.osLBwwBCso.', '..obBbbBbo..', '..oLcwccCo..', '..oLcwccCo..', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    yan: { rows: [   // 劍無歸
+      '.....oo.....', '....oVvo....', '...ooVVoo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      'ohhhHssshZho', 'ohssessessho', 'oHsSEssESsZo', 'ohoSssssSoho', 'oh.obwwbo.ho', 'oZoLbwbcCoZo',
+      'ohhLcbccChho', '.ooDbBBbDoo.', '..oLcbccCo..', '.oLLcbccCKo.', '.oLccbccCKo.', '..oPpo.oPpo.',
+    ] },
+    yaoguang: { rows: [   // 瑤光
+      '....aaaa....', '...a....a...', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      'ohhhshsshhho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'oh.owwcwo.ho', 'oZoLcwwcCoZo',
+      'ohhLcwgcChho', '.ooDbBbbDoo.', '..oLcppcCo..', '.oLcpppPCKo.', '.opppppPPPo.', '..oFfo.oFfo.',
+    ] },
+    xiefu: { rows: [   // 謝夫
+      '............', '.....oo.....', '...ooaaoo...', '..oaggaaao..', 'oaagaaaaaaao', '.oLccccccCo.',
+      '.ohhssssZho.', '.ossEssEsso.', '.ossessesso.', '..oSssssSo..', '...oLccCo...', '..oLcBbcCo..',
+      '.osLcbbCCso.', '..owwwwWWo..', '..owwwwWWo..', '.oppwwwWPPo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ], back: { 14: '...FFppPP...' } },
+    lubu: { rows: [   // 呂布
+      '.aa..oo..aa.', 'a..aoBBoa..a', 'A..ohhhho..A', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHHhHZZo.',
+      '.ohhshsshho.', '.ossessesso.', '.ossEssEsso.', '..oSssssSo..', '...oBccBo...', '..oBBbbbDo..',
+      '.osLbbbDCso.', '..owwwwWWo..', '..oLwwwWCo..', '.oLLwwwWCKo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    haire: { rows: [   // 海若
+      '....oooo....', '....ohHw....', '...oohhoo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      'ohhhshsshhho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'oh.oawwao.ho', 'oZoLcaacCoZo',
+      'ohsLcacCCsho', '.ooLBbbbCoo.', '..oLcppcCo..', '.oLLcppcCCo.', '.oLaappaaKo.', '...ofo.ofo..',
+    ], back: { 16: '...aaaaaa...' } },
+    mohui: { rows: [   // 莫回（男）
+      '............', '............', '...oooooo...', '..oaaahhho..', '.oaaaahHhho.', '.oaAAahhZZo.',
+      'oaaasssshZho', 'oassessessho', 'oasSEssESsho', 'oaoSssssSoho', 'oa.oLwwCo.ho', 'oaoLcbccCoho',
+      'oasLccDcCsho', '.ooCDbDDCoo.', '..oLccKCCo..', '.oLLccKCCKo.', '.oLLccKCCKo.', '...ofo.ofo..',
+    ] },
+    zhongwan: { rows: [   // 鍾晚
+      '............', '.oo......oo.', 'ohho....ohho', 'oaaohhhhoaao', 'aohHHhhHhhoa', '.ohHHhhhZZo.',
+      'ohhhHsshhhho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'oh.obwwbo.ho', 'oZoLcwbcCoZo',
+      'ohsLcbccCsho', '.ooDbBbbDoo.', '..oLbcccCo..', '.oLLbccccKo.', '.oBbbbccCKo.', '...opo.opo..',
+    ], back: { 16: '..BBbbbbDD..' } },
+    guqu: { rows: [   // 顧曲
+      '....oooo....', '....oHho....', '...oobboo...', '..ohhhhhho..', '.ohHHhhHhho.', '.obbbBBbbbo.',
+      'bbhhHssshZho', 'ohssEssEssho', 'oHsmessemsZo', 'ohoSssssSoho', 'oh.oawwao.ho', 'oZoLcaacCoZo',
+      'ohsLcaacCsho', '.ooLBbbbCoo.', '..oLcBbcCo..', '.oLLcBbcCCo.', '.oLcwwwWCCo.', '...ofo.ofo..',
+    ] },
+    huiming: { rows: [   // 慧明禪師
+      '............', '............', '...oooooo...', '..osssssso..', '.osssssssso.', '.osssssssso.',
+      '.osssssssso.', '.osssssssso.', '.osmessemso.', '..oSssssSo..', '...oLwbDo...', '..oLcBbaDo..',
+      '.osLBbbDDso.', '..oBBbbDDo..', '..oLLccbDo..', '.oLLcccbDDo.', '.oLcccCbDDo.', '..oFfo.oFfo.',
+    ], back: { 10: '....BbcC....', 11: '...BbbcCC...', 12: '...BbbbcC...', 13: '...BbbbDD...', 14: '...BbbbcC...', 15: '..BBbbbcCC..', 16: '..BBbbbbCC..' } },
+    xueshou: { rows: [   // 血手廚魔
+      '..oooooooo..', '.oaggaaaaAo.', '.oagaaaaAAo.', '..oAAAAAAo..', '.oHhhhhhZZo.', '.ohHhhhZZZoo',
+      '.ohhHsssZZho', '.ossessessho', '.ossEssEssho', '..oSssssSoho', '...oBwbDo.o.', '..oLcBbCCo..',
+      '.osLBbCCCso.', '..owwwwWWo..', '..oLwwwWCo..', '.oLcwwwWCCo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ] },
+    shiguang: { rows: [   // 拾光（男）
+      '............', '............', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhwo.', '.ohHHhhhZvo.',
+      '.ohhshsshho.', '.ossEssEsso.', '.osmessemso.', '..oSssssSo..', '...obwbco...', '..oLcbccCo..',
+      '.osLbcccCso.', '..oBbBBbDo..', '..oLcwbbCo..', '.oLLcwwbCCo.', '.oBbLwwcbDo.', '..oFo..oFo..',
+    ] },
+    shiguang_f: { rows: [   // 拾光（女）
+      '............', '............', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhwo.', '.ohHHhhhZvo.',
+      'ohhhshsshhho', 'ohssEssEssho', 'ohsmessemsZo', '.ohSssssSZo.', '..oobwbcoo..', '..oLcbccCo..',
+      '.osLbcccCso.', '..oBbaabDo..', '..oLccacCo..', '.oLLccacCbo.', '.oBbLcccbDo.', '..owo..owo..',
+    ] },
+    uncle: { rows: [   // 叔父雲伯
+      '....oooo....', '...tThhot...', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHHZhZZo.',
+      '.ohhsssshho.', '.osssssssso.', '.osmessemso.', '.oohhhhhho..', 'oWWogaAAo...', 'oWoLccaACo..',
+      '.osLcccaCso.', '..oBbbbbDo..', '..oLLcbCCo..', '.oLLccbCCKo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ], back: { 9: '..........__', 10: '..owwwwWWo__', 11: '..owTwwTWo__', 12: '...wwwwWW.__', 13: '...bbbbDDo__' } },
+    wei: { rows: [   // 衛清商
+      '....oooo....', '...vowwov...', '...oooooo...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      'ohhhHssshZho', 'ohssessessho', 'oHsSEssESsZo', 'ohoSssssSoho', 'oh.oawaco.ho', 'oZoLcaccCoZo',
+      '.osLacccCso.', '..oBbBBbDo..', '..oLccbcCo..', '.oLaLccCaKo.', '.oLaLccCaKo.', '..owo..owo..',
+    ] },
+    yin: { rows: [   // 殷照夜
+      '............', '............', '...oooooo...', '..ohhhhhao..', '.ohHHhhHbao.', '.ohHHhhhZZo.',
+      'ohZssshhhhho', 'ohssessessho', 'oHssEssEssZo', 'ohoSssssSoho', 'oh.obwbco.ho', 'oZoLcbccCoZo',
+      '.osLbcccCso.', '..oPbBBbPo..', '..oLcbccCo..', '.opLcbccCpo.', '.opLLccCKpo.', '..opo..opo..',
+    ] },
+    heshi: { rows: [   // 鶴使
+      '....oooo....', '..aohHHhoa..', '...ohhhho...', '..ohhhhhho..', '.ohHHhhHhho.', '.ohHHhhhZZo.',
+      '.ohhssssZho.', '.ossEssEsso.', '.osmessemso.', '..oSssssSo..', '...oLccCo...', '..oLLccCCo..',
+      '.ospLccCPso.', '..opBbbDPo..', '..opLcbCPo..', '.oLLccbCCKo.', '.oLLcccCCKo.', '..oFo..oFo..',
+    ], back: { 12: '...pLccCP...', 14: '...pLccCP...' } },
+    zongguan: { rows: [   // 御膳房總管
+      '...oooooo...', '..ogaaaaAo..', '..ogaaaaAo..', 'aaogaaaaAoaa', '..oBbbbbDo..', '.ohHhhhhZZo.',
+      '.ohhssssZho.', '.ossessesso.', '.ossEssEsso.', '..oShhhZSo..', '...oBwbDo...', '..oLBbcCCo..',
+      '.osbLccCDso.', '..oBbvvbDo..', '..obLccCDo..', '.oLLcccCCKo.', '.oCLcccCCKo.', '..oFo..oFo..',
+    ], back: { 12: '...BLccCD...', 14: '...BLccCD...' } },
+    buqian: { rows: [   // 步千山
+      '............', '.....oo.....', '...ooaaoo...', '..oaggaaao..', 'oaagaaaaaaao', '.oAaAAAAaAo.',
+      '.ohhshsshho.', '.ossessesso.', '.ossEssEsso.', '..ohhhhhho..', '.owoBbbDo...', '.otLLcbCCo..',
+      '.osLLcbCCso.', '..otttTTTo..', '..oLLccaCo..', '.oLLccKCCKo.', '..oPpo.oPpo.', '..oFfo.oFfo.',
+    ], back: { 9: '..owhwwhwo..', 10: '..otttTTTo__', 11: '..ottttTTo__', 12: '...tttTTT.__' } },
+    /*ROWS-END*/
+  };
+  // 長裙：第 16 列中間沒有空隙就是裙襬。走路往前腳那一側多一格，出招時兩側都多一格
+  function rowsSkirt(look) {
+    const R = look && look.spec && CHAR_ROWS[look.spec], S = R && R.rows[16];
+    if (!S || S[6] === '.') return null;
+    return {
+      idle: [S, R.rows[17]], walk: ['o' + S[2] + S.slice(2, 11) + '.', '..oFo...oo..'], walk2: ['.' + S.slice(1, 10) + S[9] + 'o', '..oo...oFo..'],
+      wide: ['.o' + S[2] + S[2] + S.slice(2, 10) + S[9] + S[9] + 'o.', '..oFfo...oFfo...'],
+    };
+  }
   // 確保每行正好 12 字元
   OUTFIT_BODY.pirate[2] = '.osLBwwBCso.';
   // v101：讓後來的檔案加新的衣服剪裁（OUTFIT，每套 6 行 × 12 字）和配飾（TRAIT[名稱] = function (g, walk, put)）
@@ -8719,7 +9001,7 @@ const MK39 = {
 
   // 角色專屬瀏海雕琢（row 3..6）
   function applyBangs(g, bangs) {
-    if (bangs === 'bald') return;
+    if (bangs === 'bald' || bangs === 'none') return;   // none：沒有瀏海，頭髮全寫在髮型裡
     // 先給頭頂與髮側增加 3 階立體層次（H 暖亮光、Z 暗髮縷）
     put(g, 3, 4, 'H'); put(g, 4, 4, 'H'); put(g, 7, 4, 'H');
     put(g, 8, 5, 'Z'); put(g, 9, 5, 'Z');
@@ -8945,6 +9227,7 @@ const MK39 = {
   const origBuildCharGrid = buildCharGrid;
   buildCharGrid = function (look, walk, explicitId) {
     const sp = specOf(look, explicitId);
+    if (look && look.spec && CHAR_ROWS[look.spec] && !look.fromStyle) return softEdge(rowsGrid(look, walk, explicitId), true);
     const g = CHAR_BASE.map(r => r.split(''));
 
     // 1. 套用專屬服飾剪裁與多階布褶紋理（row 10..15）
@@ -8969,6 +9252,11 @@ const MK39 = {
     } else {
       g[16] = '..oPpo.oPpo.'.split('');
       g[17] = '..oFfo.oFfo.'.split('');
+    }
+
+    if (sp.skirt) {   // 長裙蓋住腿，只露出鞋尖
+      const S = SKIRT[sp.skirt], r = walk === 2 ? S.walk2 : walk ? S.walk : S.idle;
+      g[16] = r[0].split(''); g[17] = r[1].split('');
     }
 
     // 3. 套用角色專屬瀏海與臉龐眼神
@@ -9000,7 +9288,7 @@ const MK39 = {
     if (styles.includes('swordhair') && walk) { put(g, 0, 7 + (walk === 1 ? 1 : 0), 'B'); }
     if (styles.includes('xiangguan') && walk) { put(g, 10, 5 + (walk === 1 ? 1 : 0), 'g'); }
     if (styles.includes('turbanfeather')) { put(g, 5 + (walk === 1 ? 1 : 0), 0, 'w'); }
-    if (styles.includes('long') && !styles.includes('split')) {
+    if (styles.includes('long') && !styles.includes('split') && !styles.includes('splitF')) {
       put(g, 1, 8, 'H'); put(g, 10, 8, 'Z'); put(g, 1, 11, 'Z'); put(g, 10, 11, 'Z');
     }
     if (styles.includes('eyepatch')) { put(g, 6, 7, 'o'); put(g, 7, 7, 'o'); put(g, 8, 7, 'o'); }
@@ -9009,21 +9297,50 @@ const MK39 = {
     applyTrait(g, sp.trait, walk);
 
     // 6. 依鄰近色柔化描邊（精準延伸至新增的 L/K/Z/B/D/w/W/g/v/V/r/E/P/F 色票！）
+    return softEdge(g);
+  };
+  function softEdge(g, own) {   // own：照概念圖畫的人，金飾、木頭、葉子旁邊的描邊也跟著換色
     const H = g.length, W = g[0].length, at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W ? '.' : g[y][x]);
     const out = g.map(r => r.slice());
-    for (let y = 0; y < H - 2; y++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < (own ? H : H - 2); y++) for (let x = 0; x < W; x++) {
       if (g[y][x] !== 'o') continue;
       const nb = [at(x, y + 1), at(x - 1, y), at(x + 1, y), at(x, y - 1)].filter(c => c !== 'o' && c !== '.');
+      if (own && !nb.length) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const c = at(x + dx, y + dy); if (c !== 'o' && c !== '.') nb.push(c); }   // 帽角、髮髻角：上下左右都沒有料子，看斜的那一格，才不會留下一顆深棕色的方角
       if (!nb.length) continue;
       const c = nb[0];
       out[y][x] = 'hHZ'.includes(c) ? 'q'
         : 'cCLKbBDwWr'.includes(c) ? 'k'
         : 'sSmeEy'.includes(c) ? 'd'
         : 'aAgvV'.includes(c) ? 'j'
+        : own && 'GYtT'.includes(c) ? 'T'
+        : own && 'nN'.includes(c) ? 'N'
         : 'o';
     }
     return out.map(r => r.join(''));
-  };
+  }
+  // 照概念圖畫好的整張格子（CHAR_ROWS）加上走路的手腳
+  function rowsGrid(look, walk, id) {
+    const R = CHAR_ROWS[look.spec], g = R.rows.map(r => r.split(''));
+    if (look.bare) {   // 在房裡摘下帽子：頭上照原本的髮型畫，臉和衣服不變
+      const b = buildCharGrid(Object.assign({}, look, { fromStyle: true }), 0, id);
+      for (let y = 0; y < 7; y++) g[y] = b[y].split('');
+    }
+    if (!walk) return g;
+    const [a, b] = [R.rows[16], R.rows[17]], sk = rowsSkirt(look), one = walk !== 2;   // one：左腳在前
+    if (sk) { const r = one ? sk.walk : sk.walk2; g[16] = r[0].split(''); g[17] = r[1].split(''); }
+    else if (one) { g[16] = ('.' + a.slice(2, 6) + '..o' + b[8] + 'o..').split(''); g[17] = ('o' + b[4] + b[3] + b[3] + 'o.......').split(''); }
+    else { g[16] = ('..o' + b[3] + 'o..' + a.slice(7, 11) + '.').split(''); g[17] = ('.......o' + b[8] + b[8] + b[9] + 'o').split(''); }
+    // 手前後擺：前面那隻高一格，後面那隻低一格；被頭髮、披風蓋住的地方不動
+    const free = (x, y) => g[y][x] === '.' || g[y][x] === 'o', edge = (x, y, ch) => { if (free(x, y)) g[y][x] = ch; };
+    const arm = (x, o, up) => { if (g[12][x] !== 's') return; const y = up ? 11 : 13; if (g[12][o < 6 ? o - 1 : o + 1] === '.') edge(o, 12, '.'); edge(o, y, 'o'); g[y][x] = 's'; g[12][x] = 'C'; };
+    arm(2, 1, one); arm(9, 10, !one);
+    edge(one ? 1 : 10, 15, '.'); edge(one ? 10 : 1, 15, 'o');
+    // 馬尾、垂在兩側的頭髮：左右輪流往下垂一格
+    const x = one ? 0 : 11, hair = (y) => 'hHZ'.includes(g[y][x]);
+    for (let y = 13; y > 6; y--) if (g[y][x] === '.' && g[y - 1][x] !== '.') { if (hair(y - 1) || (g[y - 1][x] === 'o' && hair(y - 2))) { g[y][x] = g[y - 1][x]; g[y - 1][x] = g[y - 2][x]; } break; }
+    for (const [x1, y1, ch] of (one ? R.w1 : R.w2) || []) g[y1][x1] = ch;
+    return g;
+  }
 
   // 重新掛上 getCharSprite（清快取＋以帶角色 ID 的快取鍵渲染 12×18 經典像素圖）
   const origGetCharSprite = getCharSprite;
@@ -9099,7 +9416,7 @@ const MK39 = {
         const putP = (ox, oy) => (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(ox + R(a), oy + R(b), w, h); };
         const d = {
           g, e, t, k, p, look, cx, fy,
-          skin: look.skin || '#f6d3b3', cloth, sleeve: sleeveBase, hair: look.hair || '#2b2230',
+          skin: look.hand || look.skin || '#f6d3b3', cloth, sleeve: sleeveBase, hair: look.hair || '#2b2230',
           f: putP(cx, fy), u: putP(ux, uy), h: putP(hx, hy),
           al(v) { g.globalAlpha = Math.max(0, Math.min(1, v)); },
           ln(c, a0, b0, a1, b1, base) {
@@ -9130,7 +9447,7 @@ const MK39 = {
           },
         };
         d.spr0 = getCharSprite(look, e.id).idle;
-        if (!seat) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(cx - 4, ey - 1, 8, 2); }
+        if (!seat && !look.noshade) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(cx - 4, ey - 1, 8, 2); }
         g.save();
         if (p.flip) { g.translate(cx * 2, 0); g.scale(-1, 1); }
         try {
@@ -9207,7 +9524,9 @@ const MK39 = {
 
       // 依戰鬥階段做出真實的身體動態張力（不破壞像素顆粒！）
       // 左右各多 2 欄（2026-12-26）：以前往後收的時候，最左邊那一格描邊會被擠掉，長頭髮的人一出手邊線就不見
-      const feet = (a, b) => { rows[16] = `..${a}..`.split(''); rows[17] = `..${b}..`.split(''); };
+      const skirt = rowsSkirt(look) || (look.spec && CHAR_ROWS[look.spec] ? null : SKIRT[specOf(look, cid || undefined).skirt]);
+      const own = look.spec && CHAR_ROWS[look.spec] && CHAR_ROWS[look.spec].rows;   // 照概念圖畫的人：出招時的褲子和鞋用自己的
+      const feet = (a, b) => { if (own && mode !== 'hurt') { const L = [2, 7], F = [2, 7]; a = a.replace(/oPpo/g, () => { const i = L.shift(); return own[16].slice(i, i + 4); }); b = b.replace(/oFfo/g, () => { const i = F.shift(); return own[17].slice(i, i + 4); }); } rows[16] = `..${a}..`.split(''); rows[17] = `..${b}..`.split(''); if (skirt && mode !== 'hurt') { rows[16] = skirt.wide[0].split(''); rows[17] = skirt.wide[1].split(''); } };
       let rows = baseRows.map(r => ['.', '.', ...r, '.', '.']);
       const move = (n, dy, dx) => {   // 前 n 排往下 dy 格、往旁邊 dx(第幾排) 格
         rows = Array.from({ length: 18 }, () => Array(16).fill('.'));
@@ -9296,7 +9615,7 @@ const MK39 = {
 
       const d = {
         id, look, k: st.k, ph: st.ph, fxCol,
-        skin: look.skin || '#f6d3b3', sleeve, cloth, outline,
+        skin: look.hand || look.skin || '#f6d3b3', sleeve, cloth, outline,
         acc: look.acc || CH43.tone(hair, 0.3), accent: look.accent || '#c8a050', C,
         px(c, x, y, w = 1, h = 1) { ops.push({ l: layer, c, x: R(x + bxOff), y: R(y + byOff), w, h, a: alpha, add }); },
         line(c, x0, y0, x1, y1) {
@@ -9463,5 +9782,5 @@ const MK39 = {
   // 清空先前緩存的頭像與角色圖，確保全遊戲立即套用全新精雕角色像素！
   PX.cache.clear();
   PX.urlCache.clear();
-  Object.assign(globalThis.Char43, { CHAR_SPEC, specOf, charIdOf, tagLooks });   // v101：上面已經建好 Char43（OUTFIT、TRAIT），這裡補上，不要整個換掉
+  Object.assign(globalThis.Char43, { CHAR_SPEC, CHAR_ROWS, specOf, charIdOf, tagLooks });   // v101：上面已經建好 Char43（OUTFIT、TRAIT），這裡補上，不要整個換掉
 })();

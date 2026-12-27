@@ -52,7 +52,7 @@ const Join75 = {
     let lv = 1; try { lv = State.lv(id); } catch (e) { Dbg.err(e); }
     Fanfare.once(`join75:${id}`, {
       kind: 'mate', who: id, title: title || `${name} 成為夥伴了！`, name, icon: '',
-      sub: `${d.title || ''}　Lv ${lv}`, desc: d.bio || '', mate75: id,
+      sub: `${d.title || ''}　Lv ${lv}`, desc: Gender.tx(d.bio || '', 'narr'), mate75: id,
     }, onClose);
   },
   // v84：開場對話說完，店裡原本就有的阿蓮、蘇嵐也跳卡（作者 2026-12-13）。卡片排進佇列，有對話在跑就等對話說完

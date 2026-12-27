@@ -746,7 +746,7 @@ const Dex128 = {
       if (!d.mate[id]) return box('', '？？？', '', '還沒有加入過。');
       const C = COMPANIONS[id], rel = Dex128.relOf(id);
       const relTx = rel.length ? `<div class="dx128-relline">成為過：${rel.map(t => `${DEX128.REL[t] || DEX128.REL['家人']} ${U.esc(t)}`).join('、')}</div>` : '';
-      return box(typeof portraitURL === 'function' && LOOKS[id] ? `<img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">` : '', U.esc(C.name) + (C.title ? `<small>${U.esc(C.title)}</small>` : ''), (typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : '') + relTx, C.bio || '');
+      return box(typeof portraitURL === 'function' && LOOKS[id] ? `<img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt="">` : '', U.esc(C.name) + (C.title ? `<small>${U.esc(C.title)}</small>` : ''), (typeof Roster !== 'undefined' && Roster.badge ? Roster.badge(id) : '') + relTx, Gender.tx(C.bio || '', 'narr'));
     }
     const ic = Dex128.ICATS.find(c => c.k === k);
     if (ic) {
@@ -2587,7 +2587,7 @@ const PLAY140 = [
   // story-04.js:421：拾光坐在門口的台階上，最後「你陪他在台階上坐了很久」；自動規則在大堂（「門口的台階」沒被當成門前）
   { when: /拾光一個人坐在門口的台階上，回頭看著櫃檯上那只更漏/, scene: 'f1', start: [['scene', 'front', { shiguang: { x: 148, y: 142 } }], ['in', 'player', { x: 172, y: 142 }, { from: 'door' }]] },
   // story-04.js:453：拾光拿著三百文一個人去市集，一個時辰後回來；自動規則沒讓他出門也沒讓他回來（「去了市集」不在離開的字裡）
-  { when: /每一個攤子的每一|阿蓮買菜他看過三次/, cue: [[/一個人去了市集/, [['out', 'shiguang']]], [/一個時辰後他回來了/, [['in', 'shiguang', ['near', 'player', 0, 21]]], 'pre']] },
+  { when: /每一個攤子的每一|阿蓮買菜(他|她)看過三次/, cue: [[/一個人去了市集/, [['out', 'shiguang']]], [/一個時辰後(他|她)回來了/, [['in', 'shiguang', ['near', 'player', 0, 21]]], 'pre']] },
   // story-04.js:545：海若提著燈走進大堂忽然停住，拾光正在櫃檯擦更漏；自動規則讓海若從原位走過來、拾光從原位走過來
   { when: /海若提著燈走進大堂/, start: [['put', 'shiguang', 'deskR'], ['seq', ['put', 'haire', 'outside'], ['go', 'haire', 'inside'], ['emote', 'haire', '!', 1.4]]] },
   // story-04.js:2180：打烊後拾光已經坐在櫃檯前翻冊子；自動規則讓他從原位走過來
@@ -2631,7 +2631,7 @@ const PLAY140 = [
   { when: /班子來請紅綃跳一折壓軸/, auto: false, start: [['go', 'hongxiao', ['near', 'player', 0, 21]]], cue: [[/河邊沒有人，只有月亮/, [['seq', ['out', ['player', 'hongxiao'], { to: 'door', gap: 0.3 }], ['scene', 'mk_dock', {}, 1290], ['in', ['hongxiao', 'player'], [{ x: 170, y: 156 }, { x: 154, y: 156 }], { from: 'L', gap: 0.3 }], ['face', 'hongxiao', 'L'], ['face', 'player', 'R']]], 'pre'],
     [/一、二、三/, [['loop', 'hongxiao', 'f150_twirl']]], [/又踩到了/, [['loop', 'hongxiao', null], ['jump', 'hongxiao']]], [/踩到她的舞鞋十一次/, [['loop', 'hongxiao', 'f150_twirl']]]] },
   // story-04.js:2357：莫回經過櫃檯後面的鏡子停了一下才走過來，後來把盒子擺在窗台上一直盯著；自動規則兩個動作都沒演
-  { when: /莫回捧著一只小木盒來找你/, cue: [[/他經過櫃檯後面那面鏡子/, [['seq', ['go', 'mohui', 'deskL'], ['emote', 'mohui', '…', 1.2], ['wait', 0.6], ['go', 'mohui', ['near', 'player', 0, 21]]]]], [/他把盒子擺在窗台上/, [['go', 'mohui', { x: 112, y: 52 }], ['go', 'player', { x: 130, y: 56 }, { d: 0.6 }]]]] },
+  { when: /莫回捧著一只小木盒來找你/, cue: [[/(他|她)經過櫃檯後面那面鏡子/, [['seq', ['go', 'mohui', 'deskL'], ['emote', 'mohui', '…', 1.2], ['wait', 0.6], ['go', 'mohui', ['near', 'player', 0, 21]]]]], [/(他|她)把盒子擺在窗台上/, [['go', 'mohui', { x: 112, y: 52 }], ['go', 'player', { x: 130, y: 56 }, { d: 0.6 }]]]] },
   // story-04.js:2370：鍾晚提著兔子燈在門口等你，整段在門口（銅鈴、蠟燭）；自動規則在大堂讓她走過來
   { when: /鍾晚在門口等你，手裡提著一盞兔子燈/, scene: 'f1', start: [['scene', 'front', { zhongwan: { x: 146, y: 146 } }], ['in', 'player', { x: 170, y: 146 }, { from: 'door' }]] },
   // story-04.js:2401：「你在後院找到了劍無歸」：他早就在石桌邊；自動規則讓他等開口才從後門走進來
@@ -4085,7 +4085,7 @@ Play140.S.push(...PLAY140);
           [/吾就說嘛/, [['jump', 'lubu']]],
           [/我每到年底就把燈油添滿/, [lamp('haire')]],
           [/等最後一粒砂落下來/, [['nod', 'player']]],
-          [/我先替他留一副碗筷/, [['item', 'lian', 'bowl', 2.4]]]], { tag: 'sisui179' }),
+          [/我先替(他|她)留一副碗筷/, [['item', 'lian', 'bowl', 2.4]]]], { tag: 'sisui179' }),
         // 新一輪：海若來的那天早上，拾光正在擦更漏
         X(/海若提著燈走進大堂/, 'f1', 400, {}, () => [hideAll, ['put', 'p:g1clep', { x: 88, y: 174 }], ['put', 'player', { x: 150, y: 154 }], ['face', 'player', 'L'], ['put', 'shiguang', 'desk'], ['face', 'shiguang', 'R']], [
           [/海若提著燈走進大堂/, [['item', 'shiguang', 'paper', 2], ['seq', ['in', 'haire', { x: 44, y: 158 }], ['emote', 'haire', '!', 1.6], lamp('haire', 3)]], 'with'],
@@ -4134,7 +4134,7 @@ Play140.S.push(...PLAY140);
           [/門口飄來一股燈油的味道/, [['in', 'haire', { x: 46, y: 158 }, { face: 'R' }], ['face', 'player', 'L'], lamp('haire', 4)], 'with'],
           [/每一年剛見面都是這樣/, [['bow', 'haire']]],
           [/想待在你們身邊看著/, [['go', 'haire', { x: 64, y: 146 }, { face: 'R' }]]],
-          [/他沒有在哭/, [['emote', 'player', '!', 1.6]]],
+          [/(他|她)沒有在哭/, [['emote', 'player', '!', 1.6]]],
           [/那樣的冬天，我沒有過過啊/, [['droop', 'player', 2]]],
           [/先開門吧/, [['nod', 'player']]]]),
         // 步千山一邊數一邊進門
@@ -4160,10 +4160,10 @@ Play140.S.push(...PLAY140);
           [/這張圖就拿去/, [['hide', 'p:g1map'], ['seq', ['item', 'buqian', 'paper', 0.9], ['wait', 0.9], ['item', 'player', 'paper', 3]]]],
           [/一步一步數給你聽/, [['nod', 'player']]]]),
         // 找到時砂以後的早上：大家圍著少掌櫃
-        ...[[/迴廊裡有一個聲音，(他|她)記得你們每一輪|迴廊裡有個聲音/, [[/那鍋湯到底放薑了沒有/, [['emote', 'lian', '?', 1.6]]], [/是我輸了/, [['droop', 'player', 1.4]]], [/我就知道/, [['jump', 'lian']]], [/我在燈塔上記了三百年/, [lamp('haire')]], [/從頭到尾，就他一個/, [['droop', 'haire', 2.2]]], [/吾輸給劍無歸的次數/, [['emote', 'lubu', '汗', 2]]], [/不用(他|她)記。我記得/, [['face', 'yan', 'lubu']]]]],
+        ...[[/迴廊裡有一個聲音，(他|她)記得你們每一輪|迴廊裡有個聲音/, [[/那鍋湯到底放薑了沒有/, [['emote', 'lian', '?', 1.6]]], [/是我輸了/, [['droop', 'player', 1.4]]], [/我就知道/, [['jump', 'lian']]], [/我在燈塔上記了三百年/, [lamp('haire')]], [/從頭到尾，就(他|她)一個/, [['droop', 'haire', 2.2]]], [/吾輸給劍無歸的次數/, [['emote', 'lubu', '汗', 2]]], [/不用(他|她)記。我記得/, [['face', 'yan', 'lubu']]]]],
           [/等沙漏停了，日子就走得到除夕/, [[/明天，沒想過/, [['item', 'zhongwan', 'token', 2.4]]], [/就請妳來報/, [['nod', 'player'], ['emote', 'zhongwan', '!', 1.4]]], [/難怪歸墟的燈照不到它/, [lamp('haire')]], [/俺不懂/, [['emote', 'aniu', '?', 1.8]]], [/它只管翻沙漏/, [['item', 'mohui', 'token', 2.4]]], [/做一件隔年還算數的事/, [crewAct((id) => ['nod', id])]]]],
           [/你把窗外看到的事告訴了大家/, [[/還沒有人動勺子/, [crewAct((id) => ['droop', id, 2.6])]], [/我們都是被人當成戲在看/, [['emote', 'qing', '怒', 1.8]]], [/不會太壞吧/, [['face', 'lian', 'player']]], [/有人在看吾/, [['jump', 'lubu']]], [/沒有人接話/, [crewAct((id) => ['droop', id, 2])]], [/都是從頭查起/, [['droop', 'shenyan', 2.4]]], [/守燈的人懂/, [lamp('haire')]], [/我也捨不得|燈捨不得熄/, [['droop', 'haire', 2.4]]], [/要動手，?就趁現在/, [crewAct((id) => ['nod', id])]]]],
-          [/你把拾光的事告訴了大家/, [[/我從來沒想過呀/, [['droop', 'lian', 1.8]]], [/(他|她)全都記得嗎|的事，?他全都記得/, [['emote', 'haire', '!', 1.6]]], [/燈塔上就剩我一個人/, [lamp('haire')]], [/說一聲辛苦了/, [['emote', 'haire', '淚', 2.6]]], [/把那個守護靈打倒/, [['jump', 'lubu']]], [/等打完了，請(他|她)上來吃飯/, [['item', 'lian', 'bowl', 2.6]]]]],
+          [/你把拾光的事告訴了大家/, [[/我從來沒想過呀/, [['droop', 'lian', 1.8]]], [/(他|她)全都記得嗎|的事，?(他|她)全都記得/, [['emote', 'haire', '!', 1.6]]], [/燈塔上就剩我一個人/, [lamp('haire')]], [/說一聲辛苦了/, [['emote', 'haire', '淚', 2.6]]], [/把那個守護靈打倒/, [['jump', 'lubu']]], [/等打完了，請(他|她)上來吃飯/, [['item', 'lian', 'bowl', 2.6]]]]],
         ].map(([when, cue]) => X(when, 'f1', undefined, {}, (p) => [['put', 'player', { x: 140, y: 152 }], ['face', 'player', 'R'], ...crew(p, HALL)], cue)),
         // 贏了食仙的那一夜：湯勺放在空碗裡
         X(/(他|她)把那把湯勺擦了擦，放在你剛才端上來的空碗裡|擱在你剛才端上來/, 'f1', 1290, {}, () => [hideAll, sitAt('o:雲中食仙', 'W', 0), sitAt('player', 'W', 1), ['put', 'haire', { x: 48, y: 154 }], ['face', 'haire', 'R']], [
@@ -4180,7 +4180,7 @@ Play140.S.push(...PLAY140);
         X(/門口站著一個砂金色頭髮的人/, 'front', 430, {}, () => [['put', 'player', { x: 146, y: 147 }], ['face', 'player', 'R'], ['put', 'shiguang', { x: 186, y: 151 }], ['face', 'shiguang', 'L']], [
           [/你剛掛好招牌|你剛把招牌掛好/, [['seq', ['wait', 0.8], ['emote', 'player', '!', 1.4]]]],
           [/初次見面|好久不見|第[一二三四五六七八九十百]+次/, [['bow', 'shiguang']]],
-          [/我們見過嗎|你是從哪裡來的/, [['go', 'player', { x: 151, y: 150 }, { face: 'R' }], ['emote', 'player', '?', 1.6]]],
+          [/我們見過嗎|(你|妳)是從哪裡來的/, [['go', 'player', { x: 151, y: 150 }, { face: 'R' }], ['emote', 'player', '?', 1.6]]],
           [/該多擺一副碗筷|外面冷，先進來喝杯茶/, [['in', 'lian', { x: 168, y: 143 }, { from: 'door', face: 'R' }]], 'pre'],
           [/說好的事，我會做到/, [['nod', 'shiguang']]],
           [/這杯茶很好喝/, [['item', 'shiguang', 'cup', 2.6]]],
@@ -4603,7 +4603,7 @@ Play140.S.push(...PLAY140);
     { tag: 'legend_mohui', when: /櫃檯後面的鏡面起了一圈漣漪/, start: [['put', 'wanderer', ['seat', 0]], ['face', 'wanderer', 'R'], ['flash', '#d8ecff', 0.8]], cue: [
       [0, [['seq', ['emote', 'player', '!', 1.4], ['wait', 0.5], ['go', 'player', ['near', 'wanderer', -18, 8]]]], 'with'],
       [/接下來要做什麼/, [['droop', 'wanderer', 2.4]], 'with'],
-      [/這回我先替你換一杯滾燙的/, [['give', 'player', 'wanderer', 'cup']], 'with']] },
+      [/這回我先替(你|妳)換一杯滾燙的/, [['give', 'player', 'wanderer', 'cup']], 'with']] },
     // —— 晚上上門的踢館對手 ——
     { when: /門栓都在抖/, scene: 'f1', start: [['put', 'player', { x: 78, y: 160 }], ['face', 'player', 'L']], cue: [
       [0, [['seq', ['quake', 0.22, 1.6], ['wait', 0.3], ['quake', 0.22, 1.6], ['wait', 0.3], ['quake', 0.3, 2], ['emote', 'player', '!', 1.6]]], 'with'],

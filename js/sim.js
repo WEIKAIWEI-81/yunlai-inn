@@ -1354,9 +1354,8 @@ const Sim = {
     const eating = !!(e.party && e.party.state === 'eating');
     if (e.alpha != null && e.alpha < 1) g.globalAlpha = Math.max(0, e.alpha);
     const rx = Math.round(e.x), ry = Math.round(e.y);
-    // 影子
-    g.fillStyle = 'rgba(0,0,0,0.25)';
-    g.fillRect(rx - 4, ry - 1, 8, 2);
+    // 影子（look.noshade：拾光腳邊沒有影子）
+    if (!e.look.noshade) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(rx - 4, ry - 1, 8, 2); }
     if (eating && !e.moving) {
       const chew = Math.floor((ANIM.t + off) * 2.2) % 2;
       const sx = rx - 6, sy = ry - 18;

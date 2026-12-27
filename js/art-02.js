@@ -43,7 +43,7 @@ const QPortrait = {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = g[y][x];
       if (c === 'e') {                                   // 眼睛：左上一點高光，下緣留深色
-        if (at(x, y - 1) !== 'e' && at(x - 1, y) !== 'e') o[y][x] = 'W';
+        if (at(x, y - 1) !== 'e' && at(x - 1, y) !== 'e') o[y][x] = 'I';
         if (skin(at(x, y - 1)) && at(x - 1, y) === 'e') o[y - 1][x] = 'S';   // 上眼瞼的一點陰影
       } else if (c === 'h') {                            // 頭髮光澤：從髮頂往下第 3、4 格一道亮帶
         let d = 0; while (d < 6 && hair(at(x, y - d - 1))) d++;
@@ -63,12 +63,33 @@ const QPortrait = {
   },
   pal(look) {
     const p = charPalette(look), cloth = look.cloth || '#6a6a6a';
-    return Object.assign({}, p, { W: '#ffffff', L: PX.shade(cloth, 0.28), Q: PX.shade(look.hair || '#2b2230', -0.3), M: PX.shade('#f09090', -0.2) });
+    return Object.assign({}, p, { I: '#ffffff', L: PX.shade(cloth, 0.28), Q: PX.shade(look.hair || '#2b2230', -0.3), M: PX.shade('#f09090', -0.2) });
+  },
+  // 頭像比小人大一倍，配件可以畫細一點：drop 先拿掉小人用的那個髮型，draw 在 24×24 的頭像上補畫（莫回、拾光的女版，look.spec）
+  EXTRA: {
+    // 額頭一圈細銀帶、一面小圓鏡，衣服上幾道鏡裂紋
+    mohui_f: { drop: ['mirrorband'], draw(p) {
+      for (let x = 3; x <= 20; x++) p(x, x < 6 || x > 17 ? 6 : x < 9 || x > 14 ? 7 : 8, x < 8 ? '#aab6cc' : '#8494a8');
+      for (const [x, y] of [[11, 6], [12, 6], [10, 7], [10, 8]]) p(x, y, '#a4b2c4');
+      for (const [x, y] of [[13, 7], [13, 8], [11, 9], [12, 9]]) p(x, y, '#66768a');
+      p(11, 7, '#ffffff'); p(12, 7, '#d4e8ff'); p(11, 8, '#d4e8ff'); p(12, 8, '#9cbce8');
+      for (const [x, y] of [[7, 17], [8, 18], [8, 19], [7, 20], [9, 20], [16, 17], [15, 18], [16, 19], [16, 20], [17, 21]]) p(x, y, '#c8d0e8');
+    } },
+    // 耳邊別著一只小沙漏：上下兩片蓋子，中間收成細腰，砂正往下漏；兩側的頭髮壓暗，輪廓才看得出來
+    shiguang_f: { drop: ['glasspin'], draw(p) {
+      for (let x = 17; x <= 21; x++) { p(x, 3, '#7ab4cc'); p(x, 9, '#4a7a90'); }
+      for (const [x, y] of [[17, 4], [17, 5], [18, 5], [17, 6], [18, 6], [17, 7], [17, 8]]) p(x, y, '#a07c3a');
+      for (const [x, y] of [[21, 4], [21, 5], [20, 5], [21, 6], [20, 6], [21, 7], [21, 8]]) p(x, y, '#86662e');
+      p(18, 4, '#ffffff'); p(19, 4, '#d8f2ff'); p(20, 4, '#a8d8ec'); p(19, 5, '#d8f2ff'); p(19, 6, '#ffe490');
+      p(18, 7, '#e8f8ff'); p(19, 7, '#ffe490'); p(20, 7, '#a8d8ec'); p(18, 8, '#ffe490'); p(19, 8, '#f8d070'); p(20, 8, '#e0a830');
+    } },
   },
   canvas(look) {
     look = look || {};
     const key = 'pt26:' + JSON.stringify(look);
     if (PX.cache.has(key)) return PX.cache.get(key);
+    const ex = QPortrait.EXTRA[look.spec];
+    if (ex) look = Object.assign({}, look, { style: look.style.filter(s => !ex.drop.includes(s)) });
     const g = QPortrait.grid(look), pal = QPortrait.pal(look);
     let top = 0; while (top < 4 && g[top].every(c => c === '.')) top++;
     const c = PX.canvas(24, 24), x = c.getContext('2d');
@@ -77,6 +98,7 @@ const QPortrait = {
       if (!ch || ch === '.' || !pal[ch]) continue;
       x.fillStyle = pal[ch]; x.fillRect(i, y, 1, 1);
     }
+    if (ex) ex.draw((i, y, col) => { x.fillStyle = col; x.fillRect(i, y, 1, 1); });
     PX.cache.set(key, c);
     return c;
   },

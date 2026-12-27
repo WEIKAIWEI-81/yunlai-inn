@@ -1354,7 +1354,7 @@ const UI = {
       // v139：錯過的步驟（Story.missed）打叉，不給提示
       const steps = typeof Veil !== 'undefined' && Veil.on(q) ? Veil.stepsHTML(q, st) : q.steps.filter(s => !s.show || s.show()).map(s => {
         const d = s.done(), m = !d && Story.missed(q, s);
-        return `<li class="${d ? 'ok' : m ? 'miss' : ''}"><i>${d ? '✓' : m ? '✗' : '○'}</i>${Story.stepText(s)}${!d && !m && s.hint ? `<small>${s.hint}</small>` : ''}</li>`;
+        return `<li class="${d ? 'ok' : m ? 'miss' : ''}"><i>${d ? '✓' : m ? '✗' : '○'}</i>${Story.stepText(s)}${!d && !m && s.hint ? `<small>${Gender.tx(s.hint)}</small>` : ''}</li>`;
       }).join('');
       const info = q.info ? q.info() : '';
       return `<div class="quest ${q.kind} ${st}">

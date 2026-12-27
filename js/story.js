@@ -949,7 +949,10 @@ Object.assign(EX_EVENTS, {
     title: '舊書攤', text: '夜市角落的舊書攤上，壓著一疊蓋有朱紅官印的泛黃紙張。攤主瞇著眼說：「這是宮裡流出來的，識貨的人就拿去。」',
     choices: [
       { text: '讓懂行的同伴辨認', req: () => x.has('scholar'), reqText: '需要白墨或柳如煙同行',
-        fn: () => { x.flag('m1File', true); return '同伴不動聲色翻過兩頁，湊到你耳邊：「御膳房存檔，林家出事那年的。」轉頭就嫌紙頁發霉、破爛，墊桌腳都嫌潮，只花三文錢就把整疊紙抱走了。（獲得證據「御膳房存檔」）'; } },
+        fn: () => {
+          x.flag('m1File', true);
+          const id = (x.run.party || []).find((i) => i !== 'player' && EX_ROLES[i] && EX_ROLES[i].tags.includes('scholar'));
+          return `${id ? State.name(id) : '同伴'}不動聲色翻過兩頁，湊到你耳邊：「御膳房存檔，林家出事那年的。」轉頭就嫌紙頁發霉、破爛，墊桌腳都嫌潮，只花三文錢就把整疊紙抱走了。（獲得證據「御膳房存檔」）`; } },
       { text: '讓沈硯亮出腰牌', req: () => x.with('shenyan'), reqText: '需要沈硯同行',
         fn: () => { x.flag('m1File', true); return '攤主一見腰牌，瞇著的眼睛全睜開了，兩手捧著整疊檔案交了出來。（獲得證據「御膳房存檔」）'; } },
       { text: '花 300 文買下', req: () => G.money >= 300, reqText: '需要 300 文',

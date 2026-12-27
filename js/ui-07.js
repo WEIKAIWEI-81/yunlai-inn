@@ -1103,7 +1103,7 @@
           [/今天一早，那位姑娘下了樓/, [scene('f1', [['mohui', 142, 160, 'L'], ['player', 166, 158, 'L']], [room(['mohui', 'player', WH]), seq(['in', WH, { x: 118, y: 162 }, { from: 'stairs', run: true, face: 'R' }], ['give', WH, 'mohui', 'paper'])])], 'with'],
           [/匣子讓雲來客棧的人贖走了/, [['face', 'player', 'mohui']]],
           [/眼袋的事，我跟他道過歉了/, [['emote', 'mohui', '汗', 1.6]]],
-          [/就是他吧？/, [['emote', WH, '!', 1.6]]],
+          [/就是(他|她)吧？/, [['emote', WH, '!', 1.6]]],
           [/我倒不回去/, [['headshake', 'mohui']]],
           [/說我再也不回來/, [['droop', WH, 2]]],
           [/我就想把那句話收回來/, [['emote', WH, '淚', 2]]],
@@ -1576,9 +1576,9 @@
       [/木箱後面躲著一個小女孩/, [seq(go('o:拿糖人的小女孩', 256, 168, 'L'), ['item', 'o:拿糖人的小女孩', 'sugar', 2.4])], 'with'], [/再等一下好不好/, [go('haire', 238, 168, 'L')]], [/站到散市/, [seq(['in', 'o:小女孩的娘', { x: 280, y: 170 }, { from: 'R', face: 'L', run: true }], ['jump', 'o:拿糖人的小女孩'], ['give', 'o:小女孩的娘', 'player', 'sugar'])], 'with']], [['crowd', 5]]),
     // ============ 莫回 ============
     Q(/莫回捧著一只小木盒來找你/, 'f1', {}, [['mohui', 200, 150, 'L'], ['player', 134, 154, 'R'], ['p:lampp', 116, 160]], [
-      [/盒蓋上鑽了幾個小孔/, [['item', 'mohui', 'token', 2.4]], 'with'], [/腳步停了一下才走過來/, [seq(go('mohui', 178, 150, 'L'), wait(0.7), go('mohui', 158, 152, 'L'))], 'with'], [/現在會多照出一個我/, [['face', 'mohui', 'R']]], [/網結得越密/, [['face', 'mohui', 'L']]], [/你要乞巧/, []], [/明天，照不出來/, []], [/他把盒子擺在窗台上/, [seq(go('mohui', 134, 140, 'L'), ['item', 'mohui', 'token', 1.6], so('mohui')), go('player', 160, 148, 'L')], 'with'], [/牠也不會結得比較快/, []], [/要是牠什麼都沒結呢/, []], [/這兩個字我說得出口了/, [up('mohui'), ['face', 'mohui', 'R']]]]),
+      [/盒蓋上鑽了幾個小孔/, [['item', 'mohui', 'token', 2.4]], 'with'], [/腳步停了一下才走過來/, [seq(go('mohui', 178, 150, 'L'), wait(0.7), go('mohui', 158, 152, 'L'))], 'with'], [/現在會多照出一個我/, [['face', 'mohui', 'R']]], [/網結得越密/, [['face', 'mohui', 'L']]], [/(你|妳)要乞巧/, []], [/明天，照不出來/, []], [/(他|她)把盒子擺在窗台上/, [seq(go('mohui', 134, 140, 'L'), ['item', 'mohui', 'token', 1.6], so('mohui')), go('player', 160, 148, 'L')], 'with'], [/牠也不會結得比較快/, []], [/要是牠什麼都沒結呢/, []], [/這兩個字我說得出口了/, [up('mohui'), ['face', 'mohui', 'R']]]]),
     Q(/七夕夜裡走過三孔橋/, 'arch_bridge', {}, [], [
-      [/一路不回頭/, [['in', 'mohui', { x: 76, y: 124 }, { from: 'L', face: 'R' }], ['in', 'player', { x: 46, y: 125 }, { from: 'L', face: 'R', d: 0.5 }]], 'with'], [/這規矩適合我/, []], [/到了橋中間，他停了下來/, [go('mohui', 150, 124, 'R', { slow: true }), go('player', 116, 125, 'R', { slow: true })], 'with'], [/還在後面嗎/, []], [/他又往前走了五步/, [go('mohui', 182, 124, 'R'), go('player', 140, 125, 'R')], 'with'], [/還在嗎/, []], [/你別回頭啊/, []], [/問問而已/, []], [/把手往後面伸過來/, [go('mohui', 202, 124, 'R'), go('player', 172, 125, 'R')], 'with'], [/你把手放上去/, [seq(go('player', 190, 124, 'R'), ['call', () => [go('mohui', 268, 124, 'R', { slow: true }), go('player', 256, 125, 'R', { slow: true })]])], 'with'], [/現在可以回頭了嗎/, []], [/^可以了/, []], [/他馬上轉過身來/, [['face', 'mohui', 'L'], ['emote', 'mohui', '♥', 2.2]], 'with']]),
+      [/一路不回頭/, [['in', 'mohui', { x: 76, y: 124 }, { from: 'L', face: 'R' }], ['in', 'player', { x: 46, y: 125 }, { from: 'L', face: 'R', d: 0.5 }]], 'with'], [/這規矩適合我/, []], [/到了橋中間，(他|她)停了下來/, [go('mohui', 150, 124, 'R', { slow: true }), go('player', 116, 125, 'R', { slow: true })], 'with'], [/還在後面嗎/, []], [/(他|她)又往前走了五步/, [go('mohui', 182, 124, 'R'), go('player', 140, 125, 'R')], 'with'], [/還在嗎/, []], [/(你|妳)別回頭啊/, []], [/問問而已/, []], [/把手往後面伸過來/, [go('mohui', 202, 124, 'R'), go('player', 172, 125, 'R')], 'with'], [/你把手放上去/, [seq(go('player', 190, 124, 'R'), ['call', () => [go('mohui', 268, 124, 'R', { slow: true }), go('player', 256, 125, 'R', { slow: true })]])], 'with'], [/現在可以回頭了嗎/, []], [/^可以了/, []], [/(他|她)馬上轉過身來/, [['face', 'mohui', 'L'], ['emote', 'mohui', '♥', 2.2]], 'with']]),
     Q(/夜市的銅鏡攤前面，莫回停了下來/, 'market', {}, [['p:mirrors', 226, 164], ['o:賣銅鏡的老闆', 256, 158, 'L'], ['mohui', 184, 160, 'R'], ['player', 162, 164, 'R']], [
       [/看一面，?點一下頭/, [seq(['nod', 'mohui'], wait(0.4), ['nod', 'mohui'])], 'with'], [/以前的主人愛漂亮/, []], [/那面算您便宜點/, []], [/從桌腳底下抽出一面又舊又髒的鏡子/, [seq(go('mohui', 196, 166, 'R'), kn('mohui'), ['item', 'mohui', 'mirror', 2], up('mohui')), sfx('clatter'), ['jump', 'o:賣銅鏡的老闆']], 'with'], [/墊桌腳的/, []], [/是太久沒人看它了/, []], [/舉到你面前/, [seq(['face', 'mohui', 'L'], near('mohui', 'player', 12, 0, 'L'), ['item', 'mohui', 'mirror', 3])], 'with'], [/笑一下。給它看看/, []], [/你對著鏡子笑了/, [['emote', 'player', '♪', 1.8], go('o:賣銅鏡的老闆', 200, 154, 'L')], 'with'], [/桌腳我另外找塊磚墊/, []]], [['crowd', 3]]),
     // ============ 鍾晚 ============
@@ -1623,7 +1623,7 @@
       [/一個人來。不准告訴別人/, [['item', 'player', 'paper', 1.8]], 'with'], [/你到了後院。血手廚魔背對著你/, [seq(scene('rest', [['xueshou', 262, 120, 'R']], [['put', 'p:wmelon', { x: T.top[0], y: T.top[1] + 2 }], ['put', 'player', { x: 120, y: 124 }]], 1410), go('player', 196, 124, 'R', { slow: true })), ['item', 'xueshou', 'blade', 4]], 'with'], [/你要跟我說什麼/, [['tremble', 'player', 0.8], ['emote', 'player', '汗', 1.8]]], [/來了。坐/, [['face', 'xueshou', 'L']]], [/他讓開一步/, [go('xueshou', T.r[0], T.r[1], 'L'), go('player', T.l[0], T.l[1], 'R')], 'with'], [/叫你一個人來/, []], [/寫得跟下戰帖一樣/, []], [/本座寫得清清楚楚/, []], [/自己低頭去啃旁邊的皮/, [seq(st('xueshou', 'player'), ['give', 'xueshou', 'player', 'melon'], ['item', 'xueshou', 'melon', 2.4])], 'with'], [/前面三張，更像/, [['face', 'xueshou', 'R']]]]),
     // ============ 拾光 ============
     Q(/拾光坐在門口的台階上，身邊擺著兩碗巧果/, 'front', { mouth: 'bun' }, [['shiguang', 172, 146, 'L', 'sitLow'], ['p:tray', 157, 150], ['player', 160, 137, 'R']], [
-      [/一碗留給你/, [seq(go('player', 142, 147, 'R'), lo('player'))], 'with'], [/一路追到橋頭/, []], [/一隻小黃狗叼著巧果/, [['call', () => { return [['seq', ['show', 'p:dog', { x: 24, y: 164 }], ['go', 'p:dog', { x: 330, y: 164 }, { run: true, face: 'R' }], ['hide', 'p:dog']], ['seq', ['wait', 1.4], ['show', 'o:王大娘', { x: 14, y: 166 }], ['item', 'o:王大娘', 'pole', 3], ['go', 'o:王大娘', { x: 332, y: 166 }, { run: true, face: 'R' }], ['hide', 'o:王大娘']]]; }]], 'with'], [/連這個都記得|連這個你都記得/, []], [/看不出來/, []], [/拾光拿起一塊巧果，?咬了一口/, [['item', 'shiguang', 'bun', 2.6]], 'with'], [/有芝麻/, [['nod', 'shiguang']]], [/橋頭那邊傳來一陣叫好/, [['emote', ['player', 'shiguang'], '!', 1.8], ['face', 'shiguang', 'R']], 'with'], [/她從來沒有追到過/, []], [/拾光翻開冊子/, [['item', 'shiguang', 'book', 3]], 'with']]),
+      [/一碗留給你/, [seq(go('player', 142, 147, 'R'), lo('player'))], 'with'], [/一路追到橋頭/, []], [/一隻小黃狗叼著巧果/, [['call', () => { return [['seq', ['show', 'p:dog', { x: 24, y: 164 }], ['go', 'p:dog', { x: 330, y: 164 }, { run: true, face: 'R' }], ['hide', 'p:dog']], ['seq', ['wait', 1.4], ['show', 'o:王大娘', { x: 14, y: 166 }], ['item', 'o:王大娘', 'pole', 3], ['go', 'o:王大娘', { x: 332, y: 166 }, { run: true, face: 'R' }], ['hide', 'o:王大娘']]]; }]], 'with'], [/連這個都記得|連這個(你|妳)都記得/, []], [/看不出來/, []], [/拾光拿起一塊巧果，?咬了一口/, [['item', 'shiguang', 'bun', 2.6]], 'with'], [/有芝麻/, [['nod', 'shiguang']]], [/橋頭那邊傳來一陣叫好/, [['emote', ['player', 'shiguang'], '!', 1.8], ['face', 'shiguang', 'R']], 'with'], [/她從來沒有追到過/, []], [/拾光翻開冊子/, [['item', 'shiguang', 'book', 3]], 'with']]),
     Q(/燈街上有個婆婆在賣籤，一文錢抽一支/, 'market', {}, [['p:lots', 206, 162], ['o:賣籤的婆婆', 230, 156, 'L'], ['shiguang', 178, 160, 'R'], ['player', 156, 164, 'R'], ['p:hay', 56, 172]], [
       [/不肯走了/, [['emote', 'player', '…', 1.6]], 'with'], [/誰都不知道會抽到什麼/, []], [/拾光抽了一支/, [['item', 'shiguang', 'token', 2.6], sfx('tick')], 'with'], [/學一聲驢子叫/, []], [/不用真的叫也沒關/, []], [/拾光已經叫了/, [['jump', 'shiguang'], ['emote', 'o:賣籤的婆婆', '!', 1.6]], 'with'], [/叫得真像/, [['jump', 'o:賣籤的婆婆']]], [/單腳跳到橋頭/, [seq(['item', 'player', 'token', 1.2], ['call', () => [['seq', go('player', 124, 164, 'L'), ['jump', 'player'], go('player', 100, 164, 'L'), ['jump', 'player'], go('player', 66, 162, 'L'), ['lie', 'player']], ['seq', go('shiguang', 140, 162, 'L'), ['jump', 'shiguang'], go('shiguang', 116, 162, 'L'), ['jump', 'shiguang'], go('shiguang', 44, 163, 'R'), ['lie', 'shiguang']]]], snd('rustle'))], 'with'], [/摔痛了沒有/, [up('player'), kn('player')]], [/有一點痛/, []], [/拿出冊子/, [['item', 'shiguang', 'book', 3]], 'with'], [/再抽一支好不好/, [up('shiguang'), kn('shiguang')]]], [['crowd', 3]]),
     Q(/拾光捧著一盞燈蹲在石階上/, 'lamp_bank', {}, [['shiguang', 168, 155, 'L', 'kneel'], ['player', 146, 158, 'R'], ['o:放水燈的大嬸', 236, 164, 'L'], ['o:放水燈的小孩', 252, 168, 'L']], [
@@ -1841,7 +1841,7 @@ UI.onAct(['mkt152', 'mkt152r', 'mkt152clear'], function (a, ds, el) {
 // ===== [v159evtalk] 夜探、外出的事件改用對話框一句一句演：旁白和每個人說的話分開，說話的人站到畫面上 =====
 // 用途：作者 2026-12-20「事件視窗塞一整段字的表達方式很難懂，改用劇情演出」。Explore.showEvent（explore.js）一般事件改叫 Talk159.play
 //  ・Talk159.split(text, head)：把事件文字拆成對話框的句子。旁白照句號分頁；「」裡的話照前一句的主詞找是誰說的
-//    夥伴、劇情人物照名字；句子開頭是「你」就是少掌櫃；他／她接上一個說話的人；少年、老婆婆這類路人照 NPC159 給一個樣子（同一段裡同一個人長相不變）
+//    夥伴、劇情人物照名字；做動作的是「你」就是少掌櫃；他／她接前面提到的人；少年、老婆婆這類路人照 NPC159 給一個樣子（同一段裡同一個人長相不變）
 //    找不到是誰說的，那句話照舊留在旁白裡
 //  ・旁白那幾頁的名牌寫事件名稱（✦ 空地上的雜耍）
 //  ・Talk159.play(ev, done)：先演開頭，最後一句帶選項（不能選的照樣列出、寫原因），選完再演結果，演完才 done(結果)；選項裡又開了對話，就等那段播完再演結果
@@ -1849,7 +1849,13 @@ UI.onAct(['mkt152', 'mkt152r', 'mkt152clear'], function (a, ds, el) {
 //  ・這幾段對話不另外記進劇情紀錄（v42talk 的 evWrap 已經整段記了）
 //  ・畫面上的人：art-08.js 的 Act159
 const NPC159 = [
-  // [比對的字, 客人類型, 挑哪一種樣子]
+  // [比對的字, 客人類型, 挑哪一種樣子]。look 是指定的樣子；類型寫 'none' 的不是看得到臉的人，他們的話留在旁白裡
+  [/聲音|倒影|碎片|白狐|亡兵|亡魂|[它牠](?!們)/, 'none', {}],
+  // 作者 2026-12-27（「醉道士講話的頭像好像跟雲生一樣」）：原本挑到黑髮髻、灰藍道袍的年輕道士，跟少掌櫃太像；老道士固定白髮白鬚、褐色道袍
+  [/老道士|老道長|老道/, 'taoist', { look: { skin: '#e8c8a4', hair: '#dcd8cc', style: ['bun', 'beard'], cloth: '#8a6a42', acc: '#4a3018', accent: '#c8a050', pants: '#4a3a2a', g: 'm' } }],
+  [/算命先生|算命的|相士|白髮石匠|老石匠|老何/, 'elder', { g: 'm', n: null }],
+  [/船老大|船家/, 'farmer', { g: 'm' }],
+  [/茶仙/, 'kid', { g: 'f', as: '小姑娘' }],   // as：同一段前面叫這個稱呼的，就是同一個人
   [/老婆婆|婆婆|老婦人|老婦|老太太|阿婆|老奶奶/, 'elder', { g: 'f' }],
   [/老漁翁|老船夫|老艄公|漁翁/, 'elder', { n: '老漁翁' }],
   [/老掌櫃|老店家/, 'elder', { g: 'm', n: null }],
@@ -1858,9 +1864,9 @@ const NPC159 = [
   [/少年|男孩|小孩|孩子|娃兒|小鬼|小童|小夥計|小乞兒/, 'kid', { g: 'm', n: null }],
   [/書生|秀才|讀書人/, 'scholar', { g: 'm', n: null }],
   [/道姑/, 'taoist', { g: 'f' }],
-  [/道士|道人|老道/, 'taoist', { g: 'm', n: null }],
+  [/道士|道人|道長/, 'taoist', { g: 'm', n: null }],
   [/老闆娘/, 'merchant', { n: '老闆娘' }],
-  [/掌櫃|老闆|攤主|攤販|小販|貨郎|商人|胖子|管事|行商/, 'merchant', { g: 'm', n: null }],
+  [/掌櫃|老闆|攤主|攤販|小販|貨郎|挑擔子的人|商人|胖子|管事|行商/, 'merchant', { g: 'm', n: null }],
   [/婦人|大嫂|大姐|村婦|農婦|大娘/, 'farmer', { n: '農婦' }],
   [/挑夫|腳夫|苦力/, 'traveler', { n: '挑夫' }],
   [/獵戶|樵夫|農夫|漢子|壯漢|船夫|漁夫|漁民|艄公|村民|大叔/, 'farmer', { g: 'm' }],
@@ -1872,7 +1878,7 @@ const NPC159 = [
   [/說書人|說書的|唱曲的|賣藝的|藝人/, 'artist', {}],
   [/姑娘|女子|小姐/, 'lady', { g: 'f' }],
   [/公子/, 'lady', { n: '公子' }],
-  [/旅人|行人|路人/, 'traveler', {}],
+  [/旅人|行人|路人|客人|食客/, 'traveler', {}],
 ];
 const Talk159 = {
   cache: {},
@@ -1884,6 +1890,7 @@ const Talk159 = {
     for (const id in COMPANIONS) if (COMPANIONS[id].name && id !== 'player') L.push([COMPANIONS[id].name, id]);
     for (const k in NPCS) if (NPCS[k] && NPCS[k].name) L.push([NPCS[k].name, k]);
     L.push(['雲伯', 'uncle']);
+    L.push(['天璇', { name: TIANXUAN.name, look: TIANXUAN.look, noact: true }]);   // 瑤光的姊姊：在倒影裡說話，不站到畫面上
     return (Talk159._nm = L.sort((a, b) => b[0].length - a[0].length));
   },
   // 路人的樣子：同一段事件裡同一個稱呼用同一張臉
@@ -1892,7 +1899,9 @@ const Talk159 = {
     let look = null;
     try {
       const T = GUEST_TYPES[type];
-      if (T) {
+      if (want.look) look = want.look;
+      else if (want.as && Talk159.cache[want.as]) look = Talk159.cache[want.as].look;
+      else if (T) {
         const all = T.looks && T.looks.length ? T.looks : [T.look];
         let pool = all.filter(v => (!want.g || v.g === want.g) && (want.n === undefined || (want.n === null ? !v.n : v.n === want.n)));
         if (!pool.length) pool = all.filter(v => !want.g || v.g === want.g);
@@ -1902,33 +1911,89 @@ const Talk159 = {
     } catch (e) { Dbg.err(e, 'Talk159.npc'); }
     return (Talk159.cache[label] = { name: label, look });
   },
-  // 一句話裡提到的人：[位置, 種類, 值]。種類 'id'（夥伴、劇情人物、少掌櫃）、'pro'（他、她）、'npc'（路人的稱呼）
+  // 一句話裡提到的人：[位置, 種類, 值]。種類 'id'（夥伴、劇情人物、少掌櫃）、'pro'（他、她）、'npc'（路人的稱呼）、'none'（聲音、倒影這類看不到臉的）
   hits(s) {
     const H = [];
     for (const [nm, id] of Talk159.names()) { const i = s.indexOf(nm); if (i >= 0) H.push([i, 'id', id, nm.length]); }
     if (G && G.playerName) { const i = s.indexOf(G.playerName); if (i >= 0) H.push([i, 'id', 'player', G.playerName.length]); }
+    const sp = Talk159.sp; if (sp && sp.name) { const i = s.indexOf(sp.name); if (i >= 0) H.push([i, 'id', sp, sp.name.length]); }   // 夜裡來談事情的那位住客
     const y = s.search(/你(?!們)/); if (y >= 0) H.push([y, 'id', 'player', 1]);
     const pr = s.search(/(?<!其)(他|她|對方|那人)(?!們)/); if (pr >= 0) H.push([pr, 'pro', null, 1]);
-    for (const [re, type, want] of NPC159) { const m = s.match(re); if (m) H.push([m.index, 'npc', [m[0], type, want], m[0].length]); }
+    for (const [re, type, want] of NPC159) { const m = s.match(re); if (m) H.push([m.index, type === 'none' ? 'none' : 'npc', [m[0], type, want], m[0].length]); }
     // 同一個位置：長的先（「老婆婆」先於「婆婆」，「孫婆婆」這種名字先於路人）
     return H.sort((x, z) => x[0] - z[0] || z[3] - x[3] || (x[1] === 'id' ? -1 : 1));
   },
-  val(h) { return h[1] === 'npc' ? Talk159.npc(h[2][0], h[2][1], h[2][2]) : h[2]; },
-  // 前面的旁白裡最後提到的人（「他」找不到上一個說話的人時用）
+  val(h) { return h[1] !== 'npc' ? h[2] : Talk159.sp || Talk159.npc(h[2][0], h[2][1], h[2][2]); },   // 住客談事情的那一場只有他一個外人，「書生」「商人」都是他
+  // ---- 誰在說話（作者 2026-12-27 改）----
+  //  以前認句子裡最先提到的人，「你搖了他十來下，老道士才睜開眼：「……」」就算成少掌櫃說的，頭像也跟著錯。
+  //  現在照逗號一段一段從最後面往前找「做動作的人」；「遞給你」「按住你的手」「瑤光的姊姊」這種不算
+  // 這一段裡做動作的人
+  subj(seg) {
+    let see = null;
+    for (const h of Talk159.hits(seg)) {
+      if (h[0] > 16) break;
+      const pre = seg.slice(0, h[0]).replace(/\{(?:[^|}]*\|)?$/, ''), rest = seg.slice(h[0] + h[3]).replace(/^(?:\|[^}]*)?\}/, '');
+      if (pre && (h[1] === 'pro' || h[2] === 'player' || /[它牠]/.test(h[2] && h[2][0])) && /^的/.test(rest)) continue;   // 「敲了敲它的膝蓋」
+      if (/^的(姊姊|妹妹|哥哥|弟弟|爹|娘|父親|母親|師父|師姊|師兄|師弟|師妹|徒弟|手下|弟兄|叔父|爺爺|奶奶|孫子|兒子|女兒|朋友|大副|倒影|影子)/.test(rest)) continue;
+      const qt = pre.match(/(一|兩|三|幾|那|這)?(個|位|名|隻|群)[^，]{0,4}$/), b = qt ? pre.slice(0, qt.index) : pre;
+      if (/(見|發現|遇到|碰上)(了)?$/.test(b)) { if (rest.length > 1 && h[2] !== 'player') return h; continue; }
+      // 稱呼前面可能還有一個姓（「當著駱管事的面」），多看前一個字
+      const obj = (t) => /[把給對向朝讓被往替幫跟和與像]$/.test(t) || (!qt && /[到在等說問叫喊看著住了過起出離瞪盯瞧望指拉推拍抱扶求謝誇罵笑催拖攔]$/.test(t));
+      if (/[把給對向朝讓被往替幫跟和與像]$/.test(pre) || obj(b) || (h[1] === 'npc' && !qt && /著.$/.test(b))) continue;
+      if (h[2] === 'player') { if (!see) see = h; continue; }   // 「你看見一個老人蹲在路邊」：後面還有人就算後面的
+      if (see) return see;
+      return h;
+    }
+    return see;
+  },
+  // 一段文字裡最後做動作的人（不算少掌櫃和「他」）
+  lastSubj(t) {
+    const S = String(t || '').replace(/「[^」]*」/g, '').split(/[，、；：:,。！？…]+/).filter(Boolean);
+    for (let i = S.length - 1; i >= 0; i--) { const h = Talk159.subj(S[i]); if (h && h[1] !== 'pro' && h[1] !== 'none' && h[2] !== 'player') return Talk159.val(h); }
+    return null;
+  },
+  // 前面的旁白裡最後提到的人，不管他在做什麼
   lastIn(t) {
-    const H = Talk159.hits(String(t || '')).filter(h => h[1] !== 'pro');
+    const H = Talk159.hits(String(t || '').replace(/「[^」]*」/g, '')).filter(h => (h[1] === 'id' || h[1] === 'npc') && h[2] !== 'player');
     if (!H.length) return null;
     let best = H[0]; for (const h of H) { const e = h[0] + h[3], eb = best[0] + best[3]; if (e > eb || (e === eb && h[3] > best[3])) best = h; }
     return Talk159.val(best);
   },
-  // 一句話的主詞是誰：'player'、夥伴 id、劇情人物的鍵、路人物件；找不到是 null（句子裡最先提到的那個人）
-  whoOf(lead, prev, before) {
-    const s = String(lead || '').replace(/^[\s，、；：…]+/, '');
-    if (!s) return prev || null;
-    const H = Talk159.hits(s);
-    if (!H.length || H[0][0] > 14) return null;
-    if (H[0][1] === 'pro') return prev || Talk159.lastIn(before) || Talk159.sp || null;
-    return Talk159.val(H[0]);
+  sexOf(w) { return typeof w === 'string' ? Sex33.of(w) : (w && w.look && w.look.g) || ''; },
+  // 「他」「她」是誰：同一句前面的人 → 前面旁白裡的人 → 上一個說話的人 → 開頭那段說話的人。男女對不上的跳過；不會是少掌櫃
+  them(h, seg, head, before, prev) {
+    if (Talk159.sp) return Talk159.sp;
+    const c = seg[h[0]], sex = /[{|]/.test(seg[h[0] - 1] || '') ? '' : c === '她' ? 'f' : c === '他' ? 'm' : '';
+    for (const w of [Talk159.lastSubj(head), Talk159.lastIn(head), Talk159.lastSubj(before), prev, Talk159.lastIn(before), Talk159.last]) {
+      if (!w || w === 'player') continue;
+      const s = Talk159.sexOf(w); if (!sex || !s || s === sex) return w;
+    }
+    return null;
+  },
+  // 引號前面那一句話是誰說的：'player'、夥伴 id、劇情人物的鍵、路人物件；找不到是 null；是「聲音」「倒影」說的就是 false（留在旁白）
+  //   prev 上一個說話的人（不算少掌櫃）
+  whoOf(lead, before, prev) {
+    const S = String(lead || '').split(/[，、；：:,]+/).filter(x => x.trim());
+    if (/^(念完|數完|說完|看完|想了想|頓了頓|停了停|停了一下)/.test(S[0] || '') && !S.some(x => Talk159.subj(x))) return prev || Talk159.lastSubj(before);   // 接著上一句的人，沒有再寫一次名字
+    for (let i = S.length - 1; i >= 0; i--) {
+      const h = Talk159.subj(S[i]); if (!h) continue;
+      if (h[1] === 'none') {
+        // 「刀客看了看窗外，才壓低聲音：」「老人抬起頭，聲音沙啞：」：前面有人，就是那個人的聲音
+        const w = h[2][0] === '聲音' && !/[個道句]$/.test(S[i].slice(0, h[0])) ? Talk159.whoOf(S.slice(0, i).join('，'), before, prev) : false;
+        return w && w !== 'player' ? w : false;
+      }
+      return h[1] === 'pro' ? Talk159.them(h, S[i], S.slice(0, i).join('，'), before, prev) : Talk159.val(h);
+    }
+    return null;
+  },
+  // 引號後面那一句是誰：「……」少年說／「……」姜鐵兒雙眼發亮。say 是有沒有寫「說」「喊」
+  after(nx, before, prev) {
+    const seg = String(nx || '').replace(/^[\s，、]+/, '').split(/[，。！？：:；]/)[0], h = seg && Talk159.subj(seg);
+    if (!h || h[0] > 3 || /(不說話|沒說話|沒有說話|不作聲|沒作聲|沒接話|愣)/.test(seg)) return null;   // 聽的人
+    const say = /(說|道|問|喊|答|嘆|叫|嚷)/.test(seg.slice(h[0] + h[3], h[0] + h[3] + 8));
+    if (h[1] === 'none') return { who: false, say };
+    if ((h[1] === 'pro' || h[2] === 'player') && !say) return null;
+    return { who: h[1] === 'pro' ? Talk159.them(h, seg, '', before, prev) : Talk159.val(h), say };
   },
   // 句子：照句號、問號、驚嘆號切開（後面跟著的括號、引號一起留在那一句）
   sents(t) { return String(t || '').match(/[^。！？]*[。！？…]+[」』）)]*|[^。！？]+$/g) || []; },
@@ -1963,7 +2028,7 @@ const Talk159 = {
     const re = /「[^」]*」/g; let m;
     while ((m = re.exec(t))) { if (m.index > k) parts.push({ n: t.slice(k, m.index) }); parts.push({ q: m[0].slice(1, -1), raw: m[0] }); k = m.index + m[0].length; }
     if (k < t.length) parts.push({ n: t.slice(k) });
-    let nar = '', prev = null;
+    let nar = '', prev = null, np = null;   // prev 上一個說話的人，np 上一個說話的人（不算少掌櫃）
     const flush = () => { for (const p of Talk159.pages(nar)) out.push([head, p]); nar = ''; };
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
@@ -1973,28 +2038,31 @@ const Talk159 = {
       const lead = nar.trim() ? body.slice(cut + 1) : '';
       // 引號前面要是句子的斷點（句號、逗號、冒號）或說話的動作，才當成有人在說話；「百花豆腐」這種名稱照舊留在旁白
       const talk = !nar.trim() || /[。！？：:，,…）)」]\s*$/.test(nar) || /(說|道|問|喊|答|嘆|笑|叫|嚷)\s*$/.test(lead);
-      if (!talk) { nar += p.raw; continue; }
-      let who = lead ? Talk159.whoOf(lead, prev, body.slice(0, cut + 1)) : prev;
-      // 前面沒寫，看後面「……」少年說。
-      // 前面沒寫是誰，看後面：「……」姜鐵兒雙眼發亮／「……」少年說
-      if (!who && parts[i + 1] && parts[i + 1].n != null) {
-        const nx = parts[i + 1].n.replace(/^[\s，、]+/, '');
-        const H = Talk159.hits(nx.slice(0, 12)).filter(h => h[1] !== 'pro');
-        if (H.length && H[0][0] <= 1) who = Talk159.val(H[0]);
+      const nx = (parts[i + 1] && parts[i + 1].n) || '';
+      // 刻的字、寫的字、「嘿」一聲這種，不是在說話
+      const mark = /^(一聲|[兩三幾]聲|[兩二三四五幾]個?[大小]?字|的|地)/.test(nx) || (/((寫|刻|題|繡)(著|了|的|有)[^，。]*|印(著|了|有)[^，。]*|字)[：:]?\s*$/.test(lead) && !/(說|道|問|喊|答|吐|擠)[^，。]*$/.test(lead));
+      if (!talk || mark) { nar += p.raw; continue; }
+      const before = body.slice(0, cut + 1);
+      let who = lead ? Talk159.whoOf(lead, before, np) : prev;
+      // 引號前面不是「……說：」這種引子，就看後面有沒有寫是誰：「……」姜鐵兒雙眼發亮／「……」少年說
+      if (!/[：:，,]\s*$/.test(nar) && !/(說|道|問|喊|答|嘆|笑|叫|嚷)\s*$/.test(lead)) {
+        const a = Talk159.after(nx, before + lead, np);
+        if (a && (a.say || !who || who === 'player')) who = a.who;
       }
       if (!who) { nar += p.raw; continue; }
       nar = Talk159.trimLead(nar);
       flush();
       for (const q of Talk159.pages(p.q)) out.push([who, q]);
-      prev = who;
+      prev = who; if (who !== 'player') np = who;
     }
     flush();
+    if (np) Talk159.last = np;
     return out;
   },
   quiet(lines) { try { if (Talk42.skip) Talk42.skip.add(lines); } catch (e) { Dbg.err(e, 'Talk159.quiet'); } return lines; },
   // o.sp：夜裡住客的事件，「他」找不到人時就是這位住客
   play(ev, done, o) {
-    Talk159.cache = {}; Talk159.sp = (o && o.sp) || null;
+    Talk159.cache = {}; Talk159.sp = (o && o.sp) || null; Talk159.last = null;
     const head = { name: '✦ ' + Gender.tx(String(ev.title || ''), 'narr'), look: null, narr: true };
     const intro = Talk159.split(ev.text, head);
     if (!intro.length) intro.push([head, '……']);
@@ -2078,7 +2146,17 @@ const Morning161 = {
 //   ・每則只顯示 RUMOR162.BRIEF 的一句要點，點開才是整段傳聞；三天內才聽到的標「新」
 //   ・哪一組收起來、哪一則點開，重畫分頁時照舊（Rumor162.open／shut）
 //   ・新的傳聞要在 BRIEF 加一句要點（沒寫的話取整段的第一句），不在祕境裡的在 PLACE 寫它屬於哪裡
+// 作者 2026-12-27（「已經遇過的事件可以有一些另外的標記？」）：這一輪走到過（或派人去過）的地方，那一則後面標「去過」
 const RUMOR162 = {
+  // 傳聞講的是哪一層；沒寫的，去過那座祕境就算（採集的地方看 LOC）
+  SPOT: {
+    r109_q1: 'q2', r109_q2: 'q2', r109_q3: 'q3', r109_g1: 'g1', r109_g2: 'g5', r109_g3: 'g4', r109_f1: 'f1', r109_f2: 'f2', r109_f3: 'f4',
+    r109_y1: 'y1', r109_y2: 'y2', r109_y3: 'y2b', r109_j1: 'j1', r109_j2: 'j2', r109_j3: 'j2b', r109_x1: 'x2', r109_x2: 'x2b', r109_x3: 'x3',
+    r109_h1: 'h2', r109_h2: 'h2b', r109_h3: 'h1', r109_w1: 'w1', r109_w2: 'w2', r109_w3: 'w3', r109_gx1: 'gx1', r109_gx2: 'gx2', r109_gx3: 'gx3',
+    r109_jy1: 'jy1', r109_jy2: 'jy2', r109_jy3: 'jy2b', r109_yq1: 'yq1', r109_yq2: 'yq2', r109_yq3: 'yq2b',
+    r109_dq: 'q6b', r109_dg: 'g7b', r109_df: 'f6b', r109_dy: 'y4b', r109_dj: 'j4b', r109_dx: 'x4b', r109_dh: 'h4b', r109_dw: 'w4b', r109_dgx: 'gx4b', r109_djy: 'jy4b',
+  },
+  LOC: { r_cave: 'cave', r_isle: 'isle', r_tide: 'tide', r_ladder: 'ladder', r_mine: 'mine' },
   // 不在 RUMOR109（有 area）裡的傳聞屬於哪一組；gather 是只能派人採集的地方
   PLACE: { r_fox: 'fox', r_mech: 'mech', r_sword: 'sword', r_lubu: 'hulao', r_star: 'star', r_xia: 'xia', r_guixu: 'guixu', r_jing: 'jing', r_yunque: 'yunque',
     r_cave: 'gather', r_isle: 'gather', r_tide: 'gather', r_ladder: 'gather', r_mine: 'gather' },   // v170：西嶺礦場（inn-06 的 Mine170）
@@ -2110,6 +2188,24 @@ const Rumor162 = {
   place(k) { return RUMOR162.PLACE[k] || (typeof RUMOR109 !== 'undefined' && RUMOR109[k] && RUMOR109[k].area) || 'gather'; },
   placeName(p) { return RUMOR162.NAME[p] || (typeof DUNGEONS !== 'undefined' && DUNGEONS[p] && DUNGEONS[p].name) || p; },
   brief(k) { const b = RUMOR162.BRIEF[k]; if (b) return b; const t = String((MAP_RUMORS[k] && MAP_RUMORS[k].text) || ''); return t.split(/[。！]/)[0].slice(0, 20); },
+  // 這一輪派人採集回來過的地方 { 採集地: 哪一天 }（state.js 的 resolveExpedition 記）。舊存檔沒有這一欄，從日誌「○○從△△回來了」補
+  gone() {
+    if (G.gone162) return G.gone162;
+    const out = {}, D = (G.journal && G.journal.days) || {};
+    for (const d in D) for (const r of D[d] || []) {
+      const m = r && typeof r.t === 'string' && r.t.match(/從([^，。！]{2,8})回來了！/), l = m && LOCATIONS.find((x) => x.name === m[1]);
+      if (l) out[l.id] = +d;
+    }
+    return (G.gone162 = out);
+  },
+  // 這一輪去過傳聞講的那個地方沒有
+  been(k) {
+    const loc = RUMOR162.LOC[k], p = Rumor162.place(k), spot = RUMOR162.SPOT[k];
+    if (loc) return Rumor162.gone()[loc] != null;
+    if (!spot) return After171.went(p);
+    const i = ((DUNGEONS[p] && DUNGEONS[p].floors) || []).findIndex((f) => f && f.id === spot);
+    return i >= 0 && ((G.dungeon.reach && G.dungeon.reach[p]) || 0) > i;
+  },
   // 這一輪看得到的傳聞（三周目以前的不算 c3 的）
   all() { const c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3; return Object.keys(MAP_RUMORS).filter((k) => !(MAP_RUMORS[k].c3 && !c3)); },
   html() {
@@ -2122,10 +2218,10 @@ const Rumor162 = {
     const isNew = (k) => { const d = G.mapRumors && G.mapRumors[k]; return Number.isFinite(d) && d > 1 && G.day - d <= 2; };
     const body = ps.map((p) => {
       const g = groups[p];
-      const rows = g.heard.map((k) => `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${isNew(k) ? '<i class="rm162-new">新</i>' : ''}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`).join('');
+      const rows = g.heard.map((k) => `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${isNew(k) ? '<i class="rm162-new">新</i>' : ''}${Rumor162.been(k) ? '<i class="rm162-new been">去過</i>' : ''}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`).join('');
       return `<details class="rm162-g" data-rg="${p}"${Rumor162.shut.has(p) ? '' : ' open'}><summary><b>${U.esc(Rumor162.placeName(p))}</b><small>${g.heard.length}/${g.all}</small></summary>${rows}</details>`;
     }).join('');
-    return `<h3>祕境傳聞 <small>${heard.length}/${all.length}</small></h3><p class="hint rm162-tip">點一則傳聞可以看整段。</p><div class="rm162">${body}</div>`;
+    return `<h3>祕境傳聞 <small>${heard.length}/${all.length}</small></h3><p class="hint rm162-tip">點一則傳聞可以看整段。這一輪到過的地方標著「去過」。</p><div class="rm162">${body}</div>`;
   },
 };
 if (typeof window !== 'undefined') window.Rumor162 = Rumor162;
@@ -2433,7 +2529,7 @@ const Jump183 = {
         if (!State.available(id)) { cls = 'dim'; tip = `${nm}（不在客棧）`; }
         else if (G.chattedToday && G.chattedToday[id]) { mk = '<i class="ok">✓</i>'; tip = `${nm}（聊過了）`; }
         else if (typeof Life !== 'undefined' && Life.asleep(id)) { cls = 'dim'; tip = `${nm}（睡了）`; }
-        else if (Inn42.mark(id)) { mk = '<i>✦</i>'; tip = `${nm}（有話想說）`; }
+        else if (Inn42.mark(id)) { mk = `<i>${Mark42.star('lite')}</i>`; tip = `${nm}（有話想說）`; }
       }
       return `<button type="button" class="${cls}" data-act="jump183" data-id="${id}" title="${tip}" aria-label="${tip}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">${mk}</button>`;
     }).join('')}</div>`;
