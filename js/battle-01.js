@@ -463,17 +463,28 @@ const Gear = {
     const who = Gear.holders(slot, k, id), n = S.owned(k), left = n - who.length - (c[S.key] === k ? 1 : 0);
     const only = d.only ? `<span class="only-tag">${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}專用</span>` : '';
     const inh = typeof INHERIT_TIER !== 'undefined' && d.tier >= INHERIT_TIER;
-    const count = d.only && slot === 'weapon' ? '' : `持有 ${n}${n > 1 && left > 0 && mode !== 'on' ? `・空著 ${left}` : ''}`;
-    const users = who.length ? `<span class="g136-who">${who.map(h => `<i>${U.esc(State.name(h))}</i>`).join('')}${mode === 'on' ? '也在用' : '在用'}</span>` : '';
+    const count = (d.only && slot === 'weapon') || mode === 'taken' ? '' : `持有 ${n}${n > 1 && left > 0 && mode !== 'on' ? `・空著 ${left}` : ''}`;
+    const users = Gear.usersHTML(who, mode);
     let btn = '';
     if (mode === 'on') btn = `<button class="btn sm" data-act="${S.off}" data-id="${id}">卸下</button>`;
     else if (mode === 'free') btn = `<button class="btn sm primary" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
-    else if (mode === 'taken') btn = who.map(h => `<button class="btn sm" data-act="gearTake" data-id="${id}" data-from="${h}" data-slot="${slot}" data-k="${k}">${who.length > 1 ? `從${U.esc(State.name(h))}` : ''}拿來</button>`).join('');
+    else if (mode === 'taken') btn = who.length > 1 ? '<button class="btn sm g136-more" data-act="gearFrom" aria-expanded="false">拿來</button>' : who.map(h => `<button class="btn sm" ${Gear.takeAttr(id, h, slot, k)}>拿來</button>`).join('');
     // v217：跟身上這件比，差最多的兩項寫在按鈕上面（主要的能力有差就排前面），換之前就看得出來
     const now = S.defs()[c[S.key]];
     if (now && now !== d && btn) btn = Wear217.diffHTML(id, slot, k) + btn;
     const why = mode === 'no' ? `<small class="g136-why">${d.only ? `只有${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}能用` : slot === 'weapon' ? `${U.esc(State.name(id))}不會用${d.kind}` : '不能用'}</small>` : '';
-    return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}${users}${Shop39.rows(slot, d, count ? `<span>${count}</span>` : '')}${why}</div><div class="g136-btns">${btn}</div></div>`;
+    return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}${Shop39.rows(slot, d, (count ? `<span>${count}</span>` : '') + users)}${why}</div><div class="g136-btns">${btn}</div>${mode === 'taken' && who.length > 1 ? Gear.fromHTML(id, slot, k, who) : ''}</div>`;
+  },
+  // 誰在用：一個人寫名字，兩個人以上寫「○○等 3 人」，不管幾個人都只佔一小段（全部的名字在提示裡）
+  usersHTML(who, mode) {
+    if (!who.length) return '';
+    const N = who.map(h => U.esc(State.name(h))), use = mode === 'on' ? '也在用' : '在用';
+    return `<span class="g136-who"${N.length > 1 ? ` data-tip="${N.join('、')}${use}"` : ''}><i>${N[0]}</i>${N.length > 1 ? `等 ${N.length} 人` : ''}${use}</span>`;
+  },
+  takeAttr(id, from, slot, k) { return `data-act="gearTake" data-id="${id}" data-from="${from}" data-slot="${slot}" data-k="${k}"`; },
+  // 好幾個人在用的裝備：按「拿來」才在那一列下面打開，點頭像選要從誰身上拿（等級低的排前面）
+  fromHTML(id, slot, k, who) {
+    return `<div class="g136-from" hidden><b>從誰身上拿？</b><div>${[...who].sort((a, b) => State.lv(a) - State.lv(b)).map(h => `<button ${Gear.takeAttr(id, h, slot, k)}>${Auto217.face(h)}<span>${U.esc(State.name(h))}<small>Lv ${State.lv(h)}</small></span></button>`).join('')}</div></div>`;
   },
   // 全隊：每個人身上的三樣
   teamHTML(cur) {
@@ -573,8 +584,15 @@ if (typeof Roster !== 'undefined') {
 // ---------- 介面 ----------
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined') return;
-  UI.onAct(['gearTab', 'gearTake', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
+  UI.onAct(['gearTab', 'gearTake', 'gearFrom', 'accSet', 'accOff', 'buyTrinket', 'buyOnly', 'wpnOpen'], function (a, ds, el, next) {
     if (a === 'gearTab') { Gear.modal(ds.id, ds.tab); return; }
+    // 好幾個人在用：打開（或收起）選人的那一排
+    if (a === 'gearFrom') {
+      const row = el.closest('.wpn-row'), p = row && row.querySelector('.g136-from'); if (!p) return;
+      p.hidden = !p.hidden; el.setAttribute('aria-expanded', String(!p.hidden));
+      if (!p.hidden) { row.scrollIntoView({ block: 'nearest' }); el.scrollIntoView({ block: 'nearest' }); }   // 人很多、畫面很矮時，按鈕和裝備名字還是要看得到
+      return;
+    }
     // v136：別人在用的裝備，直接拿過來（對方那一格變空）
     if (a === 'gearTake') {
       const S = Gear.SLOTS[ds.slot], d = S && S.defs()[ds.k], from = G.companions[ds.from], to = G.companions[ds.id];

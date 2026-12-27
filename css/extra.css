@@ -4218,6 +4218,27 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 }
 /* —— 裝備視窗 —— */
 .wpn-row .wr-main { min-width: 0; }
+/* 右邊一欄固定寬，每列的能力才會上下對齊；幾個人在用都只有一顆按鈕 */
+.g136-btns { width: 72px; }
+.g136-btns:empty { display: none; }
+@media (max-width: 600px) { .g136-btns { width: 64px; } }
+.g136-btns .btn { padding-left: 2px; padding-right: 2px; text-align: center; }
+.wpn-row.g136-on { padding-left: 9px; }
+.g136-who { flex-wrap: nowrap; align-items: center; white-space: nowrap; }
+.g136-more { scroll-margin-top: 90px; }   /* 上面有固定住的標題 */
+.g136-more::after { content: '▼'; margin-left: 4px; font-size: 11px; }
+.g136-more[aria-expanded="true"]::after { content: '▲'; }
+.wpn-row:has(> .g136-from) { flex-wrap: wrap; }
+.g136-from { flex: 0 0 100%; min-width: 0; padding-top: 6px; border-top: 1px dashed var(--line-soft); }
+.g136-from[hidden] { display: none; }
+.g136-from > b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: normal; color: var(--ink2); }
+.g136-from > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
+.g136-from button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 3px 5px; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; border: 2px solid var(--paper3); background: var(--paper-hi); }
+.g136-from button:hover { border-color: var(--gold); background: #fff6dc; }
+.g136-from button:active { transform: translateY(1px); }
+.g136-from .pt { flex: none; width: 32px; height: 32px; }
+.g136-from button > span { min-width: 0; line-height: 1.25; }
+.g136-from button small { display: block; font-size: 11px; color: var(--ink2); }
 .df217 { font-size: 11px; line-height: 14px; text-align: center; white-space: nowrap; color: var(--ink2); }
 .df217.up { color: #2f6b2a; font-weight: 700; }
 .df217.down { color: #a04030; }
