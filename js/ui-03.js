@@ -227,7 +227,7 @@ const Ex43 = {
 
 // ---------- 手機：固定在上面的兩列，照實際高度排 ----------
 const Stick43 = {
-  ro: null, el: null, stg: '0px', tb: '0px',   // stg、tb：上次設的 --stg144、--tb145（CSS 沒設時本來就當 0）
+  ro: null, el: null, stg: '0px', tb: '0px', tst: '',   // stg、tb：上次設的 --stg144、--tb145（CSS 沒設時本來就當 0）
   set() {
     // v144：手機直拿時遊戲畫面固定在上方（css/extra.css 的 v144），面板裡固定的那幾列要排在它下面：
     //   --stg144＝畫面上緣留的距離＋遊戲畫面（含下面的訊息）＋外框和底色 8 點；畫面沒有固定（電腦版、橫拿、標題）時是 0
@@ -240,6 +240,13 @@ const Stick43 = {
     if (sw) {
       const v = pinned(sw) ? Math.round(sw.getBoundingClientRect().height) + (tv ? tv + 8 : 4) + 8 + 'px' : '0px';
       if (Stick43.stg !== v) { Stick43.stg = v; document.body.style.setProperty('--stg144', v); }
+    }
+    // 小通知（#toasts）放在客棧畫面的正中間：--tst217＝左邊那一欄的中線，--tsw217＝那一欄的寬度（extra.css 的 [v217ui]）。
+    //   量 #stage-col，不量 #stage-wrap：劇情縮放的時候（Fit190）畫面帶著 transform，量到的是半路上的位置
+    const sc = document.getElementById('stage-col'), sr = sc && sc.getBoundingClientRect();
+    if (sr && sr.width && document.body.style.setProperty) {   // 無頭工具的假網頁沒有 setProperty
+      const x = Math.round(sr.left + sr.width / 2) + 'px', w = Math.round(sr.width) + 'px';
+      if (Stick43.tst !== x + w) { Stick43.tst = x + w; document.body.style.setProperty('--tst217', x); document.body.style.setProperty('--tsw217', w); }
     }
     const el = Stick43.el; if (!el || !el.isConnected) return;
     const h = Math.round(el.getBoundingClientRect().height);

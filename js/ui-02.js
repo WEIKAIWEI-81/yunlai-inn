@@ -282,7 +282,7 @@ const Bag39 = {
     const L = Dish39.sel(); while (L.length && (L.length > Dish39.slots() || !Dish39.canCookAll(L))) L.pop();
     // v42：從「出發設定」裡拿出來，放在隊伍下面，單獨一條
     const one = (rid) => `<span class="b42d-one">${Bag39.dishImg(rid, 28)}<span class="b42d-n"><b>${Dish39.name(rid)}</b><span class="b42d-st">${Bag39.stats(L.length > 1 ? Bag39.dishStats(rid).slice(1) : Bag39.dishStats(rid), Dish39.big(rid))}</span></span></span>`;
-    const v = L.length ? L.map(one).join('') : `<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑${Dish39.slots() > 1 ? `，最多 ${Dish39.slots()} 道` : '一道帶在身上'}</small></span>`;
+    const v = L.length ? `<span class="b42d-l">${L.map(one).join('')}</span>` : `<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑${Dish39.slots() > 1 ? `，最多 ${Dish39.slots()} 道` : '一道帶在身上'}</small></span>`;
     return `<button class="b42d ${L.length ? 'on' : ''}" data-act="dish39pick"><span class="b42d-k">🍲<i>隨身菜</i></span>${v}<span class="b42d-go">${L.length ? '換菜' : '挑選'} ▸</span></button>`;
   },
   // ---------- 頭目出現：說明縮短 ----------

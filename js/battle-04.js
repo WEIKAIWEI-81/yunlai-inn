@@ -304,7 +304,8 @@ const Combo = {
     if (fx.move) out.push(`趕路體力 -${p(fx.move)}`);
     return out.join('・');
   },
-  line(c) { return c ? `<div class="cmb-line"><b>組合「${U.esc(c.name)}」</b><span>${Combo.text(c.fx)}</span></div>` : ''; },
+  line(c) { return c ? `<div class="cmb-line"><b>組合「${U.esc(c.name)}」</b><span>${Combo.keep(c.fx)}</span></div>` : ''; },
+  keep(fx) { return UI.nb(Combo.text(fx).split('・')); },   // 換行只換在「・」後面，「+5%」不會自己掉到下一行
   fx(r) { r = r || (typeof Explore !== 'undefined' && Explore.run); return r && !r.arena && r.combo ? r.combo.fx : null; },
   // 打一個目標的倍率：普攻／招式、對哪一類、對頭目
   mul(tags, boss) {
@@ -400,7 +401,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (team) team.insertAdjacentHTML('beforeend', Combo.line(Combo.of(sel)) || '<div class="cmb-line none">帶夥伴同行會有組合效果</div>');   // 放進隊伍列裡（隊伍列會黏在上面）
     document.querySelectorAll('#modal .p33-card[data-who]').forEach(el => {
       const s = COMBO_SOLO[el.dataset.who], box = el.querySelector('.p33-info');
-      if (s && box) box.insertAdjacentHTML('beforeend', `<span class="cmb-tag">◇ ${U.esc(s[0])}・${Combo.text(Combo.merge([s[2]]))}</span>`);
+      if (s && box) box.insertAdjacentHTML('beforeend', `<span class="cmb-tag">◇ ${U.esc(s[0])}・${Combo.keep(Combo.merge([s[2]]))}</span>`);
     });
     return out;
   }, Explore);

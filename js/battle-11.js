@@ -4681,13 +4681,11 @@ const Retry134 = {
   },
   setupHTML() {
     const P = Retry134.pick, nm = U.esc(Retry134.snap ? Retry134.snap.name : '');
-    const tacs = TACTIC_ORDER.map((k) => `<button class="fchip ${P.tactic === k ? 'on' : ''}" data-act="r134set" data-k="tactic" data-v="${k}">${TACTICS[k].name}</button>`).join('');
     const heal = HEAL_AT_OPTS.map((v) => `<button class="fchip ${P.healAt === v ? 'on' : ''}" data-act="r134set" data-k="healAt" data-v="${v}" title="有人的生命低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
     return `<h2>重新挑戰${nm}</h2><p class="hint">開打前可以換戰法，也可以改自動補血的時機。</p>
       <div class="p33-rows r134-set">
-        <div class="p33-row"><span class="p33-k">戰法</span><span class="p33-v">${tacs}</span></div>
-        <div class="p33-row p33-d r134-desc">${U.esc(TACTICS[P.tactic].desc)}</div>
-        <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v">${heal}</span></div>
+        ${P33.tacRow(P.tactic, () => 'data-act="r134set" data-k="tactic"')}
+        <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v p33-ops">${heal}</span></div>
       </div>`;
   },
   go() {
@@ -4745,7 +4743,7 @@ UI.onAct('r134set', function (a, ds, el) {
   const box = el && el.closest('.r134-set');
   if (!box) return;
   box.querySelectorAll('[data-act="r134set"]').forEach((b) => b.classList.toggle('on', b.dataset.k === 'tactic' ? b.dataset.v === P.tactic : +b.dataset.v === P.healAt));
-  const d = box.querySelector('.r134-desc'); if (d) d.textContent = TACTICS[P.tactic].desc;
+  const d = box.querySelector('.ex-tac-desc'); if (d) d.textContent = TACTICS[P.tactic].desc;
 }, 'v134retry');
 
 // ===== [v157storyel] 劇情裡的異種：救墨羽的鐵脊狗王、蘇嵐在劍冢遇到的無名劍意 =====

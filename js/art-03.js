@@ -1766,7 +1766,7 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
   const R = [];
   const rule = (sel, fn) => R.push([sel, fn]);
   rule('span.potion-ic', (el) => { const k = [...el.classList].find((c) => c !== 'potion-ic'); el.replaceWith(frag(H(potKey(k), 24, 'pot38'))); });
-  rule('button[data-op="tactic"]', (el) => pre(el, ICON38['tac:' + el.dataset.v] ? H('tac:' + el.dataset.v, 16, 'in38') : ''));
+  rule('button[data-op="tactic"], button[data-act="r134set"][data-k="tactic"]', (el) => pre(el, ICON38['tac:' + el.dataset.v] ? H('tac:' + el.dataset.v, 16, 'in38') : ''));
   rule('.fb-ic, .fb-chip i', (el) => {
     const t = txt(el); let k = null;
     if (typeof FABAO !== 'undefined') for (const x in FABAO) if (FABAO[x].icon === t) k = x;

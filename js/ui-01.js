@@ -473,6 +473,12 @@ const P33 = {
     const w = Explore.sel && Explore.sel.warp;
     return `補血 ${Math.round((G.healAt || 0.5) * 100)}%・${TACTICS[tac].name}・藥品 ${potN}${w ? `・直達第 ${w + 1} 層` : ''}`;
   },
+  // 戰法那一行（「重新挑戰」的視窗也用）：按鈕一樣寬，說明寫在右邊；手機排成 2×2（2026-12-27 作者：手機上 3＋1 很不好看）。
+  //   at(k)：按鈕上的 data-*。data-l 是最長的那一句，用看不見的字把高度先撐好，換戰法時下面的東西不會上下跳
+  tacRow(cur, at) {
+    const L = TACTIC_ORDER.map(k => TACTICS[k].desc).sort((a, b) => b.length - a.length)[0];
+    return `<div class="p33-row p33-tac"><span class="p33-k">戰法</span><span class="p33-v"><span class="p33-ops">${TACTIC_ORDER.map(k => `<button class="fchip ${cur === k ? 'on' : ''}" ${at(k)} data-v="${k}" title="${U.esc(TACTICS[k].desc)}">${TACTICS[k].name}</button>`).join('')}</span><span class="p33-td" data-l="${U.esc(L)}"><span class="ex-tac-desc">${U.esc(TACTICS[cur].desc)}</span></span></span></div>`;
+  },
   // 換戰法時原本只改按鈕，不重畫：摘要也跟著改
   syncSum() {
     if (typeof document === 'undefined') return;
@@ -516,17 +522,15 @@ if (typeof Explore !== 'undefined') {
     // —— 出發設定 ——
     const tac = TACTICS[G.tactic] ? G.tactic : 'balanced';
     const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的生命低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
-    const tacs = TACTIC_ORDER.map(k => `<button class="fchip ${tac === k ? 'on' : ''}" data-act="ex" data-op="tactic" data-v="${k}" title="${U.esc(TACTICS[k].desc)}">${TACTICS[k].name}</button>`).join('');
     const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、');
     const warpRow = wf.length && typeof Warp49 !== 'undefined' ? Warp49.rowHTML(areaId, warpTo) : wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
       <button class="fchip ${warpTo ? '' : 'on'}" data-act="ex" data-op="warp" data-v="0">從第 1 層</button>${wf.map(i => { const c = Warp.check(areaId, i, party); return `<button class="fchip ${warpTo === i ? 'on' : ''}" data-act="ex" data-op="warp" data-v="${i}" ${c.ok ? '' : `disabled title="${U.esc(c.why || '')}"`}>直達第 ${i + 1} 層</button>`; }).join('')}</span></div>` : '';
-    const set = `<details class="p33-set" ${P33.open ? 'open' : ''}><summary><b>出發設定</b><span class="p33-sum">${P33.sumText()}</span></summary><div class="p33-rows">
-      <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v">${heal}</span></div>
-      <div class="p33-row"><span class="p33-k">戰法</span><span class="p33-v">${tacs}</span></div>
-      <div class="p33-row p33-d ex-tac-desc">${TACTICS[tac].desc}</div>
+    const set = `<details class="p33-set" ${P33.open ? 'open' : ''}><summary><span class="b42d-k">⚙<i>出發設定</i></span><span class="p33-sum">${P33.sumText()}</span><span class="b42d-go p33-go"></span></summary><div class="p33-rows">
+      ${P33.tacRow(tac, () => 'data-act="ex" data-op="tactic"')}
+      <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v p33-ops">${heal}</span></div>
       ${warpRow}
       <div class="p33-row"><span class="p33-k">藥品</span><span class="p33-v ${pots ? '' : 'p33-none'}" ${pots ? '' : 'title="可到「採買」的藥鋪購買"'}>${pots || '沒有'}</span></div>
-      <div class="p33-row"><span class="p33-k">少掌櫃</span><span class="p33-v">${Skills.short('player')}<button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></span></div>
+      <div class="p33-row p33-me"><span class="p33-k">少掌櫃</span><span class="p33-v"><span>${Skills.short('player')}</span><button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></span></div>
     </div></details>`;
 
     // —— 夥伴卡 ——
@@ -555,7 +559,7 @@ if (typeof Explore !== 'undefined') {
     const top = body0 ? body0.scrollTop : 0;
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <div class="p33">${P33.notes(a)}${team}${set}
-      ${ids.length ? '<div class="p33-auto"><button class="fchip" data-act="mate217">幫我挑</button>' + Wear217.btnHTML('fchip') + '</div>' : ''}<div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
+      ${ids.length ? `<div class="p33-auto"><b class="p33-h">夥伴<small>同行 ${sel.length}／${max}</small></b><button class="fchip" data-act="mate217">幫我挑</button>${Wear217.btnHTML('fchip')}</div>` : ''}<div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
       [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }],
       { wide: true, cls: 'p33-box' + (again ? ' p33-again' : '') });
     if (typeof document === 'undefined') return;

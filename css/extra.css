@@ -607,11 +607,10 @@ button.p33-slot:hover .pt { border-color: var(--red); }
 .p33-set { background: var(--paper-hi); border: 2px solid var(--paper3); }
 .p33-set > summary { display: flex; align-items: center; gap: 8px; padding: 4px 8px; cursor: pointer; list-style: none; font-size: 13px; user-select: none; }
 .p33-set > summary::-webkit-details-marker { display: none; }
-.p33-set > summary::before { content: '▸'; color: var(--ink2); font-size: 12px; width: 10px; }
-.p33-set[open] > summary::before { content: '▾'; }
-.p33-set > summary b { white-space: nowrap; color: var(--red2); }
-.p33-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); font-size: 12px; }
-.p33-set[open] .p33-sum { display: none; }
+.p33-sum { flex: 1; min-width: 0; color: var(--ink2); font-size: 13px; line-height: 1.4; word-break: keep-all; text-wrap: balance; }
+.p33-set[open] .p33-sum { visibility: hidden; }
+.p33-go::before { content: '展開 ▾'; }
+.p33-set[open] .p33-go::before { content: '收起 ▴'; }
 .p33-rows { display: flex; flex-direction: column; gap: 5px; padding: 2px 8px 8px; border-top: 1px dashed var(--paper3); }
 .p33-row { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; gap: 6px; font-size: 13px; padding-top: 4px; }
 .p33-k { color: var(--ink2); white-space: nowrap; }
@@ -620,7 +619,15 @@ button.p33-slot:hover .pt { border-color: var(--red); }
 .p33-v .fchip { margin: 0; }
 .p33-v .sk-sw { margin-left: 6px; }
 .p33-none { color: var(--ink2); }
-.p33-row.p33-d { display: block; padding: 0 0 0 calc(5em + 6px); margin-top: -3px; font-size: 11px; color: var(--ink2); }
+/* 選一個的按鈕（戰法、補血）：一樣寬，上下兩行對得齊；說明在右邊，看不見的那一份（data-l）把高度撐好 */
+.p33-ops { --ow: 74px; display: flex; flex: none; flex-wrap: wrap; gap: 4px; }
+.p33-ops .fchip { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: var(--ow); min-height: 30px; margin: 0; padding: 0; border-left-width: 2px; white-space: nowrap; }
+.p33-tac .p33-v { flex-wrap: nowrap; gap: 12px; }
+.p33-td { flex: 1; display: grid; min-width: 0; font-size: 12px; line-height: 1.35; color: var(--ink2); }
+.p33-td > *, .p33-td::after { grid-area: 1 / 1; }
+.p33-td::after { content: attr(data-l); visibility: hidden; }
+.p33-td > .ex-tac-desc { align-self: center; }
+.r134-set .p33-tac .p33-ops { width: calc(var(--ow) * 2 + 4px); }   /* 重新挑戰的視窗比較窄，電腦上也排 2×2 */
 
 /* 夥伴卡 */
 .p33-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
@@ -4151,9 +4158,10 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 }
 
 /* ===== [v217ui] 2026-12-27 介面評測後的修正（程式在 ui-07.js 的 [v217ui]） ===== */
-/* 通知：兩欄版面時放在左邊遊戲畫面上，不蓋住右邊的分頁、標題和頭目的名字（標題畫面、劇情放大的時候照舊在正中間；開著視窗時照舊貼最上緣） */
+/* 通知：兩欄版面時放在左邊遊戲畫面的正中間，不蓋住右邊的分頁、標題和頭目的名字（標題畫面照舊在整個視窗的正中間；開著視窗時放在下面）。
+   位置是 ui-03 的 Stick43 量好放進 body 的（--tst217 中線、--tsw217 寬度）。原本寫死 26.5vw，1500 點以上的螢幕畫面放大以後就偏到左邊去了 */
 @media (min-width: 961px), (orientation: landscape) and (max-height: 540px) {
-  body:not(:has(.title-screen)):not(:has(#main.story190)):not(:has(#modal.show)) #toasts { left: calc(var(--sa-l) + 26.5vw); max-width: 48vw; }
+  body:not(:has(.title-screen)):not(:has(#modal.show)) #toasts { left: var(--tst217, 50%); max-width: calc(var(--tsw217, 90vw) - 24px); }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   /* 只有一顆「關閉」、右上角又有 × 的視窗：下面那一條收起來，多三成的高度看內容 */
@@ -4241,29 +4249,78 @@ body.ops-m #feed .duel203 { color: var(--paper3); }
 .dv-modal .pk181-l, .modal-body .pk181-l:has([data-act="sendExp"]) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
 .pk181 .fit-est { margin-top: 3px; font-size: 12px; }
 .pk181 .fit-st { margin-top: 3px; }
-.p33 { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.p33 > * { grid-column: 1 / -1; min-width: 0; }
-.p33 > .b42d { margin: 0; }
-.p33 > .p33-set:not([open]) { grid-column: 1; }
-.p33-auto { display: flex; justify-content: flex-end; }
-.p33 > .p33-set:not([open]) + .p33-auto { grid-column: 2; }
-/* 手機上「出發設定」一行、設了什麼寫在下一行（原本擠在同一行，只看得到「補血 50…」） */
-@media (max-width: 699px) {
-  .p33 > .p33-set:not([open]) > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 5px; }
-  .p33 > .p33-set:not([open]) .p33-sum { grid-column: 2; line-height: 15px; white-space: normal; word-break: keep-all; text-wrap: balance; }
-}
-@media (max-width: 380px) { .c32-sk { padding: 3px 4px; gap: 3px; } }   /* 四個字的技能名字剛好放得下 */
+/* 帶誰去：隨身菜、出發設定是兩條一樣的橫條（左邊圖示和名稱、右邊按鈕都對齊），打開以後裡面的名稱也排在同一欄；
+   「幫我挑」「自動配裝」放在夥伴名單的標題列（2026-12-27 作者「可以更整齊」。原本三樣擠成一排，帶兩道菜的時候菜名會變成直的） */
+.p33 > * { min-width: 0; }
+.p33 > .b42d, .p33-set > summary { display: flex; align-items: center; gap: 10px; min-height: 54px; margin: 0; padding: 5px 8px; box-sizing: border-box; }
+.p33-set > summary { min-height: 50px; }
+.p33 .b42d-k { width: 58px; font-size: 12px; }
+.p33 .b42d-go { min-width: 62px; padding: 4px 0; box-sizing: border-box; text-align: center; }
+.b42d-l { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.b42d-l > .b42d-one { flex: none; max-width: 100%; }
+.p33 .p33-rows { gap: 8px 18px; padding: 8px; }
+.p33 .p33-row { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 0; }
+.p33 .p33-k { text-align: center; }
+.p33 .pc100-lure { min-height: 30px; margin: 0; border-left-width: 2px; }
+.p33 .pc100-auto { min-height: 30px; margin: 0; border-left-width: 2px; }
+.p33 .w49-slot { width: 100%; height: 42px; }
+.p33 .p33-row { min-height: 30px; }
+.p33-me .p33-v { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; word-break: keep-all; }
+.p33-me .sk-sw { margin: 0; }
+.p33-auto { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.p33-auto .fchip { min-height: 28px; border-left-width: 2px; }
+.p33-h { margin-right: auto; font-size: 15px; color: var(--red2); }
+.p33-h small { margin-left: 8px; font-size: 13px; font-weight: normal; color: var(--ink2); }
+.p33-team .cmb-line { font-size: 13px; word-break: keep-all; }
 @media (min-width: 700px) {
-  .p33 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .p33-team { flex-wrap: nowrap; }
+  .p33-team .cmb-line { flex: 1 1 0; order: 1; min-width: 0; margin: 0; }
+  .p33-team .p33-pool { order: 2; margin-left: 0; }
+  .p33 .p33-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(36px, auto); align-items: center; }
+  .p33 :is(.p33-tac, .p33-me) { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .p33 > .b42d, .p33-set > summary { gap: 8px; }
+  .b42d-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+  .b42d-l > .b42d-one { gap: 4px; }
+  .p33 .p33-row { gap: 8px; }
+  .p33-tac .p33-v { gap: 8px; }
+  .p33-ops { --ow: 62px; }
+  .p33-tac .p33-ops { width: calc(var(--ow) * 2 + 4px); }
+  .p33 .pc100-v { flex-wrap: nowrap; }
+  .p33 .pc100-slot { flex: 0 1 36px; min-width: 0; }
+  .p33 .pc100-auto { flex: none; margin-left: auto; padding: 1px 7px; }
+}
+@media (max-width: 380px) {   /* 窄的手機：名稱那一欄和按鈕收窄一點，四個字的菜名、戰法的說明才排得下 */
+  .p33 .b42d-k { width: 56px; }
+  .p33 .b42d-go { min-width: 50px; }
+  .p33 > .b42d, .p33-set > summary { gap: 6px; }
+  .b42d-l .b42d-n b { font-size: 13px; }
+  .b42d-l { gap: 4px; }
+  .b42d-l > .b42d-one { gap: 2px; }
+  .p33 .p33-k { letter-spacing: -0.5px; }
+  .p33 .p33-row { grid-template-columns: 56px minmax(0, 1fr); gap: 6px; }
+  .p33-ops { --ow: 55px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {   /* 橫拿的手機很矮：沒打開的時候兩條併成左右各半、一樣高 */
+  .p33 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .p33 > * { grid-column: 1 / -1; }
   .p33 > .b42d:has(+ .p33-set:not([open])) { grid-column: 1; }
   .p33 > .b42d + .p33-set:not([open]) { grid-column: 2; }
-  .p33 > .b42d + .p33-set:not([open]) + .p33-auto { grid-column: 3; }
-  .p33 > .p33-set:not([open]) > summary { padding-top: 8px; padding-bottom: 8px; }
+  .p33-set:not([open]) > summary { height: 100%; }
 }
-/* 夥伴卡：生命和武、靈、防同一列（放不下就照舊兩列） */
+@media (max-width: 380px) { .c32-sk { padding: 3px 4px; gap: 3px; } }   /* 四個字的技能名字剛好放得下 */
+/* 夥伴卡：字從最上面排起，同一排的名字、體力、數值才會一樣高；武、靈、防固定三欄；特色那一行從頭像底下開始，用整張卡的寬度 */
+.p33-card { align-items: flex-start; }
 .p33-info { flex-flow: row wrap; column-gap: 10px; }
 .p33-info > * { flex: 1 0 100%; }
-.p33-info > .p48-hp, .p33-info > .p33-cb { flex: 0 1 auto; }
+.p33-cb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.p33-info > .cmb-tag { flex: 1 0 calc(100% + 54px); margin: 3px 0 0 -54px; padding-top: 3px; border-top: 1px dashed var(--paper3); word-break: keep-all; overflow-wrap: anywhere; }
+.p33-card.off .cmb-tag { opacity: .7; }
+@media (max-width: 480px) {   /* 手機一排一張，放得下：生命和武、靈、防同一列 */
+  .p33-info > .p48-hp { flex: 0 0 86px; }
+  .p33-info > .p33-cb { flex: 1 1 0; }
+}
 /* 體力、真氣、經驗、生命：四條一樣長，「服丹」放在右邊 */
 .vit33:has(.c48-pill) { grid-template-columns: 2.3em minmax(24px, 1fr) auto 2.3em minmax(24px, 1fr) auto auto; }
 .vit33:has(.c48-pill) .v48row { display: contents; }
