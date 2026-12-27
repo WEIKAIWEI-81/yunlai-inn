@@ -301,13 +301,13 @@ const Dish39 = {
     const r = Explore.run; if (!r || r.over || r.battle || r.encounter) return;
     const id = Dish39.lairBoss(); if (!id) return;
     const nm = ENEMIES[id].name, want = Dish39.favOf(id);
-    // v44：修正二周目提早擊敗玄尾妖狐導致主線 m3「狐仙舊約」無法圓滿的死結——帶九娘（已完成小狐冢）重返祭壇可了結殘怨
-    if (id === 'blackfox' && !Dish39.avail(id) && G.dungeon.bosses.blackfox && !Story.f('foxJiu') && Explore.inParty('jiu') && Story.f('foxGraveJiu')) {
+    // v44：修正二周目提早擊敗玄尾妖狐導致主線 m3「狐仙舊約」無法圓滿的死結——帶九娘重返祭壇可了結殘怨（v220：說過舊事就行，不用先找到小狐冢）
+    if (id === 'blackfox' && !Dish39.avail(id) && G.dungeon.bosses.blackfox && !Story.f('foxJiu') && Explore.inParty('jiu') && Story.f('m3Truth')) {
       G.dungeon.flags.foxJiu = true;
       const lines = [
         '祭壇上的妖氣早散了，只剩一縷黑煙，還繞著殘碑打轉。',
         '胡九娘走上前去，指尖在眉心一點，一滴赤金色的狐血落在碑上。',
-        '「哥哥，別守著那點舊仇了。{你}教我放的第一把火，我到現在還會。」',
+        '「哥哥，別再追了。{你}教奴家放的第一把火，到現在都還會。」',
         '黑煙一顫，化成滿天青火隨風散了。青丘上只剩山風。',
         '（主線「狐仙舊約」心結解開了，圓滿！胡九娘好感 +10、名聲 +80）',
       ];
@@ -335,7 +335,12 @@ const Dish39 = {
     const nm = Dish39.name(rid);
     Dish39.take(r, rid);
     Explore.log(`你們把『${nm}』擺在地上，香味慢慢散開……`, 'mark');
-    Explore.event(def, ev, Explore.ctx());
+    // v220：有 pre 的頭目先在畫面上說幾句，說完才出選項（目前只有玄尾妖狐跟胡九娘）
+    const go = () => Explore.event(def, ev, Explore.ctx()), pre = def.pre && !Explore.headless ? def.pre(Explore.ctx()) : null;
+    if (!pre) { go(); return true; }
+    r.showFoe = id; Explore.anim.enemyIn = 1;
+    Explore.render();
+    Explore.say(pre, () => { if (Explore.run === r && !r.over) go(); });
     return true;
   },
   // ---------- 吃掉 ----------

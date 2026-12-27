@@ -611,6 +611,7 @@ const Explore = {
   startBattle(spec, opts = {}) {
     const r = Explore.run;
     if (Explore.mineRats(r)) G.dungeon.flags.mineRats = 0;
+    r.showFoe = null;
     if (typeof HP42 !== 'undefined') HP42.init(r);
     if (typeof spec === 'string') spec = { id: spec };
     else if (Array.isArray(spec)) spec = { id: spec[0], L: spec[1] };
@@ -1165,6 +1166,7 @@ const Explore = {
       G.dungeon.bosses[b.id] = true;
       if (b.id === 'blackfox' && Explore.inParty('jiu')) G.dungeon.flags.foxJiu = true; // 主線三：九娘親手了結
       if (b.id === 'blackfox' && !Number.isFinite(G.dungeon.flags.foxMq)) G.dungeon.flags.foxMq = MateQuest.n('jiu');   // v160：打倒的時候胡九娘的支線走到第幾步（擺酒之前就打倒的，最後一段換台詞，story-05）
+      if (b.id === 'blackfox' && !Number.isFinite(G.dungeon.flags.foxDay)) G.dungeon.flags.foxDay = G.day;   // v220：倒下的那天（隔天晚上九娘說兩句，story.js 的 m3_after）
       if (b.id === 'qianhui') G.dungeon.flags.mirrorLubu = Explore.inParty('lubu') ? 1 : 0;   // v202：呂布有沒有同行（呂布的支線最後一步換台詞，story-11 的 v202story）
       if (b.id === 'zombieking') G.dungeon.flags.m2Shen = Explore.inParty('shenyan') || G.dungeon.flags.m2Shen ? 1 : 0;   // v213：沈硯在不在場。不在的話，之後要帶沈硯去一趟陵墓（story-11 的 Case202）
       if (b.id === 'zombieking' && !Number.isFinite(G.dungeon.flags.zkDay)) G.dungeon.flags.zkDay = G.day;   // v202：殭屍王倒下的那天（沈硯兩天以後找到失蹤的樵夫，story-11 的 v202story）
@@ -1596,7 +1598,8 @@ const Explore = {
     // 敵人
     const b = r.battle;
     const dy = Explore.anim.dying;
-    const en = !b && r.encounter && ENEMIES[r.encounter.spec.id] ? r.encounter : null;
+    // v220：r.showFoe＝還沒開打就先站在畫面上說話的頭目（battle-06 的 Dish39.summon）
+    const en = b ? null : r.encounter && ENEMIES[r.encounter.spec.id] ? r.encounter : r.showFoe ? { spec: { id: r.showFoe }, opts: {} } : null;
     // v57：頭目戰的小兵站在頭目前面（頭目變大以後會擋到）
     const bossBack = !!((b && b.boss) || (en && ENEMIES[en.spec.id].boss) || (!b && !en && dy && ENEMIES[dy.id] && ENEMIES[dy.id].boss));
     if (!bossBack) Explore.drawAdds(g, b, en, t);

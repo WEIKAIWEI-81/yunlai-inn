@@ -156,7 +156,9 @@ LOCATIONS.find(l => l.id === 'cave').secret = true;
     const L = lines0.apply(this, arguments).slice();
     const say = ['jiu', '對了，小掌櫃，鎮北林子裡有條石燈籠小徑，走到盡頭就是青丘。那些燈籠，以前是小狐狸們從赤焰谷叼火鳳椒回來點的。這幾年燈都沒亮過，今年嘛……誰曉得呢。'];
     const up = L.findIndex((l) => l && l[0] === 'narr' && /她轉身往樓上走/.test(l[1]));
-    if (up >= 0) L.splice(up, 0, say); else L.push(say);
+    // v220（作者 2026-12-27）：先提一句林子裡有一位她還沒想好要不要見，玄尾的事等古林開放那天晚上才說（m3_truth）
+    const add = [say, ['player', '妳多久沒回去了？'], ['jiu', '有二十年了吧。林子裡頭有一位，奴家還沒想好要不要見。']];
+    if (up >= 0) L.splice(up, 0, ...add); else L.push(...add);
     return L;
   };
 })();

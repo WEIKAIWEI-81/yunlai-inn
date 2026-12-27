@@ -343,13 +343,16 @@ const Game = {
     if (MR.m3 === 'fail') lines.push(['uncle', '從西邊雪山回來，我順道繞去青丘，總算把玄尾的封印補上了。我那個老朋友食仙，有天規管著，只能在雲上乾瞪眼，一根手指都動不得。……咳，我這把老骨頭，差點就交代在那裡了。']);
     else lines.push(['uncle', '從西邊雪山回來，我順道經過青丘，祭壇上的妖氣竟然散了。是你們做的？哈哈，害我白擔心一整年！']);
     // v198：先認出人，再說玄尾的事
-    const jiuKnown = !!(G.companions.jiu && G.companions.jiu.aff >= 60);
+    //   v220（作者 2026-12-27）：叔父一直以為她死了，還替她立了墳；聽她在屋頂上說過舊事的，不看好感
+    const jiuKnown = !!(G.companions.jiu && (G.companions.jiu.aff >= 60 || Story.f('m3Truth')));
     if (jiuKnown) {
       lines.push(['jiu', '……是{你}。']);
-      lines.push(['uncle', '小狐狸？……好久不見了。有沒有吃飽？傷口還疼嗎？']);
+      lines.push(['uncle', '小狐狸？妳、妳還活著？我在林子裡找了妳三天，連墳都替妳立了！']);
+      lines.push(['jiu', `${Story.f('foxGraveJiu') ? '看到了。' : ''}那天晚上的燈籠是奴家點的，點完就走了，忘了跟{你}說一聲。`]);
+      lines.push(['uncle', '原來是妳……活著就好，活著就好。有沒有吃飽？傷口還疼嗎？']);
       lines.push(['jiu', '……早就不疼了，傻瓜。']);
     }
-    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是我親手了結的。二十年前{你}救了我，這一次輪到我自己動手。' : '是我親手了結的。……二十年前是你救了我，這一次輪到我自己動手了。']);
+    if (MR.m3 === 'best' && G.companions.jiu) lines.push(['jiu', jiuKnown ? '玄尾是奴家的哥哥，奴家自己了結的。{你}那把老骨頭，別再往青丘跑了。' : '是奴家親手了結的。……二十年前是{你}救了奴家，這一次輪到奴家自己動手了。']);
     if (MR.m2 !== 'fail') lines.push(['uncle', '荒山那邊安靜得很。鎮上的人說再也沒聽過夜哭聲了。']);
     else lines.push(['uncle', '荒山那頭……夜裡還是有哭聲啊。這件事明年得好好查一查。']);
     const newLian = R52.joined52('lian');   // v202：第二輪起阿蓮是叔父出門以後才來的，年底是頭一次見面

@@ -314,8 +314,8 @@ const ARENA_SOLO = {
     lose: '俺走了半輩子的鏢，輸過的場子多了去。不丟人，下回把今天的虧討回來就是了。',
   },
   jiu: {
-    win: '哎呀，才熱完身就結束了？小掌櫃，下回找個經打的，讓姊姊多玩一會兒嘛。',
-    lose: '今天姊姊心情不好，狐火燒得不旺。好啦，是對手真的厲害，我認輸就是了。',
+    win: '哎呀，才熱完身就結束了？小掌櫃，下回找個經打的，讓奴家多玩一會兒嘛。',
+    lose: '今天奴家心情不好，狐火燒得不旺。好啦，是對手真的厲害，奴家認輸就是了。',
   },
   tie: {
     win: '贏了！我的錘子一下都沒落空！回去我把大家的兵器都磨一遍，下次贏得更漂亮！',
@@ -476,7 +476,7 @@ const ARENA_PAIR = {
     win: [['jiu', '哎呀，劍老前輩的劍還是這麼快呀。'],
       ['yan', '……胡九娘，妳比我還老兩百歲。']],
     lose: [['yan', '九娘，剛才那把狐火燒到我的袖子了。'],
-      ['jiu', '哎呀，是嗎？袖子拿來，回去姊姊給補。放心，這回絕對不叫劍老前輩。']],
+      ['jiu', '哎呀，是嗎？袖子拿來，回去奴家給補。放心，這回絕對不叫劍老前輩。']],
   },
   'lubu+hailao': {
     win: [['hailao', '哈哈哈！呂老弟這一戟，比老子在海上掄的船槳還猛！'],
@@ -594,7 +594,7 @@ const ARENA_PAIR = {
   'jiu+sunpo': {
     win: [['sunpo', '九娘啊，妳剛才那把火放得可真漂亮，老婆子站旁邊都烤暖和了。'],
       ['jiu', '孫婆婆過獎了。今晚月亮好，泡一壺老茶，咱們在院子裡慢慢聊。']],
-    lose: [['jiu', '真掃興，姊姊我二十年沒這麼狼狽過了。'],
+    lose: [['jiu', '真掃興，奴家二十年沒這麼狼狽過了。'],
       ['sunpo', '怕什麼，婆婆這不是來扶妳了嘛。走，回去喝茶。']],
   },
   'sunpo+baizhi': {
@@ -689,7 +689,7 @@ const ARENA_PAIR = {
   'jiu+xiaoqi': {
     win: [['xiaoqi', '九娘姊，我的飛刀沾上妳的狐火，飛出去還會冒煙，帥不帥？'],
       ['jiu', '帥是帥，可是小七的袖子也燒起來了喔。']],
-    lose: [['jiu', '小七，下回飛刀別往姊姊這邊丟，我的尾巴差點就沒了。'],
+    lose: [['jiu', '小七，下回飛刀別往奴家這邊丟，尾巴差點就沒了。'],
       ['xiaoqi', '九娘姊有尾巴？……我、我什麼都沒聽到！']],
   },
   'guqu+hongxiao': {
@@ -846,7 +846,7 @@ const ArenaTalk = {
 const KEEP85 = {
   m1:  { ev: ['m1_start', 'm1_duel', 'm1_suit', 'm1_file', 'm1_trial'], join: { m1_join: 'jinling' }, flags: ['m1Start', 'm1Duel', 'm1Ledger', 'm1File', 'm1Trial', 'm1Result'] },
   m2:  { join: { m2_start: 'shenyan' }, flags: ['m2Start', 'keeperTold', 'generalLetter', 'letterRead', 'm2Shen'] },
-  m3:  { ev: ['m3_truth'], join: { m3_start: 'jiu' }, flags: ['m3Start', 'm3Truth', 'foxGraveJiu', 'foxJiu'] },
+  m3:  { ev: ['m3_truth', 'm3_after', 'm3_noodle'], join: { m3_start: 'jiu' }, flags: ['m3Start', 'm3Truth', 'm3Noodle', 'foxGraveJiu', 'foxJiu'] },
   s1:  { ev: ['qing_mono', 'qing_decide', 's1_letter'], flags: ['qingMono', 'qingTalk', 'qingChoice'] },
   s2:  { flags: ['tieHint', 'meteorTaken'], tools: ['meteorknife'] },
   s5:  { ev: ['s5_exam', 's5_back'], flags: ['moExam', 'moExamDone'] },

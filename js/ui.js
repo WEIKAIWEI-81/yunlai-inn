@@ -168,6 +168,7 @@ const UI = {
   // ---------- 對話框 ----------
   dialog(lines, onDone) {
     UI.dlg = { lines, i: 0, onDone };
+    StoryBgm.open(UI.dlg);   // v221：感人、煽情、緊張的劇情一開場就換曲子（audio-03）
     $('#dialog').classList.add('show');
     UI.renderDialog();
   },
@@ -194,9 +195,10 @@ const UI = {
     // v163：選項跟事件彈窗同一種排法（ui-06 的 Choice163）
     const ch = choices ? `<div class="dlg-choices">${choices.map((c, i) => `<button class="btn ch163${c.off ? ' off' : ''}" data-act="dlgChoice" data-i="${i}"${c.off ? ' disabled' : ''}>${Choice163.html(typeof Gender !== 'undefined' ? Gender.tx(c.text, 'player') : c.text, i, c.off ? U.esc(c.off) : '')}</button>`).join('')}</div>` : '';
     // v143：沒有選項的那一句，右上角有「跳過劇情」（ui-06.js 的 Skip143）
-    $('#dialog').innerHTML = `<div class="dlg-box ${sp.look ? '' : 'narr'}" data-act="${choices ? '' : 'dlgNext'}">
+    const mon = !sp.look && sp.mon ? Bestiary.sprite(sp.mon, 7) : '';   // v220：頭目開口（說話的人寫 { name, mon: 頭目代號 }）
+    $('#dialog').innerHTML = `<div class="dlg-box ${sp.look || mon ? '' : 'narr'}" data-act="${choices ? '' : 'dlgNext'}">
       ${choices ? '' : '<button class="dlg-skip" data-act="dlgSkip">跳過劇情 »</button>'}
-      ${sp.look ? `<img class="dlg-pt" src="${portraitURL(sp.look, 7)}" alt="">` : ''}
+      ${sp.look ? `<img class="dlg-pt" src="${portraitURL(sp.look, 7)}" alt="">` : mon ? `<img class="dlg-pt mon" src="${mon}" alt="">` : ''}
       <div class="dlg-main">
         ${sp.name ? `<div class="dlg-name">${U.esc(sp.name)}</div>` : ''}
         <div class="dlg-text">${text}</div>
@@ -213,6 +215,7 @@ const UI = {
       UI.dlg = null;
       $('#dialog').classList.remove('show');
       $('#dialog').innerHTML = '';
+      StoryBgm.close();   // v221
       d.onDone && d.onDone();
     } else UI.renderDialog();
   },

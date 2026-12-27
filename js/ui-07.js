@@ -374,11 +374,11 @@
           [/她打了個呵欠/, [em('jiu', 'zz', 2), seq(w(0.6), ['bow', 'jiu'])], 'with']]), null, { end: [['out', 'jiu', { to: 'stairs' }]] }),
         E(/胡九娘的房門沒關。她靠在窗邊/, 'f2', undefined, {}, () => put5(['p:g5wine', SCENE.F2 + 270, 72], ['jiu', SCENE.F2 + 246, 60, 'L'], ['player', SCENE.F2 + 150, 74, 'R']), [
           [/她靠在窗邊/, [go5('player', SCENE.F2 + 218, 66, 'R')], 'with'],
-          [/她拿刀指著我/, [['slash', 'jiu', 1]]],
+          [/她拿刀指著奴家/, [['slash', 'jiu', 1]]],
           [/怪不得她/, [['headshake', 'jiu']]],
           [/她就是想走，?也走不了/, [low('jiu', 2)]],
           [/你倒是聽得懂/, [['face', 'jiu', 'player']]],
-          [/這一架算我欠你的/, [['nod', 'jiu']]]]),
+          [/這一架算奴家欠你的/, [['nod', 'jiu']]]]),
         E(/門口站著一個銀頭髮的女子/, 'front', undefined, {}, () => put5(['o:白狐衛長', 150, 158, 'R'], ['player', 206, 154, 'L']), [
           [/客人從她旁邊進出/, [seq(['show', 'o:吃完飯的客人', { x: 162, y: 140 }], go5('o:白狐衛長', 130, 160, 'R'), go5('o:吃完飯的客人', 200, 170, 'R'), ['fade', 'o:吃完飯的客人'], go5('o:白狐衛長', 150, 158, 'R'))], 'with'],
           [/^呵，來了/, [['in', 'jiu', { x: 176, y: 150 }, { from: 'door', face: 'L' }]]],
@@ -386,7 +386,7 @@
           [/不知道往哪裡走/, [low('o:白狐衛長', 2.2)]],
           [/我不吃人間的東西/, [['headshake', 'o:白狐衛長']]],
           [/在大堂最角落的位子坐下/, [scene('f1', [['o:白狐衛長', 217, 96, 'L', 'sit'], ['jiu', 184, 148, 'R'], ['player', 156, 150, 'R']])], 'with'],
-          [/我要下碗麵/, [['face', 'jiu', 'player']]]]),
+          [/奴家要下碗麵/, [['face', 'jiu', 'player']]]]),
         E(/最角落那個位子上/, 'f1', undefined, {}, () => put5(['o:白狐衛長', 217, 96, 'L'], ['jiu', 200, 160, 'R'], ['player', 156, 148, 'R']), [
           [/胡九娘挽起袖子，?進了灶房/, [go5('jiu', 262, 146, 'R')], 'with'],
           [/湯裡打了一顆蛋/, [seq(['practice', 'jiu', 'wok', 1.6], go5('jiu', 194, 146, 'R'))], 'with'],
@@ -408,7 +408,7 @@
           [/以後不拿刀了，拿掃帚/, [['nod', 'jiu']]],
           [/拿出那條褪了色的紅繩/, [it('jiu', 'bundle', 3)], 'with'],
           [/說出來就不靈了|不可以說出來喔/, [['headshake', 'jiu']]],
-          [/牠笑了我好幾年/, [low('jiu', 2.4)]],
+          [/牠笑了奴家好幾年/, [low('jiu', 2.4)]],
           [/胡九娘把紅繩繫上那縷雪白的狐毛/, [it('jiu', 'token', 3)], 'with'],
           [/早飯有沒有麵/, [em('jiu', '♪', 2)]]]),
         // ---------- 玄塵：師父下山 ----------
@@ -1442,11 +1442,11 @@
     // ============ 胡九娘 ============
     Q(/胡九娘挽著你逛鎮上的七夕燈街/, 'market', {}, [['player', 96, 160, 'R'], ['jiu', 112, 157, 'R'], ['o:賣紅線的大娘', 230, 158, 'L']], [
       [/胡九娘挽著你逛/, [go('player', 148, 160, 'R', { slow: true }), go('jiu', 164, 157, 'R', { slow: true })], 'with'], [/往他們頭上丟瓜子殼/, [['emote', 'jiu', '♪', 1.8]]], [/還在罵烏鴉/, []], [/一個賣紅線的大娘擠過來/, [go('o:賣紅線的大娘', 184, 158, 'L', { run: true }), ['face', 'jiu', 'R']], 'with'],
-      [/她把你往前一推/, [seq(go('player', 172, 164, 'R'), ['tremble', 'player', 0.4])], 'with'], [/什麼叫/, [['emote', 'player', '…', 1.6]]], [/姊姊我眼光更高/, []], [/還是買了一條紅線/, [seq(near('jiu', 'player', -15, 0, 'R'), ['item', 'jiu', 'needle', 2.6]), ['face', 'player', 'L']], 'with'], [/你手不要亂動/, []]], [['crowd', 4]]),
+      [/她把你往前一推/, [seq(go('player', 172, 164, 'R'), ['tremble', 'player', 0.4])], 'with'], [/什麼叫/, [['emote', 'player', '…', 1.6]]], [/奴家眼光更高/, []], [/還是買了一條紅線/, [seq(near('jiu', 'player', -15, 0, 'R'), ['item', 'jiu', 'needle', 2.6]), ['face', 'player', 'L']], 'with'], [/你手不要亂動/, []]], [['crowd', 4]]),
     Q(/客棧門口有一對小夫妻在吵架/, 'roof', {}, [], [
-      [/客棧門口有一對小夫妻在吵架/, [['emote', 'o:生氣的妻子', '怒', 2.4], ['item', 'jiu', 'bowl', 2]], 'with'], [/你自己說/, [['jump', 'o:生氣的妻子']]], [/今天不是初七嗎/, [['droop', 'o:粗心的丈夫', 1.4]]], [/看姊姊的/, []],
+      [/客棧門口有一對小夫妻在吵架/, [['emote', 'o:生氣的妻子', '怒', 2.4], ['item', 'jiu', 'bowl', 2]], 'with'], [/你自己說/, [['jump', 'o:生氣的妻子']]], [/今天不是初七嗎/, [['droop', 'o:粗心的丈夫', 1.4]]], [/看奴家的/, []],
       [/正中丈夫的後腦勺/, [seq(['jump', 'jiu'], sfx('tick'), ['emote', 'o:粗心的丈夫', '!', 1.4], ['face', 'o:粗心的丈夫', 'R'])], 'with'], [/妳等我一下/, [go('o:粗心的丈夫', 246, 146, 'R', { run: true })]], [/他蹲下去，摘了一朵花/, [seq(['kneel', 'o:粗心的丈夫'], wait(0.6), ['stand', 'o:粗心的丈夫'], ['give', 'o:粗心的丈夫', 'o:生氣的妻子', 'flower'])], 'with'],
-      [/那是我種的花/, [['emote', 'player', '…', 1.8]]], [/記在我帳上/, []], [/手倒伸過去讓他牽住了/, [go('o:生氣的妻子', -20, 160, 'L', { slow: true }), go('o:粗心的丈夫', -4, 160, 'L', { slow: true })], 'with'], [/沒想到妳還挺好心/, []], [/這回換你丟/, [['item', 'jiu', 'fruit', 1.4]]]],
+      [/那是我種的花/, [['emote', 'player', '…', 1.8]]], [/記在奴家帳上/, []], [/手倒伸過去讓他牽住了/, [go('o:生氣的妻子', -20, 160, 'L', { slow: true }), go('o:粗心的丈夫', -4, 160, 'L', { slow: true })], 'with'], [/沒想到妳還挺好心/, []], [/這回換你丟/, [['item', 'jiu', 'fruit', 1.4]]]],
       [roof([['jiu', 8, 'L', 'sitEdge'], ['player', -14, 'R', 'sitEdge']]), ['put', 'o:生氣的妻子', { x: 128, y: 158 }], ['put', 'o:粗心的丈夫', { x: 154, y: 156 }], ['face', 'o:生氣的妻子', 'R'], ['face', 'o:粗心的丈夫', 'L']]),
     Q(/身後的尾巴全露了出來/, 'rest', {}, [['p:tails', T.l[0] - 3, T.l[1] - 1], ['jiu', T.l[0], T.l[1], 'R', 'sit']], [
       [/你到後院收衣服/, [['in', 'player', { x: 214, y: 122 }, { face: 'R' }], ['item', 'jiu', 'comb', 3]], 'with'], [/看什麼看/, [['face', 'jiu', 'L'], ['emote', 'jiu', '怒', 1.6]]], [/梳子脫了手，掉在地上/, [['tremble', 'jiu', 0.8], sfx('clatter')], 'with'], [/後面的我來吧/, [near('player', 'jiu', -18, 0, 'R')]], [/你會梳/, []], [/我幫客人的馬刷過毛/, []],
@@ -1698,6 +1698,7 @@ const Skip143 = {
     Skip143.on = false; Skip143.auto = false; clearInterval(Skip143.timer); Skip143.timer = 0;
     Play140.off = Skip143.prevOff;
     document.body.classList.remove('skip197');
+    StoryBgm.line(UI.dlg);   // v221：停在要選的地方，那一場有劇情曲就從這裡開始放
     Skip143.flush(auto);
     try { UI.renderTop(); } catch (e) { Dbg.err(e); }
   },
@@ -2079,6 +2080,7 @@ const Talk159 = {
       try { res = picked.fn(); } catch (e) { Dbg.err(e, 'Talk159.pick'); }
       UI.renderTop(); if (Explore.run) Explore.render();
       const out = Talk159.split(typeof res === 'string' ? res : '', head);
+      out.song221 = StoryBgm.find(intro);   // v221：開場換了劇情曲的，選完以後那一段接著放
       const fin = () => { if (!out.length) return done(res); UI.dialog(Talk159.quiet(out), () => done(res)); };
       // 選項自己又開了一段對話：等它播完
       if (UI.dlg) { const d = UI.dlg, od = d.onDone; d.onDone = function () { try { if (od) od.apply(this, arguments); } finally { fin(); } }; }

@@ -117,6 +117,8 @@ const Veil = {
       if (Story.missed(q, s)) return `<li class="miss"><i>✗</i>${Story.stepText(s)}</li>`;
       // v123：同時進行的步驟（祕境深入調查的十隻頭目，s.open）直接列出來，不給提示也不蓋住
       if (s.open && s.open()) return `<li><i>○</i>${Story.stepText(s)}</li>`;
+      // v220：做不做都不擋後面的步驟（s.free）：輪到它的時候寫提示，後面那一步照樣給提示；支線有結果以後還沒做的也留著提示
+      if (s.free && (next || st === 'done')) return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`;
       if (next) { next = false; if (Veil.wait(q, s)) return '<li class="veiled"><i>○</i>？？？</li>'; return `<li class="veil"><i>○</i><em>${Veil.text(q, s)}</em></li>`; }
       return '<li class="veiled"><i>○</i>？？？</li>';
     }).join('');

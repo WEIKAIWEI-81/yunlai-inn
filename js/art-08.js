@@ -5167,6 +5167,9 @@ Object.assign(Move191, {
     g1lamp(g, x, y, t) { const f = 0.9 + 0.1 * sin(t * 6); glow(g, x, y - 5, 26, '#ffb45c', 0.5 * f); rr(g, x - 3, y - 9, 7, 8, '#7a5a30'); rr(g, x - 2, y - 8, 5, 6, '#ffdc8a'); rr(g, x - 1, y - 7, 3, 4, '#fff8d8'); rr(g, x - 4, y - 10, 9, 1, '#4a3418'); rr(g, x - 4, y - 1, 9, 1, '#4a3418'); rr(g, x, y - 13, 1, 3, '#4a3418'); },
     // 桌上的兩碗麵：一碗平常的、一碗缺了口的舊碗
     g1noodle(g, x, y, t) { const one = (X, o) => { rr(g, X - 5, y - 5, 10, 1, o ? '#d8ccb0' : '#fffaf0'); rr(g, X - 5, y - 4, 10, 2, o ? '#b8a888' : '#e8e4da'); rr(g, X - 4, y - 2, 8, 1, o ? '#8a7a5c' : '#b8b4a8'); rr(g, X - 4, y - 5, 8, 1, '#f4dc98'); rr(g, X - 2, y - 6, 3, 1, '#ffeeb8'); if (o) rr(g, X + 3, y - 5, 2, 2, '#4a2a20'); smoke(g, X, y - 7, t + X, { n: 7, h: 20, a: 0.42, w: 5 }); }; one(x - 8, false); one(x + 8, true); },
+    // v220：桌上只有一碗麵；一只酒壺、兩只酒杯（九娘的兩場，ui-06）
+    g1noodle1(g, x, y, t) { rr(g, x - 5, y - 5, 10, 1, '#fffaf0'); rr(g, x - 5, y - 4, 10, 2, '#e8e4da'); rr(g, x - 4, y - 2, 8, 1, '#b8b4a8'); rr(g, x - 4, y - 5, 8, 1, '#f4dc98'); rr(g, x - 2, y - 6, 3, 1, '#ffeeb8'); smoke(g, x, y - 7, t, { n: 7, h: 20, a: 0.42, w: 5 }); },
+    g1wine2(g, x, y) { rr(g, x - 3, y - 6, 6, 5, '#7a4a30'); rr(g, x - 3, y - 6, 1, 4, '#a87048'); rr(g, x - 2, y - 1, 4, 1, '#4a2a1a'); rr(g, x - 2, y - 8, 4, 2, '#5a3424'); rr(g, x - 1, y - 10, 2, 2, '#c03028'); rr(g, x + 3, y - 5, 2, 1, '#5a3424'); for (const q of [-9, 7]) { rr(g, x + q, y - 4, 4, 3, '#e8e4da'); rr(g, x + q, y - 4, 4, 1, '#f0d890'); rr(g, x + q + 1, y - 1, 2, 1, '#b8b4a8'); } },
     // 除夕：幾張桌子併成的長桌
     g1long(g, x, y, t) {
       rr(g, x - 66, y, 134, 4, 'rgba(0,0,0,0.32)'); rr(g, x - 64, y - 14, 128, 9, '#8a5a38'); rr(g, x - 64, y - 14, 128, 1, '#b8845a'); rr(g, x - 64, y - 5, 128, 4, '#5e3a22'); for (const d of [-62, -22, 18, 58]) rr(g, x + d, y - 1, 4, 4, '#4a2c18');

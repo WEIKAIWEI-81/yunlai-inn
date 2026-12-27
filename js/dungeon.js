@@ -380,13 +380,14 @@ const EX_EVENTS = {
         fn: () => { const r = x.recipe(5, '仙膳'); if (r) return `老人哈哈大笑，把仙膳「${r}」的做法從頭到尾教給了你。你低頭默記一遍，再抬頭人已經不見了。他烤魚的手法你也記了下來。`; x.exp(60); return '老人上下打量你：「你學得夠多啦。」一陣清風過去，溪邊沒了人影。好在他烤魚的手法，你已經記了下來。（經驗 +60）'; } },
       { text: '謝過老人家，吃了魚', fn: () => { x.stamina(20); return '魚肉又鮮又甜，一口下去，熱氣從肚子走到腳底。你一邊吃一邊看，把老人烤魚的手法記了下來。（體力 +20）'; } },
     ] }) },
-  // v139：九月初五九娘說完二十年前的事以後，就找不到小狐冢了（任務卡上打叉）
-  f_grave: { hunt: (x) => x.with('jiu') && Story.bonds('jiu') >= 2, cond: (x) => !x.flag('foxGraveJiu') && !x.flag('m3Truth'), make: (x) => ({
+  // v139：九月初五以後就找不到小狐冢了（任務卡上打叉）
+  // v220（作者 2026-12-27）：九娘在屋頂上說過舊事就能找，不用等好感 60 的羈絆
+  f_grave: { hunt: (x) => x.with('jiu') && !!x.flag('m3Truth'), cond: (x) => !x.flag('foxGraveJiu') && !x.flag('m3Noodle'), make: (x) => ({
     title: '狐冢往事', text: '月光下有一座小小的狐冢，墓碑上刻著：「吾友小狐之墓」。這筆字你認得，跟叔父的一模一樣。',
     choices: [
-      // v138：九娘先在好感 60 的羈絆事件說過心事，才會在墓前說起往事（v215：當晚就可以）
-      { text: '問問胡九娘', req: () => x.with('jiu') && Story.bonds('jiu') >= 2, reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
-        fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘站在墓前，月亮從樹梢爬到了頭頂。「……這是當年他替我立的。他救了我，我傷還沒好就自己跑回林子裡去了。他找不到我，大概當我傷重死了。」她拿指尖順著碑上的字描過去。「傻瓜，我還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
+      // 九娘先說過二十年前的事，才會在墓前說起往事
+      { text: '問問胡九娘', req: () => x.with('jiu') && !!x.flag('m3Truth'), reqText: x.with('jiu') ? '九娘看著墓碑，什麼也沒說' : '需要胡九娘同行',
+        fn: () => { x.flag('foxGraveJiu', true); x.affTo('jiu', 10); const a = G.companions.jiu.attr; a.charm = Math.min(100, a.charm + 3); return '胡九娘站在墓前，月亮從樹梢爬到了頭頂。「……這是當年他替奴家立的。他救了奴家，傷還沒好，奴家就自己跑回林子裡去了。他找不到人，大概當奴家傷重死了。」她拿指尖順著碑上的字描過去。「傻瓜，奴家還活著呢。」（胡九娘好感 +10、口才 +30）'; } },
       { text: '獻上一炷香', fn: () => { if (Math.random() < 0.35) return `墓前的土裡露出一角玉光。（獲得古玩「${x.curio('foxjade')}」）`; x.exp(15); return '你們恭恭敬敬地拜了三拜。（經驗 +15）'; } },
     ] }) },
   boss_f5: { boss: 'blackfox', cond: (x) => !x.boss('blackfox'), make: bossEvent('blackfox', '沒有風，祭壇上的神木卻搖了起來，紅繩上的鈴鐺響成一片。樹影裡走出一隻巨狐，通體漆黑，身後拖著好幾條尾巴：「人類……也敢踏進青丘？」') },

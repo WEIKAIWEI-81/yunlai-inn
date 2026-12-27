@@ -1789,7 +1789,7 @@ if (typeof SYN_TRACKS !== 'undefined') {
   BGM.held = null;   // 對話中指定的曲子（七夕、告白、感情結局）
   BGM.hold = function (key) { BGM.held = key || null; BGM.update(); };
   Layers.add('BGM.scene', 'v33music', function () {
-    if (BGM.held) return BGM.held;
+    if (BGM.held && !(BGM.held === StoryBgm.key && StoryBgm.no())) return BGM.held;   // v221：劇情曲還沒收，就已經開打、開始比試的，直接換成那邊的曲子
     if (typeof Game === 'undefined' || typeof G === 'undefined' || !G) return sc0.apply(this, arguments);
     if (BGM.ev && BGM.evDay === G.day) return sc0.apply(this, arguments);
     const r = typeof Explore !== 'undefined' ? Explore.run : null;
@@ -1808,7 +1808,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || !UI.renderDialog) return;
   const rd0 = Layers.below('UI.renderDialog', 'v33music', UI);
   Layers.add('UI.renderDialog', 'v33music', function () {
-    try { const d = UI.dlg, l = d && d.lines[d.i]; if (l && l.bgm !== undefined) { d.bgm = true; BGM.hold(l.bgm); } } catch (e) { Dbg.err(e); }
+    try { const d = UI.dlg, l = d && d.lines[d.i]; if (l && l.bgm !== undefined) { d.bgm = true; BGM.hold(l.bgm); } else StoryBgm.line(d); } catch (e) { Dbg.err(e); }
     return rd0.apply(this, arguments);
   }, UI);
   const dn0 = Layers.below('UI.dialogNext', 'v33music', UI);

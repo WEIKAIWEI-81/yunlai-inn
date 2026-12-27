@@ -20,6 +20,7 @@ node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後�
 - 程式之間共用全域變數，沒有模組系統。這一輪的存檔資料是全域的 `G`（state.js 的 `let G`，所以不是 `window.G`）。
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
+- 感人、煽情、緊張的劇情從第一句就換曲子（js/audio-03.js 的 `StoryBgm`）。它用台詞裡的一小段（關鍵句）認出是哪一場，改到那幾句台詞時清單要一起改，`check.js` 會檢查。出門探索的時候一律不換。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
 - 全部程式約 8.9 MB、12 萬 1 千行（2026-12-18）。
 
@@ -176,6 +177,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - **支線的下一步提示**（v216，story-09 的 `Hint100`）：會讓支線往前走的地方，演之前先 `const held = Hint100.snap()`，演完呼叫 `Hint100.now(held, 接著做的事)`，有新的一步就當場提示，不等早上。提示的台詞在 v100hint.js、v108join.js，早晚說法不同的加一份 `eve`。
 - **當晚就拿到任務道具**（v216）：在 `Story.FIND` 加一行（東西的旗標：這條支線開始找了沒），下一步的 `cond` 加上 `Story.rested('旗標')`，就會多隔一天。事件裡用 `x.flag` 設旗標會自動記，別的寫法要自己呼叫 `Story.found('旗標')`。
 - **支線要找的人、東西**（v215）：事件（`EX_EVENTS`）寫 `hunt: true`，在遇得到的樓層累積搜索 12 次（`HUNT_MAX`）以內一定出現，計算在 `Explore.huntDue`，次數存在 `G.dungeon.hunt`。會花掉一次探索、又不經過原本 `Explore.explore` 的地方（頭目地盤 v39dish、奇袋商 v110bag），要自己呼叫 `Explore.huntDue(f, true)`。這類事件不要加「隔天才找得到」的條件（作者 2026-12-27）。
+- **可以跳過的任務步驟**（v220）：`QUESTS` 的步驟寫 `free: true`，沒做也不擋後面的步驟，任務卡直接列出它的提示，`Hint100` 不會為它演提示劇情。
+- **頭目出選項之前的對話**（v220）：頭目事件寫 `pre: (x) => 台詞`（不演就回傳 null），`Dish39.summon` 先讓頭目站上畫面（`Explore.run.showFoe`）、演完才出選項。說話的人寫 `{ name, mon: 怪物編號 }` 就用怪物的圖當頭像。無頭測試不演。
 - **圖鑑的小圖**（v215，ui-06 的 `Pic215`）：卡片裡先放空位 `Pic215.slot(代號, 畫圖的函式)`，視窗出來以後呼叫 `Pic215.run(容器)`，看得到的才畫。把小圖轉成圖片網址用 `PX.toURL`（共用一張畫布）。
 - **坐下**（v214，art-09 的 `Seat214`）：坐著的人腰以下換成坐姿，其他照原本的畫法。劇情裡 `['sit', 誰]` 會坐到身邊最近的空椅子，沒有椅子就用自己帶的小凳子；`sitLow` 坐門檻、田埂、台階，`sitEdge` 坐屋脊、船邊（腳懸空），`sitOwn` 一定用小凳子，`['floor', 誰]` 是席地而坐，`['kneel', 誰]` 只留給真的跪下或蹲下。走到 `['seat', n]` 會自己坐下，要站著就在最後加 `{ stand: true }`。新場景有椅子就在 `Seat214.PLACE` 加一行。
 - **閒聊跟著劇情換說法**（v198）：話題的 `alt` 寫 `[{ when: 條件, … }]`，由 story-09 的 `Close166.alt` 挑；支線或後話做完就說不通的閒聊要補一種做完以後的說法。

@@ -13,6 +13,7 @@
 //   6. 分層表（LAYER_ORDER）和實際登記的先後一致，表裡沒有登記不到的名字
 //   7. 合併檔的每一段都有「// ===== [段名] 用途 =====」標題；獨立的檔案第一行是「// 用途：」
 //   8. index.html 的 ?v=、window.BUILD、version.json 三個版本號一致
+//   9. 劇情曲的關鍵句（js/audio-03.js 的 StoryBgm.TURN 和 T）都還在劇情裡，而且同一句沒有寫兩次。改台詞忘了改這裡，那一場就不會換歌
 const fs = require('fs'), path = require('path'), cp = require('child_process'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const BASE = path.join(__dirname, 'check-baseline.json');
@@ -53,6 +54,21 @@ for (const f of onDisk) {
   const build = (html.match(/window\.BUILD\s*=\s*['"]([^'"]+)/) || [])[1];
   let ver = null; try { ver = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')).v; } catch (e) { }
   if (vs.size !== 1 || !vs.has(build) || (ver && ver !== build)) bad.push(`版本號沒對上：?v= ${[...vs].join(',')}｜window.BUILD ${build}｜version.json ${ver}（用 node tools/bump-version.js 版本號 一次改齊）`);
+}
+// 9
+{
+  const src = {}; for (const f of onDisk) src[f] = fs.readFileSync(path.join(root, 'js', f), 'utf8');
+  const s = src['audio-03.js'] || '', a = s.indexOf('\n  TURN: ['), b = s.indexOf('\nif (typeof window', a);
+  if (a < 0 || b < 0) bad.push('js/audio-03.js：找不到 StoryBgm 的 TURN 和 T，關鍵句沒辦法檢查');
+  else {
+    const tb = s.slice(a, b), rest = Object.keys(src).map((f) => (f === 'audio-03.js' ? s.slice(0, a) + s.slice(b) : src[f])).join('\n'), seen = new Set();
+    for (const m of tb.matchAll(/^ +\[?'([^']+)',/gm)) {
+      if (seen.has(m[1])) bad.push(`劇情曲的關鍵句寫了兩次：「${m[1]}」（js/audio-03.js 的 StoryBgm）`);
+      seen.add(m[1]);
+      if (!rest.includes(m[1])) bad.push(`劇情曲的關鍵句在劇情裡找不到了：「${m[1]}」。台詞改過的話，js/audio-03.js 的 StoryBgm 也要一起改`);
+    }
+    if (seen.size < 40) bad.push(`js/audio-03.js：StoryBgm 的關鍵句只讀到 ${seen.size} 句，寫法是不是變了`);
+  }
 }
 // 5、6：實際載入一次遊戲來看（跟 tools/verify.js 同一套）
 let st = null;
