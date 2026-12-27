@@ -74,13 +74,13 @@ const V49 = {
       const el = typeof document !== 'undefined' && document.querySelector('#panel .ex-panel .ex44-left:not(.x49)');
       const r = Explore.run, f = el && r && !r.over && r.fi >= 0 && Explore.floorDef(r);
       if (f && f.nodes) {
-        const left = Math.max(0, f.nodes - r.nodes);
+        const left = Math.max(0, f.nodes - r.nodes), done = Path109.lost(r) ? '還沒找到路' : '都探過了';   // v227：3 處探完、往下的路還沒找到（作者 2026-12-28）
         const sp = f.special ? Object.keys(f.special).map(Number).some(k => k > r.nodes) : false;
         const y = Explore.yieldNow(r), lv = y >= 0.8 ? 4 : y >= 0.55 ? 3 : y >= 0.35 ? 2 : y >= 0.2 ? 1 : 0;
         const steps = Array.from({ length: f.nodes }, (_, i) => `<i class="${i < r.nodes ? 'done' : ''}"></i>`).join('');
         const ore = V49.pix('ore', [YC[lv][0], YC[lv][1], '#ffffff'], 16);
         el.classList.add('x49');
-        el.innerHTML = `<span class="x49-left ${left ? 'on' : ''}" title="${left ? `這一層還有 ${left} 處沒探過` : '這一層都探過了'}"><span class="x49-steps">${steps}</span><span class="x49-lt">${left ? `還有 <b>${left}</b> 處沒探過` : '都探過了'}</span></span>`
+        el.innerHTML = `<span class="x49-left ${left ? 'on' : ''}" title="${left ? `這一層還有 ${left} 處沒探過` : done === '都探過了' ? '這一層都探過了' : done}"><span class="x49-steps">${steps}</span><span class="x49-lt">${left ? `還有 <b>${left}</b> 處沒探過` : done}</span></span>`
           + (sp ? `<span class="x49-sp" title="這一層還有特別的地點">${V49.pix('flag49', ['#ffe070', '#fff4d0', '#ffffff'], 16)}有玄機</span>` : '')
           + `<span class="x49-y y${lv}" title="此地資源：${Explore.yieldText(y)}">${ore}<span class="x49-pips">${Array.from({ length: 5 }, (_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><b>${Explore.yieldText(y)}</b></span>`;
       }

@@ -2137,7 +2137,7 @@ const MSK42 = {
               const sp = f.special ? Object.keys(f.special).map(Number).some(k => k > r.nodes) : false;
               const y = Explore.yieldNow(r), lv = y >= 0.8 ? 4 : y >= 0.55 ? 3 : y >= 0.35 ? 2 : y >= 0.2 ? 1 : 0;
               const el = document.createElement('div'); el.className = 'ex44-left';
-              el.innerHTML = `<span class="e44-a ${left ? 'on' : ''}">${left ? `還有 <b>${left}</b> 處沒探過` : '這一層都探過了'}</span>`
+              el.innerHTML = `<span class="e44-a ${left ? 'on' : ''}">${left ? `還有 <b>${left}</b> 處沒探過` : Path109.lost(r) ? '還沒找到路' : '這一層都探過了'}</span>`
                 + (sp ? '<span class="e44-sp">有特別的地點</span>' : '')
                 + `<span class="e44-y y${lv}">資源<b>${Explore.yieldText(y)}</b></span>`;
               box.insertBefore(el, box.firstChild);   // 放在按鈕那一組裡：手機版按鈕會被排到最上面，這行跟著走

@@ -1664,17 +1664,18 @@ Sk108.wrap();
 if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => setTimeout(() => Sk108.install(), 130));
 
 ;
-// ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（至少探索 3 次才找得到、第 5 次一定找到，打輸那一次不算… =====
-// 用途：祕境找路：每一層往下的路要先在上一層探索找到（同一層前兩次一定找不到，第 3 次 40%、第 4 次 45%、第 5 次一定找到，`PATH109.MIN`／`P`／`STEP`／`MAX`；那一次探索遇到的戰鬥打輸了就不算，v127，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，王房的上一層走進去就自動找到路，照那張圖擋住路的東西說 `PATH109.SEAL`／`SPOT`，鑰匙已經先拿到時少掌櫃說 `PATH109.PLAYER.key`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 5 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
+// ===== [v109path.js] 祕境找路：每一層往下的路要先在上一層探索找到（前 3 次找不到、第 4 次起才有機會、第 9 次一定找到，打輸那一次不算… =====
+// 用途：祕境找路：每一層往下的路要先在上一層探索找到（同一層前 3 次一定找不到，第 4～8 次 30、35、40、45、50%，第 9 次一定找到，`PATH109.MIN`／`P`／`STEP`／`MAX`；那一次探索遇到的戰鬥打輸了就不算，v127，記在 `G.path109`、帶到下一輪）；還沒找到時往下的按鈕寫「還沒找到前往下層的道路。」、名字「？？？」；找到時帶出門的夥伴說一句下一層的樣子（`PATH109.FEAT` 每層特徵 × `PATH109.MATE` 每人說法，王房的上一層走進去就自動找到路，照那張圖擋住路的東西說 `PATH109.SEAL`／`SPOT`，鑰匙已經先拿到時少掌櫃說 `PATH109.PLAYER.key`），說完跳特別通知（Fanfare `map109`）；打倒帶鑰匙的異種等戰鬥、對話、戰利品頁結束後跳特別通知（`key109`，包 `KEY101.give`）；荒山古墓拿掉中元封印（`TOMB109`）；新增 43 則祕境環境傳聞、重寫 5 則（`RUMOR109`、`RUMOR109_FIX`）。包 `Explore.deeperState/explore/enter`、`Secrets.giveRumor`。v87entry 同時修了第一次遇到異種有時沒有「強敵襲來」（改照實際遇到的那一隻判斷、對話開著就等說完），節拍放慢 ×1.2。樣式在 css/v109.css
 // ============================================================
 //  v109：祕境找路——每一層都要先在上一層探索、找到往下的路，才能往下走（2026-12-16）
 //  ・每一層往下的路一開始都是鎖住的。在那一層按「留在此地探索」一次，就有 30% 找到往下的路；
 //    同一層探了 4 次還沒找到，第 5 次一定找到（PATH109.P、PATH109.MAX）。找到的路之後每一輪都記得
 //  ・v127（2026-12-17 使用者要求）：機會改成第一次 30%，每沒找到一次多 5%（35、40、45%），第 5 次一定找到（PATH109.STEP）。
 //    那一次探索遇到妖物、事件，要等戰鬥和事件都結束才擲；打輸了（這一趟倒下回客棧）那一次不算，留到下一次（Path109.tryAt）。
-//  ・v225（作者 2026-12-28「至少探索3次之後才可以搜索到」）：同一層前兩次探索一定找不到，第 3 次才開始擲（PATH109.MIN）。
-//    機會照原本的算法（第 3 次 40%、第 4 次 45%、第 5 次一定找到），菜和裝備加的機會也要到第 3 次才有用。次數跨夜累計。
-//    支線還擋著路的時候（QGATE109）探索也算進這三次裡，支線一辦完，下一次探索就有機會找到，不用從頭再探三次
+//  ・v225、v227（作者 2026-12-28「至少探索3次之後才可以搜索到」，同一天再給了每一次的機會）：同一層前 3 次一定找不到，
+//    第 4 次 30%、第 5 次 35%、第 6 次 40%、第 7 次 45%、第 8 次 50%，第 9 次一定找到（PATH109.MIN、P、STEP、MAX）。
+//    菜和裝備加的機會要到第 4 次才有用。次數跨夜累計。
+//    支線還擋著路的時候（QGATE109）探索也算進前 3 次裡，支線一辦完，下一次探索就有機會找到，不用從頭再探三次
 //    體力或時間不夠、按鈕寫「夜已深」時，還沒找到的那一層照樣寫「？？？」（以前會露出名字）。
 //    往王房那一層的鑰匙在找到路以前就先拿到了：找到時少掌櫃多說一句「之前從○○身上拿到的鑰匙好像可以用」（PATH109.PLAYER.key），通知也照著改
 //  ・還沒找到時，往下的按鈕寫「還沒找到前往下層的道路。」，要去的那一層名字是「？？？」
@@ -1703,10 +1704,10 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 // ============================================================
 
 const PATH109 = {
-  MIN: 3,          // v225：同一層至少要探索幾次，才開始有機會找到
-  P: 0.3,          // 找到往下的路的機會（從這個數字算起，加上 STEP；MIN 以前都是 0）
-  STEP: 0.05,      // v127：每沒找到一次，下一次的機會多這麼多（第 3 次 40%、第 4 次 45%）
-  MAX: 5,          // 同一層第幾次探索一定找到
+  MIN: 4,          // v225、v227：同一層第幾次探索才開始有機會找到（以前都是 0）
+  P: 0.3,          // 第 MIN 次找到往下的路的機會
+  STEP: 0.05,      // v127：每沒找到一次，下一次的機會多這麼多（第 4～8 次 30、35、40、45、50%）
+  MAX: 9,          // 同一層第幾次探索一定找到
   WHY: '還沒找到前往下層的道路。',
   QWHY: '這一層還有沒辦完的事，先別急著往下走。',   // v192：王房的路找到了、鑰匙也有了，支線在這一層的那一步還沒做完（QGATE109）
   HIDE: '？？？',
@@ -2192,6 +2193,8 @@ const Path109 = {
     return typeof DEEP73 !== 'undefined' && typeof DEEP !== 'undefined' && DEEP[r.areaId] === next && !DEEP73.open(r.areaId);
   },
   next(r) { return r && r.area && r.area.floors ? r.area.floors[r.fi + 1] : null; },
+  // v227：這一層往下的路還沒找到（跟往下的按鈕看同一個結果）。3 處都探過、路還沒找到時，那一行寫「還沒找到路」
+  lost(r) { return !!(r && (Explore.deeperState(r) || {}).p109); },
   // v118：支線擋路（QGATE109）
   fl(k) { return !!(G.dungeon && G.dungeon.flags && G.dungeon.flags[k]); },
   r52(id) { try { return typeof R52 !== 'undefined' && R52.on() && R52.blocked(id); } catch (e) { return false; } },
@@ -2210,7 +2213,7 @@ const Path109 = {
   },
   // ---------- 找路 ----------
   // v127：同一層第 n 次探索找到路的機會
-  chance(n) { return n < PATH109.MIN ? 0 : n >= PATH109.MAX ? 1 : Math.min(1, PATH109.P + PATH109.STEP * Math.max(0, n - 1) + Mix211.val('path', 0) + Gear211.out('path')); },
+  chance(n) { return n < PATH109.MIN ? 0 : n >= PATH109.MAX ? 1 : Math.min(1, PATH109.P + PATH109.STEP * (n - PATH109.MIN) + Mix211.val('path', 0) + Gear211.out('path')); },
   // v192seal：下一層是王房的話，回傳擋住路的東西（PATH109.SEAL）
   seal(next) {
     if (!next) return null;
@@ -2489,7 +2492,7 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
   // ---------- 探索：每一次都有機會找到往下的路 ----------
   const ex0 = Layers.below('Explore.explore', 'v109path', E);
   Layers.add('Explore.explore', 'v109path', function () {
-    const r = E.run, n0 = r ? r.nodes : 0, fi0 = r ? r.fi : -1;
+    const r = E.run, n0 = r ? r.slots : 0, fi0 = r ? r.fi : -1;   // v227：看時辰有沒有往前走（找到支線的東西時 nodes 會退一格，那一次就沒算到）
     // v192：王前房間那一段還沒演，按探索就先演（這一下不探索、不扣體力），演過才會遇到妖物
     try {
       if (Path109.idleRun(r) && Path109.first(r, fi0)) {
@@ -2498,7 +2501,7 @@ const RUMOR109_P = 0.5;   // 環境傳聞只有一半的機會排進來，免得
       }
     } catch (e) { warn(e); }
     const out = ex0.apply(this, arguments);
-    try { if (Path109.on(r) && r.nodes > n0 && r.fi === fi0 && E.run === r) Path109.tryAt(r, fi0); } catch (e) { warn(e); }   // v127：等戰鬥、事件結束再擲
+    try { if (Path109.on(r) && r.slots > n0 && r.fi === fi0 && E.run === r) Path109.tryAt(r, fi0); } catch (e) { warn(e); }   // v127：等戰鬥、事件結束再擲
     return out;
   }, E);
 
