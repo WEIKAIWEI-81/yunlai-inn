@@ -1522,13 +1522,22 @@ if (typeof window !== 'undefined') window.Beast157 = Beast157;
 // ===== [v159actor] 夜探畫面上站出對話裡的人：救出來的夥伴、事件裡的路人；說要回客棧就真的往主角這邊跑出畫面 =====
 // 用途：作者 2026-12-20「姜鐵兒、玄塵、墨羽這種打王後遇到的夥伴，打完後人物要出現在畫面內，跑回客棧時要真的往主角方向跑然後離開」
 //  ・夜探畫面有對話、而且沒在打的時候：對話裡說話的人（不在隊伍裡的夥伴、有長相的劇情人物、Talk159 給了樣子的路人）站在右邊，面向隊伍
-//  ・旁白寫到他跑走、走了、往哪裡去了（有寫名字，或場上只有他一個人）：他轉身往左，從隊伍前面經過，跑出畫面
+//  ・旁白寫到他跑走、走了、往哪裡去了：他轉身往左，從隊伍前面經過，跑出畫面。走的是不是他看 leavers：
+//    「你們往夜市深處走去」「小狐狸跑出去十幾步」走的是別人，他不動
+//  ・2026-12-27（作者：「NPC 人跑掉以後又回到原位講話」）：走之前先看這段對話後面他還有沒有話要說。還有話的人不離場；
+//    旁白寫他去拿東西再回來（抱回、跑回來……）的，往右跑出去再自己跑回來（mode：away 出去、back 回來）
 //  ・對話結束：剛加入客棧、還沒走的夥伴自己走回去（一樣往左出畫面）；路人淡掉
 //  ・畫在 Explore.draw 的 v159actor 這一層（頭目殺招特效那一層的裡面，特效會蓋在人物上面）
 const Act159 = {
   list: [], dlg: null, at: -1, last: 0,
-  LEAVE: /(跑|奔|一溜煙|走了|離開|去了|往[^。，！？]{0,10}(去|走)|下山|出去了|先回|回去了|走遠|告辭)/,
+  // 走掉的寫法。「走了幾步」「抱走了」「往那邊看去」「沒離開」「急著下山」都不算
+  LEAVE: /(跑(?!堂)|奔|一溜煙|(?<![帶搶拿偷抱扛拖叫吹沖])走了(?![進回出過調一兩三四五幾半個趟圈段步])|(?<![沒不未])離開|(?<![伸看望照瞧])去了|往[^。，！？]{0,10}([^看望瞧照伸]去|走(?![到過]))|(?<!急著|想要?|打算|準備|不敢)下山|(?<!伸)出去了|先回|回去了|走遠|告辭)/g,
   RUN: /(跑|奔|一溜煙|衝)/,
+  RETURN: /(抱|拿|帶|跑|走|搬|端|捧|提|趕|扛|叼)了?回|回來|折回|繞回/,   // 去了又回來
+  OBJ: /[看見向對跟給替把陪到叫喊找扶朝讓被]$/,   // 前面是這些字的名字是受詞，走的不是他
+  // 旁白不寫名字、只寫樣子的人（還沒報上名字的夥伴）；路人的稱呼另外看 NPC159
+  MAN: /((?<!其)[他她](?!們)|對方|那人|青年|武將|大漢|船老大|守燈的人|和尚|女子|男子|女人|男人|那雙腳)/g,
+  PARTY: /(你們?|妳|同伴|夥伴|大家)/g,
   keyOf(w) { return typeof w === 'object' ? (w && w.look && !w.narr ? 'o:' + w.name : null) : w; },
   lookOf(w) {
     if (!w || w === 'narr' || w === 'player' || w === 'mate') return null;
@@ -1542,24 +1551,51 @@ const Act159 = {
   add(w, r) {
     const key = Act159.keyOf(w), look = Act159.lookOf(w);
     if (!key || !look || (r && r.party.includes(key)) || Act159.list.some(a => a.key === key && a.mode !== 'fade')) return;
-    const n = Act159.list.filter(a => a.mode === 'in' || a.mode === 'stand').length;
-    Act159.list.push({ key, look, name: Act159.nameOf(w), x: 212 + n * 26, y: 130, mode: 'in', al: 0, ph: 0, mate: !!COMPANIONS[key] });
+    const n = Act159.list.filter(a => a.mode === 'in' || a.mode === 'stand' || a.mode === 'away' || a.mode === 'back').length;
+    Act159.list.push({ key, look, name: Act159.nameOf(w), x: 212 + n * 26, hx: 212 + n * 26, y: 130, mode: 'in', al: 0, ph: 0, mate: !!COMPANIONS[key] });
+  },
+  // 這句旁白裡是誰走了：[人, 是不是用跑的]。主詞是「走」前面最近的那個人（受詞不算）；是你們、或句子裡沒寫到場上的人，就沒有人走
+  leavers(t, here) {
+    const out = [];
+    for (const m of t.matchAll(Act159.LEAVE)) {
+      let st = 0;
+      for (const c of '。！？') st = Math.max(st, t.lastIndexOf(c, m.index - 1) + 1);
+      const seg = t.slice(st, m.index), H = [];   // H：[位置, 名字長度, 人（null 是別人）]
+      const hit = (i, w, a) => { if (!Act159.OBJ.test(seg.slice(0, i))) H.push([i, w.length, a]); };
+      for (const a of here) for (let i = seg.indexOf(a.name); i >= 0; i = seg.indexOf(a.name, i + 1)) hit(i, a.name, a);
+      for (const id of (Explore.run && Explore.run.party) || []) { const w = State.name(id), i = seg.lastIndexOf(w); if (i >= 0) hit(i, w, null); }
+      for (const p of seg.matchAll(Act159.PARTY)) hit(p.index, p[0], null);
+      const one = here.length === 1 ? here[0] : null;
+      for (const p of seg.matchAll(Act159.MAN)) hit(p.index, p[0], one);
+      for (const [re] of NPC159) for (const p of seg.matchAll(new RegExp(re.source, 'g'))) hit(p.index, p[0], here.find(a => a.name.includes(p[0]) || p[0].includes(a.name)) || (one && !/^o:/.test(one.key) ? one : null));
+      if (/^[」\s]*(說完|話沒說完|話音)/.test(seg) || /(^|，)人(已經|早就)/.test(seg)) hit(0, '', one);   // 「說完就往山下跑」
+      if (!H.length) continue;
+      const a = H.sort((p, q) => q[0] - p[0] || q[1] - p[1])[0][2];
+      if (a && !out.some(o => o[0] === a)) out.push([a, Act159.RUN.test(seg.slice(-6) + t.slice(m.index, m.index + m[0].length + 2)), t.slice(m.index)]);
+    }
+    return out;
   },
   // 一段對話開始：裡面會說話的人都先站出來
   cast(d, r) { for (const l of d.lines) if (Array.isArray(l)) Act159.add(l[0], r); },
-  line(l, r) {
+  line(d, i, r) {
+    const l = d.lines[i];
     if (!Array.isArray(l)) return;
+    // 跑出去的人輪到他說話了，還在路上就回頭
+    const me = Act159.list.find(a => a.key === Act159.keyOf(l[0]));
+    if (me && (me.mode === 'away' || me.mode === 'run' || me.mode === 'walk')) me.mode = 'back';
     Act159.add(l[0], r);
     const w = l[0], t = String(l[1] || '');
     const narr = w === 'narr' || (w && typeof w === 'object' && w.narr);
-    if (!narr || !Act159.LEAVE.test(t)) return;
-    const here = Act159.list.filter(a => a.mode === 'in' || a.mode === 'stand');
-    let go = here.filter(a => a.name && t.includes(a.name));
-    if (!go.length && here.length === 1) go = here;
-    for (const a of go) a.mode = Act159.RUN.test(t) ? 'run' : 'walk';
+    if (!narr) return;
+    const here = Act159.list.filter(a => a.name && (a.mode === 'in' || a.mode === 'stand'));
+    for (const [a, run, rest] of Act159.leavers(t, here)) {
+      const again = d.lines.slice(i + 1).some(x => Array.isArray(x) && Act159.keyOf(x[0]) === a.key);   // 後面還有話要說
+      if (!again) a.mode = run ? 'run' : 'walk';
+      else if (Act159.RETURN.test(rest)) { a.mode = 'away'; a.wait = 0.4; a.fast = run; }
+    }
   },
   // 對話結束：剛加入的夥伴走回客棧，其他人淡掉
-  end() { for (const a of Act159.list) if (a.mode === 'in' || a.mode === 'stand') a.mode = a.mate && G.companions[a.key] ? 'walk' : 'fade'; },
+  end() { for (const a of Act159.list) if (a.mode === 'in' || a.mode === 'stand' || a.mode === 'away' || a.mode === 'back') a.mode = a.mate && G.companions[a.key] ? 'walk' : 'fade'; },
   sync() {
     const r = Explore.run, d = UI.dlg, ok = Act159.live(r);
     if (r !== Act159.run) { Act159.run = r; Act159.list = []; Act159.dlg = null; }   // 新的一趟：上一趟走到一半的人不要跟過來
@@ -1568,7 +1604,7 @@ const Act159 = {
       Act159.dlg = d; Act159.at = -1;
       if (d && Array.isArray(d.lines)) Act159.cast(d, r); else Act159.end();
     }
-    if (d && d.i !== Act159.at) { Act159.at = d.i; Act159.line(d.lines[d.i], r); }
+    if (d && d.i !== Act159.at) { Act159.at = d.i; Act159.line(d, d.i, r); }
   },
   draw(g) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -1578,6 +1614,12 @@ const Act159 = {
     for (const a of Act159.list) {
       if (a.mode === 'in') { a.al = Math.min(1, a.al + dt * 4); if (a.al >= 1) a.mode = 'stand'; }
       else if (a.mode === 'fade') a.al -= dt * 3;
+      else if (a.mode === 'away' && a.x > 330) { a.wait -= dt; if (a.wait <= 0) a.mode = 'back'; }   // 在畫面外停一下再回來
+      else if (a.mode === 'away' || a.mode === 'back') {
+        const out = a.mode === 'away', dir = out ? 1 : Math.sign(a.hx - a.x), v = a.fast || !out ? 135 : 72;
+        a.al = Math.min(1, a.al + dt * 4); a.x += dir * v * dt; a.ph += dt * (v > 100 ? 13 : 7); a.right = dir > 0;
+        if (!out && (a.hx - a.x) * dir <= 0) { a.x = a.hx; a.y = 130; a.mode = 'stand'; a.right = false; }
+      }
       else if (a.mode === 'run' || a.mode === 'walk') {
         const run = a.mode === 'run';
         a.al = Math.min(1, a.al + dt * 4); a.x -= (run ? 135 : 72) * dt; a.ph += dt * (run ? 13 : 7);
@@ -1589,7 +1631,7 @@ const Act159 = {
     const t = Explore.t || 0;
     for (const a of [...Act159.list].sort((p, q) => p.y - q.y)) {
       const spr = getCharSprite(a.look); if (!spr) continue;
-      const moving = a.mode === 'run' || a.mode === 'walk';
+      const moving = a.mode === 'run' || a.mode === 'walk' || a.mode === 'away' || a.mode === 'back';
       const k = moving ? Math.floor(a.ph) % 4 : 0;
       const img = k === 1 ? spr.walk : k === 3 ? (spr.walk2 || spr.walk) : spr.idle;
       const x = Math.round(a.x), y = Math.round(a.y + (moving ? (k % 2 ? -1 : 0) : Math.sin(t * 3 + a.x) * 0.6));
@@ -1597,8 +1639,8 @@ const Act159 = {
       try {
         g.globalAlpha = Math.max(0, Math.min(1, a.al)) * (a.look.ghost ? 0.78 : 1);
         if (!a.look.ghost) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, a.y + 34, 18, 3); }   // v206：鬼魂沒有影子
-        // 面向左邊（隊伍那一邊）
-        g.translate(x * 2 + 24, 0); g.scale(-1, 1);
+        // 面向左邊（隊伍那一邊）；往右走的時候面向右邊
+        if (!a.right) { g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
         g.drawImage(img, 0, 0, 12, 18, x, y, 24, 36);
       } finally { g.restore(); }
     }
