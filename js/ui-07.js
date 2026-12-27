@@ -3283,19 +3283,22 @@ const Wear217 = {
   S(slot) { return Gear.SLOTS[slot]; },
   def(slot, k) { return (k && Gear.SLOTS[slot].defs()[k]) || null; },
   now(id, slot) { return Wear217.def(slot, G.companions[id][Gear.SLOTS[slot].key]); },
+  // 比能力用的數字：專屬信物的能力寫在 SIGNATURE，飾品表裡只有名字和品階，要從那邊讀
+  num(slot, k) { const d = Wear217.def(slot, k) || {}; return d.sig && SIGNATURE[d.sig] ? { ...d, ...SIGNATURE[d.sig] } : d; },
   set(id, slot, k) { return slot === 'weapon' ? Armory.equip(id, k) : slot === 'armor' ? Armor.equip(id, k) : Gear.equip(id, k); },
   // 主要看哪一項能力：會療傷、靈力又比武力高的人看靈力
   main(id) { const m = Martial.mainStat(id), a = State.cb(id); return m !== 'ling' && a.ling > a.wu && Delve.isHealer(id) ? 'ling' : m; },
   // 這件對這個人有多好用（只拿來互相比較，不寫給玩家看）
   val(id, slot, k) {
-    const d = Wear217.def(slot, k), m = Wear217.main(id), n = (x) => d[x] || 0;
+    const d = Wear217.num(slot, k), m = Wear217.main(id), n = (x) => d[x] || 0;
     return n(m) * (slot === 'weapon' ? Martial.mastery(id) : 1) + n(m === 'wu' ? 'ling' : 'wu') * 0.1 + (n('def') + n('agi') + n('spd') + n('per') + n('qi')) * 0.5
       + n('qiRegen') * 4 + n('hp') * 3 + n('guard') * 1500 + d.tier * 8 + Object.keys(d.fx105 || {}).length * d.tier * 4 + (d.only || d.sig ? 40 : 0);
   },
   // 比身上那件好多少；武器加的不是這個人用的能力就不算，主要的能力變低要扣兩倍
   gain(id, slot, k) {
-    const m = Wear217.main(id), d = Wear217.def(slot, k); if (slot === 'weapon' && !(d[m] > 0)) return -1;
-    const o = Wear217.now(id, slot); if (!o) return Wear217.val(id, slot, k);
+    const m = Wear217.main(id), d = Wear217.num(slot, k); if (slot === 'weapon' && !(d[m] > 0)) return -1;
+    if (!Wear217.now(id, slot)) return Wear217.val(id, slot, k);
+    const o = Wear217.num(slot, G.companions[id][Gear.SLOTS[slot].key]);
     return Wear217.val(id, slot, k) - Wear217.val(id, slot, G.companions[id][Gear.SLOTS[slot].key]) * 1.03 - 1 + Math.min(0, (d[m] || 0) - (o[m] || 0));
   },
   // 玩家特地配的：信物、專屬、決定出手先後的、探索用的飾品
@@ -3305,7 +3308,7 @@ const Wear217 = {
   spare(slot, k) { const S = Gear.SLOTS[slot]; return S.list().filter((x) => x === k).length - State.joined().filter((id) => G.companions[id][S.key] === k).length; },
   // 跟身上那件差最多的兩項
   diffHTML(id, slot, k) {
-    const a = Wear217.def(slot, k) || {}, b = Wear217.now(id, slot) || {}, m = slot === 'armor' ? 'def' : Wear217.main(id), N = { ...CB, qi: '真氣', hp: '生命' };
+    const a = Wear217.num(slot, k), b = Wear217.num(slot, G.companions[id][Gear.SLOTS[slot].key]), m = slot === 'armor' ? 'def' : Wear217.main(id), N = { ...CB, qi: '真氣', hp: '生命' };
     const L = Object.keys(N).map((x) => [x, (a[x] || 0) - (b[x] || 0)]).filter((x) => x[1]).sort((p, q) => (q[0] === m) - (p[0] === m) || Math.abs(q[1]) - Math.abs(p[1])).slice(0, 2);
     return L.map(([x, v]) => `<small class="df217 ${v > 0 ? 'up' : 'down'}">${N[x]} ${v > 0 ? '+' : '－'}${Math.abs(v)}</small>`).join('') || '<small class="df217">差不多</small>';
   },

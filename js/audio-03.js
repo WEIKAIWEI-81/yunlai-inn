@@ -984,7 +984,7 @@ Snd180.amp({ deny: 2.8, prop_paper: 5, act_harvest: 5, x_bell: 0.6, dish_learn: 
 const Act180 = {
   // 劇情裡拿出來的東西 → 聲音
   PROP: { paper: 'prop_paper', talisman: 'prop_paper', book: 'prop_paper', coin: 'prop_coin', token: 'prop_wood', cup: 'prop_cup', bowl: 'prop_cup', wine: 'prop_jar', jar: 'prop_jar',
-    blade: 'prop_blade', arrow: 'prop_wood', hammer: 'prop_wood', pole: 'prop_wood', lamp: 'prop_cloth', bundle: 'prop_cloth', flower: 'prop_cloth', herb: 'prop_cloth', fruit: 'prop_cloth',
+    blade: 'prop_blade', whisk: 'prop_cloth', arrow: 'prop_wood', hammer: 'prop_wood', pole: 'prop_wood', lamp: 'prop_cloth', bundle: 'prop_cloth', flower: 'prop_cloth', herb: 'prop_cloth', fruit: 'prop_cloth',
     candy: 'prop_wood', sugar: 'prop_wood', brush: 'prop_wood', comb: 'prop_wood', shoe: 'prop_cloth', shell: 'prop_cup', mirror: 'prop_coin', leaf: 'prop_cloth', melon: 'prop_cloth', needle: 'prop_coin', bun: 'prop_cloth', plate: 'prop_cup', fur: 'prop_cloth', zbell: 'prop_coin' },
   prop(k) { return Act180.PROP[k] || 'prop_cloth'; },
   // v209：放一聲。環境音的單響（Amb180.EV）和音效庫都找得到，同名的先用環境音那一個；v 大小、dl 晚幾秒

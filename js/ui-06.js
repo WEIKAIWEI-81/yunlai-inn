@@ -5263,7 +5263,7 @@ Play140.S.push(...PLAY140);
         ]),
         Q(/剩下的一半|那天晚上，?我只超度了一半|三天三夜，?我只超度了一半/, 'f1', 1260, [C([['player', 136, 152, 'R'], ['xuan', 158, 152, 'L']])], [
           [/剩下的一半|那天晚上，?我只超度了一半|三天三夜，?我只超度了一半/, [['droop', 'xuan', 2.6]], 'with'],
-          [/你不怕半夜撞鬼吧/, [['item', 'xuan', 'blade', 3]], 'with'],
+          [/你不怕半夜撞鬼吧/, [['item', 'xuan', 'whisk', 3]], 'with'],
           [/玄塵搖起那只舊鈴/, [scene('xuan_grave', [['xuan', 150, 158, 'R'], ['player', 116, 162, 'R'], ['p:bowl', 176, 160]], [['loop', 'xuan', 'bell'], snd('bell', 0.5)], 1390)], 'pre'],
           [/往後貧道再搖這只鈴/, [['loop', 'xuan', null], ['face', 'xuan', 'player'], near('player', 'xuan', -20, 2, 'R')], 'with'],
         ]),

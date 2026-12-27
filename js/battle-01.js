@@ -469,9 +469,9 @@ const Gear = {
     if (mode === 'on') btn = `<button class="btn sm" data-act="${S.off}" data-id="${id}">卸下</button>`;
     else if (mode === 'free') btn = `<button class="btn sm primary" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
     else if (mode === 'taken') btn = who.map(h => `<button class="btn sm" data-act="gearTake" data-id="${id}" data-from="${h}" data-slot="${slot}" data-k="${k}">${who.length > 1 ? `從${U.esc(State.name(h))}` : ''}拿來</button>`).join('');
-    // v217：跟身上這件比，主要的能力（防具看防禦）差多少，換之前就看得出來
-    const now = S.defs()[c[S.key]], m = slot === 'armor' ? 'def' : Wear217.main(id), df = (d[m] || 0) - ((now && now[m]) || 0);
-    if (now && now !== d && btn) btn = `<small class="df217 ${df > 0 ? 'up' : df < 0 ? 'down' : ''}">${CB[m]} ${df > 0 ? '+' : df < 0 ? '－' : '一樣'}${df ? Math.abs(df) : ''}</small>${btn}`;
+    // v217：跟身上這件比，差最多的兩項寫在按鈕上面（主要的能力有差就排前面），換之前就看得出來
+    const now = S.defs()[c[S.key]];
+    if (now && now !== d && btn) btn = Wear217.diffHTML(id, slot, k) + btn;
     const why = mode === 'no' ? `<small class="g136-why">${d.only ? `只有${d.only.map(x => COMPANIONS[x] ? State.name(x) : x).join('、')}能用` : slot === 'weapon' ? `${U.esc(State.name(id))}不會用${d.kind}` : '不能用'}</small>` : '';
     return `<div class="wpn-row g136-${mode}">${S.icon(d)}<div class="wr-main"${Gear.tipOf(d)}><b>${d.name}</b>${Tier.badge(d.tier, inh)}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}${users}${Shop39.rows(slot, d, count ? `<span>${count}</span>` : '')}${why}</div><div class="g136-btns">${btn}</div></div>`;
   },
