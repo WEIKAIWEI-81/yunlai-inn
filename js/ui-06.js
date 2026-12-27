@@ -2323,7 +2323,7 @@ const PLAY140 = [
   //   'o:名字' 是沒有外觀的人（Stage140 照名字挑一套平常人的樣子）；extras 是這一段才用到的臨時人物的外觀。
   // —— 零、二周目起夥伴自己上門、主線後段、拾光、提示劇情（story-07.js、v100hint.js）：排在最前面，跟後面幾筆對到同一段時以這裡為準 ——
   // story-07.js:461：阿蓮蹲在灶房後門外看蘿蔔，最後才說要進去看看；早上這段播之前她已經加入，自動規則讓她從灶台旁邊走過來
-  { tag: 'r52_self_lian', when: /灶房的後門口蹲著一個姑娘/, scene: 'kitchen', start: [['put', 'lian', { x: 304, y: 152 }], ['face', 'lian', 'R'], ['kneel', 'lian']], cue: [[/所以阿蓮幫忙搬進去/, [['item', 'lian', 'bundle', 2.4]], 'with'], ['@lian', [['stand', 'lian'], ['face', 'lian', 'player']], 'pre'], [/那阿蓮就進去看一下下/, [['go', 'lian', 'home']], 'with']] },
+  { tag: 'r52_self_lian', when: /灶房的後門口蹲著一個姑娘/, scene: 'kitchen', start: [['put', 'lian', { x: 304, y: 178 }], ['face', 'lian', 'R'], ['kneel', 'lian']], cue: [[/所以阿蓮幫忙搬進去/, [['item', 'lian', 'bundle', 2.4]], 'with'], ['@lian', [['stand', 'lian'], ['face', 'lian', 'player']], 'pre'], [/那阿蓮就進去看一下下/, [['go', 'lian', 'home']], 'with']] },
   // story-07.js:462：蘇嵐是從門口衝進來的；早上這段播之前她已經加入、站在跑堂的位置，自動規則就不會讓她進門
   { tag: 'r52_self_qing', when: /門口衝進來一個背著劍的人/, start: [['hide', 'qing']], cue: [[/我不是來吃飯的/, [['jump', 'qing']], 'with'], [/妳自己倒/, [['item', 'qing', 'cup', 2.6]], 'with'], [/好啦，三炷香/, [['emote', 'qing', '汗', 1.6]], 'with'], [/這事以前是不是發生過啊/, [['emote', 'qing', '?', 1.8]], 'with'], [0, [['in', 'qing', 'deskF', { run: true }]], 'with']] },
   // story-07.js:464：鐵山是從外面扛柴走進後院的；自動規則讓他從客棧的後門（屋裡）走出來，而且等他開口才出現
@@ -2385,7 +2385,7 @@ const PLAY140 = [
   // story-07.js:2498：金鈴一早站在灶房門口不肯進去，最後沒做完工就走，走到門口還回頭看阿蓮；自動規則讓她走到少掌櫃旁邊，離開時也沒有回頭
   { when: /沒有走進去/, scene: 'kitchen', cue: [[0, [['go', 'jinling', 'kdoor']], 'with'], [/她頭一次沒做完就走了/, [['seq', ['go', 'jinling', 'inside'], ['face', 'jinling', 'lian'], ['wait', 0.8], ['out', 'jinling']]], 'with']] },
   // story-07.js:2510：金鈴下午回了金鼎樓，深夜從後門跌進來；早上播的時候她還在自己的位置上，PLAY140 現有「有人用力拍著客棧的後門」那一筆的 in 會變成從原位走過去。要排在那一筆前面
-  { when: /金鈴說家裡有事，回了金鼎樓一趟/, min: 1420, start: [['hide', 'jinling']], cue: [[0, [['go', 'player', { x: 284, y: 150 }, { run: true }]], 'with'], [/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 294, y: 154 }, { from: 'kitchen', run: true }]], 'with']] },
+  { when: /金鈴說家裡有事，回了金鼎樓一趟/, min: 1420, start: [['hide', 'jinling']], cue: [[0, [['go', 'player', { x: 284, y: 150 }, { run: true }]], 'with'], [/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 286, y: 170 }, { from: 'kitchen', run: true }]], 'with']] },
   // story-07.js:2527：沈硯是從縣衙回來、走到櫃檯前；自動規則讓她從客棧裡的原位走過來
   { when: /二月初八一早，沈硯從縣衙回來/, start: [['hide', 'shenyan']], cue: [[0, [['in', 'shenyan', 'deskF']], 'with']] },
   // story.js:479（v155 的 m1_suit）：金鈴進門的隔天早上，沈硯遞完狀紙從縣衙回來、走到櫃檯前；自動規則會讓她從客棧裡的原位走過來
@@ -2649,7 +2649,7 @@ const PLAY140 = [
   // story.js:86：金鈴早就在廚房對著草魚練片魚；自動規則讓她從原位走過來
   { when: /廚房裡咚咚咚響得急/, scene: 'kitchen', start: [['put', 'jinling', 'stove']] },
   // story.js:86：小乞兒蹲在後門口，金鈴端出蝦餃，小乞兒吃完鞠躬跑走；乞兒沒有台詞沒演。後門在廚房後面，改在廚房演（自動規則切到後院，人會從客棧那一側的門走出去）
-  { when: /後門口蹲著一個小乞兒/, scene: 'kitchen', extras: { cBeg: { skin: '#d8a880', hair: '#3a2a22', style: ['short'], acc: '#6a5a4a', cloth: '#8a7a64', clothS: '#6a5a48', accent: '#5a4a3a', pants: '#5a4a38' } }, start: [['in', 'cBeg', { x: 296, y: 152 }, { from: 'kitchen' }], ['put', 'jinling', 'stove']], cue: [[/後門口蹲著一個小乞兒/, [['go', 'jinling', ['near', 'cBeg', -16, 0], { d: 0.6 }]]], [/小乞兒吃完，對她鞠了個躬才跑走/, [['out', 'cBeg', { to: 'kitchen', run: true }]]]] },
+  { when: /後門口蹲著一個小乞兒/, scene: 'kitchen', extras: { cBeg: { skin: '#d8a880', hair: '#3a2a22', style: ['short'], acc: '#6a5a4a', cloth: '#8a7a64', clothS: '#6a5a48', accent: '#5a4a3a', pants: '#5a4a38' } }, start: [['in', 'cBeg', { x: 300, y: 178 }, { from: 'kitchen' }], ['put', 'jinling', 'stove']], cue: [[/後門口蹲著一個小乞兒/, [['go', 'jinling', ['near', 'cBeg', -16, 0], { d: 0.6 }]]], [/小乞兒吃完，對她鞠了個躬才跑走/, [['out', 'cBeg', { to: 'kitchen', run: true }]]]] },
   // story.js:103：沈硯巡完街已經坐在院子石凳上擦鐵尺；自動規則讓她等開口才從後門走進來
   { when: /沈硯坐在院子的石凳/, scene: 'rest', start: [['put', 'shenyan', 'midR']] },
   // story.js:103：旁白寫沈硯把腰牌掛在櫃檯上；自動規則沒走過去
@@ -2669,7 +2669,7 @@ const PLAY140 = [
   // story.js:430：金鈴轉身就走，「走到門口，又回頭看了阿蓮一眼」；自動規則直接走出店門，沒有在門口回頭
   { when: /踢館的隔天清晨，金鈴又出現在客棧門口/, cue: [[/金鈴張了張嘴，轉身就走/, [['seq', ['go', 'jinling', 'inside'], ['face', 'jinling', 'lian'], ['wait', 0.9], ['out', 'jinling']]]]] },
   // story.js:439：深夜有人拍客棧後門，門一開金鈴跌了進來；自動規則切到後院、讓她從客棧那一側的門走進院子，方向反了。改在廚房演，她從廚房後面跌進來
-  { when: /有人砰砰地拍客棧的後門|回了金鼎樓一趟|一個人回了縣城/, scene: 'kitchen', min: 1380, cue: [[/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 284, y: 156 }, { from: 'kitchen', run: true }]]]] },
+  { when: /有人砰砰地拍客棧的後門|回了金鼎樓一趟|一個人回了縣城/, scene: 'kitchen', min: 1380, cue: [[/門一開，金鈴跌了進來/, [['in', 'jinling', { x: 286, y: 170 }, { from: 'kitchen', run: true }]]]] },
   // story.js:465：林家沉冤在縣衙公堂對質，整段不在客棧（v156：換到 art-08 畫的縣衙公堂；阿蓮、金大福跪在堂下，少掌櫃站在旁邊）
   { tag: 'm1_trial', when: /十月初五，縣衙公堂/, scene: 'yamen', min: 600, start: [['put', 'lian', 'kneelL'], ['put', 'qian', 'kneelR'], ['put', 'player', 'sideL'], ['face', 'lian', 'R'], ['face', 'qian', 'L'], ['face', 'player', 'R'], ['kneel', 'lian'], ['kneel', 'qian']],
     cue: [
@@ -4228,12 +4228,12 @@ Play140.S.push(...PLAY140);
           [/夜裡的桃溪夜市有個舊書攤/, [['face', 'player', 'lian'], ['droop', 'lian', 1.8]]]]),
         // 六月初四深夜：後門
         X(/有人砰砰地拍客棧的後門|回了金鼎樓一趟|一個人回了縣城/, 'f1', 1410, {}, () => [['put', 'player', { x: 262, y: 150 }], ['face', 'player', 'R'], ...cast([['lian', 286, 92, 'R']]), ['put', 'p:g1pot', { x: 300, y: 72 }], ['hide', 'jinling']], [
-          [/有人砰砰地拍客棧的後門|回了金鼎樓一趟|一個人回了縣城/, [['call', () => { try { Synth.sfx('knock'); } catch (e) { Dbg.err(e, 'v198knock'); } }], ['quake', 0.4, 1.2], ['emote', ['player', 'lian'], '!', 1.4], ['go', 'player', { x: 276, y: 160 }, { face: 'R', d: 0.8 }]], 'with'],
-          [/金鈴跌了進來/, [['seq', ['show', 'jinling', { x: 312, y: 158 }], ['go', 'jinling', { x: 298, y: 158 }, { run: true, face: 'L' }], ['kneel', 'jinling'], ['item', 'jinling', 'book', 3]]], 'with'],
+          [/有人砰砰地拍客棧的後門|回了金鼎樓一趟|一個人回了縣城/, [['call', () => { try { Synth.sfx('knock'); } catch (e) { Dbg.err(e, 'v198knock'); } }], ['quake', 0.4, 1.2], ['emote', ['player', 'lian'], '!', 1.4], ['go', 'player', { x: 264, y: 164 }, { face: 'R', d: 0.8 }]], 'with'],
+          [/金鈴跌了進來/, [['seq', ['in', 'jinling', { x: 286, y: 170 }, { from: 'kitchen', run: true, face: 'L' }], ['kneel', 'jinling'], ['item', 'jinling', 'book', 3]]], 'with'],
           [/密室裡偷出來的/, [['tremble', 'jinling', 1.4]]],
           [/往湯裡下了藥/, [['emote', 'lian', '!', 1.6]]],
           [/^……爺爺/, [['emote', 'lian', '淚', 3]]],
-          [/阿蓮把帳冊接過去/, [['stand', 'jinling'], ['seq', ['go', 'lian', { x: 284, y: 138 }, { face: 'R' }], ['give', 'jinling', 'lian', 'book']]], 'with'],
+          [/阿蓮把帳冊接過去/, [['stand', 'jinling'], ['seq', ['go', 'lian', { x: 282, y: 150 }, { face: 'R' }], ['give', 'jinling', 'lian', 'book']]], 'with'],
           [/是偷來的/, [['droop', 'jinling', 2.4]]],
           [/是妳抱著跑來的/, [['face', 'lian', 'jinling'], ['item', 'lian', 'book', 2.4]]],
           [/讓我留下來/, [['bow', 'jinling']]],
@@ -5208,7 +5208,7 @@ Play140.S.push(...PLAY140);
           [/狐族的尾巴，一條就是一條命/, [['loop', 'jiu', 'foxfire']], 'with'],
           [/奴家咬斷了一條尾巴/, [['loop', 'jiu', null], ['droop', 'jiu', 3]], 'with'],
         ]),
-        Q(/盯住那根讓油煙燻黑的主樑/, 'f1', null, [C([['player', 290, 150, 'L']]), kit('player', 'jiu'), from('jiu', 226, 160, 264, 148, 'L')], [
+        Q(/盯住那根讓油煙燻黑的主樑/, 'f1', null, [C([['player', 284, 150, 'L']]), kit('player', 'jiu'), from('jiu', 226, 160, 264, 148, 'L')], [
           [/小掌櫃，搬張梯子來/, [['emote', 'jiu', '!', 1.4], S(go('player', 286, 160, 'L', { run: true }), go('player', 274, 116, 'L'), ['show', 'p:g4ladder', { x: 260, y: 104 }])], 'with'],
           [/裡頭一只小木匣/, [S(go('player', 260, 106, 'L'), ['item', 'player', 'bundle', 1.4], W(0.5), go('player', 284, 146, 'L'), ['give', 'player', 'jiu', 'bundle'])]],
           [/不知是哪一位仙家救了我一命/, [['item', 'jiu', 'paper', 8]]],
@@ -5536,7 +5536,7 @@ Play140.S.push(...PLAY140);
           [/也就真沒了/, [['emote', 'sunpo', '淚', 3]], 'with'],
           [/她把紅紙重新包好|她照原來的摺痕把紅紙包回去/, [['item', 'sunpo', 'bundle', 4], ['droop', 'sunpo', 3]]],
         ]),
-        Q(/你請婆婆教你照聽雨軒的法子焙茶/, 'f1', 840, [C([['p:g4sieve', 278, 148], ['sunpo', 258, 142, 'R'], ['player', 298, 142, 'L']]), kit('sunpo', 'player')], [
+        Q(/你請婆婆教你照聽雨軒的法子焙茶/, 'f1', 840, [C([['p:g4sieve', 270, 150], ['sunpo', 254, 144, 'R'], ['player', 286, 146, 'L']]), kit('sunpo', 'player')], [
           [/你請婆婆教你照聽雨軒的法子焙茶/, [['item', 'sunpo', 'herb', 2], S(W(1.6), ['jump', 'player'], ['emote', 'player', '汗', 2])]],
           [/聽雨軒的掌櫃姓顧/, [['item', 'sunpo', 'herb', 2.4]], 'with'],
           [/就他不肯/, [['nod', 'sunpo']], 'with'],

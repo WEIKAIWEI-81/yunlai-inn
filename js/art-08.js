@@ -1529,16 +1529,18 @@ if (typeof window !== 'undefined') window.Beast157 = Beast157;
 //  ・對話結束：剛加入客棧、還沒走的夥伴自己走回去（一樣往左出畫面）；路人淡掉
 //  ・畫在 Explore.draw 的 v159actor 這一層（頭目殺招特效那一層的裡面，特效會蓋在人物上面）
 //  ・v224（作者 2026-12-28「先畫上赤兔」）：跟著隊伍來的牲口（pet）。旁白寫到牠，就照 PET 那張表走動；對話結束往左走回隊伍後面、出畫面
+//  ・v225（作者 2026-12-28「把天邊那道白線也畫上」）：烽火台那一趟，東邊荒原盡頭的天上有一道很細的白線（PET 的 sky；畫在背景那一層，見 LIVE.h2）。
+//    走到牆垛前面就慢慢看得到，赤兔叫了以後亮一下、又暗下去，對話結束淡掉。就是後來「東邊的天上裂開一道細細的白光」（g4rift）還很細的時候
 const Act159 = {
   list: [], dlg: null, at: -1, last: 0,
   pet: null,   // 現在畫面上的牲口，一次一隻：{ x, to, turn, dn, puff, cry, out, al, t }
-  // [旁白, 做什麼]。by：走到隊伍最前面那個人往右幾點；to：走到畫面上哪裡；turn：站定以後朝哪邊（1 右＝東邊，-1 左）；dn：頭低幾點（20 是拱地）；puff：噴一口氣，沙子往前飛；rock：鼻子底下的碎石頭（1 一堆，2 拱開了）；cry：抬頭叫
+  // [旁白, 做什麼]。by：走到隊伍最前面那個人往右幾點；to：走到畫面上哪裡；turn：站定以後朝哪邊（1 右＝東邊，-1 左）；dn：頭低幾點（20 是拱地）；puff：噴一口氣，沙子往前飛；sky：東邊天上的白線（1 看得到，2 叫完亮一下再暗下去）；rock：鼻子底下的碎石頭（1 一堆，2 拱開了）；cry：抬頭叫
   PET: [
     [/赤兔自己往前走，走到一片塌掉的馬廄前面/, { by: 92, turn: -1, dn: 20, rock: 1 }],
     [/赤兔拱開石頭，底下只有沙/, { turn: -1, dn: 20, puff: 0.7, rock: 2 }],
     [/赤兔先掉了頭，朝著東邊叫了起來/, { turn: 1, cry: 1.6 }],
-    [/牠一路上了烽火台，繞過那堆火/, { to: 264, turn: 1 }],
-    [/赤兔對著它叫了一聲/, { turn: 1, cry: 1.2 }],
+    [/牠一路上了烽火台，繞過那堆火/, { to: 246, turn: 1, sky: 1 }],
+    [/赤兔對著它叫了一聲/, { turn: 1, cry: 1.2, sky: 2 }],
     [/他走在赤兔的東邊/, { out: true }],
   ],
   // 走掉的寫法。「走了幾步」「抱走了」「往那邊看去」「沒離開」「急著下山」都不算
@@ -1618,6 +1620,7 @@ const Act159 = {
     if (o.to != null || o.by) a.to = o.to != null ? o.to : Math.min(264, front + o.by);
     if (a.to == null) a.to = a.x;
     if (o.rock) a.rock = { n: o.rock, x: a.to + o.turn * 46 };
+    if (o.sky) a.sky = Object.assign(a.sky || { al: 0, f: -1 }, { n: o.sky });
     a.turn = o.turn; a.dn = o.dn || 0; a.puff = o.puff || 0; a.cry = a.cry0 = o.cry || 0;
   },
   petDraw(g, dt) {
@@ -1630,6 +1633,12 @@ const Act159 = {
     // 噴氣、叫：走到了才開始
     if (!go && a.puff > 0) { a.puff -= dt; if (Math.random() < dt * 45) (a.sand = a.sand || []).push({ x: a.x + a.face * 48, y: F - 5 - Math.random() * 4, vx: a.face * (45 + Math.random() * 45), vy: -8 - Math.random() * 14, t: 0, c: Math.random() < 0.5 ? '#d8bc88' : '#b89868' }); }
     let hop = 0, cry = false;
+    const s = a.sky;
+    if (s) {   // 白線：al 現在多亮，f 亮那一下過了幾秒（-1 還沒亮）
+      if (s.n === 2 && s.f < 0 && !go && a.cry0 - a.cry > 0.5) s.f = 0;
+      if (s.f >= 0) s.f += dt;
+      const to = a.out ? 0 : s.f > 0.5 ? 0.45 : 0.7; s.al += Math.sign(to - s.al) * Math.min(Math.abs(to - s.al), dt * (a.out ? 0.5 : 0.6));
+    }
     if (!go && a.cry > 0) { const u = a.cry0 - a.cry; a.cry -= dt; cry = true; hop = Math.round(Math.abs(Math.sin(u * 5)) * 2); }
     if (a.out) a.gone = (a.gone || 0) + dt;   // 碎石頭跟著淡掉
     if (a.rock) for (const [u, v, w, h] of a.rock.n === 1 ? [[-7, 0, 6, 4], [-1, 0, 7, 5], [-4, 4, 5, 3], [5, 0, 4, 3]] : [[-15, 0, 6, 4], [-10, 0, 4, 3], [9, 0, 7, 5], [15, 0, 4, 3]]) {
@@ -1649,6 +1658,22 @@ const Act159 = {
       if (cry && Math.floor(a.t * 6) % 2) { g.fillStyle = '#f4e6c0'; const m = a.face; for (const [u, v, w] of [[25, -31, 2], [26, -28, 3], [25, -25, 2]]) g.fillRect(m > 0 ? u : -u - w, v - hop, w, 1); }   // 叫的時候嘴邊三道短線
     } finally { g.restore(); }
   },
+  // 烽火台：荒原盡頭那道白線，直直一條、一點寬，兩頭比較淡（LIVE.h2 每一格呼叫，山和長城在它前面）
+  skyDraw(g) {
+    const s = Act159.pet && Act159.pet.sky;
+    if (!s || s.al <= 0) return;
+    const X = 312, T = 46, H = 54, fl = s.f < 0 || s.f > 1.1 ? 0 : s.f < 0.18 ? s.f / 0.18 : Math.max(0, 1 - (s.f - 0.18) / 0.92);
+    const al = Math.min(1, s.al + fl * 0.6);
+    g.save();
+    try {
+      for (let i = 0; i < H; i++) {
+        const e = Math.min(1, Math.min(i, H - 1 - i) / 9 + 0.12);   // 兩頭淡掉
+        g.globalAlpha = al * e * 0.16; g.fillStyle = '#dfe8ff'; g.fillRect(X - 1, T + i, 3, 1);
+        if (fl > 0) for (const [q, a] of [[7, 0.1], [4, 0.16], [2, 0.26]]) { const w = Math.round(fl * q * Math.sin(Math.PI * (i + 0.5) / H)); g.globalAlpha = fl * a; g.fillRect(X - w, T + i, w * 2 + 1, 1); }   // 亮那一下的光暈，中間寬、兩頭尖
+        g.globalAlpha = al * e; g.fillStyle = '#f4f8ff'; g.fillRect(X, T + i, 1, 1);
+      }
+    } finally { g.restore(); }
+  },
   sync() {
     const r = Explore.run, d = UI.dlg, ok = Act159.live(r);
     if (r !== Act159.run) { Act159.run = r; Act159.list = []; Act159.dlg = null; Act159.pet = null; }   // 新的一趟：上一趟走到一半的人不要跟過來
@@ -1657,7 +1682,8 @@ const Act159 = {
       Act159.dlg = d; Act159.at = -1;
       if (d && Array.isArray(d.lines)) Act159.cast(d, r); else Act159.end();
     }
-    if (d && d.i !== Act159.at) { Act159.at = d.i; Act159.line(d, d.i, r); }
+    if (d && d.i < Act159.at) Act159.at = d.i - 1;
+    while (d && Act159.at < d.i) Act159.line(d, ++Act159.at, r);   // v225：畫面更新得慢、一格裡過了好幾句，每一句都要演到
   },
   draw(g) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -2417,7 +2443,8 @@ Object.assign(ICON_DEFS, {
     },
     // 虎牢古關
     h1(g, t) { birds(g, t, { period: 9, dur: 5, y0: 14, y1: 50, c: '#140606' }); fall(g, t, 10, '#c89878', { y0: 100, y1: 160, sp: 0.5, drift: 160, w: 4, a: 0.35, seed: 6 }); },   // 烏鴉、貼地的風沙
-    h2(g, t) {   // 烽火的火舌、濃煙往右上飄
+    h2(g, t) {   // 烽火的火舌、濃煙往右上飄；呂布的赤兔對著叫的那道白線（v225）
+      Act159.skyDraw(g);
       for (let i = 0; i < 9; i++) { const c = 1 - Math.abs(i - 4) / 5, h = R0(4 + c * 9 + Math.sin(t * 9 + i * 1.7) * 3), x = 147 + i * 3; rr(g, x, 20 - h, 1, h, i % 2 ? '#ffb030' : '#ff7a20'); rr(g, x + 1, 20 - R0(h * 0.6), 1, R0(h * 0.6), '#fff0a0'); }
       smoke(g, t, 152, 10, 7, '#40282a', 30, 46, 0.18);
     },

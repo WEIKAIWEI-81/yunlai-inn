@@ -6989,7 +6989,15 @@ const Stage140 = (function () {
     return best || p;
   };
   // 這個人要站到哪裡：先看站位表，再請擋在那裡的待命的人讓開，最後確定不跟別人疊在一起
-  const landing = (who, sp, now) => { const p = clearSpot(spot(sp, who), sp, who); if (!p) return p; yieldTo(who, p, now); return unstack(p, sp, who); };
+  // v226（作者 2026-12-28「金鈴走進客棧後被洗碗台擋住」）：洗碗台（v163）蓋在灶房右下角，以前寫的站位有些就在它後面、裡面。
+  //   人要停在那裡時挪到它左邊；站在台前洗碗的位置（DISH163.pos）、從台子前面的走道經過都不受影響。放在地上的東西（p:）照寫的位置
+  const BACK = { x: 316, y: 178 };   // 灶房後門：洗碗台前面那條走道的最右邊（以前是 300, 150，被洗碗台蓋住）
+  const offSink = (p, who) => {
+    if (!p || S.scene !== 'f1' || /^p:/.test(who) || p.y < 143 || p.y > 175 || p.x <= (p.y < 163 ? 286 : 290) || p.x > 330) return p;
+    const y = [0, 14, -14, 20, -20].map((d) => Math.min(176, p.y + d)).find((v) => !crowdAt(285, v, 13, 11, [who]));   // 旁邊有人就往下或往上站開
+    return Object.assign({}, p, { x: 285, y: y ?? p.y });
+  };
+  const landing = (who, sp, now) => { const p = clearSpot(offSink(spot(sp, who), who), sp, who); if (!p) return p; yieldTo(who, p, now); return unstack(p, sp, who); };
   // 場景的入口：大堂是門外、門前看 from（L 左邊街上、R 右邊、door 從客棧裡走出來）、後院是後門、田地是籬笆門
   const entrance = (o) => {
     const sc = S.scene, f = o && o.from;
@@ -6999,7 +7007,7 @@ const Stage140 = (function () {
     if (sc === 'farm') return spot('gate');
     if (sc === 'f2') return spot('stairs');
     if (f === 'stairs') return { x: 22, y: 50 };
-    if (f === 'kitchen') return { x: 300, y: 150 };
+    if (f === 'kitchen') return { x: BACK.x, y: BACK.y };
     return spot('outside');
   };
   const exitPath = (e, o) => {
@@ -7009,7 +7017,7 @@ const Stage140 = (function () {
     if (sc === 'farm') return { path: [{ x: 18, y: Math.max(70, e.y) }, spot('gate'), { x: 4, y: 58 }], fadeAt: 10 };
     if (sc === 'f2') { const p = spot('stairs'); return { path: [{ x: p.x + 14, y: p.y + 10 }, p], fadeAt: 10 }; }   // v213：在樓上的人走到樓梯口下樓
     if (to === 'stairs') return { path: [...route(e.x, e.y, SCENE.stairsFoot.x, SCENE.stairsFoot.y), { x: 22, y: 50 }], fadeAt: 14 };
-    if (to === 'kitchen') return { path: [...route(e.x, e.y, 300, 150), { x: 314, y: 150 }], fadeAt: 10 };
+    if (to === 'kitchen') return { path: [...route(e.x, e.y, 302, BACK.y), { x: BACK.x, y: BACK.y }], fadeAt: 10 };
     return { path: [...route(e.x, e.y, 30, 174), { x: 30, y: 206 }], fadeAt: 0 };
   };
   const dist = (e, p) => Math.hypot(p.x - e.x, p.y - e.y);
