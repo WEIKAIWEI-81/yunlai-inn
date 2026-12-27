@@ -1932,6 +1932,7 @@ Boot.onLoad(() => setTimeout(() => {
         G.eve155 = G.day;
         const evs = Story.tonight(Eve155.rest());
         if (evs.length) {
+          for (const e of evs) if (!Seen197.hide(e)) Fit190.eve(e.lines);   // v217：真的有劇情要演，先清掉營業的面板，畫面放大
           return UI.dialogChain(evs, () => UI.checkUnlocks(() => {
             try { UI.renderTop(); } catch (e) { Dbg.err(e, 'v155eve'); }
             return tn0.apply(self, args);

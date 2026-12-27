@@ -357,7 +357,7 @@ const Forge = {
     if (!who) return { ok: false, msg: '現在沒有人能冶煉。' };
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const L = Forge.lacks(R);
-    if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${x.need - x.have} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
+    if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
     const S = Smith130.of(who), p = Forge.rate(R, who, cat), win = Math.random() * 100 < p;
     const d = Forge.d(R), wn = State.name(who);
     let back = false;
@@ -374,7 +374,8 @@ const Forge = {
     if (!win) {
       G.stats.forgeFail130 = (G.stats.forgeFail130 || 0) + 1;
       G.forge111.miss[rid] = Forge.missN(rid) + 1;
-      return { ok: false, fail: true, msg: `${wn}沒能打成「${d.name}」。${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}下次會更有把握。` };
+      const used = [...(back ? [] : Object.keys(R.ore).map(k => [k, Math.ceil(R.ore[k] / 2)])), ['stone', R.stone], ['money', R.money], [cat, cat ? 1 : 0]].filter(x => x[1] > 0);
+      return { ok: false, fail: true, who, cat, used, back, p0: p, msg: `${wn}沒能打成「${d.name}」。${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}下次會更有把握。` };
     }
     delete G.forge111.miss[rid];
     const add = Smith130.add(who, R), ex = Smith130.trait(who, R);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
@@ -388,7 +389,7 @@ const Forge = {
     G.stats.forged111 = (G.stats.forged111 || 0) + 1;
     Forge.vprune();
     const nm = Forge.T(R.k)[vid].name;
-    return { ok: true, msg: `${wn}打好了「${nm}」！${more.length ? more.join('，') + '。' : ''}` };
+    return { ok: true, who, vid, more, msg: `${wn}打好了「${nm}」！${more.length ? more.join('，') + '。' : ''}` };
   },
 
   // ---------- 鍛造圖紙（v127：拿到就學會，原本是聽傳聞） ----------
@@ -524,7 +525,7 @@ const Forge = {
   },
   matsHTML(R, big) {
     // v136：材料只放圖示和數量（銀兩寫「文」），名稱和手上有多少放在提示裡，省空間
-    const chip = (k, n) => { const h = Forge.have(k), lack = h < n, tip = `${Forge.name(k)}：要 ${n}${k === 'money' ? ' 文' : ''}，有 ${Math.floor(h)}${k === 'money' ? ' 文' : ''}`; return `<span class="rn fg136 ${lack ? 'lack' : 'ok'}" data-tip="${tip}">${Forge.icon(k)}${k === 'money' ? `${n} 文` : n}${big ? `<small>${lack ? `有 ${Math.floor(h)}` : '夠'}</small>` : ''}</span>`; };
+    const chip = (k, n) => { const h = Forge.have(k), lack = h < n, tip = `${Forge.name(k)}：要 ${n.toLocaleString()}${k === 'money' ? ' 文' : ''}，有 ${Math.floor(h).toLocaleString()}${k === 'money' ? ' 文' : ''}`; return `<span class="rn fg136 ${lack ? 'lack' : 'ok'}" data-tip="${tip}">${Forge.icon(k)}${k === 'money' ? `${n.toLocaleString()} 文` : n}${big ? `<small>${lack ? `有 ${Math.floor(h)}` : '夠'}</small>` : ''}</span>`; };
     return Object.keys(R.ore).map(k => chip(k, R.ore[k])).join('') + chip('stone', R.stone) + chip('money', R.money);
   },
   statOf(R) {
@@ -575,12 +576,11 @@ const Forge = {
       const L = Forge.lacks(R), own = Forge.owned(R), lock = R.tier > flv;   // v130：冶煉爐等級不夠的圖紙照樣列出來，不能打
       const btn = lock ? `<button class="btn sm" disabled>冶煉爐 ${R.tier} 級</button>` : `<button class="btn sm ${L.length ? '' : 'primary'}" data-act="forge111" data-id="${R.id}">打造</button>`;
       const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';   // v158：量身打造的圖紙
-      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</div>${Shop39.rows({ w: 'weapon', a: 'armor', t: 'trinket' }[R.k], d)}${Forge.upHTML(R, up)}
-        <div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>
-        <div class="fg111-foot"><span class="fg111-have">持有 ${own}</span>${btn}</div></div></div>`;
+      return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</div>${Shop39.rows({ w: 'weapon', a: 'armor', t: 'trinket' }[R.k], d, `<span>持有 ${own}</span>`)}${Forge.upHTML(R, up)}
+        <div class="fg111-foot"><div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>${btn}</div></div></div>`;   // v217：材料、持有、按鈕原本各佔一列，一張卡 165 點高，幾十張要捲很久
     }).join('');
     const ru = (G.forge111.rumors || []).slice(0, 4).map(x => `<li class="rumor-li">${U.esc(x.text)}</li>`).join('');
-    return `<p class="hint">照手上的鍛造圖紙，選一位冶煉師，用礦石、石材和銀兩打造裝備。打好的到夥伴卡上的裝備按鈕換上。</p>
+    return `<p class="hint">照手上的鍛造圖紙，選一位冶煉師，用礦石、石材和銀兩打造裝備。</p>
       ${Forge.lvHTML()}
       ${Forge.oreBarHTML()}
       ${ru ? `<h3>最近拿到的圖紙</h3><ul class="rumors">${ru}</ul>` : ''}
@@ -627,18 +627,13 @@ const Forge = {
   go() {
     const R = Forge.get(Forge.sel); if (!R) return;
     const out = Forge.make(R.id, { smith: Forge.smith, cat: Forge.catSel });
-    if (!out.ok) {
-      if (out.fail) Act180.done('in_forgefail', 1, 0, true);
-      UI.toast(out.msg, 'bad');
-      Forge.redraw();
-      if (out.fail) { UI.renderTop(); UI.renderTabBody(); }
-      return;
-    }
-    Act180.done('in_forge');
-    UI.closeModal();
-    UI.toast(`${out.msg}到夥伴卡上的裝備按鈕換上`, 'good');
-    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
+    if (!out.ok && !out.fail) { UI.toast(out.msg, 'bad'); Forge.redraw(); return; }
+    // v217：打成、打壞都跳打鐵的畫面（ui-07 的 [v217forge]）
+    if (out.ok) { try { Gear.flush(); } catch (e) { Dbg.err(e); } }
     UI.renderTop(); UI.renderTabBody();
+    const d = out.ok ? Forge.T(R.k)[out.vid] : Forge.d(R);
+    Forge217.show({ ...out, k: R.k, d, base: Forge.d(R).name, tier: R.tier, img: Forge.iconOf(R), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(R).length > 0,
+      home: () => Forge.open(R.id), again: () => { Forge.sel = R.id; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; Forge.go(); } });
   },
   // 冶煉爐升級（v130）
   upGo() {
@@ -682,7 +677,7 @@ const Make111 = {
       const ok = Make111.open(s.k);
       if (!ok) return `<button class="btn sm locked" data-act="make111" data-v="${s.k}" data-tip="${s.lock}">🔒${s.name}</button>`;
       const badge = s.k === 'brew' && rb ? `<i class="badge">${rb}</i>` : s.k === 'cook' && G.rumors && G.rumors.length ? `<i class="badge">${G.rumors.length}</i>` : '';
-      return `<button class="btn sm ${cur === s.k ? 'primary' : ''}" data-act="make111" data-v="${s.k}">${s.name} <small>${Make111.count(s.k)}</small>${badge}</button>`;
+      return `<button class="btn sm ${cur === s.k ? 'on' : ''}" data-act="make111" data-v="${s.k}">${s.name} <small>${Make111.count(s.k)}</small>${badge}</button>`;
     }).join('')}</div>`;
   },
   // 製藥頁：只留藥材和藥方用得到的食材
@@ -1058,7 +1053,7 @@ Object.assign(Forge, {
     const C = Forge.upCost();
     if (!C) return { ok: false, msg: '冶煉爐已經是最高級了。' };
     const L = Forge.lacks({ ore: C.ore, stone: C.stone, money: C.money });
-    if (L.length) return { ok: false, msg: `還缺${L.map(x => x.k === 'money' ? `銀兩 ${x.need - x.have} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
+    if (L.length) return { ok: false, msg: `還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
     for (const k in C.ore) Forge.take(k, C.ore[k]);
     G.stone = Math.max(0, (G.stone || 0) - C.stone);
     { const dm = Math.max(-G.money, -C.money); G.money += dm; }
@@ -1304,7 +1299,7 @@ Object.assign(Forge, {
     if (!g.can) return { ok: false, msg: `${State.name(who)}重鍛不了這一件。` };
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const C = Forge.reCost(it), L = Forge.lacks(C);
-    if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${x.need - x.have} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
+    if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
     const p = Forge.rate(Forge.reR(it), who, cat), win = Math.random() * 100 < p, wn = State.name(who);
     for (const k in C.ore) Forge.take(k, win ? C.ore[k] : Math.ceil(C.ore[k] / 2));
     G.stone = Math.max(0, (G.stone || 0) - C.stone);
@@ -1314,7 +1309,8 @@ Object.assign(Forge, {
     if (!win) {
       G.stats.reforgeFail131 = (G.stats.reforgeFail131 || 0) + 1;
       G.forge111.miss['re:' + it.key] = Forge.missN('re:' + it.key) + 1;
-      return { ok: false, fail: true, msg: `${wn}沒能重鍛好「${it.d.name}」。礦石用掉了一半，裝備沒事。下次會更有把握。` };
+      const used = [...Object.keys(C.ore).map(k => [k, Math.ceil(C.ore[k] / 2)]), ['stone', C.stone], ['money', C.money], [cat, cat ? 1 : 0]].filter(x => x[1] > 0);
+      return { ok: false, fail: true, who, cat, used, p0: p, msg: `${wn}沒能重鍛好「${it.d.name}」。礦石用掉了一半，裝備沒事。下次會更有把握。` };
     }
     delete G.forge111.miss['re:' + it.key];
     let el = null;
@@ -1328,16 +1324,16 @@ Object.assign(Forge, {
     Forge.vprune();
     G.stats.reforged131 = (G.stats.reforged131 || 0) + 1;
     const what = g.el ? `屬性換成了「${EL56.NAME[el] || el}」` : g.up ? `「${Gear105.fxName(g.k, d.fx105[g.k])}」變成了「${g.name}」` : `帶上了「${g.name}」`;
-    return { ok: true, vid, msg: `${wn}重鍛好了「${d.name}」！${what}。` };
+    return { ok: true, who, vid, more: [what], msg: `${wn}重鍛好了「${d.name}」！${what}。` };
   },
   // ---------- 畫面 ----------
   needRows(C) {
     return [...Object.keys(C.ore).map(k => [k, C.ore[k]]), ['stone', C.stone], ['money', C.money]].map(([k, n]) => {
       const h = Math.floor(Forge.have(k)), lack = h < n;
-      return `<li class="${lack ? 'lack' : ''}">${Forge.icon(k)}<b>${Forge.name(k)}</b><span class="b49-q">要 ${n}${k === 'money' ? ' 文' : ''}・有 ${h}</span>${lack ? `<small class="b49-no">還缺 ${n - h}${k === 'money' ? ' 文' : ''}${ORE111[k] ? `・${ORE111[k].d}` : ''}</small>` : ''}</li>`;
+      return `<li class="${lack ? 'lack' : ''}">${Forge.icon(k)}<b>${Forge.name(k)}</b><span class="b49-q">要 ${U.n(n)}${k === 'money' ? ' 文' : ''}・有 ${U.n(h)}</span>${lack ? `<small class="b49-no">還缺 ${U.n(n - h)}${k === 'money' ? ' 文' : ''}${ORE111[k] ? `・${ORE111[k].d}` : ''}</small>` : ''}</li>`;
     }).join('');
   },
-  lackNote(L) { return L.length ? `<p class="b49-note bad">還缺：${L.map(x => `${Forge.name(x.k)} ${x.need - x.have}${x.k === 'money' ? ' 文' : ''}`).join('、')}</p>` : ''; },
+  lackNote(L) { return L.length ? `<p class="b49-note bad">還缺：${L.map(x => `${Forge.name(x.k)} ${U.n(x.need - x.have)}${x.k === 'money' ? ' 文' : ''}`).join('、')}</p>` : ''; },
   // v132：副材料只放目前選的那一個，點了開另外的選單（Forge.catPickHTML）
   cats() { return Object.keys(ORE111).filter(k => ORE111[k].cat && Forge.have(k) > 0); },
   catRow() {
@@ -1358,8 +1354,8 @@ Object.assign(Forge, {
         : lock ? `<button class="btn sm" disabled>冶煉爐 ${it.tier} 級</button>`
         : `<button class="btn sm ${Forge.lacks(Forge.reCost(it)).length ? '' : 'primary'}" data-act="forge131Re" data-id="${U.esc(it.key)}">重鍛</button>`;
       return `<div class="shop-item fg111 ${it.done || lock ? 'fg130-lock' : ''}">${Forge.reIcon(it)}<div class="fg111-main"><div class="fg111-top"><b>${it.d.name}</b>${badge}</div><small class="fg111-st">${Forge.reStat(it)}</small>
-        ${it.done || lock ? '' : `<div class="fg111-mat rumor-need">${Forge.matsHTML(Forge.reCost(it))}</div>`}
-        <div class="fg111-foot"><span class="fg111-have">持有 ${own}${wr.length ? `・${wr.map(U.esc).join('、')}穿著` : ''}</span>${btn}</div></div></div>`;
+        <small class="fg111-have">持有 ${own}${wr.length ? `・${wr.map(U.esc).join('、')}穿著` : ''}</small>
+        <div class="fg111-foot">${it.done || lock ? '<span class="fg111-mat"></span>' : `<div class="fg111-mat rumor-need">${Forge.matsHTML(Forge.reCost(it))}</div>`}${btn}</div></div></div>`;
     }).join('');
     return `<p class="hint">把異種裝備或冶煉過的裝備再交給冶煉師打一次，帶上那位冶煉師的特殊能力。每件只能重鍛一次。</p>
       <div class="shop-list fg111-list">${rows || '<small class="dim">手上還沒有能重鍛的裝備。</small>'}</div>`;
@@ -1390,19 +1386,14 @@ Object.assign(Forge, {
     UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
   },
   reGo() {
+    const it = Forge.reItem(Forge.reSel); if (!it) return;
     const out = Forge.reforge(Forge.reSel, { smith: Forge.smith, cat: Forge.catSel });
-    if (!out.ok) {
-      if (out.fail) Act180.done('in_forgefail', 1, 0, true);
-      UI.toast(out.msg, 'bad');
-      Forge.redraw();
-      if (out.fail) { UI.renderTop(); UI.renderTabBody(); }
-      return;
-    }
-    Act180.done('in_forge', 0.8);
-    UI.closeModal();
-    UI.toast(out.msg, 'good');
-    try { if (typeof Gear !== 'undefined' && Gear.flush) Gear.flush(); } catch (e) { Dbg.err(e); }
+    if (!out.ok && !out.fail) { UI.toast(out.msg, 'bad'); Forge.redraw(); return; }
+    if (out.ok) { try { Gear.flush(); } catch (e) { Dbg.err(e); } }
     UI.renderTop(); UI.renderTabBody();
+    const R = Forge.reR(it), d = out.ok ? Forge.T(it.k)[out.vid] : it.d;
+    Forge217.show({ ...out, re: true, k: it.k, d, base: it.d.name, tier: it.tier, img: Forge.reIcon(it), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(Forge.reCost(it)).length > 0,
+      home: () => Forge.reOpen(it.key), again: () => { Forge.reSel = it.key; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; Forge.reGo(); } });
   },
 });
 
@@ -1671,7 +1662,7 @@ const Work147 = {
       Work147.fx.push({ kind, x: at.x, y: at.y, t0: ANIM.t, seed: Math.random() * 6 });
       if (kind === 'break' || kind === 'desk') Synth.sfx(kind === 'break' ? 'clatter' : 'in_spill');   // v209：算錯帳是銅錢撒了，原本跟賺錢同一聲
       else InnSnd.cue(kind === 'burn' ? 'inn_burn' : 'inn_spill');   // v180：炒焦、打翻水桶
-      if (lost > 0) { S.addFloater(at.x, at.y - 18, '-' + lost, '#ff6a5a'); S.log(`${State.name(w.id)}${WORK147.NAME[kind]}，賠了 ${lost} 文。`, 'bad'); }
+      if (lost > 0) { S.addFloater(at.x, at.y - 18, '-' + lost, '#ff6a5a'); S.log(`${State.name(w.id)}${WORK147.NAME[kind]}，賠了 ${U.n(lost)} 文。`, 'bad'); }
     }
     return kind;
   },
@@ -1689,7 +1680,7 @@ const Work147 = {
     if (!K) return '';
     const parts = ['burn', 'break', 'desk', 'spill'].filter((k) => K[k]).map((k) => `${WORK147.NAME[k]} ${K[k]} 次`);
     if (!parts.length) return '';
-    return `<br>💥 夥計搞砸：${parts.join('・')}${s.oopsLoss147 ? `，<span class="red">賠了 ${s.oopsLoss147} 文</span>` : ''}`;
+    return `<br>💥 夥計搞砸：${parts.join('・')}${s.oopsLoss147 ? `，<span class="red">賠了 ${U.n(s.oopsLoss147)} 文</span>` : ''}`;
   },
   DUR: { burn: 2.6, break: 2.4, desk: 1.8, spill: 2.4 },
   draw(g, v2) {
@@ -2477,7 +2468,7 @@ const Gather158 = {
   // 市集的採集用品攤：v160（作者 2026-12-20）只賣凡品，良品改由行商帶來（merchantPick）
   item(t) {
     const d = TOOLS[t];
-    return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+    return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
   },
   forSale(tier) { const m = State.month(); return Object.keys(TOOLS).filter(t => Gather158.isG(t) && TOOLS[t].g158.shop && (TOOLS[t].tier || 1) === tier && m >= TOOLS[t].g158.shop && !G.tools.includes(t)); },
   shopHTML() {

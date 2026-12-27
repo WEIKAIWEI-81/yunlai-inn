@@ -156,7 +156,7 @@ const Arena = {
     if (won) {
       G.stats.duelsWon++;
       G.duelResults[m] = 'win';
-      G.money += rw.money; got.push(`${rw.money} 文`);
+      G.money += rw.money; got.push(`${U.n(rw.money)} 文`);
       repDelta = rw.rep;
       if (rw.recipe) { if (State.learn(rw.recipe)) got.push(`菜譜「${RECIPE[rw.recipe].name}」`); else { G.money += 150; got.push('（菜譜已會，改得 150 文）'); } }
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);

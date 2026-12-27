@@ -728,7 +728,7 @@ const Final = {
     if (won) {
       G.final.keys = G.final.keys || {}; G.final.keys.k4 = true; G.final.night = 'k4';
       G.money += sp.reward.money; G.rep += sp.reward.rep;
-      const got = ['「雲中仙勺」', `${sp.reward.money} 文`, `名聲 +${sp.reward.rep}`];
+      const got = ['「雲中仙勺」', `${U.n(sp.reward.money)} 文`, `名聲 +${sp.reward.rep}`];
       if (sp.reward.recipe && State.learn(sp.reward.recipe)) got.push(`菜譜「${RECIPE[sp.reward.recipe].name}」`);
       lines.push(['narr', `（總分 ${D.sumMine} : ${D.sumTheirs}）獲得：${got.join('、')}`], [X, '勺子晚上再給你。老夫想在這裡吃一頓你們的晚飯。']);
       if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('☁', `贏了雲中食仙 ${D.sumMine}:${D.sumTheirs}，拿到雲中仙勺`);
@@ -1257,7 +1257,7 @@ const Final = {
     // 夜晚：料理對決當天，食仙留下來說話
     const tn0 = Layers.below('Game.toNight', 'v30final', Game);
     Layers.add('Game.toNight', 'v30final', function () {
-      if (Final.started() && G.final.night) { const k = G.final.night; G.final.night = null; return UI.dialog([...Here202.lines(['haire']), ...Final.nightLines(k)], () => tn0.apply(this, arguments)); }
+      if (Final.started() && G.final.night) { const k = G.final.night, L = [...Here202.lines(['haire']), ...Final.nightLines(k)]; G.final.night = null; Fit190.eve(L); return UI.dialog(L, () => tn0.apply(this, arguments)); }
       return tn0.apply(this, arguments);
     }, Game);
     // 主畫面：真結局紀錄（多周目存檔已刪除，紀錄還在）；選擇不敲碎的那條路

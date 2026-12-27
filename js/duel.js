@@ -669,7 +669,7 @@ const Duel = {
     if (won) {
       G.stats.duelsWon++;
       G.duelResults[m] = 'win';
-      G.money += rw.money; got.push(`${rw.money} 文`);
+      G.money += rw.money; got.push(`${U.n(rw.money)} 文`);
       repDelta = rw.rep;
       if (rw.recipe) { if (State.learn(rw.recipe)) got.push(`菜譜「${RECIPE[rw.recipe].name}」`); else { G.money += 150; got.push('（菜譜已會，改得 150 文）'); } }
       if (rw.tool && State.gainTool(rw.tool)) got.push(`道具「${TOOLS[rw.tool].name}」`);
@@ -681,7 +681,7 @@ const Duel = {
       G.stats.duelsDrawn = (G.stats.duelsDrawn || 0) + 1;
       G.duelResults[m] = 'draw';
       const half = Math.floor(rw.money / 2);
-      G.money += half; got.push(`${half} 文`);
+      G.money += half; got.push(`${U.n(half)} 文`);
       repDelta = Math.floor(rw.rep / 2);
       for (const id of chefs) { const c = G.companions[id]; if (id !== 'player') Aff.add(c, 2); c.attr.cook = Math.min(100, c.attr.cook + 1); }
     } else {

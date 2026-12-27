@@ -171,7 +171,7 @@ const CASH101 = { rate: 50, steps: [1, 10, 100] };
       const k = n === 'all' ? have : n;
       return `<button class="btn small po-good po101" data-act="po101Cash" data-n="${n}" ${have < k || !(k > 0) ? 'disabled' : ''}>${label}<small>+${(k * R).toLocaleString()} 文</small></button>`;
     };
-    const sec = `<div class="po-sec po101-sec"><h3>💰 換銀兩 <small>1 魄換 ${R} 文</small></h3><div class="po-goods">${CASH101.steps.map(n => btn(n, `${n} 魄`)).join('')}${btn('all', '全部')}</div></div>`;
+    const sec = `<div class="po-sec po101-sec"><h3>💰 換銀兩 <small>1 魄換 ${U.n(R)} 文</small></h3><div class="po-goods">${CASH101.steps.map(n => btn(n, `${n} 魄`)).join('')}${btn('all', '全部')}</div></div>`;
     const at = h.indexOf('<div class="po-sec"><h3>💪');
     return at >= 0 ? h.slice(0, at) + sec + h.slice(at) : h + sec;
   }, PoShop);

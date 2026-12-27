@@ -10,11 +10,12 @@
   --paper3: #e0cc9e;
   --ink: #2a1a10;
   --ink2: #5a4430;
+  --ink3: #766341;    /* v217：最淡的字（空格子、還沒有的東西），紙面上仍看得清楚 */
   --red: #b8322a;
   --red2: #8a2420;
   --gold: #d9a441;
   --gold2: #f0c860;
-  --green: #3f8a3a;
+  --green: #33792f;   /* v217：原本的 #3f8a3a 在紙面上寫小字太淡 */
   --blue: #3a6ab0;
   --font: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif;
   --serif: "DFKai-SB", "BiauKai", "KaiTi", "Kaiti TC", "STKaiti", "Microsoft JhengHei", serif;
@@ -129,7 +130,7 @@ small { font-size: 12px; }
 .mslot { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 22px 4px 6px; background: var(--paper-hi); border: 2px solid var(--ink); cursor: pointer; min-width: 120px; }
 .mslot b { display: block; font-size: 13px; }
 .mslot .x { position: absolute; right: 5px; top: 2px; color: var(--red); font-weight: bold; }
-.mslot.empty { color: #b0a080; border-style: dashed; justify-content: center; cursor: default; padding: 10px; }
+.mslot.empty { color: var(--ink3); border-style: dashed; justify-content: center; cursor: default; padding: 10px; }
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .rcard { padding: 6px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; font-size: 12px; }
 .rcard:hover { border-color: var(--ink2); }
@@ -150,7 +151,7 @@ table.market { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.market th { text-align: left; background: var(--paper3); padding: 3px 6px; }
 table.market td { padding: 2px 6px; border-bottom: 1px solid var(--paper3); }
 table.market tr.used td { background: #fff0d0; }
-table.market tr.dim td { opacity: 0.45; }
+table.market tr.dim td { opacity: 0.62; }
 table.market td.stock { font-weight: bold; }
 table.market td.buy { white-space: nowrap; }
 table.market td.buy .btn { margin-left: 2px; }
@@ -184,7 +185,7 @@ h3.merchant { color: #7a3a8a !important; }
 .likes { font-size: 12px; color: var(--ink2); margin-top: 2px; }
 .jobs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .job { font-size: 12px; padding: 2px 9px; cursor: pointer; background: var(--paper2); border: 2px solid var(--ink2); color: var(--ink); }
-.job.on { background: var(--red); color: #fff; border-color: var(--ink); font-weight: bold; }
+.job.on { background: var(--gold); color: var(--ink); border-color: var(--ink); font-weight: bold; }   /* v217：選到的都用金色，紅色留給主要按鈕 */
 .job:disabled { opacity: 0.4; cursor: not-allowed; }
 .away { margin-top: 4px; color: #7a3a8a; font-weight: bold; font-size: 13px; }
 .away-card { opacity: 0.6; }
@@ -219,19 +220,20 @@ h3.merchant { color: #7a3a8a !important; }
 
 /* ---------- 研發 ---------- */
 .pot { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--wood); border: 3px solid var(--ink); }
-.pot-slots { display: flex; gap: 6px; flex: 1; }
-.pot-slot { width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--ink); border: 2px dashed #8a6a4a; color: #8a6a4a; font-size: 20px; }
+.pot-slots { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.pot-slot { width: 56px; min-width: 0; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--ink); border: 2px dashed #8a6a4a; color: #8a6a4a; font-size: 20px; }
 .pot-slot.full { border-style: solid; border-color: var(--gold); background: #3a2414; cursor: pointer; color: #f0e0c0; }
 .pot-slot small { font-size: 11px; }
 .research-res { margin: 6px 0; padding: 6px 8px; background: #fff6dc; border: 2px solid var(--gold); }
-.ingpick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.ingbtn { display: flex; flex-direction: column; align-items: center; width: 56px; padding: 3px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; line-height: 1.15; }
+.ingpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; margin-top: 6px; }
+.ingpick > small { grid-column: 1 / -1; }
+.ingbtn { display: flex; flex-direction: column; align-items: center; padding: 3px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; line-height: 1.15; }
 .ingbtn small { font-size: 11px; text-align: center; }
 .ingbtn.on { border-color: var(--red); background: #ffe8d8; }
 .rumors { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .bookgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; }
 .book { display: flex; flex-direction: column; align-items: center; padding: 3px; background: var(--paper-hi); border: 2px solid var(--paper3); font-size: 11px; text-align: center; line-height: 1.2; }
-.book i { color: var(--gold); font-style: normal; font-size: 9px; letter-spacing: -1px; }
+.book i { color: #a86a08; font-style: normal; font-size: 9px; letter-spacing: -1px; }
 .book.unk { background: var(--paper3); color: #8a7a5a; }
 .book .q { font-size: 18px; height: 24px; font-weight: bold; }
 /* v13：食譜圖鑑的取得方式與難易度 */
@@ -402,7 +404,7 @@ h3.merchant { color: #7a3a8a !important; }
 .cat { display: inline-block; font-size: 11px; line-height: 15px; padding: 0 4px; margin: 0 2px 2px 0; color: var(--ink2); background: #f4e6c4; border: 1px solid var(--paper3); }
 .cat.hl { border-color: var(--gold); color: var(--red2); }
 .spec-badge { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 11px; line-height: 15px; color: #fff; background: var(--green); border: 1px solid rgba(0,0,0,0.4); vertical-align: 1px; }
-.spec-star { font-style: normal; color: var(--gold); margin-right: 2px; }
+.spec-star { font-style: normal; color: #a86a08; margin-right: 2px; }
 .spec-line { font-size: 13px; margin: 4px 0; padding: 4px 8px; background: #f4ffe8; border: 2px solid #b8d8a0; }
 .spec-line b { margin-right: 2px; }
 .rc-spec { font-size: 11px; color: var(--green); font-weight: bold; margin: 1px 0; }
@@ -419,11 +421,12 @@ h3.merchant { color: #7a3a8a !important; }
 .equip { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; }
 .erow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; font: inherit; text-align: left; color: var(--ink); }
 .erow:hover { border-color: var(--red); background: #fff3e0; }
-.erow.idle { opacity: 0.65; }
+.erow.idle { background: #f3ead2; }
+.erow.idle .ejob img, .erow.idle .eslot img { opacity: 0.6; }
 .ejob { display: flex; align-items: center; gap: 4px; width: 104px; flex-shrink: 0; }
 .ejob small { color: var(--ink2); font-size: 11px; }
 .eslots { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; }
-.eslot { display: inline-flex; align-items: center; gap: 3px; min-width: 54px; height: 26px; padding: 0 5px; border: 2px dashed var(--paper3); color: #a8987a; font-size: 11px; justify-content: center; }
+.eslot { display: inline-flex; align-items: center; gap: 3px; min-width: 54px; height: 26px; padding: 0 5px; border: 2px dashed var(--paper3); color: var(--ink3); font-size: 11px; justify-content: center; }
 .eslot.full { border: 2px solid var(--gold); background: #fff3d0; color: var(--ink); }
 
 .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; margin-bottom: 6px; }
@@ -696,7 +699,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 }
 
 /* ---------- v5 劇情：鎖定分頁、主線支線、感情線 ---------- */
-.tab.locked { color: #a8987a; background: #e4d6b4; cursor: help; }
+.tab.locked { color: var(--ink3); background: #e4d6b4; cursor: help; }
 .tab.locked:hover { color: var(--ink2); }
 .rel { display: inline-block; font-size: 11px; line-height: 15px; padding: 0 5px; margin: 0 2px; color: #fff; border: 1px solid var(--ink); vertical-align: middle; }
 .rel.love { background: #d0406a; }
@@ -728,7 +731,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .q-steps li small { display: block; margin-left: 18px; color: var(--line); font-size: 11px; }
 .q-steps li.veil em { font-style: normal; color: var(--line); }
 .q-steps li.veil i { color: #c09040; }
-.q-steps li.veiled { color: var(--ink2); opacity: 0.6; letter-spacing: 2px; }
+.q-steps li.veiled { color: var(--ink3); letter-spacing: 2px; }
 .q-end { margin-top: 4px; padding: 4px 8px; background: #fff6dc; border: 1px dashed var(--gold); font-size: 13px; }
 .rels { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px; }
 .relrow { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: var(--paper-hi); border: 2px solid var(--paper3); font-size: 13px; flex-wrap: wrap; }
@@ -823,10 +826,11 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 
 /* ---------- v8：主角性別 ---------- */
 .gender-pick { display: flex; justify-content: center; gap: 12px; margin: 10px 0 2px; }
-.gpick { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 14px 4px; background: var(--paper2); border: 2px solid var(--ink2); cursor: pointer; font: inherit; color: var(--ink); opacity: 0.6; }
+.gpick { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 14px 4px; background: var(--paper2); border: 2px solid var(--ink2); cursor: pointer; font: inherit; color: var(--ink); position: relative; }
 .gpick .pt { width: 56px; height: 56px; image-rendering: pixelated; }
 .gpick span { font-weight: bold; font-size: 15px; }
-.gpick.on { opacity: 1; border-color: var(--red); background: #fff6e0; box-shadow: 0 0 0 2px var(--gold) inset; }
+.gpick.on { border-color: var(--ink); background: #fff2cc; box-shadow: 0 0 0 3px var(--gold) inset; }   /* v217：原本沒選到的變淡，看起來像不能選 */
+.gpick.on::after { content: '✓'; position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; font-size: 13px; line-height: 20px; text-align: center; color: var(--ink); background: var(--gold); box-shadow: 0 0 0 2px var(--ink); }
 
 /* ---------- v8：怪物圖鑑 ---------- */
 .outing-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -856,7 +860,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .bx-mech { font-size: 12px; margin: 4px 0; padding: 3px 6px; background: #fbe8dc; border-left: 3px solid var(--red); }
 .bx-mech b { color: var(--red2); margin-right: 4px; }
 .bx-drops { display: inline-flex; flex-wrap: wrap; gap: 3px 10px; margin: 0; padding: 0; list-style: none; vertical-align: top; }
-.bx-drops li { color: #a89878; }
+.bx-drops li { color: var(--ink3); }
 .bx-drops li.ok { color: var(--ink); }
 .bx-drops li i { font-style: normal; color: var(--ink2); margin-left: 3px; font-size: 11px; }
 .bx-area { margin: 10px 0 4px; font-family: var(--serif); font-size: 15px; border-bottom: 1px solid var(--paper3); }
@@ -867,7 +871,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .bx-card b { font-size: 12px; line-height: 1.2; text-align: center; }
 .bx-card small { font-size: 11px; color: var(--ink2); }
 .bx-card.unk { background: var(--paper2); }
-.bx-card.unk b { color: #a89878; }
+.bx-card.unk b { color: #8a7856; }
 .bx-card.seen img { opacity: 0.55; filter: grayscale(0.6); }
 .bx-card.boss { border-color: #d8a0a0; }
 .bx-card.got.boss { background: #fff0e8; }
@@ -1201,7 +1205,7 @@ ul.tools .tier { margin: 0 3px 0 0; }
 .tb-bgm .bgm-vol { width: 80px; accent-color: var(--gold); cursor: pointer; margin: 0; }
 .tb-bgm.off .bgm-vol { opacity: 0.45; }
 .tb-bgm.missing .bgm-btn { opacity: 0.5; }
-.tb-bgm.float { position: fixed; top: 10px; right: 10px; z-index: 65; margin: 0; background: rgba(42, 26, 16, 0.75); border: 2px solid var(--gold); }
+.tb-bgm.float { position: fixed; top: 10px; right: 10px; z-index: 65; margin: 0; padding: 0; background: rgba(42, 26, 16, 0.75); }   /* v217：按鈕自己有框，外面不再多一層 */
 @media (max-width: 760px) {
   .tb-bgm { flex: 0 0 auto; padding: 2px 4px; }
   .tb-bgm .bgm-vol { width: 56px; }

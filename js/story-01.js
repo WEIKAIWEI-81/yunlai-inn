@@ -139,7 +139,7 @@ const MateQuest = {
     const p = [];
     if (nd.item) for (const k in nd.item) p.push(`${INGREDIENTS[k] ? INGREDIENTS[k].name : k}×${nd.item[k]}`);
     if (nd.stone) p.push(`石材 ${nd.stone}`);
-    if (nd.money) p.push(`${nd.money} 文`);
+    if (nd.money) p.push(`${U.n(nd.money)} 文`);
     return p.join('、');
   },
   needOK(s) {
@@ -224,7 +224,7 @@ const MateQuest = {
       else { const b0 = (State.cb(id) || {})[k], b1 = Martial.add(id, k, n), d = Number.isFinite(b0) ? Math.round(b1 - b0) : 0; if (d > 0) got.push(`${State.name(id)}的${MQ_ATTR_NAME[k] || k} +${d}`); }
     }
     if (rw.rep) { G.rep = Math.max(0, G.rep + rw.rep); got.push(`名聲 +${rw.rep}`); }
-    if (rw.money) { G.money = Math.max(0, G.money + rw.money); got.push(`${rw.money} 文`); }
+    if (rw.money) { G.money = Math.max(0, G.money + rw.money); got.push(`${U.n(rw.money)} 文`); }
     if (rw.stone) { G.stone += rw.stone; got.push(`石材 +${rw.stone}`); }
     if (rw.po) { const n = typeof Soul !== 'undefined' ? Soul.give(rw.po) : (G.po = (G.po || 0) + rw.po, rw.po); got.push(`魄 +${n}`); }
     if (rw.items) for (const k in rw.items) { G.stock[k] = (G.stock[k] || 0) + rw.items[k]; got.push(`${INGREDIENTS[k] ? INGREDIENTS[k].name : k}×${rw.items[k]}`); }

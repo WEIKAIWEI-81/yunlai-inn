@@ -263,7 +263,7 @@ const Bestiary = {
       const t = find(IN, m[1]) || Object.keys(IN).filter(k => IN[k].name && (m[1].endsWith(IN[k].name) || IN[k].name.endsWith(m[1]))).sort((a, b) => IN[b].name.length - IN[a].name.length)[0];
       if (t) return { ic: ICO(t), name: bare };
     }
-    if (/^\d+ 文$/.test(nm)) return { ic: ICO('coin'), name: nm };
+    if (/^[\d,]+ 文$/.test(nm)) return { ic: ICO('coin'), name: nm };
     if (/菜譜/.test(nm)) return { ic: II('book:3'), name: nm };
     if (/好感/.test(nm)) return { ic: II('heart:3'), name: nm };
     const w = find(typeof WEAPONS !== 'undefined' ? WEAPONS : null, bare);

@@ -159,6 +159,7 @@ const Game = {
     // v161（作者 2026-12-20）：採集的人帶回祕境線索，先跳一張單子給玩家看，再演早上的劇情和下一步的提示；後面的日報照種類分段（ui-06 的 Morning161）
     const first = Morning161.early(notes), rest = notes.filter(n => !first.includes(n));
     const showNotes = () => {
+      const auto = Daily217.morning();   // v217：開了「每天」的雜事，日報跳出來以前先做好（ui-07 的 [v217auto]）
       State.save();
       UI.renderPrep();
       this.refreshIdle();
@@ -166,7 +167,7 @@ const Game = {
       const extra = [];
       if (fest) extra.push(`今天是<b>${fest.name}</b>！客人會比平常多，偏好${fest.likes.map(t => UI.tagChip(t)).join('')}口味。`);
       if (G.market.merchant) extra.push('行商今天來到鎮上，可以到「採買」看看珍稀貨品。');
-      const body = Morning161.html(rest, extra);
+      const body = Morning161.html(rest, extra, auto);
       if (body) UI.modal(`<h2>${State.dateStr()}・清晨</h2>${body}`, [{ text: '開始準備', cls: 'primary' }], { cls: 'mr161-modal' });
     };
     const go = () => UI.dialogChain(evs, () => UI.checkUnlocks(showNotes));
@@ -262,6 +263,8 @@ const Game = {
     const ups = work.filter(w => w.ups.length);
     const xpLine = work.filter(w => w.xp > 0).map(w => `${State.name(w.id)} +${w.xp}`).join('、');
     if (xpLine) extra += `<div class="rumor">📈 經營經驗：${xpLine}</div>`;
+    // v217：工作時的靈光一閃（inn-01 的 Ops.sparks）寫在這裡；原本跳小通知，剛好蓋住打烊結算的標題和第一排數字
+    if (Ops.sparks.length) extra += `<div class="rumor good">✨ 靈光一閃：${Ops.sparks.map(x => `${U.esc(State.name(x.id))}（${JOBS[x.job].name}）${ATTRS[x.k]} +${Caps.disp(x.n)}`).join('、')}</div>`;
     for (const u of ups) extra += `<div class="rumor good">⬆ ${U.esc(State.name(u.id))}升到 Lv ${State.lv(u.id)}！${u.skills.length ? `習得技能「${u.skills.map(k => k.name).join('、')}」` : ''}</div>`;
     const ps = Skills.playerNew();
     if (ps.length) extra += `<div class="rumor good">✨ 少掌櫃可以學「${ps.map(k => k.name).join('、')}」了！${ps.every(k => k.always) ? '學會就有用，不用帶上。' : '到「夥計」頁的少掌櫃卡片按「切換技能」。'}</div>`;   // v149：常駐技能不用帶上
@@ -398,7 +401,7 @@ const Game = {
         <div class="end-story">${trueEnd ? '✦ 圓滿結局・客似雲來 ✦' : `故事結局：四條主線完成 ${typeof Saga !== 'undefined' ? Saga.done(MR) : 0}/4`}</div>
         ${Chronicle.ranksHTML(EV)}
         ${typeof Endings !== 'undefined' ? Endings.endHTML(END) : ''}
-        <div class="stats">包場成功 ${EV.st.banquet} 次・踢館守住 ${EV.st.duels}/12<br>最終名聲 ${G.rep}（${State.repTitle()}）・持有 ${G.money.toLocaleString()} 文・客棧 ${State.level().name}<br>
+        <div class="stats">包場成功 ${EV.st.banquet} 次・踢館守住 ${EV.st.duels}/12<br>最終名聲 ${U.n(G.rep)}（${State.repTitle()}）・持有 ${G.money.toLocaleString()} 文・客棧 ${State.level().name}<br>
           接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・住宿 ${st.lodgers} 人次・踢館 ${Duel.record(st)}・菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}<br>
           夜間探索 ${st.outings || 0} 次・擊退妖物 ${st.kills || 0} 隻${Explore.bossNames().length ? `・降伏 ${Explore.bossNames().join('、')}` : ''}</div>
         <h3>主線結局</h3><ul class="epilogues mains">${mains}</ul>

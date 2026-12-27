@@ -415,7 +415,7 @@ const Ens = {
     if (nd) { if (nd.item) for (const i in nd.item) G.stock[i] = Math.max(0, (G.stock[i] || 0) - nd.item[i]); if (nd.stone) G.stone = Math.max(0, G.stone - nd.stone); if (nd.money) G.money = Math.max(0, G.money - nd.money); }
     const got = [], rw = s.reward || {};
     if (rw.rep) { G.rep += rw.rep; got.push(`名聲 +${rw.rep}`); }
-    if (rw.money) { G.money += rw.money; got.push(`${rw.money} 文`); }
+    if (rw.money) { G.money += rw.money; got.push(`${U.n(rw.money)} 文`); }
     if (rw.items) for (const i in rw.items) { G.stock[i] = (G.stock[i] || 0) + rw.items[i]; got.push(`${INGREDIENTS[i] ? INGREDIENTS[i].name : i}×${rw.items[i]}`); }
     for (const id of e.cast) Aff.add(G.companions[id], 2);
     got.push('參與的夥伴好感 +2');

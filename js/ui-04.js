@@ -118,11 +118,11 @@ const Brew49 = {
     const L = Brew49.lacks(f, n), no = L.filter(x => !x.ok), cost = L.filter(x => x.ok).reduce((s, x) => s + x.price * x.lack, 0);
     const rows = Object.keys(f.ing).map(k => {
       const need = f.ing[k] * n, have = Brew.have(k), x = L.find(o => o.k === k);
-      const tail = !x ? '' : x.ok ? `<small class="b49-buy">缺 ${x.lack}・${x.price} 文一份</small>` : `<small class="b49-no">缺 ${x.lack}・今天買不到</small>`;
+      const tail = !x ? '' : x.ok ? `<small class="b49-buy">缺 ${x.lack}・${U.n(x.price)} 文一份</small>` : `<small class="b49-no">缺 ${x.lack}・今天買不到</small>`;
       return `<li class="${x ? 'lack' : ''}">${typeof iconImg === 'function' ? iconImg(k, 22) : ''}<b>${U.esc(Brew.name(k))}</b><span class="b49-q">要 ${need}・有 ${have}</span>${tail}</li>`;
     }).join('');
     const note = no.length ? `<p class="b49-note bad">${no.map(x => Brew.name(x.k)).join('、')}今天買不到，材料湊不齊。</p>`
-      : L.length ? `<p class="b49-note">材料不夠，不足的可以買，要 ${cost} 文。</p>` : '';
+      : L.length ? `<p class="b49-note">材料不夠，不足的可以買，要 ${U.n(cost)} 文。</p>` : '';
     return `<div class="b49-head">${UI.potionIcon(Brew49.id)}<div><b>${p.name}</b><small>${p.desc}・持有 ${G.potions[Brew49.id] || 0}</small></div></div>
       <ul class="b49-ing">${rows}</ul>${note}
       <div class="b49-step"><span>要配幾份</span><button class="btn b49-pm" data-act="brew49n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="少一份">－</button><b class="b49-n">${n}</b><button class="btn b49-pm" data-act="brew49n" data-d="1" ${n >= cap ? 'disabled' : ''} aria-label="多一份">＋</button></div>
@@ -143,10 +143,10 @@ const Brew49 = {
     if (!L.length) { if (Brew.make(id, n)) Brew49.done(`配好了「${p.name}」×${n}`); else UI.toast('藥材不夠', 'bad'); return; }
     if (L.some(x => !x.ok)) { UI.toast(`${L.filter(x => !x.ok).map(x => Brew.name(x.k)).join('、')}今天買不到`, 'bad'); return; }
     const cost = L.reduce((s, x) => s + x.price * x.lack, 0);
-    const list = L.map(x => `<li>${typeof iconImg === 'function' ? iconImg(x.k, 22) : ''}<b>${U.esc(Brew.name(x.k))}</b><span class="b49-q">×${x.lack}</span><small>${x.price * x.lack} 文</small></li>`).join('');
+    const list = L.map(x => `<li>${typeof iconImg === 'function' ? iconImg(x.k, 22) : ''}<b>${U.esc(Brew.name(x.k))}</b><span class="b49-q">×${x.lack}</span><small>${U.n(x.price * x.lack)} 文</small></li>`).join('');
     UI.modal(`<h2>要買不足的材料嗎？</h2><p class="hint">配 ${n} 份「${p.name}」還缺這些。</p>
       <ul class="b49-ing b49-shop">${list}</ul>
-      <p class="b49-sum ${G.money < cost ? 'bad' : ''}">合計 <b>${cost}</b> 文<small>持有 ${Math.round(G.money)} 文</small></p>`,
+      <p class="b49-sum ${G.money < cost ? 'bad' : ''}">合計 <b>${cost}</b> 文<small>持有 ${U.n(Math.round(G.money))} 文</small></p>`,
       [{ text: '不買', fn: () => Brew49.open(id, n) }, { text: G.money < cost ? '銀兩不足' : '買來配藥', cls: 'primary', disabled: G.money < cost, fn: () => Brew49.buyMake(id, n) }], { cls: 'b49-modal' });
   },
   buyMake(id, n) {
@@ -158,7 +158,7 @@ const Brew49 = {
       if (G.market.prices[x.k] != null) State.buy(x.k, x.lack);
       else { const it = G.market.rare[x.k]; G.money -= it.price * x.lack; it.qty -= x.lack; G.stock[x.k] = (G.stock[x.k] || 0) + x.lack; }
     }
-    if (Brew.make(id, n)) Brew49.done(`買了材料（${cost} 文），配好了「${p.name}」×${n}`);
+    if (Brew.make(id, n)) Brew49.done(`買了材料（${U.n(cost)} 文），配好了「${p.name}」×${n}`);
     else { UI.toast('藥材不夠', 'bad'); UI.renderTop(); UI.renderTabBody(); }
   },
 };

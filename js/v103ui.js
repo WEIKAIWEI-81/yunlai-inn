@@ -42,7 +42,7 @@ const Shop103 = {
     return `<div class="shop-item potion-item p103">${UI.potionIcon(k)}<div class="p103-main">
       <div class="p103-top"><b>${Shop103.kind(k)}・${U.esc(p.name)}</b>${badge}</div>
       <small class="p103-desc">${p.desc || ''}</small>
-      <div class="p103-foot"><span class="p103-have">${left}</span><span class="p103-price">${p.price} 文</span><button class="btn sm p103-buy" data-act="shop103" data-id="${k}" ${can ? '' : 'disabled'}>購買</button></div>
+      <div class="p103-foot"><span class="p103-have">${left}</span><span class="p103-price">${U.n(p.price)} 文</span><button class="btn sm p103-buy" data-act="shop103" data-id="${k}" ${can ? '' : 'disabled'}>購買</button></div>
     </div></div>`;
   },
   html() {
@@ -58,7 +58,7 @@ const Shop103 = {
     return `<div class="b49-head">${UI.potionIcon(k)}<div><b>${U.esc(p.name)}</b><small>${p.desc || ''}・持有 ${Shop103.have(k)}${Number.isFinite(st) ? `・今天剩 ${st} 份` : ''}</small></div></div>
       <div class="b49-step"><span>買幾份</span><button class="btn b49-pm" data-act="shop103n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="少一份">－</button><b class="b49-n">${n}</b><button class="btn b49-pm" data-act="shop103n" data-d="1" ${ok ? '' : 'disabled'} aria-label="多一份">＋</button></div>
       ${note ? `<p class="b49-note bad p103-note">${note}</p>` : ''}
-      <p class="b49-sum ${ok ? '' : 'bad'}">合計 <b>${cost}</b> 文<small>持有 ${Shop103.money()} 文</small></p>
+      <p class="b49-sum ${ok ? '' : 'bad'}">合計 <b>${cost}</b> 文<small>持有 ${U.n(Shop103.money())} 文</small></p>
       <button class="btn primary b49-go" data-act="shop103go" ${ok ? '' : 'disabled'}>${ok ? `買 ${n} 份` : '買不了'}</button>`;
   },
   open(k) {

@@ -18,7 +18,7 @@ const Card32 = {
     const w = Martial.gearOf(id), a = typeof Armor !== 'undefined' ? Armor.of(id) : null, t = Martial.accOf(id);
     if (one) return `<button class="c32-eq" data-act="gear32" data-id="${id}" data-tab="weapon">裝備</button>`;
     const b = (tab, lab, d) => `<button class="c32-gear ${d ? 'on' : ''}" data-act="gear32" data-id="${id}" data-tab="${tab}"><i>${lab}</i><span>${d ? U.esc(d.name) : '－'}</span></button>`;
-    return `<div class="c32-gears">${b('weapon', '武器', w)}${b('armor', '防具', a)}${b('trinket', '飾品', t)}</div>`;
+    return `<div class="c32-gears">${b('weapon', '兵器', w)}${b('armor', '防具', a)}${b('trinket', '飾品', t)}</div>`;
   },
   boost(id) { return typeof SigT !== 'undefined' && SigT.on(id) ? SIG_TRINKET_BOOST : 0; },
   skillModal(id, i) {
@@ -555,7 +555,7 @@ if (typeof Explore !== 'undefined') {
     const top = body0 ? body0.scrollTop : 0;
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <div class="p33">${P33.notes(a)}${team}${set}
-      ${Rest166.chip(ids)}<div class="p33-list">${Rest166.ids(ids, sel, () => Explore.openMates(areaId)).map(card).join('') || `<p class="hint">${Rest166.on ? '沒有在休息的夥伴' : '沒有能同行的夥伴'}</p>`}</div></div>`,
+      ${ids.length ? '<div class="p33-auto"><button class="fchip" data-act="mate217">幫我挑</button>' + Wear217.btnHTML('fchip') + '</div>' : ''}<div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
       [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }],
       { wide: true, cls: 'p33-box' + (again ? ' p33-again' : '') });
     if (typeof document === 'undefined') return;

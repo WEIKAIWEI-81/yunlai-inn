@@ -69,16 +69,20 @@ const Secrets = {
   // 還沒解鎖的隱藏地圖：聽到傳聞前全是「？？？」，聽到後條件才會亮起
   lockedHTML(kind, id, floors) {
     const d = Secrets.def(kind, id), heard = Secrets.heard(d.rumor);
-    const conds = heard
-      ? d.conds.map(c => `<li class="${c.ok() ? 'ok' : ''}">${c.ok() ? '✓ ' + c.text : '○ ' + Secrets.vague(c)}</li>`).join('')
-      : d.conds.map(() => '<li>○ ？？？</li>').join('');
+    const conds = heard ? d.conds.map(c => `<li class="${c.ok() ? 'ok' : ''}">${c.ok() ? '✓ ' + c.text : '○ ' + Secrets.vague(c)}</li>`).join('') : '';
     const name = heard ? Secrets.name(kind, id) : '？？？';
     const desc = heard ? (kind === 'area' ? DUNGEONS[id].desc : LOCATIONS.find(l => l.id === id).desc) : '從沒聽說過的地方。也許哪天會有人提起它……';
     // 外出頁的地點卡：聽過傳聞的由 art-03 補上地點圖示，這裡不再放問號；沒聽過的問號放在同一個位置，字才會對齊
     const icon = kind === 'area' ? iconImg(heard ? DUNGEONS[id].icon : 'question', 32) : heard ? '' : iconImg('question', 32, 'loc38');
     const body = `<div><b>${name}</b><span class="ex-chip sec">祕境</span><small>${desc}</small>
-      <div class="sub">${heard && kind === 'area' ? `共 ${floors} 層・` : ''}解鎖條件：</div><ul class="sec-conds">${conds}</ul></div>`;
+      ${heard ? `<div class="sub">${kind === 'area' ? `共 ${floors} 層・` : ''}解鎖條件：</div><ul class="sec-conds">${conds}</ul>` : ''}</div>`;   // v217：沒聽說過的，條件全是問號，不列
     return kind === 'area' ? `<div class="spot locked secret ${heard ? '' : 'unknown'}">${icon}${body}</div>` : `<div class="loc locked secret ${heard ? '' : 'unknown'}">${icon}<div class="loc-main sec-main">${body}</div></div>`;
+  },
+  // v217：還沒聽說過的地方只留一張「？？？」，寫還有幾處（原本四、五張一模一樣的卡片排在一起）
+  fold(L) {
+    const q = (h) => / secret unknown"/.test(h), n = L.filter(q).length; if (n < 2) return L.join('');
+    let one = false;
+    return L.map((h) => { if (!q(h)) return h; if (one) return ''; one = true; return h.replace('<small>', `<span class="sec-n217">還有 ${n} 處</span><small>`); }).join('');
   },
   // 住客、夜市給的傳聞：優先給祕境傳聞
   giveRumor(src) {

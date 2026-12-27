@@ -263,7 +263,7 @@ const EX_EVENTS = {
   q_shed: { once: true, make: (x) => ({
     title: '廢棄工寮', text: '石場邊有間塌了一半的工寮，門板上還掛著「閒人勿進」的木牌。',
     choices: [
-      { text: '進去翻翻看', fn: () => { const n = U.randInt(30, 80); x.money(n); x.stone(4); x.exp(10); return `破櫃子的夾層裡塞著一包私房錢，${n} 文，也不知是哪個礦工藏的。旁邊還有幾塊鑿好的石料。（石材 +4）`; } },
+      { text: '進去翻翻看', fn: () => { const n = U.randInt(30, 80); x.money(n); x.stone(4); x.exp(10); return `破櫃子的夾層裡塞著一包私房錢，${U.n(n)} 文，也不知是哪個礦工藏的。旁邊還有幾塊鑿好的石料。（石材 +4）`; } },
       { text: '不打擾了', fn: () => '你們對著「閒人勿進」的木牌拜了拜就走了。' },
     ] }) },
   q_journal: { hunt: true, once: true, make: (x) => ({

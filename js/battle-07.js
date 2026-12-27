@@ -167,7 +167,7 @@ const Chest42 = {
   },
   label(g) {
     const [k, a, b] = g;
-    if (k === 'money') return `${a} 文`;
+    if (k === 'money') return `${U.n(a)} 文`;
     if (k === 'potion') return `${POTIONS[a].name} ×${b}`;
     if (k === 'warp') return `${typeof WARP !== 'undefined' ? WARP.name : '縮地符'} ×${a}`;
     if (k === 'po') return `魄 ×${typeof Soul !== 'undefined' && Soul.amt ? Soul.amt(a) : a}`;
@@ -1656,7 +1656,7 @@ const MSK42 = {
         const extraGot = {};
         Delve.scavenge(f, Math.min(0.6, b.loot), 1, extraGot);
         const ks = Object.keys(extraGot);
-        if (ks.length) extras.push('專長加碼：' + ks.map(k => k === '文' ? `${extraGot[k]} 文` : `${k}×${extraGot[k]}`).join('、'));
+        if (ks.length) extras.push('專長加碼：' + ks.map(k => k === '文' ? `${U.n(extraGot[k])} 文` : `${k}×${extraGot[k]}`).join('、'));
       }
       if (out.res === 'win' && b.curio > 0 && typeof AREA_CURIO !== 'undefined' && AREA_CURIO[t.area] && Math.random() < b.curio) {
         const cid = U.pick(AREA_CURIO[t.area]);
@@ -1664,7 +1664,7 @@ const MSK42 = {
       }
       if (out.res !== 'fail' && b.moneyMul > 1) {
         const bonusM = Math.round(U.randInt(40, 90) * lvPow(f.lv || 1) * (b.moneyMul - 1));
-        if (bonusM > 0) { G.money += bonusM; extras.push(`額外賞金 ${bonusM} 文`); }
+        if (bonusM > 0) { G.money += bonusM; extras.push(`額外賞金 ${U.n(bonusM)} 文`); }
       }
       if (out.res !== 'fail' && b.expMul > 1) {
         const bonusE = Math.round((8 + 5 * lvPow(f.lv || 1)) * 0.4 * (b.expMul - 1));
@@ -2112,7 +2112,7 @@ const MSK42 = {
                 const warn = p.stamina <= 0
                   ? '<div class="warn44 bad">少掌櫃的體力已經用完，今晚不能出門。先休息一晚再去。</div>'
                   : `<div class="warn44">少掌櫃的體力偏低（${Math.round(p.stamina)}/${Math.round(max)}），出門後記得先吃隨身菜或補藥。</div>`;
-                args[0] = warn + html;
+                args[0] = html.includes('</h2>') ? html.replace('</h2>', () => '</h2>' + warn) : warn + html;   // v217：寫在標題下面，原本在最上面，會被右上角的 × 蓋住
               }
             }
           } catch (e) { Dbg.err(e); }

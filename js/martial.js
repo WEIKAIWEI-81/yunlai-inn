@@ -309,7 +309,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       return;
     }
     if (a === 'buyWeapon') {
-      if (Armory.buy(ds.id)) { UI.toast(`買下了「${WEAPONS[ds.id].name}」，到夥計卡上的「⚔」裝備`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Armory.buy(ds.id)) Wear217.bought('weapon', ds.id, `買下了「${WEAPONS[ds.id].name}」`);   // v217：點頭像就換上
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
@@ -322,7 +322,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const h = tm0.apply(this, arguments);
       const rows = Armory.shopList().map(w => {
         const d = WEAPONS[w];
-        return Shop39.card('weapon', d, { own: Armory.owned(w), btn: `<button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${d.price} 文</button>` });
+        return Shop39.card('weapon', d, { own: Armory.owned(w), btn: `<button class="btn sm" data-act="buyWeapon" data-id="${w}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button>` });
       }).join('');
       return h + `<h3 title="每人可裝一件，加戰鬥能力${G.companions.tie ? '' : '。姜鐵兒在的話會多幾件良品'}">鐵匠鋪・兵器</h3><div class="shop-list gr46-list">${rows}</div>`;
     }, UI);

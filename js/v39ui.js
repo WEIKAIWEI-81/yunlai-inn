@@ -61,7 +61,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const opts = (V39UI.seedOpts || []).filter((k) => CROPS[k]);
     const empty = G.farm.filter((p) => !p.crop).length;
     const row = (k) => {
-      const c = CROPS[k], cost = c.seedItem ? `${FARM.seedName[c.seedItem]} ${State.seeds(c.seedItem)} 顆` : State.seeds(k) > 0 ? `${FARM.seedName[k]} ${State.seeds(k)} 顆` : `${c.seed} 文`;
+      const c = CROPS[k], cost = c.seedItem ? `${FARM.seedName[c.seedItem]} ${State.seeds(c.seedItem)} 顆` : State.seeds(k) > 0 ? `${FARM.seedName[k]} ${State.seeds(k)} 顆` : `${U.n(c.seed)} 文`;
       return `<button class="v39-seed" data-act="v39plant" data-crop="${k}" ${seedOk(c, k) ? '' : 'disabled'}>${iconImg(c.item, 24)}<b>${c.name}</b><small>${cost}・${c.days} 天</small></button>`;
     };
     UI.modal(`<h2>${V39UI.seedAll && empty > 1 ? '空田要種什麼？' : `第 ${i + 1} 塊田要種什麼？`}</h2>
@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     }
     if (k === 'curio') {
       const i = G.curios.indexOf(s.id), d = CURIOS[s.id]; if (i < 0 || !d) return '';
-      return `<div class="v39-insp">${I('c38:' + s.id, 32, iconImg('curio', 32))}<div><b>${d.name}</b>${Tier.curioBadge(s.id)}<small>當鋪收購價 ${d.value} 文</small></div><button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`;
+      return `<div class="v39-insp">${I('c38:' + s.id, 32, iconImg('curio', 32))}<div><b>${d.name}</b>${Tier.curioBadge(s.id)}<small>當鋪收購價 ${U.n(d.value)} 文</small></div><button class="btn sm" data-act="sellCurio" data-i="${i}">變賣</button></div>`;
     }
     if (k === 'fabao') {
       const d = FABAO[s.id]; if (!d || !Fabao.has(s.id)) return '';

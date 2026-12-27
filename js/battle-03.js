@@ -262,7 +262,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       return;
     }
     if (a === 'buyArmor') {
-      if (Armor.buy(ds.id)) { UI.toast(`買下了「${ARMORS[ds.id].name}」，到夥計卡上的裝備鈕穿上`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Armor.buy(ds.id)) Wear217.bought('armor', ds.id, `買下了「${ARMORS[ds.id].name}」`);   // v217
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
@@ -274,7 +274,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const h = tm0.apply(this, arguments);
       const rows = Armor.shopList().map(t => {
         const d = ARMORS[t];
-        return Shop39.card('armor', d, { own: Armor.owned(t), btn: `<button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${d.price} 文</button>` });
+        return Shop39.card('armor', d, { own: Armor.owned(t), btn: `<button class="btn sm" data-act="buyArmor" data-id="${t}" ${G.money >= d.price ? '' : 'disabled'}>${U.n(d.price)} 文</button>` });
       }).join('');
       return h + `<h3 title="每人可穿一件">防具鋪</h3><div class="shop-list gr46-list">${rows}</div>`;
     }, UI);

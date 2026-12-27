@@ -2365,7 +2365,7 @@ Object.assign(EX_EVENTS, {
   v170_quarry_xiefu: { floors: ['q2'], weight: 2, once: true, need: ['xiefu'], with: ['xiefu'], make: (x) => ({
     title: '豎井上的絞盤', text: '坑道旁邊有一口直直往下的豎井，井口架著生鏽的絞盤。繩子垂進黑暗裡，繃得筆直，底下還吊著東西。謝夫走到絞盤前面，胸口的心核一閃一閃：「報告。齒輪，缺了兩個齒。轉軸裡，卡著碎石。修好以後，還能用。」',
     choices: [
-      { text: '讓謝夫修', fn: () => { const n = U.randInt(40, 90); x.stone(6); x.money(n); x.affTo('xiefu', 4); return `謝夫把轉軸裡的碎石一顆一顆挑出來，又從工具袋裡摸出兩根銅銷，補在缺齒的地方。絞盤嘎吱嘎吱轉起來，繩子一圈一圈往上收，吊出一只礦工的竹籃。籃子裡有幾塊上好的石料，還有一個油布包著的錢袋。謝夫拍了拍絞盤：「報告。它，又能工作了。」（石材 +6、${n} 文、謝夫好感 +4）`; } },
+      { text: '讓謝夫修', fn: () => { const n = U.randInt(40, 90); x.stone(6); x.money(n); x.affTo('xiefu', 4); return `謝夫把轉軸裡的碎石一顆一顆挑出來，又從工具袋裡摸出兩根銅銷，補在缺齒的地方。絞盤嘎吱嘎吱轉起來，繩子一圈一圈往上收，吊出一只礦工的竹籃。籃子裡有幾塊上好的石料，還有一個油布包著的錢袋。謝夫拍了拍絞盤：「報告。它，又能工作了。」（石材 +6、${U.n(n)} 文、謝夫好感 +4）`; } },
       { text: '直接用手把繩子拉上來（體力 -12）', req: () => x.attr('str') >= 30, reqText: '需要體魄 ≥ 300', fn: () => { x.stamina(-12); x.stone(4); return '繩子吱吱嘎嘎地響，拉到一半，斷了。你們只搶下竹籃邊上的幾塊石料，其他的全掉回井底，隔了幾息才聽見「咚」的一聲。謝夫把斷掉的繩子捲好，放在井邊：「報告。謝夫剛才說過，修好以後，還能用。」（石材 +4、體力 -12）'; } },
     ] }) },
   v170_quarry_ruyan: { floors: ['q3'], weight: 2, once: true, need: ['ruyan'], with: ['ruyan'], make: (x) => ({
@@ -2396,7 +2396,7 @@ Object.assign(EX_EVENTS, {
   v170_quarry_cat: { floors: ['q1'], weight: 1.5, once: true, make: (x) => ({
     title: '工寮屋頂的花貓', text: '石場的破工寮屋頂上蹲著一隻花貓，尾巴垂在簷邊晃。牠看見你們，不跑也不叫，兩隻眼睛只管盯著你們的乾糧袋。',
     choices: [
-      { text: '分牠一塊肉乾', fn: () => { const n = U.randInt(20, 50); x.stone(4); x.money(n); return `花貓叼著肉乾跳下屋頂，走幾步就回頭瞧瞧你們跟上了沒有。繞到石場後面，雜草底下蓋著一堆石料，石縫裡還卡著幾枚生鏽的銅錢。花貓往石頭上一蹲，舔起爪子等著你們搬。（石材 +4、${n} 文）`; } },
+      { text: '分牠一塊肉乾', fn: () => { const n = U.randInt(20, 50); x.stone(4); x.money(n); return `花貓叼著肉乾跳下屋頂，走幾步就回頭瞧瞧你們跟上了沒有。繞到石場後面，雜草底下蓋著一堆石料，石縫裡還卡著幾枚生鏽的銅錢。花貓往石頭上一蹲，舔起爪子等著你們搬。（石材 +4、${U.n(n)} 文）`; } },
       { text: '學貓叫逗牠', req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(3); return '你「喵」了一聲。花貓歪著頭聽完，轉過身拿尾巴對著你走了。同伴在旁邊笑得蹲在地上起不來。（好感 +3）'; } },
       { text: '不理牠，繼續走', fn: () => '花貓打了個哈欠，把頭埋回爪子裡。' },
     ] }) },
@@ -2422,7 +2422,7 @@ Object.assign(EX_EVENTS, {
       { text: '趁牠睡著先動手', fn: () => {
         const m = ((x.floor && x.floor.enemies) || []).map((e) => (Array.isArray(e) ? { id: e[0], L: e[1] } : { id: e })).find((e) => e.id === 'cavelizard') || { id: 'cavelizard' };
         x.fight(m, { elite: true }); return '你們抄起傢伙，屏住氣圍了上去。還差幾步，地脈蜥的眼睛睜開了！'; } },
-      { text: '貼著岩壁溜進洞裡', req: () => x.attr('speed') >= 30, reqText: '需要身法 ≥ 300', fn: () => { const n = U.randInt(30, 70); x.money(n); x.exp(10); return `你們貼著岩壁一步一步挪進石洞。地脈蜥噴了兩口氣，熱烘烘地撲在小腿上，沒有醒。石桌底下壓著一串銅錢，不知道是哪個礦工忘了拿走。（${n} 文、經驗 +10）`; } },
+      { text: '貼著岩壁溜進洞裡', req: () => x.attr('speed') >= 30, reqText: '需要身法 ≥ 300', fn: () => { const n = U.randInt(30, 70); x.money(n); x.exp(10); return `你們貼著岩壁一步一步挪進石洞。地脈蜥噴了兩口氣，熱烘烘地撲在小腿上，沒有醒。石桌底下壓著一串銅錢，不知道是哪個礦工忘了拿走。（${U.n(n)} 文、經驗 +10）`; } },
       { text: '別吵醒牠', fn: () => '你們躡手躡腳地退了回去。' },
     ] }) },
 
@@ -4136,7 +4136,7 @@ Arrive123.add(function (r) {
     let who = null;
     try { const R = Forge.get(rid); who = opt && opt.smith && Smith130.ok(opt.smith) ? opt.smith : R ? Smith130.best(R) : null; } catch (e) { Dbg.err(e, 'v171after'); }
     const out = fm0.apply(this, arguments);
-    try { if (out && out.ok && who) { const add = After171.forged(who); if (add) out.msg = `${out.msg}${add}`; } } catch (e) { Dbg.err(e, 'v171after'); }
+    try { if (out && out.ok && who) { const add = After171.forged(who); if (add) { out.msg = `${out.msg}${add}`; if (out.more) out.more.push(add); } } } catch (e) { Dbg.err(e, 'v171after'); }
     return out;
   }, Forge);
   // v176：派夥伴外出採集，記這一輪的次數

@@ -911,6 +911,18 @@ const Top42 = {
         el.innerHTML = `${Top42.icon('tab:inn', 16)}<b>${lv ? lv.textContent : ''}</b>`;
       }
     }
+    if (!Top42.fitQ) { Top42.fitQ = true; Promise.resolve().then(() => { Top42.fitQ = false; try { Top42.fit(tb); } catch (e) { Dbg.err(e, 'v42top fit'); } }); }   // 節日、天氣的圖示晚一步才放進來（MutationObserver），等放好了再量；還是在畫面重畫之前
+  },
+  // v217：第一排放不下的時候（節日多一塊牌子、銀兩上了萬），依序收掉季節、天氣的字、天氣、節日的字（樣式 .ft1～.ft4，完整的寫在提示裡）。
+  //   原本手機上魄會自己掉到下一排，頂端列多出一整排；平板上是名聲的名字被切掉
+  fitKey: '', fitN: 0, fitQ: false,
+  fit(tb) {
+    const date = tb.querySelector('.date'), po = tb.querySelector('.tb-po'), rep = tb.querySelector('.rep'); if (!date || !po || !tb.offsetWidth) return;
+    const key = [window.innerWidth, document.fonts ? document.fonts.status : '', ...[...tb.querySelectorAll('.tb-item')].slice(0, 5).map((e) => e.textContent.trim().length)].join();
+    const down = (e) => e.offsetTop > date.offsetTop + date.offsetHeight / 2, set = (n) => { Top42.fitN = n; for (let i = 1; i <= 4; i++) tb.classList.toggle('ft' + i, i <= n); };
+    const over = () => down(po) || (!!rep && !down(rep) && (rep.scrollWidth > rep.clientWidth || tb.scrollWidth > tb.clientWidth));
+    if (key !== Top42.fitKey) { Top42.fitKey = key; set(0); }   // 字數或寬度變了才從頭量；沒變就只看現在放不放得下（數字 1 比較窄，一樣長的錢寬度會差一點）
+    while (Top42.fitN < 4 && over()) set(Top42.fitN + 1);
   },
 };
 
@@ -922,5 +934,6 @@ const Top42 = {
     Layers.add('UI.renderTop', 'v42top', function () { const out = rt0.apply(this, arguments); try { Top42.compact(); } catch (e) { Dbg.err(e); } return out; }, UI);
     UI.renderTop._t42 = true;
     try { Top42.compact(); } catch (e) { Dbg.err(e); }
+    window.addEventListener('resize', () => { const tb = document.getElementById('topbar'); if (tb && tb.classList.contains('top42')) Top42.fit(tb); });
   }, 0));
 })();

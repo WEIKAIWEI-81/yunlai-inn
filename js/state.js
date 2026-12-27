@@ -180,6 +180,7 @@ const U = {
     return list[list.length - 1][0];
   },
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  n: (x) => (typeof x === 'number' && Number.isFinite(x) ? x.toLocaleString() : x),   // v217：要給人看的數字，一千以上加千分號
   esc: (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
 };
 
@@ -876,7 +877,7 @@ const State = {
       rep += res.rep; G.money += res.tip;
       State.removeLodger(l, false);
       G.stats.checkouts++;
-      notes.push(`${l.name}退房 ${'★'.repeat(res.stars)}${res.tip ? `（小費 ${res.tip} 文）` : ''}`);
+      notes.push(`${l.name}退房 ${'★'.repeat(res.stars)}${res.tip ? `（小費 ${U.n(res.tip)} 文）` : ''}`);
     }
     G.rooms.forEach(r => r.dirty = false);
     G.rep = Math.max(0, Math.round(G.rep + rep));
@@ -992,9 +993,9 @@ const State = {
       let sal = 0;
       for (const id in G.companions) sal += COMPANIONS[id].salary;
       if (sal > 0) {
-        if (G.money >= sal) { G.money -= sal; notes.push(`月初發放夥計月俸，共 ${sal} 文。`); }
+        if (G.money >= sal) { G.money -= sal; notes.push(`月初發放夥計月俸，共 ${U.n(sal)} 文。`); }
         else {
-          notes.push(`月俸 ${sal} 文發不出來。夥計們你看我、我看你，低頭幹活去了。（好感下降）`);
+          notes.push(`月俸 ${U.n(sal)} 文發不出來。夥計們你看我、我看你，低頭幹活去了。（好感下降）`);
           G.money = Math.max(0, G.money - Math.floor(sal / 2));
           for (const id in G.companions) if (id !== 'player') G.companions[id].aff = Math.max(0, G.companions[id].aff - 8);
         }
@@ -1248,7 +1249,7 @@ const State = {
         const n = U.randInt(3, 8) * 10;
         x.money(n);
         lines.push([sp, '掌櫃的這麼照應，住得舒坦！這點賞錢別跟我推。']);
-        lines.push(['narr', `獲得賞錢 ${n} 文。`]);
+        lines.push(['narr', `獲得賞錢 ${U.n(n)} 文。`]);
       } else {
         const id = x.randRare();
         x.item(id, 1);

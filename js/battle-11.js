@@ -2659,7 +2659,7 @@ const Bag110 = {
     const p = Bag110.roll(kind); if (!p) return null;
     const d = Math.max(-G.money, -QD110.PRICE); G.money += d;
     Bag110.give(p);
-    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) try { Journal.add('◈', `向奇袋商買了${QD110.BAG[kind].name}（${QD110.PRICE} 文）`); } catch (e) { Dbg.err(e); }
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) try { Journal.add('◈', `向奇袋商買了${QD110.BAG[kind].name}（${U.n(QD110.PRICE)} 文）`); } catch (e) { Dbg.err(e); }
     return p;
   },
 
@@ -2715,7 +2715,7 @@ const Bag110 = {
     const card = (k) => {
       const B = QD110.BAG[k];
       let img = ''; try { img = `<img class="qd159-ic" src="${Anim110.bagCanvas(k, 0).toDataURL()}" alt="">`; } catch (e) { Dbg.err(e, 'qd159'); }
-      return `${img}<span class="qd159-tx"><b>${B.name}</b><i class="qd159-k">${B.what}</i><small>${B.feel}</small><em>${QD110.PRICE} 文</em></span>`;
+      return `${img}<span class="qd159-tx"><b>${B.name}</b><i class="qd159-k">${B.what}</i><small>${B.feel}</small><em>${U.n(QD110.PRICE)} 文</em></span>`;
     };
     const btns = left.map((k) => ({ text: card(k), cls: 'qd159-bag k-' + k, disabled: !(G.money >= QD110.PRICE), fn: () => Bag110.pick(k) }));
     btns.push({ text: first ? '不用了' : left.length ? '這樣就好' : '繼續', cls: left.length ? '' : 'primary', fn: () => Bag110.leave(!left.length) });
@@ -5693,7 +5693,7 @@ const GUESTS206 = [
 // —— 給客人的回禮、收下的東西：都照這一層的等級算，不會太多 ——
 const Reward206 = {
   lv() { const f = Explore.floorDef(); return (f && f.lv) || 1; },
-  coin(k) { const n = Math.round((30 + Reward206.lv() * 1.6) * k * U.rand(0.85, 1.15)); Explore.gMoney(n); return `${n} 文`; },
+  coin(k) { const n = Math.round((30 + Reward206.lv() * 1.6) * k * U.rand(0.85, 1.15)); Explore.gMoney(n); return `${U.n(n)} 文`; },
   stone(k) { const n = Math.max(2, Math.round((3 + Reward206.lv() / 30) * k)); Explore.gStone(n); return `石材 +${n}`; },
   item(id, n) { Explore.gItem(id, n); return `${INGREDIENTS[id].name} ×${n}`; },
   spice(n) { return Reward206.item(U.pick(['chili', 'pepper', 'cumin', 'sesame', 'sugar', 'vinegar']), n); },

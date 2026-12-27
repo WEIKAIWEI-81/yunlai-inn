@@ -32,7 +32,7 @@ if (typeof Soul !== 'undefined') {
   Layers.add('Soul.canUp', 'v31money', function (id, s) {
     const q = cu0.apply(this, arguments);
     const L = Soul.lv(id, s.name), m = Soul.moneyOf(L);
-    if (q.ok && G.money < m) return { ok: false, why: `銀兩不夠（要 ${m} 文）`, cost: q.cost, money: m };
+    if (q.ok && G.money < m) return { ok: false, why: `銀兩不夠（要 ${U.n(m)} 文）`, cost: q.cost, money: m };
     return Object.assign(q, { money: m });
   }, Soul);
   const up0 = Layers.below('Soul.up', 'v31money', Soul);
@@ -48,7 +48,7 @@ if (typeof Soul !== 'undefined') {
       const h = b0.apply(this, arguments);
       if (!/sk-up/.test(h)) return h;
       const L = Soul.lv(id, s.name), c = Soul.costOf(L), m = Soul.moneyOf(L), can = Soul.n() >= c && G.money >= m;
-      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : UI.why(Soul.n() >= c ? '銀兩不足' : G.money >= m ? '魄不足' : '魄和銀兩都不足') + ' '}title="花 $2 個魄、${m} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m} 文</button>`);
+      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : UI.why(Soul.n() >= c ? '銀兩不足' : G.money >= m ? '魄不足' : '魄和銀兩都不足') + ' '}title="花 $2 個魄、${m.toLocaleString()} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m.toLocaleString()} 文</button>`);
     };
   })(Soul.btn);
 }
@@ -60,7 +60,7 @@ if (typeof Kid !== 'undefined') {
   Layers.add('Kid.def', 'v31money', function (o) {
     const d = def0.apply(this, arguments); if (!d) return d;
     const m = Kid.money(d);
-    return Object.assign({}, d, { money: m, desc: m > 0 ? (d.desc ? d.desc + '・' : '') + `另付 ${m} 文` : (d.desc || '') });
+    return Object.assign({}, d, { money: m, desc: m > 0 ? (d.desc ? d.desc + '・' : '') + `另付 ${U.n(m)} 文` : (d.desc || '') });
   }, Kid);
   const tr0 = Layers.below('Kid.trade', 'v31money', Kid);
   Layers.add('Kid.trade', 'v31money', function (i) {
@@ -639,7 +639,7 @@ const Rumor32 = {
     if (!s || !s.dish32) return nt0.apply(this, arguments);
     const nd = s.need, p = [];
     for (const k in nd.item) p.push(`${INGREDIENTS[k] ? INGREDIENTS[k].name : k}×${nd.item[k]}`);
-    const extra = [nd.stone ? `石材 ${nd.stone}` : '', nd.money ? `${nd.money} 文` : ''].filter(Boolean);
+    const extra = [nd.stone ? `石材 ${nd.stone}` : '', nd.money ? `${U.n(nd.money)} 文` : ''].filter(Boolean);
     return `請吃「${s.dish32.name}」（${p.join('、')}）${extra.length ? '、' + extra.join('、') : ''}`;
   }, MateQuest);
   const adv0 = Layers.below('MateQuest.advance', 'v32core', MateQuest);
@@ -648,7 +648,7 @@ const Rumor32 = {
     const r = adv0.apply(this, arguments);
     if (r && d) {
       if (d.serve) r.lines.unshift(['narr', d.serve]);
-      const money = s.need.money ? `${s.need.money} 文` : '';
+      const money = s.need.money ? `${U.n(s.need.money)} 文` : '';
       r.need = money;
     }
     return r;
@@ -738,6 +738,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const tn0 = Layers.below('Game.toNight', 'v32core', Game);
     Layers.add('Game.toNight', 'v32core', function () {
       const L = Love32.tonight(), self = this, args = arguments;
+      if (L) Fit190.eve(L.lines, 'love32');
       if (L) return UI.dialog(Seen197.s(L.lines, 'love32'), () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
       return tn0.apply(this, arguments);
     }, Game);
@@ -754,7 +755,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     for (const k of can) State.buy(k, 1);
     if (can.length) Act180.done('in_goods');
     if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買！`, 'bad');
-    else UI.toast(`買了${Rumor32.names(can)}，花了 ${cost} 文`, 'good');
+    else UI.toast(`買了${Rumor32.names(can)}，花了 ${U.n(cost)} 文`, 'good');
     UI.renderTop(); UI.renderTabBody();
   }, 'v32core.js');
   // 找夥伴做事的時候，用夥伴的作息判斷

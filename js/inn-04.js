@@ -2326,8 +2326,10 @@ const Barter65 = {
     try { State.saveNow(); } catch (e) { console.error(e); }
     try { UI.renderNight(); } catch (e) { console.error(e); }
     Act180.done('in_rattle');   // v209：貨郎搖搖撥浪鼓
-    if (UI.toast) UI.toast(`換到「${got}」`, 'good');
-    Barter65.open('「謝啦！」');
+    const slot = { w: 'weapon', a: 'armor', t: 'trinket' }[o.k], bye = () => Barter65.open('「謝啦！」');
+    if (slot && Wear217.ask(slot, o.id, '換到了，', bye)) return;   // v217：換到裝備就問給誰用
+    UI.toast(`換到「${got}」`, 'good');
+    if (!slot) bye();
   },
 };
 if (typeof window !== 'undefined') window.Barter65 = Barter65;

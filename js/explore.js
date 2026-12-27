@@ -320,7 +320,7 @@ const Explore = {
     if (defeat) {
       const g = r.gain;
       const ls = Math.floor(g.stone / 2); if (ls) { G.stone = Math.max(0, G.stone - ls); lost.push(`石材 ${ls}`); }
-      const lm = Math.floor(g.money / 2); if (lm) { G.money = Math.max(0, G.money - lm); lost.push(`${lm} 文`); }
+      const lm = Math.floor(g.money / 2); if (lm) { G.money = Math.max(0, G.money - lm); lost.push(`${U.n(lm)} 文`); }
       for (const k in g.items) { const n = Math.floor(g.items[k] / 2); if (n) { G.stock[k] = Math.max(0, (G.stock[k] || 0) - n); lost.push(`${INGREDIENTS[k].name}×${n}`); } }
       const drop = g.curios.filter((_, i) => i % 2 === 1);
       for (const id of drop) { const i = G.curios.lastIndexOf(id); if (i >= 0) { G.curios.splice(i, 1); lost.push(CURIOS[id].name); } }
@@ -357,7 +357,7 @@ const Explore = {
         case 'stone': { const s = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)) * stoneMul)); Explore.gStone(s); got.push(`石材 +${s}`); break; }
         case 'item': { const k = n + (herb && !INGREDIENTS[l.id].rare && Math.random() < 0.5 ? 1 : 0); Explore.gItem(l.id, k); got.push(`${INGREDIENTS[l.id].name}×${k}`); break; }
         case 'potion': { Explore.gPotion(l.id, n); got.push(`${POTIONS[l.id].name}×${n}`); break; }
-        case 'money': { const m = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)))); Explore.gMoney(m); got.push(`${m} 文`); break; }
+        case 'money': { const m = Math.max(1, Math.round(n * Math.max(0.3, Math.min(1, mul)))); Explore.gMoney(m); got.push(`${U.n(m)} 文`); break; }
         case 'curio': got.push(`古玩「${Explore.gCurio(l.id)}」`); break;
         case 'rare': { const id = U.pick(State.rareIds()); Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); break; }
         case 'tool': got.push(Explore.gTreasureTool()); break;
@@ -401,7 +401,7 @@ const Explore = {
   gCurio(id, rareOk) { const before = G.curios.length; const name = State.addCurio(id, rareOk); if (G.curios.length > before) Explore.run.gain.curios.push(G.curios[G.curios.length - 1]); return name; },
   gTool(t) {
     if (State.gainTool(t)) { Explore.run.gain.tools.push(t); return `道具「${TOOLS[t].name}」`; }
-    const v = Math.round((TOOLS[t].price || 600) / 2) || 300; Explore.gMoney(v); return `${v} 文（已有「${TOOLS[t].name}」）`;
+    const v = Math.round((TOOLS[t].price || 600) / 2) || 300; Explore.gMoney(v); return `${U.n(v)} 文（已有「${TOOLS[t].name}」）`;
   },
   gTreasureTool() {
     const before = G.tools.length;
@@ -1132,7 +1132,7 @@ const Explore = {
       const fl = r.area && r.area.floors && r.area.floors[r.fi], its = fl && fl.loot ? fl.loot.filter(l => l.k === 'item' && INGREDIENTS[l.id] && !INGREDIENTS[l.id].rare) : [];
       if (its.length && Math.random() < (b.elite ? 0.5 : 0.25) * dropK) { const id = U.pick(its).id; Explore.gItem(id, 1); got.push(`${INGREDIENTS[id].name}×1`); }
     }
-    if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * dropK * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (Math.random() < (b.elite ? 1 : 0.3)) { const n = Math.round(U.randInt(Math.round(lvPow(b.L) * 3), Math.round(lvPow(b.L) * 6)) * (b.elite ? 2 : 1) * dropK * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${U.n(n)} 文`); dk.push('money'); }
     if ((b.tags.includes('stone') || b.tags.includes('machine')) && Math.random() < 0.5 * dropK) { const n = Math.round(U.randInt(2, 4) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (Math.random() < (b.boss ? 1 : b.elite ? 0.4 : 0.06) * dropK) { const k = b.boss ? 'pill' : 'salve'; Explore.gPotion(k, 1); got.push(`${POTIONS[k].name}×1`); dk.push('p:' + k); }
     if (!r.arena && typeof POTIONS !== 'undefined' && POTIONS.qipill) {   // 30m：回氣藥也會掉（精英、頭目；二周目起的頭目偶爾掉太清玉液）
@@ -1203,7 +1203,7 @@ const Explore = {
   // ============================================================
   openAreas() {
     if (G.outedTonight || State.outSlots() < 1) return;
-    const list = EX_AREA_ORDER.map(id => {
+    const list = Secrets.fold(EX_AREA_ORDER.map(id => {
       const a = DUNGEONS[id], u = Explore.unlocked(id);
       // 隱藏地圖：沒聽過傳聞前一律是「？？？」
       if (a.secret && !u.ok) return Secrets.lockedHTML('area', id, a.floors.length);
@@ -1216,7 +1216,7 @@ const Explore = {
       return `<button class="spot ${u.ok ? '' : 'locked'} ${a.secret ? 'secret' : ''}" data-act="ex" data-op="area" data-id="${id}" ${u.ok ? '' : 'disabled'}>
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
         <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">最深到達第 ${reach} 層 ${depth}</span>`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
-    }).join('');
+    }));
     UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [{ text: '返回' }], { wide: true });
   },
   openMates(areaId) {
@@ -1333,7 +1333,7 @@ const Explore = {
       const tg0 = Explore.target(b);
       body = `${enemyBox(b.d, b.name, b.L, b.hp, b.hpMax, `${addsHTML(b.adds, tg0)}${Explore.mechStatus(b)}${b.charging ? `<div class="warn">⚠ 正在蓄力！下回合${(() => { const ms = Explore.skillOf ? Explore.skillOf(b) : null; return ms ? `使出${typeof MSKI49 !== 'undefined' ? MSKI49.img(ms, b.id, 22) : ''}「${ms.name}」${ms.aoe ? '（群體）' : '（單體）'}` : '重擊'; })()}——${G.tactic === 'assault' ? '猛攻中，大家不會停手！' : '隊伍會自動防禦'}</div>` : ''}${b.broken && b.mech !== 'armor' && b.mech !== 'plate' ? '<div class="sub">防禦已被擊碎</div>' : ''}`)}
         ${Explore.orderHTML(b)}
-        <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血・藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）</small></div>
+        <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（${UI.nb([`生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血`, `藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）`])}</small></div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="ex-acts"><button class="btn" data-act="ex" data-op="fast" ${r.fast ? 'disabled' : ''}>${r.fast ? '快轉中……' : '⏩ 快轉'}</button><button class="btn" data-act="ex" data-op="speed" title="戰鬥的節奏：慢慢看／快一點">節奏 ×${G.exSpeed === 2 ? 2 : 1}</button></div>`;
     } else {
@@ -1404,7 +1404,7 @@ const Explore = {
     const nic = (nm) => (UI.nameIcon ? UI.nameIcon(nm, 18) : '');
     const II = (k) => { try { return typeof ItemIcon !== 'undefined' && ItemIcon.img ? ItemIcon.img(k, 18, 'ic161') : ''; } catch (e) { Dbg.err(e, 'v162sum'); return ''; } };
     const count = (arr) => { const m = new Map(); for (const x of arr || []) m.set(x, (m.get(x) || 0) + 1); return [...m]; };
-    row('錢財', [g.money ? chip(typeof iconImg === 'function' ? iconImg('coin', 18, 'ic161') : '', `${g.money} 文`) : '', g.po ? chip('<span class="po-ic">魄</span>', `魄 +${g.po}`) : '',
+    row('錢財', [g.money ? chip(typeof iconImg === 'function' ? iconImg('coin', 18, 'ic161') : '', `${U.n(g.money)} 文`) : '', g.po ? chip('<span class="po-ic">魄</span>', `魄 +${g.po}`) : '',
       g.stone ? chip(typeof iconImg === 'function' ? iconImg('stone', 18, 'ic161') : '', `石材 +${g.stone}`) : '']);
     row('食材', [...Object.keys(g.items).map(k => chip(nic(INGREDIENTS[k].name), INGREDIENTS[k].name, g.items[k])),
       ...Object.keys(g.herbs || {}).map(k => { const n = typeof HERBS !== 'undefined' && HERBS[k] ? HERBS[k].name : k; return chip(nic(n), n, g.herbs[k]); }),
@@ -1788,7 +1788,7 @@ const Explore = {
     Explore.giveExp(a.exp);
     const got = [], dk = [], d = a.d, dropK = Explore.dropK(a, r);
     Explore.ingDrop(d, got, dk, 0.8, !r.arena, a.L);
-    if (Math.random() < 0.2 * dropK) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${n} 文`); dk.push('money'); }
+    if (Math.random() < 0.2 * dropK) { const n = Math.round(U.randInt(Math.round(lvPow(a.L) * 2), Math.round(lvPow(a.L) * 4)) * (Explore.fx('money') || 1) * Mix211.val('greed', 1, r) * (1 + Gear211.out('coin', r))); Explore.gMoney(n); got.push(`${U.n(n)} 文`); dk.push('money'); }
     if ((a.tags.includes('stone') || a.tags.includes('machine')) && Math.random() < 0.35 * dropK) { const n = Math.round(U.randInt(1, 3) * (Explore.fx('stone') || 1)); Explore.gStone(n); got.push(`石材 +${n}`); dk.push('stone'); }
     if (typeof Soul !== 'undefined') { const n = Soul.drop(a, true); if (n) got.push(`魄 +${n}`); }   // v20
     if (got.length) Explore.log(`戰利品：${got.join('、')}`, 'loot');

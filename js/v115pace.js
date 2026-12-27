@@ -39,7 +39,7 @@ const Inn115 = {
   left(lv) { return Math.max(0, Inn115.need(lv) - Inn115.opened()); },
   // 下一級的天數條件到了沒（其他條件照原本的）
   ok(lv) { if (lv == null) lv = (G.innLevel || 1) + 1; return Inn115.left(lv) <= 0; },
-  text(lv) { const n = Inn115.need(lv), l = Inn115.left(lv); return n ? `開張滿 ${n} 天${l > 0 ? `<span class="red">（還要 ${l} 天）</span>` : ''}` : ''; },
+  text(lv) { const n = Inn115.need(lv), l = Inn115.left(lv); return n ? `開張滿 ${n} 天${l > 0 ? `<span class="red nb183">（還要 ${l} 天）</span>` : ''}` : ''; },
 };
 
 const Tired115 = {

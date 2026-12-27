@@ -2041,6 +2041,7 @@ UI.onAct('stageFloor', function (a, ds) {
 const Morning161 = {
   SEC: [
     ['today', '今天', (t) => /^(今天是|行商今天|門口來了|🏮)/.test(t)],
+    ['auto', '自動準備', () => false],   // v217：Daily217.morning 做了什麼
     ['farm', '田園', (t) => /^田園/.test(t)],
     ['gather', '外出採集', (t) => /從.+回來了！/.test(t)],
     ['lodge', '住客', (t) => /退房/.test(t)],
@@ -2051,12 +2052,16 @@ const Morning161 = {
   // 採集帶回祕境線索、祕境傳聞的那幾句（照原本的順序）
   early(notes) { return (notes || []).filter(t => typeof t === 'string' && /從.+回來了！/.test(t) && /祕境線索「|傳聞「/.test(t)); },
   // notes：純文字的句子（會跳脫、加圖示）；extra：已經是 HTML 的句子（節日、行商），放在「今天」
-  html(notes, extra) {
+  html(notes, extra, auto) {
     const out = {};
     // v203：一模一樣的句子只寫一次（兩塊田的青菜同一天成熟，寫「2 塊田」）
     const put = (k, h) => { const L = out[k] = out[k] || [], o = L.find(x => x.h === h); if (o) o.n++; else L.push({ h, n: 1 }); };
     for (const h of extra || []) put('today', h);
+    for (const [n, t] of auto || []) put('auto', `<i>${n}</i><span>${UI.iconText(t)}</span>`);
+    // v217：早上已經自動收好、已經排去休息的，就不再提醒一次
+    const did = (auto || []).length && ((s) => (/成熟了，可以收成/.test(s) && !G.farm.some((p) => p.crop && p.progress >= CROPS[p.crop].days)) || (/今天該休息一天了/.test(s) && !State.joined().some((id) => Tired115.due(id) && State.available(id) && G.companions[id].job !== 'rest')));
     for (const t of notes || []) {
+      if (did && did(String(t))) continue;
       const s = String(t), sec = Morning161.SEC.find(x => x[2](s));
       put(sec ? sec[0] : 'etc', UI.iconText(sec && sec[0] === 'farm' ? s.replace(/^田園：/, '') : s));   // 小標題已經寫了田園
     }
@@ -2180,6 +2185,7 @@ if (typeof window !== 'undefined') {
 //  ・每一項只寫缺了什麼，不寫怎麼算；有缺的項目下面列幾道已經會的菜，點一下換上（菜單滿了就先選要換掉哪一道）
 //  ・吃不起的判斷跟點菜一樣：最便宜的一道菜比客人帶的錢貴太多就不點
 //  ・v175：版面重排（印章加總評、今日菜單的菜牌、一列一項），見 Menu164.html 上面的說明
+//  ・v217：最下面的「自動排菜」在這支檔案最後面的 [v217auto]（Menu217）
 const Menu164 = {
   swap: null,   // 正在換上的菜（菜單滿了，等玩家選要換掉哪一道）
   SLOW: 28,     // 跟 v44rebal 的提示一樣：做一道要這麼久以上的算大菜
@@ -2210,8 +2216,9 @@ const Menu164 = {
   check() {
     const M = Menu164.menu(), out = [];
     const name = (id) => U.esc(RECIPE[id].name);
-    const mains = M.filter((id) => RECIPE[id].cat !== '茶酒' && State.canMake(id));
-    const drinks = M.filter((id) => RECIPE[id].cat === '茶酒' && State.canMake(id));
+    const can = (id) => State.canMake(id) || Menu217.can(id, 1).n > 0;   // v217：缺材料、可是今天買得到的也算，「材料」那一列自己會說
+    const mains = M.filter((id) => RECIPE[id].cat !== '茶酒' && can(id));
+    const drinks = M.filter((id) => RECIPE[id].cat === '茶酒' && can(id));
     // 1. 時令口味
     {
       const likes = Menu164.likes(), miss = [], lines = [];
@@ -2241,7 +2248,7 @@ const Menu164 = {
       if (pricey.length) lines.push(`<span class="red">每一道都嫌貴：</span>${pricey.join('、')}`);
       if (some.length) lines.push(`有時候會嫌貴：${some.join('、')}`);
       if (!lines.length) lines.push('每一種客人都點得起。');
-      if (Number.isFinite(cheap)) lines.push(`最便宜的一道：${name(mains.find((id) => Menu164.price(id) === cheap))} ${cheap} 文`);
+      if (Number.isFinite(cheap)) lines.push(`最便宜的一道：${name(mains.find((id) => Menu164.price(id) === cheap))} ${U.n(cheap)} 文`);
       const bad = none.length + onlyD.length + pricey.length;
       // 建議：比現在最便宜的那道還便宜的菜
       const sug = bad || some.length ? Menu164.pick((r, id) => r.cat !== '茶酒' && Menu164.price(id) < cheap, 3, (a, b) => Menu164.price(a) - Menu164.price(b)) : [];
@@ -2301,7 +2308,7 @@ const Menu164 = {
     if (!ids || !ids.length) return '';
     return `<div class="mz164-sug"><small>可以換上</small><div class="mz181-g">${ids.map((id) => {
       const n = State.servings(id);
-      return `<button class="btn sm mz164-s" data-act="menu164add" data-id="${id}" title="${U.esc(RECIPE[id].name)}・${Menu164.price(id)} 文・可做 ${n} 份">${typeof iconImg === 'function' ? iconImg(id, 20) : ''}<b>${U.esc(RECIPE[id].name)}</b>${n === 0 ? '<i class="red">缺材料</i>' : ''}<i class="mz181-p">${Menu164.price(id)} 文</i></button>`;
+      return `<button class="btn sm mz164-s" data-act="menu164add" data-id="${id}" title="${U.esc(RECIPE[id].name)}・${U.n(Menu164.price(id))} 文・可做 ${n} 份">${typeof iconImg === 'function' ? iconImg(id, 20) : ''}<b>${U.esc(RECIPE[id].name)}</b>${n === 0 ? '<i class="red">缺材料</i>' : ''}<i class="mz181-p">${U.n(Menu164.price(id))} 文</i></button>`;
     }).join('')}</div></div>`;
   },
   // v175（作者 2026-12-21「菜單分析請排得更整齊、更有趣」）：
@@ -2312,7 +2319,7 @@ const Menu164 = {
   st(x) { return x.info ? 'info' : x.ok ? (x.warn ? 'warn' : 'ok') : 'bad'; },
   tileHTML(id) {
     const n = State.servings(id), likes = Menu164.likes();
-    return `<div class="mz175-d${n === 0 ? ' out' : ''}" title="${U.esc(RECIPE[id].name)}・可做 ${n} 份">${State.bestSpecCook(id) ? '<i class="mz175-star" title="掌勺拿手">★</i>' : ''}${iconImg(id, 32)}<b>${U.esc(RECIPE[id].name)}</b><small>${Menu164.price(id)} 文</small><span class="mz175-tg">${RECIPE[id].tags.filter((t) => likes.includes(t)).map((t) => UI.tagChip(t)).join('')}</span>${n === 0 ? '<i class="mz175-out">缺材料</i>' : ''}</div>`;
+    return `<div class="mz175-d${n === 0 ? ' out' : ''}" title="${U.esc(RECIPE[id].name)}・可做 ${n} 份">${State.bestSpecCook(id) ? '<i class="mz175-star" title="掌勺拿手">★</i>' : ''}${iconImg(id, 32)}<b>${U.esc(RECIPE[id].name)}</b><small>${U.n(Menu164.price(id))} 文</small><span class="mz175-tg">${RECIPE[id].tags.filter((t) => likes.includes(t)).map((t) => UI.tagChip(t)).join('')}</span>${n === 0 ? '<i class="mz175-out">缺材料</i>' : ''}</div>`;
   },
   html() {
     const L = Menu164.check(), M = Menu164.menu(), lv = State.level();
@@ -2334,9 +2341,9 @@ const Menu164 = {
       return `<div class="mz175-row ${st}"><div class="mz175-h"><i class="mz175-mk">${MARK[st]}</i><span>${Menu164.ICO[x.key]}</span><b>${x.title}</b></div>
       <div class="mz175-b"><div class="mz164-l">${x.lines.map((t) => `<div>${t}</div>`).join('')}</div>${Menu164.sugHTML(x.sug)}${x.buy && typeof MenuBuy128 !== 'undefined' ? '<div class="mz164-sug"><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div>' : ''}</div></div>`;
     }).join('');
-    return `<h2>菜單分析</h2>${headHTML}${menuHTML}${swap}<div class="mz175-rows">${rows}</div>`;
+    return `<h2>菜單分析</h2>${Menu217.noteHTML()}${headHTML}${menuHTML}${swap}${Menu217.setHTML()}<div class="mz175-rows">${rows}</div>`;
   },
-  open() { UI.modal(Menu164.html(), [{ text: '關閉', fn: () => { Menu164.swap = null; } }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
+  open() { UI.modal(Menu164.html(), [{ text: '關閉', fn: () => { Menu164.swap = null; } }, { text: '自動排菜', cls: 'primary', keep: true, fn: () => Menu217.go() }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
   refresh() { if (UI.tab === 'menu' && UI.renderTabBody) UI.renderTabBody(); if (UI.renderFeedPrep && typeof Game !== 'undefined' && Game.phase === 'prep') UI.renderFeedPrep(); Menu164.open(); },
   add(id) {
     if (!RECIPE[id] || !G.recipes[id] || G.menu.includes(id)) return;
@@ -2362,10 +2369,11 @@ UI.onAct(['menu164', 'menu164add', 'menu164swap'], function (a, ds, el, next) {
 }, 'ui-06.js');
 if (typeof window !== 'undefined') window.Menu164 = Menu164;
 
-// ===== [v166rest] 挑人的視窗（夜探隊伍、採集、冒險隊）加「只看休息的」篩選 =====
-// 用途：作者 2026-12-20「指派隊伍／採集／冒險隊時，可以篩選只看休息的」
+// ===== [v166rest] 白天挑人的視窗（採集、冒險隊）加「只看休息的」篩選 =====
+// 用途：作者 2026-12-20「指派隊伍／採集／冒險隊時，可以篩選只看休息的」。
+//  ・v217（作者 2026-12-27）：晚上沒有人在排工作，夜探挑人的視窗拿掉這顆，換成「幫我挑」（mate217）
 //  ・休息＝夥計頁排在「休息」（job 'rest'）的人。已經選進隊伍的人一律留著，不會被篩掉
-//  ・三個視窗共用一個開關（Rest166.on），按一下重畫目前這個視窗（Rest166.redo）
+//  ・兩個視窗共用一個開關（Rest166.on），按一下重畫目前這個視窗（Rest166.redo）
 const Rest166 = {
   on: false, redo: null,
   isRest(id) { const c = G.companions[id]; return !!c && (!c.job || c.job === 'rest'); },
@@ -2374,9 +2382,9 @@ const Rest166 = {
     Rest166.redo = redo || null;
     return Rest166.on ? ids.filter((id) => Rest166.isRest(id) || (keep || []).includes(id)) : ids;
   },
-  chip(all) {
+  chip(all, more) {   // more：接在後面的按鈕（冒險隊的「幫我挑」）
     const n = all.filter(Rest166.isRest).length;
-    return `<div class="rest166"><button class="fchip ${Rest166.on ? 'on' : ''}" data-act="rest166">只看休息的 <small>${n}</small></button></div>`;
+    return `<div class="rest166">${more || ''}<button class="fchip ${Rest166.on ? 'on' : ''}" data-act="rest166">只看休息的 <small>${n}</small></button></div>`;
   },
 };
 UI.onAct('rest166', function () {
@@ -2461,6 +2469,9 @@ const Fit190 = {
     if (L.some((l) => l && l[0] !== 'narr' && l[0] !== 'player')) return true;
     return L.filter((l) => l && !Fit190.NOTE.test(String(l[1]))).length >= 2;
   },
+  // v217（2026-12-27 介面評測）：打烊後、夜探回來才演的劇情，右邊還停在營業的速度鈕、探索的按鈕，畫面又小；
+  //   演之前先把舊面板清掉，跟早上的劇情一樣放大。演完由 Game.toNight 畫夜晚的面板，就縮回來。key 是 Seen197 的編號：等一下會自動跳過的不清
+  eve(lines, key) { if (Fit190.scene(lines) && !(key && Seen197.skip(lines, key))) document.getElementById('panel').innerHTML = ''; },
   // now：不演縮放，直接換
   sync(now) {
     const main = document.getElementById('main'), p = document.getElementById('panel'), sw = document.getElementById('stage-wrap');
@@ -2711,6 +2722,7 @@ UI.onAct('s43howto', function () { UI.showHowTo(() => Set43.open()); }, 'v203ui'
 // 外出頁、夥計頁的「取消」：今天剛派去採集的人，開門以前可以叫回來（state.js 的 recallExpedition）
 UI.onAct('recallExp', function (a, ds) {
   const ok = State.recallExpedition(ds.who);
+  if (ok) Gather217.note(ds.who, null);   // v217：叫回來就不再記著要派這個人去
   UI.toast(ok ? `${State.name(ds.who)}不去了，留在店裡` : `${State.name(ds.who)}已經走遠了，叫不回來`, ok ? 'good' : 'bad');
   UI.renderTabBody(); Game.refreshIdle(); UI.renderFeedPrep(); Ops.refresh();
 }, 'v203ui');
@@ -3040,3 +3052,784 @@ const DexGift = {
   },
 };
 if (typeof window !== 'undefined') window.DexGift = DexGift;
+
+// ===== [v217ui] 2026-12-27 介面評測後的修正：視窗裡的 Tab 鍵（Trap217）、劇情頁跳到各類的小按鈕（StoryGo217） =====
+// 用途：視窗開著的時候，Tab 鍵只在視窗裡面繞。原本會跑到後面的存檔、分頁、開門營業，按 Enter 就按到看不見的按鈕
+//   （同一批的其他修正直接改在原本的地方，搜尋 v217；樣式在 extra.css 的 [v217ui]）
+const Trap217 = {
+  SEL: 'button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
+  key(e) {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+    const box = document.querySelector('#modal.show .modal-box'); if (!box) return;
+    const L = [...box.querySelectorAll(Trap217.SEL)].filter((x) => !x.disabled && x.getClientRects().length); if (!L.length) return;
+    const el = document.activeElement, i = L.indexOf(el), last = L.length - 1;
+    if (el && el !== box && box.contains(el) && i < 0) return;   // 在視窗裡、但不在清單上的（例如剛點過的字），照瀏覽器自己的順序
+    if (e.shiftKey ? i <= 0 : i === last || (i < 0 && el !== box)) { e.preventDefault(); L[e.shiftKey ? last : 0].focus(); }
+  },
+};
+if (typeof window !== 'undefined') window.Trap217 = Trap217;
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', Trap217.key);
+
+// —— 劇情頁最上面的一排：點了捲到那一類 ——
+// 段數少的時候不放（頭一個月整頁只有一兩個畫面長）；第一百天有四十幾段、十一個畫面長
+const StoryGo217 = {
+  MIN: 8,
+  h3(root, t) { return [...root.querySelectorAll('h3')].find((h) => h.textContent.trim().startsWith(t)); },
+  // [名字, 捲到哪裡]
+  list(root) {
+    const side = [...root.querySelectorAll('.quest.side')], done = side.filter((q) => q.matches('.done, .fail')), live = side.filter((q) => !done.includes(q));
+    const mate = live.filter((q) => q.classList.contains('mq'));
+    return [['主線', StoryGo217.h3(root, '主線')], ['支線', live.length > mate.length ? StoryGo217.h3(root, '支線') : null], ['夥伴支線', mate[0]],
+      ['走完的', root.querySelector('.q-done183') || done[0]], ['感情線', StoryGo217.h3(root, '感情線')]].filter((x) => x[1]);
+  },
+  put(root) {
+    if (!root || root.querySelector('.sj217') || root.querySelectorAll('.quest').length < StoryGo217.MIN) return;
+    const at = StoryGo217.h3(root, '主線'); if (!at) return;
+    const bar = document.createElement('div'); bar.className = 'sj217'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '跳到');
+    bar.innerHTML = StoryGo217.list(root).map(([n], i) => `<button type="button" class="fchip" data-act="sj217" data-k="${i}">${n}</button>`).join('');
+    at.before(bar);
+  },
+  go(k, el) { const t = StoryGo217.list(el.closest('.sj217').parentNode)[k]; if (t) t[1].scrollIntoView({ block: 'start' }); },
+};
+UI.onAct('sj217', function (a, ds, el) { StoryGo217.go(+ds.k, el); }, 'ui-07.js');
+if (typeof window !== 'undefined') window.StoryGo217 = StoryGo217;
+
+// ===== [v217auto] 自動功能：自動排菜、點頭像就裝備、自動配裝、先選要休息的人再排班、每天早上的自動準備、幫我挑人 =====
+// 用途：作者 2026-12-27「新增一些自動功能，例如菜單分析中可自動排菜、買了裝備以後選擇夥伴圖像後可自動裝備等等（你幫我想怎樣最好）」
+//   「顧店的自動安排可以先選當天一定要休息的人，然後其他依照合適的位置跟體力自動擺，體力太低會自動排成休息」
+//  ・自動排菜（Menu217）：菜單分析最下面的按鈕。熟練度滿的菜拿掉，再照 Menu164.check 看的那幾項補菜；原本的菜能留就留。馬上換上，不喜歡按「改回來」
+//  ・裝備（Wear217）：買到、打造好、換到一件裝備就跳一排頭像，點誰就給誰。「自動配裝」只拿庫房裡沒人用的，不動別人身上的；玩家自己配的信物、先後手飾品不換
+//  ・排班（Rest217）：按「自動安排」先選今天一定要休息的人，其他人由 UI.autoJobs（ui.js）照崗位能力和體力排。體力不到四分之一的一定休息
+//  ・自動準備（Daily217）：開門營業左邊的按鈕。田地、採集、排班、菜單、材料可以現在一次做完，也可以打開「每天」讓它早上自己做（main.js 的 beginDay 在日報前呼叫 morning）
+//  ・幫我挑（Mates217）：夜裡帶誰出門、白天的冒險隊。只看能力、體力和有沒有人會療傷，不看要去打誰，也不提示誰剋誰
+//  ・記在 G.auto217 { on: { farm, gather, staff, menu }, full: 1＝熟練度滿的菜留著, loc: { 採集地點: 上次派的人 }, d: 今天早上做過了 }、G.rest217 { d, ids }。
+//    on 和 full 跟著周目帶到下一輪；舊存檔沒有這些欄位就當成全部關著。無頭工具不會走到這裡
+const Auto217 = {
+  st() {
+    const a = G.auto217 && typeof G.auto217 === 'object' ? G.auto217 : (G.auto217 = {});
+    if (!a.on || typeof a.on !== 'object') a.on = {};
+    if (!a.loc || typeof a.loc !== 'object') { a.loc = {}; for (const e of G.expeditions || []) a.loc[e.loc] = e.who; }   // 舊存檔：先記住現在在外面採集的人
+    return a;
+  },
+  face(id, n) { return `<img class="pt" src="${portraitURL(LOOKS[id], n || 4)}" alt="">`; },
+  name(id) { return U.esc(State.name(id)); },
+  names(L, max) { const n = L.map((id) => State.name(id)); return n.length > (max || 4) ? `${n.slice(0, max || 4).join('、')}等 ${n.length} 人` : n.join('、'); },
+  // 兩個選一個的小開關
+  seg(act, cur, L, k) {
+    return `<span class="s43-seg">${L.map(([v, t]) => `<button class="btn sm ${v === cur ? 'on' : ''}" data-act="${act}"${k ? ` data-k="${k}"` : ''} data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</span>`;
+  },
+  // 重畫現在這一頁：早上的準備頁或晚上的夥伴頁
+  redraw() {
+    UI.renderTop();
+    if (Game.phase === 'night') UI.renderNight();
+    else if (Game.phase === 'prep') { UI.renderTabs(); UI.renderTabBody(); UI.renderFeedPrep(); Game.refreshIdle(); }
+  },
+  // 做事的時候不要一直跳小提示（結果寫在視窗或日報裡）
+  quiet(fn) { const t0 = UI.toast; UI.toast = () => {}; try { return fn(); } finally { UI.toast = t0; } },
+};
+
+// ---------- 自動排菜 ----------
+const Menu217 = {
+  // 錢、口味、手藝、家鄉菜的輕重。2026-12-27 拿八天的存檔各跑幾次營業比過：比原本的菜單多賺半成左右，名聲差不多
+  K: { val: 60, match: 22, q: 1, home: 8 },
+  last: null,   // 剛剛排的那一次 { d, old, now, out, inn, why, kept }：給「改回來」和視窗上那一塊用
+  // 今天賣得出來嗎：材料手上有、市集或行商買得到。回傳 { n: 做得出幾份（最多算到 want）, cost: 補到 want 份要花多少, odd: 有市集買不到的材料 }
+  can(id, want) {
+    const r = RECIPE[id], m = G.market || {};
+    let n = want, cost = 0, odd = false;
+    for (const k in r.ing) {
+      const q = r.ing[k], have = G.stock[k] || 0, lack = Math.max(0, q * want - have);
+      if (m.prices && m.prices[k] != null) { cost += lack * m.prices[k]; continue; }
+      const x = m.rare && m.rare[k] && m.rare[k].qty > 0 ? m.rare[k] : null;
+      odd = true; n = Math.min(n, Math.floor((have + (x ? x.qty : 0)) / q));
+      if (x) cost += Math.min(x.qty, lack) * x.price;
+    }
+    return { n, cost, odd };
+  },
+  // 做一份要用掉多少錢的材料
+  mat(id) { const r = RECIPE[id], P = (G.market && G.market.prices) || {}; return Object.keys(r.ing).reduce((s, k) => s + r.ing[k] * (P[k] != null ? P[k] : (INGREDIENTS[k] && INGREDIENTS[k].price) || 0), 0); },
+  // 先把每道會做的菜、每種客人要用的數字算好（後面要比很多次）
+  prep(keepFull) {
+    const lv = State.level(), N = lv.menu || 0, likes = Menu164.likes(), bq = Banquet.today();
+    const guests = bq ? [{ T: GUEST_TYPES['bq_' + bq.id], w: 1 }] : Menu164.guests(), tot = guests.reduce((s, g) => s + g.w, 0) || 1;
+    const want = Math.max(3, Math.ceil(State.estimateParties() * 2 / Math.max(1, N)));
+    const dish = Object.keys(G.recipes || {}).filter((id) => RECIPE[id] && !FEAST100.ids.includes(id)).map((id) => {
+      const r = RECIPE[id], c = Menu217.can(id, want), sp = State.bestSpecCook(id), m = sp ? sp.m : 0, p = Menu164.price(id);
+      return { id, r, p, net: Math.max(p * 0.15, p - Menu217.mat(id)), can: c.n / want, cost: c.cost, odd: c.odd, sp: m, full: Ms49.full(id), drink: r.cat === '茶酒',
+        tags: r.tags.filter((t) => likes.includes(t)), slow: (r.time || 15) >= Menu164.SLOW, q: (G.recipes[id].mastery || 0) * 0.09 + r.tier * 1.5 + m * 4 };
+    });
+    const rows = [];
+    for (const g of guests) {
+      const [lo, hi] = g.T.budget, L = new Set([...(g.T.likes || []), ...likes]);
+      const m = dish.map((x) => x.r.tags.filter((t) => L.has(t)).length), w = dish.map((x, i) => 1 + m[i] * 2.5 + x.r.tier * 0.3);   // 跟 Sim.placeOrders 挑菜的輕重一樣
+      for (const b of [lo, (lo + hi) / 2, hi]) rows.push({ share: g.w / tot / 3, b, m, w });
+    }
+    return { N, likes, bq, guests, tot, dish, rows, keepFull: !!keepFull || !!bq, stoves: lv.stoves || 1, money: Math.max(1, G.money || 0), old: new Set(),
+      homes: [...new Set((G.lodgers || []).filter((l) => l && l.home).map((l) => l.home))] };
+  },
+  // 這一份菜單有多好（只拿來互相比較）。M：dish 的編號
+  score(C, M) {
+    const D = C.dish, live = M.filter((i) => D[i].can > 0), mains = live.filter((i) => !D[i].drink), drinks = live.filter((i) => D[i].drink), sold = {};
+    let s = 0;
+    // 每種客人會點什麼：有沒有吃得起的、合不合口味、賣得到多少錢
+    for (const R of C.rows) {
+      let sw = 0, sp = 0, sm = 0, sq = 0, lim = R.b * 1.25, dear = 0;
+      const sum = (L) => { sw = sp = sm = sq = 0; for (const i of L) if (D[i].p <= lim) { const w = R.w[i]; sw += w; sp += w * D[i].net; sq += w * D[i].q; if (R.m[i]) sm += w; } };
+      sum(mains);
+      if (!sw) { lim = R.b * 1.7; dear = 12; sum(mains); }
+      if (!sw) { lim = R.b * 1.25; dear = 40; sum(drinks); }
+      if (!sw) { s -= R.share * 160; continue; }
+      s += R.share * (Menu217.K.val * Math.log(sp / sw) + Menu217.K.match * sm / sw + Menu217.K.q * sq / sw - dear);
+      if (dear < 40) for (const i of mains) if (D[i].p <= lim) sold[i] = (sold[i] || 0) + R.share * R.w[i] / sw;
+    }
+    // 菜單分析會標「缺」的那幾項：扣得比「換掉一道練滿的菜」多，非留不可的才會留著
+    const cheap = mains.reduce((a, i) => Math.min(a, D[i].p), Infinity);
+    let bad = 0, some = 0;
+    for (const g of C.guests) { if (cheap > g.T.budget[1] * 1.25) bad++; else if (cheap > g.T.budget[0] * 1.25) some++; }
+    if (bad) s -= 35 + bad * 3;
+    if (some) s -= 8 + some;
+    for (const t of C.likes) if (!live.some((i) => D[i].tags.includes(t))) s -= 34;
+    if (!drinks.length) s -= 45;
+    else {
+      s -= 5 * Math.max(0, drinks.length - (C.N >= 10 ? 2 : 1));
+      s += 10 * Math.max(...drinks.map((i) => Math.log(D[i].p) * C.guests.reduce((t, g) => t + (D[i].p <= g.T.budget[1] * 1.25 ? g.w : 0), 0) / C.tot));
+      if (!mains.length) s -= 200;
+    }
+    for (const h of C.homes) if (!live.some((i) => D[i].r.cuisine === h)) s -= Menu217.K.home;
+    const sp = live.filter((i) => D[i].sp).length;
+    s += sp ? Math.min(4, sp) * 1.5 : -8;
+    s -= 20 * Math.max(0, live.filter((i) => D[i].slow).length - C.stoves);
+    s += 1.2 * new Set(live.map((i) => D[i].r.cat)).size;
+    s -= 10 * Math.min(4, M.reduce((t, i) => t + D[i].cost, 0) / C.money);
+    if (C.bq) for (const q of C.bq.req) s -= 300 * Math.max(0, q.n - live.filter((i) => { const r = D[i].r; return q.cat ? r.cat === q.cat : q.tag ? r.tags.includes(q.tag) : r.tier >= q.tier; }).length);
+    for (const i of M) {
+      const x = D[i];
+      s += 40 - (x.can <= 0 ? 90 : (1 - x.can) * 14) - (x.odd ? 5 : 0) - (x.full && !C.keepFull ? 30 : 0) + (C.old.has(i) ? 3 : 0);
+      if (!x.drink && x.can > 0 && (sold[i] || 0) < 0.02) s -= 25;   // 沒有人會點的菜不要佔位子
+    }
+    return s;
+  },
+  // 從現在的菜單開始，一道一道換成比較好的，換到沒有更好的為止。回傳 { now: [菜], C }
+  plan(keepFull) {
+    const C = Menu217.prep(keepFull), at = new Map(C.dish.map((x, i) => [x.id, i]));
+    let M = (G.menu || []).map((id) => at.get(id)).filter((i) => i != null).slice(0, C.N);
+    C.old = new Set(M);
+    let best = Menu217.score(C, M), moved = true;
+    const go = (L) => { const v = Menu217.score(C, L); if (v <= best + 0.01) return; best = v; M = L; moved = true; };
+    for (let step = 0; step < 12 && moved; step++) {
+      moved = false;
+      for (let j = 0; j < C.N; j++) {   // 一格一格來：這一格放哪一道最好（空著的格子就是加一道）
+        const L = [...M]; if (j > L.length) break;
+        for (let i = 0; i < C.dish.length; i++) if (!M.includes(i) && C.dish[i].can > 0) { const x = [...L]; x[j] = i; go(x); }
+      }
+      for (let j = M.length - 1; j >= 0; j--) go(M.filter((_, k) => k !== j));
+    }
+    return { now: M.map((i) => C.dish[i].id), C };
+  },
+  // 這道菜為什麼換上來（只說一個最要緊的）
+  whyOf(id, now, C) {
+    const L = now.map((x) => C.dish.find((d) => d.id === x)), me = L.find((x) => x.id === id), other = L.filter((x) => x !== me), mains = other.filter((x) => !x.drink);
+    if (me.drink) return '茶酒';
+    if (me.tags.some((t) => !other.some((x) => x.tags.includes(t)))) return '時令';
+    if (mains.length && me.p < Math.min(...mains.map((x) => x.p)) * 0.85) return '便宜';
+    if (C.homes.includes(me.r.cuisine) && !other.some((x) => x.r.cuisine === me.r.cuisine)) return '家鄉菜';
+    return me.tags.length ? '時令' : me.sp ? '拿手' : '';
+  },
+  // 排好直接換上；沒有要換的回傳 null
+  run() {
+    const old = [...(G.menu || [])], { now, C } = Menu217.plan(!!Auto217.st().full);
+    const out = old.filter((id) => !now.includes(id)), inn = now.filter((id) => !old.includes(id)), why = {};
+    if (!out.length && !inn.length) return null;
+    for (const id of inn) why[id] = Menu217.whyOf(id, now, C);
+    G.menu = [...now];
+    return Menu217.last = { d: G.day, old, now, out, inn, why, kept: C.keepFull ? [] : now.filter((id) => Ms49.full(id)) };
+  },
+  text(L) { const n = (a) => a.map((id) => RECIPE[id].name).join('、'); return !L ? '' : [L.inn.length ? `換上${n(L.inn)}` : '', L.out.length ? `拿掉 ${L.out.length} 道` : ''].filter(Boolean).join('，'); },
+  fresh() { const L = Menu217.last; return L && L.d === G.day && String(L.now) === String(G.menu) ? L : null; },
+  noteHTML() {
+    const L = Menu217.fresh(); if (!L) return '';
+    const lack = G.menu.filter((id) => !State.canMake(id)).length;
+    const row = (t, ids, tag) => (ids.length ? `<div class="a217-nr"><i>${t}</i><div>${ids.map((id) => { const s = tag(id); return `<span class="a217-d">${iconImg(id, 20)}<b>${U.esc(RECIPE[id].name)}</b>${s ? `<small>${s}</small>` : ''}</span>`; }).join('')}</div></div>` : '');
+    return `<div class="a217-note"><div class="a217-nh"><b>菜單排好了</b><button class="btn sm" data-act="menu217undo">改回來</button></div>${row('換上', L.inn, (id) => L.why[id])}${row('拿掉', L.out, (id) => (Ms49.full(id) ? '練滿了' : ''))}${L.kept.length ? row('先留著', L.kept, () => '練滿了') : ''}
+      ${lack ? `<div class="a217-nr"><i>還缺</i><div><span>${lack} 道菜的材料</span><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div></div>` : ''}</div>`;
+  },
+  setHTML() {
+    const a = Auto217.st();
+    const full = Object.keys(G.recipes || {}).some((id) => Ms49.full(id));   // 還沒有練滿的菜就不用問
+    return `<div class="a217-set">${full ? `<div class="a217-row"><b>自動排菜時，練滿的菜</b>${Auto217.seg('menu217full', a.full ? 1 : 0, [[0, '拿掉'], [1, '留著']])}</div>` : ''}
+      <div class="a217-row"><b>每天早上自動排菜</b>${Auto217.seg('auto217on', a.on.menu ? 1 : 0, [[0, '關'], [1, '開']], 'menu')}</div></div>`;
+  },
+  go() {
+    Menu164.swap = null;
+    if (!Menu217.run()) return UI.toast('現在這份菜單就很好，不用換');
+    Act180.done('prop_wood');   // 換菜牌
+    Menu164.refresh();
+    const b = document.querySelector('#modal .modal-body'); if (b) b.scrollTop = 0;   // 換了什麼寫在最上面
+  },
+  undo() {
+    const L = Menu217.fresh(); if (!L) return;
+    G.menu = L.old.filter((id) => RECIPE[id] && G.recipes[id]); Menu217.last = null;
+    UI.toast('菜單改回剛才的樣子'); Menu164.refresh();
+  },
+};
+
+// ---------- 點頭像就裝備、自動配裝 ----------
+const Wear217 = {
+  VERB: { weapon: '拿起了', armor: '穿上了', trinket: '戴上了' }, SND: { weapon: 'prop_blade', armor: 'in_armor', trinket: 'in_jade' },
+  USE: ['walk', 'coin', 'food', 'path', 'xp', 'rest'],   // 探索時才有用的飾品：是玩家特地給人戴的，自動配裝不換掉
+  cur: null,         // 「給誰用」正在問的那一件 { slot, k }
+  off: new Set(),    // 「自動配裝」視窗裡按了「不換」的（人:哪一格）
+  last: null,        // 剛剛全部換上的那一次 { d, L, old }：給「改回來」用
+  S(slot) { return Gear.SLOTS[slot]; },
+  def(slot, k) { return (k && Gear.SLOTS[slot].defs()[k]) || null; },
+  now(id, slot) { return Wear217.def(slot, G.companions[id][Gear.SLOTS[slot].key]); },
+  set(id, slot, k) { return slot === 'weapon' ? Armory.equip(id, k) : slot === 'armor' ? Armor.equip(id, k) : Gear.equip(id, k); },
+  // 主要看哪一項能力：會療傷、靈力又比武力高的人看靈力
+  main(id) { const m = Martial.mainStat(id), a = State.cb(id); return m !== 'ling' && a.ling > a.wu && Delve.isHealer(id) ? 'ling' : m; },
+  // 這件對這個人有多好用（只拿來互相比較，不寫給玩家看）
+  val(id, slot, k) {
+    const d = Wear217.def(slot, k), m = Wear217.main(id), n = (x) => d[x] || 0;
+    return n(m) * (slot === 'weapon' ? Martial.mastery(id) : 1) + n(m === 'wu' ? 'ling' : 'wu') * 0.1 + (n('def') + n('agi') + n('spd') + n('per') + n('qi')) * 0.5
+      + n('qiRegen') * 4 + n('hp') * 3 + n('guard') * 1500 + d.tier * 8 + Object.keys(d.fx105 || {}).length * d.tier * 4 + (d.only || d.sig ? 40 : 0);
+  },
+  // 比身上那件好多少；武器加的不是這個人用的能力就不算，主要的能力變低要扣兩倍
+  gain(id, slot, k) {
+    const m = Wear217.main(id), d = Wear217.def(slot, k); if (slot === 'weapon' && !(d[m] > 0)) return -1;
+    const o = Wear217.now(id, slot); if (!o) return Wear217.val(id, slot, k);
+    return Wear217.val(id, slot, k) - Wear217.val(id, slot, G.companions[id][Gear.SLOTS[slot].key]) * 1.03 - 1 + Math.min(0, (d[m] || 0) - (o[m] || 0));
+  },
+  // 玩家特地配的：信物、專屬、決定出手先後的、探索用的飾品
+  keep(slot, k) { const d = slot === 'trinket' && Wear217.def(slot, k); return !!d && !!(d.order || d.only || d.sig || Object.keys(d.fx105 || {}).some((x) => Wear217.USE.includes(x))); },
+  fits(id, slot, k) { const d = Wear217.def(slot, k); return !!d && Gear.SLOTS[slot].fits(id, k) && !(d.sig && d.sig !== id); },
+  // 庫房裡沒人用的還有幾件
+  spare(slot, k) { const S = Gear.SLOTS[slot]; return S.list().filter((x) => x === k).length - State.joined().filter((id) => G.companions[id][S.key] === k).length; },
+  // 跟身上那件差最多的兩項
+  diffHTML(id, slot, k) {
+    const a = Wear217.def(slot, k) || {}, b = Wear217.now(id, slot) || {}, m = slot === 'armor' ? 'def' : Wear217.main(id), N = { ...CB, qi: '真氣', hp: '生命' };
+    const L = Object.keys(N).map((x) => [x, (a[x] || 0) - (b[x] || 0)]).filter((x) => x[1]).sort((p, q) => (q[0] === m) - (p[0] === m) || Math.abs(q[1]) - Math.abs(p[1])).slice(0, 2);
+    return L.map(([x, v]) => `<small class="df217 ${v > 0 ? 'up' : 'down'}">${N[x]} ${v > 0 ? '+' : '－'}${Math.abs(v)}</small>`).join('') || '<small class="df217">差不多</small>';
+  },
+  // ---- 買到、打好、換到一件：給誰用？ ----
+  who(slot, k) {
+    return State.joined().filter((id) => G.companions[id] && Wear217.fits(id, slot, k) && G.companions[id][Gear.SLOTS[slot].key] !== k)
+      .map((id) => ({ id, up: Wear217.gain(id, slot, k) > 0 && !Wear217.keep(slot, G.companions[id][Gear.SLOTS[slot].key]) }))
+      .sort((a, b) => b.up - a.up || State.lv(b.id) - State.lv(a.id));
+  },
+  card(id, slot, k) {
+    const o = Wear217.now(id, slot);
+    return `<button class="a217-p" data-act="wear217" data-id="${id}">${Auto217.face(id)}<span><b>${Auto217.name(id)}<small>Lv ${State.lv(id)}</small></b><small class="a217-o">${o ? o.name : `沒有${Gear.SLOTS[slot].name}`}</small><span class="a217-df">${Wear217.diffHTML(id, slot, k)}</span></span></button>`;
+  },
+  // how：怎麼來的（買到、打好、換到）；next：選好或收起來以後要接著做的事。沒有人能用就不問，回傳 false
+  ask(slot, k, how, next) {
+    const d = Wear217.def(slot, k), L = d && Wear217.spare(slot, k) > 0 ? Wear217.who(slot, k) : [], S = Gear.SLOTS[slot];
+    let did = false; const end = () => { if (did) return; did = true; Wear217.cur = null; if (next) next(); };
+    if (!L.length) { end(); return false; }
+    Wear217.cur = { slot, k };
+    const up = L.filter((x) => x.up), no = L.filter((x) => !x.up), g = (A) => `<div class="a217-g">${A.map((x) => Wear217.card(x.id, slot, k)).join('')}</div>`;
+    UI.modal(`<h2>${how || ''}給誰用？</h2>${Shop39.card(slot, d, { own: S.owned(k), btn: '' })}
+      ${up.length ? `<h4 class="a217-t">換上會變強</h4>${g(up)}` : '<p class="hint">大家身上的都比這件好。</p>'}
+      ${no.length ? (up.length ? `<details class="a217-more"><summary>其他能用的人<small>${no.length} 人</small></summary>${g(no)}</details>` : g(no)) : ''}`,
+      [{ text: '先收著', fn: end }], { cls: 'a217-mod', onClose: end });
+    return true;
+  },
+  // 買到一件：有人能用就直接問給誰用，不再跳「買下了」蓋住頭像
+  bought(slot, k, text) { UI.renderTop(); UI.renderTabBody(); if (!Wear217.ask(slot, k, '買到了，')) UI.toast(text, 'good'); },
+  put(id) {
+    const C = Wear217.cur; if (!C) return;
+    const o = Wear217.now(id, C.slot), d = Wear217.def(C.slot, C.k);
+    if (!Wear217.set(id, C.slot, C.k)) return UI.toast(`這件${Gear.SLOTS[C.slot].name}沒有空的了`, 'bad');
+    Act180.done(Wear217.SND[C.slot]);
+    UI.toast(`${State.name(id)}${Wear217.VERB[C.slot]}「${d.name}」${o ? `，「${o.name}」收回庫房` : ''}`, 'good');
+    Auto217.redraw(); UI.closeModal();
+  },
+  // ---- 自動配裝 ----
+  // 先挑的人：少掌櫃、上次一起出門的人，再照等級
+  ids() { const f = ['player', ...(G.mates203 || [])]; return State.joined().filter((id) => G.companions[id]).sort((a, b) => f.includes(b) - f.includes(a) || State.lv(b) - State.lv(a)); },
+  // 庫房裡沒人用的，誰換上比較好：[{ id, slot, k, o: 換下來的 }]。前面的人換下來的，後面的人可以接著用
+  plan(ids, all) {
+    const out = [];
+    for (const slot in Gear.SLOTS) {
+      const S = Gear.SLOTS[slot], free = {};
+      for (const k of S.list()) if (Wear217.def(slot, k)) free[k] = (free[k] || 0) + 1;
+      for (const id of State.joined()) { const k = G.companions[id][S.key]; if (free[k]) free[k]--; }
+      for (const id of ids || Wear217.ids()) {
+        const o = G.companions[id][S.key];
+        if (Wear217.keep(slot, o) || (!all && Wear217.off.has(id + ':' + slot))) continue;
+        let top = 6, k = null;   // 差一點點的就不換
+        for (const x in free) if (free[x] > 0 && !Wear217.def(slot, x).order && Wear217.fits(id, slot, x)) { const v = Wear217.gain(id, slot, x); if (v > top) { top = v; k = x; } }
+        if (!k) continue;
+        free[k]--; if (Wear217.def(slot, o)) free[o] = (free[o] || 0) + 1;
+        out.push({ id, slot, k, o: o || null });
+      }
+    }
+    return out;
+  },
+  // 夥計頁、夜裡挑人、裝備視窗的按鈕；n：有幾件可以換得更好
+  btnHTML(cls) {
+    if (!Object.keys(Gear.SLOTS).some((s) => Gear.SLOTS[s].list().length)) return '';
+    const n = Wear217.plan(null, true).length;
+    return `<button class="${cls || 'btn sm'}" data-act="team217">自動配裝${n ? `<small class="a217-n">${n}</small>` : ''}</button>`;
+  },
+  rowHTML(x, btn) {
+    const d = Wear217.def(x.slot, x.k), o = Wear217.def(x.slot, x.o), S = Gear.SLOTS[x.slot];
+    return `<div class="a217-c">${Auto217.face(x.id)}<div><b>${Auto217.name(x.id)}</b><span class="a217-ch">${o ? `<s>${o.name}</s>` : `<s class="none">沒有${S.name}</s>`}<i>→</i>${S.icon(d)}<b${Armory.tip(d)}>${d.name}</b></span>${x.df ? `<span class="a217-df">${x.df}</span>` : ''}</div>${btn || ''}</div>`;
+  },
+  team(back) {
+    if (back !== undefined) { Wear217.back = back || null; Wear217.off.clear(); }
+    const L = Wear217.plan(), skip = Wear217.off.size ? Wear217.plan(null, true).filter((x) => Wear217.off.has(x.id + ':' + x.slot)) : [];
+    if (!L.length && !skip.length) return UI.toast('大家身上的就是最好的了');
+    const b = (x, v, t) => `<button class="btn sm" data-act="team217off" data-k="${x.id}:${x.slot}" data-v="${v}">${t}</button>`;
+    for (const x of [...L, ...skip]) x.df = Wear217.diffHTML(x.id, x.slot, x.k);
+    UI.modal(`<h2>自動配裝</h2><p class="hint">從庫房裡沒人用的挑，不會拿走別人身上的。</p>
+      <div class="a217-l">${L.map((x) => Wear217.rowHTML(x, b(x, 1, '不換'))).join('')}</div>
+      ${skip.length ? `<h4 class="a217-t">這次不換</h4><div class="a217-l off">${skip.map((x) => Wear217.rowHTML(x, b(x, 0, '要換'))).join('')}</div>` : ''}`,
+      [{ text: '返回', fn: () => Wear217.back && Wear217.back() }, { text: L.length ? `全部換上（${L.length} 件）` : '全部換上', cls: 'primary', keep: true, disabled: !L.length, fn: () => Wear217.all(L) }], { cls: 'a217-mod' });
+  },
+  all(L) {
+    const old = {}; for (const x of L) { const c = G.companions[x.id]; old[x.id] = old[x.id] || { weapon: c.weapon, arm: c.arm, acc: c.acc }; }
+    const done = L.filter((x) => Wear217.set(x.id, x.slot, x.k));
+    Wear217.last = { L: done, old };
+    Act180.done('in_armor'); Auto217.redraw();
+    UI.modal(`<h2>換好了</h2><div class="a217-l">${done.map((x) => Wear217.rowHTML(x)).join('')}</div>`,
+      [{ text: '改回來', fn: () => { Wear217.undo(); if (Wear217.back) Wear217.back(); } }, { text: '好', cls: 'primary', fn: () => Wear217.back && Wear217.back() }], { cls: 'a217-mod' });
+  },
+  undo() {
+    const T = Wear217.last; if (!T) return; Wear217.last = null;
+    for (const id in T.old) { const c = G.companions[id]; if (c) for (const k in T.old[id]) { if (T.old[id][k]) c[k] = T.old[id][k]; else delete c[k]; } }
+    UI.toast('裝備換回剛才的樣子'); Auto217.redraw();
+  },
+  // 一個人的裝備視窗：「換上最好的」
+  one(id) {
+    const L = Wear217.plan([id], true).filter((x) => Wear217.set(x.id, x.slot, x.k));
+    if (!L.length) return UI.toast(`${State.name(id)}身上的就是最好的了`);
+    Act180.done(Wear217.SND[L[0].slot]);
+    UI.toast(`${State.name(id)}換上了${L.map((x) => `「${Wear217.def(x.slot, x.k).name}」`).join('、')}`, 'good');
+    Auto217.redraw(); Gear.modal(id, Gear.tab);
+  },
+};
+
+// ---------- 自動安排之前，先選今天一定要休息的人 ----------
+const Rest217 = {
+  sel: null, L: [], back: null,
+  JOB: { cook: ['cook', 1.2], waiter: ['speed', 1], desk: ['charm', 1], cleaner: ['str', 0.6] },   // 每個崗位看哪項能力、有多要緊
+  st() { const r = G.rest217; return r && r.d === G.day && Array.isArray(r.ids) ? r.ids : null; },
+  tired(id) { return Ops.staPct(id) < 0.25; },
+  // 今天不能排班的人：太累的一定休息；玩家選過就照玩家選的，還沒選過就讓做滿五天的人休息
+  no(id) { const r = Rest217.st(); return Rest217.tired(id) || (r ? r.includes(id) : Tired115.due(id)); },
+  here() { return State.joined().filter((id) => State.available(id)); },
+  // back：排好或按返回以後回到哪裡
+  open(back) {
+    const ids = Rest217.here(), ok = Ops.autoPool(ids), r = Rest217.st();
+    if (!ids.length) return;
+    Rest217.back = back || null; Rest217.left = false;
+    Rest217.sel = new Set(ids.filter((id) => (r ? r.includes(id) : !ok.includes(id)) || Rest217.tired(id)));
+    Rest217.L = ids.sort((a, b) => Rest217.sel.has(b) - Rest217.sel.has(a) || Ops.staPct(a) - Ops.staPct(b));   // 打開的時候排一次，之後點誰都不動位置
+    Rest217.draw();
+  },
+  card(id) {
+    const t = Rest217.tired(id), on = Rest217.sel.has(id);
+    return `<button class="a217-p rest ${on ? 'on' : ''}" data-act="rest217" data-id="${id}" aria-pressed="${on}" ${t ? UI.why(`${State.name(id)}太累了，今天要休息`) : ''}>${Auto217.face(id)}<span><b>${Auto217.name(id)}</b>${Ops.staHTML(id)}${t ? '<small class="red">太累了</small>' : Tired115.tag(id, true)}</span>${on ? '<i class="a217-z">休息</i>' : ''}</button>`;
+  },
+  leave() { if (Rest217.left) return; Rest217.left = true; if (Rest217.back) Rest217.back(); },   // 返回、×、排好了：回到原本那個視窗，只回一次
+  draw() {
+    const n = Rest217.L.filter((id) => !Rest217.sel.has(id)).length, need = State.staffNeed();
+    UI.modal(`<h2>今天誰一定要休息？</h2><p class="hint">點頭像選人，其他人照能力和體力排到適合的位置。</p>${n < need ? `<p class="a217-sum">人手不夠，開店至少要 ${need} 人</p>` : ''}
+      <div class="a217-g">${Rest217.L.map(Rest217.card).join('')}</div>`,
+      [{ text: '返回', fn: Rest217.leave }, { text: `照這樣排（${n} 人上工）`, cls: 'primary', keep: true, disabled: !n, fn: () => Rest217.go() }], { cls: 'a217-mod', wide: true, onClose: Rest217.leave });
+  },
+  tap(id) { const s = Rest217.sel; if (!s || Rest217.tired(id)) return; if (s.has(id)) s.delete(id); else s.add(id); Rest217.draw(); },
+  go() {
+    G.rest217 = { d: G.day, ids: [...Rest217.sel].filter((id) => !Rest217.tired(id)) };
+    UI.autoJobs(); Ops.refresh();
+    UI.closeModal();
+  },
+  // 拿手的菜在今天的菜單上，掌勺多算一點
+  spec(id) { const M = G.menu || []; return M.length ? M.reduce((s, r) => s + (RECIPE[r] ? State.specMatch(id, r) : 0), 0) / M.length * 18 : 0; },
+  val(id, job) { const J = Rest217.JOB[job]; return J ? (Ops.autoScore(id, J[0]) + (job === 'cook' ? Rest217.spec(id) : 0)) * J[1] : 0; },
+  // UI.autoJobs 一個崗位一個崗位挑完以後，兩兩對調看看，換了整體比較好就換。left：可以上工、還沒排到的人
+  tune(left) {
+    const C = G.companions, L = [...State.joined().filter((id) => State.available(id) && Rest217.JOB[C[id].job]), ...left];
+    for (let n = 0; n < 40; n++) {
+      let top = 1, P = null;
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j], p = C[a].job, q = C[b].job; if (p === q) continue;
+        const g = Rest217.val(a, q) + Rest217.val(b, p) - Rest217.val(a, p) - Rest217.val(b, q);
+        if (g > top) { top = g; P = [a, b]; }
+      }
+      if (!P) return;
+      const t = C[P[0]].job; C[P[0]].job = C[P[1]].job; C[P[1]].job = t; P.forEach((id) => Ops.stamp(id));
+    }
+  },
+};
+
+// ---------- 採集再去一次 ----------
+const Gather217 = {
+  // 派誰去過哪裡（sendExp 記的），一個人只記最後一次
+  note(who, loc) { const L = Auto217.st().loc; for (const k in L) if (L[k] === who) delete L[k]; if (loc) L[loc] = who; },
+  open(l) { return l.secret ? Secrets.check('loc', l.id).ok : !(State.month() < l.month || (l.repReq && G.rep < l.repReq)); },
+  who(loc) { const id = Auto217.st().loc[loc]; return id && id !== 'player' && G.companions[id] && State.available(id) && !Rest217.tired(id) ? id : null; },
+  btnHTML(loc) { const id = Gather217.who(loc); return id ? `<button class="btn sm a217-again" data-act="sendExp" data-who="${id}" data-loc="${loc}">${Auto217.name(id)}再去</button>` : ''; },
+  // 早上自動派：上次去過、現在閒著、體力還夠的人
+  ready() {
+    return LOCATIONS.filter((l) => Gather217.open(l) && !G.expeditions.some((e) => e.loc === l.id)).map((l) => [Gather217.who(l.id), l])
+      .filter(([id]) => id && (G.companions[id].job || 'rest') === 'rest' && Ops.staPct(id) >= 0.4 && !Rest217.no(id));
+  },
+};
+
+// ---------- 自動準備：早上要做的雜事，現在一次做完，或打開「每天」讓它早上自己做 ----------
+const Daily217 = {
+  out: null,   // 今天做了什麼 { d, farm: '…', … }：寫在視窗那一列下面
+  JOB: [['farm', '田地', 'farm'], ['gather', '採集', 'explore'], ['staff', '排班', 'staff'], ['menu', '菜單', 'menu'], ['buy', '材料', 'market']],   // 編號、名字、在哪一頁（那一頁開了才列）
+  list() { return Daily217.JOB.filter((j) => Story.unlocked(j[2]) && (j[0] !== 'staff' || State.joined().length > 1)); },
+  // 準備頁的按鈕：第一輪前三天先不出現，等熟悉了再說；還沒打開過就標「新」
+  btnHTML() { return (G.cycle || 1) > 1 || G.day > 3 ? `<button class="btn a217-btn" data-act="daily217">自動準備${Auto217.st().seen ? '' : '<i class="badge">新</i>'}</button>` : ''; },
+  on(k) { return k === 'buy' ? MenuBuy128.auto().on : !!Auto217.st().on[k]; },
+  say(k) {
+    if (k === 'farm') { const ripe = G.farm.filter((p) => p.crop && p.progress >= CROPS[p.crop].days).length, no = G.farm.filter((p) => !p.crop).length; return [ripe ? `${ripe} 塊可以收` : '', no ? `${no} 塊空著` : ''].filter(Boolean).join('，') || '都種著，還沒熟'; }
+    if (k === 'gather') { const L = Gather217.ready(); return L.length ? L.map(([id, l]) => `${State.name(id)}可以再去${l.name}`).join('，') : G.expeditions.length ? `${G.expeditions.length} 個人在外面` : Object.keys(Auto217.st().loc).length ? '上次去的人還沒休息好' : '先在外出頁派一次，以後就照樣派'; }
+    if (k === 'staff') return `顧店 ${State.staffNow()}/${State.staffNeed()} 人，休息 ${Rest217.here().filter((id) => (G.companions[id].job || 'rest') === 'rest').length} 人`;
+    if (k === 'menu') { const f = G.menu.filter((id) => Ms49.full(id)).length; return `${G.menu.length}/${State.level().menu} 道${f ? `，${f} 道練滿了` : ''}`; }
+    const A = MenuBuy128.auto(), p = MenuBuy128.autoPlan(A.n); return `每道補到 ${A.n} 份，${p.cost ? `要 ${U.n(p.cost)} 文` : p.miss.length ? '今天買不到' : p.poor ? '銀兩不夠' : '都夠了'}`;
+  },
+  // 做一件；回傳做了什麼（沒有事情做就是空的）
+  run(k) {
+    if (k === 'farm') {
+      const got = {}, odd = [], old = {}, name = (o, L) => Object.keys(L).map((x) => `${x}×${L[x]}`).join('、');
+      G.farm.forEach((p, i) => { const r = State.harvest(i); if (!r) return; const [a, b] = String(r).split('　✦ 奇遇：'), m = a.match(/^(.+?)×(\d+)$/); if (m) got[m[1]] = (got[m[1]] || 0) + +m[2]; if (b) odd.push(b); });
+      for (const [i, c] of Farm136.plan()) if (State.plant(i, c)) old[CROPS[c].name] = (old[CROPS[c].name] || 0) + 1;
+      return [Object.keys(got).length ? `收了${name(0, got)}` : '', Object.keys(old).length ? `種下${name(0, old)}` : '', ...odd].filter(Boolean).join('，');
+    }
+    if (k === 'gather') return Gather217.ready().filter(([id, l]) => State.sendExpedition(id, l.id)).map(([id, l]) => `${State.name(id)}去了${l.name}`).join('，');
+    if (k === 'staff') {
+      const C = G.companions, sig = () => Rest217.here().map((id) => id + C[id].job).join(), a = sig(); Auto217.quiet(() => UI.autoJobs());
+      const rest = Rest217.here().filter((id) => C[id].job === 'rest');
+      return a === sig() ? '' : `排好了${rest.length ? `，休息的有${Auto217.names(rest)}` : ''}`;
+    }
+    if (k === 'menu') { const t = Menu217.text(Menu217.run()), n = MenuBuy128.auto().on ? 0 : G.menu.filter((id) => !State.canMake(id)).length; return t && n ? `${t}，還缺 ${n} 道菜的材料` : t; }
+    const r = MenuBuy128.fill(MenuBuy128.auto().n); return r.paid ? `花了 ${U.n(r.paid)} 文` : r.p.poor ? '銀兩不夠' : '';
+  },
+  did(k) { const t = Daily217.run(k) || '不用動'; if (!Daily217.out || Daily217.out.d !== G.day) Daily217.out = { d: G.day }; Daily217.out[k] = t; return t; },
+  open() {
+    const st = Auto217.st(); if (!st.seen) { st.seen = 1; const b = document.querySelector('.a217-btn .badge'); if (b) b.remove(); }
+    const o = Daily217.out && Daily217.out.d === G.day ? Daily217.out : {}, L = Daily217.list();
+    UI.modal(`<h2>自動準備</h2><p class="hint">打開「每天」，早上起來就會先幫你做好。</p><div class="a217-l">${L.map(([k, n, t]) => `<div class="a217-j">${iconImg('tab:' + t, 24)}<b>${n}</b><span class="a217-e"><small>${k === 'buy' ? '每天開門前' : '每天'}</small>${Auto217.seg('auto217on', Daily217.on(k) ? 1 : 0, [[0, '關'], [1, '開']], k)}</span>
+      <span class="a217-s">${Daily217.say(k).split('，').map((x) => `<span class="nb183">${U.esc(x)}</span>`).join('，<wbr>')}${o[k] ? `<small>✓ ${U.esc(o[k])}</small>` : ''}</span><button class="btn sm" data-act="daily217do" data-k="${k}">${k === 'staff' ? '選人再排' : '現在做'}</button></div>`).join('')}</div>`,
+      [{ text: '關閉' }, { text: '全部現在做', cls: 'primary', keep: true, fn: () => { for (const [k] of L) Daily217.did(k); Act180.done('act_harvest'); Auto217.redraw(); Daily217.open(); } }], { cls: 'a217-mod' });
+  },
+  one(k) {
+    if (k === 'staff') return Rest217.open(() => Daily217.open());
+    const t = Daily217.did(k);
+    if (t !== '不用動') Act180.done({ farm: 'act_harvest', gather: 'in_pack', menu: 'prop_wood', buy: 'in_goods' }[k]);
+    Auto217.redraw(); Daily217.open();
+  },
+  // 早上（main.js 的 beginDay，日報跳出來以前）：回傳日報「自動準備」那一段的 [哪一件, 做了什麼]。買材料照舊等開門的時候
+  morning() {
+    const a = Auto217.st(); if (a.d === G.day) return [];
+    const out = [];
+    for (const [k, n] of Daily217.list()) if (k !== 'buy' && a.on[k]) { a.d = G.day; try { const t = Daily217.run(k); if (t) out.push([n, t]); } catch (e) { Dbg.err(e, 'Daily217.morning'); } }
+    return out;
+  },
+};
+
+// ---------- 幫我挑：夜裡帶誰出門、白天的冒險隊 ----------
+const Mates217 = {
+  // 等級高、體力夠的先挑；有事要到那裡辦的人排最前面
+  score(id, area) { return State.lv(id) * (0.4 + Math.min(0.6, Ops.staPct(id))) + (P33.quest(id, area) ? 1000 : 0); },
+  night() {
+    const S = Explore.sel; if (!S) return;
+    const max = Explore.maxMates(), L = State.joined().filter((id) => id !== 'player' && State.available(id) && P33.ok(id)).sort((a, b) => Mates217.score(b, S.area) - Mates217.score(a, S.area));
+    const out = S.ids.length < max ? S.ids.filter((id) => L.includes(id)) : [];   // 還有空位就補滿；已經帶滿了就重挑
+    for (const id of L) {
+      if (out.length >= max) break;
+      if (out.includes(id)) continue;
+      const last = max > 1 && out.length === max - 1 && !['player', ...out].some(Delve.isHealer);   // 最後一個位子：還沒有人會療傷，就先找會療傷的
+      const h = last && L.find((x) => !out.includes(x) && Delve.isHealer(x) && State.lv(x) >= State.lv(id) * 0.6);
+      out.push(h || id);
+    }
+    if (String(out) === String(S.ids)) return UI.toast('就這幾位最合適');
+    S.ids = out; Explore.openMates(S.area);
+  },
+  // 冒險隊：只從休息的人裡挑，挑到最有把握的那幾個
+  delve() {
+    const D = Delve.draft; if (!D) return;
+    const t = D.slot != null ? Delve.today()[D.slot] : null, need = Math.max(DELVE.minSta, 50);
+    const L = State.joined().filter((id) => id !== 'player' && G.companions[id].stamina >= need && ((t && t.ids.includes(id)) || (State.available(id) && !Delve.inTeam(id) && Rest166.isRest(id)))).sort((a, b) => State.lv(b) - State.lv(a));
+    if (L.length < 2) return UI.toast('休息又有體力的人不到兩個', 'bad');
+    let out = L.slice(0, 2), p = Delve.odds(D.area, D.fi, out);
+    for (let n = 0; n < 12; n++) {   // 多帶一個、或換掉一個，哪樣比較有把握就照哪樣
+      let top = p + 0.001, T = null;
+      const go = (A) => { const v = Delve.odds(D.area, D.fi, A); if (v > top) { top = v; T = A; } };
+      for (const id of L) { if (out.includes(id)) continue; if (out.length < Delve.maxSize()) go([...out, id]); out.forEach((_, j) => go(out.map((x, i) => (i === j ? id : x)))); }
+      if (!T) break;
+      out = T; p = top;
+    }
+    D.ids = out; Delve.modal();
+  },
+};
+
+UI.onAct(['menu217undo', 'menu217full', 'auto217on', 'wear217', 'team217', 'team217off', 'rest217', 'daily217', 'daily217do', 'mate217', 'dv217'], function (a, ds, el, next) {
+  if (a === 'menu217undo') return Menu217.undo();
+  if (a === 'menu217full') { Auto217.st().full = +ds.v; return Menu164.open(); }
+  if (a === 'auto217on') {
+    if (ds.k === 'buy') MenuBuy128.auto().on = !!+ds.v; else Auto217.st().on[ds.k] = +ds.v;
+    if (el.closest('.mz164-mod')) Menu164.open(); else { if (ds.k === 'buy') UI.renderTabBody(); Daily217.open(); }
+    return;
+  }
+  if (a === 'wear217') return Wear217.put(ds.id);
+  if (a === 'team217') return Wear217.team(document.querySelector('#modal.show .p33') ? () => Explore.openMates(Explore.sel.area) : null);
+  if (a === 'team217off') { if (+ds.v) Wear217.off.add(ds.k); else Wear217.off.delete(ds.k); return Wear217.team(); }
+  if (a === 'rest217') return Rest217.tap(ds.id);
+  if (a === 'daily217') return Daily217.open();
+  if (a === 'daily217do') return Daily217.one(ds.k);
+  if (a === 'mate217') return Mates217.night();
+  if (a === 'dv217') return Mates217.delve();
+  return next();
+}, 'ui-07.js');
+// 開關帶到下一輪；採集派過誰、今天選誰休息只在這一輪有用
+Cycle.onRecord(function (r) { const a = G && G.auto217; if (r && r.carry && a && typeof a === 'object') r.carry.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0 }; }, 'ui-07.js');
+Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.auto217; if (g && a && typeof a === 'object') g.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0, loc: {} }; }, 'ui-07.js');
+if (typeof window !== 'undefined') Object.assign(window, { Auto217, Menu217, Wear217, Rest217, Gather217, Daily217, Mates217 });
+
+// ===== [v217forge] 打造成功、打造失敗的通知和動畫 =====
+// 用途：作者 2026-12-27「打造成功/打造失敗要有特殊通知跟動畫」。按下「打造」「重鍛」（inn-06 的 Forge.go、Forge.reGo）以後跳這個畫面
+//  ・冶煉師用遊戲裡的兩頭身小人（跟戰鬥畫面一樣，Pose39 的身體和手臂放大兩倍），站在鐵砧旁邊掄錘三下，第三下跳起來敲（作者 2026-12-27：不要真人比例）
+//    三鎚的時間 Forge217.T.hit 對著 in_forge、in_forgefail 的聲音。成功：淬水冒白煙，裝備升上來，後面是那一階顏色的光；
+//    失敗：第三鎚敲裂，斷成兩截，冒黑煙。重鍛失敗裝備不會壞，只是冷掉
+//  ・動畫播的時候點一下就直接看結果。成功以後按「選人裝備」接著點頭像（Wear217.ask）；失敗可以「再打一次」（同一位冶煉師、同一種副材料）
+//  ・結果早就算好了（Forge.make／reforge），這裡只演出來；畫面 114×72 點，放大三、四倍
+const Forge217 = {
+  T: { hit: [0.5, 0.84, 1.16], cool: 1.5, rise: 1.95, end: 2.35 },   // 秒：三鎚落下、淬水（失敗是裂開）、升起來、結束
+  HEAT: ['#fff4c8', '#ffd460', '#ff9a34', '#e0521c', '#94301a', '#4c2c26'],   // 燒紅的顏色：白熱到快冷掉
+  cur: null, raf: 0,
+  rr(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+  // o：{ re: 重鍛, ok, who, k: w/a/t, d: 那件裝備, img: 圖示的 <img…>, tier, used, back, more, what, vid, again: 再打一次, home: 回打造視窗 }
+  async show(o) {
+    const S = Forge217.cur = Object.assign({ t: 0, last: 0, parts: [], hits: 0, shake: 0, done: false }, o);
+    UI.modal(Forge217.html(S), Forge217.btns(S), { noClose: true, cls: `fg217-mod play ${S.ok ? 'ok' : 'bad'}` });
+    const cv = document.querySelector('#modal .fg217-cv'); if (!cv) return;
+    S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
+    const pic = (html) => { const m = String(html).match(/src="([^"]+)"/), im = new Image(); if (m) im.src = m[1]; return im.decode ? im.decode().then(() => im, () => null) : Promise.resolve(im); };
+    S.icon = await pic(S.img);
+    if (Forge217.cur !== S) return;
+    S.hot = Forge217.HEAT.map((c) => Forge217.tint(S.icon, c)); S.cold = Forge217.tint(S.icon, null); S.dull = Forge217.tint(S.icon, '#857a72'); S.dark = Forge217.tint(S.icon, '#140c0a');
+    cancelAnimationFrame(Forge217.raf); S.last = performance.now();
+    const loop = (now) => {
+      if (Forge217.cur !== S || !cv.isConnected) return;
+      const dt = Math.min(0.05, Math.max(0, (now - S.last) / 1000)); S.last = now;
+      Forge217.step(S, dt); Forge217.draw(S);
+      Forge217.raf = requestAnimationFrame(loop);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) Forge217.skip();   // 系統設成減少動態的人直接看結果
+    Forge217.draw(S); Forge217.raf = requestAnimationFrame(loop);
+  },
+  // 圖示照原本的大小（16×16）畫一張；c：整張塗成這個顏色（燒紅的樣子）
+  tint(im, c) {
+    const v = document.createElement('canvas'); v.width = v.height = 16; const g = v.getContext('2d'); g.imageSmoothingEnabled = false;
+    if (im) g.drawImage(im, 0, 0, 16, 16);
+    if (c) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = c; g.fillRect(0, 0, 16, 16); g.globalAlpha = 0.3; g.fillStyle = '#fff8e0'; g.fillRect(0, 0, 16, 5); }
+    return v;
+  },
+  playing() { const S = Forge217.cur; return !!S && !S.done && !!document.querySelector('#modal .fg217-mod'); },
+  // 動畫播完（或點一下跳過）：字和按鈕出來
+  finish(S) {
+    if (S.done) return; S.done = true; S.t = Math.max(S.t, Forge217.T.end);
+    const box = document.querySelector('#modal .fg217-mod'); if (!box) return;
+    box.classList.remove('play');
+    if (S.ok) Synth.sfx('fanfare');
+  },
+  skip() { const S = Forge217.cur; if (!S || S.done) return; S.parts = []; S.hits = 3; S.shake = 0; S.t = Forge217.T.end; Forge217.finish(S); },
+  tap(e) { e.preventDefault(); e.stopPropagation(); if (Forge217.cur.t > 0.25) Forge217.skip(); },   // 剛跳出來的那一下是按「打造」連點到的，不算
+  spark(S, n, x, y) {
+    for (let i = 0; i < n; i++) { const a = -Math.PI * (0.08 + Math.random() * 0.84), v = 26 + Math.random() * 58; S.parts.push({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.28 + Math.random() * 0.34 }); }
+  },
+  smoke(S, n, x, y, c) { for (let i = 0; i < n; i++) S.parts.push({ k: 'c', c, x: x + (Math.random() - 0.5) * 16, y: y - Math.random() * 3, vx: (Math.random() - 0.5) * 9, vy: -11 - Math.random() * 14, t: -Math.random() * 0.3, d: 0.6 + Math.random() * 0.6, r: 1.5 + Math.random() * 2 }); },
+  step(S, dt) {
+    const T = Forge217.T, t0 = S.t; S.t += dt; S.shake = Math.max(0, S.shake - dt * 14);
+    while (S.hits < 3 && S.t >= T.hit[S.hits]) {
+      S.hits++; S.shake = S.hits; S.flash = 0.09;
+      if (S.hits === 1) Act180.done(S.ok ? 'in_forge' : 'in_forgefail', 1, 0, !S.ok);   // 三鎚是同一個聲音，對著 T.hit
+      if (S.ok || S.hits < 3) Forge217.spark(S, 10 + S.hits * 7 + (S.ok && S.hits === 3 ? S.tier * 3 : 0), 62, 52);
+      else Forge217.spark(S, 5, 62, 52);
+    }
+    S.flash = Math.max(0, (S.flash || 0) - dt);
+    if (t0 < T.cool && S.t >= T.cool) Forge217.smoke(S, S.ok ? 20 : 14, 62, 52, S.ok ? '#eef4f4' : '#4a4644');
+    if (S.done && !S.ok && Math.random() < dt * 5) Forge217.smoke(S, 1, 62, 50, '#6a6664');
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 's') p.vy += 150 * dt; else p.r += dt * 2; }
+    S.parts = S.parts.filter((p) => p.t < p.d);
+    if (!S.done && S.t >= T.end) Forge217.finish(S);
+  },
+  // ---------- 畫 ----------
+  BRICK: null,
+  // 後面的鐵匠房：磚牆、爐子、工具架、水桶（不會動的先畫好一張）。整張左右翻過來畫：爐子在右邊，左邊留給人站
+  room() {
+    if (Forge217.BRICK) return Forge217.BRICK;
+    const v = document.createElement('canvas'); v.width = 114; v.height = 72; const g = v.getContext('2d'), r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c);
+    g.translate(114, 0); g.scale(-1, 1);
+    r(0, 0, 114, 54, '#33241f');
+    for (let y = 0; y < 54; y += 6) for (let x = (y / 6) % 2 ? -7 : 0; x < 114; x += 14) { r(x, y, 13, 5, (x * 7 + y * 5) % 4 ? '#3d2b25' : '#46322a'); r(x, y, 13, 1, '#4d382f'); }
+    r(0, 52, 114, 20, '#2a1d18'); r(0, 52, 114, 1, '#1a110e'); for (let x = -4; x < 114; x += 19) r(x, 55 + (x % 3), 16, 1, '#382821'); for (let x = 5; x < 114; x += 23) r(x, 63, 14, 1, '#382821');
+    // 爐子
+    r(3, 0, 26, 24, '#4a3832'); r(3, 0, 2, 24, '#5e4840'); r(27, 0, 2, 24, '#33241f'); for (let y = 4; y < 24; y += 5) r(3, y, 26, 1, '#382821');
+    for (let y = 24; y < 58; y++) { const w = y < 27 ? 16 : 18; r(16 - w + 1, y, w * 2 - 2, 1, (y - 24) % 6 === 5 ? '#3a2a24' : '#5c463c'); r(16 - w + 1, y, 2, 1, '#7a5e50'); r(16 + w - 3, y, 2, 1, '#40302a'); }
+    r(0, 23, 33, 2, '#7a5e50'); r(0, 57, 34, 2, '#1a110e');
+    for (let y = 33; y < 55; y++) { const w = y < 37 ? 5 + (y - 33) * 1.5 : 10.5; r(16 - w - 1, y, w * 2 + 2, 1, '#2a1a16'); r(16 - w, y + 1, w * 2, 1, '#160b08'); }
+    // 工具架：鉗子、小錘、鋸條
+    r(84, 9, 27, 2, '#6a4a30'); r(84, 9, 27, 1, '#8a6444'); r(84, 11, 27, 1, '#1e1411');
+    r(88, 11, 1, 13, '#5a5a62'); r(91, 11, 1, 13, '#5a5a62'); r(88, 16, 4, 1, '#7c7c86'); r(87, 23, 2, 3, '#7c7c86'); r(91, 23, 2, 3, '#7c7c86');
+    r(98, 11, 1, 12, '#7a5432'); r(96, 21, 5, 4, '#6a6a74'); r(96, 21, 5, 1, '#8c8c98'); r(105, 11, 4, 13, '#7c7c86'); r(105, 11, 1, 13, '#a0a0ac'); for (let y = 12; y < 24; y += 2) r(108, y, 1, 1, '#33241f');
+    // 淬水的桶子
+    r(90, 45, 18, 17, '#7a5432'); for (const x of [90, 96, 102]) r(x, 45, 1, 17, '#96693f'); r(107, 45, 1, 17, '#4e3420'); r(90, 49, 18, 1, '#4a4a52'); r(90, 57, 18, 1, '#4a4a52'); r(91, 44, 16, 2, '#4a86a8'); r(93, 44, 6, 1, '#8cc4dc'); r(88, 62, 22, 1, '#1a110e');
+    return Forge217.BRICK = v;
+  },
+  // ---------- 冶煉師：兩頭身小人。單位是「格」，一格 2 點，左上角 (0,0) 是頭頂那一排，腳在第 17 排 ----------
+  // m 身體（idle 站、wind 往後蓄力、act 往前跨）；h 拿錘的手、a 錘子的角度（0 往右、-90 往上）；l 另一隻手；x、y 整個人挪幾格；shut 閉眼；bk 錘子在頭後面
+  POSE: {
+    ready: { m: 'idle', h: [11, 11], a: -45, l: [2, 13] },
+    up: { m: 'wind', h: [11, 8], a: -100, l: [1, 10], bk: 1 },
+    swing: { m: 'idle', h: [11, 8], a: -45, l: [1, 12], arc: 1 },
+    hit: { m: 'act', h: [11, 10], a: 0, l: [1, 12], y: 1, shut: 1 },
+    back: { m: 'act', h: [11, 9], a: -22, l: [1, 12] },
+    lift: { m: 'idle', h: [10, 7], a: -90, l: [2, 12] },
+    look: { m: 'idle', h: [11, 13], a: -45, l: [2, 13] },
+    cheer: { m: 'idle', h: [12, 11], a: 90, l: [1, 7] },   // 錘子拄在地上，另一隻手舉起來
+    cheer2: { m: 'idle', h: [12, 11], a: 90, l: [0, 8] },
+    sad: { m: 'wind', h: [12, 10], a: 90, l: [2, 13], shut: 1 },   // 拄著錘子低頭
+  },
+  pose(S) {
+    const T = Forge217.T, H = T.hit, t = S.t, P = Forge217.POSE; let p = t < 0.14 ? P.ready : P.up, x = 0, y = 0;
+    for (const h of H) if (t >= h - 0.07) p = t < h ? P.swing : t < h + 0.09 ? P.hit : t < h + 0.14 ? P.back : t < h + 0.19 ? P.lift : P.up;
+    if (t >= H[2] - 0.17 && t < H[2]) y = -Math.round(4 * Math.sin((t - H[2] + 0.17) / 0.17 * Math.PI));   // 第三鎚跳起來敲
+    if (t >= H[2] + 0.12) p = P.back;
+    if (S.ok) {
+      if (t >= T.cool) p = P.look;
+      if (t >= T.rise) { const u = Math.min(1, (t - T.rise) / 0.24); p = Math.floor(t * 2.2) % 2 ? P.cheer : P.cheer2; x = -Math.round(u * 4); y = -Math.round(3 * Math.sin(u * Math.PI)); }   // 退開一步，跳一下舉手
+    } else if (t >= T.cool + 0.06) { p = P.sad; x = -Math.min(3, Math.floor((t - T.cool) * 12)); }
+    return Object.assign({ x: 0, y: 0 }, p, { x: x, y: y + (p.y || 0) });
+  },
+  // 錘子，一格一格的：u 是握把往錘頭的方向，v 是錘頭的長邊
+  HAMMER: ['......kkk.', '.....kwwmk', '.....kwmmk', 'cbbbbbwmmk', '.....kmmmk', '.....kmmdk', '......kkk.'],
+  hammer(g, hx, hy, deg, cell) {
+    const C = { b: '#a8743f', c: '#d8b078', k: '#22242c', w: '#a8b0bc', m: '#6c737e', d: '#4c525c' }, M = Forge217.HAMMER, cs = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
+    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) {
+      const c = C[(M[Math.round(-x * sn + y * cs) + 3] || '')[Math.round(x * cs + y * sn) + 1]];
+      if (c) cell(hx + x, hy + y, c);
+    }
+  },
+  // 畫人。front 有給的話，先畫身體，再呼叫 front（鐵砧和裝備），最後才畫錘子和掄錘的手
+  man(g, S, front) {
+    const look = LOOKS[S.who] || LOOKS.player, p = Forge217.cp = Forge217.pose(S), k = 2, X = 26 + p.x * k, Y = 29 + p.y * k;
+    const sx = p.m === 'wind' ? -1 : p.m === 'act' ? 1 : 0, sy = p.m === 'wind' ? 1 : 0, AX = X + sx * k, AY = Y + sy * k;   // 身體往前往後的時候，手臂跟著
+    const img = Pose39.body(look, p.m, S.who), big = img._wide || img, off = img._wide ? 2 : 0, ops = Pose39.ops(S.who, look, { m: 'forge217', ph: 'act', k: 0 });
+    const cell = (x, y, c) => Forge217.rr(g, AX + x * k, AY + y * k, k, k, c), [hx, hy] = Forge217.hand;
+    g.globalAlpha = 0.45; Forge217.rr(g, 28 + p.x * k + (p.y < 0 ? 2 : 0), 64, p.y < 0 ? 18 : 22, 2, '#0c0705'); g.globalAlpha = 1;
+    if (p.bk) Forge217.hammer(g, hx, hy, p.a, cell);
+    g.drawImage(big, 0, 0, big.width, 18, X - off * k, Y, big.width * k, 18 * k);
+    if (p.shut) {   // 閉眼：眼睛那幾格塗成皮膚，最下面留一條線（跟 Life32.spr 一樣）
+      const R = big._rows || [], eye = []; for (let y = 6; y < 11; y++) for (let x = 0; x < (R[y] || '').length; x++) if ('eEy'.includes(R[y][x])) eye.push([x, y]);
+      const xs = [...new Set(eye.map((e) => e[0]))], low = Math.max(...eye.map((e) => e[1])), skin = look.skin || '#f6d3b3';
+      if (xs.length === 2) for (const [x, y] of eye) Forge217.rr(g, X + (x - off) * k, Y + y * k, k, k, y === low ? PX.shade(skin, -0.5) : skin);
+    }
+    Pose39.paint(g, ops, 'f', AX, AY, k);
+    if (front) front();
+    if (p.arc) for (let a = -112; a <= -52; a += 5) { g.globalAlpha = 0.12 + (a + 112) * 0.007; cell(Math.round(8 + Math.cos(a * Math.PI / 180) * 11), Math.round(10 + Math.sin(a * Math.PI / 180) * 10), '#fff8e0'); }   // 揮下來的殘影
+    g.globalAlpha = 1;
+    if (!p.bk) Forge217.hammer(g, hx, hy, p.a, cell);
+    Pose39.paint(g, ops, 'b', AX, AY, k);
+  },
+  // 光芒：十二道，顏色是那一階的；轉的時候一格一格轉
+  rays(g, S, cx, cy, a) {
+    const c = (TIERS[S.tier] || TIERS[1]).color, off = Math.floor(S.t * 6) * 0.052;
+    g.fillStyle = PX.shade(c, 0.25);
+    for (let y = 0; y < 72; y++) for (let x = 0; x < 114; x++) {
+      const dx = x - cx, dy = (y - cy) * 1.05, r = Math.hypot(dx, dy); if (r < 9 || r > 52) continue;
+      const k = (((Math.atan2(dy, dx) + off) / (Math.PI * 2) * 12) % 1 + 1) % 1; if (k > 0.42) continue;
+      if (r > 34 && (x + y) % 2) continue;   // 外圈用網點淡掉
+      g.globalAlpha = a * (r < 22 ? 0.75 : 0.5); g.fillRect(x, y, 1, 1);
+    }
+    g.globalAlpha = 1;
+  },
+  // 鐵砧和上面的東西：鐵條敲成那件裝備的樣子
+  anvil(g, S, sg, dead) {
+    const T = Forge217.T, t = S.t, n = S.hits, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c);
+    r(53, 65, 18, 5, '#5a3c26'); r(53, 65, 18, 1, '#7c5636'); r(57, 66, 1, 4, '#452c1b'); r(65, 66, 1, 4, '#452c1b'); r(50, 70, 24, 1, '#160e0b');
+    r(46, 57, 32, 3, '#70707c'); r(46, 57, 32, 1, '#b4b4c2'); r(76, 58, 5, 1, '#70707c'); r(76, 57, 5, 1, '#b4b4c2'); r(51, 60, 22, 1, '#50505c'); r(56, 61, 12, 2, '#464650'); r(52, 63, 20, 2, '#5c5c68'); r(52, 63, 20, 1, '#7a7a88');
+    if (S.ok && t >= T.rise) return;
+    const lie = (im, h) => { if (im) g.drawImage(im, 0, 0, 16, 16, 53, 57 - h, 18, h); };
+    if (dead) {
+      const cool = sg(T.cool, T.cool + 0.6), im = S.hot[Math.min(5, 3 + Math.floor(cool * 3))];
+      if (S.re) { lie(im, 9); g.globalAlpha = cool; lie(S.cold, 9); g.globalAlpha = 1; }
+      else {
+        const half = (sx, x, y) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(S.dark, sx, 0, 8, 16, x + a, y + b, 9, 9); g.drawImage(cool < 1 ? im : S.dull, sx, 0, 8, 16, x, y, 9, 9); };
+        const a = sg(T.cool, T.cool + 0.12), u = sg(T.cool, T.cool + 0.4), b = sg(T.cool + 0.4, T.cool + 0.6);
+        half(0, Math.round(53 - a * 3), 48);
+        S.off = [Math.round(62 + u * 20 + b * 4), Math.round(48 + 14 * u * u - 18 * u * (1 - u) - 8 * b * (1 - b)), half];   // 先記著，畫完鐵砧前面的東西再畫
+      }
+    } else if (S.ok && t >= T.cool) { const c = sg(T.cool, T.rise); lie(S.hot[Math.min(5, 1 + Math.floor(c * 5))], 9); g.globalAlpha = c; lie(S.cold, 9); g.globalAlpha = 1; }
+    else if (S.re || n >= 2) lie(S.hot[n >= 3 ? 0 : S.re ? 3 - n : 2], n >= 3 ? 9 : 10);
+    else { const w = 15 + n * 4, h = 5 - n; r(62 - w / 2, 57 - h, w, h, Forge217.HEAT[2]); r(62 - w / 2, 57 - h, w, 1, Forge217.HEAT[1]); r(62 - w / 2, 56, w, 1, Forge217.HEAT[3]); }
+    if (!S.ok && n >= 3 && !S.re && t < T.cool + 0.12) for (const [x, y, w] of [[62, 48, 1], [61, 50, 2], [62, 52, 1], [63, 53, 1], [61, 54, 2], [62, 56, 1]]) r(x, y, w, 2, '#1a0c08');   // 裂痕
+    if (!dead) BGX.glow(g, 62, 53, 17 + (S.flash ? 8 : 0), '#ff9a34', t >= T.cool ? 0.3 * (1 - sg(T.cool, T.rise)) : 0.38);
+  },
+  draw(S) {
+    const g = S.g, T = Forge217.T, t = S.t, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c); if (!g) return;
+    const sg = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), dead = !S.ok && t >= T.cool, up = S.ok ? sg(T.rise, T.end - 0.05) : 0;
+    g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
+    try {
+      if (S.shake > 0.3) g.translate(0, Math.round(S.shake) % 2 ? 1 : 0);
+      g.drawImage(Forge217.room(), 0, 0);
+      // 爐火
+      const f = Math.floor(t * 9), hi = dead ? 0.45 : 1;
+      r(87, 46, 21, 9, '#a8300e'); for (let i = 0; i < 7; i++) { const h = (3 + ((f * 5 + i * 7) % 6)) * hi; r(87 + i * 3, 52 - h, 3, h + 2, '#f06a1c'); r(88 + i * 3, 53 - h * 0.6, 1, h * 0.6 + 1, '#ffd060'); }
+      BGX.glow(g, 97, 46, dead ? 20 : 30, '#ff7a28', dead ? 0.16 : 0.34 + 0.05 * Math.sin(t * 9));
+      if (!up) Forge217.man(g, S, () => Forge217.anvil(g, S, sg, dead)); else Forge217.anvil(g, S, sg, dead);
+      if (S.flash) { r(54, 51, 17, 1, '#fff6d0'); r(62, 44, 1, 14, '#fff6d0'); r(59, 49, 7, 5, '#fffbe8'); for (const [x, y] of [[57, 46], [67, 46], [58, 55], [68, 55]]) r(x, y, 1, 1, '#ffd060'); }
+      if (dead) {
+        g.globalAlpha = 0.3 * sg(T.cool, T.cool + 0.4); r(0, -1, 114, 74, '#0c1018'); g.globalAlpha = 1;   // 火光弱了，房間暗下來
+        if (t > T.cool + 0.45) { const y = 33 + Math.min(3, Math.floor((t - T.cool - 0.45) * 5)) * 2; r(42, y, 4, 4, '#8cc4dc'); r(42, y - 2, 2, 2, '#c8e8f4'); }   // 一滴汗
+      }
+      if (dead && S.off) S.off[2](8, S.off[0], S.off[1]);
+      // 升起來：房間暗下去，後面是光，冶煉師在旁邊舉手
+      if (up) {
+        g.globalAlpha = 0.62 * up; r(0, -1, 114, 74, '#140a06'); g.globalAlpha = 1;
+        const cx = 62 + up * 16, cy = 53 - up * 28, big = up < 0.35 ? 1 : 2, z = 16 * big + (up > 0.35 && up < 0.7 ? 3 : 0);
+        Forge217.rays(g, S, 78, 25, up);
+        Forge217.man(g, S);
+        BGX.glow(g, cx, cy, 20 + up * 6, PX.shade((TIERS[S.tier] || TIERS[1]).color, 0.45), 0.6 * up);
+        g.drawImage(S.cold, 0, 0, 16, 16, Math.round(cx - z / 2), Math.round(cy - z / 2 + (S.done ? Math.sin(t * 2.4) : 0)), z, z);
+        const N = 3 + S.tier; for (let i = 0; i < N; i++) { const k = (t * 0.9 + i * 0.618) % 1, a = i * 2.4 + Math.floor(t * 0.9 + i * 0.618) * 1.7, x = 78 + Math.cos(a) * (21 + (i % 3) * 5), y = 25 + Math.sin(a) * (14 + (i % 2) * 5); if (k > 0.5) continue; r(x, y, 1, 1, '#ffffff'); if (k > 0.12 && k < 0.38) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); r(x, y, 1, 1, '#ffffff'); } }
+      }
+      for (const p of S.parts) {
+        if (p.t < 0) continue; const k = p.t / p.d;
+        if (p.k === 's') r(p.x, p.y, 1, 1, k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a');
+        else { g.globalAlpha = 0.55 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; }
+      }
+    } catch (e) { Dbg.err(e, 'v217forge'); } finally { g.restore(); }
+  },
+  // ---------- 字和按鈕 ----------
+  slot(k) { return { w: 'weapon', a: 'armor', t: 'trinket' }[k]; },
+  html(S) {
+    const wn = Auto217.name(S.who), nm = U.esc(S.d.name), w = S.re ? '重鍛' : '打造';
+    const res = S.ok ? `<p class="fg217-by">${wn}${S.re ? '重鍛好了' : '打好了'}</p><div class="fg217-n"><b>${nm}</b>${Tier.badge(S.tier)}</div>
+        ${Shop39.rows(Forge217.slot(S.k), S.d, '')}${S.more.map((x) => `<p class="fg217-m">${U.esc(x)}</p>`).join('')}`
+      : `<p class="fg217-by">${wn}沒能${S.re ? '重鍛好' : '打成'}</p><div class="fg217-n"><b>${nm}</b></div>
+        <div class="fg217-u"><i>用掉了</i>${S.used.map(([k, n]) => `<span>${k === 'money' ? '' : Forge.icon(k)}${k === 'money' ? `${U.n(n)} 文` : `${Forge.name(k)} ${n}`}</span>`).join('')}</div>
+        ${S.back ? '<p class="fg217-m">還好礦石一塊都沒少</p>' : ''}${S.re ? '<p class="fg217-m">裝備沒有壞</p>' : ''}<p class="fg217-h">${S.p > S.p0 ? '下次會更有把握，成功率' : '這次運氣不好，成功率還是'} <b>${S.p}%</b></p>`;
+    return `<div class="fg217-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><div class="fg217-rib"><b>${w}${S.ok ? '成功' : '失敗'}</b></div></div><div class="fg217-low"><div class="fg217-res" aria-live="polite">${res}</div><p class="fg217-wait">${wn}正在${S.re ? '重鍛' : '打'}「${U.esc(S.base || S.d.name)}」<small>點一下直接看結果</small></p></div>`;
+  },
+  close(fn) { return () => { Forge217.cur = null; cancelAnimationFrame(Forge217.raf); UI.closeModal(); if (fn) fn(); }; },
+  btns(S) {
+    if (!S.ok) return [{ text: '返回', keep: true, fn: Forge217.close(S.home) }, { text: S.lack ? '材料不夠' : '再打一次', cls: 'primary', keep: true, disabled: !!S.lack, fn: Forge217.close(S.again) }];
+    const slot = Forge217.slot(S.k), who = Wear217.who(slot, S.vid);
+    return who.length && Wear217.spare(slot, S.vid) > 0 ? [{ text: '先收著', keep: true, fn: Forge217.close() }, { text: '選人裝備', cls: 'primary', keep: true, fn: Forge217.close(() => Wear217.ask(slot, S.vid, '')) }] : [{ text: S.re ? '好' : '收進庫房', cls: 'primary', keep: true, fn: Forge217.close() }];
+  },
+};
+// 冶煉師的兩隻手（Pose39.ops 會叫這一段）：掄錘的那隻記在後層，等鐵砧、裝備、錘子都畫好再疊上去
+POSE39_MOTIONS.forge217 = (d) => {
+  const p = Forge217.cp; d.armTo('L', p.l[0], p.l[1]);
+  d.back(() => { const h = d.armTo('R', p.h[0], p.h[1]); Forge217.hand = [h.x, h.y]; });
+};
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (e) => { if (Forge217.playing()) Forge217.tap(e); }, true);
+  document.addEventListener('keydown', (e) => { if (['Enter', ' ', 'Escape'].includes(e.key) && Forge217.playing()) Forge217.tap(e); }, true);
+}
+if (typeof window !== 'undefined') Object.assign(window, { Forge217 });

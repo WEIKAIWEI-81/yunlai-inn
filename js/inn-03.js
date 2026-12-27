@@ -328,7 +328,7 @@ const Brew = {
   },
   switchHTML() {
     const sub = UI.makeSub === 'brew' ? 'brew' : 'cook', kn = BREWS.filter(f => Brew.known(f.id)).length;
-    return `<div class="make-sub"><button class="btn sm ${sub === 'cook' ? 'primary' : ''}" data-act="makeSub" data-v="cook">菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}</button><button class="btn sm ${sub === 'brew' ? 'primary' : ''}" data-act="makeSub" data-v="brew">藥方 ${kn}/${BREWS.length}</button></div>`;
+    return `<div class="make-sub"><button class="btn sm ${sub === 'cook' ? 'on' : ''}" data-act="makeSub" data-v="cook">菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}</button><button class="btn sm ${sub === 'brew' ? 'on' : ''}" data-act="makeSub" data-v="brew">藥方 ${kn}/${BREWS.length}</button></div>`;
   },
 };
 
@@ -535,7 +535,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         const nm = (L) => L.map(x => Brew.name(x.k) + (x.lack > 1 ? `×${x.lack}` : '')).join('、');
         if (!r.can.length && !r.no.length) { UI.toast('材料都有了'); return; }
         if (r.cost < 0) { UI.toast('銀兩不足！', 'bad'); return; }
-        if (r.can.length) Act180.done('in_goods'), UI.toast(`買了${nm(r.can)}，花了 ${r.cost} 文${r.no.length ? `。${nm(r.no)}今天買不到` : ''}`, r.no.length ? 'bad' : 'good');
+        if (r.can.length) Act180.done('in_goods'), UI.toast(`買了${nm(r.can)}，花了 ${U.n(r.cost)} 文${r.no.length ? `。${nm(r.no)}今天買不到` : ''}`, r.no.length ? 'bad' : 'good');
         else UI.toast(`${nm(r.no)}今天買不到`, 'bad');
         UI.renderTop(); UI.renderTabBody(); return;
       }
@@ -842,7 +842,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   UI.onAct('buyGear39', function (a, ds, _el, next) {
     if (a === 'buyGear39') {
       const x = G.market && G.market.gear39;
-      if (Shop39.buyMerchant()) { UI.toast(`向行商買下了「${Shop39.defs[x.kind]()[x.id].name}」`, 'good'); UI.renderTop(); UI.renderTabBody(); }
+      if (Shop39.buyMerchant()) Wear217.bought(x.kind, x.id, `向行商買下了「${Shop39.defs[x.kind]()[x.id].name}」`);   // v217
       else UI.toast('銀兩不足！', 'bad');
       return;
     }
@@ -1245,7 +1245,15 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       // v183：停下來兩秒多就收起來，不然會蓋住清單右邊的數字和 +10 按鈕；再捲就會出來
       b.classList.toggle('show', Top44.mobile() && !covered && y > 260 && Date.now() - Top44.at < 2400);
     },
-    at: 0,
+    at: 0, y0: 0, t1: 0,
+    // v217：一口氣捲超過大半個畫面才出現（「到最下面」那顆也照這個算）。只挪一點點多半是要按某一顆按鈕，
+    //   原本一捲就跳出來，剛好蓋在右邊的「打造」「交談」上，會按錯
+    mark() {
+      const y = window.scrollY || document.documentElement.scrollTop || 0, t = Date.now();
+      if (t - Top44.t1 > 350) Top44.y0 = y;
+      Top44.t1 = t;
+      if (Math.abs(y - Top44.y0) > window.innerHeight * 0.7) Top44.at = t;
+    },
     install() {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'top44'; b.setAttribute('aria-label', '回到最上面'); b.innerHTML = '<i></i>';
@@ -1256,7 +1264,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       });
       document.body.appendChild(b); Top44.el = b;
       window.Top44 = Top44;
-      window.addEventListener('scroll', () => { Top44.at = Date.now(); Top44.sync(); }, { passive: true });
+      window.addEventListener('scroll', () => { Top44.mark(); Top44.sync(); if (window.Bot114) Bot114.sync(); }, { passive: true });
       window.addEventListener('resize', Top44.sync);
       setInterval(Top44.sync, 500);
     },
@@ -1353,6 +1361,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         btn.setAttribute('aria-label', isOpen ? '收起' : '展開'); btn.title = isOpen ? '收起' : '展開';
       });
       Fold44.sort(root);
+      StoryGo217.put(root);   // v217：最上面一排「主線、支線……」，點了捲過去
     },
     // v183：還在走的支線排前面，走完的收在後面（原本混在一起，要捲過一長串走完的才看得到還在走的）
     sort(root) {

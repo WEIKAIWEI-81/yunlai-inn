@@ -491,14 +491,14 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('UI.autoJobs', 'stage', function () {
       const out = aj0.apply(this, arguments);
       if (Stage.on()) for (const id of State.joined()) {
-        if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform' || (G.companions[id].job === 'rest' && Tired115.due(id))) continue;   // 做滿五天、正在休息的人不拉去表演
+        if (!Stage.can(id) || !State.available(id) || G.companions[id].job === 'perform' || (G.companions[id].job === 'rest' && Rest217.no(id))) continue;   // 做滿五天、太累、玩家選了要休息的人不拉去表演
         if (State.jobCount('perform') >= State.jobMax('perform')) break;
         // v200：原本的崗位會空掉的話（柳如煙常常先被排去櫃檯），從休息的人裡挑一位補上；補不到就不拉這個人
         const j0 = G.companions[id].job, empty = () => STAFF_JOBS.includes(j0) && !State.jobCount(j0);
         let sub = null; G.companions[id].job = 'perform';
         if (empty()) {
           const at = JOBS[j0].attr;
-          sub = State.joined().filter(x => State.available(x) && G.companions[x].job === 'rest' && !Tired115.due(x) && !Stage.can(x) && Ops.staPct(x) >= 0.25)
+          sub = State.joined().filter(x => State.available(x) && G.companions[x].job === 'rest' && !Rest217.no(x) && !Stage.can(x))
             .sort((a, b) => Ops.autoScore(b, at) - Ops.autoScore(a, at))[0] || null;
           if (sub) { G.companions[sub].job = j0; Ops.stamp(sub); }
         }

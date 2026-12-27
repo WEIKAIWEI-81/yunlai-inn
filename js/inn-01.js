@@ -69,7 +69,7 @@ const Fanfare = {
     const r = typeof RECIPE !== 'undefined' && RECIPE[rid];
     if (!r || !Fanfare.live()) return;
     Fanfare.once(`dish:${rid}`, { kind: 'dish', rid, title: '學會新菜', name: r.name,
-      sub: `${r.cuisine}・${r.cat}・${'★'.repeat(r.tier)}　售價 ${r.price} 文`,
+      sub: `${r.cuisine}・${r.cat}・${'★'.repeat(r.tier)}　售價 ${U.n(r.price)} 文`,
       desc: `${(r.tags || []).join('、')}口味。用料：${Object.keys(r.ing).map(k => INGREDIENTS[k].name + (r.ing[k] > 1 ? '×' + r.ing[k] : '')).join('、')}` });
   },
   // v161（作者 2026-12-20）：配出新藥方也跟學會新菜一樣跳出來（inn-03 的 Brew.tryMix 呼叫）
@@ -166,6 +166,8 @@ const Ops = {
     const late = typeof Sim !== 'undefined' && Sim.lateOf && ['cook', 'waiter', 'desk', 'cleaner'].includes(j) ? Sim.lateOf(id) : 0;
     return `<span class="jt161 jt-${j}" style="--jc:${OPS_JOB_COLOR[j] || '#8a7a5a'}">${ic}${txt}${late ? `<small>${Ops.lateText(late)}</small>` : ''}</span>`;
   },
+  // 挑人卡上的體力：字、橫條、數字（排班、採集、冒險隊共用）
+  staHTML(id) { const c = G.companions[id]; return `<span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>`; },
   // v161：睡到中午才下樓的人，幾點上工（Sim.lateOf 回傳一天中的分鐘）
   lateText(t) { return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}上工`; },
   showTip(el) {
@@ -250,7 +252,7 @@ const Ops = {
     const rows = ids.map(id => {
       const c = G.companions[id], here = c.job === job;
       return `<button class="chef-card ops-pick ${id === cur ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${job}" data-rep="${cur || ''}">${Ops.pt(id, 4)}<div class="pk181"><div class="pk181-h"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><span class="pk181-j">${Ops.jobTag(id)}${!['cook', 'waiter', 'desk', 'cleaner'].includes(c.job) && ['cook', 'waiter', 'desk', 'cleaner'].includes(job) && Sim.lateOf(id) ? `<span class="late161t">${Ops.lateText(Sim.lateOf(id))}</span>` : ''}</span></div>
-        <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span><span class="pk181-s">體力 ${UI.bar(c.stamina, State.maxSta(id), Ops.staPct(id) < 0.4 ? 'red' : 'green')} <i>${Math.round(c.stamina)}</i></span>${Tired115.tag(id, true)}${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
+        <div class="sub"><span class="pk181-a">${ATTRS[attr] || ''} <b>${Math.round(val(id) * 10)}</b></span>${Ops.staHTML(id)}${Tired115.tag(id, true)}${Ops.fatigue(id) < 1 ? `<span class="red">手腳慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%</span>` : ''}</div></div></button>`;
     }).join('');
     const hint = cur ? `選一個人換下${U.esc(State.name(cur))}。` : full ? `名額已滿：新排進來的人會把最早排進去的${U.esc(State.name(occ[0]))}擠去休息。` : '選一個人排進這個位置。';
     const btns = [{ text: '返回', keep: true, fn: () => Ops.afterAssign() }];
@@ -292,13 +294,15 @@ const Ops = {
   openBoard() {
     Ops.inModal = true;
     UI.modal(`<h2>位置安排</h2><p class="hint">點格子換人、點休息的人排工作。名額滿了，後排進來的人會擠掉最早排的。</p>${Ops.boardHTML()}`,
-      [{ text: '自動安排', fn: () => { UI.autoJobs(); Ops.openBoard(); }, keep: true }, { text: '完成', cls: 'primary' }], { wide: true, onClose: Ops.leave });
+      [{ text: '自動安排', fn: () => Rest217.open(() => Ops.openBoard()), keep: true }, { text: '完成', cls: 'primary' }], { wide: true, onClose: Ops.leave });
   },
 
   // —— 自動安排的排序（需求 7）：能力 × 手腳快慢，體力高的優先；太累的先讓他休息 ——
   autoScore(id, attr) { const p = Ops.staPct(id); return (G.companions[id].attr[attr] || 0) * Ops.fatigue(id) * (p < 0.4 ? 0.6 : 1) + p * 12; },
   autoPool(ids) {
-    let ok = ids.filter(id => Ops.staPct(id) >= 0.25);
+    const R = Rest217.st();   // v217：今天選過誰要休息，就照玩家選的（體力太低的還是一定休息）
+    let ok = ids.filter(id => Ops.staPct(id) >= 0.25 && !(R && R.includes(id)));
+    if (R) return ok.sort((a, b) => Ops.staPct(b) - Ops.staPct(a));
     // 做滿五天的人先休息；人手不夠開店時，從連做天數少的開始留下來
     const due = ok.filter(id => Tired115.due(id)).sort((a, b) => Tired115.run(a) - Tired115.run(b) || Ops.staPct(b) - Ops.staPct(a));
     if (due.length) { ok = ok.filter(id => !Tired115.due(id)); while (due.length && ok.length < Math.max(3, State.staffNeed())) ok.push(due.shift()); }
@@ -395,6 +399,7 @@ const Ops = {
   },
   // —— 手機版：把訊息欄搬進遊戲畫面 ——
   MQ: '(max-width: 760px) and (orientation: portrait), (max-width: 600px)',
+  LQ: '(orientation: landscape) and (max-height: 540px)',   // 手機橫著拿（紀錄條留在遊戲畫面下面，點了往上展開）
   layout() {
     if (typeof document === 'undefined' || !window.matchMedia) return;
     const m = window.matchMedia(Ops.MQ).matches;
@@ -403,6 +408,7 @@ const Ops = {
     document.body.classList.toggle('ops-m', m);
     if (m && feed.parentNode !== wrap) wrap.appendChild(feed);
     else if (!m && feed.parentNode !== col) { col.appendChild(feed); feed.classList.remove('open'); }
+    else if (!m && !window.matchMedia(Ops.LQ).matches) feed.classList.remove('open');
     Ops.ensureDom();
   },
 };
@@ -434,10 +440,6 @@ const Ops = {
       const n = BizGrow.add(id, k, U.randInt(OPS_SPARK.n[0], OPS_SPARK.n[1]));   // v192：越接近上限長越慢
       if (Caps.disp(n) <= 0) continue;
       Ops.sparks.push({ id, k, n, job: jobs[id] });
-    }
-    if (Ops.sparks.length && Fanfare.dom() && typeof UI !== 'undefined' && UI.toast) {
-      const list = Ops.sparks;
-      setTimeout(() => { for (const s of list) UI.toast(`✦ ${State.name(s.id)}${JOBS[s.job].name}時靈光一閃：${ATTRS[s.k]} +${Caps.disp(s.n)}`, 'good'); }, 400);
     }
     BizGrow.flush();
     return out;
@@ -560,7 +562,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 
   // 手機：點疊在畫面上的訊息欄可以展開／收起
   document.addEventListener('click', (e) => {
-    if (!document.body.classList.contains('ops-m')) return;
+    if (!document.body.classList.contains('ops-m') && !(window.matchMedia && window.matchMedia(Ops.LQ).matches)) return;   // v217：橫著拿也可以
     const f = e.target.closest && e.target.closest('#feed');
     if (f && !e.target.closest('[data-act]')) { f.classList.toggle('open'); if (!f.classList.contains('open')) { const lg = f.querySelector('.feed-log'); f.scrollTop = lg ? f.scrollHeight : 0; } }
   });
@@ -737,7 +739,7 @@ const Delve = {
     }
     G.stats.delves = (G.stats.delves || 0) + 1;
     const names = ids.map(id => State.name(id)).join('、');
-    const loot = Object.keys(got).map(k => k === '文' ? `${got[k]} 文` : k === '石材' || k === '魄' ? `${k} +${got[k]}` : /^古玩/.test(k) ? k : `${k}×${got[k]}`).join('、');
+    const loot = Object.keys(got).map(k => k === '文' ? `${U.n(got[k])} 文` : k === '石材' || k === '魄' ? `${k} +${got[k]}` : /^古玩/.test(k) ? k : `${k}×${got[k]}`).join('、');
     const head = { win: '滿載而歸', part: '小有收穫', fail: '鎩羽而歸' }[res];
     const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : dug ? '' : '，兩手空空'}${dug ? `，還照著藏寶圖挖出一只木箱：${dug.join('、')}` : ''}${exp ? `；每人經驗 +${exp}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
     if (typeof Journal !== 'undefined') Journal.add('🗡', text);
@@ -791,14 +793,15 @@ const Delve = {
     const cards = cands.map(id => {
       const c = G.companions[id], on = D.ids.includes(id), tired = c.stamina < DELVE.minSta;
       const sc = Skills.school(id);
-      return `<button class="chef-card dv-card ${on ? 'on' : ''}" data-act="dvToggle" data-id="${id}" ${tired && !on ? 'disabled' : ''}><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div><b>${U.esc(State.name(id))}</b> <span class="lv">Lv ${State.lv(id)}</span><div class="sub">${SCHOOL_NAME[sc] || ''}${Delve.isHealer(id) ? '・能療傷' : ''}</div><div class="sub ${tired ? 'red' : ''}">體力 ${Math.round(c.stamina)}${tired ? '（太累了）' : ''}・${Ops.jobTag(id)}</div></div></button>`;
+      return `<button class="chef-card dv-card ${on ? 'on' : ''}" data-act="dvToggle" data-id="${id}" ${tired && !on ? 'disabled' : ''}><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div class="pk181"><div class="pk181-h"><b>${U.esc(State.name(id))}</b><span class="lv">Lv ${State.lv(id)}</span><span class="pk181-j">${Ops.jobTag(id)}</span></div>
+        <div class="sub"><span class="pk181-a">${SCHOOL_NAME[sc] || ''}${Delve.isHealer(id) ? '・能療傷' : ''}</span>${Ops.staHTML(id)}${tired ? '<span class="red">太累了</span>' : ''}</div></div></button>`;
     }).join('');
     const p = D.ids.length >= 2 ? Delve.odds(D.area, D.fi, D.ids) : 0;
     UI.modal(`<h2>🗡 冒險隊${D.slot != null ? '・調整' : '・編隊'}</h2>
       <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${Oddity.maps().some(m => m.a === a) ? '🗺 ' : ''}${DUNGEONS[a].name}</button>`).join('')}</div>
       <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${Oddity.has(D.area, i) ? '🗺 ' : ''}${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
       <p class="hint">${f.desc || ''}<br>選 2～${max} 人（少掌櫃要顧店）。每人體力 -${Delve.cost(D.area, D.fi)}；隊伍的等級、戰鬥系人數、有沒有人能療傷、兵器，都會影響成敗。</p>
-      ${Rest166.chip(all)}<div class="chef-list">${cards || `<p class="hint">${Rest166.on ? '沒有在休息的夥計' : '沒有可以派出去的夥計'}</p>`}</div>
+      ${Rest166.chip(all, '<button class="fchip" data-act="dv217">幫我挑</button>')}<div class="chef-list pk181-l">${cards || `<p class="hint">${Rest166.on ? '沒有在休息的夥計' : '沒有可以派出去的夥計'}</p>`}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : '　（至少兩人）'}</div>`,
     [{ text: '取消' }, { text: D.ids.length < 2 ? '至少選兩人' : '出發', cls: 'primary', disabled: D.ids.length < 2, keep: true, fn: () => {
       if (D.ids.length < 2) { UI.toast('一隊至少要兩個人', 'bad'); return; }
@@ -895,7 +898,7 @@ const Oddity = {
     if (kind === 'curio') t = `鋤頭噹的一聲磕著了硬東西，是一件古玩「${State.addCurio(U.pick(['herbgourd', 'lacquer', 'windchime', 'oldcoin', 'chessjade']))}」`;
     if (kind === 'stone') { const n = U.randInt(4, 8); G.stone += n; t = `田埂下挖出幾塊上好的青石（石材 +${n}）`; }
     if (kind === 'seed') { State.giveSeed('huiguang', 1); t = `菜葉底下藏著一顆會發光的種子（${FARM.seedName.huiguang}×1）`; }
-    if (!t) { const n = U.randInt(6, 18) * 10; G.money += n; t = `土裡挖出一只前人埋的錢罐（${n} 文）`; }
+    if (!t) { const n = U.randInt(6, 18) * 10; G.money += n; t = `土裡挖出一只前人埋的錢罐（${U.n(n)} 文）`; }
     G.stats.oddities = (G.stats.oddities || 0) + 1;
     if (typeof Journal !== 'undefined') Journal.add('🌱', '田園奇遇：' + t);
     return t;
@@ -913,7 +916,7 @@ const Oddity = {
     got.push(`古玩「${run ? Explore.gCurio(cid, true) : State.addCurio(cid, true)}」`);
     const n = Math.round(U.randInt(60, 120) * lvPow((A && A.floors[fi] && A.floors[fi].lv) || 1));
     if (run) Explore.gMoney(n); else G.money += n;
-    got.push(`${n} 文`);
+    got.push(`${U.n(n)} 文`);
     if (Math.random() < 0.3) got.push(run ? Explore.gTreasureTool() : State.treasureTool());
     return got;
   },
@@ -1110,7 +1113,7 @@ const Kid = {
       const d = Kid.def(o); if (!d) return '';
       const sold = o.left <= 0, has = d.want ? G.curios.includes(d.want) : true;
       const price = d.want ? `要「<b class="${has ? 'g' : 'red'}">${CURIOS[d.want].name}</b>」` : `古玩價值 <b>${d.cost}</b>`;
-      const btn = sold ? '<small>換走了</small>' : d.want ? `<button class="btn sm primary" data-act="kidTrade" data-i="${i}" ${has ? '' : 'disabled'}>交換</button>` : `<button class="btn sm ${Kid.sel === i ? 'primary' : ''}" data-act="kidSel" data-i="${i}">${Kid.sel === i ? '挑古玩中' : '交換'}</button>`;
+      const btn = sold ? '<small>換走了</small>' : d.want ? `<button class="btn sm primary" data-act="kidTrade" data-i="${i}" ${has ? '' : 'disabled'}>交換</button>` : `<button class="btn sm ${Kid.sel === i ? 'on' : ''}" data-act="kidSel" data-i="${i}">${Kid.sel === i ? '挑古玩中' : '交換'}</button>`;
       return `<div class="shop-item kid-item ${d.timed ? 'timed' : ''} ${sold ? 'sold' : ''}"><div><b>${d.name()}</b>${d.timed ? '<span class="kid-tag">即期</span>' : ''}<small>${price}${d.desc ? `・${d.desc}` : ''}${!d.timed && o.left > 1 ? `・剩 ${o.left}` : ''}</small></div>${btn}</div>`;
     }).join('');
     let payHTML = '';
@@ -1365,7 +1368,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       try { return eb0.apply(this, arguments); } finally { Delve.clear(); Delve.report = []; }
     }, Game);
     const ss0 = Layers.below('UI.showSummary', 'v25party', UI);
-    Layers.add('UI.showSummary', 'v25party', function (s, extra, onClose) { return ss0.call(this, s, Delve.reportHTML() + (s && s.showBill ? `<div class="rumor">🎭 說書留客，多賣了 ${s.showBill} 文的小菜。</div>` : '') + (extra || ''), onClose); }, UI);
+    Layers.add('UI.showSummary', 'v25party', function (s, extra, onClose) { return ss0.call(this, s, Delve.reportHTML() + (s && s.showBill ? `<div class="rumor">🎭 說書留客，多賣了 ${U.n(s.showBill)} 文的小菜。</div>` : '') + (extra || ''), onClose); }, UI);
     const rd0 = Layers.below('Game.restDay', 'v25party', Game);
     Layers.add('Game.restDay', 'v25party', function () {
       Delve.resolveAll();
@@ -1557,7 +1560,7 @@ const Kitchen = {
     const m = G.market; if (!m || !m.merchant || !m.kit) return '';
     const rows = DUEL_KIT_ORDER.filter(k => m.kit[k] != null).map(k => {
       const d = DUEL_KIT[k];
-      return `<div class="shop-item"><span class="kit-ico">${d.icon}</span><div><b>踢館道具・${d.name}</b><small>${d.desc}・剩 ${m.kit[k]} 件・持有 ${Duel.kitN(k)}</small></div><button class="btn sm" data-act="buyKit" data-id="${k}" ${m.kit[k] <= 0 || G.money < d.price ? 'disabled' : ''}>${d.price} 文</button></div>`;
+      return `<div class="shop-item"><span class="kit-ico">${d.icon}</span><div><b>踢館道具・${d.name}</b><small>${d.desc}・剩 ${m.kit[k]} 件・持有 ${Duel.kitN(k)}</small></div><button class="btn sm" data-act="buyKit" data-id="${k}" ${m.kit[k] <= 0 || G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
     }).join('');
     return rows ? `<h3 class="merchant">行商・踢館用的臨場道具<small>料理踢館時，每道菜可以用一件</small></h3><div class="shop-list">${rows}</div>` : '';
   },
@@ -1646,7 +1649,7 @@ const Wanderer = {
     if (won) {
       G.dungeon.flags.qwWon = G.day;
       G.money += sp.reward.money; G.rep += sp.reward.rep;
-      const got = [`${sp.reward.money} 文`, `名聲 +${sp.reward.rep}`];
+      const got = [`${U.n(sp.reward.money)} 文`, `名聲 +${sp.reward.rep}`];
       if (State.gainTool(sp.reward.tool)) got.push(`道具「${TOOLS[sp.reward.tool].name}」`);
       for (const k in sp.reward.kit) got.push(Duel.giveKit(k, sp.reward.kit[k]));
       lines.push(

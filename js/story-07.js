@@ -170,7 +170,7 @@ const Travel52 = {
   rewardOf(c) { return NC52_REWARD[c.key] || { aff: 2, exp: 100 }; },
   rewardText(c) {
     const R = Travel52.rewardOf(c), got = [];
-    if (R.money) got.push(`${R.money} 文`);
+    if (R.money) got.push(`${U.n(R.money)} 文`);
     if (R.item && INGREDIENTS[R.item[0]]) got.push(`${INGREDIENTS[R.item[0]].name} ×${R.item[1]}`);
     if (R.exp) got.push(`經驗 +${R.exp}`);
     got.push(`${Travel52.names(c.ids)}好感 +${R.aff}`);
@@ -961,8 +961,9 @@ R52.install();
             const lines = [], segs = [];
             for (const [id, k] of due) { const s = [...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id)]; segs.push(s); lines.push(...s); }
             if (segs.length > 1) lines.segs = segs;   // v141：同一晚好幾位上門，客棧畫面一位一位演，中間轉場（ui-06 的 Play140.segs）
-            const held = Hint100.snap();   // v216：上門的人讓支線開始或往前走的，接著提示下一步
-            return UI.dialog(Seen197.s(lines, 'nr:' + due.map((d) => d.join('-')).join('+')), () => {
+            const held = Hint100.snap(), key = 'nr:' + due.map((d) => d.join('-')).join('+');   // v216：上門的人讓支線開始或往前走的，接著提示下一步
+            Fit190.eve(lines, key);
+            return UI.dialog(Seen197.s(lines, key), () => {
               for (const [id] of due) { try { R52.join(id); } catch (e) { console.error(e); } }
               try { UI.renderTop(); } catch (e) { Dbg.err(e); }
               return Hint100.now(held, () => tn0.apply(self, args));

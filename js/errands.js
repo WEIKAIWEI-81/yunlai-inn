@@ -33,7 +33,7 @@ const ER = {
     if (o.aff) for (const [id, n] of o.aff) { const c = G.companions[id]; if (c) Aff.add(c, n); }
     if (o.relic) for (const [id, n] of o.relic) out.push(Regret.give(id, n));
     if (o.tool) { State.gainTool(o.tool); out.push(`職業道具「${TOOLS[o.tool].name}」`); }
-    if (o.money) { G.money += o.money; out.push(`${o.money} 文`); }
+    if (o.money) { G.money += o.money; out.push(`${U.n(o.money)} 文`); }
     return ['narr', `（得到：${out.join('、')}）`];
   },
 };

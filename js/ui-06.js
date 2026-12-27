@@ -332,17 +332,17 @@ const MenuBuy128 = {
     const rows = list.map(x => {
       const tail = x.can <= 0 ? '<small class="b49-no">今天買不到</small>'
         : x.can < x.lack ? `<small class="b49-no">行商只剩 ${x.can} 份，買得到 ${x.can}</small>`
-        : `<small class="b49-buy">${x.rare ? '行商・' : ''}${x.price} 文一份，共 ${x.price * x.can} 文</small>`;
+        : `<small class="b49-buy">${x.rare ? '行商・' : ''}${U.n(x.price)} 文一份，共 ${(x.price * x.can).toLocaleString()} 文</small>`;
       return `<li class="lack">${typeof iconImg === 'function' ? iconImg(x.k, 22) : ''}<span>${U.esc(MenuBuy128.nm(x.k))}</span><span class="b49-q">缺 ${x.lack}・庫存 ${(G.stock && G.stock[x.k]) || 0}</span>${tail}</li>`;
     }).join('');
-    const quick = MenuBuy128.QUICK.map(q => `<button class="btn sm ${q === n ? 'primary' : ''}" data-act="mb128set" data-n="${q}">${q} 份</button>`).join('');
-    const go = !list.length ? '材料都夠了' : !some ? '今天都買不到' : !rich ? '銀兩不足' : `買下（${cost} 文）`;
+    const quick = MenuBuy128.QUICK.map(q => `<button class="btn sm ${q === n ? 'on' : ''}" data-act="mb128set" data-n="${q}">${q} 份</button>`).join('');
+    const go = !list.length ? '材料都夠了' : !some ? '今天都買不到' : !rich ? '銀兩不足' : `買下（${cost.toLocaleString()} 文）`;
     return `<div class="b49-head"><div><b>今日菜單 ${G.menu.length} 道菜</b><small>預估今天大約 ${est} 桌客人</small></div></div>
       <div class="b49-step"><span>每道備幾份</span><button class="btn b49-pm" data-act="mb128n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="少一份">－</button><b class="b49-n">${n}</b><button class="btn b49-pm" data-act="mb128n" data-d="1" ${n >= MenuBuy128.MAX ? 'disabled' : ''} aria-label="多一份">＋</button></div>
       <div class="mb128-quick">${quick}</div>
       ${list.length ? `<ul class="b49-ing">${rows}</ul>` : '<p class="b49-note">每道菜都夠做這麼多份了。</p>'}
       ${some && !rich ? `<p class="b49-note bad">銀兩不夠買齊，把份數調少一點。</p>` : ''}
-      <p class="b49-sum ${some && !rich ? 'bad' : ''}">合計 <b>${cost}</b> 文<small>持有 ${MenuBuy128.money()} 文</small></p>
+      <p class="b49-sum ${some && !rich ? 'bad' : ''}">合計 <b>${cost.toLocaleString()}</b> 文<small>持有 ${MenuBuy128.money().toLocaleString()} 文</small></p>
       <button class="btn primary b49-go" data-act="mb128go" ${some && rich ? '' : 'disabled'}>${go}</button>${MenuBuy128.autoHTML()}`;
   },
   // ---------- 每天自動買（v192auto） ----------
@@ -353,9 +353,9 @@ const MenuBuy128 = {
   },
   autoHTML() {
     const A = MenuBuy128.auto();
-    const tog = `<div class="ab192-row"><b>每天自動買</b><span class="s43-seg"><button class="btn sm ${A.on ? '' : 'primary'}" data-act="ab192" data-v="off" aria-pressed="${!A.on}">關</button><button class="btn sm ${A.on ? 'primary' : ''}" data-act="ab192" data-v="on" aria-pressed="${A.on}">開</button></span></div>`;
+    const tog = `<div class="ab192-row"><b>每天自動買</b><span class="s43-seg"><button class="btn sm ${A.on ? '' : 'on'}" data-act="ab192" data-v="off" aria-pressed="${!A.on}">關</button><button class="btn sm ${A.on ? 'on' : ''}" data-act="ab192" data-v="on" aria-pressed="${A.on}">開</button></span></div>`;
     if (!A.on) return `<div class="ab192">${tog}<p class="b49-note">打開以後，每天按「開門營業」時會自動把不足的材料買好。</p></div>`;
-    const quick = MenuBuy128.QUICK.map(q => `<button class="btn sm ${q === A.n ? 'primary' : ''}" data-act="ab192set" data-n="${q}">${q} 份</button>`).join('');
+    const quick = MenuBuy128.QUICK.map(q => `<button class="btn sm ${q === A.n ? 'on' : ''}" data-act="ab192set" data-n="${q}">${q} 份</button>`).join('');
     return `<div class="ab192 on">${tog}
       <div class="b49-step"><span>每道補到幾份</span><button class="btn b49-pm" data-act="ab192n" data-d="-1" ${A.n <= 1 ? 'disabled' : ''} aria-label="自動買少一份">－</button><b class="b49-n">${A.n}</b><button class="btn b49-pm" data-act="ab192n" data-d="1" ${A.n >= MenuBuy128.MAX ? 'disabled' : ''} aria-label="自動買多一份">＋</button></div>
       <div class="mb128-quick">${quick}</div>
@@ -392,21 +392,25 @@ const MenuBuy128 = {
     }
     return { buy, cost, poor, miss: [...miss] };
   },
-  // 按「開門營業」時呼叫：照設定買好，留一句話給今天的營業紀錄
-  runAuto() {
-    const A = MenuBuy128.auto();
-    if (!A.on || !G.menu || !G.menu.length) return;
-    const p = MenuBuy128.autoPlan(A.n), m0 = G.money;
+  // 照份數買好、扣錢。回傳 { paid: 花了多少, p: autoPlan 的結果 }
+  fill(n) {
+    const p = MenuBuy128.autoPlan(n), m0 = G.money;
     for (const k in p.buy) {
       if (G.market.prices && G.market.prices[k] != null) State.buy(k, p.buy[k]);
       else for (let i = 0; i < p.buy[k]; i++) UI.buyRare(k);
     }
-    const paid = m0 - G.money;
+    return { paid: m0 - G.money, p };
+  },
+  // 按「開門營業」時呼叫：照設定買好，留一句話給今天的營業紀錄
+  runAuto() {
+    const A = MenuBuy128.auto();
+    if (!A.on || !G.menu || !G.menu.length) return;
+    const { paid, p } = MenuBuy128.fill(A.n);
     // 提醒視窗按了取消再開一次門：前面買的錢加在一起寫
     const N = MenuBuy128.note && MenuBuy128.note.d === G.day ? MenuBuy128.note : (MenuBuy128.note = { d: G.day, paid: 0 });
     N.paid += paid;
     const t = [];
-    if (N.paid) t.push(`自動買了材料，花了 ${N.paid} 文。`);
+    if (N.paid) t.push(`自動買了材料，花了 ${U.n(N.paid)} 文。`);
     if (p.poor) t.push(N.paid ? `銀兩不夠，有的菜沒有補到 ${A.n} 份。` : '銀兩不夠，今天沒有自動買材料。');
     for (const [w, L] of [['今天不夠買', p.miss.filter(k => p.buy[k])], ['今天買不到', p.miss.filter(k => !p.buy[k])]]) if (L.length) t.push(`${L.map(k => MenuBuy128.nm(k)).join('、')}${w}。`);
     N.t = t.join('');
@@ -440,7 +444,7 @@ const MenuBuy128 = {
     if (!res) { MenuBuy128.redraw(); return; }
     UI.closeModal();
     Act180.done('in_goods');
-    UI.toast(`買好了，花了 ${res.cost} 文。${res.miss.length ? `${res.miss.join('、')}今天買不到。` : ''}`, 'good');
+    UI.toast(`買好了，花了 ${U.n(res.cost)} 文。${res.miss.length ? `${res.miss.join('、')}今天買不到。` : ''}`, 'good');
     UI.renderTop(); UI.renderTabBody(); if (UI.renderFeedPrep) UI.renderFeedPrep();
   },
 };
@@ -594,7 +598,7 @@ const Dex128 = {
   },
   ingText(x) {
     const I = INGREDIENTS[x];
-    return [I.price ? `市價約 ${I.price} 文` : '', I.xian ? '仙家食材' : (I.rare ? '行商偶爾會帶' : '')].filter(Boolean).join('・');
+    return [I.price ? `市價約 ${U.n(I.price)} 文` : '', I.xian ? '仙家食材' : (I.rare ? '行商偶爾會帶' : '')].filter(Boolean).join('・');
   },
   count(k) { const L = Dex128.list(k); return { have: L.filter(x => x.got).length, total: L.length }; },
   // 萬象之卷的五項（achieve.js 的 Collect2.items 直接用這個）
@@ -825,6 +829,8 @@ if (typeof window !== 'undefined') window.Dex128 = Dex128;
 //   所以兩顆按鈕跟著「滑鼠最近停過、可以捲動的那一塊」，貼在那一塊的右下角；還沒停過就用夜晚面板或分頁內容
 // ・開著彈出視窗時只管視窗裡面；離頂端超過 200 才有「往上」，離底部超過 200 才有「往下」
 // ・對話、慶祝畫面、戰鬥和探索畫面開著時不顯示；手機直式（Mob42.portrait）照舊用原本那兩顆
+// ・v217（2026-12-27 介面評測）：原本貼在內容的右下角，會蓋住「打造」「交談」「裝備」，變淡了也還點得到。
+//   面板或視窗下面（夜晚在上面）有固定的按鈕列、左邊又空著，就橫著放在那裡（bar）；沒有的話才貼右下角，停下來就收起來
 const Desk136 = {
   el: null, target: null, GAP: 200, at: 0,
   shown(id, cls) { const e = document.getElementById(id); return !!(e && e.classList.contains(cls || 'show')); },
@@ -852,6 +858,14 @@ const Desk136 = {
     const ov = document.getElementById('overlay');
     return !!(ov && ov.classList.contains('show') && !Desk136.shown('modal'));
   },
+  bar(t) {
+    const box = t.closest('.modal-box');
+    const b = box ? box.querySelector(':scope > .modal-btns') : t.closest('#panel') ? document.querySelector('#panel .actions') : null;
+    const r = b && b.getBoundingClientRect(); if (!r || r.height < 34 || r.top < 0 || r.bottom > window.innerHeight + 2) return null;
+    let x = r.right;
+    for (const e of b.children) { const q = e.getBoundingClientRect(); if (q.width) x = Math.min(x, q.left); }
+    return x - r.left >= 84 ? r : null;
+  },
   sync() {
     const b = Desk136.el; if (!b) return;
     const t = Desk136.blocked() ? null : Desk136.pick();
@@ -862,9 +876,12 @@ const Desk136 = {
     b.querySelector('.d136d').classList.toggle('off', !showD);
     b.classList.toggle('idle', Date.now() - Desk136.at > 2400);   // v183：沒在捲的時候變淡，不擋住右邊的數字
     if (!t) return;
-    const r = t.getBoundingClientRect();
-    b.style.right = Math.max(4, Math.round(window.innerWidth - r.right + 10)) + 'px';
-    b.style.bottom = Math.max(4, Math.round(window.innerHeight - Math.min(r.bottom, window.innerHeight) + 10)) + 'px';
+    const r = t.getBoundingClientRect(), bar = Desk136.bar(t), px = (n) => Math.max(4, Math.round(n)) + 'px';
+    b.classList.toggle('dock', !!bar);
+    b.style.left = bar ? px(bar.left + 10) : 'auto';
+    b.style.top = bar ? px(bar.top + (bar.height - 32) / 2) : 'auto';
+    b.style.right = bar ? 'auto' : px(window.innerWidth - r.right + 10);
+    b.style.bottom = bar ? 'auto' : px(window.innerHeight - Math.min(r.bottom, window.innerHeight) + 10);
     b.style.zIndex = Desk136.shown('modal') ? '60' : '24';
     Desk136.cur = t;
   },
@@ -888,6 +905,7 @@ const Desk136 = {
     document.addEventListener('wheel', mark, { capture: true, passive: true });
     document.addEventListener('scroll', () => { Desk136.at = Date.now(); Desk136.sync(); }, { capture: true, passive: true });
     window.addEventListener('resize', Desk136.sync);
+    document.addEventListener('animationend', Desk136.sync, true);   // v217：視窗彈出來的動畫結束就對好位置，不用等下一次檢查
     setInterval(Desk136.sync, 400);
     Desk136.sync();
   },

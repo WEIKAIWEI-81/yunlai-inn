@@ -124,7 +124,7 @@ const Set43 = {
     const m = typeof BGM !== 'undefined' ? BGM.mode() : 'off';
     const mv = Math.round((typeof BGM !== 'undefined' ? BGM.vol : 0.5) * 100), sv = Math.round(Set43.sfxV() * 100);
     const on = typeof Sfx !== 'undefined' && Sfx.on;
-    const seg = (act, list, cur) => `<span class="s43-seg">${list.map(([v, t]) => `<button class="btn sm ${cur === v ? 'primary' : ''}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</span>`;
+    const seg = (act, list, cur) => `<span class="s43-seg">${list.map(([v, t]) => `<button class="btn sm ${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</span>`;
     return `<div class="s43">
       <h2>設定</h2>
       <h3>音樂</h3>
@@ -209,7 +209,7 @@ const Mk43 = {
     const G4 = Mk43.split(html), has = (k) => G4[k].some(n => n.nodeType === 1);
     if (!has(Mk43.sub)) Mk43.sub = 'food';
     const tr = has('trader');
-    const tabs = Mk43.GROUPS.filter(([k]) => k !== 'trader' || tr).map(([k, t]) => `<button class="btn sm ${Mk43.sub === k ? 'primary' : ''}" data-act="mk43" data-v="${k}">${t}${k === 'trader' ? '<span class="badge">!</span>' : ''}</button>`).join('');
+    const tabs = Mk43.GROUPS.filter(([k]) => k !== 'trader' || tr).map(([k, t]) => `<button class="btn sm ${Mk43.sub === k ? 'on' : ''}" data-act="mk43" data-v="${k}">${t}${k === 'trader' ? '<span class="badge">!</span>' : ''}</button>`).join('');
     const box = document.createElement('div'); G4[Mk43.sub].forEach(n => box.appendChild(n));
     return `<div class="make-sub mk43">${tabs}</div>${box.innerHTML}`;
   },
@@ -348,18 +348,18 @@ const Stick43 = {
             // v203：錢不夠每道補五份就少補幾份；連一份都買不起，按鈕變灰並寫原因（以前按了只會回到同一個視窗）
             let n = 5, cost = State.restockPlan(5).cost;
             while (n > 1 && cost > G.money) cost = State.restockPlan(--n).cost;
-            if (cost > G.money) fixes.push({ text: `補食材（要 ${cost} 文，錢不夠）`, disabled: true });
-            else if (cost > 0) fixes.push({ text: `補食材（${cost} 文）`, fn: () => { UI.restock(n); Open203.day = G.day; setTimeout(() => Game.openBusiness(), 0); } });
+            if (cost > G.money) fixes.push({ text: `補食材（要 ${cost.toLocaleString()} 文，錢不夠）`, disabled: true });
+            else if (cost > 0) fixes.push({ text: `補食材（${cost.toLocaleString()} 文）`, fn: () => { UI.restock(n); Open203.day = G.day; setTimeout(() => Game.openBusiness(), 0); } });
           }
           // v203：派得動的人夠才附「自動安排夥計」；沒人掌勺又全都太累，換成「今日公休」（以前按了自動安排還是沒人，又回到同一個視窗）
           const cook = State.jobCount('cook'), can = Open203.staff();
           if ((!cook || !State.jobCount('desk')) && UI.autoJobs && can >= (cook ? 3 : 1)) fixes.push({ text: '自動安排夥計', fn: () => { UI.autoJobs(); UI.renderTabBody && UI.renderTabBody(); setTimeout(() => Game.openBusiness(), 0); } });
           else if (!cook) fixes.unshift({ text: '今日公休', fn: () => setTimeout(() => UI.act('restDay', {}), 0) });
           if (!fixes.length) return c0.apply(this, arguments);
-          // v203：沒人掌勺、菜單有一半以上做不出來，或剩下的食材明顯不夠，紅色放在補救的按鈕上，「照樣開門」用一般的樣子（位置都不變）
-          const fix = fixes.find(f => !f.disabled), bad = fix && (!cook || few || empty.length * 2 >= G.menu.length);
-          if (bad) fix.cls = 'primary';
-          UI.modal(`<p>${text}</p>`, [{ text: '取消' }, ...fixes, { text: yesText || '確定', cls: bad ? '' : 'primary', fn: yes }]);
+          // v203：紅色放在補救的按鈕上，「照樣開門」用一般的樣子（位置都不變）。v217：有辦法補救就一律這樣，原本只缺一兩道菜的時候紅色還是在「照樣開門」
+          const fix = fixes.find(f => !f.disabled);
+          if (fix) fix.cls = 'primary';
+          UI.modal(`<p>${text}</p>`, [{ text: '取消' }, ...fixes, { text: yesText || '確定', cls: fix ? '' : 'primary', fn: yes }]);
         };
         try { return ob0.apply(this, arguments); } finally { UI.confirm = c0; }
       }, Game);

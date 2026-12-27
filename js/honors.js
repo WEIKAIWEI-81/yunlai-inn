@@ -268,7 +268,7 @@ const ACHV_CATS = [
     // v203：結局和成就分成兩頁（原本成就排在前面，手機上要捲十幾個畫面才看得到結局）
     const g = Endings.load().got, ac = Endings.tab203 === 'ac';
     const seg = [['end', '結局', Endings.count(), Endings.total()], ['ac', '成就', Achv.count(), ACHVS.length]]
-      .map(([k, t, n, m]) => `<button class="btn sm ${(k === 'ac') === ac ? 'primary' : ''}" data-act="gal203" data-v="${k}" aria-pressed="${(k === 'ac') === ac}">${t} <small>${n}/${m}</small></button>`).join('');
+      .map(([k, t, n, m]) => `<button class="btn sm ${(k === 'ac') === ac ? 'on' : ''}" data-act="gal203" data-v="${k}" aria-pressed="${(k === 'ac') === ac}">${t} <small>${n}/${m}</small></button>`).join('');
     const head = `<h2>🎞 結局畫廊</h2><div class="make-sub gal203">${seg}</div>`;
     if (ac) return head + Achv.html();
     return `${head}

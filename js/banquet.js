@@ -72,7 +72,7 @@ const Banquet = {
   terms(b) {
     const seats = INN_LEVELS[G.innLevel].tables.length;
     return `全天只招待${b.guest}：共 ${b.waves} 輪，每輪坐滿全部 ${seats} 張桌子。菜單要有：${b.req.map(Banquet.reqText).join('、')}（要有食材）。` +
-      `至少 ${Math.round(b.served * 100)}% 的客人吃完、平均 ${b.stars} 星以上。成功：酬金 ${b.pay} 文、名聲 +${b.rep}；失敗：只拿三成、名聲 ${b.fail}。`;
+      `至少 ${Math.round(b.served * 100)}% 的客人吃完、平均 ${b.stars} 星以上。成功：酬金 ${U.n(b.pay)} 文、名聲 +${b.rep}；失敗：只拿三成、名聲 ${b.fail}。`;
   },
   // 營業準備頁的提示
   prepNotes() {
@@ -122,7 +122,7 @@ const Banquet = {
     G.stats.banquets = (G.stats.banquets || 0) + (ok ? 1 : 0);
     s.banquet = { id: b.id, name: b.name, ok, pay, rep, served: q.served, parties: q.parties, avg, reqs: q.reqs, need: { served: b.served, stars: b.stars } };
     if (sim.speechOn) Act180.say(ok ? 'cheer' : 'in_huff', 1, 0.2);
-    sim.log(ok ? `「${b.name}」圓滿成功！主人家結清酬金 ${pay} 文。` : `「${b.name}」辦砸了……主人家只付了 ${pay} 文，拂袖而去。`, ok ? 'good' : 'bad');
+    sim.log(ok ? `「${b.name}」圓滿成功！主人家結清酬金 ${U.n(pay)} 文。` : `「${b.name}」辦砸了……主人家只付了 ${U.n(pay)} 文，拂袖而去。`, ok ? 'good' : 'bad');
     if (ok && typeof Warp !== 'undefined') sim.log(`主人家另外塞了一包謝禮：${Warp.give(WARP.prize.banquet)}。`, 'good');   // v17
     return rec;
   },
@@ -132,7 +132,7 @@ const Banquet = {
     if (B.reqs.some(r => !r.ok)) why.push(`菜單缺：${B.reqs.filter(r => !r.ok).map(r => r.text).join('、')}`);
     if (B.served / B.parties < B.need.served) why.push(`只有 ${B.served}／${B.parties} 桌吃完（要 ${Math.round(B.need.served * 100)}%）`);
     if (B.avg < B.need.stars) why.push(`平均 ${B.avg.toFixed(2)} 星（要 ${B.need.stars}）`);
-    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : '失敗'}：${B.served}／${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${B.pay} 文、名聲 ${B.rep >= 0 ? '+' : ''}${B.rep}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
+    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : '失敗'}：${B.served}／${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${U.n(B.pay)} 文、名聲 ${B.rep >= 0 ? '+' : ''}${B.rep}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
   },
   // 包場日公休：等於爽約
   onRest() {

@@ -600,9 +600,9 @@ const BUSINESS_EVENTS = [
       const id = rares[Math.floor(Math.random() * rares.length)];
       const n = 2, cost = Math.round(INGREDIENTS[id].price * 1.1) * n;
       return {
-        title: '行腳商人', text: `一位行腳商人抖掉一身塵土，掀開包袱：「掌櫃的，上好的${INGREDIENTS[id].name}，兩份只要 ${cost} 文！」`,
+        title: '行腳商人', text: `一位行腳商人抖掉一身塵土，掀開包袱：「掌櫃的，上好的${INGREDIENTS[id].name}，兩份只要 ${U.n(cost)} 文！」`,
         choices: [
-          { text: `買下（-${cost} 文）`, req: () => ctx.G.money >= cost, reqText: '銀兩不足',
+          { text: `買下（-${U.n(cost)} 文）`, req: () => ctx.G.money >= cost, reqText: '銀兩不足',
             fn: () => { ctx.money(-cost); ctx.G.stock[id] = (ctx.G.stock[id] || 0) + n; return `買到了 ${INGREDIENTS[id].name} ×${n}。`; } },
           { text: '婉拒', fn: () => '商人把包袱一紮，往下一家去了。' },
         ],
@@ -629,7 +629,7 @@ const BUSINESS_EVENTS = [
         title: '特別點單', text: `一位客人把菜單翻過來又翻過去，朝你招手：「有沒有什麼${tag}味的菜？這上頭的我都吃膩了。」`,
         choices: [
           { text: r ? `破例做一道「${r.name}」` : '破例做一道（沒有合適的菜或食材）', req: () => !!r, reqText: `需要會做、有食材、菜單上沒有的「${tag}」味菜`,
-            fn: () => { ctx.consume(r); ctx.rep(6); ctx.money(r.price); return `客人連盤底的湯汁都拿去拌了飯：「這才叫用心！」（+${r.price} 文，名聲 +6）`; } },
+            fn: () => { ctx.consume(r); ctx.rep(6); ctx.money(r.price); return `客人連盤底的湯汁都拿去拌了飯：「這才叫用心！」（+${U.n(r.price)} 文，名聲 +6）`; } },
           { text: '抱歉，只供應菜單上的菜', fn: () => { ctx.rep(-1); return '客人「哦」了一聲，把菜單扣在桌上。（名聲 -1）'; } },
         ],
       };
@@ -682,7 +682,7 @@ const BUSINESS_EVENTS = [
       choices: [
         { text: '讓夥計盯緊他', req: () => ctx.bestFloor('speed') >= 50 || ctx.hasDesk(), reqText: '需要櫃檯有人，或在場夥計身法 ≥ 500',
           fn: () => '那人左挪右挪，站到哪裡都有人盯著，摸摸鼻子走了。' },
-        { text: '應該是我多心了', fn: () => { const n = Math.min(ctx.G.money, Math.round(ctx.G.money * 0.05) + 10); ctx.money(-n); return `打烊時發現錢匣少了 ${n} 文……`; } },
+        { text: '應該是我多心了', fn: () => { const n = Math.min(ctx.G.money, Math.round(ctx.G.money * 0.05) + 10); ctx.money(-n); return `打烊時發現錢匣少了 ${U.n(n)} 文……`; } },
       ],
     }),
   },
@@ -1030,9 +1030,9 @@ const NIGHT_EVENTS = [
   { id: 'raredeal', spots: ['market'], weight: 2, make: (x) => {
     const id = x.randRare(), cost = Math.round(INGREDIENTS[id].price * 0.6) * 2;
     return {
-      title: '商隊甩賣', text: `一支遠方來的商隊正在甩賣貨底：「上好的${INGREDIENTS[id].name}，兩份只要 ${cost} 文！」`,
+      title: '商隊甩賣', text: `一支遠方來的商隊正在甩賣貨底：「上好的${INGREDIENTS[id].name}，兩份只要 ${U.n(cost)} 文！」`,
       choices: [
-        { text: `買下（-${cost} 文）`, req: () => x.G.money >= cost, reqText: '銀兩不足', fn: () => { x.money(-cost); x.item(id, 2); return `買到了 ${INGREDIENTS[id].name} ×2。`; } },
+        { text: `買下（-${U.n(cost)} 文）`, req: () => x.G.money >= cost, reqText: '銀兩不足', fn: () => { x.money(-cost); x.item(id, 2); return `買到了 ${INGREDIENTS[id].name} ×2。`; } },
         { text: '不需要', fn: () => '商隊收拾貨物，往下一個鎮子去了。' },
       ],
     };
@@ -1153,7 +1153,7 @@ const LODGER_EVENTS = [
         // v32：謝禮在他真的退房那天早上才給（以前固定兩天後，人還沒走就說「臨走前」）
         if (Math.random() < 0.65) x.later(x.l.nights, { tool: true, text: `${x.l.name}今早退房，臨走前往櫃檯上放了一件寶物，說是謝禮。` });
         else x.later(1, { money: -60, text: '半夜仇家找上門來，砸壞了幾張椅子。修補桌椅花了 60 文。' });
-        return `${x.l.name}抱拳道：「大恩不言謝！」（多收房錢 ${paid} 文；連同原本的，還會再住 ${x.l.nights} 晚）`;
+        return `${x.l.name}抱拳道：「大恩不言謝！」（多收房錢 ${U.n(paid)} 文；連同原本的，還會再住 ${x.l.nights} 晚）`;
       } },
       { text: '小店不想惹麻煩', fn: () => { x.sat(-10); return '俠客把劍往背上一繫，說明早就走。'; } },
     ] }) },
@@ -1169,7 +1169,7 @@ const LODGER_EVENTS = [
   { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => !(x.l.look && x.l.look.g === 'm'), make: (x) => ({
     title: '逃婚的千金', text: `${x.l.name}絞著帕子，眼眶紅紅的：「家裡要把我嫁出去，那人我連面都沒見過……能不能讓我在這兒多躲幾天？」`,
     choices: [
-      { text: '讓對方安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。一家人關起門說了半個時辰，出來的時候，答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她抹了把臉，又哭又笑：「謝謝掌櫃！」（多收房錢 ${paid} 文）`; } },
+      { text: '讓對方安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。一家人關起門說了半個時辰，出來的時候，答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她抹了把臉，又哭又笑：「謝謝掌櫃！」（多收房錢 ${U.n(paid)} 文）`; } },
       { text: '勸對方回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 450',
         fn: () => { x.rep(8); return `茶續到第三壺，${x.l.name}擦擦臉，說還是回家跟父母把話講開。（名聲 +8）`; } },
     ] }) },
@@ -1185,7 +1185,7 @@ const LODGER_EVENTS = [
       title: '想吃宵夜的客人', text: `${x.l.name}摸著肚子笑：「${x.l.look && x.l.look.t ? '我' : '本官'}有點餓了。貴店的拿手好菜，端一道來當宵夜如何？」`,
       choices: [
         { text: r ? `端上「${r.name}」` : '端上拿手好菜（需要三星以上的菜與食材）', req: () => !!r, reqText: '沒有可做的三星以上菜色',
-          fn: () => { x.cook(r); const rep = 8 + r.tier * 4, m = r.price * 2; x.rep(rep); x.money(m); x.sat(15); return `${x.l.name}埋頭吃完，放下筷子才喊出聲：「好一道${r.name}！」（名聲 +${rep}、賞錢 ${m} 文）`; } },
+          fn: () => { x.cook(r); const rep = 8 + r.tier * 4, m = r.price * 2; x.rep(rep); x.money(m); x.sat(15); return `${x.l.name}埋頭吃完，放下筷子才喊出聲：「好一道${r.name}！」（名聲 +${rep}、賞錢 ${U.n(m)} 文）`; } },
         { text: '端上一碗陽春麵', fn: () => { x.sat(5); x.rep(2); return `${x.l.name}把湯也喝乾了：「這碗麵清清爽爽，倒也難得。」（名聲 +2）`; } },
       ],
     };

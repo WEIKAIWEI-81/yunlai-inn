@@ -703,7 +703,7 @@ const Win55 = {
     if (wp > 0 && typeof WARP !== 'undefined') add({ ic: IC('scroll'), name: WARP.name, sub: '符', n: wp, tip: WARP.short || WARP.desc || '' });
     // 銅錢、石材、名聲、魄
     const mo = (g1.money || 0) - (g0.money || 0);
-    if (mo > 0) add({ ic: typeof iconImg === 'function' ? iconImg('coin', 30) : '', name: `${mo} 文`, sub: '銅錢', n: 1, tip: '銅錢。' });
+    if (mo > 0) add({ ic: typeof iconImg === 'function' ? iconImg('coin', 30) : '', name: `${U.n(mo)} 文`, sub: '銅錢', n: 1, tip: '銅錢。' });
     const st = (g1.stone || 0) - (g0.stone || 0);
     if (st > 0) add({ ic: typeof iconImg === 'function' ? iconImg('stone', 30) : '', name: `石材 ${st}`, sub: '石材', n: 1, tip: '擴建客棧、添置擺設要用的石材。' });
     const rep = G.rep - W.rep0;
@@ -819,9 +819,9 @@ const Win55 = {
         case 't': { const d = typeof TRINKETS !== 'undefined' && TRINKETS[k]; if (!d) return null; return { ic: II('t:' + k, `wt${d.tier || 1}`), name: d.name, sub: '飾品', rare: 1, tip: two(`${tn(d.tier)}・飾品`, typeof Gear !== 'undefined' && Gear.statText ? pl(Gear.statText(d)) : '') }; }
         case 'a': { const d = typeof ARMORS !== 'undefined' && ARMORS[k]; if (!d) return null; return { ic: II('a:' + k, `wt${d.tier || 1}`), name: d.name, sub: '防具', rare: 1, tip: two(`${tn(d.tier)}・防具`, typeof Armor !== 'undefined' && Armor.statText ? pl(Armor.statText(d)) : '') }; }
         case 'tool': { const d = typeof TOOLS !== 'undefined' && TOOLS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.toolIcon ? UI.toolIcon(k, 30) : '', name: d.name, sub: '道具', rare: 1, tip: two('客棧用的道具', d.desc) }; }
-        case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: II('curio:' + k), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${d.value} 文。` : '古玩。' }; }
+        case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: II('curio:' + k), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${U.n(d.value)} 文。` : '古玩。' }; }
         case 'p': { const d = typeof POTIONS !== 'undefined' && POTIONS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.potionIcon ? UI.potionIcon(k) : '', name: d.name, sub: '藥品', tip: d.desc || '' }; }
-        case 'i': { const d = typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k]; if (!d) return null; return { ic: typeof iconImg === 'function' ? iconImg(k, 30) : '', name: d.name, sub: '食材', tip: `${d.rare ? '珍稀食材' : '食材'}${d.price ? `，市價約 ${d.price} 文` : ''}。` }; }
+        case 'i': { const d = typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k]; if (!d) return null; return { ic: typeof iconImg === 'function' ? iconImg(k, 30) : '', name: d.name, sub: '食材', tip: `${d.rare ? '珍稀食材' : '食材'}${d.price ? `，市價約 ${U.n(d.price)} 文` : ''}。` }; }
         case 'fabao': { const d = typeof FABAO !== 'undefined' && FABAO[k]; if (!d) return null; return { ic: Win55.i38('f38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '法寶', rare: 1, tip: d.effect || d.desc || '' }; }
         case 'relic': { const d = typeof RELICS !== 'undefined' && RELICS[k]; if (!d) return null; return { ic: Win55.i38('r38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '後悔寶物', rare: 1, tip: d.desc || '' }; }
       }

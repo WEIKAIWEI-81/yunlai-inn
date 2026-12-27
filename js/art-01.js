@@ -1430,7 +1430,7 @@ const World = {
   // —— 說明文字：地點的 desc 後面接上今天的風土 ——
   const hook = (obj, key) => {
     const base = obj.desc; if (obj._v26w) return; obj._v26w = true; obj.desc0 = base;
-    Object.defineProperty(obj, 'desc', { configurable: true, enumerable: true, get() { let n = ''; try { n = World.note(key); } catch (e) { Dbg.err(e); } return n ? `${base}<br><span class="climate">${n}</span>` : base; }, set(v) { } });
+    Object.defineProperty(obj, 'desc', { configurable: true, enumerable: true, get() { let n = ''; try { n = World.note(key); } catch (e) { Dbg.err(e); } return n ? `${base}<br><span class="climate">${n.replace(/（[^（）]*）$/, '<i class="nb183">$&</i>')}</span>` : base; }, set(v) { } });
   };
   for (const k in DUNGEONS) if (CLIMATE[k]) hook(DUNGEONS[k], k);
   for (const l of LOCATIONS) if (CLIMATE['loc:' + l.id]) hook(l, 'loc:' + l.id);

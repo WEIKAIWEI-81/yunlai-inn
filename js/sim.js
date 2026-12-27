@@ -574,7 +574,7 @@ const Sim = {
     p.rec = l;
     { const dw = Work147.desk(this); if (!(dw && Work147.oops(this, dw))) Work147.say(this, dw, 'checkin'); }   // v147：櫃台口才太低或太累，偶爾算錯帳；v149 起賠 5 文（Work147.oops 裡扣），不再扣住客心情
     this.addFloater(SCENE.deskPos.x, SCENE.deskPos.y - 22, '+' + total, '#a0e0ff');
-    this.log(`${l.name}入住 ${nights} 晚（+${total} 文）。`, 'good');
+    this.log(`${l.name}入住 ${nights} 晚（+${U.n(total)} 文）。`, 'good');
   },
   // 調整住客（或剛入住的客人）的滿意度
   lodgerSat(p, n) {
@@ -595,7 +595,7 @@ const Sim = {
         : res.stars === 3 ? U.pick(['「還可以。」', '「中規中矩。」'])
           : U.pick(['「房間有點吵。」', '「住得不太舒服。」', '「招呼不周啊。」']);
     this.stats.reviews.push({ who: l.name, stars: res.stars, text });
-    this.log(`${l.name}退房 ${'★'.repeat(res.stars)}${res.tip ? `，留下小費 ${res.tip} 文` : ''}`, res.stars >= 4 ? 'good' : res.stars <= 2 ? 'bad' : '');
+    this.log(`${l.name}退房 ${'★'.repeat(res.stars)}${res.tip ? `，留下小費 ${U.n(res.tip)} 文` : ''}`, res.stars >= 4 ? 'good' : res.stars <= 2 ? 'bad' : '');
   },
   // 客人離開：已入住的回房間，退房的住客走出大門時結算
   exitParty(p, bubble) {
@@ -738,7 +738,7 @@ const Sim = {
     this.makeReview(p, stars, avgQ, matched, home);
     if (typeof React104 !== 'undefined') React104.paid(this, p, stars, avgQ);   // v104：小店端出好菜、大店只有小菜時，客人的反應
     if (p.T.critic) this.log(`美食家給了 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} 的評價！（名聲 ${rep >= 0 ? '+' : ''}${Math.round(rep)}）`, stars >= 4 ? 'good' : 'bad');
-    else this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}${p.bq ? '吃完了' : `結帳 ${total + tip} 文`} ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
+    else this.log(`${p.lodger ? '住客' : ''}${this.gname(p)}${p.bq ? '吃完了' : `結帳 ${U.n(total + tip)} 文`} ${'★'.repeat(stars)}${home ? '（吃到了家鄉味！）' : ''}`, stars >= 4 ? 'good' : stars <= 2 ? 'bad' : '');
     if (p.T.immortal && stars >= 4) {
       const gift = U.pick(['lingzhi', 'lotus', 'spring', 'osmanthus', 'ginseng']);
       G.stock[gift] = (G.stock[gift] || 0) + 1;
