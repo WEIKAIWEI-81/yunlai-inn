@@ -6954,6 +6954,13 @@ const Stage140 = (function () {
     }
     return best;
   };
+  // 少掌櫃今天沒有站崗的位置（農活、休息）：站在櫃檯後面；v147：櫃檯已經有人站（昨天別人顧櫃檯），改站到櫃檯右邊，不疊在一起
+  //   v231：待命的位置在二樓的少掌櫃，演大堂的劇情時也走到這裡（ui-06 的 Play140.toHall）
+  const stand = () => {
+    const d = SCENE.deskPos, at = (q) => Math.abs(q.x - d.x) < 12 && Math.abs(q.y - d.y) < 10;
+    const busy = S.ents.some((e) => e.id !== 'player' && !e.gone && (at(e) || (e.home && home(e.id) && at(home(e.id)))));   // v216：顧櫃檯的人剛才讓開、等一下會走回來的也算
+    return busy ? unstack({ x: 112, y: 156 }, null, 'player') : { x: d.x, y: d.y };   // v216：櫃檯右邊也有人就再往旁邊
+  };
   // v198：大堂裡沒有戲份的人（待命的夥計）站在演戲的人要站的地方時，自己讓開一步，不擋在前面。
   //   now：一開場就擺好位置的（put），直接換位置；其他的用走的。演過動作的人（e.acted）不讓
   const yieldTo = (who, p, now) => {
@@ -7053,6 +7060,8 @@ const Stage140 = (function () {
   //  ['quake', 秒, 強度]          畫面震動（巨響、撞門、地底震動）
   //  ['flash', 顏色, 秒]          畫面閃一下（金光、白光、雷）
   //  ['wait', 秒]                停一下
+  //  ['still', 誰]               等這個人走到定位（v231）
+  //  ['silent', 誰]              這個人走路、上樓都沒有聲音（v231：劍無歸上門）
   //  ['scene', 場景, {人: 站位, …}]       畫面淡出、換場景、只留下列出來的人（回到 f1 時待命的人回到原位）、淡入
   //  ['seq', 動作, 動作, …]      一個做完才做下一個
   //  ['call', 函式]              做到這裡才呼叫函式，照它回傳的動作表做
@@ -7071,6 +7080,8 @@ const Stage140 = (function () {
   };
   const walkTo = (e, p, o) => {
     if (e.leaving) { e.leaving = false; e.rel = false; e.fadeAt = 0; e.exitEnd = null; if (e.alpha < 1) e.alpha = 1; }   // v161：正要離場的人又被叫去別處（下一段又輪到他），就不再走掉
+    // v231：大堂的劇情叫二樓的人下來，直接從一樓看得到的樓梯頂走下來，不讓玩家等他走完樓上那一段看不見的路。前面有人正在下樓就錯開一點
+    if (S.scene === 'f1' && !S.settle && e.x >= SCENE.F2 && p.x < SCENE.F2) { e.x = S.ents.some((q) => q !== e && !q.gone && Math.abs(q.x - 22) < 5 && Math.abs(q.y - 50) < 14) ? 28 : 22; e.y = 50; }
     e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;
     // v159（作者 2026-12-20：胡九娘從屋頂跳下來要有輕盈感、配音效）：門前的屋頂和地面之間改成一躍而下／一躍而上，不再斜斜滑過去
     if (S.scene === 'front' && (e.y < 110) !== (p.y < 110)) e.path = [{ x: p.x, y: p.y, hop: true }];
@@ -7164,7 +7175,7 @@ const Stage140 = (function () {
     const end = ex.path[ex.path.length - 1];
     job(b, () => {
       if (ex.fadeAt && e.path.length <= 1) { const d = dist(e, end); if (d < ex.fadeAt) e.alpha = Math.max(0, Math.min(e.alpha, d / ex.fadeAt)); }
-      if (e.gone || !e.path.length || off(e)) { if (!e.gone && !off(e) && (S.scene === 'f1' || (o && o.to === 'door'))) sfx(o && o.to === 'stairs' ? 'in_stairs' : o && o.to === 'kitchen' ? '' : 'in_out'); e.gone = true; return true; }
+      if (e.gone || !e.path.length || off(e)) { if (!e.gone && !off(e) && !e.silent && (S.scene === 'f1' || (o && o.to === 'door'))) sfx(o && o.to === 'stairs' ? 'in_stairs' : o && o.to === 'kitchen' ? '' : 'in_out'); e.gone = true; return true; }
       return false;
     });
   };
@@ -7179,6 +7190,8 @@ const Stage140 = (function () {
   ACT.face = (b, who, d) => { const e = find(who); if (!e) return; if (d === 'L') e.face = -1; else if (d === 'R') e.face = 1; else { const t = find(d); if (t) facePt(e, t); } };
   ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); if (Act180.FEEL[k]) sfx(Act180.FEEL[k]); };
   ACT.wait = (b, sec) => { const T = typeof sec === 'number' ? sec : 0.6; job(b, (j, dt) => (j.t += dt) >= T); };
+  ACT.still = (b, who) => job(b, () => { const e = find(who); return !e || !e.path.length; });
+  ACT.silent = (b, who) => { const e = find(who); if (e) e.silent = true; };
   // ---------- v142：小動作和特效 ----------
   const sfx = (n, v) => { try { if (n && S.fast <= 1) Act180.say(n, v); } catch (e) { Dbg.err(e); } };
   // v209：走路的聲音很輕，一次只放一個人的；跑步、下雪、騎馬各不一樣。一直做的動作照節拍出聲（audio-03 的 Act180.LOOP）
@@ -7186,7 +7199,7 @@ const Stage140 = (function () {
     let w = null;
     for (const e of S.ents) {
       if (e.gone) { e.lp = null; continue; }
-      if (e.moving && !e.passer && !e.fly && !e.hop && e.alpha > 0.3 && !/^p:/.test(String(e.id)) && (!w || (e.speed || 0) > (w.speed || 0))) w = e;
+      if (e.moving && !e.silent && !e.passer && !e.fly && !e.hop && e.alpha > 0.3 && !/^p:/.test(String(e.id)) && (!w || (e.speed || 0) > (w.speed || 0))) w = e;
       const L = e.lp && e.act === e.lp.k ? Act180.LOOP[e.act] : null; if (!L) { e.lp = null; continue; }
       const P = Life32.ACTS[e.act].P, p = ((Life32.now() + e.phase) % P + P) % P / P, b = e.lp;
       if (p < b.p) b.n++;
@@ -7482,15 +7495,10 @@ const Stage140 = (function () {
     },
     look(id, lk) { X[id] = lk; },
     tablesNow() { return tables(); },
+    stand,
     // 接手畫面（已經在演或正在收尾就接著用現在的人）
     begin(scene) {
       if (!live()) return false;
-      // 少掌櫃今天沒有站崗的位置（農活、休息）：站在櫃檯後面；v147：櫃檯已經有人站（昨天別人顧櫃檯），改站到櫃檯右邊，不疊在一起
-      const stand = () => {
-        const d = SCENE.deskPos, at = (q) => Math.abs(q.x - d.x) < 12 && Math.abs(q.y - d.y) < 10;
-        const busy = S.ents.some((e) => e.id !== 'player' && !e.gone && (at(e) || (e.home && home(e.id) && at(home(e.id)))));   // v216：顧櫃檯的人剛才讓開、等一下會走回來的也算
-        return busy ? unstack({ x: 112, y: 156 }, null, 'player') : { x: d.x, y: d.y };   // v216：櫃檯右邊也有人就再往旁邊
-      };
       if (!S.on) {
         S.scene = 'f1';
         S.ents = ((Game.idleWorkers || []).filter((e) => e && e.look && !away(e.id))).map((e) => mk(e.id || null, e.x, e.y, { look: e.look, act: e.act, phase: e.phase, home: true })).map((e) => resume214(e, home(e.id)));   // v161：已經出門的人不上場
@@ -7547,6 +7555,8 @@ const Stage140 = (function () {
       }
       for (const e of keep) e.sc = name;
       S.ents = keep; S.emotes = []; S.crowd = null;   // v149：換場景，路人不跟過去
+      // v231：演到一半換回大堂，待命的位置在二樓的少掌櫃不回樓上（人會不見），站到櫃檯；整場演完的收尾（settle）才回原位
+      if (name === 'f1' && place && !S.settle) { const pl = find('player'); if (pl && pl.x >= SCENE.F2) { const q = stand(); pl.x = q.x; pl.y = q.y; } }
       if (place) for (const id in place) { const e = find(id); if (e) yieldTo(id, { x: e.x, y: e.y }, true); }   // v216：換回大堂，待命的人站在演戲的人那裡就先讓開
       if (place) for (const id in place) { const q = place[id] && place[id].pose; if (/^(floor|sit(Low|Edge|Own)?)$/.test(q || '')) ACT[q]({ jobs: [] }, id); }   // v214：站位裡寫了坐法的人，畫面亮起來就已經坐好
       S.props = S.props.filter((m) => keep.includes(m.e)); S.fx = S.fx.filter((m) => !m.e || keep.includes(m.e));   // v198：沒跟過去的人，手上的東西也不留在畫面上

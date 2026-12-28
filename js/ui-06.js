@@ -1252,9 +1252,25 @@ const Play140 = (function () {
         if (ids.length) p.gather = ids;
       }
       // v146：開頭就放好位置的人（開頭旁白寫的、演出表 start 放的）。離少掌櫃很遠時，換少掌櫃走過去，不叫這個人離開原地
+      if (!p.gather && /^(f1|kitchen|away)$/.test(p.scene)) p.hall = Play140.toHall();   // v231
       p.anch = (p.placed || []).map((x) => x[0]);
       if (s && s.start && !s.start.some((a) => a[0] === 'scene' || Play140.mentions(a, 'player'))) for (const a of s.start) if (a[0] === 'put' && typeof a[1] === 'string' && a[1] !== 'player') p.anch.push(a[1]);
       return p;
+    },
+    // v231（作者 2026-12-28：「劍無歸在一樓對話，雲生沒有出現」「秋水跟阿牛一起往上走到二樓」）：
+    //   少掌櫃待命的位置在二樓（二樓跑堂、二樓表演台），這一場在大堂演：先從樓梯走下來，站到櫃檯（有人顧櫃檯就站旁邊）。
+    //   以前只有踢館開場和大家站在一起的那幾種（gather）會讓他下樓，其他的都是他留在樓上，寫 ['near', 'player', …] 的客人跟著走上二樓。
+    //   在開場的時候就改好位置，後面不管是演出表還是自動規則，都會照他要走到的地方排站位。上一段演完正要走上樓、還在樓梯上的，也走回來
+    toHall() {
+      const S = Stage140.S, e = Play140.ent('player');
+      if (!e || S.scene !== 'f1') return false;
+      const up = e.x >= SCENE.F2;
+      if (!up && !(e.x < 36 && e.y < 120)) return false;
+      if (up) { e.x = 22; e.y = 50; }   // 直接從一樓看得到的樓梯頂走下來，不先走完二樓那一段看不見的路
+      e.pose = null; e.seat = null; e.path = [];
+      const b = { jobs: [], cb: null, bg: true }; S.batches.push(b);
+      Stage140.start(b, [['go', 'player', Stage140.stand(), { run: true }]]);
+      return true;
     },
     // 這一句要做的動作：{ pre: [], with: [] }
     //   這一句要換場景（第一句切到後院、旁白寫你被拉到後院……）：先換完，其他自動動作（誰走進來、站哪裡）等換完再排
@@ -1271,6 +1287,7 @@ const Play140 = (function () {
         if (s && s.prep) sw.push(['call', () => s.prep(p) || []]);   // v184：開演前先放好的人，其他人照自動規則
         for (const [who, at] of p.placed || []) sw.push(['put', who, at]);
         if (p.gather) sw.push(['call', () => Play140.gather(p)]);   // v146
+        if (p.hall) { if (w === 'narr' && !choices) A.with.push(['still', 'player']); else sw.push(['still', 'player']); }   // v231：旁白開場，邊走下樓邊看第一句；一開場就有人說話的，等他走到
       }
       // 演出表的 cue
       if (s && s.cue) s.cue.forEach((c, k) => {
@@ -1665,7 +1682,7 @@ const Play140 = (function () {
       const placed = (p.placed || []).map((x) => x[0]);
       const ok1 = (id) => id && id !== 'player' && lookOK(id) && !placed.includes(id);
       L = L.filter(ok1); R = R.filter((id) => ok1(id) && !L.includes(id));
-      if (!L.length && !R.length) return [];
+      if (!L.length && !R.length) return Play140.toHall() ? [['still', 'player']] : [];   // v231：沒有人要站在一起，少掌櫃自己從二樓下來
       const T = Stage140.SPOT[sc] || {}, mid = typeof T.mid === 'function' ? T.mid() : T.mid;
       // v147：接著上一段演（大家還在少掌櫃旁邊）、或換了場景（少掌櫃已經站在中間）：圍著少掌櫃現在的位置
       const pl0 = Play140.ent('player');
@@ -2156,10 +2173,25 @@ const home184 = (k) => () => {
 };
 //   v216：直接走到第一句要站的地方（原本先走到中間，又被叫去別處，繞了一大圈）
 const first184 = (k) => ['call', () => { const v = (Pair184.guest(k) || [])[1]; return v ? [['in', v, k === 'gate' ? gate184()[v] : v === 'yan' ? ['near', 'yaoguang', -4, 18] : 'L2', { from: 'stairs' }]] : []; }];
+//  v231（作者 2026-12-28：「劍無歸來訪的劇情，再更有滄桑感跟神秘感一點」）：劍無歸上門（legends.js 的 LEGENDS.yan.intro）。
+//    不從大門走進來：少掌櫃點完燈抬起頭，他已經站在門裡。走路、上樓都沒有腳步聲。瑤光已經在客棧、兩人接著起衝突的那一版也用這張表
+const YAN231 = [
+  [/^天剛亮，溪上的霧漫到了門檻邊/, [['put', 'p:g4door', { x: 34, y: 206 }], ['seq', ['go', 'player', 'desk', { run: true }], ['item', 'player', 'lamp', 1.8]]], 'with'],
+  [/^再抬起頭，門裡已經站著一個人/, [['seq', ['show', 'yan', 'inside'], ['silent', 'yan'], ['face', 'yan', 'player'], ['face', 'player', 'yan'], ['wait', 0.5]]], 'pre'],
+  [/肩上落著一層霜/, [['glow', 'yan', '#e8f4ff', 3], ['seq', ['go', 'yan', 'deskF', { slow: true }], ['face', 'yan', 'player']]], 'with'],
+  [/^他在櫃檯上放了一枚銅錢/, [['give', 'yan', 'player', 'coin']], 'with'],
+  [/那柄斷劍，忽然自己響了一聲/, [['flash', '#d8ecff', 0.8], ['jump', 'player'], ['seq', ['wait', 1.1], ['droop', 'yan', 3]]], 'with'],
+  [/^這是你的劍？/, [['item', 'player', 'blade', 7]], 'pre'],
+  [/^一開始我還數日子/, [['face', 'yan', 'L']], 'with'],
+  [/^那這柄劍，你要拿回去嗎/, [['face', 'yan', 'player']], 'with'],
+  [/^先放你那裡/, [['headshake', 'yan']], 'with'],
+  [/^茶送到房裡就好/, [['fade', 'p:g4door']], 'with'],
+  [/^他往樓上走。/, [['out', 'yan', { to: 'stairs' }]], 'with'],
+];
 const PLAY140 = [
   // —— v184 傳說夥伴二選一：劍無歸和瑤光（劍氣會讓瑤光心口的光變暗）、謝夫和呂布（撞壞地宮大門），文字在 story-11 的 v184pair ——
   //   剛上門就起衝突的：前半場是原本的上門介紹（legends.js），照自動規則演，從衝突那一句起照這裡的站位
-  { when: (L, tag) => /^legend_/.test(tag || '') && L.some((l) => /心口的光晃了兩下/.test(l[1])), scene: 'f1', prep: home184('star'), manual: /「喀」的一聲|阿蓮端了一碗熱甜湯/, cue: STAR184 },
+  { when: (L, tag) => /^legend_/.test(tag || '') && L.some((l) => /心口的光晃了兩下/.test(l[1])), scene: 'f1', prep: home184('star'), manual: /「喀」的一聲|阿蓮端了一碗熱甜湯/, cue: [...YAN231, ...STAR184] },
   { when: (L, tag) => /^legend_/.test(tag || '') && L.some((l) => /有入侵者！有入侵者/.test(l[1])), scene: 'f1', prep: home184('gate'), manual: /哐啷|嘴裡咬著一個饅頭/, cue: [[/客棧大門差點被整扇撞飛/, [['in', 'lubu', 'inside', { run: true }]]], ...GATE184] },
   { tag: 'pair_star_clash', auto: false, gx: true, start: [['put', 'player', 'mid'], ['put', 'lian', 'midR'], ['call', home184('star')], first184('star')], cue: STAR184 },
   { tag: 'pair_star_inv', cue: [
@@ -2280,7 +2312,7 @@ const PLAY140 = [
   //   v167：少掌櫃在二樓的話，一開場就從樓梯頂走下樓到大堂中間（不然掌櫃不在場，來的人只能圍著樓梯口站）；
   //     直接從一樓看得到的樓梯頂小跑步下來，不先走完二樓那一段看不見的路（第一句要等他走到才出來）
   { when: /前來踢館！/, stay: true,
-    start: [['call', () => { const pl = Play140.ent('player'); return pl && pl.x >= SCENE.F2 ? [['seq', ['put', 'player', { x: 22, y: 50 }], ['go', 'player', { x: 136, y: 150 }, { run: true }]]] : []; }]] },
+    start: [['call', () => (Play140.P.cur && Play140.P.cur.hall ? [['go', 'player', { x: 136, y: 150 }, { run: true }]] : [])]] },   // v231：下樓改由 Play140.toHall 做，這裡只改走到大堂中間
   // —— v171 開場（data.js STORY.prologue）：叔父說完話走出店門以後，樓上「匡啷」一聲，阿蓮拉著蘇嵐從二樓一起走下來，走到少掌櫃旁邊說話 ——
   //   （2026-12-21 作者：「阿蓮跟蘇嵐兩個人一起從二樓走下來，再走到雲生旁邊說話」）。一開始先把兩人藏起來，不讓自動規則把他們排在少掌櫃旁邊
   { when: /樓上就傳來「匡啷」一聲/,
@@ -2863,8 +2895,10 @@ const PLAY140 = [
   { when: /客棧門口站著一個渾身銅綠的「人」|謝夫查驗過廚房了……灶台數量不足/, cue: [[/^謝夫查驗過廚房了……灶台數量不足/, [['in', 'xiefu', ['near', 'player', 0, 20], { from: 'stairs' }]]]], end: [['out', 'xiefu', { to: 'stairs' }]] },
   // legends.js:570（謝夫加入）：謝夫這幾天一直在檢查廚房；自動規則讓他從店門外走進來，改成從廚房後面出來
   { when: /這間客棧的廚房……有三座灶台、兩層蒸籠/, cue: [['@xiefu', [['in', 'xiefu', ['near', 'player', 0, 20], { from: 'kitchen' }]]]] },
-  // legends.js:570（劍無歸上門、不收留）：劍無歸要了一間上房住下；自動規則演完讓他走出店門，改成上樓。不收留那一版從樓上下來、說完回樓上
-  { when: /一位白髮白衣的劍客走進客棧，要了一壺茶、一間上房|江湖上來一陣風浪/, cue: [[/^這裡的茶不錯，人也不錯|茶不錯，人也不錯/, [['in', 'yan', ['near', 'player', 0, 20], { from: 'stairs' }]]]], end: [['out', 'yan', { to: 'stairs' }]] },
+  // v231：劍無歸上門，天還沒全亮的時辰
+  { when: /再抬起頭，門裡已經站著一個人/, scene: 'f1', min: 345, cue: YAN231, end: [['out', 'yan', { to: 'stairs' }]] },
+  // legends.js:570（劍無歸不收留）：從樓上下來、說完回樓上
+  { when: /江湖上來一陣風浪/, cue: [[/^這裡的茶不錯，人也不錯|茶不錯，人也不錯/, [['in', 'yan', ['near', 'player', 0, 20], { from: 'stairs' }]]]], end: [['out', 'yan', { to: 'stairs' }]] },
   // legends.js:570（劍無歸加入）：他已經住了幾天；自動規則讓他從店門外走進來，改成從樓上下來
   { when: /看你們開店、打烊/, cue: [['@yan', [['in', 'yan', ['near', 'player', 0, 20], { from: 'stairs' }]]]] },
   // legends.js:570（瑤光上門、不收留）：瑤光「住了下來」；自動規則演完讓她走出店門，改成上樓。不收留那一版從樓上下來、說完回樓上
