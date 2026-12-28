@@ -18,14 +18,11 @@ const UI = {
       if (el.dataset.why && el.getAttribute('aria-disabled') === 'true') { UI.toast(el.dataset.why); return; }   // v203：現在不能按，說原因
       UI.act(el.dataset.act, el.dataset, el);
     });
-    // 觸控：手指一按下就出手，不等 click（QTE 需要精準時機）
-    document.addEventListener('pointerdown', (e) => {
-      if (!(Duel.qte && Duel.qte.running)) return;
-      if (e.target.closest('[data-act="duelHit"], #qte-track')) { e.preventDefault(); Duel.hit(); }
-    });
+    // 打鐵的「敲」：手指一按下就算，不等 click（v234，inn-06 的 Hand234）
+    document.addEventListener('pointerdown', (e) => Hand234.tap(e));
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code === 'Enter') {
-        if (Duel.qte && Duel.qte.running) { e.preventDefault(); Duel.hit(); return; }
+        if (Hand234.key(e)) return;
         if (Keys203.one(e)) return;
         if (UI.dlg && !UI.dlg.choices) { e.preventDefault(); UI.dialogNext(); }
       }

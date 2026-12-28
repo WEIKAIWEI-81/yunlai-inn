@@ -436,7 +436,7 @@ const Game = {
         Sim.draw(this.ctx);
         this.hudT += dt;
         if (this.hudT > 0.15) { this.hudT = 0; UI.updateBusinessHUD(); }
-      } else if (G) {
+      } else if (G && !Hand234.live()) {   // 正在打鐵的時候，後面的客棧先不重畫，桿子才走得順（v234）
         const min = this.phase === 'night' || this.phase === 'evening' ? 21 * 60 : this.phase === 'title' && typeof Title55 !== 'undefined' && Title55.on ? Title55.min() : this.phase === 'title' || this.phase === 'ending' ? 19 * 60 + 10 : 7 * 60 + 40;   // v55：標題照現實的鐘
         const TC = this.titleCtx, ctx = (this.phase === 'title' || this.phase === 'ending') && TC && TC.canvas.isConnected ? TC : this.ctx;   // v198：開始畫面收掉以後那張畫布還記著，年底結局演的時候要畫在主畫面上
         Sim.draw(ctx, { min, idleWorkers: this.idleWorkers });

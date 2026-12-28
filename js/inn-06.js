@@ -150,10 +150,10 @@ const ORE111 = {
   xingchen: { name: '九天星砂', tier: 5, c: '#fff0a0', d: '仙屬性的頭目' },
   hunyu:    { name: '幽冥魂玉', tier: 5, c: '#5ae0a0', d: '魔屬性的頭目' },
   // v130：副材料。冶煉時可放可不放一個，放了成功率提高 cat%（FORGE130）；v234：hd 是一錘一錘打的時候的用處（Hand234.start），hs 是畫面上那句話
-  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處、西嶺礦場', cat: 5, hd: { cool: 0.5 }, hs: '火不容易變小' },
-  rongxin:  { name: '熔心晶',   tier: 3, c: '#ff9a4a', d: '各地祕境、異種', cat: 10, hd: { hits: 1 }, hs: '多敲一錘' },
-  tiangong: { name: '天工玉髓', tier: 4, c: '#8ae0c0', d: '高處的祕境、異種、頭目', cat: 15, hd: { half: 1.3 }, hs: '比較好打準' },
-  hongmeng: { name: '鴻蒙晶核', tier: 5, c: '#f4ecff', d: '頭目', cat: 25, hd: { half: 1.15, art: 1 }, hs: '絕活多用一次' },
+  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處、西嶺礦場', cat: 5, hd: { v: 0.9 }, hs: '桿子走得慢一點' },
+  rongxin:  { name: '熔心晶',   tier: 3, c: '#ff9a4a', d: '各地祕境、異種', cat: 10, hd: { bad: 0.5 }, hs: '失手扣得比較少' },
+  tiangong: { name: '天工玉髓', tier: 4, c: '#8ae0c0', d: '高處的祕境、異種、頭目', cat: 15, hd: { big: 1.2 }, hs: '目標圈大一點' },
+  hongmeng: { name: '鴻蒙晶核', tier: 5, c: '#f4ecff', d: '頭目', cat: 25, hd: { art: 1 }, hs: '絕活多用一次' },
 };
 const FORGE111 = {
   ORDER: ['tie', 'tong', 'wujin', 'lingjing', 'hantie', 'yuehua', 'xuanjin', 'xingyin', 'yuntie', 'fentian', 'longsui', 'xingchen', 'hunyu', 'huowen', 'rongxin', 'tiangong', 'hongmeng'],
@@ -359,7 +359,7 @@ const Forge = {
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const L = Forge.lacks(R);
     if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
-    // v234：opt.hand 是一錘一錘打出來的結果（Hand234.result），沒有就是一口氣打完；q 是做工（0 平常、1 細工、2 神工）
+    // v234：opt.hand 是一錘一錘打出來的結果（Hand234.result），沒有就是一口氣打完；q 是做工（0 平常、1 細工、2 神工），敲得不怎麼樣或沒敲的，還是有原本的運氣
     const S = Smith130.of(who), H = opt.hand || null, p0 = Forge.rate(R, who, cat), p = Forge.handRate(p0, H), win = Math.random() * 100 < p;
     const d = Forge.d(R), wn = State.name(who), up = Smith130.learn(who, R.k, win);
     let back = false;
@@ -380,7 +380,7 @@ const Forge = {
       return { ok: false, fail: true, who, cat, used, back, p0, up, msg: `${wn}沒能打成「${d.name}」。${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}下次會更有把握。` };
     }
     delete G.forge111.miss[rid];
-    const q = H ? H.q : Smith130.luck(who, R.k), add = Smith130.add(who, R, q), ex = Smith130.trait(who, R, q);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
+    const q = Math.max(H ? H.q : 0, Smith130.luck(who, R.k)), add = Smith130.add(who, R, q), ex = Smith130.trait(who, R, q);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
     const give = () => { const vid = Forge.vmake(R, who, add, ex, q); if (R.k === 'w') Armory.give(vid); else if (R.k === 'a') Armor.give(vid, true); else Gear.give('trinket', vid, true); return vid; };
     const vid = give(), more = [];
     if (q) more.push(FORGE130.Q_SAY[q]);
@@ -892,7 +892,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //     最高可以到 MAX，其他人和少掌櫃最高 MAX_ETC，所以少掌櫃一定比那三位低
 //   ・BASE 整排 -8，擅長的人打起來跟以前姜鐵兒差不多難；謝夫從三類都 +20 改成 +4（他跟呂布同一輪只能留一位，加入也晚）
 //   ・熟練：每個人每一類各記一份（G.forge111.xp），打成 +2、打壞 +1，到 RANK 就升一階，成功率一階 +RANK_P
-//   ・做工（q）：平常、細工、神工。能力點數 ×Q_ADD、帶上特殊能力的機會 ×Q_TR；一口氣打完靠運氣（Q_AUTO），一錘一錘打看打得好不好（Hand234）
+//   ・做工（q）：平常、細工、神工。能力點數 ×Q_ADD、帶上特殊能力的機會 ×Q_TR；一口氣打完靠運氣（Q_AUTO），一錘一錘打看每一錘敲得準不準（Hand234）
 // - 冶煉出來的裝備：id 是「原本的 id~編號」，用 Object.defineProperty 登記成看不見（不能列舉）的欄位，所以商店、掉落、奇袋、圖鑑名單、
 //   冶煉配方都列不到它，用 id 查（裝備、數值、屬性 EL56）照常查得到。讀檔時 State.migrate 登記（Forge.vreg），周目由 v111forge 的 onRecord／onApply 帶。
 //   圖示照原本那一件畫（art-02 的 ItemIcon.url 去掉 ~編號），圖鑑也記原本那一件（ui-06 的 Dex128.scan）。
@@ -1127,8 +1127,8 @@ Object.assign(Forge, {
     if (cat && ORE111[cat] && ORE111[cat].cat) p += ORE111[cat].cat;
     return Math.round(Math.max(F.MIN, Math.min(ace ? F.MAX : F.MAX_ETC, p)));
   },
-  // v234：一錘一錘打的時候，成功率再看打得怎麼樣；每一處都剛好就一定成
-  handRate(p, H) { return !H ? p : H.sure ? 100 : Math.round(Math.max(FORGE130.MIN, Math.min(FORGE130.MAX, p + H.d))); },
+  // v234：一錘一錘打的時候，成功率再加減每一錘的結果（最高可以到 100）；沒敲就跟原本一樣
+  handRate(p, H) { return !H || !H.d ? p : Math.round(Math.max(FORGE130.MIN, Math.min(100, p + H.d))); },
   // v234：打造、重鍛視窗最下面兩顆按鈕
   goHTML(act, v, go) { return `<div class="fg234-go"><button class="btn" data-act="${act}" ${go ? '' : 'disabled'}>一口氣打完</button><button class="btn primary" data-act="forge234Go" data-v="${v}" ${go ? '' : 'disabled'}>一錘一錘打</button></div>`; },
   // v234：這一類誰最會打（冶煉頁分類下面那一行）
@@ -1356,7 +1356,7 @@ Object.assign(Forge, {
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const C = Forge.reCost(it), L = Forge.lacks(C);
     if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
-    // v234：一錘一錘打（opt.hand），打得一點毛病都沒有的話，礦石只用一半
+    // v234：一錘一錘打（opt.hand），每一錘都是天成的話，礦石只用一半
     const H = opt.hand || null, p0 = Forge.rate(Forge.reR(it), who, cat), p = Forge.handRate(p0, H), win = Math.random() * 100 < p, wn = State.name(who), neat = win && !!H && H.q === 2;
     const up = Smith130.learn(who, it.k, win);
     for (const k in C.ore) Forge.take(k, win && !neat ? C.ore[k] : Math.ceil(C.ore[k] / 2));
@@ -4452,30 +4452,36 @@ const Talk230 = {
 };
 if (typeof window !== 'undefined') { window.Talk230 = Talk230; window.Ev230 = Ev230; }
 
-// ===== [v234forge] 一錘一錘打：看火色、選哪裡敲、敲多重，打得好成功率高、做工也好 =====
-// 用途：作者 2026-12-28「把冶煉變得更有深度、更有趣」。打造、重鍛視窗的「一錘一錘打」（Forge.goHTML 的 forge234Go）開這個畫面
-//  ・一件裝備分成幾處（兵器三處、防具四處、飾品兩處），每一處有一條，敲到綠色的地方就是剛好。錘數有限，條上的「輕、中、重」是那一錘大概會敲到哪裡
-//  ・火色每敲一錘就暗一點：亮紅最好敲；黃白力道大、容易敲歪；暗了敲不動。添火要用掉一錘
-//  ・絕活：每位冶煉師有自己的一招，打一件只能用一次（退回剛好的可以用兩次，ART 的 k 是哪一種效果，FX 是效果的說明）；少掌櫃學會姜家鍛法就換一招
+// ===== [v234forge] 一錘一錘打：桿子左右走，敲在目標圈裡；裝備越高級，敲的次數越多、越難 =====
+// 用途：作者 2026-12-28「想把敲擊改成像節奏遊戲那樣，有一個目標圈，桿子左右移動，敲下去要剛好在目標圈」
+//   （取代同一天稍早做的「看火色、選哪裡敲、敲多重」）。打造、重鍛視窗的「一錘一錘打」（Forge.goHTML 的 forge234Go）開這個畫面
+//  ・敲幾下就是品級：凡品 1、良品 2、珍品 3、稀世 4、傳說 5
+//  ・每一錘看離圈的正中間多遠，分成天成、得手、平平、失手（圈外），成功率照 TIER 的 add 加減（作者說的是絕品、剛好、尚可、不良，後來要更像仙俠的講法）。品級越高，桿子越快、圈越小
+//  ・每一錘的圈在哪裡、多大、桿子多快、從哪一邊開始都重新抽；同一件裡越後面越快
+//  ・可以不敲：還沒敲就淬火，成功率不變；敲到一半也可以收手，沒敲的不加不減（可是做工要每一錘都敲完才算）
+//  ・做工：每一錘都是天成＝神工，每一錘都有得手以上＝細工
+//  ・絕活：每位冶煉師有自己的一招，打一件用一次（ART 的 k 是哪一種效果，FX 是說明）；少掌櫃學會姜家鍛法就換一招
 //  ・副材料除了成功率，還有打的時候的用處（ORE111 的 hd）
-//  ・淬火以後算結果（result）：{ d 成功率加減多少, sure 每一處都剛好＝一定會成, q 做工 }，交給 Forge.go／Forge.reGo。淬火之前沒有用掉任何東西
-//  ・打擊的手感：按下去 HIT 秒以後才敲到，用 setTimeout 算（視窗藏起來的時候動畫會停，遊戲照樣走得下去）
+//  ・淬火以後算結果（result）：{ d 成功率加減多少, q 做工 }，交給 Forge.go／Forge.reGo。淬火之前沒有用掉任何東西
+//  ・手指、滑鼠一按下去就算（tap，不等放開），鍵盤用空白鍵或 Enter（key），都從 ui.js 的 bind 叫；桿子的位置照按下去的時間算，不看畫面更新到哪裡
 //  ・數字用模擬調過（docs/冶煉三類專長與一錘一錘打-2026-12-28.md）
 const HAND234 = {
-  HIT: 0.17, REST: 0.17,   // 秒：舉起來敲下去、收回來
-  // 三類裝備：n 幾處、half 綠色的一半有多寬、hits 幾錘、lo～hi 綠色的中間落在哪裡、cool 敲一錘火暗多少
-  K: { w: { n: 3, half: 5.5, hits: 8, lo: 52, hi: 80, cool: 1 }, a: { n: 4, half: 6, hits: 9, lo: 42, hi: 66, cool: 1 }, t: { n: 2, half: 4.2, hits: 6, lo: 54, hi: 82, cool: 1.5 } },
-  TIER: [0, 1.15, 1.07, 1, 0.93, 0.86],   // 品級越高，綠色越窄
-  ACE: 1, RANK: 0.04,                      // 擅長這一類的人多幾錘；熟練一階綠色寬多少
-  M: { light: { n: '輕敲', s: '輕', p: 8, r: 0.25 }, mid: { n: '中敲', s: '中', p: 18, r: 0.25 }, heavy: { n: '重敲', s: '重', p: 32, r: 0.3 } },
-  // 火色 0～8：f 力道、s 敲歪的程度、c 燒紅的顏色（Forge217.HEAT 第幾個）
-  HEAT: [{ lo: 7, n: '黃白', f: 1.3, s: 1.8, c: 1 }, { lo: 4, n: '亮紅', f: 1, s: 1, c: 2 }, { lo: 2, n: '暗紅', f: 0.75, s: 1, c: 3 }, { lo: 0, n: '快冷了', f: 0.5, s: 1, c: 5 }],
-  HOT: 6, TOP: 8, FAN: 4,                  // 一開始的火、最旺、添一次火加多少
-  GOOD: 30, LOW: -40, OVER: -50,           // 全部剛好、全部不夠、全部敲過頭，成功率加減多少（一處一處平均）
-  FIX: 26, SURE: 4, STEADY: 0.4, CALM: 4, WIDE: 1.5, ALL: [0, 34, 28, 20, 18], TWO: 32, USES: { undo: 2 },   // 絕活的數字：ALL 是照還不夠的有幾處，每一處補多少；USES 沒寫的只能用一次
+  // 每個品級：v 桿子一秒走多遠（整條是 100，慢～快）、r 三層圈的半徑（天成、得手、平平）、add 天成、得手、平平、失手加減多少成功率
+  TIER: {
+    1: { v: [46, 58], r: [3.4, 6.6, 9.6], add: [15, 5, 0, -15] },
+    2: { v: [56, 72], r: [3.1, 6.1, 9], add: [10, 3, 0, -10] },
+    3: { v: [68, 90], r: [2.9, 5.6, 8.4], add: [8, 3, 0, -8] },
+    4: { v: [82, 110], r: [2.7, 5.2, 7.9], add: [7, 2, 0, -7] },
+    5: { v: [98, 134], r: [2.5, 4.9, 7.4], add: [6, 2, 0, -6] },
+  },
+  G: ['天成', '得手', '平平', '失手'],
+  END: 3, SIDE: 18, FAR: 16,               // 桿子走到離兩邊多遠就折返、圈離兩邊至少多遠、跟上一錘的圈至少隔多遠
+  ACE: 1.15, ME: 1.06, RANK: 0.04,         // 圈大多少：擅長這一類的人、少掌櫃、熟練一階
+  HOLD: 620, WAIT: 130, LAG: 25,           // 毫秒：敲完停一下看結果、下一錘開始以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
+  SLOW: 0.68, SURE: 1.6, WIDE: 1.35, FOR: 2, FIX: 1, USES: {},   // 絕活的數字：桿子慢多少、正中間大多少、整個圈大多少、管幾錘、修好幾級；USES 沒寫的只能用一次
   FX: {
-    all: '還不夠的地方，各補一下', two: '最不夠的兩處，各補一重錘', fix: '把一處修到剛好', fire: '火馬上燒回亮紅', more: '再多敲一錘',
-    calm: '接下來四錘，火不會變小', sure: '接下來四錘，不容易敲歪', undo: '敲過頭的一處，退回剛好', wide: '每一處都變得好打準',
+    all: '下一錘敲得好，加成算兩份', two: '接下來兩錘，每錘敲兩下，算準的那一下', fix: '把敲得最差的一錘修好一點', fire: '接下來失手也不扣，下一錘的圈變大', more: '多敲一錘',
+    calm: '接下來兩錘，桿子走得比較慢', sure: '接下來兩錘，圈的正中間變大', undo: '剛才那一錘不算，重敲一次', wide: '接下來兩錘，整個圈變大',
   },
   ART: {
     player: ['calm', '看火色'], tie: ['all', '姜家連錘'], shan: ['two', '左右開弓'], aishan: ['fix', '鑲金邊'],
@@ -4486,281 +4492,324 @@ const HAND234 = {
     xiaoqi: ['undo', '偷天換日'], qiushui: ['two', '撒網'], laohuai: ['wide', '慢慢來'], huiming: ['calm', '入定'], xueshou: ['fire', '血焰'],
   },
   JIANG: ['all', '姜家鍛法'],
-  // 一件裝備分成哪幾處
-  PART: {
-    '劍': ['劍尖', '劍身', '劍柄'], '刀': ['刀口', '刀背', '刀柄'], '槍': ['槍尖', '槍桿', '槍尾'], '戟': ['戟尖', '月牙', '長柄'], '棍': ['棍頭', '棍身', '棍尾'], '錘': ['錘面', '錘身', '錘柄'],
-    '鞭': ['鞭梢', '鞭節', '鞭柄'], '拳': ['指節', '手背', '手腕'], '弓': ['上弓臂', '握把', '下弓臂'], '弩': ['弩臂', '弩機', '弩身'], '鏢': ['鏢尖', '鏢身', '鏢尾'], '尺': ['尺頭', '尺身', '尺柄'],
-    '符': ['符頭', '符文', '符腳'], '扇': ['扇面', '扇骨', '扇軸'], '珠': ['珠面', '珠心', '珠座'], '鏡': ['鏡面', '鏡背', '鏡框'], '針': ['針尖', '針身', '針尾'], '杖': ['杖頭', '杖身', '杖尾'],
-    '拂塵': ['拂絲', '銅箍', '拂柄'], '鈴': ['鈴口', '鈴身', '鈴舌'], '燈': ['燈罩', '燈座', '提把'], '筆': ['筆頭', '筆桿', '筆尾'], '琴': ['琴面', '琴弦', '琴底'], '算盤': ['外框', '算珠', '檔桿'],
-    '重鎧': ['胸口', '背後', '肩頭', '腰間'], '輕甲': ['胸口', '背後', '肩頭', '腰間'], '法袍': ['衣領', '前襟', '袖口', '下擺'], '披風': ['領扣', '肩頭', '披面', '下擺'],
-    w: ['前段', '中段', '握把'], a: ['胸口', '背後', '肩頭', '腰間'], t: ['底子', '花紋'],
-  },
-  // 冶煉師說的話：火太旺、快冷了、剛好、敲過頭
+  // 冶煉師說的話：天成、得手、平平、失手
   SAY: {
-    player: ['火太旺了，先別下重手。', '鐵快冷了，得添火。', '這裡剛剛好。', '糟了，敲過頭了……'],
-    tie: ['偏黃了，收手！再敲會歪！', '顏色暗了，快添火！', '就是這樣！漂亮！', '啊！多敲了一下！'],
-    xiefu: ['溫度過高。建議，等一下。', '溫度不足。請，加熱。', '誤差：零。', '誤差：過大。謝夫，記下了。'],
-    aishan: ['火比沙漠的太陽還大，等等！', '鐵涼了！朋友，快添火！', '好！亮得像沙漠的星星！', '哎呀，手太重了！'],
-    lubu: ['火旺才好！……等等，太旺了。', '火呢？快給吾添火！', '哈哈！吾這一錘如何！', '吾只用了三分力啊……'],
-    mohui: ['火在鏡子裡也晃得厲害，等一等。', '顏色暗下去了，添點火吧。', '鏡裡鏡外，都剛好。', '敲過頭了。別一直回頭看，先敲下一處。'],
-    mo: ['火太旺了。子曰：欲速則不達。', '火快滅了，在下去添炭。', '分毫不差！', '啊，在下這一錘，寫成錯字了。'],
-    jiu: ['火這麼旺，奴家都不敢靠太近。', '火都快睡著了。', '嗯，奴家喜歡這一下。', '哎呀，奴家手滑了。'],
-    yaoguang: ['它變成黃色了，像快要掉下來的星星。', '它不亮了……星星也會這樣。', '亮晶晶的！剛剛好！', '咦？我敲太多下了嗎？'],
-    lian: ['火太大了，先等一下喔。', '火快沒了，要添柴喔。', '嗯，火候剛剛好。', '啊，敲過頭了……對不起。'],
-    qing: ['好燙好燙！先別敲！', '火小了，快添火！', '看到沒有！一下就中！', '啊！我太急了……'],
-    miao: ['火火好兇，等它乖一點！', '它不紅了，它想睡覺了。', '它說剛剛好！', '它說好痛……'],
-    shan: ['火太旺，俺先歇一下手。', '鐵涼了，添火！', '成！這一處結實了！', '俺手勁又大了……'],
-    xuan: ['火太旺了！師父說這叫火剋金！', '火快熄了，要不要我畫張火符？', '成了成了！今天果然是吉日！', '完了，剛才該先卜一卦的……'],
-    jinling: ['火太大了，這點道理還要本小姐教？', '火都小了，還不快添！', '哼，當然剛好。', '……剛才那一下不算！'],
-    shenyan: ['火太旺。先別動手。', '火快滅了。添火。', '沒有破綻。', '……是我失手。'],
-    ruyan: ['火光沖天——各位客官，先別急！', '眼看爐火就要熄了……快添火啊！', '好！這一錘，滿堂彩！', '哎，這一段說壞了。'],
-    yan: ['火過了。等三息。', '涼了。添火。', '嗯。', '……三百年沒敲過鐵了。'],
-    baizhi: ['火氣太旺，先降一降。', '它涼了。跟病人一樣，先暖起來。', '好，這一處沒事了。', '下手太重，留疤了。'],
-    moyu: ['……太燙。等。', '……涼了。', '……中。', '……過了。'],
-    aniu: ['好燙喔！等一下等一下！', '火小了，我去搬柴！', '嘿嘿，剛剛好！', '啊，我力氣又太大了……'],
-    sunpo: ['乖孫，火太大了，坐一會兒。', '火要熄囉，添一點。', '好，好，這樣就好。', '哎喲，婆婆這一下重了。'],
-    haire: ['火太亮了，先等它靜下來。', '快熄了。燈要熄的時候，也是這個顏色。', '嗯，亮得剛剛好。', '啊，浪打太高了。'],
-    tiangu: ['火太大要燒焦啦！等一下！', '火小啦，熬糖都熬不動！', '剛好！跟起沙的紅豆一樣！', '哎呀，熬過頭了！'],
-    hailao: ['火比太陽還毒，先閃一閃！', '火要滅了！快添，快添！', '好！這一下夠痛快！', '唉！剛才地板晃了一下！'],
-    zhongwan: ['還太早。再等一會兒。', '天要黑了……啊，是火要黑了。', '嗯，正是時候。', '敲晚了一下。'],
-    guqu: ['火聲太吵了，等它小一點。', '火沒聲音了，添一點。', '這一聲，準了。', '這一下，走調了。'],
-    hongxiao: ['火燒得比我脾氣還大，等等。', '火都沒勁了，快添！', '看到沒？踩在點上。', '嘖，多轉了半圈。'],
-    xiaoqi: ['哇，這火我可不敢吞！', '火要沒啦！快添快添！', '鏘鏘！剛剛好！', '呃……剛才是表演失誤！'],
-    qiushui: ['火太急。等它緩下來。', '火快沒了。', '剛好。', '網收太快了。'],
-    laohuai: ['火太旺了，急不得，急不得。', '火要添囉，跟澆水一樣，不能斷。', '好，長得正。', '哎，剪過頭了。'],
-    huiming: ['阿彌陀佛，火氣太大了。', '火要滅了，貧僧去添柴。', '善哉，剛剛好。', '罪過，罪過，敲重了。'],
-    xueshou: ['火太旺！本座等它小一點再動手。', '火滅了，本座就不好辦事了。快添！', '好。這一處，再也跑不掉了。', '本座下手太重了。……是字面上的意思。'],
+    player: ['正中間！', '嗯，還不錯。', '差了一點。', '糟了，敲歪了……'],
+    tie: ['就是這樣！漂亮！', '可以，這一下有敲進去！', '勉強啦，再準一點。', '啊！敲歪了！'],
+    xiefu: ['誤差：零。', '誤差：很小。可以。', '誤差：偏大。', '誤差：過大。謝夫，記下了。'],
+    aishan: ['好！亮得像沙漠的星星！', '不錯不錯，賣得到好價錢！', '嗯……打個折還行。', '哎呀，手滑了！'],
+    lubu: ['哈哈！吾這一錘如何！', '還算像樣。', '哼，是鐵砧擺歪了。', '吾只用了三分力啊……'],
+    mohui: ['鏡裡鏡外，都是正中間。', '很近了。', '偏了一點，下一錘再補。', '敲歪了。別一直回頭看，先敲下一錘。'],
+    mo: ['分毫不差！', '不錯，在下有點心得了。', '筆畫歪了一點點……', '啊，在下這一錘，寫成錯字了。'],
+    jiu: ['嗯，奴家喜歡這一下。', '還不錯呢，奴家再看準一點。', '哎，就差那麼一點點。', '哎呀，奴家手滑了。'],
+    yaoguang: ['亮晶晶的！打中星星了！', '很近很近了！', '咦？跑到旁邊去了。', '聲音好悶……它是不是生氣了？'],
+    lian: ['打中了！跟切菜一樣，看準再下手。', '嗯，這樣可以。', '好像偏了一點。', '啊，敲歪了……對不起。'],
+    qing: ['看到沒有！一下就中！', '還行吧，我還能更準！', '嘖，太急了一點。', '啊！我太急了……'],
+    miao: ['它說好舒服！', '它說可以喔。', '它說有一點點歪。', '它說好痛……'],
+    shan: ['成！這一下結實了！', '行，敲得進去。', '嗯，偏了些。', '俺手勁又大了……'],
+    xuan: ['成了成了！今天果然是吉日！', '不錯，這一錘算中上籤！', '唔，這一錘是中下籤。', '完了，剛才該先卜一卦的……'],
+    jinling: ['哼，本小姐出手，當然準。', '還可以啦，本小姐只用了一半的本事。', '……剛才有風。', '……剛才那一下不算！'],
+    shenyan: ['沒有破綻。', '可以。', '偏了。', '……是我失手。'],
+    ruyan: ['好！這一錘，滿堂彩！', '這一錘，值得一點掌聲。', '這一段平了點，看下一錘。', '哎，這一段說壞了。'],
+    yan: ['嗯。', '還可以。', '偏了。', '……三百年沒敲過鐵了。'],
+    baizhi: ['正好下在穴道上。', '可以，血路通了。', '偏了半寸。', '下手太重，留疤了。'],
+    moyu: ['……中。', '……近了。', '……偏。', '……失手。'],
+    aniu: ['嘿嘿，打中了！', '這樣可以吧？可以吧！', '咦，好像歪歪的。', '啊，我力氣又太大了……'],
+    sunpo: ['好，好，又準又穩。', '不錯，慢慢來。', '婆婆眼睛花了，偏了一點。', '哎喲，婆婆這一下敲歪了。'],
+    haire: ['浪頭來的時候敲，正好。', '快要對上了。', '慢了半個浪。', '啊，浪打太高了。'],
+    tiangu: ['好！跟糖起鍋一樣準！', '不錯，夠甜了！', '嗯，還差一匙糖。', '哎呀，這一鍋燒焦了！'],
+    hailao: ['好！這一下夠痛快！', '行！船走得很直！', '嗯，船頭偏了一點。', '唉！剛才地板晃了一下！'],
+    zhongwan: ['嗯，正是時候。', '差不多到點了。', '時辰沒對上。', '這一下，敲錯更了。'],
+    guqu: ['這一聲，準了。', '差半個音，還算好聽。', '音有點飄。', '這一下，走調了。'],
+    hongxiao: ['看到沒？踩在點上。', '還跟得上拍子。', '慢了半拍。', '嘖，多轉了半圈。'],
+    xiaoqi: ['鏘鏘！正中紅心！', '不錯吧？賞個錢！', '哎，就差一點點！', '呃……剛才是表演失誤！'],
+    qiushui: ['網到了。', '差不多。', '魚從旁邊溜走了。', '網收太快了。'],
+    laohuai: ['好，長得正。', '不錯，這一枝順了。', '歪了一點，不要緊。', '哎，剪到好的那一枝了。'],
+    huiming: ['善哉，正中間。', '阿彌陀佛，還不錯。', '偏了，貧僧的心還不夠靜。', '罪過，罪過，敲歪了。'],
+    xueshou: ['好。這一塊，再也跑不掉了。', '還算入味。', '火候差了一點。', '本座下手太重了。……是字面上的意思。'],
   },
-  ZN: { '-2': '還不夠', '-1': '差一點', 0: '剛好', 1: '有點過頭', 2: '敲過頭了' },
 };
 const Hand234 = {
   cur: null, raf: 0,
   // ---------- 規則 ----------
   // 這位冶煉師的絕活：{ k 哪一種, name, d 說明 }。少掌櫃學會姜家鍛法以後換一招
   art(id) { const A = id === 'player' && Smith130.pskill() ? HAND234.JIANG : HAND234.ART[id] || HAND234.ART.player; return { k: A[0], name: A[1], d: HAND234.FX[A[0]] }; },
-  tip(id) { const A = Hand234.art(id); return `一錘一錘打的時候可以用${HAND234.USES[A.k] === 2 ? '兩' : '一'}次。${A.d}。`; },
-  heat(S) { return HAND234.HEAT.find((x) => S.heat >= x.lo); },
-  // 這一處敲得怎麼樣：-2 還不夠、-1 差一點、0 剛好、1 有點過頭、2 敲過頭了
-  zone(b) { return b.v < b.c - b.h * 2.2 ? -2 : b.v < b.c - b.h ? -1 : b.v <= b.c + b.h ? 0 : b.v <= b.c + b.h * 1.8 ? 1 : 2; },
-  todo(S) { return S.bars.filter((b) => Hand234.zone(b) < 0); },
-  allGood(S) { return S.bars.every((b) => Hand234.zone(b) === 0); },
+  tip(id) { return `一錘一錘打的時候可以用一次。${Hand234.art(id).d}。`; },
   // 開一局的數字（畫面另外開，無頭測試也用這一支）
+  //   n 要敲幾下、hits 敲過的 [{ g 哪一級, d 加減多少 }]、big 圈大多少、v 桿子快慢、bad 失手扣幾成；其他是絕活還剩幾錘
   deal(R, who, cat) {
-    const K = HAND234.K[R.k], hd = (cat && ORE111[cat].hd) || {}, ace = Smith130.pro(who, R.k) && who !== 'player';
-    const names = HAND234.PART[R.k === 't' ? 't' : Forge.d(R).kind] || HAND234.PART[R.k];
-    const S = { k: R.k, tier: R.tier, who, cat, heat: HAND234.HOT, cool: K.cool * (hd.cool || 1), hits: K.hits + (ace ? HAND234.ACE : 0) + (hd.hits || 0), n: 0, art: Hand234.art(who), uses: 0, calm: 0, sure: 0, sel: 0 };
-    const h = K.half * HAND234.TIER[R.tier] * (hd.half || 1) * (1 + Smith130.rank(who, R.k) * HAND234.RANK);
-    S.uses = (HAND234.USES[S.art.k] || 1) + (hd.art || 0);
-    S.bars = names.slice(0, K.n).map((n) => ({ n, c: Math.round(K.lo + Math.random() * (K.hi - K.lo)), h, v: 0 }));
-    return S;
+    const hd = (cat && ORE111[cat].hd) || {}, art = Hand234.art(who), pro = Smith130.pro(who, R.k);
+    const S = { k: R.k, tier: R.tier, who, cat, n: R.tier, extra: 0, hits: [], art, uses: (HAND234.USES[art.k] || 1) + (hd.art || 0), slow: 0, sure: 0, wide: 0, soft: false, twice: 0, two: 0, first: null, at: null };
+    S.big = (!pro ? 1 : who === 'player' ? HAND234.ME : HAND234.ACE) * (1 + Smith130.rank(who, R.k) * HAND234.RANK) * (hd.big || 1); S.v = hd.v || 1; S.bad = Number.isFinite(hd.bad) ? hd.bad : 1;
+    Hand234.aim(S); return S;
   },
-  // 一錘的力道：回傳 [最少, 大概, 最多]
-  power(S, p, r) {
-    const H = Hand234.heat(S), s = r * (S.sure > 0 ? HAND234.STEADY : H.s);
-    return [p * H.f * (1 - s), p * H.f, p * H.f * (1 + s)];
+  // 下一錘：圈在哪裡、大一點還是小一點、桿子多快、從哪一邊開始
+  aim(S) {
+    const H = HAND234, T = H.TIER[S.tier], old = S.at ? S.at.c : 50, k = Math.min(1, (S.hits.length + Math.random()) / S.n); let c = old;
+    while (Math.abs(c - old) < H.FAR) c = H.SIDE + Math.random() * (100 - H.SIDE * 2);
+    S.at = { c, v: T.v[0] + (T.v[1] - T.v[0]) * k, z: 0.92 + Math.random() * 0.16, left: Math.random() < 0.5 };
+    Hand234.ring(S);
   },
-  hit(S, b, p, r) { const [a, , z] = Hand234.power(S, p, r); b.v = Math.min(100, b.v + a + Math.random() * (z - a)); },
-  cooling(S) { if (S.calm > 0) S.calm--; else S.heat = Math.max(0, S.heat - S.cool); },
-  strike(S, m, i = S.sel) { const M = HAND234.M[m]; Hand234.hit(S, S.bars[i], M.p, M.r); S.hits--; S.n++; if (S.sure > 0) S.sure--; Hand234.cooling(S); },
-  fan(S) { S.hits--; S.n++; S.heat = Math.min(HAND234.TOP, S.heat + HAND234.FAN); },
-  fixable(S) { const off = (b) => Math.abs(b.v - b.c), L = S.bars.filter((b) => Hand234.zone(b) !== 0 && off(b) < HAND234.FIX).sort((a, b) => off(b) - off(a)); return L.includes(S.bars[S.sel]) ? S.bars[S.sel] : L[0]; },
+  // 算上絕活、副材料以後，這一錘真正的速度和三層圈
+  ring(S) {
+    const H = HAND234, T = H.TIER[S.tier], A = S.at, z = A.z * S.big * (S.wide > 0 ? H.WIDE : 1);
+    A.go = A.v * S.v * (S.slow > 0 ? H.SLOW : 1); A.r = T.r.map((x) => x * z);
+    if (S.sure > 0) { A.r[0] *= H.SURE; A.r[1] = Math.max(A.r[1], A.r[0] * 1.25); A.r[2] = Math.max(A.r[2], A.r[1] * 1.2); }
+  },
+  // 走了 t 秒以後桿子在哪裡（0～100）
+  pos(S, t) { const L = 100 - HAND234.END * 2, m = (Math.max(0, t) * S.at.go) % (L * 2), x = m < L ? m : L * 2 - m; return HAND234.END + (S.at.left ? x : L - x); },
+  grade(S, x) { const i = S.at.r.findIndex((r) => Math.abs(x - S.at.c) <= r); return i < 0 ? 3 : i; },
+  // 敲在 x：回傳 { g, d }；左右開弓的第一下回傳 { g, again: true }，同一個圈再敲一下
+  strike(S, x) {
+    let g = Hand234.grade(S, x), d;
+    if (S.two > 0) { if (S.first === null && g > 0) { S.first = g; return { g, again: true }; } if (S.first !== null) g = Math.min(g, S.first); S.first = null; S.two--; }
+    d = HAND234.TIER[S.tier].add[g];
+    if (g === 3) d = S.soft ? 0 : Math.round(d * S.bad);
+    if (S.twice > 0) { S.twice--; if (g < 2) d *= 2; }
+    for (const k of ['slow', 'sure', 'wide']) if (S[k] > 0) S[k]--;
+    const o = { g, d }; S.hits.push(o); return o;
+  },
+  done(S) { return S.hits.length >= S.n; },
+  worst(S) { return S.hits.reduce((w, h) => (!w || h.g > w.g ? h : w), null); },
   // 絕活現在為什麼不能用（空字串＝可以用）
   artWhy(S) {
-    const k = S.art.k;
+    const k = S.art.k, last = S.hits[S.hits.length - 1];
     if (S.uses <= 0) return '絕活已經用過了。';
-    if (Hand234.allGood(S)) return '每一處都剛好了，可以淬火了。';
-    if (k === 'undo') return S.bars.some((b) => Hand234.zone(b) > 0) ? '' : '還沒有敲過頭的地方。';
-    if (S.hits <= 0 && k !== 'more') return '錘數用完了，可以淬火了。';
-    if ((k === 'all' || k === 'two') && !Hand234.todo(S).length) return '沒有還不夠的地方了。';
-    if (k === 'fix' && !Hand234.fixable(S)) return '還差太多，先敲幾下再用。';
-    if (k === 'fire' && S.heat > 3) return '火還夠旺，晚一點再用。';
-    return '';
+    if (k === 'undo' || k === 'fix') return !last ? '還沒開始敲。' : k === 'undo' && last.g === 0 ? '剛才那一錘已經是天成了。' : k === 'fix' && !Hand234.worst(S).g ? '每一錘都是天成了。' : '';
+    if (k !== 'more' && Hand234.done(S)) return '已經敲完了，可以淬火了。';
+    return (k === 'all' && S.twice) || (k === 'two' && S.two) || S.first !== null ? '先敲完這一錘再用。' : '';
   },
   useArt(S) {
-    const k = S.art.k; S.uses--; S.n++;
-    if (k === 'all') { const L = Hand234.todo(S), p = HAND234.ALL[L.length]; S.hits--; for (const b of L) Hand234.hit(S, b, p, 0.1); Hand234.cooling(S); }
-    else if (k === 'two') { S.hits--; for (const b of Hand234.todo(S).sort((a, b) => (b.c - b.v) - (a.c - a.v)).slice(0, 2)) Hand234.hit(S, b, HAND234.TWO, 0.1); Hand234.cooling(S); }
-    else if (k === 'fix') { const b = Hand234.fixable(S); S.hits--; b.v = b.c; }
-    else if (k === 'fire') S.heat = HAND234.HOT;
-    else if (k === 'more') S.hits++;
-    else if (k === 'calm') S.calm = HAND234.CALM;
-    else if (k === 'sure') S.sure = HAND234.SURE;
-    else if (k === 'undo') { const b = S.bars.filter((x) => Hand234.zone(x) > 0).sort((x, y) => (y.v - y.c) - (x.v - x.c))[0]; b.v = b.c; }
-    else if (k === 'wide') for (const b of S.bars) b.h *= HAND234.WIDE;
+    const k = S.art.k, F = HAND234.FOR; S.uses--; S.used = true;
+    if (k === 'all') S.twice = 1; else if (k === 'two') S.two += F; else if (k === 'fire') { S.soft = true; S.wide++; }
+    else if (k === 'more') { S.n++; S.extra++; }
+    else if (k === 'calm') S.slow += F; else if (k === 'sure') S.sure += F; else if (k === 'wide') S.wide += F;
+    else if (k === 'undo') S.hits.pop();
+    else if (k === 'fix') { const w = Hand234.worst(S), g = Math.max(0, w.g - HAND234.FIX); Object.assign(w, { g, d: Math.max(w.d, HAND234.TIER[S.tier].add[g]) }); }
+    Hand234.ring(S);
   },
+  // 做工看最好的那幾錘（絕活多敲的不算在要求裡）；沒敲完就沒有做工
   result(S) {
-    const Z = S.bars.map(Hand234.zone), n = Z.length, good = Z.filter((z) => z === 0).length, sure = good === n;
-    const d = Z.reduce((t, z) => t + (z === 0 ? HAND234.GOOD : z === -2 ? HAND234.LOW : z === 2 ? HAND234.OVER : 0) / n, 0);
-    return { d: Math.round(d), sure, q: sure ? 2 : good === n - 1 && Z.every((z) => Math.abs(z) < 2) ? 1 : 0 };
+    const L = S.hits.map((h) => h.g).sort().slice(0, S.n - S.extra), all = L.length === S.n - S.extra;
+    return { d: S.hits.reduce((t, h) => t + h.d, 0), q: !all ? 0 : L.every((g) => g === 0) ? 2 : L.every((g) => g < 2) ? 1 : 0 };
   },
   // ---------- 流程 ----------
-  // v：'re' 是重鍛，空字串是打造
+  // v：'re' 是重鍛，空字串是打造。phase：aim 桿子在走、hit 剛敲完停一下、done 敲完了等淬火
   start(v) {
     const re = v === 're', it = re ? Forge.reItem(Forge.reSel) : null, R = re ? it && Forge.reR(it) : Forge.get(Forge.sel); if (!R || (it && it.done)) return;
     const who = Forge.smith && Smith130.ok(Forge.smith) ? Forge.smith : re ? (Forge.reSmiths(it)[0] || {}).id : Smith130.best(R);
     if (!who || Forge.lacks(re ? Forge.reCost(it) : R).length) { UI.toast(who ? '材料不夠。' : '現在沒有人能冶煉。', 'bad'); return; }
     const cat = Forge.catSel && ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0 ? Forge.catSel : null, d = re ? it.d : Forge.d(R);
-    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], busy: false, next: null, hide: true, pose: Hand234.pose, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
-    UI.modal(Hand234.html(S), [{ text: '返回', keep: true, fn: Hand234.back }, { text: '淬火', cls: 'primary', keep: true, fn: Hand234.end }], { noClose: true, cls: 'fg217-mod hd234-mod' });
+    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], hide: true, pose: Hand234.pose, phase: 'aim', from: performance.now(), mark: null, combo: 0, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    UI.modal(Hand234.html(S), [{ text: '返回', keep: true, fn: Hand234.back }, { text: '淬火', keep: true, fn: Hand234.end }], { noClose: true, cls: 'fg217-mod hd234-mod' });
     S.box = document.querySelector('#modal .hd234-mod'); if (!S.box) return;
-    const cv = S.box.querySelector('.fg217-cv'); S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
+    const cv = S.box.querySelector('.fg217-cv'), tk = S.box.querySelector('.hd234-tk canvas'); S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false; S.tg = tk.getContext('2d');
     const m = String(re ? Forge.reIcon(it) : Forge.iconOf(R)).match(/src="([^"]+)"/), im = new Image();
     im.onload = () => { S.icon = im; S.hot = Forge217.HEAT.map((c) => Forge217.tint(im, c)); }; if (m) im.src = m[1];
-    Hand234.ui(S);
+    Hand234.ui(S); Hand234.focus(S);
     cancelAnimationFrame(Hand234.raf); let last = performance.now();
     const loop = (now) => {
       if (Hand234.cur !== S || !cv.isConnected) return;
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-      Hand234.step(S, dt); Hand234.draw(S); Hand234.raf = requestAnimationFrame(loop);
+      Hand234.step(S, dt); Hand234.draw(S); Hand234.track(S, now); Hand234.raf = requestAnimationFrame(loop);
     };
-    Hand234.draw(S); Hand234.raf = requestAnimationFrame(loop);
+    Hand234.draw(S); Hand234.track(S, S.from); Hand234.raf = requestAnimationFrame(loop);
   },
+  live() { const S = Hand234.cur; return !!(S && S.box && S.box.isConnected); },   // 打鐵的畫面開著
   stop() { Hand234.cur = null; cancelAnimationFrame(Hand234.raf); },
   keep(S) { Forge.smith = S.who; Forge.catSel = S.cat; },
   back() { const S = Hand234.cur; if (!S) return; Hand234.stop(); if (S.re) Forge.reOpen(S.id); else Forge.open(S.id); },
-  // 淬火：交給原本的打造、重鍛算成不成
+  // 淬火：交給原本的打造、重鍛算成不成。剛敲下去的那一瞬間不收，免得手滑
   end() {
-    const S = Hand234.cur; if (!S || S.busy) return;
+    const S = Hand234.cur; if (!S || S.phase === 'hit') return;
     const r = Hand234.result(S); Hand234.stop(); Hand234.keep(S);
-    G.stats = G.stats || {}; G.stats.hand234 = (G.stats.hand234 || 0) + 1;
+    if (S.hits.length) { G.stats = G.stats || {}; G.stats.hand234 = (G.stats.hand234 || 0) + 1; }
     if (S.re) { Forge.reSel = S.id; Forge.reGo(r); } else { Forge.sel = S.id; Forge.go(r); }
     if (document.querySelector('#modal .hd234-mod')) { if (S.re) Forge.reOpen(S.id); else Forge.open(S.id); }   // 沒打成（材料忽然不夠之類的），回打造的視窗
   },
+  // 手指、滑鼠一按下去就敲（ui.js 的 pointerdown）；S.ate 記著，等一下同一次按的 click 就不再敲一次
+  tap(e) {
+    const S = Hand234.cur, b = S && e.target.closest && e.target.closest('.hd234-hit, .hd234-tk'); if (!b || e.button > 0) return;
+    e.preventDefault(); S.ate = b.classList.contains('hd234-hit'); Hand234.hit(e.timeStamp);
+  },
+  // 空白鍵、Enter（ui.js 的 keydown）。焦點在別的按鈕（返回、淬火、絕活）上就照原本的按；按著不放不算
+  key(e) {
+    const S = Hand234.cur; if (!S || !S.box || !S.box.isConnected) return false;
+    const b = document.activeElement, own = b && b.tagName === 'BUTTON' && S.box.contains(b) && !b.classList.contains('hd234-hit');
+    if (own && !e.repeat && S.phase !== 'hit') return false;
+    e.preventDefault(); if (!e.repeat) Hand234.hit(e.timeStamp);
+    return true;
+  },
+  // 敲下去。at 是按下去的時間；沒給（用程式或輔助工具按的）就用現在
+  hit(at) {
+    const S = Hand234.cur, now = performance.now(), t = Number.isFinite(at) && Math.abs(now - at) < 500 ? at : now;
+    if (!S || S.phase !== 'aim' || t - S.from < HAND234.WAIT) return;
+    const x = Hand234.pos(S, (t - S.from - HAND234.LAG) / 1000), A = S.at, o = Hand234.strike(S, x), g = o.g;
+    S.phase = 'hit'; S.mark = { x, c: A.c, r: A.r, g, d: o.d, again: !!o.again, at: now }; S.combo = g ? 0 : S.combo + 1; S.mark.n = S.combo; S.anim = { at: now, g, n: S.combo };
+    S.flash = g < 3 ? 0.09 : 0; S.shake = S.fast ? 0 : [4, 2, 1, 0][g]; Hand234.burst(S, g);
+    Synth.sfx('in_tap', 0, [1.1, 0.9, 0.7, 0.6][g]); if (g === 0) { Synth.sfx('in_true', 0.03, 1 + S.combo * 0.08); if (S.combo > 2) Synth.sfx('in_true', 0.2, 0.6); } else if (g === 1) Synth.sfx('in_good', 0.03); else if (g === 3) Synth.sfx('in_over', 0.02);
+    if (o.again) Hand234.bubble(S, '再一下！'); else Hand234.say(S, g);
+    Hand234.ui(S);
+    setTimeout(() => { if (Hand234.cur === S) Hand234.next(S); }, o.again ? HAND234.HOLD * 0.6 : HAND234.HOLD);
+  },
+  // 火花：天成又多又大（連續越多越大），得手、平平少一點，失手是暗的、直接往下掉，還冒黑煙
+  burst(S, g) {
+    const n = S.combo, add = (k, v0, v1, o) => { for (let i = 0; i < k; i++) { const a = -Math.PI * (0.04 + Math.random() * 0.92), v = v0 + Math.random() * v1; S.parts.push(Object.assign({ k: 's', x: 62, y: 52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.3 + Math.random() * 0.36 }, o)); } };
+    if (g === 0) { add(18 + n * 5, 30, 66); add(5 + n * 2, 40, 60, { s: 2, d: 0.5 }); } else if (g === 1) add(14, 26, 48); else if (g === 2) add(6, 18, 30);
+    else { add(9, 10, 30, { k: 'd', g: 240, d: 0.55 }); Forge217.smoke(S, 8, 62, 52, '#4a4644'); }
+  },
+  next(S) {
+    const again = S.mark && S.mark.again; S.mark = null;
+    if (Hand234.done(S)) S.phase = 'done'; else { if (!again) Hand234.aim(S); S.phase = 'aim'; S.from = performance.now(); }
+    Hand234.ui(S); Hand234.focus(S);
+  },
+  // 用絕活。桿子重新從旁邊開始走（速度變了，走到一半不會忽然跳）
+  artGo() {
+    const S = Hand234.cur; if (!S || S.phase === 'hit' || Hand234.artWhy(S)) return;
+    const k = S.art.k; Hand234.useArt(S); if (k === 'undo') Hand234.aim(S);
+    Hand234.bubble(S, `${S.art.name}！`); Synth.sfx(k === 'fire' ? 'in_fan' : 'in_good'); if (k === 'fire') { S.fan = 0.9; Forge217.spark(S, 14, 97, 50); }
+    S.phase = Hand234.done(S) ? 'done' : 'aim'; S.from = performance.now(); Hand234.ui(S); Hand234.focus(S);
+  },
+  focus(S) { const b = S.phase === 'done' ? S.box.querySelector('.modal-btns button:last-child') : S.box.querySelector('.hd234-hit'); if (b) b.focus({ preventScroll: true }); },
   say(S, i) { const L = HAND234.SAY[S.who] || HAND234.SAY.player; Hand234.bubble(S, Gender.tx(L[i], S.who)); },
   bubble(S, s) { const p = S.box.querySelector('.hd234-say'); p.textContent = s; p.hidden = !s; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); },
-  // 按了輕敲、中敲、重敲、添火、絕活。正在敲的時候再按一次，記著等一下接著敲（換到下一處就不接，免得敲錯地方）
-  go(m) {
-    const S = Hand234.cur; if (!S) return;
-    if (S.busy) { S.next = m; return; }
-    if (Hand234.why(S, m)) return;
-    const n = m === 'art' && ['all', 'two'].includes(S.art.k) ? Math.max(1, Math.min(S.art.k === 'two' ? 2 : 4, Hand234.todo(S).length)) : 1;   // 連敲幾下（畫面上的）
-    S.anim = { m, n, at: performance.now() }; S.busy = true; S.next = null;
-    const sel = S.sel, wait = S.fast ? 0 : HAND234.HIT * 1000;
-    if (m === 'art') { Hand234.bubble(S, `${S.art.name}！`); }
-    setTimeout(() => { if (Hand234.cur === S) Hand234.land(S, m, n, sel); }, wait);
-    setTimeout(() => {
-      if (Hand234.cur !== S) return;
-      S.busy = false; const x = S.next; S.next = null; Hand234.ui(S);
-      if (x && S.sel === sel) Hand234.go(x);
-    }, wait + (S.fast ? 0 : (HAND234.REST + (n - 1) * 0.14) * 1000));
-  },
-  // 敲到了：算數字、火花、聲音、說話
-  land(S, m, n, sel) {
-    const z0 = S.bars.map(Hand234.zone), h0 = S.heat, tap = m in HAND234.M;
-    if (m === 'fan') Hand234.fan(S); else if (m === 'art') Hand234.useArt(S); else Hand234.strike(S, m, sel);
-    const z = S.bars.map(Hand234.zone), over = z.some((x, i) => x > 0 && z0[i] <= 0), good = z.some((x, i) => x === 0 && z0[i] !== 0);
-    const hits = m === 'art' && ['all', 'two', 'fix', 'undo'].includes(S.art.k) ? n : tap ? 1 : 0;
-    for (let i = 0; i < hits; i++) {
-      Synth.sfx('in_tap', i * 0.14, tap ? { light: 0.55, mid: 0.8, heavy: 1.1 }[m] : 0.9);
-      setTimeout(() => { if (Hand234.cur !== S) return; S.flash = 0.09; S.shake = m === 'heavy' ? 3 : 2; Forge217.spark(S, { light: 7, mid: 13, heavy: 22 }[m] || 16, 62, 52); }, i * 140);
-    }
-    if (m === 'fan' || (m === 'art' && S.art.k === 'fire')) { Synth.sfx('in_fan'); S.fan = 0.9; Forge217.spark(S, 14, 97, 50); }
-    if (over) Synth.sfx('in_over', hits * 0.05); else if (good) Synth.sfx('in_true', 0.05 + Math.max(0, hits - 1) * 0.14);
-    if (over) Hand234.say(S, 3); else if (good) Hand234.say(S, 2);
-    else if (S.heat >= 7 && h0 < 7) Hand234.say(S, 0); else if (S.heat < 2 && h0 >= 2 && S.hits > 0) Hand234.say(S, 1);
-    else if (m !== 'art') Hand234.bubble(S, '');
-    if (Hand234.zone(S.bars[S.sel]) >= 0) { const N = S.bars.length; for (let i = 1; i < N; i++) if (Hand234.zone(S.bars[(S.sel + i) % N]) < 0) { S.sel = (S.sel + i) % N; break; } }   // 這一處好了，換下一處
-    Hand234.ui(S);
-  },
-  // 這顆按鈕現在為什麼不能按
-  why(S, m) {
-    if (m === 'art') return Hand234.artWhy(S);
-    if (Hand234.allGood(S)) return '每一處都剛好了，可以淬火了。';
-    if (S.hits <= 0) return '錘數用完了，可以淬火了。';
-    if (m === 'fan' && S.heat >= HAND234.TOP) return '火已經最旺了。';
-    return '';
-  },
   // ---------- 畫面 ----------
+  sign(d) { return d > 0 ? `+${d}%` : d < 0 ? `－${-d}%` : ''; },
   html(S) {
-    const M = HAND234.M, first = !((G.stats && G.stats.hand234) >= 3);
-    const bars = S.bars.map((b, i) => `<button class="hd234-bar" data-act="forge234Sel" data-i="${i}"><b>${b.n}</b><span class="hd234-tr"><i class="hd234-near"></i><i class="hd234-ok"></i><i class="hd234-fill"></i><span class="hd234-mk"></span></span><small></small></button>`).join('');
-    const mv = Object.keys(M).map((m) => `<button class="btn" data-act="forge234Hit" data-m="${m}">${M[m].n}</button>`).join('');
+    const first = !((G.stats && G.stats.hand234) >= 3);
     return `<h2>${S.re ? '重鍛' : '打造'}「${U.esc(S.d.name)}」</h2><div class="hd234">
       <div class="fg217-scene hd234-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><p class="hd234-say" aria-live="polite" hidden></p></div>
       <div class="hd234-ctl">
-        <div class="hd234-top"><span class="hd234-heat">火色<span class="hd234-pips" aria-hidden="true">${'<i></i>'.repeat(HAND234.TOP)}</span><b></b></span><span class="hd234-left">還能敲 <b></b> 下</span></div>
-        <div class="hd234-bars">${bars}</div>
-        <div class="hd234-mv">${mv}<button class="btn hd234-fan" data-act="forge234Hit" data-m="fan">添火</button></div>
-        <button class="btn hd234-art" data-act="forge234Hit" data-m="art"><b>絕活「${S.art.name}」</b><small></small></button>
-        ${first ? '<p class="hint hd234-hint">把每一處敲到綠色的地方就停手。鐵燒得亮紅的時候最好敲，太黃會敲歪，暗了敲不動。添火也要花一下的工夫。</p>' : ''}
-        <p class="hd234-rate">現在淬火，成功率 <b></b><span></span></p>
+        <ol class="hd234-pips"></ol>
+        <div class="hd234-tk"><canvas width="240" height="44" aria-hidden="true"></canvas><b class="hd234-gr" role="status"></b></div>
+        <button class="btn primary hd234-hit" data-act="forge234Hit">敲</button>
+        <button class="btn hd234-art" data-act="forge234Art"><b>絕活「${S.art.name}」</b><small></small></button>
+        ${first ? '<p class="hint hd234-hint">桿子走到圈裡就敲下去，越靠近正中間越好。不想敲了，隨時可以淬火。</p>' : ''}
+        <p class="hd234-rate">成功率 <b></b><span></span></p>
       </div></div>`;
   },
-  // 照現在的數字更新畫面（不重畫整個視窗，條子才會慢慢長）
+  // 照現在的數字更新畫面（不重畫整個視窗）
   ui(S) {
-    const q = (s) => S.box.querySelector(s), H = Hand234.heat(S), hc = Forge217.HEAT[H.c], good = Hand234.allGood(S), dis = (b, why) => { if (why) { b.setAttribute('aria-disabled', 'true'); b.dataset.why = why; } else { b.removeAttribute('aria-disabled'); delete b.dataset.why; } };
-    S.box.style.setProperty('--hot', hc);
-    S.box.querySelectorAll('.hd234-pips i').forEach((x, i) => x.classList.toggle('on', i < Math.round(S.heat)));
-    q('.hd234-heat > b').textContent = H.n + (S.calm > 0 ? `・${S.calm} 錘內不會變小` : '');
-    q('.hd234-left > b').textContent = S.hits; q('.hd234-left').classList.toggle('low', S.hits <= 2);
-    const W = (q('.hd234-tr').offsetWidth || 220), gap = 14 / W * 100;
-    S.box.querySelectorAll('.hd234-bar').forEach((el, i) => {
-      const b = S.bars[i], z = Hand234.zone(b), on = i === S.sel && !good && S.hits > 0, set = (c, l, r) => { const x = el.querySelector(c); x.style.left = `${Math.max(0, l)}%`; x.style.width = `${Math.min(100, r) - Math.max(0, l)}%`; };
-      el.className = `hd234-bar z${z}${on ? ' on' : ''}`; el.setAttribute('aria-pressed', on);
-      set('.hd234-near', b.c - b.h * 2.2, b.c + b.h * 1.8); set('.hd234-ok', b.c - b.h, b.c + b.h);
-      el.querySelector('.hd234-fill').style.width = `${b.v}%`;
-      el.querySelector('small').textContent = b.v ? HAND234.ZN[z] : '還沒敲';
-      let at = -99;
-      el.querySelector('.hd234-mk').innerHTML = !on ? '' : Object.values(HAND234.M).map((M, j) => {
-        const [a, p, e] = Hand234.power(S, M.p, M.r), l = Math.min(97, b.v + a), r = Math.min(100, b.v + e); at = Math.min(97, Math.max(at + gap, b.v + p));
-        return `<u class="m${j}" style="left:${l}%;width:${Math.max(1, r - l)}%"></u><em style="left:${at}%">${M.s}</em>`;
-      }).join('');
-    });
-    S.box.querySelectorAll('[data-act="forge234Hit"]').forEach((b) => dis(b, Hand234.why(S, b.dataset.m)));
-    q('.hd234-art small').textContent = `${S.art.d}${S.sure > 0 ? `（還有 ${S.sure} 錘）` : S.uses > 1 ? `（還能用 ${S.uses} 次）` : S.uses < 1 ? '（用過了）' : ''}`;
-    const r = Hand234.result(S), p = Forge.handRate(S.p, r), done = good || S.hits <= 0;
-    q('.hd234-rate > b').textContent = `${p}%`; q('.hd234-rate').className = `hd234-rate${p >= S.p ? ' hi' : ''}`;
-    const tag = q('.hd234-rate > span'); const good2 = S.re ? (r.q === 2 ? '礦石只用一半' : '') : FORGE130.Q_N[r.q];   // 重鍛沒有做工，打得一點毛病都沒有的話省礦石
-    tag.className = good2 ? `tr130 q234 q${r.q}` : ''; tag.textContent = good2 || `（一口氣打完是 ${S.p}%）`;
-    const [bk, en] = S.box.querySelectorAll('.modal-btns button');
-    dis(bk, S.n ? '已經動手了，打完再走。' : ''); dis(en, !done && S.bars.some((b) => !b.v) ? '還有地方沒敲到。' : '');
-    en.classList.toggle('hd234-now', done);
+    const q = (s) => S.box.querySelector(s), dis = (b, why) => { if (why) { b.setAttribute('aria-disabled', 'true'); b.dataset.why = why; } else { b.removeAttribute('aria-disabled'); delete b.dataset.why; } }, H = HAND234;
+    q('.hd234-pips').innerHTML = Array.from({ length: S.n }, (_, i) => { const h = S.hits[i]; return h ? `<li class="g${h.g}${S.mark && !S.mark.again && i === S.hits.length - 1 ? ' new' : ''}">${H.G[h.g]}</li>` : `<li class="${i === S.hits.length && S.phase !== 'done' ? 'on' : ''}" aria-label="第 ${i + 1} 錘"></li>`; }).join('');
+    const M = S.mark, gr = q('.hd234-gr'); gr.className = `hd234-gr${M ? ` g${M.g}` : ''}`; gr.textContent = M ? `${H.G[M.g]}${M.n > 1 ? ` 連${M.n}` : ''}${M.again ? '' : ` ${Hand234.sign(M.d)}`}` : ''; q('.hd234-tk').className = `hd234-tk${M ? ` f${M.g}` : ''} c${Math.min(4, S.combo)}`; if (M) { const L = M.x + M.c > 100; gr.classList.toggle('lt', L); gr.style.left = `${L ? Math.min(M.x, M.c - M.r[2]) - 2 : Math.max(M.x, M.c + M.r[2]) + 2}%`; }   // 放在圈的旁邊，看得到差多少
+    dis(q('.hd234-hit'), S.phase === 'done' ? '已經敲完了，可以淬火了。' : ''); dis(q('.hd234-art'), Hand234.artWhy(S));
+    const left = [[S.slow, '慢'], [S.sure, '準'], [S.wide, '大']].reduce((n, x) => Math.max(n, x[0]), 0) || S.two;
+    q('.hd234-art small').textContent = `${S.art.d}${S.uses > 1 ? `（還能用 ${S.uses} 次）` : S.uses > 0 ? '' : left && S.art.k !== 'fire' ? `（還有 ${left} 錘）` : '（用過了）'}`;
+    const r = Hand234.result(S), p = Forge.handRate(S.p, r), rt = q('.hd234-rate'), n2 = S.re ? (r.q === 2 ? '礦石只用一半' : '') : FORGE130.Q_N[r.q], tag = rt.querySelector('span');   // 重鍛沒有做工，每一錘都是天成的話省礦石
+    rt.className = `hd234-rate${r.d > 0 ? ' hi' : r.d < 0 ? ' lo' : ''}`; rt.querySelector('b').textContent = `${p}%`;
+    tag.className = n2 ? `tr130 q234 q${r.q}` : ''; tag.textContent = n2 || (r.d ? `（不敲是 ${S.p}%）` : '');
+    const [bk, en] = S.box.querySelectorAll('.modal-btns button'), done = S.phase === 'done';
+    dis(bk, S.hits.length || S.used ? '已經動手了，打完再走。' : ''); en.textContent = done ? '淬火' : S.hits.length ? '收手淬火' : '不敲，直接淬火';
+    en.classList.toggle('primary', done); en.classList.toggle('hd234-now', done);
   },
-  // 冶煉師的姿勢：S.anim 是剛才按的那一下
+  // 冶煉師的姿勢：舉著錘子等，敲下去照結果有不同的反應
   pose(S) {
-    const P = Forge217.POSE, A = S.anim, t = A && !S.fast ? (performance.now() - A.at) / 1000 : 99, H = HAND234.HIT; let p = P.look, y = 0;
-    if (A && A.m === 'fan') p = t < 0.5 ? P.lift : P.look;
-    else if (A && t < H + (A.n - 1) * 0.14 + 0.24) {
-      const i = Math.max(0, Math.min(A.n - 1, Math.floor((t - H + 0.07) / 0.14))), u = t - H - i * 0.14;   // u：離這一下敲到還有多久
-      p = u < -0.07 ? (A.m === 'light' ? P.lift : P.up) : u < 0 ? P.swing : u < 0.07 ? P.hit : u < 0.14 ? P.back : P.lift;
-      if (A.m === 'heavy' && u < 0) y = -Math.round(4 * Math.sin(Math.min(1, t / H) * Math.PI));   // 重敲跳起來
-    }
+    const P = Forge217.POSE, A = S.anim, t = A ? (performance.now() - A.at) / 1000 : 99; let p = P.lift, y = 0;
+    if (t < HAND234.HOLD / 1000) {
+      p = t < 0.04 ? P.swing : t < 0.15 ? P.hit : t < 0.22 ? P.back : A.g === 3 ? P.sad : A.g === 0 ? P.look : P.back;
+      if (A.g === 0 && t > 0.24 && t < 0.42 && !S.fast) y = -1;   // 敲得好，跳一下
+    } else if (S.phase === 'done') p = P.look;
     return Object.assign({ x: 0, y: 0 }, p, { y: y + (p.y || 0) });
   },
   step(S, dt) {
     S.t += dt; S.shake = Math.max(0, S.shake - dt * 14); S.flash = Math.max(0, S.flash - dt); S.fan = Math.max(0, (S.fan || 0) - dt);
-    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 150 * dt; }
+    if (S.combo > 1 && Math.random() < dt * (3 + S.combo * 4)) S.parts.push({ k: 's', x: 54 + Math.random() * 17, y: 50, vx: (Math.random() - 0.5) * 8, vy: -12 - Math.random() * 14, g: 0, t: 0, d: 0.7 });   // 連續天成：鐵上一直有火星往上飄
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'c') p.r += dt * 2; else { p.vy += (p.g ?? 150) * dt; if (p.k === 'd' && p.y > 65) { p.y = 65; p.vy *= -0.3; p.vx *= 0.5; } } }
     S.parts = S.parts.filter((p) => p.t < p.d);
   },
+  // 敲下去的回饋（作者 2026-12-28「打中跟沒打中的回饋可以再美化一點」）。u 是敲下去以後幾秒
+  //   後面：天成是金色的光芒，失手是房間暗一下；前面：天成兩圈衝擊波、得手一圈，失手的鐵上有裂痕、冶煉師冒汗
+  fxBack(g, S, u, A, r) {
+    if (A.g === 0 && u < 0.6) {
+      const k = 1 - u / 0.6; if (!S.fast) Forge217.rays(g, { tier: 5, t: S.t }, 62, 50, k * Math.min(1, 0.55 + A.n * 0.12), 20 + Math.min(1, u / 0.1) * (22 + A.n * 6));
+      BGX.glow(g, 62, 50, 30 + A.n * 5, '#ffd060', 0.5 * k);
+    } else if (A.g === 3 && u < 0.6) { g.globalAlpha = 0.42 * (1 - u / 0.6); r(-4, -2, 122, 76, '#0a0c14'); g.globalAlpha = 1; }
+  },
+  fxFront(g, S, u, A, r) {
+    const wave = (t0, R, c, a) => {
+      const q = (u - t0) / 0.42; if (q < 0 || q > 1) return; const rx = 7 + (1 - (1 - q) * (1 - q)) * R, N = Math.round(rx * 2.2); g.globalAlpha = a * (1 - q);
+      for (let i = 0; i < N; i++) { const z = i / N * Math.PI * 2; r(62 + Math.cos(z) * rx, 57 + Math.sin(z) * rx * 0.34, 2, 1, c); } g.globalAlpha = 1;
+    };
+    if (A.g === 0) { wave(0, 38 + A.n * 5, '#fff2b0', 1); wave(0.09, 30 + A.n * 5, '#f0a828', 0.9); if (u < 0.07 && !S.fast) { g.globalAlpha = 0.3; r(-2, -2, 118, 76, '#fff0b8'); g.globalAlpha = 1; } }
+    else if (A.g === 1) wave(0, 20, '#d8f0a8', 0.8);
+    else if (A.g === 3) {
+      if (u < 0.6) for (const [x, y, w] of [[60, 50, 2], [61, 52, 1], [62, 53, 2], [63, 55, 1]]) r(x, y, w, 2, '#1a0c08');
+      if (u > 0.22 && u < 0.6) { const y = 33 + Math.min(3, Math.floor((u - 0.22) * 9)) * 2; r(42, y, 4, 4, '#8cc4dc'); r(42, y - 2, 2, 2, '#c8e8f4'); }   // 一滴汗
+    }
+  },
+  // 鐵匠房
   draw(S) {
     const g = S.g, t = S.t, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c); if (!g) return;
     g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
     try {
+      const A = S.anim, u = A ? (performance.now() - A.at) / 1000 : 9;
       if (S.shake > 0.3) g.translate(0, Math.round(S.shake) % 2 ? 1 : 0);
+      if (A && A.g === 3 && u < 0.36 && !S.fast) g.translate(Math.round(Math.sin(u * 58) * 3 * (1 - u / 0.36)), 0);   // 失手：左右晃一下
       g.drawImage(Forge217.room(), 0, 0);
-      const f = Math.floor(t * 9), hi = 0.35 + S.heat * 0.1 + (S.fan ? 0.45 : 0);   // 爐火跟著火色
+      const f = Math.floor(t * 9), hi = (S.soft ? 1.3 : 0.95) + (S.fan ? 0.4 : 0);
       r(87, 46, 21, 9, '#a8300e'); for (let i = 0; i < 7; i++) { const h = (3 + ((f * 5 + i * 7) % 6)) * hi; r(87 + i * 3, 52 - h, 3, h + 2, '#f06a1c'); r(88 + i * 3, 53 - h * 0.6, 1, h * 0.6 + 1, '#ffd060'); }
-      BGX.glow(g, 97, 46, 16 + S.heat * 2, '#ff7a28', 0.14 + 0.03 * S.heat + 0.04 * Math.sin(t * 9));
+      BGX.glow(g, 97, 46, S.soft ? 34 : 28, '#ff7a28', 0.32 + 0.04 * Math.sin(t * 9));
+      if (A) Hand234.fxBack(g, S, u, A, r);
       Forge217.man(g, S, () => { Forge217.anvil(g, S); Hand234.piece(g, S, r); });
+      if (A) Hand234.fxFront(g, S, u, A, r);
       if (S.flash) { r(54, 51, 17, 1, '#fff6d0'); r(62, 44, 1, 14, '#fff6d0'); r(59, 49, 7, 5, '#fffbe8'); for (const [x, y] of [[57, 46], [67, 46], [58, 55], [68, 55]]) r(x, y, 1, 1, '#ffd060'); }
-      for (const p of S.parts) { if (p.t < 0) continue; const k = p.t / p.d; r(p.x, p.y, 1, 1, k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a'); }
+      for (const p of S.parts) {
+        if (p.t < 0) continue; const k = p.t / p.d, c = p.k === 'd' ? (k < 0.4 ? '#c0502a' : '#6a4038') : k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a';
+        if (p.k === 'c') { g.globalAlpha = 0.6 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; }
+        else if (p.s && k < 0.6) { r(p.x - 1, p.y, 3, 1, c); r(p.x, p.y - 1, 1, 3, c); }   // 大的火花是十字
+        else r(p.x, p.y, 1, 1, c);
+      }
     } catch (e) { Dbg.err(e, 'v234forge'); } finally { g.restore(); }
   },
-  // 鐵砧上的鐵：顏色照火色，敲得差不多了就看得出是那件裝備
+  // 鐵砧上的鐵：敲到後面就看得出是那件裝備；每一錘都是天成的話會發亮
   piece(g, S, r) {
-    const c = S.heat >= 8 ? 0 : S.heat >= 7 ? 1 : S.heat >= 4 ? 2 : S.heat >= 3 ? 3 : S.heat >= 2 ? 4 : 5, HT = Forge217.HEAT, done = S.bars.reduce((t, b) => t + Math.min(1, b.v / (b.c - b.h)), 0) / S.bars.length;
-    if (S.hot && (S.re || done >= 0.62)) g.drawImage(S.hot[c], 0, 0, 16, 16, 53, 48, 18, 9);
-    else { const w = done < 0.3 ? 15 : 21, h = done < 0.3 ? 5 : 3; r(62 - w / 2, 57 - h, w, h, HT[c]); r(62 - w / 2, 57 - h, w, 1, HT[Math.max(0, c - 1)]); r(62 - w / 2, 56, w, 1, HT[Math.min(5, c + 1)]); }
-    BGX.glow(g, 62, 53, 15 + (S.flash ? 8 : 0), '#ff9a34', 0.08 + 0.04 * S.heat);
-    if (Hand234.allGood(S)) for (let i = 0; i < 3; i++) { const k = (S.t * 0.8 + i / 3) % 1; if (k > 0.45) continue; const x = 54 + ((i * 7 + Math.floor(S.t * 0.8 + i / 3) * 5) % 17), y = 45 + (i * 3) % 8; r(x, y, 1, 1, '#ffffff'); if (k > 0.1 && k < 0.35) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); } }
+    const HT = Forge217.HEAT, k = S.hits.length / S.n, c = S.soft ? 1 : 2, good = S.hits.length && S.hits.every((h) => h.g === 0);
+    if (S.hot && (S.re || k >= 0.5)) g.drawImage(S.hot[c], 0, 0, 16, 16, 53, 48, 18, 9);
+    else { const w = k ? 21 : 15, h = k ? 3 : 5; r(62 - w / 2, 57 - h, w, h, HT[c]); r(62 - w / 2, 57 - h, w, 1, HT[c - 1]); r(62 - w / 2, 56, w, 1, HT[c + 1]); }
+    BGX.glow(g, 62, 53, 15 + S.combo * 3 + (S.flash ? 8 : 0), S.combo > 1 ? '#ffc040' : '#ff9a34', Math.min(0.6, 0.32 + S.combo * 0.06));   // 連續天成越來越亮
+    if (good) for (let i = 0; i < 3; i++) { const u = (S.t * 0.8 + i / 3) % 1; if (u > 0.45) continue; const x = 54 + ((i * 7 + Math.floor(S.t * 0.8 + i / 3) * 5) % 17), y = 45 + (i * 3) % 8; r(x, y, 1, 1, '#ffffff'); if (u > 0.1 && u < 0.35) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); } }
+  },
+  // 目標圈和桿子。一整條 240×44 點，桿子的 0～100 換成 0～240
+  track(S, now) {
+    const g = S.tg, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c), W = 240, K = 2.4, cy = 22, M = S.mark; if (!g) return;
+    g.save(); g.globalAlpha = 1;
+    try {
+      r(0, 0, W, 44, '#2a1d18'); r(0, 0, W, 2, '#7a5e50'); r(0, 42, W, 2, '#1a110e'); r(0, 21, W, 2, '#3f2d26'); for (let x = 11; x < W; x += 12) r(x, 19, 1, 6, '#4d382f');
+      const done = S.phase === 'done', A = M || (done ? null : S.at);
+      if (A) {
+        const u = M ? (now - M.at) / 1000 : 9, hit = M && M.g === 0, bad = M && M.g === 3, z = hit && u < 0.22 && !S.fast ? 1 + 0.2 * Math.sin(u / 0.22 * Math.PI) : 1;   // 天成：圈彈一下
+        const cx = Math.round(A.c * K), [a, b, c] = A.r.map((x) => Math.round(x * K * z)), D = (R, f, e) => { BGX.disc(g, cx, cy, R, e); BGX.disc(g, cx, cy, R - 1, f); };
+        if (hit) {   // 金光從圈往兩邊掃過去
+          const w = Math.min(W, 20 + u * 760), k = Math.max(0, 1 - u / 0.55); g.globalAlpha = 0.6 * k; r(cx - w, 2, w * 2, 40, '#7a5210'); g.globalAlpha = 0.9 * k; r(cx - w, 2, w * 2, 1, '#ffd460'); r(cx - w, 41, w * 2, 1, '#ffd460'); g.globalAlpha = 1;
+          BGX.glow(g, cx, cy, c + 16, '#ffd060', 0.6 * k);
+        } else if (S.combo > 0 && !M) BGX.glow(g, cx, cy, c + 4 + S.combo * 3, '#ffd060', Math.min(0.45, 0.12 * S.combo));
+        const split = bad ? Math.min(5, Math.round(u * 40)) : 0;   // 失手：圈從中間裂開
+        for (const side of split ? [-1, 1] : [0]) {
+        g.save(); if (side) { g.beginPath(); g.rect(side < 0 ? 0 : cx + split, 2, side < 0 ? cx - split : W, 40); g.clip(); g.translate(side * split, side * Math.min(2, Math.round(u * 8))); }
+        D(c, bad ? '#4a4440' : '#41603a', bad ? '#6a605a' : '#8cb46a'); D(b, bad ? '#5a524c' : '#78a850', bad ? '#7a7068' : '#c4e498'); D(a, bad ? '#7a7068' : '#f0b030', bad ? '#8a8078' : '#fff2b0'); r(cx, cy, 1, 1, '#ffffff'); g.restore();
+        }
+        if (split) for (let i = 0; i < 7; i++) { const q = u * 1.7, x = cx + (i - 3) * 5 * (0.6 + q), y = cy - 14 + (i * 5) % 11 + 90 * q * q - 26 * q; if (y < 42) r(x, y, 2, 2, i % 2 ? '#8a8078' : '#5a524c'); }   // 碎片往下掉
+        const ring = (t0, R, c1, c2, al) => { const q = (u - t0) / 0.4; if (!M || q < 0 || q > 1) return; const rr = a + (1 - (1 - q) * (1 - q)) * R, n = Math.round(rr * 2.4); g.globalAlpha = al * (1 - q); for (let i = 0; i < n; i++) { const y = i / n * Math.PI * 2; r(cx + Math.cos(y) * rr, cy + Math.sin(y) * rr, 2, 2, i % 2 ? c1 : c2); } g.globalAlpha = 1; };
+        if (hit) {
+          ring(0, 60, '#fff2b0', '#f0b030', 1); ring(0.1, 44, '#ffd460', '#d88a18', 0.9);
+          const n = 6 + M.n * 2, e = 1 - Math.pow(1 - Math.min(1, u / 0.5), 2), k = 1 - Math.min(1, u / 0.55); if (k > 0) for (let i = 0; i < n; i++) { const y = i / n * Math.PI * 2 + 0.3, x = cx + Math.cos(y) * (c + e * 46), yy = cy + Math.sin(y) * (8 + e * 14), s = k > 0.5 ? 2 : 1; r(x - s, yy, s * 2 + 1, 1, '#fff2b0'); r(x, yy - s, 1, s * 2 + 1, '#fff2b0'); }   // 星星
+        } else if (M && M.g === 1) ring(0, 30, '#d8f0a8', '#8cc860', 0.9); else if (M && M.g === 2) ring(0, 14, '#d8c8a4', '#a88858', 0.5);
+        const gold = hit || (!M && S.combo > 1), body = gold ? '#ffd460' : bad ? '#c07a68' : '#fff8e8';   // 連續天成：桿子變成金色
+        const rod = (x, al) => { const X = Math.round(x * K) + (bad && u < 0.3 && !S.fast ? Math.round(Math.sin(u * 70) * 2) : 0); g.globalAlpha = al; r(X - 2, 1, 5, 42, '#140c0a'); r(X - 1, 2, 3, 40, body); r(X - 5, 0, 11, 9, '#140c0a'); r(X - 4, 1, 9, 7, '#a8b0bc'); r(X - 4, 1, 9, 2, '#dfe5ec'); g.globalAlpha = 1; };
+        if (M) rod(M.x, 1);
+        else { const t = (now - S.from) / 1000; for (const [d, al] of [[0.045, 0.14], [0.022, 0.26]]) if (t > d) rod(Hand234.pos(S, t - d), al); rod(Hand234.pos(S, t), 1); }
+      }
+    } catch (e) { Dbg.err(e, 'v234forge'); } finally { g.restore(); }
   },
 };
 if (typeof window !== 'undefined') window.Hand234 = Hand234;
 if (typeof document !== 'undefined') Boot.onLoad(() => {
-  UI.onAct(['forge234Hit', 'forge234Sel'], function (a, ds) {
+  UI.onAct(['forge234Hit', 'forge234Art'], function (a) {
     if (typeof Synth !== 'undefined') Synth.actSounded = true;   // 敲下去有自己的聲音，不要再加點擊聲
     const S = Hand234.cur; if (!S) return;
-    if (a === 'forge234Hit') { Hand234.go(ds.m); return; }
-    S.sel = +ds.i; S.next = null; Synth.sfx('ui_page'); Hand234.ui(S);
+    if (a === 'forge234Art') { Hand234.artGo(); return; }
+    if (S.ate) { S.ate = false; return; }   // 按下去的時候已經敲過了（Hand234.tap）
+    Hand234.hit();
   }, 'inn-06.js');
 });
