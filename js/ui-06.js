@@ -1207,10 +1207,15 @@ const Play140 = (function () {
         const need = new Set(lines.map((l) => idOf(who0(l))).filter((x) => x && x !== 'player'));
         need.add('player');
         // v155：正要上樓、被叫回櫃檯的少掌櫃（Stage140.begin 標了 back155）照樣走回去，不停在樓梯上
-        for (const e of Stage140.S.ents) if (e.id && need.has(e.id) && !e.gone && !e.leaving && e.path.length && !e.back155) { e.path = []; e.target = null; }
+        for (const e of Stage140.S.ents) if (e.id && need.has(e.id) && !e.gone && !e.leaving && e.path.length && !e.back155) {
+          // v232：正要走回二樓的少掌櫃，已經離開剛才演戲的地方：不停在半路，走回剛才那裡，有人站了就站到櫃檯（toHall）
+          if (e.id === 'player' && e.from231 && e.target && e.target.x >= SCENE.F2 && Math.hypot(e.x - e.from231.x, e.y - e.from231.y) > 4) e.mid231 = e.from231;
+          e.path = []; e.target = null;
+        }
         // v157：上一段演完正要上樓、回灶房的夥伴，這一段也要說話：停下來，不走掉再從門口走回來
         for (const e of Stage140.S.ents) if (e.id && e.id !== 'player' && need.has(e.id) && !e.gone && e.leaving && e.rel) { e.leaving = false; e.rel = false; e.alpha = 1; e.path = []; e.target = null; }
         for (const e of Stage140.S.ents) delete e.back155;
+        Stage140.keepOff(need);   // v232
       }
       if (s && s.extras) for (const id in s.extras) Stage140.look(id, s.extras[id]);
       Stage140.S.min = !Stage140.out && s && s.min != null ? s.min : null;   // v218：夜探途中演的，時間照這一趟走到幾點
@@ -1264,12 +1269,14 @@ const Play140 = (function () {
     toHall() {
       const S = Stage140.S, e = Play140.ent('player');
       if (!e || S.scene !== 'f1') return false;
-      const up = e.x >= SCENE.F2;
-      if (!up && !(e.x < 36 && e.y < 120)) return false;
-      if (up) { e.x = 22; e.y = 50; }   // 直接從一樓看得到的樓梯頂走下來，不先走完二樓那一段看不見的路
+      const up = e.x >= SCENE.F2, mid = e.mid231; e.mid231 = null;
+      if (!up && !mid && !(e.x < 36 && e.y < 120)) return false;
       e.pose = null; e.seat = null; e.path = [];
+      if (up && P.br232) { const q = Stage140.stand(); e.x = q.x; e.y = q.y; return true; }   // v232：兩段中間畫面暗下來過，亮起來就已經站在櫃檯，不重走一次樓梯
+      if (up) { e.x = 22; e.y = 50; }   // 直接從一樓看得到的樓梯頂走下來，不先走完二樓那一段看不見的路
       const b = { jobs: [], cb: null, bg: true }; S.batches.push(b);
-      Stage140.start(b, [['go', 'player', Stage140.stand(), { run: true }]]);
+      const free = mid && !up && !S.ents.some((q) => { const at = q.path.length && q.target ? q.target : q; return q !== e && !q.gone && Math.abs(at.x - mid.x) < 13 && Math.abs(at.y - mid.y) < 10; });
+      Stage140.start(b, [['go', 'player', free ? { x: mid.x, y: mid.y } : Stage140.stand(), { run: true }]]);
       return true;
     },
     // 這一句要做的動作：{ pre: [], with: [] }
@@ -1905,7 +1912,7 @@ const Play140 = (function () {
     //   v149：txt 有給就用它（早上連著兩段劇情，後一段寫了 bridge：元宵節市集演完「買完菜，回到客棧以後……」）
     bridge(prev, go0, txt, next) {
       P.br = Date.now();   // v150：轉場中（等前一段的人走完、畫面暗下來），接下一段時清掉
-      const go = () => { P.br = 0; return go0(); };
+      const go = () => { P.br = 0; P.br232 = true; try { return go0(); } finally { P.br232 = false; } };
       let text = txt || '';
       if (!txt) try { text = Play140.bridgeText(prev, next); } catch (e) { if (typeof console !== 'undefined') console.warn('v140play', e); }
       const t0 = Date.now();

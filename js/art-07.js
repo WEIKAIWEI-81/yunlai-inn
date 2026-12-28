@@ -7496,6 +7496,18 @@ const Stage140 = (function () {
     look(id, lk) { X[id] = lk; },
     tablesNow() { return tables(); },
     stand,
+    // v232：接著上一段演（沒有算成同一串的，例如跳提示以後又有一段）：要演戲的人（need）停在別人的位置上時，
+    //   正要走回那個位置的人先不回去。站得太近就讓到旁邊一步
+    keepOff(need) {
+      for (const e of S.ents) {
+        if (!e.home || e.gone || e.leaving || !e.id || need.has(e.id) || !e.path.length || !e.target) continue;
+        const q = S.ents.find((o) => o !== e && !o.gone && !o.leaving && need.has(o.id) && !o.path.length && Math.abs(o.x - e.target.x) < 13 && Math.abs(o.y - e.target.y) < 10);
+        if (!q) continue;
+        e.path = []; e.target = null;
+        if (Math.abs(e.x - q.x) >= 13 || Math.abs(e.y - q.y) >= 10) continue;
+        const p = aside(e, q, q.id); if (p) walkTo(e, p, {});
+      }
+    },
     // 接手畫面（已經在演或正在收尾就接著用現在的人）
     begin(scene) {
       if (!live()) return false;
@@ -7685,6 +7697,11 @@ const Stage140 = (function () {
         const h = e.id ? home(e.id) : null;
         if (!(e.pose === 'sit' && h && h.seat214 && dist(e, h) <= 1)) e.pose = null;   // v214：本來就坐在桌邊的人繼續坐著
         e.dx = 0; e.dy = 0; e.bend = 0; e.bendT = 0;   // v142：跪著、倒著的人站起來
+        // v232（作者 2026-12-28「劍無歸劇情後緊接著秋水跟阿牛的劇情時，在櫃檯的雲生消失，變成當天坐櫃檯的白墨」）：
+        //   後面還有戲的時候，少掌櫃有自己的位置（二樓跑堂……）也站在原地等下一段。以前他和顧櫃檯的人同時走回原位，
+        //   下一段一開始他停在櫃檯裡，顧櫃檯的人卻繼續走回來，兩個人疊在一起，看起來就像換了一個人。他站著等，顧櫃檯的人就先不回去（heldAt）
+        if (h && e.id === 'player' && !e.leaving && S.scene === 'f1' && dist(e, h) > 1 && typeof UI !== 'undefined' && UI.chain > 0) { e.path = []; e.target = null; e.hold157 = { home: true }; S.hold157 = S.hold157 || Date.now(); continue; }
+        if (e.id === 'player') e.from231 = { x: e.x, y: e.y };   // v232：從哪裡開始走回去的（ui-06 的 Play140.make 用）
         if (h) continue;   // 走回原位：下面一起做
         else if (!e.leaving && !e.keep && S.scene === 'f1') {
           // v147：住在客棧的人（少掌櫃、夥伴）不走出店門：白天下田的從灶房後門去田裡、出門採集的才走大門，其他（休息、晚上回房）上樓
@@ -7698,7 +7715,7 @@ const Stage140 = (function () {
           if (o.to === 'stairs') { S.upstairs = S.upstairs || {}; S.upstairs[e.id] = true; }   // v157：下一段又要他說話時從樓梯下來（Play140.enter）
         }
       }
-      for (const e of S.ents) { const h = !e.gone && e.id ? home(e.id) : null; if (h && dist(e, h) > 1 && !heldAt(e, h)) walkTo(e, h, { run: dist(e, h) > 120 }); }
+      for (const e of S.ents) { const h = !e.gone && e.id ? home(e.id) : null; if (h && dist(e, h) > 1 && !e.hold157 && !heldAt(e, h)) walkTo(e, h, { run: dist(e, h) > 120 }); }
     },
     // 待命的人裡畫面上沒有的（演出時走出店門、上樓的），從門口（或樓梯）走回來
     comeBack() {
@@ -7720,6 +7737,11 @@ const Stage140 = (function () {
         if (e.litter != null) { e.gone = true; continue; }   // v184：地上的碎片
         const h = e.id ? home(e.id) : null;
         if (!h && e.keep) continue;   // 這一場剛加入的人（keep）：不走出店門，畫面還回去以後照平常的位置畫
+        if (h && e.hold157) {   // v232：有自己位置的少掌櫃，整串播完才走回去
+          if (typeof UI !== 'undefined' && UI.chain > 0 && Date.now() - (S.hold157 || 0) < 120000) continue;
+          e.hold157 = null; e.from231 = { x: e.x, y: e.y };
+          walkTo(e, h, { run: dist(e, h) > 120 }); all = false; continue;
+        }
         if (!h && e.hold157) {
           // v157：等同一串的下一段（最多兩分鐘）；這一串播完了才上樓、回灶房
           if (typeof UI !== 'undefined' && UI.chain > 0 && Date.now() - (S.hold157 || 0) < 120000) continue;
