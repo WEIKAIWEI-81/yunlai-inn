@@ -4457,7 +4457,7 @@ if (typeof window !== 'undefined') { window.Talk230 = Talk230; window.Ev230 = Ev
 //   （取代同一天稍早做的「看火色、選哪裡敲、敲多重」）。打造、重鍛視窗的「一錘一錘打」（Forge.goHTML 的 forge234Go）開這個畫面
 //  ・敲幾下就是品級：凡品 1、良品 2、珍品 3、稀世 4、傳說 5
 //  ・每一錘看離圈的正中間多遠，分成天成、得手、平平、失手（圈外），成功率照 TIER 的 add 加減（作者說的是絕品、剛好、尚可、不良，後來要更像仙俠的講法）。品級越高，桿子越快、圈越小
-//  ・每一錘的圈在哪裡、多大、桿子多快、從哪一邊開始都重新抽；同一件裡越後面越快
+//  ・每一錘的圈在哪裡、多大、桿子多快都重新抽。同一件最快的將近最慢的兩倍，慢的、中間的、快的都會輪到，先後打亂；等越久（折返越多次）桿子越快（作者 2026-12-28「整體速度的變化可以再大一點，難度可以再高一點」）
 //  ・可以不敲：還沒敲就淬火，成功率不變；敲到一半也可以收手，沒敲的不加不減（可是做工要每一錘都敲完才算）
 //  ・做工：每一錘都是天成＝神工，每一錘都有得手以上＝細工
 //  ・絕活：每位冶煉師有自己的一招，打一件用一次（ART 的 k 是哪一種效果，FX 是說明）；少掌櫃學會姜家鍛法就換一招
@@ -4468,16 +4468,17 @@ if (typeof window !== 'undefined') { window.Talk230 = Talk230; window.Ev230 = Ev
 const HAND234 = {
   // 每個品級：v 桿子一秒走多遠（整條是 100，慢～快）、r 三層圈的半徑（天成、得手、平平）、add 天成、得手、平平、失手加減多少成功率
   TIER: {
-    1: { v: [46, 58], r: [3.4, 6.6, 9.6], add: [15, 5, 0, -15] },
-    2: { v: [56, 72], r: [3.1, 6.1, 9], add: [10, 3, 0, -10] },
-    3: { v: [68, 90], r: [2.9, 5.6, 8.4], add: [8, 3, 0, -8] },
-    4: { v: [82, 110], r: [2.7, 5.2, 7.9], add: [7, 2, 0, -7] },
-    5: { v: [98, 134], r: [2.5, 4.9, 7.4], add: [6, 2, 0, -6] },
+    1: { v: [46, 86], r: [3.3, 6.3, 9.2], add: [15, 5, 0, -15] },
+    2: { v: [54, 104], r: [3, 5.8, 8.6], add: [10, 3, 0, -10] },
+    3: { v: [64, 128], r: [2.8, 5.4, 8], add: [8, 3, 0, -8] },
+    4: { v: [72, 148], r: [2.6, 5, 7.6], add: [7, 2, 0, -7] },
+    5: { v: [82, 172], r: [2.4, 4.8, 7.2], add: [6, 2, 0, -6] },
   },
   G: ['天成', '得手', '平平', '失手'],
   END: 3, SIDE: 18, FAR: 16,               // 桿子走到離兩邊多遠就折返、圈離兩邊至少多遠、跟上一錘的圈至少隔多遠
+  UP: 0.07, UPS: 5, NEAR: 40,              // 桿子每折返一次快多少、最多加幾次；圈離起點至少多遠（太近就從另一邊開始，不然還沒看清楚就過去了）
   ACE: 1.15, ME: 1.06, RANK: 0.04,         // 圈大多少：擅長這一類的人、少掌櫃、熟練一階
-  HOLD: 620, WAIT: 130, LAG: 25,           // 毫秒：敲完停一下看結果、下一錘開始以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
+  HOLD: 620, LEAD: 240, WAIT: 60, LAG: 25, // 毫秒：敲完停一下看結果、新的圈出來以後桿子先停多久、桿子動了以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
   SLOW: 0.68, SURE: 1.6, WIDE: 1.35, FOR: 2, FIX: 1, USES: {},   // 絕活的數字：桿子慢多少、正中間大多少、整個圈大多少、管幾錘、修好幾級；USES 沒寫的只能用一次
   FX: {
     all: '下一錘敲得好，加成算兩份', two: '接下來兩錘，每錘敲兩下，算準的那一下', fix: '把敲得最差的一錘修好一點', fire: '接下來失手也不扣，下一錘的圈變大', more: '多敲一錘',
@@ -4541,13 +4542,14 @@ const Hand234 = {
     const hd = (cat && ORE111[cat].hd) || {}, art = Hand234.art(who), pro = Smith130.pro(who, R.k);
     const S = { k: R.k, tier: R.tier, who, cat, n: R.tier, extra: 0, hits: [], art, uses: (HAND234.USES[art.k] || 1) + (hd.art || 0), slow: 0, sure: 0, wide: 0, soft: false, twice: 0, two: 0, first: null, at: null };
     S.big = (!pro ? 1 : who === 'player' ? HAND234.ME : HAND234.ACE) * (1 + Smith130.rank(who, R.k) * HAND234.RANK) * (hd.big || 1); S.v = hd.v || 1; S.bad = Number.isFinite(hd.bad) ? hd.bad : 1;
+    S.pace = Array.from({ length: S.n }, (_, i) => i); for (let i = S.n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [S.pace[i], S.pace[j]] = [S.pace[j], S.pace[i]]; }   // 快慢分成 n 段，每一錘拿一段，先後打亂
     Hand234.aim(S); return S;
   },
   // 下一錘：圈在哪裡、大一點還是小一點、桿子多快、從哪一邊開始
   aim(S) {
-    const H = HAND234, T = H.TIER[S.tier], old = S.at ? S.at.c : 50, k = Math.min(1, (S.hits.length + Math.random()) / S.n); let c = old;
+    const H = HAND234, T = H.TIER[S.tier], old = S.at ? S.at.c : 50, i = S.hits.length, k = i < S.pace.length ? (S.pace[i] + Math.random()) / S.pace.length : Math.random(); let c = old;
     while (Math.abs(c - old) < H.FAR) c = H.SIDE + Math.random() * (100 - H.SIDE * 2);
-    S.at = { c, v: T.v[0] + (T.v[1] - T.v[0]) * k, z: 0.92 + Math.random() * 0.16, left: Math.random() < 0.5 };
+    S.at = { c, v: T.v[0] + (T.v[1] - T.v[0]) * k, z: 0.9 + Math.random() * 0.2, left: c - H.END < H.NEAR ? false : 100 - H.END - c < H.NEAR ? true : Math.random() < 0.5 };
     Hand234.ring(S);
   },
   // 算上絕活、副材料以後，這一錘真正的速度和三層圈
@@ -4556,8 +4558,13 @@ const Hand234 = {
     A.go = A.v * S.v * (S.slow > 0 ? H.SLOW : 1); A.r = T.r.map((x) => x * z);
     if (S.sure > 0) { A.r[0] *= H.SURE; A.r[1] = Math.max(A.r[1], A.r[0] * 1.25); A.r[2] = Math.max(A.r[2], A.r[1] * 1.2); }
   },
-  // 走了 t 秒以後桿子在哪裡（0～100）
-  pos(S, t) { const L = 100 - HAND234.END * 2, m = (Math.max(0, t) * S.at.go) % (L * 2), x = m < L ? m : L * 2 - m; return HAND234.END + (S.at.left ? x : L - x); },
+  // 走了 t 秒以後桿子在哪裡（0～100）。每折返一次就快一點
+  pace(S, i) { return S.at.go * (1 + HAND234.UP * Math.min(i, HAND234.UPS)); },
+  pos(S, t) {
+    const H = HAND234, L = 100 - H.END * 2; let i = 0, u = Math.max(0, t);
+    while (i < H.UPS && u * Hand234.pace(S, i) >= L) { u -= L / Hand234.pace(S, i); i++; }
+    const m = u * Hand234.pace(S, i) % (L * 2), y = m < L ? m : L * 2 - m, x = i % 2 ? L - y : y; return H.END + (S.at.left ? x : L - x);
+  },
   grade(S, x) { const i = S.at.r.findIndex((r) => Math.abs(x - S.at.c) <= r); return i < 0 ? 3 : i; },
   // 敲在 x：回傳 { g, d }；左右開弓的第一下回傳 { g, again: true }，同一個圈再敲一下
   strike(S, x) {
@@ -4600,7 +4607,7 @@ const Hand234 = {
     const who = Forge.smith && Smith130.ok(Forge.smith) ? Forge.smith : re ? (Forge.reSmiths(it)[0] || {}).id : Smith130.best(R);
     if (!who || Forge.lacks(re ? Forge.reCost(it) : R).length) { UI.toast(who ? '材料不夠。' : '現在沒有人能冶煉。', 'bad'); return; }
     const cat = Forge.catSel && ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0 ? Forge.catSel : null, d = re ? it.d : Forge.d(R);
-    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], hide: true, pose: Hand234.pose, phase: 'aim', from: performance.now(), mark: null, combo: 0, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], hide: true, pose: Hand234.pose, phase: 'aim', from: performance.now() + HAND234.LEAD, mark: null, combo: 0, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
     UI.modal(Hand234.html(S), [{ text: '返回', keep: true, fn: Hand234.back }, { text: '淬火', keep: true, fn: Hand234.end }], { noClose: true, cls: 'fg217-mod hd234-mod' });
     S.box = document.querySelector('#modal .hd234-mod'); if (!S.box) return;
     const cv = S.box.querySelector('.fg217-cv'), tk = S.box.querySelector('.hd234-tk canvas'); S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false; S.tg = tk.getContext('2d');
@@ -4660,7 +4667,7 @@ const Hand234 = {
   },
   next(S) {
     const again = S.mark && S.mark.again; S.mark = null;
-    if (Hand234.done(S)) S.phase = 'done'; else { if (!again) Hand234.aim(S); S.phase = 'aim'; S.from = performance.now(); }
+    if (Hand234.done(S)) S.phase = 'done'; else { if (!again) Hand234.aim(S); S.phase = 'aim'; S.from = performance.now() + (again ? 0 : HAND234.LEAD); }
     Hand234.ui(S); Hand234.focus(S);
   },
   // 用絕活。桿子重新從旁邊開始走（速度變了，走到一半不會忽然跳）
@@ -4668,7 +4675,7 @@ const Hand234 = {
     const S = Hand234.cur; if (!S || S.phase === 'hit' || Hand234.artWhy(S)) return;
     const k = S.art.k; Hand234.useArt(S); if (k === 'undo') Hand234.aim(S);
     Hand234.bubble(S, `${S.art.name}！`); Synth.sfx(k === 'fire' ? 'in_fan' : 'in_good'); if (k === 'fire') { S.fan = 0.9; Forge217.spark(S, 14, 97, 50); }
-    S.phase = Hand234.done(S) ? 'done' : 'aim'; S.from = performance.now(); Hand234.ui(S); Hand234.focus(S);
+    S.phase = Hand234.done(S) ? 'done' : 'aim'; S.from = performance.now() + HAND234.LEAD; Hand234.ui(S); Hand234.focus(S);
   },
   focus(S) { const b = S.phase === 'done' ? S.box.querySelector('.modal-btns button:last-child') : S.box.querySelector('.hd234-hit'); if (b) b.focus({ preventScroll: true }); },
   say(S, i) { const L = HAND234.SAY[S.who] || HAND234.SAY.player; Hand234.bubble(S, Gender.tx(L[i], S.who)); },
@@ -4684,7 +4691,7 @@ const Hand234 = {
         <div class="hd234-tk"><canvas width="240" height="44" aria-hidden="true"></canvas><b class="hd234-gr" role="status"></b></div>
         <button class="btn primary hd234-hit" data-act="forge234Hit">敲</button>
         <button class="btn hd234-art" data-act="forge234Art"><b>絕活「${S.art.name}」</b><small></small></button>
-        ${first ? '<p class="hint hd234-hint">桿子走到圈裡就敲下去，越靠近正中間越好。不想敲了，隨時可以淬火。</p>' : ''}
+        ${first ? '<p class="hint hd234-hint">桿子走到圈裡就敲，越靠近中間越好。等越久桿子越快。</p>' : ''}
         <p class="hd234-rate">成功率 <b></b><span></span></p>
       </div></div>`;
   },
