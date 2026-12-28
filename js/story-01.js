@@ -297,11 +297,13 @@ const MateQuest = {
       ['qing', '嘿嘿，有模有樣嘛！以後晚上出門，不准再躲在我後面了。'],
     ];
   },
-  teach(after) {
+  // now：告白演完當晚接著教（開頭是兩個人剛從屋頂下來）。沒有 now 的是更新前就告白過的存檔，之後找蘇嵐閒聊時補教
+  teach(after, now) {
     G.dungeon.flags.qingSkill = true;
+    if (G.partner === 'qing') G.dungeon.flags.lv45s_qinglan = true;   // 學到的已經是戀人的加強版，不必再提示一次（跟 Teach45.show 一樣）
     if (G.pskillSeen) G.pskillSeen.qinglan = true; else G.pskillSeen = { qinglan: true };
     const s = PLAYER_SKILLS.qinglan;
-    UI.dialog(Seen197.s(MateQuest.teachLines(), 'teach:qing'), () => {
+    UI.dialog(Seen197.s(MateQuest.teachLines(now), 'teach:qing'), () => {
       const fin = () => after && after();
       if (typeof Fanfare !== 'undefined' && Fanfare.show) Fanfare.show({ kind: 'skill', title: '習得新招式', name: s.name, sub: '蘇嵐親手傳授', desc: s.desc, who: 'player', icon: '⚔' }, fin);
       else { UI.toast(`少掌櫃學會了主動技能「${s.name}」！`, 'good'); fin(); }
@@ -420,6 +422,8 @@ const MateQuest = {
       if (c && c.bonds < 4) c.bonds = 4;
       UI.renderTop();
       try { if (typeof Skills !== 'undefined' && Skills.fresh && G.skSeen && G.skSeen[id]) Skills.fresh(id); } catch (e) { Dbg.err(e); }
+      // 2026-12-28（作者「告白演完接著教劍，當場學會」）：蘇嵐劍訣看的是 flags.qingSkill，下面的 fresh 找不到，要另外接教劍那一場
+      if (id === 'qing' && MateQuest.teachReady('qing')) return MateQuest.teach(() => after && after(), true);
       let fresh = [];
       try { fresh = Teach45.of(id).filter(k => !had.includes(k) && Skills.pCan(k)); } catch (e) { fresh = []; }
       if (fresh.length) return Teach45.show(id, fresh, () => after && after());

@@ -1061,7 +1061,7 @@ const Teach45 = {
   if (typeof MateQuest !== 'undefined') {
     MateQuest.teachReady = function (id) {
       if (id !== 'qing' || typeof G === 'undefined' || !G || !G.companions.qing || !State.available('qing')) return false;
-      return Teach45.night('qing') && !G.dungeon.flags.qingSkill && !Teach45.keep('qinglan');
+      return Teach45.night('qing') && !Skills.pCan('qinglan');   // 前幾輪帶過來的也算學會了，不再教一次（跟其他夥伴一樣）
     };
   }
 
@@ -1074,9 +1074,10 @@ const Teach45 = {
       try { ks = Teach45.of(id); } catch (e) { ks = []; }
       if (!ks.length) return cb0.apply(this, arguments);
       const had = ks.filter(k => { try { return Skills.pCan(k); } catch (e) { return true; } });
+      const b0 = G.companions[id] ? G.companions[id].bonds : 0;
       return cb0.call(this, id, () => {
         try {
-          if (id === 'qing' && MateQuest.teachReady('qing') && MateQuest.teach) return MateQuest.teach(after);
+          if (id === 'qing' && MateQuest.teachReady('qing') && MateQuest.teach) return MateQuest.teach(after, b0 < 4 && G.companions.qing.bonds >= 4);
           const fresh = ks.filter(k => !had.includes(k) && Skills.pCan(k));
           if (fresh.length) return Teach45.show(id, fresh, after);
         } catch (e) { Dbg.err(e); }

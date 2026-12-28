@@ -2429,7 +2429,7 @@ const PLAY140 = [
   // story-07.js:2287：顧曲抱著琵琶站在店門口說話，被留下來才進門；「門口站著」被當成進門，自動規則在大堂演。PLAY140 現有的 legend_guqu（stage.js:270 的舊開場，已經被這段換掉不會播）會用 tag 先接走這一段，要換成這一筆
   { tag: 'legend_guqu', when: /九霄鸞鳥平息下來的隔天早上，客棧門口站著一位青衣人/, scene: 'front', start: [['put', 'guqu', { x: 176, y: 150 }], ['face', 'guqu', 'L'], ['put', 'player', 'door'], ['face', 'player', 'guqu']], cue: [[/每天傍晚我都替那隻/, [['loop', 'guqu', 'pipa']], 'with'], [/現在牠用不著我的琵琶了/, [['loop', 'guqu', null], ['droop', 'guqu', 2.4]], 'with'], [/九霄樂師顧曲住了下來/, [['out', ['guqu', 'player'], { to: 'door', gap: 0.4 }]], 'pre']] },
   // story-07.js:2319：蘇嵐本來就在後院練劍，看到少掌櫃才招手叫他過去；自動規則讓她從後門走出來
-  { when: /後院傳來揮劍的破風聲/, scene: 'rest', start: [['put', 'qing', 'midR'], ['face', 'qing', 'L'], ['put', 'player', 'door']], cue: [[/把這根竹枝拿好/, [['go', 'player', ['near', 'qing', -16, 0]]], 'with']] },
+  { when: /後院傳來揮劍的破風聲|蘇嵐先一步跑進後院/, scene: 'rest', start: [['put', 'qing', 'midR'], ['face', 'qing', 'L'], ['put', 'player', 'door']], cue: [[/把這根竹枝拿好/, [['go', 'player', ['near', 'qing', -16, 0]]], 'with']] },
   // story-07.js:2484：金鈴躲在灶房裡，等金大福走遠才探出頭來；自動規則讓她從原位直接走到少掌櫃旁邊
   { when: /金鈴才從灶房裡探出頭來/, cue: [[/金鈴才從灶房裡探出頭來/, [['go', 'jinling', 'kdoor']], 'with'], [/那個人是我爹。他要是知道/, [['go', 'player', ['near', 'jinling', -16, -2]]], 'pre']] },
   // story-07.js:2498：金鈴一早站在灶房門口不肯進去，最後沒做完工就走，走到門口還回頭看阿蓮；自動規則讓她走到少掌櫃旁邊，離開時也沒有回頭

@@ -2581,7 +2581,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 //      nd-2-1 打倒雷閣舊主的隔天早上，鍾晚登場 → 換掉 LEGENDS.zhongwan.intro
 //      nd-2-2 九霄鸞鳥平息的隔天早上，顧曲登場 → 換掉 LEGENDS.guqu.intro
 //      nz-1-1 陪鍾晚回雲海天闕 → 接在鍾晚專屬支線第 3 步原本的句子前面（事件順序不同的版本也一樣）
-//      nz-4-9 蘇嵐夜裡傳授自創的「蘇嵐劍訣」 → 換掉 MateQuest.teachLines（時機不變）
+//      nz-4-9 蘇嵐夜裡傳授自創的「蘇嵐劍訣」 → 換掉 MateQuest.teachLines（告白當晚接著教）
 //  ・技能改名（id 與數值都不動）
 //      少掌櫃：青嵐劍訣 → 蘇嵐劍訣（蘇嵐自己的師門招式「青嵐劍訣」照舊）
 //      鍾晚：光陰回溯 → 報平安、無始 → 巡更
@@ -2683,7 +2683,11 @@ const V52Bell = {
   }
 
   // ---------- 三、蘇嵐傳授的是她自創的「蘇嵐劍訣」 ----------
-  if (typeof MateQuest !== 'undefined' && L('nz-4-9').length) MateQuest.teachLines = function () { return L('nz-4-9'); };
+  if (typeof MateQuest !== 'undefined' && L('nz-4-9').length) MateQuest.teachLines = function (now) {
+    const a = L('nz-4-9').slice();
+    if (now) a[0] = ['narr', '你們從屋頂下來，蘇嵐先一步跑進後院，挑了一根竹枝，朝你招了招手。'];   // 告白那場在屋頂上，當晚接著教（走位在 ui-06）
+    return a;
+  };
 
   // ---------- 四、技能改名 ----------
   // 報平安的出招樣子（v53）：舉起梆子敲兩下，提燈升到大家頭上，暖光一圈一圈漫開
