@@ -32,10 +32,11 @@ const Menu42 = {
     const tier = r.tier || 1, diff = r.diff || r.tier || 1, need = 18 + diff * 12;
     const stars = `<span class="md42-star">${'★'.repeat(tier)}</span><span class="md42-star off">${'★'.repeat(Math.max(0, 5 - tier))}</span>`;
     const dots = `<span class="md42-dot">${'●'.repeat(diff)}</span><span class="md42-dot off">${'●'.repeat(Math.max(0, 5 - diff))}</span>`;
+    const keeps = State.keepMap();   // v228：留給晚上的
     const ing = Object.keys(r.ing).map(k => {
-      const have = G.stock[k] || 0, want = r.ing[k], lack = have < want, fr = State.freshN(k) >= want;
+      const have = G.stock[k] || 0, keep = keeps[k] || 0, want = r.ing[k], lack = State.free(k) < want, fr = State.freshN(k) >= want;
       const nm = (typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k] && INGREDIENTS[k].name) || (typeof HERBS !== 'undefined' && HERBS[k] && HERBS[k].name) || k;
-      return `<li class="${lack ? 'lack' : ''}">${iconImg(k, 24)}<b>${U.esc(nm)}${want > 1 ? `<i>×${want}</i>` : ''}</b><small>${lack ? '不夠' : '庫存'} ${have}${fr ? '・🌱' : ''}</small></li>`;
+      return `<li class="${lack ? 'lack' : ''}">${iconImg(k, 24)}<b>${U.esc(nm)}${want > 1 ? `<i>×${want}</i>` : ''}</b><small>${lack && !keep ? '不夠' : '庫存'} ${have}${keep ? `・留 ${keep}` : ''}${fr ? '・🌱' : ''}</small></li>`;
     }).join('');
     const m = Math.floor(rec.mastery || 0);
     const src = typeof Cookbook !== 'undefined' && Cookbook.text ? Cookbook.text(id) : '';

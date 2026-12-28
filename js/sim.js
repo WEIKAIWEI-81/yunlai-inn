@@ -1195,9 +1195,9 @@ const Sim = {
       },
       consume(r) { State.consume(r.id); },
       loseMeat() {
-        const k = ['fish', 'pork', 'chicken'].filter(k => (G.stock[k] || 0) > 0);
+        const k = ['fish', 'pork', 'chicken'].filter(k => State.free(k) > 0);   // v228：留給晚上的收得好好的，貓叼不到
         const id = U.pick(k);
-        const n = Math.min(G.stock[id], U.randInt(1, 2));
+        const n = Math.min(State.free(id), U.randInt(1, 2));
         G.stock[id] -= n;
         return `${INGREDIENTS[id].name}×${n}`;
       },

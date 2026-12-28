@@ -115,6 +115,8 @@ UI.onAct('myAct', function (a, ds, el, next) {
 | `yunlai_bossrec_v1`、`yunlai_replay66` | 頭目戰的隊伍與重播 | v66replay.js |
 | `yunlai_set43`、`yunlai_play42`、`yunlai_bgm`、`yunlai_bgm_files` | 設定、遊戲時間、音樂 | v43ui.js、v42time.js、bgm.js |
 
+**庫存有多少可以用（v228）**：玩家可以指定食材留幾份給晚上（`G.keep228`）。白天要用食材的地方問 `State.free(食材)` 或 `State.canMake`／`servings`，不要直接讀 `G.stock`，不然會把要留的也賣掉。打烊後 `free` 就是全部庫存。
+
 新增存檔欄位時，舊存檔讀進來要補預設值（`State.migrate` 或讀檔時判斷）。要跟著雲端存檔走的鍵，記得加進 v54cloud.js 和 v63slots.js 的清單。
 
 **換頁和擋寫入（v208）**：遊戲中要重新整理或換網址，一律用 `State.leave(go, {text, back, stay})`，不要直接寫 `location.reload()`。存檔已經換成別份、還沒換頁的那段時間要擋住舊進度，用 `State.freeze()`，不要自己改 `Storage.prototype.setItem`。手機網路不穩時換頁會失敗、舊的頁面留在原地，以前擋住寫入的東西沒有還原，之後每次存檔都不見，畫面還說存好了。寫完存檔要用 `State.kept(鍵, 內容)` 讀回來比對，才能跟玩家說存好了。測試在 `docs/雲端存檔測試-工具-2026-12-24/` 的 t7、t8。

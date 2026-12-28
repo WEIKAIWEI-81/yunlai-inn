@@ -462,7 +462,7 @@ const UI = {
     const specLine = cooks.length ? cooks.map(id => `<b>${U.esc(State.name(id))}</b> ${UI.specChips(id)}`).join('　') : '<span class="red">目前沒有人掌勺</span>';
     // v164（作者 2026-12-20「按鈕排整齊、新增菜單分析，放在今日菜單右上」）：「購買不足的材料」「菜單分析」放在標題列右邊；
     //   菜單的格子一樣寬（css/extra.css 的 v164 段），分析畫面在 ui-06.js 的 Menu164
-    const mbtn = `${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}<button class="btn sm" data-act="menu164">菜單分析</button>`;
+    const mbtn = `${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}${Keep228.btn()}<button class="btn sm" data-act="menu164">菜單分析</button>`;
     return `<h3 class="mh164">今日菜單 <small>${G.menu.length}/${lv.menu}</small><span class="mh164-b">${mbtn}</span></h3>
       <div class="mslots">${slots}</div>
       <p class="hint">挑選今天要賣的菜。${MenuBuy128.auto().on ? `開門時會自動把材料補到每道 ${MenuBuy128.auto().n} 份。` : ''}</p>
@@ -484,7 +484,7 @@ const UI = {
 
   // —— 採買 ——
   tabMarket() {
-    const m = G.market;
+    const m = G.market, keeps = State.keepMap();   // v228：留給晚上的
     const usedOf = (id) => G.menu.some(rid => RECIPE[rid].ing[id]);
     const pickOf = (id) => Mk152.uses(id).length > 0;   // v152：「選菜譜看用料」挑的菜用得到的食材，排最前面、亮起來
     let ids = Object.keys(m.prices).sort((a, b) => (pickOf(b) - pickOf(a)) || (usedOf(b) - usedOf(a)));
@@ -493,11 +493,11 @@ const UI = {
       const p = m.prices[id], base = INGREDIENTS[id].price;
       const trend = p > base * 1.08 ? '<i class="up">▲</i>' : p < base * 0.92 ? '<i class="down">▼</i>' : '';
       const used = usedOf(id), pk = Mk152.uses(id);
-      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name + Mk152.boss(r)).join('、')}</small>` : ''}</td><td>${U.n(p)} 文${trend}</td><td class="stock">${G.stock[id] || 0}</td>
+      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name + Mk152.boss(r)).join('、')}</small>` : ''}</td><td>${U.n(p)} 文${trend}</td><td class="stock">${G.stock[id] || 0}${keeps[id] ? `<small class="kp228-t">留 ${keeps[id]}</small>` : ''}</td>
         <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${UI.why(G.money < p * n ? '銀兩不足' : '')}>+${n}</button>`).join('')}</td></tr>`;
     }).join('');
     // v128：一鍵備料搬到菜單頁的「購買不足的材料」（ui-06.js v128buy）
-    let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button>${Mk152.chips()}</div>
+    let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button>${Keep228.chip()}${Mk152.chips()}</div>
       <table class="market"><thead><tr><th>食材</th><th>今日價</th><th>庫存</th><th>購買</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="hint">有底色的是今日菜單用得到的食材${Mk152.list().length ? '，金色的是挑的菜譜用得到的食材' : ''}。</p>`;
     html += Ops.potionShopHTML();   // v25：藥鋪跟行商一樣的貨架
@@ -768,11 +768,13 @@ const UI = {
   },
   doResearch() {
     const res = State.research(UI.potSel);
+    // v228：用掉了材料的才演（ui-07.js 的 Cook228）；不夠、配法放錯頁的只寫在鍋子下面
+    const used = !/^(食材不足|藥材不夠|藥爐是空的|這幾樣)/.test(res.msg), show = used ? Cook228.plan(res, UI.potSel, UI.makeSub === 'brew') : null;
     if (!/^(食材不足|藥材不夠)/.test(res.msg)) Journal.add('🧪', `研發：${UI.potSel.map((k) => INGREDIENTS[k].name).join('＋')} → ${res.msg}`);   // v200：手札記得試過哪些配法
     UI.lastResearch = (res.ok ? `<b class="g">✦ ${res.msg}</b>` : res.msg);
-    if (res.ok) UI.toast(res.msg, 'good'); else if (!/^(食材不足|藥材不夠)/.test(res.msg)) Act180.done('in_cookfail');
     UI.potSel = UI.potSel.filter(k => (G.stock[k] || 0) > 0);
     UI.renderTabBody(); UI.renderTabs();
+    if (show) Cook228.show(show); else if (!/^(食材不足|藥材不夠)/.test(res.msg)) Act180.done('in_cookfail');
   },
 
   // —— 客棧 ——

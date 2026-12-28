@@ -135,12 +135,12 @@ const Brew49 = {
   },
   redraw() { const el = document.querySelector('#modal .b49'); if (el) el.innerHTML = Brew49.bodyHTML(); else Brew49.open(Brew49.id, Brew49.n); },
   step(d) { Brew49.n = Math.max(1, Brew49.n + (+d || 0)); Brew49.redraw(); },
-  done(msg) { UI.closeModal(); UI.toast(msg, 'good'); UI.renderTop(); UI.renderTabBody(); },
+  done(id, n, note) { UI.closeModal(); UI.renderTop(); UI.renderTabBody(); Cook228.brewed(id, n, note); },   // v228：演一段配藥的動畫（ui-07.js 的 Cook228）
   go() {
     const id = Brew49.id, f = Brew.def(id), n = Brew49.n, p = POTIONS[id];
     if (!f) return;
     const L = Brew49.lacks(f, n);
-    if (!L.length) { if (Brew.make(id, n)) Brew49.done(`配好了「${p.name}」×${n}`); else UI.toast('藥材不夠', 'bad'); return; }
+    if (!L.length) { if (Brew.make(id, n)) Brew49.done(id, n); else UI.toast('藥材不夠', 'bad'); return; }
     if (L.some(x => !x.ok)) { UI.toast(`${L.filter(x => !x.ok).map(x => Brew.name(x.k)).join('、')}今天買不到`, 'bad'); return; }
     const cost = L.reduce((s, x) => s + x.price * x.lack, 0);
     const list = L.map(x => `<li>${typeof iconImg === 'function' ? iconImg(x.k, 22) : ''}<b>${U.esc(Brew.name(x.k))}</b><span class="b49-q">×${x.lack}</span><small>${U.n(x.price * x.lack)} 文</small></li>`).join('');
@@ -150,7 +150,7 @@ const Brew49 = {
       [{ text: '不買', fn: () => Brew49.open(id, n) }, { text: G.money < cost ? '銀兩不足' : '買來配藥', cls: 'primary', disabled: G.money < cost, fn: () => Brew49.buyMake(id, n) }], { cls: 'b49-modal' });
   },
   buyMake(id, n) {
-    const f = Brew.def(id), p = POTIONS[id], L = Brew49.lacks(f, n);
+    const f = Brew.def(id), L = Brew49.lacks(f, n);
     const cost = L.reduce((s, x) => s + (x.price || 0) * x.lack, 0);
     if (L.some(x => !x.ok)) { UI.toast('材料買不齊', 'bad'); return; }
     if (G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
@@ -158,7 +158,7 @@ const Brew49 = {
       if (G.market.prices[x.k] != null) State.buy(x.k, x.lack);
       else { const it = G.market.rare[x.k]; G.money -= it.price * x.lack; it.qty -= x.lack; G.stock[x.k] = (G.stock[x.k] || 0) + x.lack; }
     }
-    if (Brew.make(id, n)) Brew49.done(`買了材料（${U.n(cost)} 文），配好了「${p.name}」×${n}`);
+    if (Brew.make(id, n)) Brew49.done(id, n, `材料花了 ${U.n(cost)} 文`);
     else { UI.toast('藥材不夠', 'bad'); UI.renderTop(); UI.renderTabBody(); }
   },
 };

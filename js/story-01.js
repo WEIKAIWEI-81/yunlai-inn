@@ -1932,7 +1932,7 @@ const Saga = {
   prev() { try { return localStorage.getItem(SAGA_KEY) || null; } catch (e) { return null; } },
   // 現在做得出來、符合條件的菜裡最好的一道
   dish(pred) {
-    const L = Object.keys(G.recipes).filter(id => RECIPE[id] && pred(RECIPE[id]) && State.canMake(id));
+    const L = Object.keys(G.recipes).filter(id => RECIPE[id] && pred(RECIPE[id]) && State.canMake(id, 1, true));
     L.sort((a, b) => RECIPE[b].tier - RECIPE[a].tier || RECIPE[b].price - RECIPE[a].price);
     return L.length ? RECIPE[L[0]] : null;
   },

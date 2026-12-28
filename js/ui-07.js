@@ -2792,7 +2792,8 @@ const Sleep203 = {
 const Open203 = {
   // 整張菜單一共還出得了幾份：共用的材料只算一次，數到 cap 就停
   left(cap) {
-    const s = Object.assign({}, G.stock);
+    const s = {};
+    for (const k in G.stock) s[k] = State.free(k);   // v228：留給晚上的不算
     let n = 0, more = true;
     while (more && n < cap) {
       more = false;
@@ -3236,7 +3237,7 @@ const Menu217 = {
     const r = RECIPE[id], m = G.market || {};
     let n = want, cost = 0, odd = false;
     for (const k in r.ing) {
-      const q = r.ing[k], have = G.stock[k] || 0, lack = Math.max(0, q * want - have);
+      const q = r.ing[k], have = State.free(k), lack = Math.max(0, q * want - have);
       if (m.prices && m.prices[k] != null) { cost += lack * m.prices[k]; continue; }
       const x = m.rare && m.rare[k] && m.rare[k].qty > 0 ? m.rare[k] : null;
       odd = true; n = Math.min(n, Math.floor((have + (x ? x.qty : 0)) / q));
@@ -3934,3 +3935,556 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('keydown', (e) => { if (['Enter', ' ', 'Escape'].includes(e.key) && Forge217.playing()) Forge217.tap(e); }, true);
 }
 if (typeof window !== 'undefined') Object.assign(window, { Forge217 });
+
+// ===== [v228keep] 留給晚上的食材：設好每樣（或每道菜）要留幾份，白天營業不會賣掉 =====
+// 用途：菜單頁右上和採買頁的「留食材」；存在 G.keep228 = { ing, dish }，扣份數的地方在 state.js 的 State.keepMap／State.free
+// - 可以照菜留（那道菜的材料一次留好幾份）也可以照食材留，兩邊加在一起算。設一次就一直有效，帶到下一輪。
+// - 開門前和營業中：菜單的「可做幾份」、客人點菜、貓叼肉、自動排菜都不會算到留起來的。打烊以後就能用。
+// - 「購買不足的材料」和「每天自動買」會把留的份數一起補足（自動買只買菜市場的，行商的不買）。
+const Keep228 = {
+  MAX: 99, tab: 'dish', order: null,
+  // 要改的時候才建，沒設過的存檔不多這個欄位
+  st() { const K = G.keep228 && typeof G.keep228 === 'object' ? G.keep228 : (G.keep228 = {}); if (!K.ing) K.ing = {}; if (!K.dish) K.dish = {}; return K; },
+  get(kind, id) { const K = G.keep228; return (K && K[kind] && K[kind][id]) || 0; },
+  set(kind, id, n) {
+    const K = Keep228.st(); n = Math.max(0, Math.min(Keep228.MAX, Math.floor(+n) || 0));
+    if (n) K[kind][id] = n; else delete K[kind][id];
+  },
+  count() { return Object.keys(State.keepMap()).length; },
+  btn() { const n = Keep228.count(); return `<button class="btn sm${n ? ' on' : ''}" data-act="keep228">留食材${n ? ` ${n}` : ''}</button>`; },
+  chip() { const n = Keep228.count(); return `<button class="fchip ${n ? 'on' : ''}" data-act="keep228">留食材${n ? `<small>${n} 樣</small>` : ''}</button>`; },
+  // 這一頁要列的：設過的排最前面，其他照現在做得出來的、有庫存的。打開或換頁的時候才排，按加減的時候位置不動
+  list(kind) {
+    const has = (id) => (Keep228.get(kind, id) ? 1 : 0);
+    if (kind === 'dish') {
+      const fav = Dish39.favMap(), can = {};
+      const L = Object.keys(G.recipes).filter((r) => RECIPE[r]);
+      for (const r of L) can[r] = State.canMake(r, 1, true) ? 1 : 0;
+      return L.sort((a, b) => has(b) - has(a) || can[b] - can[a] || (fav[b] ? 1 : 0) - (fav[a] ? 1 : 0) || RECIPE[b].tier - RECIPE[a].tier);
+    }
+    const P = (G.market && G.market.prices) || {};
+    return Object.keys(INGREDIENTS).filter((k) => (G.stock[k] || 0) > 0 || has(k) || P[k] != null).sort((a, b) => has(b) - has(a) || ((G.stock[b] || 0) > 0) - ((G.stock[a] || 0) > 0));
+  },
+  // 名字下面那一行：菜寫用料，食材寫庫存；不夠留的標紅
+  sub(kind, id, keeps) {
+    if (kind === 'ing') { const have = G.stock[id] || 0, all = keeps[id] || 0; return `<small class="${all > have ? 'red' : ''}">庫存 ${have}${all && all !== Keep228.get('ing', id) ? `・連同菜共留 ${all}` : ''}</small>`; }
+    return `<small>${Object.keys(RECIPE[id].ing).map((k) => { const have = G.stock[k] || 0; return `<i class="${(keeps[k] || 0) > have || have < RECIPE[id].ing[k] ? 'red' : ''}">${INGREDIENTS[k].name} ${have}</i>`; }).join('、')}</small>`;
+  },
+  row(kind, id, keeps) {
+    const n = Keep228.get(kind, id), D = kind === 'dish' ? RECIPE[id] : INGREDIENTS[id];
+    const b = (d, t, w) => `<button class="btn b49-pm" data-act="keep228n" data-k="${kind}" data-id="${id}" data-d="${d}" ${(d < 0 ? n <= 0 : n >= Keep228.MAX) ? 'disabled' : ''} aria-label="${D.name}${w}">${t}</button>`;
+    return `<div class="kp228-r${n ? ' on' : ''}" data-k="${kind}" data-id="${id}">${iconImg(id, 24)}<span class="kp228-n"><b>${D.name}${kind === 'dish' ? Mk152.boss(id) : ''}</b>${Keep228.sub(kind, id, keeps)}</span>${b(-1, '－', '少留一份')}<b class="b49-n">${n}</b>${b(1, '＋', '多留一份')}</div>`;
+  },
+  // 視窗上面那一行：一共留了什麼、哪幾樣還缺。固定一行高，太多就左右拉，免得加了一樣下面的格子就往下跳
+  headHTML(lack) {
+    const keeps = State.keepMap(), ks = Object.keys(keeps), miss = {};
+    if (!ks.length) return '<span>設好的份數，白天營業不會賣掉。</span>';
+    for (const x of lack) miss[x.k] = x.can < x.lack ? '買不到' : `缺 ${x.lack}`;
+    return ks.map((k) => `<span>${iconImg(k, 18)}${INGREDIENTS[k].name} ${keeps[k]}${miss[k] ? `<i class="red">${miss[k]}</i>` : ''}</span>`).join('');
+  },
+  bodyHTML() {
+    const kind = Keep228.tab, keeps = State.keepMap(), L = Keep228.order || (Keep228.order = Keep228.list(kind));
+    const lack = MenuBuy128.plan(0), cost = MenuBuy128.cost(lack);
+    const seg = [['dish', '照菜留'], ['ing', '照食材留']].map(([k, t]) => `<button class="btn sm ${k === kind ? 'on' : ''}" data-act="keep228tab" data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('');
+    const buy = cost ? `<button class="btn sm kp228-buy" data-act="keep228buy" ${UI.why(MenuBuy128.money() < cost ? '銀兩不足' : '')}>把缺的買齊（${cost.toLocaleString()} 文）</button>` : '';
+    return `<div class="kp228-top"><div class="kp228-h">${Keep228.headHTML(lack)}</div><div class="kp228-seg"><span class="s43-seg">${seg}</span>${buy}</div></div><div class="kp228-g">${L.map((id) => Keep228.row(kind, id, keeps)).join('')}</div>`;
+  },
+  open(kind) {
+    if (kind) Keep228.tab = kind;
+    Keep228.order = null;
+    UI.modal(`<h2>留給晚上的食材</h2><div class="kp228">${Keep228.bodyHTML()}</div>`, [
+      { text: '全部不留', keep: true, fn: () => { delete G.keep228; Keep228.draw(); } },
+      { text: '完成', cls: 'primary' },
+    ], { wide: true, cls: 'kp228-modal', onClose: () => { if (Game.phase === 'prep') { UI.renderTabBody(); UI.renderFeedPrep(); } } });
+  },
+  // 重畫視窗：捲到哪裡、選到哪個按鈕都留著
+  draw() {
+    const el = document.querySelector('#modal .kp228'); if (!el) return;
+    const h0 = el.querySelector('.kp228-h'), x = h0 ? h0.scrollLeft : 0, f = document.activeElement, sel = f && el.contains(f) && f.dataset.act === 'keep228n' ? `[data-act=keep228n][data-id="${f.dataset.id}"][data-d="${f.dataset.d}"]` : null;
+    el.innerHTML = Keep228.bodyHTML();
+    el.querySelector('.kp228-h').scrollLeft = x;
+    const b = sel && el.querySelector(sel); if (b) b.focus({ preventScroll: true });
+  },
+};
+if (typeof window !== 'undefined') window.Keep228 = Keep228;
+UI.onAct(['keep228', 'keep228n', 'keep228tab', 'keep228buy'], function (a, ds) {
+  if (a === 'keep228') return Keep228.open();
+  if (a === 'keep228tab') { Keep228.tab = ds.k === 'ing' ? 'ing' : 'dish'; Keep228.order = null; Keep228.draw(); document.querySelector('#modal .modal-body').scrollTop = 0; return undefined; }
+  if (a === 'keep228buy') {
+    const r = MenuBuy128.buy(0);
+    if (r) { Act180.done('in_goods'); UI.toast(`買好了，花了 ${U.n(r.cost)} 文。`, 'good'); UI.renderTop(); }
+    return Keep228.draw();
+  }
+  if (ds.k !== 'dish' && ds.k !== 'ing') return undefined;
+  Keep228.set(ds.k, ds.id, Keep228.get(ds.k, ds.id) + (+ds.d || 0));
+  return Keep228.draw();
+}, 'v228keep');
+Cycle.onRecord(function (r) { if (r && r.carry && G && G.keep228) r.carry.keep228 = JSON.parse(JSON.stringify(G.keep228)); }, 'v228keep');
+Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.keep228; if (a && typeof a === 'object') g.keep228 = JSON.parse(JSON.stringify(a)); }, 'v228keep');
+
+// ===== [v228cook] 研發新菜、製藥的動畫：做成了菜（藥）從鍋裡升起來，失敗了演一小段好笑的 =====
+// 用途：作者 2026-12-28「製藥跟菜研發也都加上跟冶煉類似的動畫，研發失敗會有好笑的動畫例如阿蓮倒掉、白墨來吃掉等等，製藥失敗也會有類似」
+//  ・研發頁按「試做」（ui.js 的 UI.doResearch）、製藥頁的試配和「配藥」（ui-04 的 Brew49.done）都走這裡；沒用掉材料的（材料不夠、配法放錯頁）不演
+//  ・小人、手臂、發光、火星、冒煙沿用打造動畫（[v217forge] 的 Forge217、Pose39 放大兩倍），畫面一樣 114×72 點；點一下直接看結果
+//  ・失敗的橋段在 GAG：cond 是演得了的條件（那個人在店裡、材料裡有辣的），line 是結果頁上那句話。剛演過的兩段先不演。
+//    還少一味、太雜這類提示照樣寫在結果頁；純笑話的那幾句換成橋段自己的話，手札和製作頁記的也是同一句
+const Cook228 = {
+  T: { res: 1.75, rise: 1.8, end: 2.3, gag: 2.05 },   // 秒：揭曉、升起來、成功的結束、失敗的橋段開始
+  cur: null, raf: 0, last: [], cp: null, hand: null,
+  rr(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+  here(id) { return State.joined().includes(id) && State.available(id); },
+  // ---------- 開始 ----------
+  // 研發和試配：res 是 State.research 的結果，ids 是放下去的材料。回傳要給畫面的那一包；純笑話的失敗訊息在這裡換成橋段的話
+  plan(res, ids, brew) {
+    const who = brew && Cook228.here('baizhi') ? 'baizhi' : 'player', m = res.msg || '';
+    const S = { brew: !!brew, ok: !!res.ok, known: !!res.known, who, ids: [...new Set(ids)].filter((k) => INGREDIENTS[k] || HERBS[k]), n: 1 };
+    if (S.ok || S.known) {
+      S.id = res.rid || res.id || Cook228.match(ids, brew);
+      // 學會新菜、新藥方的卡片跟這裡寫的一樣，只留這一個
+      const nm = brew ? POTIONS[S.id] && POTIONS[S.id].name : null;
+      Fanfare.q = Fanfare.q.filter((x) => !(x.o.kind === 'dish' && x.o.rid === S.id) && !(brew && x.o.kind === 'brew' && x.o.name === nm));
+      return S;
+    }
+    S.near = /少了一味|藥性不足|名菜/.test(m); S.hint = S.near || /太雜|相沖/.test(m) ? m : '';
+    S.gag = Cook228.pick(S);
+    S.line = Gender.tx(Cook228.GAG[S.gag].line(S), 'narr');
+    if (!S.hint) res.msg = S.line;
+    return S;
+  },
+  match(ids, brew) { const set = [...new Set(ids)].sort().join(','), x = (brew ? BREWS : RECIPES).find((r) => Object.keys(r.ing).sort().join(',') === set); return x ? x.id : null; },
+  pick(S) {
+    const all = Object.keys(Cook228.GAG).filter((k) => { const q = Cook228.GAG[k]; return !!q.brew === S.brew && !!q.near === !!S.near && (!q.cond || q.cond(S)); });
+    const L = all.filter((k) => !Cook228.last.includes(k)), k = U.pick(L.length ? L : all);
+    Cook228.last = [k, ...Cook228.last].slice(0, 2);
+    return k;
+  },
+  // 已經會的藥方：配好 n 份
+  brewed(id, n, note) { Cook228.show({ brew: true, ok: true, made: true, id, n, note, who: Cook228.here('baizhi') ? 'baizhi' : 'player', ids: Object.keys(Brew.def(id).ing) }); },
+  async show(o) {
+    const S = Cook228.cur = Object.assign({ t: 0, parts: [], hits: 0, shake: 0, done: false, at: 0 }, o);
+    S.good = S.ok || S.known; S.tier = S.id ? (S.brew ? Brew.tier(S.id) : RECIPE[S.id].tier) : 1; S.sp = S.made ? 1.5 : 1;   // 平常配藥放快一點
+    UI.modal(Cook228.html(S), [{ text: '好', cls: 'primary', keep: true, fn: Cook228.close }], { noClose: true, cls: `fg217-mod ck228 play ${S.good ? 'ok' : 'bad'}` });
+    const cv = document.querySelector('#modal .fg217-cv'); if (!cv) return;
+    S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
+    await Cook228.icons(S);
+    if (Cook228.cur !== S) return;
+    cancelAnimationFrame(Cook228.raf); let last = performance.now();
+    const loop = (now) => {
+      if (Cook228.cur !== S || !cv.isConnected) return;
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      Cook228.step(S, dt); Cook228.draw(S);
+      Cook228.raf = requestAnimationFrame(loop);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) Cook228.skip();
+    Cook228.draw(S); Cook228.raf = requestAnimationFrame(loop);
+  },
+  async icons(S) {
+    const pic = (html) => { const m = String(html).match(/src="([^"]+)"/); if (!m) return null; const im = new Image(); im.src = m[1]; return im.decode().then(() => Forge217.tint(im, null), () => null); };
+    S.pics = await Promise.all(S.ids.slice(0, 4).map((k) => pic(iconImg(k, 16))));
+    S.icon = S.id ? await pic(S.brew ? UI.potionIcon(S.id) : iconImg(S.id, 16)) : null;
+  },
+  close() { Cook228.cur = null; cancelAnimationFrame(Cook228.raf); UI.closeModal(); },
+  end(S) { return S.good ? Cook228.T.end : Cook228.T.gag + Cook228.GAG[S.gag].d; },
+  playing() { const S = Cook228.cur; return !!S && !S.done && !!document.querySelector('#modal .ck228'); },
+  finish(S) {
+    if (S.done) return; S.done = true; S.t = Math.max(S.t, Cook228.end(S));
+    const box = document.querySelector('#modal .ck228'); if (!box) return;
+    box.classList.remove('play');
+    if (S.ok && !S.made) Synth.sfx('dish_learn');
+  },
+  skip() { const S = Cook228.cur; if (!S || S.done) return; S.parts = []; S.shake = 0; S.at = 99; S.t = Cook228.end(S); Cook228.finish(S); },
+  tap(e) { e.preventDefault(); e.stopPropagation(); if (Cook228.cur.t > 0.25) Cook228.skip(); },
+  // ---------- 時間 ----------
+  step(S, dt) {
+    const T = Cook228.T, t0 = S.t; S.t += S.done ? dt : dt * S.sp; S.shake = Math.max(0, S.shake - dt * 14);
+    const hit = (t) => t0 < t && S.t >= t, u0 = t0 - T.gag, u = S.t - T.gag, G0 = S.good ? null : Cook228.GAG[S.gag];
+    if (!S.done) {
+      if (hit(0.1)) Act180.done(S.brew ? (S.good ? 'in_brew' : 'inn_soup') : S.id && RECIPE[S.id].cat === '湯羹' ? 'inn_soup' : 'inn_fry', 1, 0, !S.good);
+      if (!S.brew && (hit(0.95) || hit(1.35))) Act180.say('wok_toss', 0.8);
+      if (hit(T.res) && S.near) Act180.say(S.brew ? 'prop_cup' : 'inn_plate');
+      else if (hit(T.res) && !S.good) { Act180.say('in_cookfail', 0.9); Forge217.smoke(S, 18, 63, 44, S.brew ? '#6a7a58' : '#3e3a3a'); S.shake = 2; }
+      if (hit(T.res) && S.good) Forge217.smoke(S, 14, 63, 44, '#f4f0e4');
+    }
+    if (G0) {
+      for (const [q, n, v] of G0.snd || []) if (!S.done && u0 < q && u >= q) Act180.say(n, v || 1);
+      for (const [q, f] of G0.at || []) if (!S.done && u0 < q && u >= q) f(S);
+      if (S.t > T.res && G0.fume !== 0 && Math.random() < dt * 4) Forge217.smoke(S, 1, 63, 42, S.brew ? '#7a8a64' : '#5a5454');
+    } else if (S.t < T.res && Math.random() < dt * 9) Forge217.smoke(S, 1, 63, 40, '#e8e4dc');
+    if (S.flash) S.flash = Math.max(0, S.flash - dt);
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 's' || p.g) p.vy += (p.g || 150) * dt; else p.r += dt * 2; }
+    S.parts = S.parts.filter((p) => p.t < p.d);
+    if (!S.done && S.t >= Cook228.end(S)) Cook228.finish(S);
+  },
+  // 一塊一塊飛出去的東西（鍋子的碎片、菜渣）
+  bits(S, n, x, y, cs, v) { for (let i = 0; i < n; i++) { const a = -Math.PI * (0.1 + Math.random() * 0.8), w = v * (0.5 + Math.random() * 0.7); S.parts.push({ k: 'b', c: cs[i % cs.length], x, y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, t: 0, d: 0.5 + Math.random() * 0.4, g: 190, s: 1 + (i % 2) }); } },
+  // ---------- 房間（不會動的先畫好一張） ----------
+  ROOM: {},
+  room(brew) {
+    const key = brew ? 'b' : 'k'; if (Cook228.ROOM[key]) return Cook228.ROOM[key];
+    const v = document.createElement('canvas'); v.width = 114; v.height = 72; const g = v.getContext('2d'), r = (x, y, w, h, c) => Cook228.rr(g, x, y, w, h, c);
+    if (brew) {
+      // 藥房：整面藥櫃的小抽屜，右邊掛著曬乾的藥草
+      r(0, 0, 114, 54, '#4a3424'); r(0, 0, 114, 2, '#6a4c34');
+      for (let y = 4; y < 48; y += 9) for (let x = 2; x < 86; x += 12) { r(x, y, 11, 8, '#5c4029'); r(x, y, 11, 1, '#6e5036'); r(x, y + 7, 11, 1, '#3c291b'); r(x + 3, y + 2, 5, 2, '#a08c68'); r(x + 5, y + 5, 1, 1, '#b08a44'); }
+      r(87, 0, 27, 54, '#5c4632'); for (let y = 6; y < 54; y += 8) r(87, y, 27, 1, '#4c3828'); r(86, 0, 2, 54, '#2e1f15');
+      r(88, 8, 26, 1, '#c8b48c'); for (const [x, c, h] of [[91, '#7a9a54', 11], [98, '#a89048', 9], [105, '#6a8a5a', 12]]) { r(x + 1, 9, 1, 3, '#c8b48c'); r(x, 12, 4, h, c); r(x, 12, 1, h, PX.shade(c, 0.2)); r(x + 3, 13, 1, h - 2, PX.shade(c, -0.25)); r(x - 1, 12 + h - 3, 6, 2, c); }
+      r(0, 52, 114, 20, '#6a543e'); r(0, 52, 114, 1, '#33241a'); for (let y = 57; y < 72; y += 6) r(0, y, 114, 1, '#594632'); for (let i = 0; i < 9; i++) r((i * 29 + 8) % 114, 53 + (i % 3) * 6, 1, 5, '#594632');
+    } else {
+      // 灶房：木牆、窗、掛著的鍋鏟和大蒜辣椒、一排罐子
+      r(0, 0, 114, 54, '#8a6446'); for (let x = 0; x < 114; x += 13) { r(x, 0, 1, 54, '#74523a'); r(x + 1, 0, 1, 54, '#98714f'); }
+      r(0, 40, 114, 14, '#74523a'); r(0, 40, 114, 1, '#a07a56');
+      r(4, 7, 24, 18, '#4a3222'); r(6, 9, 20, 14, '#a8d0dc'); r(6, 9, 20, 5, '#c8e4e8'); r(15, 9, 2, 14, '#4a3222'); r(6, 15, 20, 1, '#4a3222'); r(3, 25, 26, 2, '#a07a56');
+      r(74, 16, 38, 2, '#5a3e2a'); r(74, 16, 38, 1, '#a07a56'); r(76, 18, 2, 3, '#5a3e2a'); r(108, 18, 2, 3, '#5a3e2a');
+      for (const [x, c, w, h] of [[76, '#8a4632', 8, 9], [87, '#5a7484', 7, 7], [97, '#c8a868', 6, 8], [105, '#7a8a5a', 6, 6]]) { r(x, 16 - h, w, h, c); r(x, 16 - h, 1, h, PX.shade(c, 0.25)); r(x + w - 1, 16 - h, 1, h, PX.shade(c, -0.25)); r(x + 1, 15 - h, w - 2, 1, '#e8dcc0'); }
+      r(36, 4, 32, 1, '#4a3222'); r(39, 5, 1, 7, '#c8ccd2'); r(37, 12, 5, 6, '#a8aeb8'); r(37, 12, 5, 1, '#e0e4ea'); r(47, 5, 1, 9, '#7a5432'); r(45, 14, 5, 4, '#8c929c'); r(46, 17, 3, 2, '#8c929c');
+      for (let i = 0; i < 4; i++) { r(55 + (i % 2) * 2, 6 + i * 3, 3, 3, '#f0e8d8'); r(64 - (i % 2) * 2, 6 + i * 3, 2, 3, '#c83828'); r(64 - (i % 2) * 2, 6 + i * 3, 1, 1, '#5a8a3a'); }
+      r(0, 52, 114, 20, '#5e6066'); r(0, 52, 114, 1, '#33343a'); for (let y = 52; y < 72; y += 7) for (let x = (y % 2) * 7 - 4; x < 114; x += 14) { r(x, y + 1, 13, 6, (x + y) % 3 ? '#696c74' : '#62656c'); r(x, y + 1, 13, 1, '#767982'); }
+    }
+    return Cook228.ROOM[key] = v;
+  },
+  // 灶（藥房是小炭爐）：火光會動，所以每一格都畫
+  stove(g, S) {
+    const r = (x, y, w, h, c) => Cook228.rr(g, x, y, w, h, c), f = Math.floor(S.t * 9), hot = S.t < Cook228.T.res || S.good ? 1 : 0.4;
+    if (S.brew) {
+      r(52, 66, 24, 2, '#2a1d14'); r(53, 52, 22, 14, '#9a5a3e'); r(53, 52, 2, 14, '#bc7a58'); r(73, 52, 2, 14, '#6e3c28'); r(51, 50, 26, 3, '#b06c4c'); r(51, 50, 26, 1, '#cc8c68'); r(58, 56, 12, 8, '#2a1510');
+      for (let i = 0; i < 4; i++) { const h = (2 + (f * 5 + i * 7) % 4) * hot; r(58 + i * 3, 64 - h, 3, h, '#f0701c'); r(59 + i * 3, 64 - h * 0.5, 1, h * 0.5, '#ffd060'); }
+    } else {
+      r(45, 66, 37, 2, '#26262c'); r(47, 50, 33, 16, '#a0523c'); for (let y = 53; y < 66; y += 4) { r(47, y, 33, 1, '#7c3c2c'); for (let x = 47 + (y % 8 ? 4 : 0); x < 80; x += 8) r(x, y - 3, 1, 3, '#7c3c2c'); }
+      r(45, 47, 37, 4, '#8c8f98'); r(45, 47, 37, 1, '#bcc0c8'); r(45, 50, 37, 1, '#5c5f68'); r(56, 55, 15, 11, '#24120e');
+      for (let i = 0; i < 5; i++) { const h = (3 + (f * 5 + i * 7) % 5) * hot; r(56 + i * 3, 66 - h, 3, h, '#f0701c'); r(57 + i * 3, 66 - h * 0.55, 1, h * 0.55, '#ffd060'); }
+    }
+    BGX.glow(g, 63, 60, 18, '#ff8030', 0.3 * hot + 0.05 * Math.sin(S.t * 9));
+  },
+  // 炒鍋：y 往上拋幾點；c 鍋裡的顏色
+  wok(g, y, c, o = {}) {
+    const r = (x, yy, w, h, k) => Cook228.rr(g, x, yy - y, w, h, k), w = o.w || 0;
+    r(48 - w, 40, 30 + w * 2, 2, '#6c7078'); r(49 - w, 42, 28 + w * 2, 2, '#4a4d55'); r(51 - w, 44, 24 + w * 2, 2, '#3c3f47'); r(55 - w, 46, 16 + w * 2, 1, '#2e3038'); r(48 - w, 40, 30 + w * 2, 1, '#9a9ea8');
+    if (c) {
+      const h = 3 + (o.h || 0), a = 11 + w; for (let j = 0; j < h; j++) { const q = Math.round(a * Math.sqrt(1 - ((h - 1 - j) / h) ** 2)); r(63 - q, 40 - h + j, q * 2, 1, j ? c : PX.shade(c, 0.25)); }
+      if (o.h) for (const [x, k] of [[-5, 0.4], [3, 0.65], [-1, 0.25]]) r(63 + x, 40 - h * k - 2, 2, 2, PX.shade(c, 0.45));
+    }
+    r(42 - w, 40, 6, 2, '#7a5432');
+  },
+  // 藥罐：蓋子往上 up 點
+  pot(g, x, y, c, up = 0, lid = true) {
+    const r = (a, b, w, h, k) => Cook228.rr(g, x + a, y + b, w, h, k);
+    r(-9, -11, 18, 11, '#2c1a12'); r(-10, -9, 20, 7, '#2c1a12'); r(-8, -10, 16, 9, '#e0c89c'); r(-9, -8, 18, 5, '#e0c89c'); r(-8, -10, 16, 4, '#8a4a2c'); r(-9, -8, 18, 2, '#8a4a2c'); r(-8, -6, 3, 1, '#8a4a2c'); r(2, -6, 4, 2, '#8a4a2c'); r(-7, -10, 1, 7, '#c07a50'); r(7, -5, 2, 3, '#b89c70'); r(9, -8, 5, 3, '#2c1a12'); r(10, -7, 4, 1, '#c8ac80');
+    if (c) { r(-6, -11, 12, 1, c); r(-6, -10, 2, 3, c); }
+    if (lid) Cook228.lid(g, x, y - 11 - up);
+  },
+  lid(g, x, y) { const r = (a, b, w, h, k) => Cook228.rr(g, x + a, y + b, w, h, k); r(-10, -2, 20, 4, '#2c1a12'); r(-7, -4, 14, 3, '#2c1a12'); r(-3, -7, 6, 4, '#2c1a12'); r(-9, -1, 18, 2, '#8a4a2c'); r(-9, -1, 18, 1, '#c07a50'); r(-6, -3, 12, 2, '#a05a38'); r(-6, -3, 5, 1, '#d8946a'); r(-2, -6, 4, 3, '#e0c89c'); },
+  // 一盤做壞的菜：n 還剩幾口（0～3），tilt 倒的時候歪一邊
+  plate(g, x, y, n = 3, c = '#3c3230') {
+    const r = (a, b, w, h, k) => Cook228.rr(g, x + a, y + b, w, h, k);
+    if (n > 0) { const w = 4 + n * 4; r(-w / 2, -3 - n, w, 4 + n, c); r(-w / 2 + 2, -4 - n, w - 5, 1, c); r(-w / 2 + 1, -2 - n, 2, 1, PX.shade(c, 0.35)); r(w / 2 - 4, -1 - n, 2, 1, '#6a5a3a'); if (n > 1) r(0, -6 - n, 1, 3, '#7a8a4a'); }
+    r(-11, 0, 22, 2, '#e8e4da'); r(-11, 0, 22, 1, '#ffffff'); r(-7, 2, 14, 1, '#b8b4aa');
+  },
+  bowl(g, x, y, c, k = 1) { const r = (a, b, w, h, q) => Cook228.rr(g, x + a, y + b, w, h, q); if (k > 0) r(-5, -5, 10, 2, c); r(-6, -4, 12, 2, '#e8e4da'); r(-5, -2, 10, 2, '#d0ccc2'); r(-3, 0, 6, 1, '#a8a49a'); r(-6, -4, 12, 1, k > 0 ? c : '#ffffff'); r(-6, -4, 1, 2, '#ffffff'); r(5, -4, 1, 2, '#c0bcb2'); },
+  // 頭上的小泡泡：？ ！ …
+  MARK: { '?': ['.xxx.', 'x...x', '...x.', '..x..', '.....', '..x..'], '!': ['..x..', '..x..', '..x..', '..x..', '.....', '..x..'], '…': ['.....', '.....', '.....', 'x.x.x', '.....', '.....'], z: ['xxxxx', '...x.', '..x..', '.x...', 'xxxxx', '.....'] },
+  mark(g, x, y, k, c = '#c8342c') {
+    const r = (a, b, w, h, q) => Cook228.rr(g, x + a, y + b, w, h, q); r(-1, -1, 11, 12, '#2a1c14'); r(-2, 0, 13, 10, '#2a1c14'); r(3, 11, 3, 1, '#2a1c14'); r(-1, 0, 11, 10, '#fffaf0'); r(3, 10, 3, 1, '#fffaf0');
+    Cook228.MARK[k].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === 'x') r(2 + i * (k === '…' ? 1 : 1) + 0, 2 + j, 1, 1, k === '…' ? '#4a3a30' : c); });
+  },
+  // ---------- 人：兩頭身，一格兩點。x 最左邊那一格的位置，y 腳底 ----------
+  // m 身體、l／r 兩隻手、flip 面向左邊、walk 走路（1、2）、shut 閉眼、tint:[顏色, 濃度] 整個人染色、skin 換臉色、white 只剩眼白、lie 躺下（1 往右倒、-1 往左倒）、held 手上拿的東西
+  who(g, S, id, p) {
+    const base = LOOKS[id] || LOOKS.player, look = p.skin ? Object.assign({}, base, { skin: p.skin }) : base, k = 2, m = p.m || 'idle', X = Math.round(p.x), Y = Math.round((p.y == null ? 65 : p.y) - 36);
+    const sx = m === 'wind' ? -1 : m === 'act' ? 1 : 0, sy = m === 'wind' ? 1 : 0, AX = X + sx * k, AY = Y + sy * k;
+    const img = Pose39.body(look, m, id), big = img._wide || img, off = img._wide ? 2 : 0;
+    Cook228.cp = { l: p.l || [2, 12], r: p.r || [9, 12] };
+    const ops = Pose39.ops(id, look, { m: 'cook228', ph: 'act', k: 0 }), [hx, hy] = Cook228.hand;
+    if (p.tint) for (const o of ops) if (o.c[0] === '#') o.c = Cook228.mix(o.c, p.tint);
+    const cell = (x, y, c, w = 1, h = 1) => Cook228.rr(g, AX + x * k, AY + y * k, w * k, h * k, c);
+    g.save();
+    try {
+      if (!p.lie && !p.air) { g.globalAlpha = 0.35; Cook228.rr(g, X + 2, (p.y || 65) - 1, 20, 2, '#0c0705'); g.globalAlpha = 1; }
+      if (p.lie) { g.translate(X + 12, Y + 26); g.rotate(p.lie * Math.PI / 2); g.translate(-X - 12, -Y - 24); }
+      if (p.flip) { g.translate(X * 2 + 24, 0); g.scale(-1, 1); }
+      const src = p.tint ? Cook228.tinted(big, p.tint) : big;
+      if (p.walk) {   // 走路：上半身不動，只換腳
+        const legs = getCharSprite(look, id)[p.walk === 1 ? 'walk' : 'walk2'];
+        g.drawImage(src, 0, 0, big.width, 16, X - off * k, Y, big.width * k, 32); g.drawImage(p.tint ? Cook228.tinted(legs, p.tint) : legs, 0, 16, 12, 2, X, Y + 32, 24, 4);
+      } else g.drawImage(src, 0, 0, big.width, 18, X - off * k, Y, big.width * k, 36);
+      if (p.shut || p.white) {
+        const R = big._rows || [], eye = []; for (let y = 6; y < 11; y++) for (let x = 0; x < (R[y] || '').length; x++) if ('eEy'.includes(R[y][x])) eye.push([x, y]);
+        const low = Math.max(...eye.map((e) => e[1])), skin = p.tint ? Cook228.mix(look.skin || '#f6d3b3', p.tint) : look.skin || '#f6d3b3';
+        if (new Set(eye.map((e) => e[0])).size === 2) for (const [x, y] of eye) Cook228.rr(g, X + (x - off) * k, Y + y * k, k, k, p.shut ? (y === low ? PX.shade(skin, -0.5) : skin) : '#ffffff');
+      }
+      if (p.mouth) cell(5, 9, p.mouth, 2, 1);
+      Pose39.paint(g, ops, 'f', AX, AY, k);
+      if (p.held) p.held(cell, hx, hy, g, AX, AY);
+      Pose39.paint(g, ops, 'b', AX, AY, k);
+    } finally { g.restore(); }
+  },
+  mix(c, [t, a]) { const n = parseInt(String(c).slice(1), 16), q = parseInt(t.slice(1), 16), f = (s) => Math.round(((n >> s) & 255) * (1 - a) + ((q >> s) & 255) * a); return '#' + ((1 << 24) + (f(16) << 16) + (f(8) << 8) + f(0)).toString(16).slice(1); },
+  // 整張染色（身體）
+  tinted(im, [c, a]) {
+    const key = c + a; im._t228 = im._t228 || {}; if (im._t228[key]) return im._t228[key];
+    const v = document.createElement('canvas'); v.width = im.width; v.height = im.height; const g = v.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, v.width, v.height);
+    return im._t228[key] = v;
+  },
+  // ---------- 畫一格 ----------
+  FOOD: '#c88a3a', BURN: '#3c3230', MESS: '#66783a',
+  // 揭曉以前：把材料一樣一樣丟進去，翻炒兩下（藥房是搧爐火），鍋裡的顏色跟著變
+  cook(g, S) {
+    const t = S.t, T = Cook228.T, N = S.ids.length, X = S.cx, bad = !S.good && !S.near, dark = bad ? Math.max(0, Math.min(1, (t - 1.2) / 0.5)) : 0;
+    const add = t < 0.12 + N * 0.16, tk = [0.95, 1.35].map((q) => (t > q && t < q + 0.24 ? Math.sin((t - q) / 0.24 * Math.PI) : 0)), up = Math.max(...tk), f = Math.floor(t * 8) % 2;
+    const c = Cook228.mix(S.brew ? '#a8703c' : Cook228.FOOD, [S.brew ? Cook228.MESS : Cook228.BURN, dark]);
+    if (S.brew) {
+      Cook228.who(g, S, S.who, add ? { x: X, m: 'act', r: [12, 9], l: [2, 12] } : { x: X, r: [11, 11 + f], l: [2, 12], held: (cell, x, y) => { cell(x + 1, y - 2, '#e8d8a8', 3, 5); cell(x + 2, y - 3, '#e8d8a8', 1, 7); cell(x + 2, y - 2, '#c8a860', 1, 5); cell(x, y, '#7a5432', 1, 1); } });   // 拿扇子搧火
+      Cook228.stove(g, S); Cook228.pot(g, 63, 51, add || bad ? c : null, bad && t > 1.2 ? Math.floor(t * 14) % 2 + 1 : t > 0.9 ? Math.floor(t * 7) % 2 : 0, !add);
+    } else {
+      Cook228.who(g, S, 'player', up ? { x: X, m: 'act', r: [12, 9], l: [2, 11] } : add ? { x: X, m: 'act', r: [12, 9], l: [2, 12] } : { x: X, r: [12, 11 - f], l: [2, 12], held: (cell, x, y) => { cell(x + 1, y, '#7a5432', 3, 1); cell(x + 4, y + 1, '#c8ccd4', 2, 2); } });
+      Cook228.stove(g, S); Cook228.wok(g, up * 6, t > 0.3 ? c : null);
+      if (up) for (let i = 0; i < 7; i++) Cook228.rr(g, 53 + i * 3.2, 36 - up * (9 + (i * 5) % 9), 2, 2, i % 3 ? c : '#e8d8a0');
+    }
+    S.pics.forEach((im, i) => { const u = (t - 0.08 - i * 0.16) / 0.28; if (im && u > 0 && u < 1) g.drawImage(im, Math.round(36 + u * 19), Math.round(30 + u * 2 - Math.sin(u * Math.PI) * 18)); });
+  },
+  // 做成了：房間暗下去，後面是光，菜（藥）升起來，那個人在旁邊舉手
+  rise(g, S) {
+    const t = S.t, T = Cook228.T, up = Math.max(0, Math.min(1, (t - T.rise) / (T.end - 0.05 - T.rise))), X = S.cx - Math.round(up * 3), f = Math.floor(t * 2.2) % 2;
+    Cook228.stove(g, S); if (S.brew) Cook228.pot(g, 63, 51, null, 0, false); else Cook228.wok(g, 0, null);
+    g.globalAlpha = 0.6 * up; Cook228.rr(g, 0, -1, 114, 74, '#140a06'); g.globalAlpha = 1;
+    if (!S.known) Forge217.rays(g, S, 78, 25, up);
+    Cook228.who(g, S, S.who, S.known ? { x: X, l: [2, 12], r: [11, 10] } : { x: X, y: 65 - Math.round(3 * Math.sin(up * Math.PI)), l: f ? [1, 7] : [0, 8], r: f ? [11, 8] : [11, 7] });
+    const cx = 63 + up * 15, cy = 42 - up * 17, z = 16 * (up < 0.35 ? 1 : 2) + (up > 0.35 && up < 0.7 ? 3 : 0);
+    BGX.glow(g, cx, cy, 20 + up * 6, PX.shade((TIERS[S.tier] || TIERS[1]).color, 0.45), 0.55 * up);
+    if (S.icon) g.drawImage(S.icon, 0, 0, 16, 16, Math.round(cx - z / 2), Math.round(cy - z / 2 + (S.done ? Math.sin(t * 2.4) : 0)), z, z);
+    if (up > 0.6) for (let i = 0; i < 2; i++) { const q = (t * 0.7 + i * 0.5) % 1; g.globalAlpha = 0.5 * (1 - q); BGX.disc(g, Math.round(74 + i * 8 + Math.sin(t * 3 + i) * 2), Math.round(12 - q * 9), 1 + Math.round(q * 2), '#ffffff'); g.globalAlpha = 1; }
+  },
+  draw(S) {
+    const g = S.g, T = Cook228.T, t = S.t; if (!g) return;
+    if (!S.cx) S.cx = (S.gag && Cook228.GAG[S.gag].cx) || 17;
+    g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
+    try {
+      if (S.shake > 0.3) g.translate(Math.round(S.shake) % 3 - 1, Math.round(S.shake) % 2 ? 1 : 0);
+      g.drawImage(Cook228.room(S.brew), 0, 0);
+      const Q = S.good ? null : Cook228.GAG[S.gag];
+      if (Q && Q.back) Q.back(g, S, t - T.gag);
+      if (t < T.res) Cook228.cook(g, S);
+      else if (S.good) Cook228.rise(g, S);
+      else Q.draw(g, S, Math.max(0, t - T.gag), Cook228);
+      for (const p of S.parts) {
+        if (p.t < 0) continue; const k = p.t / p.d;
+        if (p.k === 's') Cook228.rr(g, p.x, p.y, 1, 1, k < 0.4 ? '#fff6c8' : '#ff9a38');
+        else if (p.k === 'b') Cook228.rr(g, p.x, p.y, p.s, p.s, p.c);
+        else { g.globalAlpha = 0.6 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; }
+      }
+      if (S.flash) { g.globalAlpha = Math.min(1, S.flash * 9); Cook228.rr(g, -2, -2, 118, 76, '#fff4d0'); g.globalAlpha = 1; }
+    } catch (e) { Dbg.err(e, 'v228cook'); } finally { g.restore(); }
+  },
+  // ---------- 失敗的橋段 ----------
+  // u：從橋段開始算的秒數，演完停在最後的樣子（結果頁出來以後還會一直畫）。d 演幾秒，snd [[第幾秒, 聲音, 大小]]，at [[第幾秒, 做什麼]]
+  // 小工具：a→b 之間的進度、走路的腳、有人從右邊走進來
+  sg(u, a, b) { return Math.max(0, Math.min(1, (u - a) / (b - a))); },
+  come(u, to, d = 0.45) { const k = Cook228.sg(u, 0, d); return { x: Math.round(118 + (to - 118) * k), flip: true, walk: k < 1 ? 1 + (Math.floor(u * 11) % 2) : 0 }; },
+  SAD: { m: 'wind', l: [2, 13], r: [9, 13], shut: 1 }, SHOCK: { l: [0, 8], r: [12, 8] },
+  me(g, S, p) { Cook228.who(g, S, S.who, Object.assign({ x: S.cx }, p)); },
+  eat(u, a, b, n) { const k = Cook228.sg(u, a, b); return Math.max(0, n - Math.floor(k * n + 0.001)); },
+  // 桶子：餿水桶（阿蓮倒菜的）
+  bin(g, x, y) { const r = (a, b, w, h, c) => Cook228.rr(g, x + a, y + b, w, h, c); r(-8, 0, 17, 1, 'rgba(0,0,0,0.35)'); r(-7, -15, 15, 15, '#7a5432'); for (const a of [-7, -2, 3]) r(a, -15, 1, 15, '#96693f'); r(7, -15, 1, 15, '#4e3420'); r(-7, -12, 15, 1, '#4a4a52'); r(-7, -4, 15, 1, '#4a4a52'); r(-7, -16, 15, 2, '#3a3a2a'); r(-6, -16, 13, 1, '#5e6a3a'); },
+  // 花盆：w 蔫了多少（0～1）
+  flower(g, x, y, w) {
+    const r = (a, b, ww, h, c) => Cook228.rr(g, x + a, y + b, ww, h, c), st = Cook228.mix('#4e9a3e', ['#8a7240', w]), pt = Cook228.mix('#f08ca8', ['#8a6a4a', w]);
+    r(-7, 0, 15, 1, 'rgba(0,0,0,0.35)'); r(-5, -9, 11, 9, '#b0603c'); r(-6, -11, 13, 3, '#c87850'); r(-6, -11, 13, 1, '#e09a70'); r(4, -8, 2, 8, '#844428'); r(-4, -12, 9, 1, '#3a281c');
+    const n = 13, b = w * 1.75; let px = 0, py = -12; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 - b * i / n; px += Math.cos(a); py += Math.sin(a); r(Math.round(px), Math.round(py), 2, 1, st); if (i === 5 || i === 8) { r(Math.round(px) + (i === 5 ? 2 : -3), Math.round(py) + Math.round(w * 2), 3, 2, st); } }
+    px = Math.round(px); py = Math.round(py); r(px - 2, py - 2, 5, 5, pt); r(px - 3, py - 1, 7, 3, pt); r(px, py, 2, 2, w > 0.6 ? '#6a5230' : '#ffe070');
+  },
+  // 後院的黃狗：一格兩點。k 走路的腳、down 低頭聞
+  dog(g, x, y, s, k, down) {
+    const C = '#d8a860', D = '#b4803c', W = '#f4e2b8', p = (a, b, w, h, c) => Cook228.rr(g, s > 0 ? x + a * 2 : x - (a + w) * 2, y + b * 2, w * 2, h * 2, c), dy = down ? 4 : 0, dx = down ? 1 : 0;
+    Cook228.rr(g, x - 14, y, 28, 1, 'rgba(0,0,0,0.35)');
+    p(-6 - k, -3, 1, 3, D); p(4 + k, -3, 1, 3, D); p(-5 + k, -3, 2, 3, C); p(2 - k, -3, 2, 3, C); p(-5 + k, -1, 2, 1, W); p(2 - k, -1, 2, 1, W);
+    p(-7, -7, 12, 4, C); p(-6, -8, 10, 1, '#e8c080'); p(-5, -4, 9, 1, W); p(-8, -10, 2, 4, C); p(-9, -11, 2, 2, W);
+    p(4, -10 + dy / 2, 3, 4, C); p(5 + dx, -13 + dy, 6, 5, C); p(5 + dx, -13 + dy, 5, 1, '#e8c080'); p(9 + dx, -11 + dy, 4, 3, W); p(12 + dx, -11 + dy, 1, 1, '#2a1a14'); p(8 + dx, -12 + dy, 1, 1, '#1a1210'); p(4 + dx, -13 + dy, 2, 4, D); p(5, -8 + dy / 2, 2, 1, '#c03828');
+  },
+  // 嘴裡噴出來的火：從 (x,y) 往右噴 n 點長
+  fire(g, x, y, n, t) {
+    for (const [c, k] of [['#e0401c', 1], ['#ff8a2c', 0.68], ['#ffe078', 0.36]]) for (let j = -11; j <= 11; j++) {
+      const w = Math.abs(j) / (11 * k); if (w >= 1) continue;
+      const tip = n * (0.5 + 0.5 * k) * (1 - w * w * 0.55) + Math.sin(j * 1.9 + t * 34) * 5 - (Math.floor(j + t * 22) % 3 ? 0 : 7), from = Math.abs(j) * 2.6 / k;
+      if (tip > from) Cook228.rr(g, x + from, y + j, tip - from, 1, c);
+    }
+  },
+  // 炸開以後牆上的煙灰：往外一道一道的，外圈用網點
+  soot(g, x, y) { for (let j = 0; j < 40; j++) for (let i = -30; i <= 30; i++) { const a = Math.atan2(-j, i), r = Math.hypot(i, j), R = 17 + 7 * Math.sin(a * 9) + 4 * Math.sin(a * 17 + 1); if (r > R || (r > R * 0.6 && (i + j) % 2)) continue; g.globalAlpha = r < R * 0.6 ? 0.55 : 0.4; Cook228.rr(g, x + i, y - j, 1, 1, '#1a1210'); } g.globalAlpha = 1; },
+  // 頭上轉圈的星星
+  stars(g, x, y, t) { for (let i = 0; i < 3; i++) { const a = t * 4.5 + i * 2.1, px = x + Math.cos(a) * 13, py = y + Math.sin(a) * 3; Cook228.rr(g, px - 1, py, 3, 1, '#ffe070'); Cook228.rr(g, px, py - 1, 1, 3, '#ffe070'); } },
+  // 手上端的碗、盤子（held 用）：畫在兩手中間
+  carry(f) { return (cell, hx, hy, g, AX, AY) => f(g, AX + 18, AY + 27); },
+  GAG: {
+    // 阿蓮端起來聞一聞，整盤倒掉
+    dump: { d: 2.6, cond: () => Cook228.here('lian'), line: () => '阿蓮端起來聞了聞，整盤倒進餿水桶。', snd: [[0.62, 'st_sniff'], [1.55, 'inn_spill'], [2, 'prop_cloth']],
+      back: (g) => Cook228.bin(g, 103, 68),
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.1 ? {} : u < 1.9 ? C.SHOCK : C.SAD); C.stove(g, S);
+        if (u < 0.95) C.plate(g, 63, 44); else if (u > 1.9) C.plate(g, 63, 44, 0);
+        const w = Math.floor(u * 7) % 2;
+        if (u < 0.95) C.who(g, S, 'lian', Object.assign(C.come(u, 82), u > 0.55 ? { r: [12, 10], l: [2, 12], shut: u > 0.7 } : {}));
+        else if (u < 1.9) { const tip = u > 1.45; C.who(g, S, 'lian', { x: 76, flip: u < 1.2, shut: u < 1.2, r: tip ? [11, 8] : [12, 12], l: tip ? [2, 12] : [6, 13], held: tip ? (cell) => { cell(12, 4, '#ffffff', 1, 9); cell(13, 6, '#b8b4aa', 1, 5); } : C.carry((q, x, y) => C.plate(q, x, y)) }); if (tip && u < 1.8) { const y = 38 + 90 * (u - 1.45) ** 2 * 1.6 + (u - 1.45) * 8; C.rr(g, 103, y, 8, 9, C.BURN); C.rr(g, 104, y - 1, 5, 11, C.BURN); C.rr(g, 105, y + 2, 2, 1, '#7a6a5a'); } C.bin2(g); }
+        else { C.who(g, S, 'lian', { x: 76, flip: true, l: w ? [6, 11] : [5, 10], r: w ? [7, 10] : [8, 11] }); C.bin2(g); }
+      } },
+    // 白墨捨不得丟，吃光，臉綠，倒下
+    green: { d: 2.8, cond: () => Cook228.here('mo'), line: () => '白墨說倒掉可惜，一個人吃光，吃完臉就綠了。', snd: [[0.5, 'ex_eat'], [2.15, 'in_slam', 0.7]], at: [[2.15, (S) => { S.shake = 2; }]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.6 ? {} : C.SHOCK); C.stove(g, S); const n = C.eat(u, 0.5, 1.25, 3), b = Math.floor(u * 8) % 2;
+        C.plate(g, 63, 44, n);
+        const k = Math.min(0.55, Math.max(0, Math.round((u - 1.5) * 8) / 8)), tint = k ? ['#6aa83a', k] : null;
+        if (u < 0.5) C.who(g, S, 'mo', C.come(u, 80));
+        else if (u < 1.25) C.who(g, S, 'mo', { x: 80, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], mouth: b ? null : '#7a2a20', held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, C.BURN, 2, 1) });
+        else if (u < 2.1) C.who(g, S, 'mo', { x: 80 + (u > 1.8 ? Math.floor(u * 16) % 2 : 0), flip: true, l: [5, 13], r: [8, 13], tint, shut: u < 1.5, white: u >= 1.5 });
+        else { C.who(g, S, 'mo', { x: 76, lie: 1, l: [0, 9], r: [12, 9], tint, white: 1 }); const q = u - 2.2, y = 40 - Math.min(14, q * 9) + Math.sin(u * 2.5) * 2; if (q > 0) { g.globalAlpha = 0.85; C.rr(g, 96, y, 9, 8, '#f4fbff'); C.rr(g, 97, y - 1, 7, 1, '#f4fbff'); C.rr(g, 98, y + 8, 5, 2, '#f4fbff'); C.rr(g, 100, y + 10, 2, 2, '#f4fbff'); C.rr(g, 98, y + 2, 1, 2, '#3a3a4a'); C.rr(g, 102, y + 2, 1, 2, '#3a3a4a'); C.rr(g, 100, y + 5, 1, 1, '#3a3a4a'); g.globalAlpha = 1; } }
+      } },
+    // 只差一點點：白墨吃得乾乾淨淨
+    lick: { near: 1, d: 2.1, cond: () => Cook228.here('mo'), line: () => '白墨把整盤吃光，抹抹嘴說，就差那麼一點。', snd: [[0.5, 'ex_eat']], fume: 0,
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.4 ? {} : { r: [10, 9] }); C.stove(g, S); C.plate(g, 63, 44, C.eat(u, 0.5, 1.3, 3), '#a8703a'); const b = Math.floor(u * 8) % 2;
+        if (u < 0.5) C.who(g, S, 'mo', C.come(u, 80));
+        else if (u < 1.3) C.who(g, S, 'mo', { x: 80, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], mouth: b ? null : '#7a2a20', held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, '#a8703a', 2, 1) });
+        else { C.who(g, S, 'mo', { x: 80, flip: true, l: [5, 13], r: Math.floor(u * 3) % 2 ? [7, 10] : [8, 10], shut: 1 }); if (u > 1.5) C.mark(g, S.cx + 8, 14, '…'); }
+      } },
+    // 自己嚐一口，想不出來少什麼
+    taste: { near: 1, d: 1.9, line: () => '你嚐了一口，歪著頭想了很久。', snd: [[0.1, 'ex_eat', 0.8]], fume: 0,
+      draw(g, S, u, C) { const b = Math.floor(u * 3) % 2; C.me(g, S, u < 0.6 ? { r: Math.floor(u * 7) % 2 ? [8, 9] : [11, 11], held: (cell, x, y) => cell(x, y - 1, '#a8703a', 2, 1) } : { r: b ? [10, 8] : [11, 7], shut: 1, x: S.cx + (b ? 1 : 0) }); C.stove(g, S); C.plate(g, 63, 44, 2, '#a8703a'); if (u > 0.7) C.mark(g, S.cx + 10, 13 - (b ? 1 : 0), '?'); } },
+    // 鍋子炸了，臉全黑
+    boom: { d: 2.1, fume: 0, line: () => '鍋子炸了，你被熏得只看得見兩隻眼睛。', snd: [[0.05, 'inn_burn'], [0.65, 'st_boom', 0.6], [1.45, 'in_huff', 0.8]],
+      at: [[0.65, (S) => { S.flash = 0.12; S.shake = 5; Forge217.smoke(S, 34, 63, 44, '#2e2a2a'); Forge217.smoke(S, 10, 45, 44, '#4a4444'); Cook228.bits(S, 16, 63, 42, ['#5a5e68', '#3c3230', '#8a8f9a', '#c88a3a'], 105); }], [0.8, (S) => Forge217.smoke(S, 6, S.cx + 12, 28, '#5a5454')], [1.45, (S) => Forge217.smoke(S, 5, S.cx + 22, 49, '#8a8484')]],
+      draw(g, S, u, C) {
+        if (u < 0.65) { const k = u / 0.65, q = Math.floor(u * 30) % 2; C.me(g, S, { m: 'act', r: [10, 12], l: [2, 12], x: S.cx + 3 }); C.stove(g, S); BGX.glow(g, 63, 38, 12 + k * 14, '#ff6a20', 0.5 * k); g.save(); g.translate(q, 0); C.wok(g, 0, C.mix(C.BURN, ['#e0501c', k * 0.8]), { h: Math.round(k * 9), w: Math.round(k * 2) }); g.restore(); return; }
+        C.soot(g, 63, 38);
+        C.me(g, S, { l: [1, 11], r: [10, 11], tint: ['#1a1616', 0.86], white: Math.floor(u * 5) % 6 !== 0, shut: Math.floor(u * 5) % 6 === 0, mouth: u > 1.4 && u < 1.7 ? '#e8d8d0' : null });
+        C.stove(g, S); C.rr(g, 50, 43, 9, 4, '#3c3f47'); C.rr(g, 50, 42, 4, 1, '#6c7078'); C.rr(g, 67, 44, 8, 3, '#3c3f47'); C.rr(g, 71, 42, 4, 2, '#4a4d55');
+        if (Math.random() < 0.05) Forge217.smoke(S, 1, S.cx + 8 + Math.random() * 8, 28, '#6a6464');
+      } },
+    // 狗都不吃
+    dog: { d: 2.4, line: () => '後院的黃狗聞了一下，掉頭就跑。', snd: [[0.55, 'st_sniff'], [1.25, 'st_dog', 0.6], [1.35, 'st_run', 0.7]], at: [[1.35, (S) => Forge217.smoke(S, 7, 98, 66, '#a8a298')]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.3 ? { r: [11, 13] } : C.SAD); C.stove(g, S); C.wok(g, 0, null);
+        const f = Math.floor(u * 12) % 2 * 2 - 1; C.plate(g, 57, 68);
+        if (u < 0.5) C.dog(g, Math.round(132 - C.sg(u, 0, 0.5) * 36), 68, -1, f, false);
+        else if (u < 1.15) C.dog(g, 96 + (Math.floor(u * 9) % 2), 68, -1, 0, true);
+        else if (u < 1.35) { C.dog(g, 98, 66, -1, 1, false); C.mark(g, 74, 22, '!'); }
+        else if (u < 2.1) C.dog(g, Math.round(98 + (u - 1.35) * 90), 68, 1, f * 2, false);
+      } },
+    // 姜鐵兒拿錘子敲敲看
+    hammer: { d: 2.5, cond: () => Cook228.here('tie'), line: () => '姜鐵兒敲了兩錘，菜沒有碎，錘頭掉了。', snd: [[0.8, 'anvil', 0.7], [1.25, 'anvil', 0.9], [1.77, 'clatter', 0.7]], at: [[0.8, (S) => { Forge217.spark(S, 12, 63, 40); S.shake = 2; }], [1.25, (S) => { Forge217.spark(S, 20, 63, 40); S.shake = 3; }]],
+      draw(g, S, u, C) {
+        const h = (q) => u >= q && u < q + 0.12, hit = h(0.8) || h(1.25), off = u >= 1.25;
+        C.me(g, S, hit ? Object.assign({ y: 63 }, C.SHOCK) : u > 1.3 ? { r: [10, 9] } : {}); C.stove(g, S); C.plate(g, 63, 44 - (hit ? 2 : 0));
+        if (u < 0.45) { C.who(g, S, 'tie', Object.assign(C.come(u, 80), { r: [10, 10], held: (cell, x, y) => Forge217.hammer(g, x, y, -60, cell) })); return; }
+        const up = u < 0.74 || (u > 0.95 && u < 1.19), a = hit ? 0 : up ? -100 : u < 1.25 ? -45 : -35, jump = Math.max(...[0.8, 1.25].map((q) => (u > q - 0.2 && u < q + 0.26 ? Math.min(1, u < q ? (u - q + 0.2) / 0.16 : (q + 0.26 - u) / 0.14) : 0)));
+        C.who(g, S, 'tie', { x: hit ? 77 : 80, y: 65 - Math.round(jump * 13), air: jump > 0.3, m: hit ? 'act' : up ? 'wind' : 'idle', flip: true, r: hit ? [11, 8] : up ? [10, 7] : [11, 10], l: [2, 12], shut: hit,
+          held: (cell, x, y) => { if (!off || hit) Forge217.hammer(g, x, y, a, cell); else for (let i = -1; i < 5; i++) cell(Math.round(x + Math.cos(a * Math.PI / 180) * i), Math.round(y + Math.sin(a * Math.PI / 180) * i), '#a8743f'); } });
+        if (off && !hit) { const k = Math.min(1, (u - 1.37) / 0.4), x = 60 + k * 10, y = 34 - Math.sin(k * Math.PI) * 24 + k * 26; C.rr(g, x, y, 6, 9, '#22242c'); C.rr(g, x + 1, y + 1, 4, 7, '#6c737e'); C.rr(g, x + 1, y + 1, 1, 7, '#a8b0bc'); if (u > 1.6) C.mark(g, 88, 14, '!'); }
+      } },
+    // 放了辣的：噴火
+    fire: { d: 2.5, cond: (S) => S.ids.some((k) => ['chili', 'pepper', 'firepepper'].includes(k)), line: () => '你嚐了一口，嘴裡噴出火來。', snd: [[0.1, 'ex_eat', 0.8], [0.95, 'ex_fire'], [1.9, 'in_huff']], at: [[1.75, (S) => Forge217.smoke(S, 6, S.cx + 20, 47, '#8a8484')]],
+      draw(g, S, u, C) {
+        const red = ['#f6b090', '#f07850', '#e04a30'][Math.min(2, Math.floor((u - 0.5) * 7))], b = Math.floor(u * 14) % 2, on = u > 0.95 && u < 1.75;
+        if (u < 0.5) C.me(g, S, { r: Math.floor(u * 7) % 2 ? [8, 9] : [11, 11], held: (cell, x, y) => cell(x, y - 1, C.BURN, 2, 1) });
+        else C.me(g, S, { skin: red, x: S.cx + (u < 1.75 ? b : 0), shut: on, l: on ? [0, 8] : [4, 10], r: on ? [10, 13] : [8, 10 + (Math.floor(u * 6) % 2)], mouth: '#7a1c14' });
+        C.stove(g, S); C.plate(g, 63, 44, 2); if (on) C.fire(g, S.cx + 14, 48, Math.round(64 * Math.min(1, (u - 0.95) / 0.18)), u);
+        if (on) BGX.glow(g, 66, 46, 30, '#ff8030', 0.5);
+      } },
+    // ---------- 製藥 ----------
+    // 白芷聞一下，倒進花盆，花蔫了
+    flower: { brew: 1, cx: 26, d: 2.5, cond: (S) => S.who === 'baizhi', line: () => '白芷聞了聞，順手倒進花盆，花當場就蔫了。', snd: [[0.1, 'st_sniff'], [0.85, 'st_pour'], [1.6, 'st_leaf']],
+      back: (g, S, u) => Cook228.flower(g, 15, 68, u < 1.2 ? 0 : Math.round(Cook228.sg(u, 1.2, 1.9) * 8) / 8),
+      draw(g, S, u, C) {
+        const pour = u > 0.75 && u < 1.45;
+        C.me(g, S, u < 0.7 ? { l: [6, 12], r: [10, 10], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 20, AY + 21, C.MESS) }
+          : pour ? { flip: true, l: [6, 12], r: [12, 10], held: (cell) => { cell(12, 8, '#b8b4aa', 1, 3); cell(13, 7, '#d8d4ca', 1, 5); cell(14, 7, '#ffffff', 1, 5); cell(15, 9, C.MESS, 1, 3); } } : { flip: u < 1.9, l: [2, 12], r: u < 1.9 ? [9, 12] : [8, 9], shut: u >= 1.9 });
+        if (pour) { C.rr(g, S.cx - 6, 52, 2, 6, C.MESS); C.rr(g, S.cx - 6, 52 + Math.floor(u * 20) % 5, 1, 2, '#9ab05a'); }
+        C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false); if (u > 2) C.mark(g, S.cx + 9, 13, '…');
+      } },
+    // 白墨以為是湯
+    drink: { brew: 1, d: 2.5, cond: () => Cook228.here('mo'), line: () => '白墨以為是湯，喝了一大碗，整個人都綠了。', snd: [[0.6, 'ex_drink'], [1.7, 'bs_gulp', 0.35]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 0.6 ? {} : u < 2 ? Object.assign({ y: 65 - Math.floor(u * 6) % 2 }, C.SHOCK) : C.SAD); C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+        const k = Math.round(C.sg(u, 1.2, 1.8) * 6) / 6 * 0.6, tint = k ? ['#5cab34', k] : null;
+        if (u < 0.5) C.who(g, S, 'mo', C.come(u, 80));
+        else if (u < 1.15) C.who(g, S, 'mo', { x: 80, flip: true, l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) });
+        else C.who(g, S, 'mo', { x: 85 + (u > 1.6 ? Math.round(Math.sin(u * 5)) : 0), flip: true, l: [2, 12], r: [11, 12], tint, white: u > 1.4, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 26, AY + 25, C.MESS, 0) });
+        if (u > 1.65) for (let i = 0; i < 4; i++) { const q = (u * 0.7 + i * 0.27) % 1, x = 92 + Math.sin(u * 3 + i * 2) * 4 + i * 2, y = 44 - q * 34; g.globalAlpha = 1 - q; BGX.disc(g, Math.round(x), Math.round(y), 1 + i % 3, '#9ae06a'); C.rr(g, x - 1, y - 1, 1, 1, '#e8ffd0'); g.globalAlpha = 1; }
+      } },
+    // 只差一點：白墨喝了說解渴
+    thirst: { brew: 1, near: 1, d: 2, cond: () => Cook228.here('mo'), line: () => '白墨喝了一碗，說很解渴，可惜沒有藥效。', snd: [[0.6, 'ex_drink']], fume: 0,
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.3 ? {} : { r: [10, 9] }); C.stove(g, S); C.pot(g, 63, 51, '#a8803c', 0, false);
+        if (u < 0.5) C.who(g, S, 'mo', C.come(u, 80));
+        else if (u < 1.15) C.who(g, S, 'mo', { x: 80, flip: true, l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, '#a8803c', 0) });
+        else C.who(g, S, 'mo', { x: 85, flip: true, l: Math.floor(u * 3) % 2 ? [6, 10] : [5, 10], r: [11, 12], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 26, AY + 25, '#a8803c', 0) });
+        if (u > 1.3) C.mark(g, S.cx + 9, 14, '…');
+      } },
+    // 喝下去什麼事都沒有
+    nothing: { brew: 1, near: 1, d: 2, line: (S) => `${S.who === 'player' ? '你' : '白芷'}喝了一碗，等了半天，什麼事也沒有。`, snd: [[0.15, 'ex_drink']], fume: 0,
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 2.5) % 2, bowl = (x, y) => (cell, hx, hy, q, AX, AY) => C.bowl(q, AX + x, AY + y, '#a8803c', 0);
+        C.me(g, S, u < 0.75 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: bowl(15, 19) } : { l: [2, 12], r: [11, 12], shut: b && u > 1.2, held: bowl(26, 25) });
+        C.stove(g, S); C.pot(g, 63, 51, '#a8803c', 0, false); if (u > 0.95) C.mark(g, S.cx + 9, 14, '…');
+      } },
+    // 蓋子飛上去，掉下來扣在頭上
+    lid: { brew: 1, d: 2.4, line: (S) => `爐蓋衝上天，掉下來正好扣在${S.who === 'player' ? '你' : '白芷'}頭上。`, snd: [[0.05, 'in_rattle'], [0.5, 'st_geyser', 0.4], [1.3, 'clatter']], at: [[0.5, (S) => { Forge217.smoke(S, 18, 63, 36, '#a8b890'); S.shake = 2; }], [1.3, (S) => { S.shake = 3; Forge217.spark(S, 8, S.cx + 13, 28); }]],
+      draw(g, S, u, C) {
+        const q = Math.floor(u * 26) % 2, on = u >= 1.3, y = u < 0.5 ? null : u < 0.8 ? 38 - (u - 0.5) * 190 : u < 1.15 ? -20 : -20 + C.sg(u, 1.15, 1.3) * 53;
+        C.me(g, S, u < 0.5 ? { m: 'act', r: [10, 12], x: S.cx + 2 } : on ? { m: 'wind', l: [1, 13], r: [10, 13], shut: 1, y: u < 1.38 ? 67 : 65 } : { l: [2, 12], r: [10, 8] });
+        C.stove(g, S); C.pot(g, 63 + (u < 0.5 ? q : 0), 51, C.MESS, u < 0.5 ? 1 + q * 2 : 0, u < 0.5);
+        if (y != null && !on) C.lid(g, u < 0.8 ? 63 : S.cx + 13, y);
+        if (on) { C.lid(g, S.cx + 11, u < 1.38 ? 35 : 33); C.stars(g, S.cx + 12, 24, u); } else if (u > 0.75 && u < 1.15) C.mark(g, S.cx + 9, 14, '?');
+      } },
+    // 藥膏黏住杓子
+    sticky: { brew: 1, d: 2.4, line: (S) => `藥膏把杓子黏住了，${S.who === 'player' ? '你' : '白芷'}用力一拔，摔了個四腳朝天。`, snd: [[0.2, 'st_rub'], [0.7, 'st_rub'], [1.35, 'in_slam', 0.8]], at: [[1.25, (S) => Cook228.bits(S, 12, 56, 40, ['#66783a', '#8a9a4a', '#4a5a2a'], 70)], [1.4, (S) => { S.shake = 3; }]],
+      draw(g, S, u, C) {
+        const pull = (u > 0.2 && u < 0.5) || (u > 0.7 && u < 1.25), x = S.cx + (pull ? -3 - (u > 0.7 ? Math.floor(u * 18) % 2 : 0) : 2), c = '#8a9a4a';
+        if (u < 1.25) {
+          const hx = x + (pull ? 20 : 24), hy = pull ? 51 : 50; C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+          if (pull) for (let i = 0; i < 9; i++) { const k = i / 9; C.rr(g, hx + 12 + (56 - hx - 12) * k + k * 6, 42 + Math.sin(k * Math.PI) * 4 - 3 * (1 - k), 3, 2, i % 2 ? c : C.MESS); }
+          C.me(g, S, { x, m: pull ? 'wind' : 'act', l: [6, 11], r: [11, 11], shut: pull, held: (cell, a, b) => { for (let i = 1; i < 6; i++) cell(a + i, b - (i >> 1), '#a8743f'); cell(a + 5, b - 4, c, 3, 3); } });
+          return;
+        }
+        C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+        const fly = u < 1.4; C.me(g, S, { x: 16, y: fly ? 58 : 67, lie: -1, air: 1, l: [0, 8], r: [12, 8], shut: 1, held: (cell, a, b) => { for (let i = 1; i < 5; i++) cell(a + i, b - i, '#a8743f'); cell(a + 4, b - 7, c, 3, 3); } });
+        if (!fly) { C.stars(g, 14, 40, u); C.rr(g, 9, 53, 5, 4, c); C.rr(g, 12, 57, 2, 2, c); }
+      } },
+    // 藥煙聞多了，站著睡著
+    sleep: { brew: 1, d: 2.6, line: (S) => `${S.who === 'player' ? '你' : '白芷'}聞了幾口藥煙，站著就睡著了。`, snd: [[0.1, 'st_sniff'], [1.1, 'st_snore']], fume: 0,
+      draw(g, S, u, C) {
+        for (let i = 0; i < 6; i++) { const q = (S.t * 0.45 + i / 6) % 1, x = 62 - q * 34, y = 38 - Math.sin(q * 2.6) * 9 + Math.sin(S.t * 2 + i) * 2; g.globalAlpha = 0.4 * (1 - q * 0.8); BGX.disc(g, Math.round(x), Math.round(y), 2 + Math.round(q * 3), '#b48ad0'); g.globalAlpha = 1; }
+        const out = u > 0.95, sway = out ? 0 : Math.round(Math.sin(u * 8));
+        C.me(g, S, { x: S.cx + sway, m: out ? 'wind' : 'idle', shut: out || Math.floor(u * 6) % 2, l: [2, 13], r: u < 0.4 ? [8, 9] : [9, 13] });
+        C.stove(g, S); C.pot(g, 63, 51, '#8a5aa8', 0, false);
+        if (out) { const b = 1 + Math.round(2.2 * (0.5 + 0.5 * Math.sin(u * 3))); g.globalAlpha = 0.85; BGX.disc(g, S.cx + 17 + b, 49, b, '#c8e8f4'); g.globalAlpha = 1; for (let i = 0; i < 2; i++) { const q = (u * 0.5 + i * 0.5) % 1; g.globalAlpha = 1 - q * 0.8; C.mark0(g, S.cx + 22 + q * 9, 26 - q * 18, 'z', '#ffffff'); g.globalAlpha = 1; } }
+      } },
+  },
+  // 阿蓮站在桶子後面倒，桶子前半邊要再疊一次
+  bin2(g) { g.save(); g.beginPath(); g.rect(94, 54, 20, 18); g.clip(); Cook228.bin(g, 103, 68); g.restore(); },
+  // 沒有外框的字（打呼的 Z）
+  mark0(g, x, y, k, c) { Cook228.MARK[k].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === 'x') { Cook228.rr(g, Math.round(x) + i, Math.round(y) + j, 1, 1, c); } }); },
+  // ---------- 字 ----------
+  html(S) {
+    const wn = S.who === 'player' ? '你' : Auto217.name(S.who), D = S.id ? (S.brew ? POTIONS[S.id] : RECIPE[S.id]) : null, R = S.brew ? null : D;
+    const title = S.good ? (S.brew ? (S.ok && !S.made ? '配出新藥' : '製藥成功') : S.known ? '早就會了' : '研發成功') : S.brew ? '製藥失敗' : '研發失敗';
+    let res;
+    if (S.good) {
+      const by = S.made ? `${wn}配好了` : S.known ? (S.brew ? `${wn}配出了一份` : `${wn}做出來一嚐，是早就會的菜`) : S.brew ? `${wn}試出了新的藥方，以後照方就能配` : `${wn}研發出新菜`;
+      res = `<p class="fg217-by">${by}</p><div class="fg217-n"><b>${D.name}${S.n > 1 ? ` ×${S.n}` : ''}</b>${Tier.badge(S.tier)}</div>
+        ${R ? `<p class="ck228-d">${R.cuisine}・${R.cat}・售價 ${U.n(R.price)} 文</p><div class="ck228-tags">${R.tags.map((t) => UI.tagChip(t)).join('')}</div>` : `<p class="ck228-d">${D.desc || ''}</p>`}${S.note ? `<p class="ck228-d">${S.note}</p>` : ''}`;
+    } else {
+      const icon = (k) => `<span>${iconImg(k, 20)}${Brew.name(k)}</span>`;
+      res = `<p class="ck228-say">${U.esc(S.line)}</p>${S.hint ? `<p class="fg217-h">${U.esc(S.hint)}</p>` : ''}<div class="fg217-u"><i>用掉了</i>${S.ids.map(icon).join('')}</div>`;
+    }
+    const wait = S.brew ? `${wn}正在${S.made ? `配「${U.esc(D.name)}」` : '試配新藥'}` : '你正在試做新菜';
+    return `<div class="fg217-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><div class="fg217-rib"><b>${title}</b></div></div><div class="fg217-low"><div class="fg217-res" aria-live="polite">${res}</div><p class="fg217-wait">${wait}<small>點一下直接看結果</small></p></div>`;
+  },
+};
+// 兩隻手的位置（Pose39.ops 會叫這一段）：右手記在後層，等手上的東西畫好再疊上去
+POSE39_MOTIONS.cook228 = (d) => {
+  const p = Cook228.cp; d.armTo('L', p.l[0], p.l[1]);
+  d.back(() => { const h = d.armTo('R', p.r[0], p.r[1]); Cook228.hand = [h.x, h.y]; });
+};
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (e) => { if (Cook228.playing()) Cook228.tap(e); }, true);
+  document.addEventListener('keydown', (e) => { if (['Enter', ' ', 'Escape'].includes(e.key) && Cook228.playing()) Cook228.tap(e); }, true);
+}
+if (typeof window !== 'undefined') Object.assign(window, { Cook228 });

@@ -304,9 +304,10 @@ const Dex112 = {
 const MenuBuy128 = {
   n: 5, MAX: 99, QUICK: [5, 10, 20],
   // 每道菜做 n 份還缺什麼：[{ k, lack, price, can, rare }]
+  // v228：留給晚上的食材（State.keepMap）也一起補足；n 給 0 就只算那幾份
   plan(n) {
-    const need = {};
-    for (const rid of G.menu || []) {
+    const need = State.keepMap();
+    if (n) for (const rid of G.menu || []) {
       const r = RECIPE[rid];
       if (!r) continue;
       for (const k in r.ing) need[k] = (need[k] || 0) + r.ing[k] * n;
@@ -374,6 +375,16 @@ const MenuBuy128 = {
     for (const k in m.rare || {}) rare[k] = m.rare[k].qty;
     const market = (k) => m.prices && m.prices[k] != null;
     let left = MenuBuy128.money(), cost = 0, poor = false;
+    // v228：先把留給晚上的補足，剩下的才拿來算菜單（還缺的記成負數，後面買菜單的材料時會先補這幾份）
+    const keep = State.keepMap();
+    for (const k in keep) {
+      v[k] = (v[k] || 0) - keep[k];
+      // 行商的貨比較貴，不自動買
+      while (v[k] < 0 && market(k)) {
+        if (m.prices[k] > left) { poor = true; break; }
+        left -= m.prices[k]; cost += m.prices[k]; v[k]++; buy[k] = (buy[k] || 0) + 1;
+      }
+    }
     for (let i = 0; i < n; i++) for (const rid of G.menu || []) {
       const r = RECIPE[rid];
       if (!r || stop[rid]) continue;

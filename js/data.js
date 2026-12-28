@@ -215,14 +215,16 @@ const START_RECIPES = ['noodle', 'friedrice', 'greens', 'tofusoup', 'tea', 'bun'
 // ---------------- 客棧等級 ----------------
 // tables: 每張桌的座位數；stone: 升級所需石材；開張要滿幾天在 v115pace.js 的 INN115
 // v222（作者 2026-12-28「避免一下就升到最滿玩家喪失目標」）：名聲四級 1500 → 1800、五級 3000 → 3800、六級 4500 → 5500
+// v228（作者 2026-12-28「天下名樓改開張滿80日/50000文+食材100+名聲4000(4級也稍做微調)」）：五級 40000 文、石材 60、名聲 3800 → 50000、100、4000（石材在原話裡打成食材）；
+//   四級 20000 文、石材 40、名聲 1800 → 25000、50、2000。天數在 v115pace.js 的 INN115
 // v163（作者 2026-12-20）：灶台一、二級 1 個，三、四級 2 個，五、六級 3 個（掌勺的人數上限跟著灶台走）
 const INN_LEVELS = [
   null,
   { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
   { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
   { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 500,  stone: 20, roomPrice: 60 },
-  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 20000, rep: 1800, stone: 40, roomPrice: 80 },
-  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 40000, rep: 3800, stone: 60, roomPrice: 110 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 25000, rep: 2000, stone: 50, roomPrice: 80 },
+  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 50000, rep: 4000, stone: 100, roomPrice: 110 },
   // v20：二周目起才能擴建的第六級（作者 2026-12-22 由三周目提早）；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
   { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 5500, stone: 100, roomPrice: 150, cycle: 2 },
 ];
@@ -650,7 +652,7 @@ const BUSINESS_EVENTS = [
   },
   {
     id: 'cat', weight: 1.5,
-    cond: (ctx) => (ctx.G.stock.fish || 0) + (ctx.G.stock.pork || 0) + (ctx.G.stock.chicken || 0) > 0,
+    cond: () => State.free('fish') + State.free('pork') + State.free('chicken') > 0,
     make: (ctx) => ({
       title: '野貓偷食', text: '一隻花貓竄進廚房，叼起一塊肉就往外跑！',
       choices: [

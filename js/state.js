@@ -712,15 +712,30 @@ const State = {
   isEquipped(t) { const d = TOOLS[t]; return !!d && State.eqList(d.job).includes(t); },
 
   // —— 食材與菜譜 ——
-  canMake(rid, n = 1) {
+  // v228：玩家設好要留給晚上的食材 G.keep228 = { ing: { 食材: 份數 }, dish: { 菜: 份數 } }，白天的菜單和客人點菜都不會用到那幾份
+  //   （設定的視窗是 ui-07.js 的 Keep228）。回傳每樣食材一共要留幾份
+  keepMap() {
+    const K = G.keep228, out = {};
+    if (!K) return out;
+    for (const k in K.ing || {}) if (INGREDIENTS[k] && K.ing[k] > 0) out[k] = K.ing[k];
+    for (const d in K.dish || {}) if (RECIPE[d] && G.recipes[d] && K.dish[d] > 0) for (const k in RECIPE[d].ing) out[k] = (out[k] || 0) + RECIPE[d].ing[k] * K.dish[d];
+    return out;
+  },
+  // 現在能用的份數：開門前和營業中要扣掉留給晚上的，打烊以後就是全部庫存；all＝不管留不留都算
+  free(k, all) {
+    const n = G.stock[k] || 0;
+    if (all || !G.keep228 || (Game.phase !== 'prep' && Game.phase !== 'business')) return n;
+    return Math.max(0, n - (State.keepMap()[k] || 0));
+  },
+  canMake(rid, n = 1, all = false) {
     const r = RECIPE[rid];
-    for (const k in r.ing) if ((G.stock[k] || 0) < r.ing[k] * n) return false;
+    for (const k in r.ing) if (State.free(k, all) < r.ing[k] * n) return false;
     return true;
   },
   servings(rid) {
     const r = RECIPE[rid];
     let n = Infinity;
-    for (const k in r.ing) n = Math.min(n, Math.floor((G.stock[k] || 0) / r.ing[k]));
+    for (const k in r.ing) n = Math.min(n, Math.floor(State.free(k) / r.ing[k]));
     return n;
   },
   // 回傳 true＝用到了自家新鮮食材（v19）
@@ -812,7 +827,7 @@ const State = {
 
   // 一鍵備料：讓每道菜至少能做 n 份
   restockPlan(perDish) {
-    const need = {};
+    const need = State.keepMap();   // v228：留給晚上的也要補足
     for (const rid of G.menu) {
       const r = RECIPE[rid];
       for (const k in r.ing) need[k] = (need[k] || 0) + r.ing[k] * perDish;
@@ -1168,7 +1183,7 @@ const State = {
       randRare() { return U.pick(State.rareIds()); },
       recipe(maxTier, cuisine) { const r = State.learnRandom(maxTier, cuisine); return r ? r.name : null; },
       bestDish(minTier, cuisine) {
-        const list = Object.keys(G.recipes).filter(id => RECIPE[id].tier >= minTier && (!cuisine || RECIPE[id].cuisine === cuisine) && State.canMake(id));
+        const list = Object.keys(G.recipes).filter(id => RECIPE[id].tier >= minTier && (!cuisine || RECIPE[id].cuisine === cuisine) && State.canMake(id, 1, true));
         list.sort((a, b) => RECIPE[b].price - RECIPE[a].price);
         return list.length ? RECIPE[list[0]] : null;
       },
