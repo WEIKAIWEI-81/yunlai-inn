@@ -149,11 +149,11 @@ const ORE111 = {
   longsui:  { name: '蒼龍髓',   tier: 5, c: '#40c0b0', d: '水、木屬性的頭目' },
   xingchen: { name: '九天星砂', tier: 5, c: '#fff0a0', d: '仙屬性的頭目' },
   hunyu:    { name: '幽冥魂玉', tier: 5, c: '#5ae0a0', d: '魔屬性的頭目' },
-  // v130：副材料。冶煉時可放可不放一個，放了成功率提高 cat%（FORGE130）
-  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處、西嶺礦場', cat: 5 },
-  rongxin:  { name: '熔心晶',   tier: 3, c: '#ff9a4a', d: '各地祕境、異種', cat: 10 },
-  tiangong: { name: '天工玉髓', tier: 4, c: '#8ae0c0', d: '高處的祕境、異種、頭目', cat: 15 },
-  hongmeng: { name: '鴻蒙晶核', tier: 5, c: '#f4ecff', d: '頭目', cat: 25 },
+  // v130：副材料。冶煉時可放可不放一個，放了成功率提高 cat%（FORGE130）；v234：hd 是一錘一錘打的時候的用處（Hand234.start），hs 是畫面上那句話
+  huowen:   { name: '火紋石',   tier: 2, c: '#e0703a', d: '後山礦坑深處、西嶺礦場', cat: 5, hd: { cool: 0.5 }, hs: '火不容易變小' },
+  rongxin:  { name: '熔心晶',   tier: 3, c: '#ff9a4a', d: '各地祕境、異種', cat: 10, hd: { hits: 1 }, hs: '多敲一錘' },
+  tiangong: { name: '天工玉髓', tier: 4, c: '#8ae0c0', d: '高處的祕境、異種、頭目', cat: 15, hd: { half: 1.3 }, hs: '比較好打準' },
+  hongmeng: { name: '鴻蒙晶核', tier: 5, c: '#f4ecff', d: '頭目', cat: 25, hd: { half: 1.15, art: 1 }, hs: '絕活多用一次' },
 };
 const FORGE111 = {
   ORDER: ['tie', 'tong', 'wujin', 'lingjing', 'hantie', 'yuehua', 'xuanjin', 'xingyin', 'yuntie', 'fentian', 'longsui', 'xingchen', 'hunyu', 'huowen', 'rongxin', 'tiangong', 'hongmeng'],
@@ -206,6 +206,7 @@ const Forge = {
     if (!F.vars || typeof F.vars !== 'object') F.vars = {};
     if (!F.miss || typeof F.miss !== 'object') F.miss = {};   // 同一張圖紙（或重鍛同一件）連著打壞幾次，打成就歸零
     if (!Number.isFinite(F.vn)) F.vn = 0;
+    if (!F.xp || typeof F.xp !== 'object') F.xp = {};   // v234：每個人三類裝備的熟練（Smith130.learn）
     // v126：note 記「冶煉已解鎖」跳過了沒有。舊存檔裡姜鐵兒早就加入（凡品的打法已經發過，start 有值）的，當成已經跳過
     if (F.note == null) F.note = Forge.on() && F.start ? 1 : 0;
     if (Forge.on() && !F.start) { F.start = 1; for (const id of FORGE111.START) if (Forge.get(id)) F.known[id] = 1; }   // 姜鐵兒一來就會三張凡品圖紙（v127 前是全部凡品）
@@ -358,8 +359,9 @@ const Forge = {
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const L = Forge.lacks(R);
     if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
-    const S = Smith130.of(who), p = Forge.rate(R, who, cat), win = Math.random() * 100 < p;
-    const d = Forge.d(R), wn = State.name(who);
+    // v234：opt.hand 是一錘一錘打出來的結果（Hand234.result），沒有就是一口氣打完；q 是做工（0 平常、1 細工、2 神工）
+    const S = Smith130.of(who), H = opt.hand || null, p0 = Forge.rate(R, who, cat), p = Forge.handRate(p0, H), win = Math.random() * 100 < p;
+    const d = Forge.d(R), wn = State.name(who), up = Smith130.learn(who, R.k, win);
     let back = false;
     if (win) for (const k in R.ore) Forge.take(k, R.ore[k]);
     else {
@@ -375,17 +377,19 @@ const Forge = {
       G.stats.forgeFail130 = (G.stats.forgeFail130 || 0) + 1;
       G.forge111.miss[rid] = Forge.missN(rid) + 1;
       const used = [...(back ? [] : Object.keys(R.ore).map(k => [k, Math.ceil(R.ore[k] / 2)])), ['stone', R.stone], ['money', R.money], [cat, cat ? 1 : 0]].filter(x => x[1] > 0);
-      return { ok: false, fail: true, who, cat, used, back, p0: p, msg: `${wn}沒能打成「${d.name}」。${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}下次會更有把握。` };
+      return { ok: false, fail: true, who, cat, used, back, p0, up, msg: `${wn}沒能打成「${d.name}」。${back ? '還好礦石一塊都沒少。' : '礦石用掉了一半。'}下次會更有把握。` };
     }
     delete G.forge111.miss[rid];
-    const add = Smith130.add(who, R), ex = Smith130.trait(who, R);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
-    const give = () => { const vid = Forge.vmake(R, who, add, ex); if (R.k === 'w') Armory.give(vid); else if (R.k === 'a') Armor.give(vid, true); else Gear.give('trinket', vid, true); return vid; };
+    const q = H ? H.q : Smith130.luck(who, R.k), add = Smith130.add(who, R, q), ex = Smith130.trait(who, R, q);   // v130b：有些冶煉師有時會讓裝備帶上特殊能力（TRAIT130）
+    const give = () => { const vid = Forge.vmake(R, who, add, ex, q); if (R.k === 'w') Armory.give(vid); else if (R.k === 'a') Armor.give(vid, true); else Gear.give('trinket', vid, true); return vid; };
     const vid = give(), more = [];
+    if (q) more.push(FORGE130.Q_SAY[q]);
     if (ex.tr) more.push(`還帶上了「${Smith130.name(TRAIT130[ex.tr])}」`);
     if (ex.el && typeof EL56 !== 'undefined') more.push(`屬性換成了「${EL56.NAME[ex.el] || ex.el}」`);
     if (S.odd === 'mirror' && Math.random() < (FORGE130.MIRROR[R.tier] || 0)) { give(); more.push('還多打出一件一模一樣的'); }
     if (S.odd === 'book' && Math.random() < FORGE130.BOOK) { const bp = Forge.learn(R.tier, 'book', null, wn); if (bp) more.push(`順手記下了「${bp.name}」的圖紙`); }
     if (keepCat && cat) more.push(`${Forge.name(cat)}沒有用掉`);
+    if (up) more.push(up);
     G.stats.forged111 = (G.stats.forged111 || 0) + 1;
     Forge.vprune();
     const nm = Forge.T(R.k)[vid].name;
@@ -586,6 +590,7 @@ const Forge = {
       ${ru ? `<h3>最近拿到的圖紙</h3><ul class="rumors">${ru}</ul>` : ''}
       <h3>鍛造圖紙 <small>${kn}</small></h3>
       <div class="fg111-cats">${cats}</div>
+      ${Forge.proHTML(Forge.cat)}
       ${Forge.cat === 'r' ? Forge.reTabHTML() : `<div class="shop-list fg111-list">${rows || '<small class="dim">這一類還沒有圖紙。</small>'}</div>`}`;
   },
   // 打造視窗（樣子跟配藥視窗一樣）
@@ -600,9 +605,9 @@ const Forge = {
     const who = Forge.smith;
     const catRow = Forge.catRow();
     // v132：冶煉師、副材料改用另外的選單（Forge.pick），這裡只放目前選的那一個
-    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: Forge.smithSub(x.id, R), good: Smith130.of(x.id).good })));
+    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: Forge.smithSub(x.id, R), k: R.k })));
     if (Forge.pick === 'cat') return Forge.catPickHTML();
-    const chips = Forge.smithRow(who, sm.length, who ? Forge.rate(R, who, null) : 0);
+    const chips = Forge.smithRow(who, sm.length, who ? Forge.rate(R, who, null) : 0, R.k);
     const p = who ? Forge.rate(R, who, Forge.catSel) : 0;
     const go = who && !L.length;
     return `<div class="b49-head">${Forge.iconOf(R)}<div${Armory.tip(d)}><b>${d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(R.tier) : ''}<small>${Forge.statOf(R)}・持有 ${Forge.owned(R)}</small>${Forge.upHTML(R)}</div></div>
@@ -611,7 +616,7 @@ const Forge = {
       ${who ? `<p class="fg130-who">${Smith130.text(who, R)}</p>` : ''}
       <h4 class="fg130-h">副材料</h4>${catRow}
       <div class="fg130-rate">成功率 <b>${p}%</b>${Forge.missHTML(R.id)}<small>失敗時礦石用掉一半，石材、銀兩、副材料照扣。</small></div>
-      <button class="btn primary b49-go" data-act="forge111Go" ${go ? '' : 'disabled'}>打造</button>`;
+      ${Forge.goHTML('forge111Go', '', go)}`;
   },
   open(rid) {
     const R = Forge.get(rid); if (!R || !Forge.known(rid)) return;
@@ -624,16 +629,17 @@ const Forge = {
     const el = document.querySelector('#modal .fg111-pop'); if (el) el.innerHTML = Forge.bodyHTML();
     const re = document.querySelector('#modal .fg131-pop'); if (re) re.innerHTML = Forge.reBodyHTML();   // v131：重鍛視窗
   },
-  go() {
+  // hand：一錘一錘打出來的結果（v234，Hand234.end 呼叫），沒給就是一口氣打完
+  go(hand) {
     const R = Forge.get(Forge.sel); if (!R) return;
-    const out = Forge.make(R.id, { smith: Forge.smith, cat: Forge.catSel });
+    const out = Forge.make(R.id, { smith: Forge.smith, cat: Forge.catSel, hand });
     if (!out.ok && !out.fail) { UI.toast(out.msg, 'bad'); Forge.redraw(); return; }
     // v217：打成、打壞都跳打鐵的畫面（ui-07 的 [v217forge]）
     if (out.ok) { try { Gear.flush(); } catch (e) { Dbg.err(e); } }
     UI.renderTop(); UI.renderTabBody();
     const d = out.ok ? Forge.T(R.k)[out.vid] : Forge.d(R);
-    Forge217.show({ ...out, k: R.k, d, base: Forge.d(R).name, tier: R.tier, img: Forge.iconOf(R), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(R).length > 0,
-      home: () => Forge.open(R.id), again: () => { Forge.sel = R.id; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; Forge.go(); } });
+    Forge217.show({ ...out, hand: !!hand, k: R.k, d, base: Forge.d(R).name, tier: R.tier, img: Forge.iconOf(R), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(R).length > 0,
+      home: () => Forge.open(R.id), again: () => { Forge.sel = R.id; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; if (hand) Hand234.start(''); else Forge.go(); } });
   },
   // 冶煉爐升級（v130）
   upGo() {
@@ -791,7 +797,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
       // v130：冶煉爐等級、編號、帶得過去的那幾件冶煉裝備（其他 onRecord 已經把要帶的裝備放進 r.carry）
       const F = G.forge111 || {}, own = { w: [], a: [], t: [] }, vars = {};
       for (const [k, L] of [['w', r.carry.gear], ['a', r.carry.armors], ['t', r.carry.trinkets]]) for (const id of L || []) if (F.vars && F.vars[id]) { own[k].push(id); vars[id] = F.vars[id]; }
-      r.carry.forge130 = { lv: Number.isFinite(F.lv) ? F.lv : 1, vn: F.vn || 0, vars, own };
+      r.carry.forge130 = { lv: Number.isFinite(F.lv) ? F.lv : 1, vn: F.vn || 0, vars, own, xp: F.xp || {} };   // v234：熟練跟著冶煉爐一起帶
     }, 'v111forge.js');
     Cycle.onApply(function (g, rec) {
       const c = (rec && rec.carry) || {};
@@ -804,6 +810,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
       g.forge111.lv = Number.isFinite(f.lv) ? f.lv : 1;
       g.forge111.vn = f.vn || 0;
       g.forge111.vars = Object.assign({}, f.vars || {});
+      g.forge111.xp = JSON.parse(JSON.stringify(f.xp || {}));
       Forge.vreg(g);
       const own = f.own || {};
       for (const [k, key] of [['w', 'gear'], ['a', 'armors'], ['t', 'trinkets']]) {
@@ -842,7 +849,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     }
     return bar + h;
   }, UI);
-  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up', 'forge131Re', 'forge131Go', 'forge132Pick'], function (a, ds, el, next) {
+  UI.onAct(['make111', 'forge111', 'forge111Go', 'forge111Cat', 'research', 'forge130Smith', 'forge130Cat', 'forge130Up', 'forge131Re', 'forge131Go', 'forge132Pick', 'forge234Go'], function (a, ds, el, next) {
     ds = ds || {};
     switch (a) {
       case 'make111': {
@@ -854,6 +861,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       }
       case 'forge111': Forge.open(ds.id); return;
       case 'forge111Go': Forge.go(); return;
+      case 'forge234Go': Hand234.start(ds.v || ''); return;   // v234：一錘一錘打（v 是 re 的時候是重鍛）
       case 'forge130Smith': if (Smith130.ok(ds.id)) Forge.smith = ds.id; Forge.pick = null; Forge.redraw(); return;   // v130（v132：從選單選完回到視窗）
       case 'forge130Cat': Forge.catSel = ds.k && ORE111[ds.k] && ORE111[ds.k].cat ? ds.k : null; Forge.pick = null; Forge.redraw(); return;
       case 'forge132Pick': Forge.pick = ds.v === 'smith' || ds.v === 'cat' ? ds.v : null; Forge.redraw(); return;   // v132：打開／關上冶煉師、副材料的選單
@@ -878,11 +886,17 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //   每次冶煉多選一位冶煉師，姜鐵兒、謝夫、艾山特別適合；每個人加在裝備上的能力不一樣，差距不大，幾位有奇效；姜鐵兒學會趁熱打鐵再加一點。
 // - 使用者決定：冶煉師的效果加在打出來的那一件上；失敗時礦石扣一半（無條件進位），石材、銀兩、副材料照扣；冶煉爐等級帶到下一輪；第三位冶煉師是艾山。
 // - 成功率（%）＝ BASE[冶煉爐等級－裝備品級] ＋ 裝備難易（R.hard，±HARD）＋ 冶煉師（rate）＋ 等級（每級 LV_K，最多 LV_CAP）
-//   ＋ 體魄（v132：原本看武力、靈力或防禦，改成看體魄；面板數字每 STR_K 點 +1，最多 STR_CAP）＋ 姜鐵兒的趁熱打鐵（HOT）＋ 少掌櫃的姜家鍛法 ＋ 副材料；夾在 MIN～MAX。
+//   ＋ 體魄（v132：原本看武力、靈力或防禦，改成看體魄；面板數字每 STR_K 點 +1，最多 STR_CAP）＋ 姜鐵兒的趁熱打鐵（HOT）＋ 少掌櫃的姜家鍛法 ＋ 熟練 ＋ 副材料；夾在 MIN～MAX。
+// - v234（作者 2026-12-28「調整成武器、裝備、飾品，各自有各自擅長的人（姜鐵兒是武器、艾山是飾品），再找一個擅長防具；主角是三個都擅長，但成功率沒有以上三個人高」）：
+//   ・SMITH130 的 pro：姜鐵兒 w 兵器、鐵山 a 防具、艾山 t 飾品、少掌櫃 wat 三類都會。擅長那一類加 PRO（少掌櫃只加 PRO_ME），體魄那一份直接給滿（本事，不是蠻力），
+//     最高可以到 MAX，其他人和少掌櫃最高 MAX_ETC，所以少掌櫃一定比那三位低
+//   ・BASE 整排 -8，擅長的人打起來跟以前姜鐵兒差不多難；謝夫從三類都 +20 改成 +4（他跟呂布同一輪只能留一位，加入也晚）
+//   ・熟練：每個人每一類各記一份（G.forge111.xp），打成 +2、打壞 +1，到 RANK 就升一階，成功率一階 +RANK_P
+//   ・做工（q）：平常、細工、神工。能力點數 ×Q_ADD、帶上特殊能力的機會 ×Q_TR；一口氣打完靠運氣（Q_AUTO），一錘一錘打看打得好不好（Hand234）
 // - 冶煉出來的裝備：id 是「原本的 id~編號」，用 Object.defineProperty 登記成看不見（不能列舉）的欄位，所以商店、掉落、奇袋、圖鑑名單、
 //   冶煉配方都列不到它，用 id 查（裝備、數值、屬性 EL56）照常查得到。讀檔時 State.migrate 登記（Forge.vreg），周目由 v111forge 的 onRecord／onApply 帶。
 //   圖示照原本那一件畫（art-02 的 ItemIcon.url 去掉 ~編號），圖鑑也記原本那一件（ui-06 的 Dex128.scan）。
-// - 少掌櫃的「開山破甲錘」（跟血手廚魔教的血煞魔焰掌重複）換成「姜家鍛法」：少掌櫃當冶煉師時成功率 +15%（戀人 +20%），學會就有用。
+// - 少掌櫃的「開山破甲錘」（跟血手廚魔教的血煞魔焰掌重複）換成「姜家鍛法」：少掌櫃當冶煉師時成功率 +15%（戀人 +20%），學會就有用（v234：改成 +6%／+8%，一錘一錘打的時候絕活換成「姜家鍛法」）。
 // - v130b（同一天使用者要求）：莫回多打一件、呂布扣的成功率照品級（FORGE130.MIRROR／BOLD）；
 //   二十五位冶煉師各有一種特殊能力（TRAIT130），打成時有時會帶在那一件上（吸血、回血、換屬性等，效果借異種裝備的 fx105）。
 //   顯示成像素圖示＋名字的小標籤（.tr130，battle-11 的 GEAR105.FX／Gear105.chips，異種裝備也一樣），說明在滑鼠移上去的提示裡；
@@ -896,7 +910,12 @@ const FORGE130 = {
     4: { money: 50000,  stone: 200, ore: { hantie: 8, yuehua: 8 } },
     5: { money: 150000, stone: 400, ore: { xuanjin: 6, xingyin: 6 } },
   },
-  BASE: [36, 50, 62, 71, 77],   // 冶煉爐比裝備高 0、1、2、3、4 級（2026-12-26：原本 30／45／58／68／75）
+  BASE: [28, 42, 54, 63, 69],   // 冶煉爐比裝備高 0、1、2、3、4 級（v234：分了專長，整排 -8；2026-12-26 是 36／50／62／71／77）
+  PRO: 28, PRO_ME: 12, MAX_ETC: 90,   // v234：擅長那一類、少掌櫃三類都會、不擅長的人（和少掌櫃）最高到幾成
+  RANK: [4, 12, 26], RANK_P: 2, RANK_N: ['', '熟手', '老手', '名匠'],   // v234：熟練
+  Q_N: ['', '細工', '神工'], Q_ADD: [1, 1.2, 1.5], Q_TR: [1, 1.5, 2.5],   // v234：做工
+  Q_AUTO: { pro: [0.2, 0.04], me: [0.12, 0.02], etc: [0.08, 0.01] },
+  Q_SAY: ['', '每個地方都顧到了，做工很細', '一點毛病都挑不出來，是件神工'],
   MISS_K: 5, MISS_CAP: 15,      // 2026-12-26：同一張圖紙每打壞一次，下一次的成功率 +MISS_K，最多 +MISS_CAP，打成就歸零（Forge.missN）
   HARD: 5,
   LV_K: 0.125, LV_CAP: 15,
@@ -917,19 +936,20 @@ const FORGE130 = {
   // 副材料掉落：qsearch 後山礦坑第三層以下搜刮｜search 其他祕境搜刮｜qfight 後山礦坑第三層以下的妖物｜elite 異種｜boss4 頭目掉天工玉髓｜boss5 頭目掉鴻蒙晶核（第一次打倒再加 boss5First）
   DROP: { qsearch: 0.06, search: 0.04, qfight: 0.03, elite: 0.10, boss4: 0.3, boss5: 0.08, boss5First: 0.12 },
 };
-// 冶煉師：st 加在裝備上的能力（main＝那件裝備本來最高的一項）、k 點數倍率、rate 成功率、good 特別適合（畫面上標出來）、odd 奇效
+// 冶煉師：st 加在裝備上的能力（main＝那件裝備本來最高的一項）、k 點數倍率、rate 成功率、odd 奇效
+//   v234：pro 擅長哪幾類（w 兵器、a 防具、t 飾品）、pk 打擅長那一類的點數倍率（加在那件裝備最高的一項上，特殊能力不打折）、why 為什麼會
 const SMITH130 = {
-  player:   { st: 'main' },
-  tie:      { st: 'wu', k: 1.5, rate: 20, good: 1 },
-  xiefu:    { st: 'main', rate: 20, good: 1, odd: 'two' },
-  aishan:   { st: 'def', k: 1.2, rate: 15, good: 1, tr: 'sand' },
+  player:   { st: 'main', pro: 'wat', pk: 1.1 },
+  tie:      { st: 'wu', pro: 'w', pk: 1.5, why: '鑄劍世家的女兒，從小跟著爹打鐵。' },
+  xiefu:    { st: 'main', rate: 4, odd: 'two' },
+  aishan:   { st: 'def', pro: 't', pk: 1.3, tr: 'sand', why: '跟著駝隊走了好多年，看過的首飾比香料還多。' },
   lubu:     { st: 'wu', k: 2, rateT: 'BOLD', odd: 'bold' },
   mohui:    { st: 'main', odd: 'mirror' },
   mo:       { st: 'per', odd: 'book' },
   jiu:      { st: 'ling', odd: 'fox' },
   yaoguang: { st: 'ling', odd: 'star' },
   // v130b：tr＝有時會讓打出來的裝備帶上的特殊能力（TRAIT130）
-  lian: { st: 'spd', tr: 'sure' }, qing: { st: 'agi', tr: 'grit' }, miao: { st: 'ling', tr: 'vine' }, shan: { st: 'def', tr: 'guard' }, xuan: { st: 'ling', tr: 'elem' },
+  lian: { st: 'spd', tr: 'sure' }, qing: { st: 'agi', tr: 'grit' }, miao: { st: 'ling', tr: 'vine' }, shan: { st: 'def', tr: 'guard', pro: 'a', pk: 1.3, why: '走鏢那些年，護甲破了都是自己補。' }, xuan: { st: 'ling', tr: 'elem' },
   jinling: { st: 'spd', tr: 'heat' }, shenyan: { st: 'per', tr: 'mark' }, ruyan: { st: 'per', tr: 'weak' }, yan: { st: 'wu', tr: 'streak' }, baizhi: { st: 'def', tr: 'regen' },
   moyu: { st: 'per', tr: 'chase' }, aniu: { st: 'wu', tr: 'heavy' }, sunpo: { st: 'def', tr: 'antidote' }, haire: { st: 'ling', tr: 'tideqi' }, tiangu: { st: 'spd', tr: 'sweet' },
   hailao: { st: 'wu', tr: 'wave' }, zhongwan: { st: 'per', tr: 'exec' }, guqu: { st: 'agi', tr: 'breath' }, hongxiao: { st: 'agi', tr: 'dance' }, xiaoqi: { st: 'spd', tr: 'first' },
@@ -1002,7 +1022,27 @@ const Smith130 = {
     for (const k in CB) if ((d[k] || 0) > v) { v = d[k]; best = k; }
     return best || (R.k === 'a' ? 'def' : R.k === 't' ? 'agi' : 'wu');
   },
-  stat(id, R) { const S = Smith130.of(id); return S.st === 'main' ? Smith130.main(R) : S.st; },
+  stat(id, R) { const S = Smith130.of(id); return S.st === 'main' || Smith130.pro(id, R.k) ? Smith130.main(R) : S.st; },
+  // v234：擅不擅長這一類；全名「擅長兵器」；三類都會的寫「三類都會」
+  pro(id, k) { return (Smith130.of(id).pro || '').includes(k); },
+  proTag(id, k) { const P = Smith130.of(id).pro; return !P || !P.includes(k) ? '' : `<span class="fg130-good">${P.length > 1 ? '三類都會' : `擅長${FORGE111.CAT[k]}`}</span>`; },
+  // 最會打這一類的那一位（不算少掌櫃）
+  ace(k) { return Object.keys(SMITH130).find(id => SMITH130[id].pro === k) || null; },
+  // 熟練：rank 0～3；learn 記一次，升階的時候回傳一句話
+  xp(id, k) { const X = G.forge111 && G.forge111.xp && G.forge111.xp[id], n = X && X[k]; return Number.isFinite(n) ? n : 0; },
+  rank(id, k) { const n = Smith130.xp(id, k); return FORGE130.RANK.filter(x => n >= x).length; },
+  learn(id, k, win) {
+    const r0 = Smith130.rank(id, k), X = G.forge111.xp[id] = G.forge111.xp[id] || {};
+    X[k] = Smith130.xp(id, k) + (win ? 2 : 1);
+    const r = Smith130.rank(id, k);
+    return r > r0 ? `${State.name(id)}打${FORGE111.CAT[k]}，現在算得上${FORGE130.RANK_N[r]}了` : '';
+  },
+  rankTag(id, k) { const r = Smith130.rank(id, k); return r ? `<span class="fg234-rk r${r}">${FORGE130.RANK_N[r]}</span>` : ''; },
+  // 一口氣打完的做工：靠運氣，擅長的人機會高一點
+  luck(id, k) {
+    const L = FORGE130.Q_AUTO[!Smith130.pro(id, k) ? 'etc' : id === 'player' ? 'me' : 'pro'], r = Math.random();
+    return r < L[1] ? 2 : r < L[0] + L[1] ? 1 : 0;
+  },
   // v130b：特殊能力的小標籤（圖示＋名字，特別的顏色，說明在提示裡）；戰鬥效果照 Gear105.fxTag，換屬性用自己的
   chip(T) {
     if (!T) return '';
@@ -1012,20 +1052,21 @@ const Smith130 = {
   },
   name(T) { if (!T) return ''; if (!T.fx) return T.name; const k = Object.keys(T.fx)[0]; return Gear105.fxName(k, T.fx[k]); },
   // v130b：這一次有沒有帶上特殊能力；回傳 { tr, el }
-  trait(id, R) {
+  trait(id, R, q = 0) {
     const T = TRAIT130[Smith130.of(id).tr];
-    if (!T || (T.slot && !T.slot.includes(R.k)) || Math.random() >= T.p) return {};
+    if (!T || (T.slot && !T.slot.includes(R.k)) || Math.random() >= T.p * FORGE130.Q_TR[q]) return {};
     if (Smith130.of(id).tr !== 'elem') return { tr: Smith130.of(id).tr };
     if (typeof EL56 === 'undefined') return {};
     const M = R.k === 'w' ? EL56.WEAPON : EL56.ARMOR, now = M && M[R.item];
     const L = (EL56.KEYS || []).filter(k => k !== now);
     return L.length ? { el: L[Math.floor(Math.random() * L.length)] } : {};
   },
-  pts(id, R) { return (FORGE130.ADD[R.tier] || 6) * (Smith130.of(id).k || 1) * Smith130.strMul(id) * (Smith130.special(id) ? FORGE130.SP_MUL : 1); },   // v132：看體魄，有特殊效果的打七折
+  // v132：看體魄，有特殊效果的打七折；v234：打擅長的那一類不打折，改乘 pk
+  pts(id, R) { const S = Smith130.of(id), pro = Smith130.pro(id, R.k); return (FORGE130.ADD[R.tier] || 6) * (pro ? S.pk : S.k || 1) * Smith130.strMul(id) * (!pro && Smith130.special(id) ? FORGE130.SP_MUL : 1); },
   // 打成時加在裝備上的能力（999 刻度）
-  add(id, R) {
+  add(id, R, q = 0) {
     const S = Smith130.of(id), st = Smith130.stat(id, R), o = {};
-    o[st] = Math.max(1, Math.round(Smith130.pts(id, R) * (0.85 + Math.random() * 0.3)));
+    o[st] = Math.max(1, Math.round(Smith130.pts(id, R) * FORGE130.Q_ADD[q] * (0.85 + Math.random() * 0.3)));
     if (S.odd === 'two') o.spd = (o.spd || 0) + Math.max(1, Math.round((FORGE130.ADD[R.tier] || 6) * 0.5));
     return o;
   },
@@ -1037,8 +1078,9 @@ const Smith130 = {
     if (S.odd && SMITH130_ODD[S.odd]) bits.push(SMITH130_ODD[S.odd]);
     const T = TRAIT130[S.tr];
     if (T && (!T.slot || T.slot.includes(R.k))) bits.push(`有時會帶上${Smith130.chip(T)}`);
-    if (id === 'tie' && Smith130.hot()) bits.push('趁熱打鐵');
-    return `<b>${U.esc(State.name(id))}</b>${S.good ? '<span class="fg130-good">擅長冶煉</span>' : ''}：${bits.join('・')}`;
+    if (id === 'tie' && Smith130.pro(id, R.k) && Smith130.hot()) bits.push('趁熱打鐵');
+    bits.push(`絕活「${Hand234.art(id).name}」`);
+    return `<b>${U.esc(State.name(id))}</b>：${bits.join('・')}`;
   },
 };
 if (typeof window !== 'undefined') window.Smith130 = Smith130;
@@ -1073,16 +1115,28 @@ Object.assign(Forge, {
   rate(R, who, cat) {
     const F = FORGE130, diff = Forge.lv() - R.tier;
     if (diff < 0 || !who) return 0;
-    const S = Smith130.of(who);
-    const sr = S.rateT && F[S.rateT] ? (F[S.rateT][R.tier] || 0) : (S.rate || 0);   // v130b：呂布照品級扣
+    const S = Smith130.of(who), pro = Smith130.pro(who, R.k), ace = pro && who !== 'player';   // v234：擅長這一類的人
+    const sr = pro ? (ace ? F.PRO : F.PRO_ME) : S.rateT && F[S.rateT] ? (F[S.rateT][R.tier] || 0) : (S.rate || 0);   // v130b：呂布照品級扣
     let p = F.BASE[Math.min(F.BASE.length - 1, diff)] + (R.hard || 0) + sr;
-    p += Math.min(F.LV_CAP, State.lv(who) * F.LV_K);
-    p += Math.min(F.STR_CAP, Smith130.str(who) / F.STR_K);   // v132：看體魄
-    if (who === 'tie' && Smith130.hot()) p += F.HOT;
+    p += Math.min(F.LV_CAP, (ace ? Math.max(State.lv(who), State.lv('player')) : State.lv(who)) * F.LV_K);   // v234：擅長這一類的人等級太低就照少掌櫃的算，少掌櫃才不會比他們高
+    p += ace ? F.STR_CAP : Math.min(F.STR_CAP, Smith130.str(who) / F.STR_K);   // v132：看體魄
+    p += Smith130.rank(who, R.k) * F.RANK_P;
+    if (who === 'tie' && pro && Smith130.hot()) p += F.HOT;
     if (who === 'player') p += Smith130.pskill();
     p += Math.min(F.MISS_CAP, Forge.missN(R.id) * F.MISS_K);
     if (cat && ORE111[cat] && ORE111[cat].cat) p += ORE111[cat].cat;
-    return Math.round(Math.max(F.MIN, Math.min(F.MAX, p)));
+    return Math.round(Math.max(F.MIN, Math.min(ace ? F.MAX : F.MAX_ETC, p)));
+  },
+  // v234：一錘一錘打的時候，成功率再看打得怎麼樣；每一處都剛好就一定成
+  handRate(p, H) { return !H ? p : H.sure ? 100 : Math.round(Math.max(FORGE130.MIN, Math.min(FORGE130.MAX, p + H.d))); },
+  // v234：打造、重鍛視窗最下面兩顆按鈕
+  goHTML(act, v, go) { return `<div class="fg234-go"><button class="btn" data-act="${act}" ${go ? '' : 'disabled'}>一口氣打完</button><button class="btn primary" data-act="forge234Go" data-v="${v}" ${go ? '' : 'disabled'}>一錘一錘打</button></div>`; },
+  // v234：這一類誰最會打（冶煉頁分類下面那一行）
+  proHTML(k) {
+    const id = Smith130.ace(k); if (!id) return '';
+    const c = FORGE111.CAT[k], here = !!G.companions[id];
+    if (!here) return `<p class="fg234-pro">還沒有人特別會打${c}。</p>`;
+    return `<p class="fg234-pro">${Forge.face(id)}<span><b>${U.esc(State.name(id))}</b>最會打${c}${Smith130.ok(id) ? '' : '，現在不在客棧'}。<small>${SMITH130[id].why}</small></span></p>`;
   },
   // 副材料：後山礦坑是火紋石；其他祕境五十五級以上或二周目起一半是天工玉髓，其他是熔心晶
   catOre(areaId, L) {
@@ -1145,6 +1199,7 @@ Object.assign(Forge, {
     if (!b) return null;
     const d = Object.assign({}, b);
     for (const k in v.add || {}) d[k] = (d[k] || 0) + v.add[k];
+    if (v.q) d.q234 = v.q;   // v234：做工（小標籤由 Gear105.chips 畫）
     d.id = vid; d.name = `${b.name}・${v.nm}鍛`; d.fv = { b: v.b, by: v.by, add: Object.assign({}, v.add || {}) };
     // v130b：特殊能力（效果借異種裝備的 fx105）、玄塵換過的屬性
     //   效果合進 fx105（原本那件有的留著）；畫面上的小標籤由 battle-11 的 Gear105.chips 照 fx105 畫，up105 記哪幾種是冶煉強化過的（「強」或變化的名字）
@@ -1171,13 +1226,14 @@ Object.assign(Forge, {
     if (!F || !F.vars || typeof F.vars !== 'object') return;
     for (const vid in F.vars) { try { Forge.vput(vid, F.vars[vid]); } catch (e) { Dbg.err(e); } }
   },
-  vmake(R, who, add, ex) {
+  vmake(R, who, add, ex, q) {
     const F = G.forge111;
     F.vn = (F.vn || 0) + 1;
     const vid = `${R.item}~${F.vn}`;
     F.vars[vid] = { k: R.k, b: R.item, by: who, nm: State.name(who), add: Object.assign({}, add) };
     if (ex && ex.tr) F.vars[vid].tr = ex.tr;   // v130b
     if (ex && ex.el) F.vars[vid].el = ex.el;
+    if (q) F.vars[vid].q = q;   // v234
     Forge.vput(vid, F.vars[vid]);
     return vid;
   },
@@ -1300,8 +1356,10 @@ Object.assign(Forge, {
     const cat = opt.cat && ORE111[opt.cat] && ORE111[opt.cat].cat && Forge.have(opt.cat) > 0 ? opt.cat : null;
     const C = Forge.reCost(it), L = Forge.lacks(C);
     if (L.length) return { ok: false, msg: `材料不夠：還缺${L.map(x => x.k === 'money' ? `銀兩 ${U.n(x.need - x.have)} 文` : `${Forge.name(x.k)} ${x.need - x.have}`).join('、')}。` };
-    const p = Forge.rate(Forge.reR(it), who, cat), win = Math.random() * 100 < p, wn = State.name(who);
-    for (const k in C.ore) Forge.take(k, win ? C.ore[k] : Math.ceil(C.ore[k] / 2));
+    // v234：一錘一錘打（opt.hand），打得一點毛病都沒有的話，礦石只用一半
+    const H = opt.hand || null, p0 = Forge.rate(Forge.reR(it), who, cat), p = Forge.handRate(p0, H), win = Math.random() * 100 < p, wn = State.name(who), neat = win && !!H && H.q === 2;
+    const up = Smith130.learn(who, it.k, win);
+    for (const k in C.ore) Forge.take(k, win && !neat ? C.ore[k] : Math.ceil(C.ore[k] / 2));
     G.stone = Math.max(0, (G.stone || 0) - C.stone);
     { const dm = Math.max(-G.money, -C.money); G.money += dm; }
     if (cat) Forge.take(cat, 1);
@@ -1310,7 +1368,7 @@ Object.assign(Forge, {
       G.stats.reforgeFail131 = (G.stats.reforgeFail131 || 0) + 1;
       G.forge111.miss['re:' + it.key] = Forge.missN('re:' + it.key) + 1;
       const used = [...Object.keys(C.ore).map(k => [k, Math.ceil(C.ore[k] / 2)]), ['stone', C.stone], ['money', C.money], [cat, cat ? 1 : 0]].filter(x => x[1] > 0);
-      return { ok: false, fail: true, who, cat, used, p0: p, msg: `${wn}沒能重鍛好「${it.d.name}」。礦石用掉了一半，裝備沒事。下次會更有把握。` };
+      return { ok: false, fail: true, who, cat, used, p0, up, msg: `${wn}沒能重鍛好「${it.d.name}」。礦石用掉了一半，裝備沒事。下次會更有把握。` };
     }
     delete G.forge111.miss['re:' + it.key];
     let el = null;
@@ -1324,7 +1382,7 @@ Object.assign(Forge, {
     Forge.vprune();
     G.stats.reforged131 = (G.stats.reforged131 || 0) + 1;
     const what = g.el ? `屬性換成了「${EL56.NAME[el] || el}」` : g.up ? `「${Gear105.fxName(g.k, d.fx105[g.k])}」變成了「${g.name}」` : `帶上了「${g.name}」`;
-    return { ok: true, who, vid, more: [what], msg: `${wn}重鍛好了「${d.name}」！${what}。` };
+    return { ok: true, who, vid, more: [what, neat ? '手腳俐落，礦石只用了一半' : '', up].filter(Boolean), msg: `${wn}重鍛好了「${d.name}」！${what}。` };
   },
   // ---------- 畫面 ----------
   needRows(C) {
@@ -1340,7 +1398,7 @@ Object.assign(Forge, {
     if (Forge.catSel && !(ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0)) Forge.catSel = null;
     const k = Forge.catSel, n = Forge.cats().length;
     if (!n) return '<div class="fg130-cats"><small class="dim">手上沒有副材料。</small></div>';
-    const cur = k ? `${Forge.icon(k)}<span class="fg132-cn"><b>${ORE111[k].name}</b><small>成功率 +${ORE111[k].cat}%・有 ${Forge.have(k)}</small></span>` : `<span class="fg132-cn"><b>不放</b><small>有 ${n} 種可以放</small></span>`;
+    const cur = k ? `${Forge.icon(k)}<span class="fg132-cn"><b>${ORE111[k].name}</b><small>成功率 +${ORE111[k].cat}%・${ORE111[k].hs}・有 ${Forge.have(k)}</small></span>` : `<span class="fg132-cn"><b>不放</b><small>有 ${n} 種可以放</small></span>`;
     return `<div class="fg130-cats"><button class="fg132-cur" data-act="forge132Pick" data-v="cat">${cur}<span class="fg132-chg">換</span></button></div>`;
   },
   reStat(it) { try { return it.k === 'w' ? Armory.statText(it.d) : it.k === 'a' ? Armor.statText(it.d) : Gear.statText(it.d); } catch (e) { return ''; } },
@@ -1366,9 +1424,9 @@ Object.assign(Forge, {
     if (!Forge.smith || !sm.some(x => x.id === Forge.smith)) Forge.smith = sm.length ? sm[0].id : null;
     const who = Forge.smith, cur = sm.find(x => x.id === who);
     const catRow = Forge.catRow();   // 先篩掉用完的副材料，成功率才算得對
-    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: x.g.html })));   // v132：另外的選單
+    if (Forge.pick === 'smith') return Forge.smithPickHTML(sm.map(x => ({ id: x.id, p: x.p, sub: x.g.html, k: it.k })));   // v132：另外的選單
     if (Forge.pick === 'cat') return Forge.catPickHTML();
-    const chips = Forge.smithRow(who, sm.length, cur ? cur.p : 0);
+    const chips = Forge.smithRow(who, sm.length, cur ? cur.p : 0, it.k);
     const p = who ? Forge.rate(Forge.reR(it), who, Forge.catSel) : 0, go = who && !L.length && !it.done;
     return `<div class="b49-head">${Forge.reIcon(it)}<div><b>${it.d.name}</b>${typeof Tier !== 'undefined' ? Tier.badge(it.tier) : ''}<small>${Forge.reStat(it)}</small></div></div>
       <ul class="b49-ing">${Forge.needRows(C)}</ul>${Forge.lackNote(L)}
@@ -1376,7 +1434,7 @@ Object.assign(Forge, {
       ${cur ? `<p class="fg130-who"><b>${U.esc(State.name(who))}</b>：打好以後${cur.g.html}</p>` : ''}
       <h4 class="fg130-h">副材料</h4>${catRow}
       <div class="fg130-rate">成功率 <b>${p}%</b>${Forge.missHTML('re:' + it.key)}<small>失敗時礦石用掉一半，石材、銀兩、副材料照扣，裝備不會壞。</small></div>
-      <button class="btn primary b49-go" data-act="forge131Go" ${go ? '' : 'disabled'}>重鍛</button>`;
+      ${Forge.goHTML('forge131Go', 're', go)}`;
   },
   reOpen(key) {
     const it = Forge.reItem(key); if (!it) return;
@@ -1385,15 +1443,15 @@ Object.assign(Forge, {
     Forge.reSel = it.key; Forge.pick = null;
     UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
   },
-  reGo() {
+  reGo(hand) {
     const it = Forge.reItem(Forge.reSel); if (!it) return;
-    const out = Forge.reforge(Forge.reSel, { smith: Forge.smith, cat: Forge.catSel });
+    const out = Forge.reforge(Forge.reSel, { smith: Forge.smith, cat: Forge.catSel, hand });
     if (!out.ok && !out.fail) { UI.toast(out.msg, 'bad'); Forge.redraw(); return; }
     if (out.ok) { try { Gear.flush(); } catch (e) { Dbg.err(e); } }
     UI.renderTop(); UI.renderTabBody();
     const R = Forge.reR(it), d = out.ok ? Forge.T(it.k)[out.vid] : it.d;
-    Forge217.show({ ...out, re: true, k: it.k, d, base: it.d.name, tier: it.tier, img: Forge.reIcon(it), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(Forge.reCost(it)).length > 0,
-      home: () => Forge.reOpen(it.key), again: () => { Forge.reSel = it.key; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; Forge.reGo(); } });
+    Forge217.show({ ...out, re: true, hand: !!hand, k: it.k, d, base: it.d.name, tier: it.tier, img: Forge.reIcon(it), p: out.ok ? 0 : Forge.rate(R, out.who, Forge.have(out.cat) > 0 ? out.cat : null), lack: Forge.lacks(Forge.reCost(it)).length > 0,
+      home: () => Forge.reOpen(it.key), again: () => { Forge.reSel = it.key; Forge.smith = out.who; Forge.catSel = out.cat && Forge.have(out.cat) > 0 ? out.cat : null; if (hand) Hand234.start('re'); else Forge.reGo(); } });
   },
 });
 
@@ -1412,30 +1470,30 @@ Object.assign(Forge, {
   },
   // 視窗裡「目前選的冶煉師」那一格
   //   p：這位冶煉師的成功率（不算副材料）
-  smithRow(who, n, p) {
+  smithRow(who, n, p, k) {
     if (!who) return '';
-    return `<button class="fg132-cur" data-act="forge132Pick" data-v="smith">${Forge.face(who)}<span class="fg132-cn"><b>${U.esc(State.name(who))}</b><small>體魄 ${Smith130.str(who)}・成功率 ${p}%</small></span>${n > 1 ? '<span class="fg132-chg">換人</span>' : ''}</button>`;
+    return `<button class="fg132-cur" data-act="forge132Pick" data-v="smith">${Forge.face(who)}<span class="fg132-cn"><b>${U.esc(State.name(who))}${Smith130.proTag(who, k)}${Smith130.rankTag(who, k)}</b><small>體魄 ${Smith130.str(who)}・成功率 ${p}%</small></span>${n > 1 ? '<span class="fg132-chg">換人</span>' : ''}</button>`;
   },
   // 打造時冶煉師卡片下面那一行：加什麼點數、特殊能力的小標籤
   smithSub(id, R) {
     const S = Smith130.of(id), st = Smith130.stat(id, R), n = Smith130.pts(id, R);
     const lo = Math.max(1, Math.round(n * 0.85)), hi = Math.max(lo, Math.round(n * 1.15));
     const T = TRAIT130[S.tr], tr = T && (!T.slot || T.slot.includes(R.k)) ? Smith130.chip(T) : '';
-    return `<small>${CB[st]} +${lo}～${hi}</small>${tr}${S.odd && !tr ? '<small class="fg132-odd">奇效</small>' : ''}`;
+    return `<small>${CB[st]} +${lo}～${hi}</small>${tr}${S.odd && !tr ? '<small class="fg132-odd">奇效</small>' : ''}<small class="fg234-art" data-tip="${Hand234.tip(id)}">絕：${Hand234.art(id).name}</small>`;
   },
-  // 冶煉師的選單：L [{ id, p, sub, good }]
+  // 冶煉師的選單：L [{ id, p, sub, k 哪一類 }]
   smithPickHTML(L) {
     const who = Forge.smith;
-    const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${x.good ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b><small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p">${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
+    const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${Smith130.pro(x.id, x.k) ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b>${Smith130.proTag(x.id, x.k)}${Smith130.rankTag(x.id, x.k)}<small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p">${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
     return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選冶煉師</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
-      <p class="hint">百分比是成功率，滑鼠移到小標籤上看特殊能力。</p>
+      <p class="hint">百分比是成功率。「絕」是那個人的絕活，一錘一錘打的時候用得到。</p>
       <div class="fg132-mates">${cards || '<small class="dim">現在沒有人能冶煉。</small>'}</div></div>`;
   },
   // 副材料的選單
   catPickHTML() {
     const cur = Forge.catSel;
     const cards = [`<button class="fg132-mate fg132-ore ${!cur ? 'on' : ''}" data-act="forge130Cat" data-k=""><span class="fg132-none">－</span><b>不放</b></button>`]
-      .concat(Forge.cats().map(k => `<button class="fg132-mate fg132-ore ${cur === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k, 'fg132-oic')}<b>${ORE111[k].name}</b><span class="fg132-p">+${ORE111[k].cat}%</span><small>有 ${Forge.have(k)}</small></button>`)).join('');
+      .concat(Forge.cats().map(k => `<button class="fg132-mate fg132-ore ${cur === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k, 'fg132-oic')}<b>${ORE111[k].name}</b><span class="fg132-p">+${ORE111[k].cat}%</span><small>${ORE111[k].hs}</small><small>有 ${Forge.have(k)}</small></button>`)).join('');
     return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選副材料</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
       <div class="fg132-mates">${cards}</div></div>`;
   },
@@ -4393,3 +4451,316 @@ const Talk230 = {
   },
 };
 if (typeof window !== 'undefined') { window.Talk230 = Talk230; window.Ev230 = Ev230; }
+
+// ===== [v234forge] 一錘一錘打：看火色、選哪裡敲、敲多重，打得好成功率高、做工也好 =====
+// 用途：作者 2026-12-28「把冶煉變得更有深度、更有趣」。打造、重鍛視窗的「一錘一錘打」（Forge.goHTML 的 forge234Go）開這個畫面
+//  ・一件裝備分成幾處（兵器三處、防具四處、飾品兩處），每一處有一條，敲到綠色的地方就是剛好。錘數有限，條上的「輕、中、重」是那一錘大概會敲到哪裡
+//  ・火色每敲一錘就暗一點：亮紅最好敲；黃白力道大、容易敲歪；暗了敲不動。添火要用掉一錘
+//  ・絕活：每位冶煉師有自己的一招，打一件只能用一次（退回剛好的可以用兩次，ART 的 k 是哪一種效果，FX 是效果的說明）；少掌櫃學會姜家鍛法就換一招
+//  ・副材料除了成功率，還有打的時候的用處（ORE111 的 hd）
+//  ・淬火以後算結果（result）：{ d 成功率加減多少, sure 每一處都剛好＝一定會成, q 做工 }，交給 Forge.go／Forge.reGo。淬火之前沒有用掉任何東西
+//  ・打擊的手感：按下去 HIT 秒以後才敲到，用 setTimeout 算（視窗藏起來的時候動畫會停，遊戲照樣走得下去）
+//  ・數字用模擬調過（docs/冶煉三類專長與一錘一錘打-2026-12-28.md）
+const HAND234 = {
+  HIT: 0.17, REST: 0.17,   // 秒：舉起來敲下去、收回來
+  // 三類裝備：n 幾處、half 綠色的一半有多寬、hits 幾錘、lo～hi 綠色的中間落在哪裡、cool 敲一錘火暗多少
+  K: { w: { n: 3, half: 5.5, hits: 8, lo: 52, hi: 80, cool: 1 }, a: { n: 4, half: 6, hits: 9, lo: 42, hi: 66, cool: 1 }, t: { n: 2, half: 4.2, hits: 6, lo: 54, hi: 82, cool: 1.5 } },
+  TIER: [0, 1.15, 1.07, 1, 0.93, 0.86],   // 品級越高，綠色越窄
+  ACE: 1, RANK: 0.04,                      // 擅長這一類的人多幾錘；熟練一階綠色寬多少
+  M: { light: { n: '輕敲', s: '輕', p: 8, r: 0.25 }, mid: { n: '中敲', s: '中', p: 18, r: 0.25 }, heavy: { n: '重敲', s: '重', p: 32, r: 0.3 } },
+  // 火色 0～8：f 力道、s 敲歪的程度、c 燒紅的顏色（Forge217.HEAT 第幾個）
+  HEAT: [{ lo: 7, n: '黃白', f: 1.3, s: 1.8, c: 1 }, { lo: 4, n: '亮紅', f: 1, s: 1, c: 2 }, { lo: 2, n: '暗紅', f: 0.75, s: 1, c: 3 }, { lo: 0, n: '快冷了', f: 0.5, s: 1, c: 5 }],
+  HOT: 6, TOP: 8, FAN: 4,                  // 一開始的火、最旺、添一次火加多少
+  GOOD: 30, LOW: -40, OVER: -50,           // 全部剛好、全部不夠、全部敲過頭，成功率加減多少（一處一處平均）
+  FIX: 26, SURE: 4, STEADY: 0.4, CALM: 4, WIDE: 1.5, ALL: [0, 34, 28, 20, 18], TWO: 32, USES: { undo: 2 },   // 絕活的數字：ALL 是照還不夠的有幾處，每一處補多少；USES 沒寫的只能用一次
+  FX: {
+    all: '還不夠的地方，各補一下', two: '最不夠的兩處，各補一重錘', fix: '把一處修到剛好', fire: '火馬上燒回亮紅', more: '再多敲一錘',
+    calm: '接下來四錘，火不會變小', sure: '接下來四錘，不容易敲歪', undo: '敲過頭的一處，退回剛好', wide: '每一處都變得好打準',
+  },
+  ART: {
+    player: ['calm', '看火色'], tie: ['all', '姜家連錘'], shan: ['two', '左右開弓'], aishan: ['fix', '鑲金邊'],
+    xiefu: ['fire', '蒸汽加壓'], lubu: ['more', '天生神力'], mohui: ['undo', '退回一步'], mo: ['wide', '翻舊書'], jiu: ['fire', '狐火'], yaoguang: ['wide', '星光指路'],
+    lian: ['sure', '手穩'], qing: ['more', '搶快半步'], miao: ['calm', '藤蔓護火'], xuan: ['fire', '火符'], jinling: ['sure', '天才手感'], shenyan: ['sure', '鐵尺量過'],
+    ruyan: ['calm', '且聽下回'], yan: ['sure', '劍意'], baizhi: ['undo', '銀針消腫'], moyu: ['sure', '屏住呼吸'], aniu: ['more', '再扛三百斤'], sunpo: ['calm', '文火慢煮'],
+    haire: ['calm', '長明燈'], tiangu: ['undo', '刮掉焦糖'], hailao: ['more', '船工號子'], zhongwan: ['calm', '慢打更'], guqu: ['wide', '聽音辨位'], hongxiao: ['all', '一舞到底'],
+    xiaoqi: ['undo', '偷天換日'], qiushui: ['two', '撒網'], laohuai: ['wide', '慢慢來'], huiming: ['calm', '入定'], xueshou: ['fire', '血焰'],
+  },
+  JIANG: ['all', '姜家鍛法'],
+  // 一件裝備分成哪幾處
+  PART: {
+    '劍': ['劍尖', '劍身', '劍柄'], '刀': ['刀口', '刀背', '刀柄'], '槍': ['槍尖', '槍桿', '槍尾'], '戟': ['戟尖', '月牙', '長柄'], '棍': ['棍頭', '棍身', '棍尾'], '錘': ['錘面', '錘身', '錘柄'],
+    '鞭': ['鞭梢', '鞭節', '鞭柄'], '拳': ['指節', '手背', '手腕'], '弓': ['上弓臂', '握把', '下弓臂'], '弩': ['弩臂', '弩機', '弩身'], '鏢': ['鏢尖', '鏢身', '鏢尾'], '尺': ['尺頭', '尺身', '尺柄'],
+    '符': ['符頭', '符文', '符腳'], '扇': ['扇面', '扇骨', '扇軸'], '珠': ['珠面', '珠心', '珠座'], '鏡': ['鏡面', '鏡背', '鏡框'], '針': ['針尖', '針身', '針尾'], '杖': ['杖頭', '杖身', '杖尾'],
+    '拂塵': ['拂絲', '銅箍', '拂柄'], '鈴': ['鈴口', '鈴身', '鈴舌'], '燈': ['燈罩', '燈座', '提把'], '筆': ['筆頭', '筆桿', '筆尾'], '琴': ['琴面', '琴弦', '琴底'], '算盤': ['外框', '算珠', '檔桿'],
+    '重鎧': ['胸口', '背後', '肩頭', '腰間'], '輕甲': ['胸口', '背後', '肩頭', '腰間'], '法袍': ['衣領', '前襟', '袖口', '下擺'], '披風': ['領扣', '肩頭', '披面', '下擺'],
+    w: ['前段', '中段', '握把'], a: ['胸口', '背後', '肩頭', '腰間'], t: ['底子', '花紋'],
+  },
+  // 冶煉師說的話：火太旺、快冷了、剛好、敲過頭
+  SAY: {
+    player: ['火太旺了，先別下重手。', '鐵快冷了，得添火。', '這裡剛剛好。', '糟了，敲過頭了……'],
+    tie: ['偏黃了，收手！再敲會歪！', '顏色暗了，快添火！', '就是這樣！漂亮！', '啊！多敲了一下！'],
+    xiefu: ['溫度過高。建議，等一下。', '溫度不足。請，加熱。', '誤差：零。', '誤差：過大。謝夫，記下了。'],
+    aishan: ['火比沙漠的太陽還大，等等！', '鐵涼了！朋友，快添火！', '好！亮得像沙漠的星星！', '哎呀，手太重了！'],
+    lubu: ['火旺才好！……等等，太旺了。', '火呢？快給吾添火！', '哈哈！吾這一錘如何！', '吾只用了三分力啊……'],
+    mohui: ['火在鏡子裡也晃得厲害，等一等。', '顏色暗下去了，添點火吧。', '鏡裡鏡外，都剛好。', '敲過頭了。別一直回頭看，先敲下一處。'],
+    mo: ['火太旺了。子曰：欲速則不達。', '火快滅了，在下去添炭。', '分毫不差！', '啊，在下這一錘，寫成錯字了。'],
+    jiu: ['火這麼旺，奴家都不敢靠太近。', '火都快睡著了。', '嗯，奴家喜歡這一下。', '哎呀，奴家手滑了。'],
+    yaoguang: ['它變成黃色了，像快要掉下來的星星。', '它不亮了……星星也會這樣。', '亮晶晶的！剛剛好！', '咦？我敲太多下了嗎？'],
+    lian: ['火太大了，先等一下喔。', '火快沒了，要添柴喔。', '嗯，火候剛剛好。', '啊，敲過頭了……對不起。'],
+    qing: ['好燙好燙！先別敲！', '火小了，快添火！', '看到沒有！一下就中！', '啊！我太急了……'],
+    miao: ['火火好兇，等它乖一點！', '它不紅了，它想睡覺了。', '它說剛剛好！', '它說好痛……'],
+    shan: ['火太旺，俺先歇一下手。', '鐵涼了，添火！', '成！這一處結實了！', '俺手勁又大了……'],
+    xuan: ['火太旺了！師父說這叫火剋金！', '火快熄了，要不要我畫張火符？', '成了成了！今天果然是吉日！', '完了，剛才該先卜一卦的……'],
+    jinling: ['火太大了，這點道理還要本小姐教？', '火都小了，還不快添！', '哼，當然剛好。', '……剛才那一下不算！'],
+    shenyan: ['火太旺。先別動手。', '火快滅了。添火。', '沒有破綻。', '……是我失手。'],
+    ruyan: ['火光沖天——各位客官，先別急！', '眼看爐火就要熄了……快添火啊！', '好！這一錘，滿堂彩！', '哎，這一段說壞了。'],
+    yan: ['火過了。等三息。', '涼了。添火。', '嗯。', '……三百年沒敲過鐵了。'],
+    baizhi: ['火氣太旺，先降一降。', '它涼了。跟病人一樣，先暖起來。', '好，這一處沒事了。', '下手太重，留疤了。'],
+    moyu: ['……太燙。等。', '……涼了。', '……中。', '……過了。'],
+    aniu: ['好燙喔！等一下等一下！', '火小了，我去搬柴！', '嘿嘿，剛剛好！', '啊，我力氣又太大了……'],
+    sunpo: ['乖孫，火太大了，坐一會兒。', '火要熄囉，添一點。', '好，好，這樣就好。', '哎喲，婆婆這一下重了。'],
+    haire: ['火太亮了，先等它靜下來。', '快熄了。燈要熄的時候，也是這個顏色。', '嗯，亮得剛剛好。', '啊，浪打太高了。'],
+    tiangu: ['火太大要燒焦啦！等一下！', '火小啦，熬糖都熬不動！', '剛好！跟起沙的紅豆一樣！', '哎呀，熬過頭了！'],
+    hailao: ['火比太陽還毒，先閃一閃！', '火要滅了！快添，快添！', '好！這一下夠痛快！', '唉！剛才地板晃了一下！'],
+    zhongwan: ['還太早。再等一會兒。', '天要黑了……啊，是火要黑了。', '嗯，正是時候。', '敲晚了一下。'],
+    guqu: ['火聲太吵了，等它小一點。', '火沒聲音了，添一點。', '這一聲，準了。', '這一下，走調了。'],
+    hongxiao: ['火燒得比我脾氣還大，等等。', '火都沒勁了，快添！', '看到沒？踩在點上。', '嘖，多轉了半圈。'],
+    xiaoqi: ['哇，這火我可不敢吞！', '火要沒啦！快添快添！', '鏘鏘！剛剛好！', '呃……剛才是表演失誤！'],
+    qiushui: ['火太急。等它緩下來。', '火快沒了。', '剛好。', '網收太快了。'],
+    laohuai: ['火太旺了，急不得，急不得。', '火要添囉，跟澆水一樣，不能斷。', '好，長得正。', '哎，剪過頭了。'],
+    huiming: ['阿彌陀佛，火氣太大了。', '火要滅了，貧僧去添柴。', '善哉，剛剛好。', '罪過，罪過，敲重了。'],
+    xueshou: ['火太旺！本座等它小一點再動手。', '火滅了，本座就不好辦事了。快添！', '好。這一處，再也跑不掉了。', '本座下手太重了。……是字面上的意思。'],
+  },
+  ZN: { '-2': '還不夠', '-1': '差一點', 0: '剛好', 1: '有點過頭', 2: '敲過頭了' },
+};
+const Hand234 = {
+  cur: null, raf: 0,
+  // ---------- 規則 ----------
+  // 這位冶煉師的絕活：{ k 哪一種, name, d 說明 }。少掌櫃學會姜家鍛法以後換一招
+  art(id) { const A = id === 'player' && Smith130.pskill() ? HAND234.JIANG : HAND234.ART[id] || HAND234.ART.player; return { k: A[0], name: A[1], d: HAND234.FX[A[0]] }; },
+  tip(id) { const A = Hand234.art(id); return `一錘一錘打的時候可以用${HAND234.USES[A.k] === 2 ? '兩' : '一'}次。${A.d}。`; },
+  heat(S) { return HAND234.HEAT.find((x) => S.heat >= x.lo); },
+  // 這一處敲得怎麼樣：-2 還不夠、-1 差一點、0 剛好、1 有點過頭、2 敲過頭了
+  zone(b) { return b.v < b.c - b.h * 2.2 ? -2 : b.v < b.c - b.h ? -1 : b.v <= b.c + b.h ? 0 : b.v <= b.c + b.h * 1.8 ? 1 : 2; },
+  todo(S) { return S.bars.filter((b) => Hand234.zone(b) < 0); },
+  allGood(S) { return S.bars.every((b) => Hand234.zone(b) === 0); },
+  // 開一局的數字（畫面另外開，無頭測試也用這一支）
+  deal(R, who, cat) {
+    const K = HAND234.K[R.k], hd = (cat && ORE111[cat].hd) || {}, ace = Smith130.pro(who, R.k) && who !== 'player';
+    const names = HAND234.PART[R.k === 't' ? 't' : Forge.d(R).kind] || HAND234.PART[R.k];
+    const S = { k: R.k, tier: R.tier, who, cat, heat: HAND234.HOT, cool: K.cool * (hd.cool || 1), hits: K.hits + (ace ? HAND234.ACE : 0) + (hd.hits || 0), n: 0, art: Hand234.art(who), uses: 0, calm: 0, sure: 0, sel: 0 };
+    const h = K.half * HAND234.TIER[R.tier] * (hd.half || 1) * (1 + Smith130.rank(who, R.k) * HAND234.RANK);
+    S.uses = (HAND234.USES[S.art.k] || 1) + (hd.art || 0);
+    S.bars = names.slice(0, K.n).map((n) => ({ n, c: Math.round(K.lo + Math.random() * (K.hi - K.lo)), h, v: 0 }));
+    return S;
+  },
+  // 一錘的力道：回傳 [最少, 大概, 最多]
+  power(S, p, r) {
+    const H = Hand234.heat(S), s = r * (S.sure > 0 ? HAND234.STEADY : H.s);
+    return [p * H.f * (1 - s), p * H.f, p * H.f * (1 + s)];
+  },
+  hit(S, b, p, r) { const [a, , z] = Hand234.power(S, p, r); b.v = Math.min(100, b.v + a + Math.random() * (z - a)); },
+  cooling(S) { if (S.calm > 0) S.calm--; else S.heat = Math.max(0, S.heat - S.cool); },
+  strike(S, m, i = S.sel) { const M = HAND234.M[m]; Hand234.hit(S, S.bars[i], M.p, M.r); S.hits--; S.n++; if (S.sure > 0) S.sure--; Hand234.cooling(S); },
+  fan(S) { S.hits--; S.n++; S.heat = Math.min(HAND234.TOP, S.heat + HAND234.FAN); },
+  fixable(S) { const off = (b) => Math.abs(b.v - b.c), L = S.bars.filter((b) => Hand234.zone(b) !== 0 && off(b) < HAND234.FIX).sort((a, b) => off(b) - off(a)); return L.includes(S.bars[S.sel]) ? S.bars[S.sel] : L[0]; },
+  // 絕活現在為什麼不能用（空字串＝可以用）
+  artWhy(S) {
+    const k = S.art.k;
+    if (S.uses <= 0) return '絕活已經用過了。';
+    if (Hand234.allGood(S)) return '每一處都剛好了，可以淬火了。';
+    if (k === 'undo') return S.bars.some((b) => Hand234.zone(b) > 0) ? '' : '還沒有敲過頭的地方。';
+    if (S.hits <= 0 && k !== 'more') return '錘數用完了，可以淬火了。';
+    if ((k === 'all' || k === 'two') && !Hand234.todo(S).length) return '沒有還不夠的地方了。';
+    if (k === 'fix' && !Hand234.fixable(S)) return '還差太多，先敲幾下再用。';
+    if (k === 'fire' && S.heat > 3) return '火還夠旺，晚一點再用。';
+    return '';
+  },
+  useArt(S) {
+    const k = S.art.k; S.uses--; S.n++;
+    if (k === 'all') { const L = Hand234.todo(S), p = HAND234.ALL[L.length]; S.hits--; for (const b of L) Hand234.hit(S, b, p, 0.1); Hand234.cooling(S); }
+    else if (k === 'two') { S.hits--; for (const b of Hand234.todo(S).sort((a, b) => (b.c - b.v) - (a.c - a.v)).slice(0, 2)) Hand234.hit(S, b, HAND234.TWO, 0.1); Hand234.cooling(S); }
+    else if (k === 'fix') { const b = Hand234.fixable(S); S.hits--; b.v = b.c; }
+    else if (k === 'fire') S.heat = HAND234.HOT;
+    else if (k === 'more') S.hits++;
+    else if (k === 'calm') S.calm = HAND234.CALM;
+    else if (k === 'sure') S.sure = HAND234.SURE;
+    else if (k === 'undo') { const b = S.bars.filter((x) => Hand234.zone(x) > 0).sort((x, y) => (y.v - y.c) - (x.v - x.c))[0]; b.v = b.c; }
+    else if (k === 'wide') for (const b of S.bars) b.h *= HAND234.WIDE;
+  },
+  result(S) {
+    const Z = S.bars.map(Hand234.zone), n = Z.length, good = Z.filter((z) => z === 0).length, sure = good === n;
+    const d = Z.reduce((t, z) => t + (z === 0 ? HAND234.GOOD : z === -2 ? HAND234.LOW : z === 2 ? HAND234.OVER : 0) / n, 0);
+    return { d: Math.round(d), sure, q: sure ? 2 : good === n - 1 && Z.every((z) => Math.abs(z) < 2) ? 1 : 0 };
+  },
+  // ---------- 流程 ----------
+  // v：'re' 是重鍛，空字串是打造
+  start(v) {
+    const re = v === 're', it = re ? Forge.reItem(Forge.reSel) : null, R = re ? it && Forge.reR(it) : Forge.get(Forge.sel); if (!R || (it && it.done)) return;
+    const who = Forge.smith && Smith130.ok(Forge.smith) ? Forge.smith : re ? (Forge.reSmiths(it)[0] || {}).id : Smith130.best(R);
+    if (!who || Forge.lacks(re ? Forge.reCost(it) : R).length) { UI.toast(who ? '材料不夠。' : '現在沒有人能冶煉。', 'bad'); return; }
+    const cat = Forge.catSel && ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0 ? Forge.catSel : null, d = re ? it.d : Forge.d(R);
+    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], busy: false, next: null, hide: true, pose: Hand234.pose, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    UI.modal(Hand234.html(S), [{ text: '返回', keep: true, fn: Hand234.back }, { text: '淬火', cls: 'primary', keep: true, fn: Hand234.end }], { noClose: true, cls: 'fg217-mod hd234-mod' });
+    S.box = document.querySelector('#modal .hd234-mod'); if (!S.box) return;
+    const cv = S.box.querySelector('.fg217-cv'); S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
+    const m = String(re ? Forge.reIcon(it) : Forge.iconOf(R)).match(/src="([^"]+)"/), im = new Image();
+    im.onload = () => { S.icon = im; S.hot = Forge217.HEAT.map((c) => Forge217.tint(im, c)); }; if (m) im.src = m[1];
+    Hand234.ui(S);
+    cancelAnimationFrame(Hand234.raf); let last = performance.now();
+    const loop = (now) => {
+      if (Hand234.cur !== S || !cv.isConnected) return;
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      Hand234.step(S, dt); Hand234.draw(S); Hand234.raf = requestAnimationFrame(loop);
+    };
+    Hand234.draw(S); Hand234.raf = requestAnimationFrame(loop);
+  },
+  stop() { Hand234.cur = null; cancelAnimationFrame(Hand234.raf); },
+  keep(S) { Forge.smith = S.who; Forge.catSel = S.cat; },
+  back() { const S = Hand234.cur; if (!S) return; Hand234.stop(); if (S.re) Forge.reOpen(S.id); else Forge.open(S.id); },
+  // 淬火：交給原本的打造、重鍛算成不成
+  end() {
+    const S = Hand234.cur; if (!S || S.busy) return;
+    const r = Hand234.result(S); Hand234.stop(); Hand234.keep(S);
+    G.stats = G.stats || {}; G.stats.hand234 = (G.stats.hand234 || 0) + 1;
+    if (S.re) { Forge.reSel = S.id; Forge.reGo(r); } else { Forge.sel = S.id; Forge.go(r); }
+    if (document.querySelector('#modal .hd234-mod')) { if (S.re) Forge.reOpen(S.id); else Forge.open(S.id); }   // 沒打成（材料忽然不夠之類的），回打造的視窗
+  },
+  say(S, i) { const L = HAND234.SAY[S.who] || HAND234.SAY.player; Hand234.bubble(S, Gender.tx(L[i], S.who)); },
+  bubble(S, s) { const p = S.box.querySelector('.hd234-say'); p.textContent = s; p.hidden = !s; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); },
+  // 按了輕敲、中敲、重敲、添火、絕活。正在敲的時候再按一次，記著等一下接著敲（換到下一處就不接，免得敲錯地方）
+  go(m) {
+    const S = Hand234.cur; if (!S) return;
+    if (S.busy) { S.next = m; return; }
+    if (Hand234.why(S, m)) return;
+    const n = m === 'art' && ['all', 'two'].includes(S.art.k) ? Math.max(1, Math.min(S.art.k === 'two' ? 2 : 4, Hand234.todo(S).length)) : 1;   // 連敲幾下（畫面上的）
+    S.anim = { m, n, at: performance.now() }; S.busy = true; S.next = null;
+    const sel = S.sel, wait = S.fast ? 0 : HAND234.HIT * 1000;
+    if (m === 'art') { Hand234.bubble(S, `${S.art.name}！`); }
+    setTimeout(() => { if (Hand234.cur === S) Hand234.land(S, m, n, sel); }, wait);
+    setTimeout(() => {
+      if (Hand234.cur !== S) return;
+      S.busy = false; const x = S.next; S.next = null; Hand234.ui(S);
+      if (x && S.sel === sel) Hand234.go(x);
+    }, wait + (S.fast ? 0 : (HAND234.REST + (n - 1) * 0.14) * 1000));
+  },
+  // 敲到了：算數字、火花、聲音、說話
+  land(S, m, n, sel) {
+    const z0 = S.bars.map(Hand234.zone), h0 = S.heat, tap = m in HAND234.M;
+    if (m === 'fan') Hand234.fan(S); else if (m === 'art') Hand234.useArt(S); else Hand234.strike(S, m, sel);
+    const z = S.bars.map(Hand234.zone), over = z.some((x, i) => x > 0 && z0[i] <= 0), good = z.some((x, i) => x === 0 && z0[i] !== 0);
+    const hits = m === 'art' && ['all', 'two', 'fix', 'undo'].includes(S.art.k) ? n : tap ? 1 : 0;
+    for (let i = 0; i < hits; i++) {
+      Synth.sfx('in_tap', i * 0.14, tap ? { light: 0.55, mid: 0.8, heavy: 1.1 }[m] : 0.9);
+      setTimeout(() => { if (Hand234.cur !== S) return; S.flash = 0.09; S.shake = m === 'heavy' ? 3 : 2; Forge217.spark(S, { light: 7, mid: 13, heavy: 22 }[m] || 16, 62, 52); }, i * 140);
+    }
+    if (m === 'fan' || (m === 'art' && S.art.k === 'fire')) { Synth.sfx('in_fan'); S.fan = 0.9; Forge217.spark(S, 14, 97, 50); }
+    if (over) Synth.sfx('in_over', hits * 0.05); else if (good) Synth.sfx('in_true', 0.05 + Math.max(0, hits - 1) * 0.14);
+    if (over) Hand234.say(S, 3); else if (good) Hand234.say(S, 2);
+    else if (S.heat >= 7 && h0 < 7) Hand234.say(S, 0); else if (S.heat < 2 && h0 >= 2 && S.hits > 0) Hand234.say(S, 1);
+    else if (m !== 'art') Hand234.bubble(S, '');
+    if (Hand234.zone(S.bars[S.sel]) >= 0) { const N = S.bars.length; for (let i = 1; i < N; i++) if (Hand234.zone(S.bars[(S.sel + i) % N]) < 0) { S.sel = (S.sel + i) % N; break; } }   // 這一處好了，換下一處
+    Hand234.ui(S);
+  },
+  // 這顆按鈕現在為什麼不能按
+  why(S, m) {
+    if (m === 'art') return Hand234.artWhy(S);
+    if (Hand234.allGood(S)) return '每一處都剛好了，可以淬火了。';
+    if (S.hits <= 0) return '錘數用完了，可以淬火了。';
+    if (m === 'fan' && S.heat >= HAND234.TOP) return '火已經最旺了。';
+    return '';
+  },
+  // ---------- 畫面 ----------
+  html(S) {
+    const M = HAND234.M, first = !((G.stats && G.stats.hand234) >= 3);
+    const bars = S.bars.map((b, i) => `<button class="hd234-bar" data-act="forge234Sel" data-i="${i}"><b>${b.n}</b><span class="hd234-tr"><i class="hd234-near"></i><i class="hd234-ok"></i><i class="hd234-fill"></i><span class="hd234-mk"></span></span><small></small></button>`).join('');
+    const mv = Object.keys(M).map((m) => `<button class="btn" data-act="forge234Hit" data-m="${m}">${M[m].n}</button>`).join('');
+    return `<h2>${S.re ? '重鍛' : '打造'}「${U.esc(S.d.name)}」</h2><div class="hd234">
+      <div class="fg217-scene hd234-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><p class="hd234-say" aria-live="polite" hidden></p></div>
+      <div class="hd234-ctl">
+        <div class="hd234-top"><span class="hd234-heat">火色<span class="hd234-pips" aria-hidden="true">${'<i></i>'.repeat(HAND234.TOP)}</span><b></b></span><span class="hd234-left">還能敲 <b></b> 下</span></div>
+        <div class="hd234-bars">${bars}</div>
+        <div class="hd234-mv">${mv}<button class="btn hd234-fan" data-act="forge234Hit" data-m="fan">添火</button></div>
+        <button class="btn hd234-art" data-act="forge234Hit" data-m="art"><b>絕活「${S.art.name}」</b><small></small></button>
+        ${first ? '<p class="hint hd234-hint">把每一處敲到綠色的地方就停手。鐵燒得亮紅的時候最好敲，太黃會敲歪，暗了敲不動。添火也要花一下的工夫。</p>' : ''}
+        <p class="hd234-rate">現在淬火，成功率 <b></b><span></span></p>
+      </div></div>`;
+  },
+  // 照現在的數字更新畫面（不重畫整個視窗，條子才會慢慢長）
+  ui(S) {
+    const q = (s) => S.box.querySelector(s), H = Hand234.heat(S), hc = Forge217.HEAT[H.c], good = Hand234.allGood(S), dis = (b, why) => { if (why) { b.setAttribute('aria-disabled', 'true'); b.dataset.why = why; } else { b.removeAttribute('aria-disabled'); delete b.dataset.why; } };
+    S.box.style.setProperty('--hot', hc);
+    S.box.querySelectorAll('.hd234-pips i').forEach((x, i) => x.classList.toggle('on', i < Math.round(S.heat)));
+    q('.hd234-heat > b').textContent = H.n + (S.calm > 0 ? `・${S.calm} 錘內不會變小` : '');
+    q('.hd234-left > b').textContent = S.hits; q('.hd234-left').classList.toggle('low', S.hits <= 2);
+    const W = (q('.hd234-tr').offsetWidth || 220), gap = 14 / W * 100;
+    S.box.querySelectorAll('.hd234-bar').forEach((el, i) => {
+      const b = S.bars[i], z = Hand234.zone(b), on = i === S.sel && !good && S.hits > 0, set = (c, l, r) => { const x = el.querySelector(c); x.style.left = `${Math.max(0, l)}%`; x.style.width = `${Math.min(100, r) - Math.max(0, l)}%`; };
+      el.className = `hd234-bar z${z}${on ? ' on' : ''}`; el.setAttribute('aria-pressed', on);
+      set('.hd234-near', b.c - b.h * 2.2, b.c + b.h * 1.8); set('.hd234-ok', b.c - b.h, b.c + b.h);
+      el.querySelector('.hd234-fill').style.width = `${b.v}%`;
+      el.querySelector('small').textContent = b.v ? HAND234.ZN[z] : '還沒敲';
+      let at = -99;
+      el.querySelector('.hd234-mk').innerHTML = !on ? '' : Object.values(HAND234.M).map((M, j) => {
+        const [a, p, e] = Hand234.power(S, M.p, M.r), l = Math.min(97, b.v + a), r = Math.min(100, b.v + e); at = Math.min(97, Math.max(at + gap, b.v + p));
+        return `<u class="m${j}" style="left:${l}%;width:${Math.max(1, r - l)}%"></u><em style="left:${at}%">${M.s}</em>`;
+      }).join('');
+    });
+    S.box.querySelectorAll('[data-act="forge234Hit"]').forEach((b) => dis(b, Hand234.why(S, b.dataset.m)));
+    q('.hd234-art small').textContent = `${S.art.d}${S.sure > 0 ? `（還有 ${S.sure} 錘）` : S.uses > 1 ? `（還能用 ${S.uses} 次）` : S.uses < 1 ? '（用過了）' : ''}`;
+    const r = Hand234.result(S), p = Forge.handRate(S.p, r), done = good || S.hits <= 0;
+    q('.hd234-rate > b').textContent = `${p}%`; q('.hd234-rate').className = `hd234-rate${p >= S.p ? ' hi' : ''}`;
+    const tag = q('.hd234-rate > span'); const good2 = S.re ? (r.q === 2 ? '礦石只用一半' : '') : FORGE130.Q_N[r.q];   // 重鍛沒有做工，打得一點毛病都沒有的話省礦石
+    tag.className = good2 ? `tr130 q234 q${r.q}` : ''; tag.textContent = good2 || `（一口氣打完是 ${S.p}%）`;
+    const [bk, en] = S.box.querySelectorAll('.modal-btns button');
+    dis(bk, S.n ? '已經動手了，打完再走。' : ''); dis(en, !done && S.bars.some((b) => !b.v) ? '還有地方沒敲到。' : '');
+    en.classList.toggle('hd234-now', done);
+  },
+  // 冶煉師的姿勢：S.anim 是剛才按的那一下
+  pose(S) {
+    const P = Forge217.POSE, A = S.anim, t = A && !S.fast ? (performance.now() - A.at) / 1000 : 99, H = HAND234.HIT; let p = P.look, y = 0;
+    if (A && A.m === 'fan') p = t < 0.5 ? P.lift : P.look;
+    else if (A && t < H + (A.n - 1) * 0.14 + 0.24) {
+      const i = Math.max(0, Math.min(A.n - 1, Math.floor((t - H + 0.07) / 0.14))), u = t - H - i * 0.14;   // u：離這一下敲到還有多久
+      p = u < -0.07 ? (A.m === 'light' ? P.lift : P.up) : u < 0 ? P.swing : u < 0.07 ? P.hit : u < 0.14 ? P.back : P.lift;
+      if (A.m === 'heavy' && u < 0) y = -Math.round(4 * Math.sin(Math.min(1, t / H) * Math.PI));   // 重敲跳起來
+    }
+    return Object.assign({ x: 0, y: 0 }, p, { y: y + (p.y || 0) });
+  },
+  step(S, dt) {
+    S.t += dt; S.shake = Math.max(0, S.shake - dt * 14); S.flash = Math.max(0, S.flash - dt); S.fan = Math.max(0, (S.fan || 0) - dt);
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 150 * dt; }
+    S.parts = S.parts.filter((p) => p.t < p.d);
+  },
+  draw(S) {
+    const g = S.g, t = S.t, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c); if (!g) return;
+    g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
+    try {
+      if (S.shake > 0.3) g.translate(0, Math.round(S.shake) % 2 ? 1 : 0);
+      g.drawImage(Forge217.room(), 0, 0);
+      const f = Math.floor(t * 9), hi = 0.35 + S.heat * 0.1 + (S.fan ? 0.45 : 0);   // 爐火跟著火色
+      r(87, 46, 21, 9, '#a8300e'); for (let i = 0; i < 7; i++) { const h = (3 + ((f * 5 + i * 7) % 6)) * hi; r(87 + i * 3, 52 - h, 3, h + 2, '#f06a1c'); r(88 + i * 3, 53 - h * 0.6, 1, h * 0.6 + 1, '#ffd060'); }
+      BGX.glow(g, 97, 46, 16 + S.heat * 2, '#ff7a28', 0.14 + 0.03 * S.heat + 0.04 * Math.sin(t * 9));
+      Forge217.man(g, S, () => { Forge217.anvil(g, S); Hand234.piece(g, S, r); });
+      if (S.flash) { r(54, 51, 17, 1, '#fff6d0'); r(62, 44, 1, 14, '#fff6d0'); r(59, 49, 7, 5, '#fffbe8'); for (const [x, y] of [[57, 46], [67, 46], [58, 55], [68, 55]]) r(x, y, 1, 1, '#ffd060'); }
+      for (const p of S.parts) { if (p.t < 0) continue; const k = p.t / p.d; r(p.x, p.y, 1, 1, k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a'); }
+    } catch (e) { Dbg.err(e, 'v234forge'); } finally { g.restore(); }
+  },
+  // 鐵砧上的鐵：顏色照火色，敲得差不多了就看得出是那件裝備
+  piece(g, S, r) {
+    const c = S.heat >= 8 ? 0 : S.heat >= 7 ? 1 : S.heat >= 4 ? 2 : S.heat >= 3 ? 3 : S.heat >= 2 ? 4 : 5, HT = Forge217.HEAT, done = S.bars.reduce((t, b) => t + Math.min(1, b.v / (b.c - b.h)), 0) / S.bars.length;
+    if (S.hot && (S.re || done >= 0.62)) g.drawImage(S.hot[c], 0, 0, 16, 16, 53, 48, 18, 9);
+    else { const w = done < 0.3 ? 15 : 21, h = done < 0.3 ? 5 : 3; r(62 - w / 2, 57 - h, w, h, HT[c]); r(62 - w / 2, 57 - h, w, 1, HT[Math.max(0, c - 1)]); r(62 - w / 2, 56, w, 1, HT[Math.min(5, c + 1)]); }
+    BGX.glow(g, 62, 53, 15 + (S.flash ? 8 : 0), '#ff9a34', 0.08 + 0.04 * S.heat);
+    if (Hand234.allGood(S)) for (let i = 0; i < 3; i++) { const k = (S.t * 0.8 + i / 3) % 1; if (k > 0.45) continue; const x = 54 + ((i * 7 + Math.floor(S.t * 0.8 + i / 3) * 5) % 17), y = 45 + (i * 3) % 8; r(x, y, 1, 1, '#ffffff'); if (k > 0.1 && k < 0.35) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); } }
+  },
+};
+if (typeof window !== 'undefined') window.Hand234 = Hand234;
+if (typeof document !== 'undefined') Boot.onLoad(() => {
+  UI.onAct(['forge234Hit', 'forge234Sel'], function (a, ds) {
+    if (typeof Synth !== 'undefined') Synth.actSounded = true;   // 敲下去有自己的聲音，不要再加點擊聲
+    const S = Hand234.cur; if (!S) return;
+    if (a === 'forge234Hit') { Hand234.go(ds.m); return; }
+    S.sel = +ds.i; S.next = null; Synth.sfx('ui_page'); Hand234.ui(S);
+  }, 'inn-06.js');
+});

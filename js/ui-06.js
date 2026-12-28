@@ -999,7 +999,7 @@ const Play140 = (function () {
   const kindOf = (s) => { for (const [rx, k] of KIND) if (rx.test(s || '')) return k; return null; };
   const NEG = /(不|沒|別|沒有|不要|不會|不敢|不肯|不想)$/;
   const ME = /(你|妳|\{P\})/;
-  const SMITH149 = ['tie', 'xiefu', 'aishan'];   // v149：會打鐵的人（Smith130 的三位冶煉師）
+  const SMITH149 = ['tie', 'shan', 'aishan', 'xiefu'];   // v149：會打鐵的人（v234：三位各擅長一類的，加上謝夫）
   const GESTURE = [
     // —— 手上 ——
     // v149：練劍、舞劍、一招練了幾遍：練一整套（practice）；拔劍、揮一劍：揮一下（slash）

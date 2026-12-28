@@ -3712,7 +3712,8 @@ const Forge217 = {
   rr(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
   // o：{ re: 重鍛, ok, who, k: w/a/t, d: 那件裝備, img: 圖示的 <img…>, tier, used, back, more, what, vid, again: 再打一次, home: 回打造視窗 }
   async show(o) {
-    const S = Forge217.cur = Object.assign({ t: 0, last: 0, parts: [], hits: 0, shake: 0, done: false }, o);
+    const S = Forge217.cur = Object.assign({ t: 0, t0: 0, last: 0, parts: [], hits: 0, shake: 0, done: false }, o);
+    if (S.hand) { S.t = S.t0 = Forge217.T.hit[2] - 0.2; S.hits = 2; }   // v234：一錘一錘打完的，只演最後一鎚和淬水
     UI.modal(Forge217.html(S), Forge217.btns(S), { noClose: true, cls: `fg217-mod play ${S.ok ? 'ok' : 'bad'}` });
     const cv = document.querySelector('#modal .fg217-cv'); if (!cv) return;
     S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
@@ -3749,7 +3750,7 @@ const Forge217 = {
   own(S) { const Q = SMITH229[S.who] || SMITH229.player; return S.ok ? Q.ok : Q.bad; },
   end(S) { return S.ok ? Forge217.T.end : Forge217.T.gag + Forge217.own(S).d; },
   skip() { const S = Forge217.cur; if (!S || S.done) return; S.parts = []; S.hits = 3; S.shake = 0; S.t = Forge217.end(S); Forge217.finish(S); },
-  tap(e) { e.preventDefault(); e.stopPropagation(); if (Forge217.cur.t > 0.25) Forge217.skip(); },   // 剛跳出來的那一下是按「打造」連點到的，不算
+  tap(e) { e.preventDefault(); e.stopPropagation(); if (Forge217.cur.t - Forge217.cur.t0 > 0.25) Forge217.skip(); },   // 剛跳出來的那一下是按「打造」連點到的，不算
   spark(S, n, x, y) {
     for (let i = 0; i < n; i++) { const a = -Math.PI * (0.08 + Math.random() * 0.84), v = 26 + Math.random() * 58; S.parts.push({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.28 + Math.random() * 0.34 }); }
   },
@@ -3759,6 +3760,7 @@ const Forge217 = {
     while (S.hits < 3 && S.t >= T.hit[S.hits]) {
       S.hits++; S.shake = S.hits; S.flash = 0.09;
       if (S.hits === 1) Act180.done(S.ok ? 'in_forge' : 'in_forgefail', 1, 0, !S.ok);   // 三鎚是同一個聲音，對著 T.hit
+      else if (S.hits === 3 && S.hand) Act180.done(S.ok ? 'in_quench' : 'in_quenchbad', 1, 0, !S.ok);
       if (S.ok || S.hits < 3) Forge217.spark(S, 10 + S.hits * 7 + (S.ok && S.hits === 3 ? S.tier * 3 : 0), 62, 52);
       else Forge217.spark(S, 5, 62, 52);
     }
@@ -3808,6 +3810,7 @@ const Forge217 = {
     sad: { m: 'wind', h: [12, 10], a: 90, l: [2, 13], shut: 1 },   // 拄著錘子低頭
   },
   pose(S) {
+    if (S.pose) return S.pose(S);   // v234：一錘一錘打的時候自己決定姿勢（Hand234.pose）
     const T = Forge217.T, H = T.hit, t = S.t, P = Forge217.POSE; let p = t < 0.14 ? P.ready : P.up, x = 0, y = 0;
     for (const h of H) if (t >= h - 0.07) p = t < h ? P.swing : t < h + 0.09 ? P.hit : t < h + 0.14 ? P.back : t < h + 0.19 ? P.lift : P.up;
     if (t >= H[2] - 0.17 && t < H[2]) y = -Math.round(4 * Math.sin((t - H[2] + 0.17) / 0.17 * Math.PI));   // 第三鎚跳起來敲
@@ -3935,7 +3938,7 @@ const Forge217 = {
         ${Shop39.rows(Forge217.slot(S.k), S.d, '')}${S.more.map((x) => `<p class="fg217-m">${U.esc(x)}</p>`).join('')}`
       : `<p class="fg217-by">${say}</p><div class="fg217-n"><b>${nm}</b></div>
         <div class="fg217-u"><i>用掉了</i>${S.used.map(([k, n]) => `<span>${k === 'money' ? '' : Forge.icon(k)}${k === 'money' ? `${U.n(n)} 文` : `${Forge.name(k)} ${n}`}</span>`).join('')}</div>
-        ${S.back ? '<p class="fg217-m">還好礦石一塊都沒少</p>' : ''}${S.re ? '<p class="fg217-m">裝備沒有壞</p>' : ''}<p class="fg217-h">${S.p > S.p0 ? '下次會更有把握，成功率' : '這次運氣不好，成功率還是'} <b>${S.p}%</b></p>`;
+        ${S.back ? '<p class="fg217-m">還好礦石一塊都沒少</p>' : ''}${S.re ? '<p class="fg217-m">裝備沒有壞</p>' : ''}${S.up ? `<p class="fg217-m">${U.esc(S.up)}</p>` : ''}<p class="fg217-h">${S.p > S.p0 ? '下次會更有把握，成功率' : '這次運氣不好，成功率還是'} <b>${S.p}%</b></p>`;
     return `<div class="fg217-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><div class="fg217-rib"><b>${w}${S.ok ? '成功' : '失敗'}</b></div></div><div class="fg217-low"><div class="fg217-res" aria-live="polite">${res}</div><p class="fg217-wait">${wn}正在${S.re ? '重鍛' : '打'}「${U.esc(S.base || S.d.name)}」<small>點一下直接看結果</small></p></div>`;
   },
   close(fn) { return () => { Forge217.cur = null; cancelAnimationFrame(Forge217.raf); UI.closeModal(); if (fn) fn(); }; },

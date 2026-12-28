@@ -911,7 +911,8 @@ const Gear105 = {
     if (!d) return '';
     const fx = d.fx105, up = d.up105 || {};
     const t = (fx ? Object.keys(fx).map(k => Gear105.fxTag(k, fx[k], fx, up[k])).join('') : '') + (d.tag130 || '');
-    return t || d.note105 || '';
+    const q = d.q234 && typeof FORGE130 !== 'undefined' ? `<span class="tr130 q234 q${d.q234}" data-tip="${FORGE130.Q_SAY[d.q234]}">${FORGE130.Q_N[d.q234]}</span>` : '';   // v234：冶煉的做工
+    return q + (t || d.note105 || '');
   },
 
   // ---------- 出手這一邊 ----------

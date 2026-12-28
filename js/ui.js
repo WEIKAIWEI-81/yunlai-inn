@@ -1473,7 +1473,7 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
   UI.tap = T;
 }, true);
 // 買完馬上換成下一件（或下一級）的按鈕：連按兩下時，第二下不要把下一件也買了。el 有值才是真的有人按
-UI.ONCE = ['buyScroll', 'buyTool', 'buyOnly', 'buyDecor', 'buildRoom', 'upgrade', 'skUp', 'forge130Up', 'forge111Go', 'forge131Go', 'buyWeapon', 'buyTrinket', 'buyArmor'];
+UI.ONCE = ['buyScroll', 'buyTool', 'buyOnly', 'buyDecor', 'buildRoom', 'upgrade', 'skUp', 'forge130Up', 'forge111Go', 'forge131Go', 'forge234Go', 'buyWeapon', 'buyTrinket', 'buyArmor'];
 UI.onceT = -1e9;
 UI.act = function (a, ds, el) {
   if (el && UI.ONCE.includes(a)) {
