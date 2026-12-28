@@ -3699,8 +3699,9 @@ if (typeof window !== 'undefined') Object.assign(window, { Auto217, Menu217, Wea
 //    失敗：第三鎚敲裂，斷成兩截，冒黑煙。重鍛失敗裝備不會壞，只是冷掉
 //  ・動畫播的時候點一下就直接看結果。成功以後按「選人裝備」接著點頭像（Wear217.ask）；失敗可以「再打一次」（同一位冶煉師、同一種副材料）
 //  ・結果早就算好了（Forge.make／reforge），這裡只演出來；畫面 114×72 點，放大三、四倍
+//  ・v229：裝備升起來以後的慶祝、敲裂以後的反應，每位冶煉師各有自己的一段（SMITH229，在這支檔案的最後面）
 const Forge217 = {
-  T: { hit: [0.5, 0.84, 1.16], cool: 1.5, rise: 1.95, end: 2.35 },   // 秒：三鎚落下、淬水（失敗是裂開）、升起來、結束
+  T: { hit: [0.5, 0.84, 1.16], cool: 1.5, rise: 1.95, end: 2.35, gag: 2.1 },   // 秒：三鎚落下、淬水（失敗是裂開）、升起來、結束、失敗的橋段開始
   HEAT: ['#fff4c8', '#ffd460', '#ff9a34', '#e0521c', '#94301a', '#4c2c26'],   // 燒紅的顏色：白熱到快冷掉
   cur: null, raf: 0,
   rr(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
@@ -3734,12 +3735,15 @@ const Forge217 = {
   playing() { const S = Forge217.cur; return !!S && !S.done && !!document.querySelector('#modal .fg217-mod'); },
   // 動畫播完（或點一下跳過）：字和按鈕出來
   finish(S) {
-    if (S.done) return; S.done = true; S.t = Math.max(S.t, Forge217.T.end);
+    if (S.done) return; S.done = true; S.t = Math.max(S.t, Forge217.end(S));
     const box = document.querySelector('#modal .fg217-mod'); if (!box) return;
     box.classList.remove('play');
     if (S.ok) Synth.sfx('fanfare');
   },
-  skip() { const S = Forge217.cur; if (!S || S.done) return; S.parts = []; S.hits = 3; S.shake = 0; S.t = Forge217.T.end; Forge217.finish(S); },
+  // 這位冶煉師自己的那一段（[v229forge]）；end 是整段演完的時間
+  own(S) { const Q = SMITH229[S.who] || SMITH229.player; return S.ok ? Q.ok : Q.bad; },
+  end(S) { return S.ok ? Forge217.T.end : Forge217.T.gag + Forge217.own(S).d; },
+  skip() { const S = Forge217.cur; if (!S || S.done) return; S.parts = []; S.hits = 3; S.shake = 0; S.t = Forge217.end(S); Forge217.finish(S); },
   tap(e) { e.preventDefault(); e.stopPropagation(); if (Forge217.cur.t > 0.25) Forge217.skip(); },   // 剛跳出來的那一下是按「打造」連點到的，不算
   spark(S, n, x, y) {
     for (let i = 0; i < n; i++) { const a = -Math.PI * (0.08 + Math.random() * 0.84), v = 26 + Math.random() * 58; S.parts.push({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.28 + Math.random() * 0.34 }); }
@@ -3755,10 +3759,13 @@ const Forge217 = {
     }
     S.flash = Math.max(0, (S.flash || 0) - dt);
     if (t0 < T.cool && S.t >= T.cool) Forge217.smoke(S, S.ok ? 20 : 14, 62, 52, S.ok ? '#eef4f4' : '#4a4644');
-    if (S.done && !S.ok && Math.random() < dt * 5) Forge217.smoke(S, 1, 62, 50, '#6a6664');
-    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 's') p.vy += 150 * dt; else p.r += dt * 2; }
+    const Q = Forge217.own(S), q0 = S.ok ? T.rise : T.gag, u0 = t0 - q0, u = S.t - q0;
+    for (const [q, n, v] of Q.snd || []) if (u0 < q && u >= q) Act180.say(n, v || 1);
+    for (const [q, f] of Q.at || []) if (u0 < q && u >= q) f(S);
+    if (S.done && !S.ok && !Q.clean && Math.random() < dt * 5) Forge217.smoke(S, 1, 62, 50, '#6a6664');
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 's' || p.g) p.vy += (p.g || 150) * dt; else p.r += dt * 2; }
     S.parts = S.parts.filter((p) => p.t < p.d);
-    if (!S.done && S.t >= T.end) Forge217.finish(S);
+    if (!S.done && S.t >= Forge217.end(S)) Forge217.finish(S);
   },
   // ---------- 畫 ----------
   BRICK: null,
@@ -3793,8 +3800,6 @@ const Forge217 = {
     back: { m: 'act', h: [11, 9], a: -22, l: [1, 12] },
     lift: { m: 'idle', h: [10, 7], a: -90, l: [2, 12] },
     look: { m: 'idle', h: [11, 13], a: -45, l: [2, 13] },
-    cheer: { m: 'idle', h: [12, 11], a: 90, l: [1, 7] },   // 錘子拄在地上，另一隻手舉起來
-    cheer2: { m: 'idle', h: [12, 11], a: 90, l: [0, 8] },
     sad: { m: 'wind', h: [12, 10], a: 90, l: [2, 13], shut: 1 },   // 拄著錘子低頭
   },
   pose(S) {
@@ -3804,7 +3809,6 @@ const Forge217 = {
     if (t >= H[2] + 0.12) p = P.back;
     if (S.ok) {
       if (t >= T.cool) p = P.look;
-      if (t >= T.rise) { const u = Math.min(1, (t - T.rise) / 0.24); p = Math.floor(t * 2.2) % 2 ? P.cheer : P.cheer2; x = -Math.round(u * 4); y = -Math.round(3 * Math.sin(u * Math.PI)); }   // 退開一步，跳一下舉手
     } else if (t >= T.cool + 0.06) { p = P.sad; x = -Math.min(3, Math.floor((t - T.cool) * 12)); }
     return Object.assign({ x: 0, y: 0 }, p, { x: x, y: y + (p.y || 0) });
   },
@@ -3839,13 +3843,13 @@ const Forge217 = {
     Pose39.paint(g, ops, 'b', AX, AY, k);
   },
   // 光芒：十二道，顏色是那一階的；轉的時候一格一格轉
-  rays(g, S, cx, cy, a) {
+  rays(g, S, cx, cy, a, R = 52) {
     const c = (TIERS[S.tier] || TIERS[1]).color, off = Math.floor(S.t * 6) * 0.052;
     g.fillStyle = PX.shade(c, 0.25);
     for (let y = 0; y < 72; y++) for (let x = 0; x < 114; x++) {
-      const dx = x - cx, dy = (y - cy) * 1.05, r = Math.hypot(dx, dy); if (r < 9 || r > 52) continue;
+      const dx = x - cx, dy = (y - cy) * 1.05, r = Math.hypot(dx, dy); if (r < 9 || r > R) continue;
       const k = (((Math.atan2(dy, dx) + off) / (Math.PI * 2) * 12) % 1 + 1) % 1; if (k > 0.42) continue;
-      if (r > 34 && (x + y) % 2) continue;   // 外圈用網點淡掉
+      if (r > R - 18 && (x + y) % 2) continue;   // 外圈用網點淡掉
       g.globalAlpha = a * (r < 22 ? 0.75 : 0.5); g.fillRect(x, y, 1, 1);
     }
     g.globalAlpha = 1;
@@ -3855,7 +3859,7 @@ const Forge217 = {
     const T = Forge217.T, t = S.t, n = S.hits, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c);
     r(53, 65, 18, 5, '#5a3c26'); r(53, 65, 18, 1, '#7c5636'); r(57, 66, 1, 4, '#452c1b'); r(65, 66, 1, 4, '#452c1b'); r(50, 70, 24, 1, '#160e0b');
     r(46, 57, 32, 3, '#70707c'); r(46, 57, 32, 1, '#b4b4c2'); r(76, 58, 5, 1, '#70707c'); r(76, 57, 5, 1, '#b4b4c2'); r(51, 60, 22, 1, '#50505c'); r(56, 61, 12, 2, '#464650'); r(52, 63, 20, 2, '#5c5c68'); r(52, 63, 20, 1, '#7a7a88');
-    if (S.ok && t >= T.rise) return;
+    if ((S.ok && t >= T.rise) || S.hide) return;
     const lie = (im, h) => { if (im) g.drawImage(im, 0, 0, 16, 16, 53, 57 - h, 18, h); };
     if (dead) {
       const cool = sg(T.cool, T.cool + 0.6), im = S.hot[Math.min(5, 3 + Math.floor(cool * 3))];
@@ -3875,34 +3879,45 @@ const Forge217 = {
   draw(S) {
     const g = S.g, T = Forge217.T, t = S.t, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c); if (!g) return;
     const sg = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), dead = !S.ok && t >= T.cool, up = S.ok ? sg(T.rise, T.end - 0.05) : 0;
+    const Q = Forge217.own(S), u = t - (S.ok ? T.rise : T.gag), act = u >= 0, C = Cook228;   // act：輪到這位冶煉師自己的那一段
+    S.hide = act && !!Q.hide && Q.hide(u); S.off = null;
     g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
     try {
       if (S.shake > 0.3) g.translate(0, Math.round(S.shake) % 2 ? 1 : 0);
+      if (act && Q.tilt) { g.drawImage(Forge217.room(), 0, 0); g.translate(57, 60); g.rotate(Q.tilt(u)); g.translate(-57, -60); }
       g.drawImage(Forge217.room(), 0, 0);
       // 爐火
-      const f = Math.floor(t * 9), hi = dead ? 0.45 : 1;
+      const f = Math.floor(t * 9), hi = (dead ? 0.45 : 1) * (act && Q.fire ? Q.fire(u) : 1);
       r(87, 46, 21, 9, '#a8300e'); for (let i = 0; i < 7; i++) { const h = (3 + ((f * 5 + i * 7) % 6)) * hi; r(87 + i * 3, 52 - h, 3, h + 2, '#f06a1c'); r(88 + i * 3, 53 - h * 0.6, 1, h * 0.6 + 1, '#ffd060'); }
-      BGX.glow(g, 97, 46, dead ? 20 : 30, '#ff7a28', dead ? 0.16 : 0.34 + 0.05 * Math.sin(t * 9));
-      if (!up) Forge217.man(g, S, () => Forge217.anvil(g, S, sg, dead)); else Forge217.anvil(g, S, sg, dead);
+      if (hi) BGX.glow(g, 97, 46, dead ? 20 : 30, '#ff7a28', dead ? 0.16 : 0.34 + 0.05 * Math.sin(t * 9));
+      const anv = () => Forge217.anvil(g, S, sg, dead);
+      if (!act) Forge217.man(g, S, anv);
+      else if (S.ok) { if (!Q.anvil) anv(); }
+      else { g.globalAlpha = 0.3; r(-6, -6, 126, 84, '#0c1018'); g.globalAlpha = 1; if (Q.back) Q.back(g, S, u, C); if (Q.p) C.who(g, S, S.who, Object.assign({ x: 20 }, Q.p(u, S))); if (Q.anvil) Q.anvil(g, S, u, anv); else anv(); }
       if (S.flash) { r(54, 51, 17, 1, '#fff6d0'); r(62, 44, 1, 14, '#fff6d0'); r(59, 49, 7, 5, '#fffbe8'); for (const [x, y] of [[57, 46], [67, 46], [58, 55], [68, 55]]) r(x, y, 1, 1, '#ffd060'); }
       if (dead) {
-        g.globalAlpha = 0.3 * sg(T.cool, T.cool + 0.4); r(0, -1, 114, 74, '#0c1018'); g.globalAlpha = 1;   // 火光弱了，房間暗下來
-        if (t > T.cool + 0.45) { const y = 33 + Math.min(3, Math.floor((t - T.cool - 0.45) * 5)) * 2; r(42, y, 4, 4, '#8cc4dc'); r(42, y - 2, 2, 2, '#c8e8f4'); }   // 一滴汗
+        if (!act) { g.globalAlpha = 0.3 * sg(T.cool, T.cool + 0.4); r(0, -1, 114, 74, '#0c1018'); g.globalAlpha = 1; }   // 火光弱了，房間暗下來（演自己那一段的時候只有後面的房間暗）
+        if (t > T.cool + 0.45 && !act) { const y = 33 + Math.min(3, Math.floor((t - T.cool - 0.45) * 5)) * 2; r(42, y, 4, 4, '#8cc4dc'); r(42, y - 2, 2, 2, '#c8e8f4'); }   // 一滴汗
       }
-      if (dead && S.off) S.off[2](8, S.off[0], S.off[1]);
+      if (dead && S.off) S.off[2](8, S.off[0], S.off[1] + (act && Q.half ? Q.half(u) : 0));
+      if (dead && act && Q.front) Q.front(g, S, u, C);
       // 升起來：房間暗下去，後面是光，冶煉師在旁邊舉手
       if (up) {
         g.globalAlpha = 0.62 * up; r(0, -1, 114, 74, '#140a06'); g.globalAlpha = 1;
         const cx = 62 + up * 16, cy = 53 - up * 28, big = up < 0.35 ? 1 : 2, z = 16 * big + (up > 0.35 && up < 0.7 ? 3 : 0);
         Forge217.rays(g, S, 78, 25, up);
-        Forge217.man(g, S);
+        if (Q.back) Q.back(g, S, u, C);
+        C.who(g, S, S.who, Object.assign({ x: 26 - Math.round(up * 8), y: 65 - Math.round(3 * Math.sin(up * Math.PI)) }, Q.p(u, S)));
+        if (Q.anvil) Q.anvil(g, S, u, anv);
         BGX.glow(g, cx, cy, 20 + up * 6, PX.shade((TIERS[S.tier] || TIERS[1]).color, 0.45), 0.6 * up);
         g.drawImage(S.cold, 0, 0, 16, 16, Math.round(cx - z / 2), Math.round(cy - z / 2 + (S.done ? Math.sin(t * 2.4) : 0)), z, z);
         const N = 3 + S.tier; for (let i = 0; i < N; i++) { const k = (t * 0.9 + i * 0.618) % 1, a = i * 2.4 + Math.floor(t * 0.9 + i * 0.618) * 1.7, x = 78 + Math.cos(a) * (21 + (i % 3) * 5), y = 25 + Math.sin(a) * (14 + (i % 2) * 5); if (k > 0.5) continue; r(x, y, 1, 1, '#ffffff'); if (k > 0.12 && k < 0.38) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); r(x, y, 1, 1, '#ffffff'); } }
+        if (Q.front) Q.front(g, S, u, C);
       }
       for (const p of S.parts) {
         if (p.t < 0) continue; const k = p.t / p.d;
         if (p.k === 's') r(p.x, p.y, 1, 1, k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a');
+        else if (p.k === 'b') r(p.x, p.y, p.s, p.s, p.c);
         else { g.globalAlpha = 0.55 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; }
       }
     } catch (e) { Dbg.err(e, 'v217forge'); } finally { g.restore(); }
@@ -3910,10 +3925,10 @@ const Forge217 = {
   // ---------- 字和按鈕 ----------
   slot(k) { return { w: 'weapon', a: 'armor', t: 'trinket' }[k]; },
   html(S) {
-    const wn = Auto217.name(S.who), nm = U.esc(S.d.name), w = S.re ? '重鍛' : '打造';
-    const res = S.ok ? `<p class="fg217-by">${wn}${S.re ? '重鍛好了' : '打好了'}</p><div class="fg217-n"><b>${nm}</b>${Tier.badge(S.tier)}</div>
+    const wn = Auto217.name(S.who), nm = U.esc(S.d.name), w = S.re ? '重鍛' : '打造', say = U.esc(Gender.tx(Forge217.own(S).line, 'narr'));
+    const res = S.ok ? `<p class="fg217-by">${say}</p><div class="fg217-n"><b>${nm}</b>${Tier.badge(S.tier)}</div>
         ${Shop39.rows(Forge217.slot(S.k), S.d, '')}${S.more.map((x) => `<p class="fg217-m">${U.esc(x)}</p>`).join('')}`
-      : `<p class="fg217-by">${wn}沒能${S.re ? '重鍛好' : '打成'}</p><div class="fg217-n"><b>${nm}</b></div>
+      : `<p class="fg217-by">${say}</p><div class="fg217-n"><b>${nm}</b></div>
         <div class="fg217-u"><i>用掉了</i>${S.used.map(([k, n]) => `<span>${k === 'money' ? '' : Forge.icon(k)}${k === 'money' ? `${U.n(n)} 文` : `${Forge.name(k)} ${n}`}</span>`).join('')}</div>
         ${S.back ? '<p class="fg217-m">還好礦石一塊都沒少</p>' : ''}${S.re ? '<p class="fg217-m">裝備沒有壞</p>' : ''}<p class="fg217-h">${S.p > S.p0 ? '下次會更有把握，成功率' : '這次運氣不好，成功率還是'} <b>${S.p}%</b></p>`;
     return `<div class="fg217-scene"><canvas class="fg217-cv" width="114" height="72" aria-hidden="true"></canvas><div class="fg217-rib"><b>${w}${S.ok ? '成功' : '失敗'}</b></div></div><div class="fg217-low"><div class="fg217-res" aria-live="polite">${res}</div><p class="fg217-wait">${wn}正在${S.re ? '重鍛' : '打'}「${U.esc(S.base || S.d.name)}」<small>點一下直接看結果</small></p></div>`;
@@ -4027,10 +4042,13 @@ Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.keep22
 //  ・研發頁按「試做」（ui.js 的 UI.doResearch）、製藥頁的試配和「配藥」（ui-04 的 Brew49.done）都走這裡；沒用掉材料的（材料不夠、配法放錯頁）不演
 //  ・小人、手臂、發光、火星、冒煙沿用打造動畫（[v217forge] 的 Forge217、Pose39 放大兩倍），畫面一樣 114×72 點；點一下直接看結果
 //  ・失敗的橋段在 GAG：cond 是演得了的條件（那個人在店裡、材料裡有辣的），line 是結果頁上那句話。剛演過的兩段先不演。
+//    v229（同一天「再加上更多失敗動畫」）：研發 26 段、製藥 18 段；動物、齒輪、蘑菇這些小東西也給打造的橋段（[v229forge]）用
 //    還少一味、太雜這類提示照樣寫在結果頁；純笑話的那幾句換成橋段自己的話，手札和製作頁記的也是同一句
+//  ・成功的橋段在 CHEER（v231，作者 2026-12-28「製藥跟研發成功也加成功動畫」）：研發 27 段、製藥 17 段。菜（藥）升起來以後放在灶上，演 d 秒才出結果；
+//    平常照方配藥不多等，結果頁先出來，橋段在上面繼續演。做出早就會的菜不演
 const Cook228 = {
   T: { res: 1.75, rise: 1.8, end: 2.3, gag: 2.05 },   // 秒：揭曉、升起來、成功的結束、失敗的橋段開始
-  cur: null, raf: 0, last: [], cp: null, hand: null,
+  cur: null, raf: 0, last: [], lastOk: [], cp: null, hand: null,
   rr(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
   here(id) { return State.joined().includes(id) && State.available(id); },
   // ---------- 開始 ----------
@@ -4043,7 +4061,7 @@ const Cook228 = {
       // 學會新菜、新藥方的卡片跟這裡寫的一樣，只留這一個
       const nm = brew ? POTIONS[S.id] && POTIONS[S.id].name : null;
       Fanfare.q = Fanfare.q.filter((x) => !(x.o.kind === 'dish' && x.o.rid === S.id) && !(brew && x.o.kind === 'brew' && x.o.name === nm));
-      return S;
+      return S.ok || S.brew ? Cook228.glad(S) : S;
     }
     S.near = /少了一味|藥性不足|名菜/.test(m); S.hint = S.near || /太雜|相沖/.test(m) ? m : '';
     S.gag = Cook228.pick(S);
@@ -4052,18 +4070,20 @@ const Cook228 = {
     return S;
   },
   match(ids, brew) { const set = [...new Set(ids)].sort().join(','), x = (brew ? BREWS : RECIPES).find((r) => Object.keys(r.ing).sort().join(',') === set); return x ? x.id : null; },
-  pick(S) {
-    const all = Object.keys(Cook228.GAG).filter((k) => { const q = Cook228.GAG[k]; return !!q.brew === S.brew && !!q.near === !!S.near && (!q.cond || q.cond(S)); });
-    const L = all.filter((k) => !Cook228.last.includes(k)), k = U.pick(L.length ? L : all);
-    Cook228.last = [k, ...Cook228.last].slice(0, 2);
+  // 挑一段：剛演過的先不演（失敗記兩段、成功記三段）
+  pick(S, B = Cook228.GAG, key = 'last', n = 2) {
+    const all = Object.keys(B).filter((k) => { const q = B[k]; return !!q.brew === S.brew && !!q.near === !!S.near && (!q.cond || q.cond(S)); });
+    const L = all.filter((k) => !Cook228[key].includes(k)), k = U.pick(L.length ? L : all);
+    Cook228[key] = [k, ...Cook228[key]].slice(0, n);
     return k;
   },
+  glad(S) { S.cheer = Cook228.pick(S, Cook228.CHEER, 'lastOk', 3); S.line = Gender.tx(Cook228.CHEER[S.cheer].line(S), 'narr'); return S; },
   // 已經會的藥方：配好 n 份
-  brewed(id, n, note) { Cook228.show({ brew: true, ok: true, made: true, id, n, note, who: Cook228.here('baizhi') ? 'baizhi' : 'player', ids: Object.keys(Brew.def(id).ing) }); },
+  brewed(id, n, note) { Cook228.show(Cook228.glad({ brew: true, ok: true, made: true, id, n, note, who: Cook228.here('baizhi') ? 'baizhi' : 'player', ids: Object.keys(Brew.def(id).ing) })); },
   async show(o) {
     const S = Cook228.cur = Object.assign({ t: 0, parts: [], hits: 0, shake: 0, done: false, at: 0 }, o);
     S.good = S.ok || S.known; S.tier = S.id ? (S.brew ? Brew.tier(S.id) : RECIPE[S.id].tier) : 1; S.sp = S.made ? 1.5 : 1;   // 平常配藥放快一點
-    UI.modal(Cook228.html(S), [{ text: '好', cls: 'primary', keep: true, fn: Cook228.close }], { noClose: true, cls: `fg217-mod ck228 play ${S.good ? 'ok' : 'bad'}` });
+    UI.modal(Cook228.html(S), [{ text: '好', cls: 'primary', keep: true, fn: Cook228.close }], { noClose: true, cls: `fg217-mod ck228 play ${S.good ? 'ok' : 'bad'}${S.cheer ? ' cheer' : ''}` });
     const cv = document.querySelector('#modal .fg217-cv'); if (!cv) return;
     S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
     await Cook228.icons(S);
@@ -4075,35 +4095,47 @@ const Cook228 = {
       Cook228.step(S, dt); Cook228.draw(S);
       Cook228.raf = requestAnimationFrame(loop);
     };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) Cook228.skip();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { S.still = 1; Cook228.skip(); }
     Cook228.draw(S); Cook228.raf = requestAnimationFrame(loop);
   },
   async icons(S) {
     const pic = (html) => { const m = String(html).match(/src="([^"]+)"/); if (!m) return null; const im = new Image(); im.src = m[1]; return im.decode().then(() => Forge217.tint(im, null), () => null); };
     S.pics = await Promise.all(S.ids.slice(0, 4).map((k) => pic(iconImg(k, 16))));
     S.icon = S.id ? await pic(S.brew ? UI.potionIcon(S.id) : iconImg(S.id, 16)) : null;
+    // 圖示上下的空白（擺在灶上才不會浮著）、菜的顏色（筷子夾起來的那一口）
+    S.box = [0, 16]; S.fc = '#d89a4a'; if (!S.icon) return;
+    const d = S.icon.getContext('2d').getImageData(0, 0, 16, 16).data, sum = [0, 0, 0, 0]; let a = 16, b = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (d[i + 3] < 60) continue; a = Math.min(a, y); b = y + 1; const w = y > 2 && y < 11 ? Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) : 0; for (let k = 0; k < 3; k++) sum[k] += d[i + k] * w; sum[3] += w; }
+    if (b > a) S.box = [a, b]; if (sum[3]) S.fc = '#' + [0, 1, 2].map((k) => Math.round(sum[k] / sum[3]).toString(16).padStart(2, '0')).join('');
   },
   close() { Cook228.cur = null; cancelAnimationFrame(Cook228.raf); UI.closeModal(); },
-  end(S) { return S.good ? Cook228.T.end : Cook228.T.gag + Cook228.GAG[S.gag].d; },
+  end(S) { return S.good ? Cook228.T.end + (S.cheer && !S.made ? Cook228.CHEER[S.cheer].d : 0) : Cook228.T.gag + Cook228.GAG[S.gag].d; },
   playing() { const S = Cook228.cur; return !!S && !S.done && !!document.querySelector('#modal .ck228'); },
   finish(S) {
     if (S.done) return; S.done = true; S.t = Math.max(S.t, Cook228.end(S));
     const box = document.querySelector('#modal .ck228'); if (!box) return;
     box.classList.remove('play');
-    if (S.ok && !S.made) Synth.sfx('dish_learn');
+    Cook228.ring(S);
   },
-  skip() { const S = Cook228.cur; if (!S || S.done) return; S.parts = []; S.shake = 0; S.at = 99; S.t = Cook228.end(S); Cook228.finish(S); },
+  // 學會新菜、新藥方的那一聲：升起來的時候響，跳過的話出結果時響
+  ring(S) { if (S.ok && !S.made && !S.rang) { S.rang = 1; Synth.sfx('dish_learn'); } },
+  skip() { const S = Cook228.cur; if (!S || S.done) return; S.parts = []; S.shake = 0; S.at = 99; S.t = Cook228.end(S) + (S.still && S.made && S.cheer ? Cook228.CHEER[S.cheer].d : 0); Cook228.finish(S); },
   tap(e) { e.preventDefault(); e.stopPropagation(); if (Cook228.cur.t > 0.25) Cook228.skip(); },
   // ---------- 時間 ----------
   step(S, dt) {
     const T = Cook228.T, t0 = S.t; S.t += S.done ? dt : dt * S.sp; S.shake = Math.max(0, S.shake - dt * 14);
-    const hit = (t) => t0 < t && S.t >= t, u0 = t0 - T.gag, u = S.t - T.gag, G0 = S.good ? null : Cook228.GAG[S.gag];
+    const from = S.good ? T.end : T.gag, hit = (t) => t0 < t && S.t >= t, u0 = t0 - from, u = S.t - from, G0 = S.good ? null : Cook228.GAG[S.gag], H0 = S.cheer ? Cook228.CHEER[S.cheer] : null;
     if (!S.done) {
       if (hit(0.1)) Act180.done(S.brew ? (S.good ? 'in_brew' : 'inn_soup') : S.id && RECIPE[S.id].cat === '湯羹' ? 'inn_soup' : 'inn_fry', 1, 0, !S.good);
       if (!S.brew && (hit(0.95) || hit(1.35))) Act180.say('wok_toss', 0.8);
       if (hit(T.res) && S.near) Act180.say(S.brew ? 'prop_cup' : 'inn_plate');
       else if (hit(T.res) && !S.good) { Act180.say('in_cookfail', 0.9); Forge217.smoke(S, 18, 63, 44, S.brew ? '#6a7a58' : '#3e3a3a'); S.shake = 2; }
       if (hit(T.res) && S.good) Forge217.smoke(S, 14, 63, 44, '#f4f0e4');
+      if (hit(T.rise)) Cook228.ring(S);
+    }
+    if (H0 && (!S.done || S.made)) {
+      for (const [q, n, v] of H0.snd || []) if (u0 < q && u >= q) Act180.say(n, v || 1);
+      for (const [q, f] of H0.at || []) if (u0 < q && u >= q) f(S);
     }
     if (G0) {
       for (const [q, n, v] of G0.snd || []) if (!S.done && u0 < q && u >= q) Act180.say(n, v || 1);
@@ -4181,13 +4213,13 @@ const Cook228 = {
   },
   bowl(g, x, y, c, k = 1) { const r = (a, b, w, h, q) => Cook228.rr(g, x + a, y + b, w, h, q); if (k > 0) r(-5, -5, 10, 2, c); r(-6, -4, 12, 2, '#e8e4da'); r(-5, -2, 10, 2, '#d0ccc2'); r(-3, 0, 6, 1, '#a8a49a'); r(-6, -4, 12, 1, k > 0 ? c : '#ffffff'); r(-6, -4, 1, 2, '#ffffff'); r(5, -4, 1, 2, '#c0bcb2'); },
   // 頭上的小泡泡：？ ！ …
-  MARK: { '?': ['.xxx.', 'x...x', '...x.', '..x..', '.....', '..x..'], '!': ['..x..', '..x..', '..x..', '..x..', '.....', '..x..'], '…': ['.....', '.....', '.....', 'x.x.x', '.....', '.....'], z: ['xxxxx', '...x.', '..x..', '.x...', 'xxxxx', '.....'] },
+  MARK: { '?': ['.xxx.', 'x...x', '...x.', '..x..', '.....', '..x..'], '!': ['..x..', '..x..', '..x..', '..x..', '.....', '..x..'], '…': ['.....', '.....', '.....', 'x.x.x', '.....', '.....'], z: ['xxxxx', '...x.', '..x..', '.x...', 'xxxxx', '.....'], v: ['.....', '....x', '...xx', 'x.xx.', 'xxx..', '.x...'], n: ['..xx.', '..x.x', '..x..', '.xx..', 'xxx..', '.x...'] },
   mark(g, x, y, k, c = '#c8342c') {
     const r = (a, b, w, h, q) => Cook228.rr(g, x + a, y + b, w, h, q); r(-1, -1, 11, 12, '#2a1c14'); r(-2, 0, 13, 10, '#2a1c14'); r(3, 11, 3, 1, '#2a1c14'); r(-1, 0, 11, 10, '#fffaf0'); r(3, 10, 3, 1, '#fffaf0');
     Cook228.MARK[k].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === 'x') r(2 + i * (k === '…' ? 1 : 1) + 0, 2 + j, 1, 1, k === '…' ? '#4a3a30' : c); });
   },
   // ---------- 人：兩頭身，一格兩點。x 最左邊那一格的位置，y 腳底 ----------
-  // m 身體、l／r 兩隻手、flip 面向左邊、walk 走路（1、2）、shut 閉眼、tint:[顏色, 濃度] 整個人染色、skin 換臉色、white 只剩眼白、lie 躺下（1 往右倒、-1 往左倒）、held 手上拿的東西
+  // m 身體、l／r 兩隻手、flip 面向左邊、walk 走路（1、2）、shut 閉眼、tint:[顏色, 濃度] 整個人染色、skin 換臉色、white 只剩眼白、back 背對著（看不到手）、lie 躺下（1 往右倒、-1 往左倒）、sink 往下蹲幾點、z 縮放、spin 轉幾度、held 手上拿的東西
   who(g, S, id, p) {
     const base = LOOKS[id] || LOOKS.player, look = p.skin ? Object.assign({}, base, { skin: p.skin }) : base, k = 2, m = p.m || 'idle', X = Math.round(p.x), Y = Math.round((p.y == null ? 65 : p.y) - 36);
     const sx = m === 'wind' ? -1 : m === 'act' ? 1 : 0, sy = m === 'wind' ? 1 : 0, AX = X + sx * k, AY = Y + sy * k;
@@ -4198,14 +4230,18 @@ const Cook228 = {
     const cell = (x, y, c, w = 1, h = 1) => Cook228.rr(g, AX + x * k, AY + y * k, w * k, h * k, c);
     g.save();
     try {
+      if (p.z) { g.translate(X + 12, Y + 36); g.scale(p.z, p.z); g.translate(-X - 12, -Y - 36); }
       if (!p.lie && !p.air) { g.globalAlpha = 0.35; Cook228.rr(g, X + 2, (p.y || 65) - 1, 20, 2, '#0c0705'); g.globalAlpha = 1; }
+      if (p.sink) { g.beginPath(); g.rect(X - 30, -60, 90, Y + 96); g.clip(); g.translate(0, p.sink); }
       if (p.lie) { g.translate(X + 12, Y + 26); g.rotate(p.lie * Math.PI / 2); g.translate(-X - 12, -Y - 24); }
+      if (p.spin) { g.translate(X + 12, Y + 20); g.rotate(p.spin * Math.PI / 180); g.translate(-X - 12, -Y - 20); }
       if (p.flip) { g.translate(X * 2 + 24, 0); g.scale(-1, 1); }
       const src = p.tint ? Cook228.tinted(big, p.tint) : big;
       if (p.walk) {   // 走路：上半身不動，只換腳
         const legs = getCharSprite(look, id)[p.walk === 1 ? 'walk' : 'walk2'];
         g.drawImage(src, 0, 0, big.width, 16, X - off * k, Y, big.width * k, 32); g.drawImage(p.tint ? Cook228.tinted(legs, p.tint) : legs, 0, 16, 12, 2, X, Y + 32, 24, 4);
-      } else g.drawImage(src, 0, 0, big.width, 18, X - off * k, Y, big.width * k, 36);
+      } else if (p.back) { const q = Draw64.backOf(look); g.drawImage(q, X - (q.width - 12) / 2 * k, Y, q.width * k, 36); return; }   // 背影：手在身體前面，看不到
+      else g.drawImage(src, 0, 0, big.width, 18, X - off * k, Y, big.width * k, 36);
       if (p.shut || p.white) {
         const R = big._rows || [], eye = []; for (let y = 6; y < 11; y++) for (let x = 0; x < (R[y] || '').length; x++) if ('eEy'.includes(R[y][x])) eye.push([x, y]);
         const low = Math.max(...eye.map((e) => e[1])), skin = p.tint ? Cook228.mix(look.skin || '#f6d3b3', p.tint) : look.skin || '#f6d3b3';
@@ -4243,19 +4279,24 @@ const Cook228 = {
   },
   // 做成了：房間暗下去，後面是光，菜（藥）升起來，那個人在旁邊舉手
   rise(g, S) {
-    const t = S.t, T = Cook228.T, up = Math.max(0, Math.min(1, (t - T.rise) / (T.end - 0.05 - T.rise))), X = S.cx - Math.round(up * 3), f = Math.floor(t * 2.2) % 2;
+    const t = S.t, T = Cook228.T, up = Math.max(0, Math.min(1, (t - T.rise) / (T.end - 0.05 - T.rise))), mid = !!S.cheer, X = S.cx - (mid ? 0 : Math.round(up * 3)), f = Math.floor(t * 2.2) % 2;
     Cook228.stove(g, S); if (S.brew) Cook228.pot(g, 63, 51, null, 0, false); else Cook228.wok(g, 0, null);
-    g.globalAlpha = 0.6 * up; Cook228.rr(g, 0, -1, 114, 74, '#140a06'); g.globalAlpha = 1;
-    if (!S.known) Forge217.rays(g, S, 78, 25, up);
-    Cook228.who(g, S, S.who, S.known ? { x: X, l: [2, 12], r: [11, 10] } : { x: X, y: 65 - Math.round(3 * Math.sin(up * Math.PI)), l: f ? [1, 7] : [0, 8], r: f ? [11, 8] : [11, 7] });
-    const cx = 63 + up * 15, cy = 42 - up * 17, z = 16 * (up < 0.35 ? 1 : 2) + (up > 0.35 && up < 0.7 ? 3 : 0);
+    g.globalAlpha = 0.6 * up * (mid ? 1 - Cook228.sg(t, T.end - 0.2, T.end) : 1); Cook228.rr(g, 0, -1, 114, 74, '#140a06'); g.globalAlpha = 1;
+    if (!S.known || mid) Forge217.rays(g, S, mid ? 63 : 78, 25, up);
+    Cook228.who(g, S, S.who, S.known && !mid ? { x: X, l: [2, 12], r: [11, 10] } : { x: X, y: 65 - Math.round(3 * Math.sin(up * Math.PI)), l: f ? [1, 7] : [0, 8], r: f ? [11, 8] : [11, 7] });
+    const cx = 63 + (mid ? 0 : up * 15), cy = 42 - up * 17, z = 16 * (up < 0.35 ? 1 : 2) + (up > 0.35 && up < 0.7 ? 3 : 0);
     BGX.glow(g, cx, cy, 20 + up * 6, PX.shade((TIERS[S.tier] || TIERS[1]).color, 0.45), 0.55 * up);
     if (S.icon) g.drawImage(S.icon, 0, 0, 16, 16, Math.round(cx - z / 2), Math.round(cy - z / 2 + (S.done ? Math.sin(t * 2.4) : 0)), z, z);
     if (up > 0.6) for (let i = 0; i < 2; i++) { const q = (t * 0.7 + i * 0.5) % 1; g.globalAlpha = 0.5 * (1 - q); BGX.disc(g, Math.round(74 + i * 8 + Math.sin(t * 3 + i) * 2), Math.round(12 - q * 9), 1 + Math.round(q * 2), '#ffffff'); g.globalAlpha = 1; }
   },
+  // 升好以後：放回灶上，後面留一小圈光，演那一段
+  glee(g, S, u) {
+    const q = Cook228.CHEER[S.cheer], v = Cook228.sg(u, 0, 0.22); S.lift = Math.round((1 - v) * 7);
+    Forge217.rays(g, S, 63, 30, 1 - v * 0.55, 52 - v * 20); if (q.back) q.back(g, S, u); q.draw(g, S, u, Cook228);
+  },
   draw(S) {
     const g = S.g, T = Cook228.T, t = S.t; if (!g) return;
-    if (!S.cx) S.cx = (S.gag && Cook228.GAG[S.gag].cx) || 17;
+    if (!S.cx) S.cx = (S.gag && Cook228.GAG[S.gag].cx) || (S.cheer && Cook228.CHEER[S.cheer].cx) || 17;
     g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
     try {
       if (S.shake > 0.3) g.translate(Math.round(S.shake) % 3 - 1, Math.round(S.shake) % 2 ? 1 : 0);
@@ -4263,6 +4304,7 @@ const Cook228 = {
       const Q = S.good ? null : Cook228.GAG[S.gag];
       if (Q && Q.back) Q.back(g, S, t - T.gag);
       if (t < T.res) Cook228.cook(g, S);
+      else if (S.cheer && t >= T.end) Cook228.glee(g, S, t - T.end);
       else if (S.good) Cook228.rise(g, S);
       else Q.draw(g, S, Math.max(0, t - T.gag), Cook228);
       for (const p of S.parts) {
@@ -4313,6 +4355,23 @@ const Cook228 = {
   stars(g, x, y, t) { for (let i = 0; i < 3; i++) { const a = t * 4.5 + i * 2.1, px = x + Math.cos(a) * 13, py = y + Math.sin(a) * 3; Cook228.rr(g, px - 1, py, 3, 1, '#ffe070'); Cook228.rr(g, px, py - 1, 1, 3, '#ffe070'); } },
   // 手上端的碗、盤子（held 用）：畫在兩手中間
   carry(f) { return (cell, hx, hy, g, AX, AY) => f(g, AX + 18, AY + 27); },
+  // 字串畫的小東西：一個字一格（k 點），. 是空的；flip 左右翻
+  art(g, x, y, rows, pal, k = 1, flip) { rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = pal[row[i]]; if (c) Cook228.rr(g, x + (flip ? rows[0].length - 1 - i : i) * k, y + j * k, k, k, c); } }); },
+  nm(S) { return S.who === 'player' ? '你' : '白芷'; },
+  // 動物，都是面向左邊；一格兩點
+  CAT: [['.a..a.......t', 'aaaaaa......t', 'aeaaea.....tt', 'aapaaa....tt.', '.waaaaaaaaat.', '..aabaabaaaa.', '..aaaaaaaaaa.', '..a..a..a..a.'], ['.a..a.......t', 'aaaaaa......t', 'aeaaea.....tt', 'aapaaa....tt.', '.waaaaaaaaat.', '..aabaabaaaa.', '..aaaaaaaaaa.', '...aa....aa..']],
+  cat(g, x, y, s, k = 0) { Cook228.rr(g, x - 11, y, 24, 1, 'rgba(0,0,0,0.35)'); Cook228.art(g, x - 13, y - 16, Cook228.CAT[k], { a: '#2e2a36', b: '#4a4456', t: '#3c3646', e: '#ffe070', p: '#f0a0a0', w: '#f0f0f4' }, 2, s > 0); },
+  fish(g, x, y, s, k = 2, c = '#6aa0c8') { Cook228.art(g, x, y, ['...bbbb....b', '.bbbbbbb..bb', 'bebbbbbbbbb.', 'bbbwwwwbbbb.', '.wwwwww..bbb', '...ww......b'], { b: c, w: '#f0f4f0', e: '#141820' }, k, s > 0); },
+  chick(g, x, y, s) { Cook228.art(g, x, y - 10, ['.yyy..', 'yeyy..', 'oyyyyy', '.yyyy.', '..o.o.'], { y: '#ffdc50', e: '#2a1c10', o: '#f08a30' }, 2, s > 0); },
+  rat(g, x, y, s, k) { Cook228.art(g, x, y - 10, k ? ['..g.........', '.ggggggggg..', 'peggggggggg.', '.ggggggggg.t', '..g.g..g.gt.'] : ['..g.........', '.ggggggggg..', 'peggggggggg.', '.ggggggggg.t', '...gg...gg.t'], { g: '#b8aca4', p: '#f0a0a0', e: '#141010', t: '#e8b0b0' }, 2, s > 0); },
+  bird(g, x, y, s, k, c = '#b07a4a') { Cook228.art(g, x, y, k ? ['..w....', '.bww...', 'obbwb..', '.bbbbbb', '..bbb..'] : ['.......', '.bb....', 'obbbb..', '.bwwbbb', '..bbw..'], { b: c, w: PX.shade(c, -0.25), o: '#f0b040' }, 2, s > 0); },
+  // 駱駝的頭和脖子（從右邊伸進來）；m 張嘴
+  camel(g, x, y, m, flip) { if (flip) { g.save(); g.translate(x * 2 + 32, 0); g.scale(-1, 1); } Cook228.art(g, x, y, ['.....dd.dd......', '...cccccccc.....', '..ccecccccccc...', '.cccccccccccc...', 'nccccccccccccc..', m ? 'ccccc..cccccc...' : 'ccccccccccccc...', m ? '...rr...ccccc...' : '.ccccc..ccccc...', m ? '.cccc....ccccc..' : '.........ccccc..', '..........ccccc.', '..........cccccc', '...........ccccc', '...........ccccc'], { c: '#d0a468', d: '#8a6236', e: '#1c120c', n: '#6a4428', r: '#a83a30' }, 2); for (let j = y + 24; j < 68; j++) { const q = j - y - 24, a = x + 22 + Math.min(4, q * 0.3); Cook228.rr(g, a, j, 40, 1, j > 58 && q > 6 ? '#b88c52' : '#d0a468'); Cook228.rr(g, a, j, 2, 1, '#e4bc84'); } Cook228.rr(g, x + 11, y + 4, 2, 11, '#c83a34'); Cook228.rr(g, x + 11, y + 9, 10, 2, '#c83a34'); Cook228.rr(g, x + 20, y + 8, 3, 5, '#f0c040'); if (flip) g.restore(); },
+  // 齒輪
+  cog(g, x, y, r, a, c) { for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) { const d = Math.hypot(i, j), th = Math.cos((Math.atan2(j, i) + a) * 6) > 0 ? r + 1.4 : r - 0.4; if (d <= th && d > 1.3) Cook228.rr(g, x + i, y + j, 1, 1, d > th - 1.2 ? PX.shade(c, -0.35) : i + j < 0 ? PX.shade(c, 0.25) : c); } },
+  // 蘑菇
+  shroom(g, x, y, k, c) { if (k <= 0) return; const h = Math.round(5 * k), w = Math.round(5 * k); Cook228.rr(g, x - 1, y - h, 3, h, '#f4e8d0'); Cook228.rr(g, x - w, y - h - 2, w * 2 + 1, 3, c); Cook228.rr(g, x - w + 1, y - h - 4, w * 2 - 1, 2, c); Cook228.rr(g, x - w + 2, y - h - 4, 2, 1, PX.shade(c, 0.35)); if (k > 0.7) { Cook228.rr(g, x - 3, y - h - 2, 2, 1, '#fff4e4'); Cook228.rr(g, x + 2, y - h - 3, 2, 1, '#fff4e4'); } },
+  star(g, x, y, c = '#ffe070', n = 1) { Cook228.rr(g, x - n, y, n * 2 + 1, 1, c); Cook228.rr(g, x, y - n, 1, n * 2 + 1, c); Cook228.rr(g, x, y, 1, 1, '#ffffff'); },
   GAG: {
     // 阿蓮端起來聞一聞，整盤倒掉
     dump: { d: 2.6, cond: () => Cook228.here('lian'), line: () => '阿蓮端起來聞了聞，整盤倒進餿水桶。', snd: [[0.62, 'st_sniff'], [1.55, 'inn_spill'], [2, 'prop_cloth']],
@@ -4387,6 +4446,194 @@ const Cook228 = {
         C.stove(g, S); C.plate(g, 63, 44, 2); if (on) C.fire(g, S.cx + 14, 48, Math.round(64 * Math.min(1, (u - 0.95) / 0.18)), u);
         if (on) BGX.glow(g, 66, 46, 30, '#ff8030', 0.5);
       } },
+    // 青苗拿去澆花，花頂到天花板
+    plant: { d: 2.6, cond: () => Cook228.here('miao'), line: () => '青苗拿去澆花，花一下子頂到了天花板。', snd: [[0.62, 'st_sniff'], [1.1, 'st_pour'], [1.35, 'st_leaf'], [1.7, 'in_slam', 0.6]], at: [[1.7, (S) => { S.shake = 3; Cook228.bits(S, 8, 96, 3, ['#8a6446', '#a07a56'], 40); }]],
+      back(g, S, u) {
+        const C = Cook228, k = C.sg(u, 1.25, 1.7), x0 = 104, top = 56 - k * 52; C.rr(g, 97, 68, 15, 1, 'rgba(0,0,0,0.35)'); C.rr(g, 99, 59, 11, 9, '#b0603c'); C.rr(g, 98, 57, 13, 3, '#c87850'); C.rr(g, 98, 57, 13, 1, '#e09a70'); C.rr(g, 100, 56, 9, 1, '#3a281c');
+        for (let y = 56; y > top; y--) { const x = x0 + Math.sin(y * 0.2) * 3; C.rr(g, x - 1, y, 3, 1, '#4e9a3e'); C.rr(g, x - 1, y, 1, 1, '#7ac45e'); if (y % 9 === 0) { const s = y % 2 ? 1 : -1; C.rr(g, x + (s > 0 ? 2 : -7), y, 6, 3, '#5aae48'); C.rr(g, x + (s > 0 ? 3 : -6), y - 1, 4, 1, '#7ac45e'); } }
+        const q = C.sg(u, 1.7, 1.95) * 26; for (let i = 0; i < q; i++) { const y = 3 + Math.sin(i * 0.35) * 2; C.rr(g, x0 - i, y, 1, 3, '#4e9a3e'); if (i % 8 === 5) C.rr(g, x0 - i, y + 3, 4, 4, '#5aae48'); }
+        const fx = x0 - q, fy = k < 1 ? top : 9; if (k > 0) { C.rr(g, fx - 5, fy - 2, 11, 5, '#f08ca8'); C.rr(g, fx - 2, fy - 5, 5, 11, '#f08ca8'); C.rr(g, fx - 4, fy - 4, 9, 9, '#f6a8c0'); C.rr(g, fx - 1, fy - 1, 3, 3, '#ffe070'); }
+      },
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.3 ? {} : u < 2 ? C.SHOCK : { r: [10, 9] }); C.stove(g, S); C.plate(g, 63, 44, u < 0.8 ? 3 : 0);
+        if (u < 0.8) C.who(g, S, 'miao', Object.assign(C.come(u, 78), u > 0.5 ? { r: [12, 11], shut: 1 } : {}));
+        else if (u < 1.4) C.who(g, S, 'miao', { x: 72, r: u > 1.05 ? [12, 9] : [11, 12], l: [5, 13], held: (cell, x, y, q, AX, AY) => { if (u < 1.05) return C.plate(q, AX + 26, AY + 24); cell(13, 6, '#ffffff', 1, 7); cell(14, 8, '#b8b4aa', 1, 3); C.rr(q, AX + 30, AY + 20 + Math.floor(u * 22) % 6, 3, 9, C.BURN); return null; } });
+        else C.who(g, S, 'miao', { x: 70, y: 65 - (Math.floor(u * 5) % 2) * 2, l: [1, 7], r: [11, 7], shut: 1 });
+      } },
+    // 孫婆婆咬一口，假牙留在盤子上
+    teeth: { d: 2.4, cond: () => Cook228.here('sunpo'), line: () => '孫婆婆咬了一口，假牙留在了盤子上。', snd: [[0.6, 'ex_eat', 0.8], [1.15, 'ex_shell', 0.7], [1.6, 'in_rattle', 0.6]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.2 ? {} : C.SHOCK); C.stove(g, S); C.plate(g, 63, 44, 2); const b = Math.floor(u * 8) % 2;
+        if (u < 0.5) C.who(g, S, 'sunpo', C.come(u, 80));
+        else if (u < 1.1) C.who(g, S, 'sunpo', { x: 80, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], mouth: b ? null : '#7a2a20', held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, C.BURN, 2, 1) });
+        else C.who(g, S, 'sunpo', { x: 82, flip: true, l: u > 1.5 ? [5, 10] : [1, 9], r: u > 1.5 ? [7, 10] : [11, 9], mouth: '#5a1c18', shut: u > 1.5 });
+        if (u > 1.05) { const k = C.sg(u, 1.05, 1.3), x = 86 - k * 27, y = 44 - Math.sin(k * Math.PI) * 14 - k * 10, o = u > 1.5 ? Math.floor(u * 12) % 2 * 2 : 1; C.art(g, x, y - o, ['.rrrrrrr.', 'rwwwwwwwr', '.wwwwwww.'], { r: '#e07878', w: '#ffffff' }); C.art(g, x, y + 3 + (o ? 1 : 0), ['.wwwwwww.', 'rwwwwwwwr', '.rrrrrrr.'], { r: '#c86060', w: '#f0ece0' }); }
+      } },
+    // 胡九娘聞一下，尾巴炸毛
+    fox: { d: 2.3, cond: () => Cook228.here('jiu'), line: () => '胡九娘才聞了一下，尾巴的毛全豎了起來。', snd: [[0.6, 'st_sniff'], [1, 'ex_growl', 0.4], [1.02, 'st_spark', 0.7]], at: [[1, (S) => { S.shake = 2; Cook228.bits(S, 10, 102, 40, ['#ffffff', '#fff4f8', '#f07898'], 60); }]],
+      draw(g, S, u, C) {
+        const on = u > 1, k = on ? Math.min(1, (u - 1) / 0.12) : 0, sh = on ? Math.floor(u * 22) % 2 : 0;
+        C.me(g, S, u < 1.1 ? {} : C.SAD); C.stove(g, S); C.plate(g, 63, 44);
+        if (u > 0.5) for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.98 - i * 0.12), L = 14 + (i % 2) * 2 + k * 6; for (let q = 5; q <= L; q++) { const w = on ? 3 + (q % 3 === 0 ? 3 : 0) + sh : q < L - 4 ? 3 : 2, x = 93 + Math.cos(a) * q * 1.15, y = 53 + Math.sin(a) * q * (1 + k * 0.35); C.rr(g, x - w / 2, y - w / 2, w, w, q > L - 4 ? '#f07898' : (i + q) % 5 ? '#fff4f8' : '#e0d0dc'); } }
+        if (u < 0.5) C.who(g, S, 'jiu', C.come(u, 80));
+        else C.who(g, S, 'jiu', on ? { x: 81 + sh, y: 63, air: 1, flip: true, l: [0, 8], r: [12, 8], white: 1 } : { x: 78, flip: true, r: [11, 11], l: [2, 12], shut: u > 0.65 });
+        if (on) C.mark(g, 72, 18, '!');
+      } },
+    // 玄塵說有邪氣，貼符
+    fu: { d: 2.4, cond: () => Cook228.here('xuan'), line: () => '玄塵說有邪氣，往盤子上貼了一張符。', snd: [[0.95, 'prop_paper'], [0.97, 'in_slam', 0.5], [1.2, 'in_rattle', 0.6]], at: [[0.96, (S) => { S.shake = 2; S.flash = 0.05; }]],
+      draw(g, S, u, C) {
+        const on = u > 0.95, j = on && u < 2.1 ? Math.floor(u * 24) % 3 - 1 : 0; C.me(g, S, u < 1 ? {} : { r: [10, 9] }); C.stove(g, S);
+        if (on) BGX.glow(g, 63, 40, 18, '#ffe070', 0.35 + 0.15 * Math.sin(u * 9));
+        C.plate(g, 63 + j, 44);
+        const fu = (x, y) => { C.rr(g, x, y, 8, 14, '#c8902c'); C.rr(g, x + 1, y, 6, 14, '#ffe08a'); C.rr(g, x + 2, y + 2, 4, 1, '#c8342c'); C.rr(g, x + 3, y + 2, 1, 9, '#c8342c'); C.rr(g, x + 2, y + 6, 4, 1, '#c8342c'); C.rr(g, x + 2, y + 9, 1, 3, '#c8342c'); C.rr(g, x + 5, y + 8, 1, 4, '#c8342c'); };
+        if (on) { fu(59 + j, 33); for (let i = 0; i < 4; i++) { const q = (u * 0.8 + i * 0.25) % 1; g.globalAlpha = 0.6 * (1 - q); BGX.disc(g, Math.round(63 + Math.sin(i * 2 + u * 3) * 14), Math.round(40 - q * 26), 2, '#7a5ab0'); g.globalAlpha = 1; } }
+        if (u < 0.45) C.who(g, S, 'xuan', C.come(u, 80));
+        else if (!on) { C.who(g, S, 'xuan', { x: 80, flip: true, m: 'wind', r: [10, 7], l: [6, 10] }); fu(82, 34); }
+        else C.who(g, S, 'xuan', { x: u < 1.2 ? 76 : 82, flip: true, m: u < 1.2 ? 'act' : 'idle', r: u < 1.2 ? [12, 10] : [8, 10], l: u < 1.2 ? [2, 12] : [6, 10], shut: u > 1.2 });
+      } },
+    // 鐵山一口吞下，站著變成石頭
+    stone: { d: 2.8, cond: () => Cook228.here('shan'), line: () => '鐵山一口吞下去，說還行，然後就不動了。', snd: [[0.6, 'bs_gulp', 0.35], [1.55, 'ex_stonefall', 0.6], [2.2, 'st_leaves', 0.5]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.7 ? {} : { r: [10, 9] }); C.stove(g, S); C.plate(g, 63, 44, u < 0.75 ? 3 : 0);
+        const k = Math.round(C.sg(u, 1.45, 1.75) * 5) / 5 * 0.82, tint = k ? ['#8e8e8a', k] : null;
+        if (u < 0.5) C.who(g, S, 'shan', C.come(u, 80));
+        else if (u < 0.95) C.who(g, S, 'shan', { x: 80, flip: true, r: [8, 8], l: [6, 9], mouth: '#5a1c18', held: (cell) => cell(6, 7, C.BURN, 4, 2) });
+        else C.who(g, S, 'shan', { x: 84, flip: true, l: [2, 12], r: [11, 9], tint, white: k > 0.5, held: (cell, x, y) => cell(x, y - 1, k > 0.4 ? '#8e8e8a' : '#f0c8a0', 1, 1) });
+        if (u > 1.95) { const q = C.sg(u, 1.95, 2.25), f = q < 1 && Math.floor(u * 14) % 2; C.bird(g, 118 - q * 28, 4 + q * 16 - (q >= 1 && Math.floor(u * 2) % 3 === 0 ? 1 : 0), -1, f); }
+      } },
+    // 慧明唸經，菜升天了
+    chant: { d: 2.8, fume: 0, cond: () => Cook228.here('huiming'), line: () => '慧明禪師唸了一段經，那盤菜就升天了。', snd: [[0.6, 'st_woodfish'], [1.05, 'st_woodfish'], [1.5, 'ex_good', 0.6]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 1, 2.6); C.me(g, S, u < 1.2 ? {} : { r: [8, 11], l: [6, 11] }); C.stove(g, S);
+        if (k > 0) for (let y = 0; y < 47; y++) { const w = 7 + y * 0.16; g.globalAlpha = 0.32 * Math.min(1, k * 5); C.rr(g, 63 - w, y, w * 2, 1, '#fff2b0'); g.globalAlpha = 1; }
+        const y = 44 - k * 52, f = Math.floor(u * 8) % 2; if (k > 0 && y > -8) { for (const s of [-1, 1]) { C.rr(g, 63 + s * 15 - (s < 0 ? 6 : 0) - 3, y - 6 + (f ? 0 : 3), 9, 3, '#ffffff'); C.rr(g, 63 + s * 13 - 3, y - 3, 7, 3, '#e8eef8'); } C.rr(g, 57, y - 15, 13, 1, '#ffe070'); C.rr(g, 56, y - 14, 1, 2, '#ffe070'); C.rr(g, 70, y - 14, 1, 2, '#ffe070'); C.rr(g, 57, y - 12, 13, 1, '#d8a83a'); }
+        if (y > -8) C.plate(g, 63, y);
+        C.who(g, S, 'huiming', u < 0.5 ? C.come(u, 82) : { x: 82, flip: true, l: [6, 11], r: [8, 11], shut: 1 });
+      } },
+    // 艾山的駱駝吐口水
+    camel: { d: 2.5, cond: () => Cook228.here('aishan'), line: () => '艾山的駱駝聞了聞，轉頭吐了你一臉口水。', snd: [[0.55, 'st_sniff'], [1.05, 'st_camel', 0.7], [1.5, 'inn_spill', 0.8]], at: [[1.5, (S) => Cook228.bits(S, 12, S.cx + 20, 46, ['#d8ecc8', '#f0fae4', '#b0d0a0'], 45)]],
+      draw(g, S, u, C) {
+        const wet = u > 1.5, q = C.sg(u, 1.28, 1.5), n = Math.floor(u * 9) % 2;
+        C.me(g, S, wet ? { m: 'wind', shut: 1, l: [1, 12], r: [10, 12] } : u > 1 ? C.SHOCK : {});
+        if (wet) { for (const [x, y, w, h] of [[4, 13, 7, 3], [13, 15, 8, 4], [6, 20, 5, 3], [15, 22, 5, 3]]) { C.rr(g, S.cx + x, 28 + y, w, h, '#cfe6b8'); C.rr(g, S.cx + x, 28 + y, w, 1, '#f0fae4'); } for (let i = 0; i < 3; i++) { const v = (u * 0.8 + i * 0.33) % 1; C.rr(g, S.cx + 6 + i * 6, 48 + v * 16, 2, 3, '#cfe6b8'); } }
+        C.stove(g, S); C.plate(g, 63, 44);
+        const x = u < 0.45 ? 116 - C.sg(u, 0, 0.45) * 36 : u < 1 ? 80 + n : u < 1.28 ? 90 : 84; C.camel(g, x, u < 1 ? 28 : u < 1.28 ? 16 : 20, u > 1.28 && u < 1.6);
+        if (q > 0 && q < 1) { C.rr(g, 84 - q * 46, 32 + q * 12 - Math.sin(q * 3.1) * 6, 7, 5, '#cfe6b8'); C.rr(g, 88 - q * 44, 31 + q * 12 - Math.sin(q * 3.1) * 6, 4, 2, '#f0fae4'); }
+      } },
+    // 沈硯把菜鎖走
+    chain: { d: 2.7, cond: () => Cook228.here('shenyan'), line: () => '沈硯拿鐵鍊把那盤菜鎖走，說要押回去審。', snd: [[0.75, 'in_rattle'], [1.45, 'clatter', 0.7], [1.7, 'st_steps', 0.7]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 0.9 ? {} : u < 1.6 ? C.SHOCK : { r: [11, 11] }); C.stove(g, S);
+        const go = C.sg(u, 1.6, 2.7), dx = go * 46, dr = C.sg(u, 1.25, 1.5), px = 63 + dr * 13 + dx, py = u < 1.25 ? 44 : 44 + 23 * dr * dr, w = 1 + (Math.floor(u * 9) % 2);
+        const links = (x0, y0, x1, y1) => { const n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)); for (let i = 0; i <= n; i++) { const k = i / n; C.rr(g, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * 4, 3, 2, i % 2 ? '#c8ccd4' : '#7c808c'); } };
+        if (u < 0.5) C.who(g, S, 'shenyan', C.come(u, 82));
+        else if (u < 1.55) C.who(g, S, 'shenyan', { x: 82 + (u > 1.2 ? 4 : 0), flip: true, m: u < 0.8 ? 'act' : 'idle', r: [11, 10], l: [2, 12] });
+        else C.who(g, S, 'shenyan', { x: 88 + dx, walk: go < 1 ? w : 0, l: [1, 12], r: [10, 12] });
+        C.plate(g, px, py);
+        if (u > 0.7) { C.rr(g, px - 10, py - 3, 20, 2, '#7c808c'); for (let i = -10; i < 10; i += 4) C.rr(g, px + i, py - 3, 2, 2, '#c8ccd4'); C.rr(g, px - 3, py - 4, 6, 5, '#d8a83a'); C.rr(g, px - 1, py - 2, 2, 2, '#5a3a14'); links(px + 9, py - 2, u < 1.55 ? 84 : 91 + dx, 51); }
+      } },
+    // 阿牛拿去墊桌腳
+    table: { d: 2.6, cond: () => Cook228.here('aniu'), line: () => '阿牛拿去墊桌腳，桌子總算不晃了。', snd: [[0.1, 'in_stool', 0.7], [0.6, 'in_stool', 0.7], [1.45, 'prop_wood'], [1.75, 'st_joy', 0.5]],
+      back(g, S, u) {
+        const C = Cook228, on = u > 1.45, a = on ? 0 : Math.round(Math.sin(u * 13) * 1.4), r = (x, y, w, h, c) => C.rr(g, x, y, w, h, c); r(84, 67, 30, 1, 'rgba(0,0,0,0.35)');
+        r(86, 52 + a, 3, 15 - a - (on ? 3 : 0), '#6a4a30'); r(109, 52 - a, 3, 15 + a, '#6a4a30'); for (let i = 0; i < 30; i++) { r(84 + i, 48 + Math.round(a * (1 - i / 15)), 1, 4, '#9a6e46'); r(84 + i, 48 + Math.round(a * (1 - i / 15)), 1, 1, '#c89a68'); }
+        r(100, 44 - a, 8, 4, '#e8e4da'); r(101, 43 - a, 6, 1, '#c88a3a'); if (on) { r(82, 64, 11, 3, C.BURN); r(83, 64, 4, 1, '#6a5a50'); }
+      },
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.5 ? {} : { r: [10, 9] }); C.stove(g, S); C.plate(g, 63, 44, u < 0.7 ? 3 : 0); const h = (x, y) => (cell, a, b, q, AX, AY) => { C.rr(q, AX + x, AY + y, 11, 5, C.BURN); C.rr(q, AX + x + 1, AY + y, 5, 1, '#6a5a50'); };
+        if (u < 0.45) C.who(g, S, 'aniu', C.come(u, 70));
+        else if (u < 0.95) C.who(g, S, 'aniu', { x: 70, flip: u < 0.7, r: [11, 12], l: [5, 13], held: u > 0.7 ? h(20, 20) : null });
+        else if (u < 1.6) C.who(g, S, 'aniu', { x: 64, sink: 9, r: [12, 12], l: [3, 13], held: u < 1.45 ? h(22, 22) : null });
+        else C.who(g, S, 'aniu', { x: 66, l: [2, 12], r: Math.floor(u * 4) % 2 ? [12, 9] : [12, 10], shut: 1 });
+      } },
+    // 蘇嵐以為失火
+    water: { d: 2.4, cond: () => Cook228.here('qing'), line: () => '蘇嵐以為失火，一桶水全潑在你身上。', snd: [[0.05, 'st_run', 0.8], [0.72, 'in_spill'], [1.1, 'st_geyser', 0.4]], at: [[0.86, (S) => { S.shake = 3; Cook228.bits(S, 26, S.cx + 14, 44, ['#8cc4dc', '#c8e8f4', '#5a9cc0'], 80); }], [1.05, (S) => Forge217.smoke(S, 16, 63, 44, '#e8eef0')]],
+      draw(g, S, u, C) {
+        const wet = u > 0.85, k = C.sg(u, 0.7, 0.88);
+        C.me(g, S, wet ? { m: 'wind', shut: Math.floor(u * 3) % 4 !== 0, l: [0, 11], r: [11, 11], tint: ['#5a90b8', 0.32] } : u > 0.55 ? C.SHOCK : {});
+        if (wet) { C.rr(g, S.cx - 6, 65, 36, 2, '#6aa8c4'); C.rr(g, S.cx - 2, 65, 14, 1, '#c8e8f4'); for (let i = 0; i < 5; i++) { const q = (u * 1.1 + i * 0.21) % 1; C.rr(g, S.cx + 1 + i * 5, 36 + q * 28, 1, 3, '#c8e8f4'); } }
+        C.stove(g, S); C.wok(g, 0, C.BURN);
+        const bk = (a) => (cell, x, y) => { cell(x + (a ? 0 : -1), y - (a ? 3 : 0), '#7a5432', a ? 5 : 6, a ? 6 : 5); cell(x + (a ? 4 : -1), y - (a ? 3 : 0), '#4a86a8', a ? 1 : 6, a ? 6 : 1); cell(x + (a ? 1 : -1), y + (a ? -3 : 2), '#4a4a52', a ? 1 : 6, a ? 6 : 1); };
+        if (u < 0.5) C.who(g, S, 'qing', Object.assign(C.come(u, 82), { r: [11, 11], l: [7, 12], held: bk(0) }));
+        else C.who(g, S, 'qing', u < 0.7 ? { x: 84, flip: true, m: 'wind', r: [8, 11], l: [4, 12], held: bk(0) } : u < 1.3 ? { x: 80, flip: true, m: 'act', r: [12, 10], l: [8, 11], held: bk(1) } : { x: 82, flip: true, l: [2, 12], r: [10, 9], held: null });
+        if (k > 0 && k < 1) for (let i = 0; i < 12; i++) { const q = Math.max(0, Math.min(1, k * 1.4 - i * 0.04)); C.rr(g, 80 - q * 52 + (i % 4) * 3, 42 - Math.sin(q * 3.1) * 14 + (i % 5) * 3, 6, 3, i % 3 ? '#8cc4dc' : '#e4f4fa'); }
+      } },
+    // 野貓叼走又還回來
+    cat: { d: 3, line: () => '野貓叼走了，沒多久又叼回來還你。', snd: [[0.1, 'st_cat', 0.8], [0.75, 'st_run', 0.6], [2.2, 'inn_plate', 0.7]],
+      draw(g, S, u, C) {
+        const f = Math.floor(u * 10) % 2; C.me(g, S, u < 1.9 ? { r: [11, 11] } : C.SAD); C.stove(g, S);
+        const P = (x, y) => C.plate(g, x, y);
+        if (u < 0.55) { P(63, 44); C.cat(g, 124 - C.sg(u, 0, 0.4) * 30, 68, -1, f); }
+        else if (u < 0.75) { const k = C.sg(u, 0.55, 0.72); P(63, 44); C.cat(g, 94 - k * 14, 68 - Math.sin(k * 1.57) * 22, -1, 0); }
+        else if (u < 1.25) { const k = C.sg(u, 0.75, 1.2), x = 84 + k * 50; C.cat(g, x, 68 - (1 - k) * 8, 1, f); P(x + 18, 62 - (1 - k) * 8); }
+        else if (u < 1.6) C.mark(g, S.cx + 10, 14, '…');
+        else { const k = C.sg(u, 1.6, 2.15), x = 132 - k * 36; if (u < 2.2) { P(x - 18, 62); C.cat(g, x, 68, -1, f); } else { P(76, 68); const q = C.sg(u, 2.35, 2.8); if (q < 1) C.cat(g, 96 + q * 40, 68, q > 0 ? 1 : -1, q > 0 ? f : 0); } }
+      } },
+    // 放了麵粉：麵團一直發
+    dough: { d: 2.3, fume: 0, cond: (S) => S.ids.includes('flour'), line: () => '麵團越發越大，把你擠到了牆上。', snd: [[0.05, 'inn_dough'], [0.6, 'st_rub'], [1.3, 'in_slam', 0.6]], at: [[1.3, (S) => { S.shake = 3; }]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0, 1.3), R = 9 + k * 30, H = 6 + k * 46, cx = 63 + k * 6, b = Math.sin(u * 6) * (u > 1.3 ? 0.8 : 1.6), sq = u > 0.75;
+        C.me(g, S, sq ? { x: S.cx - C.sg(u, 0.75, 1.3) * 17, m: 'wind', l: [0, 8], r: [9, 8], shut: u > 1.2 } : C.SHOCK); C.stove(g, S); C.wok(g, 0, null);
+        for (let j = 0; j < H; j++) { const q = 1 - j / H, w = (R + b) * Math.sqrt(1 - Math.max(0, (j - H * 0.35) / (H * 0.65)) ** 2) * (j < 4 ? 0.8 + j * 0.05 : 1), y = 44 - j + (k > 0.6 ? (k - 0.6) * 30 : 0); C.rr(g, cx - w, y, w * 2, 1, q > 0.85 ? '#d8c49a' : '#f0e2c0'); C.rr(g, cx - w, y, 3, 1, '#fff8e4'); C.rr(g, cx + w - 4, y, 4, 1, '#d8c49a'); }
+        for (const [x, y] of [[-0.45, 0.62], [0.2, 0.75], [0.5, 0.4], [-0.1, 0.35]]) C.rr(g, cx + x * R, 44 - H * y + (k > 0.6 ? (k - 0.6) * 30 : 0), 4, 2, '#d8c49a');
+        if (k >= 1) { const y = 44 - H * 0.5 + 12; C.rr(g, cx - 9, y, 2, 3, '#6a5230'); C.rr(g, cx + 7, y, 2, 3, '#6a5230'); C.rr(g, cx - 3, y + 5, 6, 1, '#6a5230'); }
+      } },
+    // 放了雞蛋：孵出小雞
+    chick: { d: 2.8, fume: 0, cond: (S) => S.ids.includes('egg'), line: () => '蛋殼裂了，鑽出一隻小雞，繞著你打轉。', snd: [[0.2, 'ex_shell'], [0.55, 'ex_shell'], [0.95, 'ex_shell'], [1.05, 'st_rooster', 0.25]], at: [[0.95, (S) => Cook228.bits(S, 10, 63, 38, ['#fff4e0', '#e8d4b0'], 60)]],
+      draw(g, S, u, C) {
+        const turn = u > 1.5, a = (u - 1.5) * 2.6, bx = S.cx + 12 + Math.sin(a) * 22, front = Math.cos(a + 1.57) < 0.2, egg = u < 0.95 ? Math.floor(u * 9) % 3 - 1 : 0;
+        const ck = () => C.chick(g, bx - 6, 67 - (Math.floor(u * 8) % 2), Math.cos(a) > 0 ? 1 : -1);
+        if (turn && !front) ck(); C.me(g, S, u < 1 ? {} : u < 1.5 ? C.SHOCK : { r: [10, 12], l: [3, 12], flip: turn && Math.sin(a) < 0 }); C.stove(g, S); C.plate(g, 63, 44, 0);
+        if (u < 0.95) { C.rr(g, 59 + egg, 33, 8, 11, '#fff0d8'); C.rr(g, 58 + egg, 36, 10, 7, '#fff0d8'); C.rr(g, 60 + egg, 34, 2, 4, '#ffffff'); if (u > 0.2) { C.rr(g, 60 + egg, 38, 3, 1, '#8a6a4a'); C.rr(g, 62 + egg, 37, 1, 1, '#8a6a4a'); } if (u > 0.55) { C.rr(g, 63 + egg, 38, 3, 1, '#8a6a4a'); C.rr(g, 65 + egg, 39, 2, 1, '#8a6a4a'); } }
+        else { C.rr(g, 55, 41, 5, 3, '#fff0d8'); C.rr(g, 66, 41, 5, 3, '#fff0d8'); if (!turn) { const k = C.sg(u, 1.15, 1.5); C.chick(g, 57 - k * 22, 44 + k * 23 - Math.sin(k * 3.1) * 12, -1); } }
+        if (turn && front) ck(); if (u > 1.2 && u < 1.6) C.mark(g, S.cx + 10, 14, '!');
+      } },
+    // 放了魚：甩你一尾巴，跳窗逃走
+    fish: { d: 2.3, cond: (S) => S.ids.some((k) => /fish|carp|bass|perch|eel/.test(k)), line: () => '鍋裡的魚跳起來甩了你一尾巴，從窗戶逃了。', snd: [[0.1, 'st_pan', 0.6], [0.62, 'ex_getup', 0.7], [0.66, 'in_slam', 0.7], [1.3, 'ex_warp', 0.4]], at: [[0.65, (S) => { S.shake = 4; Cook228.bits(S, 10, S.cx + 22, 44, ['#8cc4dc', '#c8e8f4'], 60); }]],
+      draw(g, S, u, C) {
+        const hit = u > 0.65; const k1 = C.sg(u, 0.25, 0.65), k2 = C.sg(u, 0.8, 1.3);
+        if (hit && k2 < 1) { const x = 36 - k2 * 24, y = 34 - Math.sin(k2 * 2.2) * 26; if (k2 > 0) { g.save(); g.beginPath(); g.rect(0, 0, 114, k2 > 0.75 ? 25 : 72); g.clip(); C.fish(g, x, y, -1, 2); g.restore(); } }
+        C.me(g, S, !hit ? { r: [11, 12] } : u < 1.4 ? { m: 'wind', x: S.cx - 3, l: [0, 9], r: [11, 13], shut: 1 } : { flip: true, r: [12, 8], l: [2, 12] });
+        if (hit && u < 2) { C.rr(g, S.cx + (u < 1.4 ? 15 : 5), 46, 4, 3, '#e86a5a'); }
+        if (hit && u < 1.4) C.stars(g, S.cx + 10, 26, u);
+        C.stove(g, S); C.wok(g, 0, C.FOOD);
+        if (!hit) { const j = Math.floor(u * 14) % 2; C.fish(g, 52 - k1 * 18, 32 - Math.sin(k1 * 2.4) * 18 + (k1 ? 0 : j), k1 > 0.5 ? 1 : -1, 2); } else if (k2 <= 0) C.fish(g, 36, 34, 1, 2);
+      } },
+    // 血手廚魔要拜師
+    bow: { d: 2.4, cond: () => Cook228.here('xueshou'), line: () => '血手廚魔嚐了一口，當場跪下來要拜你為師。', snd: [[0.6, 'ex_eat', 0.8], [1.2, 'in_slam', 0.7], [1.75, 'in_slam', 0.4]], at: [[1.2, (S) => { S.shake = 3; Forge217.smoke(S, 6, 92, 66, '#8a8484'); }]],
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 8) % 2, kow = u > 1.6 && Math.floor((u - 1.6) * 2.4) % 2 === 0; C.me(g, S, u < 1.2 ? {} : { r: [11, 11], l: [1, 11] }); C.stove(g, S); C.plate(g, 63, 44, 2);
+        if (u < 0.5) C.who(g, S, 'xueshou', C.come(u, 80));
+        else if (u < 0.95) C.who(g, S, 'xueshou', { x: 80, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, C.BURN, 2, 1) });
+        else if (u < 1.2) C.who(g, S, 'xueshou', Object.assign({ x: 82, flip: true, white: 1 }, C.SHOCK));
+        else C.who(g, S, 'xueshou', { x: 84, flip: true, sink: 9, spin: kow ? -48 : 0, l: [6, 11], r: [9, 11], shut: kow });
+        if (u > 1.35) { C.mark(g, S.cx + 10, 14, u > 1.9 ? '…' : '!'); for (let i = 0; i < 3; i++) C.star(g, 78 + i * 12, 24 + (i % 2) * 6 - Math.floor(u * 4 + i) % 2, '#ffe070', 1); }
+      } },
+    // 謝夫掉出齒輪
+    gear: { d: 2.5, cond: () => Cook228.here('xiefu'), line: () => '謝夫嚐了一口，掉出兩個齒輪，停住不動了。', snd: [[0.6, 'ex_eat', 0.8], [1.15, 'ex_mech'], [1.5, 'clatter', 0.8]], at: [[1.15, (S) => { Forge217.smoke(S, 10, 92, 30, '#4a4444'); Forge217.spark(S, 10, 92, 34); S.shake = 2; }], [1.7, (S) => Forge217.smoke(S, 5, 92, 28, '#6a6464')]],
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 8) % 2, on = u > 1.15; C.me(g, S, on ? C.SHOCK : {}); C.stove(g, S); C.plate(g, 63, 44, 2);
+        if (u < 0.5) C.who(g, S, 'xiefu', C.come(u, 80));
+        else if (!on) C.who(g, S, 'xiefu', { x: 80 + (u > 0.95 ? Math.floor(u * 26) % 2 : 0), flip: true, r: b && u < 0.95 ? [12, 11] : [8, 9], l: [2, 12], held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, C.BURN, 2, 1) });
+        else C.who(g, S, 'xiefu', { x: 82, flip: true, l: [3, 13], r: [9, 13], white: 1, m: 'wind', spin: u > 1.5 ? 6 : 0 });
+        if (on) for (const [i, vx] of [[0, -16], [1, 12]]) { const q = Math.min(u - 1.15, 0.55), x = 92 + vx * q * 1.8, y = Math.min(62, 38 - 40 * q + 130 * q * q); Cook228.cog(g, x, y, 5 - i, q * 9, i ? '#c8a04a' : '#a8adb8'); }
+      } },
+    // 只差一點：金鈴知道，不說
+    rival: { near: 1, d: 2.2, fume: 0, cond: () => Cook228.here('jinling'), line: () => '金鈴嚐了一口，說她知道差什麼，就是不告訴你。', snd: [[0.6, 'ex_eat', 0.8], [1.2, 'in_huff', 0.6]],
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 8) % 2; C.me(g, S, u < 1.4 ? {} : { r: [11, 9], l: [1, 11] }); C.stove(g, S); C.plate(g, 63, 44, 2, '#a8703a');
+        if (u < 0.5) C.who(g, S, 'jinling', C.come(u, 80));
+        else if (u < 1.05) C.who(g, S, 'jinling', { x: 80, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], held: (cell, x, y) => cell(x + (b ? 1 : -1), y - 1, '#a8703a', 2, 1) });
+        else C.who(g, S, 'jinling', { x: 82, y: 65 - (u < 1.25 ? 2 : 0), l: [4, 12], r: [7, 12], shut: 1 });
+        if (u > 1.35) C.mark(g, S.cx + 10, 13 - (Math.floor(u * 3) % 2), '?'); if (u > 1.15) C.star(g, 107, 30 + Math.floor(u * 4) % 2, '#ffe070', 2);
+      } },
+    // 只差一點：兩個人搶著吃光
+    share: { near: 1, d: 2.3, fume: 0, cond: () => Cook228.here('mo') && Cook228.here('aniu'), line: () => '白墨和阿牛搶著吃光，問差了什麼，都說忘了。', snd: [[0.5, 'ex_eat'], [0.95, 'ex_eat']],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.4 ? {} : { r: [10, 9] }); const b = Math.floor(u * 9) % 2, n = C.eat(u, 0.5, 1.35, 3), eat = u > 0.5 && u < 1.35;
+        const him = (id, x, q) => C.who(g, S, id, u < 0.5 ? C.come(u, x) : eat ? { x: x + (q ? 1 : 0), flip: true, r: q ? [12, 11] : [8, 9], l: [2, 12], mouth: q ? null : '#7a2a20', held: (cell, hx, hy) => cell(hx + (q ? 1 : -1), hy - 1, '#a8703a', 2, 1) } : { x, flip: true, l: [5, 13], r: [9, 9 + (Math.floor(u * 3 + (id === 'mo' ? 1 : 0)) % 2)], shut: 1 });
+        him('aniu', 90, !b); C.stove(g, S); him('mo', 74, b); C.plate(g, 63, 44, n, '#a8703a'); if (u > 1.5) C.mark(g, S.cx + 9, 14, '…');
+      } },
     // ---------- 製藥 ----------
     // 白芷聞一下，倒進花盆，花蔫了
     flower: { brew: 1, cx: 26, d: 2.5, cond: (S) => S.who === 'baizhi', line: () => '白芷聞了聞，順手倒進花盆，花當場就蔫了。', snd: [[0.1, 'st_sniff'], [0.85, 'st_pour'], [1.6, 'st_leaf']],
@@ -4456,6 +4703,430 @@ const Cook228 = {
         C.stove(g, S); C.pot(g, 63, 51, '#8a5aa8', 0, false);
         if (out) { const b = 1 + Math.round(2.2 * (0.5 + 0.5 * Math.sin(u * 3))); g.globalAlpha = 0.85; BGX.disc(g, S.cx + 17 + b, 49, b, '#c8e8f4'); g.globalAlpha = 1; for (let i = 0; i < 2; i++) { const q = (u * 0.5 + i * 0.5) % 1; g.globalAlpha = 1 - q * 0.8; C.mark0(g, S.cx + 22 + q * 9, 26 - q * 18, 'z', '#ffffff'); g.globalAlpha = 1; } }
       } },
+    // 頭上長蘑菇
+    mush: { brew: 1, d: 2.3, line: (S) => `${Cook228.nm(S)}喝了一口，頭上長出三朵蘑菇。`, snd: [[0.15, 'ex_drink'], [0.8, 'ex_ting', 0.7], [1.05, 'ex_ting', 0.8], [1.3, 'ex_ting', 0.9]],
+      draw(g, S, u, C) {
+        const on = u > 0.8; C.me(g, S, u < 0.65 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) } : u < 1.6 ? { l: [2, 12], r: [10, 12] } : { l: [1, 6], r: [11, 6] });
+        C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false); if (!on) return;
+        [[4, 33, '#d8503c'], [20, 33, '#8a6ac0'], [12, 30, '#e08a3c']].forEach(([x, y, c], i) => { const k = C.sg(u, 0.8 + i * 0.25, 0.95 + i * 0.25); C.shroom(g, S.cx + x, y, k * (i === 2 ? 1.5 : 1.05), c); });
+        if (u > 1.7) C.mark(g, 5, 16, '?');
+      } },
+    // 頭髮豎起來
+    hair: { brew: 1, d: 2.2, line: (S) => `${Cook228.nm(S)}喝了一口，頭髮一根一根豎了起來。`, snd: [[0.15, 'ex_drink'], [0.8, 'st_spark'], [0.95, 'st_spark'], [1.1, 'st_spark']], at: [[0.8, (S) => { S.flash = 0.06; S.shake = 2; }]],
+      draw(g, S, u, C) {
+        const on = u > 0.8, k = C.sg(u, 0.8, 1.1), j = on ? Math.floor(u * 20) % 2 : 0, look = LOOKS[S.who] || {}, hc = look.hair || '#2a2024';
+        if (on) for (let i = 0; i < 11; i++) { const a = -Math.PI * (0.06 + i * 0.088), n = (11 + (i % 2) * 5) * k + j, ox = S.cx + 12 + Math.cos(a) * 9, oy = 39 + Math.sin(a) * 9; for (let q = 0; q < n; q++) C.rr(g, ox + Math.cos(a) * q - 1, oy + Math.sin(a) * q, q > n - 4 ? 1 : 3, 2, hc); }
+        C.me(g, S, u < 0.65 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) } : on ? { l: [1, 10], r: [11, 10], white: u < 1.5, shut: u > 1.9 && Math.floor(u * 3) % 5 === 0 } : { r: [10, 12] });
+        C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+        if (on && Math.floor(u * 7) % 3 === 0) { const x = S.cx + (Math.floor(u * 11) % 2 ? 30 : -7), y = 26; C.rr(g, x, y, 3, 1, '#ffe870'); C.rr(g, x + 1, y + 1, 2, 2, '#ffe870'); C.rr(g, x, y + 3, 3, 1, '#ffe870'); C.rr(g, x, y + 4, 1, 3, '#ffe870'); }
+      } },
+    // 大泡泡把人裝走
+    bubble: { brew: 1, d: 2.8, fume: 0, line: (S) => `藥罐吹出一個大泡泡，把${Cook228.nm(S)}裝在裡面飄走了。`, snd: [[0.1, 'in_brew', 0.7], [0.95, 'ex_warp', 0.4]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.1, 0.85), go = C.sg(u, 0.85, 1.05), up = C.sg(u, 1.1, 2.6), R = 4 + k * 13 + go * 9, bx = 63 - go * (63 - S.cx - 12), by = 38 - k * 12 + go * 18 - up * 20 + (up >= 1 ? Math.sin(u * 2) * 1.5 : 0);
+        const ball = () => { g.globalAlpha = 0.28; BGX.disc(g, Math.round(bx), Math.round(by), Math.round(R), '#c8a8f0'); g.globalAlpha = 1; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; C.rr(g, bx + Math.cos(a) * R, by + Math.sin(a) * R, 1, 1, i % 3 ? '#e8d8ff' : '#a8f0e8'); } C.rr(g, bx - R * 0.6, by - R * 0.6, 4, 2, '#ffffff'); C.rr(g, bx - R * 0.7, by - R * 0.45, 2, 4, '#ffffff'); };
+        if (go < 1) C.me(g, S, u > 0.6 ? C.SHOCK : {}); else C.me(g, S, { x: bx - 12, y: by + 19, air: 1, l: [1, 9], r: [11, 9 + Math.floor(u * 4) % 2], spin: Math.sin(u * 1.6) * 9 });
+        if (go >= 1) ball(); C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false); if (go < 1) ball();
+        for (let i = 0; i < 3; i++) { const q = (u * 0.5 + i * 0.33) % 1; g.globalAlpha = 1 - q; C.rr(g, 60 + i * 4, 36 - q * 26, 2, 2, '#e8d8ff'); g.globalAlpha = 1; }
+      } },
+    // 整個人縮小
+    tiny: { brew: 1, d: 2.4, line: (S) => `${Cook228.nm(S)}喝了一小口，整個人縮得比藥罐還矮。`, snd: [[0.15, 'ex_drink'], [0.8, 'ex_warp', 0.6], [1.5, 'ex_getup', 0.4]], at: [[0.8, (S) => Forge217.smoke(S, 16, S.cx + 12, 58, '#c8a8e0')]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.8, 1.05), hop = u > 1.4 ? Math.abs(Math.sin(u * 7)) * 5 : 0;
+        if (k < 1) C.me(g, S, Object.assign({ z: 1 - k * 0.62 }, u < 0.7 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) } : C.SHOCK));
+        C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false); C.bowl(g, u < 0.8 ? -40 : S.cx + 30, 65, C.MESS, 0);
+        if (k >= 1) { C.me(g, S, { z: 0.38, y: 65 - hop, air: hop > 1, l: [1, 7], r: [11, 7] }); C.mark(g, S.cx + 20, 34 - hop, '!'); }
+      } },
+    // 老鼠扛走藥罐
+    rat: { brew: 1, d: 2.6, fume: 0, line: () => '老鼠偷喝了一口，扛起整個藥罐就跑。', snd: [[0.5, 'ex_drink', 0.5], [1.05, 'ex_getup', 0.6], [1.5, 'st_run', 0.8]],
+      draw(g, S, u, C) {
+        const f = Math.floor(u * 11) % 2; C.me(g, S, u < 1.1 ? {} : u < 1.9 ? C.SHOCK : { m: 'act', r: [12, 9], l: [2, 12], mouth: '#7a2a20' }); C.stove(g, S);
+        if (u < 0.35) { const k = C.sg(u, 0, 0.35); C.pot(g, 63, 51, C.MESS, 0, false); C.rat(g, 116 - k * 30, 68, -1, f); }
+        else if (u < 0.5) { const k = C.sg(u, 0.35, 0.5); C.pot(g, 63, 51, C.MESS, 0, false); C.rat(g, 86 - k * 8, 68 - k * 26, -1, 0); }
+        else if (u < 1) { C.pot(g, 63, 51, C.MESS, 0, false); C.rat(g, 73, 42 + (f ? 1 : 0), -1, 0); }
+        else {
+          const k = C.sg(u, 1.05, 1.35), q = C.sg(u, 1.5, 2.3), x = 74 + q * 56, big = 1 + k * 0.5, gy = 50 + C.sg(u, 1.4, 1.5) * 18; if (q >= 1) return;
+          C.pot(g, x + 6, gy - 13 - k * 3 - (q > 0 ? f : 0), C.MESS, 0, false); C.rat(g, x - 6, gy, q > 0 ? 1 : -1, q > 0 ? f : 0);
+          C.rr(g, x - 6, gy - 9 - 5 * big, 4, 6 * big, '#b8aca4'); C.rr(g, x + 13, gy - 9 - 5 * big, 4, 6 * big, '#b8aca4'); if (k > 0.5) { C.rr(g, x - 8, gy - 13, 4, 4, '#d0c6be'); C.rr(g, x + 15, gy - 13, 4, 4, '#d0c6be'); }
+        }
+      } },
+    // 放了薄荷或雪蓮：整個結冰
+    ice: { brew: 1, d: 2.3, fume: 0, cond: (S) => S.ids.some((k) => ['bohe', 'lotus', 'mint'].includes(k)), line: (S) => `藥罐結成一塊冰，連爐火和${S.who === 'player' ? '你的' : '白芷的'}手都凍住了。`, snd: [[0.2, 'ex_ice', 0.7], [0.9, 'ex_ice', 0.9], [1.5, 'in_rattle', 0.5]], at: [[0.9, (S) => Cook228.bits(S, 12, 63, 44, ['#c8f0ff', '#ffffff', '#8cd0f0'], 60)]],
+      draw(g, S, u, C) {
+        const k = Math.round(C.sg(u, 0.15, 0.9) * 6) / 6, sh = u > 1.1 ? Math.floor(u * 22) % 2 : 0;
+        C.me(g, S, u < 0.9 ? { m: 'act', r: [12, 10], l: [2, 12] } : { m: 'act', x: S.cx + sh, r: [12, 10], l: [2, 12], tint: ['#a8d8f4', 0.42], shut: Math.floor(u * 3) % 4 === 0 });
+        if (k < 0.5) C.stove(g, S); else { const t0 = S.t; S.t = 1; try { C.stove(g, S); } finally { S.t = t0; } g.globalAlpha = 0.45; C.rr(g, 51, 50, 26, 17, '#a8e0ff'); g.globalAlpha = 1; for (let i = 0; i < 4; i++) { C.rr(g, 58 + i * 3, 59 - (i % 2) * 2, 2, 5 + (i % 2) * 2, '#c8f0ff'); } }
+        C.pot(g, 63, 51, '#a8e0ff', 0, false);
+        if (k > 0) { g.globalAlpha = 0.5; C.rr(g, 63 - 14 * k, 51 - 17 * k, 28 * k, 17 * k, '#a8e0ff'); g.globalAlpha = 1; C.rr(g, 63 - 14 * k, 51 - 17 * k, 28 * k, 1, '#ffffff'); C.rr(g, 63 - 14 * k, 51 - 17 * k, 2, 17 * k, '#e4f8ff'); C.rr(g, 52, 38, 2, 5, '#ffffff'); C.rr(g, 55, 37, 1, 3, '#ffffff'); for (const [x, h] of [[52, 5], [57, 8], [66, 6], [72, 9]]) C.rr(g, x, 51, 2, h * k, '#d8f4ff'); }
+        for (let i = 0; i < 6; i++) { const q = (u * 0.45 + i / 6) % 1; C.rr(g, 20 + i * 15 + Math.sin(u * 2 + i) * 4, q * 66, 1 + i % 2, 1 + i % 2, '#ffffff'); }
+      } },
+    // 整個人發光
+    lamp: { brew: 1, d: 2.3, line: (S) => `${Cook228.nm(S)}喝了一口，全身亮得像一盞燈籠。`, snd: [[0.15, 'ex_drink'], [0.9, 'ex_good', 0.5]], at: [[0.9, (S) => { S.flash = 0.08; }]],
+      draw(g, S, u, C) {
+        const on = u > 0.9; C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+        if (!on) { C.me(g, S, u < 0.7 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) } : { r: [10, 11] }); return; }
+        g.globalAlpha = 0.62; C.rr(g, -2, -2, 118, 76, '#0c0a14'); g.globalAlpha = 1; const p = 0.6 + 0.12 * Math.sin(u * 5);
+        BGX.glow(g, S.cx + 12, 46, 46, '#ffc850', p * 0.7); BGX.glow(g, S.cx + 12, 46, 24, '#fff0a0', p);
+        C.me(g, S, { l: [2, 11], r: [10, 11 - (Math.floor(u * 2) % 2)], tint: ['#ffe88a', 0.6], air: 1 });
+        for (let i = 0; i < 3; i++) { const a = u * 2.4 + i * 2.1; C.art(g, S.cx + 10 + Math.cos(a) * 24, 34 + Math.sin(a * 1.4) * 13, Math.floor(u * 12 + i) % 2 ? ['w.w', '.b.'] : ['...', 'wbw'], { w: '#d8c8a0', b: '#5a4630' }); }
+      } },
+    // 陸小七脹成一顆球
+    ball: { brew: 1, d: 2.7, cond: () => Cook228.here('xiaoqi'), line: () => '陸小七搶著試喝，鼓成一顆球，滾出門去了。', snd: [[0.6, 'ex_drink'], [1.1, 'ex_warp', 0.5], [1.75, 'st_cart', 0.7]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.1 ? {} : u < 1.8 ? C.SHOCK : { m: 'act', r: [12, 9], l: [2, 12] }); C.stove(g, S); C.pot(g, 63, 51, C.MESS, 0, false);
+        if (u < 0.5) return void C.who(g, S, 'xiaoqi', C.come(u, 82));
+        if (u < 1.1) return void C.who(g, S, 'xiaoqi', { x: 82, flip: true, l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, C.MESS, 0) });
+        const k = C.sg(u, 1.1, 1.5), R = Math.round(9 + k * 9), q = C.sg(u, 1.75, 2.55), cx = 94 + q * 46, cy = 66 - R, c = LOOKS.xiaoqi.cloth || '#e0a030'; if (q >= 1) return undefined;
+        g.save(); g.translate(cx, cy); g.rotate(q * 7); g.translate(-cx, -cy);
+        BGX.disc(g, cx, cy, R + 1, '#2a1c14'); BGX.disc(g, cx, cy, R, c); BGX.disc(g, cx - 3, cy - 3, Math.max(2, R - 6), PX.shade(c, 0.18)); C.rr(g, cx - R, cy + 3, R * 2, 3, PX.shade(c, -0.35)); for (const s of [-1, 1]) { BGX.disc(g, cx + s * R, cy - 2, 2, '#f0c8a0'); BGX.disc(g, cx + s * 6, cy + R, 2, '#4a3226'); }
+        g.beginPath(); g.rect(cx - 30, cy - R - 26, 60, 28); g.clip(); C.who(g, S, 'xiaoqi', { x: cx - 12, y: cy - R + 18, air: 1, white: 1, l: [5, 14], r: [6, 14] }); g.restore();
+        return undefined;
+      } },
+    // 只差一點：七彩的煙
+    rainbow: { brew: 1, near: 1, d: 2.2, fume: 0, line: () => '藥罐冒出七彩的煙，看起來很厲害，其實沒用。', snd: [[0.1, 'in_brew', 0.7], [0.4, 'ex_good', 0.5]],
+      draw(g, S, u, C) {
+        const cs = ['#f06a6a', '#f0a850', '#f0e070', '#8ad070', '#70b8e8', '#a888e0']; for (let i = 0; i < 24; i++) { const q = (u * 0.5 + i / 24) % 1; if (u * 0.5 < q - 0.02 && u < 2) continue; g.globalAlpha = 0.75 * (1 - q); BGX.disc(g, Math.round(63 + Math.sin(q * 7 + i) * (4 + q * 20)), Math.round(38 - q * 40), 2 + Math.round(q * 4), cs[i % 6]); g.globalAlpha = 1; }
+        C.me(g, S, u < 1.4 ? { l: [1, 8], r: [11, 8] } : { l: [2, 13], r: [9, 13], shut: Math.floor(u * 2) % 3 === 0 }); C.stove(g, S); C.pot(g, 63, 51, '#a8803c', 0, false); if (u > 1.5) C.mark(g, S.cx + 9, 13, '…');
+      } },
+    // 只差一點：玄塵把脈
+    pulse: { brew: 1, near: 1, d: 2.3, fume: 0, cond: () => Cook228.here('xuan'), line: (S) => `玄塵替${Cook228.nm(S)}把了脈，說沒壞處，也沒好處。`, snd: [[0.1, 'ex_drink'], [1.2, 'in_huff', 0.5]],
+      draw(g, S, u, C) {
+        C.stove(g, S); C.pot(g, 63, 51, '#a8803c', 0, false); C.me(g, S, u < 0.5 ? { m: 'wind', l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, '#a8803c', 0) } : { r: [12, 12], l: [2, 12] });
+        if (u < 0.6) C.who(g, S, 'xuan', C.come(u, 42, 0.6)); else { const no = u > 1.5; C.who(g, S, 'xuan', { x: 42 + (no ? 3 : 0), flip: true, r: no ? [8, 11] : [12, 12], l: no ? [2, 11] : [6, 9], shut: u < 1.5 || Math.floor(u * 3) % 4 === 0 }); }
+        if (u > 1.5) { C.mark(g, 62, 14, '…'); C.mark(g, S.cx - 2, 14, '?'); }
+      } },
+    // 只差一點：慧明喝完很平靜
+    calm: { brew: 1, near: 1, d: 2.3, fume: 0, cond: () => Cook228.here('huiming'), line: () => '慧明禪師喝完，說心裡平靜多了，別的沒有。', snd: [[0.6, 'ex_drink'], [1.4, 'st_woodfish']],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.4 ? {} : { r: [10, 9] }); C.stove(g, S); C.pot(g, 63, 51, '#a8803c', 0, false);
+        if (u < 0.5) return void C.who(g, S, 'huiming', C.come(u, 82));
+        if (u > 1.3) { const a = 0.35 + 0.1 * Math.sin(u * 3); BGX.glow(g, 94, 38, 22, '#ffe890', a); }
+        C.who(g, S, 'huiming', u < 1.2 ? { x: 82, flip: true, l: [6, 11], r: [9, 9], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 15, AY + 19, '#a8803c', 0) } : { x: 82, flip: true, l: [6, 11], r: [8, 11], shut: 1 });
+        if (u > 1.5) C.mark(g, S.cx + 9, 14, '…');
+        return undefined;
+      } },
+  },
+  // ---------- 成功的橋段（v231） ----------
+  // 寫法跟 GAG 一樣，u 從菜（藥）升好以後開始算。菜放大兩倍擺在灶上（dish），人站在兩邊；演完結果頁出來，畫面還會一直動，所以每一段都要能一直演下去
+  JOY: (u) => (Math.floor(u * 2.2) % 2 ? { l: [1, 7], r: [11, 8] } : { l: [0, 8], r: [11, 7] }),
+  // 灶面的高度；菜擺在上面。left 還剩多少（從上面吃掉），half 只剩左邊幾成，w 橫的壓扁幾成（轉盤子），x、y 是底下中間那一點
+  top(S) { return S.brew ? 50 : 47; },
+  dish(g, S, o = {}) {
+    const x = o.x ?? 63, y = o.y ?? Cook228.top(S) - (S.lift || 0), z = o.z || 2, w = o.w ?? 1, left = o.left ?? 1, [t, b] = S.box || [0, 16], h = b - t, cut = Math.round((1 - left) * h * 0.62);
+    if (left <= 0) { if (S.brew) return; Cook228.plate(g, x, y - 3, 0); return; }
+    if (!S.icon) return;
+    g.save();
+    try {
+      g.translate(Math.round(x), Math.round(y)); if (o.spin) { g.translate(0, -h * z / 2); g.rotate(o.spin * Math.PI / 180); g.translate(0, h * z / 2); }
+      g.drawImage(S.icon, 0, t + cut, 16 * (o.half || 1), h - cut, Math.round(-8 * z * w), (cut - h) * z, 16 * z * w * (o.half || 1), (h - cut) * z);
+    } finally { g.restore(); }
+  },
+  // 站在灶邊一口一口吃；o 補別的姿勢
+  munch(g, S, id, x, u, o) { const b = Math.floor(u * 8) % 2; Cook228.who(g, S, id, Object.assign({ x, flip: true, r: b ? [12, 11] : [8, 9], l: [2, 12], mouth: b ? null : '#7a2a20', held: (cell, hx, hy) => cell(hx + (b ? 1 : -1), hy - 1, S.fc, 2, 1) }, o)); },
+  // 走進來、吃（a 到 b 秒）、吃完站著；回傳菜剩幾成
+  guest(g, S, id, u, a, b, after, n = 3) {
+    if (u < 0.45) Cook228.who(g, S, id, Cook228.come(u, 80)); else if (u < a) Cook228.who(g, S, id, { x: 80, flip: true, l: [2, 12], r: [12, 11] }); else if (u < b) Cook228.munch(g, S, id, 80, u); else Cook228.who(g, S, id, Object.assign({ x: 80, flip: true }, after));
+    return Cook228.eat(u, a, b, n) / n;
+  },
+  // 擠在窗外的人：隨便幾種客人的樣子
+  passer(S, i, t) { S.pass = S.pass || []; return S.pass[i] || (S.pass[i] = getCharSprite(Sim.makeGuestLook(GUEST_TYPES[t])).idle); },
+  heart(g, x, y, c = '#f0607c') { Cook228.art(g, Math.round(x), Math.round(y), ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'], { x: c }); Cook228.rr(g, x + 1, y + 1, 1, 1, '#ffd0d8'); },
+  // 一顆一顆往上飄的愛心
+  hearts(g, x, y, u, n = 3) { for (let i = 0; i < n; i++) { const q = (u * 0.55 + i / n) % 1; g.globalAlpha = 1 - q; Cook228.heart(g, x + Math.sin(u * 2 + i * 2.1) * 5 + (i - 1) * 5, y - q * 20); g.globalAlpha = 1; } },
+  note(g, x, y, c = '#ffe070') { Cook228.mark0(g, x, y, 'n', c); },
+  // 九條尾巴：amp 搖多大、sp 搖多快
+  tails(g, x, y, u, hot, amp = 0.04, sp = 2, len = 16) { for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.98 - i * 0.12); for (let q = 5; q < len + (i % 2) * 2; q++) { const w = q < len - 5 ? (len > 16 ? 4 : 3) : 2; Cook228.rr(g, x + Math.cos(a + (amp > 0.05 ? Math.sin(u * sp + i) * amp * q / 16 : 0)) * q * 1.1, y + Math.sin(a + Math.sin(u * sp + i) * amp) * q, w, w, q > len - 4 ? (hot ? '#ff8a2c' : '#f07898') : '#fff4f8'); } } },
+  // 一碗堆尖的飯：h 飯多高
+  rice(g, x, y, h, w = 8) { const r = (a, b, c, d, k) => Cook228.rr(g, x + a, y + b, c, d, k); for (let j = 0; j < h; j++) { const q = Math.max(1, Math.round((w - 1) * Math.sqrt(1 - (j / h) ** 2))); r(-q, -5 - j, q * 2, 1, j > h - 3 ? '#ffffff' : '#f4f0e4'); if (j % 3 === 1) r(-q + 2 + (j * 5) % (q + 2), -5 - j, 2, 1, '#dcd4c0'); } r(-w, -5, w * 2, 2, '#c85a3c'); r(-w + 1, -3, w * 2 - 2, 2, '#a8442c'); r(-w + 3, -1, w * 2 - 6, 1, '#7c3020'); },
+  CHEER: {
+    // 自己：拋鍋，菜在半空中轉一圈
+    flip: { d: 1.8, line: () => '你把菜往上一拋，轉了一圈，穩穩落回盤子裡。', snd: [[0.1, 'wok_toss', 0.9], [1, 'inn_plate', 0.8], [1.15, 'ex_ting', 0.6]], at: [[1, (S) => { S.shake = 2; Forge217.spark(S, 10, 63, 46); }]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.1, 1), up = Math.sin(k * Math.PI);
+        C.me(g, S, u < 1 ? { m: 'act', r: up > 0.3 ? [12, 7] : [12, 11], l: [2, 12] } : C.JOY(u)); C.stove(g, S); C.plate(g, 63, 44, 0);
+        C.dish(g, S, { y: 45 - up * 15 + (u > 1 && u < 1.08 ? 1 : 0), spin: k * 360 }); if (u > 1.1 && Math.floor(u * 3) % 2) { C.star(g, 46, 22, '#ffe070', 2); C.star(g, 84, 34, '#ffffff', 2); }
+      } },
+    // 自己：愣住，再吃一口
+    again: { d: 2, line: () => '你嚐了一口，愣了一下，又趕緊嚐了第二口。', snd: [[0.1, 'ex_eat', 0.8], [0.6, 'ex_ting', 0.7], [1.2, 'ex_eat']],
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 7) % 2, bite = { r: b ? [8, 9] : [12, 11], mouth: b ? '#7a2a20' : null, held: (cell, x, y) => cell(x, y - 1, S.fc, 2, 1) };
+        C.me(g, S, u < 0.55 || u > 1.2 ? Object.assign({ x: S.cx + (u > 1.2 ? 2 : 0) }, bite) : { l: [2, 12], r: [10, 10], y: u < 0.68 ? 63 : 65 }); C.stove(g, S); C.dish(g, S, { left: 1 - Math.min(2, Math.max(0, Math.floor((u - 1.2) * 1.4) + 1)) / 4 }); if (u > 0.55 && u < 1.25) C.mark(g, S.cx + 9, 13, '!');
+      } },
+    // 窗外擠滿人
+    window: { cx: 20, d: 2, line: () => '香味飄出窗外，窗口一下子擠滿了人頭。', snd: [[0.5, 'st_run', 0.6], [0.7, 'st_sniff'], [1.1, 'st_sniff', 0.8]],
+      back(g, S, u) {
+        g.save();
+        try {
+          g.beginPath(); g.rect(6, 9, 20, 14); g.clip();
+          [['farmer', 5, 0.45], ['kid', 15, 0.65], ['lady', 10, 0.95]].forEach(([t, x, a], i) => { const k = Cook228.sg(u, a, a + 0.18); if (!k) return; const im = Cook228.passer(S, i, t); g.drawImage(im, 0, 0, im.width, 12, x + (Math.floor(u * 3 + i) % 2 && k >= 1 ? 1 : 0), 24 - Math.round(k * (i === 2 ? 11 : 13)) + (i === 2 ? 3 : 0), im.width, 12); });
+        } finally { g.restore(); }
+        Cook228.rr(g, 3, 23, 26, 2, '#4a3222');
+        for (let i = 0; i < 9; i++) { const q = (u * 0.7 + i / 9) % 1; if (q > u * 1.6) continue; g.globalAlpha = 0.55 * (1 - q * 0.7); BGX.disc(g, Math.round(58 - q * 34), Math.round(27 - q * 8 + Math.sin(q * 9 + u * 3) * 2), 1 + Math.round(q * 1.5), '#fff4d8'); g.globalAlpha = 1; }
+      },
+      draw(g, S, u, C) { C.me(g, S, u < 1 ? { l: [2, 12], r: [11, 10] } : { flip: true, l: [2, 11], r: Math.floor(u * 3) % 2 ? [12, 8] : [12, 9] }); C.stove(g, S); C.dish(g, S); if (u > 1 && u < 2) C.mark(g, S.cx + 26, 18, '!'); } },
+    // 野貓連魚都不要了
+    cat: { d: 2, line: () => '野貓放下嘴裡的魚，蹲在灶邊等開飯。', snd: [[0.1, 'st_run', 0.4], [0.75, 'prop_cloth', 0.5], [1.1, 'st_cat', 0.7]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0, 0.65), x = 124 - k * 26, put = u > 0.75; C.me(g, S, u < 1.1 ? {} : { r: [11, 12] }); C.stove(g, S); C.dish(g, S);
+        C.cat(g, x, 67 - (u > 1.1 && u < 1.25 ? 3 : 0), -1, k < 1 ? Math.floor(u * 10) % 2 : 0); C.fish(g, put ? 84 : x - 21, put ? 64 : 57, -1, 1); if (put) C.rr(g, 83, 70, 13, 1, 'rgba(0,0,0,0.3)');
+        if (u > 1.2) C.hearts(g, 92, 44, u, 2);
+      } },
+    // 黃狗把自己的碗叼來
+    dog: { d: 2.1, line: () => '後院的黃狗叼來自己的碗，往灶前一放。', snd: [[0.1, 'st_run', 0.6], [0.8, 'prop_cup', 0.9], [1.1, 'st_dog', 0.6]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0, 0.6), x = 132 - k * 26, put = u > 0.8, w = Math.floor(u * 9) % 2, hop = u > 1.1 && u < 1.9 ? Math.abs(Math.sin(u * 9)) * 3 : 0; C.me(g, S, u < 1.2 ? {} : C.JOY(u * 0.7)); C.stove(g, S); C.dish(g, S);
+        C.dog(g, x, 68 - hop, -1, k < 1 ? w * 2 - 1 : 0, u > 0.65 && u < 0.95 ? 1 : 0); if (put) C.rr(g, x + 14, 47 - hop + w * 2, 3, 4, '#f4e2b8');
+        C.bowl(g, put ? 88 : x - 27, put ? 69 : 54, '#8a7a60', 0); if (u > 1.2) C.heart(g, 84, 34 - Math.floor(u * 3) % 2);
+      } },
+    // 艾山的駱駝咬走半盤
+    camel: { d: 2.1, cond: () => Cook228.here('aishan'), line: () => '艾山的駱駝伸頭進來，一口咬走了半盤。', snd: [[0.1, 'st_camel', 0.5], [0.75, 'ex_eat']], at: [[0.75, (S) => { S.shake = 2; Cook228.bits(S, 7, 74, 38, [S.fc, '#ffffff', S.fc], 50); }]],
+      draw(g, S, u, C) {
+        const bite = u > 0.75, x = u < 0.7 ? 116 - C.sg(u, 0, 0.7) * 48 : bite ? 68 + C.sg(u, 0.8, 1.2) * 14 : 68; C.me(g, S, u < 0.7 ? {} : u < 1.6 ? C.SHOCK : { l: [2, 12], r: [10, 9] }); C.stove(g, S); C.dish(g, S, { half: bite ? 0.5 : 1 });
+        C.camel(g, x, 21 + (u > 1.2 ? Math.floor(u * 4) % 2 : 0), bite ? Math.floor(u * 6) % 2 : u > 0.4); if (bite && u < 1.8) C.rr(g, x + 1, 35, 7, 4, S.fc); if (u > 1 && u < 1.9) C.mark(g, S.cx + 9, 13, '!');
+      } },
+    // 白墨試毒
+    mo: { d: 2.2, cond: () => Cook228.here('mo'), line: () => '白墨說要替你試毒，試到只剩下一個盤子。', snd: [[0.55, 'ex_eat'], [1, 'ex_eat'], [1.6, 'bs_gulp', 0.3]],
+      draw(g, S, u, C) { C.me(g, S, u < 1.4 ? {} : { r: [12, 10], y: u < 1.52 ? 63 : 65 }); C.stove(g, S); C.dish(g, S, { left: C.guest(g, S, 'mo', u, 0.55, 1.5, { l: [5, 13], r: Math.floor(u * 3) % 2 ? [7, 13] : [8, 13], shut: 1 }) }); if (u > 1.45) C.mark(g, S.cx + 9, 13, '!'); } },
+    // 阿蓮捧著臉
+    lian: { d: 2, cond: () => Cook228.here('lian'), line: () => '阿蓮嚐了一口，捧著臉說今晚要多煮一鍋飯。', snd: [[0.55, 'ex_eat'], [1.05, 'ex_good', 0.5]],
+      draw(g, S, u, C) { C.me(g, S, u < 1 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S, { left: Math.max(0.67, C.guest(g, S, 'lian', u, 0.55, 1, { x: 80 + Math.round(Math.sin(u * 4)), l: [3, 9], r: [8, 9], shut: 1 })) }); if (u > 1.05) C.hearts(g, 90, 26, u); } },
+    // 阿牛捧著一盆飯衝進來
+    aniu: { d: 2, cond: () => Cook228.here('aniu'), line: () => '阿牛聞到香味，捧著一盆白飯就衝進來了。', snd: [[0.05, 'st_run', 0.8], [0.5, 'in_slam', 0.4], [0.9, 'ex_eat'], [1.4, 'ex_eat']], at: [[0.5, (S) => { S.shake = 2; Forge217.smoke(S, 6, 100, 66, '#a8a298'); }]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0, 0.5), b = Math.floor(u * 8) % 2, h = 15 - Math.min(7, Math.floor(Math.max(0, u - 0.9) * 5)); C.me(g, S, u < 0.5 ? {} : u < 1.1 ? C.SHOCK : { r: [11, 11] }); C.stove(g, S); C.dish(g, S);
+        C.who(g, S, 'aniu', { x: 122 - k * 42, flip: true, walk: k < 1 ? 1 + Math.floor(u * 13) % 2 : 0, l: [4, 13], r: u > 0.9 && b ? [8, 10] : [9, 13], mouth: u > 0.9 && b ? '#7a2a20' : null }); C.rice(g, 134 - k * 42 - 3, 63 - (k < 1 ? b : 0), h, 9); if (u > 0.6 && u < 1.2) C.mark(g, 66, 18, '!');
+      } },
+    // 青苗頭上開花
+    miao: { d: 2, cond: () => Cook228.here('miao'), line: () => '青苗嚐了一口，頭頂開出一朵好大的花。', snd: [[0.55, 'ex_eat'], [1.1, 'st_leaf'], [1.35, 'ex_ting', 0.8]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 1.05, 1.35), sw = Math.round(Math.sin(u * 3)); C.me(g, S, u < 1.3 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S, { left: Math.max(0.67, C.guest(g, S, 'miao', u, 0.55, 1, { l: [2, 11], r: [10, 11], shut: 1 })) });
+        if (!k) return; const x = 92 + sw, y = 30 - Math.round(k * 7), n = Math.round(k * 5); C.rr(g, 91, y, 2, 31 - y, '#4e9a3e'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]]) BGX.disc(g, Math.round(x + a * n), Math.round(y - 1 + b * n), Math.max(1, n - 2), a && b ? '#f07898' : '#ff9ab8'); BGX.disc(g, x, y - 1, Math.max(1, n - 3), '#ffe070');
+      } },
+    // 胡九娘的尾巴藏不住
+    jiu: { d: 2, cond: () => Cook228.here('jiu'), line: () => '胡九娘嚐了一口，九條尾巴藏不住，全搖了起來。', snd: [[0.55, 'ex_eat', 0.8], [1.05, 'prop_cloth'], [1.2, 'ex_good', 0.4]],
+      draw(g, S, u, C) { C.me(g, S, u < 1.1 ? {} : { l: [2, 12], r: [11, 9] }); if (u > 1.05) C.tails(g, 91, 52, u, false, 0.22, 9, 24); C.stove(g, S); C.dish(g, S, { left: Math.max(0.67, C.guest(g, S, 'jiu', u, 0.55, 1.05, { l: [2, 12], r: [8, 10], shut: 1 })) }); if (u > 1.2) C.hearts(g, 74, 28, u, 2); } },
+    // 金鈴嘴硬
+    jinling: { d: 2.1, cond: () => Cook228.here('jinling'), line: () => '金鈴說還可以，手上的筷子卻一直沒有停。', snd: [[0.55, 'ex_eat'], [1.1, 'ex_eat'], [1.6, 'ex_eat']],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.2 ? {} : { l: [5, 12], r: [8, 12], shut: Math.floor(u * 2) % 4 === 0 }); C.stove(g, S); C.dish(g, S, { left: Math.max(0.34, C.eat(u, 0.7, 2.4, 4) / 4) }); const b = Math.floor(u * 8) % 2;
+        if (u < 0.45) C.who(g, S, 'jinling', C.come(u, 80)); else C.who(g, S, 'jinling', { x: 80, flip: true, shut: 1, l: [4, 12], r: b ? [12, 11] : [8, 9], mouth: b ? null : '#7a2a20', held: (cell, x, y) => { cell(x + 1, y - 1, '#c89a5a', 3, 1); cell(x + 1, y + 1, '#c89a5a', 3, 1); if (!b) cell(x + 3, y, S.fc, 2, 1); } });
+        if (u > 1.2) C.mark(g, 74, 18, 'v', '#3a9a4a');
+      } },
+    // 沈硯：人證物證都在
+    shenyan: { d: 2, cond: () => Cook228.here('shenyan'), line: () => '沈硯嚐了一口，說人證物證都在，這道菜好吃。', snd: [[0.55, 'ex_eat', 0.8], [1.15, 'ex_ting', 0.7]],
+      draw(g, S, u, C) { C.me(g, S, u < 1.1 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S, { left: Math.max(0.67, C.guest(g, S, 'shenyan', u, 0.55, 1.05, { m: 'act', x: 82, l: [3, 12], r: [12, 10 - (Math.floor(u * 2) % 2)] })) }); if (u > 1.15) C.mark(g, 80, 18, 'v', '#3a9a4a'); } },
+    // 慧明：一口半盤
+    huiming: { d: 2, cond: () => Cook228.here('huiming'), line: () => '慧明禪師說只嚐一口，一口就去了半盤。', snd: [[0.75, 'bs_gulp', 0.4], [1.2, 'st_woodfish', 0.8]], at: [[0.75, (S) => Cook228.bits(S, 6, 72, 36, [S.fc, '#ffffff'], 40)]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 0.8 ? {} : { l: [1, 10], r: [12, 9], y: u < 0.92 ? 63 : 65 }); C.stove(g, S); C.dish(g, S, { left: u < 0.75 ? 1 : 0.4 }); const b = Math.floor(u * 5) % 2;
+        if (u < 0.45) return void C.who(g, S, 'huiming', C.come(u, 80));
+        C.who(g, S, 'huiming', u < 0.8 ? { x: 78, flip: true, m: 'act', l: [2, 12], r: [12, 10], mouth: '#7a2a20' } : { x: 81, flip: true, l: [6, 11], r: [8, 11], shut: 1, mouth: b ? '#a85a48' : null }); if (u > 0.8) { C.rr(g, 80 + (b ? 0 : 1), 47, 5, 5, LOOKS.huiming.skin || '#f0c8a0'); C.rr(g, 80 + (b ? 0 : 1), 47, 5, 1, '#ffe4cc'); } if (u > 0.95 && u < 2.2) C.mark(g, S.cx + 9, 13, '!');
+        return undefined;
+      } },
+    // 鐵山背過身去
+    shan: { d: 2.1, cond: () => Cook228.here('shan'), line: () => '鐵山嚐了一口，背過身去，說是煙燻到了眼睛。', snd: [[0.55, 'ex_eat'], [1.2, 'st_sniff', 0.8]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.2 ? {} : { m: 'act', x: S.cx + 2, l: [2, 12], r: [11, 11] }); C.stove(g, S); C.dish(g, S, { left: Math.max(0.67, C.guest(g, S, 'shan', u, 0.55, 1.05, { x: 82, back: 1, y: 65 - (Math.floor(u * 5) % 5 === 0 ? 1 : 0) })) });
+        if (u > 1.2) for (let i = 0; i < 2; i++) { const q = (u * 0.9 + i * 0.5) % 1; const x = i ? 105 : 80; C.rr(g, x, 46 + q * 18, 2, 3, '#8cd0f0'); C.rr(g, x, 46 + q * 18, 1, 1, '#ffffff'); } if (u > 1.4) C.mark(g, 72, 18, '…');
+      } },
+    // 血手廚魔笑不出來
+    xueshou: { d: 2.1, cond: () => Cook228.here('xueshou'), line: () => '血手廚魔嚐了一口，笑聲停了，說明天再來比過。', snd: [[0.1, 'st_laugh', 0.6], [0.7, 'ex_eat', 0.8]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.3 ? {} : { l: [3, 13], r: [8, 13], y: 65 - (Math.floor(u * 3) % 2) }); C.stove(g, S); C.dish(g, S, { left: u < 0.7 ? 1 : 0.67 });
+        if (u < 0.7) C.who(g, S, 'xueshou', Object.assign(C.come(u, 80), { l: [1, 7], r: [11, 7], shut: 1, mouth: Math.floor(u * 9) % 2 ? '#7a1c14' : null })); else if (u < 1.05) C.munch(g, S, 'xueshou', 80, u); else C.who(g, S, 'xueshou', u < 1.6 ? { x: 80, flip: true, l: [2, 13], r: [9, 13], white: 1 } : { x: 84, l: [4, 12], r: [8, 11], shut: Math.floor(u * 2) % 4 === 0 });
+        if (u > 1.05) C.mark(g, 72, 18, '…');
+      } },
+    // 呂布的盤子山
+    lubu: { d: 2.4, cond: () => Cook228.here('lubu'), line: () => '呂布一口氣吃了十盤，盤子疊得比人還高。', snd: [[0.5, 'ex_eat'], [0.95, 'inn_plate', 0.8], [1.3, 'ex_eat'], [1.65, 'inn_plate', 0.8], [2.1, 'st_laugh', 0.5]],
+      draw(g, S, u, C) {
+        const n = Math.min(10, Math.floor(Math.max(0, u - 0.55) * 6.5)), done = n >= 10; C.me(g, S, u < 1.2 ? { m: 'act', r: [12, 10], l: [2, 12] } : done ? { l: [2, 13], r: [9, 13], shut: 1, mouth: Math.floor(u * 3) % 2 ? '#a85a48' : null } : { m: Math.floor(u * 6) % 2 ? 'act' : 'idle', r: [12, 10], l: [2, 12] }); C.stove(g, S); C.dish(g, S, { left: done ? 0.4 : 1 });
+        for (let i = 0; i < n; i++) { const x = 105 + (i * 7 % 3) - 1 + (done ? Math.round(Math.sin(u * 3) * i * 0.12) : 0), y = 67 - i * 4; C.rr(g, x - 8, y - 3, 16, 2, '#f4f0e6'); C.rr(g, x - 8, y - 1, 16, 1, '#b8b4aa'); C.rr(g, x - 5, y, 10, 1, '#8a867c'); }
+        if (u < 0.45) C.who(g, S, 'lubu', C.come(u, 74)); else if (!done) C.munch(g, S, 'lubu', 74, u * 1.4); else C.who(g, S, 'lubu', { x: 74, flip: true, l: [1, 7], r: [11, 7], shut: 1, mouth: Math.floor(u * 5) % 2 ? '#7a1c14' : null });
+      } },
+    // 謝夫的齒輪越轉越快
+    xiefu: { d: 2, cond: () => Cook228.here('xiefu'), line: () => '謝夫不用吃飯，胸口的齒輪卻越轉越快。', snd: [[0.6, 'ex_mech', 0.6], [1.3, 'ex_mech', 0.8]],
+      draw(g, S, u, C) {
+        const a = u < 0.6 ? 0 : (u - 0.6) ** 2 * 3 % 60; C.me(g, S, u < 1.2 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S);
+        if (u < 0.5) return void C.who(g, S, 'xiefu', C.come(u, 80)); C.who(g, S, 'xiefu', { x: 80 + (u > 1.3 ? Math.floor(u * 14) % 2 : 0), flip: true, l: [2, 13], r: [10, 13] });
+        C.cog(g, 91, 54, 5, a, '#e0b84a'); C.cog(g, 100, 48, 3, -a * 1.6, '#a8adb8'); C.cog(g, 83, 49, 2, -a * 2, '#c88a4a'); if (u > 1.3) for (let i = 0; i < 2; i++) { const q = (u * 1.4 + i * 0.5) % 1; g.globalAlpha = 0.6 * (1 - q); BGX.disc(g, Math.round(92 + (i ? 1 : -1) * (13 + q * 6)), Math.round(38 - q * 9), 1 + Math.round(q * 3), '#f4f4f4'); g.globalAlpha = 1; }
+        return undefined;
+      } },
+    // 孫婆婆一直添飯
+    sunpo: { d: 2.2, cond: () => Cook228.here('sunpo'), line: () => '孫婆婆嚐了一口，往你碗裡添了三大勺飯。', snd: [[0.4, 'ex_eat', 0.7], [0.85, 'st_stir'], [1.25, 'st_stir'], [1.65, 'st_stir']],
+      draw(g, S, u, C) {
+        const n = Math.max(0, Math.min(3, Math.floor((u - 0.85) / 0.4) + 1)), dip = u > 0.7 && u < 1.95 && (u - 0.75) % 0.4 < 0.2; C.me(g, S, { l: [6, 13], r: [10, 13], shut: n >= 3 && Math.floor(u * 2) % 3 === 0 }); C.rice(g, S.cx + 18, 62, 4 + n * 7, 8); C.stove(g, S); C.dish(g, S, { left: u < 0.4 ? 1 : 0.67 });
+        if (u < 0.4) C.who(g, S, 'sunpo', C.come(u, 80, 0.4)); else C.who(g, S, 'sunpo', { x: 80 - (dip ? 6 : 0), flip: true, m: dip ? 'act' : 'idle', l: [2, 12], r: dip ? [12, 8] : [11, 10], shut: 1, held: (cell, x, y) => { cell(x + 1, y - 1, '#8a5c38', 5, 1); cell(x + 5, y - 2, '#c89a5a', 3, 3); if (n < 3) cell(x + 5, y - 3, '#ffffff', 3, 2); } });
+        if (n >= 3) C.mark(g, S.cx + 26, 12, '!');
+      } },
+    // 瑤光飄起來
+    yaoguang: { d: 2.1, cond: () => Cook228.here('yaoguang'), line: () => '瑤光嚐了一口，兩隻腳慢慢離開了地面。', snd: [[0.55, 'ex_eat', 0.8], [1.1, 'ex_good', 0.5]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 1.05, 1.9), y = 65 - k * 13 + (k >= 1 ? Math.round(Math.sin(u * 2.2) * 2) : 0); C.me(g, S, u < 1.2 ? {} : { l: [2, 12], r: [11, 8] }); C.stove(g, S); C.dish(g, S, { left: u < 0.55 ? 1 : 0.67 });
+        if (u < 0.45) return void C.who(g, S, 'yaoguang', C.come(u, 82)); if (u < 1.05) return void C.munch(g, S, 'yaoguang', 82, u); BGX.glow(g, 94, y - 18, 24, '#c8d8ff', 0.45 * k); g.globalAlpha = 0.35 * (1 - k * 0.5); C.rr(g, 86, 66, 16, 2, '#0c0705'); g.globalAlpha = 1;
+        C.who(g, S, 'yaoguang', { x: 82, y, air: 1, flip: true, l: [1, 10], r: [11, 10], shut: 1 }); for (let i = 0; i < 5; i++) { const a = u * 1.3 + i * 1.26; C.star(g, Math.round(94 + Math.cos(a) * 16), Math.round(y - 15 + Math.sin(a) * 15), i % 2 ? '#ffe070' : '#c8d8ff', 1 + (Math.floor(u * 4 + i) % 2)); }
+        return undefined;
+      } },
+    // 陸小七頂盤子
+    xiaoqi: { d: 2, cond: () => Cook228.here('xiaoqi'), line: () => '陸小七用一根筷子頂著盤子轉，一滴湯都沒灑。', snd: [[0.6, 'prop_cloth', 0.8], [1.2, 'ex_ting', 0.6]],
+      draw(g, S, u, C) {
+        const on = u > 0.65, y = 37 + Math.round(Math.sin(u * 4)); C.me(g, S, u < 0.7 ? {} : u < 1.5 ? C.SHOCK : C.JOY(u)); C.stove(g, S);
+        if (u < 0.5) C.who(g, S, 'xiaoqi', C.come(u, 76)); else C.who(g, S, 'xiaoqi', { x: 76, flip: true, l: [1, 11], r: on ? [12, 9] : [12, 11], shut: u > 1.4 });
+        if (!on) return void C.dish(g, S); C.rr(g, 75, y, 1, 50 - y, '#e0c08a'); C.dish(g, S, { x: 75, y: y + 1, w: 0.35 + 0.65 * Math.abs(Math.cos(u * 7)) }); for (const s of [-1, 1]) if (Math.floor(u * 6) % 2) C.rr(g, 75 + s * 19, y - 10, 1, 6, '#ffffff'); return undefined;
+      } },
+    // 蘇嵐倒掛下來
+    qing: { d: 2, cond: () => Cook228.here('qing'), line: () => '蘇嵐從梁上倒掛下來，先夾走了一塊。', snd: [[0.35, 'prop_cloth'], [0.95, 'ex_eat']],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.25, 0.6), y = -6 + k * 44 + (k >= 1 ? Math.round(Math.sin(u * 3)) : 0), got = u > 0.85, b = Math.floor(u * 7) % 2; C.me(g, S, u < 0.6 ? {} : u < 1.4 ? C.SHOCK : { l: [2, 12], r: [11, 10] }); C.stove(g, S); C.dish(g, S, { left: got ? 0.67 : 1 }); if (!k) return;
+        C.rr(g, 91, -2, 2, y - 28, '#c8b48c'); C.who(g, S, 'qing', { x: 80, y, air: 1, spin: 180, l: got ? [2, 9] : [3, 11], r: got && b ? [8, 9] : [12, 8], mouth: got && b ? '#7a2a20' : null, held: (cell, x, h) => { cell(x + 1, h, '#c89a5a', 3, 1); if (got && u < 1.6) cell(x + 3, h - 1, S.fc, 2, 2); } }); if (u > 0.6 && u < 1.4) C.mark(g, S.cx + 9, 13, '!');
+      } },
+    // 劍無歸押劍
+    yan: { d: 2.2, cond: () => Cook228.here('yan'), line: () => '劍無歸吃完說再來一盤，先把劍押在灶上。', snd: [[0.55, 'ex_eat'], [1.55, 'ex_ting', 0.8]], at: [[1.55, (S) => { S.shake = 1.5; }]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.6 ? {} : { l: [2, 12], r: [12, 9], y: u < 1.72 ? 63 : 65 }); C.stove(g, S); C.dish(g, S, { left: C.guest(g, S, 'yan', u, 0.55, 1.35, { l: [2, 12], r: u > 1.55 && u < 1.9 ? [12, 11] : [9, 12] }) });
+        if (u > 1.55) { C.rr(g, 45, 45, 26, 2, '#dce4ec'); C.rr(g, 45, 45, 26, 1, '#ffffff'); C.rr(g, 43, 45, 2, 1, '#dce4ec'); C.rr(g, 71, 43, 2, 5, '#c8a04a'); C.rr(g, 73, 45, 7, 2, '#5a3a2a'); if (Math.floor(u * 2) % 2) C.star(g, 52, 43, '#ffffff', 2); C.mark(g, S.cx + 9, 13, '!'); }
+      } },
+    // 墨羽說了兩個字
+    moyu: { d: 2.1, cond: () => Cook228.here('moyu'), line: () => '墨羽吃得乾乾淨淨，難得開口說：「好吃。」', snd: [[0.55, 'ex_eat', 0.7], [1.5, 'ex_ting', 0.6]],
+      draw(g, S, u, C) { C.me(g, S, u < 1.5 ? {} : u < 2.3 ? C.SHOCK : C.JOY(u)); C.stove(g, S); C.dish(g, S, { left: C.guest(g, S, 'moyu', u, 0.55, 1.35, { l: [2, 13], r: [9, 13], mouth: u > 1.5 && u < 1.85 ? '#7a2a20' : null }) }); if (u > 1.5) C.mark(g, S.cx + 9, 13, '!'); } },
+    // 甜姑還要撒糖
+    tiangu: { d: 2.1, cond: () => Cook228.here('tiangu'), line: () => '甜姑說真好吃，再撒一把糖就更好吃了。', snd: [[0.5, 'ex_eat', 0.7], [1.05, 'ex_sandfall', 0.3], [1.5, 'ex_sandfall', 0.3]],
+      draw(g, S, u, C) {
+        const on = u > 0.95; C.me(g, S, u < 1.05 ? {} : { m: 'act', x: S.cx + 3, y: 65 - Math.floor(u * 7) % 2, l: [1, 8], r: [12, 8], mouth: u < 2 ? '#7a2a20' : null }); C.stove(g, S); C.dish(g, S, { left: u < 0.5 ? 1 : 0.67 });
+        if (u < 0.45) return void C.who(g, S, 'tiangu', C.come(u, 80)); if (!on) return void C.munch(g, S, 'tiangu', 80, u);
+        C.who(g, S, 'tiangu', { x: 78, flip: true, m: 'act', l: [2, 11], r: [12, 6 + Math.floor(u * 6) % 2], shut: 1, held: (cell, x, y) => { cell(x, y - 1, '#e8a0b8', 4, 3); cell(x + 4, y - 1, '#fff4f8', 1, 3); } }); for (let i = 0; i < 9; i++) { const q = (u * 1.7 + i / 9) % 1; C.rr(g, 64 + (i * 7) % 11, 26 + q * 14, 1, 1, '#ffffff'); }
+        return undefined;
+      } },
+    // 姜鐵兒敲鍋子
+    tie: { d: 2, cond: () => Cook228.here('tie'), line: () => '姜鐵兒把鍋子當鑼敲，喊大家快來吃。', snd: [[0.6, 'in_gong', 0.5], [1, 'in_gong', 0.5], [1.4, 'in_gong', 0.5]], at: [[0.6, (S) => { S.shake = 2; }], [1, (S) => { S.shake = 2; }], [1.4, (S) => { S.shake = 2; }]],
+      draw(g, S, u, C) {
+        const hit = (u + 0.2) % 0.4 < 0.16; C.me(g, S, u < 0.7 ? {} : { l: [2, 8], r: [9, 8], shut: hit }); C.stove(g, S); C.dish(g, S); if (u < 0.5) return void C.who(g, S, 'tie', C.come(u, 82));
+        C.who(g, S, 'tie', { x: 82, flip: true, l: [3, 9], r: hit ? [11, 10] : [12, 8], mouth: hit ? '#7a2a20' : null, held: (cell, x, y) => { cell(x, y - 4, '#8a5c38', 1, 4); cell(x - 1, y - 6, '#a8aeb8', 3, 2); } }); const X = 80, Y = 48; BGX.disc(g, X, Y, 8, '#26262c'); BGX.disc(g, X, Y, 7, '#5a5e68'); BGX.disc(g, X - 1, Y - 1, 4, '#747984'); C.rr(g, X + 7, Y - 1, 6, 2, '#7a5432');
+        if (hit) for (let i = 0; i < 5; i++) { const a = Math.PI * (0.75 + i * 0.13); C.rr(g, X + Math.cos(a) * 12, Y - 2 + Math.sin(a) * 12 * (i - 2 ? 1 : 1), 2, 2, '#ffe070'); }
+        return undefined;
+      } },
+    // 柳如煙邊吃邊說書
+    ruyan: { d: 2.3, cond: () => Cook228.here('ruyan'), line: () => '柳如煙邊吃邊說書，說到一半，盤子先空了。', snd: [[0.5, 'ex_eat', 0.8], [1, 'ex_woodblock', 0.6], [1.3, 'ex_eat', 0.8]],
+      draw(g, S, u, C) {
+        const talk = Math.floor(u * 2.6) % 2, left = C.eat(u, 0.5, 1.8, 4) / 4, b = Math.floor(u * 4) % 2; C.me(g, S, u < 1.8 ? { l: [4, 13], r: [8, 13] } : { l: [2, 12], r: [10, 9] }); C.stove(g, S); C.dish(g, S, { left });
+        if (u < 0.45) return void C.who(g, S, 'ruyan', C.come(u, 80)); if (u > 1.85) { C.who(g, S, 'ruyan', { x: 82, flip: true, l: [0, 9], r: [12, 9], y: u < 1.97 ? 63 : 65 }); C.mark(g, 74, 18, '!'); return undefined; }
+        if (!talk) return void C.munch(g, S, 'ruyan', 80, u); C.who(g, S, 'ruyan', { x: 80, flip: true, l: b ? [1, 8] : [2, 9], r: b ? [11, 9] : [12, 7], mouth: b ? '#7a2a20' : null, held: (cell, x, y) => { cell(x, y - 4, '#f4ead0', 4, 3); cell(x + 1, y - 1, '#c8a04a', 1, 1); } });
+        return undefined;
+      } },
+    // ---------- 製藥 ----------
+    // 自己：捧起來看了又看
+    hold: { brew: 1, d: 1.7, line: (S) => `${Cook228.nm(S)}把做好的藥捧起來，看了又看。`, snd: [[0.35, 'prop_cup', 0.8], [0.7, 'ex_ting', 0.7]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.25, 0.6), f = Math.floor(u * 2.2) % 2; C.me(g, S, { x: S.cx + Math.round(k * 4), l: k ? [1, 6] : [2, 12], r: k ? [11, 6] : [12, 10], y: 65 - (k >= 1 ? f : 0), shut: k >= 1 && Math.floor(u * 1.5) % 4 === 3 }); C.stove(g, S);
+        const x = 63 - k * 30, y = 50 - Math.sin(k * Math.PI) * 10 - k * 17 - (k >= 1 ? f : 0); if (k >= 1) BGX.glow(g, x, y - 12, 20, '#fff0b0', 0.5); C.dish(g, S, { x, y }); if (k >= 1) { C.star(g, 20 + f * 4, 12 + f * 5, '#ffe070', 2); C.star(g, 48 - f * 3, 22 - f * 5, '#ffffff', 2); }
+      } },
+    // 牆上的乾草藥開花
+    herbs: { brew: 1, cx: 22, d: 2, line: () => '藥香一飄，牆上的乾草藥又開了花。', snd: [[0.2, 'in_brew', 0.5], [0.8, 'st_leaf'], [1.2, 'st_leaf', 0.8]],
+      back(g, S, u) {
+        for (let i = 0; i < 10; i++) { const q = (u * 0.6 + i / 10) % 1; if (q > u * 1.4) continue; g.globalAlpha = 0.5 * (1 - q * 0.6); BGX.disc(g, Math.round(66 + q * 32), Math.round(26 - Math.sin(q * 3) * 5 + Math.sin(q * 9 + u * 3) * 2), 1 + Math.round(q * 1.5), '#d8f0c0'); g.globalAlpha = 1; }
+        [[90, 23, '#f08ca8', 0.7], [95, 26, '#ffe070', 0.95], [99, 21, '#ffffff', 0.8], [103, 25, '#c89af0', 1.1], [107, 22, '#f08ca8', 1.2], [92, 17, '#ffffff', 1.3], [106, 16, '#ffe070', 1.4]].forEach(([x, y, c, a], i) => { const k = Cook228.sg(u, a, a + 0.25), n = Math.round(k * 2); if (!n) return; const w = Math.floor(u * 1.5 + i * 0.4) % 2; Cook228.rr(g, x - n, y + w, n * 2 + 1, 1, c); Cook228.rr(g, x, y - n + w, 1, n * 2 + 1, c); if (n > 1) Cook228.rr(g, x - 1, y - 1 + w, 3, 3, c); Cook228.rr(g, x, y + w, 1, 1, c === '#ffe070' ? '#c8701c' : '#ffd040'); });
+        if (u > 1.2) for (let i = 0; i < 3; i++) { const q = (u * 0.35 + i / 3) % 1; Cook228.rr(g, 92 + i * 7 + Math.sin(q * 8 + i) * 4, 28 + q * 38, 2, 1, i % 2 ? '#f08ca8' : '#ffffff'); }
+      },
+      draw(g, S, u, C) { C.me(g, S, u < 0.9 ? {} : { l: [2, 12], r: [12, 8], shut: Math.floor(u * 2) % 5 === 0 }); C.stove(g, S); C.dish(g, S); } },
+    // 藥罐打飽嗝
+    burp: { brew: 1, d: 2, line: () => '藥罐打了一個飽嗝，吐出一個圓圓的煙圈。', snd: [[0.15, 'in_rattle', 0.6], [0.6, 'bs_gulp', 0.4]], at: [[0.6, (S) => { S.shake = 1.5; }]],
+      draw(g, S, u, C) {
+        const q = u < 0.6 ? 0 : ((u - 0.6) % 2.4) / 2.4, on = u > 0.6, sh = u < 0.6 ? Math.floor(u * 24) % 2 : 0; C.me(g, S, u < 0.7 ? {} : { flip: false, l: [2, 12], r: Math.floor(u * 2.5) % 2 ? [11, 8] : [11, 9] }); C.stove(g, S); C.dish(g, S);
+        C.rr(g, 85, 68, 22, 1, 'rgba(0,0,0,0.35)'); C.pot(g, 95 + sh, 68, '#a8703c', on && q < 0.12 ? 3 : 0, true); if (!on) return; const R = 3 + q * 9, y = 50 - q * 30; g.globalAlpha = 0.95 * (1 - q); for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; C.rr(g, 95 + Math.cos(a) * R - 1, y + Math.sin(a) * R * 0.45, 2, 2, i < 30 ? '#c8d8c0' : '#f4fff0'); } g.globalAlpha = 1;
+      } },
+    // 老鼠拿花生來換
+    rat: { brew: 1, d: 2.1, line: () => '老鼠聞到藥香，推來一顆花生，想換一份。', snd: [[0.1, 'st_run', 0.4], [0.85, 'prop_wood', 0.5], [1.2, 'st_sniff', 0.5]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0, 0.8), x = 122 - k * 24, w = Math.floor(u * 10) % 2; C.me(g, S, u < 1.1 ? {} : { r: [10, 9], shut: Math.floor(u * 2) % 5 === 0 }); C.stove(g, S); C.dish(g, S); C.rat(g, x, 69 - (k >= 1 && Math.floor(u * 3) % 4 === 0 ? 2 : 0), -1, k < 1 ? w : 0);
+        C.art(g, x - 13, 63, ['.xxx.yyy.', 'xhxxxyyyy', 'xxxxxyyxy', '.xxx.yyy.'], { x: '#d8a860', y: '#c89450', h: '#f4d8a0' }); C.rr(g, x - 13, 68, 10, 1, 'rgba(0,0,0,0.35)'); if (u > 1.1) C.mark(g, S.cx + 9, 13, '?', '#3a7ab0');
+      } },
+    // 白芷在方子上畫圈
+    circle: { brew: 1, d: 2, cond: (S) => S.who === 'baizhi', line: () => '白芷點了點頭，在方子上畫了一個大圈。', snd: [[0.35, 'prop_paper'], [0.7, 'st_write', 0.7]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.65, 1.35), a = -Math.PI / 2 + k * Math.PI * 2, px = 36, py = 36; C.me(g, S, { x: 10, y: 65 - (u > 1.5 && Math.floor(u * 3) % 4 === 0 ? 1 : 0), l: [6, 12], r: k > 0 && k < 1 ? [11, Math.round(8 + Math.sin(a) * 2)] : [11, 11], shut: u > 1.5 && Math.floor(u * 1.5) % 3 === 0, held: (cell, x, y) => { cell(x + 1, y - 1, '#a8743f', 1, 3); cell(x + 1, y - 2, '#c8342c', 1, 1); } });
+        C.stove(g, S); C.dish(g, S); if (u < 0.3) return; C.rr(g, px - 1, py - 15, 17, 27, '#5a3e2a'); C.rr(g, px, py - 14, 15, 25, '#f8f0d8'); for (let c = 0; c < 4; c++) for (let i = 0; i < 6 - (c % 2) * 2; i++) C.rr(g, px + 11 - c * 3, py - 12 + i * 4, 2, 2 + (i + c) % 2, '#3a3440');
+        for (let i = 0; i < 44 * k; i++) { const b = -Math.PI / 2 + i / 44 * Math.PI * 2; C.rr(g, px + 7 + Math.cos(b) * 7, py - 2 + Math.sin(b) * 10, 2, 2, '#d8342c'); }
+      } },
+    // 玄塵拿符來換
+    xuan: { brew: 1, d: 2, cond: () => Cook228.here('xuan'), line: (S) => `玄塵掏出一大疊符，說要跟${Cook228.nm(S)}換一份。`, snd: [[0.55, 'prop_paper'], [0.8, 'prop_paper', 0.8]],
+      draw(g, S, u, C) {
+        const on = u > 0.6, n = Math.min(6, Math.floor(Math.max(0, u - 0.6) * 9) + 1), no = u > 1.2; C.me(g, S, no ? { x: S.cx + (Math.floor(u * 5) % 2 ? 1 : 0), l: [4, 12], r: [8, 12], shut: 1 } : {}); C.stove(g, S); C.dish(g, S);
+        if (u < 0.45) return void C.who(g, S, 'xuan', C.come(u, 82)); C.who(g, S, 'xuan', { x: 82, flip: true, l: [3, 12], r: on ? [12, 9 + Math.floor(u * 3) % 2] : [8, 12] }); if (!on) return undefined; const y = 47 + (Math.floor(u * 3) % 2) * 2;
+        for (let i = 0; i < n; i++) { const a = (-0.55 + i * 0.22) , px = 82 + Math.sin(a) * 9, py = y - Math.cos(a) * 9; g.save(); g.translate(Math.round(px), Math.round(py)); g.rotate(a); C.rr(g, -3, -7, 6, 12, '#c8902c'); C.rr(g, -2, -7, 4, 12, '#ffe08a'); C.rr(g, -1, -5, 1, 7, '#c8342c'); C.rr(g, -2, -3, 3, 1, '#c8342c'); g.restore(); } if (no) C.mark(g, S.cx + 9, 13, '…');
+        return undefined;
+      } },
+    // 白墨寫標籤
+    label: { brew: 1, d: 2.3, cond: () => Cook228.here('mo'), line: () => '白墨替藥寫標籤，一路寫到了地上。', snd: [[0.5, 'st_write', 0.8], [1.2, 'st_write', 0.8]],
+      draw(g, S, u, C) {
+        const L = Math.round(Math.min(64, Math.max(0, u - 0.5) * 38)), dn = Math.min(32, L), al = Math.max(0, L - 32); C.me(g, S, u < 1.4 ? {} : { l: [3, 13], r: [9, 13], shut: Math.floor(u * 2) % 3 === 0 }); C.stove(g, S); C.dish(g, S);
+        if (dn) { C.rr(g, 58, 36, 10, dn, '#f8f0d8'); C.rr(g, 58, 36, 1, dn, '#c8b890'); C.rr(g, 67, 36, 1, dn, '#c8b890'); for (let j = 2; j < dn - 2; j += 4) { C.rr(g, 60, 36 + j, 3, 1 + j % 3 % 2, '#2a2430'); C.rr(g, 64, 36 + j, 2, 2, '#2a2430'); } } if (al) { C.rr(g, 58, 66, 10 + al, 5, '#f8f0d8'); C.rr(g, 58, 70, 10 + al, 1, '#c8b890'); for (let j = 12; j < 8 + al; j += 4) C.rr(g, 58 + j, 67, 2, 2, '#2a2430'); }
+        if (u < 0.45) return void C.who(g, S, 'mo', C.come(u, 80)); C.who(g, S, 'mo', { x: 80, flip: true, m: 'act', l: [2, 12], r: [12, 10 + Math.floor(u * 7) % 2], held: (cell, x, y) => { cell(x + 1, y - 2, '#a8743f', 1, 4); cell(x + 1, y + 2, '#1a1a22', 1, 2); } }); if (u > 1.5) C.mark(g, S.cx + 9, 13, '…');
+        return undefined;
+      } },
+    // 阿牛舉米袋
+    sacks: { brew: 1, d: 2, cond: () => Cook228.here('aniu'), line: () => '阿牛只聞了一下，就把兩袋米舉過了頭頂。', snd: [[0.55, 'st_sniff'], [1.05, 'in_slam', 0.5]], at: [[1.05, (S) => { S.shake = 2; Forge217.smoke(S, 6, 94, 66, '#b8b09a'); }]],
+      draw(g, S, u, C) {
+        const up = C.sg(u, 0.9, 1.1), sack = (x, y) => { C.rr(g, x, y, 15, 10, '#4a3a26'); C.rr(g, x + 1, y + 1, 13, 8, '#d8c090'); C.rr(g, x + 1, y + 1, 13, 2, '#f0dcb0'); C.rr(g, x - 2, y + 3, 3, 4, '#c8ac78'); C.rr(g, x + 5, y + 4, 4, 3, '#c85a3c'); }; C.me(g, S, u < 1 ? {} : { l: [1, 8], r: [11, 8], y: u < 1.12 ? 63 : 65 }); C.stove(g, S); C.dish(g, S);
+        if (u < 0.9) { sack(96, 58); if (u < 0.45) C.who(g, S, 'aniu', C.come(u, 78)); else C.who(g, S, 'aniu', { x: 78, flip: true, m: 'act', l: [2, 12], r: [10, 10], shut: 1 }); return; } const b = up >= 1 ? Math.floor(u * 3) % 2 : 0, y = 65 - b; C.who(g, S, 'aniu', { x: 84, y, flip: true, l: [1, 7], r: [11, 7], mouth: Math.floor(u * 4) % 2 ? '#7a2a20' : null }); sack(80, 46 - up * 27 - b); sack(97, 46 - up * 27 - b);
+      } },
+    // 海若提燈，藥房像沉到海裡
+    haire: { brew: 1, d: 2.2, cond: () => Cook228.here('haire'), line: () => '海若提燈一照，整間藥房像沉到了海裡。', snd: [[0.7, 'ex_ting', 0.5], [1, 'ex_good', 0.3]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.6, 1.1); C.stove(g, S); g.globalAlpha = 0.5 * k; C.rr(g, -2, -2, 118, 76, '#081a30'); g.globalAlpha = 1; for (let i = 0; i < 26; i++) { const x = (i * 37) % 114, y = 4 + (i * 23) % 60 + Math.round(Math.sin(u * 1.6 + i) * 2); g.globalAlpha = 0.4 * k; C.rr(g, x, y, 5 + i % 4, 1, i % 2 ? '#4ac0d8' : '#90e8f0'); g.globalAlpha = 1; }
+        BGX.glow(g, 63, 34, 30, '#5ad8f0', 0.6 * k); C.me(g, S, u < 0.8 ? {} : { m: 'act', x: S.cx + 2, l: [2, 12], r: [11, 11] }); C.dish(g, S); if (k > 0) for (let i = 0; i < 4; i++) { const a = u * 0.9 + i * 1.57; g.globalAlpha = k; C.fish(g, 63 + Math.cos(a) * 21 - 6, 32 + Math.sin(a) * 14 - 3, Math.sin(a) > 0 ? 1 : -1, 1, i % 2 ? '#90e8f0' : '#ffb870'); g.globalAlpha = 1; }
+        const lamp = (cell, x, y) => { cell(x, y, '#c8a04a', 1, 1); cell(x - 1, y + 1, '#ffe89a', 3, 3); cell(x, y + 2, '#ffffff', 1, 1); cell(x - 1, y + 4, '#c8a04a', 3, 1); }; if (u < 0.45) C.who(g, S, 'haire', C.come(u, 86)); else C.who(g, S, 'haire', { x: 86, flip: true, l: [2, 12], r: [12, 9], held: lamp });
+      } },
+    // 莫回拿鏡子一照
+    mohui: { brew: 1, d: 2, cond: () => Cook228.here('mohui'), line: () => '莫回拿鏡子一照，說這樣就有兩份了。', snd: [[0.7, 'ex_ting', 0.7]],
+      draw(g, S, u, C) {
+        const k = C.sg(u, 0.5, 0.75); C.me(g, S, u < 1.2 ? {} : { r: [10, 9], shut: Math.floor(u * 2) % 4 === 0 }); C.stove(g, S); C.dish(g, S, { x: 56 }); if (u < 0.45) return void C.who(g, S, 'mohui', C.come(u, 88)); C.who(g, S, 'mohui', { x: 88, flip: true, l: [3, 12], r: k ? [12, 11] : [8, 12] }); if (!k) return undefined;
+        const X = 82, Y = 38; C.rr(g, X - 1, Y + 11, 3, 9, '#5a4a7a'); for (const [R, c] of [[13, '#3a2c5a'], [12, '#b8a8e0'], [10, '#2a2448'], [9, '#48407a']]) BGX.disc(g, X, Y, R, c); C.dish(g, S, { x: X, y: Y + 7, z: 1 }); C.rr(g, X - 7, Y - 5, 2, 4, '#e8dcff'); if (Math.floor(u * 1.8) % 2) C.star(g, X + 9, Y - 9, '#ffffff', 2); if (u > 1.2) C.mark(g, S.cx + 9, 13, '…');
+        return undefined;
+      } },
+    // 槐伯的枯枝冒新芽
+    laohuai: { brew: 1, d: 2.2, cond: () => Cook228.here('laohuai'), line: () => '槐伯在枯枝上滴了一滴，枝頭冒出了新芽。', snd: [[0.7, 'st_pour', 0.4], [1.1, 'st_leaf'], [1.4, 'st_leaf', 0.8]],
+      back(g, S, u) { const r = (a, b, w, h, c) => Cook228.rr(g, 104 + a, 68 + b, w, h, c), w = Math.floor(u * 1.5) % 2; r(-7, 0, 15, 1, 'rgba(0,0,0,0.35)'); r(-5, -9, 11, 9, '#b0603c'); r(-6, -11, 13, 3, '#c87850'); r(4, -8, 2, 8, '#844428'); for (const [a, b, h, x] of [[0, -31, 20, 2], [-4, -24, 2, 5], [-6, -29, 6, 2], [2, -27, 5, 2], [5, -33, 7, 2]]) r(a, b, x, h, '#7a5c40'); [[-7, -31, 1], [0, -34, 1.1], [5, -36, 1.2], [-3, -26, 1.3], [7, -30, 1.4], [2, -29, 1.5]].forEach(([a, b, t], i) => { const k = Cook228.sg(u, t, t + 0.2); if (!k) return; r(a - 1, b + (i % 2 ? w : 0), 2 + Math.round(k * 2), 2, i % 2 ? '#8ad05a' : '#5ab048'); r(a, b - 1 + (i % 2 ? w : 0), 2, 1, '#c0f090'); }); },
+      draw(g, S, u, C) { const pour = u > 0.65 && u < 1.05; C.me(g, S, u < 1.2 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S, { x: 58 }); if (u < 0.45) return void C.who(g, S, 'laohuai', C.come(u, 74)); C.who(g, S, 'laohuai', { x: 74, l: [2, 12], r: u < 1.1 ? [12, 8] : Math.floor(u * 2.5) % 2 ? [11, 9] : [11, 10], shut: u > 1.4, held: u < 1.1 ? (cell, x, y) => { cell(x, y - 1, '#7ab8c8', 2, 2); cell(x + 2, y, '#e8f8ff', 1, 1); } : null }); if (pour) C.rr(g, 102, 34 + (u - 0.65) * 45, 2, 3, '#b0f0c0'); return undefined; } },
+    // 秋水的魚探出頭
+    qiushui: { brew: 1, d: 2.1, cond: () => Cook228.here('qiushui'), line: () => '秋水往桶裡滴了一滴，一桶的魚全探出頭來。', snd: [[0.7, 'st_pour', 0.4], [1.05, 'in_spill', 0.4]], at: [[1.05, (S) => Cook228.bits(S, 10, 104, 50, ['#a8e0f4', '#ffffff'], 45)]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.2 ? {} : { m: 'act', x: S.cx + 2, l: [2, 12], r: [11, 9] }); C.stove(g, S); C.dish(g, S, { x: 58 }); if (u < 0.45) C.who(g, S, 'qiushui', C.come(u, 72)); else C.who(g, S, 'qiushui', { x: 72, l: [2, 12], r: u < 1.05 ? [12, 9] : [10, 12], shut: u > 1.5 && Math.floor(u * 1.5) % 4 === 0, held: u < 1.05 ? (cell, x, y) => cell(x, y - 1, '#7ab8c8', 2, 2) : null });
+        if (u > 0.65 && u < 1.05) C.rr(g, 100, 36 + (u - 0.65) * 38, 2, 3, '#b0f0c0'); if (u > 1.05) [[92, 0, '#f08a50'], [98, 0.3, '#6aa0c8'], [104, 0.6, '#f0d0c0'], [109, 0.15, '#f08a50']].forEach(([x, d, c], i) => { const h = Math.round(C.sg(u, 1.05 + d * 0.4, 1.3 + d * 0.4) * 7 + Math.sin(u * 3 + i * 2)); C.rr(g, x - 2, 54 - h, 5, h + 2, c); C.rr(g, x - 1, 53 - h, 3, 1, c); C.rr(g, x - 1, 55 - h, 1, 1, '#141820'); C.rr(g, x + 1, 55 - h, 1, 1, '#141820'); C.rr(g, x, 57 - h, 1, 1 + Math.floor(u * 4 + i) % 2, '#7a2a20'); });
+        C.rr(g, 89, 68, 25, 1, 'rgba(0,0,0,0.35)'); C.rr(g, 89, 54, 25, 14, '#7a5432'); for (let x = 91; x < 113; x += 6) C.rr(g, x, 54, 1, 14, '#96693f'); C.rr(g, 89, 54, 25, 2, '#5ab0d0'); C.rr(g, 89, 57, 25, 1, '#4a4a52'); C.rr(g, 89, 65, 25, 1, '#4a4a52');
+      } },
+    // 顧曲彈琴，煙跟著拍子
+    guqu: { brew: 1, d: 2.2, cond: () => Cook228.here('guqu'), line: () => '顧曲替這一爐藥彈了一曲，煙也跟著拍子轉彎。', snd: [[0.6, 'ex_ting', 0.6], [0.95, 'ex_ting', 0.7], [1.3, 'ex_ting', 0.6], [1.65, 'ex_ting', 0.8]],
+      draw(g, S, u, C) {
+        const b = Math.floor(u * 2.86) % 4; C.me(g, S, u < 1 ? {} : { x: S.cx + (b % 2), l: [3, 12], r: [9, 12], shut: 1 }); C.stove(g, S); const on = u > 0.6; for (let i = 0; i < 44; i++) { const q = i / 44, s = on ? Math.max(-1, Math.min(1, Math.sin(u * 9 - q * 11) * 2.2)) * 9 * Math.min(1, q * 3) : Math.sin(u * 2 + q * 5) * 2; if (q > u) continue; g.globalAlpha = 0.6 * (1 - q); BGX.disc(g, Math.round(63 + s), Math.round(24 - q * 25), 1 + Math.round(q), '#ffffff'); g.globalAlpha = 1; } C.dish(g, S);
+        if (u < 0.45) return void C.who(g, S, 'guqu', C.come(u, 82)); C.who(g, S, 'guqu', { x: 82, flip: true, l: [3 + (b % 2), 13], r: [9 - (b >> 1), 13], shut: 1 }); C.rr(g, 78, 57, 30, 4, '#3a2418'); C.rr(g, 78, 57, 30, 1, '#7a5030'); C.rr(g, 80, 58, 26, 1, '#e8dcc0'); C.rr(g, 80, 60, 26, 1, '#c8b890'); if (on) for (let i = 0; i < 2; i++) { const q = (u * 0.7 + i * 0.5) % 1; g.globalAlpha = 1 - q; C.note(g, 100 - i * 22 + Math.sin(u * 3 + i) * 3, 34 - q * 18, i ? '#ffe070' : '#a8e8f0'); g.globalAlpha = 1; }
+        return undefined;
+      } },
+    // 紅綃轉二十圈，看的人暈了
+    hongxiao: { brew: 1, d: 2.3, cond: () => Cook228.here('hongxiao'), line: () => '紅綃聞了一口，連轉二十圈都沒暈，看的人先暈了。', snd: [[0.5, 'st_sniff', 0.6], [0.8, 'prop_cloth'], [1.2, 'prop_cloth'], [1.6, 'prop_cloth']],
+      draw(g, S, u, C) {
+        const on = u > 0.75, diz = u > 1.4, sw = diz ? Math.round(Math.sin(u * 4) * 2) : 0; C.me(g, S, { x: S.cx + sw, shut: diz, l: diz ? [1, 11] : [2, 12], r: diz ? [11, 12] : [9, 12], spin: diz ? Math.sin(u * 4) * 5 : 0 }); C.stove(g, S); C.dish(g, S); if (diz) C.stars(g, S.cx + 12 + sw, 25, u);
+        if (u < 0.45) return void C.who(g, S, 'hongxiao', C.come(u, 82)); if (!on) return void C.who(g, S, 'hongxiao', { x: 82, flip: true, l: [2, 12], r: [10, 10], shut: 1 }); const arc = (back) => { for (let i = 0; i < 46; i++) { const a = u * 11 - i * 0.14, y = Math.sin(a) * 4; if ((y < 0) !== back) continue; C.rr(g, 94 + Math.cos(a) * (17 - i * 0.12) - 1, 48 + y - i * 0.35 + 6, 3, 3, i % 3 ? '#e0303c' : '#ff7a80'); } };
+        arc(true); C.who(g, S, 'hongxiao', { x: 82, flip: Math.floor(u * 8) % 2 === 0, l: [0, 9], r: [12, 8], y: 64 }); arc(false); return undefined;
+      } },
+    // 鍾晚不打呵欠了
+    zhongwan: { brew: 1, d: 2.2, cond: () => Cook228.here('zhongwan'), line: () => '鍾晚聞了一口，大白天的也不打呵欠了。', snd: [[0.5, 'in_huff', 0.7], [1.1, 'st_sniff'], [1.45, 'ex_good', 0.5]],
+      draw(g, S, u, C) {
+        C.me(g, S, u < 1.4 ? {} : C.JOY(u)); C.stove(g, S); C.dish(g, S); if (u < 0.4) return void C.who(g, S, 'zhongwan', Object.assign(C.come(u, 80, 0.4), { shut: 1 })); const wake = u > 1.45;
+        C.who(g, S, 'zhongwan', u < 1 ? { x: 80, flip: true, m: 'wind', shut: 1, l: [2, 13], r: [9, 9], mouth: '#7a2a20' } : !wake ? { x: 78, flip: true, m: 'act', shut: 1, l: [2, 12], r: [10, 11] } : { x: 82, flip: true, y: 65 - (Math.floor(u * 4) % 2) * 2, l: [1, 8], r: [11, 8], white: u < 1.75 }); if (u < 1) C.mark0(g, 104, 24 - Math.floor(u * 5) % 3, 'z', '#ffffff'); if (wake && u < 2.6) C.mark(g, 74, 18, '!');
+        return undefined;
+      } },
+    // 海老大想泡酒
+    hailao: { brew: 1, d: 2, cond: () => Cook228.here('hailao'), line: () => '海老大抱著一罈酒，問能不能拿這個來泡。', snd: [[0.5, 'prop_wood', 0.8], [1.1, 'in_huff', 0.5]],
+      draw(g, S, u, C) {
+        const no = u > 1; C.me(g, S, no ? { x: S.cx + (Math.floor(u * 5) % 2 ? 1 : -1), l: [4, 12], r: [8, 12], shut: 1 } : {}); C.stove(g, S); C.dish(g, S); const p = u < 0.5 ? C.come(u, 82, 0.5) : { x: 82 - (Math.floor(u * 2) % 2), flip: true }; C.who(g, S, 'hailao', Object.assign(p, { l: [4, 13], r: [10, 13], mouth: u > 0.6 && Math.floor(u * 5) % 2 ? '#7a2a20' : null }));
+        const x = p.x + 8, y = 66; C.rr(g, x - 9, y - 14, 18, 13, '#3a2418'); C.rr(g, x - 8, y - 14, 16, 12, '#a86a3c'); C.rr(g, x - 8, y - 14, 3, 12, '#c8885a'); C.rr(g, x - 6, y - 17, 12, 3, '#c83a34'); C.rr(g, x - 6, y - 17, 12, 1, '#f06a5a'); C.rr(g, x - 3, y - 11, 6, 6, '#f4ead0'); C.rr(g, x - 1, y - 10, 2, 4, '#3a2418'); if (no) C.mark(g, S.cx + 9, 13, '…');
+      } },
+    // 阿蓮貼「不是糖」
+    candy: { brew: 1, d: 2.1, cond: () => Cook228.here('lian'), line: () => '阿蓮在藥旁邊貼了三張紙條，寫著「不是糖」。', snd: [[0.6, 'prop_paper'], [0.95, 'prop_paper'], [1.3, 'prop_paper']],
+      draw(g, S, u, C) {
+        const n = Math.max(0, Math.min(3, Math.floor((u - 0.6) / 0.35) + 1)), put = u > 0.55 && u < 1.6; C.me(g, S, u < 1.4 ? {} : { r: [10, 9], shut: Math.floor(u * 2) % 4 === 0 }); C.stove(g, S); C.dish(g, S);
+        if (u < 0.45) C.who(g, S, 'lian', C.come(u, 82)); else C.who(g, S, 'lian', { x: 82 - (put && (u - 0.6) % 0.35 < 0.16 ? 4 : 0), flip: true, m: put ? 'act' : 'idle', l: put ? [2, 12] : [4, 12], r: put ? [12, 10] : [8, 12], shut: u > 1.7 && Math.floor(u * 2) % 3 === 0 });
+        [[47, 26], [70, 24], [58, 54]].slice(0, n).forEach(([x, y]) => { C.rr(g, x - 1, y - 1, 13, 14, '#6a5230'); C.rr(g, x, y, 11, 12, '#fff8e0'); C.rr(g, x + 4, y - 1, 3, 2, '#d85040'); C.rr(g, x + 3, y + 4, 5, 4, '#f08ab0'); C.rr(g, x + 1, y + 5, 2, 2, '#f8b8d0'); C.rr(g, x + 8, y + 5, 2, 2, '#f8b8d0'); for (let i = 0; i < 9; i++) { C.rr(g, x + 1 + i, y + 2 + i, 1, 1, '#c81c1c'); C.rr(g, x + 9 - i, y + 2 + i, 1, 1, '#c81c1c'); } });
+      } },
   },
   // 阿蓮站在桶子後面倒，桶子前半邊要再疊一次
   bin2(g) { g.save(); g.beginPath(); g.rect(94, 54, 20, 18); g.clip(); Cook228.bin(g, 103, 68); g.restore(); },
@@ -4467,9 +5138,9 @@ const Cook228 = {
     const title = S.good ? (S.brew ? (S.ok && !S.made ? '配出新藥' : '製藥成功') : S.known ? '早就會了' : '研發成功') : S.brew ? '製藥失敗' : '研發失敗';
     let res;
     if (S.good) {
-      const by = S.made ? `${wn}配好了` : S.known ? (S.brew ? `${wn}配出了一份` : `${wn}做出來一嚐，是早就會的菜`) : S.brew ? `${wn}試出了新的藥方，以後照方就能配` : `${wn}研發出新菜`;
+      const by = S.cheer ? U.esc(S.line) : S.made ? `${wn}配好了` : S.known ? (S.brew ? `${wn}配出了一份` : `${wn}做出來一嚐，是早就會的菜`) : S.brew ? `${wn}試出了新的藥方，以後照方就能配` : `${wn}研發出新菜`;
       res = `<p class="fg217-by">${by}</p><div class="fg217-n"><b>${D.name}${S.n > 1 ? ` ×${S.n}` : ''}</b>${Tier.badge(S.tier)}</div>
-        ${R ? `<p class="ck228-d">${R.cuisine}・${R.cat}・售價 ${U.n(R.price)} 文</p><div class="ck228-tags">${R.tags.map((t) => UI.tagChip(t)).join('')}</div>` : `<p class="ck228-d">${D.desc || ''}</p>`}${S.note ? `<p class="ck228-d">${S.note}</p>` : ''}`;
+        ${R ? `<p class="ck228-d">${R.cuisine}・${R.cat}・售價 ${U.n(R.price)} 文</p><div class="ck228-tags">${R.tags.map((t) => UI.tagChip(t)).join('')}</div>` : `<p class="ck228-d">${D.desc || ''}${S.cheer && !S.made && !S.known ? '<br>以後照方就能配。' : ''}</p>`}${S.note ? `<p class="ck228-d">${S.note}</p>` : ''}`;
     } else {
       const icon = (k) => `<span>${iconImg(k, 20)}${Brew.name(k)}</span>`;
       res = `<p class="ck228-say">${U.esc(S.line)}</p>${S.hint ? `<p class="fg217-h">${U.esc(S.hint)}</p>` : ''}<div class="fg217-u"><i>用掉了</i>${S.ids.map(icon).join('')}</div>`;
@@ -4488,3 +5159,227 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('keydown', (e) => { if (['Enter', ' ', 'Escape'].includes(e.key) && Cook228.playing()) Cook228.tap(e); }, true);
 }
 if (typeof window !== 'undefined') Object.assign(window, { Cook228 });
+
+// ===== [v229forge] 每一位冶煉師打造成功、失敗各有自己的一段 =====
+// 用途：作者 2026-12-28「冶煉有每個人成功跟失敗也都加上去」。33 位冶煉師（inn-06 的 SMITH130），一人兩段，由打造動畫（Forge217）演
+//  ・ok：裝備升起來以後的慶祝，結果頁出來還會一直演；bad：敲裂（重鍛是冷掉）以後的反應，演 d 秒才出結果，點一下跳過
+//  ・line 是結果頁上那句話（以前每個人都是「○○打好了」「○○沒能打成」）
+//  ・p(u, S) 人的姿勢（Cook228.who 的寫法，沒寫 x 就站在原本的位置），u 是這一段開始幾秒；back 畫在人後面，front 畫在裝備前面；
+//    anvil 自己畫鐵砧（呂布敲進地裡、鐵山舉起來），hide(u) 藏起鐵砧上的東西，fire(u) 爐火大小，half(u) 掉在地上那半截往下移幾點，tilt(u) 整個畫面歪幾度
+const SMITH229 = (() => {
+  const C = Cook228, F = Forge217, r = C.rr, sg = C.sg, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+  const f = (u, n) => Math.floor(u * n) % 2;
+  const HM = (a) => (cell, x, y) => F.hammer(null, x, y, a, cell);                      // 手上拿著錘子
+  const lay = (g, x, y, a) => F.hammer(null, 0, 0, a, (i, j, c) => r(g, x + i * 2, y + j * 2, 2, 2, c));   // 放在別的地方的錘子
+  const flame = (g, x, y, u, c = '#6ab0ff', c2 = '#e8f8ff') => { const h = f(u, 9); r(g, x - 2, y - 4, 5, 5, c); r(g, x - 1, y - 6 - h, 3, 3, c); r(g, x, y - 8 - h, 1, 2, c); r(g, x - 1, y - 3, 3, 3, c2); };
+  const drop = (g, x, y) => { r(g, x, y, 3, 3, '#8cc4dc'); r(g, x + 1, y - 2, 1, 2, '#c8e8f4'); };
+  const note = (g, x, y, c) => C.mark0(g, x, y, 'n', c);
+  const boardBit = (S, x, y) => C.bits(S, 10, x, y, ['#8a5c38', '#6a4630', '#a87848'], 55);
+  const leaf = (g, x, y, c, k) => { r(g, x, y, 4, 2, c); r(g, x + 1, y - 1 + k, 2, 1, PX.shade(c, 0.25)); };
+  const flower = (g, x, y, k, c) => { if (k <= 0) return; const h = Math.round(6 * k); r(g, x, y - h, 1, h, '#5aae48'); if (k > 0.5) { r(g, x - 2, y - h - 2, 5, 3, c); r(g, x - 1, y - h - 3, 3, 5, c); r(g, x, y - h - 1, 1, 1, '#ffe070'); } };
+  const fu = (g, x, y) => { r(g, x - 3, y - 5, 7, 11, '#c8902c'); r(g, x - 2, y - 5, 5, 11, '#ffe08a'); r(g, x, y - 3, 1, 7, '#c8342c'); r(g, x - 1, y - 2, 3, 1, '#c8342c'); r(g, x - 1, y + 1, 3, 1, '#c8342c'); };
+  const ring = (g, x, y, R, c) => { for (let i = 0; i < 40; i++) { const a = i / 40 * PI * 2; r(g, x + cos(a) * R, y + sin(a) * R * 0.8, 1, 1, c); } };
+  const hop = (u, n = 3.2, h = 4) => 65 - Math.round(Math.abs(sin(u * n)) * h);
+  const pail = { x: 15, y: 46 };   // 左邊那個水桶的水面
+  return {
+    player: {
+      ok: { line: '你把錘子往肩上一扛，看了又看。', p: (u) => ({ l: f(u, 1.6) ? [1, 7] : [1, 8], r: [10, 11], held: HM(-62) }), front: (g, S, u) => { if (f(u, 1.6)) C.star(g, 50, 26, '#ffffff', 2); } },
+      bad: { d: 1.9, line: '你氣得踢了鐵砧一腳，抱著腳跳了好幾下。', snd: [[0.28, 'anvil', 0.8], [0.7, 'in_slam', 0.4], [1.15, 'in_slam', 0.4]], at: [[0.28, (S) => { S.shake = 3; F.spark(S, 8, 50, 62); }]],
+        p: (u) => u < 0.2 ? { x: 20, m: 'wind', l: [1, 11], r: [10, 11] } : u < 0.42 ? { x: 28, m: 'act', l: [1, 12], r: [10, 10] } : { x: 14 + Math.round(sin(u * 3) * 3), y: 65 - Math.round(Math.abs(sin(u * 7)) * 6), air: 1, shut: 1, l: [5, 15], r: [7, 15], spin: sin(u * 7) * 5 },
+        back: (g) => lay(g, 8, 62, 0), front: (g, S, u) => { if (u > 0.3 && u < 0.9) C.stars(g, 50, 60, u); if (u > 0.5) C.mark(g, 34, 14, '!'); } },
+    },
+    tie: {
+      ok: { line: '姜鐵兒把錘子拋上天，又穩穩接住。', p: (u) => { const k = u % 1.5; return k < 1 ? { l: [2, 8], r: [11, 7] } : { l: [2, 11], r: [11, 9], held: HM(-90) }; }, front: (g, S, u) => { const k = u % 1.5; if (k < 1) lay(g, 41, 40 - Math.round(sin(k * PI) * 32), Math.round(k * 16) * 45 - 90); } },
+      bad: { d: 1.9, clean: 1, line: '姜鐵兒氣得滿臉通紅，對著鐵砧又敲了十幾下。', snd: [[0.2, 'anvil', 0.6], [0.45, 'anvil', 0.7], [0.7, 'anvil', 0.7], [0.95, 'anvil', 0.8], [1.2, 'anvil', 0.8], [1.45, 'in_huff']], at: [0.2, 0.45, 0.7, 0.95, 1.2].map((q) => [q, (S) => { S.shake = 2; F.spark(S, 9, 62, 54); }]),
+        p: (u) => { const on = u < 1.35, up = ((u - 0.2) % 0.25 + 0.25) % 0.25 > 0.09; return on ? { x: 26, skin: '#e8704c', m: up ? 'wind' : 'act', l: [1, 11], r: up ? [11, 8] : [11, 10], shut: 1, held: HM(up ? -100 : 0) } : { x: 24, skin: '#e8704c', l: [3, 12], r: [11, 12], held: HM(90) }; },
+        front: (g, S, u) => { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const q = (u * 1.6 + i * 0.5) % 1; g.globalAlpha = 0.7 * (1 - q); BGX.disc(g, Math.round(37 + s * (12 + q * 7)), Math.round(42 - q * 12), 1 + Math.round(q * 2), '#f0f0f0'); g.globalAlpha = 1; } } },
+    },
+    xiefu: {
+      ok: { line: '謝夫說：「完成。誤差：零。」', snd: [[0.1, 'ex_mech', 0.6]], p: (u) => ({ l: [2, 12], r: f(u, 1.4) ? [11, 7] : [11, 8] }), back: (g, S, u) => { C.cog(g, 14, 26, 6, u * 1.6, '#c8a04a'); C.cog(g, 26, 18, 4, -u * 2.4, '#a8adb8'); C.cog(g, 5, 38, 4, -u * 2.4, '#8a90a0'); }, front: (g) => C.mark(g, 42, 12, 'v', '#3a9a4a') },
+      bad: { d: 1.8, line: '謝夫說：「錯誤。」頭彈了起來，底下是一根彈簧。', snd: [[0.35, 'ex_mech'], [0.4, 'ex_getup', 0.6]], at: [[0.38, (S) => { S.shake = 2; F.smoke(S, 6, 32, 40, '#6a6664'); }]],
+        back(g, S, u) {
+          const h = u < 0.38 ? 0 : 15 + Math.round(sin((u - 0.38) * 11) * 6 * Math.max(0.25, 1 - (u - 0.38) * 0.7)), P = { x: 20, l: [2, 13], r: [10, 13], white: u > 0.38, held: null };
+          if (h) for (let i = 0; i < h; i++) r(g, 27 + (Math.floor(i / 2) % 4 < 2 ? Math.floor(i / 2) % 2 * 5 : 5 - Math.floor(i / 2) % 2 * 5), 52 - i, 6, 1, i % 4 < 2 ? '#c8ccd4' : '#7c808c');
+          for (const [y0, y1, dy] of [[51, 72, 0], [-30, 51, -h]]) { g.save(); g.beginPath(); g.rect(0, y0 + dy, 114, y1 - y0); g.clip(); g.translate(0, dy); C.who(g, S, 'xiefu', P); g.restore(); }
+        }, front: (g, S, u) => { if (u > 0.9) C.mark(g, 44, 10, '!'); } },
+    },
+    aishan: {
+      ok: { line: '艾山拍手跳起舞來，駱駝也跟著點頭。', snd: [[0.5, 'st_camel', 0.5]], p: (u) => { const k = f(u, 2.6); return { x: 29 + (k ? 1 : -1), y: k ? 63 : 65, l: k ? [0, 7] : [2, 10], r: k ? [11, 10] : [12, 7], shut: k }; }, back: (g, S, u) => C.camel(g, -5, 20 + f(u, 2.6) * 3, 0, 1), front: (g, S, u) => { note(g, 50, 14 - f(u, 2.6) * 2, '#ffe070'); } },
+      bad: { d: 1.9, line: '艾山還沒嘆氣，駱駝先舔了過來，滿臉都是口水。', snd: [[0.35, 'st_camel', 0.5], [0.75, 'st_rub', 0.8], [1.2, 'st_rub', 0.8]],
+        p: (u) => u < 0.65 ? { x: 30, m: 'wind', l: [3, 13], r: [10, 13] } : { x: 32, shut: 1, l: [1, 11], r: [11, 12], spin: 4 }, back: (g, S, u) => C.camel(g, -36 + sg(u, 0, 0.5) * 32, 28, u > 0.6, 1),
+        front(g, S, u) { if (u < 0.65) return; const k = Math.floor(u * 4) % 3; r(g, 24, 43 - k * 2, 13 + k * 3, 4, '#e06a70'); r(g, 24, 43 - k * 2, 13 + k * 3, 1, '#f49aa0'); for (const [x, y] of [[38, 40], [42, 46], [47, 41]]) r(g, x, y, 4, 2, '#cfe6b8'); for (let i = 0; i < 2; i++) r(g, 42 + i * 6, 50 + (u * 14 + i * 7) % 14, 2, 3, '#cfe6b8'); } },
+    },
+    lubu: {
+      ok: { line: '呂布仰天大笑，說吾的手藝天下第一。', snd: [[0.15, 'st_laugh', 0.6]], p: (u) => ({ y: 65 - f(u, 7), l: [1, 6], r: [11, 6], shut: 1, mouth: f(u, 5) ? '#7a1c14' : null }),
+        back(g, S, u) { for (const [x, d] of [[6, 0], [50, 0.5]]) if ((u * 1.3 + d) % 1 < 0.28) for (const [a, b, w, h] of [[0, 0, 4, 9], [-3, 9, 6, 2], [-3, 11, 4, 9], [-6, 20, 6, 2], [-6, 22, 3, 12]]) r(g, x + a, b, w, h, '#ffe870'); } },
+      bad: { d: 1.9, line: '呂布不服氣，又補一錘，把鐵砧敲進了地裡。', snd: [[0.45, 'st_boom', 0.6], [0.5, 'ex_stonefall', 0.6]], at: [[0.45, (S) => { S.shake = 6; F.spark(S, 24, 62, 58); C.bits(S, 14, 62, 66, ['#4a362c', '#6a4e40', '#382821'], 70); F.smoke(S, 10, 62, 66, '#7a6a60'); }]],
+        p: (u) => u < 0.36 ? { x: 24, y: 65 - Math.round(sin(u / 0.36 * PI) * 12), air: 1, m: 'wind', l: [1, 9], r: [11, 7], held: HM(-100) } : u < 0.62 ? { x: 28, m: 'act', l: [1, 12], r: [11, 11], held: HM(10) } : { x: 22, l: [2, 13], r: f(u, 3) ? [10, 7] : [10, 8] },
+        anvil(g, S, u, draw) { const dy = u < 0.45 ? 0 : 7; g.save(); try { g.beginPath(); g.rect(0, 0, 114, dy ? 69 : 80); g.clip(); g.translate(0, dy); draw(); } finally { g.restore(); } if (!dy) return; for (let i = 0; i < 9; i++) r(g, 42 + i * 4.6, 68 - (i * 5) % 3, 5, 3 + (i * 5) % 3, i % 2 ? '#4a362c' : '#5e463a'); for (const [x, w] of [[34, 9], [82, 8]]) r(g, x, 69, w, 1, '#120b08'); },
+        front: (g, S, u) => { if (u > 0.9) C.mark(g, 42, 14, '…'); } },
+    },
+    mohui: (() => {
+      const mir = (g, S, lit, u) => { const o = (R, c) => { for (let j = -R; j <= R; j++) { const w = R * 0.68 * Math.sqrt(1 - (j / R) ** 2); r(g, 13 - w, 36 + j, w * 2, 1, c); } }; o(19, '#3a2c5a'); o(18, '#b8a8e0'); o(16, '#2a2448'); o(15, '#48407a'); r(g, 11, 54, 5, 12, '#5a4a7a'); r(g, 5, 65, 17, 2, '#3a2c5a'); BGX.glow(g, 13, 36, 12, '#e8dcff', 0.4 + 0.1 * sin(u * 3)); if (S.cold) { g.globalAlpha = lit; g.drawImage(S.cold, 0, 0, 16, 16, 5, 28, 16, 16); g.globalAlpha = 1; } r(g, 6, 26, 2, 5, '#e8dcff'); };
+      return {
+        ok: { line: '莫回拿鏡子照了照，鏡裡鏡外一樣亮。', p: () => ({ x: 26, l: [1, 11], r: [11, 8] }), back: (g, S, u) => mir(g, S, 1, u), front: (g, S, u) => { if (f(u, 1.5)) C.star(g, 20, 24, '#ffffff', 2); } },
+        bad: { d: 1.7, line: '莫回看著鏡子，說那一邊打成了。', snd: [[0.3, 'ex_ting', 0.6]], p: (u) => u < 0.5 ? { x: 24, l: [2, 13], r: [10, 13] } : { x: 28, flip: true, l: [2, 13], r: [11, 10] }, back: (g, S, u) => { if (u > 0.1) mir(g, S, sg(u, 0.3, 0.9), u); }, front: (g, S, u) => { if (sg(u, 0.3, 0.9) >= 1) { if (f(u, 2)) C.star(g, 20, 26, '#ffffff', 2); C.mark(g, 44, 13, '…'); } } },
+      };
+    })(),
+    mo: {
+      ok: { line: '白墨當場題了一首詩，墨還沒乾。', snd: [[0.2, 'st_write', 0.7]], p: (u) => ({ x: 24, flip: true, l: [2, 12], r: [11, 8 + Math.floor(u * 4) % 3], held: (cell, x, y) => { cell(x + 1, y - 2, '#a8743f', 1, 4); cell(x + 1, y + 2, '#f0f0f0', 1, 1); cell(x + 1, y + 3, '#1a1a22', 1, 1); } }),
+        back(g, S, u) { r(g, 1, 8, 20, 2, '#7a4a2a'); r(g, 2, 10, 18, 42, '#f4ead0'); r(g, 1, 52, 20, 2, '#7a4a2a'); const n = Math.min(24, Math.floor(u * 9)); for (let i = 0; i < n; i++) { const c = Math.floor(i / 8), y = 13 + (i % 8) * 4.6; r(g, 15 - c * 5, y, 3, 1, '#22202a'); r(g, 16 - c * 5 - (i % 2), y - 1, 1, 3, '#22202a'); if (i % 3) r(g, 15 - c * 5, y + 2, 2, 1, '#22202a'); } if (n >= 24) { r(g, 4, 46, 4, 4, '#c8342c'); r(g, 5, 47, 1, 2, '#f4ead0'); } } },
+      bad: { d: 1.9, line: '白墨看它黑得像燒餅，咬了一口。', snd: [[0.75, 'ex_shell'], [0.8, 'anvil', 0.4]], at: [[0.75, (S) => { S.shake = 2; F.spark(S, 8, 40, 48); }]], hide: (u) => u > 0.25,
+        p: (u) => u < 0.3 ? { x: 26, m: 'act', l: [2, 12], r: [12, 12] } : u < 1 ? { x: 20, l: [6, 11], r: [9, 9], shut: u > 0.75, held: (cell) => { cell(5, 9, '#3a3432', 5, 2); cell(6, 9, '#6a605a', 3, 1); } } : { x: 18, m: 'wind', shut: 1, l: [2, 13], r: [9, 9], held: (cell) => cell(9, 14, '#3a3432', 4, 2) },
+        front: (g, S, u) => { if (u > 0.78) { const q = Math.min(0.6, u - 0.78), y = Math.min(65, 48 - 30 * q + 110 * q * q); r(g, 40 + q * 14, y, 2, 3, '#ffffff'); } if (u > 1) C.stars(g, 30, 25, u); } },
+    },
+    jiu: (() => {
+      const tails = C.tails;
+      return {
+        ok: { line: '胡九娘搖著扇子，狐火排成一圈來道賀。', p: (u) => ({ l: [2, 12], r: f(u, 3) ? [10, 9] : [11, 10], shut: Math.floor(u * 2) % 5 === 4, held: (cell, x, y) => { cell(x, y - 4, '#f0c060', 5, 1); cell(x + 1, y - 3, '#e84a5a', 4, 3); cell(x + 1, y, '#f0c060', 1, 1); } }), back: (g, S, u) => { tails(g, 29, 53, u); for (let i = 0; i < 7; i++) { const a = u * 1.5 + i * PI * 2 / 7, y = 44 + sin(a) * 9; if (sin(a) < 0) flame(g, 30 + cos(a) * 26, y, u + i); } }, front: (g, S, u) => { for (let i = 0; i < 7; i++) { const a = u * 1.5 + i * PI * 2 / 7; if (sin(a) >= 0) flame(g, 30 + cos(a) * 26, 44 + sin(a) * 9, u + i); } } },
+        bad: (() => {
+          const run = (g, S, u) => { const a = -PI + Math.min(u, 1.55) / 1.55 * PI * 4, x = 46 + cos(a) * 36, y = 64 + sin(a) * 4, go = u < 1.55, s = go ? sin(a) < 0 : false; tails(g, x + 11, y - 13, u, go); if (go) for (let i = 0; i < 3; i++) flame(g, x + 11 - (s ? 16 : -16) + i * 4 - 4, y - 14 - i * 3, u + i, '#ff7a28', '#ffe078'); C.who(g, S, 'jiu', go ? { x, y, flip: !s, walk: 1 + f(u, 11), l: [0, 8], r: [12, 8], mouth: '#7a1c14' } : { x: 12, m: 'wind', l: [2, 13], r: [10, 13], shut: 1 }); };
+          return { d: 1.9, line: '胡九娘的尾巴沾到火星，繞著鐵砧跑了兩圈。', snd: [[0.05, 'ex_fire', 0.6], [0.1, 'st_run', 0.8], [0.9, 'st_run', 0.8], [1.6, 'in_huff', 0.7]], at: [[1.55, (S) => F.smoke(S, 10, 22, 50, '#c8c4c0')]],
+            back: (g, S, u) => { if (u >= 1.55 || sin(-PI + u / 1.55 * PI * 4) < 0) run(g, S, u); }, front: (g, S, u) => { if (u < 1.55 && sin(-PI + u / 1.55 * PI * 4) >= 0) run(g, S, u); } };
+        })(),
+      };
+    })(),
+    yaoguang: (() => {
+      const D = [[4, 9], [12, 6], [19, 9], [26, 13], [27, 22], [39, 24], [42, 14]];
+      return {
+        ok: { line: '瑤光請了七顆星星下來看。', snd: [[0.15, 'ex_ting', 0.6], [0.35, 'ex_ting', 0.6], [0.55, 'ex_ting', 0.6]], p: (u) => ({ y: 65 - Math.round(1 + sin(u * 2)), air: 1, l: [1, 8], r: [11, 8] }), back(g, S, u) { const n = Math.min(7, Math.floor(u * 9)); g.globalAlpha = 0.6; for (let i = 0; i < n; i++) { const [x0, y0] = D[i], [x1, y1] = D[i === 6 ? 3 : i + 1]; if (i + 1 < n || i === 6) for (let k = 0; k < 12; k += 2) r(g, x0 + (x1 - x0) * k / 12, y0 + (y1 - y0) * k / 12, 1, 1, '#c8c0ff'); } g.globalAlpha = 1; for (let i = 0; i < n; i++) C.star(g, D[i][0], D[i][1], '#fff0a0', 1 + (Math.floor(u * 3 + i) % 3 === 0 ? 1 : 0)); } },
+        bad: { d: 1.9, line: '瑤光對著流星許願，流星掉在了頭上。', snd: [[0.35, 'ex_warp', 0.5], [0.8, 'in_slam', 0.7], [0.85, 'ex_ting']], at: [[0.8, (S) => { S.shake = 3; F.spark(S, 16, 33, 28); }]],
+          p: (u) => u < 0.8 ? { l: [6, 11], r: [8, 11], shut: 1 } : { m: 'wind', l: [2, 13], r: [10, 13], shut: 1, y: u < 0.88 ? 67 : 65 },
+          front(g, S, u) { const k = sg(u, 0.35, 0.8), x = 104 - k * 72, y = -6 + k * 32; if (k <= 0) return; if (k < 1) for (let i = 1; i < 9; i++) { g.globalAlpha = 1 - i / 9; r(g, x + i * 4, y - i * 1.8, 4, 2, '#fff0a0'); } g.globalAlpha = 1; const yy = k < 1 ? y : u < 0.88 ? 28 : 26; r(g, x - 1, yy - 5, 3, 11, '#ffe070'); r(g, x - 6, yy - 1, 13, 3, '#ffe070'); r(g, x - 4, yy - 3, 9, 7, '#ffe070'); r(g, x - 2, yy - 2, 3, 3, '#ffffff'); if (k >= 1) C.stars(g, 32, 22, u); } },
+      };
+    })(),
+    lian: {
+      ok: { line: '阿蓮替它打了一個蝴蝶結。', snd: [[0.35, 'prop_cloth', 0.7]], p: (u) => ({ y: hop(u, 3, 3), l: [5, 10], r: [8, 10], shut: f(u, 1.5) }), front(g, S, u) { if (u < 0.35) return; const y = 34 + (S.done ? Math.round(sin(S.t * 2.4)) : 0), c = '#e84a5a', d = '#b82e3e', l = '#ff8a94'; for (const s of [-1, 1]) { r(g, 78 + s * 6 - 3, y - 3, 7, 7, c); r(g, 78 + s * 9 - 1, y - 4, 3, 9, c); r(g, 78 + s * 6 - 1, y - 1, 3, 3, d); r(g, 78 + s * 6 - 3, y - 3, 7, 1, l); r(g, 78 + s * 4 - 1, y + 3, 3, 6, d); } r(g, 76, y - 2, 5, 5, l); } },
+      bad: { d: 2, clean: 1, line: '阿蓮看鐵砧還燙著，順手煎了兩顆蛋。', snd: [[0.35, 'ex_shell'], [0.45, 'inn_fry', 0.8], [0.8, 'ex_shell'], [0.9, 'inn_fry', 0.7]], hide: (u) => u > 0.15, half: () => 0,
+        p: (u) => u < 1.05 ? { x: 24, m: 'act', l: [6, 11], r: [12, 10], held: (cell, x, y) => { const k = u % 0.45; cell(x, y - 1, '#fff4e0', 2, k < 0.2 ? 2 : 1); } } : { x: 24, l: [2, 12], r: [12, 11 - f(u, 3)], held: (cell, x, y) => { cell(x + 1, y, '#7a5432', 3, 1); cell(x + 4, y + 1, '#c8ccd4', 3, 1); } },
+        front(g, S, u) { for (const [q, x] of [[0.35, 54], [0.8, 66]]) { if (u < q) continue; const y = u < q + 0.1 ? 50 : 55; r(g, x - 5, y, 11, 2, '#ffffff'); r(g, x - 3, y - 1, 8, 1, '#ffffff'); r(g, x - 1, y - 2, 4, 2, '#ffc030'); r(g, x, y - 2, 1, 1, '#fff0a0'); } if (u > 0.5) for (let i = 0; i < 4; i++) { const q = (u * 0.7 + i * 0.25) % 1; g.globalAlpha = 0.5 * (1 - q); BGX.disc(g, Math.round(54 + i * 5 + sin(u * 3 + i) * 2), Math.round(50 - q * 22), 1 + Math.round(q * 2), '#ffffff'); g.globalAlpha = 1; } } },
+    },
+    qing: {
+      ok: { line: '蘇嵐一高興，當場舞了一套劍。', snd: [[0.1, 'prop_blade', 0.6], [0.7, 'prop_blade', 0.5]], p: (u) => { const k = Math.floor(u * 3.4) % 4, A = [[[1, 9], [11, 7], -60], [[0, 11], [12, 11], 10], [[2, 8], [9, 7], -120], [[1, 12], [12, 9], -20]][k]; return { x: 18 + [0, 4, -2, 3][k], y: k === 2 ? 61 : 65, air: k === 2, m: k === 1 ? 'act' : 'idle', l: A[0], r: A[1], held: (cell, x, y) => { for (let i = 0; i < 9; i++) cell(Math.round(x + cos(A[2] * PI / 180) * i), Math.round(y + sin(A[2] * PI / 180) * i), i < 1 ? '#7a5432' : i === 1 ? '#f0c060' : i % 2 ? '#ffffff' : '#c8e8f0'); } }; },
+        front(g, S, u) { const k = Math.floor(u * 3.4) % 4, q = (u * 3.4) % 1, a0 = [-2.4, -0.9, 0.4, -1.8][k]; for (let i = 0; i < 26; i++) { const a = a0 + i * 0.075; g.globalAlpha = (1 - q) * (i / 26); r(g, 32 + cos(a) * 26, 46 + sin(a) * 21, 2, 2, '#c8fff0'); r(g, 32 + cos(a) * 23, 46 + sin(a) * 18, 1, 1, '#ffffff'); } g.globalAlpha = 1; } },
+      bad: { d: 1.9, line: '蘇嵐手一滑，錘子飛上屋頂，沒有下來。', snd: [[0.2, 'ex_warp', 0.4], [0.55, 'st_woodcrack', 0.8]], at: [[0.55, (S) => { S.shake = 3; boardBit(S, 48, 3); }], [1.1, (S) => boardBit(S, 48, 3)]],
+        p: (u) => u < 0.18 ? { x: 20, m: 'wind', l: [1, 10], r: [11, 8], held: HM(-100) } : u < 0.9 ? { x: 20, m: 'act', l: [1, 11], r: [12, 7] } : { x: 20, l: [2, 13], r: f(u, 2) ? [10, 7] : [10, 8] },
+        back(g, S, u) { if (u > 0.55) { r(g, 41, 0, 14, 4, '#0a0a14'); r(g, 43, 4, 9, 2, '#0a0a14'); r(g, 46, 1, 1, 1, '#ffffff'); r(g, 51, 2, 1, 1, '#c8c0ff'); r(g, 40, 0, 1, 5, '#6a4e40'); r(g, 55, 0, 1, 4, '#6a4e40'); } }, front: (g, S, u) => { const k = sg(u, 0.18, 0.55); if (k > 0 && k < 1) lay(g, 44 + k * 4, 40 - k * 44, k * 900); if (u > 1.05) C.mark(g, 18, 12, '…'); } },
+    },
+    miao: {
+      ok: { line: '青苗唱了一句，鐵砧旁邊開了一圈小花。', snd: [[0.25, 'st_leaf']], p: (u) => ({ y: hop(u, 3, 3), l: f(u, 2) ? [1, 8] : [2, 10], r: f(u, 2) ? [11, 10] : [11, 8], mouth: f(u, 3) ? '#a83a30' : null }), front: (g, S, u) => { [[4, 69, '#f08ca8'], [14, 71, '#ffffff'], [44, 70, '#a888e0'], [52, 71, '#ffe070'], [62, 71, '#f08ca8'], [72, 71, '#ffffff'], [82, 69, '#a888e0'], [92, 71, '#f08ca8'], [104, 69, '#ffe070']].forEach(([x, y, c], i) => flower(g, x, y, Math.min(1.2, sg(u, 0.2 + i * 0.07, 0.6 + i * 0.07) * (1 + (i % 3) * 0.15)), c)); note(g, 46, 24 - f(u, 2) * 2, '#b8f0a0'); } },
+      bad: { d: 1.8, line: '青苗難過得縮成了一棵小苗。', snd: [[0.4, 'ex_warp', 0.4], [0.45, 'st_leaf', 0.6]], at: [[0.4, (S) => F.smoke(S, 18, 32, 56, '#a8d890')]],
+        back(g, S, u) { if (u < 0.4) return C.who(g, S, 'miao', { x: 20, m: 'wind', l: [4, 10], r: [8, 10], shut: 1 }); const w = Math.round(sin(u * 2)); r(g, 25, 65, 15, 3, '#4a3226'); r(g, 27, 64, 11, 1, '#6a4a36'); r(g, 31, 55, 2, 10, '#5aae48'); r(g, 29, 53, 3, 3, '#5aae48'); for (const s of [-1, 1]) { r(g, 32 + s * 5 - 3 + (s < 0 ? w : 0), 53, 7, 3, '#7ac45e'); r(g, 32 + s * 8 - 2, 55, 4, 4 + (s < 0 ? w : 0), '#5aae48'); } r(g, 28, 49, 3, 4, '#a8d070'); drop(g, 23, 58 + (u * 12) % 8); return null; }, front: (g, S, u) => { if (u > 0.9) C.mark(g, 38, 32, '…'); } },
+    },
+    shan: {
+      ok: { line: '鐵山一高興，把整個鐵砧舉了起來。', snd: [[0.3, 'ex_grit', 0.6]], p: (u) => ({ y: 65, l: [0, 6], r: [12, 6], shut: f(u, 1.2), m: 'idle' }), anvil(g, S, u, draw) { const k = sg(u, 0, 0.25); g.save(); try { g.translate(Math.round(-32 * k) + (k >= 1 ? f(u, 8) : 0), Math.round(-43 * k)); draw(); } finally { g.restore(); } }, front: (g, S, u) => { if (f(u, 1.2)) drop(g, 44, 36); } },
+      bad: { d: 1.9, line: '鐵山一屁股坐下去，把板凳坐垮了。', snd: [[0.55, 'st_woodcrack'], [0.6, 'in_slam', 0.8]], at: [[0.55, (S) => { S.shake = 4; boardBit(S, 28, 62); F.smoke(S, 8, 30, 66, '#8a8078'); }]],
+        back(g, S, u) { if (u < 0.55) { r(g, 17, 57, 26, 3, '#a87848'); r(g, 17, 57, 26, 1, '#c89a68'); r(g, 20, 60, 3, 8, '#7a5432'); r(g, 38, 60, 3, 8, '#7a5432'); } }, p: (u) => u < 0.3 ? { x: 18, m: 'wind', l: [2, 12], r: [10, 12] } : u < 0.55 ? { x: 18, y: 60, air: 1, l: [3, 13], r: [9, 13], shut: 1 } : { x: 18, y: 67, sink: 7, l: [1, 10], r: [11, 10], shut: u > 1.2 },
+        front(g, S, u) { if (u < 0.55) return; r(g, 10, 66, 14, 3, '#a87848'); r(g, 10, 66, 14, 1, '#c89a68'); r(g, 36, 67, 13, 3, '#a87848'); r(g, 44, 60, 3, 8, '#7a5432'); r(g, 12, 60, 3, 6, '#7a5432'); if (u > 1.1) C.mark(g, 40, 22, '…'); } },
+    },
+    xuan: {
+      ok: { line: '玄塵繞著它貼了一圈平安符。', snd: [[0.2, 'prop_paper', 0.7]], p: (u) => ({ l: [6, 10], r: f(u, 2) ? [11, 7] : [11, 8], shut: 1, held: (cell, x, y) => { cell(x, y, '#5a4a3a', 1, 1); cell(x + 1, y - 1, '#5a4a3a', 1, 1); cell(x + 2, y - 2, '#5a4a3a', 1, 1); cell(x + 3, y - 3, '#f0e8d8', 2, 2); cell(x + 4, y - 1, '#ffffff', 2, 3); } }), front: (g, S, u) => { const n = Math.min(6, Math.floor(u * 10)); for (let i = 0; i < n; i++) { const a = u * 0.9 + i * PI / 3; fu(g, Math.round(78 + cos(a) * 27), Math.round(25 + sin(a) * 18)); } } },
+      bad: { d: 2, line: '玄塵卜了一卦，說今天不宜打鐵。', snd: [[0.2, 'prop_coin'], [0.85, 'clatter', 0.5], [1.15, 'prop_paper', 0.8]],
+        p: (u) => u < 0.25 ? { x: 16, m: 'wind', l: [5, 11], r: [8, 11], shut: 1 } : u < 0.9 ? { x: 16, l: [1, 8], r: [11, 8] } : { x: 16, l: [2, 12], r: [11, 9], shut: 1 },
+        front(g, S, u) { const k = sg(u, 0.2, 0.85); if (k > 0) [[38, 0], [45, 1], [51, 2]].forEach(([x, i]) => { const xx = 32 + (x - 32) * k, yy = 50 - sin(k * PI) * (34 + i * 5) + k * 18, sp = k < 1 && f(u + i * 0.07, 14); r(g, xx - (sp ? 1 : 2), yy - 2, sp ? 2 : 5, 4, '#d8a83a'); if (!sp) r(g, xx, yy - 1, 1, 2, '#5a3a14'); }); if (u < 1.1) return; r(g, 38, 11, 18, 20, '#a88a50'); r(g, 39, 12, 16, 18, '#f4ead0'); C.art(g, 40, 14, ['x.....x', 'x.x.x.x', 'x..x..x', 'x.x.x.x', 'xx...xx', 'x.....x', 'xxxxxxx'], { x: '#c8342c' }, 2); } },
+    },
+    jinling: {
+      ok: { line: '金鈴抬起下巴：「本小姐打的，當然好。」', p: (u) => ({ y: u < 0.5 ? undefined : 65, l: [2, 12], r: [10, 12], shut: 1, m: 'wind' }), front: (g, S, u) => { for (let i = 0; i < 4; i++) if (Math.floor(u * 3 + i) % 4 < 2) C.star(g, [8, 46, 12, 48][i], [30, 26, 50, 44][i], '#ffe070', 1 + i % 2); } },
+      bad: { d: 1.8, clean: 1, line: '金鈴拿布把它蓋起來，說什麼事都沒發生。', snd: [[0.35, 'prop_cloth']],
+        p: (u) => u < 0.45 ? { x: 24, m: 'act', l: [6, 10], r: [12, 9] } : { x: 16, flip: true, l: [3, 12], r: [9, 12], shut: 1, mouth: f(u, 2) ? '#a83a30' : null },
+        front(g, S, u) { const k = sg(u, 0.2, 0.45); if (k <= 0) return; const y = 34 + k * 12, c = '#f0a0b8', d = '#d07a98'; r(g, 47, y + 2, 31, 14, c); r(g, 51, y, 21, 3, c); r(g, 47, y + 2, 31, 1, '#ffc8d8'); for (let x = 47; x < 78; x += 6) { r(g, x, y + 5, 1, 11, d); r(g, x + 2, y + 16, 3, 2, c); } if (u > 0.7) note(g, 8, 26 - f(u, 2) * 2, '#ffffff'); if (u > 0.95) C.mark(g, 58, 26, '…'); }, half: () => 40 },
+    },
+    shenyan: {
+      ok: { line: '沈硯蓋了一個章：查無瑕疵。', snd: [[0.45, 'in_slam', 0.6]], at: [[0.45, (S) => { S.shake = 2; }]], p: (u) => u < 0.45 ? { l: [2, 12], r: [11, 6], held: (cell, x, y) => { cell(x, y - 2, '#c8342c', 2, 3); } } : { l: [2, 12], r: [10, 12] }, front(g, S, u) { if (u < 0.45) return; const c = '#e84a3c', x = 45, y = 12; r(g, x, y, 17, 2, c); r(g, x, y + 15, 17, 2, c); r(g, x, y, 2, 17, c); r(g, x + 15, y, 2, 17, c); C.art(g, x + 3, y + 3, ['..........x', '.........xx', '........xx.', '.......xx..', 'x.....xx...', 'xx...xx....', '.xx.xx.....', '..xxx......', '...x.......'], { x: c }); } },
+      bad: { d: 1.9, line: '沈硯用白灰在地上畫了一圈，開始查案。', snd: [[0.25, 'st_write', 0.7], [0.9, 'st_write', 0.6]], hide: () => false,
+        p: (u) => u < 0.95 ? { x: 30, m: 'act', sink: 8, l: [2, 12], r: [12, 13 - f(u, 6)] } : { x: 22, sink: 8, l: [2, 13], r: [11, 9], held: (cell, x, y) => { cell(x, y - 3, '#c8a04a', 4, 4); cell(x + 1, y - 2, '#c8e8f4', 2, 2); cell(x + 1, y + 1, '#7a5432', 1, 2); } },
+        back: () => {}, front(g, S, u) { const n = Math.floor(sg(u, 0.15, 0.95) * 60); for (let i = 0; i < n; i++) { const a = -PI / 2 + i / 60 * PI * 2; r(g, 90 + cos(a) * (13 + (i % 7 === 0 ? 2 : 0)), 63 + sin(a) * 7, 2, 1, '#f4f4f0'); } if (u > 1) { r(g, 98, 50, 9, 9, '#ffe070'); r(g, 102, 52, 1, 5, '#2a1c14'); r(g, 101, 53, 1, 1, '#2a1c14'); r(g, 102, 59, 1, 6, '#c8a04a'); C.mark(g, 42, 22, '?'); } } },
+    },
+    ruyan: {
+      ok: { line: '柳如煙一拍醒木：「寶物出世！」', snd: [[0.35, 'ex_woodblock']], at: [[0.35, (S) => { S.shake = 2; }]], p: (u) => { const k = u % 1.3; return k < 0.35 ? { l: [2, 11], r: [11, 6], held: (cell, x, y) => cell(x, y - 1, '#8a4a2c', 2, 2) } : { l: [1, 9], r: [12, 11], m: 'act', mouth: f(u, 6) ? '#a83a30' : null, held: (cell, x, y) => cell(x, y, '#8a4a2c', 2, 2) }; }, front: (g, S, u) => { const k = u % 1.3; if (k > 0.35 && k < 0.7) for (let i = 0; i < 7; i++) { const a = -PI * (0.1 + i * 0.13), R = 6 + (k - 0.35) * 40; r(g, 46 + cos(a) * R, 54 + sin(a) * R, 3, 1, '#fff0a0'); } } },
+      bad: { d: 2, line: '柳如煙說，要知道後來怎樣，請聽下回分解。', snd: [[0.2, 'ex_woodblock'], [0.45, 'prop_cloth'], [0.8, 'prop_cloth', 0.7]],
+        p: () => ({ x: 20, l: [2, 12], r: [10, 12] }),
+        front(g, S, u) { const k = sg(u, 0.4, 1.15), w = Math.round(k * 57); for (const s of [0, 1]) for (let i = 0; i < w; i++) { const x = s ? 113 - i : i, q = (i * 1 + (w % 3)) % 8; r(g, x, 0, 1, 70, q < 2 ? '#7a1c22' : q < 5 ? '#b8303a' : '#9a262e'); r(g, x, 68, 1, 3, '#f0c040'); } if (k > 0) { r(g, 0, 0, 114, 6, '#8a2028'); r(g, 0, 6, 114, 2, '#f0c040'); for (let x = 3; x < 114; x += 9) r(g, x, 8, 4, 2, '#f0c040'); }
+          if (k > 0.3) C.who(g, S, 'ruyan', { x: 45, y: 67, m: u > 1.3 && u < 1.75 ? 'act' : 'idle', l: u > 1.3 ? [5, 12] : [1, 9], r: u > 1.3 ? [8, 12] : [11, 9], shut: u > 1.3 && u < 1.75 }); } },
+    },
+    yan: {
+      ok: { line: '劍無歸看了一眼，點了點頭。', p: (u) => ({ x: 18, y: 65, l: [4, 12], r: [7, 12], shut: 1, m: Math.floor(u * 1.2) % 3 === 1 ? 'wind' : 'idle' }), front(g, S, u) { for (let i = 0; i < 9; i++) { const q = (u * 0.28 + i * 0.137) % 1; r(g, 116 - q * 124, 6 + i * 6.5 + sin(u * 2 + i) * 4, 2, 1, i % 3 ? '#ffffff' : '#c8d8f0'); } const k = (u * 0.7) % 1.6; if (k < 1) for (let i = 0; i < 26; i++) { g.globalAlpha = 0.55; r(g, 62 + k * 32 - i * 0.5, 10 + i, 2, 1, '#ffffff'); g.globalAlpha = 1; } } },
+      bad: { d: 2, line: '劍無歸看著它，半炷香沒有說話。', snd: [[0.2, 'st_blow', 0.35]], p: () => ({ x: 18, l: [4, 12], r: [7, 12] }), front(g, S, u) { for (let i = 0; i < 4; i++) { const q = (u * 0.4 + i * 0.27) % 1; leaf(g, 118 - q * 126, 30 + i * 9 + sin(u * 4 + i) * 5, i % 2 ? '#b8783a' : '#a89048', f(u + i, 5)); } const k = sg(u, 0.5, 1.9); if (k > 0 && k < 1) { C.bird(g, 116 - k * 130, 14 + sin(u * 5) * 2, -1, f(u, 7), '#70708a'); } if (u > 1) C.mark(g, 38, 16, '…'); } },
+    },
+    baizhi: {
+      ok: { line: '白芷懸絲替它把了脈，說很健康。', p: () => ({ l: [2, 12], r: [11, 9], shut: 1 }), front(g, S, u) { const x0 = 42, y0 = 48, x1 = 70, y1 = 28; for (let i = 0; i <= 30; i++) { const k = i / 30, b = Math.abs((u * 1.1) % 1 - k) < 0.05 ? -4 : 0; r(g, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + sin(k * PI) * 5 + b, 1, 1, '#ff5a5a'); } r(g, 68, 22, 2, 7, '#ff5a5a'); if (u > 0.6) C.mark(g, 42, 14, 'v', '#3a9a4a'); } },
+      bad: { d: 1.9, clean: 1, line: '白芷拿布條把它包起來，說要靜養三天。', snd: [[0.2, 'prop_cloth'], [0.6, 'prop_cloth'], [1, 'prop_cloth', 0.7]], half: () => 40, hide: (u) => u > 0.5,
+        p: (u) => u < 1.1 ? { x: 26, m: f(u, 4) ? 'act' : 'idle', l: [6, 10 + f(u, 4)], r: [12, 10 - f(u, 4)] } : { x: 22, l: [6, 11], r: [8, 11], shut: 1 },
+        front(g, S, u) { const n = Math.floor(sg(u, 0.1, 1.05) * 9); for (let i = 0; i < n; i++) { r(g, 51 + i * 2.4, 47 + (i % 2), 4, 10 - (i % 2), i % 2 ? '#e4dccc' : '#f8f4ea'); r(g, 51 + i * 2.4, 47 + (i % 2), 1, 10, '#c8c0b0'); } if (n >= 9) { r(g, 58, 43, 3, 4, '#f8f4ea'); r(g, 64, 43, 3, 4, '#f8f4ea'); r(g, 61, 45, 3, 3, '#c8c0b0'); if (u > 1.3) { g.globalAlpha = 0.9; C.mark0(g, 74, 44 - (u * 5) % 8, 'z', '#ffffff'); g.globalAlpha = 1; } } } },
+    },
+    moyu: {
+      ok: { line: '墨羽吹了一聲口哨，飛來一群鳥。', p: (u) => ({ l: [2, 12], r: [8, 9], shut: 1 }), front(g, S, u) { for (let i = 0; i < 6; i++) { const q = (u * 0.42 + i * 0.17) % 1; C.bird(g, -14 + q * 136, 4 + (i * 13) % 26 + sin(u * 4 + i) * 3, 1, f(u + i * 0.13, 8), ['#b07a4a', '#6a90b0', '#c8a05a'][i % 3]); } } },
+      bad: { d: 1.9, line: '墨羽蹲到牆角，拿樹枝在地上畫圈。', snd: [[0.6, 'st_write', 0.5], [1.2, 'st_write', 0.5]], p: (u) => u < 0.4 ? { x: 20 - u * 28, flip: true, walk: 1 + f(u, 9) } : { x: 10, flip: true, sink: 9, l: [3, 13], r: [11, 13 - f(u, 4)], held: (cell, x, y) => { cell(x, y + 1, '#8a5c38', 1, 1); cell(x + 1, y + 2, '#8a5c38', 1, 1); } },
+        front(g, S, u) { if (u < 0.5) return; for (let i = 0; i < Math.min(3, Math.floor((u - 0.4) * 3) + 1); i++) ring(g, 8, 69, 3 + i * 3, '#8a7a70'); for (let i = 0; i < 5; i++) r(g, 13 + i * 5, 26, 1, 5 + (i * 3) % 6, '#7a88c8'); } },
+    },
+    aniu: {
+      ok: { line: '阿牛一連翻了三個跟頭。', snd: [[0.1, 'st_run', 0.5]], p: (u) => { const k = (u * 0.95) % 1.35; return k < 1 ? { x: 8 + (Math.floor(u * 0.95 / 1.35) % 2 ? 1 - k : k) * 18, y: 65 - Math.round(sin(k * PI) * 18), air: 1, spin: k * 360 * (Math.floor(u * 0.95 / 1.35) % 2 ? -1 : 1), l: [1, 9], r: [11, 9] } : { x: Math.floor(u * 0.95 / 1.35) % 2 ? 8 : 26, l: [0, 7], r: [12, 7], shut: 1 }; } },
+      bad: { d: 2.1, line: '阿牛放聲大哭，眼淚把爐火都澆熄了。', snd: [[0.2, 'st_sob'], [0.75, 'st_geyser', 0.5]], at: [[0.75, (S) => F.smoke(S, 22, 97, 48, '#e8eef0')]], fire: (u) => (u < 0.75 ? 1 - sg(u, 0.4, 0.75) * 0.6 : 0),
+        p: (u) => ({ x: 20, y: 65 - f(u, 8), shut: 1, l: [1, 10], r: [11, 10], mouth: '#5a1c18' }),
+        front(g, S, u) { for (const [x0, x1] of [[38, 96], [26, 4]]) for (let i = 0; i < 26; i++) { const q = i / 26; if (q > sg(u, 0.15, 0.6)) break; r(g, x0 + (x1 - x0) * q, 46 - sin(q * 2.6) * (x1 > x0 ? 24 : 14) + q * 14, 3, 2, (i + Math.floor(u * 20)) % 4 ? '#8cc4dc' : '#e4f4fa'); } if (u > 0.4) { const w = Math.min(34, (u - 0.4) * 40); r(g, 32 - w, 67, w * 2, 3, '#6aa8c4'); r(g, 32 - w * 0.6, 67, w, 1, '#c8e8f4'); } if (u > 0.75) { r(g, 87, 40, 21, 15, '#1a100c'); r(g, 88, 50, 19, 4, '#3a3230'); r(g, 91, 48, 5, 3, '#4a403c'); } } },
+    },
+    sunpo: {
+      ok: { line: '孫婆婆笑瞇了眼，給自己倒了一杯茶。', snd: [[0.3, 'st_pour', 0.6]], p: (u) => ({ l: [6, 11], r: Math.floor(u * 1.2) % 3 === 2 ? [8, 9] : [9, 11], shut: 1, held: (cell, x, y, q, AX, AY) => C.bowl(q, AX + 19, AY + (Math.floor(u * 1.2) % 3 === 2 ? 21 : 26), '#c88a3c') }), front: (g, S, u) => { r(g, 2, 58, 18, 2, '#a87848'); r(g, 4, 60, 2, 8, '#7a5432'); r(g, 16, 60, 2, 8, '#7a5432'); r(g, 5, 50, 11, 8, '#8a4a3a'); r(g, 5, 50, 11, 2, '#b86a54'); r(g, 8, 47, 5, 3, '#8a4a3a'); r(g, 16, 51, 4, 2, '#8a4a3a'); r(g, 2, 51, 3, 1, '#8a4a3a'); r(g, 2, 51, 1, 5, '#8a4a3a'); for (let i = 0; i < 3; i++) { const q = (u * 0.6 + i * 0.33) % 1; g.globalAlpha = 0.6 * (1 - q); BGX.disc(g, Math.round(18 + sin(u * 3 + i * 2) * 2), Math.round(47 - q * 18), 1 + Math.round(q * 2), '#ffffff'); g.globalAlpha = 1; } } },
+      bad: { d: 1.8, line: '孫婆婆一直起腰，喀啦一聲，閃到了。', snd: [[0.45, 'ex_shell'], [0.47, 'st_woodcrack', 0.6]], at: [[0.45, (S) => { S.shake = 3; }]], p: (u) => u < 0.45 ? { x: 20, m: 'act', l: [2, 13], r: [9, 13], spin: 14 * (1 - u) } : { x: 19 + (u < 0.9 ? f(u, 20) : 0), m: 'wind', l: [0, 13], r: [10, 13], spin: 16, white: Math.floor(u * 2) % 4 !== 3 }, front: (g, S, u) => { if (u > 0.45 && u < 1.1) for (const [x, y, w, h] of [[10, 50, 6, 2], [6, 46, 5, 2], [8, 56, 6, 2], [13, 44, 2, 4]]) r(g, x, y, w, h, '#ffe870'); if (u > 0.9) C.mark(g, 44, 16, '…'); } },
+    },
+    haire: {
+      ok: { line: '海若提起燈，一群光做的小魚游了過來。', snd: [[0.1, 'bs_river', 0.3]], p: () => ({ l: [2, 12], r: [11, 8], held: (cell, x, y) => { cell(x + 1, y, '#5a4a3a', 1, 2); cell(x, y + 2, '#c8a04a', 3, 1); cell(x, y + 3, '#fff0a0', 3, 3); cell(x, y + 6, '#c8a04a', 3, 1); } }), front(g, S, u) { BGX.glow(g, 44, 54, 14, '#ffe890', 0.5); for (let i = 0; i < 6; i++) { const a = u * 0.8 + i * PI / 3, x = 56 + cos(a) * 50, y = 38 + sin(a * 1.0) * 24 + sin(u * 2 + i) * 2; g.globalAlpha = 0.85; C.fish(g, x - 6, y, sin(a) > 0 ? -1 : 1, 1, i % 2 ? '#8ae8f0' : '#a8c8ff'); g.globalAlpha = 1; } } },
+      bad: { d: 2, line: '海若說漲潮了，屋裡真的淹了水。', snd: [[0.1, 'st_well', 0.6], [0.7, 'st_row', 0.5]], fire: (u) => 1 - sg(u, 0.4, 1), p: (u) => ({ x: 20, y: 65 - Math.round(sg(u, 0.4, 1.1) * 6 + sin(u * 3) * (u > 0.8 ? 1.4 : 0)), air: 1, l: [1, 10], r: [11, 10] }),
+        front(g, S, u) { const h = sg(u, 0, 1.1) * 25, y0 = 72 - h; for (let x = 0; x < 114; x++) { const y = y0 + sin(x * 0.18 + u * 4) * 1.3; g.globalAlpha = 0.62; r(g, x, y, 1, 74 - y, '#3a86b0'); g.globalAlpha = 1; r(g, x, y, 1, 1, '#c8f0ff'); } if (h > 18) { C.fish(g, 118 - (u * 26) % 140, 58, -1, 1, '#f0a050'); C.fish(g, -16 + (u * 20) % 140, 64, 1, 1, '#8ae8f0'); } for (let i = 0; i < 4; i++) { const q = (u * 0.6 + i * 0.25) % 1; if (h > 8) r(g, 12 + i * 27, 71 - q * (h - 3), 2, 2, '#c8f0ff'); } }, half: (u) => -sg(u, 0.5, 1.1) * 14 },
+    },
+    tiangu: {
+      ok: { line: '甜姑照它的樣子捏了一支糖。', p: (u) => ({ y: hop(u, 3, 2), l: [2, 12], r: [11, 9], shut: f(u, 1.3) }), front(g, S, u) { if (!S.cand) S.cand = F.tint(S.icon, '#f0a030'); const y = 34 - Math.round(Math.abs(sin(u * 3)) * 2); r(g, 41, y + 7, 1, 11, '#e8d8b0'); g.drawImage(S.cand, 0, 0, 16, 16, 34, y - 8, 16, 16); if (f(u, 2)) C.star(g, 48, y - 6, '#fff4c8', 1); } },
+      bad: { d: 1.9, clean: 1, line: '甜姑往上面澆了一勺糖漿，說這樣好看多了。', snd: [[0.35, 'st_pour', 0.7], [1.2, 'st_joy', 0.4]], p: (u) => u < 1.1 ? { x: 24, m: 'act', l: [2, 12], r: [12, 7], held: (cell, x, y) => { cell(x + 1, y, '#a8743f', 3, 1); cell(x + 4, y, '#c8ccd4', 3, 2); } } : { x: 20, l: [5, 10], r: [8, 10], shut: 1 },
+        front(g, S, u) { const k = sg(u, 0.45, 1.1), c = '#e8981c', l = '#ffd070'; if (u > 0.3 && u < 1.1) r(g, 61, 48, 3, 6, c); if (k > 0) { const w = 6 + k * 13; r(g, 62 - w, 53 - k * 3, w * 2, 5 + k * 3, c); r(g, 62 - w + 2, 53 - k * 3, w * 1.2, 1, l); if (k > 0.4) [[47, 7], [54, 10], [60, 5], [67, 11], [74, 7]].forEach(([x, h], i) => { const q = (k - 0.4) / 0.6 * h; r(g, x, 58, 3, q, c); r(g, x, 58, 1, q, l); if (i % 2 && k >= 1) r(g, x, 58 + q + (u * 8 + i) % 5, 2, 2, c); }); } } },
+    },
+    hailao: {
+      ok: { line: '海老大灌了一大口酒，喊了一聲：「開船！」', snd: [[0.15, 'ex_drink'], [1, 'st_row', 0.5]], p: (u) => { const k = u % 2.2; return k < 0.95 ? { skin: '#d39a72', m: 'wind', l: [6, 9], r: [9, 8], shut: 1, held: (cell) => { cell(9, 4, '#8a5432', 5, 5); cell(9, 4, '#b8784a', 5, 1); cell(8, 6, '#e8d8b0', 1, 2); cell(10, 5, '#c8342c', 3, 3); cell(11, 6, '#f4ead0', 1, 1); } } : { skin: '#e87a58', l: [2, 12], r: [12, 7], mouth: f(u, 4) ? '#5a1c18' : null }; }, front: (g, S, u) => { if (u % 2.2 > 1) for (let i = 0; i < 3; i++) r(g, 46 + i * 4, 40 - i * 3, 3, 1, '#fff0a0'); } },
+      bad: { d: 2.1, line: '海老大說是地板在晃，不能怪人。', snd: [[0.1, 'st_row'], [1, 'st_row', 0.8]], tilt: (u) => sin(u * 3) * 0.1 * Math.min(1, u * 3), p: (u) => ({ x: 20 + Math.round(sin(u * 3) * 7), l: [0, 9], r: [12, 9], walk: 1 + f(u, 4) }), front: (g, S, u) => { if (u > 0.8) C.mark(g, 44, 14, '!'); } },
+    },
+    zhongwan: {
+      ok: { line: '鍾晚敲了三下，說現在正是吉時。', snd: [[0.15, 'in_gong', 0.6]], p: (u) => { const k = u % 0.9; return { x: 26, flip: true, l: [2, 12], r: k < 0.2 ? [12, 10] : [10, 8], held: (cell, x, y) => { for (let i = 0; i < 3; i++) cell(x + i, y - (k < 0.2 ? 0 : i), '#7a5432'); cell(x + 3, y - (k < 0.2 ? 1 : 4), '#c8342c', 2, 2); } }; }, back(g, S, u) { r(g, 3, 24, 2, 42, '#6a4a30'); r(g, 3, 24, 18, 2, '#6a4a30'); r(g, 12, 26, 1, 5, '#c8b48c'); BGX.disc(g, 12, 40, 9, '#8a6420'); BGX.disc(g, 12, 40, 8, '#d8a83a'); BGX.disc(g, 12, 40, 4, '#f0cc70'); const k = u % 0.9; ring(g, 12, 40, 10 + k * 26, k < 0.5 ? '#ffe890' : '#8a7040'); } },
+      bad: { d: 2, line: '鍾晚說時辰還沒到，先睡一會兒。', snd: [[0.6, 'st_snore', 0.8]], back(g, S, u) { const k = sg(u, 0.1, 0.6); g.globalAlpha = 0.45 * k; r(g, 0, -1, 114, 74, '#080c20'); g.globalAlpha = 1; r(g, 34, 3, 20, 20, '#4a3226'); r(g, 36, 5, 16, 16, '#141c3c'); g.globalAlpha = k; BGX.disc(g, 45, 12, 5, '#fff0b0'); BGX.disc(g, 47, 10, 4, '#141c3c'); r(g, 39, 17, 1, 1, '#ffffff'); r(g, 49, 18, 1, 1, '#ffffff'); g.globalAlpha = 1; }, p: (u) => (u < 0.5 ? { l: [2, 12], r: [10, 8] } : { m: 'wind', shut: 1, l: [4, 13], r: [8, 13] }), front: (g, S, u) => { if (u > 0.6) for (let i = 0; i < 2; i++) { const q = (u * 0.5 + i * 0.5) % 1; g.globalAlpha = 1 - q * 0.8; C.mark0(g, 44 + q * 8, 42 - q * 14, 'z', '#ffffff'); g.globalAlpha = 1; } } },
+    },
+    guqu: {
+      ok: { line: '顧曲敲了敲，說這一聲正好在調上。', snd: [[0.15, 'ex_ting', 0.8], [0.4, 'ex_ting', 0.8]], p: (u) => ({ l: [2, 12], r: f(u, 2.4) ? [12, 9] : [11, 8], shut: 1, held: (cell, x, y) => { for (let i = 0; i < 4; i++) cell(x + i, y - i, '#e8d8b0'); } }), front(g, S, u) { g.globalAlpha = 0.5; for (let j = 0; j < 3; j++) for (let x = 0; x < 58; x++) r(g, x, 8 + j * 5 + sin(x * 0.14 + u * 2) * 2, 1, 1, '#c8d0ff'); g.globalAlpha = 1; for (let i = 0; i < 4; i++) { const q = (u * 0.3 + i * 0.25) % 1; note(g, q * 58 - 4, 6 + (i * 4) % 11 + sin(q * 58 * 0.14 + u * 2) * 2, ['#ffe070', '#8ae8f0', '#f0a0c0', '#b8f0a0'][i]); } } },
+      bad: { d: 1.9, line: '顧曲摀住耳朵，說這一聲走調了。', snd: [[0.15, 'ex_bellcrack', 0.7]], at: [[0.15, (S) => { S.shake = 4; }]], p: (u) => ({ x: 18 + (u < 1.2 ? f(u, 14) : 0), m: 'wind', shut: 1, l: [2, 8], r: [9, 8] }), front(g, S, u) { for (let w = 0; w < 3; w++) { const R = ((u * 30 + w * 14) % 42); g.globalAlpha = 1 - R / 42; for (let i = 0; i < 30; i++) { const a = -PI + i / 29 * PI, k = R + 6 + (i % 2 ? 4 : 0); r(g, 62 + cos(a) * k, 52 + sin(a) * k * 0.9, 2, 2, '#e86a8a'); } g.globalAlpha = 1; } if (u > 0.5) { note(g, 50, 14, '#e86a8a'); r(g, 49, 20, 8, 1, '#ffffff'); r(g, 48, 13, 9, 1, '#e86a8a'); } } },
+    },
+    hongxiao: (() => {
+      const rib = (g, u, fr) => { for (let i = 0; i < 110; i++) { const a = i * 0.12 + u * 4, fronts = sin(a) > 0; if (fronts !== fr) continue; const k = i / 110; r(g, 30 + cos(a) * (14 + k * 14), 62 - k * 48 + sin(a) * 4, 3, 3, i % 9 < 2 ? '#ff9aa4' : '#e8303f'); } };
+      return {
+        ok: { line: '紅綃甩開綵帶，轉了三圈。', snd: [[0.1, 'prop_cloth'], [0.6, 'prop_cloth', 0.7]], p: (u) => { const k = Math.floor(u * 5) % 4; return { y: 64, flip: k > 1, l: k % 2 ? [0, 8] : [2, 7], r: k % 2 ? [12, 8] : [11, 6], shut: k === 3 }; }, back: (g, S, u) => rib(g, u, false), front: (g, S, u) => rib(g, u, true) },
+        bad: { d: 1.9, line: '紅綃轉得太快，被自己的綵帶捆了起來。', snd: [[0.05, 'prop_cloth'], [0.35, 'prop_cloth'], [0.9, 'in_slam', 0.5]], at: [[0.9, (S) => { S.shake = 2; }]], p: (u) => (u < 0.7 ? { flip: f(u, 9), l: [1, 9], r: [11, 9] } : { x: 20, l: [4, 12], r: [7, 12], spin: sin(u * 5) * 7, white: Math.floor(u * 2) % 3 !== 2 }), back: (g, S, u) => { if (u < 0.7) rib(g, u * 2, false); },
+          front(g, S, u) { if (u < 0.7) return rib(g, u * 2, true); g.save(); g.translate(32, 49); g.rotate(sin(u * 5) * 7 * PI / 180); g.translate(-32, -49); for (let j = 0; j < 5; j++) { r(g, 22, 49 + j * 3.4, 20, 2, j % 2 ? '#e8303f' : '#ff6a74'); r(g, 22, 51 + j * 3.4, 20, 1, '#a81c28'); } r(g, 40, 44, 6, 4, '#e8303f'); r(g, 45, 47, 3, 6, '#ff6a74'); g.restore(); C.stars(g, 32, 24, u); return null; } },
+      };
+    })(),
+    xiaoqi: {
+      ok: { line: '陸小七把錘子、鉗子和炭塊拋成一圈。', p: (u) => ({ l: f(u, 4) ? [1, 9] : [2, 11], r: f(u, 4) ? [11, 11] : [11, 9] }), front(g, S, u) { for (let i = 0; i < 4; i++) { const k = (u * 0.75 + i / 4) % 1, a = PI + k * PI * 2, up = k < 0.7, q = up ? k / 0.7 : (k - 0.7) / 0.3, x = up ? 14 + q * 34 : 48 - q * 34, y = up ? 46 - sin(q * PI) * 38 : 48; if (i === 0) { lay(g, x, y, k * 720); continue; } if (i === 1) { r(g, x - 1, y - 5, 2, 11, '#7c7c86'); r(g, x + 2, y - 5, 2, 11, '#a0a0ac'); r(g, x - 1, y, 5, 2, '#5a5a62'); continue; } if (i === 2) { r(g, x - 3, y - 3, 7, 6, '#26222a'); r(g, x - 2, y - 2, 3, 2, '#5a5460'); r(g, x + 1, y, 2, 2, '#f06a1c'); continue; } BGX.disc(g, Math.round(x), Math.round(y), 3, '#d8a83a'); r(g, x - 1, y - 1, 2, 2, '#5a3a14'); void a; } } },
+      bad: { d: 2.1, clean: 1, line: '陸小七說要變一件好的，變出了一隻鴿子。', snd: [[0.15, 'prop_cloth'], [0.75, 'ex_warp', 0.5], [0.95, 'st_leaves', 0.5]], at: [[0.75, (S) => F.smoke(S, 24, 62, 48, '#d8c8f0')]], hide: (u) => u > 0.2, half: () => 0,
+        p: (u) => u < 0.7 ? { x: 24, m: 'act', l: [2, 9], r: [12, 7 + f(u, 7)] } : { x: 20, l: [0, 8], r: [12, 8] },
+        front(g, S, u) { if (u < 0.75) { const y = 40 + sin(u * 20) * 1.5; r(g, 49, y, 27, 16, '#7a4ab0'); r(g, 49, y, 27, 2, '#a878e0'); for (let x = 52; x < 76; x += 7) r(g, x, y + 4, 2, 2, '#ffe070'); return; } const k = sg(u, 0.8, 2.1); C.bird(g, 54 - k * 18 + sin(u * 3) * 4, 42 - k * 26, -1, f(u, 8), '#ffffff'); for (let i = 0; i < 3; i++) r(g, 50 + i * 9, 40 + ((u * 9 + i * 7) % 24), 3, 1, '#ffffff'); if (u > 1.3) C.mark(g, 8, 14, '?'); } },
+    },
+    qiushui: {
+      ok: { line: '秋水笑了一下，桶裡的魚也跳起來看。', snd: [[0.3, 'st_well', 0.5]], p: () => ({ x: 28, l: [5, 10], r: [8, 10], shut: 1 }), front(g, S, u) { r(g, 32, 48, 3, 2, '#f08a8a'); r(g, 44, 48, 3, 2, '#f08a8a'); const k = (u * 0.6) % 1.2; if (k < 1) { const y = pail.y - sin(k * PI) * 34; g.save(); g.beginPath(); g.rect(0, -4, 60, pail.y + 3); g.clip(); g.translate(pail.x, y); g.rotate(-1.1 + k * 2.4); C.fish(g, -11, -6, 1, 2); g.restore(); for (let i = 0; i < 4; i++) if (k < 0.3 || k > 0.85) r(g, pail.x - 7 + i * 5, pail.y - 3 - (i % 2) * 3, 1, 2, '#c8e8f4'); } } },
+      bad: { d: 1.9, line: '秋水蹲在水桶邊，跟魚說對不起。', snd: [[0.75, 'st_well', 0.4]], p: (u) => (u < 0.35 ? { x: 24, flip: true, walk: 1 + f(u, 9) } : { x: 27, flip: true, sink: 7, l: [4, 12], r: [10, 12], shut: Math.floor(u * 2) % 3 === 0 }), front(g, S, u) { const k = sg(u, 0.7, 0.95) * 7 + (u > 0.95 ? sin(u * 3) : 0); if (k > 0) { g.save(); g.beginPath(); g.rect(0, 0, 40, pail.y + 1); g.clip(); r(g, 9, pail.y - k, 12, 12, '#6aa0c8'); r(g, 11, pail.y - k - 2, 8, 2, '#6aa0c8'); r(g, 11, pail.y - k + 3, 8, 6, '#f0f4f0'); r(g, 10, pail.y - k + 1, 2, 2, '#141820'); r(g, 18, pail.y - k + 1, 2, 2, '#141820'); g.restore(); } if (u > 1.05) C.mark(g, 10, 20, '…'); } },
+    },
+    laohuai: {
+      ok: { line: '槐伯笑呵呵，掏出一籃桃子請大家吃。', p: (u) => ({ l: [2, 12], r: f(u, 1.4) ? [12, 8] : [11, 9], shut: 1, held: (cell, x, y) => { cell(x, y - 2, '#f49a8a', 3, 3); cell(x, y - 2, '#ffc8b0', 1, 1); cell(x + 1, y - 3, '#5aae48', 2, 1); } }), front(g) { r(g, 6, 58, 18, 9, '#b8843c'); r(g, 5, 57, 20, 2, '#d8a858'); for (let x = 7; x < 24; x += 4) r(g, x, 60, 1, 7, '#8a5c28'); for (const [x, y] of [[7, 52], [13, 50], [18, 53]]) { r(g, x, y, 6, 6, '#f49a8a'); r(g, x + 1, y - 1, 4, 1, '#f49a8a'); r(g, x + 1, y + 1, 2, 2, '#ffc8b0'); r(g, x + 3, y - 2, 3, 1, '#5aae48'); } } },
+      bad: { d: 2, clean: 1, line: '槐伯往鐵砧上澆水，說多澆澆就長出來了。', snd: [[0.2, 'st_pour', 0.8], [1.2, 'st_leaf', 0.7]], at: [[0.3, (S) => F.smoke(S, 10, 62, 50, '#e8eef0')]], p: (u) => u < 1.15 ? { x: 24, l: [2, 12], r: [11, 9], held: (cell, x, y) => { cell(x, y - 1, '#7a9a5a', 4, 3); cell(x + 4, y, '#7a9a5a', 2, 1); cell(x + 6, y - 1, '#a8c080', 1, 3); cell(x + 1, y - 2, '#5a7a3a', 2, 1); } } : { x: 20, l: [2, 12], r: [11, 11], shut: 1 },
+        front(g, S, u) { if (u > 0.2 && u < 1.15) for (let i = 0; i < 8; i++) r(g, 57 + (i * 5) % 9, 48 + (u * 40 + i * 5) % 10, 1, 3, '#c8e8f4'); const k = sg(u, 1.15, 1.5); if (k > 0) { r(g, 62, 48 - k * 8, 2, k * 8 + 1, '#5aae48'); if (k > 0.5) { r(g, 57, 39, 5, 3, '#7ac45e'); r(g, 64, 37, 5, 3, '#7ac45e'); } } if (u > 1.5) C.mark(g, 73, 28, '?'); } },
+    },
+    huiming: {
+      ok: { line: '慧明禪師合掌，背後亮起一圈佛光。', snd: [[0.1, 'st_woodfish', 0.7]], p: () => ({ l: [6, 11], r: [8, 11], shut: 1 }), back(g, S, u) { const R = 19 + sin(u * 2); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2 + u * 0.2; for (let q = 0; q < 8; q++) { g.globalAlpha = 0.8 - q * 0.09; r(g, 30 + cos(a) * (R + 3 + q), 40 + sin(a) * (R + 3 + q), 2, 2, '#ffd860'); } } g.globalAlpha = 0.35; BGX.disc(g, 30, 40, Math.round(R), '#ffe890'); g.globalAlpha = 1; for (let i = 0; i < 60; i++) { const a = i / 60 * PI * 2; r(g, 30 + cos(a) * R, 40 + sin(a) * R, 2, 2, '#fff0a0'); } }, front(g, S, u) { for (const [x, d] of [[12, 0], [46, 0.5]]) { const y = 68; for (const s of [-2, -1, 0, 1, 2]) r(g, x + s * 3 - 1, y - 5 + Math.abs(s) * 1.5, 3, 5 - Math.abs(s), s % 2 ? '#f0a0c0' : '#ffd0e0'); if (f(u + d, 1.5)) C.star(g, x, y - 9, '#fff4c8', 1); } } },
+      bad: { d: 1.9, line: '慧明禪師拿錘子當木槌，敲到了自己的光頭。', snd: [[0.4, 'st_woodfish', 0.7], [0.85, 'anvil', 0.9]], at: [[0.85, (S) => { S.shake = 3; F.spark(S, 14, 32, 28); }]], p: (u) => u < 0.78 ? { l: [6, 11], r: u > 0.35 && u < 0.5 ? [11, 10] : [11, 7], shut: 1, held: HM(u > 0.35 && u < 0.5 ? 10 : -90) } : u < 0.98 ? { y: 67, l: [6, 11], r: [11, 6], shut: 1, held: HM(-175) } : { m: 'wind', l: [6, 11], r: [8, 11], shut: 1 },
+        front(g, S, u) { if (u > 0.85 && u < 1.4) { const k = (u - 0.85) / 0.55; ring(g, 31, 34, 6 + k * 24, '#ffe890'); ring(g, 31, 34, 2 + k * 14, '#ffffff'); } if (u > 1) { BGX.disc(g, 31, 34, 4, '#e88a7a'); r(g, 29, 31, 3, 2, '#ffd0c0'); C.stars(g, 31, 25, u); } } },
+    },
+    xueshou: {
+      ok: { line: '血手廚魔仰天大笑，爐火全變成了血紅色。', snd: [[0.15, 'st_laugh', 0.6], [0.2, 'ex_fire', 0.4]], p: (u) => ({ y: 65 - f(u, 6), l: [0, 8], r: [12, 8], white: 1, mouth: f(u, 5) ? '#ff5a5a' : null }), back(g, S, u) { BGX.glow(g, 30, 46, 34, '#ff2030', 0.45 + 0.1 * sin(u * 5)); for (let i = 0; i < 8; i++) flame(g, 4 + i * 7.6, 68 - (i % 3) * 2, u + i * 0.3, '#c81428', '#ff8a70'); }, front: (g, S, u) => { for (let i = 0; i < 6; i++) { const q = (u * 0.6 + i / 6) % 1; r(g, 4 + i * 9 + sin(u * 3 + i) * 2, 62 - q * 56, 1, 1, '#ff6a5a'); } } },
+      bad: { d: 1.9, line: '血手廚魔瞪了一眼，爐火嚇得縮了回去。', snd: [[0.35, 'ex_growl', 0.5], [0.6, 'in_huff', 0.6]], fire: (u) => 1.8 - sg(u, 0.45, 0.75) * 1.55, p: (u) => ({ x: 22, m: u > 0.4 ? 'act' : 'wind', l: [2, 12], r: [10, 12], white: 1 }), back: (g, S, u) => BGX.glow(g, 34, 46, 30, '#ff2030', 0.2 + 0.25 * sg(u, 0.2, 0.6)),
+        front(g, S, u) { if (u > 0.4 && u < 0.8) for (const y of [46]) { g.globalAlpha = 0.8; r(g, 46, y, 42, 1, '#ff5a5a'); g.globalAlpha = 1; } if (u > 0.75) { const j = f(u, 14); r(g, 94 + j, 48, 7, 6, '#f06a1c'); r(g, 96 + j, 45, 3, 3, '#f06a1c'); r(g, 95 + j, 50, 1, 1, '#2a1510'); r(g, 99 + j, 50, 1, 1, '#2a1510'); r(g, 96 + j, 52, 3, 1, '#2a1510'); drop(g, 104, 46); } } },
+    },
+  };
+})();
+if (typeof window !== 'undefined') Object.assign(window, { SMITH229 });

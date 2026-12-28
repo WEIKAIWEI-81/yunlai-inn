@@ -2020,6 +2020,7 @@ const Draw64 = (() => {
       g.globalAlpha = 1;
     },
   };
+  D.backOf = backOf;   // v231：研發的動畫（ui-07 的 Cook228）也用這個背影
   return D;
 })();
 

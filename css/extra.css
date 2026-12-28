@@ -4480,14 +4480,14 @@ body.ops-m .sj217 ~ :is(h3, .quest, .q-done183) { scroll-margin-top: calc(var(--
 .fg217-cv { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .fg217-rib { position: absolute; left: 40%; right: 3%; bottom: 6%; display: flex; justify-content: center; pointer-events: none; }
 .fg217-rib > b { flex: none; padding: 4px 18px; white-space: nowrap; font-size: 22px; line-height: 1.4; letter-spacing: 6px; text-indent: 6px; color: #fff4d0; background: var(--red); border: solid var(--gold); border-width: 2px 0; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
-.fg217-mod.bad .fg217-rib { top: 13%; bottom: auto; }
+.fg217-mod.bad .fg217-rib, .ck228.cheer .fg217-rib { top: 3%; bottom: auto; justify-content: flex-end; }   /* 靠右上角，不擋人頭上的東西 */
 .fg217-mod.bad .fg217-rib > b { color: #e4dcd0; background: #4e4640; border-color: #8a7e72; }
 .fg217-low { display: grid; align-items: center; min-height: 116px; margin-top: 10px; text-align: center; }
 .fg217-low > * { grid-area: 1 / 1; min-width: 0; }
 .fg217-wait { margin: 0; font-size: 16px; }
 .fg217-wait > small { display: block; margin-top: 6px; font-size: 13px; color: var(--ink2); }
 .fg217-mod:not(.play) .fg217-wait { display: none; }
-.fg217-by { margin: 0; font-size: 13px; color: var(--ink2); }
+.fg217-by { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink2); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .fg217-n { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin: 2px 0 6px; }
 .fg217-n > b { font-size: 22px; line-height: 1.4; }
 .fg217-res .gr46-st, .fg217-res .gr46-fx { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; line-height: 1.5; }

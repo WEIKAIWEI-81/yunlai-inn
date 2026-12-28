@@ -507,7 +507,8 @@ const Sim = {
       case 'eating':
         p.timer -= dt;
         if (Math.random() < dt * 0.02) { const m = U.pick(p.members); m.bubble = 'note'; m.bubbleT = 4; }
-        if (!p.chatted && Math.random() < dt * 0.025) { const mc = (MONTH_CHATTER[State.month()] || {})[p.type]; p.chatted = true; if (!Guest207.duo(this, p)) this.speak(U.pick(p.members), mc && Math.random() < 0.25 ? mc : 'chatter', { pri: 0 }); }
+        if (!p.chatted && Math.random() < dt * 0.025) { const mc = (MONTH_CHATTER[State.month()] || {})[p.type]; p.chatted = true; if (!Talk230.table(this, p) && !Guest207.duo(this, p)) this.speak(U.pick(p.members), mc && Math.random() < 0.25 ? mc : 'chatter', { pri: 0 }); }
+        else if (this.speechOn && p.chatted && !p.chat230 && Math.random() < dt * 0.025) { p.chat230 = true; if (Math.random() < Talk230.K.again && !Talk230.table(this, p) && !Guest207.duo(this, p)) this.speak(U.pick(p.members), 'chatter', { pri: 0 }); }   // v230：吃得久的桌子可能再說一次
         if (p.timer <= 0) this.payAndLeave(p);
         break;
       case 'toDesk':
