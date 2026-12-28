@@ -169,8 +169,8 @@ const MON_FORM = {
   // 祕境背景：暗角、地面霧氣、頂光
   const bg0 = Layers.below('Explore.bgFor', 'v25art', Explore);
   Layers.add('Explore.bgFor', 'v25art', function (id) {
-    const had = !!Explore.bg[id], out = bg0.apply(this, arguments);
-    if (!had && out && out.c) { try { ArtBg.polish(out.c, id); } catch (e) { Dbg.err(e); } }
+    const had = Explore.bg[id], out = bg0.apply(this, arguments);
+    if (had !== out && out && out.c) { try { ArtBg.polish(out.c, id); } catch (e) { Dbg.err(e); } }
     return out;
   }, Explore);
 })();

@@ -34,8 +34,8 @@ Object.assign(DISH_FX39, {
 (function () {
   if (typeof DISH_STORY39 === 'undefined') return;
   const S = DISH_STORY39;
-  if (S.shrine) S.shrine.fn = (x) => { x.buff('luck', 1.8); return '你把菜擺好，恭恭敬敬拜了三拜。走出廟門，風轉了向，從背後推著你們走。（搜刮收穫上升）'; };
-  if (S.s_ghostfest) S.s_ghostfest.fn = (x) => { x.rep(20); x.buff('ward', 0.75); return '遊魂們圍著那道菜轉了好幾圈。香氣散盡，牠們也散了，有一個回過頭來：「好久沒吃到熱的了。」（名聲 +20、隊伍受到的傷害下降）'; };
+  if (S.shrine) S.shrine.fn = (x) => { x.buff('luck', 1.8); return '你把菜擺好，恭恭敬敬拜了三拜。走出廟門的時候，風換了方向，從背後推著你們走。（搜刮收穫上升）'; };
+  if (S.s_ghostfest) S.s_ghostfest.fn = (x) => { x.rep(20); x.buff('ward', 0.75); return '遊魂們圍著那道菜轉了好幾圈。等香氣聞不到了，牠們才慢慢散開。有一個回過頭來說：「好久沒吃到熱的了。」（名聲 +20、隊伍受到的傷害下降）'; };
 })();
 // 配的藥：說明拿掉「今晚外出：」
 (function () {
@@ -179,7 +179,7 @@ const Bag39 = {
     Explore.log(`你們把『${nm}』奉上，等到菜都涼了，什麼也沒有發生。`, 'dim');
     if (!Explore.headless) {
       Explore.render();
-      UI.modal(`<h2>什麼也沒有發生</h2><p>你們把『${nm}』奉上，等到菜都涼了，四下仍是一片死寂。</p>`, [{ text: '繼續', cls: 'primary' }]);
+      UI.modal(`<h2>什麼也沒有發生</h2><p>你們把『${nm}』奉上，等到菜都涼了，四周還是一點動靜也沒有。</p>`, [{ text: '繼續', cls: 'primary' }]);
     }
     return true;
   },
@@ -253,7 +253,7 @@ const Bag39 = {
       + Object.keys(DISH_STAT39).filter((k) => keys.includes(k)).map((k) => fchip(k, `<img src="${Bag39.statURL(DISH_STAT39[k][0])}" width="14" height="14" alt="">`, DISH_FX39[k][0])).join('');
     // 剛剛點的那一道
     const rid = Bag39.peek || sel[sel.length - 1];
-    let det = '<div class="b39-det"><small>點一道菜放進食盒，再點一次拿出來。出發時用庫存的食材做好帶走。</small></div>';
+    let det = '<div class="b39-det"><small>點一道菜放進食盒，再點一次拿出來。出發時會用掉庫存的食材。</small></div>';
     if (rid && RECIPE[rid]) {
       const can = ok.includes(rid), fb = fav[rid] || [];
       const note = !can ? (G.recipes[rid] ? `缺：${Dish39.missing(rid).join('、')}` : '還不會做') : sel.includes(rid) ? '' : !more(rid) ? '食材不夠再多做這一道' : sel.length >= max && max > 1 ? '食盒滿了，先拿出一道' : '';
@@ -282,7 +282,7 @@ const Bag39 = {
     const L = Dish39.sel(); while (L.length && (L.length > Dish39.slots() || !Dish39.canCookAll(L))) L.pop();
     // v42：從「出發設定」裡拿出來，放在隊伍下面，單獨一條
     const one = (rid) => `<span class="b42d-one">${Bag39.dishImg(rid, 28)}<span class="b42d-n"><b>${Dish39.name(rid)}</b><span class="b42d-st">${Bag39.stats(L.length > 1 ? Bag39.dishStats(rid).slice(1) : Bag39.dishStats(rid), Dish39.big(rid))}</span></span></span>`;
-    const v = L.length ? `<span class="b42d-l">${L.map(one).join('')}</span>` : `<span class="b42d-n"><b>還沒帶菜</b><small>點這裡挑${Dish39.slots() > 1 ? `，最多 ${Dish39.slots()} 道` : '一道帶在身上'}</small></span>`;
+    const v = L.length ? `<span class="b42d-l">${L.map(one).join('')}</span>` : `<span class="b42d-n"><b>還沒帶菜</b><small>最多 ${Dish39.slots()} 道</small></span>`;
     return `<button class="b42d ${L.length ? 'on' : ''}" data-act="dish39pick"><span class="b42d-k">🍲<i>隨身菜</i></span>${v}<span class="b42d-go">${L.length ? '換菜' : '挑選'} ▸</span></button>`;
   },
   // ---------- 頭目出現：說明縮短 ----------
@@ -296,10 +296,10 @@ const Bag39 = {
 
 // ---------- 主線要打頭目：有人提醒該帶什麼菜 ----------
 const DISH_TALK39 = {
-  GENERIC: '聽說越是高貴的精怪，架子越大。想見牠們，得獻上特別的菜。',
+  GENERIC: '聽說越是高貴的精怪，架子越大。想見牠們，就要獻上特別的菜。',
   // v136：仙脈暴走原本由青苗突然講起獵戶、礦工的傳聞，很突兀。改成阿蓮端菜時聽到那一行的客人在聊（主線的提示只用少掌櫃和阿蓮）
   quests: { x2: 'lian', m2: 'shenyan', m3: 'jiu' },
-  FIRST: '聽說越厲害的妖物，越不肯露面。得先擺出牠愛吃的菜，才引得出來。',   // 第一次聽到這種傳聞時多說一句
+  FIRST: '聽說越厲害的妖物越不肯露面，要先擺出牠愛吃的菜，才引得出來。',   // 第一次聽到這種傳聞時多說一句
   LINES: {
     lavagolem: [
       ['lian', '{C}，今天店裡來了幾位礦工。阿蓮端菜的時候，聽見他們在聊熔岩深淵。'],
@@ -308,8 +308,8 @@ const DISH_TALK39 = {
     ],
     blackfox: [
       ['lian', '{C}，今天有位獵戶來吃飯，說他常在狐仙古林的林邊打獵。'],
-      ['lian', '他說林子裡那隻黑狐狸，鼻子可靈了。哪家燉了香菇雞湯，牠半夜就跑到祭壇邊轉悠。'],
-      ['player', '祭壇，那就是青丘了。去的時候帶一鍋香菇雞湯。'],
+      ['lian', '他說林子裡那隻黑狐狸鼻子很靈。只要有人家燉了香菇雞湯，牠半夜就會跑到祭壇邊轉來轉去。'],
+      ['player', '有祭壇的地方，那就是青丘了。去的時候帶一鍋香菇雞湯吧。'],
     ],
     swordsoul: [
       ['lian', '{C}，今天來吃飯的那位樵夫，常在劍心崖底下砍柴。'],
@@ -319,7 +319,7 @@ const DISH_TALK39 = {
     skywolf: [
       ['lian', '{C}，今天有位牧羊人來吃飯，聊到了摘星台。'],
       ['lian', '他說台上那頭星光巨狼，當年是聞著烤羊肉的味道下來的。孜然一撒，牠就從天上望過來了。'],
-      ['player', '那就孜然羊肉串。到時候帶一把去。'],
+      ['player', '那就做孜然羊肉串，到時候帶一把去。'],
     ],
   },
 };

@@ -56,6 +56,7 @@ const Explore = {
     if (def.noflag && G.dungeon.flags[def.noflag]) return false;
     if (def.need && !def.need.every(id => G.companions[id])) return false;
     if (def.with && !def.with.some(id => r.party.includes(id))) return false;
+    if (def.mates && r.party.length < 2) return false;   // v235：句子裡寫到同伴的，一個人出門不會遇到
     if (def.cond && !def.cond(x)) return false;
     return true;
   },
@@ -104,7 +105,7 @@ const Explore = {
     if (a.town) return { ok: true };
     if (a.secret) return Secrets.check('area', id);
     if (id === 'tomb' && G.flags.ruinsHint) return { ok: true };
-    if (a.month && m < a.month) return { ok: false, why: `${a.month} 月後開放${a.hint ? '（或聽到相關傳聞）' : ''}` };
+    if (a.month && m < a.month) return { ok: false, why: `${a.month} 月起開放${a.hint ? '（或聽到相關傳聞）' : ''}` };
     if (a.rep && G.rep < a.rep) return { ok: false, why: `需要名聲 ${a.rep}` };
     return { ok: true };
   },
@@ -188,7 +189,7 @@ const Explore = {
     // v141：沒有戰鬥的地方（桃溪村內）不分第幾層，只寫地名
     const fnm = r.area.town ? f.name : `第 ${fi + 1} 層・${f.name}`;
     if (back) Explore.log(`—— 回到${fnm} ——`, 'floor');
-    else { Explore.log(`—— ${fnm} ——`, 'floor'); Explore.log(f.desc); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
+    else { Explore.log(`—— ${fnm} ——`, 'floor'); Explore.log(Explore.skyText(f.id, f.desc)); if (Explore.onArriveLog) Explore.onArriveLog(fi); }   // v52：同行對話的紀錄接在標題後面
   },
   // 先走進第 fi 層站好，在那裡說完 lines，再接 done（done 裡會叫 enter 把剩下的做完）。說話的時候 r.wait52 是 true，事件、通知都會等
   talkIn(fi, lines, done) {
@@ -603,7 +604,7 @@ const Explore = {
     r.encounter = null;
     if (kind === 'flee') {
       Explore.mon(e.spec.id, 'flee');
-      Explore.log('你們悄悄退開，避過了這場戰鬥，這一趟什麼也沒撈到。', 'dim');
+      Explore.log('你們悄悄退開，避開了這場戰鬥，不過這一次什麼也沒找到。', 'dim');
       return Explore.render();
     }
     Explore.startBattle(e.spec, Object.assign({}, e.opts, { loot: e.loot, fromEnc: true }));
@@ -717,7 +718,7 @@ const Explore = {
     if (!up.length) return;
     b.back = {}; b.backUsed = null; b.backSay = true;
     for (const id of up) b.back[id] = true;
-    Explore.log('大家頂住了這一招，正好趁機反打！', 'good');
+    Explore.log('大家擋下了這一招，正好趁機反擊！', 'good');
   },
   backK(b) {
     const id = b && b.actor;
@@ -833,7 +834,7 @@ const Explore = {
       b.buffMul = Math.max(b.buffMul || 1, 1 + (s.amt || 0.15));
       Explore.cast(id, s, ['party']);
       Explore.emit('buff', { id });
-      Explore.log(`${name}奏起「${s.name}」，大家的出手重了 ${Math.round((b.buffMul - 1) * 100)}%！`, 'good');
+      Explore.log(`${name}奏起「${s.name}」，大家的攻擊提高了 ${Math.round((b.buffMul - 1) * 100)}%！`, 'good');
     } else {
       const base = s.type === 'mag' ? Explore.mag(id) : Explore.atk(id);
       if (s.crit === true || (typeof s.crit === 'number' && Math.random() < s.crit)) crit = true;   // v102：crit 寫數字就是會心的機會（蘇嵐的青嵐劍訣 0.5）
@@ -885,8 +886,8 @@ const Explore = {
       const dmg = Explore.hitEnemy(base * mul * (crit ? 1.6 : 1), crit, id, { mag: s.type === 'mag', holy, broken: !!s.broken, pierce: !!s.pierce, sure: !!s.sure, qi: !!s.qi });   // v16：pierce 這一擊無視防禦（不會擊碎護甲）
       if (dmg < 0) { Explore.log(`${name}使出「${s.name}」，卻被${b.name}閃了過去！`, 'dim'); return info; }
       let note = (duel > 1 ? '（比武加成）' : '') + Explore.shatter(b, s);
-      if (s.weak && b.hp > 0 && !(s.weakDuel && r.arena)) { b.weak = Math.min(b.weak || 1, s.weak); note += `，看穿了${b.name}的招路（下一招力道 -${Math.round((1 - s.weak) * 100)}%）`; }
-      if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一招力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
+      if (s.weak && b.hp > 0 && !(s.weakDuel && r.arena)) { b.weak = Math.min(b.weak || 1, s.weak); note += `，看穿了${b.name}的招路（下一次出手的力道 -${Math.round((1 - s.weak) * 100)}%）`; }
+      if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一次出手的力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
       if (s.stun) {
         b.stunTried = true;
         if (Explore.stunImmune(b)) note += Explore.winding(b) ? `，但${b.name}正全力蓄勢，定不住` : b.stunImm === 9999 ? `，但${b.name}已經定不住了` : `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
@@ -1204,6 +1205,8 @@ const Explore = {
   // ============================================================
   //  介面
   // ============================================================
+  // 剛開始玩的頭幾天：出門會累這件事只在這時候提
+  rookie() { return Cycle.n() === 1 && G.day < 10; },
   openAreas() {
     if (G.outedTonight || State.outSlots() < 1) return;
     const list = Secrets.fold(EX_AREA_ORDER.map(id => {
@@ -1220,7 +1223,7 @@ const Explore = {
         ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
         <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">最深到達第 ${reach} 層 ${depth}</span>`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
     }));
-    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。出門的人當晚只會回復一些體力。</p><div class="spots">${list}</div>`, [{ text: '返回' }], { wide: true });
+    UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。${Explore.rookie() ? '出門的人當晚只會回復一些體力。' : ''}</p><div class="spots">${list}</div>`, [{ text: '返回' }], { wide: true });
   },
   openMates(areaId) {
     const a = DUNGEONS[areaId];
@@ -1301,7 +1304,7 @@ const Explore = {
       return `<div class="ex-pm ${active ? 'active' : ''}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
         <div><b>${U.esc(State.name(id))}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(id) : ''} <span class="lv">Lv ${lv}</span>
         <div class="sub">經驗 ${UI.bar(lv >= State.maxLv() ? 1 : c.exp, lv >= State.maxLv() ? 1 : need, 'gold')}</div>
-        <div class="sub ex-qi" title="真氣：施放主動技能要耗真氣；普攻、每次探索行動會回一點">真氣 ${UI.bar(Explore.qiLeft(id, r), Explore.qiMax(id, r), 'qi')}<small>${Math.round(Explore.qiLeft(id, r))}/${Explore.qiMax(id, r)}</small></div>
+        <div class="sub ex-qi" title="真氣：用主動技能要耗真氣，普通攻擊和每次探索會回一點">真氣 ${UI.bar(Explore.qiLeft(id, r), Explore.qiMax(id, r), 'qi')}<small>${Math.round(Explore.qiLeft(id, r))}/${Explore.qiMax(id, r)}</small></div>
         <div class="sub">${Skills.short(id)}</div></div></div>`;
     }).join('');
   },
@@ -1327,7 +1330,7 @@ const Explore = {
       const danger = Ld >= avg + 10 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 10 ? '<span class="g">輕而易舉</span>' : Ld <= avg - 5 ? '<span class="g">占上風</span>' : '勢均力敵';
       body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
         <div class="ex-acts col">
-          <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥；生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 會自動補血。打贏才拿得到這次的收穫</small></button>
+          <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥，生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 就補血。打贏才有這次的收穫</small></button>
           ${Feed206.btnHTML(r)}
           <button class="btn ex-btn" data-act="ex" data-op="flee"><b>🏃 逃走</b><small>放棄這次探索的收穫，但會留在原地</small></button>
         </div>
@@ -1338,7 +1341,7 @@ const Explore = {
         ${Explore.orderHTML(b)}
         <div class="ex-turn">⚔ 自動戰鬥中・第 ${b.round} 回合 <small>（${UI.nb([`生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 自動補血`, `藥品 ${POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0)} 個）`])}</small></div>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
-        <div class="ex-acts"><button class="btn" data-act="ex" data-op="fast" ${r.fast ? 'disabled' : ''}>${r.fast ? '快轉中……' : '⏩ 快轉'}</button><button class="btn" data-act="ex" data-op="speed" title="戰鬥的節奏：慢慢看／快一點">節奏 ×${G.exSpeed === 2 ? 2 : 1}</button></div>`;
+        <div class="ex-acts"><button class="btn" data-act="ex" data-op="fast" ${r.fast ? 'disabled' : ''}>${r.fast ? '快轉中……' : '⏩ 快轉'}</button><button class="btn" data-act="ex" data-op="speed">節奏 ×${G.exSpeed === 2 ? 2 : 1}</button></div>`;
     } else {
       const ec = Explore.exploreCost(f), d = Explore.deeperState(), tl = Explore.timeLeft(), y = Explore.yieldNow();
       const spec = f.special ? Object.keys(f.special).map(Number) : [];
@@ -1366,9 +1369,9 @@ const Explore = {
       body = `<div class="ex-nodes"><span>探索進度</span>${nodes}${spec.some(k => k > r.nodes) ? '<small>◆ 似乎還有特別的地點</small>' : ''}</div>
         <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">
-          <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${Explore.staLeft(r) > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}・${tl > 0 ? '可能遇到戰鬥、事件或寶物' : '<span class="red">夜已深，該回去了</span>'}</small></button>
+          <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${Explore.staLeft(r) > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}${tl > 0 ? '' : '・'}${tl > 0 ? '' : '<span class="red">夜已深，該回去了</span>'}</small></button>
           ${nextBtn}
-          <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b><small>帶著收穫回家</small></button>
+          <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b></button>
         </div>${Explore.qiPotHTML(r)}`;
     }
     // v203：手機上往下捲過以後，換樓層、遇到敵人、打完了，最上面的名字、體力、進度要看得到
@@ -1382,7 +1385,7 @@ const Explore = {
       ${clock}
       ${track}
       <div class="ex-party">${Explore.partyHTML(r)}</div>
-      <p class="hint">${f.desc}</p>
+      <p class="hint">${Explore.skyText(f.id, f.desc)}</p>
       <div class="ex-mini feed-log ex-log">${mini}</div>
       ${body}
     </div>`;
@@ -1425,13 +1428,13 @@ const Explore = {
     } catch (e) { Dbg.err(e, 'v162sum'); }
     row('其他', [...g.recipes.map(n => chip('', `食譜「${n}」`)), ...count(g.other).map(([t, n]) => chip(Win55.KEYIC[t] ? Win55.keyIc(t, 18, 'ic161') : '', t, n))]);   // 劇情物品（無名斷劍、各地的圖）有自己的圖示
     const expRows = r.party.map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 2)}"><span>${U.esc(State.name(id))}：經驗 +${r.exp[id] || 0}${(r.ups[id] || []).length ? `・<b class="g">升到 Lv ${State.lv(id)}！</b>` : `・Lv ${State.lv(id)}`}・體力剩 ${Math.round(G.companions[id].stamina)}</span></li>`).join('');
-    const title = r.defeat ? '狼狽而歸……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
+    const title = r.defeat ? '狼狽地逃回來了……' : r.area.town ? `${r.area.name}夜遊` : `探索${r.area.name}`;
     const html = `<h2>${title}</h2>
       <p>${r.area.town ? '' : `最深到達：第 ${r.deepest} 層「${r.area.floors[r.deepest - 1].name}」・`}擊退妖物 ${r.kills} 隻・消耗體力 ${Math.round(r.spent)}</p>
       ${r.defeat ? `<p class="red">${r.party.length > 1 ? '全員倒下' : '撐不住了'}，出門的人體力都歸零了。慌亂中弄丟了一半的收穫${r.lost && r.lost.length ? `：${r.lost.join('、')}` : ''}。</p>` : ''}
       <h3>收穫</h3>${rows.length ? rows.join('') : '<p>空手而歸。</p>'}
       <h3>隊伍</h3><ul class="ex-sum">${expRows}</ul>${skHTML}
-      <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}出門的人今晚只會回復一些體力，明天記得讓他們休息。${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
+      <p class="hint">回到客棧已經是${Explore.clock(r.slots).sc}（${Explore.clock(r.slots).hm}）。${r.mates.length ? `${r.mates.map(id => State.name(id)).join('、')}的好感 +${4 + r.deepest - 1}。` : ''}${Explore.rookie() ? '出門的人今晚只會回復一些體力，明天記得讓他們休息。' : ''}${!r.arena && State.apOK() ? `時間還早（子時前），還能用 ${G.nightAP} 個行動點和大家說說話。` : ''}</p>`;
     UI.renderTop();
     UI.modal(html, [{ text: '回到客棧 ▶', cls: 'primary', fn: () => Explore.close() }], { noClose: true, wide: true });
   },
@@ -1456,12 +1459,40 @@ const Explore = {
   // 每一層背景上另外畫的東西（會跟著劇情變，不能畫進快取的背景）：deco[層的代號] = function (g, t)，畫在背景之後、人物之前
   //   v173：q5 熔岩深淵的「地火」石柱（art-08 的 v156place）
   deco: {},
-  bgFor(id) {
-    if (Explore.bg[id]) return Explore.bg[id];
-    const c = PX.canvas(320, 180), g = c.getContext('2d');
-    const res = (FLOOR_ART[id] || FLOOR_ART.q1)(g, exRand(id)) || {};
-    return (Explore.bg[id] = { c, L: res.L || [], fx: res.fx || [] });
+  // v235：桃溪村內、溪畔和露天的祕境跟著季節換樣子（春天開花、秋天轉黃、冬天積雪），畫法的第三個參數是季節，換季重畫
+  SEASONAL: { mk_gate: 1, market: 1, mk_dock: 1, river: 1, q1: 1, g1: 1, g2: 1, g3: 1, g4: 1, f1: 1, f2: 1, f3: 1, f4: 1, f5: 1, h1: 1, h2: 1, h2b: 1, h3: 1 },
+  //   下雨、下雪的晚上看不到月亮和星星，天上是一片烏雲（BG43.wet）；下雨的地面看 WET_GROUND 有沒有積水反光。dry 是 true 就不管天氣（劇情場景、縮圖借去用的時候）
+  WET_GROUND: { mk_gate: [126, 40], market: [128, 44], mk_dock: [142, 36], h1: [130, 34], h2: [134, 32], h2b: [132, 36], h3: [134, 34], q1: [134, 32] },
+  // 樓層說明、找路時的形容裡寫到月亮星星的，下雨下雪的晚上換一種講法：[原本那一段, 下雨, 下雪]
+  SKY_TEXT: {
+    river: [['月亮在水面上碎成一片一片', '雨點在水面上打出一圈一圈的水紋', '雪花落到水面上，一下就不見了']],
+    q1: [['月光下堆著不少好石料', '好石料全堆在雨裡，淋得發亮', '好石料都埋在雪底下，只露出一個一個的角']],
+    g2: [['老樹遮住了月光', '老樹滴滴答答地滴著水', '老樹上壓滿了雪'], ['樹枝把月光全都遮住了', '雨水一直從樹枝上滴下來', '樹枝上壓滿了雪']],
+    g4: [['血紅的月亮下，土丘連著土丘', '雨下個不停，土丘連著土丘', '大雪蓋住了一座又一座的土丘'], ['那邊的月亮紅得不對勁，烏鴉叫個不停', '那邊的烏鴉淋著雨，還是叫個不停', '那邊的烏鴉停在雪地上，叫個不停']],
+    f4: [['大得嚇人的月亮底下，立著', '雨裡立著', '雪地裡立著'], ['那邊的月亮大得嚇人，', '雨裡看得到一座一座的小墳，', '雪地裡有一座一座的小墳，']],
+    f5: [['踮起腳，好像就能摸到枝頭上的星星', '雨水順著紅繩一滴一滴往下流', '枝頭上積了一層白白的雪']],
+    j3: [['劍身映著月光', '劍身上結了一層薄冰', '劍身上結了一層薄冰']],
+    h1: [['血紅的月亮下，斷牆連綿', '斷牆連綿，全都淋在雨裡', '斷牆連綿，牆頭上積著雪']],
+    h3: [['有人在月下舞戟', '有人在雨裡舞戟', '有人在雪裡舞戟'], ['月光照著空蕩蕩的欄杆', '雨打在空蕩蕩的欄杆上', '空蕩蕩的欄杆上積著雪']],   // 第二組是戟魂倒下以後的介紹（story-11 的 desc）
   },
+  skyText(id, s) {
+    const T = Explore.SKY_TEXT[id], wx = T ? World.wx(id) : 'sunny', k = wx === 'rain' ? 1 : wx === 'snow' ? 2 : 0;
+    return k ? T.reduce((t, r) => t.split(r[0]).join(r[k]), s) : s;
+  },
+  bgFor(id, dry) {
+    const ss = Explore.SEASONAL[id] ? Village141.season() : 0, wx = dry ? 'sunny' : World.wx(id), wet = wx === 'rain' ? 1 : wx === 'snow' ? 2 : 0, hit = Explore.bg[id];
+    if (hit && (hit.ss || 0) === ss && (hit.wet || 0) === wet) return hit;
+    const c = PX.canvas(320, 180), g = c.getContext('2d'), B = window.BG43;
+    let res;
+    try {
+      if (wet) B.wet = { snow: wet === 2 };
+      res = (FLOOR_ART[id] || FLOOR_ART.q1)(g, exRand(id), ss) || {};
+      const q = wet === 1 && Explore.WET_GROUND[id]; if (q) B.flip(g, q[0], q[1], { a: 0.26, amp: 0.8, tint: '#2c3444', ta: 0.24, seed: 4 });
+    } finally { if (wet) B.wet = null; }
+    return (Explore.bg[id] = { c, L: res.L || [], fx: wet ? (res.fx || []).filter((k) => k !== 'fireflies') : res.fx || [], ss, wet });
+  },
+  // 無影之地（jy5）：誰的腳下都沒有影子
+  shadeless() { const f = Explore.run ? Explore.floorDef() : null; return !!f && f.id === 'jy5'; },
   float(id, text, color) {
     const r = Explore.run;
     if (!r || Explore.headless) return;
@@ -1579,7 +1610,7 @@ const Explore = {
       if (dgK >= 0) { x -= Math.round(Math.sin(dgK * Math.PI) * 13); y -= Math.round(Math.sin(dgK * Math.PI) * 3); }
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
       const walking = (!r.battle && Explore.fade > 0.2) || Explore.cam.walk;
-      if (!LOOKS[id].noshade) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3); }
+      if (!LOOKS[id].noshade && !Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3); }
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
       if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
@@ -1636,7 +1667,7 @@ const Explore = {
           if (b.charging) { Env201.halo(g, hx57, hy57, Math.min(gw * 0.42, 64), 5, '#ff3020', 0.1 + 0.05 * Math.sin(t * 8)); }
         } finally { g.restore(); }
       }
-      if (!(L57 && L57.noShadow)) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
+      if (!(L57 && L57.noShadow) && !Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(bx0 - w * 0.35, 164, w * 0.7, 3); }
       const fx57 = L57 && BOSS57.fx && BOSS57.fx[id];   // v57b：繞在頭目身邊的半透明霧（身後一層、身前一層）
       if (fx57) fx57(g, root ? xr : x, y, w, t, 'back');
       if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'back', L57);
@@ -1869,7 +1900,7 @@ const Explore = {
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
       if (a.lunge) x -= Math.round(Math.sin((1 - a.lunge / 0.3) * Math.PI) * 18);
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, ft, w * 0.7, 3);
+      if (!Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, ft, w * 0.7, 3); }
       g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
       Move191.who = a;   // v191：正在畫哪一隻（同一種妖物各動各的）
       { const sp = Explore.enemySprite(a.id, w / 2), q = MonArt.padRect ? MonArt.padRect(sp, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]); }

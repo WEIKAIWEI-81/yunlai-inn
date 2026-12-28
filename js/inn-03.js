@@ -58,9 +58,9 @@ Object.assign(CROPS, {
 
 // 妖物讓隊員陷入的狀態（戰鬥結束就消失）
 const BREW_STATUS = {
-  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '每回合扣中毒那個人的生命' },
+  poison: { name: '中毒', turns: 3, per: 0.02, hit: '中了毒！',                   desc: '中毒的人每回合會扣生命' },
   weak:   { name: '虛弱', turns: 3, mul: 0.75, hit: '被吸走了力氣，陷入虛弱！',   desc: '造成的傷害變低' },
-  seal:   { name: '封氣', turns: 2,            hit: '的經脈被封住，放不出招式！', desc: '不能放招式，只能普攻' },
+  seal:   { name: '封氣', turns: 2,            hit: '的經脈被封住，放不出招式！', desc: '不能放招式，只能普通攻擊' },
 };
 const ENEMY_STATUS = {
   scorpion: 'poison', bat: 'poison', beetle: 'poison', vine: 'poison', zombie: 'poison', ghoul: 'poison', mist: 'poison', swirljelly: 'poison',
@@ -82,7 +82,7 @@ Object.assign(POTIONS, {
   baicao:   { name: '百草丹',   tier: 3, brew: true, immune: true,                     desc: '今晚外出：不會中毒、虛弱、封氣' },
   tiangang: { name: '天罡丹',   tier: 4, brew: true, dmg: 1.3, crit: 0.1,              desc: '今晚外出：攻擊 +30%、會心率 +10%' },
   jinshen:  { name: '金身丹',   tier: 4, brew: true, taken: 0.75,                      desc: '今晚外出：受到的傷害 -25%' },
-  taiyi:    { name: '太乙仙丹', tier: 5, brew: true, dmg: 1.35, taken: 0.75, immune: true, desc: '今晚外出：攻擊 +35%、受到的傷害 -25%、不會陷入任何狀態' },
+  taiyi:    { name: '太乙仙丹', tier: 5, brew: true, dmg: 1.35, taken: 0.75, immune: true, desc: '今晚外出：攻擊 +35%、受到的傷害 -25%、不會中毒、虛弱、封氣' },
 });
 const BREW_ORDER = ['jiedu', 'qingxin', 'dali', 'longhu', 'lieyang', 'tiangang', 'hushen', 'jingang', 'xuangui', 'jinshen', 'xingshen', 'baicao', 'taiyi'];
 
@@ -91,16 +91,16 @@ const BREWS = [
   { id: 'salve',    ing: { aicao: 1, bohe: 1 },                              say: '敷在傷口上，血很快就止住' },
   { id: 'jiedu',    ing: { gancao: 1, jinyin: 1 },                           say: '能解蛇蠍的毒' },
   { id: 'dali',     ing: { danggui: 1, aicao: 1 },                           say: '喝了渾身是勁' },
-  { id: 'hushen',   ing: { huangqi: 1, gancao: 1 },                          say: '挨了打也不怎麼疼' },
+  { id: 'hushen',   ing: { huangqi: 1, gancao: 1 },                          say: '挨了打也不太痛' },
   { id: 'pill',     ing: { huangqi: 1, danggui: 1, gancao: 1 },              say: '比金創藥更補元氣' },
-  { id: 'qingxin',  ing: { bohe: 1, jinyin: 1, gancao: 1 },                  say: '中了邪毒、使不上力都化得開' },
+  { id: 'qingxin',  ing: { bohe: 1, jinyin: 1, gancao: 1 },                  say: '中了邪毒或是使不上力，喝了都會好' },
   { id: 'longhu',   ing: { danggui: 1, huangqi: 1, aicao: 1 },               say: '吃了力大如虎' },
   { id: 'jingang',  ing: { huangqi: 1, tianma: 1 },                          say: '吃了筋骨硬得像鐵' },
   { id: 'xingshen', ing: { bohe: 1, changpu: 1 },                            say: '吃了眼明手快，專打要害' },
   { id: 'lieyang',  ing: { shouwu: 1, danggui: 1, firepepper: 1 },           say: '藥性猛烈，出手更重' },
   { id: 'xuangui',  ing: { tianma: 1, huangqi: 1, lingzhi: 1 },              say: '吃了不容易受傷' },
   { id: 'baicao',   ing: { qiye: 1, changpu: 1, jinyin: 1 },                 say: '百毒不侵，邪氣也近不了身' },
-  { id: 'tiangang', ing: { qixing: 1, shouwu: 1, ginseng: 1 },               say: '服下之後一招一式都帶著罡氣' },
+  { id: 'tiangang', ing: { qixing: 1, shouwu: 1, ginseng: 1 },               say: '服下之後，每一招都又重又準' },
   { id: 'jinshen',  ing: { qixing: 1, tianma: 1, lotus: 1 },                 say: '服下之後就像有金身護體' },
   { id: 'taiyi',    ing: { longxue: 1, qixing: 1, ginseng: 1, shouwu: 1 },   say: '是傳說中的仙丹，能攻能守，百邪不侵' },
   { id: 'revive',   ing: { shouwu: 1, changpu: 1, danggui: 1 },              say: '倒下的人聞一聞、灌一口，就能醒過來' },   // v42c：還陽散（藥品本身在 v42hp.js）
@@ -141,7 +141,7 @@ const Brew = {
       G.brewRumors = G.brewRumors.filter(r => r.id !== f.id);
       G.stats.brewLearn = (G.stats.brewLearn || 0) + 1;
       if (typeof Fanfare !== 'undefined' && Fanfare.brew) Fanfare.brew(f.id);   // v161（作者 2026-12-20）：跟學會新菜一樣跳出通知
-      return { ok: true, id: f.id, msg: `配出了新藥「${p.name}」！以後照方就能配。` };
+      return { ok: true, id: f.id, msg: `配出了新藥「${p.name}」！以後照著藥方就能配。` };
     }
     ids.forEach(k => Brew.take(k, 1));
     const unk = BREWS.filter(x => !Brew.known(x.id));
@@ -502,7 +502,6 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   const tr0 = Layers.below('UI.tabResearch', 'v37brew', UI);
   Layers.add('UI.tabResearch', 'v37brew', function () {
     let h = tr0.apply(this, arguments);
-    h = h.replace('選 1~4 種食材試做，組合對了就能學會新菜。', '選 1~4 種食材或藥材試做，組合對了就能學會新菜或藥方。');
     const i = h.indexOf('<div class="ingpick">');
     if (i >= 0) h = h.slice(0, i) + Brew.rumorHTML() + h.slice(i);
     const j = h.indexOf('<div class="rs128-end">');   // v128：菜譜圖鑑搬走了，改認研發頁最後面的空 div

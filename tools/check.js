@@ -85,7 +85,12 @@ for (const f of onDisk) {
       if (n(D.at) > 1 && k !== 'laba') bad.push(`劇情 CG「${k}」的 at 有兩個地方都寫到：「${D.at}」，別的劇情也會跳出這張圖`);
       if (!['', '-f', '-m'].some((x) => fs.existsSync(path.join(root, 'img', 'cg', k + x + '.png')))) bad.push(`img/cg/ 裡沒有「${k}」這張圖`);
     }
-    for (const m of fs.readFileSync(path.join(root, 'js', 'art-09.js'), 'utf8').matchAll(/^  CG\.(\w+)\.cold = /gm)) if (!fs.existsSync(path.join(root, 'img', 'cg', m[1] + '-w.png'))) bad.push(`img/cg/ 裡沒有「${m[1]}」冬天的那張圖（${m[1]}-w.png）`);
+    // 季節版：寫了 cold 的要有 -w；寫了 sea: 1 的還要有 -s、-u。分男女主角的圖兩張都要（名字-f-w.png、名字-m-w.png）
+    const has = (x) => fs.existsSync(path.join(root, 'img', 'cg', x + '.png'));
+    const need = (k, tail, what) => { for (const x of has(k + '-f') ? ['-f', '-m'] : ['']) if (!has(k + x + tail)) bad.push(`img/cg/ 裡沒有「${k}」${what}的那張圖（${k}${x}${tail}.png）`); };
+    const art = fs.readFileSync(path.join(root, 'js', 'art-09.js'), 'utf8');
+    for (const m of art.matchAll(/^  CG\.(\w+)\.cold = /gm)) need(m[1], '-w', '冬天');
+    for (const m of art.matchAll(/^  CG\.(\w+) = \{(?:(?!^  CG\.)[\s\S])*?^    sea: 1,/gm)) { need(m[1], '-s', '春天'); need(m[1], '-u', '夏天'); need(m[1], '-w', '冬天'); }
   }
 }
 // 5、6：實際載入一次遊戲來看（跟 tools/verify.js 同一套）

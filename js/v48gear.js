@@ -66,8 +66,8 @@ const HP_PILLS48 = ['zhuanggu', 'peiyuan', 'xisui'];
   });
   if (typeof BREWS !== 'undefined' && !BREWS.some(f => f.id === 'zhuanggu')) BREWS.push(
     { id: 'zhuanggu', ing: { shouwu: 1, huangqi: 1 },             say: '吃了筋骨結實，比以前耐打' },
-    { id: 'peiyuan',  ing: { shouwu: 1, tianma: 1, ginseng: 1 },  say: '能固本培元，底子厚了就不容易倒' },
-    { id: 'xisui',    ing: { longxue: 1, qixing: 1, lingzhi: 1 }, say: '能洗筋伐髓，像換了一副身骨' },
+    { id: 'peiyuan',  ing: { shouwu: 1, tianma: 1, ginseng: 1 },  say: '能把身體的底子養厚，受了傷也不容易倒' },
+    { id: 'xisui',    ing: { longxue: 1, qixing: 1, lingzhi: 1 }, say: '能洗筋伐髓，吃了像換了一副身體' },
   );
 
   const Pill48 = {

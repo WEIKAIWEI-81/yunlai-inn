@@ -76,7 +76,7 @@ const AreaMemo = {
     const get = d.get ? d.get.bind(a) : () => d.value;
     Object.defineProperty(a, 'desc', { configurable: true, enumerable: true, get() {
       const s = get();
-      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，這一輪直接能去；樓層要重走，縮地符只到得了這一輪走過的樓層。</span>'; } catch (e) { Dbg.err(e); }
+      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，這一輪一開始就能去。樓層要重新走，縮地符也只能到這一輪走過的樓層。</span>'; } catch (e) { Dbg.err(e); }
       return s;
     } });
   }

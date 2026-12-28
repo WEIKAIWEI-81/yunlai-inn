@@ -7,20 +7,20 @@
 // ---------- 客棧評價：由好到壞，符合的第一個就是結局 ----------
 const INN_RANKS = [
   { r: 1, stars: 5, name: '天下第一樓', req: { banquet: 5, duels: 12, inn: 5, rep: 5000 },
-    lines: [['uncle', '我這一路走回來，茶樓也說，酒館也說，說來說去就一句「天下第一樓就在桃溪鎮」。'],
-      ['uncle', '包場沒有搞砸過一場，上門踢館的也沒一個討到便宜。這塊招牌，比叔父交給你那會兒，可重多嘍。'],
+    lines: [['uncle', '我這一路走回來，不管是茶樓還是酒館，大家說的都是同一句話：「天下第一樓就在桃溪鎮」。'],
+      ['uncle', '這一整年，包場沒有搞砸過一場，上門踢館的人也沒有一個討到便宜。這塊招牌現在的份量，可比叔父交給你的時候重多嘍。'],
       ['uncle', '從今以後，叔父得叫你一聲「大掌櫃」啦！']] },
   { r: 2, stars: 4, name: '名動天下', req: { banquet: 3, duels: 10, inn: 4, rep: 3500 },
-    lines: [['uncle', '一路上聽人說起雲來客棧，好幾回我都當是別家。'],
+    lines: [['uncle', '一路上聽人說起雲來客棧，好幾次我都以為說的是別家。'],
       ['uncle', '{好小子，|好丫頭，}叔父果然沒看錯人。這塊招牌就交給你了。']] },
   { r: 3, stars: 3, name: '遠近馳名', req: { duels: 7, inn: 3, rep: 2000 },
-    lines: [['uncle', '客棧的名聲都傳到鄰鎮去了，不錯。'],
-      ['uncle', '招牌交給你。好好幹，叔父以後出門也敢跟人說這是我家的店。']] },
+    lines: [['uncle', '客棧的名聲都傳到鄰鎮去了，做得不錯。'],
+      ['uncle', '這塊招牌就交給你了。好好幹，叔父以後出門，也敢跟人說這是我家的店了。']] },
   { r: 4, stars: 2, name: '小有名氣', req: { inn: 2, rep: 800 },
     lines: [['uncle', '嗯……鎮上的人都認得這塊招牌了。比起一年前，總算有點樣子。'],
       ['uncle', '不過嘛，離「客似雲來」還差得遠。明年再加把勁。']] },
   { r: 5, stars: 1, name: '原地踏步', req: {},
-    lines: [['uncle', '……桌子還是那幾張，招牌還是那塊。'],
+    lines: [['uncle', '……桌子還是那幾張，招牌也還是那一塊。'],
       ['uncle', '咳，客棧還在，大家都還在就好。明年叔父陪你從頭來過。']] },
 ];
 
@@ -131,7 +131,7 @@ const Journal = {
       }).join('')}</details>`;
     }
     const T = Journal.totals();
-    return `<h2>📜 經營手札</h2><p class="hint">這一輪每天做過的事都記在這裡；夜探的經過可以點開看。</p>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
+    return `<h2>📜 經營手札</h2>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
       <div class="j-sum">${UI.nb([`營業 ${T.biz} 天`, `公休 ${T.rest} 天`, `夜探 ${T.ex} 次`, `劇情抉擇 ${T.ch} 次`, `踢館 ${Duel.record()}`, `包場成功 ${Chronicle.banquetWins()} 次`])}</div>
       <div class="journal">${body || '<p class="hint">還沒有記錄</p>'}</div>`;
   },

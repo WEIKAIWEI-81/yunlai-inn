@@ -168,13 +168,13 @@ const Share114 = {
         return `<div class="jd"><b class="jd-date">第 ${k + 1} 天・${E(Share114.dateOf(k))}${fest ? `・${E(fest.name)}` : ''}</b><ul>${D[k].slice(0, 200).map(li).join('')}</ul></div>`;
       }).join('')}</details>`;
     }
-    return `<h2>📜 別人的經營手札</h2><p class="hint">這是別人分享的手札，只能看，不會影響你的存檔。</p>
-      ${Share114.head(d)}${d.tr ? '<p class="hint sh114-note">手札太長，夜探的逐行經過沒有放進分享碼。</p>' : ''}
+    return `<h2>📜 別人的經營手札</h2>
+      ${Share114.head(d)}${d.tr ? '<p class="hint sh114-note">手札太長了，夜探的詳細經過沒有放進分享碼。</p>' : ''}
       <div class="journal sh114-j">${body || '<p class="hint">這份手札還沒有記錄</p>'}</div>`;
   },
   show(d) {
     Share114.viewing = d;
-    UI.modal(Share114.html(d), [{ text: '產生這份的分享圖', fn: () => Share114.imageUI(d) }, { text: '闔上', cls: 'primary' }], { wide: true, cls: 'sh114-modal' });
+    UI.modal(Share114.html(d), [{ text: '產生這份手札的分享圖', fn: () => Share114.imageUI(d) }, { text: '闔上', cls: 'primary' }], { wide: true, cls: 'sh114-modal' });
   },
 
   // ---------- 分享、匯入的視窗 ----------
@@ -185,15 +185,15 @@ const Share114 = {
     Share114.code = code;
     const len = code.length;
     UI.modal(`<h2>分享手札</h2>
-      <p class="hint">把分享碼或連結傳給別人，對方在手札裡按「看別人的手札」貼上，或直接打開連結，就能看到你這一輪怎麼經營的。對方只能看，不會動到任何人的存檔。</p>
+      <p class="hint">對方打開連結就能看。用分享碼的話，要在手札裡點「看別人的手札」貼上。</p>
       <textarea class="sh114-code" readonly rows="4">${Share114.esc(code)}</textarea>
-      <p class="hint sh114-len">分享碼長度 ${len} 字${len > Share114.TRIM_AT ? '（太長了，夜探的逐行經過已經省略）' : ''}</p>
+      <p class="hint sh114-len">分享碼長度 ${len} 字${len > Share114.TRIM_AT ? '（太長了，夜探的詳細經過已經省略）' : ''}</p>
       <div class="sh114-btns"><button class="btn" data-act="sh114" data-k="code">複製分享碼</button><button class="btn" data-act="sh114" data-k="link">複製分享連結</button><button class="btn" data-act="sh114" data-k="img">產生分享圖</button></div>`,
     [{ text: '返回手札', fn: () => Journal.open() }, { text: '闔上', cls: 'primary' }], { cls: 'sh114-modal' });
   },
   openImport() {
     UI.modal(`<h2>看別人的手札</h2>
-      <p class="hint">貼上別人給你的分享碼或分享連結。只會打開來看，不會影響你的存檔。</p>
+      <p class="hint">只是打開來看，不會影響你的存檔。</p>
       <textarea class="sh114-in" rows="4" placeholder="把分享碼或連結貼在這裡"></textarea>
       <p class="sh114-why bad"></p>
       <div class="sh114-btns"><button class="btn primary" data-act="sh114" data-k="read">打開</button></div>`,
@@ -275,14 +275,14 @@ const Share114 = {
         c.fillStyle = '#8a6a40'; c.fillText('這一輪的大事', 40, y); y += 28; c.fillStyle = '#3a2a20'; c.font = Share114.font(15);
         for (const t of ev) { let s = t; while (s.length > 4 && c.measureText(s).width > W - 90) s = s.slice(0, -2); if (s !== t) s += '…'; c.fillText(s, 40, y); y += 26; }
       }
-      c.font = Share114.font(13); c.fillStyle = '#8a6a40'; c.fillText('完整手札請用分享碼或分享連結打開', 40, H - 50);
+      c.font = Share114.font(13); c.fillStyle = '#8a6a40'; c.fillText('想看完整的手札，請用分享碼或分享連結打開', 40, H - 50);
     } finally { c.restore(); }
     return cv;
   },
   imageUI(d) {
     let url = '';
     try { url = Share114.draw(d || Share114.snapshot(true)).toDataURL('image/png'); } catch (e) { UI.toast('分享圖畫不出來', 'bad'); return; }
-    UI.modal(`<h2>分享圖</h2><p class="hint">電腦可以按下載；手機長按圖片存到相簿。</p>
+    UI.modal(`<h2>分享圖</h2><p class="hint">電腦可以按下載，手機可以長按圖片存到相簿。</p>
       <img class="sh114-img" src="${url}" alt="經營手札分享圖">
       <div class="sh114-btns"><a class="btn" href="${url}" download="雲來客棧-經營手札.png">下載圖片</a></div>`,
     [{ text: '闔上', cls: 'primary' }], { cls: 'sh114-modal' });

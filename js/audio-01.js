@@ -287,7 +287,7 @@ const BGM = {
       BGM.useBlob(key, f); got.push(key);
       BGM.db(db => db.transaction('tracks', 'readwrite').objectStore('tracks').put(f, key));
     }
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast(got.length ? `🎵 載入了 ${got.length} 首音樂` : '沒有認得的音樂檔（請選 BGM 資料夾裡的 mp3）', got.length ? 'good' : '');
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast(got.length ? `🎵 載入了 ${got.length} 首音樂` : '找不到可以用的音樂檔（請選 BGM 資料夾裡的 mp3）', got.length ? 'good' : '');
     BGM.unlock(); BGM.cur = null; BGM.update(); BGM.paint();
   },
 
@@ -1197,7 +1197,7 @@ Object.assign(Synth.inst, {
     S.puff(t, 'bandpass', 700, 1, 0.003, 0.25, 0.25 * v, g);
   },
   tick(t, v, dest) { const S = Synth, g = S.bus(dest, 0.1); S.blip(t, 2000, 1800, 0.014, 0.08 * v, g); S.puff(t, 'bandpass', 3000, 1, 0.001, 0.012, 0.035 * v, g); },                   // 機關、漏刻的滴答
-  anvil(t, v, dest) { const S = Synth, g = S.bus(dest, 0.7); [[1, 0.3], [1.5, 0.2], [2.76, 0.12]].forEach(([r, d]) => S.blip(t, 1100 * r, 1100 * r, d, 0.045 * v, g)); S.puff(t, 'bandpass', 2500, 1, 0.001, 0.02, 0.06 * v, g); },   // 鐵鎚敲石頭
+  anvil(t, v, dest) { const S = Synth, g = S.bus(dest, 0.7); [[1, 0.3], [1.5, 0.2], [2.76, 0.12]].forEach(([r, d]) => S.blip(t, 1100 * r, 1100 * r, d, 0.045 * v, g)); S.puff(t, 'bandpass', 2500, 1, 0.001, 0.02, 0.06 * v, g); },   // 鐵錘敲石頭
   drip(t, v, dest) { const S = Synth, g = S.bus(dest, 1.2), f = 1300 + Math.random() * 1100; S.blip(t, f, f * 0.55, 0.07, 0.1 * v, g); S.blip(t + 0.09, f * 1.3, f * 0.9, 0.05, 0.045 * v, g); },   // 水滴
   sizzle(t, v, dest) { const S = Synth, g = S.bus(dest, 0.1); S.puff(t, 'bandpass', 3800, 0.5, 0.03, 0.24, 0.08 * v, g); },                                                               // 油鍋
   chop(t, v, dest) { const S = Synth, g = S.bus(dest, 0.12); S.blip(t, 310, 140, 0.05, 0.3 * v, g); S.puff(t, 'bandpass', 1300, 2, 0.001, 0.03, 0.16 * v, g); },                         // 菜刀剁砧板
@@ -1364,7 +1364,7 @@ const SYN_TRACKS = {
       a: [['zheng', 0.4, 1, '0123----3---2---|0-1-2---3-------'], ['huqin', 0.3, 0, 'x---------------', 'c'], ['guqin', 0.44, -1, '0-------2-------']] },
   ] },
 
-  // 後山礦坑：A 羽調，古琴在坑道裡稀疏地迴響、鐵鎚、滴水、石磬；後半二胡低吟、塤在更低的地方跟著，大鼓像遠處的心跳（v28b：更低、更慢、更沉）
+  // 後山礦坑：A 羽調，古琴在坑道裡稀疏地迴響、鐵錘、滴水、石磬；後半二胡低吟、塤在更低的地方跟著，大鼓像遠處的心跳（v28b：更低、更慢、更沉）
   quarry: { bpm: 72, do: 57, wet: 0.32, fx: [['drip', 16, 1]], S: [
     { ch: '613 613 461 461 613 613 572 613',
       m: [['guqin', 0.95, 0, "6,- 3- 2 3 0-|0--- 6- 5 3|6--- 1'- 6-|5 3 5 6 3---|6,- 3- 5 6 0-|0--- 1'- 6 5|5-- 3 2- 5,-|6,-------"]],

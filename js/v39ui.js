@@ -32,7 +32,6 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         <button class="v39-dd ${P === 'floor' ? 'open' : ''}" data-act="v39dv" data-p="floor"><span>第 ${D.fi + 1} 層・${f.name}</span><small>Lv ${f.lv}</small><i>▼</i></button></div>${pop}`;
       return html
         .replace(/<div class="dv-row"><span>祕境：<\/span>[\s\S]*?<\/div>\s*<div class="dv-row"><span>樓層：<\/span>[\s\S]*?<\/div>/, pick)
-        .replace(/<p class="hint">(?:(?!<\/p>)[\s\S])*少掌櫃要顧店(?:(?!<\/p>)[\s\S])*<\/p>/, '')
         .replace(/(<div class="dv-odds">[\s\S]*?)<\/div>/, `$1<span class="v39-sta">每人體力 -${Delve.cost(D.area, D.fi, D.ids)}</span></div>`);
     };
     const md = Layers.below('Delve.modal', 'v39ui', Delve);

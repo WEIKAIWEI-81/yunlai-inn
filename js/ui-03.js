@@ -16,8 +16,8 @@ const Menu42 = {
   cell(id, on) {
     const r = RECIPE[id], n = State.servings(id);
     const cu = CUISINES[r.cuisine], sc = State.bestSpecCook(id), fresh = State.freshOk(id);
-    const marks = (sc ? '<i class="mg-spec" title="有掌勺拿手">★</i>' : '') + (fresh ? '<i class="mg-fresh" title="自家新鮮食材">🌱</i>' : '');
-    return `<div class="mg42c ${on ? 'on' : ''} ${n === 0 ? 'none' : ''}" data-act="menu42" data-id="${id}" style="--c:${cu ? cu.color : '#a88858'}" title="${U.esc(r.name)}・${U.esc(r.cuisine)}${U.esc(r.cat)}（點一下看詳細）">
+    const marks = (sc ? '<i class="mg-spec" title="掌勺的人拿手">★</i>' : '') + (fresh ? '<i class="mg-fresh" title="自家新鮮食材">🌱</i>' : '');
+    return `<div class="mg42c ${on ? 'on' : ''} ${n === 0 ? 'none' : ''}" data-act="menu42" data-id="${id}" style="--c:${cu ? cu.color : '#a88858'}" title="${U.esc(r.name)}・${U.esc(r.cuisine)}${U.esc(r.cat)}">
       <button class="mg-tg" data-act="menuToggle" data-id="${id}" title="${on ? '移出菜單' : '加入菜單'}" aria-label="${on ? '移出菜單' : '加入菜單'}">${on ? '✓' : '＋'}</button>
       ${iconImg(id, 28)}<b>${U.esc(r.name)}</b>
       <span class="mg-price">${UI.money(Sim.price(id))}</span>
@@ -49,7 +49,7 @@ const Menu42 = {
       </div>
       <div class="md42-stats">
         <div><span>品級</span><b>${stars}</b></div>
-        <div title="掌勺的人廚藝 ${need} 以上才做得好"><span>難易度</span><b>${dots}</b><small>廚藝 ${need} 以上</small></div>
+        <div><span>難易度</span><b>${dots}</b><small>廚藝 ${need} 以上</small></div>
         <div><span>還能做</span><b class="${n === 0 ? 'red' : ''}">${n} 份</b></div>
         <div><span>做過</span><b>${rec.cooked || 0} 次</b></div>
       </div>
@@ -78,7 +78,7 @@ const Menu42 = {
   const install = () => {
     if (typeof UI === 'undefined') return;
     const tm0 = Layers.below('UI.tabMenu', 'v42menu', UI);
-    Layers.add('UI.tabMenu', 'v42menu', function () { return tm0.apply(this, arguments).replace('<div class="rgrid">', '<div class="rgrid mg42">').replace('title="點一下加入或移出菜單"', 'title="點一道菜看詳細；右上角的按鈕直接加入或移出"'); }, UI);
+    Layers.add('UI.tabMenu', 'v42menu', function () { return tm0.apply(this, arguments).replace('<div class="rgrid">', '<div class="rgrid mg42">'); }, UI);
     UI.onAct('menu42', function (a, ds, _el, next) {
       if (a === 'menu42') return Menu42.show(ds.id);
       return next();
@@ -136,12 +136,11 @@ const Set43 = {
       <div class="s43-row"><span>音量</span><input type="range" min="0" max="100" step="1" value="${sv}" data-s43="sfx" aria-label="音效音量"><b class="s43-v">${sv}</b></div>
       <h3>字型</h3>
       <div class="s43-row"><span>文字</span>${seg('s43font', [['px', '像素字'], ['clear', '清晰字']], Set43.font)}</div>
-      <p class="hint">清晰字比較好讀長段文字；畫面裡的小字不受影響。</p>
       <h3>營業</h3>
       <div class="s43-row"><span>快轉</span>${seg('s43fast', [['off', '只管當天'], ['on', '每天自動']], Set43.fast ? 'on' : 'off')}</div>
       ${Seen197.shown() ? `<h3>劇情</h3>
       <div class="s43-row"><span>演過的</span>${seg('s43seen', [['on', '自動跳過'], ['off', '再演一次']], Set43.seen ? 'on' : 'off')}</div>
-      <p class="hint">前幾輪演過的支線和節日可以自動跳過，該拿的東西照樣拿得到。主線每一輪都會演。</p>` : ''}
+      <p class="hint">跳過支線和節日，該拿的東西照樣拿得到。主線不會跳過。</p>` : ''}
       ${typeof IOS29 !== 'undefined' && IOS29.canFs && IOS29.canFs() ? `<h3>畫面</h3>
       <div class="s43-row"><span>大小</span>${seg('s43fs', [['off', '一般'], ['on', '全螢幕']], IOS29.fsOn() ? 'on' : 'off')}</div>` : ''}
       ${Game.phase && Game.phase !== 'title' ? '<h3>說明</h3><div class="s43-row"><button class="btn sm" data-act="s43howto">遊戲說明</button></div>' : ''}
@@ -155,7 +154,7 @@ const Set43 = {
   // v84：回到開始畫面。開店前、晚上能存檔的時候先存進第一格；其他時候從上一次自動存檔接著玩
   home() {
     const why = typeof Slot63 !== 'undefined' && Slot63.why ? Slot63.why() : '現在不能存檔。';
-    const txt = !why ? '<p>現在的進度會先存進第一格（自動存檔），之後按「繼續遊戲」就能接著玩。</p>'
+    const txt = !why ? '<p>現在的進度會先存進第一格（自動存檔），之後點「繼續遊戲」就能接著玩。</p>'
       : `<p>${why}</p><p class="red">回到開始畫面以後，會從上一次自動存檔的地方接著玩，這之後的進度會不見。</p>`;
     UI.modal(`<h2>要回到開始畫面嗎？</h2>${txt}`, [{ text: '取消', fn: () => Set43.open() }, { text: '回到開始畫面', cls: 'primary', fn: () => Set43.goHome(!why) }], { cls: 's43-modal' });
   },
@@ -469,16 +468,17 @@ const Stick43 = {
 
 const Warp49 = {
   _th: new Map(),
-  // 這一層的背景縮圖
+  // 這一層的背景縮圖（換季會換樣子的樓層，一季存一張）
   thumb(fid) {
-    if (Warp49._th.has(fid)) return Warp49._th.get(fid);
+    const k = Explore.SEASONAL[fid] ? fid + '@' + Village141.season() : fid;
+    if (Warp49._th.has(k)) return Warp49._th.get(k);
     let u = '';
     try {
-      const src = Explore.bgFor(fid).c, c = PX.canvas(160, 90), g = c.getContext('2d');
+      const src = Explore.bgFor(fid, true).c, c = PX.canvas(160, 90), g = c.getContext('2d');
       g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, 160, 90);
       u = c.toDataURL();
     } catch (e) { u = ''; }
-    Warp49._th.set(fid, u);
+    Warp49._th.set(k, u);
     return u;
   },
   bgStyle(fid) { const u = Warp49.thumb(fid); return u ? `style="background-image:url(${u})"` : ''; },
@@ -489,9 +489,9 @@ const Warp49 = {
   rowHTML(areaId, warpTo) {
     const a = DUNGEONS[areaId], f = warpTo ? a.floors[warpTo] : null;
     const slot = f
-      ? `<button class="w49-slot set" data-act="warp49pick" ${Warp49.bgStyle(f.id)} title="直達第 ${warpTo + 1} 層（按一下可以改）">${Warp49.label(warpTo, f)}</button>`
+      ? `<button class="w49-slot set" data-act="warp49pick" ${Warp49.bgStyle(f.id)} title="直達第 ${warpTo + 1} 層（點一下可以改）">${Warp49.label(warpTo, f)}</button>`
       : '<button class="w49-slot" data-act="warp49pick" title="選要直達的樓層" aria-label="選要直達的樓層"></button>';
-    return `<div class="p33-row w49-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">${slot}</span></div>`;
+    return `<div class="p33-row w49-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商有賣，打妖物、踢館和包場也可能拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">${slot}</span></div>`;
   },
 
   // 選樓層的畫面

@@ -326,7 +326,7 @@ const Cloud54 = {
   // v106：存檔、連上網、回到前景時不等這個時間，馬上再試
   fail(e) {
     Cloud54.st = 'err'; Cloud54.err = String((e && e.message) || e || '');
-    if (Cloud54.failN++ === 0 && !Cloud54.quiet && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上，進度已存在這台裝置，連上後會自動補傳', 'bad');
+    if (Cloud54.failN++ === 0 && !Cloud54.quiet && typeof UI !== 'undefined') UI.toast('雲端存檔暫時連不上。進度已經存在這台裝置，連上以後會自動上傳', 'bad');
     Cloud54.refresh();
     const wait = Math.min(600000, 60000 * Math.pow(2, Cloud54.failN - 1));
     Cloud54.waitTo = Date.now() + wait;
@@ -392,7 +392,7 @@ const Cloud54 = {
       if (ok) fn();
     };
     Cloud54.goOn = !!go;
-    UI.modal('<div class="cl54 cl54-x cl54-gate"><h3>正在確認雲端的存檔……</h3><p>看看雲端有沒有比較新的進度。</p></div>', [{ text: '不等了，直接繼續', fn: () => end(true) }], { cls: 's43-modal', noClose: true });
+    UI.modal('<div class="cl54 cl54-x cl54-gate"><h3>正在確認雲端的存檔……</h3></div>', [{ text: '不等了，直接繼續', fn: () => end(true) }], { cls: 's43-modal', noClose: true });
     const t0 = Date.now();
     iv = setInterval(() => {
       if (Cloud54.hold) return end(false);
@@ -501,7 +501,7 @@ const Cloud54 = {
     try {
       const local = Cloud54.collect();
       if (!local.bare) await Cloud54.put(Cloud54.bakPath(), await Cloud54.fieldsOf(local));   // 只有小紀錄就不備份，免得蓋掉真的備份
-      await Cloud54.pull(remote, Game.phase === 'title' ? '已換成雲端的存檔' : '已換成雲端的存檔，按「繼續遊戲」接著玩');
+      await Cloud54.pull(remote, Game.phase === 'title' ? '已換成雲端的存檔' : '已換成雲端的存檔，點「繼續遊戲」接著玩');
     } catch (e) { Cloud54.busy = false; Cloud54.fail(e); }
   },
   card(o0, label, t, hi) {
@@ -534,7 +534,7 @@ const Cloud54 = {
     if (!Cloud54.user) return '';
     const m = Cloud54.meta();
     if (Cloud54.st === 'sync') return '同步中……';
-    if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選，按「立即同步」再選一次';
+    if (Cloud54.st === 'hold') return '有兩份不同的進度還沒選，點「立即同步」再選一次';
     if (Cloud54.st === 'err') return '暫時連不上，進度先存在這台裝置，稍後會再試';
     if (Cloud54.st === 'net') return '沒有網路，進度先存在這台裝置，連上網後會自動上傳';
     if (m.pend) return '有進度還沒傳上雲端，稍後會自動上傳';
@@ -548,8 +548,8 @@ const Cloud54 = {
       const loading = Cloud54.meta().on && !Cloud54.auth && !!Cloud54.ready;
       return `<div class="cl54"><h3>雲端存檔</h3>
         ${loading ? '<p class="hint">正在確認登入狀態……</p>' : `<div class="s43-row"><span>帳號</span><span class="s43-seg"><button class="btn sm" data-act="cl54google">Google 登入</button><button class="btn sm" data-act="cl54mail">電子郵件登入</button></span></div>
-        <p class="hint">登入後，進度會自動存到雲端。換手機或電腦時，登入同一個帳號就能接著玩。</p>
-        ${Cloud54.standalone() ? '<p class="hint">主畫面版有時跳不出 Google 登入視窗。遇到這種情況，可以先在 Safari 用 Google 登入，到「設定」設一組登入密碼，再回來這裡用電子郵件登入。</p>' : ''}`}
+        <p class="hint">換手機或電腦時，登入同一個帳號就能接著玩。</p>
+        ${Cloud54.standalone() ? '<p class="hint">從手機主畫面打開時，如果跳不出 Google 登入視窗，請先在 Safari 用 Google 登入，到「設定」設一組登入密碼，再回來用電子郵件登入。</p>' : ''}`}
       </div>`;
     }
     const bak = Cloud54.bak;
@@ -557,7 +557,7 @@ const Cloud54 = {
       <div class="s43-row"><span>帳號</span><b class="cl54-em">${U.esc(u.email || '（沒有電子郵件）')}</b></div>
       <div class="s43-row"><span>狀態</span><span class="cl54-st">${Cloud54.statusText()}</span></div>
       <div class="s43-row"><span></span><span class="s43-seg"><button class="btn sm" data-act="cl54sync">立即同步</button>${Cloud54.hasPw() ? '' : '<button class="btn sm" data-act="cl54pw">設定登入密碼</button>'}<button class="btn sm" data-act="cl54out">登出</button></span></div>
-      ${Cloud54.hasPw() ? '' : '<p class="hint">設了登入密碼，在不能用 Google 登入的地方（例如 iPhone 主畫面版）也能用電子郵件登入。</p>'}
+      ${Cloud54.hasPw() ? '' : '<p class="hint">設了登入密碼，在不能用 Google 登入的地方（例如從 iPhone 主畫面打開的時候）也能用電子郵件登入。</p>'}
       ${bak ? `<div class="s43-row"><span>備份</span><span class="cl54-bak">${Cloud54.bakText(bak)}</span><button class="btn sm" data-act="cl54bak">換回這份</button></div>
       <p class="hint">上次選進度時沒選的那一份。</p>` : ''}
     </div>`;
@@ -603,11 +603,11 @@ const Cloud54 = {
     'auth/invalid-login-credentials': '電子郵件或密碼不對',
     'auth/wrong-password': '電子郵件或密碼不對',
     'auth/user-not-found': '電子郵件或密碼不對',
-    'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；當初如果是用 Google 登入的，請按 Google 登入',
+    'auth/email-already-in-use': '這個電子郵件已經註冊過了。請直接登入；如果當初是用 Google 登入的，請點「Google 登入」',
     'auth/too-many-requests': '試太多次了，請過一陣子再試',
     'auth/network-request-failed': '連不上網路，請檢查連線',
     'auth/internal-error': '登入時連不上伺服器，請檢查網路，等一下再試',
-    'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許這個網站跳出視窗後再按一次',
+    'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許這個網站跳出視窗，再點一次',
     'auth/operation-not-supported-in-this-environment': '這裡不能用 Google 登入，請改用電子郵件登入',
     'auth/web-storage-unsupported': '這個瀏覽器不能保存登入狀態，請關掉無痕模式再試',
     'auth/unauthorized-domain': '這個網址還不能登入',
@@ -622,7 +622,7 @@ const Cloud54 = {
     return Cloud54.ERR[c] || `登入失敗${c ? `（${c}）` : ''}`;
   },
   google() {
-    if (!Cloud54.auth) { Cloud54.load().then(() => UI.toast('準備好了，請再按一次 Google 登入'), (e) => UI.toast('登入元件載入失敗，請檢查網路', 'bad')); return; }
+    if (!Cloud54.auth) { Cloud54.load().then(() => UI.toast('準備好了，請再點一次「Google 登入」'), (e) => UI.toast('登入元件載入失敗，請檢查網路', 'bad')); return; }
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     Cloud54.auth.signInWithPopup(p).then(() => UI.toast('已登入'), (e) => {
@@ -633,7 +633,7 @@ const Cloud54 = {
   mailBox() {
     Cloud54.load().catch(() => { });
     UI.modal(`<div class="cl54 cl54-x cl54-form"><h3>用電子郵件登入</h3>
-      <p class="hint">第一次用請按「註冊」。</p>
+      <p class="hint">第一次用請點「註冊」。</p>
       <label>電子郵件<input id="cl54-em" type="email" autocomplete="username" inputmode="email" spellcheck="false"></label>
       <label>密碼（至少 6 個字）<input id="cl54-pw" type="password" autocomplete="current-password"></label>
       <p class="cl54-err red"></p></div>`,

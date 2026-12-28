@@ -29,7 +29,7 @@ const Glyph201 = {
     書: '0203fe0227ff0223fe0207ff1041041fc', 流: '0104ff2220424fd201054254254495493', 年: '1001ff2104101fe1101107ff010010010',
     白: '0200403fe2022022023fe2022022023fe', 門: '7df4517df4517df401401401401401403', 瑤: '01f76922627822073f24827f20874907f',
     闕: '7df4517df4517df4917dd5295497d5523', 雷: '3fe0207ff5294a50203fe2223fe2223fe', 閣: '7df4517df4517ff4895714895fd4894fb',
-    帥: '2087884bf4a97a94297a94a94a97ab408', 石: '7ff0200200200400fe1826820820820fe', 場: '27e24227e74227f2202ff225249791026', 房: '0203fe2023fe2202ff22023e24248250c',
+    茶: '0887ff08800007018c6231fc020124222', 帥: '2087884bf4a97a94297a94a94a97ab408', 石: '7ff0200200200400fe1826820820820fe', 場: '27e24227e74227f2202ff225249791026', 房: '0203fe2023fe2202ff22023e24248250c',
   },
   bits(ch) { const s = Glyph201.F[ch]; if (!s) return null; const o = []; for (let i = 0; i < 33; i += 3) o.push(parseInt(s.substr(i, 3), 16)); return o; },
   // 一排字（o.v 直排）。ink 給兩個顏色就上亮下暗；o.gap 字跟字的距離
@@ -455,24 +455,33 @@ const Scene201 = {
     R(c, -1, -2, 3); R(c, -2, -1, 5, 3); R(c, -1, 2, 3); R(hi, -1, -2, 2); R(hi, -2, -1, 1, 2); R(hi, 0, 0, 1); R(hi, 1, -1, 1); R(lo, 2, 1, 1); R(lo, 0, 2, 2); R(lo, 1, 1, 1); R(lo, -1, 1, 1);
   },
   // 界碑：齊腰高的青石，三面都刻了字（正面、右面看得到）。x 中間、y 碑座底
-  stele(g, x, y, day, snow) {
-    const C = day ? ['#38434a', '#66757c', '#8d9ca1', '#aebbbd', '#cfdad9'] : ['#141a24', '#2a333f', '#3c4854', '#4e5c68', '#66747e'], ink = day ? '#4d5c64' : '#1c242e';
-    const R = (k, a, b, w, h) => { g.fillStyle = k; g.fillRect(x + a, y + b, w, h || 1); };
-    R(day ? 'rgba(20,30,18,0.26)' : 'rgba(0,0,0,0.38)', -20, -1, 43, 3);
-    R(C[0], -18, -6, 38, 6); R(C[2], -17, -6, 28, 4); R(C[3], -17, -6, 28, 1); R(C[1], 11, -6, 8, 5); R(C[1], -17, -2, 28, 1);   // 碑座
-    // 碑身：正面和右面
-    R(C[0], -13, -28, 26, 23); R(C[0], -11, -30, 21, 2); R(C[2], -12, -28, 18, 22); R(C[2], -10, -29, 16, 1); R(C[1], 6, -28, 6, 22); R(C[1], 6, -29, 4, 1); R(C[3], -12, -28, 1, 21); R(C[3], -10, -29, 15, 1); R(C[4], -10, -29, 6, 1); R(C[4], -12, -28, 1, 7); R(C[0], 6, -28, 1, 22);
+  // 2026-12-28：石頭有風化的紋理、缺角和裂縫，碑座是整塊石頭；刻的字還在原來的位置
+  stele(g, x, y, day, snow, season = 1) {
+    const P = BG43, st = P.rampOf(day ? '#8c9ba0' : '#46556a'), bs = P.rampOf(day ? '#87908e' : '#3e4a5c'), sn = snow ? P.snowPal(day) : null, ms = day ? ['#4c6e40', '#76974e', '#a4be6a'] : ['#1a322e', '#2a483c', '#3c6050'], N = P.vnoise, H = P.hash;
+    const R = (k, a, b, w, h) => { g.fillStyle = k; g.fillRect(x + a, y + b, w, h || 1); }, dot = (a, b, t, p) => R(P.pick(p, t, x + a, y + b), a, b, 1);
+    g.save(); g.globalAlpha = day ? 0.3 : 0.44; for (const [a, b, w] of [[-19, -2, 44], [-17, -1, 48], [-14, 0, 44], [-8, 1, 34]]) R('#14201e', a, b, w); g.restore();   // 地上的影子
+    // 碑座：上面一層、正面、右面
+    for (let b = -8; b < 0; b++) for (let a = -18; a < 19; a++) { const side = a > 11 - (b < -6 ? 1 : 0), n = (N(a * 0.3, b * 0.5, 4) - 0.5) * 0.36; if ((b === -8 && (a < -16 || a > 16)) || (b === -1 && a < -17)) continue; let t = b < -6 ? 0.82 + n * 0.5 : (side ? 0.24 : 0.52) + n; if (b === -6) t += side ? 0.06 : 0.2; if (b === -1) t -= 0.26; if (a === -18) t += 0.16; if (a === 11 && b >= -6) t = 0.12; dot(a, b, t, bs); }
+    // 碑身：正面十八格寬、右面六格寬，頂上兩角磨圓了
+    for (let b = -31; b < -6; b++) for (let a = -13; a < 13; a++) {
+      const top = b + 31, cut = top === 0 ? 3 : top === 1 ? 1 : 0; if (a < -13 + cut || a > 12 - cut) continue;
+      const side = a > 5, n = (N(a * 0.16 + 3, b * 0.12, 7) - 0.5) * 0.4 + (N(a * 0.5, b * 0.4, 9) - 0.5) * 0.26 + (H(a, b, 3) > 0.93 ? -0.2 : 0); let t = (side ? 0.22 : 0.6) + n * (side ? 0.6 : 0.8) - top * 0.004;
+      if (a === -13 + cut) t = 0.9; else if (a === -12 + cut) t += 0.12; if (top === cut && a < 6) t = 0.92; else if (top === cut) t = 0.5; if (a === 5) t += 0.14; if (a === 6) t = 0.08; if (a === 12 - cut) t = 0.1; if (b === -7) t -= 0.2; dot(a, b, t, st);
+    }
     // 刻的字：一個字 3×3，三直排；右面的字歪歪斜斜
-    const G = [['#.#', '.#.', '#.#'], ['###', '.#.', '###'], ['.#.', '###', '.#.'], ['##.', '#.#', '##.'], ['###', '#.#', '#.#'], ['.##', '##.', '.##']];
-    const put = (k, a, b, w) => G[k % 6].forEach((s, j) => { for (let i = 0; i < w; i++) if (s[i] === '#') { R(ink, a + i, b + j, 1); R(C[3], a + i, b + j + 1, 1); if (G[k % 6][j + 1] && G[k % 6][j + 1][i] === '#') R(ink, a + i, b + j + 1, 1); } });
+    const G = [['#.#', '.#.', '#.#'], ['###', '.#.', '###'], ['.#.', '###', '.#.'], ['##.', '#.#', '##.'], ['###', '#.#', '#.#'], ['.##', '##.', '.##']], ink = day ? '#46545e' : '#1a2434', cut = day ? '#c6d2d2' : '#6c7e94', ink2 = day ? '#26313a' : '#0e1522';
+    const put = (k, a, b, w) => G[k % 6].forEach((s, j) => { for (let i = 0; i < w; i++) if (s[i] === '#') { R(ink, a + i, b + j, 1); if (G[k % 6][j + 1] && G[k % 6][j + 1][i] === '#') R(ink, a + i, b + j + 1, 1); else R(cut, a + i, b + j + 1, 1); } });
     for (let c = 0; c < 3; c++) for (let r = 0; r < (c === 0 ? 3 : 4); r++) put(c * 5 + r * 2 + 1, 2 - c * 5, -26 + r * 5, 3);
-    for (let r = 0; r < 5; r++) { R(day ? '#3a464e' : '#141a24', 8 + (r % 2), -26 + r * 4, 2); R(day ? '#3a464e' : '#141a24', 9, -25 + r * 4, 1 + (r % 2)); }
-    // 裂紋、青苔
-    R(C[1], -4, -29, 1, 2); R(C[1], -5, -27, 1, 1); R(C[1], -5, -26, 1, 2);
-    if (!snow) for (const [a, b, w] of [[-12, -8, 5], [-11, -9, 3], [-17, -6, 6], [1, -6, 5], [9, -7, 4], [4, -30, 5], [-13, -20, 1]]) R(day ? '#5f8a4c' : '#24382a', a, b, w);
-    else { R('#f2f6fa', -12, -32, 23, 3); R('#ffffff', -10, -33, 17, 1); R('#c4d2e0', -12, -29, 9, 1); R('#f2f6fa', -18, -8, 6, 2); R('#f2f6fa', 13, -8, 7, 2); }
-    // 碑腳的草
-    for (const [a, h] of [[-19, 6], [-17, 4], [-15, 7], [14, 5], [17, 8], [19, 5], [21, 6]]) { R(snow ? '#b8c8c0' : day ? '#4e7a3c' : '#16261a', a, 1 - h, 1, h); R(snow ? '#eef4f6' : day ? '#8ab25a' : '#26402c', a, 1 - h, 1, 2); }
+    for (let r = 0; r < 5; r++) { R(ink2, 8 + (r % 2), -26 + r * 4, 2); R(ink2, 9, -25 + r * 4, 1 + (r % 2)); R(st[3], 10 + (r % 2), -25 + r * 4, 1); }
+    // 缺角、裂縫
+    R(st[0], 3, -31, 2); R(st[1], 2, -30, 3); R(st[5], 1, -31, 1);
+    for (const [a, b] of [[-4, -30], [-4, -29], [-5, -28], [-5, -27], [-6, -26], [-6, -25], [-5, -24]]) { R(st[0], a, b, 1); R(st[5], a + 1, b, 1); }
+    // 青苔（或是積雪），碑腳的草
+    const moss = (a, b, w) => { for (let i = 0; i < w; i++) R(ms[H(a + i, b, 6) > 0.66 ? 2 : H(a + i, b, 8) > 0.4 ? 1 : 0], a + i, b, 1, 1 + (H(a + i, b, 5) > 0.6 ? 1 : 0)); };
+    if (!sn) for (const q of [[-13, -9, 7], [-13, -10, 4], [-12, -12, 2], [-18, -8, 8], [0, -8, 6], [7, -9, 5], [13, -8, 5], [5, -31, 6], [-13, -21, 2], [-13, -20, 1], [10, -14, 2]]) moss(...q);
+    else { for (const [a, b, w, k] of [[-11, -34, 19, 4], [-13, -33, 25, 4], [-13, -32, 25, 3], [-13, -31, 8, 2], [0, -31, 5, 2], [-19, -10, 6, 4], [-19, -9, 7, 3], [13, -10, 6, 4], [12, -9, 8, 3], [-10, -9, 5, 3]]) R(sn[k], a, b, w); }
+    const gp = P.bankPal(snow ? 3 : season, day, false), tuft = [[-22, 7], [-20, 5], [-18, 8], [-15, 4], [14, 5], [17, 8], [19, 6], [21, 9], [23, 5]];
+    for (const [a, h] of tuft) for (let k = 0; k < h; k++) { const u = k / h; R(sn && u > 0.72 ? sn[4] : gp[u > 0.72 ? 4 : u > 0.4 ? 3 : 1], a + Math.round((a < 0 ? -1 : 1) * u * u * 2), -k, 1); }
   },
 };
 
@@ -803,7 +812,7 @@ const Ult201 = (() => {
     // 召喚招：光柱裡各自的東西——戰旗、戰鼓、齒輪、飛鳥、流星、執念的火。x、y 召喚的地方
     call(g, name, sub, x, y, p, a, c1, c2, c3) {
       if (a <= 0.02) return; const up = 1 - Math.pow(1 - CL(p * 2.6), 2), k = '#140c10', near = (B, fn) => once(g, 'call', [name, x, y, p, a].join(), B, fn);
-      if (name === '擂鼓點兵') { near([x - 26, y - 46, x + 26, 180], (g) => {   // 立著的大鼓，兩支鼓槌輪流敲
+      if (name === '擂鼓點兵' || name === '鼓聲喚守') { near([x - 26, y - 46, x + 26, 180], (g) => {   // 立著的大鼓，兩支鼓槌輪流敲
         const cy = y - 24, hit = Math.sin(p * 36), r = 12; for (const d of [-9, 8]) P(g, x + d, y - 13, 2, 14, '#5a3420', a);
         FX.disc(g, x, cy, r + 2, r + 2, k, a); FX.disc(g, x, cy, r + 1, r + 1, '#a02c20', a); FX.disc(g, x, cy, r - 2, r - 2, '#f0dcb0', a); FX.disc(g, x, cy, r - 6, r - 6, '#d8bc84', a); for (let i = 0; i < 10; i++) P(g, x + Math.cos(i * PI / 5) * r, cy + Math.sin(i * PI / 5) * r, 1, 1, '#ffd870', a);
         for (const d of [-1, 1]) { const w = d * hit > 0 ? 3 : 12; FX.line(g, x + d * 22, cy - 14, x + d * w, cy - (w > 3 ? 12 : 1), 2, '#c89058', a); FX.disc(g, x + d * w, cy - (w > 3 ? 12 : 1), 2, 2, '#ffe8c0', a); } if (Math.abs(hit) > 0.8) FX.ring(g, x, cy, r + 5, 1, c3, 0.8 * a); });
@@ -1198,7 +1207,7 @@ const Entry201 = (() => {
 })();
 
 // ===== [v201art] 頭目倒下以後背景跟著變：哪一層、唸到哪一句才變、變多久 =====
-// 有四個頭目倒下以後，對話會說那個地方變了樣子（巨劍斷成兩截、齒輪停住、劍意落回地上、雷雲散開），背景要跟著變。
+// 有些頭目倒下以後，對話會說那個地方變了樣子（巨劍斷成兩截、齒輪停住、劍意落回地上、雷雲散開、岩漿退下去……），背景要跟著變。
 //   T 用樓層當鑰匙：b 哪個頭目、re 對話裡講到這件事的那一句（唸到才變）、dur 變的過程幾秒、back 用寶珠把頭目喚回來以後要不要變回原樣
 //   on(樓層) 變了沒有（畫靜態背景用）；k(樓層, 時間) 0 還沒變、1 變好了，中間是正在變（畫會動的東西用）
 //   fresh(樓層)：Explore.bgFor 每次先叫它，狀態變了就把存著的背景丟掉重畫
@@ -1211,6 +1220,11 @@ const After201 = (() => {
     h5d: { b: 'wargeneral', re: /戰鼓停了/, dur: 0.3, back: true },
     h5: { b: 'wargeneral', re: /一個接一個卸下了甲/, dur: 2.6, back: true },
     yq2: { b: 'bellsoul', re: /雷雲一層一層散開/, dur: 2, back: true },
+    q7: { b: 'emberwyrm', re: /一次比一次淺/, dur: 4, back: true }, gx5: { b: 'deepwhale', re: /第一次照到了海底/, dur: 3, back: true }, jy5: { b: 'wuxiang', re: /鏡子碎了一地/, dur: 0.6, back: true },
+    w5: { b: 'luanbird', re: /都跟著亮了一下/, dur: 5, back: true }, w4: { b: 'luanbird', re: /都跟著亮了一下/, dur: 1, back: true },   // 鸞鳥倒下以後，瑤闕裡外的黃昏終於過去了
+    g8: { b: 'ferrylord', re: /那邊只看得見一片光/, dur: 2.5, back: true }, f7: { b: 'frostfox', re: /一棵接一棵碎掉了/, dur: 0.8, back: true },
+    w5g: { b: 'luanbird', re: /抱著琵琶，朝你們深深鞠了一躬/, dur: 1 },   // 圓口邊上的人影
+    yq1: { b: 'bellsoul', re: /雷雲一層一層散開/, dur: 2, back: true }, yq2b: { b: 'bellsoul', re: /雷雲一層一層散開/, dur: 2, back: true },   // 雲階和漏刻長廊看到的是同一片雷雲，跟著雷閣一起散
   }, t0 = {}, was = {}, seen = {};
   const at = (L, re) => Array.isArray(L) ? L.findIndex((l) => { const s = Array.isArray(l) ? l[l.length - 1] : l; return typeof s === 'string' && re.test(s); }) : -1;
   const k = (f, t) => {
@@ -1318,79 +1332,24 @@ const Lair201 = (() => {
   };
 
   // ---------- 中軍帳 ----------
-  // 立在台上的破鼓：紅漆鼓身、銅釘、鼓面一圈太極，右下破了一道
-  const drum = (g, gx, gy, R0) => {
-    const P = BG43, k = 26 / R0, n = Math.ceil(R0);
-    for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) {
-      const X = x * k, Y = y * k, d = Math.hypot(X, Y); if (d > 25.5) continue; let q;
-      if (d > 20) { q = P.shade('#9c2c20', X + Y < -8 ? 0.18 : X + Y > 14 ? -0.42 : -0.08); const a = Math.atan2(y, x); if (d > 21 && d < 23.6 && Math.abs(((a / (Math.PI / 10)) % 1 + 1) % 1 - 0.5) < 0.2) q = '#e8bc58'; if (d < 21.2) q = '#3a1410'; }
-      else { const v = P.vnoise((x + 40) * 0.2, (y + 40) * 0.2, 3) - 0.5, z = 10.5; q = P.shade('#d8bc88', -0.02 - (X + Y) * 0.006 + v * 0.3); if (d < z) { const up = Math.hypot(X, Y + z / 2) < z / 2, dn = Math.hypot(X, Y - z / 2) < z / 2, dark = dn ? true : up ? false : X > 0; q = dark ? '#4a1812' : '#b03424'; } else if (d < z + 1.5) q = '#7a2418'; const c = Math.abs(X - Y * 0.7 + 1.5 + Math.sin(Y) * 0.9); if (Y > 2 && d < 19.5 && c < (Y - 1) * 0.2) q = c > (Y - 1) * 0.2 - 1.2 ? '#f4e0b4' : '#1c0a08'; }
-      g.fillStyle = q; g.fillRect(gx + x, gy + y, 1, 1);
-    }
-  };
-  // 帥旗：旗桿和一折一折的旗面，中間一個「帥」字
-  const flag = (g, x, y0, y1) => {
-    const P = BG43, c = '#8c2018'; r(g, '#3a2418', x, y0, 2, y1 - y0); r(g, '#7a5434', x, y0, 1, y1 - y0); r(g, '#d8a848', x - 1, y0 - 3, 4, 3); r(g, '#ffe8a8', x, y0 - 5, 1, 3); r(g, '#c83a28', x - 1, y0 + 1, 4, 2);
-    for (let i = 0; i < 27; i++) { const wv = Math.round(Math.sin(i * 0.36 + 1) * 1.7 * (i / 27)), k = Math.cos(i * 0.36 + 1), hh = 23 - (i > 21 ? Math.round(P.hash(i >> 1, 4) * 7) : 0); for (let j = 0; j < hh; j++) { const e = j < 2 || j > hh - 3; r(g, e ? (j === 0 || j === hh - 1 ? '#8a6428' : '#c89a40') : P.shade(c, k > 0.4 ? 0.22 : k < -0.4 ? -0.26 : 0), x - 1 - i, y0 + 4 + j + wv, 1, 1); } }
-    const b = Glyph201.bits('帥'); if (b) for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) if (b[j] >> (10 - i) & 1) { const px = x - 18 + i, wv = Math.round(Math.sin((x - 1 - px) * 0.36 + 1) * 1.7 * ((x - 1 - px) / 27)); r(g, j < 5 ? '#fff0b8' : '#e8bc58', px, y0 + 10 + j + wv, 1, 1); }
-  };
-  // 早就熄了的灶坑：一圈石頭、冷掉的灰、翻倒的空鍋
-  const pit = (g, x, y, s) => { r(g, '#140c0a', x - 11, y - 2, 22, 5); r(g, '#4c4440', x - 8, y - 2, 16, 3); r(g, '#6c625c', x - 5, y - 2, 7, 1); for (const [a, b, w] of [[-13, -1, 4], [-10, 2, 5], [-4, 3, 5], [2, 3, 5], [8, 1, 5], [9, -3, 4], [-11, -4, 4]]) { r(g, '#4a3a34', x + a, y + b, w, 3); r(g, '#8a7468', x + a, y + b, w - 1, 1); } r(g, '#241814', x + s * 4 - 5, y - 4, 9, 1); r(g, '#3a2a22', x + s * 2 - 4, y - 5, 8, 1);
-    const q = x + s * 17; r(g, '#1a1210', q - 6, y + 2, 13, 1); r(g, '#3c3634', q - 5, y - 4, 10, 6); r(g, '#5c5450', q - 5, y - 4, 10, 1); r(g, '#120c0c', q + (s > 0 ? 3 : -6), y - 5, 3, 8); r(g, '#7c726c', q + (s > 0 ? 6 : -7), y - 5, 1, 8); };
-
+  // 破鼓、帥帳、帥旗、灶坑的畫法在 v235kit（P.warDrum、P.marshalTent、P.marshalFlag、P.coldPit）
   const h5 = (g, R) => {
-    const P = BG43, S = P.shade;
-    P.ditherGrad(g, 0, 128, ['#120306', '#2e080c', '#581414', '#943024']);
-    P.moon(g, 276, 30, 14, '#f06848', '#ff7850', '#3c0e10'); P.cloud(g, 40, 22, 84, 15, '#782622', '#4a1414', '#280a0c');
+    const P = BG43, fire = P.pool([[148, 138, 48, 0.9], [254, 138, 48, 0.9]]), far = P.pool([[148, 138, 60, 0.5]]);
+    P.ditherGrad(g, 0, 128, ['#120306', '#2e080c', '#581414', '#943024']); P.stars(g, R, 16, 50, '#ffc8b0');
+    P.redMoon(g, 276, 30, 14, { seed: 4 }); P.cloud(g, 40, 22, 84, 15, '#782622', '#4a1414', '#280a0c'); P.cloud(g, 236, 50, 60, 8, '#5c1c1a', '#3a1010', '#24080a');
     P.peaks(g, R, 126, 46, '#30100f', { lit: '#642824', dark: '#160709', mist: '#963226', mistH: 18, mistA: 0.44, count: 5 });
-    P.fortWall(g, 0, 40, 104, 128, '#3a1c18', { broken: 20, seed: 8 }); P.fortWall(g, 288, 320, 104, 128, '#3a1c18', { broken: 22, seed: 9 });
-    P.ground(g, 126, '#2c1a16', '#3c241c', R, 150);
+    // 遠處塌了的寨牆
+    const FAR = ['#170b0c', '#2c1613', '#47271f', '#64392c', '#84523c', '#aa7250'], MUD = ['#200f0b', '#381c12', '#54301c', '#724628', '#926038', '#b48050'], top = (s) => (x) => 104 + Math.max(0, P.vnoise(x * 0.055, 3, s) - 0.56) * 60 + (P.vnoise(x * 0.2, 1, s) - 0.5) * 2;
+    for (const [x0, x1, s] of [[0, 52, 8], [280, 320, 21]]) { const t = top(s); P.merlons(g, x0 + 2, x1, t, { seed: s, skip: 0.3, pal: FAR }); P.rammed(g, x0, 100, x1, 129, { seed: s, bw: 10, bh: 5, wear: 0.44, pal: FAR, mud: MUD, inside: (x, y) => y > t(x), tone: (x, y) => (y - t(x) < 1.5 ? 0.32 : -0.02 - (y - 104) * 0.005) }); }
+    P.dryEarth(g, 126, { seed: 14, hz: 78, pal: ['#170a0a', '#281311', '#3c1f19', '#542d22', '#70402e', '#92583e'], rut: (x, y) => 1.2 - Math.abs(x - 200) / (30 + (y - 126) * 1.6), tone: (x, y) => -0.02 - Math.max(0, 134 - y) * 0.012, fire: (x, y) => Math.max(0, 1 - Math.hypot(Math.min(Math.abs(x - 148), Math.abs(x - 254)), (y - 154) * 2.2) / 62) ** 1.4 * 0.62 });
+    P.litter(g, 134, 180, 76, { pal: ['#1a0c0a', '#33180f', '#523019', '#734a28', '#9a6c42'], spal: ['#170a0a', '#281311', '#3c1f19', '#542d22', '#70402e', '#92583e'], seed: 15, hz: 78, stone: 0.62 });
     for (const [rx, ry, q] of [[122, 15, '#6c1c14'], [117, 14, '#a83420']]) P.pxRing(g, 160, 160, rx, ry, 0, q);   // 古陣的陣紋從帳子底下穿過去
-    P.flag(g, 14, 76, 140, 22, 22, '#8e2016', 1, true); P.flag(g, 306, 78, 140, 20, 22, '#7a1c14', -1, true); P.polearm(g, 298, 140, 30, 3, 1);
-    // 左邊高台上的破鼓
-    P.bricks(g, 44, 115, 100, 127, '#5a3c34', { bw: 12, bh: 5, seed: 3 }); r(g, '#8e685a', 42, 114, 60, 2); P.bricks(g, 36, 127, 108, 136, '#4a302a', { bw: 12, bh: 7, seed: 4 }); r(g, '#7a564a', 34, 126, 76, 2);
-    for (const s of [-1, 1]) { P.limb(g, [[72 + s * 26, 114], [72 + s * 23, 98], [72 + s * 27, 76], [72 + s * 24, 66]], 5, 4, '#5e2c1c'); r(g, '#d8a848', 72 + s * 24 - 3, 62, 6, 4); r(g, '#ffe8a8', 72 + s * 24 - 1, 63, 1, 1); } P.limb(g, [[48, 69], [96, 69]], 4, 4, '#6e3420');
-    P.ditherGlow(g, 72, 90, 30, '#ff6a3a', 0.2); drum(g, 72, 91, 22);
-    // 帥帳：繩子和木樁、兩邊的帳牆
-    for (const [x0, x1] of [[128, 112], [272, 290]]) { BGX.line(g, x0, 90, x1, 138, '#6c5040', 1); r(g, '#3a2418', x1 - 1, 134, 3, 6); r(g, '#8a6444', x1 - 1, 134, 1, 5); }
-    const cloth = '#a4785a';
-    for (let y = 88; y < 141; y++) for (const [a, b, s] of [[130, 160, 1], [240, 270, -1]]) { const o = Math.round((y - 88) * 0.05); for (let x = a - (s > 0 ? o : 0); x < b + (s < 0 ? o : 0); x++) { const f = Math.sin(x * 0.78 + s) * 0.24 + (P.vnoise(x * 0.2, y * 0.05, 6) - 0.5) * 0.3 - (y - 88) * 0.004 - (s < 0 ? 0.16 : 0); r(g, S(cloth, f - 0.16 - (BAY[y & 3][x & 3] / 16 - 0.5) * 0.08), x, y, 1, 1); } }
-    r(g, '#24110e', 128, 140, 145, 2);
-    // 帳子裡面
-    for (let y = 90; y < 140; y++) r(g, P.mix('#1c0c0c', '#4c2a20', Math.pow((y - 90) / 50, 1.4)), 160, y, 80, 1);
-    for (let y = 130; y < 140; y++) { const w = 30 + (y - 130) * 1.1; r(g, y < 132 || y > 138 ? '#b88840' : '#6c241c', 200 - w, y, w * 2, 1); }   // 地毯
-    for (let x = 164; x < 238; x += 8) r(g, '#2c1612', x, 90, 1, 34);
-    // 後面掛的關防圖
-    r(g, '#5c3c24', 172, 96, 24, 1); r(g, '#b8945c', 173, 97, 22, 17); r(g, '#8c6a3c', 173, 113, 22, 1); for (const [x, y, w] of [[176, 104, 4], [180, 102, 4], [184, 104, 3]]) r(g, '#6c5030', x, y, w, 1); BGX.line(g, 175, 110, 192, 106, '#5c7c8c', 1); r(g, '#b02c20', 187, 101, 2, 2); r(g, '#b02c20', 178, 108, 1, 1);
-    // 右邊的兵器架，上面是空的
-    r(g, '#4c2a1c', 206, 100, 28, 2); r(g, '#4c2a1c', 206, 112, 28, 2); r(g, '#7a4a30', 206, 100, 28, 1); r(g, '#7a4a30', 206, 112, 28, 1); for (const x of [208, 230]) { r(g, '#4c2a1c', x, 96, 2, 28); r(g, '#7a4a30', x, 96, 1, 28); } for (const x of [214, 219, 224]) r(g, '#1c0c0c', x, 100, 2, 1);
-    // 帳裡唯一的一張椅子
-    r(g, '#3a1c12', 191, 102, 18, 26); r(g, '#7c4428', 192, 103, 16, 24); r(g, '#a8643c', 192, 103, 16, 1); r(g, '#4c2618', 195, 106, 10, 14); for (let i = 0; i < 4; i++) r(g, '#6c3a24', 196 + i * 2 + (i > 1 ? 1 : 0), 107, 1, 12); for (const x of [190, 208]) { r(g, '#d8a848', x, 100, 2, 3); r(g, '#8a5434', x, 103, 2, 24); }
-    // 帥案：案上沒有令箭（令箭筒是空的），也沒有糧；桌角刻著一道一道的痕，五道一組
-    r(g, '#1c0c0a', 170, 140, 61, 1); for (let j = 0; j < 6; j++) r(g, j === 0 ? '#d8a878' : j % 2 ? '#a87850' : '#b4845a', 175 - j, 121 + j, 50 + j * 2, 1); r(g, '#5c3420', 169, 127, 62, 2); r(g, '#8a5434', 169, 127, 62, 1);
-    for (let y = 129; y < 140; y++) for (let x = 171; x < 229; x++) { const f = Math.sin(x * 0.62) * 0.14; r(g, y > 136 ? (y === 137 ? '#d8a848' : (x & 1) ? '#b8842c' : '#7c5420') : S('#8c2c20', f - (y - 129) * 0.012), x, y, 1, 1); }
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; r(g, '#d8a848', 199.5 + Math.cos(a) * 4, 132.5 + Math.sin(a) * 3, 1, 1); }
-    for (const [x, y] of [[174, 124], [182, 123]]) { for (let i = 0; i < 4; i++) r(g, '#4c2818', x + i * 2 - (y - 121 > 2 ? 1 : 0), y, 1, 2); r(g, '#4c2818', x - 1, y + 1, 8, 0); r(g, '#6c3c24', x - 1, y, 8, 1); for (let i = 0; i < 4; i++) r(g, '#3a1c10', x + i * 2, y, 1, 2); }
-    r(g, '#4c2818', 211, 113, 8, 11); r(g, '#8c5434', 211, 113, 3, 11); r(g, '#1c0c08', 212, 113, 6, 2); r(g, '#d8a848', 211, 116, 8, 1); r(g, '#d8a848', 211, 121, 8, 1);   // 空的令箭筒
-    // 帳角：修兵器的小爐子、掛著的鎚子；另一角堆著樹皮
-    r(g, '#4c403c', 161, 128, 11, 12); r(g, '#7c6c64', 161, 128, 11, 1); r(g, '#1a100e', 164, 133, 5, 7); r(g, '#8c8078', 162, 129, 3, 2); r(g, '#5c4c44', 168, 130, 3, 2); r(g, '#8a5a38', 166, 106, 1, 10); r(g, '#5c6470', 163, 115, 7, 4); r(g, '#98a4b4', 163, 115, 7, 1);
-    for (const [x, y, w] of [[229, 137, 11], [230, 134, 10], [232, 131, 8], [231, 128, 7]]) { r(g, '#3a2418', x, y, w, 3); r(g, '#8a6444', x, y, w - 1, 1); r(g, '#5c4028', x + 1, y + 1, w - 3, 1); }
-    // 兩邊撩起來綁住的帳簾
-    for (const s of [-1, 1]) for (let y = 92; y < 140; y++) { const k = y < 117 ? 1 - Math.pow((y - 92) / 25, 0.8) * 0.72 : 0.28 + (y - 117) / 23 * 0.16, w = Math.round(17 * k), x0 = s < 0 ? 159 : 241 - w; for (let i = 0; i < w; i++) r(g, S('#8c3424', Math.sin((s < 0 ? i : w - i) * 1.25 + 0.6) * 0.3 - 0.06), x0 + i, y, 1, 1); if (y > 115 && y < 119) r(g, '#d8a848', x0, y, w + 1, 1); }
-    // 帳頂：四面往下垂的布，縫線從屋脊散開；簷下一圈鋸齒邊
-    for (let x = 122; x < 279; x++) {
-      const d = Math.max(0, Math.abs(x - 200) - 25) / 53, top = Math.round(44 + 41 * Math.pow(d, 0.74) - Math.pow(d, 6) * 3), bot = Math.round(89 - Math.sin((x - 122) / 156 * Math.PI) * 1.5 - Math.pow(d, 6) * 3);
-      for (let y = top; y < bot; y++) {
-        const v = (y - top) / Math.max(1, bot - top), sx = 200 + (x - 200) * (0.36 + 0.64 * (1 - (y - 44) / 45 * 0.62)), seam = Math.abs(((sx / 11) % 1 + 1) % 1 - 0.5) < 0.06, f = (x < 200 ? 0.14 - d * 0.1 : -0.1 - d * 0.16) + (P.vnoise(sx * 0.16, y * 0.07, 9) - 0.5) * 0.3 - v * 0.12 + (y - top < 2 ? 0.3 : 0) - (seam ? 0.28 : 0) - (BAY[y & 3][x & 3] / 16 - 0.5) * 0.1;
-        r(g, S(cloth, f), x, y, 1, 1);
-      }
-      const z = (x - 122) % 8; r(g, '#c89a40', x, bot, 1, 1); r(g, S('#8c2c20', x < 200 ? 0.08 : -0.12), x, bot + 1, 1, 4 + (z < 4 ? z : 7 - z)); r(g, '#d8a848', x, bot + 5 + (z < 4 ? z : 7 - z), 1, 1);
-    }
-    r(g, '#6c4a34', 173, 42, 55, 3); r(g, '#c89a6c', 173, 42, 55, 1); for (const x of [171, 227]) { r(g, '#d8a848', x, 38, 3, 7); r(g, '#ffe8a8', x, 38, 1, 3); }
-    for (const [x, y, w] of [[150, 74, 7], [236, 66, 6], [214, 80, 5]]) { r(g, '#5c3c2c', x, y, w, 4); r(g, '#8a6048', x + 1, y + 1, w - 2, 2); }   // 補過的地方
-    flag(g, 136, 16, 141);
-    pit(g, 296, 151, -1); pit(g, 26, 156, 1);
-    for (let i = 0; i < 5; i++) BGX.bones(g, R, 40 + R() * 240, 152 + R() * 22); for (let i = 0; i < 4; i++) BGX.skull(g, 60 + R() * 200, 154 + R() * 20);
+    P.flag(g, 14, 76, 140, 22, 22, '#8e2016', 1, true); P.flag(g, 306, 78, 140, 20, 22, '#7a1c14', -1, true); P.polearm(g, 300, 140, 30, 3, 1);
+    // 左邊石臺上的破鼓
+    P.drumBase(g, 72, 114, [[29, 11], [37, 11]], { seed: 5, fire: far }); P.warDrum(g, 72, 91, 22, { yb: 116, seed: 7, fire: far });
+    P.marshalTent(g, { fire }); P.marshalFlag(g, 136, 16, 142, { fire });
+    P.coldPit(g, 300, 154, -1); P.coldPit(g, 26, 157, 1);
+    for (const [x, y, d] of [[112, 163, 1], [206, 168, -1], [240, 176, 1], [36, 175, 1]]) P.skullAt(g, x, y, d); for (const [x, y, l, k] of [[190, 163, 8, 0.3], [284, 172, 9, -0.3], [118, 176, 8, 0.2], [66, 177, 9, -0.2], [222, 177, 8, 0.4], [198, 171, 7, -0.4]]) P.warBone(g, x, y, l, k);   // 骨頭
     P.brazier(g, 148, 152); P.brazier(g, 254, 152);
     return { L: [{ x: 148, y: 134, c: '#ff8038', r: 18, flame: true }, { x: 254, y: 134, c: '#ff8038', r: 18, flame: true }, { x: 276, y: 30, c: '#ff6848', r: 17 }], fx: ['embers', 'fogRed'] };
   };
@@ -1423,7 +1382,7 @@ const Lair201 = (() => {
     const pal = ['#120e2c', '#201a48', '#343066', '#4e4a88', '#7674b0', '#bcbce8'];
     P.ditherGlow(g, 236, 48, 32, '#a0c0ff', 0.3); P.isle(g, 208, 264, 76, 22, pal, { seed: 4, th: 5, cw: 7, ch: 9 }); P.railing(g, 210, 71, 262, 71, '#c4c0e4', { gap: 13, h: 5 });
     for (const [a, b, y, d, q] of [[180, 198, 60, 11, 5], [284, 312, 66, 16, 3], [286, 300, 30, 9, 6], [22, 58, 60, 18, 7]]) P.isle(g, a, b, y, d, pal, { seed: q, th: 4, cw: 7, ch: 9 });
-    for (const [rx, ry, rot, c] of [[21, 21, 0, '#d8b25c'], [20, 7, 0.24, '#e8c874'], [7, 20, -0.2, '#b48c40'], [14, 14, 0, '#8ca8e8']]) { P.pxRing(g, 236, 48, rx, ry, rot, S(c, -0.4)); P.pxRing(g, 236, 47, rx, ry, rot, c); } BGX.disc(g, 236, 47, 3, '#ffe9a0'); r(g, '#ffffff', 235, 46, 2, 2);
+    P.armilSet(g, 'x5', 236, 47, 21);
     // 對岸的石頭、河面
     P.crag(g, { x0: 0, x1: 158, y0: 74, y1: 92, pal, seed: 12, cw: 9, ch: 8, rim: 0.5, inside: (x, y) => y >= 82 - Math.max(0, P.vnoise(x * 0.09, 3, 5) - 0.42) * 20 && x < 154 - (y - 80) * 0.4 });
     const end = (y) => 157 - (y - 84) * 0.28 + (P.hash(y >> 1, 3) - 0.5) * 4;
@@ -1480,8 +1439,6 @@ const Lair201 = (() => {
     for (let i = 0; i < 22; i++) { const sp = 16 + HH(i) * 18, x = (HH(i * 3.1) * 330 + t * sp) % 330 - 8; if (x > W - 4) continue; const k = HH(i * 5.7), y = x < 150 ? 88 + k * 20 : ARC(x) - 8 + k * 16, l = 4 + HH(i * 2.3) * 7; r(g, i % 5 === 0 ? '#ffe8a0' : i % 2 ? '#ffffff' : '#a8c8ff', x, y, l, 1); }
     const n = Math.round(30 - qr * 18);
     for (let i = 0; i < n; i++) { const c = t * (0.42 + HH(i * 1.7) * 0.25) + HH(i * 4.3), p = c - Math.floor(c), s = HH(i * 9.1 + Math.floor(c) * 3.3), x = 146 + s * 32 + p * 9, y = 90 + s * 6 + p * p * 62; if (y > edge(Math.round(x)) - 1) continue; if (p < 0.5) { r(g, '#a8c8ff', x, y - 3, 1, 4); r(g, '#ffffff', x, y, 1, 2); } else if (p < 0.86) { r(g, '#8cacf8', x - 1, y, 3, 1); r(g, '#8cacf8', x, y - 1, 1, 3); r(g, i % 3 ? '#ffffff' : '#ffe8a0', x, y, 1, 1); } else r(g, '#7088d8', x, y, 1, 1); }
-    // 渾天儀的環慢慢轉
-    for (const [ax, ay, c] of [[Math.cos(t * 0.5), 1, '#ffe890'], [1, Math.sin(t * 0.37), '#f0c050']]) for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; r(g, c, 236 + Math.cos(a) * 17 * ax, 47 + Math.sin(a) * 17 * ay, 1, 1); }
     if (q > 0) { g.save(); g.globalAlpha = Math.min(1, q * 1.4); g.drawImage(hound(Math.sin(t * 1.5) > 0 ? 1 : 0), 236, 133); g.restore(); }
   };
 
@@ -1519,16 +1476,25 @@ const Lair201 = (() => {
 
   // ---------- 從前一層遠遠看過去的樣子（js/art-08.js 的 FAR，最後一個參數是它的小工具 FAR._） ----------
   // 糧倉看過去的中軍帳：帥帳、旁邊架著大鼓
-  const h5far = (s, { R, paint, ramp, ell, hash }) => {
-    paint(s, 164, 104, 238, 128, (x, y) => (y >= 113 - Math.cos((x - 201) / 37 * Math.PI / 2) * 4 + hash(x >> 1, 2) * 1.5 ? ramp(['#6c3024', '#4c2018', '#341410'], (y - 106) / 22, x, y) : null));
-    for (let i = 0; i < 3; i++) R(s, 182 - i * 2, 113 + i * 2, 46 + i * 4, 2, i % 2 ? '#7a5648' : '#a07a64');
-    R(s, 184, 100, 42, 14, '#6a5048'); for (let x = 184; x < 226; x++) R(s, x, 100, 1, 14, ['#a88870', '#8c705e', '#6a5048', '#8c705e'][(x >> 1) & 3]);
-    R(s, 196, 101, 18, 13, '#24100e'); R(s, 199, 103, 6, 5, '#b89c60'); R(s, 206, 103, 5, 6, '#6a3c24'); R(s, 196, 108, 18, 1, '#e0b080'); R(s, 197, 109, 16, 4, '#a83028'); R(s, 197, 113, 16, 1, '#e8b848'); for (const [x, w] of [[194, 3], [213, 3]]) { R(s, x, 101, w, 13, '#b03428'); R(s, x, 101, 1, 13, '#e05c44'); R(s, x, 107, w, 1, '#e8b848'); }
-    paint(s, 180, 74, 230, 98, (x, y) => { const d = x + 0.5 - 205, q = (y - 74) / 23, w = 7 + Math.pow(Math.max(0, q), 1.7) * 16; if (Math.abs(d) > w) return null; const u = d / w; return Math.abs(((u * 3.2 + 8.5) % 1) - 0.5) < 0.09 ? '#6a4c44' : ramp(['#d8ac84', '#b88c6c', '#94705c', '#70524a'], 0.12 + (u + 1) * 0.36 + q * 0.08, x, y); });
-    R(s, 198, 72, 14, 2, '#7a4a34'); R(s, 197, 69, 2, 5, '#f0c860'); R(s, 211, 69, 2, 5, '#f0c860');
-    R(s, 181, 97, 48, 1, '#f0c860'); R(s, 181, 98, 48, 3, '#a02c24'); for (let x = 181; x < 229; x += 4) { R(s, x, 101, 3, 1, '#a02c24'); R(s, x, 102, 2, 1, '#e8b848'); }
-    R(s, 167, 112, 22, 2, '#a07a64'); R(s, 165, 114, 26, 4, '#7a5648'); for (const x of [167, 186]) { R(s, x, 80, 3, 32, '#4c2a1c'); R(s, x, 80, 1, 32, '#8a5034'); } R(s, 165, 79, 26, 3, '#6e3e28'); R(s, 165, 79, 26, 1, '#a8683c'); R(s, 165, 76, 3, 3, '#f0c860'); R(s, 188, 76, 3, 3, '#f0c860');
-    paint(s, 170, 82, 186, 112, (x, y) => (BAY[y & 3][x & 3] < 7 ? '#8c2a20' : '#5c1814')); ell(s, 178, 97, 11, 13, '#3c100c'); ell(s, 178, 97, 10, 12, '#d89c40'); ell(s, 178, 97, 8.6, 10.4, '#f0e0bc'); ell(s, 178, 97, 4.4, 5.2, '#a82420'); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; R(s, 177.5 + Math.cos(a) * 9.4, 96.5 + Math.sin(a) * 11.4, 1, 1, '#5c1814'); } R(s, 179, 100, 1, 4, '#4c1814'); R(s, 180, 103, 2, 3, '#4c1814');
+  const h5far = (s, { R, paint, ramp, hash }) => {
+    paint(s, 164, 104, 238, 128, (x, y) => (y >= 113 - Math.cos((x - 201) / 37 * Math.PI / 2) * 4 + hash(x >> 1, 2) * 1.5 ? ramp(['#8a4830', '#6c3224', '#542418', '#3e1812'], (y - 106) / 26 + (hash(x >> 1, y) - 0.5) * 0.4, x, y) : null));
+    for (let i = 0; i < 3; i++) for (let x = 182 - i * 2; x < 228 + i * 2; x++) { R(s, x, 113 + i * 2, 1, 1, hash(x >> 1, i) > 0.3 ? '#b48c68' : '#98704e'); R(s, x, 114 + i * 2, 1, 1, (x + i * 3) % 7 ? '#6a4636' : '#42281e'); }
+    // 帳子照中軍帳那張圖縮小：每一格取那一塊裡最接近平均的顏色
+    const P = BG43, c = PX.canvas(320, 180), q = c.getContext('2d', { willReadFrequently: true }), X0 = 116, Y0 = 30, kx = 0.3, ky = 0.42;
+    P.marshalTent(q, { fire: P.pool([[148, 138, 90, 0.8], [254, 138, 90, 0.8]]) }); const d = q.getImageData(0, 0, 320, 180).data;
+    for (let y = 0; y < 47; y++) for (let x = 0; x < 52; x++) {
+      const L = [], m = [0, 0, 0]; let all = 0; for (let v = Math.floor(Y0 + y / ky); v < Math.ceil(Y0 + (y + 1) / ky); v++) for (let u = Math.floor(X0 + x / kx); u < Math.ceil(X0 + (x + 1) / kx); u++) { all++; const o = (v * 320 + u) * 4; if (d[o + 3] < 200) continue; const a = [d[o], d[o + 1], d[o + 2]]; L.push(a); for (let e = 0; e < 3; e++) m[e] += a[e]; }
+      if (L.length < all * 0.45) continue; const n = L.length, off = (a) => a.reduce((t, w, e) => t + Math.abs(w - m[e] / n), 0), b = L.reduce((w, a) => (off(a) < off(w) ? a : w)); R(s, 180 + x, 68 + y, 1, 1, P.shade(`#${b.map((w) => w.toString(16).padStart(2, '0')).join('')}`, 0.08));
+    }
+    // 大鼓：石臺、紅漆架子、兩頭的銅獸頭、釘一圈銅釘的鼓身，鼓皮上的太極，右下角一道裂口
+    for (let i = 0; i < 2; i++) for (let x = 167 - i * 2; x < 190 + i * 2; x++) for (let k = 0; k < 3; k++) R(s, x, 112 + i * 3 + k, 1, 1, k === 0 ? '#c49c7c' : k === 2 ? '#32201c' : (x + i * 2) % 5 < 2 ? '#94705c' : '#5c4034');
+    for (const x of [166, 187]) for (let y = 80; y < 112; y++) { const k = (y - 80) % 9 === 0; R(s, x, y, 1, 1, k ? '#f0c860' : '#b85336'); R(s, x + 1, y, 1, 1, k ? '#a87c30' : '#8f3322'); R(s, x + 2, y, 1, 1, '#3c120d'); }
+    R(s, 164, 79, 28, 1, '#ec9860'); R(s, 164, 80, 28, 1, '#8f3322'); R(s, 164, 81, 28, 1, '#3c120d'); for (const [x, f] of [[162, 1], [190, -1]]) { R(s, x, 77, 4, 3, '#d8a840'); R(s, x, 77, 4, 1, '#ffe29a'); R(s, f > 0 ? x - 1 : x + 4, 78, 1, 2, '#a87c30'); R(s, x + 1, 75, 1, 2, '#f0c860'); R(s, x + 2, 78, 1, 1, '#3c120d'); }
+    paint(s, 166, 83, 190, 112, (x, y) => {
+      const a = x + 0.5 - 178, b = (y + 0.5 - 97) / 1.18, r = Math.hypot(a, b); if (r > 11.4) return null; if (r > 10.4) return '#1c0807'; if (r > 8.4) return Math.floor(Math.atan2(b, a) * 3 + 20) % 2 && r < 9.8 ? '#f0c860' : a + b < 0 ? '#b85336' : '#651f16';
+      const yin = r < 4.7 && (Math.hypot(a, b + 2.3) < 2.35 || (a > 0 && Math.hypot(a, b - 2.3) >= 2.35)); if (yin) return a + b < 0 ? '#b0402a' : '#8f3322'; if (a > 3 && b > 3 && Math.abs(a - b + (hash(y, 3) - 0.5) * 2) < 0.9) return '#3a2216';
+      return r > 7.4 ? '#977050' : r > 4.7 && r < 5.4 ? '#bf9a70' : a + b < -5 ? '#fff0c8' : a + b < 4 ? '#f0d8a8' : '#d8b888';
+    });
   };
   const SHUAI = ['..#....#..', '.#...#####', '####.#.#.#', '#..#.#.#.#', '####.#.#.#', '#....#.#.#', '####.#.#.#', '#..#...#..', '####...#..'];   // 遠處小旗子上的「帥」
   const h5farLive = (v, t, { R, flame, FIRE }) => {   // 帥旗、火盆；鼓還在響的時候旁邊有聲波
@@ -1925,18 +1891,21 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     return { side, list, N };
   };
   const NAILS = {}, made = {};
-  // 每根釘子的圖只畫一次
+  // 每根釘子的圖只畫一次。寫了 snowy 的（青丘）冬天另外畫一份：各個畫法的第二個參數 win 是 true，就把雪畫上去
+  const winter = () => Village141.season() === 3;
   const layers = (k) => {
-    if (made[k]) return made[k];
-    const o = NAILS[k], w = o.cover ? wipeSet(o.cover, o.face) : null;
-    return (made[k] = { back: paper(o.back), back2: o.back2 ? paper(o.back2) : null, shaft: paper((g) => { o.shaft(g); if (w) g.drawImage(w.side, 0, 0); }), base: paper(o.base), front: o.front ? paper(o.front) : null, wipe: w, seam: null });
+    const o = NAILS[k], win = (o.snowy && winter()) || undefined, key = win ? k + '@snow' : k;
+    if (made[key]) return made[key];
+    const w = o.cover ? wipeSet(o.cover, o.face) : null;
+    let b2 = null;   // 第二張背景等到真的要用才畫，鏡頭轉過去的時候才不會頓一下
+    return (made[key] = { back: paper((g) => o.back(g, win)), get back2() { return o.back2 ? b2 || (b2 = paper(o.back2)) : null; }, shaft: paper((g) => { o.shaft(g, win); if (w) g.drawImage(w.side, 0, 0); }), base: paper((g) => o.base(g, win)), front: o.front ? paper((g) => o.front(g, win)) : null, wipe: w, seam: null });
   };
   // 一根釘子在這一刻的樣子：s 0 歪著～1 插好；tilt 每 100 格往旁邊偏幾格、lift 被頂起來幾格
   const show = (k, g, t, s) => {
     const o = NAILS[k], S = layers(k), prog = (name, dur) => (o[name] ? Nail212.prog(k + ':' + name, o[name], dur, t) : -1);
     const near = Nail212.T[k].reach, w = near == null || near >= 1 ? Math.max(0, prog('wipe', 1.3)) : 0, after = s >= 1 ? Math.max(0, prog('after', o.afterDur || 1.4)) : 0, q = { w, after, s }; lastAfter = after;
     g.drawImage(S.back, 0, 0);
-    if (S.back2 && after > 0 && !o.fill) { g.save(); try { g.globalAlpha = after; g.drawImage(S.back2, 0, 0); } finally { g.restore(); } }
+    if (after > 0 && !o.fill && S.back2) { g.save(); try { g.globalAlpha = after; g.drawImage(S.back2, 0, 0); } finally { g.restore(); } }
     if (o.live) o.live(g, t, q, 0);
     const e = s < 1 ? s * s * (3 - 2 * s) : 1, lift = R0(o.lift * (1 - e)), tilt = o.tilt * (1 - e), jig = s > 0 && s < 1 ? R0(Math.sin(t * 26) * 0.6) : 0, X = (y) => R0(tilt * (FOOT - y) / 100) + jig;
     const rows = (c) => { for (let y = Math.max(0, o.top - lift); y < FOOT; y++) g.drawImage(c, 180, y + lift, 120, 1, 180 + X(y), y, 120, 1); };
@@ -2033,33 +2002,25 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
   // 巨棺後面：最裡面那堵牆，一張青銅饕餮臉；棺材從背面看，銅箍一圈一圈；地上有拖過的痕跡
   const TAOTIE = ['....##..................##....', '..####..................####..', '.###......................###.', '.##...####..........####...##.', '.##..######........######..##.', '.########.##..##..##.########.', '..######..###.##.###..######..', '....##.....########.....##....', '..########..######..########..', '.###....###..####..###....###.', '.##.####.##..####..##.####.##.', '.##.#OO#.##..####..##.#OO#.##.', '.##.####.##.######.##.####.##.', '.###....###.######.###....###.', '..########.###..###.########..', '......###..##.##.##..###......', '...##......########......##...', '..####.##..........##.####....', '..##.######################...', '..##..##.##.##..##.##.##..##..', '...##..#..#..#..#..#..#..##...', '....###................###....'];
   const tombBack = (dim) => (g) => {
-    const B = P(), R = exRand('nail-yin-bg');
-    B.ditherGrad(g, 0, 140, ['#070405', '#120809', '#1c0e10', '#241214']);
-    B.bricks(g, 0, 14, 320, 141, '#33201f', { bw: 26, bh: 13, seed: 16, tone: (x, y) => -Math.abs(x - 170) * 0.0011 - (y < 40 ? (40 - y) * 0.004 : 0) + 0.02 });
-    rr(g, 0, 0, 320, 14, '#150a0a'); rr(g, 0, 12, 320, 2, '#5c4a26'); for (let x = 2; x < 320; x += 20) { rr(g, x, 4, 12, 8, '#331612'); rr(g, x, 4, 12, 1, '#54261c'); } B.dougong(g, 0, 320, 14, '#203430');
+    const B = P(), T = B.tombSet, R = exRand('nail-yin-bg'), L = [[48, 130, dim ? 34 : 70], [296, 130, dim ? 34 : 70]], lm = T.glow(L);
+    T.hall(g, L);
     // 牆上的青銅饕餮臉
-    { const x0 = 112, y0 = 30; g.save(); g.globalAlpha = 0.55; for (let y = 24; y < 84; y++) for (let x = 104; x < 181; x++) { const d = Math.max(Math.abs(x - 142) / 38, Math.abs(y - 54) / 30); if (d < 1 && (1 - d) * 26 > BY[y & 3][x & 3]) dot(g, x, y, '#0c0607'); } g.restore();
-      TAOTIE.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { const x = x0 + i * 2, y = y0 + j * 2, up = !TAOTIE[j - 1] || TAOTIE[j - 1][i] === '.', dn = !TAOTIE[j + 1] || TAOTIE[j + 1][i] === '.', v = 2.2 - i * 0.03 + (R() - 0.5) * 0.8; if (r[i] === 'O') { rr(g, x, y, 2, 2, dim ? '#2c6352' : '#6cffa8'); continue; } rr(g, x + 1, y + 2, 2, 1, '#060304'); for (let a = 0; a < 2; a++) { dot(g, x + a, y, flat(VERD, v + (up ? 1.4 : 0))); dot(g, x + a, y + 1, flat(VERD, v - (dn ? 1.3 : 0.2))); } } }); }
-    // 兩根殿柱、斷掉的旗桿、蜘蛛網
-    B.column(g, 16, 18, 142, 16, '#5c1e1a', { dragon: '#8c6828', stone: '#544a42' }); B.column(g, 286, 18, 142, 16, '#5c1e1a', { dragon: '#8c6828', stone: '#544a42' });
-    g.save(); g.globalAlpha = 0.3; for (const [x, y, s] of [[34, 20, 1], [284, 20, -1]]) for (let k = 0; k < 5; k++) { line(x, y, x + s * (8 + k * 6), y + 30 - k * 6, (a, b, i) => { if (i % 2) dot(g, a, b, '#b8b0a8'); }); if (k) line(x + s * (4 + k * 3), y + 15 - k * 3, x + s * (1 + k * 3), y + 18 - k * 3 + 4, (a, b) => dot(g, a, b, '#b8b0a8')); } g.restore();
-    // 地面
-    B.ditherGrad(g, 140, 180, ['#1a1413', '#14100f', '#0c0a09']); B.paving(g, 141, '#1e1816', { hz: 92, rowH: 16, tileW: 60, line: '#0a0706', hi: '#2c2420', seed: 12, moss: '#1e3420' });
-    // 巨棺的背面：石臺、棺身、棺蓋、銅箍；尾端緊挨著石柱
-    B.bricks(g, 66, 134, 212, 146, '#443a32', { bw: 16, bh: 6, seed: 5 }); rr(g, 64, 133, 150, 1, '#7a6a58'); rr(g, 66, 146, 146, 1, '#080505');
-    for (let y = 92; y < 133; y++) for (let x = 76; x < 206; x++) {
-      const lid = y < 105, a = lid ? 74 + (y < 95 ? (95 - y) : 0) : 78, b = lid ? 208 - (y < 95 ? (95 - y) : 0) : 204; if (x < a || x >= b) continue;
-      let v = lid ? 3.5 - (y - 92) * 0.18 : 2.5 - (y - 105) * 0.045; v += (B.vnoise(x * 0.09, y * 0.22, 5) - 0.5) * 2 - (x - 140) * 0.006; if (y === 92) v = 5; if (y === 104 || y === 105) v = 0.3;
-      if (!lid) { const q = (x - 78) % 21, r = y - 110; if (r >= 0 && r < 17 && q > 3 && q < 18) { if (q === 4 || q === 17 || r === 0 || r === 16) v -= 1.5; else if ((q === 7 || q === 14 || r === 4 || r === 12) && q > 6 && q < 15 && r > 3 && r < 13) v += 1.1; } }
-      dot(g, x, y, tone(VERD, v, x, y));
-    }
-    for (const x of [82, 118, 156, 194]) { rr(g, x, 92, 6, 41, '#4a3414'); rr(g, x, 92, 5, 41, '#8c6a2e'); rr(g, x, 92, 1, 41, '#d0a452'); for (let y = 96; y < 132; y += 7) { rr(g, x + 2, y, 2, 2, '#e0bc6c'); dot(g, x + 3, y + 1, '#3a2810'); } }
-    // 拖痕：石臺從左邊一路磨過來
-    for (const [y, a, b] of [[149, 20, 188], [152, 8, 196], [156, 26, 176]]) for (let x = a; x < b; x++) if (B.hash(x >> 2, y, 5) > 0.24) { dot(g, x, y, '#3a302a'); dot(g, x, y + 1, '#0a0706'); }
-    // 牆角堆著的陪葬
-    BGX.chest(g, 40, 150, '#5a3a1c'); for (const [x, y, w] of [[272, 158, 9], [284, 163, 7], [58, 160, 6]]) { rr(g, x, y, w, 1, '#c8bca0'); dot(g, x - 1, y - 1, '#e4dcc4'); dot(g, x + w, y + 1, '#a09478'); rr(g, x, y + 1, w, 1, '#0a0706'); }
-    // 兩盆綠火（畫火在 live）
-    for (const x of [48, 296]) { B.ditherGlow(g, x, 122, dim ? 13 : 30, '#24c068', dim ? 0.2 : 0.42); const c = '#4c4034'; rr(g, x - 7, 141, 15, 4, B.shade(c, -0.5)); rr(g, x - 8, 140, 17, 2, c); rr(g, x - 8, 140, 9, 1, B.shade(c, 0.35)); rr(g, x - 5, 144, 11, 2, c); for (const d of [-6, 0, 5]) rr(g, x + d, 145, 2, 7, B.shade(c, -0.3)); rr(g, x - 1, 142, 3, 1, '#b08a3c'); }
+    { const x0 = 112, y0 = 38; g.save(); g.globalAlpha = 0.6; for (let y = 30; y < 92; y++) for (let x = 102; x < 183; x++) { const d = Math.max(Math.abs(x - 142) / 40, Math.abs(y - 61) / 31); if (d < 1 && (1 - d) * 26 > BY[y & 3][x & 3]) dot(g, x, y, '#0c0607'); } g.restore();
+      TAOTIE.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { const x = x0 + i * 2, y = y0 + j * 2, up = !TAOTIE[j - 1] || TAOTIE[j - 1][i] === '.', dn = !TAOTIE[j + 1] || TAOTIE[j + 1][i] === '.', v = 2.2 - i * 0.03 + (B.vnoise(i * 0.4, j * 0.4, 5) - 0.5) * 2.6; if (r[i] === 'O') { rr(g, x, y, 2, 2, dim ? '#2c6352' : '#6cffa8'); continue; } rr(g, x + 1, y + 2, 2, 1, '#060304'); for (let a = 0; a < 2; a++) { dot(g, x + a, y, tone(VERD, v + (up ? 1.4 : 0), x + a, y)); dot(g, x + a, y + 1, tone(VERD, v - (dn ? 1.3 : 0.2), x + a, y + 1)); } } }); }
+    T.beam(g); T.floor(g, 143, lm);
+    // 兩根盤龍柱、蜘蛛網
+    for (const x of [22, 300]) T.column(g, x, 24, 142, 17, lm, x);
+    g.save(); g.globalAlpha = 0.34; for (const [x, y, s] of [[32, 30, 1], [290, 30, -1]]) for (let k = 0; k < 5; k++) { line(x, y, x + s * (8 + k * 6), y + 30 - k * 6, (a, b, i) => { if (i % 2) dot(g, a, b, '#b8b0a8'); }); if (k) line(x + s * (4 + k * 3), y + 15 - k * 3, x + s * (1 + k * 3), y + 18 - k * 3 + 4, (a, b) => dot(g, a, b, '#b8b0a8')); } g.restore();
+    // 巨棺的背面：石臺、棺身、銅箍；尾端緊挨著石柱，石臺從左邊一路磨過來，地上留著拖痕
+    T.steps(g, [[68, 214, 134, 5], [58, 222, 141, 6]], lm); T.coffin(g, 141, 134, { s: 1.32, back: true });
+    for (const [y, a, b] of [[151, 6, 190], [155, 14, 206], [160, 4, 182]]) for (let x = a; x < b; x++) if (B.hash(x >> 2, y, 5) > 0.24) { dot(g, x, y, '#5a5466'); dot(g, x, y + 1, '#100f16'); }
+    // 牆角堆著的陪葬、散在地上的骨頭
+    T.gold(g, 78, 152, 20, 6, 5, lm); T.chest(g, 66, 153, 0.95, true, 7, lm); T.chest(g, 8, 152, 1, false, 4, lm); T.chest(g, 318, 152, 1, true, 10, lm);
+    for (const [x, y, w] of [[274, 164, 9], [286, 169, 7], [98, 168, 8]]) { rr(g, x, y, w, 1, '#c8bca0'); dot(g, x - 1, y - 1, '#e4dcc4'); dot(g, x + w, y + 1, '#a09478'); rr(g, x, y + 1, w, 1, '#0a0706'); }
+    // 兩座銅鼎（綠火在 live 裡畫）
+    for (const x of [48, 296]) { B.ditherGlow(g, x, 128, dim ? 14 : 30, '#40e884', dim ? 0.22 : 0.42); T.bowl(g, x, 155, 0.95, ['#170d08', '#38240f', '#61421c', '#8f6830', '#c09a50', '#f0d890'], x); }
+    for (let i = 0; i < 40; i++) { const x = R0(R() * 320), y = 146 + R0(R() * 33); if (R() < 0.5) dot(g, x, y, '#74cc94'); else dot(g, x, y, '#2b2933'); }   // 地上的銅綠、碎漆
+    B.haze(g, 146, 168, '#4c9c78', dim ? 0.08 : 0.16, { seed: 5 });
   };
   nail('g6', { boss: 'zombieking', face: [230, 60, 22, 46], top: 22, lift: 18, tilt: -15,
     look: /往青銅巨棺的後面看去/, wipe: /把青苔一把一把抹掉/, push: /把它從棺材邊推開/, sink: /石柱離開棺材，一寸一寸沉回地裡/, after: /四周的綠火暗了下去/,
@@ -2084,7 +2045,9 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
   const rope = (g, y, w, slope = 0, th = 3, cx = CX) => { for (let i = 0; i < w; i++) { const u = i / (w - 1) * 2 - 1, yy = R0(y + (1 - u * u) * 2 + slope * u); for (let k = 0; k < th; k++) dot(g, cx - (w >> 1) + i, yy + k, flat(ROPE, 2.5 - u * 0.9 + (k === 0 ? 0.9 : k === th - 1 ? -1.4 : 0) + ((i + k * 2) % 4 < 1 ? -1.3 : 0))); dot(g, cx - (w >> 1) + i, yy + th, FOXS[0]); } };
   const bell = (g, x, y) => { rr(g, x + 1, y - 2, 1, 2, ROPE[2]); rr(g, x, y, 3, 1, GOLD[4]); rr(g, x - 1, y + 1, 5, 2, GOLD[3]); dot(g, x - 1, y + 1, GOLD[5]); dot(g, x + 3, y + 2, GOLD[1]); rr(g, x, y + 3, 3, 1, GOLD[2]); dot(g, x + 1, y + 3, GOLD[0]); };
   const wish = (g, x, y, d = 0) => { rr(g, x + 3, y - 3, 1, 3, ROPE[2]); rr(g, x + 1, y - 1, 5, 1, '#e0b888'); rr(g, x, y, 7, 7, d ? '#a87a4c' : '#c89a68'); rr(g, x, y, 1, 7, '#ecca9c'); rr(g, x + 6, y + 1, 1, 6, '#6c4828'); rr(g, x, y + 7, 7, 1, '#3c2414'); rr(g, x + 2, y + 2, 3, 1, '#4a2c1c'); rr(g, x + 3, y + 2, 1, 4, '#4a2c1c'); dot(g, x + 1, y + 4, '#4a2c1c'); dot(g, x + 5, y + 4, '#4a2c1c'); };
-  const foxShaft = (g) => {
+  // 冬天（win）的雪：顏色跟 art-04 的青丘祭壇同一套，雪往上堆、不蓋掉底下的東西
+  const FS = () => P().foxSet, SN5 = (win) => (win ? FS().snow.f5 : null);
+  const foxShaft = (g, win) => {
     const R = exRand('nail-qiu'), face = NAILS.f5.face, B = P();
     // 六角柱：看得到三個面，左面受光
     for (let y = 56; y < FOOT + DEEP; y++) {
@@ -2112,7 +2075,7 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d < 8.6) dot(g, CX + x, 45 + y, d > 7.4 ? GOLD[x + y < 0 ? 4 : 1] : tone(['#8c6c8c', '#c8a8a8', '#ecd8b4', '#fff4d0'], 2.6 - (x + y) * 0.12, x + 40, y + 40)); }
     stamp(g, FOXFACE, CX - 5, 41, FOXS, { r: '#d8402e', b: '#2a1438', k: '#1a0c1c' });
     // 柱頭
-    petals(g, 53, 4, 13, 18, 7, true, FOXS); for (let i = 0; i < 38; i++) dot(g, CX - 19 + i, 57, i % 5 === 2 ? GOLD[i < 22 ? 5 : 2] : GOLD[i < 22 ? 3 : 1]); rr(g, CX - 16, 58, 32, 1, FOXS[0]);
+    petals(g, 53, 4, 13, 18, 7, true, FOXS); for (let i = 0; i < 38; i++) dot(g, CX - 19 + i, 57, i % 5 === 2 ? GOLD[i < 22 ? 5 : 2] : GOLD[i < 22 ? 3 : 1]); rr(g, CX - 16, 58, 32, 1, FOXS[0]); if (win) { const sn = SN5(win); FS().snowLip(g, CX - 19, CX + 19, 57, sn, 3, (x) => Math.abs(x - CX) < 9); FS().icicles(g, CX - 18, CX + 17, () => 58, sn, { seed: 9, p: 0.3, len: 3 }); }   // 蓮瓣兩邊的雪和冰柱
     // 碑心「青丘」
     plate(g, face, GOLD, ['#2a0608', '#5c1214', '#8e2822']);
     const C = { hi: '#ffffff', hi2: '#d4f0ff', lo: '#8cccf4', lo2: '#5a98e0', worn: '#a06a86', dark: '#210306', rim: '#b04a40', halo: ['#7c2230', '#6a181c'] };
@@ -2125,57 +2088,65 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     for (const [x, y, n] of [[CX - 17, 121, 13], [CX + 15, 128, 11], [CX - 3, 138, 7]]) for (let k = 0; k < n; k++) dot(g, x + (k > n - 4 ? (k % 2) : 0), y + k, ROPE[k % 3 ? 2 : 1]);
     wish(g, CX - 21, 131); wish(g, CX + 14, 122, 1); bell(g, CX + 5, 130); bell(g, CX - 9, 123);
   };
-  const foxBase = (g) => {
-    shadow(g, 28, 162);
+  const foxBase = (g, win) => {
+    shadow(g, 28, 162, win ? 0.34 : 0.6);
     ring(g, true, ['#2a1a4a', '#5c4494', '#b890ff', '#f4e8ff'], 32, 159);
     slab(g, 150, 38, 6, FOXS); slab(g, 151, 38, 2.4, FOXS); petals(g, 152, 5, 19, 16, 7, true, FOXS); for (let i = 0; i < 34; i++) dot(g, CX - 17 + i, 157, GOLD[i < 4 ? 3 : i < 13 ? 4 : i < 22 ? 2 : 1]);
     slab(g, 158, 44, 6, FOXS); for (let y = 159; y < 163; y++) slab(g, y, 44, 3 - (y - 159) * 0.5, FOXS); slab(g, 163, 44, 0, FOXS);
     for (let x = CX - 19; x < CX + 18; x += 7) { rr(g, x, 160, 4, 1, FOXS[1]); dot(g, x + 1, 161, FOXS[5]); }
     g.save(); try { g.globalAlpha = 0.45; rr(g, CX - 16, 149, 32, 1, '#08040e'); } finally { g.restore(); }
+    if (win) { const sn = SN5(win); FS().snowLip(g, CX - 22, CX + 22, 158, sn, 5, (x) => Math.abs(x - CX) < 13); FS().snowLip(g, CX - 19, CX + 19, 150, sn, 8, (x) => Math.abs(x - CX) < 16); FS().icicles(g, CX - 21, CX + 20, () => 159, sn, { seed: 4, p: 0.24, len: 2, skip: (x) => Math.abs(x - CX) < 12 }); }   // 石座兩邊積著雪，中間被柱子裡的狐火烘乾了
     ring(g, false, ['#2a1a4a', '#5c4494', '#b890ff', '#f4e8ff'], 32, 159);
   };
   // 樹根：圓的，上面被狐尾磨得發亮
   const root = (g, pts, w0, w1, lit = 0.5) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let at = 0;
     for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.ceil(seg[i - 1] * 1.5); for (let k = 0; k <= n; k++) { const s = (at + seg[i - 1] * k / n) / L, r = (w0 + (w1 - w0) * s) / 2, x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) { if (dx * dx + dy * dy > r * r) continue; const X = R0(x + dx), Y = R0(y + dy), v = 2.2 - (dy + dx * 0.45) / Math.max(1, r) * 1.7 + (P().vnoise((X + Y) * 0.35, (Y - X) * 0.12, 9) - 0.5) * 1.8; dot(g, X, Y, flat(['#140c12', '#2a1a1e', '#4a2f2c', '#6e4a3e', '#96705a', '#c8a488'], v + (dy < -r * 0.5 ? lit : 0))); } } at += seg[i - 1]; } };
+  const snowRoot = (g, sn, pts, w0, w1, lit) => FS().capped(g, sn, { x0: 200, y0: 120, d: 2.4, seed: pts[0][0] }, (c) => root(c, pts, w0, w1, lit));   // 冬天：每一條樹根自己積自己的雪
   const LANTERN = [[172, 38], [201, 27], [214, 58], [280, 52], [307, 36], [142, 26]];
-  const foxBack = (g) => {
-    const B = P(), R = exRand('nail-qiu-bg');
+  const foxBack = (g, win) => {
+    const B = P(), R = exRand('nail-qiu-bg'), sn = SN5(win), F = FS();
     B.ditherGrad(g, 0, 138, ['#0e0620', '#201242', '#38205e', '#523274']);
     B.milkyWay(g, R, 0, 20, 220, 70, 20, '#6a4ca4', '#e8d8ff'); B.stars(g, R, 90, 110, '#e8d8ff', '#ffe8c0');
-    B.peaks(g, R, 134, 26, '#201438', { lit: '#3e2a62', dark: '#120a24', mist: '#8e6eb4', mistH: 14, mistA: 0.36, count: 4 });
+    B.peaks(g, R, 134, 26, '#201438', { lit: '#3e2a62', dark: '#120a24', mist: '#8e6eb4', mistH: 14, mistA: 0.36, count: 4, snow: sn && '#7a68a8' });
     B.cloudSea(g, R, 140, 16, '#644888', '#3c285a', '#201438');
-    B.ground(g, 140, '#261e38', '#382e4e', R, 90, 'stone');
-    // 遠遠近近的老石柱，柱頭點著狐火
-    for (const [x, y, h] of [[26, 146, 34], [62, 143, 22], [98, 145, 28], [138, 143, 18]]) { B.column(g, x - 3, y - h, y, 7, '#5c5674', { dragon: '#8c84a8', stone: '#746c90' }); rr(g, x - 3, y - h + 6, 7, 2, '#a83430'); B.ditherGlow(g, x, y - h - 3, 9, '#9ce0ff', 0.36); rr(g, x - 1, y - h - 4, 2, 3, '#d8f4ff'); }
-    B.stoneLantern(g, 160, 154, '#6a6284');
+    // 祭壇的石板一圈一圈鋪到這一頭，圓心在畫面左邊外面；遠遠近近幾根老石柱，柱頭點著狐火
+    F.terrace(g, -52, 0, sn);
+    for (const [x, y, h] of [[28, 152, 36], [66, 147, 24], [104, 150, 30], [140, 146, 20]]) F.pillar(g, x, y, h, sn);
+    F.capped(g, sn, { x0: 157, x1: 172, y0: 132, d: 2, seed: 6 }, (c) => B.stoneLantern(c, 164, 156, '#7a7294'));
     // 神木：粗壯的樹幹佔住右邊，樹冠蓋到頭頂
     const bark = ['#120a12', '#26161c', '#402728', '#5e3e36', '#80594a', '#a87e66'];
-    for (let y = 0; y < 158; y++) { const k = y / 158, l = R0(279 - Math.pow(k, 5) * 26 + Math.sin(y * 0.06) * 3), r = 320; for (let x = l; x < r; x++) { const u = (x - l) / 44; let v = 3.2 - u * 2.2 + Math.sin((x + Math.sin(y * 0.05) * 5) * 0.9) * 0.9 + (B.vnoise(x * 0.3, y * 0.07, 7) - 0.5) * 2.4; if (x === l) v = 4.6; dot(g, x, y, tone(bark, v, x, y)); } }
-    rr(g, 276, 104, 44, 5, '#a83430'); rr(g, 276, 104, 44, 1, '#e87860'); rr(g, 276, 108, 44, 1, '#541412'); for (const x of [284, 298, 311]) for (let k = 0; k < 9; k++) rr(g, x + (k > 3 ? (k % 4 < 2 ? 1 : 0) : 0), 109 + k, 4, 1, k % 3 ? '#e8e0f0' : '#b0a4c4');
-    B.limb(g, [[290, 40], [256, 22], [204, 12], [150, 8]], 9, 3, '#4a302c'); B.limb(g, [[236, 18], [214, 30]], 3, 1, '#4a302c');
-    B.foliage(g, [[134, 6, 26, 10], [170, 2, 30, 12], [206, 6, 28, 11], [246, 0, 34, 14], [288, 8, 36, 17], [312, 20, 20, 13]], ['#101f2c', '#18323a', '#24484a', '#38685c', '#5a8c74'], 3);
-    B.foliage(g, [[150, 0, 24, 8], [190, -2, 26, 10], [230, 0, 26, 9], [272, 0, 30, 13], [306, 6, 24, 12]], ['#152a34', '#204244', '#2e5c52', '#4a8068', '#80b08c'], 5);
+    for (let y = 0; y < 158; y++) { const k = y / 158, l = R0(279 - Math.pow(k, 5) * 26 + Math.sin(y * 0.06) * 3 + (B.vnoise(y * 0.16, 2, 6) - 0.5) * 4), r = 320; for (let x = l; x < r; x++) { const u = (x - l) / 44, w = (x + Math.sin(y * 0.05) * 5 + B.vnoise(x * 0.08, y * 0.045, 3) * 9) / 6.2, f = w - Math.floor(w); let v = 3.4 - u * 2.3 + (f < 0.16 ? -2.1 : f < 0.34 ? 0.9 : f > 0.8 ? -0.7 : 0.1) + (B.vnoise(x * 0.3, y * 0.07, 7) - 0.5) * 2; if (x === l) v = 4.6; const kn = Math.hypot((x - 301) / 7, (y - 72) / 10); if (kn < 1) v = kn < 0.55 ? 0.3 : kn < 0.8 ? 1 : 3.9 - u; dot(g, x, y, tone(bark, v, x, y)); } }
+    // 冬天：雪一塊一塊黏在樹幹迎風的那一面，樹皮的縫裡也卡著一點
+    if (sn) for (let y = 14; y < 156; y++) { const l = R0(279 - Math.pow(y / 158, 5) * 26 + Math.sin(y * 0.06) * 3 + (B.vnoise(y * 0.16, 2, 6) - 0.5) * 4), n = R0((B.vnoise(y * 0.055, 1, 31) - 0.4) * 16 + (B.vnoise(y * 0.36, 2, 31) - 0.5) * 3); for (let k = 0; k < n; k++) dot(g, l + k, y, k === n - 1 ? sn[1] : k < n * 0.5 ? sn[4] : sn[3]); }
+    // 樹幹上綁了好幾圈的紅繩，垂著白紙條
+    for (const [y, d] of [[101, 3], [106, 4], [112, 3]]) for (let x = 272; x < 320; x++) { const l = 279 - Math.pow(y / 158, 5) * 26 + Math.sin(y * 0.06) * 3 - 1, u = (x - l) / (320 - l); if (u < 0) continue; const Y = R0(y + Math.sin(u * 2.4) * d); dot(g, x, Y, u < 0.2 ? '#f4705c' : (x + Y) % 4 < 1 ? '#8c2024' : '#cc3834'); dot(g, x, Y + 1, (x + Y) % 4 < 1 ? '#6c1820' : '#a83430'); dot(g, x, Y + 2, '#541412'); if (sn && B.vnoise(x * 0.22, y, 7) > 0.52) { dot(g, x, Y, sn[3]); dot(g, x, Y - 1, sn[4]); } }
+    for (const x of [283, 297, 311]) for (let k = 0; k < 10; k++) { const s = k > 3 ? (k % 4 < 2 ? 1 : 0) : 0; rr(g, x + s, 117 + k, 4, 1, k % 3 ? '#f0e8f8' : '#b0a4c4'); dot(g, x + s + 3, 117 + k, '#b8a8d0'); }
+    F.capped(g, sn, { x0: 150, x1: 286, d: 2, seed: 3 }, (c) => { B.limb(c, [[290, 40], [256, 22], [204, 12], [150, 8]], 9, 3, '#4a302c'); B.limb(c, [[236, 18], [214, 30]], 3, 1, '#4a302c'); });
+    F.leafSnow(g, [[134, 6, 26, 10], [170, 2, 30, 12], [206, 6, 28, 11], [246, 0, 34, 14], [288, 8, 36, 17], [312, 20, 20, 13]], ['#101f2c', '#18323a', '#24484a', '#38685c', '#5a8c74'], 3, sn);
+    F.leafSnow(g, [[150, 0, 24, 8], [190, -2, 26, 10], [230, 0, 26, 9], [272, 0, 30, 13], [306, 6, 24, 12]], ['#152a34', '#204244', '#2e5c52', '#4a8068', '#80b08c'], 5, sn);
     // 後面的樹根
-    root(g, [[288, 138], [262, 143], [236, 146], [208, 150]], 10, 4, 0.3); root(g, [[300, 150], [276, 156], [262, 152]], 12, 6, 0.2);
-    for (let i = 0; i < 26; i++) { const x = R0(R() * 260), y = 146 + R0(R() * 30); rr(g, x, y - 2, 1, 2, '#3e5c50'); dot(g, x + 1, y - 1, '#2c443e'); }
+    snowRoot(g, sn, [[288, 138], [262, 143], [236, 146], [208, 150]], 10, 4, 0.3); snowRoot(g, sn, [[300, 150], [276, 156], [262, 152]], 12, 6, 0.2);
   };
-  nail('f5', { boss: 'blackfox', face: [230, 63, 22, 46], top: 22, lift: 18, tilt: -13,
+  nail('f5', { boss: 'blackfox', snowy: true, face: [230, 63, 22, 46], top: 22, lift: 18, tilt: -13,
     look: /往神木的樹根底下看去/, wipe: /把紅繩一圈一圈解開/, push: /把它扶正，再壓回樹根底下/, sink: /石柱順著樹根的縫，一寸一寸沉回地裡/, after: /神木上的燈籠晃了一下/, afterDur: 2,
-    shaft: foxShaft, base: foxBase, back: foxBack, bits: ['#a84a3e', '#d2806a', '#702622'], dust: ['#8a7ea4', '#5a4e78', '#4a3a34'],
-    front: (g) => { root(g, [[320, 160], [286, 163], [262, 160], [240, 163], [214, 170]], 13, 4, 0.9); root(g, [[277, 152], [262, 153], [252, 158]], 7, 3, 0.7); root(g, [[212, 158], [220, 156], [228, 158]], 3, 5, 0.8); for (const [x, y] of [[286, 158], [250, 157], [232, 160]]) rr(g, x, y, 5, 1, '#f0d8c0');
+    shaft: foxShaft, base: foxBase, back: foxBack, bits: ['#a84a3e', '#d2806a', '#702622'], get dust() { return winter() ? ['#f0ecff', '#c4bae4', '#8a7ea4'] : ['#8a7ea4', '#5a4e78', '#4a3a34']; },   // 壓到底揚起來的灰，冬天是雪
+    front: (g, win) => { const sn = SN5(win); snowRoot(g, sn, [[320, 160], [286, 163], [262, 160], [240, 163], [214, 170]], 13, 4, 0.9); snowRoot(g, sn, [[277, 152], [262, 153], [252, 158]], 7, 3, 0.7); snowRoot(g, sn, [[212, 158], [220, 156], [228, 158]], 3, 5, 0.8); if (!sn) for (const [x, y] of [[286, 158], [250, 157], [232, 160]]) rr(g, x, y, 5, 1, '#f0d8c0');
       // 兩隻小石狐：一隻坐在石墩上，一隻坐在樹根上
       const L = CX - 44, Rx = CX + 27; for (let i = -1; i < 14; i++) dot(g, Rx + i, 158, '#1a0e14');
-      stamp(g, FOXSIT, L, 149, FOXS, { r: '#d8402e', b: '#2a1438', k: '#1a0c1c' }); stamp(g, FOXSIT.map((r) => r.split('').reverse().join('')), Rx, 142, FOXS.map((c) => P().shade(c, -0.16)), { r: '#c83828', b: '#2a1438', k: '#1a0c1c' });
-      rr(g, L - 1, 165, 14, 1, FOXS[5]); rr(g, L - 1, 166, 14, 3, FOXS[3]); rr(g, L - 1, 169, 14, 1, FOXS[0]); },
+      // 冬天：左邊那一隻頭上的狐火把腳邊的雪烤化了，露出一圈石板，才不會白的疊在白的上面
+      if (sn) for (let y = 158; y < 174; y++) for (let x = L - 12; x < L + 25; x++) { const N = P().vnoise, q = Math.hypot((x + 0.5 - L - 6) / 15, (y + 0.5 - 166) / 5.6) + (N(x * 0.22, y * 0.4, 13) - 0.5) * 0.5; if (q < 1) dot(g, x, y, q > 0.86 ? sn[1] : flat(['#1c142c', '#2a203e', '#3a2e50', '#4b3e62'], 1.4 + (N(x * 0.2, y * 0.5, 14) - 0.5) * 3)); }
+      FS().capped(g, sn, { x0: L, x1: L + 12, y0: 140, d: 1.4, seed: 5 }, (c) => stamp(c, FOXSIT, L, 149, sn ? FOXS.map((k) => P().shade(k, -0.24)) : FOXS, { r: '#d8402e', b: '#2a1438', k: '#1a0c1c' })); FS().capped(g, sn, { x0: Rx, x1: Rx + 12, y0: 134, d: 1.4, seed: 6 }, (c) => stamp(c, FOXSIT.map((r) => r.split('').reverse().join('')), Rx, 142, FOXS.map((c) => P().shade(c, sn ? -0.3 : -0.16)), { r: '#c83828', b: '#2a1438', k: '#1a0c1c' }));
+      rr(g, L - 1, 165, 14, 1, FOXS[5]); rr(g, L - 1, 166, 14, 3, FOXS[3]); rr(g, L - 1, 169, 14, 1, FOXS[0]); if (sn) { FS().snowLip(g, L - 1, L + 13, 165, sn, 9, (x) => x > L + 1 && x < L + 11); FS().icicles(g, L - 1, L + 12, () => 166, sn, { seed: 7, p: 0.3, len: 2 }); } },
     cover: (g) => { const [fx, fy, fw, fh] = NAILS.f5.face; rr(g, fx, fy, fw, fh, '#2a0a0c'); for (let i = 0; i < 12; i++) rope(g, fy - 3 + i * 4, 32, i % 2 ? 1.4 : -1.2); for (let i = 0; i < 7; i++) rope(g, fy - 4 + i * 7, 32, i % 2 ? 5 : -5); wish(g, fx + 2, fy + 12); wish(g, fx + 12, fy + 26, 1); bell(g, fx + 15, fy + 9); bell(g, fx + 5, fy + 32); },
     lamps: () => LANTERN.map(([x, y]) => ({ x, y, c: '#ff8060', r: 9 })),
     live: (g, t, q, layer) => {
-      const a = q.after > 0 && q.after < 1 ? 7 * (1 - q.after) * Math.sin(q.after * 16) : 0;
-      if (!layer) { for (const [i, [x, y]] of LANTERN.entries()) { const dx = R0(a * (0.8 + (i % 3) * 0.2) + Math.sin(t * 1.1 + i * 2) * 0.7); line(x, 4, x + dx, y - 5, (X, Y) => dot(g, X, Y, '#7a2a26')); P().lantern(g, x + dx, y, '#f05a40', true); } return; }
+      const win = winter(), a = q.after > 0 && q.after < 1 ? 7 * (1 - q.after) * Math.sin(q.after * 16) : 0;
+      if (!layer) { for (const [i, [x, y]] of LANTERN.entries()) { const dx = R0(a * (0.8 + (i % 3) * 0.2) + Math.sin(t * 1.1 + i * 2) * 0.7); line(x, 4, x + dx, y - 5, (X, Y) => dot(g, X, Y, '#7a2a26')); P().lantern(g, x + dx, y, '#f05a40', true); if (win) { rr(g, x + dx - 2, y - 5, 5, 1, '#d0c8ea'); rr(g, x + dx - 1, y - 6, 1, 1, '#e8e2fa'); rr(g, x + dx + 1, y - 6, 1, 1, '#e8e2fa'); } } return; }   // 冬天燈頂壓著一點雪
       for (const [x, d, y0] of [[CX - 40, 0, 145], [CX + 35, 2, 138]]) { const n = Math.floor(t * 8 + d) % 4, y = y0 + R0(Math.sin(t * 2 + d)); P().ditherGlow(g, x, y - 3, 8, '#8cd4ff', 0.34); rr(g, x - 1, y - 4, 3, 5, '#5cacf0'); rr(g, x, y - 6 - (n & 1), 1, 6, '#b4e4ff'); rr(g, x, y - 2, 1, 2, '#ffffff'); }
-      for (let i = 0; i < 7; i++) { const ph = (t * 0.09 + i / 7) % 1, x = 30 + (i * 47) % 270 + Math.sin(t + i) * 8, y = 150 - ph * 90; g.save(); g.globalAlpha = Math.sin(ph * Math.PI) * 0.7; dot(g, R0(x), R0(y), '#ffe0a8'); g.restore(); }
+      if (win) for (let i = 0; i < 16; i++) { const ph = (t * (0.07 + (i % 4) * 0.012) + i * 0.377) % 1, x = (i * 83) % 320 + Math.sin(t * 0.9 + i * 2) * 5 - ph * 14; g.save(); g.globalAlpha = Math.min(1, ph * 8, (1 - ph) * 6) * 0.85; dot(g, R0(x), R0(6 + ph * 160), i % 3 ? '#d8d2f0' : '#ffffff'); g.restore(); }   // 冬天飄的是雪
+      else for (let i = 0; i < 7; i++) { const ph = (t * 0.09 + i / 7) % 1, x = 30 + (i * 47) % 270 + Math.sin(t + i) * 8, y = 150 - ph * 90; g.save(); g.globalAlpha = Math.sin(ph * Math.PI) * 0.7; dot(g, R0(x), R0(y), '#ffe0a8'); g.restore(); }
     },
-    seam: (g) => { for (let y = 0; y < 180; y++) { const a = R0(9 + Math.sin(y * 0.05) * 3 - Math.pow(y / 180, 6) * 8), b = R0(47 + Math.sin(y * 0.043 + 2) * 3 + Math.pow(y / 180, 6) * 8); for (let x = a; x < b; x++) { const u = (x - a) / (b - a); let v = 2.6 - u * 2 + Math.sin((x + Math.sin(y * 0.06) * 4) * 0.8) * 0.9 + (P().vnoise(x * 0.3, y * 0.06, 3) - 0.5) * 2; if (x === a) v = 3.6; if (x === b - 1) v = 2.4; dot(g, x, y, tone(['#08050c', '#160d16', '#2a1a22', '#40292c', '#5c4038'], v, x, y)); } } rr(g, 9, 70, 40, 5, '#7c2422'); rr(g, 9, 70, 40, 1, '#c05444'); rr(g, 9, 74, 40, 1, '#340c0c'); } });
+    seam: (g) => { for (let y = 0; y < 180; y++) { const a = R0(9 + Math.sin(y * 0.05) * 3 - Math.pow(y / 180, 6) * 8), b = R0(47 + Math.sin(y * 0.043 + 2) * 3 + Math.pow(y / 180, 6) * 8); for (let x = a; x < b; x++) { const u = (x - a) / (b - a); let v = 2.6 - u * 2 + Math.sin((x + Math.sin(y * 0.06) * 4) * 0.8) * 0.9 + (P().vnoise(x * 0.3, y * 0.06, 3) - 0.5) * 2; if (x === a) v = 3.6; if (x === b - 1) v = 2.4; dot(g, x, y, tone(['#08050c', '#160d16', '#2a1a22', '#40292c', '#5c4038'], v, x, y)); } } if (winter()) { const sn = SN5(true); for (let y = 0; y < 180; y++) { const a = R0(9 + Math.sin(y * 0.05) * 3 - Math.pow(y / 180, 6) * 8), n = R0((P().vnoise(y * 0.05, 1, 41) - 0.38) * 16 + (P().vnoise(y * 0.34, 2, 41) - 0.5) * 3); for (let k = 0; k < n; k++) dot(g, a + k, y, k === n - 1 ? sn[1] : k < n * 0.5 ? sn[4] : sn[3]); } } rr(g, 9, 70, 40, 5, '#7c2422'); rr(g, 9, 70, 40, 1, '#c05444'); rr(g, 9, 74, 40, 1, '#340c0c'); } });
 
   // ---------- 劍心：倒插在崖邊的石劍 ----------
   const STEEL = ['#080c18', '#172036', '#2a3953', '#465a78', '#6c83a3', '#9cb1cb', '#e0ebf8'], SNOW = ['#7c90ae', '#a4b6d0', '#c8d6e8', '#e6eff8', '#ffffff'], IRONC = ['#0a0c12', '#262c38', '#525c6c', '#98a4b4'];
@@ -2223,25 +2194,29 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
   // 山道上斜插的古劍：[x, 地面 y, 高, 斜多少]
   const OLDSW = [[24, 112, 13, -2], [48, 118, 14, 3], [70, 108, 12, 2], [94, 122, 16, -3], [30, 134, 18, 3], [118, 131, 17, 2], [66, 139, 20, -4], [142, 140, 21, 4], [176, 143, 19, -3]];
   const swordBack = (g) => {
-    const B = P(), R = exRand('nail-jian-bg'), pal = ['#141a28', '#222a3c', '#364056', '#4e5c76', '#6c7e9a', '#a4b8d2'];
+    const B = P(), R = exRand('nail-jian-bg'), pal = ['#0e1424', '#1b263c', '#2c3b56', '#435673', '#647b9b', '#9ab0cb'], SN5 = ['#4a5d80', '#697fa3', '#8fa5c5', '#b4c6dd', '#dce8f6'];
     B.ditherGrad(g, 0, 134, ['#080c1c', '#141e3c', '#24365c', '#4c6892']); B.stars(g, R, 84, 98, '#d4e2ff', '#fff0c8');
     B.cloud(g, 150, 30, 74, 12, '#6c86b0', '#465e86', '#2c4064'); B.cloud(g, 268, 62, 60, 10, '#6c86b0', '#465e86', '#2c4064');
     B.peaks(g, R, 132, 40, '#32486c', { lit: '#5c7ca8', dark: '#1c2c48', snow: '#d0deef', mist: '#b8cae0', mistH: 16, mistA: 0.5, sharp: 1.6, count: 4 });
     B.cloudSea(g, R, 138, 30, '#e4ecf6', '#a4b6d0', '#5a6e92'); B.cloudSea(g, R, 166, 30, '#ccd8ea', '#8296b8', '#425478');
-    // 左邊往上的山道
-    const hill = (x) => 98 + Math.pow(Math.max(0, x) / 178, 1.7) * 44 + (B.vnoise(x * 0.07, 4, 6) - 0.5) * 9;
-    B.crag(g, { x0: 0, x1: 196, y0: 84, y1: 150, pal, seed: 24, cw: 13, ch: 12, snow: '#dce8f4', snowH: 5, inside: (x, y) => y > hill(x) });
-    for (let k = 0; k < 7; k++) { const y = 113 + k * 4.2, x = 40 + Math.sin(k * 0.9) * 26 + k * 9, w = 15 + k * 4; for (let i = 0; i < w; i++) for (let j = 0; j < 5; j++) dot(g, R0(x + i), R0(y + j), j === 4 ? '#4e5c76' : j === 3 ? '#8c9eb8' : i < 2 || i > w - 3 ? '#a4b8d2' : j ? '#c8d6e8' : '#f0f6fe'); }
-    for (const [x, y, h, d] of OLDSW.slice(0, 6)) B.sword(g, x, y, h, x % 3 ? '#8c9cb4' : '#b0c0d6', d);
+    // 左邊往上的山道：積雪的坡，露出幾塊岩頭，中間一階一階的石板
+    const hill = (x) => 98 + Math.pow(Math.max(0, x) / 178, 1.7) * 44 + (B.vnoise(x * 0.07, 4, 6) - 0.5) * 7, mid = (y) => 40 + (y - 98) * 1.5 + Math.sin((y - 98) * 0.13) * 9, wd = (y) => 6 + (y - 98) * 0.2;
+    for (const [x, h, k] of [[10, 30, 0.2], [58, 22, 0.34], [84, 26, 0.28], [124, 18, 0.4]]) B.snowPine(g, x, R0(hill(x)) + 3, h, { seed: x, dim: ['#6c86a8', k] });
+    B.snowfield(g, 84, 152, SN5, { seed: 24, hz: 48, inside: (x, y) => x < 206 && y > hill(x), path: (x, y) => Math.max(0, Math.min(1.1, (1.2 - Math.abs(x - mid(y)) / wd(y)) * 3)) }); for (let x = 0; x < 206; x++) dot(g, x, Math.ceil(hill(x)), '#f0f6fe');
+    for (const [x0, x1, y0, y1, s] of [[0, 44, 118, 138, 24], [84, 142, 118, 136, 9], [150, 200, 130, 146, 5]]) B.crag(g, { x0, x1, y0, y1, pal, seed: s, cw: 10, ch: 9, snow: '#e4eef8', snowH: 3, inside: (x, y) => { const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); return y > y0 + 4 + u * u * 13 + (B.vnoise(x * 0.1, 3, s) - 0.5) * 12 && y < y1 - Math.abs(u) * 5; } });
+    for (let k = 0; k < 13; k++) { const v = k / 12, y = R0(101 + Math.pow(v, 1.15) * 42), w = wd(y); for (let i = -R0(w); i < w; i++) { const x = R0(mid(y) + i), a = B.vnoise(x * 0.16, k * 1.7, 12); if (a < 0.26) continue; dot(g, x, y - 1, SN5[a > 0.55 ? 3 : 4]); for (let j = 0; j < 2 + (v > 0.6 ? 1 : 0); j++) dot(g, x, y + j, tone(pal, 4 - j * 1.1 + (B.hash((x + k * 5) >> 2, k, 3) - 0.5) * 1.6, x, y + j)); dot(g, x, y + 2 + (v > 0.6 ? 1 : 0), SN5[0]); } }
+    // 山道旁的古劍：位置跟 OLDSW 一樣（說完話以後會一把一把亮起來）
+    const old = ([x, y, h, d], i) => { rr(g, x, y, 6, 1, SN5[0]); B.oldSword(g, x, y, h, { a: Math.atan2(d, h), w: h * 0.13, seed: i * 7 + 4, rust: [0.4, 0.6, 0.5, 0.3, 0.7][i % 5], snow: SN5, tassel: i % 3 === 2 ? ['#a83a34', R0(h * 0.44), 1] : i % 3 ? null : ['#5a7494', R0(h * 0.4), 1] }); };
+    OLDSW.slice(0, 6).forEach(old);
     // 崖頂的雪地，右邊就是懸崖
-    const top = paper((c) => { B.bank(c, 140, ['#5c6c88', '#8496b4', '#aabcd4', '#c8d6e8', '#f0f6fe'], { seed: 27, amp: 5, stones: 18 }); }), edge = (y) => R0(283 + (y - 138) * 0.62 + (B.vnoise(y * 0.3, 3, 5) - 0.5) * 9);
-    for (let y = 136; y < 180; y++) { const e = edge(y); g.drawImage(top, 0, y, e, 1, 0, y, e, 1); }
+    const top = paper((c) => { B.snowfield(c, 130, 180, SN5, { seed: 21, hz: 52, inside: (x, y) => y > 141 + (B.vnoise(x * 0.05, 3, 21) - 0.5) * 6 - Math.max(0, 1 - Math.abs(x - 30) / 90) * 5 }); for (const [x, y, w, h] of [[14, 160, 24, 13], [186, 146, 14, 7], [112, 148, 12, 6], [198, 172, 16, 8]]) B.snowRock(c, x, y, w, h, x + 3); }), edge = (y) => R0(283 + (y - 138) * 0.62 + (B.vnoise(y * 0.3, 3, 5) - 0.5) * 9);
+    for (let y = 130; y < 180; y++) { const e = edge(y); g.drawImage(top, 0, y, e, 1, 0, y, e, 1); }
     for (let y = 137; y < 180; y++) { const e = edge(y); for (let x = e; x < 320; x++) { const d = 1 - (x - e) / 46; if (d * 13 > BY[y & 3][x & 3]) dot(g, x, y, d > 0.55 ? '#24344e' : '#3c5070'); } }   // 崖外的雲海壓暗，看得出底下是空的
-    for (let y = 139; y < 180; y++) { const e = edge(y), n = 3 + R0(B.vnoise(y * 0.35, 6, 2) * 5); rr(g, e - 3, y, 3, 1, '#ffffff'); for (let k = 0; k < n; k++) dot(g, e + k, y, pal[k < 1 ? 4 : k < 3 ? 2 : 0]); if (y % 5 === 0) rr(g, e - 5, y, 3, 1, '#a4b8d2'); }   // 崖邊：雪簷下面露出一圈石頭，再過去就是雲海
+    for (let y = 139; y < 180; y++) { const e = edge(y), n = 3 + R0(B.vnoise(y * 0.35, 6, 2) * 5); rr(g, e - 3, y, 3, 1, '#ffffff'); for (let k = 0; k < n; k++) dot(g, e + k, y, pal[k < 1 ? 5 : k < 3 ? 3 : 1]); if (y % 5 === 0) rr(g, e - 5, y, 3, 1, '#a4b8d2'); }   // 崖邊：雪簷下面露出一圈石頭，再過去就是雲海
     // 往懸崖那邊裂開的縫
     for (const s of ['ddrrdrrrdrrrdrrrrdrr', 'drrddrrrdrr']) { let a = 262, b = s.length > 12 ? 158 : 152; for (const c of s) { if (c === 'r') a++; else b++; dot(g, a, b, '#26344c'); dot(g, a, b + 1, '#e8f0fa'); } }
-    for (const [x, y, h, d] of OLDSW.slice(6)) { B.sword(g, x, y, h, '#a4b4cc', d); snowOn(g, x - 4, x + 5, y + 1, 2, x); }
-    B.pine(g, 8, 144, 44, '#24424a');
+    OLDSW.slice(6).forEach((s, i) => old(s, i + 6));
+    B.snowPine(g, 8, 146, 58, { seed: 5 });
   };
   nail('j3', { boss: 'swordsoul', face: [230, 66, 22, 44], top: 16, lift: 13, tilt: 16, to: 206, pullBy: -26, haul: -12, dur: 2.2,
     look: /往巨劍後面的崖邊看去/, wipe: /把結在上頭的冰雪拍掉/, push: /拉住這條鐵鍊/, pull: /拉住這條鐵鍊/, sink: /一寸一寸從崖邊拉了回來/, after: /山道上斜插的古劍，齊齊嗡了一聲/, afterDur: 2.4,
@@ -2308,24 +2283,20 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     ring(g, false, ['#4a3a1c', '#96702c', '#f0c860', '#fffbe0'], 35, 160);
   };
   const starBack = (g) => {
-    const B = P(), R = exRand('nail-xing-bg');
-    B.ditherGrad(g, 0, 146, ['#050314', '#120e36', '#261c58', '#3e2e78']);
-    B.milkyWay(g, R, 0, 66, 320, 8, 30, '#7068c8', '#efeaff'); B.milkyWay(g, R, 0, 62, 320, 12, 16, '#8c84dc', '#ffffff'); B.stars(g, R, 150, 128, '#e8e0ff', '#fff0b8');
-    B.peaks(g, R, 142, 24, '#241c4c', { lit: '#44387c', dark: '#141030', mist: '#a6a0d8', mistH: 14, mistA: 0.45, count: 5 });
-    B.cloudSea(g, R, 146, 36, '#dad6ee', '#9894c2', '#4a467a');
-    B.railing(g, 0, 138, 319, 138, '#dcd8ee', { gap: 20, h: 12 });
-    B.terrace(g, 138, '#b6b0d0', { hz: 88, y1: 175, rowH: 16, tileW: 60, seed: 9 });
-    // 大渾天儀：在左邊，靠石柱這一角的底座被震開了
-    for (const s of [-1, 1]) { B.limb(g, [[78 + s * 30, 140], [78 + s * 26, 129], [78 + s * 33, 118], [78 + s * 28, 108]], 6, 3, '#a8803c'); rr(g, 78 + s * 29 - 2, 105, 6, 3, '#f0cc70'); }
-    B.ditherGlow(g, 78, 88, 52, '#ffe898', 0.34); LGX.armillary(g, 78, 88, 40, '#e0bc62');
-    rr(g, 62, 131, 32, 5, '#8a6a34'); rr(g, 62, 131, 32, 1, '#e8c870'); rr(g, 48, 136, 60, 7, '#5c4422'); rr(g, 48, 136, 60, 1, '#d8b458'); rr(g, 48, 142, 60, 1, '#2c1e0e'); for (let x = 52; x < 104; x += 7) { rr(g, x, 138, 4, 1, '#a07c3c'); rr(g, x, 140, 4, 1, '#3a2a14'); }
-    for (let x = 36; x < 122; x++) for (let y = 143; y < 151; y++) { const top = y === 143; dot(g, x, y, top ? '#f4f2ff' : tone(['#5a5688', '#7c78a6', '#9e9ac0', '#c0bcd8'], 2.4 - (x - 36) * 0.012 + (B.vnoise(x * 0.2, y * 0.3, 4) - 0.5) * 1.6 - (y > 148 ? 1 : 0), x, y)); }
-    // 震開的那一角：斷口、翻起來的石板、碎塊，一路裂到石柱腳下
-    for (let y = 136; y < 152; y++) { const e = R0(112 - (y - 136) * 0.9 + (B.vnoise(y * 0.6, 2, 3) - 0.5) * 6); for (let x = e; x < 124; x++) dot(g, x, y, y < 144 ? tone(['#a8a2c6', '#c2bcda', '#dcd8ec'], 1 + B.vnoise(x * 0.3, y * 0.3, 2) * 1.4, x, y) : B.mix('#b6b0d0', '#8c86ae', B.vnoise(x * 0.3, y * 0.4, 8))); rr(g, e - 1, y, 2, 1, '#2c2648'); }
-    B.railing(g, 104, 138, 128, 138, '#dcd8ee', { gap: 20, h: 12 });
-    for (const [x, y, w, h] of [[114, 150, 11, 6], [128, 146, 7, 4], [131, 157, 13, 7], [150, 150, 8, 5], [104, 156, 8, 5], [168, 148, 6, 4], [184, 156, 9, 5]]) { rr(g, x + 1, y + h, w, 1, '#4c4672'); for (let j = 0; j < h; j++) for (let i = 0; i < w - (j ? 0 : 2); i++) dot(g, x + i + (j ? 0 : 1), y + j, flat(CLOUDJ, 4.4 - i * 0.16 - j * 0.35 + (j === 0 ? 1 : 0) - (i > w - 3 ? 1.2 : 0))); }
-    for (const s of ['rrdrrrdrrrrdrrrrdrrrrrdrrrrdrrrrrrdrrrrdrrrrdrrrrrrrdrrrrrrrr', 'rrrdrrrrrrdrrrrrrrrdrrrrrr']) { let a = s.length > 40 ? 122 : 158, b = s.length > 40 ? 149 : 158; for (const c of s) { if (c === 'r') a += 1.55; else b++; dot(g, R0(a), b, '#3c3660'); dot(g, R0(a) + 1, b, '#3c3660'); dot(g, R0(a), b + 1, '#e4e0f4'); } }
-    g.save(); try { g.globalAlpha = 0.6; for (let a = 0; a < 6.28; a += 0.03) rr(g, R0(CX + Math.cos(a) * 62), R0(160 + Math.sin(a) * 12), 1, 1, '#b8882c'); } finally { g.restore(); }   // 台面的金色星盤
+    const B = P(), R = exRand('nail-xing-bg'), AX = 84;   // 渾天儀在畫面的哪裡
+    B.ditherGrad(g, 0, 140, ['#060416', '#0f0c30', '#1c1650', '#2e2468', '#463684']); B.stars(g, R, 130, 116, '#dcd4ff', '#fff0b8');
+    B.galaxy(g, [-10, 70, 330, 4], 30, 128, { seed: 12, pal: ['#1f1a56', '#2e2672', '#443a92', '#6254b2', '#8c7ccc', '#bfaee4', '#f2e8fc'], star: 1.3 });
+    B.range(g, 122, 34, { seed: 9, c: '#3a2f72', lit: '#7264b0', dark: '#1e1848', mist: '#8a80c0', haze: 0.3, foot: 0.7, list: [[30, 24, 32], [138, 26, 32], [186, 40, 44], [228, 24, 40], [300, 32, 38]] });
+    B.cloudSea(g, R, 113, 15, '#b6ace0', '#7c74b6', '#4c448a'); B.cloudSea(g, R, 134, 24, '#8078ba', '#50488e', '#2a245c'); B.cloudSea(g, R, 162, 22, '#6e66aa', '#443c80', '#241e52');
+    B.starTerrace(g, AX); B.arcRail(g, AX);
+    // 圓墩靠石柱這一角被震塌了：先留一份沒有圓墩的台面，再照一條歪歪的斷口把右前角挖掉，露出裡面的粗石頭
+    const bare = paper((c) => c.drawImage(g.canvas, 0, 0)), J = ['#2c284e', '#48426e', '#6a648e', '#908ab0', '#b8b2d2', '#dcd8ee'];
+    B.starPlinth(g, AX); const cut = (y) => AX + 47 - (y - 140) * 1.1 + (B.vnoise(y * 0.5, 2, 3) - 0.5) * 9;
+    for (let y = 137; y < 161; y++) { const e = R0(cut(y)); g.drawImage(bare, e, y, 170 - e, 1, e, y, 170 - e, 1); for (let x = e - 5; x < e; x++) if (y < 158) dot(g, x, y, tone(J, x === e - 5 ? 5.4 : 2.6 - (x - e + 5) * 0.5 + (B.vnoise(x * 0.5, y * 0.5, 8) - 0.5) * 2.4, x, y)); }
+    B.ditherGlow(g, AX, 88, 54, '#ffe4a0', 0.3); B.armilSet(g, 'nx3', AX, 88, 40, { foot: 146 });
+    // 滾下來的碎塊，還有一路裂到石柱腳下的縫
+    for (const s of ['rrdrrrdrrrrdrrrrdrrrrrdrrrrdrrrrrrdrrrrdrrrrdrrrrrrrdrrrrrrrr', 'rrrdrrrrrrdrrrrrrrrdrrrrrr']) { let a = s.length > 40 ? 134 : 164, b = s.length > 40 ? 149 : 158; for (const c of s) { if (c === 'r') a += 1.4; else b++; dot(g, R0(a), b, '#1e1a40'); dot(g, R0(a) + 1, b, '#1e1a40'); dot(g, R0(a), b + 1, '#a8a2d0'); } }
+    for (const [x, y, w, h] of [[126, 156, 9, 6], [139, 154, 13, 8], [154, 151, 8, 5], [148, 162, 10, 6], [168, 156, 9, 5], [186, 160, 7, 4], [132, 164, 7, 4], [176, 150, 5, 3], [297, 160, 9, 10], [304, 171, 8, 6]]) B.boulder(g, x, y, w, h, '#b6b0d4', { flat: true, top: 0.24 });
   };
   let flow = 0, flowT = null;
   nail('x3', { boss: 'skywolf', face: [230, 64, 22, 43], top: 20, lift: 16, tilt: -15, dur: 2.4,
@@ -2344,10 +2315,11 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
       for (let i = 0; i < k; i++) { const [sx, sy] = DIPPER[i], y = sy - lift, x = sx + X(y); if (i) { const [px, py] = DIPPER[i - 1]; line(px + X(py - lift), py - lift, x, y, (a, b) => dot(g, a, b, '#ffe890')); } if (i === 3) { const [px, py] = DIPPER[0]; line(px + X(py - lift), py - lift, x, y, (a, b) => dot(g, a, b, '#ffe890')); } }
       for (let i = 0; i < k; i++) { const [sx, sy] = DIPPER[i], y = sy - lift, x = sx + X(y), tw = Math.sin(t * 3 + i * 1.7) > 0.3 ? 1 : 0; g.save(); g.globalAlpha = 0.5; rr(g, x - 2 - tw, y, 5 + tw * 2, 1, '#fff0a0'); rr(g, x, y - 2 - tw, 1, 5 + tw * 2, '#fff0a0'); g.restore(); rr(g, x - 1, y - 1, 3, 3, '#ffe890'); dot(g, x, y, '#ffffff'); }
     },
-    lamps: () => [{ x: 78, y: 88, c: '#fff0a0', r: 24 }],
+    lamps: () => [{ x: 84, y: 88, c: '#fff0a0', r: 24 }],
     live: (g, t, q, layer) => {
       if (layer) return;
-      if (flowT == null || t < flowT || t - flowT > 1) flowT = t; flow += (t - flowT) * (0.075 - 0.058 * q.after); flowT = t;   // 銀河：先是流得很急，插好以後慢下來
+      if (flowT == null || t < flowT || t - flowT > 1) flowT = t; flow += (t - flowT) * (0.075 - 0.058 * q.after); flowT = t;   // 銀河：先是流得很急，插好以後慢下來；渾天儀跟著它轉
+      P().armilTurn(g, 'nx3', flow * 8);
       g.save(); try { for (let i = 0; i < 90; i++) { const h = P().hash(i, 3, 9), ph = (flow * (0.7 + h * 0.6) + i / 90 + h) % 1, x = 330 - ph * 340, o = (P().hash(i, 5, 2) + P().hash(i, 6, 2) - 1) * 24, y = 8 + ph * 58 + Math.sin(ph * 5) * 6 + o, a = 1 - Math.abs(o) / 26, len = R0(5 - 4 * q.after); g.globalAlpha = a * 0.8; rr(g, R0(x), R0(y), Math.max(1, i % 3 ? len >> 1 : len), 1, i % 4 ? '#c8c4ff' : '#ffffff'); } } finally { g.restore(); }
     },
     seam: (g) => { const J = CLOUDJ; for (let y = 0; y < 180; y++) for (let i = 0; i < 32; i++) { const u = i / 31, fl = Math.sin(Math.asin(u * 2 - 1) * 7) * 0.5; dot(g, 12 + i, y, tone(J.map((c) => P().mix(c, '#1a1640', 0.5)), 4 - Math.abs(u - 0.28) * 4.6 + fl, i, y)); } for (const y of [22, 146]) { rr(g, 9, y, 38, 9, GOLD[2]); rr(g, 9, y, 38, 1, GOLD[4]); rr(g, 9, y + 8, 38, 1, GOLD[0]); for (let x = 12; x < 46; x += 5) rr(g, x, y + 3, 2, 3, GOLD[x < 28 ? 4 : 1]); } } });
@@ -2407,36 +2379,42 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
   const STEPS = [[-6, 168, 34], [34, 165, 30], [70, 168, 34], [110, 165, 32], [148, 168, 32], [184, 166, 24]];   // 池底高起來的踏石
   const steps = (g) => { for (const [x, y, w] of STEPS) { for (let j = 0; j < 7; j++) { const m = j < 1 || j > 5 ? 2 : j < 2 ? 1 : 0; for (let i = m; i < w - m; i++) dot(g, x + i, y + j, j > 4 ? JADE[j === 6 ? 0 : 1] : tone(JADE, 4.6 - i / w * 1.4 - j * 0.12 + (j === 0 ? 1.4 : 0) + (P().vnoise((x + i) * 0.2, y + j * 0.5, 6) - 0.5) * 1.4, x + i, y + j)); } } };
   const jadeSky = (g) => {
-    const B = P(), R = exRand('nail-yao-bg');
-    B.ditherGrad(g, 0, 128, ['#100a28', '#22184c', '#3c2a6c', '#62448a']); B.stars(g, R, 104, 96, '#f0e8ff', '#ffeec8');
-    B.peaks(g, R, 124, 26, '#34245a', { lit: '#5e448a', dark: '#20143c', mist: '#d8c4ec', mistH: 14, mistA: 0.45, count: 5 });
-    B.cloudSea(g, R, 122, 24, '#f4ecf8', '#d0c0e4', '#8e7ab0');
+    const B = P(), R = exRand('nail-yao-bg'), J = B.rampOf('#c9c1e2');
+    B.ditherGrad(g, 0, 124, ['#0c0824', '#18113c', '#291e56', '#433474', '#6a5296']);
+    B.galaxy(g, [-30, 92, 190, -18], 24, 112, { seed: 21, pal: ['#1c1442', '#2a1f5a', '#3e3074', '#574690', '#7a68b0', '#a898d2', '#e0d4f4'], a: 0.75, star: 0.8 }); B.stars(g, R, 104, 90, '#f0e8ff', '#ffeec8');
+    B.peaks(g, R, 120, 24, '#3a2c66', { lit: '#6a58a0', dark: '#20163e', mist: '#c8b8e4', mistH: 12, mistA: 0.5, count: 6 });
+    B.cloudSea(g, R, 120, 24, '#cfc3ea', '#9385bd', '#5b4d8c');
     // 雲上的宮闕：中間一座兩層的大殿，兩邊各一座樓
-    const hall = (cx, y, w, h, c) => { rr(g, cx - (w >> 1), y - h, w, h, '#d6cee8'); for (let x = cx - (w >> 1); x <= cx + (w >> 1); x += 8) { rr(g, x - 1, y - h, 3, h, '#f4f0fc'); rr(g, x + 1, y - h, 1, h, '#9c90c0'); } for (let x = cx - (w >> 1) + 3; x < cx + (w >> 1) - 3; x += 8) { rr(g, x, y - h + 3, 4, h - 3, '#ffe0a0'); rr(g, x, y - h + 3, 4, 1, '#b8804c'); rr(g, x + 1, y - h + 5, 1, h - 5, '#c89858'); } B.roof(g, cx, y - h, w + 18, 14, { c }); };
+    const hall = (cx, y, w, h, c) => { rr(g, cx - (w >> 1), y - h, w, h, '#beb4d8'); for (let x = cx - (w >> 1); x <= cx + (w >> 1); x += 8) { rr(g, x - 1, y - h, 3, h, '#ece6f8'); rr(g, x + 1, y - h, 1, h, '#8c80b4'); } for (let x = cx - (w >> 1) + 3; x < cx + (w >> 1) - 3; x += 8) { rr(g, x, y - h + 3, 4, h - 3, '#ffe0a0'); rr(g, x, y - h + 3, 4, 1, '#b8804c'); rr(g, x + 1, y - h + 5, 1, h - 5, '#c89858'); } B.roof(g, cx, y - h, w + 18, 14, { c }); };
+    B.ditherGlow(g, 106, 100, 60, '#ffd8a0', 0.16);
     for (const [cx, y, w, h] of [[44, 118, 26, 14], [166, 119, 26, 14]]) hall(cx, y, w, h, '#5a6ca4');
-    rr(g, 66, 116, 80, 4, '#ece6f6'); rr(g, 66, 116, 80, 1, '#ffffff'); rr(g, 66, 119, 80, 1, '#a498c8'); hall(106, 116, 52, 16, '#6476b0'); hall(106, 86, 32, 11, '#6476b0');
-    B.cloud(g, 6, 112, 70, 13, '#ffffff', '#e4d8f0', '#b4a4d0'); B.cloud(g, 130, 114, 84, 12, '#ffffff', '#e4d8f0', '#b4a4d0'); B.cloud(g, 236, 108, 90, 16, '#ffffff', '#e4d8f0', '#b4a4d0');
-    // 池子對岸的白玉欄杆
-    rr(g, 0, 134, 320, 5, '#e4def0'); rr(g, 0, 134, 320, 1, '#ffffff'); rr(g, 0, 138, 320, 1, '#8c80b4'); B.railing(g, 0, 134, 319, 134, '#ece8f6', { gap: 26, h: 11 });
+    rr(g, 66, 116, 80, 4, '#d6cee8'); rr(g, 66, 116, 80, 1, '#f8f4ff'); rr(g, 66, 119, 80, 1, '#8c80b4'); hall(106, 116, 52, 16, '#6476b0'); hall(106, 86, 32, 11, '#6476b0');
+    B.cloud(g, 6, 112, 70, 13, '#e6dcf6', '#b0a2d4', '#7466a4'); B.cloud(g, 130, 114, 84, 12, '#e6dcf6', '#b0a2d4', '#7466a4'); B.cloud(g, 236, 108, 90, 16, '#e6dcf6', '#b0a2d4', '#7466a4');
+    // 池子對岸：白玉欄杆、一塊一塊的收邊石
+    B.railing(g, 0, 134, 319, 134, '#e6dff6', { gap: 26, h: 11 });
+    for (let y = 134; y < 139; y++) for (let x = 0; x < 320; x++) dot(g, x, y, y === 134 ? '#f8f4ff' : y === 138 ? J[1] : (x + 12) % 38 === 0 ? J[1] : B.pick(J, 0.8 - (y - 134) * 0.07 + (B.vnoise(x * 0.12, y * 0.4, 7) - 0.5) * 0.3, x, y));
   };
   const poolDry = (g) => {
-    const B = P(); jadeSky(g);
-    // 退了水的池子：對岸的池壁一道一道水痕，池底的濕沙、卵石、一窪一窪的水
-    for (let y = 139; y < 180; y++) for (let x = 0; x < 320; x++) { const wall = y < 147, v = B.vnoise(x * 0.05, y * 0.24, 5) + (B.vnoise(x * 0.2, y * 0.3, 6) - 0.5) * 0.4; dot(g, x, y, wall ? tone(['#4a5a86', '#6a7ca6', '#8c9cc0', '#b0bcd8'], 3.2 - (y - 139) * 0.34 - (y % 3 === 0 ? 0.9 : 0) - (x % 24 === 0 ? 1 : 0), x, y) : tone(['#243a56', '#35506c', '#4a6a82', '#658698', '#88a6ae'], 1.4 + v * 2.2 - (y - 147) * 0.024, x, y)); }
-    rr(g, 0, 147, 320, 1, '#22304c');
-    for (const [x, y, w] of [[16, 153, 46], [96, 151, 58], [182, 155, 26], [286, 153, 40], [60, 176, 50], [250, 176, 46]]) for (let j = -2; j <= 2; j++) { const hw = w / 2 * Math.sqrt(1 - j * j / 7); rr(g, R0(x + w / 2 - hw), y + j, R0(hw * 2), 1, j === -2 ? '#cdeeff' : j < 1 ? '#7cb4e0' : '#5a90c4'); if (!j) rr(g, R0(x + w * 0.3), y, R0(w * 0.24), 1, '#e8f8ff'); }
-    for (let i = 0; i < 54; i++) { const x = R0(B.hash(i, 1, 3) * 318), y = 150 + R0(B.hash(i, 2, 3) * 28), w = 2 + R0(B.hash(i, 3, 3) * 3); rr(g, x, y, w, 1, ['#a8bcc4', '#c8b8d0', '#8ca4b4'][i % 3]); rr(g, x, y + 1, w, 1, '#1c2c44'); }
+    const B = P(), WALL = B.rampOf('#7d76a4'), BED = ['#1c1a40', '#302c5a', '#474272', '#625c8e', '#827ba8', '#a69ec6']; jadeSky(g);
+    // 退了水的池子：對岸的池壁一塊一塊的石頭、一道一道水痕，池底的濕沙、卵石、一窪一窪還映著天光的水
+    for (let y = 139; y < 180; y++) for (let x = 0; x < 320; x++) {
+      const v = B.vnoise(x * 0.05, y * 0.24, 5) + (B.vnoise(x * 0.2, y * 0.3, 6) - 0.5) * 0.4, wx = (x - CX) / ((y - 112) / 68), f = ((y - 147) * 0.34 + B.vnoise(wx * 0.02, y * 0.05, 9) * 5) % 1;
+      dot(g, x, y, y < 147 ? B.pick(WALL, (x + (y < 143 ? 0 : 13)) % 26 === 0 || y === 143 ? 0.12 : 0.72 - (y - 139) * 0.05 - (y === 141 || y === 145 ? 0.16 : 0) + (B.vnoise(x * 0.2, y * 0.6, 4) - 0.5) * 0.3, x, y) : B.pick(BED, 0.44 + (v - 0.5) * 0.5 + (f < 0.22 ? 0.13 : f > 0.8 ? -0.12 : 0) - (y < 149 ? 0.2 : 0) - (y - 147) * 0.004, x, y));
+    }
+    rr(g, 0, 147, 320, 1, '#0e0c2a');
+    for (const [x, y, w] of [[16, 153, 46], [96, 151, 58], [182, 155, 26], [286, 153, 40], [60, 176, 50], [250, 176, 46]]) for (let j = -2; j <= 2; j++) { const hw = w / 2 * Math.sqrt(1 - j * j / 7); rr(g, R0(x + w / 2 - hw), y + j, R0(hw * 2), 1, j === -2 ? '#c4bcf0' : j < 1 ? '#3a3480' : '#2a2566'); if (!j) rr(g, R0(x + w * 0.3), y, R0(w * 0.24), 1, '#c8c0f4'); dot(g, R0(x + w * 0.7), y + 1, '#eceaff'); }
+    for (let i = 0; i < 70; i++) { const x = R0(B.hash(i, 1, 3) * 318), y = 150 + R0(B.hash(i, 2, 3) * 28), w = 2 + R0(B.hash(i, 3, 3) * 3); rr(g, x, y, w, 1, ['#a8a0cc', '#c8b8d8', '#8c84b4'][i % 3]); rr(g, x, y + 1, w, 1, '#141030'); }
     for (const [x, y] of [[40, 158], [132, 158], [300, 162], [88, 160]]) { for (const d of [-3, 0, 3]) line(x, y, x + d, y - 6 - (d ? 0 : 2), (a, b) => dot(g, a, b, WEED[2])); }
     steps(g);
   };
   const poolFull = (g) => {
-    const B = P(); jadeSky(g); const src = paper(jadeSky);
-    B.ditherGrad(g, 139, 180, ['#8ac4ee', '#6aa4dc', '#4a7ebc', '#3a66a4']);
-    // 倒影：欄杆、宮闕、星空整個翻過來，越近越暗、一行一行有一點晃
-    for (let y = 139; y < 180; y++) { const sy = 138 - (y - 139) * 1.86; g.save(); try { for (const [d, a] of [[0, 0.86 - (y - 139) * 0.004], [-1, 0.45]]) { g.globalAlpha = a; g.drawImage(src, 0, R0(sy) + d, 320, 1, y % 9 === 4 ? 1 : 0, y, 320, 1); } g.globalAlpha = 0.2 + (y - 139) * 0.004; rr(g, 0, y, 320, 1, '#5a9ae0'); } finally { g.restore(); } }
-    rr(g, 0, 139, 320, 1, '#dff4ff');
-    for (let i = 0; i < 40; i++) { const x = R0(B.hash(i, 5, 7) * 300), y = 142 + R0(B.hash(i, 6, 7) * 36), w = 5 + R0((y - 140) * 0.35 * B.hash(i, 7, 7)); g.save(); g.globalAlpha = 0.55; rr(g, x, y, w, 1, i % 3 ? '#cdeaff' : '#ffffff'); g.restore(); }
-    for (const [x, y] of [[26, 152], [120, 154], [300, 156], [170, 148]]) { rr(g, x - 6, y + 1, 13, 1, '#1c4a58'); rr(g, x - 5, y, 11, 1, '#3c9478'); rr(g, x - 3, y - 1, 7, 1, '#64bc94'); B.ditherGlow(g, x, y - 4, 8, '#ffd0ec', 0.36); for (const [a, b, w, c] of [[-3, -3, 7, '#f29cb8'], [-2, -5, 5, '#ffd6e2'], [-1, -6, 3, '#ffffff']]) rr(g, x + a, y + b, w, 2, c); dot(g, x, y - 4, '#ffe890'); }
+    const B = P(), Y = Village141.art.yao, W = ['#090826', '#100e34', '#191646', '#26215c', '#372f76', '#4a4090']; jadeSky(g); const src = paper(jadeSky);
+    // 漲滿了的池水：很深、一道波紋都沒有。欄杆、宮闕、星空整個翻過來，越近越暗
+    for (let y = 139; y < 180; y++) for (let x = 0; x < 320; x++) dot(g, x, y, B.pick(W, 0.74 - (y - 139) / 41 * 0.5 + (B.vnoise(x * 0.014, y * 0.05, 4) - 0.5) * 0.3, x, y));
+    for (let y = 141; y < 180; y++) { const sy = 138 - (y - 139) * 1.86; g.save(); try { g.globalAlpha = 0.8 - (y - 139) * 0.006; g.drawImage(src, 0, R0(sy), 320, 1, 0, y, 320, 1); g.globalAlpha = 0.16 + (y - 139) * 0.004; rr(g, 0, y, 320, 1, '#1c1850'); } finally { g.restore(); } }
+    rr(g, 0, 139, 320, 1, '#131034'); rr(g, 0, 140, 320, 1, '#544e82');
+    for (let i = 0; i < 34; i++) { const x = R0(B.hash(i, 5, 7) * 318), y = 146 + R0(B.hash(i, 6, 7) * 32), k = B.hash(i, 7, 7); g.save(); try { g.globalAlpha = 0.4 + k * 0.5; dot(g, x, y, k > 0.6 ? '#eef0ff' : '#a8b0f4'); } finally { g.restore(); } }
+    for (const [x, y, s] of [[28, 152, 5], [126, 155, 5], [300, 156, 6], [172, 148, 3]]) { Y.lotus(g, B, x, y, s, 1); Y.lotus(g, B, x + 14, y + 4, s - 1, 0); }
     steps(g);
   };
   nail('w3', { boss: 'xiadragon', face: [230, 65, 22, 43], top: 22, lift: 17, tilt: -14, dur: 2.4, to: 206,
@@ -2446,11 +2424,11 @@ if (typeof window !== 'undefined') Object.assign(window, { Glyph201, Pic201, Lam
     live: (g, t, q, layer) => {
       const e = q.after, S = layers('w3'), top = R0(182 - 43 * e * (2 - e));
       if (!layer) {
-        if (e > 0) { g.drawImage(S.back2, 0, top, 320, 180 - top, 0, top, 320, 180 - top); if (e < 1) { rr(g, 0, top, 320, 1, '#ffffff'); rr(g, 0, top + 1, 320, 1, '#bfe6ff'); for (let i = 0; i < 26; i++) rr(g, (i * 47 + R0(t * 60)) % 320, top - 1 - (i % 2), 3, 1, '#e8f8ff'); } }
+        if (e > 0) { g.drawImage(S.back2, 0, top, 320, 180 - top, 0, top, 320, 180 - top); if (e < 1) { rr(g, 0, top, 320, 1, '#ffffff'); rr(g, 0, top + 1, 320, 1, '#c8c0f8'); for (let i = 0; i < 26; i++) rr(g, (i * 47 + R0(t * 60)) % 320, top - 1 - (i % 2), 3, 1, '#ece8ff'); } }
         return;
       }
       if (e > 0) {   // 水漫過石座
-        g.save(); try { const y0 = Math.max(160, top); g.globalAlpha = 0.7; if (y0 < 180) g.drawImage(S.back2, 180, y0, 124, 180 - y0, 180, y0, 124, 180 - y0); if (y0 < 168) rr(g, CX - 25, y0, 50, 1, '#e8f8ff'); for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3) % 1; g.globalAlpha = (1 - ph) * 0.8 * e; for (let a = 0; a < 6.28; a += 0.08) { const s = Math.sin(a); if (s < 0) continue; dot(g, R0(CX + Math.cos(a) * (24 + ph * 30)), R0(162 + s * (4 + ph * 7)), '#e8f8ff'); } } } finally { g.restore(); }
+        g.save(); try { const y0 = Math.max(160, top); g.globalAlpha = 0.7; if (y0 < 180) g.drawImage(S.back2, 180, y0, 124, 180 - y0, 180, y0, 124, 180 - y0); if (y0 < 168) rr(g, CX - 25, y0, 50, 1, '#d8d0ff'); for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3) % 1; g.globalAlpha = (1 - ph) * 0.8 * e; for (let a = 0; a < 6.28; a += 0.08) { const s = Math.sin(a); if (s < 0) continue; dot(g, R0(CX + Math.cos(a) * (24 + ph * 30)), R0(162 + s * (4 + ph * 7)), '#d8d0ff'); } } } finally { g.restore(); }
       }
     },
     seam: (g) => { for (let y = 0; y < 180; y++) for (let i = 0; i < 32; i++) { const u = i / 31; dot(g, 12 + i, y, tone(JADE.map((c) => P().mix(c, '#2a1c54', 0.42)), 5.6 - Math.abs(u - 0.28) * 5.4 + (P().vnoise(i * 0.12, y * 0.05, 4) - 0.5) * 1.2, i, y)); } for (const y of [20, 148]) { rr(g, 9, y, 38, 8, JADE[3]); rr(g, 9, y, 38, 1, JADE[6]); rr(g, 9, y + 7, 38, 1, JADE[0]); rr(g, 9, y + 3, 38, 2, GOLD[2]); rr(g, 9, y + 3, 18, 1, GOLD[4]); } for (let y = 40; y < 140; y++) { const b = Math.cos(y * 0.075); if (b > -0.2) for (let k = -3; k < 4; k++) dot(g, R0(28 + Math.sin(y * 0.075) * 13) + k, y, flat(PINK.map((c) => P().mix(c, '#2a1c54', 0.35)), 2.6 - k * 0.4 - ((y + k) % 4 === 0 ? 1 : 0))); } } });
@@ -2717,7 +2695,7 @@ if (typeof Life32 !== 'undefined' && Life32.ACTS) Life32.ACTS.mend = {
 // 用途：作者 2026-12-28「把試播過的 33 段放進遊戲」。圖在 img/cg/（320×180 的像素圖），特效也一格一格畫，用同樣的網點，不用平滑的光
 //  ・每張圖寫在 CG 裡：prep 先把圖分好（尾巴、天空、月亮、燈籠……），draw 每秒畫 12 張；sex: 1 是男女主角各一張
 //  ・特效零件：glow 一圈光、flame 狐火、wick 燈火、steam 熱氣、ripple 讓畫好的熱氣和旗子晃、leaves 落葉松針、motes 光裡的灰塵、fog 霧、wave 草浪水光、tears 眼淚、twinkle 星星、tint 整片變亮
-//  ・cold: 冬天的後院有積雪，槐伯、青苗、阿蓮各多一張雪景（檔名接 -w），由 Cg233 看季節換
+//  ・cold：冬天多一張雪景（檔名接 -w），在戶外或看得到門外的 17 組都有，由 Cg233 看季節換；sea: 1 是四季各一張（-s 春、-u 夏、秋天是原本那張、-w 冬），現在只有艾山
 //  ・劇情演到某一句時給一個記號（S.cue.名稱 = 開始的時間），特效照著變。哪一句給哪個記號寫在 ui-07.js 的 Cg233.T
 const CGFX = (() => {
   const W = 320, H = 180, N = W * H, FPS = 12;
@@ -2804,6 +2782,7 @@ const CGFX = (() => {
             for (let dx = -8; dx <= 8; dx++) { const x = Math.round(cx + dx + Math.sin(t * 2 + p * 4) * 1.5 * p), y = Math.round(cy); if (x < 0 || x >= W || y < 0) continue; const i = y * W + x; if (man[i] || tail[i] || Math.abs(dx) > w) continue; const e = 1 - Math.abs(dx) / (w + 1); if ((0.35 + e) * f > bay(x, y + Math.floor(t * 5))) mix(o, i, e > 0.62 ? [186, 220, 255] : e > 0.3 ? [120, 170, 244] : [70, 112, 200], 0.72); } }
           if (nt > 2.4) for (let k = 0; k < 14; k++) { const v = (nt - 2.4 - hs(k, 5) * 0.6) / 1.4; if (v > 0 && v < 1) dot(o, 200 + hs(k, 6) * 22 + Math.sin(t * 3 + k) * 2, 50 - hs(k, 7) * 40 - v * 16, [160, 206, 255], 1 - v); }
           if (u >= 1 && f > 0.05) put(208 + Math.sin(t * 2 + 4) * 1.5, 8, false, f, 20); }
+        if (S.cold) winter(o, t, S);
       },
       stars: [[14, 11, 1], [30, 16, 0], [86, 12, 0], [96, 6, 1], [29, 43, 0], [106, 31, 0], [259, 12, 0], [295, 25, 1], [280, 9, 0], [307, 40, 0], [216, 35, 0]],
     },
@@ -2826,6 +2805,9 @@ const CGFX = (() => {
   // 落葉、松針：a 是 { x, y, w, h 出現的範圍, fall 落多遠, n 幾片, sec 幾秒落完, drift 飄多遠, c 顏色 }
   const LF = [[[0, 0], [1, 0], [2, 1]], [[0, 0], [1, 1]], [[0, 0], [0, 1], [1, 2]], [[0, 1], [1, 0]]], NEEDLE = [[[0, 0], [1, 1], [2, 2]], [[0, 0], [1, 0], [2, 0]], [[0, 2], [1, 1], [2, 0]]];
   const leaves = (o, t, a, k0 = 0) => { for (let k = 0; k < a.n; k++) { const s = a.sec * (0.8 + hs(k, k0 + 5) * 0.5), u = t / s + hs(k, k0 + 1), v = mod(u, 1), id = k + Math.floor(u) * 13, x = a.x + hs(id, k0 + 2) * a.w + Math.sin(v * 9 + k) * 4 + v * a.drift, y = a.y + hs(id, k0 + 3) * a.h + v * a.fall, F = (a.needle ? NEEDLE : LF), f = F[Math.floor(t * 3 + k) % F.length], c = a.c[k % a.c.length]; if (v > 0.94) continue; f.forEach(([p, q], j) => dot(o, x + p, y + q, j ? c : c.map((z) => z * 0.72))); } };
+  // 花瓣：跟落葉一樣的寫法，瓣小、落得慢，翻面的時候剩一點
+  const PT = [[[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]], [[0, 0], [0, 1]], [[1, 0], [0, 1], [1, 1]]];
+  const petals = (o, t, a, k0 = 0) => { for (let k = 0; k < a.n; k++) { const s = a.sec * (0.8 + hs(k, k0 + 5) * 0.5), u = t / s + hs(k, k0 + 1), v = mod(u, 1), id = k + Math.floor(u) * 13; if (v > 0.95) continue; const x = a.x + hs(id, k0 + 2) * a.w + Math.sin(v * 11 + k) * 5 + v * a.drift, y = a.y + hs(id, k0 + 3) * a.h + v * a.fall, c = a.c[k % a.c.length]; PT[Math.floor(t * 2.6 + k) % PT.length].forEach(([p, q], j) => dot(o, x + p, y + q, j === 1 ? c.map((z) => z * 0.84) : c)); } };
   // 光裡面的灰塵
   const motes = (o, t, x0, y0, x1, y1, n, c, k0 = 0, ok) => { for (let k = 0; k < n; k++) { const x = x0 + mod(hs(k, k0 + 1) * (x1 - x0) + t * (1 + hs(k, k0 + 2) * 2) + Math.sin(t * 0.7 + k) * 3, x1 - x0), y = y1 - mod(hs(k, k0 + 3) * (y1 - y0) + t * (1.2 + hs(k, k0 + 4) * 1.8), y1 - y0), v = 0.5 + 0.5 * Math.sin(t * (0.8 + hs(k, k0 + 5)) + k * 1.9), i = Math.round(y) * W + Math.round(x); if (v > 0.35 && (!ok || ok[i])) dot(o, x, y, c, v * 0.85); } };
   // 一層一層橫著飄的霧
@@ -2855,7 +2837,7 @@ const CGFX = (() => {
     prep(S) { S.val = maskOf(S.base, (x, y, r, g, b, l) => x < 172 && y > 56 && y < 112 && b > r - 4 && l > 92 && !(x > 60 && x < 116)); S.sun = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && l > 128 && r > b + 18 && !(x > 60 && x < 118)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 80 && l > 176); },
     draw(S, t, o) { o.set(S.base); const on = onC(S, t);
       fog(o, t, 56, 112, 0.95, 3.2, 1, S.val, [222, 232, 224]); wave(o, t, S.sun, 98, 180, [16, 13, 4], 0.05, 0.07, 0.55, 0.6);
-      leaves(o, t, { needle: 1, x: 4, y: 10, w: 100, h: 34, fall: 130, n: 6, sec: 8, drift: 14, c: [[126, 104, 60], [96, 116, 74], [150, 120, 66]] }); leaves(o, t, { needle: 1, x: 236, y: 12, w: 66, h: 30, fall: 96, n: 4, sec: 8, drift: -10, c: [[126, 104, 60], [96, 116, 74]] }, 20);
+      if (S.cold) winter(o, t, S); else { leaves(o, t, { needle: 1, x: 4, y: 10, w: 100, h: 34, fall: 130, n: 6, sec: 8, drift: 14, c: [[126, 104, 60], [96, 116, 74], [150, 120, 66]] }); leaves(o, t, { needle: 1, x: 236, y: 12, w: 66, h: 30, fall: 96, n: 4, sec: 8, drift: -10, c: [[126, 104, 60], [96, 116, 74]] }, 20); }
       const b = on('bird'); if (b >= 0 && b < 7) for (let k = 0; k < 6; k++) { const u = b - 0.3 - k * 0.22; if (u < 0) continue; const x = 262 - u * (34 + hs(k, 8) * 8) - k * 3, y = 34 - Math.sin(Math.min(1, u / 2) * 1.57) * (18 + hs(k, 9) * 10) + hs(k, 7) * 8, f = Math.floor(t * 8 + k) % 2; if (x < 0) continue; const c = [52, 60, 66]; if (f) { dot(o, x - 2, y - 1, c); dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x + 2, y - 1, c); } else { dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x - 2, y + 1, c); dot(o, x + 2, y + 1, c); } } } };
 
   // 傍晚的門口：粥鍋和碗的熱氣、灶裡的炭火、燈籠
@@ -2865,7 +2847,7 @@ const CGFX = (() => {
     draw(S, t, o) { o.set(S.base); S.lamps.forEach(([x, y, r], k) => lampG(o, t, x, y, r, k * 2.3, 0.85));
       for (let i = 0; i < N; i++) if (S.fire[i]) { const x = i % W, v = wob(t * 1.1, Math.floor(x / 4) * 1.3); add(o, i, [90, 50, 10], v - 0.45); } glow(o, S.pot, 160, 24, [80, 34, 6], 0.25 + 0.3 * wob(t, 9), null);
       for (let k = 0; k < 4; k++) { const v = mod(t * 0.45 + hs(k, 61), 1); if (v < 0.8) dot(o, S.pot - 16 + hs(k + Math.floor(t * 0.45 + hs(k, 61)) * 5, 62) * 34, 158 - v * 12, [255, 190, 90], 1 - v); }
-      steam(o, t, S.pot, 137, 40, 26, 12, 3, 0.62); steam(o, t, S.pot === 147 ? 172 : 176, 101, 20, 8, 5, 9, 0.5); } };
+      steam(o, t, S.pot, 137, 40, 26, 12, 3, 0.62); steam(o, t, S.pot === 147 ? 172 : 176, 101, 20, 8, 5, 9, 0.5); if (S.cold) winter(o, t, S); } };
 
   // 夜裡的老桃樹：月暈、星星、落葉；鈴響的時候一圈一圈散開；說到桃兒許願，樹根下飄起一點一點的金光
   CG.miao = {
@@ -2885,8 +2867,8 @@ const CGFX = (() => {
       for (let y = 34; y < 67; y++) { for (let x = 74; x < 85; x++) if (S.flag[y * W + x]) { const j = (y * W + 68) * 4, i = (y * W + x) * 4; for (let k = 0; k < 3; k++) o[i + k] = P[j + k]; } for (let x = 73; x < 84; x++) if (S.flag[y * W + x]) { const d = Math.round(Math.sin(t * (3 + wd * 1.5) + y * 0.28) * (0.8 + wd * 1.3) * (x - 72) / 8 + wd * 0.8), c = y * W + x; for (const e of [0, 1]) { const i = (c + d + e) * 4; if (e && S.flag[c + 1]) continue; o[i] = P[c * 4]; o[i + 1] = P[c * 4 + 1]; o[i + 2] = P[c * 4 + 2]; } } }
       const w = on('wave'); if (w >= 0 && w < 6 && Math.floor(w * 3) % 2) for (let y = 85; y < 93; y++) { for (let x = 35; x < 42; x++) { const i = (y * W + x) * 4, j = (y * W + (x < 41 ? x + 1 : 44)) * 4; for (let k = 0; k < 3; k++) o[i + k] = P[j + k]; } }
       const sb = mod(t, 2.7), dn = sb < 0.17 || (sb > 0.34 && sb < 0.5) || (sb > 0.7 && sb < 0.86) ? 1 : 0; if (dn) for (let y = 132; y > 86; y--) for (let x = 184; x < 246; x++) { const i = y * W + x; if (S.man[i] && S.man[i - W]) for (let k = 0; k < 3; k++) o[i * 4 + k] = P[(i - W) * 4 + k]; }
-      motes(o, t, 100, 112, 320, 176, 10, [250, 234, 196], 4);
-      if (wd) for (let k = 0; k < 40; k++) { const v = mod(hs(k, 22) + t * (0.12 + hs(k, 21) * 0.1), 1), x = -10 + v * 345, y = 128 + hs(k, 23) * 46 - Math.sin(v * 9 + k) * 3, a = wd * (0.35 + 0.65 * hs(k, 25)); if (!(x > 186 && x < 248 && y < 168)) { dot(o, x, y, k % 3 ? [236, 218, 180] : [206, 182, 136], a); if (k % 2) dot(o, x - 1, y, [224, 204, 164], a * 0.6); } } } };
+      motes(o, t, 100, 112, 320, 176, 10, S.cold ? [246, 250, 253] : [250, 234, 196], 4);
+      if (wd) for (let k = 0; k < (S.cold ? 60 : 40); k++) { const v = mod(hs(k, 22) + t * (0.12 + hs(k, 21) * 0.1), 1), x = -10 + v * 345, y = 128 + hs(k, 23) * 46 - Math.sin(v * 9 + k) * 3, a = wd * (0.35 + 0.65 * hs(k, 25)); if (!(x > 186 && x < 248 && y < 168)) { dot(o, x, y, S.cold ? (k % 3 ? [244, 248, 251] : [204, 217, 230]) : k % 3 ? [236, 218, 180] : [206, 182, 136], a); if (k % 2) dot(o, x - 1, y, S.cold ? [226, 235, 243] : [224, 204, 164], a * 0.6); if (S.cold) for (let e = 1; e < 6; e++) dot(o, x - e, y + (e > 3 ? 1 : 0), [232, 240, 246], a * (0.7 - e * 0.1)); } } if (S.cold) winter(o, t, S); } };
 
   // 打鐵棚的早晨：光柱裡的灰塵、爐子剩下的火星、一道光從劍柄走到劍尖
   CG.tie = {
@@ -2894,7 +2876,7 @@ const CGFX = (() => {
     draw(S, t, o) { o.set(S.base); const on = onC(S, t);
       motes(o, t, 28, 56, 128, 168, 26, [255, 244, 210], 2); motes(o, t, 206, 60, 316, 168, 20, [255, 244, 210], 9); wave(o, t, S.gnd, 112, 180, [12, 9, 3], 0.03, 0.05, 0.4, 0.62);
       const g = on('gleam'), u = g >= 0 && g < 1.6 ? g / 1.6 : mod(t, 5) < 1.4 ? mod(t, 5) / 1.4 : -1, big = g >= 0 && g < 1.6; if (u >= 0) { const x = 150 + ease(u) * 98; for (let k = -5; k <= 5; k++) { const X = x + k; if (X > 148 && X < 248) for (let y = 107; y < 112; y++) dot(o, X, y, [255, 255, 250], (1 - Math.abs(k) / 6) * (big ? 0.95 : 0.6)); } if (u > 0.9 || (g >= 1.6 && g < 2.3)) { const R = big ? 5 : 3; for (let k = -R; k <= R; k++) { dot(o, 246 + k, 108, [255, 255, 236], 1 - Math.abs(k) / (R + 1)); dot(o, 246, 108 + k, [255, 255, 236], 1 - Math.abs(k) / (R + 1)); } } }
-      for (let k = 0; k < 4; k++) { const v = mod(t * 0.3 + hs(k, 51), 1); if (v < 0.7) dot(o, 200 + hs(k + Math.floor(t * 0.3 + hs(k, 51)) * 7, 52) * 18, 102 - v * 26, [255, 160, 70], 0.9 - v); } } };
+      for (let k = 0; k < 4; k++) { const v = mod(t * 0.3 + hs(k, 51), 1); if (v < 0.7) dot(o, 200 + hs(k + Math.floor(t * 0.3 + hs(k, 51)) * 7, 52) * 18, 102 - v * 26, [255, 160, 70], 0.9 - v); } if (S.cold) winter(o, t, S); } };
 
   // 晴天的荒坡：雲慢慢走、草浪一波一波、碗上的熱氣、飄過去的草籽
   CG.xuan = {
@@ -2908,7 +2890,7 @@ const CGFX = (() => {
     draw(S, t, o) { const P = S.base; o.set(P); const d = t * 1.1;
       for (let y = 0; y < 58; y++) { const sh = Math.floor(d * (y < 34 ? 1 : 1.35)); for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.sky[i]) continue; if (S.cloud[i] === 1) { let j = i, n = 0; while (S.cloud[j] === 1 && n < 90) { n++; j = y * W + mod(x + n * 2, W); if (!S.sky[j]) continue; } const c = S.row[y]; o[i * 4] = c[0]; o[i * 4 + 1] = c[1]; o[i * 4 + 2] = c[2]; } const j = y * W + mod(x - sh, W); if (S.cloud[j] === 1) { o[i * 4] = P[j * 4]; o[i * 4 + 1] = P[j * 4 + 1]; o[i * 4 + 2] = P[j * 4 + 2]; } } }
       wave(o, t, S.grass, 74, 180, [26, 24, 8], 0.052, 0.03, 1.5, 0.6); ripple(o, P, 157, 74, 175, 106, (y) => Math.sin(t * 1.8 + y * 0.22) * 1.6); steam(o, t, 166, 108, 34, 10, 7, 5, 0.6);
-      for (let k = 0; k < 9; k++) { const v = mod(hs(k, 31) + t * (0.05 + hs(k, 32) * 0.04), 1), x = -6 + v * 332, y = 78 + hs(k, 33) * 78 + Math.sin(v * 14 + k) * 5; dot(o, x, y, [252, 244, 214], 0.95); if (k % 2) dot(o, x + 1, y - 1, [232, 214, 160], 0.8); } } };
+      for (let k = 0; k < 9; k++) { const v = mod(hs(k, 31) + t * (0.05 + hs(k, 32) * 0.04), 1), x = -6 + v * 332, y = 78 + hs(k, 33) * 78 + Math.sin(v * 14 + k) * 5; dot(o, x, y, S.cold ? [248, 251, 253] : [252, 244, 214], 0.95); if (k % 2) dot(o, x + 1, y - 1, S.cold ? [214, 226, 238] : [232, 214, 160], 0.8); } if (S.cold) winter(o, t, S); } };
 
   // 清早的鎮口：霧一層一層飄過去；最後一句日頭出來，霧慢慢散、地上有了光
   CG.jinling = {
@@ -2917,7 +2899,7 @@ const CGFX = (() => {
     draw(S, t, o) { o.set(S.base); const s = onC(S, t)('sun'), a = s >= 0 ? 1 - 0.85 * ease(s / 5) : 1;
       fog(o, t, 74, 132, 0.85 * a, 4.5, 0, S.bg, [230, 234, 226]); fog(o, t, 104, 160, 0.62 * a, -3.2, 2.4, S.bg, [226, 230, 220]); fog(o, t, 138, 180, 0.5 * a, 6, 4.1, null, [232, 234, 224]);
       if (s >= 0) { const v = ease((s - 0.8) / 4.5); tint(o, S.sky, [18, 10, -8], v * 0.9); tint(o, S.road, [26, 18, 2], v * 0.9); }
-      const w = Math.sin(t * 0.9) * 1.4; [[126, 79], [195, 79]].forEach(([x, y], k) => glow(o, x + w * 0.4, y, 8, [70, 24, 10], 0.3 + 0.25 * wob(t * 0.7, k), null)); } };
+      const w = Math.sin(t * 0.9) * 1.4; [[126, 79], [195, 79]].forEach(([x, y], k) => glow(o, x + w * 0.4, y, 8, [70, 24, 10], 0.3 + 0.25 * wob(t * 0.7, k), null)); if (S.cold) winter(o, t, S); } };
 
   // 沈家老屋：桌上的油燈，整面牆的光跟著一晃一晃；門外是夜
   CG.shenyan = {
@@ -2937,12 +2919,18 @@ const CGFX = (() => {
       if (fl > 0) { tint(o, S.dark, [30, 18, 6], fl * 0.7); for (let k = 0; k < 8; k++) { const a = -0.3 - k * 0.36, R = 6 + (1 - fl) * 16; dot(o, 150 + Math.cos(a) * R, 99 + Math.sin(a) * R, [255, 236, 180], fl); } }
       S.shake = cp >= 0.05 && cp < 0.3 ? (Math.floor(t * FPS) % 2 ? 1 : -1) : 0; } };
 
-  // 橋頭的空院子：落葉、夕陽在水面上晃；說到「我到家了」，光從西邊照進院子
+  // 橋頭的空院子，四季各一張：春天飄花瓣、夏天樹蔭裡幾隻螢火蟲、秋天落葉、冬天枝上的雪；夕陽在水面上晃；說到「我到家了」，光從西邊照進院子
   CG.aishan = {
-    prep(S) { clean(S, [[130, 9, 8, 9, 10, 0], [133, 29, 9, 5, 0, 5], [108, 50, 7, 9, 8, 0], [130, 68, 12, 9, 13, 0], [301, 64, 9, 11, -12, 0]]); S.water = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && y < 130 && x > 30 && x < 146 && l > 138 && r > b + 30 && !(x > 54 && x < 98)); S.stone = maskOf(S.base, (x, y, r, g, b, l) => y > 124 && l > 112 && r > b + 28 && !(x > 54 && x < 100 && y < 172)); S.wall = maskOf(S.base, (x, y, r, g, b, l) => x > 210 && y > 68 && y < 128 && l > 150 && r > b + 24); },
+    sea: 1,
+    LEG: [[54, 122], [54, 138], [58, 140], [58, 147], [60, 149], [60, 158], [58, 163], [58, 171], [70, 171], [70, 149], [73, 145], [73, 137], [76, 137], [77, 143], [79, 148], [78, 163], [84, 166], [92, 168], [98, 166], [98, 161], [90, 158], [87, 154], [87, 148], [90, 146], [91, 141], [95, 138], [97, 130], [95, 122]],   // 外袍下襬和兩隻腳
+    BUG: [[24, 150, 16, 9], [116, 140, 14, 7], [172, 122, 18, 6], [148, 160, 20, 6], [286, 144, 14, 8], [212, 112, 12, 9], [304, 162, 10, 7]],   // 螢火蟲：中間點、往左右和上下各飄幾格
+    prep(S) { if (S.sea === 2) clean(S, [[130, 9, 8, 9, 10, 0], [133, 29, 9, 5, 0, 5], [108, 50, 7, 9, 8, 0], [130, 68, 12, 9, 13, 0], [301, 64, 9, 11, -12, 0]]); else S.cl = S.base; S.water = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && y < 130 && x > 30 && x < 146 && l > 138 && r > b + 30 && !(x > 54 && x < 98)); S.stone = maskOf(S.base, (x, y, r, g, b, l) => y > 124 && l > 112 && r > b + 28 && !inP(this.LEG, x, y)); S.wall = maskOf(S.base, (x, y, r, g, b, l) => x > 210 && y > 68 && y < 128 && l > 150 && r > b + 24); },
     draw(S, t, o) { o.set(S.cl); const h = onC(S, t)('home');
       wave(o, t, S.water, 98, 130, [38, 28, 8], 0.3, 0.9, 2.2, 0.6); wave(o, t, S.stone, 124, 180, [12, 8, 2], 0.045, 0.06, 0.5, 0.66);
-      leaves(o, t, { x: 100, y: 8, w: 120, h: 52, fall: 124, n: 7, sec: 8, drift: -22, c: [[196, 120, 50], [170, 94, 40], [214, 150, 66]] }); leaves(o, t, { x: 236, y: 10, w: 70, h: 40, fall: 130, n: 3, sec: 9, drift: -16, c: [[196, 120, 50], [170, 94, 40]] }, 30);
+      if (S.cold) winter(o, t, S);
+      else if (S.sea === 0) { const c = [[255, 234, 228], [240, 178, 180], [250, 208, 202], [222, 142, 150]]; petals(o, t, { x: 106, y: 14, w: 100, h: 44, fall: 122, n: 14, sec: 9, drift: -26, c }); petals(o, t, { x: 252, y: 18, w: 60, h: 44, fall: 112, n: 6, sec: 9, drift: -18, c }, 30); }
+      else if (S.sea === 1) this.BUG.forEach(([x, y, a, b], k) => { const v = Math.sin(t * (1.1 + hs(k, 61) * 0.5) + k * 2.4), X = x + Math.sin(t * 0.42 + k * 1.7) * a + Math.sin(t * 0.9 + k) * 2, Y = y + Math.sin(t * 0.55 + k * 2.9) * b; if (v < -0.1) return; const q = cl((v + 0.1) * 1.6); glow(o, X, Y, 7, [44, 62, 8], q * 0.9, null); dot(o, X, Y, [244, 255, 170], q); for (const e of [-1, 1]) { dot(o, X + e, Y, [206, 236, 96], q * 0.6); dot(o, X, Y + e, [206, 236, 96], q * 0.6); } });
+      else { leaves(o, t, { x: 100, y: 8, w: 120, h: 52, fall: 124, n: 7, sec: 8, drift: -22, c: [[196, 120, 50], [170, 94, 40], [214, 150, 66]] }); leaves(o, t, { x: 236, y: 10, w: 70, h: 40, fall: 130, n: 3, sec: 9, drift: -16, c: [[196, 120, 50], [170, 94, 40]] }, 30); }
       if (h >= 0) { const a = ease(h / 3); tint(o, S.stone, [30, 18, 2], a * 0.75); tint(o, S.wall, [20, 12, 0], a * 0.7); motes(o, t, 100, 30, 300, 160, Math.round(18 * a), [255, 226, 150], 8); } } };
 
   // 燈下讀信：油燈一跳一跳、眼淚一滴一滴、碗裡的水晃了一下
@@ -3054,7 +3042,7 @@ const CGFX = (() => {
       fog(o, t, 86, 156, 0.8, 2.6, 2, S.dor, [150, 166, 206]); fog(o, t, 56, 108, 0.32, -1.6, 5, S.dor, [122, 138, 186]);
       for (let i = 0; i < N; i++) if (S.edge[i] && m > bay(i % W, (i / W) | 0) * 0.9) add(o, i, [26, 32, 52], 1);
       lampG(o, t, 39, 5, 52, 3, 0.8, WARM, S.in); if (a) { glow(o, 152, 84, 40, [78, 46, 14], 0.95 * a * (0.86 + 0.14 * wob(t, 5)), S.man); glow(o, 153, 82, 13, [70, 48, 20], 0.7 * a, null); }
-      steam(o, t, 153, 78, 16, 9, a ? 5 : 3, 17, 0.42, [226, 222, 214]); } };
+      steam(o, t, 153, 78, 16, 9, a ? 5 : 3, 17, 0.42, [226, 222, 214]); if (S.cold) winter(o, t, S); } };
 
   // 天快亮的門口：手指上的水一滴一滴落下去，對面的窗子一盞一盞暗，屋頂後面的天光變亮
   CG.xueshou = {
@@ -3063,7 +3051,7 @@ const CGFX = (() => {
     draw(S, t, o) { o.set(S.base); const T = since(S, t), a = ease(T / 22); for (let y = 0; y < 58; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (S.sky[i]) { const q = Math.floor(cl((y - 40 + 26 * a) / 18) * (0.2 + 1.3 * a) * 3 + bay(x, y)) / 3; if (q > 0) add(o, i, [26, 16, 2], Math.min(q, 2)); } }
       this.WIN.forEach(([x0, x1, y0, y1, at], k) => { const u = cl((T - at) / 0.5); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * W + x, j = i * 4; if (S.base[j] > S.base[j + 2] + 26 && lum(S.base, i) > 74) { if (u > bay(x, y)) { const l = lum(S.base, i); mix(o, i, [l * 0.24, l * 0.28, l * 0.4], 1); } else add(o, i, [30, 18, 4], wob(t * 0.6, k * 3) - 0.5); } } });
       lampG(o, t, 318, 10, 44, 2, 0.8, WARM, S.eave);
-      [[188.5, 164, 0, 1.9], [239, 160, 0.8, 2.3]].forEach(([x, y, ph, sec], k) => { const v = mod(t + ph, sec); if (v < 0.9) { const g = v / 0.9; dot(o, x, y, [214, 232, 244], g); if (g > 0.6) dot(o, x, y + 1, [240, 250, 255], g); } else { const u = (v - 0.9) / 0.42, yy = y + 1 + u * u * 24; if (yy < 179) { dot(o, x, yy, [244, 252, 255]); dot(o, x, yy - 1, [186, 210, 228], 0.8); dot(o, x, yy - 2, [150, 176, 200], 0.4); } } }); } };
+      [[188.5, 164, 0, 1.9], [239, 160, 0.8, 2.3]].forEach(([x, y, ph, sec], k) => { const v = mod(t + ph, sec); if (v < 0.9) { const g = v / 0.9; dot(o, x, y, [214, 232, 244], g); if (g > 0.6) dot(o, x, y + 1, [240, 250, 255], g); } else { const u = (v - 0.9) / 0.42, yy = y + 1 + u * u * 24; if (yy < 179) { dot(o, x, yy, [244, 252, 255]); dot(o, x, yy - 1, [186, 210, 228], 0.8); dot(o, x, yy - 2, [150, 176, 200], 0.4); } } }); if (S.cold) winter(o, t, S); } };
 
   // 第一場雪：細雪；壺口的白煙拉成一條細線往他那邊飄，「就是這個味道」時剛好飄到他面前
   CG.yan = {
@@ -3096,7 +3084,7 @@ const CGFX = (() => {
       const g = 0.6 + Math.pow(Math.max(0, Math.sin(t * 0.8)), 2); ripple(o, S.base, 207, 50, 221, 62, (y) => Math.sin(t * 3.4 + y * 0.4) * 1.3 * g * (63 - y) / 12);
       ripple(o, S.base, 236, 56, 254, 68, (y) => Math.sin(t * 2.2 + y * 0.35) * 1.4 * (69 - y) / 12); steam(o, t, 240, 66, 20, 7, 4, 7, 0.5); steam(o, t, 248, 66, 20, 7, 4, 17, 0.5);
       const b = mod(t + 0.4, 2.8) / 1.5; if (b < 1) for (let k = 0; k < 14; k++) { const x = Math.round(273 + b * 15 + (hs(k, 45) - 0.3) * (2 + b * 8)), y = Math.round(97 + b * 3 + (hs(k, 46) - 0.5) * (2 + b * 7)); if ((1 - b) > bay(x, y) * 0.8) dot(o, x, y, [226, 234, 244], 0.62); }
-      if (p >= 0 && p < 2.4) for (const h of [0, 0.8]) { const u = (p - h) / 0.9; if (u < 0 || u > 1) continue; for (let k = 0; k < 12; k++) dot(o, 250 + (hs(k, 81) - 0.4) * 34 * ease(u), 161 - Math.sin(u * 3.14) * hs(k, 82) * 7 + 2, k % 4 ? [176, 162, 140] : [255, 226, 150], (1 - u) * 0.9); } } };
+      if (p >= 0 && p < 2.4) for (const h of [0, 0.8]) { const u = (p - h) / 0.9; if (u < 0 || u > 1) continue; for (let k = 0; k < 12; k++) dot(o, 250 + (hs(k, 81) - 0.4) * 34 * ease(u), 161 - Math.sin(u * 3.14) * hs(k, 82) * 7 + 2, k % 4 ? (S.cold ? [214, 224, 236] : [176, 162, 140]) : [255, 226, 150], (1 - u) * 0.9); } if (S.cold) winter(o, t, S); } };
 
   // 抄名冊：小油燈；燈花爆兩回；「不算白等」時名冊從她手邊往外，一行一行亮過去
   CG.haire = {
@@ -3117,7 +3105,7 @@ const CGFX = (() => {
         if (mi >= 0 && mi < 5) for (let k = 0; k < 3; k++) if (Math.abs(r - (mi - k * 0.8) * 11) < 0.8 && mi > k * 0.8) add(o, i, [60, 76, 92], 1 - mi / 5.4); }
       if (m < 1) for (let i = 0; i < N; i++) if (S.halo[i] && 1 - m > bay(i % W, (i / W) | 0)) { o[i * 4] *= S.hk[i]; o[i * 4 + 1] *= S.hk[i]; o[i * 4 + 2] *= S.hk[i]; } if (m) glow(o, 164, 89, 52, [18, 26, 36], m * (0.5 + 0.1 * Math.sin(t * 1.3)), S.halo);
       for (let i = 0; i < N; i++) if (S.crk[i]) mix(o, i, pg > 0.05 ? [226, 244, 255] : [178, 150, 134], pg > 0.05 ? 0.4 + 0.6 * pg : pa >= 0 ? 0.5 : 0.85); if (pg > 0.02) { glow(o, 116, 113, 20, [54, 84, 124], 1.1 * pg, null); for (let k = 0; k < 6; k++) { const v = mod(hs(k, 33) + t * 0.5, 1); dot(o, 112 + hs(k, 34) * 9, 111 - v * 13, [200, 228, 255], pg * (1 - v)); } }
-      glow(o, 291, 18, 30, [26, 34, 52], 0.42 + 0.12 * Math.sin(t * 0.8), S.moon); } };
+      glow(o, 291, 18, 30, [26, 34, 52], 0.42 + 0.12 * Math.sin(t * 0.8), S.moon); if (S.cold) winter(o, t, S); } };
 
   // 打烊前最後一曲：窗紙上的紅一點一點退；最高音落下時弦上閃一下，整張圖變成深藍
   CG.guqu = {
@@ -3135,7 +3123,7 @@ const CGFX = (() => {
       if (a < 1) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (!S.lamp[i] && !S.halo[i]) continue; if (a > bay(x, y)) continue; const l = lum(S.base, i), j = i * 4; if (S.lamp[i]) mix(o, i, [l * 0.38 + 8, l * 0.38 + 10, l * 0.42 + 14], 1); else if (o[j] > o[j + 2] + 24) mix(o, i, [l * 0.55, l * 0.52, l * 0.55], 1); else mix(o, i, [30, 48, 78], 0.62); }
       for (let i = 76 * W; i < N; i++) if (S.gold[i]) { const x = i % W, y = (i / W) | 0, d = Math.hypot(x - 218, (y - 112) * (y > 108 ? 1.5 : 1)), lit = cl((R - d) / 16), sh = Math.sin(y * 0.9 + Math.sin(t * 1.1 + y * 0.3) * 2 - t * 2.4 + x * 0.05); if (lit <= bay(x, y)) { const l = lum(S.base, i); mix(o, i, [l * 0.3, l * 0.4, l * 0.46], 0.92); } else if (y > 108 && sh > 0.45) add(o, i, [40, 30, 8], 1); else if (y > 108 && sh < -0.6) { o[i * 4] *= 0.72; o[i * 4 + 1] *= 0.76; o[i * 4 + 2] *= 0.9; } }
       wave(o, t, S.wat, 109, 180, [12, 18, 26], 0.05, 0.62, 1.1, 0.66); glow(o, 231, 45, 22, [66, 44, 14], 0.22 + 0.26 * wob(t * 0.6, 3), null); if (a) glow(o, 207, 41, 24 + (c < 2 ? (2 - c) * 6 : 0), [74, 50, 16], a * (0.26 + 0.28 * wob(t * 0.6, 8) + (c < 1.8 ? (1.8 - c) * 0.4 : 0)), null);
-      twinkle(o, t, S.st); } };
+      twinkle(o, t, S.st); if (S.cold) winter(o, t, S); } };
 
   // 七塊木牌：水鳥拍著翅膀飛走，河面慢慢靜下來；蘆葦晃，水面有光，眼淚
   CG.hailao = {
@@ -3162,7 +3150,7 @@ const CGFX = (() => {
       tears(o, t, [[112, 62, 22, 2.1, 0], [105, 63, 24, 2.6, 1.1]]);
       const go = c >= 0; this.BIRD.forEach((b, n) => { const s = S.bird[n], [x0, y0, , , by, vx, vy, dl] = b, u = go ? Math.max(0, c - dl) : 0, k = u * u / (u + 1.1), dx = Math.round(k * vx), dy = Math.round(-k * vy + Math.sin(t * 2 + n) * 0.8), far = n > 5 && n < 14, sp = far ? 6 : n === 0 ? 7 : 9, ph = Math.sin(t * sp + n * 1.9), z = go && u > 0 ? (ph > 0.3 ? 1 : ph > -0.3 ? 0.5 : -0.45) : (ph > -0.2 ? 1 : 0.6), bd = by - y0, half = far ? 1 : n ? 4 : 5, up = n === 3 ? -1 : 1; if (x0 + dx > W || y0 + s.h + dy + 8 < 0) return;
         const at = (x, q) => { const Y = Math.round(bd + q * -up); return Y >= 0 && Y < s.h && s.m[Y * s.w + x] ? Y * s.w + x : -1; };   // q：往翅膀那一邊幾格
-        for (let y = -20; y < s.h + 24; y++) for (let x = 0; x < s.w; x++) { const q = (y - bd) * -up; let j; if (q > half) j = at(x, half + (q - half) / (z > 0 ? z : 0.16)); else { j = at(x, q); if (z < 0 && q < -half) { const w = at(x, half + (-q - half) / -z); if (w >= 0) j = w; } } if (j >= 0) dot(o, x0 + x + dx, y0 + y + dy, [s.px[j * 3], s.px[j * 3 + 1], s.px[j * 3 + 2]]); } }); } };
+        for (let y = -20; y < s.h + 24; y++) for (let x = 0; x < s.w; x++) { const q = (y - bd) * -up; let j; if (q > half) j = at(x, half + (q - half) / (z > 0 ? z : 0.16)); else { j = at(x, q); if (z < 0 && q < -half) { const w = at(x, half + (-q - half) / -z); if (w >= 0) j = w; } } if (j >= 0) dot(o, x0 + x + dx, y0 + y + dy, [s.px[j * 3], s.px[j * 3 + 1], s.px[j * 3 + 2]]); } }); if (S.cold) winter(o, t, S); } };
 
   // 仙池：水裡的星星、雲海；天璇說完話，水面起波紋，她的倒影晃散
   CG.yaoguang = {
@@ -3187,9 +3175,10 @@ const CGFX = (() => {
   // 圖是 img/cg/名字-w.png；cold.prep 分好雪景的天空和牆，draw 用原本那一張的。S.cold：{ sift: [[x, y, 掉多深]…], sec: 隔幾秒, br: [嘴的 x, y, 往左 -1 往右 1] }
   const winter = (o, t, S) => { const V = S.cold;
     V.sift.forEach(([x, y, fall], k) => { const u = mod(t / V.sec + k / V.sift.length + hs(k, 91) * 0.1, 1) * V.sec, id = k + Math.floor(t / V.sec + k / V.sift.length + hs(k, 91) * 0.1) * 17; if (u < 3) for (let n = 0; n < 14; n++) { const v = u - hs(n + id * 9, 92) * 0.5, d = 8 * v + 13 * v * v; if (v < 0 || d > fall * (0.75 + hs(n, 93) * 0.25)) continue; const X = x + (hs(n + id * 9, 94) - 0.5) * (4 + v * 4), c = [214, 226, 238]; dot(o, X, y + d, c, 0.95 - v * 0.2); if (n < 4) { dot(o, X + 1, y + d, c, 0.9 - v * 0.3); dot(o, X, y + d - 1, c, 0.6 - v * 0.2); } } });
-    const [bx, by, s] = V.br || [], u = mod(t + 1.2, 4.4); if (V.br && u < 2.6) for (let n = 0; n < 4; n++) { const v = u - n * 0.22; if (v < 0) continue; const a = Math.sin(Math.PI * cl(v / 2)) * (0.72 - v * 0.14), r = 1.1 + v * 1.9, x = bx + s * (1.5 + v * 5.4), y = by - v * 2.6 + (hs(n, 95) - 0.5) * 3; for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) { const d = Math.hypot(xx, yy * 1.3) / r; if (d < 1 && a * (1.15 - d) > bay(x + xx, y + yy)) dot(o, x + xx, y + yy, [222, 230, 238], 0.26); } }
+    const [bx, by, s, bw = 1] = V.br || [], u = mod(t + 1.2, 4.4); if (V.br && u < 2.6) for (let n = 0; n < 4; n++) { const v = u - n * 0.22; if (v < 0) continue; const a = Math.sin(Math.PI * cl(v / 2)) * (0.72 - v * 0.14), r = 1.1 + v * 1.9, x = bx + s * (1.5 + v * 5.4), y = by - v * 2.6 + (hs(n, 95) - 0.5) * 3; for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) { const d = Math.hypot(xx, yy * 1.3) / r; if (d < 1 && a * (1.15 - d) > bay(x + xx, y + yy)) dot(o, x + xx, y + yy, bw > 1 ? [250, 252, 253] : [222, 230, 238], 0.26 * bw); } }
     S.ice.forEach(([x, y], k) => { const v = Math.sin(t * (0.8 + hs(k, 96)) + k * 2.6); if (v > 0.86) { dot(o, x, y, [255, 255, 255]); if (v > 0.965) for (const e of [-1, 1]) { dot(o, x + e, y, [244, 250, 255], 0.6); dot(o, x, y + e, [244, 250, 255], 0.6); } } }); };
-  const iceOf = (S, n, y0) => { const L = [], P = S.base; for (let k = 0; k < 4000 && L.length < n; k++) { const x = 2 + Math.floor(hs(k, 97) * (W - 4)), y = y0 + Math.floor(hs(k, 98) * (H - 3 - y0)), i = (y * W + x) * 4, l = lum(P, y * W + x); if (P[i + 2] > P[i] + 8 && l > 150 && l < 228 && L.every(([a, c]) => Math.hypot(a - x, c - y) > 9)) L.push([x, y]); } return L; };
+  // 雪面上會閃的點：R 是人的範圍（霜光不會點到衣服上）；d 是藍要比紅多多少才算雪，傍晚粉橘色的雪給負的
+  const iceOf = (S, n, y0, R = [], d = 8) => { const L = [], P = S.base; for (let k = 0; k < 4000 && L.length < n; k++) { const x = 2 + Math.floor(hs(k, 97) * (W - 4)), y = y0 + Math.floor(hs(k, 98) * (H - 3 - y0)), i = (y * W + x) * 4, l = lum(P, y * W + x); if (P[i + 2] > P[i] + d && l > 150 && l < 228 && !R.some((p) => inP(p, x, y)) && L.every(([a, c]) => Math.hypot(a - x, c - y) > 9)) L.push([x, y]); } return L; };
   // 從一小塊牆取顏色，再從幾個點往外連過去：牆的範圍照圖走，不會在人旁邊留下直直的一刀
   const wallOf = (S, boxes, seeds, y0, y1) => { const P = S.base, C = new Map(), key = (i) => P[i * 4] << 16 | P[i * 4 + 1] << 8 | P[i * 4 + 2], m = new Uint8Array(N); for (const [a, c, d, e] of boxes) for (let y = c; y < e; y++) for (let x = a; x < d; x++) { const k = key(y * W + x); C.set(k, (C.get(k) || 0) + 1 / ((d - a) * (e - c))); }
     const ok = (i) => (C.get(key(i)) || 0) > 0.004, Q = seeds.map(([x, y]) => y * W + x); while (Q.length) { const i = Q.pop(), x = i % W, y = (i / W) | 0; if (m[i] || y < y0 || y >= y1 || !ok(i)) continue; m[i] = 1; if (x) Q.push(i - 1); if (x < W - 1) Q.push(i + 1); Q.push(i - W, i + W); } return m; };
@@ -3201,14 +3190,47 @@ const CGFX = (() => {
     S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 66 && b > r + 24 && l < 92); S.stars = [[92, 8], [66, 44], [76, 24], [186, 20], [198, 30], [246, 8], [262, 16], [244, 22], [276, 6], [210, 26], [86, 40]].filter(([x, y]) => S.sky[y * W + x]); } };
   CG.laohuai.cold = { prep(S) { S.cold = { sec: 10, sift: [[232, 26, 100], [146, 26, 96], [258, 5, 34]], br: [131, 93, 1] }; S.ice = iceOf(S, 30, 90); S.dew = [];
     S.sky = maskOf(S.base, (x, y, r, g, b) => y < 56 && x > 95 && near(r, g, b, [[187, 205, 216], [198, 208, 209], [211, 212, 203], [223, 217, 197], [235, 222, 189], [244, 226, 179]], 5)); S.gnd = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && !(x > 180 && x < 206 && y < 116) && !(x > 96 && x < 150 && y < 160 && !((r > g + 4 && r - b > 16 && r - b < 50 && l > 104 && l < 184) || (l > 190 && b > r)))); S.wall = maskOf(S.base, (x, y, r, g, b, l) => y > 40 && y < 100 && l > 150 && x > 200 && Math.abs(r - b) < 14); } };
+  // 2026-12-29 再補 13 組，加上艾山的冬天。雪沒有蓋到人，原本的分法多半還能用，只有雪會被認錯的那幾塊重分
+  CG.shan.cold = { prep(S) { CG.shan.prep(S); S.cold = { sec: 11, sift: [[106, 34, 14], [132, 40, 70], [152, 37, 66]], br: null }; S.ice = iceOf(S, 24, 92, [CG.shan.MAN]); } };
+  CG.mo.cold = { prep(S) { CG.mo.prep(S); S.cold = { sec: 11, sift: [[40, 28, 18], [92, 36, 76], [22, 80, 26]], br: null }; S.ice = iceOf(S, 22, 100, [[[112, 180], [112, 128], [160, 78], [206, 78], [206, 180]]], -24); } };
+  CG.lubu.cold = { prep(S) { CG.lubu.prep(S); S.cold = { sec: 12, sift: [[54, 32, 96], [162, 20, 42], [308, 104, 24]], br: null }; S.ice = iceOf(S, 20, 80, [[[172, 180], [172, 90], [204, 48], [280, 48], [280, 128], [262, 170], [262, 180]]]); } };
+  CG.xueshou.cold = { prep(S) { CG.xueshou.prep(S); S.cold = { sec: 12, sift: [[66, 64, 30], [168, 62, 26], [298, 16, 160]], br: null }; S.ice = iceOf(S, 24, 84, [[[180, 180], [186, 90], [206, 48], [238, 48], [252, 110], [252, 180]]]);
+    S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 58 && l > (y > 33 ? 104 : 70) && (y < 36 || b - r < 33) && !(x > 300 && r > b + 30)); S.eave = maskOf(S.base, (x, y, r, g, b, l) => x > 268 && y < 50 && (r > b + 10 || (l > 128 && y < 34))); } };
+  CG.huiming.cold = { prep(S) { CG.huiming.prep(S); S.cold = { sec: 12, sift: [[126, 74, 28], [208, 76, 26]], br: [152, 56, -1] }; S.ice = iceOf(S, 10, 100, [[[0, 0], [118, 0], [118, 180], [0, 180]], [[222, 0], [320, 0], [320, 180], [222, 180]], [[126, 180], [132, 84], [150, 36], [166, 36], [188, 84], [190, 180]]]); } };
+  CG.mohui.cold = { prep(S) { CG.mohui.prep(S); S.cold = { sec: 12, sift: [[290, 64, 34], [306, 62, 36], [264, 20, 100]], br: [91, 75, 1] }; S.ice = iceOf(S, 20, 76, [[[56, 180], [56, 60], [96, 50], [130, 104], [132, 180]], [[130, 122], [130, 56], [198, 56], [198, 122]]]); } };
+  CG.tie.cold = { prep(S) { CG.tie.prep(S); S.cold = { sec: 11, sift: [[64, 48, 62], [5, 22, 90], [250, 42, 64]], br: [176, 86, -1] }; S.ice = iceOf(S, 18, 30, [[[134, 180], [134, 58], [204, 58], [256, 104], [256, 114], [204, 180]]]); } };
+  CG.jinling.cold = { prep(S) { CG.jinling.prep(S); S.cold = { sec: 11, sift: [[58, 60, 34], [204, 64, 54], [24, 72, 28]], br: [141, 104, 1, 1.8] }; S.ice = iceOf(S, 22, 110, [CG.jinling.GIRL]);
+    const G = [[120, 126], [120, 114], [128, 102], [130, 92], [138, 88], [145, 94], [146, 104], [150, 118], [153, 128], [153, 135], [148, 137], [148, 147], [151, 150], [151, 165], [146, 173], [124, 173], [122, 162], [126, 148], [128, 136]]; S.bg = maskOf(S.base, (x, y) => !inP(G, x, y));   // 日頭出來，路和雪地一起亮
+    S.road = maskOf(S.base, (x, y, r, g, b, l) => y > 104 && !inP(G, x, y) && ((y > 122 && l > 150 && r > b + 24) || (l > 186 && Math.abs(r - b) < 18 && b >= g - 4))); } };
+  CG.hailao.cold = { prep(S) { CG.hailao.prep(S); S.cold = { sec: 11, sift: [[20, 86, 20], [276, 113, 18], [147, 88, 32]], br: [110, 68, 1, 1.6] }; S.ice = iceOf(S, 24, 100, [[[42, 166], [42, 36], [140, 26], [140, 166]]]);
+    S.wat = maskOf(S.base, (x, y, r, g, b, l) => x > 200 && y > 90 && y < 124 && l > 128 && r < g + 16 && (b < g + 2 || g > r + 22));   // 船上和棧橋上的雪不跟著水閃
+    // 三隻鳥照輪廓修一次，旁邊的蘆葦尖和天空的碎點留在原地，不跟著飛走
+    [[2, [[163.5, 54.5], [166.5, 54.5], [167.5, 57.5], [170.5, 57.5], [171.5, 59.5], [174, 60.5], [176.5, 62.5], [177.5, 65], [178.5, 67.5], [179, 66], [180.5, 63.5], [181.5, 61.5], [182.5, 59.5], [183.5, 57.5], [185.5, 56.5], [188, 56.5], [188, 64], [187, 66], [186, 68.5], [189, 68.5], [191, 70], [191, 72], [188.5, 73], [186, 74], [184.5, 75.5], [184, 77], [181.5, 78], [179.5, 79.5], [179.5, 83], [173.5, 83], [173, 81.2], [168.5, 81.2], [168.5, 78], [169.5, 75.5], [174, 74.8], [172, 71], [170, 68], [168.5, 66], [166.5, 65], [165.5, 61], [163.5, 59]]],
+      [8, [[140.5, 42.5], [143, 42.5], [144, 43.5], [145.5, 42.5], [148.5, 42.5], [149.5, 45.5], [153, 45.5], [153, 46.5], [155, 44.5], [157.5, 46], [158.5, 47.2], [158, 49], [152.5, 49.5], [146.5, 49.7], [147.5, 47], [145.5, 46], [142.5, 45.5], [140.5, 44]]], [14, [[149, 82], [183, 82], [183, 109.5], [149, 109.5]]]].forEach(([n, G]) => { const s = S.bird[n], [x0, y0] = CG.hailao.BIRD[n]; for (let k = 0; k < s.m.length; k++) { const x = x0 + k % s.w, y = y0 + ((k / s.w) | 0), i = (y * W + x) * 4; if (s.m[k] && !inP(G, x, y)) { s.m[k] = 0; for (let e = 0; e < 3; e++) S.cl[i + e] = S.base[i + e]; } } }); } };
+  CG.xuan.cold = { prep(S) { CG.xuan.prep(S); S.cold = { sec: 11, sift: [], br: [137, 58, 1, 1.8] }; S.ice = iceOf(S, 26, 78, [CG.xuan.MAN]);
+    const G = [[24, 162], [58, 142], [84, 112], [88, 70], [108, 52], [140, 52], [146, 90], [152, 104], [180, 108], [186, 112], [186, 118], [179, 119], [178, 124], [172, 132], [156, 132], [158, 142], [158, 152], [150, 162], [122, 178], [60, 176]];   // 碗邊的枯草也一起亮
+    S.grass = maskOf(S.base, (x, y, r, g, b) => y > 74 && g > b + 24 && r > 70 && r < g + 46 && !inP(G, x, y) && !inP([[206, 160], [214, 106], [226, 102], [246, 112], [242, 160]], x, y)); } };
+  CG.qing.cold = { prep(S) { CG.qing.prep(S); S.cold = { sec: 11, sift: [[31, 36, 72], [226, 44, 52], [304, 40, 90], [184, 42, 54]], br: [104, 53, 1, 1.8] }; S.ice = iceOf(S, 26, 90, [[[58, 180], [58, 28], [118, 28], [118, 180]]]);
+    S.val = maskOf(S.base, (x, y, r, g, b, l) => x < (y < 96 ? 156 : 138) && y > 56 && y < 112 && b > r - 4 && l > 92 && !(g > r + 24 && g > b + 8) && !inP([[76, 60], [100, 56], [106, 76], [109, 96], [111, 112], [68, 112], [69, 92], [73, 74]], x, y)); } };
+  CG.qiushui.cold = { prep(S) { CG.qiushui.prep(S); S.cold = { sec: 12, sift: [[60, 14, 62], [34, 38, 44], [274, 16, 52]], br: [186, 40, 1] }; S.ice = iceOf(S, 14, 76, [[[118, 134], [118, 60], [200, 20], [200, 134]]]); S.st = S.st.filter(([x]) => x > 110); } };   // 柳條上的霜不是星星
+  // 胡九娘：遠山和屋脊上的雪比較亮，分背景的時候會被當成尾巴的邊，所以先換成一個暗色去分，分完再放回去；尾巴後面補到那個暗色的地方，照同一列最近的雪
+  CG.jiu.cold = { prep(S) { const P = S.base, Q = S.base = P.slice(), M = maskOf(P, (x, y, r, g, b) => y > 69 && y < 107 && near(r, g, b, [[76, 103, 134], [61, 91, 127], [133, 153, 176], [153, 171, 192], [171, 187, 206], [188, 203, 219]], 3)), D = [38, 58, 86]; for (let i = 0; i < N; i++) if (M[i]) mix(Q, i, D, 1);
+    CG.jiu.prep(S); S.base = P; const B = S.bg, ok = (i) => M[i] && !S.tail[i] && !S.man[i], put = (i, j) => mix(B, i, [P[j * 4], P[j * 4 + 1], P[j * 4 + 2]], 1);
+    for (let i = 70 * W; i < 107 * W; i++) if (ok(i)) put(i, i); else if (D.every((c, k) => B[i * 4 + k] === c)) for (let d = 1; d < 60; d++) { const j = [i - d, i + d].find(ok); if (j) { put(i, j); break; } }
+    S.cold = { sec: 11, sift: [], br: [177, 51, -1, 1.8] }; S.ice = iceOf(S, 24, 106).filter(([x, y]) => !S.tail[y * W + x] && !S.man[y * W + x]); } };
+  CG.aishan.cold = { prep(S) { CG.aishan.prep(S); S.cold = { sec: 11, sift: [[150, 46, 72], [230, 44, 72], [186, 52, 34], [292, 62, 58]], br: [81, 55, 1, 1.6] }; S.ice = iceOf(S, 24, 90, [[[50, 176], [50, 30], [108, 30], [108, 176]]], -40);
+    S.water = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && y < 118 && x > 30 && x < 146 && l > 138 && r > b + 50 && !(x > 54 && x < 98)); S.wall = maskOf(S.base, (x, y, r, g, b, l) => x > 210 && y > 68 && y < 120 && l > 150 && r > b + 24);
+    S.stone = maskOf(S.base, (x, y, r, g, b, l) => y > 124 && !inP(CG.aishan.LEG, x, y) && ((l > 170 && r > b - 4) || (l > 112 && r > b + 28))); } };   // 雪地跟石板一起被照亮
 
   // 載一張圖：k 是上面 CG 的名字；f 是女主角（sex: 1 的那幾張男女主角各一張，檔名後面接 -f、-m）；cold 是冬天（有寫 cold 的那幾張換成雪景，檔名後面接 -w）
+  // 寫了 sea: 1 的圖照 State.season() 接檔名：春 -s、夏 -u、秋天不接、冬 -w；S.sea 是 0～3，沒寫 sea 的圖只分冬天（3）和其他（2）
+  const SEA = ['-s', '-u', '', '-w'];
   const load = async (k, f, cold) => {
-    const im = new Image(), D = CG[k], C = cold && D.cold;
-    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 CG ' + k)); im.src = 'img/cg/' + k + (D.sex ? (f ? '-f' : '-m') : '') + (C ? '-w' : '') + '.png'; });
+    const im = new Image(), D = CG[k], sea = cold ? 3 : D.sea ? State.season() : 2, C = sea === 3 && D.cold;
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 CG ' + k)); im.src = 'img/cg/' + k + (D.sex ? (f ? '-f' : '-m') : '') + (C || D.sea ? SEA[sea] : '') + '.png'; });
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const S = { k, f: !!f, base: g.getImageData(0, 0, W, H).data, cue: {}, stars: D.stars || [], out: g.createImageData(W, H), last: -1, shake: 0 };
+    const S = { k, f: !!f, sea, base: g.getImageData(0, 0, W, H).data, cue: {}, stars: D.stars || [], out: g.createImageData(W, H), last: -1, shake: 0 };
     (C || D).prep(S); return S;
   };
   // show：0～1，用網點一格一格換進來；fx 關掉就只有圖
@@ -3225,81 +3247,2860 @@ const CGFX = (() => {
 if (typeof window !== 'undefined') window.CGFX = CGFX;
 
 // ===== [v233place] 劇情 CG 前後要用的背景：山腳舊屋的雪地、橋頭葉家的秋天、秋水船頭的兩盞燈、雲頂瑤池 =====
-// 用途：小人演的背景要跟 CG 的季節、時辰接得上。拿遊戲原本那一張改顏色，人的站位不變
+// 用途：小人演的背景要跟 CG 的季節、時辰接得上。跟遊戲原本那一張用同一個畫法，只固定季節，人的站位不變
 //  ・moyu_snow 墨羽在山腳守了一夜；ye_fall 艾山去橋頭葉家（秋天）；creek_lamp 秋水的船（右邊那盞燈原本沒點，Village141.lamp233 變成 1 以後亮起來）
-//  ・yao_pool 祕境「雲頂瑤池」的背景搬到劇情舞台上，池面沒有波紋、映著六顆星
+//  ・yao_pool 雲頂瑤池：自己一張圖（2026-12-28 重畫），池面沒有波紋、映著六顆星，站在池邊的人有倒影
 if (typeof document !== 'undefined') (() => {
   const H = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
   const same = (id, to) => { Stage140.MAP[to] = 1; if (Stage140.SPOT[id]) Stage140.SPOT[to] = Stage140.SPOT[id]; if (Village141.live[id]) Village141.live[to] = Village141.live[id]; };
-  const recolor = (id, to, name, fn) => {
-    Village141.paint(to, name, (g, R, day) => {
-      g.drawImage(Village141.bg(id + '@' + (day ? 'day' : 'night')), 0, 0);
-      const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
-      fn({
-        day,
-        at: (x, y) => { const i = (Math.max(0, Math.min(179, y)) * 320 + Math.max(0, Math.min(319, x))) * 4; return [s[i], s[i + 1], s[i + 2]]; },
-        mix: (x, y, c, k) => { const i = (y * 320 + x) * 4; for (let j = 0; j < 3; j++) d[i + j] = s[i + j] * (1 - k) + c[j] * k; },
-      });
-      g.putImageData(im, 0, 0);
-    });
-    same(id, to);
-  };
-  recolor('moyu_hut', 'moyu_snow', '山腳的舊屋', ({ day, at, mix }) => {
-    const W = day ? [238, 244, 250] : [134, 150, 184], green = ([r, g, b]) => g > r + 3 && g > b + 3;
-    const roof = ([r, g, b]) => r > b + (day ? 30 : 8) && g > b + (day ? 12 : 0) && r >= g;
-    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
-      const p = at(x, y), n = H(x, y, 5);
-      if (x > 172 && x < 272 && y > 72 && y < 112 && roof(p)) {   // 屋頂上緣積雪
-        let up = 1; while (up < 14 && roof(at(x, y - up))) up++;
-        const lim = 7 + Math.round(Math.sin(x * 0.31) * 2 + Math.sin(x * 0.13) * 2);
-        if (up < lim) mix(x, y, W, up < lim - 2 ? 0.94 : 0.62 + n * 0.2);
-        continue;
-      }
-      if (x > 122 && x < 172 && y > 124 && y < 156 && !green(p)) continue;   // 屋前的石頭和上面的東西照舊
-      if (y >= 132) { if (green(p) || p[0] > p[2] + 4) mix(x, y, W, (y < 135 ? 0.5 : 0.76) + n * 0.14); }
-      else if (green(p)) { const up = [1, 2, 3].findIndex((k) => !green(at(x, y - k))); mix(x, y, W, up >= 0 && n > up * 0.24 ? 0.92 : n > 0.62 ? 0.5 : 0.2); }
-    }
-  });
-  recolor('ye_home', 'ye_fall', '橋頭葉家', ({ day, at, mix }) => {   // 桃花換成秋天的葉子
-    const C = day ? [[214, 140, 62], [186, 104, 48], [232, 176, 88]] : [[120, 82, 52], [98, 62, 46], [138, 102, 66]];
-    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { const [r, g, b] = at(x, y); if (r > g + 24 && b > g + 4) { const l = (r + g + b) / 3; mix(x, y, C[l > (day ? 205 : 110) ? 2 : l > (day ? 160 : 80) ? 0 : 1], 0.94); } }
-  });
-  // 秋水的船：底圖把右邊那盞燈拿掉，點亮以後由 live 畫上去
-  Village141.paint('creek_lamp', '桃溪上', (g) => {
-    g.drawImage(Village141.bg('creek_boat@night'), 0, 0);
-    const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
-    for (let y = 104; y < 178; y++) for (let x = 227; x < 250; x++) {
-      const top = 152 - Math.pow(Math.max(0, (x - 166) / 74 - 0.7) / 0.3, 2) * 12;
-      if ((x <= 240 && y >= top - 1 && y < 163) || (y === 120 && x < 233)) continue;   // 船身、掛燈的橫桿照舊
-      const i = (y * 320 + x) * 4, j = (y * 320 + x + 26) * 4; for (let k = 0; k < 3; k++) d[i + k] = s[j + k];
-    }
-    g.putImageData(im, 0, 0);
-  });
+  // 墨羽守夜的那一夜：跟平常同一間舊屋，固定畫成下過大雪（2026-12-28：art-08 的 moyuHut 自己會積雪，不再拿綠的圖改顏色）
+  Village141.paint('moyu_snow', '山腳的舊屋', (g, R, day) => Village141.own('moyu_hut')(g, exRand('moyu_hut'), day, { season: 3, snow: true }));
+  same('moyu_hut', 'moyu_snow');
+  // 橋頭葉家的秋天：跟 ye_home 同一個畫法，季節固定是秋天（艾山第一次去就是秋天）
+  Village141.paint('ye_fall', '橋頭葉家', (g, R, day) => Village141.own('ye_home')(g, exRand('ye_home'), day, Object.assign({}, Village141.look(2)))); same('ye_home', 'ye_fall');
+  // 秋水的船：右邊那盞舊燈先不點（跟 creek_boat 同一個畫法，加 lampOff），點亮以後由 live 慢慢換成兩盞都亮的那一張，對岸的蘆葦也跟著照亮
+  Village141.paint('creek_lamp', '桃溪上', (g, R, day, o) => Village141.art.creekBoat(g, exRand('creek_boat'), false, Object.assign({}, o, { lampOff: 1 })));
   same('creek_boat', 'creek_lamp');
   Village141.lamp233 = 0;
+  let lit233 = null;   // 點亮的時間
   Village141.live.creek_lamp = { back(g, t) {
-    if (!Village141.lamp233) return;
-    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), y, w, h); };
+    if (!Village141.lamp233) { lit233 = null; return; }
+    if (lit233 == null || t < lit233) lit233 = t;
+    const u = Math.min(1, (t - lit233) / 1.4), { lamps, lampY } = Village141.art.creekLamps, x = lamps[1];
     g.save();
     try {
-      g.fillStyle = '#ffb060';
-      for (const r of [6, 9, 12, 15, 18]) { g.globalAlpha = 0.06 + 0.012 * Math.sin(t * 4); for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy) * 1.1); g.fillRect(230 - w, 124 + dy, w * 2 + 1, 1); } }
-      g.globalAlpha = 1; R(228, 121, 5, 7, '#d8402e'); R(229, 122, 3, 5, '#ffb060'); R(230, 123, 1, 3, '#fff0b0');
-      g.globalAlpha = 0.4; for (let k = 0; k < 6; k++) R(228 + Math.sin(t * 2 + k) * 2, 164 + k * 2, 4, 1, k % 2 ? '#ff8858' : '#ffc870');
+      g.globalAlpha = u * u * (3 - 2 * u); g.drawImage(Village141.bg('creek_boat@night'), 0, 0);
+      Village141.art.boatLamp(g, x, lampY, true, false);
+      g.fillStyle = '#ffc060'; for (const r of [7, 11, 15]) { g.globalAlpha = u * (0.07 + 0.02 * Math.sin(t * 4 + r)); for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); g.fillRect(x - w, lampY + 5 + dy, w * 2 + 1, 1); } }
+      for (let k = 0; k < 6; k++) { g.globalAlpha = u * 0.4; g.fillStyle = k % 2 ? '#ffc870' : '#fff0b0'; g.fillRect(Math.round(x - 2 + Math.sin(t * 2 + k) * 2), 169 + k * 2, 4, 1); }
     } finally { g.restore(); }
   } };
-  // 雲頂瑤池：池面照句子寫的，沒有波紋、很深的水，映著六顆星
-  Village141.paint('yao_pool', '雲頂瑤池', (g) => {
-    FLOOR_ART.w3(g, exRand('w3'));
-    const m = g.getImageData(0, 130, 320, 50), d = m.data;
-    for (let y = 0; y < 50; y++) {
-      let a = -1, b = -1;
-      for (let x = 0; x < 320; x++) { const i = (y * 320 + x) * 4; if (d[i + 2] > d[i] + 44 && d[i + 2] > d[i + 1] + 14) { if (a < 0) a = x; b = x; } }
-      if (b - a < 20) continue;
-      for (let x = a; x <= b; x++) { const i = (y * 320 + x) * 4; if (d[i + 1] > d[i + 2] && d[i + 1] > d[i] + 24) continue; const k = (y - 8) / 38; d[i] = 34 - k * 14; d[i + 1] = 38 - k * 14; d[i + 2] = 84 - k * 34; }
+  // 雲頂瑤池（2026-12-28 重畫，不再拿祕境那張改顏色）：人間最高、離天最近的地方，山頭都在雲海底下。
+  //   左邊是白玉平台，池邊斜斜往左下走，右下是很深的水，一道波紋都沒有。天上的北斗和池裡的倒影都只有六顆：
+  //   勺柄最後那一顆（瑤光自己）是空的，位置就在池邊前面。池邊那條線 yaoEdge(x)，人站在線的左上邊
+  const YAO = [[196, 143], [213, 148], [231, 151], [239, 165], [267, 161], [262, 147]], yaoEdge = (x) => (x >= 182 ? 127 : 127 + (182 - x) * 0.4775), yaoLip = (x) => 4 + (yaoEdge(x) - 127) * 0.055;
+  const yaoStar = (g, x, y, a, big) => { const p = (dx, dy, c, k) => { g.globalAlpha = a * k; g.fillStyle = c; g.fillRect(x + dx, y + dy, 1, 1); }; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { p(dx, dy, '#c8d6ff', 0.9); p(dx * 2, dy * 2, '#8c9cf0', 0.55); if (big) p(dx * 3, dy * 3, '#7484e0', 0.35); } for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) p(dx, dy, '#7c8ce4', 0.42); p(0, 0, '#ffffff', 1); g.globalAlpha = 1; };
+  // 夜空：銀河、月亮、北斗（少了一顆）、雲底下露出來的山頭、雲海
+  const yaoSky = (g, R, P) => {
+    P.ditherGrad(g, 0, 116, ['#0c0824', '#18113c', '#291e56', '#433474', '#6a5296']);
+    P.milkyWay(g, R, -20, 96, 190, -14, 26, '#6a58b4', '#d8ccff');
+    for (let i = 0; i < 150; i++) { const x = Math.floor(R() * 320), y = Math.floor(R() * 86), k = R(), near = YAO.some(([a, b]) => Math.hypot(a - x, 210 - b * 1.2 - y) < 9); g.globalAlpha = near ? 0.35 : 0.4 + k * 0.6; g.fillStyle = k > 0.8 ? '#ffeec8' : k > 0.5 ? '#f4eeff' : '#a89cdc'; g.fillRect(x, y, 1, 1); if (k > 0.95 && !near) { g.globalAlpha = 0.4; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } } g.globalAlpha = 1;
+    P.moon(g, 298, 28, 12, '#fff8ec', '#ffe4f8', '#3c2a6c');
+    for (const [x, y] of YAO) { const yy = Math.round(210 - y * 1.2); P.ditherGlow(g, x, yy, 8, '#a8b4ff', 0.34); yaoStar(g, x, yy, 1, 1); }
+    P.peaks(g, R, 112, 17, '#3a2c66', { lit: '#6a58a0', dark: '#20163e', mist: '#c8b8e4', mistH: 9, mistA: 0.5, count: 7 });
+    P.cloudSea(g, R, 108, 21, '#cfc3ea', '#9385bd', '#5b4d8c');
+  };
+  // 白玉平台：一塊一塊磨平的白玉，映著一點月光。縫往亭子的方向收（跟池邊那條線同一個方向）
+  const yaoFloor = (g, P) => {
+    const N = P.vnoise, J = P.rampOf('#b0a7cf'), E = P.rampOf('#c9c1e2'), F = P.rampOf('#7d76a4');
+    for (let y = 116; y < 180; y++) for (let x = 0; x < 320; x++) {
+      const e = yaoEdge(x), f = yaoLip(x); if (y >= e + f) continue; let c;
+      const k = (y - 104) / 76, wx = (x - 230) / k, z = 1 / k;
+      if (y >= e) { const v = (y - e) / f, j = Math.abs(((x >= 182 ? wx : z * 60) / 17 + 90) % 1 - 0.5) > 0.5 - 0.07; c = v < 0.22 ? E[3] : v > 0.8 ? F[0] : j ? F[1] : P.pick(F, 0.62 - v * 0.3 + (N(x * 0.3, y * 0.6, 4) - 0.5) * 0.3, x, y); }
+      else if (wx > -174 && y >= 123) {   // 池邊的收邊石
+        const d = x >= 182 ? (127 - y) / 4 : (-159 - wx) / 15, w = x >= 182 ? wx / 34 : z * 1.9, j = (w + 60) % 1 < (x >= 182 ? 0.05 : 0.07 * z * 0.4);
+        c = y >= e - 1 ? '#f8f4ff' : j ? E[1] : d > 0.36 && d < 0.5 ? E[2] : P.pick(E, 0.72 + (N(x * 0.12, y * 0.3, 7) - 0.5) * 0.3 - d * 0.14, x, y);
+      } else {
+        const row = Math.floor(z / 0.4), fz = z / 0.4 - row, u = (wx + 3559) / 40 + (row & 1) * 0.5, b = Math.floor(u), fx = u - b, need = Math.max(1, Math.abs(x - 230) / (y - 104)), dx = fx * 40 * k / need, dz = fz * 0.4 * k * k * 76;   // dx、dz：離兩條縫幾格
+        let t = 0.6 + (H(b, row, 5) - 0.5) * 0.24 + (N(wx * 0.03 + z, z * 3, 8) - 0.5) * 0.3 - Math.max(0, y - 150) * 0.005; const s = (fx * 0.9 + fz * 0.6 + H(b, row, 9)) % 1; if (s > 0.4 && s < 0.6) t += 0.13;   // 磨亮的地方反光
+        if (y < 121) t += 0.1; else if (dx < 1 || dz < 1) t = 0.2; else if (dx < 2 || dz > 0.4 * k * k * 76 - 1) t += 0.18; c = P.pick(J, t, x, y);
+      }
+      g.fillStyle = c; g.fillRect(x, y, 1, 1);
     }
-    g.putImageData(m, 0, 130);
-    for (const [x, y] of [[158, 146], [172, 149], [186, 153], [199, 151], [214, 161], [236, 157]]) { g.fillStyle = '#6f86bc'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = '#eef4ff'; g.fillRect(x, y, 1, 1); }
+  };
+  // 左邊的蟠桃樹：種在青瓷大缸裡，花瓣落在石板上
+  const yaoPeach = (g, P) => {
+    const V = P.rampOf('#5f8f96'), px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+    g.fillStyle = 'rgba(28,18,60,0.4)'; for (let j = -4; j <= 4; j++) { const w = Math.round(30 * Math.sqrt(1 - j * j / 20)); g.fillRect(26 - w, 155 + j, w * 2, 1); }   // 影子
+    for (let q = -15; q <= 15; q++) for (let j = -2; j <= 2; j++) if ((q / 15.5) ** 2 + (j / 2.6) ** 2 < 1) px(16 + q, 139 + j, j < 0 ? '#1c1226' : '#33223a');   // 缸裡的土
+    P.bough(g, 16, 141, 92, '#5c2e4c', { seed: 4, leaf: ['#3a2148', '#653a64', '#965a86', '#c684aa', '#e8bcd2'], depth: 4, size: 14, w: 7, spread: 1.05 });
+    for (let y = 139; y < 157; y++) for (let q = -18; q <= 18; q++) {
+      const v = (y - 139) / 18, w = v < 0.17 ? 18 : 16.6 - Math.pow(v, 2.2) * 6.4 + (v > 0.9 ? 1.6 : 0); if (Math.abs(q) > w) continue; if (y < 141 && Math.abs(q) < 15 - (y - 139) * 5) continue;
+      let t = 0.6 - q / w * 0.4 + (v < 0.17 ? 0.22 : 0) - v * 0.12 + (P.vnoise(q * 0.3, y * 0.4, 6) - 0.5) * 0.2; if (v >= 0.17 && v < 0.24) t = 0.06; else if (v > 0.9) t -= 0.16;
+      const u = Math.asin(q / w) * 3.1 + 9.4, a = u % 1.9 - 0.95, b = (v - 0.56) * 4.4, r = Math.hypot(a, b); if (v > 0.28 && v < 0.86 && (Math.abs(r - 0.62) < 0.13 || r < 0.2)) t += 0.34;   // 缸身上一朵一朵的捲雲
+      px(16 + q, y, P.pick(V, t, q + 40, y));
+    }
+    for (let i = 0; i < 44; i++) { const a = H(i, 1, 3), x = Math.round(-4 + a * 116 * (0.4 + H(i, 3, 3) * 0.6)), y = Math.round(124 + H(i, 2, 3) * 52); if (y >= yaoEdge(x) - 3 || (Math.abs(x - 16) < 19 && y < 158)) continue; px(x, y, i % 3 ? '#e0a0c0' : '#f6d0e2'); if (i & 1) px(x + 1, y, '#a8689a'); }
+  };
+  // 池水：很深、沒有波紋。靠邊看得到水底下的石階，一級一級暗下去
+  const yaoWater = (g, P) => {
+    const N = P.vnoise, W = ['#05041a', '#090826', '#100e34', '#191646', '#26215c', '#372f76'], im = g.getImageData(0, 0, 320, 180).data;
+    for (let x = 68; x < 320; x++) {
+      const w0 = Math.ceil(yaoEdge(x) + yaoLip(x)), side = Math.max(0, Math.min(1, (214 - x) / 34));
+      for (let y = Math.max(0, w0); y < 180; y++) {
+        const d = y - w0, k = (y - 104) / 76, s = d / (0.35 + k * 0.65); let c = P.pick(W, 0.74 - (y - 131) / 49 * 0.62 + (N(x * 0.014, y * 0.05, 4) - 0.5) * 0.3, x, y);
+        const st = s < 8 ? 0 : s < 20 ? 0.44 : s < 25 ? 0.26 : s < 38 ? 0.24 : s < 43 ? 0.13 : s < 58 ? 0.11 : 0; if (st && side) c = P.mix(c, s < 9.4 || (s > 25 && s < 26.2) || (s > 43 && s < 44) ? '#8c88d4' : '#524e9c', st * side * (0.8 + (N(x * 0.1, y * 0.2, 6) - 0.5) * 0.6));   // 水裡的石階
+        if (x >= 176) { const sy = Math.round(121 - (y - 121) * 1.45), q = 0.62 * Math.pow(Math.max(0, 1 - d / 27), 1.1), i = (sy * 320 + x) * 4; if (q > 0 && sy > 0) c = P.mix(c, P.mix('rgb'.length ? '#' + [im[i], im[i + 1], im[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('') : c, '#1c1850', 0.42), q); }   // 亭子和雲的倒影，往下就沉到黑裡
+        if (d < 1) c = '#131034'; else if (d < yaoLip(x)) c = P.mix(c, d < 2 ? '#544e82' : '#6a639a', 0.42);
+        g.fillStyle = c; g.fillRect(x, y, 1, 1);
+      }
+    }
+  };
+  // 池角的仙蓮：貼著水面的葉子、合著的白蓮，發一點微光
+  const yaoLotus = (g, P, x, y, s, open) => {
+    const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
+    r(-s - 2, 1, s * 2 + 4, 1, '#1e5a5e'); r(-s - 1, 0, s * 2 + 2, 1, '#2f7f78'); r(-s, 0, s, 1, '#4ea692'); r(-s - 1, 2, s * 2 + 2, 1, '#0c2a3a'); r(s, 0, 1, 1, '#0c1030');
+    if (!open) return; P.ditherGlow(g, x, y - 3, 9, '#ffb8e4', 0.34); r(-3, -2, 7, 2, '#e4a8d8'); r(-4, -3, 2, 2, '#f4cdea'); r(3, -3, 2, 2, '#c888c4'); r(-2, -5, 5, 4, '#fbe6f8'); r(1, -4, 2, 3, '#e0b0e0'); r(0, -6, 1, 2, '#ffffff'); r(0, -2, 1, 1, '#ffe9a0');
+  };
+  Village141.art.yao = { stars: YAO, star: yaoStar, lotus: yaoLotus };   // 祕境的 w3 是同一個地方，用同一組星星和仙蓮
+  Village141.paint('yao_pool', '雲頂瑤池', (g) => {
+    const P = window.BG43, R = exRand('yao_pool');
+    yaoSky(g, R, P); yaoFloor(g, P);
+    P.railing(g, 0, 117, 186, 117, '#e6dff6', { gap: 17, h: 11 }); P.railing(g, 268, 117, 322, 117, '#e6dff6', { gap: 17, h: 11 });
+    P.pavilion(g, 228, 119, '#ece8f4', '#6476aa');
+    yaoPeach(g, P);
+    yaoWater(g, P);
+    for (const [x, y] of YAO) { P.ditherGlow(g, x, y, 7, '#7c8cff', 0.3); yaoStar(g, x, y, 0.9); }
+    yaoLotus(g, P, 300, 139, 4, 1); yaoLotus(g, P, 312, 142, 3, 0); yaoLotus(g, P, 288, 143, 3, 0); yaoLotus(g, P, 308, 172, 6, 1); yaoLotus(g, P, 292, 176, 4, 0);
   });
+  // 會動的：六顆星輕輕地閃（水面不動）；站在池邊、跪在池邊的人，倒影清清楚楚映在水裡
+  let yaoMir = null;
+  Village141.live.yao_pool = {
+    back(g, t) {
+      YAO.forEach(([x, y], i) => yaoStar(g, x, y, 0.45 + 0.45 * Math.sin(t * 1.4 + i * 1.9), 1));
+      for (const e of Stage140.S.ents) {
+        const x = Math.round(e.x), d = yaoEdge(x) - e.y; if (e.gone || !e.look || d < 0 || d > 15) continue;
+        if (!yaoMir) { yaoMir = document.createElement('canvas'); yaoMir.width = 40; yaoMir.height = 40; } const q = yaoMir.getContext('2d'), k = Object.create(e); k.x = 20; k.y = 34;
+        q.clearRect(0, 0, 40, 40); q.save(); try { Sim.drawEntity(q, k, 1380); q.globalAlpha = 0.4; q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#231d5e'; q.fillRect(0, 0, 40, 40); } finally { q.restore(); }
+        const y0 = Math.round(e.y + yaoLip(x) * 2); g.save(); try { g.beginPath(); for (let i = -14; i < 14; i++) g.rect(x + i, Math.ceil(yaoEdge(x + i) + yaoLip(x + i)) + 1, 1, 40); g.clip(); g.globalAlpha = 0.62; g.translate(x - 20, y0 + 34); g.scale(1, -1); g.drawImage(yaoMir, 0, 0); } finally { g.restore(); }
+      }
+    },
+  };
   Stage140.MAP.yao_pool = 1;
+})();
+
+// ===== [v235kit] 背景共用畫法補充：木棧道、水面倒影、烏篷船、瓦房、攤棚、枯樹、積雪 =====
+// 用途：作者 2026-12-28「目前的繪製品質仍然有高有低。把整體品質統一，調整成更諧和」。這些畫法加在 art-04 的 BG43 裡，art-04、art-07、art-08 的地圖畫的時候叫用
+//  ・木頭、瓦、白牆都不是單色方塊：每一片板子、每一壟瓦深淺不同，有接縫、木紋、水漬；光一律從左上來
+//  ・水邊的東西用 onWater 畫，倒影是把真的畫好的東西倒過來晃一晃，不另外畫一塊深色
+//  ・冬天的版本由各張圖的畫法自己帶 snow，屋頂、船篷、地面各自積雪，不再整張圖漂白
+//  ・2026-12-29 補摘星台、流霞仙島：渾天儀（armil、armilSet、armilTurn）、刻星圖的圓台和欄杆（starTerrace、arcRail、starPlinth、slopeRail）、浮雕御道（royalRamp）、星燈（lampStar、starCage）、沙灘和大貝殼（beach、giantShell、seaGift、driftwood）、碎石板小徑（crazyPath）、仙芝（lingzhi）、缸裡的蟠桃（vatPeach）、白玉石板（jadeSlab）
+//  ・2026-12-29 補水晶石窟、瓊花苑、百工蜂巢、素影林：照在石頭上的色光（tintLight）、水晶柱和遠處的水晶叢（prism、crystalTuft）、石窟的地面和水窪（caveFloor、puddle）、有厚度的銅蜂巢、滴下來的蜜、蜜罐、澆花壺（honeyComb、honeyDrip、honeyPot、wateringCan）、葉團、樹皮、瓊花樹（leafClumps、barkLimb、bloomTree、qiong）、白鶴（crane）、裂了的花盆（crackPot）
+(function () {
+  if (typeof document === 'undefined' || !window.BG43) return;
+  const P = window.BG43, R0 = Math.round, H = P.hash, N = P.vnoise, sh = P.shade, cl = P.clamp;
+  const rr = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(R0(x), R0(y), R0(w), R0(h)); };
+  const dot = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const ramp = (c, k = 1) => [sh(c, -0.52 * k), sh(c, -0.32 * k), sh(c, -0.15 * k), c, sh(c, 0.14 * k), sh(c, 0.32 * k)];
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   // 4×4 有序網點
+  const pick = (pal, t, x, y) => pal[cl(Math.floor(t * pal.length + (BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 0.8), 0, pal.length - 1)];
+  const SNOW = { day: ['#8fa3c0', '#b3c4da', '#d2deec', '#e8eff7', '#f8fbff'], night: ['#34425f', '#4a5b7c', '#657a9c', '#8399b8', '#a6bad4'] };
+  P.snowPal = (day) => (day ? SNOW.day : SNOW.night);
+
+  // ---------- 木棧道 ----------
+  // 板子從遠處的消失點往人這邊散開，一片一片深淺不同，有接頭、釘子、木紋；y0 是靠水那一邊。o.snow 給積雪的五個顏色
+  P.deck = (g, y0, c, o = {}) => {
+    const { y1 = 180, x0 = 0, x1 = 320, vx = 160, hz = y0 - 74, bw = 17, seed = 3, tone, snow, lip = true, inside } = o, pal = ramp(c);
+    for (let y = y0; y < y1; y++) {
+      const k = (y - hz) / (180 - hz), z0 = 2.6 / k;
+      for (let x = x0; x < x1; x++) {
+        if (inside && !inside(x, y)) continue;
+        const wx = (x - vx) / k + 4000, b = Math.floor(wx / bw), fx = (wx - b * bw) * k, w = bw * k, q = H(b, 1, seed);
+        const z = z0 + q * 2.3, piece = Math.floor(z), dz = (z - piece) / (2.6 / (k * k * (180 - hz)));   // dz：離接頭幾格
+        let t = 0.5 + (H(b, piece, seed + 2) - 0.5) * 0.3 + (N(wx * 0.75, z * 2.2, seed + 4) - 0.5) * 0.34 + (N(x * 0.02, y * 0.05, seed + 6) - 0.5) * 0.2;
+        if (fx < 1) t = 0.02; else if (fx < 2) t += 0.16; else if (fx > w - 1.3) t -= 0.14;
+        if (dz < 1) t = 0.06; else if (dz < 2) t += 0.12;
+        const nail = dz > 2.2 && dz < 3.3 && (Math.abs(fx - w * 0.24) < 0.6 || Math.abs(fx - w * 0.76) < 0.6); if (nail) t = 0.12;
+        if (H(b, piece, seed + 7) > 0.8) { const kx = w * 0.55, d = Math.hypot((fx - kx), (z - piece - 0.55) * 26); if (d < 1.2) t = 0.14; else if (d < 2.6) t -= 0.1; }   // 樹節
+        if (tone) t += tone(x, y);
+        let col = pick(pal, t, x, y);
+        if (snow) { const s = N(x * 0.035, y * 0.11, seed + 11) * 0.62 + N(x * 0.12, y * 0.3, seed + 12) * 0.3 + (y < y0 + 8 ? (8 - (y - y0)) * 0.03 : 0); if (s > 0.36 && fx >= 1.4) col = pick(snow, cl((s - 0.36) * 2.6 + 0.3, 0, 0.99), x, y); }
+        dot(g, x, y, col);
+      }
+    }
+    if (lip) {   // 靠水的一根粗木，上面受光，靠人這一面比較暗
+      const lp = ramp(sh(c, -0.06));
+      for (let x = x0; x < x1; x++) {
+        const n = N(x * 0.16, 2, seed + 9), joint = (x + seed * 13) % 74 === 0;
+        dot(g, x, y0, joint ? lp[0] : n > 0.7 ? lp[4] : lp[5]); dot(g, x, y0 + 1, joint ? lp[0] : n > 0.35 ? lp[4] : lp[3]); dot(g, x, y0 + 2, joint ? lp[0] : n > 0.6 ? lp[2] : lp[1]); dot(g, x, y0 + 3, lp[0]);
+        g.fillStyle = 'rgba(10,8,14,0.26)'; g.fillRect(x, y0 + 4, 1, 1);
+        if (snow && n > 0.18) { dot(g, x, y0 - 1, n > 0.6 ? snow[4] : snow[3]); dot(g, x, y0, snow[4]); if (n > 0.45) dot(g, x, y0 + 1, snow[2]); }
+      }
+      for (let x = x0 + 9 + (seed * 13) % 74; x < x1; x += 74) for (const d of [-16, -2]) if (x + d > x0) { rr(g, x + d, y0 + 1, 2, 1, lp[0]); dot(g, x + d, y0 + 1, '#c8b890'); }
+    }
+  };
+
+  // ---------- 水 ----------
+  // 水面：近岸深、遠處淡，一段一段橫的水紋（近的長、遠的短）；lit 有值就是日頭或月亮在水上拖出來的碎光 { x, c, w }
+  P.lake = (g, R, y0, y1, far, near, o = {}) => {
+    const { mid = P.mix(far, near, 0.5), lit, seed = 5, n = 1 } = o, h = y1 - y0;
+    P.ditherGrad(g, y0, y1, [far, mid, near, sh(near, -0.14)]);
+    for (let y = y0 + 1; y < y1; y++) {
+      const d = (y - y0) / h, cnt = R0((9 - d * 3) * n), len = 2 + d * 13;
+      for (let i = 0; i < cnt; i++) {
+        const x = H(i, y, seed) * 344 - 12, w = Math.max(1, len * (0.35 + H(i, y, seed + 1) * 0.9)), up = H(i, y, seed + 2) < 0.52;
+        const base = P.mix(far, near, d); rr(g, x, y, w, 1, sh(base, up ? 0.12 + 0.1 * d : -0.16)); if (up && w > 5) rr(g, x + w * 0.3, y, w * 0.4, 1, sh(base, 0.26));
+      }
+    }
+    if (lit && !P.wet) for (let y = y0; y < y1; y++) {
+      const d = (y - y0) / h, sp = (lit.w || 7) * (0.7 + d * 1.5), cnt = 2 + R0(d * 2);
+      for (let i = 0; i < cnt; i++) { const x = lit.x + (H(i, y, seed + 31) + H(i, y, seed + 32) - 1) * sp, w = 1 + H(i, y, seed + 33) * (2 + d * 6); g.save(); g.globalAlpha = 0.34 + 0.4 * H(i, y, seed + 34) * (1 - d * 0.5); rr(g, x - w / 2, y, w, 1, lit.c); g.restore(); }
+    }
+  };
+  // 把水線上面已經畫好的景倒映到水裡：h 倒影多高、a 近岸多清楚、tint 水色、ta 混多少水色
+  P.flip = (g, y0, h, o = {}) => {
+    const { a = 0.7, amp = 1.4, tint = '#3c6482', ta = 0.35, x0 = 0, x1 = 320, step = 1, seed = 2 } = o, T = P.hex(tint);
+    const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
+    for (let k = 0; k < h && y0 + k < 180; k++) {
+      const sy = y0 - 1 - Math.floor(k * step); if (sy < 0) break;
+      const f = k / h, fade = a * Math.pow(1 - f, 0.8), off = R0(Math.sin(k * 1.15 + seed) * amp * (0.3 + f) + Math.sin(k * 0.43 + seed * 2) * amp * 0.6 * f);
+      for (let x = x0; x < x1; x++) {
+        if (H(x >> 2, k, seed + 3) < f * 0.42) continue;   // 越往下水紋切得越碎
+        const sx = cl(x + off, 0, 319), i = (sy * 320 + sx) * 4, j = ((y0 + k) * 320 + x) * 4;
+        for (let c = 0; c < 3; c++) d[j + c] = d[j + c] * (1 - fade) + (s[i + c] * (1 - ta) + T[c] * ta) * fade;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  };
+  // 浮在水上的東西連倒影一起畫：draw(紙) 畫在透明的紙上，水線以下是倒過來晃一晃的那一份
+  P.onWater = (g, y, draw, o = {}) => {
+    const { h = 20, a = 0.62, amp = 1.3, tint = '#22384e', ta = 0.42, seed = 1 } = o, T = P.hex(tint);
+    const c = PX.canvas(320, 180), q = c.getContext('2d'); draw(q);
+    const s = q.getImageData(0, 0, 320, 180).data, im = g.getImageData(0, 0, 320, 180), d = im.data;
+    for (let k = 0; k < h && y + k < 180; k++) {
+      const sy = y - 1 - k; if (sy < 0) break;
+      const f = k / h, fade = a * (1 - f * 0.8), off = R0(Math.sin(k * 1.3 + seed) * amp * (0.35 + f));
+      for (let x = 0; x < 320; x++) {
+        const sx = x + off; if (sx < 0 || sx > 319) continue;
+        const i = (sy * 320 + sx) * 4; if (s[i + 3] < 120 || H(x >> 2, k, seed + 5) < f * 0.5) continue;
+        const j = ((y + k) * 320 + x) * 4; for (let m = 0; m < 3; m++) d[j + m] = d[j + m] * (1 - fade) + (s[i + m] * (1 - ta) + T[m] * ta) * fade;
+      }
+    }
+    g.putImageData(im, 0, 0); g.drawImage(c, 0, 0);
+  };
+  // 水裡的木樁（上面的東西畫完再叫）：每根有水線、苔、倒影
+  P.pile = (g, x, y0, y1, w, c, o = {}) => {
+    const pal = ramp(c);
+    for (let y = y0; y < y1; y++) for (let i = 0; i < w; i++) { const wet = y > y1 - 6; dot(g, x + i, y, pick(pal, (i === 0 ? 0.78 : i < w * 0.6 ? 0.5 : 0.16) + (N(i, y * 0.5, x) - 0.5) * 0.3 - (wet ? 0.22 : 0), x + i, y)); }
+    if (o.moss) for (let i = 0; i < w; i++) if (H(x + i, 3, 1) > 0.35) rr(g, x + i, y1 - 5 - R0(H(x + i, 4, 1) * 2), 1, 2, o.moss);
+    if (o.foam) { rr(g, x - 2, y1, w + 4, 1, o.foam); rr(g, x - 1, y1 + 2, w + 1, 1, o.foam); }
+  };
+
+  // ---------- 烏篷船（側面）：x 船中、y 吃水線、w 船長、dir 1 船頭朝右 ----------
+  P.sampan = (g, x, y, w, o = {}) => {
+    const { c = '#7a5634', mat = '#5a4c34', dir = 1, snow, lit, seed = 1, cover = true, pole = true, hull = 0.12 } = o, hw = Math.round(w / 2), hh = R0(w * hull) + 2, pal = ramp(c), mp = ramp(mat);
+    const top = (u) => y - hh - Math.pow(Math.abs(u), 2.6) * hh * (u * dir > 0 ? 1.15 : 0.85), bot = (u) => y + 1 - Math.pow(Math.abs(u), 3) * hh * 1.25;
+    // 對面那一側的船舷和船艙裡面
+    for (let dx = -hw + 4; dx <= hw - 4; dx++) { const u = dx / hw, t = R0(top(u)); rr(g, x + dx, t - 2, 1, 3, pal[0]); dot(g, x + dx, t - 3, pal[H(dx, 1, seed) > 0.4 ? 3 : 2]); }
+    if (cover) {   // 竹篾編的篷：三節套在一起，兩頭開口
+      const cw = R0(w * 0.46), ch = R0(w * 0.17) + 3, cx = x - dir * R0(w * 0.05), base = y - hh + 1;
+      for (let dx = -(cw >> 1); dx <= cw >> 1; dx++) {
+        const u = dx / (cw / 2), sec = Math.min(2, Math.floor((u + 1) * 1.5)), fs = (u + 1) * 1.5 - sec, k = Math.pow(1 - Math.pow(Math.abs(u), 5), 0.5), lift = sec === 1 ? 1 : 0, t = R0(base - ch * k - lift);
+        for (let yy = t; yy < base; yy++) {
+          const v = (yy - t) / ch, weave = ((dx + yy * 2) & 3) === 0 ? 0.13 : ((dx - yy + 400) & 3) === 0 ? -0.1 : 0;
+          let q = 0.7 - v * 0.52 + weave - u * 0.05 + (H(dx, yy, seed) - 0.5) * 0.12; if (yy === t) q = 0.92; if (fs < 0.05 || fs > 0.96) q -= 0.3; else if (fs < 0.12) q += 0.16;
+          dot(g, x - x + cx + dx, yy, pick(mp, q, cx + dx, yy));
+        }
+        if (snow && k > 0.25) { const n = 2 + R0(N(dx * 0.2, 1, seed) * 2.4); for (let i = -1; i < n; i++) dot(g, cx + dx, t + i, i < 0 ? snow[4] : i < n - 1 ? snow[3] : snow[1]); }
+      }
+      // 朝船頭的開口：黑的（夜裡點燈就是暖的）
+      const ox = cx + dir * (cw >> 1); for (let i = 0; i < 3; i++) { const hgt = R0(ch * [0.42, 0.62, 0.78][i]); rr(g, ox - dir * i, base - hgt, 1, hgt, lit ? ['#ffd890', '#f0a850', '#a86030'][i] : [mp[1], '#1c1612', '#120e0c'][i]); }
+    }
+    // 船身：木板順著船舷彎，兩頭翹
+    for (let dx = -hw; dx <= hw; dx++) {
+      const u = dx / hw, t = R0(top(u)), b = R0(bot(u));
+      for (let yy = t; yy <= Math.max(t + 1, b); yy++) {
+        const v = (yy - t) / Math.max(1, b - t); let q = 0.66 - v * 0.42 - u * 0.06 + (N(dx * 0.22, yy * 0.9, seed) - 0.5) * 0.3;
+        if (yy === t) q = 0.96; else if (yy === t + 1) q = 0.7; else if (Math.abs(v - 0.42) < 0.09 || Math.abs(v - 0.74) < 0.07) q = 0.12; if (yy >= y - 1) q -= 0.22;
+        if ((dx + 200) % 17 === 0 && v > 0.12) q -= 0.16;
+        dot(g, x + dx, yy, pick(pal, q, x + dx, yy));
+      }
+      if (snow && Math.abs(u) > 0.5 && N(dx * 0.3, 7, seed) > 0.3) dot(g, x + dx, t - 1, snow[4]);
+    }
+    for (const s of [-1, 1]) { const ex = x + s * hw, ey = R0(top(1)); rr(g, ex - (s > 0 ? 1 : 0), ey - 2, 2, 3, pal[s * dir > 0 ? 4 : 3]); }
+    if (pole) {   // 船尾的櫓、靠在篷上的竹篙
+      const sx = x - dir * (hw - 8), sy = R0(top(0.8)); P.limb(g, [[sx + dir * 5, sy - 9], [sx - dir * 1, sy - 1], [sx - dir * 10, y + 3]], 1, 2, sh(c, 0.12));
+      P.limb(g, [[x + dir * (hw - 12), y - hh - 1], [x - dir * R0(w * 0.18), y - hh - R0(w * 0.2) - 6]], 1, 1, '#9a8850');
+    }
+  };
+
+  // ---------- 房子 ----------
+  // 瓦屋面（正面看）：x0～x1 是簷口兩端、yr 屋脊、ye 簷口；一壟一壟的瓦，簷口有瓦當和滴水
+  P.tiles = (g, x0, x1, yr, ye, c, o = {}) => {
+    const { inset = 6, curl = 2, snow, seed = 1, pitch = 4, ridge = true, dir = 0, moss } = o, pal = ramp(c, 1.15), W = x1 - x0;
+    for (let y = yr; y <= ye; y++) {
+      const t = (y - yr) / Math.max(1, ye - yr), k = Math.pow(1 - t, 1.25), xa = x0 + inset * k * (dir > 0 ? 0 : 1), xb = x1 - inset * k * (dir < 0 ? 0 : 1);
+      for (let x = Math.ceil(xa); x < xb; x++) {
+        if (x < 0 || x > 319) continue;
+        const wx = (x - xa) / (xb - xa) * W, b = Math.floor(wx / pitch), f = (wx - b * pitch) / pitch, row = Math.floor((ye - y) / 3), course = (ye - y) % 3;
+        let q = f < 0.25 ? 0.74 : f < 0.5 ? 0.56 : f < 0.75 ? 0.3 : 0.12; if (course === 0) q -= 0.13; else if (course === 2) q += 0.04;
+        q += (H(b, row, seed) - 0.5) * 0.2 + (N(x * 0.06, y * 0.12, seed) - 0.5) * 0.26 - (wx / W - 0.4) * 0.12;
+        let col = pick(pal, q, x, y); if (moss && f > 0.5 && N(x * 0.09, y * 0.2, seed + 3) > 0.68) col = moss;
+        if (y === ye) col = f < 0.5 ? pal[4] : pal[0];
+        if (snow) { const n = N(x * 0.07, 3, seed + 5), lim = 0.62 + n * 0.5; if (t < lim - 0.12 || (t < lim && f < 0.5)) col = pick(snow, 0.86 - t * 0.3 + (f < 0.5 ? 0.08 : -0.12) + (n - 0.5) * 0.2, x, y); else if (y >= ye - 1 && N(x * 0.2, 5, seed) > 0.4) col = snow[y === ye ? 2 : 4]; }
+        dot(g, x, y, col);
+      }
+    }
+    for (let x = Math.ceil(x0); x < x1; x++) { const f = ((x - x0) % pitch) / pitch; if (f >= 0.5) dot(g, x, ye + 1, f < 0.75 ? pal[3] : pal[1]); }   // 滴水
+    if (ridge) {
+      const a = R0(x0 + inset * (dir > 0 ? 0 : 1)) - 1, b = R0(x1 - inset * (dir < 0 ? 0 : 1)) + 1;
+      rr(g, a, yr - 1, b - a, 2, pal[1]); rr(g, a, yr - 2, b - a, 1, snow ? snow[4] : pal[5]); rr(g, a, yr, b - a, 1, pal[0]);
+      if (snow) rr(g, a + 1, yr - 3, b - a - 2, 1, snow[4]);
+      for (const [s, e] of [[-1, a], [1, b - 1]]) for (let i = 0; i < curl + 2; i++) { const q = i / (curl + 1); rr(g, e + s * i, yr - 2 - R0(q * q * curl), 1, 2, i > curl ? pal[5] : pal[2]); if (snow) dot(g, e + s * i, yr - 3 - R0(q * q * curl), snow[4]); }
+    }
+  };
+  // 白灰牆：大片的斑駁、牆腳返潮、簷下的影子；brick 給顏色就露幾塊磚
+  P.plaster = (g, x0, y0, x1, y1, c, o = {}) => {
+    const { seed = 1, eave = 4, damp = 6, dampC = '#7c8674', brick, inside } = o, pal = [sh(c, -0.34), sh(c, -0.2), sh(c, -0.1), c, sh(c, 0.12), sh(c, 0.24)], bp = brick ? ramp(brick) : null;
+    const wetP = new Map(pal.map((v) => [v, Array.from({ length: 9 }, (_, k) => P.mix(v, dampC, 0.28 + 0.3 * k / 8))]));   // 返潮的顏色先調好，不用一格算一次
+    for (let y = Math.max(0, y0); y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) {
+      if (inside && !inside(x, y)) continue;
+      const u = (x - x0) / Math.max(1, x1 - x0); let q = 0.72 - u * 0.12 + (N(x * 0.06, y * 0.08, seed) - 0.5) * 0.36 + (N(x * 0.3, y * 0.05, seed + 1) - 0.5) * 0.18;
+      if (y < y0 + eave) q -= 0.42 * (1 - (y - y0) / eave) + 0.08; if (x === x0) q += 0.2; if (x >= x1 - 1) q -= 0.3;
+      let col = pick(pal, q, x, y); const up = y1 - y, wet = damp * (0.5 + N(x * 0.16, 1, seed + 2));
+      if (up < wet) col = wetP.get(col)[R0(8 * (1 - up / wet))];
+      if (bp && N(x * 0.09, y * 0.12, seed + 7) > 0.69 && y > y0 + eave) { const row = (y - y0) >> 2, bx = (x + (row & 1) * 4) & 7; col = (y - y0) % 4 === 0 || bx === 0 ? bp[1] : bp[3 + (H(row, (x + (row & 1) * 4) >> 3, seed) > 0.5 ? 1 : 0)]; }
+      dot(g, x, y, col);
+    }
+  };
+  // 木板牆（直的一片一片）；horiz: 1 是橫釘的板子
+  P.planks = (g, x0, y0, x1, y1, c, o = {}) => {
+    const { bw = 6, seed = 1, eave = 3, horiz, inside, tone } = o, pal = ramp(c);
+    for (let y = Math.max(0, y0); y < Math.min(180, y1); y++) for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) {
+      if (inside && !inside(x, y)) continue;
+      const a = horiz ? y - y0 : x - x0, l = horiz ? x : y, b = Math.floor(a / bw), f = a - b * bw;
+      let q = 0.5 + (H(b, 1, seed) - 0.5) * 0.36 + (N(a * 0.8, l * 0.07, seed) - 0.5) * 0.4; if (f === 0) q = 0.03; else if (f === 1) q += 0.16; else if (f === bw - 1) q -= 0.12;
+      if (y < y0 + eave) q -= 0.36; if (tone) q += tone(x, y); if (H(b, l >> 4, seed + 4) > 0.86 && Math.abs((l & 15) - 7) < 2 && Math.abs(f - bw / 2) < 1.2) q -= 0.3;
+      dot(g, x, y, pick(pal, q, x, y));
+    }
+  };
+  // 格子窗：k 'grid' 方格、'ice' 冰裂紋、'bar' 直櫺；paper 窗紙的顏色，lit 是裡面點了燈
+  P.lattice = (g, x, y, w, h, o = {}) => {
+    const { c = '#5a3a24', paper = '#d8cba6', lit, k = 'grid' } = o, hi = sh(c, 0.25), lo = sh(c, -0.4), pp = lit ? '#ffd488' : paper;
+    rr(g, x - 1, y - 1, w + 2, h + 2, lo); rr(g, x - 1, y - 1, w + 2, 1, hi); rr(g, x - 1, y - 1, 1, h + 2, c);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = lit ? Math.hypot((i - w / 2) / w, (j - h * 0.6) / h) : 0; dot(g, x + i, y + j, lit ? (d < 0.24 ? '#fff0b8' : d < 0.45 ? pp : '#e09a48') : j === 0 ? sh(pp, -0.3) : H(x + i, y + j, 2) > 0.85 ? sh(pp, -0.1) : pp); }
+    g.fillStyle = lit ? sh(c, -0.1) : c;
+    if (k === 'bar') for (let i = 1; i < w; i += 2) g.fillRect(x + i, y, 1, h);
+    else if (k === 'ice') { for (let i = 0; i < Math.max(w, h) * 2; i += 5) { BGX.line(g, x + Math.max(0, i - h), y + Math.min(h - 1, i), x + Math.min(w - 1, i), y + Math.max(0, i - w), lit ? sh(c, -0.1) : c); } g.fillRect(x, y + (h >> 1), w, 1); }
+    else { for (let i = 3; i < w; i += 4) g.fillRect(x + i, y, 1, h); for (let j = 3; j < h; j += 4) g.fillRect(x, y + j, w, 1); }
+    rr(g, x - 2, y + h + 1, w + 4, 1, hi); rr(g, x - 2, y + h + 2, w + 4, 1, lo);   // 窗台
+  };
+  // 兩扇門：o.open 0～1 開多大、o.lit 裡面有光、o.inner 門裡面幾階暗色（沒給就是黑的）、o.gods 貼門神（春聯紅）、o.step 門前石階幾級
+  P.doors = (g, x, y, w, h, c, o = {}) => {
+    const { open = 0, lit, gods, step = 0, stone = '#8a867c', seed = 1, ring = '#d8a848', inner } = o, pal = ramp(c), hw = w >> 1;
+    rr(g, x - 3, y - 3, w + 6, 3, pal[1]); rr(g, x - 3, y - 3, w + 6, 1, pal[4]); rr(g, x - 3, y, 3, h, pal[2]); rr(g, x - 3, y, 1, h, pal[4]); rr(g, x + w, y, 3, h, pal[1]); rr(g, x + w, y, 1, h, pal[0]);
+    rr(g, x, y, w, h, lit ? '#c07a38' : '#15110f'); if (inner && !lit) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(g, x + i, y + j, pick(inner, 0.2 + j / h * 0.6 + (N(i * 0.5, j * 0.2, seed) - 0.5) * 0.3, x + i, y + j)); if (lit) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = Math.abs(i - hw) / w + (h - j) / h * 0.5; dot(g, x + i, y + j, pick(['#8a4a24', '#c07a38', '#eeb060', '#ffdc98'], 1 - d, x + i, y + j)); }
+    const lw = Math.max(2, R0(hw * (1 - open * 0.72)));
+    for (const s of [0, 1]) {
+      const dx = s ? x + w - lw : x;
+      for (let j = 0; j < h; j++) for (let i = 0; i < lw; i++) { let q = 0.52 - (s ? 0.12 : 0) + (N(i * 0.9, j * 0.09, seed + s) - 0.5) * 0.4 - (j < 3 ? 0.24 : 0); if (i === 0) q += 0.2; if (i === lw - 1) q -= 0.26; if (j === (h >> 1) || j === (h >> 1) + 1) q -= 0.2; if (j > h - 3) q -= 0.16; dot(g, dx + i, y + j, pick(pal, q, dx + i, y + j)); }
+      if (gods && lw > 4) { const gx = dx + (lw >> 1) - 2; rr(g, gx, y + R0(h * 0.22), 5, R0(h * 0.32), '#c83a2c'); rr(g, gx + 1, y + R0(h * 0.22) + 2, 3, R0(h * 0.32) - 4, '#f0c060'); }
+      rr(g, s ? dx + 1 : dx + lw - 2, y + R0(h * 0.55), 1, 2, ring);
+    }
+    rr(g, x - 1, y + h - 1, w + 2, 2, pal[0]);
+    for (let i = 0; i < step; i++) { const k = 4 + i * 4; rr(g, x - k, y + h + 1 + i * 3, w + k * 2, 3, sh(stone, -0.08 * i)); rr(g, x - k, y + h + 1 + i * 3, w + k * 2, 1, sh(stone, 0.24)); rr(g, x - k, y + h + 3 + i * 3, w + k * 2, 1, sh(stone, -0.4)); }
+  };
+  // 牆腳的石頭（一塊一塊疊的）
+  P.plinth = (g, x0, y0, x1, y1, c, seed = 1) => P.crag(g, { x0, x1, y0, y1, inside: (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1, pal: ramp(c), cw: 8, ch: 5, skew: 0, seed, rim: 0.3 });
+
+  // 隔著水看過去的對岸：樹、幾戶瓦房（夜裡有兩三戶點燈）、一座小塔，y 是水邊那條線
+  P.farShore = (g, y, o = {}) => {
+    const { day = true, snow, season = 1, seed = 4, houses = [], tower, x0 = -6, x1 = 326, leaf } = o;
+    const lf = leaf || (day ? (snow ? ['#5c6c74', '#7e909a', '#a6b6c2', '#ccd8e2', '#f0f5fa'] : season === 2 ? ['#4a4a34', '#6a6440', '#8e8248', '#b0a058', '#d0c47c'] : ['#2a4e40', '#3a6848', '#528656', '#74a666', '#9ec482']) : (snow ? ['#1c2838', '#2a3a4e', '#40546c', '#5c7490', '#8098b4'] : ['#0c181e', '#122628', '#1a3432', '#26463c', '#345a4a']));
+    const back = [], front = [];
+    for (let x = x0, i = 0; x < x1; i++) { const r = 4 + H(i, 1, seed) * 5; back.push([x, y - 5 - r * 0.7, r * 1.15, r]); x += r * (1 + H(i, 2, seed) * 0.8); }
+    P.foliage(g, back, lf.map((c) => P.mix(c, day ? '#a8c0c4' : '#22344c', 0.26)), seed);
+    const ac = snow ? null : season === 0 ? (day ? ['#b8607e', '#d88aa0', '#f0aabc', '#fccad6', '#ffe6ec'] : ['#3a2840', '#503450', '#6a4664', '#8a5e7c', '#a87a94']) : season === 2 ? (day ? ['#8a3e20', '#b85a28', '#d87c34', '#f0a04c', '#ffc878'] : ['#2c1e22', '#402a28', '#5a3a30', '#74503a', '#8e6a4a']) : null;   // 春天夾幾棵桃花、秋天夾幾棵楓樹
+    if (ac) for (let i = 0; i < 9; i++) { const x = 14 + i * 37 + H(i, 7, seed) * 22, r = 4 + H(i, 8, seed) * 3; P.foliage(g, [[x - r * 0.7, y - 4 - r * 0.6, r, r * 0.8], [x + r * 0.6, y - 5 - r * 0.7, r * 0.9, r * 0.8], [x, y - 6 - r, r, r * 0.8]], ac, seed + i); }
+    if (tower != null) { const c = day ? '#a88a78' : '#1c1e2c', r = day ? '#5a5a6a' : '#141622'; for (let k = 0; k < 4; k++) { const w = 9 - k * 2, yy = y - 6 - k * 6; rr(g, tower - (w >> 1), yy - 4, w, 5, c); rr(g, tower - (w >> 1), yy - 4, 1, 5, sh(c, 0.24)); rr(g, tower - (w >> 1) - 2, yy - 5, w + 4, 1, r); rr(g, tower - (w >> 1) - 1, yy - 6, w + 2, 1, snow ? snow[4] : sh(r, 0.24)); if (!day && k === 1) rr(g, tower, yy - 3, 1, 2, '#f0b858'); } rr(g, tower, y - 34, 1, 5, r); }
+    houses.forEach(([hx, w, h], i) => {
+      const wc = day ? ['#e2d8c6', '#d6c8b0', '#c8b8a4'][i % 3] : '#2c2a3a', tc = day ? '#50566a' : '#171a26', by = y + 1;
+      P.plaster(g, hx, by - h, hx + w, by, wc, { eave: 2, damp: 2, seed: i + 2 }); P.tiles(g, hx - 2, hx + w + 2, by - h - 5, by - h, tc, { inset: 3, pitch: 3, curl: 1, seed: i, snow });
+      const lit = !day && i % 2 === 0; rr(g, hx + 3, by - h + 3, 3, 3, lit ? '#f4bc60' : day ? '#5a4a3e' : '#14121c'); rr(g, hx + w - 6, by - h + 3, 3, h - 4, day ? '#6a4a34' : '#14121c'); if (lit) P.ditherGlow(g, hx + 4, by - h + 5, 8, '#ffb860', 0.3);
+    });
+    for (let x = x0, i = 0; x < x1; i++) { const r = 2.5 + H(i, 3, seed) * 2.6; if (!houses.some(([hx, w]) => x > hx + 1 && x < hx + w - 1) || H(i, 5, seed) > 0.7) front.push([x, y - r * 0.5, r * 1.6, r]); x += r * (1.4 + H(i, 4, seed)); }
+    P.foliage(g, front, lf, seed + 3);
+    const e = day ? (snow ? snow[3] : '#a89a78') : (snow ? snow[1] : '#2a2c30'); for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) { const n = N(x * 0.12, 1, seed); rr(g, x, y - (n > 0.55 ? 1 : 0), 1, n > 0.55 ? 2 : 1, H(x, 2, seed) > 0.7 ? sh(e, -0.24) : e); }
+  };
+
+  // ---------- 攤棚 ----------
+  // x 中心、y 攤腳、w 寬；棚頂看得到斜的布面和前面垂下來的花邊，檯面看得到上面一層；goods(g, x0, x1, 檯面 y) 自己畫
+  P.stall = (g, x, y, w, o = {}) => {
+    const { roof = '#b8483a', roof2 = '#e8dcc0', cloth = '#d8c49a', wood = '#6a4a2c', h = 36, goods, sag = 2, stripe = 5, depth = 9, snow, top = 5, seed = 1 } = o, hw = w >> 1, y0 = y - h, a = ramp(roof), b = ramp(roof2), wp = ramp(wood);
+    // 後面兩根柱子、前面兩根
+    for (const s of [-1, 1]) { rr(g, x + s * (hw - 6), y0 + depth, 1, h - depth - 14, wp[0]); }
+    // 檯子：上面一層、前面的桌布有皺褶
+    const cy = y - 15;
+    for (let j = 0; j < top; j++) { const e = R0((top - j) * 0.8); rr(g, x - hw + e + 1, cy + j, w - e * 2 - 2, 1, wp[j === 0 ? 5 : 4]); }
+    if (goods) goods(g, x - hw + 5, x + hw - 5, cy + top - 1);
+    const cp = ramp(cloth); for (let i = -hw + 1; i < hw - 1; i++) { const f = Math.sin(i * 0.62 + seed) * 0.5 + N(i * 0.3, 1, seed) - 0.5, len = 10 + R0(Math.sin(i * 0.62 + seed) * 0.6); for (let j = 0; j < len; j++) dot(g, x + i, cy + top + j, pick(cp, 0.62 + f * 0.36 - j * 0.02 - (j < 1 ? 0.3 : 0), x + i, cy + top + j)); }
+    rr(g, x - hw, cy + top - 1, w, 1, wp[5]);
+    // 斜的布面（往人這邊垂），一條一條的布；last 記每一直排畫到哪裡，中間垂下去的地方才不會漏一格
+    const last = [];
+    for (let j = 0; j < depth; j++) {
+      const t = j / depth, e = R0((1 - t) * 5), yy = y0 + j;
+      for (let i = -hw - 3 + e; i < hw + 3 - e; i++) { const u = (i + hw + 3 - e) / (w + 6 - e * 2), st = Math.floor(u * R0(w / stripe)) & 1, dy = R0(Math.sin(u * Math.PI) * sag * t); let q = 0.72 - t * 0.24 - u * 0.12 + (N(i * 0.2, j * 0.4, seed) - 0.5) * 0.26; if (j === 0) q = 0.95; let col = pick(st ? b : a, q, x + i, yy); if (snow && t < 0.66 + N(i * 0.14, 2, seed) * 0.34) col = pick(snow, 0.9 - t * 0.3 - u * 0.1, x + i, yy); for (let m = last[i + hw + 3] || yy + dy; m <= yy + dy; m++) dot(g, x + i, m, col); last[i + hw + 3] = yy + dy + 1; }
+    }
+    for (let i = -hw - 3; i < hw + 3; i++) { const u = (i + hw + 3) / (w + 6), st = Math.floor(u * R0(w / stripe)) & 1, ph = (u * R0(w / stripe)) % 1, len = 4 + R0(Math.sin(ph * Math.PI) * 2), dy = R0(Math.sin(u * Math.PI) * sag); for (let m = last[i + hw + 3] || 999; m < y0 + depth + dy; m++) dot(g, x + i, m, pick(st ? b : a, 0.4 - u * 0.1, x + i, m)); for (let j = 0; j < len; j++) dot(g, x + i, y0 + depth + dy + j, pick(st ? b : a, 0.42 - u * 0.1 - (j === 0 ? 0.2 : 0) + (j === len - 1 ? 0.1 : 0), x + i, y0 + depth + j)); }
+    for (const s of [-1, 1]) { const px = x + s * hw - (s > 0 ? 1 : 0); rr(g, px, y0 + depth + 2, 2, h - depth - 2, wp[2]); rr(g, px, y0 + depth + 2, 1, h - depth - 2, wp[4]); rr(g, px - 1, y - 1, 4, 1, 'rgba(8,6,12,0.3)'); }
+    g.fillStyle = 'rgba(8,6,12,0.24)'; g.fillRect(x - hw, y, w + 2, 2);
+  };
+  // 竹簍、竹筐：r 半徑；裡面的東西由 fill(g, x, y, r) 畫
+  P.basket = (g, x, y, r, c = '#b8944e', o = {}) => {
+    const pal = ramp(c), h = o.h || R0(r * 1.1);
+    for (let j = 0; j < h; j++) { const e = R0(r - j * 0.18 * (o.taper || 1)); for (let i = -e; i <= e; i++) { const wv = ((i + (j >> 1) * 2 + 40) >> 1) & 1; dot(g, x + i, y - h + j, pick(pal, 0.62 - i / r * 0.24 + (wv ? 0.12 : -0.1) - (j & 1 ? 0.08 : 0) - (j > h - 2 ? 0.25 : 0), x + i, y - h + j)); } }
+    const ry = Math.max(1, R0(r * 0.32)); for (let j = -ry; j <= ry; j++) { const e = R0(r * Math.sqrt(1 - j * j / (ry * ry + 0.01))); rr(g, x - e, y - h + j, e * 2 + 1, 1, pal[1]); if (j === -ry || j === ry) rr(g, x - e, y - h + j, e * 2 + 1, 1, pal[j < 0 ? 3 : 5]); else { dot(g, x - e, y - h + j, pal[4]); dot(g, x + e, y - h + j, pal[2]); } }
+    if (o.fill) o.fill(g, x, y - h, r - 1);
+  };
+  // 陶甕：封口的紅布、草繩
+  P.jar = (g, x, y, r, c = '#7a4a34', o = {}) => {
+    const pal = ramp(c), h = o.h || R0(r * 2.3);
+    for (let j = 0; j < h; j++) { const t = j / h, e = Math.max(2, R0(r * Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.42) / 0.66, 2))))); for (let i = -e; i <= e; i++) { let q = 0.6 - i / r * 0.34 + (N(i * 0.4, j * 0.5, x) - 0.5) * 0.2 - (t > 0.86 ? 0.2 : 0); if (i === -R0(e * 0.5) && t > 0.15 && t < 0.6) q = 0.95; dot(g, x + i, y - h + j, pick(pal, q, x + i, y - h + j)); } }
+    const n = Math.max(2, R0(r * 0.6)); if (o.red !== false) { rr(g, x - n - 1, y - h - 2, n * 2 + 3, 3, '#a8301f'); rr(g, x - n, y - h - 3, n * 2 + 1, 1, '#d85a40'); rr(g, x - n - 1, y - h + 1, n * 2 + 3, 1, '#c8a868'); } else { rr(g, x - n, y - h - 1, n * 2 + 1, 2, pal[4]); rr(g, x - n + 1, y - h - 1, n * 2 - 1, 1, pal[0]); }
+    g.fillStyle = 'rgba(8,6,12,0.28)'; g.fillRect(x - r, y, r * 2 + 3, 1);
+  };
+  // 木箱：看得到正面、上面和右邊的側面；rope 綁繩子
+  P.crate = (g, x, y, w, h, c = '#a07a48', o = {}) => {
+    const pal = ramp(c), d = o.d || 4, seed = o.seed || x, sk = Math.max(2, R0(d * 0.8)), at = (j) => R0((j / d) * sk);
+    for (let j = 0; j < d; j++) { const yy = y - h - 1 - j, e = at(j + 1); for (let i = 0; i < w; i++) dot(g, x + i + e, yy, pick(pal, 0.86 - j * 0.03 + (N(i * 0.25, j, seed) - 0.5) * 0.24 - (j === d >> 1 ? 0.22 : 0), x + i, yy)); }
+    for (let i = 0; i < sk; i++) { const up = R0((i + 1) / sk * d); for (let k = 0; k < h; k++) dot(g, x + w + i, y - h + k - up + (k === 0 ? 0 : 0), pick(pal, 0.2 + (N(i, k * 0.4, seed + 1) - 0.5) * 0.2 - (k % Math.max(3, R0(h / 3)) === 0 ? 0.16 : 0), x + w + i, y - h + k)); }
+    P.planks(g, x, y - h, x + w, y, c, { bw: Math.max(3, R0(h / 3)), horiz: 1, seed, eave: 0 });
+    rr(g, x, y - h, w, 1, pal[5]); rr(g, x, y - h, 1, h, pal[4]); rr(g, x + w - 1, y - h, 1, h, pal[1]); rr(g, x, y - 1, w, 1, pal[0]);
+    if (o.rope) { const m = x + (w >> 1); rr(g, m, y - h, 1, h, '#d8c090'); rr(g, m + 1, y - h, 1, h, pal[0]); for (let j = 0; j < d; j++) dot(g, m + at(j + 1), y - h - 1 - j, '#ecd8a8'); }
+    if (o.snow) for (let j = -1; j <= d; j++) { const yy = y - h - 1 - Math.min(d, Math.max(0, j)) - (j === d ? 0 : 0), e = at(Math.max(0, j) + 1); for (let i = 0; i < w; i++) if (j >= 0 || H(x + i, 3, seed) > 0.4) dot(g, x + i + Math.min(sk, e), yy + (j < 0 ? 1 : 0), o.snow[j < 0 ? 2 : (i + j) % 5 ? 4 : 3]); }
+    g.fillStyle = 'rgba(8,6,12,0.26)'; g.fillRect(x + 1, y, w + sk, 1);
+  };
+
+  // ---------- 樹 ----------
+  // 有枝幹的樹：o.leaf 給五個顏色（由暗到亮）就長葉子或開花，沒有就是枯枝；o.snow 積雪；回傳枝頭的位置
+  P.bough = (g, x, y, h, c, o = {}) => {
+    const { seed = 1, leaf, snow, lean = 0, w = Math.max(2, h * 0.08), spread = 1, depth = 4, size = h * 0.13, drop = 0 } = o, tips = []; let n = seed * 17;
+    const rnd = () => H(++n, seed, 77), segs = [];
+    const go = (px, py, a, len, wd, d) => {
+      const mx = px + Math.cos(a) * len * 0.5 + (rnd() - 0.5) * len * 0.22, my = py + Math.sin(a) * len * 0.5 + (rnd() - 0.5) * len * 0.12, a2 = a + (rnd() - 0.5) * 0.36, ex = px + Math.cos(a2) * len, ey = py + Math.sin(a2) * len;
+      segs.push([[px, py], [mx, my], [ex, ey], wd, Math.max(1, wd * 0.66)]); tips.push([ex, ey, d]);
+      if (d <= 0) return;
+      const k = d > 2 ? 2 + (rnd() > 0.45 ? 1 : 0) : 2;
+      for (let i = 0; i < k; i++) { const s = k === 1 ? 0 : (i / (k - 1)) * 2 - 1, b = a2 + s * (0.46 + rnd() * 0.3) * spread + (rnd() - 0.5) * 0.2; go(ex, ey, b + (Math.sin(b) > 0.1 ? -0.3 : 0), len * (0.62 + rnd() * 0.2), Math.max(1, wd * 0.62), d - 1); }
+      if (rnd() > 0.5) go(mx, my, a2 + (rnd() > 0.5 ? 1 : -1) * (0.8 + rnd() * 0.4) * spread, len * 0.5, Math.max(1, wd * 0.4), Math.min(1, d - 1));
+    };
+    go(x, y, -Math.PI / 2 + lean, h * 0.4, w, depth);
+    for (const s of segs) P.limb(g, [s[0], s[1], s[2]], s[3], s[4], c);
+    if (snow) for (const s of segs) for (const [p, q] of [[s[0], s[1]], [s[1], s[2]]]) { const L = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]))); if (Math.abs(q[1] - p[1]) > Math.abs(q[0] - p[0]) * 2.2) continue; for (let i = 0; i <= L; i++) { const xx = R0(p[0] + (q[0] - p[0]) * i / L), yy = R0(p[1] + (q[1] - p[1]) * i / L - s[3] / 2); if (H(xx, yy, seed) > 0.16) dot(g, xx, yy - 1, snow[4]); if (s[3] > 2) dot(g, xx, yy, snow[3]); } }
+    if (leaf) { const bl = tips.filter((t) => t[2] <= 1).map(([a, b]) => [a, b + drop, size * (0.8 + rnd() * 0.6), size * (0.55 + rnd() * 0.4)]); bl.sort((p, q) => p[1] - q[1]); P.foliage(g, bl, leaf, seed); for (const s of segs) if (s[3] > 1.4 && H(R0(s[0][0]), R0(s[0][1]), 5) > 0.4) P.limb(g, [s[0], s[1]], Math.max(1, s[3] * 0.7), 1, sh(c, -0.1)); }
+    return tips;
+  };
+  // 桃、柳、楓、松的四季葉色：kind 'peach'、'green'、'maple'；season 0 春 1 夏 2 秋 3 冬；冬天回傳 null（枯枝）
+  P.leafPal = (kind, season, day) => {
+    const T = { peach: ['#f2a0b8', '#5c9a52', '#b89a4a', null], green: ['#7cb45a', '#4a8a4a', '#8a9048', null], maple: ['#7ab05a', '#4c8a46', '#d0682e', null], osmanthus: ['#5a9450', '#4a8448', '#6a8a3a', '#4e7a48'] }[kind] || ['#6aa050', '#4a8a4a', '#a88a3a', null];
+    const c = T[season]; if (!c) return null; const m = day ? c : P.mix(c, '#141c34', 0.62);
+    return [sh(m, -0.46), sh(m, -0.26), sh(m, -0.08), sh(m, 0.12), sh(m, 0.34)];
+  };
+  // 垂柳：枝條往下垂，snow 是冬天的枯枝
+  P.weep = (g, x, y, h, o = {}) => {
+    const { seed = 1, c = '#5a4630', leaf = ['#2e5a34', '#4a8042', '#7ab054', '#a8d070'], n = 34, len = h * 0.62, lean = 0, snow, w = Math.max(3, h * 0.07) } = o;
+    const tips = P.bough(g, x, y, h * 0.8, c, { seed, lean, spread: 1.15, depth: 3, w, snow });
+    for (let i = 0; i < n; i++) {
+      const t = tips[Math.floor(H(i, 1, seed) * tips.length)]; if (t[1] > y - h * 0.32) continue;
+      const L = len * (0.45 + H(i, 2, seed) * 0.6), sw = (H(i, 3, seed) - 0.5) * 9, x0 = t[0] + (H(i, 4, seed) - 0.5) * 10;
+      for (let k = 0; k < L; k++) { const u = k / L, xx = R0(x0 + sw * Math.sin(u * 1.6)), yy = R0(t[1] + k); if (yy > y - 3) break; if (snow) { if (k % 2 === 0) dot(g, xx, yy, k % 6 ? sh(c, 0.12) : snow[3]); continue; } const q = cl(0.3 + H(xx, yy, seed) * 0.5 + (1 - u) * 0.2, 0, 0.99); dot(g, xx, yy, leaf[Math.floor(q * leaf.length)]); if (k % 3 === (i % 3)) dot(g, xx + (i & 1 ? 1 : -1), yy, leaf[Math.floor(q * leaf.length * 0.8)]); }
+    }
+  };
+
+  // ---------- 雪地 ----------
+  // 高高低低的雪：一道一道緩坡，迎光面亮、背光面藍；path 給函式就在那裡踩出一條深一點的路
+  P.snowfield = (g, y0, y1, pal, o = {}) => {
+    const { seed = 3, x0 = 0, x1 = 320, inside, path, hz = y0 - 40 } = o;
+    const hgt = (x, y) => { const k = (y - hz) / (180 - hz), wx = (x - 160) / k, z = 60 / k; return N(wx * 0.03, z * 0.13, seed) * 1 + N(wx * 0.08, z * 0.3, seed + 1) * 0.4; };
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (inside && !inside(x, y)) continue;
+      const a = hgt(x, y), sl = (a - hgt(x - 2, y - 1)) * 5; let t = 0.68 + sl - (a < 0.45 ? 0.1 : 0) + (y - y0) / (y1 - y0) * 0.1;
+      if (path) { const p = path(x, y); if (p > 0) t -= 0.28 * p + (H(x >> 1, y >> 1, seed) > 0.7 ? 0.16 * p : 0); }
+      if (H(x, y, seed + 4) > 0.988) t = 0.99;
+      dot(g, x, y, pick(pal, t, x, y));
+    }
+  };
+
+  // ---------- 鎮上的房子、街道、院子（m1）----------
+  // 自己算的畫紙：這一包的畫法都是一格一格點上去的，直接寫進記憶體比瀏覽器的 fillRect 快好幾倍，畫完再變成真的畫布
+  //  只認得畫法用到的那幾樣：fillStyle、fillRect、globalAlpha、save／restore、translate、scale（左右翻）、drawImage、getImageData、putImageData
+  const INK = new Map();
+  const ink = (v) => {
+    let q = INK.get(v); if (q) return q; let c = [0, 0, 0, 255];
+    if (v[0] === '#') { const h = v.length < 6 ? v.slice(1).replace(/./g, '$&$&') : v.slice(1), n = parseInt(h.slice(0, 6), 16); c = [n >> 16 & 255, n >> 8 & 255, n & 255, h.length > 6 ? parseInt(h.slice(6, 8), 16) : 255]; }
+    else { const m = /\(([^)]+)\)/.exec(v); if (m) { const t = m[1].split(',').map(Number); c = [t[0], t[1], t[2], t.length > 3 ? t[3] * 255 : 255]; } }
+    q = { r: c[0], g: c[1], b: c[2], a: c[3], u: ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 }; INK.set(v, q); return q;
+  };
+  class Paper {
+    constructor(w = 320, h = 180) { this.width = w; this.height = h; this.d = new Uint8ClampedArray(w * h * 4); this.u = new Uint32Array(this.d.buffer); this.globalAlpha = 1; this.tx = 0; this.ty = 0; this.sx = 1; this.st = []; this.fillStyle = '#000000'; }
+    set fillStyle(v) { if (v !== this.f) { this.f = v; this.c = ink(v); } } get fillStyle() { return this.f; }
+    getContext() { return this; }
+    save() { this.st.push([this.f, this.globalAlpha, this.tx, this.ty, this.sx]); }
+    restore() { const q = this.st.pop(); if (q) { this.fillStyle = q[0]; this.globalAlpha = q[1]; this.tx = q[2]; this.ty = q[3]; this.sx = q[4]; } }
+    translate(x, y) { this.tx += x * this.sx; this.ty += y; }
+    scale(x) { if (x < 0) this.sx = -this.sx; }
+    mix(i, r, g, b, a) { const d = this.d, p = i * 4, k = a / 255, da = d[p + 3] / 255 * (1 - k), o = k + da; if (o <= 0) return; d[p] = (r * k + d[p] * da) / o; d[p + 1] = (g * k + d[p + 1] * da) / o; d[p + 2] = (b * k + d[p + 2] * da) / o; d[p + 3] = o * 255; }
+    fillRect(x, y, w, h) {
+      if (this.sx < 0) x = this.tx - x - w; else x += this.tx; y += this.ty;
+      const W = this.width, x0 = Math.max(0, R0(x)), x1 = Math.min(W, R0(x + w)), y0 = Math.max(0, R0(y)), y1 = Math.min(this.height, R0(y + h)), c = this.c, a = c.a * this.globalAlpha;
+      if (a >= 254.5) { const u = this.u, v = c.u; for (let j = y0; j < y1; j++) for (let i = j * W + x0, e = j * W + x1; i < e; i++) u[i] = v; } else if (a > 0) for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) this.mix(j * W + i, c.r, c.g, c.b, a);
+    }
+    getImageData(x, y, w, h) { const o = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) { const p = ((y + j) * this.width + x) * 4; o.set(this.d.subarray(p, p + w * 4), j * w * 4); } return { width: w, height: h, data: o }; }
+    putImageData(m, x, y) { for (let j = 0; j < m.height; j++) this.d.set(m.data.subarray(j * m.width * 4, (j + 1) * m.width * 4), ((y + j) * this.width + x) * 4); }
+    drawImage(s, ...a) {
+      const S = s instanceof Paper ? s.d : s.getContext('2d').getImageData(0, 0, s.width, s.height).data, sw = s.width;
+      const [ax, ay, aw, ah, x, y, w, h] = a.length > 4 ? a : [0, 0, s.width, s.height, a[0], a[1], a[2] || s.width, a[3] || s.height], k = this.globalAlpha;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const X = R0(this.sx < 0 ? this.tx - x - i - 1 : this.tx + x + i), Y = R0(this.ty + y + j); if (X < 0 || Y < 0 || X >= this.width || Y >= this.height) continue;
+        const p = ((ay + Math.floor(j * ah / h)) * sw + ax + Math.floor(i * aw / w)) * 4, q = S[p + 3] * k; if (q > 0) this.mix(Y * this.width + X, S[p], S[p + 1], S[p + 2], q);
+      }
+    }
+    canvas() { const c = PX.canvas(this.width, this.height); c.getContext('2d').putImageData(new ImageData(this.d, this.width, this.height), 0, 0); return c; }
+  }
+  // 一張透明的畫紙：遠、中、近分開畫，夜裡才好一層一層打光；paste 把幾張照順序貼到畫布上
+  P.sheet = (paint) => { const q = new Paper(); if (paint) paint(q); return q; };
+  P.paste = (g, ...L) => { if (g instanceof Paper) { for (const q of L) g.drawImage(q, 0, 0); return; } const b = L.length > 1 ? new Paper() : L[0]; if (L.length > 1) for (const q of L) b.drawImage(q, 0, 0); g.drawImage(b.canvas(), 0, 0); };
+  // 夜裡的光：照白天的顏色把東西畫好，再整張壓成月光的藍，燈旁邊一圈一圈亮回來（分階加網點，不是平滑漸層）
+  //  o.amb 月光的顏色（越亮的顏色夜裡越亮）、o.lamps [[x, y, 半徑, 亮度, 顏色]…]
+  P.nightfall = (g, o = {}) => {
+    const { amb = '#4a5684', lamps = [], y0 = 0, y1 = 180, steps = 6, sat = 0.72 } = o, h = y1 - y0, [ar, ag, ab] = P.hex(amb).map((v) => v / 255);
+    const lr = new Float32Array(320 * h), lg = new Float32Array(320 * h), lb = new Float32Array(320 * h), im = g instanceof Paper && y0 === 0 && y1 === 180 ? null : g.getImageData(0, y0, 320, h), d = im ? im.data : g.d;
+    for (const [x, y, r, a = 1, c = '#ffb464'] of lamps) {   // 每盞燈只算自己照得到的那一塊
+      const [cr, cg, cb] = P.hex(c).map((v) => v / 255 * a), xa = Math.max(0, Math.ceil(x - r)), xb = Math.min(319, Math.floor(x + r));
+      for (let yy = Math.max(y0, Math.ceil(y - r / 1.2)); yy < Math.min(y1, y + r / 1.2); yy++) for (let xx = xa; xx <= xb; xx++) { const dx = xx - x, dy = (yy - y) * 1.2, D = dx * dx + dy * dy; if (D >= r * r) continue; const f = 1 - Math.sqrt(D) / r, w = f * (0.55 + 0.45 * f), i = (yy - y0) * 320 + xx; lr[i] += w * cr; lg[i] += w * cg; lb[i] += w * cb; }
+    }
+    for (let i = 0, n = 320 * h; i < n; i++) {
+      const p = i * 4; if (!d[p + 3]) continue;
+      const r = d[p], gg = d[p + 1], b = d[p + 2], m = r * 0.3 + gg * 0.55 + b * 0.15, a = lr[i], q = lg[i], e = lb[i], top = a > q ? a : q; let k = 0;
+      if (top > 0) k = Math.floor((top > 1.1 ? 1.1 : top) * steps + BAY[((Math.floor(i / 320) + y0) & 3) * 4 + (i & 3)] / 16) / steps / top * 0.92;
+      d[p] = (m + (r - m) * sat) * ar + r * a * k; d[p + 1] = (m + (gg - m) * sat) * ag + gg * q * k; d[p + 2] = (m + (b - m) * sat) * ab + b * e * k;
+    }
+    if (im) g.putImageData(im, 0, y0);
+  };
+  // 站在後面的人（兩頭身，就是遊戲裡的小人）：flip 朝左、cut 只畫上面幾格（櫃台後面、坐著）
+  P.folk = (g, x, y, look, o = {}) => {
+    let s = null; try { s = getCharSprite(Object.assign({ skin: '#f0c8a0', hair: '#2b2230', style: ['short'], cloth: '#6a6a6a' }, look)).idle; } catch (e) { Dbg.err(e, 'v235kit folk'); }
+    if (!s) return; const w = s.width, h = o.cut || s.height, px = R0(x - w / 2), py = R0(y - s.height);
+    if (!o.cut) rr(g, x - 5, y - 1, 11, 2, 'rgba(8,6,12,0.28)');
+    g.save(); try { if (o.flip) { g.translate(px * 2 + w, 0); g.scale(-1, 1); } g.drawImage(s, 0, 0, w, h, px, py, w, h); } finally { g.restore(); }
+  };
+  // 石板街：大小不一的青石板往遠處縮，接縫長草，worn(x, y) 回傳 0～1 是被人走亮的地方，雪只剩兩邊
+  P.street = (g, y0, c, o = {}) => {
+    const { y1 = 180, vx = 160, hz = y0 - 42, rowH = 12, bw = 34, seed = 5, snow, moss, tone, inside, worn } = o, pal = ramp(c, 0.8), near = 180 - hz, K = near * near / rowH;
+    const jit = (n, r) => n + (H(n, r, seed + 1) - 0.5) * 0.5;
+    for (let y = y0; y < y1; y++) {
+      const d = y - hz, s = d / near, row = Math.floor(K / d), hgt = d * d / K, far = hgt < 3.4, e1 = Math.floor(K / Math.max(1, d - 1)) !== row, e2 = !e1 && Math.floor(K / Math.max(1, d - 2)) !== row, e3 = Math.floor(K / (d + 1)) !== row, off = H(row, 3, seed) * 3 + 200;
+      for (let x = 0; x < 320; x++) {
+        if (inside && !inside(x, y)) continue;
+        const u = (x - vx) / (s * bw) + off; let i = Math.floor(u); if (u < jit(i, row)) i--; else if (u >= jit(i + 1, row)) i++;
+        const l = (u - jit(i, row)) * s * bw, r = (jit(i + 1, row) - u) * s * bw, q = H(i, row, seed + 2), w = worn ? worn(x, y) : 0;
+        let t = 0.48 + (q - 0.5) * 0.36 + (N(x * 0.34 / (0.5 + s), K / d * 5, seed + 3) - 0.5) * 0.3 + (N(x * 0.02, y * 0.05, seed + 4) - 0.5) * 0.24 + w * 0.13, joint = false;
+        if (e1 || l < 1) { joint = true; t = far ? t - 0.2 : 0.05 + w * 0.12; } else if ((e2 || l < 2) && !far) t += 0.17; else if ((e3 || r < 1.2) && !far) t -= 0.14;
+        if (!joint && H(i, row, seed + 5) > 0.82 && Math.abs(l - r * 0.7 - (H(x, y, 3) > 0.7 ? 1 : 0)) < 0.8) t -= 0.26;   // 裂痕
+        if (tone) t += tone(x, y);
+        let col = pick(pal, t, x, y);
+        if (moss && joint && !far && w < 0.5 && H(x >> 1, y, seed + 6) > 0.62) col = moss;
+        if (snow) { const n = N(x * 0.03, y * 0.09, seed + 11) * 0.6 + N(x * 0.12, y * 0.28, seed + 12) * 0.32 - w * 0.34 - (joint ? 0.06 : 0); if (n > 0.3) col = pick(snow, cl((n - 0.3) * 2.3 + 0.34, 0, 0.99), x, y); }
+        dot(g, x, y, col);
+      }
+    }
+  };
+  // 四季的草色（由暗到亮五色）；冬天是枯草
+  P.grassPal = (season, day = true) => { const m = ['#6a9a48', '#4e8a44', '#a08a48', '#8a7a58'][season] || '#5a8a44', c = day ? m : P.mix(m, '#141c34', 0.6); return [sh(c, -0.42), sh(c, -0.24), sh(c, -0.06), sh(c, 0.16), sh(c, 0.36)]; };
+  // 一叢草：n 根，往兩邊散開；snow 是壓在草根的雪
+  P.tuft = (g, x, y, h, pal, seed = 1, snow) => {
+    const n = 3 + Math.floor(H(x, y, seed) * 3); for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2), len = Math.max(1, R0(h * (0.55 + H(x + i, y, seed + 1) * 0.6))); for (let k = 0; k < len; k++) dot(g, R0(x + s * (0.8 + k / Math.max(2, h) * 0.9)), y - k, pal[cl(1 + R0(k / len * 3) + (i & 1), 0, 4)]); }
+    if (snow) rr(g, x - 2, y, 5, 1, snow[3]);
+  };
+  // 泥土地：road(x, y) 回傳 0～1 是人車走出來的路（壓實、比較亮，ruts 是兩道車轍離路中間多遠），lawn(x, y) 回傳 0～1 是長草的地方
+  //  drop 是落在地上的花瓣、葉子 [顏色…]
+  P.earth = (g, y0, c, o = {}) => {
+    const { y1 = 180, x0 = 0, x1 = 320, vx = 160, hz = y0 - 46, seed = 4, road, roadC = sh(c, 0.14), rut, lawn, grass, snow, inside, tone, stones = 18, stoneC = '#8f897e', drop, dropN = 40, tufts = 46 } = o;
+    const pal = ramp(c, 0.8), rp = ramp(roadC, 0.7), near = 180 - hz, wild = (x, y, a, b) => (lawn && grass ? lawn(x, y) + (a - 0.5) * 0.7 + (b - 0.5) * 0.7 : 0);
+    if (snow) P.snowfield(g, y0, y1, snow, { seed, x0, x1, inside, hz, path: road ? (x, y) => cl(road(x, y) * 1.1, 0, 1) : null });
+    for (let y = y0; y < y1; y++) {
+      const k = (y - hz) / near, z = 40 / k;
+      for (let x = x0; x < x1; x++) {
+        if (inside && !inside(x, y)) continue;
+        const wx = (x - vx) / k, a = N(wx * 0.045, z * 0.34, seed), b = N(wx * 0.17, z * 1.2, seed + 1), h = H(x, y, seed + 2), rv = road ? road(x, y) + (b - 0.5) * 0.44 + (a - 0.5) * 0.3 : 0, on = rv > 0.42;
+        let t = 0.5 + (a - 0.5) * 0.44 + (b - 0.5) * 0.34, p = pal;
+        if (h > 0.984) t += 0.28; else if (h < 0.022) t -= 0.28;
+        if (on) { p = rp; t = 0.5 + (a - 0.5) * 0.24 + (b - 0.5) * 0.34 + (h > 0.99 ? 0.3 : h < 0.02 ? -0.3 : 0) + (rv < 0.52 ? -0.14 : 0); if (rut) { const m = rut(x, y); if (m) t += m < 0 ? -0.3 * -m : 0.2 * m; } }
+        if (tone) t += tone(x, y);
+        if (snow) { if (on && N(wx * 0.07, z * 0.7, seed + 8) + (rut && rut(x, y) < -0.4 ? 0.22 : 0) > 0.6) dot(g, x, y, pick(p, t - 0.12, x, y)); continue; }
+        if (!on && wild(x, y, a, b) > 0.5) { p = grass; t = 0.3 + H(x, (y + (x & 1)) >> 1, seed + 3) * 0.42 + (a - 0.5) * 0.4 + (tone ? tone(x, y) : 0); }
+        dot(g, x, y, pick(p, t, x, y));
+      }
+    }
+    const ok = (x, y) => x > x0 && x < x1 && (!inside || inside(x, y));
+    for (let i = 0; i < stones; i++) { const x = R0(x0 + H(i, 1, seed + 20) * (x1 - x0)), y = R0(y0 + 5 + Math.pow(H(i, 2, seed + 20), 0.8) * (y1 - y0 - 8)), w = 2 + R0((y - y0) / (y1 - y0) * 2 + H(i, 3, seed)); if (!ok(x, y) || (road && road(x, y) > 0.72)) continue; const s = ramp(stoneC, 0.8); rr(g, x, y + 1, w + 1, 1, sh(c, -0.42)); rr(g, x, y, w, 1, s[2]); rr(g, x, y - 1, Math.max(1, w - 1), 1, snow ? snow[4] : s[4]); if (w > 3) dot(g, x + w - 1, y, s[1]); }
+    if (grass) for (let i = 0; i < tufts; i++) { const x = R0(x0 + H(i, 4, seed + 21) * (x1 - x0)), y = R0(y0 + 3 + Math.pow(H(i, 5, seed + 21), 0.75) * (y1 - y0 - 4)), v = lawn ? lawn(x, y) : 0.4; if (!ok(x, y) || v < 0.3 || (road && road(x, y) > 0.5)) continue; P.tuft(g, x, y, 2 + (y - y0) / (y1 - y0) * 4, grass, seed + i, snow); }
+    if (drop && !snow) for (let i = 0; i < dropN; i++) { const x = R0(x0 + H(i, 6, seed + 22) * (x1 - x0)), y = R0(y0 + 2 + H(i, 7, seed + 22) * (y1 - y0 - 4)); if (ok(x, y)) rr(g, x, y, y > y0 + (y1 - y0) * 0.4 ? 2 : 1, 1, drop[i % drop.length]); }
+  };
+  // 布幌子：掛在橫桿上的一長條布，有皺褶、下襬剪成燕尾；glyph 是 Glyph201 的一個字
+  P.clothSign = (g, x, y, w, h, c, o = {}) => {
+    const { ink = '#f6ead0', glyph, seed = 1, band, tail = 3, snow } = o, pal = ramp(c), hw = w >> 1;
+    rr(g, x - hw - 2, y - 2, w + 4, 1, '#4a3018'); rr(g, x - hw - 2, y - 1, w + 4, 1, '#2a1a10'); if (snow) rr(g, x - hw - 1, y - 3, w + 2, 1, snow[4]);
+    for (let i = 0; i < w; i++) { const e = Math.abs(i - (w - 1) / 2) / (w / 2), len = h - R0((1 - e) * tail) + R0(Math.sin(i * 0.9 + seed) * 0.6); for (let j = 0; j < len; j++) { let q = 0.6 + Math.sin(i * 0.95 + j * 0.05 + seed) * 0.17 - j / h * 0.12 + (N(i * 0.4, j * 0.2, seed) - 0.5) * 0.2; if (j === 0) q -= 0.2; if (i === 0) q += 0.18; if (i === w - 1) q -= 0.24; if (band && (j === 2 || j === len - 3)) { dot(g, x - hw + i, y + j, band); continue; } dot(g, x - hw + i, y + j, pick(pal, q, x + i, y + j)); } }
+    if (glyph) Glyph201.text(g, glyph, x - 5, y + R0((h - tail - 11) / 2) + 1, ink);
+  };
+  // 鎮上的房子（正面）：x0～x1 牆的兩邊、y1 牆腳、low 一樓高、up 二樓高（0 是平房）、rf 屋頂高；upper／lower(g, 每一間的左右邊界, 上緣, 下緣) 自己畫門窗
+  P.townHouse = (g, x0, x1, y1, o = {}) => {
+    const { low = 32, up = 26, rf = 18, wall = '#d8cbb2', wall2 = wall, beam = '#6a4628', tile = '#4c5262', stone = '#8c877c', snow, seed = 1, skirt = 7, bays = 3, upper, lower, brick, dir = 0, over = 6, inset = 8, curl = 3, foot = 5, plank, moss, cap } = o;
+    const yS = y1 - low, yU = yS - up, W = x1 - x0, edge = []; for (let i = 0; i <= bays; i++) edge.push(R0(x0 + W * i / bays));
+    const face = (ya, yb, c, sd) => { if (plank) P.planks(g, x0, ya, x1, yb, plank, { bw: 5, seed: sd, eave: 5 }); else P.plaster(g, x0, ya, x1, yb, c, { seed: sd, eave: 5, damp: yb === y1 ? 7 : 0, brick }); };
+    const posts = (ya, yb, sd) => { for (const e of edge) P.planks(g, Math.min(e, x1 - 3) - (e > x0 && e < x1 ? 1 : 0), ya, Math.min(e, x1 - 3) + 3 - (e > x0 && e < x1 ? 1 : 0), yb, beam, { bw: 3, seed: sd + e, eave: 5 }); };
+    if (up) { face(yU, yS, wall2, seed); P.planks(g, x0, yU, x1, yU + 3, beam, { bw: 3, horiz: 1, seed, eave: 0 }); P.planks(g, x0, yS - skirt - 1, x1, yS - skirt + 2, beam, { bw: 3, horiz: 1, seed: seed + 1, eave: 0 }); posts(yU, yS, seed + 4); if (upper) upper(g, edge, yU + 3, yS - skirt); }
+    face(yS, y1, wall, seed + 2); if (foot) P.plinth(g, x0, y1 - foot, x1, y1 + 1, stone, seed); posts(yS, y1, seed + 5); if (lower) lower(g, edge, yS + 2, y1);
+    if (up) P.tiles(g, x0 - over + 2, x1 + over - 2, yS - skirt, yS + 1, tile, { inset: 5, curl: 1, snow, seed: seed + 3, dir, moss });
+    const top = up ? yU : yS; P.tiles(g, x0 - over, x1 + over, top - rf, top + 2, tile, { inset, curl, snow, seed: seed + 6, dir, moss });
+    if (cap) for (const s of [0, 1]) {   // 馬頭牆：兩邊高起來的白牆，頂上蓋一小排瓦
+      const cx = s ? x1 - 2 : x0 - 4, ty = top - rf - 6;
+      P.plaster(g, cx, ty + 3, cx + 6, top + 3, wall, { seed: seed + s, eave: 2, damp: 0 });
+      rr(g, cx - 2, ty + 2, 10, 1, sh(tile, -0.4)); rr(g, cx - 2, ty + 1, 10, 1, tile); rr(g, cx - 1, ty, 8, 1, snow ? snow[4] : sh(tile, 0.3)); rr(g, cx - 3, ty, 2, 1, sh(tile, 0.24)); rr(g, cx + 7, ty, 2, 1, sh(tile, 0.1));
+    }
+  };
+  // 照字串畫小東西：一個字母一個顏色，'.' 是空的；flip 左右反過來
+  P.rows = (g, x, y, rows, pal, flip) => { x = R0(x); y = R0(y); rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) dot(g, x + (flip ? r.length - 1 - i : i), y + j, c); } }); };
+  // 圓滾滾的東西（果子、包子、瓜）：左上亮、右下暗
+  P.ball = (g, x, y, r, c, o = {}) => {
+    const pal = ramp(c), ry = o.ry || r;
+    for (let j = -ry; j <= ry; j++) for (let i = -r; i <= r; i++) { const d = i * i / (r * r + r * 0.6) + j * j / (ry * ry + ry * 0.6); if (d > 1) continue; let t = 0.62 - (i / r) * 0.24 - (j / ry) * 0.3 - (d > 0.74 ? 0.12 : 0); if (o.rib && ((i + 40) % o.rib === 0)) t -= 0.22; dot(g, R0(x) + i, R0(y) + j, pal[cl(Math.floor(t * 6), 0, 5)]); }
+    if (r > 1) dot(g, R0(x) - Math.max(1, r >> 1), R0(y) - Math.max(1, ry >> 1), pal[5]);
+  };
+  // 一堆圓的東西疊成小山：底下 n 個，往上一排少一個
+  P.pyramid = (g, x, y, n, r, c, o = {}) => { const step = r * 2 + (o.gap || 0); for (let k = 0; k < Math.min(n, o.rows || 3); k++) for (let i = 0; i < n - k; i++) P.ball(g, x + (i - (n - k - 1) / 2) * step, y - r - k * (r * 1.7), r, Array.isArray(c) ? c[(i + k * 2) % c.length] : c, o); };
+  // 掛一串燈籠：day 是白天（不點），L 收燈光；回傳每一盞的位置
+  P.lampString = (g, x0, y0, x1, y1, sag, cols, o = {}) => {
+    const { day, n = 8, L, r = 8, snow } = o, at = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag], pts = [];
+    for (let i = 0, m = Math.abs(x1 - x0) * 1.5; i <= m; i++) { const [x, y] = at(i / m); dot(g, R0(x), R0(y), day ? '#6e5638' : '#2a1a10'); }
+    for (let i = 1; i < n; i++) { const [x, y] = at(i / n); pts.push([R0(x), R0(y) + 6, cols[i % cols.length]]); }
+    for (const [x, y, c] of pts) { P.lantern(g, x, y, c, day ? 'off' : true); if (snow) rr(g, x - 2, y - 5, 5, 1, snow[4]); if (!day && L) L.push({ x, y, c: '#ffb060', r }); }
+    return pts;
+  };
+  // 積雪：每一直排最上面那一格蓋上雪（d 是厚度）。樹、石頭、棚頂、牌坊畫完以後叫，下面被遮住的東西不會有雪
+  P.snowOn = (g, pal, o = {}) => {
+    const { x0 = 0, x1 = 320, y0 = 0, y1 = 180, d = 2, seed = 1, keep = 0 } = o, im = g.getImageData(0, 0, 320, 180).data;
+    for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) for (let y = y0; y < y1; y++) {
+      if (im[(y * 320 + x) * 4 + 3] < 130) continue;
+      const n = N(x * 0.18, y * 0.05, seed); if (n < keep) break; const h = Math.max(1, R0(d * (0.55 + n * 0.9)));
+      for (let k = 0; k < h; k++) if (y + k < y1 && im[((y + k) * 320 + x) * 4 + 3] > 130) dot(g, x, y + k, k === h - 1 && h > 1 ? pal[2] : pal[k === 0 ? 4 : 3]);
+      break;
+    }
+  };
+  // 茅草頂：一束一束往下垂的稻草，簷口參差不齊
+  P.thatch = (g, x0, x1, yr, ye, c, o = {}) => {
+    const { inset = 5, seed = 1, snow } = o, pal = ramp(c);
+    for (let x = x0; x < x1; x++) {
+      const u = (x - x0) / (x1 - x0), side = Math.min(1, Math.min(x - x0, x1 - 1 - x) / inset), top = R0(yr + (1 - side) * (ye - yr) * 0.8), bot = ye + R0(H(x, 1, seed) * 3) - (x % 4 === 0 ? 1 : 0);
+      for (let y = top; y < bot; y++) { const v = (y - top) / Math.max(1, bot - top), lay = Math.floor((y - yr) / 4), e = (y - yr) & 3; let q = 0.66 - v * 0.24 - u * 0.1 + (H(x, lay, seed) - 0.5) * 0.46 + (e === 0 ? 0.14 : e === 3 ? -0.16 : 0); if (y === top) q = 0.92; if (y > ye) q -= 0.16; let col = pick(pal, q, x, y); if (snow && v < 0.42 + N(x * 0.12, 2, seed) * 0.4) col = pick(snow, 0.92 - v * 0.4, x, y); dot(g, x, y, col); }
+    }
+  };
+  // 橫的木桌、長凳：桌面看得到一點上面，桌腳有明暗；x 左邊、y 桌面高、w 寬、h 桌腳長
+  P.bench = (g, x, y, w, h, c, o = {}) => {
+    const pal = ramp(c), d = o.d || 2; rr(g, x + 1, y + h + d, w, 1, 'rgba(8,6,12,0.28)');
+    for (const px of [x + (o.leg || 2), x + w - (o.leg || 2) - 2]) { rr(g, px, y + d, 2, h, pal[2]); rr(g, px, y + d, 1, h, pal[4]); rr(g, px + 1, y + d, 1, h, pal[1]); }
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) dot(g, x + i, y + j, pick(pal, 0.86 - i / w * 0.2 + (N(i * 0.2, j, x) - 0.5) * 0.3, x + i, y + j)); rr(g, x, y + d, w, 1, pal[1]); rr(g, x, y, w, 1, pal[5]);
+  };
+  // 天：照季節、日夜換顏色。o.h 畫到多低、o.sun／o.moon 位置（沒給就不畫）、o.cl 雲 [[x, y, 寬, 高]…]
+  P.air = (g, R, day, ss, sn, o = {}) => {
+    const h = o.h || 110, m = o.moon;
+    if (!day) { P.ditherGrad(g, 0, h, ['#0a0f28', '#141b40', '#222c56', '#38406a']); P.stars(g, R, 54, h - 40, '#d8d8ff', '#ffe4a8'); if (m) { P.ditherGlow(g, m[0], m[1], 26, '#b8c4f0', 0.3); P.moon(g, m[0], m[1], m[2] || 8, '#f8f2dc', '#e0dcc8', '#18204a'); } for (const [x, y, w, hh] of o.cl || []) { g.save(); g.globalAlpha = 0.5; P.cloud(g, x, y, w, hh, '#4a5480', '#363e68', '#28305a'); g.restore(); } return; }
+    P.ditherGrad(g, 0, h, sn ? ['#8c9eb4', '#a8b8c8', '#c8d2da', '#e8e8e4'] : [['#6ea6d4', '#94c2e2', '#c0dcea', '#f0e8dc'], ['#4688c8', '#70aede', '#a6d2ea', '#e2ecdc'], ['#4c86c0', '#7eb0d8', '#bcd8e2', '#f6e8c8']][ss] || ['#5c94cc', '#80b6e0', '#b8d8ea', '#e4e8d6']);
+    if (o.sun && !sn) { P.ditherGlow(g, o.sun[0], o.sun[1], 26, '#fff4c8', 0.45); BGX.disc(g, o.sun[0], o.sun[1], 8, '#fff9de'); }
+    const c = sn ? ['#dfe6ee', '#c6d0dc', '#a8b6c6'] : ss === 2 ? ['#fffaf0', '#f4ecdc', '#d4d4d4'] : ['#ffffff', '#eaf2f8', '#c4d6e4']; for (const [x, y, w, hh] of o.cl || []) P.cloud(g, x, y, w, hh, c[0], c[1], c[2]);
+  };
+  // ---------- 水邊：彎的岸、草坡、蘆葦、四季的柳樹、石堤、河邊的房子 ----------
+  // 白天的顏色換成夜裡的：往深藍靠，亮的地方留一點月光
+  P.nightTone = (c, k = 0.64) => P.mix(sh(c, -0.12), '#101b3a', k);
+  // 草地五個顏色（由暗到亮）；下雪是積雪的顏色
+  P.bankPal = (season, day, snow) => {
+    if (snow) return P.snowPal(day);
+    const T = [['#345a3c', '#467442', '#5f924a', '#80b058', '#aace74'], ['#244a34', '#33663c', '#478244', '#649e50', '#8ebc64'], ['#574a2e', '#766638', '#978242', '#b69c52', '#d4be76'], ['#4e483a', '#686048', '#857a5a', '#a2976e', '#beb28c']][season];
+    return day ? T : T.map((c) => P.nightTone(c, 0.66));
+  };
+  // 柳葉五個顏色；冬天沒有葉子（回傳 null）
+  P.willowPal = (season, day) => {
+    const T = [['#3a6a38', '#548a42', '#74aa50', '#9ac868', '#c6e08c'], ['#1e4a32', '#2d653a', '#438346', '#62a056', '#90c276'], ['#5c5228', '#7e7030', '#a2903e', '#c4ae52', '#e2ce7a'], null][season];
+    return !T ? null : day ? T : T.map((c, i) => P.mix(P.nightTone(c, 0.62), '#5f86a4', i === 4 ? 0.22 : 0));
+  };
+  // 水線不是平的岸：每一直排照自己的水線 yAt(x) 倒映下來
+  P.flipAt = (g, yAt, h, o = {}) => {
+    const { a = 0.7, amp = 1.4, tint = '#3c6482', ta = 0.35, x0 = 0, x1 = 320, y1 = 180, seed = 2, sq = 1 } = o, T = P.hex(tint);   // sq 大於 1：把比較高的景壓扁了映下來
+    const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d), Y = [];
+    for (let x = 0; x < 320; x++) Y[x] = R0(yAt(x));
+    for (let x = x0; x < x1; x++) {
+      const hh = typeof h === 'function' ? h(x) : h;
+      for (let k = 0; k < hh && Y[x] + k < y1; k++) {
+        const yy = Y[x] + k, f = k / hh; if (yy < 0 || H(x >> 2, yy, seed + 3) < f * 0.42) continue;
+        const fade = a * Math.pow(1 - f, 0.8), sx = cl(x + R0(Math.sin(yy * 1.15 + seed) * amp * (0.3 + f) + Math.sin(yy * 0.43 + seed * 2) * amp * 0.6 * f), 0, 319), sy = Y[sx] - 1 - R0(k * sq); if (sy < 0) continue;
+        const i = (sy * 320 + sx) * 4, j = (yy * 320 + x) * 4;
+        for (let c = 0; c < 3; c++) d[j + c] = d[j + c] * (1 - fade) + (s[i + c] * (1 - ta) + T[c] * ta) * fade;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  };
+  // 草坡、草地：top(x)、bot(x) 是上下兩條邊。遠的草短、近的草長；春夏有小花、秋天有落葉、下雪蓋雪只露幾根枯草
+  P.bankGrass = (g, top, bot, o = {}) => {
+    const { season = 1, day = true, snow, seed = 3, hz = 84, x0 = 0, x1 = 320, n = 1, soil = true, bloom = 1, tone, skip } = o;
+    const sn = snow ? P.snowPal(day) : null, pal = o.pal || P.bankPal(season, day, snow), dry = (day ? ['#6e6450', '#94866a', '#bcae8c'] : ['#28303f', '#3a4456', '#566074']), nt = day ? (c) => c : (c) => P.nightTone(c, 0.56);
+    const T = [], Bt = []; for (let x = 0; x < 320; x++) { T[x] = R0(top(x)); Bt[x] = R0(bot(x)); }
+    let y0 = 180, y1 = 0; for (let x = x0; x < x1; x++) { y0 = Math.min(y0, T[x]); y1 = Math.max(y1, Bt[x]); }
+    y0 = Math.max(0, y0); y1 = Math.min(180, y1);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (y < T[x] || y >= Bt[x]) continue;
+      const k = Math.max(0.12, (y - hz) / (180 - hz)), wx = (x - 160) / k, z = 40 / k;
+      let t = 0.47 + (N(wx * 0.035 + 50, z * 0.12, seed) - 0.5) * 0.62 + (N(x * 0.11, y * 0.3, seed + 1) - 0.5) * 0.36 + (y - T[x] < 2 ? 0.16 : 0);
+      if (sn) t = 0.72 + (N(wx * 0.03 + 50, z * 0.13, seed) - N(wx * 0.03 + 49.9, z * 0.13 - 0.2, seed)) * 3 + (N(x * 0.08, y * 0.2, seed + 2) - 0.5) * 0.24;
+      if (tone) t += tone(x, y);
+      dot(g, x, y, pick(pal, t, x, y));
+    }
+    // 一叢一叢的草，由遠到近
+    for (let y = y0 + 1; y < y1 + 1; y += 1) {
+      const k = Math.max(0.1, (y - hz) / (180 - hz)), gap = (5 + k * 11) / n, len = 1.5 + k * 5.5;
+      for (let i = 0, x = x0 - gap * H(y, 1, seed); x < x1; x += gap * (0.6 + H(i, y, seed + 2) * 0.9), i++) {
+        const xx = R0(x); if (xx < 0 || xx > 319 || y <= T[xx] || y > Bt[xx] || (skip && skip(xx, y))) continue;
+        const q = H(xx, y, seed + 4); if (q > (sn ? 0.16 : 0.44) * Math.min(1, 1.6 / Math.sqrt(k * 6 + 0.6))) continue;
+        const m = sn ? 2 : 2 + R0(k * 3), L0 = len * (0.6 + H(xx, y, seed + 5) * 0.7);
+        for (let b = 0; b < m; b++) {
+          const lean = (b - (m - 1) / 2) * 0.42 + (H(xx + b, y, seed + 6) - 0.4) * 0.4, L = Math.max(1, R0(L0 * (1 - Math.abs(b - (m - 1) / 2) / (m + 1)))), bx = xx + R0((b - (m - 1) / 2) * (0.8 + k));
+          for (let j = 0; j < L; j++) { const u = j / L, px = R0(bx + lean * j * u * 1.5); dot(g, px, y - j, sn ? (u > 0.7 && b === 0 ? sn[4] : dry[u > 0.5 ? 2 : u > 0.2 ? 1 : 0]) : pal[u > 0.72 ? 4 : u > 0.4 ? 3 : u > 0.15 ? 2 : 0]); }
+        }
+        const z = H(xx, y, seed + 8);
+        if (!sn && bloom && z > 1 - 0.12 * bloom && k > 0.16) {
+          const c = season === 0 ? [['#ffd0dc', '#f6e27a'], ['#ffffff', '#f2c84a'], ['#d8b8f0', '#fff0a0']] : season === 1 ? [['#ffffff', '#f2c84a'], ['#f0d860', '#c88a2a'], ['#c8a0e8', '#fff0a0']] : season === 2 ? [['#f0a040', '#c85a24'], ['#d85a2c', '#8e3018']] : null;
+          if (c) { const q2 = c[Math.floor(H(xx, y, seed + 9) * c.length)], fy = season === 2 ? y : y - R0(L0) - 1; if (k > 0.45 && season !== 2) { rr(g, xx - 1, fy, 3, 1, nt(q2[0])); dot(g, xx, fy - 1, nt(q2[0])); dot(g, xx, fy + 1, nt(q2[0])); dot(g, xx, fy, nt(q2[1])); } else if (season === 2) { rr(g, xx - 1, fy, k > 0.4 ? 3 : 2, 1, nt(q2[0])); if (k > 0.4) dot(g, xx + 1, fy + 1, nt(q2[1])); } else dot(g, xx, fy, nt(q2[0])); }
+        }
+      }
+    }
+    if (soil) {   // 靠水的那一邊：泥土的斷面、幾塊石頭
+      const e = day ? (sn ? '#8a8478' : '#7e6646') : '#252632', ep = ramp(e), st = ramp(day ? '#9a968c' : '#3c4456');
+      for (let x = x0; x < x1; x++) { const b = Bt[x]; if (b <= T[x] || b > 181) continue; const h = 2 + R0(N(x * 0.09, 3, seed) * 2.4); for (let j = 0; j < h; j++) dot(g, x, b - h + j, pick(ep, 0.62 - j / h * 0.5 + (N(x * 0.3, j, seed) - 0.5) * 0.5, x, b + j)); if (sn) { dot(g, x, b - h, sn[4]); if (N(x * 0.2, 5, seed) > 0.4) dot(g, x, b - h + 1, sn[2]); } }
+      for (let i = 0; i < (x1 - x0) / 9; i++) { const x = R0(x0 + H(i, 21, seed) * (x1 - x0)), b = Bt[cl(x, 0, 319)], k = Math.max(0.12, (b - hz) / (180 - hz)), w = 2 + R0(H(i, 22, seed) * 7 * (k + 0.2)), h = Math.max(1, R0(w * 0.55)); if (b > 180 || b <= T[cl(x, 0, 319)]) continue; for (let j = 0; j < h; j++) { const ww = R0(w * Math.sqrt(1 - Math.pow(1 - (j + 1) / h, 2) * 0.8)); for (let q = 0; q < ww; q++) dot(g, x - (ww >> 1) + q, b - h + j, pick(st, 0.86 - j / h * 0.5 - q / ww * 0.36, x + q, b + j)); } if (sn) rr(g, x - (w >> 1) + 1, b - h - 1, Math.max(1, w - 2), 1, sn[4]); }
+    }
+  };
+  // 蘆葦：一根一根，葉子往旁邊彎，頂上有穗。glow(x, y) 回傳 0～1，旁邊有燈時染成暖色
+  P.reedBed = (g, x0, x1, yAt, o = {}) => {
+    const { season = 1, day = true, snow, h = 22, n = R0((x1 - x0) / 2), seed = 5, glow, deep = 3, plume = 1 } = o, sn = snow ? P.snowPal(day) : null;
+    const C = o.stalk || (season === 3 || snow ? ['#5e503a', '#847252', '#ae9a70', '#d2c294'] : season === 2 ? ['#6a562e', '#94793a', '#c0a04e', '#e4cc80'] : season === 0 ? ['#386438', '#528644', '#78aa54', '#a6cc74'] : ['#2a5434', '#3c723e', '#58924c', '#84b464']);
+    const tp = (c, x, y) => (day || glow ? tn(c, x, y) : P.mix(c, '#7f97cc', season === 2 ? 0.4 : 0.62));   // 穗子在月光下比較亮
+    const PL = season === 0 ? null : season === 1 ? ['#7a6a52', '#a48c6c', '#ccb48c'] : ['#a08a6a', '#ceb890', '#f0e4c6'], tn = (c, x, y) => { let q = day ? c : P.nightTone(c, 0.6); if (glow) { const w = glow(x, y); if (w > 0.03) q = P.mix(q, P.mix(c, '#ffb858', 0.4), Math.min(0.92, w)); } return q; };
+    for (let i = 0; i < n; i++) {
+      const r = i / n, x = x0 + H(i, 1, seed) * (x1 - x0), xc = cl(R0(x), 0, 319), yb = yAt(xc) + r * deep, L = h * (0.55 + H(i, 3, seed) * 0.6), wind = 0.1 + (H(i, 4, seed) - 0.5) * 0.34, tone = H(i, 5, seed);
+      const px = (k) => x + wind * k * (0.4 + k / L * 0.8);
+      for (let k = 0; k < L; k++) { const xx = R0(px(k)), yy = R0(yb - k); dot(g, xx, yy, tn(C[cl(Math.floor(tone * 2 + k / L * 1.7), 0, 3)], xx, yy)); }
+      const m = 2 + Math.floor(H(i, 6, seed) * 2.4);
+      for (let b = 0; b < m; b++) {   // 葉子
+        const k0 = L * (0.16 + b * 0.22 + H(i, 7 + b, seed) * 0.1), s = (b + i) & 1 ? 1 : -1, W = h * (0.24 + H(i, 11 + b, seed) * 0.2);
+        for (let j = 1; j < W; j++) { const u = j / W, xx = R0(px(k0) + s * j * 0.8), yy = R0(yb - k0 - j * 1.1 + u * u * W * 1.1); dot(g, xx, yy, tn(C[cl(Math.floor(1 + tone + (1 - u) * 1.3), 0, 3)], xx, yy)); if (sn && u > 0.36 && u < 0.7 && H(i, b, seed + 31) > 0.62) dot(g, xx, yy - 1, sn[4]); }
+      }
+      if (PL && H(i, 15, seed) > 0.36) {   // 穗子，順著風垂下來
+        const tx = px(L), ty = yb - L, s = wind >= 0 ? 1 : -1, l = (4 + H(i, 16, seed) * 4 * h / 22) * plume;
+        for (let j = 0; j < l; j++) { const u = j / l, xx = R0(tx + s * j * 0.7), yy = R0(ty - 2 + u * u * 4), w = u < 0.25 || u > 0.8 ? 1 : 2; for (let q = 0; q < w; q++) dot(g, xx, yy + q, tp(PL[q ? 0 : u < 0.6 ? 2 : 1], xx, yy)); if (sn && u < 0.7) dot(g, xx, yy - 1, sn[4]); }
+      }
+    }
+  };
+  // 四季的柳樹：彎的老幹、傘一樣的樹冠、長短不一垂下來的柳條（冬天只剩枝子）。lean 往哪邊斜（1 右、-1 左），drop 柳條最低垂到哪裡
+  P.riverWillow = (g, x, y, h, o = {}) => {
+    const { season = 1, day = true, snow, seed = 1, lean = 1, drop = y + 2, n = R0(h * 1.05), wide = 1 } = o, sn = snow ? P.snowPal(day) : null, leaf = snow ? null : P.willowPal(season, day);
+    const bark = day ? '#5e4836' : '#241f28', rnd = (i, k) => H(i, k, seed), s = lean, tw = Math.max(3, h * 0.085);
+    const tx = x + s * h * 0.17, ty = y - h * 0.62, W = h * 0.62 * wide;   // 樹冠中心
+    for (const d of [-1, 1]) P.limb(g, [[x + d * tw * 0.4, y - 3], [x + d * tw * 1.2, y]], tw * 0.6, 1, bark);
+    P.limb(g, [[x, y], [x - s * h * 0.03, y - h * 0.2], [x + s * h * 0.05, y - h * 0.42], [tx, ty]], tw, tw * 0.62, bark);
+    const arms = [[-0.62, -0.02], [0.66, 0.0], [-0.34, -0.17], [0.4, -0.19], [0.14, -0.25]], tips = [];
+    arms.forEach(([dx, dy], i) => { const ex = tx + dx * W, ey = ty + dy * h; P.limb(g, [[tx - s * h * 0.03, ty + h * 0.07 * (1 - Math.abs(dx))], [tx + dx * W * 0.5, ty + dy * h * 0.7 - h * 0.06], [ex, ey]], tw * 0.5, 1, bark); tips.push([ex, ey]); if (sn) for (let k = 0; k <= 12; k++) { const u = k / 12, xx = R0(tx + (ex - tx) * u), yy = R0(ty + (ey - ty) * u - h * 0.05 * Math.sin(u * Math.PI)); if (Math.abs(ey - ty) < Math.abs(ex - tx) * 1.2 && H(xx, yy, seed) > 0.25) rr(g, xx, yy - 2, 2, 1, sn[4]); } });
+    if (leaf) P.foliage(g, [[-0.78, 0.02, 0.3, 0.1], [0.8, 0.03, 0.3, 0.1], [-0.42, -0.1, 0.4, 0.13], [0.46, -0.1, 0.4, 0.12], [0.02, -0.17, 0.44, 0.13], [-0.16, -0.05, 0.4, 0.1], [0.26, -0.03, 0.36, 0.09]].map(([a, b, c, d]) => [tx + a * W, ty + b * h - h * 0.05, c * W, d * h]), leaf, seed);
+    const nt = sn ? (day ? '#6a5848' : '#2c2a36') : season === 3 ? (day ? '#7a6650' : '#2c2a36') : null;
+    for (let i = 0; i < n; i++) {
+      if (nt && i % 5 < 2) continue;   // 葉子掉光了，看起來稀一點
+      const u = i / (n - 1), a = (u * 2 - 1), arch = Math.sqrt(Math.max(0, 1 - a * a)), front = i % 3 === 0, sx = tx + a * W * 1.06 + (rnd(i, 1) - 0.5) * 3, sy = ty - h * 0.02 - arch * h * 0.13 + (rnd(i, 2) - 0.3) * 5;
+      const full = drop - sy, len = full * (0.42 + Math.pow(rnd(i, 3), 0.8) * 0.62) * (0.8 + arch * 0.2), wind = 0.0022 + rnd(i, 4) * 0.002, ph = rnd(i, 5) * 6;
+      for (let k = 0; k < len; k++) {
+        const xx = R0(sx + Math.sin(k * 0.13 + ph) * 1.3 + k * k * wind * 0.9), yy = R0(sy + k), v = k / len; if (yy >= 180) break;
+        if (nt) { if (v > 0.7 && (k & 1)) continue; dot(g, xx, yy, sn && k < 9 && k % 3 === i % 3 ? sn[4] : v < 0.35 ? sh(nt, -0.14) : i % 2 ? nt : sh(nt, 0.14)); continue; }
+        if (v > 0.86 && ((k + i) & 1)) continue;
+        dot(g, xx, yy, leaf[front ? (k % 6 === 0 ? 4 : 3) : i % 3 === 1 ? 2 : 1]);
+        if (k > 3 && k % 5 === i % 5) dot(g, xx + ((k + i) & 2 ? 1 : -1), yy, leaf[front ? 3 : 1]);
+      }
+    }
+  };
+  // 石砌的河堤：一排一排條石，最上面是壓頂石，靠水的幾排潮濕、長青苔。steps [[x, 寬]…] 在那裡開一道下到水邊的石階
+  P.quayWall = (g, x0, x1, y0, y1, c, o = {}) => {
+    const { day = true, snow, seed = 4, rh = 5, bw = 14, steps = [], moss = day ? '#5e7a4a' : '#1e3230', cap = 3 } = o, pal = ramp(c), sn = snow ? P.snowPal(day) : null;
+    for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) {
+      const j = y - y0 - cap, row = Math.floor(j / rh), fy = j - row * rh; let t;
+      if (j < 0) { const w = bw * 1.7, b = Math.floor((x + seed * 5) / w), fx = x + seed * 5 - b * w; t = (y === y0 ? 0.92 : 0.7) + (H(b, 1, seed) - 0.5) * 0.2 - (fx < 1 ? 0.5 : 0) - (y === y0 + cap - 1 ? 0.42 : 0); } else {
+        const sft = H(row, 2, seed) * bw, b = Math.floor((x + sft) / bw), jx = (H(b, row, seed + 3) - 0.5) * bw * 0.5, b2 = x + sft - b * bw < bw / 2 + jx ? b * 2 : b * 2 + 1, e = Math.abs(x + sft - b * bw - bw / 2 - jx);
+        t = 0.5 + (H(b2, row, seed) - 0.5) * 0.34 + (N(x * 0.2, y * 0.3, seed) - 0.5) * 0.26; if (fy === 0) t += 0.16; if (fy >= rh - 1) t = 0.1; if (e < 0.6 || x + sft - b * bw < 1) t = 0.1; if (j < 2) t -= 0.24;
+        const wet = (y - y0) / (y1 - y0); if (wet > 0.55) t -= (wet - 0.55) * 0.5;
+      }
+      let col = pick(pal, t, x, y); if (j > 0 && N(x * 0.12, y * 0.22, seed + 6) > 0.66 - (y - y0) / (y1 - y0) * 0.16 && t > 0.15) col = P.mix(col, moss, 0.6);
+      if (sn && (y === y0 || (y === y0 + 1 && N(x * 0.2, 1, seed) > 0.4))) col = sn[y === y0 ? 4 : 3];
+      dot(g, x, y, col);
+    }
+    for (const [sx, w] of steps) for (let i = 0, y = y0; y < y1; i++, y += 3) { const e = Math.min(4, i); rr(g, sx - e, y, w + e * 2, 3, sh(c, 0.02 - i * 0.05)); rr(g, sx - e, y, w + e * 2, 1, sn ? sn[4] : sh(c, 0.3 - i * 0.05)); rr(g, sx - e, y + 2, w + e * 2, 1, sh(c, -0.42)); }
+  };
+  // 河邊的房子（正面）：x 左邊、y 牆腳、w 寬、h 牆高。wall 'plaster' 白牆／'planks' 木板牆，two 有二樓，gable 兩邊是馬頭牆，lit 點了燈，shop 樓下是店面
+  P.riverHouse = (g, x, y, w, h, o = {}) => {
+    const { day = true, snow, lit = !day, wall = 'plaster', c = wall === 'plaster' ? '#e2d8c4' : '#8a6444', tile = '#4e5466', two = h > 24, gable, shop, seed = 1, rh = R0(5 + h * 0.18), lamp, awning } = o;
+    const sn = snow ? P.snowPal(day) : null, nt = (q, k) => (day ? q : P.nightTone(q, k)), wc = nt(c, 0.7), tc = nt(tile, 0.7), bc = nt('#6a4a30', 0.7), bp = ramp(bc), win = nt('#cbbd98', 0.72), top = y - h;
+    if (wall === 'plaster') P.plaster(g, x, top, x + w, y, wc, { seed, eave: 3, damp: 4, dampC: nt('#7c8674', 0.6), brick: seed % 3 === 0 ? nt('#a8745a', 0.7) : null }); else P.planks(g, x, top, x + w, y, wc, { bw: 4, seed, eave: 3 });
+    const col = (cx, a, b) => { rr(g, cx, a, 2, b - a, bp[2]); rr(g, cx, a, 1, b - a, bp[4]); }, beam = (yy) => { rr(g, x, yy, w, 2, bp[2]); rr(g, x, yy, w, 1, bp[4]); rr(g, x, yy + 2, w, 1, bp[0]); };
+    const mid = two ? R0(top + h * 0.5) : top; col(x, top, y); col(x + w - 2, top, y);
+    if (two) {   // 二樓一排格子窗
+      const n = Math.max(1, Math.floor((w - 6) / 11)), gw = (w - 4) / n, wh = Math.max(4, R0(h * 0.5) - 8); beam(mid);
+      for (let i = 0; i < n; i++) { const wx = R0(x + 2 + gw * i + (gw - 7) / 2), on = lit && H(i, seed, 6) > 0.34; P.lattice(g, wx, top + 4, 7, wh, { c: bc, paper: win, lit: on, k: H(i, seed, 7) > 0.6 ? 'bar' : 'grid' }); if (on) P.ditherGlow(g, wx + 3, top + 6, 10, '#ffb860', 0.26); }
+    }
+    // 一樓：門和窗，或是一整排門板拆下來的店面
+    const a = mid + (two ? 3 : 4), dh = y - a - 1, dw = Math.max(6, R0(dh * 0.62)), dx = x + R0((w - dw) * (0.28 + H(seed, 3, 1) * 0.44));
+    if (shop) { const sx = x + 4, sw = w - 8; rr(g, sx, a, sw, y - a, lit ? '#c07a38' : nt('#2a1e18', 0.5)); if (lit) for (let j = 0; j < y - a; j++) for (let i = 0; i < sw; i++) dot(g, sx + i, a + j, pick(['#7a4222', '#b87038', '#eeb060', '#ffdc98'], 1 - Math.abs(i - sw / 2) / sw - j / (y - a) * 0.3, sx + i, a + j)); rr(g, sx, a, sw, 1, bp[0]); rr(g, sx, y - 6, sw, 1, bp[5]); rr(g, sx, y - 5, sw, 5, bp[2]); for (let i = 3; i < sw; i += 6) rr(g, sx + i, y - 5, 1, 5, bp[1]); for (let i = 0; i < sw - 4; i += 5) { const q = nt(['#c8803a', '#8aa848', '#d8c890', '#b8483a'][Math.floor(H(i, seed, 9) * 4)], 0.4); rr(g, sx + 1 + i, y - 8, 4, 2, q); rr(g, sx + 1 + i, y - 8, 3, 1, sh(q, 0.3)); } if (lit) P.ditherGlow(g, x + w / 2, y - 6, w * 0.6, '#ffb050', 0.3); } else {
+      P.doors(g, dx, a + 2, dw, dh - 1, nt('#7a4a2e', 0.66), { lit: 0, seed, ring: nt('#d8a848', 0.4) });
+      const wx = dx - x > w / 2 ? x + 5 : x + w - 12, on = lit && H(seed, 4, 2) > 0.3; if (Math.abs(wx - dx) > 9) { P.lattice(g, wx, a + 3, 7, Math.max(4, dh >> 1), { c: bc, paper: win, lit: on }); if (on) P.ditherGlow(g, wx + 3, a + 6, 12, '#ffb860', 0.3); }
+    }
+    if (two && awning !== false) { P.tiles(g, x - 2, x + w + 2, mid - 1, mid + 3, tc, { inset: 2, curl: 1, pitch: 3, seed: seed + 4, snow: sn, ridge: false }); }
+    P.tiles(g, x - 3, x + w + 3, top - rh, top, tc, { inset: gable ? 0 : 4, curl: gable ? 0 : 2, pitch: 4, seed, snow: sn });
+    if (gable) for (const s of [0, 1]) for (let i = 0; i < 2; i++) { const gw = 5 - i * 2 + 1, gx = s ? x + w + 2 - gw : x - 3, gy = top - rh + 2 - (1 - i) * -3 - 4 + (i ? -3 : 0); rr(g, gx, gy, gw, top - gy + 3, s ? sh(wc, -0.2) : sh(wc, 0.06)); rr(g, gx - 1, gy - 1, gw + 2, 2, sh(tc, -0.2)); rr(g, gx - 1, gy - 2, gw + 2, 1, sn ? sn[4] : sh(tc, 0.3)); }
+    if (lamp) { const lx = dx + dw + 5, ly = a + 1; rr(g, lx, ly - 1, 1, 2, bp[0]); rr(g, lx - 1, ly + 1, 3, 4, day ? '#c8382a' : '#f07038'); rr(g, lx - 1, ly + 1, 1, 4, day ? '#f07858' : '#ffd080'); if (!day) P.ditherGlow(g, lx, ly + 3, 11, '#ff9a48', 0.4); }
+  };
+  // 燈照在東西上：原本的顏色跟著變亮變暖，木紋、草葉都還看得到（不是蓋一層點點）。r 照多遠、k 多亮、sq 上下壓扁多少、inside(x, y) 限定範圍
+  P.lampLight = (g, x, y, r, o = {}) => {
+    const { c = '#ffb050', k = 1, sq = 1, inside } = o, C = P.hex(c), x0 = Math.max(0, R0(x - r)), y0 = Math.max(0, R0(y - r / sq)), w = Math.min(320, R0(x + r)) - x0, h = Math.min(180, R0(y + r / sq)) - y0; if (w < 1 || h < 1) return;
+    const im = g.getImageData(x0, y0, w, h), d = im.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = Math.hypot(x0 + i - x, (y0 + j - y) * sq) / r; if (q >= 1) continue; const p = (j * w + i) * 4; if (d[p + 3] < 200 || (inside && !inside(x0 + i, y0 + j))) continue;
+      const hi = Math.max(d[p], d[p + 1], d[p + 2]) / 255, f = Math.floor(Math.pow(1 - q, 1.4) * 7 + BAY[((y0 + j) & 3) * 4 + ((x0 + i) & 3)] / 16) / 7 * k * Math.pow(1 - hi, 0.6); if (f <= 0) continue;   // 本來就亮的（燈、月光）不再加，才不會過曝
+      for (let m = 0; m < 3; m++) d[p + m] = Math.min(255, d[p + m] * (1 + f * 1.7 * C[m] / 255) + C[m] * f * 0.11);
+    }
+    g.putImageData(im, x0, y0);
+  };
+  // 走出來的土路：mid(x) 路的中間、half(x) 半寬。邊緣跟草地一點一點混在一起，中間兩道車轍，下雪的時候露出踩過的泥
+  P.trail = (g, mid, half, o = {}) => {
+    const { day = true, snow, seed = 3, c = '#b8986a', x0 = 0, x1 = 320 } = o, pal = ramp(day ? (snow ? '#a89c8c' : c) : P.nightTone(c, 0.66)), st = ramp(day ? '#a49c8c' : '#4a5264');
+    for (let x = x0; x < x1; x++) {
+      const m = mid(x), hw = half(x);
+      for (let y = Math.max(0, R0(m - hw - 3)); y < Math.min(180, m + hw + 3); y++) {
+        const v = (y - m) / hw, e = 1 - Math.abs(v) + (N(x * 0.16, y * 0.5, seed) - 0.5) * 0.7 + (snow ? -0.42 + (N(x * 0.05, y * 0.2, seed + 9) - 0.5) * 0.7 : 0); if (e < BAY[(y & 3) * 4 + (x & 3)] / 16 * 0.36) continue;
+        const rut = Math.min(Math.abs(v + 0.4), Math.abs(v - 0.42)); let t = 0.56 + (N(x * 0.07, y * 0.3, seed + 1) - 0.5) * 0.5 + (N(x * 0.4, y * 0.7, seed + 2) - 0.5) * 0.22; if (rut < 0.13) t -= 0.24; else if (rut < 0.24) t += 0.12; dot(g, x, y, pick(pal, t, x, y));
+      }
+    }
+    for (let i = 0; i < (x1 - x0) / 7; i++) { const x = R0(x0 + H(i, 1, seed) * (x1 - x0)), y = R0(mid(x) + (H(i, 2, seed) - 0.5) * half(x) * 1.7), w = 1 + R0(H(i, 3, seed) * 2.4); rr(g, x, y, w, 1, snow && w > 2 ? snow[4] : st[4]); rr(g, x, y + 1, w, 1, st[1]); }   // 小石子
+  };
+  // 有厚度的形狀（木雕、布、毛）：pts 外形的點，自動接成圓滑的線（點的第三個數字寫 1 就是尖角）。朝左上的邊亮、朝右下的邊暗
+  // r 邊緣多厚、k 明暗差多少、base 中間多亮、line 右下描一圈暗線；tex(x, y, 亮度, 離邊緣多遠) 可以加紋路，回傳數字就換成那個亮度、回傳顏色就直接畫那個顏色
+  P.reliefShape = (g, pts, pal, o = {}) => {
+    const { r = 5, k = 0.42, base = 0.5, tex, line = 1 } = o, Q = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], d = pts[(i + 2) % n], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2.4));
+      const t1 = b[2] ? [(c[0] - b[0]) * 0.5, (c[1] - b[1]) * 0.5] : [(c[0] - a[0]) / 2, (c[1] - a[1]) / 2], t2 = c[2] ? [(c[0] - b[0]) * 0.5, (c[1] - b[1]) * 0.5] : [(d[0] - b[0]) / 2, (d[1] - b[1]) / 2];
+      for (let j = 0; j < m; j++) { const u = j / m, u2 = u * u, u3 = u2 * u, h1 = 2 * u3 - 3 * u2 + 1, h2 = u3 - 2 * u2 + u, h3 = 3 * u2 - 2 * u3, h4 = u3 - u2; Q.push([b[0] * h1 + t1[0] * h2 + c[0] * h3 + t2[0] * h4, b[1] * h1 + t1[1] * h2 + c[1] * h3 + t2[1] * h4]); }
+    }
+    const N2 = Q.length; let y0 = 1e9, y1 = -1e9; for (const q of Q) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(179, Math.ceil(y1)); y++) {
+      const X = [], yc = y + 0.5; for (let i = 0; i < N2; i++) { const a = Q[i], b = Q[(i + 1) % N2]; if ((a[1] <= yc) !== (b[1] <= yc)) X.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } X.sort((a, b) => a - b);
+      for (let s = 0; s + 1 < X.length; s += 2) for (let x = Math.max(0, Math.ceil(X[s] - 0.5)); x + 0.5 < X[s + 1] && x < 320; x++) {
+        let bd = 1e9, bx = 0, by = 0; for (let i = 0; i < N2; i++) { const a = Q[i], b = Q[(i + 1) % N2], ex = b[0] - a[0], ey = b[1] - a[1], u = cl(((x + 0.5 - a[0]) * ex + (yc - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1), dx = x + 0.5 - a[0] - ex * u, dy = yc - a[1] - ey * u, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; bx = dx; by = dy; } }
+        const D = Math.sqrt(bd) || 0.01, st = Math.max(0, 1 - D / r), li = st * (0.55 * bx + 0.83 * by) / D; let t = base + k * li; if (line && D < 1 && li < -0.2) t = 0.02; if (tex) { const q = tex(x, y, t, D); if (typeof q === 'string') { dot(g, x, y, q); continue; } t = q; } dot(g, x, y, pick(pal, t, x, y));
+      }
+    }
+  };
+  // 石板地：一塊一塊大小不一的石板，越近越大，邊緣磨圓了，縫裡長一點草
+  P.flagstones = (g, y0, c, o = {}) => {
+    const { y1 = 180, x0 = 0, x1 = 320, vx = 160, hz = y0 - 60, tw = 30, th = 0.36, seed = 4, moss, snow, inside, tone } = o, pal = ramp(c);
+    for (let y = y0; y < y1; y++) {
+      const k = (y - hz) / (180 - hz), z = 1 / k / th * 1.0, row = Math.floor(z), fz = (z - row) / (1 / (k * k * (180 - hz)) / th);   // fz：離後面那條縫幾格
+      for (let x = x0; x < x1; x++) {
+        if (inside && !inside(x, y)) continue;
+        const wx = (x - vx) / k + 5000 + H(row, 3, seed) * tw, b0 = Math.floor(wx / tw), j = (H(b0, row, seed + 1) - 0.5) * tw * 0.44, b = wx - b0 * tw < tw / 2 + j ? b0 * 2 : b0 * 2 + 1, e0 = Math.min(Math.abs(wx - b0 * tw - tw / 2 - j), wx - b0 * tw, tw - wx + b0 * tw) * k, left = Math.min(wx - b0 * tw - tw / 2 - j > 0 ? wx - b0 * tw - tw / 2 - j : 99, wx - b0 * tw) * k;
+        let t = 0.54 + (H(b, row, seed + 2) - 0.5) * 0.3 + (N(wx * 0.12, z * 5, seed + 3) - 0.5) * 0.36 + (N(x * 0.4, y * 0.6, seed + 4) - 0.5) * 0.16; const gap = e0 < 0.7 || fz < 1;
+        if (gap) t = 0.08; else if (left < 1.8) t += 0.14; else if (fz < 2) t -= 0.12; if (z - row > 0.9 && !gap) t += 0.12; if (tone) t += tone(x, y);
+        let col = pick(pal, t, x, y); if (gap && moss && N(x * 0.13, y * 0.4, seed + 6) > 0.56) col = moss;
+        if (snow) { const q = N(x * 0.035, y * 0.11, seed + 11) * 0.62 + N(x * 0.12, y * 0.3, seed + 12) * 0.3; if (q > 0.36 && !gap) col = pick(snow, cl((q - 0.36) * 2.6 + 0.3, 0, 0.99), x, y); }
+        dot(g, x, y, col);
+      }
+    }
+  };
+  // 對岸的一排：後面的樹叢、河邊的房子、柳樹、石堤（堤頂 y、厚 wh）。houses [[x, 寬, 高, 設定]…]、willows [[x, 高, seed]…]
+  P.townRow = (g, y, o = {}) => {
+    const { day = true, snow, season = 1, houses = [], willows = [], wh = 7, wall = day ? '#a49a8c' : '#343c52', bush = 1, steps = [], seed = 3 } = o, S = { day, snow, season }, sn = snow ? P.snowPal(day) : null;
+    const lf = sn ? (day ? ['#5c6c74', '#7e909a', '#a6b6c2', '#ccd8e2', '#f0f5fa'] : ['#1c2838', '#2a3a4e', '#40546c', '#5c7490', '#8098b4']) : P.leafPal('green', season, day) || P.bankPal(season, day);
+    if (bush) for (let i = 0; i < 15; i++) { const x = i * 23 + H(i, 1, seed) * 14, r = 9 + H(i, 2, seed) * 7; P.foliage(g, [[x, y - 8 - r * 0.5, r * 1.2, r]], lf.map((c) => P.mix(c, day ? '#a8c0c4' : '#1c2c48', 0.3)), seed + i); }
+    houses.forEach(([x, w, h, k]) => P.riverHouse(g, x, y + 1, w, h, { ...S, ...k }));
+    willows.forEach(([x, h, sd]) => P.riverWillow(g, x, y + 2, h, { ...S, seed: sd, lean: sd & 1 ? 1 : -1, drop: y + 1 }));
+    P.quayWall(g, 0, 320, y, y + wh, wall, { day, snow: sn, seed, rh: 4, bw: 12, cap: 2, steps });
+  };
+  // 一座拱起來的石橋（遠遠的、從旁邊看）：x0～x1、橋腳水線 y、中間拱多高 rise
+  P.humpBridge = (g, x0, x1, y, rise, c, o = {}) => {
+    const { day = true, snow, seed = 5, rail = 7 } = o, pal = ramp(c), hp = ramp(sh(c, 0.12)), sn = snow ? P.snowPal(day) : null, W = x1 - x0, cx = (x0 + x1) / 2, a = W * 0.29, b = rise + 1, top = (x) => y - 5 - rise * Math.pow(Math.sin(cl((x - x0) / W, 0, 1) * Math.PI), 0.9);
+    for (let x = x0; x <= x1; x++) {
+      const t0 = R0(top(x));
+      for (let yy = t0; yy < y; yy++) {
+        const q = Math.hypot((x + 0.5 - cx) / a, (y - yy - 0.5) / b); if (q < 1) { const un = Math.hypot((x + 0.5 - cx - 3) / a, (y - yy - 0.5) / b); if (un > 1) dot(g, x, yy, pal[0]); continue; }
+        const ring = Math.hypot((x + 0.5 - cx) / (a + 3), (y - yy - 0.5) / (b + 3)) < 1, row = (yy - t0) >> 2, bx = Math.floor((x + (row & 1) * 5) / 10); let t = 0.5 + (H(bx, row, seed) - 0.5) * 0.3 + (N(x * 0.2, yy * 0.3, seed) - 0.5) * 0.24 - (x - x0) / W * 0.12; if ((yy - t0) % 4 === 3 || (x + (row & 1) * 5) % 10 === 0) t -= 0.3;
+        if (ring) { const th = Math.atan2((y - yy) / b, (x - cx) / a) / Math.PI * 13; t = 0.66 + (H(Math.floor(th), 2, seed) - 0.5) * 0.3 - (th - Math.floor(th) < 0.2 ? 0.44 : 0); } if (yy === t0) t = 0.95; else if (yy === t0 + 1) t = 0.62; else if (yy === t0 + 2) t = 0.2; dot(g, x, yy, pick(ring ? hp : pal, t, x, yy));
+      }
+      if (sn && N(x * 0.2, 2, seed) > 0.2) dot(g, x, t0 - 1, sn[4]);
+      dot(g, x, t0 - rail, pal[4]); dot(g, x, t0 - rail + 1, pal[2]); dot(g, x, t0 - 2, pal[2]); const m = (x - x0) % 9; if (m > 2 && m < 8) for (let k = 3; k < rail - 1; k++) if (m === 3 || m === 7 || k === rail - 2) dot(g, x, t0 - k, pal[1]); if (sn) dot(g, x, t0 - rail - 1, sn[4]);
+    }
+    for (let x = x0; x <= x1; x += 9) { const t0 = R0(top(x)); for (let k = 0; k < rail + 2; k++) { dot(g, x, t0 - k, pal[4]); dot(g, x + 1, t0 - k, pal[1]); } dot(g, x, t0 - rail - 2, pal[5]); dot(g, x + 1, t0 - rail - 2, pal[3]); if (sn) rr(g, x, t0 - rail - 3, 2, 1, sn[4]); }
+  };
+  // 下到水邊的石階：中間 x、最下面一級 y0、每一級高 sh2、共 n 級；越近越寬
+  P.waterSteps = (g, x, y0, n, w0, dw, sh2, c, o = {}) => {
+    const { day = true, snow, seed = 2 } = o, pal = ramp(c), sn = snow ? P.snowPal(day) : null, ms = day ? '#6a8450' : '#223a36';
+    for (let i = 0; i < n; i++) { const w = w0 + i * dw, y = y0 + i * sh2, xa = R0(x - w / 2); for (let j = 0; j < sh2; j++) for (let k = 0; k < w; k++) { const X = xa + k, tread = j < sh2 - 2, bl = Math.floor((k + i * 7) / 17); let t = tread ? 0.76 + (H(bl, i, seed) - 0.5) * 0.24 + (N(X * 0.16, (y + j) * 0.5, seed) - 0.5) * 0.3 : 0.24; if (j === 0) t += 0.14; if ((k + i * 7) % 17 === 0) t -= 0.36; if (k === 0) t += 0.1; if (k >= w - 2) t -= 0.2; let col = pick(pal, t, X, y + j); if (!tread && N(X * 0.2, y, seed + 4) > 0.6) col = ms; if (sn && tread && N(X * 0.09, (y + j) * 0.4, seed + 7) > 0.42) col = pick(sn, 0.7 + N(X * 0.2, y, 3) * 0.3, X, y + j); dot(g, X, y + j, col); } }
+  };
+  // 彎彎的小溪：水順著兩條岸線流。ya(x) 上岸、yb(x) 下岸的水線；c6 由暗到亮六色；bed 靠近腳邊水淺，看得到溪底的石頭；lit 月光 {x, c, w}
+  P.brook = (g, ya, yb, c6, o = {}) => {
+    const { seed = 5, x0 = 0, x1 = 320, bed = '#9aa090', n = 1, amp = 1, lit } = o, bp = bed ? ramp(P.mix(bed, c6[2], 0.42)) : null, A = [], Bt = []; for (let x = 0; x < 320; x++) { A[x] = R0(ya(x)); Bt[x] = R0(yb(x)); }
+    for (let x = x0; x < x1; x++) {
+      const a = A[x], h = Math.max(1, Bt[x] - a);
+      for (let y = a; y < Bt[x]; y++) {
+        const u = (y - a) / h; let t = 0.46 + ((N(x * 0.03 + u * 2.2, u * 5, seed) - 0.5) * 0.62 + (N(x * 0.1, u * h * 0.7, seed + 1) - 0.5) * 0.46) * amp + (u - 0.5) * 0.1; if (y - a < 4) t -= 0.28 - (y - a) * 0.07;
+        let c = pick(c6, t, x, y);
+        if (bp && u > 0.56) { const cw = 5 + u * 4, row = Math.floor((y - a) / 2.4), cx = Math.floor((x + H(row, 3, seed) * 9) / cw), q = H(cx, row, seed + 5), fx = (x + H(row, 3, seed) * 9) / cw - cx, fy = (y - a) / 2.4 - row; if (q > 1.18 - u * 0.72 && fx > 0.14 && fx < 0.9) c = pick(bp, 0.5 + (q - 0.7) * 0.7 - fy * 0.34 - fx * 0.2 + (t - 0.46) * 0.6, x, y); }
+        dot(g, x, y, c);
+      }
+    }
+    for (let i = 0; i < (x1 - x0) * 0.5 * n; i++) {   // 順著水流的長波紋
+      const u = 0.06 + H(i, 1, seed) * 0.9, x = R0(x0 + H(i, 2, seed) * (x1 - x0)), l = 3 + H(i, 3, seed) * 13 * (0.5 + u), up = H(i, 4, seed) < 0.62; for (let k = 0; k < l; k++) { const xx = x + k; if (xx < x0 || xx >= x1) break; dot(g, xx, A[xx] + (Bt[xx] - A[xx]) * u + Math.sin(k * 0.34 + i) * 0.5, up ? c6[k > l * 0.28 && k < l * 0.7 ? 5 : 4] : c6[1]); }
+    }
+    if (lit) for (let x = Math.max(0, lit.x - 40); x < Math.min(320, lit.x + 40); x++) for (let y = A[x]; y < Bt[x]; y++) { const u = (y - A[x]) / (Bt[x] - A[x]), sp = lit.w * (0.6 + u * 0.7), d = Math.abs(x - lit.x + Math.sin(y * 1.7) * 2) / sp; if (d < 1 && H((x + (y & 1) * 2) >> 2, y, seed + 9) > 0.3 + d * 0.6) dot(g, x, y, d < 0.45 ? lit.c : P.mix(lit.c, c6[3], 0.4)); }
+    for (let x = x0; x < x1; x++) { if (N(x * 0.16, 4, seed) > 0.4) dot(g, x, A[x], c6[4]); if (N(x * 0.12, 9, seed) > 0.36) dot(g, x, Bt[x] - 1, c6[5]); }   // 貼著岸的一道水光
+  };
+  // 一叢艾草：一枝一枝直直的，羽毛一樣的葉子往兩邊斜上去，翻過來的那一面灰白
+  const MUG = ['....a....', '...bab...', '...a.b...', '..bscb...', '.ab.s.ba.', '...bsb...', '..bcscb..', 'aab.s.baa', '...bsb...', '.bbcscbb.', 'aa..s..aa', '..bbsbb..', '.bccsccb.', 'ab..s..ba', '..bcscb..', '....s....', '....s....'];
+  P.mugwort = (g, x, y, h, o = {}) => {
+    const { day = true, seed = 3 } = o, nt = (c) => (day ? c : P.nightTone(c, 0.56)), C = [['#4a6e4c', '#33523c', '#26402f', '#24392a'], ['#cfe0c2', '#7fa874', '#4e7650', '#3a5238'], ['#eef6e2', '#96bd86', '#5e8a58', '#46603e']].map((q) => q.map(nt)), dk = nt('#1e3a28');
+    g.save(); g.globalAlpha = 0.34; rr(g, x - h * 0.62, y, h * 1.3, 2, dk); g.restore();
+    [[-0.34, 0, 0.92], [0.36, 0, 0.9], [0.02, 0, 1.06], [-0.6, 1, 0.74], [0.6, 1, 0.76], [-0.2, 2, 0.9], [0.24, 2, 0.84]].forEach(([dx, k, q], i) => {   // 後面的暗、前面的亮
+      const H0 = R0(h * q * (0.94 + H(i, x, seed) * 0.12)), px = R0(x + dx * h * 0.72), lean = dx * 0.24 + (H(i, x, seed + 1) - 0.5) * 0.12, w0 = cl(h / 15, 0.8, 1.15);
+      for (let j = 0; j < H0; j++) { const row = MUG[Math.min(16, Math.floor(j / H0 * 17))], yy = y - H0 + 1 + j + (k > 1 ? 1 : 0), cx = px + lean * (H0 - j); for (let c = 0; c < 9; c++) { const ch = row[c]; if (ch === '.') { if (k && c > 1 && c < 7 && j > 3 && j < H0 - 3) dot(g, cx + (c - 4) * w0, yy, dk); continue; } dot(g, cx + (c - 4) * w0, yy, C[k]['abcs'.indexOf(ch)]); } }
+    });
+  };
+  // 河灘：大大小小的鵝卵石鋪滿，越近越大；靠水那一邊是濕的。top(x) 是水邊
+  P.shingle = (g, top, o = {}) => {
+    const { day = true, snow, seed = 5, hz = 100, c = '#a4947e', y1 = 180 } = o, sn = snow ? P.snowPal(day) : null, nt = (q) => (day ? q : P.nightTone(q, 0.6)), sand = ramp(nt(c)), st = ['#9a948c', '#b8aa98', '#867a70', '#a8a4a0', '#c4b496', '#8a8c98'].map((q) => ramp(nt(q))), T = []; let y0 = y1; for (let x = 0; x < 320; x++) { T[x] = R0(top(x)); y0 = Math.min(y0, T[x]); }
+    for (let x = 0; x < 320; x++) for (let y = T[x]; y < y1; y++) dot(g, x, y, pick(sand, 0.36 + (N(x * 0.3, y * 0.6, seed) - 0.5) * 0.4 + (N(x * 0.03, y * 0.1, seed + 1) - 0.5) * 0.4 - (y - T[x] < 5 ? 0.2 - (y - T[x]) * 0.04 : 0), x, y));
+    let i = 0; for (let y = y0; y < y1 + 4;) {
+      const k = Math.max(0.08, (y - hz) / (180 - hz)), w0 = 1.3 + k * 5.6;
+      for (let x = -4; x < 326; x += w0 * (1 + H(i, 1, seed) * 1.1), i++) {
+        const yy = y + H(i, 2, seed) * w0 * 0.5, w = w0 * (0.5 + H(i, 3, seed) * 0.72), h = Math.max(0.6, w * (0.46 + H(i, 4, seed) * 0.2)), xx = cl(R0(x), 0, 319); if (yy - h < T[xx] + 1 || H(i, 5, seed) > 0.9) continue;
+        const wet = yy - T[xx] < 6, p = st[Math.floor(H(i, 6, seed) * 6)];
+        rr(g, x - w + 1, yy + h, w * 2, 1, sand[0]);
+        for (let j = -R0(h); j <= R0(h); j++) { const ww = w * Math.sqrt(Math.max(0, 1 - Math.pow(j / (h + 0.5), 2))); for (let q = -R0(ww); q <= R0(ww); q++) { let t = 0.6 - q / w * 0.2 - j / h * 0.3 + (N((x + q) * 0.4, (yy + j) * 0.6, seed + 7) - 0.5) * 0.3 - (wet ? 0.22 : 0); if (wet && j === -R0(h) && q < 0) t = 0.96; dot(g, x + q, yy + j, sn && !wet && j < h * (N(x * 0.05, yy * 0.1, seed + 8) - 0.3) * 1.6 ? sn[j < 0 ? 4 : 3] : pick(p, t, R0(x + q), R0(yy + j))); } }
+      }
+      y += Math.max(1, w0 * 0.5);
+    }
+  };
+
+  // ---------- 圓條狀的東西、海底（歸墟海眼那幾張用，別張也可以拿去用） ----------
+  // 圓條（骨頭、珊瑚枝、管子）：pts 一串點、rad(u) 粗細的一半；col(t, u, v, x, y, l) 給顏色，t 是照過光的明暗 0～1、u 從頭到尾 0～1、v 橫著量 -1～1、l 從頭量過來幾格；回傳空的就不畫
+  const TV = new Float32Array(57600), TI = new Int16Array(57600).fill(-1);
+  P.tube = (g, pts, rad, col) => {
+    const S = [], hit = []; let l = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], d = Math.hypot(bx - ax, by - ay) || 1e-6, n = Math.max(1, Math.ceil(d / 0.6));
+      for (let j = 0; j < n + (i + 2 === pts.length ? 1 : 0); j++) S.push([ax + (bx - ax) * j / n, ay + (by - ay) * j / n, (bx - ax) / d, (by - ay) / d, l + d * j / n]);
+      l += d;
+    }
+    for (let i = 0; i < S.length; i++) {
+      const [cx, cy, tx, ty, m] = S[i], r = rad(m / l), e = r + 1; if (r <= 0 || cx < -e || cx > 320 + e || cy < -e || cy > 180 + e) continue;
+      for (let y = Math.max(0, Math.floor(cy - e)); y <= Math.min(179, cy + e); y++) for (let x = Math.max(0, Math.floor(cx - e)); x <= Math.min(319, cx + e); x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (Math.abs(dx * tx + dy * ty) > 0.85) continue;
+        const v = (dy * tx - dx * ty) / r, k = y * 320 + x; if (v > 1 || v < -1) continue;
+        if (TI[k] < 0) hit.push(k); else if (Math.abs(TV[k]) <= Math.abs(v)) continue;
+        TI[k] = i; TV[k] = v;
+      }
+    }
+    for (const k of hit) {
+      const s = S[TI[k]], v = TV[k], x = k % 320, y = (k - x) / 320; TI[k] = -1;
+      const t = 0.12 + Math.max(0, s[3] * v * 0.5 - s[2] * v * 0.66 + Math.sqrt(1 - v * v) * 0.56) * 0.92, c = col(t, s[4] / l, v, x, y, s[4]);
+      if (c) dot(g, x, y, c);
+    }
+  };
+  // 海底的沙地：水推出來的沙紋，近的寬、遠的密；net 是水面的光網落在沙上有多亮、fog 是遠處那一邊融進去的水色
+  P.seaBed = (g, y0, c, o = {}) => {
+    const { y1 = 180, hz = y0 - 26, seed = 3, net = 0.5, tone, fog, inside } = o, pal = ramp(c, 1.1);
+    for (let y = y0; y < y1; y++) {
+      const k = (y - hz) / (180 - hz), z = 34 / k, far = 1 - (y - y0) / 7;
+      for (let x = 0; x < 320; x++) {
+        if (inside && !inside(x, y)) continue;
+        const wx = (x - 160) / k, p = z * 0.17 + N(wx * 0.016, z * 0.05, seed) * 3.4 + N(wx * 0.06, z * 0.16, seed + 1) * 0.7, f = p - Math.floor(p);
+        let t = 0.46 + (f < 0.22 ? 0.17 : f < 0.5 ? 0.04 : f > 0.8 ? -0.17 : -0.05) + (N(wx * 0.03, z * 0.09, seed + 2) - 0.5) * 0.4 + (H(x, y, seed + 3) - 0.5) * 0.1;
+        const r = 1 - Math.abs(2 * N(wx * 0.045, z * 0.12, seed + 5) - 1); if (r > 0.86) t += net * (r - 0.86) * 2.6;
+        const s = H(x, y, seed + 6); if (s > 0.9965) t = 0.97; else if (s < 0.003) t = 0.04;
+        if (tone) t += tone(x, y);
+        dot(g, x, y, fog && far > 0 && far * 16 > BAY[(y & 3) * 4 + (x & 3)] + 3 ? fog : pick(pal, cl(t, 0, 0.99), x, y));
+      }
+    }
+  };
+  // 水面照下來的光柱：每一道 [上端的 x, 寬, 往右斜多少, 照到多深]，越深越淡
+  P.seaRays = (g, list, c = '#7ce0dc', a = 0.16) => {
+    g.save();
+    try {
+      g.fillStyle = c;
+      for (const [x0, w, sl, y1, y0 = 0] of list) for (let y = y0; y < y1; y++) {
+        const q = (y - y0) / (y1 - y0), cx = x0 + y * sl, hw = w * (0.55 + q * 0.75); g.globalAlpha = a * (1 - q * 0.7);
+        for (let x = Math.max(0, R0(cx - hw)); x <= Math.min(319, cx + hw); x++) if ((1 - Math.abs(x - cx) / hw) * 1.7 * (1.1 - q) * 16 > BAY[(y & 3) * 4 + (x & 3)]) g.fillRect(x, y, 1, 1);
+      }
+    } finally { g.restore(); }
+  };
+  // 珊瑚：kind 'horn' 鹿角（一節一節分岔，枝頭圓、顏色淡）、'fan' 海扇（張開的一片細網）、'brain' 腦紋（圓圓一團、彎彎曲曲的溝）、'tube' 管狀（一叢開口的管子）；s 大小、y 是根
+  P.seaCoral = (g, kind, x, y, s, c, seed = 1) => {
+    const pal = ramp(c); let n = seed * 31; const rnd = () => H(++n, seed, 91), tone = (t, u, v, px, py) => pick(pal, cl(t * 0.95 + (H(px, py, seed) - 0.5) * 0.12, 0, 0.99), px, py);
+    if (kind === 'horn') {
+      const go = (px, py, a, len, w, d) => {
+        const mx = px + Math.cos(a) * len * 0.5 + (rnd() - 0.5) * 1.6, ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len, w1 = Math.max(0.9, w * 0.8);
+        P.tube(g, [[px, py], [mx, (py + ey) / 2], [ex, ey]], (u) => w + (w1 - w) * u, tone);
+        if (d <= 0) { const e = R0(ex), b = R0(ey); rr(g, e - 1, b - 1, 2, 2, pal[5]); dot(g, e - 1, b - 1, sh(c, 0.62)); return; }
+        const k = rnd() > 0.55 ? 3 : 2; for (let i = 0; i < k; i++) go(ex, ey, a + ((i / (k - 1)) * 2 - 1) * (0.42 + rnd() * 0.24) + (rnd() - 0.5) * 0.2 + (Math.cos(a) > 0.5 ? -0.2 : Math.cos(a) < -0.5 ? 0.2 : 0), len * (0.68 + rnd() * 0.22), w1, d - 1);
+      };
+      const m = s > 12 ? 3 : 2; for (let i = 0; i < m; i++) go(x + (i - (m - 1) / 2) * s * 0.16, y, -Math.PI / 2 + (i - (m - 1) / 2) * 0.5 + (rnd() - 0.5) * 0.2, s * 0.36, Math.max(1.1, s * 0.085), s > 9 ? 2 : 1);
+    } else if (kind === 'fan') {
+      const st = Math.max(2, R0(s * 0.2)), by = y - st; rr(g, x - 1, by - 1, 2, st + 2, pal[1]); rr(g, x - 1, by - 1, 1, st + 2, pal[3]);
+      for (let j = 0; j <= s * 1.15; j++) for (let i = -Math.ceil(s); i <= s; i++) {
+        const r = Math.hypot(i, j), a = Math.atan2(i, j), lim = s * (0.9 + (N(a * 3.2 + 9, seed, 3) - 0.5) * 0.36) * Math.cos(a * 0.5); if (Math.abs(a) > 1.12 || r > lim) continue;
+        const sway = (N(r * 0.2, seed, 7) - 0.5) * 0.5, b = r < s * 0.36 ? 2.4 : r < s * 0.68 ? 4.8 : 8.6, f = Math.abs(((a + sway + 3) * b) % 1 - 0.5), edge = lim - r < 1.3, vein = f > 0.5 - 0.62 * b / Math.max(3, r), net = ((i + j * 2 + 99) % 3) === 0; if (!vein && !edge && !net) continue;
+        dot(g, x + i, by - j, pick(pal, cl((vein ? 0.5 : edge ? 0.62 : 0.2) + r / s * 0.24 - i / s * 0.16, 0, 0.99), x + i, by - j));
+      }
+    } else if (kind === 'brain') {
+      const h = s * 0.72; for (let j = 0; j < h; j++) { const e = s * Math.sqrt(1 - (j / h) * (j / h)); for (let i = -Math.floor(e); i <= e; i++) { const u = i / s, v = j / h, z = Math.sqrt(Math.max(0, 1 - u * u - v * v)), w = Math.sin(N((x + i) * 0.17, (y - j) * 0.2, seed) * 21 + i * 0.22); let t = 0.2 + v * 0.42 - u * 0.3 + z * 0.24; if (w < -0.25) t -= 0.3; else if (w > 0.7) t += 0.14; if (j < 1) t = 0.04; dot(g, R0(x + i), R0(y - j), pick(pal, cl(t, 0, 0.99), R0(x + i), R0(y - j))); } }
+    } else {
+      const m = 3 + R0(rnd() * 2), L = []; for (let i = 0; i < m; i++) L.push([(i - (m - 1) / 2) * s * 0.3 + (rnd() - 0.5) * 2, s * (0.5 + rnd() * 0.5), (rnd() - 0.5) * s * 0.3]);
+      L.sort((a, b) => b[1] - a[1]);
+      for (const [dx, h, ln] of L) { const w = Math.max(1.3, s * 0.13), tx = x + dx + ln, ty = y - h; P.tube(g, [[x + dx * 0.6, y], [x + dx + ln * 0.4, y - h * 0.5], [tx, ty]], (u) => w * (0.8 + 0.3 * u), tone); const e = Math.ceil(w); rr(g, tx - e, ty - 1, e * 2 + 1, 2, pal[5]); rr(g, tx - e + 1, ty - 1, e * 2 - 1, 1, pal[0]); }
+    }
+    g.fillStyle = 'rgba(4,14,20,0.35)'; g.fillRect(R0(x - s * 0.4), y + 1, R0(s * 0.9), 1);
+  };
+  // 海帶：一根彎彎的莖，兩邊輪流長葉片；down 是從上面垂下來的，tip 有值就是會發光的（葉尖用這個顏色）
+  P.seaKelp = (g, x, y, h, o = {}) => {
+    const { c = '#2a7a68', seed = 1, down, amp = 3, leaf = 7, step = 4, tip } = o, pal = ramp(c), dir = down ? 1 : -1, at = (k) => x + (Math.sin(k * 0.1 + seed * 1.7) - Math.sin(seed * 1.7)) * amp * (0.4 + k / h * 0.6);
+    for (let k = 0; k < h; k += step) {
+      const side = (Math.floor(k / step) + seed) % 2 ? 1 : -1, q = k / h, L = leaf * (0.55 + Math.sin(Math.min(1, q * 1.25 + 0.15) * Math.PI) * 0.6) * (0.8 + H(k, seed, 5) * 0.4), px = at(k), py = y + dir * k;
+      for (let j = 0; j < L; j++) {
+        const f = j / L, lx = R0(px + side * (0.6 + j * 0.86)), ly = R0(py + dir * (j * 0.5 + f * f * 2.4)), w = Math.sin(Math.min(1, f + 0.16) * Math.PI) > 0.62 && leaf > 5 ? 2 : 1;
+        for (let m = 0; m < w; m++) dot(g, lx, ly + m, tip && f > 0.72 ? tip : pick(pal, cl(0.34 + f * 0.34 + (m ? -0.24 : 0.12) - side * 0.08, 0, 0.99), lx, ly + m));
+      }
+    }
+    for (let k = 0; k < h; k++) dot(g, R0(at(k)), R0(y + dir * k), k % 5 === 0 ? pal[4] : pal[2]);
+    if (tip) rr(g, at(h), y + dir * h, 1, 2, tip);
+  };
+  // 垂藻：從骨頭、石簷底下垂下來的一排藻絲，長短不一，一節一節鼓起來的小泡，末端的泡會亮；w 多寬、h 最長多長
+  P.seaHang = (g, x, y, w, h, o = {}) => {
+    const { c = '#2f9a80', tip = '#c8ffe8', seed = 1, sway = 1.6, gap = 2 } = o, pal = ramp(c), n = Math.max(1, R0(w / gap));
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, len = h * (0.4 + 0.6 * H(i, seed, 41)) * (1 - u * u * 0.35), px = x + u * w / 2, lit = H(i, seed, 42) * 0.24 - u * 0.1;
+      for (let k = 0; k < len; k++) { const q = k / len, X = R0(px + Math.sin(k * 0.22 + seed + i * 0.5) * sway * q), Y = R0(y + k), bead = (k + i * 3) % 6; if (Y > 179) break; dot(g, X, Y, bead === 0 ? pal[4] : pal[cl(R0(1 + q * 2 + lit * 3), 0, 4)]); if (bead < 2 && q > 0.2) dot(g, X + (i & 1 ? 1 : -1), Y, bead ? pal[1] : pal[3]); }
+      if (tip) { const X = R0(px + Math.sin(len * 0.22 + seed + i * 0.5) * sway), Y = R0(y + len); dot(g, X, Y, tip); if (H(i, seed, 43) > 0.45) { dot(g, X, Y + 1, tip); dot(g, X + 1, Y, pal[5]); dot(g, X - 1, Y, pal[4]); } }
+    }
+  };
+
+  // ---------- 石板地 ----------
+  // 跟 paving、terrace 同一種排法，多了石頭的紋路、裂縫、磨亮的邊、縫裡的青苔；y1 小於 180 就是石台，前面露出一截磚
+  P.slabs = (g, y0, c, o = {}) => {
+    const { hz = y0 - 44, vx = 160, rowH = 14, tileW = 48, y1 = 180, seed = 5, moss, crack = 0.2, tone, inside, rough = 1 } = o, pal = ramp(c, 0.9), mp = moss ? ramp(moss) : null, near = 180 - hz, K = near * near / rowH;
+    for (let y = Math.max(0, y0); y < y1; y++) {
+      const d = y + 0.5 - hz, s = d / near, kr = K / d, row = Math.floor(kr), step = K / (d * d), far = (row + 1 - kr) / step, close = (kr - row) / step;
+      for (let x = 0; x < 320; x++) {
+        if (inside && !inside(x, y)) continue;
+        const wx = (x - vx) / s, tx = wx / tileW + (row & 1) * 0.5 + 100, k = Math.floor(tx), w = tileW * s, fx = (tx - k) * w, h = H(k, row, seed);
+        let t = 0.52 + (h - 0.5) * 0.26 + ((N(wx * 0.1, kr * 2.4 + 5, seed) - 0.5) * 0.34 + (N(wx * 0.5, kr * 7, seed + 1) - 0.5) * 0.16 + (H(x, y, seed) - 0.5) * 0.08) * rough;
+        const joint = close < 1 || fx < 1; if (joint) t = 0.1; else if (far < 1 || fx < 2) t += 0.18; else if (close < 2 || fx > w - 1.4) t -= 0.12;
+        if (!joint && H(k, row, seed + 3) > 1 - crack) { const q = (kr - row), cx = w * (0.3 + 0.4 * h) + (N(q * 5, k + row, seed + 4) - 0.5) * w * 0.4; if (Math.abs(fx - cx) < 0.6) t -= 0.34; else if (fx - cx > 0 && fx - cx < 1.6) t += 0.1; }
+        if (tone) t += tone(x, y);
+        if (mp && (close < 1.6 || fx < 1.8 || h > 0.86) && N(x * 0.07, y * 0.16, seed + 5) + (H(x, y, seed + 6) - 0.5) * 0.3 > 0.6) { dot(g, x, y, pick(mp, cl(t * 0.8 + 0.1, 0, 0.99), x, y)); continue; }
+        dot(g, x, y, pick(pal, cl(t, 0, 0.99), x, y));
+      }
+    }
+    if (y1 < 180) { rr(g, 0, y1, 320, 1, sh(c, 0.3)); P.bricks(g, 0, y1 + 1, 320, 180, sh(c, -0.3), { bw: 22, bh: 6, seed: 3 }); rr(g, 0, y1 + 1, 320, 1, sh(c, -0.44)); }
+  };
+
+  // ---------- 時光祕境 ----------
+  // 遠處的一扇門：x 左邊、y 門腳、h 門高、c 門的顏色、lit 門縫裡的光。小的只有一道縫；大的看得到兩片門板、門環、縫裡的天色，旁邊會暈開
+  P.farDoor = (g, x, y, h, c, lit) => {
+    const big = h > 18, w = R0(h * (big ? 0.62 : 0.5)), pal = ramp(c), m = x + w / 2, rh = Math.max(2, R0(h * 0.16)), ov = Math.max(2, h * 0.13), sl = big ? Math.max(3, R0(w * 0.26)) : 1, sx = x + (w >> 1), px = (a, b, t) => { a = R0(a); b = R0(b); dot(g, a, b, pick(pal, cl(t, 0, 0.99), a, b)); };
+    for (let yy = y - h; yy < y; yy++) for (let i = 0; i < w; i++) { const e = Math.min(i, w - 1 - i); px(x + i, yy, yy < y - h + 2 ? 0.86 : e < (big ? 2 : 1) ? (i < w / 2 ? 0.8 : 0.6) : big && e === 2 ? 0.06 : 0.36 + (H(x + i, yy >> 2, 3) - 0.5) * 0.16 - (big && (yy - y + h) % 7 === 4 ? 0.14 : 0)); }
+    for (let j = 0; j < rh; j++) { const eave = j === rh - 1, hw = eave ? w / 2 + ov : w / 2 - 1 + j * 0.8; for (let i = -hw; i < hw; i++) px(m + i, y - h - rh + 1 + j, eave ? 0.62 : big && R0(m + i) % 3 === 0 ? 0.6 : 0.94); }
+    if (h > 14) for (const d of [-1, 1]) rr(g, R0(m + d * (w / 2 + ov) - (d > 0 ? 1 : 0)), y - h - 1, 1, 1, pal[4]);
+    if (big) rr(g, x - 1, y - 1, w + 2, 2, pal[4]);
+    if (!lit) return;
+    const y0 = y - h + 3, a = sx - (sl >> 1), sky = [ramp(lit)[2], lit, sh(lit, 0.45), lit, ramp(lit)[3]];
+    if (!big) { rr(g, a, y0, sl, h - 4, lit); return; }
+    for (let yy = y0; yy < y - 1; yy++) for (let i = 0; i < sl; i++) dot(g, a + i, yy, i === 0 || i === sl - 1 ? sh(lit, 0.2) : yy < y0 + h * 0.3 ? '#a8c0dc' : pick(sky, cl((yy - y0) / h, 0, 0.99), a + i, yy));
+    for (const d of [a - 3, a + sl + 1]) rr(g, d, y - R0(h * 0.45), 2, 2, '#e0b050'); P.ditherGlow(g, sx, y - (h >> 1), R0(h * 0.5), lit, 0.32);
+  };
+
+  // ---------- 山野：草坡、松樹、石頭、石階、遠處的房子、銀河（山上和郊外的地圖用） ----------
+  // 草一年四季的顏色（冬天沒有雪的地方是枯草）
+  P.grassC = (season) => ['#86a850', '#5e9048', '#b0944e', '#948a66'][season || 0];
+  // 同一個顏色在白天和夜裡的六色（由暗到亮）：夜裡整個偏深藍，亮的地方是月光的冷色，不是把白天壓暗；k 是夜裡混多少藍
+  P.tone6 = (c, day, k = 0.7) => { if (day) return ramp(c); const m = P.mix(c, '#0e1838', k); return [sh(m, -0.44), sh(m, -0.24), sh(m, -0.1), P.mix(m, '#5a76a8', 0.07), P.mix(m, '#7a98c8', 0.17), P.mix(m, '#a2bce4', 0.29)]; };
+  P.leaf5 = (kind, season, day) => { const c = P.leafPal(kind, season, true); if (!c) return null; if (day) return c; const t = P.tone6(c[2], false, 0.68); return [t[0], t[1], t[3], t[4], t[5]]; };
+  const six = (c, k) => (Array.isArray(c) ? c : ramp(c, k));
+  // 草坡：top(x) 是坡頂那條線，草一排一排往人這邊長（近的高、遠的短），一塊亮一塊暗；path(x, y) 給 0～1，越大越像踩出來的泥土，rough 是泥土深淺的對比
+  P.hillGrass = (g, top, y1, c, o = {}) => {
+    const { x0 = 0, x1 = 320, seed = 3, path, dirt = '#a48c62', tone, step0 = 2.4, step1 = 6.5, len0 = 2.2, len1 = 7, cover = 0.4, rim = 0.2, rough = 0.6 } = o, pal = six(c), dp = six(dirt), T = [];
+    let mn = 180; for (let x = 0; x < 320; x++) { T[x] = R0(top(x)); if (x >= x0 && x < x1) mn = Math.min(mn, T[x]); }
+    const lit = (x, y) => (N(x * 0.028, y * 0.06, seed) - 0.5) * 0.46 + (tone ? tone(x, y) : 0);
+    const bare = (x, y) => { if (!path) return false; const p = path(x, y); return p > 0 && p + (N(x * 0.3, y * 0.5, seed + 8) - 0.5) * 0.6 > 0.45; };
+    for (let x = x0; x < x1; x++) for (let y = Math.max(0, T[x]); y < y1; y++) {
+      if (bare(x, y)) { const v = N(x * 0.06, y * 0.24, seed + 6); dot(g, x, y, H(x >> 1, y, seed + 7) > 0.965 ? dp[5] : pick(dp, 0.5 + (v - 0.5) * rough + lit(x, y) * 0.5 + (bare(x, y - 2) ? 0 : -0.2), x, y)); } else dot(g, x, y, pick(pal, 0.36 + lit(x, y) + (N(x * 0.16, y * 0.3, seed + 1) - 0.5) * 0.24, x, y));
+    }
+    const D = y1 - mn;
+    for (let d = 0, r = 0; d < D + 8; r++) {
+      const u = Math.min(1, d / D), len = len0 + (len1 - len0) * u;
+      for (let x = x0; x < x1; x++) {
+        const y = T[x] + R0(d + (H(x >> 1, r, seed + 2) - 0.5) * 2.4 * (0.5 + u)); if (y >= y1 + 4) continue;
+        const m = N(x * (0.12 - u * 0.05), y * 0.16, seed + 3); if (m < cover && d > 1) continue;
+        if (path && (bare(x, y) || bare(x, y - 1))) continue;
+        const h = Math.max(1, R0(len * (0.35 + H(x, r, seed + 4) * 0.9) * (0.55 + m * 0.7))), ln = H(x, r, seed + 5) > 0.5 ? 1 : 0, b = lit(x, y);
+        for (let k = 0; k < h; k++) { const yy = y - k; if (yy < 0 || yy >= y1) continue; const f = k / Math.max(1, h - 1); dot(g, x + (f > 0.6 ? ln : 0), yy, pick(pal, 0.2 + f * 0.56 + b + (d < 2 ? rim : 0), x, yy)); }
+      }
+      d += step0 + (step1 - step0) * u;
+    }
+  };
+  // 一叢草：葉子從中間往兩邊彎；tip 給顏色就在尖上結穗或開花
+  P.bladeTuft = (g, x, y, h, c, o = {}) => {
+    const { n = 7, seed = R0(x * 3 + y), tip, snow } = o, pal = six(c);
+    for (let i = 0; i < n; i++) {
+      const a = (i / Math.max(1, n - 1) - 0.5) * 2, L = h * (0.55 + H(i, 1, seed) * 0.5) * (1 - Math.abs(a) * 0.25), bx = x + a * n * 0.32; let ex = x, ey = y;
+      for (let k = 0; k < L; k++) { const f = k / L; ex = R0(bx + a * f * f * h * 0.5); ey = R0(y - k + f * f * Math.abs(a) * h * 0.28); dot(g, ex, ey, pick(pal, 0.14 + f * 0.7 - a * 0.1, ex, ey)); }
+      if (tip && H(i, 2, seed) > 0.45) { dot(g, ex, ey - 1, tip); dot(g, ex, ey, sh(tip, -0.2)); if (h > 11) { dot(g, ex, ey - 2, sh(tip, 0.2)); dot(g, ex + 1, ey - 1, sh(tip, -0.15)); } }
+      if (snow && H(i, 3, seed) > 0.4) dot(g, ex, ey - 1, snow[4]);
+    }
+  };
+  // 杉樹、松樹：一層一層往下垂的枝條，左邊受光，每一棵疏密不同；o.snow 積雪
+  P.tierPine = (g, x, y, h, o = {}) => {
+    const { seed = R0(x * 7 + h), c = '#3f6e50', trunk = '#5a4230', snow, w = h * 0.23, lean = 0, bare = 0.13, n = Math.max(3, R0(h / 7)) } = o, pal = six(c, 1.1), body = h * (1 - bare), gap = body / n;
+    P.limb(g, [[x, y], [x + lean * h, y - h * 0.95]], Math.max(1, h * 0.055), 1, trunk);
+    for (let i = n - 1; i >= 0; i--) {
+      const hw = Math.max(1, w * Math.pow((i + 0.75) / n, 0.82) * (0.8 + 0.38 * H(i, 1, seed))), yt = y - h + gap * (i * 0.98) - (i ? gap * 0.3 : 0), th = gap * (1.5 + 0.3 * H(i, 2, seed)), cx = x + lean * (y - yt) + (H(i, 3, seed) - 0.5) * hw * 0.24;
+      for (let dx = -Math.ceil(hw); dx <= hw; dx++) {
+        const a = Math.abs(dx) / hw, xx = R0(cx + dx); if (a > 1 || xx < 0 || xx > 319) continue;
+        const ya = R0(yt + (i ? 0 : 0) + a * a * th * 0.42 + a * th * 0.3 + (H(dx >> 1, i, seed + 4) - 0.5) * 1.2), yb = R0(yt + th * (0.8 + 0.3 * a) - H(dx, i, seed + 5) * th * 0.42 * (0.4 + a));
+        for (let yy = ya; yy <= yb; yy++) { if (yy < 0 || yy > 179) continue; const v = (yy - ya) / Math.max(1, yb - ya); let t = 0.68 - v * 0.5 - dx / hw * 0.17 - (i ? (1 - a) * 0.16 * (1 - v) : 0) + ((dx + yy) & 1 ? 0.06 : -0.06) + (H(xx, yy, seed) - 0.5) * 0.2; if (yy === ya) t += 0.12; dot(g, xx, yy, pick(pal, t, xx, yy)); }
+        if (snow && a < 0.97) { const m = 1 + R0((0.6 + H(dx >> 1, i, seed + 6)) * Math.min(2, h * 0.026) * (1 - a * 0.4)); for (let k = 0; k < m && ya + k <= yb; k++) if (H(xx, i, seed + 7) > 0.12) dot(g, xx, ya + k, k === 0 ? snow[dx < 0 ? 4 : 3] : snow[2]); }
+      }
+    }
+  };
+  // 老松：彎彎的樹幹，橫著長的枝子上托著一片一片平平的針葉（像雲）；dir 往哪一邊伸、pads 可以自己排 [[x, y, 橫半徑, 高]…]
+  P.oldPine = (g, x, y, h, o = {}) => {
+    const { seed = R0(x + h), dir = 1, lean = 0.3, c = '#3f6e4c', trunk = '#6e4e38', snow, w = Math.max(3, h * 0.085), size = 1 } = o, pal = six(c, 1.1), at = (u) => { const s = Math.sin(u * 5.2 + seed) * h * 0.045; return [x + dir * lean * h * Math.pow(u, 1.15) + s * u, y - h * 0.93 * u]; };
+    const pts = []; for (let i = 0; i <= 8; i++) pts.push(at(i / 8)); P.limb(g, pts, w, Math.max(1, w * 0.3), trunk);
+    for (let i = 0; i < 3; i++) P.limb(g, [[x + (i - 1) * w * 0.4, y - 3], [x + (i - 1) * w * 1.1, y + 1]], Math.max(1, w * 0.4), 1, trunk);   // 露出來的根
+    let pads = o.pads;
+    if (!pads) {
+      pads = []; const list = [[0.46, 1, 0.42], [0.58, -1, 0.3], [0.7, 1, 0.34], [0.8, -1, 0.27], [0.9, 1, 0.22]];
+      for (const [u, s, l] of list) { const [bx, by] = at(u), L = h * l * (0.85 + 0.3 * H(R0(u * 100), 1, seed)), ex = bx + dir * s * L, ey = by - h * (0.02 + 0.05 * H(R0(u * 100), 2, seed)); P.limb(g, [[bx, by], [bx + dir * s * L * 0.5, by + h * 0.012], [ex, ey]], Math.max(1, w * 0.45), 1, trunk); pads.push([ex, ey, h * (0.17 + 0.06 * H(R0(u * 100), 3, seed)) * size, h * 0.085 * size]); pads.push([bx + dir * s * L * 0.42, by - h * 0.03, h * 0.12 * size, h * 0.065 * size]); }
+      const [tx, ty] = at(1); pads.push([tx - dir * h * 0.02, ty + h * 0.02, h * 0.2 * size, h * 0.1 * size]);
+    }
+    pads.sort((a, b) => a[1] - b[1]);
+    pads.forEach(([px, py, rx, ry], i) => {
+      for (let dx = -Math.ceil(rx); dx <= rx; dx++) {
+        const a = dx / rx, xx = R0(px + dx); if (Math.abs(a) > 1 || xx < 0 || xx > 319) continue;
+        const up = ry * Math.pow(1 - a * a, 0.55) * (0.72 + 0.62 * N(dx * 0.32 + 40, i * 3, seed)), base = R0(py + a * a * ry * 0.28 + (H(dx, i, seed) > 0.6 ? 1 : 0)), yt = R0(py - up);
+        for (let yy = yt; yy <= base; yy++) { if (yy < 0 || yy > 179) continue; const v = (yy - yt) / Math.max(1, base - yt); let t = 0.84 - v * 0.66 - a * 0.12 + (((dx * 2 + yy * 3 + i) % 5 + 5) % 5 === 0 ? -0.16 : 0) + (N(dx * 0.5, yy * 0.6, seed + i) - 0.5) * 0.3; if (yy === yt) t += 0.08; dot(g, xx, yy, pick(pal, t, xx, yy)); }
+        if (snow && Math.abs(a) < 0.96) { const m = 1 + R0(H(dx >> 1, i, seed + 9) * Math.max(1, ry * 0.3)); for (let k = -1; k < m; k++) if (yt + k >= 0) dot(g, xx, yt + k, k < 1 ? snow[4] : snow[2]); }
+      }
+    });
+    return pads;
+  };
+  // 石頭：有稜有角的一塊，x 中心、y 石頭腳；o.moss 頂上長苔、o.snow 積雪
+  P.boulder = (g, x, y, w, h, c, o = {}) => {
+    const { seed = R0(x + y * 3), snow, moss, flat = 0, foot, top = 0 } = o, hw = w / 2, T = [], pal = six(c, 1.05);
+    for (let dx = -Math.ceil(hw); dx <= hw; dx++) { const a = Math.abs(dx) / hw; T[dx + 400] = a > 1 ? -1 : h * Math.pow(Math.max(0, 1 - Math.pow(a, 2.4 + flat)), 0.62) * (0.78 + 0.34 * N(dx * 0.17 + 9, 1, seed)); }
+    g.fillStyle = 'rgba(8,8,16,0.28)'; g.fillRect(R0(x - hw + 1), y, R0(w), 2); g.fillRect(R0(x - hw + 5), y + 2, R0(w - 4), 1);
+    P.crag(g, { x0: x - hw - 1, x1: x + hw + 2, y0: y - h * 1.2 - 2, y1: y + 1, inside: (xx, yy) => { const t = T[R0(xx - x) + 400]; return t > 0 && yy > y - t && yy <= y; }, pal, cw: Math.max(5, w * 0.27), ch: Math.max(4, h * 0.62), skew: 0.22, seed, rim: 0.3, tone: (xx, yy) => -(yy - (y - h)) / h * 0.2 - (xx - x) / w * 0.12 });
+    for (let dx = -Math.ceil(hw); dx <= hw; dx++) { const t = T[dx + 400]; if (!(t > 1)) continue; const xx = R0(x + dx), yt = R0(y - t) + 1; if (snow) { const m = 1 + R0(N(dx * 0.25, 2, seed) * Math.min(4, h * 0.26)); dot(g, xx, yt - 2, snow[1]); for (let k = -1; k < m; k++) dot(g, xx, yt + k, k < 1 ? snow[4] : snow[k > m - 2 ? 1 : 3]); } else if (moss) { const m = R0((N(dx * 0.22, 3, seed) - 0.36) * h * 0.5); for (let k = 0; k < m; k++) dot(g, xx, yt + k, k === 0 ? sh(moss, 0.24) : H(xx, k, seed) > 0.4 ? moss : sh(moss, -0.24)); } }
+    if (top) for (let dx = -Math.ceil(hw); dx <= hw; dx++) { const t = T[dx + 400], a = Math.abs(dx) / hw; if (!(t > 2)) continue; const xx = R0(x + dx), yt = R0(y - t) + 1, n = Math.max(1, R0(top * Math.pow(1 - a * a, 0.5) + (N(dx * 0.2, 5, seed) - 0.5) * 1.6)); for (let k = 0; k < n; k++) dot(g, xx, yt + k, snow ? pick(snow, 0.86 + (N(dx * 0.16, k * 0.5, seed) - 0.5) * 0.4, xx, yt + k) : k === n - 1 ? pal[2] : pick(pal, 0.86 - a * 0.1 + (N(dx * 0.16, k * 0.5, seed) - 0.5) * 0.44, xx, yt + k)); }   // 平的頂面
+    if (foot) for (let i = 0; i < w / 6; i++) P.bladeTuft(g, R0(x - hw + 2 + i * 6 + H(i, 1, seed) * 3), y + 2, 4 + H(i, 2, seed) * 3, foot, { n: 4, seed: seed + i, snow });
+  };
+  // 山壁：一根一根突出來的石稜（左邊受光、右邊背光），石面切成大小稜面，中間橫著幾道凸出來的石階；o.cap 石階上長草、o.snow 積雪
+  //   inside(x, y) 是山壁的範圍、bw 石稜多寬、lh 石階隔多高、cw／ch 稜面大小、skew 往右斜多少、k 明暗對比、bare 越大石階越少
+  P.bluff = (g, o) => {
+    const { x0 = 0, x1 = 320, y0 = 0, y1 = 180, inside, pal, bw = 32, lh = 28, cw = 13, ch = 19, skew = 0.2, seed = 1, rim = 0.36, tone, snow, snowH = 3, cap, crack = 0.014, wave = 0.8, k = 1.24, bare = 0.36 } = o, top = new Int16Array(320).fill(-1);
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(180, y1); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(320, x1); x++) {
+      if (!inside(x, y)) { top[x] = -1; continue; }
+      if (top[x] < 0) top[x] = y;
+      const up = y - top[x], wob = (N(y * 0.05, x * 0.014, seed) - 0.5) * wave, u = x / bw + wob + skew * y / bw + 40, iu = Math.floor(u), f = u - iu, rg = 0.36 + H(iu, 1, seed) * 0.26;
+      let t = f < rg ? 0.03 + 0.12 * (f / rg) : -0.17 * Math.min(1, (f - rg) * 5) + 0.1 * (f - rg);
+      const cu = (x + skew * 2 * y) / cw + wob * 1.4, cv = y / ch + iu * 0.37, a0 = Math.floor(cu), b0 = Math.floor(cv); let f1 = 9, f2 = 9, id = 0, px = 0, py = 0;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const pu = a0 + a + 0.12 + 0.76 * H(a0 + a, b0 + b, seed + 11), pv = b0 + b + 0.12 + 0.76 * H(a0 + a, b0 + b, seed + 12), d = Math.abs(cu - pu) + Math.abs(cv - pv) * 0.9; if (d < f1) { f2 = f1; f1 = d; id = H(a0 + a, b0 + b, seed + 13); px = pu; py = pv; } else if (d < f2) f2 = d; }
+      t += (id - 0.5) * 0.36 - (cu - px) * 0.1 - (cv - py) * 0.1; if (f2 - f1 < 0.07 && id < 0.5) t -= 0.16;
+      const v = y / lh + H(iu, 2, seed) + (N(x * 0.08, iu, seed + 3) - 0.5) * 0.6 - (f - 0.5) * 0.2, iv = Math.floor(v), d = (v - iv) * lh, led = H(iu, iv, seed + 4) > bare;
+      if (led) { if (d < 1.5) t += 0.3; else if (d < 2.5) t += 0.1; else if (d < 6) t -= 0.22 * (1 - (d - 2.5) / 3.5); }
+      if (Math.abs(N(x * 0.09 + y * 0.03, y * 0.05, seed + 5) - 0.5) < crack) t -= 0.26;
+      t = 0.5 + t * k + (H(x, y, seed + 6) - 0.5) * 0.08;
+      if (up === 0) t += rim; else if (up < 3) t += rim * 0.4; if (!inside(x - 1, y)) t += rim * 0.6; else if (!inside(x + 1, y)) t -= rim * 0.5;
+      if (tone) t += tone(x, y);
+      let c = pick(pal, t, x, y); const n = N(x * 0.3, 1, seed);
+      if (snow) { if (up < snowH + R0(n * 3) - 1) c = up > snowH - 1 ? snow[2] : up ? snow[3] : snow[4]; else if (led && d < 2.2 + n * 1.6) c = d < 1.2 ? snow[4] : snow[3]; } else if (cap) { if (up < 1 + R0(n * 3)) c = up ? cap : sh(cap, 0.22); else if (led && d < 1 + n * 1.8 && N(x * 0.09, iv, seed + 7) > 0.46) c = d < 1 ? sh(cap, 0.18) : cap; }
+      dot(g, x, y, c);
+    }
+  };
+  // 石板地：一塊一塊照遠近排的石板，每塊深淺不同、邊上磨亮；o.moss 縫裡長苔、o.snow 積雪（o.path 是掃出來的路，0～1）
+  P.stoneFloor = (g, y0, c, o = {}) => {
+    const { y1 = 180, x0 = 0, x1 = 320, hz = y0 - 44, vx = 160, rowH = 12, tileW = 44, seed = 5, moss, tone, inside, snow, path, jo = 0.34 } = o, pal = six(c), near = 180 - hz, K = near * near / rowH, rowOf = (y) => Math.floor(K / (y - hz));
+    for (let y = R0(y0); y < y1; y++) {
+      const s = (y - hz) / near, row = rowOf(y), up = y > y0 && rowOf(y - 1) !== row, up2 = !up && rowOf(y - 2) !== row, dn = rowOf(y + 1) !== row, soft = Math.min(1, s * 1.7);
+      for (let x = x0; x < x1; x++) {
+        if (inside && !inside(x, y)) continue;
+        const u = (x - vx) / s / tileW + (row & 1) * 0.5 + H(row, 7, seed) * 0.24 + 100, k = Math.floor(u), px = (u - k) * tileW * s, q = H(k, row, seed), m = N(x * 0.09, y * 0.16, seed + 3); let t = 0.55 + (q - 0.5) * 0.24 + (N(x * 0.13, y * 0.3, seed + 1) - 0.5) * 0.26 + (H(x, y, seed + 2) - 0.5) * 0.07;
+        const joint = px < 1 || up; if (joint) t -= jo * soft; else if (px < 2 || up2) t += 0.13 * soft; else if (dn) t -= 0.07; if (q > 0.86 && Math.abs(N(x * 0.12, y * 0.2, seed + 4) - 0.5) < 0.03) t -= 0.22; if (tone) t += tone(x, y);
+        let col = pick(pal, t, x, y); if (moss && m > 0.57 && (joint || px < 2.4 || (m > 0.76 && H(x >> 1, y, seed + 5) > 0.5))) col = sh(moss, joint ? -0.22 : (H(x, y, 9) - 0.5) * 0.24);
+        if (snow) { const w = path ? path(x, y) : 0, e = w + (m - 0.5) * 0.5; if (e < 0.42) col = pick(snow, 0.76 + (N(x * 0.045, y * 0.17, seed + 6) - 0.5) * 0.9 - (joint ? 0.12 : 0), x, y); else if (e < 0.5) col = snow[1]; }
+        dot(g, x, y, col);
+      }
+    }
+  };
+  // 圓柱、望柱：左亮右暗，帶一點紋路；x 是左邊那一格、w 幾格寬，o.flat 是方柱
+  P.post = (g, x, y0, y1, w, c, o = {}) => {
+    const { seed = R0(x * 3 + y0), grain = 0.24, flat, tone } = o, pal = six(c); x = R0(x); y0 = R0(y0); y1 = R0(y1);
+    for (let i = 0; i < w; i++) { const a = w > 1 ? i / (w - 1) : 0.4, s = flat ? (i === 0 ? 0.92 : a > 0.78 ? 0.2 : 0.58) : 0.2 + 0.74 * Math.sqrt(Math.max(0, 1 - Math.pow((a - 0.3) / 0.76, 2))); for (let y = y0; y < y1; y++) dot(g, x + i, y, pick(pal, s + (N(i * 0.6 + x, y * 0.16, seed) - 0.5) * grain + (tone ? tone(x + i, y) : 0), x + i, y)); }
+  };
+  // 石欄杆：一根一根的望柱，柱子中間是扶手、花瓶一樣的撐子和刻了框的欄板；(x0, y0)→(x1, y1) 是欄杆腳
+  P.balus = (g, x0, y0, x1, y1, c, o = {}) => {
+    const { gap = 24, h = 14, w = 5, seed = 5, snow, moss, off = 0 } = o, pal = six(c), at = (x) => R0(y0 + (y1 - y0) * (x - x0) / (x1 - x0)), bar = Math.max(3, R0(h * 0.44));
+    for (let x = Math.max(0, x0); x <= Math.min(319, x1); x++) {
+      const b = at(x), d = ((x - x0 + off) % gap + gap) % gap, c2 = Math.abs(d - (gap + w) / 2), n = (N(x * 0.21, 2, seed) - 0.5) * 0.26;
+      for (let k = 0; k < h; k++) {
+        let t = -9; if (k === h - 1) t = 0.94; else if (k === h - 2) t = 0.62; else if (k === h - 3) t = 0.26; else if (k < 2) t = k ? 0.66 : 0.24; else if (k <= bar) { t = 0.56; const e = (gap - w) / 2 - c2; if (k === bar) t = 0.86; else if (e > 1.5 && k > 2 && k < bar - 0) t = e < 2.6 || k === bar - 1 ? 0.24 : k === 3 ? 0.74 : 0.46; } else if (c2 < 1.4 || Math.abs(c2 - gap * 0.27) < 0.9) t = c2 < 0.6 ? 0.8 : 0.44;
+        if (t > -1) { let col = pick(pal, t + n + (N(x * 0.3, k * 0.5, seed + 1) - 0.5) * 0.16, x, b - k); if (moss && k < bar && N(x * 0.12, k * 0.3, seed + 4) > 0.66) col = sh(moss, -0.1 + (H(x, k, 3) - 0.5) * 0.3); dot(g, x, b - k, col); }
+      }
+      if (snow) { dot(g, x, b - h, snow[4]); if (N(x * 0.2, 5, seed) > 0.4) dot(g, x, b - h - 1, snow[4]); }
+    }
+    for (let x = x0 - off; x <= x1; x += gap) { if (x < x0 - w || x < -w || x > 320) continue; const b = at(Math.max(x0, Math.min(x1, x + 2))); P.post(g, x, b - h - 2, b + 2, w, pal, { seed: x + 50, flat: true }); for (let k = 0; k < 4; k++) { const q = [w - 2, w, w, w - 2][k]; P.post(g, x + (w - q) / 2, b - h - 6 + k, b - h - 5 + k, q, pal, { seed: x, tone: () => 0.12 - k * 0.05 }); } if (snow) rr(g, x, b - h - 7, w, 2, snow[4]); }
+  };
+  // 石燈籠：寶珠、翹角的笠頂、燈室、刻環的柱子、兩層底座；x 中心、y 腳，o.lit 點著燈
+  P.lampStone = (g, x, y, c, o = {}) => {
+    const { lit, snow, moss, seed = x } = o, pal = six(c), row = (w, yy, t) => { for (let i = -w; i <= w; i++) dot(g, x + i, yy, pick(pal, t - i / (w + 1) * 0.24 + (N((x + i) * 0.5, yy * 0.4, seed) - 0.5) * 0.26, x + i, yy)); };
+    rr(g, x - 7, y, 15, 2, 'rgba(8,8,16,0.3)'); row(6, y - 1, 0.3); row(6, y - 2, 0.7); row(5, y - 3, 0.46); row(4, y - 4, 0.8);
+    for (let k = 0; k < 8; k++) row(k === 3 || k === 4 ? 3 : 2, y - 5 - k, k === 3 ? 0.36 : k === 4 ? 0.8 : 0.56); row(3, y - 13, 0.3); row(5, y - 14, 0.5); row(5, y - 15, 0.84);
+    for (let k = 0; k < 6; k++) row(4, y - 16 - k, k === 5 ? 0.24 : 0.58); rr(g, x - 2, y - 20, 5, 4, lit ? '#ffd884' : pal[0]); if (lit) { rr(g, x - 1, y - 19, 3, 2, '#fff6d4'); rr(g, x, y - 20, 1, 4, '#d8963c'); } else rr(g, x, y - 20, 1, 4, pal[2]);
+    row(8, y - 22, 0.34); row(7, y - 23, 0.66); row(5, y - 24, 0.78); row(3, y - 25, 0.86); row(1, y - 26, 0.6); row(1, y - 27, 0.9); row(0, y - 28, 0.9); for (const d of [-8, 8]) { dot(g, x + d, y - 23, pal[4]); dot(g, x + d + Math.sign(d), y - 24, pal[4]); }
+    if (snow) { for (const [w, k] of [[7, 24], [5, 25], [3, 26]]) rr(g, x - w, y - k, w * 2 + 1, 1, snow[4]); rr(g, x - 1, y - 29, 3, 2, snow[4]); rr(g, x - 5, y - 16, 2, 1, snow[4]); } else if (moss) for (let i = 0; i < 9; i++) dot(g, x - 6 + R0(H(i, 1, seed) * 12), y - 1 - R0(H(i, 2, seed) * 3) - (i % 3 === 0 ? 21 : 0), i % 2 ? moss : sh(moss, 0.2));
+  };
+  // 老樹幹：樹皮是一道一道直的裂紋，底下的根往兩邊撐開；cx 中心、y 樹腳、w 樹身寬、h 高（可以高過畫面）；o.moss 向光那一面長苔、o.lean 往右斜多少
+  P.oldTrunk = (g, cx, y, w, h, c, o = {}) => {
+    const { seed = 1, moss, snow, lean = 0, flare = 1 } = o, pal = six(c);
+    for (let yy = Math.max(0, R0(y - h)); yy <= y + 3; yy++) {
+      const d = Math.max(0, y - yy), m = cx + lean * d + Math.sin(yy * 0.05 + seed) * w * 0.07, f = flare * w * 0.8 * Math.exp(-d / (w * 0.4)), hw = w / 2 * (1 - d / h * 0.16);
+      for (let x = Math.max(0, Math.floor(m - hw - f)); x <= Math.min(319, m + hw + f); x++) {
+        const a = (x - m) / (hw + f); if (yy > y - 1 && N(x * 0.28, 1, seed) < 0.36 + (yy - y) * 0.12) continue;
+        const q = (x - m) / (1 + f / hw * 0.7) + Math.sin(yy * 0.08 + seed) * 1.2, gr = N(q * 0.36, yy * 0.04, seed + 1); let t = 0.2 + 0.6 * Math.sqrt(Math.max(0, 1 - Math.pow((a + 0.3) / 1.32, 2))) + (gr - 0.5) * 0.66 + (N(x * 0.5, yy * 0.24, seed + 2) - 0.5) * 0.22;
+        if (Math.abs(gr - 0.5) < 0.04) t -= 0.26; if (a < -0.9) t += 0.14; else if (a > 0.84) t -= 0.16;
+        if (d < w * 0.6) { const n = 1 - d / (w * 0.6); t += (Math.sin(a * 8 + seed * 2 + d * 0.12) * 0.2 - 0.2) * n; }   // 樹腳：一條一條的根，貼地的地方比較暗
+        let col = pick(pal, t, x, yy); if (moss && a < 0.3) { const mo = N(x * 0.17, yy * 0.06, seed + 5) + (N(x * 0.6, yy * 0.5, seed + 6) - 0.5) * 0.34 - 0.54 - a * 0.16 - Math.min(0.2, d / 260); if (mo > 0 && H(x, yy, seed + 9) < 0.45 + mo * 5) col = sh(moss, cl((t - 0.66) * 0.9, -0.5, 0.2)); }
+        if (snow && a < -0.5 - N(yy * 0.3, 2, seed + 7) * 0.5 + (N(3, yy * 0.07, seed + 8) - 0.5) * 0.5) col = snow[a < -0.86 ? 4 : 2]; dot(g, x, yy, col);
+      }
+    }
+  };
+  // 一段橫躺的木頭：右邊那一頭看得到年輪；x0～x1、y 是木頭底、r 粗細的一半
+  P.fallen = (g, x0, x1, y, r, c, o = {}) => {
+    const { seed = 2, moss, snow } = o, pal = six(c); rr(g, x0 + 3, y, x1 - x0, 2, 'rgba(6,8,16,0.34)');
+    for (let x = x0; x < x1; x++) for (let k = 0; k < r * 2; k++) { const v = k / (r * 2 - 1), e = x < x0 + 3 ? (H(k, 1, seed) * 3) : 0; if (x - x0 < e) continue; const gr = N(x * 0.05, k * 0.8, seed); let t = 0.86 - v * 0.7 + (gr - 0.5) * 0.5 + (N(x * 0.4, k, seed + 2) - 0.5) * 0.16; if (Math.abs(gr - 0.5) < 0.05) t -= 0.2; let col = pick(pal, t, x, y - r * 2 + k); if (moss && v < 0.62 && N(x * 0.12, k * 0.3, seed + 4) > 0.42 + v * 0.3) col = sh(moss, 0.24 - v * 0.7); if (snow && v < 0.34 + (N(x * 0.14, 2, seed) - 0.5) * 0.4) col = snow[k === 0 ? 2 : v < 0.24 ? 4 : 3]; dot(g, x, y - r * 2 + k, col); }
+    for (let yy = -r; yy <= r; yy++) for (let xx = -r * 0.6; xx <= r * 0.6; xx++) { const d = Math.sqrt(xx * xx / 0.36 + yy * yy); if (d > r + 0.2) continue; dot(g, x1 + xx, y - r + yy, d > r - 1 ? pal[1] : pal[(R0(d) & 1) + 3 + (d < 1 ? -1 : 0)]); }
+  };
+  // 往上走的石階：上面窄、下面寬，每一階看得到踏面和立面，石頭一塊一塊的；cx 可以給函式（彎的石階）
+  P.stairs = (g, cx, y0, y1, w0, w1, c, o = {}) => {
+    const { seed = 4, snow, moss, h0 = 2.4, h1 = 5.4, worn = 0.12, side } = o, pal = six(c), at = typeof cx === 'function' ? cx : () => cx, out = [];
+    for (let y = y0, r = 0; y < y1; r++) {
+      const u = (y - y0) / (y1 - y0), hs = Math.max(2, R0(h0 + (h1 - h0) * u)), tr = Math.max(1, R0(hs * 0.46)), hw = (w0 + (w1 - w0) * u) / 2, m = at(y), xa = R0(m - hw), xb = R0(m + hw), bw = 9 + u * 17; out.push([y, xa, xb, hs]);
+      for (let k = 0; k < hs && y + k < y1; k++) for (let x = Math.max(0, xa); x < Math.min(320, xb); x++) {
+        const f = (x - xa) / bw + (r & 1) * 0.5 + H(r, 9, seed) * 0.3, b = Math.floor(f), jx = (f - b) * bw, a = (x - m) / hw, q = (H(r, b, seed) - 0.5) * 0.2 + (N(x * 0.14, (y + k) * 0.5, seed + 1) - 0.5) * 0.24 - a * 0.07; let t = k < tr ? 0.76 + q - Math.exp(-a * a * 9) * worn : 0.36 + q; if (k === tr - 1) t = 0.95 + q * 0.4; if (k === hs - 1) t -= 0.24; if (jx < 1) t -= 0.3;
+        let col = pick(pal, t, x, y + k); if (moss && Math.abs(a) > 0.4 && N(x * 0.16, r * 0.7, seed + 5) > 1.16 - Math.abs(a) * 0.5 - (k === tr ? 0.1 : 0) && H(x, y + k, seed + 6) > 0.2) col = sh(moss, (k < tr ? -0.08 : -0.34) + (H(x, y + k, 4) - 0.5) * 0.2);
+        if (snow && k < tr) { const s = N(x * 0.08, r, seed + 7) + Math.abs(a) * 0.35; if (s > 0.42) col = pick(snow, 0.94 - a * 0.1 - (k === 0 && tr > 1 ? 0.24 : 0), x, y + k); } else if (snow && k === tr && H(x, r, seed + 8) > 0.55) col = snow[3];
+        dot(g, x, y + k, col);
+      }
+      if (side) side(y, xa, xb, hs, u, r);
+      y += hs;
+    }
+    return out;
+  };
+  // 遠處的小房子：x 左、y 牆腳、w 寬、h 牆高；o.lit 點著燈
+  P.hut = (g, x, y, w, h, o = {}) => {
+    const { day = true, snow, lit, seed = R0(x + y), tile = day ? '#535a6e' : '#181c2c', rh = Math.max(2, R0(w * 0.32)) } = o, wall = o.wall || (day ? ['#e0d6c2', '#d2c4aa', '#c4b49c'][seed % 3] : '#2c2c40');
+    P.plaster(g, x, y - h, x + w, y, wall, { eave: 2, damp: 2, seed }); P.tiles(g, x - 2, x + w + 2, y - h - rh, y - h, tile, { inset: Math.max(1, R0(w * 0.22)), pitch: 3, curl: 1, seed, snow });
+    const ww = w > 9 ? 3 : 2, wh = Math.max(2, Math.min(3, h - 2)), on = '#ffc866', off = day ? '#5c4a3c' : '#12121e'; rr(g, x + 2, y - h + 2, ww, wh, lit ? on : off); if (w > 8) rr(g, x + w - 2 - ww, y - h + 2, ww, h - 2, day ? '#74503a' : lit ? '#a86a34' : '#12121e'); if (w > 13) rr(g, x + (w >> 1) - 1, y - h + 2, ww, wh, lit ? '#f0a848' : off);
+    if (lit) P.ditherGlow(g, x + 3, y - h + 3, 7, '#ffb860', 0.3);
+  };
+  // 茅草頂：一層疊一層的草束，簷口長短不齊，屋脊壓著竹條；x0～x1 是簷口兩端、yr 屋脊、ye 簷口、inset 屋脊比簷口縮進去多少
+  P.thatchRoof = (g, x0, x1, yr, ye, c, o = {}) => {
+    const { inset = 24, seed = 1, snow, courses = 4, ridge = '#6a5434' } = o, pal = six(c), W = x1 - x0;
+    for (let y = yr; y <= ye + 4; y++) {
+      const v = Math.min(1, (y - yr) / (ye - yr)), k = Math.pow(1 - v, 1.12), xa = x0 + inset * k - (H(y, 1, seed) > 0.6 ? 1 : 0), xb = x1 - inset * k + (H(y, 2, seed) > 0.6 ? 1 : 0);
+      for (let x = Math.ceil(xa); x < xb; x++) {
+        if (x < 0 || x > 319) continue; const u = (x - xa) / (xb - xa), s = Math.floor(u * W);
+        if (y > ye && H(x, 3, seed) < (y - ye) * 0.24) continue;   // 垂下來長短不一的草
+        const cf = v * courses + (H(s, 4, seed) - 0.5) * 0.22 + N(u * 7, 1, seed) * 0.3, ci = Math.floor(cf), f = cf - ci;
+        let t = 0.56 + (H(s, ci, seed + 5) - 0.5) * 0.42 + (N(s * 0.07, y * 0.14, seed) - 0.5) * 0.36 - (u - 0.4) * 0.22; if (f < 0.14) t -= 0.34; else if (f > 0.72) t += 0.13; if (y > ye) t -= 0.24; if (y < yr + 2) t += 0.12;
+        let col = pick(pal, t, x, y);
+        if (snow) { const lim = 0.66 + N(u * 9, 7, seed) * 0.42; if (v < lim - 0.07) col = pick(snow, 0.88 - v * 0.16 - (u - 0.4) * 0.16 + (N(s * 0.09, y * 0.1, seed + 8) - 0.5) * 0.36, x, y); else if (v < lim) col = snow[1]; else if (y > ye && H(x, 9, seed) > 0.72) col = snow[4]; }
+        dot(g, x, y, col);
+      }
+    }
+    if (snow) { for (let x = Math.ceil(x0 + inset); x < x1 - inset; x++) { dot(g, x, yr - 1, snow[4]); if (N(x * 0.15, 2, seed) > 0.4) dot(g, x, yr - 2, snow[4]); } }
+    else if (ridge) { const rp = six(ridge); for (let x = Math.ceil(x0 + inset - 2); x < x1 - inset + 2; x++) { dot(g, x, yr - 1, rp[4]); dot(g, x, yr, rp[2]); dot(g, x, yr + 1, rp[0]); } for (let x = x0 + inset + 3; x < x1 - inset; x += 11) { BGX.line(g, x - 3, yr + 5, x + 1, yr - 3, rp[1]); BGX.line(g, x + 4, yr + 5, x, yr - 3, rp[3]); } }
+  };
+  // 原木疊的牆：一根一根圓的，兩頭露出年輪
+  P.logs = (g, x0, y0, x1, y1, c, o = {}) => {
+    const { seed = 1, lh = 5, ends = true, tone } = o, pal = six(c);
+    for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(320, x1); x++) {
+      const r = Math.floor((y - y0) / lh), f = (y - y0) % lh; let t = [0.8, 0.66, 0.5, 0.34, 0.06, 0.06][Math.min(5, R0(f * 4 / (lh - 1)))] + (N(x * 0.09, r * 5 + f * 0.3, seed) - 0.5) * 0.4 + (H(r, 1, seed) - 0.5) * 0.14; if (H((x + r * 7) >> 4, r, seed + 2) > 0.82 && Math.hypot(((x + r * 7) & 15) - 8, (f - 2) * 1.4) < 1.6) t -= 0.3; if (tone) t += tone(x, y); dot(g, x, y, pick(pal, t, x, y));
+    }
+    if (ends) for (let y = y0, r = 0; y + lh <= y1 + 1; y += lh, r++) for (const s of [0, 1]) { const ex = s ? x1 - 1 + (r & 1) : x0 - 3 - (r & 1); for (let j = 0; j < lh - 1; j++) for (let i = 0; i < 4; i++) { const d = Math.hypot(i - 1.5, j - (lh - 2) / 2); dot(g, ex + i, y + j, d > 1.9 ? pal[0] : d > 1.1 ? pal[3] : pal[5]); } }
+  };
+  // 遠山：一座一座前後疊著，高的在後面比較淡，每一座的山腳都沒進霧裡；y 山腳、amp 最高多高、snow 積雪的顏色、trees 山脊上長著樹、foot 霧從多高開始、list 自己指定每一座 [中心 x, 高, 半寬]
+  P.range = (g, y, amp, o = {}) => {
+    const { seed = 1, n = 6, c = '#7a9aae', lit = sh(c, 0.24), dark = sh(c, -0.26), mist = '#e8e8de', snow, trees, wide = 1, haze = 0.34, foot = 0.6, x0 = -24, x1 = 344, sharp = 1.12, min = 0.4, list } = o, L = [], lv = [0, 0.28, 0.56, 0.82];
+    if (list) list.forEach(([cx, h, w], i) => L.push([cx, h, w, i])); else for (let i = 0; i < n; i++) { const h = amp * (min + (1 - min) * H(i, 1, seed)); L.push([x0 + (x1 - x0) * (i + 0.15 + H(i, 2, seed) * 0.7) / n, h, h * (1.3 + H(i, 3, seed) * 0.9) * wide, i]); }
+    L.sort((a, b) => b[1] - a[1]);
+    L.forEach(([cx, h, w, i], r) => {
+      const hz = haze * (1 - r / L.length), pal = [dark, P.mix(c, dark, 0.5), c, P.mix(c, lit, 0.5), lit].map((q) => P.mix(q, mist, hz)), M = lv.map((k) => pal.map((q) => P.mix(q, mist, k))), S = snow ? lv.map((k) => [P.mix(snow, c, 0.5), P.mix(snow, c, 0.24), snow].map((q) => P.mix(P.mix(q, mist, hz * 0.5), mist, k))) : null, sd = seed * 13 + i, T = [];
+      const hgt = (x) => { const d = Math.abs(x - cx) / w; return d >= 1 ? -1 : h * Math.pow(1 - d, sharp) + ((N(x * 0.09, 1, sd) - 0.5) * 0.26 + (N(x * 0.3, 2, sd) - 0.5) * 0.09) * h * Math.min(1, (1 - d) * 2.4); };
+      for (let x = Math.max(0, Math.floor(cx - w)); x < Math.min(320, cx + w); x++) {
+        const hh = hgt(x); if (hh < 1) continue; const ty = R0(y - hh); T[x] = ty; const slope = hgt(x + 2) - hgt(x - 2), sl = snow ? Math.max(2, (hh - h * 0.36) * 0.62 + (N(x * 0.3, 3, sd) - 0.5) * h * 0.2) : 0;
+        for (let yy = Math.max(0, ty); yy < y; yy++) {
+          const dep = yy - (y - h), ridge = cx + (N(dep * 0.08, i, sd) - 0.5) * w * 0.34 + dep * 0.1 * (i & 1 ? 1 : -1), side = x - ridge, s = cl(side / 5, -1, 1), dir = side < 0 ? 1 : -1, st = N((x + dir * dep * 0.62) * 0.2, dep * 0.07 + i * 7, sd + 3), up = yy - ty;
+          let t = 0.52 - s * 0.2 + (st - 0.5) * 0.72; if (st > 0.44 && st < 0.5 && side > 0) t -= 0.14; if (up === 0) t += slope >= -0.2 ? 0.36 : 0.06; else if (up === 1 && slope > 0) t += 0.14;
+          const m = Math.pow(cl((yy - (y - h * foot)) / (h * foot), 0, 1), 1.5), by = BAY[(yy & 3) * 4 + (x & 3)] / 16, lvI = Math.min(3, Math.floor(m * 3.4 + by * 0.9));
+          let col = M[lvI][cl(Math.floor(t * 5 + (by - 0.47) * 0.9), 0, 4)]; if (snow && up < sl) col = S[lvI][t > 0.46 ? 2 : t > 0.28 ? 1 : 0]; dot(g, x, yy, col);
+        }
+      }
+      if (trees) { const a = P.mix(sh(c, -0.34), mist, hz * 0.7), b = P.mix(sh(c, -0.14), mist, hz * 0.7); for (let x = Math.max(4, R0(cx - w)); x < Math.min(316, cx + w); x += 3 + R0(H(x, 5, sd) * 6)) { const ty = T[x]; if (ty == null || y - ty < h * 0.3 || H(x, 6, sd) < 0.35) continue; const q = 3 + R0(H(x, 7, sd) * 3); for (let k = 0; k < q; k++) { const e = Math.min(2, (k * 0.7) | 0); rr(g, x - e, ty - q + k + 1, e * 2 + 1, 1, snow && k < q - 1 ? P.mix(snow, a, 0.18 + k * 0.16) : a); if (!snow) dot(g, x - e, ty - q + k + 1, b); } } }
+    });
+  };
+  // 銀河：一條寬窄不一的光帶，中間有暗的縫，line 是中心線的兩頭 [x0, y0, x1, y1]、w 半寬、y1 畫到多低
+  P.galaxy = (g, line, w, y1, o = {}) => {
+    const { seed = 5, pal = ['#18244e', '#223266', '#33427e', '#4c5698', '#7272b0', '#a094c4', '#d6c6da'], a = 1, star = 1 } = o, [ax, ay, bx, by] = line, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
+    g.save();
+    for (let y = 0; y < y1; y++) for (let x = 0; x < 320; x++) {
+      const px = x - ax, py = y - ay, s = (px * ux + py * uy) / L, d = -px * uy + py * ux + (N(s * 4.6 + 3, 1, seed) - 0.5) * w * 0.9, ww = w * (0.66 + 0.7 * N(s * 3.2 + 7, 2, seed)), e = d / ww, b = Math.exp(-e * e * 1.5); if (b < 0.05) continue;
+      const n = N(x * 0.05, y * 0.06, seed) * 0.46 + N(x * 0.13, y * 0.15, seed + 1) * 0.32 + N(x * 0.32, y * 0.34, seed + 2) * 0.22, lane = Math.exp(-Math.pow((d - (N(s * 7, 3, seed) - 0.5) * ww * 0.8) / (ww * 0.24), 2)) * cl((N(s * 6 + 1, 4, seed) - 0.26) * 2, 0, 1);
+      const v = b * (0.2 + 1.05 * n) * (1 - lane * 0.7), k = (v - 0.1) * 1.24; if (k > 0 && k * 7 > BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.1) { g.globalAlpha = a * Math.min(1, 0.45 + k); dot(g, x, y, pick(pal, k, x, y)); }
+      const q = H(x, y, seed + 9); if (q > 1 - 0.055 * b * star * (0.3 + n)) { g.globalAlpha = a; dot(g, x, y, q > 1 - 0.018 * b ? '#ffffff' : H(x, y, seed + 10) > 0.7 ? '#ffe6c0' : '#c4ccf4'); }
+    }
+    g.restore();
+  };
+  // ---------- 石雕 ----------
+  // 用一塊一塊鼓起來的石頭疊成一尊石像，算出每一格的高低再由左上打光，所以同一份石像大的小的、遠的近的都能用
+  //   parts：['e', 中心x, y, 半寬, 半高, 底高, 鼓多高]、['c', x0, y0, 粗0, x1, y1, 粗1, 底高]、['p', [[x,y]…], 底高, 圓角, 鼓的倍數]、['b', x0, y0, x1, y1, 底高, 斜角]，最後可以多一個 { tex } 花紋
+  //   座標是原尺寸，腳底中央 0,0，往上是負的；rot 歪多少（弧度，正的往右倒）、only(x, y) 只畫哪裡。cuts 缺角 [x, y, 半徑]、lines 刻痕 [[x,y]…, 多深]、moss 青苔多少、dim [霧的顏色, 多淡]、warm(x, y) 火光多強
+  const segD = (u, v, ax, ay, bx, by) => { const ex = bx - ax, ey = by - ay, k = cl(((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1); return [Math.hypot(u - ax - ex * k, v - ay - ey * k), k]; };
+  const polyD = (pts, u, v) => { let d = 1e9, c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ax, ay] = pts[i], [bx, by] = pts[j]; d = Math.min(d, segD(u, v, ax, ay, bx, by)[0]); if ((ay > v) !== (by > v) && u < (bx - ax) * (v - ay) / (by - ay) + ax) c = !c; } return c ? d : -d; };
+  const zOf = (p, u, v) => {
+    if (p[0] === 'e') { const q = 1 - ((u - p[1]) / p[3]) ** 2 - ((v - p[2]) / p[4]) ** 2; return q <= 0 ? null : p[5] + p[6] * Math.sqrt(q); }
+    if (p[0] === 'c') { const [d, k] = segD(u, v, p[1], p[2], p[4], p[5]), r = p[3] + (p[6] - p[3]) * k; return d >= r ? null : p[7] + Math.sqrt(r * r - d * d); }
+    if (p[0] === 'b') { const d = Math.min(u - p[1], p[3] - u, v - p[2], p[4] - v); return d < 0 ? null : p[5] - Math.max(0, p[6] - d); }
+    const d = polyD(p[1], u, v); if (d <= 0) return null; const r = p[3] || 1, k = 1 - Math.min(1, d / r); return p[2] + r * (p[4] == null ? 1 : p[4]) * Math.sqrt(1 - k * k);
+  };
+  const WARM = ['#2a1712', '#4c2a1c', '#74432a', '#a0643a', '#cc9054', '#f0c080'], MOSSP = ['#1a2422', '#28362e', '#3c4a3a', '#566448', '#74805c'];
+  P.sculpt = (g, x, y, s, parts, pal, o = {}) => {
+    const { flip = 1, rot = 0, seed = 1, moss = 0, cuts = [], lines = [], dim, warm, only, snow, light = 1, shade: sd = 0.06 } = o;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    const ext = (a, b, r) => { x0 = Math.min(x0, a - r); x1 = Math.max(x1, a + r); y0 = Math.min(y0, b - r); y1 = Math.max(y1, b + r); };
+    for (const p of parts) { if (p[0] === 'e') { ext(p[1], p[2], 0); ext(p[1] - p[3], p[2] - p[4], 0); ext(p[1] + p[3], p[2] + p[4], 0); } else if (p[0] === 'c') { ext(p[1], p[2], p[3]); ext(p[4], p[5], p[6]); } else if (p[0] === 'b') { ext(p[1], p[2], 0); ext(p[3], p[4], 0); } else for (const q of p[1]) ext(q[0], q[1], 0); }
+    if (flip < 0) [x0, x1] = [-x1, -x0];
+    const ca = Math.cos(rot), sa = Math.sin(rot); if (rot) { const Q = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([a, b]) => [a * ca - b * sa, a * sa + b * ca]); x0 = Math.min(...Q.map((q) => q[0])); x1 = Math.max(...Q.map((q) => q[0])); y0 = Math.min(...Q.map((q) => q[1])); y1 = Math.max(...Q.map((q) => q[1])); }
+    const W = Math.ceil((x1 - x0) * s) + 4, HH = Math.ceil((y1 - y0) * s) + 4, bx = Math.floor(x0 * s) - 1, by = Math.floor(y0 * s) - 1;
+    const back = (i, j) => { const a = (bx + i + 0.5) / s, b = (by + j + 0.5) / s; return [(a * ca + b * sa) * flip, b * ca - a * sa]; };   // 畫面上的一格換回石像自己的座標
+    const Z = new Float32Array(W * HH).fill(-99), I = new Int16Array(W * HH).fill(-1), at = (i, j) => (i < 0 || j < 0 || i >= W || j >= HH ? -99 : Z[j * W + i]);
+    // 每一塊只算它自己的範圍（一尊石像有幾十塊，全部都算會太慢）
+    const box = (p) => p[0] === 'e' ? [p[1] - p[3], p[2] - p[4], p[1] + p[3], p[2] + p[4]] : p[0] === 'c' ? [Math.min(p[1] - p[3], p[4] - p[6]), Math.min(p[2] - p[3], p[5] - p[6]), Math.max(p[1] + p[3], p[4] + p[6]), Math.max(p[2] + p[3], p[5] + p[6])] : p[0] === 'b' ? p.slice(1, 5) : [Math.min(...p[1].map((q) => q[0])), Math.min(...p[1].map((q) => q[1])), Math.max(...p[1].map((q) => q[0])), Math.max(...p[1].map((q) => q[1]))];
+    for (let k = 0; k < parts.length; k++) {
+      const [a0, b0, a1, b1] = box(parts[k]), C = [[a0, b0], [a1, b0], [a0, b1], [a1, b1]].map(([a, b]) => [((a * flip) * ca - b * sa) * s, ((a * flip) * sa + b * ca) * s]), i0 = Math.max(0, Math.floor(Math.min(...C.map((q) => q[0]))) - bx - 1), i1 = Math.min(W, Math.ceil(Math.max(...C.map((q) => q[0]))) - bx + 1), j0 = Math.max(0, Math.floor(Math.min(...C.map((q) => q[1]))) - by - 1), j1 = Math.min(HH, Math.ceil(Math.max(...C.map((q) => q[1]))) - by + 1);
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const [u, v] = back(i, j), z = zOf(parts[k], u, v); if (z != null && z > Z[j * W + i]) { Z[j * W + i] = z; I[j * W + i] = k; } }
+    }
+    for (const [cx, cy, cr] of cuts) for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) { if (I[j * W + i] < 0) continue; const [u, v] = back(i, j), d = Math.hypot(u - cx, v - cy); if (d < cr * 1.33 && d < cr * (0.72 + N(u * 0.7, v * 0.7, seed + 3) * 0.6)) { Z[j * W + i] = -99; I[j * W + i] = -1; } }
+    const LB = lines.map((L) => { const q = L.filter((a) => a.length); return [Math.min(...q.map((a) => a[0])) - 2 - 2 / s, Math.min(...q.map((a) => a[1])) - 2 - 2 / s, Math.max(...q.map((a) => a[0])) + 2 + 2 / s, Math.max(...q.map((a) => a[1])) + 2 + 2 / s]; });
+    const P6 = dim ? pal.map((c) => P.mix(c, dim[0], dim[1])) : pal, M6 = dim ? MOSSP.map((c) => P.mix(c, dim[0], dim[1])) : MOSSP;
+    for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) {
+      const z = Z[j * W + i]; if (z < -90) continue;
+      const [u, v] = back(i, j), l = at(i - 1, j), r = at(i + 1, j), t0 = at(i, j - 1), b0 = at(i, j + 1), lim = 3 / s;
+      const gx = ((r < -90 ? z - 3 : cl(r, z - lim, z + lim)) - (l < -90 ? z - 3 : cl(l, z - lim, z + lim))) * s / 2, gy = ((b0 < -90 ? z - 2 : cl(b0, z - lim, z + lim)) - (t0 < -90 ? z - 3 : cl(t0, z - lim, z + lim))) * s / 2, n = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+      let t = sd + 0.76 * light * Math.max(0, (gx * 0.56 + gy * 0.6 + 0.6) * n), ao = 0;
+      for (let k = 1; k < 5; k++) if (at(i - k, j - k) * s - z * s > k * 1.15) { t -= 0.17; break; }                    // 上面那塊凸出來，影子落在這裡
+      for (const [a, b, k] of [[-1, 0, 1], [1, 0, 1], [0, -1, 1.3], [0, 1, 0.8], [-1, -1, 0.7], [1, -1, 0.6]]) { const q = at(i + a, j + b); if (q > z + 1.1 / s) ao += k * Math.min(1, (q - z) * s * 0.3); }
+      t -= Math.min(0.34, ao * 0.17); if (l < -90 || t0 < -90) t += 0.1; if (r < -90) t -= 0.14;                       // 兩塊石頭交界的縫是暗的
+      t += (N(u * 0.3, v * 0.3, seed) - 0.5) * 0.24 + (H(bx + i, by + j, seed + 1) - 0.5) * 0.08; if (H(bx + i, by + j, seed + 2) > 0.975) t -= 0.16;
+      const st = N(u * 0.5, v * 0.09, seed + 5); if (st > 0.66) t -= (st - 0.66) * 1.1;                                // 雨水留下的一條條水痕
+      const ex = parts[I[j * W + i]]; const last = ex[ex.length - 1]; if (last && last.tex) t += last.tex(u, v); if (last && last.add) t += last.add;
+      for (let n0 = 0; n0 < lines.length; n0++) { const L = lines[n0], bb = LB[n0]; if (u < bb[0] || v < bb[1] || u > bb[2] || v > bb[3]) continue; const dp = typeof L[L.length - 1] === 'number' ? L[L.length - 1] : 0.26; for (let q = 1; q < L.length && L[q].length; q++) { const [d] = segD(u, v, L[q - 1][0], L[q - 1][1], L[q][0], L[q][1]); if (d < 0.5 / Math.min(1, s) * 0.95) t -= dp; else if (segD(u - 1 / s * flip, v - 1 / s, L[q - 1][0], L[q - 1][1], L[q][0], L[q][1])[0] < 0.5 / s) t += 0.1; } }
+      const px = x + bx + i, py = y + by + j; if (only && !only(px, py)) continue; const ms = moss > 0 ? N(u * 0.22, v * 0.22, seed + 7) + (gy > 0.4 ? 0.2 : 0) + (v > -9 ? 0.12 : v < -38 ? -0.16 : 0) : 0;
+      let c = moss > 0 && ms > 1 - moss * 0.6 && H(px, py, seed + 8) > 0.22 ? pick(M6, t, px, py) : pick(P6, t, px, py);
+      if (warm) { const w = Math.floor(cl(warm(px, py), 0, 1) * 4 + (BAY[(py & 3) * 4 + (px & 3)] + 0.5) / 16) / 4; if (w > 0) c = P.mix(c, pick(WARM, t, px, py), w * 0.8); }
+      if (snow && (t0 < z - 1.6 / s || at(i, j - 2) < z - 1.6 / s) && H(px, py, seed + 9) > 0.12) c = pick(snow, t0 < z - 1.6 / s ? 0.95 : 0.62, px, py);   // 朝上的面積雪
+      dot(g, px, py, c);
+    }
+  };
+  // 魚鱗甲的花紋：一排一排錯開的半圓
+  const scaleTex = (k) => (u, v) => { const q = v / k, j = Math.floor(q), a = ((u / k + (j & 1) * 0.5) % 1 + 1) % 1 - 0.5, d = (q - j) - (1 - a * a * 3); return d > -0.16 && d < 0.2 ? -0.24 : q - j < 0.3 ? 0.05 : 0; };
+  // 石翁仲。kind：'general' 按劍的武將、'official' 捧笏的文官、'horse' 石馬。h 是整尊高幾格（連石座），腳底 y
+  const GUARDS = {
+    general: { h: 62, parts: [
+      ['p', [[-9, -42], [9, -42], [12.6, -9], [-12.6, -9]], 0, 5, 0.5], ['e', -5, -10.4, 4.4, 3, 4, 4], ['e', 5, -10.4, 4.4, 3, 4, 4],
+      ['p', [[-8, -29], [8, -29], [10.6, -12], [-10.6, -12]], 2, 9, 0.5], ['p', [[-9.4, -28.5], [-2, -28.5], [-2.8, -15.4], [-11.6, -13.8]], 6, 5, 0.7, { tex: scaleTex(3) }], ['p', [[9.4, -28.5], [2, -28.5], [2.8, -15.4], [11.6, -13.8]], 6, 5, 0.7, { tex: scaleTex(3) }],
+      ['p', [[-8.8, -43], [8.8, -43], [8.2, -28], [-8.2, -28]], 4, 9, 0.8], ['e', -4.3, -37.4, 4.2, 4.4, 10, 3.4], ['e', 4.3, -37.4, 4.2, 4.4, 10, 3.4], ['p', [[-9.4, -30.8], [9.4, -30.8], [9.8, -27.2], [-9.8, -27.2]], 10, 1.8, 1],
+      ['c', -11, -39, 4.4, -12.4, -31.6, 3.8, 5], ['c', 11, -39, 4.4, 12.4, -31.6, 3.8, 5], ['e', -11, -40.6, 5.6, 5.4, 7, 6], ['e', 11, -40.6, 5.6, 5.4, 7, 6],
+      ['b', -2, -26, 2, -9.4, 15, 1, { add: 0.12 }], ['p', [[-5.6, -27], [0, -28.4], [5.6, -27], [4.8, -24.2], [-4.8, -24.2]], 15, 1.2, 1], ['c', -12, -31.4, 3.7, -3, -29, 3, 10], ['c', 12, -31.4, 3.7, 3, -29, 3, 10], ['e', 0, -30, 4.4, 3.2, 14.5, 4, { add: 0.08 }],
+      ['p', [[-7, -44], [7, -44], [5, -39.8], [0, -37.6], [-5, -39.8]], 10, 2, 0.9], ['p', [[-5.8, -52], [5.8, -52], [6.2, -46.6], [4, -41.4], [-4, -41.4], [-6.2, -46.6]], 10.6, 6, 0.6, { add: 0.08 }],
+      ['p', [[-9.4, -51.6], [-6, -51.6], [-5.8, -45], [-7.4, -41], [-11, -42.4]], 11, 2.6, 1], ['p', [[9.4, -51.6], [6, -51.6], [5.8, -45], [7.4, -41], [11, -42.4]], 11, 2.6, 1], ['p', [[-8, -51], [-7.4, -55.4], [-4, -59.4], [4, -59.4], [7.4, -55.4], [8, -51]], 11, 7.4, 0.8],
+      ['b', -9.4, -53, 9.4, -50.8, 17.4, 1], ['e', 0, -55, 2.6, 2.4, 16.4, 3], ['c', 0, -59, 1.7, 0, -62, 0.9, 12], ['p', [[-1, -49], [1, -49], [1.6, -45.4], [-1.6, -45.4]], 14, 1.4, 1.4], ['p', [[-4, -44.8], [4, -44.8], [2.8, -40], [0, -36.8], [-2.8, -40]], 14, 1.8, 1],
+      ['b', -14, -9.6, 14, -7, 12, 1], ['b', -13, -7, 13, -1.4, 10, 0.6], ['b', -15, -2.4, 15, 0, 13, 1]],
+      lines: [[[-4.8, -48.6], [-2.4, -48], 0.5], [[2.4, -48], [4.8, -48.6], 0.5], [[-2.6, -44], [2.6, -44], 0.3], [[-3, -24], [-3, -10.4], 0.4], [[3, -24], [3, -10.4], 0.4], [[-9, -5.6], [-5, -3.6], [-1, -5.6], [3, -3.6], [7, -5.6], [11, -3.6]], [[-1.6, -42], [-1.2, -39]], [[1.6, -42], [1.2, -39]], [[-14, -38.4], [-8, -37.6], 0.18], [[14, -38.4], [8, -37.6], 0.18]] },
+    official: { h: 57, parts: [
+      ['p', [[-7, -39], [7, -39], [9.4, -9], [-9.4, -9]], 2, 9, 0.7], ['e', -3.6, -9.8, 3.8, 2, 8, 3], ['e', 3.6, -9.8, 3.8, 2, 8, 3], ['p', [[-7.4, -39.6], [7.4, -39.6], [7, -27], [-7, -27]], 4, 7, 0.8],
+      ['p', [[-9.4, -38], [-5.6, -38.6], [-1, -30.6], [-1.2, -16], [-6.6, -14], [-10.6, -20]], 8, 4.4, 0.8], ['p', [[9.4, -38], [5.6, -38.6], [1, -30.6], [1.2, -16], [6.6, -14], [10.6, -20]], 8, 4.4, 0.8],
+      ['b', -1.7, -43, 1.7, -28.6, 16, 1], ['e', 0, -29.8, 3.4, 2.6, 14.6, 3.4], ['p', [[-5, -48], [5, -48], [5.2, -43], [3.2, -38.4], [-3.2, -38.4], [-5.2, -43]], 9, 5, 0.7], ['p', [[-5.4, -48], [-4.6, -52.4], [-6, -57], [0, -58], [6, -57], [4.6, -52.4], [5.4, -48]], 9, 3, 0.8], ['b', -6, -49.6, 6, -47.6, 14, 1], ['e', 0, -44, 1.3, 2.2, 12.6, 2.4], ['p', [[-3, -41], [3, -41], [1.8, -36.4], [0, -33.8], [-1.8, -36.4]], 12, 1.6, 1],
+      ['b', -12.4, -9, 12.4, -6.6, 12, 1], ['b', -11.4, -6.6, 11.4, -1.4, 10, 0.6], ['b', -13, -2.4, 13, 0, 13, 1]],
+      lines: [[[-4, -45.6], [-2, -45.1]], [[2, -45.1], [4, -45.6]], [[-2.2, -42], [-2.2, -29]], [[2.2, -42], [2.2, -29]], [[-3.4, -26], [-4.6, -17]], [[-6.2, -29], [-8, -19]], [[3.4, -26], [4.6, -17]], [[6.2, -29], [8, -19]], [[0, -27], [0, -11]], [[-3.4, -56.6], [-3.4, -49]], [[0, -56.6], [0, -49]], [[3.4, -56.6], [3.4, -49]]] },
+    horse: { h: 45, parts: [
+      ['c', -13, -23, 2.6, -14.6, -11, 2.2, -1], ['c', 9, -22, 2.8, 8.4, -11, 2.2, -1], ['c', -16.8, -29, 2.4, -20, -16, 1.8, 3], ['p', [[-15, -24], [13, -24], [12, -8], [-14, -8]], -4, 3, 0.3],
+      ['e', -10.6, -26.6, 8.8, 8.2, 2, 8], ['c', -9, -27, 7, 8, -27, 6.6, 2.4], ['e', 9.4, -27, 7.2, 7.6, 2.6, 7], ['c', 11, -29, 5.8, 17.4, -38.6, 3.8, 4], ['c', 17.4, -39, 3.8, 24.4, -33.6, 2.5, 4.4], ['e', 18, -36.8, 3.4, 3.2, 6.4, 3], ['p', [[14.6, -41.6], [16, -45.4], [17.6, -41.4]], 7, 1.2, 1], ['p', [[18, -42], [19.8, -45], [20.4, -41]], 5, 1.2, 1],
+      ['p', [[7.4, -33], [11.4, -40.6], [14.6, -42.6], [16, -40], [12, -35], [9.8, -31]], 8, 1.6, 1], ['c', -13.4, -22, 3.6, -11.6, -9.6, 2.4, 6], ['c', 11.6, -22, 3.2, 12, -9.6, 2.3, 6], ['e', -11.4, -9.6, 3, 1.8, 8, 2], ['e', 12.4, -9.6, 3, 1.8, 8, 2],
+      ['p', [[-6.6, -34.4], [5.6, -34.4], [6.8, -20], [-7.8, -20]], 10, 1.6, 0.8], ['p', [[-5.4, -34], [4.6, -34], [4, -27.4], [-4.8, -27.4]], 12.4, 1.6, 0.8], ['p', [[-7, -35], [-6.4, -38.4], [-3.8, -36], [2.4, -35.8], [4.8, -39], [6.4, -35]], 9, 1.8, 1],
+      ['b', -20, -8.6, 18, -6, 12, 1], ['b', -19, -6, 17, -1.4, 10, 0.6], ['b', -21, -2.4, 19, 0, 13, 1]],
+      lines: [[[7, -31], [15, -29.4]], [[8, -23], [15.4, -25]], [[-8, -30], [-17, -28]], [[19, -36], [21.4, -31.6]], [[23, -35.4], [24.4, -32.4]], [[17.8, -38.6], [19, -38.6]], [[-6.4, -22.4], [5.6, -22.4]], [[9.8, -37], [12.8, -36]], [[8.6, -34.6], [11.4, -33.4]]] },
+  };
+  P.guard = (g, kind, x, y, h, c, o = {}) => {
+    const K = GUARDS[kind], s = h / K.h, pal = Array.isArray(c) ? c : [sh(c, -0.62), sh(c, -0.4), sh(c, -0.18), c, sh(c, 0.2), sh(c, 0.44)];
+    P.sculpt(g, x, y, s, K.parts, pal, Object.assign({ lines: K.lines }, o));
+  };
+  // ---------- 墳 ----------
+  // 墓碑：'round' 圓頭碑、'cap' 有碑帽的、'slab' 平頭石板、'broken' 斷了上半截。h 是碑高，lean 歪多少，刻的字早就磨平了，只剩幾道淺痕
+  const SCRATCH = [[[-2.6, -21], [-2.6, -17], 0.16], [[-2.6, -14], [-2.6, -10], 0.13], [[0.2, -22], [0.2, -18.6], 0.18], [[0.2, -16], [0.2, -9], 0.14], [[2.8, -20], [2.8, -15], 0.13], [[2.8, -12], [2.8, -9], 0.12]];
+  const GRAVES = {
+    round: { h: 30, parts: [['p', [[-7, -4], [-7, -23], [-5.6, -27], [-2.6, -29.6], [2.6, -29.6], [5.6, -27], [7, -23], [7, -4]], 2, 1.8, 1], ['p', [[-5, -7], [-5, -22], [-3.4, -25.4], [3.4, -25.4], [5, -22], [5, -7]], 3, 0.6, 0.4], ['b', -9.4, -4.6, 9.4, 0, 5, 1.4]], lines: SCRATCH },
+    cap: { h: 32, parts: [['b', -6.4, -25, 6.4, -4, 2.4, 1.4], ['b', -4.4, -23, 4.4, -7, 3, 0.4], ['p', [[-9.6, -25], [-8.4, -27.4], [-3.4, -30.4], [3.4, -30.4], [8.4, -27.4], [9.6, -25], [8.2, -23.8], [-8.2, -23.8]], 4, 2.4, 1], ['c', 0, -30, 1.4, 0, -32, 1, 3], ['b', -9.6, -4.8, 9.6, 0, 6, 1.4]], lines: [...SCRATCH, [[-6, -28], [-7, -25]], [[-2, -29.6], [-2.4, -25]], [[2, -29.6], [2.4, -25]], [[6, -28], [7, -25]]] },
+    slab: { h: 28, parts: [['p', [[-6, -4], [-5.6, -26.6], [-4, -28], [3.6, -27.4], [5.8, -25.4], [6.2, -4]], 2, 2, 1], ['b', -8, -4, 8, 0, 5, 1.6]], lines: SCRATCH.map((l) => l.map((q) => (typeof q === 'number' ? q : [q[0], q[1] - 1]))) },
+    broken: { h: 18, parts: [['p', [[-6.6, -4], [-6.6, -12], [-4, -14], [-2, -11.6], [1, -16.6], [4, -17.8], [6.6, -15], [6.6, -4]], 2, 1.6, 1], ['b', -8.6, -4.4, 8.6, 0, 5, 1.4]], lines: [[[-2.6, -9], [-2.6, -6], 0.14], [[0.4, -12], [0.4, -7], 0.16], [[3, -13], [3, -8], 0.13]] },
+  };
+  P.grave = (g, kind, x, y, h, c, o = {}) => { const K = GRAVES[kind] || GRAVES.round, pal = Array.isArray(c) ? c : [sh(c, -0.62), sh(c, -0.4), sh(c, -0.18), c, sh(c, 0.2), sh(c, 0.44)]; P.sculpt(g, x, y, h / K.h, K.parts, pal, Object.assign({ lines: K.lines, moss: 0.3, seed: x * 3 + y }, o, { rot: o.lean || 0 })); };
+  // 墳包：一堆土，頂上長草，迎光那邊亮；ring 給石頭顏色就在底下圍一圈石頭；lx 光從哪邊來（-1 左、1 右）。pal 由暗到亮五個顏色
+  P.barrow = (g, x, y, w, h, pal, o = {}) => {
+    const { seed = 1, ring, grass = 1, lean = 0.06, bump = 0.3, only, snow, lx = -1 } = o, top = (i) => { const u = (i / w) - lean, e = 1 - Math.pow(Math.abs(u) * 2, 2.3); return e <= 0 ? 0 : h * Math.pow(e, 0.62) * (0.92 + (N(i * 0.16, 1, seed) - 0.5) * bump); };
+    for (let i = -Math.ceil(w * 0.6); i <= w * 0.6; i++) { const m = top(i); if (m < 1) continue; const sl = (top(i + 2) - top(i - 2)) * -lx;
+      for (let j = 0; j < m; j++) { const px = R0(x + i), py = R0(y) - 1 - j; if (only && !only(px, py)) continue; const e = m - j; let t = 0.4 + sl * 0.055 + (N(i * 0.13, j * 0.2, seed + 2) - 0.5) * 0.42 + (j / h) * 0.16; if (e < 2) t += 0.2; if (j < 2) t -= 0.18; if (N(i * 0.4, j * 0.24, seed + 3) > 0.7) t += 0.16; let c = pick(pal, cl(t, 0, 0.99), px, py); if (snow && e < 2 + h * 0.34 * N(i * 0.12, 5, seed) + (sl > 0 ? 1.4 : 0)) c = pick(snow, 0.86 - (sl < 0 ? 0.3 : 0), px, py); dot(g, px, py, c); }
+      if (grass && !snow && H(i, 5, seed) > 0.46) { const L = 1 + R0(H(i, 6, seed) * 2.6), k = H(i, 7, seed) > 0.5 ? 1 : -1; for (let q = 0; q < L; q++) { const px = R0(x + i + (q > 1 ? k : 0)), py = R0(y - m) - q; if (!only || only(px, py)) dot(g, px, py, pal[H(i, 8, seed) > 0.6 ? 4 : 3]); } } }
+    if (ring) { const sp = [sh(ring, -0.5), sh(ring, -0.24), ring, sh(ring, 0.26)]; for (let i = -w * 0.54; i < w * 0.6;) { const bw = 4 + R0(H(R0(i), 3, seed) * 4), bh = 3 + R0(H(R0(i), 4, seed) * 2), dy = R0(Math.sqrt(Math.max(0, 1 - (i / (w * 0.6)) ** 2)) * 2); for (let a = 0; a < bw - 1; a++) for (let b = 0; b < bh; b++) { const px = R0(x + i + a), py = R0(y) + dy - bh + b; if (!only || only(px, py)) dot(g, px, py, sp[cl(R0(2.4 - b * 0.7 - a * 0.16 + H(px, py, seed) * 0.7), 0, 3)]); } i += bw; } }
+  };
+  // ---------- 老枯樹 ----------
+  // 彎來彎去的老樹：樹皮有一條條的裂、樹根扒著地，越往外越細，細枝是暗的剪影。pal 由暗到亮五個顏色
+  //   w 樹幹多粗、bend 多彎、lx 光從哪邊來、roots 幾條根、hollow [離地多高, 半寬, 半高, 左右偏多少] 樹洞、snow 積雪的顏色、moss 樹皮上的青苔
+  //   limbs 自己指定的粗枝 [[[x, y]…], 頭多粗, 尾多粗, 尾巴再長幾層細枝]；回傳枝頭 [[x, y, 第幾層]…]
+  P.deadwood = (g, x, y, h, pal, o = {}) => {
+    const { seed = 1, lean = 0, w = h * 0.1, spread = 1, depth = 4, bend = 1, lx = -1, roots = 4, hollow, snow, moss = 0, first = 0.42, only, limbs = [], fork = 0.5 } = o, tips = []; let n = seed * 131;
+    const rnd = () => H(++n, seed, 91), put = (a, b, c) => { if (!only || only(a, b)) dot(g, a, b, c); };
+    // 一小段樹幹：看離中線多遠決定明暗
+    const seg = (ax, ay, bx, by, wa, wb, s0) => {
+      const ex = bx - ax, ey = by - ay, L = Math.hypot(ex, ey) || 1, nx = -ey / L, ny = ex / L, lit = nx * lx * 0.72 - ny * 0.7, m = Math.max(wa, wb) / 2 + 1;
+      if (m < 1.9) { const k = Math.ceil(L); for (let i = 0; i <= k; i++) { const X = R0(ax + ex * i / k), Y = R0(ay + ey * i / k); put(X, Y, pal[Math.abs(ey) < Math.abs(ex) * 0.8 && H(X, Y, seed) > 0.62 ? 2 : 1]); if (Math.max(wa, wb) > 1.3) put(X, Y + 1, pal[0]); if (snow && Math.abs(ex) > Math.abs(ey) * 0.5 && H(X, 1, seed) > 0.2) put(X, Y - 1, snow[4]); } return; }
+      for (let j = Math.floor(Math.min(ay, by) - m); j <= Math.max(ay, by) + m; j++) for (let i = Math.floor(Math.min(ax, bx) - m); i <= Math.max(ax, bx) + m; i++) {
+        const u = i + 0.5 - ax, v = j + 0.5 - ay, k = cl((u * ex + v * ey) / (L * L), 0, 1), c = u * nx + v * ny, d = Math.hypot(u - ex * k, v - ey * k), r = (wa + (wb - wa) * k) / 2; if (d > r) continue;
+        const q = c / (r + 0.4), sl = s0 + k * L, bark = N(c * 0.7 + 20, sl * 0.11, seed); let t = 0.42 + q * lit * 0.46 + (N(c * 0.4 + 9, sl * 0.2, seed + 1) - 0.5) * 0.34; if (bark > 0.63) t -= 0.26; else if (bark > 0.56) t += 0.12; if (r - d < 1) t += q * lit > 0 ? 0.16 : -0.2;
+        let col = pick(pal, t, i, j); if (moss && N(i * 0.16, j * 0.16, seed + 4) + (q * lit > 0 ? 0.08 : 0) > 1 - moss * 0.6 && H(i, j, 3) > 0.2) col = pick(['#141f1e', '#22322a', '#354a34', '#4e6642', '#748a56'], t, i, j); if (snow && -c * ny + (Math.abs(ny) < 0.35 ? -9 : 0) > 0 && r - d < 1.6 + H(i >> 1, 2, seed)) col = pick(snow, 0.9, i, j); put(i, j, col);
+      }
+    };
+    const grow = (px, py, a, len, wd, d, s0) => {
+      const N0 = Math.max(2, R0(len / 4)), bias = (rnd() - 0.5) * 0.24 * bend, kids = []; let cx = px, cy = py, ang = a, cw = wd; const W1 = d ? Math.max(1, wd * 0.62) : 0.8;
+      for (let i = 0; i < N0; i++) { ang += bias + (rnd() - 0.5) * 0.5 * bend * (wd > 6 ? 0.5 : 1); if (Math.sin(ang) > 0.35) ang -= Math.cos(ang) > 0 ? 0.3 : -0.3; const st = len / N0, X = cx + Math.cos(ang) * st, Y = cy + Math.sin(ang) * st, w2 = wd + (W1 - wd) * (i + 1) / N0; seg(cx, cy, X, Y, cw, w2, s0 + i * st); cx = X; cy = Y; cw = w2; if (d && i > N0 * 0.34 && i < N0 - 1 && rnd() > fork) kids.push([cx, cy, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.7) * spread, len * (0.4 + rnd() * 0.3), cw * (0.4 + rnd() * 0.16), d - 1]); }
+      tips.push([cx, cy, d]);
+      if (d) { const k = 2 + (rnd() > 0.6 ? 1 : 0); for (let i = 0; i < k; i++) kids.push([cx, cy, ang + ((i / (k - 1)) * 2 - 1) * (0.4 + rnd() * 0.34) * spread + (rnd() - 0.5) * 0.24, len * (0.62 + rnd() * 0.22), cw * (0.72 + rnd() * 0.16), d - 1]); }
+      for (const q of kids) grow(...q, s0 + len);
+    };
+    // 樹根：從樹幹底下鼓出來，扒著地往兩邊爬；中間的短、兩邊的長
+    const rootAt = (i) => { const s = roots > 1 ? (i / (roots - 1)) * 2 - 1 : 0, L = w * (0.7 + rnd() * 0.8) * (0.5 + Math.abs(s) * 0.7), dn = 1.6 * (1 - Math.abs(s)); let ax = x + s * w * 0.3, ay = y - w * 0.62, aw = w * 0.4; for (let k = 1; k <= 5; k++) { const u = k / 5, X = x + s * w * 0.3 + s * L * u + (rnd() - 0.5) * w * 0.1, Y = y - w * 0.62 * Math.pow(1 - u, 2.2) + dn * u, ww = Math.max(1, w * 0.4 * (1 - u * 0.86)); seg(ax, ay, X, Y, aw, ww, i * 9 + k * 4); ax = X; ay = Y; aw = ww; } };
+    if (first) for (let i = 0; i < roots; i++) rootAt(i);
+    if (first) grow(x, y, -Math.PI / 2 + lean, h * first, w, depth, 0);   // first 給 0：樹幹自己用 limbs 畫
+    for (const [pts, a, b, more = 0] of limbs) { const m = pts.length - 1; for (let i = 0; i < m; i++) seg(...pts[i], ...pts[i + 1], a + (b - a) * i / m, a + (b - a) * (i + 1) / m, i * 14); const [ex, ey] = pts[m], [qx, qy] = pts[m - 1]; if (more) grow(ex, ey, Math.atan2(ey - qy, ex - qx), h * 0.13, b, more, 40); }
+    if (!first) for (const i of [...Array(roots).keys()].sort((p, q) => Math.abs(q * 2 - roots + 1) - Math.abs(p * 2 - roots + 1))) rootAt(i);
+    if (hollow) { const [hy, rx, ry, ox = 0] = hollow, hx = x + ox + Math.sin(lean) * hy; for (let j = -Math.ceil(ry) - 1; j <= ry + 1; j++) for (let i = -Math.ceil(rx) - 1; i <= rx + 1; i++) { const q = Math.hypot(i / rx, j / ry) + (H(i, j, seed) - 0.5) * 0.12, X = R0(hx + i), Y = R0(y - hy + j); if (q < 0.86) put(X, Y, q < 0.6 ? '#050608' : pal[0]); else if (q < 1.24) put(X, Y, pal[(i * lx > 0) === (j > 0) ? 3 : j > 0 ? 4 : 1]); } }
+    return tips;
+  };
+  // ---------- 插在地上的舊劍 ----------
+  // x, y 是劍插進地裡的那一點，len 是露在外面多長，a 往哪邊歪（弧度，正的往右），w 劍身多寬，哪個角度都畫得準
+  //   kind：'jian' 直劍、'dao' 單刃彎刀、'stump' 只剩半截劍身、'tip' 劍尖朝上的斷刃；rust 鏽多少 0～1、tassel [顏色, 多長, 往哪邊飄]、snow 積雪的五色、dim [霧的顏色, 多淡]、steel 自己指定劍身六色
+  const STEEL = ['#171d2c', '#33405a', '#586a88', '#8799b4', '#bccbdf', '#f2f8ff'], RUST = ['#1c1212', '#38231e', '#5c3c2e', '#855b42', '#ac8160', '#d4b08c'], BRASS = ['#23180e', '#4c3518', '#7a5828', '#a88040', '#d2ac62', '#f6e0a4'];
+  P.oldSword = (g, x, y, len, o = {}) => {
+    const { a = 0, w = 3, kind = 'jian', rust = 0.4, tassel, snow, seed = 1, dim, steel = STEEL, brass = BRASS, cord = ['#2a1a1a', '#5c3a34', '#8a6050'], hole = true } = o, sa = Math.sin(a), ca = Math.cos(a), hw = Math.max(0.55, w / 2), f = (c) => (dim ? P.mix(c, dim[0], dim[1]) : c), S = steel.map(f), RU = RUST.map(f), B = brass.map(f), C = cord.map(f);
+    const bare = kind === 'stump' || kind === 'tip', gt = bare ? 0 : Math.max(1, w * 0.55), gl = bare ? 0 : Math.max(3, len * 0.2), pr = bare ? 0 : Math.max(0.8, w * 0.42), bl = len - gt - gl - pr * 2, gw = bare ? 0 : Math.max(1.7, w * (1.05 + H(seed, 3) * 0.5) + 0.6), bow = kind === 'dao' ? len * 0.09 * (H(seed, 4) > 0.5 ? 1 : -1) : 0, style = H(seed, 5);
+    const m = gw + Math.abs(bow) + 3, xs = [x - m, x + sa * len - m, x + m, x + sa * len + m], x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(y - ca * len - m), y1 = Math.ceil(y + 1);
+    if (hole) { P.shadow(g, x + 2 + w * 0.4, y, 2 + w, 1 + w * 0.14, 0.7, dim ? f('#0a0e1a') : '#0a0e1a'); if (snow) for (let i = -Math.ceil(w); i <= w; i++) if (H(x + i, y, seed) > 0.3) dot(g, R0(x + i), R0(y), f(snow[3])); }
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      const dx = i + 0.5 - x, dy = y - j - 0.5, s = dx * sa + dy * ca, q0 = s / len; if (s < -0.4 || s > len + 0.6) continue; let c = dx * ca - dy * sa; if (bow) c -= bow * (q0 * q0 - q0) * 4 * 0.5; let t, pal;
+      if (s < bl || bare) {   // 劍身：中間一道脊，左邊亮右邊暗，邊上缺口、鏽斑
+        let h2 = hw; if (kind === 'tip') h2 = hw * Math.min(1, (len - s) / (w * 1.5 + 2)) + 0.12; if (kind === 'stump' && s > len - w * 1.2 && s > len - w * 1.2 * (0.3 + H(R0(c * 1.4), 7, seed))) continue; if (Math.abs(c) > h2) continue; if (w > 2.4 && Math.abs(c) > h2 - 1 && N(s * 0.42, c > 0 ? 3 : 9, seed) > 0.76) continue;
+        const u = c / hw; t = w < 2.4 ? (c < 0 ? 0.76 : 0.42) : kind === 'dao' ? 0.66 - u * 0.3 : u < -0.12 ? 0.64 + (Math.abs(c) > h2 - 1 ? 0.24 : 0) : u < 0.16 && w > 3.4 ? 0.9 : 0.36 - (Math.abs(c) > h2 - 1 ? 0.14 : 0);
+        t += (N(s * 0.22, c * 0.3 + 5, seed + 1) - 0.5) * 0.34; pal = N(s * 0.17 + 3, c * 0.42 + 7, seed + 2) + (1 - Math.min(1, s / len * 2)) * 0.12 > 1 - rust * 0.8 ? RU : S; if (s < 2) t -= 0.16;
+      } else if (s < bl + gt) { if (Math.abs(c) > gw) continue; pal = N(c * 0.5, 2, seed) > 0.72 ? RU : B; t = 0.68 - c / gw * 0.34 + (s > bl + gt - 1 ? 0.12 : 0); }
+      else if (style > 0.42 && s < bl + gt + Math.max(1, w * 0.4) && Math.abs(c) > gw - Math.max(1, w * 0.34) && Math.abs(c) <= gw) { pal = B; t = c < 0 ? 0.7 : 0.4; }   // 護手兩端往上翹
+      else if (s < bl + gt + gl) { if (Math.abs(c) > Math.max(0.6, hw * 0.62)) continue; const k = Math.floor((s - bl - gt + c * 0.7) / 1.3); dot(g, i, j, k & 1 ? C[0] : C[c < 0 ? 2 : 1]); continue; }
+      else { const e = s - (bl + gt + gl + pr); if (e * e + c * c > (pr + 0.4) ** 2) continue; pal = B; t = 0.6 - c / pr * 0.24 + e / pr * 0.1; }
+      dot(g, i, j, pick(pal, t, i, j));
+    }
+    const at = (s, c) => [x + s * sa + c * ca, y - s * ca + c * sa];
+    if (snow && !bare) { for (let c = -gw; c <= gw; c += 0.8) if (Math.abs(c) > hw * 0.6 && H(R0(c), 8, seed) > 0.25) { const [u, v] = at(bl + gt, c); dot(g, Math.floor(u), Math.floor(v) - 1, f(snow[4])); if (w > 3.4) dot(g, Math.floor(u), Math.floor(v) - 2, f(snow[4])); } const [u, v] = at(len, 0); for (let i = -Math.floor(pr); i <= pr; i++) dot(g, Math.floor(u) + i, Math.floor(v) - 1, f(snow[4])); }
+    if (tassel && !bare) { const [col, L, dir] = tassel, T = [sh(col, -0.36), col, sh(col, 0.24)].map(f); let [u, v] = at(len - pr, 0); for (let k = 0; k < L; k++) { const p = k / L; u += dir * (0.75 - p * 0.3) + Math.sin(k * 0.8 + seed) * 0.24; v += 0.34 + p * 0.5; const n = p < 0.4 ? 1 : w > 3 ? 3 : 2; for (let i = 0; i < n; i++) dot(g, R0(u), R0(v) + i, T[(k + i) % 3 === 0 ? 0 : i ? 1 : 2]); } }
+  };
+  // ---------- 殘霧、影子、長明燈 ----------
+  // 貼著地飄的霧：濃淡照雜訊走，不是一條一條的；a 最濃多少，lift 上緣有多參差，thin(x, y) 可以讓某些地方淡一點
+  P.haze = (g, y0, y1, c, a = 0.5, o = {}) => {
+    const { seed = 1, x0 = 0, x1 = 320, sx = 0.02, sy = 0.09, thin, peak = 0.62 } = o, m = P.mix(c, c, 0), h = y1 - y0;
+    for (let y = y0; y < y1; y++) { const u = (y - y0) / h, e = u < peak ? Math.sin(u / peak * Math.PI / 2) : Math.cos((u - peak) / (1 - peak) * Math.PI / 2);
+      for (let x = x0; x < x1; x++) { const n = N(x * sx, y * sy, seed) * 0.66 + N(x * sx * 2.7, y * sy * 2.2, seed + 1) * 0.34; let d = (e * 1.5 - 0.62 + (n - 0.5) * 1.7) * a; if (thin) d *= thin(x, y); if (d <= 0.02) continue;
+        const q = Math.floor(Math.min(1, d) * 6 + (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 6; if (q <= 0) continue; g.globalAlpha = q; dot(g, x, y, m); } }
+    g.globalAlpha = 1;
+  };
+  // 地上的影子：網點邊的橢圓
+  P.shadow = (g, x, y, rx, ry, a = 0.5, c = '#08070d') => { for (let j = -Math.ceil(ry); j <= ry; j++) for (let i = -Math.ceil(rx); i <= rx; i++) { const d = 1 - (i / rx) ** 2 - (j / ry) ** 2; if (d <= 0) continue; const q = Math.floor(Math.min(1, d * 1.7) * a * 4 + (BAY[((y + j) & 3) * 4 + ((x + i) & 3)] + 0.5) / 16) / 4; if (q > 0) { g.globalAlpha = q; dot(g, R0(x + i), R0(y + j), c); } } g.globalAlpha = 1; };
+  // 長明燈：石頭燈柱、銅油盞、一點火。h 是到盞口的高度，回傳火苗的位置
+  P.everLamp = (g, x, y, h, c, o = {}) => {
+    const s = h / 30, pal = Array.isArray(c) ? c : [sh(c, -0.62), sh(c, -0.4), sh(c, -0.18), c, sh(c, 0.2), sh(c, 0.44)], br = o.brass || ['#2a1c10', '#4c3418', '#7a5626', '#a87c38', '#d8ac58', '#f6dc98'], f = o.fire || ['#a83c14', '#f08a28', '#ffd070', '#fff6d0'];
+    P.sculpt(g, x, y, s, [['b', -6.5, -3, 6.5, 0, 5, 1], ['b', -5, -6, 5, -3, 4, 1.2], ['c', 0, -6, 2.4, 0, -14, 1.7, 3], ['e', 0, -14, 3.4, 2, 3, 3], ['c', 0, -16, 1.8, 0, -25, 2.1, 3]], pal, { seed: o.seed || 3, warm: o.warm, dim: o.dim });
+    P.sculpt(g, x, y, s, [['p', [[-7, -30], [7, -30], [4.6, -25.4], [-4.6, -25.4]], 5, 4, 0.8], ['b', -7.6, -30.6, 7.6, -29, 8, 0.8]], br, { seed: 5, dim: o.dim });
+    const fh = Math.max(3, R0(6 * s + 1)), yy = R0(y - h) - 1; if (o.unlit) return [x, yy]; for (let j = 0; j < fh; j++) { const q = j / fh, w = Math.max(0, R0((1 - q) * (1.6 * s + 0.6))); for (let i = -w; i <= w; i++) dot(g, x + i, yy - j, q < 0.35 && !i ? f[3] : Math.abs(i) < w || q < 0.3 ? f[2] : f[1]); } dot(g, x, yy - fh, f[1]); dot(g, x, yy + 1, f[0]);
+    return [x, yy - 2];
+  };
+  // ---------- 雪松、雪石 ----------
+  const PINE5 = ['#0c1820', '#16292e', '#223e3e', '#34584f', '#4f7a66'], PSNOW = ['#4a5c7e', '#6c82a4', '#93a9c8', '#bfd0e4', '#f0f6fe'], SROCK = ['#0e1424', '#1b263c', '#2c3b56', '#435673', '#647b9b', '#9ab0cb'];
+  // 雪松：一層一層往下垂的枝，每一層上面壓著雪、底下是暗的。load 雪壓多重、dim [霧的顏色, 多淡]、pal 松葉五色、sn 雪五色
+  P.snowPine = (g, x, y, h, o = {}) => {
+    const { seed = 1, pal = PINE5, sn = PSNOW, dim, lean = 0, load = 0.55 } = o, f = (c) => (dim ? P.mix(c, dim[0], dim[1]) : c), G = pal.map(f), S = sn.map(f), n = Math.max(4, R0(h / 8)), tw = Math.max(1, R0(h * 0.045));
+    for (let j = 0; j < h * 0.2; j++) for (let i = 0; i < tw; i++) dot(g, R0(x - tw / 2 + i), y - j, f(i ? '#1c1a22' : '#4a3c38'));
+    for (let k = n - 1; k >= 0; k--) {
+      const u = (k + 1) / n, y1 = y - h * (1 - u) * 0.88 - h * 0.1, th = h / n * 1.75, w1 = h * 0.23 * Math.pow(u, 0.86) * (0.88 + H(k, 1, seed) * 0.26), cx = x + lean * (y - y1);
+      for (let j = 0; j < th; j++) { const v = j / th, Y = R0(y1 - th + j), w = w1 * Math.pow(v, 0.72); for (let i = -Math.ceil(w1); i <= w1; i++) {
+        const q = i / (w1 || 1), e = w + (H(i + k * 9, k, seed) - 0.5) * 2.2 - Math.abs(i), X = R0(cx + i), YY = R0(Y + Math.abs(q) * th * 0.22); if (e < 0 || (v > 0.7 && H(i + 60, k, seed + 1) < (v - 0.7) * 2.6)) continue;
+        const sv = v - Math.abs(q) * 0.1 + (N(X * 0.4, k * 3, seed + 3) - 0.5) * 0.5;
+        if (sv < load * 0.9 + (q < 0 ? 0.08 : -0.08) && H(X, YY, seed + 4) > 0.06) dot(g, X, YY, pick(S, 0.74 - q * 0.3 - v * 0.4, X, YY)); else dot(g, X, YY, pick(G, 0.5 - q * 0.26 - (v - 0.4) * 0.5 + (H(X, YY, seed + 2) - 0.5) * 0.4, X, YY));
+      } }
+    }
+  };
+  // 雪地邊上的石頭，頂上一頂雪帽
+  P.snowRock = (g, x, y, w, h, seed = 1, pal = SROCK, sn = PSNOW) => { P.shadow(g, x + 2, y, w * 0.56, 2, 0.5); const q = (n) => H(seed, n, 71); P.sculpt(g, x, y, 1, [['p', [[-w * 0.5, 0], [-w * (0.42 + q(1) * 0.08), -h * (0.4 + q(2) * 0.3)], [-w * (0.1 + q(3) * 0.2), -h], [w * (0.12 + q(4) * 0.18), -h * (0.8 + q(5) * 0.2)], [w * 0.44, -h * (0.3 + q(6) * 0.3)], [w * 0.5, 0]], 0, Math.min(w, h) * 0.5, 0.9]], pal, { seed, snow: sn, lines: [[[-w * 0.1, -h * 0.8], [w * (0.02 + q(7) * 0.1), -h * 0.3], 0.24]] }); };
+  // ---------- 結冰的水面 ----------
+  // y0 以上的景倒過來照在冰上，越近越看得進冰裡（深藍）；edge(x) 是近岸，stretch 倒影壓扁多少，frost 霜花多少
+  P.iceMirror = (g, y0, edge, o = {}) => {
+    const { seed = 4, hz = y0 - 14, deep = '#23407a', pale = '#bcd6f4', stretch = 1.5, frost = 0.36, clear = 0.8 } = o, D = P.hex(deep), A = P.hex(pale), im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
+    for (let y = y0; y < 180; y++) {
+      const k = (y - hz) / (180 - hz), sy = cl(y0 - 1 - R0((y - y0) * stretch), 0, 179), f = cl((y - y0) / 38, 0, 1);
+      for (let x = 0; x < 320; x++) {
+        if (y >= edge(x)) continue;
+        const a = (x - 160) / k, b = 60 / k, n = N(a * 0.02, b * 0.11, seed) * 0.8 + N(a * 0.09, b * 0.46, seed + 1) * 0.2, by = (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16, i = (sy * 320 + x) * 4, j = (y * 320 + x) * 4;
+        const w = Math.floor((0.24 * (1 - f) + (n > 1 - frost ? 0.42 + (n - 1 + frost) * 1.5 : 0)) * 5 + by * 0.8) / 5, st = H(R0(a * 0.2), y, seed + 2) > 0.975 ? 0.16 : 0;
+        for (let c = 0; c < 3; c++) { const v = s[i + c] * clear + D[c] * (1 - clear); d[j + c] = v + (A[c] - v) * Math.min(0.9, w + st); }
+        d[j + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  };
+  // 冰上的裂痕：一道一道白的，底下壓一條暗的，會分岔；越遠越短
+  P.iceCracks = (g, y0, edge, o = {}) => {
+    const { seed = 3, n = 8, hz = y0 - 14, c = '#eef7ff', dark = '#1c3468' } = o; let q = seed * 50; const rnd = () => H(++q, seed, 61);
+    const seg = (x, y, X, Y, bold) => { const m = Math.max(1, Math.ceil(Math.max(Math.abs(X - x), Math.abs(Y - y)))); for (let i = 0; i <= m; i++) { const a = R0(x + (X - x) * i / m), b = R0(y + (Y - y) * i / m); if (b <= y0 || b >= edge(a) - 1) continue; g.globalAlpha = 0.45; dot(g, a, b + 1, dark); g.globalAlpha = bold ? 0.95 : 0.55; dot(g, a, b, c); } g.globalAlpha = 1; };
+    const run = (x, y, a, len, bold) => { while (len > 0 && y > y0 && y < 176) { const k = (y - hz) / (180 - hz), st = (7 + rnd() * 13) * (k + 0.22), X = x + Math.cos(a) * st, Y = y + Math.sin(a) * st * 0.4; seg(x, y, X, Y, bold && rnd() > 0.15); if (rnd() > 0.62) run(X, Y, a + (rnd() > 0.5 ? 1 : -1) * (0.7 + rnd() * 0.6), len * 0.34, false); x = X; y = Y; a += (rnd() - 0.5) * 1.1; len -= st; } };
+    for (let i = 0; i < n; i++) run((i + rnd()) * 320 / n, y0 + 4 + rnd() * 26, rnd() * 0.9 - 0.45 + (rnd() > 0.5 ? Math.PI : 0), 30 + rnd() * 60, true);
+  };
+  // ---------- 地下河 ----------
+  // 洞裡上下連在一起的石柱：兩頭粗中間細；far [霧的顏色, 融進霧裡多少]
+  P.stonePillar = (g, cx, w, top, bot, pal, o = {}) => { const { seed = 1, far, rim = 0.4 } = o; P.crag(g, { x0: Math.max(0, R0(cx - w * 3)), x1: Math.min(320, R0(cx + w * 3)), y0: top, y1: bot, seed, cw: 6, ch: 15, rim, pal: far ? pal.map((c) => P.mix(c, far[0], far[1])) : pal, inside: (x, y) => { const u = (y - top) / (bot - top), r = w * (0.8 + Math.pow(Math.abs(u - 0.56) * 2, 3) * 1.6) + (N(y * 0.09, cx, seed) - 0.5) * w * 0.7; return Math.abs(x + 0.5 - cx - (N(y * 0.05, 3, seed) - 0.5) * 5) < r; } }); };
+  // 濕沙、卵石的水邊：edge(x) 是水線，n 幾顆石頭，foam 水邊那一道光的顏色
+  P.pebbleShore = (g, edge, o = {}) => {
+    const { sand = ['#0f181a', '#1b2728', '#2b3937', '#40504b', '#5d6f68', '#869a90'], n = 150, seed = 41, hz = 92, foam = ['#a8dccc', '#4c9484'], stones = [['#121c1f', '#223033', '#37484a', '#546866', '#7a908a', '#a8bcb2'], ['#171a22', '#292e38', '#40464f', '#5e666c', '#848e90', '#b0bab8']], big = 4.4 } = o, L = [];
+    for (let x = 0; x < 320; x++) { const s = edge(x); for (let y = Math.floor(s) - 3; y < 180; y++) { const d = y - s, k = (y - hz) / (180 - hz); if (d < 0) { if (foam && d > -2.4 && H(x >> 2, y, 7) > 0.35) dot(g, x, y, d > -1.2 ? foam[0] : foam[1]); continue; } let t = 0.46 + (N(x / k * 0.05, 60 / k, 9) - 0.5) * 0.6 + (N(x * 0.32, y * 0.5, 10) - 0.5) * 0.28 + d * 0.004; if (d < 5) t -= 0.22 - d * 0.03; if (d < 1) t = 0.08; if (H(x, y, 11) > 0.97) t += 0.3; dot(g, x, y, pick(sand, t, x, y)); } }
+    for (let i = 0; i < n; i++) { const x = H(i, 1, seed) * 326 - 3, y = edge(x) + 2 + Math.pow(H(i, 2, seed), 1.2) * 27; L.push([x, y, (1.2 + Math.pow(H(i, 3, seed), 2.4) * big) * (y - hz) / 78, i]); } L.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, r, i] of L) P.sculpt(g, R0(x), R0(y), 1, [['e', 0, -r * 0.42, r, r * 0.6, 0, r]], stones[i % 3 ? 0 : 1], { seed: i, shade: 0.02 });
+  };
+  // 從洞頂垂下來的樹根：[[x, 從哪裡垂, 多長, 多粗]…]，越往下越細，旁邊再分出細鬚
+  P.hangRoots = (g, L, pal, seed = 1) => { for (const [x0, y0, len, w0] of L) { let x = x0; const kids = []; for (let k = 0; k < len; k++) { const u = k / len, w = Math.max(1, R0(w0 * (1 - u * 0.85))); x += (N(k * 0.12, x0, seed) - 0.5) * 1.1; for (let i = 0; i < w; i++) dot(g, R0(x) + i, y0 + k, pal[w === 1 ? 1 + (H(k, x0, 3) > 0.7 ? 1 : 0) : i === 0 ? (k % 5 ? 3 : 4) : i === w - 1 ? 0 : 1 + (H(k, i, 4) > 0.5 ? 1 : 0)]); if (H(k, x0, seed) > 0.9) kids.push([x, y0 + k, (len - k) * (0.2 + H(k, x0, seed + 1) * 0.5), H(k, x0, seed + 2) > 0.5 ? 1 : -1]); } for (const [a, b, l, d] of kids) { let X = a; for (let k = 0; k < l; k++) { X += d * Math.max(0, 0.7 - k * 0.06) + (N(k * 0.2, b, seed) - 0.5) * 0.7; dot(g, R0(X), R0(b + k), pal[k > l - 3 ? 0 : 1]); } } } };
+  // 彼岸花：沒有葉子的細莖，頂上一圈往外翻的花瓣；n 0 遠的小點、1 中、2 近
+  P.spiderLily = (g, x, y, n = 1, o = {}) => {
+    const { c = ['#6e1424', '#b02432', '#e2483e', '#ffa080'], stem = '#2c6650', h = [3, 6, 11][n], lean = 0 } = o, T = [['r.r', '.R.'], ['r..r..r', '.R.r.R.', '..RhR..', 'd..h..d'], ['r....r....r', '.r.r.r.r.r.', '.R..RrR..R.', '..RR.h.RR..', '...RhhhR...', 'dd..RhR..dd', '....d.d....']][n], M = { d: c[0], R: c[1], r: c[2], h: c[3] };
+    for (let k = 0; k < h; k++) dot(g, R0(x + lean * k / h), y - k, k > h - 3 ? '#3f8264' : stem); const X = R0(x + lean) - (T[0].length >> 1), Y = y - h - T.length + 1; T.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (M[r[i]]) dot(g, X + i, Y + j, M[r[i]]); });
+  };
+  // ---------- 地面 ----------
+  const GRASS5 = ['#11171d', '#1a2428', '#263432', '#37473f', '#516153'], DIRT5 = ['#191a22', '#282830', '#3a383e', '#504c50', '#6e6866'], PEBBLE6 = ['#1b1a23', '#2c2a35', '#424049', '#5b5864', '#777383', '#989498'], EARTH6 = ['#1c0f0c', '#311c14', '#4a2d1e', '#66432c', '#87603f', '#ab8258'];
+  // 草地：近的草大、遠的草小，深淺一片一片；path(x, y) 給 0～1 就是踩出來的土路，pal 草五色、dirt 土五色，hz 地平線
+  P.grassland = (g, y0, y1, inside, o = {}) => {
+    const { pal = GRASS5, dirt = DIRT5, seed = 3, path, hz = 96, tone } = o;
+    for (let y = y0; y < y1; y++) { const k = Math.max(0.2, (y - hz) / (180 - hz)); for (let x = 0; x < 320; x++) { if (inside && !inside(x, y)) continue;
+      const wx = (x - 160) / k, wz = 90 / k; let t = 0.4 + (N(wx * 0.05, wz * 0.09, seed) - 0.5) * 0.7 + (N(wx * 0.2, wz * 0.34, seed + 1) - 0.5) * 0.36 + (y - y0) / (y1 - y0 + 1) * 0.1, p = path ? path(x, y) : 0; if (tone) t += tone(x, y);
+      const w = H(Math.floor(wx * 0.55), Math.floor(wz * 0.8), seed + 2); if (w > 0.86) t += 0.2; else if (w < 0.1) t -= 0.14;
+      if (p > 0.02 && p > (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16 * 0.8 + 0.1) { let q = 0.5 + (N(wx * 0.14, wz * 0.3, seed + 5) - 0.5) * 0.6; if (H(x >> 1, y, seed + 6) > 0.94) q += 0.3; dot(g, x, y, pick(dirt, q + (tone ? tone(x, y) : 0), x, y)); } else dot(g, x, y, pick(pal, t, x, y)); } }
+  };
+  // 散在地上的小草、小石子：近的大、遠的小；skip(x, y) 不長的地方
+  P.litter = (g, y0, y1, n, o = {}) => { const { pal = GRASS5, seed = 4, hz = 74, skip, stone = 0.2, spal = PEBBLE6 } = o; for (let i = 0; i < n; i++) { const x = H(i, 1, seed) * 320, y = y0 + Math.pow(H(i, 2, seed), 0.8) * (y1 - y0); if (skip && skip(x, y)) continue; const k = (y - hz) / (180 - hz); if (H(i, 3, seed) < stone) { const w = Math.max(1, Math.round((1 + H(i, 4, seed) * 3) * k)), a = Math.round(x), b = Math.round(y); g.fillStyle = spal[1]; g.fillRect(a, b, w + 1, 1); g.fillStyle = spal[3]; g.fillRect(a, b - 1, w, 1); g.fillStyle = spal[4]; g.fillRect(a, b - 1, 1, 1); } else P.tufts(g, [[x, y, 2 + Math.floor(H(i, 5, seed) * 4 * k), 2 + H(i, 6, seed) * 5 * k]], pal, i); } };
+  // 一叢一叢的荒草：葉子往兩邊彎，根部暗、葉尖亮
+  P.tufts = (g, L, pal = GRASS5, seed = 1) => { for (const [x, y, n, h] of L) for (let i = 0; i < n; i++) { const a = (H(x + i, y, seed) - 0.5) * 1.5, len = h * (0.55 + H(x, y + i, seed + 1) * 0.6), ox = (H(i, x, seed + 2) - 0.5) * n * 0.9; for (let k = 0; k < len; k++) { const q = k / len; dot(g, Math.round(x + ox + Math.sin(a) * k * (0.4 + q * 0.7)), Math.round(y - k * (1 - Math.abs(a) * 0.16 * q)), pal[Math.min(4, 1 + Math.floor(q * 3.6 + (a < 0 ? 0.4 : 0)))]); } } };
+  // 荒原的乾土：有裂縫、車轍、小石頭；rut(x, y) 給 0～1 就是踩出來、車輪輾出來的路
+  P.dryEarth = (g, y0, o = {}) => {
+    const { seed = 5, hz = 84, inside, rut, tone, pal = EARTH6, fire: fr, hot = ['#2a0f0a', '#4e1c10', '#7c3118', '#a84c22', '#d47834', '#f8b45c'] } = o;
+    for (let y = y0; y < 180; y++) { const k = Math.max(0.16, (y - hz) / (180 - hz)); for (let x = 0; x < 320; x++) { if (inside && !inside(x, y)) continue; const a = (x - 160) / k, b = 90 / k, u = a / 15 + 60, v = b / 3.4, iu = Math.floor(u), iv = Math.floor(v); let d1 = 9, d2 = 9, id = 0;
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const p = iu + i + 0.15 + H(iu + i, iv + j, seed) * 0.7, q = iv + j + 0.15 + H(iu + i, iv + j, seed + 1) * 0.7, d = Math.hypot(u - p, v - q); if (d < d1) { d2 = d1; d1 = d; id = (iu + i) * 7 + (iv + j) * 13; } else if (d < d2) d2 = d; }
+      const r = rut ? Math.max(0, Math.min(1, rut(x, y))) : 0, w = N(a * 0.02, b * 0.07, seed + 2); let t = 0.42 + (w - 0.5) * 0.56 + (H(id, 1, seed) - 0.5) * 0.08 + (N(a * 0.14, b * 0.5, seed + 3) - 0.5) * 0.26 + (H(x, y, seed + 4) - 0.5) * 0.06 + r * 0.2;
+      const e = d2 - d1, cr = Math.max(0, N(a * 0.03 + 7, b * 0.09, seed + 8) - 0.46) * 0.5; if (e < cr * (1 - r * 1.4) && k > 0.3) t -= 0.26; else if (e < cr * 2 * (1 - r * 1.4)) t += 0.06; if (r > 0.1 && Math.abs(N(a * 0.13, b * 0.05, seed + 6) - 0.5) < 0.05) t -= 0.16; if (tone) t += tone(x, y); { const c = pick(pal, cl(t, 0, 0.99), x, y), q = fr ? Math.floor(Math.min(1, fr(x, y)) * 5 + (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 5 : 0; dot(g, x, y, q > 0 ? P.mix(c, pick(hot, cl(t, 0, 0.99), x, y), q) : c); } } }
+  };
+  // ---------- 白狐 ----------
+  // kind：walk 走過去、sit 坐著、look 低頭看、big 近處坐著、sleep 蜷著睡；(x, y) 是左下角，flip 臉朝左，mirror 冰上的倒影多濃，pal 換顏色
+  const FOX5 = { w: '#f6faff', s: '#b4c8e6', d: '#6f88b6', k: '#26304e', e: '#8ea6cc' }, FOXES = {
+    walk: ['.......e.e.', 'ws.....www.', '.wws.wwwwkd', '..wwwwwwww.', '...wwwwws..', '...w.s.w.s.'],
+    run0: ['..........e.e.', 'ww.......wwww.', '.wwwswwwwwwkwd', '...wwwwwwwww..', '..wwwwwwwsw...', '.ws.......ws..', 'w...........w.'],
+    run1: ['.........e.e..', '.ws.....wwww..', '..wwwwwwwwkwd.', '...wwwwwwww...', '....wwwwws....', '.....wsws.....', '....w...w.....'],
+    sit: ['...e.e.', '...www.', '...wkwd', '..www..', '.wwws..', 'swwws..', 'wwwww..'],
+    look: ['.........e.e.', '........wwsw.', '........wwwws', '.......wwwkwd', '......wwwwww.', '.....wwwwws..', '....wwwwws...', 's..wwwwwws...', 'ws.wwwwsws...', '.wwwwwws.ws..', '..swwwww.ww..'],
+    big: ['.........e..e..', '.........we.we.', '........wwwwww.', '........wwwkwwd', '........wwwwwwk', '.ww......wwwss.', 'wwww.....wwws..', 'wwwws...wwwws..', 'wwwws..wwwwws..', '.wwws.wwwwwws..', '.wwwswwwwwsws..', '..wwwwwwwwsws..', '...wwwwwwwsww..', '....sswwwssww..'],
+    sleep: ['.......e..e....', '....wwwwwwww...', '..wwwsswwwwwww.', '.wwwwwwwsswwwws', '.wwwwwwwwwssws.', 'wwkkwwwwwwwwsws', 'dwwwwwwwwwwwwss', '.sswwwwwwwwsss.'] };
+  P.whiteFox = (g, kind, x, y, o = {}) => { const { flip, mirror, pal = FOX5 } = o, rows = FOXES[kind], h = rows.length; rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (!c) continue; const X = flip ? x + r.length - 1 - i : x + i; if (mirror) { g.globalAlpha = mirror * (0.4 + 0.6 * (j + 1) / h); dot(g, X, y + h - 1 - j, c); g.globalAlpha = 1; } dot(g, X, y - h + j, c); } }); };
+  // 雪地上一串狐狸腳印：每一串 [起點 x, y, 彎過去的地方 x, y, 終點 x, y, 幾步]
+  P.pawPrints = (g, L, c = '#7690be', hi = '#f4f9ff') => { for (const [x0, y0, cx, cy, x1, y1, n] of L) for (let i = 0; i < n; i++) { const t = i / (n - 1), u = 1 - t, X = R0(u * u * x0 + 2 * u * t * cx + t * t * x1), Y = R0(u * u * y0 + 2 * u * t * cy + t * t * y1) + (i & 1); for (let q = 0; q < 2; q++) { dot(g, X + (i & 1) * 2 + q, Y, c); dot(g, X + (i & 1) * 2 + q, Y + 1, hi); } } };
+  // ---------- 摘星台、流霞仙島（m7）----------
+  {
+  // 青銅鎏金的渾天儀：每一圈都是有寬有厚的銅環。一格一格算看過去最先碰到哪一圈的哪一面，所以前後遮得對，也看得到環的側面和刻度。
+  //   外面三圈（地平、子午、赤道）不動；裡面的黃道圈（星銀色）、四遊環和窺管繞著斜的極軸轉，phi 是轉到哪裡（弧度）。r 是子午圈的半徑
+  const GILT = ['#21131c', '#46291e', '#785026', '#ae7a32', '#dca94a', '#f7da8c', '#fffae0'], SILV = ['#161a46', '#2c3c86', '#4e68be', '#7e9ce8', '#b8ccff', '#f2f7ff'], PATIN = ['#14202c', '#1e3c42', '#2f635e', '#4c8c7c', '#7cb8a0', '#b8e0c8'];
+  const v3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, vx = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], vm = (a, k, b, q) => [a[0] * k + b[0] * q, a[1] * k + b[1] * q, a[2] * k + b[2] * q];
+  const ARM = (() => {
+    const E = 0.25, ce = Math.cos(E), se = Math.sin(E), view = (X, Y, Z) => [X, Y * ce - Z * se, Z * ce + Y * se], ps = 0.46, lat = 0.62;
+    const up = view(0, 1, 0), d = view(Math.cos(ps), 0, Math.sin(ps)), mer = view(-Math.sin(ps), 0, Math.cos(ps)), pole = vm(d, Math.cos(lat), up, Math.sin(lat));
+    return { up, mer, pole, b: vx(pole, mer), L: v3(-0.52, 0.66, 0.55), HV: v3(-0.52, 0.66, 1.55), E: se };
+  })();
+  const armCast = (B, r, rings, rods, ball) => {
+    const { W, Z, T, M } = B, c = W / 2, { L, HV } = ARM;
+    const lit = (nx, ny, nz) => { const a = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), h = Math.max(0, nx * HV[0] + ny * HV[1] + nz * HV[2]); return 0.16 + 0.5 * a + 0.5 * Math.pow(h, 14); };
+    for (const o of rings) {
+      const n = o.n[2] < 0 ? o.n.map((q) => -q) : o.n, [nx, ny, nz] = n, u = v3(...vx(Math.abs(ny) > 0.9 ? [1, 0, 0] : [0, 1, 0], n)), w = vx(n, u), k1 = 1 - nz * nz, ro2 = o.ro * o.ro, ri2 = o.ri * o.ri, e = Math.ceil(o.ro + 2), face = lit(nx, ny, nz), num = o.tick || Math.round(TAU * o.ro / 3.3);
+      for (let j = Math.max(0, Math.floor(c - e)); j < Math.min(W, c + e); j++) for (let i = Math.max(0, Math.floor(c - e)); i < Math.min(W, c + e); i++) {
+        const x = i + 0.5 - c, y = c - j - 0.5, a = nx * x + ny * y, q = x * x + y * y; let z = -1e9, kind = 0, hh = 0;
+        if (nz > 0.02) { const zz = (o.h - a) / nz, p2 = q + zz * zz - o.h * o.h; if (p2 <= ro2 && p2 >= ri2) { z = zz; hh = o.h; } }
+        if (k1 > 1e-4) for (const [R2, sg, kd] of [[ro2, 1, 1], [ri2, -1, 2]]) { const D = a * nz * a * nz - k1 * (q - a * a - R2); if (D < 0) continue; const zz = (a * nz + sg * Math.sqrt(D)) / k1, h = a + nz * zz; if (Math.abs(h) <= o.h && zz > z) { z = zz; kind = kd; hh = h; } }
+        const id = j * W + i; if (z <= Z[id]) continue;
+        const px = x - hh * nx, py = y - hh * ny, pz = z - hh * nz, p = Math.sqrt(px * px + py * py + pz * pz) || 1, an = Math.atan2(px * w[0] + py * w[1] + pz * w[2], px * u[0] + py * u[1] + pz * u[2]), f = ((an / TAU * num) % 1 + 1) % 1, tk = Math.floor((an / TAU + 1) * num);
+        let t, m = o.m || 0; const sheen = (px * -0.62 + py * 0.78) / p;
+        if (kind === 0) { t = face + (sheen > 0 ? Math.pow(sheen, 4) * 0.34 : Math.pow(-sheen, 6) * 0.16); if (o.ro - p < 0.9) t += 0.2; else if (p - o.ri < 0.8) t -= 0.16; else if (f < 0.36 && (o.ro - p < (o.ro - o.ri) * 0.62 || tk % 6 === 0)) t -= 0.34; }
+        else { const s = kind === 1 ? 1 / p : -1 / p; t = lit(px * s, py * s, pz * s) + (kind === 2 ? 0.2 : 0) + (sheen > 0 ? Math.pow(sheen, 5) * 0.2 : 0); const hv = hh * (ny >= 0 ? 1 : -1); if (o.h - hv < 0.95) t += 0.2; else if (hv + o.h < 0.9) t -= 0.18; else if (o.twin ? Math.abs(hh) < o.h * 0.3 : f < 0.4) t -= 0.36; }
+        if (!m && o.rust && N(an * 5 + o.ro, hh * 0.3 + p * 0.12, 7) > 0.7 && t < 0.52) m = 2;
+        Z[id] = z; T[id] = t; M[id] = m;
+      }
+    }
+    for (const o of rods) {
+      const [sx, sy, sz] = o.s, k1 = 1 - sz * sz; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+        const x = i + 0.5 - c, y = c - j - 0.5, a = x * sx + y * sy, D = a * sz * a * sz - k1 * (x * x + y * y - a * a - o.q * o.q); if (D < 0 || k1 < 1e-4) continue;
+        const z = (a * sz + Math.sqrt(D)) / k1, l = a + sz * z, id = j * W + i, al = Math.abs(l); if (al < o.l0 || al > o.l1 || z <= Z[id]) continue;
+        let t = lit((x - l * sx) / o.q, (y - l * sy) / o.q, (z - l * sz) / o.q); if (o.band && (al > o.l1 - 1.6 || Math.abs(al - o.l1 * 0.5) < 0.8)) t += 0.22; Z[id] = z; T[id] = t; M[id] = o.m || 0;
+      }
+    }
+    if (ball) for (let j = Math.floor(c - ball); j < c + ball; j++) for (let i = Math.floor(c - ball); i < c + ball; i++) { const x = i + 0.5 - c, y = c - j - 0.5, q = ball * ball - x * x - y * y; if (q < 0) continue; const z = Math.sqrt(q), id = j * W + i; if (z > Z[id]) { Z[id] = z; T[id] = 0.62 + 0.5 * lit(x / ball, y / ball, z / ball); M[id] = 3; } }
+  };
+  const TAU = Math.PI * 2, ARMS = {}, PEARL = ['#c87c34', '#f0b850', '#ffe08c', '#fff4c4', '#ffffff'], rgb = (c) => { const q = parseInt(c.slice(1), 16); return ((255 << 24) | ((q & 255) << 16) | (q & 0xff00) | (q >> 16)) >>> 0; };
+  const ARMP = [GILT, SILV, PATIN, PEARL].map((p) => p.map(rgb));
+  // 渾天儀的環（不含座子），回傳一張小畫布，中心在正中間。r 一樣的共用同一張，要留著就自己複製
+  const armil = (r, phi) => {
+    let q = ARMS[r];
+    if (!q) {
+      const W = 2 * Math.ceil(r * 1.12 + 3), B = { W, Z: new Float32Array(W * W).fill(-1e8), T: new Float32Array(W * W), M: new Uint8Array(W * W) }, w = (k, m) => Math.max(m, r * k);
+      armCast(B, r, [
+        { n: ARM.up, ro: r * 1.1, ri: r * 1.1 - w(0.12, 2.2), h: w(0.045, 1.1), rust: 1 },
+        { n: ARM.mer, ro: r, ri: r - w(0.1, 2), h: w(0.058, 1.1), twin: r > 24, rust: 1 },
+        { n: ARM.pole, ro: r * 0.9, ri: r * 0.9 - w(0.066, 1.5), h: w(0.034, 0.8), rust: 1 }], [{ s: ARM.pole, q: w(0.032, 0.8), l0: r * 0.68, l1: r * 1.05 }], 0);
+      const cv = PX.canvas(W, W); q = ARMS[r] = { W, B, cv, w, Z: new Float32Array(W * W), T: new Float32Array(W * W), M: new Uint8Array(W * W), g: cv.getContext('2d') }; q.im = q.g.createImageData(W, W); q.u = new Uint32Array(q.im.data.buffer);
+    }
+    if (q.phi === phi) return q.cv; q.phi = phi;
+    const { W, w, Z, T, M, u } = q; Z.set(q.B.Z); T.set(q.B.T); M.set(q.B.M);
+    const spin = (a) => vm(ARM.mer, Math.cos(a), ARM.b, Math.sin(a)), ecl = vm(ARM.pole, 0.915, spin(phi), 0.404), n4 = spin(0.95 - phi), tube = v3(...vm(vx(n4, ARM.pole), 0.86, ARM.pole, 0.5));
+    armCast({ W, Z, T, M }, r, [
+      { n: ecl, ro: r * 0.8, ri: r * 0.8 - w(0.07, 1.5), h: w(0.032, 0.8), m: 1 },
+      { n: n4, ro: r * 0.68, ri: r * 0.68 - w(0.075, 1.5), h: w(0.05, 0.9), twin: r > 24 }], [{ s: tube, q: w(0.042, 0.8), l0: 0, l1: r * 0.62, band: r > 24 }], w(0.1, 2.2));
+    u.fill(0);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i;
+      if (Z[k] < -1e7) { if ((i && Z[k - 1] > -1e7) || (i < W - 1 && Z[k + 1] > -1e7) || (j && Z[k - W] > -1e7) || (j < W - 1 && Z[k + W] > -1e7)) u[k] = 0x9c180a0a; continue; }
+      let t = T[k]; const z = Z[k]; if (i > 1 && j > 1 && (Z[k - W - 1] > z + 2.4 || Z[k - 2 * W - 2] > z + 3.4)) t -= 0.2; else if (i && j && i < W - 1 && j < W - 1 && (Z[k + 1] > z + 2.4 || Z[k + W] > z + 2.4 || Z[k - 1] > z + 2.4)) t -= 0.12;
+      const p = ARMP[M[k]]; u[k] = p[cl(Math.floor(t * p.length + (BAY[(j & 3) * 4 + (i & 3)] / 16 - 0.47) * 0.8), 0, p.length - 1)];
+    }
+    q.g.putImageData(q.im, 0, 0); return q.cv;
+  };
+  P.armil = (g, cx, cy, r, phi = 0.6) => { const c = armil(r, phi); g.drawImage(c, R0(cx - c.width / 2), R0(cy - c.height / 2)); };
+  // 渾天儀的銅座：兩條龍盤在前面的角上、用頭頂住地平圈，中間一朵雲托著子午圈，底下是刻回紋的銅臺。(cx, cy) 跟環一樣，foot 是銅臺前緣踩在石頭上的高度
+  //   back 是環後面的兩根銅柱，其餘的畫在環的前面
+  const BRONZE = ['#130e1c', '#291d28', '#48332c', '#6c4c32', '#967042', '#c69c58', '#f0d490'];
+  const DHEAD = ['..6...................', '..56....6.............', '...55...56............', '6...554..554....55....', '56...5555445544..665..', '.55.44555554455545565.', '..5444545e2544444455..', '6..43444222444433333..', '.5.44333444433322111..', '..544333332110606060..', '6..43332210000000.....', '.54.43332206060600....', '...5.4333444433321....', '..5...44333332211.....', '.......43..32.........', '........4....3........'];
+  const seat = (g, cx, cy, r, foot, back) => {
+    const k = r / 40, rim = cy + r * 1.1 * ARM.E * 0.74 + r * 0.045 + 1;
+    if (back) { const pal = BRONZE.map((c) => P.mix(c, '#1c1646', 0.4)), y1 = foot - 12 * k, y0 = cy - r * 0.2; for (const s of [-1, 1]) for (let y = R0(y0); y < y1; y++) { const u = (y - y0) / (y1 - y0), w = (1.6 + 1.6 * Math.pow(Math.abs(u - 0.5) * 2, 3)) * k, x0 = cx + s * (25 + 2 * u) * k; for (let x = R0(x0 - w); x <= x0 + w; x++) dot(g, x, y, pick(pal, 0.5 - (x - x0) / (w + 0.5) * 0.3 + ((y % 6) < 1 ? 0.2 : 0), x, y)); } return; }
+    const dragon = (s) => {
+      const Hh = foot - 5 * k - rim, X = (a) => cx + s * (31 + a) * k, Y = (b) => foot - 5 * k - Hh * b, K = [[-17, 0.05], [-6, -0.02], [6, 0.06], [10, 0.22], [3, 0.38], [-6, 0.5], [-6, 0.66], [0, 0.78]], pts = [];
+      for (let i = 0; i + 1 < K.length; i++) { const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], e = K[Math.min(K.length - 1, i + 2)]; for (let j = 0; j < 6; j++) { const u = j / 6, h = (n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - e[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + e[n]) * u * u * u); pts.push([X(h(0)), Y(h(1))]); } }
+      const R = (u) => 4 * k * (0.22 + 0.78 * Math.min(1, u * 2.2)) * (u > 0.8 ? 1 - (u - 0.8) * 0.8 : 1);
+      // 背鰭，再疊上身體：一片一片的鱗，肚子那一邊是橫紋
+      for (let i = 6; i + 1 < pts.length; i += 2) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / l * s, ny = -(bx - ax) / l * s, q = R(i / pts.length); for (let j = 0; j < 3; j++) dot(g, R0(ax - nx * (q + j * 0.8) - 0.5), R0(ay - ny * (q + j * 0.8) - 0.5), GILT[j ? 4 : 2]); }
+      P.tube(g, pts, R, (t, u, v, x, y, l) => { const j = Math.floor(l / 2.2), q = l / 2.2 - j, a = ((v * 1.9 + (j & 1) * 0.5 + 8) % 1) - 0.5; return pick(GILT, t * 0.82 + (v * s > 0.5 ? (j & 1 ? 0.14 : -0.16) : q < 0.3 + Math.abs(a) * 0.5 ? -0.24 : 0.05), x, y); });
+      if (r < 30) { rr(g, X(0) - 3, Y(0.94), 6, 4, GILT[4]); rr(g, X(0) - 3, Y(0.94), 6, 1, GILT[6]); return; }
+      DHEAD.forEach((q, j) => { for (let i = 0; i < q.length; i++) { const c = q[i]; if (c === '.') continue; dot(g, R0(X(1) + s * (i - 9)), R0(Y(1.02) + j), c === 'e' ? '#b8321e' : GILT[cl(+c - (s > 0 && i > 8 && +c > 2 ? 1 : 0), 0, 6)]); } });
+    };
+    // 銅臺：上面看得到一點，正面一圈回紋，底下四隻腳
+    const hw = 47 * k, y1 = foot - 7 * k, y0 = foot - 14 * k, FR = ['####.', '...#.', '##.#.', '#..#.'], fh = R0(6 * k);
+    for (let y = R0(y0); y < y1; y++) { const u = (y - y0) / (y1 - y0), w = hw * (0.77 + 0.23 * u); for (let x = R0(cx - w); x <= cx + w; x++) { const a = (x - cx) / w, e = Math.min(u, (1 - Math.abs(a)) * 7), v = N(x * 0.14, y * 0.5, 3); dot(g, x, y, e < 0.16 ? pick(GILT, 0.7 - a * 0.16, x, y) : v > 0.68 ? pick(PATIN, 0.44 - a * 0.1, x, y) : pick(BRONZE, 0.5 - a * 0.14 + (v - 0.5) * 0.34 - (e < 0.34 ? 0.2 : 0), x, y)); } }
+    for (let j = 0; j <= fh; j++) for (let x = R0(cx - hw); x <= cx + hw; x++) { const a = (x - cx) / hw, y = R0(y1) + j, i = Math.abs(x - cx) | 0; if (j === 0 || j === fh - 1) { dot(g, x, y, pick(GILT, (j ? 0.5 : 0.76) - a * 0.16, x, y)); continue; } let t = j === fh ? 0.1 : 0.4 - a * 0.14 + (N(x * 0.12, y * 0.3, 5) - 0.5) * 0.2; const f = r > 30 && j < fh - 1 && FR[(j - 1) & 3][i % 5] === '#'; dot(g, x, y, f ? pick(GILT, t + 0.12, x, y) : N(x * 0.13, y * 0.4, 8) > 0.66 ? pick(PATIN, t - 0.1, x, y) : pick(BRONZE, t - (r > 30 ? 0.16 : 0), x, y)); }
+    for (const a of [-1, -0.36, 0.36, 1]) for (let j = 0; j < 4 * k; j++) { const w = (j < 2 ? 5 : 4 - j * 0.4) * k, x0 = cx + a * (hw - 3 * k); for (let x = R0(x0 - w); x <= x0 + w; x++) dot(g, x, R0(foot - 2 * k + j), pick(BRONZE, 0.74 - (x - x0) / w * 0.3 - j * 0.09, x, R0(foot + j))); }
+    // 雲柱：一朵一朵往上疊的雲頭
+    { const yb = foot - 8 * k, yt = cy + r * 0.97, puff = (x0, y, q, d) => { for (let b = -Math.ceil(q); b <= q; b++) for (let a = -Math.ceil(q); a <= q; a++) { const e = Math.hypot(a, b * 1.15) / q; if (e > 1) continue; const th = Math.atan2(b, a), sp = (e * 2.2 + th / TAU + 4) % 1; dot(g, R0(x0 + a), R0(y + b), pick(GILT, 0.5 - (a * 0.5 + b * 0.8) / q * 0.3 + d + (sp < 0.3 && q > 3 ? -0.22 : 0), R0(x0 + a), R0(y + b))); } };
+      for (const [a, b, q, d] of [[-8, 0.5, 4.6, -0.08], [8, 0.5, 4.6, -0.14], [-4.5, 0.12, 4.4, 0], [4.5, 0.12, 4.4, -0.06], [-13, 0.86, 3.8, 0], [13, 0.86, 3.8, -0.08], [0, 0.56, 5, 0.04]]) puff(cx + a * k, yt + (yb - yt) * b, q * k, d); }
+    for (const s of [-1, 1]) dragon(s);
+  };
+  // 外面描一圈深色的邊，疊在後面的東西上才分得開
+  const edged = (paint, c = [16, 8, 24], a = 170) => { const q = PX.canvas(320, 180), g = q.getContext('2d'); paint(g); const im = g.getImageData(0, 0, 320, 180), d = im.data, on = new Uint8Array(57600); for (let i = 0; i < 57600; i++) on[i] = d[i * 4 + 3] > 200 ? 1 : 0; for (let i = 0; i < 57600; i++) { if (on[i]) continue; const x = i % 320; if ((x && on[i - 1]) || (x < 319 && on[i + 1]) || (i >= 320 && on[i - 320]) || (i < 57280 && on[i + 320])) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = a; } } g.putImageData(im, 0, 0); return q; };
+  // 把一整座渾天儀（環＋銅座）擺進背景，並記住後面的樣子；會動的那一層用 armilTurn(g, id, 轉到哪裡, 夾在中間要畫的東西) 貼回去再轉。foot 不給就是懸在半空、沒有座子
+  //   貼回去的只有環那一塊方形，所以背景裡會蓋到環的東西要在 armilSet 之前畫好；中間要畫的東西（流星）會在環的後面
+  const SET = {};
+  P.armilSet = (g, id, cx, cy, r, o = {}) => {
+    const q = SET[id] = { cx, cy, r, back: PX.canvas(320, 180), front: null, ok: false }; if (o.foot) g.drawImage(edged((c) => seat(c, cx, cy, r, o.foot, true), [16, 10, 40], 120), 0, 0);
+    q.back.getContext('2d').drawImage(g.canvas, 0, 0); if (o.foot) q.front = edged((c) => seat(c, cx, cy, r, o.foot, false)); P.armil(g, cx, cy, r); if (q.front) g.drawImage(q.front, 0, 0);
+  };
+  P.armilTurn = (g, id, a, between) => {
+    const q = SET[id]; if (!q) return; if (!q.ok) { q.ok = true; if (Explore.bg[id]) ArtBg.polish(q.back, id); }   // 背景畫好以後會蓋一層暗角，這裡跟著蓋才接得起來
+    const e = Math.ceil(q.r * 1.12 + 4), x = q.cx - e, y = Math.max(0, q.cy - e), h = Math.min(180, q.cy + e) - y; g.drawImage(q.back, x, y, e * 2, h, x, y, e * 2, h); if (between) between();
+    P.armil(g, q.cx, q.cy, q.r, Math.round((0.6 + a) * 60) / 60); if (q.front) g.drawImage(q.front, 0, 0);
+  };
+  // ---- 摘星台的圓形高台 ----
+  // 照真的遠近算的一塊圓石台：地平線 y=88，圓心在 (cx, 143.8)，後緣 y=124，前緣在畫面外面。u 往右、v 往人這邊，都以半徑為 1；s 是墊高多少（1 貼地）
+  const TER = { hz: 88, zc: 1 / 55.8, R: 1 / 36 - 1 / 55.8, k: 345 * (1 / 36 - 1 / 55.8) };
+  const terAt = (cx, u, v, s = 1) => { const q = 1 / (TER.zc - v * TER.R); return [cx + u * TER.k * q, TER.hz + s * q, q]; };
+  const terUV = (cx, x, y, s = 1) => { const Z = s / (y + 0.5 - TER.hz); return [(x + 0.5 - cx) * Z / TER.k, (TER.zc - Z) / TER.R]; };
+  // 圓邊在第 x 欄的位置（far 後緣，不然是前緣），回傳離地平線幾格
+  const terRim = (cx, x, rho, far) => { const q = (x + 0.5 - cx) / 345, a = 1 + q * q, r = rho * TER.R, D = TER.zc * TER.zc - a * (TER.zc * TER.zc - r * r); return D < 0 ? null : a / (TER.zc + (far ? 1 : -1) * Math.sqrt(D)); };
+  // 二十八宿的寬窄（古度），台面上的分界線照這個排
+  const LODGE = (() => { const w = [12, 9, 16, 5, 6, 18, 11, 25, 7, 11, 9, 16, 17, 9, 16, 12, 15, 11, 17, 11, 34, 16, 7, 18, 18, 17], n = w.reduce((a, b) => a + b, 0); let q = 0; return w.map((v) => (q += v) / n); })();
+  const DIPPER = [[-0.2, 0.42], [-0.125, 0.485], [-0.052, 0.468], [0.022, 0.5], [0.05, 0.6], [0.2, 0.575], [0.178, 0.46]];
+  // 台面：外圈白玉、裡面青石鋪成星圖——內規、赤道、外規三個同心圓，一圈偏一點的黃道，二十八宿的分界，鑲金的星官；渾天儀前面是北斗七星。回傳那些星在畫面上的位置
+  P.starTerrace = (g, cx, o = {}) => {
+    const { seed = 7, jade = '#bab5d8', slate = '#605d9a', glow = '#ffdf9c' } = o, J = ramp(jade), B = ramp(slate, 1.1), W = 321, y0 = 123, n = 58, rho = new Float32Array(W * n), th = new Float32Array(W * n), ec = new Float32Array(W * n);
+    for (let j = 0; j < n; j++) for (let x = 0; x < W; x++) { const [u, v] = terUV(cx, x, y0 + j), i = j * W + x; rho[i] = Math.hypot(u, v); th[i] = (Math.atan2(u, v) / TAU + 1) % 1; ec[i] = Math.hypot(u - 0.1, v + 0.13); }
+    const RING = [0.42, 0.54, 0.66, 0.78, 0.9, 0.935], CUT = [10, 30, 36, 44, 52, 1, 60], ringOf = (r) => { let q = 0; while (q < 6 && r > RING[q]) q++; return q; }, lod = (a) => { let q = 0; while (a > LODGE[q]) q++; return q; };
+    const GI = ['#3a2838', '#6e4c3a', '#a87c40', '#dcb258', '#fff0b4'];
+    for (let j = 0; j < n - 1; j++) for (let x = 0; x < 320; x++) {
+      const i = j * W + x, y = y0 + j, r = rho[i]; if (r > 1) continue; const rr2 = [rho[i + 1], rho[i + W]], q = ringOf(r), a = th[i], slab = Math.floor(a * CUT[q] + (q & 1) * 0.5), wrap = (b) => (Math.abs(b - a) > 0.5 ? a : b), hit = (R) => rr2.some((b) => (b - R) * (r - R) <= 0);
+      const near = cl((y - 128) / 46, 0, 1), v = (N(x * 0.055, y * 0.2, seed) - 0.5) * 0.34 + (H(x, y, seed) - 0.5) * 0.1 + (H(q, slab, seed) - 0.5) * 0.2;
+      const joint = ringOf(rr2[0]) !== q || ringOf(rr2[1]) !== q || Math.floor(wrap(th[i + 1]) * CUT[q] + (q & 1) * 0.5) !== slab || Math.floor(wrap(th[i + W]) * CUT[q] + (q & 1) * 0.5) !== slab;
+      const sheen = Math.max(0, N(x * 0.014, y * 0.17, seed + 3) - 0.6) * 0.7;   // 磨亮的石頭上那幾道天光
+      let col;
+      if (q === 5) col = pick(GI, 0.5 + v * 0.7 - (Math.floor(a * 180) & 1 ? 0.24 : -0.12), x, y);          // 最外面一圈刻度
+      else if (q === 6) col = pick(J, 0.66 + v * 0.8 - (joint ? 0.3 : 0) + sheen * 0.6 + (r > 0.985 ? 0.2 : 0) - near * 0.06, x, y);
+      else {
+        col = pick(B, 0.6 + v - (joint ? 0.26 : 0) + sheen - near * 0.12, x, y);
+        const line = hit(0.42) || hit(0.66) ? 0.2 : (ec[i + 1] - 0.6) * (ec[i] - 0.6) <= 0 || (ec[i + W] - 0.6) * (ec[i] - 0.6) <= 0 ? 0.06 : r > 0.42 && (lod(wrap(th[i + 1])) !== lod(a) || lod(wrap(th[i + W])) !== lod(a)) ? -0.1 : null;
+        if (line !== null && N(x * 0.3, y * 0.6, seed + 6) > 0.22) col = pick(GI, 0.52 + line + v * 0.6 + sheen, x, y);
+      }
+      const w = cl(1 - (r - 0.3) / 0.36, 0, 1) * 0.34; if (w > 0) col = P.mix(col, glow, Math.floor(w * 8 + BAY[(y & 3) * 4 + (x & 3)] / 16) / 8 * 0.62);   // 星珠照下來的光
+      dot(g, x, y, col);
+    }
+    // 星官：一小群一小群的星，用細金線連起來
+    const dots = [], join = (a, b, c) => { const m = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))); for (let k = 1; k < m; k++) { const x = R0(a[0] + (b[0] - a[0]) * k / m), y = R0(a[1] + (b[1] - a[1]) * k / m); if (H(x, y, 3) > 0.14) dot(g, x, y, c); } };
+    const star = (p, big) => { const x = R0(p[0]), y = R0(p[1]); if (y < 127 || y > 178 || x < 1 || x > 318) return; const f = p[2] > 58; if (big) { rr(g, x - 3, y, 7, 1, '#8a6238'); rr(g, x - 2, y - 1, 5, 3, '#8a6238'); rr(g, x - 2, y, 5, 1, '#f6d880'); rr(g, x - 1, y - 1, 3, 3, '#f6d880'); rr(g, x - 1, y, 3, 1, '#fffbe6'); } else if (f) { rr(g, x - 1, y, 3, 1, '#e4bc68'); dot(g, x, y, '#fff6d4'); dot(g, x, y - 1, '#b88c48'); } else dot(g, x, y, '#ffe8a8'); dots.push([x, y, big ? 2 : f ? 1 : 0]); };
+    for (let k = 0; k < 26; k += 1) {
+      if (H(k, 9, seed) < 0.4) continue; const a0 = k ? LODGE[k - 1] : 0, a1 = LODGE[k], m = a1 - a0 > 0.03 ? 4 + Math.floor(H(k, 1, seed) * 3) : 3, pts = []; let r = 0.48 + H(k, 2, seed) * 0.12;
+      for (let j = 0; j < m; j++) { const a = (a0 + (a1 - a0) * (0.16 + 0.68 * H(k, j + 3, seed))) * TAU, u = Math.sin(a) * r, v = Math.cos(a) * r; if (!(v > 0.3 && Math.abs(u) < 0.34)) pts.push(terAt(cx, u, v)); r += 0.05 + H(k, j + 11, seed) * 0.09; if (r > 0.87) break; }
+      for (let j = 0; j + 1 < pts.length; j++) join(pts[j], pts[j + 1], '#9a86a0'); for (const q of pts) star(q);
+    }
+    if (o.dipper !== false) { const pts = DIPPER.map(([u, v]) => terAt(cx, u, v)); for (let j = 0; j < 6; j++) join(pts[j], pts[j + 1], '#e8c478'); join(pts[6], pts[3], '#e8c478'); for (const q of pts) star(q, true); }
+    return dots;
+  };
+  // 白玉欄杆的一直條（x 那一欄、b 腳在哪裡、h 多高、f 在兩根望柱之間的哪裡 0～1）和一根望柱；圓台、石階、棧道的欄杆都用這兩個拼
+  const railStrip = (g, x, b, h, f, pal, seed) => {
+    const e = Math.min(f, 1 - f), m = N(x * 0.21, 3, seed), bar = R0(h * 0.5), cloud = Math.abs(f - 0.5);
+    for (let k = 0; k < h; k++) {
+      let t = -9; if (k === h - 1) t = 0.96; else if (k === h - 2) t = 0.64; else if (k === h - 3) t = 0.24; else if (k < 2) t = k ? 0.68 : 0.2;
+      else if (k === bar) t = 0.9; else if (k < bar) { const z = (k - 1.5) / (bar - 2); t = e < 0.2 || k === bar - 1 ? (e < 0.2 && e > 0.16 ? 0.26 : 0.56) : 0.36; if (h > 14 && e >= 0.2 && k < bar - 1) { const w = Math.hypot(cloud * 3.4, (z - 0.5) * 1.5); t = w < 0.34 ? 0.84 : w < 0.62 ? 0.3 : w < 0.86 ? 0.7 : 0.4; } }
+      else if (cloud < 0.075 || Math.abs(e - 0.25) < 0.04) t = f < 0.5 ? 0.8 : 0.42;
+      if (t > -1) dot(g, x, b - k, pick(pal, t + (m - 0.5) * 0.22 + (N(x * 0.3, k * 0.5, seed + 1) - 0.5) * 0.14, x, b - k));
+    }
+  };
+  const railPost = (g, x, y, h, pal, seed) => {
+    const w = R0(h * 0.32) + 1, x0 = R0(x - w / 2), b = R0(y), hd = Math.max(3, R0(h * 0.36)); P.post(g, x0, b - h - 2, b + 2, w, pal, { seed, flat: true }); rr(g, x0 - 1, b - h - 3, w + 2, 1, pal[4]); rr(g, x0 - 1, b - h - 2, w + 2, 1, pal[1]);
+    for (let k = 0; k < hd; k++) { const z = k / (hd - 1), q = R0(w * (z < 0.2 ? 0.7 : z < 0.75 ? 1 : 0.6) + 0.4); for (let j = 0; j < q; j++) dot(g, x0 + R0((w - q) / 2) + j, b - h - 4 - k, pick(pal, 0.86 - j / q * 0.56 + (k & 1 ? -0.12 : 0.06), x0 + j, b - k)); }
+  };
+  // 一段斜的白玉欄杆：a、b 是兩頭 [x, 腳的 y, 多高]，n 格；遠的那一頭矮、近的高，望柱的間隔也跟著變寬。回傳每一根望柱 [x, y, 高]，由遠到近
+  P.slopeRail = (g, a, b, n, c = '#c4c0de', seed = 6) => {
+    const pal = ramp(c), r = b[2] / a[2], at = (u) => { const w = u / (u + (1 - u) * r); return a.map((q, i) => q + (b[i] - q) * w); }, m = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 3), far = a[2] <= b[2]; let lx = 999;
+    for (let i = 0; i <= m; i++) { const u = far ? i / m : 1 - i / m, [x, y, h] = at(u), X = Math.floor(x), f = u * n; if (X !== lx && X >= 0 && X < 320) railStrip(g, X, R0(y), R0(h), f - Math.floor(f), pal, seed); lx = X; }
+    const out = []; for (let i = 0; i <= n; i++) { const [x, y, h] = at((far ? i : n - i) / n); out.push([R0(x), R0(y), R0(h)]); if (x > -5 && x < 325) railPost(g, x, y, R0(h), pal, seed + i * 7); } return out;
+  };
+  // 沿著圓台邊的白玉欄杆：越靠近人越高。從正後方往兩邊畫，畫到 o.to 那個角度為止（弧度，預設到圓台的左右兩側）
+  P.arcRail = (g, cx, c = '#c4c0de', o = {}) => {
+    const { rho = 0.965, n = 46, seed = 4, to = 1.64 } = o, pal = ramp(c), post = (i, d) => { const a = i / n * TAU, [x, y, q] = terAt(cx, d * Math.sin(a) * rho, -Math.cos(a) * rho); if (x > -4 && x < 324) railPost(g, x, y, R0(q * 0.36), pal, i + 50); };
+    for (const d of [-1, 1]) { let lx = 999, li = 0; for (let a = 0; a < to; a += 0.002) { const [x, y, q] = terAt(cx, d * Math.sin(a) * rho, -Math.cos(a) * rho), X = Math.floor(x), f = a / TAU * n, i = Math.floor(f); if (i !== li) { li = i; post(i, d); lx = 999; } if (X === lx && a < 1.35) continue; lx = X; if (X >= 0 && X < 320) railStrip(g, X, R0(y), R0(q * 0.36), d > 0 ? f - i : 1 - f + i, pal, seed); } }
+    post(0, 1);
+  };
+  // 御道：嵌在石階正中間的一整塊斜石板，淺浮雕一條往上爬的龍，四周是雲頭，邊上留一道框；y0 上、y1 下、w0 w1 上下多寬。先排出每一格多高，再由左上打光
+  const DFACE = ['.3...........3.', '..3...2.2...3..', '..33.33433.33..', '.3.3344544333.3', '3.334455544333.', '.33401454104333', '..3444555444 3.'.replace(' ', '.'), '.33.445554433..', '3..34055504433.', '.33.3444443..33', '3..33.444.33..3', '....3..4..3....'], DCLOUD = ['..222...', '.2...22.', '2..2...2', '2.2.22.2', '2..2..2.', '.22..2..', '...22...'], DCLAW = ['3.3.3', '33333', '.333.', '..3..'];
+  P.royalRamp = (g, cx, y0, y1, w0, w1, c) => {
+    const pal = ramp(c), n = y1 - y0, W = w1 + 6, hm = new Float32Array(W * (n + 2)), m = W >> 1, half = (j) => (w0 + (w1 - w0) * j / n) / 2, put = (x, j, h) => { x = R0(x) + m; j = R0(j); if (x > 0 && x < W && j >= 0 && j < n && Math.abs(x - m + 0.5) < half(j) - 2) hm[j * W + x] = Math.max(hm[j * W + x], h); };
+    const ph = (j) => j * 0.155 - 0.9, body = (j) => Math.sin(ph(j)) * (half(j) - 6);
+    for (const [u, j] of [[-0.62, 19], [0.6, 23], [0.62, 36], [-0.62, 33], [-0.6, 47], [0.3, 48], [0.66, 12]]) DCLOUD.forEach((q, b) => { for (let i = 0; i < 8; i++) if (q[i] !== '.') put(u * half(j) + (u > 0 ? 4 - i : i - 4), j + b - 3, 0.9); });
+    for (let j = 10; j < n - 3; j += 0.2) { const r = 3.6 * Math.min(1, (n - 2 - j) / 11 + 0.24) * (0.8 + 0.2 * j / n), x = body(j), dx = body(j + 0.5) - body(j - 0.5), l = Math.hypot(dx, 1); for (let k = -r; k <= r; k += 0.4) put(x + k / l, j - k * dx / l * 0.8, 1.3 + 1.7 * Math.sqrt(1 - (k / r) ** 2) - ((Math.floor(j * l / 1.7) + (Math.abs(k) > r * 0.5 ? 1 : 0)) & 1 ? 1.1 : 0)); }
+    for (const [j, d] of [[20, 1], [31, -1], [41, 1]]) DCLAW.forEach((q, b) => { for (let i = 0; i < 5; i++) if (q[i] !== '.') put(body(j) + d * 7 + i - 2, j + b - 2, 1.6); });
+    DFACE.forEach((q, b) => { for (let i = 0; i < 15; i++) if (q[i] !== '.') { const x = R0(i - 7) + m, j = b + 3; if (Math.abs(x - m + 0.5) < half(j) - 1) hm[j * W + x] = 1 + +q[i] * 0.55; } });
+    for (let j = 0; j < n; j++) for (let i = 1; i < W - 1; i++) {
+      const x = cx - m + i, u = Math.abs(i - m + 0.5), hw = half(j); if (u > hw) continue; const y = y0 + j, a = j * W + i, h = hm[a], up = j ? hm[a - W] : h, lf = hm[a - 1], gr = (h - lf) * 0.6 + (h - up) * 0.7;
+      const back = Math.max(up, lf, j && i > 1 ? hm[a - W - 1] : h) - h, edge = Math.max(h - hm[a + 1], h - hm[a + W]); let t = (h > 0 ? 0.36 + h * 0.13 : 0.3) + cl(gr, -1.2, 1.2) * 0.2 - (back > 0.7 ? 0.24 : 0) - (edge > 0.7 ? 0.12 : 0) + (N(x * 0.2, y * 0.2, 3) - 0.5) * 0.12; if (hw - u < 1) t = i < m ? 0.96 : 0.16; else if (hw - u < 2) t = 0.66; else if (hw - u < 3) t = i < m ? 0.18 : 0.8; dot(g, x, y, pick(pal, t, x, y));
+    }
+  };
+  // 渾天儀腳下的白玉圓墩：上面一圈鑲金，側面一瓣一瓣的仰蓮
+  P.starPlinth = (g, cx, c = '#c6c1e2', o = {}) => {
+    const { rho = 0.35, s = 0.9, shade = 1 } = o, pal = ramp(c), hw = Math.ceil(rho * TER.k * 58);
+    g.save(); try { for (let y = 134; y < 163; y++) for (let x = cx - hw - 12; x < cx + hw + 14; x++) { const [u, v] = terUV(cx + 5, x, y - 2), q = Math.hypot(u, v) - rho; if (q < 0.06 && (0.06 - q) / 0.1 > BAY[(y & 3) * 4 + (x & 3)] / 16) { g.globalAlpha = 0.34 * shade; dot(g, x, y, '#0c0a26'); } } } finally { g.restore(); }
+    for (let x = cx - hw - 2; x <= cx + hw + 2; x++) {
+      const q = terRim(cx, x, rho, false); if (!q) continue; const y1 = R0(TER.hz + q), yt = R0(TER.hz + q * s), a = (x - cx) / hw, an = Math.asin(cl(a, -1, 1)) / Math.PI * 21, f = Math.abs(((an % 1) + 1) % 1 - 0.5) * 2;
+      for (let y = yt; y <= y1; y++) { const z = (y - yt) / Math.max(1, y1 - yt); let t = 0.6 - a * 0.26; if (y === yt) t += 0.32; else if (y === yt + 1) t -= 0.22; else if (y === y1) t -= 0.4; else t += f > 0.82 - (z - 0.5) * 0.3 ? -0.3 : f < 0.4 ? 0.12 - z * 0.2 : -0.04 - z * 0.16; dot(g, x, y, pick(pal, t + (N(x * 0.2, y * 0.4, 6) - 0.5) * 0.16, x, y)); }
+    }
+    for (let y = 126; y < 156; y++) for (let x = cx - hw - 2; x <= cx + hw + 2; x++) { const [u, v] = terUV(cx, x, y, s), r = Math.hypot(u, v); if (r > rho) continue; const e = r / rho, a = Math.atan2(u, v) / TAU * 16, jt = Math.abs(((a % 1) + 1) % 1 - 0.5) > 0.47 && e > 0.74; dot(g, x, y, e > 0.8 && e < 0.86 ? pick(['#6e4c3a', '#a87c40', '#dcb258', '#fff0b4'], 0.6 + (N(x * 0.2, y, 4) - 0.5) * 0.5 - a * 0.01, x, y) : pick(pal, 0.68 - u * 0.5 + (N(x * 0.09, y * 0.3, 8) - 0.5) * 0.3 + (e > 0.95 ? 0.2 : 0) - (jt ? 0.26 : 0), x, y)); }
+  };
+  // 天河岸的收邊：沿著 edge(x) 一道白玉石，每 27 格一條接縫；缺口（gap）露出碎掉的斷面。裡面的青石上嵌兩三個星官
+  P.starBank = (g, edge, gap, c = '#bab5d8') => {
+    const J = ramp(c), LINE = [[[20, 160], [38, 154], [60, 158], [76, 152]], [[120, 170], [142, 164], [150, 156], [172, 160], [184, 153]], [[262, 166], [280, 160], [300, 164], [312, 156]]];
+    for (let x = 0; x < 320; x++) { const y0 = Math.round(edge(x)), q = gap(x); for (let k = 0; k < (q ? 5 : 7); k++) { const y = y0 + k, v = (N(x * 0.09, y * 0.3, 3) - 0.5) * 0.3; if (q) { dot(g, x, y, k === 0 ? pick(J, 0.94 + v, x, y) : pick(J, 0.5 + v * 2 - k * 0.1 - (H(x >> 1, y, 5) > 0.7 ? 0.2 : 0), x, y)); continue; } const s = (x - 160) * (y - 88) / 56 + 700; dot(g, x, y, k === 0 ? pick(J, 0.96, x, y) : k === 6 ? pick(J, 0.12, x, y) : pick(J, 0.68 + v - (Math.abs(s % 27) < 1 ? 0.34 : 0) + (k === 1 ? 0.1 : 0), x, y)); } }
+    for (const L of LINE) { for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k < m; k++) if (H(k, i, 4) > 0.16) dot(g, R0(a[0] + (b[0] - a[0]) * k / m), R0(a[1] + (b[1] - a[1]) * k / m), '#b08a58'); } for (const [x, y] of L) { rr(g, x - 1, y, 3, 1, '#e4bc68'); dot(g, x, y, '#fff6d4'); dot(g, x, y - 1, '#b88c48'); } }
+  };
+  // 星光石燈：石燈籠的樣子跟 lampStone 一樣，燈室裡關著一點星光（藍白色的四芒星），光也是冷的。燈心在 y-18
+  P.lampStar = (g, x, y, c, o = {}) => {
+    P.ditherGlow(g, x, y - 18, o.r || 16, '#6c94f4', o.a || 0.3); P.lampStone(g, x, y, c, o); rr(g, x - 3, y - 20, 7, 4, '#16205a'); rr(g, x - 2, y - 20, 5, 4, '#3c5ec0'); rr(g, x - 2, y - 18, 5, 1, '#bcd8ff'); rr(g, x, y - 20, 1, 4, '#bcd8ff'); rr(g, x - 1, y - 19, 3, 2, '#e8f4ff'); dot(g, x, y - 19, '#ffffff'); dot(g, x, y - 18, '#ffffff');
+  };
+  // 掛在望柱頭上的星光小燈：銅框、六角的紗罩，裡面一點星光；(x, y) 是燈心
+  P.starCage = (g, x, y) => {
+    P.ditherGlow(g, x, y, 15, '#6c94f4', 0.34); rr(g, x - 2, y - 6, 5, 1, GILT[3]); rr(g, x - 3, y - 5, 7, 1, GILT[4]); rr(g, x - 4, y - 4, 9, 1, GILT[2]); rr(g, x, y - 8, 1, 2, GILT[4]);
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.abs(i) + Math.abs(j); dot(g, x + i, y + j, Math.abs(i) === 3 ? GILT[i < 0 ? 4 : 2] : d === 0 ? '#ffffff' : i === 0 || j === 0 ? '#dcecff' : d < 3 ? '#8cb4ff' : '#3c5ec0'); }
+    rr(g, x - 4, y + 4, 9, 1, GILT[4]); rr(g, x - 3, y + 5, 7, 1, GILT[2]); rr(g, x - 1, y + 6, 3, 2, GILT[1]);
+  };
+  // ---- 流霞仙島 ----
+  // 沙灘：shore(x) 是水邊那條線；底下一段是浪剛退下去的濕沙，照得出天上的霞光（mir 是倒影的亮色、glow(x) 哪裡特別亮），留著幾道泡沫印；再來是風吹出沙紋的乾沙
+  P.beach = (g, shore, c, o = {}) => {
+    const { wet = '#a86a7e', mir = ['#c88490', '#e6a49c', '#fac4b0', '#ffe4d0'], glow = () => 0, seed = 3, hz = 112, foam = '#fff4ee' } = o, pal = ramp(c, 0.8), W = ramp(wet, 0.8);
+    for (let x = 0; x < 320; x++) {
+      const s0 = shore(x), e = s0 + 9 + 4 * Math.sin(x * 0.034 + 1.2) + 3 * Math.sin(x * 0.089 + 4) + 2 * (N(x * 0.11, 3, seed) - 0.5), e2 = s0 + 4 + 2.4 * Math.sin(x * 0.047 + 3) + 1.4 * Math.sin(x * 0.12);
+      for (let y = Math.max(0, R0(s0)); y < 180; y++) {
+        const d = y - s0;
+        if (y < R0(e)) {
+          const k = d / (e - s0), ref = N(x * 0.016, y * 0.34, seed + 4) * 0.7 + N(x * 0.07, y * 0.8, seed + 5) * 0.3 + glow(x) * (0.5 - k * 0.3) - k * 0.24, v = ref - 0.36 + (BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.12;
+          dot(g, x, y, v > 0 ? mir[cl(Math.floor(v * 9), 0, 3)] : pick(W, 0.62 + v * 1.5 + k * 0.3, x, y)); continue;
+        }
+        const kk = (y - hz) / (180 - hz), z = 30 / kk, wx = (x - 160) / kk, p = z * 0.2 + N(wx * 0.013, z * 0.05, seed) * 4 + N(wx * 0.05, z * 0.13, seed + 1) * 0.9, f = p - Math.floor(p), am = 0.4 + 0.9 * N(wx * 0.012, z * 0.03, seed + 8);   // 風吹出來的沙紋，有的地方深有的地方平
+        let t = 0.56 + (f < 0.2 ? 0.17 : f < 0.45 ? 0.06 : f > 0.8 ? -0.2 : -0.04) * am + (N(wx * 0.03, z * 0.08, seed + 2) - 0.5) * 0.36 + (H(x, y, seed + 3) - 0.5) * 0.08 - (y - e < 2 ? 0.26 : y - e < 6 ? 0.1 : 0) - Math.max(0, y - 160) * 0.004;
+        const q = H(x, y, seed + 6); if (q > 0.996) t = 0.98; else if (q < 0.004) t = 0.06; dot(g, x, y, pick(pal, cl(t, 0, 0.99), x, y));
+      }
+      // 泡沫：水邊一道厚的、裡面一道碎的，濕沙最外緣再一道快乾掉的
+      const n = N(x * 0.24, 1, seed + 9); rr(g, x, s0 - 1, 1, n > 0.42 ? 2 : 1, foam); if (n > 0.6) dot(g, x, R0(s0) + 1, '#e8c0c4'); if (H(x >> 1, 4, seed) > 0.4) dot(g, x, R0(e2), foam); if (H(x >> 1, 5, seed) > 0.72) dot(g, x, R0(e2) + 1, '#f0ccc8'); if (H(x >> 1, 6, seed) > 0.55) dot(g, x, R0(e) - 1, '#f0ccc0');
+    }
+  };
+  // 霞光巨貝：比水缸還大的一隻閉著的貝殼（像硨磲），上下兩片都是一道一道厚厚的稜，波浪一樣的殼口對在一起，留了一條縫，粉色的光從縫裡漏出來。x 中心、y 埋在沙裡的底、r 半寬
+  P.giantShell = (g, x, y, r, o = {}) => {
+    const { n = 5, lip = ['#b03c74', '#ffffff', '#ffb0d8', '#d85c94'], sand = ['#a87868', '#c89684', '#e0b096'] } = o, h1 = r * 0.84, h2 = r * 0.52, ym = R0(y - h2), C = ['#4a2038', '#7c3c5c', '#b0627e', '#da90a2', '#f2bcbc', '#fcdcd0', '#fff8ee'];
+    const fold = (q) => Math.cos(((q + 1) / 2 * n - 0.5) * TAU);   // 1 是稜的正中間、-1 是兩條稜中間的溝
+    P.shadow(g, x + 4, y + 1, r + 6, 5, 0.42, '#4a2040'); P.ditherGlow(g, x, ym, R0(r * 1.7), '#ff9cc4', 0.3);
+    for (let j = -Math.ceil(h1) - 3; j <= h2 + 1; j++) for (let i = -r; i < r; i++) {
+      const u = (i + 0.5) / r, e = Math.pow(Math.abs(u), 4), lp = fold(u) * 3 * (1 - e) - 1 + e * 2, gap = 3.6 * (1 - e * 1.1), up = j < lp;
+      if (!up && j < lp + gap) { const k = (j - lp) / gap; dot(g, x + i, ym + j, lip[k < 0.28 ? 0 : k < 0.56 ? 1 : k < 0.84 ? 2 : 3]); continue; }
+      const d = up ? lp - j : j - lp - gap, H1 = up ? h1 + lp : h2 - lp - gap + 1, v = d / H1; if (v > 1) continue;
+      const w = up ? Math.sqrt(1 - Math.pow(v, 1.9)) * (1 - v * 0.1) : 1 - 0.3 * v * v; if (Math.abs(u) > w) continue;
+      const q = cl(u / w, -1, 1), ph = (q + 1) / 2 * n, f = ph - Math.floor(ph) - 0.5, gro = 0.5 - Math.abs(f), ring = Math.abs(((v * (up ? 4.4 : 2.6) + fold(q) * 0.16 * (1 - v)) % 1 + 1) % 1 - 0.5) > 0.4;
+      if (d < 1.2) { dot(g, x + i, ym + j, C[up ? 6 : 5]); continue; }
+      let t = (up ? 0.68 - v * 0.34 : 0.48 - v * 0.2) - Math.sin(f * TAU) * 0.17 - q * 0.13 - (gro < 0.1 ? 0.26 : gro < 0.18 ? 0.1 : 0) - (ring ? 0.13 : 0) + (N((x + i) * 0.2, (ym + j) * 0.3, 4) - 0.5) * 0.12 - (w - Math.abs(u) < 0.05 ? 0.16 : 0);
+      if (!up && j > h2 - 3 + (N((x + i) * 0.22, 2, 5) - 0.5) * 5 - e * 4) { dot(g, x + i, ym + j, sand[cl(Math.floor(1.9 - u * 1.3 + (H(x + i, j, 3) - 0.5)), 0, 2)]); continue; }
+      dot(g, x + i, ym + j, pick(C, t, x + i, ym + j));
+    }
+    g.save(); try { g.globalAlpha = 0.55; for (let i = -r - 8; i < r + 8; i++) { const e = 1 - Math.abs(i) / (r + 8); for (let j = 0; j < 6; j++) if (e * (1 - j / 6) * 1.5 > BAY[((y + j) & 3) * 4 + ((x + i) & 3)] / 16 + 0.3) dot(g, x + i, y + 1 + j, '#ffbcd0'); } } finally { g.restore(); }   // 落在沙上的光
+  };
+  // 沙灘上的小東西：star 海星、fan 扇貝、conch 海螺、crab 小螃蟹
+  const SEAGIFT = {
+    star: ['.....a.....', '....abc....', '....abc....', 'aaabbbcccc.', '.abbdbbcc..', '..abbbbc...', '..abbbcc...', '.abbccbcc..', '.abc...bc..', '.b......c..'], fan: ['...aa...', '..abbc..', '.abacbc.', 'ababcbcc', 'abacbcbc', '.bacbcc.', '..cbcc..', '..dbbd..'],
+    conch: ['......a...', '.....abc..', '....abbc..', '...aabbcc.', '..abbbccc.', '.abbeebcc.', 'abbeeedcc.', 'abbeedccc.', '.abbedcc..', '..abccc...', '...cc.....'], crab: ['c.......c', 'cb.....bc', '.b.d.d.b.', '..bbbbb..', '.baabbbc.', 'b.bbbbb.c', '.c.c.c.c.']
+  };
+  P.seaGift = (g, kind, x, y, pal, flip) => { const r = SEAGIFT[kind]; rr(g, x + 1, y + r.length - 1, r[0].length - 1, 1, 'rgba(80,36,60,0.35)'); P.rows(g, x, y, r, pal, flip); };
+  // 沖上岸的漂流木：一根彎彎的、泡白了的木頭，斷枝往上翹；pts 從粗的那一頭開始
+  P.driftwood = (g, pts, w, c = '#b49a94', o = {}) => {
+    const pal = ramp(c), draw = (p, a, b) => P.tube(g, p, (u) => a + (b - a) * u, (t, u, v, x, y, l) => { const q = N(l * 0.09, v * 2.4 + 4, 6); return pick(pal, t * 0.94 + (q - 0.5) * 0.5 - (Math.abs(q - 0.5) < 0.05 ? 0.24 : 0), x, y); });
+    for (const [q, a, b] of o.limbs || []) draw(q, a, b); draw(pts, w, w * 0.42); const [ex, ey] = pts[0]; for (let j = -R0(w); j <= w; j++) for (let i = -R0(w * 0.6); i <= w * 0.6; i++) { const d = Math.hypot(i / 0.6, j); if (d <= w) dot(g, R0(ex + i), R0(ey + j), pal[d > w - 1 ? 2 : (R0(d) & 1) + 3]); }
+  };
+  // 碎石板小徑：一塊一塊不規則的石板，近的大、遠的小，邊緣是一整塊石頭的邊，石縫留著原本的草地；mid(y) 路中間、wide(y) 半寬
+  P.crazyPath = (g, y0, mid, wide, c, o = {}) => {
+    const { hz = 88, size = 13, seed = 6, y1 = 180, gap = 0.13, dark = '#3c4a44' } = o, pal = ramp(c);
+    for (let y = y0; y < y1; y++) {
+      const k = (y - hz) / (180 - hz), m = mid(y), w = wide(y), v = 150 / k / size, iv = Math.floor(v);
+      for (let x = Math.max(0, R0(m - w - 6)); x < Math.min(320, m + w + 6); x++) {
+        const u = (x + 0.5 - m) / k / size + 50, iu = Math.floor(u); let d1 = 9, d2 = 9, cu = 0, cv = 0, id = 0;
+        for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = iu + i + 0.5 + (H(iu + i, iv + j, seed) - 0.5) * 0.76, b = iv + j + 0.5 + (H(iu + i, iv + j, seed + 1) - 0.5) * 0.76, d = Math.hypot(u - a, v - b); if (d < d1) { d2 = d1; d1 = d; cu = a; cv = b; id = (iu + i) * 7 + (iv + j) * 31; } else if (d < d2) d2 = d; }
+        if (Math.abs(cu - 50) * k * size > w - 2) continue; const e = d2 - d1; if (e < gap * (0.8 + 0.5 / k)) { if (e > gap * 0.5 && v < cv) dot(g, x, y, dark); continue; }
+        const t = 0.56 + (H(id, 2, seed) - 0.5) * 0.26 + (N(u * 2.4, v * 3, seed + 2) - 0.5) * 0.3 + (H(x, y, seed + 3) - 0.5) * 0.1 + (e < gap + 0.2 ? (v > cv ? 0.18 : -0.16) + (u < cu ? 0.06 : -0.06) : 0); dot(g, x, y, pick(pal, t, x, y));
+      }
+    }
+  };
+  // 會發光的仙芝：菇傘像如意頭，一圈一圈的紋，傘緣和傘底亮著光。L 是一朵一朵的 [左右, 上下, 多高, 傘多寬, 往哪邊歪]
+  P.lingzhi = (g, x, y, L, o = {}) => {
+    const { pal = ['#0b2f40', '#14586a', '#1f8a8c', '#3cc4a6', '#98f2ca', '#f2fff6'], glow = '#80ffd0', a = 0.36 } = o;
+    for (const [dx, dy, h, w] of L) P.ditherGlow(g, x + dx, y + dy - h, R0(w * 1.1 + 4), glow, a);
+    for (const [dx, dy, h, w, ln = 0] of L) {
+      const bx = x + dx, by = y + dy, cx = R0(bx + ln), cy = R0(by - h), sw = Math.max(1, R0(w / 6)), hw = w / 2, hh = Math.max(1.5, w * 0.27);
+      for (let k = 0; k <= h; k++) { const u = k / h, sx = R0(bx + ln * Math.pow(u, 1.6) - sw / 2); for (let i = 0; i < sw + (k < 2 ? 1 : 0); i++) dot(g, sx + i, by - k, pal[cl(R0(1.6 + u * 2.4 - i * 1.3), 0, 5)]); }
+      for (let j = -Math.ceil(hh); j <= Math.ceil(hh); j++) for (let i = -Math.ceil(hw); i <= Math.ceil(hw); i++) {
+        const u = (i + 0.5) / hw, v = j / hh, q = u * u + v * v; if (q > 1) continue;
+        if (v > 0.5 || (v > 0 && q > 0.7)) { dot(g, cx + i, cy + j, pal[v > 0.72 && q < 0.86 ? 4 : 5]); continue; }
+        const b = Math.sqrt(u * u + (v + 0.5) * (v + 0.5)); dot(g, cx + i, cy + j, pick(pal, 0.4 - u * 0.16 - v * 0.14 + (Math.floor(b * w * 0.3) & 1 ? 0.15 : 0) + (q > 0.74 ? 0.14 : 0), cx + i, cy + j));
+      }
+      if (w > 6) rr(g, cx - R0(hw * 0.5), cy - R0(hh * 0.6), Math.max(1, R0(w * 0.16)), 1, pal[5]);
+    }
+  };
+  // 青瓷大缸裡種的蟠桃（跟 yao_pool 池邊那一缸一樣的缸、一樣的花）：x 中心、y 缸底、r 缸口半寬、h 樹多高
+  P.vatPeach = (g, x, y, r, h, o = {}) => {
+    const { seed = 4, spread = 1.05, leaf = ['#3a2148', '#653a64', '#965a86', '#c684aa', '#e8bcd2'], bark = '#5c2e4c' } = o, V = ramp('#5f8f96'), H0 = R0(r), top = y - H0;
+    P.shadow(g, x + r * 0.6, y - 1, r * 1.5, Math.max(2, r * 0.22), 0.4, '#1c123c');
+    const ly = Math.max(1, r * 0.14); for (let j = -Math.ceil(ly); j <= ly; j++) { const w = R0((r - 2) * Math.sqrt(Math.max(0, 1 - (j / (ly + 0.6)) ** 2))); rr(g, x - w, top + j, w * 2, 1, j < 0 ? '#1c1226' : '#33223a'); }
+    P.bough(g, x, top + 2, h, bark, { seed, leaf, depth: 4, size: h * 0.152, w: Math.max(2, h * 0.076), spread });
+    for (let j = 0; j < H0; j++) for (let q = -Math.ceil(r); q <= r; q++) {
+      const v = j / H0, w = v < 0.17 ? r : r * 0.92 - Math.pow(v, 2.2) * r * 0.36 + (v > 0.9 ? r * 0.09 : 0); if (Math.abs(q) > w || (j < ly && Math.abs(q) < r - 3 - j * 5)) continue;
+      let t = 0.6 - q / w * 0.4 + (v < 0.17 ? 0.22 : 0) - v * 0.12 + (N(q * 0.3, j * 0.4, 6) - 0.5) * 0.2; if (v >= 0.17 && v < 0.24) t = 0.06; else if (v > 0.9) t -= 0.16;
+      const u = Math.asin(cl(q / w, -1, 1)) * 3.1 + 9.4, a = u % 1.9 - 0.95, b = (v - 0.56) * 4.4, e = Math.hypot(a, b); if (v > 0.28 && v < 0.86 && (Math.abs(e - 0.62) < 0.13 || e < 0.2)) t += 0.34;
+      dot(g, x + q, top + j, pick(V, t, q + 40, j));
+    }
+  };
+  // 磨平的白玉石板：回傳這一格的明暗（0～1），縫往遠處收，磨亮的地方有一道反光；vy 地平線、cx 縫往哪裡收、s 石板多大
+  P.jadeSlab = (x, y, vy, cx = 160, s = 1) => {
+    const k = (y - vy) / 76 / s, wx = (x - cx) / k, z = 1 / k, row = Math.floor(z / 0.4), fz = z / 0.4 - row, u = (wx + 3520) / 40 + (row & 1) * 0.5, b = Math.floor(u), fx = u - b, dx = fx * 40 * k / Math.max(1, Math.abs(x - cx) / (y - vy)), h = 0.4 * k * k * 76 * s, dz = fz * h, q = (fx * 0.9 + fz * 0.6 + H(b, row, 9)) % 1;   // dx、dz：離兩條縫幾格
+    return dx < 1 || dz < 1 ? 0.2 : 0.6 + (H(b, row, 5) - 0.5) * 0.24 + (N(wx * 0.03 + z, z * 3, 8) - 0.5) * 0.3 + (q > 0.4 && q < 0.6 ? 0.13 : 0) + (dx < 2 || dz > h - 1 ? 0.18 : 0);
+  };
+  }
+  // ---------- 偃師地宮：鉚釘銅板、會下陷的石板、有厚度的齒輪、銅人俑 ----------
+  //   偃師地宮、虎牢古關最深兩層、後山礦坑的圖用這一段。常數只在這裡用，整段包在大括號裡，免得跟別段同名
+  {
+  // 青銅、銅綠、地宮石頭由暗到亮各六階；CY 是青色靈燈照到的顏色、WM 是火光照到的顏色
+  const BRZ = ['#1b110c', '#322013', '#50371f', '#77572f', '#a88249', '#e2bf74'], VERD = ['#122c29', '#1e453d', '#2f6455', '#478670', '#70ae94', '#aedcbe'], YST = ['#15100e', '#282019', '#3d3127', '#574839', '#77654f', '#a2906f'];
+  const BRZ_CY = ['#0e2226', '#1a3d44', '#2e666c', '#549a9c', '#92d4d2', '#e0fffa'], BRZ_WM = ['#2c150a', '#552c12', '#8c521f', '#c88438', '#f4bc5e', '#ffeeb0'], YST_CY = ['#0d1a1e', '#182f35', '#294e54', '#467a7e', '#7ab4b4', '#cdf6f0'], YST_WM = ['#26130b', '#472711', '#76451b', '#ac6e30', '#e0a452', '#ffe4a2'];
+  const MOSS6 = ['#101f1a', '#1c3328', '#2c4c36', '#426a46', '#648c5a', '#94b47c'];
+  Object.assign(P, { BRZ, VERD, YST });
+  // 同樣兩個顏色、同樣比例只混一次（一張圖要混好幾萬次，混過的記起來）
+  const MIXED = new Map(), mixq = (a, b, k) => { const id = a + b + k; let c = MIXED.get(id); if (!c) MIXED.set(id, c = P.mix(a, b, k)); return c; };
+  // 照到燈光的地方換成另一組顏色，分五階用網點接起來：cool(x, y)、warm(x, y) 給 0～1
+  const two = (c, t, x, y, k, pal) => { const q = Math.floor(cl(k, 0, 1) * 5 + (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 5; return q > 0 ? mixq(c, pick(pal, t + q * 0.12, x, y), q * 0.86) : c; };
+  // 一圈一圈往外暗的光：L [[x, y, 半徑, 強度]…]，給 cool、warm 用
+  P.pool = (L) => (x, y) => { let m = 0; for (const [a, b, r, k = 1] of L) { const d = 1 - Math.hypot(x - a, y - b) / r; if (d > 0) m = Math.max(m, k * d * (0.4 + d * 0.6)); } return m; };
+  // 鉚釘銅板牆：一塊一塊寬窄不同的銅板錯開釘上去，四邊有斜角和鉚釘，板面有敲打的起伏、刮痕，板縫往下流的地方長銅綠
+  //   bw、bh 一塊多大，verd 銅綠多少，tone(x, y) 加減明暗，inside 範圍
+  P.bronzeWall = (g, x0, y0, x1, y1, o = {}) => {
+    const { bw = 38, bh = 22, seed = 1, pal = BRZ, verd = 0.5, tone, cool, warm, inside, step = 8 } = o, cut = (r, b) => R0(b * bw + (r & 1) * bw * 0.5 + (H(b, r, seed) - 0.5) * bw * 0.36);
+    for (let y = y0; y < y1; y++) {
+      const r = Math.floor((y - y0) / bh), c = (y - y0) - r * bh, h = Math.min(bh, y1 - y0 - r * bh); let b = Math.floor((x0 - bw) / bw), xa = cut(r, b), xb = cut(r, b + 1), old = 1e9, q = 0, cutsAt = [];
+      for (let x = x0; x < x1; x++) {
+        while (x >= xb) { b++; xa = xb; xb = cut(r, b + 1); } if (inside && !inside(x, y)) continue;
+        const a = x - xa, w = xb - xa; if (b !== old) { old = b; q = H(b, r, seed + 1); cutsAt = [0, 1].filter((i) => H(b, r, seed + 11 + i) >= 0.5).map((i) => [6 + H(b, r, seed + 13 + i) * (w - 18), (H(b, r, seed + 15 + i) - 0.5) * 1.5, 7 + H(b, r, seed + 17 + i) * 13, 5 + H(b, r, seed + 19 + i) * (h - 10)]); }   // 這一塊板子的亂數只算一次
+        let t = 0.42 + (q - 0.5) * 0.18 + (N(x * 0.13, y * 0.15, seed + 2) - 0.5) * 0.34 + (N(x * 0.05, y * 0.9, seed + 3) - 0.5) * 0.14 + (0.5 - c / h) * 0.1, v = 0;
+        if (a === 0 || c === 0) t = 0.02;
+        else {
+          if (a === 1 || c === 1) t += 0.26; else if (a === w - 1 || c === h - 1) t -= 0.26; else if (a === 2 || c === 2) t += 0.06;
+          // 刮痕：每塊板子一兩道斜的，旁邊壓一條暗的
+          for (const [sx, sl, L, top] of cutsAt) { const d = a - sx; if (d < 0 || d > L) continue; const e = c - R0(top + d * sl); if (e === 0) t += 0.28; else if (e === 1) t -= 0.16; }
+          // 鉚釘：上下兩排，板子高的話左右再補一顆
+          const n = Math.max(1, Math.floor((w - 9) / step)), s = (w - 9) / n, i = Math.round((a - 4) / s), rx = R0(4 + i * s), da = a - rx; let dc = 99; if (i >= 0 && i <= n) { dc = c < h / 2 ? c - 4 : c - (h - 5); if (bh > 17 && (i === 0 || i === n) && Math.abs(c - (h >> 1)) < 4) dc = c - (h >> 1); }
+          if (da >= 0 && da < 3 && dc >= 0 && dc < 3) t = da + dc === 0 ? 0.98 : da < 2 && dc < 2 ? (da + dc === 1 ? 0.72 : 0.4) : t - 0.3;
+          v = N(x * 0.12, y * 0.045, seed + 5) * 0.62 + N(x * 0.45, y * 0.07, seed + 6) * 0.34 + (c < 7 ? 0.1 * (1 - c / 7) : 0) + (dc > 2 && dc < 9 && Math.abs(da - 0.5) < 1.6 ? 0.12 : 0) - (1 - verd * 0.62);
+        }
+        if (tone) t += tone(x, y); let col = v > 0.03 || (v > -0.02 && (x + y) & 1) ? pick(VERD, t * 0.92, x, y) : pick(pal, t, x, y);
+        if (cool) col = two(col, t, x, y, cool(x, y), BRZ_CY); if (warm) col = two(col, t, x, y, warm(x, y), BRZ_WM); dot(g, x, y, col);
+      }
+    }
+  };
+  // 橫的青銅飾帶：上下兩條凸起的邊，中間一格一格的回紋（高 11 格）
+  const FRET = ['11111110', '10000010', '10111010', '10101010', '10100010', '10111110', '10000000'];
+  P.bronzeBand = (g, x0, x1, y, o = {}) => {
+    const { seed = 1, tone, cool, warm, verd = 0.4 } = o, up = (i, j) => (j < 0 || j > 6 ? 1 : +FRET[j][((i % 8) + 8) % 8]);
+    for (let j = 0; j < 11; j++) for (let x = x0; x < x1; x++) {
+      const Y = y + j; let t; if (j === 0 || j === 9) t = 0.86; else if (j === 1 || j === 10) t = j === 1 ? 0.5 : 0.1; else { const k = j - 2, u = up(x, k); t = u ? 0.6 + (up(x - 1, k) && up(x, k - 1) ? 0 : 0.18) : 0.14 + (up(x - 1, k) || up(x, k - 1) ? -0.1 : 0.06); }
+      t += (N(x * 0.09, Y * 0.3, seed) - 0.5) * 0.36 + (tone ? tone(x, Y) : 0); const v = N(x * 0.07, Y * 0.12, seed + 2) + (H(x, Y, seed) - 0.5) * 0.1 > 1 - verd * 0.62; let c = pick(v ? VERD : BRZ, t, x, Y);
+      if (cool) c = two(c, t, x, Y, cool(x, Y), BRZ_CY); if (warm) c = two(c, t, x, Y, warm(x, Y), BRZ_WM); dot(g, x, Y, c);
+    }
+  };
+  // 牆上嵌齒輪的圓槽：L [[x, y, 半徑]…] 連成一片，裡面是暗的，邊上一圈凸起的銅框
+  P.gearWell = (g, L, o = {}) => {
+    const { seed = 1, rim = 3, tone, cool, warm, y1 = 180 } = o; let a0 = 320, a1 = 0, b0 = 180, b1 = 0; for (const [x, y, r] of L) { a0 = Math.min(a0, x - r - 5); a1 = Math.max(a1, x + r + 6); b0 = Math.min(b0, y - r - 5); b1 = Math.max(b1, y + r + 6); }
+    const sd = (x, y) => { let m = 99; for (const [a, b, r] of L) m = Math.min(m, Math.hypot(x - a, y - b) - r); return m; };
+    for (let y = Math.max(0, b0); y < Math.min(y1, b1); y++) for (let x = Math.max(0, a0); x < Math.min(320, a1); x++) {
+      const d = sd(x, y); if (d >= rim + 1.4) continue; const gx = sd(x + 1, y) - sd(x - 1, y), gy = sd(x, y + 1) - sd(x, y - 1), l = -(gx * 0.62 + gy * 0.78) / 2; let t;
+      if (d >= rim) { if (l < 0) dot(g, x, y, pick(BRZ, 0.08, x, y)); continue; }                                    // 銅框落在牆上的影子
+      if (d >= 0) t = 0.5 + (d > rim * 0.5 ? l : -l) * 0.4 + (N(x * 0.2, y * 0.2, seed) - 0.5) * 0.3;
+      else { t = 0.13 + (N(x * 0.1, y * 0.1, seed + 1) - 0.5) * 0.14 + (d > -3 ? (l > 0 ? -0.12 : 0.16) : 0); }     // 槽裡：左上那一邊是影子，右下照到一點光
+      if (tone) t += tone(x, y); let c = pick(d >= 0 && N(x * 0.14, y * 0.1, seed + 2) > 0.68 ? VERD : BRZ, t, x, y); if (cool) c = two(c, t, x, y, cool(x, y) * (d < 0 ? 0.6 : 1), BRZ_CY); if (warm) c = two(c, t, x, y, warm(x, y) * (d < 0 ? 0.6 : 1), BRZ_WM); dot(g, x, y, c);
+    }
+  };
+  // 有厚度、有油光的齒輪（P.gear 的 o.fat）：先畫往右下退的側面，再畫正面。反光固定在左上和右下兩道，不跟著轉，看起來像抹了油
+  P.fatGear = (g, cx, cy, rad, col, o = {}) => {
+    const T = o.teeth || Math.max(8, Math.min(28, R0(rad * 0.72))), tl = o.toothLen || Math.max(2, R0(rad * 0.19)), sp = o.spokes != null ? o.spokes : rad >= 24 ? 6 : rad >= 14 ? 5 : 4, a0 = o.rot || 0, D = o.depth || cl(R0(rad * 0.12) + 1, 2, 5), solid = o.holes === 'solid' || (!o.holes && rad < 9), holes = o.holes === 'holes';
+    const hc = P.hex(col), hk = cl((hc[0] + hc[1] + hc[2]) / 420, 0.4, 1), pal = [P.mix('#140c08', col, 0.2), P.mix('#150d09', col, 0.42), P.mix('#170e0a', col, 0.7), col, P.mix(col, '#ffdc90', 0.36 * hk), P.mix(col, '#fff4cc', 0.74 * hk)], TAU = Math.PI * 2, rimW = Math.max(2.4, rad * 0.24), ri = rad - rimW, hub = Math.max(2.6, rad * (rad >= 24 ? 0.25 : 0.32)), out = rad + tl, ta = TAU / T, sa = sp ? TAU / sp : 99, hw = Math.max(1.3, rad * 0.095), mid = rad >= 26 ? (ri + hub) * 0.53 : 0;
+    // o.fresh：畫在全新的小圖上（會轉的齒輪，art-08 的 gears），像素一次寫進去，比一點一點塗快很多
+    const im = o.fresh ? g.createImageData(g.canvas.width, g.canvas.height) : null, px = im && new Uint32Array(im.data.buffer), ink = {};
+    const put = im ? (g, x, y, c) => { if (x < im.width && y < im.height) px[y * im.width + x] = ink[c] || (ink[c] = 0xff000000 | parseInt(c.slice(5, 7) + c.slice(3, 5) + c.slice(1, 3), 16)); } : dot;
+    // 這一格是齒輪的哪裡：0 沒有、1 齒、2 輪緣、3 輻條、4 中間那一圈、5 軸心
+    const part = (dx, dy) => {
+      const d = Math.sqrt(dx * dx + dy * dy); if (d > out) return 0; const a = (((Math.atan2(dy, dx) - a0) % TAU) + TAU) % TAU;
+      if (d > rad) { const p = Math.abs((a % ta) / ta - 0.5), f = (d - rad) / tl; return p <= 0.27 - f * 0.08 ? 1 : 0; }
+      if (d >= ri) return 2; if (!sp && !solid) return 0; if (d <= hub) return 5; if (solid) return 3; if (mid && Math.abs(d - mid) <= 1.9) return 4;
+      if (holes) { const hr = rad * 0.17, hd = (ri + hub) * 0.5; for (let i = 0; i < (sp || 6); i++) { const q = a0 + i / (sp || 6) * TAU; if (Math.hypot(dx - Math.cos(q) * hd, dy - Math.sin(q) * hd) < hr) return 0; } return 3; }
+      const s = ((a + sa * 0.5) % sa) - sa * 0.5; return Math.abs(Math.sin(s)) * d <= hw * (1.25 - 0.35 * d / ri) ? 3 : 0;
+    };
+    const R1 = Math.ceil(out), box = (f) => { for (let y = Math.max(0, cy - R1); y <= Math.min(179, cy + R1 + D + 3); y++) for (let x = Math.max(0, cx - R1); x <= Math.min(319, cx + R1 + D + 3); x++) f(x, y, x - cx, y - cy); };
+    const S2 = R1 + D + 6, M = new Int8Array((S2 * 2 + 1) ** 2).fill(-1), at = (dx, dy) => { const k = (dy + S2) * (S2 * 2 + 1) + dx + S2; return M[k] < 0 ? (M[k] = part(dx, dy)) : M[k]; };
+    const FACE = o.shadow === false ? 0 : 1;
+    if (FACE) { if (im) ink['#080504'] = 0x6b040508; else { g.save(); g.globalAlpha = 0.42; } box((x, y, dx, dy) => { const e = D + 2; if (at(dx - e, dy - e) && !at(dx, dy)) put(g, x, y, '#080504'); }); if (im) delete ink['#080504']; else g.restore(); }
+    const ca = Math.cos(-a0), sn = Math.sin(-a0);
+    box((x, y, dx, dy) => {
+      const p = at(dx, dy), d = Math.sqrt(dx * dx + dy * dy) || 0.01, l = (-dx * 0.62 - dy * 0.78) / d;
+      if (!p) { for (let k = 1; k <= D; k++) if (at(dx - k, dy - k)) { put(g, x, y, k === D ? pal[0] : pick(pal, 0.2 + (k === 1 ? 0.1 : 0) + (at(dx - k - 1, dy - k + 1) ? 0 : 0.12), x, y)); return; } return; }   // 側面
+      const a = Math.atan2(dy, dx), shine = Math.pow(Math.abs(Math.cos(a + 2.24)), 7), u = dx * ca - dy * sn, v = dx * sn + dy * ca; let t;   // u, v 是跟著齒輪轉的座標，油垢和銅綠畫在上面
+      if (p === 1) { const f = (d - rad) / tl, q = ((a - a0) % ta + ta) % ta / ta - 0.5; t = 0.46 + l * 0.2 + (f > 0.66 ? 0.12 + l * 0.2 : 0) + (at(dx - 1, dy) && at(dx, dy - 1) ? 0 : 0.24) - (at(dx + 1, dy) && at(dx, dy + 1) ? 0 : 0.16) + q * 0; }
+      else if (p === 2) { const q = (d - ri) / rimW; t = q > 0.76 ? 0.52 + l * 0.42 : q < 0.2 ? 0.4 - l * 0.34 : 0.42 + shine * 0.44 + l * 0.08; if (rad >= 18 && Math.abs(q - 0.5) < 0.12) t -= 0.24; }
+      else if (p === 4) { const q = d - mid; t = 0.44 + (q > 0.6 ? l : q < -0.6 ? -l : 0) * 0.36 + shine * 0.26; }
+      else if (p === 3) { if (solid || holes) t = 0.36 + shine * 0.3 + l * 0.06; else { const s = (((a - a0) % sa + sa * 1.5) % sa) - sa * 0.5, th = a - s, n = s > 0 ? [-Math.sin(th), Math.cos(th)] : [Math.sin(th), -Math.cos(th)], e = Math.min(1, Math.abs(Math.sin(s)) * d / hw); t = 0.46 + (-n[0] * 0.62 - n[1] * 0.78) * 0.4 * e; } if (d < hub + 2) t -= 0.16; }
+      else { const q = d / hub; t = 0.42 + l * 0.46 * q + (q < 0.5 ? 0.16 : 0); if (q > 0.52 && q < 0.68) t = 0.16; if (o.core && q < 0.52) { put(g, x, y, q < 0.24 ? '#f0ffff' : l > 0.2 ? '#b4fbff' : o.core); return; } if (q < 0.2) t = 0.06; }
+      if (!o.calm) { const grime = N(u * 0.16 + 40, v * 0.16 + 40, 7); if (grime > 0.6) t -= (grime - 0.6) * 0.9; t += (N(u * 0.5 + 40, v * 0.5 + 40, 8) - 0.5) * 0.14; }
+      put(g, x, y, pick(o.verdigris && (p === 3 || p === 2 && d < ri + 2.4 || p === 1) && N(u * 0.19 + 70, v * 0.19 + 70, 9) > 0.6 ? VERD : pal, cl(t, 0, 0.99), x, y));
+    });
+    if (rad >= 12) { const n = Math.max(6, Math.min(16, R0(rad * 0.42))), rr2 = ri + rimW * 0.5; for (let i = 0; i < n; i++) { const a = a0 + (i + 0.5) / n * TAU, X = R0(cx + Math.cos(a) * rr2), Y = R0(cy + Math.sin(a) * rr2); put(g, X + 1, Y + 1, pal[0]); put(g, X, Y, pal[5]); } }
+    if (im) g.putImageData(im, 0, 0);
+  };
+  // 平躺在地上的齒輪：壓扁成橢圓，往下露出一點厚度；r 半徑、rot 轉多少、half 只剩幾成（斷掉的）
+  P.flatGear = (g, x, y, r, col, o = {}) => {
+    const { teeth = Math.max(8, R0(r * 1.1)), spokes = 4, rot = 0, sq = 0.44, depth = Math.max(1, R0(r * 0.16)), half = 1, seed = 1, inlaid } = o, TAU = Math.PI * 2, pal = [P.mix('#140c08', col, 0.2), P.mix('#150d09', col, 0.45), P.mix('#170e0a', col, 0.72), col, P.mix(col, '#ffdc90', 0.36), P.mix(col, '#fff4cc', 0.74)], ta = TAU / teeth, sa = TAU / spokes;
+    const at = (dx, dy) => { const v = dy / sq, d = Math.hypot(dx, v), a = (((Math.atan2(v, dx) - rot) % TAU) + TAU) % TAU; if (half < 1 && a > TAU * (half + (H(Math.floor(d), 3, seed) - 0.5) * 0.06)) return 0; if (d > r * 1.2) return 0; if (d > r) return Math.abs((a % ta) / ta - 0.5) < 0.26 ? 1 : 0; if (d > r * 0.68) return 2; if (d < r * 0.3) return d < r * 0.12 ? 0 : 4; const s = ((a + sa * 0.5) % sa) - sa * 0.5; return Math.abs(Math.sin(s)) * d < Math.max(1.1, r * 0.13) ? 3 : 0; };
+    const n = Math.ceil(r * 1.25), m = Math.ceil(n * sq) + depth + 2; if (!inlaid) P.shadow(g, x + 2, y + depth + 1, r * 1.3, r * 1.3 * sq, 0.55);
+    for (let j = -m; j <= m; j++) for (let i = -n; i <= n; i++) { const X = R0(x + i), Y = R0(y + j), p = at(i, j); if (X < 0 || X > 319 || Y < 0 || Y > 179) continue; if (inlaid) { const v = j / sq, d = Math.hypot(i, v); if (!p) { if (at(i - 1, j) || at(i, j - 1) || at(i + 1, j) || at(i, j + 1)) dot(g, X, Y, '#140e0b'); continue; } const lit = at(i - 1, j) && at(i, j - 1) ? 0 : 0.26; dot(g, X, Y, pick(N(X * 0.08, Y * 0.2, seed + 3) > 0.66 ? VERD : pal, cl((Math.abs(d / r - 0.84) < 0.035 || Math.abs(d / r - 0.2) < 0.03 ? 0.1 : 0.5) + lit + (N(X * 0.12, Y * 0.3, seed) - 0.5) * 0.3, 0, 0.99), X, Y)); continue; } if (!p) { for (let k = 1; k <= depth; k++) if (at(i, j - k)) { dot(g, X, Y, pick(pal, k === depth ? 0.05 : 0.24, X, Y)); break; } continue; } let t = 0.52 - (i / r) * 0.16 - (j / sq / r) * 0.12 + (N(i * 0.5 + 30, j * 0.9 + 30, seed) - 0.5) * 0.4 + (at(i - 1, j) && at(i, j - 1) ? 0 : 0.2) - (at(i, j + 1) ? 0 : 0.06); if (p === 3) t -= 0.12; dot(g, X, Y, pick(N(i * 0.3 + 50, j * 0.6 + 50, seed + 1) > 0.66 ? VERD : pal, cl(t, 0, 0.99), X, Y)); }
+  };
+  // 圓柱面的明暗：v 0～1 從受光的那一邊到背光的那一邊，亮光只有細細一道
+  const tube = (v) => 0.1 + 0.42 * Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.3) / 0.76, 2))) + 0.32 * Math.exp(-Math.pow((v - 0.26) / 0.1, 2)) - Math.max(0, v - 0.55) * 0.5;
+  // 圓的銅管：上面一道亮光、下面暗，隔一段一個凸起的接頭（四顆螺栓）；valve 是紅色的手輪在哪裡
+  P.brassPipe = (g, x0, y0, x1, y1, w, o = {}) => {
+    const { seed = 1, step = 40, off = 14, valve, pal = BRZ, verd = 0.3, cool, warm, tone } = o, hor = Math.abs(x1 - x0) >= Math.abs(y1 - y0), a0 = hor ? Math.min(x0, x1) : Math.min(y0, y1), a1 = hor ? Math.max(x0, x1) : Math.max(y0, y1), c0 = (hor ? y0 : x0) - (w >> 1);
+    const put = (a, b, t, pl) => { const x = hor ? a : c0 + b, y = hor ? c0 + b : a; if (x < 0 || x > 319 || y < 0) return; if (tone) t += tone(x, y); let c = pick(pl, cl(pl === VERD ? t * 0.8 : t, 0, 0.99), x, y); if (cool) c = two(c, t, x, y, cool(x, y), BRZ_CY); if (warm) c = two(c, t, x, y, warm(x, y), BRZ_WM); dot(g, x, y, c); };
+    g.save(); g.globalAlpha = 0.45; for (let a = a0; a < a1; a++) for (let b = 0; b < 3; b++) { const x = hor ? a : c0 + w + b, y = hor ? c0 + w + b : a; if (b < 2 || (a & 1)) dot(g, x, y, '#080504'); } g.restore();
+    for (let a = a0; a < a1; a++) {
+      const j = (((a - a0 - off) % step) + step) % step, fl = j < 5, e = fl ? 1 : 0, W = w + e * 2;
+      for (let b = 0; b < W; b++) { const v = (b + 0.5) / W; let t = tube(v) + (N(a * 0.12, b * 0.6, seed) - 0.5) * 0.3; if (fl) { if (j === 0) t += 0.2; if (j === 4) t -= 0.26; if (j === 2 && (b === 1 || b === W - 2)) t = 0.95; } else if (j === 5 || j === step - 1) t -= 0.22;
+        put(a, b - e, t, N(a * 0.09, b * 0.3, seed + 3) + (j < 9 ? 0.08 : 0) > 1 - verd * 0.6 ? VERD : pal); }
+    }
+    if (valve != null) { const X = hor ? valve : x0, Y = hor ? c0 - 4 : valve; rr(g, X - 1, Y + 1, 3, 4, BRZ[2]); rr(g, X - 1, Y + 1, 1, 4, BRZ[4]); for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = Math.hypot(i, j), sp = Math.abs(i) < 1 || Math.abs(j) < 1; if (d > 5.3 || (d < 3.4 && !sp)) continue; dot(g, X + i, Y + j, d < 1.5 ? BRZ[5] : pick(['#2c0c0a', '#5c1a14', '#983024', '#cc5038', '#f09070'], cl(0.55 - (i + j) * 0.09, 0, 0.99), X + i, Y + j)); } }
+  };
+  // 會下陷的石板地：照透視一塊一塊鋪開；sunk(列, 欄) 給陷下去多深（0 沒有），看得到旁邊那塊石板的側面，縫裡透出光
+  //   列從最近的 0 往裡數，欄 0 在正中間偏右；hz 視平線、tw 一塊多寬、th 一塊多深、inlay(列, 欄) 1 嵌銅圈 2 嵌齒輪紋、rail(列) 這一列後緣嵌一條銅軌
+  P.sinkFloor = (g, y0, o = {}) => {
+    const { y1 = 180, hz = 56, vx = 160, tw = 46, th = 0.15, seed = 5, pal = YST, sunk = () => 0, inlay = () => 0, rail = () => 0, glow = ['#1c6a74', '#48d4e0', '#d8ffff'], tone, cool, warm, wet = 0, moss = 0, inside, z0 = 0.97 } = o, C = 180 - hz;
+    const jit = (r, b) => (H(b, r, seed) - 0.5) * tw * 0.22 + (r & 1 ? tw * 0.5 : 0);
+    const find = (z, wx) => { const r = Math.floor((z - z0) / th); let b = Math.floor((wx - (r & 1 ? tw * 0.5 : 0)) / tw); if (wx < b * tw + jit(r, b)) b--; else if (wx >= (b + 1) * tw + jit(r, b + 1)) b++; return [r, b, b * tw + jit(r, b), (b + 1) * tw + jit(r, b + 1)]; };
+    const top = (x, y, z, wx, r, b, xa, xb, low) => {   // 石板的上面
+      const k = 1 / z, el = (wx - xa) * k, er = (xb - wx) * k, en = (z - z0 - r * th) * C * k * k, ef = ((r + 1) * th + z0 - z) * C * k * k, e = Math.min(el, er, ef, en), u = (wx - (xa + xb) / 2) / (xb - xa) * 2, v = ((z - z0) / th - r) * 2 - 1;
+      let t = 0.5 + (H(b, r, seed + 2) - 0.5) * 0.2 + (N(wx * 0.07, z * 7, seed + 3) - 0.5) * 0.42 + (N(wx * 0.3, z * 28, seed + 4) - 0.5) * 0.2 + (H(x, y, seed + 5) - 0.5) * 0.06, bz = null;
+      const wear = N(wx * 0.16, z * 13, seed + 6) * 1.1; if (e < 0.8) t = low ? -1 : 0.04; else if (el < 1.6 + wear || ef < 1.3) t += 0.16; else if (er < 1.8 || en < 1.6) t -= 0.2;
+      const cr = Math.abs(N(wx * 0.055 + b * 3, z * 5, seed + 7) - 0.5); if (H(b, r, seed + 8) > 0.55 && cr < 0.012 && e > 1) t -= 0.3;   // 裂痕
+      const il = inlay(r, b); if (il === 3 && e > 1) { const q = Math.min(el, er, ef, en), s = ((wx - xa) / 5.2) % 1; bz = q < 3 ? 0.7 - q * 0.12 : s < 0.42 ? 0.66 - s * 0.6 : -1; } else if (il && e > 1) { const q = Math.hypot(u * 1.02, v), a = Math.atan2(v, u); if (Math.abs(q - 0.7) < 0.075 || (il === 2 && q > 0.36 && q < 0.5) || (il === 2 && q >= 0.5 && q < 0.6 && Math.cos(a * 10) > 0)) { bz = 0.62 - (u + v) * 0.12 + (N(wx * 0.2, z * 20, seed) - 0.5) * 0.4; } else if (Math.abs(q - 0.82) < 0.04) t -= 0.2; }
+      if (rail(r) && ef < 2.6 && !low) bz = ef < 1 ? 0.2 : ef < 1.8 ? 0.6 : 0.88;
+      return [t, bz, e];
+    };
+    for (let y = y0; y < y1; y++) {
+      const z = C / (y + 0.5 - hz);
+      for (let x = 0; x < 320; x++) {
+        if (inside && !inside(x, y)) continue; const wx = (x + 0.5 - vx) * z, [r, b, xa, xb] = find(z, wx), D = sunk(r, b); let t, bz = null, lt = 0, col;
+        if (D) {
+          const m = 1 + D / C, z2 = z * m, w2 = wx * m, far = (r + 1) * th + z0;
+          if (z2 < far && w2 >= xa && w2 < xb) { const q = top(x, y, z2, w2, r, b, xa, xb, 1); t = q[0]; bz = q[1]; const e = q[2]; if (t < 0) { lt = 3; t = 0.6; } else { t -= 0.13; lt = Math.max(0, 1 - e / 6.5) * 0.8; } }
+          else { const f1 = (far / z - 1) * C / D, f2 = w2 < xa ? (xa / wx - 1) * C / D : w2 >= xb ? (xb / wx - 1) * C / D : 9, f = Math.min(f1, f2); t = (f1 < f2 ? 0.44 : wx < 0 ? 0.52 : 0.26) + (N(x * 0.3, y * 0.5, seed + 9) - 0.5) * 0.26 - f * 0.12; if (f < 0.16) t += 0.22; lt = Math.pow(cl(f, 0, 1), 1.6) * 1.1; }
+        } else { const q = top(x, y, z, wx, r, b, xa, xb, 0); t = q[0]; bz = q[1]; }
+        if (bz === -1) { dot(g, x, y, pick(['#0c2230', '#143c50', '#1f5a72', '#3c8aa4', '#8cd4e4'], N(x * 0.09, y * 0.3, seed + 15) * 0.9, x, y)); continue; }   // 格柵底下的水
+        if (tone) t += tone(x, y);
+        if (lt >= 3) { dot(g, x, y, H(x >> 1, y, seed) > 0.3 ? glow[2] : glow[1]); continue; }
+        col = bz != null ? pick(N(x * 0.1, y * 0.2, seed + 1) > 0.66 ? VERD : BRZ, cl(bz + (tone ? tone(x, y) : 0), 0, 0.99), x, y) : pick(pal, cl(t, 0, 0.99), x, y);
+        if (moss && bz == null) { const m = N(x * 0.06, y * 0.2, seed + 16) * 0.7 + N(x * 0.3, y * 0.5, seed + 17) * 0.3 + (t < 0.1 ? 0.16 : 0); if (m > 1 - moss * 0.6 && H(x, y, seed + 18) > 0.2) col = pick(MOSS6, cl(t * 0.9 + 0.06, 0, 0.99), x, y); }
+        if (wet && bz == null) { const w = N(x * 0.03, y * 0.14, seed + 12) * 0.7 + N(x * 0.11, y * 0.4, seed + 13) * 0.3; if (w > 1 - wet) col = mixq(col, w > 1.06 - wet && H(x >> 2, y, seed) > 0.72 ? '#9cd8dc' : '#1c3a40', 0.5); }
+        if (cool) col = two(col, bz != null ? bz : t, x, y, cool(x, y), bz != null ? BRZ_CY : YST_CY); if (warm) col = two(col, bz != null ? bz : t, x, y, warm(x, y), bz != null ? BRZ_WM : YST_WM);
+        if (lt > 0) { const q = Math.floor(lt * 4 + (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 4; if (q > 0) col = mixq(col, q > 0.8 ? glow[1] : glow[0], Math.min(0.85, q * 0.8)); }
+        dot(g, x, y, col);
+      }
+    }
+  };
+  // 銅人俑：偃師造的青銅武士，關節是一顆一顆的圓軸，胸口嵌一顆靈核。h 整尊多高（連石座），halberd 拿長戟、不然按著劍；flip -1 面向另一邊
+  const lame = (u, v) => { const q = v / 3.2, j = Math.floor(q), a = ((u / 2.6 + (j & 1) * 0.5) % 1 + 1) % 1; return q - j < 0.2 ? -0.24 : a < 0.16 ? -0.16 : q - j < 0.42 ? 0.1 : 0; };
+  const BMAN = [
+    ['c', -5, -20, 3.1, -5.2, -10, 3.6, 4], ['c', 5, -20, 3.1, 5.2, -10, 3.6, 4], ['e', -5.4, -10, 4.6, 3, 7, 4], ['e', 5.4, -10, 4.6, 3, 7, 4], ['e', -5, -20, 3.4, 3.2, 8, 3], ['e', 5, -20, 3.4, 3.2, 8, 3],
+    ['p', [[-8.6, -34], [8.6, -34], [11.8, -20.4], [-11.8, -20.4]], 5, 8, 0.6, { tex: lame }], ['b', -2.6, -33, 2.6, -17, 13.4, 1.2, { add: 0.06 }],
+    ['p', [[-9.6, -50], [9.6, -50], [8.2, -33], [-8.2, -33]], 4, 9, 0.9], ['p', [[-8.6, -49], [-1.4, -48], [-1.4, -39.6], [-7.6, -39]], 10.4, 2.2, 1], ['p', [[8.6, -49], [1.4, -48], [1.4, -39.6], [7.6, -39]], 10.4, 2.2, 1], ['e', 0, -43, 3.8, 3.8, 12.4, 2.4], ['p', [[-9, -36], [9, -36], [9.4, -32.4], [-9.4, -32.4]], 11.4, 1.8, 1], ['e', 0, -34, 2.8, 2.4, 12.6, 2.4],
+    ['e', -12, -47, 5.4, 5.2, 7, 6.4], ['e', 12, -47, 5.4, 5.2, 7, 6.4], ['p', [[-17, -46], [-8, -47], [-8.6, -41], [-16.4, -40]], 11, 1.8, 1], ['p', [[17, -46], [8, -47], [8.6, -41], [16.4, -40]], 11, 1.8, 1],
+    ['p', [[-6, -51], [6, -51], [4.6, -46.8], [-4.6, -46.8]], 11, 2, 1], ['p', [[-5.4, -60], [5.4, -60], [5.8, -54], [3.6, -49], [-3.6, -49], [-5.8, -54]], 11, 5, 0.7, { add: 0.06 }], ['p', [[-9.4, -60], [-5.6, -60], [-5.2, -53], [-7.4, -48.6], [-10.6, -50.4]], 11.4, 2.4, 1], ['p', [[9.4, -60], [5.6, -60], [5.2, -53], [7.4, -48.6], [10.6, -50.4]], 11.4, 2.4, 1],
+    ['p', [[-8, -59.4], [-7.4, -64], [-3.8, -68], [3.8, -68], [7.4, -64], [8, -59.4]], 11, 7, 0.8], ['b', -9, -61.4, 9, -59, 17.4, 1], ['e', 0, -63, 2.6, 2.6, 16.6, 3], ['c', 0, -68, 1.6, 0, -73, 0.7, 12], ['p', [[-9, -62], [-14, -68], [-11, -60]], 9, 1.4, 1], ['p', [[9, -62], [14, -68], [11, -60]], 9, 1.4, 1],
+    ['b', -13.6, -8, 13.6, -5.6, 13, 1], ['b', -12.4, -5.6, 12.4, -2, 10, 0.6], ['b', -15, -2.6, 15, 0, 14, 1]];
+  const BM_L = [[[-4.6, -56], [-2, -55.4], 0.5], [[2, -55.4], [4.6, -56], 0.5], [[0, -55], [0, -52.6], 0.3], [[-2.4, -51], [2.4, -51], 0.4], [[-7, -46], [-3, -44.6], 0.24], [[7, -46], [3, -44.6], 0.24], [[-9, -4.4], [-5, -3], [-1, -4.4], [3, -3], [7, -4.4], [10, -3], 0.2], [[-1, -29], [1, -29], 0.3], [[-1, -25], [1, -25], 0.3]];
+  const BM_H = [['c', -13, -44, 3, -14.8, -37, 2.7, 7], ['e', -14.8, -36.6, 3.2, 3.2, 9, 3], ['c', -14.6, -36, 2.7, -12, -29.6, 2.4, 9], ['e', -12, -28.6, 2.6, 2.6, 11, 2.4], ['c', 13, -44, 3, 15.6, -38, 2.7, 7], ['e', 15.8, -37.6, 3.2, 3.2, 9, 3], ['c', 15.8, -38, 2.7, 17.4, -45, 2.4, 11], ['e', 17.6, -46, 2.8, 2.8, 13, 2.4], ['c', 18.4, -78, 0.9, 18.4, -2, 0.9, 12.6], ['p', [[16.8, -77], [18.4, -88], [20, -77]], 13, 1, 1, { add: 0.24 }], ['p', [[19.4, -79], [25, -83], [26, -75], [24.6, -68], [19.4, -72]], 13, 1.2, 1, { add: 0.2 }], ['p', [[14, -79], [17.4, -76.4], [17.4, -73.6], [15, -73]], 12.6, 1, 1, { add: 0.14 }], ['e', 18.4, -66.6, 2, 1.6, 13.4, 1.4, { add: 0.1 }]];
+  const BM_S = [['c', -13, -44, 3, -14.4, -37, 2.7, 7], ['e', -14.4, -36.6, 3.2, 3.2, 9, 3], ['c', -14.2, -36, 2.7, -4, -30, 2.5, 13], ['c', 13, -44, 3, 14.4, -37, 2.7, 7], ['e', 14.4, -36.6, 3.2, 3.2, 9, 3], ['c', 14.2, -36, 2.7, 4, -30, 2.5, 13], ['e', 0, -30.4, 4.2, 3, 16, 3], ['b', -1.8, -28, 1.8, -9, 17, 1, { add: 0.18 }], ['p', [[-5.4, -28.6], [0, -30], [5.4, -28.6], [4.6, -26], [-4.6, -26]], 17, 1.2, 1, { add: 0.1 }]];
+  // 同一尊雕像一次畫好好幾種底色：of(x, y) 說這一格用哪一組顏色（銅、銅綠、映到火光的銅）；接在 P.sculpt 的零件後面用
+  const mixPal = (of, o) => { const d = of(0, 0).slice(); let cur = null; return [d, { ...o, only: (x, y) => { const p = of(x, y); if (p !== cur) { cur = p; for (let i = 0; i < p.length; i++) d[i] = p[i]; } return true; } }]; };
+  P.bronzeMan = (g, x, y, h, o = {}) => {
+    const { halberd, seed = 1, flip = 1, verd = 0.4, dim, cool, warm, glow = 1, core = '#58ecf8' } = o, s = h / 73, parts = [...BMAN, ...(halberd ? BM_H : BM_S)], A = { lines: BM_L, seed, flip, dim, shade: 0.04 };
+    P.shadow(g, x + 2, y, 17 * s, 3 * s, 0.6);
+    const dm = (pal) => (dim ? pal.map((c) => P.mix(c, dim[0], dim[1])) : pal), [C0, C1, C2, C3] = [BRZ, VERD, BRZ_CY, BRZ_WM].map(dm), k4 = (a, b) => (BAY[(b & 3) * 4 + (a & 3)] + 0.5) / 16;
+    P.sculpt(g, x, y, s, parts, ...mixPal((a, b) => (warm && k4(a, b) < warm(a, b) ? C3 : cool && k4(a, b) < cool(a, b) ? C2 : verd && N((a - x) / s * 0.13 + 30, (b - y) / s * 0.075 + 60, seed + 3) * 0.7 + N((a - x) / s * 0.5 + 30, (b - y) / s * 0.2 + 60, seed + 4) * 0.3 > 1 - verd * 0.95 ? C1 : C0), { ...A, dim: null }));
+    if (glow) { const X = R0(x), Y = R0(y - 43 * s), n = Math.max(1, R0(1.6 * s)); P.ditherGlow(g, X, Y, R0(8 * s), core, 0.36); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (Math.hypot(i, j) <= n + 0.3) dot(g, X + i, Y + j, Math.hypot(i, j) < n * 0.6 ? '#f0ffff' : core); for (const e of [-1, 1]) rr(g, x + e * 3 * s - (e < 0 ? 1 : 0), y - 55.4 * s, Math.max(1, R0(1.8 * s)), 1, core); }
+  };
+  // 拱龕：cx 中間、ys 拱心的高度、w 裡面半寬、y1 底；外面一圈一塊一塊的銅拱券，裡面是牆後面暗暗的機關
+  P.mechNiche = (g, cx, ys, w, y1, o = {}) => {
+    const { seed = 1, rim = 7, cool, n = 11, stone, moss = 0 } = o, A = stone ? YST : BRZ, ACY = stone ? YST_CY : BRZ_CY, sd = (x, y) => (y >= ys ? Math.abs(x + 0.5 - cx) : Math.hypot(x + 0.5 - cx, y + 0.5 - ys)) - w;
+    for (let y = Math.max(0, ys - w - rim - 1); y < y1; y++) for (let x = Math.max(0, Math.floor(cx - w - rim - 2)); x < Math.min(320, cx + w + rim + 3); x++) {
+      const d = sd(x, y), left = x + 0.5 < cx; if (d >= rim + (left ? 0 : 1.6)) continue; let t, pal = A;
+      if (d >= rim) { dot(g, x, y, A[0]); continue; }
+      if (d >= 0) {   // 拱券：上半圈照角度切、下面照高度切，每一塊有自己的深淺和斜角
+        const s = y < ys ? (Math.atan2(y + 0.5 - ys, x + 0.5 - cx) + Math.PI) / Math.PI * n : (left ? -1 : n + 1) - Math.floor((y - ys) / 11) * (left ? 1 : -1) - ((y - ys) % 11) / 11 * (left ? 1 : -1), k = Math.floor(s), f = s - k, e = Math.min(f, 1 - f) * (y < ys ? (w + d) * Math.PI / n : 11);
+        t = 0.5 + (H(k, 3, seed) - 0.5) * 0.22 + (N(x * 0.2, y * 0.2, seed) - 0.5) * 0.36; const out = y < ys ? (-(x - cx) * 0.6 - (y - ys) * 0.8) / (w + d) : left ? 0.6 : -0.6; if (e < 0.8) t = 0.1; else if (d < 1.2) t -= out * 0.4; else if (d > rim - 1.4) t += out * 0.42; else if (!stone && Math.abs(d - rim * 0.5) < 0.7 && e > 2 && e < 3.2) t = 0.94;
+        if (stone ? N(x * 0.12, y * 0.12, seed + 2) > 1 - moss * 0.6 : N(x * 0.1, y * 0.07, seed + 2) > 0.62) pal = stone ? MOSS6 : VERD;
+      } else {        // 裡面：左上是影子，右邊的側壁照到一點，後面的銅板隱約看得到
+        const side = !left && d > -4 && y >= ys - 4; t = side ? 0.3 + (N(x * 0.3, y * 0.12, seed) - 0.5) * 0.3 : 0.14 + ((Math.floor(y / 13) * 7 + x) % 17 === 0 || y % 13 === 0 ? -0.1 : 0) + (N(x * 0.12, y * 0.12, seed + 1) - 0.5) * 0.16 - (left && d > -6 ? 0.1 : 0) - (y < ys ? 0.05 : 0); if (side && d < -3) t = 0.02; }
+      if (d < 0 && y > y1 - 22) { const q = (y - y1 + 22) / 22; if (H(x, y, seed) < q * 0.28) t += 0.12; }
+      let c = pick(pal, cl(t, 0, 0.99), x, y); if (cool && d >= 0) c = two(c, t, x, y, cool(x, y), ACY); dot(g, x, y, c);
+    }
+  };
+  // 牆上的靈燈：銅托架、六角燈罩、裡面一顆青色的光
+  P.mechLamp = (g, x, y, o = {}) => {
+    const { c = '#34d0e4', hi = '#e8ffff', glow = '#48e8f8', r = 26 } = o; P.ditherGlow(g, x, y, r, glow, 0.36);
+    P.rows(g, x - 5, y - 15, ['....abb....', '...abbbc...', '....dbd....', '.....b.....', '..aabbbcc..', '.abbbbbbbc.', 'ddddddddddd', '..aGGGGGc..', '.aGGWWWGGc.', '.bGWWWWWGc.', '.bGWWWWWGd.', '.bGGWWWGGd.', '..bGGGGGd..', '.dbbbbbbcd.', '..dbbbbcd..', '....dbd....', '.....d.....'], { a: BRZ[5], b: BRZ[4], c: BRZ[3], d: BRZ[1], G: c, W: hi });
+  };
+  // 銅柱：圓的，一段一段箍著回紋的銅環
+  P.mechPost = (g, x, y0, y1, w, o = {}) => {
+    const { seed = 1, ring = 34, tone, warm, cool, verd = 0.5, base = 6, eyes } = o;
+    for (let y = y0; y < y1; y++) {
+      const b = y >= y1 - base, j = (y - y0 + 12) % ring, rg = !b && j < 9, e = b ? 2 + (y > y1 - 3 ? 1 : 0) : rg ? 1 : 0, W = w + e * 2;
+      for (let i = 0; i < W; i++) { const X = x - e + i; if (X < 0 || X > 319) continue; const u = (i + 0.5) / W, v = u; let t = tube(v) + (N(X * 0.25, y * 0.16, seed) - 0.5) * 0.3;
+        if (rg) { const k = j - 1; t += j === 0 ? 0.2 : j === 8 ? -0.34 : k >= 0 && k < 7 ? (+FRET[k][(i + 2) % 8] ? 0.1 : -0.3) : 0; } else if (j === 9 || j === 10) t -= 0.26; else if (Math.abs(((i + 1) % 5) - 2) > 1.4) t -= 0.12; if (b && (y === y1 - base || y === y1 - 3)) t += 0.24; if (y === y1 - 1) t -= 0.3; if (tone) t += tone(X, y);
+        const gr = N(X * 0.16, y * 0.06, seed + 3) > 1 - verd * 0.6; let c = pick(gr ? VERD : BRZ, cl(gr ? t * 0.8 : t, 0, 0.99), X, y); if (cool) c = two(c, t, X, y, cool(X, y), BRZ_CY); if (warm) c = two(c, t, X, y, warm(X, y), BRZ_WM); if (eyes && rg && j === 4 && Math.abs(u - 0.5) < 0.24) c = Math.abs(u - 0.5) < 0.1 ? '#e4ffff' : eyes; dot(g, X, y, c); }
+    }
+  };
+  // 掛在鐵鍊底下的銅錘
+  P.plumb = (g, x, y) => P.rows(g, x - 4, y, ['...aba...', '...d.d...', '..abbbc..', '.abbbbbc.', '.dddddcd.', '.abbbbcd.', '.abbbccd.', '..abbcd..', '..abbcd..', '...acd...', '....d....'], { a: BRZ[5], b: BRZ[3], c: BRZ[2], d: BRZ[0] });
+  // 站在會轉的齒輪前面的東西：畫在另一張透明的圖上再貼回來，art-08 轉完齒輪以後照這一張的形狀再蓋一次
+  P.gearFront = (g, id, paint) => { const c = PX.canvas(320, 180); paint(c.getContext('2d')); (Explore.gearFront = Explore.gearFront || {})[id] = c; g.drawImage(c, 0, 0); };
+  // 地宮的石牆：大塊鑿平的條石，邊角磨圓、有鑿痕和水漬；bw、bh 一塊多大，moss 青苔多少，damp(x, y) 濕的地方更暗、有一點反光
+  P.hewnWall = (g, x0, y0, x1, y1, o = {}) => {
+    const { bw = 34, bh = 17, seed = 1, pal = YST, moss = 0, damp, tone, warm, cool, inside, cy = YST_CY } = o, cut = (r, b) => R0(b * bw + (r & 1) * bw * 0.5 + (H(b, r, seed) - 0.5) * bw * 0.44);
+    for (let y = y0; y < y1; y++) {
+      const r = Math.floor((y - y0) / bh), c = (y - y0) - r * bh, h = Math.min(bh, y1 - y0 - r * bh); let b = Math.floor((x0 - bw) / bw), xa = cut(r, b), xb = cut(r, b + 1), old = 1e9, own = 0, split = false;
+      for (let x = x0; x < x1; x++) {
+        while (x >= xb) { b++; xa = xb; xb = cut(r, b + 1); } if (inside && !inside(x, y)) continue; if (b !== old) { old = b; own = (H(b, r, seed + 1) - 0.5) * 0.24; split = H(b, r, seed + 7) > 0.6; }   // 這一塊石頭的亂數只算一次
+        const a = x - xa, w = xb - xa, e = Math.min(a, w - 1 - a, c, h - 1 - c), nk = N(x * 0.3, y * 0.3, seed + 4), cor = Math.min(a, w - 1 - a) + Math.min(c, h - 1 - c); let t = 0.46 + own + (N(x * 0.08, y * 0.1, seed + 2) - 0.5) * 0.44 + (nk - 0.5) * 0.22;
+        if (a === 0 || c === 0 || (cor < 3 && nk > 0.56)) t = 0.03; else if (a === 1 || c === 1) t += 0.22; else if (a === w - 1 || c === h - 1) t -= 0.24; else { if (N(x * 0.5 + y * 0.4, y * 0.14 - x * 0.1, seed + 5) > 0.74) t -= 0.13; if (split && Math.abs(N(x * 0.06, y * 0.09, seed + 6) - 0.5) < 0.014) t -= 0.3; }
+        const st = N(x * 0.22, y * 0.02, seed + 8); if (st > 0.62) t -= (st - 0.62) * 0.8; if (tone) t += tone(x, y); const dp = damp ? damp(x, y) : 0; if (dp > 0) t -= dp * 0.14;
+        let col = pick(pal, cl(t, 0, 0.99), x, y); if (dp > 0.3 && H(x >> 1, y, seed + 9) > 0.997 - dp * 0.012 && e > 1) col = '#6c9894';
+        if (moss) { const m = N(x * 0.09, y * 0.12, seed + 10) * 0.7 + N(x * 0.35, y * 0.4, seed + 11) * 0.3 + (e < 2 ? 0.08 : 0) + (dp > 0 ? dp * 0.12 : 0); if (m > 1 - moss * 0.6 && (H(x, y, seed + 12) > 0.18)) col = pick(MOSS6, cl(t, 0, 0.99), x, y); }
+        if (cool) col = two(col, t, x, y, cool(x, y), cy); if (warm) col = two(col, t, x, y, warm(x, y), YST_WM); dot(g, x, y, col);
+      }
+    }
+  };
+  // 三隻腳的銅火盆：(x, y) 是腳底中間，火在 y - 18；o.s 放大
+  P.mechBrazier = (g, x, y, o = {}) => {
+    const { seed = 1, warm = () => 0.35 } = o; P.shadow(g, x + 1, y, 12, 3, 0.6); P.ditherGlow(g, x, y - 18, 30, '#ff9a40', 0.3);
+    P.sculpt(g, x, y, 1, [['c', -7, -9, 1.7, -8.6, -1, 1.4, 4], ['c', 7, -9, 1.7, 8.6, -1, 1.4, 4], ['c', 0, -8, 1.8, 0, -0.6, 1.5, 7], ['p', [[-10, -13], [10, -13], [8, -8], [4, -5.6], [-4, -5.6], [-8, -8]], 5, 6, 0.8, { tex: (u, v) => (v < -9 && v > -12 ? (Math.floor(u / 1.6 + 40) & 1 ? 0.12 : -0.2) : 0) }], ['b', -11.4, -15, 11.4, -12.6, 12, 1], ['e', -11, -11, 2, 2.4, 9, 1.4], ['e', 11, -11, 2, 2.4, 9, 1.4]], BRZ, { seed, warm: null });
+    for (let i = -9; i <= 9; i++) { dot(g, x + i, y - 15, H(i, 1, seed) > 0.4 ? '#ffb648' : '#c8581c'); if (Math.abs(i) < 8) dot(g, x + i, y - 16, H(i, 2, seed) > 0.5 ? '#ffe08a' : '#ee7a24'); }
+    P.fire(g, x, y - 15, 13, 16); void warm;
+  };
+  // 架在牆上的石渠：y 是渠口的高度。從斜上方看下去，遠的那條石沿、流動的水、近的石沿、刻水紋的渠身，底下一個一個石托；右端接一個銅嘴
+  P.aqueduct = (g, x0, x1, y, o = {}) => {
+    const { seed = 1, cool } = o, WA = ['#123c54', '#1d5a78', '#2f82a4', '#5cb0cc', '#a4e2f2', '#eefcff'];
+    P.hewnWall(g, x0, y + 9, x1 - 8, y + 20, { seed, bw: 30, bh: 11, moss: 0.4, cool, tone: (x, Y) => 0.12 - Math.max(0, Y - y - 15) * 0.05 });
+    for (let x = x0; x < x1 - 8; x++) {
+      const w = Math.sin(x * 0.42) * 1.6; for (const k of [0, 3]) { const Y = R0(y + 13 + k + w * 0.5); dot(g, x, Y, YST[1]); dot(g, x, Y + 1, YST[4]); }   // 渠身刻的水紋
+      for (let j = 0; j < 3; j++) dot(g, x, y + j, pick(YST, 0.72 - j * 0.24 + (N(x * 0.2, j, seed) - 0.5) * 0.4 - ((x + 7) % 26 === 0 ? 0.5 : 0), x, y + j));
+      for (let j = 3; j < 7; j++) { const q = N(x * 0.05, j * 0.9, seed + 2) * 0.7 + N(x * 0.18, j * 1.3, seed + 3) * 0.3; dot(g, x, y + j, pick(WA, 0.2 + q * 0.66 + (j === 3 ? -0.2 : 0), x, y + j)); }
+      for (let j = 7; j < 10; j++) dot(g, x, y + j, pick(H(x >> 2, 3, seed) > 0.72 ? MOSS6 : YST, 0.96 - (j - 7) * 0.26 + (N(x * 0.2, j, seed + 4) - 0.5) * 0.34 - ((x + 15) % 26 === 0 ? 0.6 : 0), x, y + j));
+      for (let j = 0; j < 5; j++) if ((j + x) % 2 || j < 3) { g.save(); g.globalAlpha = 0.5 - j * 0.08; dot(g, x, y + 20 + j, '#070606'); g.restore(); }
+    }
+    for (const x of [6, 58, 110]) if (x < x1 - 20) for (let j = 0; j < 13; j++) { const w = 12 - Math.max(0, j - 4) * 0.9; for (let i = 0; i < w; i++) dot(g, x + R0((12 - w) / 2) + i, y + 20 + j, pick(YST, (i < 1 ? 0.8 : i > w - 2 ? 0.14 : 0.5 - j * 0.02) + (j === 0 ? 0.2 : j === 5 ? -0.3 : 0) + (N(i * 0.5, j * 0.5, x) - 0.5) * 0.3, x + i, y + 20 + j)); }
+    // 銅嘴：一隻張著嘴的螭首，水從嘴裡翻出來
+    const X = x1 - 9; P.sculpt(g, X, y + 20, 1, [['p', [[-13, -19], [-4, -24], [3, -23], [9, -19], [14, -18], [16, -15], [13, -13], [4, -12], [1, -9], [4, -5], [11, -4], [10, -1], [2, 1], [-13, 0]], 3, 6, 0.8], ['e', 0, -19, 3.2, 2.6, 8, 3], ['c', -3, -23, 2, -12, -30, 1, 7], ['c', -5, -19, 2, -13, -23, 1.2, 7], ['e', 13.6, -17, 2.2, 1.8, 6, 2.4], ['p', [[-8, -16], [-3, -13], [-4, -6], [-9, -3], [-12, -8]], 7, 2, 1], ['e', -9, -9.6, 2.4, 3, 9, 2]], BRZ, { seed: 3, lines: [[[-1, -19], [1.6, -19], 0.7], [[4, -13], [13, -14.4], 0.3], [[-12, -13], [-7, -11], 0.24], [[-12, -4], [-6, -5], 0.24]] }); for (const [i, j] of [[0, 0], [1, 0]]) dot(g, X + i, y + 1 + j, '#a8fbff'); for (const [i, j] of [[5, 9], [8, 8], [11, 8], [5, 14], [8, 15]]) dot(g, X + i, y + j, BRZ[5]);
+  };
+  // 水閘：兩根銅柱夾一片柵門，鐵鍊往上吊著，門升起一半
+  P.sluice = (g, cx, y0, y1) => {
+    P.chain(g, cx - 3, 0, y0 + 4, '#7a6850'); P.chain(g, cx + 3, 0, y0 + 4, '#6a5a46');
+    for (let y = y0; y < y1 - 7; y++) for (let x = cx - 7; x < cx + 8; x++) { const i = x - cx + 7, j = y - y0; let t = j < 3 ? 0.8 - j * 0.2 : i % 4 === 0 ? 0.76 : i % 4 === 1 ? 0.5 : i % 4 === 2 ? 0.28 : 0.03; if (j === 10 || j === 11) t = j === 10 ? 0.8 : 0.3; dot(g, x, y, pick(N(x * 0.3, y * 0.1, 3) > 0.64 ? VERD : BRZ, t, x, y)); }
+    for (const x of [cx - 11, cx + 8]) P.mechPost(g, x, y0 - 6, y1 + 1, 4, { seed: x, ring: 60, base: 3 });
+  };
+  // 石沿：一塊一塊的長條石，上面磨亮，近水的那一面長青苔。near 是靠近我們這一邊（只看得到上面）
+  P.kerbStone = (g, y, h, o = {}) => {
+    const { seed = 1, bw = 30, moss = 0.3, wet, near, cool, inside } = o; for (let x = 0; x < 320; x++) { if (inside && !inside(x)) continue; const a = (x + R0(H(Math.floor(x / bw), 1, seed) * 6)) % bw; for (let j = 0; j < h; j++) { const Y = y + j; let t = near ? 0.62 - (j === h - 1 ? 0.5 : 0) + (j === 0 ? 0.24 : 0) : j < 3 ? 0.88 - j * 0.14 : 0.36 - (j - 3) * 0.06; t += (N(x * 0.14, Y * 0.5, seed) - 0.5) * 0.4; if (a === 0) t = 0.05; else if (a === 1) t += 0.12; const m = N(x * 0.1, Y * 0.3, seed + 2) + (j > 2 ? 0.1 : -0.04) > 1 - moss * 0.6; let c = pick(m ? MOSS6 : YST, cl(t, 0, 0.99), x, Y); if (wet && !m && H(x >> 1, Y, seed) > 0.93) c = '#8cc4c4'; if (cool) c = two(c, t, x, Y, cool(x, Y), YST_CY); dot(g, x, Y, c); } }
+  };
+  // ---------- 偃師工坊的東西 ----------
+  const WOOD6 = ['#1a100a', '#301e12', '#4a301c', '#694628', '#8c633a', '#b88c56'], IRON6 = ['#101216', '#22262c', '#3a4048', '#5a626c', '#87909c', '#ccd6e0'], PAPER6 = ['#4c3b26', '#766040', '#9c8558', '#b9a274', '#d2be90', '#e8dab4'];
+  // 把一組石像零件挪位置（零件的寫法見 P.sculpt）
+  const shiftP = (L, dx, dy) => L.map((p) => { const q = p.slice(); if (q[0] === 'e') { q[1] += dx; q[2] += dy; } else if (q[0] === 'c') { q[1] += dx; q[2] += dy; q[4] += dx; q[5] += dy; } else if (q[0] === 'b') { q[1] += dx; q[3] += dx; q[2] += dy; q[4] += dy; } else q[1] = q[1].map(([a, b]) => [a + dx, b + dy]); return q; });
+  const BM_HEAD = shiftP(BMAN.slice(19, 29), 0, 49);
+  // 零件：'head' 銅人的頭、'hand' 一隻手、'arm' 前臂、'coil' 彈簧、'jar' 油罐、'rolls' 一捆圖紙、'box' 木盒
+  P.mechPart = (g, kind, x, y, s = 1, o = {}) => {
+    const { seed = R0(x * 3 + y), flip = 1 } = o, A = { seed, flip, shade: 0.04 };
+    if (kind === 'head') { P.sculpt(g, x, y, s, BM_HEAD, BRZ, { ...A, lines: [[[-4.6, -7], [-2, -6.4], 0.5], [[2, -6.4], [4.6, -7], 0.5], [[-2.4, -2], [2.4, -2], 0.4]] }); if (o.lit) for (const e of [-1, 1]) dot(g, R0(x + e * 3 * s), R0(y - 6.4 * s), '#58ecf8'); }
+    else if (kind === 'arm') P.sculpt(g, x, y, s, [['e', -9, -4, 3.6, 3.6, 4, 3], ['c', -7, -4, 2.8, 4, -3.6, 2.4, 4], ['e', 5, -3.6, 2.6, 2.6, 5, 2], ['c', 7, -4, 1.6, 12, -5, 1, 4], ['c', 7, -2.6, 1.6, 12.6, -2.4, 1, 4], ['c', 6.4, -5, 1.4, 8, -8, 0.9, 5]], BRZ, A);
+    else if (kind === 'hand') P.sculpt(g, x, y, s, [['c', 0, 0, 2.6, 0, -8, 2.4, 4], ['e', 0, -9.6, 3.6, 3.4, 5, 2.4], ['c', -2.6, -11, 1.1, -4, -17, 0.8, 5], ['c', -0.6, -12, 1.1, -0.8, -18.6, 0.8, 5], ['c', 1.4, -11.6, 1.1, 2.4, -17.6, 0.8, 5], ['c', 3, -9, 1.1, 6, -12.4, 0.8, 5]], BRZ, A);
+    else if (kind === 'coil') for (let j = 0; j < 9 * s; j++) { const w = R0(3 * s); for (let i = -w; i <= w; i++) dot(g, R0(x + i), R0(y - 1 - j), pick(IRON6, (j + (i >> 1)) % 3 === 0 ? 0.86 - i / w * 0.2 : (j + (i >> 1)) % 3 === 1 ? 0.4 : 0.08, R0(x + i), j)); }
+    else if (kind === 'jar') P.sculpt(g, x, y, s, [['e', 0, -5, 5, 5, 0, 5], ['b', -2.6, -12, 2.6, -8.6, 3, 1], ['b', -3.6, -13, 3.6, -11.4, 4, 0.6]], ['#1c100c', '#38201a', '#5a3426', '#7e4c34', '#a86e48', '#dca878'], A);
+    else if (kind === 'rolls') for (const [i, j] of [[-4, 0], [1, 0], [6, 0], [-2, -4], [3, -4], [1, -8]]) { const X = R0(x + i * s), Y = R0(y - 3 + j * s); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const d = Math.hypot(a, b); if (d < 2.6) dot(g, X + a, Y + b, d < 0.8 ? PAPER6[0] : d < 1.6 ? PAPER6[4] : pick(PAPER6, 0.6 - (a + b) * 0.12, X + a, Y + b)); } }
+    else if (kind === 'box') { const w = R0(6 * s), h = R0(8 * s); for (let j = 0; j < h; j++) for (let i = -w; i <= w; i++) dot(g, R0(x) + i, R0(y) - 1 - j, pick(WOOD6, (j === h - 1 ? 0.9 : j === h - 3 ? 0.12 : 0.5 - i / w * 0.16) + (N(i * 0.2, j * 0.9, seed) - 0.5) * 0.4, i + 30, j)); rr(g, x - 1, y - h * 0.55, 2, 2, BRZ[4]); }
+  };
+  // 釘在牆上的圖紙：舊紙有摺痕和油漬，畫著齒輪、銅人、木鳶、水車、靈核、機關手；下緣捲起來
+  P.planSheet = (g, x, y, w, h, kind, o = {}) => {
+    const { seed = kind + 1, warm, cool } = o, ink = '#4a3725', ink2 = '#7a6242';
+    g.save(); g.globalAlpha = 0.45; for (let j = 2; j < h + 3; j++) dot(g, x + w, y + j, '#080504'), dot(g, x + w + 1, y + j, '#080504'); for (let i = 3; i < w + 2; i++) { dot(g, x + i, y + h, '#080504'); dot(g, x + i, y + h + 1, '#080504'); } g.restore();
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const X = x + i, Y = y + j; if ((i === 0 || i === w - 1 || j === 0) && H(i, j, seed) > 0.72) continue; let t = 0.66 + (N(X * 0.1, Y * 0.12, seed) - 0.5) * 0.44 + (0.5 - i / w) * 0.14 - (i === w - 1 || j === 0 ? 0.16 : 0); if (i === R0(w / 2) || j === R0(h * 0.5)) t -= 0.12; else if (i === R0(w / 2) + 1) t += 0.08; if (j > h - 4) t = [0.4, 0.86, 0.5][j - h + 3] + (N(X * 0.2, 3, seed) - 0.5) * 0.2; const st = Math.hypot(i - w * H(1, 2, seed), (j - h * H(2, 2, seed)) * 1.2); if (st < 5) t -= 0.18 - st * 0.02;
+      let c = pick(PAPER6, cl(t, 0, 0.99), X, Y); if (warm) { const k = warm(X, Y); if (k > 0) c = mixq(c, '#f8b45c', Math.floor(k * 5 + bay4(X, Y)) / 5 * 0.5); } if (cool) { const k = cool(X, Y); if (k > 0) c = mixq(c, '#8ce4e8', Math.floor(k * 5 + bay4(X, Y)) / 5 * 0.45); } dot(g, X, Y, c);
+    }
+    const cx = x + (w >> 1), cy = y + R0(h * 0.46), L = (a, b, c, d, k = ink) => BGX.line(g, cx + a, cy + b, cx + c, cy + d, k, 1), C = (a, b, r, k = ink, sq = 1) => P.pxRing(g, cx + a, cy + b, r, r * sq, 0, k), T = (a, b, r, n) => { for (let i = 0; i < n; i++) { const q = i / n * Math.PI * 2; dot(g, R0(cx + a + Math.cos(q) * (r + 1)), R0(cy + b + Math.sin(q) * (r + 1)), ink); } };
+    if (kind === 0) { C(-4, 1, 6); T(-4, 1, 6, 14); C(-4, 1, 2); L(-4, -5, -4, 7, ink2); L(-10, 1, 2, 1, ink2); C(6, -4, 3); T(6, -4, 3, 8); dot(g, cx + 6, cy - 4, ink); }
+    else if (kind === 1) { C(0, -6, 2); L(0, -4, 0, 3); L(-4, -2, 4, -2); L(-4, -2, -7, 3); L(4, -2, 7, -6); L(0, 3, -3, 9); L(0, 3, 3, 9); for (const [a, b] of [[-4, -2], [4, -2], [0, 3], [-6, 1], [5, -4], [-2, 6], [2, 6]]) dot(g, cx + a, cy + b, '#a83428'); C(0, 0, 9, ink2, 1); }
+    else if (kind === 2) { L(-10, 3, -2, -4); L(-2, -4, 0, 0); L(0, 0, 2, -4); L(2, -4, 10, 3); L(-10, 3, -4, 1); L(10, 3, 4, 1); L(0, -6, 0, 6); L(0, 6, -3, 8); L(0, 6, 3, 8); L(-7, 1, -5, 2, ink2); L(7, 1, 5, 2, ink2); }
+    else if (kind === 3) { C(0, 1, 8); C(0, 1, 5); for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; L(0, 1, R0(Math.cos(q) * 8), R0(1 + Math.sin(q) * 8), i % 2 ? ink2 : ink); } C(0, 1, 1); }
+    else if (kind === 4) { P.pxRing(g, cx, cy + 1, 10, 4, 0.4, ink); P.pxRing(g, cx, cy + 1, 10, 4, -0.4, ink); P.pxRing(g, cx, cy + 1, 4, 9, 0, ink2); C(0, 1, 2, '#2f7f8a'); }
+    else { L(-2, 9, -2, 2); L(3, 9, 3, 2); for (const [a, b, c, d] of [[-3, 2, -6, -6], [-1, 1, -2, -8], [1, 1, 2, -8], [3, 2, 6, -5], [4, 4, 9, 0]]) { L(a, b, c, d); dot(g, cx + R0((a + c) / 2), cy + R0((b + d) / 2), '#a83428'); } L(-4, 3, 4, 3, ink2); }
+    for (let i = 0; i < 3; i++) for (let j = 0; j < h * 0.4; j++) if (H(i, j, seed + 5) > 0.35) dot(g, x + w - 4 - i * 2 + (kind % 2 ? -(w - 9) + i * 0 : 0), y + 3 + j, ink2);   // 旁邊一行行的小字（只是墨點）
+    rr(g, x + w - 6, y + h - 7, 2, 2, '#b03428'); for (const i of [2, w - 3]) { dot(g, x + i, y + 1, BRZ[5]); dot(g, x + i + 1, y + 2, BRZ[0]); }
+  };
+  const bay4 = (x, y) => (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+  // 牆上的層板：x0～x1，y 是板面；底下兩個銅托
+  P.wallShelf = (g, x0, x1, y, o = {}) => {
+    const { seed = 1, warm, cool } = o; for (let x = x0; x < x1; x++) for (let j = 0; j < 4; j++) { let t = [0.92, 0.6, 0.44, 0.14][j] + (N(x * 0.09, j, seed) - 0.5) * 0.4; let c = pick(WOOD6, cl(t, 0, 0.99), x, y + j); if (warm) c = two(c, t, x, y + j, warm(x, y + j), YST_WM); if (cool) c = two(c, t, x, y + j, cool(x, y + j), YST_CY); dot(g, x, y + j, c); }
+    g.save(); g.globalAlpha = 0.5; for (let x = x0 + 1; x < x1 + 2; x++) for (let j = 0; j < 4; j++) if (j < 2 || (x + j) & 1) dot(g, x, y + 4 + j, '#070504'); g.restore();
+    for (const x of [x0 + 5, x1 - 8]) for (let j = 0; j < 7; j++) for (let i = 0; i < 4 - (j >> 1); i++) dot(g, x + i, y + 4 + j, i === 0 ? BRZ[4] : BRZ[2]);
+  };
+  // 掛工具的木條：錘子、鉗子、鋸子、鑿子、曲尺
+  const TOOLS = { hammer: ['..w..', '..W..', '..w..', '..W..', '..w..', '..W..', '..w..', '..W..', '..w..', '..W..', '.iIi.', 'aIIIb', 'aIIIb', '.bbb.'], tongs: ['.i.i.', '.i.i.', '.I.b.', '.I.b.', '.I.b.', '.I.b.', '.IIb.', '..Ib.', '..a..', '.IIb.', '.I.b.', 'I...b', 'I...b', '.I.b.', '.i.b.'], saw: ['WWWWWWW', 'w.....w', 'w.....w', 'WaaaaaW', 'w..W..w', 'w..W..w', 'w..W..w', 'WWWWWWW', 'I.....b', 'IIIIIIb', '.b.b.b.'], chisel: ['.w.', '.W.', '.w.', '.W.', '.a.', '.I.', '.I.', '.I.', '.I.', '.I.', '.b.'], square: ['i......', 'I......', 'I......', 'I......', 'I......', 'I......', 'I......', 'I......', 'I......', 'IIIIIIi', 'bbbbbbb'] };
+  P.toolRack = (g, x0, y, L, o = {}) => {
+    const { warm } = o, pal = { w: WOOD6[3], W: WOOD6[4], i: IRON6[4], I: IRON6[3], a: IRON6[5], b: IRON6[1] }; let x = x0 + 3; const xs = []; for (const k of L) { xs.push(x); x += TOOLS[k][0].length + 3; }
+    for (let X = x0; X < x; X++) for (let j = 0; j < 3; j++) { const t = [0.86, 0.54, 0.16][j] + (N(X * 0.1, j, 5) - 0.5) * 0.4; let c = pick(WOOD6, t, X, y + j); if (warm) c = two(c, t, X, y + j, warm(X, y + j), YST_WM); dot(g, X, y + j, c); }
+    L.forEach((k, i) => { const m = TOOLS[k][0].length >> 1; g.save(); g.globalAlpha = 0.45; P.rows(g, xs[i] + 2, y + 4, TOOLS[k].map((r) => r.replace(/[^.]/g, 'k')), { k: '#080504' }); g.restore(); P.rows(g, xs[i], y + 3, TOOLS[k], pal); dot(g, xs[i] + m, y + 1, BRZ[5]); dot(g, xs[i] + m, y + 2, BRZ[3]); });
+  };
+  // 工作台：厚木板的檯面、一排抽屜、粗桌腳；(x0, x1) 左右、y 檯面、y1 地面
+  P.workBench = (g, x0, x1, y, y1, o = {}) => {
+    const { seed = 1, warm, cool } = o, put = (x, Y, t, pal = WOOD6) => { let c = pick(pal, cl(t, 0, 0.99), x, Y); if (warm) c = two(c, t, x, Y, warm(x, Y), YST_WM); if (cool) c = two(c, t, x, Y, cool(x, Y), YST_CY); dot(g, x, Y, c); };
+    P.shadow(g, (x0 + x1) / 2 + 3, y1, (x1 - x0) / 2 + 6, 4, 0.6);
+    for (let x = x0 + 4; x < x1 - 4; x++) for (let Y = y + 8; Y < y1 - 3; Y++) { const a = x - x0 - 4, w = (x1 - x0 - 8) / 3, i = Math.floor(a / w), f = a - i * w, j = Y - y - 8; if (j < 13) { let t = 0.4 + (N(x * 0.06, Y * 0.8, seed + i) - 0.5) * 0.4 + (H(i, 2, seed) - 0.5) * 0.12; if (f < 1 || j === 0 || j === 12) t = 0.04; else if (f < 2 || j === 1) t += 0.24; else if (f > w - 2 || j === 11) t -= 0.2; put(x, Y, t); } else put(x, Y, 0.1 + (N(x * 0.1, Y * 0.1, seed) - 0.5) * 0.1); }
+    for (let i = 0; i < 3; i++) { const X = R0(x0 + 4 + (i + 0.5) * (x1 - x0 - 8) / 3); for (let k = -3; k <= 3; k++) { dot(g, X + k, y + 14 + (Math.abs(k) < 3 ? 1 : 0), Math.abs(k) === 3 ? BRZ[5] : BRZ[4]); dot(g, X + k, y + 16, BRZ[0]); } }
+    for (const x of [x0 + 1, x1 - 9]) for (let Y = y + 7; Y < y1; Y++) for (let i = 0; i < 8; i++) put(x + i, Y, tube((i + 0.5) / 8) + (N(i * 0.8, Y * 0.08, x) - 0.5) * 0.4 + (Y > y1 - 4 ? -0.1 : 0));
+    for (let x = x0 - 2; x < x1 + 2; x++) for (let j = 0; j < 8; j++) { let t = j < 4 ? 0.72 - j * 0.03 + (N(x * 0.05, j * 1.4, seed + 4) - 0.5) * 0.5 : [0.94, 0.5, 0.36, 0.08][j - 4] + (N(x * 0.07, j, seed + 5) - 0.5) * 0.3; if (j < 4 && H(x >> 1, j, seed + 6) > 0.94) t -= 0.3; if (j === 5 && (x - x0) % 27 === 4) t = 0.95; put(x, y + j, t); }
+  };
+  // 躺在工作台上、做到一半的機關人：頭朝左，胸口的甲片打開、齒輪和靈核露在外面，一隻手用鐵鍊吊著，一條腿還只有骨架。(x, y) 檯面上的正中間
+  const HM = [
+    ['b', -44, -4, -29, 0, 0, 1], ['c', -31, -9, 3, -26, -9, 3, 5], ['p', [[-43.6, -13], [-41, -17], [-36, -17.6], [-32.6, -14], [-32, -8], [-34, -4.4], [-40, -4], [-43.6, -7.4]], 5, 6, 0.8, { add: 0.05 }], ['p', [[-39.4, -17], [-38, -20], [-36.4, -17]], 8, 1, 1], ['e', -38, -8.6, 2.6, 2.6, 10, 1.6],
+    ['p', [[-27, -17], [-9, -16], [-5, -13], [-5, -3], [-27, -2]], 4, 7, 0.8], ['e', -4, -8.6, 4.4, 5, 6, 3.4], ['p', [[-3, -15], [9, -14.6], [11, -2.4], [-3, -2.4]], 5, 6, 0.7, { tex: lame }],
+    ['c', 10, -8, 4, 23, -8, 3.4, 5], ['e', 24, -8, 4, 4, 7, 3.6], ['c', 25, -8, 3.2, 37, -7, 2.8, 5], ['p', [[36, -3], [36, -8], [38, -16], [42, -16.4], [42.4, -3]], 6, 2.6, 1],
+    ['e', -23, -8, 5.2, 5.2, 9, 5], ['c', -21, -7, 3, -10, -4.6, 2.7, 11], ['e', -9, -4.6, 3, 3, 12, 2.4], ['c', -8, -4.6, 2.6, 3, -3.4, 2.2, 12], ['e', 5, -3.4, 2.8, 2.4, 12, 2]];
+  const HM_L = [[[-41.4, -14.6], [-39.6, -15.4], 0.6], [[-35.4, -17], [-34.6, -14.8], 0.5], [[-33, -13], [-36, -5], 0.24], [[-25, -15], [-25, -4], 0.24], [[-8, -14], [-8, -4], 0.24]];
+  P.halfMan = (g, x, y, o = {}) => {
+    const { warm, seed = 3, s = 1 } = o, A = { seed, lines: HM_L, shade: 0.1, light: 1.1 }, X = (a) => R0(x + a * s), Y = (b) => R0(y + b * s);
+    const bar = (a, b, c, d, w = 1) => { BGX.line(g, X(a), Y(b) + 1, X(c), Y(d) + 1, IRON6[0], w + 1); BGX.line(g, X(a), Y(b), X(c), Y(d), IRON6[4], w); };
+    bar(12, -11, 22, -25, 2); bar(14, -9, 24, -23, 1); bar(24, -24, 34, -6, 2); bar(27, -24, 36, -7, 1); for (const [a, b, r] of [[11, -11, 3], [23, -25, 3.6], [35, -5, 2.6]]) P.sculpt(g, X(a), Y(b), s, [['e', 0, 0, r, r, 2, r]], BRZ, { seed: r });   // 還沒包上甲片的那條腿：兩根鐵骨和圓軸
+    P.sculpt(g, x, y, s, HM, ...mixPal((a, b) => (warm && bay4(a, b) < warm(a, b) ? BRZ_WM : N(a * 0.13 + 40, b * 0.1 + 40, 8) > 0.76 ? VERD : BRZ), A));
+    // 打開的胸口：裡面的小齒輪、靈核，翻起來的甲片
+    const cx = X(-16), cy = Y(-12); for (let j = -5; j <= 4; j++) for (let i = -8; i <= 7; i++) if ((i / 8) ** 2 + (j / 5) ** 2 < 1) dot(g, cx + i, cy + j, j < -2 ? '#120b08' : '#1d130d');
+    P.fatGear(g, cx - 3, cy, 3, '#d8aa58', { teeth: 7, toothLen: 1, holes: 'solid', shadow: false, depth: 1, calm: true }); P.ditherGlow(g, cx + 4, cy, 10, '#58ecf8', 0.5); for (const [i, j, c] of [[0, 0, '#ffffff'], [1, 0, '#d8ffff'], [0, 1, '#d8ffff'], [-1, 0, '#58ecf8'], [0, -1, '#58ecf8'], [2, 0, '#58ecf8'], [1, 1, '#58ecf8'], [1, -1, '#58ecf8'], [0, 2, '#2aa4b4']]) dot(g, cx + 3 + i, cy + j, c);
+    P.sculpt(g, X(-10), Y(-16), s, [['p', [[-9, 0], [-7, -9], [3, -10], [4, -1]], 0, 2.4, 1]], BRZ, { seed: 5, rot: 0.16, shade: 0.12, lines: [[[-6, -2], [-4, -8], 0.2], [[0, -2], [1, -8], 0.2]] });
+    // 用鐵鍊吊起來的那隻手；眼睛那一點光是暗的
+    P.sculpt(g, x, y, s, [['c', -24, -12, 2.8, -28, -25, 2.5, 4], ['e', -28.4, -26.6, 3.4, 3.4, 5, 3], ['c', -28, -28, 2.6, -21, -38, 2.2, 5], ['e', -20, -40, 3, 2.8, 6, 2], ['c', -19, -41.6, 1, -16, -45.6, 0.8, 6], ['c', -20.6, -42, 1, -20, -47, 0.8, 6], ['c', -18, -39.6, 1, -13.6, -41, 0.8, 6]], BRZ, { seed: 6, shade: 0.12, light: 1.1 }); rr(g, X(-41), Y(-15), 2, 1, '#2f8d9c');
+  };
+  // 屋頂的木樑：y 樑的上緣、h 多厚，每隔一段箍一圈銅皮
+  P.mechBeam = (g, y, h, o = {}) => {
+    const { seed = 1, gap = 76, warm } = o; for (let Y = 0; Y < y + h; Y++) for (let x = 0; x < 320; x++) { let t, pal = WOOD6; if (Y < y) { t = 0.2 + (N(x * 0.05, Y * 0.8, seed) - 0.5) * 0.3 - (x % 23 === 0 ? 0.2 : 0) - (Y > y - 3 ? 0.12 : 0); } else { const j = Y - y, v = j / h; t = (j === 0 ? 0.9 : j === 1 ? 0.7 : 0.56 - v * 0.3) + (N(x * 0.03, Y * 1.1, seed + 1) - 0.5) * 0.44; if (j > h - 2) t = 0.04; if (N(x * 0.05, Y * 0.6, seed + 2) > 0.78) t -= 0.16; if ((x + 4) % gap < 9) { pal = BRZ; const k = (x + 4) % gap; t = (j === 0 ? 0.95 : 0.6 - v * 0.34) + (k === 0 ? 0.2 : k === 8 ? -0.3 : 0) + (N(x * 0.3, Y * 0.3, seed) - 0.5) * 0.3; if ((k === 2 || k === 6) && (j === 3 || j === h - 4)) t = 0.97; } }
+      let c = pick(pal, cl(t, 0, 0.99), x, Y); if (warm) c = two(c, t, x, Y, warm(x, Y), YST_WM); dot(g, x, Y, c); }
+    g.save(); g.globalAlpha = 0.5; for (let x = 0; x < 320; x++) for (let j = 0; j < 5; j++) if (j < 3 || (x + j) & 1) dot(g, x, y + h + j, '#070504'); g.restore();
+  };
+  // 粗木柱：圓的，直木紋，上下各一圈銅箍
+  P.mechTimber = (g, x, y0, y1, w, o = {}) => {
+    const { seed = x, rings = [], warm, cool } = o; for (let Y = y0; Y < y1; Y++) { const rg = rings.find((r) => Y >= r && Y < r + 6), e = rg != null ? 1 : 0, W = w + e * 2; for (let i = 0; i < W; i++) { const X = x - e + i; if (X < 0 || X > 319) continue; const v = (i + 0.5) / W; let t = tube(v) * 0.94 + (N(i * 0.75, Y * 0.045, seed) - 0.5) * 0.5; if (rg != null) t += (Y === rg ? 0.24 : Y === rg + 5 ? -0.34 : 0) - (N(i * 0.75, Y * 0.045, seed) - 0.5) * 0.3; if (Y > y1 - 3) t -= 0.2; let c = pick(rg != null ? BRZ : WOOD6, cl(t, 0, 0.99), X, Y); if (warm) c = two(c, t, X, Y, warm(X, Y), YST_WM); if (cool) c = two(c, t, X, Y, cool(X, Y), YST_CY); dot(g, X, Y, c); } }
+  };
+  // 工坊的大爐：耐火磚砌的爐身箍著銅條，爐口是一張獸嘴，兩隻眼睛透著火光，上面坩堝口的火往上竄。(cx, y) 爐底中央；爐口在 cx-16～cx+15、y-29～y-9
+  const BRICK6 = ['#1c0e0a', '#371b12', '#59301f', '#7e472c', '#a96840', '#dfa468'];
+  P.beastForge = (g, cx, y, o = {}) => {
+    const { seed = 2 } = o, br = (u, v) => { const r = Math.floor((v + 80) / 4.6), a = (((u + 60) / 9 + (r & 1) * 0.5) % 1 + 1) % 1, f = ((v + 80) / 4.6) % 1; return a < 0.12 || f < 0.2 ? -0.26 : (H(Math.floor((u + 60) / 9 + (r & 1) * 0.5), r, 5) - 0.5) * 0.24; };
+    P.shadow(g, cx + 3, y + 1, 48, 5, 0.6); P.ditherGlow(g, cx, y - 24, 56, '#ff7a28', 0.42); P.ditherGlow(g, cx, y - 66, 34, '#ff8a30', 0.4);
+    P.fire(g, cx, y - 62, 34, 26);
+    P.sculpt(g, cx, y, 1, [['b', -44, -9, 44, 0, 2, 1.6, { tex: (u) => (Math.abs(((u + 60) % 15) - 0.5) < 0.6 ? -0.3 : 0) }], ['p', [[-36, -8], [-39, -26], [-35, -44], [-25, -56], [25, -56], [35, -44], [39, -26], [36, -8]], 0, 20, 0.85, { tex: br }]], BRICK6, { seed, warm: (a, b) => cl(1 - Math.hypot(a - cx, (b - y + 18) * 1.2) / 40, 0, 1) * 0.9 });
+    P.sculpt(g, cx, y, 1, [['b', -28, -62, 28, -55, 17, 2.4], ['b', -25, -65, 25, -61, 14, 1.4], ['e', -30, -58, 3.4, 3.4, 14, 3], ['e', 30, -58, 3.4, 3.4, 14, 3],                       // 坩堝口的銅圈
+      ['p', [[-35, -47], [-30, -47], [-33.6, -26], [-30.6, -9], [-35.6, -9], [-38.6, -26]], 12, 1.4, 1], ['p', [[35, -47], [30, -47], [33.6, -26], [30.6, -9], [35.6, -9], [38.6, -26]], 12, 1.4, 1],     // 兩邊的銅條
+      ['p', [[-20, -31], [-22, -42], [-14, -48], [-5, -46], [0, -50], [5, -46], [14, -48], [22, -42], [20, -31]], 17, 6, 0.8], ['p', [[-22, -33], [-17, -33], [-17, -9], [-23, -9]], 18, 2.2, 1], ['p', [[22, -33], [17, -33], [17, -9], [23, -9]], 18, 2.2, 1], ['b', -23, -10, 23, -6.4, 20, 1.4],      // 獸面和爐口的銅框
+      ['e', 0, -35, 5.4, 4, 21, 4], ['e', -4, -33.6, 2.2, 1.8, 23, 2], ['e', 4, -33.6, 2.2, 1.8, 23, 2], ['p', [[-18, -44], [-8, -41], [-7, -38.6], [-17, -40.6]], 23, 1.4, 1], ['p', [[18, -44], [8, -41], [7, -38.6], [17, -40.6]], 23, 1.4, 1],
+      ['c', -17, -46, 2.6, -27, -54, 2, 17], ['c', -27, -54, 2, -26, -61, 0.9, 18], ['c', 17, -46, 2.6, 27, -54, 2, 17], ['c', 27, -54, 2, 26, -61, 0.9, 18]], BRZ, { seed: 4, warm: (a, b) => cl(1 - Math.hypot(a - cx, (b - y + 18) * 1.1) / 30, 0, 1) * 0.8 });
+    for (let j = 0; j < 21; j++) for (let i = -16; i <= 15; i++) { if (j < 3 && Math.abs(i + 0.5) > 13 + j) continue; const q = Math.hypot(i / 17, (j - 20) / 22); dot(g, cx + i, y - 29 + j, pick(['#5c1a0a', '#a83a10', '#e8701c', '#ffb040', '#ffe490'], cl(0.86 - q * 0.9, 0, 0.99), cx + i, y + j)); }
+    for (const s of [-1, 1]) { for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) dot(g, cx + s * (12 - i) - (s < 0 ? 1 : 0), y - 40 + j, j === 0 ? '#ffe490' : i < 2 ? '#ff7a24' : '#ffb848'); }
+    for (const i of [-14, -9, -4, 1, 6, 11]) for (let j = 0; j < 5; j++) for (let k = j >> 1; k < 4 - (j >> 1); k++) dot(g, cx + i + k, y - 29 + j, pick(BRZ, 0.92 - j * 0.12, i + k, j));   // 上排牙齒
+    P.fire(g, cx, y - 9, 26, 15); for (let i = -14; i < 14; i++) if (H(i, 5, seed) > 0.3) dot(g, cx + i, y - 10, H(i, 6, seed) > 0.5 ? '#ffd878' : '#ff8a2c');
+  };
+  // 風箱：釘了鐵角的木箱，右邊一根推桿，左邊銅管接到爐子
+  P.windBox = (g, x, y, w, h, o = {}) => {
+    const { warm } = o; P.shadow(g, x + w / 2, y, w * 0.6, 2, 0.6); for (let j = 0; j < 4; j++) for (let i = -9; i < 1; i++) dot(g, x + i, y - 12 + j, pick(BRZ, tube((j + 0.5) / 4), x + i, j));
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = Math.floor(j / 6), f = j % 6, X = x + i, Y = y - h + j; let t = 0.5 + (H(r, 2, 7) - 0.5) * 0.2 + (N(X * 0.06, Y * 0.9, 8) - 0.5) * 0.44 - i / w * 0.12; if (f === 0 && j) t = 0.05; else if (f === 1) t += 0.16; if (j === 0) t = 0.95; let pal = WOOD6; if ((i < 4 || i > w - 5) && (j < 4 || j > h - 5)) { pal = IRON6; t = 0.62 - i / w * 0.2 + (i === 1 && j === 1 ? 0.3 : 0); } if (i === w - 1) t -= 0.24; let c = pick(pal, cl(t, 0, 0.99), X, Y); if (warm) c = two(c, t, X, Y, warm(X, Y), YST_WM); dot(g, X, Y, c); }
+    P.fatGear(g, x + (w >> 1), y - (h >> 1), 6, '#b88c48', { teeth: 8, holes: 'solid', depth: 1, calm: true }); for (let i = -2; i < 7; i++) { dot(g, x + w - 3 + i, y - h - 4, WOOD6[4]); dot(g, x + w - 3 + i, y - h - 3, WOOD6[2]); } rr(g, x + w - 6, y - h - 5, 2, 6, BRZ[3]);
+  };
+  // 鐵砧：坐在一截樹墩上，上面擱著錘子和一塊燒紅的銅
+  P.anvil = (g, x, y) => { P.shadow(g, x + 1, y, 12, 2.4, 0.6); P.sculpt(g, x, y, 1, [['b', -8, -10, 8, 0, 0, 2, { tex: (u) => Math.sin(u * 2.4) * 0.12 }]], WOOD6, { seed: 2 }); for (let i = -8; i < 9; i++) dot(g, x + i, y - 8, IRON6[2]);
+    P.sculpt(g, x, y, 1, [['p', [[-5, -10], [5, -10], [4, -13], [6, -15], [-6, -15], [-4, -13]], 3, 2, 1], ['b', -9, -19, 8, -14.6, 6, 1.4], ['p', [[8, -18.8], [15, -18.4], [8, -15]], 5, 1.6, 1]], IRON6, { seed: 3 }); for (let i = 0; i < 6; i++) { dot(g, x - 5 + i, y - 20, i < 3 ? '#ffd070' : '#ff8a30'); dot(g, x - 5 + i, y - 19, '#c84a18'); } BGX.line(g, x + 3, y - 20, x + 13, y - 23, WOOD6[4], 1); rr(g, x + 1, y - 23, 3, 4, IRON6[4]); rr(g, x + 1, y - 23, 3, 1, IRON6[5]); };
+  // 托著靈核的銅座：三根獸爪往上彎，中間一塊青晶往上照
+  P.coreStand = (g, x, y, top) => { P.shadow(g, x + 1, y, 20, 3, 0.6); P.sculpt(g, x, y, 1, [['b', -19, -4, 19, 0, 4, 1.4], ['b', -15, -8, 15, -4, 6, 1.4], ['c', -13, -8, 2.2, -11, -17, 1.8, 7], ['c', -11, -17, 1.8, -5.4, -21, 1, 7], ['c', 13, -8, 2.2, 11, -17, 1.8, 7], ['c', 11, -17, 1.8, 5.4, -21, 1, 7], ['p', [[-7, -8], [7, -8], [5, -14], [-5, -14]], 8, 2.4, 1], ['e', 0, -8, 3, 2.6, 10, 2]], BRZ, { seed: 6, lines: [[[-12, -2], [-6, -2], 0.3], [[-2, -2], [3, -2], 0.3], [[7, -2], [12, -2], 0.3]] });
+    for (let Y = top; Y < y - 14; Y++) { const k = (Y - top) / (y - 14 - top), w = 2 + (1 - k) * 5; for (let i = -Math.ceil(w); i <= w; i++) if (bay4(x + i, Y) < 0.2 + k * 0.5) dot(g, x + i, Y, '#3fb4c4'); } for (let j = 0; j < 7; j++) { const w = j < 3 ? j : 3; for (let i = -w; i <= w; i++) dot(g, x + i, y - 20 + j, i < 0 ? '#d8ffff' : i === 0 ? '#7ff0f8' : '#2fa8bc'); } };
+  // 桌上的油燈：銅座、燈罩裡一點黃光；光在 y - 9
+  P.mechLantern = (g, x, y) => { P.ditherGlow(g, x, y - 9, 22, '#ffc060', 0.42); P.rows(g, x - 4, y - 17, ['...ab....', '..abbc...', '.abbbbc..', '..YYYY...', '.YWWWYY..', '.YWWWYY..', '.YYWWYY..', '..YYYY...', '..bbcc...', '...bc....', '..abcd...', '.abbccd..', 'aabbbccdd'], { a: BRZ[5], b: BRZ[4], c: BRZ[3], d: BRZ[1], Y: '#ffbe54', W: '#fff4cc' }); };
+  // 刨下來的木屑：L [[x, y, 散開半寬, 半高]…]，n 一堆幾片
+  P.shavings = (g, L, seed = 1) => { L.forEach(([x, y, w, h], k) => { for (let i = 0; i < w * 1.6; i++) { const a = H(i, k, seed) * 6.28, d = Math.sqrt(H(i, k + 9, seed)), X = R0(x + Math.cos(a) * d * w), Y = R0(y + Math.sin(a) * d * h), q = H(i, k, seed + 3), c = ['#6e4c2c', '#9a7044', '#c49a64', '#e4c690'][Math.floor(H(i, k, seed + 4) * 4)]; dot(g, X + 1, Y + 1, '#140d09'); if (q < 0.5) { dot(g, X, Y, c); dot(g, X + 1, Y, c); } else if (q < 0.82) { dot(g, X, Y, c); dot(g, X + 1, Y - 1, c); dot(g, X + 2, Y, P.mix(c, '#2a1a10', 0.4)); } else { dot(g, X, Y, c); dot(g, X, Y - 1, c); dot(g, X + 1, Y - 2, c); dot(g, X + 2, Y - 1, P.mix(c, '#2a1a10', 0.4)); } } }); };
+  // 靠在地上的大齒輪（前景角落用）、裝滿零件的木箱
+  P.leanGear = (g, x, y, r, c, o = {}) => { P.shadow(g, x + 2, y, r * 1.1, 3, 0.62); P.gear(g, x, y - r - 1, r, c, { teeth: 12, spokes: 4, rot: 0.3, fat: true, ...o }); };
+  P.partsBox = (g, x, y, w, h, o = {}) => {
+    const { warm, seed = 5 } = o; P.shadow(g, x + w / 2 + 2, y, w * 0.62, 3, 0.62);
+    for (let j = 0; j < 6; j++) for (let i = 1; i < w - 1; i++) dot(g, x + i, y - h + j - 2, '#120b08');
+    P.fatGear(g, x + 7, y - h - 2, 6, '#b08444', { teeth: 9, holes: 'solid', depth: 1, calm: true, shadow: false }); P.mechPart(g, 'hand', x + w - 13, y - h + 5, 0.9, { seed }); P.mechPart(g, 'coil', x + w - 5, y - h + 3, 0.9);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = x + i, Y = y - h + j, r = Math.floor(j / 5), f = j % 5; let t = 0.56 + (H(r, 3, seed) - 0.5) * 0.2 + (N(X * 0.07, Y * 0.9, seed) - 0.5) * 0.46 - i / w * 0.18; if (f === 4) t = 0.06; else if (f === 0) t += 0.18; if (j === 0) t = 0.92; let pal = WOOD6; if (i < 3 || i > w - 4) { t += i === 0 ? 0.26 : i === w - 1 ? -0.34 : 0.04; if (j % 7 === 3 && (i === 1 || i === w - 2)) { pal = IRON6; t = 0.9; } } let c = pick(pal, cl(t, 0, 0.99), X, Y); if (warm) c = two(c, t, X, Y, warm(X, Y), YST_WM); dot(g, X, Y, c); }
+  };
+  // ---------- 天樞機巢、天樞中樞（y4、y5 是同一個地方）----------
+  // 靈導管：直的銅管，管壁上一節一節透出青光；x 是中線，lit(y) 這一節亮不亮
+  P.lightPipe = (g, x, y0, y1, w, o = {}) => {
+    const { lit = () => 1 } = o; P.brassPipe(g, x, y0, x, y1, w, { step: 28, off: 3, ...o });
+    for (let y = y0 + 9; y < y1 - 8; y += 14) { const on = lit(y); for (let j = 0; j < 7; j++) for (let i = -1; i < 2; i++) dot(g, x + i, y + j, j === 0 || j === 6 ? BRZ[0] : on ? (i === 0 ? '#d8ffff' : i < 0 ? '#48f0ff' : '#1f9cb0') : i < 1 ? '#17282c' : '#0e1a1e'); if (on) P.ditherGlow(g, x, y + 3, 7, '#48f0ff', 0.3); }
+  };
+  // 機巢深處：暗處一片銅板牆、四個比人還高的暗齒輪、鐵鍊、兩邊的靈導管、中間兩截橫管；id 給前面那一層用，dead 是核不見以後
+  P.hiveBack = (g, id, o = {}) => {
+    const { cool, dead } = o, dk = (x, y) => -0.3 - Math.pow(Math.abs(x - 160) / 160, 2) * 0.06 + (dead ? -0.02 : 0);
+    P.bronzeWall(g, 0, 0, 320, 147, { seed: 61, bw: 44, bh: 26, verd: 0.4, tone: dk, cool });
+    for (const x of [58, 104, 210, 256]) P.mechPost(g, x, 0, 146, 6, { seed: x, ring: 52, tone: (a, b) => dk(a, b) + 0.06, cool });
+    P.gear(g, 28, 28, 38, '#2c241c', { teeth: 20, spokes: 6, shadow: false, rivets: false, rot: 0.1, fat: true });
+    P.gear(g, 292, 32, 42, '#2c241c', { teeth: 22, spokes: 6, shadow: false, rivets: false, rot: 0.35, fat: true });
+    P.gear(g, 100, 118, 32, '#282018', { teeth: 18, spokes: 6, shadow: false, rivets: false, rot: 0.2, fat: true });
+    P.gear(g, 224, 118, 34, '#282018', { teeth: 18, spokes: 6, shadow: false, rivets: false, rot: 0.45, fat: true });
+    P.gearFront(g, id + 'mid', (q) => {
+      for (const x of [74, 114, 206, 246]) P.chain(q, x, 0, 146, '#6a5842');
+      P.brassPipe(q, 0, 56, 108, 56, 6, { step: 30, off: 24, seed: 4, cool }); P.brassPipe(q, 212, 56, 320, 56, 6, { step: 30, off: 10, seed: 5, cool, tone: () => (dead ? -0.14 : 0) });
+      P.lightPipe(q, 18, 0, 146, 9, { seed: 6 }); P.lightPipe(q, 302, 0, 146, 9, { seed: 7, lit: (y) => !dead, tone: () => (dead ? -0.14 : 0) });
+    });
+  };
+  // 祭台地板：後緣一道雷紋銅檻、石板嵌銅軌，軌上一段一段的青光
+  P.hiveFloor = (g, o = {}) => {
+    const { cool, seed = 31, band = 135, dead } = o; P.bronzeBand(g, 0, 320, band, { seed: 14, tone: () => -0.06, cool }); for (let x = 0; x < 320; x++) { dot(g, x, band + 11, '#0c0806'); }
+    P.sinkFloor(g, band + 12, { hz: 58, tw: 50, th: 0.15, seed, rail: (r) => r < 2, inlay: (r, b) => (r === 1 && Math.abs(b) === 2 ? 2 : 0), sunk: (r, b) => (r === 0 && b === -3 ? 5 : r === 2 && b === 3 && !dead ? 5 : 0), cool, tone: (x, y) => -0.02 - Math.max(0, band + 18 - y) * 0.02 - Math.pow(Math.abs(x - 160) / 160, 2) * 0.1 });
+    for (const [z, w, st] of [[0.97 + 0.15, 11, 30], [0.97 + 0.3, 9, 26]]) { const y = R0(58 + 122 / z); for (let k = -6; k < 7; k++) { const x = 160 + k * st - (w >> 1); if (dead && k > 1 && k % 2) continue; for (let i = 0; i < w; i++) { dot(g, x + i, y, i === 0 || i === w - 1 ? '#1f9cb0' : '#7af4ff'); if ((i + k) & 1) dot(g, x + i, y + 1, '#1c6a74'); } } }
+  };
+  // 圓台：一圈一圈的石板面，銅邊、嵌銅環、一圈靈紋；側面是銅板，一格一格透著光。(cx, cy) 檯面中心，rx、ry 半徑，h 多高
+  P.roundDais = (g, cx, cy, rx, ry, h, o = {}) => {
+    const { seed = 1, runes = 14, cool, warm, glow = ['#1c6a74', '#48e8f8', '#d8ffff'] } = o, put = (x, y, pal, t, cy6, wm6) => { let c = pick(pal, cl(t, 0, 0.99), x, y); if (cool) c = two(c, t, x, y, cool(x, y), cy6); if (warm) c = two(c, t, x, y, warm(x, y), wm6); dot(g, x, y, c); };
+    P.shadow(g, cx + 4, cy + h + 2, rx + 10, ry + 3, 0.62);
+    for (let y = cy - ry; y <= cy + ry + h + 1; y++) for (let x = cx - rx; x < cx + rx; x++) {
+      const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, d = Math.hypot(u, v), a = Math.atan2(v, u);
+      if (d <= 1) {
+        const e = (1 - d) * Math.hypot(rx * Math.cos(a), ry * Math.sin(a)), n = d > 0.56 ? 16 : 8, w = ((a / Math.PI / 2 + 1) * n + (d > 0.56 ? 0.5 : 0)) % 1, i = Math.floor(((a / Math.PI / 2 + 1) * n + (d > 0.56 ? 0.5 : 0)) % n);
+        if (e < 1.8) { put(x, y, BRZ, 0.66 - u * 0.16 - v * 0.2 + (e < 0.8 ? 0.2 : -0.1), BRZ_CY, BRZ_WM); continue; }
+        if (Math.abs(d - 0.79) < 0.055) { const q = ((a / Math.PI / 2 + 1) * runes) % 1; if (q > 0.3 && q < 0.7) dot(g, x, y, q > 0.42 && q < 0.58 ? glow[2] : glow[1]); else put(x, y, BRZ, 0.46 - u * 0.12 + (d < 0.78 ? 0.16 : 0), BRZ_CY, BRZ_WM); continue; }
+        if (Math.abs(d - 0.56) < 0.03 || Math.abs(d - 0.2) < 0.04) { put(x, y, BRZ, 0.6 - u * 0.14, BRZ_CY, BRZ_WM); continue; }
+        let t = 0.58 + (H(i, d > 0.56 ? 1 : 2, seed) - 0.5) * 0.2 + (N(x * 0.12, y * 0.4, seed) - 0.5) * 0.44 - u * 0.06; if (w * Math.PI * 2 / n * d * rx < 1.1 && d > 0.24) t = 0.08; else if (w * Math.PI * 2 / n * d * rx < 2.2) t += 0.12; put(x, y, YST, t, YST_CY, YST_WM);
+      } else {
+        if (Math.abs(u) >= 1) continue; const j = y - (cy + Math.sqrt(1 - u * u) * ry); if (j < 0 || j > h) continue; const s = Math.asin(u) / Math.PI + 0.5, q = (s * 13) % 1; let t = 0.62 - s * 0.36 + (N(x * 0.2, y * 0.5, seed) - 0.5) * 0.3;
+        if (j < 1.4) t += 0.26; else if (j > h - 1.2) t = 0.1; else if (q < 0.12) t -= 0.36; else if (q > 0.36 && q < 0.72 && j > h * 0.34 && j < h * 0.8) { dot(g, x, y, q < 0.5 ? glow[1] : '#1f9cb0'); continue; } put(x, y, BRZ, t, BRZ_CY, BRZ_WM);
+      }
+    }
+  };
+  // 拆空的核心座：一圈大銅齒框、六根往裡伸的銅爪，裡面黑洞洞的，斷掉的導管垂下來冒火花
+  P.emptySeat = (g, cx, cy, r) => {
+    const ri = r * 0.76; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d < ri) dot(g, cx + x, cy + y, pick(['#050404', '#0c0908', '#17100c', '#231810'], cl(0.2 + d / ri * 0.5 + (x + y) / r * 0.24 + (N(x * 0.2 + 9, y * 0.2 + 9, 4) - 0.5) * 0.4, 0, 0.99), cx + x, cy + y)); }
+    for (const [a, len, c] of [[-2.05, 22, '#5a452c'], [-1.36, 33, '#6a5234'], [-1.7, 16, '#4a3824'], [-1.02, 15, '#5a452c']]) { const x0 = cx + Math.cos(a) * ri, y0 = cy + Math.sin(a) * ri + 1; for (let i = 0; i < len; i++) { const X = R0(x0 + Math.sin(i * 0.22 + a * 3) * 2 + (cx - x0) * i / len * 0.3), Y = R0(y0 + i); dot(g, X, Y, P.mix(c, '#ffffff', 0.14)); dot(g, X + 1, Y, c); dot(g, X + 2, Y, '#120c08'); if (i > len - 3) { dot(g, X, Y, BRZ[4]); dot(g, X + 1, Y, BRZ[2]); } if (i === len - 1) { dot(g, X, Y + 1, '#d8ffff'); dot(g, X + 1, Y + 2, '#48f0ff'); dot(g, X - 1, Y + 3, '#1f9cb0'); } } }
+    P.gear(g, cx, cy, r, '#5e4728', { teeth: 20, toothLen: 4, spokes: 0, rot: 0.06, fat: true, verdigris: true });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.36, X = cx + Math.cos(a) * ri, Y = cy + Math.sin(a) * ri; P.sculpt(g, X, Y, 1, [['c', 0, 0, 3.6, -Math.cos(a) * 6, -Math.sin(a) * 6, 1.4, 4], ['e', 0, 0, 3, 3, 6, 2.4]], BRZ, { seed: i, shade: 0.2, light: 0.86 }); }
+  };
+  // ---------- 偃師地宮的大門、礦坑的木架 ----------
+  // 一扇銅門：map(x, y) 說這一格在門板上的哪裡 [u 橫 0～1, v 直 0～1]，直的、歪的、躺著的都用同一片花紋。side 1 半個齒輪在右緣、0 在左緣；dent 撞凹的地方 [u, v, 橫半徑, 直半徑, 深]
+  P.bronzeLeaf = (g, x0, y0, x1, y1, map, o = {}) => {
+    const { seed = 1, side = 1, dent, cool, warm, tone, verd = 0.4, W = 40, L = 94 } = o, gx = side ? W : 0, gy = L * 0.45, TAU = Math.PI * 2;
+    const K = Math.min(1, W / 40), fr = 4.4 * Math.max(0.75, K);
+    const hgt = (u, v) => {
+      const a = u * W, b = v * L, e = Math.min(a, W - a, b, L - b); let h = 0;
+      if (e < fr) { h = 2.2; const k = (b < fr || b > L - fr ? a : b) % 8.5 - 4.2, q = Math.hypot(k, e - fr * 0.52); if (q < 1.6) h += 1.5 * Math.sqrt(1 - q * q / 2.6); }
+      else if (e < fr + 1.6) h = -0.8;                                                                  // 銅框裡面一圈凹槽
+      else {
+        const dx = (a - gx) / K, dy = (b - gy) / K, d = Math.hypot(dx, dy), an = Math.atan2(dy, dx);
+        if (d < 6.5) h = 3 - d * 0.1; else if (d < 17) h = Math.abs(Math.sin(an * 2 + Math.PI / 4 * 0)) * d < 3 || Math.abs(Math.cos(an)) * d < 2.4 ? 1.8 : -1.4; else if (d < 24.5) h = 2.2 + (d > 18.4 && d < 19.8 ? -1 : 0); else if (d < 29 && Math.cos(an * 12) > -0.1) h = 1.8;                 // 半個大齒輪：軸心、輻條、輪緣、齒
+        else if (b > L * 0.8 && b < L * 0.92 || b < L * 0.11 + 5 && b > 8 * K + 1) { const m = b < L * 0.5 ? (b - 8 * K - 1) / (L * 0.11 + 4 - 8 * K) : (b - L * 0.8) / (L * 0.12), s = ((a - 5) / 10 % 1 + 1) % 1, r = Math.max(Math.abs(s - 0.5) * 2, Math.abs(m - 0.5) * 2); h = r > 0.66 && r < 0.96 || r < 0.32 ? 1.5 : -0.4; }
+      }
+      if (dent) { const q = ((u - dent[0]) / dent[2]) ** 2 + ((v - dent[1]) / dent[3]) ** 2; if (q < 1) h -= (dent[4] || 5) * (1 - q); } return h;
+    };
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const m = map(x, y); if (!m) continue; const [u, v] = m, h = hgt(u, v), mx = map(x - 1, y), my = map(x, y - 1), l = (mx ? h - hgt(mx[0], mx[1]) : 1.4) * 0.62 + (my ? h - hgt(my[0], my[1]) : 1.4) * 0.78, n = N(u * W * 0.13 + seed, v * L * 0.13, seed), ro = map(x + 1, y), dn = map(x, y + 1);
+      let t = 0.44 + cl(l * 0.22, -0.34, 0.44) + cl(h, -1.6, 2.4) * 0.055 - (dent && h < -2 ? 0.1 : 0) + (n - 0.5) * 0.3 + (N(u * W * 0.6, v * L * 0.12, seed + 1) - 0.5) * 0.2; if (!ro || !dn) t -= 0.3; if (tone) t += tone(x, y);
+      const vd = verd && N(u * W * 0.1 + 30, v * L * 0.09 + 30, seed + 2) + (h < 0.5 ? 0.1 : -0.05) > 1.02 - verd * 0.8; let c = pick(vd ? VERD : BRZ, cl(t, 0, 0.99), x, y); if (cool) c = two(c, t, x, y, cool(x, y), BRZ_CY); if (warm) c = two(c, t, x, y, warm(x, y), BRZ_WM); dot(g, x, y, c);
+    }
+  };
+  // 門裡面往深處收的迴廊：石地、銅板牆、一道一道銅肋，盡頭一點青光。(x0, y0, x1, y1) 門洞，(cx, cy) 消失點
+  P.mechPassage = (g, x0, y0, x1, y1, cx, cy, o = {}) => {
+    const { seed = 4 } = o; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const u = (x + 0.5 - cx) / (x < cx ? cx - x0 : x1 - cx), v = (y + 0.5 - cy) / (y < cy ? cy - y0 : y1 - cy), m = Math.max(Math.abs(u), Math.abs(v)), z = 1 / m; if (m < 0.17) { const q = m / 0.17; dot(g, x, y, pick(['#0a1a20', '#123440', '#1f6070', '#3ca4b4', '#9ceef4', '#f0ffff'], cl(0.95 - q * 0.9, 0, 0.99), x, y)); continue; }
+      const wall = Math.abs(u) >= Math.abs(v), rib = (z * 1.05) % 1, f = 1 - Math.min(1, (z - 1) / 4.6); let t, pal = YST;
+      if (rib < 0.15) { pal = BRZ; t = 0.4 + (rib < 0.05 ? 0.3 : 0) - (rib > 0.11 ? 0.26 : 0) + (u < 0 || v > 0 ? 0.06 : -0.06); }
+      else if (wall) { pal = BRZ; const s = v / m * 2.6, r = Math.floor(s), k = s - r; t = 0.3 + (k < 0.1 ? -0.24 : k < 0.2 ? 0.14 : 0) + (N(z * 3, s * 1.4, seed) - 0.5) * 0.4 + (u < 0 ? 0.02 : 0.08); }
+      else { const s = u / m * 3.2 + (Math.floor(z * 2.1) & 1) * 0.5, k = ((s % 1) + 1) % 1; t = (v > 0 ? 0.42 : 0.16) + (k < 0.08 || (z * 2.1) % 1 < 0.1 ? -0.26 : 0) + (N(s * 2, z * 6, seed) - 0.5) * 0.3; }
+      t = t * (0.36 + f * 0.5) - 0.02; let c = pick(pal, cl(t, 0, 0.99), x, y); const cy6 = cl((z - 1.6) / 4.4, 0, 1) * 0.95; c = two(c, t + cy6 * 0.34, x, y, cy6, wall || rib < 0.15 ? BRZ_CY : YST_CY); dot(g, x, y, c);
+    }
+  };
+  // 礦坑的木架：兩根圓木柱、上面一根橫木、斜撐、鐵扒釘和麻繩。cx 正中、w 兩根柱子的距離、y0 橫木、y1 地面；warm 映到的燈光
+  const MINE6 = ['#150e0a', '#2a1c12', '#443020', '#634732', '#86654a', '#b8946c'];
+  P.mineFrame = (g, cx, w, y0, y1, o = {}) => {
+    const { seed = 1, r = 4, warm, tone = 0, lean = 1, pal = MINE6, brace = 1, over = 10, plain } = o, h = y1 - y0, a = w / 2, s1 = (H(seed, 1, 3) - 0.5) * 3 * lean, s2 = (H(seed, 2, 3) - 0.5) * 3 * lean, sg = (H(seed, 3, 3) - 0.5) * 2.4;
+    const vt = (k) => (u, v) => { const q = N(u * 0.9 + k * 9 + 50, v * 0.05 + 50, seed + k) - 0.5; return q * 0.42 + (Math.abs(q) < 0.03 ? -0.22 : 0) + (N(u * 0.2 + 50, v * 0.12 + 50, seed + 4) > 0.72 ? -0.14 : 0); }, ht = (u, v) => { const q = N(u * 0.05 + 50, v * 0.9 + 50, seed + 7) - 0.5; return q * 0.42 + (Math.abs(q) < 0.03 ? -0.22 : 0); };
+    P.shadow(g, cx - a + 2, y1, r + 6, 2.4, 0.6); P.shadow(g, cx + a + 2, y1, r + 6, 2.4, 0.6);
+    const L = [['c', -a + s1, 0, r + 0.5, -a, -h + 2, r, 3, { tex: vt(1) }], ['c', a + s2, 0, r + 0.5, a, -h + 2, r, 3, { tex: vt(2) }]]; if (brace) L.push(['c', -a + 1, -h + 27, r * 0.55, -a + 21, -h + 5, r * 0.55, 6, { tex: ht }], ['c', a - 1, -h + 27, r * 0.55, a - 21, -h + 5, r * 0.55, 6, { tex: ht }]);
+    L.push(['c', -a - over, -h + sg, r + 0.6, a + over, -h - sg, r + 0.6, 8, { tex: ht }]); const A = { seed, light: 1 + tone, shade: 0.06 }; const WM6 = ['#24120a', '#4a2814', '#744220', '#a26634', '#d09450', '#ffd894']; P.sculpt(g, cx, y1, 1, L, ...mixPal((x, y) => (warm && bay4(x, y) < warm(x, y) ? WM6 : pal), A));
+    if (plain) return;   // 坑道深處的小撐架不畫這些
+    // 橫木兩頭的年輪、鐵扒釘、綁在接頭上的麻繩
+    for (const s of [-1, 1]) { const X = R0(cx + s * (a + over)), Y = R0(y0 + (s < 0 ? sg : -sg)); if (s > 0) for (let j = -4; j <= 4; j++) for (let i = -2; i <= 2; i++) { const d = Math.hypot(i / 2.4, j / 4.6); if (d < 1) dot(g, X + i, Y + j, pick(pal, d > 0.82 ? 0.2 : d < 0.24 ? 0.3 : Math.floor(d * 5) & 1 ? 0.62 : 0.8, X + i, Y + j)); }
+      const px = R0(cx + s * a); for (let j = 0; j < 11; j++) { const c = IRON6[j === 0 || j === 10 ? 4 : 3]; dot(g, px - 2, Y + j - 1, c); dot(g, px - 1, Y + j - 1, IRON6[1]); } for (let i = -2; i < 1; i++) { dot(g, px + i, Y - 1, IRON6[4]); dot(g, px + i, Y + 9, IRON6[4]); }
+      for (let j = 0; j < 5; j++) for (let i = -r - 1; i <= r + 1; i++) dot(g, px + i, Y + 14 + j, pick(['#2c2014', '#5a4428', '#8a6c40', '#b8985c'], cl(0.62 - i / r * 0.24 + ((i + j * 2) % 3 === 0 ? -0.34 : 0.1), 0, 0.99), px + i, j)); }
+  };
+  // 地宮的石燈：方座、銅角、燈窗；lit 有沒有亮。y 是腳
+  P.palaceLamp = (g, x, y, lit) => {
+    if (lit) P.ditherGlow(g, x, y - 24, 30, '#66dce4', 0.44); P.shadow(g, x + 2, y, 11, 3, 0.6);
+    P.sculpt(g, x, y, 1, [['b', -8, -4, 8, 0, 4, 1.4], ['p', [[-5, -4], [5, -4], [3.6, -15], [-3.6, -15]], 2, 3, 1], ['b', -7, -18, 7, -14.6, 5, 1.2], ['b', -6, -30, 6, -18, 4, 1.4], ['p', [[-9, -29], [9, -29], [5, -34], [-5, -34]], 6, 2, 1], ['b', -3, -37, 3, -33.6, 5, 1.2]], YST, { seed: x, moss: 0.3 }); P.sculpt(g, x, y, 1, [['b', -8, -30.4, 8, -28.6, 9, 0.8], ['e', 0, -38, 2, 2, 7, 2]], BRZ, { seed: 2 });
+    for (let j = 0; j < 9; j++) for (let i = -4; i < 4; i++) dot(g, x + i, y - 27 + j, lit ? (i === -1 || i === 0) && j > 1 && j < 7 ? '#ffffff' : Math.abs(i + 0.5) > 3 || j === 0 || j === 8 ? '#3cb4c0' : '#8ff0ee' : pick(['#0a0a0c', '#16171a', '#24262a'], 0.6 - i * 0.1, i + 8, j)); for (let j = 0; j < 9; j++) { dot(g, x - 5, y - 27 + j, BRZ[4]); dot(g, x + 4, y - 27 + j, BRZ[2]); if (j < 8) dot(g, x - 1, y - 27 + j, lit ? '#d8ffff' : BRZ[2]); }
+  };
+  // 虎牢關的紅漆城門：一扇，木板有木紋和刮痕，鐵條、一排排銅門釘、獸面銅環。side 0 左扇、1 右扇
+  const RED6 = ['#1c0806', '#3a110c', '#5e2016', '#843324', '#a85238', '#d89468'];
+  P.redLeaf = (g, x0, y0, x1, y1, side, o = {}) => {
+    const { seed = side + 1, glow } = o, w = x1 - x0, h = y1 - y0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const a = x - x0, n = Math.floor(a / 9), f = a % 9; let t = 0.5 + (H(n, side, seed) - 0.5) * 0.18 + (N(x * 0.7, y * 0.05, seed) - 0.5) * 0.5 + (N(x * 0.12, y * 0.1, seed + 1) - 0.5) * 0.3 - side * 0.05; if (f === 0) t = 0.04; else if (f === 1) t += 0.2; else if (f === 8) t -= 0.16; if (y - y0 < 4) t -= 0.26 - (y - y0) * 0.05; if (y > y1 - 10) t -= (y - y1 + 10) * 0.018; const wr = N(x * 0.5, y * 0.08, seed + 2) > 0.76; let c = pick(wr ? MINE6 : RED6, cl(t, 0, 0.99), x, y); if (glow) c = two(c, t, x, y, glow(x, y), ['#54180c', '#84301a', '#b4502a', '#dc7c44', '#f8b470', '#ffe8b0']); dot(g, x, y, c); }
+    for (const y of [2, 30, 60, h - 9]) for (let j = 0; j < 7; j++) for (let a = 0; a < w; a++) { const x = x0 + a, Y = y0 + y + j, k = (a + 4) % 8; let t = [0.86, 0.56, 0.5, 0.46, 0.4, 0.26, 0.04][j] + (N(x * 0.16, Y * 0.4, seed + 4) - 0.5) * 0.4; if (j > 1 && j < 5 && k < 3) t = k === 0 && j === 2 ? 0.99 : k === 2 || j === 4 ? 0.1 : 0.72; dot(g, x, Y, pick(IRON6, cl(t, 0, 0.99), x, Y)); }
+    for (const y of [15, 23, 43, 52, 73]) for (let a = 6; a < w - 3; a += 10) P.sculpt(g, x0 + a, y0 + y, 1, [['e', 0, 0, 2.4, 2.4, 0, 2.4]], BRZ, { seed: a, light: 1.2 });
+    const rx = side ? x0 + 11 : x1 - 11, ry = y0 + 70; P.sculpt(g, rx, ry, 1, [['e', 0, 0, 5.4, 5.6, 2, 4], ['e', -2.6, -2.4, 1.6, 1.4, 6, 1.6], ['e', 2.6, -2.4, 1.6, 1.4, 6, 1.6], ['e', 0, 1, 2.2, 1.8, 6.4, 2], ['c', -4, -4.6, 1.2, -5.6, -7.4, 0.7, 4], ['c', 4, -4.6, 1.2, 5.6, -7.4, 0.7, 4]], BRZ, { seed: 3, light: 1.14 }); P.rows(g, rx - 4, ry + 4, ['..kkkkk..', '.kk...kk.', 'kk.....kk', 'k.......k', 'k.......k', 'kk.....kk', '.kk...kk.', '..kkkkk..'], { k: '#22100a' }); P.rows(g, rx - 5, ry + 3, ['..aaaaa..', '.aa...ab.', 'aa.....bb', 'a.......b', 'a.......b', 'ab.....bb', '.ab...bb.', '..bbbbb..'], { a: BRZ[5], b: BRZ[3] }); for (const [i, j] of [[-3, -3], [2, -3]]) dot(g, rx + i, ry + j, '#1a0e08');
+  };
+  // ---------- 虎牢古關最深兩層：血月、望樓、列著陣勢的空鎧甲、破鼓、帥帳 ----------
+  const LACQ = ['#1c0807', '#3c120d', '#651f16', '#8f3322', '#b85336', '#ec9860'], HIDE = ['#3a2216', '#6a4630', '#977050', '#bf9a70', '#dfc294', '#f8e6bc'], BST = ['#190d0c', '#32201c', '#4f352d', '#705044', '#94705c', '#c49c7c'], HOT6 = ['#34150b', '#6c2c10', '#a85018', '#dc8430', '#f8b858', '#ffe8b0'], CLOTH6 = ['#2c1613', '#563529', '#835c46', '#ab8062', '#d0a884', '#f4d8ae'];
+  const firePal = (pal, fire, o) => mixPal((x, y) => (bay4(x, y) < fire(x, y) ? HOT6 : pal), o);
+  // 血月：坑坑疤疤的月面、幾條薄雲從前面飄過去
+  P.redMoon = (g, x, y, r, o = {}) => {
+    if (P.wet) return P.rainSky(g, { x, y, rad: r, c: '#f69a70' });
+    const { seed = 2 } = o, C = ['#5a1a16', '#8c3224', '#bc4c32', '#e27048', '#f69a70', '#ffcca4'], K = [[-0.3, -0.34, 0.2], [0.34, 0.1, 0.26], [-0.1, 0.42, 0.18], [0.1, -0.56, 0.12], [-0.6, 0.12, 0.14], [0.52, -0.38, 0.12], [0.24, 0.62, 0.1]];
+    P.ditherGlow(g, x, y, r * 2.7, '#a83420', 0.36); P.ditherGlow(g, x, y, r * 1.6, '#e0583a', 0.42);
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const u = i / r, v = j / r, d = u * u + v * v; if (d > 1) continue; let t = 0.72 - (u + v) * 0.16 - d * d * 0.24; const m = N(u * 2.1 + 9, v * 2.1 + 9, seed) * 0.7 + N(u * 6 + 9, v * 6 + 9, seed + 1) * 0.3; if (m > 0.54) t -= 0.24; t += (N(u * 9 + 20, v * 9 + 20, seed + 2) - 0.5) * 0.2; for (const [a, b, q] of K) { const e = Math.hypot(u - a, v - b) / q; if (e < 1) t += e > 0.72 ? ((u - a) + (v - b) > 0 ? 0.16 : -0.06) : -0.13; } dot(g, x + i, y + j, pick(C, cl(t, 0, 0.99), x + i, y + j)); }
+    for (const [dy, w, x0] of [[r * 0.36, r * 2.6, -r * 1.7], [r * 0.62, r * 1.9, -r * 0.4], [-r * 0.1, r * 1.1, r * 0.3]]) for (let i = 0; i < w; i++) { const k = Math.sin(i / w * Math.PI), h = Math.max(1, R0(k * 2.6 * N(i * 0.1, dy + 9, seed))); for (let j = 0; j < h; j++) if (k > 0.24 || (i + j) & 1) dot(g, R0(x + x0 + i), R0(y + dy + j), j === 0 ? '#7c2a24' : '#4c1614'); }
+  };
+  // 遠處的木頭望樓：四根柱子、交叉的斜撐、圍欄、瓦頂；(x, y) 腳底中央
+  P.watchTower = (g, x, y, s = 1, o = {}) => {
+    const { seed = 1, broken, fire = () => 0 } = o, W = ['#140908', '#2a1512', '#45261d', '#663b2b', '#8c5842', '#b88062'], tile = (u) => (Math.abs(((u / 3) % 1 + 1) % 1 - 0.5) < 0.2 ? -0.2 : 0.06), A = { seed, shade: 0.04 };
+    P.shadow(g, x + 3, y, 18 * s, 3, 0.5);
+    P.sculpt(g, x, y, s, [['c', -5, 0, 1, -4, -34, 1, 0], ['c', 6, 0, 1, 5, -34, 1, 0], ['c', -11, 0, 1.7, -8, -36, 1.5, 3], ['c', 11, 0, 1.7, 8, -36, 1.5, 3], ['c', -10.6, -4, 1, 8.6, -20, 1, 4], ['c', 10.6, -4, 1, -8.6, -20, 1, 4], ['c', -9.4, -20, 1, 8, -34, 1, 4], ['b', -10, -21, 10, -19, 4.4, 0.8],
+      ['b', -14, -38, 14, -34.6, 5, 1], ['c', -13, -38, 1, -13, -46, 1, 5], ['c', 13, -38, 1, 13, -46, 1, 5], ['b', -13, -45, 13, -43.4, 5.4, 0.7], ['c', -9, -38, 1.3, -9, -55, 1.3, 3], ['c', 9, -38, 1.3, 9, -55, 1.3, 3], ['c', -4, -38, 0.7, -4, -44, 0.7, 5], ['c', 4, -38, 0.7, 4, -44, 0.7, 5]], ...firePal(W, fire, A));
+    P.sculpt(g, x, y, s, [['p', broken ? [[-19, -52], [6, -53], [10, -56], [8, -62], [-7, -64], [-12, -58]] : [[-19, -52], [19, -52], [12, -58], [7, -64], [-7, -64], [-12, -58]], 4, 5, 0.7, { tex: tile }], ['c', -8, -64.6, 1.3, 8, -64.6, 1.3, 9], ['c', -18, -52.6, 1.1, -21.4, -55, 0.8, 9]].concat(broken ? [] : [['c', 18, -52.6, 1.1, 21.4, -55, 0.8, 9]]), ...firePal(['#160b10', '#2b1a22', '#442c34', '#614248', '#86605e', '#b48a7c'], fire, A));
+  };
+  // 一列空鎧甲：人早就不在了，鎧甲還撐在木樁上，按原來的陣勢排著。L [[x, 腳底 y, 長矛偏哪邊]…]
+  const ARMOR = ['.....h.....', '....HhH....', '...HHhhh...', '..HHHhhhh..', '...HkkkH...', '...hkkkh...', '..SSrrrss..', '.SSAAAaass.', '.SAaAaAaas.', '.sAAAAAaas.', '..AaAaAaa..', '..rrgrrrr..', '..AAaAaaa..', '.AaAaAaaaa.', '.AAaAaAaaa.', '.a.aA.aa.a.', '....PP.....', '....Pp.....', '....Pp.....'];
+  P.emptyArmor = (g, L, o = {}) => {
+    const { dim = 0, fire = () => 0, seed = 1 } = o, m = (c) => (dim ? P.mix(c, '#2a100e', dim) : c), C = { h: '#574a4a', H: '#96857c', k: '#0c0505', S: '#8a7a70', s: '#4a3c3a', A: '#8a4430', a: '#532720', r: '#7a5626', g: '#d8a848', P: '#6c4830', p: '#3a2216' }, C2 = {}; for (const k in C) C2[k] = m(C[k]);
+    L.forEach(([x, y, d], i) => {
+      const lean = H(i, 3, seed) < 0.3 ? 1 : 0; P.shadow(g, x + 2, y, 7, 2, 0.5); const px = x + d * 7; for (let j = 0; j < 33; j++) { const X = px + (H(i, 5, seed) > 0.6 ? R0(j * 0.06 * d) : 0), Y = y - j; if (j > 27) { const w = j > 31 ? 0 : 1; for (let k = -w; k <= w; k++) dot(g, X + k, Y, m(k < 0 ? '#f0e4dc' : k ? '#6c6468' : '#b8acaa')); } else if (j > 24) { dot(g, X - 1, Y, m('#c83c28')); dot(g, X, Y, m('#8c2018')); dot(g, X + 1, Y, m('#5c1410')); } else { dot(g, X, Y, m('#8a5c3c')); dot(g, X + 1, Y, m('#2c1610')); } }
+      P.rows(g, x - 5 + lean, y - 19, ARMOR, C2, d < 0); if (fire) for (let j = 0; j < 19; j++) for (let k = 0; k < 11; k++) { const q = d < 0 ? ARMOR[j][10 - k] : ARMOR[j][k]; if (q === '.' || q === 'k') continue; const X = x - 5 + lean + k, Y = y - 19 + j; if (bay4(X, Y) < fire(X, Y) * 0.8) dot(g, X, Y, P.mix(C2[q], '#ff9a48', 0.5)); }
+    });
+  };
+  // 兩層的石臺：正面刻一排雲紋，邊角缺了幾塊。cx 中間、y0 檯面、[[半寬, 高]…]
+  P.drumBase = (g, cx, y0, L, o = {}) => {
+    const { seed = 3, fire = () => 0 } = o; let y = y0; P.shadow(g, cx + 5, y0 + L.reduce((a, q) => a + q[1], 0) + 1, L[L.length - 1][0] + 6, 4, 0.66);
+    L.forEach(([w, h], k) => { for (let j = 0; j < h; j++) for (let x = cx - w; x < cx + w; x++) {
+      const e = Math.min(x - cx + w, cx + w - 1 - x), Y = y + j; if (e < 3 && H(x >> 1, Y >> 1, seed + k) > 0.8) continue; let t;
+      if (j < 2) t = (j ? 0.68 : 0.92) + (N(x * 0.2, k, seed) - 0.5) * 0.4; else if (j === 2) t = 0.1; else { const bw = 20, u = (((x - cx + (k & 1) * bw / 2) % bw) + bw) % bw - bw / 2, v = Y - (y + 2 + (h - 2) / 2), d = Math.hypot(u, v * 1.3), a = Math.atan2(v, u); t = 0.42 + (N(x * 0.16, Y * 0.2, seed) - 0.5) * 0.36 - j / h * 0.1; if (Math.abs(u) > bw / 2 - 1) t = 0.1; else if (d < 8) t += Math.sin(d * 1.5 + a) > 0.1 ? 0.14 : -0.16; if (j === h - 1) t -= 0.24; } t -= (x - cx) / w * 0.08 + (e < 1 && x > cx ? 0.2 : 0);
+      const f = fire(x, Y); dot(g, x, Y, pick(bay4(x, Y) < f ? HOT6 : BST, cl(t, 0, 0.99), x, Y)); } y += h; });
+  };
+  // 夔牛大鼓：紅漆鼓身釘一圈銅釘，鼓皮發黃、太極磨掉了一些，右下角裂開一道口子；架子兩頭是銅獸頭。(cx, cy) 鼓面中心、r 半徑、yb 架子腳
+  const DRAKE = [['p', [[-13, -10], [-10, -19], [-4, -24], [3, -23], [9, -19], [14, -18], [16, -15], [13, -13], [4, -12], [1, -9], [4, -5], [11, -4], [10, -1], [2, 1], [-10, 1]], 3, 6, 0.8], ['e', 0, -19, 3.2, 2.6, 8, 3], ['c', -3, -23, 2, -12, -30, 1, 7], ['c', -5, -19, 2, -13, -23, 1.2, 7], ['e', 13.6, -17, 2.2, 1.8, 6, 2.4]];
+  P.warDrum = (g, cx, cy, r, o = {}) => {
+    const { yb = cy + r + 2, seed = 3, fire = () => 0 } = o, a = r + 6, q = r / 26, A = { seed, shade: 0.04 };
+    P.ditherGlow(g, cx, cy, r * 1.5, '#ff6a3a', 0.22);
+    P.sculpt(g, cx, cy, 1, [['b', -a - 5, yb - cy - 4, -a + 6, yb - cy, 2, 1.2], ['b', a - 6, yb - cy - 4, a + 5, yb - cy, 2, 1.2], ['c', -a, yb - cy - 3, 3.4 * q, -a + 1, -r - 5, 3 * q, 3], ['c', a, yb - cy - 3, 3.4 * q, a - 1, -r - 5, 3 * q, 3], ['c', -a - 5, -r - 5, 2.9 * q, a + 5, -r - 5, 2.9 * q, 5], ['b', -a, r - 1, a, r + 2.4, 1, 1], ['c', -a, r * 0.2, 1.8, -r * 0.86, r * 0.7, 1.5, 4], ['c', -r * 0.86, r * 0.7, 1.5, -a + 1, r * 0.96, 1.5, 4], ['c', a, r * 0.2, 1.8, r * 0.86, r * 0.7, 1.5, 4], ['c', r * 0.86, r * 0.7, 1.5, a - 1, r * 0.96, 1.5, 4]], ...firePal(LACQ, fire, A));
+    const B = []; for (const s of [-1, 1]) for (const b of [-r * 0.62, r * 0.05, r * 0.8]) B.push(['b', s * a - 4 * q, b, s * a + 4 * q, b + 3, 7, 1]); for (const u of [-0.42, 0, 0.42]) B.push(['b', u * a * 1.4 - 2, -r - 8.4, u * a * 1.4 + 2, -r - 1.8, 9, 0.8]); P.sculpt(g, cx, cy, 1, B, ...firePal(BRZ, fire, A)); for (const s of [-1, 1]) P.sculpt(g, cx + s * (a + 5), cy - r - 1, 0.46 * q + 0.04, DRAKE, BRZ, { seed: 3, flip: s, light: 1.16, lines: [[[-1, -19], [1.6, -19], 0.7]] });
+    for (let j = -r - 1; j <= r + 5; j++) for (let i = -r - 1; i <= r + 7; i++) {
+      const x = cx + i, y = cy + j, d = Math.hypot(i, j), d1 = Math.hypot(i - 5 * q, j - 3 * q); if (d > r) { if (d1 <= r) { const t = 0.34 - (d - r) * 0.05 + (N(x * 0.2, y * 0.2, seed) - 0.5) * 0.2 + (j > 0 ? fire(x, y) * 0.3 : 0); dot(g, x, y, pick(d1 > r - 1.6 ? BRZ : LACQ, cl(t, 0, 0.99), x, y)); } continue; }
+      const l = (-i - j) / (d + 0.01) / 1.414, an = Math.atan2(j, i), rs = r * 0.8; let t, pal = LACQ;
+      if (d > rs) { const f = (d - rs) / (r - rs); t = f > 0.8 ? 0.42 + l * 0.4 : f < 0.16 ? 0.08 : 0.5 + l * 0.18 + (N(x * 0.24, y * 0.24, seed + 1) - 0.5) * 0.3; }
+      else {
+        pal = HIDE; const n = N(x * 0.1, y * 0.1, seed + 2), k = i / r, m = j / r; t = 0.76 - (k + m) * 0.1 + (n - 0.5) * 0.4 + (N(x * 0.4, y * 0.34, seed + 3) - 0.5) * 0.16; if (rs - d < 2.6) t -= 0.28 - (rs - d) * 0.06; if (n > 0.68) t -= 0.12;
+        const c = r * 0.42, wear = N(x * 0.3, y * 0.3, seed + 4) > 0.77; if (Math.abs(d - r * 0.6) < 0.6 && !wear) { pal = LACQ; t = 0.5; } else if (Math.abs(d - r * 0.68) < 0.7 && Math.cos(an * 16) > 0.5) { pal = LACQ; t = 0.55; }
+        else if (d < c && !wear) { const up = Math.hypot(i, j + c / 2), dn = Math.hypot(i, j - c / 2), dk = dn < c / 2 ? dn > 1.7 * q : up < c / 2 ? up <= 1.7 * q : i > 0; pal = LACQ; t = (dk ? 0.24 : 0.66) + (N(x * 0.5, y * 0.5, seed + 5) - 0.5) * 0.3 + l * 0.04; }
+        // 裂開的口子：黑洞洞的，下緣翻起一片
+        const p0 = 0.16, L = 0.62, u = ((k - p0) * 0.62 + (m - 0.1) * 0.78) / L, v = (k - p0) * 0.78 - (m - 0.1) * 0.62, w = u > 0 && u < 1 ? (0.025 + Math.sin(u * Math.PI) * 0.075) * (0.7 + N(u * 7, 4, seed + 6) * 0.7) : 0; if (w && Math.abs(v) < w) { pal = LACQ; t = v > w * 0.4 ? 0.22 : 0.02; } else if (w && v < 0 && v > -w - 0.04) { pal = HIDE; t = 0.99; } else if (w && v > 0 && v < w + 0.05) { pal = HIDE; t = 0.2; } else if (u > -0.6 && u < 0 && Math.abs(v - Math.sin(u * 14) * 0.04) < 0.024 || u > 0.3 && u < 0.5 && v < 0 && v > -0.34 && Math.abs(u - 0.36 + v * 0.3) < 0.024) { pal = HIDE; t = 0.1; }
+      }
+      if (bay4(x, y) < fire(x, y) * (j > -r * 0.2 ? 0.9 : 0.4)) pal = pal === HIDE ? ['#5a2c16', '#96542a', '#cc8444', '#f0b468', '#ffd890', '#fff4d0'] : HOT6; dot(g, x, y, pick(pal, cl(t, 0, 0.99), x, y));
+    }
+    const n = R0(r * 1.05); for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2, X = R0(cx + Math.cos(an) * r * 0.905 - 0.5), Y = R0(cy + Math.sin(an) * r * 0.905 - 0.5); dot(g, X + 1, Y + 1, '#2a120a'); dot(g, X + 1, Y, BRZ[4]); dot(g, X, Y + 1, BRZ[3]); dot(g, X, Y, '#fff0b8'); }
+  };
+  // 帥帳的帳頂、帳牆：粗布一片一片縫起來，順著繩子往下垂，補過的地方看得到針腳；簷下一圈紅底鋸齒邊
+  const tentCloth = (g, fire, seed) => {
+    const put = (x, y, pal, t) => dot(g, x, y, pick(bay4(x, y) < fire(x, y) ? (pal === CLOTH6 ? ['#4c2412', '#8c4c26', '#c47c40', '#eeac60', '#ffd488', '#fff2c4'] : HOT6) : pal, cl(t, 0, 0.99), x, y));
+    // 兩邊的帳牆：直的褶子、一條一條的縫線，下緣沾了泥
+    for (const [a, b, s] of [[130, 160, 1], [240, 270, -1]]) for (let y = 88; y < 141; y++) { const w = R0((y - 88) * 0.06); for (let x = a - (s > 0 ? w : 0); x < b + (s < 0 ? w : 0); x++) {
+      const f = Math.sin(x * 0.74 + N(x * 0.09, y * 0.03, seed) * 3.4), n = N(x * 0.24, y * 0.06, seed + 1), e = (y - 88) / 53; let t = 0.46 + f * 0.2 + (n - 0.5) * 0.34 + (N(x * 0.6, y * 0.6, seed + 2) - 0.5) * 0.12 - (s < 0 ? 0.08 : 0) - (y < 97 ? 0.26 - (y - 88) * 0.026 : 0); if (y === 112 || y === 113) t += y === 112 ? -0.2 : 0.1; if ((y === 111 || y === 114) && x % 4 < 2) t -= 0.16; const mud = e * 1.1 + (N(x * 0.12, y * 0.12, seed + 3) - 0.5) * 0.7; if (mud > 0.94) t -= (mud - 0.94) * 1.1 + 0.06; put(x, y, CLOTH6, t); } }
+    // 帳頂
+    for (let x = 122; x < 279; x++) {
+      const d = Math.max(0, Math.abs(x - 200) - 25) / 53, top = R0(44 + 41 * Math.pow(d, 0.74) - Math.pow(d, 6) * 3), bot = R0(89 - Math.sin((x - 122) / 156 * Math.PI) * 1.5 - Math.pow(d, 6) * 3), z = (x - 122) % 8, dn = z < 4 ? z : 7 - z;
+      for (let y = top; y < bot; y++) {
+        const v = (y - top) / Math.max(1, bot - top), sx = 200 + (x - 200) * (0.36 + 0.64 * (1 - (y - 44) / 45 * 0.62)), q = ((sx / 11) % 1 + 1) % 1, e = Math.abs(q - 0.5);
+        let t = 0.58 + (x < 200 ? 0.06 - d * 0.08 : -0.08 - d * 0.14) + (0.5 - q) * 0.2 + (N(sx * 0.2, y * 0.06, seed + 4) - 0.5) * 0.4 + (N(x * 0.5, y * 0.5, seed + 5) - 0.5) * 0.14 - v * 0.08 + Math.sin(y * 0.55 + sx * 0.12) * 0.05 * v; if (e < 0.05) t = 0.12; else if (e < 0.12 && y % 4 < 2) t -= 0.2; if (y - top < 2) t += 0.26; if (y > bot - 3) t -= 0.2; const st = N(x * 0.07, y * 0.1, seed + 6); if (st > 0.66) t -= (st - 0.66) * 1.2; put(x, y, CLOTH6, t);
+      }
+      for (let j = 0; j < 5 + dn; j++) put(x, bot + 1 + j, LACQ, 0.52 - (x < 200 ? 0 : 0.08) - j * 0.03 + Math.sin(x * 0.8) * 0.12 + (j === 0 ? -0.2 : 0)); put(x, bot, BRZ, 0.74 + (x & 1) * 0.12); put(x, bot + 5 + dn, BRZ, z === 3 || z === 4 ? 0.98 : 0.66); if (z === 3) { put(x, bot + 3, BRZ, 0.9); put(x, bot + 9, BRZ, 0.6); put(x, bot + 10, LACQ, 0.8); } if (bot < 95) { g.save(); g.globalAlpha = 0.4; if ((x < 160 || x > 240)) { dot(g, x, bot + 7 + dn, '#0c0505'); dot(g, x, bot + 8 + dn, '#0c0505'); } g.restore(); }
+    }
+    for (const [x, y, w, h] of [[149, 72, 9, 7], [235, 64, 8, 6], [213, 78, 7, 5], [170, 60, 6, 5]]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = Math.min(i, w - 1 - i, j, h - 1 - j); put(x + i, y + j, CLOTH6, e === 0 ? ((i + j) % 2 ? 0.1 : 0.62) : 0.5 - i / w * 0.1 + (N(x + i * 0.3, y + j * 0.3, 3) - 0.5) * 0.24); }
+    P.sculpt(g, 200, 43, 1, [['c', -28, 0, 2.2, 28, 0, 2.2, 3]], WOOD6, { seed: 2, light: 1.1 }); P.sculpt(g, 200, 43, 1, [['e', -29, 0, 3, 3.4, 4, 3], ['e', 29, 0, 3, 3.4, 4, 3], ['p', [[-30.6, -2], [-29, -9], [-27.4, -2]], 4, 1.4, 1], ['p', [[30.6, -2], [29, -9], [27.4, -2]], 4, 1.4, 1], ['b', -9, -3, -6, 3, 5, 1], ['b', 6, -3, 9, 3, 5, 1]], BRZ, { seed: 2, light: 1.2 });
+  };
+  // 帳子裡面：關防圖、空的兵器架、唯一一張椅子、鋪紅布的帥案（案上什麼都沒有）、空的令箭筒、修兵器的小爐子、一疊樹皮
+  const tentInside = (g, fire, seed) => {
+    const put = (x, y, pal, t) => dot(g, x, y, pick(bay4(x, y) < fire(x, y) * 0.7 ? HOT6 : pal, cl(t, 0, 0.99), x, y)), box = (x0, y0, x1, y1, pal, f) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = f(x, y); if (t != null) put(x, y, pal, t); } };
+    box(160, 90, 240, 140, LACQ, (x, y) => 0.06 + (y - 90) / 50 * 0.16 + Math.sin(x * 0.52 + 1) * 0.07 + (N(x * 0.16, y * 0.08, seed) - 0.5) * 0.24);
+    box(160, 128, 240, 140, LACQ, (x, y) => { const w = 28 + (y - 128) * 1.2, d = Math.abs(x + 0.5 - 200); return d > w ? null : d > w - 2 || y === 128 ? 0.9 : (R0(d) + y * 2) % 9 < 2 ? 0.62 : 0.4 + (N(x * 0.3, y * 0.4, 4) - 0.5) * 0.3; });   // 地毯
+    // 關防圖：山、河、兩個紅點
+    box(172, 95, 197, 97, WOOD6, (x, y) => (y === 95 ? 0.9 : 0.4)); box(173, 97, 196, 114, PAPER6, (x, y) => 0.6 + (N(x * 0.2, y * 0.2, 6) - 0.5) * 0.5 - (x - 173) / 23 * 0.14 - (y > 111 ? 0.2 : 0)); box(172, 113, 197, 115, WOOD6, (x, y) => (y === 113 ? 0.8 : 0.3)); for (const [x, y] of [[176, 105], [181, 102], [186, 105]]) { BGX.line(g, x - 3, y + 2, x, y - 2, '#6c4c2c', 1); BGX.line(g, x, y - 2, x + 3, y + 2, '#6c4c2c', 1); } BGX.line(g, 175, 110, 184, 108, '#4c7488', 1); BGX.line(g, 184, 108, 193, 109, '#4c7488', 1); rr(g, 190, 101, 2, 2, '#c03424'); rr(g, 178, 107, 2, 1, '#c03424');
+    // 空的兵器架
+    box(207, 100, 236, 103, WOOD6, (x, y) => 0.8 - (y - 100) * 0.28 + (N(x * 0.2, y, 5) - 0.5) * 0.3); box(207, 113, 236, 116, WOOD6, (x, y) => 0.7 - (y - 113) * 0.26 + (N(x * 0.2, y, 6) - 0.5) * 0.3); for (const x of [208, 232]) box(x, 95, x + 3, 126, WOOD6, (a, y) => 0.74 - (a - x) * 0.24); for (const x of [214, 219, 224, 229]) { rr(g, x, 99, 2, 2, '#1a0b0a'); rr(g, x, 112, 2, 2, '#1a0b0a'); }
+    // 椅子：高背，中間一塊雕花
+    P.sculpt(g, 200, 128, 1, [['p', [[-9, 0], [-9, -24], [-6, -29], [6, -29], [9, -24], [9, 0]], 0, 2.6, 1], ['b', -10.6, -27, -8, 0, 2, 1], ['b', 8, -27, 10.6, 0, 2, 1], ['p', [[-5, -9], [-5, -20], [0, -24], [5, -20], [5, -9]], 2.4, 1.6, 1, { tex: (u, v) => (Math.sin(Math.hypot(u, v + 15) * 1.7 + Math.atan2(v + 15, u) * 2) > 0 ? 0.16 : -0.24) }]], LACQ, { seed: 3, light: 1.1 }); P.sculpt(g, 200, 128, 1, [['e', -9.3, -28.6, 2, 2.2, 4, 2], ['e', 9.3, -28.6, 2, 2.2, 4, 2], ['e', 0, -29.6, 3, 1.6, 4, 2]], BRZ, { seed: 3, light: 1.2 });
+    // 帥案：木頭檯面刻著一道一道的痕，五道一組；紅布垂下來，金線繡一圈雲、下緣金穗
+    for (let j = 0; j < 7; j++) box(175 - j, 120 + j, 225 + j, 121 + j, WOOD6, (x, y) => (j === 0 ? 0.95 : 0.76 - j * 0.02) + (N(x * 0.06, y * 1.3, 7) - 0.5) * 0.4); box(169, 127, 231, 129, WOOD6, (x, y) => (y === 127 ? 0.9 : 0.24));
+    box(171, 129, 229, 140, LACQ, (x, y) => (y > 137 ? null : 0.56 + Math.sin(x * 0.6) * 0.16 - (y - 129) * 0.02)); box(171, 137, 229, 140, BRZ, (x, y) => (y === 137 ? 0.86 : x & 1 ? 0.66 - (y - 138) * 0.2 : 0.2)); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, k = 4.6 + Math.sin(a * 3) * 1.2; dot(g, R0(200 + Math.cos(a) * k * 1.3 - 0.5), R0(133 + Math.sin(a) * k * 0.7 - 0.5), BRZ[i % 3 ? 4 : 5]); } for (const x of [178, 222]) for (const [i, j] of [[0, 0], [1, -1], [2, 0], [1, 1]]) dot(g, x + i - 1, 133 + j, BRZ[4]);
+    for (const [x, y] of [[177, 123], [186, 122]]) { for (let i = 0; i < 4; i++) { dot(g, x + i * 2, y, WOOD6[0]); dot(g, x + i * 2, y + 1, WOOD6[1]); dot(g, x + i * 2 + 1, y, WOOD6[5]); } BGX.line(g, x - 1, y + 1, x + 7, y, WOOD6[0], 1); }
+    P.sculpt(g, 215, 124, 1, [['b', -4, -12, 4, 0, 3, 3]], WOOD6, { seed: 5, light: 1.1 }); for (let i = -3; i < 3; i++) { dot(g, 215 + i, 112, '#120807'); dot(g, 215 + i, 113, i < 0 ? '#120807' : '#2a1610'); } for (const y of [115, 121]) for (let i = -4; i < 4; i++) dot(g, 215 + i, y, BRZ[i < 0 ? 5 : 3]);   // 空的令箭筒
+    P.sculpt(g, 166, 140, 1, [['b', -6, -12, 6, 0, 2, 2], ['b', -7, -13, 7, -11, 4, 1]], BST, { seed: 6 }); rr(g, 164, 133, 5, 7, '#120807'); rr(g, 165, 138, 3, 1, '#5c1c10'); rr(g, 166, 104, 1, 12, WOOD6[4]); P.sculpt(g, 166, 118, 1, [['b', -4, -4, 4, 0, 2, 1.2]], IRON6, { seed: 1 });
+    for (const [x, y, w] of [[228, 137, 12], [229, 133, 11], [231, 129, 9]]) for (let j = 0; j < 4; j++) for (let i = 0; i < w; i++) put(x + i, y + j, WOOD6, [0.86, 0.6, 0.4, 0.06][j] + (H(i, j, x) - 0.5) * 0.4);   // 一疊樹皮
+    // 撩起來、用金帶綁住的帳簾
+    for (const s of [-1, 1]) for (let y = 91; y < 141; y++) { const k = y < 117 ? 1 - Math.pow((y - 91) / 26, 0.8) * 0.7 : 0.3 + (y - 117) / 24 * 0.18, w = R0(19 * k), x0 = s < 0 ? 159 : 241 - w; for (let i = 0; i < w; i++) { const f = Math.sin((s < 0 ? i : w - i) * (y < 117 ? 1 / k * 0.8 : 1.3) + 0.6); put(x0 + i, y, y > 115 && y < 119 ? BRZ : LACQ, y > 115 && y < 119 ? 0.8 - Math.abs(y - 117) * 0.16 - i / w * 0.2 : 0.5 + f * 0.24 + (N(x0 + i * 0.4, y * 0.08, 9) - 0.5) * 0.2); } if (y === 117) for (let j = 0; j < 7; j++) { const x = s < 0 ? 159 + (w >> 1) : 241 - (w >> 1); dot(g, x, 119 + j, BRZ[j < 2 ? 5 : 4]); dot(g, x + 1, 119 + j, BRZ[2]); } }
+  };
+  P.marshalTent = (g, o = {}) => {
+    const { fire = () => 0, seed = 6 } = o; P.shadow(g, 206, 142, 88, 5, 0.6);
+    for (const [x0, y0, x1, y1] of [[126, 90, 106, 143], [134, 92, 118, 139], [274, 90, 295, 143], [266, 92, 284, 139]]) { const n = Math.abs(y1 - y0); for (let i = 0; i < n; i++) { const x = R0(x0 + (x1 - x0) * i / n), y = y0 + i; dot(g, x + 1, y, '#1c0e0b'); dot(g, x, y, i % 3 ? '#9c7450' : '#d0a878'); } P.shadow(g, x1 + 2, y1 + 1, 4, 1.4, 0.6); P.sculpt(g, x1, y1 + 2, 1, [['c', 0, 0, 1.4, x1 < 200 ? -2 : 2, -8, 1.7, 2]], WOOD6, { seed: x1 }); }
+    tentInside(g, fire, seed); tentCloth(g, fire, seed);
+  };
+  // 帥旗：旗桿和一折一折的旗面，中間一個「帥」字，金線滾邊，下緣磨破了幾個口
+  P.marshalFlag = (g, x, y0, y1, o = {}) => {
+    const { fire = () => 0 } = o; for (let y = y0; y < y1; y++) for (let i = 0; i < 3; i++) dot(g, x + i, y, pick(bay4(x + i, y) < fire(x + i, y) ? HOT6 : WOOD6, [0.86, 0.6, 0.16][i] + (N(i, y * 0.1, 2) - 0.5) * 0.3, x + i, y)); P.sculpt(g, x + 1.5, y0, 1, [['e', 0, 0, 2.6, 2.4, 2, 2], ['p', [[-2, -2], [0, -10], [2, -2]], 2, 1.4, 1]], BRZ, { seed: 1, light: 1.2 }); for (let j = 0; j < 5; j++) for (let i = -1; i < 4; i++) dot(g, x + i, y0 + 3 + j, pick(LACQ, 0.9 - i * 0.12 - (j === 4 ? 0.3 : 0) + ((i + j) & 1) * 0.1, i + 2, j));
+    const W = 31, wv = (i) => R0(Math.sin(i * 0.3 + 1) * 1.5 * (i / W)); for (let i = 0; i < W; i++) { const k = Math.cos(i * 0.34 + 1), hh = 26 - (i > 23 ? R0(H(i >> 1, 4) * 8) : 0) - (H(i >> 1, 6) > 0.8 ? 2 : 0); for (let j = 0; j < hh; j++) { const X = x - 1 - i, Y = y0 + 5 + j + wv(i), e = Math.min(j, hh - 1 - j, i > W - 2 ? 0 : 9); if (j > 8 && N(i * 0.4, j * 0.4, 12) > 0.86) continue; if (e < 2) dot(g, X, Y, pick(BRZ, e ? 0.8 + k * 0.12 : 0.4, X, Y)); else dot(g, X, Y, pick(LACQ, 0.52 + k * 0.24 + (N(i * 0.3, j * 0.2, 5) - 0.5) * 0.26 - j / hh * 0.08, X, Y)); } }
+    const b = Glyph201.bits('帥'); if (b) for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) if (b[j] >> (10 - i) & 1) { const px = x - 21 + i, q = wv(x - 1 - px); dot(g, px + 1, y0 + 13 + j + q, '#4a1610'); } if (b) for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) if (b[j] >> (10 - i) & 1) { const px = x - 21 + i, q = wv(x - 1 - px); dot(g, px, y0 + 12 + j + q, j < 5 ? '#fff0b8' : '#e8bc58'); }
+  };
+  // 早就熄了的灶坑：一圈燻黑的石頭、冷掉的灰和沒燒完的柴，旁邊翻倒一口空鐵鍋。s 1 鍋在右邊、-1 在左邊
+  P.coldPit = (g, x, y, s = 1) => {
+    P.shadow(g, x, y + 2, 17, 5, 0.5); for (let j = -5; j <= 5; j++) for (let i = -14; i <= 14; i++) { const d = Math.hypot(i / 14, j / 5); if (d < 1) dot(g, x + i, y + j, pick(['#0c0706', '#1c1412', '#342a27', '#574a45', '#80706a', '#aa9890'], cl(0.62 - d * 0.5 + (N(x + i * 0.4, y + j * 0.9, 3) - 0.5) * 0.7, 0, 0.99), x + i, y + j)); }
+    for (const [a, b, c, d] of [[-7, 1, 5, -3], [-2, -3, 8, 2]]) { BGX.line(g, x + a, y + b + 1, x + c, y + d + 1, '#0c0605', 1); BGX.line(g, x + a, y + b, x + c, y + d, '#4a3428', 1); }
+    for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2 + 0.2, X = x + Math.cos(a) * 15, Y = y + Math.sin(a) * 5.4, w = 3.2 + H(i, 1, x) * 1.6; P.sculpt(g, X, Y, 1, [['e', 0, -1.4, w, 2.6 + H(i, 2, x), 0, 2.6]], ['#150d0b', '#2c201c', '#483831', '#69554b', '#8f7a6c', '#bba594'], { seed: i + 1 }); }
+    const q = x + s * 27; P.shadow(g, q + 1, y + 4, 11, 2.6, 0.6); P.sculpt(g, q, y + 4, 1, [['e', 0, -5, 9, 5.4, 0, 6], ['c', -8 * s, -8, 1, -11 * s, -5, 1, 3], ['e', 8 * s, -5, 3, 6, 5, 1]], ['#0e0c0d', '#1e1b1d', '#343032', '#504a4b', '#746c6a', '#a89c96'], { seed: 4 }); for (let j = -5; j <= 5; j++) for (let i = -2; i <= 2; i++) if ((i / 2.6) ** 2 + (j / 5.4) ** 2 < 1) dot(g, R0(q + 9 * s + i), y - 1 + j, i * s < 0 ? '#2a2426' : '#0a0607');
+  };
+  // ---------- 後山礦坑：礦脈、鐵軌、礦車、靠著牆的工具 ----------
+  // 岩壁裡的一小條礦脈：斜斜一串碎晶，kind 0 金、1 鐵藍、2 銅綠；靠燈的亮一點
+  P.oreVein = (g, x, y, n, kind, o = {}) => {
+    const { seed = x, lit = () => 0.4 } = o, C = [['#2c1a0a', '#6a4416', '#a8752a', '#e0b050', '#fff0b0'], ['#10181e', '#2c3c48', '#52697a', '#88a6b6', '#dcf4fa'], ['#0c1e1a', '#1e4438', '#38745e', '#5cb090', '#c4f8e0']][kind], d = H(seed, 1, 5) > 0.5 ? 1 : -1, L = []; let a = x, b = y;
+    for (let i = 0; i < n; i++) { L.push([R0(a), R0(b), (H(i, 4, seed) > 0.62 ? 2.3 : 1.3) * (0.7 + Math.sin((i + 0.5) / n * Math.PI) * 0.5)]); a += 1.4 + H(i, 2, seed) * 4; b += d * (H(i, 3, seed) - 0.3) * 3.4; }
+    for (const k of [1.3, 0]) for (const [X, Y, r] of L) for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const q = Math.abs(i) * 0.9 + Math.abs(j) * 1.1 + (H(X + i, Y + j, 6) - 0.5) * 0.8; if (q > r + k) continue; const l = lit(X, Y); dot(g, X + i, Y + j, k ? C[0] : C[Math.max(1, Math.min(4, R0(2.2 - (i + j) * 0.8 + l * 0.9)))]); }
+  };
+  // 橫著過去的鐵軌：枕木往消失點 vx 斜一點，鐵軌上緣磨得發亮，釘子、鐵鏽、中間的碎石
+  P.mineTrack = (g, y0, y1, o = {}) => {
+    const { seed = 3, vx = 160, warm } = o, tie = ['#1a110a', '#352316', '#523823', '#735337', '#967250', '#bf9a72'], put = (x, y, pal, t) => { let c = pick(pal, cl(t, 0, 0.99), x, y); if (warm) c = two(c, t, x, y, warm(x, y), ['#24120a', '#4a2814', '#744220', '#a26634', '#d09450', '#ffd894']); dot(g, x, y, c); };
+    for (let i = -2; i < 30; i++) { const X = i * 11.5 + (H(i, 1, seed) - 0.5) * 2, w = 6 + (H(i, 2, seed) > 0.7 ? 1 : 0), sk = (X - vx) * 0.0055; for (let y = y0 - 3; y < y1 + 6; y++) for (let k = 0; k < w; k++) { const x = R0(X + (y - y0) * sk + k); if (x < 0 || x > 319) continue; const e = y - y0 + 3, n = N(k * 0.9 + i * 7, y * 0.16, seed) - 0.5; let t = e === 0 ? 0.86 : y >= y1 + 4 ? 0.14 : 0.52 + n * 0.6 + (k === 0 ? 0.18 : k === w - 1 ? -0.26 : 0); if (H(i, 3, seed) > 0.82 && k > 2 && e < 7) t -= 0.3; put(x, y, tie, t); } for (let k = 0; k < w + 1; k++) { const x = R0(X + (y1 + 6 - y0) * sk + k) + 1; dot(g, x, y1 + 6, '#0e0806'); } }
+    for (const y of [y0, y1]) for (let x = 0; x < 320; x++) { const r = N(x * 0.08, y, seed + 2) > 0.58; for (let j = 0; j < 4; j++) { const t = [0.8, 0.5, 0.32, 0.04][j] - (N(x * 0.05, 2, seed + 3) - 0.5) * 0.4; put(x, y + j - 1, r && j ? ['#1c0e0a', '#3a1e12', '#5e3420', '#84502e', '#a87244', '#c89a68'] : IRON6, t); } if (x % 80 === 37) { dot(g, x, y - 1, '#14161a'); dot(g, x, y, '#14161a'); dot(g, x, y + 1, '#14161a'); } }
+    for (let i = -2; i < 30; i++) for (const y of [y0, y1]) { const x = R0(i * 11.5 + (H(i, 1, seed) - 0.5) * 2 + 1); dot(g, x, y + 2, IRON6[4]); dot(g, x + 4, y + 2, IRON6[3]); dot(g, x, y + 3, '#0e0806'); }
+  };
+  // 礦車：包鐵條的木車斗，裡面的石頭只裝了一半，夾著幾顆金礦；(x, y) 輪子底
+  P.oreCart = (g, x, y, o = {}) => {
+    const { warm = () => 0, seed = 4 } = o, WM = ['#24120a', '#4a2814', '#744220', '#a26634', '#d09450', '#ffd894'], CW = ['#160d09', '#2c1c12', '#483020', '#684832', '#8c6848', '#b89468'], pl = (u, v) => { const f = (((v + 40) % 5.4) + 5.4) % 5.4; return (f < 0.9 ? -0.3 : f < 1.9 ? 0.12 : 0) + (N(u * 0.12 + 40, v * 0.9 + 40, seed) - 0.5) * 0.36; }, by = (pal, A) => mixPal((a, b) => (bay4(a, b) < warm(a, b) ? WM : pal), A);
+    P.shadow(g, x + 3, y, 27, 4, 0.66);
+    for (const s of [-1, 1]) for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (Math.hypot(i, j) < 4.4) dot(g, x + s * 10 + 3 + i, y - 6 + j, '#15161a');   // 後面那一對輪子
+    for (let j = 0; j < 7; j++) for (let i = -19 + (6 - j >> 1); i < 20 + (6 - j >> 1); i++) dot(g, x + i, y - 31 + j, pick(['#0c0705', '#1c120c', '#302014', '#473020'], j < 1 ? 0.95 : 0.6 - j * 0.09 - (i + 19) / 80, x + i, j));   // 車斗裡面，後緣亮一條
+    for (const [a, b, r, q] of [[-9.6, -33.6, 4.4, 0], [-14, -28, 5.2, 0], [-4.6, -28.6, 5, 1], [2.6, -26.4, 3.8, 0], [-17, -30.6, 3, 1], [7.4, -25.4, 2.8, 1]]) P.sculpt(g, x + a, y + b + 1, 1, [['p', [[-r, 1], [-r * 0.8, -r * 0.7], [-r * 0.1, -r], [r * 0.8, -r * 0.6], [r, 1.6], [0, r * 0.7]], 0, r * 0.7, 1]], q ? ['#1e1814', '#3c322a', '#5e5044', '#857462', '#ac9a84', '#d8c8b0'] : ['#14181e', '#2a323c', '#465260', '#687888', '#94a4b2', '#ccd8e0'], { seed: r * 7, light: 1.1 }); for (const [a, b] of [[-14, -29], [-9, -34], [-4, -30], [-17, -31], [3, -27], [-11, -31]]) { dot(g, x + a, y + b, '#fff0a8'); dot(g, x + a + 1, y + b, '#e0a83c'); dot(g, x + a, y + b + 1, '#a87024'); }
+    P.sculpt(g, x, y, 1, [['p', [[-20, -25], [20, -25], [16, -8], [-16, -8]], 0, 1.6, 1, { tex: pl }], ['b', -14, -9, 14, -6.4, 1, 1]], ...by(CW, { seed }));
+    P.sculpt(g, x, y, 1, [['b', -21, -26.4, 21, -24, 3, 1], ['p', [[-18.6, -25], [-15.4, -25], [-13, -8], [-15.6, -8]], 2, 0.8, 1], ['p', [[18.6, -25], [15.4, -25], [13, -8], [15.6, -8]], 2, 0.8, 1], ['b', -1.6, -25, 1.6, -8, 2, 0.8], ['b', 15, -13.4, 22, -11, 1, 0.8], ['e', 23, -12.2, 2, 2.4, 1, 1.4]], ...by(IRON6, { seed: 2, light: 0.72 })); for (const [a, b] of [[-17, -22], [-15.6, -15], [-14.4, -10], [0, -22], [0, -15], [0, -10], [17, -22], [15.6, -15], [14.4, -10]]) { dot(g, R0(x + a), y + b, IRON6[5]); dot(g, R0(x + a), y + b + 1, IRON6[0]); }
+    for (const s of [-1, 1]) { const X = x + s * 10, Y = y - 5; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = Math.hypot(i, j), a = Math.atan2(j, i); if (d > 5.4) continue; if (d > 3.6 || d < 1.7 || Math.abs(Math.sin(a * 2 + 0.4)) * d < 1) dot(g, X + i, Y + j, pick(IRON6, cl(0.52 - (i + j) / (d + 0.1) * 0.22 + (d < 1.7 ? 0.12 : 0), 0, 0.99), X + i, Y + j)); else dot(g, X + i, Y + j, '#120c0a'); } }
+  };
+  // 靠牆的工具：十字鎬、鏟子。(x, y) 柄尾、h 多長、往右歪多少
+  P.pitTool = (g, kind, x, y, h, lean, o = {}) => {
+    const { warm = () => 0 } = o; for (let i = 0; i < h + 2; i++) { const X = R0(x + lean * i / h), Y = y - i; dot(g, X + 2, Y + 1, '#0a0605'); dot(g, X, Y, pick(WOOD6, 0.8 + warm(X, Y) * 0.2, X, Y)); dot(g, X + 1, Y, WOOD6[2]); } const X = R0(x + lean), Y = y - h;
+    if (kind === 'pick') P.sculpt(g, X, Y + 2, 1, [['c', 0, 0, 1.8, -8, 2.6, 0.7, 2], ['c', 0, 0, 1.8, 8, 1.4, 0.7, 2], ['b', -2, -2.4, 2.4, 2.4, 3, 1]], IRON6, { seed: 3, light: 1.3 }); else P.sculpt(g, X, Y, 1, [['p', [[-3.6, 0], [4, 0], [3.6, -8], [0.4, -11], [-3, -8]], 0, 2, 1]], IRON6, { seed: 4, light: 1.3 });
+  };
+  // ---------- 地心熔爐：比樓還高的古銅丹爐 ----------
+  // 三隻獸足、雲雷紋的爐身，正面一張饕餮，張開的大嘴就是爐口；爐蓋上一圈雲形的洞，全都透著火光。(cx, y) 腳底中央，高 96
+  const FURN = ['#120b13', '#261a26', '#403038', '#634d4c', '#907567', '#ccae8a'], FMAGMA = ['#4a0f08', '#8a200b', '#cc4210', '#f47a1e', '#ffb83c', '#fff0a8'], FURM = [0.36, 0.72].map((k) => FURN.map((c, i) => P.mix(c, HOT6[i], k)));
+  const both = (L) => [...L, ...L.map((p) => { const q = p.slice(); if (q[0] === 'e') q[1] = -q[1]; else if (q[0] === 'c') { q[1] = -q[1]; q[4] = -q[4]; } else if (q[0] === 'b') { q[1] = -p[3]; q[3] = -p[1]; } else q[1] = q[1].map(([a, b]) => [-a, b]); return q; })];
+  // 饕餮的臉：鼻子在 (0, 0)，左右對稱；縮成 0.86 倍貼在爐肚上
+  const TAOTIE = [['e', 0, 0, 6.4, 4.4, 30, 4], ['p', [[0, -18], [4.4, -12], [0, -6], [-4.4, -12]], 27, 2, 1], ...both([['e', -4.6, 1.2, 2.8, 2.3, 32, 2.2], ['e', -13, -5.4, 6, 5.2, 24, 4], ['c', -5, -8.8, 2.2, -21, -12.4, 1.6, 28],
+    ['c', -8, -12, 2.8, -21, -17.4, 2.5, 26], ['c', -21, -17.4, 2.5, -29, -12.4, 2.1, 22], ['c', -29, -12.4, 2.1, -26, -7, 1.3, 22],                          // 往外捲的角
+    ['c', -4, 3, 2.4, -14, 1.6, 2.5, 28], ['c', -14.4, 1.6, 2.6, -17, 9.6, 2.5, 26], ['c', -17, 9.6, 2.5, -12, 18, 2.5, 26], ['c', -12, 18, 2.5, 0, 19.6, 2.7, 28],   // 嘴唇一圈
+    ['c', -22, -1.4, 2.2, -31, 1.6, 2, 21], ['c', -31, 1.6, 2, -31, 8.6, 1.8, 19.4], ['c', -31, 8.6, 1.8, -25, 9.6, 1.4, 22]])].map((p) => { const k = 0.86, q = p.slice(); if (q[0] === 'p') q[1] = q[1].map(([a, b]) => [a * k, b * k]); else { const n = q[0] === 'e' ? 5 : 7; for (let i = 1; i < n; i++) q[i] *= k; } return q; });
+  P.earthFurnace = (g, cx, y, o = {}) => {
+    const { seed = 3, light = () => 0 } = o, inB = (u, v, k = 1) => Math.pow(u / 36, 2) + Math.pow((v + 43) / 27, 2) < k;
+    // 斜方格裡一顆一顆的乳釘，跟著爐身的弧度，越靠邊越密；爐肚上下各一道凸起的弦紋
+    const belly = (u, v) => { if (v > -20) return -0.04; if (v > -23) return v > -22 ? -0.2 : 0.22; if (v < -63) return 0; if (v < -60) return v < -61 ? 0.2 : -0.18; const w = 36 * Math.sqrt(Math.max(0.04, 1 - Math.pow((v + 43) / 27, 2))), a = Math.asin(cl(u / w, -1, 1)) * 34 + 200, r = Math.floor((v + 60) / 4.6), q = (((a + (r & 1) * 4.6) % 9.2) + 9.2) % 9.2 - 4.6, h = (v + 60) - r * 4.6 - 2.3, d = Math.hypot(q, h * 1.1); return d < 2 ? (q + h < -0.4 ? 0.3 : q + h > 1.2 ? -0.16 : 0.1) : d < 2.9 ? -0.22 : 0.02; };
+    const lid = (u, v) => (v > -73.4 ? 0 : v > -74.6 ? -0.24 : (Math.abs(((u / Math.sqrt(Math.max(0.05, 1 - Math.pow((v + 71) / 17, 2))) + 60) % 9) - 4.5) < 0.6 ? -0.16 : 0));
+    const parts = [['e', 0, -43, 36, 27, 0, 27, { tex: belly }], ['p', [[-26, -71], [26, -71], [30, -58], [-30, -58]], 2, 12, 1], ['c', -30, -69.4, 3.6, 30, -69.4, 3.6, 20], ['p', [[-27, -70], [-25, -77], [-18, -82], [-8, -85], [8, -85], [18, -82], [25, -77], [27, -70]], 8, 14, 0.9, { tex: lid }], ['b', -6, -88, 6, -84, 22, 1.4], ['e', 0, -91.4, 4.4, 4.4, 24, 4.4],
+      ['c', 0, -17, 6, 0, -8, 4.6, 24], ['e', 0, -3.4, 6.8, 3.8, 26, 3], ['e', 0, -1.4, 2, 1.8, 30, 1.6], ['e', 0, -14, 4.6, 3.6, 30, 3],                  // 中間那隻獸足
+      ...both([['c', -25, -23, 7.4, -30, -11, 5, 14], ['c', -30, -11, 5, -28.4, -3.6, 4.2, 14], ['e', -29, -3, 6.8, 3.7, 17, 3], ['e', -33.4, -1.6, 2, 1.8, 19, 1.6], ['e', -29, -1.2, 2, 1.8, 20, 1.6], ['e', -24.8, -1.6, 2, 1.8, 19, 1.6], ['e', -27.6, -22, 5.4, 4, 21, 3], ['e', -4.4, -1.8, 2, 1.8, 29, 1.6],
+        ['c', -29, -70, 2.8, -34, -80, 2.6, 6], ['c', -34, -80, 2.6, -32, -87, 2.4, 6], ['c', -32, -87, 2.4, -26, -86, 2.2, 6], ['c', -26, -86, 2.2, -24.4, -72, 2.2, 6]]), ...shiftP(TAOTIE, 0, -44)];   // 往外撇的爐耳、饕餮
+    const hot = (a, b) => { const u = a - cx, v = b - y; return Math.max(cl(1 - Math.hypot(u * 0.9, v + 33) / 24, 0, 1), cl((v + 24) / 26, 0, 1) * 0.7, cl((Math.abs(u) - 25) / 15, 0, 1) * 0.62 * (v < -20 ? 1 : 0.6), v < -68 ? cl(1 - Math.abs(v + 78) / 9, 0, 1) * 0.36 : 0, light(a, b)); };
+    P.sculpt(g, cx, y, 1, parts, ...mixPal((a, b) => { const k = Math.floor(cl(hot(a, b) * 1.2, 0, 0.99) * 3 + bay4(a, b)); return k < 1 ? FURN : k > 2 ? HOT6 : FURM[k - 1]; }, { seed, light: 1.06 }));
+    // 爐頸一圈回紋
+    const KEY = ['111111.', '1....1.', '1.11.1.', '1.1..1.', '1.1111.']; for (let i = -27; i <= 27; i++) for (let j = 0; j < 7; j++) { const a = Math.asin(i / 30) * 26 + 70, e = 0.66 - (i + 27) / 54 * 0.34, r = j - 1; dot(g, cx + i, y - 66 + j, pick(FURN, j === 0 ? e + 0.16 : j === 6 ? 0.08 : KEY[r][Math.floor(a) % 7] === '1' ? e : 0.1, cx + i, y + j)); }
+    // 爐口：裡面越往下越亮，上下兩排獠牙，火從牙縫裡竄出來
+    for (let j = 0; j < 12; j++) { const hw = j < 5 ? 10.4 + j * 0.5 : 12.8 - (j - 5) * 0.66; for (let i = -Math.floor(hw); i <= Math.floor(hw); i++) dot(g, cx + i, y - 40 + j, pick(FMAGMA, cl(1.02 - Math.hypot(i / 15, (j - 12) / 13) * 0.9 + (H(i, j, 4) - 0.5) * 0.1, 0, 0.99), cx + i, y + j)); }
+    P.fire(g, cx, y - 29, 18, 9, ['#d8440e', '#ff8a24', '#ffc850', '#fff4b8']);
+    for (const [i, w, h] of [[-10, 3, 6], [-6, 2, 3], [-3, 2, 3], [2, 2, 3], [5, 2, 3], [8, 3, 6]]) for (let k = 0; k < h; k++) for (let a = 0; a < w; a++) if (a >= (k * w / h) / 2 - 0.3 && a < w - (k * w / h) / 2 + 0.3) dot(g, cx + i + a, y - 40 + k, a === 0 ? '#ffe8b0' : k > h - 3 ? '#e08a3c' : '#c4a684');
+    for (const i of [-8, -4, 4, 8]) for (let k = 0; k < 3; k++) dot(g, cx + i, y - 29 - k, k > 1 ? '#ffd890' : '#8a4c28');
+    // 兩隻眼睛、額上的菱形、爐蓋的雲洞、寶珠
+    for (const s of [-1, 1]) for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i / 3.2, j / 2.3); if (d < 1.02) dot(g, cx + s * 11 + i, y - 48 + j, i === 0 && Math.abs(j) < 2 ? '#7c2408' : d < 0.5 ? '#fff4b8' : d < 0.8 ? '#ffc048' : '#e8641c'); }
+    for (const [a, b] of [[0, -56], [-1, -55], [0, -55], [1, -55], [0, -54], [0, -53]]) dot(g, cx + a, y + b, b === -55 && a === 0 ? '#fff4b8' : '#ff9a30');
+    for (const [a, b, w] of [[-19, -76, 4], [-10, -78, 5], [0, -79, 6], [10, -78, 5], [19, -76, 4]]) for (let j = 0; j < 4; j++) for (let i = 0; i < w; i++) { if (j === 0 && (i === 0 || i === w - 1)) continue; if (j === 3 && i !== w >> 1 && i !== (w >> 1) - 1) continue; dot(g, cx + a - (w >> 1) + i, y + b + j, j === 0 ? '#ff8a24' : (i + j) % 3 ? '#ffc850' : '#fff4b8'); }
+    dot(g, cx - 1, y - 93, '#fff4b8'); dot(g, cx - 2, y - 92, '#ffd070'); dot(g, cx, y - 92, '#ffd070');
+    // 燒裂的地方：爐身幾道細縫透著紅光
+    for (const [a, b, d, n] of [[-29, -36, 0.7, 11], [25, -33, -0.6, 9], [31, -53, -0.2, 6], [-33, -52, 0.1, 6], [12, -24, 0.7, 6], [-9, -23, -0.4, 5]]) { let X = a, Y = b; for (let k = 0; k < n; k++) { const e = k === 0 || k === n - 1; if (inB(X, Y, 0.94)) { dot(g, R0(cx + X) - 1, y + R0(Y), '#5c1408'); dot(g, R0(cx + X), y + R0(Y), e ? '#c84818' : k % 3 === 1 ? '#fff0a0' : '#ff9a34'); } X += d + (H(k, a, seed) - 0.5) * 1.6; Y += 1; } }
+    P.ditherGlow(g, cx, y - 34, 20, '#ffb040', 0.2); P.ditherGlow(g, cx, y - 77, 26, '#ff9030', 0.2);
+  };
+  }
+  // ---------- 水晶石窟、瓊花苑、百工蜂巢、素影林 ----------
+  //   後山礦坑 q4、流霞仙島 w4b、偃師地宮 y4b、鏡淵 jy4b 用這一段。水晶和色光、銅蜂巢和蜜罐、一團一團的葉子和樹皮、瓊花、白鶴，別張也可以拿去用
+  {
+  const BZ = P.BRZ;
+  // 照在石頭上的色光：L [[x, y, 橫半徑, 直半徑, 顏色, 多強]…]。照原本的明暗染上那個顏色，本來就亮的地方更亮，分六階用網點接起來；透明的地方不動，only(x, y) 只照哪裡
+  P.tintLight = (g, L, o = {}) => {
+    const { y0 = 0, y1 = 180, only, gain = 1.9, base = 0.14 } = o, im = g.getImageData(0, y0, 320, y1 - y0), d = im.data, n = 320 * (y1 - y0), A = new Float32Array(n * 4);   // A 每一格收到多少紅、綠、藍、總共多強
+    for (const [lx, ly, rx, ry, c, k = 1] of L) {
+      const [r, gg, b] = P.hex(c); for (let y = Math.max(y0, Math.ceil(ly - ry)); y < Math.min(y1, ly + ry); y++) for (let x = Math.max(0, Math.ceil(lx - rx)); x < Math.min(320, lx + rx); x++) {
+        const a = (x - lx) / rx, e = (y - ly) / ry, q = a * a + e * e; if (q >= 1) continue; const v = 1 - Math.sqrt(q), w = k * v * (0.4 + 0.6 * v), i = ((y - y0) * 320 + x) * 4; A[i] += r * w; A[i + 1] += gg * w; A[i + 2] += b * w; A[i + 3] += w;
+      }
+    }
+    for (let i = 0; i < n * 4; i += 4) {
+      const m = A[i + 3]; if (m < 0.02 || d[i + 3] < 200) continue; const x = (i >> 2) % 320, y = Math.floor(i / 1280) + y0; if (only && !only(x, y)) continue;
+      const q = Math.floor(Math.min(1, m) * 6 + (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 6 * 0.86; if (q <= 0) continue; const s = (base + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255 * gain) / m;
+      for (let j = 0; j < 3; j++) d[i + j] = d[i + j] * (1 - q) + Math.min(255, A[i + j] * s) * q;
+    }
+    g.putImageData(im, 0, y0);
+  };
+  // 一根水晶柱：(x, y) 根部、a 往哪邊歪（弧度，0 朝上、π 朝下）、len 多長、w 多粗；左面亮、中間、右面暗，尖端斜斜削掉一塊，pal 由暗到亮六色
+  P.prism = (g, x, y, a, len, w, pal, o = {}) => {
+    const dx = Math.sin(a), dy = -Math.cos(a), tip = Math.min(len * 0.42, w * 1.25), ex = x + dx * len, ey = y + dy * len, m = w / 2 + 1, side = dy < 0 ? 1 : -1, { sunk = 2 } = o;
+    for (let j = Math.floor(Math.min(y, ey) - m); j <= Math.max(y, ey) + m; j++) for (let i = Math.floor(Math.min(x, ex) - m); i <= Math.max(x, ex) + m; i++) {
+      const u = (i + 0.5 - x) * dx + (j + 0.5 - y) * dy, v = ((i + 0.5 - x) * -dy + (j + 0.5 - y) * dx) * side; if (u < 0 || u > len || i < 0 || i > 319 || j < 0 || j > 179) continue;
+      const k = u > len - tip ? (len - u) / tip : 1, l = -w / 2 * Math.min(1, k * 1.25), r = w / 2 * k; if (v < l || v > r) continue; const e = (v - l) / Math.max(1, r - l);
+      let t = w < 2.4 ? (e < 0.55 ? 0.72 : 0.3) : e < 0.36 ? 0.7 : e < 0.7 ? 0.5 : 0.22; if (u > len - tip) t += 0.16; if (w >= 4 && Math.abs(e - 0.38) < 0.6 / w) t = 0.94; if (((i * 2 + j + R0(x)) % 9 + 9) % 9 === 0 && w >= 3) t += 0.14; if (u < sunk) t -= 0.3; t -= (1 - u / len) * 0.14;
+      dot(g, i, j, pick(pal, cl(t, 0, 0.99), i, j));
+    }
+  };
+  // 遠處的一小叢水晶：一根主晶，兩旁往外斜的幾根；fog 是融進去的暗處顏色、dim 融幾成（越遠越暗），a 整叢往哪邊歪（π 就是倒掛的）、fan 張多開
+  P.crystalTuft = (g, x, y, h, c, o = {}) => {
+    const { dim = 0, fog = '#2a1850', a = 0, n = 5, fan = 1, seed = R0(x * 3 + h) } = o, f = (k) => P.mix(sh(c, k), fog, dim), pal = [f(-0.6), f(-0.38), f(-0.1), f(0.16), f(0.46), f(0.8)], w = Math.max(2.2, h * 0.27), up = Math.cos(a) > 0 ? 1 : -1, L = [];
+    for (let i = 0; i < n; i++) { const s = (i + (H(9, 1, seed) > 0.5 ? 1 : 0)) & 1 ? 1 : -1, k = (i + 1) >> 1; L.push(i ? [x + s * k * w * (0.66 + H(i, 1, seed) * 0.3), a + s * up * fan * (0.16 + k * 0.17 + H(i, 2, seed) * 0.2), h * (0.9 - k * 0.2 - H(i, 3, seed) * 0.26), w * (0.9 - k * 0.12)] : [x, a + (H(0, 2, seed) - 0.5) * 0.2, h, w]); }
+    for (const q of L.reverse()) P.prism(g, q[0], y + (q[0] === x ? 0 : up), q[1], q[2], Math.max(1.9, q[3]), pal);
+  };
+  // 石窟的地面：高高低低、踩舊了的石頭，近的大、遠的小。光從後面來，每一塊朝裡的那一邊亮、朝外的那一邊暗，裂縫有的深、有的只剩一道淺痕；hz 地平線、sx sy 一塊多大
+  P.caveFloor = (g, y0, pal, o = {}) => {
+    const { hz = 100, sx = 30, sy = 5.4, seed = 7, tone } = o;
+    for (let y = y0; y < 180; y++) {
+      const s = (y - hz) / (180 - hz), v = sy / s, b0 = Math.floor(v);
+      for (let x = 0; x < 320; x++) {
+        const wob = (N(x * 0.05, y * 0.1, seed + 4) - 0.5) * 0.9, u = (x - 160) / (sx * s) + 60 + wob, a0 = Math.floor(u); let f1 = 9, f2 = 9, id = 0, pu = 0, pv = 0;
+        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const p = a0 + a + 0.1 + 0.8 * H(a0 + a, b0 + b, seed), q = b0 + b + 0.1 + 0.8 * H(a0 + a, b0 + b, seed + 1), d = Math.hypot(u - p, (v - q) * 0.9); if (d < f1) { f2 = f1; f1 = d; pu = p; pv = q; id = H(a0 + a, b0 + b, seed + 2); } else if (d < f2) f2 = d; }
+        const e = f2 - f1, open = N(x * 0.045, y * 0.12, seed + 3), w = Math.max(0, open - 0.34) * 0.2, far = v - pv; let t = 0.42 + (id - 0.5) * 0.24 + far * 0.2 - (u - pu) * 0.1 + (N(x * 0.09 / s, y * 0.32 / s, seed + 5) - 0.5) * 0.42 + (N(x * 0.3, y * 0.6, seed + 7) - 0.5) * 0.16 + (H(x, y, seed + 6) - 0.5) * 0.06;
+        if (e < w) t = t * 0.35 - 0.02; else if (e < w + 0.13) t += far > 0 ? 0.16 : -0.1;
+        if (tone) t += tone(x, y); dot(g, x, y, pick(pal, cl(t, 0, 0.99), x, y));
+      }
+    }
+  };
+  // 石頭地上的一窪水：邊緣不整齊，水面映著後面的東西（src 是還沒畫水之前的整張畫面、foot 是那些東西站的高度、sq 壓扁多少）；pal [水邊的暗線, 水深處, 水淺處, 水邊的亮線]
+  P.puddle = (g, src, x, y, rx, ry, pal, o = {}) => {
+    const { foot = y - ry - 8, sq = 1.5, seed = 3, a = 0.62, amp = 1.2 } = o, s = src.data, D = pal.map((c) => P.hex(c)), im = g.getImageData(0, 0, 320, 180), d = im.data;
+    const inn = (i, j) => { const u = (i - x) / rx, v = (j - y) / ry; return 1 - u * u - v * v + (N(i * 0.1, j * 0.35, seed) - 0.5) * 0.5; }, put = (i, j, c, k = 1) => { const q = (j * 320 + i) * 4; for (let m = 0; m < 3; m++) d[q + m] = d[q + m] * (1 - k) + c[m] * k; };
+    for (let j = Math.max(1, Math.floor(y - ry * 1.3)); j <= Math.min(178, y + ry * 1.3); j++) for (let i = Math.max(1, Math.floor(x - rx * 1.3)); i <= Math.min(318, x + rx * 1.3); i++) {
+      const k = inn(i, j); if (k < 0) { if (inn(i, j - 1) >= 0) put(i, j, D[3], H(i >> 2, j, seed) > 0.3 ? 0.9 : 0.4); else if (inn(i, j + 1) >= 0) put(i, j, D[0], 0.8); continue; }
+      const deep = Math.min(1, k * 1.7), wv = N(i * 0.09, j * 0.8, seed + 2), sx = cl(i + R0(Math.sin(j * 1.9 + seed) * amp), 0, 319), sy = cl(R0(foot - (j - foot) * sq), 0, 179), q = (sy * 320 + sx) * 4, lum = (s[q] + s[q + 1] + s[q + 2]) / 765, kk = a * (0.3 + Math.min(1, lum * 1.8) * 0.7);
+      const c = [0, 1, 2].map((m) => { const b = D[1][m] * deep + D[2][m] * (1 - deep); return b * (1 - kk) + s[q + m] * kk; }); put(i, j, wv > 0.78 && k > 0.1 ? c.map((v) => Math.min(255, v * 1.3 + 12)) : c);
+    }
+    g.putImageData(im, 0, 0);
+  };
+  // 銅蜂巢：尖頭朝上的六角格，半徑 8。has(欄, 列) 有沒有這一格、kind(欄, 列) 0 空的、1 裝滿蜜、2 封了銅蓋。
+  //   每一格的壁都有厚度：裡面照 (vx, vy) 這個消失點往中間縮，露出一截內壁，左上那幾面在影子裡、右下那幾面朝光；蜜面有一彎反光和底下透出來的亮。整片巢有側面、落在牆上的影子
+  P.honeyComb = (g, has, kind, o = {}) => {
+    const { vx = 160, vy = 84, y1 = 136, x0 = 60, x1 = 262, seed = 5 } = o, S = 8, RH = S * 1.732, M = new Float32Array(57600).fill(99), C = new Int16Array(57600), W = new Uint8Array(57600);
+    const COMB = ['#2a1206', '#6a3c12', '#9c6420', '#c88e34', '#eec064', '#fff0b0'], HONEY = ['#7c3806', '#b8640a', '#e8961a', '#ffc440', '#ffe486', '#fffbe0'], CAP = ['#3a1e0e', '#5e3618', '#845024', '#a86e34', '#cc9450', '#f2cc88'], HOLE = ['#0e0604', '#1c0c08', '#341a0e', '#5a3016', '#8a5420', '#b87c30'];
+    const hex = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dx) * 0.5 + Math.abs(dy) * 0.866);
+    for (let y = 0; y < y1; y++) for (let x = x0; x < x1; x++) { const r = R0((y - 4) / RH), k = y * 320 + x; for (let i = r - 1; i <= r + 1; i++) { const c = R0(x / (S * 2) - (i & 1) / 2), m = hex(x + 0.5 - (c + (i & 1) / 2) * S * 2, y + 0.5 - 4 - i * RH); if (m < M[k]) { M[k] = m; C[k] = (i + 4) * 64 + c; W[k] = has(c, i) ? 1 : 0; } } }
+    const on = (x, y) => (x < x0 || y < 0 || y >= y1 ? 0 : W[y * 320 + x]);
+    for (let y = 0; y < y1 + 12; y++) for (let x = x0; x < Math.min(320, x1 + 12); x++) {
+      const k = y * 320 + x; if (y < y1 && x < x1 && W[k]) continue; let d = 0; for (let q = 1; q < 11 && !d; q++) if (on(R0(x - q * 0.62), R0(y - q))) d = q; if (!d) continue;
+      if (d < 6) dot(g, x, y, pick(COMB, [0, 0.42, 0.3, 0.2, 0.12, 0.04][d] + ((x * 2 + y) % 5 === 0 ? 0.1 : 0) + (N(x * 0.3, y * 0.2, seed) - 0.5) * 0.16, x, y));          // 巢的側面
+      else if (BAY[(y & 3) * 4 + (x & 3)] < (11 - d) * 3) dot(g, x, y, '#0c0604');                                                                                        // 落在牆上的影子
+    }
+    for (let y = 0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = y * 320 + x; if (!W[i]) continue; const r = Math.floor(C[i] / 64) - 4, c = C[i] - (r + 4) * 64, cx = (c + (r & 1) / 2) * S * 2, cy = 4 + r * RH, dx = x + 0.5 - cx, dy = y + 0.5 - cy, m = M[i], k = kind(c, r), up = -(dx + dy) / S, far = Math.hypot((x - 160) / 150, (y - 56) / 120), li = 0.16 - far * 0.34;
+      if (m > 6.3) {   // 格子壁的頂面：靠右下的邊迎著光，靠左上的邊落進格子裡
+        const t = (m > 7.2 ? 0.54 : up > 0.1 ? 0.34 : up < -0.1 ? 0.9 : 0.6) + li + (N(x * 0.24, y * 0.24, seed + 1) - 0.5) * 0.26; dot(g, x, y, N(x * 0.1, y * 0.08, seed + 2) * 0.74 + far * 0.34 > 0.82 ? pick(P.VERD, t * 0.7, x, y) : pick(COMB, cl(t, 0, 0.99), x, y)); continue;
+      }
+      const bx = dx - cl((vx - cx) * 0.024, -1.9, 1.9), by = dy - cl((vy - cy) * 0.026, -1.7, 1.9), m2 = hex(bx, by), rb = k === 1 ? 5.5 : k === 2 ? 5.7 : 4.5;
+      if (m2 > rb) { dot(g, x, y, pick(k === 1 ? HONEY : k === 2 ? CAP : HOLE, cl((up > 0.12 ? 0.1 : up < -0.12 ? (k ? 0.56 : 0.8) : 0.34) + li * 0.6, 0, 0.99), x, y)); continue; }
+      if (k === 1) {
+        const e = rb - m2, hl = Math.hypot((bx + 1.9) * 0.8 + (by + 2.4) * 0.5, (by + 2.6) * 1.1 - (bx + 1.9) * 0.55); let t = 0.4 + (bx * 0.4 + by) * 0.032 + (H(c, r, 3) - 0.5) * 0.2; if (e < 1) t -= up > 0 ? 0.3 : 0.1; else if (e < 2 && up < -0.25) t += 0.2; if (hl < 1.25) t = 0.99; else if (hl < 2.2) t += 0.12;
+        dot(g, x, y, pick(HONEY, cl(t + li * 0.7, 0, 0.99), x, y));
+      } else if (k === 2) {
+        const d = Math.hypot(bx, by); let t = 0.54 + up * 0.3 + (N(x * 0.5, y * 0.5, seed + 3) - 0.5) * 0.18; if (rb - m2 < 0.9) t -= 0.26; if (d < 1.2) t = up > -0.05 ? 0.96 : 0.5; else if (d < 2.3) t = 0.16; else if (d > 3.3 && d < 4.2) t += up > 0 ? -0.2 : 0.22; dot(g, x, y, pick(CAP, cl(t + li * 0.6, 0, 0.99), x, y));
+      } else dot(g, x, y, pick(HOLE, cl(0.14 - up * 0.2 + li * 0.4, 0, 0.5), x, y));
+    }
+  };
+  // 一滴往下流的蜜：從 (x, y) 流下來 l 格，左邊透亮、末端鼓起來一滴
+  P.honeyDrip = (g, x, y, l) => { for (let j = 0; j < l; j++) { const w = j < 2 ? 3 : 2; for (let i = 0; i < w; i++) dot(g, x + i - (w > 2 ? 1 : 0), y + j, i === 0 ? '#ffe486' : i === 1 ? '#f0a428' : '#b8640a'); } P.rows(g, x - 1, y + l, ['aab.', 'wbbd', 'abbd', '.dd.'], { w: '#fffbe0', a: '#ffe486', b: '#f0a428', d: '#b8640a' }); };
+  // 接蜜的陶罐：肚子圓圓的、口沿一圈，蜜滿出來沿著罐身往下流；(x, y) 罐底中間
+  P.honeyPot = (g, x, y, o = {}) => {
+    const { c = '#a0622c', r = 8, h = 13 } = o, pal = ['#3a1c10', '#5e3218', '#844c22', c, '#c8883c', '#eec078'];
+    P.shadow(g, x + 2, y, r + 3, 2, 0.6);
+    for (let j = 0; j < h; j++) { const t = j / h, e = R0(r * Math.sqrt(Math.max(0.3, 1 - Math.pow((t - 0.42) / 0.78, 2)))); for (let i = -e; i <= e; i++) { const u = i / e; let q = 0.66 - Math.pow(Math.abs(u + 0.36), 1.4) * 0.62 + (N(i * 0.4, j * 0.5, x) - 0.5) * 0.16 - (t > 0.84 ? 0.2 : 0); if (u > 0.86) q += 0.14; if (j === 7) q -= 0.2; else if (j === 8) q += 0.1; if (Math.abs(u + 0.5) < 0.13 && t > 0.2 && t < 0.5) q = 0.96; dot(g, x + i, y - h + j, pick(pal, cl(q, 0, 0.99), x + i, y - h + j)); } }
+    P.rows(g, x - 7, y - h - 4, ['...aaaaaaaaa...', '.aahhhhhhhhhba.', 'abhhwwwwhhhhhbd', '.abbhhhhhhhhbd.', '..dbbbbbbbbbd..'], { a: '#f6d498', b: pal[3], d: pal[1], h: '#f4a828', w: '#fff0b0' });
+    for (const [i, l] of [[-4, 7], [0, 4], [4, 9]]) for (let j = -1; j < l; j++) { dot(g, x + i, y - h + j, j === l - 1 ? '#fff6cc' : '#ffc848'); if (j < l - 1) dot(g, x + i + 1, y - h + j, '#d88410'); }
+  };
+  // 澆花的銅壺：圓肚子、長嘴巴、嘴上一個蓮蓬頭，壺嘴朝左；(x, y) 壺底左邊
+  P.wateringCan = (g, x, y) => { P.shadow(g, x + 13, y, 11, 2, 0.6); P.rows(g, x, y - 16, ['.............aaaa....', '...........aa....bb..', '..........a........b.', 'gf.......aabbbbbb...c', 'hgf.....aaabbbbbccc.c', 'ghgf....ddddddddddd.c', '.fgb....aabbbbbbbccdc', '..fab...vabbbbbbbccd.', '...eab..vvabbbbbbccd.', '....eabbavabbbbbvccd.', '.....eabbbbbbbbvvccd.', '......eebbbbbbbvcccd.', '........abbbbbbbbccd.', '........ddddddddddd..', '........abbbbbbbccd..', '.........eeeeeeeee...'], { a: BZ[5], b: BZ[4], c: BZ[3], d: BZ[1], e: BZ[0], f: BZ[2], g: BZ[4], h: BZ[5], v: P.VERD[3] }); };
+  // 一朵瓊花：外面一圈大白花、中間一團淡金的小花，(x, y) 花心；k 0 小、1 中、2 大，under 給顏色就在底下墊一層葉子的影子
+  const QIONG = [['.W.W.', 'WWoWw', '.oyo.', 'WwoWs', '.w.s.'], ['.WW.WW..', '.WWsWWw.', 'WsoyosWw', 'WWyYyoWw', '.soyyos.', '.WWsWws.', '..w..s..'], ['..WW..WW..', '.WWWssWWw.', '.sWWooWWs.', 'WWsoyYosWw', 'WWoyYyyoWw', '.ssoyyoss.', '.WWsoosWw.', '.WWwssWws.', '..ws..ss..']], QPAL = { W: '#ffffff', w: '#e0e9f4', s: '#a8bfcc', o: '#cfdca4', y: '#f0dc98', Y: '#fffbe0' };
+  P.qiong = (g, x, y, k = 1, under) => { const r = QIONG[k], a = R0(x) - (r[0].length >> 1), b = R0(y) - (r.length >> 1); if (under) r.forEach((q, j) => { for (let i = 0; i < q.length; i++) if (q[i] !== '.') { dot(g, a + i, b + j + 1, under); dot(g, a + i + 1, b + j + 1, under); } }); P.rows(g, a, b, r, QPAL); };
+  // 一團一團的葉子：L [[x, y, 橫半徑, 直半徑]…]，後面的在前面。每一團先鋪一層暗的，再一片一片疊上去，朝左上的那些亮、壓在底下的暗；pal 由暗到亮五色，dens 疊多密（遠的可以少一點）
+  let leafTmp = null; const abgr = (c) => { const [r, gg, b] = P.hex(c); return (255 << 24 | b << 16 | gg << 8 | r) >>> 0; };
+  P.leafClumps = (g, L, pal, seed = 1, dens = 1.5) => {
+    let x0 = 320, x1 = 0, y0 = 180, y1 = 0; for (const [x, y, p, q] of L) { x0 = Math.min(x0, x - p - 3); x1 = Math.max(x1, x + p + 4); y0 = Math.min(y0, y - q - 3); y1 = Math.max(y1, y + q + 4); }
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(320, Math.ceil(x1)) - x0, h = Math.min(180, Math.ceil(y1)) - y0; if (w < 1 || h < 1) return;
+    const im = g.createImageData(w, h), D = new Uint32Array(im.data.buffer), C = pal.map(abgr), put = (x, y, k) => { x -= x0; y -= y0; if (x >= 0 && y >= 0 && x < w && y < h) D[y * w + x] = C[k]; };
+    L.forEach(([x, y, rx, ry], z) => {
+      const s = seed + z, E = [], S = [], n = R0(rx * ry * dens); for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.2832 - 3.1416; E.push(0.9 + (N(Math.cos(a) * 2.4 + 9, Math.sin(a) * 2.4 + 9, s) - 0.5) * 0.34); }
+      for (let j = -Math.ceil(ry); j <= ry; j++) for (let i = -Math.ceil(rx); i <= rx; i++) { const u = i / rx, v = j / ry, d = Math.hypot(u, v); if (d < 1.07 && (d < 0.73 || d < E[R0((Math.atan2(v, u) + 3.1416) / 6.2832 * 48)])) put(R0(x + i), R0(y + j), v > 0.2 || H(x + i, y + j, s) > 0.4 ? 0 : 1); }
+      for (let i = 0; i < n; i++) { const a = H(i, 1, s) * 6.283, d = Math.sqrt(H(i, 2, s)) * 1.02, u = Math.cos(a) * d, v = Math.sin(a) * d; S.push([R0(x + u * rx), R0(y + v * ry), 0.55 - v * 0.44 - u * 0.22 + (H(i, 3, s) - 0.5) * 0.3, u + (H(i, 4, s) - 0.5) * 0.8 > 0 ? 1 : -1]); }
+      S.sort((p, q) => p[2] - q[2]); for (const [X, Y, t, e] of S) { const k = cl(Math.floor(t * 5), 0, 4); put(X, Y + 1, Math.max(0, k - 2)); put(X + e, Y + 1, Math.max(0, k - 1)); put(X, Y, k); put(X - e, Y, k); if (k > 2) put(X - e, Y - 1, k - 1); }
+    });
+    leafTmp = leafTmp || PX.canvas(320, 180); leafTmp.getContext('2d').putImageData(im, 0, 0); g.drawImage(leafTmp, 0, 0, w, h, x0, y0, w, h);
+  };
+  const smooth = (p, n = 6) => { const out = []; for (let i = 0; i + 1 < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, f = (m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t); out.push([f(0), f(1)]); } } out.push(p[p.length - 1]); return out; };
+  // 彎彎的樹幹或樹枝：pts 一串點（會接成順的曲線），粗細的一半從 a 到 b，樹皮是一道一道順著長的裂紋；pal 由暗到亮六色。birch 是白樺那種樹皮：一段一段的橫紋、像眼睛的節疤
+  P.barkLimb = (g, pts, a, b, pal, seed = 1, birch) => P.tube(g, smooth(pts), (u) => a + (b - a) * u, (t, u, v, i, j, l) => {
+    if (birch) {
+      const r = a + (b - a) * u, k = Math.floor(l / 2.3), c = H(k, 2, seed) * 1.7 - 0.85, w = 0.16 + H(k, 3, seed) * 0.46, e = Math.floor(l / 17), ex = (H(e, 4, seed) - 0.6) * 0.8, ey = (e + 0.3 + H(e, 5, seed) * 0.4) * 17, d = Math.hypot((v - ex) * r / 1.7, (l - ey) / 1.15); let q = t * 0.8 + 0.16 + (N(v * 2 + 5, l * 0.12, seed) - 0.5) * 0.3;
+      if (r > 1.5 && H(k, 1, seed) > 0.56 && Math.abs(v - c) < w) q -= 0.26; if (r > 3 && H(e, 6, seed) > 0.3 && d < 1.9) q = d < 0.8 ? 0.02 : d < 1.4 ? q + 0.2 : q - 0.24; return pick(pal, cl(q, 0, 0.99), i, j);
+    }
+    const q = N(v * 2.3 + 7, l * 0.09, seed), r = N(v * 4 + 3, l * 0.3, seed + 1); return pick(pal, cl(t * 0.9 + 0.02 + (q - 0.5) * 0.44 + (r - 0.5) * 0.24 - (Math.abs(q - 0.5) < 0.05 ? 0.26 : 0), 0, 0.99), i, j); });
+  // 瓊花樹：(x, y) 樹腳，crown 樹冠中間、T 一團一團的葉子 [[左右, 上下, 橫半徑, 直半徑]…]（後面的在前面），wood 樹幹樹枝 [[點…], 頭多粗, 尾多粗]；開 n 朵花，花都開在葉團朝光的那一面，彼此讓開
+  P.bloomTree = (g, x, y, o) => {
+    const { seed = 1, bark = '#7a6456', birch, n = 18, leaf = ['#16423e', '#235c4c', '#3a7e58', '#68a26a', '#b0d094'], cx, cy, T, wood, back = [] } = o, B = Array.isArray(bark) ? bark : ramp(bark), dim = o.dim || leaf.map((c) => P.mix(sh(c, -0.12), '#34566e', 0.3)), C = T.map(([a, b, p, q]) => [cx + a, cy + b, p, q]);
+    P.leafClumps(g, back.map(([a, b, p, q]) => [cx + a, cy + b, p, q]), dim, seed * 31);
+    for (const [pts, a, b] of wood) P.barkLimb(g, pts.map(([i, j]) => [x + i, y + j]), a, b, B, seed + R0(a * 7), birch);
+    P.leafClumps(g, C, leaf, seed * 17);
+    const F = []; for (let i = 0; i < 500 && F.length < n; i++) { const m = i % C.length, q = C[m], a = H(i, 5, seed) * 6.283, d = Math.sqrt(H(i, 6, seed)) * 0.74, fx = R0(q[0] - q[2] * 0.1 + Math.cos(a) * q[2] * d), fy = R0(q[1] - q[3] * 0.24 + Math.sin(a) * q[3] * d), k = H(i, 7, seed) > 0.56 ? 2 : H(i, 7, seed) > 0.2 ? 1 : 0; if (C.some((r, z) => z > m && ((fx - r[0]) / r[2]) ** 2 + ((fy - r[1]) / r[3]) ** 2 < 0.8) || F.some((f) => Math.abs(f[0] - fx) < 5 + (k + f[2]) * 1.4 && Math.abs(f[1] - fy) < 4 + (k + f[2]) * 1.2)) continue; F.push([fx, fy, k]); }
+    F.sort((a, b) => a[1] - b[1]); for (const [a, b, k] of F) P.qiong(g, a, b, k, leaf[0]);
+    for (let i = 0; i < n * 2; i++) { const q = C[i % C.length], a = R0(q[0] + (H(i, 8, seed) - 0.5) * q[2] * 1.5), b = R0(q[1] + (H(i, 9, seed) - 0.6) * q[3] * 1.3); if (F.some((f) => Math.abs(f[0] - a) < 7 && Math.abs(f[1] - b) < 6)) continue; dot(g, a, b, '#f4f8e4'); dot(g, a + 1, b, '#d4e2b8'); dot(g, a, b + 1, leaf[1]); }   // 還沒開的花苞
+    return F;
+  };
+  // 白鶴：頭頂紅、喉嚨和脖子黑、後頸白，黑色的飛羽垂下來蓋住尾巴。kind 'stand' 抬著頭單腳站、'feed' 彎下脖子啄地上的東西；(x, y) 腳站的地方，d 1 朝右、-1 朝左
+  const CRANE = { stand: [15, ['..................rrr.........', '.................WRrrr........', '.................WWrekb.......', '.................WWWkkbbbb....', '................WWwkkk........', '................WWkkk.........', '................WWkk..........', '................wkkk..........', '................kkd...........', '................kkkd..........', '.................kkk..........', '.................kkkd.........', '..................kkkW........', '.......WWWWWW.....kkkWW.......', '.....WWWWWWWWWWWWWkkkWWW......', '...wWWWWWWWWWWWWWWWkkWWWW.....', '..wWWWWwwWWWWWWWWWWWWWWWw.....', '.kwWWWWWwwwWWWWwwWWWWWWWw.....', '.kkkwwWWWWwwwwWWWwwWWWWWw.....', 'kkdkkkwwWWWWWWwwWWWWWWWwg.....', 'kkkkdkkkkwwWWWWWWWWWWWwwg.....', 'kdkkkkdkkkkwwwWWWWWWwwwg......', 'k.kdkkkkkdkkggwwwwwwwgg.......', '..k.kkkkkkk..gggwwwggg........', '....k.kk.k.....gwgwg..........', '...............gg.gg..........', '...............Ll..Ll.........', '...............Ll...Ll........', '...............Ll....LL.......', '...............LL...Ll........', '...............LL..Ll.........', '...............Ll.LL..........', '...............Ll.L.L.........', '...............Ll.............', '...............Ll.............', '...............Ll.............', '..............LLLL............']],
+    feed: [18, ['........WWWWWW....................', '......WWWWWWWWWWW.................', '....wWWWWWWWWWWWWWWW..............', '...kwWWWwwwWWWWWWWWWWkkk..........', '..kkkwWWWWwwwwWWWWWWWkkkkk........', '.kkdkkwwWWWWWWwwwWWWWWkkdkkk......', '.kkkkdkkwwWWWWWWWWWWWWWwkkkkk.....', 'kkdkkkkdkkwwwWWWWWWWWWw..kkdkk....', 'kkkkkdkkkkkgwwwWWWWWwwg....kkkk...', 'k.kkkkkkdkkgggwwwwwwgg.....kkkk...', '..k.kkk.kk...ggwwggg........kkkw..', '.....k.........gg.gg........kkWW..', '...............Ll..L........kkWW..', '...............Ll..L........kkWW..', '...............Ll..L........kkWW..', '...............LL..L........kkWW..', '...............Ll..LL.......kkWW..', '...............Ll..L.......kkwWr..', '...............Ll..L.......kkerR..', '...............Ll..L......bbkkrr..', '...............Ll..L......bb.kr...', '...............Ll..L.....bb.......', '..............LLLL.LLL...b........']] }, CPAL = { W: '#ffffff', w: '#dde5f3', g: '#a9b6d2', k: '#20242f', d: '#4a5268', r: '#d42f2a', R: '#ff7c5e', b: '#a89a68', e: '#ffd878', L: '#2c313e', l: '#5a6278' };
+  P.crane = (g, x, y, d = 1, kind = 'stand', sh0 = '#1e3c34') => { const [cx, r] = CRANE[kind], w = r[0].length; P.shadow(g, x + 2, y, 13, 2, 0.55, sh0); P.rows(g, d > 0 ? x - cx : x - w + 1 + cx, y - r.length + 1, r, CPAL, d < 0); };
+  // 裂了一道的青瓷花盆，盆裡一層土；(x, y) 盆底左邊
+  P.crackPot = (g, x, y) => P.rows(g, x, y - 13, ['.tttttteettttt..', 'aattttttteettbbc', 'abbbbbbbbbbbbbcc', '.dddddddddddddd.', '.abbbbbkbbbbbcd.', '.abbbbkkbbbbbcd.', '.abwbbbkbbwbccd.', '..abwwbkkwwbcd..', '..abbbbbkbbbcd..', '...abbbbkkbcd...', '...abbbbbkbcd...', '....ddddddddd...', '....abbbbbccd...', '.....ddddddd....'], { a: '#d8f0e6', b: '#92c4b8', c: '#6a9c9c', d: '#47707c', w: '#e8f6ee', k: '#2c4654', t: '#5a4438', e: '#7a6050' });
+  }
+  P.rampOf = ramp; P.pick = pick;
+})();
+
+// ===== [v235shanqi] 鐵山、陸小七成為戀人以後用到的畫面 =====
+// 用途：作者 2026-12-28「陸小七跟鐵山，加入戀人結局」
+//  ・bridge_under 三孔橋底下的橋洞：小七以前下雨時躲著數銅板的地方。從洞裡往外看，一圈一圈的石拱、洞外的溪和對岸
+//  ・小道具：碟子搭的鵲橋（saucers）、竹籃和借來的老母雞（hen）、石頭上的銅板（cointwo）
+(function () {
+  if (typeof document === 'undefined' || typeof Stage140 === 'undefined' || typeof Village141 === 'undefined' || !Village141.kit197 || !window.BG43 || !window.BG43.pick) return;
+  const P = window.BG43, H = P.hash, N = P.vnoise, pick = P.pick, sh = P.shade, R0 = Math.round, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+  const { rr, ell, hs, mod, smoke, glow } = Village141.kit196, { F, since, ease, PROP } = Village141.kit197;
+  const dot = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+
+  // ---------- 橋洞 ----------
+  const CX = 160, CY = 126, RX = 112, RY = 98, WY = 134;   // 洞口：中心、半寬、半高；WY 是腳下石板靠水的邊
+  const far = (x, y) => (y > CY ? Math.abs(x - CX) / RX : Math.hypot((x - CX) / RX, (y - CY) / RY));   // 1 是洞口的邊，越大越靠近自己
+  const under = (g, R) => {
+    // 洞外：初七的夜空、對岸點著燈的人家、溪水
+    P.ditherGrad(g, 0, 100, ['#0a1230', '#142250', '#22366a', '#3a5284']);
+    P.milkyWay(g, R, 70, 20, 270, 74, 26); P.milkyWay(g, R, 70, 20, 270, 74, 12, '#a8b4f0', '#ffffff'); P.stars(g, R, 90, 88, '#d8e0ff', '#ffe8b8');
+    P.ditherGlow(g, 212, 58, 26, '#ffeebc', 0.34);
+    for (let dy = -8; dy <= 8; dy++) { const w = Math.sqrt(66 - dy * dy); for (let dx = -R0(w); dx <= R0(w); dx++) dot(g, 210 + dx, 58 + dy, dx < -1 ? '#22305c' : dx < 1 ? '#c8bc94' : dx > w - 2 ? '#ece0b0' : '#fff6d6'); }
+    P.peaks(g, R, 96, 22, '#1c2a50', { lit: '#34467a', dark: '#141e3c', mist: '#5064a0', mistH: 9, mistA: 0.32, count: 4 });
+    P.farShore(g, 102, { day: false, season: 1, seed: 6, houses: [[84, 22, 13], [118, 18, 11], [150, 24, 14], [196, 20, 12], [226, 18, 11]], tower: 178 });
+    P.lake(g, R, 102, WY + 2, '#2c4478', '#101c40', { seed: 8, lit: { x: 212, c: '#ffeebc', w: 8 } });
+    P.flip(g, 102, 15, { a: 0.55, tint: '#1c3060', ta: 0.4, amp: 1.2, seed: 3 });
+    // 石拱：一圈一圈往自己這邊靠近，每一圈的石頭互相錯開；洞口那一圈照得到外面的光
+    const pal = ['#0c0f1a', '#151a2a', '#20273a', '#2d364c', '#3e4a64', '#56658a', '#7888b0'], step = Math.log(1.17);
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
+      const s = far(x, y); if (s < 1) { if (y >= WY) continue; continue; }
+      if (y >= WY && s < 1 + (y - WY) * 0.0135) continue;   // 地面另外畫
+      const v = Math.log(s) / step, ring = Math.floor(v), fv = v - ring, a = y > CY ? (x < CX ? PI + (y - CY) / (RY * 1.25) * -1 : (y - CY) / (RY * 1.25)) : Math.atan2((CY - y) / RY, (x - CX) / RX) * (1);
+      const n = 11, u = (a / PI) * n + (ring & 1) * 0.5 + 40, b = Math.floor(u), fu = u - b, px = RX * s * PI / n;
+      let q = 0.62 - v * 0.105 + (H(b, ring, 5) - 0.5) * 0.2 + (N(x * 0.13, y * 0.13, 3) - 0.5) * 0.26 + (N(x * 0.035, y * 0.035, 9) - 0.5) * 0.18;
+      const gapV = 1.1 / (s * RX * step), gapU = 1.1 / px;
+      if (fv < gapV || fu < gapU) q = 0.06; else if (fv < gapV * 2.2) q += 0.2; else if (fv > 1 - gapV * 1.3) q -= 0.14; else if (fu < gapU * 2.1) q += 0.07;
+      if (ring === 0 && fv < 0.34) q += 0.2 * (1 - fv / 0.34);
+      let c = pick(pal, q, x, y);
+      if (y > CY - 26 && N(x * 0.09, y * 0.16, 14) > 0.66 && q > 0.1) c = P.mix(c, '#2c5a4a', 0.5);   // 牆腳的青苔
+      dot(g, x, y, c);
+    }
+    // 洞頂垂下來的蕨
+    for (let i = 0; i < 26; i++) { const a = PI * (0.16 + 0.68 * H(i, 1, 21)), x = CX + cos(a) * RX, y = CY - sin(a) * RY, n = 4 + R0(H(i, 2, 21) * 9); for (let k = 0; k < n; k++) { dot(g, R0(x + sin(k * 0.5 + i) * 1.2), R0(y + k), k < 2 ? '#1c3c34' : '#2e5e48'); if (k % 2) dot(g, R0(x + (k % 4 < 2 ? 1 : -1) + sin(k * 0.5 + i) * 1.2), R0(y + k), '#4a8060'); } }
+    // 腳下的石板：往洞外收小，靠水的邊亮一點、濕濕的
+    const fp = ['#10131e', '#1b2030', '#283046', '#36415c', '#485674', '#64749a'];
+    for (let y = WY; y < 180; y++) {
+      const k = (y - 96) / (180 - 96), z = 3.2 / k, row = Math.floor(z * 1.9), fz = z * 1.9 - row, half = RX * (1 + (y - WY) * 0.0135);
+      for (let x = Math.max(0, Math.ceil(CX - half)); x < Math.min(320, CX + half); x++) {
+        const wx = (x - CX) / k + 2000 + (row & 1) * 21, col = Math.floor(wx / 42), fx = (wx - col * 42) * k, w = 42 * k;
+        let q = 0.5 + (H(col, row, 31) - 0.5) * 0.26 + (N(wx * 0.12, z * 3, 32) - 0.5) * 0.34 - (y - WY) * 0.003 - Math.max(0, Math.abs(x - CX) / half - 0.72) * 0.9;
+        if (fx < 1 || fz > 0.93) q = 0.05; else if (fx < 2 || fz > 0.8) q += 0.12; else if (fx > w - 1.4) q -= 0.1;
+        if (y < WY + 7 && N(x * 0.05, y * 0.4, 33) > 0.42) q += 0.2;
+        let c = pick(fp, q, x, y); if (N(x * 0.07, y * 0.2, 34) > 0.7 && q > 0.1) c = P.mix(c, '#2c5a4a', 0.45);
+        dot(g, x, y, c);
+      }
+    }
+    for (let x = R0(CX - RX); x < CX + RX; x++) { const n = N(x * 0.15, 1, 36); dot(g, x, WY - 1, n > 0.6 ? '#c8d8f8' : '#8ea4d4'); dot(g, x, WY, '#6c7ea6'); dot(g, x, WY + 1, '#1a2032'); }
+    // 左邊牆上：用石頭刻的記號，五條一組（數到第幾枚）
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - (r === 2 ? 1 : 0); k++) { const x = 10 + k * 11 + r, y = 111 + r * 9; for (let i = 0; i < 4; i++) { rr(g, x + i * 2, y, 1, 5, '#6a7a9e'); dot(g, x + i * 2, y, '#8a9ac0'); } BGX.line(g, x - 1, y + 4, x + 7, y + 1, '#8494b8', 1); }
+    // 正中間一塊坐得暖暖的平石頭；右邊一捆墊著睡的乾草、一只缺角的碗
+    const st = ['#1c1f2e', '#33384c', '#4e556e', '#6c7692', '#8e9ab8', '#b2bfdc'];
+    ell(g, 162, 164, 29, 5, 'rgba(4,6,14,0.6)');
+    for (let j = 0; j < 9; j++) { const w = 23 - Math.pow(j / 8, 3) * 4; for (let i = -R0(w); i <= w; i++) dot(g, 160 + i, 154 + j, pick(st, (j > 7 ? 0.1 : 0.46 - j * 0.03) - i / w * 0.16 + (N((160 + i) * 0.2, j * 0.3, 41) - 0.5) * 0.36, 160 + i, 154 + j)); }
+    for (let dy = -4; dy <= 4; dy++) { const w = 23 * Math.sqrt(1 - dy * dy / 20); for (let i = -R0(w); i <= w; i++) dot(g, 160 + i, 153 + dy, dy === R0(4 * Math.sqrt(Math.max(0, 1 - (i * i) / 540))) ? st[5] : pick(st, 0.78 - i / w * 0.1 + (N((160 + i) * 0.14, dy * 0.3, 42) - 0.5) * 0.34, 160 + i, 153 + dy)); }
+    for (let i = 0; i < 130; i++) { const u = H(i, 1, 51), x = 262 + u * 44, y = 158 + H(i, 2, 51) * 11 - Math.abs(u - 0.5) * 6; BGX.line(g, R0(x), R0(y), R0(x + 5 + H(i, 3, 51) * 5), R0(y - 2 + H(i, 4, 51) * 4), ['#4a4230', '#6a5e40', '#8a7a50', '#a89660'][i % 4], 1); }
+    rr(g, 246, 166, 9, 1, '#a8b0c4'); rr(g, 247, 167, 7, 2, '#68728e'); rr(g, 248, 169, 5, 1, '#3a4258'); dot(g, 252, 166, '#1b2030'); dot(g, 253, 166, '#1b2030');
+  };
+  Village141.paint('bridge_under', '三孔橋的橋洞', under); Stage140.MAP.bridge_under = 1;
+  Stage140.SPOT.bridge_under = Object.assign({}, Stage140.SPOT.glade, { door: { x: -16, y: 168 } });
+  if (typeof Amb180 !== 'undefined') Amb180.STAGE.bridge_under = 'river';
+  Village141.live.bridge_under = {
+    back(g, t) {
+      // 水面上漂過去的燈
+      for (let i = 0; i < 6; i++) { const x = mod(hs(i, 6) * 260 - t * (2.2 + (i % 3) * 0.7), 260) + 30, y = 111 + (i % 3) * 7, f = 0.75 + 0.25 * sin(t * 5 + i); if (far(x, y) > 0.97) continue; glow(g, x, y, 7, '#ff9a4a', 0.4 * f); rr(g, x - 2, y, 5, 1, '#8a2a20'); rr(g, x - 1, y - 2, 3, 2, ['#e8502e', '#f0a030', '#e8708a'][i % 3]); dot(g, R0(x), R0(y - 2), '#ffe8a0'); }
+      // 水光映在石拱底下，一條一條晃
+      for (let i = 0; i < 34; i++) {
+        const a = PI * (0.12 + 0.76 * hs(i, 3)) + sin(t * 0.5 + i) * 0.03, s = 1.05 + hs(i, 4) * 0.42 + sin(t * 0.8 + i * 1.7) * 0.02, b = Math.max(0, sin(t * 1.5 + i * 2.3)); if (b < 0.1) continue;
+        const x = CX + cos(a) * RX * s, y = CY - sin(a) * RY * s; g.globalAlpha = 0.24 * b; const w = 3 + hs(i, 5) * 6; rr(g, x - w / 2, y + sin(t + i) * 1.2, w, 1, '#a8c4f8'); rr(g, x - w / 2 + 2, y + 1 + sin(t + i) * 1.2, w * 0.6, 1, '#7898d8');
+      } g.globalAlpha = 1;
+    },
+    // 橋上有人走過：洞頂掉一點灰
+    front(g, t) { const s = since('steps', t); if (s < 0 || s > 3.2) return; for (let i = 0; i < 22; i++) { const u = s - hs(i, 7) * 1.4; if (u < 0 || u > 1.5) continue; g.globalAlpha = 0.7 * (1 - u / 1.5); rr(g, 96 + hs(i, 8) * 128 + sin(u * 4 + i) * 2, 32 + hs(i, 9) * 8 + u * u * 46, 1, 1, '#c8d0e4'); } g.globalAlpha = 1; },
+  };
+
+  // ---------- 小道具 ----------
+  Object.assign(PROP, {
+    // 石頭上的銅板：一堆；split 以後分成兩堆，右邊多一點
+    cointwo(g, x, y, t) {
+      const s = since('split', t), u = s < 0 ? 0 : ease(s / 0.7), c = (px, py) => { rr(g, px - 2, py, 5, 2, '#8a5a18'); rr(g, px - 2, py - 1, 5, 2, '#e8b848'); rr(g, px - 1, py - 1, 2, 1, '#ffe890'); dot(g, R0(px), R0(py), '#7a4a10'); };
+      if (since('pour', t) < 0) return;
+      for (const [n, d] of [[7, -9], [11, 9]]) for (let i = 0; i < n; i++) { const r = i < n * 0.5 ? 0 : i < n * 0.8 ? 1 : 2, k = i - (r === 0 ? 0 : r === 1 ? Math.ceil(n * 0.5) : Math.ceil(n * 0.8)); c(x + d * (0.35 + u * 0.65) + (k * 4 - (n * (r ? 0.16 : 0.24)) * 4) + (r % 2), y - r * 2); }
+    },
+    // 碟子搭的鵲橋：兩根竹竿，左邊花生、右邊紅棗；span 以後開始搭，close 補上正中間那一個，花生滾過去
+    saucers(g, x, y, t) {
+      const a = since('span', t), k = since('close', t), n = 11, W = 34, top = (u) => y - 46 - sin((u + 1) / 2 * PI) * 12;
+      for (const d of [-W, W]) { rr(g, x + d - 6, y, 13, 2, 'rgba(0,0,0,0.3)'); for (let j = 0; j < 46; j++) rr(g, x + d - 1, y - 46 + j, 3, 1, j % 9 === 0 ? '#5a4a22' : '#a89048'); rr(g, x + d - 1, y - 46, 1, 46, '#d8c478'); rr(g, x + d - 4, y - 1, 9, 2, '#6a4a2c'); }
+      if (a >= 0) for (let i = 0; i < n; i++) {
+        const m = Math.abs(i - (n - 1) / 2), born = ((n - 1) / 2 - m) * 0.42; if (i === (n - 1) / 2 ? k < 0 : a < born) continue;
+        const u = i / (n - 1) * 2 - 1, px = R0(x + u * W), py = R0(top(u) + (k < 0 ? sin(t * 5 + i) * 0.6 : 0)); rr(g, px - 4, py, 9, 1, '#f8f4ea'); rr(g, px - 3, py + 1, 7, 1, '#4a78c0'); rr(g, px - 2, py + 2, 5, 1, '#b8b4a8');
+      }
+      const r = k < 0 ? 0 : Math.min(1, Math.max(0, k - 0.7) / 1.5), pu = -1 + r * 1.78, py = top(pu) - 3;   // 花生
+      rr(g, x + pu * W - 2, py, 5, 3, '#c8904a'); rr(g, x + pu * W - 2, py, 5, 1, '#f0c888'); dot(g, R0(x + pu * W), R0(py + 1), '#8a5a28');
+      rr(g, x + W - 1, y - 49, 4, 4, '#a82a1c'); rr(g, x + W - 1, y - 49, 2, 1, '#f07858');
+      if (r >= 1) { const q = k - 2.2; if (q < 1.2) for (let i = 0; i < 9; i++) { const b = i / 9 * PI * 2, d = 4 + q * 13; g.globalAlpha = Math.max(0, 1 - q / 1.2); rr(g, x + W - 3 + cos(b) * d, y - 48 + sin(b) * d, 2, 2, i % 2 ? '#fff0a0' : '#ff9ab0'); } g.globalAlpha = 1; }
+    },
+    // 竹籃：蓋著紅布 → open 掀開，老母雞探頭 → walk 跳出來走一圈，籃底一顆蛋 → 回來蹲下打瞌睡
+    hen(g, x, y, t) {
+      const o = since('open', t), w = since('walk', t), nap = since('nap', t);
+      const bird = (px, py, d, step, sit) => {
+        px = R0(px); py = R0(py); const b = step ? Math.abs(sin(t * 9)) * 1.4 : sit ? 0 : sin(t * 2.2) > 0.7 ? 1 : 0; py -= R0(step ? b : 0);
+        if (!sit) for (const q of [-1, 2]) rr(g, px + q + (step ? sin(t * 9 + q) * 1.6 : 0), py - 2, 1, 3, '#d89030');
+        for (let j = 0; j < 7; j++) { const e = [4, 6, 7, 7, 6, 5, 3][j]; rr(g, px - e, py - 9 + j + (sit ? 2 : 0), e * 2, 1, j < 2 ? '#c88a50' : j < 5 ? '#a8683a' : '#7a4626'); }
+        rr(g, px - d * 7 - (d > 0 ? 2 : 0), py - 13 + (sit ? 2 : 0), 3, 6, '#5a3420'); rr(g, px - d * 2 - 2, py - 7 + (sit ? 2 : 0), 5, 2, '#d8a468');
+        const hx = px + d * 6, hy = py - 13 + (sit ? 5 : b); rr(g, hx - 2, hy, 4, 5, '#c88a50'); rr(g, hx - 1, hy - 2, 3, 2, '#e03a2a'); rr(g, hx + (d > 0 ? 2 : -3), hy + 2, 2, 1, '#f0b040'); rr(g, hx + (d > 0 ? 1 : -1), hy + 4, 1, 2, '#e03a2a'); dot(g, hx + (d > 0 ? 1 : -1), R0(hy + 1), sit ? '#8a5a34' : '#1a1210');
+      };
+      rr(g, x - 11, y, 23, 2, 'rgba(0,0,0,0.3)');
+      if (w >= 0) { const L = [[0, 0], [16, 4], [52, 8], [30, 12], [22, 10]], u = Math.min(3.999, w / 1.2), i = Math.floor(u), f = u - i, A = L[i], B = L[i + 1], done = w >= 4.8; if (nap < 0 || !done) bird(x + A[0] + (B[0] - A[0]) * f, y + A[1] + (B[1] - A[1]) * f - (i === 0 ? sin(f * PI) * 12 : 0), done ? -1 : B[0] >= A[0] ? 1 : -1, !done, false); else { bird(x + 22, y + 10, -1, false, true); g.globalAlpha = 0.8; const z = mod(t * 0.6, 1); rr(g, x + 12 - z * 4, y - 8 - z * 9, 3, 1, '#e8f0ff'); rr(g, x + 13 - z * 4, y - 7 - z * 9, 1, 1, '#e8f0ff'); rr(g, x + 12 - z * 4, y - 6 - z * 9, 3, 1, '#e8f0ff'); g.globalAlpha = 1; } }
+      else if (o >= 0) bird(x, y - 5 + (o < 0.4 ? 5 * (1 - o / 0.4) : 0), sin(t * 1.3) > 0 ? 1 : -1, false, false);
+      P.basket(g, x, y, 10, '#b8944e', { h: 9, fill: w >= 0 ? (q, a, b) => { ell(q, a, b, 8, 2, '#4a3a20'); ell(q, a + 1, b, 3, 2, '#f8ecd8'); rr(q, a, b - 1, 2, 1, '#ffffff'); } : o >= 0 ? null : undefined });
+      if (o < 0) { for (let j = 0; j < 9; j++) { const e = 11 - (j < 3 ? 3 - j : 0) + (j > 6 ? 1 : 0); rr(g, x - e, y - 16 + j, e * 2 + 1, 1, j < 2 ? '#f07058' : j < 6 ? '#d84030' : '#a82a20'); } if (sin(t * 3.1) > 0.8) rr(g, x - 3, y - 18, 7, 2, '#f07058'); }
+      else if (o < 0.8) { g.globalAlpha = 1 - o / 0.8; for (let j = 0; j < 7; j++) rr(g, x - 9 - o * 26 + sin(j + o * 9) * 2, y - 22 - o * 18 + j, 18, 1, j < 2 ? '#f07058' : '#d84030'); g.globalAlpha = 1; }
+    },
+  });
+  for (const k of ['cointwo', 'saucers', 'hen']) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
 })();

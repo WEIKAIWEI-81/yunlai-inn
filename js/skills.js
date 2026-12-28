@@ -40,11 +40,11 @@ const CHAR_SKILLS = {
   qing: { school: 'fight', skills: [
     { name: '青嵐劍訣', kind: 'active', lv: 1, type: 'atk', mul: 1.7, crit: true, cost: 6, vfx: 'slash', desc: '攻擊 ×1.7，必定會心（等於 ×2.7）' },
     { name: '警覺', kind: 'passive', lv: 27, rk: 'lv', fx: { ambush: 0.5 }, desc: '遭到埋伏的機率減半' },
-    { name: '流雲劍式', kind: 'active', type: 'atk', mul: 2.2, sure: true, duelMul: 1.4, cost: 7, vfx: 'cloud', rk: 'story', req: () => Story.f('qingChoice') === 'stay' && Story.bonds('qing') >= 2, reqText: '支線「蘇嵐的去留」：留下來並撐過「師兄上門」', desc: '攻擊 ×2.2，劍走流雲、必定命中；比武時再 ×1.4' },
+    { name: '流雲劍式', kind: 'active', type: 'atk', mul: 2.2, sure: true, duelMul: 1.4, cost: 7, vfx: 'cloud', rk: 'story', req: () => Story.f('qingChoice') === 'stay' && Story.bonds('qing') >= 2, reqText: '支線「蘇嵐的去留」：留下來並撐過「師兄上門」', desc: '攻擊 ×2.2，必定命中；比武時再 ×1.4' },
   ] },
   mo: { school: 'biz', skills: [
     { name: '能言善道', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 6 } }, bizExp: { all: 0.15 }, desc: '站櫃檯時口才 +6；教大家識字算帳，全店經營經驗 +15%' },
-    { name: '符墨', kind: 'active', type: 'mag', mul: 1.6, vs: { undead: 1.5, ghost: 1.5 }, cost: 6, vfx: 'talisman', rk: 'aff', req: SKQ.aff('mo', 50), reqText: '白墨好感 50（拿詩稿畫成了符）', desc: '術法 ×1.6，對殭屍、鬼魅再 ×1.5' },
+    { name: '符墨', kind: 'active', type: 'mag', mul: 1.6, vs: { undead: 1.5, ghost: 1.5 }, cost: 6, vfx: 'talisman', rk: 'aff', req: SKQ.aff('mo', 50), reqText: '白墨好感 50（把詩稿畫成了符）', desc: '術法 ×1.6，對殭屍、鬼魅再 ×1.5' },
     { name: '文曲星照', kind: 'passive', rk: 'story', req: () => !!(Story.f('moExamDone') || Story.f('moExam') === 'stay'), reqText: '支線「白墨的功名」有了結果', biz: { job: 'desk', attr: { charm: 6 } }, bizExp: { all: 0.08 }, desc: '站櫃檯時口才再 +6；全店經營經驗再 +8%' },
   ] },
   miao: { school: 'biz', skills: [
@@ -53,9 +53,9 @@ const CHAR_SKILLS = {
     { name: '春風化雨', kind: 'passive', rk: 'event', req: () => (G.stats.harvests || 0) >= 20, reqText: () => `田園收成 20 次（${Math.min(20, G.stats.harvests || 0)}/20）`, biz: { farm: 0.2 }, fx: { snack: 10 }, desc: '作物成長再 +20%；每場戰鬥後分大家吃果子，回復全隊生命的 5%' },
   ] },
   shan: { school: 'fight', skills: [
-    { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到傷害 -55%（堅守時 -60%），並反擊' },
+    { name: '金鐘罩', kind: 'active', lv: 1, type: 'guard', cost: 4, vfx: 'guard', desc: '敵人蓄力時自動施放：受到的傷害 -55%（堅守時 -60%），並反擊' },
     { name: '腳力', kind: 'passive', lv: 22, rk: 'lv', fx: { moveLess: 0.85 }, desc: '移動消耗體力 -15%' },
-    { name: '崩山拳', kind: 'active', type: 'atk', mul: 1.7, duelMul: 1.6, cost: 6, vfx: 'fist', rk: 'duel', req: SKQ.arena(2), reqText: () => `比武（戰鬥系踢館）勝 2 場（${Math.min(2, Skills.arenaWins())}/2）`, desc: '攻擊 ×1.7；擂台上的老把式，比武時再 ×1.6' },
+    { name: '崩山拳', kind: 'active', type: 'atk', mul: 1.7, duelMul: 1.6, cost: 6, vfx: 'fist', rk: 'duel', req: SKQ.arena(2), reqText: () => `比武（戰鬥系踢館）勝 2 場（${Math.min(2, Skills.arenaWins())}/2）`, desc: '攻擊 ×1.7；擂台上的老手，比武時再 ×1.6' },
   ] },
   jiu: { school: 'fight', skills: [
     { name: '狐火', kind: 'active', lv: 1, type: 'mag', mul: 2.4, cost: 8, vfx: 'foxfire', desc: '術法 ×2.4' },
@@ -78,13 +78,13 @@ const CHAR_SKILLS = {
     { name: '御膳真傳', kind: 'passive', rk: 'duel', req: () => G.duelResults[8] === 'win', reqText: '八月踢館贏過御膳房', biz: { job: 'cook', attr: { cook: 4 } }, duelCook: { n: 12 }, desc: '掌勺時廚藝 +4；料理踢館掌勺評分 +12' },
   ] },
   shenyan: { school: 'fight', skills: [
-    { name: '鐵尺鎖拿', kind: 'active', lv: 1, type: 'atk', mul: 1.8, vs: { beast: 1.3, undead: 1.3 }, weakDuel: 0.65, cost: 6, vfx: 'chain', desc: '攻擊 ×1.8，對野獸殭屍再 ×1.3；比武時鎖住對手手腕，下一招力道 -35%' },
+    { name: '鐵尺鎖拿', kind: 'active', lv: 1, type: 'atk', mul: 1.8, vs: { beast: 1.3, undead: 1.3 }, weakDuel: 0.65, cost: 6, vfx: 'chain', desc: '攻擊 ×1.8，對野獸殭屍再 ×1.3；比武時鎖住對手的手腕，對手下一次出手的力道 -35%' },
     { name: '捕快直覺', kind: 'passive', rk: 'aff', req: SKQ.aff('shenyan', 50), reqText: '沈硯好感 50', fx: { ambush: 0.5, money: 1.5 }, desc: '遭到埋伏的機率減半；戰利品銅錢 ×1.5' },
     { name: '擒賊擒王', kind: 'passive', rk: 'story', req: SKQ.boss('zombieking'), reqText: '主線「古墓夜哭」讓殭屍王安息', fx: { duelDmg: 1.15, duelWard: 0.9 }, desc: '比武時全隊傷害 +15%、受到的傷害 -10%' },
   ] },
   ruyan: { school: 'biz', skills: [
     { name: '說書引客', kind: 'passive', lv: 1, biz: { job: 'desk', attr: { charm: 8 } }, desc: '站櫃檯時口才 +8' },
-    { name: '驚堂木', kind: 'active', type: 'mag', mul: 1.1, stun: true, bossStun: 0.5, stunText: '被唬得愣在原地', stunFail: '沒被唬住', cost: 5, vfx: 'gavel', rk: 'explore', req: () => Story.newTales() >= 7, reqText: () => `夜間探索帶回 7 段新奇聞（${Math.min(7, Story.newTales())}/7）`, desc: '術法 ×1.1，敵人下回合無法行動（頭目不太好唬，機率減半）' },
+    { name: '驚堂木', kind: 'active', type: 'mag', mul: 1.1, stun: true, bossStun: 0.5, stunText: '被唬得愣在原地', stunFail: '沒被唬住', cost: 5, vfx: 'gavel', rk: 'explore', req: () => Story.newTales() >= 7, reqText: () => `夜間探索帶回 7 段新奇聞（${Math.min(7, Story.newTales())}/7）`, desc: '術法 ×1.1，敵人下回合無法行動（頭目比較唬不住，機率減半）' },
     { name: '滿堂彩', kind: 'passive', rk: 'aff', req: SKQ.aff('ruyan', 70), reqText: '柳如煙好感 70', biz: { job: 'desk', attr: { charm: 4 } }, bizExp: { all: 0.08 }, desc: '站櫃檯時口才再 +4；全店經營經驗 +8%' },
   ] },
   aishan: { school: 'biz', skills: [
@@ -100,12 +100,12 @@ const QING_GIFT_SKILL = { name: '青嵐劍訣', kind: 'active', lv: 1, type: 'at
 // req：額外學習條件（沒有就只看等級）｜reqText：條件說明
 const PLAYER_SKILLS = {
   camp:    { name: '野炊', kind: 'active', lv: 1, type: 'heal', base: 14, k: 'cook', mul: 0.3, once: true, vfx: 'soup', desc: '就地煮一鍋熱湯，回復生命（每場一次）' },
-  wokguard:{ name: '鐵鍋護身', kind: 'active', lv: 16, type: 'guard', cost: 4, vfx: 'wok', desc: '敵人蓄力時舉起大鐵鍋：受到傷害 -55%（堅守時 -60%），並反擊' },
+  wokguard:{ name: '鐵鍋護身', kind: 'active', lv: 16, type: 'guard', cost: 4, vfx: 'wok', desc: '敵人蓄力時舉起大鐵鍋：受到的傷害 -55%（堅守時 -60%），並反擊' },
   qinglan: { ...QING_GIFT_SKILL, req: () => !!(G.dungeon.flags.qingSkill || (G.companions.qing && G.companions.qing.bonds >= 3)), reqText: '蘇嵐傳授（離開時留下劍訣，或留下且羈絆達 3）' },
   charm:   { name: '定身符', kind: 'active', lv: 22, type: 'mag', mul: 1.1, stun: true, stunText: '被符咒定在原地', stunFail: '震開了符咒', cost: 5, vfx: 'talisman', req: () => !!(G.companions.xuan && G.companions.xuan.bonds >= 1), reqText: '玄塵羈絆 1（跟{她|他}學畫符）', desc: '術法 ×1.1，敵人下回合無法行動' },
   hammer:  { name: '開山錘', kind: 'active', lv: 27, type: 'atk', mul: 1.5, broken: true, cost: 6, vfx: 'hammer', req: () => !!(G.companions.tie && G.companions.tie.bonds >= 1), reqText: '姜鐵兒羈絆 1（她幫你打一把錘子）', desc: '攻擊 ×1.5，擊碎敵人的防禦' },
   thunder: { name: '掌心雷', kind: 'active', lv: 47, type: 'mag', mul: 2, vs: { undead: 1.5, ghost: 1.5 }, cost: 7, vfx: 'thunder', desc: '術法 ×2，對殭屍、鬼魅再 ×1.5' },
-  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜劍無歸為師（一周目的師徒結局；二周目會繼承）', desc: '劍無歸親傳的入門劍訣：攻擊 ×1.5 打中所有敵人；必中、不會被反震（鏡壁擋得住）' },
+  yansword:{ name: '劍氣縱橫', kind: 'active', lv: 1, type: 'atk', mul: 1.5, aoe: true, qi: true, cost: 8, vfx: 'swords', req: () => !!(G.family && G.family.yan), reqText: '拜劍無歸為師（一周目的師徒結局；二周目會繼承）', desc: '劍無歸親傳的入門劍訣：攻擊 ×1.5，打中所有敵人；必定命中，也不會被反震（鏡壁擋得住）' },
   wokfire: { name: '大火爆炒', kind: 'active', lv: 68, type: 'mag', mul: 2.6, cost: 9, vfx: 'wokfire', desc: '熱油四濺的大火，術法 ×2.6' },
   biz:     { name: '生意經', kind: 'passive', lv: 1, bizExp: { self: 0.5, all: 0.1 }, desc: '自己的經營經驗 +50%、全店 +10%' },
   thrift:  { name: '精打細算', kind: 'passive', lv: 27, biz: { job: 'desk', attr: { charm: 6 } }, desc: '站櫃檯時口才 +6' },
@@ -299,14 +299,14 @@ const TACTICS = {
   balanced: { name: '均衡', dmg: 1,    taken: 1,    heal: 0,    desc: '攻守兼顧：敵人蓄力時全隊防禦。' },
   assault:  { name: '猛攻', dmg: 1.15, taken: 1.3,  heal: -0.1, desc: '全力進攻，造成和受到的傷害都會增加。敵人蓄力時也不會停手（護體技能照用）。' },
   guard:    { name: '堅守', dmg: 0.8,  taken: 0.75, heal: 0.1,  back: 1.4, desc: '穩住陣腳，造成和受到的傷害都會減少，也會提早補血。頂住頭目蓄力的重擊以後，會趁機反打。' },
-  break:    { name: '破招', dmg: 0.95, taken: 1,    heal: 0,    desc: '專找對手的破綻，優先使用破防、定身和剋制的招式，一般攻擊會稍微弱一點。' },
+  break:    { name: '破招', dmg: 0.95, taken: 1,    heal: 0,    desc: '專找對手的破綻，優先使用破甲、定身和剋制的招式，一般攻擊會稍微弱一點。' },
 };
 const TACTIC_ORDER = ['balanced', 'assault', 'guard', 'break'];
 
 // ---------------- 頭目特性（v7）：沒有對策很難打贏 ----------------
 const BOSS_MECH = {
   armor:   { name: '熔岩甲殼', tip: '熔岩石魔身上有一層熔岩甲殼，刀劍拳腳很難打穿。甲殼被打碎後，過幾回合會重新長回來。' },
-  regen:   { name: '屍氣再生', tip: '殭屍王每回合都會恢復一些生命。' },
+  regen:   { name: '屍氣再生', tip: '殭屍王每回合都會回復一些生命。' },
   evade:   { name: '幻影身法', tip: '玄尾妖狐的身法很快，攻擊常常會被牠閃開。牠蓄力後的重擊會魅惑隊員，被魅惑的人下一回合不能行動。' },
   plate:   { name: '偃甲修復', tip: '偃甲巨像全身包著銅甲，受到的傷害會減少。每隔幾回合，它會修好身體，重新裝上銅甲。' },
   reflect: { name: '劍意反震', tip: '無名劍魄有劍意護身，被刀劍拳腳打中時，會把一部分傷害反彈回隊伍。' },

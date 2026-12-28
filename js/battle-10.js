@@ -31,35 +31,35 @@ const VAR97 = {
   // mback：被術法打中時反震的比例｜dot：每回合結束全隊各掉生命上限的幾成｜stun：抗定身多加多少
   T: {
     lavagolem: [
-      { c: 2, name: '岩漿化身', look: '甲殼化成了流動的岩漿。刀劍拳腳打上去，火漿濺得人滿身都是。', mech: 'none', splash: 0.22, res: { shui: 165, mu: 60 } },
-      { c: 3, name: '熔核暴走', look: '胸口的熔核整個露在外面，熱氣燒得四周站不住人。水潑過去，還沒碰到牠就蒸乾了。', dot: 0.03, res: { shui: 90, tu: 110, wu: 75, huo: 75 } },
+      { c: 2, name: '岩漿化身', look: '甲殼化成了流動的岩漿，刀劍拳腳一打上去，火漿就濺得人滿身都是。', mech: 'none', splash: 0.22, res: { shui: 165, mu: 60 } },
+      { c: 3, name: '熔核暴走', look: '胸口的熔核整個露在外面，熱得旁邊的人都站不住。水潑過去，還沒碰到牠就蒸乾了。', dot: 0.03, res: { shui: 90, tu: 110, wu: 75, huo: 75 } },
     ],
     zombieking: [
-      { c: 2, name: '屍毒瘴氣', look: '渾身往外冒綠色的屍毒，在旁邊待得越久，吸進去的就越多。藥瓶一打開，藥就叫屍氣染黑了，藥效只剩三成；雷打下去，屍氣一沖就散。',
+      { c: 2, name: '屍毒瘴氣', look: '身上一直冒出綠色的屍毒，在旁邊待得越久，吸進去的就越多。藥瓶一打開，藥就被屍氣染黑，藥效只剩三成；雷打下去，也會被屍氣沖散。',
         warn: '守墓的老人說，最近從墓裡搬出來的東西，連封好的藥都發黑了。', gas: 0.04, mech: 'none', pot: 0.3, res: { jin: 60 } },
       { c: 3, name: '銅皮屍身', look: '屍身練成了銅皮，刀劍砍上去只留下一道白痕，渾身的屍油亮得發黑。', phys: 0.8, res: { huo: 90, mu: 115, shui: 100, tu: 70, jin: 80 } },
     ],
     blackfox: [
-      { c: 2, name: '九尾迷陣', look: '九條尾巴各變出一個幻影，盯著一個人打常常打在幻影上；一次打一大片，幻影就跟著散了。', miss: 0.3, aoe: 1.25, res: { jin: 100 } },
-      { c: 3, name: '天狐換形', look: '黑毛褪成了赤紅色，渾身燒著狐火，刀子砍下去，火星四濺。', el: 'huo', res: { shui: 140, mu: 70, jin: 100, tu: 110, mo: 85 } },
+      { c: 2, name: '九尾迷陣', look: '九條尾巴各變出一個幻影，每一個都跟真的一模一樣，一刀砍下去，常常砍到的是幻影。', miss: 0.3, aoe: 1.25, res: { jin: 100 } },
+      { c: 3, name: '天狐換形', look: '黑毛全都變成了赤紅色，渾身燒著狐火，刀子砍下去，火星四濺。', el: 'huo', res: { shui: 140, mu: 70, jin: 100, tu: 110, mo: 85 } },
     ],
     swordsoul: [
-      { c: 2, name: '劍氣絞術', look: '劍意改成纏在身上。術法打過去，先叫劍氣絞碎，再順著劍氣打回施術的人；刀劍拳腳反倒不會被震回來。', mech: 'none', mag: 0.6, mback: 0.3 },
+      { c: 2, name: '劍氣絞術', look: '劍意改成纏在身上。術法打過去，會先被劍氣絞碎，再順著劍氣打回施術的人身上。', mech: 'none', mag: 0.6, mback: 0.3 },
       { c: 3, name: '萬劍朝宗', look: '身邊浮著上百把斷劍，不管刀劍還是術法打上去，都會被劍意震回一點。', splash: 0.08, mback: 0.08, res: { huo: 75, wu: 45, shui: 110, tu: 120 } },
     ],
     skywolf: [
-      { c: 2, name: '天狼嘯月', look: '每一聲狼嚎都帶著星光，雷打下去，叫星光引開了。定身也定不久，一掙就開。', stun: 0.35, res: { jin: 55 } },
-      { c: 3, name: '貪狼吞星', look: '光落到身上，牠張口就吞。術法打過去，連個響都沒有。身子比以前瘦了一圈。', mag: 0.72, phys: 1.08 },
+      { c: 2, name: '天狼嘯月', look: '每一聲狼嚎都帶著星光，雷打下去會被星光引開。就算被定住了，牠一掙就能掙脫。', stun: 0.35, res: { jin: 55 } },
+      { c: 3, name: '貪狼吞星', look: '光一落到身上，牠張口就吞，連打過來的術法也照樣吞下去。身子比以前瘦了一圈。', mag: 0.72, phys: 1.08 },
     ],
     xiadragon: [
-      { c: 2, name: '化龍逆鱗', look: '鱗片片片倒豎，渾身纏著雷光。游在水裡不像蛟，倒像一條雷龍。', el: 'jin', res: { tu: 145, jin: 60, mu: 75, shui: 80 } },
-      { c: 3, name: '霞霧護體', look: '身邊繞著一層厚厚的霞霧，一大片打過去的招式全被霧吹散；術法打進霧裡也弱了。', aoe: 0.45, mag: 0.8, res: { mu: 130, shui: 80, tu: 115 } },
+      { c: 2, name: '化龍逆鱗', look: '全身的鱗片都倒豎了起來，還纏著一道一道的雷光。牠本來是蛟，現在游在水裡看起來就像一條雷龍。', el: 'jin', res: { tu: 145, jin: 60, mu: 75, shui: 80 } },
+      { c: 3, name: '霞霧護體', look: '身邊繞著一層厚厚的霞霧，一次打一大片的招式都會被霧吹散，術法打進霧裡也會變弱。', aoe: 0.45, mag: 0.8, res: { mu: 130, shui: 80, tu: 115 } },
     ],
     colossus: [
-      { c: 3, name: '天工重鑄', look: '拿青石和黃銅把全身重新鑄過。雷打上去連個印子都不留。', el: 'tu', res: { huo: 110, jin: 30, tu: 85, shui: 85 } },
+      { c: 3, name: '天工重鑄', look: '用青石和黃銅把全身重新鑄過一遍，雷打上去連一點痕跡都不會留下。', el: 'tu', res: { huo: 110, jin: 30, tu: 85, shui: 85 } },
     ],
     halberdsoul: [
-      { c: 3, name: '赤兔奔雷', look: '騎著一匹燒著紅光的戰馬，煞氣衝散了打過來的術法；打下去的雷被戟尖引開，連定身也定不久。', mag: 0.7, stun: 0.3, res: { jin: 50 } },
+      { c: 3, name: '赤兔奔雷', look: '騎著一匹燒著紅光的戰馬，身上的煞氣會衝散打過來的術法，雷也會被戟尖引開。就算被定住了，一下子就能掙脫。', mag: 0.7, stun: 0.3, res: { jin: 50 } },
     ],
   },
   potMul(b) { const v = b && b.v97; return v && v.pot ? v.pot : 1; },
@@ -193,7 +193,7 @@ const VAR97 = {
       HP42.recoil(r, id, n);
       E.float(id, '-' + n, mag ? '#c8a0ff' : '#ff8040');
       b.v97back = (b.v97back || 0) + 1;
-      if (b.v97back <= 3 || b.v97back % 4 === 0) V.log(mag ? `劍氣把術法震了回去，${State.name(id)}生命 -${n}。` : `${State.name(id)}被${v.c >= 3 && b.id === 'swordsoul' ? '劍意震回來' : '岩漿濺到'}，生命 -${n}。`, 'hurt');
+      if (b.v97back <= 3 || b.v97back % 4 === 0) V.log(mag ? `劍氣把術法震了回去，${State.name(id)}生命 -${n}。` : `${State.name(id)}被${v.c >= 3 && b.id === 'swordsoul' ? '劍意震傷' : '岩漿濺到'}，生命 -${n}。`, 'hurt');
     }
     return dmg;
   }, E);
@@ -826,7 +826,7 @@ const Pot100 = {
       const at = s.indexOf(k);
       return `<button class="pc100-opt ${k === cur ? 'on' : ''}" data-act="pot100set" data-i="${i}" data-k="${k}">${Pot100.icon(k, 24)}<span><b>${POTIONS[k].name}</b>${badge(k)}<small>${U.esc(POTIONS[k].desc || '')}・×${G.potions[k]}${at >= 0 && at !== i ? `・在第 ${at + 1} 格` : ''}</small></span></button>`;
     };
-    return `<h2>第 ${+i + 1} 格帶什麼藥？</h2><p class="hint">一種藥只放一格，選了別格的藥會跟這一格對調。</p>
+    return `<h2>第 ${+i + 1} 格帶什麼藥？</h2>
       <div class="pc100-grid"><button class="pc100-opt pc100-none ${cur ? '' : 'on'}" data-act="pot100set" data-i="${i}" data-k=""><span><b>空著</b></span></button>${ord.map(opt).join('')}</div>`;
   },
   openPick(i) {

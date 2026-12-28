@@ -1343,67 +1343,67 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 // ============================================================
 const CLIMATE = {
   market: [
-    { w: ['rain', 'snow'], name: '冷雨收攤', text: '攤子收了大半，剩下的都躲在屋簷下。', loot: 0.6 },
+    { w: ['rain', 'snow'], name: '冷雨收攤', text: '攤子收了大半，剩下的幾家都躲在棚子底下做生意。', loot: 0.6 },
     { s: [0], name: '花朝燈市', text: '滿街花燈，賣糖人、賣新茶的特別多。', item: { sugar: 1.6, tea: 1.6 } },
-    { s: [1], name: '納涼夜市', text: '入夜才熱鬧，冰碗、蜜水一攤接一攤。', bonus: [['honey', 1, 2, 0.4]] },
-    { s: [2], name: '豐年市集', text: '秋收之後，什麼都比平常多。', loot: 1.3 },
+    { s: [1], name: '納涼夜市', text: '天黑以後才熱鬧，賣冰碗、賣蜜水的一攤接一攤。', bonus: [['honey', 1, 2, 0.4]] },
+    { s: [2], name: '豐年市集', text: '正是秋收的時候，攤子上什麼都比平常多。', loot: 1.3 },
     { s: [3], name: '圍爐夜市', text: '天冷，人都擠在賣熱酒的攤子前。', bonus: [['wine', 1, 2, 0.45]] },
   ],
   river: [
     { s: [1], w: ['rain'], name: '溪水暴漲', text: '水又急又濁，下網不容易，卻沖下了平常見不到的金鱗。', loot: 0.7, item: { goldcarp: 2.2 } },
-    { s: [3], w: ['snow'], name: '冰封溪面', text: '溪面結了一層冰，鑿開的冰洞裡冒著靈泉的水氣。', item: { fish: 0.5, shrimp: 0.5 }, bonus: [['spring', 1, 1, 0.35]] },
-    { s: [0], name: '桃花汛', text: '桃花落進溪裡，魚群跟著花瓣往上游。', item: { fish: 1.6 } },
-    { s: [1], name: '夏夜蝦燈', text: '點一盞燈，蝦子自己游過來。', item: { shrimp: 1.7 } },
-    { s: [2], name: '蟹肥時節', text: '石縫裡都是橫著走的。', bonus: [['crab', 1, 2, 0.5]] },
+    { s: [3], w: ['snow'], name: '溪邊結冰', text: '溪邊結了一層冰，鑿開的冰洞裡冒著靈泉的水氣。', item: { fish: 0.5, shrimp: 0.5 }, bonus: [['spring', 1, 1, 0.35]] },
+    { s: [0], name: '桃花汛', text: '桃花落進溪裡，魚群追著花瓣往上游去。', item: { fish: 1.6 } },
+    { s: [1], name: '夏夜蝦燈', text: '點一盞燈，蝦子就會自己游過來。', item: { shrimp: 1.7 } },
+    { s: [2], name: '蟹肥時節', text: '石縫裡到處都是螃蟹。', bonus: [['crab', 1, 2, 0.5]] },
     { s: [3], name: '枯水期', text: '水淺了，魚也少了。', loot: 0.75 },
   ],
   quarry: [
     { w: ['rain'], name: '坑道積水', text: '雨水灌進坑道，路不好走；暗河卻漲了，魚蝦被沖到淺處。', cost: 1.2, item: { fish: 1.8 } },
     { s: [1], name: '地火正旺', text: '越往下越熱，火椒長得特別好，妖物也特別躁。', item: { firepepper: 1.7 }, lv: 1 },
-    { s: [3], name: '坑裡回暖', text: '外頭天寒地凍，坑道裡反而暖和，菌子長了一地。', item: { mushroom: 1.7 }, cost: 0.9 },
-    { s: [0], name: '春融石鬆', text: '凍了一冬的石頭鬆了，好採也容易落石。', loot: 1.15 },
+    { s: [3], name: '坑裡回暖', text: '外頭天寒地凍，坑道裡反而暖和，野菇長了一地。', item: { mushroom: 1.7 }, cost: 0.9 },
+    { s: [0], name: '春融石鬆', text: '石頭凍了一整個冬天，變得比較鬆，好採，但是也容易落石。', loot: 1.15 },
   ],
   tomb: [
     { w: ['rain'], name: '陰雨屍氣', text: '雨水把墳土沖開了，古物露了出來，底下的東西也醒得特別快。', loot: 1.25, lv: 2 },
     { s: [3], w: ['snow'], name: '雪掩墳塋', text: '大雪蓋住了山路，一步一個坑；雪下的靈芝卻藏不住香氣。', cost: 1.25, item: { lingzhi: 1.7 } },
-    { s: [0], name: '清明時節', text: '山上有人燒紙，亡者安分了些；雨後的菌子冒了頭。', lv: -1, item: { mushroom: 1.6 } },
-    { s: [1], name: '鬼月將近', text: '夜裡的磷火比平常多一倍。', lv: 1, loot: 1.1 },
-    { s: [2], name: '霜降草枯', text: '墳草枯了，藏在草根下的老參露了頭。', item: { ginseng: 1.8 } },
+    { s: [0], name: '春雨時節', text: '春天雨水多，野菇一叢一叢冒了出來。山上有人來上墳燒紙，亡魂也安分了一些。', lv: -1, item: { mushroom: 1.6 } },
+    { s: [1], name: '鬼月將近', text: '夜裡的鬼火比平常多一倍。', lv: 1, loot: 1.1 },
+    { s: [2], name: '霜降草枯', text: '墳上的草枯了，藏在草根下的老參露了出來。', item: { ginseng: 1.8 } },
   ],
   fox: [
     { w: ['rain'], name: '霧鎖古林', text: '林子裡起了大霧，三步外就看不見人；樹根上的靈芝吸飽了水氣。', cost: 1.2, item: { lingzhi: 1.7 } },
-    { s: [3], w: ['snow'], name: '雪狐出沒', text: '雪地上滿是梅花似的腳印。牠們餓了一冬，特別兇。', lv: 2, bonus: [['lotus', 1, 1, 0.35]] },
-    { s: [0], name: '桃花滿林', text: '整片林子都是粉色的。', item: { peach: 1.8 }, bonus: [['peach', 1, 2, 0.4]] },
+    { s: [3], w: ['snow'], name: '雪狐出沒', text: '雪地上都是狐狸的腳印。天冷找不到東西吃，牠們特別兇。', lv: 2, bonus: [['lotus', 1, 1, 0.35]] },
+    { s: [0], name: '桃花滿林', text: '林子裡的桃花都開了，牌坊後面粉紅色的一大片。', item: { peach: 1.8 }, bonus: [['peach', 1, 2, 0.4]] },
     { s: [1], name: '螢火之夜', text: '螢火蟲滿林子飛，不打燈籠也看得見路。', item: { honey: 1.6 }, cost: 0.9 },
     { s: [2], name: '桂子飄香', text: '金桂開了，香得連狐狸都打噴嚏。', item: { osmanthus: 2 } },
     { s: [3], name: '林深葉盡', text: '葉子落光了，能找的東西少了。', loot: 0.8 },
   ],
   mech: [
-    { w: ['rain'], name: '機關受潮', text: '滲進來的雨水讓齒輪轉得遲鈍。', lv: -1 },
+    { w: ['rain'], name: '機關受潮', text: '雨水滲了進來，齒輪轉得比平常慢。', lv: -1 },
     { s: [1], name: '地宮悶熱', text: '銅壁燙手，走幾步就一身汗。', cost: 1.15 },
     { s: [3], name: '銅甲結霜', text: '偃甲上結了一層霜，動起來嘎嘎作響；凍裂的暗格裡露出了東西。', lv: 1, loot: 1.2 },
   ],
   sword: [
-    { w: ['snow'], name: '雪滿孤峰', text: '石階全埋在雪裡。雪線以上，老參的紅果格外顯眼。', cost: 1.25, item: { ginseng: 1.7 } },
-    { s: [0], name: '峰頂新茶', text: '崖邊的野茶冒了新芽。', item: { tea: 1.8 } },
+    { w: ['snow'], name: '雪滿孤峰', text: '新雪又蓋上一層，石階只剩一道一道淺淺的印子。老參的紅果在雪地裡格外顯眼。', cost: 1.25, item: { ginseng: 1.7 } },
+    { s: [0], name: '峰頂新茶', text: '雪還沒化，崖縫裡的野茶已經冒了新芽。', item: { tea: 1.8 } },
     { s: [2], name: '秋風劍鳴', text: '風穿過萬柄殘劍，嗡嗡響個不停。劍魂比平常活躍。', lv: 1, loot: 1.2 },
-    { w: ['rain'], name: '雨打殘劍', text: '石階濕滑。', cost: 1.15 },
+    { w: ['rain'], name: '山雨成雪', text: '山下下的是雨，到了這裡都成了雪。石階上結了一層薄冰，走路要小心。', cost: 1.15 },
   ],
   star: [
     { w: ['sunny'], s: [2], name: '流星如雨', text: '一年裡星光最盛的幾夜，台上落滿了星屑。', loot: 1.35 },
-    { w: ['sunny'], name: '星河如洗', text: '萬里無雲，星台上的靈氣特別足。', loot: 1.2 },
-    { w: ['cloudy', 'rain', 'snow'], name: '雲遮星斗', text: '看不見星星，星獸也懶洋洋的；能撿的東西少了。', loot: 0.8, lv: -1 },
+    { w: ['sunny'], name: '星河如洗', text: '雲都沉到腳底下去了，星台上的靈氣特別足。', loot: 1.2 },
+    { w: ['cloudy', 'rain', 'snow'], name: '雲海上漲', text: '底下的雲一直往上漲，星光沒有平常亮，星獸也懶洋洋的；能撿的東西少了。', loot: 0.8, lv: -1 },
   ],
   hulao: [
     { s: [2], name: '古戰場秋祭', text: '秋風一起，關下的亡兵又列起了陣。', lv: 2, loot: 1.2 },
     { w: ['snow'], name: '雪擁關山', text: '關前的積雪深到膝蓋。', cost: 1.2 },
-    { s: [1], w: ['rain'], name: '雷雨戰鼓', text: '雷聲滾過關頭，一陣緊過一陣，跟擂鼓沒兩樣。', lv: 1 },
+    { s: [1], w: ['rain'], name: '雷雨戰鼓', text: '雷聲一陣接一陣滾過關頭，聽起來就像在打戰鼓。', lv: 1 },
   ],
   xia: [
     { s: [0], name: '仙桃初熟', text: '島上的桃林結了第一批果。', item: { xiapeach: 1.7 } },
     { s: [1], name: '流霞最盛', text: '霞光把整座島染成了金紅色。', loot: 1.2 },
     { s: [2], name: '雲茶採收', text: '崖壁上的雲霧茶，只有這一季採得到好的。', item: { cloudtea: 1.7 } },
-    { s: [3], name: '霞光稀薄', text: '冬天的霞淡了；夜裡凝在葉上的月華露卻多了。', loot: 0.85, item: { moondew: 1.8 } },
+    { s: [3], name: '霞光稀薄', text: '冬天的霞光比較淡；夜裡凝在葉子上的月華露卻多了。', loot: 0.85, item: { moondew: 1.8 } },
   ],
   guixu: [
     { s: [1], w: ['rain'], name: '颶風季', text: '海眼的漩渦比平常大了一圈。', lv: 2, item: { dragonkelp: 1.6 } },
@@ -1412,11 +1412,11 @@ const CLIMATE = {
   ],
   jing: [
     { w: ['rain'], name: '鏡面生霧', text: '鏡子都蒙上了水氣，照不清人，也照不清妖。', lv: -1, loot: 0.9 },
-    { w: ['snow'], name: '雪映千鏡', text: '雪光在千面鏡子之間來回照，亮得人睜不開眼。', lv: 1, item: { jinghua: 1.6 } },
+    { w: ['snow'], name: '雪映千鏡', text: '外頭的雪光照進第一面鏡子，再一面一面傳進來，亮得人睜不開眼。', lv: 1, item: { jinghua: 1.6 } },
     { s: [2], name: '水月秋明', text: '秋天的月亮，在鏡裡特別圓。', item: { shuiyue: 1.6 } },
   ],
   'loc:bamboo': [
-    { w: ['rain'], name: '雨後菌子', text: '下過雨，竹林裡的菌子一夜之間冒了出來。', item: { mushroom: 1.8 } },
+    { w: ['rain'], name: '雨後菌子', text: '下過雨，竹林裡的野菇一夜之間冒了出來。', item: { mushroom: 1.8 } },
     { s: [0], name: '春筍破土', text: '滿地都是筍尖。', item: { bamboo: 1.6 } },
     { s: [1], name: '野蜂築巢', text: '竹節裡藏著蜂巢。', item: { honey: 2.5 } },
     { s: [3], name: '冬筍難尋', text: '筍都藏在土裡，得靠經驗找。', item: { bamboo: 0.6 } },
@@ -1424,9 +1424,9 @@ const CLIMATE = {
   'loc:creek': [
     { s: [3], name: '溪面結冰', text: '魚蝦少了；冰下的泉眼卻特別清。', loot: 0.6, item: { spring: 3 } },
     { w: ['rain'], name: '水濁難捕', text: '雨後溪水混濁。', loot: 0.8 },
-    { s: [0], name: '桃花汛', text: '魚群沿著溪往上游。', item: { fish: 1.5 } },
+    { s: [0], name: '桃花汛', text: '魚群沿著溪水往上游去。', item: { fish: 1.5 } },
     { s: [1], name: '夏蝦正肥', text: '', item: { shrimp: 1.6 } },
-    { s: [2], name: '秋蟹上岸', text: '下游的石灘上都是蟹。', bonus: [['crab', 1, 2, 0.6]] },
+    { s: [2], name: '秋蟹上岸', text: '下游的石灘上都是螃蟹。', bonus: [['crab', 1, 2, 0.6]] },
   ],
   'loc:mist': [
     { s: [2], name: '金桂滿嶺', text: '整座山都是桂花香。', item: { osmanthus: 2.6 } },
@@ -1440,7 +1440,7 @@ const CLIMATE = {
     { s: [3], name: '雪中赤焰', text: '外頭下雪，谷裡還是暖的；只是辣椒凍壞了不少。', item: { chili: 0.7, firepepper: 1.3 } },
   ],
   'loc:snow': [
-    { s: [3], name: '大雪封山', text: '路難走，可雪蓮開得最好。', item: { lotus: 1.7 } },
+    { s: [3], name: '大雪封山', text: '路很難走，不過雪蓮開得最好。', item: { lotus: 1.7 } },
     { s: [1], name: '融雪成泉', text: '雪水匯成了清泉；雪蓮卻退到更高的地方去了。', item: { spring: 1.9, lotus: 0.7 } },
   ],
   'loc:cave': [
@@ -1464,10 +1464,17 @@ const CLIMATE = {
     { s: [1], name: '流霞最盛', text: '', loot: 1.2 },
   ],
 };
-const WORLD_OUTDOOR = { market: 1, river: 1, tomb: 1, fox: 1, sword: 1, star: 1, hulao: 1, xia: 1, guixu: 1 };
+// v235：露天的樓層各會飄什麼。r 跟著鎮上下雨下雪、l 花瓣、螢火、落葉跟著季節、c 終年積雪的山上（鎮上下雨，那裡下的是雪）
+//   礦坑、墓室、水底當然不飄；摘星台在雲海上面、流霞仙島遠在海外，都不跟著鎮上的天氣
+const WORLD_OUTDOOR = {}; for (const [k, ids] of [['rl', 'market mk_gate mk_dock river q1 g1 g2 g3 g4 f1 f2 f3 f4 f5 j4b'], ['r', 'h1 h2 h2b h3 h4 gx3'], ['rc', 'j1 j2 j2b j3 j4']]) for (const id of ids.split(' ')) WORLD_OUTDOOR[id] = k;
 
 const World = {
   on() { return typeof G !== 'undefined' && G && G.weather != null; },
+  // v235：這一層現在的天氣（畫面用）。劇情演到一半寫了下雨的那一層整晚都下；不露天的地方一律當成晴天
+  wx(id) {
+    const k = WORLD_OUTDOOR[id] || ''; if (!World.on() || !k.includes('r')) return 'sunny';
+    const w = (Fest197.on('floor') === id && Fest197.on('wx')) || G.weather; return w === 'rain' && k.includes('c') ? 'snow' : w;
+  },
   // 現在這個地點的風土（沒有就 null）
   at(key) {
     const L = CLIMATE[key]; if (!L || !World.on()) return null;
@@ -1541,11 +1548,20 @@ const World = {
   Layers.add('Explore.draw', 'v26world', function (g) {
     const out = dr0.apply(this, arguments);
     try {
-      const r = Explore.run; if (!r || r.arena || !WORLD_OUTDOOR[r.areaId] || !World.on() || r.fi < 0) return out;
-      const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, w = G.weather, s = State.season();
+      const r = Explore.run, fid = r && !r.arena && World.on() && r.fi >= 0 ? (Explore.floorDef() || {}).id : null, kind = WORLD_OUTDOOR[fid]; if (!kind) return out;
+      const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, w = World.wx(fid), s = kind.includes('l') ? State.season() : -1;
       const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
       g.save();
-      if (w === 'rain') { g.fillStyle = 'rgba(190,210,240,.55)'; for (let i = 0; i < 46; i++) { const x = (rnd(i, 1) * 360 + t * 60) % 340 - 10, y = (rnd(i, 2) * 180 + t * 260 * (0.8 + rnd(i, 3) * 0.4)) % 180, X = Math.round(x), Y = Math.round(y); for (let k = 0; k < 3; k++) g.fillRect(X - k, Y + k * 2, 1, 2); } g.fillStyle = 'rgba(20,30,60,.16)'; g.fillRect(0, 0, 320, 180); }
+      if (w === 'rain') {
+        g.fillStyle = 'rgba(20,30,60,.16)'; g.fillRect(0, 0, 320, 180);
+        // 遠的雨絲細又淡，近的長又亮，順著同一個方向斜斜地下
+        for (const [n, k0, sp, len, c] of [[64, 0, 210, 2, 'rgba(150,176,214,.34)'], [44, 100, 280, 3, 'rgba(184,206,238,.5)'], [16, 200, 350, 5, 'rgba(216,230,250,.6)']]) {
+          g.fillStyle = c;
+          for (let i = 0; i < n; i++) { const q = i + k0, v = sp * (0.86 + rnd(q, 3) * 0.28), y = (rnd(q, 2) * 200 + t * v) % 200 - 12, x = (rnd(q, 1) * 420 + Math.floor((rnd(q, 2) * 200 + t * v) / 200) * 97) % 420 - 20 - y * 0.42, X = Math.round(x), Y = Math.round(y); for (let j = 0; j < len; j++) g.fillRect(X - j, Y + j * 2, 1, 2); }
+        }
+        // 雨點打在地上：先濺起兩三點，再散成一小圈
+        for (let i = 0; i < 26; i++) { const u = t * (2.1 + rnd(i, 7)) + rnd(i, 8) * 9, n = Math.floor(u), p = u - n; if (p > 0.55) continue; const x = Math.round(rnd(i + n * 3.7, 9) * 320), y = Math.round(146 + rnd(i + n * 1.9, 10) * 32); g.fillStyle = p < 0.2 ? 'rgba(220,234,252,.7)' : 'rgba(176,200,232,.42)'; if (p < 0.2) { g.fillRect(x, y - 1, 1, 1); g.fillRect(x - 1, y - 2, 1, 1); g.fillRect(x + 1, y - 2, 1, 1); } else { const q = p < 0.38 ? 1 : 2; g.fillRect(x - q - 1, y, 1, 1); g.fillRect(x + q + 1, y, 1, 1); g.fillRect(x - q, y + 1, q * 2 + 1, 1); } }
+      }
       else if (w === 'snow') { g.fillStyle = 'rgba(245,248,255,.9)'; for (let i = 0; i < 40; i++) { const y = (rnd(i, 2) * 180 + t * (14 + rnd(i, 3) * 16)) % 180, x = (rnd(i, 1) * 320 + Math.sin(t * 0.8 + i) * 6 + 320) % 320; g.fillRect(Math.round(x), Math.round(y), rnd(i, 4) > 0.7 ? 2 : 1, rnd(i, 4) > 0.7 ? 2 : 1); } g.fillStyle = 'rgba(220,230,250,.07)'; g.fillRect(0, 0, 320, 180); }
       else if (s === 0) { g.fillStyle = 'rgba(255,190,205,.9)'; for (let i = 0; i < 14; i++) { const y = (rnd(i, 2) * 180 + t * (10 + rnd(i, 3) * 8)) % 180, x = (rnd(i, 1) * 320 + t * 12 + Math.sin(t + i) * 8) % 320; g.fillRect(Math.round(x), Math.round(y), 2, 1); } }
       else if (s === 1) { for (let i = 0; i < 12; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 2.1)); g.fillStyle = `rgba(200,255,140,${a.toFixed(2)})`; const x = rnd(i, 1) * 320 + Math.sin(t * 0.5 + i) * 10, y = 60 + rnd(i, 2) * 100 + Math.cos(t * 0.7 + i * 1.7) * 6; g.fillRect(Math.round(x), Math.round(y), 1, 1); } }

@@ -467,7 +467,7 @@ const State = {
     State.failT = Date.now();
     if (typeof UI !== 'undefined' && UI.toast) UI.toast(why === 'lost' ? State.LOST : '存檔失敗了，瀏覽器的儲存空間不夠。可以刪掉用不到的手動存檔，空出一些位置。', 'bad');
   },
-  LOST: '這台裝置沒有把存檔收下來。先不要關掉遊戲，過一會兒再存一次。',
+  LOST: '剛才的進度沒有存進這台裝置。先不要關掉遊戲，等一下再存一次。',
   // 開寶箱、吃丹藥之後補存一次。只在讀檔後能原樣接回去的時候存：準備階段，或晚上沒有外出的時候；不另留回溯點
   saveNow() {
     if (!G || typeof Game === 'undefined') return false;
@@ -950,7 +950,7 @@ const State = {
   todaysStory() { return Story.today(); }, // 劇情全部定義在 story.js
   // say：[很好, 不錯, 還不夠] 三種評語（八月那封信另外寫，不要跟四月的重複）
   letterLines(lines, target, say) {
-    const C = say || ['真沒想到！叔父現在逢人就說，那是我家的客棧！', '幹得不錯，別鬆勁。', '還得再加把勁啊。別急著數錢，先讓客人吃好，名聲自己會來。'];
+    const C = say || ['真沒想到！叔父現在逢人就說，那是我家的客棧！', '做得不錯，不要鬆懈。', '還得再加把勁啊。別急著數錢，先讓客人吃得開心，名聲自己會來。'];
     const comment = G.rep >= target * 1.5 ? C[0] : G.rep >= target ? C[1] : C[2];
     return lines.map(([w, t]) => [w, t.replace('{REP}', State.repTitle()).replace('{COMMENT}', comment)]);
   },
@@ -1016,7 +1016,7 @@ const State = {
       if (sal > 0) {
         if (G.money >= sal) { G.money -= sal; notes.push(`月初發放夥計月俸，共 ${U.n(sal)} 文。`); }
         else {
-          notes.push(`月俸 ${U.n(sal)} 文發不出來。夥計們你看我、我看你，低頭幹活去了。（好感下降）`);
+          notes.push(`月俸 ${U.n(sal)} 文發不出來。夥計們你看我、我看你，都低著頭做事去了。（好感下降）`);
           G.money = Math.max(0, G.money - Math.floor(sal / 2));
           for (const id in G.companions) if (id !== 'player') G.companions[id].aff = Math.max(0, G.companions[id].aff - 8);
         }
@@ -1265,17 +1265,17 @@ const State = {
         const ingPool = [...new Set(RECIPES.filter(q => q.cuisine === l.home).flatMap(q => Object.keys(q.ing)).filter(k => !INGREDIENTS[k].rare))];
         const id = U.pick(ingPool.length ? ingPool : ['rice']), n = U.randInt(2, 3);
         x.item(id, n);
-        lines.push([sp, '從家鄉帶來的，不值幾個錢，掌櫃的收下吧。']);
+        lines.push([sp, '這是我從家鄉帶來的，不值幾個錢，掌櫃的收下吧。']);
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×${n}。`]);
       } else if (r < 0.8) {
         const n = U.randInt(3, 8) * 10;
         x.money(n);
-        lines.push([sp, '掌櫃的這麼照應，住得舒坦！這點賞錢別跟我推。']);
+        lines.push([sp, '掌櫃的這麼照顧我，我住得很舒服！這點賞錢你就別推了。']);
         lines.push(['narr', `獲得賞錢 ${U.n(n)} 文。`]);
       } else {
         const id = x.randRare();
         x.item(id, 1);
-        lines.push([sp, '路上得了一件好東西。我不會做菜，帶著也是白帶，給你們吧。']);
+        lines.push([sp, '我在路上得了一樣好東西。可是我不會做菜，帶著也沒用，就送給你們吧。']);
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×1！`]);
       }
       return { lines, event: null };
@@ -1283,7 +1283,7 @@ const State = {
     if (kind === 'rumor') {
       const mr = Secrets.giveRumor('lodger');
       if (mr) {
-        lines.push([sp, '說到這個——掌櫃的，你聽過這件事嗎？']);
+        lines.push([sp, '對了，掌櫃的，你有沒有聽過這件事？']);
         lines.push([sp, mr]);
         lines.push(['narr', '（祕境傳聞已記在「外出」頁）']);   // v127：聽到時祕境不一定已經開了，開了會另外跳提示
         return { lines, event: null };
@@ -1298,7 +1298,7 @@ const State = {
     // 閒聊
     x.sat(6);
     lines.push([sp, line0]);
-    if (l.home !== '家常') lines.push([sp, `我是${region}人。出來這一趟，做夢都在吃家鄉菜。`]);
+    if (l.home !== '家常') lines.push([sp, `我是${region}人。出門在外，我做夢都在吃家鄉菜。`]);
     lines.push(['narr', `${l.name}的心情好多了。（住客滿意度提升）`]);
     return { lines, event: null };
   },

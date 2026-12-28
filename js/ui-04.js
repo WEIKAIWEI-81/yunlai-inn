@@ -122,7 +122,7 @@ const Brew49 = {
       return `<li class="${x ? 'lack' : ''}">${typeof iconImg === 'function' ? iconImg(k, 22) : ''}<b>${U.esc(Brew.name(k))}</b><span class="b49-q">要 ${need}・有 ${have}</span>${tail}</li>`;
     }).join('');
     const note = no.length ? `<p class="b49-note bad">${no.map(x => Brew.name(x.k)).join('、')}今天買不到，材料湊不齊。</p>`
-      : L.length ? `<p class="b49-note">材料不夠，不足的可以買，要 ${U.n(cost)} 文。</p>` : '';
+      : L.length ? `<p class="b49-note">材料不夠，買齊要 ${U.n(cost)} 文。</p>` : '';
     return `<div class="b49-head">${UI.potionIcon(Brew49.id)}<div><b>${p.name}</b><small>${p.desc}・持有 ${G.potions[Brew49.id] || 0}</small></div></div>
       <ul class="b49-ing">${rows}</ul>${note}
       <div class="b49-step"><span>要配幾份</span><button class="btn b49-pm" data-act="brew49n" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="少一份">－</button><b class="b49-n">${n}</b><button class="btn b49-pm" data-act="brew49n" data-d="1" ${n >= cap ? 'disabled' : ''} aria-label="多一份">＋</button></div>

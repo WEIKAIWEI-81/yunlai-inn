@@ -16,12 +16,12 @@ node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後�
 
 ## 一、整體
 
-- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 101 支程式和 `css/` 的 2 支樣式表（`style.css` 和 `extra.css`），網址後面都帶版本號（目前的版本用 `node tools/bump-version.js` 看）。2026-12-16 以前是 271 支程式、54 支樣式表，照領域合併過，行為沒有變（用 `tools/verify.js` 比對）。
+- 純網頁遊戲，沒有建置步驟。`index.html` 照順序載入 `js/` 的 107 支程式和 `css/` 的 2 支樣式表（`style.css` 和 `extra.css`），網址後面都帶版本號（目前的版本用 `node tools/bump-version.js` 看）。2026-12-16 以前是 271 支程式、54 支樣式表，照領域合併過，行為沒有變（用 `tools/verify.js` 比對）。
 - 程式之間共用全域變數，沒有模組系統。這一輪的存檔資料是全域的 `G`（state.js 的 `let G`，所以不是 `window.G`）。
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
 - 感人、煽情、緊張的劇情從第一句就換曲子（js/audio-03.js 的 `StoryBgm`）。它用台詞裡的一小段（關鍵句）認出是哪一場，改到那幾句台詞時清單要一起改，`check.js` 會檢查。出門探索的時候一律不換。
-- 劇情 CG（v233）：js/ui-07.js 的 `Cg233.T` 一段一列，`at` 是換上圖的那一句、`to` 是收掉圖的那一句，跟 `StoryBgm` 一樣用台詞裡的一小段認，改到那幾句要一起改，`check.js` 會檢查。圖在 `img/cg/`（320×180，`-m`、`-f` 是主角的性別，`-w` 是冬天的雪景，只有 `CGFX` 裡寫了 `CG.名字.cold` 的三張有），特效在 js/art-09.js 的 `CGFX`，錄音在 `sound/`。圖蓋在 `#scene` 上面的 `#cg233`，要收掉時先退乾淨再翻到下一句。
+- 劇情 CG（v233）：js/ui-07.js 的 `Cg233.T` 一段一列，`at` 是換上圖的那一句、`to` 是收掉圖的那一句，跟 `StoryBgm` 一樣用台詞裡的一小段認，改到那幾句要一起改，`check.js` 會檢查。圖在 `img/cg/`（320×180，`-m`、`-f` 是主角的性別，`-w` 是冬天的雪景，`CGFX` 裡寫了 `CG.名字.cold` 的 17 組都有；寫 `sea: 1` 的四季各一張，`-s` 春、`-u` 夏、`-w` 冬，秋天用原本那張，現在只有艾山；少放一張 `check.js` 會報錯），特效在 js/art-09.js 的 `CGFX`，錄音在 `sound/`。圖蓋在 `#scene` 上面的 `#cg233`，要收掉時先退乾淨再翻到下一句。
 - 演出表（ui-06.js 的 `Play140`）的 `alone: true` 會把沒說話的人和樓上的客人先藏起來，演完再出現，`with` 是還要留著的人，`alone: /那一句/` 是演到那裡大家就回來。沒有寫在表裡的場面加進 `Play140.LONE`，告白自動算。夜探事件寫了 `acts: () => 台詞` 就整段用小人演，演完執行第一個選項。專屬支線的步驟寫 `all: [id…]` 表示那幾位也要在客棧裡才演。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
 - 全部程式約 8.9 MB、12 萬 1 千行（2026-12-18）。
@@ -183,6 +183,13 @@ UI.onAct('myAct', function (a, ds, el, next) {
 - **支線要找的人、東西**（v215）：事件（`EX_EVENTS`）寫 `hunt: true`，在遇得到的樓層累積搜索 12 次（`HUNT_MAX`）以內一定出現，計算在 `Explore.huntDue`，次數存在 `G.dungeon.hunt`。會花掉一次探索、又不經過原本 `Explore.explore` 的地方（頭目地盤 v39dish、奇袋商 v110bag），要自己呼叫 `Explore.huntDue(f, true)`。這類事件不要加「隔天才找得到」的條件（作者 2026-12-27）。
 - **可以跳過的任務步驟**（v220）：`QUESTS` 的步驟寫 `free: true`，沒做也不擋後面的步驟，任務卡直接列出它的提示，`Hint100` 不會為它演提示劇情。
 - **頭目出選項之前的對話**（v220）：頭目事件寫 `pre: (x) => 台詞`（不演就回傳 null），`Dish39.summon` 先讓頭目站上畫面（`Explore.run.showFoe`）、演完才出選項。說話的人寫 `{ name, mon: 怪物編號 }` 就用怪物的圖當頭像。無頭測試不演。
+- **背景跟著季節換**（v235）：畫法多收一個季節（0 春、1 夏、2 秋、3 冬）。露天的祕境樓層是 `FLOOR_ART[代號](g, 亂數, 季節)`，要換季的先登記在 `Explore.SEASONAL`；村莊和劇情場景是 `Village141.paint(代號, 名字, 畫法(g, 亂數, 白天, { season, snow }))`。畫好的圖存在 `Explore.bg`、`Village141` 自己的快取，換季會重畫。拿背景一律用 `Explore.bgFor(代號, dry)` 或 `Village141.bg(代號)`，自己另外存一份的要把季節算進去（`Warp49.thumb`、art-08 的遠景、art-09 的鎮脈釘都是）。會動的東西（art-08 的 `LIVE`）用 `Village141.season()` 判斷，冬天沒有螢火蟲、落葉、花瓣。冬天露天的地方一律有雪。沒有登記的樓層（室內、水底、天上）四季都一樣。共用的畫法在 art-04 的 `BG43` 和 art-09 的 `[v235kit]`，雪的顏色在 art-04 的 `HILLSNOW`、`FOXSNOW`、`RSNOW`，枯草是 `WITHERED`、`FALLGRASS`。
+- **背景跟著天氣換**（v235）：露天的樓層登記在 art-01 的 `WORLD_OUTDOOR`（`r` 跟著鎮上下雨下雪，`l` 有花瓣、螢火、落葉，`c` 終年積雪、鎮上下雨那裡下雪）。這一層現在什麼天氣問 `World.wx(代號)`，不要直接讀 `G.weather`。`Explore.bgFor` 在下雨下雪的晚上把 `BG43.wet` 設起來，畫法裡的星星、月亮會自動換成一片烏雲（`rainSky`）；自己畫星星的地方要判斷 `P.wet`。地上有沒有積水反光看 `Explore.WET_GROUND`。樓層說明、找路的形容寫到月亮星星的，在 `Explore.SKY_TEXT` 補下雨、下雪的講法；旅途對話講到月亮星星的，由 `Travel52.murky` 留到天氣好的晚上才說。劇情場景固定用晴天的圖（`dry`），要下雨就在步驟寫 `wx`，或用 `Fest197.set({ wx, floor })`。
+- **台詞跟著季節換字**（v235）：寫 `{季:春|夏|秋|冬}`，由 `Gender.tx` 換掉（`Gender.season`）。一年四季都可能演到的句子，寫到花草、落葉、蟲、雪，就用這個，或者用 `cond`、`months`、`alt` 限定時間。走位、配樂的比對字不要包到會換的那幾個字。
+- **可以選戀人或家人的夥伴**（v235）：鐵山、陸小七寫在 story-03 的 `NOT_LOVERS`，多一個 `both`：`at` 是演到第幾句出選項，`love`、`fam` 是兩個選項，`yes` 是選戀人以後演的。沒選戀人的，結義、搭檔照舊。戀人才有的後續在 `FINAL_LOVER`（最後一夜）、`QIXI`／`QIXI198`（七夕）、`LOVER136`（路上）、`CLOSE166` 的 `love`、`Home202.PARTNER`、`LOVE_SKILL`、`Endings`。
+- **祕境事件的條件**（v235 補的）：`mates: true` 是一個人出門不會遇到（句子裡寫到同伴的都要加），`months`、`seasons` 限定時間。傳聞的 `gone: 夥伴` 是那一位已經住進來就不再出現。
+- **頭目倒下以後背景會變**（v235 補齊十一處祕境）：art-09 的 `After201.T` 一層一列，`b` 是頭目、`re` 是打倒之後對話裡的一句、`dur` 是變化要花幾秒。改到那幾句台詞要一起改 `re`，沒對上的話要離開再進來才會看到變化。畫法用 `After201.k(樓層)` 拿 0～1。熔爐之心、瑤闕正殿、眼底深淵、無影之地四層的圖和會動的部分在 art-10 的 `Lair235`；`Explore.shadeless()` 是真的時候（無影之地）誰都沒有影子。
+- **換行格式**：大部分的 js 是 CRLF，少數是 LF（像 art-01、art-08、audio-03、ui-06、ui-07、extra.css）。改檔案的時候保持那一支原本的格式，`check.js` 和 `verify.js` 靠換行切段落，換掉了會報一堆假的「舊寫法」。
 - **圖鑑的小圖**（v215，ui-06 的 `Pic215`）：卡片裡先放空位 `Pic215.slot(代號, 畫圖的函式)`，視窗出來以後呼叫 `Pic215.run(容器)`，看得到的才畫。把小圖轉成圖片網址用 `PX.toURL`（共用一張畫布）。
 - **坐下**（v214，art-09 的 `Seat214`）：坐著的人腰以下換成坐姿，其他照原本的畫法。劇情裡 `['sit', 誰]` 會坐到身邊最近的空椅子，沒有椅子就用自己帶的小凳子；`sitLow` 坐門檻、田埂、台階，`sitEdge` 坐屋脊、船邊（腳懸空），`sitOwn` 一定用小凳子，`['floor', 誰]` 是席地而坐，`['kneel', 誰]` 只留給真的跪下或蹲下。走到 `['seat', n]` 會自己坐下，要站著就在最後加 `{ stand: true }`。新場景有椅子就在 `Seat214.PLACE` 加一行。
 - **閒聊跟著劇情換說法**（v198）：話題的 `alt` 寫 `[{ when: 條件, … }]`，由 story-09 的 `Close166.alt` 挑；支線或後話做完就說不通的閒聊要補一種做完以後的說法。
@@ -208,7 +215,7 @@ UI.onAct('myAct', function (a, ds, el, next) {
 |---|---|---|
 | `tools/code-map.js` | `node tools/code-map.js [--json 檔名] [--md 檔名]` | 統計每支檔案的大小、全域、包了誰、巢狀層數、長函式 |
 | `tools/where.js` | `node tools/where.js 名字 [--full]｜文字｜--files [關鍵字]｜--section 段名` | 找函式的定義和每一層（`--full` 印出完整程式）、全域在哪裡被改、文字在哪裡、檔案和段落的用途 |
-| `tools/check.js` | `node tools/check.js` | 結構檢查：新檔案、新樣式表、舊寫法的包裝、分層表、段落標題、版本號。基準在 `tools/check-baseline.json`（`--accept` 更新） |
+| `tools/check.js` | `node tools/check.js` | 結構檢查：新檔案、新樣式表、舊寫法的包裝、分層表、段落標題、版本號、CG 的句子和圖檔。基準在 `tools/check-baseline.json`（`--accept` 更新） |
 | `tools/verify.js` | `node tools/verify.js --save 檔名`，整理後 `--compare 檔名`，再加 `--whole` 比一次 | 整理程式前後比對：包裝順序、全域資料、固定亂數的 12 天模擬，加上一、二周目的頭目、妖物、異種各打一輪（無頭和有畫面的流程各一次）和五場比武，全部一樣才代表行為沒變。純改結構時用，改功能或數值時結果本來就會不同。`--sim-only` 只看模擬（改包裝寫法時包裝順序一定不同）；`--dump 物件.函式` 印出實際被換掉的順序；`--no-battle` 不跑戰鬥測試 |
 | `tools/patch-trace.js` | `node tools/patch-trace.js`，開 `_trace.html`，主控台打 `__traceReport('UI.act')` | 記錄遊戲跑起來時每個函式被誰、照什麼順序包 |
 | `docs/程式碼精查-工具/` | 見各檔開頭 | 本機的檢查工具：無頭模擬一年、劇情錨點、劇情旗標、不存在的函式呼叫（docs/ 不進版本控制） |

@@ -150,7 +150,7 @@ small { font-size: 12px; }
 table.market { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.market th { text-align: left; background: var(--paper3); padding: 3px 6px; }
 table.market td { padding: 2px 6px; border-bottom: 1px solid var(--paper3); }
-table.market tr.used td { background: #fff0d0; }
+table.market tr.used td { background: #ffe9c0; }
 table.market tr.dim td { opacity: 0.62; }
 table.market td.stock { font-weight: bold; }
 table.market td.buy { white-space: nowrap; }

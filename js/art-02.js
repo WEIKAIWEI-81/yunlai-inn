@@ -199,7 +199,7 @@ const ICON_KIND = { 劍: 'sword', 刀: 'saber', 戟: 'halberd', 弓: 'bow', 拳:
 // 名字裡的字 → 圖樣（由上往下找第一個對得上的）
 const ICON_WORD = [
   ['菜刀', 'knife'], ['佩刀', 'saber'], ['圍裙', 'apron'], ['燉盅', 'jar'], ['砧板', 'block'], ['蒸籠', 'steamer'], ['筆記', 'scroll'], ['玉簡', 'scroll'], ['口訣', 'scroll'], ['汗巾', 'cloth'], ['抹布', 'cloth'], ['托盤', 'disc'],
-  ['香爐', 'censer'], ['摺扇', 'fan'], ['水桶', 'bucket'], ['撢', 'feather'], ['扁擔', 'staff'], ['鍛鎚', 'hammer'], ['稻草人', 'scarecrow'], ['水瓢', 'ladle'], ['息壤', 'ore'], ['玉箸', 'chopsticks'], ['步搖', 'hairpin'], ['佛像', 'statue'], ['鐵鍋', 'wok'],
+  ['香爐', 'censer'], ['摺扇', 'fan'], ['水桶', 'bucket'], ['撢', 'feather'], ['扁擔', 'staff'], ['鍛錘', 'hammer'], ['稻草人', 'scarecrow'], ['水瓢', 'ladle'], ['息壤', 'ore'], ['玉箸', 'chopsticks'], ['步搖', 'hairpin'], ['佛像', 'statue'], ['鐵鍋', 'wok'],
   ['葫蘆', 'gourd'], ['算盤', 'abacus'], ['扳指', 'ring'], ['指環', 'ring'], ['環', 'ring'], ['繩', 'cord'], ['穗', 'cord'], ['結', 'cord'], ['鈴', 'bell'], ['爪', 'fang'], ['牙', 'fang'], ['佩', 'pendant'], ['墜', 'pendant'],
   ['履', 'boots'], ['靴', 'boots'], ['鞋', 'boots'], ['步', 'boots'], ['甲', 'plate'], ['釵', 'hairpin'], ['步搖', 'hairpin'], ['羽', 'feather'], ['鏡', 'mirror'], ['令', 'tablet'], ['牌', 'tablet'], ['印', 'tablet'],
   ['魄', 'crystal'], ['晶', 'crystal'], ['簇', 'crystal'], ['眼', 'gem'], ['石', 'gem'], ['鍋', 'wok'], ['勺', 'ladle'], ['爐', 'stove'], ['帚', 'broom'], ['鋤', 'hoe'], ['鏟', 'hoe'], ['鐮', 'hoe'], ['錘', 'hammer'], ['筆', 'brush'],

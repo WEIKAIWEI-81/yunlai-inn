@@ -116,10 +116,8 @@ const Slot63 = {
   },
   html() {
     const why = Slot63.why(), has1 = why === 'title' && !!Slot63.read(1);
-    const note = why === 'title' ? '<p class="hint">在主畫面按「複製第一格」，會把第一格的存檔複製到那一格。</p>'
-      : why ? `<p class="hint red">${why}</p>` : '';
-    return `<div class="sv63"><h3>存檔</h3>
-      <p class="hint">第一格是自動存檔，第二到第五格要自己按才會更新。讀取第二到第五格時，會換到第一格接著玩。</p>${note}
+    const note = why && why !== 'title' ? `<p class="hint red">${why}</p>` : '';
+    return `<div class="sv63"><h3>存檔</h3>${note}
       <div class="sv63-list">${Array.from({ length: Slot63.N }, (_, i) => Slot63.card(i + 1, why, has1)).join('')}</div></div>`;
   },
   open() {

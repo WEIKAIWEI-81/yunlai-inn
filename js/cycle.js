@@ -36,7 +36,7 @@ const ARENA_RELIC = { 7: 'glass', 11: 'glass' };
 const INHERIT = [
   { id: 'skills',  name: '技能',       desc: '少掌櫃和每位夥伴學會的技能全部保留，夥伴重新加入就會用' },
   { id: 'growth',  name: '等級與能力', desc: '少掌櫃和夥伴的等級、四項能力全部保留（夥伴重新加入時套用）' },
-  { id: 'stock',   name: '食材',       desc: '倉庫裡的食材全部帶過來' },
+  { id: 'stock',   name: '食材',       desc: '庫房裡的食材全部帶過來' },
   { id: 'money',   name: '銀兩',       desc: '上一輪的銀兩全部帶過來' },
   { id: 'rumors',  name: '傳聞',       desc: '聽過的祕境傳聞都還記得；任務要從頭來過（地圖、頭目、邀請）' },
   { id: 'recipes', name: '菜譜',       desc: '學會的菜都還記得（熟練度減半）' },
@@ -226,7 +226,7 @@ const Cycle = {
     };
     const rows = INHERIT.map(o => `<div class="ih-row on sum"><b>✓ ${o.name}</b><span class="ih-cost">${facts[o.id] || ''}</span><small>${o.desc}</small></div>`).join('');
     return `<h2>第 ${rec.cycle + 1} 周目・繼承</h2>
-      <p class="hint">上一輪的評價是「${U.esc(rec.rank)}」${rec.trueEnd ? '，結局是「客似雲來」' : ''}。下面這些會全部帶進新的一輪；任務、劇情與客棧的規模從頭開始。${INHERIT_AUTO}</p>
+      <p class="hint">上一輪的評價是「${U.esc(rec.rank)}」${rec.trueEnd ? '，結局是「客似雲來」' : ''}。下面這些會帶進新的一輪；任務、劇情和客棧的規模從頭開始。${INHERIT_AUTO}</p>
       <div class="ih-list">${rows}</div>
       <p class="hint">這一輪，會遇見上一輪沒見過的人和地方。</p>`;
   },
@@ -295,7 +295,7 @@ const Cycle = {
       if (!C1_LEGENDS.includes(id) || Cycle.canLove(id)) return he0.call(Story, id);
       const R = ROMANCE[id] || {}, nm = State.name(id), tail = ['narr', `（這一輪才剛認識，還沒有機會和${nm}成為戀人。等下周目再見面，完成「${id === 'yan' ? '茶約' : '星願'}」以後，就能聽見${nm}藏在心底的話。）`];
       if (id === 'yan') return { lines: [...R.family.map(l => [...l]), tail], after: () => { G.family = G.family || {}; G.family.yan = true; if (R.gift) R.gift(); }, note: `${R.famTag || '師徒'}【${nm}】` };
-      return { lines: [['yaoguang', '{P}，天上的姊姊們說，墜下來的星星，這一世還不能說「喜歡」。'], ['yaoguang', '所以，我們先當最好的朋友，好不好？等下一次，我一定先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
+      return { lines: [['yaoguang', '{P}，天上的姊姊們說，剛墜到人間的星星，這一世還不能說「喜歡」。'], ['yaoguang', '所以，我們先當最好的朋友，好不好？等下一次見面，我一定先找到你。'], ['narr', `${nm}成了你最信賴的知己。`], tail],
         after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${nm}】` };
     }, Story);
   },
@@ -474,8 +474,9 @@ const Regret = {
   },
   canUseNow() { return typeof Game !== 'undefined' && (Game.phase === 'prep' || Game.phase === 'night') && !(typeof Explore !== 'undefined' && Explore.run); },
   barHTML() {
+    if (!RELIC_ORDER.some(id => Regret.count(id) > 0)) return '';   // 一件都沒有就不佔位置
     const n = RELIC_ORDER.map(id => `<span class="relic ${Regret.count(id) ? '' : 'none'}" title="${RELICS[id].desc}｜${RELICS[id].src}">${RELICS[id].icon} ${RELICS[id].name} ×${Regret.count(id)}</span>`).join('');
-    return `<div class="relic-bar">${n}<small>每天早上自動留下回溯點，用後悔寶物就能回到下面任何一天的早上${Regret.canUseNow() ? '' : '（營業、探索中不能用）'}。取得：行商偶爾賣後悔藥；七月、十一月的踢館送溯光沙漏；祕境頭目也會掉。</small></div>`;
+    return `<div class="relic-bar">${n}<small>可以回到下面某一天的早上${Regret.canUseNow() ? '' : '（營業、探索中不能用）'}。</small></div>`;
   },
   dayBtn(d) {
     if (!Regret.canUseNow() || d > G.day) return '';
@@ -570,15 +571,15 @@ for (const k in BOSS_RELIC) {
 STORY_DAYS.push(
   { id: 'relic_intro', eve: true, cond: () => RELIC_ORDER.some(id => Regret.count(id) > 0),
     lines: () => [
-      ['narr', '夜裡，你把那件奇物擺在櫃檯上，湊到燈下看。它摸著冰涼，摸久了耳邊響起昨天的聲音。'],
+      ['narr', '夜裡，你把那件奇物擺在櫃檯上，湊到燈下看。它摸起來冰冰涼涼的，摸久了，耳邊響起昨天的聲音，昨天大堂裡說過的話，你又聽了一遍。'],
       ['narr', '你想起帳本的最後一頁有一行字，不是叔父的筆跡，墨色也舊得多：「有些東西能讓人回到前幾天的早上。我用過一次，後來把它賣了。」'],
-      ['narr', '（後悔寶物：在「劇情」分頁的經營手札裡使用，可以回到之前的某一天。）'],
+      ['narr', '（後悔寶物：在「劇情」頁的經營手札裡使用，可以回到之前的某一天。）'],
     ] },
   { id: 'ng_intro', day: 0, cond: () => Cycle.ng(),
     lines: () => [
-      ['narr', '推開客棧大門，門軸吱呀一聲。連這一聲聽著都熟。'],
+      ['narr', '你推開客棧大門，門軸吱呀一聲，連這個聲音聽起來都很耳熟。'],
       ['narr', '你往腰間一摸，錢袋還是沉甸甸的。'],
       ['player', '（怪了，這一幕我是不是在哪裡見過？）'],
-      ['narr', `（第 ${Cycle.n()} 周目。上一輪的本事和家當都帶過來了，任務從頭來過。）`],
+      ['narr', `（第 ${Cycle.n()} 周目。上一輪學會的本事和攢下來的家當都帶過來了，任務要從頭再做一次。）`],
     ] },
 );

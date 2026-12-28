@@ -950,7 +950,7 @@ const HP42 = {
     const n = HP42.healOne(r, t, amt);
     if (t) Explore.float(t, '+' + n, '#60ff80');
     Explore.cast(id, { vfx: 'potion' }, [t || 'party'], true);
-    Explore.log(t === id ? `${name}趁隙服下「${p.name}」，生命 +${n}。${tail}` : `${name}把「${p.name}」遞給${State.name(t)}，${State.name(t)}生命 +${n}。${tail}`, 'good');
+    Explore.log(t === id ? `${name}趁空檔服下「${p.name}」，生命 +${n}。${tail}` : `${name}把「${p.name}」遞給${State.name(t)}，${State.name(t)}生命 +${n}。${tail}`, 'good');
     return n;
   },
   // 自動戰鬥挑哪一種回復藥：兩個人以上需要補就先用全體的，否則挑剛好夠補傷得最重那個人的單體藥
@@ -1016,7 +1016,7 @@ if (typeof ICON38 !== 'undefined') {
 // ---------- 技能：讓倒下的隊友站起來 ----------
 if (typeof PLAYER_SKILLS !== 'undefined') {
   // 慧明禪師好感 90 的回禮：一次讓倒下的人站起來，戰鬥體力回到七成
-  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師親傳醒神方子）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，生命回到七成（每場一次）' };
+  PLAYER_SKILLS.rouse = { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', req: SKQ.aff('huiming', 90), reqText: '慧明禪師好感 90（禪師把醒神禪湯的方子傳給你）', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup', desc: '扶起倒下的隊友，灌一碗醒神禪湯，生命回到七成（每場一次）' };
   if (typeof PLAYER_FREE_AUTO !== 'undefined' && !PLAYER_FREE_AUTO.includes('rouse')) PLAYER_FREE_AUTO.push('rouse');
 }
 // 回復技能分成單體（補一個人，量多）和全體（每個人都補一些）
@@ -1024,9 +1024,9 @@ if (typeof PLAYER_SKILLS !== 'undefined') {
   const DESC = {
     '野炊': '就地煮一鍋熱湯，全隊回復生命（每場一次）',
     '藥膳': '端一碗藥膳給傷得最重的人，回復大量生命（每場一次）',
-    '銀針回春': '金針過穴，替一位隊友回復大量生命（每場一次）',
+    '銀針回春': '用銀針扎進穴道，替一位隊友回復大量生命（每場一次）',
     '薑母茶': '一大壺熱騰騰的薑母茶，全隊回復生命（每場一次）',
-    '潮聲': '唱一段潮聲，全隊回復生命（每場一次；看才藝）',
+    '潮聲': '唱一段潮聲，全隊回復生命（每場一次；才藝越高回得越多）',
     '桂花糖水': '一碗溫熱的桂花糖水，替一位隊友回復生命（每場一次）',
     '光陰回溯': '把大家剛才受的傷倒回一點點，全隊回復生命（每場一次）',
     '甘露齋湯': '一缽清湯，喝下去心就定了。替一位隊友回復生命（每場一次）',
@@ -1039,7 +1039,7 @@ if (typeof PLAYER_SKILLS !== 'undefined') {
 }
 if (typeof CHAR_SKILLS !== 'undefined') {
   const add = (id, s) => { const d = CHAR_SKILLS[id]; if (!d || d.skills.some(x => x.name === s.name)) return; d.skills.push(s); d.max = Math.max(d.max || SKILL_MAX, d.skills.length); };
-  add('baizhi', { name: '回魂針', kind: 'active', rk: 'aff', req: SKQ.aff('baizhi', 30), reqText: '白芷好感 30', type: 'revive', pct: 0.5, once: true, cost: 5, vfx: 'needleheal', desc: '金針刺穴，讓倒下的隊友站起來（每場一次）' });
+  add('baizhi', { name: '回魂針', kind: 'active', rk: 'aff', req: SKQ.aff('baizhi', 30), reqText: '白芷好感 30', type: 'revive', pct: 0.5, once: true, cost: 5, vfx: 'needleheal', desc: '一針扎在最要緊的穴道上，讓倒下的隊友站起來（每場一次）' });
   add('huiming', { name: '醍醐灌頂', kind: 'active', rk: 'aff', req: SKQ.aff('huiming', 60), reqText: '慧明禪師好感 60', type: 'revive', pct: 0.45, once: true, cost: 5, vfx: 'aura', desc: '一掌拍在背心，讓倒下的隊友醒過來（每場一次）' });
   add('lian', { name: '提神藥湯', kind: 'active', rk: 'aff', req: SKQ.aff('lian', 70), reqText: '阿蓮好感 70', type: 'revive', pct: 0.35, once: true, cost: 5, vfx: 'soup', desc: '一碗濃濃的藥湯，讓倒下的隊友站起來（每場一次）' });
 }
@@ -1520,7 +1520,7 @@ const MSK42 = {
   patchSkill('xueshou', '血煞護體', {
     biz: { job: 'cook', attr: { cook: 7 } },
     duelCook: { n: 12, cat: '炒菜' },
-    desc: '掌勺時廚藝 +70；料理踢館做炒菜時評分 +12；全隊受到的傷害 -8%、比武受傷害再 -10%',
+    desc: '掌勺時廚藝 +70；料理踢館做炒菜時評分 +12；全隊受到的傷害 -8%、比武時受到的傷害再 -10%',
   });
   patchSkill('tiangu', '甜言蜜語', {
     duelCook: { n: 14, cat: '甜品' },
@@ -1530,17 +1530,17 @@ const MSK42 = {
   // 2. 跑堂 & 清掃 & 田園奇遇強化
   patchSkill('xiaoqi', '頂碗', {
     biz: { job: 'waiter', attr: { speed: 6 } },
-    desc: '台上頂碗吞火讓同一層客人更有耐心；改派跑堂時身法 +60，端盤穩若平地',
+    desc: '在台上頂碗、吞火，讓同一層的客人更有耐心；改派跑堂時身法 +60，端著盤子也走得很穩',
   });
   patchSkill('aniu', '扛把子', {
     biz: { job: 'cleaner', attr: { str: 6 }, gather: 0.3, mineOre: 1 },   // v170：mineOre＝在西嶺礦場採集時每種礦石 +1（inn-06 的 Mine170）
     delve: { loot: 0.25 },
-    desc: '清掃時體魄 +60；外出採集帶回 +30% 食材，在西嶺礦場採集時每種礦石 +1；隨冒險隊出征時全隊搜刮 +25%',
+    desc: '清掃時體魄 +60；外出採集帶回的食材 +30%，在西嶺礦場採集時每種礦石 +1；隨冒險隊出征時全隊搜刮 +25%',
   });
   patchSkill('laohuai', '老樹結果', {
     farmOddity: 0.04,
     delve: { loot: 0.15 },
-    desc: '每次收成 +1；老農識土，田園奇遇機率大幅提升；隨冒險隊出征時搜刮 +15%',
+    desc: '每次收成 +1；懂得看土，田園奇遇的機率大幅提升；隨冒險隊出征時搜刮 +15%',
   });
   patchSkill('qiushui', '撒網', {
     delve: { loot: 0.20 },
@@ -1558,37 +1558,37 @@ const MSK42 = {
   });
   patchSkill('shenyan', '捕快直覺', {
     delve: { odds: 0.08, curio: 0.08, moneyMul: 1.4 },
-    desc: '遭埋伏機率減半、戰利品銅錢 ×1.5；帶隊巡山：冒險隊成功率 +8%、銅錢 ×1.4、古玩機率提升',
+    desc: '遭到埋伏的機率減半、戰利品銅錢 ×1.5；帶隊巡山：冒險隊成功率 +8%、銅錢 ×1.4、找到古玩的機率提升',
   });
   patchSkill('hailao', '定海神樁', {
     delve: { odds: 0.08, loot: 0.30 },
-    desc: '移動省力 -12%、全隊會心 +8%、比武減傷 -10%；船老大領航：冒險隊成功率 +8%、搜刮 +30%',
+    desc: '移動消耗體力 -12%、全隊會心率 +8%、比武時受到的傷害 -10%；船老大領航：冒險隊成功率 +8%、搜刮 +30%',
   });
   patchSkill('moyu', '獵人之眼', {
     delve: { odds: 0.08, loot: 0.25, expMul: 1.2 },
-    desc: '打倒妖物更易掉食材、遭埋伏 -40%；山林開路：冒險隊成功率 +8%、搜刮 +25%、經驗 +20%',
+    desc: '打倒妖物後更容易掉食材、遭到埋伏的機率 -40%；山林開路：冒險隊成功率 +8%、搜刮 +25%、經驗 +20%',
   });
   patchSkill('tie', '礦脈直覺', {
     delve: { loot: 0.20, curio: 0.05 },
-    desc: '挖到的石材 ×1.5，在西嶺礦場採集時每種礦石 +1～2；尋礦老手：冒險隊搜刮 +20%、古玩機率提升',   // v170：礦場的礦石（biz.mineOre 寫在 skills.js）
+    desc: '挖到的石材 ×1.5，在西嶺礦場採集時每種礦石 +1～2；尋礦老手：冒險隊搜刮 +20%、找到古玩的機率提升',   // v170：礦場的礦石（biz.mineOre 寫在 skills.js）
   });
 
   // 4. 各類型戰鬥專攻差異化（破甲/必中/對海淵/對機關/表演增傷）
   patchSkill('tie', '破甲錘', {
     vs: { stone: 1.35, machine: 1.15 },   // v112：岩石、機關拆開
-    desc: '攻擊 ×1.4，擊碎敵人防禦；對岩石再 ×1.35、對機關再 ×1.15',
+    desc: '攻擊 ×1.4，擊碎敵人的防禦；對岩石再 ×1.35、對機關再 ×1.15',
   });
   patchSkill('tie', '隕鐵開天錘', {
     vs: { stone: 1.35, machine: 1.15 },
-    desc: '攻擊 ×1.9，擊碎敵人防禦；對岩石再 ×1.35、對機關再 ×1.15',
+    desc: '攻擊 ×1.9，擊碎敵人的防禦；對岩石再 ×1.35、對機關再 ×1.15',
   });
   patchSkill('xiefu', '蒸汽過載', {
     vs: { machine: 1.35, stone: 1.15 },   // v112：謝夫最懂機關
-    desc: '攻擊 ×1.8，擊碎敵人防禦；對機關再 ×1.35、對岩石再 ×1.15',
+    desc: '攻擊 ×1.8，擊碎敵人的防禦；對機關再 ×1.35、對岩石再 ×1.15',
   });
   patchSkill('hailao', '左右開弓', {
     vs: { beast: 1.3, sprite: 1.2 },
-    desc: '雙拳如槳不停歇：攻擊 ×2.0 必中；對野獸再 ×1.3、對精怪再 ×1.2',
+    desc: '雙拳像划槳一樣停不下來：攻擊 ×2.0，必定命中；對野獸再 ×1.3、對精怪再 ×1.2',
   });
   patchSkill('hailao', '翻江倒海', {
     vs: { beast: 1.25, sprite: 1.2 },
@@ -1596,15 +1596,15 @@ const MSK42 = {
   });
   patchSkill('jiu', '狐火', {
     pierce: true,
-    desc: '青丘真火無視敵方防禦：術法 ×2.4',
+    desc: '青丘真火，無視敵人的防禦：術法 ×2.4',
   });
   patchSkill('qing', '青嵐劍訣', {
     sure: true,
-    desc: '攻擊 ×1.7，必定命中且必定會心（專剋高閃避妖物）',
+    desc: '攻擊 ×1.7，必定命中、必定會心（專門對付閃避率高的妖物）',
   });
   patchSkill('hongxiao', '劍器舞', {
     amt: 0.15,   // 出手加成看的是 amt（原本寫成 buff: 1.15，沒有被讀到）
-    desc: '紅袖翻飛振奮士氣：這場戰鬥全隊出手 +15%（每場一次）',
+    desc: '紅袖一甩，大家都來了精神：這場戰鬥全隊的傷害 +15%（每場一次）',
   });
 
   // ==========================================================
@@ -1746,125 +1746,125 @@ const MSK42 = {
       // 事件：踢館贏三場（比武、料理都算）
       p_read:      { name: '見招拆招', kind: 'active', lv: 1, role: '戰鬥', self: true, src: '踢館', type: 'atk', mul: 1.2, sure: true, weak: 0.7, cost: 5, vfx: 'slash',
         req: () => P44.latch('pskRead', () => P44.duelWins() >= 3), reqText: '踢館贏 3 場',
-        desc: '跟上門踢館的人過招學來的：攻擊 ×1.2，必定命中，敵人下一招的力道 -30%' },
+        desc: '跟上門踢館的人過招學來的：攻擊 ×1.2，必定命中，敵人下一次出手的力道 -30%' },
 
       // —— 32 位夥伴好感 90 親傳技能（與角色定位緊密相扣） ——
       wokguard:    { name: '鐵鍋護身', kind: 'active', lv: 1, rk: 'aff', mate: 'lian', role: '戰鬥', type: 'guard', gW: [0.7, 0.65], gP: 0.5, cost: 4, vfx: 'wok',   // v101：減傷 40%/45% → 30%/35%，反擊改成一半的機會
         req: aff90('lian'), reqText: '阿蓮好感 90（阿蓮教你拿大鐵鍋擋招）',
-        desc: '敵人蓄力時舉起大鐵鍋護在身前：受到傷害 -30%（堅守 -35%），有時還能趁勢反擊' },
+        desc: '敵人蓄力時舉起大鐵鍋護在身前：受到的傷害 -30%（堅守 -35%），有時還能趁勢反擊' },
       qinglan:     { name: '青嵐劍訣', kind: 'active', lv: 1, rk: 'aff', mate: 'qing', role: '戰鬥', type: 'atk', mul: 1.85, crit: true, sure: true, cost: 6, vfx: 'slash',
         req: () => !!(G.dungeon.flags.qingSkill || aff90('qing')()), reqText: '蘇嵐好感 90（或蘇嵐離店時留下劍訣）',
-        desc: '蘇嵐親授的清風劍路：攻擊 ×1.85，必定命中且必定會心' },
+        desc: '蘇嵐親授的清風劍路：攻擊 ×1.85，必定命中、必定會心' },
       thrift:      { name: '算盤妙算', kind: 'passive', lv: 1, rk: 'aff', mate: 'mo', role: '掌櫃',
-        req: aff90('mo'), reqText: '白墨好感 90（白墨教你讀書人的理帳法子）',
+        req: aff90('mo'), reqText: '白墨好感 90（白墨教你讀書人記帳的方法）',
         biz: { job: 'desk', attr: { charm: 8 } }, bizExp: { all: 0.12 }, intelBonus: true,
         desc: '站櫃檯時口才 +80；全店經營經驗 +12%；每月自動多探聽一層踢館情報' },
       ps_miao:     { name: '草木長青', kind: 'passive', lv: 1, rk: 'aff', mate: 'miao', role: '田園',
-        req: aff90('miao'), reqText: '青苗好感 90（青苗教你聽懂草木吐息）',
+        req: aff90('miao'), reqText: '青苗好感 90（青苗教你怎麼聽草木說話）',
         biz: { farm: 0.25 }, fx: { herb: true }, farmOddity: 0.02,
-        desc: '田園作物成長 +25%、奇遇機率提升；夜間探索採集食材量增加' },
+        desc: '田園作物成長 +25%、奇遇機率提升；夜間探索採集的食材變多' },
       iron:        { name: '鐵布衫', kind: 'passive', lv: 1, rk: 'aff', mate: 'shan', role: '冒險隊',
-        req: aff90('shan'), reqText: '鐵山好感 90（老鏢師傳你走鏢橫練功夫）',
+        req: aff90('shan'), reqText: '鐵山好感 90（老鏢師教你走鏢人的硬功夫）',
         fx: { ward: { all: 0.9 } }, delve: { odds: 0.08, costMul: 0.85 },
         desc: '全隊受到的傷害 -10%；冒險隊成功率 +8%、體力消耗 -15%' },
       ps_jiu:      { name: '青丘狐火', kind: 'active', lv: 1, rk: 'aff', mate: 'jiu', role: '戰鬥', type: 'mag', mul: 2.35, pierce: true, cost: 8, vfx: 'foxfire',
-        req: aff90('jiu'), reqText: '胡九娘好感 90（九娘指點一縷青丘真火）',
-        desc: '燃起一簇青色狐火穿透硬甲：術法 ×2.35，無視敵方防禦' },
+        req: aff90('jiu'), reqText: '胡九娘好感 90（九娘教你用青丘真火）',
+        desc: '點起一簇青色狐火，能燒穿硬甲：術法 ×2.35，無視敵人的防禦' },
       // v130（2026-12-17 使用者要求）：原本是開山破甲錘（單體物理、擊碎防禦，跟血手廚魔教的血煞魔焰掌重複），換成冶煉的本事；id 不變，舊存檔學會的照舊算學會
       hammer:      { name: '姜家鍛法', kind: 'passive', lv: 1, rk: 'aff', mate: 'tie', role: '特殊', forge: 6, always: true,   // v149：always＝學會就有用，不能放進技能格（Skills.isAlways）
         // 遊戲裡的條件是姜鐵兒的心意事件（好感 100，story-06 的 Teach45 換掉 req 和 reqText）；aff90 只留給改版前的舊存檔，括號裡那句是那一晚的旁白
         req: aff90('tie'), reqText: '姜鐵兒的心意事件（鐵兒把家傳的打鐵手法教給了你）',
-        desc: '姜家傳下來的打鐵手法。少掌櫃當冶煉師時，成功率 +6%；一錘一錘打的時候，絕活換成「姜家鍛法」。學會就有用，不必帶在身上。' },
+        desc: '姜家傳下來的打鐵手法。少掌櫃當冶煉師時，成功率 +6%；一錘一錘打的時候，絕活換成「姜家鍛法」。' },
       charm:       { name: '五雷定身符', kind: 'active', lv: 1, rk: 'aff', mate: 'xuan', role: '戰鬥', type: 'mag', mul: 1.25, vs: { undead: 1.4, ghost: 1.4 }, stun: true, bossStun: 0.7, stunText: '被五雷符定在原地', stunFail: '震開了符咒', cost: 6, vfx: 'talisman',
         req: aff90('xuan'), reqText: '玄塵好感 90（小道士教你畫鎮邪定身符）',
-        desc: '術法 ×1.25（對殭屍鬼魅再 ×1.4），並有機會定住敵人下回合無法行動' },
+        desc: '術法 ×1.25（對殭屍鬼魅再 ×1.4），有機會讓敵人下回合無法行動' },
       ps_jinling:  { name: '金鼎刀法', kind: 'passive', lv: 1, rk: 'aff', mate: 'jinling', role: '掌廚',
-        req: aff90('jinling'), reqText: '金鈴好感 90（金鈴不再藏私，傾囊相授刀工）',
+        req: aff90('jinling'), reqText: '金鈴好感 90（金鈴把自己的刀工全部教給你）',
         biz: { job: 'cook', attr: { cook: 8, speed: 4 } }, duelCook: { n: 12 },
         desc: '掌勺時廚藝 +80、身法 +40；料理踢館掌勺評分 +12' },
       fortune:     { name: '捕快慧眼', kind: 'passive', lv: 1, rk: 'aff', mate: 'shenyan', role: '特殊',
         req: aff90('shenyan'), reqText: '沈硯好感 90（沈硯教你查案看人的本事）',
         fx: { money: 1.4, treasure: 1.25, ambush: 0.5 }, delve: { curio: 0.05 },
-        desc: '戰利品銅錢 ×1.4、尋寶 ×1.25、遭埋伏機率減半；冒險隊古玩率提升' },
+        desc: '戰利品銅錢 ×1.4、找到寶物的機率 ×1.25、遭到埋伏的機率減半；冒險隊找到古玩的機率提升' },
       ps_ruyan:    { name: '驚堂說書', kind: 'passive', lv: 1, rk: 'aff', mate: 'ruyan', role: '表演',
-        req: aff90('ruyan'), reqText: '柳如煙好感 90（如煙教你留客說書的門道）',
+        req: aff90('ruyan'), reqText: '柳如煙好感 90（如煙教你說書留客的方法）',
         biz: { job: 'desk', attr: { charm: 7 } }, bizExp: { all: 0.08 }, showBill: 0.05,
-        desc: '站櫃檯時口才 +70；全店經營經驗 +8%；客棧營業菜錢額外 +5%' },
+        desc: '站櫃檯時口才 +70；全店經營經驗 +8%；營業時菜錢額外 +5%' },
       wokfire:     { name: '駝鈴烈火炒', kind: 'active', lv: 1, rk: 'aff', mate: 'aishan', role: '戰鬥', type: 'mag', mul: 1.55, converge: 2.3, aoe: true, cost: 8, vfx: 'wokfire',
         req: aff90('aishan'), reqText: '艾山好感 90（艾山教你大漠猛火翻鍋的手法）',
-        desc: '烈油猛火橫掃全場：術法 ×1.55 打中所有敵人；只剩一名敵人時匯聚為 ×2.3' },
+        desc: '熱油大火掃過全場：術法 ×1.55，打中所有敵人；只剩一個敵人時 ×2.3' },
       yansword:    { name: '劍氣縱橫', kind: 'active', lv: 1, rk: 'aff', mate: 'yan', role: '戰鬥', type: 'atk', mul: 1.65, converge: 2.25, aoe: true, qi: true, cost: 8, vfx: 'swords',
         req: () => !!(aff90('yan')() || (G.family && G.family.yan)), reqText: '劍無歸好感 90（或拜劍無歸為師）',
-        desc: '劍無歸親傳劍氣：攻擊 ×1.65 橫掃所有敵人（單敵時 ×2.25）；必中且不受反震' },
+        desc: '劍無歸親傳的劍氣：攻擊 ×1.65，掃過所有敵人（單敵時 ×2.25）；必定命中，不會被反震' },
       ps_xiefu:    { name: '偃甲火候', kind: 'passive', lv: 1, rk: 'aff', mate: 'xiefu', role: '掌廚',
         req: aff90('xiefu'), reqText: '謝夫好感 90（謝夫把機關控火的秘訣刻進玉簡給你）',
         biz: { job: 'cook', attr: { cook: 10, speed: 6 } }, delve: { loot: 0.20 },
         desc: '掌勺時廚藝 +100、身法 +60；冒險隊搜刮與礦產收穫 +20%' },
       ring:        { name: '無雙戰意', kind: 'passive', lv: 1, rk: 'aff', mate: 'lubu', role: '跑堂',
-        req: aff90('lubu'), reqText: '呂布好感 90（溫侯見你順眼，傳你一身戰意與腳步）',
+        req: aff90('lubu'), reqText: '呂布好感 90（溫侯看你順眼，把他的戰意和步法傳給你）',
         biz: { job: 'waiter', attr: { speed: 9 } }, fx: { duelDmg: 1.18, crit: 0.08 },
         desc: '跑堂時身法 +90；比武時全隊傷害 +18%；全隊會心率 +8%' },
       ps_yaoguang: { name: '星輝垂護', kind: 'passive', lv: 1, rk: 'aff', mate: 'yaoguang', role: '戰鬥',
-        req: aff90('yaoguang'), reqText: '瑤光好感 90（星宮謫仙以星光替你護身）',
+        req: aff90('yaoguang'), reqText: '瑤光好感 90（瑤光用星光替你護身）',
         fx: { ward: { all: 0.88 } }, expMul: 1.15,
-        desc: '全隊受到的傷害 -12%；夜間探索獲得經驗 +15%' },
+        desc: '全隊受到的傷害 -12%；夜間探索得到的經驗 +15%' },
       ps_baizhi:   { name: '杏林妙手', kind: 'passive', lv: 1, rk: 'aff', mate: 'baizhi', role: '田園',
         req: aff90('baizhi'), reqText: '白芷好感 90（白芷教你認草煉藥的功夫）',
         fx: { potion: 1.35, snack: 8 }, biz: { herbGrow: 0.30 },
-        desc: '戰鬥用藥回復量 +35%、戰後全隊回生命 4%；田園藥材成長 +30%' },
+        desc: '藥品回復量 +35%、每場戰鬥後全隊回復 4% 生命；田園藥材成長 +30%' },
       sharp:       { name: '獵鷹眼力', kind: 'passive', lv: 1, rk: 'aff', mate: 'moyu', role: '採集',
-        req: aff90('moyu'), reqText: '墨羽好感 90（獵戶教你辨蹤看破綻的眼力）',
+        req: aff90('moyu'), reqText: '墨羽好感 90（墨羽教你怎麼認腳印、看破綻）',
         fx: { crit: 0.14 }, biz: { gather: 0.20 }, delve: { loot: 0.20 },
-        desc: '全隊會心率 +14%；外出採集與冒險隊帶回食材 +20%' },
+        desc: '全隊會心率 +14%；外出採集和冒險隊帶回的食材 +20%' },
       walker:      { name: '鐵肩挑山', kind: 'passive', lv: 1, rk: 'aff', mate: 'aniu', role: '採集',
-        req: aff90('aniu'), reqText: '阿牛好感 90（阿牛教你省力挑擔走山路的訣竅）',
+        req: aff90('aniu'), reqText: '阿牛好感 90（阿牛教你怎麼挑擔走山路比較省力）',
         fx: { moveLess: 0.85 }, biz: { job: 'cleaner', attr: { str: 6 }, gather: 0.25 }, delve: { loot: 0.20 },
-        desc: '移動消耗體力 -15%；清掃體魄 +60；外出採集 +25%、冒險隊搜刮 +20%' },
+        desc: '移動消耗體力 -15%；清掃時體魄 +60；外出採集帶回的食材 +25%、冒險隊搜刮 +20%' },
       ps_sunpo:    { name: '老茶醒神', kind: 'passive', lv: 1, rk: 'aff', mate: 'sunpo', role: '田園',
-        req: aff90('sunpo'), reqText: '孫婆婆好感 90（婆婆傳你四十年炒茶心法）',
+        req: aff90('sunpo'), reqText: '孫婆婆好感 90（婆婆把四十年的炒茶功夫教給你）',
         biz: { teaExtra: 1, herbExtra: 1 }, bizExp: { all: 0.10 }, duelCook: { n: 15, cat: '茶酒' },
-        desc: '田園茶葉與藥材每次收成 +1；料理踢館茶酒類評分 +15；全店經營經驗 +10%' },
+        desc: '田園茶葉和藥材每次收成 +1；料理踢館做茶酒時評分 +15；全店經營經驗 +10%' },
       ps_haire:    { name: '潮聲長明', kind: 'active', lv: 1, rk: 'aff', mate: 'haire', role: '表演', type: 'heal', base: 26, k: 'charm', mul: 0.45, once: true, all: true, vfx: 'wave',
-        req: aff90('haire'), reqText: '海若好感 90（守燈人教你一段安神漁歌）',
-        desc: '借東海漁歌潮聲撫慰傷疲：全隊回復大量生命（每場一次）' },
+        req: aff90('haire'), reqText: '海若好感 90（海若教你一段安神的漁歌）',
+        desc: '唱一段東海的漁歌，讓大家忘了傷痛和疲累：全隊回復大量生命（每場一次）' },
       ps_mohui:    { name: '鏡照破綻', kind: 'active', lv: 1, rk: 'aff', mate: 'mohui', role: '戰鬥', type: 'mag', mul: 2.25, sure: true, pierce: true, cost: 7, vfx: 'mirror',
-        req: aff90('mohui'), reqText: '莫回好感 90（莫回教你從鏡影裡看穿虛實）',
-        desc: '照見對手破綻：術法 ×2.25，必定命中且無視防禦' },
+        req: aff90('mohui'), reqText: '莫回好感 90（莫回教你從鏡子裡看出真假）',
+        desc: '照出對手的破綻：術法 ×2.25，必定命中，無視敵人的防禦' },
       ps_tiangu:   { name: '蜜語迎客', kind: 'passive', lv: 1, rk: 'aff', mate: 'tiangu', role: '跑堂',
-        req: aff90('tiangu'), reqText: '甜姑好感 90（甜姑教你哄客人笑開懷的本事）',
+        req: aff90('tiangu'), reqText: '甜姑好感 90（甜姑教你怎麼逗客人開心）',
         biz: { job: 'waiter', attr: { charm: 8, speed: 5 } }, duelCook: { n: 12, cat: '甜品' },
-        desc: '跑堂時口才 +80、身法 +50；料理踢館做甜品評分 +12' },
+        desc: '跑堂時口才 +80、身法 +50；料理踢館做甜品時評分 +12' },
       ps_hailao:   { name: '破浪豪拳', kind: 'active', lv: 1, rk: 'aff', mate: 'hailao', role: '戰鬥', type: 'atk', mul: 2.05, sure: true, vs: { beast: 1.35, sprite: 1.2 }, cost: 7, vfx: 'fist',
-        req: aff90('hailao'), reqText: '海老大好感 90（船老大教你壓艙穩馬步的重拳）',
-        desc: '一記破浪重拳必中要害：攻擊 ×2.05（對野獸再 ×1.35、精靈水妖再 ×1.2）' },
+        req: aff90('hailao'), reqText: '海老大好感 90（船老大教你站穩馬步、打出重拳的方法）',
+        desc: '一記破浪重拳打在要害上：攻擊 ×2.05，必定命中（對野獸再 ×1.35、精靈水妖再 ×1.2）' },
       ps_zhongwan: { name: '止水鐘意', kind: 'active', lv: 1, rk: 'aff', mate: 'zhongwan', role: '戰鬥', type: 'mag', mul: 1.55, stun: true, bossStun: 1.25, stunText: '被鐘聲震住身形', stunFail: '硬扛住了鐘聲', cost: 8, vfx: 'bell',
-        req: aff90('zhongwan'), reqText: '鍾晚好感 90（更夫指點你凝時一響）',
-        desc: '鐘聲餘韻凝住敵手：術法 ×1.55，定住敵人下回合無法行動（對頭目也容易生效）' },
+        req: aff90('zhongwan'), reqText: '鍾晚好感 90（鍾晚教你敲出讓時間停住的一聲鐘）',
+        desc: '鐘聲的餘韻把敵人定住：術法 ×1.55，敵人下回合無法行動（對頭目也容易生效）' },
       ps_guqu:     { name: '九霄破陣曲', kind: 'active', lv: 1, rk: 'aff', mate: 'guqu', role: '表演', type: 'buff', amt: 0.20, once: true, cost: 5, vfx: 'aura',
-        req: aff90('guqu'), reqText: '顧曲好感 90（樂師教你以曲入戰的鼓氣法）',
-        desc: '琴韻激昂如千軍馳騁：本場戰鬥全隊傷害 +20%（每場一次）' },
+        req: aff90('guqu'), reqText: '顧曲好感 90（顧曲教你用曲子鼓舞大家）',
+        desc: '琴聲激昂，像千軍萬馬在跑：這場戰鬥全隊的傷害 +20%（每場一次）' },
       ps_hongxiao: { name: '紅袖添香', kind: 'passive', lv: 1, rk: 'aff', mate: 'hongxiao', role: '表演',
         req: aff90('hongxiao'), reqText: '紅綃好感 90（紅綃教你登台帶動氣氛的訣竅）',
         showTip: 0.10, fx: { crit: 0.08 },
-        desc: '營業全店小費 +10%；全隊會心率 +8%' },
+        desc: '營業時全店小費 +10%；全隊會心率 +8%' },
       ps_xiaoqi:   { name: '飛碗雜耍', kind: 'passive', lv: 1, rk: 'aff', mate: 'xiaoqi', role: '跑堂',
         req: aff90('xiaoqi'), reqText: '陸小七好感 90（小七教你閃身接盤的靈巧步法）',
         biz: { job: 'waiter', attr: { speed: 7 } }, fx: { moveLess: 0.90 }, dodgeBonus: 0.06,
         desc: '跑堂時身法 +70；全隊戰鬥閃避率 +6%；移動消耗體力 -10%' },
       ps_qiushui:  { name: '撒網尋鮮', kind: 'passive', lv: 1, rk: 'aff', mate: 'qiushui', role: '採集',
-        req: aff90('qiushui'), reqText: '秋水好感 90（秋水教你識水色撒網的門道）',
+        req: aff90('qiushui'), reqText: '秋水好感 90（秋水教你看水色、撒漁網的方法）',
         biz: { fishy: 0.4, safe: 1 }, delve: { loot: 0.20 },
-        desc: '外出採集魚蝦蟹 +40% 且不會受傷而歸；冒險隊搜刮 +20%' },
+        desc: '外出採集的魚蝦蟹 +40%，不會受傷；冒險隊搜刮 +20%' },
       ps_laohuai:  { name: '老農識土', kind: 'passive', lv: 1, rk: 'aff', mate: 'laohuai', role: '田園',
         req: aff90('laohuai'), reqText: '槐伯好感 90（槐伯把幾十年種田看土的經驗教給你）',
         biz: { yieldExtra: 1 }, farmOddity: 0.04,
-        desc: '田園每次收成 +1；田園奇遇機率加倍（更容易翻出古玩與藏寶圖）' },
+        desc: '田園每次收成 +1；田園奇遇的機率加倍（更容易翻出古玩和藏寶圖）' },
       rouse:       { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', role: '戰鬥', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup',
         req: aff90('huiming'), reqText: '慧明禪師好感 90（禪師把醒神禪湯的方子傳給你）',
-        desc: '扶起倒下的隊友並灌下醒神禪湯，生命回到七成（每場一次）' },
+        desc: '扶起倒下的隊友，灌一碗醒神禪湯，生命回到七成（每場一次）' },
       thunder:     { name: '血煞魔焰掌', kind: 'active', lv: 1, rk: 'aff', mate: 'xueshou', role: '戰鬥', type: 'atk', mul: 2.35, broken: true, duelMul: 1.25, cost: 8, vfx: 'crimson',
-        req: aff90('xueshou'), reqText: '血手廚魔好感 90（廚魔見你火候夠了，傳你一記赤焰掌）',
-        desc: '掌帶紅麴烈焰震碎護甲：攻擊 ×2.35 並擊碎敵方防禦（比武時再 ×1.25）' },
+        req: aff90('xueshou'), reqText: '血手廚魔好感 90（廚魔看你火候夠了，教你一記赤焰掌）',
+        desc: '手掌帶著紅麴的烈焰，震碎護甲：攻擊 ×2.35，擊碎敵人的防禦（比武時再 ×1.25）' },
       ps_shiguang: { name: '拾光同行', kind: 'passive', lv: 1, rk: 'aff', mate: 'shiguang', role: '特殊', hidden: true,
         req: aff90('shiguang'), reqText: '拾光好感 90（沙漏之外的默契）',
         fx: { ward: { all: 0.90 } }, duelCook: { n: 10 }, bizExp: { all: 0.15 },
@@ -2055,14 +2055,14 @@ const MSK42 = {
         const pic = s.mate && typeof LOOKS !== 'undefined' && LOOKS[s.mate] && typeof portraitURL === 'function'
           ? `<img class="pt small" src="${portraitURL(LOOKS[s.mate], 2)}" alt="">` : '';
         const affNote = !can && mate
-          ? (mc ? `${mate.name}的心意事件（好感 ${Math.floor(mc.aff || 0)}/100）` : `結識${mate.name}，等到心意事件`)
+          ? (mc ? `${mate.name}的心意事件（好感 ${Math.floor(mc.aff || 0)}/100）` : `先認識${mate.name}，再等到對方的心意事件`)
           : (!can ? Skills.reqText(s) : '');
         const kindBtn = can && eq[s.kind === 'active' ? 0 : 1] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}">放進${s.kind === 'active' ? '主動' : '被動'}格</button>` : '';
         const freeBtn = can && eq[0] !== k && eq[1] !== k && eq[2] !== k ? `<button class="job" data-act="pskillSet" data-id="${k}" data-slot="free">放進自選格</button>` : '';
         const roleTag = s.role ? `<span class="chip psk44-role">${s.role}</span>` : '';
         const mateTag = mate ? `<span class="psk44-mate">${mate.name}親傳</span>${typeof Love45 !== 'undefined' && s.love45 && Love45.on(s) ? '<span class="psk44-mate psk45-love">戀人</span>' : ''}` : `<span class="psk44-mate">${s.self ? (s.src || '自學') : '天生'}</span>`;
         return `<div class="chef-card pskill psk44-card ${on ? 'on' : ''} ${can ? '' : 'lock'}">
-          ${pic}<div><b>${typeof SKI47 !== 'undefined' ? SKI47.img(s, 'player', 28, 'ski47-card') : (s.kind === 'active' ? '⚔' : '◆')} ${s.name}</b>${roleTag}${mateTag}${can && typeof Soul !== 'undefined' ? Soul.badge('player', s) : ''}${on ? `<span class="chip g">${slotName(k)}</span>` : can ? '<span class="chip">可換上</span>' : '<span class="chip">🔒</span>'}
+          ${pic}<div><b>${typeof SKI47 !== 'undefined' ? SKI47.img(s, 'player', 28, 'ski47-card') : (s.kind === 'active' ? '⚔' : '◆')} ${s.name}</b>${roleTag}${mateTag}${can && typeof Soul !== 'undefined' ? Soul.badge('player', s) : ''}${on ? `<span class="chip g">${slotName(k)}</span>` : can ? '' : '<span class="chip">🔒</span>'}
           <div class="sub">${s.desc}</div>${affNote ? `<div class="sub red">需要：${affNote}</div>` : ''}<div class="psk-btns">${kindBtn}${freeBtn}${can && typeof Soul !== 'undefined' ? Soul.btn('player', s) : ''}</div></div></div>`;
       };
 
@@ -2085,7 +2085,6 @@ const MSK42 = {
       ].map(([id, label]) => `<button class="fchip ${tab === id ? 'on' : ''}" data-act="pskTab44" data-tab="${id}">${label}</button>`).join('');
 
       UI.modal(`<h2>少掌櫃的技能 <small>已領悟 ${learnedCount} 招</small></h2>
-        <p class="hint">可以帶 3 個技能（主動、被動、自選各一格）。少掌櫃自己會練成八招（升級五招，主線、探索、踢館各一招），其他要等夥伴的<b>心意事件</b>（好感 95），由對方親自傳授。</p>
         <div class="psk-slots">${slot(eq[0], '主動格')}${slot(eq[1], '被動格')}${slot(eq[2], '自選格')}</div>
         ${typeof SKI47 !== 'undefined' ? SKI47.legendHTML() : ''}<div class="psk44-tabs">${tabs}</div>
         <div class="chef-list psk44-grid">${shown.length ? shown.map(card).join('') : '<p class="hint">這個分類暫時沒有技能。</p>'}</div>${alwaysHTML}`,

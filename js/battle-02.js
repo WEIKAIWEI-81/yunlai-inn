@@ -48,10 +48,10 @@ const ARENA_AOE_ADD = 0.6;   // 群攻落在同伴身上只剩幾成（擂台上
 const ARENA_FX = {
   first: (v) => '出手永遠搶在前頭',
   opener: () => '第一刀特別重',
-  fan: () => '每兩回合替主將添一把火',
+  fan: () => '每兩回合替主將搧一次火，讓主將打得更重',
   // v203：這幾句寫在比武準備頁和戰鬥紀錄，不寫幾 %
-  cover: (v) => v ? '只要還站著，就會替主將擋下攻擊' : '影子護不了本尊',
-  hard: (v) => v < 0.7 ? '刀劍拳腳很難打傷他' : '刀劍拳腳不太打得動他',
+  cover: (v) => v ? '只要還站著，就會替主將擋下攻擊' : '影子不會替本尊擋下攻擊',
+  hard: (v) => v < 0.7 ? '刀劍拳腳很難打傷他' : '刀劍拳腳不太容易打傷他',
   evade: (v) => v >= 0.4 ? '刀劍拳腳常常落空' : '刀劍拳腳有時會落空',
   heal: () => '會替傷得最重的同伴療傷',
   seal: () => '專挑出招最勤的人下手，打中會抽走真氣',
@@ -78,12 +78,12 @@ const ARENA_TEAMS = {
   ],
   5: [
     { key: 'masanjiao', min: 1, name: '麻三椒', title: '辣妹子的師兄', dL: -3, hp: 1.7, atk: 0.8, def: 1, spd: 1.1, afx: { fan: 1 },
-      tip: '在旁邊搧風點火的人。他不倒，師妹的火氣只會漲得更快。',
+      tip: '在旁邊搧風點火的人。只要他沒倒，師妹的火氣就會漲得更快。',
       enter: '麻三椒：「師妹，慢慢來，師兄替妳搧火！」', down: '麻三椒丟了扇子：「哎喲，不搧了不搧了！」' },
   ],
   7: [
     { key: 'tiemao', min: 1, name: '鐵錨', title: '破浪號大副', dL: -2, hp: 2.6, atk: 0.75, def: 1.5, spd: 0.7, afx: { cover: 0.5, hard: 0.55 },
-      tip: '擋在船老大身前的人，皮粗肉厚，刀劍拳腳很難打傷。',
+      tip: '擋在船老大身前的人，皮粗肉厚，刀劍拳腳很難打傷他。',
       enter: '鐵錨：「老大，後頭交給我。」', down: '鐵錨一屁股坐在地上：「……老大，我盡力了。」' },
     { key: 'haiyan', min: 2, name: '海燕', title: '破浪號瞭望手', dL: -4, hp: 1.3, atk: 1.15, def: 0.8, spd: 1.6, afx: { evade: 0.55 },
       tip: '在桅杆上長大的人，身手很輕，攻擊常常會被閃開。',
@@ -96,53 +96,53 @@ const ARENA_TEAMS = {
   ],
   10: [
     { key: 'xuegu', min: 1, name: '血鼓使', title: '魔教右使', dL: -4, hp: 0.8, atk: 0.6, def: 0.9, spd: 0.9, afx: { drum: 0.12 },
-      tip: '腰間掛著一面人皮鼓。鼓聲不停，他們的拳頭就一回合比一回合重。',
+      tip: '腰間掛著一面人皮鼓。只要鼓聲不停，他們的拳頭就一回合比一回合重。',
       enter: '血鼓使：「咚——咚——為護法助威！」', down: '鼓面裂了，血鼓使跪倒在地。' },
     { key: 'shiqi', min: 1, name: '噬氣使', title: '魔教左使', dL: -2, hp: 1.3, atk: 0.85, def: 1, spd: 1.45, afx: { seal: 0.4 },
-      tip: '誰的招式出得最勤，他就盯著誰；指尖一碰，丹田就空了一截。',
-      enter: '噬氣使：「你們的真氣……聞起來很香。」', down: '噬氣使捂著胸口退了下去：「……撐著了。」' },
+      tip: '誰的招式出得最勤，他就盯著誰。被他的指尖一碰，丹田裡的真氣就少了一截。',
+      enter: '噬氣使：「你們的真氣……聞起來很香。」', down: '噬氣使捂著胸口退了下去：「……吃太撐了。」' },
   ],
 };
 // 二周目起四月的對手多一個人：醉武公帶來的小酒童改成正式登場的厲寒衣（見上）。三周目起四月再多一位酒童
 ARENA_TEAMS[4].push({ key: 'jiutong', min: 3, name: '小葫蘆', title: '醉武公的酒童', dL: -8, hp: 1.3, atk: 0.4, def: 0.8, spd: 1, afx: { heal: 0.12 },
-  tip: '抱著酒葫蘆躲在後頭的孩子。隔一陣子就替大人斟一口酒，喝了傷就好一截。',
+  tip: '抱著酒葫蘆躲在後面的孩子。隔一陣子就替大人倒一口酒，喝下去傷就會好一些。',
   enter: '小葫蘆：「師父，酒、酒在這裡！」', down: '小葫蘆抱著葫蘆跑開了：「我不玩了啦！」' });
 
 // 厲寒衣的刀穗（只有贏過她才拿得到）
 if (typeof TRINKETS !== 'undefined') {
-  TRINKETS.hanyi = { name: '寒衣刀穗', tier: 4, spd: 70, per: 60, wu: 30, arenaOnly: true, desc: '厲寒衣的師父留下的刀穗。繫上它，出手快了三分、眼也準了三分。' };
+  TRINKETS.hanyi = { name: '寒衣刀穗', tier: 4, spd: 70, per: 60, wu: 30, arenaOnly: true, desc: '厲寒衣的師父留下的刀穗。繫上它，出手會快三分，眼力也會準三分。' };
   TRINKETS.hanyi.id = 'hanyi';
   if (typeof Gear !== 'undefined' && Gear.pick) { const p0 = Layers.below('Gear.pick', 'v25arena', Gear); Layers.add('Gear.pick', 'v25arena', function () { let t = null; for (let i = 0; i < 12; i++) { t = p0.apply(this, arguments); if (!t || !TRINKETS[t] || !TRINKETS[t].arenaOnly) break; } return t && TRINKETS[t] && TRINKETS[t].arenaOnly ? null : t; }, Gear); }
 }
 
 const ARENA_RIVAL = {
   intro: [
-    ['narr', '醉武公的身後還站著一個人，一身白衣，帶著一把長刀。刀柄上繫著一截青穗，早褪了色。'],
-    [{ name: '醉武公', look: null }, '嗝……這是老夫的師姪，厲寒衣。北地來的，話少，刀快。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父臨終前跟我說，找到接得住我三刀的人，就把刀穗交給他。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年。沒有人接得住第一刀。'],
+    ['narr', '醉武公的身後還站著一個人，一身白衣，帶著一把長刀。刀柄上繫著一截青穗，顏色早就褪了。'],
+    [{ name: '醉武公', look: null }, '嗝……這是老夫的師姪，叫厲寒衣。她是從北地來的，話很少，刀很快。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父最後一次出門以前跟我說，找到接得住我三刀的人，就把這條刀穗交給他。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我從雁門走到這裡，走了四年，還沒有人接得住我的第一刀。'],
     [{ name: '醉武公', look: null }, '嗝……老夫跟她說這裡有人接得住，她就一路跟來了。你們可別讓老夫丟臉。'],
     ['player', '那今天就請姑娘出刀。'],
   ],
   win: [
     ['narr', '三刀過後，厲寒衣站在原地，看著自己握刀的手，連刀都忘了收。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀是用來守關的。關被攻破的那一年，他一個人擋在城門口，出了三刀。人沒有回來。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人，會忘記自己為什麼要拔刀。他要我去找一個能讓我「慢下來」的地方。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我以為他要我找的是對手。……他大概只是嫌我喝湯太快。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '師父的刀是用來守關的。關被攻破的那一年，他一個人擋在城門口，出了三刀，就沒有再回來。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '他說，刀太快的人，會忘記自己為什麼要拔刀。所以他要我去找一個能讓我「慢下來」的地方。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '我一直以為，他要我找的是對手。……現在想想，他大概只是嫌我喝湯太快。'],
     ['narr', '她解下刀柄上的青穗，放在櫃檯上，又把那碗沒人動過的熱湯端起來，一口一口喝完了。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢拿這條刀穗抵。明年四月我再來喝。'],
-    ['player', '好。明年四月妳再來，我們把湯熱好了等妳。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '湯錢就用這條刀穗抵。明年四月我再來喝。'],
+    ['player', '好。明年四月妳再來的時候，我們會把湯熱好了等妳。'],
     ['narr', '獲得飾品「寒衣刀穗」！'],
   ],
   again: [
     [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一回我的刀慢了半分。這是好事。'],
     ['narr', '她放下一串銅錢，又要了一碗湯。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一碗我慢慢喝。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '這一碗，我會慢慢喝。'],
   ],
   lose: [
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '還是沒有人接得住。'],
-    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '今天這碗湯我就不喝了。等你們接得住我的刀，我再來。'],
-    ['narr', '她把刀穗重新繫緊，轉身走進了晨霧裡。走得很慢，走到看不見了，也沒有人叫住她。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '還是沒有人接得住我的刀。'],
+    [{ name: '厲寒衣', look: ARENA_LOOKS.lihanyi }, '今天這碗湯我就不喝了。等哪一天你們接得住我的刀，我再來。'],
+    ['narr', '她把刀穗重新繫緊，轉身走進了晨霧裡。她走得很慢，大概是在等人叫住她，可是沒有人開口。'],
   ],
 };
 
@@ -253,7 +253,7 @@ const ARENA_RIVAL = {
       UI.modal(`<div class="duel arena-pick">
         <h2>⚔ 戰鬥系踢館 — 比武 <small>${n} 對 ${n}</small></h2>
         <div class="ar-foes">${foes}</div>
-        <p class="hint">我方派 ${n} 人（已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}）。<b>對面全部打倒才算贏</b>；「猛攻」先打主將，其他戰法先打同伴。同伴還站著的時候，主將比較不容易受傷。藥品最多用 ${BOSS_POTIONS} 次。</p>
+        <p class="hint">已選 ${sel.length}/${need}・平均 Lv ${Math.round(avg * 10) / 10}・${danger}・藥品最多用 ${BOSS_POTIONS} 次<br><b>對面全部打倒才算贏。</b>同伴還站著的時候，主將比較不容易受傷；只有「猛攻」會先打主將。</p>
         <div class="ex-tacbar">${Explore.tacticHTML()}</div>
         <div class="chef-list ar-list">${cards}</div>
       </div>`, [{ text: ok ? `⚔ 開打（${sel.map(id => State.name(id)).join('、')}）` : `還要再選 ${need - sel.length} 人`, cls: 'primary', disabled: !ok, keep: true, fn: () => Arena.fight() }], { noClose: true, wide: true });
@@ -499,7 +499,7 @@ const ARENA_RIVAL = {
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
       if (a.lunge) x -= Math.round(Math.sin((1 - a.lunge / 0.3) * Math.PI) * 18);
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - 8, 164, 16, 3);
+      if (!Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - 8, 164, 16, 3); }
       g.save();
       g.globalAlpha = a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : d.mirror && !Explore.mirror(a) ? 0.6 : 1);
       if (d.mirror) g.globalAlpha *= 0.8 + 0.15 * Math.sin(t * 5 + (a.slot || 0));
@@ -646,11 +646,11 @@ const Balance = {
 // ---------- 法寶 ----------
 const FABAO = {
   xugeng:  { name: '續更香爐', icon: '爐', boss: 'lavagolem', effect: '每晚行動點 +1',
-    desc: '熔岩石魔的心口處嵌著一只巴掌大的銅香爐，爐火叫地火煨了不知幾百年。點上一炷，夜就長了一截。' },
+    desc: '熔岩石魔的心口嵌著一只巴掌大的銅香爐，被地火烤了不知道幾百年。點上一炷香，夜晚就會變長一些。' },
   wangyan: { name: '忘言茶盞', icon: '盞', boss: 'zombieking', effect: '夜裡說話不耗時間（行動點照扣）',
-    desc: '將軍墳裡陪葬的一只素瓷茶盞。兩人對坐喝茶，話說得再久，更漏也停在原處。「得意而忘言」。' },
-  guiyun:  { name: '踏月歸雲履', icon: '履', boss: 'guiao', legend: true, effect: '夜探歸來，隔天早上仍回復七成體力',
-    desc: '玄溟巨鰲背甲上生出的一雙雲紋軟履。穿著它走夜路，步步踩著月光，回到客棧時一點也不覺得累。' },
+    desc: '將軍墳裡陪葬的一只素瓷茶盞。兩個人拿它對坐喝茶，話說得再久，時間也不會往前走。' },
+  guiyun:  { name: '踏月歸雲履', icon: '履', boss: 'guiao', legend: true, effect: '夜間探索回來，隔天早上還是會回復七成體力',
+    desc: '從玄溟巨鰲的背甲上長出來的一雙雲紋軟鞋。穿著它走夜路，每一步都像踩在月光上，回到客棧時一點也不覺得累。' },
 };
 const Fabao = {
   st() { G.fabao = G.fabao || {}; return G.fabao; },
@@ -701,7 +701,7 @@ State.floorNeed = function (lv) { return Math.min(lv - (BAL.step != null ? BAL.s
     const notes = ad0.apply(this, arguments);
     const k = Fabao.restBack();
     for (const id of tired) State.restore(id, Math.round(18 * State.maxSta(id) / 100 * k));
-    if (Array.isArray(notes)) for (let i = 0; i < notes.length; i++) if (/昨晚出門探索，今早還很疲倦/.test(notes[i])) notes[i] = notes[i].replace(/（沒有回復體力）/, Fabao.has('guiyun') ? `（${FABAO.guiyun.name}：仍回復了七成體力）` : '（只回復了平常的三分之一體力）');
+    if (Array.isArray(notes)) for (let i = 0; i < notes.length; i++) if (/昨晚出門探索，今早還很疲倦/.test(notes[i])) notes[i] = notes[i].replace(/（沒有回復體力）/, Fabao.has('guiyun') ? `（${FABAO.guiyun.name}：還是回復了七成體力）` : '（只回復了平常的三分之一體力）');
     return notes;
   }, State);
   // 頭目第一次倒下

@@ -88,12 +88,12 @@ const DUEL_CAST_COOK = {
       team: ['麥穗兒', '賣豆花的小順', '菜攤的胖嬸'],
       pre: [
         ['narr', '鎮口新開了個滷肉攤。攤主麥穗兒從她爹手上接下滷鍋才三個月，攤前冷冷清清，蒼蠅都比客人多。'],
-        ['narr', '一聽說雲來客棧也換了新手當家，她拉上兩個街坊幫忙，扛著滷鍋就找上門來了。'],
-        ['narr', '她把滷鍋往地上一墩，滷汁都晃了出來。臉漲得通紅，嗓門倒大：「都是新手，比一比唄！輸了也不丟人！」'],
-        ['player', '鍋都扛來了，還能不比？妳先進來坐，我去生火。'],
+        ['narr', '一聽說雲來客棧也換了新手當家，她拉了兩個街坊幫忙，扛著滷鍋就找上門來了。'],
+        ['narr', '她把滷鍋往地上一放，滷汁都晃了出來。她臉漲得通紅，嗓門倒是很大：「都是新手，我們比一比嘛！輸了也不丟人！」'],
+        ['player', '妳連鍋都扛來了，那我們就比一場吧。妳先進來坐，我去生火。'],
       ],
       intro: '說好了，誰也別笑誰！今天贏了你們，我那攤子就有名了！請指教！',
-      winLine: '……輸了。這張方子給你們。我爹老說，滷肉靠的哪是方子，要在灶前守得住。',
+      winLine: '……輸了。這張方子給你們。我爹老說，光有方子滷不出好肉，還要有耐心守在灶前。',
       loseLine: '我贏了！你們也別灰心，新手嘛，回去再滷一鍋就是。' },
     // 州城大酒樓的主廚：客棧換了主人不到一個月，就搶走了州城的客人
     high: { name: '霍長庚', title: '州城臨波樓主廚',
@@ -101,10 +101,10 @@ const DUEL_CAST_COOK = {
       team: ['霍長庚', '臨波樓・紅案', '臨波樓・白案'],
       pre: [
         ['narr', '雲來客棧換人當家還不到一個月，名聲就傳進了州城，臨波樓的熟客一下子少了好幾桌。'],
-        ['narr', '臨波樓的主廚霍長庚坐不住了，帶上紅案、白案兩位師傅，趕了大半天的路，找到桃溪鎮來。'],
+        ['narr', '臨波樓的主廚霍長庚坐不住了，帶著紅案、白案兩位師傅，趕了大半天的路，找到桃溪鎮來。'],
         ['narr', '霍長庚進門先不開口，把大堂裡每張桌上的菜都看了一遍，才拱手：「我想親眼看看，是什麼菜把我的客人留住了。」'],
       ],
-      intro: '在下州城臨波樓主廚霍長庚。一間鄉下客棧，一個月就搶走州城的客人。今天霍某來看看，憑的是什麼。',
+      intro: '在下是州城臨波樓的主廚霍長庚。一間鄉下客棧，才一個月就搶走了州城的客人。今天霍某要來看看，你們憑的是什麼。',
       winLine: '憑的是真本事。霍某服了。這張方子請收下。',
       loseLine: '名聲來得太快，手藝還沒跟上。州城的客人，霍某就先帶回去了。' },
   },
@@ -114,7 +114,7 @@ const DUEL_CAST_COOK = {
     low: { same: true,
       pre: [
         ['narr', '渡口的甜姑挑著糖水擔子到鎮上送貨，路過雲來客棧，聽人說這間小店換了位少掌櫃。'],
-        ['narr', '她把擔子往門邊一放，圍裙都沒解，大搖大擺地走了進來，下巴一揚：「貨都送完啦！順路瞧瞧新掌櫃的手藝。比一場就走，不耽誤你做生意！」'],
+        ['narr', '她把擔子往門邊一放，連圍裙都沒解，就大搖大擺地走了進來，下巴一揚：「貨都送完啦！順路來看看新掌櫃的手藝。我比一場就走，不耽誤你做生意！」'],
       ],
       intro: '嘻嘻，踢個館嘛，很快的！這麼小的店，比完了我還趕得及回渡口開鋪子。',
       winLine: '哎呀，順路踢個館，踢到鐵板了！好嘛，我服氣。這張紅豆沙的方子給你們。',
@@ -122,10 +122,10 @@ const DUEL_CAST_COOK = {
     high: { same: true,
       pre: [
         ['narr', '「雲來客棧的甜品，比渡口那家還好吃。」這句話，甜姑已經在自己的鋪子裡聽到第三遍了。'],
-        ['narr', '她掛出牌子，糖水鋪歇業一天。糖底熬了一整夜，又捎上渡口最好的蔗糖，登門踢館來了。'],
-        ['narr', '她進門繃著一張臉，反手把圍裙帶子勒緊，打了個死結：「渡口那家甜品鋪子，就是我開的！今天我可不是順路，我是來把招牌贏回去的！」'],
+        ['narr', '她掛出牌子，讓糖水鋪歇業一天，熬了一整夜的糖底，又帶上渡口最好的蔗糖，上門踢館來了。'],
+        ['narr', '她板著臉進門，反手把圍裙的帶子勒緊，打了個死結：「渡口那家甜品鋪子就是我開的！我今天專程過來，就是要把招牌贏回去！」'],
       ],
-      intro: '我鋪子裡的熟客全跑你們這兒來了！熬了一夜的糖底，我一滴不剩都帶來啦！甜得過我才算數！',
+      intro: '我鋪子裡的熟客全跑到你們這裡來了！熬了一夜的糖底，我一滴不剩都帶來啦！甜得過我才算數！',
       winLine: '熬了一整夜，還是輸……哎呀，服了服了！這張紅豆沙的方子給你們。',
       loseLine: '嘻嘻，名氣大有什麼用，又不能當糖放！回去多熬幾鍋吧！' },
   },
@@ -135,19 +135,19 @@ const DUEL_CAST_COOK = {
     low: { same: true,
       pre: [
         ['narr', '一個滿身金飾的姑娘晃進了客棧，走一步叮噹響一聲。她身後跟著兩個小徒弟，兩手空空，一樣食材也沒帶。'],
-        ['narr', '這位是縣城金鼎樓的少東金鈴。她爹要派人來踢這間不肯賣地的小店，她說犯不著勞動大師傅，自己來就夠了。'],
-        ['narr', '她把大堂掃了一圈，眉毛一挑：「食材？懶得帶。就用你們灶房裡現成的，隨手玩一場。」'],
+        ['narr', '這位是縣城金鼎樓的少東金鈴。她爹要派人來踢這間不肯賣地的小店，她說用不著勞動大師傅，自己來就夠了。'],
+        ['narr', '她把大堂掃了一圈，挑了挑眉毛：「食材？我懶得帶。就用你們灶房裡現成的，隨手玩一場。」'],
       ],
-      intro: '我是金鼎樓的金鈴。對付這種破客棧，粗料就夠了。讓我看看你們有幾斤幾兩。',
+      intro: '我是金鼎樓的金鈴。對付這種破客棧，用你們灶房裡的粗料就夠了。讓我看看你們有幾斤幾兩。',
       winLine: '怎麼可能？今、今天是我沒帶自己的刀！……這張方子給你們就是了！',
       loseLine: '哼，用粗料都贏得了。金鼎樓的門檻，你們摸都摸不到。' },
     high: { same: true,
       pre: [
         ['narr', '金鼎樓的轎子停在門口。少東金鈴下了轎，身後跟著一排挑夫，扁擔都壓彎了，挑的全是金鼎樓的上等食材。'],
-        ['narr', '雲來客棧的名聲越來越響，縣城金鼎樓的客人一天少過一天。金大福放話要派人來踢館，金鈴把這趟差事討了過來，她爹當場就准了。'],
-        ['narr', '她的袖子挽過了手肘，滿身金飾也摘了大半，眼睛直盯著灶房：「金鼎樓的客人，叫你們搶走了不少。今天，我憑這雙手全部搶回來。」'],
+        ['narr', '雲來客棧的名聲越來越響，縣城金鼎樓的客人一天比一天少。金大福放話要派人來踢館，金鈴自己要了這趟差事，她爹當場就答應了。'],
+        ['narr', '她的袖子挽過了手肘，滿身金飾也摘了大半，眼睛直盯著灶房：「金鼎樓的客人被你們搶走了不少。今天，我要靠這雙手全部搶回來。」'],
       ],
-      intro: '我是金鼎樓的金鈴。搶了誰家的客人，你們心裡有數吧？今天這個面子，我替金鼎樓討回來。',
+      intro: '我是金鼎樓的金鈴。你們搶了誰家的客人，自己心裡有數吧？今天這個面子，我要替金鼎樓討回來。',
       winLine: '怎麼可能？金鼎樓最好的食材我全帶來了……拿去！這張方子你們拿去。',
       loseLine: '名氣再大又怎樣？金鼎樓的門檻，你們還是摸不到。' },
   },
@@ -157,21 +157,21 @@ const DUEL_CAST_COOK = {
     low: { same: true,
       pre: [
         ['narr', '雲遊四方的慧明禪師托著缽路過桃溪鎮，進門來化一碗齋飯。'],
-        ['narr', '灶房端出一碗素麵。他嚐了一口，把筷子擱下了：「可惜了這口灶。」'],
-        ['narr', '他合掌道：「阿彌陀佛。灶是好灶，掌灶的人心還浮著。貧僧想留下來切磋一場，請各位看看，幾樣尋常素菜能做到什麼地步。」'],
-        ['player', '禪師請坐。這口灶可不可惜，比過了再說。'],
+        ['narr', '灶房端出一碗素麵。他嚐了一口，就放下筷子說：「可惜了這口灶。」'],
+        ['narr', '他合掌說：「阿彌陀佛。灶是好灶，可惜掌灶的人心還浮著。貧僧想留下來切磋一場，請各位看看，幾樣平常的素菜能做到什麼地步。」'],
+        ['player', '禪師請坐。這口灶可不可惜，我們比過了再說。'],
       ],
-      intro: '阿彌陀佛。貧僧只是來化緣，什麼也沒備。就借施主灶上現成的材料，隨緣切磋一場吧。',
-      winLine: '善哉。貧僧輕看了這口小灶，是貧僧修行不夠。這張方子留給施主。',
-      loseLine: '灶沒話說，是掌灶的心還浮著。心一浮，菜也跟著浮。' },
+      intro: '阿彌陀佛。貧僧只是來化緣，什麼也沒準備。就借施主灶上現成的材料，隨緣切磋一場吧。',
+      winLine: '善哉。貧僧看輕了這口小灶，是貧僧修行不夠。這張方子留給施主。',
+      loseLine: '這口灶很好，是掌灶的人心還浮著。心一浮，菜也跟著浮。' },
     high: { same: true,
       pre: [
-        ['narr', '雲來客棧在這一帶出了名，天天滿座，後廚宰的雞鴨也一天比一天多。'],
+        ['narr', '雲來客棧在這一帶已經很有名，每天客人都坐得滿滿的，後廚宰的雞鴨也一天比一天多。'],
         ['narr', '慧明禪師聽說了這件事，在山寺裡關起門，試了三個月的齋菜，才背起缽下山。'],
-        ['narr', '他進門先合掌行了一禮：「施主放心，貧僧不是來勸人吃素的。只是想請滿堂的客人嚐嚐，不殺生，一桌清齋也能香出門去。」'],
+        ['narr', '他進門先合掌行了一禮：「施主放心，貧僧沒有要勸各位吃素，只是想請滿堂的客人嚐嚐，一桌清齋不用殺生，也能做得很香。」'],
       ],
-      intro: '阿彌陀佛。名聲越大，殺生越多。這桌齋菜，貧僧備了三個月，請施主嚐嚐。',
-      winLine: '善哉。除了殺生，施主的菜貧僧挑不出錯處。這張方子留給施主。',
+      intro: '阿彌陀佛。名聲越大，殺生越多。貧僧準備了三個月，想請施主嚐嚐這桌齋菜。',
+      winLine: '善哉。除了殺生，施主的菜貧僧挑不出毛病。這張方子留給施主。',
       loseLine: '施主的菜不差。只是人在灶前，心思都跑去門口數客人了。心浮，菜也浮。' },
   },
 
@@ -179,21 +179,21 @@ const DUEL_CAST_COOK = {
   8: {
     low: { same: true,
       pre: [
-        ['narr', '一位老者帶著兩個徒弟進門歇腳，面白無鬚，要了一壺茶。說話細聲細氣的，自稱「咱家」。'],
-        ['narr', '這是微服出京的御膳房總管。他手上那份民間名廚的名單，從頭翻到尾，沒有這間小店。'],
-        ['narr', '茶喝到半壺，灶房飄出一股香氣。他鼻子抽了兩下，把茶杯擱下，掩著嘴笑：「名冊上沒記的小店，偶爾也能撞見幾塊璞玉。既然進了門，咱家就順手替宮裡試試成色。」'],
+        ['narr', '一位臉很白、沒有鬍子的老人帶著兩個徒弟進門歇腳，要了一壺茶。他說話細聲細氣的，自稱「咱家」。'],
+        ['narr', '他是微服出京的御膳房總管。他手上有一份民間名廚的名單，從頭翻到尾都沒有這間小店。'],
+        ['narr', '茶喝到一半，灶房飄出一股香氣。他用力聞了兩下，放下茶杯，掩著嘴笑：「名冊上沒有記的小店，偶爾也能碰到幾塊璞玉。既然進了門，咱家就順手替宮裡試試你們的成色。」'],
       ],
-      intro: '咱家奉命尋訪民間名廚，你們這間小店，本來不在名單上。算你們有造化。來，露兩手。',
-      winLine: '嘖，這麼一家名單上居然漏了。咱家記下了。這張方子賞你們的。',
+      intro: '咱家奉命尋訪民間名廚，你們這間小店本來不在名單上。今天算你們運氣好。來，露兩手給咱家看看。',
+      winLine: '嘖，這麼好的一家店，名單上居然漏了。咱家記下了。這張方子賞給你們。',
       loseLine: '粗茶淡飯，上不了檯面。咱家還是照著名單走吧。' },
     high: { same: true,
       pre: [
         ['narr', '雲來客棧的名聲傳進了京城。幾輛不起眼的馬車停在門口，車上抬下來一口貼著封條的食材箱。'],
         ['narr', '下車的是微服出京的御膳房總管。他那份民間名廚的名單，第一行寫的就是這間客棧。'],
-        ['narr', '他親手揭開封條，細聲細氣地說：「咱家這趟是專程來的。這箱東西，宮外的人一輩子見不著幾回。」'],
+        ['narr', '他親手揭開封條，細聲細氣地說：「咱家這趟是專程來的。這箱東西，宮外的人一輩子也見不到幾次。」'],
       ],
       intro: '咱家奉命微服尋訪民間名廚。你們的名字，京城裡已經有人在說了。可別讓咱家白跑這一趟。',
-      winLine: '名不虛傳。咱家回京照實稟報。這張方子賞你們的。',
+      winLine: '名不虛傳。咱家回京照實稟報。這張方子賞給你們。',
       loseLine: '名氣跑得比手藝快。在宮裡，名不副實比沒有名氣還糟。' },
   },
 
@@ -204,22 +204,22 @@ const DUEL_CAST_COOK = {
       look: { skin: '#d6a27a', hair: '#8a8480', style: ['short', 'beard'], cloth: '#4c4844', clothS: '#34302c', accent: '#d0682e', pants: '#2a2624' },
       team: ['邵遠舟', '舊徒・阿鈞', '舊徒・阿錚'],
       pre: [
-        ['narr', '十年前，歸鶴樓的邵遠舟和天廚子齊名。一年前一場大火把歸鶴樓燒成了白地。'],
-        ['narr', '如今他要重開歸鶴樓。開灶之前，他得先找間沒什麼名氣的小店，悄悄試一試刀。'],
-        ['narr', '他的刀包邊角焦了一塊，是火場裡燻的。他朝大堂拱了拱手：「邵某歇灶一年，手生得很。想借貴寶地的爐火暖一暖刀，請掌櫃成全。」'],
+        ['narr', '十年前，歸鶴樓的邵遠舟和天廚子齊名。一年前，一場大火把歸鶴樓燒得什麼都不剩。'],
+        ['narr', '現在他打算重開歸鶴樓。開灶之前，他想先找一間沒什麼名氣的小店，悄悄試一試刀。'],
+        ['narr', '他的刀包邊角焦了一塊，是在火場裡被燻的。他朝大堂拱了拱手：「邵某歇灶一年，手生得很。今天想借貴店的爐火試試刀，請掌櫃成全。」'],
       ],
-      intro: '在下邵遠舟。歇手一年，刀都生了，切壞什麼，掌櫃別見怪。這事也請別張揚。',
-      winLine: '是我看輕了小店。這張方子是從火場裡搶出來的，跟著我，不如跟著你們。',
+      intro: '在下邵遠舟。歇了一年，刀工都生疏了，要是切壞了什麼，掌櫃別見怪。這件事也請別張揚。',
+      winLine: '是我看輕了這間小店。這張方子是從火場裡搶出來的，與其跟著我，不如交給你們。',
       loseLine: '手感回來了一些，多謝。等歸鶴樓重新開張，請你們來吃第一桌。' },
     // 二十年不下山的鼎嶽廚門掌門：她說好的館子天下廚子都服，說不好的招牌難保
     high: { name: '卓青禾', title: '鼎嶽廚門掌門',
       look: { skin: '#f2dcc6', hair: '#dcdcd8', style: ['bun', 'pin'], acc: '#d8b050', cloth: '#2a5a4a', clothS: '#1c4034', accent: '#efe4c0', pants: '#1a2c26' },
       team: ['卓青禾', '鼎嶽首徒', '鼎嶽次徒'],
       pre: [
-        ['narr', '雲來客棧的名聲傳遍了九州。鼎嶽廚門的弟子在各地酒樓掌勺，寄回山上的信，十封裡有三封提到這裡。'],
-        ['narr', '鼎嶽廚門說好的館子，天下的廚子都服氣。說不好的，招牌多半掛不到三年。'],
-        ['narr', '掌門卓青禾二十年沒有下過山。這一回，帶著兩名得意弟子親自來了。'],
-        ['narr', '卓青禾在門口站了一會，把匾額上的字一筆一筆看過，才走進門：「弟子們信裡誇出花來，也還是紙上的。雲來客棧有幾分成色，老身得親口嚐。」'],
+        ['narr', '雲來客棧的名聲傳遍了九州。鼎嶽廚門的弟子在各地酒樓掌勺，他們寄回山上的信，十封裡有三封提到這裡。'],
+        ['narr', '鼎嶽廚門說好的館子，天下的廚子都服氣。被他們說不好的館子，招牌多半掛不到三年。'],
+        ['narr', '掌門卓青禾二十年沒有下過山，這一次親自帶著兩名得意弟子來了。'],
+        ['narr', '卓青禾在門口站了一會，把匾額上的字一筆一筆看完，才走進門：「弟子們在信上誇得再好，也只是紙上的話。雲來客棧到底有幾分本事，老身要親口嚐過才知道。」'],
       ],
       intro: '老身卓青禾。別人說好說壞，老身不管，只信自己這條舌頭。三道菜就知道了。',
       winLine: '名副其實。鼎嶽廚門的方子向來不外傳，老身今天破一回例。這一張拿去。',
@@ -436,19 +436,19 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 const LIFE = {
   // —— 早睡的 ——
   lian:     { sleep: [22, 5],  why: '天亮前要起來熬高湯',             spot: 'kitchen', act: 'wok',      doing: '翻鍋練手腕，菜在半空翻個身',   idle: 'bob',    battle: 'dash' },
-  miao:     { sleep: [22, 6],  why: '草木跟著日頭作息，天黑就睏',     spot: 'window',  act: 'sprout',   doing: '捧著一株嫩芽，看它開花', idle: 'bounce', battle: 'cast' },
-  laohuai:  { sleep: [22, 4],  why: '莊稼人雞叫就起，亥時就睡',       spot: 'door',    act: 'doze',     doing: '拄著鋤頭打盹，點一下頭又醒',   idle: 'nod',    battle: 'cast' },
+  miao:     { sleep: [22, 6],  why: '草木跟著太陽作息，天黑就想睡',     spot: 'window',  act: 'sprout',   doing: '捧著一株嫩芽，看它開花', idle: 'bounce', battle: 'cast' },
+  laohuai:  { sleep: [22, 4],  why: '種田的人雞一叫就起床，亥時就睡了',       spot: 'door',    act: 'doze',     doing: '拄著鋤頭打盹，點一下頭又醒',   idle: 'nod',    battle: 'cast' },
   huiming:  { sleep: [22, 3],  why: '寅時要上早課，亥時就熄燈',       spot: 'corner',  act: 'beads',    doing: '閉目撥念珠', idle: 'nod',    battle: 'cast' },
   // —— 半夜才醒的 ——
-  yan:      { sleep: [21, 1],  why: '劍冢裡沒日夜，睡兩個時辰就醒',   spot: 'corner',  act: 'cool',     doing: '閉著眼靠在柱邊，不知在想什麼',   idle: 'still',  battle: 'dash' },
+  yan:      { sleep: [21, 1],  why: '劍冢裡不分白天晚上，睡兩個時辰就醒',   spot: 'corner',  act: 'cool',     doing: '閉著眼靠在柱邊，不知在想什麼',   idle: 'still',  battle: 'dash' },
   zhongwan: { sleep: [21, 0],  why: '更夫當久了，半夜總會醒來報更',   spot: 'window',  act: 'bell',     doing: '輕輕搖一下銅鈴，報一聲更',       idle: 'still',  battle: 'heavy' },
   baizhi:   { sleep: [23, 1],  why: '半夜總會醒一次，醒了就碾藥',     spot: 'corner',  act: 'pound',    doing: '搗藥',   idle: 'bob',    battle: 'throw' },
   // —— 亥時、子時睡的 ——
   qing:     { sleep: [23, 6],  why: '師門規矩，卯時要練劍',           spot: 'open',    act: 'sword',    doing: '在後院練劍，一招接一招', idle: 'fidget', battle: 'flurry' },
-  lubu:     { sleep: [23, 5],  why: '軍中作息，五更就起來操練',       spot: 'counter', act: 'halberd',  doing: '耍一圈畫戟，往地上一頓',   idle: 'bounce', battle: 'leap' },
+  lubu:     { sleep: [23, 5],  why: '軍中作息，五更就起來操練',       spot: 'counter', act: 'halberd',  doing: '把畫戟舞了一圈，重重往地上一放',   idle: 'bounce', battle: 'leap' },
   moyu:     { sleep: [23, 4],  why: '寅時就要進山，睡得早',           spot: 'corner',  act: 'bow',      doing: '拉弓、瞄準，又慢慢放下',         idle: 'still',  battle: 'shoot' },
-  aniu:     { sleep: [23, 5],  why: '碼頭天沒亮就開工，沾枕就睡',     spot: 'table',   act: 'gobble',   doing: '一碗接一碗扒飯',         idle: 'bob',    battle: 'heavy' },
-  mohui:    { sleep: [23, 7],  why: '鏡子照不了黑處，熄燈就睡',       spot: 'desk',    act: 'mirror',   doing: '鏡子裡的影子走出來又走回去',   idle: 'float',  battle: 'cast' },
+  aniu:     { sleep: [23, 5],  why: '碼頭天沒亮就開工，頭一沾枕頭就睡著',     spot: 'table',   act: 'gobble',   doing: '一碗接一碗扒飯',         idle: 'bob',    battle: 'heavy' },
+  mohui:    { sleep: [23, 7],  why: '鏡子照不到暗的地方，熄了燈就睡',       spot: 'desk',    act: 'mirror',   doing: '鏡子裡的影子走出來又走回去',   idle: 'float',  battle: 'cast' },
   qiushui:  { sleep: [23, 4],  why: '打魚的人要比魚早起',             spot: 'stairs',  act: 'net',      doing: '撒網、收網',     idle: 'still',  battle: 'throw' },
   shan:     { sleep: [0, 6],   why: '走鏢守夜慣了，子時前睡不著',     spot: 'door',    act: 'jar',      doing: '單手提起酒罈灌一口', idle: 'still',  battle: 'heavy' },
   tie:      { sleep: [0, 7],   why: '手一癢就睡不著，總要磨到半夜',   spot: 'table',   act: 'forge',    doing: '在鐵砧上敲打，火星四濺',       idle: 'bounce', battle: 'heavy' },
@@ -456,7 +456,7 @@ const LIFE = {
   shenyan:  { sleep: [0, 6],   why: '子時巡完最後一趟才睡',           spot: 'door',    act: 'ruler',    doing: '轉著鐵尺，四下打量',   idle: 'still',  battle: 'dash' },
   ruyan:    { sleep: [0, 8],   why: '白天說書，夜裡整理故事',         spot: 'table',   act: 'gavel',    doing: '搖扇，拍一下醒木',     idle: 'sway',   battle: 'cast' },
   aishan:   { sleep: [0, 7],   why: '烤爐的炭火要守到熄才睡',         spot: 'counter', act: 'spice',    doing: '往烤串上撒孜然，一邊哼歌',     idle: 'bob',    battle: 'spin' },
-  sunpo:    { sleep: [0, 5],   why: '老人家覺淺，躺早了也睡不著',     spot: 'table',   act: 'brew',     doing: '搧著茶爐',   idle: 'nod',    battle: 'cast' },
+  sunpo:    { sleep: [0, 5],   why: '老人家睡得淺，躺早了也睡不著',     spot: 'table',   act: 'brew',     doing: '搧著茶爐',   idle: 'nod',    battle: 'cast' },
   hailao:   { sleep: [0, 6],   why: '岸上的床不晃，總要喝到睏',       spot: 'open',    act: 'punch',    doing: '打一套空拳',   idle: 'sway',   battle: 'flurry' },
   guqu:     { sleep: [0, 9],   why: '黃昏彈了三百年，入夜才算下工',   spot: 'stairs',  act: 'pipa',     doing: '閉眼彈琵琶',   idle: 'nod',    battle: 'cast' },
   // —— 夜貓子 ——
@@ -591,9 +591,9 @@ const Rumor32 = {
     const d = RECIPE[r.rid], kn = Rumor32.names(Rumor32.known(r));
     if (Rumor32.full(r)) return `『${d.name}』要用${kn}，一樣都不能少。`;
     return U.pick([
-      `說到這個『${d.name}』的食材呀，有${kn}……咦？還有啥來著？`,
+      `說到這個『${d.name}』的食材呀，有${kn}……咦？還有什麼來著？`,
       `『${d.name}』？我只記得要放${kn}，剩下的……想不起來了。`,
-      `${CUISINES[d.cuisine] ? CUISINES[d.cuisine].region : '外地'}有道『${d.name}』，裡頭有${kn}，還有……算了，下回再說。`,
+      `${CUISINES[d.cuisine] ? CUISINES[d.cuisine].region : '外地'}有道『${d.name}』，裡面有${kn}，還有……算了，下回再說。`,
       `『${d.name}』嘛，${kn}是一定要的。其他的？那家掌櫃不肯講。`,
     ]);
   },
@@ -714,7 +714,7 @@ const Love32 = {
   const he0 = Layers.below('Story.heartEvent', 'v32core', Story);
   Layers.add('Story.heartEvent', 'v32core', function (id) {
     const other = typeof G !== 'undefined' && G ? Love32.pairOf(id) : null;
-    if (other) return { lines: [[id, `少掌櫃，你的心意我知道了。可我心裡已經有${State.name(other)}了。`], ['narr', `${State.name(id)}成了你最信賴的知己。`]],
+    if (other) return { lines: [[id, `少掌櫃，你的心意我知道了。可是我心裡已經有${State.name(other)}了。`], ['narr', `${State.name(id)}成了你最信賴的知己。`]],
       after: () => { G.confidant = G.confidant || {}; G.confidant[id] = true; }, note: `知己【${State.name(id)}】` };
     if (id === 'shiguang' && typeof SHIGUANG_LOVE !== 'undefined' && !(G.partner && G.partner !== id)) {
       const c = G.companions[id], R = ROMANCE[id] || {};
@@ -754,7 +754,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (can.length && G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
     for (const k of can) State.buy(k, 1);
     if (can.length) Act180.done('in_goods');
-    if (no.length) UI.toast(`${Rumor32.names(no)}：食材無法購買！`, 'bad');
+    if (no.length) UI.toast(`現在買不到${Rumor32.names(no)}！`, 'bad');
     else UI.toast(`買了${Rumor32.names(can)}，花了 ${U.n(cost)} 文`, 'good');
     UI.renderTop(); UI.renderTabBody();
   }, 'v32core.js');
@@ -765,7 +765,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       if (id !== 'player' && typeof Life !== 'undefined' && Life.asleep(id)) {
         // 晚醒的夥伴（劍無歸 01:00、鍾晚 00:00 醒）：可以等到醒來再找
         const wm = k.startsWith('night') ? Life.waitMin(id) : -1;
-        if (wm > 0) return UI.confirm(`${State.name(id)}還在睡。要跟${State.name(id)}${k === 'nightChat' ? '閒聊' : '說話'}，要等到 ${Life.hh(Life.of(id).sleep[1])} 才行。要等到那時候嗎？<br><small>等的這段時間就過去了</small>`, () => { State.spendNight(wm); UI[k](id); }, `等到 ${Life.hh(Life.of(id).sleep[1])}`);   // v161：寫成作者給的問法
+        if (wm > 0) return UI.confirm(`${State.name(id)}還在睡。要跟${State.name(id)}${k === 'nightChat' ? '閒聊' : '說話'}，要等到 ${Life.hh(Life.of(id).sleep[1])} 才行。要等到那時候嗎？<br><small>時間會直接跳到那個時候</small>`, () => { State.spendNight(wm); UI[k](id); }, `等到 ${Life.hh(Life.of(id).sleep[1])}`);   // v161：寫成作者給的問法
         UI.toast(`${State.name(id)}已經睡了`); return;
       }
       const prev = State._mate; State._mate = id === 'player' ? null : id;

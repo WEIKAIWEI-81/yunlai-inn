@@ -48,8 +48,7 @@ const Collect2 = {
   html() {
     const it = Collect2.items(), all = it.length > 0 && it.every(i => i.have >= i.total);
     return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷 ${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 種圖鑑收齊`}</summary>
-      <div class="col-grid">${it.map(i => `<button class="col-item ${i.have >= i.total ? 'ok' : ''}" data-act="dx128tab" data-k="${i.key}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></button>`).join('')}</div>
-      <p class="hint">點一項打開那一種圖鑑。</p></details>`;
+      <div class="col-grid">${it.map(i => `<button class="col-item ${i.have >= i.total ? 'ok' : ''}" data-act="dx128tab" data-k="${i.key}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></button>`).join('')}</div></details>`;
   },
 };
 
@@ -58,18 +57,18 @@ const NEW_ENDINGS_21 = [
   { at: 'bell', e: { id: 'collect2', cat: 'special', name: '萬象歸一', icon: '📜', desc: '萬象之卷一頁不缺，連天上的事都記下來了。',
     hint: '萬象之卷的五種圖鑑全部收齊',
     cond: () => Collect2.done() && !Endings.got('collect2'),   // v128：圖鑑累計所有周目，收齊那一年播一次就好，不然之後每年都會蓋掉別的特殊結局
-    lines: () => [['narr', '十二月初十的雪夜，櫃檯上並排放著兩本冊子。一本翻得卷了邊，一本還很新，封面上寫著「萬象」。'],
+    lines: () => [['narr', '十二月初十的雪夜，櫃檯上並排放著兩本冊子。一本翻得捲了邊，一本還很新，封面上寫著「萬象」。'],
       ['uncle', '{P}，一本記人間，一本記天上。雲家祖宗十八代加起來，也沒記過這麼多東西。'],
       ['narr', '冊子裡記著十座祕境的最深處、雲海上的空城，還有從天上走下來的更夫，一頁一頁擠滿了字。翻到最後一頁，畫的是一間亮著燈的客棧。'],
-      ['uncle', '冊子是記完了。客棧的帳明天可還得接著記。'], ['player', '那就再開一本。'],
+      ['uncle', '冊子是記完了，可是客棧的帳明天還得接著記。'], ['player', '那就再開一本。'],
       ['narr', '那一夜，叔父把兩本冊子從頭翻到尾，邊翻邊念「這個我聽過」，一直念到天亮。']] } },
   { at: 'bell', e: { id: 'hidden', cat: 'special', name: '群魔盡伏', icon: '👹', desc: '藏在最深處的頭目，一隻不剩。',
     hint: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座祕境的底層、雲海天闕）`,
     cond: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]),
-    lines: () => [['narr', '叔父回來的那一夜，推開後門，一隻腳懸在門檻上沒落下去。後院堆滿了這一年從祕境深處帶回來的東西：巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛，還有一段撞鐘的木杵。'],
+    lines: () => [['narr', '叔父回來的那一夜，推開後門就愣住了。後院堆滿了這一年從祕境深處帶回來的東西：巨鰲的殼、碎掉的鏡子、地龍的鱗、鸞鳥的羽毛，還有一段撞鐘的木杵。'],
       ['uncle', '這些……全是你打下來的？'], ['player', '大家一起打的。'],
-      ['uncle', '這裡頭有一兩樣叔父年輕時聽人說過，一輩子都沒敢去找。你倒好，一網打盡！'],
-      ['narr', '往後說書先生大概要多一段新書，叫「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。其實花了一整年，不過茶館裡拍桌叫好的，沒有人會計較這個。']] } },
+      ['uncle', '這裡面有一兩樣，叔父年輕的時候聽人說過，一輩子都不敢去找。你倒好，一網打盡！'],
+      ['narr', '以後說書先生大概會多講一段新故事，叫「雲來掌櫃夜闖十方，一夜伏盡天下群魔」。其實你們花了一整年，不過在茶館裡拍桌叫好的人，沒有人會計較這個。']] } },
   { at: 'grand', e: { id: 'rekindle', cat: 'special', name: '前緣再續', icon: '💞', desc: '上一輪的那個人，這一輪也牽起了你的手。',
     hint: '連續兩輪，都和同一位夥伴成為戀人',
     cond: () => { const C = Cycle.carry(); return !!(G.partner && C && C.prevPartner === G.partner); },
@@ -80,7 +79,7 @@ const NEW_ENDINGS_21 = [
         [pid, '真的過過？……那時候的我，也這麼喜歡你嗎？'], ['player', '嗯。一模一樣。'],
         [pid, '那下一次也要先來找我。不管要認識幾次，都要。'],
         ['player', '好。到時候認不出我也沒關係，我認得出來。'],
-        ['narr', '燈芯「噗」的一聲滅了。遠處有沙漏翻了個身，聲音很輕。雪又落了下來。']];
+        ['narr', '燈芯「噗」的一聲滅了。遠處好像有人把沙漏翻了過來，聲音很輕。雪又下了起來。']];
     } } },
 ];
 for (const { at, e } of NEW_ENDINGS_21) {
@@ -113,7 +112,7 @@ const ACHVS = [
   // v128：收集冊（百味圓滿）換成萬象之卷，這個成就拿掉；以前達成過的還留在紀錄裡
   { id: 'collect2', icon: '📜', name: '萬象歸一', desc: '萬象之卷的五種圖鑑全部收齊',
     test: () => Collect2.done() || !!Endings.got('collect2') },
-  { id: 'hidden', icon: '👹', name: '群魔盡伏', desc: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座底層、雲海天闕）`,
+  { id: 'hidden', icon: '👹', name: '群魔盡伏', desc: `打倒全部 ${HIDDEN_BOSSES.length} 隻隱藏頭目（歸墟、鏡淵、十座祕境的底層、雲海天闕）`,
     test: () => HIDDEN_BOSSES.every(k => G.dungeon.bosses[k]) },
   { id: 'bell', icon: '⚡', name: '雷息之後', desc: '三周目：打倒雲海天闕的雷閣舊主',
     test: () => !!G.dungeon.bosses.bellsoul },
@@ -259,7 +258,7 @@ const PoShop = {
     const body = maxed.length ? `<div class="po-mates">${maxed.map(id => `<button class="po-mate" data-act="poPick" data-id="${id}"><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><small>${U.esc(State.name(id))}</small></button>`).join('')}</div>` : '<p class="hint">還沒有人能突破上限</p>';
     return `<div class="po175-head"><h2><span class="po-ic">魄</span> 魄商店</h2><div class="po175-bal"><small>持有</small><span class="po-ic">魄</span><b>${n.toLocaleString()}</b><small>個</small></div></div>
       <div class="po-sec"><h3>🎁 換物</h3><div class="po-goods po175-goods">${goods}</div></div>
-      <div class="po-sec"><h3>💪 突破上限 <small>每次 ${PO_SHOP.body.cost} 魄</small></h3><p class="po175-note">技能全部練滿的夥伴、${PO_SHOP.pN} 招練到 Lv5 的少掌櫃，可以把一項戰鬥能力和上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}。</p>${body}</div>`;
+      <div class="po-sec"><h3>💪 突破上限 <small>每次 ${PO_SHOP.body.cost} 魄</small></h3><p class="po175-note">夥伴技能全部練滿，或少掌櫃有 ${PO_SHOP.pN} 招練到 Lv5，就能把一項戰鬥能力和它的上限 +${PO_SHOP.body.min}～${PO_SHOP.body.max}。</p>${body}</div>`;
   },
   // 突破上限：點了頭像之後選要突破哪一項
   pickHtml(id) {

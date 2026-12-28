@@ -84,10 +84,10 @@ const Save106 = {
   // ---------- 手動存檔：等雲端確認 ----------
   logged() { return typeof Cloud54 !== 'undefined' && !!Cloud54.user && !!Cloud54.flush; },
   MSG: {
-    ok: '已存到雲端。換裝置登入同一個帳號，也能接著玩。',
-    offline: '現在沒有網路。已存在這台裝置，雲端還沒存上，連上網後會自動補傳。',
-    fail: '雲端沒有回應。已存在這台裝置，雲端還沒存上，連上網後會自動補傳。',
-    hold: '已存在這台裝置。雲端有另一份不同的進度，要先選用哪一份，才能傳上去。',
+    ok: '已存到雲端。換一台裝置登入同一個帳號，也能接著玩。',
+    offline: '現在沒有網路。進度已經存在這台裝置，只是還沒有存到雲端，連上網以後會自動上傳。',
+    fail: '雲端沒有回應。進度已經存在這台裝置，只是還沒有存到雲端，連上以後會自動上傳。',
+    hold: '進度已經存在這台裝置。雲端有另一份不同的進度，要先選好用哪一份，才能傳上去。',
   },
   STEP: { wait: ['正在連線……', 25], up: ['正在上傳……', 55], verify: ['正在確認雲端的存檔……', 85] },
   // label：「第 2 格」這種；after：結束後要做的事（回到存檔列表）；has：這台裝置真的留住這份存檔了嗎（v208，說「已存到」之前再看一次）
@@ -95,13 +95,13 @@ const Save106 = {
     const fin = () => { try { if (after) after(); } catch (e) { console.error(e); } };
     // v210：雲端收到了就講清楚，不要讓玩家以為進度不見了
     const lost = (res) => {
-      UI.modal(res === 'ok' ? `<div class="cl106"><h3>已存到雲端</h3><p class="cl106-msg cl106-warn">這台裝置沒有把存檔收下來，不過雲端已經存好了。下次打開遊戲會換成雲端的。</p></div>`
+      UI.modal(res === 'ok' ? `<div class="cl106"><h3>已存到雲端</h3><p class="cl106-msg cl106-warn">剛才的進度沒有存進這台裝置，不過雲端已經存好了。下次打開遊戲的時候，會換成雲端的那一份。</p></div>`
         : `<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '好', cls: 'primary', fn: fin }], { cls: 's43-modal', noClose: true });
       return 'lost';
     };
     if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(async () => { if (has && !await has()) return lost(); Act180.done('ui_stamp'); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
     UI.modal(`<div class="cl106"><h3>已存到${label}</h3>
-      <p class="cl106-msg">已存在這台裝置，正在傳到雲端……</p>
+      <p class="cl106-msg">進度已經存在這台裝置，正在傳到雲端……</p>
       <div class="cl106-bar"><i style="width:8%"></i></div></div>`, [], { cls: 's43-modal', noClose: true });
     const set = (txt, pct) => {
       const box = document.querySelector('#modal .cl106'); if (!box) return;
@@ -174,7 +174,7 @@ const Badge106 = {
       if (st === 'sync') { txt = '☁ 上傳中…'; cls = 'run'; }
       else if (st === 'hold') { txt = '☁ 有兩份進度，點這裡選'; cls = 'warn'; }
       else if (st === 'net') { txt = '☁ 沒有網路，先存在這台裝置'; cls = 'warn'; }
-      else if (st === 'err') { txt = '☁ 雲端還沒存上，會自動補傳'; cls = 'warn'; }
+      else if (st === 'err') { txt = '☁ 還沒有存到雲端，會自動上傳'; cls = 'warn'; }
       else if (st === 'ok' && Badge106.prev === 'sync') { txt = '☁ 已存到雲端'; cls = 'good'; keep = false; }
       Badge106.prev = st;
     }

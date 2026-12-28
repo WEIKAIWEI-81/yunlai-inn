@@ -65,7 +65,7 @@ const V52Ev = {
   NAME: {
     d_escort: '趕路的鏢師', d_tanuki: '狸精換粥', d_watchman: '睡著的更夫', d_softporridge: '熬爛一點的粥', d_swordrider: '冒煙的飛劍', d_bridalparty: '迎親的隊伍',
     d_matchmeal: '相親宴', d_saltyoldman: '多了半撮鹽', d_lostchild: '走丟的孩子', d_painter: '用畫抵帳', d_hiddentail: '斗笠下的尾巴', d_noodlebet: '比吃麵',
-    d_bugscam: '碗裡的蟲', d_rainshelter: '躲雨的路人', d_oldcouple: '分一碗麵', d_fastingmonk: '辟穀的修士',
+    d_bugscam: '碗裡的蟲', d_rainshelter: '擠進門的路人', d_oldcouple: '分一碗麵', d_fastingmonk: '辟穀的修士',
     n_lastbowl: '最後一碗麵', n_fortyyears: '離鄉三十年', n_hiddentail: '山裡來的客人', n_abacus: '押在櫃檯的算盤', n_lanterngirl: '三文錢的宵夜', n_leftovers: '挑嘴的老饕',
     n_snore: '打呼像打雷', n_sleepwalk: '夢遊的道童', n_coldknees: '一盆熱水', n_escortbox: '窗外的人影', n_nightsong: '半夜吊嗓子', n_otterkid: '鵝卵石房錢',
     n_donkey: '啃菜的驢子', n_homeletter: '一封家書', n_feverchild: '發燒的孩子', n_gourd: '忘了帶走的酒葫蘆',
@@ -312,7 +312,7 @@ const V52Ev = {
       BUSINESS_EVENTS.push({
         id: 'ng_' + ev.key, v52: ev.key,
         get weight() { try { return wNow(); } catch (e) { return w; } },
-        cond: () => V52Ev.seatOK(ev.key) && V52Ev.bagOK('營業中', ev.key),
+        cond: () => V52Ev.seatOK(ev.key) && V52Ev.bagOK('營業中', ev.key) && (ev.key !== 'd_rainshelter' || G.weather === 'rain' || G.weather === 'snow'),
         make: (ctx) => { V52Ev.mark('營業中', ev.key); const sim = typeof Sim !== 'undefined' && Sim.active ? Sim : null; return V52Ev.makeGuest(ev, V52Ev.gctx(sim), true); },
       });
     }
@@ -516,14 +516,14 @@ const ACTS64 = {
   stretch: { t: '站起來伸懶腰', at: 'S' },
   nap: { t: '趴在桌上打瞌睡', at: 'B' },
   seeds: { t: '嗑著瓜子，殼堆了一小堆', at: 'B' },
-  hum: { t: '哼著小曲，腳一下一下打拍子', at: 'L' },
+  hum: { t: '哼著小曲，用腳打拍子', at: 'L' },
   talk: { t: '和同伴在聊天', at: 'T' },
   leave: { t: '在收拾行李', at: 'B', d: 'pack' },
   // 今晚聊了會教菜
   savor: { t: '點心只咬一小口，嚼了又嚼', at: 'B', d: 'taste' },
   menu: { t: '在紙上記著幾道菜', at: 'B', d: 'write' },
   sniff: { t: '湊近一小包香料聞了又聞', at: 'B' },
-  chop: { t: '拿手掌當菜刀，在桌上一下一下地切', at: 'B' },
+  chop: { t: '拿手掌當菜刀，在桌上比劃怎麼切菜', at: 'B' },
   cleaver: { t: '在擦一把自己帶來的菜刀', at: 'R' },
   chopair: { t: '拿著筷子在半空中夾了又夾', at: 'B' },
   // 會說起外面的事
@@ -536,18 +536,18 @@ const ACTS64 = {
   pace: { t: '在房裡走來走去', at: 'W' },
   door: { t: '坐得直直的，眼睛盯著門口', at: 'L' },
   letter: { t: '把一封信看了又看', at: 'B' },
-  sigh: { t: '坐在床邊一口接一口地嘆氣', at: 'E' },
+  sigh: { t: '坐在床邊一直嘆氣', at: 'E' },
   brush: { t: '拿起筆又放下，一個字也沒寫', at: 'B' },
-  candle: { t: '盯著燭火，蠟油淌下來了也沒動', at: 'B' },
+  candle: { t: '盯著燭火發呆，蠟油流下來了也沒發現', at: 'B' },
   // 帶了東西想送人
   pack: { t: '在整理塞得鼓鼓的包袱', at: 'B' },
   wrap: { t: '把一樣小東西用布包了又包', at: 'B' },
   goods: { t: '把幾樣家鄉土產排在桌上', at: 'B' },
-  feel: { t: '懷裡揣著東西，隔一陣就拍拍', at: 'R' },
+  feel: { t: '懷裡放著東西，過一會就伸手拍一拍', at: 'R' },
   hairpin: { t: '把一支髮簪拿起來比了又比', at: 'B' },
   // 睡相
   zsleep: { t: '睡著了', at: 'Z' },
-  zsnore: { t: '睡得很熟，呼嚕打得震天響', at: 'Z' },
+  zsnore: { t: '睡得很熟，打呼打得很大聲', at: 'Z' },
   zkick: { t: '睡得很熟，被子都踢到床尾去了', at: 'Z' },
   zchew: { t: '睡著了，嘴巴還在嚼', at: 'Z' },
   zdream: { t: '說著夢話，正在點菜', at: 'Z' },
@@ -2148,12 +2148,12 @@ const Barter65 = {
     const S = Barter65.st(); if (!Barter65.canRefresh()) return Barter65.open();
     const t = performance.now(); if (t - (Barter65.rrT ?? -1e9) < 350) return; Barter65.rrT = t;   // 連按兩下只換一擔，不要第一擔還沒看就又付一次更貴的
     const cost = Barter65.refreshCost();
-    if ((G.money || 0) < cost) { if (UI.toast) UI.toast(`身上的錢不夠，雇腳夫要 ${cost.toLocaleString()} 文。`, 'bad'); return; }
+    if ((G.money || 0) < cost) { if (UI.toast) UI.toast(`身上的錢不夠，雇挑夫要 ${cost.toLocaleString()} 文。`, 'bad'); return; }
     const n = Barter65.refN() + 1;
     G.money = Math.max(0, (G.money || 0) - cost);
     S.stock = Barter65.roll(S.day, n, S.stock.map(o => o.k + ':' + o.id));
     S.ref = S.day; S.rn = { day: S.day, n };
-    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⇄', `花 ${cost.toLocaleString()} 文雇腳夫，把夜行貨郎的另一擔貨挑上來`);
+    if (typeof Journal !== 'undefined' && Journal.ok && Journal.ok()) Journal.add('⇄', `花 ${cost.toLocaleString()} 文雇挑夫，把夜行貨郎的另一擔貨挑上來`);
     try { State.saveNow(); } catch (e) { console.error(e); }
     try { if (UI.renderTop) UI.renderTop(); } catch (e) { Dbg.err(e); }
     try { UI.renderNight(); } catch (e) { console.error(e); }
@@ -2250,7 +2250,7 @@ const Barter65 = {
     const left = S.stock.map((o, i) => ({ o, i })).filter(x => !x.o.done);
     const head = `<div class="bt65-head"><img class="pt" src="${portraitURL(BARTER65.look, 4)}" alt=""><div class="bt65-say">${say || (left.length
       ? '「我只換東西。用不到的藥、兵器、飾品、防具都能拿來，算七成價。」'
-      : '「東西都換完了，過幾天再來。」') + (!say && Barter65.canRefresh() ? `<br>「山腳下還有貨。出 ${Barter65.refreshCost().toLocaleString()} 文雇腳夫，就換一擔上來。」` : '')}</div></div>`;
+      : '「東西都換完了，過幾天再來。」') + (!say && Barter65.canRefresh() ? `<br>「山腳下還有貨。出 ${Barter65.refreshCost().toLocaleString()} 文雇挑夫，就換一擔上來。」` : '')}</div></div>`;
     const rows = left.map(({ o, i }) => {
       const d = Barter65.def(o.k, o.id);
       return `<div class="shop-item bt65-offer">${Barter65.icon(o.k, o.id)}<div><b>${Barter65.kindName(o.k)}・${d.name}${o.n > 1 ? ` ×${o.n}` : ''}</b>${Barter65.badge(o.k, o.id)}
@@ -2260,7 +2260,7 @@ const Barter65 = {
     const btns = [{ text: '離開' }];
     if (Barter65.canRefresh()) {
       const cost = Barter65.refreshCost();
-      btns.unshift({ text: `雇腳夫換一擔（${cost.toLocaleString()} 文・今晚還能 ${BARTER65.refresh.length - Barter65.refN()} 次）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
+      btns.unshift({ text: `雇挑夫換一擔（${cost.toLocaleString()} 文・今晚還能 ${BARTER65.refresh.length - Barter65.refN()} 次）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
     }
     UI.modal(`<h3>夜行貨郎</h3>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, btns, { wide: true, cls: 'bt65-modal' });
   },

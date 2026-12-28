@@ -140,8 +140,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('UI.tabStory', 'v32ui', function () {
       let h = ts0.apply(this, arguments);
       if (typeof h !== 'string') return h;
-      h = h.replace(/<p class="hint">主線影響年底的結局[^<]*<\/p>/, '')
-        .replace(/<details class="ranks-peek">[\s\S]*?<\/details>/, '')
+      h = h.replace(/<details class="ranks-peek">[\s\S]*?<\/details>/, '')
         .replace(/<div class="collect collect2 locked">[\s\S]*?<\/div>/, '')
         .replace(/<h3>夥伴的專屬支線[\s\S]*?<\/h3>/, '').replace(/<h3>共同支線[\s\S]*?<\/h3>/, '');
       // 按鈕旁的小字：只留數字，放進按鈕裡
@@ -230,7 +229,7 @@ const Stat33 = {
     const qi = typeof Qi !== 'undefined' ? Qi.max(id) : 0;
     const row = (lab, bar, num, tip) => `<span class="v33l"${tip ? ` title="${tip}"` : ''}>${lab}</span>${bar}<b>${num}</b>`;
     let h = row('體力', UI.bar(c.stamina, mx, low ? 'red' : 'green'), `${Math.round(c.stamina)}<small>/${mx}</small>`)
-      + (qi ? row('真氣', UI.bar(1, 1, 'qi33'), qi, '施放主動技能要用真氣，每場戰鬥從滿的開始') : '');
+      + (qi ? row('真氣', UI.bar(1, 1, 'qi33'), qi, '戰鬥時施放主動技能要用真氣，每次出門從滿的開始') : '');
     if (exp) {
       const maxed = State.lv(id) >= State.maxLv();
       h += row('經驗', UI.bar(maxed ? 1 : (c.exp || 0), maxed ? 1 : State.lvNeed(State.lv(id)), 'gold'), maxed ? '滿' : `${Math.floor((c.exp || 0) / State.lvNeed(State.lv(id)) * 100)}%`);
@@ -524,13 +523,13 @@ if (typeof Explore !== 'undefined') {
     const tac = TACTICS[G.tactic] ? G.tactic : 'balanced';
     const heal = HEAL_AT_OPTS.map(v => `<button class="fchip ${G.healAt === v ? 'on' : ''}" data-act="ex" data-op="healAt" data-v="${v}" title="有人的生命低於 ${Math.round(v * 100)}% 時自動補血">${Math.round(v * 100)}%</button>`).join('');
     const pots = POTION_ORDER.filter(k => G.potions[k]).map(k => `${POTIONS[k].name}×${G.potions[k]}`).join('、');
-    const warpRow = wf.length && typeof Warp49 !== 'undefined' ? Warp49.rowHTML(areaId, warpTo) : wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商、妖物掉落、踢館與包場的獎品可以拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
+    const warpRow = wf.length && typeof Warp49 !== 'undefined' ? Warp49.rowHTML(areaId, warpTo) : wf.length ? `<div class="p33-row"><span class="p33-k" ${Warp.n() ? '' : 'title="行商有賣，打妖物、踢館和包場也可能拿到"'}>${WARP.name}<small>×${Warp.n()}</small></span><span class="p33-v">
       <button class="fchip ${warpTo ? '' : 'on'}" data-act="ex" data-op="warp" data-v="0">從第 1 層</button>${wf.map(i => { const c = Warp.check(areaId, i, party); return `<button class="fchip ${warpTo === i ? 'on' : ''}" data-act="ex" data-op="warp" data-v="${i}" ${c.ok ? '' : `disabled title="${U.esc(c.why || '')}"`}>直達第 ${i + 1} 層</button>`; }).join('')}</span></div>` : '';
     const set = `<details class="p33-set" ${P33.open ? 'open' : ''}><summary><span class="b42d-k">⚙<i>出發設定</i></span><span class="p33-sum">${P33.sumText()}</span><span class="b42d-go p33-go"></span></summary><div class="p33-rows">
       ${P33.tacRow(tac, () => 'data-act="ex" data-op="tactic"')}
       <div class="p33-row"><span class="p33-k">自動補血</span><span class="p33-v p33-ops">${heal}</span></div>
       ${warpRow}
-      <div class="p33-row"><span class="p33-k">藥品</span><span class="p33-v ${pots ? '' : 'p33-none'}" ${pots ? '' : 'title="可到「採買」的藥鋪購買"'}>${pots || '沒有'}</span></div>
+      <div class="p33-row"><span class="p33-k">藥品</span><span class="p33-v ${pots ? '' : 'p33-none'}" ${pots ? '' : 'title="「採買」的藥鋪有賣"'}>${pots || '沒有'}</span></div>
       <div class="p33-row p33-me"><span class="p33-k">少掌櫃</span><span class="p33-v"><span>${Skills.short('player')}</span><button class="job sk-sw" data-act="pskills" data-back="mates">切換技能</button></span></div>
     </div></details>`;
 

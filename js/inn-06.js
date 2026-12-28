@@ -220,7 +220,7 @@ const Forge = {
     if (F.note) return null;
     F.note = 1;
     try { Story.st().newTab.research = true; } catch (e) { Dbg.err(e); }
-    return { kind: 'func', text: '「冶煉」已解鎖！', tip: '可以在準備階段的「製作」分頁打造裝備。' };
+    return { kind: 'func', text: '「冶煉」已解鎖！', tip: '早上可以在「製作」頁打造裝備。' };
   },
   // v126：在祕境裡救出姜鐵兒以後（explore.js 的 EX_AFTER.recruit_tie 呼叫）：加入的對話、下一步提示、戰利品頁都關掉，
   //   畫面空下來才跳解鎖提示。十分鐘還沒空下來就算了，回客棧時（UI.checkUnlocks）再跳
@@ -422,7 +422,7 @@ const Forge = {
       search: [`在石縫裡找到一張舊圖紙，畫著「${d.name}」的打法。`, `牆角壓著一張發黃的鍛造圖紙，是「${d.name}」。`],
       fight: [`${who}身上掉出一張鍛造圖紙，畫的是「${d.name}」。`],
       boss: [`${who}倒下的地方留著一張鍛造圖紙，畫的是「${d.name}」。`],
-      book: [`${who}翻舊書翻到「${d.name}」，把打法抄了下來。`],   // v130：白墨冶煉的奇效
+      book: [`${who}翻舊書的時候，找到了「${d.name}」的打法，就抄了下來。`],   // v130：白墨冶煉的奇效
     }[src] || [`拿到「${d.name}」的鍛造圖紙。`];
     const text = U.pick(T);
     G.forge111.rumors.unshift({ id: R.id, text });
@@ -583,11 +583,10 @@ const Forge = {
       return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</div>${Shop39.rows({ w: 'weapon', a: 'armor', t: 'trinket' }[R.k], d, `<span>持有 ${own}</span>`)}${Forge.upHTML(R, up)}
         <div class="fg111-foot"><div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>${btn}</div></div></div>`;   // v217：材料、持有、按鈕原本各佔一列，一張卡 165 點高，幾十張要捲很久
     }).join('');
-    const ru = (G.forge111.rumors || []).slice(0, 4).map(x => `<li class="rumor-li">${U.esc(x.text)}</li>`).join('');
-    return `<p class="hint">照手上的鍛造圖紙，選一位冶煉師，用礦石、石材和銀兩打造裝備。</p>
-      ${Forge.lvHTML()}
+    const ru = (G.forge111.rumors || []).slice(0, 4).map(x => `<span class="ex-chip">${U.esc((x.text.match(/「(.+?)」/) || [0, x.text])[1])}</span>`).join('');
+    return `${Forge.lvHTML()}
       ${Forge.oreBarHTML()}
-      ${ru ? `<h3>最近拿到的圖紙</h3><ul class="rumors">${ru}</ul>` : ''}
+      ${ru ? `<h3>最近拿到的圖紙</h3><div class="sec-items">${ru}</div>` : ''}
       <h3>鍛造圖紙 <small>${kn}</small></h3>
       <div class="fg111-cats">${cats}</div>
       ${Forge.proHTML(Forge.cat)}
@@ -714,7 +713,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
   // 研發只做菜、製藥只配藥
   if (typeof State !== 'undefined' && State.research && typeof BREWS !== 'undefined') {
     const rs0 = Layers.below('State.research', 'v111forge', State);
-    const FAIL = ['一鍋黑漆漆的……這是什麼？', '味道……別出心裁。', '連後院的狗都不吃。'];
+    const FAIL = ['一鍋黑漆漆的……這是什麼？', '味道……很有創意。', '連後院的狗都不吃。'];
     Layers.add('State.research', 'v111forge', function (ids) {
       const sub = typeof UI !== 'undefined' ? UI.makeSub : null;
       if (sub === 'brew') return Brew.tryMix(ids);
@@ -783,7 +782,7 @@ if (typeof window !== 'undefined') window.Make111 = Make111;
     const ln0 = Layers.below('Loot52.lines', 'v111forge', Loot52);
     Layers.add('Loot52.lines', 'v111forge', function (id) {
       const out = ln0.apply(this, arguments);
-      try { if (Array.isArray(out) && out.length) out.push({ name: `礦石「${ORE111[Forge.bossOre5(id)].name}」`, rate: '喚回再打倒也可能掉' }); } catch (e) { Dbg.err(e); }
+      try { if (Array.isArray(out) && out.length) out.push({ name: `礦石「${ORE111[Forge.bossOre5(id)].name}」`, rate: '喚回來再打倒也可能掉' }); } catch (e) { Dbg.err(e); }
       return out;
     }, Loot52);
   }
@@ -839,12 +838,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (sub === 'cook') {
       const br = typeof Brew !== 'undefined' ? Brew.rumorHTML() : '';
       if (br) h = h.replace(br, '');
-      h = h.replace('選 1~4 種食材或藥材試做，組合對了就能學會新菜或藥方。', '選 1~4 種食材試做，組合對了就能學會新菜。');
     } else {
       const fr = typeof Ops !== 'undefined' && Ops.rumorHTML ? Ops.rumorHTML() : '';
       if (fr) h = h.replace(fr, '');
-      h = h.replace('選 1~4 種食材或藥材試做，組合對了就能學會新菜或藥方。', '選 1~4 種藥材試配，配對了就能學會新的藥方。')
-        .replace('>試做！<', '>試配！<');
+      h = h.replace('>試做！<', '>試配！<');
       h = Make111.brewPick(h);
     }
     return bar + h;
@@ -942,14 +939,14 @@ const SMITH130 = {
   player:   { st: 'main', pro: 'wat', pk: 1.1 },
   tie:      { st: 'wu', pro: 'w', pk: 1.5, why: '鑄劍世家的女兒，從小跟著爹打鐵。' },
   xiefu:    { st: 'main', rate: 4, odd: 'two' },
-  aishan:   { st: 'def', pro: 't', pk: 1.3, tr: 'sand', why: '跟著駝隊走了好多年，看過的首飾比香料還多。' },
+  aishan:   { st: 'def', pro: 't', pk: 1.3, tr: 'sand', why: '跟著駝隊走了好多年，看過的首飾比吃過的香料還多。' },
   lubu:     { st: 'wu', k: 2, rateT: 'BOLD', odd: 'bold' },
   mohui:    { st: 'main', odd: 'mirror' },
   mo:       { st: 'per', odd: 'book' },
   jiu:      { st: 'ling', odd: 'fox' },
   yaoguang: { st: 'ling', odd: 'star' },
   // v130b：tr＝有時會讓打出來的裝備帶上的特殊能力（TRAIT130）
-  lian: { st: 'spd', tr: 'sure' }, qing: { st: 'agi', tr: 'grit' }, miao: { st: 'ling', tr: 'vine' }, shan: { st: 'def', tr: 'guard', pro: 'a', pk: 1.3, why: '走鏢那些年，護甲破了都是自己補。' }, xuan: { st: 'ling', tr: 'elem' },
+  lian: { st: 'spd', tr: 'sure' }, qing: { st: 'agi', tr: 'grit' }, miao: { st: 'ling', tr: 'vine' }, shan: { st: 'def', tr: 'guard', pro: 'a', pk: 1.3, why: '走鏢那些年，護甲破了，俺都是自己補的。' }, xuan: { st: 'ling', tr: 'elem' },
   jinling: { st: 'spd', tr: 'heat' }, shenyan: { st: 'per', tr: 'mark' }, ruyan: { st: 'per', tr: 'weak' }, yan: { st: 'wu', tr: 'streak' }, baizhi: { st: 'def', tr: 'regen' },
   moyu: { st: 'per', tr: 'chase' }, aniu: { st: 'wu', tr: 'heavy' }, sunpo: { st: 'def', tr: 'antidote' }, haire: { st: 'ling', tr: 'tideqi' }, tiangu: { st: 'spd', tr: 'sweet' },
   hailao: { st: 'wu', tr: 'wave' }, zhongwan: { st: 'per', tr: 'exec' }, guqu: { st: 'agi', tr: 'breath' }, hongxiao: { st: 'agi', tr: 'dance' }, xiaoqi: { st: 'spd', tr: 'first' },
@@ -1415,7 +1412,7 @@ Object.assign(Forge, {
         <small class="fg111-have">持有 ${own}${wr.length ? `・${wr.map(U.esc).join('、')}穿著` : ''}</small>
         <div class="fg111-foot">${it.done || lock ? '<span class="fg111-mat"></span>' : `<div class="fg111-mat rumor-need">${Forge.matsHTML(Forge.reCost(it))}</div>`}${btn}</div></div></div>`;
     }).join('');
-    return `<p class="hint">把異種裝備或冶煉過的裝備再交給冶煉師打一次，帶上那位冶煉師的特殊能力。每件只能重鍛一次。</p>
+    return `<p class="hint">重鍛會帶上冶煉師的特殊能力，每件只能重鍛一次。</p>
       <div class="shop-list fg111-list">${rows || '<small class="dim">手上還沒有能重鍛的裝備。</small>'}</div>`;
   },
   reBodyHTML() {
@@ -1479,14 +1476,13 @@ Object.assign(Forge, {
     const S = Smith130.of(id), st = Smith130.stat(id, R), n = Smith130.pts(id, R);
     const lo = Math.max(1, Math.round(n * 0.85)), hi = Math.max(lo, Math.round(n * 1.15));
     const T = TRAIT130[S.tr], tr = T && (!T.slot || T.slot.includes(R.k)) ? Smith130.chip(T) : '';
-    return `<small>${CB[st]} +${lo}～${hi}</small>${tr}${S.odd && !tr ? '<small class="fg132-odd">奇效</small>' : ''}<small class="fg234-art" data-tip="${Hand234.tip(id)}">絕：${Hand234.art(id).name}</small>`;
+    return `<small>${CB[st]} +${lo}～${hi}</small>${tr}${S.odd && !tr ? '<small class="fg132-odd">奇效</small>' : ''}<small class="fg234-art" data-tip="${Hand234.tip(id)}"><i>絕活</i>${Hand234.art(id).name}</small>`;
   },
   // 冶煉師的選單：L [{ id, p, sub, k 哪一類 }]
   smithPickHTML(L) {
     const who = Forge.smith;
-    const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${Smith130.pro(x.id, x.k) ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b>${Smith130.proTag(x.id, x.k)}${Smith130.rankTag(x.id, x.k)}<small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p">${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
+    const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${Smith130.pro(x.id, x.k) ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b>${Smith130.proTag(x.id, x.k)}${Smith130.rankTag(x.id, x.k)}<small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p"><i>成功率</i>${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
     return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選冶煉師</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
-      <p class="hint">百分比是成功率。「絕」是那個人的絕活，一錘一錘打的時候用得到。</p>
       <div class="fg132-mates">${cards || '<small class="dim">現在沒有人能冶煉。</small>'}</div></div>`;
   },
   // 副材料的選單
@@ -1516,20 +1512,20 @@ const MAIN_JUDGE133 = {
     again: '又是我。這一年下來，我在鎮上還是沒交到半個朋友。' },
   yicheng: { name: '驛丞', who: '官道上驛站的驛丞', kid: '驛丞伯伯', self: null,
     look: { skin: '#e3b08a', hair: '#3a2e28', style: ['scholarcap', 'mustache'], acc: '#2a2a34', cloth: '#3e5a4a', clothS: '#2c4436', accent: '#c8a050', pants: '#2a2a26', fig: { outfit: 'official', bangs: 'neat', eye: 'sharp', eyeCol: '#2a2018', trait: 'book' } },
-    first: ['我管官道上的驛站。南來北往的都在我那裡打尖，各地的口味，差不多都嚐過了。', '驛馬換好蹄鐵我就走，桃溪鎮上我跟誰都不熟。這才請了我。'],
-    again: '驛馬又在鎮上換蹄鐵了。換好以前，這個位子我再坐一回。' },
+    first: ['我管官道上的驛站。南來北往的人都在我那裡吃飯歇腳，各地的口味，我差不多都嚐過了。', '等驛馬換好蹄鐵我就要走了，在桃溪鎮上跟誰都不熟，所以他們才請我來。'],
+    again: '驛馬又在鎮上換蹄鐵了。換好以前，我就再來當一次評審。' },
   xiansheng: { name: '女先生', who: '鄰鎮私塾的女先生', kid: '先生', self: null,
     look: { skin: '#f6d3b3', hair: '#2b2230', style: ['bun', 'pin'], acc: '#c8b070', cloth: '#7a8aa0', clothS: '#5a6a80', accent: '#e8e0cc', pants: '#4a5060', fig: { outfit: 'scholar', bangs: 'part', eye: 'gentle', eyeCol: '#283a5a', trait: 'book' } },
-    first: ['我在鄰鎮的私塾教書。學生的文章改了二十年，卷上的名字我一律先摺起來。', '今天也一樣，只吃菜，不問是誰做的。'],
-    again: '學生的文章改完了，我又空出一天。今天的菜照舊先不看名字。' },
+    first: ['我在鄰鎮的私塾教書，學生的文章改了二十年。每次改之前，我都先把名字摺起來，不看是誰寫的。', '今天也一樣，我只吃菜，不問是誰做的。'],
+    again: '學生的文章改完了，我又空出一天。今天還是老樣子，先不看是誰做的。' },
   jiangyuan: { name: '醬園老東家', who: '州城醬園的老東家', kid: '評審奶奶', self: '我',
     look: { skin: '#e8c0a0', hair: '#d8d4cc', style: ['bun', 'pin'], acc: '#8a6a3a', cloth: '#6a3a4a', clothS: '#4a2a34', accent: '#d8b060', pants: '#3a2a2a', fig: { outfit: 'elder', bangs: 'part', eye: 'smile', eyeCol: '#2a1a14', trait: 'cane' } },
-    first: ['我是州城醬園的老東家。這一帶的館子，十家有九家跟我買醬。', '兩邊都是我的客人。偏了這邊，那邊就不跟我買醬了。我誰也不偏，醬還得賣呢。'],
+    first: ['我是州城醬園的老東家。這一帶的館子，十家有九家跟我買醬。', '兩邊都是我的客人，我要是偏了這邊，那邊就不跟我買醬了。為了醬能賣下去，我誰也不偏。'],
     again: '醬園的帳我讓孫子去收了。今天我專心吃。' },
   zhangcheng: { name: '米行掌秤', who: '州城米行掌秤的姑娘', kid: '掌秤姊姊', self: null,
     look: { skin: '#f0c8a0', hair: '#2b2230', style: ['ponytail', 'headband'], acc: '#c83a3a', cloth: '#4a6a7a', clothS: '#344e5c', accent: '#e8d8b0', pants: '#3a3a40', fig: { outfit: 'innkeeper', bangs: 'soft', eye: 'bright', eyeCol: '#2a1a10', trait: null } },
-    first: ['我在州城的米行掌秤。一斗米多一把、少一把，我一掂就知道。', '秤桿子要是偏了，米行的招牌就別要了。評菜也一樣，我不會偏。'],
-    again: '米行的掌櫃說上回我評得公道，今天又放我出來一天。' },
+    first: ['我在州城的米行掌秤。一斗米多了一把還是少了一把，我拿起來就知道。', '秤要是偏了，米行的招牌就砸了。評菜也一樣，我不會偏心。'],
+    again: '米行的掌櫃說我上次評得很公道，今天又准我出來一天。' },
 };
 
 const Judge133 = {
@@ -1654,18 +1650,18 @@ const WORK147 = {
   // 一般的說法（沒有自己說法的夥伴、或抽到一般的時候）
   SAY: {
     arrive: ['客官請進！', '客官裡面請～', '幾位？這邊請！', '雲來客棧，裡面請！', '客官吃飯還是住店？', '外頭風大，快進來坐！'],
-    checkin: ['上房一間，樓梯在那邊～', '房間收拾好了，客官早點歇著。', '熱水等一下就送上去！', '鑰匙拿好，二樓左手邊。'],
+    checkin: ['上房一間，樓梯在那邊～', '房間收拾好了，客官早點休息。', '熱水等一下就送上去！', '鑰匙拿好，二樓左手邊。'],
     bye: ['多謝惠顧，客官慢走！', '慢走～下回再來！', '路上小心，常來坐坐！', '吃飽了嗎？下回再來喔！'],
     pickup: ['來哩～', '來了來了！', '菜來囉！', '借過借過～'],
-    serve: ['菜來囉，小心燙！', '客官請慢用～', '您的菜，齊了！', '熱騰騰的，趁熱吃！', '慢用，不夠再叫一聲！'],
-    cooked: ['出菜！', '這盤好了，端走！', '起鍋囉！', '下一道！', '香！快送過去！'],
+    serve: ['菜來囉，小心燙！', '客官請慢用～', '您點的菜都到齊了！', '熱騰騰的，趁熱吃！', '慢用，不夠再叫一聲！'],
+    cooked: ['出菜！', '這盤好了，端走！', '起鍋囉！', '下一道！', '好香，快送過去！'],
     cleaned: ['桌子擦好了！', '這桌可以坐人了～', '乾乾淨淨！', '收拾好了，下一桌！'],
   },
   OOPS_SAY: {
     burn: ['糟了，燒焦了！重做一盤！', '火太大了，再來一次。', '咳咳，這盤不能端出去。', '鍋底都黑了！重來重來！'],
     break: ['哎呀！盤子……', '對、對不起！馬上重做一份！', '手一滑……', '啪啦。完了。'],
     desk: ['咦？這帳不對啊……', '房號寫錯了，等等，我改一下！', '一間、兩間，咦？', '哎，找錯錢了，客官留步！'],
-    spill: ['哎，水桶翻了！', '得，地板更濕了。', '腳一絆，水全灑了。'],
+    spill: ['哎，水桶翻了！', '這下地板更濕了。', '腳絆了一下，水全灑了！'],
   },
   TIRED: ['累得手都在抖……', '眼皮好重……', '腿好痠，腳一軟就……', '今天真撐不住了……'],
 };
@@ -1813,16 +1809,16 @@ if (typeof window !== 'undefined') window.Work147 = Work147;
 //  ・台詞裡不寫「你」（女主角時「你」會自動變「妳」，可是這些話是對客人說的）；跑堂收桌子時說的話照舊用一般的
 const JOB150 = {
   player: {
-    cook:    { a: 'sniff', say: ['起鍋！這盤照叔父的方子做的。', '出菜，下一張單子！', '這道菜，雲來的招牌。'], oops: ['火候差一口氣，重來。', '這盤端出去要砸招牌，重做！'], re: 'head', em: 'sweat' },
-    waiter:  { a: 'tray', say: ['菜來了，趁熱動筷子！', '慢用，有事叫一聲。'], pickup: ['來了，這桌的菜我端！', '借過一下，熱菜來了！'], oops: ['掌櫃自己摔盤子，這臉丟大了。', '沒事沒事，馬上再端一份！'], re: 'bow', em: 'bang' },
-    desk:    { a: 'tally', arrive: ['客官請進，今天有好菜！', '雲來客棧，裡面請！'], checkin: ['上房一間，熱水等一下送上去。'], bye: ['多謝惠顧，路上小心！'], oops: ['咦，這筆帳怎麼湊不攏……', '算盤撥錯一顆珠子，得，賠吧。'], re: 'freeze', em: 'q' },
-    cleaner: { a: 'twirl', say: ['桌子擦好了，客官這邊坐！', '自家的桌子，擦著就是順手。'], oops: ['水桶怎麼自己倒了？', '地上更濕了，得先拖乾。'], re: 'shrug', em: 'sweat' },
-    tired: ['客人怎麼沒完沒了……', '撐著，打烊再睡……'],
+    cook:    { a: 'sniff', say: ['起鍋！這盤照叔父的方子做的。', '出菜，下一張單子！', '這道可是雲來的招牌菜！'], oops: ['火候還差一點，重來。', '這盤端出去要砸招牌，重做！'], re: 'head', em: 'sweat' },
+    waiter:  { a: 'tray', say: ['菜來了，趁熱吃！', '慢用，有事叫一聲。'], pickup: ['來了，這桌的菜我端！', '借過一下，熱菜來了！'], oops: ['掌櫃自己摔盤子，這臉丟大了。', '沒事沒事，馬上再端一份！'], re: 'bow', em: 'bang' },
+    desk:    { a: 'tally', arrive: ['客官請進，今天有好菜！', '雲來客棧，裡面請！'], checkin: ['上房一間，熱水等一下送上去。'], bye: ['多謝惠顧，路上小心！'], oops: ['咦，這筆帳怎麼對不起來……', '算盤撥錯一顆珠子，這下得賠錢了。'], re: 'freeze', em: 'q' },
+    cleaner: { a: 'twirl', say: ['桌子擦好了，客官這邊坐！', '自己家的桌子，擦起來就是順手。'], oops: ['水桶怎麼自己倒了？', '地上更濕了，得先拖乾。'], re: 'shrug', em: 'sweat' },
+    tired: ['今天的客人怎麼這麼多……', '撐著點，打烊了再睡……'],
   },
   lian: {
     cook:    { a: 'sniff', say: ['出菜囉，小心燙手。', '這鍋火候剛好喔！', '好了，趁熱送過去吧。'], oops: ['哎呀，阿蓮怎麼把它燒焦了……', '鍋太熱了，重做一盤！'], re: 'cover', em: 'sweat' },
     waiter:  { a: 'hum', say: ['慢慢吃，不夠再叫阿蓮呀。', '剛起鍋的湯，小心燙喔。'], pickup: ['來了來了，這盤阿蓮端過去！', '湯是滿的，阿蓮慢慢走。'], oops: ['對不起對不起！阿蓮再端一份來！', '阿蓮平常只拿鍋鏟的……'], re: 'bow', em: 'bang' },
-    desk:    { a: 'wave', arrive: ['客官請進，外頭冷吧？', '客官想吃什麼，阿蓮都做得出來喔。'], checkin: ['被子今天剛曬過，香香的。'], bye: ['有吃飽嗎？下回再來呀！'], oops: ['咦？阿蓮惦著鍋裡的菜，數岔了……', '哎，錢找錯了，阿蓮自己貼。'], re: 'head', em: 'q' },
+    desk:    { a: 'wave', arrive: ['客官請進，外頭{季:風大|很熱|風大|很冷}吧？', '客官想吃什麼，阿蓮都做得出來喔。'], checkin: ['被子今天剛曬過，香香的。'], bye: ['有吃飽嗎？下回再來呀！'], oops: ['咦？阿蓮想著鍋裡的菜，數錯了……', '哎呀，錢找錯了，阿蓮自己賠。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦乾淨囉。', '桌縫裡的飯粒也要摳乾淨。'], oops: ['水灑了一地，阿蓮去拿拖把。', '哎呀，鞋底一滑……'], re: 'kneel', em: 'sweat' },
     tired: ['阿蓮的手抬不起來了……', '好睏喔，鍋鏟都快拿不住了……'],
   },
@@ -1830,14 +1826,14 @@ const JOB150 = {
     cook:    { a: 'thumb', say: ['出菜！火候穩穩的！', '起鍋！這一手俐落吧？'], oops: ['這火怎麼收都收不住！', '燒焦了！再來一次，這次一定成！'], re: 'stomp', em: 'anger' },
     waiter:  { a: 'tray', say: ['來哩～一滴湯都沒灑！', '熱菜到，看我的身手！'], pickup: ['來哩～看我的身手！', '借過借過，熱菜來了！'], oops: ['師父說手要穩……對不起！', '腳太快，盤子沒跟上！'], re: 'head', em: 'sweat' },
     desk:    { a: 'salute', arrive: ['客官請進！要不要看我舞劍……啊不是，裡面請！'], checkin: ['樓上我天天巡，賊都不敢來！'], bye: ['慢走！路上遇到壞人，回來喊我！'], oops: ['這算盤珠子，怎麼撥都不聽話……', '數目又不對了，我再算一遍！'], re: 'slump', em: 'swirl' },
-    cleaner: { a: 'twirl', say: ['擦桌子練的也是腕力！', '一招橫掃千軍，桌面乾淨了！'], oops: ['用力過頭，水桶飛出去了！', '糟，這一招收慢了！'], re: 'jump', em: 'bang' },
+    cleaner: { a: 'twirl', say: ['擦桌子練的也是腕力！', '一招橫掃千軍，桌面乾淨了！'], oops: ['用力過頭，水桶飛出去了！', '糟糕，這一招收得太慢了！'], re: 'jump', em: 'bang' },
     tired: ['練一整天的劍，也沒這麼累……', '師父，徒兒今天快不行了……'],
   },
   mo: {
-    cook:    { a: 'think', say: ['這一盤值得題首詩。', '書上說的火候，在下今日總算見識了。'], oops: ['書上沒寫鍋會冒黑煙……', '在下一時分神，炒成了焦墨。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'think', say: ['這一盤值得題首詩。', '書上說的火候，在下今日總算見識了。'], oops: ['書上沒寫鍋會冒黑煙……', '在下一時分神，把菜炒成墨色了。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'salute', say: ['佳餚到了，請慢用。', '客官請，這道菜有個好名字。'], pickup: ['在下這就送過去。', '借過，菜湯燙手。'], oops: ['失禮，失禮。在下重端一份。', '慚愧，這雙手只拿得動筆。'], re: 'bow', em: 'sweat' },
-    desk:    { a: 'abacus', arrive: ['客官請進，小店蓬蓽生輝。'], checkin: ['上房一間，推窗便見月。'], bye: ['客官慢走，有緣再會。'], oops: ['奇怪，在下記帳從來不錯的……', '差了五文，在下對了三遍，還是差五文。'], re: 'head', em: 'q' },
-    cleaner: { a: 'tally', say: ['桌面乾淨了，可以鋪紙寫字了。', '擦一張記一筆，這是第十一張。'], oops: ['水桶倒了，跟在下的科考一樣。', '在下連桶水都扶不住。'], re: 'slump', em: 'gloom' },
+    desk:    { a: 'abacus', arrive: ['客官請進，小店蓬蓽生輝。'], checkin: ['上房一間，晚上推開窗就看得到月亮。'], bye: ['客官慢走，有緣再會。'], oops: ['奇怪，在下記帳從來不會錯的……', '差了五文，在下對了三遍，還是差五文。'], re: 'head', em: 'q' },
+    cleaner: { a: 'tally', say: ['桌面乾淨了，可以鋪紙寫字了。', '擦一張記一筆，這是第十一張。'], oops: ['水桶倒了，跟在下的科考一樣。', '在下連一桶水都扶不住。'], re: 'slump', em: 'gloom' },
     tired: ['在下連筆都拿不動了……', '這盤子怎麼有兩個……'],
   },
   miao: {
@@ -1845,32 +1841,32 @@ const JOB150 = {
     waiter:  { a: 'spin', say: ['菜來囉～廚房剛做好的，香香的喔！', '吶吶，這盤青菜早上還在土裡喔！'], pickup: ['來囉～這盤好香！', '吶吶，讓一下，菜要過去了！'], oops: ['它自己跳下去的啦！', '盤子碎掉了，我會賠的……'], re: 'cover', em: 'tear' },
     desk:    { a: 'wave', arrive: ['歡迎光臨喔～', '客官好～今天後院的菜長得好好！'], checkin: ['房間在樓上，窗台有青苗放的小盆栽喔。'], bye: ['下次再來玩喔～'], oops: ['數字好多，數到一半忘記了……', '咦，錢怎麼變少了？'], re: 'head', em: 'swirl' },
     cleaner: { a: 'hop', say: ['亮晶晶的！', '擦好囉，桌子說它好舒服～'], oops: ['水全灑出來了！地板說它喝不完……', '哇啊，滑倒了！'], re: 'kneel', em: 'tear' },
-    tired: ['好睏……想回土裡睡覺……', '葉子都蔫了……'],
+    tired: ['好睏……想回土裡睡覺……', '我的葉子都垂下來了……'],
   },
   shan: {
-    cook:    { a: 'flex', say: ['出菜！分量俺給足了！', '端走！夠走一趟鏢吃的。'], oops: ['俺這手拿刀還行，拿鍋鏟嘛……', '燒黑了！俺重來，這回火小一點。'], re: 'head', em: 'sweat' },
-    waiter:  { a: 'salute', say: ['菜來了，俺端得穩當！', '客官慢用，俺就在旁邊。'], pickup: ['來了，俺端得穩。', '讓一讓，俺過去了。'], oops: ['這盤子也太不經捏了。', '哎呀，俺賠！俺賠！'], re: 'bow', em: 'bang' },
-    desk:    { a: 'scan', arrive: ['客官裡面請，俺給您帶位！'], checkin: ['行李俺幫您扛上去！'], bye: ['慢走！夜路黑，俺送您到街口。'], oops: ['這帳本上的字，俺瞅著都一個樣……', '俺把客官的房錢收了兩回，得追上去還！'], re: 'freeze', em: 'q' },
+    cook:    { a: 'flex', say: ['出菜！分量俺給足了！', '端走！這一鍋，夠一整隊鏢師吃！'], oops: ['俺這手拿刀還行，拿鍋鏟嘛……', '燒黑了！俺重來，這回火小一點。'], re: 'head', em: 'sweat' },
+    waiter:  { a: 'salute', say: ['菜來了，俺端得穩當！', '客官慢用，俺就在旁邊。'], pickup: ['來了，俺端得穩。', '讓一讓，俺過去了。'], oops: ['這盤子怎麼一捏就碎了。', '哎呀，俺賠！俺賠！'], re: 'bow', em: 'bang' },
+    desk:    { a: 'scan', arrive: ['客官裡面請，俺給您帶位！'], checkin: ['行李俺幫您扛上去！'], bye: ['慢走！夜路黑，俺送您到街口。'], oops: ['這帳本上的字，俺看起來都長一個樣……', '俺把客官的房錢收了兩次，要趕快追上去還！'], re: 'freeze', em: 'q' },
     cleaner: { a: 'twirl', say: ['一抹就乾淨，俺力氣多的是！', '桌子擦好了，坐！'], oops: ['水桶太輕，俺一提就飛了！', '地上全是水，俺來拖。'], re: 'shrug', em: 'sweat' },
     tired: ['走鏢都沒這麼累。罷了，撐著。', '俺這把老骨頭……'],
   },
   jiu: {
     cook:    { a: 'foxfire', say: ['呵呵，狐火燒出來的菜，別處吃不到喔。', '起鍋～這道奴家可是使了真本事。'], oops: ['哎呀，火大了點。就當是炭烤吧？', '咳，這盤奴家自己吃，再做一盤。'], re: 'shrug', em: 'sweat' },
-    waiter:  { a: 'spin', say: ['慢用～別吃太急喔。', '客官的菜來了，九娘親手端的呢。'], pickup: ['來了來了～別催呀。', '呵，菜要涼了，奴家這就送去。'], oops: ['呵呵，剛剛那個就當沒看到吧。', '哎喲，這盤子自己長了腿。'], re: 'cover', em: 'dots' },
-    desk:    { a: 'fan', arrive: ['呵呵，客官來得正好。'], checkin: ['樓上清靜，客官一覺睡到天亮吧。'], bye: ['客官慢走，下回記得帶酒來。'], oops: ['好久沒算過帳，手生。', '呵，那位客官生得好看，看著看著就忘了收錢。'], re: 'head', em: 'q' },
+    waiter:  { a: 'spin', say: ['慢用～別吃太急喔。', '客官的菜來了，九娘親手端的呢。'], pickup: ['來了來了～別催呀。', '呵，菜要涼了，奴家這就送去。'], oops: ['呵呵，剛剛那個就當沒看到吧。', '哎喲，這盤子自己長腳跑了。'], re: 'cover', em: 'dots' },
+    desk:    { a: 'fan', arrive: ['呵呵，客官來得正好。'], checkin: ['樓上清靜，客官一覺睡到天亮吧。'], bye: ['客官慢走，下回記得帶酒來。'], oops: ['好久沒算帳，奴家手都生了。', '呵，那位客官生得好看，看著看著就忘了收錢。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦好了～尾巴掃一掃也挺好用的。', '乾乾淨淨，客官請坐。'], oops: ['哎，水桶被尾巴掃倒了。', '地上濕了一片。奴家可不拖地喔。'], re: 'stomp', em: 'anger' },
     tired: ['呵，今天的客人，比狐狸還難纏。', '尾巴都拖在地上了……'],
   },
   tie: {
     cook:    { a: 'thumb', say: ['出菜！這火夠旺吧！', '起鍋！早一點晚一點都不行！'], oops: ['火太旺了，這鍋跟煉廢的鐵一樣！', '燒焦了！沒事，我重來！'], re: 'stomp', em: 'anger' },
-    waiter:  { a: 'hop', say: ['來了來了！燙的！', '菜到！我跑著來的！'], pickup: ['來了來了！', '菜好了？我來！'], oops: ['哎呀，力氣使大了！', '捏碎了！我還以為是鐵盤子……'], re: 'head', em: 'sweat' },
+    waiter:  { a: 'hop', say: ['來了來了！燙的！', '菜到！我跑著來的！'], pickup: ['來了來了！', '菜好了？我來！'], oops: ['哎呀，太用力了！', '捏碎了！我還以為是鐵盤子……'], re: 'head', em: 'sweat' },
     desk:    { a: 'tally', arrive: ['客官請進！'], checkin: ['門閂是我打的，晚上鎖好就放心睡。'], bye: ['慢走！刀鈍了記得拿來磨！'], oops: ['算得我頭都大了……', '錢數錯了！我只會數錘子……'], re: 'slump', em: 'swirl' },
     cleaner: { a: 'flex', say: ['擦好了！亮得能照人！', '再擦兩下，還能更亮！'], oops: ['水桶的提把，被我拔斷了……', '力氣太大，水全潑出去了！'], re: 'cover', em: 'bang' },
-    tired: ['手痠得掄不動鎚子了……', '眼皮打架了……'],
+    tired: ['手痠得掄不動錘子了……', '眼皮一直在打架……'],
   },
   xuan: {
     cook:    { a: 'think', say: ['出菜！貧道掐指一算，大吉！', '起鍋！跟煉丹差不多嘛。'], oops: ['這……一定是有妖氣作祟！', '丹爐都炸過好幾次，焦個鍋算什麼……'], re: 'jump', em: 'bang' },
-    waiter:  { a: 'hop', say: ['菜來了，貧道保證上面沒畫符。', '福生無量，客官請慢用。'], pickup: ['菜好了？貧道這就送去。', '讓讓，貧道端菜，不畫符。'], oops: ['無量天尊……盤子破了。', '貧道的步法還要再練……'], re: 'bow', em: 'sweat' },
+    waiter:  { a: 'hop', say: ['菜來了，貧道保證上面沒畫符。', '福生無量，客官請慢用。'], pickup: ['菜好了？貧道這就送去。', '借過，貧道只端菜，不畫符。'], oops: ['無量天尊……盤子破了。', '貧道的步法還要再練……'], re: 'bow', em: 'sweat' },
     desk:    { a: 'tally', arrive: ['福生無量，客官請進！'], checkin: ['房門上貼了鎮宅符，客官放心睡。'], bye: ['慢走，貧道替客官唸段平安咒。'], oops: ['怪了，這帳本是不是中了迷魂咒？', '貧道算命都比算帳準。'], re: 'head', em: 'swirl' },
     cleaner: { a: 'fu', say: ['桌面乾淨了，邪氣全消。', '擦一遍，再貼一道清淨符。'], oops: ['水桶是被陰風吹倒的！', '拿桃木劍當拖把，師父知道了可不得了……'], re: 'freeze', em: 'gloom' },
     tired: ['貧道的元氣快用光了……', '無量天尊，腿軟了……'],
@@ -1887,27 +1883,27 @@ const JOB150 = {
     waiter:  { a: 'scan', say: ['菜到了。慢用。', '客官的菜，一道不差。'], pickup: ['我去端。', '菜好了，我送過去。'], oops: ['盤子破了，我賠。', '是我手慢，不關客官的事。'], re: 'bow', em: 'dots' },
     desk:    { a: 'ruler', arrive: ['客官請進。報一下名字。'], checkin: ['房號記好了，夜裡有事敲櫃檯。'], bye: ['慢走，路上注意扒手。'], oops: ['帳不對，我查查是哪一筆。', '找給客官的錢，我當成證物收起來了。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦好了。不留痕跡。', '清理完畢，下一桌。'], oops: ['水桶倒了。現場我來收拾。', '地上滑，小心。'], re: 'kneel', em: 'dots' },
-    tired: ['蹲點三天三夜，都沒這麼累……', '……字都疊在一起了。'],
+    tired: ['埋伏三天三夜，都沒這麼累……', '……字都疊在一起了。'],
   },
   ruyan: {
     cook:    { a: 'thumb', say: ['出菜！欲知滋味如何，請客官親口嚐！', '光這盤菜就夠我說上一回書。'], oops: ['哎呀，這一回叫「火燒連鍋」！', '燒焦了！這段就當沒說過，重來！'], re: 'cover', em: 'bang' },
     waiter:  { a: 'spin', say: ['菜來了！客官且聽，這道菜大有來頭！', '慢用慢用，吃完再聽我說一段。'], pickup: ['來也！菜要上桌，書也要開講！', '借過借過，好戲要上場了！'], oops: ['啪！好一個「摔盤驚堂」……', '說書的手只拍醒木，哪會端盤子呀。'], re: 'shrug', em: 'sweat' },
-    desk:    { a: 'gavel', arrive: ['客官請進！今天說到緊要處，來得正好！'], checkin: ['樓上雅房一間，睡前還能聽我說一段。'], bye: ['客官慢走，欲知後事，明日請早！'], oops: ['帳算岔了。列位，當沒聽見。', '咦，這數目，前言不搭後語。'], re: 'head', em: 'swirl' },
+    desk:    { a: 'gavel', arrive: ['客官請進！今天正說到最精彩的地方！'], checkin: ['樓上雅房一間，睡前還能聽我說一段。'], bye: ['客官慢走，欲知後事，明日請早！'], oops: ['帳算錯了。各位，就當沒聽見！', '咦，這數目，前言不搭後語。'], re: 'head', em: 'swirl' },
     cleaner: { a: 'twirl', say: ['桌子擦好了，客官請上座！', '一擦、二抹、三收拾，乾淨！'], oops: ['水桶翻了，好一場「水漫金山」！', '地上一片汪洋……'], re: 'jump', em: 'sweat' },
     tired: ['嗓子說啞了……', '今天這一回，說不下去了……'],
   },
   aishan: {
     cook:    { a: 'spice', say: ['出菜！孜然多撒一把，兄弟！', '烤好囉！駱駝聞了都要回頭！'], oops: ['哎呀，烤過頭了！這火真兇！', '焦的這塊歸我，我愛吃！'], re: 'shrug', em: 'sweat' },
-    waiter:  { a: 'tray', say: ['兄弟，菜來了，大口吃！', '肉是剛烤的，配饢最好吃！'], pickup: ['來了兄弟！肉要趁熱！', '讓讓，烤肉來囉！'], oops: ['哎呀，盤子跟駱駝一樣，會跑！', '沒事沒事，我再端一份！'], re: 'jump', em: 'bang' },
+    waiter:  { a: 'tray', say: ['兄弟，菜來了，大口吃！', '肉是剛烤的，配饢最好吃！'], pickup: ['來了兄弟！肉要趁熱！', '借過借過，烤肉來囉！'], oops: ['哎呀，盤子跟駱駝一樣，會跑！', '沒事沒事，我再端一份！'], re: 'jump', em: 'bang' },
     desk:    { a: 'wave', arrive: ['歡迎歡迎！進來就是朋友！'], checkin: ['有床有被，還不漏沙子！'], bye: ['慢走，朋友！下次帶兄弟一起來！'], oops: ['咦，我的算盤只會算羊……', '多找了錢？就當交個朋友！'], re: 'head', em: 'q' },
     cleaner: { a: 'flex', say: ['擦好了！亮得晃眼！', '桌子乾淨了，兄弟坐！'], oops: ['水灑了！在沙漠這可是要命的！', '哎呀，可惜了這桶水……'], re: 'cover', em: 'bang' },
     tired: ['走三天沙漠也沒這麼累……', '兄弟，給我一碗茶……'],
   },
   yan: {
-    cook:    { a: 'sniff', say: ['出菜。火候剛好。', '起鍋。刀工還算整齊。'], oops: ['分心了。重來。', '多少年沒碰過鍋鏟，手生。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'sniff', say: ['出菜。火候剛好。', '起鍋。刀工還算整齊。'], oops: ['分心了。重來。', '好多年沒碰鍋鏟，手都生了。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'salute', say: ['菜到了。慢用。', '趁熱。'], pickup: ['我去。', '……讓一下。'], oops: ['盤子沒拿穩。我的錯。', '劍接得住，盤子接不住。'], re: 'kneel', em: 'dots' },
-    desk:    { a: 'cool', arrive: ['進來吧。'], checkin: ['樓上。夜裡別吵。'], bye: ['走好。'], oops: ['數錯了。……再數一次。', '……算盤珠子撥飛了一顆。我去撿。'], re: 'bow', em: 'dots' },
-    cleaner: { a: 'twirl', say: ['擦好了。', '一抹就乾淨。'], oops: ['水桶倒了。……擦吧。', '地濕，走路看腳下。'], re: 'shrug', em: 'dots' },
+    desk:    { a: 'cool', arrive: ['進來吧。'], checkin: ['房間在樓上。晚上別吵。'], bye: ['路上小心。'], oops: ['數錯了。……再數一次。', '……算盤珠子撥飛了一顆。我去撿。'], re: 'bow', em: 'dots' },
+    cleaner: { a: 'twirl', say: ['擦好了。', '一抹就乾淨。'], oops: ['水桶倒了。……我來擦。', '地上濕，走路小心。'], re: 'shrug', em: 'dots' },
     tired: ['……有點累。', '三百年都沒這麼累過。'],
   },
   xiefu: {
@@ -1919,62 +1915,62 @@ const JOB150 = {
   },
   lubu: {
     cook:    { a: 'halberd', say: ['出菜！吾的方天畫戟也能翻炒！', '起鍋！此菜天下無雙！'], oops: ['吾……吾只是火開得大了些！', '焦了？吾再戰一回！'], re: 'stomp', em: 'anger' },
-    waiter:  { a: 'flex', say: ['讓開讓開，吾送菜來了！', '客官！此菜由吾親送，還不快吃！'], pickup: ['讓開讓開，吾來送菜！', '菜呢？吾來取！'], oops: ['吾……吾只是輕輕一碰！', '這盤子不經打！吾再端一份來！'], re: 'head', em: 'sweat' },
+    waiter:  { a: 'flex', say: ['讓開讓開，吾送菜來了！', '客官！此菜由吾親送，還不快吃！'], pickup: ['讓開讓開，吾來送菜！', '菜呢？吾來取！'], oops: ['吾……吾只是輕輕一碰！', '這盤子太脆了！吾再端一份來！'], re: 'head', em: 'sweat' },
     desk:    { a: 'hips', arrive: ['客官請進！吾來帶位！'], checkin: ['樓上客房有吾守著，誰敢放肆！'], bye: ['慢走！下回再來，吾還在這裡！'], oops: ['這算盤比方天畫戟難使多了！', '吾撥了半天，只算出個「一」……'], re: 'freeze', em: 'swirl' },
     cleaner: { a: 'thumb', say: ['吾擦過的桌子，桌子都怕了！', '一張！兩張！還有誰！'], oops: ['桶子太小，吾一碰就翻了！', '水……水自己跑出來的！'], re: 'jump', em: 'bang' },
     tired: ['吾……吾還能再戰……', '端了一整天，吾的手麻了……'],
   },
   yaoguang: {
-    cook:    { a: 'think', say: ['出菜！我照著北斗的順序放調料。', '好了！原來煮好的菜會冒煙。'], oops: ['它變黑了……是我把它燒成夜空了嗎？', '火太大，菜滋滋地叫。'], re: 'freeze', em: 'q' },
+    cook:    { a: 'think', say: ['出菜！我照著北斗的順序放調料。', '好了！原來煮好的菜會冒煙。'], oops: ['它變黑了……是我把它燒成夜空了嗎？', '火太大了，菜一直滋滋叫。'], re: 'freeze', em: 'q' },
     waiter:  { a: 'spin', say: ['菜來了，請慢用！我學會說這句了。', '這盤是熱的喔，星宮裡沒有熱的。'], pickup: ['我來端！這次會好好用腳走。', '菜好了嗎？我送過去！'], oops: ['盤子碎了。人間的東西好容易壞。', '對不起，我還不太會用腳走路……'], re: 'cover', em: 'tear' },
-    desk:    { a: 'stars', arrive: ['客官請進！今晚的星星很亮喔。'], checkin: ['樓上的窗子看得到北斗，第六顆最亮。'], bye: ['慢走，路上有星星照著。'], oops: ['人間的數字會跑來跑去，抓不住……', '算盤的珠子被我排成北斗了，要重來嗎？'], re: 'head', em: 'swirl' },
+    desk:    { a: 'stars', arrive: ['客官請進！今晚的星星會很亮喔。'], checkin: ['樓上的窗子看得到北斗，第六顆最亮。'], bye: ['慢走，路上有星星照著。'], oops: ['人間的數字會跑來跑去，抓不住……', '算盤的珠子被我排成北斗了，要重來嗎？'], re: 'head', em: 'swirl' },
     cleaner: { a: 'hum', say: ['擦好了，跟星宮的地板一樣亮。', '桌子乾淨了，照得出燈籠呢。'], oops: ['水流到地上了，它要去哪裡？', '原來水桶會倒。記住了。'], re: 'kneel', em: 'dots' },
     tired: ['這就是「累」嗎……', '腳好重。星宮裡不用走路的……'],
   },
   baizhi: {
-    cook:    { a: 'pound', say: ['出菜。加了一味山藥，顧胃。', '起鍋。這道吃了，晚上睡得好。'], oops: ['焦了。這個傷胃，不能端出去。', '……差一口氣，整鍋都毀了。'], re: 'slump', em: 'dots' },
-    waiter:  { a: 'think', say: ['菜到了。慢慢嚼，別囫圇吞。', '這位客官臉色發黃，多喝兩口湯。'], pickup: ['我來端。', '菜好了，我送過去，順便看看客人的氣色。'], oops: ['手滑了。沒傷到人就好。', '先別動，地上有碎片。'], re: 'kneel', em: 'sweat' },
+    cook:    { a: 'pound', say: ['出菜。加了一味山藥，顧胃。', '起鍋。這道吃了，晚上睡得好。'], oops: ['焦了。這個傷胃，不能端出去。', '……火候差了一點，整鍋都毀了。'], re: 'slump', em: 'dots' },
+    waiter:  { a: 'think', say: ['菜到了。慢慢嚼，不要整塊吞。', '這位客官臉色發黃，多喝兩口湯。'], pickup: ['我來端。', '菜好了，我送過去，順便看看客人的氣色。'], oops: ['手滑了。沒傷到人就好。', '先別動，地上有碎片。'], re: 'kneel', em: 'sweat' },
     desk:    { a: 'tally', arrive: ['進來吧。哪裡不舒服可以說。'], checkin: ['房裡有熱水，泡個腳再睡。'], bye: ['慢走，記得少喝酒。'], oops: ['數錯了。抓藥我可從來沒錯過。', '我把房錢寫成藥方了。等我一下，重寫。'], re: 'freeze', em: 'q' },
-    cleaner: { a: 'twirl', say: ['擦乾淨了，省得有人吃壞肚子。', '熱水燙過了。'], oops: ['水桶倒了。誰都別過來。', '地滑。摔斷骨頭，接起來很疼的。'], re: 'shrug', em: 'sweat' },
+    cleaner: { a: 'twirl', say: ['擦乾淨了，省得有人吃壞肚子。', '桌子用熱水燙過了，很乾淨。'], oops: ['水桶倒了。誰都別過來。', '地滑，小心。摔斷骨頭，接起來很痛的。'], re: 'shrug', em: 'sweat' },
     tired: ['……我也該替自己把個脈了。', '有點累。喝碗湯就好。'],
   },
   moyu: {
-    cook:    { a: 'sniff', say: ['出菜。山裡打的，香。', '起鍋。肉烤得剛好。'], oops: ['火太大。跟山裡的火不一樣。', '焦了。再來一次。'], re: 'freeze', em: 'sweat' },
+    cook:    { a: 'sniff', say: ['出菜。山裡打來的，很香。', '起鍋。肉烤得剛好。'], oops: ['火太大。跟山裡的火不一樣。', '焦了。再來一次。'], re: 'freeze', em: 'sweat' },
     waiter:  { a: 'scan', say: ['菜到了。', '慢用。'], pickup: ['……我去。', '菜好了。'], oops: ['盤子沒拿穩。', '在山裡沒端過盤子。'], re: 'shrug', em: 'dots' },
-    desk:    { a: 'tally', arrive: ['……請進。'], checkin: ['樓上。窗子朝山。'], bye: ['慢走，天黑別走山路。'], oops: ['數目不對。', '我只會數腳印，不會數錢。'], re: 'head', em: 'q' },
-    cleaner: { a: 'twirl', say: ['擦好了。', '順著紋路擦。'], oops: ['水桶倒了。', '我來收拾。'], re: 'kneel', em: 'dots' },
+    desk:    { a: 'tally', arrive: ['……請進。'], checkin: ['房間在樓上，窗子對著山。'], bye: ['慢走，天黑別走山路。'], oops: ['數目不對。', '我只會數腳印，不會數錢。'], re: 'head', em: 'q' },
+    cleaner: { a: 'twirl', say: ['擦好了。', '順著木紋擦，比較亮。'], oops: ['水桶倒了。', '我來收拾。'], re: 'kneel', em: 'dots' },
     tired: ['……累了。', '追一整天的獵物，也沒這麼累。'],
   },
   aniu: {
     cook:    { a: 'gobble', say: ['出菜！俺先替客官試過了，好吃！', '起鍋！俺一個人就吃得下三碗。'], oops: ['燒黑了！俺光顧著聞香……', '碼頭的爐子，火都燒這麼大的呀……'], re: 'head', em: 'sweat' },
-    waiter:  { a: 'flex', say: ['菜來了！俺一次端八碗都不灑！', '客官，菜到了，趁熱吃！'], pickup: ['俺來端！', '菜好了？俺一次端兩盤！'], oops: ['碗這麼小，俺不敢使勁……', '碎了！俺賠！扣俺的工錢吧！'], re: 'bow', em: 'bang' },
+    waiter:  { a: 'flex', say: ['菜來了！俺一次端八碗都不灑！', '客官，菜到了，趁熱吃！'], pickup: ['俺來端！', '菜好了？俺一次端兩盤！'], oops: ['碗這麼小，俺都不敢用力……', '碎了！俺賠！扣俺的工錢吧！'], re: 'bow', em: 'bang' },
     desk:    { a: 'wave', arrive: ['客官請進！行李俺來扛！'], checkin: ['行李扛上去了，客官空手上樓就行。'], bye: ['慢走！要扛東西再叫俺！'], oops: ['俺數到三就亂了……', '錢少了？俺、俺再數一次。'], re: 'freeze', em: 'swirl' },
-    cleaner: { a: 'hop', say: ['擦好了！一口氣擦三張！', '俺擦得乾乾淨淨！'], oops: ['水桶太輕，俺一甩，沒了！', '哎呀，水全灑了，俺來拖！'], re: 'jump', em: 'sweat' },
+    cleaner: { a: 'hop', say: ['擦好了！一口氣擦三張！', '俺擦得乾乾淨淨！'], oops: ['水桶太輕，俺一甩，整桶飛出去了！', '哎呀，水全灑了，俺來拖！'], re: 'jump', em: 'sweat' },
     tired: ['俺餓得沒力氣了……', '扛米袋都沒這麼累……'],
   },
   sunpo: {
     cook:    { a: 'brew', say: ['出菜囉，婆婆熬的湯，喝了暖胃。', '慢火燉出來的，急不得。'], oops: ['老嘍老嘍，火沒看住……', '焦了，婆婆再燉一鍋。'], re: 'slump', em: 'sweat' },
-    waiter:  { a: 'fan', say: ['菜來囉，慢慢吃，別噎著喲。', '趁熱吃，涼了就不香了。'], pickup: ['來囉，婆婆來端。', '慢點慢點，老婆子走不快。'], oops: ['哎喲，手一抖，沒嘍。', '碎碎平安，碎碎平安。'], re: 'cover', em: 'bang' },
+    waiter:  { a: 'fan', say: ['菜來囉，慢慢吃，別噎著喲。', '趁熱吃，涼了就不香了。'], pickup: ['來囉，婆婆來端。', '慢點慢點，老婆子走不快。'], oops: ['哎喲，手一抖，盤子就掉嘍。', '碎碎平安，碎碎平安。'], re: 'cover', em: 'bang' },
     desk:    { a: 'tally', arrive: ['客官進來歇歇腳，先喝碗茶。'], checkin: ['被子婆婆曬過了，暖和得很。'], bye: ['路上小心，有空再來喝茶。'], oops: ['老眼昏花，看錯數目嘍。', '哎呀，那位是來問路的，婆婆收人家錢做什麼喲。'], re: 'head', em: 'dots' },
-    cleaner: { a: 'hum', say: ['擦好囉，乾乾淨淨才好待客。', '擦亮堂了，看著就舒坦。'], oops: ['水桶打翻嘍，婆婆慢慢收。', '哎喲，這腰……'], re: 'kneel', em: 'sweat' },
+    cleaner: { a: 'hum', say: ['擦好囉，乾乾淨淨才好待客。', '桌子擦亮了，看了心情也好。'], oops: ['水桶打翻嘍，婆婆慢慢收。', '哎喲，這腰……'], re: 'kneel', em: 'sweat' },
     tired: ['哎喲，這把老骨頭……', '老婆子坐下來歇歇……'],
   },
   haire: {
-    cook:    { a: 'sniff', say: ['出菜。魚說這樣煮剛好。', '好了。湯很清，看得到底。'], oops: ['焦了。以前也焦過一次，我記得。', '一沒看住火就漲上來了。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'sniff', say: ['出菜。魚說這樣煮剛好。', '好了。湯很清，看得到底。'], oops: ['焦了。以前也焦過一次，我記得。', '沒顧好，火一下子就漲上來了。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'hum', say: ['菜來了。慢慢吃。', '這道湯是海邊的做法。'], pickup: ['我去端。', '菜好了，我送過去。'], oops: ['盤子碎了。一共七片，我來撿。', '我會記得下次走慢一點。'], re: 'kneel', em: 'dots' },
-    desk:    { a: 'lantern', arrive: ['進來吧。外面黑，這裡有燈。'], checkin: ['樓上的燈我點好了。'], bye: ['慢走。認得回來的路就好。'], oops: ['我記得很多事，就是不記得數字。', '我一直在看門口的燈，忘了收錢。'], re: 'head', em: 'q' },
+    desk:    { a: 'lantern', arrive: ['進來吧。外面黑，這裡有燈。'], checkin: ['樓上的燈我點好了。'], bye: ['慢走。認得回來的路就好。'], oops: ['我數東西一向很準，今天卻數錯了。', '我一直在看門口的燈，忘了收錢。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦好了。', '桌面亮了，照得出燈。'], oops: ['水灑了……像漲潮。', '我去拿布。'], re: 'shrug', em: 'dots' },
     tired: ['……有點累。很久以前也這樣累過。', '眼皮好重……'],
   },
   mohui: {
-    cook:    { a: 'think', say: ['出菜。跟昨天那盤不一樣，比較好。', '起鍋。是今天的火候。'], oops: ['焦了。鏡子裡照不出這種事。', '這盤留著，給明天的我記取教訓。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'think', say: ['出菜。跟昨天那盤不一樣，比較好。', '起鍋。今天的火候剛好。'], oops: ['焦了。鏡子裡照不出這種事。', '這盤留著，提醒明天的我小心一點。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'salute', say: ['菜到了，請慢用。', '這道菜現在吃最好。'], pickup: ['我去端。', '菜好了。現在送剛好。'], oops: ['碎了。……碎了就回不去了。', '我再端一份，這次會不一樣。'], re: 'slump', em: 'gloom' },
-    desk:    { a: 'mirror', arrive: ['歡迎。往前走，裡面有位子。'], checkin: ['房間在樓上。鏡子我擦過了。'], bye: ['慢走，明天見。'], oops: ['帳算錯了。鏡子照不出來。', '收進來跟找出去，我看成反的了。'], re: 'head', em: 'q' },
+    desk:    { a: 'mirror', arrive: ['歡迎。往前走，裡面有位子。'], checkin: ['房間在樓上。鏡子我擦過了。'], bye: ['慢走，明天見。'], oops: ['帳算錯了。鏡子照不出來。', '收的錢跟找的錢，我看反了。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦好了。桌面照得出人影。', '乾淨了。'], oops: ['水桶倒了。地上全是影子……', '地上多了一面很大的鏡子。'], re: 'kneel', em: 'dots' },
     tired: ['累了……明天會好一點。', '鏡子裡那一位，臉色不好。'],
   },
   tiangu: {
-    cook:    { a: 'stir', say: ['出菜！甜不甜？甜就對了！', '好囉！糖分三次下，甜才是活的。'], oops: ['糖燒焦了！變苦的了！', '哎呀，糖水鋪的老招牌砸了！'], re: 'cover', em: 'bang' },
+    cook:    { a: 'stir', say: ['出菜！甜不甜？甜就對了！', '好囉！糖分三次放，才不會死甜。'], oops: ['糖燒焦了！變苦的了！', '哎呀，糖水鋪的老招牌砸了！'], re: 'cover', em: 'bang' },
     waiter:  { a: 'hop', say: ['菜來囉！吃完還有糖水喔！', '趁熱吃，不夠甜再跟我說！'], pickup: ['來囉！讓一讓！', '菜好了？我來端！'], oops: ['哎呀！碗飛出去了！', '沒事沒事，本姑娘再盛一碗！'], re: 'jump', em: 'sweat' },
     desk:    { a: 'wave', arrive: ['裡面請！先來碗糖水嗎？'], checkin: ['房裡放了一碟糖，睡前只准吃一顆喔。'], bye: ['慢走！嘴巴甜甜的回家！'], oops: ['算錯了？我只會算糖要幾錢嘛。', '糟糕，我把糖當成銅錢找出去了！客官還說謝謝！'], re: 'shrug', em: 'sweat' },
     cleaner: { a: 'hum', say: ['擦好囉，一點黏黏的都沒有！', '乾淨！跟我的銅鍋一樣亮！'], oops: ['水灑了！還好不是糖水。', '腳底滑了一下……'], re: 'head', em: 'bang' },
@@ -1982,27 +1978,27 @@ const JOB150 = {
   },
   hailao: {
     cook:    { a: 'flex', say: ['出菜！老子在船上燒的，都沒這麼香！', '起鍋！吃的就是這口鮮！'], oops: ['呸，燒焦了！', '老子火開太猛了，重來！'], re: 'stomp', em: 'anger' },
-    waiter:  { a: 'tray', say: ['菜來了！大口吃，大口喝！', '客官請！這魚比東海的還鮮！'], pickup: ['來了！老子掌舵的手，端菜還能灑？', '讓開讓開！熱菜！'], oops: ['盤子落海囉！哈哈，不對，要賠的。', '這碗也太細了，老子一捏就沒！'], re: 'head', em: 'sweat' },
-    desk:    { a: 'salute', arrive: ['客官請進！上船！不對，進店！'], checkin: ['樓上的床不會晃，客官睡得穩！'], bye: ['慢走！一路順風！'], oops: ['海圖老子從沒看錯過，這帳本有鬼！', '這銅錢是老子的還是客官的？混在一塊了！'], re: 'shrug', em: 'bang' },
+    waiter:  { a: 'tray', say: ['菜來了！大口吃，大口喝！', '客官請！這魚比東海的還鮮！'], pickup: ['來了！老子掌舵的手，端菜還能灑？', '讓開讓開！熱菜！'], oops: ['盤子落海囉！哈哈，不對，要賠的。', '這碗也太薄了，老子一捏就破！'], re: 'head', em: 'sweat' },
+    desk:    { a: 'salute', arrive: ['客官請進！上船！不對，進店！'], checkin: ['樓上的床不會晃，客官睡得穩！'], bye: ['慢走！一路順風！'], oops: ['海圖老子從沒看錯過，這帳本有鬼！', '這銅錢是老子的還是客官的？全混在一起了！'], re: 'shrug', em: 'bang' },
     cleaner: { a: 'twirl', say: ['甲板擦好了！不對，是桌子！', '亮了！下一張！'], oops: ['水桶翻了！快，舀水！', '哈哈，就當是浪打上來了！'], re: 'jump', em: 'sweat' },
     tired: ['老子跑船三天不睡，也沒這麼累……', '老子從不暈船，今天暈地……'],
   },
   zhongwan: {
-    cook:    { a: 'tally', say: ['出菜。剛好一炷香的時間。', '起鍋。菜也是有時辰的。'], oops: ['焦了。時辰沒算準。', '我在想別的事，忘了看火。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'tally', say: ['出菜。剛好一炷香的時間。', '起鍋。煮菜也要看時辰。'], oops: ['焦了。時辰沒算準。', '我在想別的事，忘了看火。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'hum', say: ['菜到了，請慢用。', '趁熱。過了這個時辰就涼了。'], pickup: ['我去端。', '菜好了，趁熱送過去。'], oops: ['……好大聲。有沒有人被吵醒？', '對不起，我再端一份。'], re: 'slump', em: 'tear' },
-    desk:    { a: 'bell', arrive: ['請進。現在是好時辰。'], checkin: ['樓上。半夜我會小聲報更，不吵人。'], bye: ['慢走。明天記得再來。'], oops: ['數錯了。我只會數更次……', '我把現在的時辰，寫到房錢那一格了。'], re: 'head', em: 'q' },
+    desk:    { a: 'bell', arrive: ['請進。現在是好時辰。'], checkin: ['房間在樓上。半夜我會小聲報更，不吵人。'], bye: ['慢走。明天記得再來。'], oops: ['數錯了。我只會數更次……', '我把現在的時辰，寫到房錢那一格了。'], re: 'head', em: 'q' },
     cleaner: { a: 'twirl', say: ['擦好了。今天第九張。', '乾淨了。昨天的痕跡都沒了。'], oops: ['水桶倒了。……地上映著燈。', '我去拿布，等我一下。'], re: 'kneel', em: 'dots' },
     tired: ['今天好長……', '……眼睛睜不開了。'],
   },
   guqu: {
-    cook:    { a: 'hum', say: ['出菜。鍋鏟都在拍子上。', '起鍋，這一段收得乾淨。'], oops: ['焦了。這個音走調了。', '搶了半拍，焦了。'], re: 'freeze', em: 'dots' },
+    cook:    { a: 'hum', say: ['出菜。鍋鏟都在拍子上。', '起鍋，這一段收得乾淨。'], oops: ['焦了。這個音走調了。', '慢了半拍起鍋，就焦了。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'spin', say: ['菜到了，請慢用。', '腳步踩著拍子走，一滴都沒灑。'], pickup: ['鍋鏟停了，菜好了吧。我去端。', '我去端。'], oops: ['這一聲進得早了半拍。', '碎盤子的聲音，不在調上。'], re: 'head', em: 'sweat' },
     desk:    { a: 'pipa', arrive: ['歡迎，請進。'], checkin: ['樓上安靜，可以好好睡。'], bye: ['慢走，路上聽聽風聲。'], oops: ['算盤的聲音我聽得懂，數目我聽不懂……', '差五文。少的那個音在哪裡？'], re: 'shrug', em: 'q' },
-    cleaner: { a: 'twirl', say: ['擦好了。這塊抹布的聲音不錯。', '乾淨了，下一桌。'], oops: ['水桶倒了，這一聲好響。', '不在拍子上。'], re: 'jump', em: 'bang' },
+    cleaner: { a: 'twirl', say: ['擦好了。這塊抹布的聲音不錯。', '乾淨了，下一桌。'], oops: ['水桶倒了，這一聲好響。', '水桶倒得不在拍子上。'], re: 'jump', em: 'bang' },
     tired: ['耳朵裡全是碗盤的聲音……', '手指都麻了……'],
   },
   hongxiao: {
-    cook:    { a: 'hips', say: ['出菜！顛鍋也要顛得好看。', '起鍋！這一翻漂亮吧？'], oops: ['焦了。這鍋存心跟我作對！', '哼，重做就重做！'], re: 'stomp', em: 'anger' },
+    cook:    { a: 'hips', say: ['出菜！翻鍋也要翻得好看。', '起鍋！這一翻漂亮吧？'], oops: ['焦了。這鍋存心跟我作對！', '哼，重做就重做！'], re: 'stomp', em: 'anger' },
     waiter:  { a: 'ribbon', say: ['菜來了！看我一個轉身，一滴都不灑！', '慢用！我親自端的。'], pickup: ['菜好了？我來！', '讓開，我轉過去！'], oops: ['哎，盤子飛了！', '地板太滑！……好啦，是我轉太快。'], re: 'head', em: 'sweat' },
     desk:    { a: 'fan', arrive: ['來了？進來吧，今天有好看的。'], checkin: ['樓上的房間，窗子正對戲台。'], bye: ['慢走，下回來看我跳舞。'], oops: ['跳舞才不用數這麼多……', '少收了？誰叫那位客官一直誇我跳得好！'], re: 'shrug', em: 'anger' },
     cleaner: { a: 'spin', say: ['擦好了，連桌腳都擦了。', '一轉身，桌子就乾淨了！'], oops: ['水桶？被我的裙襬掃倒了。', '腳尖濕了。我最討厭濕鞋子。'], re: 'jump', em: 'bang' },
@@ -2018,8 +2014,8 @@ const JOB150 = {
   qiushui: {
     cook:    { a: 'sniff', say: ['出菜。魚很新鮮。', '好了。'], oops: ['焦了。……魚可惜了。', '火太大。'], re: 'freeze', em: 'dots' },
     waiter:  { a: 'tray', say: ['菜到了。', '趁熱吃。'], pickup: ['我去。', '……菜好了。'], oops: ['盤子滑了。', '我賠。'], re: 'kneel', em: 'dots' },
-    desk:    { a: 'tally', arrive: ['……請進。'], checkin: ['樓上。'], bye: ['慢走。明天會起風。'], oops: ['數錯了……', '我不會算錢，只會算魚。'], re: 'head', em: 'q' },
-    cleaner: { a: 'twirl', say: ['擦好了。', '一格一格擦。'], oops: ['水桶倒了。', '我去拿布。'], re: 'shrug', em: 'dots' },
+    desk:    { a: 'tally', arrive: ['……請進。'], checkin: ['房間在樓上。'], bye: ['慢走。明天會起風。'], oops: ['數錯了……', '我不會算錢，只會算魚。'], re: 'head', em: 'q' },
+    cleaner: { a: 'twirl', say: ['擦好了。', '跟補網一樣，一格一格慢慢擦。'], oops: ['水桶倒了。', '我去拿布。'], re: 'shrug', em: 'dots' },
     tired: ['……累了。', '想回船上睡一覺。'],
   },
   laohuai: {
@@ -2034,12 +2030,12 @@ const JOB150 = {
     waiter:  { a: 'palms', say: ['施主請用。', '慢慢吃，不急著趕路。'], pickup: ['貧僧去端。', '阿彌陀佛，菜好了。'], oops: ['阿彌陀佛，盤子破了。', '碎了，也是緣盡了。'], re: 'kneel', em: 'dots' },
     desk:    { a: 'beads', arrive: ['阿彌陀佛，施主請進。'], checkin: ['樓上清靜，施主好好歇息。'], bye: ['施主慢走，一路平安。'], oops: ['貧僧數念珠從不錯，數錢倒錯了。', '貧僧說了句隨喜就好，那位施主還真只放了一文。'], re: 'head', em: 'dots' },
     cleaner: { a: 'twirl', say: ['擦好了。掃地也是修行。', '擦好了，施主請坐。'], oops: ['水桶倒了，正好洗地。', '阿彌陀佛，貧僧再擦一遍。'], re: 'shrug', em: 'dots' },
-    tired: ['阿彌陀佛……貧僧有些乏了。', '打坐一整天，也沒這麼累。'],
+    tired: ['阿彌陀佛……貧僧有些累了。', '打坐一整天，也沒這麼累。'],
   },
   xueshou: {
     cook:    { a: 'taste', say: ['出菜！吃了忘不掉。字面上的意思。', '起鍋。這道菜在總壇，只有宗主吃得到。'], oops: ['焦了？本座從來沒失手過！', '誰都不准說出去。重做！'], re: 'stomp', em: 'anger' },
     waiter:  { a: 'salute', say: ['菜來了。吃，不准剩。', '本座端的菜，給本座吃乾淨。'], pickup: ['本座去端。', '菜呢？拿來，本座親自送。'], oops: ['盤子太脆。不是本座的錯。', '再端一份。不准笑。'], re: 'freeze', em: 'anger' },
-    desk:    { a: 'hips', arrive: ['進來。坐。'], checkin: ['樓上。夜裡不准吵。'], bye: ['走吧。下回再來。'], oops: ['算帳的是本座，錯的是算盤。', '少五文。本座補上，此事到此為止。'], re: 'shrug', em: 'anger' },
+    desk:    { a: 'hips', arrive: ['進來。坐。'], checkin: ['房間在樓上。晚上不准吵。'], bye: ['走吧。下回再來。'], oops: ['算帳的是本座，錯的是算盤。', '少五文。本座補上，此事到此為止。'], re: 'shrug', em: 'anger' },
     cleaner: { a: 'flex', say: ['擦好了。一塵不染。', '本座擦的桌子，誰敢弄髒。'], oops: ['水桶翻了。本座的手勁太大。', '哼，再提一桶來。'], re: 'kneel', em: 'anger' },
     tired: ['本座……才不會累。', '本座坐一下。誰都不准看。'],
   },
@@ -2355,11 +2351,11 @@ const Show157 = (function () {
   const XQ161 = ['p157_juggle', 'p161_plates', 'p161_throw', 'p161_balance'];
   // 台上的動作和台詞（台詞是對客人說的，不寫「你」）
   const PERF = {
-    ruyan: { a: 'p157_tale', b: 'fan', say: ['話說那天夜裡，祕境深處亮起了一雙眼睛——', '啪！欲知後事如何，且聽下回分解！', '這一段是咱們客棧的人親眼見的，我一個字都沒編！', '前頭那桌的大哥，筷子先放下！要緊的來了！'] },
-    hongxiao: { a: 'p157_dance', b: 'hips', say: ['看好了，這一轉只跳一次。', '哼，叫好就這點聲？飯白吃啦？', '鼓點跟上！……算了，我自己數拍子。', '等會兒紅裙轉起來，誰都不准眨眼。'] },
-    xiaoqi: { a: 'p157_juggle', b: 'hop', say: ['三個、四個……看好嘍，第五個碗要上去了！', '陸家班的頂碗功夫，獨此一家！', '哪位叫聲好，我再往上疊一層！', '哎、哎……穩住了！沒摔沒摔！'] },
-    guqu: { a: 'p157_pipa', b: 'salute', say: ['這一曲叫《暮歸》。各位吃各位的，我彈我的。', '哪一桌拿筷子敲碗？拍子挺準的。', '方才錯了一個音。不礙事，接著彈。', '聽見了嗎？方才那一段，是灶房的鍋鏟聲。'] },
-    haire: { a: 'p157_sing', b: 'wave', say: ['這是漁村的歌。船回來的晚上，家家都唱。', '浪靜了，風也停了。各位慢慢吃。', '燈亮著，出海的人才找得到回家的路。', '再唱一段吧。以前在燈塔上，我常唱這首。'] },
+    ruyan: { a: 'p157_tale', b: 'fan', say: ['話說那天夜裡，祕境深處亮起了一雙眼睛——', '啪！欲知後事如何，且聽下回分解！', '這一段是我們客棧的人親眼看見的，我一個字都沒編！', '前面那桌的大哥，筷子先放下！最精彩的要來了！'] },
+    hongxiao: { a: 'p157_dance', b: 'hips', say: ['看好了，這一轉只跳一次。', '哼，叫好就這麼小聲？飯都白吃了？', '鼓點跟上！……算了，我自己數拍子。', '等一下紅裙轉起來，誰都不准眨眼。'] },
+    xiaoqi: { a: 'p157_juggle', b: 'hop', say: ['三個、四個……看好嘍，第五個碗要上去了！', '陸家班的頂碗功夫，獨此一家！', '哪位客官叫聲好，我就再往上疊一層！', '哎、哎……穩住了！沒摔沒摔！'] },
+    guqu: { a: 'p157_pipa', b: 'salute', say: ['這一曲叫《暮歸》。各位吃各位的，我彈我的。', '有人拿筷子在敲碗，拍子還滿準的。', '剛才錯了一個音。沒關係，我接著彈。', '聽見了嗎？剛才那一段，是灶房的鍋鏟聲。'] },
+    haire: { a: 'p157_sing', b: 'wave', say: ['這是漁村的歌。船回來的晚上，家家戶戶都會唱。', '浪靜了，風也停了。各位慢慢吃。', '燈亮著，出海的人才找得到回家的路。', '再唱一段吧。以前在燈塔上，我常唱這首。'] },
   };
   for (const id in PERF) { JOB150[id] = JOB150[id] || {}; JOB150[id].perform = PERF[id]; }
   Job150.MAIN.perform = 'show';   // Job150.lines(w, 'show') 拿 perform.say
@@ -2498,7 +2494,7 @@ const Gather158 = {
       const t = on[i];
       if (!t) return `<button class="gt158-slot pick" data-act="gt160Pick" data-i="${i}" title="點一下挑選要帶的採集道具">＋ 空格</button>`;
       const d = TOOLS[t];
-      return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt160Pick" data-i="${i}" title="${U.esc(d.desc)}（點一下更換）">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>更換</i></button>`;
+      return `<button class="gt158-slot full tb${Tier.tool(t)}" data-act="gt160Pick" data-i="${i}" title="${U.esc(d.desc)}">${Gather158.icon(t, 24)}<span><b>${d.name}</b><small>${d.desc}</small></span><i>更換</i></button>`;
     }).join('');
     return `<div class="gt158"><h3>採集道具 <small>${on.length}/${n} 格</small></h3>
       <div class="gt158-slots n${n}">${slots}</div></div>`;   // v162：格子數（n1～n4）決定一排幾格，排得整齊
@@ -2533,7 +2529,7 @@ const Gather158 = {
     if (!Gather158.unlocked()) return '';
     const L = Gather158.forSale(1);
     if (!L.length) return '';
-    return `<h3 title="裝在「外出」頁，派出去採集的人都會帶著">採集用品</h3><div class="shop-list">${L.map(Gather158.item).join('')}</div>`;
+    return `<h3 title="裝在「外出」頁，派出去採集的人都會帶著">採集道具</h3><div class="shop-list">${L.map(Gather158.item).join('')}</div>`;
   },
   // v160：行商這一次帶來的良品採集道具（state.js 的 rollMarket 呼叫，存在 G.market.gt160）：一到兩件，照月份擺出來的才會帶
   merchantPick() {
@@ -2578,25 +2574,25 @@ const Duo160 = (function () {
   const ORDER = ['ruyan', 'hongxiao', 'xiaoqi', 'guqu', 'haire'];
   const DUO160 = {
     'ruyan+hongxiao': { name: '說到哪，舞到哪', act: '說書・伴舞', desc: '說到打鬥的地方，紅裙就轉起來：菜錢 +6%、小費 +10%', bill: 0.06, tip: 0.10, fx: [['ribbon', '#e04858']],
-      say: [['話說那位大俠拔劍一轉——紅綃姑娘，請！', '轉就轉。看好了，這一劍，三圈！'], ['各位客官，這一段打得精不精彩？', '精彩的是我這雙腳，說書的只管喊。']] },
+      say: [['話說那位大俠拔劍一轉——紅綃姑娘，請！', '轉就轉。看好了，這一劍我要轉三圈！'], ['各位客官，這一段打得精不精彩？', '精彩的是我這雙腳，說書的只負責喊。']] },
     'ruyan+xiaoqi': { name: '說唱帶把戲', act: '說書・雜耍', desc: '說一段、耍一段，客人笑得忘了催菜：菜錢 +5%、耐心 +10%', bill: 0.05, calm: 0.10, fx: [['bowl', '#f4f0e8']],
-      say: [['那妖怪一口氣吐出三團火——', '三團是吧？來，三個碗一起上去！'], ['小七，這一段不是說好要摔一個碗嗎？', '柳姊饒命，摔了要扣工錢的！']] },
+      say: [['那妖怪一口氣吐出三團火——', '三團是吧？來，三個碗一起上去！'], ['小七，這一段不是說好要摔一個碗嗎？', '如煙姊饒命，碗摔了是要扣工錢的！']] },
     'ruyan+guqu': { name: '彈詞', act: '琵琶說書', desc: '琵琶配說書，像大城裡的書場：菜錢 +6%，闊客常來', bill: 0.06, rich: 0.2, fx: [['notes', '#ffe890']],
-      say: [['顧先生，這一段要彈得急一點。', '好。這個快慢，夠不夠他們打？'], ['欲知後事如何——', '……且聽下一曲。']] },
+      say: [['顧先生，這一段要彈得急一點。', '好。這樣的快慢，夠不夠他們打？'], ['欲知後事如何——', '……且聽下一曲。']] },
     'ruyan+haire': { name: '海上奇譚', act: '說書・漁歌', desc: '說海上的故事，配一段漁歌：菜錢 +5%，想留宿的客人變多', bill: 0.05, stay: 0.10, fx: [['wave', '#7ac0f0']],
-      say: [['那一夜，海上起了大浪，船上的人只看得見一盞燈——', '那盞燈是我點的。'], ['海若姑娘，這一段是真的嗎？', '一半是真的。另一半柳姑娘說得比較好聽。']] },
-    'hongxiao+xiaoqi': { name: '班子重開鑼', act: '舞・雜耍', desc: '戲班散了，兩個人的戲沒散：小費 +12%、耐心 +8%、客人更滿意', tip: 0.12, calm: 0.08, sat: 3, fx: [['bowl', '#f4f0e8'], ['petal', '#f06878']],
-      say: [['小七，拍子跟上！', '跟著呢！紅綃姊轉一圈，我疊一個碗！'], ['從前在班子裡，也是這麼一搭一唱的。', '班子早散嘍，把戲可沒丟。各位，叫聲好吧！']] },
-    'hongxiao+guqu': { name: '霓裳羽衣', act: '琵琶伴舞', desc: '琵琶聲裡一團紅影：小費 +12%，闊客常來', tip: 0.12, rich: 0.15, fx: [['petal', '#f06878'], ['notes', '#9ad8ff']],
-      say: [['彈快點，我還沒轉夠。', '再快，琵琶弦要斷第二根了。'], ['這一曲叫什麼？', '還沒取名。等紅綃姑娘跳完再取。']] },
+      say: [['那一夜，海上起了大浪，船上的人只看得見一盞燈——', '那盞燈是我點的。'], ['海若姑娘，這一段是真的嗎？', '一半是真的，另一半是柳姑娘編的。']] },
+    'hongxiao+xiaoqi': { name: '班子重開鑼', act: '舞・雜耍', desc: '戲班雖然散了，兩個人還是一起演：小費 +12%、耐心 +8%、客人更滿意', tip: 0.12, calm: 0.08, sat: 3, fx: [['bowl', '#f4f0e8'], ['petal', '#f06878']],
+      say: [['小七，拍子跟上！', '跟上了！紅綃姊轉一圈，我就疊一個碗！'], ['以前在戲班子裡，我們也是這樣一搭一唱的。', '班子早就散了，把戲我們可沒忘。各位，叫聲好吧！']] },
+    'hongxiao+guqu': { name: '霓裳羽衣', act: '琵琶伴舞', desc: '琵琶彈得越快，紅裙就轉得越快：小費 +12%，闊客常來', tip: 0.12, rich: 0.15, fx: [['petal', '#f06878'], ['notes', '#9ad8ff']],
+      say: [['彈快一點，我還沒有轉夠。', '再快的話，琵琶弦就要斷第二根了。'], ['這一曲叫什麼？', '還沒有取名，等紅綃姑娘跳完再取。']] },
     'hongxiao+haire': { name: '浪裡紅裙', act: '漁歌伴舞', desc: '收網的歌配上紅裙：小費 +12%，住客心情變好', tip: 0.12, lodge: 3, fx: [['wave', '#7ac0f0'], ['ribbon', '#e04858']],
-      say: [['海若，唱一首能跳的。', '那就唱收網的。網收得快，腳步也得快。'], ['漁歌也能跳舞？', '能。船上的人收完網，就是這樣跳的。']] },
+      say: [['海若，唱一首可以跳舞的。', '那就唱收網的歌。網收得快，腳步也要快。'], ['漁歌也能跳舞？', '能。船上的人收完網，就是這樣跳的。']] },
     'xiaoqi+guqu': { name: '碗碗合拍', act: '琵琶・頂碗', desc: '一個碗一個音：耐心 +12%，闊客常來', calm: 0.12, rich: 0.12, fx: [['bowl', '#f4f0e8'], ['notes', '#ffe890']],
-      say: [['顧先生，彈慢一點，碗要掉了！', '慢不了，這一段就是這個拍子。'], ['一個碗一個音，各位聽得出來嗎？', '第三個碗，音準了。']] },
+      say: [['顧先生，彈慢一點，碗要掉了！', '不能再慢了，這一段就是這個拍子。'], ['一個碗一個音，各位聽得出來嗎？', '嗯，第三個碗的音很準。']] },
     'xiaoqi+haire': { name: '漁燈雜耍', act: '漁歌・拋碗', desc: '漁燈照著飛起來的碗：耐心 +10%，住客心情變好', calm: 0.10, lodge: 3, fx: [['glow', '#ffd070'], ['bowl', '#f4f0e8']],
-      say: [['海若姊，漁燈借我拋一下？', '不行。燈一熄，出海的人就靠不了岸了。'], ['碗疊得跟燈塔一樣高，算不算數？', '算。不過燈塔不會晃。']] },
+      say: [['海若姊，漁燈借我拋一下？', '不行。燈一熄掉，出海的人就回不了岸了。'], ['我把碗疊得跟燈塔一樣高，厲不厲害？', '厲害。不過燈塔不會這樣晃。']] },
     'guqu+haire': { name: '琴歌相和', act: '琵琶・漁歌', desc: '天上的琴配海上的歌：客人更滿意、住客心情變好，闊客常來', sat: 4, lodge: 4, rich: 0.1, fx: [['glow', '#bfe8ff'], ['notes', '#9ad8ff'], ['wave', '#7ac0f0']],
-      say: [['海若姑娘，這一段由妳起頭。', '好。浪聲先來，琵琶再跟上。'], ['天上沒有這樣的歌。', '這樣的琴海上也聽不到。各位慢慢吃。']] },
+      say: [['海若姑娘，這一段由妳起頭。', '好。浪聲先來，琵琶再跟上。'], ['我在天上沒有聽過這樣的歌。', '海上也聽不到這樣的琴聲。各位慢慢吃。']] },
   };
   const BASIC = { name: '雙人同台', act: '同台', desc: '兩個人輪流上場：耐心 +5%、客人更滿意', calm: 0.05, sat: 2, fx: [['glow', '#ffe890']], say: [] };
   const rank = (id) => { const i = ORDER.indexOf(id); return i < 0 ? 99 : i; };
@@ -2717,42 +2713,42 @@ if (typeof window !== 'undefined') window.Duo160 = Duo160;
 const SHOW162 = {
   rate: 0.02,
   by: {
-    ruyan: ['後來呢？那到底是誰的眼睛？', '這段我聽過了。你看，雞皮疙瘩還是起來了。', '光顧著聽，菜都涼了。', '她說是客棧的人親眼看見的，真的假的？', '醒木一拍，我筷子都嚇掉了。'],
-    hongxiao: ['好！再轉一圈！', '裙子這麼一轉，我眼都花了。', '這舞跳得，跑堂的都忘了上菜。', '我叫好小聲了點，她就瞪我。', '腳步快成那樣，怎麼一步都沒亂？'],
+    ruyan: ['後來呢？那到底是誰的眼睛？', '這段我聽過了。你看，雞皮疙瘩還是起來了。', '我聽得太入神，菜涼了都不知道。', '她說是客棧的人親眼看見的，真的假的？', '醒木一拍，我嚇得筷子都掉了。'],
+    hongxiao: ['好！再轉一圈！', '裙子這麼一轉，我眼都花了。', '這支舞太好看了，連跑堂的都忘了上菜。', '我叫好叫得太小聲，被她瞪了一眼。', '腳步快成那樣，怎麼一步都沒亂？'],
     xiaoqi: ['五個碗！還真疊上去了！', '別掉、別掉……好！', '飛刀那一下，我差點鑽到桌子底下。', '那盤子轉得比我家的磨盤還穩。', '小兄弟好身手，賞！'],
-    guqu: ['聽著這曲子，我連催菜都忘了。', '糟，我拿筷子敲碗，被他聽見了。', '彈得真好，我都不敢大聲嚼了。', '這一段是在下雨吧？', '這曲子叫什麼？回頭我也學學。'],
-    haire: ['一聽就是海邊的歌，有風有浪的。', '我家鄉也有人唱這種歌……', '你聽，整間店都不吵了。', '唉，我多久沒回家了？', '這嗓子比井水還乾淨。'],
+    guqu: ['聽著這曲子，我連催菜都忘了。', '糟糕，我拿筷子敲碗，被他聽見了。', '彈得真好，我都不敢大聲嚼了。', '這一段是在下雨吧？', '這首曲子叫什麼？我回去也想學。'],
+    haire: ['一聽就是海邊的歌，有風有浪的。', '我家鄉也有人唱這種歌……', '她一開口，整間店都不吵了。', '唉，我多久沒回家了？', '這歌聲聽起來，比井水還乾淨。'],
   },
-  any: ['好！', '吃個飯還有表演看，賺到了。', '邊吃邊看，這才叫下館子。'],
-  duo: ['兩個人一起上台，今天來對了！', '一搭一唱的，比戲班子還熱鬧。', '這兩位是一個師父教的吧？這麼合拍。'],
+  any: ['好！', '吃個飯還有表演看，賺到了。', '邊吃邊看，這頓飯吃得真過癮。'],
+  duo: ['兩個人一起上台，今天來對了！', '一搭一唱的，比戲班子還熱鬧。', '這兩位是同一個師父教的吧？默契真好。'],
   type: {
-    farmer: ['俺砍了一天柴，值了！', '好看！比村裡廟會還好看！'],
+    farmer: ['俺砍了一天的柴，看到這個就不累了！', '好看！比村裡廟會還好看！'],
     kid: ['哇！再一次！再一次！', '娘，我長大也要上台！'],
-    scholar: ['這一幕得寫下來。誰有筆？', '有飯有戲，風雅，風雅。'],
+    scholar: ['這一幕一定要寫下來。誰有筆可以借我？', '有飯有戲，風雅，風雅。'],
     wanderer: ['好！這一手江湖上也少見。', '喝酒配戲，痛快！'],
-    taoist: ['這口氣提得穩，怕是練過吐納。', '罪過，貧道念到哪一句了？'],
-    merchant: ['飯錢裡還包一場戲，值。', '這要是拉到京城去，一場得收多少錢？'],
+    taoist: ['這位的氣息很穩，應該練過吐納。', '罪過罪過，看得太入神，貧道念到哪一句了？'],
+    merchant: ['付一頓飯的錢還能看戲，划算！', '這要是到京城去演，一場能收多少錢啊？'],
     lady: ['好美呀，回去要說給姊妹們聽。', '早知道有表演，我就坐前頭了。'],
-    official: ['嗯，衙門裡擺宴也沒這麼熱鬧。', '方才誰喊本官？看入神了，沒聽見。'],
-    critic: ['吃飯還配表演，這家店懂得待客。', '戲好，菜也好。今天得多寫幾行。'],
-    immortal: ['人間的熱鬧啊，看幾回都不膩。', '這一段老夫從前也見過。'],
-    traveler: ['腿都快走斷了，總算有點樂子。', '一路住過來，就這間店有戲看。'],
-    escort: ['走了這麼多年鏢，頭一回吃著飯看戲。', '好！比看鏢局那幫兄弟划拳強多了。'],
-    elder: ['好、好，年輕人真有精神。', '我年輕那會兒，也愛擠到前頭看。'],
-    artist: ['同行啊！這一手練了不少年吧。', '我們班子有這種角兒，哪還愁吃飯。'],
-    soldier: ['營裡哪有這個看。', '看完這段再歸營。晚一點點……沒事的吧？'],
-    doctor: ['笑一笑，聽聽曲，比我開的藥管用。', '你看那一桌，看著戲氣色都好了。'],
+    official: ['嗯，衙門裡擺宴也沒這麼熱鬧。', '剛才誰在叫本官？看得太入神，沒聽見。'],
+    critic: ['吃飯還配表演，這家店懂得待客。', '戲好看，菜也好吃，今天要多寫幾行。'],
+    immortal: ['人間的熱鬧啊，看幾回都不膩。', '這種表演，我幾百年前就看過了。'],
+    traveler: ['走了一整天的路，總算有好看的了。', '一路住過來，就這間店有戲看。'],
+    escort: ['走鏢到處跑，還是第一次邊吃飯邊看戲。', '好！比看鏢局的兄弟划拳精彩多了。'],
+    elder: ['好、好，年輕人真有精神。', '我年輕的時候，也最愛擠到前面看。'],
+    artist: ['同行啊！這一手練了不少年吧。', '我們班子要是有這種台柱，就不愁吃飯了。'],
+    soldier: ['營裡哪有這種表演可以看。', '看完這段再回營。晚一點點……沒關係吧？'],
+    doctor: ['看看表演笑一笑，比我開的藥還有用。', '你看那一桌，看著表演，氣色都變好了。'],
     yao: ['人間的人吃飯的時候會跳舞？', '好厲害！山上沒有這個！'],
   },
   combo: {
-    'artist+xiaoqi': ['這碗頂得，比我們班子那個還穩。'],
-    'artist+hongxiao': ['這一轉我練三年也轉不出來。'],
+    'artist+xiaoqi': ['這頂碗的功夫，比我們班子的還穩。'],
+    'artist+hongxiao': ['這個轉圈，我練三年也學不會。'],
     'kid+xiaoqi': ['我回家也要用碗試試看！……娘會不會打我？'],
-    'scholar+guqu': ['書上寫的琵琶，沒這個好聽。'],
+    'scholar+guqu': ['這琵琶，比書上寫的還好聽。'],
     'scholar+ruyan': ['這段比我枕頭底下那本傳奇還精彩。'],
-    'wanderer+ruyan': ['這段江湖事說得真，她走過江湖吧？'],
+    'wanderer+ruyan': ['這段江湖事說得好真，她自己走過江湖吧？'],
     'soldier+ruyan': ['說到打妖怪那段，我差點把碗摔出去。'],
-    'lady+hongxiao': ['那條紅裙真好看，不知是哪裡扯的布。'],
+    'lady+hongxiao': ['那條紅裙真好看，不知道是在哪裡做的。'],
     'elder+haire': ['這首歌……我老伴以前也會唱。'],
     'traveler+haire': ['聽了這首歌，想早點趕回家。'],
     'yao+haire': ['這首歌我在山上好像也聽過。'],
@@ -2782,22 +2778,22 @@ const Show162 = {
   },
 };
 const GUEST_LINES162 = {
-  farmer: { chatter: ['下午還得上山，再來一碗。', '今年雨水多，山上的菇長得好。'], queueWait: ['排隊比砍柴還累。'], star3: ['能吃飽就好。'], noMenu: ['這些菜……俺吃不起。'] },
+  farmer: { chatter: ['等一下還要上山，再來一碗。', '今年雨水多，山上的菇長得好。'], queueWait: ['排隊比砍柴還累。'], star3: ['能吃飽就好。'], noMenu: ['這些菜……俺吃不起。'] },
   kid: { chatter: ['我昨天抓到一隻蟋蟀！', '隔壁的阿花說這裡的點心最好吃。'], queueWait: ['我腳好痠……'], star3: ['還好啦。'], noMenu: ['都沒有甜的……'] },
-  scholar: { chatter: ['這裡燈亮，夜裡看書省了我的油錢。', '同窗說考前要吃頓好的，討個好兆頭。'], queueWait: ['趁排隊，再背兩句。'], star3: ['還算可以。'], checkin: ['給我一間有桌子的房，晚上要讀書。'] },
-  wanderer: { chatter: ['刀磨好了，飯也要吃好。', '上個月在北邊遇到一頭大熊，差點回不來。'], queueWait: ['排隊？行吧，到了別人的地方就守別人的規矩。'], star3: ['能下肚就行。'], full: ['沒位子？那改天再來。'] },
-  taoist: { chatter: ['這碗湯的火候剛好。', '師父說下山要多看看人間，貧道正在看。'], queueWait: ['排隊也是修心。'], star3: ['淡了些。也好，養氣。'], down: ['早課做完了，下樓吃點東西。'] },
-  merchant: { chatter: ['這條街的鋪子，租金怕是要漲了。', '南邊的絲綢今年賣得好。'], queueWait: ['排這麼久，我都少談一筆生意了。'], star3: ['這價錢也就這樣了。'], checkin: ['要一間能鎖門的房，貨在身上。'] },
-  lady: { chatter: ['這窗子開得好，風一陣一陣的。', '下個月表姊出嫁，我還沒想好送什麼。'], queueWait: ['站久了，鞋子有點磨腳……'], star3: ['還可以吧。'], full: ['人好多呀，下次早點來。'] },
-  official: { chatter: ['最近的稅收……算了，吃飯不談公事。', '京城的菜貴，分量又少。'], queueWait: ['本官也得排？行，跟百姓一樣排。'], star3: ['還行。'], checkin: ['要一間上房，別讓人打擾。'] },
-  critic: { chatter: ['這道菜的刀工，講究。', '這鹽下得準，多一撮就鹹了。'], queueWait: ['排這麼長的隊，總不會是白排的。'], star3: ['不好不壞，寫兩行就夠了。'] },
-  immortal: { chatter: ['這茶有煙火氣，山上泡不出來。', '上次來，這條街還沒這麼多人。'], queueWait: ['等等無妨，我又不趕時辰。'], star3: ['人間的菜七分就很好了。'] },
+  scholar: { chatter: ['這裡的燈很亮，晚上看書可以省下油錢。', '同窗說考前要吃頓好的，討個好兆頭。'], queueWait: ['趁排隊的時候，再背兩句。'], star3: ['還算可以。'], checkin: ['給我一間有桌子的房間，晚上要讀書。'] },
+  wanderer: { chatter: ['刀剛磨好，順便來吃頓飯。', '上個月在北邊遇到一頭大熊，差點回不來。'], queueWait: ['要排隊？好吧，到別人的店就照別人的規矩。'], star3: ['能下肚就行。'], full: ['沒位子？那改天再來。'] },
+  taoist: { chatter: ['這碗湯的火候剛好。', '師父說下山要多看看人間，貧道正在看。'], queueWait: ['排隊也是修心。'], star3: ['味道淡了一點。也好，對修行有幫助。'], down: ['早課做完了，下樓吃點東西。'] },
+  merchant: { chatter: ['這條街的鋪子，租金怕是要漲了。', '南邊的絲綢今年賣得好。'], queueWait: ['排這麼久，我都少談一筆生意了。'], star3: ['這個價錢，也只能吃到這樣了。'], checkin: ['給我一間能鎖門的房，我身上帶著貨。'] },
+  lady: { chatter: ['這家店的窗子真大，看得到街上呢。', '下個月表姊出嫁，我還沒想好送什麼。'], queueWait: ['站久了，鞋子有點磨腳……'], star3: ['還可以吧。'], full: ['人好多呀，下次早點來。'] },
+  official: { chatter: ['最近的稅收……算了，吃飯不談公事。', '京城的菜貴，分量又少。'], queueWait: ['本官也要排隊？……好吧，跟百姓一樣排。'], star3: ['還行。'], checkin: ['要一間上房，別讓人打擾。'] },
+  critic: { chatter: ['這道菜的刀工很講究。', '鹽放得剛剛好，再多一點就鹹了。'], queueWait: ['這麼多人排隊，應該不會難吃到哪裡去。'], star3: ['不好不壞，寫兩行就夠了。'] },
+  immortal: { chatter: ['山上的茶喝起來太清淡，還是這裡的香。', '上次來的時候，這條街上還沒這麼多人。'], queueWait: ['等一下沒關係，我最不缺的就是時間。'], star3: ['人間的菜，能做到這樣已經不錯了。'] },
   traveler: { chatter: ['這張地圖是誰畫的？害我多走了半天。', '前面那座橋修好了沒有？'], queueWait: ['走了一天的路，再站一會兒……'], star3: ['填飽肚子就行。'], back: ['外頭風好大，回來喝口熱茶。'] },
-  escort: { chatter: ['鏢局的規矩，喝酒不過三碗。', '這趟貨主大方，回去弟兄們有紅包分。'], star3: ['能吃就行，走鏢的不挑。'], full: ['沒位子了？兄弟們，換一家。'] },
-  elder: { chatter: ['孫子明年就要上學堂了。', '這條街以前有家豆花攤，不知道還在不在。'], queueWait: ['站久了，這老腰喲……'], star3: ['還好，還好。'], down: ['人老了，天沒亮就醒了。'] },
+  escort: { chatter: ['鏢局的規矩，喝酒不過三碗。', '這趟的貨主很大方，回去兄弟們都有紅包。'], star3: ['能吃就行，走鏢的不挑。'], full: ['沒位子了？兄弟們，換一家。'] },
+  elder: { chatter: ['孫子明年就要上學堂了。', '這條街以前有家豆花攤，不知道還在不在。'], queueWait: ['站久了，我這個腰受不了……'], star3: ['還好，還好。'], down: ['人老了，天沒亮就醒了。'] },
   artist: { chatter: ['剛剛在鎮口，有個小孩給了我一顆糖。', '下一站去哪裡賣藝，還沒想好。'], queueWait: ['這麼多人排隊，我翻個跟斗，賞錢說不定比飯錢多。'], star3: ['還行，能填肚子。'] },
-  soldier: { chatter: ['家裡寄信來了，說麥子收得不錯。', '營裡的兄弟要是知道我吃得這麼好，會眼紅的。'], queueWait: ['排隊比站崗還累。'], star3: ['夠飽就行。'] },
-  doctor: { chatter: ['吃飯要細嚼慢嚥，對胃好。', '這幾天看了十幾個病人，都是吃壞肚子的。'], queueWait: ['站站也好，飯前鬆鬆筋骨。'], star3: ['清淡是清淡了點，對身子好。'] },
+  soldier: { chatter: ['家裡寄信來了，說今年收成不錯。', '營裡的兄弟要是知道我吃得這麼好，會眼紅的。'], queueWait: ['排隊比站崗還累。'], star3: ['夠飽就行。'] },
+  doctor: { chatter: ['吃飯要細嚼慢嚥，對胃好。', '這幾天看了十幾個病人，都是吃壞肚子的。'], queueWait: ['站站也好，飯前鬆鬆筋骨。'], star3: ['是清淡了一點，不過對身體好。'] },
   yao: { chatter: ['這個叫「碗」……那個叫「筷子」。我記住了。', '人間的人吃飯都要講話嗎？'], queueWait: ['你們人間連吃飯都要排隊嗎？'], star3: ['還可以吧？我也不太懂。'], checkin: ['我要一間……有窗子的房，能看到山的那種。'] },
 };
 for (const k in GUEST_LINES162) {
@@ -2884,7 +2880,7 @@ const Dish163 = {
     if (D.clean <= 0 && S.kq.some((o) => !o.dish163)) D.waitT += dt || 0;   // 廚房在等碗盤的時間
     if (D.clean <= 0 && S.kq.some((o) => !o.dish163) && S.t - D.shortT > 30) {
       D.shortT = S.t; D.short++;
-      S.log('乾淨的碗盤用完了，廚房得等人洗好碗才能出菜。', 'bad');
+      S.log('乾淨的碗盤用完了，廚房要等人洗好碗才能出菜。', 'bad');
     }
   },
   // 去洗碗（findWork 呼叫）；一次只有一個人站在洗碗台前
@@ -2988,13 +2984,13 @@ const GREET163 = {
   say: ['走過路過，進來坐坐吧！', '客官吃飯還是住店？裡面請！', '雲來客棧，飯菜熱騰騰的，進來嚐嚐！', '趕路累了吧？進來歇歇腳。', '裡面還有空桌，客官請進！'],
   rain: ['下雨了，進來躲躲雨吧！', '雨這麼大，進來喝碗熱湯再走！'],
   snow: ['下雪嘍，客官！進來喝碗熱湯，暖暖身子！'],
-  hot: ['日頭毒得很，進來喝碗涼茶吧！'],
-  room: ['樓上還有空房！住店的這邊請！'],
+  hot: ['太陽這麼大，進來喝碗涼茶吧！'],
+  room: ['樓上還有空房，要住店的這邊請！'],
   dish: ['今天有{dish}，要不要進來嚐嚐？', '{dish}剛起鍋，隔條街都聞得到！'],
 };
 // 各人在門口的說法（照 JOB150 櫃檯的口吻）
 const DOOR163 = {
-  player: ['走過路過，進來坐坐！吃飯住店都有！', '菜剛下鍋，您聞聞！進來嚐嚐！'],
+  player: ['走過路過，進來坐坐！吃飯住店都有！', '菜剛下鍋，您聞聞看，多香！進來嚐嚐吧！'],
   lian: ['路過的客官，聞到香味了吧？進來吃一碗嘛！', '今天的湯熬了一早上喔，進來喝一碗？'],
   qing: ['走過路過別錯過！飯菜好吃，有妖怪我來擋！', '這位大哥，肚子都叫了吧？進來吃飯！'],
   mo: ['過往的客官，在下這裡有熱茶熱飯，進來歇歇腳吧。', '小店雖小，飯菜一等一。客官，請。'],
@@ -3002,28 +2998,28 @@ const DOOR163 = {
   shan: ['路過的！進來吃飯，俺們的飯管飽！', '走累了吧？進來坐，凳子結實得很。'],
   jiu: ['呵呵，這位客官，走那麼快做什麼？進來坐坐。', '天色還早呢，進來喝一杯再走？'],
   tie: ['進來吃飯！吃飽了才有力氣打鐵……啊不是，趕路！', '客官進來坐！飯菜熱騰騰的！'],
-  xuan: ['福生無量，過往的善信，進來用個飯吧。', '客官這一臉倦容，貧道看著都睏。進來歇歇吧。'],
+  xuan: ['福生無量，路過的客官，進來吃個飯吧。', '客官看起來好累，貧道看著都想睡了。進來歇歇吧。'],
   jinling: ['哼，要吃飯就進來，在門口張望什麼？', '看什麼看？進來坐下看菜單比較快。'],
   shenyan: ['路上不太平，天黑前進來吃飯歇腳吧。', '要吃飯的，這邊請。'],
-  ruyan: ['走過路過的，裡頭正說到要緊處，進來邊吃邊聽！', '想知道後來怎麼了？進來坐，下回分解就在裡面！'],
+  ruyan: ['走過路過的，裡面正說到精彩的地方，進來邊吃邊聽！', '想知道後來怎麼了？進來坐，下回分解就在裡面！'],
   aishan: ['朋友！進來吃飯！今天的烤肉香得很！', '水囊空了吧，朋友？進來喝口茶！'],
   yan: ['……要吃飯就進來。', '外頭風大，進來吧。'],
   xiefu: ['過往的客官，本店營業中。謝夫，竭誠為您服務。', '客官的肚子在叫了，謝夫聽得到。請入內用餐。'],
   lubu: ['路過的客官！有吾在此，哪個賊人敢來？進來吃飯！', '天下第一的跑堂在此，客官請進！'],
   yaoguang: ['路過的人，進來吃飯吧！今晚的星星會很好看喔。', '進來坐嘛，吃完飯我帶大家看星星！'],
-  baizhi: ['你臉色不太好。進來吃點熱的。', '進來歇一下，喝碗湯，比吃藥強。'],
+  baizhi: ['你臉色不太好。進來吃點熱的。', '進來歇一下，喝碗湯，比吃藥還有用。'],
   moyu: ['……裡面有空位。', '……進來吧。'],
   aniu: ['客官，擔子給俺！俺幫您放好，您進來歇歇！', '進來吃飯！俺們這裡的飯菜分量足！'],
   sunpo: ['走累了吧？進來喝碗茶，茶不收錢。', '孩子，進來坐坐，喝碗熱茶再走。'],
   haire: ['路上的人，進來吧。這裡有燈，也有熱飯。', '天要暗了，進來吧。'],
-  mohui: ['路過的人，進來吧。走過頭了，還得回頭。', '門是開著的，往裡走就是。'],
+  mohui: ['路過的人，進來吧。走過頭，還要再走回來。', '門是開著的，往裡走就是。'],
   tiangu: ['路過的客官～進來吃碗糖水吧！', '今天的甜湯剛熬好喔，進來嚐一口！'],
   hailao: ['喂——路過的！進來吃飯，比船上的伙食好多了！', '客官，靠岸歇歇吧！進來坐！'],
-  zhongwan: ['現在進來，正好趕上熱菜。', '時辰剛好，客官進來用飯吧。'],
+  zhongwan: ['現在進來，正好趕上熱菜。', '時辰剛好，客官進來吃飯吧。'],
   guqu: ['路過的客官，進來聽一曲吧，飯菜也不錯。', '裡面有琴有茶，請進。'],
-  hongxiao: ['路過的，進來坐吧，待會兒有好看的。', '站外頭看得清什麼？進來坐前面。'],
+  hongxiao: ['路過的，進來坐吧，待會兒有好看的。', '站在外面哪看得清楚？進來坐前面。'],
   xiaoqi: ['走過路過～進來看看嘛，有好吃的還有好看的！', '客官客官，進來坐嘛～'],
-  qiushui: ['……請進，裡面暖和。', '……有空位。'],
+  qiushui: ['……請進，裡面{季:很乾淨|很涼快|很安靜|很暖和}。', '……有空位。'],
   laohuai: ['路過的，進來坐坐，吃碗飯再走。', '走得慢也會累的。進來歇歇，歇歇。'],
   huiming: ['阿彌陀佛，施主一路辛苦，進來用些齋飯吧。', '施主請進，喝碗茶再上路。'],
   xueshou: ['餓了就進來。', '進來。今天的菜好吃。'],
@@ -3110,209 +3106,209 @@ const BIZ166 = ((seated) => {
   return [
     // ===================== 低級客棧（簡陋小店、溫馨食肆、熱鬧酒家） =====================
     { id: 'e166_leak', lv: 'low', cond: ((f) => () => G.weather === 'rain' && f())(seated(['farmer'], (p) => !(p.members[0].look && p.members[0].look.n))), make: (ctx) => ({ title: '屋頂漏水',
-      text: '外頭下起雨，老屋頂漏了一處，水珠子正打在一張桌子上。吃飯的樵夫仰頭瞧了瞧：「補屋頂？俺會。」',
+      text: '外頭下起雨，老屋頂有一處漏水，水正好滴在一張桌子上。吃飯的樵夫抬頭看了看：「補屋頂？俺會。」',
       choices: [
-        { text: '請樵夫上去補，這頓不收錢（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); ctx.allSat(3); return '樵夫爬上去挪了幾片瓦，下來時衣角都在滴水，只說小事一樁。後來他上山下山，逢人就誇這家店實在。（名聲 +3，在座客人滿意度 +3）'; } },
+        { text: '請樵夫上去補，這頓不收錢（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); ctx.allSat(3); return '樵夫爬上去挪了幾片瓦，下來的時候全身都濕透了，還笑說只是小事。後來他上山下山，遇到人就誇這家店實在。（名聲 +3，在座客人滿意度 +3）'; } },
         { text: '讓力氣大的夥計爬上去', req: () => ctx.bestFloor('str') >= 35, reqText: '需要在場夥計體魄 ≥ 350',
-          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.allSat(3); return `${w}扛了梯子上屋頂，三兩下把瓦片蓋嚴實了。樵夫在底下仰著脖子看，挑不出毛病。（在座客人滿意度 +3）`; } },
-        { text: '拿個水桶接著', fn: () => { ctx.allSat(-4); return '叮，咚，叮，咚，水桶響了一下午。那張桌子從頭到尾沒人肯坐。（在座客人滿意度 -4）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.allSat(3); return `${w}扛著梯子爬上屋頂，三兩下就把瓦片蓋好了。樵夫在下面看著，直點頭說蓋得好。（在座客人滿意度 +3）`; } },
+        { text: '拿個水桶接著', fn: () => { ctx.allSat(-4); return '水滴進桶裡，叮叮咚咚響了一下午。那張桌子從頭到尾都沒有人肯坐。（在座客人滿意度 -4）'; } },
       ] }) },
 
     { id: 'e166_hen', lv: 'low', cond: seated(['kid']), make: (ctx) => ({ title: '溜進來的母雞',
-      text: '隔壁人家的母雞從後門溜了進來，在桌子底下鑽進鑽出，一邊咯咯叫，一邊啄地上的飯粒。',
+      text: '隔壁人家的母雞從後門溜了進來，在桌子底下鑽來鑽去，一邊咯咯叫，一邊啄地上的飯粒。',
       choices: [
         { text: '讓手腳快的夥計去抓', req: () => ctx.bestFloor('speed') >= 35, reqText: '需要在場夥計身法 ≥ 350',
-          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 4; return `${w}一個飛撲，連雞帶毛抱了個滿懷，送回隔壁。前腳剛回來，鄰居大嬸後腳就提著一籃雞蛋來道謝。（雞蛋 ×4）`; } },
-        { text: '讓在座的村童幫忙抓', fn: () => { ctx.allSat(4); ctx.dirtyAll(); return '村童追著雞滿屋子跑，客人端著碗躲，邊躲邊笑。雞抓到了，空桌上落了一層雞毛。（在座客人滿意度 +4，空桌都髒了）'; } },
-        { text: '開門讓牠自己出去', fn: () => { ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 1; ctx.allSat(-3); return '母雞不急。牠把每張桌子底下都巡了一遍，在牆角下了一顆蛋，才踱出門去。有幾位客人把腳縮在凳子上，飯都沒吃好。（雞蛋 ×1，在座客人滿意度 -3）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 4; return `${w}往前一撲，把母雞整隻抱住，送回了隔壁。才剛回到店裡，鄰居大嬸就提著一籃雞蛋來道謝。（雞蛋 ×4）`; } },
+        { text: '讓在座的村童幫忙抓', fn: () => { ctx.allSat(4); ctx.dirtyAll(); return '村童追著雞滿屋子跑，客人端著碗躲，邊躲邊笑。雞是抓到了，空桌上也落滿了雞毛。（在座客人滿意度 +4，空桌都髒了）'; } },
+        { text: '開門讓牠自己出去', fn: () => { ctx.G.stock.egg = (ctx.G.stock.egg || 0) + 1; ctx.allSat(-3); return '母雞一點也不急，把每張桌子底下都逛了一遍，還在牆角下了一顆蛋，才慢慢走出門去。有幾位客人把腳縮在凳子上，飯都沒吃好。（雞蛋 ×1，在座客人滿意度 -3）'; } },
       ] }) },
 
     { id: 'e166_bench', lv: 'low', cond: seated(['escort', 'soldier', 'farmer'], male), make: (ctx) => ({ title: '坐斷的板凳',
-      text: '「喀啦」一聲，一位壯漢坐斷了老板凳，一屁股跌在地上，碗還端在手裡。整間店的人都看了過來。',
+      text: '「喀啦」一聲，一位壯漢把舊板凳坐斷了，一屁股跌在地上，手裡還端著碗。整間店的人都看了過來。',
       choices: [
-        { text: '連聲道歉，送一壺酒壓驚（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); return '壯漢拍拍屁股站起來，灌了口酒，咧嘴笑了：「你這板凳跟我一樣，上了年紀嘍。」（名聲 +3）'; } },
+        { text: '連聲道歉，送一壺酒壓驚（-15 文）', fn: () => { ctx.money(-15); ctx.rep(3); return '壯漢拍拍屁股站起來，喝了口酒就笑了：「你這板凳跟我一樣，都上了年紀。」（名聲 +3）'; } },
         { text: '讓力氣大的夥計當場修好', req: () => ctx.bestFloor('str') >= 30, reqText: '需要在場夥計體魄 ≥ 300',
-          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(2); return `${w}找來木條和釘子，敲打幾下，自己先坐上去搖了搖。壯漢跟著坐下，也搖了搖：「實在！」（名聲 +2）`; } },
-        { text: '請對方賠板凳錢（+10 文）', fn: () => { ctx.money(10); ctx.rep(-2); return '壯漢黑著臉丟下 10 文，走了。桌上還剩半碗飯。（+10 文、名聲 -2）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('str'); ctx.rep(2); return `${w}找來木條和釘子，敲敲打打幾下就把板凳修好了，還自己坐上去搖了搖。壯漢也坐上去試了試：「這下夠牢！」（名聲 +2）`; } },
+        { text: '請對方賠板凳錢（+10 文）', fn: () => { ctx.money(10); ctx.rep(-2); return '壯漢黑著臉丟下 10 文，飯沒吃完就走了。（+10 文、名聲 -2）'; } },
       ] }) },
 
     { id: 'e166_rival', lv: 'low', make: (ctx) => ({ title: '對街的麵攤',
-      text: '對街新開了個麵攤，攤主扯著嗓子喊：「三文錢一碗！」路過的人腳一拐，都過去了。',
+      text: '對街新開了一個麵攤，攤主扯著嗓子喊：「三文錢一碗！」路過的人一聽，全都走過去了。',
       choices: [
         { text: '讓口才好的夥計站到門口招呼', req: () => ctx.bestFloor('charm') >= 35, reqText: '需要在場夥計口才 ≥ 350',
-          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.boost(); return `${w}往門口一站，跟街坊從天氣聊到誰家娶親。好幾個人聊著聊著，人已經坐在店裡了。（接下來客人變多）`; } },
-        { text: '每桌送一碟小菜（-25 文）', fn: () => { ctx.money(-25); ctx.rep(2); ctx.allSat(5); return '一位客人夾著小菜，朝對街努努嘴：「他那麵再便宜，有這個嗎？」（名聲 +2，在座客人滿意度 +5）'; } },
-        { text: '各做各的生意', fn: () => '對面喊了一下午，喊到後來只剩氣音。你這邊坐的，還是那些熟面孔。' },
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.boost(); return `${w}站到門口，跟路過的街坊從天氣聊到誰家要娶媳婦。好幾個人聊著聊著，就跟進來坐下了。（接下來客人變多）`; } },
+        { text: '每桌送一碟小菜（-25 文）', fn: () => { ctx.money(-25); ctx.rep(2); ctx.allSat(5); return '一位客人一邊夾小菜，一邊往對街看：「他們的麵再便宜，有送這個嗎？」（名聲 +2，在座客人滿意度 +5）'; } },
+        { text: '各做各的生意', fn: () => '對面喊了一下午，喊到喉嚨都啞了。你這邊坐的還是那些熟面孔。' },
       ] }) },
 
-    { id: 'e166_full', lv: 'low', cond: seated(['traveler'], (p) => p.size === 1), make: (ctx) => ({ title: '沒位子了',
-      text: '一對母子站在門口往裡看。桌子不是坐了人，就是碗盤還沒收。只有一位旅人獨佔一張大桌子，茶喝得不緊不慢。',
+    { id: 'e166_full', lv: 'low', cond: ((f) => () => f() && Sim.tables.every((t) => t.party || t.dirty))(seated(['traveler'], (p) => p.size === 1)), make: (ctx) => ({ title: '沒位子了',
+      text: '一對母子站在門口往裡面看。桌子不是有人坐，就是碗盤還沒收。只有一位旅人自己佔著一張大桌子，慢慢喝著茶。',
       choices: [
         { text: '請旅人跟別桌併一下', req: () => ctx.bestFloor('charm') >= 30, reqText: '需要在場夥計口才 ≥ 300',
-          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.money(20); ctx.rep(2); return `${w}過去客客氣氣問了一聲。「坐，坐！」旅人端起茶就往隔壁桌擠，沒多久，已經在跟人家比誰走過的山路險了。（+20 文、名聲 +2）`; } },
-        { text: '搬兩張板凳到門口給他們坐', fn: () => { ctx.money(20); ctx.allSat(-3); return '母子倆捧著碗在門口吃完了飯。進出的客人都得側著身子，讓開那兩碗湯。（+20 文、在座客人滿意度 -3）'; } },
-        { text: '請他們晚點再來', fn: () => { ctx.rep(-1); return '孩子回頭看了兩眼，讓娘牽著去了別家。（名聲 -1）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.money(20); ctx.rep(2); return `${w}過去客客氣氣地問了一聲。「坐，坐！」旅人端起茶就跟隔壁桌擠在一起，沒多久，已經在跟人家比誰走過的山路比較險了。（+20 文、名聲 +2）`; } },
+        { text: '搬兩張板凳到門口給他們坐', fn: () => { ctx.money(20); ctx.allSat(-3); return '母子兩個捧著碗，在門口吃完了飯。進進出出的客人都得側著身子走，怕碰翻他們的湯。（+20 文、在座客人滿意度 -3）'; } },
+        { text: '請他們晚點再來', fn: () => { ctx.rep(-1); return '孩子回頭看了兩次，才被娘牽著去了別家。（名聲 -1）'; } },
       ] }) },
 
     { id: 'e166_mouse', lv: 'low', make: (ctx) => ({ title: '竄出來的老鼠',
-      text: '牆角的破洞裡竄出一隻老鼠，貼著客人的鞋面跑過去。啪嗒，有人的筷子掉了。',
+      text: '一隻老鼠從牆角的破洞竄出來，從客人的腳邊跑過去，有人嚇得連筷子都掉了。',
       choices: [
         { text: '讓手腳快的夥計去抓', req: () => ctx.bestFloor('speed') >= 40, reqText: '需要在場夥計身法 ≥ 400',
-          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.allSat(3); return `${w}抄起掃把一攔，老鼠掉頭鑽回洞裡，後頭跟著就是一塊磚，把洞堵死了。客人們拍起手來。（在座客人滿意度 +3）`; } },
-        { text: '每桌送一碟花生賠不是（-20 文）', fn: () => { ctx.money(-20); ctx.allSat(4); return '「小店嘛，難免。」客人說得客氣，花生碟子一顆不剩。（在座客人滿意度 +4）'; } },
-        { text: '說那是隔壁跑過來的', fn: () => { ctx.allSat(-5); return '沒人信。好幾位客人扒一口飯，低頭看一眼腳邊。（在座客人滿意度 -5）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.allSat(3); return `${w}拿起掃把一攔，把老鼠趕回洞裡，再搬來一塊磚頭把洞堵死。客人們都拍起手來。（在座客人滿意度 +3）`; } },
+        { text: '每桌送一碟花生賠不是（-20 文）', fn: () => { ctx.money(-20); ctx.allSat(4); return '客人嘴上說：「小店嘛，難免。」碟子裡的花生倒是吃得一顆不剩。（在座客人滿意度 +4）'; } },
+        { text: '說那是隔壁跑過來的', fn: () => { ctx.allSat(-5); return '沒有人相信。好幾位客人每吃一口飯，就要低頭看一下腳邊。（在座客人滿意度 -5）'; } },
       ] }) },
 
     { id: 'e166_pot', lv: 'low', make: (ctx) => ({ title: '來借鍋的大嬸',
-      text: '隔壁大嬸圍裙都沒解就跑來了：「掌櫃的，家裡呼啦啦來了一群親戚，你們那口大鍋借我使使？」店裡的大鍋就這一口。',
+      text: '隔壁大嬸圍裙都沒解下來就跑來了：「掌櫃的，家裡一下子來了一大群親戚，你們那口大鍋能不能借我用一下？」店裡的大鍋就只有這一口。',
       choices: [
         { text: '借給她', fn: () => {
           ctx.allSat(-4);
-          ctx.G.pending.push({ day: ctx.G.day + 1, rep: 3, text: '隔壁大嬸把大鍋送回來了，鍋底擦得能照人，裡頭還擱著一罐自家醃的蘿蔔乾。她逢人就誇雲來客棧。（名聲 +3）' });
-          return '大嬸謝了又謝，把鍋扛走了。灶上少了這一口，下午出菜慢了不少。（在座客人滿意度 -4）';
+          ctx.G.pending.push({ day: ctx.G.day + 1, rep: 3, text: '隔壁大嬸把大鍋送回來了，鍋底洗得亮晶晶的，裡頭還放著一罐自己醃的蘿蔔乾。她逢人就誇雲來客棧。（名聲 +3）' });
+          return '大嬸謝了又謝，把鍋扛走了。灶上少了一口大鍋，下午出菜慢了不少。（在座客人滿意度 -4）';
         } },
-        { text: '借她一口小鍋，再送一盆熱湯（-10 文）', fn: () => { ctx.money(-10); ctx.rep(1); return '大嬸把小鍋往胳膊上一掛，端著熱湯就走：「夠了夠了，能應急！」（名聲 +1）'; } },
-        { text: '說大鍋正在用', fn: () => '「不打緊。」大嬸轉身，拍別家的門去了。' },
+        { text: '借她一口小鍋，再送一盆熱湯（-10 文）', fn: () => { ctx.money(-10); ctx.rep(1); return '大嬸把小鍋掛在手臂上，端著熱湯回去了：「夠了夠了，這樣就能應急了！」（名聲 +1）'; } },
+        { text: '說大鍋正在用', fn: () => '大嬸說了聲「沒關係」，轉身去別家問了。' },
       ] }) },
 
     { id: 'e166_seat', lv: 'low', cond: seated(['scholar'], (p) => p.size === 1), make: (ctx) => ({ title: '老伯的位子',
-      text: '天天來吃麵的老伯拄著拐杖進門。他坐慣的窗邊位子上，今天坐了一位書生。老伯也不吭聲，就杵在桌邊不走。',
+      text: '天天來吃麵的老伯拄著拐杖進門，發現他坐慣的窗邊位子，今天坐了一位書生。老伯也不說話，就站在桌邊不肯走。',
       choices: [
         { text: '請書生換個位子', req: () => ctx.bestFloor('charm') >= 30, reqText: '需要在場夥計口才 ≥ 300',
-          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(3); return `${w}過去跟書生說了兩句，書生合上書就讓了位。老伯過意不去，硬要請書生喝一壺茶。（名聲 +3）`; } },
-        { text: '送老伯一碗麵，請他先坐別桌（-8 文）', fn: () => { ctx.money(-8); return '老伯吃一口麵，往窗邊瞄一眼。麵吃完了，氣也只消了一半。'; } },
-        { text: '讓老伯自己找位子', fn: () => { ctx.allSat(-3); return '老伯挑了書生隔壁那桌坐下。書生翻一頁書，他就咳一聲，咳了一下午。（在座客人滿意度 -3）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(3); return `${w}過去跟書生說明了一下，書生笑著把位子讓了出來。老伯過意不去，硬是請書生喝了一壺茶。（名聲 +3）`; } },
+        { text: '送老伯一碗麵，請他先坐別桌（-8 文）', fn: () => { ctx.money(-8); return '老伯每吃一口麵，就往窗邊看一眼。麵吃完了，氣也只消了一半。'; } },
+        { text: '讓老伯自己找位子', fn: () => { ctx.allSat(-3); return '老伯在書生隔壁那桌坐下。書生每翻一頁書，他就故意大聲咳一下，咳了一整個下午。（在座客人滿意度 -3）'; } },
       ] }) },
 
     { id: 'e166_smith', lv: 'low', cond: seated(['elder']), make: (ctx) => ({ title: '隔壁的打鐵聲',
-      text: '隔壁打鐵舖接了大單，叮叮噹噹敲個沒完，牆上的灰都震下來了。一位老人家摀著耳朵喊：「頭疼死了！這哪是吃飯，是吃榔頭！」',
+      text: '隔壁打鐵鋪接了大單，叮叮噹噹敲個不停，連牆上的灰都被震了下來。一位老人家摀著耳朵喊：「吵得我頭都痛了，這頓飯還怎麼吃！」',
       choices: [
-        { text: '送鐵匠一壺酒，請他歇一會兒（-12 文）', fn: () => { ctx.money(-12); ctx.allSat(5); return '鐵匠往門口一坐，拿圍裙抹了把汗，喝起酒來。店裡總算聽得見碗筷聲了。（在座客人滿意度 +5）'; } },
+        { text: '送鐵匠一壺酒，請他歇一會兒（-12 文）', fn: () => { ctx.money(-12); ctx.allSat(5); return '鐵匠坐在門口，用圍裙擦擦汗，喝起酒來。店裡總算安靜了一陣子。（在座客人滿意度 +5）'; } },
         { text: '讓會唱曲的夥計唱幾句', req: () => ctx.bestFloor('art') >= 35, reqText: '需要在場夥計才藝 ≥ 350',
-          fn: () => { const w = ctx.bestFloorWorker('art'); ctx.rep(2); ctx.allSat(3); return `${w}清清嗓子，踩著打鐵的點子唱了起來。隔壁敲得更起勁，客人笑得筷子都拿不穩。（名聲 +2，在座客人滿意度 +3）`; } },
-        { text: '大家將就一下', fn: () => { ctx.allSat(-5); return '叮噹聲響到傍晚，客人點個菜都得用喊的。（在座客人滿意度 -5）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('art'); ctx.rep(2); ctx.allSat(3); return `${w}清清嗓子，跟著打鐵聲的拍子唱了起來。隔壁敲得更起勁，客人笑得筷子都拿不穩。（名聲 +2，在座客人滿意度 +3）`; } },
+        { text: '大家將就一下', fn: () => { ctx.allSat(-5); return '叮噹聲一直響到傍晚，客人點菜都得用喊的。（在座客人滿意度 -5）'; } },
       ] }) },
 
     { id: 'e166_dish', lv: 'low', make: (ctx) => ({ title: '想洗碗的孩子',
-      text: '街尾那戶人家的孩子捏著衣角站在門口。包子出了兩籠，孩子才開口：「我幫你們洗碗，換一個包子，行不行？」',
+      text: '街尾那戶人家的孩子在門口站了很久，看著包子出了兩籠，才鼓起勇氣問：「我幫你們洗碗，可以換一個包子嗎？」',
       choices: [
-        { text: '讓他洗，洗完給兩個包子（-10 文）', fn: () => { ctx.money(-10); ctx.rep(2); return '孩子把碗洗得一個油印子都不剩，捧著兩個包子就往家跑，邊跑邊喊：「一個給妹妹！」（名聲 +2）'; } },
-        { text: '直接送他一個包子（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return '孩子看看包子，又看看你，憋出一聲「謝謝」，抱著包子跑走了。（名聲 +1）'; } },
+        { text: '讓他洗，洗完給兩個包子（-10 文）', fn: () => { ctx.money(-10); ctx.rep(2); return '孩子把碗一個一個洗得乾乾淨淨，捧著兩個包子就往家裡跑，邊跑邊喊：「一個給妹妹吃！」（名聲 +2）'; } },
+        { text: '直接送他一個包子（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return '孩子看看包子，又看看你，紅著臉說了聲「謝謝」，抱著包子跑走了。（名聲 +1）'; } },
         { text: '說店裡不缺人手', fn: () => '孩子「喔」了一聲，走到下一家門口去問了。' },
       ] }) },
 
     // ===================== 高級客棧（大客棧、天下名樓、雲來仙樓） =====================
     { id: 'e166_room', lv: 'high', cond: seated(['official'], (p) => !(p.members[0].look && p.members[0].look.t)), make: (ctx) => ({ title: '雅間訂重了',
-      text: '大堂的官老爺差隨從來傳話，要換到樓上雅間。那雅間三天前就讓一位商賈訂走了。話還沒回，商賈一行人正好進門。',
+      text: '大堂裡的官老爺派隨從來說，要換到樓上的雅間。可是那間雅間三天前就被一位商賈訂走了，你還沒回話，商賈一行人正好進門。',
       choices: [
         { text: '雅間讓給官老爺，送商賈一桌酒菜賠罪（-200 文）', req: cash(ctx, 200), reqText: '銀兩不足',
-          fn: () => { ctx.money(-200); ctx.rep(4); return '官老爺背著手上了樓。商賈臉拉得老長，賠罪的酒喝到第三杯，才肯動筷子。（名聲 +4）'; } },
-        { text: '照先來後到，雅間給商賈', fn: () => { ctx.rep(8); ctx.allSat(-6); return '「這家店有規矩。」客人私底下都這麼說。只是官老爺黑著臉在大堂坐了一下午，旁邊幾桌連湯都不敢喝出聲。（名聲 +8，在座客人滿意度 -6）'; } },
-        { text: '讓口才好的夥計兩邊說和', req: () => ctx.bestFloor('charm') >= 60, reqText: '需要在場夥計口才 ≥ 600',
-          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(10); return `${w}搬來屏風，把雅間隔成兩半，兩邊的菜同時上。官老爺和商賈隔著屏風搭上了話，聊到後來，屏風一撤，坐成了一桌。（名聲 +10）`; } },
+          fn: () => { ctx.money(-200); ctx.rep(4); return '官老爺背著手上了樓。商賈的臉色很難看，賠罪的酒喝到第三杯，才肯動筷子。（名聲 +4）'; } },
+        { text: '照先來後到，雅間給商賈', fn: () => { ctx.rep(8); ctx.allSat(-6); return '客人私底下都說：「這家店有規矩。」不過官老爺黑著臉在大堂坐了一下午，旁邊幾桌連湯都不敢喝出聲音。（名聲 +8，在座客人滿意度 -6）'; } },
+        { text: '讓口才好的夥計去跟兩邊商量', req: () => ctx.bestFloor('charm') >= 60, reqText: '需要在場夥計口才 ≥ 600',
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(10); return `${w}搬來屏風把雅間隔成兩半，兩邊的菜同時上。官老爺和商賈隔著屏風聊了起來，聊到後來，乾脆把屏風撤了，坐成一桌。（名聲 +10）`; } },
       ] }) },
 
-    { id: 'e166_queue', lv: 'high', cond: () => Sim.queue.length > 0, make: (ctx) => ({ title: '門口的長隊',
-      text: '等位的客人從門口一路排到街口，對面幾家鋪子的門全給堵了。鋪子掌櫃們出來抱怨：「我們還做不做生意啦？」',
+    { id: 'e166_queue', lv: 'high', cond: () => Sim.queue.length >= 3, make: (ctx) => ({ title: '門口的長隊',
+      text: '等位的客人從門口一路排到街口，把對面幾家鋪子的門都堵住了。鋪子的掌櫃們出來抱怨：「我們還做不做生意啊？」',
       choices: [
         { text: '發號碼牌，再請排隊的人喝茶（-150 文）', req: cash(ctx, 150), reqText: '銀兩不足',
-          fn: () => { ctx.money(-150); ctx.rep(8); return '大家攥著號碼牌到樹蔭下喝茶，對面鋪子的門口空了出來。掌櫃們轉了一圈，也過來討了一杯。（名聲 +8）'; } },
+          fn: () => { ctx.money(-150); ctx.rep(8); return '大家拿著號碼牌，到旁邊坐下來喝茶，對面鋪子的門口總算空了出來。掌櫃們過來看了一圈，也討了一杯喝。（名聲 +8）'; } },
         { text: '讓手腳快的夥計去門口整隊', req: () => ctx.bestFloor('speed') >= 55, reqText: '需要在場夥計身法 ≥ 550',
-          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.rep(4); ctx.allSat(4); return `${w}在門口來回跑，把隊伍趕到牆邊站好，菜也先替人點了。客人屁股剛沾凳子，熱菜就上桌了。（名聲 +4，在座客人滿意度 +4）`; } },
-        { text: '讓客人自己排', fn: () => { ctx.rep(-4); return '對面的掌櫃叫來了巡街的差役。差役拿刀鞘敲敲門框，當著一整條街的人數落了你幾句。（名聲 -4）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.rep(4); ctx.allSat(4); return `${w}在門口來回跑，請大家沿著牆邊排好，還先替排隊的人點好菜。客人一坐下來，熱菜就上桌了。（名聲 +4，在座客人滿意度 +4）`; } },
+        { text: '讓客人自己排', fn: () => { ctx.rep(-4); return '對面的掌櫃找來了巡街的差役，差役當著一整條街的人念了你好幾句。（名聲 -4）'; } },
       ] }) },
 
     { id: 'e166_spy', lv: 'high', make: (ctx) => ({ title: '偷學菜的人',
-      text: '有位客人一個人點了八道菜，每道嚐一口，就埋頭在本子上寫。夥計認出來了，是對街大酒樓的二廚。',
+      text: '有位客人一個人點了八道菜，每道只嚐一口，就低頭在本子上寫個不停。夥計認出來了，那是對街大酒樓的二廚。',
       choices: [
         { text: '大方請他進灶房看', fn: () => {
           ctx.rep(8);
-          ctx.G.pending.push({ day: ctx.G.day + 3, money: -150, text: '對街的大酒樓掛出了雲來客棧的招牌菜，這幾天有些客人往那邊去了。（-150 文）' });
-          return '二廚的筆停在半空，跟著進了灶房，一站就是大半天。走的時候朝你拱手：「佩服。」沒多久，鎮上都在說這件事。（名聲 +8）';
+          ctx.G.pending.push({ day: ctx.G.day + 3, money: -150, text: '對街的大酒樓也做起了雲來客棧的招牌菜，這幾天有些客人往那邊去了。（-150 文）' });
+          return '二廚愣了一下，跟著進了灶房，一看就是大半天。走的時候對你拱手說：「佩服。」沒多久，鎮上都在說這件事。（名聲 +8）';
         } },
         { text: '讓廚藝最好的夥計當面露一手', req: () => ctx.bestFloor('cook') >= 60, reqText: '需要在場夥計廚藝 ≥ 600',
-          fn: () => { const w = ctx.bestFloorWorker('cook'); ctx.rep(5); return `${w}當著他的面切菜下鍋，刀聲連成一線，菜已經進了盤。二廚把本子揣回懷裡，結了帳就走了。（名聲 +5）`; } },
-        { text: '請他把本子收起來', fn: () => { ctx.allSat(-3); return '二廚臉一紅，結了帳就走。旁邊幾桌低頭扒飯，誰也沒接話。（在座客人滿意度 -3）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('cook'); ctx.rep(5); return `${w}當著他的面切菜下鍋，刀快得看不清楚，菜一下子就進了盤。二廚默默把本子收起來，結了帳就走了。（名聲 +5）`; } },
+        { text: '請他把本子收起來', fn: () => { ctx.allSat(-3); return '二廚臉一紅，結了帳就走。旁邊幾桌看得有點尷尬，都低頭吃飯，沒有人說話。（在座客人滿意度 -3）'; } },
       ] }) },
 
     { id: 'e166_bookout', lv: 'high', cond: seated(['merchant']), make: (ctx) => ({ title: '要包場的富商',
-      text: '一位富商把一袋銀子往櫃檯上一墩：「今天這層樓我包了。別的客人請他們先走。」',
+      text: '一位富商把一袋銀子重重放在櫃檯上：「今天這層樓我包了。別的客人，請他們先走。」',
       choices: [
-        { text: '收下銀子（+500 文）', fn: () => { ctx.money(500); ctx.rep(-8); ctx.allSat(-10); return '夥計一桌一桌去賠不是，請客人先走。有人罵到門口，出了門還在罵。富商蹺著腿，吃得滿嘴油光。（+500 文、名聲 -8、在座客人滿意度 -10）'; } },
-        { text: '只讓出後廳（+200 文）', fn: () => { ctx.money(200); ctx.allSat(-3); return '富商鼻子裡哼了一聲，還是帶著朋友進了後廳。大堂的客人胳膊碰胳膊，倒也沒說什麼。（+200 文、在座客人滿意度 -3）'; } },
-        { text: '婉拒，小店不趕客人', fn: () => { ctx.rep(5); return '「不識抬舉。」富商抓起銀子走了。你一回頭，在座的客人都衝你豎著大拇指。（名聲 +5）'; } },
+        { text: '收下銀子（+500 文）', fn: () => { ctx.money(500); ctx.rep(-8); ctx.allSat(-10); return '夥計一桌一桌去賠不是，請客人先走。有人一路罵到門口，出了門還在罵。富商倒是蹺著腿，吃得很高興。（+500 文、名聲 -8、在座客人滿意度 -10）'; } },
+        { text: '只讓出後廳（+200 文）', fn: () => { ctx.money(200); ctx.allSat(-3); return '富商哼了一聲，還是帶著朋友進了後廳。大堂的客人擠了一點，倒也沒說什麼。（+200 文、在座客人滿意度 -3）'; } },
+        { text: '婉拒，小店不趕客人', fn: () => { ctx.rep(5); return '富商抓起銀子，丟下一句「不識抬舉」就走了。你一回頭，在座的客人都對你豎起大拇指。（名聲 +5）'; } },
       ] }) },
 
     { id: 'e166_jade', lv: 'high', cond: seated(['lady'], female), make: (ctx) => ({ title: '不見的玉珮',
-      text: '一位千金吃到一半，往腰上一摸，玉珮沒了。丫鬟先嚷起來：「把大門關上！一個一個搜！」',
+      text: '一位千金吃到一半，發現腰上的玉珮不見了。身邊的丫鬟急得大叫：「快把大門關上！一個一個搜！」',
       choices: [
         { text: '讓手腳快的夥計沿路找', req: () => ctx.bestFloor('speed') >= 55, reqText: '需要在場夥計身法 ≥ 550',
-          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.money(100); ctx.rep(6); return `${w}順著千金進門的路找回去，扒開樓梯旁那盆花，玉珮就躺在葉子底下。千金當場賞了 100 文。（+100 文、名聲 +6）`; } },
-        { text: '照丫鬟說的關門搜', fn: () => { ctx.rep(-3); ctx.allSat(-10); return '客人挨個被問話，臉一張比一張長。問到最後，玉珮從千金自己的袖子裡滑了出來。（名聲 -3，在座客人滿意度 -10）'; } },
+          fn: () => { const w = ctx.bestFloorWorker('speed'); ctx.money(100); ctx.rep(6); return `${w}沿著千金進門走過的路找了一遍，在樓梯旁那盆花的葉子底下找到了玉珮。千金當場賞了 100 文。（+100 文、名聲 +6）`; } },
+        { text: '照丫鬟說的關門搜', fn: () => { ctx.rep(-3); ctx.allSat(-10); return '客人一個一個被問話，臉都拉了下來。問到最後，玉珮從千金自己的袖子裡滑了出來。（名聲 -3，在座客人滿意度 -10）'; } },
         { text: '先賠壓驚錢，答應派人慢慢找（-150 文）', req: cash(ctx, 150), reqText: '銀兩不足',
           fn: () => {
             ctx.money(-150);
             ctx.G.pending.push({ day: ctx.G.day + 2, rep: 6, text: '夥計打掃時，在樓梯旁的花盆裡找到了那塊玉珮，趕緊送回千金家。千金家裡派人來道謝，這事在鎮上傳開了。（名聲 +6）' });
-            return '千金收下錢，按住還想嚷的丫鬟，先回去了。';
+            return '千金收下錢，叫丫鬟別再嚷了，就先回去了。';
           } },
       ] }) },
 
     { id: 'e166_crane', lv: 'high', cond: seated(['immortal']), make: (ctx) => ({ title: '啄魚的仙鶴',
-      text: '一位仙客騎來的仙鶴停在後院，長脖子一伸，把廚房門口木盆裡兩尾等著下鍋的鮮魚叼走了。客人全擠到窗邊去看。',
+      text: '一位仙客騎來的仙鶴停在後院，脖子一伸，就把廚房門口木盆裡兩尾等著下鍋的鮮魚叼走了。客人全都擠到窗邊去看。',
       choices: [
-        { text: '請仙客賠魚錢（+120 文）', fn: () => { ctx.money(120); ctx.rep(-3); return '仙客耳根一紅，付了錢。旁邊有人跟同桌咬耳朵：「連仙客的帳都算得這麼清楚。」（+120 文、名聲 -3）'; } },
-        { text: '笑說這兩尾算小店請仙鶴吃的', fn: () => { ctx.rep(6); ctx.allSat(4); return '仙客哈哈一笑，彈指一聲，仙鶴在院子裡展開翅膀轉了一圈，落葉捲起半丈高。客人把手掌都拍紅了。（名聲 +6，在座客人滿意度 +4）'; } },
+        { text: '請仙客賠魚錢（+120 文）', fn: () => { ctx.money(120); ctx.rep(-3); return '仙客不太好意思地付了錢。旁邊有人小聲跟同桌說：「這家店連仙客的帳都算得這麼清楚。」（+120 文、名聲 -3）'; } },
+        { text: '笑說這兩尾算小店請仙鶴吃的', fn: () => { ctx.rep(6); ctx.allSat(4); return '仙客哈哈一笑，彈了一下手指，仙鶴就在院子裡展開翅膀轉了一圈，捲起一陣大風。客人看得直拍手。（名聲 +6，在座客人滿意度 +4）'; } },
       ] }) },
 
     { id: 'e166_fakecritic', lv: 'high', cond: seated(['critic']), make: (ctx) => ({ title: '自稱美食家',
-      text: '一個衣著講究的人踱到櫃檯前，自稱是名滿京城的美食家：「免了這頓，我替你們寫一篇好評。」',
+      text: '一個衣著講究的人慢慢走到櫃檯前，自稱是名滿京城的美食家：「免了這頓飯錢，我就替你們寫一篇好評。」',
       choices: [
         { text: '免了這頓（-120 文）', req: cash(ctx, 120), reqText: '銀兩不足',
-          fn: () => { ctx.money(-120); ctx.boost(); ctx.rep(-2); return '那人打著飽嗝，站在門口大聲誇你們，誇得路過的人一個個拐進來。角落裡一位獨自吃飯的客人搖搖頭，在本子上記了一筆。（接下來客人變多，名聲 -2）'; } },
-        { text: '照價收錢', fn: () => { ctx.rep(4); ctx.allSat(-4); return '那人當場嚷了起來，嚷到嗓子都劈了才付錢走人。角落一位獨自吃飯的客人笑了：「那傢伙我認得，專挑有名的店白吃。」（名聲 +4，在座客人滿意度 -4）'; } },
+          fn: () => { ctx.money(-120); ctx.boost(); ctx.rep(-2); return '那人打著飽嗝，站在門口大聲誇你們，路過的人聽了，一個接一個走進來。角落裡一位獨自吃飯的客人搖搖頭，在本子上記了一筆。（接下來客人變多，名聲 -2）'; } },
+        { text: '照價收錢', fn: () => { ctx.rep(4); ctx.allSat(-4); return '那人當場大吵大鬧，吵到喉嚨都啞了，才肯付錢走人。角落一位獨自吃飯的客人笑了：「那個人我認得，專門挑有名的店白吃。」（名聲 +4，在座客人滿意度 -4）'; } },
         { text: '讓口才好的夥計跟他聊聊幾道名菜', req: () => ctx.bestFloor('charm') >= 55, reqText: '需要在場夥計口才 ≥ 550',
-          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(8); return `${w}跟他聊起幾道名菜的做法。那人先是搶著答，後來只剩「嗯」和「啊」，摸出錢袋把帳結了。角落一位獨自吃飯的客人聽完，笑著多點了兩道菜。（名聲 +8）`; } },
+          fn: () => { const w = ctx.bestFloorWorker('charm'); ctx.rep(8); return `${w}跟他聊起幾道名菜的做法。那人一開始還搶著回答，後來越答越心虛，只好乖乖把帳結了。角落一位獨自吃飯的客人聽完，笑著多點了兩道菜。（名聲 +8）`; } },
       ] }) },
 
     { id: 'e166_fakebranch', lv: 'high', cond: seated(['traveler']), make: (ctx) => ({ title: '冒牌的分號',
-      text: '一位外地來的客人把筷子一擱：「你們隔壁縣城那間分號，菜難吃，還賣得貴！」分號？雲來客棧從來沒開過分號。',
+      text: '一位外地來的客人放下筷子抱怨：「你們在隔壁縣城開的那間分號，菜難吃，還賣得貴！」可是雲來客棧從來沒開過分號。',
       choices: [
         { text: '請人去隔壁縣城討個說法（-200 文）', req: cash(ctx, 200), reqText: '銀兩不足',
           fn: () => {
             ctx.money(-200);
-            ctx.G.pending.push({ day: ctx.G.day + 3, rep: 10, text: '去隔壁縣城的人回來了。那間冒用「雲來客棧」名號的店，招牌已經拆了。（名聲 +10）' });
+            ctx.G.pending.push({ day: ctx.G.day + 3, rep: 10, text: '去隔壁縣城的人回來了，說那間冒用「雲來客棧」名號的店，已經把招牌拆了。（名聲 +10）' });
             return '你寫了一封信，請人帶著信和盤纏出發了。';
           } },
         { text: '請這位客人重新吃一頓（-80 文）', req: cash(ctx, 80), reqText: '銀兩不足',
-          fn: () => { ctx.money(-80); ctx.rep(4); return '客人吃到一半就拍桌子：「這才是雲來客棧嘛！隔壁縣城那間算什麼！」說回去一定要跟鄉親講清楚。（名聲 +4）'; } },
-        { text: '不去管它', fn: () => { ctx.rep(-3); return '客人「哦」了一聲，走了，也不知信了幾分。冒牌貨的壞名聲，有一些也算到了你們頭上。（名聲 -3）'; } },
+          fn: () => { ctx.money(-80); ctx.rep(4); return '客人吃到一半就拍著桌子說：「這才是雲來客棧嘛！隔壁縣城那間算什麼！」還說回去一定要跟鄉親講清楚。（名聲 +4）'; } },
+        { text: '不去管它', fn: () => { ctx.rep(-3); return '客人「喔」了一聲就走了，看起來不太相信。冒牌貨的壞名聲，有一些也算到了你們頭上。（名聲 -3）'; } },
       ] }) },
 
     { id: 'e166_poach', lv: 'high', cond: seated(['merchant']), make: (ctx) => {
       const w = ctx.bestFloorWorker('cook', 'player');   // v200：富商不會挖少掌櫃本人
       return { title: '被挖角的夥計',
-        text: `一位富商吃完飯，把${w}叫到桌邊，伸出三根指頭：「京城新開的酒樓缺人。三倍工錢，跟我走吧。」`,
+        text: `一位富商吃完飯，把${w}叫到桌邊，伸出三根手指頭：「京城新開的酒樓正缺人，我出三倍工錢，跟我走吧。」`,
         choices: [
           { text: '笑著回絕，送富商一壺好酒（-100 文）', req: cash(ctx, 100), reqText: '銀兩不足',
-            fn: () => { ctx.money(-100); ctx.rep(4); ctx.spawnParty(4); return '富商拍開酒封聞了聞，哈哈大笑：「行，掌櫃的大方，人我就不搶了。」轉頭差人去叫了幾個朋友來吃飯。（名聲 +4，多來一桌客人）'; } },
-          { text: `讓${w}自己回答`, fn: () => { ctx.rep(6); return `「工錢是很多。」${w}把桌上的空盤疊起來，「可我在這裡待慣了。」說完就回去忙了。富商那三根指頭還沒收回去，旁邊幾桌已經拍起手來。（名聲 +6）`; } },
+            fn: () => { ctx.money(-100); ctx.rep(4); ctx.spawnParty(4); return '富商打開酒聞了聞，哈哈大笑：「掌櫃的這麼大方，人我就不搶了。」還叫人去找了幾個朋友來吃飯。（名聲 +4，多來一桌客人）'; } },
+          { text: `讓${w}自己回答`, fn: () => { ctx.rep(6); return `${w}把桌上的空盤疊起來：「工錢是很多，可是這裡待慣了，捨不得走。」說完就回去忙了。富商愣了一下，旁邊幾桌倒是拍起手來。（名聲 +6）`; } },
         ] };
     } },
 
     { id: 'e166_painting', lv: 'high', cond: seated(['artist']), make: (ctx) => ({ title: '畫名樓的畫師',
-      text: '一位畫師背著畫具上門，說京城的書坊在收各地名樓的畫，想把你這座樓也畫進去。只是紙墨錢得先收，300 文。',
+      text: '一位畫師背著畫具上門，說京城的書坊在收各地名樓的畫，想把你這座樓也畫進去，只是要先收 300 文的紙墨錢。',
       choices: [
         { text: '請他畫（-300 文）', req: cash(ctx, 300), reqText: '銀兩不足',
           fn: () => {
             ctx.money(-300);
-            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 15, text: '京城的書坊把那幅畫刻成版畫賣了。這陣子有些外地客人，進門先仰頭對招牌，一問都是看了畫專程來的。（名聲 +15）' });
-            return '畫師在對街坐了一下午，日頭挪了，凳子也跟著挪。整座樓連同招牌，都畫了進去。';
+            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 15, text: '京城的書坊把那幅畫刻成版畫賣了。這陣子有些外地客人，進門前都會先抬頭看看招牌，一問才知道是看了畫專程來的。（名聲 +15）' });
+            return '畫師在對街坐了一下午，凳子跟著太陽搬了好幾次，把整座樓連同招牌都畫了進去。';
           } },
         { text: '讓有才藝的夥計替畫稿出主意', req: () => ctx.bestFloor('art') >= 50, reqText: '需要在場夥計才藝 ≥ 500',
           fn: () => {
             const w = ctx.bestFloorWorker('art');
-            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 8, text: '畫師託人捎話來，畫已經送進京城的書坊了。（名聲 +8）' });
-            return `${w}湊近畫稿，指指樓上的燈籠，又指指門口的招牌：「這兩處，再清楚些。」畫師越畫越起勁，紙墨錢也不收了。`;
+            ctx.G.pending.push({ day: ctx.G.day + 4, rep: 8, text: '畫師託人帶話來，說畫已經送進京城的書坊了。（名聲 +8）' });
+            return `${w}看了看畫稿，指著樓上的燈籠和門口的招牌說：「這兩個地方，再畫清楚一點。」畫師越畫越起勁，連紙墨錢也不收了。`;
           } },
         { text: '婉拒', fn: () => '畫師也不多勸，收起畫具，轉身去畫對街那家酒樓了。' },
       ] }) },
@@ -3362,7 +3358,7 @@ if (!LOCATIONS.some((l) => l.id === MINE170.LOC.id)) {
   const i = LOCATIONS.findIndex((l) => l.id === 'mist');
   LOCATIONS.splice(i >= 0 ? i + 1 : LOCATIONS.length, 0, MINE170.LOC);
 }
-MAP_RUMORS.r_mine = { month: 1, src: ['story'], text: '姜鐵兒說，鎮西山腳下有一座「西嶺礦場」。礦工白天開山，碎石堆裡常混著沒挑走的礦砂，跟石頭長得一個樣，懂礦的人才挑得出來。' };
+MAP_RUMORS.r_mine = { month: 1, src: ['story'], text: '姜鐵兒說，鎮西山腳下有一座「西嶺礦場」。礦工白天開山，碎石堆裡常混著沒挑走的礦砂，看起來跟石頭差不多，懂礦的人才挑得出來。' };
 SECRETS.loc.mine = { rumor: 'r_mine', conds: [{ text: '姜鐵兒加入客棧', ok: () => !!G.companions.tie }] };
 
 const Mine170 = {
@@ -3426,26 +3422,26 @@ const TEMPER207 = {
     chatter: ['呼、呼……燙！好吃！燙！', '吃完還得趕三個地方。'], star5: ['好吃！錢放桌上，走了！'], star4: ['好，夠快也夠香。'], star3: ['飽了，走。'], star2: ['我一路跑來就為了吃這個？'],
     checkin: ['鑰匙給我就行，房間我自己找。'] } },
   polite: { not: [], L: {
-    arrive: ['打擾了，還有位子嗎？', '有勞帶個路。'], arriveLodge: ['天晚了，能叨擾一宿嗎？'],
-    queueWait: ['不要緊，我站一會兒。', '您先請，我不趕。'], queueQuit: ['實在等不下去了，對不住。'], full: ['客滿啦？生意興隆，我改日再來。'],
-    order: ['勞駕，來一份{dish}。', '方便的話，我想嚐嚐{dish}。'], foodWait: ['勞駕問一聲，我那道菜還在做嗎？'], foodQuit: ['對不住，我有事得先走了。'],
+    arrive: ['打擾了，還有位子嗎？', '有勞帶個路。'], arriveLodge: ['天晚了，方便讓我住一晚嗎？'],
+    queueWait: ['不要緊，我站一會兒。', '您先請，我不趕。'], queueQuit: ['不好意思，我實在等不下去了。'], full: ['客滿啦？生意興隆，我改日再來。'],
+    order: ['麻煩您，來一份{dish}。', '方便的話，我想嚐嚐{dish}。'], foodWait: ['請問一下，我那道菜還在做嗎？'], foodQuit: ['抱歉，我有事要先走了。'],
     chatter: ['廚房的師傅辛苦了。', '這茶是誰泡的？替我道聲謝。'], star5: ['多謝招待，這頓飯我會記很久。'], star4: ['很合胃口，多謝。'], star3: ['還可以的，多謝。'],
-    star2: ['這道……可能是我吃不慣。'], star1: ['呃……我先告辭了。'], checkin: ['給您添麻煩了，住一晚。'], noMenu: ['我再想想，打擾了。'] } },
+    star2: ['這道……可能是我吃不慣。'], star1: ['呃……我先告辭了。'], checkin: ['給您添麻煩了，我想住一晚。'], noMenu: ['我再想想，打擾了。'] } },
   gossip: { not: ['taoist', 'official'], L: {
-    arrive: ['先別上菜，鎮上有什麼新鮮事？', '哎呀，我就猜今天這裡熱鬧。'], queueWait: ['前面那兩位是不是吵架了？筷子都不動。'], queueQuit: ['站在外頭也聽不到什麼，走了。'],
+    arrive: ['先別上菜，鎮上有什麼新鮮事？', '哎呀，我就猜今天這裡熱鬧。'], queueWait: ['靠門那一桌是不是吵架了？都不動筷子。'], queueQuit: ['站在外頭也聽不到什麼，走了。'],
     full: ['客滿？裡頭到底坐了誰呀？'], order: ['街坊都在誇{dish}，我倒要嚐嚐。'], foodWait: ['菜還沒來？那我再說一段。'],
     chatter: ['你看靠牆那桌，那個人一直在擦汗。', '我是聽我表姨說的，你可別往外傳。', '那一位昨天也是一個人來的。'],
-    star5: ['等著吧，明天全鎮都會知道這裡好吃。'], star4: ['菜好吃，人也好看。'], star2: ['這一頓我可要跟街坊好好說說。'], checkin: ['給我間看得到大街的房。'], down: ['昨晚隔壁房說了半宿的話，我都聽見了。'] } },
+    star5: ['等著吧，明天全鎮都會知道這裡好吃。'], star4: ['菜好吃，人也好看。'], star2: ['這一頓我可要跟街坊好好說說。'], checkin: ['給我一間看得到大街的房。'], down: ['昨晚隔壁房聊到半夜，我全都聽見了。'] } },
   picky: { not: ['farmer', 'soldier'], L: {
     arrive: ['碗筷先拿去燙一遍。', '我只吃剛起鍋的。'], queueWait: ['等這麼久，最好值得。'], full: ['沒位子就算了，也省得我失望。'],
-    order: ['{dish}，鹽只要半撮，蔥不要。', '{dish}。火候過了我會退的。'], foodWait: ['這火候都不知道過到哪去了。'],
+    order: ['{dish}，鹽只要半撮，蔥不要。', '{dish}。火候過了我會退的。'], foodWait: ['做這麼久，火候早就過頭了吧？'],
     chatter: ['醋放早了，酸味浮在上面。', '這塊切得比那塊厚半分。', '嗯……挑不出毛病，真不習慣。'],
     star5: ['我挑嘴挑了半輩子，今天沒話說。'], star4: ['差一點點。那一點點我就不說了。'], star3: ['刀工可以，火候再練。'], star2: ['這鍋油用幾天了？我一聞就知道。'], star1: ['好好的食材，可惜了。'],
     checkin: ['枕頭要高的，茶要溫的。'], noMenu: ['這張菜單，我連一道都挑不出來。'] } },
   thrifty: { not: ['official', 'lady', 'merchant'], L: {
     arrive: ['白飯添第二碗要不要錢？', '門口的價牌我看了三天才進來的。'], queueWait: ['反正站著不用錢。'], full: ['也好，省下一頓。'],
-    order: ['{dish}，份量給足啊。', '{dish}……好吧，今天就奢侈一回。'], foodWait: ['茶水不收錢吧？那我再喝一碗。'],
-    chatter: ['這一塊肉算起來要兩文錢，慢慢嚼。', '剩的給我包起來，晚上還能吃一頓。', '湯汁別倒，我要拌飯。'],
+    order: ['{dish}，分量要給足啊。', '{dish}……好吧，今天就奢侈一回。'], foodWait: ['茶水不收錢吧？那我再喝一碗。'],
+    chatter: ['這一塊肉算起來要兩文錢，慢慢嚼。', '剩的給我包起來，還能再吃一頓。', '湯汁別倒，我要拌飯。'],
     star5: ['一文錢都沒白花！'], star4: ['划算。'], star3: ['這個錢，回家能煮兩頓了。'], star2: ['能不能退一半？'], star1: ['退錢！'],
     noMenu: ['我算了三遍，還是吃不起。', '這一盤夠我買一斗米了。'], checkin: ['最便宜的那間。', '有沒有通鋪？'], downCheckout: ['蠟燭頭我帶走了，反正也付過錢。'] } },
   shy: { cls: 'soft', not: ['official', 'escort', 'soldier', 'merchant', 'artist'], L: {
@@ -3456,24 +3452,24 @@ const TEMPER207 = {
   loud: { cls: 'loud', not: ['lady', 'scholar', 'doctor', 'taoist'], L: {
     arrive: ['我來啦！有什麼好吃的統統報上來！', '哈哈，這香味在橋頭就把我勾來了！'], queueWait: ['裡面的慢慢吃！我們外頭的撐得住！'], queueQuit: ['撐不住啦！下回再來！'],
     full: ['人這麼多！好事！我明天再來！'], order: ['{dish}！大盤的！', '小二！{dish}！聽見沒！'], foodWait: ['灶上的！加把勁啊！'], foodQuit: ['肚子叫得比我還大聲！不等了！'],
-    chatter: ['哈哈哈！這才叫吃飯！', '來來來，碰一個！', '哎，這滋味對了！'], star5: ['痛快！全鎮就屬你們家最好！'], star4: ['吃得好！筷子都捨不得放！'],
+    chatter: ['哈哈哈！這才叫吃飯！', '來來來，碰一個！', '哎，就是這個味道！'], star5: ['痛快！全鎮就屬你們家最好！'], star4: ['吃得好！筷子都捨不得放！'],
     star3: ['還行！下回再加把勁！'], star2: ['哎呀，今天廚子沒睡醒吧！'], star1: ['我的娘啊，這是什麼！'], checkin: ['住一晚！先說好，我會打呼！'], down: ['早啊！各位早啊！'] } },
   tired: { cls: 'soft', not: ['official', 'lady'], L: {
     arrive: ['給我個位子就好，先坐下再說……', '終於到了……'], arriveLodge: ['床在哪裡？'], queueWait: ['我靠著牆睡一下，輪到了叫我。'], queueQuit: ['腿不聽話了，回家吧。'],
     full: ['連坐的地方都沒有啊……'], order: ['{dish}……再給我一壺濃茶。', '隨便……那就{dish}吧。'], foodWait: ['（筷子握在手裡，人睡著了）', '眼皮在打架了……'], foodQuit: ['不吃了……回去睡覺。'],
-    chatter: ['這口熱湯下去，魂才回來。', '再坐一會兒就好，一會兒。'], star5: ['活過來了……多謝。'], star4: ['吃完這頓，明天又能做工了。'], star3: ['有得吃就好。'],
+    chatter: ['這口熱的吃下去，人才醒過來。', '再坐一會兒就好，一會兒。'], star5: ['活過來了……多謝。'], star4: ['吃完這頓，明天又能做工了。'], star3: ['有得吃就好。'],
     star2: ['今天真是什麼都不順。'], checkin: ['明早別叫我，拜託。'], down: ['我睡了多久？', '再睡半個時辰就好了……'] } },
   glutton: { not: ['taoist', 'lady'], L: {
     arrive: ['我餓了一天，就等這一頓！', '廚房在哪？我聞聞就好。'], queueWait: ['剛才端過去的是什麼？我也要那個。'], full: ['那我站著吃行不行？'],
     order: ['{dish}！飯要堆成尖的！', '{dish}，先來一份，等一下再叫！'], foodWait: ['再不來，我要啃筷子了。'], foodQuit: ['餓過頭了……我去啃饅頭。'],
     chatter: ['這盤底的醬汁拿來配飯！', '還吃得下，真的。', '（嘴裡這口還沒吞，眼睛已經在看下一盤）'],
-    star5: ['肚子圓得站不起來，扶我一把。'], star4: ['好吃！包兩份我帶回去當宵夜！'], star3: ['飯好，菜嘛……飯好。'], star2: ['連我都吃不完，你們想想。'], star1: ['我什麼都吃，就這個不行。'],
+    star5: ['肚子圓得站不起來，扶我一把。'], star4: ['好吃！包兩份我帶回去當宵夜！'], star3: ['飯很香，菜嘛……飯很香。'], star2: ['連我都吃不完，你們想想。'], star1: ['我什麼都吃，就這個不行。'],
     noMenu: ['想吃的都沒有……白餓了。'], lodgerMeal: ['早飯有幾樣？每樣都來。'], down: ['我是被香味叫醒的。'] } },
   worry: { cls: 'soft', not: ['escort', 'soldier'], L: {
     arrive: ['找個安靜的位子，我坐坐就走。'], arriveLodge: ['今晚先不回去了。'], queueWait: ['等就等吧，回去也沒事做。'], queueQuit: ['算了……我去河邊走走。'],
     order: ['來份{dish}，再來一壺酒。', '{dish}。……兩副碗筷，不，一副就好。'], foodWait: ['（盯著窗外，忘了菜還沒來）'],
     chatter: ['（一封信看完摺起來，又打開看）', '……說了你也不認識。', '吃飽了再想要怎麼開口。'], star5: ['好久沒有吃完一整碗飯了。'], star4: ['多坐一會兒，不要緊吧？'],
-    star3: ['沒嚐出味道，不怪你們。'], star2: ['今天吃什麼都是苦的。'], checkin: ['住一晚。有人來找我，就說我不在。'], back: ['在河邊坐了一下午。'], downCheckout: ['想了一夜，還是回家吧。'] } },
+    star3: ['心裡有事，吃不出味道，不怪你們。'], star2: ['今天吃什麼都是苦的。'], checkin: ['住一晚。有人來找我，就說我不在。'], back: ['在河邊坐了一下午。'], downCheckout: ['想了一夜，還是回家吧。'] } },
   boast: { only: ['wanderer', 'escort', 'merchant', 'soldier', 'artist', 'farmer', 'elder', 'traveler'], L: {
     arrive: ['你們掌櫃的認識我，真的！', '京城最大的酒樓，我都是走後門進去的。'], queueWait: ['我在別家從來不用排隊。'], full: ['跟裡頭說我來了！……沒聽過？'],
     order: ['{dish}！想當年我一個人吃過八盤。', '來{dish}，跟我上回在京城吃的比比看。'], foodWait: ['要不要我進去指點兩手？'], foodQuit: ['你們會後悔的！我認識很多人！'],
@@ -3484,17 +3480,17 @@ const TEMPER207 = {
     arrive: ['嗝……這家的門怎麼有兩扇？', '再、再喝一壺就好！'], arriveLodge: ['回不了家了，嗝，家會動。'], queueWait: ['隊伍怎麼一直在晃啊？'], queueQuit: ['不排了，嗝，我去跟月亮喝。'],
     order: ['{dish}！嗝，兩份！……一份，我看錯了。'], foodWait: ['菜來了沒？……哦，這是我的手。'], foodQuit: ['走……咦，門呢？'],
     chatter: ['我沒醉。這張桌子醉了。', '月亮怎麼這麼低……哦，是燈籠。', '老兄！……你不是我老兄。'],
-    star5: ['好吃！掌櫃的，咱們結拜！'], star4: ['嗝，好菜。'], star3: ['嚐不出來，嗝。'], star2: ['這酒裡怎麼有菜？'], checkin: ['給我一間……不會轉的房。'] } },
+    star5: ['好吃！掌櫃的，我們結拜！'], star4: ['嗝，好菜。'], star3: ['嚐不出來，嗝。'], star2: ['這酒裡怎麼有菜？'], checkin: ['給我一間……不會轉的房。'] } },
 };
 // 不挑性子的四種客人：各加幾句不同口氣的
 const OWN207 = {
   kid: { arrive: ['我自己帶錢來的！娘不知道！', '我可以坐高高的那張凳子嗎？'], order: ['我要{dish}！大碗的！', '{dish}！……飯可以不要嗎？'], full: ['那我明天第一個來！'], queueQuit: ['我要回家找娘！'],
     chatter: ['你看，筷子可以放在鼻子上！', '這塊要留給弟弟。', '我會數到一百了！一、二、三、五……'], foodWait: ['我先去看貓，菜好了叫我！'], star5: ['盤子被我吃得亮晶晶的！'], star1: ['呸！'] },
   critic: { arrive: ['不必招呼，當我是普通客人。', '先說好，我不認得你們掌櫃。'], order: ['{dish}。做得如何，一口便知。', '先來{dish}，看看底子。'], full: ['客滿。這兩個字我先記一筆。'],
-    foodWait: ['等了多久，我也會寫進去。'], foodQuit: ['這一頁先空著。'], chatter: ['我師父的舌頭分得出井水和河水，我還差得遠。', '（舀起一匙湯，對著光看了看）'],
+    foodWait: ['等了多久，我也會寫進去。'], foodQuit: ['沒吃到，這一頁先空著。'], chatter: ['我師父的舌頭分得出井水和河水，我還差得遠。', '（舀起一匙湯，對著光看了看）'],
     critic: ['盤子擦得乾淨，加一筆。', '……再來一份。別誤會，我是要查證。', '（寫了三行，又塗掉兩行）'] },
   immortal: { arrive: ['先把雲收好再進門，免得弄濕地板。', '小友，我有銅錢，真的銅錢。'], order: ['{dish}。三百年前也叫這個名字嗎？'], full: ['無妨，我明年再來。'], foodQuit: ['緣分未到，告辭。'],
-    chatter: ['這雙筷子再用二十年，就要有靈了。', '方才那陣風是我的鶴在打呵欠。', '（對著一碗白飯看了很久，笑了）'], star1: ['劫數，劫數。'], checkin: ['給我一間屋頂結實的，夜裡要打坐。'] },
+    chatter: ['這雙筷子再用二十年，就要有靈了。', '方才那陣風是我的鶴在打呵欠。', '（捧著一碗白飯聞了又聞，笑了）'], star1: ['劫數，劫數。'], checkin: ['給我一間屋頂結實的，夜裡要打坐。'] },
   yao: { arrive: ['我是人。……大家怎麼都在看我？', '門檻要跨過去，不能跳過去，我記得的。'], order: ['{dish}是什麼動物？……喔，是菜。', '我要{dish}，生……熟的。'], full: ['人好多又好香……沒事，我走了。'],
     chatter: ['（筷子拿反了）', '你們吃飯都不用搶的嗎？', '差點把碗也咬下去了。'], foodWait: ['再不來，我要回山上抓……買吃的了。'], foodQuit: ['我回山上吃果子去。'],
     star5: ['（尾巴差點搖出來）好吃！'], star1: ['（齜牙）……咳，失禮。'], down: ['床太軟了，我睡到地上去了。'] },
@@ -3506,18 +3502,18 @@ for (const k in OWN207) {
 // 天氣、季節、時辰、店裡的樣子：條件對上才說得出口
 const NOW207 = [
   { ok: () => G.weather === 'rain', L: { arrive: ['傘放哪？我這把會滴一地水。', '進來躲雨，順便吃個飯。', '這雨下得真不是時候。'], arriveLodge: ['雨這麼大，今天不走了。'],
-    chatter: ['聽著雨聲，茶都好喝了。', '等雨停了再走，再來壺茶。', '你們家屋頂不漏吧？'], back: ['鞋子裡全是水。', '傘被風吹翻了三回。'], down: ['外頭還在下啊？'] } },
+    chatter: ['一邊聽雨一邊喝茶，真舒服。', '等雨停了再走，再來一壺茶。', '你們家屋頂不漏吧？'], back: ['鞋子裡全是水。', '傘被風吹翻了三次。'], down: ['外頭還在下啊？'] } },
   { ok: () => G.weather === 'snow', L: { arrive: ['快關門快關門，雪都飄進來了！', '手凍得拿不住筷子了。', '有沒有熱湯？什麼熱湯都行。'], arriveLodge: ['雪都埋到小腿了，今晚不走了。'],
     chatter: ['外頭下著雪，鍋裡冒著煙，真不想走。', '這雪再下，明天的路要封了。'], checkin: ['被子要厚的，給我兩床。'], back: ['外頭好冷……', '眉毛都結霜了。'], down: ['窗子一推，外頭全白了。'] } },
   { ok: () => State.season() === 0, L: { arrive: ['一路上都是花，走著走著就餓了。'], chatter: ['（袖子上沾了兩片花瓣，捨不得拍掉）', '這時候的筍最嫩。'] } },
-  { ok: () => State.season() === 1 && G.weather !== 'rain', L: { arrive: ['熱死了熱死了，有沒有涼的？', '太陽毒得很，進來避一避。'], chatter: ['蟬叫成這樣，午覺都不用睡了。', '衣服都能擰出水來了。'], back: ['曬掉一層皮。'] } },
+  { ok: () => State.season() === 1 && G.weather !== 'rain', L: { arrive: ['熱死了熱死了，有沒有涼的？', '太陽好大，進來躲一下。'], chatter: ['蟬叫成這樣，午覺都不用睡了。', '衣服都能擰出水來了。'], back: ['曬到都快脫一層皮了。'] } },
   { ok: () => State.season() === 2, L: { chatter: ['路上的柿子都紅了。', '收完稻子才有空出來吃頓飯。'], back: ['踩了一路的落葉。'] } },
-  { ok: () => State.season() === 3 && G.weather !== 'snow', L: { arrive: ['外頭的風跟刀子一樣。', '門簾快放下來，冷。'], chatter: ['捧著這碗湯，手才有知覺。'], back: ['外頭好冷……'], checkin: ['有沒有炭盆？'] } },
+  { ok: () => State.season() === 3 && G.weather !== 'snow', L: { arrive: ['外頭的風跟刀子一樣。', '門簾快放下來，冷。'], chatter: ['捧著這杯熱茶，手才有知覺。'], back: ['外頭好冷……'], checkin: ['有沒有炭盆？'] } },
   { ok: () => State.month() === 12, L: { chatter: ['一年又要過完了。', '年貨還沒辦，腿先走斷了。'] } },
   { ok: () => !!State.festival(), L: { arrive: ['街上好熱鬧，進來歇歇腳。'], chatter: ['今天過節，多叫一道菜。'] } },
-  { ok: () => Sim.t < 10 * 60, L: { arrive: ['這麼早，有東西吃了嗎？', '早市逛完了，肚子也空了。'], chatter: ['一早喝這個最順。'] } },
-  { ok: () => Sim.t >= 11.5 * 60 && Sim.t < 13 * 60, L: { arrive: ['日頭到頭頂了，該吃飯了。', '正好趕上飯點。'] } },
-  { ok: () => Sim.t >= 17 * 60, L: { arrive: ['忙到現在才吃上飯。'], arriveLodge: ['天要黑了，山路不敢走。'], chatter: ['燈一點，菜看起來更香了。', '今天就到這兒，明天的事明天再煩。'] } },
+  { ok: () => Sim.t < 10 * 60, L: { arrive: ['這麼早，有東西吃了嗎？', '早市逛完了，肚子也空了。'], chatter: ['一大早吃點熱的最舒服。'] } },
+  { ok: () => Sim.t >= 11.5 * 60 && Sim.t < 13 * 60, L: { arrive: ['日頭到頭頂了，該吃飯了。', '正好趕上吃飯時間。'] } },
+  { ok: () => Sim.t >= 17 * 60, L: { arrive: ['忙到現在才有空吃飯。'], arriveLodge: ['天要黑了，山路不敢走。'], chatter: ['燈一點，菜看起來更香了。', '今天就忙到這裡，明天的事明天再煩。'] } },
   { ok: () => Sim.parties.length >= 8, L: { arrive: ['好多人！這家一定好吃。'], chatter: ['滿堂都是人，說話得用喊的。'] } },
   { ok: (p) => !!p.upstairs, L: { chatter: ['樓上清靜，好說話。', '從這裡看得到整條街。'] } },
   { ok: () => (G.innLevel || 1) <= 2, L: { chatter: ['桌子有點晃，拿塊瓦片墊墊就好。', '店小是小，坐著倒自在。'] } },
@@ -3548,10 +3544,10 @@ const DUO207 = {
   farmer: [['你今天砍了幾擔？', '兩擔。', '我三擔，這頓你請。'], ['後坡那棵老松別砍，上頭有個鳥窩。', '曉得，我繞過去了。']],
   kid: [['換你一口！', '你那口比較大！'], ['我的牙齒掉了一顆！', '給我看！……我也要掉！'], ['吃完去抓蟋蟀。', '娘說要先寫字。', '那寫一個字就去。']],
   scholar: [['「學而時習之」，下一句？', '先吃飯。', '不是這一句。'], ['放榜那天你睡得著嗎？', '你別問，我現在就睡不著了。']],
-  wanderer: [['你的劍又拿去當了？', '當了劍才有這頓飯。'], ['喝完這壺，咱們比一場？', '上回比壞的桌子還沒賠。']],
+  wanderer: [['你的劍又拿去當了？', '當了劍才有這頓飯。'], ['喝完這壺，我們比一場？', '上回比壞的桌子還沒賠。']],
   taoist: [['道友，這盤裡是不是有肉絲？', '是豆乾。', '……哦，是豆乾。'], ['今晚的晚課你替我唸？', '上個月的你還沒還我。']],
   merchant: [['這批布有三成利，你跟不跟？', '先說好，船沉了算誰的？'], ['你殺價殺到人家老闆都哭了。', '哭完還不是賣了。']],
-  lady: [['這支簪子在哪買的？', '不告訴你，上回你就買了一支一樣的。'], ['那戶人家的公子長得倒端正。', '端正是端正，吃飯會吧唧嘴。']],
+  lady: [['這支簪子在哪買的？', '不告訴你，上回你就買了一支一樣的。'], ['那戶人家的公子長得倒端正。', '端正是端正，吃飯聲音好大。']],
   official: [['今天那件案子……', '吃飯不談公事。', '那談什麼？'], ['這道有點辣。', '官……咳……官威不能丟，吃。']],
   critic: [['你給幾分？', '你先說。', '不，你先說。']],
   immortal: [['上回一起吃飯是哪一年？', '記不得了，那位廚子的孫子都當曾祖父了。'], ['你的雲停在哪？', '後院。', '別壓著人家曬的衣裳。']],
@@ -3559,7 +3555,7 @@ const DUO207 = {
   escort: [['車上那口箱子剛才是不是動了？', '你別嚇我。', '……我說真的。'], ['輪到誰出去看車？', '猜拳。']],
   elder: [['你上回也點這道。', '我上回點的是那道。', '……那是誰記錯了？'], ['你牙還剩幾顆？', '夠啃這塊就行。']],
   artist: [['等一下那個倒立你來。', '我剛吃飽！'], ['嗓子怎麼啞了？', '昨天唱了三遍，賞錢只給一遍的。']],
-  soldier: [['伍長說酉時以前要回營。', '那還能再添兩碗飯。'], ['你家信上都寫些什麼？', '寫我在這兒吃得好。', '今天總算沒騙人。']],
+  soldier: [['伍長說酉時以前要回營。', '那還能再添兩碗飯。'], ['你家信上都寫些什麼？', '寫我在這裡吃得很好。', '今天總算沒騙人。']],
   doctor: [['你看隔壁那位的氣色……', '別在吃飯的時候替人看病。'], ['這湯裡有當歸、黃耆。', '還有蔥。']],
   yao: [['你的耳朵露出來了。', '……現在呢？', '尾巴。'], ['筷子要兩根一起用。', '那另外兩根給誰？']],
 };
@@ -3648,10 +3644,10 @@ Object.assign(EX_EVENTS, {
       { text: '抓兩把就走', fn: () => `你在最上面抓了兩把，抖掉泥水，塞進布袋裡。${Ore213.take(2)}` },
     ] }) },
   v213_ore_vein: { floors: ['g2', 'f3'], weight: 2, cond: Ore213.on, make: (x) => ({
-    title: '露出來的礦脈', text: '前陣子的大雨沖掉了一片土，底下的石頭露出一條暗紅色的紋路。拿指甲一刮，刮下一層細細的粉。',
+    title: '露出來的礦脈', text: '前陣子的{季:大雨沖掉|大雨沖掉|大雨沖掉|大雪壓垮}了一片土，底下的石頭露出一條暗紅色的紋路。拿指甲一刮，刮下一層細細的粉。',
     choices: [
-      ...(x.with('tie') ? [{ text: '讓姜鐵兒敲', fn: () => { x.affTo('tie', 3); return `姜鐵兒把耳朵貼在石頭上，拿鎚子敲了三下，指著旁邊一塊不起眼的灰石頭：「紅的那條是空的，東西在這裡面。」一鎚下去，石頭裂成兩半，斷面亮晶晶的。${Ore213.take(4, 0.5)}（姜鐵兒好感 +3）`; } }] : []),
-      { text: '拿石頭敲幾塊下來（體力 -8）', fn: () => { x.stamina(-8); return `虎口震得發麻，總算敲下來幾塊。${Ore213.take(3, 0.35)}`; } },
+      ...(x.with('tie') ? [{ text: '讓姜鐵兒敲', fn: () => { x.affTo('tie', 3); return `姜鐵兒把耳朵貼在石頭上，拿錘子敲了三下，指著旁邊一塊不起眼的灰石頭：「紅的那條是空的，東西在這裡面。」一錘下去，石頭裂成兩半，斷面亮晶晶的。${Ore213.take(4, 0.5)}（姜鐵兒好感 +3）`; } }] : []),
+      { text: '拿石頭敲幾塊下來（體力 -8）', fn: () => { x.stamina(-8); return `你敲到手都麻了，總算敲下來幾塊。${Ore213.take(3, 0.35)}`; } },
       { text: '趕路要緊', fn: () => '你拍掉手上的紅粉，記住了這個地方，繼續往前走。' },
     ] }) },
   v213_ore_arms: { floors: ['g4', 'j1', 'h1'], weight: 2, cond: Ore213.on, make: (x) => ({
@@ -3661,7 +3657,7 @@ Object.assign(EX_EVENTS, {
       { text: '一把一把擺整齊，不拿', fn: () => { x.exp(20); x.aff(2); return '用過這些兵器的人，早就不在了。大家默默把刀槍排成一排，才接著往前走。（經驗 +20、同行夥伴好感 +2）'; } },
     ] }) },
   v213_ore_gear: { floors: ['y1', 'y2'], weight: 2, cond: Ore213.on, make: (x) => ({
-    title: '鬆掉的齒輪', text: '牆上一整排齒輪停著不動，有幾顆已經鬆了，用手一撥就晃。地上掉了兩顆，拿起來沉得很。',
+    title: '鬆掉的齒輪', text: '牆上一整排齒輪停著不動，有幾顆已經鬆了，用手一撥就晃。地上掉了兩顆，拿起來很重。',
     choices: [
       { text: '撿地上的', fn: () => `兩顆齒輪撞在一起，噹的一聲，整條迴廊都聽得見。你們站住等了一會兒，什麼都沒有來。${Ore213.take(2, 0.7)}` },
       { text: '連牆上鬆的也拆下來（體力 -8）', fn: () => { x.stamina(-8); return `拆到第三顆，牆裡「喀」的一聲，整排齒輪往下滑了半格。大家手忙腳亂退開，再也沒有人敢伸手。${Ore213.take(4, 0.6)}`; } },
@@ -3670,12 +3666,12 @@ Object.assign(EX_EVENTS, {
     title: '還溫著的小坑', text: '草地上燒出一個臉盆大的小坑，邊上的草都焦了。坑底躺著幾塊黑漆漆的石頭，手伸過去，還有一點溫度。',
     choices: [
       { text: '用布包起來帶走', fn: () => `布角燙出一個小洞，你換了隻手繼續捧著。${Ore213.take(3, 0.6)}` },
-      { text: '等石頭涼了，坐下來看一會兒星星', fn: () => { x.stamina(8); return `天上又滑過去兩顆，落在很遠的地方。等到石頭涼透，你們一人揣一塊在懷裡。（體力 +8）${Ore213.take(1, 0.6)}`; } },
+      { text: '等石頭涼了，坐下來看一會兒星星', fn: () => { x.stamina(8); return `天上又滑過去兩顆，落在很遠的地方。等石頭涼了，你挑了最小的一塊收進布袋。（體力 +8）${Ore213.take(1, 0.6)}`; } },
     ] }) },
   v213_ore_wreck: { floors: ['gx1'], weight: 2, cond: Ore213.on, make: (x) => ({
     title: '泡爛的貨箱', text: '沙子裡埋著半個貨箱，木板泡得一捏就碎。箱子上還看得出「生鐵」兩個字，不知道是哪一年、哪一條船要送去哪裡的。',
     choices: [
-      { text: '把箱子挖出來（體力 -8）', fn: () => { x.stamina(-8); return `最上面一層鏽得跟餅乾一樣，底下幾塊倒還好好的。${Ore213.take(U.randInt(4, 5), 0.2)}`; } },
+      { text: '把箱子挖出來（體力 -8）', fn: () => { x.stamina(-8); return `最上面一層鏽得一碰就碎，底下幾塊倒還好好的。${Ore213.take(U.randInt(4, 5), 0.2)}`; } },
       { text: '撿露在外面的', fn: () => `你從木板縫裡摳出兩塊，沙子馬上又把洞填滿了。${Ore213.take(2, 0.2)}` },
     ] }) },
   v213_ore_mirror: { floors: ['jy1'], weight: 2, cond: Ore213.on, make: (x) => ({
@@ -3692,7 +3688,7 @@ Object.assign(EX_EVENTS, {
       { text: '站在岸邊聊兩句', fn: () => '老人說，上游的山裡一定有礦，可惜走不動了，只能在這裡等它自己流下來。' },
     ] }) },
   v213_ore_junk: { floors: ['market', 'mk_gate'], weight: 2, cond: Ore213.on, make: (x) => ({
-    title: '收破銅爛鐵的擔子', text: '一個挑擔子的人把一堆破鍋、斷鏟子倒在地上分揀，見你停下來看，立刻站直了：「都是好鐵！熔一熔就跟新的一樣。一袋一百文，要不要？」',
+    title: '收破銅爛鐵的擔子', text: '一個挑擔子的人把一堆破鍋、斷鏟子倒在地上慢慢挑，看見你停下來，立刻站直了：「都是好鐵！熔一熔就跟新的一樣。一袋一百文，要不要？」',
     choices: [
       { text: '買一袋（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足', fn: () => { x.money(-100); return `袋子提起來沉甸甸的。回去倒出來一看，裡面還混了一把缺角的湯勺。${Ore213.take(3, 0.2)}`; } },
       { text: '自己蹲下來挑（-160 文）', req: () => x.G.money >= 160, reqText: '銀兩不足', fn: () => { x.money(-160); return `你一塊一塊拿起來敲，聲音悶的不要。挑擔子的人越看越不是滋味：「早知道你懂，我就不倒出來了。」${Ore213.take(3, 0.8)}`; } },
@@ -3703,23 +3699,23 @@ const BIZ213 = (function () {
   const at = (t) => () => Forge.on() && Sim.parties && Sim.parties.some((p) => p.table && ['toSeat', 'ordering', 'waitFood', 'eating'].includes(p.state) && t.includes(p.type));
   return [
     { id: 'e213_miner', cond: at(['traveler', 'farmer']), make: (ctx) => ({ title: '拿礦砂抵飯錢',
-      text: '一位客人吃完飯，把身上的口袋全翻了出來，臉一路紅到脖子，最後把一個小布袋放在桌上：「掌櫃的，礦上的工錢還沒發……這袋礦砂，抵得了這頓嗎？」',
+      text: '一位客人吃完飯，把身上的口袋全翻了出來，臉一路紅到脖子，最後把一個小布袋放在桌上：「掌櫃的，礦上的工錢還沒發……這袋礦砂，可以抵這頓飯錢嗎？」',
       choices: [
-        { text: '收下礦砂（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); return `你替那位客人把帳記平。那人鬆了一口氣，臨走前還教你怎麼看礦砂的成色。${Ore213.take(3)}`; } },
-        { text: '這頓算我請（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); ctx.rep(4); return '那人愣了好一會兒，把布袋收回懷裡，朝你深深鞠了一躬。隔壁桌的客人看在眼裡，多點了一壺酒。（名聲 +4）'; } },
-        { text: '請客人回去拿錢', fn: () => { ctx.rep(-1); return '那人低著頭出了門。傍晚，銅錢用紙包著，放在門檻上。（名聲 -1）'; } },
+        { text: '收下礦砂（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); return `你收下那袋礦砂，把這頓飯的帳銷了。那人鬆了一口氣，臨走前還教你怎麼看礦砂的好壞。${Ore213.take(3)}`; } },
+        { text: '這頓算我請（-40 文）', req: () => ctx.G.money >= 40, reqText: '銀兩不足', fn: () => { ctx.money(-40); ctx.rep(4); return '那人愣住了，把布袋收好，對你深深鞠了一個躬。隔壁桌的客人看在眼裡，多點了一壺酒。（名聲 +4）'; } },
+        { text: '請客人回去拿錢', fn: () => { ctx.rep(-1); return '那人低著頭出了門。到了傍晚，門檻上多了一個紙包，裡面是這頓的飯錢。（名聲 -1）'; } },
       ] }) },
     { id: 'e213_iron', cond: at(['escort', 'merchant']), make: (ctx) => ({ title: '少了買主的生鐵',
-      text: '門口停著一輛車，押車的人坐在桌邊嘆氣：「說好要買的人跑了，這半箱生鐵總不能再拉回去。掌櫃的，便宜算你，要不要？」',
+      text: '門口停著一輛車，押車的人坐在桌邊嘆氣：「說好要買的人跑了，這半箱生鐵總不能再拉回去。掌櫃的，我便宜賣，要不要？」',
       choices: [
         { text: '買下來（-260 文）', req: () => ctx.G.money >= 260, reqText: '銀兩不足', fn: () => { ctx.money(-260); return `兩個人合力才把箱子抬進後院。押車的人心情一好，又加點了一盤肉。${Ore213.take(6, 0.35)}`; } },
-        { text: '替他問問在座的客人', fn: () => { ctx.rep(2); return '一位客人說表哥就是打鐵的，寫了個地址。押車的人把紙條收好，連說了好幾聲謝。（名聲 +2）'; } },
+        { text: '替他問問在座的客人', fn: () => { ctx.rep(2); return '有位客人的表哥就是打鐵的，當場寫了地址。押車的人把紙條收好，連說了好幾聲謝。（名聲 +2）'; } },
       ] }) },
     { id: 'e213_kid', cond: at(['kid']), make: (ctx) => ({ title: '會發亮的石頭',
       text: '村童把一塊石頭舉得高高的，踮著腳往櫃檯上放：「掌櫃的，這個會發亮！可以換糖嗎？」',
       choices: [
-        { text: '給一把糖（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return `村童把糖塞得兩邊臉頰鼓鼓的，跑到門口又跑回來：「後山還有！我明天再撿！」（名聲 +1）${Ore213.take(1, 0.8)}`; } },
-        { text: '石頭留著，糖也給（-5 文）', fn: () => { ctx.money(-5); ctx.rep(3); return '村童看看糖，又看看石頭，決定兩樣都放進同一個口袋。旁邊的客人都笑了。（名聲 +3）'; } },
+        { text: '用一把糖換石頭（-5 文）', fn: () => { ctx.money(-5); ctx.rep(1); return `村童把糖全塞進嘴裡，兩邊臉頰鼓鼓的，跑到門口又跑回來：「後山還有！我明天再撿！」（名聲 +1）${Ore213.take(1, 0.8)}`; } },
+        { text: '給糖，石頭讓孩子自己留著（-5 文）', fn: () => { ctx.money(-5); ctx.rep(3); return '村童看看糖，又看看石頭，決定兩樣都放進同一個口袋。旁邊的客人都笑了。（名聲 +3）'; } },
       ] }) },
   ];
 })();
@@ -3763,13 +3759,13 @@ const Ev230 = {
 const HALL230 = ['waiter', 'desk', 'cleaner'];
 const STAFF230 = [
   ['lian', ['cook'], '廚房裡的哭聲', '一位客人急急忙忙跑到櫃檯：「掌櫃的，廚房裡有人在哭！」你探頭一看，阿蓮守著半籮筐蔥頭，一邊切，一邊拿袖子擦眼淚。', (c, E) => [
-    { text: '請那位客人自己進去看', fn: () => { c.allSat(4); return '客人進去不到半刻，也紅著眼睛出來了。隔壁桌問怎麼了，客人說不出話，一直擺手。笑聲傳了半間店。（在座客人滿意度 +4）'; } },
-    { text: '進廚房幫忙切（體力 -5）', fn: () => { E.sta(-5); return `你們兩個對著一籮筐蔥頭一起哭。阿蓮吸著鼻子說：「少掌櫃……你切得好大塊。」（${E.aff('lian', 3)}）`; } }]],
+    { text: '請那位客人自己進去看', fn: () => { c.allSat(4); return '客人進去不到半刻，也紅著眼睛出來了。隔壁桌問怎麼了，客人說不出話，一直擺手，旁邊幾桌全笑了出來。（在座客人滿意度 +4）'; } },
+    { text: '進廚房幫忙切（體力 -5）', fn: () => { E.sta(-5); return `你們兩個對著那半籮筐蔥頭一起哭。阿蓮吸著鼻子說：「少掌櫃……你切得好大塊。」（${E.aff('lian', 3)}）`; } }]],
   ['qing', HALL230, '會轉的抹布', '蘇嵐擦桌子，抹布在手上轉了三圈才落到桌面。旁邊的客人看直了眼，拍著桌子喊再來一次。', (c, E) => [
-    { text: '讓蘇嵐再來一次', fn: () => { if (Math.random() < 0.7) { c.allSat(5); return '這一回轉了五圈，落下來的時候桌面乾乾淨淨。連在外頭排隊的人都探頭進來看。（在座客人滿意度 +5）'; } c.allSat(2); c.rep(2); return '抹布轉到第四圈飛了出去，不偏不倚蓋在那位客人頭上。客人掀開一角：「……再來一次？」（在座客人滿意度 +2、名聲 +2）'; } },
+    { text: '讓蘇嵐再來一次', fn: () => { if (Math.random() < 0.7) { c.allSat(5); return '這一次抹布轉了五圈才落下來，桌面擦得乾乾淨淨，連在外頭排隊的人都探頭進來看。（在座客人滿意度 +5）'; } c.allSat(2); c.rep(2); return '抹布轉到第四圈飛了出去，不偏不倚蓋在那位客人頭上。客人掀開一角：「……再來一次？」（在座客人滿意度 +2、名聲 +2）'; } },
     { text: '請蘇嵐好好擦', fn: () => `蘇嵐應了一聲，老老實實地擦。擦到最後一張，手腕還是忍不住轉了一圈。（${E.aff('qing', 2)}）` }]],
   ['mo', HALL230, '對街的匾', '白墨走到門口，忽然停下來，盯著對街的招牌看：「那塊匾，寫錯了一個字。」對街的掌櫃正好站在匾底下。', (c, E) => [
-    { text: '讓白墨過去說一聲', fn: () => { c.rep(4); return `白墨行了個禮，把那個字寫在紙上遞過去。對街的掌櫃看了半天：「這塊匾掛了九年，沒有一個人告訴我。」（名聲 +4、${E.aff('mo', 2)}）`; } },
+    { text: '讓白墨過去說一聲', fn: () => { c.rep(4); return `白墨行了個禮，把那個字寫在紙上遞過去。對街的掌櫃看了半天：「這塊匾掛了九年，怎麼都沒有人告訴我！」（名聲 +4、${E.aff('mo', 2)}）`; } },
     { text: '先把店裡的事做完', fn: () => { c.allSat(1); return '白墨回去做事。走三步，回頭看一眼；再走三步，又回頭看一眼。（在座客人滿意度 +1）'; } }]],
   ['miao', HALL230, '盆栽告的狀', '青苗蹲在窗邊的盆栽前面一直點頭，然後跑到一位客人旁邊：「它說，{你}上次把茶倒在它身上，好燙喔。」那位客人的臉一路紅到耳朵。', (c, E) => [
     { text: '請客人幫盆栽換一盆土', fn: () => { c.allSat(3); return `客人捲起袖子，跟青苗一起蹲在窗邊挖土。換好了，青苗又聽了一會兒：「它說算了。」（在座客人滿意度 +3、${E.aff('miao', 3)}）`; } },
@@ -3791,20 +3787,20 @@ const STAFF230 = [
     { text: '把金鈴勸回廚房', fn: () => { c.rep(2); return `金鈴哼了一聲回去了。過了半個時辰，那位客人的桌上多了一碟沒有點的點心，擺盤漂亮得捨不得動筷子。（名聲 +2、${E.aff('jinling', 2)}）`; } }]],
   ['shenyan', HALL230, '對不上的鞋', '沈硯走到一半停住了，盯著一位客人的腳看。那位客人慢慢把兩隻腳縮到凳子底下。', (c, E) => [
     { text: '過去問沈硯看到什麼', fn: () => { c.rep(6); return '「左腳新，右腳舊，尺寸差了一寸。」沈硯說，「有三戶人家報過案，每一家都只丟了一隻鞋。」客人嘆了口氣，自己站了起來。（名聲 +6）'; } },
-    { text: '等客人吃完再說', fn: () => { c.rep(4); return `沈硯點點頭，站在桌邊等。客人一口飯嚼了三十下，總算吃完，付清了帳，自己跟著走了。（名聲 +4、${E.aff('shenyan', 2)}）`; } }]],
+    { text: '等客人吃完再說', fn: () => { c.rep(4); return `沈硯點點頭，站在桌邊等。客人一口飯嚼了三十下，總算吃完，付清了帳，自己把兩隻手伸了出來：「走吧，鞋是我偷的。」（名聲 +4、${E.aff('shenyan', 2)}）`; } }]],
   ['ruyan', [...HALL230, 'perform'], '下回分解', '柳如煙替客人說了一段書，說到最要緊的地方，手往桌上一拍：「欲知後事如何，請聽下回分解！」整間店的人都站了起來。', (c, E) => [
-    { text: '請柳如煙說完', fn: () => { c.allSat(6); return '結局說完，有人哭，有人笑，還有人低頭一看，自己的麵坨了。（在座客人滿意度 +6）'; } },
-    { text: '那就明天請早', fn: () => { G.buffs.push({ kind: 'guests', v: 0.08, until: G.day + 1 }); return `罵聲和笑聲一起出了門。柳如煙搖著扇子：「放心，明天他們一個都不會少。」（明天客人會多一些、${E.aff('ruyan', 2)}）`; } }]],
+    { text: '請柳如煙說完', fn: () => { c.allSat(6); return '結局說完，有人哭，有人笑，還有人低頭一看，自己的麵都糊成一團了。（在座客人滿意度 +6）'; } },
+    { text: '請大家明天再來聽', fn: () => { G.buffs.push({ kind: 'guests', v: 0.08, until: G.day + 1 }); return `客人又罵又笑地走了。柳如煙搖著扇子：「放心，明天他們一個都不會少。」（明天客人會多一些、${E.aff('ruyan', 2)}）`; } }]],
   ['aishan', ['cook', ...HALL230], '沙海的歌', '艾山唱起沙海的歌，在座的客人跟著拍桌子打拍子，碗在桌上一跳一跳的。', (c, E) => [
     { text: '讓大家一起拍', fn: () => { c.allSat(6); c.dirtyAll(); return '唱到最後一句，整間店一起喊了出來。湯灑了好幾桌，沒有一個人在意。（在座客人滿意度 +6，空桌都髒了）'; } },
-    { text: '請艾山唱一首慢的', fn: () => { c.allSat(3); return `艾山想了想，唱了一首很慢的。那是趕駱駝的人夜裡唱的，聽的人都沒有再說話。（在座客人滿意度 +3、${E.aff('aishan', 2)}）`; } }]],
+    { text: '請艾山唱一首慢的', fn: () => { c.allSat(3); return `艾山想了想，唱了一首很慢的。那是趕駱駝的人晚上唱的歌，大家聽著聽著都安靜了下來。（在座客人滿意度 +3、${E.aff('aishan', 2)}）`; } }]],
   ['yan', HALL230, '請教一招', '一位俠客把劍放在桌上，請劍無歸指教一招。劍無歸手裡拿著一塊抹布。', (c, E) => [
-    { text: '讓劍無歸指教', fn: () => { c.rep(7); return '劍無歸把抹布往劍鞘上輕輕一放。俠客拔了三次，劍只出來半寸。俠客看著那塊抹布，看了很久：「受教了。」（名聲 +7）'; } },
-    { text: '請俠客先吃飯', fn: () => { c.rep(3); return `劍無歸點點頭：「麵會坨。」俠客愣了一下，坐回去把麵吃完。吃完以後，忘了原本想比什麼。（名聲 +3、${E.aff('yan', 2)}）`; } }], (E) => E.seat(['wanderer'])()],
+    { text: '讓劍無歸指教', fn: () => { c.rep(7); return '劍無歸把抹布往劍鞘上輕輕一放。俠客拔了三次，劍只出來半寸。俠客盯著那塊抹布想了半天：「受教了。」（名聲 +7）'; } },
+    { text: '請俠客先吃飯', fn: () => { c.rep(3); return `劍無歸點點頭：「麵會糊掉。」俠客愣了一下，坐回去把麵吃完。吃完以後，忘了原本想比什麼。（名聲 +3、${E.aff('yan', 2)}）`; } }], (E) => E.seat(['wanderer'])()],
   ['xiefu', ['cook', 'waiter'], '能醃魚的湯', '一位客人嚐了口湯，笑著說：「這湯鹹得能醃魚。」過了一會兒，謝夫端著一條魚走過來，放進了那碗湯裡。', (c, E) => [
     { text: '跟謝夫說那是玩笑', fn: () => { c.rep(2); return `「玩笑。」謝夫把魚拿出來，「已記錄。鹽減半匙。」重做的那一碗，客人喝得見了底。（名聲 +2、${E.aff('xiefu', 3)}）`; } },
-    { text: '一起等那條魚', fn: () => { c.rep(4); return '過了一炷香，謝夫把魚撈出來切片。客人嚐了一片，又夾了一片，問以後能不能都這樣做。（名聲 +4）'; } }]],
-  ['lubu', HALL230, '催菜', '一位客人嫌菜上得慢，舉起手正要拍桌子。呂布走過去，一句話也沒說，低頭看著。客人的手停在半空中，放也不是，拍也不是。', (c, E) => [
+    { text: '看看那條魚醃不醃得成', fn: () => { c.rep(4); return '過了一炷香，謝夫把魚撈出來切片。客人嚐了一片，又夾了一片，問以後能不能都這樣做。（名聲 +4）'; } }]],
+  ['lubu', HALL230, '催菜', '一位客人嫌菜上得慢，舉起手正要拍桌子。呂布走過去，一句話也沒說，低頭看著。客人舉著手，放也不是，拍也不是。', (c, E) => [
     Object.assign({ text: '讓呂布去催菜（-10 文）', fn: () => { c.money(-10); c.allSat(4); return `呂布大步走進廚房：「吾的客人餓了！」不到半刻，菜全上齊了，連沒點的都上了。（在座客人滿意度 +4、${E.aff('lubu', 2)}）`; } }, E.pay(10)),
     Object.assign({ text: '送一碟花生打圓場（-8 文）', fn: () => { c.money(-8); c.rep(3); return '客人把手放下來，小聲問你：「那位……平常都是這樣端菜的嗎？」你說，今天算是心情好的。（名聲 +3）'; } }, E.pay(8))]],
   ['yaoguang', HALL230, '七個碗', '瑤光把客人的碗重新擺過，七個碗連起來像一把勺子：「這樣比較好看。」客人舉著筷子，不知道該從哪裡下手。', (c, E) => [
@@ -3814,7 +3810,7 @@ const STAFF230 = [
     Object.assign({ text: '把酒換成養生茶（-15 文）', fn: () => { c.money(-15); c.allSat(5); return '一人一碗，苦得每個人都瞇著眼睛。喝完互相看看，又都說身子暖了。（在座客人滿意度 +5）'; } }, E.pay(15)),
     { text: '請白芷一次只看一桌', fn: () => { c.rep(4); return `白芷想了想，搬了張凳子坐到門口。今天進來吃飯的人，都要先把舌頭伸出來。（名聲 +4、${E.aff('baizhi', 2)}）`; } }]],
   ['moyu', HALL230, '一個嗯字', '一位客人問墨羽，這道菜好不好吃。墨羽說：「嗯。」客人又問，要不要加辣？墨羽站在那裡，認真地想了很久。', (c, E) => [
-    { text: '陪客人一起等', fn: () => { c.allSat(3); return `過了好一會兒，墨羽說：「加。好吃。」整桌人像聽見放榜一樣，拍起手來。（在座客人滿意度 +3、${E.aff('moyu', 3)}）`; } },
+    { text: '陪客人一起等', fn: () => { c.allSat(3); return `等了快半炷香，墨羽才說：「加。好吃。」整桌人像聽見放榜一樣，拍起手來。（在座客人滿意度 +3、${E.aff('moyu', 3)}）`; } },
     { text: '替墨羽回答', fn: () => { c.rep(2); return '你說這道菜加辣最下飯。墨羽在旁邊點了點頭。客人說：「早說嘛，你們兩個都點頭，那一定好吃。」（名聲 +2）'; } }]],
   ['aniu', HALL230, '少了一碗麵', '客人點了三碗麵，阿牛端過來只剩兩碗。阿牛打了一個嗝：「俺替客官試過了，好吃。」', (c, E) => [
     Object.assign({ text: '再補一碗（-10 文）', fn: () => { c.money(-10); c.rep(3); return `客人笑得直不起腰，把自己碗裡的滷蛋也夾給了阿牛。（名聲 +3、${E.aff('aniu', 2)}）`; } }, E.pay(10)),
@@ -3823,7 +3819,7 @@ const STAFF230 = [
     { text: '過去替客人解圍', fn: () => { c.rep(2); return '你把茶壺塞進婆婆手裡。客人鬆了一口氣，都走到門口了，又自己折回來：「婆婆，您剛才說的那位……住哪條街？」（名聲 +2）'; } },
     { text: '讓婆婆問完，茶自己去倒（體力 -4）', fn: () => { E.sta(-4); E.later(6, { rep: 8, text: '孫婆婆牽的那條線成了。兩家人提著喜餅上門，指名要謝婆婆。（名聲 +8）' }); return `婆婆越問越高興，還跟你要了一張紙，把客人的生辰記了下來。（${E.aff('sunpo', 2)}）`; } }]],
   ['haire', HALL230, '魚的意思', '海若蹲在水缸前面，跟今天要下鍋的魚說話。點了魚的客人也跟著蹲下來：「牠說什麼？」', (c, E) => [
-    { text: '請海若轉告', fn: () => { c.allSat(4); return `海若聽了一會兒：「牠說，清蒸。」客人蹲在那裡很久沒有說話，最後改點了一盤豆腐。（在座客人滿意度 +4、${E.aff('haire', 2)}）`; } },
+    { text: '請海若轉告', fn: () => { c.allSat(4); return `海若聽了一會兒：「牠說，清蒸。」客人蹲在那裡說不出話來，最後改點了一盤豆腐。（在座客人滿意度 +4、${E.aff('haire', 2)}）`; } },
     { text: '把那條魚放回河裡（鮮魚 -1）', req: () => State.free('fish') > 0, reqText: '沒有多的鮮魚', fn: () => { G.stock.fish -= 1; c.rep(4); return '幾位客人跟著海若走到河邊，看著魚一擺尾就不見了。回來以後，大家多點了一壺茶，誰也沒有再點魚。（名聲 +4）'; } }]],
   ['mohui', HALL230, '老實的鏡子', '一位客人對著店裡的銅鏡理頭髮。莫回走過去，把鏡子換了一個方向：「這一面，照人比較老實。」客人再照一次，看見自己門牙上黏著一片菜葉。', (c, E) => [
     { text: '遞上一根牙籤', fn: () => { c.rep(3); return '客人摀著嘴道謝，小聲說，自己等一下就要去見未來的岳父了。（名聲 +3）'; } },
@@ -3838,7 +3834,7 @@ const STAFF230 = [
     { text: '叫腳程快的夥計把飯包好追上去', req: () => c.bestFloor('speed') >= 40, reqText: '需要在場夥計身法 ≥ 400', fn: () => { const w = c.bestFloorWorker('speed'); c.rep(6); return `${w}追到鎮口才追上。三位客人一人抱著一包熱飯，跑得更快了。（名聲 +6）`; } },
     { text: '請鍾晚以後小聲一點', fn: () => { c.allSat(1); return `鍾晚想了想，走到剩下的每一桌旁邊，彎下腰，很小聲地說：「時辰到了。」客人嚇得更厲害。（在座客人滿意度 +1、${E.aff('zhongwan', 2)}）`; } }]],
   ['guqu', [...HALL230, 'perform'], '差半個音', '一位喝了酒的客人放聲唱曲，每一句都差了半個音。顧曲站在原地，手一直在抖。', (c, E) => [
-    { text: '請顧曲替客人伴奏', fn: () => { c.allSat(5); return '顧曲拿出笛子，把走掉的音一個一個接了回來。客人唱完，自己也嚇了一跳：「我唱得這麼好？」（在座客人滿意度 +5）'; } },
+    { text: '請顧曲替客人伴奏', fn: () => { c.allSat(5); return '顧曲抱起琵琶跟著彈，把走掉的音一個一個接了回來。客人唱完，自己也嚇了一跳：「我唱得這麼好？」（在座客人滿意度 +5）'; } },
     { text: '讓顧曲去後院透透氣', fn: () => { c.allSat(1); return `顧曲在後院站了一炷香。回來的時候神色好多了，耳朵裡塞著兩團棉花。（在座客人滿意度 +1、${E.aff('guqu', 2)}）`; } }]],
   ['hongxiao', ['waiter'], '第七圈', '紅綃轉著圈上菜，一圈一道。六道菜上完了，客人沒有一個動筷子，都在等第七圈。', (c, E) => [
     Object.assign({ text: '再送一道菜（-12 文）', fn: () => { c.money(-12); c.allSat(5); return `第七圈最長，裙襬落下來的時候，盤子也剛好落在桌子正中間。（在座客人滿意度 +5、${E.aff('hongxiao', 2)}）`; } }, E.pay(12)),
@@ -3872,11 +3868,11 @@ const BIZ230 = ((E) => {
       ] }) },
     { id: 'j_bun', cond: E.seat(['kid']), make: (c) => ({ title: '少了一籠包子', text: '剛蒸好的一籠韭菜包子不見了，三個孩子排成一排，都說不是自己。第一個滿嘴是油，手裡還抓著雞腿；第二個兩隻手全是麵粉；第三個摀著嘴，打了一個嗝，味道有點衝。',
       choices: [
-        { text: '看著第一個孩子', fn: () => { c.allSat(1); return '孩子舉起雞腿，委屈得快哭了：「這是我娘買給我的！」孩子的娘坐在隔壁桌，瞪了你一眼。你多送了一根雞腿。（在座客人滿意度 +1）'; } },
-        { text: '看著第二個孩子', fn: () => { c.allSat(1); return '孩子把手藏到背後：「我只有摸，沒有吃……」廚房裡那一盆麵糰上，果然有十根小小的指頭印。（在座客人滿意度 +1）'; } },
-        { text: '看著第三個孩子', fn: () => { c.money(30); c.rep(3); return '孩子又打了一個嗝，滿屋子都是韭菜味，自己先笑了出來。孩子的娘趕過來付了錢，又多買了一籠帶走。（+30 文、名聲 +3）'; } },
+        { text: '問第一個孩子', fn: () => { c.allSat(1); return '孩子舉起雞腿，委屈得快哭了：「這是我娘買給我的！」孩子的娘坐在隔壁桌，瞪了你一眼。你多送了一根雞腿。（在座客人滿意度 +1）'; } },
+        { text: '問第二個孩子', fn: () => { c.allSat(1); return '孩子把手藏到背後：「我只有摸，沒有吃……」廚房裡那一盆麵糰上，果然有十根小小的指頭印。（在座客人滿意度 +1）'; } },
+        { text: '問第三個孩子', fn: () => { c.money(30); c.rep(3); return '孩子又打了一個嗝，滿屋子都是韭菜味，自己先笑了出來。孩子的娘趕過來付了錢，又多買了一籠帶走。（+30 文、名聲 +3）'; } },
       ] }) },
-    { id: 'j_purse', cond: E.seat(['merchant', 'farmer', 'traveler']), make: (c) => ({ title: '桌上的錢袋', text: '兩桌中間掉了一個錢袋，兩邊都說是自己的。一位是賣布的，一位是賣油的。錢袋裡的銅錢摸起來滑溜溜的。',
+    { id: 'j_purse', cond: E.seat(['merchant', 'farmer', 'traveler']), make: (c) => ({ title: '誰掉的錢袋', text: '兩桌中間掉了一個錢袋，兩邊都說是自己的。一位是賣布的，一位是賣油的。錢袋裡的銅錢摸起來滑溜溜的。',
       choices: [
         { text: '把銅錢倒進一碗清水裡', fn: () => { c.rep(6); return '水面浮起一圈一圈的油花。整間店的人都湊過來看，賣布的那位摸了摸鼻子：「啊，我想起來了，我的在懷裡。」（名聲 +6）'; } },
         { text: '請兩位說說裡頭有幾文', fn: () => { c.rep(1); return '一位說五十，一位說六十。你數了三遍，八十二文。賣油的一拍腦袋：「早上又賣了一桶！」（名聲 +1）'; } },
@@ -3890,7 +3886,7 @@ const BIZ230 = ((E) => {
       ] }) },
 
     // ===================== 天氣 =====================
-    { id: 'w_mud', cond: () => G.weather === 'rain' && one(3), make: (c) => ({ title: '一人一腳泥', text: '雨下了一天，進門的客人每個人帶一腳泥進來。夥計剛拖乾淨，又踩出一條路，從門口一直通到最裡面那張桌子。',
+    { id: 'w_mud', cond: () => G.weather === 'rain' && one(3), make: (c) => ({ title: '一人一腳泥', text: '外頭的雨一直沒停，進門的客人每個人都帶一腳泥進來。夥計剛拖乾淨，又踩出一條路，從門口一直通到最裡面那張桌子。',
       choices: [
         Object.assign({ text: '在門口鋪幾個麻袋（-10 文）', fn: () => { c.money(-10); c.allSat(3); return '客人進門先在麻袋上踩兩腳，踩著踩著就踩出了節拍。地上總算看得見原來的顏色了。（在座客人滿意度 +3）'; } }, P(10)),
         { text: '讓手腳快的夥計跟在後面擦', req: () => c.bestFloor('speed') >= 40, reqText: '需要在場夥計身法 ≥ 400', fn: () => { const w = c.bestFloorWorker('speed'); c.allSat(5); return `客人走一步，${w}擦一步，連腳印都來不及留下。有位客人特地又走了一圈。（在座客人滿意度 +5）`; } },
@@ -3902,11 +3898,11 @@ const BIZ230 = ((E) => {
         Object.assign({ text: '請孩子們把雪人搬到旁邊（-6 文）', fn: () => { c.money(-6); c.allSat(4); return '一人一杯熱茶，孩子們喝完，十幾隻手推著雪人往旁邊挪。挪好一看，臉朝了牆。（在座客人滿意度 +4）'; } }, P(6)),
         { text: '把蘿蔔拿回來', fn: () => { E.give('radish', 1); c.rep(-1); return '孩子們看著沒有鼻子的雪人，又看著你手上的蘿蔔。過了一會兒，有人給雪人插上了你家的掃把。（蘿蔔 ×1、名聲 -1）'; } },
       ] }) },
-    { id: 'w_heat', cond: () => State.season() === 1 && G.weather === 'sunny', make: (c) => ({ title: '曬昏的挑夫', text: '日頭毒得很。一個挑夫走到門口晃了兩下，扶著門框慢慢坐了下去，臉紅得像煮過的蝦。',
+    { id: 'w_heat', cond: () => State.season() === 1 && G.weather === 'sunny', make: (c) => ({ title: '曬昏的挑夫', text: '太陽曬得地上發燙。一個挑夫走到門口晃了兩下，扶著門框慢慢坐了下去，臉紅得像煮過的蝦。',
       choices: [
         { text: '扶進來搧風，灌一碗鹽水（體力 -5）', fn: () => { E.sta(-5); c.rep(6); return '挑夫緩過氣來，第一句話是問擔子還在不在。擔子好好地放在門口，旁邊蹲著一隻乘涼的狗。（名聲 +6）'; } },
         ...(E.on('baizhi') ? [{ text: '請白芷過來看看', fn: () => { c.rep(7); return `白芷在挑夫的手腕上按了幾下，又餵了半碗涼茶：「再走一里路就要出事了。今天不准挑。」（名聲 +7、${E.aff('baizhi', 2)}）`; } }] : []),
-        { text: '遞一條濕布巾', fn: () => { c.rep(2); return '挑夫把布巾蓋在頭上，坐到日頭偏了，才挑起擔子往前走。（名聲 +2）'; } },
+        { text: '遞一條濕布巾', fn: () => { c.rep(2); return '挑夫把布巾蓋在頭上，坐到太陽沒那麼大了，才挑起擔子往前走。（名聲 +2）'; } },
       ] }) },
     { id: 'w_flag', cond: () => G.weather !== 'rain' && G.weather !== 'snow' && [0, 2].includes(State.season()), make: (c) => ({ title: '飛走的酒旗', text: '一陣大風，門口的酒旗飛了出去，掛在對街那棵大樹的樹梢上，一抖一抖的。',
       choices: [
@@ -3916,87 +3912,87 @@ const BIZ230 = ((E) => {
       ] }) },
 
     // ===================== 節日 =====================
-    { id: 'f_lantern', cond: () => E.fest('元宵節'), make: (c) => ({ title: '燒破的燈籠', text: '一個孩子提著兔子燈籠進來，走到一半燈籠燒破了一個洞，兔子少了半張臉。孩子提著它，站在店中間不肯動。',
+    { id: 'f_lantern', cond: () => E.fest('元宵節'), make: (c) => ({ title: '破了洞的燈籠', text: '一個孩子提著兔子燈籠進來，燈籠不知道在哪裡勾破了一個洞，兔子少了半張臉。孩子提著它，站在店中間不肯動。',
       choices: [
         { text: '拿紙補一補（體力 -3）', fn: () => { E.sta(-3); c.rep(4); return '補好的那半張臉有點歪，看起來像在笑。孩子提著燈籠跑出去，逢人就說這是全鎮唯一一隻會笑的兔子。（名聲 +4）'; } },
         Object.assign({ text: '買一個新的給孩子（-15 文）', fn: () => { c.money(-15); c.rep(4); return '孩子一手提新的，一手提舊的，走到門口又回頭，把舊的那隻掛在你們的門把上：「牠說要住這裡。」（名聲 +4）'; } }, P(15)),
-        { text: '請孩子坐下來吃顆湯圓', fn: () => { c.allSat(3); return '孩子吃完三顆，忘了剛才在難過什麼。隔壁桌的客人把自己的燈籠遞了過去。（在座客人滿意度 +3）'; } },
+        { text: '請孩子坐下來吃湯圓', fn: () => { c.allSat(3); return '孩子吃完三顆，忘了剛才在難過什麼。隔壁桌的客人把自己的燈籠遞了過去。（在座客人滿意度 +3）'; } },
       ] }) },
     { id: 'f_zongzi', cond: () => E.fest('端午節'), make: (c) => ({ title: '甜的還是鹹的', text: '兩桌客人為了粽子該包甜的還是包鹹的吵了起來，一桌敲碗，一桌拍桌子，都轉過頭來看你。',
       choices: [
-        Object.assign({ text: '兩種都端上來，請大家吃（-40 文）', fn: () => { c.money(-40); c.allSat(7); c.rep(3); return '吃到最後，敲碗的那桌搶光了鹹的，拍桌子的那桌吃完了甜的。兩桌人互相看看，都說自己沒有輸。（在座客人滿意度 +7、名聲 +3）'; } }, P(40)),
-        { text: '說自己愛吃甜的', fn: () => { c.allSat(1); return '一桌歡呼，一桌嘆氣。嘆氣那桌走的時候，每個人都在你的櫃檯上放了一顆鹹粽子。（在座客人滿意度 +1）'; } },
-        { text: '說自己愛吃鹹的', fn: () => { c.allSat(1); return '一桌歡呼，一桌嘆氣。嘆氣那桌走的時候，每個人都在你的櫃檯上放了一顆甜粽子。（在座客人滿意度 +1）'; } },
+        Object.assign({ text: '兩種都端上來，請大家吃（-40 文）', fn: () => { c.money(-40); c.allSat(7); c.rep(3); return '吃到最後，吵著要吃甜的那桌把鹹粽子搶光了，吵著要吃鹹的那桌把甜粽子吃完了。兩桌人互相看看，都說自己沒有輸。（在座客人滿意度 +7、名聲 +3）'; } }, P(40)),
+        { text: '說自己愛吃甜的', fn: () => { c.allSat(1); return '一桌歡呼，一桌嘆氣。嘆氣那桌還不死心，走的時候，每個人都在你的櫃檯上放了一顆鹹粽子。（在座客人滿意度 +1）'; } },
+        { text: '說自己愛吃鹹的', fn: () => { c.allSat(1); return '一桌歡呼，一桌嘆氣。嘆氣那桌還不死心，走的時候，每個人都在你的櫃檯上放了一顆甜粽子。（在座客人滿意度 +1）'; } },
       ] }) },
-    { id: 'f_bowl', cond: () => E.fest('中秋節'), make: (c) => ({ title: '多擺的碗筷', text: '一位老人家一個人來，卻請夥計擺了兩副碗筷。外頭還有人在等位子，對面那張凳子一直空著。',
+    { id: 'f_bowl', cond: () => E.fest('中秋節'), make: (c) => ({ title: '多擺的碗筷', text: '一位老人家自己來吃飯，卻請夥計擺了兩副碗筷。外頭還有人在等位子，老人家對面那張凳子一直空著。',
       choices: [
         Object.assign({ text: '替那副空碗也盛上熱湯（-6 文）', fn: () => { c.money(-6); c.rep(5); return '老人家看著對面冒著煙的碗，說了一句：「她怕燙，放涼一點好。」門口等位子的人聽見了，往後退了一步，說不急。（名聲 +5）'; } }, P(6)),
-        { text: '問老人家能不能併桌', fn: () => { c.allSat(3); return '老人家想了想，把凳子拉開：「坐吧，她最喜歡熱鬧。」來的是一家五口，月餅切成了七塊。（在座客人滿意度 +3）'; } },
+        { text: '問老人家能不能併桌', fn: () => { c.allSat(3); return '老人家想了想，把凳子拉開：「坐吧，她最喜歡熱鬧了。」來的是一家五口。老人家把月餅切成七塊，最後一塊放進了那副空碗裡。（在座客人滿意度 +3）'; } },
       ] }) },
-    { id: 'f_climb', cond: () => E.fest('重陽節'), make: (c) => ({ title: '爬不動的山', text: '重陽節，一位老人家坐在門口看著後山：「往年今天，我都要爬到山頂。今年腿不聽話了。」',
+    { id: 'f_climb', cond: () => E.fest('重陽節'), make: (c) => ({ title: '爬不動的山', text: '重陽節，一位老人家坐在門口看著後山：「往年的今天，我都要爬到山頂上去。今年這雙腿不聽話，爬不動了。」',
       choices: [
-        { text: '扶老人家上二樓的窗邊（體力 -4）', fn: () => { E.sta(-4); c.rep(5); return '一共十九級樓梯，歇了兩回。老人家推開窗子，看了很久：「高度差了一點，風是一樣的。」（名聲 +5）'; } },
+        { text: '扶老人家上二樓的窗邊（體力 -4）', fn: () => { E.sta(-4); c.rep(5); return '一共十四級樓梯，中間歇了兩回。老人家推開窗子，吹了吹風：「比山頂矮了一點，不過風是一樣的。好，今年也算爬過了。」（名聲 +5）'; } },
         Object.assign({ text: '溫一壺菊花酒送過去（-12 文）', fn: () => { c.money(-12); c.rep(4); c.allSat(2); return '老人家對著後山舉了舉杯，喝一口，又舉一次。旁邊幾桌也跟著舉起杯子。（名聲 +4、在座客人滿意度 +2）'; } }, P(12)),
       ] }) },
-    { id: 'f_congee', cond: () => E.fest('臘八節'), make: (c) => ({ title: '門口捧碗的人', text: '臘八這天，門口站了一排捧著碗的人，都以為客棧今天送粥。可是沒有人說過這件事。',
+    { id: 'f_congee', cond: () => E.fest('臘八節'), make: (c) => ({ title: '門口捧碗的人', text: '臘八這天，門口站了一排捧著碗的人，都以為客棧今天會送粥。可是客棧裡沒有人說過這件事。',
       choices: [
-        Object.assign({ text: '真的煮一大鍋（-60 文）', fn: () => { c.money(-60); c.rep(12); return '一人一碗，盛到鍋底見光。後來才知道，話是前一天來吃飯的孩子說的：「這家的粥最好喝，應該要送。」（名聲 +12）'; } }, P(60)),
-        Object.assign({ text: '每人送半碗（-25 文）', fn: () => { c.money(-25); c.rep(5); return '半碗粥喝得很快，暖倒是一樣暖。有人把碗洗乾淨才還回來。（名聲 +5）'; } }, P(25)),
-        { text: '跟大家說沒有這件事', fn: () => { c.rep(-2); return '隊伍慢慢散了。走在最後面的人回頭看了看招牌，把碗揣回懷裡。（名聲 -2）'; } },
+        Object.assign({ text: '真的煮一大鍋（-60 文）', fn: () => { c.money(-60); c.rep(12); return '一人一碗，一大鍋粥盛到見底。後來才知道，這話是前一天來吃飯的孩子說出去的：「這家的粥最好喝，應該要送給大家喝。」（名聲 +12）'; } }, P(60)),
+        Object.assign({ text: '每人送半碗（-25 文）', fn: () => { c.money(-25); c.rep(5); return '半碗粥幾口就喝完了，身子倒是一樣暖。有幾個人喝完沒有走，留下來幫忙把那口大鍋洗乾淨了。（名聲 +5）'; } }, P(25)),
+        { text: '跟大家說沒有這件事', fn: () => { c.rep(-2); return '隊伍慢慢散了。走在最後面的那個人回頭看了看招牌，把空碗收回懷裡。（名聲 -2）'; } },
       ] }) },
 
     // ===================== 灶房和鎮上 =====================
     { id: 'k_salt', cond: () => one(2), make: (c) => ({ title: '鹽罐和糖罐', text: '廚房傳出一聲慘叫。不知道是誰把鹽罐和糖罐放反了，剛出鍋的三道菜全是甜的，一鍋甜湯倒是鹹的。',
       choices: [
-        Object.assign({ text: '全部重做（-30 文）', fn: () => { c.money(-30); c.allSat(2); return '廚房忙得人仰馬翻。鹽罐上貼了一個「鹽」字，糖罐上也貼了一個「鹽」字，又撕下來重寫。（在座客人滿意度 +2）'; } }, P(30)),
-        { text: '當成新菜端出去', fn: () => { if (Math.random() < 0.55) { c.rep(6); return '客人吃了一口，停下來想了想，又吃了一口。「這是哪裡的菜？」有人已經把做法問了回去。（名聲 +6）'; } c.allSat(-5); return '客人喝了一口甜湯，臉皺成一團，一連喝了三杯茶。茶也是鹹的。（在座客人滿意度 -5）'; } },
+        Object.assign({ text: '全部重做（-30 文）', fn: () => { c.money(-30); c.allSat(2); return '廚房忙得人仰馬翻。為了不再弄錯，鹽罐上貼了一個「鹽」字，糖罐上也貼了一個「鹽」字，只好又撕下來重寫。（在座客人滿意度 +2）'; } }, P(30)),
+        { text: '當成新菜端出去', fn: () => { if (Math.random() < 0.55) { c.rep(6); return '客人吃了一口，停下來想了想，又吃了一口：「這是哪裡的菜？」還有人特地把做法問清楚了才走。（名聲 +6）'; } c.allSat(-5); return '客人喝了一口甜湯，臉皺成一團。夥計趕緊沖了一碗糖水來賠罪，忘了糖罐裡裝的是鹽，客人一喝，臉皺得更緊了。（在座客人滿意度 -5）'; } },
       ] }) },
-    { id: 'k_nest', cond: () => [0, 1].includes(State.season()), make: (c) => ({ title: '煙囪裡的鳥窩', text: '灶房的煙排不出去，嗆得人人掉眼淚。爬上去一看，煙囪口有個鳥窩，三隻小鳥張大了嘴，也在咳嗽。',
+    { id: 'k_nest', cond: () => [0, 1].includes(State.season()), make: (c) => ({ title: '煙囪裡的鳥窩', text: '灶房的煙排不出去，每個人都被嗆得掉眼淚。你爬上屋頂一看，煙囪口有個鳥窩，三隻小鳥張大了嘴，好像也在咳嗽。',
       choices: [
-        { text: '讓手腳輕的夥計把鳥窩移到屋簷下', req: () => c.bestFloor('speed') >= 38, reqText: '需要在場夥計身法 ≥ 380', fn: () => { const w = c.bestFloorWorker('speed'); c.rep(5); return `${w}兩手捧著鳥窩，一步一步踩著瓦片走。大鳥在頭上跟著飛，叫了一路。窩放好了，才不叫了。（名聲 +5）`; } },
-        { text: '先用另一口灶', fn: () => { c.allSat(-1); c.rep(3); return '菜上得慢了一點。知道原因的客人都說不急，還有人撕了一小塊饅頭，請你帶上去。（在座客人滿意度 -1、名聲 +3）'; } },
+        { text: '讓手腳輕的夥計把鳥窩移到屋簷下', req: () => c.bestFloor('speed') >= 38, reqText: '需要在場夥計身法 ≥ 380', fn: () => { const w = c.bestFloorWorker('speed'); c.rep(5); return `${w}兩手捧著鳥窩，踩著瓦片一步一步慢慢走。大鳥在頭上跟著飛，叫了一路，等看到窩在屋簷下放好了，才安靜下來。（名聲 +5）`; } },
+        { text: '先用另一口灶', fn: () => { c.allSat(-1); c.rep(3); return '菜上得慢了一點。客人聽說了原因，都說不急，還有人撕了一小塊饅頭，請你拿上去餵小鳥。（在座客人滿意度 -1、名聲 +3）'; } },
       ] }) },
-    { id: 'k_radish', cond: () => true, make: (c) => ({ title: '一車蘿蔔', text: '菜販送來一整車蘿蔔。單子上寫的是一籃，菜販把單子拿遠一點看，又拿近一點看：「這個字，不是車嗎？」',
+    { id: 'k_radish', cond: () => true, make: (c) => ({ title: '一車蘿蔔', text: '菜販送來一整車蘿蔔，可是單子上寫的是一籃。菜販把單子拿遠一點看，又拿近一點看：「這個字，不是『車』嗎？」',
       choices: [
         Object.assign({ text: '便宜買下半車（-40 文）', fn: () => { c.money(-40); E.give('radish', 12); return '庫房的門關不起來了。接下來幾天，夥計們的飯桌上會有很多蘿蔔。（蘿蔔 ×12）'; } }, P(40)),
         Object.assign({ text: '買下來，一桌送一根（-30 文）', fn: () => { c.money(-30); c.rep(6); return '客人吃完飯，一人扛著一根蘿蔔出門。整條街的人都在問，今天是什麼日子。（名聲 +6）'; } }, P(30)),
-        { text: '只留單子上的一籃', fn: () => { E.give('radish', 2); return '菜販嘆口氣，推著車往下一家走。走之前塞給你兩根最大的：「幫我看看下一張單子寫什麼。」（蘿蔔 ×2）'; } },
+        { text: '只留單子上的一籃', fn: () => { E.give('radish', 2); return '菜販嘆了口氣，推著車要往下一家去。走之前塞給你兩根最大的：「幫我看看，下一張單子上寫的是什麼。」（蘿蔔 ×2）'; } },
       ] }) },
     { id: 'k_scale', cond: () => true, make: (c) => ({ title: '校秤的差役', text: '縣裡派人來校秤。差役把你家的秤擺在桌上，放上砝碼，在座的客人都伸長了脖子看。',
       choices: [
-        { text: '請差役慢慢看', fn: () => { c.rep(5); return '秤桿停得平平的。差役又換了一個砝碼，還是平的：「一分不差。」不知道是誰先拍的手。（名聲 +5）'; } },
-        Object.assign({ text: '先端一杯茶上去（-4 文）', fn: () => { c.money(-4); c.rep(3); return '差役把茶推到旁邊：「校完再喝，不然說不清楚。」秤是準的。茶涼了，差役還是喝完了。（名聲 +3）'; } }, P(4)),
+        { text: '請差役慢慢看', fn: () => { c.rep(5); return '秤桿停得平平的。差役又換了一個砝碼，還是平的：「一分不差。」不知道是誰先拍了手，整間店的人都跟著拍了起來。（名聲 +5）'; } },
+        Object.assign({ text: '先端一杯茶上去（-4 文）', fn: () => { c.money(-4); c.rep(3); return '差役把茶推到旁邊：「等校完了再喝，免得人家說我收了你的好處。」秤校過了，是準的，差役這才端起茶來，一口氣喝完。（名聲 +3）'; } }, P(4)),
       ] }) },
     { id: 'k_wanted', cond: E.seat(['traveler', 'wanderer', 'escort', 'farmer']), make: (c) => ({ title: '畫像上的人', text: '差役在門口貼了一張抓賊的告示。畫像上的人濃眉大眼，跟在座一位客人長得一模一樣。那位客人筷子上的肉掉回了碗裡。',
       choices: [
         { text: '小聲跟差役說', fn: () => { c.rep(3); return '差役看看告示，又看看客人，再看看你：「掌櫃的，您也挺像的。」原來縣裡的畫師只會畫這一張臉。（名聲 +3）'; } },
         { text: '請客人站到告示旁邊比一比', fn: () => { c.allSat(5); return '比完一個，第二個也站了上去。半間店的人輪流比，最像的是來貼告示的差役自己。（在座客人滿意度 +5）'; } },
-        ...(E.on('shenyan') ? [{ text: '請沈硯看看', fn: () => { c.rep(5); return `沈硯看了一眼就說不是：「這個賊左邊的耳朵缺了一角。畫師沒有畫。」差役趕緊拿筆補上。（名聲 +5、${E.aff('shenyan', 2)}）`; } }] : []),
+        ...(E.on('shenyan') ? [{ text: '請沈硯看看', fn: () => { c.rep(5); return `沈硯看了一眼，就說不是同一個人：「這個賊左邊的耳朵缺了一角，畫師沒有畫出來。」差役趕緊拿筆補上。（名聲 +5、${E.aff('shenyan', 2)}）`; } }] : []),
       ] }) },
     { id: 'k_god', cond: () => G.weather !== 'rain' && G.weather !== 'snow', make: (c) => ({ title: '不走的神轎', text: '鎮上抬神轎的隊伍走到客棧門口就停住了，八個人怎麼抬都不往前走。領頭的說，是神明看上了這家店。',
       choices: [
         Object.assign({ text: '在門口擺一桌供品（-50 文）', fn: () => { c.money(-50); c.rep(10); return '香一點上，神轎就動了。跟在後面的街坊都說，神明點過頭的店，一定要進去吃一回。（名聲 +10）'; } }, P(50)),
         Object.assign({ text: '請抬轎的人進來喝茶（-10 文）', fn: () => { c.money(-10); c.rep(4); c.allSat(2); return '八個人一口氣喝了六壺。領頭的擦擦汗，小聲說：「其實是我們走不動了。」（名聲 +4、在座客人滿意度 +2）'; } }, P(10)),
       ] }) },
-    { id: 'k_coins', cond: () => one(3), make: (c) => ({ title: '地上的一串錢', text: '夥計掃地的時候，從桌子底下掃出一串錢，整整一百文，拿紅繩子穿著。',
+    { id: 'k_coins', cond: () => one(3), make: (c) => ({ title: '地上的一串錢', text: '夥計掃地的時候，從桌子底下掃出一串錢，用紅繩子穿著，整整一百文。',
       choices: [
-        { text: '在門口貼一張紙，等人來領', fn: () => { E.later(2, { money: 30, rep: 6, text: '掉了一串錢的人找來了，是要拿去給孩子抓藥的。對方說不出別的話，硬是留下 30 文，又把店門口掃了一遍。（名聲 +6）' }); return '紙上只寫了撿到錢，沒有寫多少，也沒有寫繩子的顏色。'; } },
-        { text: '當場問一圈是誰的', fn: () => { c.allSat(3); return '有七個人舉手。問到繩子是什麼顏色，手放下了六隻。剩下那位說是紅的，把錢領了回去，請全店喝了一杯茶。（在座客人滿意度 +3）'; } },
-        { text: '收進錢匣子', fn: () => { c.money(100); c.rep(-4); return '傍晚有人在門口來來回回，一直低著頭找東西。那一串錢，在錢匣子裡躺著。（+100 文、名聲 -4）'; } },
+        { text: '在門口貼一張紙，等人來領', fn: () => { E.later(2, { money: 30, rep: 6, text: '掉了那串錢的人找來了，那是要拿去給孩子抓藥的錢。對方不知道該怎麼道謝，硬是留下 30 文，又把店門口掃了一遍。（名聲 +6）' }); return '紙上只寫了撿到一串錢，沒有寫多少，也沒有寫繩子的顏色，免得有人來冒領。'; } },
+        { text: '當場問一圈是誰的', fn: () => { c.allSat(3); return '有七個人舉手。問到繩子是什麼顏色，有六隻手放了下來。剩下那位說是紅的，把錢領了回去，還請全店的人喝了一杯茶。（在座客人滿意度 +3）'; } },
+        { text: '收進錢匣子', fn: () => { c.money(100); c.rep(-4); return '傍晚有人低著頭在門口來來回回，看到人就問，有沒有撿到一串錢。你沒有開口，旁邊的人都看在眼裡。（+100 文、名聲 -4）'; } },
       ] }) },
     { id: 'k_wait', cond: () => Sim.t >= 13 * 60 && one(3), make: (c) => ({ title: '一壺茶坐一天', text: '一位客人從早上坐到現在，只點了一壺茶，續了九次水。門口已經有人在等位子了。',
       choices: [
-        Object.assign({ text: '再送上一壺新的（-5 文）', fn: () => { c.money(-5); c.spawnParty(4); c.rep(2); return '客人紅著臉說，在等一起長大的朋友，十年沒見，怕錯過了。話還沒說完，門口有人喊了一聲客人的小名。（名聲 +2）'; } }, P(5)),
-        { text: '請客人讓個位子', fn: () => { c.allSat(1); return '客人站起來說了聲對不起，搬張凳子坐到門邊，還是看著街上。（在座客人滿意度 +1）'; } },
+        Object.assign({ text: '再送上一壺新的（-5 文）', fn: () => { c.money(-5); c.spawnParty(4); c.rep(2); return '客人紅著臉說，自己在等一個從小一起長大的朋友，十年沒見了，怕一走開就錯過。話還沒說完，門口就有人喊了客人的小名。（名聲 +2）'; } }, P(5)),
+        { text: '請客人讓個位子', fn: () => { c.allSat(1); return '客人站起來說了聲對不起，搬張凳子坐到門邊，還是一直看著街上，像是在等什麼人。（在座客人滿意度 +1）'; } },
       ] }) },
     { id: 'k_sedan', cond: () => (G.innLevel || 1) >= 4, make: (c) => ({ title: '兩頂轎子', text: '兩頂轎子同時到了門口，誰也不肯讓誰先進。兩邊的轎夫大眼瞪小眼，後面的客人全堵在街上。',
       choices: [
         { text: '讓口才好的夥計去說', req: () => c.bestFloor('charm') >= 50, reqText: '需要在場夥計口才 ≥ 500', fn: () => { const w = c.bestFloorWorker('charm'); c.rep(8); c.money(60); return `${w}走到兩頂轎子中間：「先進門的有位子，後進門的有好位子。」兩頂轎子一起往後退了三步。（名聲 +8、+60 文）`; } },
-        { text: '把兩扇門都拆下來，一起進', fn: () => { c.allSat(4); c.rep(3); return '門板一拆，兩頂轎子並排進了門，卡在中間。兩位客人掀開簾子一看，認出來是親家。（在座客人滿意度 +4、名聲 +3）'; } },
+        { text: '把兩扇門都拆下來，一起進', fn: () => { c.allSat(4); c.rep(3); return '門板一拆，兩頂轎子並排進了門，卡在中間。兩位客人掀開簾子一看，才認出來對方是自己的親家。（在座客人滿意度 +4、名聲 +3）'; } },
       ] }) },
 
     // ===================== 時段 =====================
-    { id: 'h_nap', cond: () => Sim.t >= 13.5 * 60 && Sim.t < 16 * 60 && !!Sim.parties && Sim.parties.length <= 4, make: (c) => ({ title: '午後的瞌睡', text: '午後沒什麼人進門。櫃檯前打瞌睡的不只是夥計，連在座的客人都趴在桌上，店裡只剩下打呼的聲音。',
+    { id: 'h_nap', cond: () => Sim.t >= 13.5 * 60 && Sim.t < 16 * 60 && !!Sim.parties && Sim.parties.length <= 4, make: (c) => ({ title: '午後的瞌睡', text: '午後沒什麼人進門。不只夥計在櫃檯前打瞌睡，連在座的客人都趴在桌上睡著了，店裡只剩下打呼的聲音。',
       choices: [
         { text: '跟著瞇一會兒', fn: () => { E.sta(12); c.allSat(3); return '醒來的時候，日頭已經斜到了櫃檯上，不知道是誰替你披了一件衣裳。（體力 +12、在座客人滿意度 +3）'; } },
         { text: '拍拍手，叫大家起來', fn: () => { c.rep(1); c.spawnParty(2); return '所有人一起坐直了。有位客人閉著眼睛就喊：「再來一碗！」剛好走進門的兩位客人嚇了一跳。（名聲 +1）'; } },
@@ -4017,20 +4013,20 @@ const BIZ230 = ((E) => {
       ] }) },
     { id: 'c_jar2', w: 10, cond: () => E.due('jar') && E.st().ch.jar.v !== 'no', make: (c) => { const v = E.end('jar'); return { title: '來拿罈子的人', text: `寄放罈子的客商回來了。${v === 'peek' ? '客商湊近封紙聞了聞，又看看你：「掌櫃的，看過了吧？看過的人，眉毛都會皺成這樣。」' : '客商檢查了封紙，一根線都沒有動過：「好，信得過。」'}罈子打開來，是醃了二十年的豆腐乳。`,
       choices: [
-        { text: '嚐一口', fn: () => { c.rep(v === 'peek' ? 3 : 7); E.give('tofu', v === 'peek' ? 3 : 8); return `聞起來像踩到了什麼，吃進嘴裡卻鮮得說不出話。你一個人配了三碗飯。${v === 'peek' ? '客商笑著擺擺手，留下幾塊新鮮豆腐，教你自己醃。' : '客商留下一板新鮮豆腐，教你自己醃：「二十年後，換我來寄放在你這裡。」'}（豆腐 ×${v === 'peek' ? 3 : 8}、名聲 +${v === 'peek' ? 3 : 7}）`; } },
-        { text: '捏著鼻子說心領了', fn: () => { c.money(v === 'peek' ? 20 : 60); return `客商也不勉強，另外多付了保管錢，抱著罈子走了。那股味道，在櫃檯前又多待了兩個時辰。（+${v === 'peek' ? 20 : 60} 文）`; } },
+        { text: '嚐一口', fn: () => { c.rep(v === 'peek' ? 3 : 7); E.give('tofu', v === 'peek' ? 3 : 8); return `聞起來像踩到了什麼，吃進嘴裡卻鮮得說不出話。你一個人配了三碗飯。${v === 'peek' ? '客商笑著擺擺手，說不跟你計較，留下幾塊新鮮豆腐，教你自己醃。' : '客商留下一板新鮮豆腐，教你自己醃：「二十年以後，換我來嚐嚐你醃的。」'}（豆腐 ×${v === 'peek' ? 3 : 8}、名聲 +${v === 'peek' ? 3 : 7}）`; } },
+        { text: '捏著鼻子說心領了', fn: () => { c.money(v === 'peek' ? 20 : 60); return `客商也不勉強，另外多付了保管錢，抱著罈子走了。櫃檯前面那股味道，又過了兩個時辰才散掉。（+${v === 'peek' ? 20 : 60} 文）`; } },
       ] }; } },
 
     { id: 'c_boy1', cond: () => E.idle('boy') && Sim.workers.some((w) => w.job === 'cook' && !w.late && !w.wake159), make: (c) => ({ title: '借灶台的少年', text: '一位少年背著一口小鍋站在門口：「掌櫃的，灶台能不能借我一個時辰？過幾天是我娘生日，我想學會煮一碗麵。」',
       choices: [
         { text: '借，再請廚房的人教一教', fn: () => { E.set('boy', U.randInt(5, 7), 'teach'); c.rep(2); return '第一碗糊了，第二碗沒有熟，第三碗總算像一碗麵。少年自己吃完三碗，摸著肚子走了。（名聲 +2）'; } },
-        { text: '借，讓少年自己試', fn: () => { E.set('boy', U.randInt(5, 7), 'self'); return '一個時辰以後，少年抱著一口黑漆漆的鍋出來，說明白了一件事：水要先燒開。'; } },
+        { text: '借，讓少年自己試', fn: () => { E.set('boy', U.randInt(5, 7), 'self'); return '一個時辰以後，少年抱著一口黑漆漆的鍋出來，說總算弄懂了一件事：水要先燒開。'; } },
         { text: '廚房正忙，借不得', fn: () => { E.set('boy', 999, 'no'); c.rep(-1); return '少年把小鍋往背上挪了挪，說沒關係，往下一家去了。（名聲 -1）'; } },
       ] }) },
-    { id: 'c_boy2', w: 10, cond: () => E.due('boy') && E.st().ch.boy.v !== 'no', make: (c) => { const v = E.end('boy'); return { title: '一碗生日麵', text: v === 'teach' ? '前幾天來借灶台的少年，攙著娘進了門：「娘，就是這裡教我的！」少年的娘一直笑，說那碗麵連湯都喝光了。' : '前幾天來借灶台的少年，攙著娘進了門，自己不好意思抬頭。少年的娘笑著說：「麵是硬的，湯是鹹的，我全部吃完了。」',
+    { id: 'c_boy2', w: 10, cond: () => E.due('boy') && E.st().ch.boy.v !== 'no', make: (c) => { const v = E.end('boy'); return { title: '一碗生日麵', text: v === 'teach' ? '前幾天來借灶台的少年，攙著娘進了門：「娘，就是這裡教我的！」少年的娘一直笑，說那碗麵連湯都喝光了。' : '前幾天來借灶台的少年，攙著娘進了門，自己不好意思抬頭。少年的娘笑著說：「麵是硬的，湯是鹹的，我還是全部吃完了。」',
       choices: [
         Object.assign({ text: '送一盤壽桃上桌（-15 文）', fn: () => { c.money(-15); c.rep(v === 'teach' ? 9 : 6); return `少年的娘把壽桃掰成兩半，大的那一半給了兒子。母子兩個吃得很慢，走的時候一起在門口鞠了個躬。（名聲 +${v === 'teach' ? 9 : 6}）`; } }, P(15)),
-        { text: '問少年想不想再借一次灶台', fn: () => { c.rep(4); E.give('egg', 5); return '少年的眼睛亮了。走的時候，少年的娘從籃子裡拿出幾顆雞蛋，硬是要你收下。（雞蛋 ×5、名聲 +4）'; } },
+        { text: '問少年想不想再借一次灶台', fn: () => { c.rep(4); E.give('egg', 5); return '少年馬上說好。走的時候，少年的娘從籃子裡拿出幾顆雞蛋，硬是要你收下。（雞蛋 ×5、名聲 +4）'; } },
       ] }; } },
 
     { id: 'c_letter1', cond: () => E.idle('letter') && E.seat(['lady', 'scholar', 'traveler'])(), make: (c) => ({ title: '留在櫃檯的信', text: '一位客人在櫃檯留下一封信：「這幾天會有人打著紅傘來拿。不是紅傘，誰來都別給。」',
@@ -4042,15 +4038,15 @@ const BIZ230 = ((E) => {
       choices: [
         { text: '把信交給對方', fn: () => { c.rep(-4); return '過了一個時辰，門口又來了一個人，收起一把紅傘，笑著問信在不在。你站在櫃檯後面，不知道該怎麼開口。（名聲 -4）'; } },
         { text: '說只認紅傘', fn: () => { c.rep(5); return '那人看了你一眼，轉身走了。過了一個時辰，一把紅傘停在門口。拿信的人把信貼在胸口，跟你說了三次謝謝。（名聲 +5）'; } },
-        { text: '問對方，寫信的人長什麼樣子', fn: () => { c.rep(6); return '那人說高，又說矮，說著說著就往門口退。門外正好走進來一把紅傘，兩個人撞在一起，青傘跑得比誰都快。（名聲 +6）'; } },
+        { text: '問對方，寫信的人長什麼樣子', fn: () => { c.rep(6); return '那人一會兒說高，一會兒說矮，說著說著就往門口退。剛好有個打紅傘的人走進來，兩個人撞在一起，打青傘的爬起來就跑，比誰都快。（名聲 +6）'; } },
       ] }; } },
 
-    { id: 'c_bet1', cond: () => E.idle('bet') && E.seat(['merchant', 'farmer', 'elder', 'escort'])(), make: (c) => ({ title: '賭天氣的兩個人', text: '兩位熟客在賭天氣，一位說過幾天會下雨下雪，一位說不會。兩個人各拿出 50 文，往櫃檯上一放：「掌櫃的，你做公證。」',
+    { id: 'c_bet1', cond: () => E.idle('bet') && E.seat(['merchant', 'farmer', 'elder', 'escort'])(), make: (c) => ({ title: '賭天氣的兩個人', text: '兩位熟客在賭天氣，一位說過幾天一定會變天，一位說不會。兩個人各拿出 50 文，往櫃檯上一放：「掌櫃的，你來做公證。」',
       choices: [
         { text: '把錢收好，替他們記下來', fn: () => { E.set('bet', U.randInt(3, 5), 'ok'); c.rep(1); return '你把錢包在一張紙裡，寫上兩個人的名字。兩位熟客走出門，一起抬頭看天，又一起哼了一聲。（名聲 +1）'; } },
         { text: '勸他們別賭，喝杯茶就好', fn: () => { E.set('bet', 999, 'no'); c.allSat(1); return '兩個人喝完茶，改賭誰先上茅房。（在座客人滿意度 +1）'; } },
       ] }) },
-    { id: 'c_bet2', w: 10, cond: () => E.due('bet') && E.st().ch.bet.v !== 'no', make: (c) => { E.end('bet'); const wet = G.weather === 'rain' || G.weather === 'snow'; return { title: '約好的那一天', text: `賭天氣的兩位熟客又來了，並排坐在門口看天。${wet ? (G.weather === 'rain' ? '雨打在屋簷上，一位笑得合不攏嘴，一位把帽子往下壓了壓。' : '雪花一片一片飄下來，一位笑得合不攏嘴，一位把帽子往下壓了壓。') : '天上乾乾淨淨，一滴水都沒有。一位笑得合不攏嘴，一位還在等。'}`,
+    { id: 'c_bet2', w: 10, cond: () => E.due('bet') && E.st().ch.bet.v !== 'no', make: (c) => { E.end('bet'); const wet = G.weather === 'rain' || G.weather === 'snow'; return { title: '約好的那一天', text: `賭天氣的兩位熟客又來了，並排坐在門口看天。${wet ? (G.weather === 'rain' ? '雨打在屋簷上，一位笑得合不攏嘴，一位把帽子往下壓了壓。' : '雪花一片一片飄下來，一位笑得合不攏嘴，一位把帽子往下壓了壓。') : '天上乾乾淨淨，一滴水都沒有。一位笑得合不攏嘴，另一位還不死心，一直抬頭看天。'}`,
       choices: [
         { text: `把錢交給說${wet ? '會' : '不會'}的那一位`, fn: () => { c.money(70); c.rep(2); return '贏的那位拿了錢，當場點了一桌菜，把輸的那位拉過來一起坐：「我一個人哪吃得完。」（+70 文、名聲 +2）'; } },
         { text: '說這包錢可以抵一頓飯，請兩位一起吃', fn: () => { c.money(50); c.allSat(4); return '兩個人想了想，都說划算。吃到一半，又為了明天的天氣吵了起來。（+50 文、在座客人滿意度 +4）'; } },
@@ -4093,77 +4089,77 @@ const LODGE230 = ((E) => {
       ]) },
     { key: 'x230_wall', who: [{ t: ['yao'] }, { t: ['taoist'] }], make: (l, w) => ev('隔壁住的是誰',
       `${w[0].name}抱著枕頭站在你房門口，聲音小得快聽不見：「隔、隔壁住的……是不是道士？」`, [
-        { text: '去跟隔壁說一聲', fn: () => { both(w, 10); return `${w[1].name}開了門，打了個呵欠：「一進門就知道了。貧道也怕吵，請隔壁半夜別抓老鼠就好。」${w[0].name}的臉紅了。`; } },
+        { text: '去跟隔壁說一聲', fn: () => { both(w, 10); return `${w[1].name}開了門，打了個呵欠：「隔壁是什麼來頭，貧道一進門就看出來了。貧道只怕吵，請隔壁半夜別抓老鼠就好。」${w[0].name}的臉紅了。`; } },
         { text: '說那位道長睡得很沉', fn: () => { X(w[0]).sat(6); return `牆那邊正好傳來一陣打呼聲。${w[0].name}聽了一會兒，放心了，抱著枕頭回了房。`; } },
       ]) },
     { key: 'x230_note', who: [{ t: ['scholar'], f: one }, { t: ['escort', 'soldier', 'wanderer'] }], make: (l, w) => ev('塞錯門的紙條',
       `${w[1].name}捏著一張紙條下樓：「掌櫃的，有人往我門縫裡塞了這個。」上面寫著「月下一見，三日不知飯香」。${w[0].name}躲在柱子後面，臉比燈籠還紅。`, [
         { text: '說是夥計練字掉的', fn: () => { X(w[0]).sat(14); X(w[1]).sat(4); return `${w[1].name}唸了兩遍：「字倒是不錯。」${w[0].name}等人走遠了才從柱子後面出來，對你長長地鞠了一躬。`; } },
-        { text: '看著柱子，咳嗽一聲', fn: () => { both(w, 8); return `${w[0].name}只好走出來，說是要塞給對面那一間的，數錯了門。${w[1].name}大笑，拍著胸口：「早說嘛！我替你送過去！」`; } },
+        { text: '看著柱子，咳嗽一聲', fn: () => { both(w, 8); return `${w[0].name}只好走出來，說是要塞給對面那一間的，數錯了門。${w[1].name}大笑，拍著胸口：「早說嘛！我替{你}送過去！」`; } },
       ]) },
     { key: 'x230_bath', who: [{ t: null }, { t: null }], make: (l, w) => ev('最後一桶熱水',
       `${w[0].name}和${w[1].name}同時走到灶房門口，一人抓著水桶的一邊。熱水只剩這一桶了。`, [
         { text: '再燒一桶（體力 -8）', fn: () => { E.sta(-8); both(w, 12); return '你添柴，兩位客人蹲在灶前幫你搧火。水還沒有燒開，三個人都已經出了一身汗。'; } },
-        { text: '請兩位猜拳', fn: () => { const a = Math.random() < 0.5 ? 0 : 1; X(w[a]).sat(12); X(w[1 - a]).sat(2); return `${w[a].name}贏了，提著水走了兩步，又倒了一半到對方的盆子裡：「泡腳夠了。」`; } },
+        { text: '請兩位猜拳', fn: () => { const a = Math.random() < 0.5 ? 0 : 1; X(w[a]).sat(12); X(w[1 - a]).sat(2); return `${w[a].name}猜贏了，提著水走了兩步，又走回來，倒了一半到對方的盆子裡：「泡個腳而已，這樣就夠了。」`; } },
       ]) },
     { key: 'x230_show', who: [{ t: ['artist'] }, { t: ['elder', 'lady', 'official'] }], make: (l, w) => ev('一個人的觀眾',
       `${w[0].name}夜裡在後院練功，翻了七個跟斗，落地的時候聽見有人拍手。${w[1].name}披著衣裳坐在石階上，不知道看了多久。`, [
-        Object.assign({ text: '端兩碗熱湯過去（-10 文）', fn: () => { X(w[0]).money(-10); both(w, 12); return `${w[0].name}說，平常台下少說也有幾十個人，今天只有一位，反而緊張。${w[1].name}說，那我明天再來看你緊張。`; } }, P(10)),
-        { text: '不去打擾，把後院的燈留著', fn: () => { both(w, 7); return '跟斗的聲音響了很久，拍手的聲音也響了很久。'; } },
+        Object.assign({ text: '端兩碗熱湯過去（-10 文）', fn: () => { X(w[0]).money(-10); both(w, 12); return `${w[0].name}說，平常台下少說也有幾十個人，今天只有一位，反而更緊張。${w[1].name}聽了就說：「那我明天再來看{你}緊張。」`; } }, P(10)),
+        { text: '不去打擾，把後院的燈留著', fn: () => { both(w, 7); return '後院的跟斗聲和拍手聲，一直響到很晚才停。'; } },
       ]) },
     { key: 'x230_shoes', am: true, who: [{ t: null }, { t: null }], make: (l, w) => ev('穿錯的鞋',
       `一早，${w[0].name}在走廊上走兩步就掉一次鞋，${w[1].name}扶著牆，腳擠得直皺眉。兩個人看看自己的腳，又看看對方的腳。`, [
-        { text: '蹲下來幫兩位換回來', fn: () => { both(w, 8); return `換好了，兩個人在走廊上各走了一圈，都說舒服多了。後來才想起來，昨晚是${w[1].name}把鞋排整齊的。`; } },
-        { text: '忍住不笑，端兩杯熱茶過去', fn: () => { both(w, 6); return '兩位客人坐在樓梯上，一邊喝茶一邊把鞋脫了，互相遞過去，誰也沒有先開口。'; } },
+        { text: '蹲下來幫兩位換回來', fn: () => { both(w, 8); return `換好了，兩個人在走廊上各走了一圈，都說舒服多了。${w[1].name}這才想起來，昨晚好心把鞋子排整齊的，就是自己。`; } },
+        { text: '忍住不笑，端兩杯熱茶過去', fn: () => { both(w, 6); return '兩位客人坐在樓梯上，一邊喝茶一邊把鞋脫了，互相遞過去，誰也不好意思先開口。'; } },
       ]) },
 
     // ---- 雨夜、雪夜、夏夜 ----
     { key: 'x230_window', who: [{ t: null, f: () => G.weather === 'rain' }], make: (l) => { const x = X(l), n = l.name; return ev('關不上的窗',
-      `外頭雨越下越大，${n}的窗子卡住了關不上，雨水直往床上打。${n}把被子頂在頭上來敲你的門。`, [
-        { text: '找塊木板把窗子釘好（體力 -6）', fn: () => { E.sta(-6); x.sat(14); return `你在外頭釘，${n}在裡面頂著。釘好了，兩個人都濕透了，對著看了看，都笑了出來。`; } },
+      `外頭雨越下越大，${n}的窗子卡住了關不上，雨水一直往床上打。${n}把被子頂在頭上，來敲你的門。`, [
+        { text: '找塊木板把窗子釘好（體力 -6）', fn: () => { E.sta(-6); x.sat(14); return `你在外頭釘，${n}在裡面頂著。窗子釘好了，兩個人都濕透了，互相看了看，一起笑了出來。`; } },
         { text: '先換一床乾的被子', fn: () => { x.sat(6); return `${n}把床搬到房間的另一頭，拿臉盆接著水，聽著叮咚叮咚的聲音睡著了。`; } },
       ]); } },
     { key: 'x230_snow', who: [{ t: null, f: () => G.weather === 'snow' }, { t: null }], make: (l, w) => ev('圍著爐子的人',
       `雪夜裡太冷，住客一個一個抱著被子下樓，圍著大堂的爐子坐了一圈。${w[0].name}往旁邊挪了挪，給你留了一個位子。`, [
         Object.assign({ text: '烤一盤花生和年糕（-12 文）', fn: () => { X(w[0]).money(-12); all(10); return '花生殼丟進火裡，劈啪響了一整晚。天亮的時候，被子疊在一起，分不清哪一床是誰的。'; } }, P(12)),
-        { text: '坐下來聽大家說故事', fn: () => { all(6); State.gainExp('player', 30); return `${w[1].name}說了一個鬼故事，說到一半，外頭有東西撞門。所有人都抓住了旁邊的人。是風。（經驗 +30）`; } },
+        { text: '坐下來聽大家說故事', fn: () => { all(6); State.gainExp('player', 30); return `${w[1].name}說了一個鬼故事，說到一半，外頭有東西撞門，所有人都抓住了旁邊的人。等了半天，原來只是風。（經驗 +30）`; } },
       ]) },
     { key: 'x230_cool', who: [{ t: null, f: () => State.season() === 1 && G.weather !== 'rain' }], make: (l) => { const x = X(l), n = l.name; return ev('搬到後院的席子',
       `夏天的夜裡悶得睡不著。${n}把席子搬到後院，躺了一會兒，啪的一聲，又一聲，全是在打蚊子。`, [
-        Object.assign({ text: '點一把艾草，切半顆西瓜（-10 文）', fn: () => { x.money(-10); x.sat(14); return `艾草的煙把蚊子趕到了隔壁院子。${n}吃著西瓜，把籽一顆一顆吐得老遠，說小時候也是這樣過夏天的。`; } }, P(10)),
-        { text: '遞一把扇子過去', fn: () => { x.sat(6); return `${n}搧著搧著睡著了。早上起來，扇子還握在手裡，手臂上一個包都沒有，腳上有十三個。`; } },
+        Object.assign({ text: '點一把艾草，切半顆西瓜（-10 文）', fn: () => { x.money(-10); x.sat(14); return `艾草的煙把蚊子趕到了隔壁院子。${n}吃著西瓜，把籽一顆一顆吐得好遠，說小時候也是這樣過夏天的。`; } }, P(10)),
+        { text: '遞一把扇子過去', fn: () => { x.sat(6); return `${n}搧著搧著就睡著了。早上起來，扇子還握在手裡，手臂上一個包都沒有，腳上卻有十三個。`; } },
       ]); } },
 
     // ---- 夥伴和住客 ----
     { key: 'x230_sunpo', who: [{ t: ['traveler', 'soldier', 'wanderer', 'escort'], f: () => here('sunpo') }], make: (l) => { const x = X(l), n = l.name; return ev('婆婆的針線',
-      `孫婆婆在燈下縫東西，縫的是${n}那件破了的外衣。${n}站在旁邊搓著手，說穿了十年了，不值得婆婆費這個工夫。`, [
-        { text: '把燈挑亮一點', fn: () => { x.sat(15); return `孫婆婆把線咬斷，拿起來抖了抖：「還能再穿十年。」${n}接過去，摸著那幾排針腳，摸了很久。（${E.aff('sunpo', 2)}）`; } },
-        { text: '說買一件新的比較快', fn: () => { x.sat(6); return `孫婆婆抬頭看了你一眼：「新的又不會自己走十年的路。」${n}在旁邊一直點頭。`; } },
+      `孫婆婆在燈下縫東西，縫的是${n}那件破了的外衣。${n}站在旁邊搓著手，說這件衣裳都穿了十年了，不值得婆婆費這個工夫。`, [
+        { text: '把燈挑亮一點', fn: () => { x.sat(15); return `孫婆婆把線咬斷，拿起來抖了抖：「還能再穿十年。」${n}雙手接過去，摸著那幾排剛縫好的線，謝了又謝。（${E.aff('sunpo', 2)}）`; } },
+        { text: '說買一件新的比較快', fn: () => { x.sat(6); return `孫婆婆抬頭看了你一眼：「新的是快，可是新的沒有陪人家走過十年的路。」${n}在旁邊一直點頭。`; } },
       ]); } },
     { key: 'x230_huiming', who: [{ t: null, f: () => here('huiming') }], make: (l) => { const x = X(l), n = l.name; return ev('半夜的木魚',
       `半夜，慧明禪師在房裡敲木魚唸經，篤、篤、篤。${n}頂著兩個黑眼圈來敲你的門：「掌櫃的，那位大師……要唸到什麼時候？」`, [
-        { text: '去請慧明禪師歇一歇', fn: () => { x.sat(10); return `「阿彌陀佛，貧僧以為大家都愛聽。」木魚停了。過了一會兒，${n}又來敲門：「……太安靜了，睡不著。」`; } },
+        { text: '去請慧明禪師歇一歇', fn: () => { x.sat(10); return `「阿彌陀佛，貧僧以為大家都愛聽。」木魚停了。過了一會兒，${n}又來敲門：「……現在太安靜了，反而睡不著。」`; } },
         { text: '勸客人跟著數', fn: () => { x.sat(8); return `${n}回房躺下，跟著數。數到一百零八下，隔壁的木魚停了，這間房的打呼聲剛好開始。（${E.aff('huiming', 2)}）`; } },
       ]); } },
     { key: 'x230_xiefu', who: [{ t: ['merchant', 'traveler', 'lady', 'elder', 'scholar'], f: () => here('xiefu') }], make: (l) => { const x = X(l), n = l.name; return ev('走廊上的兩點光',
-      `半夜樓上一聲尖叫。你跑上去，${n}坐在地上，指著走廊盡頭：兩點亮光飄在半空中，一步一步往這邊走過來。`, [
-        { text: '喊一聲謝夫', fn: () => { x.sat(9); return `「在。」謝夫舉起手上的茶壺，「檢查到這間房的熱水不足，前來補充。」${n}看了謝夫很久，把杯子遞了過去。（${E.aff('xiefu', 2)}）`; } },
+      `半夜，樓上傳來一聲尖叫。你跑上去一看，${n}坐在地上，指著走廊盡頭：有兩點亮光飄在半空中，一步一步往這邊走過來。`, [
+        { text: '喊一聲謝夫', fn: () => { x.sat(9); return `「在。」謝夫舉起手上的茶壺，「檢查到這間房的熱水不足，前來補充。」${n}愣愣地看著謝夫，把杯子遞了過去。（${E.aff('xiefu', 2)}）`; } },
         { text: '先扶客人起來', fn: () => { x.sat(6); return `亮光走近了，是謝夫。謝夫放下茶壺，把自己的眼睛調暗了一半：「抱歉。夜間亮度，已修正。」${n}拍著胸口，說這輩子的膽子都用完了。`; } },
       ]); } },
     { key: 'x230_lubu', who: [{ t: ['soldier', 'wanderer', 'escort'], f: () => here('lubu') }], make: (l) => { const x = X(l), n = l.name; return ev('不敢坐下的客人',
-      `${n}下樓倒水，一看見呂布坐在大堂，整個人站得筆直，水從杯子裡滿出來都不知道。呂布看了看對方：「坐。」${n}沒有敢坐。`, [
-        { text: '倒兩碗酒，請兩位一起喝', fn: () => { x.sat(15); x.rep(3); return `喝到第三碗，${n}總算坐下了，只坐了半張凳子。呂布問起邊關的馬，${n}說起來就停不住，後來整張凳子都坐滿了。（名聲 +3、${E.aff('lubu', 2)}）`; } },
+      `${n}下樓倒水，一看見呂布坐在大堂，整個人站得筆直，水從杯子裡滿出來都不知道。呂布看了看對方：「坐。」${n}還是不敢坐。`, [
+        { text: '倒兩碗酒，請兩位一起喝', fn: () => { x.sat(15); x.rep(3); return `喝到第三碗，${n}總算敢坐下了，不過只坐了半張凳子。呂布問起邊關的馬，${n}一說起來就停不住，後來整張凳子都坐滿了。（名聲 +3、${E.aff('lubu', 2)}）`; } },
         { text: '跟客人說，那是我們的跑堂', fn: () => { x.sat(8); return `${n}看看呂布肩上的抹布，又看看你，張了張嘴，最後說了一句：「貴店……真是了不起。」`; } },
       ]); } },
     { key: 'x230_aniu', who: [{ t: null, f: () => here('aniu') }], make: (l) => { const x = X(l), n = l.name; return ev('見底的飯鍋',
-      `${n}餓得睡不著，下樓想找點東西吃。飯鍋一掀開，乾乾淨淨。阿牛蹲在旁邊，嘴邊還黏著一顆飯粒。`, [
+      `${n}餓得睡不著，下樓想找點東西吃。掀開飯鍋一看，裡面乾乾淨淨。阿牛蹲在旁邊，嘴邊還黏著一顆飯粒。`, [
         Object.assign({ text: '再煮一鍋，三個人一起吃（-12 文）', fn: () => { x.money(-12); x.sat(14); return `阿牛生火，${n}洗米，你切蔥花。吃完以後，鍋又是乾乾淨淨的。（${E.aff('aniu', 2)}）`; } }, P(12)),
-        { text: '叫阿牛把藏起來的饅頭拿出來', fn: () => { x.sat(9); return `阿牛愣了很久，從枕頭底下摸出兩個饅頭，分了一個給${n}，想了想，又把另一個掰了一半過去。`; } },
+        { text: '叫阿牛把藏起來的饅頭拿出來', fn: () => { x.sat(9); return `阿牛愣了一下，回房從枕頭底下摸出兩個饅頭，分了一個給${n}。阿牛看看自己手上那個，想了想，又掰了一半過去。`; } },
       ]); } },
 
     // ---- 清早 ----
     { key: 'x230_punch', am: true, who: [{ t: ['escort', 'soldier', 'wanderer'] }], make: (l) => { const x = X(l), n = l.name; return ev('倒下來的曬衣竿',
-      `天剛亮，${n}在後院練拳，一拳打在曬衣竿上。竿子倒了，昨天剛洗好的被單全掉進了泥裡。${n}的拳頭還停在半空中。`, [
+      `天剛亮，${n}在後院練拳，一拳打在曬衣竿上。竿子倒了，昨天剛洗好的被單全掉在地上弄髒了。${n}舉著拳頭，不知道該不該放下來。`, [
         { text: '一起重洗（體力 -5）', fn: () => { E.sta(-5); x.sat(12); return `${n}的力氣大，擰一下就乾了一半，擰第二下，被單裂成了兩條。你們決定剩下的都只擰一下。`; } },
         { text: '說不要緊，請客人繼續練', fn: () => { x.sat(5); return `${n}說什麼也不肯再練了，自己一床一床洗好，重新曬起來，曬得比原來還整齊。`; } },
       ]); } },
@@ -4173,7 +4169,7 @@ const LODGE230 = ((E) => {
         { text: '再敲一次，敲大聲一點', fn: () => { x.sat(6); return `隔壁三間房的門全開了，只有${n}那一間沒有。最後是${n}自己滾下床，才醒過來的。`; } },
       ]); } },
     { key: 'x230_books', am: true, who: [{ t: ['scholar'], f: () => G.weather === 'sunny' }], make: (l) => { const x = X(l), n = l.name; return ev('曬了一院子的書',
-      `${n}趁著日頭好，把帶來的書一本一本攤在後院裡曬。母雞在書上走來走去，低頭啄了啄，又抬頭看了看，像是在讀。`, [
+      `${n}趁著日頭好，在後院{季:鋪了席子|鋪了席子|鋪了席子|擺了幾張長凳}，把帶來的書一本一本攤開來曬。母雞在書上走來走去，低頭啄了啄，又抬頭看了看，像是在讀。`, [
         { text: '幫忙趕雞、翻書頁（體力 -3）', fn: () => { E.sta(-3); x.sat(12); x.rep(2); return `曬到中午，書都暖呼呼的。${n}翻開其中一本，書頁中間多了一根雞毛：「正好，當書籤。」（名聲 +2）`; } },
         { text: '把雞關回雞舍', fn: () => { x.sat(8); return `${n}在院子裡坐了一個上午，看完了三本書。雞在雞舍裡叫了一個上午。`; } },
       ]); } },
@@ -4217,10 +4213,10 @@ LODGER_EVENTS.push(...((E) => {
     } },
     { id: 'writeletter230', types: ['soldier', 'traveler', 'escort'], weight: 2.5, make: (x) => { const n = x.l.name; return { title: '代寫一封家書', text: `${n}拿著紙筆在你旁邊站了半天，才說自己不會寫字，想請你代寫一封信回家：「就寫……我很好，不用掛念。」`,
       choices: [
-        { text: '照著寫，一個字不多', fn: () => { x.sat(10); return `${n}看著紙上那幾個字，看了很久：「原來我很好，是長這個樣子。」`; } },
-        { text: '問問對方，還有沒有想說的', fn: () => { x.sat(16); x.later(U.randInt(5, 8), { rep: 5, text: `${n}寄的那封信有了回音。家裡人託人捎話來，說信唸了三遍，謝謝替他們寫字的人。（名聲 +5）` }); return `${n}想了想，說家裡的狗、門口的棗樹、娘的膝蓋。寫到後來，三張紙都滿了。`; } },
+        { text: '照著寫，一個字不多', fn: () => { x.sat(10); return `${n}把那張紙看了又看：「原來『我很好』這三個字，是長這個樣子。」`; } },
+        { text: '問問對方，還有沒有想說的', fn: () => { x.sat(16); x.later(U.randInt(5, 8), { rep: 5, text: `${n}寄回家的那封信有了回音。家裡人託人帶話來，說信唸了三遍，要謝謝替他們寫字的人。（名聲 +5）` }); return `${n}想了想，問起家裡的狗、門口的棗樹，還有娘的膝蓋好一點了沒有。寫到後來，三張紙都寫滿了。`; } },
       ] }; } },
-    { id: 'drink230', types: ['soldier', 'escort', 'wanderer', 'merchant'], weight: 2, make: (x) => { const n = x.l.name; return { title: '比一比酒量', text: `${n}把兩個大碗往桌上一擺，倒得滿滿的：「掌櫃的，喝得過我，明天我請朋友都來你這裡吃飯！」`,
+    { id: 'drink230', types: ['soldier', 'escort', 'wanderer', 'merchant'], weight: 2, make: (x) => { const n = x.l.name; return { title: '比一比酒量', text: `${n}把兩個大碗往桌上一擺，倒得滿滿的：「掌櫃的，你要是喝得過我，明天我把朋友都叫來你這裡吃飯！」`,
       choices: [
         { text: '端起來就喝（體力 -12）', fn: () => { E.sta(-12); x.sat(12); if (Math.random() < 0.55) { x.buff('guests', 0.08, 1); return `喝到第五碗，${n}指著柱子說：「掌櫃的，你怎麼長這麼高了？」然後趴了下去。（明天客人會多一些）`; } return `喝到第四碗，你發現桌子有兩張，${n}也有兩位，兩位都在笑你。`; } },
         { text: '拿茶陪對方喝', fn: () => { x.sat(8); return `一碗酒，一碗茶，喝到最後，${n}在找床，你在找茅房。`; } },
@@ -4233,7 +4229,7 @@ LODGER_EVENTS.push(...((E) => {
     { id: 'advice230', types: ['merchant', 'critic', 'official'], weight: 2, make: (x) => { const n = x.l.name; return { title: '別人家的店', text: `${n}走過不少地方，住過不少店：「掌櫃的，你這裡有一樣不如別人，想不想聽？」`,
       choices: [
         { text: '拿紙筆記下來', fn: () => { x.sat(10); x.buff('guests', 0.05, 3); return `「門口的燈籠，掛高半尺，從橋那頭就看得到了。」你當晚就搬了梯子。${n}在底下喊：「再高一點！過了過了！」（三天內客人會多一些）`; } },
-        { text: '先問有哪一樣比別人好', fn: () => { x.sat(14); return `${n}想了想，指指桌上：「別人家的茶，第三泡就淡了。你們每一壺都是新泡的。」不如人的那一樣，說著說著就忘了。`; } },
+        { text: '先問有哪一樣比別人好', fn: () => { x.sat(14); return `${n}想了想，指指桌上：「別人家的茶，第三泡就淡了。你們每一壺都是新泡的。」至於不如別人的是哪一樣，說著說著就忘了。`; } },
       ] }; } },
     { id: 'rule230', types: ['yao', 'immortal'], weight: 3, make: (x) => { const n = x.l.name; return { title: '人的規矩', text: `${n}很認真地請教你：「付了錢，還要說謝謝；收了錢，也要說謝謝。那到底是誰謝誰？」`,
       choices: [
@@ -4256,45 +4252,45 @@ const CREW230 = {
   qing: { see: ['那位擦桌子，跟練劍一樣。', '看到沒？盤子剛才在空中轉了一圈！'], ask: [['有這種身手，怎麼在這裡端盤子？', '師父說，端盤子也是修行！'], ['真的會飛嗎？', '會！……可是掌櫃的說，店裡不准飛。']] },
   mo: { see: ['那位一看就是讀過書的。', '上個菜還會說出處，長見識了。'], ask: [['這道菜有什麼典故？', '典故在下還在查，客官先趁熱吃。'], ['幫我看看，這個字怎麼唸？', '唸「饕」。客官現在的樣子，就是這個字。']] },
   miao: { see: ['她剛才是不是在跟青菜說話？', '窗邊的花，今天開得特別好。'], ask: [['小姑娘在跟誰說話呀？', '盆栽呀。它說您今天穿得很好看。'], ['這盤青菜怎麼這麼甜？', '因為早上我有唱歌給它聽！']] },
-  shan: { see: ['那位的手臂，比我的大腿還粗。', '有他站在那裡，誰敢鬧事。'], ask: [['大哥以前是做什麼的？', '走鏢的。現在走菜。'], ['這罈酒搬得動嗎？', '客官，俺連您一起搬都行。']] },
+  shan: { see: ['那位的手臂，比我的大腿還粗。', '有他站在那裡，誰敢鬧事。'], ask: [['大哥以前是做什麼的？', '俺以前走鏢，現在跑堂。'], ['這罈酒搬得動嗎？', '客官，俺連您一起搬都行。']] },
   jiu: { see: ['那位姑娘……我是不是在畫上見過？', '（看著看著，筷子夾到了自己的袖子）'], ask: [['姑娘今年多大了？', '奴家的年紀，客官猜到明年也猜不著。'], ['再來一壺！', '這已經是第六壺了，奴家先扶您出門吧。']] },
   tie: { see: ['那姑娘單手就把桌子挪開了。', '她剛才看我的刀，看得我有點不好意思。'], ask: [['姑娘，我這把刀還能用嗎？', '能！拿去切豆腐剛剛好！'], ['手上怎麼都是繭？', '打鐵打的！您家的鍋破了也可以拿來！']] },
   xuan: { see: ['那位小道長怎麼在端菜？', '門口那道符，是貼給誰看的？'], ask: [['道長，替我算一卦？', '客官今天宜吃肉，宜再加一盤！'], ['道長，這店裡乾不乾淨？', '乾淨！貧道貼了二十張符，還拖了三遍地。']] },
   jinling: { see: ['那位盯著我的盤子看，我不敢剩。', '聽說論刀工，整個鎮上找不到第二個。'], ask: [['這朵花是蘿蔔刻的？', '不然呢？本小姐刻的。吃掉，不准帶走。'], ['可以不放蔥嗎？', '……這一次，就依你。']] },
-  shenyan: { see: ['那位一走過來，我就想起自己少繳了稅。', '一直看著門口的那位，是捕快吧？'], ask: [['為什麼一直看我？', '鞋，左右穿反了。'], ['今天店裡太平吧？', '太平。你的錢袋掉在凳子底下。']] },
+  shenyan: { see: ['那位一走過來，我就想起自己少繳了稅。', '一直看著門口的那位，是捕快吧？'], ask: [['為什麼一直看我？', '你的鞋，左右穿反了。'], ['今天店裡太平吧？', '太平。你的錢袋掉在凳子底下。']] },
   ruyan: { see: ['光聽那位報菜名，我就飽了。', '昨天那段書沒說完，我今天是來聽結局的。'], ask: [['昨天那位將軍，後來到底死了沒有？', '客官先把麵吃完，將軍自然會醒。'], ['說一段來聽聽？', '開頭兩文，結局五文！']] },
   aishan: { see: ['這個香味是沙海的，我在那邊聞過。', '那位大哥一笑，整間店都聽得見。'], ask: [['門口那隻駱駝會咬人嗎？', '不會，兄弟！牠只會吐口水！'], ['肉怎麼烤才會這麼香？', '火大，孜然多，朋友也要多！']] },
-  yan: { see: ['那位白頭髮的，走路怎麼一點聲音都沒有？', '他擦過的桌子，連木紋都變直了。'], ask: [['您貴姓？', '端菜的。'], ['您是不是……那位劍仙？', '客官，菜要涼了。']] },
-  xiefu: { see: ['剛才那位的手，是不是「喀」了一聲？', '湯端過來，連一點波紋都沒有。'], ask: [['不用吃飯嗎？', '不用。請替我多吃一碗。'], ['請問您是人，還是……', '是夥計。請慢用。']] },
+  yan: { see: ['那位白頭髮的，走路怎麼一點聲音都沒有？', '他擦過的桌子，我都不敢放手肘。'], ask: [['您貴姓？', '端菜的。'], ['您是不是……那位劍仙？', '客官，菜要涼了。']] },
+  xiefu: { see: ['剛才那位的手，是不是「喀」了一聲？', '湯端過來，連一點波紋都沒有。'], ask: [['不用吃飯嗎？', '不用。請客官，替謝夫多吃一碗。'], ['請問您是人，還是……', '是夥計。請慢用。']] },
   lubu: { see: ['那位跑堂的，站著比門還高。', '他端來的菜，我不敢說不好吃。'], ask: [['這位壯士，茶涼了……', '涼了？吾去把灶燒旺！'], ['您真的是……那個呂布？', '正是跑堂呂布！還要不要加飯！']] },
   yaoguang: { see: ['那位姑娘對著一碗飯看了好久。', '她剛才問我，銅錢為什麼要是圓的。'], ask: [['姑娘是哪裡人？', '上面。……再上面一點。'], ['姑娘沒見過蔥花？', '見過了！今天是第三次！']] },
-  baizhi: { see: ['那位看了我一眼，我就把酒放下了。', '來吃飯還能順便看病，划算。'], ask: [['大夫，我最近老是睡不著。', '少喝茶。您手上那杯，是第五杯了。'], ['這道菜我能吃嗎？', '能。半碗。']] },
+  baizhi: { see: ['那位看了我一眼，我就把酒放下了。', '來吃飯還能順便看病，划算。'], ask: [['大夫，我最近老是睡不著。', '少喝茶。您手上那杯，是第五杯了。'], ['這道菜我能吃嗎？', '能吃。只准吃半碗。']] },
   moyu: { see: ['那位都不說話，是不是我得罪他了？', '他走過去，桌子底下的貓都沒有醒。'], ask: [['這是什麼肉？', '雞。'], ['今天天氣真好啊。', '……嗯。', '你們家的夥計，真老實。']] },
   aniu: { see: ['那位端著菜，眼睛一直看著我的碗。', '一次扛三罈酒！三罈！'], ask: [['小哥，吃飽了沒有？', '吃了！……客官那塊肉還要嗎？'], ['這道好不好吃？', '好吃！俺早上吃了三盤！']] },
   sunpo: { see: ['婆婆倒的茶，總是剛好不燙嘴。', '婆婆剛才偷偷在我碗裡多放了一顆蛋。'], ask: [['婆婆，這茶怎麼泡的？', '急不得。跟找對象一樣，急不得。'], ['婆婆，不用再添飯了……', '瘦成這樣，哪裡夠！']] },
   haire: { see: ['她說話好輕，要把耳朵湊過去聽。', '那盞燈，怎麼白天也點著？'], ask: [['海上好玩嗎？', '很大。也很安靜。'], ['這魚新不新鮮？', '牠早上還跟我說過話。', '……我改吃豆腐。']] },
-  mohui: { see: ['那位擦鏡子，擦得比臉還仔細。', '說話慢慢的，聽了心裡很舒服。'], ask: [['今天有什麼好菜？', '今天的菜，都是今天的。'], ['我們是不是在哪裡見過？', '也許是在哪一面鏡子裡。']] },
+  mohui: { see: ['那位擦鏡子，比我洗臉還仔細。', '說話慢慢的，聽了心裡很舒服。'], ask: [['今天有什麼好菜？', '今天的菜，都是今天的。'], ['我們是不是在哪裡見過？', '也許是在哪一面鏡子裡。']] },
   tiangu: { see: ['從旁邊走過去都是甜的，我的牙先痠了。', '她一笑，我就多點了一碗糖水。'], ask: [['糖水可以少糖嗎？', '少糖？那就不叫糖水囉！'], ['我牙痛……', '那喝這碗，不用嚼！']] },
-  hailao: { see: ['他說一句話，我碗裡的湯就晃一下。', '那位走路一搖一擺的，是跑船的吧。'], ask: [['船老大，海上最怕什麼？', '怕沒酒！'], ['您抓過最大的魚有多大？', '這麼大！……好吧，這麼大。']] },
-  zhongwan: { see: ['那位看了我一眼，說我該回家了。', '店裡有更夫，連漏刻都不用看。'], ask: [['現在什麼時辰了？', '您上次問完，過了一盞茶。'], ['晚上都不睏嗎？', '晚上不睏。白天請小聲一點。']] },
-  guqu: { see: ['我嚼東西的聲音，那位好像都聽得見。', '連放碗的聲音都好聽。'], ask: [['我唱歌好不好聽？', '客官的飯很好吃吧？多吃一點。'], ['怎麼一直皺眉頭？', '隔壁桌的筷子，長短不一樣。']] },
+  hailao: { see: ['他說一句話，我碗裡的湯就晃一下。', '那位走路一搖一擺的，是跑船的吧。'], ask: [['船老大，海上最怕什麼？', '最怕船上沒酒！'], ['您抓過最大的魚有多大？', '這麼大！……好吧，沒有那麼大。']] },
+  zhongwan: { see: ['那位看了我一眼，說我該回家了。', '店裡有更夫，都不用自己記時辰。'], ask: [['現在什麼時辰了？', '離您上次問，才過了一盞茶。'], ['晚上都不睏嗎？', '晚上不睏。白天請小聲一點。']] },
+  guqu: { see: ['我嚼東西的聲音，那位好像都聽得見。', '連放碗的聲音都好聽。'], ask: [['我唱歌好不好聽？', '客官的飯很好吃吧？多吃一點。'], ['怎麼一直皺眉頭？', '隔壁桌在敲碗，拍子一直不對。']] },
   hongxiao: { see: ['走個路也能轉三圈，看得我頭都暈了。', '那麼長的紅袖子，竟然沾不到湯。'], ask: [['再轉一圈吧！', '再點一道，我就再轉一圈！'], ['這樣轉不會暈嗎？', '不會！客官怎麼自己暈了？']] },
   xiaoqi: { see: ['我的筷子呢？……怎麼在那位小哥耳朵後面！', '你看那位，碗疊到第八層了。'], ask: [['變個戲法來看看！', '好！客官請看，您的錢袋……還在還在！'], ['這一招難不難？', '不難，摔破三百個碗就會了！']] },
-  qiushui: { see: ['那位姑娘一直看著河那邊。', '問她哪條魚好，她指的那條真的好。'], ask: [['今天哪裡釣得到魚？', '東邊。傍晚。'], ['姑娘平常都做些什麼？', '釣魚。', '……然後呢？']] },
-  laohuai: { see: ['老伯塞給我一顆梨，說不收錢。', '那位老伯一直在唸後院那幾棵樹的名字。'], ask: [['老伯，這果子甜不甜？', '咬一口就曉得，甜到牙齒掉！'], ['您老身體真好。', '天天跟樹說話，不會老。']] },
+  qiushui: { see: ['那位姑娘一直看著河那邊。', '問她哪條魚好，她指的那條真的好。'], ask: [['今天哪裡釣得到魚？', '傍晚去東邊，釣得到。'], ['姑娘平常都做些什麼？', '釣魚。', '……然後呢？']] },
+  laohuai: { see: ['老伯塞給我一顆梨，說不收錢。', '那位老伯一直在唸後院那幾棵樹的名字。'], ask: [['老伯，這果子甜不甜？', '咬一口就知道，甜到牙齒掉！'], ['您老身體真好。', '天天跟樹說話，不會老。']] },
   huiming: { see: ['大師端的菜，吃起來特別安心。', '大師一笑，我剛才那口氣就消了。'], ask: [['大師，我能再吃一塊肉嗎？', '施主，肉已經在您嘴裡了。'], ['大師，怎樣才能不煩惱？', '先把這碗飯吃完。', '……吃完了。', '再添一碗。']] },
-  xueshou: { see: ['那位笑的時候，我後背一涼。', '菜是真好吃，人是真嚇人。'], ask: [['大、大廚，這道菜叫什麼？', '「最後一頓」。', '……', '名字是新取的，不好聽？'], ['可以少辣嗎？', '可以。……本座今天心情好。']] },
+  xueshou: { see: ['那位一笑，我背後就一陣涼。', '菜是真好吃，人是真嚇人。'], ask: [['大、大廚，這道菜叫什麼？', '「最後一頓」。', '……', '名字是新取的，不好聽？'], ['可以少辣嗎？', '可以。……本座今天心情好。']] },
 };
 // 兩張桌子之間：[先開口的客人, 回話的客人（null 誰都行）, 句子]
 const NEAR230 = [
   ['kid', 'soldier', ['你的刀是真的嗎？', '真的。別摸。', '……摸一下下？']],
   ['kid', 'elder', ['你的牙齒去哪裡了？', '跟你一樣，掉了。', '那還會再長嗎？']],
   ['kid', 'immortal', ['你真的會飛嗎？', '會。吃太飽就飛不動。']],
-  ['kid', 'escort', ['車上那個箱子裡是什麼？', '是小孩，問太多的那種。', '……']],
+  ['kid', 'escort', ['車上那個箱子裡是什麼？', '裝著一個問太多的小孩。', '……']],
   ['kid', null, ['你碗裡那塊肉不吃了嗎？', '……給你，拿去。', '謝謝！那一塊呢？']],
   ['scholar', 'merchant', ['說話能不能小聲一點？我在背書。', '背得出來，這頓我請！']],
   ['scholar', 'kid', ['你會寫自己的名字嗎？', '會！我畫給你看！']],
-  ['wanderer', 'escort', ['這一趟押的是什麼？', '押的是我這張嘴，不能說。']],
+  ['wanderer', 'escort', ['這一趟押的是什麼？', '不能說，說了我就沒飯吃了。']],
   ['wanderer', 'artist', ['你那把劍是真的嗎？', '木頭的。你那把呢？', '……我的是真的，劍鞘是借的。']],
   ['taoist', 'yao', ['這位道友，身上有山裡的味道。', '我、我住山上！很普通的山上！']],
   ['yao', 'kid', ['你那塊魚不吃了嗎？', '給你！你的牙齒好尖喔！', '……人都這樣，都這樣。']],
@@ -4311,9 +4307,9 @@ const NEAR230 = [
   ['lady', 'scholar', ['你的書拿倒了。', '……我在練倒著背。']],
   ['immortal', 'elder', ['小朋友，慢慢吃。', '我都七十了！', '是啊，小朋友。']],
   ['immortal', 'taoist', ['你那套步法，第三步踩錯了。', '前輩怎麼知道？', '那一步是我寫錯的。']],
-  ['farmer', 'traveler', ['往北走？橋斷了，走西邊那條。', '難怪早上那隻鴨子一直看我。']],
+  ['farmer', 'traveler', ['往北走？橋斷了，走西邊那條。', '難怪我走了一早上，一個人都沒碰到。']],
   [null, null, ['不好意思，醋借一下。', '拿去，我們這桌夠酸了。']],
-  [null, null, ['你們也在等那道湯？', '等一壺茶了。', '那我們一起等。']],
+  [null, null, ['你們也在等那道湯？', '等到一壺茶都喝完了。', '那我們一起等。']],
   [null, null, ['聽口音，你也是北邊來的？', '我住這條街上。', '……喔。']],
   [null, null, ['我們多了一雙筷子，要不要？', '正好，我們少一雙。']],
   [null, null, ['你們這道好吃嗎？', '不好吃。', '那你怎麼吃第二盤了？']],
@@ -4321,7 +4317,7 @@ const NEAR230 = [
 // 吃到什麼味說什麼話（RECIPE 的 tags）
 const TASTE230 = {
   辣: ['嘶……好辣……再來一口。', '水！……不是，我是說再來一盤。', '辣到耳朵都在響。', '吃{dish}就是要流汗！', '（一邊擦眼淚，一邊繼續夾）'],
-  甜: ['甜的！心情一下就好了。', '甜得剛剛好，再一塊也行。', '小時候過年才吃得到這個甜。', '{dish}要先吃還是最後吃？……先吃。'],
+  甜: ['甜的！心情一下就好了。', '甜得剛剛好，再一塊也行。', '小時候過年，才吃得到這麼甜的。', '{dish}要先吃還是最後吃？……先吃。'],
   醇: ['酒香是從裡面透出來的。', '這一口下去，肩膀都鬆了。', '{dish}要慢慢吃，吃快了浪費。', '光吃菜也會醉嗎？我的臉好熱。'],
   清: ['清清淡淡的，胃很舒服。', '看起來沒什麼，越吃越有味道。', '吃這個，晚上睡得好。', '{dish}吃完，嘴裡還有一點甜。'],
   鮮: ['鮮！眉毛都要掉了。', '這盤底的湯我也要喝掉。', '{dish}用的一定是今天的貨。', '先別說話，讓我把這口吞下去。'],
@@ -4340,7 +4336,7 @@ const ROOM230 = {
 };
 // 店裡最近的事：條件對上才說
 const NEWS230 = [
-  { ok: () => G.duelResults && G.duelResults[State.month()] === 'win', L: ['聽說這個月有人來踢館，輸著回去的。', '踢館那天我在場！那盤菜，嘖嘖。'] },
+  { ok: () => G.duelResults && G.duelResults[State.month()] === 'win', L: ['聽說這個月有人來踢館，結果輸了回去。', '踢館那天我在場！那盤菜，嘖嘖。'] },
   { ok: () => G.duelResults && G.duelResults[State.month()] === 'lose', L: ['踢館輸了又怎樣，我還是愛吃這家的。', '上回比輸了？下回一定贏得回來。'] },
   { ok: () => { const f = FESTIVALS[`${State.month()}-${State.dom() + 1}`]; NEWS230.f = f && f.name; return !!f; }, L: ['明天就是{fest}了，家裡什麼都還沒買。', '明天{fest}，這裡一定擠滿人，我今天先來。'] },
   { ok: () => (G.lodgers || []).length >= 6, L: ['聽說樓上都住滿了。', '昨天我表哥來投宿，差點沒有房間。'] },
@@ -4350,23 +4346,23 @@ const NEWS230 = [
   { ok: () => State.dom() === 1, L: ['剛發了工錢，今天多點一道。'] }, { ok: () => State.dom() >= 9, L: ['月底了，袋子裡只剩這幾枚銅錢了。'] },
 ];
 const OWN230 = {
-  farmer: { chatter: ['今天的柴全賣完了，加個菜。', '山上的蘑菇冒出來了，過兩天採一籃來。'], foodWait: ['再晚天就黑了，我還要挑柴下山呢。'], star5: ['吃了這頓，明天多砍兩擔！'] },
+  farmer: { chatter: ['今天的柴全賣完了，加個菜。', '{季:山上的筍子冒出來了|山上的野莓紅了|山上的蘑菇冒出來了|山上有冬筍可以挖}，過兩天帶一籃來。'], foodWait: ['再晚天就黑了，我還要走山路回家呢。'], star5: ['吃了這頓，明天多砍兩擔！'] },
   kid: { chatter: ['為什麼大人都要先吹一吹？', '我把飯粒排成一個人了！', '碗底有一條魚！畫的！'], foodWait: ['我數到十就會來！一、二、三……九、九、九……'], star5: ['我長大要住在這裡！'] },
-  scholar: { chatter: ['（一手拿筷子，一手翻書，翻錯了手）', '這盤吃完，再背三頁。', '考題要是考吃的，我一定中。'], order: ['{dish}……筆畫真多，好名字。'], star5: ['回去要寫一篇〈雲來客棧記〉。'] },
+  scholar: { chatter: ['（一邊看書一邊吃，拿筷子翻了一頁）', '這盤吃完，再背三頁。', '要是考吃的，我一定考得上。'], order: ['{dish}……筆畫真多，好名字。'], star5: ['回去要寫一篇〈雲來客棧記〉。'] },
   wanderer: { chatter: ['這裡的凳子，比樹枝好睡多了。', '劍靠牆放，刀放桌下，這是規矩。'], foodWait: ['我追一個人追了三天，都沒有這盤菜難等。'], star5: ['這輩子的仇先放一放，再來一碗。'] },
   merchant: { chatter: ['一桌二十文，十桌兩百文……你們一天賺多少？', '這茶葉進價多少？我可以算你便宜一點。'], star5: ['你們要不要開分號？我出錢！'], star2: ['照這個成本，不該是這個味道。'] },
   official: { chatter: ['本官今天只是來吃飯。……真的。', '（把官帽放在旁邊的凳子上，拍了拍灰）'], foodWait: ['衙門裡等公文，也沒有等這麼久。'], star5: ['這道菜，本官准了。'] },
   traveler: { chatter: ['這是我路上吃過的第三十七碗麵。', '再往前走，還有沒有這樣的店？'], order: ['{dish}，我記在路上的本子裡。'], star5: ['回程我還要繞過來。'] },
   taoist: { chatter: ['師父說不可以貪嘴。師父現在不在。', '（把豆腐切成八塊，一卦一塊）'], foodWait: ['無妨，貧道先打個坐。', '……貧道的肚子不肯打坐。'], star5: ['這一碗，抵得過三天早課。'] },
   lady: { chatter: ['（拿帕子擋著嘴，笑個不停）', '別跟我娘說我吃了三碗。'], order: ['{dish}，要擺得好看的。'], star5: ['我要把你們廚子請回家！'], star2: ['我家的廚子都比這個強。'] },
-  escort: { chatter: ['吃一口，看一眼車。', '這趟走完，回家蓋房子。'], foodWait: ['車在外頭，菜在裡頭，我這心啊。'], star5: ['以後走這條路，都在這裡歇腳。'] },
-  elder: { chatter: ['我年輕的時候，一個人吃這一整桌。', '這條街以前是一片菜園子。', '湯好，軟爛，不費牙。'], star5: ['像我老伴煮的。'], foodWait: ['不急，我什麼都不多，就是時間多。'] },
+  escort: { chatter: ['（吃一口，看一眼門外的鏢車）', '這趟走完，回家蓋房子。'], foodWait: ['車在外頭，菜在裡頭，我兩邊都不放心。'], star5: ['以後走這條路，都在這裡歇腳。'] },
+  elder: { chatter: ['我年輕的時候，一個人吃這一整桌。', '這條街以前是一片菜園子。', '湯好喝，菜也燉得爛，不費牙。'], star5: ['跟我老伴煮的一樣好吃。'], foodWait: ['不急，我什麼都不多，就是時間多。'] },
   artist: { chatter: ['（拿三個橘子拋著玩，拋著拋著剝了一個）', '今天賞錢不多，菜倒是好。'], star5: ['好！（習慣地鞠了一個躬）'], foodWait: ['我先翻個跟斗給大家看，打發時間。'] },
   soldier: { chatter: ['營裡的飯是拿鏟子盛的。', '（坐得筆直，一口一口，吃得很快）'], star5: ['報告！……不是，我是說，好吃！'], order: ['{dish}，兩份！一份帶給站崗的。'] },
-  doctor: { chatter: ['（先聞、再看、再嚐一小口，點頭）', '薑放得好，正好驅寒。', '那位客人吃太快，等一下要找我。'], star5: ['這道菜，比我開的藥有用。'] },
+  doctor: { chatter: ['（先聞、再看、再嚐一小口，點頭）', '薑放得剛好，吃了暖胃。', '那位吃那麼快，等一下會來找我看病。'], star5: ['這道菜，比我開的藥有用。'] },
   yao: { chatter: ['人類……我們人類的菜真好吃。', '（聽到狗叫，整個人縮了一下）', '這個不用追，也不會跑，真好。'], order: ['旁邊那位點什麼，我就點什麼。'], star5: ['我可以每天下山嗎？……我是說，出門。'] },
   immortal: { chatter: ['山上三百年，不如這一碗。', '（茶杯自己續滿了，看看四周，裝作沒事）'], foodWait: ['不急，上回等一顆桃子，等了九百年。'], star5: ['這味道，帶得回天上嗎？'] },
-  critic: { chatter: ['盤子的邊，擦過兩次。有心。', '（閉著眼睛嚼了二十下）', '鹽在前，甜在後，中間還藏了一味。'], star5: ['這一頁，只寫一個字：好。'], star2: ['名氣這麼大，味道怎麼這麼小。'] },
+  critic: { chatter: ['盤子邊擦得這麼乾淨，有心。', '（閉著眼睛嚼了二十下）', '鹽在前，甜在後，中間還藏了一味。'], star5: ['這一頁，只寫一個字：好。'], star2: ['名氣這麼大，味道怎麼這麼小。'] },
 };
 for (const k in OWN230) {
   const T = GUEST_LINES_BY_TYPE[k] || (GUEST_LINES_BY_TYPE[k] = {});
@@ -4375,9 +4371,9 @@ for (const k in OWN230) {
 Object.assign(TEMPER207, {
   forget: { only: ['elder', 'scholar', 'artist', 'traveler', 'merchant', 'farmer'], L: {
     arrive: ['我來過這裡嗎？……看起來很眼熟。', '奇怪，我是出門買什麼的？'], order: ['{dish}！……我剛才是不是點過了？'], foodWait: ['我點了什麼來著？'], queueWait: ['我排在這裡是要做什麼？'],
-    chatter: ['我的傘呢？……喔，我沒帶傘。', '家裡的火有沒有熄？……熄了吧。', '（把筷子插在頭髮上，到處找筷子）'], star5: ['好吃！我一定記得！……這家叫什麼？'], star4: ['好吃。我出門帶錢了嗎？'], star3: ['吃過了？我吃過了。'], checkin: ['我住哪一間？……喔，我還沒說要住。'], downCheckout: ['鑰匙還你。……這是我家的鑰匙。'] } },
+    chatter: ['我的傘呢？……喔，我沒帶傘。', '家裡的火有沒有熄？……熄了吧。', '（把筷子插在頭髮上，到處找筷子）'], star5: ['好吃！我一定記得！……這家叫什麼？'], star4: ['好吃。我出門帶錢了嗎？'], star3: ['我吃過了嗎？……喔，吃過了。'], checkin: ['我住哪一間？……喔，我還沒說要住。'], downCheckout: ['鑰匙還你。……這是我家的鑰匙。'] } },
   omen: { not: ['official', 'doctor', 'soldier'], L: {
-    arrive: ['我先踩右腳進門。', '門朝南，好，進去。'], order: ['{dish}！單數吉利，來一份。'], full: ['客滿，就是天意，回家。'], foodWait: ['一隻喜鵲、兩隻喜鵲……菜應該要來了。'], queueQuit: ['烏鴉叫了，今天不宜在外面吃。'],
+    arrive: ['我先踩右腳進門。', '門朝南，好，進去。'], order: ['{dish}！單數吉利，來一份。'], full: ['客滿？那是老天要我回家吃。'], foodWait: ['一隻喜鵲、兩隻喜鵲……菜應該要來了。'], queueQuit: ['烏鴉叫了，今天不宜在外面吃。'],
     chatter: ['筷子不能直直插在飯上！', '剛才茶葉立起來了！今天有好事。', '我坐東邊，財在西邊，跟你換個位子。'], star5: ['出門前算過，今天有口福。真準。'], star4: ['大吉。'], star3: ['中平。'], star2: ['我就說今天不宜出門。'], checkin: ['四樓不要。……沒有四樓？那好。'] } },
   newbie: { only: ['farmer', 'traveler', 'scholar', 'yao', 'soldier', 'artist'], L: {
     arrive: ['哇，好多桌子！', '進來就可以坐嗎？要不要先說一聲？'], order: ['這個字……{dish}？對，就這個！'], foodWait: ['是不是要自己去端？'], queueWait: ['原來城裡吃飯要排隊。'],
@@ -4481,7 +4477,7 @@ const HAND234 = {
   HOLD: 620, LEAD: 240, WAIT: 60, LAG: 25, // 毫秒：敲完停一下看結果、新的圈出來以後桿子先停多久、桿子動了以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
   SLOW: 0.68, SURE: 1.6, WIDE: 1.35, FOR: 2, FIX: 1, USES: {},   // 絕活的數字：桿子慢多少、正中間大多少、整個圈大多少、管幾錘、修好幾級；USES 沒寫的只能用一次
   FX: {
-    all: '下一錘敲得好，加成算兩份', two: '接下來兩錘，每錘敲兩下，算準的那一下', fix: '把敲得最差的一錘修好一點', fire: '接下來失手也不扣，下一錘的圈變大', more: '多敲一錘',
+    all: '下一錘敲得好，加成算兩份', two: '接下來兩錘，每錘敲兩下，算比較準的那一下', fix: '把敲得最差的一錘修好一點', fire: '接下來失手也不扣，下一錘的圈變大', more: '多敲一錘',
     calm: '接下來兩錘，桿子走得比較慢', sure: '接下來兩錘，圈的正中間變大', undo: '剛才那一錘不算，重敲一次', wide: '接下來兩錘，整個圈變大',
   },
   ART: {
@@ -4503,14 +4499,14 @@ const HAND234 = {
     mohui: ['鏡裡鏡外，都是正中間。', '很近了。', '偏了一點，下一錘再補。', '敲歪了。別一直回頭看，先敲下一錘。'],
     mo: ['分毫不差！', '不錯，在下有點心得了。', '筆畫歪了一點點……', '啊，在下這一錘，寫成錯字了。'],
     jiu: ['嗯，奴家喜歡這一下。', '還不錯呢，奴家再看準一點。', '哎，就差那麼一點點。', '哎呀，奴家手滑了。'],
-    yaoguang: ['亮晶晶的！打中星星了！', '很近很近了！', '咦？跑到旁邊去了。', '聲音好悶……它是不是生氣了？'],
+    yaoguang: ['亮晶晶的！打中星星了！', '很近很近了！', '咦？跑到旁邊去了。', '聲音好悶……這塊鐵是不是生氣了？'],
     lian: ['打中了！跟切菜一樣，看準再下手。', '嗯，這樣可以。', '好像偏了一點。', '啊，敲歪了……對不起。'],
     qing: ['看到沒有！一下就中！', '還行吧，我還能更準！', '嘖，太急了一點。', '啊！我太急了……'],
     miao: ['它說好舒服！', '它說可以喔。', '它說有一點點歪。', '它說好痛……'],
     shan: ['成！這一下結實了！', '行，敲得進去。', '嗯，偏了些。', '俺手勁又大了……'],
     xuan: ['成了成了！今天果然是吉日！', '不錯，這一錘算中上籤！', '唔，這一錘是中下籤。', '完了，剛才該先卜一卦的……'],
     jinling: ['哼，本小姐出手，當然準。', '還可以啦，本小姐只用了一半的本事。', '……剛才有風。', '……剛才那一下不算！'],
-    shenyan: ['沒有破綻。', '可以。', '偏了。', '……是我失手。'],
+    shenyan: ['沒有破綻。', '愛吃辣的可以。', '偏了。', '……是我失手。'],
     ruyan: ['好！這一錘，滿堂彩！', '這一錘，值得一點掌聲。', '這一段平了點，看下一錘。', '哎，這一段說壞了。'],
     yan: ['嗯。', '還可以。', '偏了。', '……三百年沒敲過鐵了。'],
     baizhi: ['正好下在穴道上。', '可以，血路通了。', '偏了半寸。', '下手太重，留疤了。'],

@@ -292,7 +292,7 @@ const Combo = {
   },
   text(fx) {
     const p = (v) => Math.round(v * 100) + '%', out = [];
-    if (fx.atk) out.push(`普攻 +${p(fx.atk)}`);
+    if (fx.atk) out.push(`普通攻擊 +${p(fx.atk)}`);
     if (fx.skill) out.push(`招式 +${p(fx.skill)}`);
     for (const t in (fx.vs || {})) out.push(`對${(typeof TAG_NAME !== 'undefined' && TAG_NAME[t]) || t} +${p(fx.vs[t])}`);
     if (fx.boss) out.push(`對頭目 +${p(fx.boss)}`);
@@ -301,7 +301,7 @@ const Combo = {
     if (fx.heal) out.push(`療傷招式 +${p(fx.heal)}`);
     if (fx.exp) out.push(`經驗 +${p(fx.exp)}`);
     if (fx.loot) out.push(`搜刮收穫 +${p(fx.loot)}`);
-    if (fx.move) out.push(`趕路體力 -${p(fx.move)}`);
+    if (fx.move) out.push(`移動消耗體力 -${p(fx.move)}`);
     return out.join('・');
   },
   line(c) { return c ? `<div class="cmb-line"><b>組合「${U.esc(c.name)}」</b><span>${Combo.keep(c.fx)}</span></div>` : ''; },

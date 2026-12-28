@@ -14,30 +14,30 @@ const BESTIARY_INFO = {
   // 礦坑
   rat: '石場裡到處亂竄的大老鼠，專偷礦工的乾糧，偶爾會叼著蘿蔔跑。',
   bat: '倒掛在坑道頂上的蝙蝠，一受驚就成群撲向火光。',
-  beetle: '刀砍在這種甲蟲的背殼上，只會冒火星，殼上連道印子都沒有。',
+  beetle: '刀砍在這種甲蟲的背殼上，只會冒出火星，殼上連一道痕跡都不會留下。',
   lizard: '地底暗河邊長出來的大菌傘，吸地脈的靈氣長大。傘下的菌絲會發光，常纏著被它困住的河魚。',
   cavelizard: '住在地底暗河邊的蜥蜴，以河魚為食，肚子裡常有沒消化的魚。',
   cavelord: '地底暗河邊的大蜥蜴，體型比人還長，鱗片紅得發黑。',
   crystalgolem: '水晶石窟裡的晶石吸了地氣，自己長出了手腳，走起路來叮叮作響。',
-  scorpion: '尾巴長著紫色晶刺的蠍子，螫一下，整條胳膊能麻到天亮。',
+  scorpion: '尾巴長著紫色晶刺的蠍子。被牠螫一下，整條手臂會麻到天亮。',
   lavalizard: '在熔岩裡游泳的蜥蜴。據說牠吐出的火，能把辣椒烤成「火鳳椒」。',
   emberling: '熔岩深淵裡飄蕩的火焰精魂，飄到哪裡，哪裡就燒起來。',
   lavagolem: '岩漿裹著黑曜石，長成了巨人，盤踞在熔岩深淵最深處。',
   // 古墓
-  wisp: '迷路的亡魂，大多沒有惡意。看見燈火就一路跟著走。',
+  wisp: '迷路的亡魂，大多沒有惡意，看見燈火就會一路跟著走。',
   wilddog: '在墓園一帶覓食的野狗，餓急了連人都敢咬。',
   vine: '吸了陰氣的老藤，會悄悄纏住路人的腳。根部常長著肥美的香菇。',
   owl: '半夜咕咕叫的貓頭鷹妖，最愛在人背後突然出聲。',
   zombie: '被陰氣喚醒的死者，一跳一跳地巡著墓園。',
   ghostfire: '墳頭上飄忽的藍色火焰，看著漂亮，摸了會凍傷。',
-  skeleton: '前朝陪葬的士兵，肉都爛光了，操練的步子還沒忘。',
+  skeleton: '前朝陪葬的士兵，肉都爛光了，操練時的步伐卻還記得。',
   ghoul: '吃了腐肉而屍變的野狗，嗅覺比生前更靈。',
   wraith: '含冤而死的亡魂。怨氣一天不散，就一天困在原地。',
   horde: '一大群殭屍擠在一起，推也推不動，砍也砍不完。',
   tombguard: '立在將軍陵前的石人，靠陵裡的封印驅動，除了守陵什麼都不會。',
   boneknight: '鎮北將軍手下的副將，死後還穿著金色的骨甲。',
   zgeneral: '生前身經百戰的猛將，屍變以後力氣更大，石碑也擋不住他一掌。',
-  zombieking: '前朝鎮北將軍的遺骸。心事放不下，三百年後又在墳堂裡站了起來。',
+  zombieking: '前朝鎮北將軍的遺骸。他有心事放不下，三百年後又在墳堂裡站了起來。',
   // 狐林
   tanuki: '愛惡作劇的狸貓精，最喜歡變成路人騙吃騙喝。身上常藏著偷來的仙桃。',
   wildfox: '長在狐狸窩旁邊的紫色菇群，聞到它的氣味會頭昏、認不得路。古林的狐狸常把偷來的雞藏在菇群裡，靠它擋外人。',
@@ -55,8 +55,8 @@ const BESTIARY_INFO = {
   colossus: '偃師工坊的守衛巨像，全身覆滿銅甲。',
   swordwisp: '古劍的劍意化成的光點，一靠近就發出錚錚劍鳴。',
   swordghost: '死在劍冢的劍客，至死都在等一個值得出劍的對手。',
-  swordslave: '劍意附了身的白骨，手中的鏽劍比活人還快。',
-  swordsoul: '孤峰劍冢裡的劍意，全聚在它身上。沒有名字，只有劍。',
+  swordslave: '被劍意附身的白骨，手裡的劍都生鏽了，出手還是比活人快。',
+  swordsoul: '孤峰劍冢裡的劍意，全都聚在它身上。它沒有名字，只有劍。',
   starfox: '摘星台上追逐流星的狐狸，尾巴上沾著星光。',
   jaderabbit: '據說是從月宮偷跑下來的兔子，身上總帶著月桂花香。',
   meteorgolem: '天外隕石落在摘星台後化成的傀儡，身上還燒著星火。',
@@ -92,7 +92,7 @@ const MONSTER_TALK = {
   tanuki: { enc: ['嘿嘿，{小哥|小姑娘}，留下點吃的再走！', '這片林子是本大爺的地盤！', '咦？你們看得見我？'],
     hurt: ['哎喲，打人不打臉啦！'], low: ['饒命饒命！仙桃分你們一半！'], die: ['下、下次不敢了——'], flee: ['跑什麼嘛，陪我玩玩～'] },
   redfox: { enc: ['人類……好香的味道。', '嘻嘻，迷路了嗎？跟姊姊走吧。'], hurt: ['竟敢傷我的臉！'], low: ['可惡……可惡！'], die: ['姥姥，救我……'], flee: ['呵呵，膽小鬼。'] },
-  foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不可辱。'], die: ['玄尾大人……'] },
+  foxguard: { enc: ['擅闖青丘者，死。', '退下，人類。'], hurt: ['……有兩下子。'], low: ['青丘……不容侮辱。'], die: ['玄尾大人……'] },
   phantom: { enc: ['你心裡最怕什麼？我就是什麼。', '猜猜看，哪一個才是真的我？'], hurt: ['嘻嘻，打中的是影子喔。'], die: ['……被看穿了。'] },
   mist: { enc: ['迷路吧，永遠迷路吧……', '回不去了，回不去了……'], die: ['霧……散了。'] },
   bamboospirit: { enc: ['這片竹林不歡迎外人。', '別踩我的竹筍！'], low: ['竹子……哪有那麼容易折斷！'], die: ['哼，竹子明年還會再長出來……'] },
@@ -101,13 +101,13 @@ const MONSTER_TALK = {
   wraith: { enc: ['好冷，好冷啊……', '為什麼沒有人來找我……'], hurt: ['好痛……'], low: ['不要再丟下我……'], die: ['……謝謝。終於可以走了。'] },
   wisp: { enc: ['陪我……玩。', '你們也迷路了嗎……'], die: ['……要熄了。'] },
   boneknight: { enc: ['將軍有令……擅入者斬！', '陵前三尺，生人止步！'], low: ['末將……還能戰！'], die: ['將軍，末將先走一步……'] },
-  tombguard: { enc: ['此乃鎮北將軍陵。生人退避。', '……守陵。'], die: ['……碎了。'] },
+  tombguard: { enc: ['這裡是鎮北將軍陵。生人退避。', '……守陵。'], die: ['……碎了。'] },
   zgeneral: { enc: ['吼……北疆還沒守住。', '誰敢闖……'], die: ['……北疆。'] },
   skeleton: { enc: ['（喀啦喀啦）……列陣，列陣。'], die: ['（散成一地白骨）'] },
   oldsoldier: { enc: ['殺啊……', '守住城門……'], die: ['城門……關好了嗎……'] },
   banneret: { enc: ['旗在人在！', '軍旗所指，有進無退！'], low: ['旗不能倒……'], die: ['旗……交給你們了。'] },
   swordghost: { enc: ['拔劍吧。', '三百年了……終於有對手了。'], hurt: ['好劍法。'], die: ['好劍……好劍。'] },
-  puppet: { enc: ['外客闖宮，依陣逐客。', '此地禁行，速退。'], low: ['機身受損七成……'], die: ['機關……停轉。'] },
+  puppet: { enc: ['有外人闖入地宮。執行命令：驅逐。', '此地禁止通行。立刻離開。'], low: ['機身受損七成……'], die: ['機關……停轉。'] },
   jaderabbit: { enc: ['搗藥好累，陪我玩！', '不准偷看月宮！'], low: ['嗚嗚，我要告訴嫦娥姊姊！'], die: ['兔、兔子才不會哭呢！'] },
   emberling: { enc: ['燒吧，燒吧……', '好冷……讓我暖一暖。'], die: ['……熄了。'] },
   // —— 頭目 ——
@@ -311,7 +311,7 @@ const Bestiary = {
       ${Pic215.slot('bx:' + id, () => `<img src="${Bestiary.sprite(id, 3, st === 'unk')}" alt="">`)}<b>${name}</b><small>${st === 'got' ? `×${e.k}` : st === 'seen' ? '未擊敗' : '未遭遇'}</small></button>`;
   },
   detail(id) {
-    if (!id) return `<div class="bx-detail empty"><p class="hint">點下方的妖物看詳細資料。遇過的會記下名字和模樣，打倒之後才記下習性與掉落物。</p></div>`;
+    if (!id) return `<div class="bx-detail empty"><p class="hint">點一隻妖物看詳細</p></div>`;
     const e = Bestiary.get(id), d = ENEMIES[id];
     if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
     const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
@@ -320,7 +320,7 @@ const Bestiary = {
     const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
-      <p class="hint">還沒打倒過。打倒之後才會記下習性與掉落物。</p></div></div>`;
+      <p class="hint">打倒之後才會記下習性與掉落物。</p></div></div>`;
     const drops = Bestiary.dropsHTML(id, e);
     const ctr = Bestiary.counters(id);
     const tips = [];
