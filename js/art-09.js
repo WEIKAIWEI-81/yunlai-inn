@@ -2712,3 +2712,594 @@ if (typeof Life32 !== 'undefined' && Life32.ACTS) Life32.ACTS.mend = {
     d.arm('R', x, y); d.u('#8a5a2c', x + 1, y, 3, 1); d.u('#d0a060', x + 1, y - 1, 2, 1);
   },
 };
+
+// ===== [v233cgfx] 劇情 CG 的動態特效：33 段各自的光、火、熱氣、水、雪、鏡子裡的人影 =====
+// 用途：作者 2026-12-28「把試播過的 33 段放進遊戲」。圖在 img/cg/（320×180 的像素圖），特效也一格一格畫，用同樣的網點，不用平滑的光
+//  ・每張圖寫在 CG 裡：prep 先把圖分好（尾巴、天空、月亮、燈籠……），draw 每秒畫 12 張；sex: 1 是男女主角各一張
+//  ・特效零件：glow 一圈光、flame 狐火、wick 燈火、steam 熱氣、ripple 讓畫好的熱氣和旗子晃、leaves 落葉松針、motes 光裡的灰塵、fog 霧、wave 草浪水光、tears 眼淚、twinkle 星星、tint 整片變亮
+//  ・cold: 冬天的後院有積雪，槐伯、青苗、阿蓮各多一張雪景（檔名接 -w），由 Cg233 看季節換
+//  ・劇情演到某一句時給一個記號（S.cue.名稱 = 開始的時間），特效照著變。哪一句給哪個記號寫在 ui-07.js 的 Cg233.T
+const CGFX = (() => {
+  const W = 320, H = 180, N = W * H, FPS = 12;
+  const B8 = (() => { const f = (n) => n === 1 ? [[0]] : (() => { const a = f(n / 2), m = n / 2, o = []; for (let y = 0; y < n; y++) { o.push([]); for (let x = 0; x < n; x++) o[y].push(4 * a[y % m][x % m] + [[0, 2], [3, 1]][(y / m) | 0][(x / m) | 0]); } return o; })(); const b = f(8), r = new Float32Array(64); for (let i = 0; i < 64; i++) r[i] = (b[i >> 3][i & 7] + 0.5) / 64; return r; })();
+  const bay = (x, y) => B8[(y & 7) * 8 + (x & 7)], cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
+  const hs = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, mod = (a, b) => ((a % b) + b) % b;
+  const wob = (t, i) => 0.5 + 0.5 * (0.6 * Math.sin(t * 2.3 + i * 1.7) + 0.4 * Math.sin(t * 5.1 + i * 4.1));   // 火光的忽明忽暗
+  const mix = (o, i, c, a) => { i *= 4; o[i] += (c[0] - o[i]) * a; o[i + 1] += (c[1] - o[i + 1]) * a; o[i + 2] += (c[2] - o[i + 2]) * a; };
+  const add = (o, i, c, a) => { i *= 4; o[i] += c[0] * a; o[i + 1] += c[1] * a; o[i + 2] += c[2] * a; };
+  const dot = (o, x, y, c, a = 1) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) mix(o, y * W + x, c, a); };
+  // 一圈光：分四階，階和階之間用網點過渡
+  const glow = (o, cx, cy, r, c, s, ok) => { for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, cx + r); x++) { const d = Math.hypot(x - cx, y - cy) / r; if (d >= 1) continue; const i = y * W + x; if (ok && !ok[i]) continue; const q = Math.floor(s * (1 - d) * 4 + bay(x, y)) / 4; if (q > 0) add(o, i, c, q); } };
+  // 小火苗：三張輪流
+  const FL = [['..1..', '..1..', '.121.', '.121.', '12321', '12321', '.232.', '..1..'], ['.....', '.1...', '.12..', '.121.', '12321', '12321', '.232.', '..1..'], ['...1.', '...1.', '..21.', '.121.', '12321', '12321', '.232.', '..1..']];
+  const FS = [['.1.', '.2.', '121', '232', '.2.'], ['1..', '12.', '121', '232', '.2.'], ['..1', '.21', '121', '232', '.2.']];
+  const FC = { 1: [74, 118, 220], 2: [142, 200, 255], 3: [246, 252, 255] };
+  const flame = (o, x, y, t, big, a, seed) => { const F = (big ? FL : FS)[Math.floor(t * 7 + seed * 1.7) % 3], w = F[0].length, h = F.length; for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) { const c = F[j][k]; if (c !== '.' && a > bay(k + seed * 3, j)) dot(o, x - (w >> 1) + k, y - h + 1 + j, FC[c]); } };
+  const lum = (p, i) => p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11;
+  // 沿著折線走
+  const walk = (R, f) => { let L = 0; const T = []; for (let k = 0; k < R.length - 1; k++) { const [a, b] = R[k], [c, d] = R[k + 1], n = Math.max(Math.abs(c - a), Math.abs(d - b)); for (let j = 0; j < n; j++) T.push([a + (c - a) * j / n, b + (d - b) * j / n]); } L = T.length; T.forEach(([x, y], i) => f(Math.round(x), Math.round(y), i / L)); };
+
+  const CG = {
+    jiu: {
+      C: [186, 112],   // 尾巴的根
+      TIP: [[91, 130], [87, 86], [101, 54], [146, 27], [236, 21], [275, 50], [288, 88], [272, 139]],   // 八條尾巴的尖，左下數到右下
+      prep(S) {
+        const P = S.base, C = this.C, soft = new Uint8Array(N);
+        const box = (x, y) => (x > 166 && x < 213 && y < 78);   // 頭和頭髮不算尾巴
+        for (let y = 18; y < 152; y++) for (let x = 80; x < 300; x++) { const i = y * W + x, r = P[i * 4], g = P[i * 4 + 1], b = P[i * 4 + 2], l = lum(P, i); if (l > (y > 104 ? 150 : 128) && b - r < 30 && r - b < 14 && !box(x, y) && !(x > 160 && x < 206 && y > 76)) soft[i] = 1; }
+        const tail = new Uint8Array(N), st = []; for (let i = 0; i < N; i++) if (soft[i] && !tail[i]) { const R = [i]; tail[i] = 1; for (let k = 0; k < R.length; k++) for (const d of [1, -1, W, -W]) { const j = R[k] + d; if (soft[j] && !tail[j]) { tail[j] = 1; R.push(j); } } if (R.length < 60) for (const j of R) tail[j] = 2; }
+        for (let i = 0; i < N; i++) if (tail[i] === 2) tail[i] = 0;
+        const red = (i) => P[i * 4] > P[i * 4 + 2] + 34 && P[i * 4] > P[i * 4 + 1] + 26, moonish = (i) => P[i * 4] > 205 && P[i * 4 + 1] > 185 && P[i * 4 + 2] < 180 && P[i * 4 + 2] > 100;
+        const grow = (m) => { const o = m.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!m[i] && (m[i - 1] || m[i + 1] || m[i - W] || m[i + W])) o[i] = 1; } return o; };
+        const disc = (x, y) => Math.hypot(x - 157, y - 40), pmoon = (i) => P[i * 4] > 226 && P[i * 4 + 1] > 206 && P[i * 4 + 2] < 176, psky = (i) => P[i * 4 + 2] > P[i * 4] + 12 && lum(P, i) < 84;
+        const g1 = grow(tail), g2 = grow(g1), man = new Uint8Array(N);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (tail[i]) continue;
+          if (red(i) && !moonish(i) && x > 108 && x < 246 && (y > 74 || x > 156)) man[i] = 1; if (box(x, y) && !pmoon(i) && !(psky(i) && !g1[i - 1]) && disc(x, y) < 60) man[i] = 1;
+          if (x > 156 && x < 226 && y > 74 && y < 112) man[i] = 1; if (x > 146 && x < 168 && y > 58 && y < 90 && !pmoon(i) && !g1[i]) man[i] = 1; if (x > 148 && x < 160 && y > 60 && y < 90 && red(i)) man[i] = 1; }
+        // 尾巴後面的背景：天空照同一列遠處的顏色、月亮是一整片；山和瓦從外面往裡補
+        const bg = P.slice(), known = new Uint8Array(N), copy = (j, i) => { for (let k = 0; k < 3; k++) bg[j * 4 + k] = P[i * 4 + k]; }; let Q = [];
+        for (let y = 0; y < 72; y++) for (let x = 0; x < W; x++) { const i = y * W + x; known[i] = 1; if (man[i] || (!g2[i] && (psky(i) || pmoon(i)))) continue; if (disc(x, y) < 32.6) copy(i, 22 * W + 157); else { for (let d = 0; d < 60; d++) { const c = mod(x + (x < 157 ? -90 : 80) + d * (d & 1 ? 1 : -1), W), j = y * W + c; if (psky(j) && !g2[j] && !man[j]) { copy(i, j); break; } } } }
+        for (let i = 72 * W; i < N; i++) if (!g2[i] && !man[i] && !pmoon(i) && (i > 104 * W || psky(i))) { known[i] = 1; Q.push(i); }
+        for (let x = 0; x < W; x++) if (psky(71 * W + x)) Q.push(71 * W + x);
+        while (Q.length) { const R = []; for (const i of Q) { const x = i % W; for (const d of [x < W - 1 ? 1 : 0, x > 0 ? -1 : 0, W, -W]) { const j = i + d; if (d && j >= 0 && j < N && !known[j]) { known[j] = 1; for (let k = 0; k < 3; k++) bg[j * 4 + k] = bg[i * 4 + k]; R.push(j); } } } Q = R; }
+        // 尾巴的深色邊跟著尾巴動
+        for (let i = 0; i < N; i++) if (g1[i] && !tail[i] && !man[i]) { const d = Math.abs(P[i * 4] - bg[i * 4]) + Math.abs(P[i * 4 + 1] - bg[i * 4 + 1]) + Math.abs(P[i * 4 + 2] - bg[i * 4 + 2]); if (d > 26 && !pmoon(i)) tail[i] = 1; }
+        const sky = new Uint8Array(N), moon = new Uint8Array(N); let nm = 0;
+        for (let y = 0; y < 106; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (man[i]) continue; if (bg[i * 4] > 160 && bg[i * 4 + 2] < 200 && Math.hypot(x - 157, y - 40) < 37) { moon[i] = 1; nm++; } else if (bg[i * 4 + 2] > bg[i * 4] + 14) sky[i] = 1; }
+        const ro = new Float32Array(N), th = new Float32Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ro[y * W + x] = Math.hypot(x - C[0], y - C[1]); th[y * W + x] = Math.atan2(x - C[0], C[1] - y); }
+        Object.assign(S, { tail, man, bg, sky, moon, nm, ro, th, amp: 1, cov: 0 });
+      },
+      draw(S, t, o) {
+        const { base: P, tail, man, bg, sky, moon, ro, th } = S, q = S.cue, on = (k) => q[k] !== undefined ? t - q[k] : -1;
+        // 尾巴擺多大：第一句掃得大一點，被叫到的時候停一下
+        const goal = on('ninth') >= 0 ? 0.45 : on('count') >= 0 ? 0.6 : on('seen') >= 0 ? (on('seen') < 1.1 ? 0.12 : 0.8) : 1.5; S.amp += (goal - S.amp) * 0.12; S.ph = (S.ph || 0) + (S.amp > 1 ? 2.2 : 1.5) / FPS;
+        // 薄雲：遮到月亮的時候整張圖暗一點
+        const cs = on('away') >= 0 ? 1 : 0, CL = [[mod(30 + t * 3.1, 460) - 70, 26, 34, 5], [mod(250 + t * 2.3, 480) - 80, 47, 42, 4], [mod(390 + t * 3.8, 520) - 100, 14, 30, 4]];
+        if (cs) CL.push([60 + (t - q.away) * 11, 40, 62, 15]);
+        const cloud = (x, y) => { let m = 0; for (const [cx, cy, a, b] of CL) for (let k = -1; k < 2; k++) { const X = (x - cx - k * a * 0.62) / (a * (k ? 0.55 : 0.75)), Y = (y - cy - (k ? 1.5 : 0) + Math.sin(x * 0.3) * 0.7) / (b * (k ? 0.7 : 1)); m = Math.max(m, 1 - X * X - Y * Y); } return m; };
+        let hit = 0; const pulse = 0.62 + 0.14 * Math.sin(t * 0.8), dim = 1 - 0.2 * S.cov;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let src = man[i] ? P : bg; for (let k = 0; k < 3; k++) o[i * 4 + k] = src[i * 4 + k]; o[i * 4 + 3] = 255;
+          if (sky[i] || moon[i]) {
+            if (sky[i]) { const d = Math.hypot(x - 157, y - 40) - 33, v = d < 46 ? (1 - Math.max(0, d) / 46) * pulse * (1 - 0.55 * S.cov) : 0, n = Math.floor(v * 4 + bay(x, y)) / 4; if (n > 0) add(o, i, [64, 58, 34], n); }
+            const c = cloud(x, y); if (c > 0 && c * 1.6 > bay(x, y)) { if (moon[i]) { hit++; mix(o, i, [128, 122, 124], c > 0.4 ? 0.62 : 0.36); } else mix(o, i, [66, 84, 118], c > 0.4 ? 0.5 : 0.3); }
+          }
+          // 瓦上的月光慢慢流過去
+          if (y > 106 && !man[i] && !tail[i]) { const l = lum(P, i); if (l > 104 && Math.sin(x * 0.045 + y * 0.03 - t * 0.7) * 0.5 + 0.5 > 0.55 + bay(x, y) * 0.4) add(o, i, [16, 19, 24], 1); }
+          // 尾巴：離根越遠擺得越多，每條慢半拍
+          if (!man[i] && ro[i] < 132) { const r = ro[i], A = S.amp * 3.4 * Math.pow(r / 110, 1.8), d = A * Math.sin(S.ph - r * 0.022 + th[i] * 1.5), sx = Math.round(x - Math.cos(th[i]) * d), sy = Math.round(y - Math.sin(th[i]) * d), j = sy * W + sx; if (Math.abs(d) < 0.5 && !moon[i] && !sky[i]) { o[i * 4] = P[i * 4]; o[i * 4 + 1] = P[i * 4 + 1]; o[i * 4 + 2] = P[i * 4 + 2]; } else if (sx >= 0 && sy >= 0 && sx < W && sy < H && tail[j]) { o[i * 4] = P[j * 4]; o[i * 4 + 1] = P[j * 4 + 1]; o[i * 4 + 2] = P[j * 4 + 2]; } }
+        }
+        S.cov += (cl(hit / S.nm) - S.cov) * 0.15;
+        if (S.cov > 0.02) for (let i = 0; i < N; i++) if (!moon[i]) { o[i * 4] *= dim - 0.05 * S.cov; o[i * 4 + 1] *= dim; o[i * 4 + 2] *= dim + 0.06 * S.cov; }
+        // 星星一明一暗
+        S.stars.forEach(([x, y, b], k) => { const i = y * W + x, v = Math.sin(t * (0.9 + hs(k, 3)) + k * 2.1); if (tail[i] || man[i] || cloud(x, y) > 0.2) return; mix(o, i, v > 0.3 ? [214, 226, 240] : v > -0.4 ? [140, 160, 190] : [70, 92, 130], 1); if (b && v > 0.86) for (const d of [1, -1, W, -W]) mix(o, i + d, [120, 142, 180], 0.6); });
+        // 眨眼
+        const bt = mod(t, 4.6); if (bt < 0.17 || (on('seen') >= 0 && on('seen') > 0.5 && on('seen') < 0.7)) { const s = [246, 218, 196], k = [70, 34, 40]; for (let x = 187; x < 191; x++) { dot(o, x, 39, s); dot(o, x, 41, s); dot(o, x, 40, k); } for (let x = 178; x < 182; x++) { dot(o, x, 42, s); dot(o, x, 44, s); dot(o, x, 43, k); } }
+        // 狐火：平常三朵繞著飄；數尾巴的時候尾巴尖一朵一朵亮；問到少的那條，聚成一條影子又散掉
+        const ct = on('count'), nt = on('ninth'), put = (x, y, big, a, s) => { glow(o, x, y - 2, big ? 21 : 13, [26, 52, 104], 0.85 * a * (0.8 + 0.2 * wob(t * 1.6, s))); flame(o, x, y, t, big, a, s); };
+        const free = ct >= 0 ? 1 - ease(ct / 0.6) : 1, back = nt >= 0 ? ease((nt - 3.6) / 1) : 0, fa = Math.max(free, back);
+        if (fa > 0.02) [[66, 104, 9, 5, 0], [300, 74, 7, 6, 2], [118, 158, 10, 3, 4]].forEach(([x, y, a, b, s], k) => put(x + Math.sin(t * 0.55 + s) * a, y + Math.sin(t * 0.9 + s * 1.3) * b, true, fa, k));
+        if (ct >= 0) this.TIP.forEach(([x, y], k) => { const a = ease((ct - 0.35 - k * 0.3) / 0.25) * (nt >= 0 ? 1 - ease(nt / 0.7) : 1); if (a <= 0.02) return; const r = Math.hypot(x - 186, y - 112), T = Math.atan2(x - 186, 112 - y), d = S.amp * 3.4 * Math.pow(r / 110, 1.8) * Math.sin(S.ph - r * 0.022 + T * 1.5); put(x + Math.cos(T) * d, y + Math.sin(T) * d + 1, false, a, k + 5); const u = (ct - 0.35 - k * 0.3) / 0.5; if (u > 0 && u < 1) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(o, x + dx * (3 + u * 5), y - 2 + dy * (3 + u * 5), [200, 228, 255], 1 - u); });
+        if (nt >= 0 && nt < 4.4) { const u = ease(nt / 1.5), f = 1 - ease((nt - 2.6) / 1.5), G = [[211, 74], [209, 57], [213, 41], [217, 25], [211, 5]];   // 第九條：本來該在的地方
+          for (let s = 0; s <= 160; s++) { const p = s / 160; if (p > u) break; const k = Math.min(3, Math.floor(p * 4)), v = p * 4 - k, cx = G[k][0] + (G[k + 1][0] - G[k][0]) * v, cy = G[k][1] + (G[k + 1][1] - G[k][1]) * v; if (Math.round(cy) === S.gy) continue; S.gy = Math.round(cy); const w = 8 * Math.pow(Math.sin(Math.PI * (0.2 + 0.8 * p)), 0.9);
+            for (let dx = -8; dx <= 8; dx++) { const x = Math.round(cx + dx + Math.sin(t * 2 + p * 4) * 1.5 * p), y = Math.round(cy); if (x < 0 || x >= W || y < 0) continue; const i = y * W + x; if (man[i] || tail[i] || Math.abs(dx) > w) continue; const e = 1 - Math.abs(dx) / (w + 1); if ((0.35 + e) * f > bay(x, y + Math.floor(t * 5))) mix(o, i, e > 0.62 ? [186, 220, 255] : e > 0.3 ? [120, 170, 244] : [70, 112, 200], 0.72); } }
+          if (nt > 2.4) for (let k = 0; k < 14; k++) { const v = (nt - 2.4 - hs(k, 5) * 0.6) / 1.4; if (v > 0 && v < 1) dot(o, 200 + hs(k, 6) * 22 + Math.sin(t * 3 + k) * 2, 50 - hs(k, 7) * 40 - v * 16, [160, 206, 255], 1 - v); }
+          if (u >= 1 && f > 0.05) put(208 + Math.sin(t * 2 + 4) * 1.5, 8, false, f, 20); }
+      },
+      stars: [[14, 11, 1], [30, 16, 0], [86, 12, 0], [96, 6, 1], [29, 43, 0], [106, 31, 0], [259, 12, 0], [295, 25, 1], [280, 9, 0], [307, 40, 0], [216, 35, 0]],
+    },
+  };
+
+  // —— 共用的零件 ——
+  const inP = (R, x, y) => { let k = false; for (let a = 0, b = R.length - 1; a < R.length; b = a++) if ((R[a][1] > y) !== (R[b][1] > y) && x < (R[b][0] - R[a][0]) * (y - R[a][1]) / (R[b][1] - R[a][1]) + R[a][0]) k = !k; return k; };
+  const maskOf = (P, f) => { const m = new Uint8Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (f(x, y, P[i * 4], P[i * 4 + 1], P[i * 4 + 2], lum(P, i))) m[i] = 1; } return m; };
+  // 把底圖上原本畫死的小東西（飄在半空的葉子）用旁邊的顏色蓋掉，再另外畫會動的：[左, 上, 寬, 高, 從右邊幾格拿顏色, 從下面幾格拿]
+  const clean = (S, R) => { S.cl = S.base.slice(); for (const [x0, y0, w, h, dx, dy] of R) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = (y * W + x) * 4, j = ((y + (dy || 0)) * W + x + (dx || 0)) * 4; for (let k = 0; k < 3; k++) S.cl[i + k] = S.base[j + k]; } return S.cl; };
+  const WARM = [96, 50, 14];
+  const lampG = (o, t, x, y, r, k, s = 1, c = WARM, ok = null) => glow(o, x, y, r, c, (0.3 + 0.42 * wob(t * 0.8, k)) * s, ok);
+  // 油燈、燭火的火苗：三張輪流
+  const FW = { 1: [240, 150, 60], 2: [255, 214, 120], 3: [255, 250, 220] };
+  const wick = (o, x, y, t, k) => { const F = FS[Math.floor(t * 6 + k) % 3]; for (let j = 0; j < 5; j++) for (let a = 0; a < 3; a++) { const c = F[j][a]; if (c !== '.') dot(o, x - 1 + a, y - 4 + j, FW[c]); } };
+  // 熱氣：從 y 往上飄 h 高，越高越散
+  const steam = (o, t, x, y, h, w, n, k, a = 0.55, c = [238, 240, 236]) => { for (let i = 0; i < n; i++) { const v = mod(hs(i, k) + t * (0.13 + hs(i, k + 1) * 0.07), 1), px = x + (hs(i, k + 2) - 0.5) * w * 0.5 + Math.sin(v * 6 + i * 2 + t * 0.6) * w * 0.35 * (0.3 + v), py = y - v * h, r = 1 + v * 2.6, q = Math.sin(Math.PI * Math.min(1, v * 1.25 + 0.05)) * a; for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const d = Math.hypot(xx, yy) / r; if (d < 1 && q * (1.3 - d) > bay(px + xx, py + yy)) dot(o, px + xx, py + yy, c, 0.42); } } };
+  // 圖上原本就畫好的熱氣、旗子：一列一列左右挪
+  const ripple = (o, P, x0, y0, x1, y1, f) => { for (let y = y0; y < y1; y++) { const d = Math.round(f(y)); if (d) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4, j = (y * W + cl(x - d, x0, x1 - 1)) * 4; o[i] = P[j]; o[i + 1] = P[j + 1]; o[i + 2] = P[j + 2]; } } };
+  // 落葉、松針：a 是 { x, y, w, h 出現的範圍, fall 落多遠, n 幾片, sec 幾秒落完, drift 飄多遠, c 顏色 }
+  const LF = [[[0, 0], [1, 0], [2, 1]], [[0, 0], [1, 1]], [[0, 0], [0, 1], [1, 2]], [[0, 1], [1, 0]]], NEEDLE = [[[0, 0], [1, 1], [2, 2]], [[0, 0], [1, 0], [2, 0]], [[0, 2], [1, 1], [2, 0]]];
+  const leaves = (o, t, a, k0 = 0) => { for (let k = 0; k < a.n; k++) { const s = a.sec * (0.8 + hs(k, k0 + 5) * 0.5), u = t / s + hs(k, k0 + 1), v = mod(u, 1), id = k + Math.floor(u) * 13, x = a.x + hs(id, k0 + 2) * a.w + Math.sin(v * 9 + k) * 4 + v * a.drift, y = a.y + hs(id, k0 + 3) * a.h + v * a.fall, F = (a.needle ? NEEDLE : LF), f = F[Math.floor(t * 3 + k) % F.length], c = a.c[k % a.c.length]; if (v > 0.94) continue; f.forEach(([p, q], j) => dot(o, x + p, y + q, j ? c : c.map((z) => z * 0.72))); } };
+  // 光裡面的灰塵
+  const motes = (o, t, x0, y0, x1, y1, n, c, k0 = 0, ok) => { for (let k = 0; k < n; k++) { const x = x0 + mod(hs(k, k0 + 1) * (x1 - x0) + t * (1 + hs(k, k0 + 2) * 2) + Math.sin(t * 0.7 + k) * 3, x1 - x0), y = y1 - mod(hs(k, k0 + 3) * (y1 - y0) + t * (1.2 + hs(k, k0 + 4) * 1.8), y1 - y0), v = 0.5 + 0.5 * Math.sin(t * (0.8 + hs(k, k0 + 5)) + k * 1.9), i = Math.round(y) * W + Math.round(x); if (v > 0.35 && (!ok || ok[i])) dot(o, x, y, c, v * 0.85); } };
+  // 一層一層橫著飄的霧
+  const fog = (o, t, y0, y1, a, sp, k, ok, c = [226, 230, 224]) => { for (let y = y0; y < y1; y++) { const e = Math.sin(Math.PI * (y - y0) / (y1 - y0)); for (let x = 0; x < W; x++) { const i = y * W + x; if (ok && !ok[i]) continue; const X = x - t * sp, n = 0.5 + 0.28 * Math.sin(X * 0.031 + y * 0.11 + k) + 0.22 * Math.sin(X * 0.073 - y * 0.06 + k * 2.3), q = Math.floor(n * e * a * 4 + bay(x, y) * 0.9) / 4; if (q > 0) mix(o, i, c, Math.min(0.75, q * 0.6)); } } };
+  // 亮光一波一波掃過去（草浪、水面）
+  const wave = (o, t, ok, y0, y1, c, kx, ky, sp, th = 0.62) => { for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (ok[i] && Math.sin(x * kx + y * ky - t * sp + Math.sin(x * 0.05) * 1.3) * 0.5 + 0.5 > th + bay(x, y) * 0.3) add(o, i, c, 1); } };
+  // 眼淚：從臉頰滑下去；[x, y, 滑多長, 幾秒一滴, 錯開]
+  const tears = (o, t, L) => L.forEach(([x, y, len, sec, ph]) => { const v = mod(t + ph, sec) / 0.9; if (v < 1) { const yy = y + v * v * len; dot(o, x, yy, [226, 244, 250]); dot(o, x, yy - 1, [176, 212, 226], 0.8); } });
+  const twinkle = (o, t, L, ok) => L.forEach(([x, y], k) => { const v = Math.sin(t * (0.9 + hs(k, 3)) + k * 2.1); if (!ok || ok[y * W + x]) mix(o, y * W + x, v > 0.3 ? [214, 226, 240] : v > -0.4 ? [130, 150, 186] : [66, 88, 126], 1); });
+  const onC = (S, t) => (k) => S.cue[k] !== undefined ? t - S.cue[k] : -1;
+  const tint = (o, ok, c, a) => { if (a > 0.01) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (ok && !ok[i]) continue; const q = Math.floor(a * 4 + bay(x, y)) / 4; if (q > 0) add(o, i, c, q); } };
+
+  // 天還沒亮的井邊：油燈的光一跳一跳，刀口有一道光跟著磨刀來回走；她說「現在換我磨了」，牆外的天慢慢亮起來
+  CG.lian = {
+    prep(S) { S.sky = maskOf(S.base, (x, y, r, g, b) => y < 48 && (x > 196 || x < 100) && r + g + b > 170 && (b > r + 4 || (x > 206 && y > 26 && r > b + 6 && r > 120))); S.wall = wallOf(S, [[8, 48, 84, 92], [147, 60, 160, 88], [286, 58, 316, 88]], LWALL, 30, 108); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t);
+      lampG(o, t, 199, 149, 46, 0, 0.9); glow(o, 199, 149, 12, [70, 60, 30], 0.4 + 0.4 * wob(t, 3), null);
+      const st = mod(t, 1.5) / 1.5, u = st < 0.5 ? st * 2 : 2 - st * 2;   // 推過去、拉回來
+      for (let k = -2; k <= 2; k++) { const x = 150 + u * 26 + k; dot(o, x, 147, [255, 255, 246], 1 - Math.abs(k) * 0.28); if (!k) { dot(o, x, 146, [255, 255, 246], 0.8); dot(o, x, 148, [255, 236, 190], 0.7); } }
+      if (S.cold) winter(o, t, S); else leaves(o, t, { x: 214, y: 30, w: 40, h: 30, fall: 70, n: 2, sec: 9, drift: 8, c: [[86, 122, 74], [104, 138, 80]] });
+      for (let k = 0; k < 3; k++) { const v = mod(t * 0.5 + k * 0.33, 1); if (v < 0.5) for (const d of [-1, 1]) dot(o, 238 + d * v * 18, 139, [150, 176, 190], 0.7 * (1 - v * 2)); }   // 水桶裡的水紋
+      const d = on('dawn'); if (d >= 0) { const a = ease(d / 4); tint(o, S.sky, [46, 26, 6], a * 0.9); tint(o, S.wall, [24, 15, 4], a * 0.8); } } };
+
+  // 山門外：松針一根一根落，山谷的霧慢慢走；聽到早課的吆喝聲，一群鳥飛過去
+  CG.qing = {
+    sex: 1,
+    prep(S) { S.val = maskOf(S.base, (x, y, r, g, b, l) => x < 172 && y > 56 && y < 112 && b > r - 4 && l > 92 && !(x > 60 && x < 116)); S.sun = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && l > 128 && r > b + 18 && !(x > 60 && x < 118)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 80 && l > 176); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t);
+      fog(o, t, 56, 112, 0.95, 3.2, 1, S.val, [222, 232, 224]); wave(o, t, S.sun, 98, 180, [16, 13, 4], 0.05, 0.07, 0.55, 0.6);
+      leaves(o, t, { needle: 1, x: 4, y: 10, w: 100, h: 34, fall: 130, n: 6, sec: 8, drift: 14, c: [[126, 104, 60], [96, 116, 74], [150, 120, 66]] }); leaves(o, t, { needle: 1, x: 236, y: 12, w: 66, h: 30, fall: 96, n: 4, sec: 8, drift: -10, c: [[126, 104, 60], [96, 116, 74]] }, 20);
+      const b = on('bird'); if (b >= 0 && b < 7) for (let k = 0; k < 6; k++) { const u = b - 0.3 - k * 0.22; if (u < 0) continue; const x = 262 - u * (34 + hs(k, 8) * 8) - k * 3, y = 34 - Math.sin(Math.min(1, u / 2) * 1.57) * (18 + hs(k, 9) * 10) + hs(k, 7) * 8, f = Math.floor(t * 8 + k) % 2; if (x < 0) continue; const c = [52, 60, 66]; if (f) { dot(o, x - 2, y - 1, c); dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x + 2, y - 1, c); } else { dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x - 2, y + 1, c); dot(o, x + 2, y + 1, c); } } } };
+
+  // 傍晚的門口：粥鍋和碗的熱氣、灶裡的炭火、燈籠
+  CG.mo = {
+    sex: 1,
+    prep(S) { const f = S.f; S.pot = f ? 147 : 150; S.fire = maskOf(S.base, (x, y, r, g, b) => y > 152 && y < 166 && x > 124 && x < 174 && r > 150 && r > b + 70); S.lamps = [[45, 60, 11], [72, 55, 11], [112, 48, 15], [253, 25, 24], [189, 67, 12]]; },
+    draw(S, t, o) { o.set(S.base); S.lamps.forEach(([x, y, r], k) => lampG(o, t, x, y, r, k * 2.3, 0.85));
+      for (let i = 0; i < N; i++) if (S.fire[i]) { const x = i % W, v = wob(t * 1.1, Math.floor(x / 4) * 1.3); add(o, i, [90, 50, 10], v - 0.45); } glow(o, S.pot, 160, 24, [80, 34, 6], 0.25 + 0.3 * wob(t, 9), null);
+      for (let k = 0; k < 4; k++) { const v = mod(t * 0.45 + hs(k, 61), 1); if (v < 0.8) dot(o, S.pot - 16 + hs(k + Math.floor(t * 0.45 + hs(k, 61)) * 5, 62) * 34, 158 - v * 12, [255, 190, 90], 1 - v); }
+      steam(o, t, S.pot, 137, 40, 26, 12, 3, 0.62); steam(o, t, S.pot === 147 ? 172 : 176, 101, 20, 8, 5, 9, 0.5); } };
+
+  // 夜裡的老桃樹：月暈、星星、落葉；鈴響的時候一圈一圈散開；說到桃兒許願，樹根下飄起一點一點的金光
+  CG.miao = {
+    prep(S) { clean(S, [[122, 15, 9, 9, 12, 0], [186, 29, 10, 9, 12, 0], [112, 83, 11, 10, -14, 0], [188, 79, 10, 10, 14, 0]]); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 66 && b > r + 24 && l < 80); S.stars = [[92, 12], [104, 34], [98, 22], [186, 14], [198, 30], [246, 8], [262, 16], [238, 24], [276, 6], [210, 6], [86, 40]].filter(([x, y]) => S.sky[y * W + x]); },
+    draw(S, t, o) { o.set(S.cl); const on = onC(S, t);
+      glow(o, 224, 13, 30, [40, 50, 58], 0.62 + 0.14 * Math.sin(t * 0.8), S.sky); twinkle(o, t, S.stars, S.sky);
+      if (S.cold) winter(o, t, S); else leaves(o, t, { x: 108, y: 6, w: 96, h: 14, fall: 140, n: 5, sec: 9, drift: 16, c: [[150, 156, 78], [116, 146, 84], [172, 150, 82]] });
+      const b = on('bell'), r = b >= 0 ? mod(b, 5) : -1; if (r >= 0 && r < 2.6) for (let q = 0; q < 3; q++) { const u = (r - q * 0.4) / 1.6; if (u <= 0 || u >= 1) continue; const R = 5 + u * 26, n = Math.floor(R * 5); for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = 162 + Math.cos(a) * R, y = 106 + Math.sin(a) * R * 0.8; if ((1 - u) * 0.75 > bay(x, y)) dot(o, x, y, [236, 224, 150], 0.75); } }
+      if (b >= 0) { const v = 0.5 + 0.5 * Math.sin(t * 2.2); dot(o, 160, 102, [240, 250, 214], 0.4 + 0.6 * v); dot(o, 161, 103, [214, 236, 180], 0.7 * v); }
+      const w = on('wish'); if (w >= 0) { const a = ease(w / 1.6); glow(o, 152, 128, 58, [52, 44, 12], a * (0.42 + 0.1 * Math.sin(t * 1.3)), null); for (let k = 0; k < 30; k++) { const v = mod(hs(k, 71) + t * (0.07 + hs(k, 72) * 0.06), 1), x = 104 + hs(k, 73) * 100 + Math.sin(t * 0.9 + k) * 4, y = 158 - v * 130, s = Math.sin(v * Math.PI) * a; if (s > 0.2 + bay(k, 5) * 0.4) { dot(o, x, y, k % 3 ? [250, 216, 128] : [255, 246, 206]); if (k % 4 === 0) dot(o, x, y - 1, [226, 176, 92], 0.7); } } } } };
+
+  // 清早的門口：旗子飄、少年回頭揮手、鐵山的肩膀一抽一抽；說到「老周啊」，風把地上的灰捲起來
+  CG.shan = {
+    MAN: [[187, 128], [186, 112], [194, 104], [199, 92], [208, 86], [218, 92], [224, 98], [238, 104], [244, 122], [244, 132]],
+    prep(S) { S.man = maskOf(S.base, (x, y) => inP(this.MAN, x, y)); S.flag = maskOf(S.base, (x, y, r, g, b) => x > 73 && x < 84 && y > 33 && y < 67 && r > b + 34 && r < 222 && g < 170); S.gnd = maskOf(S.base, (x, y, r, g, b, l) => y > 120 && l > 120); },
+    draw(S, t, o) { const P = S.base; o.set(P); const on = onC(S, t), wd = on('wind') >= 0 ? ease(on('wind') / 1.5) : 0;
+      for (let y = 34; y < 67; y++) { for (let x = 74; x < 85; x++) if (S.flag[y * W + x]) { const j = (y * W + 68) * 4, i = (y * W + x) * 4; for (let k = 0; k < 3; k++) o[i + k] = P[j + k]; } for (let x = 73; x < 84; x++) if (S.flag[y * W + x]) { const d = Math.round(Math.sin(t * (3 + wd * 1.5) + y * 0.28) * (0.8 + wd * 1.3) * (x - 72) / 8 + wd * 0.8), c = y * W + x; for (const e of [0, 1]) { const i = (c + d + e) * 4; if (e && S.flag[c + 1]) continue; o[i] = P[c * 4]; o[i + 1] = P[c * 4 + 1]; o[i + 2] = P[c * 4 + 2]; } } }
+      const w = on('wave'); if (w >= 0 && w < 6 && Math.floor(w * 3) % 2) for (let y = 85; y < 93; y++) { for (let x = 35; x < 42; x++) { const i = (y * W + x) * 4, j = (y * W + (x < 41 ? x + 1 : 44)) * 4; for (let k = 0; k < 3; k++) o[i + k] = P[j + k]; } }
+      const sb = mod(t, 2.7), dn = sb < 0.17 || (sb > 0.34 && sb < 0.5) || (sb > 0.7 && sb < 0.86) ? 1 : 0; if (dn) for (let y = 132; y > 86; y--) for (let x = 184; x < 246; x++) { const i = y * W + x; if (S.man[i] && S.man[i - W]) for (let k = 0; k < 3; k++) o[i * 4 + k] = P[(i - W) * 4 + k]; }
+      motes(o, t, 100, 112, 320, 176, 10, [250, 234, 196], 4);
+      if (wd) for (let k = 0; k < 40; k++) { const v = mod(hs(k, 22) + t * (0.12 + hs(k, 21) * 0.1), 1), x = -10 + v * 345, y = 128 + hs(k, 23) * 46 - Math.sin(v * 9 + k) * 3, a = wd * (0.35 + 0.65 * hs(k, 25)); if (!(x > 186 && x < 248 && y < 168)) { dot(o, x, y, k % 3 ? [236, 218, 180] : [206, 182, 136], a); if (k % 2) dot(o, x - 1, y, [224, 204, 164], a * 0.6); } } } };
+
+  // 打鐵棚的早晨：光柱裡的灰塵、爐子剩下的火星、一道光從劍柄走到劍尖
+  CG.tie = {
+    prep(S) { S.lit = maskOf(S.base, (x, y, r, g, b, l) => l > 172 && y > 56 && y < 130 && !(x > 150 && x < 204)); S.gnd = maskOf(S.base, (x, y, r, g, b, l) => y > 112 && l > 134 && r > b + 40 && !(x > 134 && x < 205)); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t);
+      motes(o, t, 28, 56, 128, 168, 26, [255, 244, 210], 2); motes(o, t, 206, 60, 316, 168, 20, [255, 244, 210], 9); wave(o, t, S.gnd, 112, 180, [12, 9, 3], 0.03, 0.05, 0.4, 0.62);
+      const g = on('gleam'), u = g >= 0 && g < 1.6 ? g / 1.6 : mod(t, 5) < 1.4 ? mod(t, 5) / 1.4 : -1, big = g >= 0 && g < 1.6; if (u >= 0) { const x = 150 + ease(u) * 98; for (let k = -5; k <= 5; k++) { const X = x + k; if (X > 148 && X < 248) for (let y = 107; y < 112; y++) dot(o, X, y, [255, 255, 250], (1 - Math.abs(k) / 6) * (big ? 0.95 : 0.6)); } if (u > 0.9 || (g >= 1.6 && g < 2.3)) { const R = big ? 5 : 3; for (let k = -R; k <= R; k++) { dot(o, 246 + k, 108, [255, 255, 236], 1 - Math.abs(k) / (R + 1)); dot(o, 246, 108 + k, [255, 255, 236], 1 - Math.abs(k) / (R + 1)); } } }
+      for (let k = 0; k < 4; k++) { const v = mod(t * 0.3 + hs(k, 51), 1); if (v < 0.7) dot(o, 200 + hs(k + Math.floor(t * 0.3 + hs(k, 51)) * 7, 52) * 18, 102 - v * 26, [255, 160, 70], 0.9 - v); } } };
+
+  // 晴天的荒坡：雲慢慢走、草浪一波一波、碗上的熱氣、飄過去的草籽
+  CG.xuan = {
+    sex: 1,
+    MAN: [[24, 162], [58, 142], [84, 112], [88, 70], [108, 52], [140, 52], [148, 90], [186, 110], [182, 130], [160, 134], [160, 160], [122, 178], [60, 176]],
+    prep(S) { const P = S.base, x0 = 100, x1 = 152; S.grass = maskOf(P, (x, y, r, g, b) => y > 74 && g > b + 24 && r > 70 && r < g + 46 && !inP(this.MAN, x, y) && !inP([[206, 160], [214, 106], [226, 102], [246, 112], [242, 160]], x, y));
+      // 天空：每一列自己的底色是出現最多的那個顏色，其他偏白的是雲
+      S.sky = new Uint8Array(N); S.cloud = new Int32Array(N).fill(-1); S.row = []; for (let y = 0; y < 60; y++) { const C = new Map(); for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (P[i + 2] > P[i] + 30) { const k = (P[i] >> 2) * 4096 + (P[i + 1] >> 2) * 64 + (P[i + 2] >> 2); const v = C.get(k) || [0, i]; v[0]++; C.set(k, v); } } let best = [0, 0]; for (const v of C.values()) if (v[0] > best[0]) best = v; S.row.push([P[best[1]], P[best[1] + 1], P[best[1] + 2]]); }
+      for (let y = 0; y < 58; y++) for (let x = 0; x < W; x++) { const i = y * W + x, r = P[i * 4], g = P[i * 4 + 1], b = P[i * 4 + 2]; const skyish = b > r - 4 && g > 150 && r > 120 && !(x > 96 && x < 156 && y > 8 && !(b > r + 26)); if (!skyish) continue; S.sky[i] = 1; if (r > S.row[y][0] + 14 && r > 186) S.cloud[i] = 1; }
+      for (let i = 0; i < 58 * W; i++) if (S.cloud[i] === 1 && !([1, -1, W, -W].filter((d) => S.cloud[i + d] === 1).length > 1)) S.cloud[i] = -1; },
+    draw(S, t, o) { const P = S.base; o.set(P); const d = t * 1.1;
+      for (let y = 0; y < 58; y++) { const sh = Math.floor(d * (y < 34 ? 1 : 1.35)); for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.sky[i]) continue; if (S.cloud[i] === 1) { let j = i, n = 0; while (S.cloud[j] === 1 && n < 90) { n++; j = y * W + mod(x + n * 2, W); if (!S.sky[j]) continue; } const c = S.row[y]; o[i * 4] = c[0]; o[i * 4 + 1] = c[1]; o[i * 4 + 2] = c[2]; } const j = y * W + mod(x - sh, W); if (S.cloud[j] === 1) { o[i * 4] = P[j * 4]; o[i * 4 + 1] = P[j * 4 + 1]; o[i * 4 + 2] = P[j * 4 + 2]; } } }
+      wave(o, t, S.grass, 74, 180, [26, 24, 8], 0.052, 0.03, 1.5, 0.6); ripple(o, P, 157, 74, 175, 106, (y) => Math.sin(t * 1.8 + y * 0.22) * 1.6); steam(o, t, 166, 108, 34, 10, 7, 5, 0.6);
+      for (let k = 0; k < 9; k++) { const v = mod(hs(k, 31) + t * (0.05 + hs(k, 32) * 0.04), 1), x = -6 + v * 332, y = 78 + hs(k, 33) * 78 + Math.sin(v * 14 + k) * 5; dot(o, x, y, [252, 244, 214], 0.95); if (k % 2) dot(o, x + 1, y - 1, [232, 214, 160], 0.8); } } };
+
+  // 清早的鎮口：霧一層一層飄過去；最後一句日頭出來，霧慢慢散、地上有了光
+  CG.jinling = {
+    GIRL: [[121, 118], [122, 100], [130, 90], [142, 88], [148, 98], [152, 118], [154, 138], [152, 172], [122, 172], [124, 134]],
+    prep(S) { S.bg = maskOf(S.base, (x, y) => !inP(this.GIRL, x, y)); S.road = maskOf(S.base, (x, y, r, g, b, l) => y > 122 && l > 150 && r > b + 24 && !inP(this.GIRL, x, y)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 86 && l > 190); },
+    draw(S, t, o) { o.set(S.base); const s = onC(S, t)('sun'), a = s >= 0 ? 1 - 0.85 * ease(s / 5) : 1;
+      fog(o, t, 74, 132, 0.85 * a, 4.5, 0, S.bg, [230, 234, 226]); fog(o, t, 104, 160, 0.62 * a, -3.2, 2.4, S.bg, [226, 230, 220]); fog(o, t, 138, 180, 0.5 * a, 6, 4.1, null, [232, 234, 224]);
+      if (s >= 0) { const v = ease((s - 0.8) / 4.5); tint(o, S.sky, [18, 10, -8], v * 0.9); tint(o, S.road, [26, 18, 2], v * 0.9); }
+      const w = Math.sin(t * 0.9) * 1.4; [[126, 79], [195, 79]].forEach(([x, y], k) => glow(o, x + w * 0.4, y, 8, [70, 24, 10], 0.3 + 0.25 * wob(t * 0.7, k), null)); } };
+
+  // 沈家老屋：桌上的油燈，整面牆的光跟著一晃一晃；門外是夜
+  CG.shenyan = {
+    sex: 1,
+    prep(S) { S.warm = maskOf(S.base, (x, y, r, g, b) => r > b + 22 && r > 66); S.door = maskOf(S.base, (x, y, r, g, b) => x > 251 && x < 300 && y > 18 && y < 74 && b > r + 14); },
+    draw(S, t, o) { o.set(S.base); const v = wob(t * 0.62, 2) - 0.5; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.warm[i]) continue; const d = 1 - Math.hypot(x - 182, y - 82) / 175; if (d <= 0) continue; const q = Math.floor(Math.abs(v) * d * 5 + bay(x, y) * 0.9) / 4; if (q > 0) add(o, i, v > 0 ? [30, 20, 6] : [-26, -18, -8], q); }
+      lampG(o, t, 182, 80, 34, 1, 0.7); wick(o, 182, 84, t, 1); twinkle(o, t, [[262, 26], [274, 34], [288, 24], [282, 44], [266, 48], [295, 38]], S.door); motes(o, t, 150, 40, 222, 88, 6, [246, 206, 130], 3);
+      for (let k = 0; k < 5; k++) { const u = mod(hs(k, 81) + t * 0.11, 1); if (Math.sin(u * 3.14) * 0.6 > bay(k, 2)) dot(o, 182 + Math.sin(u * 7 + k) * 3, 74 - u * 26, [120, 104, 84], 0.45); } } };
+
+  // 說書的台：兩盞燈籠、燈下的灰塵；她停住的時候全場暗下來，只剩她身上的光，醒木一拍又全亮
+  CG.ruyan = {
+    prep(S) { S.dark = maskOf(S.base, (x, y, r, g, b, l) => l > 14); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), cp = on('clap'), h = on('hush') >= 0 ? ease(on('hush') / 1.8) * (cp >= 0 ? 1 - ease(cp / 0.15) : 1) : 0, fl = cp >= 0 && cp < 0.9 ? 1 - cp / 0.9 : 0;
+      [[84, 28], [224, 25]].forEach(([x, y], k) => { lampG(o, t, x, y, 44, k * 2.1, (1 - 0.8 * h) * 0.8 + fl * 0.8); });
+      if (h > 0.01) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, d = Math.hypot((x - 161) / 1.15, y - 96), q = h * cl((d - 34) / 46) * 0.62; if (q > 0.02) { const v = 1 - Math.floor(q * 5 + bay(x, y)) / 5; o[i * 4] *= v; o[i * 4 + 1] *= v; o[i * 4 + 2] *= v; } }
+      motes(o, t, 60, 30, 262, 128, 22 - Math.floor(h * 10), [255, 206, 130], 6); if (h > 0.4) motes(o, t, 134, 60, 190, 104, 7, [255, 238, 200], 16);
+      if (fl > 0) { tint(o, S.dark, [30, 18, 6], fl * 0.7); for (let k = 0; k < 8; k++) { const a = -0.3 - k * 0.36, R = 6 + (1 - fl) * 16; dot(o, 150 + Math.cos(a) * R, 99 + Math.sin(a) * R, [255, 236, 180], fl); } }
+      S.shake = cp >= 0.05 && cp < 0.3 ? (Math.floor(t * FPS) % 2 ? 1 : -1) : 0; } };
+
+  // 橋頭的空院子：落葉、夕陽在水面上晃；說到「我到家了」，光從西邊照進院子
+  CG.aishan = {
+    prep(S) { clean(S, [[130, 9, 8, 9, 10, 0], [133, 29, 9, 5, 0, 5], [108, 50, 7, 9, 8, 0], [130, 68, 12, 9, 13, 0], [301, 64, 9, 11, -12, 0]]); S.water = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && y < 130 && x > 30 && x < 146 && l > 138 && r > b + 30 && !(x > 54 && x < 98)); S.stone = maskOf(S.base, (x, y, r, g, b, l) => y > 124 && l > 112 && r > b + 28 && !(x > 54 && x < 100 && y < 172)); S.wall = maskOf(S.base, (x, y, r, g, b, l) => x > 210 && y > 68 && y < 128 && l > 150 && r > b + 24); },
+    draw(S, t, o) { o.set(S.cl); const h = onC(S, t)('home');
+      wave(o, t, S.water, 98, 130, [38, 28, 8], 0.3, 0.9, 2.2, 0.6); wave(o, t, S.stone, 124, 180, [12, 8, 2], 0.045, 0.06, 0.5, 0.66);
+      leaves(o, t, { x: 100, y: 8, w: 120, h: 52, fall: 124, n: 7, sec: 8, drift: -22, c: [[196, 120, 50], [170, 94, 40], [214, 150, 66]] }); leaves(o, t, { x: 236, y: 10, w: 70, h: 40, fall: 130, n: 3, sec: 9, drift: -16, c: [[196, 120, 50], [170, 94, 40]] }, 30);
+      if (h >= 0) { const a = ease(h / 3); tint(o, S.stone, [30, 18, 2], a * 0.75); tint(o, S.wall, [20, 12, 0], a * 0.7); motes(o, t, 100, 30, 300, 160, Math.round(18 * a), [255, 226, 150], 8); } } };
+
+  // 燈下讀信：油燈一跳一跳、眼淚一滴一滴、碗裡的水晃了一下
+  CG.baizhi = {
+    prep(S) { S.warm = maskOf(S.base, (x, y, r, g, b) => r > b + 16 && r > 50 && y > 96); },
+    draw(S, t, o) { o.set(S.base); const v = wob(t * 0.62, 5) - 0.5; for (let y = 96; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.warm[i]) continue; const d = 1 - Math.hypot(x - 76, y - 130) / 130; if (d > 0) { const q = Math.floor(Math.abs(v) * d * 5 + bay(x, y) * 0.9) / 4; if (q > 0) add(o, i, v > 0 ? [28, 16, 5] : [-22, -14, -6], q); } }
+      lampG(o, t, 76, 129, 40, 5, 0.75); wick(o, 76, 133, t, 5); tears(o, t, [[143, 63, 18, 2.6, 0], [168, 64, 20, 3.3, 1.4]]);
+      for (let k = 0; k < 2; k++) { const u = mod(t + k * 1.7, 3.3); if (u > 1.2 && u < 1.7) dot(o, 156 + k * 6, 86 + (u - 1.2) * 30, [216, 236, 244]); }
+      const g = mod(t * 0.35, 1); for (let k = 0; k < 9; k++) if (Math.abs(g * 9 - k) < 0.5) { dot(o, 104 + k * 6, 158 - k * 1.2, [246, 250, 250]); dot(o, 104 + k * 6, 157 - k * 1.2, [220, 230, 232], 0.7); }   // 銀針一根一根閃
+      for (let k = 0; k < 6; k++) { const u = mod(hs(k, 81) + t * 0.1, 1); if (Math.sin(u * 3.14) * 0.6 > bay(k, 2)) dot(o, 76 + Math.sin(u * 7 + k) * 4, 124 - u * 34, [112, 100, 92], 0.45); } } };
+
+  // 雪後的山腳：風把屋頂和樹上的雪粉吹下來，雪地一閃一閃，他呼出來的白氣；最後一句日頭照到雪地上
+  CG.moyu = {
+    MAN: [[80, 172], [84, 120], [82, 92], [86, 60], [92, 46], [106, 46], [112, 62], [116, 84], [114, 118], [116, 168]],
+    prep(S) { S.snow = maskOf(S.base, (x, y, r, g, b, l) => y > 86 && l > 178 && !inP(this.MAN, x, y) && !(x > 128 && x < 156 && y > 124 && y < 146)); S.hill = maskOf(S.base, (x, y, r, g, b, l) => x > 150 && y > 36 && y < 124 && l > 150); S.pt = []; for (let k = 0; k < 400 && S.pt.length < 46; k++) { const x = Math.floor(hs(k, 91) * W), y = 92 + Math.floor(hs(k, 92) * 86); if (S.snow[y * W + x]) S.pt.push([x, y]); } },
+    draw(S, t, o) { o.set(S.base); const s = onC(S, t)('sun'), gu = Math.pow(Math.max(0, Math.sin(t * 0.5)), 2);
+      if (s >= 0) { const a = ease(s / 6); for (let y = 36; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.snow[i] && !S.hill[i]) continue; const f = cl((a * 420 - (W - x) - (y - 60) * 0.5) / 60), q = Math.floor(f * 4 + bay(x, y) * 0.99) / 4; if (q > 0) add(o, i, [22, 10, -20], q); } glow(o, 300, 40, 90, [60, 42, 12], 0.55 * a, null); }
+      S.pt.forEach(([x, y], k) => { const v = Math.sin(t * (1.1 + hs(k, 93)) + k * 2.4); if (v > 0.8 - (s >= 0 ? 0.2 : 0)) { dot(o, x, y, [255, 255, 252]); if (v > 0.96) for (const d of [-1, 1]) { dot(o, x + d, y, [255, 252, 238], 0.7); dot(o, x, y + d, [255, 252, 238], 0.7); } } });
+      for (let k = 0; k < 34; k++) { const v = mod(hs(k, 41) + t * (0.12 + hs(k, 42) * 0.08), 1), r = k % 2, x0 = r ? 46 + hs(k, 43) * 104 : 130 + hs(k, 43) * 60, y0 = r ? 30 + hs(k, 44) * 34 : 10 + hs(k, 44) * 50, a = (0.3 + 0.7 * gu) * (1 - v); if (a > 0.12) dot(o, x0 + v * (30 + gu * 24), y0 + v * v * 46, [246, 250, 252], a); }
+      const b = mod(t + 0.6, 4) / 1.8; if (b < 1) for (let k = 0; k < 9; k++) { const x = Math.round(103 + 1 + b * 11 + (hs(k, 45) - 0.3) * (2 + b * 5)), y = Math.round(64 - b * 4 + (hs(k, 46) - 0.5) * (1.5 + b * 5)); if ((1 - b) * 0.9 > bay(x, y) * 0.8) dot(o, x, y, [232, 240, 246], 0.6); } } };
+
+  // 打烊後的大堂：燈籠、白飯的熱氣、阿牛的眼淚
+  CG.aniu = {
+    prep(S) { S.warm = maskOf(S.base, (x, y, r, g, b) => r > b + 30); S.win = maskOf(S.base, (x, y, r, g, b) => y > 38 && y < 72 && b > r + 24); },
+    draw(S, t, o) { o.set(S.base); lampG(o, t, 9, 23, 46, 1, 0.95); for (let y = 0; y < 100; y++) for (let x = 0; x < 130; x++) { const i = y * W + x, d = 1 - Math.hypot(x - 9, y - 23) / 130; if (S.warm[i] && d > 0 && Math.floor((wob(t * 0.6, 4) - 0.35) * d * 4 + bay(x, y) * 0.9) > 0) add(o, i, [16, 9, 3], 1); }
+      ripple(o, S.base, 184, 98, 199, 114, (y) => Math.sin(t * 2 + y * 0.35) * 1.3); steam(o, t, 192, 112, 34, 16, 9, 7, 0.62); twinkle(o, t, [[138, 48], [152, 53], [168, 46], [250, 45], [282, 50], [274, 60], [146, 64]], S.win);
+      tears(o, t, [[158, 76, 20, 1.7, 0], [169, 76, 18, 1.9, 0.8]]); for (let k = 0; k < 2; k++) { const u = mod(t * 1.1 + k * 0.5, 1); dot(o, 156 + k * 14 + (k ? 1 : -1) * u * 5, 74 + u * u * 12, [214, 238, 246], 1 - u * 0.7); } } };
+
+  // 臘月初八門前：窗光、燈籠、兩邊屋角外面的細裂縫、門裡的光、白氣、雪粉；井水翻湧畫面震一下，門楣上的小匾亮起來
+  CG.laba = {
+    sex: 1,
+    LAMP: [[9, 63], [45, 63], [206, 64], [275, 63], [311, 63]], RL: [[0, 34], [3, 33], [8, 31], [13, 29], [18, 26], [23, 24]], RR: [[299, 21], [304, 19], [311, 18], [315, 16], [319, 14]],
+    prep(S) { const fig = (x, y) => (x > 58 && x < 124 && y > 22) || (x > 180 && x < 264 && y > 38); S.win = maskOf(S.base, (x, y, r, g, b) => y < 96 && r > 200 && g > 150 && b < 180 && r > b + 50 && !fig(x, y) && !(x > 126 && x < 194 && y > 50)); S.snow = maskOf(S.base, (x, y, r, g, b, l) => y > 116 && l > 124 && !(x > 58 && x < 124) && !(x > 180 && x < 264)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 48 && b > r + 14 && l < 110 && (x < 30 || x > 290)); S.word = maskOf(S.base, (x, y, r, g, b) => x > 147 && x < 173 && y > 66 && y < 73 && r > 84 && r > b + 34); S.big = maskOf(S.base, (x, y, r, g, b) => x > 129 && x < 191 && y > 53 && y < 66 && r > 190); S.step = maskOf(S.base, (x, y, r, g, b, l) => x > 116 && x < 210 && y > 110 && y < 172 && l > 90 && !(x < 124) && !(x > 180 && y > 112)); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), gust = Math.pow(Math.max(0, Math.sin(t * 0.55)), 2), wd = on('ward') >= 0 ? ease(on('ward') / 2.6) : 0;
+      for (let i = 0; i < N; i++) if (S.win[i]) { const x = i % W, y = (i / W) | 0; add(o, i, [34, 26, 12], wob(t * 0.55, Math.floor(x / 37) + (y > 50 ? 9 : 0)) - 0.62); }
+      this.LAMP.forEach(([x, y], k) => lampG(o, t, x, y, 14, k * 2.3, 0.9));
+      // 門裡的光鋪到台階和雪地上；匾額亮起來以後更亮
+      for (let y = 112; y < 172; y++) for (let x = 118; x < 208; x++) { const i = y * W + x, u = (y - 112) / 60, d = Math.abs(x - 160) / (20 + u * 34); if (d >= 1 || !S.step[i]) continue; const n = Math.floor((1 - d) * (1 - u * 0.8) * (0.45 + 0.2 * wob(t * 0.5, 40) + 0.9 * wd) * 4 + bay(x, y)) / 4; if (n > 0) add(o, i, [34, 12, -26], n); }
+      // 裂縫：很細的一條，光沿著縫走，偶爾掉下幾點金粉
+      [this.RL, this.RR].forEach((R, s) => { walk(R, (x, y, u) => { const run = Math.max(0, 1 - Math.abs(mod(t * 0.3 + s * 0.5, 1.6) - 0.2 - (s ? u : u)) * 5), b = 0.55 + 0.25 * Math.sin(t * 1.4 + u * 6 + s) + run * 0.8; if (b > 0.62) dot(o, x, y, b > 1 ? [255, 252, 232] : [248, 226, 160], cl(b - 0.2)); }); for (let k = 0; k < 4; k++) { const [x, y] = R[k + (R.length > 5 ? 1 : 0)]; glow(o, x, y, 11, [40, 30, 8], 0.34 + 0.12 * Math.sin(t * 1.2 + k + s), S.sky); }
+        for (let k = 0; k < 5; k++) { const v = mod(hs(k + s * 9, 11) + t * 0.11, 1), [x0, y0] = R[k % R.length], x = x0 + Math.sin(t * 0.9 + k) * 2 + (s ? -v : v) * 3, y = y0 + 3 + v * 24; if (Math.sin(v * 3.14) > 0.3 && S.sky[Math.round(y) * W + Math.round(cl(x, 0, 319))]) dot(o, x, y, k % 2 ? [236, 200, 116] : [255, 244, 206], 0.9); } });
+      // 風把屋簷和地上的雪粉捲起來
+      for (let k = 0; k < 46; k++) { const sp = 34 + hs(k, 21) * 40, v = mod(hs(k, 22) + t * sp / 420, 1), x = -20 + v * 360, y = 142 + hs(k, 23) * 34 - Math.sin(v * 9 + k) * 2.4 - gust * 4 * hs(k, 24), a = gust * (0.35 + 0.65 * hs(k, 25)); if (a > 0.12) { dot(o, x, y, [236, 244, 252], a); if (k % 3 === 0) dot(o, x - 1, y, [214, 226, 242], a * 0.7); } }
+      for (let k = 0; k < 18; k++) { const v = mod(hs(k, 31) + t * 0.32, 1), a = gust * (1 - v); if (a > 0.15) dot(o, 10 + hs(k, 32) * 300 + v * 16, 50 + v * v * 26, [230, 238, 248], a * 0.9); }
+      for (const [x0, y0, dir, ph] of [[115, 44, 1, 0], [208, 55, -1, 1.7]]) { const v = mod(t + ph, 3.6) / 1.7; if (v < 1) for (let k = 0; k < 9; k++) { const x = Math.round(x0 + dir * (1 + v * 9 + (hs(k, 41) - 0.3) * (2 + v * 5))), y = Math.round(y0 - v * 3 + (hs(k, 42) - 0.5) * (1.5 + v * 5)); if ((1 - v) * 0.85 > bay(x, y) * 0.8) dot(o, x, y, [226, 234, 244], 0.55); } }
+      // 門楣上的小匾「客似雲來」一筆一筆亮
+      if (wd > 0) { const X = 147 + 27 * wd; for (let i = 0; i < N; i++) if (S.word[i] && i % W < X) mix(o, i, [255, 230, 150], 0.75 + 0.2 * Math.sin(t * 1.8)); glow(o, 147 + 13 * wd, 70, 44, [84, 48, 10], 0.75 * wd * (0.88 + 0.12 * Math.sin(t * 1.8)), null); for (let k = 0; k < 12; k++) { const v = mod(hs(k, 95) + t * 0.16, 1); dot(o, 148 + hs(k, 96) * 25, 74 - v * 26, k % 2 ? [255, 208, 128] : [255, 244, 208], wd * Math.sin(v * Math.PI)); } }
+      const s = on('quake'); S.shake = s >= 0 && s < 1.6 ? (Math.floor(t * FPS) % 2 ? 1 : -1) * (s < 1 ? 1 : Math.floor(t * 4) % 2) : 0; } };
+
+  // 把一塊東西從底圖上拿掉，用旁邊的顏色補起來
+  const holeFill = (P, m) => { const b = P.slice(), kn = new Uint8Array(N); let Q = []; for (let i = 0; i < N; i++) if (!m[i]) { kn[i] = 1; Q.push(i); } while (Q.length) { const R = []; for (const i of Q) { const x = i % W; for (const d of [x < W - 1 ? 1 : 0, x > 0 ? -1 : 0, W, -W]) { const j = i + d; if (d && j >= 0 && j < N && !kn[j]) { kn[j] = 1; for (let k = 0; k < 3; k++) b[j * 4 + k] = b[i * 4 + k]; R.push(j); } } } Q = R; } return b; };
+  // 找出畫在夜空裡的星星
+  const starsOf = (P, ok) => { const R = []; for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) { const i = y * W + x, l = lum(P, i); if (l < 96 || !ok(x, y)) continue; if ([3, -3, 3 * W, -3 * W].every((d) => lum(P, i + d) < l - 46) && lum(P, i) >= Math.max(lum(P, i + 1), lum(P, i - 1), lum(P, i + W), lum(P, i - W))) R.push([x, y]); } return R; };
+  // 圖換進來以後過了幾秒（t 是整頁的時鐘）
+  const since = (S, t) => S.cue.in !== undefined ? Math.max(0, t - S.cue.in) : t;
+
+  // 煮茶：每碗茶的熱氣、燭火；敬十七間茶館燭火抖一下，敬老伴時只剩她的臉是亮的
+  CG.sunpo = {
+    BOWL: [[100, 101, 7], [99, 113, 8], [163, 105, 7], [211, 114, 9], [223, 104, 7], [264, 111, 8], [88, 134, 9]],   // 最後一碗在鐵山手上
+    prep(S) { S.warm = maskOf(S.base, (x, y, r, g, b, l) => r > b + 20 && l > 34); S.tea = maskOf(S.base, (x, y, r, g, b) => this.BOWL.slice(0, 6).some(([a, c]) => Math.abs(x - a) < 8 && y > c - 2 && y < c + 9) && r > 90 && r > g + 44); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), to = on('toast'), hi = on('him'), jit = to >= 0 && to < 2 ? 2 : 0, a = hi >= 0 ? ease(hi / 3.5) : 0;
+      ripple(o, S.base, 184, 97, 193, 105, (y) => Math.sin(t * (jit ? 17 : 5) + y * 0.4) * (jit ? 2 : 0.9) * (105 - y) / 8);
+      const v = jit ? 0.2 + 0.8 * Math.abs(Math.sin(t * 13)) : wob(t * 0.9, 2); glow(o, 188, 103, 78, [46, 26, 8], 0.16 + 0.34 * v, S.warm); glow(o, 188, 101, 12, [70, 48, 18], 0.3 + 0.4 * v, null);
+      for (let i = 0; i < N; i++) if (S.tea[i] && Math.sin(t * 1.3 + (i % W) * 0.5) > 0.72) add(o, i, [60, 30, 18], 1);
+      if (a) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot((x - 164) / 30, (y - 78) / 32), k = cl((d - 0.8) / 1.5) * a, q = 1 - Math.floor(k * 6 + bay(x, y) * 0.99) / 6 * 0.4, i = (y * W + x) * 4; if (q < 1) { o[i] *= q; o[i + 1] *= q; o[i + 2] *= q + (1 - q) * 0.12; } }
+      this.BOWL.forEach(([x, y, w], k) => steam(o, t, x, y, 24, w, 4, 11 + k * 7, 0.5 * (1 - 0.55 * a), [214, 200, 188])); } };
+
+  // 接住她的那一刻：兩幅紅袖晃一下才停；影子在屏風上跟著燈火動
+  CG.hongxiao = {
+    sex: 1,
+    prep(S) { const pan = [[39, 74], [151, 194], [200, 239]]; S.scr = new Uint8Array(N); maskOf(S.base, (x, y, r, g, b, l) => { const p = pan.findIndex(([a, c]) => x >= a && x < c); if (p >= 0 && y > 30 && y < 116 && !(x < 176 && x > 74 && y > 70 && y < 97) && l > 74 && r >= g && r - b > 14 && r - b < 92 && r - g < 46) S.scr[y * W + x] = p + 1; return false; });
+      S.slv = maskOf(S.base, (x, y, r, g, b) => r > 116 && r > g * 2.1 && r > b * 2 && ((x < 74 && y < 80) || (x > 236 && y < 78))); S.bg = holeFill(S.base, S.slv); S.warm = maskOf(S.base, (x, y, r, g, b, l) => r > b + 16 && l > 26); },
+    draw(S, t, o) { const P = S.base; o.set(P); const c = onC(S, t)('catch'), A = 0.9 + (c >= 0 ? 4.6 * Math.exp(-c * 1.5) : 0), w3 = c >= 0 ? 2.4 + 3 * Math.exp(-c) : 2;
+      for (let y = 0; y < 82; y++) for (let x = 0; x < 314; x++) { if (x >= 74 && x <= 236) continue; const u = x < 74 ? (74 - x) / 74 : (x - 236) / 76, d = Math.round(A * u * u * Math.sin(t * w3 + u * 2.2 + (x < 74 ? 0 : 1.6))), i = y * W + x, j = i - d * W; if (j >= 0 && S.slv[j]) for (let k = 0; k < 3; k++) o[i * 4 + k] = P[j * 4 + k]; else if (S.slv[i]) { if (y - d < 0) continue; for (let k = 0; k < 3; k++) o[i * 4 + k] = S.bg[i * 4 + k]; } }
+      const f = wob(t * 0.8, 5), s = (f - 0.5) * 5; for (let y = 31; y < 116; y++) for (let x = 39; x < 239; x++) { const i = y * W + x, p = S.scr[i]; if (!p) continue; const d = Math.round(s * (0.4 + (290 - x) / 360) + Math.sin(t * 3 + y * 0.05) * 0.5), j = i + d; if (d && S.scr[j] === p && x + d < W) for (let k = 0; k < 3; k++) o[i * 4 + k] = P[j * 4 + k]; if (Math.floor((f - 0.4) * 3 + bay(x, y)) > 0) add(o, i, [15, 10, 4], 1); }
+      ripple(o, P, 287, 145, 296, 155, (y) => Math.sin(t * 5.4 + y * 0.4) * 1.5 * (155 - y) / 10); glow(o, 291, 151, 64, [54, 27, 8], 0.2 + 0.4 * f, S.warm); glow(o, 291, 150, 11, [76, 50, 18], 0.3 + 0.4 * f, null); } };
+
+  // 七枚銅板：剛換圖時最上面那一枚亮一下，「出師了」時光從下往上閃過七枚
+  CG.xiaoqi = {
+    prep(S) { const C = [[133, 125.6], [138, 124.2], [146, 124.2], [151, 126], [153.6, 130], [153.6, 157], [150, 161.4], [145, 162.8], [138, 162.8], [133.4, 161], [131, 156], [129.4, 151], [128.6, 136], [131, 132], [131, 128]]; S.coin = maskOf(S.base, (x, y, r, g, b) => inP(C, x + 0.5, y + 0.5) && r > 104 && r > b + 40); S.warm = maskOf(S.base, (x, y, r, g, b, l) => r > b + 20 && l > 40 && Math.hypot(x - 228, (y - 116) * 1.3) < 130); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), k = on('stack'), d = on('done'), f = wob(t * 0.8, 3);
+      ripple(o, S.base, 222, 104, 235, 121, (y) => Math.sin(t * 4.6 + y * 0.35) * 1.7 * (121 - y) / 16); glow(o, 228, 114, 86, [44, 24, 6], 0.15 + 0.42 * f, S.warm); glow(o, 228, 113, 15, [70, 48, 18], 0.3 + 0.35 * f, null);
+      for (let i = 0; i < N; i++) if (S.coin[i]) { const x = i % W, y = (i / W) | 0; if (x > 138 && Math.floor((wob(t * 0.9, 7 + Math.floor((y - 124) / 5.4)) - 0.3) * (x - 134) / 18 * 3 + bay(x, y)) > 0) add(o, i, [34, 24, 8], 1); if (d >= 0) { const b = 164 - (d - 0.15) * 34, q = 1 - Math.abs(y - b) / 6; if (q > 0 && q + 0.25 > bay(x, y)) mix(o, i, [255, 246, 196], 0.85 * cl(q + 0.3)); else if (y > b) add(o, i, [20, 14, 4], 1 - cl((d - 1.5) / 3)); } }
+      const star = (x, y, u) => { if (u < 0 || u > 1) return; const r = Math.round(7 * Math.sin(u * Math.PI)); for (let j = -r; j <= r; j++) { dot(o, x + j, y, [255, 252, 224], 1 - Math.abs(j) / (r + 1)); dot(o, x, y + j, [255, 252, 224], 1 - Math.abs(j) / (r + 1)); } };
+      if (k >= 0) star(141, 126, (k - 0.35) / 0.9); if (d >= 0) star(141, 126, (d - 1.15) / 1.1); } };
+
+  // 快天亮的院子：露水、地上的薄霧；「天就快亮了」牆頭那條天光慢慢變寬
+  CG.laohuai = {
+    prep(S) { S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 56 && l > 176 && x > 95 && !(x > 176 && x < 212 && r > g + 12)); S.gnd = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && !(x > 180 && x < 206 && y < 116) && !(x > 96 && x < 150 && y < 160 && !(r > g + 9 && r - b > 26 && r - b < 74 && l > 88 && l < 150))); S.wall = maskOf(S.base, (x, y, r, g, b, l) => y > 40 && y < 100 && l > 150 && x > 200);
+      S.dew = []; for (let k = 0; k < 900 && S.dew.length < 60; k++) { const a = k % 3, x = Math.floor(a ? hs(k, 71) * W : 134 + hs(k, 71) * 44), y = Math.floor(a ? 140 + hs(k, 72) * 38 : 44 + hs(k, 72) * 56), i = (y * W + x) * 4, P = S.base; if (P[i + 1] > P[i] + 2 && P[i + 1] > P[i + 2] + 14) S.dew.push([x, y]); } },
+    draw(S, t, o) { o.set(S.base); const d = onC(S, t)('dawn'), a = d >= 0 ? ease(d / 7) : 0, n = 1 - a;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, q = n * 0.24, j = i * 4; if (S.sky[i]) { const g = y - (44 - 38 * a) + (x - 200) * 0.05; if (a > 0 && g > 0) mix(o, i, g > 12 ? [255, 238, 190] : [250, 226, 184], Math.floor(cl(g / 14) * a * 4 + bay(x, y)) / 4 * 0.8); o[j] *= 1 - q * 1.15; o[j + 1] *= 1 - q; o[j + 2] *= 1 - q * 0.55; } else { o[j] *= 1 - q * 1.2; o[j + 1] *= 1 - q; o[j + 2] *= 1 - q * 0.6; if (a > 0.3 && S.wall[i] && Math.floor((a - 0.3) * 1.2 * cl((104 - y) / 50) * 3 + bay(x, y)) > 0) add(o, i, [16, 11, 0], 1); } }
+      fog(o, t, 104, 152, 0.62, 2.2, 1, S.gnd, [206, 212, 208]); fog(o, t, 128, 178, 0.42, -1.5, 4, S.gnd, [206, 212, 208]); if (S.cold) winter(o, t, S);
+      S.dew.forEach(([x, y], k) => { const v = Math.sin(t * (1 + hs(k, 73)) + k * 2.6); if (v > 0.76 - a * 0.2) { dot(o, x, y, [246, 252, 250]); if (v > 0.95) for (const e of [-1, 1]) { dot(o, x + e, y, [214, 236, 230], 0.6); dot(o, x, y + e, [214, 236, 230], 0.6); } } }); } };
+
+  // 夜裡的廚房：紅豆沙的熱氣、灶火照在銅鍋上，她的肩膀每隔幾秒抖一下
+  CG.tiangu = {
+    prep(S) { S.fire = maskOf(S.base, (x, y, r, g, b) => ((x > 116 && x < 132 && y > 102 && y < 120) || (x > 158 && x < 180 && y > 126 && y < 154)) && r > 150 && r > b + 70); S.pot = maskOf(S.base, (x, y, r, g, b, l) => x > 170 && x < 224 && y > 84 && y < 108 && r > 130 && r > b + 58 && r > g + 38); S.brick = maskOf(S.base, (x, y, r, g, b) => y > 80 && r > b + 22); },
+    draw(S, t, o) { const P = S.base; o.set(P); const u = mod(t + 1, 4.2), so = onC(S, t)('sob'), tw = (u < 0.17 || (u > 0.33 && u < 0.5) || (so >= 0 && so < 1.6 && mod(so, 0.42) < 0.17)); if (tw) for (let y = 37; y < 82; y++) for (let x = 134; x < 192; x++) { const i = (y * W + x) * 4, j = i + W * 4; if (y < 43 && x < 168 && P[j] < 110 && P[i] < 110) continue; o[i] = P[j]; o[i + 1] = P[j + 1]; o[i + 2] = P[j + 2]; }
+      lampG(o, t, 112, 21, 34, 4, 0.8); for (let i = 0; i < N; i++) { const x = i % W; if (S.fire[i]) add(o, i, [80, 44, 10], wob(t * 1.2, Math.floor(x / 3) * 1.4) - 0.42); else if (S.pot[i] && Math.floor((wob(t, 20 + Math.floor(x / 9)) - 0.35) * 3 + bay(x, (i / W) | 0)) > 0) add(o, i, [40, 20, 4], 1); }
+      glow(o, 170, 143, 40, [74, 32, 6], 0.2 + 0.42 * wob(t * 1.1, 8), S.brick); glow(o, 124, 112, 24, [70, 30, 6], 0.2 + 0.4 * wob(t * 1.1, 12), S.brick);
+      for (let k = 0; k < 4; k++) { const v = mod(t * 0.6 + hs(k, 61), 1); dot(o, 166 + hs(k + Math.floor(t * 0.6 + hs(k, 61)) * 5, 62) * 9, 146 - v * 14, [255, 196, 96], 1 - v); }
+      ripple(o, P, 58, 104, 96, 134, (y) => Math.sin(t * 2 + y * 0.28) * 1.6 * (136 - y) / 30); steam(o, t, 77, 134, 46, 32, 12, 7, 0.6, [240, 230, 214]); steam(o, t, 197, 88, 30, 24, 6, 31, 0.4, [240, 230, 214]); } };
+
+  // 門口的慧明：月光從背後進來、薄霧；「大的給你」大堂的燈照到碗上
+  CG.huiming = {
+    prep(S) { S.out = S.out; S.dor = maskOf(S.base, (x, y, r, g, b) => x > 117 && x < 224 && y > 4 && y < 158 && b > r + 4); S.man = maskOf(S.base, (x, y, r, g, b) => x > 126 && x < 190 && y > 36 && y < 176 && r > b + 6); S.edge = maskOf(S.base, (x, y) => { const i = y * W + x; return S.man[i] && y < 130 && (S.dor[i + 1] || S.dor[i - 1] || S.dor[i + 2]); }); S.in = maskOf(S.base, (x, y, r, g, b) => (x < 117 || x > 223 || y > 156) && r > b + 12); },
+    draw(S, t, o) { o.set(S.base); const f = onC(S, t)('father'), a = f >= 0 ? ease(f / 3) : 0, m = 0.6 + 0.2 * Math.sin(t * 0.7);
+      fog(o, t, 86, 156, 0.8, 2.6, 2, S.dor, [150, 166, 206]); fog(o, t, 56, 108, 0.32, -1.6, 5, S.dor, [122, 138, 186]);
+      for (let i = 0; i < N; i++) if (S.edge[i] && m > bay(i % W, (i / W) | 0) * 0.9) add(o, i, [26, 32, 52], 1);
+      lampG(o, t, 39, 5, 52, 3, 0.8, WARM, S.in); if (a) { glow(o, 152, 84, 40, [78, 46, 14], 0.95 * a * (0.86 + 0.14 * wob(t, 5)), S.man); glow(o, 153, 82, 13, [70, 48, 20], 0.7 * a, null); }
+      steam(o, t, 153, 78, 16, 9, a ? 5 : 3, 17, 0.42, [226, 222, 214]); } };
+
+  // 天快亮的門口：手指上的水一滴一滴落下去，對面的窗子一盞一盞暗，屋頂後面的天光變亮
+  CG.xueshou = {
+    WIN: [[62, 78, 70, 82, 4], [116, 128, 69, 80, 8.5], [152, 162, 69, 79, 13]],
+    prep(S) { S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 58 && l > (y > 33 ? 104 : 70) && !(x > 300 && r > b + 30) && !(x > 206 && x < 238 && y > 50)); S.eave = maskOf(S.base, (x, y, r, g, b) => x > 268 && y < 50 && r > b + 10); },
+    draw(S, t, o) { o.set(S.base); const T = since(S, t), a = ease(T / 22); for (let y = 0; y < 58; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (S.sky[i]) { const q = Math.floor(cl((y - 40 + 26 * a) / 18) * (0.2 + 1.3 * a) * 3 + bay(x, y)) / 3; if (q > 0) add(o, i, [26, 16, 2], Math.min(q, 2)); } }
+      this.WIN.forEach(([x0, x1, y0, y1, at], k) => { const u = cl((T - at) / 0.5); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * W + x, j = i * 4; if (S.base[j] > S.base[j + 2] + 26 && lum(S.base, i) > 74) { if (u > bay(x, y)) { const l = lum(S.base, i); mix(o, i, [l * 0.24, l * 0.28, l * 0.4], 1); } else add(o, i, [30, 18, 4], wob(t * 0.6, k * 3) - 0.5); } } });
+      lampG(o, t, 318, 10, 44, 2, 0.8, WARM, S.eave);
+      [[188.5, 164, 0, 1.9], [239, 160, 0.8, 2.3]].forEach(([x, y, ph, sec], k) => { const v = mod(t + ph, sec); if (v < 0.9) { const g = v / 0.9; dot(o, x, y, [214, 232, 244], g); if (g > 0.6) dot(o, x, y + 1, [240, 250, 255], g); } else { const u = (v - 0.9) / 0.42, yy = y + 1 + u * u * 24; if (yy < 179) { dot(o, x, yy, [244, 252, 255]); dot(o, x, yy - 1, [186, 210, 228], 0.8); dot(o, x, yy - 2, [150, 176, 200], 0.4); } } }); } };
+
+  // 第一場雪：細雪；壺口的白煙拉成一條細線往他那邊飄，「就是這個味道」時剛好飄到他面前
+  CG.yan = {
+    PATH: [[186, 94], [181, 87], [185, 77], [181, 67], [171, 61], [159, 61], [147, 57], [135, 51], [121, 48], [107, 46], [95, 42]],   // 從右邊石桌上的壺口飄到門前
+    prep(S) { clean(S, [[172, 60, 26, 21, -28, 0], [172, 81, 21, 13, -28, 0]]); S.coal = maskOf(S.base, (x, y, r, g, b) => y > 106 && y < 113 && x > 191 && x < 217 && r > 150 && r > b + 70); S.warm = maskOf(S.base, (x, y, r, g, b) => r > b + 24); },
+    draw(S, t, o) { o.set(S.cl); const s = onC(S, t)('scent'), u = s >= 0 ? cl(0.72 + s / 1.5 * 0.28) : 0.72 * ease(since(S, t) / 7);
+      lampG(o, t, 110, 25, 34, 2, 0.5, [60, 28, 10]); for (let i = 0; i < N; i++) if (S.coal[i]) add(o, i, [80, 36, 6], wob(t * 1.1, (i % W) * 0.4) - 0.4);
+      glow(o, 204, 110, 16, [50, 22, 6], 0.2 + 0.4 * wob(t * 1.1, 1), S.warm); steam(o, t, 218, 134, 15, 6, 4, 31, 0.7, [250, 250, 248]); steam(o, t, 248, 131, 15, 6, 4, 37, 0.7, [250, 250, 248]);
+      if (!S.pt) { S.pt = []; walk(this.PATH, (x, y) => S.pt.push([x, y])); }
+      for (let k = 0; k < 96; k++) { const v = mod(hs(k, 24) + t * 0.075, 1) * 1.02; if (v > u) continue; const [x, y] = S.pt[Math.min(S.pt.length - 1, Math.floor(v * S.pt.length))], X = Math.round(x + Math.sin(v * 8 - t * 1.1) * 2.6 * Math.sin(v * 3.14) + (hs(k, 25) - 0.5) * (1 + v * 3)), Y = Math.round(y + (hs(k, 26) - 0.5) * 3), r = 1.7 + v * 1.1, a = 0.95 * cl((u - v) * 9) * cl(v * 9 + 0.3); for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) { const d = Math.hypot(c, b) / r; if (d < 1 && a * (1.35 - d) > bay(X + c, Y + b)) dot(o, X + c, Y + b, [246, 248, 250], 0.42); } }
+      if (s > 1.2) for (let k = 0; k < 6; k++) { const v = mod(hs(k, 14) + t * 0.3, 1), x = Math.round(98 - v * 9 + Math.sin(t + k) * 1.2), y = Math.round(43 - v * 3 + (hs(k, 15) - 0.5) * 5); if (Math.sin(v * 3.14) * 0.8 > bay(x, y)) dot(o, x, y, [240, 244, 246], 0.5); }
+      for (let k = 0; k < (G.weather === 'snow' ? 74 : 0); k++) { const z = k % 3, v = mod(hs(k, 51) + t * (0.05 + z * 0.022), 1), x = mod(hs(k, 52) * W + Math.sin(t * 0.6 + k) * 5 - t * (2 + z * 2), W), y = v * H; dot(o, x, y, [250, 252, 255], 0.55 + z * 0.2); if (z === 2) dot(o, x + 1, y, [226, 234, 242], 0.6); } } };
+
+  // 團圓飯：一桌熱氣；心核從淡淡的青光變成暖的橘色，光一圈一圈照到碗筷上
+  CG.xiefu = {
+    prep(S) { S.core = maskOf(S.base, (x, y, r, g, b, l) => Math.hypot(x - 168, y - 67) < 5 && l > 120); S.dish = maskOf(S.base, (x, y, r, g, b, l) => y > 90 && y < 136 && l > 96); S.warm = maskOf(S.base, (x, y, r, g, b) => r > b + 14); },
+    draw(S, t, o) { o.set(S.base); const c = onC(S, t)('core'), a = c >= 0 ? ease(c / 1.2) : 0; [[23, 14], [135, 9], [240, 5]].forEach(([x, y], k) => lampG(o, t, x, y, 34, k * 2.3, 0.75));
+      if (a < 1) { for (let i = 0; i < N; i++) if (S.core[i] && 1 - a > bay(i % W, (i / W) | 0)) { const l = lum(S.base, i); mix(o, i, [l * 0.5, l * 0.94, l * 0.95], 0.9); } glow(o, 168, 67, 17, [-20, 46, 60], (0.4 + 0.14 * Math.sin(t * 1.4)) * (1 - a), null); }
+      if (a) { glow(o, 168, 67, 12 + 26 * a, [104, 54, 12], a * (0.62 + 0.12 * Math.sin(t * 2)), null); for (let i = 90 * W; i < 142 * W; i++) { const x = i % W, y = (i / W) | 0, d = Math.hypot(x - 168, (y - 67) * 1.5); if (S.dish[i] && d < c * 90 && Math.floor(0.6 * 3 * cl(1.25 - d / 220) + bay(x, y)) > 0) add(o, i, [22, 13, 0], 1); for (let k = 0; k < 4; k++) { const R = (c - k * 1.3) * 78, q = 1 - Math.abs(d - R) / 9; if (R > 20 && R < 260 && q > 0 && q * (S.dish[i] ? 1.2 : 0.5) > bay(x, y)) add(o, i, S.dish[i] ? [44, 30, 10] : [26, 12, 2], 1); } } }
+      [[52, 101, 10], [92, 104, 10], [130, 105, 12], [177, 109, 13], [202, 111, 8], [228, 113, 13], [282, 117, 14]].forEach(([x, y, w], k) => steam(o, t, x, y, 27, w, 5, 13 + k * 7, 0.5)); } };
+
+  // 門口騎著赤兔：天邊那道白光、馬鼻子的白氣、雉雞翎；選了這一扇門，客棧的燈亮一點
+  CG.lubu = {
+    LAMP: [[31, 46, 20], [156, 74, 11], [183, 79, 11], [206, 85, 9]],
+    prep(S) { S.win = maskOf(S.base, (x, y, r, g, b) => x < 206 && r > 196 && g > 140 && r > b + 50 && !(x > 60 && x < 146 && y > 38 && y < 80)); S.far = maskOf(S.base, (x, y, r, g, b) => x > 252 && y > 112 && y < 130 && r > 170 && r > b + 60); S.sky = maskOf(S.base, (x, y, r, g, b) => y < 112 && x > 214 && b > r + 8); S.step = maskOf(S.base, (x, y, r, g, b, l) => y > 128 && x < 216 && l > 74); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), p = on('paw'), c = on('choose'), a = c >= 0 ? ease(c / 2) : 0, bl = mod(t, 3.7), fl = bl < 0.12 || (bl > 0.24 && bl < 0.5);
+      for (let y = 15; y < 61; y++) { const e = Math.min(1, (y - 13) / 9, (62 - y) / 9), g = fl ? 1 : 0.55 + 0.25 * Math.sin(t * 2.2 + y * 0.2); dot(o, 275, y, [255, 255, 255], e * g); if (fl && e > 0.4) { dot(o, 274, y, [190, 214, 246], 0.7 * e); dot(o, 276, y, [190, 214, 246], 0.7 * e); } else if (g < 0.45) dot(o, 275, y, [120, 150, 194], 0.5); } glow(o, 275, 38, 30, [22, 34, 54], fl ? 0.7 : 0.24, S.sky);
+      for (let i = 0; i < N; i++) if (S.win[i]) { const x = i % W, y = (i / W) | 0; add(o, i, [34, 26, 12], (wob(t * 0.5, Math.floor(x / 37) + (y > 60 ? 9 : 0)) - 0.62) + a * 0.9); }
+      this.LAMP.forEach(([x, y, r], k) => lampG(o, t, x, y, r * (1 + 0.5 * a), k * 2.3, 0.8 + 0.7 * a)); if (a) for (let y = 128; y < 176; y++) for (let x = 0; x < 216; x++) { const i = y * W + x; if (S.step[i] && Math.floor(a * 1.1 * cl(1.2 - (y - 128) / 44) * 3 * cl((226 - x) / 60) + bay(x, y)) > 0) add(o, i, [20, 11, 0], 1); }
+      const g = 0.6 + Math.pow(Math.max(0, Math.sin(t * 0.8)), 2); ripple(o, S.base, 207, 50, 221, 62, (y) => Math.sin(t * 3.4 + y * 0.4) * 1.3 * g * (63 - y) / 12);
+      ripple(o, S.base, 236, 56, 254, 68, (y) => Math.sin(t * 2.2 + y * 0.35) * 1.4 * (69 - y) / 12); steam(o, t, 240, 66, 20, 7, 4, 7, 0.5); steam(o, t, 248, 66, 20, 7, 4, 17, 0.5);
+      const b = mod(t + 0.4, 2.8) / 1.5; if (b < 1) for (let k = 0; k < 14; k++) { const x = Math.round(273 + b * 15 + (hs(k, 45) - 0.3) * (2 + b * 8)), y = Math.round(97 + b * 3 + (hs(k, 46) - 0.5) * (2 + b * 7)); if ((1 - b) > bay(x, y) * 0.8) dot(o, x, y, [226, 234, 244], 0.62); }
+      if (p >= 0 && p < 2.4) for (const h of [0, 0.8]) { const u = (p - h) / 0.9; if (u < 0 || u > 1) continue; for (let k = 0; k < 12; k++) dot(o, 250 + (hs(k, 81) - 0.4) * 34 * ease(u), 161 - Math.sin(u * 3.14) * hs(k, 82) * 7 + 2, k % 4 ? [176, 162, 140] : [255, 226, 150], (1 - u) * 0.9); } } };
+
+  // 抄名冊：小油燈；燈花爆兩回；「不算白等」時名冊從她手邊往外，一行一行亮過去
+  CG.haire = {
+    ROLL: [[163, 108], [198, 101], [216, 113], [220, 150], [233, 180], [181, 180], [176, 124], [160, 112]],
+    prep(S) { S.warm = maskOf(S.base, (x, y, r, g, b, l) => r > b + 12 && l > 34); S.roll = maskOf(S.base, (x, y, r, g, b, l) => inP(this.ROLL, x, y) && l > 72); S.face = maskOf(S.base, (x, y, r, g, b, l) => x > 142 && x < 168 && y > 42 && y < 64 && l > 96); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), sp = on('spark'), nm = on('names'), pop = sp >= 0 ? Math.max(0, 1 - Math.abs(sp - 0.35) * 5, 1 - Math.abs(sp - 1.25) * 5) : 0, f = cl(wob(t * 0.8, 6) + pop);
+      ripple(o, S.base, 109, 80, 118, 88, (y) => Math.sin(t * 5.2 + y * 0.5) * (1.1 + pop) * (88 - y) / 7); glow(o, 113, 84, 74, [48, 26, 8], 0.14 + 0.36 * f + pop * 0.3, S.warm); glow(o, 113, 83, 12, [76, 52, 20], 0.3 + 0.4 * f, null); for (let i = 0; i < N; i++) if (S.face[i] && Math.floor(f * 1.4 + bay(i % W, (i / W) | 0)) > 0) add(o, i, [14, 8, 2], 1);
+      if (sp >= 0) [0.3, 1.2].forEach((h, n) => { for (let k = 0; k < 8; k++) { const u = (sp - h) / (0.5 + hs(k, 21 + n) * 0.4); if (u < 0 || u > 1) continue; const x = 113 + (hs(k, 23 + n) - 0.5) * 30 * u, y = 81 - u * (12 + hs(k, 25 + n) * 10) + u * u * 16; dot(o, x, y, k % 2 ? [255, 236, 170] : [255, 170, 70], 1 - u * 0.6); if (u < 0.5) dot(o, x + 1, y, [255, 200, 110], 0.6); } });
+      if (nm >= 0) { const b = 100 + nm * 15; for (let y = 100; y < H; y++) for (let x = 158; x < 236; x++) { const i = y * W + x; if (!S.roll[i]) continue; const yy = y + (x - 190) * 0.12, d = b - yy; if (d < 0) continue; const q = d < 5 ? 1 : 0.42; if (q > bay(x, y) * 0.99) add(o, i, d < 5 ? [64, 50, 22] : [24, 17, 4], 1); } } } };
+
+  // 銅鏡：一開始是黑的；掌心的裂痕亮起來又淡下去，白衣的人影才像水波一樣浮出來
+  CG.mohui = {
+    sex: 1,
+    prep(S) { S.crk = maskOf(S.base, (x, y, r, g, b, l) => x > 109 && x < 124 && y > 107 && y < 119 && b >= r - 4 && l > 150); S.halo = maskOf(S.base, (x, y, r, g, b, l) => { const d = Math.hypot(x - 164, y - 89); return d > 31.5 && d < 48 && l > 128 && y < 92 && !(x > 172 && x < 181); }); S.hk = new Float32Array(N).fill(1); for (let i = 0; i < N; i++) if (S.halo[i]) S.hk[i] = Math.min(1, lum(S.base, ((i / W) | 0) * W + 232) / lum(S.base, i)); S.moon = maskOf(S.base, (x, y, r, g, b, l) => x > 262 && y < 60 && b > r + 10); },
+    draw(S, t, o) { const P = S.base; o.set(P); const on = onC(S, t), pa = on('palm'), mi = on('mirror'), m = mi >= 0 ? ease(mi / 4) : 0, pg = pa >= 0 ? Math.sin(cl(pa / 3.4) * Math.PI) : 0;
+      for (let y = 60; y < 118; y++) for (let x = 136; x < 192; x++) { const r = Math.hypot(x - 164, y - 89); if (r > 26.4) continue; const i = y * W + x, A = m > 0 ? 0.7 + (1 - m) * 5 : 0, d = A * Math.sin(r * 0.62 - t * 4.2), sx = Math.round(cl(x + (x - 164) / (r + 0.1) * d, 139, 189)), sy = Math.round(cl(y + (y - 89) / (r + 0.1) * d, 64, 114)), j = Math.hypot(sx - 164, sy - 89) < 26 ? sy * W + sx : i, sh = x - 164 + (y - 89) < -22 && x - 164 + (y - 89) > -29 ? 1 : 0; const see = m * 1.5 - (r / 26) * 0.45;
+        if (see > bay(x, y)) mix(o, i, [P[j * 4], P[j * 4 + 1], P[j * 4 + 2]], 1); else mix(o, i, sh ? [44, 56, 76] : [18 + (y - 62) * 0.14, 24 + (y - 62) * 0.18, 38 + (y - 62) * 0.24], 1);
+        if (mi >= 0 && mi < 5) for (let k = 0; k < 3; k++) if (Math.abs(r - (mi - k * 0.8) * 11) < 0.8 && mi > k * 0.8) add(o, i, [60, 76, 92], 1 - mi / 5.4); }
+      if (m < 1) for (let i = 0; i < N; i++) if (S.halo[i] && 1 - m > bay(i % W, (i / W) | 0)) { o[i * 4] *= S.hk[i]; o[i * 4 + 1] *= S.hk[i]; o[i * 4 + 2] *= S.hk[i]; } if (m) glow(o, 164, 89, 52, [18, 26, 36], m * (0.5 + 0.1 * Math.sin(t * 1.3)), S.halo);
+      for (let i = 0; i < N; i++) if (S.crk[i]) mix(o, i, pg > 0.05 ? [226, 244, 255] : [178, 150, 134], pg > 0.05 ? 0.4 + 0.6 * pg : pa >= 0 ? 0.5 : 0.85); if (pg > 0.02) { glow(o, 116, 113, 20, [54, 84, 124], 1.1 * pg, null); for (let k = 0; k < 6; k++) { const v = mod(hs(k, 33) + t * 0.5, 1); dot(o, 112 + hs(k, 34) * 9, 111 - v * 13, [200, 228, 255], pg * (1 - v)); } }
+      glow(o, 291, 18, 30, [26, 34, 52], 0.42 + 0.12 * Math.sin(t * 0.8), S.moon); } };
+
+  // 打烊前最後一曲：窗紙上的紅一點一點退；最高音落下時弦上閃一下，整張圖變成深藍
+  CG.guqu = {
+    prep(S) { const R = [[76, 131, 50, 84], [191, 241, 50, 84], [249, 306, 48, 85], [62, 206, 0, 21]]; S.win = maskOf(S.base, (x, y, r, g, b, l) => R.some(([a, c, d, e]) => x >= a && x < c && y >= d && y < e) && l > 74 && (r > g + 22 || b > g + 12) && Math.hypot(x - 117, y - 58) > 5 && Math.hypot(x - 204, y - 53) > 5 && !(x < 92 && y > 70)); S.flr = maskOf(S.base, (x, y, r, g, b) => ((x > 168 && x < 246 && y > 116 && y < 151) || (x > 92 && x < 114 && y > 108 && y < 120)) && r > 140 && r > g + 60); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), f = on('fade'), d = on('dusk'), a = Math.max(f >= 0 ? 0.72 * cl(f / 14) : 0, d >= 0 ? 0.72 + 0.28 * ease(d / 3) : 0), z = d >= 0 ? ease(d / 4) : 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, l = lum(S.base, i), B = bay(x, y); if (S.win[i]) { const k = Math.floor(cl(a * 1.15) * 6 + B * 0.99) / 6; mix(o, i, [24 + l * 0.1, 38 + l * 0.2, 80 + l * 0.34], Math.min(1, k)); } else { if (S.flr[i]) { const k = Math.floor(a * 6 + B * 0.99) / 6; mix(o, i, [100, 30, 42], Math.min(1, k)); } const l2 = lum(o, i), k = Math.floor((a * 0.35 + z * 0.4) * 8 + B * 0.98) / 8; mix(o, i, [l2 * 0.42, l2 * 0.54, l2 * 0.92], Math.min(0.75, k)); } }
+      const s = d >= 0 ? d / 0.7 : -1; if (s >= 0 && s < 1) { walk([[84, 86], [75, 103], [66, 121]], (x, y, v) => { const q = 1 - Math.abs(v - s) * 3; if (q > 0) { dot(o, x, y, [255, 252, 232], q); dot(o, x + 1, y, [255, 240, 196], q * 0.6); } }); const x = 84 - s * 18, y = 86 + s * 35; for (let k = -5; k <= 5; k++) { dot(o, x + k, y, [255, 252, 232], 1 - Math.abs(k) / 6); dot(o, x, y + k, [255, 252, 232], 1 - Math.abs(k) / 6); } }
+      if (d < 0) { const v = Math.floor(t * 5) % 2; walk([[83, 88], [75, 103], [67, 119]], (x, y, u) => { if (Math.sin(u * 9 + t * 8) > 0.86) dot(o, x + v, y, [246, 226, 190], 0.6); }); } } };
+
+  // 渡口的兩盞燈：她手上那一盞從暗到亮，水面的光越照越遠，最後照到對岸的蘆葦
+  CG.qiushui = {
+    sex: 1,
+    prep(S) { S.lamp = maskOf(S.base, (x, y) => Math.hypot(x - 206.8, y - 40.8) < 10); S.halo = maskOf(S.base, (x, y, r, g, b, l) => { const d = Math.hypot(x - 207, y - 41); return d >= 10 && d < 27 && d < Math.hypot(x - 231.5, y - 45.5) + 1 && !(x < 197 && y > 20) && !(y > 50 && x < 209); }); S.gold = maskOf(S.base, (x, y, r, g, b, l) => r > b + 8 && l > 40 && ((y > 104 && (x > 236 || (y > 146 && x > 178))) || (y > 76 && y < 110 && (x > 222 || x < 74)))); S.wat = maskOf(S.base, (x, y, r, g, b, l) => y > 108 && !inP([[56, 104], [240, 116], [232, 140], [214, 156], [150, 154], [100, 146], [70, 126]], x, y) && b > r - 6 && l > 34); S.st = starsOf(S.base, (x, y) => y < 60 && x > 74 && x < 262 && Math.hypot(x - 112, y - 19) > 9 && !(x > 158)).concat([[238, 7], [258, 13]]); },
+    draw(S, t, o) { o.set(S.base); const on = onC(S, t), c = on('light'), v = on('river'), a = c >= 0 ? cl((c - 0.5) / 0.35) * (c > 0.95 && c < 1.1 ? 0.5 : 1) : 0, R = 34 + (c >= 0 ? ease((c - 0.5) / 4) * 62 : 0) + (v >= 0 ? ease(v / 5) * 150 : 0);
+      if (a < 1) for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (!S.lamp[i] && !S.halo[i]) continue; if (a > bay(x, y)) continue; const l = lum(S.base, i), j = i * 4; if (S.lamp[i]) mix(o, i, [l * 0.38 + 8, l * 0.38 + 10, l * 0.42 + 14], 1); else if (o[j] > o[j + 2] + 24) mix(o, i, [l * 0.55, l * 0.52, l * 0.55], 1); else mix(o, i, [30, 48, 78], 0.62); }
+      for (let i = 76 * W; i < N; i++) if (S.gold[i]) { const x = i % W, y = (i / W) | 0, d = Math.hypot(x - 218, (y - 112) * (y > 108 ? 1.5 : 1)), lit = cl((R - d) / 16), sh = Math.sin(y * 0.9 + Math.sin(t * 1.1 + y * 0.3) * 2 - t * 2.4 + x * 0.05); if (lit <= bay(x, y)) { const l = lum(S.base, i); mix(o, i, [l * 0.3, l * 0.4, l * 0.46], 0.92); } else if (y > 108 && sh > 0.45) add(o, i, [40, 30, 8], 1); else if (y > 108 && sh < -0.6) { o[i * 4] *= 0.72; o[i * 4 + 1] *= 0.76; o[i * 4 + 2] *= 0.9; } }
+      wave(o, t, S.wat, 109, 180, [12, 18, 26], 0.05, 0.62, 1.1, 0.66); glow(o, 231, 45, 22, [66, 44, 14], 0.22 + 0.26 * wob(t * 0.6, 3), null); if (a) glow(o, 207, 41, 24 + (c < 2 ? (2 - c) * 6 : 0), [74, 50, 16], a * (0.26 + 0.28 * wob(t * 0.6, 8) + (c < 1.8 ? (1.8 - c) * 0.4 : 0)), null);
+      twinkle(o, t, S.st); } };
+
+  // 七塊木牌：水鳥拍著翅膀飛走，河面慢慢靜下來；蘆葦晃，水面有光，眼淚
+  CG.hailao = {
+    FRONT: [[150, 82], [159, 85], [165, 91], [169, 97], [172, 96], [180, 88], [183, 90], [179, 97], [181, 101], [174, 105], [168, 109], [164, 113], [154, 111], [154, 105], [162, 102], [156, 96], [151, 88]],
+    // 每隻鳥：左、上、右、下、身體在第幾列、往右往上飛多快、慢幾秒
+    BIRD: [[207, 8, 246, 51, 38, 26, 20, 0.1], [161, 19, 203, 47, 38, 24, 22, 0.4], [163, 54, 192, 84, 74, 28, 26, 0.2], [244, 38, 272, 58, 42, 22, 15, 0], [201, 56, 229, 73, 68, 20, 18, 0.6], [269, 10, 286, 25, 21, 14, 9, 0.3], [250, 21, 264, 30, 27, 9, 6, 0.8], [282, 31, 297, 39, 36, 9, 6, 1], [140, 42, 159, 51, 47, 11, 9, 0.7], [187, 45, 201, 54, 50, 8, 6, 1.2], [229, 55, 243, 63, 60, 8, 7, 1], [172, 52, 178, 56, 54, 6, 5, 1.4], [193, 63, 199, 67, 65, 6, 5, 1.5], [247, 65, 253, 69, 67, 6, 5, 1.2], [150, 83, 182, 112, 102, 30, 30, 0]],
+    prep(S) { const P = S.base, B = this.BIRD, key = (i) => P[i * 4] * 65536 + P[i * 4 + 1] * 256 + P[i * 4 + 2], inB = (x, y) => B.some((b, k) => k < 14 && x >= b[0] - 1 && x < b[2] + 1 && y >= b[1] - 1 && y < b[3] + 1), row = [];
+      for (let y = 0; y < 90; y++) { const s = new Set(); for (let x = 146; x < 318; x++) { const i = y * W + x; if (!inB(x, y) && lum(P, i) > 150 && (y < 52 || P[i * 4] > P[i * 4 + 2] + 4)) s.add(key(i)); } row.push(s); }
+      S.cl = P.slice(); S.bird = B.map((b, n) => { const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, m = new Uint8Array(w * h); let sky; if (n < 14) { sky = (x, y) => { const k = key(y * W + x); for (let d = -2; d <= 2; d++) if (y + d >= 0 && row[y + d].has(k)) return true; return y > 80 && P[(y * W + x) * 4 + 2] > P[(y * W + x) * 4] + 10 && lum(P, y * W + x) < 200; }; } else sky = (x, y) => { const i = (y * W + x) * 4; return !inP(this.FRONT, x, y) || !(P[i] > P[i + 1] + 28) && (P[i + 1] > P[i + 2] + 22 || (lum(P, y * W + x) < 96) || (P[i] > P[i + 2] + 26)); };
+        const out = new Uint8Array(w * h), q = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((!x || !y || x === w - 1 || y === h - 1) && sky(x0 + x, y0 + y)) { out[y * w + x] = 1; q.push(y * w + x); } for (let k = 0; k < q.length; k++) { const x = q[k] % w, y = (q[k] / w) | 0; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + c; if (X >= 0 && Y >= 0 && X < w && Y < h && !out[Y * w + X] && sky(x0 + X, y0 + Y)) { out[Y * w + X] = 1; q.push(Y * w + X); } } }
+        for (let k = 0; k < w * h; k++) m[k] = out[k] ? 0 : 1; const px = new Uint8Array(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) px[(y * w + x) * 3 + k] = P[((y0 + y) * W + x0 + x) * 4 + k];
+        return { m, px, w, h }; });
+      // 鳥飛走以後露出來的天空、蘆葦：天空有幾階顏色，左右兩邊各看是第幾階，中間用網點接起來
+      const all = new Uint8Array(N), cnt = new Map(); S.bird.forEach((s, n) => { const [x0, y0] = B[n]; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.m[y * s.w + x]) for (let e = -1; e < 2; e++) for (let c = -1; c < 2; c++) all[(y0 + y + e) * W + x0 + x + c] = n === 14 ? 2 : 1; });
+      for (let y = 0; y < 76; y++) for (let x = 146; x < 318; x++) { const i = y * W + x; if (!all[i] && lum(P, i) > 185 && (y < 52 || P[i * 4] > P[i * 4 + 2] + 4)) { const k = key(i), v = cnt.get(k) || [0, 0]; v[0]++; v[1] += y; cnt.set(k, v); } }
+      const G = [...cnt].filter(([, v]) => v[0] > 150).sort((p, q) => p[1][1] / p[1][0] - q[1][1] / q[1][0]).map(([k]) => k), gi = new Map(G.map((k, n) => [k, n]));
+      const side = (x, y, d) => { let s = 0, n = 0; for (let k = 0; k < 60 && n < 8; k++, x += d) { if (x < 124 || x >= W) break; const i = y * W + x, g = all[i] ? undefined : gi.get(key(i)); if (g !== undefined) { s += g; n++; } } return n > 2 ? s / n : -1; };
+      for (let y = 0; y < 84; y++) for (let x = 124; x < W - 1; x++) { const i = y * W + x; if (all[i] !== 1) continue; let e = x; while (all[y * W + e] === 1) e++; const L = side(x - 1, y, -1), R = side(e, y, 1); for (let c = x; c < e; c++) { const j = y * W + c, u = (c - x + 1) / (e - x + 1), v = L < 0 ? R : R < 0 ? L : L + (R - L) * u; if (v >= 0 && y < 80) { const k = G[Math.min(G.length - 1, Math.floor(v + bay(c, y)))]; S.cl[j * 4] = k >> 16; S.cl[j * 4 + 1] = (k >> 8) & 255; S.cl[j * 4 + 2] = k & 255; } else { let q = e; while (q < 240 && !(P[(y * W + q) * 4 + 2] > P[(y * W + q) * 4] + 6)) q++; for (let k = 0; k < 3; k++) S.cl[j * 4 + k] = P[(y * W + q + ((c * 3) & 3)) * 4 + k]; } } x = e; }
+      for (let i = 0; i < N; i++) if (all[i] === 2) { const x = i % W, y = (i / W) | 0, j = y * W + 139 + mod(x - 151 + (y >> 3) * 5, 12); for (let k = 0; k < 3; k++) S.cl[i * 4 + k] = P[j * 4 + k]; }
+      S.wat = maskOf(P, (x, y, r, g, b, l) => x > 200 && y > 90 && y < 150 && l > 128 && !(r > g + 26)); S.reed = maskOf(P, (x, y, r, g, b) => (x < 58 && y > 36 && y < 108) || (x > 140 && x < 212 && y > 60 && y < 126)); },
+    draw(S, t, o) { const C = S.cl; o.set(C); const c = onC(S, t)('birds'), g = 0.5 + 0.5 * Math.sin(t * 0.5);
+      const sway = (x0, x1, y0, y1, ph) => { for (let y = y0; y < y1; y++) { const d = Math.round(Math.sin(t * 1.2 + y * 0.05 + ph) * (0.6 + g) * Math.pow((y1 - y) / (y1 - y0), 1.3) * 1.6); if (d) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4, j = (y * W + cl(x - d, x0, x1 - 1)) * 4; o[i] = C[j]; o[i + 1] = C[j + 1]; o[i + 2] = C[j + 2]; } } };
+      sway(0, 42, 34, 106, 0); sway(140, 186, 54, 116, 1.4); wave(o, t, S.wat, 90, 150, [22, 18, 4], 0.09, 0.5, 1.3, 0.6);
+      tears(o, t, [[112, 62, 22, 2.1, 0], [105, 63, 24, 2.6, 1.1]]);
+      const go = c >= 0; this.BIRD.forEach((b, n) => { const s = S.bird[n], [x0, y0, , , by, vx, vy, dl] = b, u = go ? Math.max(0, c - dl) : 0, k = u * u / (u + 1.1), dx = Math.round(k * vx), dy = Math.round(-k * vy + Math.sin(t * 2 + n) * 0.8), far = n > 5 && n < 14, sp = far ? 6 : n === 0 ? 7 : 9, ph = Math.sin(t * sp + n * 1.9), z = go && u > 0 ? (ph > 0.3 ? 1 : ph > -0.3 ? 0.5 : -0.45) : (ph > -0.2 ? 1 : 0.6), bd = by - y0, half = far ? 1 : n ? 4 : 5, up = n === 3 ? -1 : 1; if (x0 + dx > W || y0 + s.h + dy + 8 < 0) return;
+        const at = (x, q) => { const Y = Math.round(bd + q * -up); return Y >= 0 && Y < s.h && s.m[Y * s.w + x] ? Y * s.w + x : -1; };   // q：往翅膀那一邊幾格
+        for (let y = -20; y < s.h + 24; y++) for (let x = 0; x < s.w; x++) { const q = (y - bd) * -up; let j; if (q > half) j = at(x, half + (q - half) / (z > 0 ? z : 0.16)); else { j = at(x, q); if (z < 0 && q < -half) { const w = at(x, half + (-q - half) / -z); if (w >= 0) j = w; } } if (j >= 0) dot(o, x0 + x + dx, y0 + y + dy, [s.px[j * 3], s.px[j * 3 + 1], s.px[j * 3 + 2]]); } }); } };
+
+  // 仙池：水裡的星星、雲海；天璇說完話，水面起波紋，她的倒影晃散
+  CG.yaoguang = {
+    DIP: [[284, 114], [289, 134], [262, 140], [254, 122], [231, 116], [211, 109]],
+    prep(S) { S.wat = maskOf(S.base, (x, y, r, g, b, l) => x < 181 ? y > 142 - x * 45 / 181 : y > 98); S.cloud = maskOf(S.base, (x, y, r, g, b, l) => y > 48 && y < 77 && l > 150 && !(x > 70 && x < 150) && !(x > 166 && x < 262 && y < 72)); S.st = starsOf(S.base, (x, y) => y < 54 && !(x > 88 && x < 160) && !(x > 164 && x < 264)); },
+    draw(S, t, o) { const P = S.base; o.set(P); const r = onC(S, t)('ripple'), A = 0.5 + (r >= 0 ? 6 * ease(r / 3) : 0), k = r >= 0 ? ease((r - 1.8) / 4) : 0;
+      for (let y = 100; y < 178; y++) for (let x = 66; x < 172; x++) { const i = y * W + x; if (!S.wat[i]) continue; const d = Math.round(A * Math.sin(y * 0.5 - t * (r >= 0 ? 4.6 : 1.6)) * cl((y - 98) / 20)), j = y * W + cl(x + d, 60, 176), src = S.wat[j] ? j : i, out = k * 1.05 > bay(x + ((t * 6) | 0), y), q = y * W + 184; mix(o, i, out ? [P[q * 4], P[q * 4 + 1], P[q * 4 + 2]] : [P[src * 4], P[src * 4 + 1], P[src * 4 + 2]], 1); }
+      if (r >= 0) for (let y = 98; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!S.wat[i]) continue; const d = Math.hypot(x - 122, (y - 112) * 2.1); for (let n = 0; n < 6; n++) { const R = (r - n * 0.9) * 26; if (R > 2 && Math.abs(d - R) < 1.3 && 1.1 - R / 230 > bay(x, y)) add(o, i, [58, 66, 104], 1 - R / 260); } }
+      fog(o, t, 48, 78, 0.9, 3.4, 1, S.cloud, [196, 190, 226]); wave(o, t, S.cloud, 48, 77, [14, 14, 10], 0.06, 0.16, 0.5, 0.62); twinkle(o, t, S.st);
+      this.DIP.forEach(([x, y], n) => { const v = 0.5 + 0.5 * Math.sin(t * (1 + hs(n, 3)) + n * 2.1), w = r >= 0 ? Math.round(Math.sin(t * 4 + n) * 1.3) : 0; if (w) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const i = (y + b) * W + x + a, j = (y + b) * W + x + 6; mix(o, i, [P[j * 4], P[j * 4 + 1], P[j * 4 + 2]], 1); } } dot(o, x + w, y, v > 0.3 ? [250, 252, 255] : [150, 170, 214]); for (const e of [-1, 1]) { dot(o, x + w + e, y, [150, 172, 226], v * 0.8); dot(o, x + w, y + e, [150, 172, 226], v * 0.8); } if (v > 0.9) for (const e of [-2, 2]) { dot(o, x + w + e, y, [96, 116, 176], 0.6); dot(o, x + w, y + e, [96, 116, 176], 0.6); } });
+      const g = mod(t * 0.22, 1); [[120, 31], [119, 28], [119, 25], [122, 21], [125, 18], [128, 16], [134, 13], [140, 12], [145, 13], [150, 16], [153, 21], [153, 26]].forEach(([x, y], n) => { const q = 1 - Math.abs(n / 11 - g * 1.4 + 0.2) * 5; if (q > 0) { dot(o, x, y, [255, 252, 226], q); dot(o, x + 1, y, [255, 236, 170], q * 0.6); } }); } };
+
+  // 九霄雷閣的樓頂：雲海、從木架中間飄過去的薄雲、星星；「它會應我」時小鐘亮一圈光
+  CG.zhongwan = {
+    prep(S) { S.st = starsOf(S.base, (x, y) => y < 88 && Math.hypot(x - 48, y - 31) > 20 && !(x > 84 && x < 224 && y < 64 && !(x > 124 && x < 194 && y > 44))); S.cloud = maskOf(S.base, (x, y, r, g, b, l) => y > 56 && b > r + 6 && l > 74 && (x < 104 || x > 214) && !(y > 150 && x > 60 && x < 300)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 122 && b > r + 5 && !(x > 118 && x < 176 && y > 62)); },
+    draw(S, t, o) { o.set(S.base); const c = onC(S, t)('hum'); fog(o, t, 78, 176, 0.75, 3.4, 1, S.cloud, [168, 184, 206]); fog(o, t, 96, 170, 0.6, 5.2, 6, S.cloud, [196, 208, 222]);
+      for (let k = 0; k < 3; k++) { const cx = mod(k * 170 + t * (5 + k), 470) - 75, cy = 74 + k * 13, w = 52 + k * 10; for (let y = cy - 9; y < cy + 9; y++) for (let x = Math.max(0, Math.floor(cx - w)); x < Math.min(W, cx + w); x++) { const i = y * W + x, m = 1 - Math.hypot((x - cx) / w, (y - cy - Math.sin(x * 0.13 + k) * 2.4) / 8); if (S.sky[i] && m * 1.1 > bay(x, y)) mix(o, i, [120, 136, 164], m > 0.45 ? 0.42 : 0.26); } }
+      twinkle(o, t, S.st); glow(o, 48, 31, 42, [26, 30, 46], 0.4 + 0.14 * Math.sin(t * 0.7), S.sky);
+      if (c >= 0) { glow(o, 155, 95, 15, [84, 62, 20], 0.85 * Math.exp(-c * 0.45) * (0.8 + 0.2 * Math.sin(t * 9)), null); for (let n = 0; n < 3; n++) { const v = c - n * 0.55, R = 6 + v * 26; if (v < 0 || R > 74) continue; const q = 1 - R / 74; for (let a = 0; a < 200; a++) { const x = Math.round(155 + Math.cos(a * 0.0314) * R), y = Math.round(95 + Math.sin(a * 0.0314) * R); if (q * 1.15 > bay(x, y)) dot(o, x, y, [255, 232, 164], 0.4 + 0.5 * q); } } } } };
+
+  // ---------- 冬天版：同一張圖的雪景。枝上的雪偶爾鬆下一小撮、嘴邊的白氣、雪面的霜光；其他特效跟原本那張一樣 ----------
+  // 圖是 img/cg/名字-w.png；cold.prep 分好雪景的天空和牆，draw 用原本那一張的。S.cold：{ sift: [[x, y, 掉多深]…], sec: 隔幾秒, br: [嘴的 x, y, 往左 -1 往右 1] }
+  const winter = (o, t, S) => { const V = S.cold;
+    V.sift.forEach(([x, y, fall], k) => { const u = mod(t / V.sec + k / V.sift.length + hs(k, 91) * 0.1, 1) * V.sec, id = k + Math.floor(t / V.sec + k / V.sift.length + hs(k, 91) * 0.1) * 17; if (u < 3) for (let n = 0; n < 14; n++) { const v = u - hs(n + id * 9, 92) * 0.5, d = 8 * v + 13 * v * v; if (v < 0 || d > fall * (0.75 + hs(n, 93) * 0.25)) continue; const X = x + (hs(n + id * 9, 94) - 0.5) * (4 + v * 4), c = [214, 226, 238]; dot(o, X, y + d, c, 0.95 - v * 0.2); if (n < 4) { dot(o, X + 1, y + d, c, 0.9 - v * 0.3); dot(o, X, y + d - 1, c, 0.6 - v * 0.2); } } });
+    const [bx, by, s] = V.br || [], u = mod(t + 1.2, 4.4); if (V.br && u < 2.6) for (let n = 0; n < 4; n++) { const v = u - n * 0.22; if (v < 0) continue; const a = Math.sin(Math.PI * cl(v / 2)) * (0.72 - v * 0.14), r = 1.1 + v * 1.9, x = bx + s * (1.5 + v * 5.4), y = by - v * 2.6 + (hs(n, 95) - 0.5) * 3; for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) { const d = Math.hypot(xx, yy * 1.3) / r; if (d < 1 && a * (1.15 - d) > bay(x + xx, y + yy)) dot(o, x + xx, y + yy, [222, 230, 238], 0.26); } }
+    S.ice.forEach(([x, y], k) => { const v = Math.sin(t * (0.8 + hs(k, 96)) + k * 2.6); if (v > 0.86) { dot(o, x, y, [255, 255, 255]); if (v > 0.965) for (const e of [-1, 1]) { dot(o, x + e, y, [244, 250, 255], 0.6); dot(o, x, y + e, [244, 250, 255], 0.6); } } }); };
+  const iceOf = (S, n, y0) => { const L = [], P = S.base; for (let k = 0; k < 4000 && L.length < n; k++) { const x = 2 + Math.floor(hs(k, 97) * (W - 4)), y = y0 + Math.floor(hs(k, 98) * (H - 3 - y0)), i = (y * W + x) * 4, l = lum(P, y * W + x); if (P[i + 2] > P[i] + 8 && l > 150 && l < 228 && L.every(([a, c]) => Math.hypot(a - x, c - y) > 9)) L.push([x, y]); } return L; };
+  // 從一小塊牆取顏色，再從幾個點往外連過去：牆的範圍照圖走，不會在人旁邊留下直直的一刀
+  const wallOf = (S, boxes, seeds, y0, y1) => { const P = S.base, C = new Map(), key = (i) => P[i * 4] << 16 | P[i * 4 + 1] << 8 | P[i * 4 + 2], m = new Uint8Array(N); for (const [a, c, d, e] of boxes) for (let y = c; y < e; y++) for (let x = a; x < d; x++) { const k = key(y * W + x); C.set(k, (C.get(k) || 0) + 1 / ((d - a) * (e - c))); }
+    const ok = (i) => (C.get(key(i)) || 0) > 0.004, Q = seeds.map(([x, y]) => y * W + x); while (Q.length) { const i = Q.pop(), x = i % W, y = (i / W) | 0; if (m[i] || y < y0 || y >= y1 || !ok(i)) continue; m[i] = 1; if (x) Q.push(i - 1); if (x < W - 1) Q.push(i + 1); Q.push(i - W, i + W); } return m; };
+  const LWALL = [[20, 60], [84, 80], [94, 50], [100, 46], [150, 62], [160, 60], [160, 84], [172, 79], [176, 80], [182, 70], [262, 74], [290, 64], [300, 80], [310, 60]];
+  const near = (r, g, b, L, d = 7) => L.some((c) => Math.abs(c[0] - r) + Math.abs(c[1] - g) + Math.abs(c[2] - b) < d);
+  CG.lian.cold = { prep(S) { S.cold = { sec: 11, sift: [[272, 52, 62], [231, 14, 40], [217, 48, 44]], br: [141, 75, 1] }; S.ice = iceOf(S, 16, 92);
+    S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 42 && (x > 184 || x < 100) && l < 178 && (near(r, g, b, [[64, 87, 117], [75, 97, 125], [91, 111, 132], [125, 133, 140], [129, 141, 153], [163, 162, 157], [185, 165, 140], [194, 178, 155], [210, 193, 171]], 9))); S.wall = wallOf(S, [[8, 48, 84, 92], [147, 60, 160, 88], [286, 58, 316, 88]], LWALL, 30, 108); } };
+  CG.miao.cold = { prep(S) { S.cold = { sec: 12, sift: [[99, 18, 104], [212, 15, 128], [119, 11, 60]], br: null }; S.ice = iceOf(S, 26, 100); S.cl = S.base;
+    S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 66 && b > r + 24 && l < 92); S.stars = [[92, 8], [66, 44], [76, 24], [186, 20], [198, 30], [246, 8], [262, 16], [244, 22], [276, 6], [210, 26], [86, 40]].filter(([x, y]) => S.sky[y * W + x]); } };
+  CG.laohuai.cold = { prep(S) { S.cold = { sec: 10, sift: [[232, 26, 100], [146, 26, 96], [258, 5, 34]], br: [131, 93, 1] }; S.ice = iceOf(S, 30, 90); S.dew = [];
+    S.sky = maskOf(S.base, (x, y, r, g, b) => y < 56 && x > 95 && near(r, g, b, [[187, 205, 216], [198, 208, 209], [211, 212, 203], [223, 217, 197], [235, 222, 189], [244, 226, 179]], 5)); S.gnd = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && !(x > 180 && x < 206 && y < 116) && !(x > 96 && x < 150 && y < 160 && !((r > g + 4 && r - b > 16 && r - b < 50 && l > 104 && l < 184) || (l > 190 && b > r)))); S.wall = maskOf(S.base, (x, y, r, g, b, l) => y > 40 && y < 100 && l > 150 && x > 200 && Math.abs(r - b) < 14); } };
+
+  // 載一張圖：k 是上面 CG 的名字；f 是女主角（sex: 1 的那幾張男女主角各一張，檔名後面接 -f、-m）；cold 是冬天（有寫 cold 的那幾張換成雪景，檔名後面接 -w）
+  const load = async (k, f, cold) => {
+    const im = new Image(), D = CG[k], C = cold && D.cold;
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 CG ' + k)); im.src = 'img/cg/' + k + (D.sex ? (f ? '-f' : '-m') : '') + (C ? '-w' : '') + '.png'; });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const S = { k, f: !!f, base: g.getImageData(0, 0, W, H).data, cue: {}, stars: D.stars || [], out: g.createImageData(W, H), last: -1, shake: 0 };
+    (C || D).prep(S); return S;
+  };
+  // show：0～1，用網點一格一格換進來；fx 關掉就只有圖
+  const draw = (S, g, t, show = 1, fx = true) => {
+    const f = Math.floor(t * FPS), o = S.out.data;
+    if (f !== S.last || show < 1) {
+      if (f !== S.last) { if (fx) CG[S.k].draw(S, f / FPS, o); else { o.set(S.base); S.shake = 0; } S.last = f; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[(y * W + x) * 4 + 3] = show >= 1 || show > bay(x, y) ? 255 : 0;
+      g.clearRect(0, 0, W, H); g.putImageData(S.out, 0, S.shake || 0);
+    }
+  };
+  return { CG, load, draw, W, H };
+})();
+if (typeof window !== 'undefined') window.CGFX = CGFX;
+
+// ===== [v233place] 劇情 CG 前後要用的背景：山腳舊屋的雪地、橋頭葉家的秋天、秋水船頭的兩盞燈、雲頂瑤池 =====
+// 用途：小人演的背景要跟 CG 的季節、時辰接得上。拿遊戲原本那一張改顏色，人的站位不變
+//  ・moyu_snow 墨羽在山腳守了一夜；ye_fall 艾山去橋頭葉家（秋天）；creek_lamp 秋水的船（右邊那盞燈原本沒點，Village141.lamp233 變成 1 以後亮起來）
+//  ・yao_pool 祕境「雲頂瑤池」的背景搬到劇情舞台上，池面沒有波紋、映著六顆星
+if (typeof document !== 'undefined') (() => {
+  const H = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const same = (id, to) => { Stage140.MAP[to] = 1; if (Stage140.SPOT[id]) Stage140.SPOT[to] = Stage140.SPOT[id]; if (Village141.live[id]) Village141.live[to] = Village141.live[id]; };
+  const recolor = (id, to, name, fn) => {
+    Village141.paint(to, name, (g, R, day) => {
+      g.drawImage(Village141.bg(id + '@' + (day ? 'day' : 'night')), 0, 0);
+      const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
+      fn({
+        day,
+        at: (x, y) => { const i = (Math.max(0, Math.min(179, y)) * 320 + Math.max(0, Math.min(319, x))) * 4; return [s[i], s[i + 1], s[i + 2]]; },
+        mix: (x, y, c, k) => { const i = (y * 320 + x) * 4; for (let j = 0; j < 3; j++) d[i + j] = s[i + j] * (1 - k) + c[j] * k; },
+      });
+      g.putImageData(im, 0, 0);
+    });
+    same(id, to);
+  };
+  recolor('moyu_hut', 'moyu_snow', '山腳的舊屋', ({ day, at, mix }) => {
+    const W = day ? [238, 244, 250] : [134, 150, 184], green = ([r, g, b]) => g > r + 3 && g > b + 3;
+    const roof = ([r, g, b]) => r > b + (day ? 30 : 8) && g > b + (day ? 12 : 0) && r >= g;
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
+      const p = at(x, y), n = H(x, y, 5);
+      if (x > 172 && x < 272 && y > 72 && y < 112 && roof(p)) {   // 屋頂上緣積雪
+        let up = 1; while (up < 14 && roof(at(x, y - up))) up++;
+        const lim = 7 + Math.round(Math.sin(x * 0.31) * 2 + Math.sin(x * 0.13) * 2);
+        if (up < lim) mix(x, y, W, up < lim - 2 ? 0.94 : 0.62 + n * 0.2);
+        continue;
+      }
+      if (x > 122 && x < 172 && y > 124 && y < 156 && !green(p)) continue;   // 屋前的石頭和上面的東西照舊
+      if (y >= 132) { if (green(p) || p[0] > p[2] + 4) mix(x, y, W, (y < 135 ? 0.5 : 0.76) + n * 0.14); }
+      else if (green(p)) { const up = [1, 2, 3].findIndex((k) => !green(at(x, y - k))); mix(x, y, W, up >= 0 && n > up * 0.24 ? 0.92 : n > 0.62 ? 0.5 : 0.2); }
+    }
+  });
+  recolor('ye_home', 'ye_fall', '橋頭葉家', ({ day, at, mix }) => {   // 桃花換成秋天的葉子
+    const C = day ? [[214, 140, 62], [186, 104, 48], [232, 176, 88]] : [[120, 82, 52], [98, 62, 46], [138, 102, 66]];
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { const [r, g, b] = at(x, y); if (r > g + 24 && b > g + 4) { const l = (r + g + b) / 3; mix(x, y, C[l > (day ? 205 : 110) ? 2 : l > (day ? 160 : 80) ? 0 : 1], 0.94); } }
+  });
+  // 秋水的船：底圖把右邊那盞燈拿掉，點亮以後由 live 畫上去
+  Village141.paint('creek_lamp', '桃溪上', (g) => {
+    g.drawImage(Village141.bg('creek_boat@night'), 0, 0);
+    const im = g.getImageData(0, 0, 320, 180), d = im.data, s = new Uint8ClampedArray(d);
+    for (let y = 104; y < 178; y++) for (let x = 227; x < 250; x++) {
+      const top = 152 - Math.pow(Math.max(0, (x - 166) / 74 - 0.7) / 0.3, 2) * 12;
+      if ((x <= 240 && y >= top - 1 && y < 163) || (y === 120 && x < 233)) continue;   // 船身、掛燈的橫桿照舊
+      const i = (y * 320 + x) * 4, j = (y * 320 + x + 26) * 4; for (let k = 0; k < 3; k++) d[i + k] = s[j + k];
+    }
+    g.putImageData(im, 0, 0);
+  });
+  same('creek_boat', 'creek_lamp');
+  Village141.lamp233 = 0;
+  Village141.live.creek_lamp = { back(g, t) {
+    if (!Village141.lamp233) return;
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), y, w, h); };
+    g.save();
+    try {
+      g.fillStyle = '#ffb060';
+      for (const r of [6, 9, 12, 15, 18]) { g.globalAlpha = 0.06 + 0.012 * Math.sin(t * 4); for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy) * 1.1); g.fillRect(230 - w, 124 + dy, w * 2 + 1, 1); } }
+      g.globalAlpha = 1; R(228, 121, 5, 7, '#d8402e'); R(229, 122, 3, 5, '#ffb060'); R(230, 123, 1, 3, '#fff0b0');
+      g.globalAlpha = 0.4; for (let k = 0; k < 6; k++) R(228 + Math.sin(t * 2 + k) * 2, 164 + k * 2, 4, 1, k % 2 ? '#ff8858' : '#ffc870');
+    } finally { g.restore(); }
+  } };
+  // 雲頂瑤池：池面照句子寫的，沒有波紋、很深的水，映著六顆星
+  Village141.paint('yao_pool', '雲頂瑤池', (g) => {
+    FLOOR_ART.w3(g, exRand('w3'));
+    const m = g.getImageData(0, 130, 320, 50), d = m.data;
+    for (let y = 0; y < 50; y++) {
+      let a = -1, b = -1;
+      for (let x = 0; x < 320; x++) { const i = (y * 320 + x) * 4; if (d[i + 2] > d[i] + 44 && d[i + 2] > d[i + 1] + 14) { if (a < 0) a = x; b = x; } }
+      if (b - a < 20) continue;
+      for (let x = a; x <= b; x++) { const i = (y * 320 + x) * 4; if (d[i + 1] > d[i + 2] && d[i + 1] > d[i] + 24) continue; const k = (y - 8) / 38; d[i] = 34 - k * 14; d[i + 1] = 38 - k * 14; d[i + 2] = 84 - k * 34; }
+    }
+    g.putImageData(m, 0, 130);
+    for (const [x, y] of [[158, 146], [172, 149], [186, 153], [199, 151], [214, 161], [236, 157]]) { g.fillStyle = '#6f86bc'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = '#eef4ff'; g.fillRect(x, y, 1, 1); }
+  });
+  Stage140.MAP.yao_pool = 1;
+})();

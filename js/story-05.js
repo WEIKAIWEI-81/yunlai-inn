@@ -134,7 +134,9 @@ Order35.topic('mohui', 2, [
   // （劍無歸羈絆二：原文改寫後已經不提呂布，不用再換）
 
   // ---------- 劍無歸：初雪的茶、心意事件不一定碰上下雪天 ----------
-  Order35.day('h_yan_tea', L => snow() ? L : L.map(l => (l[0] === 'narr' && l[1].startsWith('初雪的早上。') ? ['narr', l[1].replace('初雪的早上。', '這天早上。')] : l)));
+  //   v233：CG 上院子積著雪，所以改說夜裡下過、早上停了
+  Order35.day('h_yan_tea', L => snow() ? L : swap(L.map(l => (l[0] === 'narr' && l[1].startsWith('初雪的早上。') ? ['narr', l[1].replace('初雪的早上。', '夜裡下過一場雪，天亮才停。')] : l)),
+    '雪落在他的頭髮上，分不出哪些是雪。他沒有往前走，也沒有把門關上。', '屋簷上的雪掉下來，落在他的頭髮上，分不出哪些是雪。他沒有往前走，也沒有把門關上。'));
   const HA = typeof HEART_ASK !== 'undefined' && HEART_ASK.yan;
   if (HA) {
     let ask0 = HA.ask, yes0 = HA.yes;
@@ -361,7 +363,7 @@ Order35.step('aishan', 4, [
   // ---------- 莫回：鏡子「第一次照出他」只在專屬支線說（羈絆三的原文改寫後已經不這樣寫，不用再換） ----------
   const ms = MATE_QUESTS.mohui && MATE_QUESTS.mohui.steps;
   if (ms && ms[2] && Array.isArray(ms[2].lines)) Order35.step('mohui', 2, [{ when: () => bondsOf('mohui') >= 3,
-    lines: swap(ms[2].lines, '{她|他}掌心的鏡痕亮了一下，淡了下去。銅鏡裡第一次映出一個白衣人的身影，邊上還有些模糊，眉眼已經看得清了。', '{她|他}掌心的鏡痕亮了一下，淡了下去。銅鏡裡那個白衣人，眉眼比平常清楚了些。')
+    lines: swap(ms[2].lines, '銅鏡裡第一次映出一個白衣人的身影，邊上還有些模糊，眉眼已經看得清了。', '銅鏡裡那個白衣人，眉眼比平常清楚了些。')
       .filter(l => l[1] !== '……原來我長這個樣子。') }]);
 
   // ---------- 鍾晚：門口的銅鈴，羈絆事件和專屬支線各掛一次 ----------

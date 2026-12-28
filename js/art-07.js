@@ -7190,11 +7190,26 @@ const Stage140 = (function () {
   ACT.face = (b, who, d) => { const e = find(who); if (!e) return; if (d === 'L') e.face = -1; else if (d === 'R') e.face = 1; else { const t = find(d); if (t) facePt(e, t); } };
   ACT.emote = (b, who, k, sec) => { const e = find(who); if (!e) return; S.emotes = S.emotes.filter((m) => m.e !== e); S.emotes.push({ e, k: k || '!', t: 0, dur: sec || 1.4 }); if (Act180.FEEL[k]) sfx(Act180.FEEL[k]); };
   ACT.wait = (b, sec) => { const T = typeof sec === 'number' ? sec : 0.6; job(b, (j, dt) => (j.t += dt) >= T); };
+  // v233：轉過身，背對著畫面往上看（畫法用 inn-04 的 Draw64.backOf）；on 是 false 就轉回來。一走動就自己轉回來
+  ACT.back = (b, who, on) => { const e = find(who); if (e) e.back233 = on !== false; };
   ACT.still = (b, who) => job(b, () => { const e = find(who); return !e || !e.path.length; });
   ACT.silent = (b, who) => { const e = find(who); if (e) e.silent = true; };
   // ---------- v142：小動作和特效 ----------
   const sfx = (n, v) => { try { if (n && S.fast <= 1) Act180.say(n, v); } catch (e) { Dbg.err(e); } };
   // v209：走路的聲音很輕，一次只放一個人的；跑步、下雪、騎馬各不一樣。一直做的動作照節拍出聲（audio-03 的 Act180.LOOP）
+  // v233（作者 2026-12-28「類似這種感人的只剩下一個人在客棧的，要把其他站在客棧的隱藏，結束在漸變出現」）：
+  //   S.hush = { cast: 這一場留著的人, back: 要不要讓大家回來 }，由演出表的 alone 設定（ui-06 的 Play140.make）。
+  //   藏的時候人還站在原位，只是看不見，所以回來時不用從門口走進來。放上場的東西（p:）和臨時的人（o:）不藏
+  const hushStep = (dt) => {
+    const Q = S.hush;
+    for (const e of S.ents) {
+      if (!e.id || e.gone || /^[po]:/.test(e.id)) continue;
+      if (!Q.back && !Q.cast.has(e.id)) { e.hush233 = true; e.alpha = Math.max(0, (e.alpha ?? 1) - dt / 0.5); }
+      else if (e.hush233) { e.alpha = Math.min(1, (e.alpha ?? 0) + dt / 1.1); if (e.alpha >= 1) e.hush233 = false; }
+    }
+    if (Q.back && !S.ents.some((e) => e.hush233 && !e.gone)) S.hush = null;
+  };
+  const BY233 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   // 4×4 的網點
   const soundStep = (dt) => {
     let w = null;
     for (const e of S.ents) {
@@ -7633,6 +7648,7 @@ const Stage140 = (function () {
       // v149：路人走到另一頭就不見；還在熱鬧的場景就補新的路人
       for (const e of S.ents) if (e.passer && !e.path.length) e.gone = true;
       if (S.crowd) crowdStep(dtAll);
+      if (S.hush) hushStep(dtAll);   // v233
       soundStep(dtAll);
       // 動作（同一格裡可以連著做完好幾個）
       for (let pass = 0; pass < 4; pass++) {
@@ -7684,6 +7700,8 @@ const Stage140 = (function () {
     release() {
       if (!S.on) return;
       S.speaker = null; S.crowd = null;
+      // v233：這一場把旁人藏起來的，等大家都慢慢出現了，畫面才交還給客棧
+      if (S.hush) { S.hush.back = true; S.batches.push({ jobs: [{ done: false, t: 0, step: () => !S.ents.some((e) => e.hush233 && !e.gone) }], cb: null, bg: true }); }
       if (S.memo) { S.min = S.memo.min0; S.memo = null; }   // v156：回想到最後一句才結束的，演完就回到現在，回想裡的客人跟著不見
       for (const e of S.ents) if (e.diner || (e.look && e.look.prop197)) e.gone = true;
       if (S.scene !== 'f1') {
@@ -7762,7 +7780,7 @@ const Stage140 = (function () {
         try { if (typeof Game !== 'undefined' && PHASES[Game.phase] && Game.refreshIdle) Game.refreshIdle(); } catch (e) { Dbg.err(e, 'v161away'); }
       }
     },
-    reset() { Stage140.out = false; S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; },
+    reset() { Stage140.out = false; S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; S.hush = null; },
     // 演出用的名單：給 Sim.draw 當 idleWorkers
     list() { return S.ents.filter((e) => !e.gone); },
     // 頭上的小對話框（說話的人）、小符號、淡入淡出
@@ -7891,8 +7909,13 @@ const Stage140 = (function () {
     glowFx(g, f, off) {
       const e = f.e, x = R(e.x - off + (e.dx || 0)), y = R(e.y) + Stage140.lift(e);
       const fade = Math.min(1, f.t / 0.3) * (f.t > f.dur - 0.5 ? Math.max(0, (f.dur - f.t) / 0.5) : 1), pul = 0.5 + 0.5 * Math.sin(f.t * 7);
-      g.globalAlpha = fade * (0.16 + 0.12 * pul); g.fillStyle = f.c;
-      g.fillRect(x - 7, y - 21, 14, 21); g.fillRect(x - 9, y - 17, 18, 13); g.fillRect(x - 5, y - 23, 10, 2);
+      // v233（作者 2026-12-28）：原本是三個疊在一起的方框，看得出矩形。改成圓的，越往外越淡，邊緣用網點
+      g.fillStyle = f.c;
+      for (let j = -18; j <= 18; j++) for (let i = -15; i <= 15; i++) {
+        const d = Math.hypot(i / 15, j / 18); if (d >= 1) continue;
+        const X = x + i, Y = y - 11 + j, q = Math.floor((1 - d) * 1.7 * 3 + (BY233[(Y & 3) * 4 + (X & 3)] + 0.5) / 16) / 3;
+        if (q > 0) { g.globalAlpha = fade * (0.13 + 0.1 * pul) * Math.min(1, q); g.fillRect(X, Y, 1, 1); }
+      }
       for (let k = 0; k < 7; k++) {
         const ph = (f.t * 0.8 + k / 7) % 1, px = x - 8 + ((k * 37) % 17), py = y - 3 - R(ph * 24);
         g.globalAlpha = fade * (1 - ph); g.fillStyle = f.c; g.fillRect(px, py, 1, 1);
@@ -8033,6 +8056,17 @@ const Stage140 = (function () {
       if (e.litter != null) return Stage140.litterFx(g, e);   // v184
       if (e.look && e.look.beast157) { const f = (Village141.beast198 || {})[e.look.beast157]; if (f ? f(g, e) : Beast157.draw(g, e)) return; }   // v157：演出裡的駱駝（art-08 的 v157camel）
       if ((e.pose || e.bendT || e.rise214) && (e.moving || (e.path && e.path.length))) { e.pose = null; e.seat = null; e.rise214 = null; if (e.bendT) { e.bendT = 0; e.bend = 0; } }   // v142：一走動就站起來
+      // v233：背對著畫面站著
+      if (e.back233) {
+        if (e.moving || (e.path && e.path.length)) e.back233 = false;
+        else {
+          if (e.alpha != null && e.alpha <= 0) return;
+          const q = Draw64.backOf(e.look), bx = R(e.x + (e.dx || 0)), by = R(e.y + (e.dy || 0));
+          g.save();
+          try { if (e.alpha != null && e.alpha < 1) g.globalAlpha = e.alpha; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(bx - 4, by - 1, 8, 2); g.drawImage(q, bx - R(q.width / 2), by - q.height); } finally { g.restore(); }
+          return;
+        }
+      }
       const flip = e.face === -1, dx = e.dx || 0, dy = e.dy || 0;
       // v214：坐在椅子上、盤腿坐在地上、還有起身的過渡（art-09 的 Seat214）。被挪開的人就不是坐著了
       if (e.pose === 'sit' && (!e.seat || Math.abs(e.x - e.seat.x) > 1.5 || Math.abs(e.y - e.seat.y) > 1.5)) { e.pose = null; e.seat = null; }

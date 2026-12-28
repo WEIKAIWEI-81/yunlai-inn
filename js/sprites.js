@@ -681,6 +681,7 @@ function drawInnScreen(g, min) {
 // 二樓迴廊上的人影（身體被欄杆擋住，只看得到頭和肩膀）
 function drawUpstairs(g, n, gold) {
   if (n <= 0) return;
+  if (Stage140.S.hush && !Stage140.S.hush.back) return;   // v233：獨處的劇情，樓上走動的客人也先藏起來
   const T = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
   const spots = [58, 106, 176, 204, 84, 150, 218];
   const cols = [['#3a2a1a', '#c84a3a'], ['#1a1a2a', '#4a7ac8'], ['#5a3a1a', '#6aa84a'], ['#2a1a10', '#e0c050'], ['#3a2a2a', '#a060c0'], ['#1a1a1a', '#e08040'], ['#4a3a2a', '#40a0a0']];

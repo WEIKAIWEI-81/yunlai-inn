@@ -1821,7 +1821,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   // 告白
   if (typeof Story !== 'undefined' && Story.heartEvent) {
     const he0 = Layers.below('Story.heartEvent', 'v33music', Story);
-    Layers.add('Story.heartEvent', 'v33music', function () { const out = he0.apply(this, arguments); if (out && out.lines) mark(out.lines, 'love'); return out; }, Story);
+    Layers.add('Story.heartEvent', 'v33music', function () { const out = he0.apply(this, arguments); if (out && out.lines) { mark(out.lines, 'love'); if (out.lines[0]) out.lines[0].heart233 = true; } return out; }, Story);   // heart233：告白的時候旁人先藏起來（ui-06 的 Play140.lone）
   }
   // 感情結局
   if (typeof Endings !== 'undefined' && Endings.evaluate) {

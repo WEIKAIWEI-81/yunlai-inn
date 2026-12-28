@@ -21,6 +21,8 @@ node tools/verify.js --save 檔 / --compare 檔   # 只整理結構時，前後�
 - 畫面是一張 canvas（客棧、祕境、戰鬥）加上 HTML 介面（分頁、彈窗、對話框）。主迴圈是 main.js 的 `Game.loop`，由 requestAnimationFrame 推動。
 - 音樂有 mp3 就播 mp3（bgm.js），沒有就用 WebAudio 合成（synth.js、v28score.js、v59bossmusic.js）。
 - 感人、煽情、緊張的劇情從第一句就換曲子（js/audio-03.js 的 `StoryBgm`）。它用台詞裡的一小段（關鍵句）認出是哪一場，改到那幾句台詞時清單要一起改，`check.js` 會檢查。出門探索的時候一律不換。
+- 劇情 CG（v233）：js/ui-07.js 的 `Cg233.T` 一段一列，`at` 是換上圖的那一句、`to` 是收掉圖的那一句，跟 `StoryBgm` 一樣用台詞裡的一小段認，改到那幾句要一起改，`check.js` 會檢查。圖在 `img/cg/`（320×180，`-m`、`-f` 是主角的性別，`-w` 是冬天的雪景，只有 `CGFX` 裡寫了 `CG.名字.cold` 的三張有），特效在 js/art-09.js 的 `CGFX`，錄音在 `sound/`。圖蓋在 `#scene` 上面的 `#cg233`，要收掉時先退乾淨再翻到下一句。
+- 演出表（ui-06.js 的 `Play140`）的 `alone: true` 會把沒說話的人和樓上的客人先藏起來，演完再出現，`with` 是還要留著的人，`alone: /那一句/` 是演到那裡大家就回來。沒有寫在表裡的場面加進 `Play140.LONE`，告白自動算。夜探事件寫了 `acts: () => 台詞` 就整段用小人演，演完執行第一個選項。專屬支線的步驟寫 `all: [id…]` 表示那幾位也要在客棧裡才演。
 - 存檔放在瀏覽器的 localStorage（見第五節），可以雲端同步（v54cloud.js）。v83 起拿掉了存檔匯出匯入，免得玩家改存檔文字裡的數值。
 - 全部程式約 8.9 MB、12 萬 1 千行（2026-12-18）。
 

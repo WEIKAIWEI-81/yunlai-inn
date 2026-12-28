@@ -4592,3 +4592,7 @@ body.ops-m .sj217 ~ :is(h3, .quest, .q-done183) { scroll-margin-top: calc(var(--
 .ck228-tags { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .ck228 .fg217-h { margin: 0 0 6px; color: var(--green); text-wrap: balance; }
 .ck228 .fg217-u { margin-top: 6px; }
+
+/* ===== [v233cg] 劇情 CG：蓋在遊戲畫面上的那一張（ui-07.js 的 Cg233） ===== */
+#cg233 { position: absolute; z-index: 6; display: none; pointer-events: none; image-rendering: pixelated; }
+body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的時候畫面不壓暗 */

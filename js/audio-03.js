@@ -2099,3 +2099,22 @@ const StoryBgm = {
   },
 };
 if (typeof window !== 'undefined') window.StoryBgm = StoryBgm;
+
+// ===== [v233laugh] 胡九娘在屋頂上的笑聲：作者選的真人錄音 =====
+// 用途：作者 2026-12-28「改用這個但讓我可以調音高音細等」「就用這個」。sound/jiu-laugh.wav 是調好的定案，直接播
+//  ・錄音要先載：演出表開場叫 Laugh233.load()，要笑的那一句叫 Laugh233.play()。載不到就不出聲
+const Laugh233 = {
+  buf: null, job: null, WET: 0.8, VOL: 0.5,
+  load() {
+    if (Laugh233.job) return Laugh233.job;
+    return (Laugh233.job = fetch('sound/jiu-laugh.wav').then((r) => { if (!r.ok) throw new Error('讀不到笑聲'); return r.arrayBuffer(); })
+      .then((b) => new OfflineAudioContext(1, 44100, 44100).decodeAudioData(b)).then((a) => { Laugh233.buf = a; })
+      .catch((e) => { Laugh233.job = null; Dbg.err(e, 'v233laugh'); }));
+  },
+  play() { Laugh233.load().then(() => { if (Laugh233.buf) Act180.say('jiu_laugh', 1); }); },
+};
+Sfx.lib.jiu_laugh = (t, d) => {
+  if (!Laugh233.buf) return;
+  const o = Synth.bus(d, Laugh233.WET), s = Synth.ctx.createBufferSource();
+  s.buffer = Laugh233.buf; o.gain.value = Laugh233.VOL; s.connect(o); s.start(t);
+};

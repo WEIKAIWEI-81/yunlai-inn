@@ -169,6 +169,7 @@ const UI = {
   dialog(lines, onDone) {
     UI.dlg = { lines, i: 0, onDone };
     StoryBgm.open(UI.dlg);   // v221：感人、煽情、緊張的劇情一開場就換曲子（audio-03）
+    Cg233.open(UI.dlg);   // v233：這一場有 CG 就先載圖（ui-07）
     $('#dialog').classList.add('show');
     UI.renderDialog();
   },
@@ -206,6 +207,7 @@ const UI = {
         ${choices ? '' : '<div class="dlg-more">▼</div>'}
       </div>
     </div>`;
+    Cg233.line(d);   // v233：演到哪一句換上 CG、哪一句變特效
   },
   dialogNext() {
     const d = UI.dlg;

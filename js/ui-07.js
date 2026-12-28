@@ -2064,6 +2064,11 @@ const Talk159 = {
   // o.sp：夜裡住客的事件，「他」找不到人時就是這位住客
   play(ev, done, o) {
     Talk159.cache = {}; Talk159.sp = (o && o.sp) || null; Talk159.last = null;
+    // v233：寫了 acts 的事件（瑤池星影）整段在走位舞台上演，演完才執行第一個選項
+    if (ev.acts) {
+      Stage140.reset(); Stage140.out = true;
+      return UI.dialog(ev.acts(), () => { const res = ev.choices[0].fn(); UI.renderTop(); if (Explore.run) Explore.render(); done(res); });
+    }
     const head = { name: '✦ ' + Gender.tx(String(ev.title || ''), 'narr'), look: null, narr: true };
     const intro = Talk159.split(ev.text, head);
     if (!intro.length) intro.push([head, '……']);
@@ -5383,3 +5388,133 @@ const SMITH229 = (() => {
   };
 })();
 if (typeof window !== 'undefined') Object.assign(window, { SMITH229 });
+
+// ===== [v233cg] 劇情 CG：演到最高的那一刻整張圖換進來，有人要走動以前再換回小人 =====
+// 用途：作者 2026-12-28「把試播過的 33 段放進遊戲」。圖在 img/cg/，特效在 art-09.js 的 CGFX，背景在 art-09.js 的 v233place
+//  ・哪一場放哪一張寫在 Cg233.T。at 是換上 CG 的那一句、to 是換回小人的那一句（不寫就停到整段演完，寫好幾個就看哪一句先到），都寫那一句裡一字不差的一小段
+//    （不要包含 {她|他} 這種記號）；改台詞要連這裡一起改，tools/check.js 會檢查
+//  ・wait：翻到那一句以後幾秒才換圖。who：圖上畫了這些人，都在客棧才放。cue：[哪一句, 給特效的記號]；late: 1 是換圖那一句的記號等圖換好才開始算
+//  ・作者定的規則：每張圖至少停四句；CG 只放在最高的那一刻，開頭和收尾由小人演；CG 停在有人要走動的前一句
+//  ・換回小人的那一句以前先把圖退乾淨才翻頁（Cg233.hold，由 ui-06 的 v140play 叫），走動才看得到
+//  ・圖等演到那一場才載；讀不到圖就照舊用小人演。跳過劇情時不放；系統設了「減少動態效果」就只放圖，沒有特效
+//  ・冬天的後院積了雪，槐伯、青苗、阿蓮那三張換成雪景（art-09 的 cold，圖檔接 -w）
+//  ・旁人先藏起來的場面寫在演出表的 alone（ui-06 的 Play140.make）
+const Cg233 = {
+  T: {
+    lian: { at: '我披著衣服出來看', to: '缺口太深了，磨不平', cue: [['現在換我磨了', 'dawn']] },
+    qing: { at: '傳來練劍的吆喝聲', to: '木劍柄上的舊劍穗', cue: [['傳來練劍的吆喝聲', 'bird']] },
+    mo: { at: '天快黑了，領粥的人都走光了' },
+    miao: { at: '我聽清楚了', to: '那我要繼續長，長到比屋頂還高', cue: [['我聽清楚了', 'bell'], ['我是桃兒許的願', 'wish']] },
+    shan: { at: '少年走到街尾', to: '鐵山吸了吸鼻子', cue: [['少年走到街尾', 'wave'], ['老周啊', 'wind']] },
+    tie: { at: '她把劍橫過來', to: '這把劍掛大堂好不好', cue: [['她把劍橫過來', 'gleam'], ['就是這個', 'gleam']] },
+    xuan: { at: '飯還是熱的', to: '端端正正擺在墳前，磕了三個頭' },
+    jinling: { at: '站在路中間直喘氣', cue: [['一直站到日頭出來', 'sun']] },
+    shenyan: { at: '抱在一起，哭出了聲' },
+    ruyan: { at: '從前有個戲班子', to: '叫好聲差點把屋頂掀掉', cue: [['說到這裡，她停住了', 'hush'], ['她把醒木一拍', 'clap']] },
+    aishan: { at: '迷路的時候唱這首歌', to: '艾山用沙海的孜然烤了桃溪的鮮魚', cue: [['我到家了', 'home']] },
+    baizhi: { at: '眼淚鼻涕都顧不上擦', wait: 0.9, to: '另一張只寫了半張藥方' },
+    moyu: { at: '安生又鞠了一個躬', cue: [['日頭照到雪地上了', 'sun']] },
+    aniu: { at: '哭得比他吃飯的聲音還響', wait: 1.4 },
+    jiu: { at: '我揉了揉眼睛', to: '人人都喊九娘', cue: [['偷看姑娘家的尾巴', 'seen'], ['你數數看', 'count'], ['最邊上空著一塊', 'ninth'], ['一片雲飄過來', 'away']] },
+    laba: { at: '二十年的期限到了', to: ['兩邊的人都往後退了半步', '你往前站了一步', '你站在門檻上', '所有人都在等你開口'], cue: [['地窖裡的井水翻湧', 'quake'], ['地窖裡的井水忽漲忽落', 'quake'], ['一筆一筆地亮了起來', 'ward']] },
+    sunpo: { who: SUNPO_TEA, at: '壺小，碗多', to: '剩下半塊就擱在', cue: [['敬那條街上的十七間茶館', 'toast'], ['也敬我家那口子', 'him']], late: 1 },
+    hongxiao: { at: '兩幅紅袖甩上半空散開', wait: 0.7, to: '袖子慢慢飄下來', cue: [['兩幅紅袖甩上半空散開', 'catch'], ['娘，我跳完了', 'mother']], late: 1 },
+    xiaoqi: { at: '七枚銅板疊成一座小塔', to: '往後這座台子', cue: [['七枚銅板疊成一座小塔', 'stack'], ['師父，徒弟出師了', 'done']], late: 1 },
+    laohuai: { at: '槐伯守了它一夜', to: '你沖了一碗溫蜜水', cue: [['天就快亮了', 'dawn']], late: 1 },
+    tiangu: { at: '甜姑轉過身去刷鍋', wait: 1.4, cue: [['七年了耶', 'sob']], late: 1 },
+    huiming: { at: '手裡捧著一只缺了口的粗碗', to: '他把粗碗洗乾淨', cue: [['大的給', 'father']], late: 1 },
+    xueshou: { at: '巷子裡早沒了人影', cue: [['再站一會兒', 'stay']], late: 1 },
+    yan: { at: '茶香飄出後院的時候', wait: 1.9, to: '水溫高了半分', cue: [['就是這個味道', 'scent']], late: 1 },
+    xiefu: { at: '擺了滿滿一整桌', to: '蛋餅又煎焦了', cue: [['它胸口的心核亮了一下', 'core']], late: 1 },
+    lubu: { at: '在門口勒住韁繩', to: '他拔下頭上一根雉雞翎', cue: [['赤兔刨了刨地', 'paw'], ['吾選這一扇', 'choose']], late: 1 },
+    haire: { at: '……阿螺。', wait: 0.9, to: '這個名字我記下了', cue: [['燈花爆了兩回', 'spark'], ['不算白等', 'names']], late: 1 },
+    mohui: { at: '出門以前回頭看了', to: '鬢角翹起來一撮', cue: [['掌心的鏡痕亮了一下', 'palm'], ['銅鏡裡第一次映出', 'mirror'], ['銅鏡裡那個白衣人', 'mirror']], late: 1 },
+    guqu: { at: '《暮歸》第九疊在客棧裡響起', wait: 1.2, to: '不知道是誰先點起了一盞燈', cue: [['他彈得很慢', 'fade'], ['沙啞的最高音落下', 'dusk']], late: 1 },
+    qiushui: { at: '她把燈點亮，掛回船頭', wait: 1.6, to: '那年之後', cue: [['她把燈點亮，掛回船頭', 'light'], ['哥，網我早就補好了', 'river']], late: 1 },
+    hailao: { at: '水鳥撲啦啦飛起一片', to: '豆苗嚇得不敢動', cue: [['水鳥撲啦啦飛起一片', 'birds'], ['一滴一滴掉在旁邊', 'tears']], late: 1 },
+    yaoguang: { at: '水裡的倒影忽然變成了另一個少女', wait: 1.3, to: '倒影又變回瑤光自己', cue: [['試試你們的廚藝', 'ripple']], late: 1 },
+    zhongwan: { at: '那口小鐘取下來，抱在懷裡', wait: 3.2, to: '她替第一級的那盞燈添了油', cue: [['它會應我', 'hum']], late: 1 },
+  },
+  cur: null, cv: null, g: null, raf: 0, last: 0,
+  now: () => performance.now() / 1000,
+  still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  text: (l) => (Array.isArray(l) && typeof l[1] === 'string' ? l[1] : ''),
+  // 這一場放哪一張：{ k, a 換上的那一句, b 換回小人的那一句 }；沒有就回傳 null
+  find(lines) {
+    if (!Array.isArray(lines)) return null;
+    const X = lines.map(Cg233.text);
+    for (const k in Cg233.T) {
+      const D = Cg233.T[k], a = X.findIndex((t) => t.includes(D.at)); if (a < 0) continue;
+      const to = [].concat(D.to || []), b = X.findIndex((t, i) => i > a && to.some((w) => t.includes(w)));
+      return { k, D, a, b: b < 0 ? lines.length : b };
+    }
+    return null;
+  },
+  // 對話開始（ui.js 的 UI.dialog 叫）：這一場有 CG 就先把圖載好
+  open(d) {
+    try {
+      Cg233.off();
+      if (Skip143.on || !document.getElementById('scene')) return;
+      const m = Cg233.find(d.lines); if (!m || (m.D.who && !m.D.who.every((x) => Here202.in(x)))) return;
+      const c = Cg233.cur = Object.assign(m, { d, at: -1, S: null, cue: {}, late: [], show: 0, goal: 0, inAt: 0, leaving: false });
+      CGFX.load(c.k, G.gender === 'f', State.season() === 3).then((S) => { S.cue = c.cue; c.S = S; }).catch((e) => { Dbg.err(e, 'v233cg'); if (Cg233.cur === c) Cg233.off(); });
+      if (!Cg233.raf) { Cg233.last = Cg233.now(); Cg233.raf = requestAnimationFrame(Cg233.tick); }
+    } catch (e) { Dbg.err(e, 'v233cg'); Cg233.cur = null; }
+  },
+  // 每顯示一句叫一次（ui.js 的 UI.renderDialog）。同一句重畫不重算
+  line(d) {
+    const c = Cg233.cur; if (!c || c.d !== d || c.at === d.i) return;
+    const t = Cg233.now(), i = c.at = d.i, x = Cg233.text(d.lines[i]);
+    if (i === c.a) c.inAt = t + (c.D.wait ?? 0.25);
+    if (i >= c.b) c.goal = c.inAt = 0;
+    for (const [w, k] of c.D.cue || []) if (x.includes(w)) { if (c.D.late && i === c.a) c.late.push(k); else c.cue[k] = t; }
+  },
+  // 下一句要換回小人演，或整段說完了：先把圖退乾淨再翻頁。回傳 true 是現在還不能翻
+  hold(d) {
+    const c = Cg233.cur; if (!c || !d || c.d !== d || Skip143.on) return false;
+    if (c.leaving) return true;
+    if (d.i + 1 !== c.b || !(c.goal || c.inAt)) return false;
+    c.goal = 0; c.inAt = 0; if (!c.show) return false;
+    c.leaving = true;
+    const box = document.querySelector('#dialog .dlg-box'); if (box) box.style.visibility = 'hidden';
+    const t0 = Date.now(), go = () => {
+      if (Cg233.cur !== c || UI.dlg !== d) return;
+      if (c.show > 0 && Date.now() - t0 < 3000) return setTimeout(go, 40);
+      setTimeout(() => { c.leaving = false; if (UI.dlg === d) UI.dialogNext(); }, 250);
+    };
+    go();
+    return true;
+  },
+  off() {
+    Cg233.cur = null;
+    if (Cg233.cv) Cg233.cv.style.display = 'none';
+    document.body.classList.remove('cg233on');
+  },
+  // 每一格：換進來、換出去，畫在遊戲畫面上面
+  tick() {
+    Cg233.raf = 0;
+    const c = Cg233.cur; if (!c) return;
+    if (Skip143.on || (UI.dlg !== c.d && !c.show)) return Cg233.off();
+    Cg233.raf = requestAnimationFrame(Cg233.tick);
+    const t = Cg233.now(), dt = Math.min(0.1, t - Cg233.last); Cg233.last = t;
+    if (UI.dlg !== c.d) c.goal = c.inAt = 0;
+    if (c.S && c.inAt && t >= c.inAt) { c.inAt = 0; c.goal = 1; c.cue.in = t; for (const k of c.late) c.cue[k] = t + 0.9; }
+    if (c.show !== c.goal) {
+      const v = Cg233.still() ? 1 : dt / (c.goal ? 1.3 : 0.8);
+      c.show = c.goal ? Math.min(1, c.show + v) : Math.max(0, c.show - v);
+      if (c.goal && c.show > 0.98) c.show = 1;
+      if (!c.goal && c.show < 0.02) c.show = 0;
+    }
+    document.body.classList.toggle('cg233on', c.show > 0.5);
+    if (!Cg233.cv) {
+      const cv = Cg233.cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; cv.id = 'cg233'; Cg233.g = cv.getContext('2d');
+      document.getElementById('scene').after(cv);
+    }
+    const cv = Cg233.cv, sc = document.getElementById('scene');
+    cv.style.display = c.show > 0 ? 'block' : 'none';
+    if (!c.show || !c.S) return;
+    Object.assign(cv.style, { left: sc.offsetLeft + 'px', top: sc.offsetTop + 'px', width: sc.offsetWidth + 'px', height: sc.offsetHeight + 'px' });
+    CGFX.draw(c.S, Cg233.g, t, c.show, !Cg233.still());
+  },
+};
+if (typeof window !== 'undefined') window.Cg233 = Cg233;

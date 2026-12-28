@@ -14,6 +14,7 @@
 //   7. 合併檔的每一段都有「// ===== [段名] 用途 =====」標題；獨立的檔案第一行是「// 用途：」
 //   8. index.html 的 ?v=、window.BUILD、version.json 三個版本號一致
 //   9. 劇情曲的關鍵句（js/audio-03.js 的 StoryBgm.TURN 和 T）都還在劇情裡，而且同一句沒有寫兩次。改台詞忘了改這裡，那一場就不會換歌
+//  10. 劇情 CG 的關鍵句（js/ui-07.js 的 Cg233.T：at、to、cue）都還在劇情裡，at 不能有兩場都寫到；img/cg/ 裡有那張圖。改台詞忘了改這裡，那一場就不會換圖
 const fs = require('fs'), path = require('path'), cp = require('child_process'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const BASE = path.join(__dirname, 'check-baseline.json');
@@ -68,6 +69,23 @@ for (const f of onDisk) {
       if (!rest.includes(m[1])) bad.push(`劇情曲的關鍵句在劇情裡找不到了：「${m[1]}」。台詞改過的話，js/audio-03.js 的 StoryBgm 也要一起改`);
     }
     if (seen.size < 40) bad.push(`js/audio-03.js：StoryBgm 的關鍵句只讀到 ${seen.size} 句，寫法是不是變了`);
+  }
+}
+// 10
+{
+  const s = fs.readFileSync(path.join(root, 'js', 'ui-07.js'), 'utf8'), a = s.indexOf('const Cg233 = {'), b = s.indexOf('\n  cur: null', a);
+  if (a < 0 || b < 0) bad.push('js/ui-07.js：找不到 Cg233 的 T，劇情 CG 的關鍵句沒辦法檢查');
+  else {
+    const T = vm.runInNewContext('({' + s.slice(s.indexOf('  T: {', a), b) + '})', { SUNPO_TEA: [] }).T;
+    const lines = onDisk.filter((f) => !/^(audio|art|ui)-/.test(f)).map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n').split('\n');
+    const n = (w) => lines.reduce((k, l) => k + (l.includes(w) ? 1 : 0), 0);
+    for (const k in T) {
+      const D = T[k], all = [D.at, ...[].concat(D.to || []), ...(D.cue || []).map((c) => c[0])];
+      for (const w of all) if (!n(w)) bad.push(`劇情 CG「${k}」的關鍵句在劇情裡找不到了：「${w}」。台詞改過的話，js/ui-07.js 的 Cg233.T 也要一起改`);
+      if (n(D.at) > 1 && k !== 'laba') bad.push(`劇情 CG「${k}」的 at 有兩個地方都寫到：「${D.at}」，別的劇情也會跳出這張圖`);
+      if (!['', '-f', '-m'].some((x) => fs.existsSync(path.join(root, 'img', 'cg', k + x + '.png')))) bad.push(`img/cg/ 裡沒有「${k}」這張圖`);
+    }
+    for (const m of fs.readFileSync(path.join(root, 'js', 'art-09.js'), 'utf8').matchAll(/^  CG\.(\w+)\.cold = /gm)) if (!fs.existsSync(path.join(root, 'img', 'cg', m[1] + '-w.png'))) bad.push(`img/cg/ 裡沒有「${m[1]}」冬天的那張圖（${m[1]}-w.png）`);
   }
 }
 // 5、6：實際載入一次遊戲來看（跟 tools/verify.js 同一套）
