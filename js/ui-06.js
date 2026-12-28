@@ -4611,10 +4611,23 @@ Play140.S.push(...PLAY140);
       [/^好，那就約十月初二|行，十月初二/, [['nod', 'player']], 'with'],
       [/他留下一小包香料當作飯錢/, [['seq', ['give', 'o:晏七味', 'player', 'bundle'], ['out', 'o:晏七味']]], 'with'],
       [/空碗裡那七樣東西混在一處/, [['item', 'player', 'bowl', 3]], 'with']] },
-    { tag: 'v184_xia', when: /你們店裡的茶不差/, start: [['put', 'yan', { x: 61, y: 112 }], ['put', 'player', { x: 42, y: 122 }], ['face', ['yan', 'player'], 'R']], cue: [
-      [0, [['item', 'yan', 'cup', 2.4]], 'with'],
+    // 流霞仙島的航路（isle.js 的 XiaRoute）：瑤光坐在窗邊那一桌畫畫；兩位都在的話，劍無歸坐在她對面
+    { tag: 'v184_xia', scene: 'f1', auto: false, start: [['call', () => {
+        const w = XiaRoute.who();
+        if (w[0] === 'yan' && w.length === 1) return [['put', 'yan', { x: 61, y: 112 }], ['put', 'player', { x: 42, y: 122 }], ['face', ['yan', 'player'], 'R']];
+        const L = Seat214.list('f1', []).filter(s => s.t).sort((a, b) => a.x - b.x || a.y - b.y), a = L[0];   // 瑤光坐最左邊的位子，對面是同一桌的另一邊
+        const o = w.length > 1 && a && L.find(s => s.f === -1 && s.x > a.x && Math.abs(s.y - a.y) < 4);
+        return [['put', 'yaoguang', ['seat', 0]], ...(w.length > 1 ? (o ? [['put', 'yan', { x: o.x, y: o.y }], ['sit', 'yan']] : [['put', 'yan', ['seat', 1]]]) : []), ['put', 'player', { x: 46, y: 126 }], ['face', 'player', 'R']];
+      }]], cue: [
+      [/旁邊揉掉了好幾張紙/, [['item', 'yaoguang', 'paper', 3], ['call', () => (XiaRoute.who().length > 1 ? [['item', 'yan', 'cup', 2.4]] : [])]], 'with'],
+      [/從摘星台捎來一張紙條/, [['item', 'yan', 'paper', 3]], 'with'],
+      [/^畫一座島/, [['jump', 'yaoguang']], 'with'],
+      [/這條彎彎的線就是航路/, [['item', 'yaoguang', 'paper', 3]], 'with'],
+      [/^筆給我/, [['item', 'yan', 'paper', 3]], 'with'],   // 同一桌隔著桌面拿過去，兩個人都坐著（give 會讓人起身走到桌子中間）
+      [/^這一段我會/, [['jump', 'yaoguang'], ['item', 'yaoguang', 'paper', 3]], 'with'],
+      [/正好是最後那一段/, [['item', 'yan', 'paper', 2.4]], 'with'],
       [/拿紙筆來/, [['give', 'player', 'yan', 'paper']], 'with'],
-      [/探索地圖「流霞仙島」開放了/, [['give', 'yan', 'player', 'paper']], 'with']] },
+      [/探索地圖「流霞仙島」開放了/, [['call', () => { const w = XiaRoute.who(); return [['give', w.length > 1 ? 'yaoguang' : w[0], 'player', 'paper']]; }]], 'with']] },
     // —— 紅綃、小七、秋水、阿牛 ——
     { tag: 'j1_wait', when: /^包銀分完了。老徐抓了藥/, start: [['hide', 'hongxiao'], ['hide', 'xiaoqi'], ['in', ['hongxiao', 'xiaoqi'], [{ x: 91, y: 174 }, { x: 65, y: 174 }], { gap: 0.3 }]], cue: [
       [/台子一擺，客人坐哪兒/, [['droop', 'hongxiao', 2]], 'with'],

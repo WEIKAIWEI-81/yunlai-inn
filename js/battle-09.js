@@ -1441,7 +1441,7 @@ const DEEP88 = {
     },
     ninesword: {
       ref: 'swordwisp', name: '九鋒劍靈', tags: ['spirit'], hp: 1.1, atk: 1.2, def: 1.05, el: 'jin', sk: ['九劍穿雲', 1],
-      info: '九把劍纏在一起變成的劍靈。誰也說不清哪一把才是本體。',
+      info: '九把劍纏在一起變成的劍靈。沒有人知道哪一把才是本體。',
       pal: { o: '#0a1420', a: '#c8e0ff', b: '#7a9ad8', c: '#ffe080', e: '#0a1420', w: '#ffffff', 1: '#e8f4ff', 2: '#80c8ff', 3: '#ffd060' },
       art(p, f) {
         p.back(() => {

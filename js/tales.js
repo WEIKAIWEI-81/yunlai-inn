@@ -299,7 +299,7 @@ const COMBO_TALK = [
     lines: [['tie', '蘇嵐，劍拿來我看看。刃口崩了三處，怎麼不早說！'], ['qing', '我、我怕妳罵我嘛……'], ['tie', '這裡的石頭正好磨刀。坐好，一刻鐘！'], ['narr', '姜鐵兒就地生了一堆火，把蘇嵐的劍重新磨了一遍。磨好了湊近一照，兩個人的臉都在劍身上。']],
     reward: (x) => { const c = x.G.companions.qing; if (c) c.attr.str = Math.min(100, c.attr.str + 4); x.affTo('qing', 4); x.affTo('tie', 4); return '蘇嵐體魄 +40、蘇嵐與姜鐵兒好感 +4'; } },
   { key: 'star_caravan', ids: ['aishan', 'moyu'], area: 'star',
-    lines: [['aishan', '墨羽，看那顆星。駝隊叫它「不動的釘子」。'], ['moyu', '山裡的獵人叫它「北邊的眼睛」。同一顆。'], ['aishan', '順著它的方向看過去，下面那片雲裡，有東西在發光！'], ['narr', '兩人循著星星的方向走到雲海邊，找到一叢花，誰也叫不出名字。']],
+    lines: [['aishan', '墨羽，看那顆星。駝隊叫它「不動的釘子」。'], ['moyu', '山裡的獵人叫它「北邊的眼睛」。同一顆。'], ['aishan', '順著它的方向看過去，下面那片雲裡，有東西在發光！'], ['narr', '兩人循著星星的方向走到雲海邊，找到一叢從來沒見過的花。']],
     reward: (x) => { x.item('lingzhi', 1); x.item('osmanthus', 2); x.affTo('aishan', 4); x.affTo('moyu', 4); return '靈芝 ×1、月桂花 ×2、艾山與墨羽好感 +4'; } },
 ];
 

@@ -32,11 +32,11 @@ const SECRETS = {
     north: { rumor: 'r_lubu',  conds: [{ text: '六月以後', ok: () => State.month() >= 6 }, { text: '名聲 1500', ok: () => G.rep >= 1500 }] },
   },
 };
-// 白天外出可能帶回的地圖：{ 採集地: { 需要的傳聞, 旗標, 名稱 } }
+// 白天外出可能帶回的地圖：{ 採集地: [{ 需要的傳聞, 旗標, 名稱, skip 已經用不到了 }] }
 const LOC_MAPS = {
-  mist:  { rumor: 'r_sword', flag: 'mapSword', name: '劍冢殘圖' },
-  snow:  { rumor: 'r_star',  flag: 'mapStar',  name: '星圖' },
-  north: { rumor: 'r_lubu',  flag: 'mapHulao', name: '虎牢關圖' },
+  mist:  [{ rumor: 'r_sword', flag: 'mapSword', name: '劍冢殘圖' }],
+  snow:  [{ rumor: 'r_star',  flag: 'mapStar',  name: '星圖' }],
+  north: [{ rumor: 'r_lubu',  flag: 'mapHulao', name: '虎牢關圖' }],
 };
 
 const Secrets = {
@@ -97,12 +97,15 @@ const Secrets = {
   onExpedition(who, loc, power) {
     // v159：第一次從赤焰谷回來，帶回狐仙古林的傳聞
     if (loc.id === 'fire' && Secrets.hear('r_fox')) return ['傳聞「狐仙古林」'];
-    const mp = LOC_MAPS[loc.id];
-    if (!mp || G.dungeon.flags[mp.flag] || !Secrets.heard(mp.rumor)) return [];
-    if (power < loc.req && Math.random() < 0.5) return [];
-    G.dungeon.flags[mp.flag] = true;
-    G.story.news = (G.story.news || 0) + 1;
-    return [`祕境線索「${mp.name}」`];
+    const out = [];
+    for (const mp of LOC_MAPS[loc.id] || []) {
+      if (G.dungeon.flags[mp.flag] || !Secrets.heard(mp.rumor) || (mp.skip && mp.skip())) continue;
+      if (power < loc.req && Math.random() < 0.5) continue;
+      G.dungeon.flags[mp.flag] = true;
+      G.story.news = (G.story.news || 0) + 1;
+      out.push(`祕境線索「${mp.name}」`);
+    }
+    return out;
   },
   // 剛滿足條件的祕境（給解鎖提示用）
   // v127（2026-12-17 使用者要求）：傳聞聽到了、那時候還沒開的，記在 G.story.mapWait；之後開了就標 early，提示改說「祕境「○○」開放了！」。
@@ -136,7 +139,7 @@ const Secrets = {
   },
   items() {
     const f = G.dungeon.flags, out = [];
-    for (const [k, n] of [['mapMech', '偃師機關圖'], ['mapSword', '劍冢殘圖'], ['mapStar', '星圖'], ['mapHulao', '虎牢關圖'], ['mapIsle', '舊海圖'], ['mechCore', '偃甲心核'], ['swordRelic', '無名斷劍'], ['starStone', '瑤光星石'], ['halberd', '方天畫戟']]) if (f[k]) out.push(n);
+    for (const [k, n] of [['mapMech', '偃師機關圖'], ['mapSword', '劍冢殘圖'], ['mapStar', '星圖'], ['mapHulao', '虎牢關圖'], ['mapIsle', '舊海圖'], ['mapXia', '流霞海圖'], ['mechCore', '偃甲心核'], ['swordRelic', '無名斷劍'], ['starStone', '瑤光星石'], ['halberd', '方天畫戟']]) if (f[k]) out.push(n);
     return out;
   },
 };

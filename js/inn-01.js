@@ -1509,7 +1509,7 @@ const Kitchen = {
       lv = 1;
       // v133：只說是什麼樣的人，不說名字（DUEL_RUMOR133）
       const R = DUEL_RUMOR133[ch.name];
-      if (m === 12) L.push('聽說這個月要上門踢館的人來頭不小。到底是誰，鎮上傳了好幾種說法，沒有人說得準。');
+      if (m === 12) L.push('聽說這個月要上門踢館的人來頭不小。到底是誰，鎮上傳了好幾種說法，也不知道哪個才是真的。');
       else L.push(R ? `聽說這個月要上門踢館的，是${R}。` : '聽說這個月有人要上門踢館，是什麼人還打聽不出來。');
       const MJ = m !== 12 && !ch.judge && typeof MAIN_JUDGE133 !== 'undefined' && MAIN_JUDGE133[dm.mj];
       if (MJ) L.push(`這回的主審，請的是${MJ.who}。`);

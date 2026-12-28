@@ -48,7 +48,7 @@ const WEAPONS = {
   zhenhai:    { name: '鎮海鐵棍',   kind: '棍', tier: 4, wu: 20, def: 8, lore: '本來是船家壓艙的鐵棍，揮起來帶著海風的聲音。' },
   fengling:   { name: '鳳翎弓',     kind: '弓', tier: 4, wu: 19, agi: 10, lore: '弓梢綁著一根火紅的長羽，一拉弦羽毛就亮起來。' },
   // 傳說：三周目的頭目
-  taie:       { name: '赤霄劍',     kind: '劍', tier: 5, wu: 30, agi: 8, lore: '傳說中的古劍，年歲沒人說得清。一出鞘，半邊天都是紅的。' },
+  taie:       { name: '赤霄劍',     kind: '劍', tier: 5, wu: 30, agi: 8, lore: '傳說中的古劍，沒有人知道它有多老。一出鞘，半邊天都是紅的。' },
   hunyuan:    { name: '混元珠',     kind: '珠', tier: 5, ling: 31, def: 6, lore: '一顆渾圓的珠子，湊近了看，裡頭有雲在轉。' },
   lingxiao:   { name: '建木弓',     kind: '弓', tier: 5, wu: 26, agi: 14, lore: '用建木的樹枝彎成的。聽說那棵樹一路長到天上去。' },
   zhenyue:    { name: '鎮嶽錘',     kind: '錘', tier: 5, wu: 33, def: 6, agi: -3, lore: '用一整塊山岩煉成的錘，舉得起來的人沒有幾個。' },

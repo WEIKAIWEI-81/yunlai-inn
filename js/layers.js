@@ -323,7 +323,7 @@ const LAYER_ORDER = {
   'Kid.trade': ['v31money'],
   'Kid.trinkets': ['v30fix'],
   'Legends.schedule': ['v52return'],
-  'Legends.talk': ['v46bond', 'v42aff', 'summit', 'stage', 'bellkeeper', 'abyss', 'cycle', 'hearts', 'isle'],
+  'Legends.talk': ['v46bond', 'v42aff', 'summit', 'stage', 'bellkeeper', 'abyss', 'cycle', 'hearts'],
   'Loot52.lines': ['v111forge', 'v72boss'],
   'Loot52.pool': ['v111gear', 'v105gear'],
   'Love32.tonight': ['v33music'],

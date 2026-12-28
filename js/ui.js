@@ -80,7 +80,7 @@ const UI = {
       if (typeof POTIONS !== 'undefined') add(POTIONS, 'p');
       add(TOOLS, 't');
       if (typeof FARM !== 'undefined' && FARM.seedName) for (const k in FARM.seedName) if (!m[FARM.seedName[k]]) m[FARM.seedName[k]] = ['s', k];
-      if (typeof LOC_MAPS !== 'undefined') for (const k in LOC_MAPS) m[LOC_MAPS[k].name] = ['m', LOC_MAPS[k].flag];   // 採集帶回的祕境線索
+      if (typeof LOC_MAPS !== 'undefined') for (const k in LOC_MAPS) for (const x of LOC_MAPS[k]) m[x.name] = ['m', x.flag];   // 採集帶回的祕境線索
       for (const k in ORE111) if (!m[ORE111[k].name]) m[ORE111[k].name] = ['o', k];   // v170：礦石（西嶺礦場採集帶回的，inn-06 的 Mine170）
       if (!m['石材']) m['石材'] = ['st', 'stone'];
       return m;

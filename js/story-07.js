@@ -1789,14 +1789,14 @@ const SAGA52_FOUR = {
     if (Here202.in('yaoguang')) {
       const L = [];
       if (star) L.push(['yaoguang', '摘星就是雪頂峰後面那座摘星台呀，以前星宮的人都從那裡上下。']);
-      if (pool) L.push(['yaoguang', '瑤池在流霞仙島最高的地方，那裡離天最近。']);
+      if (pool) L.push(['yaoguang', XiaRoute.open() ? '瑤池在流霞仙島最高的地方，那裡離天最近。' : '瑤池我從天上看過，在東海外面一座小島的最高處。可是從海上該怎麼走，我還不知道。']);
       return L;
     }
     // v184：瑤光不在、劍無歸在的那一輪，由他說
     if (Here202.in('yan')) {
       const L = [];
       if (star) L.push(['yan', '雪頂峰後面，有一座摘星台。夜裡從孤峰上，看得到那裡的光。']);
-      if (pool) L.push(['yan', '瑤池在流霞仙島最高的地方。那張航路圖上有寫。']);
+      if (pool) L.push(XiaRoute.open() ? ['yan', `瑤池在流霞仙島最高的地方。那張${XiaRoute.told() ? '航路圖' : '海圖'}上有寫。`] : ['lian', '瑤池……這個阿蓮真的不知道了。有這樣的地方嗎？']);
       return L;
     }
     const reach = (a) => !!(G.dungeon.reach && G.dungeon.reach[a]);

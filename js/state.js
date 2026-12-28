@@ -251,7 +251,7 @@ const State = {
       story: { seen: {}, done: {}, newTab: {}, news: 0 },
       partner: null, away: {}, left: {},
       // v6：戰鬥藥品、自動補血比例、祕境傳聞、來投宿的傳說人物
-      potions: { salve: 3 }, healAt: 0.5, tactic: 'balanced', mapRumors: {}, visitors: [],
+      potions: { salve: 3 }, healAt: 0.5, tactic: 'balanced', mapRumors: {}, xiaTold: null, visitors: [],
     };
     START_RECIPES.forEach(id => g.recipes[id] = { mastery: 0, cooked: 0 });
     State.addCompanion(g, 'player');
@@ -388,6 +388,7 @@ const State = {
       if (s && s.i === i && s.t !== 'visit') { if (s.c < n) s.c = 0; s.t = 'visit'; }
     }
     if (g.dungeon.flags.mineRats === undefined) g.dungeon.flags.mineRats = g.dungeon.reach.quarry ? 0 : 1;   // 礦坑第一場的老鼠：去過的舊存檔不再出現
+    if (g.xiaTold === undefined) g.xiaTold = g.mapRumors && g.mapRumors.r_xia ? g.day : null;   // 流霞仙島：以前的版本一加入就說了，已經聽過的照舊去得了（isle.js 的 XiaRoute）
     State.syncRooms(g);
     return g;
   },

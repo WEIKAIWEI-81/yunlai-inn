@@ -951,7 +951,7 @@ After171.addAll((N, C) => ({
             ['shenyan', '每個名字下面都畫了一道，旁邊兩個字，「未歸」。'],
             ['narr', '你湊過去看。有的名字底下不只一道，一道疊著一道，竹片都快刻穿了。'],
             ['shenyan', '每天晚上點一次。點了多少年，我算不出來。'],
-            ['shenyan', '沒人應過他。也沒人去跟他說一聲，那三十七個人不會回來了。'],
+            ['shenyan', '沒人應過他。他到現在還不知道，那三十七個人不會回來了。'],
             ['shenyan', '守墓的老伯託人捎了話。盔甲還散在地上，夜裡的腳步聲沒停。'],
             ['player', '墓園深處那些沒有碑的墳……'],
             ['shenyan', '就是他們。人早就在那裡。墳上沒有名字，他對不上。'],
@@ -1366,7 +1366,7 @@ After171.addAll((N, C) => ({
           [N.g3_chuanniang, '哎，是我吵到先生彈琴了。這個調子我從小唱到大，一聽見嘴巴自己就動了。'],
           ['guqu', '從小就唱？這首曲子，外面應該沒有人會的。'],
           [N.g3_chuanniang, '怎麼會沒人會？我們船上人家個個都會，哄小孩睡覺用的。'],
-          [N.g3_chuanniang, '我奶奶說，早先是從京城的護城河上傳下來的。多早她也說不清。'],
+          [N.g3_chuanniang, '我奶奶說，早先是從京城的護城河上傳下來的。多早她也不知道。'],
           ['narr', '顧曲的手還按在弦上，弦都陷進指腹裡了。'],
           [N.g3_chuanniang, '我的船等上游的貨，要在碼頭停十來天。先生想聽整首，晚上到船上來，我唱給{你}聽。'],
         ] },
@@ -3460,11 +3460,11 @@ if (typeof window !== 'undefined') window.Spoon179 = Spoon179;
 //  ・第一位照舊加入。第二位一上門就起衝突（多周目在祕境遇到的，先住進客房，隔天早上），兩人說明理由，玩家選一位留下，另一位離開。
 //    第二位還不能加入（客棧等級、名聲不夠）、或在客棧的那位剛好外出：先當客人住下，等可以了的那天早上
 //  ・沒留下的回原本的地方。加入過的話，等級、好感收在 s.bag，跟著通關紀錄走；身上的兵器護具留在倉庫。戀人不會被請走
-//  ・流霞仙島的位置，瑤光、劍無歸不管誰先加入都會說（isle.js 的 xiaRoute），仙島和主線的「瑤池」都去得了
+//  ・流霞仙島的航路：留下來的那位在另一位離開以後說（isle.js 的 XiaRoute）
 //  ・兩邊自己的事都做完（可以分在不同輪，Bond46 記著），隔天打烊後演「請回來」，再過兩天演和好那一場，離開的那位當輪回來
 //  ・和好以後記在通關紀錄（carry.pair184 → G.pairOK184），之後每一輪兩位都照舊直接加入，另外演一小段兩人重逢
 //  ・舊存檔兩位都已經在客棧的，這一輪不動
-//  存檔：G.pair184 = { star: {...}, gate: {...} }，每組 { clash 起衝突那天, keep 留下的人, out 離開的人, bag 離開時的樣子, sk 學會的招式, nd 兩邊的事都做完那天, inv 請回來那天, made 和好那天 }
+//  存檔：G.pair184 = { star: {...}, gate: {...} }，每組 { clash 起衝突那天, keep 留下的人, out 離開的人, outDay 離開那天, bag 離開時的樣子, sk 學會的招式, nd 兩邊的事都做完那天, inv 請回來那天, made 和好那天 }
 //  演出表在 ui-06 的 PLAY140（找 pair_）；地宮大門的背景在 art-08（mech_gate、mech_gate2）
 const PAIR184 = { star: ['yan', 'yaoguang'], gate: ['xiefu', 'lubu'] };
 const Pair184 = {
@@ -3543,6 +3543,7 @@ const Pair184 = {
     G.visitors = (G.visitors || []).filter(v => v.id !== id);
     Legends.leaveRoom(id);
     s.out = id;
+    s.outDay = G.day;
   },
   // 讓某一位加入，回傳加入時的台詞
   join(id) {
@@ -3974,9 +3975,8 @@ for (const k of Object.keys(PAIR184)) {
   );
 }
 
-// 劍無歸已經在客棧、還沒有人說過流霞仙島（舊存檔、多周目直接加入的）：找一天早上說
-STORY_DAYS.push({ id: 'v184_xia', cond: () => !!G.companions.yan && State.available('yan') && Story.joinAfter('yan') && !G.companions.yaoguang && !Secrets.heard('r_xia'),
-  lines: () => XIA_YAN_LINES.map(l => [...l]), now: () => Secrets.hear('r_xia') });
+// 流霞仙島的航路（作者 2026-12-28）：兩隻頭目都打倒、另一位離開以後過兩天，留下來的那位說出來（條件和台詞在 isle.js 的 XiaRoute）
+STORY_DAYS.push({ id: 'v184_xia', cond: () => XiaRoute.due(), lines: () => XiaRoute.lines(), now: () => XiaRoute.tell() });
 
 // 支線（第二輪起）：起衝突以後才出現
 QUESTS.push(

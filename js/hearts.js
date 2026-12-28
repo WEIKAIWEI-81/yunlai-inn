@@ -162,7 +162,7 @@ QUESTS.push(
     started: () => Hearts.st('yan').start != null,
     steps: [
       { text: '聽劍無歸說起三百年前的茶約', done: () => Hearts.st('yan').start != null },
-      { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), hint: '劍無歸知道流霞仙島怎麼走；他要同行' },
+      { text: '帶劍無歸到流霞仙島「蟠桃仙林」，找到雲頂老茶樹', done: () => Hearts.f('yanTeaLeaf'), get hint() { return XiaRoute.open() ? '劍無歸要同行' : '還沒找到去流霞仙島的路；劍無歸要同行'; } },
       { text: '帶劍無歸到孤峰劍冢「劍心崖」，斬斷他的心魔', done: () => Hearts.f('yanDemon'), hint: '劍無歸要同行。劍心魔 Lv108，每回合連擊兩次' },
       { text: '在下雪的早上泡一壺「歸來茶」', done: () => Hearts.f('yanTeaDone'), hint: '十月起的雪天早上（十二月起不看天氣）' },
       { text: '和劍無歸的交情夠深', done: () => !!G.companions.yan && G.companions.yan.aff >= 100, hint: '聊天、送他愛吃的（醇、清）' },
@@ -173,7 +173,7 @@ QUESTS.push(
     steps: [
       { text: '聽瑤光說起天上的規矩', done: () => Hearts.st('yaoguang').start != null },
       { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次同行，點亮一盞' },
-      { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), hint: '七盞星燈都亮了之後，瑤光要同行' },
+      { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), get hint() { return `七盞星燈都亮了之後，瑤光要同行${XiaRoute.open() ? '' : '；還沒找到去流霞仙島的路'}`; } },
       { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 205，比十二月的踢館還強）；輸了五天後會再來' },
       { text: '和瑤光的交情夠深', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 100, hint: '聊天、送她愛吃的（甜、清）' },
     ] },

@@ -1556,6 +1556,7 @@ const I38 = {
   def('sec:mapStar', (P) => { sheet(P); P.l(6.4, 15, 10, 9.6, 'z', 0.7, true).l(10, 9.6, 15, 12.4, 'z', 0.7, true).l(15, 12.4, 17.6, 7.4, 'z', 0.7, true); P.d(5.6, 14.4, 'y', 1.6, 1.6).d(9.4, 8.8, 'y', 1.6, 1.6).d(14.4, 11.6, 'y', 1.6, 1.6).d(17, 6.6, 'y', 1.6, 1.6); }, ['#2a3a78']);
   def('sec:mapHulao', (P) => { sheet(P); P.r(7.6, 9, 8.8, 7.4, 'n', true); P.d(10.6, 12, 'k', 2.8, 4.4); P.l(6.6, 8.6, 17.4, 8.6, 'e', 1.4, true); }, ['#e0c890', null, '#c03028']);
   def('sec:mapIsle', (P) => { sheet(P); P.l(5, 15.6, 7.6, 14, 'u', 1, true).l(7.6, 14, 10, 15.6, 'u', 1, true).l(10, 15.6, 12.6, 14, 'u', 1, true); P.e(15.4, 10, 3.6, 2.2, 'g', true); P.d(14.6, 7, 'n', 1.4, 2); }, ['#d8bc88']);
+  def('sec:mapXia', (P) => { sheet(P); P.l(5, 15.6, 7.6, 14, 'u', 1, true).l(7.6, 14, 10, 15.6, 'u', 1, true); P.e(15, 11, 3.6, 2.4, 'g', true); P.e(15, 8, 2.4, 1.6, 'e', true); }, ['#e8c0a8', null, '#e07a90']);
   def('sec:mechCore', (P) => { P.r(10.4, 1.6, 3.2, 4, 'a').r(10.4, 18.4, 3.2, 4, 'a').r(1.6, 10.4, 4, 3.2, 'a').r(18.4, 10.4, 4, 3.2, 'a'); P.l(5, 5, 19, 19, 'a', 3).l(19, 5, 5, 19, 'a', 3); P.e(12, 12, 7.4, 7.4, 'a'); P.e(12, 12, 3.8, 3.8, 'e', true).d(11, 11, 'z', 1.5, 1.5); }, ['#b88a48', null, '#5ae0f0'], glint([[14, 2]], false));
   def('sec:swordRelic', T('broken'), ['#c8d0dc', '#8a6a48', '#e0e8f0']);
   def('sec:starStone', T('crystal'), ['#8ab0f0', '#e0ecff', '#fff4a0'], glint([[1, 3], [14, 2], [13, 13]], true, '#ffffff'));
@@ -1789,7 +1790,7 @@ if (typeof window !== 'undefined') Boot.onLoad(function () {
   rule('.sec-items .ex-chip', (el) => {
     const t = txt(el);
     if (t.includes('藏寶圖')) { dropLead(el); pre(el, H('tmap38', 16, 'in38')); return; }
-    if (!I38._sec) { I38._sec = {}; for (const [f, n] of [['mapMech', '偃師機關圖'], ['mapSword', '劍冢殘圖'], ['mapStar', '星圖'], ['mapHulao', '虎牢關圖'], ['mapIsle', '舊海圖'], ['mechCore', '偃甲心核'], ['swordRelic', '無名斷劍'], ['starStone', '瑤光星石'], ['halberd', '方天畫戟']]) I38._sec[n] = 'sec:' + f; }
+    if (!I38._sec) { I38._sec = {}; for (const [f, n] of [['mapMech', '偃師機關圖'], ['mapSword', '劍冢殘圖'], ['mapStar', '星圖'], ['mapHulao', '虎牢關圖'], ['mapIsle', '舊海圖'], ['mapXia', '流霞海圖'], ['mechCore', '偃甲心核'], ['swordRelic', '無名斷劍'], ['starStone', '瑤光星石'], ['halberd', '方天畫戟']]) I38._sec[n] = 'sec:' + f; }
     if (I38._sec[t]) pre(el, H(I38._sec[t], 16, 'in38'));
   });
   rule('.ex-add small', (el) => { if (txt(el) === '定身') pre(el, H('st:stun', 14, 'in38')); });

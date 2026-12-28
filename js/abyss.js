@@ -78,7 +78,7 @@ NG_RUMORS.push('r_guixu', 'r_jing');
 GenderText.add(MAP_RUMORS);
 SECRETS.area.guixu = { rumor: 'r_guixu', ng: true, conds: [{ text: '取得「海眼羅盤」（派夥伴到「蓬萊外島」採集）', ok: () => !!G.dungeon.flags.mapGuixu }, { text: '名聲 2600', ok: () => G.rep >= 2600 }] };
 SECRETS.area.jing = { rumor: 'r_jing', ng: true, conds: [{ text: '時光碎片 3 片（支線「輪迴客」）', ok: () => typeof ER !== 'undefined' && ER.shards() >= 3 }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] };
-LOC_MAPS.isle = { rumor: 'r_guixu', flag: 'mapGuixu', name: '海眼羅盤' };
+LOC_MAPS.isle = [...(LOC_MAPS.isle || []), { rumor: 'r_guixu', flag: 'mapGuixu', name: '海眼羅盤' }];
 (function () {
   const it0 = Layers.below('Secrets.items', 'abyss', Secrets);
   Layers.add('Secrets.items', 'abyss', function () { const out = it0.call(Secrets); if (G.dungeon.flags.mapGuixu) out.push('海眼羅盤'); if (G.dungeon.flags.guixuLamp) out.push('長明燈芯'); if (G.dungeon.flags.mirrorHalf) out.push('半面古鏡'); return out; }, Secrets);

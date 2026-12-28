@@ -1,6 +1,6 @@
 // 用途：流霞仙島的採集地、仙材與夜探地圖
 // ============================================================
-//  v9：流霞仙島 — 瑤光或劍無歸加入後開放的白天採集地與夜間探索地圖
+//  v9：流霞仙島 — 白天採集地與夜間探索地圖（怎麼開放見下面的 XiaRoute）
 //  島上的六種仙材人間買不到（行商也不賣），只能在島上找。
 //  （載入順序：… → legends → … → flip → isle → …）
 // ============================================================
@@ -34,39 +34,92 @@ Object.assign(ICON_DEFS, {
   R('xiafeast',      '流霞仙宴',   '仙膳', '湯羹', { xiapeach: 1, cloudtea: 1, dragonshrimp: 1, jadeshroom: 1 }, 680, 70, ['甜', '鮮', '補', '清'], 5, '#ffc8a8'),
 ].forEach(r => { RECIPES.push(r); RECIPE[r.id] = r; });
 
-// ---------------- 解鎖：瑤光或劍無歸加入時說起仙島 ----------------
-// v184（作者 2026-12-22）：劍無歸和瑤光同一輪只能留一位，先加入的那一位都會說出仙島在哪裡
-const xiaRoute = () => !!(G.companions.yaoguang || G.companions.yan);
-MAP_RUMORS.r_xia = { month: 1, src: ['story'], text: '東海外面有一座「流霞仙島」，晚霞四季不散，島上長著人間沒有的蟠桃、仙茶與仙蝦。瑤光在天上看過它，劍無歸看過別人畫的航路，有他們指路就找得到。' };
-SECRETS.area.xia = { rumor: 'r_xia', conds: [{ text: '有人說出航路', ok: xiaRoute }] };
-SECRETS.loc.xia = { rumor: 'r_xia', conds: [{ text: '有人說出航路', ok: xiaRoute }] };
+// ---------------- 解鎖：流霞仙島的航路 ----------------
+// 作者 2026-12-28（改掉 v184 的「誰先加入就由誰說」）：
+//  ・天狼星獸、無名劍魄都打倒了，瑤光或劍無歸留在客棧、另一位已經離開：最後一件事發生的那天起過兩天，早上由留下來的那位說出航路
+//  ・和好以後（story-11 的 Pair184）兩位都留在客棧、沒有人離開的周目：從兩位都到齊那天算起，一樣過兩天，兩個人一起畫
+//  ・沒有人說的話，十一月起住客、夜市會講傳聞，再派人去蓬萊外島帶回「流霞海圖」（旗標 mapXia，LOC_MAPS.isle）才去得了
+//  早上那一場登記在 story-11（v184_xia），走位在 ui-06 的 PLAY140（找 v184_xia）
+//  存檔：G.xiaTold 說出航路的那天（null＝還沒說）；以前的版本已經聽過的，讀檔時當成說過了（state.js）
+const XiaRoute = {
+  BOSS: ['skywolf', 'swordsoul'], WAIT: 2,
+  told() { return G.xiaTold != null; },
+  open() { return XiaRoute.told() || !!G.dungeon.flags.mapXia; },
+  // 由誰說：另一位離開了，就是留下來的那位；和好以後兩位都在，就兩個人一起；都不符合回傳空的
+  who() {
+    const s = Pair184.S('star'), c = G.companions;
+    if (s.out && !c[s.out] && s.keep && c[s.keep]) return [s.keep];
+    return Pair184.made('star') && PAIR184.star.every(id => c[id]) ? [...PAIR184.star] : [];
+  },
+  // 條件到齊的那天；還沒到齊回傳 null
+  since() {
+    const who = XiaRoute.who(), f = G.dungeon.flags, s = Pair184.S('star');
+    if (!who.length || !XiaRoute.BOSS.every(k => Story.boss(k))) return null;
+    const left = Number.isFinite(s.outDay) ? s.outDay : s.clash;
+    const days = [...XiaRoute.BOSS.map(k => f[k + 'Day']), ...(who.length === 1 ? [left] : who.map(id => G.companions[id].joinedDay))];
+    return Math.max(0, ...days.filter(Number.isFinite));
+  },
+  due() { const d = XiaRoute.since(); return d != null && !XiaRoute.open() && G.day >= d + XiaRoute.WAIT && XiaRoute.who().every(id => State.available(id)); },
+  tell() { G.xiaTold = G.day; Secrets.hear('r_xia'); },
+  // 說出航路的那一場
+  lines() {
+    const who = XiaRoute.who(), heard = Secrets.heard('r_xia');
+    const nail = !!Story.f('svFour') && !Story.boss('xiadragon');   // 石柱背面的名字看過了、瑤池那根還沒插緊
+    const far = ['player', heard ? '流霞仙島，客人也提過。可沒有人知道該怎麼去。' : '流霞仙島？那要怎麼去？'];
+    const pool = nail ? [['yaoguang', '島最高的地方還有一座瑤池，離天最近。'], ['player', '瑤池？有一根鎮脈釘就叫這個名字。']] : [];
+    const end = ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'];
+    if (who.length > 1) return [
+      ['narr', '一大早，瑤光趴在窗邊的桌上畫畫，旁邊揉掉了好幾張紙。劍無歸坐在對面喝茶。'],
+      ['player', '在畫什麼？'],
+      ['yaoguang', '流霞仙島！在東海外面，晚霞到了半夜都不散，桃子會發光，連蝦子都長著金色的鬍鬚喔。'],
+      ...pool,
+      ['yaoguang', '可是我只從天上看過它。從海上該怎麼走，我畫不出來。'],
+      ['yan', '筆給我。以前有人把航路畫給我看過。'],
+      ['narr', '劍無歸從東海的岸邊畫起，快到島邊的時候停了下來。'],
+      ['yan', '最後一段想不起來了。'],
+      ['yaoguang', '這一段我會！從天上看得最清楚，繞過這塊大石頭就到了！'],
+      end,
+    ];
+    if (who[0] === 'yan') return [
+      ['narr', '一大早，有人從摘星台捎來一張紙條，是瑤光給劍無歸的。'],
+      ['narr', `紙上畫著一片海，海中間有一座小島${nail ? '，島頂畫了一個池子，寫著「瑤池」' : ''}。旁邊還有一行字：「從這裡看得到流霞仙島，晚霞好漂亮！」`],
+      ...(nail ? [['player', '瑤池？有一根鎮脈釘就叫這個名字。']] : []),
+      far,
+      ['yan', '在東海外面，山頂上長著雲頂茶。'],
+      ['yan', Hearts.st('yan').start != null ? '約我喝茶的那個人，把航路畫給我看過。最後一段，我一直想不起來。' : '以前有人把航路畫給我看過。最後一段，我一直想不起來。'],
+      ['yan', '她畫的這張，正好是最後那一段。'],
+      ['player', '那現在找得到路了？'],
+      ['yan', '找得到。拿紙筆來。'],
+      end,
+    ];
+    return [
+      ['narr', '一大早，瑤光趴在窗邊的桌上畫畫，旁邊揉掉了好幾張紙。'],
+      ['player', '在畫什麼？'],
+      ['yaoguang', '畫一座島！孤峰上的那個人那麼愛喝茶，我就想到它了。島上的茶葉長在雲裡，他一定沒有喝過。'],
+      ['yaoguang', '它在東海外面，叫流霞仙島。晚霞到了半夜都不散，桃子會發光，連蝦子都長著金色的鬍鬚喔。'],
+      ...pool,
+      far,
+      ['yaoguang', '我以前都從天上往下看，換成從海上走，想了好幾個晚上才想通。你看，這條彎彎的線就是航路！'],
+      ['yaoguang', '{P}，我們找一天一起去，好不好？'],
+      end,
+    ];
+  },
+};
+if (typeof window !== 'undefined') window.XiaRoute = XiaRoute;
+MAP_RUMORS.r_xia = { month: 11, src: ['lodger', 'market'], get text() {
+  return '東海外面有一座「流霞仙島」，晚霞四季不散，島上長著人間沒有的蟠桃、仙茶與仙蝦，最高的地方還有一座瑤池。'
+    + (XiaRoute.told() ? '航路已經畫在紙上，照著走就到得了。' : '沒有海圖的船，繞上幾天也靠不了岸。聽說在「蓬萊外島」附近打魚的人，手上有一張「流霞海圖」。');
+} };
+{
+  const conds = [{ text: '取得「流霞海圖」（派夥伴到「蓬萊外島」採集）', ok: () => XiaRoute.open() }];
+  SECRETS.area.xia = { rumor: 'r_xia', conds };
+  SECRETS.loc.xia = { rumor: 'r_xia', conds };
+}
+LOC_MAPS.isle = [...(LOC_MAPS.isle || []), { rumor: 'r_xia', flag: 'mapXia', name: '流霞海圖', skip: () => XiaRoute.told() }];
 LOCATIONS.push({ id: 'xia', name: '流霞仙島', days: 4, req: 70, month: 1, secret: true,
   desc: '東海外面的一座仙島，晚霞四季不散。島上的蟠桃、仙茶、仙蝦，人間一樣也買不到。',
   loot: [['xiapeach', 1, 2, 0.45], ['cloudtea', 1, 2, 0.45], ['dragonshrimp', 1, 2, 0.4], ['xiaegg', 1, 2, 0.35], ['moondew', 1, 1, 0.3], ['jadeshroom', 1, 1, 0.15]],
   tools: ['jadesteamer', 'dustpearl', 'spiritsoil', 'jadefan', 'cloudboots'], toolChance: 0.15 });
-const XIA_JOIN_LINES = [
-  ['yaoguang', '對了，{P}。東海外面有座小島，我在天上的時候，最愛看它。'],
-  ['yaoguang', '那裡的晚霞到了半夜都不散。桃子會發光，茶葉長在雲裡，連蝦子都長著金色的鬍鬚喔。'],
-  ['yaoguang', '航路我還記得。下次……我們一起去，好不好？'],
-  ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
-];
-// 劍無歸說的：航路是三百年前那位故人畫給他看的，茶約（hearts.js）之前不說是誰
-const XIA_YAN_LINES = [
-  ['yan', '你們店裡的茶不差。最好的不在這裡。'],
-  ['yan', '東海外面有一座流霞仙島，山頂上長著雲頂茶。以前有人畫過航路給我看，我沒去。'],
-  ['player', '那麼久以前的事，你還記得怎麼走？'],
-  ['yan', '記得。拿紙筆來。'],
-  ['narr', '（新的採集地與探索地圖「流霞仙島」開放了）'],
-];
-(function () {
-  const base = Layers.below('Legends.talk', 'isle', Legends);
-  Layers.add('Legends.talk', 'isle', function (id) {
-    const had = !!G.companions[id];
-    const L = base.call(Legends, id);
-    if (!had && G.companions[id] && (id === 'yaoguang' || (id === 'yan' && !Secrets.heard('r_xia')))) { Secrets.hear('r_xia'); L.push(...(id === 'yan' ? XIA_YAN_LINES : XIA_JOIN_LINES).map(l => [...l])); }
-    return L;
-  }, Legends);
-})();
 // 行商不賣仙材、寶箱也開不出仙材
 (function () {
   const base = Layers.below('State.rareIds', 'isle', State);
