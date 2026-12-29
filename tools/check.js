@@ -14,7 +14,7 @@
 //   7. 合併檔的每一段都有「// ===== [段名] 用途 =====」標題；獨立的檔案第一行是「// 用途：」
 //   8. index.html 的 ?v=、window.BUILD、version.json 三個版本號一致
 //   9. 劇情曲的關鍵句（js/audio-03.js 的 StoryBgm.TURN 和 T）都還在劇情裡，而且同一句沒有寫兩次。改台詞忘了改這裡，那一場就不會換歌
-//  10. 劇情 CG 的關鍵句（js/ui-07.js 的 Cg233.T：at、to、cue）都還在劇情裡，at 不能有兩場都寫到；img/cg/ 裡有那張圖。改台詞忘了改這裡，那一場就不會換圖
+//  10. 劇情 CG 的關鍵句（js/ui-07.js、js/ui-08.js 的 Cg233.T：at、to、cue、need）都還在劇情裡，at 不能有兩場都寫到；img/cg/ 裡有那張圖。改台詞忘了改這裡，那一場就不會換圖
 const fs = require('fs'), path = require('path'), cp = require('child_process'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const BASE = path.join(__dirname, 'check-baseline.json');
@@ -77,18 +77,22 @@ for (const f of onDisk) {
   if (a < 0 || b < 0) bad.push('js/ui-07.js：找不到 Cg233 的 T，劇情 CG 的關鍵句沒辦法檢查');
   else {
     const T = vm.runInNewContext('({' + s.slice(s.indexOf('  T: {', a), b) + '})', { SUNPO_TEA: [] }).T;
+    // 出遊和七夕的表在 ui-08.js 最後面
+    const u8 = fs.readFileSync(path.join(root, 'js', 'ui-08.js'), 'utf8').replace(/\r/g, ''), c8 = u8.match(/\nObject\.assign\(Cg233\.T, \{\n([\s\S]*?)\n\}\);/);
+    if (c8) Object.assign(T, vm.runInNewContext('({' + c8[1] + '})', { ENDS237: vm.runInNewContext((u8.match(/\nconst ENDS237 = (\[.*\]);/) || [])[1] || '[]') })); else bad.push('js/ui-08.js：找不到出遊、七夕和結局的 Cg233.T');
     const lines = onDisk.filter((f) => !/^(audio|art|ui)-/.test(f)).map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n').split('\n');
-    const n = (w) => lines.reduce((k, l) => k + (l.includes(w) ? 1 : 0), 0);
+    // ^ 開頭的是「從這幾個字開始的那一句」；swap(…) 那幾行是把同一句換個說法，不算另一個地方。臘月初八（laba）和海若上門（meet_haire）本來就有兩種寫法，同一張圖
+    const n = (w, one) => lines.reduce((k, l) => k + (!(one && l.includes('swap(')) && l.includes(w[0] === '^' ? "'" + w.slice(1) : w) ? 1 : 0), 0);
     for (const k in T) {
-      const D = T[k], all = [D.at, ...[].concat(D.to || []), ...(D.cue || []).map((c) => c[0])];
-      for (const w of all) if (!n(w)) bad.push(`劇情 CG「${k}」的關鍵句在劇情裡找不到了：「${w}」。台詞改過的話，js/ui-07.js 的 Cg233.T 也要一起改`);
-      if (n(D.at) > 1 && k !== 'laba') bad.push(`劇情 CG「${k}」的 at 有兩個地方都寫到：「${D.at}」，別的劇情也會跳出這張圖`);
+      const D = T[k], all = [D.at, ...(D.need ? [D.need] : []), ...[].concat(D.to || []), ...(D.cue || []).map((c) => c[0])];
+      for (const w of all) if (!n(w)) bad.push(`劇情 CG「${k}」的關鍵句在劇情裡找不到了：「${w}」。台詞改過的話，${c8 && c8[1].includes('\n  ' + k + ': ') || c8 && c8[1].startsWith('  ' + k + ': ') ? 'js/ui-08.js' : 'js/ui-07.js'} 的 Cg233.T 也要一起改`);
+      if (n(D.at, 1) > 1 && !['laba', 'meet_haire'].includes(k)) bad.push(`劇情 CG「${k}」的 at 有兩個地方都寫到：「${D.at}」，別的劇情也會跳出這張圖`);
       if (!['', '-f', '-m'].some((x) => fs.existsSync(path.join(root, 'img', 'cg', k + x + '.png')))) bad.push(`img/cg/ 裡沒有「${k}」這張圖`);
     }
     // 季節版：寫了 cold 的要有 -w；寫了 sea: 1 的還要有 -s、-u。分男女主角的圖兩張都要（名字-f-w.png、名字-m-w.png）
     const has = (x) => fs.existsSync(path.join(root, 'img', 'cg', x + '.png'));
     const need = (k, tail, what) => { for (const x of has(k + '-f') ? ['-f', '-m'] : ['']) if (!has(k + x + tail)) bad.push(`img/cg/ 裡沒有「${k}」${what}的那張圖（${k}${x}${tail}.png）`); };
-    const art = fs.readFileSync(path.join(root, 'js', 'art-09.js'), 'utf8');
+    const art = ['art-09.js', 'art-10.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace(/\r/g, '')).join('\n');
     for (const m of art.matchAll(/^  CG\.(\w+)\.cold = /gm)) need(m[1], '-w', '冬天');
     for (const m of art.matchAll(/^  CG\.(\w+) = \{(?:(?!^  CG\.)[\s\S])*?^    sea: 1,/gm)) { need(m[1], '-s', '春天'); need(m[1], '-u', '夏天'); need(m[1], '-w', '冬天'); }
   }

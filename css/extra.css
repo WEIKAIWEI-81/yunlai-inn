@@ -4594,6 +4594,7 @@ body.ops-m .sj217 ~ :is(h3, .quest, .q-done183) { scroll-margin-top: calc(var(--
 
 /* ===== [v233cg] 劇情 CG：蓋在遊戲畫面上的那一張（ui-07.js 的 Cg233） ===== */
 #cg233 { position: absolute; z-index: 6; display: none; pointer-events: none; image-rendering: pixelated; }
+body.cg233on #scene30 .cap { opacity: 0; }
 body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的時候畫面不壓暗 */
 
 /* —— [v234forge] 冶煉：三類專長、熟練、做工，和「一錘一錘打」的畫面（inn-06 的 Hand234：桿子左右走，敲在目標圈裡） —— */

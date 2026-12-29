@@ -1982,7 +1982,7 @@ for (let j = 0; j < 13; j++) { const e = [6, 7, 7, 8, 8, 8, 8, 7, 7, 6, 6, 5, 5]
     ['cottage', '收鏢的人家', cottage], ['rock_road', '山路', rockRoad], ['glade', '後山的林間空地', glade], ['lava', '熔岩深淵', (g) => drawFar(g)], ['sword_cliff', '劍心崖', dungeon('j3')],
     ['mech_gate', '偃師地宮的大門', mechGate(false)], ['mech_gate2', '偃師地宮的大門', mechGate(true)],
   ];
-  for (const [id, name, fn] of ADD) { Village141.paint(id, name, fn); Stage140.MAP[id] = 1; }
+  for (const [id, name, fn] of ADD) { Village141.paint(id, name, fn); Stage140.MAP[id] = id === 'arch_bridge' ? { deck: true } : 1; }   // v236：站在橋面上的，走出去也沿著橋面
   // v201：望更樓木架上的小鐘。鍾晚下來客棧的時候沒有帶走，陪她回去那一夜，她爬上去取下來（手上拿出小鐘）以後就不見了
   let took = null;
   Village141.live.tianque = { back(g, t) {

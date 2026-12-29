@@ -2691,11 +2691,12 @@ if (typeof Life32 !== 'undefined' && Life32.ACTS) Life32.ACTS.mend = {
   },
 };
 
-// ===== [v233cgfx] 劇情 CG 的動態特效：33 段各自的光、火、熱氣、水、雪、鏡子裡的人影 =====
+// ===== [v233cgfx] 劇情 CG 的動態特效：引擎和零件，加上初次相遇、主線、支線、專屬事件 31 段的光、火、熱氣、水、雪、鏡子裡的人影 =====
 // 用途：作者 2026-12-28「把試播過的 33 段放進遊戲」。圖在 img/cg/（320×180 的像素圖），特效也一格一格畫，用同樣的網點，不用平滑的光
 //  ・每張圖寫在 CG 裡：prep 先把圖分好（尾巴、天空、月亮、燈籠……），draw 每秒畫 12 張；sex: 1 是男女主角各一張
 //  ・特效零件：glow 一圈光、flame 狐火、wick 燈火、steam 熱氣、ripple 讓畫好的熱氣和旗子晃、leaves 落葉松針、motes 光裡的灰塵、fog 霧、wave 草浪水光、tears 眼淚、twinkle 星星、tint 整片變亮
-//  ・cold：冬天多一張雪景（檔名接 -w），在戶外或看得到門外的 17 組都有，由 Cg233 看季節換；sea: 1 是四季各一張（-s 春、-u 夏、秋天是原本那張、-w 冬），現在只有艾山
+//  ・cold：冬天多一張雪景（檔名接 -w），在戶外或看得到門外的 17 組都有，由 Cg233 看季節換；sea: 1 是四季各一張（-s 春、-u 夏、秋天是原本那張、-w 冬），有艾山、蘇嵐、海老大
+//  ・蘇嵐、海老大、戀人出遊（out_）、七夕（qx_）的特效在 art-10.js 的 [v236cgfx]，用這裡的零件（CGFX.parts）
 //  ・劇情演到某一句時給一個記號（S.cue.名稱 = 開始的時間），特效照著變。哪一句給哪個記號寫在 ui-07.js 的 Cg233.T
 const CGFX = (() => {
   const W = 320, H = 180, N = W * H, FPS = 12;
@@ -2830,15 +2831,6 @@ const CGFX = (() => {
       if (S.cold) winter(o, t, S); else leaves(o, t, { x: 214, y: 30, w: 40, h: 30, fall: 70, n: 2, sec: 9, drift: 8, c: [[86, 122, 74], [104, 138, 80]] });
       for (let k = 0; k < 3; k++) { const v = mod(t * 0.5 + k * 0.33, 1); if (v < 0.5) for (const d of [-1, 1]) dot(o, 238 + d * v * 18, 139, [150, 176, 190], 0.7 * (1 - v * 2)); }   // 水桶裡的水紋
       const d = on('dawn'); if (d >= 0) { const a = ease(d / 4); tint(o, S.sky, [46, 26, 6], a * 0.9); tint(o, S.wall, [24, 15, 4], a * 0.8); } } };
-
-  // 山門外：松針一根一根落，山谷的霧慢慢走；聽到早課的吆喝聲，一群鳥飛過去
-  CG.qing = {
-    sex: 1,
-    prep(S) { S.val = maskOf(S.base, (x, y, r, g, b, l) => x < 172 && y > 56 && y < 112 && b > r - 4 && l > 92 && !(x > 60 && x < 116)); S.sun = maskOf(S.base, (x, y, r, g, b, l) => y > 98 && l > 128 && r > b + 18 && !(x > 60 && x < 118)); S.sky = maskOf(S.base, (x, y, r, g, b, l) => y < 80 && l > 176); },
-    draw(S, t, o) { o.set(S.base); const on = onC(S, t);
-      fog(o, t, 56, 112, 0.95, 3.2, 1, S.val, [222, 232, 224]); wave(o, t, S.sun, 98, 180, [16, 13, 4], 0.05, 0.07, 0.55, 0.6);
-      if (S.cold) winter(o, t, S); else { leaves(o, t, { needle: 1, x: 4, y: 10, w: 100, h: 34, fall: 130, n: 6, sec: 8, drift: 14, c: [[126, 104, 60], [96, 116, 74], [150, 120, 66]] }); leaves(o, t, { needle: 1, x: 236, y: 12, w: 66, h: 30, fall: 96, n: 4, sec: 8, drift: -10, c: [[126, 104, 60], [96, 116, 74]] }, 20); }
-      const b = on('bird'); if (b >= 0 && b < 7) for (let k = 0; k < 6; k++) { const u = b - 0.3 - k * 0.22; if (u < 0) continue; const x = 262 - u * (34 + hs(k, 8) * 8) - k * 3, y = 34 - Math.sin(Math.min(1, u / 2) * 1.57) * (18 + hs(k, 9) * 10) + hs(k, 7) * 8, f = Math.floor(t * 8 + k) % 2; if (x < 0) continue; const c = [52, 60, 66]; if (f) { dot(o, x - 2, y - 1, c); dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x + 2, y - 1, c); } else { dot(o, x - 1, y, c); dot(o, x, y, c); dot(o, x + 1, y, c); dot(o, x - 2, y + 1, c); dot(o, x + 2, y + 1, c); } } } };
 
   // 傍晚的門口：粥鍋和碗的熱氣、灶裡的炭火、燈籠
   CG.mo = {
@@ -3125,33 +3117,6 @@ const CGFX = (() => {
       wave(o, t, S.wat, 109, 180, [12, 18, 26], 0.05, 0.62, 1.1, 0.66); glow(o, 231, 45, 22, [66, 44, 14], 0.22 + 0.26 * wob(t * 0.6, 3), null); if (a) glow(o, 207, 41, 24 + (c < 2 ? (2 - c) * 6 : 0), [74, 50, 16], a * (0.26 + 0.28 * wob(t * 0.6, 8) + (c < 1.8 ? (1.8 - c) * 0.4 : 0)), null);
       twinkle(o, t, S.st); if (S.cold) winter(o, t, S); } };
 
-  // 七塊木牌：水鳥拍著翅膀飛走，河面慢慢靜下來；蘆葦晃，水面有光，眼淚
-  CG.hailao = {
-    FRONT: [[150, 82], [159, 85], [165, 91], [169, 97], [172, 96], [180, 88], [183, 90], [179, 97], [181, 101], [174, 105], [168, 109], [164, 113], [154, 111], [154, 105], [162, 102], [156, 96], [151, 88]],
-    // 每隻鳥：左、上、右、下、身體在第幾列、往右往上飛多快、慢幾秒
-    BIRD: [[207, 8, 246, 51, 38, 26, 20, 0.1], [161, 19, 203, 47, 38, 24, 22, 0.4], [163, 54, 192, 84, 74, 28, 26, 0.2], [244, 38, 272, 58, 42, 22, 15, 0], [201, 56, 229, 73, 68, 20, 18, 0.6], [269, 10, 286, 25, 21, 14, 9, 0.3], [250, 21, 264, 30, 27, 9, 6, 0.8], [282, 31, 297, 39, 36, 9, 6, 1], [140, 42, 159, 51, 47, 11, 9, 0.7], [187, 45, 201, 54, 50, 8, 6, 1.2], [229, 55, 243, 63, 60, 8, 7, 1], [172, 52, 178, 56, 54, 6, 5, 1.4], [193, 63, 199, 67, 65, 6, 5, 1.5], [247, 65, 253, 69, 67, 6, 5, 1.2], [150, 83, 182, 112, 102, 30, 30, 0]],
-    prep(S) { const P = S.base, B = this.BIRD, key = (i) => P[i * 4] * 65536 + P[i * 4 + 1] * 256 + P[i * 4 + 2], inB = (x, y) => B.some((b, k) => k < 14 && x >= b[0] - 1 && x < b[2] + 1 && y >= b[1] - 1 && y < b[3] + 1), row = [];
-      for (let y = 0; y < 90; y++) { const s = new Set(); for (let x = 146; x < 318; x++) { const i = y * W + x; if (!inB(x, y) && lum(P, i) > 150 && (y < 52 || P[i * 4] > P[i * 4 + 2] + 4)) s.add(key(i)); } row.push(s); }
-      S.cl = P.slice(); S.bird = B.map((b, n) => { const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, m = new Uint8Array(w * h); let sky; if (n < 14) { sky = (x, y) => { const k = key(y * W + x); for (let d = -2; d <= 2; d++) if (y + d >= 0 && row[y + d].has(k)) return true; return y > 80 && P[(y * W + x) * 4 + 2] > P[(y * W + x) * 4] + 10 && lum(P, y * W + x) < 200; }; } else sky = (x, y) => { const i = (y * W + x) * 4; return !inP(this.FRONT, x, y) || !(P[i] > P[i + 1] + 28) && (P[i + 1] > P[i + 2] + 22 || (lum(P, y * W + x) < 96) || (P[i] > P[i + 2] + 26)); };
-        const out = new Uint8Array(w * h), q = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((!x || !y || x === w - 1 || y === h - 1) && sky(x0 + x, y0 + y)) { out[y * w + x] = 1; q.push(y * w + x); } for (let k = 0; k < q.length; k++) { const x = q[k] % w, y = (q[k] / w) | 0; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + c; if (X >= 0 && Y >= 0 && X < w && Y < h && !out[Y * w + X] && sky(x0 + X, y0 + Y)) { out[Y * w + X] = 1; q.push(Y * w + X); } } }
-        for (let k = 0; k < w * h; k++) m[k] = out[k] ? 0 : 1; const px = new Uint8Array(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) px[(y * w + x) * 3 + k] = P[((y0 + y) * W + x0 + x) * 4 + k];
-        return { m, px, w, h }; });
-      // 鳥飛走以後露出來的天空、蘆葦：天空有幾階顏色，左右兩邊各看是第幾階，中間用網點接起來
-      const all = new Uint8Array(N), cnt = new Map(); S.bird.forEach((s, n) => { const [x0, y0] = B[n]; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.m[y * s.w + x]) for (let e = -1; e < 2; e++) for (let c = -1; c < 2; c++) all[(y0 + y + e) * W + x0 + x + c] = n === 14 ? 2 : 1; });
-      for (let y = 0; y < 76; y++) for (let x = 146; x < 318; x++) { const i = y * W + x; if (!all[i] && lum(P, i) > 185 && (y < 52 || P[i * 4] > P[i * 4 + 2] + 4)) { const k = key(i), v = cnt.get(k) || [0, 0]; v[0]++; v[1] += y; cnt.set(k, v); } }
-      const G = [...cnt].filter(([, v]) => v[0] > 150).sort((p, q) => p[1][1] / p[1][0] - q[1][1] / q[1][0]).map(([k]) => k), gi = new Map(G.map((k, n) => [k, n]));
-      const side = (x, y, d) => { let s = 0, n = 0; for (let k = 0; k < 60 && n < 8; k++, x += d) { if (x < 124 || x >= W) break; const i = y * W + x, g = all[i] ? undefined : gi.get(key(i)); if (g !== undefined) { s += g; n++; } } return n > 2 ? s / n : -1; };
-      for (let y = 0; y < 84; y++) for (let x = 124; x < W - 1; x++) { const i = y * W + x; if (all[i] !== 1) continue; let e = x; while (all[y * W + e] === 1) e++; const L = side(x - 1, y, -1), R = side(e, y, 1); for (let c = x; c < e; c++) { const j = y * W + c, u = (c - x + 1) / (e - x + 1), v = L < 0 ? R : R < 0 ? L : L + (R - L) * u; if (v >= 0 && y < 80) { const k = G[Math.min(G.length - 1, Math.floor(v + bay(c, y)))]; S.cl[j * 4] = k >> 16; S.cl[j * 4 + 1] = (k >> 8) & 255; S.cl[j * 4 + 2] = k & 255; } else { let q = e; while (q < 240 && !(P[(y * W + q) * 4 + 2] > P[(y * W + q) * 4] + 6)) q++; for (let k = 0; k < 3; k++) S.cl[j * 4 + k] = P[(y * W + q + ((c * 3) & 3)) * 4 + k]; } } x = e; }
-      for (let i = 0; i < N; i++) if (all[i] === 2) { const x = i % W, y = (i / W) | 0, j = y * W + 139 + mod(x - 151 + (y >> 3) * 5, 12); for (let k = 0; k < 3; k++) S.cl[i * 4 + k] = P[j * 4 + k]; }
-      S.wat = maskOf(P, (x, y, r, g, b, l) => x > 200 && y > 90 && y < 150 && l > 128 && !(r > g + 26)); S.reed = maskOf(P, (x, y, r, g, b) => (x < 58 && y > 36 && y < 108) || (x > 140 && x < 212 && y > 60 && y < 126)); },
-    draw(S, t, o) { const C = S.cl; o.set(C); const c = onC(S, t)('birds'), g = 0.5 + 0.5 * Math.sin(t * 0.5);
-      const sway = (x0, x1, y0, y1, ph) => { for (let y = y0; y < y1; y++) { const d = Math.round(Math.sin(t * 1.2 + y * 0.05 + ph) * (0.6 + g) * Math.pow((y1 - y) / (y1 - y0), 1.3) * 1.6); if (d) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4, j = (y * W + cl(x - d, x0, x1 - 1)) * 4; o[i] = C[j]; o[i + 1] = C[j + 1]; o[i + 2] = C[j + 2]; } } };
-      sway(0, 42, 34, 106, 0); sway(140, 186, 54, 116, 1.4); wave(o, t, S.wat, 90, 150, [22, 18, 4], 0.09, 0.5, 1.3, 0.6);
-      tears(o, t, [[112, 62, 22, 2.1, 0], [105, 63, 24, 2.6, 1.1]]);
-      const go = c >= 0; this.BIRD.forEach((b, n) => { const s = S.bird[n], [x0, y0, , , by, vx, vy, dl] = b, u = go ? Math.max(0, c - dl) : 0, k = u * u / (u + 1.1), dx = Math.round(k * vx), dy = Math.round(-k * vy + Math.sin(t * 2 + n) * 0.8), far = n > 5 && n < 14, sp = far ? 6 : n === 0 ? 7 : 9, ph = Math.sin(t * sp + n * 1.9), z = go && u > 0 ? (ph > 0.3 ? 1 : ph > -0.3 ? 0.5 : -0.45) : (ph > -0.2 ? 1 : 0.6), bd = by - y0, half = far ? 1 : n ? 4 : 5, up = n === 3 ? -1 : 1; if (x0 + dx > W || y0 + s.h + dy + 8 < 0) return;
-        const at = (x, q) => { const Y = Math.round(bd + q * -up); return Y >= 0 && Y < s.h && s.m[Y * s.w + x] ? Y * s.w + x : -1; };   // q：往翅膀那一邊幾格
-        for (let y = -20; y < s.h + 24; y++) for (let x = 0; x < s.w; x++) { const q = (y - bd) * -up; let j; if (q > half) j = at(x, half + (q - half) / (z > 0 ? z : 0.16)); else { j = at(x, q); if (z < 0 && q < -half) { const w = at(x, half + (-q - half) / -z); if (w >= 0) j = w; } } if (j >= 0) dot(o, x0 + x + dx, y0 + y + dy, [s.px[j * 3], s.px[j * 3 + 1], s.px[j * 3 + 2]]); } }); if (S.cold) winter(o, t, S); } };
-
   // 仙池：水裡的星星、雲海；天璇說完話，水面起波紋，她的倒影晃散
   CG.yaoguang = {
     DIP: [[284, 114], [289, 134], [262, 140], [254, 122], [231, 116], [211, 109]],
@@ -3202,16 +3167,9 @@ const CGFX = (() => {
   CG.jinling.cold = { prep(S) { CG.jinling.prep(S); S.cold = { sec: 11, sift: [[58, 60, 34], [204, 64, 54], [24, 72, 28]], br: [141, 104, 1, 1.8] }; S.ice = iceOf(S, 22, 110, [CG.jinling.GIRL]);
     const G = [[120, 126], [120, 114], [128, 102], [130, 92], [138, 88], [145, 94], [146, 104], [150, 118], [153, 128], [153, 135], [148, 137], [148, 147], [151, 150], [151, 165], [146, 173], [124, 173], [122, 162], [126, 148], [128, 136]]; S.bg = maskOf(S.base, (x, y) => !inP(G, x, y));   // 日頭出來，路和雪地一起亮
     S.road = maskOf(S.base, (x, y, r, g, b, l) => y > 104 && !inP(G, x, y) && ((y > 122 && l > 150 && r > b + 24) || (l > 186 && Math.abs(r - b) < 18 && b >= g - 4))); } };
-  CG.hailao.cold = { prep(S) { CG.hailao.prep(S); S.cold = { sec: 11, sift: [[20, 86, 20], [276, 113, 18], [147, 88, 32]], br: [110, 68, 1, 1.6] }; S.ice = iceOf(S, 24, 100, [[[42, 166], [42, 36], [140, 26], [140, 166]]]);
-    S.wat = maskOf(S.base, (x, y, r, g, b, l) => x > 200 && y > 90 && y < 124 && l > 128 && r < g + 16 && (b < g + 2 || g > r + 22));   // 船上和棧橋上的雪不跟著水閃
-    // 三隻鳥照輪廓修一次，旁邊的蘆葦尖和天空的碎點留在原地，不跟著飛走
-    [[2, [[163.5, 54.5], [166.5, 54.5], [167.5, 57.5], [170.5, 57.5], [171.5, 59.5], [174, 60.5], [176.5, 62.5], [177.5, 65], [178.5, 67.5], [179, 66], [180.5, 63.5], [181.5, 61.5], [182.5, 59.5], [183.5, 57.5], [185.5, 56.5], [188, 56.5], [188, 64], [187, 66], [186, 68.5], [189, 68.5], [191, 70], [191, 72], [188.5, 73], [186, 74], [184.5, 75.5], [184, 77], [181.5, 78], [179.5, 79.5], [179.5, 83], [173.5, 83], [173, 81.2], [168.5, 81.2], [168.5, 78], [169.5, 75.5], [174, 74.8], [172, 71], [170, 68], [168.5, 66], [166.5, 65], [165.5, 61], [163.5, 59]]],
-      [8, [[140.5, 42.5], [143, 42.5], [144, 43.5], [145.5, 42.5], [148.5, 42.5], [149.5, 45.5], [153, 45.5], [153, 46.5], [155, 44.5], [157.5, 46], [158.5, 47.2], [158, 49], [152.5, 49.5], [146.5, 49.7], [147.5, 47], [145.5, 46], [142.5, 45.5], [140.5, 44]]], [14, [[149, 82], [183, 82], [183, 109.5], [149, 109.5]]]].forEach(([n, G]) => { const s = S.bird[n], [x0, y0] = CG.hailao.BIRD[n]; for (let k = 0; k < s.m.length; k++) { const x = x0 + k % s.w, y = y0 + ((k / s.w) | 0), i = (y * W + x) * 4; if (s.m[k] && !inP(G, x, y)) { s.m[k] = 0; for (let e = 0; e < 3; e++) S.cl[i + e] = S.base[i + e]; } } }); } };
   CG.xuan.cold = { prep(S) { CG.xuan.prep(S); S.cold = { sec: 11, sift: [], br: [137, 58, 1, 1.8] }; S.ice = iceOf(S, 26, 78, [CG.xuan.MAN]);
     const G = [[24, 162], [58, 142], [84, 112], [88, 70], [108, 52], [140, 52], [146, 90], [152, 104], [180, 108], [186, 112], [186, 118], [179, 119], [178, 124], [172, 132], [156, 132], [158, 142], [158, 152], [150, 162], [122, 178], [60, 176]];   // 碗邊的枯草也一起亮
     S.grass = maskOf(S.base, (x, y, r, g, b) => y > 74 && g > b + 24 && r > 70 && r < g + 46 && !inP(G, x, y) && !inP([[206, 160], [214, 106], [226, 102], [246, 112], [242, 160]], x, y)); } };
-  CG.qing.cold = { prep(S) { CG.qing.prep(S); S.cold = { sec: 11, sift: [[31, 36, 72], [226, 44, 52], [304, 40, 90], [184, 42, 54]], br: [104, 53, 1, 1.8] }; S.ice = iceOf(S, 26, 90, [[[58, 180], [58, 28], [118, 28], [118, 180]]]);
-    S.val = maskOf(S.base, (x, y, r, g, b, l) => x < (y < 96 ? 156 : 138) && y > 56 && y < 112 && b > r - 4 && l > 92 && !(g > r + 24 && g > b + 8) && !inP([[76, 60], [100, 56], [106, 76], [109, 96], [111, 112], [68, 112], [69, 92], [73, 74]], x, y)); } };
   CG.qiushui.cold = { prep(S) { CG.qiushui.prep(S); S.cold = { sec: 12, sift: [[60, 14, 62], [34, 38, 44], [274, 16, 52]], br: [186, 40, 1] }; S.ice = iceOf(S, 14, 76, [[[118, 134], [118, 60], [200, 20], [200, 134]]]); S.st = S.st.filter(([x]) => x > 110); } };   // 柳條上的霜不是星星
   // 胡九娘：遠山和屋脊上的雪比較亮，分背景的時候會被當成尾巴的邊，所以先換成一個暗色去分，分完再放回去；尾巴後面補到那個暗色的地方，照同一列最近的雪
   CG.jiu.cold = { prep(S) { const P = S.base, Q = S.base = P.slice(), M = maskOf(P, (x, y, r, g, b) => y > 69 && y < 107 && near(r, g, b, [[76, 103, 134], [61, 91, 127], [133, 153, 176], [153, 171, 192], [171, 187, 206], [188, 203, 219]], 3)), D = [38, 58, 86]; for (let i = 0; i < N; i++) if (M[i]) mix(Q, i, D, 1);
@@ -3225,12 +3183,22 @@ const CGFX = (() => {
   // 載一張圖：k 是上面 CG 的名字；f 是女主角（sex: 1 的那幾張男女主角各一張，檔名後面接 -f、-m）；cold 是冬天（有寫 cold 的那幾張換成雪景，檔名後面接 -w）
   // 寫了 sea: 1 的圖照 State.season() 接檔名：春 -s、夏 -u、秋天不接、冬 -w；S.sea 是 0～3，沒寫 sea 的圖只分冬天（3）和其他（2）
   const SEA = ['-s', '-u', '', '-w'];
-  const load = async (k, f, cold) => {
+  // 寫了 who 的圖（輪迴終結！）：底圖上只有一定在的人，其他人照 here(夥伴) 在不在一個一個疊上去；S.front 是前面那一桌有沒有人坐
+  const people = async (S, g, src, L, here) => {
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 ' + src)); im.src = src; });
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0);
+    for (const [id, sx, sy, w, h, x, y, front] of L) {
+      if (id ? !here(id) : !S.front) continue; if (front) S.front = true;
+      const P = q.getImageData(sx, sy, w, h).data; for (let i = 0; i < w * h; i++) if (P[i * 4] !== 255 || P[i * 4 + 1] || P[i * 4 + 2] !== 255) for (let n = 0; n < 3; n++) S.base[((y + (i / w | 0)) * W + x + i % w) * 4 + n] = P[i * 4 + n];
+    }
+  };
+  const load = async (k, f, cold, here = () => true) => {
     const im = new Image(), D = CG[k], sea = cold ? 3 : D.sea ? State.season() : 2, C = sea === 3 && D.cold;
     await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 CG ' + k)); im.src = 'img/cg/' + k + (D.sex ? (f ? '-f' : '-m') : '') + (C || D.sea ? SEA[sea] : '') + '.png'; });
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const S = { k, f: !!f, sea, base: g.getImageData(0, 0, W, H).data, cue: {}, stars: D.stars || [], out: g.createImageData(W, H), last: -1, shake: 0 };
+    if (D.who) await people(S, g, 'img/cg/' + k + (f ? '-f' : '-m') + '-who.png', D.who[f ? 'f' : 'm'], here);
     (C || D).prep(S); return S;
   };
   // show：0～1，用網點一格一格換進來；fx 關掉就只有圖
@@ -3242,7 +3210,7 @@ const CGFX = (() => {
       g.clearRect(0, 0, W, H); g.putImageData(S.out, 0, S.shake || 0);
     }
   };
-  return { CG, load, draw, W, H };
+  return { CG, load, draw, W, H, parts: { N, bay, cl, ease, hs, mod, wob, mix, add, dot, glow, flame, lum, walk, inP, maskOf, lampG, wick, steam, ripple, leaves, petals, motes, fog, wave, tears, twinkle, onC, tint, holeFill, starsOf, since, winter, iceOf } };
 })();
 if (typeof window !== 'undefined') window.CGFX = CGFX;
 

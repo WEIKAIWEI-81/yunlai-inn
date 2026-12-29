@@ -6784,7 +6784,7 @@ const Stage140 = (function () {
   const PHASES = { prep: 1, night: 1, evening: 1, intro: 1, ending: 1 };   // v198：年底結局、真結局也在客棧裡演
   const SPEED = { walk: 46, slow: 22, run: 80, fly: 46 };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-  const S = { on: false, settle: false, scene: 'f1', ents: [], batches: [], fade: null, speaker: null, fast: 1, lastTick: 0, emotes: [], flash: null, props: [], fx: [], quake: null };
+  const S = { on: false, settle: false, scene: 'f1', ents: [], batches: [], fade: null, speaker: null, fast: 1, lastTick: 0, emotes: [], flash: null, props: [], fx: [], quake: null, marks: {} };
   const X = {};   // 演出表用到的臨時人物（仙盟弟子之類）：id → 外觀
   const UM = { yin: '#2a1418', wei: '#e8eef8', heshi: false };   // 幾個人的傘色（false：不撐傘）
   const FOLK = { skin: '#e8c098', hair: '#2a2020', style: ['topknot'], cloth: '#8a7a64', clothS: '#6a5a48', accent: '#4a3a2a', pants: '#3a3028' };   // 沒有外觀的人
@@ -7061,7 +7061,7 @@ const Stage140 = (function () {
   };
   const exitPath = (e, o) => {
     const sc = S.scene, to = o && o.to;
-    if (sc === 'front' || MAP[sc]) { const p = to === 'R' ? spot('edgeR') : to === 'door' ? spot('door') : to === 'L' ? spot('edgeL') : (e.x >= 160 ? spot('edgeR') : spot('edgeL')); return { path: [{ x: p.x, y: e.y < 140 ? 150 : e.y }, p], fadeAt: to === 'door' ? 10 : 0 }; }
+    if (sc === 'front' || MAP[sc]) { const p = to === 'R' ? spot('edgeR') : to === 'door' ? spot('door') : to === 'L' ? spot('edgeL') : (e.x >= 160 ? spot('edgeR') : spot('edgeL')); return { path: MAP[sc] && MAP[sc].deck && e.y < 140 && to !== 'door' ? [{ x: p.x < 160 ? -14 : 334, y: e.y }] : [{ x: p.x, y: e.y < 140 ? 150 : e.y }, p], fadeAt: to === 'door' ? 10 : 0 }; }   // v236：deck 是站在橋面上的場景，沿著橋面走出去，不會先走下橋
     if (sc === 'rest') return { path: [{ x: 33, y: 70 }, spot('out')], fadeAt: 8 };
     if (sc === 'farm') return { path: [{ x: 18, y: Math.max(70, e.y) }, spot('gate'), { x: 4, y: 58 }], fadeAt: 10 };
     if (sc === 'f2') { const p = spot('stairs'); return { path: [{ x: p.x + 14, y: p.y + 10 }, p], fadeAt: 10 }; }   // v213：在樓上的人走到樓梯口下樓
@@ -7101,10 +7101,13 @@ const Stage140 = (function () {
   //  ['glow', 誰, 顏色, 秒]       身上發光、光點往上飄（畫符、施法、心核亮起）
   //  ['quake', 秒, 強度]          畫面震動（巨響、撞門、地底震動）
   //  ['flash', 顏色, 秒]          畫面閃一下（金光、白光、雷）
+  //  v236（出遊和七夕）：['leap', 誰, 站位, 多高, 幾秒]   沿著一道弧線跳過去、跳上台；['scoot', 誰, 往右幾格, 幾秒]   坐著的人往旁邊挪，不用站起來；
+  //                              ['spin', 誰, 站位, 多高, 幾秒]   翻一個跟斗過去（空中那一圈由場景自己畫，見 art-10 的 v236outbg）
   //  ['wait', 秒]                停一下
   //  ['still', 誰]               等這個人走到定位（v231）
   //  ['silent', 誰]              這個人走路、上樓都沒有聲音（v231：劍無歸上門）
   //  ['scene', 場景, {人: 站位, …}]       畫面淡出、換場景、只留下列出來的人（回到 f1 時待命的人回到原位）、淡入
+  //                              v236：站位裡可以寫 { x, y, face: 'L'｜'R', pose, back: true }，畫面亮起來就已經是那個樣子；第五個參數是一亮起來就要有的記號（Stage140.mark）
   //  ['seq', 動作, 動作, …]      一個做完才做下一個
   //  ['call', 函式]              做到這裡才呼叫函式，照它回傳的動作表做
   //  誰可以是陣列（一群人），站位也可以是一樣長的陣列；一群人會一個接一個出發（{gap: 秒}，預設 0.35）
@@ -7442,6 +7445,11 @@ const Stage140 = (function () {
   // 低頭：頭低下來一陣子（動作本身很快就算做完，不擋下一句）
   ACT.droop = (b, who, sec) => { const e = find(who); if (!e) return; e.act = null; e.bend = 1; e.bendHead = true; e.bendT = typeof sec === 'number' ? sec : 2.4; job(b, (j, dt) => (j.t += dt) >= 0.3); };
   ACT.bow = (b, who) => wob(b, who, 1.1, (e, t) => { e.bendHead = false; e.bend = t < 0.12 ? 1 : t < 0.8 ? 2 : t < 0.95 ? 1 : 0; });
+  // v236：跳過去、坐著挪一點、翻跟斗（12-29 出遊和七夕的走位）
+  const arc = (b, e, sp, h, sec, end) => { const p = spot(sp, e.id), x0 = e.x, y0 = e.y; if (!p) return; e.path = []; job(b, (j, dt) => { if (e.gone || off(e)) return true; j.t += dt; const u = Math.min(1, j.t / sec); e.x = x0 + (p.x - x0) * u; e.y = y0 + (p.y - y0) * u; if (e.spin236) e.spin236.u = u; else e.dy = -R(Math.sin(Math.PI * u) * h); if (u < 1) return false; e.dy = 0; if (end) end(); return true; }); };
+  ACT.leap = (b, who, sp, h, sec) => { const e = find(who); if (e) arc(b, e, sp, h || 14, sec || 0.45); };
+  ACT.spin = (b, who, sp, h, sec) => { const e = find(who), p = e && spot(sp, who); if (!p) return; e.act = null; e.face = p.x < e.x ? -1 : 1; e.alpha = 0; e.spin236 = { u: 0, h: h || 24 }; arc(b, e, sp, 0, sec || 0.62, () => { e.alpha = 1; e.spin236 = null; }); };
+  ACT.scoot = (b, who, dx, sec) => { const e = find(who); if (!e) return; const x0 = e.x, T = sec || 0.7; job(b, (j, dt) => { if (e.gone || off(e)) return true; j.t += dt; const u = Math.min(1, j.t / T), x = R(x0 + dx * u * u * (3 - 2 * u)); e.x = x; if (e.seat) e.seat.x = x; return u >= 1; }); };
   ACT.jump = (b, who) => wob(b, who, 0.36, (e, t) => { e.dy = -R(Math.sin(Math.PI * t / 0.36) * 5); });
   ACT.tremble = (b, who, sec) => wob(b, who, typeof sec === 'number' ? sec : 1.2, (e, t) => { e.dx = Math.floor(t * 16) % 2 ? 1 : 0; });
   ACT.kneel = (b, who) => { const e = find(who); if (!e) return; e.act = null; e.path = []; e.pose = 'kneel'; e.poseT = 0; sfx('kneel_down'); job(b, (j, dt) => (j.t += dt) >= 0.3); };
@@ -7469,13 +7477,13 @@ const Stage140 = (function () {
     job(b, () => !S.flash || S.flash.t >= S.flash.dur * 0.5);
   };
   // v156：第四個參數是換過去以後的時辰（分鐘），畫面全暗的那一刻才換，例如 ['scene', 'front', {…}, 600]＝隔天上午
-  ACT.scene = (b, name, place, min) => {
+  ACT.scene = (b, name, place, min, marks) => {
     S.fade = { t: 0, dur: 0.32, k: 0 };
     let swapped = false;
     job(b, (j, dt) => {
       const F = S.fade; if (!F) return true;
       F.t += dt;
-      if (!swapped && F.t >= F.dur) { swapped = true; Stage140.swap(name, place); if (Number.isFinite(min)) S.min = min; }
+      if (!swapped && F.t >= F.dur) { swapped = true; Stage140.swap(name, place, marks); if (Number.isFinite(min)) S.min = min; }
       F.k = F.t < F.dur ? F.t / F.dur : Math.max(0, 1 - (F.t - F.dur) / F.dur);
       if (F.t >= F.dur * 2) { S.fade = null; return true; }
       return false;
@@ -7601,10 +7609,18 @@ const Stage140 = (function () {
       if (scene && scene !== S.scene) this.swap(scene, null);
       return true;
     },
+    // v236：這個場景裡的記號（點起了火、燈籠熄了、船開始漂……）：mark 記下時間，since 是過了幾秒（沒有這個記號是 -1），場景會動的東西照著變。換場景就全部清掉
+    mark(...ks) { for (const k of ks) S.marks[k] = now(); },
+    unmark(...ks) { for (const k of ks) delete S.marks[k]; },
+    since(k) { return typeof S.marks[k] === 'number' ? now() - S.marks[k] : -1; },
+    // v236：這個場景自己定了季節和天氣（MAP 寫 { sky: { season, wx } }，例如年底那一夜之後的出遊），背景和環境聲就不看今天的
+    //   skyAs：標題畫面重看結局，拿那一層的圖當背景時也要一樣（story-03 的 Scene30）
+    skyAs: null,
+    sky() { const m = S.on && MAP[S.scene]; return (m && m.sky) || Stage140.skyAs; },
     // 換場景：留下 place 裡列出來的人，回到大堂時待命的人回原位
-    swap(name, place) {
+    swap(name, place, marks) {
       const old = S.ents.filter((e) => !e.gone);
-      S.scene = name;
+      S.scene = name; S.marks = {}; if (marks) this.mark(...marks);
       if (name === 'f1') S.min = null;
       const keep = [];
       if (name === 'f1' || name === 'f2') {
@@ -7628,6 +7644,7 @@ const Stage140 = (function () {
       if (name === 'f1' && place && !S.settle) { const pl = find('player'); if (pl && pl.x >= SCENE.F2) { const q = stand(); pl.x = q.x; pl.y = q.y; } }
       if (place) for (const id in place) { const e = find(id); if (e) yieldTo(id, { x: e.x, y: e.y }, true); }   // v216：換回大堂，待命的人站在演戲的人那裡就先讓開
       if (place) for (const id in place) { const q = place[id] && place[id].pose; if (/^(floor|sit(Low|Edge|Own)?)$/.test(q || '')) ACT[q]({ jobs: [] }, id); }   // v214：站位裡寫了坐法的人，畫面亮起來就已經坐好
+      if (place) for (const id in place) { const q = place[id], e = q && typeof q === 'object' && find(id); if (!e) continue; if (q.face) e.face = q.face === 'L' ? -1 : 1; if (q.pose === 'kneel') { e.pose = 'kneel'; e.poseT = 1; } if (q.back) e.back233 = true; }   // v236
       S.props = S.props.filter((m) => keep.includes(m.e)); S.fx = S.fx.filter((m) => !m.e || keep.includes(m.e));   // v198：沒跟過去的人，手上的東西也不留在畫面上
     },
     // 跑一批動作；全部做完呼叫 cb
@@ -7824,7 +7841,7 @@ const Stage140 = (function () {
         try { if (typeof Game !== 'undefined' && PHASES[Game.phase] && Game.refreshIdle) Game.refreshIdle(); } catch (e) { Dbg.err(e, 'v161away'); }
       }
     },
-    reset() { Stage140.out = false; S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; S.hush = null; },
+    reset() { Stage140.out = false; S.on = false; S.settle = false; S.batches = []; S.ents = []; S.fade = null; S.speaker = null; S.emotes = []; S.fast = 1; S.min = null; S.upstairs = null; S.props = []; S.fx = []; S.quake = null; S.flash = null; S.crowd = null; S.memo = null; S.hold157 = 0; S.held157 = false; S.hush = null; S.marks = {}; },
     // 演出用的名單：給 Sim.draw 當 idleWorkers
     list() { return S.ents.filter((e) => !e.gone); },
     // 頭上的小對話框（說話的人）、小符號、淡入淡出
@@ -8631,7 +8648,7 @@ const Village141 = (function () {
     art: { gate, dock, market },   // v235：畫法本身，要下雪、換季節的版本就多給一個設定（例如 dock(g, R, 白天, { snow: 1 })）
     live: {},   // v196：場景裡會動的東西 { 代號: { back(g, 秒), front(g, 秒) } }，Stage140.drawMap 每一格呼叫（art-08 的 v196festbg）
     // v235：畫法多收一個 { season 0 春 1 夏 2 秋 3 冬, snow }，樹、花、積雪照現在的季節畫（冬天的村子一律有雪，跟客棧門前一樣）；換季就把畫好的丟掉重畫
-    season: () => (typeof G !== 'undefined' && G && Number.isFinite(G.day) ? State.season() : 0),
+    season: () => { const k = Stage140.sky(); return k ? k.season : typeof G !== 'undefined' && G && Number.isFinite(G.day) ? State.season() : 0; },
     look: (ss) => ({ season: ss, snow: ss === 3 }),
     // 'mk_dock@day'、'market@night'：畫好的 320×180 畫布（白天的夜市畫成菜市場）
     bg(key) {

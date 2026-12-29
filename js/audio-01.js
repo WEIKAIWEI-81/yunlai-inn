@@ -1813,7 +1813,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   }, UI);
   const dn0 = Layers.below('UI.dialogNext', 'v33music', UI);
   Layers.add('UI.dialogNext', 'v33music', function () {
-    const d = UI.dlg, last = d && d.i + 1 >= d.lines.length && d.bgm;
+    const d = UI.dlg, last = d && d.i + 1 >= d.lines.length && d.bgm && !d.lines[d.i].keepBgm;   // keepBgm：下一段接著放同一首（ui-06 的 Play140.trip）
     if (last) BGM.hold(null);
     return dn0.apply(this, arguments);
   }, UI);

@@ -1104,7 +1104,7 @@ const Amb180 = {
   },
   // v209：現在的天氣、是不是夜裡。演劇情的時候照那一場寫的（Fest197.set({ wx })、S.min），不看外面真正的天氣
   //   在祕境裡照那一層的天氣（雲海上面和仙島不跟著鎮上下雨，art-01 的 World.wx）
-  wx() { const f = Game.phase === 'explore' && Explore.run && Explore.floorDef(); if (f) return World.wx(f.id); return (!Fest197.on('floor') && Stage140.S.on && Fest197.on('wx')) || G.weather || 'sunny'; },
+  wx() { const f = Game.phase === 'explore' && Explore.run && Explore.floorDef(); if (f) return World.wx(f.id); const sky = Stage140.sky(); if (sky) return sky.wx; return (!Fest197.on('floor') && Stage140.S.on && Fest197.on('wx')) || G.weather || 'sunny'; },
   dark() {
     const S = Stage140.S, ph = Game.phase, m = S.on && Number.isFinite(S.min) ? S.min : ph === 'business' ? Sim.t : ph === 'prep' ? 460 : 1260;
     return m < 330 || m >= 1110;
@@ -1165,7 +1165,7 @@ const Amb180 = {
       A.next[i] = t + (o.every ? o.every() : rnd(e[2], e[3]));
       if ((o.day && Amb180.dark()) || (o.night && !Amb180.dark()) || (o.dry && /rain|snow/.test(Amb180.wx()))) return;   // v209：蟲和夜鳥晚上才叫、下雨下雪不叫
       if (o.on && !o.on()) { A.next[i] = t + 1 + Math.random(); return; }
-      if (o.season && !o.season.includes(State.season())) return;
+      if (o.season && !o.season.includes(Village141.season())) return;
       if (Amb180.inTune(e[0])) return;
       Amb180.one(A, e[0], e[1] * rnd(0.6, 1), rnd(-0.75, 0.75), o.far);
     });

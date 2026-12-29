@@ -2925,8 +2925,9 @@ Arrive123.add(function (r) {
   if (!f || f.id !== s.walk.floor || !(r.party || []).includes(id) || !MateQuest.gapOK(id)) return null;
   let res = null;
   return {
-    title: s.walk.title, text: s.walk.text,
+    title: s.walk.title,   // v237：整段在書庫那張圖上演（走位在 ui-08 的 [v237play]，CG 是 shiguang），所以這裡不寫 text
     now() {
+      Explore.log(`✦ ${s.walk.title}：${s.walk.text}`, 'event');
       res = MateQuest.advance(id);
       Seg108.mark(id);
       if (MateQuest.done(id)) G.sg176 = true;
@@ -2934,7 +2935,8 @@ Arrive123.add(function (r) {
     after(next) {
       if (!res) return next();
       const q = MATE_QUESTS[id];
-      const lines = res.lines.concat(res.got.length ? [['narr', `（${res.got.join('、')}）`]] : []);
+      const lines = [['narr', s.walk.text], ...res.lines, ...(res.got.length ? [['narr', `（${res.got.join('、')}）`]] : [])];
+      Stage140.reset(); Stage140.out = true;
       // 「專屬支線完成」等這一場演完才跳
       Explore.say(lines, () => {
         if (!res.finished) { Note42.mate(id, q.title, MateQuest.n(id), q.steps.length); return next(); }
@@ -3061,6 +3063,7 @@ const NW198 = {
   NW198.prop(ARENA_PAIR['shiguang+mohui'], 'lose', [[on, [[S, '莫回，我們輸了。輸了以後要做什麼？'], ['mohui', '記下來，下一場再比。以前輸了，我會很想倒回去重來。現在不會了。']]]]);
   // ---------- 海若：只記得三百年守燈的事，不認得少掌櫃 ----------
   NW198.prop(LEGENDS[H], 'intro', [[on, [['narr', '一個起霧的早上，客棧門口站著一位女子，穿著海青色的長衣，手裡提著一盞還亮著的燈。'],
+    ['narr', '霧濃得看不見對街的屋子。她手上那盞燈照不遠，只照亮了門口兩級石階。'],
     [H, '你好。請問，這裡晚上會點燈嗎？我從海邊一路走過來，這一盞是最亮的。'], ['player', '會啊，門口這一盞每天晚上都點。妳是從哪裡來的？'],
     [H, '從歸墟來的。我在那裡的燈塔上守燈，守了三百年。'], [H, '現在巨鰲睡著了，燈不用我守了，所以我想到岸上住幾天。'],
     ['narr', '提燈的女子住了下來。等她住上一兩天，晚上再去和她談談。']]]]);
@@ -3079,6 +3082,7 @@ const NW198 = {
     '以前每一次，都是我在燈塔上等你。……這一次，換你等我好不好？': '以前都是我在燈塔上等別人回來。……這一次，換你等我好不好？',
     '以前的你，我都記得。怎麼開張，怎麼手忙腳亂，我都看過。然後一切又從頭來過，我認得你，你不認得我。': '每天點燈、熄燈，隔天再點燈。我以為一輩子都會這樣過。',
     '以後每一年，我都會記得妳。': '以後每一年，我都陪妳來看一次。',
+    '忘了也不要緊。我記得，我再說給你聽。': '好，說定了。少來一次，門口那盞燈我就不幫你點了。',
   };
   Order35.heartEnd(H, (L) => (on() ? L.map((l) => (HSWAP[l[1]] ? [l[0], HSWAP[l[1]]] : l)) : L));
 })();
@@ -3930,7 +3934,13 @@ const PAIR184_TEXT = {
         ['xiefu', '高了三寸。'],
         ['lubu', '虎牢關的門就是這麼高！把門框鑿高三寸不就好了！'],
         ['xiefu', '合理。謝夫，這就鑿。'],
-        ['narr', '呂布扛門，謝夫鑿石頭、上門軸，你跟赤兔在旁邊遞釘子。忙了一個多時辰，最後一根門軸「喀」的一聲卡了進去。'],
+        ['narr', '呂布扛門，謝夫鑿石頭、上門軸，你跟赤兔在旁邊遞釘子。'],
+        ['narr', '左邊那一扇先立了起來。右邊這一扇剛靠上門框，整扇門的重量都壓在呂布肩膀上。'],
+        ['lubu', '鐵人，好了沒有？吾的肩膀要麻了！'],
+        ['xiefu', '還差，半寸。請往左。'],
+        ['lubu', '汝的左，還是吾的左？'],
+        ['xiefu', '謝夫的左。'],
+        ['narr', '忙了一個多時辰，最後一根門軸「喀」的一聲卡了進去。'],
         ['narr', '兩扇城門關了起來，外面的水聲就聽不見了。門縫裡透出燈光，是地宮裡的燈一盞一盞亮了起來。'],
         ['xiefu', '主人的房間，不會再進水了。'],
         ['lubu', '吾撞壞兩扇，賠兩扇。算清了沒有？'],

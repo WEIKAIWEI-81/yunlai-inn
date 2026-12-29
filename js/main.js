@@ -365,19 +365,21 @@ const Game = {
     // 通關紀錄寫好了才刪存檔：萬一紀錄出錯，或空間不夠寫不進去，存檔還在，重新整理可以再過一次年底
     if (typeof Cycle === 'undefined' || Cycle.recorded(rec)) State.clearSave();
     if (typeof Regret !== 'undefined') Regret.clear();
-    lines.push(...EV.rank.lines);
+    lines.push(...Endings.rankOut(EV.rank, SG && Saga.route().kind === 'well'), ...EV.rank.lines);   // v237：評價那一段走到街對面回頭看店（有圖）
     if (trueEnd) lines.push(['uncle', '井還在，燈也還亮著，六根釘子都插緊了，你爹的話你也聽到了……你這一年做的事，比叔父這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算是名副其實啦。']);
     lines.push(['narr', '那一夜，雲來客棧的燈油添了又添，大家有說不完的話。二更都敲過了，窗紙還是亮的。']);
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;
     if (END) lines.push(...END.lines);
-    this.stageEnding();
+    this.stageEnding(lines);
     UI.dialog(lines, () => this.showEnding(EV, trueEnd, MR, rec, END));
   },
 
   // v198：結局在客棧裡演（Stage140）：大家先回到自己的位置，清掉旁邊的面板，畫面放大
-  stageEnding() {
+  //  v237：打烊以後了，只留有說話的夥伴在大堂，其他人不站在待命的位置（以前會擠在廚房門口）；劇情需要的人由演出表自己擺
+  stageEnding(lines) {
     this.refreshIdle();
+    if (lines) { const talk = new Set(lines.map((l) => l[0])); this.idleWorkers = this.idleWorkers.filter((w) => talk.has(w.id)); }
     $('#panel').innerHTML = '';
     Fit190.sync(true);
   },

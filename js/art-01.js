@@ -1473,6 +1473,7 @@ const World = {
   // v235：這一層現在的天氣（畫面用）。劇情演到一半寫了下雨的那一層整晚都下；不露天的地方一律當成晴天
   wx(id) {
     const k = WORLD_OUTDOOR[id] || ''; if (!World.on() || !k.includes('r')) return 'sunny';
+    const sky = Stage140.sky(); if (sky) return sky.wx;   // v236：演到自己定了天氣的場景
     const w = (Fest197.on('floor') === id && Fest197.on('wx')) || G.weather; return w === 'rain' && k.includes('c') ? 'snow' : w;
   },
   // 現在這個地點的風土（沒有就 null）
