@@ -4632,17 +4632,33 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
 .hd234-tk.c3 { box-shadow: 0 0 0 3px rgba(240, 176, 48, .75); }
 .hd234-tk.c4 { box-shadow: 0 0 0 4px rgba(255, 196, 64, .95); }
 .hd234-tk.f0 { border-color: #d88a18; animation: hd234hit .5s ease-out; }
+.hd234-tk.f1 { border-color: #6a9a48; animation: hd234tap .24s ease-out; }
+.hd234-tk.f2 { animation: hd234tap .18s ease-out; --dy: 2px; }
 .hd234-tk.f3 { border-color: #a83a2a; animation: hd234miss .34s linear; }
-@keyframes hd234hit { from { box-shadow: 0 0 0 9px rgba(255, 212, 96, .9); } to { box-shadow: 0 0 0 0 rgba(255, 212, 96, 0); } }
+@keyframes hd234hit { 0%, 17% { box-shadow: 0 0 0 10px rgba(255, 212, 96, .95); transform: translateY(6px); } 34% { transform: translateY(-3px); } 50% { transform: translateY(1px); } 66%, 100% { transform: none; } 100% { box-shadow: 0 0 0 0 rgba(255, 212, 96, 0); } }
+@keyframes hd234tap { 0%, 24% { transform: translateY(var(--dy, 4px)); } 60% { transform: translateY(-1px); } 100% { transform: none; } }
 @keyframes hd234miss { 0%, 100% { transform: none; } 15% { transform: translateX(-7px); } 35% { transform: translateX(6px); } 55% { transform: translateX(-4px); } 78% { transform: translateX(2px); } }
 .hd234-gr { position: absolute; top: 50%; left: 50%; padding: 1px 9px; font-size: 17px; white-space: nowrap; color: #fff; background: #1c1410; border: 2px solid currentColor; border-radius: 4px; transform: translate(var(--gx, 0), -50%); animation: hd234gr .16s ease-out both; pointer-events: none; }
 .hd234-gr.lt { --gx: -100%; }
 .hd234-gr:empty { display: none; }
-.hd234-gr.g0 { font-size: 20px; color: #ffd460; }
+.hd234-gr.g0 { font-size: 24px; color: #ffd460; text-shadow: 0 0 8px rgba(255, 176, 48, .8); }
 .hd234-gr.g1 { color: #b4e48a; }
 .hd234-gr.g2 { color: #e6d8b4; }
 .hd234-gr.g3 { color: #ff9a80; }
-@keyframes hd234gr { from { opacity: 0; transform: translate(var(--gx, 0), -50%) scale(1.4); } to { opacity: 1; transform: translate(var(--gx, 0), -50%); } }
+@keyframes hd234gr { 0% { opacity: .5; transform: translate(var(--gx, 0), -50%) scale(2); } 45% { opacity: 1; transform: translate(var(--gx, 0), -50%) scale(.88); } 75% { transform: translate(var(--gx, 0), -50%) scale(1.06); } 100% { opacity: 1; transform: translate(var(--gx, 0), -50%); } }
+/* 敲下去鏡頭往下壓（Forge217.punch）：p0～p3 是天成、得手、平平、失手，big 是最後一錘。前面停住的那一段跟 HAND234.STOP 對著 */
+.fg217-scene > .fg217-cv { transform-origin: 54% 74%; }
+.fg217-scene.p0 > .fg217-cv { --ty: 2.4%; --sc: 1.1; animation: fg217punch .34s ease-out; }
+.fg217-scene.p1 > .fg217-cv { --ty: 1.6%; --sc: 1.06; animation: fg217punch .26s ease-out; }
+.fg217-scene.p2 > .fg217-cv { --ty: 1%; --sc: 1.025; animation: fg217punch .2s ease-out; }
+.fg217-scene.p3 > .fg217-cv { --ty: 1%; --sc: 1; animation: fg217punch .18s ease-out; }
+.fg217-scene.big > .fg217-cv { --ty: 3.4%; --sc: 1.16; animation-duration: .46s; }
+@keyframes fg217punch { 0%, 28% { transform: translateY(var(--ty)) scale(var(--sc)); } 55% { transform: translateY(calc(var(--ty) * -.45)) scale(1.012); } 78% { transform: translateY(calc(var(--ty) * .18)) scale(1.004); } 100% { transform: none; } }
+.hd234-pips > li.tl { animation: hd234tl .22s ease-out; }
+@keyframes hd234tl { 0% { transform: translateY(-5px) scale(1.16); filter: brightness(1.35); } 100% { transform: none; filter: none; } }
+.hd234-rate > b.pop { display: inline-block; animation: hd234num .26s ease-out; }
+.hd234-rate > span.pop { animation: hd234num .34s ease-out; }
+@keyframes hd234num { 0% { transform: scale(1.7); } 55% { transform: scale(.92); } 100% { transform: none; } }
 .hd234-hit { width: 100%; min-height: 60px; margin-top: 8px; font-size: 22px; letter-spacing: .2em; text-indent: .2em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .hd234-art { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 10px; width: 100%; min-height: 44px; margin-top: 6px; line-height: 1.35; }
 .hd234-art small { color: var(--ink2); }
@@ -4655,8 +4671,8 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
 .hd234-rate > span:not(.tr130) { font-size: 12px; color: var(--ink2); }
 .hd234-now { animation: hd234now 1s ease-in-out infinite alternate; }
 @keyframes hd234now { from { box-shadow: 0 0 0 0 rgba(240, 192, 96, 0); } to { box-shadow: 0 0 0 4px rgba(240, 192, 96, .75); } }
-@media (max-width: 480px) { .hd234-scene { width: max(200px, min(100%, 320px, 36vh)); } .hd234-gr, .hd234-gr.g0 { padding: 1px 6px; font-size: 15px; } }
-@media (prefers-reduced-motion: reduce) { .hd234-say.pop, .hd234-now, .hd234-gr, .hd234-tk, .hd234-pips > li.new { animation: none !important; } }
+@media (max-width: 480px) { .hd234-scene { width: max(200px, min(100%, 320px, 36vh)); } .hd234-gr, .hd234-gr.g0 { padding: 1px 6px; font-size: 15px; } .hd234-gr.g0 { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .hd234-say.pop, .hd234-now, .hd234-gr, .hd234-tk, .hd234-pips > li, .hd234-rate > *, .fg217-scene > .fg217-cv { animation: none !important; } }
 @media (orientation: landscape) and (max-height: 540px) {
   .hd234-mod .modal-body { display: block; }
   .hd234-mod .modal-body > h2 { display: none; }

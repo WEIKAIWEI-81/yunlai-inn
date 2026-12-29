@@ -6741,6 +6741,7 @@ const Here202 = {
     legend_yan: '', legend_yaoguang: '', legend_xiefu: '', legend_lubu: '',
   },
   // 後話裡會離店兩三天的那一步（第幾步＋main／post）：兩天內有約好的日子就先等一等，不然人叫不回來
+  //   2026-12-29：這個人是戀人、兩天內就是七夕，也先等一等
   LEAVE: { qing: '1post', laohuai: '2post', jinling: '2main', shenyan: '2main' },
   who(id) { const w = Here202.WHO[id]; return (typeof w === 'function' ? w() : w || []).filter((x) => G.companions[x]); },
   // 夜裡的羈絆和專屬支線（story-01 的 MateQuest 問）：這些台詞裡，除了本人還有誰要開口、現在不在店裡
@@ -6767,6 +6768,7 @@ const Here202 = {
   // 後話的那一步（story-10 的 After171.due 問）
   soon(id, i, part) {
     if (Here202.LEAVE[id] !== i + part) return false;
+    if (id === G.partner && G.day <= SD(7, 7) && G.day + 2 >= SD(7, 7)) return true;
     const seen = Story.st().seen;
     return STORY_DAYS.some((d) => d.day != null && d.day > G.day && d.day <= G.day + 2 && !seen[d.id] && Here202.FIX[d.id] != null && Here202.who(d.id).includes(id));
   },

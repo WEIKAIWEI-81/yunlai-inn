@@ -268,7 +268,8 @@ Object.assign(LOOKS, {
   haire: { skin: '#f0dcd0', hair: '#2a4a5a', style: ['long'], acc: '#60e0d0', cloth: '#3a6a7a', clothS: '#24485a', accent: '#f0d070', pants: '#1a3040' },
   mohui: { ...FLIP.mohui.f.look },   // 性別跟主角相反，兩套長相在 flip.js
 });
-if (typeof NPCS !== 'undefined' && NPCS.wanderer) Object.defineProperty(NPCS.wanderer, 'look', { configurable: true, enumerable: true, get: () => LOOKS.mohui });   // 還沒報上名字的那位也是莫回，長相跟著換
+// 還沒報上名字的那位也是莫回，長相跟著換；鏡子合起來以前穿白衣（圖 meet_mohui 也是），住進客棧那天才換成深藍袍
+if (typeof NPCS !== 'undefined' && NPCS.wanderer) { let src = null, key = '', white = null; Object.defineProperty(NPCS.wanderer, 'look', { configurable: true, enumerable: true, get: () => { const L = LOOKS.mohui, k = L.cloth + L.spec; if (src !== L || key !== k) { src = L; key = k; white = { ...L, cloth: '#eceef6', clothS: '#b4bad0', accent: '#7d88b4', pants: '#d2d6e6' }; } return white; } }); }
 Object.assign(COMPANIONS, {
   haire: {
     name: '海若', title: '歸墟守燈人', lv: 92, attr: { cook: 44, speed: 74, charm: 62, str: 66 }, salary: 180, likes: ['鮮', '清'], spec: { cu: ['蓬海'], cat: ['湯羹'] },
@@ -347,7 +348,7 @@ Object.assign(LEGENDS, {
     no: [['haire', '這間店的燈還太少了。'], ['haire', '燈要讓海上的船從很遠的地方就看得見才行。等這裡成了「大客棧」，再讓我留下來吧。']] },
   mohui: { arrive: 1, need: () => G.innLevel >= 5, needText: '客棧升到第五級「天下名樓」',
     intro: [['narr', '一大早，櫃檯後面的鏡面起了一圈漣漪。你一回頭，那位白衣客已經坐在角落了，跟上次一樣，面前擺著一杯涼掉的茶。'], ['wanderer', '鏡子的另一半，你替我找回來了。謝謝你。'], ['wanderer', '那位掌櫃的悔恨也散了。接下來要做什麼，我自己也不知道。'], ['wanderer', '我可以在這裡住幾天嗎？我想看看，一間不必回頭的客棧是什麼樣子。'],
-    ['player', '住多久都行。不過{妳|你}的茶每次都放到涼，這回我先替{妳|你}換一杯滾燙的，喝不下去也可以拿來暖手。'], ['narr', '白衣客住了下來。等{她|他}住上一兩天，晚上再去和{她|他}談談。']],
+    ['player', '住多久都行。不過{妳|你}的茶每次都放到涼，這回我先替{妳|你}換一杯滾燙的，喝不下去也可以拿來暖手。'], ['narr', '白衣客住了下來，換上一身深藍的袍子。等{她|他}住上一兩天，晚上再去和{她|他}談談。']],
     yes: [['mohui', '這幾天我都站在櫃檯後面，看客人走進來，再看他們走出去。'], ['mohui', '沒有一個人想回到昨天。我以為是自己看漏了，第二天又看了一整天，還是沒有。'], ['mohui', '我叫「莫回」，是那位掌櫃替我取的名字。他自己做不到不回頭，就把這兩個字給了我。'], ['mohui', '讓我留下來吧。我想替他好好往前走一次。'], ['narr', '鏡中客莫回加入了！']],
     no: [['wanderer', '這裡很好。不過離「不必回頭」的客棧，還差一點。'], ['wanderer', '那位掌櫃的客棧，曾經是天下第一的名樓。等這裡也成了「天下名樓」，我就留下來。']] },
 });

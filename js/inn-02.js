@@ -681,9 +681,11 @@ const Love32 = {
     G.love32 = G.love32 || {};
     // 七夕
     const p = G.partner;
-    if (m === 7 && d === 7 && p && typeof QIXI !== 'undefined' && QIXI[p] && Love32.here(p) && G.love32.qixi !== G.day) {
+    if (m === 7 && d === 7 && p && typeof QIXI !== 'undefined' && QIXI[p] && G.companions[p] && G.love32.qixi !== G.day) {
+      // 2026-12-29：戀人被派出去採集的話，今天會自己提早趕回來（東西照結算，通知先跳一頁，演出照舊從第一句開始）
+      const pre = Here202.lines([p], '今天是七夕');
       // v198：每一輪挑沒演過的那一種（story-11 的 v198qixi）
-      return { lines: QIXI198.lines(p), qixi: p, after: () => { Fest197.done(QIXI198.rid(p)); G.love32.qixi = G.day; if (p === 'shiguang') G.sgQixi198 = true; Aff.add(G.companions[p], 8); UI.toast(`和${State.name(p)}過了七夕`, 'good'); } };
+      if (Love32.here(p)) return { pre, lines: QIXI198.lines(p), qixi: p, after: () => { Fest197.done(QIXI198.rid(p)); G.love32.qixi = G.day; if (p === 'shiguang') G.sgQixi198 = true; Aff.add(G.companions[p], 8); UI.toast(`和${State.name(p)}過了七夕`, 'good'); } };
     }
     if (typeof COUPLES === 'undefined') return null;
     for (const cp of COUPLES) {
@@ -739,7 +741,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('Game.toNight', 'v32core', function () {
       const L = Love32.tonight(), self = this, args = arguments;
       if (L) Fit190.eve(L.lines, 'love32');
-      if (L) return UI.dialog(Seen197.s(L.lines, 'love32'), () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
+      const play = () => UI.dialog(Seen197.s(L.lines, 'love32'), () => { try { L.after && L.after(); } catch (e) { Dbg.err(e); } tn0.apply(self, args); });
+      if (L) return L.pre && L.pre.length ? UI.dialog(L.pre, play) : play();
       return tn0.apply(this, arguments);
     }, Game);
   }

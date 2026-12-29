@@ -3222,8 +3222,10 @@ if (typeof document !== 'undefined') (() => {
   const H = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
   const same = (id, to) => { Stage140.MAP[to] = 1; if (Stage140.SPOT[id]) Stage140.SPOT[to] = Stage140.SPOT[id]; if (Village141.live[id]) Village141.live[to] = Village141.live[id]; };
   // 墨羽守夜的那一夜：跟平常同一間舊屋，固定畫成下過大雪（2026-12-28：art-08 的 moyuHut 自己會積雪，不再拿綠的圖改顏色）
-  Village141.paint('moyu_snow', '山腳的舊屋', (g, R, day) => Village141.own('moyu_hut')(g, exRand('moyu_hut'), day, { season: 3, snow: true }));
-  same('moyu_hut', 'moyu_snow');
+  //  2026-12-29：整張左右反過來，屋子在左邊、下山的路在右邊，跟圖（img/cg/moyu.png）同一邊；只有守夜那一場用
+  Village141.paint('moyu_snow', '山腳的舊屋', (g, R, day) => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; Village141.own('moyu_hut')(c.getContext('2d'), exRand('moyu_hut'), day, { season: 3, snow: true }); g.save(); g.translate(320, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); });
+  Stage140.MAP.moyu_snow = 1; Village141.live.moyu_snow = { back(g) { Village141.drawGifts(g, true, true); } };
+  Stage140.SPOT.moyu_snow = Object.fromEntries(Object.entries(Stage140.SPOT.moyu_hut || {}).map(([k, v]) => [k, v && typeof v === 'object' && Number.isFinite(v.x) ? { ...v, x: 320 - v.x } : v]));
   // 橋頭葉家的秋天：跟 ye_home 同一個畫法，季節固定是秋天（艾山第一次去就是秋天）
   Village141.paint('ye_fall', '橋頭葉家', (g, R, day) => Village141.own('ye_home')(g, exRand('ye_home'), day, Object.assign({}, Village141.look(2)))); same('ye_home', 'ye_fall');
   // 秋水的船：右邊那盞舊燈先不點（跟 creek_boat 同一個畫法，加 lampOff），點亮以後由 live 慢慢換成兩盞都亮的那一張，對岸的蘆葦也跟著照亮
@@ -3880,7 +3882,8 @@ if (typeof document !== 'undefined') (() => {
   // 柳葉五個顏色；冬天沒有葉子（回傳 null）
   P.willowPal = (season, day) => {
     const T = [['#3a6a38', '#548a42', '#74aa50', '#9ac868', '#c6e08c'], ['#1e4a32', '#2d653a', '#438346', '#62a056', '#90c276'], ['#5c5228', '#7e7030', '#a2903e', '#c4ae52', '#e2ce7a'], null][season];
-    return !T ? null : day ? T : T.map((c, i) => P.mix(P.nightTone(c, 0.62), '#5f86a4', i === 4 ? 0.22 : 0));
+    if (!T || day) return T;
+    return season === 2 ? ['#382b16', '#55411d', '#785c26', '#9a7a33', '#bd994a'] : T.map((c, i) => P.mix(P.nightTone(c, 0.62), '#5f86a4', i === 4 ? 0.22 : 0));   // 秋天的柳葉夜裡也是金黃的，跟七夕的劇情圖一樣
   };
   // 水線不是平的岸：每一直排照自己的水線 yAt(x) 倒映下來
   P.flipAt = (g, yAt, h, o = {}) => {

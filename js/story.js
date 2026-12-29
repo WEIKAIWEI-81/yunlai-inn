@@ -379,10 +379,10 @@ const QUESTS = [
     result: () => G.companions.aishan ? '完成' : Story.f('spiceFail') ? '駝隊已離開' : null },
   { id: 's5', kind: 'side', name: '白墨的功名', cast: ['mo'], reward: '名聲',
     teaser: '七月，鎮口會貼出秋闈的告示。', desc: '{女扮男裝赴考、|}考了好幾次都沒考上的書生白墨，在客棧待了半年，又想再去考一次。',
-    started: () => Story.f('moExam') || (G.day >= SD(7, 3) && G.companions.mo),
+    started: () => Story.f('moExam') || (G.day >= SD(7, 9) && G.companions.mo),
     steps: [
-      { text: '七月初三：秋闈告示', done: () => !!Story.f('moExam') },
-      { text: '七月初九：放榜', done: () => Story.f('moExamDone'), show: () => Story.f('moExam') === 'go' },
+      { text: '七月初九：秋闈告示', done: () => !!Story.f('moExam') },
+      { text: () => (G.away && Number.isFinite(G.away.mo) ? State.dateStr(G.away.mo) + '：' : '') + '放榜', done: () => Story.f('moExamDone'), show: () => Story.f('moExam') === 'go' },   // 告示晚幾天才看到，回來的日子也跟著晚
     ],
     result: () => Story.f('moExam') === 'stay' ? '留在客棧' : Story.f('moExamDone') ? '金榜題名' : null },
 ];
@@ -556,11 +556,11 @@ const STORY_DAYS = [
       ['narr', '阿蓮跟平常一樣蹲在灶前生火。灶台旁邊的牆上多了一張紙，上面是她的字，寫的是爺爺那道湯的做法。'],
       ['lian', '少掌櫃早。阿蓮想把它貼在這裡，做菜的時候一抬頭就看得到。'],
       ['player', '昨天的事……'],
-      ['lian', '官老爺不信，沒有關係。爺爺的菜是乾淨的，吃過的人都知道。阿蓮只要每天好好做菜，就會有越來越多人知道。'],
+      ['lian', '官老爺不信就不信。爺爺的菜是乾淨的，吃過的人都知道。阿蓮今天多做幾道，知道的人就又多幾個。'],
       ['narr', '她說完就低頭切菜，切了兩刀停下來，拿袖子擦了一下眼睛。'],
-      ['narr', '沒多久，灶房門口擠了好幾個人。有人說來找剪刀，有人說來看看火，還有人說肚子餓了睡不著。沒有人提昨天的事，可是也沒有人走開。'],
-      ['lian', '……你們再站下去，粥就要燒焦了啦。'],
-      ['narr', '阿蓮笑了。那天早上的粥，她煮了兩大鍋。'],
+      ['narr', '沒多久，灶房門口擠了好幾個人。有人說來找剪刀，有人說來看看火，還有人說肚子餓了睡不著。剪刀就掛在門邊，沒有人伸手去拿。'],
+      ['lian', '你們再站下去，粥就要燒焦了啦。'],
+      ['narr', '阿蓮笑了，捲起袖子又去量米。那天早上的粥，她煮了兩大鍋。'],
     ] },
   // —— 主線二 ——
   { id: 'm2_start', day: SD(2, 8),
@@ -719,9 +719,10 @@ const STORY_DAYS = [
     lines: () => [['narr', '沙海駝隊離開了桃溪鎮，隊伍走遠了，路上還傳來一陣駝鈴聲。艾山的香料袋，最後還是沒有找回來。'],
     ['narr', '臨走以前，艾山還是向你道了謝，說這幾個月在客棧吃的飯都很好吃。'], ['narr', '【支線「沙海駝隊」結束】']],
     now: () => Story.set('spiceFail') },
-  { id: 's5_exam', day: SD(7, 3), until: SD(7, 3) + 3, cond: () => !!G.companions.mo,
+  // 2026-12-29：原本七月初三出發，六天裡剛好碰上七夕，改到七夕過後。最晚八月初八回來，趕得上中秋
+  { id: 's5_exam', day: SD(7, 9), until: SD(7, 9) + 3, cond: () => !!G.companions.mo,
     lines: () => [
-      ['narr', '七月初三，鎮口貼出了秋闈的告示，今年秋天又要考舉人了。看熱鬧的人都換了兩批，白墨還站在告示前面。{她摸了摸束起的髮髻。女扮男裝進考場，被識破可是大罪。|}'],
+      ['narr', `${G.day === SD(7, 9) ? '七月初九' : '這幾天'}，鎮口貼出了秋闈的告示，今年秋天又要考舉人了。看熱鬧的人都換了兩批，白墨還站在告示前面。{她摸了摸束起的髮髻。女扮男裝進考場，被識破可是大罪。|}`],
       ['mo', '掌櫃，在下……想再考一次。這一回，在下想寫一寫在客棧裡看到的東西。'],
       ['mo', '只是這一去要離開六天，櫃檯這邊……', [
         C('「去吧，客棧有我們。」（白墨離開 6 天）', () => { Story.set('moExam', 'go'); G.away = G.away || {}; G.away.mo = G.day + 6; if (G.companions.mo) G.companions.mo.job = 'rest';

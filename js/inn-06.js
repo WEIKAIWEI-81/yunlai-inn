@@ -2085,7 +2085,9 @@ const Job150 = (() => {
     // 拿摺扇在臉旁邊搧
     fan: { P: 1.4,
       body() { return { hide: 'L' }; },
-      front(d) { const w = Math.floor(d.t * 6) % 2, c = d.look.accent || '#c8a050'; const [hx, hy] = d.arm('L', -6, -9 - w); d.u(c, hx - 2, hy - 3, 4, 1); d.u(c, hx - 1, hy - 2, 3, 1); d.u(shade(c, -0.3), hx, hy - 1); } },
+      front(d, still) { const w = still ? 0 : Math.floor(d.t * 6) % 2, c = d.look.accent || '#c8a050'; const [hx, hy] = d.arm('L', -6, -9 - w); d.u(c, hx - 2, hy - 3, 4, 1); d.u(c, hx - 1, hy - 2, 3, 1); d.u(shade(c, -0.3), hx, hy - 1); } },
+    // 扇子打開停在半空中（七夕，柳如煙問「你排第幾個」）
+    fanHold: { P: 1.4, body() { return { hide: 'L' }; }, front(d) { FL150.fan.front(d, true); } },
     // 閉著眼哼歌，頭上飄音符
     hum: { P: 2.4,
       body(k, t) { return { shut: true, hx: Math.sin(t * PI * 1.5) > 0 ? 1 : 0 }; },
@@ -4460,6 +4462,10 @@ if (typeof window !== 'undefined') { window.Talk230 = Talk230; window.Ev230 = Ev
 //  ・副材料除了成功率，還有打的時候的用處（ORE111 的 hd）
 //  ・淬火以後算結果（result）：{ d 成功率加減多少, q 做工 }，交給 Forge.go／Forge.reGo。淬火之前沒有用掉任何東西
 //  ・手指、滑鼠一按下去就算（tap，不等放開），鍵盤用空白鍵或 Enter（key），都從 ui.js 的 bind 叫；桿子的位置照按下去的時間算，不看畫面更新到哪裡
+//  ・節奏（作者 2026-12-29「冶煉時的打擊感希望再強一點、節奏感再強一點」）：一件裝備從頭到尾是同一個拍子（BEAT，越高級越快）。冶煉師照拍子點著鐵砧，桿子第一次經過圈的正中間一定在拍子上，那一拍不出聲，留給玩家敲（tempo 排、beat 放）
+//    軌道上的刻度是桿子每半拍會到的地方。連續敲得好，拍子多一層鼓、再多一層木魚，鐵聲一階一階往上；失手就只剩點鐵砧的聲音。最後照拍子把每一錘報一次（tally）
+//  ・打擊感：按下去那一瞬間錘子已經在鐵上，照等級停一下（STOP）、鏡頭往下壓（slam）、鐵壓扁再彈回來（piece）、房間一暗一亮、火花貼著鐵砧往兩邊噴，手機會震一下，最後一錘最重。打鐵的時候背景音樂退到後面（hush）
+//  ・桿子快慢、圈的大小、加減多少都沒有因為這次改動
 //  ・數字用模擬調過（docs/冶煉三類專長與一錘一錘打-2026-12-28.md）
 const HAND234 = {
   // 每個品級：v 桿子一秒走多遠（整條是 100，慢～快）、r 三層圈的半徑（天成、得手、平平）、add 天成、得手、平平、失手加減多少成功率
@@ -4474,7 +4480,9 @@ const HAND234 = {
   END: 3, SIDE: 18, FAR: 16,               // 桿子走到離兩邊多遠就折返、圈離兩邊至少多遠、跟上一錘的圈至少隔多遠
   UP: 0.07, UPS: 5, NEAR: 40,              // 桿子每折返一次快多少、最多加幾次；圈離起點至少多遠（太近就從另一邊開始，不然還沒看清楚就過去了）
   ACE: 1.15, ME: 1.06, RANK: 0.04,         // 圈大多少：擅長這一類的人、少掌櫃、熟練一階
-  HOLD: 620, LEAD: 240, WAIT: 60, LAG: 25, // 毫秒：敲完停一下看結果、新的圈出來以後桿子先停多久、桿子動了以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
+  HOLD: 340, LAST: 620, LEAD: 240, WAIT: 60, LAG: 25, // 毫秒：敲完至少停多久看結果、最後一錘至少停多久、新的圈出來以後桿子至少先停多久、桿子動了以後多久才能敲（免得連點）、畫面比算好的慢多少（扣掉，照眼睛看到的位置算）
+  BEAT: { 1: 0.5, 2: 0.46, 3: 0.42, 4: 0.385, 5: 0.35 },   // 一拍幾秒
+  STOP: [95, 60, 30, 0], NOTE: [0, 2, 4, 7, 9, 12],        // 打中的那一瞬間停幾毫秒（天成、得手、平平、失手）；連續幾錘得手以上，鐵聲往上幾個半音
   SLOW: 0.68, SURE: 1.6, WIDE: 1.35, FOR: 2, FIX: 1, USES: {},   // 絕活的數字：桿子慢多少、正中間大多少、整個圈大多少、管幾錘、修好幾級；USES 沒寫的只能用一次
   FX: {
     all: '下一錘敲得好，加成算兩份', two: '接下來兩錘，每錘敲兩下，算比較準的那一下', fix: '把敲得最差的一錘修好一點', fire: '接下來失手也不扣，下一錘的圈變大', more: '多敲一錘',
@@ -4596,6 +4604,54 @@ const Hand234 = {
     const L = S.hits.map((h) => h.g).sort().slice(0, S.n - S.extra), all = L.length === S.n - S.extra;
     return { d: S.hits.reduce((t, h) => t + h.d, 0), q: !all ? 0 : L.every((g) => g === 0) ? 2 : L.every((g) => g < 2) ? 1 : 0 };
   },
+  // ---------- 拍子（作者 2026-12-29「打擊感希望再強一點、節奏感再強一點」） ----------
+  // 桿子第 i 次經過圈的正中間，是開始走以後幾秒（跟 pos 同一套算法）
+  cross(S, i) {
+    const L = 100 - HAND234.END * 2, d = S.at.left ? S.at.c - HAND234.END : 100 - HAND234.END - S.at.c; let u = 0;
+    for (let j = 0; j < i; j++) u += L / Hand234.pace(S, j);
+    return u + (i % 2 ? L - d : d) / Hand234.pace(S, i);
+  },
+  // 排這個圈的拍子。S.tick 是上一拍的時間，at 是桿子最早什麼時候可以走（都是毫秒），first 是剛開始（上一拍還沒響過）
+  //   桿子第一次經過圈的正中間剛好在拍子上；沒敲的話，下一次經過之前的拍子平均分。S.beats：[{ at, k, e, n }]，k 是 b 一拍、h 半拍、x 經過正中間（留給玩家敲，不出聲），e 是經過前的最後一拍，n 是第幾次經過
+  tempo(S, at, first) {
+    const q = HAND234.BEAT[S.tier] * 1000, X = (i) => Hand234.cross(S, i) * 1000, B = S.beats = [];
+    if (!first) S.tick += Math.max(0, Math.floor((performance.now() - S.tick) / q)) * q;
+    const k = Math.max(1, Math.ceil((at + X(0) - S.tick) / q - 1e-6)); S.from = S.tick + k * q - X(0); S.bs = S.bv = 0;
+    const fill = (a, b, m, n) => { const d = (b - a) / m; for (let j = 0; j < m; j++) { if (j || (first && !n)) B.push({ at: a + d * j, k: 'b', e: j === m - 1, n }); B.push({ at: a + d * (j + 0.5), k: 'h', n }); } B.push({ at: b, k: 'x', n }); };
+    fill(S.tick, S.from + X(0), k, 0);
+    for (let i = 1; i < 24; i++) { const a = S.from + X(i - 1), b = S.from + X(i); fill(a, b, Math.max(1, Math.round((b - a) / q)), i); }
+  },
+  // 從離 t 最近的那一拍接著數，敲早、敲晚一點，拍子都不會亂
+  onBeat(S, t) { const q = HAND234.BEAT[S.tier] * 1000; for (const b of S.beats) { if (b.at > t + q / 2) break; if (b.k !== 'h') S.tick = b.at; } },
+  // 到了拍子上：冶煉師點一下鐵砧，火和圈跟著亮。聲音提早排進去（扣掉喇叭慢的時間），畫面到了那一刻才動。連續敲得好多一層鼓，再好多一層木魚
+  beat(S, now) {
+    const C = Synth.ctx, late = C ? Math.min(0.25, C.outputLatency || C.baseLatency || 0) * 1000 : 0, B = S.beats;
+    for (; S.bs < B.length; S.bs++) {
+      const b = B[S.bs], dl = b.at + HAND234.LAG - late - now, v = 1 - b.n * 0.14; if (dl > 70) break;
+      if (dl < -50 || v <= 0) continue;   // 一直不敲的話，聲音越來越小
+      if (b.k === 'b') Hand234.snd(S.run > 0 ? 'in_beatd' : 'in_beat', Math.max(0, dl) / 1000, v, b.e ? 5 : 0); else if (b.k === 'h' && S.run > 1) Hand234.snd('in_beatw', Math.max(0, dl) / 1000, v);
+    }
+    for (; S.bv < B.length && now >= B[S.bv].at; S.bv++) {
+      const b = B[S.bv]; if (b.k === 'h' || now - b.at > 120) continue; S.lit = 1;
+      if (b.k === 'b') { S.tapAt = S.clk; if (!S.fast) for (let i = 0; i < 3; i++) S.parts.push({ k: 's', x: 58 + i * 3, y: 51, vx: (i - 1) * 16 + (Math.random() - 0.5) * 10, vy: -16 - Math.random() * 16, t: 0, d: 0.22 }); }
+    }
+  },
+  // 打鐵的聲音：v 大小、semi 高幾個半音
+  snd(name, dl, v, semi) { Sfx.semi = semi || 0; try { Synth.sfx(name, dl || 0, v); } finally { Sfx.semi = 0; } },
+  // 打鐵的時候背景音樂退到後面，離開再慢慢回來
+  hush(on) {
+    const k = on ? 0.3 : 1; if (BGM.soft === k) return; BGM.soft = k;
+    const a = BGM.cur && BGM.audio[BGM.cur]; if (a && !a.paused) BGM.fadeTo(a, BGM.level(), null, on ? 400 : 1200); Synth.vol();
+  },
+  // 全部敲完：照拍子把每一錘報一次，聲音跟著等級走，每一錘都好就多一聲
+  tally(S) {
+    const q = HAND234.BEAT[S.tier] * 250, L = S.hits.map((h) => h.g), r = Hand234.result(S), on = (f, i) => setTimeout(() => { if (Hand234.cur === S && S.box.isConnected && S.phase === 'done') f(); }, i * q); let k = 0;
+    if (L.length > 1) L.forEach((g, i) => { const nt = HAND234.NOTE[Math.min(g < 2 ? k++ : 0, HAND234.NOTE.length - 1)]; on(() => {
+      const li = S.box.querySelectorAll('.hd234-pips > li')[i]; if (li) { li.classList.remove('tl'); void li.offsetWidth; li.classList.add('tl'); }
+      if (g < 2) Hand234.snd('in_note', 0, g ? 0.7 : 1, nt); else Hand234.snd(g === 3 ? 'in_off' : 'in_beatw');
+    }, i); });
+    if (r.q === 2 || (r.q && !S.re)) on(() => { Hand234.snd('in_crown', 0, r.q === 2 ? 1 : 0.6); const t = S.box.querySelector('.hd234-rate > span'); if (t) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } }, L.length > 1 ? L.length + 1 : 1);
+  },
   // ---------- 流程 ----------
   // v：'re' 是重鍛，空字串是打造。phase：aim 桿子在走、hit 剛敲完停一下、done 敲完了等淬火
   start(v) {
@@ -4603,23 +4659,25 @@ const Hand234 = {
     const who = Forge.smith && Smith130.ok(Forge.smith) ? Forge.smith : re ? (Forge.reSmiths(it)[0] || {}).id : Smith130.best(R);
     if (!who || Forge.lacks(re ? Forge.reCost(it) : R).length) { UI.toast(who ? '材料不夠。' : '現在沒有人能冶煉。', 'bad'); return; }
     const cat = Forge.catSel && ORE111[Forge.catSel] && Forge.have(Forge.catSel) > 0 ? Forge.catSel : null, d = re ? it.d : Forge.d(R);
-    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, shake: 0, flash: 0, parts: [], hide: true, pose: Hand234.pose, phase: 'aim', from: performance.now() + HAND234.LEAD, mark: null, combo: 0, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    // clk 畫面自己的時間（毫秒，打中停住的時候不走）、stop 還要停幾秒、run 連續幾錘得手以上、combo 連續幾錘天成、lit 拍子剛響過多亮、rx 桿子上次停在哪裡、born 這個圈什麼時候出來的
+    const S = Hand234.cur = Object.assign(Hand234.deal(R, who, cat), { re, id: re ? it.key : R.id, d, p: Forge.rate(R, who, cat), t: 0, clk: 0, stop: 0, shake: 0, flash: 0, lit: 0, parts: [], hide: true, pose: Hand234.pose, phase: 'aim', mark: null, combo: 0, run: 0, fast: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    S.born = performance.now(); S.tick = S.born + 500; Hand234.tempo(S, S.tick + HAND234.BEAT[S.tier] * 1000, true); S.rx = Hand234.pos(S, 0);
     UI.modal(Hand234.html(S), [{ text: '返回', keep: true, fn: Hand234.back }, { text: '淬火', keep: true, fn: Hand234.end }], { noClose: true, cls: 'fg217-mod hd234-mod' });
     S.box = document.querySelector('#modal .hd234-mod'); if (!S.box) return;
     const cv = S.box.querySelector('.fg217-cv'), tk = S.box.querySelector('.hd234-tk canvas'); S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false; S.tg = tk.getContext('2d');
     const m = String(re ? Forge.reIcon(it) : Forge.iconOf(R)).match(/src="([^"]+)"/), im = new Image();
     im.onload = () => { S.icon = im; S.hot = Forge217.HEAT.map((c) => Forge217.tint(im, c)); }; if (m) im.src = m[1];
-    Hand234.ui(S); Hand234.focus(S);
+    Hand234.ui(S); Hand234.focus(S); Hand234.hush(true);
     cancelAnimationFrame(Hand234.raf); let last = performance.now();
     const loop = (now) => {
-      if (Hand234.cur !== S || !cv.isConnected) return;
+      if (Hand234.cur !== S || !cv.isConnected) { Hand234.hush(false); return; }
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-      Hand234.step(S, dt); Hand234.draw(S); Hand234.track(S, now); Hand234.raf = requestAnimationFrame(loop);
+      Hand234.beat(S, now); Hand234.step(S, dt); Hand234.draw(S); Hand234.track(S, now); Hand234.raf = requestAnimationFrame(loop);
     };
-    Hand234.draw(S); Hand234.track(S, S.from); Hand234.raf = requestAnimationFrame(loop);
+    Hand234.draw(S); Hand234.track(S, S.born); Hand234.raf = requestAnimationFrame(loop);
   },
   live() { const S = Hand234.cur; return !!(S && S.box && S.box.isConnected); },   // 打鐵的畫面開著
-  stop() { Hand234.cur = null; cancelAnimationFrame(Hand234.raf); },
+  stop() { Hand234.cur = null; cancelAnimationFrame(Hand234.raf); Hand234.hush(false); },
   keep(S) { Forge.smith = S.who; Forge.catSel = S.cat; },
   back() { const S = Hand234.cur; if (!S) return; Hand234.stop(); if (S.re) Forge.reOpen(S.id); else Forge.open(S.id); },
   // 淬火：交給原本的打造、重鍛算成不成。剛敲下去的那一瞬間不收，免得手滑
@@ -4645,33 +4703,38 @@ const Hand234 = {
   },
   // 敲下去。at 是按下去的時間；沒給（用程式或輔助工具按的）就用現在
   hit(at) {
-    const S = Hand234.cur, now = performance.now(), t = Number.isFinite(at) && Math.abs(now - at) < 500 ? at : now;
-    if (!S || S.phase !== 'aim' || t - S.from < HAND234.WAIT) return;
-    const x = Hand234.pos(S, (t - S.from - HAND234.LAG) / 1000), A = S.at, o = Hand234.strike(S, x), g = o.g;
-    S.phase = 'hit'; S.mark = { x, c: A.c, r: A.r, g, d: o.d, again: !!o.again, at: now }; S.combo = g ? 0 : S.combo + 1; S.mark.n = S.combo; S.anim = { at: now, g, n: S.combo };
-    S.flash = g < 3 ? 0.09 : 0; S.shake = S.fast ? 0 : [4, 2, 1, 0][g]; Hand234.burst(S, g);
-    Synth.sfx('in_tap', 0, [1.1, 0.9, 0.7, 0.6][g]); if (g === 0) { Synth.sfx('in_true', 0.03, 1 + S.combo * 0.08); if (S.combo > 2) Synth.sfx('in_true', 0.2, 0.6); } else if (g === 1) Synth.sfx('in_good', 0.03); else if (g === 3) Synth.sfx('in_over', 0.02);
+    const S = Hand234.cur, now = performance.now(), t = Number.isFinite(at) && Math.abs(now - at) < 500 ? at : now, H = HAND234;
+    if (!S || S.phase !== 'aim' || t - S.from < H.WAIT) return;
+    const x = Hand234.pos(S, (t - S.from - H.LAG) / 1000), A = S.at, o = Hand234.strike(S, x), g = o.g, last = !o.again && Hand234.done(S);
+    S.phase = 'hit'; S.rx = x; S.mark = { x, c: A.c, r: A.r, g, d: o.d, again: !!o.again, at: S.clk }; S.combo = g ? 0 : S.combo + 1; S.run = g < 2 ? S.run + 1 : 0; S.mark.n = S.combo; S.anim = { at: S.clk, g, n: S.combo, last };
+    S.stop = S.fast ? 0 : H.STOP[g] * (last ? 1.6 : 1) / 1000; S.flash = [0.1, 0.09, 0.06, 0][g]; S.shake = S.fast ? 0 : [3, 2, 1, 1][g] + (last && g < 2 ? 1 : 0); Hand234.burst(S, g, last); Forge217.punch(g, last);
+    Hand234.snd(`in_hit${g}`, 0, 1, g < 2 ? H.NOTE[Math.min(S.run - 1, H.NOTE.length - 1)] : 0); if (last && g < 3) Hand234.snd('in_last', 0.01);
     if (o.again) Hand234.bubble(S, '再一下！'); else Hand234.say(S, g);
-    Hand234.ui(S);
-    setTimeout(() => { if (Hand234.cur === S) Hand234.next(S); }, o.again ? HAND234.HOLD * 0.6 : HAND234.HOLD);
+    Hand234.ui(S); if (o.d) { const b = S.box.querySelector('.hd234-rate > b'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    // 下一個圈先算好，桿子什麼時候走照拍子排；中間多出來的時間分給「看這一錘的結果」和「看新的圈」
+    let wait; Hand234.onBeat(S, t);
+    if (last) { const q = H.BEAT[S.tier] * 1000; S.beats = []; wait = S.tick + Math.ceil((now + H.LAST - S.tick) / q) * q - now; } else { const a = o.again ? 300 : H.HOLD, b = now + a + (o.again ? 80 : H.LEAD); if (!o.again) Hand234.aim(S); Hand234.tempo(S, b); wait = a + (S.from - b) * 0.6; }
+    setTimeout(() => { if (Hand234.cur === S) Hand234.next(S); }, wait);
   },
-  // 火花：天成又多又大（連續越多越大），得手、平平少一點，失手是暗的、直接往下掉，還冒黑煙
-  burst(S, g) {
-    const n = S.combo, add = (k, v0, v1, o) => { for (let i = 0; i < k; i++) { const a = -Math.PI * (0.04 + Math.random() * 0.92), v = v0 + Math.random() * v1; S.parts.push(Object.assign({ k: 's', x: 62, y: 52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.3 + Math.random() * 0.36 }, o)); } };
-    if (g === 0) { add(18 + n * 5, 30, 66); add(5 + n * 2, 40, 60, { s: 2, d: 0.5 }); } else if (g === 1) add(14, 26, 48); else if (g === 2) add(6, 18, 30);
+  // 火花：天成又多又大（連續越多越大），一半往上、一半貼著鐵砧往兩邊噴；得手、平平少一點，失手是暗的、直接往下掉，還冒黑煙。最後一錘最多。先往外走一點點，打中停住的那一瞬間就看得到散開
+  burst(S, g, last) {
+    const n = S.combo, z = last ? 1.5 : 1, put = (a, v, o) => { const vx = Math.cos(a) * v, vy = Math.sin(a) * v; S.parts.push(Object.assign({ k: 's', x: 62 + vx * 0.05, y: 52 + vy * 0.05, vx, vy, t: 0, d: 0.3 + Math.random() * 0.36 }, o)); };
+    const add = (k, v0, v1, o) => { for (let i = 0; i < k * z; i++) put(-Math.PI * (0.06 + Math.random() * 0.88), v0 + Math.random() * v1, o); }, side = (k, v0, v1, o) => { for (let i = 0; i < k * z; i++) { const a = Math.random() * 0.55; put(i % 2 ? a - Math.PI : -a, v0 + Math.random() * v1, o); } };
+    if (g === 0) { add(14 + n * 4, 30, 70); side(14 + n * 3, 60, 90); add(5 + n * 2, 40, 60, { s: 2, d: 0.5 }); } else if (g === 1) { add(8, 26, 50); side(9, 46, 60); add(2, 34, 40, { s: 2, d: 0.42 }); } else if (g === 2) { add(4, 18, 30); side(3, 24, 30); }
     else { add(9, 10, 30, { k: 'd', g: 240, d: 0.55 }); Forge217.smoke(S, 8, 62, 52, '#4a4644'); }
+    if (g < 3) for (let i = 0; i < (g < 2 ? 6 : 3) * z; i++) { const s = i % 2 ? 1 : -1; S.parts.push({ k: 'c', c: '#8a7868', x: 62 + s * 12, y: 69, vx: s * (12 + Math.random() * 24), vy: -2 - Math.random() * 7, t: 0, d: 0.3 + Math.random() * 0.25, r: 1.4 }); }   // 鐵砧底下的灰塵往兩邊推
   },
   next(S) {
-    const again = S.mark && S.mark.again; S.mark = null;
-    if (Hand234.done(S)) S.phase = 'done'; else { if (!again) Hand234.aim(S); S.phase = 'aim'; S.from = performance.now() + (again ? 0 : HAND234.LEAD); }
-    Hand234.ui(S); Hand234.focus(S);
+    const now = performance.now(); S.mark = null; S.phase = Hand234.done(S) ? 'done' : 'aim'; S.born = now;
+    if (S.phase === 'aim' && S.from < now + 60) Hand234.tempo(S, now + HAND234.LEAD);   // 分頁切走再回來，桿子不會已經走掉
+    Hand234.ui(S); Hand234.focus(S); if (S.phase === 'done') Hand234.tally(S);
   },
   // 用絕活。桿子重新從旁邊開始走（速度變了，走到一半不會忽然跳）
   artGo() {
     const S = Hand234.cur; if (!S || S.phase === 'hit' || Hand234.artWhy(S)) return;
-    const k = S.art.k; Hand234.useArt(S); if (k === 'undo') Hand234.aim(S);
+    const k = S.art.k, now = performance.now(); if (S.phase === 'aim') { S.rx = Hand234.pos(S, (now - S.from) / 1000); Hand234.onBeat(S, now); } Hand234.useArt(S); if (k === 'undo' || (k === 'more' && S.phase === 'done')) Hand234.aim(S);
     Hand234.bubble(S, `${S.art.name}！`); Synth.sfx(k === 'fire' ? 'in_fan' : 'in_good'); if (k === 'fire') { S.fan = 0.9; Forge217.spark(S, 14, 97, 50); }
-    S.phase = Hand234.done(S) ? 'done' : 'aim'; S.from = performance.now() + HAND234.LEAD; Hand234.ui(S); Hand234.focus(S);
+    S.phase = Hand234.done(S) ? 'done' : 'aim'; S.born = now; if (S.phase === 'aim') Hand234.tempo(S, now + HAND234.LEAD); else S.beats = []; Hand234.ui(S); Hand234.focus(S);
   },
   focus(S) { const b = S.phase === 'done' ? S.box.querySelector('.modal-btns button:last-child') : S.box.querySelector('.hd234-hit'); if (b) b.focus({ preventScroll: true }); },
   say(S, i) { const L = HAND234.SAY[S.who] || HAND234.SAY.player; Hand234.bubble(S, Gender.tx(L[i], S.who)); },
@@ -4706,102 +4769,137 @@ const Hand234 = {
     dis(bk, S.hits.length || S.used ? '已經動手了，打完再走。' : ''); en.textContent = done ? '淬火' : S.hits.length ? '收手淬火' : '不敲，直接淬火';
     en.classList.toggle('primary', done); en.classList.toggle('hd234-now', done);
   },
-  // 冶煉師的姿勢：舉著錘子等，敲下去照結果有不同的反應
+  // 冶煉師的姿勢：舉著錘子，照拍子點一下鐵砧，桿子快到圈的時候往後掄高；敲下去照結果有不同的反應。按下去那一瞬間錘子已經在鐵上，揮下來的那一段用殘影
   pose(S) {
-    const P = Forge217.POSE, A = S.anim, t = A ? (performance.now() - A.at) / 1000 : 99; let p = P.lift, y = 0;
-    if (t < HAND234.HOLD / 1000) {
-      p = t < 0.04 ? P.swing : t < 0.15 ? P.hit : t < 0.22 ? P.back : A.g === 3 ? P.sad : A.g === 0 ? P.look : P.back;
-      if (A.g === 0 && t > 0.24 && t < 0.42 && !S.fast) y = -1;   // 敲得好，跳一下
+    const P = Forge217.POSE, A = S.anim, t = A ? (S.clk - A.at) / 1000 : 99, tap = (S.clk - S.tapAt) / 1000; let p = P.lift, y = 0, more = null;
+    if (t < 0.3 || S.phase === 'hit') {
+      p = t < 0.14 ? P.hit : t < 0.22 ? P.back : A.g === 3 ? P.sad : A.g === 0 ? P.look : P.back;
+      if (t < 0.1) more = { arc: 1, to: -6, al: (S.fast ? 0.7 : 1.5) * (1 - t / 0.1), ac: A.g === 0 ? '#ffe9a0' : A.g === 3 ? '#b8a8a0' : '#fff8e0' };
+      if (A.g === 0 && t > 0.26 && t < 0.44 && !S.fast) y = -1;   // 敲得好，跳一下
     } else if (S.phase === 'done') p = P.look;
-    return Object.assign({ x: 0, y: 0 }, p, { y: y + (p.y || 0) });
+    else if (tap >= 0 && tap < 0.09) p = P.tap;
+    else { const now = performance.now(), b = S.beats.find((o, i) => i >= S.bv && o.k === 'x'); if (b && b.at - now < HAND234.BEAT[S.tier] * 480) { p = P.up; if (S.hits.length === S.n - 1 && !S.fast) y = -1; } }
+    return Object.assign({ x: 0, y: 0 }, p, more, { y: y + (p.y || 0) });
   },
   step(S, dt) {
-    S.t += dt; S.shake = Math.max(0, S.shake - dt * 14); S.flash = Math.max(0, S.flash - dt); S.fan = Math.max(0, (S.fan || 0) - dt);
+    if (S.stop > 0) { S.stop -= dt; return; }   // 打中的那一瞬間整個畫面停住
+    S.t += dt; S.clk += dt * 1000; S.shake = Math.max(0, S.shake - dt * 11); S.flash = Math.max(0, S.flash - dt); S.fan = Math.max(0, (S.fan || 0) - dt); S.lit = Math.max(0, S.lit - dt * 6);
     if (S.combo > 1 && Math.random() < dt * (3 + S.combo * 4)) S.parts.push({ k: 's', x: 54 + Math.random() * 17, y: 50, vx: (Math.random() - 0.5) * 8, vy: -12 - Math.random() * 14, g: 0, t: 0, d: 0.7 });   // 連續天成：鐵上一直有火星往上飄
-    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'c') p.r += dt * 2; else { p.vy += (p.g ?? 150) * dt; if (p.k === 'd' && p.y > 65) { p.y = 65; p.vy *= -0.3; p.vx *= 0.5; } } }
+    for (const p of S.parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'c') p.r += dt * 2; else { p.vy += (p.g ?? 150) * dt; if (p.y > 66 && p.vy > 0) { p.y = 66; p.vy *= -0.36; p.vx *= 0.6; } } }   // 掉到地上會彈一下
     S.parts = S.parts.filter((p) => p.t < p.d);
   },
-  // 敲下去的回饋（作者 2026-12-28「打中跟沒打中的回饋可以再美化一點」）。u 是敲下去以後幾秒
-  //   後面：天成是金色的光芒，失手是房間暗一下；前面：天成兩圈衝擊波、得手一圈，失手的鐵上有裂痕、冶煉師冒汗
+  // 敲下去的回饋（作者 2026-12-28「打中跟沒打中的回饋可以再美化一點」）。u 是敲下去以後幾秒（打中停住的時候是 0）
+  //   後面：停住的那一瞬間房間暗下來，只剩人和鐵是亮的，放開以後火光照滿整間；天成多一圈金色的光芒，失手是房間暗一下
+  //   前面：天成兩圈衝擊波加一圈速度線、得手一圈，失手的鐵上有裂痕、冶煉師冒汗
   fxBack(g, S, u, A, r) {
+    if (A.g < 3 && u < 0.03 && !S.fast) { g.globalAlpha = [0.62, 0.42, 0.22][A.g]; r(-4, -6, 122, 84, '#100604'); g.globalAlpha = 1; }
     if (A.g === 0 && u < 0.6) {
-      const k = 1 - u / 0.6; if (!S.fast) Forge217.rays(g, { tier: 5, t: S.t }, 62, 50, k * Math.min(1, 0.55 + A.n * 0.12), 20 + Math.min(1, u / 0.1) * (22 + A.n * 6));
-      BGX.glow(g, 62, 50, 30 + A.n * 5, '#ffd060', 0.5 * k);
-    } else if (A.g === 3 && u < 0.6) { g.globalAlpha = 0.42 * (1 - u / 0.6); r(-4, -2, 122, 76, '#0a0c14'); g.globalAlpha = 1; }
+      const k = 1 - u / 0.6; if (!S.fast) Forge217.rays(g, { tier: 5, t: S.t }, 62, 50, k * Math.min(1, 0.55 + A.n * 0.12), 26 + Math.min(1, u / 0.1) * (18 + A.n * 6));
+      BGX.glow(g, 62, 50, 34 + A.n * 5 + (A.last ? 14 : 0), '#ffd060', 0.55 * k);
+    } else if (A.g < 3 && u < 0.3) BGX.glow(g, 62, 50, A.g ? 34 : 44, '#ffb050', (A.g === 1 ? 0.5 : 0.28) * (1 - u / 0.3));
+    else if (A.g === 3 && u < 0.6) { g.globalAlpha = 0.42 * (1 - u / 0.6); r(-4, -6, 122, 84, '#0a0c14'); g.globalAlpha = 1; }
   },
   fxFront(g, S, u, A, r) {
     const wave = (t0, R, c, a) => {
-      const q = (u - t0) / 0.42; if (q < 0 || q > 1) return; const rx = 7 + (1 - (1 - q) * (1 - q)) * R, N = Math.round(rx * 2.2); g.globalAlpha = a * (1 - q);
+      const q = (u - t0) / 0.42; if (q < 0 || q > 1) return; const rx = 9 + (1 - (1 - q) * (1 - q)) * R, N = Math.round(rx * 2.2); g.globalAlpha = a * (1 - q);
       for (let i = 0; i < N; i++) { const z = i / N * Math.PI * 2; r(62 + Math.cos(z) * rx, 57 + Math.sin(z) * rx * 0.34, 2, 1, c); } g.globalAlpha = 1;
     };
-    if (A.g === 0) { wave(0, 38 + A.n * 5, '#fff2b0', 1); wave(0.09, 30 + A.n * 5, '#f0a828', 0.9); if (u < 0.07 && !S.fast) { g.globalAlpha = 0.3; r(-2, -2, 118, 76, '#fff0b8'); g.globalAlpha = 1; } }
-    else if (A.g === 1) wave(0, 20, '#d8f0a8', 0.8);
-    else if (A.g === 3) {
+    if (A.g === 0) { wave(0, 38 + A.n * 5, '#fff2b0', 1); wave(0.09, 30 + A.n * 5, '#f0a828', 0.9); if (A.last) wave(0.18, 46, '#fff2b0', 0.8); }
+    else if (A.g === 1) { wave(0, 24, '#d8f0a8', 0.9); if (A.last) wave(0.1, 34, '#fff2b0', 0.7); }
+    else if (A.g === 2) wave(0, 10, '#e6d8b4', 0.5);
+    else {
       if (u < 0.6) for (const [x, y, w] of [[60, 50, 2], [61, 52, 1], [62, 53, 2], [63, 55, 1]]) r(x, y, w, 2, '#1a0c08');
       if (u > 0.22 && u < 0.6) { const y = 33 + Math.min(3, Math.floor((u - 0.22) * 9)) * 2; r(42, y, 4, 4, '#8cc4dc'); r(42, y - 2, 2, 2, '#c8e8f4'); }   // 一滴汗
     }
+    if (A.g < 2 && u > 0.01 && u < 0.16 && !S.fast) { g.globalAlpha = (A.g ? 0.12 : 0.24) * (1 - u / 0.16); r(-4, -6, 122, 84, '#ff9034'); g.globalAlpha = 1; }   // 火光照滿整間
+    if (A.g < 2 && u < 0.12 && !S.fast) {   // 速度線：從鐵砧往外射
+      const n = A.g ? 9 : 16, k = 1 - u / 0.12; for (let i = 0; i < n; i++) { const z = i / n * Math.PI * 2 + 0.23, r0 = 15 + (i * 5) % 7 + u * 160, l = (A.g ? 7 : 11) + (i * 7) % 9; for (let j = 0; j < l * k; j++) r(62 + Math.cos(z) * (r0 + j), 52 + Math.sin(z) * (r0 + j) * 0.8, 1, 1, j < l * 0.4 ? '#fff6d0' : '#ffc860'); }
+    }
+  },
+  // 打下去那一瞬間鐵上的星芒，等級越高越大
+  star(g, S, A, r) {
+    const z = A ? [1.8, 1.3, 0.9, 0.9][A.g] * (A.last ? 1.2 : 1) : 1, w = Math.round(9 * z), h = Math.round(8 * z);
+    r(62 - w * 2, 51, w * 4 + 1, 1, '#ffd890'); r(62 - w, 50, w * 2 + 1, 3, '#fff6d0'); r(62, 51 - h * 2, 1, h * 3, '#ffd890'); r(61, 51 - h, 3, h * 2, '#fff6d0');
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 3; i < 4 + 4 * z; i++) r(62 + a * i, 51 + b * i, 1, 1, i < 3 + 2 * z ? '#fff6d0' : '#ffd060');
+    BGX.disc(g, 62, 51, Math.round(3 * z), '#fffbe8');
   },
   // 鐵匠房
   draw(S) {
     const g = S.g, t = S.t, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c); if (!g) return;
     g.save(); g.globalAlpha = 1; g.clearRect(0, 0, 114, 72);
     try {
-      const A = S.anim, u = A ? (performance.now() - A.at) / 1000 : 9;
-      if (S.shake > 0.3) g.translate(0, Math.round(S.shake) % 2 ? 1 : 0);
+      const A = S.anim, u = A ? (S.clk - A.at) / 1000 : 9, room = Forge217.room();
+      if (S.shake > 0.3) g.translate(0, Math.round(S.shake * Math.cos(u * 44)));   // 往下壓再彈回來
       if (A && A.g === 3 && u < 0.36 && !S.fast) g.translate(Math.round(Math.sin(u * 58) * 3 * (1 - u / 0.36)), 0);   // 失手：左右晃一下
-      g.drawImage(Forge217.room(), 0, 0);
-      const f = Math.floor(t * 9), hi = (S.soft ? 1.3 : 0.95) + (S.fan ? 0.4 : 0);
+      g.drawImage(room, 0, 0, 114, 1, -4, -6, 122, 6); g.drawImage(room, 0, 71, 114, 1, -4, 72, 122, 6); g.drawImage(room, 0, 0);
+      const f = Math.floor(t * 9), hi = (S.soft ? 1.3 : 0.95) + (S.fan ? 0.4 : 0) + S.lit * 0.22;
       r(87, 46, 21, 9, '#a8300e'); for (let i = 0; i < 7; i++) { const h = (3 + ((f * 5 + i * 7) % 6)) * hi; r(87 + i * 3, 52 - h, 3, h + 2, '#f06a1c'); r(88 + i * 3, 53 - h * 0.6, 1, h * 0.6 + 1, '#ffd060'); }
-      BGX.glow(g, 97, 46, S.soft ? 34 : 28, '#ff7a28', 0.32 + 0.04 * Math.sin(t * 9));
+      BGX.glow(g, 97, 46, (S.soft ? 34 : 28) + S.lit * 5, '#ff7a28', 0.32 + 0.04 * Math.sin(t * 9) + S.lit * 0.1);
       if (A) Hand234.fxBack(g, S, u, A, r);
       Forge217.man(g, S, () => { Forge217.anvil(g, S); Hand234.piece(g, S, r); });
       if (A) Hand234.fxFront(g, S, u, A, r);
-      if (S.flash) { r(54, 51, 17, 1, '#fff6d0'); r(62, 44, 1, 14, '#fff6d0'); r(59, 49, 7, 5, '#fffbe8'); for (const [x, y] of [[57, 46], [67, 46], [58, 55], [68, 55]]) r(x, y, 1, 1, '#ffd060'); }
+      if (S.flash) Hand234.star(g, S, A, r);
       for (const p of S.parts) {
         if (p.t < 0) continue; const k = p.t / p.d, c = p.k === 'd' ? (k < 0.4 ? '#c0502a' : '#6a4038') : k < 0.3 ? '#fff6c8' : k < 0.6 ? '#ffc040' : k < 0.85 ? '#ff7a28' : '#94301a';
-        if (p.k === 'c') { g.globalAlpha = 0.6 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; }
-        else if (p.s && k < 0.6) { r(p.x - 1, p.y, 3, 1, c); r(p.x, p.y - 1, 1, 3, c); }   // 大的火花是十字
+        if (p.k === 'c') { g.globalAlpha = 0.6 * (1 - k); BGX.disc(g, Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.r)), p.c); g.globalAlpha = 1; continue; }
+        if (p.k === 's' && k < 0.7 && Math.abs(p.vx) + Math.abs(p.vy) > 46) { r(p.x - p.vx * 0.016, p.y - p.vy * 0.016, 1, 1, '#ffb040'); r(p.x - p.vx * 0.032, p.y - p.vy * 0.032, 1, 1, '#c8501c'); }   // 飛得快的拖一條尾巴
+        if (p.s && k < 0.6) { r(p.x - 1, p.y, 3, 1, c); r(p.x, p.y - 1, 1, 3, c); }   // 大的火花是十字
         else r(p.x, p.y, 1, 1, c);
       }
     } catch (e) { Dbg.err(e, 'v234forge'); } finally { g.restore(); }
   },
-  // 鐵砧上的鐵：敲到後面就看得出是那件裝備；每一錘都是天成的話會發亮
+  // 鐵砧上的鐵：敲到後面就看得出是那件裝備；每一錘都是天成的話會發亮。剛敲下去會被壓扁、變白熱，再彈回來
   piece(g, S, r) {
-    const HT = Forge217.HEAT, k = S.hits.length / S.n, c = S.soft ? 1 : 2, good = S.hits.length && S.hits.every((h) => h.g === 0);
-    if (S.hot && (S.re || k >= 0.5)) g.drawImage(S.hot[c], 0, 0, 16, 16, 53, 48, 18, 9);
-    else { const w = k ? 21 : 15, h = k ? 3 : 5; r(62 - w / 2, 57 - h, w, h, HT[c]); r(62 - w / 2, 57 - h, w, 1, HT[c - 1]); r(62 - w / 2, 56, w, 1, HT[c + 1]); }
-    BGX.glow(g, 62, 53, 15 + S.combo * 3 + (S.flash ? 8 : 0), S.combo > 1 ? '#ffc040' : '#ff9a34', Math.min(0.6, 0.32 + S.combo * 0.06));   // 連續天成越來越亮
+    const HT = Forge217.HEAT, k = S.hits.length / S.n, good = S.hits.length && S.hits.every((h) => h.g === 0), A = S.anim, u = A ? (S.clk - A.at) / 1000 : 9, q = A ? Forge217.squash(u, [0.46, 0.36, 0.22, 0.1][A.g]) : 0;
+    const h0 = (S.soft ? 1 : 2) - (A && A.g < 2 && u < 0.14 ? 1 : 0), c = Math.max(1, h0), W = (w) => Math.round(w * (1 + q * 0.6)), T = (h) => Math.max(2, Math.round(h * (1 - q)));
+    if (S.hot && (S.re || k >= 0.5)) g.drawImage(S.hot[h0], 0, 0, 16, 16, Math.round(62 - W(18) / 2), 57 - T(9), W(18), T(9));
+    else { const w = W(k ? 21 : 15), h = T(k ? 3 : 5); r(62 - w / 2, 57 - h, w, h, HT[c]); r(62 - w / 2, 57 - h, w, 1, HT[c - 1]); r(62 - w / 2, 56, w, 1, HT[c + 1]); }
+    BGX.glow(g, 62, 53, 15 + S.combo * 3 + (S.flash ? 10 : 0) + S.lit * 2, S.combo > 1 ? '#ffc040' : '#ff9a34', Math.min(0.65, 0.32 + S.combo * 0.06 + S.lit * 0.08));   // 連續天成越來越亮
     if (good) for (let i = 0; i < 3; i++) { const u = (S.t * 0.8 + i / 3) % 1; if (u > 0.45) continue; const x = 54 + ((i * 7 + Math.floor(S.t * 0.8 + i / 3) * 5) % 17), y = 45 + (i * 3) % 8; r(x, y, 1, 1, '#ffffff'); if (u > 0.1 && u < 0.35) { r(x - 1, y, 3, 1, '#fff4c8'); r(x, y - 1, 1, 3, '#fff4c8'); } }
+  },
+  // 桿子還沒開始走：從上次停的地方滑回起點，走之前往後縮一點點
+  wait(S, now) {
+    const e = S.at.left ? HAND234.END : 100 - HAND234.END, k = Math.min(1, Math.max(0, (now - S.born) / Math.max(60, Math.min(190, S.from - S.born - 60)))), v = (S.from - now) / 110;
+    return S.rx + (e - S.rx) * (1 - Math.pow(1 - k, 3)) - (v > 0 && v < 1 ? (S.at.left ? 1 : -1) * 1.8 * Math.sin(v * Math.PI) : 0);
   },
   // 目標圈和桿子。一整條 240×44 點，桿子的 0～100 換成 0～240
   track(S, now) {
     const g = S.tg, r = (x, y, w, h, c) => Forge217.rr(g, x, y, w, h, c), W = 240, K = 2.4, cy = 22, M = S.mark; if (!g) return;
     g.save(); g.globalAlpha = 1;
     try {
-      r(0, 0, W, 44, '#2a1d18'); r(0, 0, W, 2, '#7a5e50'); r(0, 42, W, 2, '#1a110e'); r(0, 21, W, 2, '#3f2d26'); for (let x = 11; x < W; x += 12) r(x, 19, 1, 6, '#4d382f');
+      const warm = Math.min(3, S.run);   // 連續敲得好，底色越來越熱
+      r(0, 0, W, 44, ['#2a1d18', '#32201a', '#3c2418', '#482a16'][warm]); r(0, 0, W, 2, '#7a5e50'); r(0, 42, W, 2, '#1a110e'); r(0, 21, W, 2, '#3f2d26'); for (let x = 11; x < W; x += 12) r(x, 20, 1, 4, '#4d382f');
+      if (S.lit > 0.05 && !M) { g.globalAlpha = S.lit * 0.8; r(0, 0, W, 2, '#ffc060'); r(0, 42, W, 2, '#c8782c'); g.globalAlpha = S.lit * 0.12; r(0, 2, W, 40, '#ffb050'); g.globalAlpha = 1; }   // 拍子響的時候整條亮一下
       const done = S.phase === 'done', A = M || (done ? null : S.at);
+      if (!M && !done) for (let i = Math.max(0, S.bv - 2); i < S.beats.length; i++) {   // 拍子：桿子每半拍會到的地方，走到的時候亮一下
+        const b = S.beats[i], past = now >= b.at; if (b.k === 'x') { if (past) continue; break; } if (b.at < S.from || (past && now - b.at > 170)) continue;
+        const x = Math.round(Hand234.pos(S, (b.at - S.from) / 1000) * K), big = b.k === 'b'; r(x - 1, big ? 12 : 17, big ? 3 : 2, big ? 20 : 10, past ? '#ffe6a0' : big ? '#a07a48' : '#6e5438'); if (past && big) { r(x - 2, 10, 5, 2, '#fff2c8'); r(x - 2, 32, 5, 2, '#fff2c8'); }
+      }
       if (A) {
-        const u = M ? (now - M.at) / 1000 : 9, hit = M && M.g === 0, bad = M && M.g === 3, z = hit && u < 0.22 && !S.fast ? 1 + 0.2 * Math.sin(u / 0.22 * Math.PI) : 1;   // 天成：圈彈一下
-        const cx = Math.round(A.c * K), [a, b, c] = A.r.map((x) => Math.round(x * K * z)), D = (R, f, e) => { BGX.disc(g, cx, cy, R, e); BGX.disc(g, cx, cy, R - 1, f); };
+        const u = M ? (S.clk - M.at) / 1000 : 9, hit = M && M.g === 0, bad = M && M.g === 3, z = M && M.g < 3 && u < 0.3 && !S.fast ? 1 + [0.26, 0.18, 0.1][M.g] * Math.exp(-u * 13) * Math.cos(u * 30) : 1;   // 打中：圈脹開再彈回來
+        const cx = Math.round(A.c * K), [a, b, c] = A.r.map((x) => Math.round(x * K * z) + (M ? 0 : Math.round(S.lit * 1.2))), D = (R, f, e) => { BGX.disc(g, cx, cy, R, e); BGX.disc(g, cx, cy, R - 1, f); };
         if (hit) {   // 金光從圈往兩邊掃過去
-          const w = Math.min(W, 20 + u * 760), k = Math.max(0, 1 - u / 0.55); g.globalAlpha = 0.6 * k; r(cx - w, 2, w * 2, 40, '#7a5210'); g.globalAlpha = 0.9 * k; r(cx - w, 2, w * 2, 1, '#ffd460'); r(cx - w, 41, w * 2, 1, '#ffd460'); g.globalAlpha = 1;
-          BGX.glow(g, cx, cy, c + 16, '#ffd060', 0.6 * k);
+          const w = Math.min(W, 30 + u * 900), k = Math.max(0, 1 - u / 0.55); g.globalAlpha = 0.6 * k; r(cx - w, 2, w * 2, 40, '#7a5210'); g.globalAlpha = 0.9 * k; r(cx - w, 2, w * 2, 1, '#ffd460'); r(cx - w, 41, w * 2, 1, '#ffd460'); g.globalAlpha = 1;
+          BGX.glow(g, cx, cy, c + 18, '#ffd060', 0.65 * k);
         } else if (S.combo > 0 && !M) BGX.glow(g, cx, cy, c + 4 + S.combo * 3, '#ffd060', Math.min(0.45, 0.12 * S.combo));
-        const split = bad ? Math.min(5, Math.round(u * 40)) : 0;   // 失手：圈從中間裂開
+        const split = bad ? 1 + Math.min(4, Math.round(u * 40)) : 0;   // 失手：圈從中間裂開
         for (const side of split ? [-1, 1] : [0]) {
         g.save(); if (side) { g.beginPath(); g.rect(side < 0 ? 0 : cx + split, 2, side < 0 ? cx - split : W, 40); g.clip(); g.translate(side * split, side * Math.min(2, Math.round(u * 8))); }
         D(c, bad ? '#4a4440' : '#41603a', bad ? '#6a605a' : '#8cb46a'); D(b, bad ? '#5a524c' : '#78a850', bad ? '#7a7068' : '#c4e498'); D(a, bad ? '#7a7068' : '#f0b030', bad ? '#8a8078' : '#fff2b0'); r(cx, cy, 1, 1, '#ffffff'); g.restore();
         }
         if (split) for (let i = 0; i < 7; i++) { const q = u * 1.7, x = cx + (i - 3) * 5 * (0.6 + q), y = cy - 14 + (i * 5) % 11 + 90 * q * q - 26 * q; if (y < 42) r(x, y, 2, 2, i % 2 ? '#8a8078' : '#5a524c'); }   // 碎片往下掉
-        const ring = (t0, R, c1, c2, al) => { const q = (u - t0) / 0.4; if (!M || q < 0 || q > 1) return; const rr = a + (1 - (1 - q) * (1 - q)) * R, n = Math.round(rr * 2.4); g.globalAlpha = al * (1 - q); for (let i = 0; i < n; i++) { const y = i / n * Math.PI * 2; r(cx + Math.cos(y) * rr, cy + Math.sin(y) * rr, 2, 2, i % 2 ? c1 : c2); } g.globalAlpha = 1; };
+        const ring = (t0, R, c1, c2, al) => { const q = (u - t0) / 0.4; if (!M || q < 0 || q > 1) return; const rr = a + 2 + (1 - (1 - q) * (1 - q)) * R, n = Math.round(rr * 2.4); g.globalAlpha = al * (1 - q); for (let i = 0; i < n; i++) { const y = i / n * Math.PI * 2; r(cx + Math.cos(y) * rr, cy + Math.sin(y) * rr, 2, 2, i % 2 ? c1 : c2); } g.globalAlpha = 1; };
         if (hit) {
           ring(0, 60, '#fff2b0', '#f0b030', 1); ring(0.1, 44, '#ffd460', '#d88a18', 0.9);
           const n = 6 + M.n * 2, e = 1 - Math.pow(1 - Math.min(1, u / 0.5), 2), k = 1 - Math.min(1, u / 0.55); if (k > 0) for (let i = 0; i < n; i++) { const y = i / n * Math.PI * 2 + 0.3, x = cx + Math.cos(y) * (c + e * 46), yy = cy + Math.sin(y) * (8 + e * 14), s = k > 0.5 ? 2 : 1; r(x - s, yy, s * 2 + 1, 1, '#fff2b0'); r(x, yy - s, 1, s * 2 + 1, '#fff2b0'); }   // 星星
-        } else if (M && M.g === 1) ring(0, 30, '#d8f0a8', '#8cc860', 0.9); else if (M && M.g === 2) ring(0, 14, '#d8c8a4', '#a88858', 0.5);
-        const gold = hit || (!M && S.combo > 1), body = gold ? '#ffd460' : bad ? '#c07a68' : '#fff8e8';   // 連續天成：桿子變成金色
-        const rod = (x, al) => { const X = Math.round(x * K) + (bad && u < 0.3 && !S.fast ? Math.round(Math.sin(u * 70) * 2) : 0); g.globalAlpha = al; r(X - 2, 1, 5, 42, '#140c0a'); r(X - 1, 2, 3, 40, body); r(X - 5, 0, 11, 9, '#140c0a'); r(X - 4, 1, 9, 7, '#a8b0bc'); r(X - 4, 1, 9, 2, '#dfe5ec'); g.globalAlpha = 1; };
+        } else if (M && M.g === 1) ring(0, 32, '#d8f0a8', '#8cc860', 0.95); else if (M && M.g === 2) ring(0, 14, '#d8c8a4', '#a88858', 0.5);
+        const gold = hit || (!M && S.combo > 1), body = gold ? '#ffd460' : bad ? '#c07a68' : '#fff8e8', dn = M && !S.fast ? Math.round([9, 7, 5, 3][M.g] * Math.max(0, 1 - u / 0.15)) : 0;   // 連續天成：桿子變成金色。敲下去：上下兩個錘頭往中間夾
+        const rod = (x, al) => {
+          const X = Math.round(x * K) + (bad && u < 0.3 && !S.fast ? Math.round(Math.sin(u * 70) * 2) : 0), w = dn > 3 && !bad ? 1 : 0; g.globalAlpha = al; r(X - 2 - w, 1, 5 + w * 2, 42, w ? '#ffd460' : '#140c0a'); r(X - 1, 2, 3, 40, w ? '#ffffff' : body);
+          r(X - 5, dn, 11, 9, '#140c0a'); r(X - 4, 1 + dn, 9, 7, w ? '#fff2c8' : '#a8b0bc'); r(X - 4, 1 + dn, 9, 2, w ? '#ffffff' : '#dfe5ec'); if (dn) { r(X - 5, 35 - dn, 11, 9, '#140c0a'); r(X - 4, 36 - dn, 9, 7, w ? '#fff2c8' : '#a8b0bc'); } g.globalAlpha = 1;
+        };
         if (M) rod(M.x, 1);
-        else { const t = (now - S.from) / 1000; for (const [d, al] of [[0.045, 0.14], [0.022, 0.26]]) if (t > d) rod(Hand234.pos(S, t - d), al); rod(Hand234.pos(S, t), 1); }
+        else { const t = (now - S.from) / 1000; for (const [d, al] of [[0.045, 0.14], [0.022, 0.26]]) if (t > d) rod(Hand234.pos(S, t - d), al); rod(t > 0 ? Hand234.pos(S, t) : Hand234.wait(S, now), 1); }
       }
     } catch (e) { Dbg.err(e, 'v234forge'); } finally { g.restore(); }
   },

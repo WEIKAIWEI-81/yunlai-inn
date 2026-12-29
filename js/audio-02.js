@@ -60,7 +60,7 @@ const Sfx = {
 
   // v209：同一個聲音每次響都差一點，才不會像同一段錄音一直重播。
   //  整個聲音一起高一點或低一點（vp）：有旋律的只動 0.5%，其他的動 4%；下面每個零件的長短、大小、音色再各自動一點
-  vp: 1, tuned: {}, hurtT: 0,
+  vp: 1, tuned: {}, hurtT: 0, semi: 0,   // semi：這一聲要高幾個半音（打鐵連續敲得好的時候，inn-06 的 Hand234.snd 給的）
   rnd: {
   vary(name, fn, go) {
     const T = Sfx.tuned[name] ?? (Sfx.tuned[name] = /hz\(|notes\(|\.(bell|zheng|pipa|xiao|dizi)\(/.test(String(fn.src || fn)));

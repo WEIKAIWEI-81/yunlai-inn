@@ -37,6 +37,7 @@ const BGM_FAST = 1.1;    // v122（2026-12-16 使用者決定）：頭目進入�
 
 const BGM = {
   vol: 0.5, muted: false,
+  soft: 1,            // 音樂暫時退到後面幾成（一錘一錘打鐵的時候 0.3，inn-06 的 Hand234.hush）
   cur: null,          // 現在該放的曲子（場景）
   ev: null, evDay: null,   // 踢館、天子品評進行中
   audio: {}, missing: {}, fades: [], custom: {},
@@ -51,7 +52,7 @@ const BGM = {
   save() { try { localStorage.setItem('yunlai_bgm', JSON.stringify({ vol: BGM.vol, muted: BGM.muted, syn: !!BGM.preferSyn, sfx: Sfx.on })); } catch (e) { Dbg.err(e); } },
   // v28：這首要放程式合成的音樂嗎？（沒有 mp3，或玩家按了 🎹 指定要聽程式音樂）
   syn(key) { return BGM.preferSyn ? (typeof Synth !== 'undefined' && !!Synth.ok()) : !!(BGM.missing[key] && !BGM.custom[key]); },
-  level() { return BGM.muted ? 0 : BGM.vol * BGM.vol; },   // 平方：滑桿低段比較好調
+  level() { return BGM.muted ? 0 : BGM.vol * BGM.vol * BGM.soft; },   // 平方：滑桿低段比較好調
 
   // ---------- 現在是什麼場景 ----------
   scene() {

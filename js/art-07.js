@@ -7466,6 +7466,12 @@ const Stage140 = (function () {
     sfx(S.props.some((m) => m.k === 'talisman' && m.e === e) ? 'spell_talisman' : 'shimmer', 0.8);   // v209：拿著符的才是畫符聲
     job(b, (j, dt) => (j.t += dt) >= 0.6);
   };
+  // 屋簷上滑下來一團雪（除夕拾光站在門外那一句，只用在客棧門口）：在簷口鼓起來，掉下去，在地上散成一小堆
+  ACT.snowdrop = (b, x, y) => {
+    const lv = G.innLevel;   // 簷口的高度跟著客棧等級；一級的茅草屋比較窄，往門邊挪
+    S.fx.push({ k: 'snowdrop', sc: S.scene, x: lv === 1 ? 145 : x, y0: [0, 100, 90, 90, 88, 87, 87][lv] || 87, y1: y, t: 0, dur: 900 });   // 地上那一小堆留到演完
+    job(b, (j, dt) => (j.t += dt) >= 1.1);
+  };
   ACT.quake = (b, sec, amp, snd) => {
     S.quake = { t: 0, dur: typeof sec === 'number' ? sec : 0.5, a: amp || 2 };
     if (!Act180.hush) sfx(typeof snd === 'string' ? snd : Act180.quake(S.quake.dur, S.quake.a));   // v209：原本不管多輕都是戰鬥的重擊聲
@@ -7878,7 +7884,7 @@ const Stage140 = (function () {
           Stage140.icon(g, m.k, R(x + m.ox), R(y + m.oy));
         }
         // v142：發光（畫在人身上）、劍光、手上的東西
-        for (const f of S.fx) { if (f.k === 'glow') Stage140.glowFx(g, f, off); else if (f.k === 'slash') Stage140.slashFx(g, f, off); else if (f.k === 'dish') Stage140.dishFx(g, f, off); }
+        for (const f of S.fx) { if (f.k === 'glow') Stage140.glowFx(g, f, off); else if (f.k === 'slash') Stage140.slashFx(g, f, off); else if (f.k === 'dish') Stage140.dishFx(g, f, off); else if (f.k === 'snowdrop' && f.sc === S.scene) Stage140.snowdropFx(g, f, off); }
         for (const m of S.props) {
           const e = m.e, hand = (q) => ({ x: q.x + 5 * (q.face || 1) + (q.dx || 0), y: q.y - 9 + Stage140.lift(q) });
           let x, y;
@@ -7960,6 +7966,17 @@ const Stage140 = (function () {
       else if (k === 1) { P('#3a3a4a', -3, -3, 7, 7); P('#f4f0e6', -2, -2, 5, 5); P('#4a78c0', -1, -1, 3, 3); P('#f8f4ea', 0, 0, 1, 1); }
       else { P('#3a3a4a', -1, -4, 3, 9); P('#f4f0e6', 0, -3, 1, 7); P('#4a78c0', 0, -1, 1, 3); }
     },
+    snowdropFx(g, f, off) {
+      const LAND = 0.85, x = R(f.x - off), t = f.t, P = (c, px, py, w, h) => { g.fillStyle = c; g.fillRect(px, py, w, h); };
+      if (t < 0.4) { const k = R(t / 0.4 * 3); P('#dfe8f6', x - 4, f.y0, 9, 1 + k); P('#9fb0d0', x - 3, f.y0 + 1 + k, 7, 1); if (k > 1) P('#dfe8f6', x + 6, f.y0 + 2 + R(t * 20), 1, 1); return; }
+      if (t < LAND) {
+        const u = (t - 0.4) / (LAND - 0.4), y = R(f.y0 + 3 + (f.y1 - f.y0 - 4) * u * u);
+        P('#dfe8f6', x - 3, y - 2, 7, 4); P('#ffffff', x - 2, y - 3, 4, 2); P('#9fb0d0', x - 2, y + 2, 5, 1); for (const [a, c] of [[-5, -7], [4, -5], [-2, -11], [2, -14]]) P('#c8d4ea', x + a, y + c, 1, 1); return;
+      }
+      const u = t - LAND, y = f.y1;
+      P('#8c9cc0', x - 7, y, 15, 1); P('#cdd9ee', x - 6, y - 1, 13, 1); P('#f4f8ff', x - 4, y - 2, 8, 1); P('#f4f8ff', x - 2, y - 3, 4, 1);
+      if (u < 0.55) for (let k = 0; k < 9; k++) { const a = Math.PI * (k + 0.5) / 9, d = u * (26 + k % 3 * 10), py = R(y - 2 - Math.sin(a) * d * 0.7 + u * u * 60); if (py <= y) P(k % 2 ? '#f4f8ff' : '#b8c8e4', R(x + Math.cos(a) * d), py, k % 3 ? 1 : 2, 1); }
+    },
     // v184：地上的碎盤子：剛砸到的時候往四面彈開，之後留在地上
     litterFx(g, e) {
       const x = R(e.x), y = R(e.y), out = Math.min(1, (e.t0 || 0) / 0.3);
@@ -8021,6 +8038,7 @@ const Stage140 = (function () {
         case 'pole': for (let i = 0; i < 11; i++) P('#8a6034', -5 + i, 5 - i); P('#c89a5a', 4, -5, 2, 2); break;
         // v198：七夕夜用的小東西（糖葫蘆、鞋、筆、梳子、海螺、小鏡子、葉子、西瓜、糖人、針）
         case 'candy': P('#c89a5a', 0, -6, 1, 11); for (let i = 0; i < 3; i++) { P('#7a1a18', -2, -6 + i * 3, 5, 3); P('#e03a30', -1, -6 + i * 3, 3, 2); P('#ffc0a8', -1, -6 + i * 3, 1, 1); } break;
+        case 'cshoes': for (const d of [0, 7]) { P('#34405e', d - 6, -1, 5, 2); P('#8a96b8', d - 6, -1, 2, 1); P('#f0e4d0', d - 5, -2, 3, 1); P('#f4f0e4', d - 6, 1, 6, 1); } break;   // 墨羽石頭上那雙棉鞋
         case 'shoe': P('#2a1810', -4, -1, 9, 4); P('#a8743e', -3, -2, 4, 4); P('#c8945a', -3, -2, 3, 1); P('#a8743e', 1, 0, 3, 2); P('#e8d0a0', -3, 2, 7, 1); break;
         case 'brush': for (let i = 0; i < 6; i++) P('#a87838', -1 + i, -i + 1); P('#e8dcc0', -2, 2, 2, 1); P('#1a1a20', -3, 3, 2, 2); break;
         case 'comb': P('#4a2c18', -4, -3, 9, 6); P('#c08a4a', -3, -2, 7, 2); for (let i = 0; i < 4; i++) P('#e0b070', -3 + i * 2, 0, 1, 3); break;
