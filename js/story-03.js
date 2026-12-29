@@ -726,22 +726,26 @@ const LOVE_PLACE = {
     show(floor, cid) {
       if (!floor) return Scene30.hide();
       if (!Scene30.el) { Scene30.el = document.createElement('div'); Scene30.el.id = 'scene30'; document.body.appendChild(Scene30.el); }
-      const el = Scene30.el, P = LOVE_PLACE[cid]; el.dataset.blank = '';
-      el.innerHTML = `<div class="cap">${P ? U.esc(P.place) : ''}</div>`;
+      const el = Scene30.el, P = LOVE_PLACE[cid]; el.dataset.blank = ''; el.dataset.floor = floor;
+      const own = !P && typeof Village141 !== 'undefined' && Village141.own(floor) ? floor : '';   // v238：拾光的兩個地方不是祕境的樓層，背景、地名用 art-10 的 [v238sgbg]
+      el.innerHTML = `<div class="cap">${P ? U.esc(P.place) : own ? U.esc(Village141.MAPS[own]) : ''}</div>`;
       const c = document.createElement('canvas'); c.width = 320; c.height = 180;
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-      Stage140.skyAs = (Stage140.MAP['out_' + cid] || {}).sky || null;   // v236：出遊固定是春天的晴天（art-10 的 v236outbg）
-      try { g.drawImage(Explore.bgFor(floor, true).c, 0, 0); } catch (e) { g.fillStyle = '#10142a'; g.fillRect(0, 0, 320, 180); } finally { Stage140.skyAs = null; }
+      Stage140.skyAs = (Stage140.MAP[own || 'out_' + cid] || {}).sky || null;   // v236：出遊固定是春天的晴天（art-10 的 v236outbg）
+      try { g.drawImage(own ? Village141.bg(own) : Explore.bgFor(floor, true).c, 0, 0); } catch (e) { g.fillStyle = '#10142a'; g.fillRect(0, 0, 320, 180); } finally { Stage140.skyAs = null; }
       { const dk = Explore.deco[floor]; if (dk) { try { dk(g, 0, true); } catch (e) { Dbg.err(e, 'Scene30 deco'); } } }   // v173：熔岩深淵的「地火」石柱
       // 兩個人並肩站在畫面中央。燈塔、星墜湖、暗河、雲階的地面比較低，站太上面會踩在水裡、雲裡；摘星台、霞光沙洲正中間有渾天儀和大貝殼，要站到它們前面
-      const gy = { gx3: 164, x2: 164, q3: 164, yq1: 164, x3: 170, w1: 168 }[floor] || 150;
+      const gy = { gx3: 164, x2: 164, q3: 164, yq1: 164, x3: 170, w1: 168, sg_gate: 158, sg_rift: 162, sg_bridge: 126 }[floor] || 150;
       const put = (look, x, flip) => { try {
         const s = getCharSprite(look).idle, w = s.width, h = s.height, y = gy - h;
         if (!look.noshade) { g.fillStyle = 'rgba(0,0,0,0.35)'; const k = Math.round(w * 0.42), cx = Math.round(x + w / 2); g.fillRect(cx - k + 2, gy - 2, k * 2 - 4, 1); g.fillRect(cx - k, gy - 1, k * 2, 2); g.fillRect(cx - k + 2, gy + 1, k * 2 - 4, 1); }
         if (flip) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(s, 0, 0); g.restore(); } else g.drawImage(s, x, y);
       } catch (e) { Dbg.err(e); } };
+      const lit = (k) => { const L = own && Village141.live[own]; if (!L || !L[k]) return; g.save(); try { L[k](g, 0); } catch (e) { Dbg.err(e, 'Scene30 live'); } finally { g.restore(); } };   // v238：裂縫的金光、飄雪是另外一層
+      lit('back');
       put(LOOKS.player, 138, false);
       if (LOOKS[cid]) put(LOOKS[cid], 164, true);
+      lit('front');
       el.appendChild(c);
       el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     },
@@ -754,6 +758,12 @@ const LOVE_PLACE = {
     },
     unblank() { if (Scene30.el && Scene30.el.dataset.blank) { Scene30.el.dataset.blank = ''; Scene30.hide(); } },
     hide() { if (Scene30.el) Scene30.el.classList.remove('show'); },
+    // v238：拾光的出遊中途會換地方，說到這幾句背景跟著換。空的是回到客棧，收起來就是標題畫面的大堂
+    TURN: [[/^三千零四十一步/, 'sg_rift'], [/才走到橋邊/, 'sg_bridge'], [/^走到客棧門口，天剛好黑了/, '']],
+    turn(text) {
+      const el = Scene30.el; if (!el || !el.classList.contains('show') || !/^sg_/.test(el.dataset.floor || '')) return;
+      const t = Scene30.TURN.find((q) => q[0].test(text)); if (t && t[1] !== el.dataset.floor) Scene30.show(t[1], 'shiguang');
+    },
   };
 
   Boot.onLoad(() => {
@@ -767,6 +777,7 @@ const LOVE_PLACE = {
         if (d.i >= d.lines.length - 1) { d.lines[d.i] = ['narr', '……']; break; }   // 不會停在場景指令上
         d.i++;
       }
+      if (d && d.lines[d.i]) Scene30.turn(String(d.lines[d.i][1] || ''));
       return rd0.apply(this, arguments);
     }, UI);
     Layers.add('UI.dialogNext', 'v30lovers', function () { const out = dn0.apply(this, arguments); if (!UI.dlg) Scene30.hide(); try { Lovers30.fix(); } catch (e) { Dbg.err(e); } return out; }, UI);

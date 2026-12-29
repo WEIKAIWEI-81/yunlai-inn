@@ -1733,6 +1733,15 @@ const SAGA52_TXT = {
     ["narr","雲來客棧，明天照常開門。"],
     ["narr","——　真結局・輪迴終結！　——"],
   ],
+  // v238（作者 2026-12-29）：拾光是戀人的話，接在「子時過了，一月初一到了」後面（Saga52.eve）
+  "nd-6-23-sg": [
+    ["narr","拾光站起來，自己走到門外，把門關上，敲了兩下。"],
+    ["shiguang","初次見面。我叫拾光。"],
+    ["player","騙人。我們是一對，{妳|你}忘了嗎？"],
+    ["narr","門外安靜了一會兒。"],
+    ["shiguang","……沒有忘。以前都是我說給你聽，今天我想聽你說一次。"],
+    ["narr","你把門打開。拾光站在雪地裡，鼻子凍得紅紅的。大堂裡的人全都聽見了，不知道是誰先起的頭，大家都鼓起掌來。"],
+  ],
 };
 const SAGA52_ONE = {
   "60c4e09-2": "你懷裡那把湯勺，微微地熱了起來。",
@@ -2199,10 +2208,16 @@ const Saga52 = {
   // 假結局之後的輪迴：拾光還沒上門以前，迴廊不開（由他來說）
   sgWait() { const F = Saga52.fin(); return !!(F && (F.fake || 0) > 0 && F.carried && !F.told && !F.done && !F.broken); },
   // 除夕夜：不在客棧的夥伴不出場（旁白裡提到他們的句子也拿掉）
+  // 除夕那一整段；sg＝那一年的戀人是拾光
+  eve(sg) {
+    const L = Saga52.L('nd-6-23'), i = L.findIndex((l) => l[1].startsWith('子時過了'));
+    if (sg && i >= 0) L.splice(i + 1, 0, ...Saga52.L('nd-6-23-sg'));
+    return L;
+  },
   newYear() {
     const away = (id) => typeof id === 'string' && COMPANIONS[id] && !['player', FINAL_MATE, FINAL_HR].includes(id) && !G.companions[id];
     const names = Object.keys(COMPANIONS).filter(away).map((id) => COMPANIONS[id].name).filter(Boolean);
-    return Saga52.L('nd-6-23').filter((l) => !away(l[0]) && !(l[0] === 'narr' && names.some((n) => l[1].includes(n))));
+    return Saga52.eve(G.partner === FINAL_MATE).filter((l) => !away(l[0]) && !(l[0] === 'narr' && names.some((n) => l[1].includes(n))));
   },
   // 結局畫廊：不經過年底結算的結局（真結局）自己記
   record(id) {
@@ -2211,6 +2226,7 @@ const Saga52 = {
       const st = Endings.load(), cy = typeof Cycle !== 'undefined' ? Cycle.n() : 1;
       const r = st.got[id] || { n: 0, cy, t: Date.now() };
       r.n++; r.g = G.gender === 'f' ? 'f' : 'm'; r.name = G.playerName; r.last = cy;
+      if (id === 'fin_true' && G.partner === FINAL_MATE) r.sg = true;   // v238：重看時也播拾光那一小段
       st.got[id] = r; Endings.save(st);
     } catch (e) { Dbg.err(e); }
   },
@@ -2375,7 +2391,7 @@ function V52_DRAGON_REWARD(x) {
         lines: () => [...Saga52.L('nd-6-16'), ...Saga52.L('nd-6-17')] },
       { id: 'fin_true', cat: 'main', name: '輪迴終結！', icon: '◆', desc: '沙漏碎了，日子走到了一月初一。', hint: '最終主線：把沙漏敲碎',
         cond: () => false,
-        lines: () => Saga52.L('nd-6-23') },
+        lines: (r) => Saga52.eve(!!(r && r.sg)) },
     ];
     let at = ENDINGS.findIndex((e) => e.id === 'sx_ren'); if (at < 0) at = ENDINGS.findIndex((e) => e.cat === 'main');
     fin.forEach((e, i) => { if (!ENDING[e.id]) { ENDINGS.splice(at + 1 + i, 0, e); ENDING[e.id] = e; } });

@@ -1832,7 +1832,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         if (out && out.heart && typeof ENDING !== 'undefined' && ENDING[out.heart]) {
           const head = `——　${Endings.label(ENDING[out.heart])}　——`;
           const l = out.lines.find(x => x[0] === 'narr' && x[1] === head);
-          if (l) l.bgm = 'love';
+          if (l && !(out.heart === 'h_shiguang' && G.partner !== 'shiguang')) l.bgm = 'love';   // v238：拾光不是戀人的那一年，照平常的客棧音樂
         }
       } catch (e) { Dbg.err(e); }
       return out;

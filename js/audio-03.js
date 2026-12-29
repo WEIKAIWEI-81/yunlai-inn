@@ -1279,6 +1279,7 @@ const Amb180 = {
   STAGE: { f2: 'inn_up', kitchen: 'inn_up', room: 'inn_up', front: 'out_front', farm: 'out_farm', rest: 'out_rest', sword_cliff: 'j3', mech_gate: 'y1', mech_gate2: 'y1', g3_creek: 'river', g3_room: 'st_house', xian_well: 'st_well', yamen: 'st_town', pawnshop: 'st_town', ye_home: 'river', sh_home: 'st_yard', moyu_hut: 'st_wood', cottage: 'st_yard',   // v209：這幾處畫的是院子，原本放的是屋裡的爐火聲
     creek_boat: 'river', arch_bridge: 'river', knoll: 'st_hill', xuan_grave: 'g1', qingya: 'st_peak', shanmen: 'st_peak', stele: 'st_creek', tianque: 'yq1', leige: 'yq2', rock_road: 'st_hill', glade: 'st_wood', lava: 'q5', hourglass_heart: 'jl5', rift_slope: 'st_hill', stele_snow: 'st_snow', creek_snow: 'st_snow', dock_snow: 'river',
     peach_bank: 'river', dragon_race: 'st_race', race_boat: 'st_boat', qiqiao: () => (Fest197.on('rain') && !Fest197.on('dry') ? 'rain' : 'st_town'), cake_shop: 'st_bake', moon_bank: 'river', autumn_peak: 'st_peak', laba_shed: 'st_congee',
+    sg_path: 'st_snow', sg_rift: 'st_hill', sg_gate: 'st_town', sg_bridge: 'river',   // v238：拾光的兩條出遊
     alley_end: 'st_alley', osm_yard: 'st_yard', bell_fog: 'st_fog', muddy_creek: 'river', dragon_shed: 'river' },   // v196、v197：節日場景
   SCENE: {},
 };

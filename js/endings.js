@@ -289,7 +289,7 @@ const Endings = {
   flags(e) {
     const f = { ng: typeof Cycle !== 'undefined' && Cycle.ng() };
     if (e.cid) { f.love = G.partner === e.cid; f.fam = !!(G.family && G.family[e.cid]); }
-    return f;
+    return e.own ? Object.assign(f, e.own()) : f;
   },
   label(e) { return e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.cat === 'special' ? `特殊結局・${e.name}` : e.cat === 'rank' ? `客棧評價・${e.name}` : `主結局・${e.name}`; },
   // 「明年再來」說明天一起開門：主結局已經說客棧要關門（封脈、開脈的三種結局）時不播，畫廊照樣記下（作者 2026-12-13）
@@ -307,9 +307,12 @@ const Endings = {
     for (const id of got) {
       const e = ENDING[id], f = Endings.flags(e), old = st.got[id];
       if (!old) fresh.push(id);
+      // v238：結局有不只一份的（拾光：沙漏還在、新世界），e.own 說出這一年是哪一份。當過戀人、家人的那一年優先，重看才會是一樣的
+      const lv = (x) => (x.love ? 2 : x.fam ? 1 : 0), own = e.own && (!old || lv(f) >= lv(old)) ? e.own() : null;
       const r = old || { n: 0, cy, t: Date.now() };
       r.n++; r.g = G.gender === 'f' ? 'f' : 'm'; r.name = G.playerName; r.last = cy;
       if (f.ng) r.ng = true; if (f.love) r.love = true; if (f.fam) r.fam = true;
+      if (own) Object.assign(r, own);
       st.got[id] = r;
     }
     Endings.save(st);

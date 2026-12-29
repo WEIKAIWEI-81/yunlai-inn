@@ -7640,6 +7640,8 @@ const Stage140 = (function () {
       }
       for (const e of keep) e.sc = name;
       S.ents = keep; S.emotes = []; S.crowd = null;   // v149：換場景，路人不跟過去
+      // v238：這一場把旁人藏起來的（hushStep），換回大堂的時候一亮起來就是藏著的，不先閃一下
+      if (S.hush && !S.hush.back) for (const e of keep) if (e.id && !/^[po]:/.test(e.id) && !S.hush.cast.has(e.id)) { e.hush233 = true; e.alpha = 0; }
       // v231：演到一半換回大堂，待命的位置在二樓的少掌櫃不回樓上（人會不見），站到櫃檯；整場演完的收尾（settle）才回原位
       if (name === 'f1' && place && !S.settle) { const pl = find('player'); if (pl && pl.x >= SCENE.F2) { const q = stand(); pl.x = q.x; pl.y = q.y; } }
       if (place) for (const id in place) { const e = find(id); if (e) yieldTo(id, { x: e.x, y: e.y }, true); }   // v216：換回大堂，待命的人站在演戲的人那裡就先讓開

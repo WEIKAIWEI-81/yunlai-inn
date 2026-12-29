@@ -280,13 +280,13 @@
 //  ・T(第一句, 場景, 分鐘, 開場站位, [[哪一句, [動作], 'with']…], 其他)：開場站位一格是 [誰, x, y, 面向, 姿勢]，要看桌子位置的寫成函式；
 //    其他：set 天氣（{ wx: 'rain' }）、alone／with 藏起旁人、extras 臨時人物的樣子
 (function () {
-  const { flow, snd } = Play140.H;
+  const { flow, snd, set, off } = Play140.H;
   const tab = (k) => Table35.list(G.innLevel).filter((t) => t.x < SCENE.F2).sort(k === 'N' ? (a, b) => a.y - b.y || a.x - b.x : k === 'W' ? (a, b) => a.x - b.x || b.y - a.y : (a, b) => b.x - a.x || b.y - a.y)[0];
   const at = (k, i) => { const q = Sim.seatPos(tab(k), i); return [Math.round(q.x), Math.round(q.y)]; };
   const sat = (id, k, i) => [id, ...at(k, i), i ? 'L' : 'R', 'sit'];   // 坐在大堂的桌子旁邊：k 是哪一桌（W 最西、E 最東、N 靠窗），i 是左邊還是右邊的椅子
   const open = (L) => { const o = {}; for (const [id, x, y, face, pose] of typeof L === 'function' ? L() : L) o[id] = { x, y, ...(face ? { face } : {}), ...(pose ? { pose } : {}) }; return o; };
   const put = (L) => ['call', () => (typeof L === 'function' ? L() : L).flatMap(([id, x, y, face, pose]) => [['put', id, { x, y }], ...(face ? [['face', id, face]] : []), ...(pose ? [[pose, id]] : [])])];
-  const scene = (sc, L, min, more) => ['call', () => [['seq', ['scene', sc, open(L), min], ['wait', 0.05], ...(more ? flow(more) : [])]]];
+  const scene = (sc, L, min, more, flag) => ['call', () => [['seq', ['scene', sc, open(L), min, flag], ['wait', 0.05], ...(more ? flow(more) : [])]]];
   const go = (id, x, y, face, o) => ['go', id, { x, y }, Object.assign({ face }, o || {})];
   const LIST = [];
   const T = (when, sc, min, L, cue, more = {}) => LIST.push(Object.assign({ first: true, when, scene: sc, min, auto: false, gx: true, prep: () => { Fest197.set(more.set || {}); return []; },
@@ -373,6 +373,52 @@
     [/不過還得等一等/, [['face', 'shiguang', 'R'], ['wait', 1], ['face', 'shiguang', 'L'], ['emote', 'player', '?', 1.6]]],
     [/先把你們這一年的事做完吧/, [['item', 'shiguang', 'book', 3], ['nod', 'player']]],
   ]);
+
+  // ---------- 拾光：戀人的兩條出遊（v238，作者 2026-12-29「六段照試播裝進遊戲」） ----------
+  //  台詞在 story-04.js 的 HEART_ENDINGS.shiguang；背景和牽著的手、燈籠、腳印在 art-10.js 的 [v238sgbg]；灶房那一幕在 ui-06.js 的 SG238
+  const py = Village141.live.sg_path.py, slow = { slow: true }, two = { alone: true, with: ['shiguang'] };
+  const up = (xp, xs) => [['go', 'player', { x: xp, y: py(xp) + 2 }, { slow: true, face: 'R' }], ['go', 'shiguang', { x: xs, y: py(xs) - 1 }, { slow: true, face: 'R' }]];   // 兩個人一起沿著山路慢慢走
+  // 沙漏還在的那一年：走上山腰
+  T(/拾光提著燈籠走在你旁邊，一步一步地數/, 'sg_path', 1350, [['player', 14, py(14) + 2, 'R'], ['shiguang', 31, py(31) - 1, 'R']], [
+    [/一步一步地數/, up(62, 79), 'with'],
+    [/一千七百二十一/, up(88, 105), 'with'],
+    [/從哪裡開始數的/, up(104, 121), 'with'],
+    [/鎮外的岔路口/, [['face', 'shiguang', 'L']], 'with'],
+    [/一定要今天晚上走嗎/, [['face', 'player', 'L'], ['wait', 0.7], ['face', 'player', 'R']], 'with'],
+    [/都會回到那裡面/, [['droop', 'shiguang', 1.8]], 'with'],
+    [/我不想話說到一半就不見了/, [['nod', 'shiguang']], 'with'],
+    [/空著的那隻手牽了過來/, [['seq', ['wait', 0.5], ['go', 'player', { x: 107, y: py(107) + 2 }, { slow: true, face: 'R' }], set('held'), ['wait', 0.3], ['emote', 'shiguang', '♥', 2.2]]], 'with'],
+    [/只數了自己跌幾次/, up(136, 150), 'with'],
+    [/今天一次都沒有跌/, up(160, 174), 'with'],
+    [/因為你牽著我/, up(184, 198), 'with'],
+    [/再慢就要停下來了/, up(196, 210), 'with'],
+    [/停下來也可以/, [['face', 'shiguang', 'L'], ['nod', 'shiguang']], 'with'],
+    UNDER237(/三千零四十一步。山腰上的那道縫/, [['scene', 'sg_rift', open([['player', 212, 161, 'R'], ['shiguang', 227, 158, 'L']]), 1370, ['held']]], 3),
+    [/不能一見面就說嗎/, [['nod', 'player']], 'with'],
+    [/那樣你會把門關起來/, [['headshake', 'shiguang']], 'with'],
+    [/你笑了出來/, [['loop', 'player', 'r150_cover'], ['jump', 'player']], 'with'],
+    [/剛才那一下，我記住了/, [['loop', 'player', null], ['nod', 'shiguang']], 'with'],
+    [/把燈籠塞進你手裡/, [['seq', off('held'), set('hand'), ['wait', 0.7], go('shiguang', 247, 157, 'R', slow), ['wait', 0.7], ['face', 'shiguang', 'L'], ['wait', 0.25], go('shiguang', 219, 160, 'L', { run: true }), ['emote', 'player', '♥', 2.4], ['wait', 1.4]]], 'with'],
+    [/這樣就夠暖了/, [go('shiguang', 230, 158, 'L', slow)], 'with'],
+    [/金光慢慢暗了下去/, [['seq', ['face', 'shiguang', 'R'], go('shiguang', 259, 156, 'R', slow), ['fade', 'shiguang'], set('dim'), ['wait', 3.4], ['face', 'player', 'L'], ['wait', 0.4], go('player', 96, 166, 'L', slow)]], 'with'],
+  ], { ...two, flag: ['prints'] });
+  // 真結局之後的新世界：從鎮口走回客棧
+  T(/拾光拉著你走到鎮口，在路邊一塊石頭旁邊站好/, 'sg_gate', 1015, [['player', 110, 153, 'R'], ['shiguang', 125, 151, 'R']], [
+    [/在路邊一塊石頭旁邊站好/, [go('player', 204, 156, 'R'), ['seq', go('shiguang', 219, 154, 'R'), ['wait', 0.3], off('held'), go('shiguang', 230, 154, 'R'), ['wait', 0.3], ['face', 'shiguang', 'L']]], 'with'],
+    [/我就是在這裡醒過來的/, [['face', 'shiguang', 'R'], ['droop', 'shiguang', 1.2], ['face', 'shiguang', 'L']], 'with'],
+    [/那是我們客棧的燈/, [['face', 'player', 'L'], ['wait', 0.9], ['face', 'player', 'R']], 'with'],
+    [/今天我想再走一遍，慢慢看/, [['nod', 'shiguang']], 'with'],
+    [/低頭看雪地上的一排貓腳印/, [scene('sg_bridge', [['player', 262, 125, 'L'], ['shiguang', 246, 124, 'L']], 1050, [go('player', 204, 125, 'L', slow), ['seq', go('shiguang', 184, 124, 'L', slow), ['droop', 'shiguang', 2]]])], 'with'],
+    [/走到這裡少了一個/, [['kneel', 'shiguang']], 'with'],
+    [/連這個都看得出來/, [go('player', 199, 125, 'L', slow)], 'with'],
+    [/今天有你，我就都說出來/, [['stand', 'shiguang'], ['face', 'shiguang', 'R'], ['nod', 'shiguang']], 'with'],
+    [/自己留在門檻外面/, [scene('front', [['p:sgdoor', 160, 130], ['player', 138, 152, 'R'], ['shiguang', 124, 154, 'R']], 1170, [['seq', go('player', 152, 142), ['out', 'player', { to: 'door' }]], go('shiguang', 146, 145, 'R', slow)])], 'with'],
+    UNDER237(/還是伸手敲了兩下/, [['scene', 'front', open([['p:sgdoor', 160, 130], ['player', 166, 134, 'L'], ['shiguang', 146, 145, 'R']]), 1180], snd('knock')], 2.8),
+    [/外面冷，快進來/, [go('player', 162, 138, 'L', slow)], 'with'],
+    [/拾光握住，跨過了門檻/, [['call', () => [['seq', go('shiguang', 152, 141, 'R', slow), ['emote', 'shiguang', '♥', 1.4], ['wait', 0.8], ['scene', 'f1', open([['player', 62, 158, 'L'], ['shiguang', 34, 172, 'R']]), 1185], go('shiguang', 44, 160, 'R', slow)]]]], 'with'],
+    [/明天我也想出去一下/, [go('player', 136, 170, 'L', slow), go('shiguang', 119, 170, 'R', slow)], 'with'],
+    [/哪裡都好。我想再回來一次/, [['jump', 'shiguang'], ['wait', 0.4], ['emote', 'player', '♥', 2.4]], 'with'],
+  ], { ...two, flag: ['prints', 'held'], set: { wx: 'sunny' } });
   Play140.S.unshift(...LIST);
 })();
 
@@ -469,4 +515,7 @@ Object.assign(Cg233.T, {
   sp_collect2: { at: '叔父把兩本冊子從頭翻到尾', to: ENDS237, cue: [['叔父把兩本冊子從頭翻到尾', 'p1'], ['^這個我聽過', 'p2'], ['還嫌我把鐘畫得太小', 'p3'], ['蠟燭換了兩根', 'new']] },
   sp_hidden: { at: '這些……全是你打下來的', to: ENDS237, cue: [['它不會再動了吧', 'crack']] },
   sp_bell: { at: '雲縫裡露出那座空城的一角', to: ENDS237, cue: [['雲又合了起來', 'close']] },
+  // v238：拾光是戀人的出遊。1 沙漏還在的那一年，走到山腰的裂縫前面；2 真結局之後的新世界，回到客棧門口
+  out_shiguang1: { at: '山腰上的那道縫透著淡淡的金光', wait: 0.9, to: '不能一見面就說嗎', cue: [['今天我站在外面，聽得到你呼吸', 'breath']] },
+  out_shiguang2: { at: '還是伸手敲了兩下', wait: 0.5, late: 1, to: '外面冷，快進來', cue: [['還是伸手敲了兩下', 'knock'], ['^……我回來了。', 'home'], ['說完，拾光自己先笑了', 'laugh']] },
 });
