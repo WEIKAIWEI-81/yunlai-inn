@@ -514,39 +514,7 @@ Object.assign(Sfx, {
 
   // 特別的提示框（學會新招式／新菜…）的聲音在 inn-01 的 Fanfare.pump，卡片真的跳出來那一刻才響（v180：原本排隊時就響，常常比卡片早好幾句對話）
 
-  // 料理踢館：評分過程的鼓點與揭曉（看評分畫面上的變化出聲；按「跳過」時安靜）
-  const hookDuel = () => {
-    if (typeof Duel === 'undefined' || typeof document === 'undefined' || Duel._sfx) return;
-    Duel._sfx = true;
-    const seen = new WeakSet();
-    const scan = () => {
-      const root = document.querySelector('.dshow'); if (!root) return;
-      const once = (el, key, fn) => { if (!el) return; let m = el._sfxSeen; if (!m) m = el._sfxSeen = {}; if (!m[key]) { m[key] = 1; fn(); } };
-      root.querySelectorAll('.ds-side').forEach(el => {
-        if (el.classList.contains('cooking')) once(el, 'cook', () => { Sfx.play('drumroll'); const rd = Duel.rounds && Duel.rounds[Duel.round], r = rd && RECIPE[el.id === 'ds-me' ? rd.rid : rd.opp && rd.opp.rid]; Sfx.play(InnSnd.COOK[r && r.cat] || 'inn_fry', 0.15); });
-        if (el.classList.contains('reveal')) once(el, 'rev', () => Sfx.play('reveal'));
-        if (el.classList.contains('win')) once(el, 'win', () => Sfx.play(el.id === 'ds-opp' ? 'duel_lost' : 'win'));
-        const sc = el.querySelector('.ds-score');
-        if (sc && sc.classList.contains('done')) once(sc, 'done', () => Sfx.play(/\br[34]\b/.test(sc.className) ? 'score_good' : /\br[01]\b/.test(sc.className) ? 'score_bad' : 'score_ok'));
-      });
-      root.querySelectorAll('.ds-parts .pp').forEach(el => { if (!seen.has(el)) { seen.add(el); Sfx.play(el.classList.contains('neg') ? 'score_bad' : 'drum'); } });
-    };
-    if (typeof MutationObserver !== 'undefined') {
-      const host = document.getElementById('modal') || document.body;
-      new MutationObserver(scan).observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-    }
-    if (Duel.skipShow) { const k0 = Layers.below('Duel.skipShow', 'v25sfx', Duel); Layers.add('Duel.skipShow', 'v25sfx', function () { Sfx.quietUntil = Sfx.now() + 150; return k0.apply(this, arguments); }, Duel); }
-    if (Duel.showFinal) {
-      const f0 = Layers.below('Duel.showFinal', 'v25sfx', Duel);
-      Layers.add('Duel.showFinal', 'v25sfx', function () {
-        const out = f0.apply(this, arguments);
-        Sfx.play('drumroll'); Sfx.play(this.won ? 'fanfare' : this.draw ? 'duel_tie' : 'lose', 1.35); if (this.won) Sfx.play('cheer', 1.7);
-        return out;
-      }, Duel);
-    }
-  };
-
-  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => { hookDuel(); Sfx.mountBtn(); });
+  if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => Sfx.mountBtn());
 })();
 
 ;

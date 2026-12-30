@@ -162,7 +162,7 @@ const Cycle = {
           comps, psk, met, bosses, stock,
           money: Math.round(G.money), tools: G.tools.filter(t => TOOLS[t] && !TOOLS[t].unique),
           potions: { ...(G.potions || {}) }, relics: { ...(G.relics || {}) }, curios: [...(G.curios || [])], warp: G.warp || 0, seeds: { ...(G.seeds || {}) }, po: G.po || 0, skLv: JSON.parse(JSON.stringify(G.skLv || {})),
-          rumors: Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && G.mapRumors[k] > 0),
+          rumors: Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && !MAP_RUMORS[k].omen && G.mapRumors[k] > 0),   // 各地的怪事（v240）下一輪重新聽
           bestiary: JSON.parse(JSON.stringify(G.bestiary || {})),
         },
       };

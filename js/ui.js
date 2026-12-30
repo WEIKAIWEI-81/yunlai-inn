@@ -802,7 +802,7 @@ const UI = {
     //   原本是 v115pace 事後用取代塞進來的，v166 改版面以後對不上，字就不見了、按鈕還是擋著
     const nLv = G.innLevel + 1, dayTxt = nx ? Inn115.text(nLv) : '';
     const up = nx ? `<div class="upgrade inn166u">
-        <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、<span class="${G.rep < nx.rep ? 'red' : ''}">名聲 ${U.n(nx.rep)}</span>${dayTxt ? `、${dayTxt}` : ''}</div></div>
+        <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、<span class="${G.rep < nx.rep ? 'red' : ''}">名聲 ${U.n(nx.rep)}${G.rep < nx.rep ? `<span class="nb183">（目前 ${U.n(G.rep)}）</span>` : ''}</span>${dayTxt ? `、${dayTxt}` : ''}</div></div>
         <button class="btn primary" data-act="upgrade" ${UI.why(G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : G.rep < nx.rep ? '名聲不足' : !Inn115.ok(nLv) ? '開張的天數還不夠' : '')}>升級</button></div>` : '';
     // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     //   v183：還能買、能升級的排前面，等級不夠的接著，已經擺好的放最後（原本買過的擋在前面，要往下捲很久）

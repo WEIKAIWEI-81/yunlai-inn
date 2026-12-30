@@ -557,9 +557,11 @@ if (typeof LODGER_EVENTS !== 'undefined') LODGER_EVENTS.push(
       { text: '請對方說說', fn: () => {
         const mr = typeof Secrets !== 'undefined' && Secrets.giveRumor ? Secrets.giveRumor('lodger') : null;
         if (mr) return `${x.l.name}說：${mr}（祕境傳聞已記在「外出」頁）`;
+        const om = Omen240.hear();   // v240：各地頭目騷動的傳聞（inn-06）
+        if (om) return `${x.l.name}說：${om.text}（傳聞已記在「外出」頁）`;
         const ru = State.makeRumor ? State.makeRumor() : null;
         if (ru) return `${x.l.name}說，營裡的伙夫常講一件事：「${ru.text}」（傳聞已記在「製作」頁）`;
-        x.sat(6); return `${x.l.name}想了半天，不好意思地抓抓頭：「其實最近挺太平的，沒什麼好說的。」`;
+        x.sat(6); return `${x.l.name}想了半天，不好意思地抓抓頭：「${Omen240.busy() ? '都是那幾件事，掌櫃的你八成都聽過了。' : '其實最近挺太平的，沒什麼好說的。'}」`;
       } },
       { text: '不打聽軍中的事', fn: () => { x.sat(4); return `${x.l.name}豎起大拇指：「掌櫃的懂規矩。」`; } },
     ] }) },

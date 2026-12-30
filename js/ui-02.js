@@ -169,11 +169,11 @@ const Bag39 = {
     if (!Explore.headless) Explore.render();
     return true;
   },
-  // 在頭目的地盤獻上隨身菜
+  // 獻上隨身菜：頭目的地盤，或是最終主線在找砂衛的時候（那時每一層都可以擺，不然按鈕本身就說出它躲在哪裡）
   offer(rid) {
     const r = Explore.run; if (!r || r.battle || r.encounter || r.over || !Dish39.box(r).includes(rid)) return false;
-    const id = Dish39.lairBoss(); if (!id) return false;
-    if (rid === Dish39.favOf(id) && Dish39.avail(id)) return Dish39.summon();
+    if (!Dish39.lairBoss() && !Final.hiding()) return false;
+    if (Dish39.callable(rid)) return Dish39.summon(rid);
     const nm = Dish39.name(rid);
     Dish39.take(r, rid);
     Explore.log(`你們把『${nm}』奉上，等到菜都涼了，什麼也沒有發生。`, 'dim');
@@ -202,8 +202,7 @@ const Bag39 = {
       note = notes.join('<br>');
       btn.push({ text: `坐下來吃<small>（${cw || '30 分鐘'}）</small>`, cls: 'primary', disabled: !!cw, fn: () => setTimeout(() => Camp206.open(rid), 0) });
       btn.push({ text: why ? `邊走邊吃<small>（${why}）</small>` : '邊走邊吃', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(rid), 0) });
-      const lb = Dish39.lairBoss();
-      if (lb && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(rid), 0) });
+      if ((Dish39.lairBoss() || Final.hiding()) && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(rid), 0) });
     } else {
       const k = it.pk, p = POTIONS[k];
       head = Bag39.potImg(k, 48); sub = `${p.qd170 || p.doll189 ? '奇物' : p.brew ? '配的藥' : p.qi ? '回氣藥' : p.sta ? '體力藥' : '傷藥'}・持有 ${G.potions[k]}`;
@@ -321,7 +320,41 @@ const DISH_TALK39 = {
       ['lian', '他說台上那頭星光巨狼，當年是聞著烤羊肉的味道下來的。孜然一撒，牠就從天上望過來了。'],
       ['player', '那就做孜然羊肉串，到時候帶一把去。'],
     ],
+    // 逃出去的砂衛（最終主線）：躲在哪裡已經聽過了，過了 SAND.dish 天還沒聽到它愛吃什麼
+    shazuo: [
+      ['lian', '{C}，後山賣茶的大嬸來借醬油，說她放在窗台上的蛋炒飯讓人吃光了。'],
+      ['lian', '她去拿抹布回來，盤子又是滿的，邊上多了一圈砂。後來換成炒麵，放到隔天都沒有人碰。'],
+      ['player', '只吃蛋炒飯啊。那就炒一盤帶去。'],
+    ],
+    shaci: [
+      ['lian', '{C}，剃頭鋪門口有個孩子在哭，說鏡子搶他的炸蝦。'],
+      ['lian', '阿蓮去看了。鏡子裡伸出一隻灰藍色的手，把他剛買的酥炸河蝦拿走了。後來他拿一隻放涼的去試，那隻手就沒有出來。'],
+      ['player', '要剛起鍋的才行。那就炸一盤，趁熱帶去。'],
+    ],
+    shalai: [
+      ['lian', '{C}，鎮北有戶人家來問，能不能跟我們勻兩罈酒辦喜事。'],
+      ['lian', '他們家埋了十八年的女兒紅，挖出來泥封還好好的，裡面裝的全是砂。旁邊兩罈米酒，一滴都沒有少。'],
+      ['player', '專挑女兒紅。我們也備一壺，帶去給它。'],
+    ],
   },
+  // 砂衛逃出去以後，幾天沒聽到就由在場的人早上說：loc 躲的地方、dish 愛吃的菜（主線不會卡在聽不到消息）
+  SAND: { loc: 3, dish: 2, LINES: {
+    shazuo: [
+      ['lian', '{C}，昨天有位老礦工來吃麵，麵都坨了，他還在看他那把鎬子。'],
+      ['lian', '他說後山最底下那條岩漿河旁邊，木柄掉進去燒沒了，走幾步又長了回來，連他自己刻的記號都在。'],
+      ['player', '（燒掉的東西又回來了……這是「昨日」。）'],
+    ],
+    shaci: [
+      ['lian', '{C}，剃頭鋪今天沒開門，師傅說他的鏡子怪怪的。'],
+      ['lian', '阿蓮湊過去看，鏡子裡有一條街，屋頂朝下，在下雨，可是雨都停在半空中。屋簷邊有隻麻雀，張著翅膀，也不動。'],
+      ['player', '（雨停在半空中，這是「此刻」。）'],
+    ],
+    shalai: [
+      ['lian', '{C}，採藥的大叔來還籃子，鞋子裡倒出好多砂，阿蓮掃了兩次。'],
+      ['lian', '他說鎮北林子最裡面那座老祭壇，快被砂埋掉了。他本來要回來叫人去挖，想說明天再叫，已經說了三天。'],
+      ['player', '（什麼事都推到明天，這是「來日」。）'],
+    ],
+  } },
 };
 (function () {
   if (typeof QUESTS === 'undefined' || typeof Story === 'undefined') return;
@@ -342,6 +375,12 @@ const DISH_TALK39 = {
   const due = () => {
     if (typeof G === 'undefined' || !G || !G.dungeon) return null;
     G.dishTold39 = G.dishTold39 || {};
+    const h = Final.hiding();
+    if (h && Story.unlocked('explore')) {   // 找到一半換了一輪，會從年初就開始找；外出頁還沒開就先不說
+      const from = Omen240.s().from[h.id], at = G.mapRumors[`r240_${h.id}1`];   // 這一位逃出去的事是哪一天聽說的；mapRumors 記的是那一天加 1
+      if (!at) { if (G.day - from >= DISH_TALK39.SAND.loc) return { id: h.id, who: 'lian', loc: true }; }
+      else if (Dish39.sandDish() && G.day - (at - 1) >= DISH_TALK39.SAND.dish) return { id: h.id, who: 'lian' };
+    }
     for (const qid in DISH_TALK39.quests) {
       const q = QUESTS.find((x) => x.id === qid); if (!q) continue;
       try { if (q.started && !q.started()) continue; } catch (e) { continue; }
@@ -358,19 +397,25 @@ const DISH_TALK39 = {
     return null;
   };
   const scene = (t) => {
+    if (t.loc) {
+      const k = `r240_${t.id}1`, L = Here202.in('lian') ? DISH_TALK39.SAND.LINES[t.id].map((l) => [l[0], l[1].split('{C}').join(Path109.call('lian'))])
+        : [['narr', '開門之前，巷口賣豆漿的大叔來借一把鹽，站在門口說了一件事。'], ...MAP_RUMORS[k].full.split('｜').map((x) => ['narr', `「${x}」`]), ['player', OMEN240.find((o) => o.id === t.id).th()]];
+      return { lines: [...L, ['narr', '（傳聞已記在「外出」頁）']], after: () => { Secrets.hear(k); } };
+    }
     const { id } = t, who = G.companions[t.who] ? t.who : 'narr', rid = Dish39.favOf(id), r = RECIPE[rid];
     const q = (s) => (who === 'narr' ? s : `「${s}」`);
     let lines = [[who, q(DISH_TALK39.GENERIC)], [who, q(BOSS_DISH39[id][1])]];
+    if (SAND39[id] && !Here202.in('lian')) lines = [['narr', '開門之前，巷口賣豆漿的大叔來還昨天借的碗，站在門口說了一件事。'], ['narr', `「${BOSS_DISH39[id][1]}」`]];
     // v136：有寫好的小段（DISH_TALK39.LINES）就演那一段；第一次聽到這種傳聞，多說一句為什麼要帶菜
     const L = DISH_TALK39.LINES[id];
-    if (L && L.every((l) => l[0] === 'player' || l[0] === 'narr' || G.companions[l[0]])) {
+    if (L && L.every((l) => l[0] === 'player' || l[0] === 'narr' || (SAND39[id] ? Here202.in(l[0]) : G.companions[l[0]]))) {
       const C = typeof Path109 !== 'undefined' && Path109.call ? Path109.call(L[0][0]) : '少掌櫃';   // 知己、戀人改叫名字
       lines = L.map((l) => [l[0], l[1].split('{C}').join(C)]);
       const heardAny = Object.keys(BOSS_DISH39).some((b) => (G.dishTold39 || {})[b] || Dish39.heard(b));
-      if (!heardAny) lines.splice(2, 0, [L[0][0], DISH_TALK39.FIRST]);
+      if (!heardAny && !SAND39[id]) lines.splice(2, 0, [L[0][0], DISH_TALK39.FIRST]);
     }
     const learn = r && !G.recipes[rid];
-    lines.push(['narr', `（${ENEMIES[id].name}愛吃『${r ? r.name : ''}』，已記在怪物圖鑑${learn ? '；做法記在「製作」頁' : ''}。）`]);
+    lines.push(['narr', `（${ENEMIES[id].name}愛吃『${r ? r.name : ''}』，已記在${SAND39[id] ? '「劇情」頁' : '怪物圖鑑'}${learn ? '；做法記在「製作」頁' : ''}。）`]);
     return { lines, after: () => { G.dishTold39[id] = G.day || 1; Dish39.hear(id); } };
   };
   const td0 = Layers.below('Story.today', 'v39bag', Story);
@@ -396,8 +441,8 @@ const DISH_TALK39 = {
   // 召喚的詢問：短一點
   Dish39.ask = function () {
     const r = E.run; if (!r || r.over || r.battle || r.encounter) return;
-    const id = Dish39.lairBoss(), rid = id && Dish39.favOf(id); if (!id || !Dish39.box(r).includes(rid) || !Dish39.avail(id)) return;
-    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(rid, 40)}<div><h2>大妖的氣息</h2><small>用『${Dish39.name(rid)}』把牠引出來？</small></div></div></div>`,
+    const id = Dish39.callable(), rid = id && Dish39.favOf(id); if (!id) return;
+    UI.modal(`<div class="b39-pop"><div class="b39-ph">${Bag39.dishImg(rid, 40)}<div><h2>${SAND39[id] ? '有東西躲在附近' : '大妖的氣息'}</h2><small>用『${Dish39.name(rid)}』把${SAND39[id] ? '它' : '牠'}引出來？</small></div></div></div>`,
       [{ text: '先不要' }, { text: '召喚', cls: 'primary', fn: () => setTimeout(() => Dish39.summon(), 0) }], { cls: 'b39-modal' });
   };
 })();

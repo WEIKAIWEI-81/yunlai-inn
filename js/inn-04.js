@@ -562,12 +562,13 @@ const ACTS64 = {
 const KIND64 = {
   recipe: ['savor', 'menu', 'sniff', 'chop', 'cleaver', 'chopair'],
   rumor: ['map', 'window', 'mud', 'jot', 'compass'],
+  omen: ['window', 'door', 'candle', 'jot', 'mud'],   // v240：各地頭目騷動的傳聞
   event: ['pace', 'door', 'letter', 'sigh', 'brush', 'candle'],
   gift: ['pack', 'wrap', 'goods', 'feel', 'hairpin'],
   chat: ['yawn', 'rub', 'stretch', 'nap', 'seeds', 'hum'],
 };
 // 睡相：同一類的住客同時睡著時輪流用不同的（zkick 只在一個人住的時候用）
-const SLEEP64 = { recipe: ['zchew', 'zdream'], rumor: ['zmap', 'zboots'], event: ['ztoss', 'zsit'], gift: ['zhug', 'zparcel'], chat: ['zsnore', 'zkick', 'zsleep'] };
+const SLEEP64 = { recipe: ['zchew', 'zdream'], rumor: ['zmap', 'zboots'], omen: ['zboots', 'zsit'], event: ['ztoss', 'zsit'], gift: ['zhug', 'zparcel'], chat: ['zsnore', 'zkick', 'zsleep'] };
 // 平常會做的事（照客人類型；v104 的新類型在 v104guest.js 補上）
 const ACT64 = {   // v161：每一類多兩三樣
   scholar: ['read', 'write', 'recite', 'tea', 'chess', 'paint', 'flute'], wanderer: ['sword', 'wine', 'tea', 'boxing', 'flute'], taoist: ['meditate', 'fu', 'tea', 'chess', 'mortar'],

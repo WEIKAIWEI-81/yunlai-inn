@@ -1343,7 +1343,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     Layers.add('UI.tabExplore', 'v25party', function () {
       const h = te0.apply(this, arguments), dv = Delve.tabHTML();
       if (!dv) return h;
-      const at = h.indexOf('<h3>祕境傳聞');
+      const at = h.indexOf('<h3>傳聞');
       return at >= 0 ? h.slice(0, at) + dv + h.slice(at) : h + dv;
     }, UI);
   }
@@ -1598,7 +1598,7 @@ Duel.empDemand = function () {
   Layers.add('State.lodgerTalk', 'v25cook', function (l) {
     const out = lt0.apply(this, arguments);
     try {
-      if (out && !out.event && Kitchen.upcoming() && Kitchen.level() < 2 && Math.random() < KITCHEN_INTEL_P) {
+      if (out && !out.event && !out.omen && Kitchen.upcoming() && Kitchen.level() < 2 && Math.random() < KITCHEN_INTEL_P) {
         const sp = { name: l.name, look: l.look };
         const L = Kitchen.learn();
         out.lines.push([sp, L.open], ...L.map(t => [sp, t]), ['narr', '（打聽到料理踢館的情報，記在準備畫面上了）']);

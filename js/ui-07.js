@@ -2272,6 +2272,8 @@ const Morning161 = {
 //   ・每則只顯示 RUMOR162.BRIEF 的一句要點，點開才是整段傳聞；三天內才聽到的標「新」
 //   ・哪一組收起來、哪一則點開，重畫分頁時照舊（Rumor162.open／shut）
 //   ・新的傳聞要在 BRIEF 加一句要點（沒寫的話取整段的第一句），不在祕境裡的在 PLACE 寫它屬於哪裡
+//   ・v240：各地頭目騷動的消息（inn-06 的 OMEN240）也放在這裡（作者 2026-12-30「把傳聞跟怪事結合，避免頁面太多。但把他跟祕境傳聞有所區別」）：歸到那位頭目的祕境，排在祕境傳聞前面，左邊一條紫線、寫「怪事」。
+//     一位頭目一行，寫最新的那一件，點開是聽過的每一件；頭目倒下以後標「平息」。還不知道那座祕境的時候，先寫在外面看得到的地方（東海、北原古道……）
 // 作者 2026-12-27（「已經遇過的事件可以有一些另外的標記？」）：這一輪走到過（或派人去過）的地方，那一則後面標「去過」
 const RUMOR162 = {
   // 傳聞講的是哪一層；沒寫的，去過那座祕境就算（採集的地方看 LOC）
@@ -2313,7 +2315,7 @@ const Rumor162 = {
   shut: new Set(),   // 收起來的組
   place(k) { return RUMOR162.PLACE[k] || (typeof RUMOR109 !== 'undefined' && RUMOR109[k] && RUMOR109[k].area) || 'gather'; },
   placeName(p) { return RUMOR162.NAME[p] || (typeof DUNGEONS !== 'undefined' && DUNGEONS[p] && DUNGEONS[p].name) || p; },
-  brief(k) { const b = RUMOR162.BRIEF[k]; if (b) return b; const t = String((MAP_RUMORS[k] && MAP_RUMORS[k].text) || ''); return t.split(/[。！]/)[0].slice(0, 20); },
+  brief(k) { const b = RUMOR162.BRIEF[k] || (MAP_RUMORS[k] && MAP_RUMORS[k].brief); if (b) return b; const t = String((MAP_RUMORS[k] && MAP_RUMORS[k].text) || ''); return t.split(/[。！]/)[0].slice(0, 20); },
   // 這一輪派人採集回來過的地方 { 採集地: 哪一天 }（state.js 的 resolveExpedition 記）。舊存檔沒有這一欄，從日誌「○○從△△回來了」補
   gone() {
     if (G.gone162) return G.gone162;
@@ -2334,20 +2336,33 @@ const Rumor162 = {
   },
   // 這一輪看得到的傳聞（三周目以前的不算 c3 的）
   all() { const c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3; return Object.keys(MAP_RUMORS).filter((k) => !(MAP_RUMORS[k].c3 && !c3)); },
+  isNew(k) { const d = G.mapRumors && G.mapRumors[k]; return Number.isFinite(d) && d > 1 && G.day - d <= 2; },
+  tags(isNew, tag) { return `${isNew ? '<i class="rm162-new">新</i>' : ''}${tag ? `<i class="rm162-new been">${tag}</i>` : ''}`; },
+  row(k, tag) { return `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${Rumor162.tags(Rumor162.isNew(k), tag)}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`; },
+  group(p, name, count, rows) { return `<details class="rm162-g" data-rg="${p}"${Rumor162.shut.has(p) ? '' : ' open'}><summary><b>${U.esc(name)}</b><small>${count}</small></summary>${rows}</details>`; },
+  // 各地的怪事（inn-06 的 OMEN240）：一位頭目一行，寫最新的那一件；點開是聽過的每一件和哪一天聽的
+  omens() { return OMEN240.map((o) => ({ o, ks: o.st.map((x, i) => `r240_${o.id}${i + 1}`).filter((k) => Secrets.heard(k)) })).filter((x) => x.ks.length); },
+  omenRow({ o, ks }) {
+    const id = 'om_' + o.id;
+    return `<details class="rm162-r om" data-rk="${id}"${Rumor162.open.has(id) ? ' open' : ''}><summary><i class="rm162-om">怪事</i>${U.esc(Rumor162.brief(ks[ks.length - 1]))}${Rumor162.tags(ks.some(Rumor162.isNew), Omen240.over(o.id) ? '平息' : '')}</summary>${ks.map((k) => `<p><small>${State.dateStr(G.mapRumors[k] - 1)}</small>${U.esc(MAP_RUMORS[k].text)}</p>`).join('')}</details>`;
+  },
+  // 已經知道那座祕境了嗎（不知道的，怪事先寫在外面看得到的地方，像「東海」）
+  known(a, groups) { const D = DUNGEONS[a]; return !!(D && ((groups[a] && groups[a].heard.length) || After171.went(a) || (!(D.month > State.month()) && !Secrets.check('area', a).hidden))); },
   html() {
-    const all = Rumor162.all(), heard = all.filter((k) => Secrets.heard(k));
-    if (!heard.length) return '';
+    const all = Rumor162.all().filter((k) => !MAP_RUMORS[k].omen), heard = all.filter((k) => Secrets.heard(k)), omens = Rumor162.omens();
+    if (!heard.length && !omens.length) return '';
     const order = [...(typeof DUNGEONS !== 'undefined' ? Object.keys(DUNGEONS) : []), 'yunque', 'gather'];
-    const groups = {};
-    for (const k of all) { const p = Rumor162.place(k); (groups[p] = groups[p] || { all: 0, heard: [] }).all++; if (Secrets.heard(k)) groups[p].heard.push(k); }
-    const ps = Object.keys(groups).filter((p) => groups[p].heard.length).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-    const isNew = (k) => { const d = G.mapRumors && G.mapRumors[k]; return Number.isFinite(d) && d > 1 && G.day - d <= 2; };
+    const groups = {}, G0 = (p) => groups[p] || (groups[p] = { all: 0, heard: [], om: [] });
+    for (const k of all) { const g = G0(Rumor162.place(k)); g.all++; if (Secrets.heard(k)) g.heard.push(k); }
+    for (const x of omens) G0(Rumor162.known(x.o.area, groups) ? x.o.area : '@' + x.o.place).om.push(x);
+    const at = (p) => (groups[p].om.some((x) => x.o.main && !Omen240.over(x.o.id)) ? 0 : p[0] === '@' ? 90 : order.indexOf(p) + 1 || 99);   // 主線正在找的砂衛排最前面
+    const ps = Object.keys(groups).filter((p) => groups[p].heard.length || groups[p].om.length).sort((a, b) => at(a) - at(b));
     const body = ps.map((p) => {
       const g = groups[p];
-      const rows = g.heard.map((k) => `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${isNew(k) ? '<i class="rm162-new">新</i>' : ''}${Rumor162.been(k) ? '<i class="rm162-new been">去過</i>' : ''}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`).join('');
-      return `<details class="rm162-g" data-rg="${p}"${Rumor162.shut.has(p) ? '' : ' open'}><summary><b>${U.esc(Rumor162.placeName(p))}</b><small>${g.heard.length}/${g.all}</small></summary>${rows}</details>`;
+      return Rumor162.group(p, p[0] === '@' ? p.slice(1) : Rumor162.placeName(p), g.heard.length ? `${g.heard.length}/${g.all}` : '',
+        g.om.map(Rumor162.omenRow).join('') + g.heard.map((k) => Rumor162.row(k, Rumor162.been(k) ? '去過' : '')).join(''));
     }).join('');
-    return `<h3>祕境傳聞 <small>${heard.length}/${all.length}</small></h3><div class="rm162">${body}</div>`;
+    return `<h3>傳聞 <small>${[heard.length ? `祕境 ${heard.length}/${all.length}` : '', omens.length ? `怪事 ${omens.length}` : ''].filter(Boolean).join('　')}</small></h3><div class="rm162">${body}</div>`;
   },
 };
 if (typeof window !== 'undefined') window.Rumor162 = Rumor162;
@@ -3928,15 +3943,15 @@ const Forge217 = {
   // ---------- 冶煉師：兩頭身小人。單位是「格」，一格 2 點，左上角 (0,0) 是頭頂那一排，腳在第 17 排 ----------
   // m 身體（idle 站、wind 往後蓄力、act 往前跨）；h 拿錘的手、a 錘子的角度（0 往右、-90 往上）；l 另一隻手；x、y 整個人挪幾格；shut 閉眼；bk 錘子在頭後面
   POSE: {
-    ready: { m: 'idle', h: [11, 11], a: -45, l: [2, 13] },
-    up: { m: 'wind', h: [11, 8], a: -100, l: [1, 10], bk: 1 },
-    swing: { m: 'idle', h: [11, 8], a: -45, l: [1, 12], arc: 1 },
+    ready: { m: 'idle', h: [11, 11], a: -50, l: [2, 12] },
+    up: { m: 'wind', h: [10, 7], a: -105, l: [1, 10], bk: 1 },
+    swing: { m: 'idle', h: [12, 9], a: -35, l: [1, 11], arc: 1 },
     hit: { m: 'act', h: [11, 10], a: 0, l: [1, 12], y: 1, shut: 1 },
     back: { m: 'act', h: [11, 9], a: -22, l: [1, 12] },
-    lift: { m: 'idle', h: [10, 7], a: -90, l: [2, 12] },
-    look: { m: 'idle', h: [11, 13], a: -45, l: [2, 13] },
-    sad: { m: 'wind', h: [12, 10], a: 90, l: [2, 13], shut: 1 },   // 拄著錘子低頭
-    tap: { m: 'idle', h: [11, 10], a: -14, l: [2, 13] },   // 兩錘中間照拍子輕輕點一下鐵砧
+    lift: { m: 'idle', h: [11, 8], a: -80, l: [2, 12] },
+    look: { m: 'idle', h: [10, 12], a: -50, l: [2, 12] },
+    sad: { m: 'wind', h: [10, 11], a: 80, l: [2, 13], shut: 1 },   // 垂手拄著錘子低頭
+    tap: { m: 'idle', h: [11, 10], a: -12, l: [2, 12] },   // 兩錘中間照拍子輕輕點一下鐵砧
   },
   pose(S) {
     if (S.pose) return S.pose(S);   // v234：一錘一錘打的時候自己決定姿勢（Hand234.pose）
@@ -3949,20 +3964,43 @@ const Forge217 = {
     } else if (t >= T.cool + 0.06) { p = P.sad; x = -Math.min(3, Math.floor((t - T.cool) * 12)); }
     return Object.assign({ x: 0, y: 0 }, p, { x: x, y: y + (p.y || 0) });
   },
-  // 錘子，一格一格的：u 是握把往錘頭的方向，v 是錘頭的長邊
+  // 錘子，一格一格的：握柄用直線、錘頭先填實心再補四鄰深邊，任何角度都不會斷柄或冒殘角雜點
   HAMMER: ['......kkk.', '.....kwwmk', '.....kwmmk', 'cbbbbbwmmk', '.....kmmmk', '.....kmmdk', '......kkk.'],
   hammer(g, hx, hy, deg, cell) {
-    const C = { b: '#a8743f', c: '#d8b078', k: '#22242c', w: '#a8b0bc', m: '#6c737e', d: '#4c525c' }, M = Forge217.HAMMER, cs = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
-    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) {
-      const c = C[(M[Math.round(-x * sn + y * cs) + 3] || '')[Math.round(x * cs + y * sn) + 1]];
-      if (c) cell(hx + x, hy + y, c);
+    const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), R = Math.round;
+    const put = new Map(), set = (x, y, c) => put.set(`${x},${y}`, [x, y, c]);
+    const x0 = R(-cs), y0 = R(-sn), x1 = R(cs * 5.2), y1 = R(sn * 5.2);
+    let ax = 0, ay = 0;
+    const dx = Math.abs(x1), dy = Math.abs(y1), sx = x1 >= 0 ? 1 : -1, sy = y1 >= 0 ? 1 : -1;
+    let err = dx - dy;
+    for (let n = 0; n < 16; n++) {
+      set(ax, ay, '#a8743f');
+      if (ax === x1 && ay === y1) break;
+      const e2 = err * 2;
+      if (e2 > -dy) { err -= dy; ax += sx; }
+      if (e2 < dx) { err += dx; ay += sy; }
     }
+    set(x0, y0, '#d8b078');
+    const head = new Map(), cx = cs * 6, cy = sn * 6;
+    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) {
+      const u = (x - cx) * cs + (y - cy) * sn, v = -(x - cx) * sn + (y - cy) * cs;
+      if (Math.abs(u) <= 1.35 && Math.abs(v) <= 2.25) {
+        const col = u < -0.4 || v < -1.1 ? '#a8b0bc' : (v > 1.1 && u > 0.25) ? '#4c525c' : '#6c737e';
+        head.set(`${x},${y}`, [x, y, col]);
+      }
+    }
+    for (const [, [x, y]] of head) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const k = `${x + ox},${y + oy}`;
+      if (!head.has(k) && !put.has(k)) set(x + ox, y + oy, '#22242c');
+    }
+    for (const [k, v] of head) put.set(k, v);
+    for (const [, [x, y, c]] of put) cell(hx + x, hy + y, c);
   },
   // 畫人。front 有給的話，先畫身體，再呼叫 front（鐵砧和裝備），最後才畫錘子和掄錘的手
   man(g, S, front) {
     const look = LOOKS[S.who] || LOOKS.player, p = Forge217.cp = Forge217.pose(S), k = 2, X = 26 + p.x * k, Y = 29 + p.y * k;
     const sx = p.m === 'wind' ? -1 : p.m === 'act' ? 1 : 0, sy = p.m === 'wind' ? 1 : 0, AX = X + sx * k, AY = Y + sy * k;   // 身體往前往後的時候，手臂跟著
-    const img = Pose39.body(look, p.m, S.who), big = img._wide || img, off = img._wide ? 2 : 0, ops = Pose39.ops(S.who, look, { m: 'forge217', ph: 'act', k: 0 });
+    const img = Pose39.body(look, p.m, S.who), big = img._wide || img, off = img._wide ? 2 : 0, ops = Pose39.ops(S.who, look, { m: 'forge217', ph: 'idle', k: 0 });
     const cell = (x, y, c) => Forge217.rr(g, AX + x * k, AY + y * k, k, k, c), [hx, hy] = Forge217.hand;
     g.globalAlpha = 0.45; Forge217.rr(g, 28 + p.x * k + (p.y < 0 ? 2 : 0), 64, p.y < 0 ? 18 : 22, 2, '#0c0705'); g.globalAlpha = 1;
     if (p.bk) Forge217.hammer(g, hx, hy, p.a, cell);
@@ -3974,9 +4012,9 @@ const Forge217 = {
     }
     Pose39.paint(g, ops, 'f', AX, AY, k);
     if (front) front();
-    if (p.arc) for (let a = -112; a <= (p.to ?? -52); a += 5) {   // 揮下來的殘影；to 揮到哪個角度、al 多明顯、ac 顏色（Hand234.pose）
-      const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), col = p.ac || '#fff8e0'; g.globalAlpha = Math.min(0.92, (0.12 + (a + 112) * 0.007) * (p.al ?? 1));
-      cell(Math.round(8 + c * 11), Math.round(10 + s * 10), col); if (p.to !== undefined && a > -84) cell(Math.round(8 + c * 10), Math.round(10 + s * 9), col);
+    if (p.arc) for (let a = -108; a <= (p.to ?? -38); a += 5) {   // 揮下來的殘影；to 揮到哪個角度、al 多明顯、ac 顏色（Hand234.pose）
+      const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), col = p.ac || '#fff8e0'; g.globalAlpha = Math.min(0.92, (0.12 + (a + 108) * 0.007) * (p.al ?? 1));
+      cell(Math.round(8 + c * 10), Math.round(10 + s * 9), col); if (p.to !== undefined && a > -80) cell(Math.round(8 + c * 9), Math.round(10 + s * 8), col);
     }
     g.globalAlpha = 1;
     if (!p.bk) Forge217.hammer(g, hx, hy, p.a, cell);
@@ -4366,7 +4404,7 @@ const Cook228 = {
     const sx = m === 'wind' ? -1 : m === 'act' ? 1 : 0, sy = m === 'wind' ? 1 : 0, AX = X + sx * k, AY = Y + sy * k;
     const img = Pose39.body(look, m, id), big = img._wide || img, off = img._wide ? 2 : 0;
     Cook228.cp = { l: p.l || [2, 12], r: p.r || [9, 12] };
-    const ops = Pose39.ops(id, look, { m: 'cook228', ph: 'act', k: 0 }), [hx, hy] = Cook228.hand;
+    const ops = Pose39.ops(id, look, { m: 'cook228', ph: 'idle', k: 0 }), [hx, hy] = Cook228.hand;
     if (p.tint) for (const o of ops) if (o.c[0] === '#') o.c = Cook228.mix(o.c, p.tint);
     const cell = (x, y, c, w = 1, h = 1) => Cook228.rr(g, AX + x * k, AY + y * k, w * k, h * k, c);
     g.save();
@@ -4405,15 +4443,39 @@ const Cook228 = {
   FOOD: '#c88a3a', BURN: '#3c3230', MESS: '#66783a',
   // 揭曉以前：把材料一樣一樣丟進去，翻炒兩下（藥房是搧爐火），鍋裡的顏色跟著變
   cook(g, S) {
-    const t = S.t, T = Cook228.T, N = S.ids.length, X = S.cx, bad = !S.good && !S.near, dark = bad ? Math.max(0, Math.min(1, (t - 1.2) / 0.5)) : 0;
-    const add = t < 0.12 + N * 0.16, tk = [0.95, 1.35].map((q) => (t > q && t < q + 0.24 ? Math.sin((t - q) / 0.24 * Math.PI) : 0)), up = Math.max(...tk), f = Math.floor(t * 8) % 2;
+    const t = S.t, N = S.ids.length, X = S.cx, bad = !S.good && !S.near, dark = bad ? Math.max(0, Math.min(1, (t - 1.2) / 0.5)) : 0;
+    const add = t < 0.12 + N * 0.16, tk = [0.95, 1.35].map((q) => (t > q && t < q + 0.24 ? Math.sin((t - q) / 0.24 * Math.PI) : 0)), up = Math.max(...tk), f = Math.floor(t * 7) % 2;
+    const toss = add && S.pics.some((_, i) => { const u = (t - 0.08 - i * 0.16) / 0.28; return u >= 0 && u < 0.45; });
     const c = Cook228.mix(S.brew ? '#a8703c' : Cook228.FOOD, [S.brew ? Cook228.MESS : Cook228.BURN, dark]);
     if (S.brew) {
-      Cook228.who(g, S, S.who, add ? { x: X, m: 'act', r: [12, 9], l: [2, 12] } : { x: X, r: [11, 11 + f], l: [2, 12], held: (cell, x, y) => { cell(x + 1, y - 2, '#e8d8a8', 3, 5); cell(x + 2, y - 3, '#e8d8a8', 1, 7); cell(x + 2, y - 2, '#c8a860', 1, 5); cell(x, y, '#7a5432', 1, 1); } });   // 拿扇子搧火
       Cook228.stove(g, S); Cook228.pot(g, 63, 51, add || bad ? c : null, bad && t > 1.2 ? Math.floor(t * 14) % 2 + 1 : t > 0.9 ? Math.floor(t * 7) % 2 : 0, !add);
+      const fan = (cell, x, y) => {
+        if (!f) {   // 往後抬起蒲扇（扇面直立微後仰）
+          cell(x, y, '#7a5432', 1, 1); cell(x + 1, y - 1, '#7a5432', 1, 1);
+          cell(x + 1, y - 5, '#b8944c', 3, 4); cell(x + 2, y - 6, '#e8d8a8', 1, 1);
+          cell(x + 1, y - 4, '#e8d8a8', 3, 3); cell(x + 2, y - 5, '#e8d8a8', 1, 4); cell(x + 2, y - 4, '#c8a860', 1, 3);
+        } else {    // 往前朝炭火一搧（扇面順勢前傾帶出風線）
+          cell(x, y, '#7a5432', 1, 1); cell(x + 1, y, '#7a5432', 1, 1);
+          cell(x + 2, y - 1, '#b8944c', 4, 3); cell(x + 3, y - 2, '#e8d8a8', 2, 1);
+          cell(x + 2, y - 1, '#e8d8a8', 4, 2); cell(x + 3, y, '#e8d8a8', 3, 2); cell(x + 2, y, '#c8a860', 3, 1);
+          g.globalAlpha = 0.55; Cook228.rr(g, 53, 54, 4, 1, '#fff4d0'); Cook228.rr(g, 55, 57, 5, 1, '#fff4d0'); g.globalAlpha = 1;
+        }
+      };
+      Cook228.who(g, S, S.who, add
+        ? (toss ? { x: X, m: 'act', r: [11, 8], l: [2, 11] } : { x: X, m: 'idle', r: [10, 11], l: [2, 12] })
+        : (f ? { x: X, m: 'act', r: [11, 11], l: [1, 12], held: fan } : { x: X, m: 'idle', r: [10, 10], l: [2, 12], held: fan }));   // 拿蒲扇來回搧火
     } else {
-      Cook228.who(g, S, 'player', up ? { x: X, m: 'act', r: [12, 9], l: [2, 11] } : add ? { x: X, m: 'act', r: [12, 9], l: [2, 12] } : { x: X, r: [12, 11 - f], l: [2, 12], held: (cell, x, y) => { cell(x + 1, y, '#7a5432', 3, 1); cell(x + 4, y + 1, '#c8ccd4', 2, 2); } });
-      Cook228.stove(g, S); Cook228.wok(g, up * 6, t > 0.3 ? c : null);
+      Cook228.stove(g, S); Cook228.wok(g, up * 4, t > 0.3 ? c : null);
+      const spat = (cell, x, y) => {   // 斜舉伸進鍋中翻炒的木柄鐵鏟
+        cell(x, y, '#7a5432', 2, 1); cell(x + 1, y - 1, '#7a5432', 2, 1); cell(x + 2, y - 2, '#8a623c', 2, 1); cell(x + 3, y - 3, '#8a623c', 2, 1);
+        const dy = f ? -4 : -3;
+        cell(x + 5, y + dy, '#c8ccd4', 3, 2); cell(x + 5, y + dy, '#eef2f8', 3, 1);
+        if (!f) Cook228.rr(g, 58, 35, 2, 1, '#ffe498');
+      };
+      Cook228.who(g, S, 'player', up
+        ? { x: X, y: 65 - Math.round(up * 4), m: 'act', r: up > 0.4 ? [11, 7] : [12, 8], l: [1, 10] }
+        : add ? (toss ? { x: X, m: 'act', r: [11, 8], l: [2, 11] } : { x: X, m: 'idle', r: [10, 11], l: [2, 12] })
+        : (f ? { x: X, m: 'idle', r: [11, 9], l: [2, 12], held: spat } : { x: X, m: 'act', r: [12, 9], l: [1, 12], held: spat }));
       if (up) for (let i = 0; i < 7; i++) Cook228.rr(g, 53 + i * 3.2, 36 - up * (9 + (i * 5) % 9), 2, 2, i % 3 ? c : '#e8d8a0');
     }
     S.pics.forEach((im, i) => { const u = (t - 0.08 - i * 0.16) / 0.28; if (im && u > 0 && u < 1) g.drawImage(im, Math.round(36 + u * 19), Math.round(30 + u * 2 - Math.sin(u * Math.PI) * 18)); });

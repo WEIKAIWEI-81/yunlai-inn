@@ -122,7 +122,10 @@ const Stance85 = {
     const fix = (c, o) => {
       if (base[12][c] !== 's' && base[12][c] !== 'S') return;
       base[12][c] = 'k';
-      if (base[12][o] === 'd' || base[12][o] === 'o') base[12][o] = '.';
+      if (base[12][o] === 'd' || base[12][o] === 'o') {
+        const out = o === 1 ? 0 : 11;
+        base[12][o] = base[12][out] === '.' ? '.' : (base[11][o] !== '.' ? base[11][o] : base[12][out]);
+      }
       if (base[11][c] === 'd' || base[11][c] === 'o') base[11][c] = 'k';
     };
     fix(2, 1); fix(9, 10);
@@ -5479,7 +5482,7 @@ const Arena98 = (function () {
 //    藥箱、煙斗、茶壺、包袱、藥草、葫蘆、包子、油紙傘、仙桃、書本、拂塵、手杖
 //  ・十三位副審各有長相（JUDGE_LOOK101 → DUEL_JUDGES[id].look）；黃衣貴客、晏七味分得開
 //  ・賽前主審介紹完，副審自己說一句（JUDGE_SAY101，第一次上場和再次上場各一句；v46duel.js 的 introLines 讀它）
-//  ・副審在排菜畫面、比賽畫面、準備畫面的情報列都用頭像；比賽時評到自己那一項會點頭或皺眉（Duel.sideReact）
+//  ・副審在排菜畫面、比賽畫面、準備畫面的情報列都用頭像；比賽時的反應在 ui-08.js 的 Duel239.SIDE
 //  ・每一類客人有好幾種樣子（GUEST_TYPES[k].looks，sim.js 的 makeGuestLook 照它挑）
 //    looks 每一項：w 權重；hair、cloth、acc、accent、skin 可以是陣列（隨機挑一個）；
 //    g 是男女（'m'／'f'），t 是住店時的稱呼（{s} 換成姓，沒寫就照 LODGER_TITLE），n 是名單、紀錄上的身分（沒寫就用類型名稱）；這三個是 v104 加的
@@ -5653,22 +5656,6 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
     const J = DUEL_JUDGES[id];
     if (!J) return '';
     return J.look && typeof portraitURL === 'function' ? `<img class="pt jf101" src="${portraitURL(J.look, 3)}" alt="">` : (J.icon || '');
-  },
-  // 比賽畫面上方的副審席
-  sidePanel() {
-    const S = (this.dm && this.dm.side) || [];
-    if (!S.length) return '';
-    return `<div class="ds-panel jt101"><small>副審</small>${S.map(sd => `<span class="js101" data-j="${sd.id}">${this.sideFace(sd.id)}<b>${U.esc(this.sideName(sd))}</b><i class="jv101"></i></span>`).join('')}</div>`;
-  },
-  // 評分跳出〈副審〉那一項時，那位副審點頭（加分）或皺眉（扣分）
-  sideReact(k, v) {
-    const m = /^〈(.+)〉$/.exec(k || '');
-    if (!m || !v || typeof document === 'undefined') return;
-    const id = Object.keys(DUEL_JUDGES).find(i => DUEL_JUDGES[i].name === m[1]);
-    const el = id && document.querySelector(`.dshow .js101[data-j="${id}"]`);
-    if (!el) return;
-    el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(v > 0 ? 'up' : 'down');
-    const t = el.querySelector('.jv101'); if (t) t.textContent = (v > 0 ? '+' : '') + v;
   },
 });
 

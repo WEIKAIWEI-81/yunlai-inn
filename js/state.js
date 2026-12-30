@@ -1206,12 +1206,14 @@ const State = {
     const homeRecipes = RECIPES.filter(r => !G.recipes[r.id] && r.cuisine === l.home && r.tier <= maxT && lodgerOk(r));
     // 一道菜都教不了的時候，原本擲到「菜譜」也會變成閒聊；直接算進閒聊，先擲好的結果才不會落空
     const anyRecipe = homeRecipes.length > 0 || RECIPES.some(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q));
+    const omen = Omen240.odds();   // v240：各地頭目騷動的傳聞（inn-06），隔幾天才有一則；有的時候少聊一點家常
     const odds = [
       ['recipe', homeRecipes.length ? 3 : anyRecipe ? 0.8 : 0],
       ['rumor', 1.6],
       ['event', evs.length ? (typed.length && talksNow === 1 ? 4 : 2.4) : 0],
       ['gift', 1],
-      ['chat', anyRecipe ? 1.4 : 2.2],
+      ['chat', (anyRecipe ? 1.4 : 2.2) - (omen ? Omen240.K.less : 0)],
+      ['omen', omen],
     ];
     return { x, maxT, evs, typed, lodgerOk, homeRecipes, odds };
   },
@@ -1279,6 +1281,10 @@ const State = {
         lines.push(['narr', `獲得 ${INGREDIENTS[id].name} ×1！`]);
       }
       return { lines, event: null };
+    }
+    if (kind === 'omen') {
+      const L = Omen240.tell(sp);
+      if (L) return { lines: L, event: null, omen: true };
     }
     if (kind === 'rumor') {
       const mr = Secrets.giveRumor('lodger');

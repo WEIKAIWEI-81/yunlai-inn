@@ -151,8 +151,6 @@ const LAYER_ORDER = {
   'Duel.power': ['v114bal'],
   'Duel.settle': ['v100feast', 'v28cycle', 'v25cook', 'rivals', 'chronicle/after'],
   'Duel.setup': ['v25cook'],
-  'Duel.showFinal': ['v25sfx'],
-  'Duel.skipShow': ['v25sfx'],
   'Duel.start': ['v52retalt', 'bgm', 'v31duel'],
   'EL56.k': ['v79res'],
   'EL56.monEl': ['v97var', 'v79res'],

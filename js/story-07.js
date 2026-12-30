@@ -289,7 +289,7 @@ const Travel52 = {
       const r = E.run;
       if (!r || r.over || r.battle || r.encounter) return ask0.apply(this, arguments);
       const id = Dish39.lairBoss();
-      if (!id || !Dish39.box(r).includes(Dish39.favOf(id)) || !Dish39.avail(id)) return ask0.apply(this, arguments);
+      if (!id || Dish39.callable() !== id) return ask0.apply(this, arguments);   // 沒帶對菜，或是要引出來的是躲在這裡的砂衛
       r.nl52 = r.nl52 || {};
       if (r.nl52[id]) return ask0.apply(this, arguments);
       let lines = [];

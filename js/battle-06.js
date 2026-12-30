@@ -108,7 +108,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //  ・晚上出門可以帶菜（出發時用庫存的食材現做）；在外面吃掉：回生命，再加一種效果（看菜的種類）
 //  ・v206：一次可以帶好幾道（食盒 r.box39，客棧 3 級、5 級各多一格）；坐下來吃、加料、餵妖物、聞香來的客人在 battle-11 的 v206dish
 //  ・頭目所在的那一層變成「頭目的地盤」：原本的食材、古玩、妖物、事件搬到上一層；在地盤裡探索什麼也找不到
-//    （劍無歸、瑤光的心事，最終主線的砂之頭目，照舊在原地）
+//    （劍無歸、瑤光的心事照舊在原地）
+//  ・2026-12-30（作者）：最終主線逃出去的三位砂衛也要用菜引出來。它們躲的那一層不一定是頭目的地盤（Dish39.sand、SAND39）
 //  ・每個頭目都有愛吃的菜；帶著那道菜走進地盤，會問要不要用它把頭目引出來（第一次也一樣）
 //  ・頭目愛吃什麼：從傳聞聽來（順便記下做法）；聽過或打倒過之後，圖鑑也會寫
 //  ・三周目的深層：深層那一層照舊探索，頭目的地盤是再往下的一層
@@ -139,6 +140,16 @@ const BOSS_DISH39 = {
   deepwhale:   ['guibeisoup', '海眼最底下那隻眼睛的主人，吃的是歸墟的玄貝。用玄貝熬一鍋清湯沉下去，牠會循著味道醒來。'],
   wuxiang:     ['noodle', '無鏡之境裡那個沒有臉的人，什麼都忘了，只記得一碗什麼都沒加的陽春麵。'],
   bellsoul:    ['thundercustard', '望更樓的雷閣舊主最愛吃雷羽鳳卵蒸的蛋。蛋一熟會響一聲雷，牠聽了會以為是同伴在叫。'],
+  // 逃出去的砂衛（最終主線）：輪到它、而且它躲的地方已經聽人說過了，才聽得到（Dish39.sandDish）
+  shazuo:      ['friedrice', '後山腳下賣茶的大嬸炒了一盤蛋炒飯放在窗台上，一轉頭，盤子空了。她去拿抹布回來，盤子又是滿的，邊上多了一圈砂。換成炒麵，放到隔天都沒有人碰。'],
+  shaci:       ['friedshrimp', '剃頭鋪門口有個孩子，拿著剛買的酥炸河蝦湊到鏡子前面吃。鏡子裡伸出一隻灰藍色的手，把蝦拿走了。第二天他拿放涼的去試，那隻手沒有出來。'],
+  shalai:      ['nuerhong', '鎮北有戶人家埋了十八年的女兒紅，上個月挖出來準備辦喜事。泥封好好的，罈子裡裝的全是砂。旁邊兩罈米酒，一滴都沒有少。'],
+};
+// 砂衛躲在這一層的時候，走進來看得到的樣子
+const SAND39 = {
+  shazuo: '腳邊的砂子一粒一粒往上滾，滾回它們掉下來的地方。',
+  shaci: '一滴雨停在你的鼻子前面，伸手去撥，它也不動。',
+  shalai: '地上全是砂。你把鞋子裡的倒掉，走沒幾步又滿了。',
 };
 
 // 三周目深層頭目的地盤（接在深層那一層後面）
@@ -261,21 +272,32 @@ const Dish39 = {
   // ---------- 頭目 ----------
   favOf(id) { return BOSS_DISH39[id] ? BOSS_DISH39[id][0] : null; },
   heard(id) { return !!(G && G.bossDish39 && G.bossDish39[id]); },
-  known(id) { return Dish39.heard(id) || !!(G && G.dungeon && G.dungeon.bosses[id]); },
+  known(id) { return !!ENEMIES[id] && (Dish39.heard(id) || !!(G && G.dungeon && G.dungeon.bosses[id])); },   // 最終主線沒開的時候，ENEMIES 裡沒有砂衛
   avail(id) {
     const k = Dish39.evOf[id], e = k && EX_EVENTS[k]; if (!e) return false;
     try { const x = Explore.ctx(); return Explore.evOK(e, x); } catch (err) { return false; }
   },
+  // 現在躲在這一層的砂衛（最終主線，story-04 的 Final.hiding）；沒有就是 null
+  sand() { const r = Explore.run, f = r && !r.arena && Explore.floorDef(r), h = f && Final.hiding(); return h && h.floor === f.id ? h.id : null; },
+  // 可以聽到它愛吃什麼的砂衛：輪到它了、躲的地方已經聽人說過、愛吃的菜還沒聽過；沒有就是 null
+  sandDish() { const h = Final.hiding(); return h && Secrets.heard(`r240_${h.id}1`) && !Dish39.heard(h.id) ? h.id : null; },
+  // 在這裡擺出這道菜會引出誰（不給菜就看食盒裡的）：先看砂衛，再看這塊地盤的頭目；沒有就是 null
+  callable(rid) {
+    const L = rid ? [rid] : Dish39.box();
+    return [Dish39.sand(), Dish39.lairBoss()].find((id) => id && L.includes(Dish39.favOf(id)) && Dish39.avail(id)) || null;
+  },
   where(id) {
+    const h = Final.hiding(); if (h && h.id === id) { const fl = DUNGEONS[h.area].floors, fi = fl.findIndex((f) => f.id === h.floor); return { area: h.area, fi, f: fl[fi] }; }
     for (const a in DUNGEONS) { const fl = DUNGEONS[a].floors || []; const fi = fl.findIndex((f) => f.lair39 === id); if (fi >= 0) return { area: a, fi, f: fl[fi] }; }
     return null;
   },
   // 還沒聽過、這輪已經走得到那個祕境的頭目；near：已經走到地盤的上一層
   rumorCands() {
     if (typeof G === 'undefined' || !G || !G.dungeon) return [];
-    const out = [];
+    const out = [], sand = Dish39.sandDish();
+    if (sand) out.push({ id: sand, near: true, sand: true });
     for (const id in BOSS_DISH39) {
-      if (Dish39.heard(id) || G.dungeon.bosses[id]) continue;
+      if (Dish39.heard(id) || G.dungeon.bosses[id] || SAND39[id]) continue;
       const w = Dish39.where(id); if (!w) continue;
       const reach = G.dungeon.reach[w.area] || 0; if (reach < 1) continue;
       if (typeof Explore !== 'undefined' && Explore.unlocked && !Explore.unlocked(w.area).ok) continue;
@@ -286,7 +308,7 @@ const Dish39 = {
   hear(id) {
     G.bossDish39 = G.bossDish39 || {}; G.bossDish39[id] = G.day || 1;
     const [rid, text] = BOSS_DISH39[id], r = RECIPE[rid];
-    if (!r || G.recipes[rid]) { Dish39.lastKnown = text; return { rid, text, boss39: id }; }
+    if (!r || G.recipes[rid]) { Dish39.lastKnown = text; Dish39.lastAt = SAND39[id] ? '「劇情」頁' : '怪物圖鑑'; return { rid, text, boss39: id }; }
     const full = `${text}（『${r.name}』要用${Object.keys(r.ing).map((k) => INGREDIENTS[k].name).join('、')}）`;
     G.rumors = G.rumors || [];
     let ru = G.rumors.find((x) => x.rid === rid);
@@ -299,7 +321,14 @@ const Dish39 = {
   lairBoss() { const r = Explore.run, f = r && Explore.floorDef(r); return f && f.lair39 ? f.lair39 : null; },
   onEnter() {
     const r = Explore.run; if (!r || r.over || r.battle || r.encounter) return;
-    const id = Dish39.lairBoss(); if (!id) return;
+    const sand = Dish39.sand(), id = Dish39.lairBoss();
+    if (sand) {
+      Explore.log(SAND39[sand], 'mark');
+      if (Dish39.callable() === sand) { if (!Explore.headless) setTimeout(() => Dish39.ask(), 0); else if (Dish39.autoSummon(sand)) Dish39.summon(); return 'render'; }
+      Explore.log(`有東西躲在附近，不肯出來。${Dish39.heard(sand) ? `聽說它愛吃『${Dish39.name(Dish39.favOf(sand))}』。` : ''}`, 'dim');
+      if (!id || !Dish39.avail(id)) return 'render';
+    }
+    if (!id) return;
     const nm = ENEMIES[id].name, want = Dish39.favOf(id);
     // v44：修正二周目提早擊敗玄尾妖狐導致主線 m3「狐仙舊約」無法圓滿的死結——帶九娘重返祭壇可了結殘怨（v220：說過舊事就行，不用先找到小狐冢）
     if (id === 'blackfox' && !Dish39.avail(id) && G.dungeon.bosses.blackfox && !Story.f('foxJiu') && Explore.inParty('jiu') && Story.f('m3Truth')) {
@@ -328,9 +357,9 @@ const Dish39 = {
   ask() {
     // 詢問的視窗寫在 ui-02 的 v39bag
   },
-  summon() {
+  summon(dish) {
     const r = Explore.run; if (!r || r.over || r.battle || r.encounter) return false;
-    const f = Explore.floorDef(r), id = f && f.lair39, rid = id && Dish39.favOf(id); if (!id || !Dish39.box(r).includes(rid) || !Dish39.avail(id)) return false;
+    const id = Dish39.callable(dish), rid = id && Dish39.favOf(id); if (!id || !Dish39.box(r).includes(rid)) return false;
     const ev = Dish39.evOf[id], def = EX_EVENTS[ev]; if (!def) return false;
     const nm = Dish39.name(rid);
     Dish39.take(r, rid);
@@ -502,21 +531,21 @@ const DISH_STORY39 = {
       try {
         if (Dish39.noRumor) return mr0.apply(this, arguments);
         const C = Dish39.rumorCands(), near = C.filter((c) => c.near);
-        const pick = near.length ? U.pick(near) : C.length && Math.random() < 0.35 ? U.pick(C) : null;
+        const pick = C[0] && C[0].sand ? C[0] : near.length ? U.pick(near) : C.length && Math.random() < 0.35 ? U.pick(C) : null;
         if (pick) return Dish39.hear(pick.id);
       } catch (e) { Dbg.err(e); }
       return mr0.apply(this, arguments);
     }, State);
   }
 
-  // 已經會做的菜：傳聞只記在怪物圖鑑（不是「製作」頁）
-  const relabel = (s) => { const t = Dish39.lastKnown; if (!t || typeof s !== 'string' || !s.includes(t.slice(0, 12))) return s; return s.replace('（已記在「製作」頁）', '（已記在怪物圖鑑）').replace('（傳聞已記在「製作」頁）', '（傳聞已記在怪物圖鑑）'); };
+  // 已經會做的菜：傳聞只記在怪物圖鑑（不是「製作」頁）；砂衛的記在「劇情」頁的任務卡（Dish39.lastAt）
+  const relabel = (s) => { const t = Dish39.lastKnown; if (!t || typeof s !== 'string' || !s.includes(t.slice(0, 12))) return s; return s.replace('（已記在「製作」頁）', `（已記在${Dish39.lastAt}）`).replace('（傳聞已記在「製作」頁）', `（傳聞已記在${Dish39.lastAt}）`); };
   if (typeof State !== 'undefined' && State.lodgerTalk) {
     const lt0 = Layers.below('State.lodgerTalk', 'v39dish', State);
     Layers.add('State.lodgerTalk', 'v39dish', function () {
       Dish39.lastKnown = null;
       const out = lt0.apply(this, arguments);
-      try { if (Dish39.lastKnown && out && Array.isArray(out.lines)) { const L = out.lines; const i = L.findIndex((l) => typeof l[1] === 'string' && l[1].includes(Dish39.lastKnown.slice(0, 12))); if (i >= 0 && L[i + 1] && L[i + 1][0] === 'narr') L[i + 1] = ['narr', '（傳聞已記在怪物圖鑑）']; } } catch (e) { Dbg.err(e); }
+      try { if (Dish39.lastKnown && out && Array.isArray(out.lines)) { const L = out.lines; const i = L.findIndex((l) => typeof l[1] === 'string' && l[1].includes(Dish39.lastKnown.slice(0, 12))); if (i >= 0 && L[i + 1] && L[i + 1][0] === 'narr') L[i + 1] = ['narr', `（傳聞已記在${Dish39.lastAt}）`]; } } catch (e) { Dbg.err(e); }
       Dish39.lastKnown = null;
       return out;
     }, State);

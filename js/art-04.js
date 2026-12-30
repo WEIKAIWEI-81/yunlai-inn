@@ -5983,12 +5983,12 @@ const POSE39_MOTIONS = {
   staff(d, k, ph) { POSE39_MOTIONS._swing(d, k, ph, { len: 8, draw: (h, a) => P39I.shaft(d, h, a, 2, 8, d.C.wood) }); },
   hammer(d, k, ph) {
     POSE39_MOTIONS._swing(d, k, ph, { len: 6, keys: [[0, 10, 7], [0.35, 12, 10], [0.6, 12, 13], [1, 12, 12]], ang: [[0, -80], [0.35, 0], [0.6, 60], [1, 55]],
-      draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 5, d.C.woodD); P39I.hammerHead(d, t, a); } });
+      draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 5, d.C.wood); P39I.hammerHead(d, t, a); } });
     if (ph === 'act' && k > 0.55 && k < 0.85) d.glow(() => { d.px('#e0d0b0', 14, 16); d.px('#e0d0b0', 17, 15); d.px('#e0d0b0', 19, 16); }, 0.8);
   },
   bigHammer(d, k, ph) {
     POSE39_MOTIONS._swing(d, k, ph, { len: 7, keys: [[0, 10, 7], [0.35, 10, 7], [0.6, 12, 13], [1, 12, 12]], ang: [[0, -80], [0.35, -92], [0.6, 60], [1, 55]],
-      draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 6, d.C.woodD); P39I.hammerHead(d, t, a); if (ph === 'act' && k < 0.4) P39I.sparks(d, t.x, t.y, k, '#ffb040', 4, 3); } });
+      draw: (h, a) => { const t = P39I.shaft(d, h, a, 0, 6, d.C.wood); P39I.hammerHead(d, t, a); if (ph === 'act' && k < 0.4) P39I.sparks(d, t.x, t.y, k, '#ffb040', 4, 3); } });
     if (ph === 'act' && k > 0.58) d.glow(() => { for (let i = 0; i < 5; i++) d.px('#ffd070', 12 + i * 2, 17 - (i % 2)); }, 0.9 * (1 - k));
   },
   cleaver(d, k, ph) {
@@ -10354,7 +10354,10 @@ const MK39 = {
       const drop = (c, o) => {
         if (rows[12][c] === 's' || rows[12][c] === 'S') {
           rows[12][c] = 'k';
-          if (rows[12][o] === 'd' || rows[12][o] === 'o') rows[12][o] = '.';
+          if (rows[12][o] === 'd' || rows[12][o] === 'o') {
+            const out = o === 1 ? 0 : 11;
+            rows[12][o] = rows[12][out] === '.' ? '.' : (rows[11][o] !== '.' ? rows[11][o] : rows[12][out]);
+          }
           if (rows[11][c] === 'd' || rows[11][c] === 'o') rows[11][c] = 'k';
         }
       };
@@ -10496,11 +10499,14 @@ const MK39 = {
       const key = 'p39_43:' + cid + ':' + mode + ':' + JSON.stringify(look);
       if (PX.cache.has(key)) return PX.cache.get(key);
       const baseRows = buildCharGrid(look, false, cid || undefined).map(r => r.split(''));
-      // 隱藏靜態垂手（改由 Pose39 動態手臂繪製）
+      // 隱藏靜態垂手（改由 Pose39 動態手臂繪製；外側仍有長髮／藥簍時保留邊緣不挖洞）
       const fix = (c, o) => {
         if (baseRows[12][c] === 's' || baseRows[12][c] === 'S') {
           baseRows[12][c] = 'k';
-          if (baseRows[12][o] === 'd' || baseRows[12][o] === 'o') baseRows[12][o] = '.';
+          if (baseRows[12][o] === 'd' || baseRows[12][o] === 'o') {
+            const out = o === 1 ? 0 : 11;
+            baseRows[12][o] = baseRows[12][out] === '.' ? '.' : (baseRows[11][o] !== '.' ? baseRows[11][o] : baseRows[12][out]);
+          }
           if (baseRows[11][c] === 'd' || baseRows[11][c] === 'o') baseRows[11][c] = 'k';
         }
       };
@@ -10508,26 +10514,56 @@ const MK39 = {
 
       // 依戰鬥階段做出真實的身體動態張力（不破壞像素顆粒！）
       // 左右各多 2 欄（2026-12-26）：以前往後收的時候，最左邊那一格描邊會被擠掉，長頭髮的人一出手邊線就不見
-      const skirt = rowsSkirt(look) || (look.spec && CHAR_ROWS[look.spec] ? null : SKIRT[specOf(look, cid || undefined).skirt]);
-      const own = look.spec && CHAR_ROWS[look.spec] && CHAR_ROWS[look.spec].rows;   // 照概念圖畫的人：出招時的褲子和鞋用自己的
-      const feet = (a, b) => { if (own && mode !== 'hurt') { const L = [2, 7], F = [2, 7]; a = a.replace(/oPpo/g, () => { const i = L.shift(); return own[16].slice(i, i + 4); }); b = b.replace(/oFfo/g, () => { const i = F.shift(); return own[17].slice(i, i + 4); }); } rows[16] = `..${a}..`.split(''); rows[17] = `..${b}..`.split(''); if (skirt && mode !== 'hurt') { rows[16] = skirt.wide[0].split(''); rows[17] = skirt.wide[1].split(''); } };
+      const own = !!(look.spec && CHAR_ROWS[look.spec]);
+      const skirt = rowsSkirt(look) || (own ? null : SKIRT[specOf(look, cid || undefined).skirt]);
+      const spreadShoes = (r17, dxL, dxR) => {
+        const out = Array(16).fill('.');
+        for (let x = 0; x < 6; x++) if (r17[x] !== '.') out[x + 2 + dxL] = r17[x];
+        for (let x = 6; x < 12; x++) if (r17[x] !== '.') out[x + 2 + dxR] = r17[x];
+        return out;
+      };
+      const feet = (a, b) => {
+        if (own && mode !== 'hurt') {
+          const L = [2, 7], F = [2, 7], r16 = baseRows[16].join(''), r17 = baseRows[17].join('');
+          a = a.replace(/oPpo/g, () => { const i = L.shift(); return r16.slice(i, i + 4); });
+          b = b.replace(/oFfo/g, () => { const i = F.shift(); return r17.slice(i, i + 4); });
+        }
+        rows[16] = `..${a}..`.split(''); rows[17] = `..${b}..`.split('');
+        if (skirt && mode !== 'hurt') {
+          const s16 = baseRows[16];
+          let l0 = 0, r0 = 11;
+          while (l0 < 12 && s16[l0] === '.') l0++;
+          while (r0 > l0 && s16[r0] === '.') r0--;
+          const w16 = Array(16).fill('.');
+          if (mode === 'wind') {
+            w16[l0 + 1] = s16[l0]; w16[l0 + 2] = s16[l0 + 1];
+            for (let x = l0 + 1; x <= r0; x++) w16[x + 2] = s16[x];
+            rows[16] = w16; rows[17] = spreadShoes(baseRows[17], -1, 0);
+          } else {
+            for (let x = l0; x < r0; x++) w16[x + 2] = s16[x];
+            w16[r0 + 2] = s16[r0 - 1]; w16[r0 + 3] = s16[r0];
+            rows[16] = w16; rows[17] = spreadShoes(baseRows[17], 0, 1);
+          }
+        }
+      };
       let rows = baseRows.map(r => ['.', '.', ...r, '.', '.']);
       const move = (n, dy, dx) => {   // 前 n 排往下 dy 格、往旁邊 dx(第幾排) 格
         rows = Array.from({ length: 18 }, () => Array(16).fill('.'));
         for (let y = 0; y < n; y++) for (let x = 0; x < 12; x++) if (baseRows[y][x] !== '.') rows[y + dy][x + 2 + dx(y)] = baseRows[y][x];
       };
       if (mode === 'wind') {
-        // 蓄勢：頭與上身微伏後收（左移 1px 並下壓 1px），雙腳穩紮馬步！
-        move(15, 1, (y) => (y < 13 ? -1 : 0)); feet('.oPpo..oPpo.', '.oFfo..oFfo.');
+        // 蓄勢：頭與上身（含腰帶）微伏後收（左移 1px 並下壓 1px），雙腳穩紮馬步！
+        move(15, 1, (y) => (y < 14 ? -1 : 0)); feet('.oPpo..oPpo.', '.oFfo..oFfo.');
       } else if (mode === 'act') {
         // 出手：上身前傾壓進（右移 1px），前腳踏出、後腳蹬直的帥氣弓步！
         move(16, 0, (y) => (y < 14 ? 1 : 0)); feet('.oPpo...oPpo', '.oFfo...oFfo');
       } else if (mode === 'hurt') {
-        // 受創：上身後仰 1px
-        move(16, 0, (y) => (y < 12 ? -1 : 0)); feet(baseRows[16].join(''), baseRows[17].join(''));
+        // 受創：上身後仰 1px（含腰帶與背飾一起後移，避免腰側斷裂）
+        move(16, 0, (y) => (y < 14 ? -1 : 0)); feet(baseRows[16].join(''), baseRows[17].join(''));
       }
 
-      const c = PX.fromWide(rows.map(r => r.join('')), charPalette(look, cid || undefined));
+      const finalRows = (mode === 'wind' || mode === 'act') ? softEdge(rows, own || !!skirt) : rows.map(r => r.join(''));
+      const c = PX.fromWide(finalRows, charPalette(look, cid || undefined));
       PX.cache.set(key, c);
       return c;
     };
@@ -10550,11 +10586,18 @@ const MK39 = {
     };
 
     P39I.hammerHead = function (d, t, deg) {
-      const C = d.C;
-      d.px('#22242c', t.x - 2, t.y - 1, 5, 3);
-      d.px(C.iron, t.x - 1, t.y - 1, 3, 3);
-      d.px(C.ironL, t.x - 1, t.y - 1, 3, 1);
-      d.px(d.accent, t.x, t.y, 1, 1); // 錘心金釘
+      const C = d.C, r = (deg || 0) * Math.PI / 180;
+      if (Math.abs(Math.cos(r)) > Math.abs(Math.sin(r))) {
+        d.px('#22242c', t.x - 1, t.y - 2, 3, 5);
+        d.px(C.iron, t.x - 1, t.y - 1, 3, 3);
+        d.px(C.ironL, t.x - 1, t.y - 1, 1, 3);
+        d.px(d.accent, t.x, t.y, 1, 1);
+      } else {
+        d.px('#22242c', t.x - 2, t.y - 1, 5, 3);
+        d.px(C.iron, t.x - 1, t.y - 1, 3, 3);
+        d.px(C.ironL, t.x - 1, t.y - 1, 3, 1);
+        d.px(d.accent, t.x, t.y, 1, 1); // 錘心金釘
+      }
     };
 
     P39I.halberdHead = function (d, t, deg) {
@@ -10593,8 +10636,8 @@ const MK39 = {
       const outline = CH43.tone(sleeve, -0.52);
       const cuff = look.accent || CH43.tone(cloth, 0.30);
       const fxCol = sp.fx || '#ffe080';
-      const bxOff = st.ph === 'wind' ? -1 : st.ph === 'act' ? 1 : 0;
-      const byOff = st.ph === 'wind' ? 1 : 0;
+      const bxOff = st.rest ? 0 : st.ph === 'wind' ? -1 : st.ph === 'act' ? 1 : 0;
+      const byOff = st.rest ? 0 : st.ph === 'wind' ? 1 : 0;
       let layer = 'f', alpha = 1, add = false;
 
       const d = {
@@ -10622,7 +10665,8 @@ const MK39 = {
           x = R(x); y = R(y);
           const dx = x - sx, dy = y - sy, n = Math.max(1, Math.abs(dx), Math.abs(dy)), pts = [];
           for (let i = 0; i < n; i++) pts.push([R(sx + dx * i / n), R(sy + dy * i / n)]);
-          for (const [a, b] of pts) { d.px(outline, a, b + 1); d.px(outline, a + (dx >= 0 ? 1 : -1), b); }
+          const ox = dx > 0 ? 1 : dx < 0 ? -1 : (side === 'L' ? -1 : 1);
+          for (const [a, b] of pts) { d.px(outline, a, b + 1); d.px(outline, a + ox, b); }
           if (!hide) d.px(outline, x, y + 1);
           for (let i = 0; i < pts.length; i++) {
             const [a, b] = pts[i];

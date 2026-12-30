@@ -536,129 +536,15 @@ const Duel = {
     return hi ? `「${nm}很好，只是另一道更好。」` : `「${nm}平淡了一點。」`;
   },
   reactCls(score) { return score >= 160 ? 'r4' : score >= 125 ? 'r3' : score >= 90 ? 'r2' : score >= 60 ? 'r1' : 'r0'; },
-  // 評審的浮誇反應（依分數）
-  // v100：sc（這道菜的分數明細）有手藝不足、生疏、火候不足時，不說「樣樣到位」；聖上不說「老夫」
-  // v133：輪流的主審照自己的年紀和自稱說（MAIN_JUDGE133 的 self，沒有就是年輕人，不說這一句）
-  reaction(score, sc) {
-    const rough = !!(sc && sc.parts && sc.parts.some(([k, v]) => v < 0 && /手藝不足|生疏|火候不足/.test(k)));
-    const J = this.judge(), self = this.emperor ? null : J.self !== undefined ? J.self : '老夫';
-    if (score >= 160) return { cls: 'r4', act: U.pick(['評審的屁股都離開椅子了，眼睛還死盯著盤子！', '評審手中的筷子「啪」地斷成兩截！', '評審吃了一口就放下筷子，拿袖子去揉眼睛，還說是被灶煙熏的。']), say: U.pick(['這、這是……！小時候家裡灶上就是這個味道！', '天上人間，找不到比這更好吃的了！', ...(self ? [`${self}活了這把歲數，今天才算吃過飯！`] : [])]) };
-    if (score >= 125) return { cls: 'r3', act: U.pick(['評審拍案叫絕，桌上的碗碟都跳了起來！', '評審閉著眼睛，菜早就吞下去了，嘴巴還在嚼。', '滿堂的客人都跟著吞了一口口水。']), say: U.pick([...(rough ? [] : ['好！火候、刀工、滋味，樣樣到位！']), '妙啊！這一道有功夫！', '香得我差點把舌頭吞下去。']) };
-    if (score >= 90) return { cls: 'r2', act: U.pick(['評審還沒開口，筷子就又伸了過去。', '評審「嗯」了一聲。']), say: U.pick(['不錯，有幾分功夫。', '中規中矩，挑不出大毛病。']) };
-    if (score >= 60) return { cls: 'r1', act: U.pick(['評審嚼了兩下就吞下去了，臉上看不出喜不喜歡。', '評審喝了口茶，沖淡嘴裡的味道。']), say: U.pick(['普普通通吧。', '嗯……還行。']) };
-    return { cls: 'r0', act: U.pick(['評審皺起眉頭，把筷子放下了。', '評審的臉一陣青一陣白。']), say: U.pick(['這……下一道吧。', '可惜了這些好食材。']) };
-  },
-  cookTalk(rid, chefName, bad) {
-    const r = RECIPE[rid];
-    const T = { 炒菜: '大火爆炒，鍋氣沖天！', 湯羹: '文火慢熬，湯色清亮如鏡。', 蒸燉: '蒸籠一掀，白霧繚繞！', 燒烤: '炭火劈啪作響，油脂滴落滋滋冒煙！', 點心: '揉、捏、折、蒸，一氣呵成！', 甜品: '糖絲在空中拉出一道金色的弧！', 茶酒: '沸水高沖，茶香滿堂！', 飯麵: '麵團在空中甩成一條長長的白帶子！' };
-    return bad ? `${chefName}手一滑，鍋子晃了半圈，差點整鍋翻掉……` : `${chefName}：${T[r.cat] || '刀光閃動，香氣四溢！'}`;
-  },
-  showRound() {
-    const i = this.round, rd = this.rounds[i], J = this.judge(), ch = this.ch;
-    const prev = this.rounds.slice(0, i);
-    this.tm0 = prev.reduce((a, x) => a + x.mine, 0); this.tt0 = prev.reduce((a, x) => a + x.theirs, 0);
-    const last = i >= 2, num = ['一', '二', '三'][i];
-    const side = (who) => {
-      const me = who === 'me', rid = me ? rd.rid : rd.opp.rid, r = RECIPE[rid];
-      const look = me ? LOOKS[rd.chef] : (rd.opp.look || ch.look || LOOKS.judge);   // v133：徒弟用自己的長相
-      const name = me ? State.name(rd.chef) : rd.opp.chef;
-      const tag = me ? '雲來客棧' : rd.opp.lead && rd.opp.chef === ch.name ? '主廚' : ch.name;
-      return `<div class="ds-side ${who}" id="ds-${who}">
-        <div class="ds-chef"><div class="ds-flames">${'<i></i>'.repeat(7)}</div><img class="pt" src="${portraitURL(look, 3)}" alt=""><b>${U.esc(name)}</b><small>${U.esc(tag)}</small></div>
-        <div class="ds-talk"></div>
-        <div class="ds-dish"><div class="ds-rays"></div><div class="ds-plate">${iconImg(rid, 44)}</div><b>${r.name}</b><span class="tier">${'★'.repeat(r.tier)}</span>${!me && rd.opp.sig ? '<em class="dk-sig">招牌菜</em>' : !me && rd.opp.weak ? '<em class="dk-weak">弱項</em>' : ''}${me && rd.kit ? `<em class="dk-kit">${DUEL_KIT[rd.kit].icon}${DUEL_KIT[rd.kit].name}</em>` : ''}</div>
-        <div class="ds-parts"></div>
-        <div class="ds-score"><span>0</span><small>分</small></div>
-        <div class="ds-stamp">勝</div>
-      </div>`;
-    };
-    UI.modal(`<div class="dshow">
-      <div class="ds-banner"><span>第${num}道・${DUEL_COURSE[i].name}${DUEL_COURSE[i].w !== 1 ? ` ×${DUEL_COURSE[i].w}` : ''}</span></div>
-      ${this.sidePanel ? this.sidePanel() : ''}
-      <div class="ds-stage">
-        ${side('me')}
-        <div class="ds-mid"><img class="pt ds-judge" src="${portraitURL(J.look, 3)}" alt=""><small>${U.esc(J.name)}</small><div class="ds-say"></div><div class="ds-vs">VS</div></div>
-        ${side('opp')}
-      </div>
-      <div class="ds-total">你 <b class="ds-tm">${this.tm0}</b> <i>:</i> <b class="ds-tt">${this.tt0}</b> ${U.esc(ch.name)}</div>
-      <div class="ds-ctrl"><button class="btn" data-act="duelSkip">跳過表演 ⏩</button><button class="btn big primary ds-next" data-act="duelNext" hidden>${last ? '揭曉結果 🎉' : `下一道 ▶`}</button></div>
-    </div>`, [], { noClose: true, wide: true, cls: 'dshow-modal' });
-    this.runShow(rd);
-  },
-  // 依時間軸播放；跳過時把剩下的步驟一次做完
-  runShow(rd) {
-    this.clearShow();
-    const $m = (s) => document.querySelector('.dshow ' + s);
-    const steps = [];
-    const at = (ms, fn) => steps.push([ms, fn]);
-    let t = 650;
-    for (const who of ['me', 'opp']) {
-      const me = who === 'me', sc = me ? rd.sc : rd.opp, score = me ? rd.mine : rd.theirs;
-      const rid = me ? rd.rid : rd.opp.rid;
-      const el = () => $m('#ds-' + who);
-      const bad = sc.parts.some(([k, v]) => k === '手藝不足' && v <= DUEL_BADHAND);
-      const rc = this.reaction(score, sc);
-      at(t, () => { const e = el(); if (!e) return; e.classList.add('in', 'cooking'); e.querySelector('.ds-talk').textContent = this.cookTalk(rid, me ? State.name(rd.chef) : rd.opp.chef, bad); });
-      t += 1000;
-      at(t, () => { const e = el(); if (!e) return; e.classList.remove('cooking'); e.classList.add('reveal', rc.cls); });
-      t += 700;
-      at(t, () => { const s = $m('.ds-say'), j = $m('.ds-judge'); if (!s) return; s.innerHTML = `<i>${U.esc(rc.act)}</i>「${U.esc(rc.say)}」<br>${U.esc(this.comment(rd, who))}`; s.className = 'ds-say on ' + rc.cls; j.className = 'pt ds-judge ' + rc.cls; void j.offsetWidth; j.classList.add('react'); });
-      t += 900;
-      let run = 0;
-      sc.parts.filter(([, v]) => v).forEach(([k, v]) => {
-        at(t, () => { const e = el(); if (!e) return; run += v; e.querySelector('.ds-parts').insertAdjacentHTML('beforeend', `<span class="pp ${v < 0 ? 'neg' : v >= 30 ? 'big' : ''}">${k} ${v > 0 ? '+' : ''}${v}</span>`); e.querySelector('.ds-score span').textContent = Math.max(0, run); if (this.sideReact) this.sideReact(k, v); });   // v101：副審點頭或皺眉
-        t += 170;
-      });
-      if (sc.mul !== 1) { at(t, () => { const e = el(); if (!e) return; e.querySelector('.ds-parts').insertAdjacentHTML('beforeend', `<span class="pp ${sc.mul < 1 ? 'neg' : 'big'}">${U.esc(sc.note)} ×${sc.mul}</span>`); }); t += 260; }
-      at(t, () => { const e = el(); if (!e) return; const s = e.querySelector('.ds-score'); s.querySelector('span').textContent = score; s.classList.add('done', rc.cls); const tot = $m(me ? '.ds-tm' : '.ds-tt'); if (tot) { tot.textContent = (me ? this.tm0 : this.tt0) + score; tot.classList.remove('bump'); void tot.offsetWidth; tot.classList.add('bump'); } });
-      t += 800;
-    }
-    at(t, () => {
-      const tie = rd.mine === rd.theirs, win = tie ? '' : rd.mine > rd.theirs ? 'me' : 'opp';
-      const e = win && $m('#ds-' + win); if (e) e.classList.add('win');
-      const s = $m('.ds-say'); if (s) { s.className = 'ds-say on'; s.innerHTML = tie ? `這一道，兩邊<b>平手</b>。（${rd.mine} : ${rd.theirs}）` : win === 'me' ? `這一道，<b>雲來客棧</b>勝！（${rd.mine} : ${rd.theirs}）` : `這一道，<b>${U.esc(this.ch.name)}</b>勝。（${rd.mine} : ${rd.theirs}）`; }
-      const sk = $m('[data-act="duelSkip"]'); if (sk) sk.hidden = true;
-      const nx = $m('.ds-next'); if (nx) nx.hidden = false;
-    });
-    this.steps = steps;
-    this.timers = steps.map(([ms, fn], i) => setTimeout(() => { fn(); steps[i] = null; }, ms));
-  },
-  clearShow() { (this.timers || []).forEach(clearTimeout); this.timers = []; },
-  skipShow() {
-    this.clearShow();
-    const left = (this.steps || []).filter(Boolean);
-    this.steps = [];
-    for (const [, fn] of left) fn();
-    document.querySelectorAll('.dshow .ds-side').forEach(e => e.classList.add('instant'));
-  },
+  // 比賽的畫面（一起做菜、評審試吃的反應、上秤、揭曉）都在 ui-08.js 的 Duel239，分數在 evaluate 就算好了
+  showRound() { Duel239.round(this); },
+  skipShow() { Duel239.skip(); },
   next() {
-    this.clearShow();
     if (this.round < 2) { this.round++; this.showRound(); return; }
     this.showFinal();
   },
-  // 最終揭曉：總分跳動、勝方彩帶
-  showFinal() {
-    const ch = this.ch, won = this.won, draw = this.draw, rev = this.review();
-    const rows = this.rounds.map((rd, i) => `<tr class="${rd.mine === rd.theirs ? '' : rd.mine > rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>（${U.esc(State.name(rd.chef))}）</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>（${U.esc(rd.opp.chef)}）</small></td></tr>`).join('');
-    const conf = won ? `<div class="ds-confetti">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 97) % 100}%;animation-delay:${(i % 9) * 0.18}s;background:${['#e8b828', '#d84a3a', '#5aa0e0', '#60c060', '#e070c0'][i % 5]}"></i>`).join('')}</div>` : '';
-    UI.modal(`<div class="dshow final ${won ? 'won' : draw ? 'drawn' : 'lost'}">${conf}
-      <div class="ds-banner"><span>${won ? '守館勝利！' : draw ? '平手' : this.close ? '惜敗……' : '敗北……'}</span></div>
-      <div class="ds-final"><div><small>雲來客棧</small><b class="ds-count" data-n="${this.sumMine}">0</b></div><i>:</i><div><small>${U.esc(ch.name)}</small><b class="ds-count" data-n="${this.sumTheirs}">0</b></div></div>
-      <table class="ds-table"><tr><th></th><th>我方</th><th>分</th><th>分</th><th>對手</th></tr>${rows}</table>
-      ${rev.length ? `<div class="ds-review"><b>${won || draw ? '評審講評' : this.close ? '評審講評：只差一點' : '評審講評：輸在哪裡'}</b><ul>${rev.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}
-      <div class="ds-ctrl"><button class="btn big primary" data-act="duelFinal">繼續 ▶</button></div>
-    </div>`, [], { noClose: true, wide: true, cls: 'dshow-modal' });
-    const els = [...document.querySelectorAll('.dshow .ds-count')];
-    const t0 = Date.now(), D = 1400;
-    const tick = () => {
-      const q = Math.min(1, (Date.now() - t0) / D), e = 1 - Math.pow(1 - q, 3);
-      els.forEach(el => { el.textContent = Math.round(+el.dataset.n * e); });
-      if (q < 1 && document.querySelector('.dshow.final')) setTimeout(tick, 33);
-      else els.forEach(el => el.classList.add('done'));
-    };
-    setTimeout(tick, 33);
-  },
-  finalNext() { this.finish(); },
+  showFinal() { Duel239.final(this); },
+  finalNext() { Duel239.close(); this.finish(); },
 
   // ---------- 結算 ----------
   settle() {

@@ -10603,7 +10603,10 @@ Object.assign(Act55, {
       const drop = (c, o) => {
         if (rows[12][c] === 's' || rows[12][c] === 'S') {
           rows[12][c] = 'k';
-          if (rows[12][o] === 'd' || rows[12][o] === 'o') rows[12][o] = '.';
+          if (rows[12][o] === 'd' || rows[12][o] === 'o') {
+            const out = o === 1 ? 0 : 11;
+            rows[12][o] = rows[12][out] === '.' ? '.' : (rows[11][o] !== '.' ? rows[11][o] : rows[12][out]);
+          }
           if (rows[11][c] === 'd' || rows[11][c] === 'o') rows[11][c] = 'k';
         }
       };

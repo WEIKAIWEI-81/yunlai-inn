@@ -968,102 +968,11 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .psk-btns .job { font-size: 12px; padding: 2px 6px; }
 .sk.lock small { color: #8a6a50; }
 
-/* ============ v12：料理評分戰的表演 ============ */
-.modal-box.dshow-modal { max-width: 860px; background: radial-gradient(ellipse at 50% 30%, #fff6dc, #f0dca8); }
-.dshow { position: relative; overflow: hidden; }
-.ds-banner { text-align: center; margin: 2px 0 8px; }
-.ds-banner span { display: inline-block; font-family: var(--serif); font-size: 30px; font-weight: bold; color: #fff4d0; background: linear-gradient(#c8322a, #8a1a14); padding: 2px 28px; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--gold), 0 4px 0 var(--ink); letter-spacing: 6px; text-shadow: 2px 2px 0 #4a0a08; animation: dsSlam 0.55s cubic-bezier(.2,1.6,.4,1); }
-@keyframes dsSlam { 0% { transform: scale(3) rotate(-8deg); opacity: 0; } 60% { transform: scale(0.9) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
-.ds-stage { display: grid; grid-template-columns: 1fr 150px 1fr; gap: 8px; align-items: start; }
-.ds-side { position: relative; border: 3px solid var(--ink); background: var(--paper-hi); padding: 6px; text-align: center; opacity: 0.25; transform: translateY(10px); transition: opacity .35s, transform .35s, box-shadow .35s; min-height: 300px; }
-.ds-side.in { opacity: 1; transform: none; }
-.ds-side.me { box-shadow: 0 0 0 3px #5a90d0; }
-.ds-side.opp { box-shadow: 0 0 0 3px #c85040; }
-.ds-chef { position: relative; display: flex; flex-direction: column; align-items: center; }
-.ds-chef img.pt { width: 54px; height: 54px; }
-.ds-chef small { color: var(--ink2); font-size: 11px; }
-.ds-flames { position: absolute; left: 0; right: 0; bottom: 18px; height: 60px; pointer-events: none; opacity: 0; transition: opacity .3s; }
-.ds-side.cooking .ds-flames { opacity: 1; }
-.ds-flames i { position: absolute; bottom: 0; width: 10px; height: 14px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff6a0, #ff9a20 55%, #e0401a); animation: dsFlame 0.7s ease-in infinite; }
-.ds-flames i:nth-child(1) { left: 12%; animation-delay: 0s; } .ds-flames i:nth-child(2) { left: 24%; animation-delay: .25s; } .ds-flames i:nth-child(3) { left: 38%; animation-delay: .1s; }
-.ds-flames i:nth-child(4) { left: 50%; animation-delay: .4s; } .ds-flames i:nth-child(5) { left: 62%; animation-delay: .15s; } .ds-flames i:nth-child(6) { left: 75%; animation-delay: .32s; } .ds-flames i:nth-child(7) { left: 86%; animation-delay: .05s; }
-@keyframes dsFlame { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-50px) scale(0.3); opacity: 0; } }
-.ds-side.cooking .ds-chef img.pt { animation: dsWok 0.35s ease-in-out infinite alternate; }
-@keyframes dsWok { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-3px); } }
-.ds-talk { min-height: 34px; font-size: 13px; color: var(--red2); font-family: var(--serif); margin: 4px 0; }
-.ds-dish { position: relative; display: flex; flex-direction: column; align-items: center; margin: 2px 0 4px; opacity: 0; transform: scale(0.3); }
-.ds-side.reveal .ds-dish { animation: dsReveal 0.6s cubic-bezier(.2,1.5,.4,1) forwards; }
-.ds-side.instant .ds-dish { animation: none; opacity: 1; transform: none; }
-@keyframes dsReveal { 0% { opacity: 0; transform: scale(0.3) rotate(-30deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
-.ds-plate { position: relative; z-index: 1; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(#ffffff, #e8e0d0 60%, #b8a888); border: 2px solid var(--ink); }
-.ds-plate img { image-rendering: pixelated; }
-.ds-dish b { font-family: var(--serif); font-size: 17px; margin-top: 2px; }
-.ds-dish .tier { color: #d08a10; font-size: 12px; }
-.ds-rays { position: absolute; z-index: 0; top: -26px; left: 50%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgba(255,210,80,0.85) 0 10deg, rgba(255,210,80,0) 10deg 24deg); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: dsSpin 6s linear infinite; }
-.ds-side.reveal.r2 .ds-rays { opacity: 0.45; }
-.ds-side.reveal.r3 .ds-rays { opacity: 0.85; }
-.ds-side.reveal.r4 .ds-rays { opacity: 1; width: 160px; height: 160px; margin-left: -80px; top: -46px; background: repeating-conic-gradient(from 0deg, rgba(255,240,120,0.95) 0 8deg, rgba(255,120,200,0.5) 8deg 12deg, rgba(255,210,80,0) 12deg 20deg); animation-duration: 2.5s; }
-@keyframes dsSpin { to { transform: rotate(360deg); } }
-.ds-parts { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; min-height: 48px; }
-.ds-parts .pp { font-size: 11px; padding: 1px 5px; border: 1px solid var(--paper3); background: var(--paper-hi); animation: dsChip 0.25s ease-out; }
-.ds-parts .pp.neg { color: var(--red); border-color: #e0a0a0; background: #fff0ee; }
-.ds-parts .pp.big { color: #2a7a3a; border-color: #8ac08a; background: #eefae8; font-weight: bold; }
-@keyframes dsChip { 0% { transform: scale(1.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.ds-score { margin-top: 4px; font-family: var(--serif); color: var(--ink); }
-.ds-score span { font-size: 34px; font-weight: bold; }
-.ds-score.done span { display: inline-block; animation: dsSlam 0.45s cubic-bezier(.2,1.6,.4,1); }
-.ds-score.done.r3 span { color: #c06a00; text-shadow: 0 0 8px #ffd060; }
-.ds-score.done.r4 span { color: #c8322a; text-shadow: 0 0 6px #fff, 0 0 14px #ffc020, 0 0 24px #ff60a0; }
-.ds-score.done.r0 span { color: #7a6a5a; }
-.ds-stamp { position: absolute; right: 8px; top: 8px; width: 54px; height: 54px; line-height: 48px; font-family: var(--serif); font-size: 32px; font-weight: bold; color: #d02a1a; border: 4px solid #d02a1a; border-radius: 50%; opacity: 0; transform: scale(3) rotate(-30deg); pointer-events: none; }
-.ds-side.win .ds-stamp { opacity: 0.88; transform: scale(1) rotate(-14deg); transition: transform .3s cubic-bezier(.2,1.6,.4,1), opacity .2s; }
-.ds-side.win { box-shadow: 0 0 0 3px var(--gold), 0 0 18px 4px rgba(255,200,60,0.8) !important; }
-.ds-mid { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.ds-judge { width: 64px; height: 64px; }
-.ds-judge.react { animation: dsJudge 0.5s ease-out; }
-.ds-judge.react.r3 { animation: dsJudgeBig 0.7s ease-out; }
-.ds-judge.react.r4 { animation: dsJudgeBig 0.5s ease-out 2; filter: drop-shadow(0 0 8px #ffd040); }
-.ds-judge.react.r0 { animation: dsShiver 0.5s linear; filter: hue-rotate(60deg) saturate(0.6); }
-@keyframes dsJudge { 0%, 100% { transform: none; } 40% { transform: translateY(-6px); } }
-@keyframes dsJudgeBig { 0% { transform: none; } 30% { transform: scale(1.3) rotate(-8deg); } 60% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
-@keyframes dsShiver { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-.ds-mid small { color: var(--ink2); }
-.ds-say { min-height: 120px; font-size: 13px; background: #fff; border: 2px solid var(--ink); padding: 5px; margin-top: 4px; width: 100%; opacity: 0; transition: opacity .2s; text-align: left; }
-.ds-say.on { opacity: 1; animation: dsChip 0.25s ease-out; }
-.ds-say i { display: block; color: var(--ink2); font-size: 12px; margin-bottom: 2px; }
-.ds-say.r4 { background: linear-gradient(#fffbe0, #ffe8a8); border-color: #c08010; }
-.ds-say.r0 { background: #f4f0ea; }
-.ds-vs { margin-top: 8px; font-family: var(--serif); font-size: 26px; font-weight: bold; color: var(--red); text-shadow: 2px 2px 0 var(--gold2); }
-.ds-total { text-align: center; font-size: 16px; margin: 8px 0 4px; font-family: var(--serif); }
-.ds-total b { font-size: 24px; color: var(--red2); display: inline-block; }
-.ds-total b.bump { animation: dsSlam 0.4s ease-out; }
-.ds-ctrl { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
-.dshow.final { text-align: center; min-height: 300px; }
-.ds-final { display: flex; justify-content: center; align-items: center; gap: 22px; margin: 10px 0; font-family: var(--serif); }
-.ds-final div { display: flex; flex-direction: column; }
-.ds-final b { font-size: 54px; color: var(--ink); }
-.ds-final b.done { animation: dsSlam 0.45s ease-out; }
-.dshow.won .ds-final div:first-child b { color: #c8322a; text-shadow: 0 0 10px #ffd060; }
-.dshow.lost .ds-final div:last-child b { color: var(--red2); }
-.ds-final i { font-size: 40px; font-style: normal; color: var(--ink2); }
-.dshow.drawn .ds-banner span { background: linear-gradient(#a07a34, #5e4214); }
-.dshow.lost .ds-banner span { background: linear-gradient(#6a6a72, #3a3a42); }
+/* ============ v12：料理比賽結束的比分表（比賽畫面在 extra.css 的 [v239duel]） ============ */
 .ds-table { margin: 6px auto; border-collapse: collapse; font-size: 13px; }
 .ds-table td, .ds-table th { border-bottom: 1px dashed var(--paper3); padding: 3px 8px; }
 .ds-table tr.w td:nth-child(3) { color: #2a7a3a; } .ds-table tr.l td:nth-child(4) { color: var(--red); }
 .ds-table small { color: var(--ink2); }
-.ds-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.ds-confetti i { position: absolute; top: -12px; width: 7px; height: 11px; animation: dsConf 2.4s linear infinite; }
-@keyframes dsConf { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(420px) rotate(540deg); opacity: 0.2; } }
-@media (max-width: 640px) {
-  .ds-stage { grid-template-columns: 1fr 1fr; }
-  .ds-mid { grid-column: 1 / -1; order: -1; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; }
-  .ds-say { min-height: 64px; }
-  .ds-vs { display: none; }
-  .ds-side { min-height: 260px; }
-  .ds-banner span { font-size: 24px; }
-  .ds-final b { font-size: 40px; }
-}
 
 /* ============ v14：收集冊、後悔寶物、二周目繼承 ============ */
 .collect { margin: 8px 0; border: 2px solid var(--line-soft); background: #fffaf0; padding: 4px 8px; text-align: left; }
