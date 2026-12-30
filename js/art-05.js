@@ -585,7 +585,6 @@ const Amb45 = (function () {
   // 葉團：一格一格算受光，邊緣不規則，分五階顏色（v183，作者 2026-12-22 嫌樹像氣球）。pts 收集亮葉的位置，給 rustle 用
   const LEAFPAL = (s, kind) => (kind === 'blossom'
     ? ['#7a3454', '#b0587c', '#dc86a4', '#f4b4c8', '#ffe2ea']
-    : kind === 'dry' ? ['#3a2e1e', '#5c4c2c', '#84723c', '#a6945a', '#c4b67c']
     : [dk(s.leafD, 0.32), s.leafD, s.leaf, s.leaf2, lt(s.leaf2, 0.26)]);
   const px01 = (x, y, k = 0) => { let n = Math.imul(x + 311, 374761393) ^ Math.imul(y + 97, 668265263) ^ Math.imul(k + 13, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const clump = (g, cx, cy, rx, ry, pal, seed, pts, flat = 0) => {
@@ -612,9 +611,33 @@ const Amb45 = (function () {
       else if (w >= 2.4) r(g, x - w / 2, y, 1, 1, i % 5 === 4 ? col[1] : col[2]);
     }
   };
-  // 四季的樹：樹幹分岔、葉團一層疊一層，葉隙看得到枝條。kind：''（一般）、'blossom'（開滿花）、'plain'（春天也不開花）、'dry'（快枯死，只剩幾團黃葉）
+  // 快枯死的老桃樹（和青苗初見的那張圖同一棵）：樹幹扭著往上長，中間一個樹洞，枝條全是光的，只有幾個還沒開的花苞；
+  //   leaf 有給顏色的時候，枝頭冒出一撮一撮的新葉（剛活過來的那幾天）
+  const deadTree = (g, x, y, h, leaf) => {
+    const bark = '#785a46', P = (q) => q.map((v, i) => (i & 1 ? y - v * h : x + v * h)), L = (q, a, b) => limb(g, P(q), Math.max(1, a * h), Math.max(1, b * h), bark);
+    oval(g, x, y + 1, R(h * 0.24), 3, SHADE(false));
+    for (const q of [[-0.05, 0.05, -0.12, 0.03, -0.16, 0.01, -0.22, -0.02], [0.05, 0.05, 0.12, 0.03, 0.16, 0, 0.2, -0.02], [0, 0.04, 0.02, 0.01, 0.03, -0.02, 0.06, -0.04]]) L(q, 0.07, 0.02);
+    // 後面的細枝先畫
+    for (const [q, a] of [[[0.02, 0.5, 0.02, 0.66, -0.06, 0.78, -0.02, 0.96], 0.05], [[0.06, 0.46, 0.2, 0.5, 0.28, 0.62, 0.4, 0.62], 0.055], [[0.2, 0.55, 0.24, 0.66, 0.2, 0.74, 0.27, 0.86], 0.035]]) L(q, a, 0.012);
+    L([0, 0, -0.09, 0.14, 0.09, 0.26, 0.02, 0.44], 0.155, 0.1);
+    L([0.02, 0.4, -0.02, 0.52, -0.16, 0.5, -0.24, 0.64], 0.085, 0.04); L([-0.24, 0.62, -0.3, 0.7, -0.36, 0.66, -0.46, 0.74], 0.04, 0.012); L([-0.2, 0.58, -0.22, 0.7, -0.16, 0.76, -0.2, 0.9], 0.04, 0.012);
+    L([0.03, 0.4, 0.06, 0.52, 0.12, 0.58, 0.1, 0.76], 0.075, 0.03); L([0.1, 0.72, 0.1, 0.82, 0.16, 0.86, 0.14, 0.98], 0.03, 0.012);
+    L([-0.05, 0.3, -0.16, 0.34, -0.26, 0.4, -0.42, 0.38], 0.05, 0.012); L([0.05, 0.36, 0.2, 0.36, 0.26, 0.42, 0.42, 0.4], 0.045, 0.012);
+    // 枝頭的細杈
+    const T = [];
+    for (const [a, b, c, d] of [[-0.46, 0.74, -0.54, 0.72], [-0.38, 0.69, -0.42, 0.8], [-0.2, 0.9, -0.27, 0.95], [-0.17, 0.78, -0.09, 0.85], [-0.02, 0.96, 0.03, 1.02], [-0.03, 0.84, 0.03, 0.9], [0.14, 0.98, 0.09, 1.03], [0.27, 0.86, 0.33, 0.9], [0.22, 0.74, 0.16, 0.8], [0.4, 0.62, 0.48, 0.67], [0.33, 0.62, 0.36, 0.72], [-0.42, 0.38, -0.5, 0.42], [-0.32, 0.39, -0.36, 0.48], [0.42, 0.4, 0.49, 0.45], [0.3, 0.41, 0.33, 0.5]]) { pxLine(g, R(x + a * h), R(y - b * h), R(x + c * h), R(y - d * h), dk(bark, 0.16)); T.push([R(x + c * h), R(y - d * h)]); }
+    // 樹洞
+    oval(g, x + h * 0.012, y - h * 0.235, R(h * 0.045), R(h * 0.075), lt(bark, 0.16)); oval(g, x + h * 0.016, y - h * 0.23, Math.max(1, R(h * 0.03)), R(h * 0.058), '#1e1210');
+    // 花苞：枝頭兩三點
+    const pts = [];
+    if (leaf) { T.forEach(([a, b], i) => { if (i % 5 !== 3) clump(g, a, b, h * (0.055 + (i % 3) * 0.012), h * 0.045, leaf, 40 + i * 13, pts); }); return { pts, hi: [leaf[3], leaf[4], leaf[4]] }; }
+    T.forEach(([a, b], i) => { if (i % 5 === 3) return; r(g, a, b, i % 3 ? 1 : 2, 1, i & 1 ? '#d87c94' : '#eaa0b2'); if (i % 3 === 0) r(g, a, b + 1, 1, 1, '#b05a72'); pts.push([a, b]); });
+    return { pts, hi: ['#eaa0b2', '#d87c94', '#f4c0cc'] };
+  };
+  // 四季的樹：樹幹分岔、葉團一層疊一層，葉隙看得到枝條。kind：''（一般）、'blossom'（開滿花）、'plain'（春天也不開花）、'sprout'（剛活過來，枝頭冒新葉）、'dry'（快枯死，只剩光的枝條）
   const tree = (g, Rn, x, y, h, s, season = 0, kind = '', lean = 0) => {
     x = R(x); y = R(y); h = R(h);
+    if (kind === 'dry' || kind === 'sprout') return deadTree(g, x, y, h, kind === 'sprout' && LEAFPAL(s));
     const pts = [], pal = LEAFPAL(s, kind), bark = season === 3 ? '#54423a' : '#5a3c2a', seed = R(Rn() * 9999), k = h / 46, j = () => (Rn() - 0.5) * 0.05 * h;
     oval(g, x, y + 1, Math.max(5, R(h * 0.3)), Math.max(1, R(h * 0.05)), SHADE(season === 3));
     const fx = x + lean * h * 0.06, fy = y - h * 0.42;
@@ -626,13 +649,13 @@ const Amb45 = (function () {
     if (h >= 30) { r(g, x - 5 * k, y - 1, 3 * k, 1, dk(bark, 0.4)); r(g, x + 2 * k, y - 1, 4 * k, 1, dk(bark, 0.4)); r(g, x - 4 * k, y - 2, 8 * k, 1, dk(bark, 0.15)); }
     limb(g, [x, y, x - lean * h * 0.05 - h * 0.03, y - h * 0.14, fx + h * 0.05, y - h * 0.28, fx, fy], Math.max(2, h * 0.12), Math.max(1.6, h * 0.075), bark);
     for (const q of C) limb(g, [fx, fy + h * 0.06, fx + (q[0] - fx) * 0.25, fy - h * 0.06, q[0], q[1] + q[3] * 1.6, q[0], q[1]], Math.max(1, h * 0.055), 1, bark);
-    C.forEach((q, i) => { if (kind !== 'dry' || i === 1 || i === 3 || i === 7) clump(g, q[0], q[1], kind === 'dry' ? q[2] * 0.8 : q[2], kind === 'dry' ? q[3] * 0.8 : q[3], pal, seed + i * 17, pts); });
+    C.forEach((q, i) => { clump(g, q[0], q[1], q[2], q[3], pal, seed + i * 17, pts); });
     // 季節：春天零星的花、秋天深淺夾雜、冬天枝頭積雪
     if (season === 0 && !kind) for (let i = 0; i < pts.length; i += 2) r(g, pts[i][0], pts[i][1], i % 3 ? 1 : 2, 1, i % 4 ? s.accent : s.accent2);
     if (season === 2) for (let i = 0; i < pts.length; i += 2) r(g, pts[i][0], pts[i][1] + 2, 1, 1, i % 4 ? s.accent2 : s.accent);
     if (season === 3) C.forEach((q, i) => { for (let dx = -Math.floor(q[2] * 0.8); dx <= q[2] * 0.8; dx++) { const t = dx / q[2], n = px01(R(q[0]) + dx, i, seed); r(g, q[0] + dx, q[1] - q[3] * Math.sqrt(1 - t * t) * 0.86, 1, 1 + R(n * 1.6 * (1 - t * t)), n > 0.25 ? '#ffffff' : '#e6eef6'); } });
     // 樹下的落花、落葉
-    if (h >= 40 && (kind === 'blossom' || kind === 'dry' || season === 2)) for (let i = 0; i < 16; i++) r(g, x + (Rn() - 0.5) * h * 0.95, y + 1 + Rn() * 5, 1 + (i & 1), 1, pal[2 + (i % 3)]);
+    if (h >= 40 && (kind === 'blossom' || season === 2)) for (let i = 0; i < 16; i++) r(g, x + (Rn() - 0.5) * h * 0.95, y + 1 + Rn() * 5, 1 + (i & 1), 1, pal[2 + (i % 3)]);
     return { pts, hi: [pal[3], pal[4], kind === 'blossom' ? '#ffffff' : kind ? pal[4] : s.accent] };
   };
   // 迎客松：主幹彎著往外探，松針一片一片平展
@@ -988,18 +1011,21 @@ const Amb45 = (function () {
     if (c.key !== key) { const g = c.cv.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 320, 180); c.meta = paint(g) || {}; c.key = key; c.out = null; }
     return c;
   };
-  const envKey = (e) => [e.lv, e.season, e.weather, sceneSkyColor(e.min), isDusk(e.min) ? 1 : 0, isNight(e.min) ? 1 : 0, isLate(e.min) ? 1 : 0, e.half ? 1 : 0, e.dec || '', e.peach || ''].join('|');   // v201：dec 是門前、後院的裝潢等級（Yard201.key）
-  // 後院的老桃樹：青苗醒來以前快枯死；青苗的第三段羈絆那一晚才第一次開花（開十天），以後每年春天都開
+  const envKey = (e) => [e.lv, e.season, e.weather, sceneSkyColor(e.min), isDusk(e.min) ? 1 : 0, isNight(e.min) ? 1 : 0, isLate(e.min) ? 1 : 0, e.half ? 1 : 0, e.dec || '', e.peach || '', e.wet ? 1 : 0].join('|');   // v201：dec 是門前、後院的裝潢等級（Yard201.key）
+  // 後院的老桃樹：青苗醒來以前、醒來的那一天都還是枯的（作者 2026-12-30：跟初見的那張圖一樣），隔天開始枝頭冒新葉，過四天才長滿；
+  //   青苗的第三段羈絆那一晚才第一次開花（開十天），以後每年春天都開
+  const miaoDays = () => { const c = G.companions && G.companions.miao; return c && Number.isFinite(c.joinedDay) ? G.day - c.joinedDay : Infinity; };
   const peach = () => {
-    const c = G.companions && G.companions.miao, s = State.season();
-    if (!c) return s === 3 ? '' : 'dry';
+    const c = G.companions && G.companions.miao, s = State.season(), n = miaoDays();
+    if (!c || (n <= 0 && !(c.bonds >= 3))) return s === 3 ? '' : 'dry';
+    if (n < 5 && s !== 3 && !(c.bonds >= 3)) return 'sprout';
     if (!(c.bonds >= 3)) return s === 0 ? 'plain' : '';
     return s === 0 || (Number.isFinite(c.bondDay) && G.day >= c.bondDay && G.day - c.bondDay < 10) ? 'blossom' : '';
   };
   const env = (opts) => {
     const live = !opts.idleWorkers && !!(Sim.active || Sim.finished);
     const wx = Stage140.S.on && (Stage140.S.scene === 'front' || Stage140.S.scene === 'rest') && Fest197.on('wx');   // v197：那一段劇情寫了下雪，門口就下雪；v198：後院也一樣
-    return { live, min: opts.min != null ? opts.min : Sim.t, lv: clamp(G.innLevel || 1, 1, 6), season: State.season(), weather: wx || G.weather || 'sunny', half: !!(Stage140.S.on && Fest197.on('half')), dec: Yard201.key(), peach: peach() };
+    return { live, min: opts.min != null ? opts.min : Sim.t, lv: clamp(G.innLevel || 1, 1, 6), season: State.season(), weather: wx || G.weather || 'sunny', half: !!(Stage140.S.on && Fest197.on('half')), dec: Yard201.key(), peach: peach(), wet: State.season() !== 3 && miaoDays() === 0 };   // wet：青苗醒來的那天早上，一夜春雨剛停，後院地上還有水窪
   };
   // 現實時間的倍率：營業中跟著倍速走，暫停就停
   const pace = (e) => (e.live && Sim.active && !Sim.finished ? (Sim.paused ? 0 : (Sim.speed || 1)) : 1);
@@ -2121,7 +2147,7 @@ const Amb45 = (function () {
 
   // 四、院子的地：踩實的泥土，踩得多的地方磨得發亮；草從牆根、樹根、池邊、院子邊上長過來
   const restGround = (g, e, s) => {
-    const N = K().vnoise, H = K().hash, hz = -60, near = nearOf(hz), rain = e.weather === 'rain', snow = e.season === 3, tidy = e.lv >= 3, seed = 40 + e.lv;
+    const N = K().vnoise, H = K().hash, hz = -60, near = nearOf(hz), rain = e.weather === 'rain' || e.wet, snow = e.season === 3, tidy = e.lv >= 3, seed = 40 + e.lv;
     const path = field(46, 180, trail(REST_PATH, 21, 18)), pal = grassPal(s, rain ? 0.12 : 0), sw = swardPx(pal.map(rgb), near, hz, 12);
     const grass = field(51, 181, (x, y) => {
       const e1 = Math.max(1.15 - x / (tidy ? 17 : 10), 1.15 - (180 - y) / (tidy ? 13 : 8), 1 - (320 - x) / 13, 1.36 - Math.hypot((x - 284) / 27, (y - 97) / 8), e.lv >= 4 ? 2.02 - Math.hypot((x - 284) / 29, (y - 158) / 14) : 1.3 - Math.hypot((x - 285) / 22, (y - 160) / 9), 0.62 - (y - 52) / 9);
@@ -2133,7 +2159,7 @@ const Amb45 = (function () {
       hz, seed,
       tone: (x, y) => {
         let t = path(x, y) * 0.17 - 0.05 - (y < 57 ? (57 - y) * 0.07 : y < 68 ? (68 - y) * 0.008 : 0) - (y > 166 ? (y - 166) * 0.006 : 0);
-        const sd = Math.hypot((x - 299) / 40, (y - 105) / 14); if (sd < 1.1 && !snow) t -= clamp((1.1 - sd) * 0.9, 0, 0.26) * (N(x * 0.22, y * 0.42, 44) > 0.63 ? 0.1 : 1);   // 大樹的影子，葉縫漏下幾點光
+        const sd = Math.hypot((x - 299) / 40, (y - 105) / 14); if (sd < 1.1 && !snow && e.peach !== 'dry') t -= clamp((1.1 - sd) * 0.9, 0, 0.26) * (N(x * 0.22, y * 0.42, 44) > 0.63 ? 0.1 : 1);   // 大樹的影子，葉縫漏下幾點光
         return t;
       },
       over: (x, y, t) => {

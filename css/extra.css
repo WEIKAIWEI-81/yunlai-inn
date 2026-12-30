@@ -3862,6 +3862,7 @@ body .fs29-tip, body .fs29-btn { z-index: 35; }
 .jump183 .dim .pt { opacity: 0.4; }
 .jump183 i { position: absolute; right: 0; top: 0; min-width: 14px; line-height: 14px; font-style: normal; font-size: 11px; text-align: center; color: #fff; background: var(--red); }
 .jump183 i.ok { background: #3a7a3a; }
+.jump183 i.bond12 { background: #fff8e6; box-shadow: 0 0 0 1px #2a1a14; }
 .jump183 i .mq-star { display: block; margin: 1px; animation: none; }
 .clist .ccard { scroll-margin-top: 8px; }
 .night-panel .clist .ccard { scroll-margin-top: 64px; }

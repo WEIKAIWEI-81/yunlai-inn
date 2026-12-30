@@ -1035,6 +1035,20 @@ const Story = {
     ]];
     return { lines, note: '心意事件' };
   },
+  // 上面那一場演出來會是什麼關係：夜裡閒聊的提示照這個換圖（ui-02 的 Mark42.REL）。回傳戀人、知己，或家人型夥伴各自的稱呼（famTag）；可以選戀人的算戀人
+  //   判斷的先後跟 heartEvent 疊在外面的那幾層一樣（v45pact → v32core → cycle → hearts → 原本的函式），那邊改了這裡也要改
+  //   confess：專屬支線走完、補上次沒說完的話（MateQuest.confess 會先把以前當的知己拿掉再演）
+  heartKind(id, confess) {
+    const R = ROMANCE[id]; if (!R) return null;
+    const free = !G.partner || G.partner === id, late = C1_LEGENDS.includes(id), fam = R.famTag || '家人';
+    if (Pact45.loveReady(id)) return '戀人';
+    if (HEART_Q[id] && PACT[id] && G.partner !== id && !((G.family && G.family[id]) || (!confess && G.confidant && G.confidant[id]))) return id === 'yan' ? fam : '知己';
+    if (Love32.pairOf(id)) return '知己';
+    if (id === 'shiguang' && free) return '戀人';
+    if (late && !Cycle.canLove(id)) return id === 'yan' ? fam : '知己';
+    if (id === 'yan' && Hearts.ready('yan') && free) return '戀人';
+    return R.family && !(R.both && free) ? fam : free ? '戀人' : '知己';
+  },
   // —— 後日談 ——
   epilogue(id) {
     const T = EPI_TIERS[id] || {}, c = G.companions[id];

@@ -3192,6 +3192,12 @@ const CGFX = (() => {
       const P = q.getImageData(sx, sy, w, h).data; for (let i = 0; i < w * h; i++) if (P[i * 4] !== 255 || P[i * 4 + 1] || P[i * 4 + 2] !== 255) for (let n = 0; n < 3; n++) S.base[((y + (i / w | 0)) * W + x + i % w) * 4 + n] = P[i * 4 + n];
     }
   };
+  // 寫了 over 的圖（輪迴終結？的龍影）：另外疊在上面的一層，灰階，越亮越濃
+  const gray = async (src) => {
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 ' + src)); im.src = src; });
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0);
+    const P = q.getImageData(0, 0, W, H).data, m = new Float32Array(N); for (let i = 0; i < N; i++) m[i] = P[i * 4] / 255; return m;
+  };
   const load = async (k, f, cold, here = () => true) => {
     const im = new Image(), D = CG[k], sea = cold ? 3 : D.sea ? State.season() : 2, C = sea === 3 && D.cold;
     await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('讀不到 CG ' + k)); im.src = 'img/cg/' + k + (D.sex ? (f ? '-f' : '-m') : '') + (C || D.sea ? SEA[sea] : '') + '.png'; });
@@ -3199,13 +3205,14 @@ const CGFX = (() => {
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const S = { k, f: !!f, sea, base: g.getImageData(0, 0, W, H).data, cue: {}, stars: D.stars || [], out: g.createImageData(W, H), last: -1, shake: 0 };
     if (D.who) await people(S, g, 'img/cg/' + k + (f ? '-f' : '-m') + '-who.png', D.who[f ? 'f' : 'm'], here);
+    if (D.over) S.over = await gray('img/cg/' + k + '-' + D.over + '.png');
     (C || D).prep(S); return S;
   };
-  // show：0～1，用網點一格一格換進來；fx 關掉就只有圖
+  // show：0～1，用網點一格一格換進來；fx 關掉就只有圖（寫了 rest 的停在第幾秒的樣子：輪迴終結？要看得到沙漏已經翻過去）
   const draw = (S, g, t, show = 1, fx = true) => {
     const f = Math.floor(t * FPS), o = S.out.data;
     if (f !== S.last || show < 1) {
-      if (f !== S.last) { if (fx) CG[S.k].draw(S, f / FPS, o); else { o.set(S.base); S.shake = 0; } S.last = f; }
+      if (f !== S.last) { if (fx) CG[S.k].draw(S, f / FPS, o); else { o.set(S.base); S.shake = 0; if (CG[S.k].rest) { const c = S.cue; S.cue = {}; CG[S.k].draw(S, CG[S.k].rest, o); S.cue = c; } } S.last = f; }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[(y * W + x) * 4 + 3] = show >= 1 || show > bay(x, y) ? 255 : 0;
       g.clearRect(0, 0, W, H); g.putImageData(S.out, 0, S.shake || 0);
     }

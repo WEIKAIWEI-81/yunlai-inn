@@ -421,7 +421,7 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
         ['narr', '那天晚上，那盆蔥前前後後被澆了四次水。拾光只好在木牌後面再加一行，「今天澆過了」。'],
       ],
       // 出遊：沙漏還在的那一年走上山腰，演完接他一個人在沙漏前面的獨白；新世界從鎮口走回客棧
-      out: { floor: 'sg_path', back: '子時到了……', head: '——　那天晚上，子時以前，你們一起走上了山腰　——', lines: [
+      out: { floor: 'sg_path', back: '子時到了……', head: '——　那天晚上，子時以前，你們一起走上了山腰　——', well: '走上了山腰', lines: [
         ['narr', '雪還在下。拾光提著燈籠走在你旁邊，嘴裡一步一步地數。'],
         [id, '一千七百二十一，一千七百二十二……'],
         ['player', '{妳|你}從哪裡開始數的？'],
@@ -450,7 +450,7 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
         [id, '……好了，這樣就夠暖了。一月見。'],
         ['narr', '金光一點一點暗了下去。你提著燈籠往回走。雪地上還留著上山的腳印，兩個人的，並排著，一路排到山下。'],
       ] },
-      outNew: { floor: 'sg_gate', head: '——　那個雪夜之後，你們一起去了桃溪鎮口　——', lines: [
+      outNew: { floor: 'sg_gate', head: '——　那個雪夜之後，你們一起去了桃溪鎮口　——', well: '去了桃溪鎮口', lines: [
         ['narr', '雪停的那天傍晚，拾光拉著你走到鎮口，在路邊一塊石頭旁邊站好。'],
         [id, '我就是在這裡醒過來的。那時候天還沒亮，鎮上只有一個地方有燈，我就往那裡走。'],
         ['player', '那是我們客棧的燈。'],
@@ -477,10 +477,10 @@ if (typeof NPCS !== 'undefined') Object.assign(NPCS, {
     finHide(HEART_ENDINGS, id, T);
     const e = { id: 'h_' + id, cat: 'heart', cid: id, name: T.name, icon: '♥', desc: '', hint: `拾光在客棧，好感 ${END_HEART_AFF} 以上迎來年底`,
       cond: () => !!(G.companions[id] && G.companions[id].aff >= END_HEART_AFF),
-      own: () => ({ nw: newWorld(), again: !newWorld() && !!G.sgLeek238 }),
+      own: () => ({ nw: newWorld(), again: !newWorld() && !!G.sgLeek238, ...WellTrip.own() }),
       lines: (r = {}) => {
         const L = [...T.lines, ...(r.nw ? T.growNew : r.again ? T.growAgain : T.grow), ...T.pot], O = r.nw ? T.outNew : T.out;
-        if (r.love) L.push(...(r.nw ? T.loveNew : T.love), ['scene', O.floor, id, O.lines.length + 1, O.back], ['narr', O.head], ...O.lines);
+        if (r.love) L.push(...(r.nw ? T.loveNew : T.love), ...(r.well ? [WellTrip.narr] : []), ['scene', O.floor, id, O.lines.length + 1, O.back], ['narr', r.well ? WellTrip.head(id, O.well) : O.head], ...O.lines);
         else if (r.fam) L.push(...T.fam);
         return L.map((l) => [...l]);
       } };

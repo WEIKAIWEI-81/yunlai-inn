@@ -698,6 +698,14 @@ const LOVE_PLACE = {
     place(id) { return LOVE_PLACE[id] || null; },
   };
 
+  // 守井一生的那一年，少掌櫃一走遠井水就漲：出遊以前先交代怎麼走得開（作者 2026-12-30）。拾光的兩種出遊（story-04）也用這一份
+  //  結局畫廊重看照那一年的紀錄（own 寫進去的 well），以前的紀錄沒有這一項，照舊
+  const WellTrip = globalThis.WellTrip = {
+    own: () => ({ well: Saga.route().kind === 'well' }),
+    narr: ['narr', '叔父下到地窖，把手按在井欄上。你爹留在源頭的靈脈還剩最後一點，叔父留在這裡看著，夠你出一趟門。'],
+    head: (id, to) => `——　趁著爹最後一點靈脈還在，你和${COMPANIONS[id].name}一起${to}　——`,
+  };
+
   // 2) 戀人結局：多一幕「最喜歡的地方」
   if (typeof ENDINGS !== 'undefined') for (const e of ENDINGS) {
     if (e.cat !== 'heart' || !LOVE_PLACE[e.cid]) continue;
@@ -705,8 +713,9 @@ const LOVE_PLACE = {
     e.lines = function (r) {
       const L = l0.apply(this, arguments);
       if (!(r && r.love)) return L;
-      return [...L, ['scene', P.floor, e.cid, P.lines.length + 1], ['narr', `——　那個雪夜之後，你們一起去了${P.place}　——`], ...P.lines.map(l => [...l])];
+      return [...L, ...(r.well ? [[...WellTrip.narr]] : []), ['scene', P.floor, e.cid, P.lines.length + 1], ['narr', r.well ? WellTrip.head(e.cid, '去了' + P.place) : `——　那個雪夜之後，你們一起去了${P.place}　——`], ...P.lines.map(l => [...l])];
     };
+    e.own = WellTrip.own;
   }
 
   // 3) 場景：對話時把整個畫面換成那一層的背景

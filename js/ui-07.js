@@ -2655,7 +2655,7 @@ const Jump183 = {
         if (!State.available(id)) { cls = 'dim'; tip = `${nm}（不在客棧）`; }
         else if (G.chattedToday && G.chattedToday[id]) { mk = '<i class="ok">✓</i>'; tip = `${nm}（聊過了）`; }
         else if (typeof Life !== 'undefined' && Life.asleep(id)) { cls = 'dim'; tip = `${nm}（睡了）`; }
-        else if (Inn42.mark(id)) { mk = `<i>${Mark42.star('lite')}</i>`; tip = `${nm}（有話想說）`; }
+        else if (Inn42.mark(id)) { const rel = MateQuest.relOf(id); mk = rel ? `<i class="bond12">${Mark42.star(rel)}</i>` : `<i>${Mark42.star('lite')}</i>`; tip = rel ? `${nm}（${MateQuest.tip('', rel)}）` : `${nm}（有話想說）`; }
       }
       return `<button type="button" class="${cls}" data-act="jump183" data-id="${id}" title="${tip}" aria-label="${tip}"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">${mk}</button>`;
     }).join('')}</div>`;

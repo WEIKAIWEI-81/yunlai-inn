@@ -1032,12 +1032,26 @@ const Lair235 = (() => {
       for (let k = 0; k < 6; k++) { if (k < 5) burn(S, o, t, k, low + 0.06, k * 1.9); lampG(o, t, 17 + k * 57.2, 173, 26, k * 1.7, 0.4 * low + 0.06); }
       if (fl > 0) { for (let i = 0; i < N; i++) if (S.bolt[i]) cp(o, i, S.base, i); const m = fl * 0.85; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, d = Math.hypot(x - 165, (y - 60) * 1.1) / 170, q = dith(cl(m * (1.15 - d)), x, y, 5); if (q > 0) add(o, i, [74, 84, 104], q); } } else if (far) flash(o, S.outw, [60, 70, 96], far * 3); } };
 
-  // 鶴使：門縫的涼風，衣角和燈籠輕輕晃；抬頭那一句落下一點灰
+  // 鶴使（作者 2026-12-30 重畫，拉近、垂著眼、手上一根白羽）：四周的羽毛浮在半空中不落地，鬢邊的長髮自己飄，月光跟著雲一明一暗；指屋樑那一句，上面慢慢飄下幾根羽毛
   CG.meet_heshi = {
-    prep(S) { lanterns(S, [[80, 24, 44, 10, 52], [283, 0, 22, 12, 31]]); S.hem = maskOf(S.base, (x, y, r, g, b, l) => x > 134 && x < 178 && y > 128 && y < 164 && l > 88 && Math.abs(r - b) < 46); S.hb = holeFill(S.base, grow(S.hem)); S.blue = win(S, [[0, 52, 28, 88], [37, 40, 104, 88], [256, 20, 320, 82]]); },
-    draw(S, t, o) { o.set(S.base); const c = onC(S, t)('dust'), g = 0.6 + 0.4 * Math.sin(t * 0.7); lay(o, S.base, S.hb, S.hem, [130, 128, 184, 166], (x, y) => [x - Math.sin(t * 2.1 - y * 0.12) * 1.8 * g * cl((y - 128) / 26), y]);
-      swing(S, o, t, 1.8); flash(o, S.blue, [4, 10, 22], 0.35 + 0.35 * Math.sin(t * 0.5)); for (let k = 0; k < 5; k++) { const v = mod(t * 0.32 + k * 0.21, 1), y = 148 + k * 4 + Math.sin(v * 5 + k) * 2; for (let j = 0; j < 16; j++) dot(o, 175 - v * 150 + j, y + Math.sin(j * 0.3 + v * 7), [208, 220, 230], Math.sin(v * Math.PI) * 0.2 * Math.sin(j / 16 * Math.PI)); }
-      if (c >= 0) for (let k = 0; k < 46; k++) { const u = c - hs(k, 1) * 1.8; if (u < 0) continue; const x = 98 + hs(k, 2) * 130 + Math.sin(u * 2 + k) * 2.5, y = u * (13 + hs(k, 3) * 24) - 2, a = cl(1.2 - y / 130); if (a > 0) { dot(o, x, y, [222, 200, 166], a * 0.85); if (k % 4 === 0) dot(o, x + 1, y, [196, 172, 138], a * 0.6); } } } };
+    FE: [[62, 84, 76, 99], [56, 123, 77, 143], [203, 117, 223, 137]], HAIR: [94, 40, 119, 68],
+    prep(S) {
+      S.fe = this.FE.map(([x0, y0, x1, y1]) => maskOf(S.base, (x, y, r, g, b, l) => x >= x0 && x < x1 && y >= y0 && y < y1 && l > 84 && Math.max(r, g, b) - Math.min(r, g, b) < 44));
+      const m = new Uint8Array(N); for (const q of S.fe) for (let i = 0; i < N; i++) if (q[i]) m[i] = 1;
+      const [a, b, c, d] = this.HAIR; S.hair = maskOf(S.base, (x, y, r, g, u, l) => x >= a && x < c && y >= b && y < d && l > 92 && Math.abs(r - u) < 50);
+      const h = m.slice(); for (let i = 0; i < N; i++) if (S.hair[i]) h[i] = 1; S.clean = holeFill(S.base, grow(h)); S.fh = grow(m);
+      S.moon = win(S, [[83, 55, 93, 88], [286, 0, 320, 124]]); S.wall = maskOf(S.base, (x, y, r, g, u, l) => x > 34 && x < 70 && y > 52 && y < 122 && u > r + 4 && l > 34);
+    },
+    // 一根羽毛：k 是形狀（借圖上那三根），掉下來的時候左右擺
+    plume(S, o, k, X, Y, a) { const [x0, y0, x1, y1] = this.FE[k]; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const j = y * W + x; if (!S.fe[k][j]) continue; const p = Math.round(X + x - x0), q = Math.round(Y + y - y0); if (p < 0 || q < 0 || p >= W || q >= H) continue; mix(o, q * W + p, [S.base[j * 4], S.base[j * 4 + 1], S.base[j * 4 + 2]], a); } },
+    draw(S, t, o) {
+      o.set(S.base); const c = onC(S, t)('dust'), mo = 0.5 + 0.5 * Math.sin(t * 0.42);
+      for (let i = 0; i < N; i++) if (S.fh[i]) cp(o, i, S.clean, i);
+      const [a, b, u, d] = this.HAIR; lay(o, S.base, S.clean, S.hair, [a - 3, b, u, d + 2], (x, y) => { const q = cl((117 - x) / 20); return [x, y - Math.sin(t * 1.5 + x * 0.16) * 2.4 * q]; });
+      flash(o, S.moon, [10, 20, 40], 0.15 + 0.5 * mo); flash(o, S.wall, [12, 16, 28], 0.1 + 0.5 * mo);
+      this.FE.forEach(([x, y], k) => this.plume(S, o, k, x + Math.sin(t * 0.5 + k * 2.2) * 3.2, y + Math.sin(t * 0.8 + k * 1.7) * 3.4, 1));
+      if (c >= 0) for (let k = 0; k < 7; k++) { const v = c - k * 0.55; if (v < 0) continue; const y = -16 + v * (15 + hs(k, 2) * 8); if (y > 176) continue; const x = [24, 236, 66, 268, 192, 40, 226][k] + Math.sin(v * 1.5 + k * 1.9) * 9; this.plume(S, o, k % 3, x, y, 0.92 * cl((170 - y) / 30)); }
+    } };
 
   // 白衣客：一盞很小的燈；說到碎片的時候燈邊飄過幾粒細光
   CG.meet_mohui = { sex: 1,
@@ -1161,13 +1175,27 @@ const Lair235 = (() => {
       steam(o, t, 143, 103, 26, 10, 6, 3, 0.55); steam(o, t, 154, 103, 26, 10, 6, 13, 0.55); steam(o, t, 154, 142, 18, 7, 3, 23, 0.3); } };
 
   // 輪迴終結？：沙漏整座翻過來，砂往回流，花瓣和雪往天上飄
-  CG.end_fake = { sex: 1, C: [231, 85],
-    prep(S) { const P = S.base; S.hg = flood(P, [[235, 60], [240, 130], [200, 30], [231, 87], [262, 80], [205, 105], [250, 140], [208, 40], [222, 148], [236, 24]], (x, y, r, g, b, l) => x > 170 && x < 294 && y > 8 && y < 161 && (l > 62 || r > b + 18 || g > r + 22)); const M = [[172, 38], [238, 10], [242, 20], [252, 42], [257, 62], [266, 76], [268, 88], [290, 130], [292, 136], [222, 160], [218, 156], [222, 140], [204, 112], [196, 96], [190, 62], [182, 48]]; for (let i = 0; i < N; i++) if (!inP(M, i % W, (i / W) | 0)) S.hg[i] = 0; S.hg = grow(grow(S.hg)); for (let y = 9; y < 161; y++) for (let x = 172; x < 292; x++) if (inP([[192, 52], [244, 34], [248, 58], [236, 78], [226, 84], [206, 72]], x, y) || inP([[230, 92], [240, 94], [272, 118], [284, 128], [224, 146], [222, 126]], x, y)) S.hg[y * W + x] = 1;
+  //  作者 2026-12-30：翻過來的時候，看得到蝕歲龍模糊的影子纏在沙漏上（img/cg/end_fake-long.png，畫的是翻完以後的位置）。
+  //   沙漏開始晃才慢慢浮出來，跟著沙漏一起轉過去，頭從底下轉到上面，朝著拾光；之後一濃一淡，眼睛偶爾亮一下。拾光沒有看到牠，台詞不提
+  CG.end_fake = { sex: 1, C: [231, 85], over: 'long', rest: 9, EYE: [147, 50],
+    ghost(S, s, t, a, o) {
+      const v = ease((s - 0.7) / 1.6) * (s < 6 ? 1 : 0.72 + 0.28 * Math.cos((s - 6) * 0.8)) * 0.62; if (v <= 0.02) return;
+      const [cx, cy] = this.C, A = Math.cos(a), B = Math.sin(a), m = S.soft, d = S.over, w = Math.sin(t * 0.9) * 0.8;
+      for (let y = 0; y < H; y++) { const j = Math.round(Math.sin(y * 0.11 + t * 1.3) * 1.3 + w); for (let x = 112; x < W; x++) {
+        const p = x - cx + j, q = y - cy, X = Math.round(cx + p * A + q * B), Y = Math.round(cy - p * B + q * A); if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        const i = Y * W + X, k = m[i]; if (k < 0.05) continue; const I = y * W + x, on = lum(o, I) > 78, n = Math.floor(cl(k * 1.25) * v * (on ? 11.5 : 8) + bay(x, y)) / 8; if (n > 0) { const l = d[i] * (on ? 0.7 : 1); mix(o, I, [62 + l * 92, 46 + l * 84, 104 + l * 104], Math.min(0.88, n)); }   // 壓在沙漏上的那幾圈濃一點，才看得出是纏著
+      } }
+      if (s < 4.6) return; const e = mod(s, 5.2), u = Math.min(cl((s - 4.6) / 0.8), e < 0.28 ? 0 : 1) * (0.55 + 0.45 * v / 0.62), X = this.EYE[0] - Math.round(Math.sin(this.EYE[1] * 0.11 + t * 1.3) * 1.3 + w), Y = this.EYE[1];
+      if (u > 0) { mix(o, Y * W + X, [255, 196, 84], u); mix(o, Y * W + X + 1, [255, 226, 140], u); mix(o, (Y - 1) * W + X + 2, [220, 140, 50], u * 0.8); glow(o, X + 1, Y, 7, [70, 40, 8], u * 0.7); }
+    },
+    prep(S) { { const M = S.over, T = new Float32Array(N), Q = S.soft = new Float32Array(N), k = [0.12, 0.23, 0.3, 0.23, 0.12]; for (let i = 0; i < N; i++) { let v = 0; for (let j = -2; j <= 2; j++) if ((i % W) + j >= 0 && (i % W) + j < W) v += M[i + j] * k[j + 2]; T[i] = v; } for (let i = 0; i < N; i++) { let v = 0; for (let j = -2; j <= 2; j++) { const n = i + j * W; if (n >= 0 && n < N) v += T[n] * k[j + 2]; } Q[i] = v; } }
+      const P = S.base; S.hg = flood(P, [[235, 60], [240, 130], [200, 30], [231, 87], [262, 80], [205, 105], [250, 140], [208, 40], [222, 148], [236, 24]], (x, y, r, g, b, l) => x > 170 && x < 294 && y > 8 && y < 161 && (l > 62 || r > b + 18 || g > r + 22)); const M = [[172, 38], [238, 10], [242, 20], [252, 42], [257, 62], [266, 76], [268, 88], [290, 130], [292, 136], [222, 160], [218, 156], [222, 140], [204, 112], [196, 96], [190, 62], [182, 48]]; for (let i = 0; i < N; i++) if (!inP(M, i % W, (i / W) | 0)) S.hg[i] = 0; S.hg = grow(grow(S.hg)); for (let y = 9; y < 161; y++) for (let x = 172; x < 292; x++) if (inP([[192, 52], [244, 34], [248, 58], [236, 78], [226, 84], [206, 72]], x, y) || inP([[230, 92], [240, 94], [272, 118], [284, 128], [224, 146], [222, 126]], x, y)) S.hg[y * W + x] = 1;
       // 沙漏後面的夜空：照同一列左邊的天空補
       const B = S.bg = P.slice(); for (let y = 0; y < H; y++) for (let x = 168; x < 296; x++) { const i = y * W + x; if (S.hg[i] || S.hg[i + 1] || S.hg[i - 1]) { let X = 296 + ((x * 7) % 22); if (y > 112) for (const d of [74, 66, 86, 96]) if (!S.hg[y * W + x - d] && !S.hg[y * W + x - d + 1] && x - d > 128) { X = x - d; break; } cp(B, i, P, y * W + X); }; }
       S.pet = maskOf(B, (x, y, r, g, b, l) => x > 90 && x < 150 && y > 76 && y < 126 && r > 150 && r > g + 26); const F = holeFill(B, grow(S.pet)); for (let i = 0; i < N; i++) if (grow === 0 || S.pet[i]) cp(B, i, F, i); S.st = starsOf(P, (x, y) => y < 120 && x < 170); },
     draw(S, t, o) { o.set(S.bg); const s = since(S, t), P = S.base, [cx, cy] = this.C, k = s < 1.6 ? Math.sin(s * 9) * 0.05 * Math.min(1, s * 2) : 0, a = Math.PI * ease((s - 1.6) / 2.6) + k, A = Math.cos(a), B = Math.sin(a), d = s > 4.2; twinkle(o, t, S.st);
       for (let y = 0; y < 176; y++) for (let x = 140; x < W; x++) { const X = Math.round(cx + (x - cx) * A + (y - cy) * B), Y = Math.round(cy - (x - cx) * B + (y - cy) * A); if (X >= 0 && Y >= 0 && X < W && Y < H && S.hg[Y * W + X]) cp(o, y * W + x, P, Y * W + X); }
+      this.ghost(S, s, t, a - Math.PI, o);
       if (d) { const u = s - 4.2; for (let y = 0; y < 46; y++) { const Y = cy + 6 + y, X = cx + (y + 6) * 0.36; if (y / 46 > u * 1.6) break; if (mod(y * 0.23 - t * 5, 1) < 0.75) dot(o, X, Y, [255, 214, 104]); if (mod(y * 0.31 - t * 6, 1) < 0.3) dot(o, X + 1, Y, [255, 236, 170], 0.8); } }
       glow(o, cx, cy, 80, [30, 22, 8], 0.18 + 0.08 * Math.sin(t * 1.2)); const q = ease((s - 3.4) / 2); for (let j = 0; j < 22; j++) { const v = mod(hs(j, 1) + t * (0.045 + hs(j, 2) * 0.03), 1), x = 6 + hs(j, 3) * 300 + Math.sin(v * 9 + j) * 8, y = 176 - v * 190; if (hs(j, 4) > q) continue; if (j % 2) { const c = j % 4 === 1 ? [250, 178, 200] : [240, 146, 178], f = Math.floor(t * 3 + j) % 3; dot(o, x, y, c); dot(o, x + 1, y + (f === 0 ? 1 : 0), c.map((z) => z * 0.84)); if (f === 2) dot(o, x + 2, y - 1, c); } } snow(o, t, Math.round(70 * q), 31, null, 0.85, 4, -0.9); } };
 

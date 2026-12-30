@@ -660,6 +660,8 @@ const Night42 = {
 
 // 作者 2026-12-27（「閒聊符號改成更像素的方式」）：✦ 和月亮改用點陣圖畫，不用字型裡的符號
 //   gold 有話要說、ens 共同支線、moon 還在睡、lite 頭像列紅底上的；bubble 是頭上的泡泡，一點跟場景的一點一樣大
+//   作者 2026-12-30（「閒聊觸發的是告白事件，提示改為愛心／家人、結拜等各自有各自的提示燈」）：今晚一聊就會定下關係的，不畫星，照那一種關係畫（REL），
+//     跟夥伴圖鑑上的關係圖示同一套意思（DEX128.REL）：戀人愛心、知己茶杯、家人小屋、祖孫紅包、師徒書卷、義父義母盾牌、結義拜把酒罈、搭檔銅板、道友太極、方外之交念珠
 const Mark42 = {
   STAR: ['...d...', '...m...', '..mhm..', 'dmhhhmd', '..mhm..', '...m...', '...d...'],
   MOON: ['..mmm..', '.mh....', 'mh.....', 'mh.....', 'mhh...m', '.mmhhm.', '..mmm..'],
@@ -667,17 +669,32 @@ const Mark42 = {
     gold: { d: '#8a3a08', m: '#d0700c', h: '#ffc83c' }, ens: { d: '#1c3f80', m: '#2f70c0', h: '#8accff' },
     moon: { m: '#4a5fa8', h: '#93a6ea' }, lite: { d: '#ffd060', m: '#ffeaa0', h: '#ffffff' },
   },
+  REL: (() => {
+    const wine = [['..rrr..', '.drrrd.', 'dmhmmmd', 'dmrrrmd', 'dmrhrmd', 'dmmmmmd', '.ddddd.'], { d: '#58301a', m: '#b87a40', h: '#ffe09a', r: '#cc3028' }];
+    const shield = [['ddddddd', 'dmmhmmd', 'dmhhhmd', 'dmmhmmd', '.dmmmd.', '..dmd..', '...d...'], { d: '#24345e', m: '#6384c8', h: '#ffe08a' }];
+    return {
+      戀人: [['.dd.dd.', 'dhmdmmd', 'dhmmmmd', 'dmmmmmd', '.dmmmd.', '..dmd..', '...d...'], { d: '#8e1838', m: '#ec4870', h: '#ffc4d2' }],
+      知己: [['.h..h..', '..h..h.', 'ddddd..', 'dmmmddd', 'dmmmd.d', 'dmmmddd', '.ddd...'], { d: '#17513f', m: '#52b492', h: '#8fb4ac' }],
+      家人: [['...d...', '..dmd..', '.dmmmd.', 'ddddddd', '.hhhhh.', '.hhdhh.', '.hhdhh.'], { d: '#7c3216', m: '#e2743a', h: '#f2c468' }],
+      祖孫: [['.ddddd.', '.dmmmd.', '.dmhmd.', '.dhhhd.', '.dmhmd.', '.dmmmd.', '.ddddd.'], { d: '#7e1616', m: '#d8362c', h: '#ffd25c' }],
+      師徒: [['ddddddd', '.hhhhh.', '.hmmmh.', '.hhhhh.', '.hmmmh.', '.hhhhh.', 'ddddddd'], { d: '#7c4a20', m: '#5c4a3c', h: '#eacb84' }],
+      義父: shield, 義母: shield, 結義: wine, 拜把: wine,
+      搭檔: [['..ddd..', '.dmmmd.', 'dmdddmd', 'dmd.dmd', 'dmdddmd', '.dmmmd.', '..ddd..'], { d: '#80500c', m: '#f0b838' }],
+      道友: [['..mmm..', '.mhhhd.', 'mhdhhdd', 'mhhhddd', 'mhhdhdd', '.mhddd.', '..ddd..'], { d: '#26263a', m: '#7c7c94', h: '#ffffff' }],
+      方外之交: [['..mdm..', '.d...d.', 'm.....m', 'd.....d', '.m...m.', '..dmd..', '...h...'], { d: '#542a10', m: '#b26a32', h: '#d03838' }],
+    };
+  })(),
   _u: {},
   url(key, rows, pal) { return Mark42._u[key] || (Mark42._u[key] = PX.fromRows(rows, pal).toDataURL()); },
   // 夜卡按鈕、頭像列上的小圖
   star(kind) {
-    const src = Mark42.url(kind, kind === 'moon' ? Mark42.MOON : Mark42.STAR, Mark42.PAL[kind]);
-    return `<img class="mq-star${kind === 'moon' ? ' mq-moon' : ''}" src="${src}" alt="">`;
+    const R = Mark42.REL[kind], src = R ? Mark42.url(kind, ...R) : Mark42.url(kind, kind === 'moon' ? Mark42.MOON : Mark42.STAR, Mark42.PAL[kind]);
+    return `<img class="mq-star${R ? ' mq-rel' : kind === 'moon' ? ' mq-moon' : ''}" src="${src}" alt="">`;
   },
-  // 頭上的泡泡：11×13 點，圓角、下面有小尖角，中間是同一顆星
+  // 頭上的泡泡：11×13 點，圓角、下面有小尖角，中間是同一個圖
   bubble(kind) {
-    const rows = ['.kkkkkkkkk.', 'kwwwwwwwwwk', ...Mark42.STAR.map((r) => 'kw' + r.replace(/\./g, 'w') + 'wk'), 'ksssssssssk', '.kkkwwwkkk.', '....kwk....', '.....k.....'];
-    return `<img src="${Mark42.url('b:' + kind, rows, { k: '#2a1a14', w: '#fff8e6', s: '#e8d0a0', ...Mark42.PAL[kind] })}" alt="">`;
+    const R = Mark42.REL[kind], rows = ['.kkkkkkkkk.', 'kwwwwwwwwwk', ...(R ? R[0] : Mark42.STAR).map((r) => 'kw' + r.replace(/\./g, 'w') + 'wk'), 'ksssssssssk', '.kkkwwwkkk.', '....kwk....', '.....k.....'];
+    return `<img src="${Mark42.url('b:' + kind, rows, { k: '#2a1a14', w: '#fff8e6', s: '#e8d0a0', ...(R ? R[1] : Mark42.PAL[kind]) })}" alt="">`;
   },
 };
 
@@ -770,7 +787,7 @@ const Inn42 = {
   rebuild() {
     const l = Inn42.layer(); if (!l || !Inn42.on()) return;
     const list = (Game.idleWorkers || []).filter(e => e && e.id && !e.moving && e.x < SCENE.F2 && Inn42.settled(e));
-    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) || ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
+    const sig = list.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.visitor ? 'v' : Inn42.mark(e.id) || '', e.visitor ? '' : MateQuest.relOf(e.id) || ''].join(':')).join('|') + '#' + Inn42.knockers().map(v => v.id).join(',');
     if (sig === Inn42.sig && l.childElementCount) return;
     Inn42.sig = sig;
     const pct = (v, n) => (v / n * 100).toFixed(2) + '%';
@@ -779,12 +796,12 @@ const Inn42 = {
       const tip = `${U.esc(Inn42.name(v.id))}在門外敲門`;
       return `<button class="m42 knock47" data-act="inn42" data-id="v:${v.id}" title="${tip}" aria-label="${tip}" style="left:${pct(30 + i * 16, 320)};top:${pct(150, 180)}">咚咚咚</button>`;
     }).join('') + list.map(e => {
-      const vis = !!e.visitor, rid = vis ? e.id.slice(2) : e.id, m = vis ? null : Inn42.mark(e.id);
+      const vis = !!e.visitor, rid = vis ? e.id.slice(2) : e.id, m = vis ? null : Inn42.mark(e.id), rel = m && MateQuest.relOf(rid, m);
       const nm = U.esc(e.nm || Inn42.name(rid));   // v155：主線客人的名字寫在 nm
-      const tip = vis ? `${nm}來訪` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
+      const tip = vis ? `${nm}來訪` : rel ? `${nm}（${MateQuest.tip(m, rel)}）` : m ? `${nm}（今晚找${typeof Sex33 !== 'undefined' && Sex33.of(rid) === 'f' ? '她' : '他'}閒聊會有特別的事）` : nm;   // v55：女性角色用「她」
       const box = `<button class="p42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y + 1, 180)}"></button>`;
       const bub = vis ? `<button class="m42 vis" data-act="inn42" data-id="${e.id}" title="${tip}" style="left:${pct(e.x, 320)};top:${pct(e.y - 19, 180)}">來訪</button>`
-        : m ? `<button class="m42 px42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(Math.round(e.x) + 0.5, 320)};top:${pct(Math.round(e.y) - 18, 180)}">${Mark42.bubble(m === 'ens' ? 'ens' : 'gold')}</button>` : '';
+        : m ? `<button class="m42 px42" data-act="inn42" data-id="${e.id}" title="${tip}" aria-label="${tip}" style="left:${pct(Math.round(e.x) + 0.5, 320)};top:${pct(Math.round(e.y) - 18, 180)}">${Mark42.bubble(rel || (m === 'ens' ? 'ens' : 'gold'))}</button>` : '';
       return box + bub;
     }).join('');
   },

@@ -213,6 +213,9 @@ const MateQuest = {
     }
     return typeof ROMANCE !== 'undefined' && ROMANCE[id] ? 'heart' : null;
   },
+  // 今晚一聊就會定下關係的（告白、結義……），是哪一種；先嚥回去一次的那一晚不算，還是掛星
+  relOf(id, m = MateQuest.mark(id)) { return m === 'confess' || (m === 'heart' && !MateQuest.holdNow(id)) ? Story.heartKind(id, m === 'confess') : null; },
+  tip: (m, rel) => (rel ? `今晚有話想對你說・${rel}` : MateQuest.MARK_TIP[m] || ''),
   MARK_TIP: { ask: '有事想問問對方', qing: '今晚，蘇嵐好像有心事', teach: '今晚有話想對你說', confess: '今晚有話想對你說', quest: '今晚有心事想說', bond: '今晚會有特別的事', heart: '今晚有話想對你說' },
 
   // 發獎勵，回傳說明文字
@@ -397,7 +400,7 @@ const MateQuest = {
       // v161（作者 2026-12-20）：有事要說、可是還在睡（等得到他醒來）的人，掛月亮不掛 ✦；點下去會問要不要等到他醒（inn-02 v32core/asleep）
       el.classList.toggle('mq-wait', !!m && slp);
       if (m && slp) { el.insertAdjacentHTML('beforeend', Mark42.star('moon')); el.title = `${State.name(id0)}現在還在睡，${Life.hh(Life.of(id0).sleep[1])} 才會醒`; }
-      else if (m) { el.insertAdjacentHTML('beforeend', Mark42.star('gold')); el.title = MateQuest.MARK_TIP[m] || ''; }
+      else if (m) { const rel = MateQuest.relOf(id0, m); el.insertAdjacentHTML('beforeend', Mark42.star(rel || 'gold')); el.title = MateQuest.tip(m, rel); }
     });
   },
 };
@@ -2310,9 +2313,10 @@ const Saga = {
     const L = [
       // v156（2026-12-19 使用者要求）：先站在門邊，少掌櫃請他進來才坐下；門閂沒動過，所以他說自己是從上面下來的
       ['narr', '有個人站在門邊。門閂還好好地插著，你不記得有誰替他開過門。'],
-      ['narr', '他一身白衣，頭髮也全白了，臉上卻看不出年紀。外頭是土路，他的鞋底乾乾淨淨，一點泥都沒沾。'],
+      ['narr', '外頭是土路，他的鞋底卻乾乾淨淨，一點泥都沒沾。'],
+      ['narr', '他一身白衣，頭髮也全白了，臉上卻看不出年紀。'],
       ['player', '小店已經打烊了……您是怎麼進來的？'],
-      ['narr', '他沒有答話，抬頭看了看屋樑。你也跟著抬頭，屋頂上的瓦一片也沒少。'],
+      ['narr', '他沒有答話，只拿手上那根白羽毛往屋樑指了指。你跟著抬頭，屋頂上的瓦一片也沒少。'],
       ['heshi', '掌櫃不用想了。門是關著的，我從上面下來。天上的人都叫我鶴使。'],
       ...(Story.f('stSky') ? [['player', '我在水晶裡看過那道門的另一邊。那裡沒有仙宮，只有一條往上流的河，源頭就在桃溪。'],
         ['heshi', '看得到那條河的凡人不多。沒錯，我們要收回去的，就是那條河。']] : []),
