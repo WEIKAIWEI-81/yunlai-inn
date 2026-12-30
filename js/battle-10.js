@@ -1009,7 +1009,8 @@ if (typeof window !== 'undefined') window.Pot100 = Pot100;
       const out = s0.apply(this, arguments);
       try {
         const lure = Pot100.nightKeys().filter(k => Pot100.useOn(k) && !Pot100.on(POTIONS[k].night100)).map(k => POTIONS[k].name);
-        return out.replace(/藥品 \d+( 種)?/, `藥品 ${Pot100.picks().length} 種${lure.length ? '・' + lure.join('・') : ''}`);
+        const n = Pot100.picks().length;
+        return out.replace(/藥品 \d+( 種)?/, `${n ? `藥品 ${n} 種` : '<b class="red">沒帶藥品</b>'}${lure.length ? '・' + lure.join('・') : ''}`);
       } catch (e) { return out; }
     }, P33);
   }

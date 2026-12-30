@@ -72,7 +72,7 @@ const Banquet = {
   terms(b) {
     const seats = INN_LEVELS[G.innLevel].tables.length;
     return `全天只招待${b.guest}：共 ${b.waves} 輪，每輪坐滿全部 ${seats} 張桌子。菜單要有：${b.req.map(Banquet.reqText).join('、')}（要有食材）。` +
-      `至少 ${Math.round(b.served * 100)}% 的客人吃完、平均 ${b.stars} 星以上。成功：酬金 ${U.n(b.pay)} 文、名聲 +${b.rep}；失敗：只拿三成、名聲 ${b.fail}。`;
+      `至少 ${Math.round(b.served * 100)}% 的客人吃完、平均 ${b.stars} 星以上。成功：酬金 ${U.n(b.pay)} 文、名聲 +${b.rep}；只差一點點：拿六成、名聲不變；失敗：只拿三成、名聲 ${b.fail}。`;
   },
   // 營業準備頁的提示
   prepNotes() {
@@ -114,15 +114,16 @@ const Banquet = {
     const servedR = q.served / Math.max(1, q.parties), avg = q.served ? q.starSum / q.served : 0;
     const reqOk = q.reqs.every(r => r.ok);
     const ok = reqOk && servedR >= b.served && avg >= b.stars;
-    const pay = ok ? b.pay : Math.round(b.pay * 0.3);
-    const rep = ok ? b.rep : b.fail;
+    const near = !ok && reqOk && servedR >= b.served - 0.08 && avg >= b.stars - 0.25;   // 只差一點點：少拿一些，不扣名聲
+    const pay = ok ? b.pay : Math.round(b.pay * (near ? 0.6 : 0.3));
+    const rep = ok ? b.rep : near ? 0 : b.fail;
     G.money += pay; s.revenue += pay;
     s.repDelta += rep;
-    const rec = Banquet.st()[b.id] = Object.assign(Banquet.st()[b.id] || {}, { res: ok ? 'win' : 'lose', served: q.served, parties: q.parties, avg: Math.round(avg * 100) / 100, pay, rep });
+    const rec = Banquet.st()[b.id] = Object.assign(Banquet.st()[b.id] || {}, { res: ok ? 'win' : near ? 'near' : 'lose', served: q.served, parties: q.parties, avg: Math.round(avg * 100) / 100, pay, rep });
     G.stats.banquets = (G.stats.banquets || 0) + (ok ? 1 : 0);
-    s.banquet = { id: b.id, name: b.name, ok, pay, rep, served: q.served, parties: q.parties, avg, reqs: q.reqs, need: { served: b.served, stars: b.stars } };
-    if (sim.speechOn) Act180.say(ok ? 'cheer' : 'in_huff', 1, 0.2);
-    sim.log(ok ? `「${b.name}」圓滿成功！主人家結清酬金 ${U.n(pay)} 文。` : `「${b.name}」辦砸了……主人家只付了 ${U.n(pay)} 文，氣得轉身就走。`, ok ? 'good' : 'bad');
+    s.banquet = { id: b.id, name: b.name, ok, near, pay, rep, served: q.served, parties: q.parties, avg, reqs: q.reqs, need: { served: b.served, stars: b.stars } };
+    if (sim.speechOn) Act180.say(ok || near ? 'cheer' : 'in_huff', 1, 0.2);
+    sim.log(ok ? `「${b.name}」圓滿成功！主人家結清酬金 ${U.n(pay)} 文。` : near ? `「${b.name}」辦完了，只差了一點點。主人家說還過得去，付了 ${U.n(pay)} 文。` : `「${b.name}」辦砸了……主人家只付了 ${U.n(pay)} 文，氣得轉身就走。`, ok ? 'good' : 'bad');
     if (ok && typeof Warp !== 'undefined') sim.log(`主人家另外塞了一包謝禮：${Warp.give(WARP.prize.banquet)}。`, 'good');   // v17
     return rec;
   },
@@ -132,7 +133,14 @@ const Banquet = {
     if (B.reqs.some(r => !r.ok)) why.push(`菜單缺：${B.reqs.filter(r => !r.ok).map(r => r.text).join('、')}`);
     if (B.served / B.parties < B.need.served) why.push(`只有 ${B.served}／${B.parties} 桌吃完（要 ${Math.round(B.need.served * 100)}%）`);
     if (B.avg < B.need.stars) why.push(`平均 ${B.avg.toFixed(2)} 星（要 ${B.need.stars}）`);
-    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : '失敗'}：${B.served}／${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${U.n(B.pay)} 文、名聲 ${B.rep >= 0 ? '+' : ''}${B.rep}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
+    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : B.near ? '只差一點點' : '失敗'}：${B.served}／${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${U.n(B.pay)} 文、名聲 ${B.rep ? `${B.rep > 0 ? '+' : ''}${B.rep}` : '不變'}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
+  },
+  // 接了包場的那一天剛好有人要來踢館：踢館的人改到隔天才來。回傳有沒有改
+  dodge(m) {
+    const b = BANQUETS.find((x) => x.m === m && x.d === G.duelDays[m]), s = b && Banquet.st()[b.id];
+    if (!s || !s.acc || s.res || G.duelResults[m] || b.d >= DAYS_PER_MONTH) return false;
+    G.duelDays[m] = b.d + 1;
+    return true;
   },
   // 包場日公休：等於爽約
   onRest() {
@@ -152,7 +160,8 @@ for (const b of BANQUETS) {
       ['narr', `一位客人在開門前就等在門口，是${b.host.name}。`],
       ...b.offer.map(t => [{ name: b.host.name, look: b.host.look }, t]),
       ['narr', `【包場委託・${b.name}】${Banquet.terms(b)}`, [
-        C('接下包場', () => { Banquet.st()[b.id] = { acc: true, day: G.day }; return [['player', '包在我身上！'], ['narr', `（已接下。${D - G.day} 天後包場，營業準備頁會列出要求）`]]; }),
+        C('接下包場', () => { Banquet.st()[b.id] = { acc: true, day: G.day }; const mv = Banquet.dodge(b.m);
+          return [['player', '包在我身上！'], ['narr', `（已接下。${D - G.day} 天後包場，營業準備頁會列出要求）`], ...(mv ? [['narr', '（那天本來有人要來踢館，聽說整間店都包出去了，改成隔天才來。）']] : [])]; }),
         C('婉拒', () => { Banquet.st()[b.id] = { acc: false, day: G.day }; return [[{ name: b.host.name, look: b.host.look }, '真可惜，那就等下回吧。']]; }),
       ]],
     ] });

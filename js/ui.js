@@ -418,6 +418,12 @@ const UI = {
     el.scrollTop = st;
   },
 
+  // 「本月踢館」後面的強弱（以前只有 renderPrep 會補，換菜單、買材料重畫這一塊就不見了，等級也變回表上的數字）
+  duelTier() {
+    const m = State.month(), t = m <= 11 ? Duel31.tier(m) : null;
+    return t ? ` <small class="${t === 'high' ? 'red' : 'g'}">${t === 'high' ? '強敵・獎勵多' : '弱敵・獎勵少'}</small>` : '';
+  },
+
   renderFeedPrep() {
     const est = State.estimateParties();
     const lv = State.level();
@@ -425,8 +431,10 @@ const UI = {
     const warn = [];
     if (!State.jobCount('cook')) warn.push('⚠ 沒有人掌勺！');
     if (!G.menu.length) warn.push('⚠ 菜單是空的！');
-    const empty = G.menu.filter(id => State.servings(id) === 0).map(id => RECIPE[id].name);
+    const noBuy = G.menu.map(id => ({ id, no: State.noBuy(id) })).filter(x => x.no.length);   // 市集和行商今天都沒賣的，自動買也買不到
+    const empty = G.menu.filter(id => State.servings(id) === 0 && !noBuy.some(x => x.id === id)).map(id => RECIPE[id].name);
     if (empty.length) warn.push(`⚠ 食材不足${MenuBuy128.auto().on ? '，開門時會自動買' : ''}：${empty.join('、')}`);
+    if (noBuy.length) warn.push(`⚠ 今天買不到材料，換一道菜吧：${noBuy.map(x => `${RECIPE[x.id].name}（缺${x.no.map(k => INGREDIENTS[k].name).join('、')}）`).join('、')}`);
     if (State.isDuelDay()) warn.push(typeof Arena !== 'undefined' && Arena.is() ? '⚔ 今天好像會有人來踢館……聽說是來比武的，留幾個能打的在家吧（外出採集的夥伴不能上場）。' : '⚔ 今天好像會有人來踢館……');
     if (typeof Hearts !== 'undefined' && (Hearts.yaoToday || Hearts.duelToday).call(Hearts)) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
     if (typeof Banquet !== 'undefined') warn.push(...Banquet.prepNotes());
@@ -436,9 +444,12 @@ const UI = {
     const leaving = G.lodgers.filter(l => l.checkout).length;
     if (!State.jobCount('desk') && rs.free + leaving) warn.push('⚠ 櫃檯沒人，今天不能接待投宿的客人。');
     if (State.staffShort()) warn.push(`⚠ 人手不足：「${lv.name}」至少要 ${State.staffNeed()} 個人顧店（掌勺、跑堂、櫃檯、雜役，目前 ${State.staffNow()} 人）`);
+    // 第一輪、還沒打開過菜單分析的人：前一天評價低就提一次，打開過就不再出現
+    const last = G.history[G.history.length - 1];
+    if (Cycle.n() === 1 && !G.menu164seen && last && last.day === G.day - 1 && last.avg != null && last.avg < 3) warn.push(`💡 昨天平均只有 ${last.avg.toFixed(1)} 星。「菜單」右上角的「菜單分析」看得出差在哪裡。`);
     if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃。沒有雜役的時候，要等跑堂有空才會去掃。`);
     $('#feed').innerHTML = `<div class="prep-info">
-      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : G.duelResults[State.month()] === 'draw' ? '平手' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${CHALLENGERS[State.month() - 1].fight.L}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}`}</div>${Cycle.n() === 1 && !Object.keys(G.duelResults).length ? '\n      <div class="duel203">每個月會有人上門踢館，經營系比料理，戰鬥系比武。贏了有獎金，名聲也會上升。</div>' : ''}
+      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : G.duelResults[State.month()] === 'draw' ? '平手' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${Arena.lv(State.month())}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}${UI.duelTier()}`}</div>${Cycle.n() === 1 && !Object.keys(G.duelResults).length ? '\n      <div class="duel203">每個月會有人上門踢館，經營系比料理，戰鬥系比武。贏了有獎金，名聲也會上升。</div>' : ''}
       ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
     </div>`;
   },
@@ -537,12 +548,13 @@ const UI = {
       <button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
   },
   restock(n) {
-    const { plan, cost } = State.restockPlan(n);
-    if (!cost) { UI.toast('食材已經足夠了'); return; }
+    const { plan, cost, skip } = State.restockPlan(n);
+    const no = skip.length ? `「${skip.map((x) => RECIPE[x.rid].name).join('」「')}」缺的材料今天買不到，先不補。` : '';
+    if (!cost) { UI.toast(no || '食材已經足夠了', no ? 'bad' : undefined); return; }
     if (G.money < cost) { UI.toast(`銀兩不足（需要 ${U.n(cost)} 文）`, 'bad'); return; }
     for (const k in plan) State.buy(k, plan[k]);
     Act180.done('in_goods');
-    UI.toast(`備料完成，花費 ${U.n(cost)} 文`, 'good');
+    UI.toast(`備料完成，花費 ${U.n(cost)} 文${no ? `。${no}` : ''}`, 'good');
     UI.renderTop(); UI.renderTabBody(); UI.renderFeedPrep();
   },
   buyScroll(rid, price) {
@@ -957,9 +969,7 @@ const UI = {
     Act180.say('in_total', 1, 1.2);   // v209：上完門板，算盤撥幾下、把錢倒進櫃子
     const total = s.revenue + s.tips + s.lodging + s.lodgeTips + (s.eventMoney || 0) - (s.oopsLoss147 || 0);   // v149：扣掉夥計搞砸賠的錢
     // v161（作者 2026-12-20）：沒吃到就走的客人（Sim.lostRev 記的）也算進星等分布、平均評價和評語，評語才公正；名聲照原本算，不受影響
-    const LR = s.lostRev || [], st = s.stars.slice();
-    for (const r of LR) st[r.stars] = (st[r.stars] || 0) + 1;
-    const allN = s.served + LR.length, avg = allN ? st.reduce((a, n, i) => a + n * i, 0) / allN : 0;
+    const LR = s.lostRev || [], { st, n: allN, avg } = State.dayStars(s);
     const stars = [5, 4, 3, 2, 1].map(n => `<div class="srow"><span>${'★'.repeat(n)}</span>${UI.bar(st[n], Math.max(1, allN), 'gold')}<b>${st[n]}</b></div>`).join('');
     const top = Object.entries(s.dishCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => `<span class="topdish">${iconImg(id, 20)}${RECIPE[id].name}×${n}</span>`).join('');
     const nLow = !LR.length ? 0 : s.reviews.length ? U.clamp(Math.round(3 * LR.length / Math.max(1, allN)), 1, 2) : Math.min(3, LR.length);
@@ -987,7 +997,7 @@ const UI = {
         <div><small>住宿</small><b>${(s.lodging + s.lodgeTips).toLocaleString()}</b><small>文（入住 ${s.lodgeIn} 組）</small></div>
         <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
       </div>
-      <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${allN ? avg.toFixed(1) : '-'} ★</div>
+      <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${allN ? avg.toFixed(s.banquet ? 2 : 1) : '-'} ★</div>
       ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${UI.nb([['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`))}${s.word162 ? '<br>沒吃到就走的客人會在街上說閒話，明天上門的客人會少一些。' : ''}</div>` : ''}
       <h3 class="sum161-h">店裡</h3><div class="sum-lodge sum161-rows">${shop}</div>
       <h3 class="sum161-h">客人評價</h3>

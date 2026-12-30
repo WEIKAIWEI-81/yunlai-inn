@@ -1000,14 +1000,20 @@ const OUTING_TALK = {
 
 // 夜間外出事件：ctx 由 State.outingCtx() 提供，fn 回傳結果文字
 const NIGHT_EVENTS = [
-  { id: 'rockfall', spots: ['quarry'], weight: 2, make: (x) => ({
+  { id: 'rockfall', spots: ['quarry'], weight: 2, make: (x) => { const P = x.run.party, st = (id) => (G.companions[id] && G.companions[id].attr.str) || 0;
+    const big = P.slice().sort((a, b) => st(b) - st(a))[0], who = State.name(big);   // 去頂的是隊伍裡體魄最高的那一位
+    return {
     title: '落石', text: '你們正在搬石頭的時候，頭頂上轟的一聲，一塊大石朝你們滾了下來！',
     choices: [
-      { text: `讓${x.name}頂住它`, req: () => x.attr('str') >= 25, reqText: '需要體魄 ≥ 250',
-        fn: () => { x.stone(6); x.aff(3); return `${x.name}大喝一聲，用肩膀迎上去，硬生生把大石頂住了。低頭一看，這還是一塊上好的石料，就順手扛走了！（石材 +6，好感 +3）`; } },
+      { text: big === 'player' ? '自己上前頂住它' : `讓${who}頂住它`, req: () => x.attr('str') >= 25, reqText: '需要體魄 ≥ 250',
+        fn: () => { x.stone(6); if (big !== 'player') x.affTo(big, 3); const me = big === 'player' ? '你' : who;
+          const how = big === 'miao' ? `${me}兩隻手往地上一拍，石縫裡鑽出十幾條粗藤，把大石纏在半空中，慢慢放了下來。`
+            : ['lian', 'mo', 'tiangu', 'hongxiao', 'ruyan', 'xiaoqi', 'baizhi'].includes(big) ? `${me}搶過撬石頭的長木槓，往石頭底下一塞、用力一壓。大石歪了歪，擦著你們滾進旁邊的土溝裡。`
+              : `${me}大喝一聲，用肩膀迎上去，硬生生把大石頂住了。`;
+          return `${how}低頭一看，這還是一塊上好的石料，你們就順手搬走了！（石材 +6${big === 'player' ? '' : '，好感 +3'}）`; } },
       { text: '快閃開！', fn: () => { if (x.attr('speed') >= 25) return '你們趕緊往旁邊一滾，大石從鞋跟後面擦過去，轟隆隆地滾遠了。好險！'; x.stamina(-15); return `你們連滾帶爬地躲開，${x.name}的手臂還是被碎石擦掉了一塊皮。（體力 -15）`; } },
       { text: `「這裡交給${x.name}了！」（自己先跑）`, req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(-4); if (x.attr('speed') >= 25) return `你拔腿就跑。${x.name}翻身躲開大石，拍著滿身的土追了上來：「……這筆帳，先記著了。」（好感 -4）`; x.stamina(-15); return `你拔腿就跑。${x.name}來不及躲，被碎石擦傷了。接下來這一路上，你問了三句話，對方一句也沒有回。（體力 -15，好感 -4）`; } },
-    ] }) },
+    ] }; } },
   { id: 'mason', spots: ['quarry'], weight: 1.5, make: (x) => ({
     title: '月下石匠', text: '一位白髮石匠正就著一盞燈籠的光雕刻石獅，看見你們來了，就舉起鑿子跟你們招了招手。',
     choices: [

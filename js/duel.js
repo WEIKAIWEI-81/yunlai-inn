@@ -316,12 +316,13 @@ const Duel = {
     const ids = State.joined().filter(id => State.available(id));
     return ids.sort((a, b) => G.companions[b].attr.cook - G.companions[a].attr.cook);
   },
+  cookOf(chef, kit) { return State.effAttr(chef, 'cook').cook + (kit === 'tonic' ? 12 : 0); },   // 30m：含等級、技能、專屬道具與廚具
+  needOf(rid) { const r = RECIPE[rid]; return 18 + (r.diff || r.tier) * 12; },   // 這道菜要的手藝（v13 看難易度）：難度一 30、難度五 78
   // o：這道菜在陣容裡的狀況 { i 第幾道, kit 臨場道具, tired 同一位廚師連做, dupCat 種類重複, three 一桌三味, noFeat 三道都沒用主題食材, blind 不算副審（不知道偏好時的估分） }
   score(rid, chef, dm = this.dm, o = {}) {
     const r = RECIPE[rid], rec = G.recipes[rid] || { mastery: 0 }, c = G.companions[chef];
     const tb = State.toolBonus();
-    const cook = State.effAttr(chef, 'cook').cook + (o.kit === 'tonic' ? 12 : 0);   // 30m：含等級、技能、專屬道具與廚具
-    const need = 18 + (r.diff || r.tier) * 12;   // 這道菜要的手藝（v13 看難易度）：難度一 30、難度五 78
+    const cook = this.cookOf(chef, o.kit), need = this.needOf(rid);
     const P = [];
     P.push(['品級', r.tier * 14]);
     const ms = Math.round(rec.mastery * DUEL_MASTERY.k); if (ms) P.push(['熟練', ms]);

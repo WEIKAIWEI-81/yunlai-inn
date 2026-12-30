@@ -4631,6 +4631,17 @@ const MSKI49 = {
     裂鏡千刃: ['m_shard', 0, 'shade'], 熔礦重擊: ['m_zombiefist', 0, 'ember'], 冥火奔踏: ['m_hoof', 0, 'ghost'], 寒冰重拳: ['m_jadefist', 0, 'ice'],
     齒藤纏絞: ['m_vine', 0, 'brass'], 墜星咒: ['m_starfall', 0, 'star'], 狼煙焚野: ['m_fireplume', 0, 'ember'], 霞火吐息: ['m_dragonbreath', 0, 'ember'],
     珊瑚棘刺: ['m_sandthorn', 0, 'blood'], 撲影撕咬: ['m_bite', 0, 'shade'], 仰天長嚎: ['m_roar'], 一劍問心: ['m_onesword', 0, 'moon'],
+    // —— 比武的對手（MSK42.HUMAN） ——
+    醉拳連打: ['m_zombiefist', 0, 'ember'], 酒葫蘆橫掃: ['wave', 0, 'ember'], 一刀斷雪: ['m_onesword', 0, 'ice'], 酒葫蘆砸腳: ['m_slam'],
+    火鍋杓重敲: ['hammer', 0, 'ember'], 紅油四濺: ['m_burstfire', 0, 'ember'], 大扇一拍: ['m_fireplume', 0, 'ember'],
+    大錘落砧: ['hammer', 0, 'ember'], 火星四濺: ['m_burstfire', 0, 'ember'], 風箱猛撞: ['m_rush'],
+    九節鞭直刺: ['chain', 0, 'ember'], 火鞭橫掃: ['m_firetail', 0, 'ember'], 燒火棍直戳: ['m_spear', 0, 'ember'],
+    船槳重劈: ['m_oar', 0, 'deep'], 船槳橫掃: ['wave', 0, 'deep'], 鐵錨砸地: ['anchor', 0, 'deep'], 凌空一踢: ['m_carpleap', 0, 'deep'],
+    月下一掌: ['m_jadefist', 0, 'moon'], 狐尾橫掃: ['m_firetail', 0, 'moon'], 月影一掌: ['m_jadefist', 0, 'shade'],
+    蝶翅急刺: ['m_wing', 0, 'moon'], 鱗粉漫天: ['sparkle', 0, 'moon'], 蝶影急刺: ['m_wing', 0, 'shade'],
+    彎刀急斬: ['saber'], 流沙捲地: ['m_sandwhirl'], 幻身一斬: ['m_shadowblade', 0, 'shade'],
+    血手一抓: ['m_rotclaw', 0, 'blood'], 剔骨刀橫掃: ['m_cleave', 0, 'blood'], 鼓槌重敲: ['drum', 0, 'blood'], 噬氣一指: ['m_voidfinger', 0, 'shade'],
+    全力一擊: ['m_slam'], 快攻: ['saber'],
     // —— 表上沒有的妖物用的通用招式名 ——
     重擊: ['m_slam'], 猛擊: ['m_lavafist'], 浪潮: ['wave'], 橫掃: ['m_liztail'], 甩尾: ['m_liztail'], 吐息: ['m_breath'], 撕咬: ['m_bite'], 利爪: ['m_claw'],
     穿刺: ['m_sting'], 噴吐: ['m_breath'], 妖術: ['orb'], 劈砍: ['saber'], 啄擊: ['m_beak'], 衝撞: ['m_rush'], 纏繞: ['m_vine'],

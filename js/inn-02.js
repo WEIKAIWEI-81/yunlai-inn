@@ -402,27 +402,7 @@ if (typeof Arena !== 'undefined') {
   }, Arena);
 }
 
-// ---------- 介面：準備畫面「本月踢館」那一行 ----------
-if (typeof window !== 'undefined') Boot.onLoad(() => {
-  if (typeof UI === 'undefined' || !UI.renderPrep) return;
-  const rp0 = Layers.below('UI.renderPrep', 'v31duel', UI);
-  Layers.add('UI.renderPrep', 'v31duel', function () {
-    const out = rp0.apply(this, arguments);
-    try {
-      const m = State.month();
-      if (m <= 11 && !G.duelResults[m] && typeof document !== 'undefined') {
-        const row = [...document.querySelectorAll('#feed .prep-info > div')].find(d => /本月踢館：/.test(d.textContent));
-        if (row) {
-          // 比武對手的等級以實際上場的為準
-          if (typeof Arena !== 'undefined' && Arena.is(m)) row.innerHTML = row.innerHTML.replace(/對手 Lv \d+/, `對手 Lv ${Arena.lv(m)}`);
-          const t = Duel31.tier(m);
-          if (t) row.insertAdjacentHTML('beforeend', ` <small class="${t === 'high' ? 'red' : 'g'}">${t === 'high' ? '強敵・獎勵多' : '弱敵・獎勵少'}</small>`);
-        }
-      }
-    } catch (e) { Dbg.err(e); }
-    return out;
-  }, UI);
-});
+// 準備畫面「本月踢館」那一行的等級和強弱寫在 ui.js 的 UI.renderFeedPrep、UI.duelTier
 
 ;
 // ===== [v32life.js] 夥伴作息、夜晚位置與動作資料 =====

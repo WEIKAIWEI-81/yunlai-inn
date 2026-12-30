@@ -1401,13 +1401,27 @@ const MSK42 = {
   WIDE: { slam: 1, wave: 1, sweep: 1, tail: 1, breath: 1 },
   FALL: { slam: '重擊', wave: '浪潮', sweep: '橫掃', tail: '甩尾', breath: '吐息', bite: '撕咬', claw: '利爪', sting: '穿刺', spit: '噴吐', spell: '妖術', slash: '劈砍', peck: '啄擊', rush: '衝撞', vine: '纏繞', sword: '劍擊', beam: '光束' },
 
+  // 比武的對手（照名字）：[單打的一招, 掃到所有人的一招]；隊員只用第一招。傷害和範圍跟原本套用的一樣，只是名字換成人會用的
+  HUMAN: {
+    醉武公: [['醉拳連打', 0], ['酒葫蘆橫掃', 1]], 厲寒衣: [['一刀斷雪', 0]], 小葫蘆: [['酒葫蘆砸腳', 0]],
+    辣妹子: [['火鍋杓重敲', 0], ['紅油四濺', 1]], 麻三椒: [['大扇一拍', 0]],
+    石燧: [['大錘落砧', 0], ['火星四濺', 1]], 石星兒: [['風箱猛撞', 0]],
+    祝離: [['九節鞭直刺', 0], ['火鞭橫掃', 1]], 岑竹: [['燒火棍直戳', 0]],
+    海老大: [['船槳重劈', 0], ['船槳橫掃', 1]], 鐵錨: [['鐵錨砸地', 0]], 海燕: [['凌空一踢', 0]],
+    月下狐娘: [['月下一掌', 0], ['狐尾橫掃', 1]], 月影: [['月影一掌', 0]],
+    翩翩: [['蝶翅急刺', 0], ['鱗粉漫天', 1]], 蝶影: [['蝶影急刺', 0]],
+    康伏延: [['彎刀急斬', 0], ['流沙捲地', 1]], 幻身: [['幻身一斬', 0]],
+    血手廚魔: [['血手一抓', 0], ['剔骨刀橫掃', 1]], 血鼓使: [['鼓槌重敲', 0]], 噬氣使: [['噬氣一指', 0]],
+  },
+
   // 這隻妖物的招式：[{ name, aoe }]（殘影用本尊的招）
   of(x) {
     if (!x || !x.id) return null;
     const d = typeof ENEMIES !== 'undefined' ? ENEMIES[x.id] : null;
     if (!d) return null;   // 比武的對手（人）沒有妖物招式
     const id = d.echo || x.id;
-    let t = MSK42.T[id];
+    let t = MSK42.T[id] || (d.arena ? MSK42.HUMAN[String(d.name || '').replace(/・?[甲乙丙]$/, '')] : null);
+    if (!t && d.arena) t = d.boss ? [['全力一擊', 0], ['橫掃', 1]] : [['快攻', 0]];
     if (!t) {
       const M = typeof MFX39 !== 'undefined' ? MFX39 : null;
       const f = M ? (M.form && M.form[d.spr]) || ((M.tagOrder || []).map(k => (d.tags || []).includes(k) ? M.tag[k] : null).find(Boolean)) || 'claw' : 'claw';

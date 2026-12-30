@@ -281,7 +281,7 @@ if (typeof LODGER_LINES !== 'undefined') {
     wanderer: ['我在江湖上走了十年，在哪裡吃過好飯、在哪裡睡過好覺，全都記得。', '我把刀放在枕頭邊，你別多心，只是習慣了。'],
     taoist: ['貧道下山是來歷練的。結果一路走來，只弄清楚了哪一家的包子好吃。', '這間房朝東，天一亮就有太陽照進來，貧道打坐正好。'],
     merchant: ['我打了一整天的算盤，手指頭還在抖。今天晚上誰都不准跟我提帳。', '這一路上住過的客棧，我都記在帳本上。你們這間，我畫了一個圈，下次還要來。'],
-    lady: ['我們家的廚子做菜很講究，可是吃起來沒有你們的香。', '我本來帶了丫鬟出門的。她暈船，吐得站不起來，只好留在渡口休息了。'],
+    lady: ['我們家的廚子做菜很講究，可是吃起來沒有你們的香。', '我本來帶了丫鬟出門的。她暈船，吐得站不起來，只好留在渡口休息了。', '我第一次自己鋪床，鋪了三次，被角還是歪的。', '剛才夥計問我要不要加辣，我說好。……我以後不會再說好了。', '你們大堂好熱鬧。在家裡吃飯，連筷子碰到碗都會被說。'],
     official: ['出了衙門，就不要一直叫我大人了，叫一聲客官就好。', '本官最怕吃飯吃到一半，有人跑來遞狀子。'],
     critic: ['我給館子打分數，從來沒有給過滿分。今天嘛……先不說。', '菜好不好，要看第二口。你們有幾道菜，第二口比第一口還好吃。'],
     immortal: ['小友，你們客棧的屋樑上住著一窩燕子，已經三年沒有搬家了。', '原來人間的被子曬過太陽，是這個味道啊，真好聞。'],
@@ -346,6 +346,7 @@ const LODGER_WHO198 = [[/帳房/, 'mo'], [/擦桌子的大漢/, 'shan'], [/門�
 if (typeof State !== 'undefined') State.lodgerLines = function (l) {
   let L = (typeof LODGER_LINES !== 'undefined' && (LODGER_LINES[l.type] || LODGER_LINES.traveler)) || null;
   if (L) L = L.filter((t) => LODGER_WHO198.every(([re, id]) => !re.test(t) || !!(G.companions && G.companions[id])));
+  if (L && (l.events || []).includes('runaway')) L = L.filter((t) => !/一門親事|偷偷跑出來/.test(t));   // 逃婚的事已經跟掌櫃說開了，就不再從頭講一次
   return L ? Guest104.fit(L, l.look, LODGER_LINES.traveler) : null;
 };
 

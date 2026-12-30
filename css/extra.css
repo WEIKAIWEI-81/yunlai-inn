@@ -293,6 +293,7 @@ body.ops-m #stage-wrap > #feed:not(.open) :is(.feed-log, .prep-info) > * img { h
 .dk-w { background: #c83a2a; color: #fff; }
 .dk-sig { background: #e8b828; color: #3a2a10; }
 .dk-weak { background: #9aa0a8; color: #fff; }
+.dk-short { font-style: normal; font-size: 11px; margin-left: 4px; padding: 0 4px; border-radius: 3px; background: #a8432f; color: #fff; white-space: nowrap; }
 .dk-kit { background: #5a9a7a; color: #fff; }
 .duel-dish .ds.raw b { color: #c83a2a; }
 .duel-dish .ds.ripe b { color: #2a8a4a; }

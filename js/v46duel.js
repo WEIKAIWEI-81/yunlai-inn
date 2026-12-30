@@ -110,6 +110,9 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
     }
     return out.length ? `<div class="r170-row${mini ? ' mini' : ''}">${out.join('')}</div>` : '';
   },
+  // 這道菜交給這個人，手藝夠不夠（不夠會倒扣，選菜和選人的畫面掛一塊「手藝不足」的小牌子）
+  short(rid, chef, kit) { return !!rid && !!chef && this.cookOf(chef, kit) < this.needOf(rid); },
+  shortTag(rid, chef, kit) { return this.short(rid, chef, kit) ? '<em class="dk-short">手藝不足</em>' : ''; },
   sheet: null,            // 開著的選單 { i 第幾道, kind 'dish'|'chef'|'kit', cat 種類篩選 }
   kitLeft(k, i) { return this.kitN(k) - this.slots.filter((x, j) => j !== i && x.kit === k).length; },
   courseHead(i) {
@@ -128,7 +131,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
         <div class="dp46-ch">${this.courseHead(i)}${oppTag}</div>
         <div class="dp46-cells">
           <button class="dp46-cell dish ${r ? 'set' : ''}" data-act="dp46" data-k="open" data-v="dish" data-i="${i}"><small>菜</small>${r ? `<span class="dp46-v">${iconImg(s.rid, 28)}<b>${r.name}</b></span><span class="dp46-sub"><span class="tier">${'★'.repeat(r.tier)}</span><span class="chip ${hit ? 'hit' : ''}">${r.cat}</span>${tb ? '<em class="s170 taboo">犯忌口</em>' : ''}${ft ? '<em class="s170 feat">🥇 主題食材</em>' : ''}</span>` : '<i>選一道菜</i>'}</button>
-          <button class="dp46-cell chef ${s.chef ? 'set' : ''}" data-act="dp46" data-k="open" data-v="chef" data-i="${i}"><small>掌勺</small>${s.chef ? `<span class="dp46-v"><img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>${r && State.specMatch(s.chef, s.rid) ? '<span class="chip hit">拿手</span>' : ''}</span>` : '<i>選廚師</i>'}</button>
+          <button class="dp46-cell chef ${s.chef ? 'set' : ''}" data-act="dp46" data-k="open" data-v="chef" data-i="${i}"><small>掌勺</small>${s.chef ? `<span class="dp46-v"><img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>${r && State.specMatch(s.chef, s.rid) ? '<span class="chip hit">拿手</span>' : ''}${this.shortTag(s.rid, s.chef, s.kit)}</span>` : '<i>選廚師</i>'}</button>
           <button class="dp46-cell kit ${K ? 'set' : ''}" data-act="dp46" data-k="open" data-v="kit" data-i="${i}"><small>道具</small>${K ? `<span class="dp46-v">${K.icon}<b>${K.name}</b></span>` : '<i>不用</i>'}</button>
         </div>
       </div>`;
@@ -170,13 +173,16 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
       const featChip = feat ? `<button class="fchip feat ${sh.feat ? 'on' : ''}" data-act="dp46" data-k="feat">🥇 ${U.esc(feat.name)}<small>${known.filter(hasF).length}</small></button>` : '';
       bar = `<div class="dp46-bar">${featChip}${[['', '全部', pool.length], ...cats.map(c => [c, c, pool.filter(id => RECIPE[id].cat === c).length])].map(([v, name, n]) => `<button class="fchip ${(sh.cat || '') === v ? 'on' : ''} ${v && v === want ? 'want' : ''}" data-act="dp46" data-k="cat" data-v="${v}">${name}<small>${n}</small></button>`).join('')}</div>`;
       const none = sh.feat ? `<p class="hint">${sh.cat ? '這個種類' : '學會的菜裡'}沒有用到${U.esc(feat.name)}的菜。</p>` : '<p class="hint">這個種類還沒有學會的菜。</p>';
+      // 已經選了掌勺的人就看那個人；還沒選就看店裡手藝最好的那一位做不做得來
+      const best = Math.max(0, ...this.chefs().map(c => this.cookOf(c, s.kit)));
+      const short = (id) => (s.chef ? this.short(id, s.chef, s.kit) : best < this.needOf(id)) ? '<em class="dk-short">手藝不足</em>' : '';
       list = `<div class="dp46-list dishes">${pool.filter(id => !sh.cat || RECIPE[id].cat === sh.cat).map(id => {
         const r = RECIPE[id], m = G.recipes[id].mastery, j = this.slots.findIndex(x => x.rid === id);
         const tb = this.isTaboo(id), ft = hasF(id);   // v170：犯忌口、用到主題食材的菜換底色、右上角蓋章
         const stamp = tb || ft ? `<span class="st170-box">${tb ? '<span class="st170 taboo">忌口</span>' : ''}${ft ? `<span class="st170 feat">🥇 ${U.esc(feat.name)}</span>` : ''}</span>` : '';
         return `<button class="duel-dish ${j === i ? 'cur' : ''}${ft ? ' feat170' : ''}${tb ? ' taboo170' : ''}" data-act="dp46" data-k="dish" data-v="${id}">
           ${stamp}${iconImg(id, 28)}
-          <div class="dn"><b>${r.name}</b> <span class="tier">${'★'.repeat(r.tier)}</span>${j >= 0 && j !== i ? at(j) : ''}<div>${r.tags.map(t => t === dm.taboo ? `<span class="tg170-no">${UI.tagChip(t)}</span>` : UI.tagChip(t, (dm.tags || []).includes(t))).join('')}${UI.cuChip(r.cuisine)}<span class="chip ${r.cat === want ? 'hit' : ''}">${r.cat}</span></div></div>
+          <div class="dn"><b>${r.name}</b> <span class="tier">${'★'.repeat(r.tier)}</span>${j >= 0 && j !== i ? at(j) : ''}${short(id)}<div>${r.tags.map(t => t === dm.taboo ? `<span class="tg170-no">${UI.tagChip(t)}</span>` : UI.tagChip(t, (dm.tags || []).includes(t))).join('')}${UI.cuChip(r.cuisine)}<span class="chip ${r.cat === want ? 'hit' : ''}">${r.cat}</span></div></div>
           <div class="ds ${m < DUEL_MASTERY.raw ? 'raw' : m >= 80 ? 'ripe' : ''}">熟練<br><b>${Math.floor(m)}</b></div>
         </button>`; }).join('') || none}</div>`;
     } else if (sh.kind === 'chef') {
@@ -185,7 +191,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
         const c = G.companions[id], sp = State.specOf(id), j = this.slots.findIndex(x => x.chef === id);
         return `<button class="chef-card ${j === i ? 'cur' : ''}" data-act="dp46" data-k="chef" data-v="${id}">
           <img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">
-          <div><b>${U.esc(State.name(id))}</b>${j >= 0 && j !== i ? at(j) : ''}${s.rid && State.specMatch(id, s.rid) ? '<em class="dk-sig">拿手</em>' : ''}<div class="sub">廚藝 <b>${Math.round(c.attr.cook * 10)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、') || '沒有'}</div></div>
+          <div><b>${U.esc(State.name(id))}</b>${j >= 0 && j !== i ? at(j) : ''}${s.rid && State.specMatch(id, s.rid) ? '<em class="dk-sig">拿手</em>' : ''}${this.shortTag(s.rid, id, s.kit)}<div class="sub">廚藝 <b>${Math.round(c.attr.cook * 10)}</b></div><div class="sub">拿手：${[...sp.cu, ...sp.cat].join('、') || '沒有'}</div></div>
         </button>`; }).join('')}</div>`;
     } else {
       title = '選臨場道具';

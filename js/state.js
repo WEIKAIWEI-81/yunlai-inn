@@ -829,8 +829,11 @@ const State = {
   // 一鍵備料：讓每道菜至少能做 n 份
   restockPlan(perDish) {
     const need = State.keepMap();   // v228：留給晚上的也要補足
+    const skip = [];   // 有一樣材料今天買不到、手上也不夠做一份的菜：整道不補，不然錢花了菜還是做不出來
     for (const rid of G.menu) {
       const r = RECIPE[rid];
+      const no = State.noBuy(rid);
+      if (no.length) { skip.push({ rid, no }); continue; }
       for (const k in r.ing) need[k] = (need[k] || 0) + r.ing[k] * perDish;
     }
     const plan = {};
@@ -839,7 +842,21 @@ const State = {
       const lack = need[k] - (G.stock[k] || 0);
       if (lack > 0 && G.market.prices[k] != null) { plan[k] = lack; cost += lack * G.market.prices[k]; }
     }
-    return { plan, cost };
+    return { plan, cost, skip };
+  },
+  // 這道菜今天做不出來，而且市集和行商都沒有賣的材料（夠做一份就不算）
+  noBuy(rid) {
+    const r = RECIPE[rid], m = G.market || {};
+    if (!r || State.servings(rid) > 0) return [];
+    return Object.keys(r.ing).filter((k) => (G.stock[k] || 0) < r.ing[k] && !(m.prices && m.prices[k] != null) && !(m.rare && m.rare[k] && m.rare[k].qty > 0));
+  },
+
+  // 一天的星等（沒吃到就走的客人也算，v161）：{ st 各星幾桌, n 一共幾桌, avg 平均 }
+  dayStars(s) {
+    const st = s.stars.slice(), LR = s.lostRev || [];
+    for (const r of LR) st[r.stars] = (st[r.stars] || 0) + 1;
+    const n = s.served + LR.length;
+    return { st, n, avg: n ? st.reduce((a, k, i) => a + k * i, 0) / n : 0 };
   },
 
   // —— 客房與住客 ——
@@ -1225,6 +1242,14 @@ const State = {
     l.tkDay = G.day;
     return l.tk;
   },
+  // 住客開口的那一句（v104：照外觀的男女挑話）。最近別人說過的先不說：記最近 30 句的開頭（G.lodgeSaid，舊存檔沒有就從空的開始）
+  lodgerSay(l) {
+    const L = (State.lodgerLines && State.lodgerLines(l)) || LODGER_LINES[l.type] || LODGER_LINES.traveler;
+    const S = G.lodgeSaid || (G.lodgeSaid = []), k = (t) => t.slice(0, 12), F = L.filter((t) => !S.includes(k(t)));
+    const t = U.pick(F.length ? F : L);
+    S.push(k(t)); if (S.length > 30) S.shift();
+    return t;
+  },
   // 回傳 { lines, event }；lines 給對話框，event 為需要選擇的事件
   lodgerTalk(l) {
     const sp = { name: l.name, look: l.look };
@@ -1239,7 +1264,6 @@ const State = {
     const kind = preOk ? pre : U.weighted(odds);
     const region = CUISINES[l.home].region;
     const lines = [];
-    const line0 = U.pick((State.lodgerLines && State.lodgerLines(l)) || LODGER_LINES[l.type] || LODGER_LINES.traveler);   // v104：照外觀的男女挑話
     if (kind === 'recipe') {
       let r = homeRecipes.length ? U.pick(homeRecipes) : null;
       if (!r) { const pool = RECIPES.filter(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q)); r = pool.length ? U.pick(pool) : null; }
@@ -1257,11 +1281,11 @@ const State = {
       done.push(def.id);
       const ev = def.make(x);
       ev.who = sp;
-      lines.push([sp, line0]);
+      lines.push([sp, State.lodgerSay(l)]);
       return { lines, event: ev };
     }
     if (kind === 'gift') {
-      lines.push([sp, line0]);
+      lines.push([sp, State.lodgerSay(l)]);
       const r = Math.random();
       if (r < 0.5) {
         const ingPool = [...new Set(RECIPES.filter(q => q.cuisine === l.home).flatMap(q => Object.keys(q.ing)).filter(k => !INGREDIENTS[k].rare))];
@@ -1303,7 +1327,7 @@ const State = {
     }
     // 閒聊
     x.sat(6);
-    lines.push([sp, line0]);
+    lines.push([sp, State.lodgerSay(l)]);
     if (l.home !== '家常') lines.push([sp, `我是${region}人。出門在外，我做夢都在吃家鄉菜。`]);
     lines.push(['narr', `${l.name}的心情好多了。（住客滿意度提升）`]);
     return { lines, event: null };

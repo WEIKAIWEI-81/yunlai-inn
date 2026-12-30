@@ -2179,6 +2179,12 @@ const Talk159 = {
     if (np) Talk159.last = np;
     return out;
   },
+  // 還沒認識的夥伴不出現在選項裡：選不了的選項，字裡又寫著還不知道名字的人（例如還沒遇到胡九娘），就不列出來。至少留一個
+  fit(choices) {
+    const no = (c) => c.req && !c.req() && Object.keys(COMPANIONS).some((id) => !Mask.known(id) && `${c.text}${c.reqText || ''}`.includes(COMPANIONS[id].name));
+    const L = choices.filter((c) => !no(c));
+    return L.length ? L : choices;
+  },
   quiet(lines) { try { if (Talk42.skip) Talk42.skip.add(lines); } catch (e) { Dbg.err(e, 'Talk159.quiet'); } return lines; },
   // o.sp：夜裡住客的事件，「他」找不到人時就是這位住客
   play(ev, done, o) {
@@ -2192,7 +2198,7 @@ const Talk159 = {
     const intro = Talk159.split(ev.text, head);
     if (!intro.length) intro.push([head, '……']);
     let picked = null;
-    const choices = (ev.choices || []).map(c => {
+    const choices = Talk159.fit(ev.choices || []).map(c => {
       const ok = !c.req || c.req();
       return { text: c.text, off: ok ? '' : (c.reqText || '條件不夠'), fn: () => { picked = c; return []; } };
     });
@@ -2599,7 +2605,7 @@ const Menu164 = {
   },
 };
 UI.onAct(['menu164', 'menu164add', 'menu164swap'], function (a, ds, el, next) {
-  if (a === 'menu164') { Menu164.swap = null; return Menu164.open(); }
+  if (a === 'menu164') { Menu164.swap = null; G.menu164seen = true; return Menu164.open(); }
   if (a === 'menu164add') return Menu164.add(ds.id);
   if (a === 'menu164swap') return Menu164.swapAt(+ds.i);
   return next();

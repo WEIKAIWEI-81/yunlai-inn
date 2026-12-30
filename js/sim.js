@@ -1158,9 +1158,13 @@ const Sim = {
   upN(L, fl) { let n = 0; for (const w of L) if (!w.late && !w.wake159 && (!fl || (w.floor === 2 ? 2 : 1) === fl)) n++; return n; },
   triggerEvent() {
     const ctx = this.eventCtx();
-    const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight]);
+    // 最近出過的事件比較不容易再出（v52、v230 這兩批自己有記，不用再記一次）
+    const own = (e) => e.v52 || e.v230;
+    const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight * (own(e) ? 1 : Explore.evRest('biz:' + e.id))]);
     if (!pool.length) return;
-    const def = U.weighted(pool), ev = def.make(ctx), tx = (t, who) => (def.v52 || def.v230 ? t : Gender.tx(t, who));   // v235：照主角的性別換稱呼（v52、v230 這兩批自己換過了）
+    const def = U.weighted(pool);
+    if (!own(def)) Explore.evMark('biz:' + def.id);
+    const ev = def.make(ctx), tx = (t, who) => (def.v52 || def.v230 ? t : Gender.tx(t, who));   // v235：照主角的性別換稱呼（v52、v230 這兩批自己換過了）
     this.event = Object.assign({}, ev, { title: tx(ev.title), text: tx(ev.text), choices: ev.choices.map((c) => Object.assign({}, c, { text: tx(c.text, 'player'), fn: () => tx(c.fn()) })) });
     this.paused = true;
     if (typeof UI !== 'undefined') UI.showBusinessEvent(this.event, (resultText, title) => {

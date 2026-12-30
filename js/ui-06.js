@@ -5540,10 +5540,10 @@ Play140.S.push(...PLAY140);
         Q(/一座半人高的鍛爐/, 'rest', 960, [C([['p:g4forge', 200, 124], ['tie', 222, 126, 'L'], ['player', 252, 130, 'L']])], [
           [/風箱是我自己做的/, [['jump', 'tie']], 'with'],
           [/照著圖打，一錘都不差/, [['face', 'tie', 'player'], ['item', 'tie', 'paper', 3]], 'with'],
-          [/爐火燒了七個晚上/, [S(['face', 'tie', 'L'], ['time', 1380], ['practice', 'tie', 'forge'], ['item', 'tie', 'blade', 1.6], W(0.7), ['quake', 0.3, 1], snd('splash', 0.7), ['emote', 'tie', '!', 1.6], ['droop', 'tie', 2.6])]],
+          [/爐火一直燒到半夜/, [S(['face', 'tie', 'L'], ['time', 1380], ['practice', 'tie', 'forge'], ['item', 'tie', 'blade', 1.6], W(0.7), ['quake', 0.3, 1], snd('splash', 0.7), ['emote', 'tie', '!', 1.6], ['droop', 'tie', 2.6])]],
           [/我爹當年也是/, [['droop', 'tie', 4]], 'with'],
           [/是我的錘不夠穩/, [['face', 'tie', 'player']], 'with'],
-          [/我在旁邊看了七個晚上/, [near('player', 'tie', 18, 0, 'L')], 'with'],
+          [/我在旁邊看了一整晚/, [near('player', 'tie', 18, 0, 'L')], 'with'],
         ]),
         Q(/你把那張圖紙拿到燈下/, 'f1', 1320, [C([['player', 134, 154, 'R'], ['p:g4lamp', 150, 160], ['tie', 168, 154, 'L']])], [
           [/你把那張圖紙拿到燈下/, [['item', 'player', 'paper', 8]]],

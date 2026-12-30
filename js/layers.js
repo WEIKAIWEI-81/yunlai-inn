@@ -495,7 +495,7 @@ const LAYER_ORDER = {
   'UI.renderDialog': ['v140play', 'v42talk', 'v42aff', 'v33music', 'v30lovers'],
   'UI.renderFeedPrep': ['v30final', 'v25cook', 'v25ops/refresh'],
   'UI.renderNight': ['v46bond', 'v107visit', 'v65barter', 'v42talk/check', 'v42night', 'v32anim', 'v25balance', 'v25saga', 'v25quests', 'v25party', 'v25ops/refresh', 'v25stats/clamp', 'rivals'],
-  'UI.renderPrep': ['v42talk/check', 'v31duel', 'v25ops/refresh', 'v25stats/clamp'],
+  'UI.renderPrep': ['v42talk/check', 'v25ops/refresh', 'v25stats/clamp'],
   'UI.renderTabBody': ['v44b', 'v42talk', 'v42night', 'honors'],
   'UI.renderTop': ['v66replay/vis', 'v43ui', 'v42top', 'v30final', 'v25balance', 'achieve', 'stage', 'heaven', 'bgm', 'v63slots'],
   'UI.showBusinessEvent': ['chronicle'],

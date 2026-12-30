@@ -193,7 +193,7 @@ const Journal = {
   // 包場
   if (typeof Banquet !== 'undefined') wrap(Banquet, 'settle', (rec, [sim]) => {
     const B = sim.stats.banquet;
-    if (B) Journal.add('🎎', `包場「${B.name}」${B.ok ? '圓滿成功' : '辦砸了'}：吃完 ${B.served}/${B.parties} 桌、平均 ${B.avg.toFixed(1)} 星，酬金 ${U.n(B.pay)} 文、名聲 ${B.rep >= 0 ? '+' : ''}${B.rep}`);
+    if (B) Journal.add('🎎', `包場「${B.name}」${B.ok ? '圓滿成功' : B.near ? '只差一點點' : '辦砸了'}：吃完 ${B.served}/${B.parties} 桌、平均 ${B.avg.toFixed(2)} 星，酬金 ${U.n(B.pay)} 文、名聲 ${B.rep ? `${B.rep > 0 ? '+' : ''}${B.rep}` : '不變'}`);
   });
   // 劇情解鎖
   if (typeof Story !== 'undefined') wrap(Story, 'unlockNotes', (out) => { for (const x of out || []) Journal.add('📜', x.text); });

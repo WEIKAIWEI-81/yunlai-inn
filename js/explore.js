@@ -260,11 +260,11 @@ const Explore = {
     }
     const evs = Explore.eventPool(f);
     if (r.area.town) {
-      if (evs.length && Math.random() < f.ev) { const e = U.weighted(evs.map(e => [e, e.def.weight || 1])); return Explore.event(e.def, e.id); }
+      if (evs.length && Math.random() < f.ev) { const e = Explore.evPick(evs); if (e) return Explore.event(e.def, e.id); }
       return Explore.render();
     }
     // 沒遇到妖物：一半機率遇到事件（原本的「戰鬥 42%／事件 30%／無事 28%」）
-    if (evs.length && Math.random() < 0.3 / 0.58) { const e = U.weighted(evs.map(e => [e, e.def.weight || 1])); return Explore.event(e.def, e.id); }
+    if (evs.length && Math.random() < 0.3 / 0.58) { const e = Explore.evPick(evs); if (e) return Explore.event(e.def, e.id); }
     Explore.render();
   },
 
@@ -444,6 +444,16 @@ const Explore = {
   heal(n) { const r = Explore.run; if (r.hp && typeof HP42 !== 'undefined') return Math.round(HP42.healSplit(r, n)); const before = r.pool; r.pool = Math.min(r.pool0, r.pool + n); return Math.round(r.pool - before); },
 
   // ---------- 事件 ----------
+  // 小事件隔一陣子才容易再遇到：十天內幾乎抽不到，一個月內比較少。記在 G.evDay（舊存檔沒有這一欄，就當作都沒遇過）；
+  //   外出的事件和營業中的事件（鍵名前面加 biz:）都用這個。支線要找的東西（hunt）不受影響
+  evRest(key) { const d = (G.evDay || {})[key], n = G.day - d; return !Number.isFinite(d) ? 1 : n < 10 ? 0.05 : n < 30 ? 0.35 : 1; },
+  evMark(key) { (G.evDay || (G.evDay = {}))[key] = G.day; },
+  // 從這一層的事件裡抽一件。全部都是十天內遇過的，多半這次就什麼事也沒有（回傳 null）
+  evPick(evs) {
+    const k = (e) => e.def.hunt ? 1 : Explore.evRest(e.id);
+    if (evs.every((e) => k(e) < 0.1) && Math.random() < 0.7) return null;
+    return U.weighted(evs.map((e) => [e, (e.def.weight || 1) * k(e)]));
+  },
   eventPool(f) {
     const x = Explore.ctx(), out = [];
     for (const id in EX_EVENTS) {
@@ -468,6 +478,7 @@ const Explore = {
     Explore.run.seen[id] = true;
     G.dungeon.seen = G.dungeon.seen || {};
     G.dungeon.seen[id] = true;
+    Explore.evMark(id);
     const ev = def.make(x);
     Explore.log(`✦ ${ev.title}：${ev.text}`, 'event');
     if (def.boss) {
@@ -492,7 +503,7 @@ const Explore = {
     const pt = sp && sp.look ? `<img class="ev-pt" src="${portraitURL(sp.look, 5)}" alt="">` : '';
     const gx = (t) => (typeof Gender !== 'undefined' ? Gender.tx(t, 'narr') : t);
     const wrap = (title, text, extra) => `<div class="ev-wrap">${pt}<div><h2>${gx(title)}</h2><p>${gx(text)}</p>${extra || ''}</div></div>`;
-    const choices = ev.choices.map(c => {
+    const choices = Talk159.fit(ev.choices).map(c => {
       const ok = !c.req || c.req();
       return { text: gx(c.text) + (ok ? '' : `<small>（${c.reqText}）</small>`), disabled: !ok, cls: ok ? '' : 'dim',
         fn: () => { const res = c.fn(); UI.renderTop(); Explore.render(); UI.modal(wrap(ev.title, res), [{ text: '繼續', cls: 'primary', fn: () => done(res) }], { noClose: true }); } };

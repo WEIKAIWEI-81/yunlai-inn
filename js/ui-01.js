@@ -483,7 +483,7 @@ const P33 = {
   syncSum() {
     if (typeof document === 'undefined') return;
     const el = document.querySelector('#modal .p33 .p33-sum');
-    if (el) el.textContent = P33.sumText();
+    if (el) el.innerHTML = P33.sumText();
   },
 };
 

@@ -255,7 +255,8 @@ const Game = {
     if (s.showSeen) G.stats.showSeen = (G.stats.showSeen || 0) + s.showSeen;   // v21：表演
     G.stats.lost += s.lost + s.turned;
     G.stats.outings = G.stats.outings || 0;
-    G.history.push({ day: G.day, income: total, rep: G.rep });
+    const ds = State.dayStars(s);
+    G.history.push({ day: G.day, income: total, rep: G.rep, avg: ds.n >= 3 ? Math.round(ds.avg * 100) / 100 : null });
     const sk0 = Fanfare.log.filter(x => x.day === G.day);   // v157：今天打烊前就在事件裡學會（已經跳過卡片）的招式
     const work = this.applyWork(s);
     let extra = '';
@@ -290,7 +291,7 @@ const Game = {
   restDay() {
     this.phase = 'evening';
     // 公休碰上踢館日：挑戰者改天再來
-    if (State.isDuelDay() && State.dom() < DAYS_PER_MONTH) G.duelDays[State.month()]++;
+    if (State.isDuelDay() && State.dom() < DAYS_PER_MONTH) { G.duelDays[State.month()]++; Banquet.dodge(State.month()); }
     for (const id of State.joined()) {
       if (!State.available(id)) continue;
       const c = G.companions[id];

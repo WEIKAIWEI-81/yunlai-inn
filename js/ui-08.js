@@ -297,7 +297,7 @@
     [/冒出了一個綠油油的小傢伙/, [['show', 'miao', { x: 270, y: 108 }], ['face', 'miao', 'L'], ['emote', 'miao', 'zz', 1.8], go('player', 226, 118, 'R'), ['emote', 'player', '!', 1.6]], 'with'],
     UNDER237(/睡得好飽/, [put([['player', 230, 118, 'R'], ['miao', 262, 112, 'L']])]),
     [/妳先把三百年的事說清楚/, [['emote', 'player', '汗', 1.8]]],
-    [/蘿蔔種子放哪裡了/, [go('miao', 206, 134, 'R', { run: true }), ['face', 'player', 'miao']], 'with'],
+    [/青菜種子放哪裡了/, [go('miao', 206, 134, 'R', { run: true }), ['face', 'player', 'miao']], 'with'],
     [/青苗加入了/, [['jump', 'miao'], ['emote', 'miao', '♪', 2]], 'with'],
   ], { alone: true, with: ['miao'] });
 
