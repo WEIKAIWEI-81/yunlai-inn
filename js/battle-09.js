@@ -187,7 +187,7 @@ const Res79 = {
       const r = Explore.run;
       if (r && r.arena && b && b.adds && g) {
         for (const a of b.adds) {
-          if (!(a.hp > 0) || !(a.psn65 || a.wk65)) continue;
+          if (!(a.hp > 0) || !(a.psn65 || a.wk65 || a.dot69 || a.mk105)) continue;
           const cx = Explore.addX(a), bx = Math.round(cx - 13), by = 166 - 36 - 6;
           try { Res65.draw(g, a, bx + 26 + 3, by - 2); } catch (e) { Dbg.err(e); }
         }
@@ -346,6 +346,7 @@ var ARENA_KO_ALL = true;
     r.down78 = true;
     b.hp = 0; b.charging = false; b.stun = false; b.weak = undefined;
     if (b.psn65) b.psn65 = null;
+    b.dot69 = null;
     E.emit('ko', {});
     const names = standing(b).map(a => a.name).join('、');
     E.log(`${b.name}撐不住，退到了擂台邊。${names}還站在場上，比武還沒結束！`, 'good');

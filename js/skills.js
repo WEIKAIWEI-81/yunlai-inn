@@ -191,13 +191,13 @@ const Skills = {
   rkOf(s) { return s.rk || (s.req ? 'story' : 'lv'); },
   learned(id) { return Skills.list(id).filter(s => Skills.ok(id, s)); },
   actives(id) { return Skills.learned(id).filter(s => s.kind === 'active'); },
-  // 2026-12-22 平衡：寫著 once 的回復招式（補血、藥膳）一場可以用 HEAL_TIMES 次，其他 once 招式照舊一次
+  // 2026-12-22 平衡：寫著 once 的回復招式（補血、藥膳）一場可以用 HEAL_TIMES 次（招式有寫 times 就照 times），其他 once 招式照舊一次
   HEAL_TIMES: 3,
   spend(b, id, s) {
     if (!s.once) return;
     const k = id + ':' + s.name, c = b.usedN || (b.usedN = {});
     c[k] = (c[k] || 0) + 1;
-    if ((s.type !== 'heal' && s.type !== 'regen') || c[k] >= Skills.HEAL_TIMES) b.used[k] = true;
+    if ((s.type !== 'heal' && s.type !== 'regen') || c[k] >= (s.times || Skills.HEAL_TIMES)) b.used[k] = true;
   },
   // 料理踢館：掌勺技能的評分加成
   duelCook(id, r) {
@@ -373,6 +373,16 @@ function autoPlan(id, b, r) {
       if (r.arena && s.duelMul) m *= s.duelMul;                       // v12：比武加成
       if (s.aoe) m *= (mir(b) ? 0 : 1) + 0.8 * live.filter(a => !mir(a)).length;   // v12：全體攻擊（v16：鏡壁擋下的不算）
       else if (live.length && G.tactic !== 'assault' ? mir(Explore.target(b)) : mir(b)) m *= 1.15;   // v16：鏡壁只能靠單體攻擊打破
+      const fx = s.sk69;   // 2026-12-30：招式的附加效果
+      if (fx) {
+        const x = live.length && G.tactic !== 'assault' ? Explore.target(b) : b;
+        if (fx.ramp) m *= 1 + fx.ramp.k * Math.min(fx.ramp.max, SK69.rampN(x, id, fx.ramp) + 1);
+        if (fx.dot) m += m * fx.dot.k * (SK69.dotBy(x, id) ? 1 : fx.dot.n || 3);
+        if (fx.mark) m += fx.mark.v * 4;
+        if (fx.critK) m *= 1 + (fx.critK - 1) * 0.5;
+        if (fx.grudge && b.hurt69 && b.hurt69[id]) m *= fx.grudge.mul;
+        if (fx.riposte && b.held69 && b.held69[id]) m *= fx.riposte.mul;
+      }
       if (s.pierce) m += 0.3;   // v16：無視防禦
       if (s.shatter && (live.length && G.tactic !== 'assault' ? mir(Explore.target(b)) : mir(b))) m += 1.2;   // v16：先射碎鏡壁
       if (r.arena && s.weakDuel) m += 0.5;

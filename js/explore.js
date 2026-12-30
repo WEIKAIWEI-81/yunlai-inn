@@ -767,11 +767,13 @@ const Explore = {
   },
   // 普通攻擊的力道：照這個人物攻、術法比較高的那一邊（2026-12-22：靠靈力的人普攻原本照武力算，還沒學會攻擊招式的時候幾乎打不動）
   hitAtk(id) { return Math.max(Explore.atk(id), Explore.mag(id)); },
+  // 這個人打出會心的機會：洞察加上全隊的加成
+  critP(id) { return (Explore.critRate ? Explore.critRate(id) : G.companions[id].attr.speed / 300) + (Explore.fx('crit') || 0); },   // v21：矯健
   // 真正出手。回傳 { crit, ko }（給節奏用）
   memberDo(id, plan) {
     const r = Explore.run, b = r.battle, name = State.name(id);
     const info = { crit: false };
-    let crit = Math.random() < (Explore.critRate ? Explore.critRate(id) : G.companions[id].attr.speed / 300) + (Explore.fx('crit') || 0);   // v21：矯健
+    let crit = Math.random() < Explore.critP(id);
     if (plan.kind === 'potion') {
       const p = POTIONS[plan.potion];
       G.potions[plan.potion]--;
@@ -861,7 +863,7 @@ const Explore = {
         const note = holy && b.mech === 'regen' && dmg != null && dmg >= 0 ? `，${b.name}的屍氣被壓住了` : '';
         const wn = wall.length ? `${wall.join('、')}身上的鏡壁把招式彈開了` : '';
         if (!parts.length) Explore.log(`${name}使出「${s.name}」，可是${wn}，這一招沒有打中任何人。`, 'dim');
-        else Explore.log(`${name}使出「${s.name}」！${adds.length ? `${wall.length ? '' : '所有敵人都被打中，'}${parts.join('、')}` : conv > 1 ? `劍氣全落在同一個敵人身上，造成 ${parts[0]}` : `造成 ${parts[0]}`} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}${wn ? `；${wn}` : ''}！`, 'skill');
+        else Explore.log(`${name}使出「${s.name}」！${adds.length ? `${wall.length ? '' : '所有敵人都被打中，'}${parts.join('、')}` : conv > 1 ? `${s.convTxt || '劍氣全落在同一個敵人身上'}，造成 ${parts[0]}` : `造成 ${parts[0]}`} 點傷害${crit ? '（會心！）' : ''}${note}${Explore.reflectNote(b)}${wn ? `；${wn}` : ''}！`, 'skill');
         if (typeof Res65 !== 'undefined' && parts.length) Res65.afterSkill(s, [...adds.filter((a) => a.hp > 0 && !wall.includes(a.name)), ...(dmg != null && dmg >= 0 && b.hp > 0 ? [b] : [])], id);   // v65：中毒、弱化
         for (const a of adds) if (a.hp <= 0) { Explore.addDown(a); info.ko = true; }
         if (b.hp <= 0) info.ko = true;
@@ -874,7 +876,7 @@ const Explore = {
         const dmg = Explore.hitAdd(tg, base * mul * (crit ? 1.6 : 1), crit, id, { broken: !!s.broken || !!s.pierce });
         let note = Explore.shatter(tg, s);
         if (s.stun && tg.hp > 0) {
-          if (Explore.stunImmune(tg) || (typeof Res65 !== 'undefined' && !Res65.stunOk(tg))) note = `，但${tg.name}沒被定住`;   // v65：抗定
+          if (Explore.stunImmune(tg) || (s.stunP && Math.random() >= s.stunP) || (typeof Res65 !== 'undefined' && !Res65.stunOk(tg))) note = `，但${tg.name}沒被定住`;   // v65：抗定
           else { tg.stun = true; if (Explore.stunWary(tg)) tg.stunImm = Infinity; note = `，${tg.name}${s.stunText || '被纏住了'}`; Explore.emit('stun', { add: true }); }
         }
         Explore.log(`${name}對${tg.name}使出「${s.name}」，造成 ${dmg} 點傷害${crit ? '（會心！）' : ''}${note}！`, 'skill');
@@ -886,12 +888,12 @@ const Explore = {
       const dmg = Explore.hitEnemy(base * mul * (crit ? 1.6 : 1), crit, id, { mag: s.type === 'mag', holy, broken: !!s.broken, pierce: !!s.pierce, sure: !!s.sure, qi: !!s.qi });   // v16：pierce 這一擊無視防禦（不會擊碎護甲）
       if (dmg < 0) { Explore.log(`${name}使出「${s.name}」，卻被${b.name}閃了過去！`, 'dim'); return info; }
       let note = (duel > 1 ? '（比武加成）' : '') + Explore.shatter(b, s);
-      if (s.weak && b.hp > 0 && !(s.weakDuel && r.arena)) { b.weak = Math.min(b.weak || 1, s.weak); note += `，看穿了${b.name}的招路（下一次出手的力道 -${Math.round((1 - s.weak) * 100)}%）`; }
+      if (s.weak && b.hp > 0 && !(s.weakDuel && r.arena)) { b.weak = Math.min(b.weak || 1, s.weak); note += `，${s.weakTxt ? s.weakTxt.replace('%s', b.name) : `看穿了${b.name}的招路`}（下一次出手的力道 -${Math.round((1 - s.weak) * 100)}%）`; }
       if (s.weakDuel && r.arena && b.hp > 0) { b.weak = s.weakDuel; note += `，鎖住了${b.name}的手腕（下一次出手的力道 -${Math.round((1 - s.weakDuel) * 100)}%）`; }
       if (s.stun) {
         b.stunTried = true;
         if (Explore.stunImmune(b)) note += Explore.winding(b) ? `，但${b.name}正全力蓄勢，定不住` : b.stunImm === 9999 ? `，但${b.name}已經定不住了` : `，但${b.name}剛掙脫過定身，還有防備`;   // v13：頭目被定住後，兩回合內定不住
-        else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (Explore.stunWary(b)) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
+        else if (b.boss ? Math.random() < (G.tactic === 'break' ? 0.8 : 0.5) * (s.bossStun || 1) * ((typeof MSK42 !== 'undefined' && MSK42.STUN) || 1) * (typeof Res65 !== 'undefined' ? Res65.stunK(b) : 1) : !(s.stunP && Math.random() >= s.stunP) && (typeof Res65 === 'undefined' || Res65.stunOk(b))) { b.stun = true; if (Explore.stunWary(b)) b.stunImm = Infinity; note = `，${b.name}${s.stunText || '被纏住了'}`; Explore.mon(b.id, 'stun'); Explore.emit('stun', {}); }   // v65：抗定
         else note = `，但${b.name}${s.stunFail || '掙脫了藤蔓'}`;
       }
       if (s.interrupt && b.boss && b.charging && b.hp > 0) {   // v44：打斷蓄力

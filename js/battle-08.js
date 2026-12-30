@@ -2475,6 +2475,7 @@ const Res65 = {
   tick(b, r) {
     if (!b) return false;
     for (const x of [b, ...(b.adds || [])]) {
+      SK69.dotTick(b, x);   // 2026-12-30：招式留下的燒傷、螫傷、流血
       const p = x.psn65;
       if (!p || !(x.hp > 0) || x.fled) { if (p && !(x.hp > 0)) x.psn65 = null; continue; }
       const n = Math.min(x.hp, p.n);
@@ -2487,7 +2488,7 @@ const Res65 = {
     }
     return b.hp <= 0;
   },
-  // 血條旁的小標記：綠色毒滴＝中毒，紫色箭頭＝弱化
+  // 血條旁的小標記：綠色毒滴＝中毒，紫色箭頭＝弱化，小火苗＝招式留下的燒傷、螫傷、流血（顏色看是哪一招），金色準星＝露出破綻
   draw(g, x, px, py) {
     if (!x || !(x.hp > 0)) return;
     let ox = px;
@@ -2500,6 +2501,18 @@ const Res65 = {
     if (x.wk65) {
       g.fillStyle = '#1a1010'; g.fillRect(ox, py - 1, 5, 6);
       g.fillStyle = '#b080f0'; g.fillRect(ox + 2, py, 1, 3); g.fillRect(ox + 1, py + 2, 3, 1); g.fillRect(ox + 2, py + 3, 1, 1);
+      ox += 7;
+    }
+    const D = x.dot69;
+    if (D) for (const id in D) {
+      g.fillStyle = '#1a1010'; g.fillRect(ox + 1, py - 2, 3, 1); g.fillRect(ox, py - 1, 5, 6);
+      g.fillStyle = D[id].c || '#ff9040'; g.fillRect(ox + 2, py - 1, 1, 2); g.fillRect(ox + 1, py + 1, 3, 3);
+      g.fillStyle = '#fff0b0'; g.fillRect(ox + 2, py + 2, 1, 2);
+      ox += 7;
+    }
+    if (x.mk105 && x.mk105.v) {
+      g.fillStyle = '#1a1010'; g.fillRect(ox, py - 1, 5, 5);
+      g.fillStyle = '#ffd860'; g.fillRect(ox + 2, py - 1, 1, 1); g.fillRect(ox + 2, py + 3, 1, 1); g.fillRect(ox, py + 1, 1, 1); g.fillRect(ox + 4, py + 1, 1, 1); g.fillRect(ox + 2, py + 1, 1, 1);
     }
   },
   // v84：抗性分三級（作者 2026-12-13）。圖鑑和戰鬥都只寫說法，不寫百分比
@@ -3485,7 +3498,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     Explore.cast(id, s, ['party']);
     if (s.type === 'regen') {
       const n = Math.max(1, Math.round(SK68.raw(id, s) * SK68.REGEN_K));
-      b.regen = { n, left: SK68.REGEN_TURNS, name: s.name };
+      b.regen = { n, pct: s.pct || 0, left: SK68.REGEN_TURNS, name: s.name };   // pct：再加生命上限的幾成（2026-12-30）
       Explore.emit('heal', { id });
       Explore.log(`${name}使出「${s.name}」，之後三回合大家會慢慢回復生命。`, 'good');
     } else if (s.type === 'qi') {
@@ -3570,7 +3583,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       b.regen.left--;
       const nm = b.regen.name;
       if (r.hp && typeof HP42 !== 'undefined') {
-        const got = HP42.healEach(r, b.regen.n);
+        const got = HP42.alive(r).map(t => ({ id: t, n: HP42.healOne(r, t, Math.round(b.regen.n + (r.hpMax[t] || 0) * (b.regen.pct || 0))) }));
         HP42.floats(got);
         if (got.some(x => x.n > 0)) Explore.log(`「${nm}」的藥力慢慢發散，${HP42.healText(got)}。`, 'good');
       } else {
@@ -3670,6 +3683,14 @@ if (typeof autoPlan === 'function') {
 //      sweet 隊友危急時有機會馬上補血｜tea 每回合回一點血和氣｜lamp 隊友倒下時有機會喚醒
 //  ・主動技能的新種類 type：critUp 全隊會心｜dodgeUp 全隊閃避｜rout 十面埋伏（削弱全體、打散蓄力）
 //    攻擊招的附加效果寫在 sk69：net 群體定身機率｜exec 斬殺｜hits 多段｜drain 傷害分給隊友｜clean 回血時解除異狀
+//  ・2026-12-30（作者：各人的倍率不要差太多，差別放在奇效上）sk69 再加這幾種，倍率和效果都寫在 battle-10 的 SK97.SET：
+//      ramp { k, max, txt }        打同一個敵人越來越重：每打中一次多 k，最多疊 max 次
+//      dot { k, n, on, tick, c }   打中以後 n 回合，每回合結束再扣那一下的 k 倍；頭目也有用，同一個人再打中就重新算
+//      mark { v, txt }             打出破綻，隊友打牠多 v，到自己下一次出手為止（跟兵器「看準」共用 mk105；比武不算裝備的效果，所以比武在這一段自己加、自己清）
+//      critK                       會心的時候再乘這個倍率（critEach：多段招每一段各自看會心；same：後面幾段也打同一個）
+//      grudge { mul, txt }         上一次出手以後挨過打，這一下乘 mul
+//      riposte { mul, txt }        自己的護體擋過頭目的攻擊，下一次使這招乘 mul
+//      dodge { amt, turns }        補血招用：之後幾回合全隊比較容易閃開
 //  ・開場的獸夾擲骰時，頭目戰重播（v66）要用種子亂數，重看時誰踩中才會和實際打的一樣
 //  （載入順序：排在 js/v68skill.js 後面）
 // ============================================================
@@ -3724,6 +3745,32 @@ const SK69 = {
   foes(b) { return b ? [b, ...(Explore.liveAdds ? Explore.liveAdds(b) : [])].filter(x => x && x.hp > 0) : []; },
   critOn(b) { return b ? (b.crit69 ? b.crit69.amt : 0) + (SK68.zenOn(b) ? b.zen.crit || 0 : 0) : 0; },   // 點睛＋醍醐灌頂（v194）
   dodgeOn(b) { return b && b.dodge69 && b.round <= b.dodge69.until ? b.dodge69.amt : 0; },
+  // 同一個敵人越打越重：記在敵人身上，每個人各算各的
+  rampN(x, id, c) { return Math.min(c.max, (x && x.ramp69 && x.ramp69[id]) || 0); },
+  rampUp(x, id, c) {
+    const o = x.ramp69 || (x.ramp69 = {}), n = o[id] = (o[id] || 0) + 1;
+    if (n === c.max && c.txt) (SK69.notes = SK69.notes || []).push([`${State.name(id)}${c.txt}`, 'good']);
+  },
+  // 打中以後接下來幾回合持續扣血（燒、螫、流血）：同一個人再打中就重新算，取比較重的那一下
+  dotBy(x, id) { const p = x && x.dot69 && x.dot69[id]; return p && p.left > 0 ? p : null; },
+  dotOn(x, id, dmg, c) {
+    const old = SK69.dotBy(x, id), n = Math.max(1, Math.round(dmg * c.k));
+    (x.dot69 = x.dot69 || {})[id] = { n: Math.max(n, old ? old.n : 0), left: c.n || 3, tick: c.tick, c: c.c };
+    return !old;
+  },
+  dotTick(b, x) {
+    const D = x && x.dot69; if (!D) return;
+    for (const id of Object.keys(D)) {
+      const p = D[id];
+      if (!(x.hp > 0) || x.fled) { delete D[id]; continue; }
+      const n = Math.min(x.hp, p.n);
+      x.hp -= n; p.left--;
+      if (x === b) Explore.floatEnemy('-' + n, p.c || '#ff9040'); else Res65.float(x, '-' + n, p.c || '#ff9040');
+      Explore.log(`${x.name}${p.tick || '還在流血'}，失去 ${n} 點生命。`, 'good');
+      if (p.left <= 0) delete D[id];
+      if (x !== b && x.hp <= 0) Explore.addDown(x);
+    }
+  },
 };
 
 // ---------- 一、技能資料 ----------
@@ -3764,7 +3811,7 @@ const SK69 = {
   add('qiushui', { name: '拋網', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 40, vfx: 'wave', sk69: { net: { p: 0.35, boss: 0.12, text: '被漁網纏住了' } }, desc: '攻擊 ×1.0，一張大網撒向所有敵人，被網住的敵人下回合無法行動（頭目很難網住）' });
   add('jinling', { name: '庖丁解牛', kind: 'active', type: 'atk', mul: 2.0, cost: 6, lv: 50, vfx: 'knife', sk69: { exec: { th: 0.3, mul: 2 } }, desc: '攻擊 ×2.0，順著筋骨下刀。敵人生命不到三成時，傷害再 ×2' });
   // v166（作者 2026-12-20）：旋袖改成「情焰舞」，火屬性單體攻擊，倍率看紅綃對主角的好感加情誼（倍率和說明在 battle-11 [v166heart]）；第二次羈絆事件（好感 60）學會，劍器舞改成 42 級學會（story-08 BOND76、LV76）
-  add('hongxiao', { name: '情焰舞', kind: 'active', type: 'atk', mul: 1.5, cost: 6, vfx: 'qingyan166r', desc: '紅袖燃起一紅一粉兩道火焰，打向一個敵人兩次' });
+  add('hongxiao', { name: '情焰舞', kind: 'active', type: 'atk', mul: 2.0, cost: 6, vfx: 'qingyan166r', desc: '紅袖燃起一紅一粉兩道火焰，打向一個敵人兩次' });
   add('aishan', { name: '烤全羊', lv: 45, fx69: { feast: 0.05 }, desc: '打倒一個敵人，就烤點肉分給大家。每打倒一個敵人，全隊回復一點生命' });
   add('xiaoqi', { name: '漫天花雨', kind: 'active', type: 'atk', mul: 2.8, sure: true, cost: 7, lv: 45, vfx: 'knife', sk69: { hits: 4 }, desc: '一口氣擲出四把飛刀，每把攻擊 ×0.7，隨機打向敵人，必定命中' });
   add('laohuai', { name: '放蜂', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 45, vfx: 'cloud', psn65: { k: 0.2 }, sk69: { net: { p: 0.15, boss: 0.04, text: '被蜂群叮得到處亂竄' } }, desc: '打開蜂箱放出一群蜜蜂，攻擊 ×1.0 打中所有敵人，被叮到的敵人會中毒，偶爾還會被叮得亂竄一回合' });
@@ -3854,27 +3901,37 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   }
 
   // 打中敵人：傷害加成，順便記下觸發的效果
-  const boost = (raw, id, x, b, o) => {
+  const boost = (raw, id, x, b, o, crit) => {
     if (!id || (o && o.counter)) return raw;
     const r = E.run;
     let m = 1;
     const rg = SK69.own(id, 'rage'); if (rg && SK69.hpOn(r) && SK69.ratio(r, id) < rg.th) m *= rg.mul;
     const bd = SK69.own(id, 'bossDmg'); if (bd && x === b && b.boss) m *= bd;
     if (b && b.broken && b.hot69) m *= b.hot69;
-    const pk = SK69.own(id, 'psnK'); if (pk && x.psn65 && x.psn65.left > 0) m *= pk;   // 狐火附骨：敵人身上有毒，燒得更旺
+    const pk = SK69.own(id, 'psnK'); if (pk && ((x.psn65 && x.psn65.left > 0) || SK69.dotBy(x, id))) m *= pk;   // 狐火附骨：敵人身上有毒、還黏著狐火，燒得更旺
     const q = SK69.q; if (q && q.exec && x.hpMax && x.hp / x.hpMax < q.exec.th) { m *= q.exec.mul; q.execHit = true; }
+    const sx = q && q.id === id ? q.sx : null;   // 這一招自己的附加效果
+    if (sx) {
+      if (sx.ramp) m *= 1 + sx.ramp.k * SK69.rampN(x, id, sx.ramp);
+      if (sx.critK && crit) m *= sx.critK;
+      if (sx.grudge && b.hurt69 && b.hurt69[id]) { m *= sx.grudge.mul; q.grudge = true; }
+      if (sx.riposte && b.held69 && b.held69[id]) { m *= sx.riposte.mul; q.riposte = true; }
+    }
+    if (r.arena && x.mk105 && x.mk105.v) m *= 1 + x.mk105.v;   // 比武時兵器那一層（v105gear）沒有開，招式打出的破綻在這裡加
     return raw * m;
   };
   const after = (dmg, id, x, o) => {
     const q = SK69.q;
-    if (!q || !id || id !== q.id || dmg <= 0 || (o && o.counter) || q.extra) return;
+    if (!q || !id || id !== q.id || dmg <= 0 || (o && o.counter)) return;
+    if (q.sx && q.sx.ramp) SK69.rampUp(x, id, q.sx.ramp);
+    if (q.extra) return;
     q.hits.push({ x, dmg });
   };
   const he0 = Layers.below('Explore.hitEnemy', 'v69fourth', E);
   Layers.add('Explore.hitEnemy', 'v69fourth', function (raw, crit, id, o) {
     const r = E.run, b = r && r.battle;
     if (!b) return he0.apply(this, arguments);
-    const a = Array.from(arguments); a[0] = boost(raw, id, b, b, o);
+    const a = Array.from(arguments); a[0] = boost(raw, id, b, b, o, crit);
     const dmg = he0.apply(this, a);
     after(dmg, id, b, o);
     return dmg;
@@ -3883,19 +3940,19 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   Layers.add('Explore.hitAdd', 'v69fourth', function (x, raw, crit, id, o) {
     const r = E.run, b = r && r.battle;
     if (!b) return ha0.apply(this, arguments);
-    const a = Array.from(arguments); a[1] = boost(raw, id, x, b, o);
+    const a = Array.from(arguments); a[1] = boost(raw, id, x, b, o, crit);
     const dmg = ha0.apply(this, a);
     after(dmg, id, x, o);
     return dmg;
   }, E);
 
   // 出手後追加的一擊（追擊、多段）
-  const extraHit = (id, x, raw, sure) => {
+  const extraHit = (id, x, raw, sure, crit) => {
     const r = E.run, b = r.battle, q = SK69.q;
     if (q) q.extra = true;
     try {
-      if (x === b) return E.hitEnemy(raw, false, id, { sure: !!sure });
-      const d = E.hitAdd(x, raw, false, id, {});
+      if (x === b) return E.hitEnemy(raw, !!crit, id, { sure: !!sure });
+      const d = E.hitAdd(x, raw, !!crit, id, {});
       if (x.hp <= 0) E.addDown(x);
       return d;
     } finally { if (q) q.extra = false; }
@@ -3913,13 +3970,14 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
       const per = (s.type === 'mag' ? E.mag(id) : E.atk(id)) * (s.mul / x69.hits), out = [];
       let rb = 0;   // 後面這幾把被震回來多少
       for (let k = 1; k < x69.hits; k++) {
-        const t = SK69.isDown(r, id) ? null : pickFoe(b); if (!t) break;   // v200：自己被震倒了，剩下的就丟不出去
-        const d = extraHit(id, t, per, s.sure);
+        const t = SK69.isDown(r, id) ? null : x69.same && hits[0].x.hp > 0 ? hits[0].x : pickFoe(b); if (!t) break;   // v200：自己被震倒了，剩下的就丟不出去
+        const cr = !!x69.critEach && Math.random() < E.critP(id);
+        const d = extraHit(id, t, per * (cr ? 1.6 : 1), s.sure, cr);
         if (t === b) rb += b.lastReflect || 0;
-        out.push(d < 0 ? `${t.name}閃開` : `${t.name} ${d}`);
+        out.push(d < 0 ? `${t.name}閃開` : `${t.name} ${d}${cr ? '（會心）' : ''}`);
         if (b.hp <= 0) break;
       }
-      if (out.length) E.log(`又有 ${out.length} 把飛刀射中：${out.join('、')}${rb ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${name}生命 -${rb}）` : ''}。`, 'skill');
+      if (out.length) E.log(`${x69.hitTxt || `又有 ${out.length} 把飛刀射中`}：${out.join('、')}${rb ? `，${(b.d.mechInfo && b.d.mechInfo.refl) || '被劍意反震'}（${name}生命 -${rb}）` : ''}。`, 'skill');
     }
     if (q.execHit) E.log(`${name}的刀順著筋骨切進要害，這一刀格外深！`, 'skill');
     // 群體定身機率（拋網、放蜂）
@@ -3945,7 +4003,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     if (x69.splash && hits.length) {
       const per = (s.type === 'mag' ? E.mag(id) : E.atk(id)) * (s.mul || 1) * x69.splash, out = [];
       for (const t of SK69.foes(b)) { if (hits.some(h => h.x === t)) continue; const d = extraHit(id, t, per, false); out.push(d < 0 ? `${t.name}閃開` : `${t.name} ${d}`); if (b.hp <= 0) break; }
-      if (out.length) E.log(`震波掃到旁邊：${out.join('、')}。`, 'skill');
+      if (out.length) E.log(`${x69.splashTxt || '震波掃到旁邊'}：${out.join('、')}。`, 'skill');
     }
     // v70：定不住頭目時讓牠下一招變弱（五雷定身符）
     if (x69.fallWeak && hits.some(h => h.x === b) && b.boss && !b.stun && b.hp > 0 && !(b.weak > 0 && b.weak <= x69.fallWeak)) {
@@ -3961,6 +4019,26 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
     if (x69.drain && hits.length) {
       const t = SK69.mostHurt(r), tot = hits.reduce((a, h) => a + h.dmg, 0);
       if (t && SK69.ratio(r, t) < 1) { const g = SK69.heal(r, t, tot * x69.drain); if (g > 0) E.log(`流回來的時光落在${State.name(t)}身上，生命 +${g}。`, 'good'); }
+    }
+    // 2026-12-30：打中以後持續扣血、打出破綻
+    if ((x69.dot || x69.mark) && hits.length) {
+      const per = new Map(), fresh = [];
+      for (const h of hits) per.set(h.x, (per.get(h.x) || 0) + h.dmg);
+      for (const [t, d] of per) {
+        if (!(t.hp > 0)) continue;
+        if (x69.dot && SK69.dotOn(t, id, d, x69.dot)) fresh.push(t.name);
+        if (x69.mark && !(t.mk105 && t.mk105.v > x69.mark.v)) {
+          t.mk105 = { v: x69.mark.v, by: id };
+          if (!t.mk69) { t.mk69 = true; E.log(`${t.name}${x69.mark.txt || '露出了破綻'}。`, 'good'); }
+        }
+      }
+      if (fresh.length && x69.dot.on) E.log(`${fresh.join('、')}${x69.dot.on}。`, 'good');
+    }
+    if (q.grudge) { b.hurt69[id] = false; if (x69.grudge.txt) E.log(`${name}${x69.grudge.txt}`, 'skill'); }
+    if (q.riposte) { b.held69[id] = false; if (x69.riposte.txt) E.log(`${name}${x69.riposte.txt}`, 'skill'); }
+    if (x69.dodge && s.type === 'heal') {
+      b.dodge69 = { amt: x69.dodge.amt, until: b.round + x69.dodge.turns - 1, name: s.name };
+      E.log('大家嘴裡甜甜的，腳步跟著輕快起來，比較容易閃開敵人的攻擊。', 'good');
     }
     // 招式附帶：解除異狀
     if (x69.clean) {
@@ -4029,11 +4107,12 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   const md0 = Layers.below('Explore.memberDo', 'v69fourth', E);
   Layers.add('Explore.memberDo', 'v69fourth', function (id, plan) {
     const s = plan && plan.kind === 'skill' ? plan.skill : null;
-    if (s && SK69.TYPES[s.type]) return doType(id, plan);
     const r = E.run, b = r && r.battle;
+    if (b && r.arena) for (const x of [b, ...(b.adds || [])]) if (x && x.mk105 && x.mk105.by === id) delete x.mk105;   // 自己打出的破綻，輪到自己再出手就沒有了
+    if (s && SK69.TYPES[s.type]) return doType(id, plan);
     if (!b || !plan || (plan.kind !== 'attack' && plan.kind !== 'skill')) return md0.apply(this, arguments);
     const keep = SK69.q;
-    SK69.q = { id, hits: [], exec: s && s.sk69 && s.sk69.exec ? s.sk69.exec : null };
+    SK69.q = { id, hits: [], exec: s && s.sk69 && s.sk69.exec ? s.sk69.exec : null, sx: (s && s.sk69) || null };
     let args = arguments;
     // 多段：第一把照一般招式打，剩下的出手完再丟
     if (s && s.sk69 && s.sk69.hits > 1) { const one = Object.assign({}, s, { mul: s.mul / s.sk69.hits }); args = [id, Object.assign({}, plan, { skill: one })]; }
@@ -4051,6 +4130,11 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   const snapHP = (r) => { const o = {}; if (SK69.hpOn(r)) for (const id of r.party) o[id] = r.hp[id]; return o; };
   const react = (r, b, foe, before) => {
     if (!b || r.over || !SK69.hpOn(r)) return;
+    // 2026-12-30：挨過打（grudge）、護體擋過頭目的攻擊（riposte）
+    for (const id of r.party) if (r.hp[id] < (before[id] || 0)) {
+      (b.hurt69 = b.hurt69 || {})[id] = true;
+      if (foe === b && b.guard) (b.held69 = b.held69 || {})[b.guard] = true;
+    }
     // 牛脾氣：被打中有機會反擊
     for (const id of SK69.who(r, 'counter')) {
       if (!(r.hp[id] < (before[id] || 0)) || !(foe && foe.hp > 0)) continue;
@@ -4184,7 +4268,7 @@ if (typeof Soul !== 'undefined' && Soul.scale) {
   // 倒下的人要不要喚回來、傀儡打壞的提示
   SK69.flush = function (r) {
     const b = r && r.battle;
-    if (SK69.notes && SK69.notes.length) { const n = SK69.notes; SK69.notes = []; if (b) for (const t of n) E.log(t, 'dim'); }
+    if (SK69.notes && SK69.notes.length) { const n = SK69.notes; SK69.notes = []; if (b) for (const t of n) E.log(Array.isArray(t) ? t[0] : t, Array.isArray(t) ? t[1] : 'dim'); }
     if (!r || !r.lamp69 || !r.lamp69.length) return;
     const q = r.lamp69; r.lamp69 = [];
     if (!b || r.over || b.lamp69 || !SK69.hpOn(r)) return;
@@ -4371,11 +4455,11 @@ const SK70 = {
   // —— 9. 少掌櫃 ——
   if (typeof PLAYER_SKILLS !== 'undefined') {
     const P = PLAYER_SKILLS;
-    set(P.p_fry, { wk65: true, desc: '把灶上的大火搬到陣前：術法 ×1.7，耗的真氣比別的招式少；被燒到的敵人會被弱化' });
+    set(P.p_fry, { wk65: true, desc: '把灶上的大火搬到陣前：術法 ×2.0，耗的真氣比別的招式少；被燒到的敵人會被弱化' });
     set(P.p_plaque, { plaque70: true, desc: '雲來子手札裡寫的待客之道：站櫃檯時口才 +40；全店經營經驗 +8%；少掌櫃站櫃檯的日子，每天多來幾組客人' });
     // v130：P.hammer 換成冶煉的「姜家鍛法」（battle-07 的 ALL_PSK），這裡原本的震波和說明拿掉
-    set(P.charm, { sk69: { fallWeak: 0.75 }, desc: '術法 ×1.25（對殭屍鬼魅再 ×1.4），並有機會定住敵人，讓敵人下回合無法行動；定不住頭目時，雷火也會讓牠下一次出手的力道 -25%' });
-    set(P.ps_hailao, { sk69: { qiBack: 0.08 }, desc: '一記破浪重拳打在要害上：攻擊 ×2.05，必定命中（對野獸再 ×1.35、精靈水妖再 ×1.2）；打中以後借著浪頭的力，回復一些真氣' });
+    set(P.charm, { sk69: { fallWeak: 0.75 }, desc: '術法 ×2.0（對殭屍鬼魅再 ×1.25），並有機會定住敵人，讓敵人下回合無法行動；定不住頭目時，雷火也會讓牠下一次出手的力道 -25%' });
+    set(P.ps_hailao, { sk69: { qiBack: 0.08 }, desc: '一記破浪重拳打在要害上：攻擊 ×2.1，必定命中（對野獸再 ×1.35、精靈水妖再 ×1.2）；打中以後借著浪頭的力，回復一些真氣' });
   }
   // 技能圖示：fx70 的被動算「戰鬥」
   if (typeof SKI47 !== 'undefined' && SKI47.cats) {
@@ -5367,22 +5451,22 @@ const DESC75 = {
   // —— 少掌櫃：主動 ——
   'player|野炊': ['就地架鍋煮一大鍋熱湯', '回復全場隊友生命，廚藝越高回得越多，每場限用三次'],
   'player|鐵鍋護身': ['舉起大鐵鍋擋在身前', '敵人蓄力時自動施放，受到的傷害 -30%（堅守時 -35%），有時還能趁勢反擊'],   // v101
-  'player|蘇嵐劍訣': ['蘇嵐自己琢磨出來的一招', '單體物理攻擊 ×1.85，必定命中、必定會心'],
-  'player|五雷定身符': ['貼一道符引下五道雷', '單體術法攻擊 ×1.25，對殭屍、鬼魅再 ×1.4，有機會讓敵人下回合無法行動；定不住頭目時，頭目下一次出手的力道 -25%'],
+  'player|蘇嵐劍訣': ['蘇嵐自己琢磨出來的一招', '單體物理攻擊 ×2.0，必定命中、必定會心'],
+  'player|五雷定身符': ['貼一道符引下五道雷', '單體術法攻擊 ×2.0，對殭屍、鬼魅再 ×1.25，有機會讓敵人下回合無法行動；定不住頭目時，頭目下一次出手的力道 -25%'],
   'player|開山破甲錘': ['掄起大錘用力砸下去', '單體物理攻擊 ×1.75，擊碎敵人的防禦，震波還會打到旁邊的敵人，對岩石再 ×1.35、對機關再 ×1.15'],
-  'player|血煞魔焰掌': ['掌心帶著紅麴烈焰', '單體物理攻擊 ×2.35，擊碎敵人的防禦，比武時再 ×1.25'],
-  'player|劍氣縱橫': ['劍無歸親傳的劍氣', '群體物理攻擊 ×1.65，只剩一個敵人時 ×2.25，必定命中，不會被反震'],
-  'player|駝鈴烈火炒': ['把滾燙的熱油連著大火潑向敵人', '群體術法攻擊 ×1.55，只剩一個敵人時 ×2.3'],
+  'player|血煞魔焰掌': ['掌心帶著紅麴烈焰', '單體物理攻擊 ×2.2，擊碎敵人的防禦，比武時再 ×1.25'],
+  'player|劍氣縱橫': ['劍無歸親傳的劍氣', '群體物理攻擊 ×1.45，只剩一個敵人時 ×2.15，必定命中，不會被反震'],
+  'player|駝鈴烈火炒': ['把滾燙的熱油連著大火潑向敵人', '群體術法攻擊 ×1.45，只剩一個敵人時 ×2.2'],
   'player|醒神禪湯': ['扶起倒下的人灌一碗禪湯', '讓一名倒下的隊友站起來，生命回到七成，每場限用一次'],
-  'player|菜刀快斬': ['切菜練出來的快刀', '單體物理攻擊 ×1.4，頭目蓄力時出刀，有機會把牠蓄的力打散'],
-  'player|猛火快炒': ['把灶裡的大火搬到戰場上', '單體術法攻擊 ×1.7，耗的真氣比別的招式少，被燒到的敵人會被弱化'],
+  'player|菜刀快斬': ['切菜練出來的快刀', '單體物理攻擊 ×2.0，頭目蓄力時出刀，有機會把牠蓄的力打散'],
+  'player|猛火快炒': ['把灶裡的大火搬到戰場上', '單體術法攻擊 ×2.0，耗的真氣比別的招式少，被燒到的敵人會被弱化'],
   'player|溪谷烤魚': ['照隱士的手法烤一條魚', '回復一名隊友生命，廚藝越高回得越多，一場可以用好幾次'],
-  'player|見招拆招': ['跟踢館的人過招學來的', '單體物理攻擊 ×1.2，必定命中，敵人下一次出手的力道 -30%'],
-  'player|青丘狐火': ['燃起一簇青色狐火', '單體術法攻擊 ×2.35，無視敵人的防禦'],
+  'player|見招拆招': ['跟踢館的人過招學來的', '單體物理攻擊 ×2.0，必定命中，敵人下一次出手的力道 -30%'],
+  'player|青丘狐火': ['燃起一簇青色狐火', '單體術法攻擊 ×2.2，無視敵人的防禦'],
   'player|潮聲長明': ['借東海漁歌的潮聲撫平傷痛', '回復全場隊友大量生命，口才越高回得越多，每場限用三次'],
-  'player|鏡照破綻': ['一面鏡子照出對手的破綻', '單體術法攻擊 ×2.25，必定命中，無視敵人的防禦'],
-  'player|破浪豪拳': ['一記破浪重拳打在要害上', '單體物理攻擊 ×2.05，必定命中，對野獸再 ×1.35、對精怪再 ×1.2，打中後回復一些真氣'],
-  'player|止水鐘意': ['鐘聲的餘韻把敵人定住', '單體術法攻擊 ×1.55，讓敵人下回合無法行動，對頭目也容易生效'],
+  'player|鏡照破綻': ['一面鏡子照出對手的破綻', '單體術法攻擊 ×2.15，必定命中，無視敵人的防禦'],
+  'player|破浪豪拳': ['一記破浪重拳打在要害上', '單體物理攻擊 ×2.1，必定命中，對野獸再 ×1.35、對精怪再 ×1.2，打中後回復一些真氣'],
+  'player|止水鐘意': ['鐘聲的餘韻把敵人定住', '單體術法攻擊 ×2.0，常常讓敵人下回合無法行動，對頭目也容易生效'],
   'player|九霄破陣曲': ['琴弦一掃就像有千軍萬馬衝過來', '這場戰鬥全隊的傷害 +20%，每場限用一次'],
   // —— 少掌櫃：被動 ——
   'player|生意經': ['做生意的門道全記在心裡', '自己的經營經驗 +50%，全店經營經驗 +10%'],
@@ -5411,7 +5495,7 @@ const DESC75 = {
   'player|拾光同行': ['拾光一直跟在身邊', '全隊受到的傷害 -10%，料理踢館掌勺評分 +10，全店經營經驗 +15%'],
 
   // —— 阿蓮 ——
-  'lian|藥膳': ['燉一鍋藥膳讓大家慢慢喝', '之後三回合每回合回復全場隊友生命，廚藝越高回得越多，每場限用三次'],
+  'lian|藥膳': ['燉一鍋藥膳讓大家慢慢喝', '之後三回合每回合回復全場隊友生命，廚藝越高回得越多，身子越壯的人回得也越多，每場限用三次'],
   'lian|提神藥湯': ['一碗濃濃的提神藥湯', '全隊真氣回復三成，每場限用一次'],
   'lian|家傳刀工': ['從小在灶邊練出來的刀工', '掌勺時廚藝 +60'],
   'lian|林家刀譜': ['林家祖傳的刀譜', '掌勺時廚藝 +60、身法 +40，料理踢館掌勺評分 +8'],
@@ -5421,25 +5505,25 @@ const DESC75 = {
   'qing|警覺': ['總比別人早一步察覺動靜', '開打的第一回合全隊比敵人先出手'],
   'qing|劍隨身轉': ['劍招收不住就順勢再補一劍', '蘇嵐出手後有機會再追加一次攻擊'],
   // —— 白墨 ——
-  'mo|符墨': ['蘸墨寫一道鎮邪符', '單體術法攻擊 ×2.2，對殭屍、鬼魅再 ×1.5'],
+  'mo|符墨': ['蘸墨寫一道鎮邪符', '單體術法攻擊 ×2.2，對殭屍、鬼魅再 ×1.5，敵人沾了一身墨，隊友打牠的傷害 +6%'],
   'mo|點睛': ['在大家的兵器上各點一筆墨', '這場戰鬥全隊會心率 +10%，每場限用一次'],
   'mo|能言善道': ['說起話來頭頭是道', '站櫃檯時口才 +60，教大家識字算帳，全店經營經驗 +15%'],
   'mo|文曲星照': ['讀書人的好運來了', '站櫃檯時口才再 +60，全店經營經驗再 +8%，白墨顧櫃檯時每月自動多探聽一層踢館情報'],
   // —— 青苗 ——
-  'miao|藤蔓纏繞': ['地上冒出藤蔓纏住敵人', '單體術法攻擊 ×1.4，敵人下回合無法行動'],
+  'miao|藤蔓纏繞': ['地上冒出藤蔓纏住敵人', '單體術法攻擊 ×1.4，有機會讓敵人下回合無法行動'],
   'miao|草木知音': ['聽得懂花草在說什麼', '作物成長再 +30%，夜間探索採集的食材變多'],
   'miao|春風化雨': ['走過的田地都冒出新芽', '作物成長再 +20%，每場戰鬥後分果子給大家，全隊回復 5% 生命'],
   'miao|寄生藤': ['藤蔓會吸走敵人的生命力', '青苗打中敵人時，有機會替傷得最重的隊友回復生命'],
   // —— 鐵山 ——
   'shan|金鐘罩': ['渾身泛起金光硬接一招', '敵人蓄力時自動施放，受到的傷害 -55%（堅守時 -60%），並反擊'],
-  'shan|崩山拳': ['年輕時在擂台上練出來的拳法', '單體物理攻擊 ×2.2，對岩石再 ×1.2，比武時再 ×1.6'],
+  'shan|崩山拳': ['年輕時在擂台上練出來的拳法', '單體物理攻擊 ×2.2，金鐘罩擋過頭目以後的下一拳再 ×1.5，對岩石再 ×1.2，比武時再 ×1.6'],
   'shan|腳力': ['走鏢走慣了的腳力', '移動消耗體力 -15%，冒險隊成功率 +12%、體力消耗 -20%'],
   'shan|老當益壯': ['年紀大了身體還是很硬朗', '鐵山自己的生命上限 +20%'],
   // —— 胡九娘 ——
-  'jiu|狐火': ['青丘的真火', '單體術法攻擊 ×2.4，無視敵人的防禦'],
-  'jiu|狐火燎原': ['青色狐火燒成一片', '群體術法攻擊 ×1.3'],
+  'jiu|狐火': ['青丘的真火', '單體術法攻擊 ×2.4，無視敵人的防禦，狐火黏在敵人身上，再燒三回合'],
+  'jiu|狐火燎原': ['青色狐火燒成一片', '群體術法攻擊 ×1.3，狐火黏在敵人身上，再燒三回合'],
   'jiu|狐仙之眼': ['狐仙看得見埋在土裡的寶貝', '找到寶物的機率 ×1.5'],
-  'jiu|狐火附骨': ['狐火沾上身就甩不掉', '胡九娘打中敵人時，有機會讓敵人中毒，打中毒的敵人傷害 +35%'],
+  'jiu|狐火附骨': ['狐火沾上身就甩不掉', '胡九娘打中敵人時，有機會讓敵人中毒，敵人身上有毒或還燒著狐火時傷害 +10%'],
   // —— 姜鐵兒 ——
   'tie|破甲錘': ['一錘敲碎敵人的盔甲', '單體物理攻擊 ×1.5，擊碎敵人的防禦，對岩石再 ×1.35、對機關再 ×1.15'],
   'tie|隕鐵開天錘': ['隕鐵大錘往地上一砸', '群體物理攻擊 ×1.2，擊碎帶頭那個敵人的防禦，對岩石再 ×1.35、對機關再 ×1.15'],
@@ -5451,7 +5535,7 @@ const DESC75 = {
   'xuan|鎮邪': ['邪物見了道袍都要退三步', '受到殭屍、鬼魅的傷害 -20%'],
   'xuan|步罡踏斗': ['踩著七星的步法出手', '玄塵自己的迅捷 +10%'],
   // —— 金鈴 ——
-  'jinling|金鈴快刀': ['切菜的快刀拿來砍妖物', '單體物理攻擊 ×2.2'],
+  'jinling|金鈴快刀': ['切菜的快刀拿來砍妖物', '單體物理攻擊 ×2.2，一直切同一個敵人會一刀比一刀重'],
   'jinling|庖丁解牛': ['順著筋骨下刀', '單體物理攻擊 ×2.0，對野獸再 ×1.3，敵人生命不到三成時傷害再 ×2'],
   'jinling|天才廚藝': ['天生就會做菜', '掌勺時廚藝 +80'],
   'jinling|御膳真傳': ['御膳房傳下來的手藝', '掌勺時廚藝 +40，料理踢館掌勺評分 +12'],
@@ -5461,28 +5545,28 @@ const DESC75 = {
   'shenyan|擒賊擒王': ['先收拾嘍囉再對付頭目', '頭目戰中每打倒一個小兵，頭目下一次出手的力道 -30%'],
   'shenyan|追緝': ['盯上了就不放', '沈硯對頭目的傷害 +10%'],
   // —— 柳如煙 ——
-  'ruyan|驚堂木': ['醒木一拍把敵人嚇一跳', '單體術法攻擊 ×1.4，對鬼魅再 ×1.2，敵人下一次出手的力道 -35%'],
+  'ruyan|驚堂木': ['醒木一拍把敵人嚇一跳', '單體術法攻擊 ×1.4，對鬼魅再 ×1.2，敵人下一次出手的力道 -30%'],
   'ruyan|說書引客': ['在表演台上說一段江湖奇聞', '同一層樓的客人等菜更有耐心'],
   'ruyan|滿堂彩': ['說名菜的來歷讓灶房的人聽得手癢', '表演時所有掌勺的人廚藝 +60，全店經營經驗 +8%'],
   'ruyan|開場白': ['開打前先說一段開場白', '每場戰鬥開始時全隊真氣回復四分之一'],
   // —— 艾珊 ——
-  'aishan|彎刀旋舞': ['轉身一刀掃過周圍一整圈', '群體物理攻擊 ×1.35，對野獸再 ×1.2'],
+  'aishan|彎刀旋舞': ['轉身一刀掃過周圍一整圈', '群體物理攻擊 ×1.35，只剩一個敵人時 ×2.25，對野獸再 ×1.2'],
   'aishan|炭火燒烤': ['沙海帶來的炭火手藝', '掌勺時廚藝 +50、身法 +50'],
   'aishan|駝鈴香料': ['駝隊從沙海帶來的香料', '掌勺時廚藝 +40，料理踢館做沙海菜或燒烤時評分 +15'],
   'aishan|烤全羊': ['打倒一個就烤點肉分給大家', '每打倒一個敵人，全隊回復一點生命'],
   // —— 劍無歸 ——
-  'yan|萬劍歸宗': ['萬把劍從天上落下來', '群體物理攻擊 ×1.8，只剩一個敵人時 ×2.6，必定命中，不會被反震，潮汐也擋不住'],
-  'yan|無名一劍': ['只出一劍', '單體物理攻擊 ×3.2，必定命中，不會被反震，潮汐也擋不住，比武時再 ×1.2'],
+  'yan|萬劍歸宗': ['萬把劍從天上落下來', '群體物理攻擊 ×1.8，只剩一個敵人時 ×2.6，必定命中，打出會心時傷得更重，不會被反震，潮汐也擋不住'],
+  'yan|無名一劍': ['只出一劍', '單體物理攻擊 ×3.2，必定命中，打出會心時傷得更重，不會被反震，潮汐也擋不住，比武時再 ×1.2'],
   'yan|劍心通明': ['心靜下來出劍就不會亂', '全隊會心率 +20%，幾乎不會遭到埋伏'],
   'yan|踏雪無痕': ['踩在雪上都不留腳印', '劍無歸自己的矯健 +10%'],
   // —— 偃師 ——
-  'xiefu|蒸汽過載': ['蒸汽從甲殼縫隙灌進去', '單體物理攻擊 ×2.0，無視敵人的防禦，對機關再 ×1.35、對岩石再 ×1.15'],
+  'xiefu|蒸汽過載': ['蒸汽從甲殼縫隙灌進去', '單體物理攻擊 ×2.0，無視敵人的防禦，燙傷的地方再痛三回合，對機關再 ×1.35、對岩石再 ×1.15'],
   'xiefu|精密烹調': ['火候算到一絲不差', '掌勺時廚藝 +120、身法 +80'],
   'xiefu|偃師手記': ['偃師一筆一筆記下的菜譜', '掌勺時廚藝 +40，料理踢館掌勺評分 +10'],
   'xiefu|木甲傀儡': ['放出一具木甲傀儡擋在前面', '每場戰鬥開始時替全隊擋下開頭的一陣傷害，打壞為止'],
   // —— 呂布 ——
   'lubu|方天畫戟': ['畫戟一掃倒一片', '群體物理攻擊 ×1.4，比武時再 ×1.5'],
-  'lubu|轅門射戟': ['一百五十步外一箭射中戟尖', '單體物理攻擊 ×3.9，必定命中，無視敵人的防禦，還能射碎鏡壁（這回合和下回合群體攻擊也打得到），比武時再 ×1.2'],
+  'lubu|轅門射戟': ['一百五十步外一箭射中戟尖', '單體物理攻擊 ×3.9，必定命中，無視敵人的防禦，敵人下一次出手的力道 -25%，還能射碎鏡壁（這回合和下回合群體攻擊也打得到），比武時再 ×1.2'],
   'lubu|人中呂布': ['端盤子也端出名將的架勢', '跑堂時身法 +150、體魄 +100'],
   'lubu|天下無雙': ['擂台上找不到對手', '比武時全隊傷害 +20%、受到的傷害 -10%'],
   // —— 瑤光 ——
@@ -5491,7 +5575,7 @@ const DESC75 = {
   'yaoguang|瑤光護體': ['星光罩住全隊', '全隊受到的傷害 -12.5%'],
   'yaoguang|星眸': ['看星象看久了一眼就看出破綻', '瑤光自己的洞察 +10%'],
   // —— 白芷 ——
-  'baizhi|銀針回春': ['用銀針扎進穴道', '回復一名隊友大量生命，口才越高回得越多，每場限用三次'],
+  'baizhi|銀針回春': ['用銀針扎進穴道', '回復一名隊友大量生命，口才越高回得越多，每場限用四次'],
   'baizhi|回魂針': ['一針扎在最要緊的穴道上', '讓一名倒下的隊友站起來，生命回到五成，每場限用一次'],
   'baizhi|妙手仁心': ['當大夫的看不得有人受傷', '藥品回復量 +30%，每場戰鬥後替大家包紮，全隊回復 4% 生命'],
   'baizhi|辨藥': ['聞一下就知道是什麼藥', '藥材成長 +40%，每次收成藥材 +1，外出不會受傷而歸'],
@@ -5502,7 +5586,7 @@ const DESC75 = {
   'moyu|獸夾': ['先在路上埋好獸夾', '戰鬥開始時敵人有機會踩中獸夾，第一回合無法行動，頭目很少會踩中'],
   // —— 阿牛 ——
   'aniu|鐵肩硬扛': ['站到大家前面', '敵人蓄力要打單一個人時自動施放，打向隊友的單體攻擊都由阿牛接下，阿牛受到的傷害 -35%，還會反擊'],
-  'aniu|過肩摔': ['抓住敵人往後面一摔', '單體物理攻擊 ×1.9，頭目蓄力時有機會打散牠蓄的力，比武時再 ×1.4'],
+  'aniu|過肩摔': ['抓住敵人往後面一摔', '單體物理攻擊 ×1.9，挨過打以後的下一摔更重，頭目蓄力時有機會打散牠蓄的力，比武時再 ×1.4'],
   'aniu|扛把子': ['一個人扛三個人的貨', '清掃時體魄 +60，外出採集帶回的食材 +30%，在西嶺礦場採集時每種礦石 +1，冒險隊搜刮 +25%'],   // v170：礦場的礦石
   'aniu|牛脾氣': ['挨了打就一定要還手', '阿牛被打中時，有機會立刻反擊'],
   // —— 孫婆婆 ——
@@ -5516,22 +5600,22 @@ const DESC75 = {
   'haire|長明燈': ['點起長明燈連角落的灰塵都看得見', '表演時所有雜役體魄 +80，每場戰鬥後全隊回復 4% 生命'],
   'haire|歸航燈': ['替夜裡的船點一盞燈', '隊友倒下時，海若有機會馬上用歌聲把人喚回來，生命回到四分之一，每場限一次'],
   // —— 莫回 ——
-  'mohui|照影': ['照出敵人的破綻', '單體術法攻擊 ×2.8，必定命中'],
-  'mohui|萬象照影': ['鏡光照遍整個戰場', '群體術法攻擊 ×1.5，必定命中'],
+  'mohui|照影': ['照出敵人的破綻', '單體術法攻擊 ×2.8，必定命中，敵人露出破綻，隊友打牠的傷害 +15%'],
+  'mohui|萬象照影': ['鏡光照遍整個戰場', '群體術法攻擊 ×1.5，必定命中，敵人露出破綻，隊友打牠們的傷害 +8%'],
   'mohui|鏡花水月': ['一張嘴把客人說得心花怒放', '站櫃檯時口才 +120，全店經營經驗 +10%'],
   'mohui|別回頭': ['往前走就好', '每場戰鬥後全隊回復 5% 生命，全隊會心率 +10%，料理踢館掌勺評分 +8'],
   // —— 甜姑 ——
-  'tiangu|桂花糖水': ['一碗溫熱的桂花糖水', '回復一名隊友生命，廚藝越高回得越多，每場限用三次'],
+  'tiangu|桂花糖水': ['一碗溫熱的桂花糖水', '回復一名隊友生命，廚藝越高回得越多，之後三回合全隊比較容易閃開攻擊，每場限用四次'],
   'tiangu|十年糖水': ['賣了十年的糖水', '跑堂時口才 +60、身法 +40'],
   'tiangu|甜言蜜語': ['嘴巴比糖水還甜', '跑堂時口才 +100，料理踢館做甜品時評分 +14'],
   'tiangu|及時糖水': ['看到有人撐不住就遞上一碗', '隊友生命不到三成時，甜姑有機會馬上替那位隊友回復生命，不必等到甜姑出手'],
   // —— 海老大 ——
-  'hailao|左右開弓': ['兩隻拳頭打得比划船還快', '單體物理攻擊 ×2.6，必定命中，對野獸再 ×1.3、對精怪再 ×1.2'],
+  'hailao|左右開弓': ['兩隻拳頭打得比划船還快', '單體物理攻擊 2 次，每次 ×1.25，必定命中，對野獸再 ×1.3、對精怪再 ×1.2'],
   'hailao|翻江倒海': ['一拳掀起浪頭', '群體物理攻擊 ×1.5，敵人會被弱化，對野獸再 ×1.25、對精怪再 ×1.2'],
   'hailao|定海神樁': ['站在船頭再大的風浪也吹不倒', '移動消耗體力 -12%，全隊會心率 +8%，冒險隊成功率 +8%、搜刮 +30%'],
-  'hailao|壓艙酒': ['喝一口壓艙酒越打越兇', '海老大生命不到三成時攻擊 ×1.3'],
+  'hailao|壓艙酒': ['喝一口壓艙酒越打越兇', '海老大生命不到四成時攻擊 ×1.35'],
   // —— 鍾晚 ——
-  'zhongwan|晨鐘': ['清早的鐘聲震得敵人全身發麻', '單體術法攻擊 ×1.7，對鬼魅再 ×1.2，敵人下回合無法行動，頭目也比較容易被震住'],
+  'zhongwan|晨鐘': ['清早的鐘聲震得敵人全身發麻', '單體術法攻擊 ×1.7，對鬼魅再 ×1.2，常常讓敵人下回合無法行動，頭目有時候也會被震住'],
   'zhongwan|報平安': ['小鐘敲一下給大家報平安', '回復全場隊友生命，口才越高回得越多，每場限用三次'],
   'zhongwan|巡更': ['夜裡巡更從來不會漏掉一圈', '全隊受到的傷害 -10%，每場戰鬥後倒下的隊友會被扶起來，生命回到三成'],
   'zhongwan|守更': ['每晚守更守出一身硬骨頭', '鍾晚自己的防禦 +10%'],
@@ -5546,17 +5630,17 @@ const DESC75 = {
   'hongxiao|胡旋舞': ['台上轉起紅裙', '同一層樓的客人更有耐心，滿意度 +2'],
   'hongxiao|一舞傾城': ['客人看舞看得開心結帳也特別爽快', '表演時站櫃檯的人口才 +100'],
   // —— 陸小七 ——
-  'xiaoqi|飛刀': ['袖子裡藏著飛刀', '單體物理攻擊 ×1.4，對機關再 ×1.3，必定命中'],
-  'xiaoqi|漫天花雨': ['一口氣擲出四把飛刀', '隨機物理攻擊 4 次，每次 ×0.7，對機關再 ×1.2，必定命中'],
+  'xiaoqi|飛刀': ['袖子裡藏著飛刀', '單體物理攻擊 ×1.4，對機關再 ×1.3，必定命中，敵人身上釘的刀越多打得越痛'],
+  'xiaoqi|漫天花雨': ['一口氣擲出四把飛刀', '隨機物理攻擊 4 次，每次 ×0.7，對機關再 ×1.2，必定命中，敵人身上釘的刀越多打得越痛'],
   'xiaoqi|頂碗': ['頭上頂碗嘴裡吞火', '同一層樓的客人更有耐心，改派跑堂時身法 +60'],
   'xiaoqi|滿堂喝采': ['圍過來看熱鬧的人順便進來吃飯', '表演時每天多來幾組客人'],
   // —— 秋水 ——
-  'qiushui|漁叉': ['捕魚的叉子也能拿來刺妖怪', '單體物理攻擊 ×2.0，對精怪再 ×1.25、對野獸再 ×1.2'],
+  'qiushui|漁叉': ['捕魚的叉子也能拿來刺妖怪', '單體物理攻擊 ×2.0，對精怪再 ×1.25、對野獸再 ×1.2，倒鉤劃出的傷口再流血三回合'],
   'qiushui|拋網': ['一張大網撒出去', '群體物理攻擊 ×1.0，對野獸、精怪再 ×1.15，被網住的敵人下回合無法行動，頭目很難網住'],
   'qiushui|撒網': ['一網撒下去收穫滿滿', '外出採集帶回的食材 +15%，魚蝦蟹再 +50%，冒險隊搜刮 +20%'],
   'qiushui|看水色': ['看一眼水色就知道哪裡有魚', '外出不會受傷而歸，魚蝦蟹再 +50%'],
   // —— 槐伯 ——
-  'laohuai|放蜂': ['打開蜂箱放出一群蜜蜂', '群體物理攻擊 ×1.0，對草木再 ×1.35，被叮的敵人會中毒，偶爾還會被叮得亂竄一回合'],
+  'laohuai|放蜂': ['打開蜂箱放出一群蜜蜂', '群體物理攻擊 ×1.0，對草木再 ×1.35，蜂群追著敵人再叮三回合，被叮的敵人會中毒，偶爾還會被叮得亂竄一回合'],
   'laohuai|嫁接': ['接枝接了幾十年', '作物成長 +15%，藥材成長 +40%'],
   'laohuai|老樹結果': ['老樹也能結出好果子', '每次收成 +1，田園奇遇的機會大幅提升，冒險隊搜刮 +15%'],
   'laohuai|蜂箱': ['田邊擺了幾個蜂箱', '做農活的日子有機會收到蜂蜜'],
@@ -5571,7 +5655,7 @@ const DESC75 = {
   'xueshou|血煞護體': ['一身血煞氣誰都不敢靠近', '掌勺時廚藝 +70，料理踢館做炒菜時評分 +12，全隊受到的傷害 -8%，比武時再 -10%'],
   'xueshou|以血養刀': ['打出去的血氣流回掌心', '血手廚魔造成傷害時會回復一些自己的生命'],
   // —— 拾光 ——
-  'shiguang|流沙': ['腳下的地變成流沙', '單體術法攻擊 ×1.6，敵人下回合無法行動，頭目也比較容易陷進去'],
+  'shiguang|流沙': ['腳下的地變成流沙', '單體術法攻擊 ×1.6，常常讓敵人下回合無法行動，頭目有時候也會陷進去'],
   'shiguang|昨日重現': ['把傷口換回昨天的樣子', '回復全場隊友生命，口才越高回得越多，解除中毒、虛弱、封氣和魅惑，每場限用三次'],
   'shiguang|千年同心': ['替你記得每一件事', '跑堂時口才 +100，料理踢館掌勺評分 +10，全隊受到的傷害 -12%，每場戰鬥後全隊回復 4% 生命'],
   'shiguang|光陰似箭': ['打出去的時光會流回來', '單體術法攻擊 ×2.2，必定命中，傷得最重的隊友會回復一些生命'],
@@ -5580,14 +5664,14 @@ const DESC75 = {
 // 戀人在身邊時（少掌櫃的招式名 → 效果）
 const DESC75_LOVE = {
   鐵鍋護身: '敵人蓄力時自動施放，受到的傷害 -38%（堅守時 -43%），有時還能趁勢反擊',   // v101
-  蘇嵐劍訣: '單體物理攻擊 ×2.1，必定命中、必定會心',
+  蘇嵐劍訣: '單體物理攻擊 ×2.2，必定命中、必定會心',
   開山破甲錘: '單體物理攻擊 ×2，擊碎敵人的防禦，震波還會打到旁邊的敵人，對岩石再 ×1.35、對機關再 ×1.15',
-  血煞魔焰掌: '單體物理攻擊 ×2.65，擊碎敵人的防禦，比武時再 ×1.25',
-  劍氣縱橫: '群體物理攻擊 ×1.85，只剩一個敵人時 ×2.55，必定命中，不會被反震',
-  駝鈴烈火炒: '群體術法攻擊 ×1.75，只剩一個敵人時 ×2.6',
-  青丘狐火: '單體術法攻擊 ×2.65，無視敵人的防禦',
-  鏡照破綻: '單體術法攻擊 ×2.55，必定命中，無視敵人的防禦',
-  止水鐘意: '單體術法攻擊 ×1.8，讓敵人下回合無法行動，對頭目也容易生效',
+  血煞魔焰掌: '單體物理攻擊 ×2.4，擊碎敵人的防禦，比武時再 ×1.25',
+  劍氣縱橫: '群體物理攻擊 ×1.6，只剩一個敵人時 ×2.35，必定命中，不會被反震',
+  駝鈴烈火炒: '群體術法攻擊 ×1.6，只剩一個敵人時 ×2.4',
+  青丘狐火: '單體術法攻擊 ×2.4，無視敵人的防禦',
+  鏡照破綻: '單體術法攻擊 ×2.35，必定命中，無視敵人的防禦',
+  止水鐘意: '單體術法攻擊 ×2.2，常常讓敵人下回合無法行動，對頭目也容易生效',
   九霄破陣曲: '這場戰鬥全隊的傷害 +25%，每場限用一次',
   潮聲長明: '回復全場隊友更多生命，口才越高回得越多，每場限用三次',
   算盤妙算: '站櫃檯時口才 +100，全店經營經驗 +15%，每月自動多探聽一層踢館情報',
@@ -5640,7 +5724,7 @@ const Desc75 = {
 // 百味歸一的倍率是算出來的，說明裡顯示現在的倍率
 DESC75['player|百味歸一'] = ['把學來的本事融成一招', ''];
 Object.defineProperty(DESC75['player|百味歸一'], 1, {
-  get() { let m = 1.5; try { m = P44.feastMul(); } catch (e) { Dbg.err(e); } return `單體術法攻擊 ×1.5，每學會一招夥伴親傳的技能再 +0.03（現在 ×${m.toFixed(2)}）`; },
+  get() { let m = 2; try { m = P44.feastMul(); } catch (e) { Dbg.err(e); } return `單體術法攻擊 ×2.0，每學會一招夥伴親傳的技能再 +0.02（現在 ×${m.toFixed(2)}）`; },
 });
 if (typeof window !== 'undefined') { window.DESC75 = DESC75; window.Desc75 = Desc75; }
 
