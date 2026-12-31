@@ -306,8 +306,8 @@ const SK97 = {
     'yaoguang|北斗落星': { mul: 2.3 },
     'yaoguang|星河倒懸': { mul: 1.4 },
     'yaoguang|瑤光護體': { 'fx.ward.all': 0.89 },
-    'yan|無名一劍': { mul: 2.45, 'sk69.critK': 1.2 },
-    'yan|萬劍歸宗': { mul: 1.5, converge: 2.2, 'sk69.critK': 1.2 },
+    'yan|無名一劍': { mul: 2.55, 'sk69.critK': 1.2 },   // 2026-12-31 作者：兩招都加 0.1（不重跑平衡）
+    'yan|萬劍歸宗': { mul: 1.6, converge: 2.3, 'sk69.critK': 1.2 },
     'shiguang|流沙': { mul: 2.0, bossStun: 0.9, stunP: 0.8 },
     'shiguang|光陰似箭': { mul: 2.1 },
     'shiguang|千年同心': { 'fx.ward.all': 0.9 },

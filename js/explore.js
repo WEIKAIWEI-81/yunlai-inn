@@ -420,12 +420,13 @@ const Explore = {
   // ---------- 經驗 ----------
   giveExp(n, ids) {
     const r = Explore.run;
-    const gain = Math.round(n * (1 + Gear211.out('xp', r)));   // v211：帶著舊書一類的飾品
+    // v211：帶著舊書一類的飾品｜kill：打倒怪物的經驗，照每個人自己的等級乘（dungeon.js 的 MON_EXP）
+    const raw = n * (1 + Gear211.out('xp', r)), kill = Balance.kill, all = [];
     // v160（作者 2026-12-20）：比隊伍平均高的人拿的經驗打折（高 1 級少一成，高 10 級以上少九成；battle-02 的 Balance.hiK）
     const avg = !r.arena && typeof Balance !== 'undefined' && Balance.hiK ? Explore.avgLv(r) : null;
     for (const id of (ids || r.party)) {
-      const k = avg != null ? Balance.hiK(State.lv(id), avg) : 1;
-      const got = k < 1 ? Math.max(1, Math.round(gain * k)) : gain;
+      const k = avg != null ? Balance.hiK(State.lv(id), avg) : 1, gain = Math.round(raw * (kill ? monExp(State.lv(id)) : 1)); all.push(gain);
+      const got = k < 1 || (kill && raw > 0) ? Math.max(1, Math.round(gain * k)) : gain;
       r.exp[id] = (r.exp[id] || 0) + got;
       const lv0 = State.lv(id);
       const ups = State.gainExp(id, got);
@@ -439,7 +440,8 @@ const Explore = {
         Explore.heal(5 * ups.length);
       }
     }
-    Explore.log(`經驗 +${gain}`, 'dim');
+    const lo = Math.min(...all), hi = Math.max(...all);   // 等級差很多的人拿的不一樣，寫成一段
+    if (all.length) Explore.log(`經驗 +${lo === hi ? lo : lo + '～' + hi}`, 'dim');
   },
   heal(n) { const r = Explore.run; if (r.hp && typeof HP42 !== 'undefined') return Math.round(HP42.healSplit(r, n)); const before = r.pool; r.pool = Math.min(r.pool0, r.pool + n); return Math.round(r.pool - before); },
 

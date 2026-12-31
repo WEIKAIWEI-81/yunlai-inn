@@ -34,6 +34,16 @@ const Fanfare = {
     for (const f of Fanfare.waits) { try { if (f(soft)) return true; } catch (e) { Dbg.err(e, 'Fanfare.waits'); } }
     return false;
   },
+  // 劇情演完、跳出來的卡片也都關掉以後才做 fn（夥伴加入時的好感提示用，story-06 的 v46bond）。中途讀了別的存檔就不做
+  after(fn) {
+    const g = typeof G !== 'undefined' ? G : null;
+    const go = () => {
+      if (typeof G === 'undefined' || G !== g) return;
+      if (Fanfare.dom() && (Fanfare.cur || Fanfare.q.length || Fanfare.busy())) { setTimeout(go, 250); return; }
+      try { fn(); } catch (e) { Dbg.err(e, 'Fanfare.after'); }
+    };
+    setTimeout(go, 0);
+  },
   KIND: {
     skill: { label: '習得新招式', icon: '⚔' }, dish: { label: '學會新菜', icon: '🍲' }, brew: { label: '學會新藥方', icon: '⚗' }, gear: { label: '獲得裝備', icon: '🗡' },
     relic: { label: '獲得法寶', icon: '✦' }, quest: { label: '任務', icon: '📜' },
@@ -733,14 +743,13 @@ const Delve = {
     if (res === 'win' && AREA_CURIO[t.area] && Math.random() < 0.06) { const id = U.pick(AREA_CURIO[t.area]); got[`古玩「${State.addCurio(id)}」`] = 1; }
     // v164：帶著藏寶圖指的那一層，沒有被打回來就照圖挖出木箱（鎩羽而歸的話圖還留著）
     const dug = res !== 'fail' ? Oddity.dig(t.area, t.fi, false) : null;
-    exp = Math.round(exp * MON_EXP);
     // 體力、經驗
-    const cost = Delve.cost(t.area, t.fi) + (res === 'fail' ? 25 : 0), ups = [];
+    const cost = Delve.cost(t.area, t.fi) + (res === 'fail' ? 25 : 0), ups = [], gotE = [];
     for (const id of ids) {
       const c = G.companions[id];
       c.stamina = Math.max(0, Math.round(c.stamina - cost));
       if (exp > 0) {
-        const lv0 = State.lv(id), u = State.gainExp(id, exp);
+        const lv0 = State.lv(id), n = Math.max(1, Math.round(exp * monExp(lv0))), u = State.gainExp(id, n); gotE.push(n);   // 照每個人的等級乘（dungeon.js 的 MON_EXP）
         if (u.length) ups.push(`${State.name(id)} Lv ${State.lv(id)}${Skills.newAt(id, lv0, State.lv(id)).map(s => `・習得「${s.name}」`).join('')}`);
       }
       if (res !== 'fail') Aff.add(c, 0.5);
@@ -749,7 +758,7 @@ const Delve = {
     const names = ids.map(id => State.name(id)).join('、');
     const loot = Object.keys(got).map(k => k === '文' ? `${U.n(got[k])} 文` : k === '石材' || k === '魄' ? `${k} +${got[k]}` : /^古玩/.test(k) ? k : `${k}×${got[k]}`).join('、');
     const head = { win: '滿載而歸', part: '小有收穫', fail: '敗下陣來' }[res];
-    const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : dug ? '' : '，兩手空空'}${dug ? `，還照著藏寶圖挖出一只木箱：${dug.join('、')}` : ''}${exp ? `；每人經驗 +${exp}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
+    const text = `冒險隊（${names}）前往${A.name}・${f.name}：${head}。${res === 'fail' ? '路上吃了虧，大家帶著一身傷回來' : `打退了 ${kills} 群妖物`}${loot ? `，帶回 ${loot}` : dug ? '' : '，兩手空空'}${dug ? `，還照著藏寶圖挖出一只木箱：${dug.join('、')}` : ''}${gotE.length ? `；每人經驗 +${Math.min(...gotE) === Math.max(...gotE) ? gotE[0] : Math.min(...gotE) + '～' + Math.max(...gotE)}` : ''}。${ups.length ? `（升級：${ups.join('、')}）` : ''}`;
     if (typeof Journal !== 'undefined') Journal.add('🗡', text);
     return { res, text };
   },

@@ -154,7 +154,19 @@ const ENEMIES = {
 const EX_BOSS = { hp: 5.5, atk: 1.6, def: 1.2, exp: 6 };
 // v7：一般妖物更耐打、更痛，單靠一個人很難輕鬆打發
 const EX_NORMAL = { hp: 1.6, atk: 1.05, def: 1.1, exp: 1.3 };
-const MON_EXP = 0.9;   // v241（作者 2026-12-31）：打倒怪物、頭目拿到的經驗一律少一成（夜探在 battle-02 的 v25balance，白天的冒險隊在 inn-01 的 Delve.resolve；比武、事件、首次抵達不變）
+// 打倒怪物、頭目拿到的經驗乘多少（作者 2026-12-31 訂）：看第幾輪、和那個人自己的等級。等級落後的夥伴在第二輪起會追得比較快
+//   每一段 [幾級起, 到幾級, 起點倍率, 終點倍率]，中間照比例；第四輪以後都看最後一列
+//   夜探在 explore.js 的 giveExp（battle-02 的 v25balance 標出哪一筆是打倒怪物的），白天的冒險隊在 inn-01 的 Delve.resolve 和 battle-07。比武、事件、首次抵達、採集不乘
+const MON_EXP = {
+  1: [[1, 100, 0.8, 0.6]],
+  2: [[1, 100, 1.1, 1.1], [101, 140, 0.9, 0.8]],
+  3: [[1, 100, 1.2, 1.2], [101, 140, 1.1, 1.1], [141, 180, 0.8, 0.7]],
+  4: [[1, 100, 1.3, 1.3], [101, 140, 1.2, 1.2], [141, 180, 1.1, 1.1], [181, 200, 0.85, 0.85]],
+};
+const monExp = (lv) => {
+  const T = MON_EXP[Math.max(1, Math.min(4, (typeof G !== 'undefined' && G && G.cycle) || 1))], [a, b, x, y] = T.find((r) => lv <= r[1]) || T[T.length - 1];
+  return x + (y - x) * U.clamp((lv - a) / (b - a), 0, 1);
+};
 const BOSS_HEAVY = 3.5;        // 頭目蓄力重擊的倍率
 const BOSS_POTIONS = 5;      // 比武最多用幾次藥品（v122 起其他頭目戰看下面那一行）；2026-12-22 作者定比武用三到五個藥，3 → 5
 const BOSS_POTIONS_HUNT = 5; // v122（2026-12-16 使用者決定）：比武以外的頭目戰最多用幾次藥品（原本 3）；用 Explore.potCap 算；v161 起普通戰鬥也算
@@ -306,7 +318,7 @@ const EX_EVENTS = {
           : Story.xuan52() ? '「前陣子常在墓園門口貼符的那個{小道姑|小道士}，聽說後來住進鎮上的客棧了。」' : '「亂葬崗那邊，前陣子有個{小道姑|小道士}進去捉妖，被殭屍圍住了，聽說後來是被人救出來的。」',
         '「將軍陵最裡面那道石門是鎖著的。你問鑰匙？聽說被墓裡一隻很兇的東西帶走了。」', x.boss('zombieking') ? '「鎮北將軍總算睡下了。這些年來，墓園從來沒有這麼安靜過。」' : '「你說殭屍王啊？牠就是前朝的鎮北將軍，戰死以後怨氣一直散不掉。聽說牠力氣大得嚇人，一揮手就能把石碑打成兩截。」',
         '「幽林裡那棵老槐樹底下，常常有個穿嫁衣的姑娘在哭。可憐啊，她等的那個人一直沒有回來。」', '「將軍的親兵都葬在墓園深處和亂葬崗那一帶。聽說有人把將軍寫的家書，也跟他們埋在一起了……」'];
-        const H = x.flag('keeperHeard') || [], N = L.map((_, i) => i).filter((i) => !H.includes(i)), i = U.pick(N.length ? N : L.map((_, j) => j));
+        const H0 = x.G.dungeon.flags.keeperHeard, H = Array.isArray(H0) ? H0 : [], N = L.map((_, i) => i).filter((i) => !H.includes(i)), i = U.pick(N.length ? N : L.map((_, j) => j));
         x.flag('keeperHeard', N.length ? H.concat(i) : H);
         return L[i] + '（經驗 +12）'; } },
       { text: '買他的護身符（-50 文）', req: () => x.G.money >= 50, reqText: '銀兩不足',

@@ -31,11 +31,11 @@ const ARENA_SIZE = { 1: { hp: 0.8, atk: 0.42, php: 1, patk: 0.7 }, 2: { hp: 0.62
 // 2026-12-23 作者要求全部重新平衡：對手等級改成客棧前三名平均 +2，建議等級四到七成（藥 3～5），生命、攻擊全部重量（docs/戰鬥全面重新平衡-2026-12-23.md）。高出對手的等級另外乘 OVER117.ar
 // 2026-12-30（作者 decisions 第 236 條）：招式倍率拉近以後，一周目醉武公 ×1.03、四周目月下狐娘 ×0.92、四周目海老大 ×0.86（docs/完整戰鬥報告-2026-12-30.md）
 const ARENA_TUNE = {
-  4: { hp: 0.943, atk: 1.917, c2: { hp: 1.682, atk: 1.268 }, c3: { hp: 1.848, atk: 1.331 }, c4: { hp: 3.352, atk: 1.001 } },
-  5: { hp: 2.793, atk: 0.809, c2: { hp: 4.9, atk: 0.613 }, c3: { hp: 5.594, atk: 0.795 }, c4: { hp: 6.288, atk: 0.821 } },
-  7: { hp: 1.245, atk: 1.931, php: 0.45, c2: { hp: 1.16, atk: 1.521, php: 0.8 }, c3: { hp: 1.2, atk: 1.792, php: 0.8 }, c4: { hp: 2.112, atk: 1.786, php: 0.8 } },
-  9: { hp: 1.723, atk: 0.957, c2: { hp: 3.159, atk: 1.02 }, c3: { hp: 5.017, atk: 1.239 }, c4: { hp: 4.948, atk: 1.064 } },
-  10: { hp: 1.449, atk: 0.883, c2: { hp: 2.391, atk: 0.897 }, c3: { hp: 3.302, atk: 1.074 }, c4: { hp: 4.443, atk: 0.995 } },
+  4: { hp: 0.943, atk: 1.917, c2: { hp: 1.547, atk: 1.167 }, c3: { hp: 1.639, atk: 1.181 }, c4: { hp: 2.826, atk: 0.844 } },
+  5: { hp: 2.793, atk: 0.809, c2: { hp: 4.498, atk: 0.563 }, c3: { hp: 4.816, atk: 0.684 }, c4: { hp: 5.351, atk: 0.699 } },
+  7: { hp: 1.245, atk: 1.931, php: 0.45, c2: { hp: 0.998, atk: 1.308, php: 0.8 }, c3: { hp: 1.075, atk: 1.606, php: 0.8 }, c4: { hp: 1.726, atk: 1.459, php: 0.8 } },
+  9: { hp: 1.723, atk: 0.957, c2: { hp: 3.023, atk: 0.976 }, c3: { hp: 4.194, atk: 1.036 }, c4: { hp: 4.166, atk: 0.896 } },
+  10: { hp: 1.449, atk: 0.883, c2: { hp: 2.205, atk: 0.827 }, c3: { hp: 2.724, atk: 0.886 }, c4: { hp: 3.408, atk: 0.763 } },
 };
 const ARENA_DRUM_CAP = 6;   // 戰鼓最多疊幾次
 const ARENA_COVER = 0.25;    // 每一位還站著的同伴替主將擋下的傷害比例（同伴自己有 cover 的以它為準；月影擋不了）
@@ -577,6 +577,7 @@ if (typeof globalThis !== 'undefined' && globalThis.__BAL) for (const k in globa
 })();
 
 const Balance = {
+  kill: false,         // 正在發的這筆經驗是不是打倒怪物的（explore.js 的 giveExp 看）
   ctxL: null,          // 目前這筆經驗來自幾級的妖物（null＝不遞減）
   decay(diff) { const D = BAL.decay; return diff <= D.from ? 1 : Math.max(D.min, 1 - (diff - D.from) * D.per); },
   // v160：等級 lv 的人在平均 avg 的隊伍裡拿幾成經驗（高不到 1 級照拿；高 1 級拿九成，高 10 級以上拿一成，中間照比例）
@@ -609,19 +610,21 @@ const Balance = {
     }, Explore);
     const ge0 = Layers.below('Explore.giveExp', 'v25balance', Explore);
     Layers.add('Explore.giveExp', 'v25balance', function (n, ids) {
+      let kill = false;   // 這一筆是不是打倒怪物的：是的話 explore.js 的 giveExp 再照每個人的等級乘 monExp
       if (Balance.ctxL != null && Explore.run) {
+        kill = true;
         const L = Balance.ctxL; Balance.ctxL = null;   // 只算這一筆（擊倒的經驗），之後的首次抵達等照常
         // 同一層會混著低很多的妖物，遇到誰不是玩家選的，所以妖物比這一層的建議等級低時，照建議等級算（2026-12-23）
         const rn = Explore.run, fl = rn.area && !rn.area.town && (rn.area.floors || [])[rn.fi];
         const k = Balance.decay(Explore.avgLv() - Math.max(L, (fl && fl.lv) || 0));
-        n = n * MON_EXP;   // 最後在 explore.js 的 giveExp 四捨五入
         if (k < 1) {
           n = Math.max(1, n * k);
           const b = Explore.run.battle;   // 一場只提醒一次
           if (k <= 0.5 && !(b && b.weakLog25)) { Explore.log('這些妖物對你們來說太弱了，學不到什麼。', 'dim'); if (b) b.weakLog25 = true; }
         }
       }
-      return ge0.call(this, n, ids);
+      Balance.kill = kill;
+      try { return ge0.call(this, n, ids); } finally { Balance.kill = false; }
     }, Explore);
   }
   // 白天的冒險隊：一樣遞減（依隊伍平均等級對樓層等級）

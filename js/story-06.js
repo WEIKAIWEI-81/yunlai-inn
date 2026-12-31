@@ -1461,7 +1461,9 @@ const Bond46 = {
     const A = L.map((id) => G.companions[id].aff), one = A.every((a) => a === A[0]);
     UI.toast(`${L.map((id) => State.name(id)).join('、')}第一眼看到你，就覺得${A.every((a) => a < 60) ? '有點眼熟' : '很親近'}。（好感 ${one ? A[0] : A.join('、')}）`, 'good');
   };
-  const tell = (ids) => { for (const id of ids) { if (!news.length) setTimeout(() => { try { flush(); } catch (e) { Dbg.err(e, 'v241aff'); } }, 0); news.push(id); } };
+  //   早上的劇情還沒演，人就先登記加入了：提示等劇情演完、「夥伴回來了」那張卡關掉才跳（作者 2026-12-31）
+  let newsG = null;
+  const tell = (ids) => { if (newsG !== G) { newsG = G; news = []; } for (const id of ids) { if (!news.length) Fanfare.after(flush); news.push(id); } };
   const add0 = Layers.below('State.addCompanion', 'v46bond', State);
   Layers.add('State.addCompanion', 'v46bond', function (g, id) { const had = !!(g && g.companions && g.companions[id]), r = add0.apply(this, arguments); try { const n = !had && Bond46.start(g, id) ? [id] : []; n.push(...Bond46.sync(g)); if (g === G) tell(n); } catch (e) { Dbg.err(e); } return r; }, State);
   if (typeof Legends !== 'undefined' && Legends.talk) { const t0 = Layers.below('Legends.talk', 'v46bond', Legends); Layers.add('Legends.talk', 'v46bond', function () { const r = t0.apply(this, arguments); try { tell(Bond46.sync(G)); } catch (e) { Dbg.err(e); } return r; }, Legends); }

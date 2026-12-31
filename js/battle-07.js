@@ -1681,8 +1681,8 @@ const MSK42 = {
         if (bonusM > 0) { G.money += bonusM; extras.push(`額外賞金 ${U.n(bonusM)} 文`); }
       }
       if (out.res !== 'fail' && b.expMul > 1) {
-        const bonusE = Math.round((8 + 5 * lvPow(f.lv || 1)) * 0.4 * (b.expMul - 1) * MON_EXP);
-        if (bonusE > 0) { for (const id of t.ids) if (G.companions[id]) State.gainExp(id, bonusE); extras.push(`額外經驗 +${bonusE}`); }
+        const bonusE = Math.round((8 + 5 * lvPow(f.lv || 1)) * 0.4 * (b.expMul - 1)), got = t.ids.filter((id) => G.companions[id]).map((id) => { const n = Math.round(bonusE * monExp(State.lv(id))); State.gainExp(id, n); return n; });   // 照每個人的等級乘（dungeon.js 的 MON_EXP）
+        if (bonusE > 0 && got.length) { const a = Math.min(...got), z = Math.max(...got); extras.push(`額外經驗 +${a === z ? a : a + '～' + z}`); }
       }
       if (b.costMul < 1) {
         const refund = Math.round(co0.call(Delve, t.area, t.fi) * (1 - b.costMul));
