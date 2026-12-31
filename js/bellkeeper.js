@@ -139,9 +139,6 @@ STORY_DAYS.push({ id: 'legend_zhongwan',
     };
   }
   if (typeof BOSS_LOOT !== 'undefined' && BOSS_LOOT.bellsoul) { const l0 = BOSS_LOOT.bellsoul; BOSS_LOOT.bellsoul = () => [...l0(), '隔天早上：天闕的更夫上門']; }
-  // 她一路跟著你們走下雲階：加入時好感從 50 起跳
-  const t0 = Layers.below('Legends.talk', 'bellkeeper', Legends);
-  Layers.add('Legends.talk', 'bellkeeper', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'zhongwan' && !had && G.companions.zhongwan) G.companions.zhongwan.aff = Math.max(G.companions.zhongwan.aff, 50); return out; }, Legends);
   // 一、二周目請不到她：「滿堂紅」不算她
   if (typeof Endings !== 'undefined') {
     const m0 = Layers.below('Endings.mateIds', 'bellkeeper', Endings);

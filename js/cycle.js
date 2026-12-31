@@ -41,7 +41,7 @@ const INHERIT = [
   { id: 'rumors',  name: '傳聞',       desc: '聽過的祕境傳聞都還記得；任務要從頭來過（地圖、頭目、邀請）' },
   { id: 'recipes', name: '菜譜',       desc: '學會的菜都還記得（熟練度減半）' },
   { id: 'items',   name: '道具與收藏', desc: '職業道具（專屬寶物除外）、藥品、古玩、沒用完的後悔寶物與縮地符' },
-  { id: 'bonds',   name: '故人情誼',   desc: '上一輪加入過的夥伴，重新加入時好感 +15；打倒過頭目的傳說祕境免名聲門檻，地圖一定找得到' },
+  { id: 'bonds',   name: '故人情誼',   desc: '上一輪加入過的夥伴，重新加入時照上次的交情，好感從 30、60 或 90 開始，看過的羈絆劇情不再演，做完的專屬支線不用再解；打倒過頭目的傳說祕境免名聲門檻，地圖一定找得到' },
 ];
 const INHERIT_AUTO = '怪物圖鑑的紀錄也會保留。';
 
@@ -262,19 +262,14 @@ const Cycle = {
     }
     const exp0 = Layers.below('Secrets.onExpedition', 'cycle', Secrets);
     Layers.add('Secrets.onExpedition', 'cycle', function (who, loc, power) { return exp0.call(this, who, loc, MAP_AREA[loc.id] && Cycle.beat(AREA_BOSS[MAP_AREA[loc.id]]) ? Infinity : power); }, Secrets);
-    // 夥伴（重新）加入：套上上一輪的等級、能力；上一輪的夥伴好感 +15
+    // 夥伴（重新）加入：套上上一輪的等級、能力（好感在 story-06 的 Bond46.start：照上一輪從 30、60、90 開始）
     const add0 = Layers.below('State.addCompanion', 'cycle', State);
     Layers.add('State.addCompanion', 'cycle', function (g, id) {
       const had = !!g.companions[id];
       add0.call(this, g, id);
       if (had || !g.ngCarry || !g.companions[id]) return;
       Cycle.grow(g, id);
-      if (id !== 'player' && (g.ngCarry.met || []).includes(id)) Aff.add(g.companions[id], 15);
     }, State);
-    if (typeof Legends !== 'undefined') {
-      const talk0 = Layers.below('Legends.talk', 'cycle', Legends);
-      Layers.add('Legends.talk', 'cycle', function (id) { const had = !!G.companions[id]; const r = talk0.call(this, id); if (!had && G.companions[id] && Cycle.met(id)) Aff.add(G.companions[id], 15); return r; }, Legends);
-    }
     // 技能：上一輪學會的，這一輪一加入就會
     const ok0 = Layers.below('Skills.ok', 'cycle', Skills);
     Layers.add('Skills.ok', 'cycle', function (id, s) { const C = Cycle.carry(); if (C && id !== 'player' && C.comps && C.comps[id] && (C.comps[id].sk || []).includes(s.name) && G.companions[id]) return true; if (C && id === 'player' && s && (C.psk || []).some(k => PLAYER_SKILLS[k] && PLAYER_SKILLS[k].name === s.name)) return true; return ok0.call(this, id, s); }, Skills);   // 2026-12-22：少掌櫃帶過來的招式原本裝得上去、卻出不了手（pCan 認得，ok 不認得）

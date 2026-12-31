@@ -40,7 +40,8 @@ const ENDINGS = [
     id: 'rank' + R.stars, cat: 'rank', name: R.name, icon: R.stars + '★', desc: `客棧評價 ${R.stars} 星。`,
     hint: Object.keys(R.req).length ? Object.entries(R.req).map(([k, n]) => Chronicle.reqText(k, n)).join('、') : '其他',
     cond: (c) => c.EV && c.EV.rank === R,
-    lines: () => [['narr', `叔父把這一年的帳本從頭翻到尾，看完了才闔上，嘆了一口氣，${R.stars >= 3 ? '是滿意的那種。' : '是心疼的那種。'}`], ...Endings.rankOut(R), ...R.lines.map(l => [...l]), ['narr', '那一夜，雲來客棧的燈油添了又添，大家有說不完的話。二更都敲過了，窗紙還是亮的。']],
+    own: () => ({ inn: G.innLevel }),   // v241：重看的時候，看到的客棧也照那一年的等級
+    lines: (r) => [['narr', `叔父把這一年的帳本從頭翻到尾，看完了才闔上，嘆了一口氣，${R.stars >= 3 ? '是滿意的那種。' : '是心疼的那種。'}`], ...Endings.rankOut(R, false, r && r.inn), ...R.lines.map(l => [...l]), ['narr', '那一夜，雲來客棧的燈油添了又添，大家有說不完的話。二更都敲過了，窗紙還是亮的。']],
   })),
   // ---------- 特殊結局（年底只播符合的第一個；畫廊照這個順序排） ----------
   // v128：「百味圓滿」（收集冊全部完成）跟著收集冊拿掉，全收集改看萬象之卷（萬象歸一）
@@ -160,7 +161,7 @@ const HEART_ENDINGS = {
     lines: [['narr', '十二月初十的雪夜，玄塵把燈芯撥亮，左右看了看沒有別人，才把三枚銅錢往桌上一撒。'], ['xuan', '少掌櫃，貧道替客棧起了一卦，問的是明年。大吉！上上大吉！'],
       ['player', '這次{妳|你}真的有算嗎？'], ['xuan', '有算！這次真的有算！雖然師父常常唸，說貧道的卦，十卦有九卦不準……'],
       ['xuan', '不過貧道這一年也想明白了。準不準沒有那麼重要，有人陪著貧道一起等它應驗，這一卦就沒有白算。'],
-      ['narr', '前些日子師父來信，問{她|他}過年要不要回山上。玄塵只回了一句：「弟子在山下修行，修得正好。」師父看了，八成會先罵一句，再把信摺好收起來。']],
+      ['narr', '前些日子師父來信，問{她|他}什麼時候搬回山上住。玄塵只回了一句：「弟子在山下修行，修得正好。」師父看了，八成會先罵一句，再把信摺好收起來。']],
     love: [['xuan', '少掌櫃……其實貧道還偷偷算過一卦。'], ['player', '又算了什麼？'],
       ['xuan', '姻緣。……十卦裡面，就那一卦準。'], ['player', '卦象怎麼說？'],
       ['xuan', '卦象說：「{妳|你}喜歡的人就在眼前，再不開口，就要錯過了。」'], ['narr', '玄塵說完，自己先忍不住，笑得趴倒在桌上，銅錢叮叮噹噹滾了一地。你彎腰去撿，三枚全是正面。']] },
@@ -277,7 +278,12 @@ const Endings = {
   // 這一輪請得到的夥伴（一周目沒有謝夫、呂布、海若、莫回）
   mateIds() { const ng = typeof Cycle !== 'undefined' && Cycle.ng(); return Object.keys(COMPANIONS).filter(id => id !== 'player' && (ng || !NG_ONLY_MATES.includes(id))); },
   // v237：評價的話說出來以前，叔父先拉你到街對面回頭看店。R.see 是那一種評價看到的樣子（chronicle.js），圖是 img/cg/rank1～rank5；well 是守井一生，人在地窖
-  rankOut(R, well) { return [['narr', well ? '叔父把你從地窖叫上來，拉著你走到街對面，才停下來回頭看這間店。' : '叔父拉著你走到街對面，才停下來回頭看這間店。'], ['narr', R.see]]; },
+  // v241（作者 2026-12-31）：看到的客棧照現在的等級，不照評價。包場、踢館沒達標的，客棧蓋到最大也只拿到三星，以前會看到三級的樣子。說的話還是照評價
+  rankOut(R, well, inn) {
+    const lv = Math.min(5, Endings.innNow = inn || R.stars), V = INN_RANKS.find((x) => x.stars === lv) || R;
+    return [['narr', well ? '叔父把你從地窖叫上來，拉著你走到街對面，才停下來回頭看這間店。' : '叔父拉著你走到街對面，才停下來回頭看這間店。'], ['narr', V.see]];
+  },
+  innNow: 0,
   legendIds() { const ng = typeof Cycle !== 'undefined' && Cycle.ng(); return LEGEND_MATES.filter(id => COMPANIONS[id] && (ng || !NG_ONLY_MATES.includes(id))); },
   allMates() { return Endings.mateIds().every(id => G.companions[id]) && !Object.keys(G.left || {}).length; },
   // 好感度結局的順序：戀人 → 家人 → 好感高的；平手照夥伴順序
@@ -288,8 +294,14 @@ const Endings = {
   },
   flags(e) {
     const f = { ng: typeof Cycle !== 'undefined' && Cycle.ng() };
-    if (e.cid) { f.love = G.partner === e.cid; f.fam = !!(G.family && G.family[e.cid]); }
+    if (e.cid) { f.love = G.partner === e.cid; f.fam = !!(G.family && G.family[e.cid]); f.near = Path109.call(e.cid) === '{P}'; }
     return e.own ? Object.assign(f, e.own()) : f;
+  },
+  // 夥伴的結局：當了戀人、知己，已經改口叫名字的人，結局裡也叫名字（Path109.MATE 第二格是 true 的一直照舊，像阿牛、謝夫）
+  say(e, f) {
+    const L = e.lines(f), M = e.cid && Path109.mateDef(e.cid);
+    if (!M || M[1] || !(f.love || f.near)) return L;
+    return L.map((l) => (l[0] === e.cid ? [l[0], String(l[1]).replace(/[少小]掌櫃/g, '{P}'), ...l.slice(2)] : l));
   },
   label(e) { return e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.cat === 'special' ? `特殊結局・${e.name}` : e.cat === 'rank' ? `客棧評價・${e.name}` : `主結局・${e.name}`; },
   // 「明年再來」說明天一起開門：主結局已經說客棧要關門（封脈、開脈的三種結局）時不播，畫廊照樣記下（作者 2026-12-13）
@@ -311,7 +323,7 @@ const Endings = {
       const lv = (x) => (x.love ? 2 : x.fam ? 1 : 0), own = e.own && (!old || lv(f) >= lv(old)) ? e.own() : null;
       const r = old || { n: 0, cy, t: Date.now() };
       r.n++; r.g = G.gender === 'f' ? 'f' : 'm'; r.name = G.playerName; r.last = cy;
-      if (f.ng) r.ng = true; if (f.love) r.love = true; if (f.fam) r.fam = true;
+      if (f.ng) r.ng = true; if (f.love) r.love = true; if (f.fam) r.fam = true; if (f.near) r.near = true;
       if (own) Object.assign(r, own);
       st.got[id] = r;
     }
@@ -319,7 +331,7 @@ const Endings = {
     const special = SPECIAL_ORDER.find(id => got.includes(id) && !Endings.skipSpecial(id)) || null;
     const hid = Endings.heartOrder()[0] || null, heart = hid ? 'h_' + hid : null;
     const lines = [];
-    const play = (id) => { const e = ENDING[id]; lines.push(['narr', `——　${Endings.label(e)}　——`], ...e.lines(Endings.flags(e))); };
+    const play = (id) => { const e = ENDING[id]; lines.push(['narr', `——　${Endings.label(e)}　——`], ...Endings.say(e, Endings.flags(e))); };
     if (special) play(special);
     if (heart) play(heart);
     return { got, fresh, special, heart, lines };
@@ -335,7 +347,7 @@ const Endings = {
     const pt = e.cid && typeof LOOKS !== 'undefined' && LOOKS[e.cid] ? `<img class="pt small" src="${portraitURL(LOOKS[e.cid], 3)}" alt="">` : `<span class="eg-icon">${e.icon}</span>`;
     if (!r) return `<div class="eg-card off">${pt}<div><b>${e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・？？？` : '？？？'}</b><small>${e.hint}</small></div></div>`;
     const tags = [r.love ? '戀人' : '', r.fam ? ((typeof ROMANCE !== 'undefined' && ROMANCE[e.cid] && ROMANCE[e.cid].famTag) || '家人') : ''].filter(Boolean).join('・');
-    return `<div class="eg-card on">${pt}<div><b>${e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.name}</b><small>${e.desc || e.hint}${tags ? `（${tags}）` : ''}</small><i>第 ${r.cy} 周目首次達成${r.n > 1 ? `・共 ${r.n} 次` : ''}</i></div><button class="btn small" data-act="endReplay" data-id="${e.id}">▶ 重看</button></div>`;
+    return `<div class="eg-card on">${pt}<div><b>${e.cat === 'heart' ? `${COMPANIONS[e.cid].name}・${e.name}` : e.name}</b><small>${e.desc || e.hint}${tags ? `（${tags}）` : ''}</small><i>第 ${r.cy} 周目首次達成${r.n > 1 ? `・共 ${r.n} 次` : ''}</i></div><button class="btn small" data-act="endReplay" data-id="${e.id}">▶ 播放</button></div>`;
   },
   open() { UI.modal(Endings.html(), [{ text: '關閉' }], { wide: true, cls: 'gallery' }); },
   // 重看：用當時的名字和性別播放
@@ -346,7 +358,7 @@ const Endings = {
     const g0 = G.gender, n0 = G.playerName;
     G.gender = r.g === 'f' ? 'f' : 'm'; G.playerName = r.name || n0;
     if (typeof Gender !== 'undefined') Gender.apply(G);
-    UI.dialog([['narr', `——　${Endings.label(e)}　——`], ...e.lines(r)], () => {
+    UI.dialog([['narr', `——　${Endings.label(e)}　——`], ...Endings.say(e, r)], () => {
       G.gender = g0; G.playerName = n0;
       if (typeof Gender !== 'undefined') Gender.apply(G);
       Endings.open();

@@ -464,7 +464,7 @@ STORY_DAYS.push({ id: 'legend_guqu',
   }
   if (typeof BOSS_LOOT !== 'undefined') { const l0 = BOSS_LOOT.luanbird; BOSS_LOOT.luanbird = () => [...(l0 ? l0() : []), '隔天早上：九霄樂師上門']; }
   const t0 = Layers.below('Legends.talk', 'stage', Legends);
-  Layers.add('Legends.talk', 'stage', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'guqu' && !had && G.companions.guqu) { G.companions.guqu.aff = Math.max(G.companions.guqu.aff, 45); if (G.innLevel >= SHOW.lv && State.jobCount('perform') < State.jobMax('perform')) G.companions.guqu.job = 'perform'; } return out; }, Legends);
+  Layers.add('Legends.talk', 'stage', function (id) { const had = !!G.companions[id]; const out = t0.call(Legends, id); if (id === 'guqu' && !had && G.companions.guqu) { if (G.innLevel >= SHOW.lv && State.jobCount('perform') < State.jobMax('perform')) G.companions.guqu.job = 'perform'; } return out; }, Legends);
 })();
 QUESTS.push({
   id: 'c3_gq', kind: 'side', name: '九霄樂師・顧曲', cast: [], c3: true, reward: '三周目傳說表演夥伴「顧曲」',

@@ -186,8 +186,8 @@ const UI = {
     let sp = UI.speaker(who);
     const mask = typeof Mask !== 'undefined' && typeof Explore !== 'undefined' && Explore.run && !Explore.run.arena && !/加入了/.test(raw);   // v25：探索中還沒加入的隊友一律遮名
     if (mask && typeof who === 'string' && COMPANIONS[who] && !Mask.known(who)) sp = { name: '？？', look: sp.look };
-    else if (!mask && typeof Mask !== 'undefined' && Mask.veiled && Mask.veiled(who)) sp = { name: '？？', look: sp.look };   // v164：客棧裡還沒報上名字的傳說來客
-    const text = (mask ? Mask.t : (t) => t)(U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
+    else if (!mask && typeof Mask !== 'undefined' && Mask.veiled && (Mask.veiled(who) || Mask.unsaid(who, d))) sp = { name: '？？', look: sp.look };   // v164：客棧裡還沒報上名字的傳說來客；v243：這一段後面才自己報名字的也一樣
+    const text = (mask || (who === 'narr' && /^【/.test(raw)) ? (t) => Mask.t(t) : (t) => t)(   /* v243：客棧裡的「【支線・…】」也遮還不知道的名字 */U.esc(typeof Gender !== 'undefined' ? Gender.tx(raw, typeof who === 'string' ? who : 'npc') : raw.replace(/\{P\}/g, G ? G.playerName : '')));
     d.choices = choices || null;
     // v139：選項有 off（不能選的原因）就照樣列出來，按鈕不能按，下面寫原因
     // v163：選項跟事件彈窗同一種排法（ui-06 的 Choice163）
@@ -436,6 +436,7 @@ const UI = {
     if (empty.length) warn.push(`⚠ 食材不足${MenuBuy128.auto().on ? '，開門時會自動買' : ''}：${empty.join('、')}`);
     if (noBuy.length) warn.push(`⚠ 今天買不到材料，換一道菜吧：${noBuy.map(x => `${RECIPE[x.id].name}（缺${x.no.map(k => INGREDIENTS[k].name).join('、')}）`).join('、')}`);
     if (State.isDuelDay()) warn.push(typeof Arena !== 'undefined' && Arena.is() ? '⚔ 今天好像會有人來踢館……聽說是來比武的，留幾個能打的在家吧（外出採集的夥伴不能上場）。' : '⚔ 今天好像會有人來踢館……');
+    const eve = ArenaEve.text(); if (eve) warn.push('⚔ ' + eve);   // 明天比武
     if (typeof Hearts !== 'undefined' && (Hearts.yaoToday || Hearts.duelToday).call(Hearts)) warn.push('✦ 天璇今天會在開店前上門比試料理（星願・瑤光）');
     if (typeof Banquet !== 'undefined') warn.push(...Banquet.prepNotes());
     if (Word162.cut()) warn.push(`⚠ 昨天有 ${Word162.n()} 桌客人沒吃到就走了，街坊傳了些閒話，今天上門的客人會少一點。`);   // v162
@@ -477,7 +478,7 @@ const UI = {
     const mbtn = `${G.menu.length && typeof MenuBuy128 !== 'undefined' ? '<button class="btn sm" data-act="menuBuy128">購買不足的材料</button>' : ''}${Keep228.btn()}<button class="btn sm" data-act="menu164">菜單分析</button>`;
     return `<h3 class="mh164">今日菜單 <small>${G.menu.length}/${lv.menu}</small><span class="mh164-b">${mbtn}</span></h3>
       <div class="mslots">${slots}</div>
-      ${MenuBuy128.auto().on ? `<p class="hint">開門時會自動把材料補到每道 ${MenuBuy128.auto().n} 份。</p>` : ''}
+      ${MenuBuy128.auto().on ? `<p class="hint">開門時會自動買材料，每道${MenuBuy128.autoText()}。</p>` : ''}
       <div class="spec-line">掌勺拿手：${specLine}</div>
       <h3>已會的菜譜 <small>${allKnown.length}/${RECIPES.length}</small></h3>
       <div class="fchips">${chips}</div>
@@ -998,7 +999,7 @@ const UI = {
         <div><small>名聲</small><b class="${s.repDelta >= 0 ? 'g' : 'red'}">${s.repDelta >= 0 ? '+' : ''}${s.repDelta}</b><small>→ ${State.repTitle()}</small></div>
       </div>
       <div class="sum-total">今日進帳 ${UI.money(total)}　平均評價 ${allN ? avg.toFixed(s.banquet ? 2 : 1) : '-'} ★</div>
-      ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${UI.nb([['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`))}${s.word162 ? '<br>沒吃到就走的客人會在街上說閒話，明天上門的客人會少一些。' : ''}</div>` : ''}
+      ${s.lost + s.turned ? `<div class="sum-lost">流失原因：${UI.nb([['排隊太久', s.lostQ], ['等菜太久', s.lostF], ['沒有合意（或吃得起）的菜', s.lostM], ['菜賣完了', s.lostS], ['客滿掉頭', s.turned]].filter(x => x[1]).map(x => `${x[0]} ${x[1]} 桌`))}${s.word162 ? '<br>沒吃到就走的客人會在街上說閒話，明天上門的客人會少一些。' : ''}</div>` : ''}
       <h3 class="sum161-h">店裡</h3><div class="sum-lodge sum161-rows">${shop}</div>
       <h3 class="sum161-h">客人評價</h3>
       <div class="sum-cols"><div class="stars-dist">${stars}${LR.length ? `<small class="sum161-note">其中 ${LR.length} 桌沒吃到就走了</small>` : ''}</div><div>${top ? `<div class="sub">暢銷菜</div>${top}` : ''}</div></div>
@@ -1164,13 +1165,13 @@ const UI = {
       if (typeof MateQuest !== 'undefined' && MateQuest.holdNow && MateQuest.holdNow(id)) {
         if (G.mqHold && G.mqHold[id]) return after();
         G.mqHold = G.mqHold || {}; G.mqHold[id] = true;
-        return UI.dialog(Seen197.s(MateQuest.holdLines(id), 'hold:' + id), () => { UI.renderTop(); after(); });
+        return UI.dialog(MateQuest.holdLines(id), () => { UI.renderTop(); after(); });
       }
       if (G.mqHold) delete G.mqHold[id];
       const hv = Story.heartEvent(id);
       c.bonds++;
       if (!hv) return after();
-      return UI.dialog(Seen197.s(hv.lines, 'heart:' + id), () => { hv.after && hv.after(); UI.renderTop(); after(); });
+      return UI.dialog(hv.lines, () => { hv.after && hv.after(); UI.renderTop(); after(); });
     }
     if (MateQuest.bondMissing(id).length) return after();   // v202：旁邊還有別人要開口的，等那個人回店裡再演
     const ev = BOND_EVENTS[id][c.bonds];
@@ -1363,7 +1364,7 @@ const UI = {
       const cast = q.cast.map(id => `<img class="pt qcast ${G.companions[id] ? '' : 'unk'}" src="${portraitURL(LOOKS[id], 3)}" alt="" title="${G.companions[id] ? COMPANIONS[id].name : '？？？'}">`).join('');
       if (st === 'locked') return '';
       const res = q.result();
-      const label = st === 'done' ? (RESULT_NAME[res] || res) : st === 'fail' ? '未竟' : '進行中';
+      const label = st === 'done' ? resultName(q, res) : st === 'fail' ? '未竟' : '進行中';
       // v139：錯過的步驟（Story.missed）打叉，不給提示
       const steps = typeof Veil !== 'undefined' && Veil.on(q) ? Veil.stepsHTML(q, st) : q.steps.filter(s => !s.show || s.show()).map(s => {
         const d = s.done(), m = !d && Story.missed(q, s);
@@ -1371,7 +1372,7 @@ const UI = {
       }).join('');
       const info = q.info ? q.info() : '';
       return `<div class="quest ${q.kind} ${st}">
-        <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${res || ''}">${label}</span>${q.reward && q.kind !== 'side' ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
+        <div class="q-head">${cast}<div class="q-title"><b>${q.name}</b><span class="q-st ${st} ${resultCls(q, res)}">${label}</span>${q.reward && q.kind !== 'side' ? `<small>獎勵：${q.reward}</small>` : ''}</div></div>
         <div class="sub">${Gender.tx(q.desc)}</div>
         ${info ? `<div class="q-info">${info}</div>` : ''}
         <ul class="q-steps">${steps}</ul>
@@ -1386,7 +1387,6 @@ const UI = {
     const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
     return `<div class="bx-entry"><button class="btn" data-act="bestiary">📖 圖鑑</button><small>已收集 ${typeof Dex128 !== 'undefined' ? Dex128.sum().have : 0}／${typeof Dex128 !== 'undefined' ? Dex128.sum().total : 0}</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}／${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
       ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
-      ${typeof Chronicle !== 'undefined' ? `<details class="ranks-peek"><summary>🏮 年底的客棧評價（五種結局）・目前：${Chronicle.evaluate().rank.name}</summary>${Chronicle.ranksHTML(Chronicle.evaluate())}</details>` : ''}
       <h3>主線</h3>${QUESTS.filter(q => q.kind === 'main').map(card).join('')}${UI.moreQuests('main')}
       <h3>支線</h3>${QUESTS.filter(q => q.kind === 'side').map(card).join('')}${UI.moreQuests('side')}
       <h3>感情線 <small>${G.partner ? `戀人：${COMPANIONS[G.partner].name}` : ''}</small></h3>

@@ -100,7 +100,7 @@ const V52_LEIGE_TALK = {
 // 蝕歲龍「吞歲」的數字（2026-12-23）：每 every 回合和每次變身時吞下一天；「上風」＝隊伍剩下的生命比例減掉牠剩下的比例
 //   bite 咬隊伍的力道、back 傷倒回去的力道（都乘上風）、heal 每次一定倒回去的一點、rage 上風多加的出手力道；
 //   cap 一回合受的傷超過生命上限的幾成以後，超過的部分只算 over
-const DEVOUR53 = { every: 2, bite: 1.35, back: 0.05, heal: 0.02, rage: 2, cap: 0.14, over: 0.3 };
+const DEVOUR53 = { every: 2, bite: 1.0, back: 0.05, heal: 0.02, rage: 2, cap: 0.14, over: 0.3 };
 // ---------------- 頭目特性 ----------------
 if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
   thunder: {

@@ -217,16 +217,18 @@ const START_RECIPES = ['noodle', 'friedrice', 'greens', 'tofusoup', 'tea', 'bun'
 // v222（作者 2026-12-28「避免一下就升到最滿玩家喪失目標」）：名聲四級 1500 → 1800、五級 3000 → 3800、六級 4500 → 5500
 // v228（作者 2026-12-28「天下名樓改開張滿80日/50000文+食材100+名聲4000(4級也稍做微調)」）：五級 40000 文、石材 60、名聲 3800 → 50000、100、4000（石材在原話裡打成食材）；
 //   四級 20000 文、石材 40、名聲 1800 → 25000、50、2000。天數在 v115pace.js 的 INN115
+// v245（作者 2026-12-31「也一起調高」）：升級的名聲 150／500／2000／4000／5500 → 180／700／2200／4400／5700，祕境和採集地的名聲也一起調（legends.js、abyss.js、heaven.js、v92gather.js）。
+//   算法跟客棧評價一樣（chronicle.js 開頭）：試玩那一輪哪一天達到原本的門檻，就看踢館和包場都達標時同一天會有多少名聲
 // v163（作者 2026-12-20）：灶台一、二級 1 個，三、四級 2 個，五、六級 3 個（掌勺的人數上限跟著灶台走）
 const INN_LEVELS = [
   null,
   { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
-  { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 150,  stone: 8,  roomPrice: 45 },
-  { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 500,  stone: 20, roomPrice: 60 },
-  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 25000, rep: 2000, stone: 50, roomPrice: 80 },
-  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 50000, rep: 4000, stone: 100, roomPrice: 110 },
+  { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 180,  stone: 8,  roomPrice: 45 },
+  { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 700,  stone: 20, roomPrice: 60 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 25000, rep: 2200, stone: 50, roomPrice: 80 },
+  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 50000, rep: 4400, stone: 100, roomPrice: 110 },
   // v20：二周目起才能擴建的第六級（作者 2026-12-22 由三周目提早）；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
-  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 5500, stone: 100, roomPrice: 150, cycle: 2 },
+  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 5700, stone: 100, roomPrice: 150, cycle: 2 },
 ];
 // v16：店越大要的人手越多——staff：店裡（掌勺、跑堂、櫃檯、雜役）至少要幾個人；waiter／cleaner：這兩個職位最多幾人
 Object.assign(INN_LEVELS[1], { staff: 3, waiter: 3, cleaner: 2 });
@@ -240,8 +242,9 @@ const STAFF_SHORT = 0.07;   // 每少一個人，大家手腳慢 7%（最多慢 
 // 用石材增建客房（最多兩次）
 const ROOM_BUILDS = [{ cost: 600, stone: 15, lv: 2 }, { cost: 1800, stone: 35, lv: 3 }];
 
+// v245：後三階 1200／2500／5000 → 1500／4000／8000，跟著客棧評價的二星、三星、五星走（以前九月初就寫「天下第一」，年底卻只有兩顆星）
 const REP_TITLES = [
-  [0, '無名小店'], [150, '小有名氣'], [500, '鎮上名店'], [1200, '遠近馳名'], [2500, '名動一方'], [5000, '天下第一'],
+  [0, '無名小店'], [180, '小有名氣'], [700, '鎮上名店'], [1500, '遠近馳名'], [4000, '名動一方'], [8000, '天下第一'],
 ];
 
 // ---------------- 裝潢 ----------------
@@ -523,7 +526,7 @@ const LOCATIONS = [
     loot: [['firepepper', 1, 3, 0.65], ['chili', 3, 6, 1]], tools: ['firestove', 'ironknife', 'windboots'], toolChance: 0.18 },
   { id: 'snow',   name: '雪頂峰',   days: 3, req: 50, month: 7, desc: '山頂終年積雪，長著雪蓮，也有靈泉。',
     loot: [['lotus', 1, 2, 0.6], ['spring', 1, 2, 0.5]], tools: ['jadesteamer', 'purplewok', 'incense', 'dustpearl'], toolChance: 0.2 },
-  { id: 'cave',   name: '仙人洞府', days: 4, req: 60, month: 1, repReq: 1200, desc: '以前仙人住過的地方，少見的食材很多，還可能撿到寶物。',
+  { id: 'cave',   name: '仙人洞府', days: 4, req: 60, month: 1, repReq: 1400, desc: '以前仙人住過的地方，少見的食材很多，還可能撿到寶物。',
     loot: [['lingzhi', 1, 2, 0.6], ['lotus', 1, 2, 0.6], ['osmanthus', 1, 2, 0.6], ['spring', 1, 3, 0.7]], tools: ['spicebox', 'cloudboots', 'jadefan', 'spiritsoil'], toolChance: 0.3 },
 ];
 

@@ -224,6 +224,8 @@ const Travel52 = {
     }
     // v202：二選一沒有留下來的那一位，回去的地方留了一點東西（story-11 的 Pair184.TRACE）
     if (typeof Pair184 !== 'undefined') out.lines.push(...Pair184.trace(r, area, k, B));
+    // v244：二選一沒有留下來的那一位，偶爾在他住的地方遇得到（story-12 的 Meet244）；這一趟已經有別的對話，就留到下次
+    if (!out.lines.length) { const m = Meet244.at(r, fi); if (m) { out.lines.push(...m.lines); out.logs.push(m.log); } }
     // v136：戀人在某些地方多說幾句（LOVER136，story-09.js）；這一趟已經有別的對話，就留到下次
     if (!out.lines.length && typeof Lover136 !== 'undefined') {
       const lv = Lover136.at(r, area, k, B);
@@ -514,7 +516,7 @@ const V52_RETURN = {
   "nr-shan-0": [["narr","天快黑的時候，一個大漢扛著一大捆柴，熟門熟路地走進後院。柴都卸下來了，他才愣愣地左看右看。"],["shan","怪了，這捆柴是要送去鎮東張家的。俺這兩條腿自己就走到你們門口來了，俺還以為是到家了。"],["shan","罷了，回頭再劈一捆賠老張！小掌櫃，這捆柴就當俺的見面禮。"],["player","那你喝一杯再走吧？"],["shan","……好！其實俺剛才放下柴，就在等你這句話了。"]],
   "nr-jiu-0": [["narr","狐林深處有一塊大石頭，上面側躺著一個女子，手邊放著一個空酒壺。"],["narr","你覺得她有點眼熟。她瞇著眼睛，把你從頭到腳打量了一遍，又從腳打量回頭上。"],["jiu","呵，這麼晚了還有人敢進狐林。你不怕被狐狸吃掉嗎？"],["player","妳看起來不像是要吃人，比較像是酒喝完了。"],["jiu","呵呵，你這張嘴倒是很會說。你身上這股麵湯味，奴家好像在哪裡聞過呢。"],["jiu","……算了，沒什麼。你快回去吧，路上小心腳下。"]],
   "nr-jiu-1": [["narr","隔天黃昏，那個女子提著空酒壺走進大堂，挑了最裡面的桌子坐下。"],["jiu","呵，原來那股麵湯味是從這裡飄出去的。小掌櫃，來一壺酒，記在帳上。"],["player","妳在這裡還沒有帳。"],["jiu","那就從今天替奴家開一本吧。狐狸的帳可長了，你慢慢記。"]],
-  "nr-tie-0": [["narr","礦坑深處傳來敲石頭的聲音。一個姑娘舉著火把，黑石頭一塊一塊敲過去，敲一下就湊過去聽一聽。"],["narr","她回頭看到你，錘子也不敲了，先縮了縮脖子，以為你是來罵她太吵的。"],["tie","喂！你也是來找隕鐵的嗎？先說好，這一片是我先敲的喔！"],["player","沒有人要跟妳搶。這裡這麼深，妳一個人不怕嗎？"],["tie","不怕！我爹說，打鐵的人不怕黑。……你身上怎麼有灶火的味道？"],["narr","她吸了吸鼻子，肚子跟著叫了一聲。她趕緊轉過身去敲石頭，敲得比剛才還響。"]],
+  "nr-tie-0": [["narr","暗河邊叮叮噹噹響成一片。你們趕到的時候，幾隻大蜥蜴正夾著尾巴往水裡逃。"],["narr","一個綁著頭巾的姑娘扛著大鐵錘站在岸邊，喘了兩口氣，轉過身又去敲旁邊那片黑石頭。敲一下，就湊過去聽一聽。"],["player","妳沒受傷吧？剛才那群蜥蜴，是妳一個人趕跑的？"],["tie","沒事沒事！牠們把我圍在這裡兩天了。我剛才睡飽了，一錘子敲下去，帶頭的那隻紅鱗大蜥蜴掉頭就跑！"],["tie","喂，你也是來找隕鐵的嗎？先說好，這一片是我先敲的喔！"],["player","沒有人要跟妳搶。這裡這麼深，妳一個人不怕嗎？"],["tie","不怕！我爹說，打鐵的人不怕黑。……你身上怎麼有灶火的味道？"],["narr","她吸了吸鼻子，肚子跟著叫了一聲。她趕緊轉過身去敲石頭，敲得比剛才還響。"]],
   "nr-tie-1": [["narr","隔天傍晚，那個姑娘扛著一把鐵錘站在客棧門口，鼻尖上還沾著一塊煤灰。"],["tie","嘿嘿，我是循著灶火味找來的！你們的鍋子有沒有破洞？我會補！沒破也行，我現在就敲個小洞再補——"],["player","千萬別敲我的鍋！飯剛煮好，妳要不要進來吃一碗？"],["tie","耶！那、那我吃完再幫你們看爐子！"]],
   "nr-xuan-0": [["narr","古墓入口有個{小道姑|小道士}，拿著一張畫歪的符往石門上貼。貼了三次，掉了三次。"],["narr","{小道姑|小道士}回過頭，直勾勾地盯著你看，連掉在地上的符都忘了撿。"],["xuan","無量天尊！這位施主留步！貧道掐指算過了，這裡今晚有妖氣！"],["player","{妳|你}就一個人？這地方可不太平。"],["xuan","貧道是來捉妖的，怕什麼！咳，施主身上有包子嗎？貧道是說，供品。"],["narr","你掰了一半乾糧遞過去。{小道姑|小道士}很自然地伸手接了，接完才愣了一下，盯著自己的手看，好像以前也這樣接過。"]],
   "nr-xuan-1": [["narr","隔天傍晚，客棧門板上多了一道貼歪的符，{小道姑|小道士}踮著腳站在旁邊，等有人出來看。"],["xuan","少掌櫃！貧道昨晚起了一卦，卦上說這間客棧急缺一位{道姑|道士}鎮宅！"],["player","卦上有沒有說，這位{道姑|道士}一頓吃幾碗飯？"],["xuan","那、那是天機不可洩露！……兩碗，最多兩碗半！"]],
@@ -601,15 +603,16 @@ const V52_RETURN = {
 // ===== [v52return.js] 二周目起夥伴分批回歸（v84 蘇嵐回來時多一句既視感台詞，新世界不說：`R52_DEJA`、`R52.deja`） =====
 // ============================================================
 //  v52return：二周目以後，前幾輪加入過的夥伴分批回來（作者決定第 34～36 條，以「36 補」為準）
-//  ・自己上門：一月初一～初十，一天最多兩位，打烊以後播 nr-<id>-0 後加入（阿蓮、蘇嵐一月初一早上就來，不然第一天沒人掌勺、跑堂）
+//  ・自己上門：一月初一～初八，打烊以後播 nr-<id>-0 後加入（阿蓮、蘇嵐一月初一早上就來，不然第一天沒人掌勺、跑堂）
+//    （v241，作者 2026-12-31「一次站在門外，把台詞接順，一次三人直接加入」：排在同一組的人同一晚一起上門，合演一場，見 R52_GROUP）
 //    （v84：蘇嵐上門時多一句「以前好像發生過」，真結局之後的新世界不說）
 //      阿蓮、蘇嵐（一月初一，客棧開張的第一個早上）、白墨、鐵山、金鈴、沈硯、柳如煙、阿牛、孫婆婆、白芷
-//      鐵山不晚於一月初三、白墨不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
+//      鐵山那一組不晚於一月初三、白墨那一組不晚於一月初八（夜間探索、研究跟一周目同一天或更早開放）
 //      2026-12-17：上一輪「林家沉冤」沒有圓滿（沒保留下來，這一輪重演）時，金鈴不自己上門，照劇情六月初四加入（R52_REPLAY）
 //      v160（作者 2026-12-20）：改成三月踢館照樣當對手，四月挑一天（沒有人加入、也沒有排好的劇情、不是踢館日）打烊以後自己上門加入
 //        （R52_M1J 的台詞；P.m1j 記著這一輪走這條路，六月初四深夜那一段改用 R52_ALT.m1_join 的四月版）
 //      血手廚魔三～四月、慧明禪師五～六月（各自某一天的晚上）
-//  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天打烊以後播 nr-<id>-1 後加入；一次遇到幾位就幾位都排隔天
+//  ・夜探遇到：夜裡去那個地點時播 nr-<id>-0，隔天打烊以後播 nr-<id>-1 後加入；同一個地點遇到的人隔天一起上門（R52_GROUP），一個晚上只來一批
 //  ・晚上上門（作者 2026-12-13 第 59 題）：進入夜晚之前播，走進來的理由每個人不一樣；無頭模擬沒有晚上，照舊早上加入
 //      夜市 陸小七、甜姑、紅綃、艾山／河畔 秋水、海老大／礦坑 姜鐵兒／古墓 玄塵、墨羽／狐林 胡九娘／地宮 謝夫
 //      他們一直待在那裡等到 R52_DEADLINE（三月底，暫定）；截止前沒去，這一輪就不會加入
@@ -618,16 +621,18 @@ const V52_RETURN = {
 //      劍無歸 劍冢、瑤光 摘星台、呂布 虎牢古關、海若 歸墟海眼、莫回 鏡淵、顧曲 流霞仙島、鍾晚 雲海天闕
 //  ・青苗、槐伯照一周目的時間來（不動）
 //  ・「前幾輪加入過」看通關紀錄的 met；踢館勁敵（甜姑、海老大、慧明、血手）照 v29 的規矩：上一輪好感 90 以上才算
-//  ・回來時的等級、能力、故人情誼 +15、心意事件過的好感 90 等，都走原本 State.addCompanion 的處理
+//  ・回來時的等級、能力走 State.addCompanion 的處理；好感、看過的羈絆接著上一輪（story-06 的 Bond46.start）
 //  ・這套規則只用在新開的一輪（Cycle.apply 時寫下 G.ret52）；舊存檔沒有 G.ret52，一切照舊
 //  （載入順序：… → v52chatdata → v52chat → v52return）
 // ============================================================
 const R52_DEADLINE = SD(3, 10);   // 夜探遇到的人等到這天（三月底，暫定）
 const R52_SELF = ['lian', 'qing', 'mo', 'shan', 'jinling', 'shenyan', 'ruyan', 'aniu', 'sunpo', 'baizhi'];
-const R52_SELF_DAYS = [SD(1, 1), SD(1, 10)];
 const R52_MORNING = ['lian', 'qing'];   // 一月初一早上就要有人掌勺、跑堂，這兩位照舊早上來
 const R52_SELF_BY = { shan: SD(1, 3), mo: SD(1, 8) };   // 這兩位帶來新功能，不晚於一周目加入的那天
-const R52_SELF_BUSY = { [SD(1, 5)]: 1 };                // 一月初五青苗也會來，這天最多再一位
+// v241：一起上門的人。自己上門的三組排在哪幾天挑一天（避開一月初五，那天青苗會來）；夜探遇到的照地點分
+const R52_SELF_GROUPS = { wood: { who: ['shan', 'aniu', 'sunpo'], days: [SD(1, 2), SD(1, 3)] }, gate: { who: ['shenyan', 'ruyan', 'jinling'], days: [SD(1, 4), SD(1, 6)] }, sign: { who: ['mo', 'baizhi'], days: [SD(1, 7), SD(1, 8)] } };
+const R52_NIGHT_GROUPS = { market: { who: ['xiaoqi', 'aishan', 'hongxiao', 'tiangu'] }, river: { who: ['qiushui', 'hailao'] }, tomb: { who: ['xuan', 'moyu'] } };
+const R52_GROUPS = Object.assign({}, R52_SELF_GROUPS, R52_NIGHT_GROUPS);
 const R52_LATE = { xueshou: [SD(3, 1), SD(4, 10)], huiming: [SD(5, 1), SD(6, 10)] };
 const R52_NIGHT = { xiaoqi: 'market', tiangu: 'market', hongxiao: 'market', aishan: 'market', qiushui: 'river', hailao: 'river', tie: 'quarry', xuan: 'tomb', moyu: 'tomb', jiu: 'fox', xiefu: 'mech' };
 // 照劇情加入：[地點, 觸發的那一層]；走到這一層或更深就觸發
@@ -668,8 +673,8 @@ const R52 = {
   on() { return !!R52.P(); },
   planned(id) { const P = R52.P(); return !!(P && (P.self[id] != null || P.night[id] || P.story[id])); },
   joined52(id) { const P = R52.P(); return !!(P && P.joined[id] != null); },
-  // 夜探的人：截止前沒遇到
-  lost(id) { const P = R52.P(); return !!(P && P.night[id] && P.met[id] == null && G.day > R52_DEADLINE && !G.companions[id]); },
+  // 夜探的人：截止前沒遇到（v241：姜鐵兒在地底暗河找隕鐵，哪一天走到那裡都遇得到，不看截止日）
+  lost(id) { const P = R52.P(); return !!(P && id !== 'tie' && P.night[id] && P.met[id] == null && G.day > R52_DEADLINE && !G.companions[id]); },
   // 舊的加入方式要不要擋
   blocked(id) {
     if (!R52.planned(id) || G.companions[id]) return false;
@@ -694,17 +699,8 @@ const R52 = {
     try {
       const P = { v: 1, self: {}, night: {}, story: {}, met: {}, joined: {} };
       const self = R52_SELF.filter(id => COMPANIONS[id] && R52.back(g, id) && !R52.replay(id, rec));
-      const [d0, d1] = R52_SELF_DAYS, cnt = {};
-      const put = (id, d) => { P.self[id] = d; cnt[d] = (cnt[d] || 0) + 1; };
-      const room = (d) => (cnt[d] || 0) < (R52_SELF_BUSY[d] != null ? R52_SELF_BUSY[d] : 2);
-      for (const id of ['lian', 'qing']) if (self.includes(id)) put(id, d0);
-      const rest = self.filter(x => P.self[x] == null);
-      const order = [...rest.filter(x => R52_SELF_BY[x] != null), ...U.shuffle(rest.filter(x => R52_SELF_BY[x] == null))];
-      for (const id of order) {
-        const last = R52_SELF_BY[id] != null ? Math.min(d1, R52_SELF_BY[id]) : d1;
-        const free = []; for (let d = d0 + 1; d <= last; d++) if (room(d)) free.push(d);
-        put(id, free.length ? U.pick(free) : last);
-      }
+      for (const id of R52_MORNING) if (self.includes(id)) P.self[id] = SD(1, 1);
+      for (const k in R52_SELF_GROUPS) { const d = U.pick(R52_SELF_GROUPS[k].days); for (const id of R52_SELF_GROUPS[k].who) if (self.includes(id)) P.self[id] = d; }   // v241：同一組的人同一天
       for (const id in R52_LATE) if (COMPANIONS[id] && R52.back(g, id)) P.self[id] = U.randInt(R52_LATE[id][0], R52_LATE[id][1]);
       for (const id in R52_NIGHT) if (COMPANIONS[id] && R52.back(g, id)) P.night[id] = R52_NIGHT[id];
       for (const id in R52_STORY) if (COMPANIONS[id] && R52.back(g, id)) P.story[id] = 1;
@@ -748,6 +744,7 @@ const R52 = {
     const L = ((typeof V52_RETURN !== 'undefined' && V52_RETURN[key]) || R52_M1J[key] || []).map(l => l.slice());
     // v235：鍾晚的小鐘要留在望更樓樓頂，專屬支線第三步才去拿回來；那一步做過的人照原本的演
     if (key === 'nr-zhongwan-0' && L.length > 1 && MateQuest.n('zhongwan') < 3) L.splice(-1, 0, ['zhongwan', '好。我先把今晚的更報完，把這口小鐘掛回樓頂，就下山去找你們。']);
+    if (key === 'nr-tie-0' && Story.f('tieHint') && !Keep85.has('s2')) for (const l of L) l[1] = l[1].replace('沒有人要跟妳搶。這裡這麼深', '沒有人要跟妳搶。礦工的工簿上寫，暗河這頭有人在打鐵，原來是妳在敲石頭。這裡這麼深');
     return L;
   },
   joinLine(id) { return Pair184.blocked(id) ? Pair184.stayLine(id) : ['narr', `${State.name(id)}加入了！`]; },   // v184：另一位合不來的已經在客棧，先當客人住下來
@@ -772,9 +769,6 @@ const R52 = {
     }
     if (R52_RIVAL.includes(id)) { G.rivalCame = G.rivalCame || {}; G.rivalCame[id] = G.day; G.rivalRecalled = G.rivalRecalled || {}; G.rivalRecalled[id] = true; }
     if (G.visitors) G.visitors = G.visitors.filter(v => v.id !== id);
-    // 好感的底：傳說夥伴、孫婆婆一周目加入時是 40，再加故人情誼 15；勁敵照 v29 回來時的 50；心意事件過的 90 不動
-    const floor = R52_LEGEND.includes(id) || id === 'sunpo' ? 55 : R52_RIVAL.includes(id) ? 50 : 0;
-    if (floor && (c.aff || 0) < floor) c.aff = floor;
     return true;
   },
   // ---------- 夜探：這一層有沒有人 ----------
@@ -790,7 +784,9 @@ const R52 = {
   dueAt(r, fi) {
     const P = R52.P(), out = [];
     if (!P || !r || r.arena || !r.areaId) return out;
-    if (G.day <= R52_DEADLINE) for (const id in P.night) if (P.night[id] === r.areaId && P.met[id] == null && !G.companions[id]) out.push({ id, kind: 'night' });
+    // v241（作者 2026-12-31）：姜鐵兒要走到「地底暗河」才遇得到（以前一進礦坑就遇到，跟工簿寫的對不上）
+    const at = (id) => (id === 'tie' ? (r.area.floors[fi] || {}).id === 'q3' : G.day <= R52_DEADLINE);
+    for (const id in P.night) if (P.night[id] === r.areaId && at(id) && P.met[id] == null && !G.companions[id]) out.push({ id, kind: 'night' });
     for (const id in P.story) {
       const S = R52_STORY[id];
       if (!S || S[0] !== r.areaId || G.companions[id]) continue;
@@ -820,23 +816,169 @@ R52.deja = function (key) {
 // 晚上上門：無頭模擬（Explore.headless）不會進入晚上，照舊在早上加入
 R52.eveOn = function () { return !(typeof Explore !== 'undefined' && Explore.headless); };
 R52.evening = function (id) { return !R52_MORNING.includes(id) && R52.eveOn(); };
-// 今天打烊以後該上門的人：[id, 場景編號]
-R52.eveDue = function () {
-  const P = R52.P(), out = [];
-  if (!P || !R52.eveOn()) return out;
-  for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id] && (id !== 'jinling' || R52.m1jOK())) out.push([id, R52.selfKey(id)]);
-  for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && !G.companions[id] && COMPANIONS[id] && !Pair184.held(id)) out.push([id, 1]);
-  // 同一晚來好幾位：照場景開頭寫的時間排，傍晚的先、天黑的次之、打烊前的最後
-  const when = ([id, k]) => { const t = (R52.lines(`nr-${id}-${k}`)[0] || [])[1] || ''; return /打烊/.test(t) ? 2 : /天黑|夜/.test(t) ? 1 : 0; };
-  return out.sort((a, b) => when(a) - when(b));
+// v241：這個人這一輪跟誰一組（林家沉冤重演的金鈴四月才來，她自己一個人）
+R52.groupOf = function (id) {
+  if (id === 'jinling' && R52.selfKey(id) === 'm1') return null;
+  return Object.keys(R52_GROUPS).find((k) => R52_GROUPS[k].who.includes(id)) || null;
 };
+// 今天打烊以後該上門的人：[id, 場景編號]。一個晚上只來一批：同一組的人一起，沒有分組的自己來；其他人等下一晚
+//   先後：帶著新功能、不能再晚的那一組（鐵山、白墨）→ 夜裡先遇到的 → 自己上門的，日子早的先
+R52.eveDue = function () {
+  const P = R52.P(), all = [];
+  if (!P || !R52.eveOn()) return all;
+  const away = (id) => !G.companions[id] && !!COMPANIONS[id];
+  for (const id in P.self) if (!R52_MORNING.includes(id) && G.day >= P.self[id] && away(id) && (id !== 'jinling' || R52.m1jOK())) all.push({ id, k: R52.selfKey(id), p: R52_SELF_BY[id] != null && G.day >= R52_SELF_BY[id] ? 0 : 2, d: P.self[id] });
+  for (const id in P.met) if (R52_NIGHT[id] && G.day > P.met[id] && away(id) && !Pair184.held(id)) all.push({ id, k: 1, p: 1, d: P.met[id] });
+  if (!all.length) return all;
+  const first = all.sort((a, b) => a.p - b.p || a.d - b.d)[0], g = R52.groupOf(first.id);
+  if (!g) return [[first.id, first.k]];
+  // 自己上門的那一組，有一位到了日子就把其他幾位一起帶來（更新前排好的存檔，每個人的日子不一樣）
+  const come = R52_GROUPS[g].who.filter((id) => all.some((x) => x.id === id) || (R52_SELF_GROUPS[g] && P.self[id] != null && away(id) && R52.groupOf(id) === g));
+  return come.map((id) => [id, R52_NIGHT_GROUPS[g] ? 1 : R52.selfKey(id)]);
+};
+// 今天晚上這一批要演的台詞和記看過的編號。一個人來的照原本那一段，好幾個人的用合演的那一場（R52_SCENE）
+R52.eveScene = function (due) {
+  const ids = due.map((d) => d[0]), g = ids.length > 1 ? R52.groupOf(ids[0]) : null, P = R52.P();
+  const lines = g ? R52.group(g, ids) : due.flatMap(([id, k]) => { const key = `nr-${id}-${k}`; return [...R52.lines(key), ...R52.deja(key), ...R52.stay(key), R52.joinLine(id)]; });
+  // 前一晚已經有別人上門，多等了一天的，就不是「隔天」了
+  if (ids.some((id) => P.met[id] != null && G.day > P.met[id] + 1)) for (const l of lines) l[1] = l[1].replace(/^隔天(傍晚|黃昏)/, '這天$1').replace('昨晚在夜市遇到的', '前幾天晚上在夜市遇到的').replace('……昨天你說', '……那天你說').replace('從昨夜到現在', '從那一夜到現在');
+  return { lines, key: 'nr:' + (g ? g + ':' + ids.join('+') : due.map((d) => d.join('-')).join('+')) };
+};
+
+// ---------- v241：好幾個人一起上門的那一場 ----------
+//   每一場是一個函式：h(id) 這個人在不在、n 有幾個人；只有兩個人來（其他人沒請過、還沒遇到）台詞也接得起來。說話的人不在，那一句會自動拿掉
+//   原本一個人來的那幾段（V52_RETURN 的 nr-*、R52_STAY、story-09 的 STRONG100）說過的事都留著，後面的劇情會提到
+const R52_NUM = ['', '一', '兩', '三', '四'];
+const R52_SCENE = {
+  // 一月初一早上：阿蓮在灶房後門看蘿蔔，蘇嵐從大門衝進來
+  dawn: () => [
+    ['narr', '一大早，灶房的後門口蹲著一個姑娘，正盯著門邊那筐蘿蔔看。'],
+    ['lian', '啊……阿蓮只是路過。這筐蘿蔔放在風口，再吹半天就要空心了喔。'],
+    ['lian', '所以……所以阿蓮想幫忙把蘿蔔搬進去。搬完就走，真的。'],
+    ['player', '灶房就在裡面。妳搬都搬了，要不要順便進來看看？'],
+    ['lian', '嗯……那阿蓮就進去看一下下喔。'],
+    ['narr', '蘿蔔剛搬進灶房，大門口就衝進來一個背著劍的人，跑得太急，差點一頭撞上門柱。'],
+    ['qing', '我不是來吃飯的！我是下山辦事，剛好路過，剛好口渴而已！'],
+    ['lian', '{妳|你}也是路過的呀？阿蓮也是耶。'],
+    ['qing', '喂，你……奇怪，我剛剛是想叫你什麼？算了！'],
+    ['player', '茶在桌上，{妳|你}自己倒。汗都滴到門檻上了，從山門跑到這裡用了多久？'],
+    ['qing', '兩炷香！……好啦，三炷香。你怎麼知道我是用跑的？'],
+    ...R52.deja('nr-qing-0'),
+    ['player', '客棧今天頭一天開張，灶房沒有人煮菜，大堂沒有人端菜。兩位要是不趕路，要不要留下來幫個忙？'],
+    ['lian', '阿蓮不趕路。那筐蘿蔔，阿蓮剛才已經想好要怎麼煮了。'],
+    ['qing', '真拿你沒辦法！先說好，我是來喝茶的，端菜是順便！'],
+  ],
+  // 鐵山、阿牛、孫婆婆
+  wood: (h, n) => [
+    ['narr', `天快黑的時候，客棧門口來了${R52_NUM[n]}個人，${[h('shan') && '一個大漢扛著一大捆柴', h('aniu') && '一個壯漢挑著空擔子', h('sunpo') && '一位老婆婆拄著拐杖'].filter(Boolean).join('，')}。${R52_NUM[n]}個人你看我，我看你，誰也不認識誰。`],
+    ['shan', '怪了，這捆柴是要送去鎮東張家的。俺這兩條腿自己就走到你們門口來了，俺還以為是到家了。'],
+    ['sunpo', h('shan') ? '哎喲，婆婆也是呢。本來只想出門走走，走著走著就走到這裡來了。乖孫，借個地方給婆婆歇歇腳。' : '哎喲，老婆子走累了。乖孫，借個地方給婆婆歇歇腳。'],
+    h('sunpo') && ['player', '婆婆是從鎮東走過來的？'],
+    ['sunpo', '就隔壁那條街啦。人老嘍，走一條街也要歇一下。……喲，奇怪了，婆婆怎麼一開口就叫你乖孫？算了，叫得挺順口的。'],
+    ['aniu', '俺、俺不是走錯路，俺是來找活做的！碼頭的工頭說俺吃得太多，不要俺了。'],
+    ['aniu', '俺娘說不能白進人家的門。少、少掌櫃，有沒有東西要扛？'],
+    h('shan') ? ['shan', h('aniu') ? '小兄弟，{你}來得正好！這捆柴俺不送了，回頭再劈一捆賠老張。分{你}一半，咱們一起扛進後院，就當見面禮！' : '罷了，回頭再劈一捆賠老張！小掌櫃，這捆柴俺扛去後院放，就當俺的見面禮。'] : ['player', '有，多得是。先把門口這兩袋米扛進去吧。'],
+    ['sunpo', '等等，要扛東西的先別急著走。這門檻高，哪個乖孫先借婆婆一隻手？'],
+    h('sunpo') && (h('aniu') ? ['aniu', '婆婆，俺揹妳進去！俺一次扛過三袋米，妳比米輕多了！'] : ['shan', '好嘞！婆婆，妳扶穩了。']),
+    ['player', '都進來吧。飯剛煮好，酒也有。'],
+    ['shan', '……好！其實俺剛才站在這裡，就在等你這句話了。'],
+    ['aniu', '嘿嘿！那俺可以吃五碗嗎！'],
+  ],
+  // 沈硯、金鈴、柳如煙
+  gate: (h, n) => [
+    ['narr', `傍晚，客棧門口一下子站了${R52_NUM[n]}個人。${[h('shenyan') && '一個捕快把門框從上看到下，又從下看到上。', h('jinling') && '一個衣著講究的姑娘用手帕捂著鼻子，眼睛直往灶房裡瞟。', h('ruyan') && '還有一個姑娘手裡轉著一塊醒木，站在旁邊笑瞇瞇地看。'].filter(Boolean).join('')}`],
+    ['shenyan', '……例行巡查。這條街今年的巡查，就從貴店開始。'],
+    ['jinling', h('shenyan') ? '捕快來得正好，先查他們的灶房！湯頭的火開得太大了，隔著一條街我都聞到焦味。' : '哼，我只是路過。你們熬湯頭的火開得太大了，隔著一條街我都聞到焦味。'],
+    h('jinling') && ['shenyan', '熬焦一鍋湯，沒有犯法。……不過這一項，我也會記下來。'],
+    ['jinling', h('shenyan') ? '這種事還要記？我自己進去看一眼！誰要幫你們了，我是替那鍋好高湯抱不平。' : '我就進去看一眼！誰要幫你們了，我是替那鍋好高湯抱不平。'],
+    ['ruyan', (n > 2 ? '嘻，真熱鬧。' : '嘻，有意思。') + '我是來借一張桌子說書的，這一回的開頭，我想了一路都想不出來，剛才在門口站一下就有了。'],
+    ['ruyan', '不過後面要怎麼接，我還沒想好。少掌櫃，先借我住幾天，讓我慢慢想？'],
+    h('ruyan') && ['player', '妳要想幾天？'],
+    ['ruyan', '那要看這部書有多長囉。反正，明天晚上我先說第一回。'],
+    ['player', h('shenyan') ? (h('jinling') ? '公務要緊，高湯也要緊。都進來吧，我們的麵剛好起鍋。' : '公務也要緊，{妳|你}要不要進來坐著查？我們的麵剛好起鍋。') : '都進來吧。那鍋高湯，就麻煩妳主持公道了。'],
+    ['shenyan', '……好。我順便抽查一下第三張桌子那罐辣油，看有沒有摻假。麵錢記帳。'],
+    h('shenyan') && ['player', '{妳|你}還沒進門，怎麼知道第三張桌子上有辣油？'],
+    ['shenyan', '……巡查看到的。'],
+    ['jinling', '喂，你……算了，鍋在哪裡？'],
+  ],
+  // 白墨、白芷
+  sign: () => [
+    ['narr', '打烊前，客棧門口站著兩個人。青衫書生借著燈籠的光，仰頭看招牌上的四個字。背著藥箱的女子站在旁邊，看的卻是書生的臉色。'],
+    ['mo', '在下不是來投宿的。只是這塊匾，有一筆寫得特別好，在下想看清楚一點。'],
+    ['baizhi', '{她|他}在這裡看了老半天了。臉色發白，腳步發虛，這是餓的。'],
+    ['narr', '話剛說完，青衫書生的肚子叫了一聲，拖得好長。'],
+    ['mo', '……剛才那一聲，是貴店的門軸太久沒上油了。'],
+    ['player', '這門軸聽起來餓了三天，要不要請它進來喝碗熱湯？'],
+    ['baizhi', '湯不要太燙，先喝半碗，別急著吃飯。……還有你。你昨晚沒睡好，看你的臉色就知道。手伸出來，我把個脈。'],
+    ['player', '我只是出來問要不要喝湯的。'],
+    ['baizhi', '你的脈又浮又虛，得連喝幾副藥才見效。我本來只想借宿一晚，這樣看來要多住幾天了。藥錢正好抵房錢。'],
+    ['mo', '那在下……在下會算帳。貴店的帳要是缺人管，這碗湯的錢，就用這個抵吧。'],
+    ['player', '都進來吧。藥也好，帳也好，喝完湯再說。'],
+  ],
+  // 夜市遇到的：陸小七、艾山、紅綃、甜姑
+  market: (h, n) => [
+    ['narr', `隔天傍晚，昨晚在夜市遇到的${R52_NUM[n]}個人都到客棧門口來了。${[h('xiaoqi') && '少年抱著一疊碗。', h('aishan') && '烤肉攤的攤主扛著一大袋香料。', h('hongxiao') && '舞娘提著一雙舊舞鞋，腳尖都碰到門檻了，就是不肯跨過去。', h('tiangu') && '賣紅豆湯的姑娘提著銅鍋，在巷口來回走了三趟。'].filter(Boolean).join('')}`],
+    ['xiaoqi', '原來你就是這裡的少掌櫃啊！我昨晚想了一整夜，沒錯，我就是欠你一場雜耍。耍完這場我就走！'],
+    ['aishan', '少掌櫃！我在鎮上問了一圈，大家都說你是開客棧的！駱駝我先拴在你們後院的井邊了！'],
+    h('aishan') && ['player', '歡迎是歡迎，你先管管那頭駱駝，牠在啃我們菜園的葉子。'],
+    ['aishan', '哈哈，別慌！牠肯啃，就表示你們的菜新鮮！在沙漠裡，看著眼熟的人，就是一起分過水的兄弟！灶借我用一下，我烤羊腿賠你！'],
+    ['hongxiao', (h('xiaoqi') || h('aishan') ? '吵死了。……' : '') + '我來看看你們這裡有沒有台子。沒有就算了，姑奶奶不缺地方跳。'],
+    h('hongxiao') && ['xiaoqi', '有台子啊？那我們一人一半！妳在這邊跳舞，我在那邊拋碗！'],
+    ['hongxiao', h('xiaoqi') ? '誰要跟{你}一人一半。（肚子咕嚕響了一聲）……看什麼看！' : '（肚子咕嚕響了一聲）……看什麼看！'],
+    h('hongxiao') ? ['player', '台子有，客房也有。飯剛煮好，要不要趁熱吃？'] : ['player', h('xiaoqi') ? '要走也先吃飽再走。飯剛煮好。' : '飯剛煮好，羊腿明天再烤，先進來吃吧。'],
+    h('tiangu') && ['narr', '提著銅鍋的姑娘又從門口走了過去。這已經是她走的第四趟。'],
+    ['tiangu', '去渡口要往東邊走，我知道啦！……可是你們這裡聞起來比較甜嘛。'],
+    h('tiangu') && ['narr', '走到第五趟，她一拐彎，直接站到了門口，把銅鍋往你手裡一放。'],
+    ['tiangu', '嘻嘻，不往東走了！你們的灶房還缺一個煮甜湯的人吧？我就留下來，煮給你們喝！'],
+    ['xiaoqi', h('tiangu') ? '有飯，還有甜湯啊？……好啦，那我就留下來多耍幾場。' : '你們肯管飯啊？……好啦，那我就留下來多耍幾場。'],
+    ['hongxiao', '……先看台子，再看灶房！'],
+  ],
+  // 河畔遇到的：秋水、海老大
+  river: () => [
+    ['narr', '隔天傍晚，補網的那個姑娘提著兩簍活魚站在客棧門口。她後面跟著一個大漢，懷裡抱著一罈還沒開封的海酒，是河口那艘大船的船老大。'],
+    ['qiushui', '……昨天你說你吃魚，我就送來了。'],
+    ['qiushui', '他的船早上開出去半里路，又自己掉頭回來，停在我下網的地方。我叫他挪開，他就跟著我走到這裡了。'],
+    ['hailao', '怪事！風順得很，可是老子一握舵，心裡就是不踏實！一定是有什麼要緊的東西忘了拿！'],
+    ['player', '那你想起來是什麼了嗎？'],
+    ['hailao', '想得起來，老子還掉頭做什麼！算了算了，船交給大副看著，老子先在你這裡住下，等想起來再說！'],
+    ['qiushui', '……船還是要挪。魚會怕。'],
+    ['hailao', '哈哈哈！好，聽妳的，明天就叫他們挪！'],
+    ['player', '這兩簍魚這麼多，一天哪賣得完啊。'],
+    ['qiushui', '那明天我改送半簍。以後你賣得完多少，我就送多少。'],
+    ['hailao', '賣不完的，就給老子下酒！'],
+  ],
+  // 古墓遇到的：玄塵、墨羽
+  tomb: () => [
+    ['narr', '隔天傍晚，客棧門板上多了一道貼歪的符，{小道姑|小道士}踮著腳站在旁邊，等有人出來看。獵戶提著一隻山雞站在後面，沒有敲門。'],
+    ['xuan', '少掌櫃！貧道昨晚起了一卦，卦上說這間客棧急缺一位{道姑|道士}鎮宅！'],
+    ['moyu', '……符貼反了。'],
+    ['xuan', '那、那是故意的！反過來貼，妖怪才看得懂！'],
+    ['player', '卦上有沒有說，這位{道姑|道士}一頓吃幾碗飯？'],
+    ['xuan', '那、那是天機不可洩露！……兩碗，最多兩碗半！'],
+    ['moyu', '……黑彘沒有追到。這隻山雞給你，換一頓飯。'],
+    ['player', '都進來吧。一隻雞能換好幾頓。'],
+    ['moyu', '……嗯。'],
+    ['xuan', '說起來，古墓裡那群殭屍一圍上來，貧道一張符，啪！把它們全定住了。貧道的符從來沒這麼靈過。……雖然還是畫歪的。'],
+    ['moyu', '林子裡那頭三隻眼的大狗，也攔過我一次。我只射了一箭，牠就跑了。……我以前沒有射得這麼準。'],
+  ],
+};
+R52.group = function (g, ids) {
+  const h = (id) => ids.includes(id), who = g === 'dawn' ? R52_MORNING : R52_GROUPS[g].who;
+  const out = R52_SCENE[g](h, ids.length).filter((l) => l && (!who.includes(l[0]) || h(l[0]))).map((l) => l.slice());
+  // 另一位合不來的已經在客棧，只能先當客人住下來的（v184），各說各的；其他人一起加入
+  const ok = ids.filter((id) => !Pair184.blocked(id)), no = ids.filter((id) => Pair184.blocked(id));
+  if (ok.length) out.push(['narr', `${ok.map((id) => State.name(id)).join('、')}加入了！`]);
+  return out.concat(no.map((id) => R52.joinLine(id)));
+};
+R52.dawnTwo = function () { const P = R52.P(); return !!P && R52_MORNING.every((id) => P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id]); };
 
 // ---------- 早上的上門（阿蓮、蘇嵐；無頭模擬時全部） ----------
 for (const id of [...R52_SELF, ...Object.keys(R52_LATE)]) {
   STORY_DAYS.push({ id: 'r52_self_' + id,
     cond: () => { const P = R52.P(); return !!(P && !R52.evening(id) && P.self[id] != null && G.day >= P.self[id] && !G.companions[id] && COMPANIONS[id] && (id !== 'jinling' || R52.m1jOK())); },
-    lines: () => { const k = R52.selfKey(id); return [...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id)]; },
-    now: () => { R52.join(id); } });
+    // v241：一月初一阿蓮、蘇嵐同一個早上來，也合成一場（阿蓮那一段先跑，跑完蘇嵐已經加入，她自己那一段就不演了）
+    lines: () => { if (id === 'lian' && R52.dawnTwo()) return R52.group('dawn', R52_MORNING); const k = R52.selfKey(id); return [...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id)]; },
+    now: () => { const two = id === 'lian' && R52.dawnTwo(); R52.join(id); if (two) R52.join('qing'); } });
 }
 for (const id of Object.keys(R52_NIGHT)) {
   STORY_DAYS.push({ id: 'r52_next_' + id,
@@ -976,10 +1118,8 @@ R52.install();
           G.r52eve = G.day;
           const due = R52.eveDue();
           if (due.length) {
-            const lines = [], segs = [];
-            for (const [id, k] of due) { const s = [...R52.lines(`nr-${id}-${k}`), ...R52.deja(`nr-${id}-${k}`), ...R52.stay(`nr-${id}-${k}`), R52.joinLine(id)]; segs.push(s); lines.push(...s); }
-            if (segs.length > 1) lines.segs = segs;   // v141：同一晚好幾位上門，客棧畫面一位一位演，中間轉場（ui-06 的 Play140.segs）
-            const held = Hint100.snap(), key = 'nr:' + due.map((d) => d.join('-')).join('+');   // v216：上門的人讓支線開始或往前走的，接著提示下一步
+            const { lines, key } = R52.eveScene(due);   // v241：好幾位一起上門是同一場，不再一位一位演、中間轉場
+            const held = Hint100.snap();   // v216：上門的人讓支線開始或往前走的，接著提示下一步
             Fit190.eve(lines, key);
             return UI.dialog(Seen197.s(lines, key), () => {
               for (const [id] of due) { try { R52.join(id); } catch (e) { console.error(e); } }
@@ -1573,12 +1713,15 @@ const SAGA52_TXT = {
     ["narr","山裡的釘子還鬆著，老匾額也一直沒起過反應。你隱約覺得應該還有別的路，可是沒有人告訴過你在哪裡。"],
   ],
   "nd-5-13": [
-    ["player","山裡的六根鎮脈釘，我都插緊了。我身上有跟這口井相通的靈脈，這口井由我來守。"],
+    ["player","封死了就打不開，開透了也關不回去。這兩條路走下去都不能回頭，我一條都不選。"],
+    ["player","山裡的六根鎮脈釘，我都插緊了，天門拉不動仙脈。我身上的靈脈又跟這口井相通，哪裡不對勁，我第一個知道。這口井由我來守，水分成兩股，一半給桃溪，一半給歸墟。"],
+    ["wei","你一個人，要怎麼守？"],
     ["narr","你走下地窖，把手按在井欄上。翻湧的井水一圈一圈小下去，最後平靜了下來。"],
     ["narr","門楣上的老匾額一直沒有亮，客棧的護陣還沒有醒過來。現在壓住這口井的，只有你自己的靈脈。"],
     ["wei","井是穩住了。……可是掌櫃，你的手一離開井欄，水面就又開始晃。你注意到了嗎？"],
     ["yin","他說得沒錯。你人在這間店裡，仙脈就安分。那你要是離開了，又會怎麼樣？"],
-    ["player","那我就不離開這裡。這條仙脈由我來顧，我在一天，它就安分一天。"],
+    ["player","那我就不離開這裡。我在一天，它就安分一天。"],
+    ["player","我是開客棧的，這筆帳我會算。我一個人不出遠門，桃溪不用有人生病，歸墟也有水喝。划算。"],
     ["wei","……仙盟沒有理由反對。只是掌櫃，你這一輩子，恐怕都出不了桃溪了。"],
     ["yin","只要這口井沒有封死，歸墟就還有指望。……這是你拿自己的一輩子換來的，我會一直記得。"],
     ["narr","兩邊的人收起刀劍走了，沒有人留下來吃麵。天色大亮的時候，天門合了起來。"],
@@ -1922,7 +2065,7 @@ const SAGA52_WELLSNOW = {
     ['heshi', '……二十年前，他也沒有跟我走，說灶上的鍋還熱著。你們家的人都一樣，放不下這間店。'],
   ],
   leave: ['narr', '兩邊的人收起刀劍走了，沒有人留下來吃麵。鶴使在門口站到最後，才一步踏上屋脊。天門在他身後合了起來。'],
-  snow: [['narr', '那天夜裡又下起了雪。你沒有回房，一個人坐在地窖裡，一隻手還按在井欄上。']],
+  snow: [['narr', '外頭又下起了雪。你沒有回房，一個人坐在地窖裡，一隻手還按在井欄上。']],
   echo: [['narr', '雪落下來的時候，你聽見很遠的地方傳來一聲鐘響。'], ['player', '（這一幕……我是不是已經經歷過一次了？）']],
 };
 

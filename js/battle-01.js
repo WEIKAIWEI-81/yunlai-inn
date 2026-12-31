@@ -631,7 +631,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const only = Gear.onlyShop().map(w => {
         const d = WEAPONS[w];
         const p = Gear.bpPrice(w);   // v158：賣圖紙
-        return Shop39.card('weapon', d, { pre: '圖紙・', btn: `<button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < p ? 'disabled' : ''}>${U.n(p)} 文</button>` });
+        return Shop39.card('weapon', d, { pre: '圖紙・', note: d.tier > Forge.lv() ? `<span class="red">要 ${d.tier} 級冶煉爐</span>` : '', btn: `<button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < p ? 'disabled' : ''}>${U.n(p)} 文</button>` });
       }).join('');
       if (only) h += `<h3 title="姜鐵兒替夥伴畫的專屬兵器圖紙，買了到冶煉頁打造，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list gr46-list">${only}</div>`;
       const rows = Gear.shopList().map(t => {

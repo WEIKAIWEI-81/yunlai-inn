@@ -614,6 +614,7 @@ const Balance = {
         // 同一層會混著低很多的妖物，遇到誰不是玩家選的，所以妖物比這一層的建議等級低時，照建議等級算（2026-12-23）
         const rn = Explore.run, fl = rn.area && !rn.area.town && (rn.area.floors || [])[rn.fi];
         const k = Balance.decay(Explore.avgLv() - Math.max(L, (fl && fl.lv) || 0));
+        n = n * MON_EXP;   // 最後在 explore.js 的 giveExp 四捨五入
         if (k < 1) {
           n = Math.max(1, n * k);
           const b = Explore.run.battle;   // 一場只提醒一次

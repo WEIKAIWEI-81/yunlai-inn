@@ -7114,7 +7114,7 @@ const Stage140 = (function () {
     if (e.leaving) { e.leaving = false; e.rel = false; e.fadeAt = 0; e.exitEnd = null; if (e.alpha < 1) e.alpha = 1; }   // v161：正要離場的人又被叫去別處（下一段又輪到他），就不再走掉
     // v231：大堂的劇情叫二樓的人下來，直接從一樓看得到的樓梯頂走下來，不讓玩家等他走完樓上那一段看不見的路。前面有人正在下樓就錯開一點
     if (S.scene === 'f1' && !S.settle && e.x >= SCENE.F2 && p.x < SCENE.F2) { e.x = S.ents.some((q) => q !== e && !q.gone && Math.abs(q.x - 22) < 5 && Math.abs(q.y - 50) < 14) ? 28 : 22; e.y = 50; }
-    e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;
+    e.path = route(e.x, e.y, p.x, p.y); e.speed = o && o.sp ? o.sp : o && o.slow ? SPEED.slow : o && o.run ? SPEED.run : SPEED.walk; e.act = null; e.target = p;   // v242：sp 是自己定的快慢（抬轎子的隊伍）
     // v159（作者 2026-12-20：胡九娘從屋頂跳下來要有輕盈感、配音效）：門前的屋頂和地面之間改成一躍而下／一躍而上，不再斜斜滑過去
     if (S.scene === 'front' && (e.y < 110) !== (p.y < 110)) e.path = [{ x: p.x, y: p.y, hop: true }];
   };

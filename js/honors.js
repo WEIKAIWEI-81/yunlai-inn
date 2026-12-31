@@ -12,6 +12,24 @@
 const MET_KEY = 'yunlai_inn_met_v1';
 const Mask = {
   _met: null, _key: '', _rx: null,
+  // v243（作者 2026-12-31：還沒報上名字就已經寫「劍無歸」）
+  //  ・fresh：今天加入、加入以前還不知道名字的人（State.addCompanion 記）；邀請是先加入才播台詞，所以要記著
+  //  ・anew：第一輪不管這個瀏覽器以前見過誰，都等他自己報名字。圖鑑、畫廊用 seen／asBook，以前見過的照舊認得
+  fresh: {}, book: false,
+  anew() { return !Mask.book && typeof G !== 'undefined' && !!G && !!G.companions && Cycle.n() === 1 && !(typeof Game !== 'undefined' && Game.phase === 'title'); },
+  seen(id) { return Mask.known(id) || !!Mask.met()[id]; },
+  asBook(fn) { const b = Mask.book; Mask.book = true; try { return fn(); } finally { Mask.book = b; } },
+  // 說到第 d.i 句的時候，這個人還沒報名字、後面才會報（「我叫……」）；自己從頭到尾沒報的傳說來客，看最後那句「……加入了！」
+  unsaid(who, d) {
+    if (typeof who !== 'string' || who === 'player' || !COMPANIONS[who] || !G || !G.companions) return false;
+    const fr = Mask.fresh[who] === G.day;
+    if (G.companions[who] ? !fr : Cycle.n() > 1) return false;   // 早就在客棧的、第二輪起的舊識：照平常寫名字
+    const nm = COMPANIONS[who].name, L = d.lines, tx = (l) => (Array.isArray(l) && typeof l[1] === 'string' ? l[1] : '');
+    const own = new RegExp(`(我叫|我是|在下|奴家|貧道)「?${nm}`);
+    let n = L.findIndex((l) => l && l[0] === who && own.test(tx(l)));
+    if (n < 0 && fr && LEGENDS[who] && !Mask.SELF_NAMED[who]) n = L.findIndex((l) => tx(l).includes(`${nm}加入了！`));
+    return n > d.i && !L.slice(0, d.i + 1).some((l) => tx(l).includes(nm));
+  },
   met() {
     if (!Mask._met) { try { Mask._met = JSON.parse(localStorage.getItem(MET_KEY) || '{}') || {}; } catch (e) { Mask._met = {}; } }
     return Mask._met;
@@ -29,7 +47,7 @@ const Mask = {
     if (Mask.told(id)) return true;   // v198：劇情裡已經報過名字的，還沒加入也不遮
     if (Pair184.named(id)) return true;   // v184：沒有留下來，走的時候報過名字
     if (Mask.SELF_NAMED[id] && typeof G !== 'undefined' && G && (G.visitors || []).some((v) => v && v.id === id)) return true;   // v164
-    return !!Mask.met()[id];
+    return !!Mask.met()[id] && !Mask.anew();
   },
   // v164（作者 2026-12-20「劇情中已經報上名的可以不顯示？？，沒報上名的就都顯示？？」）：
   //   上門投宿的傳說人物，住進來那一幕自己說了名字的（謝夫、呂布「吾乃呂奉先」、鍾晚、顧曲），住下來以後就不遮名。
@@ -113,7 +131,7 @@ const MAIN_VEIL = {
   m3: [
     '林子裡的狐狸，最近常往鎮上跑。',
     // v220（作者 2026-12-27）：舊事提前到古林開放那天說，步驟順序跟著換
-    () => (typeof Secrets !== 'undefined' && Secrets.heard('r_fox') ? '鎮北林子裡的石燈籠就要亮了。' : '小狐狸都跑去赤焰谷叼火鳳椒，要帶回來點燈。派人去那裡採集的時候，可以順便打聽一下。'),
+    () => (typeof Secrets !== 'undefined' && Secrets.heard('r_fox') ? '鎮北林子裡的石燈籠就要亮了。名聲要夠響，才進得去。' : '小狐狸都跑去赤焰谷叼火鳳椒，要帶回來點燈。派人去那裡採集的時候，可以順便打聽一下。'),
     '她好像有心事，這陣子多陪陪她。',
     '進古林的時候帶上九娘，一路上多找一找。',
     '玄尾就關在古林最裡面的青丘祭壇底下。九娘說，去的時候要帶上她。',
@@ -184,8 +202,8 @@ const ACHV_CATS = [
     ['money100k', '💰', '腰纏萬貫', '同時持有 100,000 文', () => G.money >= 100000],
     ['inn3', '🏠', '小有規模', '客棧升到第三級', () => G.innLevel >= 3],
     ['inn5', '🏯', '煙水名樓', '客棧升到第五級', () => G.innLevel >= 5],
-    ['rep1000', '📣', '小有名氣', '名聲 1,000', () => G.rep >= 1000],
-    ['rep5000', '🌟', '名滿天下', '名聲 5,000', () => G.rep >= 5000],
+    ['rep1000', '📣', '小有名氣', '名聲 1,500', () => G.rep >= 1500]   /* v245：跟客棧評價的二星一樣 */,
+    ['rep5000', '🌟', '名滿天下', '名聲 8,000', () => G.rep >= 8000]   /* v245：跟「天下第一」一樣 */,
     ['lodger50', '🛏', '賓至如歸', '累計 50 位住客入住', () => S('lodgers') >= 50],
     ['banquet1', '🎊', '包場', '包場成功一次', () => S('banquets') >= 1],
     ['banquet5', '🎉', '席開百桌', '包場成功五次', () => S('banquets') >= 5],
@@ -265,7 +283,8 @@ const ACHV_CATS = [
     const pt = e.cid && known && LOOKS[e.cid] ? `<img class="pt small" src="${portraitURL(LOOKS[e.cid], 3)}" alt="">` : `<span class="eg-icon">${e.cid ? '？' : e.icon}</span>`;
     return `<div class="eg-card off">${pt}<div><b>${e.cid && known ? `${COMPANIONS[e.cid].name}・？？？` : '？？？'}</b><small>尚未解鎖</small></div></div>`;
   }, Endings);
-  Endings.html = function () {
+  Endings.html = function () { return Mask.asBook(() => Endings.html243()); };
+  Endings.html243 = function () {
     // v203：結局和成就分成兩頁（原本成就排在前面，手機上要捲十幾個畫面才看得到結局）
     const g = Endings.load().got, ac = Endings.tab203 === 'ac';
     const seg = [['end', '結局', Endings.count(), Endings.total()], ['ac', '成就', Achv.count(), ACHVS.length]]

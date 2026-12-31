@@ -2,9 +2,9 @@
 // ============================================================
 //  v92：白天採集多兩張地圖，後期食材也採得到，舊地圖二三周目多長一些稀有食材
 //  ・望潮灣（二周目起）：歸墟海眼、鏡淵的奇材（歸墟玄貝、沉海冰鱈、龍涎香藻、鏡花瓣、水月露）；三周目再多玄鐵海參。
-//      傳聞 r_tide 從住客、夜市聽到（一周目聽不到，跟其他二周目傳聞一樣放進 NG_RUMORS），名聲 2600 開放。
+//      傳聞 r_tide 從住客、夜市聽到（一周目聽不到，跟其他二周目傳聞一樣放進 NG_RUMORS），名聲 2900 開放。
 //  ・斷雲天梯（三周目起）：三周目奇材（九霄雲耳、雷羽鳳卵、天河星藕）和星河銀魚、瓊花蕊。
-//      傳聞 r_ladder 跟天闕的傳聞（r_yunque）一起聽到；要打倒過一隻深層頭目、名聲 3600。三周目以前整張卡片不出現。
+//      傳聞 r_ladder 跟天闕的傳聞（r_yunque）一起聽到；要打倒過一隻深層頭目、名聲 3900。三周目以前整張卡片不出現。
 //  ・舊的九張採集地圖：二周目起、三周目起各多幾樣稀有食材（GATHER92.EXTRA），
 //      地圖越前面（越早開放）機率越低；三周目那一批是深層的地區稀有食材、三周目奇材，地心火鹽在赤焰谷。
 //      做法：派遣結算（State.resolveExpedition）和採集頁（UI.tabExplore）呼叫時暫時把這一輪的食材接在 loot 後面，結束換回來。
@@ -90,10 +90,10 @@ LOCATIONS.push(
 MAP_RUMORS.r_tide = { month: 2, src: ['lodger', 'market'], text: '漁人說，東海邊有一處「望潮灣」。每到大潮，海水會從很遠的地方帶東西過來，有黑得發亮的貝殼，有冰得凍手的魚，還有聞起來像龍涎香的海藻。潮水一退，灘上的水窪一個一個亮得像鏡子。' };
 MAP_RUMORS.r_ladder = { month: 1, c3: true, src: [], text: '雲遊的道士還說，他當年是從雪頂峰後面的「斷雲天梯」爬上雲海的。石階走到一半就斷在雲裡，雲裡長著白木耳，天河的水從更高的地方流下來。' };
 if (typeof NG_RUMORS !== 'undefined' && !NG_RUMORS.includes('r_tide')) NG_RUMORS.push('r_tide');
-SECRETS.loc.tide = { rumor: 'r_tide', ng: true, conds: [{ text: '名聲 2600', ok: () => G.rep >= 2600 }] };
+SECRETS.loc.tide = { rumor: 'r_tide', ng: true, conds: [{ text: '名聲 2900', ok: () => G.rep >= 2900 }] };
 SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
   { text: '打倒任何一隻底層頭目', ok: () => typeof Heaven !== 'undefined' && Heaven.deepBeaten() >= 1 },
-  { text: '名聲 3600', ok: () => G.rep >= 3600 },
+  { text: '名聲 3900', ok: () => G.rep >= 3900 },
 ] };
 
 (function () {

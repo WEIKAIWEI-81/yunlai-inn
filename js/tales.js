@@ -327,6 +327,7 @@ const Tales = {
     }
     const x = Explore.ctx();
     for (const c of COMBO_TALK) {
+      if (r.next > 0) break;   // 用縮地符直接到裡面：入口的這幾段留到下次從第一層走進去再演
       if (c.area !== area || B['combo:' + c.key] || !c.ids.every(id => r.party.includes(id)) || (c.cond && !c.cond())) continue;
       B['combo:' + c.key] = G.day + 1;
       const got = c.reward(x);

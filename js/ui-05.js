@@ -11,6 +11,7 @@
 //  ・現在的經營能力、戰鬥能力、生命，和一加入就會的技能
 //  ・遊戲進行中才跳；開新局、讀檔、換周目時一起回來的人不跳
 //  ・同一個人一輪只跳一次；跟加入時的對話一起出現時，等對話說完才跳
+//  ・v241（作者 2026-12-31）：第二輪起幾個人一起上門的，合成一張卡（group），不一個人跳一張
 //  ・v84：開場就在店裡的阿蓮、蘇嵐，開場對話說完也各跳一張，教學說完就出現（阿蓮本來就是客棧的廚娘，寫「留下來掌勺了」）
 // ============================================================
 const Join75 = {
@@ -55,6 +56,19 @@ const Join75 = {
       sub: `${d.title || ''}　Lv ${lv}`, desc: Gender.tx(d.bio || '', 'narr'), mate75: id,
     }, onClose);
   },
+  // v241：一起加入的好幾位。每人一格：頭像、名字、等級、系別、經營能力裡最高的兩項；細項到「夥計」頁看
+  group(ids) {
+    const L = ids.filter((id) => COMPANIONS[id] && G.companions[id]), names = L.map((id) => State.name(id)).join('、');
+    const key = 'join75:' + L.join('+'); if (!L.length || Fanfare.seen[Fanfare.key(key)]) return;
+    for (const id of L) Fanfare.seen[Fanfare.key('join75:' + id)] = 1;
+    Fanfare.once(key, { kind: 'mate', title: '夥伴回來了！', name: names, icon: '', group75: L });
+  },
+  groupHTML(ids) {
+    return `<div class="jn241">${ids.map((id) => {
+      const top = Join75.biz(id).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `<span>${Join75.esc(k)} ${v}</span>`).join('');
+      return `<div><img src="${portraitURL(LOOKS[id], 4)}" alt=""><b>${Join75.esc(State.name(id))}</b><small>${Join75.esc(Join75.tx(COMPANIONS[id].title || ''))}</small><span>Lv ${State.lv(id)}</span>${top}</div>`;
+    }).join('')}</div>`;
+  },
   // v84：開場對話說完，店裡原本就有的阿蓮、蘇嵐也跳卡（作者 2026-12-13）。卡片排進佇列，有對話在跑就等對話說完
   // 二周目以後兩人改成一月初一早上上門（v52return），加入時照一般的卡跳，這裡找不到人就不跳
   starters() {
@@ -72,8 +86,9 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
   Layers.add('Fanfare.pump', 'v75join', function () {
     const out = pump0.apply(this, arguments);
     try {
-      const it = Fanfare.cur, id = it && it.o && it.o.mate75;
-      const card = id && document.querySelector('#fanfare .ff-card');
+      const it = Fanfare.cur, id = it && it.o && it.o.mate75, grp = it && it.o && it.o.group75;
+      const card = (id || grp) && document.querySelector('#fanfare .ff-card');
+      if (card && grp) { if (!card.querySelector('.jn241')) card.querySelector('.ff-mid').outerHTML = Join75.groupHTML(grp); return out; }
       if (card && !card.querySelector('.jn75')) {
         const sub = card.querySelector('.ff-sub');
         if (sub && typeof Roster !== 'undefined' && Roster.badge) sub.insertAdjacentHTML('afterend', Roster.badge(id));
@@ -84,6 +99,7 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
     return out;
   }, Fanfare);
   // 加入的那一刻：先把人加進去，等這一輪的事情都算完（技能、能力、繼承）再跳
+  let batch = null;
   const install = () => {
     if (State.addCompanion._jn75) return;
     const add0 = Layers.below('State.addCompanion', 'v75join', State);
@@ -91,7 +107,10 @@ if (typeof window !== 'undefined') window.Join75 = Join75;
       const had = !!(g && g.companions && g.companions[id]);
       const out = add0.apply(this, arguments);
       try {
-        if (!had && g && typeof G !== 'undefined' && g === G && id !== 'player' && G.companions[id] && Fanfare.live()) setTimeout(() => { if (G && G.companions[id]) Join75.show(id); }, 0);
+        if (!had && g && typeof G !== 'undefined' && g === G && id !== 'player' && G.companions[id] && Fanfare.live()) {
+          if (!batch) { batch = []; setTimeout(() => { const L = batch.filter((x) => G && G.companions[x]); batch = null; if (L.length > 1 && Cycle.n() >= 2) Join75.group(L); else L.forEach((x) => Join75.show(x)); }, 0); }
+          batch.push(id);
+        }
       } catch (e) { Dbg.err(e); }
       return out;
     }, State);

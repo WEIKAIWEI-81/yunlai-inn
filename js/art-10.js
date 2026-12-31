@@ -1754,4 +1754,106 @@ const Lair235 = (() => {
     for (const k in PR) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
     Village141.live.sg_path.py = (x) => R0(py(x));   // 上山那條路的高度，走位照這條線（ui-08.js）
   }
+
+  // ===================== [v242sedan] 黃衣貴客的明黃大轎 =====================
+  // 用途：作者 2026-12-31「黃衣貴客來時，要有對應的轎子、然後從轎子走下來。對應該氣場」。台詞在 duel.js 的 EMPEROR.pre，走位在 ui-06.js 的 [v242sedan]
+  //  ・p:jiao242 八個人抬的明黃大轎：抬著走的時候離地，記號 down242 放下來（轎夫蹲下）、open242 掀起轎簾、step242 貴客從轎子裡走下來（場上有了「o:黃衣貴客」就不再畫）
+  //  ・p:qi242 舉龍旗的侍衛、p:san242 撐黃羅傘的侍衛、p:luo242 敲鑼開道的侍衛（記號 luo242 敲一下）。這幾樣的人和手上的東西畫在一起，走路才不會散開
+  {
+    const Y = ['#7a4a10', '#a8701c', '#d09a28', '#eec040', '#ffe078', '#fff6c4'], R = ['#4a100e', '#7c1a16', '#aa2c22', '#d04a34', '#f08060'], SEA = ['#1c4a6a', '#2f7a94', '#7cc4c8', '#f2fbf4'];
+    const bit = (g, x, y, rows, C, flip) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = C[r[flip ? r.length - 1 - i : i]]; if (c) rr(g, x + i, y + j, 1, 1, c); } });
+    const GUARD = (cloth, clothS, skin) => ({ skin, hair: '#241c1c', style: ['scholarcap'], acc: '#241c1c', cloth, clothS, accent: '#f0c040', pants: '#2a2028' });
+    const MEN = ['#e8bc94', '#d8a478', '#e4b48a', '#cf9a70'].map((s) => GUARD('#b8342a', '#86201a', s)), ESC = ['#e8bc94', '#dcac80'].map((s) => GUARD('#2f4a72', '#203454', s));
+    // 一個侍衛：mv 走路（大家踩同一拍）、low 蹲著
+    const man = (g, look, x, y, t, mv, low, id) => {
+      const s = getCharSprite(look, id), ph = mv ? Math.floor(t * 4.6) % 4 : 0, im = ph === 1 ? s.walk : ph === 3 ? s.walk2 || s.walk : s.idle, b = ph & 1; x = R0(x); y = R0(y);
+      rr(g, x - 4, y - 1, 8, 2, 'rgba(0,0,0,.25)');
+      if (low) { g.drawImage(im, 0, 0, 12, 14, x - 6, y - 15, 12, 14); g.drawImage(im, 0, 16, 12, 2, x - 6, y - 1, 12, 2); } else g.drawImage(im, x - 6, y - 18 - b);
+      return b;
+    };
+    const DRAGON = ['...g.....g....', '..gGg...gWg...', '..gGGggGGWkg..', '.gGGWWGGGGGGrr', '.gG.gGGGGgg.r.', '.gG..gGGg.....', 'gGGg..gGGg.pp.', 'gGWGg.gGGGgPp.', '.gGWGGGGGgg...', '..ggGGGgg.g...', '..g.gg.gg.....'];
+    const ROUND = ['.....gg......', '...gGGGg..r..', '..gGkGGGgr...', '.rrGGGWg.....', '...ggGWGg....', '.g...gGWg.g..', 'gGg..gGWGgGg.', '.gg.gGWGg.g..', '...gGWGg.....', '..gGWg...gg..', '..gGWg..gGg..', '...gGWggGGg..', '.r..gGGGGg...', '..r..gggg....'];
+    const DC = { g: Y[1], G: Y[3], W: Y[5], k: '#1a1010', r: '#e8482c', p: '#e8f4ff', P: '#ffffff' }, RC = { g: '#a8401c', G: '#c8641e', W: '#fff2b0', k: '#1a1010', r: '#2f7a94' };
+
+    // ---------- 轎身：先畫好不動的部分 ----------
+    // 畫布 56×58，中間 x 28；最底下一排是轎底。轎簾、流蘇、裡面的人另外畫
+    const CW = 56, CH = 58, CX0 = 28, DW = 8, DT = 27, DB = 52;   // 門：左右各 DW 格，從 DT 到 DB
+    let BODY = null; const body = () => {
+      if (BODY) return BODY; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d'), N = B().vnoise, pk = B().pick;
+      // 轎頂：四條脊往上收，瓦楞跟著往中間靠；越靠左上越亮
+      for (let k = 0; k < 11; k++) { const u = k / 10, w = R0(3 + Math.pow(u, 1.45) * 19), y = 11 + k; for (let x = -w; x <= w; x++) { const v = x / w, rib = Math.abs(mod(v * 5 + 0.5, 1) - 0.5); let q = 0.74 - v * 0.24 - u * 0.12 + (rib < 0.12 ? -0.3 : rib > 0.4 ? 0.12 : 0) + (N(x * 0.4, k * 0.6, 3) - 0.5) * 0.14; if (Math.abs(x) === w) q -= 0.22; rr(g, CX0 + x, y, 1, 1, pk(Y, cl(q, 0.02, 0.99), x + 40, y)); } }
+      // 屋簷：一道紅、一道金，兩個角往上翹
+      rr(g, CX0 - 23, 22, 47, 1, Y[4]); rr(g, CX0 - 23, 23, 47, 2, R[2]); rr(g, CX0 - 23, 23, 47, 1, R[3]); rr(g, CX0 - 22, 25, 45, 1, Y[1]); for (let x = -21; x <= 21; x += 3) rr(g, CX0 + x, 24, 1, 1, Y[4]);
+      for (const s of [-1, 1]) { rr(g, CX0 + s * 24, 21, 1, 3, Y[3]); rr(g, CX0 + s * 25, 19, 1, 3, Y[4]); rr(g, CX0 + s * 26, 18, 1, 2, Y[5]); rr(g, CX0 + s * 24, 24, 1, 1, R[1]); }
+      // 頂座和金龍
+      rr(g, CX0 - 4, 10, 9, 2, R[2]); rr(g, CX0 - 4, 10, 9, 1, Y[4]); bit(g, CX0 - 7, 0, DRAGON, DC);
+      // 轎身：四根紅柱，兩邊是繡雲的黃緞子
+      for (let y = 26; y < 54; y++) for (let x = -16; x <= 16; x++) { const a = Math.abs(x); if (a <= DW) continue; let C = Y, q = 0.62 - x * 0.012 - (y - 26) * 0.006 + (N(x * 0.5, y * 0.3, 9) - 0.5) * 0.16; if (a >= 15 || a === 9 || a === 10) { C = R; q = (a === 16 || (x < 0 ? a === 10 : a === 9)) ? 0.7 : 0.42; } rr(g, CX0 + x, y, 1, 1, pk(C, cl(q, 0.02, 0.99), x + 40, y)); }
+      for (const s of [-1, 1]) { const x = CX0 + s * 12.5 - 0.5; for (const y of [30, 39, 47]) bit(g, R0(x) - 1, y, ['.oo.', 'o..o', '.o.o', '..o.'], { o: y === 39 ? R[3] : Y[1] }, s > 0); rr(g, R0(x) - 1, 36, 4, 1, Y[1]); rr(g, R0(x) - 1, 45, 4, 1, Y[1]); }
+      rr(g, CX0 - 16, 26, 33, 1, 'rgba(60,16,10,.55)');
+      // 門楣
+      rr(g, CX0 - DW - 2, 26, DW * 2 + 5, 2, R[1]); rr(g, CX0 - DW - 1, 26, DW * 2 + 3, 1, Y[3]); rr(g, CX0 - 2, 26, 5, 2, Y[4]); rr(g, CX0, 26, 1, 2, R[3]);
+      // 轎底：紅漆、描金的蓮瓣
+      rr(g, CX0 - 18, 53, 37, 4, R[1]); rr(g, CX0 - 18, 53, 37, 1, Y[4]); rr(g, CX0 - 18, 54, 37, 1, R[3]); for (let x = -17; x <= 16; x += 4) { rr(g, CX0 + x, 55, 3, 1, Y[3]); rr(g, CX0 + x + 1, 56, 1, 1, Y[2]); } rr(g, CX0 - 17, 57, 4, 1, R[0]); rr(g, CX0 + 14, 57, 4, 1, R[0]);
+      return (BODY = c);
+    };
+    // 轎簾：黃緞子上繡一條團龍，最底下是海水江崖。u 掀起多少（右邊先起來，因為總管站在旁邊掀）
+    let VEIL = null; const veil = () => {
+      if (VEIL) return VEIL; const c = document.createElement('canvas'), w = DW * 2 + 1, h = DB - DT + 1; c.width = w; c.height = h; const g = c.getContext('2d'), pk = B().pick;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) rr(g, x, y, 1, 1, pk(Y, cl(0.66 + sin(x * 1.15 + 0.6) * 0.13 - (y < 2 ? 0.24 : 0), 0.02, 0.99), x, y));
+      bit(g, 2, 4, ROUND, RC); for (let x = 0; x < w; x++) { const a = R0(sin(x * 1.5) * 0.9); rr(g, x, h - 6 + a, 1, 6 - a, SEA[1]); rr(g, x, h - 6 + a, 1, 1, SEA[3]); rr(g, x, h - 3, 1, 1, SEA[2]); rr(g, x, h - 2, 1, 1, SEA[0]); } rr(g, 0, h - 1, w, 1, R[2]);
+      return (VEIL = c);
+    };
+    const tassel = (g, x, y, n, sw) => { for (let k = 0; k < n; k++) rr(g, x + sw * (k / n) * 1.4, y + k, 1, 1, k === 0 ? Y[4] : k === 1 ? Y[2] : k & 1 ? R[3] : R[2]); };
+    const pole = (g, x, y) => { rr(g, x - 50, y, 101, 2, R[1]); rr(g, x - 50, y, 101, 1, R[3]); for (const s of [-1, 1]) { rr(g, x + (s < 0 ? -53 : 50), y - 1, 4, 3, Y[3]); rr(g, x + (s < 0 ? -53 : 50), y - 1, 4, 1, Y[5]); rr(g, x + s * 52, y, 1, 1, '#1a1010'); } };
+    const PR = {
+      jiao242(g, x, y, t, e) {
+        const d = on('down242'), op = on('open242'), st = on('step242'), mv = !!e.moving, k = d < 0 ? 0 : ease(d / 0.7), sit = k >= 1, b = mv ? (Math.floor(t * 4.6) & 1) : 0, by = y - R0(7 * (1 - k)) - b, guest = ent('o:黃衣貴客'), u = op < 0 ? 0 : ease(op / 0.9);
+        rr(g, x - 24, y - 1, 49, 4, 'rgba(0,0,0,.24)'); rr(g, x - 18, y + 3, 37, 1, 'rgba(0,0,0,.14)');
+        // 遠的那一邊
+        for (const [i, dx] of [-41, -28, 28, 41].entries()) man(g, MEN[i], x + dx, y - 5, t, mv, sit); pole(g, x, by - 8);
+        const L = x - CX0, T = by - CH + 1; g.drawImage(body(), L, T);
+        // 門裡面：暗紅的底、黃靠墊，坐在裡面的人
+        const dx0 = x - DW, dy0 = T + DT, dh = DB - DT + 1, dw = DW * 2 + 1;
+        if (u > 0) {
+          for (let j = 0; j < dh; j++) rr(g, dx0, dy0 + j, dw, 1, j < 4 ? '#2a0e0c' : j < 12 ? '#4a1812' : '#5e2016'); rr(g, dx0 + 2, dy0 + 6, dw - 4, 14, Y[2]); rr(g, dx0 + 2, dy0 + 6, dw - 4, 1, Y[4]); for (let i = 0; i < 4; i++) rr(g, dx0 + 4 + i * 3, dy0 + 9 + (i & 1) * 4, 1, 1, Y[4]); rr(g, dx0 + 1, dy0 + 20, dw - 2, dh - 20, R[2]); rr(g, dx0 + 1, dy0 + 20, dw - 2, 1, R[3]);
+          if (!guest && st < 0) { const s = getCharSprite(EMPEROR.judge.look).idle; g.drawImage(s, 0, 0, 12, 14, x - 6, dy0 + 9, 12, 14); }
+        }
+        const V = veil(); if (u < 0.99 || u > 0) for (let i = 0; i < dw; i++) { const h = R0(dh * (1 - u * (0.6 + 0.26 * i / dw))); g.drawImage(V, i, dh - h, 1, h, dx0 + i, dy0, 1, h); }
+        // 簷角和簷下的流蘇
+        const sw = sin(t * (mv ? 6 : 1.6)) * (mv ? 1.2 : 0.6); for (let i = -20; i <= 20; i += 4) tassel(g, x + i, T + 26, 3, sw * 0.5); tassel(g, x - 25, T + 24, 9, sw); tassel(g, x + 25, T + 24, 9, sw);
+        const gl = mod(t * 0.4, 1); if (gl < 0.4) { const X = x - 5 + gl * 24, a = sin(gl / 0.4 * PI); al(g, a, () => { rr(g, X, T + 3, 1, 3, '#fffdf0'); rr(g, X - 1, T + 4, 3, 1, '#fffdf0'); }); }
+        // 近的那一邊。走下來的人在轎槓前面
+        if (u > 0.3) { al(g, ease((u - 0.3) / 0.4), () => { rr(g, x - 7, y + 4, 15, 1, 'rgba(0,0,0,.3)'); rr(g, x - 7, y + 1, 15, 3, R[2]); rr(g, x - 7, y + 1, 15, 1, Y[3]); rr(g, x - 6, y + 3, 2, 1, R[0]); rr(g, x + 5, y + 3, 2, 1, R[0]); }); }
+        if (u <= 0.3) pole(g, x, by - 3); else for (const s of [-1, 1]) { rr(g, s < 0 ? x - 50 : x + 11, by - 3, 40, 2, R[1]); rr(g, s < 0 ? x - 50 : x + 11, by - 3, 40, 1, R[3]); rr(g, x + (s < 0 ? -53 : 50), by - 4, 4, 3, Y[3]); }   // 掀簾以前，門前那一段轎槓先抽掉
+        if (u > 0) { const a = u * (st >= 0 ? 1 : 0.7); glow(g, x, y - 14, 30, '#ffd860', 0.34 * a); for (let i = 0; i < 16; i++) { const v = mod(hs(i, 3) + t * (0.16 + hs(i, 4) * 0.12), 1); al(g, a * sin(v * PI), () => rr(g, x + (hs(i, 5) - 0.5) * 44 + sin(v * 6 + i) * 2, y + 6 - v * 42, 1, i % 4 ? 1 : 2, i % 3 ? '#ffe890' : '#fffbe0')); } }
+        if (st >= 0 && !guest) { const v = ease(st / 1.1), s = getCharSprite(EMPEROR.judge.look), im = st < 1.1 && Math.floor(st * 5) & 1 ? s.walk : s.idle; rr(g, x - 4, y - 2 + v * 9, 8, 2, 'rgba(0,0,0,.25)'); g.drawImage(im, x - 6, R0(y - 22 + v * 11)); }
+        for (const [i, dx] of [-41, -28, 28, 41].entries()) man(g, MEN[3 - i], x + dx, y + 5, t, mv, sit);
+      },
+      // 龍旗：明黃的底，火焰邊，旗面一格一格跟著風起伏
+      qi242(g, x, y, t, e) {
+        const f = e.id === 'p:qi242b' ? -1 : 1, b = man(g, ESC[f > 0 ? 0 : 1], x, y, t, e.moving), X = x + 6 * f, T = y - 50 - b; rr(g, X, T, 1, 47, '#6a4424'); rr(g, X, T, 1, 47, R[2]); rr(g, X - 1, T - 3, 3, 3, Y[4]); rr(g, X, T - 5, 1, 2, Y[5]);
+        for (let i = 0; i < 20; i++) { const w = sin(t * 3.1 - i * 0.42 + f) * (0.4 + i * 0.09), h = 17 - Math.abs(i - 9) * 0.1, xx = X + f * (i + 1), q = 0.62 + sin(t * 3.1 - i * 0.42 + f + 1) * 0.2; for (let j = 0; j < h; j++) { const edge = j < 2 || j > h - 3 || i > 17; rr(g, xx, T + 1 + j + w, 1, 1, edge ? (hs(i >> 1, j >> 1) > 0.4 ? R[3] : '#f09a3c') : B().pick(Y, cl(q, 0.02, 0.99), i, j)); } }
+        for (let j = 0; j < ROUND.length; j++) for (let i = 0; i < 13; i++) { const c = ({ g: '#1f5a8c', G: '#2f7ab0', W: '#e8f6ff', k: '#101018', r: '#d8402c' })[ROUND[j][i]]; if (c) { const n = f > 0 ? i + 3 : 15 - i, w = sin(t * 3.1 - n * 0.42 + f) * (0.4 + n * 0.09); rr(g, X + f * (n + 1), T + 3 + j + w, 1, 1, c); } }
+      },
+      // 黃羅傘：三層垂下來的黃綢
+      san242(g, x, y, t, e) {
+        const b = man(g, ESC[1], x, y, t, e.moving), X = x - 5, T = y - 58 - b; rr(g, X, T + 6, 1, 50, R[2]); rr(g, X + 1, T + 6, 1, 50, R[0]);
+        for (let k = 0; k < 7; k++) { const w = R0(Math.sqrt(1 - Math.pow(1 - (k + 1) / 7, 2)) * 15); for (let i = -w; i <= w; i++) rr(g, X + i, T + k, 1, 1, B().pick(Y, cl(0.78 - i * 0.018 - (Math.abs(mod(i / Math.max(3, w) * 3 + 0.5, 1) - 0.5) < 0.1 ? 0.28 : 0), 0.02, 0.99), i + 20, k)); }
+        rr(g, X - 1, T - 4, 3, 4, Y[3]); rr(g, X, T - 5, 1, 1, Y[5]); const sw = sin(t * (e.moving ? 5 : 1.4)) * (e.moving ? 1.2 : 0.6);
+        for (let L = 0; L < 3; L++) for (let i = -15; i <= 15; i++) { const y0 = T + 7 + L * 6, s = sw * (L + 1) * 0.3, q = 0.6 + sin(i * 0.9 + L + t * 0.6) * 0.15 - L * 0.04; for (let j = 0; j < 5; j++) rr(g, X + i + s, y0 + j, 1, 1, B().pick(Y, cl(q - j * 0.03, 0.02, 0.99), i + 20, j + L)); rr(g, X + i + s, y0 + 5, 1, 1, i % 2 ? R[2] : R[3]); if (i % 5 === 0) rr(g, X + i + s, y0 + 2, 1, 1, R[3]); }
+        for (const s of [-1, 1]) tassel(g, X + s * 15, T + 25, 6, sw);
+      },
+      // 開道的大鑼
+      luo242(g, x, y, t, e) {
+        const b = man(g, ESC[0], x, y, t, e.moving), h = on('luo242'), v = h >= 0 && h < 1.4 ? h : -1, X = x - 9 + (v >= 0 ? sin(v * 26) * 1.3 * (1 - v / 1.4) : 0), Q = y - 9 - b; line(g, x - 4, y - 12 - b, X, Q - 5, '#8a6a3a', 1);
+        for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const r = Math.hypot(i, j); if (r > 5.3) continue; rr(g, X + i, Q + j, 1, 1, r > 4.3 ? Y[1] : r < 1.8 ? Y[4] : B().pick(Y, cl(0.62 - (i + j) * 0.05, 0.02, 0.99), i + 9, j + 9)); }
+        const m = v >= 0 && v < 0.25 ? 1 - v * 4 : 0; line(g, x + 3, y - 8 - b, X + 7 - m * 4, Q - 3 + m * 3, '#6a4424', 1); rr(g, X + 5 - m * 4, Q - 5 + m * 3, 3, 3, R[3]);
+        if (v >= 0) for (let k = 0; k < 2; k++) { const r = 7 + (v + k * 0.22) * 16; al(g, 0.7 * (1 - v / 1.4), () => { for (let a = 0; a < 24; a++) rr(g, X + Math.cos(a / 24 * PI * 2) * r, Q + sin(a / 24 * PI * 2) * r * 0.8, 1, 1, '#fff0b0'); }); }
+      },
+    };
+    Object.assign(Village141.PROP197, PR);
+    for (const k in PR) Stage140.look('p:' + k, { prop197: k, skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+    Stage140.look('p:qi242b', { prop197: 'qi242', skin: '#000', hair: '#000', style: [], cloth: '#000', clothS: '#000' });
+  }
 })();

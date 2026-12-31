@@ -76,8 +76,8 @@ MAP_RUMORS.r_guixu = { month: 4, src: ['lodger', 'market'], text: '東海的最�
 MAP_RUMORS.r_jing = { month: 1, src: ['story'], text: '白衣客說，{她|他}是一面碎掉的鏡子，另一半掉進了「鏡淵」。那裡的每一面鏡子都映著某個人後悔的事。最深處住著一頭會倒轉時光的「千悔魘」。' };
 NG_RUMORS.push('r_guixu', 'r_jing');
 GenderText.add(MAP_RUMORS);
-SECRETS.area.guixu = { rumor: 'r_guixu', ng: true, conds: [{ text: '取得「海眼羅盤」（派夥伴到「蓬萊外島」採集）', ok: () => !!G.dungeon.flags.mapGuixu }, { text: '名聲 2600', ok: () => G.rep >= 2600 }] };
-SECRETS.area.jing = { rumor: 'r_jing', ng: true, conds: [{ text: '時光碎片 3 片（支線「輪迴客」）', ok: () => typeof ER !== 'undefined' && ER.shards() >= 3 }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] };
+SECRETS.area.guixu = { rumor: 'r_guixu', ng: true, conds: [{ text: '取得「海眼羅盤」（派夥伴到「蓬萊外島」採集）', ok: () => !!G.dungeon.flags.mapGuixu }, { text: '名聲 2900', ok: () => G.rep >= 2900 }] };
+SECRETS.area.jing = { rumor: 'r_jing', ng: true, conds: [{ text: '時光碎片 3 片（支線「輪迴客」）', ok: () => typeof ER !== 'undefined' && ER.shards() >= 3 }, { text: '名聲 3500', ok: () => G.rep >= 3500 }] };
 LOC_MAPS.isle = [...(LOC_MAPS.isle || []), { rumor: 'r_guixu', flag: 'mapGuixu', name: '海眼羅盤' }];
 (function () {
   const it0 = Layers.below('Secrets.items', 'abyss', Secrets);
@@ -413,7 +413,7 @@ QUESTS.push({
   steps: [
     { text: '聽到歸墟的傳聞', done: () => Secrets.heard('r_guixu') || !!G.companions.haire },
     { text: '取得「海眼羅盤」', done: () => !!G.dungeon.flags.mapGuixu || !!G.companions.haire, hint: '白天派夥伴到祕境採集地「蓬萊外島」' },
-    { text: '打倒「海眼燈塔」的玄溟巨鰲', done: () => Story.boss('guiao') || !!G.companions.haire, hint: '夜間祕境「歸墟海眼」第 3 層（名聲 2600 才進得去）；巨鰲越拖越猛' },
+    { text: '打倒「海眼燈塔」的玄溟巨鰲', done: () => Story.boss('guiao') || !!G.companions.haire, hint: '夜間祕境「歸墟海眼」第 3 層（名聲 2900 才進得去）；巨鰲越拖越猛' },
     { text: '等待燈塔的主人上門', done: () => Legends.visiting('haire') || !!G.companions.haire, hint: '打倒頭目的隔天早上；客棧要有空房' },
     { text: '邀請海若加入', done: () => !!G.companions.haire, hint: '晚上找她交談；客棧要升到第四級「大客棧」' },
   ],

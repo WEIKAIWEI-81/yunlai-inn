@@ -734,7 +734,8 @@ const Love45 = {
     const e = hit.e, id = hit.id, n = State.name(id), c = G.companions[id];
     r.love45 = e.key; Love45.flag(e.key, true);
     const lines = [['narr', e.a(n, r)]];
-    if (e.mood) lines.push([id, LOVE_LINES[id][e.mood]]);
+    // 同一句十天內說過就不再說，只走旁白（記在 G.evDay，跟小事件用同一本）
+    if (e.mood && Explore.evRest('lv45:' + id + e.mood) > 0.1) { lines.push([id, LOVE_LINES[id][e.mood]]); Explore.evMark('lv45:' + id + e.mood); }
     lines.push(['narr', e.b(n, r)]);
     const got = [];
     if (e.heal) { const v = Explore.heal(Math.round(r.pool0 * e.heal)); if (v > 0) got.push(`生命回復 ${v}`); }
@@ -1232,7 +1233,7 @@ const Pact45 = {
       }),
       C(L.noText, () => fix(L.no)),
     ]];
-    UI.dialog(Seen197.s(lines, 'pact:' + id), () => { UI.renderTop(); after && after(); });
+    UI.dialog(lines, () => { UI.renderTop(); after && after(); });   // v241：告白不算重複劇情，不包 Seen197
   },
 };
 
@@ -1299,8 +1300,10 @@ const Pact45 = {
 // ===== [v46bond.js] 跨周目情誼：好感 90、支線算完成 =====
 // ============================================================
 //  v46 跨周目的情誼
-//  ・曾經接受過心意事件（成為戀人、知己、師徒、家人）的夥伴：
-//    下一輪加入時好感直接是 90，30／60／90 的羈絆事件不再發生，好感到 100 就是心意事件（v103 以前是 95）
+//  ・v241（作者 2026-12-31）：重新加入時的好感看上一輪停在哪裡：90 以上（或接受過心意事件）從 90、60～89 從 60、30～59 從 30 開始，
+//    不到 30 的跟第一次見面一樣。作者 2026-12-31「所有人的好感度都共用一套標準」：第一次加入一律 20（State.addCompanion），
+//    傳說夥伴、孫婆婆、勁敵、鍾晚、顧曲、拾光都一樣，加入的地方不要再自己設好感。看過的 30／60／90 羈絆事件不再發生，好感到 100 才有心意事件。取代原本的故人情誼 +15
+//    記在 carry.aff241[夥伴] = [好感, 看過幾段羈絆]（這一輪沒請到的留著之前的）；更新前的通關紀錄沒有這一項，看 Seen197 記的句子推算（prev）
 //  ・心意事件開頭多一句話（BOND46_LINES，每個人不一樣）：說一件照理不該知道、卻知道的小事（拾光本來就記得，不加）
 //  ・做完過的專屬支線，下一輪算完成，不用再解，也不會再發一次獎勵
 //  ・劍無歸「茶約」、瑤光「星願」做完過的，下一輪不用再做，專屬事件隔天就能談成為戀人
@@ -1351,6 +1354,39 @@ const Bond46 = {
   nowHeart(g) { const s = new Set(); if (g.partner) s.add(g.partner); for (const id in (g.family || {})) if (g.family[id]) s.add(id); for (const id in (g.confidant || {})) if (g.confidant[id]) s.add(id); s.delete('player'); return [...s]; },
   nowQuest() { return typeof MATE_QUESTS === 'undefined' ? [] : Object.keys(MATE_QUESTS).filter(id => MateQuest.has(id) && MateQuest.done(id)); },
   nowHeartQuest(g) { const f = (g.dungeon && g.dungeon.flags) || {}, out = []; if (f.yanTeaDone || (g.hq46 && g.hq46.yan)) out.push('yan'); if (f.yaoDuel || (g.hq46 && g.hq46.yaoguang)) out.push('yaoguang'); return out; },
+  // ---------- v241：上一輪的交情 ----------
+  // [上一輪的好感, 看過幾段羈絆事件]；沒有一起待過的回傳 null
+  prev(g, id) {
+    const R = g.aff241 && g.aff241[id]; if (Array.isArray(R)) return R;
+    if (!g.ngCarry || !(g.ngCarry.met || []).includes(id)) return null;
+    let n = 0;   // 更新前就通關的紀錄：看過第幾段，好感就算到那一級；一段都查不到的算 30（以前的規則是從 35 開始）
+    try { if (g === G) while (n < 3 && BOND_EVENTS[id] && BOND_EVENTS[id][n] && Seen197.old(BOND_EVENTS[id][n].lines, null)) n++; } catch (e) { Dbg.err(e, 'v241aff'); }
+    return [[30, 30, 60, 90][n], n];
+  },
+  // 重新加入時從哪一級開始（0：照第一次見面）
+  level(g, id) {
+    if (!g || !(g.cycle >= 2) || id === 'player') return 0;
+    if (g.heart46 && g.heart46[id]) return BOND46_AFF;
+    const p = Bond46.prev(g, id), a = p ? p[0] : 0;
+    return a >= 90 ? 90 : a >= 60 ? 60 : a >= 30 ? 30 : 0;
+  },
+  // 剛加入：好感和看過的羈絆事件接著上一輪
+  start(g, id) {
+    const c = g && g.companions && g.companions[id], lv = c ? Bond46.level(g, id) : 0;
+    if (!c || !lv || (g.b46 && g.b46[id])) return 0;
+    g.b46 = g.b46 || {}; g.b46[id] = true;
+    const p = Bond46.prev(g, id), n = g.heart46 && g.heart46[id] ? 3 : Math.min(3, p ? p[1] : 0), b0 = c.bonds || 0;
+    c.aff = lv;
+    if (n > b0) { Bond46.keep(g, id, b0, n); c.bonds = n; g.b46n = g.b46n || {}; g.b46n[id] = n; }   // b46n：帶過來的有幾段（這一輪沒有演）
+    return lv;
+  },
+  // 通關時記下來的那一份
+  record() {
+    const A = Object.assign({}, G.aff241);
+    for (const id of (G.ngCarry && G.ngCarry.met) || []) if (!A[id]) { const p = Bond46.prev(G, id); if (p) A[id] = p; }
+    for (const id in G.companions) if (id !== 'player') { const c = G.companions[id]; A[id] = [Math.round(c.aff || 0), Math.max(Math.min(3, c.bonds || 0), (A[id] || [])[1] || 0)]; }
+    return A;
+  },
   // 夥伴在客棧了：好感補到 90、羈絆事件算看過（每人每輪只做一次）
   sync(g) {
     g = g || (typeof G !== 'undefined' ? G : null);
@@ -1368,10 +1404,10 @@ const Bond46 = {
     return out;
   },
   // 跳過的羈絆事件：事件教的拿手菜系、菜、道具照樣有（能力、名聲、食材不再給）
-  keep(g, id, from) {
+  keep(g, id, from, to = 3) {
     const be = typeof BOND_EVENTS !== 'undefined' && BOND_EVENTS[id], c = g.companions[id];
     if (!be) return;
-    for (let i = from; i < 3 && i < be.length; i++) {
+    for (let i = from; i < to && i < be.length; i++) {
       const rw = be[i].reward || {};
       if (rw.spec) { c.specExtra = c.specExtra || []; if (!c.specExtra.includes(rw.spec)) c.specExtra.push(rw.spec); }
       try { if (typeof G !== 'undefined' && g === G) { if (rw.recipe && RECIPE[rw.recipe]) State.learn(rw.recipe); if (rw.tool && TOOLS[rw.tool] && !(G.tools || []).includes(rw.tool)) State.gainTool(rw.tool); } } catch (e) { Dbg.err(e); }
@@ -1394,19 +1430,20 @@ const Bond46 = {
 
 (function () {
   if (typeof Cycle === 'undefined') return;
-  if (typeof INHERIT !== 'undefined') { const it = INHERIT.find(o => o.id === 'bonds'); if (it) it.desc = '上一輪加入過的夥伴，重新加入時好感 +15；接受過心意事件的夥伴好感從 90 開始，做完的專屬支線不用再解；打倒過頭目的傳說祕境免名聲門檻，地圖一定找得到'; }
   // ---------- 通關時記下來 ----------
   Cycle.onRecord(function (r) {
     const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
     let h = [], q = [], hq = [];
     try { h = uni(Object.keys(G.heart46 || {}), Bond46.nowHeart(G)); q = uni(Object.keys(G.mq46 || {}), Bond46.nowQuest()); hq = uni(Object.keys(G.hq46 || {}), Bond46.nowHeartQuest(G)); } catch (e) { Dbg.err(e); }
     r.carry.heart46 = h; r.carry.mq46 = q; r.carry.hq46 = hq;
+    try { r.carry.aff241 = Bond46.record(); } catch (e) { Dbg.err(e, 'v241aff'); }
   }, 'v46bond.js');
   // ---------- 新的一輪 ----------
   Cycle.onApply(function (g, rec) { const C = (rec && rec.carry) || {};
     if (g) {
       const obj = (a) => Object.fromEntries((a || []).map(id => [id, true]));
       g.heart46 = obj(C.heart46); g.mq46 = obj(C.mq46); g.hq46 = obj(C.hq46); g.b46 = {};
+      g.aff241 = Object.assign({}, C.aff241);
       Bond46.syncQuests(g); Bond46.sync(g);
     }
   }, 'v46bond.js');
@@ -1416,10 +1453,18 @@ const Bond46 = {
   const install = () => {
   if (typeof State === 'undefined') return;
   // ---------- 加入的時候 ----------
-  const tell = (ids) => { for (const id of ids) { const t = `${State.name(id)}第一眼看到你，就覺得很親近。（好感 ${BOND46_AFF}）`; try { if (typeof UI !== 'undefined' && UI.toast) UI.toast(t, 'good'); } catch (e) { Dbg.err(e); } } };
+  //   v241：同一時間加入的好幾位併成一行，不一個人跳一則
+  let news = [];
+  const flush = () => {
+    const L = news.filter((id, i) => news.indexOf(id) === i && G && G.companions[id]); news = [];
+    if (!L.length || Explore.headless) return;
+    const A = L.map((id) => G.companions[id].aff), one = A.every((a) => a === A[0]);
+    UI.toast(`${L.map((id) => State.name(id)).join('、')}第一眼看到你，就覺得${A.every((a) => a < 60) ? '有點眼熟' : '很親近'}。（好感 ${one ? A[0] : A.join('、')}）`, 'good');
+  };
+  const tell = (ids) => { for (const id of ids) { if (!news.length) setTimeout(() => { try { flush(); } catch (e) { Dbg.err(e, 'v241aff'); } }, 0); news.push(id); } };
   const add0 = Layers.below('State.addCompanion', 'v46bond', State);
-  Layers.add('State.addCompanion', 'v46bond', function (g, id) { const r = add0.apply(this, arguments); try { const n = Bond46.sync(g); if (g === G) tell(n); } catch (e) { Dbg.err(e); } return r; }, State);
-  if (typeof Legends !== 'undefined' && Legends.talk) { const t0 = Layers.below('Legends.talk', 'v46bond', Legends); Layers.add('Legends.talk', 'v46bond', function (id) { const had = !!(G && G.companions[id]); const r = t0.apply(this, arguments); try { const n = Bond46.sync(G), c = G.companions[id]; if (!had && c && Bond46.had(id)) { if ((c.aff || 0) < BOND46_AFF) c.aff = BOND46_AFF; if (!n.includes(id)) n.push(id); } tell([...new Set(n)]); } catch (e) { Dbg.err(e); } return r; }, Legends); }
+  Layers.add('State.addCompanion', 'v46bond', function (g, id) { const had = !!(g && g.companions && g.companions[id]), r = add0.apply(this, arguments); try { const n = !had && Bond46.start(g, id) ? [id] : []; n.push(...Bond46.sync(g)); if (g === G) tell(n); } catch (e) { Dbg.err(e); } return r; }, State);
+  if (typeof Legends !== 'undefined' && Legends.talk) { const t0 = Layers.below('Legends.talk', 'v46bond', Legends); Layers.add('Legends.talk', 'v46bond', function () { const r = t0.apply(this, arguments); try { tell(Bond46.sync(G)); } catch (e) { Dbg.err(e); } return r; }, Legends); }
   if (typeof Game !== 'undefined' && Game.beginDay) { const b0 = Layers.below('Game.beginDay', 'v46bond', Game); Layers.add('Game.beginDay', 'v46bond', function () { try { Bond46.syncQuests(G); tell(Bond46.sync(G)); } catch (e) { Dbg.err(e); } return b0.apply(this, arguments); }, Game); }
   if (typeof UI !== 'undefined' && UI.renderNight) { const n0 = Layers.below('UI.renderNight', 'v46bond', UI); Layers.add('UI.renderNight', 'v46bond', function () { try { Bond46.sync(G); } catch (e) { Dbg.err(e); } return n0.apply(this, arguments); }, UI); }
 

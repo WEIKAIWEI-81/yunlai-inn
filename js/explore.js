@@ -211,7 +211,7 @@ const Explore = {
       Explore.giveExp(n);
     }
     if (!r.area.town && f.enemies.length && !Path109.first(r, fi)) {   // v192：第一次走到王前房間，先演「被擋住的入口」，不會遇到埋伏
-      const amb = Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高
+      const amb = r.met244 === fi ? (r.met244 = null, 0) : Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高；v244：剛跟住在這裡的人說完話，不會馬上被偷襲
       if (Math.random() < amb) {
         Explore.log('黑暗中有東西撲了過來，你們遭到埋伏！', 'bad');
         return Explore.meet(f, Explore.yieldNow());
@@ -445,12 +445,14 @@ const Explore = {
 
   // ---------- 事件 ----------
   // 小事件隔一陣子才容易再遇到：十天內幾乎抽不到，一個月內比較少。記在 G.evDay（舊存檔沒有這一欄，就當作都沒遇過）；
-  //   外出的事件和營業中的事件（鍵名前面加 biz:）都用這個。支線要找的東西（hunt）不受影響
-  evRest(key) { const d = (G.evDay || {})[key], n = G.day - d; return !Number.isFinite(d) ? 1 : n < 10 ? 0.05 : n < 30 ? 0.35 : 1; },
+  //   外出的事件和營業中的事件（鍵名前面加 biz:）都用這個。支線要找的東西（hunt）不受影響。三天內遇過的完全不會再出現
+  evRest(key) { const d = (G.evDay || {})[key], n = G.day - d; return !Number.isFinite(d) ? 1 : n < 3 ? 0 : n < 10 ? 0.05 : n < 30 ? 0.35 : 1; },
   evMark(key) { (G.evDay || (G.evDay = {}))[key] = G.day; },
   // 從這一層的事件裡抽一件。全部都是十天內遇過的，多半這次就什麼事也沒有（回傳 null）
   evPick(evs) {
     const k = (e) => e.def.hunt ? 1 : Explore.evRest(e.id);
+    evs = evs.filter((e) => k(e) > 0);
+    if (!evs.length) return null;
     if (evs.every((e) => k(e) < 0.1) && Math.random() < 0.7) return null;
     return U.weighted(evs.map((e) => [e, (e.def.weight || 1) * k(e)]));
   },
@@ -693,6 +695,7 @@ const Explore = {
     const def = b.broken || o.broken || o.pierce ? 0 : b.def * (typeof Res65 !== 'undefined' ? Res65.defK(b) : 1);   // v16：pierce 只無視防禦值，不破甲｜v65：弱化時防禦下降
     let dmg = raw * T.dmg * Explore.backK(b) * U.rand(0.88, 1.12) * (typeof Bestiary !== 'undefined' ? Bestiary.dmgBonus(b.id) : 1) * (r.arena ? (Explore.fx('duelDmg') || 1) : 1) - def;   // v12：比武的被動加成
     const brk = G.tactic === 'break';   // 破招：甲殼減傷減半
+    if (b.soft242) dmg *= b.soft242;   // v242：生命很多、可是比較好打穿的頭目（battle-11 的 BOSS117.SOFT）
     if (!b.broken && b.mech === 'armor' && !o.mag) { const [sh, hit] = b.shell || EX_SHELL; dmg *= o.broken ? hit : brk ? (1 + sh) / 2 : sh; }   // 熔岩甲殼：甲殼完好時，刀劍拳腳只剩三成
     if (!b.broken && !o.broken && b.mech === 'plate') { const p = (b.shell || EX_PLATE)[0]; dmg *= brk ? Math.min(1, (1 + p) / 2 + 0.1) : p; }   // 偃甲：銅甲完好時所有傷害只剩 EX_PLATE 那幾成，破招時少擋一大半
     if (b.mech === 'tide' && !o.qi && Explore.tideHigh(b) !== !!o.mag) dmg *= brk ? 0.7 : 0.45;   // v13：劍氣不受潮汐影響    // 潮汐：漲潮物理難傷、退潮術法難傷

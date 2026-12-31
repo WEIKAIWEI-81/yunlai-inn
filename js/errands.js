@@ -134,7 +134,7 @@ QUESTS.push(
       { text: '白衣客：「又見面了。」', done: () => !!ER.f('lhStart') || !!G.companions.mohui },
       { text: () => `帶回散落的時光碎片（${Math.min(3, ER.shards())}/3）`, done: () => ER.shards() >= 3 || !!G.companions.mohui || Story.boss('qianhui'), hint: '夜間探索・各地區第 3 層以後（一個地區最多一片）' },
       { text: '白衣客說起鏡子的另一半', done: () => (typeof Secrets !== 'undefined' && Secrets.heard('r_jing')) || !!G.companions.mohui || Story.boss('qianhui'), hint: '碎片集齊後的早上，{她|他}會在角落等你' },
-      { text: '打倒「千悔之間」的千悔魘', done: () => Story.boss('qianhui') || !!G.companions.mohui, hint: '夜間祕境「鏡淵」第 3 層（名聲 3200 才進得去）。千悔魘每四回合會把時光倒回三回合前' },
+      { text: '打倒「千悔之間」的千悔魘', done: () => Story.boss('qianhui') || !!G.companions.mohui, hint: '夜間祕境「鏡淵」第 3 層（名聲 3500 才進得去）。千悔魘每四回合會把時光倒回三回合前' },
       { text: '邀請白衣客「莫回」加入', done: () => !!G.companions.mohui, hint: '打倒千悔魘的隔天早上，{她|他}會住進客棧（要有空房）；晚上找{她|他}交談，客棧要升到第五級「天下名樓」' },
     ],
     result: () => G.companions.mohui ? '加入' : null },
@@ -225,13 +225,14 @@ STORY_DAYS.push(
       ['jinling', '十一月初五是他的忌日。{P}，我想在客棧辦一場出師宴，做給他看看。'],
       ['player', '行，那天灶房整個讓給妳。要準備什麼材料，開單子給我。'],
     ], now: () => ER.set('jlFeast', G.day) },
-  { id: 'er_jl_feast', day: SD(11, 5), until: SD(11, 5), cond: () => !!ER.f('jlFeast'),
+  // v243：打烊以後才演（原本早上開店前就把一整天講完了）；公休那天也演
+  { id: 'er_jl_feast', day: SD(11, 5), until: SD(11, 5), eve: true, restOk: true, cond: () => !!ER.f('jlFeast'),
     lines: () => {
       const ok = ER.cu('煙水') >= 5 && Story.bonds('jinling') >= 2;
       if (!ok) return [
         ['narr', '十一月初五。金鈴在灶前站到一鍋水都燒乾了，最後只做了一碗陽春麵。'],
         ['jinling', ER.cu('煙水') >= 5 ? '一整桌的煙水菜我都會做了。可是做好了自己嚐一口，還是金鼎樓的味道，不是您教我的那個味道。……老師傅，您再等我一年吧。' : '一整桌的煙水菜我還做不齊。……老師傅，您再等我一年吧。'],
-        ['narr', '她把麵端到後院的老桃樹下，一個人坐到了天黑。那碗麵早就糊成一團了。'],
+        ['narr', '她把麵端到後院的老桃樹下，一個人坐了很久。那碗麵早就糊成一團了。'],
       ];
       return [
         ['narr', '十一月初五，老師傅的忌日。雪剛掃過，後院的老桃樹下擺了一張空桌，桌邊多放了一副碗筷。'],
@@ -240,7 +241,7 @@ STORY_DAYS.push(
         ['narr', '一陣風吹過，老桃樹的枝條晃了幾下，枝頭的雪掉下來一小團，正好落在那副空碗筷旁邊。'],
         ['jinling', '……嗯，我就當您點頭了。老師傅，我出師了。'],
         ...(Story.mainResults().m1 === 'best' ? [['narr', '收桌以前，她另外盛了一份獅子頭裝進食盒，把蓋子蓋得緊緊的，怕路上涼掉。'], ['jinling', '這一份不是給老師傅的。……要送去給誰，你別問。']] : []),
-        ['narr', '那天來吃飯的客人都說，金鈴姑娘做的煙水菜清清爽爽的，跟金鼎樓的味道完全不一樣。'],
+        ...(Eve155.rest() ? [] : [['narr', '今天來吃飯的客人都說，金鈴姑娘做的煙水菜清清爽爽的，跟金鼎樓的味道完全不一樣。']]),
         ER.reward({ rep: 160, money: 600, attr: [['jinling', 'cook', 4]], aff: [['jinling', 8]] }),
       ];
     },

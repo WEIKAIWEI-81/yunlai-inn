@@ -36,12 +36,29 @@ const EMPEROR = {
   look: { skin: '#f6d3b3', hair: '#9a9490', style: ['scholarcap'], acc: '#8a2a2a', cloth: '#d0a030', clothS: '#a88020', accent: '#8a2a2a', pants: '#5a3a20' },
   team: ['御膳房總管', '御廚・尚食', '御廚・司膳'],
   judge: { name: '黃衣貴客', look: { skin: '#f3cba8', hair: '#1a1a24', style: ['topknot', 'beard'], acc: '#f0c040', cloth: '#e8b828', clothS: '#c09018', accent: '#c83a2a', pants: '#6a4a20' } },
-  pre: [
-    ['narr', '十二月初九，一隊車馬停在雲來客棧門口。下車的貴客一身黃衣，身後跟著三位繫著明黃圍裙的廚子。'],
-    ['narr', '鎮上的人遠遠看見，就跪了一地，沒有人敢抬頭。這位貴客，就是出宮巡視的當今聖上。'],
-    ['narr', '聖上擺了擺手，叫大家都起來，說今天不巡視，他只是來吃飯的。'],
-    ['narr', '那三位廚子已經捲好了袖子，在門口站成一排，等著進灶房。'],
-  ],
+  // v242（作者 2026-12-31「黃衣貴客來時，要有對應的轎子、然後從轎子走下來。對應該氣場」）：轎子畫在 art-10 的 [v242sedan]，走位在 ui-06 的 [v242sedan]，改字要連那邊的關鍵句一起改
+  //   MOOD 接前一天門口那場抉擇的心情（Fest196.mood）；公休會把踢館往後挪，所以日期和「昨天」用算的
+  get pre() {
+    const J = EMPEROR.judge, k = typeof Fest196 !== 'undefined' ? Fest196.mood() : null, near = State.month() === 12 && State.dom() === 9;
+    return [
+      ['narr', `${State.dateStr()}，街口傳來一聲鑼，隔了一會兒又是一聲，越來越近。街上的人全都停下來，往同一個方向看。`],
+      ['narr', '一頂明黃色的大轎子轉過街角。轎頂盤著一條金龍，八個轎夫踩著一樣的步子，轎簾連晃都沒有晃一下。'],
+      ['narr', '不知道是誰先跪了下去，後面的人也跟著跪了一地。沒有人敢抬頭，整條街只聽得見轎夫的腳步聲。'],
+      ['narr', '轎子穩穩地停在雲來客棧門口。帶路的總管快步走到轎子旁邊，彎著腰，把轎簾掀了起來。'],
+      ['narr', '一位黃衣貴客從轎子裡走下來，頭上一頂金冠，一步一步走得很慢。他什麼話都沒有說，只是抬頭看了看招牌，旁邊的人連氣都不敢喘。'],
+      ['narr', '這位貴客，就是出宮巡視的當今聖上。'],
+      [J, '都起來吧。朕今天不巡視，只是來吃飯的。'],
+      ...((EMPEROR.MOOD[k] && EMPEROR.MOOD[k](J, near ? '昨天' : '前幾天')) || []),
+      ['narr', '後面兩位御廚已經捲好了袖子，跟總管站成一排，等著進灶房。'],
+    ];
+  },
+  MOOD: {
+    good: (J, d) => [[J, `${d}天還沒亮，朕在路上看見桃溪這邊亮得像白天。後來怎麼樣了？`], ['player', '後來大家都餓了，就坐下來一起吃麵。'], [J, '……聽你這麼一說，朕也餓了。']],
+    well: (J, d) => [[J, `${d}天還沒亮，朕在路上看見桃溪這邊亮得像白天。掌櫃的，你的臉色不太好。`], ['player', '只是沒睡好。聖上放心，菜不會少放鹽的。'], ['narr', '你把手縮進袖子裡。手心還是燙的，不過鍋子還端得動。']],
+    xian: (J, d) => [[J, '朕聽說這間客棧的地底下有水聲，躺在樓上都聽得見。今天怎麼這麼安靜？'], ['player', `以前聽得見的。${d}以後，就安靜下來了。`], ['narr', '聖上看你沒有要往下說，點了點頭，也沒有再問。']],
+    mo: (J) => [['narr', '山那邊忽然低低地吼了一聲。舉旗的侍衛握緊了旗桿，跪在地上的人有一半縮了一下脖子。'], [J, '朕在路上就聽人說，桃溪的山裡最近不太平。原來是真的。'], ['player', '白天牠們不會下來。聖上請進，屋裡有火，也有熱湯。']],
+    wait: (J, d) => [[J, `${d}天還沒亮，朕在路上看見桃溪這邊亮得像白天。這裡出了什麼事？`], ['narr', '你張開嘴，卻不知道該從哪裡說起。'], ['player', '……已經過去了。聖上，裡面請。'], ['narr', '聖上看了你一眼，沒有再問。']],
+  },
   intro: '咱家奉旨前來。聖上聽說桃溪鎮有間「雲來客棧」名氣很大，今日特地帶御膳房來討教。',
   narr: '御膳房主廚們前來踢館！聖上親自品評，雙方各出三道菜。',
   demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
@@ -66,6 +83,7 @@ const DUEL_COURSE = [{ name: '開胃', w: 1 }, { name: '主菜', w: 1 }, { name:
 const DUEL_MASTERY = { k: 0.4, raw: 30, rawK: 0.5 };
 const DUEL_BADHAND = -15;   // v100：手藝不足扣到這裡，廚師會手忙腳亂、評審也會說火候差（兩邊共用）
 const DUEL_VARIETY = { dupCat: -12, three: 12, tired: 0.85 };
+const DUEL_MEAT = new Set(['pork', 'chicken', 'duck', 'beef', 'lamb', 'ham', 'fish', 'shrimp', 'crab', 'goldcarp', 'dragonshrimp', 'guibei', 'icecod', 'yinyu', 'tieshen', 'egg', 'xiaegg', 'thunderegg', 'wine', 'kaixuan']);   // 葷腥、蛋和酒
 const DUEL_TABOO = -20, DUEL_FEAT = 14, DUEL_NOFEAT = -8, DUEL_CLOSE = 0.92;
 const DUEL_FEAT_ING = ['chicken', 'fish', 'tofu', 'pork', 'shrimp', 'egg', 'mushroom', 'beef', 'duck', 'lamb', 'flour', 'rice'].filter(k => INGREDIENTS[k]);
 // 對手實力的倍率：m＝一周目各月；c2／c3＝二、三周目再乘上去；emperor＝御膳房；sp＝特別的對手（天璇等）
@@ -257,7 +275,12 @@ const Duel = {
     const dm = this.dm, P = this.power();
     const want = Math.min(5, Math.max(1, Math.round(P / 45)));   // v25：對手端幾星的菜，看加成後的實力
     let pool = RECIPES.filter(r => Math.abs(r.tier - want) <= 1 && (!dm.special || dm.special(r, null, 0).mul >= 1 || r.tier >= 5));
-    if (dm.taboo) { const ok = pool.filter(r => !r.tags.includes(dm.taboo)); if (ok.length >= 3) pool = ok; }   // 對手也知道主審的忌口
+    // 節日的點心只在那個月端出來；慧明禪師只做素菜（剩不到三道才放寬）
+    const keep = (f) => { const ok = pool.filter(f); if (ok.length >= 3) pool = ok; };
+    const fest = Object.fromEntries(Object.keys(FESTIVAL_RECIPES).map(k => [FESTIVAL_RECIPES[k].rid, +k.split('-')[0]]));   // 節日的點心是哪個月的
+    keep(r => !fest[r.id] || fest[r.id] === this.m);
+    if (this.ch.name === '慧明禪師') keep(r => !Object.keys(r.ing).some(k => DUEL_MEAT.has(k)));
+    if (dm.taboo) keep(r => !r.tags.includes(dm.taboo));   // 對手也知道主審的忌口
     const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (this.catFit(r, dm) ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + Math.random();
     // 每道菜先算好一次分數再排（分數裡有亂數，在比較時才算會排不準）
     const F = new Map(pool.map(r => [r, fit(r)])), sorted = [...pool].sort((a, b) => F.get(b) - F.get(a));
@@ -338,7 +361,7 @@ const Duel = {
     if (cook < need) P.push(['手藝不足', -Math.round((need - cook) * 1.3)]);
     const sp = State.specMatch(chef, rid); if (sp) P.push(['拿手', sp * 10]);
     const dc = typeof Skills !== 'undefined' ? Skills.duelCook(chef, r) : 0; if (dc) P.push(['技能', dc]);   // v12：廚師技能
-    const tool = Math.round((tb.quality || 0) * 0.5 + (tm ? (tb.tagBonus || 0) * 8 : 0)); if (tool) P.push(['道具', tool]);
+    const tool = Math.round((tb.quality || 0) * 0.5 + (tm ? (tb.tagBonus || 0) * 8 : 0)); if (tool) P.push(['廚具', tool]);
     if (typeof FARM !== 'undefined' && State.freshOk(rid)) P.push(['自家栽種', FARM.freshDuel]);   // v19：用自家田裡剛收成的食材
     // v25：副審、忌口、主題食材、菜色搭配、臨場道具
     if (!o.blind) for (const s of dm.side || []) { const v = DUEL_JUDGES[s.id].fn({ r, mastery: rec.mastery, cook, need, dm, arg: s.arg }); if (v) P.push([`〈${this.sideName(s)}〉`, v]); }
@@ -486,6 +509,8 @@ const Duel = {
   review() {
     const L = [], R = this.rounds || [], dm = this.dm;
     const P = R.map(rd => Object.fromEntries(rd.sc.parts));
+    const low = R.filter(rd => rd.sc.note === '不夠五星').map(rd => `「${RECIPE[rd.rid].name}」`);   // 聖上只吃五星的菜：扣得最重，放在最前面
+    if (low.length) L.push(`${low.join('')}不到五星，主審給的分數打了很大的折扣。`);
     const avgM = Math.round(R.reduce((s, rd) => s + ((G.recipes[rd.rid] || {}).mastery || 0), 0) / Math.max(1, R.length));
     if (avgM < 60) L.push(`三道菜平均熟練只有 ${avgM}。平常多放上菜單賣，練熟了再來。`);
     const bad = R.filter((rd, i) => P[i]['手藝不足']).map(rd => `${State.name(rd.chef)}做「${RECIPE[rd.rid].name}」`);
@@ -595,7 +620,7 @@ const Duel = {
     else lines.push(['narr', `守館失利……（總分 ${res.mine} : ${res.theirs}）名聲 ${res.repDelta}。掌勺的幾位廚藝進步了一點。`]);
     if (this.emperor && res.won) lines.push(['narr', '聖上提筆題了四個字：「天下一味」。這塊御賜的匾掛上了雲來客棧的大堂。']);
     // v133：掌勺的每個人各說一句，寫好的兩人組合先說（台詞在 story-09.js 的 v133talk）
-    if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close, res.draw));
+    if (typeof CookTalk133 !== 'undefined') lines.push(...CookTalk133.lines(this.slots, res.won, res.close, res.draw, this.rounds));
     else {
       const helper = res.chefs.find(id => id !== 'player');
       if (res.won && helper) lines.push([helper, U.pick(['贏了！少掌櫃你看到了嗎？', '呼……總算沒給客棧丟臉。', '嘿嘿，這下大家都知道雲來客棧的厲害了吧！'])]);

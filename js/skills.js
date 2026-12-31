@@ -168,11 +168,17 @@ const Skills = {
     G.pskills = e;
     return true;
   },
+  // 自己學會的第一招攻擊：自選格沒有自己挑過（也沒有清空過），另外兩格也沒有攻擊招，就放進去。
+  //   只在學會的那一刻做一次。以前靠自動補位，30 級學會「掌櫃眼力」的時候會悄悄把它擠掉（2026-12-31）
+  firstAtk(k) {
+    if ((G.pskills || {}).free || Skills.playerEquip().slice(0, 2).some((x) => ['atk', 'mag'].includes(PLAYER_SKILLS[x].type))) return;
+    Skills.setPlayer(k, 'free');
+  },
   // 剛滿足條件的少掌櫃技能（升級或劇情後提示用）
   playerNew() {
     G.pskillSeen = G.pskillSeen || {};
     const out = [];
-    for (const k in PLAYER_SKILLS) if (Skills.pCan(k) && !G.pskillSeen[k]) { G.pskillSeen[k] = true; if (k !== 'camp' && k !== 'biz') out.push(PLAYER_SKILLS[k]); }
+    for (const k in PLAYER_SKILLS) if (Skills.pCan(k) && !G.pskillSeen[k]) { G.pskillSeen[k] = true; if (k !== 'camp' && k !== 'biz') out.push(PLAYER_SKILLS[k]); if (k === 'p_knife') Skills.firstAtk(k); }
     return out;
   },
   // —— 經營經驗加成：self 只算自己、all 全店 ——

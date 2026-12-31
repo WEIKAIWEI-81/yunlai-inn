@@ -5,21 +5,24 @@
 // ============================================================
 
 // ---------- 客棧評價：由好到壞，符合的第一個就是結局 ----------
+// v245（作者 2026-12-31「天下第一樓的名聲跟所有的名聲再做調整，計算假設踢館都符合要求加上你試玩的情況」）：名聲 5000／3500／2000／800 → 8000／6000／4000／1500。
+//   試玩那一輪踢館只贏 4 場，名聲就有 7,495。照每天的紀錄重算、踢館和包場剛好達標時，年底大約是 8,690（五星）、7,340（四星，客棧停在四級）、7,170（三星，停在三級）、4,660（二星，停在二級）
+//   踢館場數直接寫 11、8、5（以前這裡寫 12、10、7，再由 inn-01.js 改掉，結局畫廊讀到的是改掉以前的數字）
 const INN_RANKS = [
-  { r: 1, stars: 5, name: '天下第一樓', req: { banquet: 5, duels: 12, inn: 5, rep: 5000 },
+  { r: 1, stars: 5, name: '天下第一樓', req: { banquet: 5, duels: 11, inn: 5, rep: 8000 },
     see: '樓上樓下的燈籠全都點上了。街坊站在雪地裡仰著頭看，有人還把孩子扛到肩膀上。',
     lines: [['uncle', '我這一路走回來，不管是茶樓還是酒館，大家說的都是同一句話：「天下第一樓就在桃溪鎮」。'],
       ['uncle', '這一整年，包場沒有搞砸過一場，上門踢館的人也沒有一個討到便宜。這塊招牌現在的份量，可比叔父交給你的時候重多嘍。'],
       ['uncle', '從今以後，叔父得叫你一聲「大掌櫃」啦！']] },
-  { r: 2, stars: 4, name: '名動天下', req: { banquet: 3, duels: 10, inn: 4, rep: 3500 },
+  { r: 2, stars: 4, name: '名動天下', req: { banquet: 3, duels: 8, inn: 4, rep: 6000 },
     see: '這麼晚了，門口還是有人。挑擔子的、牽驢子的、帶著孩子趕路的，都在問今晚還有沒有空房。',
     lines: [['uncle', '一路上聽人說起雲來客棧，好幾次我都以為說的是別家。'],
       ['uncle', '{好小子，|好丫頭，}叔父果然沒看錯人。這塊招牌就交給你了。']] },
-  { r: 3, stars: 3, name: '遠近馳名', req: { duels: 7, inn: 3, rep: 2000 },
+  { r: 3, stars: 3, name: '遠近馳名', req: { duels: 5, inn: 3, rep: 4000 },
     see: '鄰鎮來的馬車剛停好，車夫正往手上呵氣。門口排著七八個撐傘的人，都是來投宿的。',
     lines: [['uncle', '客棧的名聲都傳到鄰鎮去了，做得不錯。'],
       ['uncle', '這塊招牌就交給你了。好好幹，叔父以後出門，也敢跟人說這是我家的店了。']] },
-  { r: 4, stars: 2, name: '小有名氣', req: { inn: 2, rep: 800 },
+  { r: 4, stars: 2, name: '小有名氣', req: { inn: 2, rep: 1500 },
     see: '門口掛著兩盞紅燈籠。長凳上的雪剛撥掉，又薄薄地蓋了一層。',
     lines: [['uncle', '嗯……鎮上的人都認得這塊招牌了。比起一年前，總算有點樣子。'],
       ['uncle', '不過嘛，離「客似雲來」還差得遠。明年再加把勁。']] },
@@ -51,6 +54,8 @@ const Chronicle = {
     return { rank, st, up, upChecks: up ? Chronicle.checks(up, st) : [] };
   },
   starStr(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); },
+  // v243（作者 2026-12-31）：經營手札裡收成一行，點開看五個等級各要什麼（原本要到結算才看得到）
+  peekHTML() { const ev = Chronicle.evaluate(); return `<details class="ranks-peek"><summary>🏮 年底的客棧評價・目前：${ev.rank.name}</summary>${Chronicle.ranksHTML(ev)}</details>`; },
   // 結局畫面：五種評價一覽（達成的那一個會亮起來）
   ranksHTML(ev) {
     return `<div class="end-ranks">${INN_RANKS.map(R => {
@@ -138,6 +143,7 @@ const Journal = {
     const T = Journal.totals();
     return `<h2>📜 經營手札</h2>${typeof Regret !== 'undefined' && !(typeof Game !== 'undefined' && Game.phase === 'ending') ? Regret.barHTML() : ''}
       <div class="j-sum">${UI.nb([`營業 ${T.biz} 天`, `公休 ${T.rest} 天`, `夜探 ${T.ex} 次`, `劇情抉擇 ${T.ch} 次`, `踢館 ${Duel.record()}`, `包場成功 ${Chronicle.banquetWins()} 次`])}</div>
+      ${typeof Game !== 'undefined' && Game.phase === 'ending' ? '' : Chronicle.peekHTML()}
       <div class="journal">${body || '<p class="hint">還沒有記錄</p>'}</div>`;
   },
   open() {

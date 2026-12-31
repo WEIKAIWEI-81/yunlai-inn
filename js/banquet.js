@@ -69,6 +69,26 @@ const Banquet = {
       return { text: Banquet.reqText(r), ok: n >= r.n, n, need: r.n };
     });
   },
+  // 包場那天每一桌坐幾個人（跟 start 排的一樣）
+  seats() { const T = INN_LEVELS[G.innLevel].tables, four = T.some(n => n >= 4); return T.map(n => (four ? n : Math.min(2, n))); },
+  // 今天大概幾桌客人：包場那天只有包場的人，平常照預估的
+  parties() { const b = Banquet.today(); return b ? Banquet.seats().length * b.waves : State.estimateParties(); },
+  // 這張菜單廚房來不來得及：一輪客人點的菜全部做完要多久，超過客人肯等的時間就回傳做得最慢的幾道，來得及就是空的
+  //   2026-12-31 用五場包場、每場二十幾張菜單各重跑五次對過：0.9 以下幾乎都吃得完，超過 1 就常常有人等不下去
+  slow(b, menu = G.menu) {
+    const T = GUEST_TYPES['bq_' + b.id], tb = State.toolBonus(), likes = new Set([...T.likes, ...SEASON_LIKES[State.season()], ...((State.festival() || {}).likes || [])]);
+    const cooks = State.joined().filter(id => State.available(id) && G.companions[id].job === 'cook').slice(0, State.level().stoves);
+    const list = menu.filter(id => RECIPE[id]), top = (T.budget[0] + T.budget[1]) / 2 * 1.25;
+    const main = list.filter(id => RECIPE[id].cat !== '茶酒' && Sim.price(id) <= top), drink = list.filter(id => RECIPE[id].cat === '茶酒');
+    if (!cooks.length || !main.length) return [];
+    const time = id => RECIPE[id].time * (1 - ((tb.cat && tb.cat[RECIPE[id].cat]) || 0));
+    const avg = L => { let n = 0, t = 0; for (const id of L) { const r = RECIPE[id], w = 1 + r.tags.filter(x => likes.has(x)).length * 2.5 + r.tier * 0.3; n += w; t += w * time(id); } return n ? t / n : 0; };
+    const seats = Banquet.seats(), rate = cooks.reduce((s, id) => s + (0.55 + State.effAttr(id, 'cook').cook / 90) * (1 + (tb.speed || 0)) * State.fatigue(id), 0);
+    const all = (seats.reduce((s, n) => s + n, 0) * avg(main) + (drink.length ? seats.reduce((s, n) => s + Math.min(1, 0.35 + 0.1 * n), 0) * avg(drink) : 0)) / rate;
+    if (all <= (T.patience * 0.8 + 35) * 0.95) return [];
+    const m = avg(main), L = main.filter(id => time(id) > m).sort((a, c) => time(c) - time(a));
+    return (L.length ? L : main).slice(0, 3);
+  },
   terms(b) {
     const seats = INN_LEVELS[G.innLevel].tables.length;
     return `全天只招待${b.guest}：共 ${b.waves} 輪，每輪坐滿全部 ${seats} 張桌子。菜單要有：${b.req.map(Banquet.reqText).join('、')}（要有食材）。` +
@@ -80,6 +100,8 @@ const Banquet = {
     if (b) {
       const rc = Banquet.reqCheck(b);
       out.push(`🏮 今天是「${b.name}」包場日！${b.waves} 輪${b.guest}、每輪坐滿全場。菜單：${rc.map(r => `${r.ok ? '✓' : '✗'}${r.text}`).join('、')}。目標：吃完 ${Math.round(b.served * 100)}%、平均 ${b.stars} 星。`);
+      const slow = Banquet.slow(b);
+      if (slow.length) out.push(`⚠ 照這張菜單，廚房可能來不及出菜，客人會等得不耐煩。做得最慢的是${slow.map(id => RECIPE[id].name).join('、')}。`);
     } else {
       const n = Banquet.next();
       if (n && Banquet.dayOf(n) - G.day <= 3) out.push(`🏮 ${Banquet.dayOf(n) - G.day} 天後：「${n.name}」包場。記得備好食材、排好菜單（${n.req.map(Banquet.reqText).join('、')}）。`);
@@ -166,6 +188,22 @@ for (const b of BANQUETS) {
       ]],
     ] });
 }
+
+// v242：群英宴那天早上，桃溪鎮剛經過臘月初八的抉擇。盟主的使者來問一聲還辦不辦（排在臘八後面，story-11 演完才輪到）
+const BANQUET_LABA = {
+  good: [['player', '辦！麵粉昨晚用掉不少，菜一道都不會少。請大家照時辰來。'], ['h', '聽說你還請兩邊的人坐下來吃麵？哈哈哈，好膽量！盟主一定要跟你喝一碗。']],
+  well: [['player', '辦。我人就在店裡，哪裡都不去。'], ['h', '你的臉白成這樣，還要硬撐啊？……好，我叫兄弟們今天少喝一點，早點散。']],
+  xian: [['player', '辦。答應你們的事，我會做到。'], ['h', '那就好。……怪了，貴店今天怎麼這麼安靜？我站在門口，連自己喘氣都聽得見。'], ['player', '……大概是下雪的關係吧。']],
+  mo: [['player', '辦。只是山裡不太平，請大家吃完了結伴走，不要落單。'], ['h', '怕什麼，我們有這麼多把刀！你只管上菜，回去的路上，我們順便替你們巡一遍山。']],
+  wait: [['player', '……辦。手上有事做，總比一直想早上的事好。'], ['h', '早上的事，我不問。走江湖的，誰沒有過說不出話的時候？先把眼前這頓飯做好，別的明天再說。']],
+};
+STORY_DAYS.push({ id: 'bq_laba242', day: SD(12, 8), until: SD(12, 8), cond: () => { const b = Banquet.today(); return !!(b && b.id === 'laba' && BANQUET_LABA[Fest196.mood()]); },
+  lines: () => {
+    const h = BANQUETS.find((b) => b.id === 'laba').host, H = { name: h.name, look: h.look };
+    return [['narr', '武林盟的使者一早就等在門口。他沒有急著進門，先抬頭把屋頂看了一遍。'],
+      [H, '掌櫃的，天還沒亮的時候，天上開了那麼大一道口子，兄弟們全都看見了，好幾個人連刀都拔出來了。今天的群英宴，你們還辦得了嗎？'],
+      ...BANQUET_LABA[Fest196.mood()].map(([w, t]) => [w === 'h' ? H : w, t])];
+  } });
 
 // ---------------- 營業模擬的掛鉤 ----------------
 (function () {

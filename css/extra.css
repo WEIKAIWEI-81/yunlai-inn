@@ -966,7 +966,7 @@ body.ops-m .ex-panel > .b39-bag { order: -4; margin: 0 0 6px; }
 .qn42 { position: fixed; left: 50%; bottom: 96px; z-index: 62; transform: translate(-50%, 0); display: flex; align-items: center; gap: 10px;
   min-width: 240px; max-width: min(420px, calc(100% - 24px)); padding: 9px 14px 9px 10px; cursor: pointer;
   background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--gold), 0 6px 16px rgba(0, 0, 0, 0.35);
-  animation: qn42-in 0.35s ease-out; transition: opacity 0.3s, transform 0.3s; }
+  animation: qn42-in 0.35s ease-out; transition: opacity 0.3s, transform 0.3s, bottom 0.12s ease-out; }
 .qn42.out { opacity: 0; transform: translate(-50%, 12px); }
 .qn42.done { background: #fff6dc; }
 .qn42-ic { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--paper2); border: 2px solid var(--gold); }
@@ -3421,6 +3421,10 @@ img.ic161 { width: auto; height: 1.25em; vertical-align: -0.28em; margin: 0 2px 
   .modal-btns.ch163-list { padding: 8px 10px 10px; gap: 6px; }
   .modal-btns.ch163-list .btn.ch163 { flex: none; }
   .btn.ch163 { font-size: 14px; padding: 7px 10px 7px 8px; gap: 8px; }
+  /* v242：手機上字比較多的標籤（仙盟更信任你，玄冥宗會記恨）排到下一行，不要把選項擠窄 */
+  .btn.ch163:has(.ch163-tag.long) { flex-wrap: wrap; row-gap: 4px; }
+  .btn.ch163:has(.ch163-tag.long) .ch163-t { flex: 1 1 calc(100% - 40px); }
+  .btn.ch163 .ch163-tag.long { margin-left: 30px; }
 }
 
 /* ===== v164（作者 2026-12-20）：今日菜單標題列放兩顆按鈕、菜單格子一樣寬、休息區排整齊、菜單分析 ===== */
@@ -4777,3 +4781,11 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
   .du-top > b { max-width: 5em; font-size: 12px; line-height: 1.1; } .du-tot { font-size: 18px; } .du-dish img { width: 22px; height: 22px; } .du-dish b { font-size: 13px; } .du-chips .pp { padding: 0 2px; font-size: 10px; line-height: 1.4; }
 }
 @media (prefers-reduced-motion: reduce) { .du-rib.on, .du-num.end, .done .du-win, .du-chips .pp.on { animation: none !important; } }
+
+/* ===== v241：第二輪起好幾位夥伴一起回來的卡片（ui-05 的 Join75.group） ===== */
+#fanfare .jn241 { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 6px; }
+#fanfare .jn241 > div { flex: 1 1 96px; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; background: rgba(255, 255, 255, 0.5); font-size: 13px; }
+#fanfare .jn241 img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; }
+#fanfare .jn241 + .ff-name { display: none; }
+#fanfare .jn241 small { color: var(--ink2); font-size: 12px; }
+#fanfare .jn241 span { font-variant-numeric: tabular-nums; }

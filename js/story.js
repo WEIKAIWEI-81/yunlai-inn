@@ -206,7 +206,7 @@ const EPI_TIERS = {
   jinling: { low: '金鈴大概會回縣城去。金鼎樓的菜，應該還是光擺盤就要三刻鐘。桃溪鎮這個地方，她恐怕不會再來了。', mid: '金鈴說不定會在縣城開一間小館子，招牌菜就是她在雲來客棧學會的陽春麵。', high: '金鈴跟阿蓮約好要合寫一本《南北食經》。照她們兩個的脾氣，光是誰的名字放前面，恐怕就要吵上好幾年。', love: '金鈴說要把金字招牌摘下來，換上一塊小小的木牌：「雲來分號」。以後每天打烊，她大概都會留一碗只給你的麵，然後嘴硬說是剩下的。' },
   shenyan: { low: '沈硯應該很快就會被調回縣城。走的那天，{她|他}可能會在客棧門口站到馬都不耐煩了，還是一句話也沒說。', mid: '沈硯看來會一直留在桃溪鎮當捕快。以後每天巡完街，{她|他}大概都會來坐同一個位子，點一碗麵，加兩勺辣油。', high: '沈硯往後應該會是桃溪鎮最受敬重的捕頭。櫃檯上那塊腰牌，說不定會比門神還靈。', love: '沈硯說想脫下官服，換上客棧的圍裙。知縣大概會來勸，勸一回就被留下來吃一回麵，勸到第四回應該就不會再來了。' },
   ruyan: { low: '柳如煙大概又要上路了。多年以後，也許有人會在京城的茶館聽到一段關於「雲來客棧」的書，說書人的扇子上繡著一朵雲。', mid: '柳如煙打算每個月在大堂開講《雲來客棧夜話》。照這一年的盛況，往後大概場場都要加凳子。', high: '柳如煙的《雲來客棧夜話》也許有一天會傳遍天下。她說扉頁要寫這八個字：「本書所載，句句屬實。」', love: '柳如煙說，她的書最後一回叫《說書人與掌櫃》。這一回她大概不會在台上說，只會在夜裡說給你一個人聽。' },
-  aishan: { low: '艾山應該會跟著下一支駝隊離開吧。等到冬天的時候，客棧說不定會收到一包從沙海寄來的香料。', mid: '艾山想在鎮口擺一間烤肉攤。真的擺起來，孜然的香味大概會飄滿整條街。過不了多久，外地人一到桃溪鎮，都會先去吃上兩串。', high: '艾山正在想，沙海的香料配上東土的手藝，要怎麼做才會好吃。等他把那席「駝道宴」做成了，應該會是雲來客棧的招牌。', love: '艾山在後院種了一棵沙棗樹。他說等樹長大了，要帶你回家鄉看看真正的沙漠星空。樹現在還沒有你高，大概要等好幾年，所以他天天都去澆水。' },
+  aishan: { pair: '駝隊問過艾山要不要一起走，他搖搖頭，指了指戲台。往後的冬天，他大概都會在後院烤羊肉，先切一盤給紅綃留著。', low: '艾山應該會跟著下一支駝隊離開吧。等到冬天的時候，客棧說不定會收到一包從沙海寄來的香料。', mid: '艾山想在鎮口擺一間烤肉攤。真的擺起來，孜然的香味大概會飄滿整條街。過不了多久，外地人一到桃溪鎮，都會先去吃上兩串。', high: '艾山正在想，沙海的香料配上東土的手藝，要怎麼做才會好吃。等他把那席「駝道宴」做成了，應該會是雲來客棧的招牌。', love: '艾山在後院種了一棵沙棗樹。他說等樹長大了，要帶你回家鄉看看真正的沙漠星空。樹現在還沒有你高，大概要等好幾年，所以他天天都去澆水。' },
 };
 
 // ---------------- 劇情改寫（配合新的加入時間） ----------------
@@ -339,12 +339,13 @@ const QUESTS = [
       : QD('tieHint') ? '礦工留下的工簿上寫著，暗河那頭傳來叮叮噹噹的打鐵聲。那麼深的地方，誰會在那裡打鐵？'
         : '聽說後山礦坑的深處，有時會傳出叮叮噹噹的聲音。'; },
     // v123：第一次到後山礦坑，跳出「有人走過的痕跡」（旗標 tieTrace，story-09 的 v123trace）才解鎖。v126 起要走到第二層「廢棄礦坑」才跳
-    //   姜鐵兒不會被困在礦坑的時候（已經加入，或這一輪會自己上門）照舊：走到礦坑就算
+    //   姜鐵兒已經加入的照舊：走到礦坑就算
     started: () => !!(Story.f('tieTrace') || Story.f('tieHint') || (Story.st().qOpen || {}).s2 != null
-      || ((G.dungeon.reach.quarry || 0) >= 1 && (G.companions.tie || (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie'))))),
+      || ((G.dungeon.reach.quarry || 0) >= 1 && G.companions.tie)),
     steps: [
       { text: '在礦坑撿到礦工的工簿', done: () => Story.f('tieHint') || !!G.companions.tie, hint: '在後山礦坑搜尋線索' },
-      { text: '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
+      // v241：第二輪起她在地底暗河，可是已經自己把蜥蜴趕跑了，沒有被困（story-07 的 nr-tie-0）
+      { text: () => R52.on() && (R52.blocked('tie') || R52.joined52('tie')) ? '在地底暗河遇見姜鐵兒' : '救出被困的姜鐵兒', done: () => !!G.companions.tie, hint: '礦坑第 3 層「地底暗河」' },
       { text: '取得天外隕鐵', done: () => Story.f('meteorTaken'), hint: '帶姜鐵兒到礦坑的水晶石窟' },
       // v138（2026-12-18 使用者要求）：隕鐵帶回客棧，隔天早上姜鐵兒打好菜刀（s2_forge），在隕鐵上認出爹的鑿痕，才有下一步。
       //   舊存檔的步驟編號由 Story.s2v138 換過
@@ -388,6 +389,10 @@ const QUESTS = [
 ];
 const QUEST = {}; QUESTS.forEach(q => QUEST[q.id] = q);
 const RESULT_NAME = { best: '圓滿', good: '了結', fail: '未竟' };
+// v243（作者 2026-12-31）：臘月初八三個答案都不能選、兩邊刀劍相向的那條路，「仙魔之約」寫「殊途」。只換這個詞，結局怎麼算都照舊
+const RESULT_WAIT = (q) => q.id === 'x1' && Story.f('sxChoice') === 'wait';
+const resultName = (q, r) => (r && RESULT_WAIT(q) ? '殊途' : RESULT_NAME[r] || r);
+const resultCls = (q, r) => (r && RESULT_WAIT(q) ? 'fail' : r || '');
 
 // ---------------- 固定天數劇情 ----------------
 // day：從這天（含）起觸發｜cond：額外條件｜lines()：對話（可含選項）｜after()：播完後執行
@@ -882,6 +887,22 @@ const Story = {
   // —— 每天早上：回傳要播放的劇情 ——
   //   v155：def.eve＝打烊以後才演的劇情（台詞寫的是傍晚、快打烊、夜裡）。早上跳過，等進入夜晚之前由 Story.tonight() 演（story-09 的 v155eve）。
   //   前一天晚上沒有經過打烊那一刻（G.eve155 不是昨天，例如無頭模擬把 Game.toNight 換掉了）時，照舊在早上演
+  // v242（作者 2026-12-31「事件的接續要合理，情緒要延續」）：
+  //   QUIET 是講生死、舊傷的劇情，自己演一個早上（或晚上）：節日不演，前面已經有別的劇情就等下一天，後面那些沒有定日子的也等下一天（最多等兩天）
+  //   臘月初八只演抉擇和臘八，其他沒有定日子的都等初九
+  QUIET: new Set(['sg_truth', 'sg_ward', 'm2_case202', 'm2_ask213', 'm3_truth', 'm3_after', 'h_yan_start', 'h_yan_tea', 'flood178', 'flood178b', 'gx178', 'er_lh_door',
+    'af171_shenyan_0_main', 'af171_shenyan_2_main', 'af171_shenyan_3_main', 'af171_xuan_1_main', 'af171_shan_0_main', 'af171_laohuai_0_main', 'af171_aishan_0_pre', 'af171_aishan_1_pre', 'af171_mohui_0_main', 'af171_xueshou_3_main']),
+  FEAST: [[1, 5], [3, 3], [5, 5], [7, 7], [8, 10], [9, 9], [12, 8]],
+  apart(def, out) {
+    if (def.until != null || def.day === G.day) return false;   // 定了日子的照演
+    if (G.day === SAGA_FINALE) return true;
+    const q = Story.QUIET.has(def.id), feast = Story.FEAST.some(([m, d]) => SD(m, d) === G.day);
+    if (q && feast) return true;
+    if (!(q ? out.some((e) => e.id) : out.some((e) => Story.QUIET.has(e.id)))) return false;
+    const S = Story.st(), W = S.apart || (S.apart = {});
+    if (!Number.isFinite(W[def.id])) W[def.id] = G.day;
+    return G.day - W[def.id] < 2;
+  },
   today() {
     Story.s2v138(); Story.x1v139(); Story.m3v220();
     const S = Story.st(), out = [], eve = !!Story.eve, late = !eve && G.day > 0 && G.eve155 !== G.day - 1;   // v200：第一天早上沒有前一晚，不能補演
@@ -892,6 +913,7 @@ const Story = {
       if (eve ? !def.eve : (def.eve && !late)) continue;
       if (eve && Story.restEve && !def.restOk) continue;   // v196：公休的晚上只演 restOk 的
       if (def.cond && !def.cond()) continue;
+      if (Story.apart(def, out)) continue;
       if (Here202.wait(def, out)) continue;   // v202：要說話的人出門了，等他回來再演；約好的日子就請他提早趕回來（story-11 的 v202story）
       S.seen[def.id] = true;
       const lines = def.lines();
@@ -928,6 +950,7 @@ const Story = {
         }
         if (S.done[k] || !s.done()) return;
         S.done[k] = true;
+        if (q.closed && q.closed()) return;   // 整條支線已經錯過了：之後才湊齊的條件不再跳 ✓
         if (i === 0) return; // 開頭的步驟由劇情本身交代
         msg.push(`【${q.kind === 'main' ? '主線' : '支線'}・${q.name}】${Story.stepText(s)} ✓`);
       });
@@ -1057,6 +1080,8 @@ const Story = {
     if (G.family && G.family[id] && T.family) return { tier: (ROMANCE[id] && ROMANCE[id].famTag) || '家人', text: T.family };
     if (c.aff >= 70) return { tier: G.confidant && G.confidant[id] ? '知己' : '摯友', text: T.high || EPILOGUES[id] };
     if (c.aff >= 40) return { tier: '夥伴', text: T.mid };
+    // 任務頁已經寫「在一起了」的兩個人（Love32），交情低的時候也不會各走各的
+    if (T.pair && Love32.pairOf(id)) return { tier: '疏遠', text: T.pair };
     return { tier: '疏遠', text: T.low };
   },
 };

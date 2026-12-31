@@ -1681,7 +1681,7 @@ const MSK42 = {
         if (bonusM > 0) { G.money += bonusM; extras.push(`額外賞金 ${U.n(bonusM)} 文`); }
       }
       if (out.res !== 'fail' && b.expMul > 1) {
-        const bonusE = Math.round((8 + 5 * lvPow(f.lv || 1)) * 0.4 * (b.expMul - 1));
+        const bonusE = Math.round((8 + 5 * lvPow(f.lv || 1)) * 0.4 * (b.expMul - 1) * MON_EXP);
         if (bonusE > 0) { for (const id of t.ids) if (G.companions[id]) State.gainExp(id, bonusE); extras.push(`額外經驗 +${bonusE}`); }
       }
       if (b.costMul < 1) {

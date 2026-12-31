@@ -389,7 +389,7 @@ if (typeof window !== 'undefined') window.Hint100 = Hint100;
       ['player', '一點都不傻。沒跑那一趟，妳怎麼想得通？'],
       ['tie', '嗯！那我再打一把，這回是給客棧的。']] }]);
     if (has(te, '所以我就跑進礦坑裡找嘛')) Order35.bond('tie', 0, [{ when: () => back('tie'),
-      lines: swap(te, '所以我就跑進礦坑裡找嘛', '所以我就跑進礦坑裡找嘛。這回運氣好，沒有被什麼東西堵在裡面。') }]);
+      lines: swap(te, '所以我就跑進礦坑裡找嘛', '所以我就跑進礦坑裡找嘛。蜥蜴想把我堵在裡面，全被我趕跑了！') }]);
   }
 
   // 玄塵（好感 30）：傳音符已經畫成一張；二周目以後沒有在亂葬崗撐三天三夜
@@ -448,7 +448,7 @@ const Letter100 = {
     for (const id in P.night || {}) {
       const a = P.night[id];
       if (G.companions[id] || P.met[id] != null || !COMPANIONS[id] || !DUNGEONS[a] || !open(a) || (R52.lost && R52.lost(id))) continue;
-      out.push([State.name(id), DUNGEONS[a].name]);
+      out.push([State.name(id), DUNGEONS[a].name + (id === 'tie' ? '的地底暗河' : '')]);
     }
     for (const id in P.story || {}) {
       if (G.companions[id] || Pair184.held(id) || !COMPANIONS[id] || typeof R52_STORY === 'undefined' || !R52_STORY[id]) continue;
@@ -490,8 +490,8 @@ if (typeof STORY_DAYS !== 'undefined') STORY_DAYS.push({
 // ---------- 一周目被妖物困住的人：這一輪自己找上門 ----------
 const STRONG100 = {
   'nr-tie-1': [
-    ['tie', '對了，說也奇怪。礦坑底下有一隻紅鱗大蜥蜴，我本來還以為會被牠堵在暗河那邊，出不來了。'],
-    ['tie', '結果我一錘子敲下去，牠夾著尾巴就跑了！嘿嘿，我最近力氣是不是變大了？'],
+    ['tie', '對了，我出來的時候，那隻紅鱗大蜥蜴就趴在洞口。我把錘子舉起來，牠自己就讓路了！'],
+    ['tie', '嘿嘿，我最近力氣是不是變大了？'],
   ],
   'nr-xuan-1': [
     ['xuan', '說起來，古墓裡那群殭屍一圍上來，貧道一張符，啪！把它們全定住了。'],
@@ -520,6 +520,7 @@ const STRONG100 = {
 //  ・同一位夥伴，一天最多演一段劇情：專屬支線的一步、羈絆事件、心意事件、補上的告白、蘇嵐教劍、共同支線，
 //    演過一段，當天再找他聊就是普通閒聊；沒演完的留到之後的晚上（G.seg108[id] = 那一天）
 //  ・共同支線：參與的人當天已經演過自己的劇情，就不演共同支線；演過共同支線的人，當天也不演自己的
+//  ・v241（作者 2026-12-31）：第二輪起，加入的那一天算演過了（加入那一場），羈絆、支線、心意都從隔天開始
 //  ・劇情頁「夥伴的專屬支線」：步驟分成「第一段」「第二段」兩組，寫出還要等什麼（交情、過幾天）；
 //    卡片底下列出跟這位夥伴有關的支線（任務卡上的），一個人的劇情看得出來是哪幾條
 //  ・青苗專屬支線「去問槐伯」那一步：槐伯還不在客棧時不會卡住，改成少掌櫃自己去鎮上打聽（MQTask.absent 在 v27quests.js，台詞換成替代版）
@@ -530,7 +531,8 @@ const STRONG100 = {
 const Seg108 = {
   // 要去問的人還不在客棧時，劇情頁的下一步改用這句（MQTask.absent）
   ABSENT: { 'miao.2': '青苗想不起三百年前的事。去鎮上問問上了年紀的人吧。' },
-  today(id) { return !!(typeof G !== 'undefined' && G && G.seg108 && G.seg108[id] === G.day); },
+  today(id) { return !!(typeof G !== 'undefined' && G && ((G.seg108 && G.seg108[id] === G.day) || Seg108.arrived(id))); },
+  arrived(id) { const c = Cycle.n() >= 2 && G.companions[id]; return !!c && c.joinedDay === G.day; },
   mark(id) { if (typeof G === 'undefined' || !G || !id || id === 'player') return; G.seg108 = G.seg108 || {}; G.seg108[id] = G.day; },
   // 劇情頁：跟這位夥伴有關的支線（任務卡）
   related(id) {
@@ -539,7 +541,7 @@ const Seg108 = {
   },
   relHTML(id) {
     const L = Seg108.related(id); if (!L.length) return '';
-    const st = (q) => { try { const s = Story.questState(q); return s === 'done' ? '完成' : s === 'fail' ? '未竟' : '進行中'; } catch (e) { return ''; } };
+    const st = (q) => { try { const s = Story.questState(q); return s === 'done' ? (KEEP85_FAIL.includes(q.result()) ? '沒能辦成' : '完成') : s === 'fail' ? '未竟' : '進行中'; } catch (e) { return ''; } };
     return `<div class="sub mq108-rel">也牽涉到：${L.map(q => `${U.esc(q.name)}（${st(q)}）`).join('、')}</div>`;
   },
   // 第 i 步現在卡在哪裡（只回傳給玩家看的一句話）
@@ -685,7 +687,7 @@ if (typeof window !== 'undefined' && window.addEventListener) Boot.onLoad(() => 
 //    先跳一張事件「有人走過的痕跡」，按「繼續」才跳「支線劇情已解鎖」；任務卡的下一步是「在後山礦坑搜尋線索。」（veil.js）
 //    v126（2026-12-17 使用者要求）：改成走到第二層「廢棄礦坑」才跳（第一層後山石場不跳）。礦工工簿也在第二層，
 //    「往下走的線索」就在同一層。萬一沒經過第二層就到了更深的地方，到那裡也照樣跳
-//    旗標 tieTrace。姜鐵兒已經加入、或這一輪會自己上門（R52）時不跳（她不在礦坑裡），支線照舊走到礦坑就算（story.js 的 s2）
+//    旗標 tieTrace。姜鐵兒已經加入時不跳，支線照舊走到礦坑就算（story.js 的 s2）。v241：第二輪起她也在地底暗河，所以一樣會跳
 //  ・Arrive123：走進某一層、或在這一層按「探索」時，看有沒有要跳的事件（Arrive123.add 登記）。
 //    走進去的時候有同行對話（v52travel、v52return）或遇到埋伏，等對話框、戰鬥、戰利品都結束才跳（跟 Fanfare 一樣隔一下看一次）。
 //    等太久（十分鐘）或已經離開那一層，就留到下一次按「探索」再跳（那一下不探索）。祕境深入調查（v123probe）也用這一套
@@ -762,7 +764,6 @@ Arrive123.add(function (r) {
   if (r.areaId !== 'quarry' || r.fi < 1) return null;
   const fl = G.dungeon.flags || {};
   if (fl.tieTrace || fl.tieHint || G.companions.tie) return null;
-  if (typeof R52 !== 'undefined' && R52.on() && R52.blocked('tie')) return null;   // 這一輪姜鐵兒會自己上門，不在礦坑裡
   const s2 = typeof QUEST !== 'undefined' && QUEST.s2;
   if (s2 && s2.started()) return null;   // 已經解鎖（舊存檔、上一輪做完保留下來的）
   return {
@@ -1567,13 +1568,16 @@ const CookTalk133 = {
   one(x) { return Array.isArray(x) ? U.pick(x) : x; },
   call(id) { try { return typeof Path109 !== 'undefined' && Path109.call ? Path109.call(id) : '少掌櫃'; } catch (e) { return '少掌櫃'; } },
   // slots：Duel.slots（三道菜各自的 { rid, chef }）；回傳 UI.dialog 用的台詞
-  lines(slots, won, close, draw) {
+  // rounds：Duel.rounds（每一道的分數）。輸的時候只有分數輸給對手的那幾道，掌勺的人才檢討；兩個人都輸了才會說兩人組合的那段
+  lines(slots, won, close, draw, rounds) {
     const k = won ? 'win' : draw ? 'draw' : 'lose';
-    const S = (slots || []).filter(s => s && s.chef);
+    const all = (slots || []).filter(s => s && s.chef), solo = all.every(s => s.chef === 'player');
+    const S = k === 'lose' && rounds && rounds.length ? all.filter(s => { const r = rounds[slots.indexOf(s)]; return !r || r.mine < r.theirs; }) : all;
     const dish = {};
     for (const s of S) if (s.rid && RECIPE[s.rid]) dish[s.chef] = RECIPE[s.rid].name;
     const chefs = [...new Set(S.map(s => s.chef))];
     const mates = chefs.filter(id => id !== 'player' && COMPANIONS[id]);
+    const tea = (id) => S.some(s => s.chef === id && RECIPE[s.rid] && RECIPE[s.rid].cat === '茶酒');   // 泡茶、倒酒不用洗菜
     const fill = (id, t) => String(t).replace(/\{D:(\w+)\}/g, (_, x) => dish[x] || '那道菜').replace(/\{D\}/g, dish[id] || '那道菜').replace(/\{C\}/g, CookTalk133.call(id));
     const out = [], said = new Set(), cands = [];
     for (let i = 0; i < mates.length; i++) for (let j = i + 1; j < mates.length; j++) {
@@ -1585,10 +1589,11 @@ const CookTalk133 = {
       if (said.has(id)) continue;
       if (draw) { out.push([id, fill(id, COOK_DRAW133[id] || '平手啊……下次一定要分出高下。')]); continue; }
       const s = COOK_SOLO133[id];
-      out.push([id, s ? fill(id, CookTalk133.one(s[k])) : (won ? '呼……總算沒給客棧丟臉。' : '下次一定贏回來。')]);
+      const L = s && Array.isArray(s[k]) && tea(id) ? s[k].filter(t => !/洗菜/.test(t)) : s && s[k];
+      out.push([id, s ? fill(id, CookTalk133.one(L)) : (won ? '呼……總算沒給客棧丟臉。' : '下次一定贏回來。')]);
     }
-    if (chefs.includes('player')) {
-      const key = (won ? 'win' : draw ? 'draw' : close ? 'close' : 'lose') + (mates.length ? '' : 'Solo');
+    if (all.some(s => s.chef === 'player')) {
+      const key = (won ? 'win' : draw ? 'draw' : close ? 'close' : 'lose') + (solo ? 'Solo' : '');
       out.push(['player', CookTalk133.one(COOK_ME133[key] || COOK_ME133[k])]);
     }
     return out;
@@ -2855,7 +2860,7 @@ const CLOSE166 = {
     { say: [['jiu', '{P}，替奴家梳一下尾巴。'], ['jiu', '八條的時候還算省事。現在變成九條，梳到第九條，手都痠了。']],
       opts: [
         { t: '從哪一條開始梳？', aff: 1, re: [['jiu', '呵，從最新的那一條。'], ['jiu', '它才長出來沒多久，毛還亂亂的。你輕一點，梳疼了，奴家可是會咬人的。']] },
-        { t: '新長的那條，我梳慢一點。', aff: 3, re: [['jiu', '你倒是還記得哪一條是新的。'], ['jiu', '就是這一條。天快亮的時候長出來的，毛比其他八條還要白。']] },
+        { t: '新長的那條，我梳慢一點。', aff: 3, re: [['jiu', '你倒是還記得哪一條是新的。'], ['jiu', '就是這一條。最晚長出來的，毛比其他八條還要白。']] },
         { t: '九條這麼多，剪掉一條吧。', aff: -3, re: [['jiu', '剪？'], ['jiu', '奴家等了五百年才長回來的，你一開口就要剪掉？今晚的酒，你自己喝吧。']] },
       ],
       love: { say: [['jiu', '{P}，替奴家梳一下尾巴，從新長的那一條開始。'], ['jiu', '這一條長出來以後，除了奴家自己，誰都沒有碰過。……你是第一個。']],
@@ -2958,7 +2963,7 @@ const CLOSE166 = {
           { t: '不如直接還錢比較實在。', aff: -3, re: [['jiu', '呵，要錢是吧？好啊。'], ['jiu', '明天奴家就把房裡的東西賣一賣。先賣你送的那幾樣，你說好不好？']] },
         ] } },
     // v166 第二輪（作者 2026-12-20「戀人/知己等等增加5種」）
-    { say: [['jiu', '{P}，奴家原本是什麼樣子，你想過沒有？'], ['jiu', '今晚月亮好，給你看一眼。就一眼，不准跟別人說。']],
+    { cond: () => !['rain', 'snow'].includes(G.weather), say: [['jiu', '{P}，奴家原本是什麼樣子，你想過沒有？'], ['jiu', '今晚月亮好，給你看一眼。就一眼，不准跟別人說。']],
       opts: [
         { t: '（安靜地等著。）', aff: 3, re: [['narr', '一陣風吹過去，屋頂上多了一隻雪白的大狐狸，九條尾巴在月光下全部張開，一條一條地晃。'], ['jiu', '呵，看呆了？好了，下次再給你看。']] },
         { t: '會不會很大一隻？', aff: 1, re: [['jiu', '比你想的還要大一點。'], ['jiu', '怕的話就閉上眼睛。……好了，睜開吧，看到了沒？']] },
@@ -3622,7 +3627,7 @@ const CLOSE166 = {
           { t: '老了還巡得動嗎？', aff: 1, re: [['shenyan', '巡不動就巡短一點。'], ['shenyan', '巡到客棧門口就好。']] },
         ] } },
     // v166 第二輪（作者 2026-12-20「戀人/知己等等增加5種」）
-    { say: [['shenyan', '外面下大雨。'], ['shenyan', '……我沒事。只是官服濕了，鐵尺擦一擦就好。']],
+    { cond: () => G.weather === 'rain', say: [['shenyan', '外面下大雨。'], ['shenyan', '……我沒事。只是官服濕了，鐵尺擦一擦就好。']],
       opts: [
         { t: '雨這麼大，還巡？', aff: 1, re: [['shenyan', '雨越大，賊就越以為沒有人在巡。'], ['shenyan', '所以更要巡。']] },
         { t: '先換衣服，我煮薑湯。', aff: 3, re: [['shenyan', '……嗯。'], ['shenyan', '薑湯不要加糖。加辣椒。']] },
@@ -3940,7 +3945,7 @@ const CLOSE166 = {
           { t: '好，我掛在脖子上，貼身帶著。', aff: 3, re: [['aishan', '……嗯。'], ['aishan', '那今天的麵我揉慢一點，讓你多戴一下。']] },
           { t: '先說好，我可能會拿來刮麵糰喔。', aff: 1, re: [['aishan', '不行不行！'], ['aishan', '我給你刮板！刮板有三支，隨便你挑，牌子不行！']] },
         ] } },
-    { say: [['aishan', '{P}，上屋頂來！最亮的那顆星星，看到沒有？駝隊晚上走路，就跟著它。'], ['aishan', '我小時候第一次自己認出它，領隊就賞了我一整塊羊油！']],
+    { cond: () => !['rain', 'snow'].includes(G.weather), say: [['aishan', '{P}，上屋頂來！最亮的那顆星星，看到沒有？駝隊晚上走路，就跟著它。'], ['aishan', '我小時候第一次自己認出它，領隊就賞了我一整塊羊油！']],
       opts: [
         { t: '羊油也算獎賞？', aff: 1, re: [['aishan', '在沙漠裡，羊油可是很珍貴的！'], ['aishan', '抹在嘴上，嘴唇就不會裂。抹在饢上，更好吃！']] },
         { t: '這裡又不走沙漠，認星星做什麼。', aff: -3, re: [['aishan', '走夜路去買豆腐，也用得上！'], ['aishan', '我上次就跟著它走，結果走到鎮外去了。……豆腐攤在另外一邊。']] },
@@ -6505,7 +6510,7 @@ const CLOSE166 = {
           { t: '妳怎麼跟她說？', aff: 1, re: [['qiushui', '我說你在顧店。'], ['qiushui', '……她就笑我，說我講到你的時候，眼睛一直往上游看。']] },
           { t: '下游太遠了，我沒空去。', aff: -3, re: [['qiushui', '那我就跟婆婆說，你在練習烤魚。'], ['qiushui', '她一定會說，要你練好了再來。']] },
         ] } },
-    { say: [['qiushui', '今晚月亮很圓。'], ['qiushui', '我在後門的碼頭等你。船上還有一個位子。']],
+    { cond: () => !['rain', 'snow'].includes(G.weather), say: [['qiushui', '今晚月亮很圓。'], ['qiushui', '我在後門的碼頭等你。船上還有一個位子。']],
       opts: [
         { t: '今天好累，改天吧。', aff: -3, re: [['qiushui', '……好。'], ['qiushui', '可是明天，月亮就沒有這麼圓了。']] },
         { t: '我拿兩件外衣就來。', aff: 3, re: [['qiushui', '嗯。'], ['qiushui', '水上比岸上冷。……原來你還記得。']] },
@@ -7059,7 +7064,7 @@ const CLOSE166 = {
           { t: '{妳|你}聽錯了吧。', aff: -3, re: [['shiguang', '沒聽錯。'], ['shiguang', '我記東西從來不會記錯，聲音也一樣。']] },
           { t: '不記得了。', aff: 1, re: [['shiguang', '不記得也好。'], ['shiguang', '我記得就好。你叫我的那一聲，我已經寫進冊子裡了。']] },
         ] } },
-    { say: [['shiguang', '{P}，今天晚上屋頂看得到好多星星。我剛才上去數了。'], ['shiguang', '數到四百多顆就亂了。它們一直在閃，我分不清楚哪一顆已經數過了。']],
+    { cond: () => !['rain', 'snow'].includes(G.weather), say: [['shiguang', '{P}，今天晚上屋頂看得到好多星星。我剛才上去數了。'], ['shiguang', '數到四百多顆就亂了。它們一直在閃，我分不清楚哪一顆已經數過了。']],
       opts: [
         { t: '數星星有什麼用？', aff: -3, re: [['shiguang', '沒有用。'], ['shiguang', '我只是遇到數不清的東西，想跟你說一聲。']] },
         { t: '我上去幫{妳|你}，一人數一半。', aff: 3, re: [['shiguang', '好。你數東邊，我數西邊。'], ['shiguang', '數錯了就從頭再數。']] },

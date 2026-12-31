@@ -131,7 +131,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const fbL = typeof Fabao !== 'undefined' ? Fabao.list() : [];
     const fabao = fbL.map((k) => cell('fabao', k, I('f38:' + k, 24, `<span class="fb-ic">${FABAO[k].icon}</span>`), FABAO[k].legend ? 5 : 0, 1, false, FABAO[k].name)).join('');
     return `<h3>道具${cnt(G.tools.length)}</h3>${tools ? `<div class="v39-bag">${tools}</div>` : '<p class="hint">還沒有道具</p>'}${insp('tool')}
-      <h3>古玩${cnt(G.curios.length)}</h3>${curios ? `<div class="v39-bag"><div class="v39-cells">${curios}</div></div>` : '<p class="hint">還沒有古玩</p>'}${insp('curio')}
+      <h3 class="mh164">古玩${cnt(G.curios.length)}${State.curioDup().length ? '<span class="mh164-b"><button class="btn sm" data-act="curioDup">賣掉重複的</button></span>' : ''}</h3>${curios ? `<div class="v39-bag"><div class="v39-cells">${curios}</div></div>` : '<p class="hint">還沒有古玩</p>'}${insp('curio')}
       ${typeof Fabao !== 'undefined' ? `<h3>法寶${cnt(fbL.length)}</h3>${fabao ? `<div class="v39-bag"><div class="v39-cells">${fabao}</div></div>` : '<p class="hint">還沒有法寶</p>'}${insp('fabao')}` : ''}`;
   };
   if (UI.tabInn) {
@@ -186,5 +186,15 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (a === 'v39plant') return plant(ds.crop);
     if (a === 'v39it') { V39UI.sel = isSel(ds.k, ds.id) ? null : { k: ds.k, id: ds.id }; return UI.renderTabBody(); }
     return next();
+  }, 'v39ui.js');
+  // 重複的古玩一次賣掉（每一種留一件），先列出要賣哪幾件
+  UI.onAct('curioDup', function () {
+    const L = State.curioDup(); if (!L.length) return;
+    const v = L.reduce((s, [id, n]) => s + CURIOS[id].value * n, 0);
+    UI.confirm(`重複的古玩每一種留一件，其他的賣給當鋪，可以拿到 <b>${U.n(v)}</b> 文。<br>${L.map(([id, n]) => `<span class="nb183">${esc(CURIOS[id].name)} ×${n}</span>`).join('、<wbr>')}`, () => {
+      const r = State.sellCurioDup();
+      UI.toast(`賣掉 ${r.n} 件，得 ${U.n(r.v)} 文`, 'good');
+      UI.renderTop(); UI.renderTabBody();
+    }, '賣掉');
   }, 'v39ui.js');
 });

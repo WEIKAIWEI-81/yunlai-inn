@@ -389,7 +389,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       return `<button class="chef-card" data-act="sendExp" data-who="${id}" data-loc="${locId}"><img class="pt" src="${portraitURL(LOOKS[id], 4)}" alt=""><div class="pk181"><div class="pk181-h"><b>${U.esc(State.name(id))}</b><span class="pk181-j">${Ops.jobTag(id)}</span></div>
         <div class="sub"><span class="pk181-a ${pw < l.req ? 'red' : 'g'}">能力 <b>${pw}</b>${pw < l.req ? '（有風險）' : ''}</span>${Ops.staHTML(id)}</div>${Fit.estHTML(est[id])}</div></button>`;
     }).join('');
-    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天）</p>${Rest166.chip(all)}<div class="chef-list pk181-l">${rows || (Rest166.on ? '沒有在休息的夥計' : '沒有可派遣的夥計')}</div>`, [{ text: '返回' }], { wide: true });
+    UI.modal(`<h2>派誰去${l.name}？</h2><p class="hint">${l.desc}（需要 ${l.days} 天，經驗 +${State.gatherXp(l)}）</p>${Rest166.chip(all)}<div class="chef-list pk181-l">${rows || (Rest166.on ? '沒有在休息的夥計' : '沒有可派遣的夥計')}</div>`, [{ text: '返回' }], { wide: true });
   };
   if (typeof Explore === 'undefined') return;
   const om0 = Layers.below('Explore.openMates', 'v37team', Explore);

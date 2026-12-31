@@ -211,7 +211,10 @@ Order35.topic('mohui', 2, [
         try {
           let s = fd0[0][1].replace('十二月初九', State.dateStr());
           if (!snow()) s = s.replace('一大早就下起了雪。', '一大早北風颳得緊。').replace('踩著雪走過來', '迎著風走過來');
-          return [['narr', s], ...fd0.slice(1)];
+          // v242：接前一天門口那場抉擇的心情（Fest196.mood）。只有隔天就來的那一次說得通，公休挪到後面就不說
+          const m = State.dom() === 9 && typeof Fest196 !== 'undefined' && { good: '你手上的石粉還沒洗乾淨，她就已經走到櫃檯前面了。', well: '你本來在地窖裡看井，聽到有人喊門，才扶著樓梯慢慢走上來。', xian: '大堂裡安靜了一整個早上。她是今天第一個推門進來的人。',
+            mo: '山那邊低低地吼了一聲。她回頭看了一眼，把兩個小童拉到自己前面，才跨進門來。', wait: '你站在櫃檯後面，還在想昨天那件事，連有人走到面前都沒有發現。' }[Fest196.mood()];
+          return [['narr', s], ...fd0.slice(1), ...(m ? [['narr', m]] : [])];
         } catch (e) { return fd0; }
       } });
   }
@@ -494,8 +497,8 @@ Order35.heartEnd('mo', (L) => (Story.f('moExam') === 'stay'
       ['narr', '一連幾夜，胡九娘都在屋頂上坐到天亮。那只沒人喝的酒杯，就擺在她身邊。'],
       fall(jiu),
       ['jiu', '那天以後，奴家一直不肯去想。路是牠自己選的，關奴家什麼事。'],
-      ['jiu', '擺了那桌酒以後才知道，奴家還在等牠回來喝這一杯。今天天快亮的時候，那杯酒，奴家替牠喝了。'],
-      ['narr', '她把膝上那縷新長的白狐毛順過去，又逆著撥回來，撥到天都亮了，才抬起頭看你。'],
+      ['jiu', '擺了那桌酒以後才知道，奴家還在等牠回來喝這一杯。剛才那杯酒，奴家替牠喝了。'],
+      ['narr', '她把膝上那縷新長的白狐毛順過去，又逆著撥回來，來回撥了好幾遍，才抬起頭看你。'],
       ['jiu', '第九條尾巴，就是那時候長出來的。以前奴家每次靜下來要修它，就會想到牠，想著想著，氣就散了。'],
       ['jiu', '牠倒下那天，這條尾巴一點動靜都沒有，奴家還以為它不會再長了。結果一杯酒下肚，噗地就冒出來，害奴家打翻半壺。'],
       ['jiu', '喏，這縷毛分你，留著做個紀念。別弄丟了，更不准拿去塞枕頭。奴家修了五百年，就只長出這麼一點。'], ['player', '我一定收好。這樣，妳現在真的有九條尾巴了。'], ['jiu', '是呀。以後人家再喊九娘，奴家總算不用心虛了。'],
@@ -820,15 +823,14 @@ if (typeof window !== 'undefined') Boot.onLoad(() => Hint39.install());
 // ============================================================
 //  v42c：好感上升放慢
 //  ・外出、夜裡的閒聊與請客、各種劇情與任務事件、比賽獲勝……加好感的數值一律乘 0.6（四捨五入；小數照乘）
-//  ・不變的：每天上工的一點點、公休日 +1、二周目的故人情誼 +15、扣好感
+//  ・不變的：每天上工的一點點、公休日 +1、扣好感
 //  ・畫面上寫著「好感 +N」的地方跟著改成實際加的數字（改過的數字後面帶一個看不見的記號，不會被改第二次）
-//  ・甜姑、海老大用傳說夥伴的「來訪」機制加入，原本好感一律設成 40；改回和一般夥伴一樣
 //  （載入順序：… → v42night → v42aff）
 // ============================================================
 
 const Aff42 = {
   K: 0.6,
-  raw: 0,              // >0 時照原數值加（每天上工、公休、故人情誼）
+  raw: 0,              // >0 時照原數值加（每天上工、公休）
   MARK: '⁠',      // 改過的數字後面的記號（看不見、不換行）
   amt(n) {
     if (!(n > 0)) return n;
@@ -838,7 +840,6 @@ const Aff42 = {
   txt(s) {
     if (typeof s !== 'string' || s.indexOf('好感') < 0) return s;
     return s.replace(Aff42.RE, (m, pre, num, off) => {
-      if (/重新加入|故人/.test(s.slice(Math.max(0, off - 12), off))) return m;   // 二周目的故人情誼不變
       return pre + Aff42.amt(+num) + Aff42.MARK;
     });
   },
@@ -863,29 +864,6 @@ if (typeof State !== 'undefined') { Aff42.rawWrap(State, 'applyWork'); }
   if (typeof window === 'undefined') return;
   const install = () => {
     if (typeof Game !== 'undefined') Aff42.rawWrap(Game, 'restDay');
-    if (typeof State !== 'undefined') Aff42.rawWrap(State, 'addCompanion');   // 二周目重新加入的故人情誼
-    // 甜姑、海老大：加入時的好感和一般夥伴一樣（傳說夥伴照舊 40）
-    if (typeof Legends !== 'undefined' && Legends.talk && !Legends.talk._a42) {
-      const t0 = Layers.below('Legends.talk', 'v42aff', Legends);
-      Layers.add('Legends.talk', 'v42aff', function (id) {
-        const L = typeof LEGENDS !== 'undefined' ? LEGENDS[id] : null;
-        const fresh = !!(L && L.rival && G && !G.companions[id] && typeof Story !== 'undefined' && Story.join);
-        let base = null, j0 = null;
-        if (fresh) {
-          j0 = Story.join;
-          Story.join = function (jid) { const out = j0.apply(this, arguments); if (jid === id && base == null && G.companions[id]) base = G.companions[id].aff; return out; };
-        }
-        Aff42.raw++;
-        try { return t0.apply(this, arguments); }
-        finally {
-          Aff42.raw--;
-          if (j0) Story.join = j0;
-          const c = fresh && base != null ? G.companions[id] : null;
-          if (c) c.aff = Math.max(0, Math.min(100, base + (c.aff - 40)));
-        }
-      }, Legends);
-      Legends.talk._a42 = true;
-    }
     // 畫面上的「好感 +N」
     if (typeof UI !== 'undefined') {
       const t0 = Layers.below('UI.toast', 'v42aff', UI);

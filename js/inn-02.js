@@ -627,7 +627,7 @@ const Rumor32 = {
     const s = MateQuest.step(id), d = s && s.dish32;
     const r = adv0.apply(this, arguments);
     if (r && d) {
-      if (d.serve) r.lines.unshift(['narr', d.serve]);
+      // v243：d.serve（「兩碗清茶泡飯，一碗擺在墳前……」）不再先放一句：每一場自己的台詞都寫到那道菜，先講一遍會把後面的事說出來。字留在 v32love.js 的表裡
       const money = s.need.money ? `${U.n(s.need.money)} 文` : '';
       r.need = money;
     }

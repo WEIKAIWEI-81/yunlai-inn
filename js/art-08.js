@@ -2287,7 +2287,7 @@ const Act159 = {
         if (run && Math.random() < dt * 14 && Explore.parts) Explore.parts.push({ k: 'ember', x: a.x + 14 + Math.random() * 6, y: 164, vx: 18, vy: -6, t: 0, life: 0.35, c: '#b8a890' });
       }
     }
-    Act159.list = Act159.list.filter(a => a.al > 0 && a.x > -40);
+    Act159.list = Act159.list.filter(a => (a.al > 0 || a.mode === 'in') && a.x > -40);   // v244：開遊戲後第一次畫的那一格 dt 是 0，剛站出來的人不能算成已經淡掉
     const t = Explore.t || 0;
     for (const a of [...Act159.list].sort((p, q) => p.y - q.y)) {
       const spr = getCharSprite(a.look); if (!spr) continue;

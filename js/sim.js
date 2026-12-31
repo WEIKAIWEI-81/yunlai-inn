@@ -19,6 +19,7 @@ const GUEST_LINES = {
   queueQuit: ['不等了！我路上買個包子算了。', '再等下去天都黑了！', '我是來吃飯的，不是來罰站的！', '走了走了，換一家。'],
   order: ['來一份{dish}！', '我要{dish}！', '{dish}看起來不錯。', '小二，{dish}！', '先上{dish}，不夠再叫。', '就點{dish}吧，聽人說過好幾次了。'],
   noMenu: ['翻來翻去，沒有想吃的。', '太貴了，吃不起。', '算了，回家煮麵。'],
+  soldOut: ['想吃的都賣完了？', '來晚了，好菜都被點光了。', '明天我一開門就來。'],
   foodWait: ['菜怎麼還沒來？', '小二！我的菜呢？', '茶都喝完兩壺了……', '廚房裡還有人在嗎？'],
   foodQuit: ['等這麼久，不吃了！', '走了！我回家自己下麵！', '這桌菜你們留著自己吃吧！'],
   chatter: ['這湯頭真鮮！', '一進嘴就化了，嚼都不用嚼。', '掌櫃的真年輕啊。', '聽說後山礦坑鬧妖怪，夜裡沒人敢走那條路。', '再來一壺茶！', '這手藝不輸京城！', '最近鎮上不太平啊。', '聽說有人要來踢館。', '這塊我留到最後吃。', '湯先別收，我還要喝。', '昨晚沒睡好，吃飽了回去補一覺。'],
@@ -100,7 +101,7 @@ const Sim = {
     this.roomClaim = {};
     this.checkoutList = [];
     this.stats = {
-      served: 0, guests: 0, lost: 0, lostQ: 0, lostF: 0, lostM: 0, turned: 0, revenue: 0, tips: 0, lodging: 0, lodgers: 0,
+      served: 0, guests: 0, lost: 0, lostQ: 0, lostF: 0, lostM: 0, lostS: 0, turned: 0, revenue: 0, tips: 0, lodging: 0, lodgers: 0,
       lodgeIn: 0, lodgeTurned: 0, lodgeTips: 0, checkouts: [], roomsCleaned: 0, homeTaste: 0, specCooked: 0, freshDishes: 0, freshBonus: 0,
       repDelta: 0, stars: [0, 0, 0, 0, 0, 0], dishCount: {}, reviews: [], eventMoney: 0, events: [], gifts: [],
       lostRev: [],   // v161：沒吃到就走的客人留下的評語（只給打烊結算看，不算名聲）
@@ -177,7 +178,7 @@ const Sim = {
     if (Math.random() < 0.4) this.eventTime = U.randInt(10 * 60, 17 * 60);
     else this.eventTime = Infinity;
 
-    this.log(`開門營業！今天預估客人約 ${n} 桌${this.expectedLodge ? `，另有約 ${this.expectedLodge} 組旅客投宿` : ''}。`, 'sys');
+    this.log(`開門營業！今天${Banquet.today() ? '是包場' : `預估客人約 ${n} 桌`}${this.expectedLodge ? `，另有約 ${this.expectedLodge} 組旅客投宿` : ''}。`, 'sys');
     const co = G.lodgers.filter(l => l.checkout).length;
     if (co) this.log(`今天有 ${co} 組住客要退房。`, 'sys');
     if (this.fest) this.log(`今天是${this.fest.name}，街上熱鬧非凡！`, 'sys');
@@ -635,9 +636,11 @@ const Sim = {
     };
     const main = avail.filter(rid => RECIPE[rid].cat !== '茶酒');
     const drinks = avail.filter(rid => RECIPE[rid].cat === '茶酒');
+    let gone = false;   // 有人買得起的菜，可是材料用完了
     for (let i = 0; i < p.size; i++) {
       const budget = U.rand(lo, hi);
       const rid = pickFor(budget, main) || pickFor(budget, drinks);
+      if (!rid && this.menu.some(id => !avail.includes(id) && this.price(id) <= budget * 1.7)) gone = true;
       if (rid) { const fr = State.consume(rid); p.orders.push(this.newOrder(p, rid, fr)); }
     }
     if (drinks.length && Math.random() < 0.35 + 0.1 * p.size) {
@@ -646,12 +649,13 @@ const Sim = {
     }
     if (!p.orders.length) {
       this.freeTable(p, false);
-      this.stats.lost++; this.stats.lostM++; this.lostRev(p, 'menu');
+      this.stats.lost++; if (gone) this.stats.lostS++; else this.stats.lostM++;   // 菜賣完了和不合意分開記
+      this.lostRev(p, gone ? 'sold' : 'menu');
       this.stats.repDelta -= 1;
       this.lodgerSat(p, -6);
       this.exitParty(p, 'question');
-      this.speak(p.members[0], 'noMenu', { pri: 2 });
-      this.log(`${this.gname(p)}看了看菜單，沒有想吃（或吃得起）的菜，走了。`, 'warn');
+      this.speak(p.members[0], gone ? 'soldOut' : 'noMenu', { pri: 2 });
+      this.log(gone ? `${this.gname(p)}想點的菜都賣完了，走了。` : `${this.gname(p)}看了看菜單，沒有想吃（或吃得起）的菜，走了。`, 'warn');
       return;
     }
     p.state = 'waitFood';
@@ -770,11 +774,12 @@ const Sim = {
     this.stats.reviews.push({ who: T, stars, text });
   },
   // v161（作者 2026-12-20）：沒吃到就走的客人也留一句評語、一個星等（只給打烊結算顯示，名聲照原本扣法，不另外算）
-  //   kind：queue 排隊太久、food 等菜太久、menu 沒有合意（或吃得起）的菜、full 客滿、close 打烊時還在排隊
+  //   kind：queue 排隊太久、food 等菜太久、menu 沒有合意（或吃得起）的菜、sold 菜賣完了、full 客滿、close 打烊時還在排隊
   LOST_REV: {
     queue: [1, ['「排了老半天，連個位子都沒等到。」', '「隊伍動都不動，下次不來了。」', '「在門口站到腳痠，最後還是走了。」']],
     food: [1, ['「坐了半天，菜一道都沒上。」', '「點完菜就沒人理了，肚子都餓扁了。」', '「等到茶都涼了，菜還是沒來。」']],
-    menu: [2, ['「翻了半天菜單，沒有一道合我的胃口。」', '「看了看價錢，還是去別家吧。」', '「想吃的菜都賣完了。」']],
+    menu: [2, ['「翻了半天菜單，沒有一道合我的胃口。」', '「看了看價錢，還是去別家吧。」']],
+    sold: [2, ['「想吃的菜都賣完了。」', '「菜單上明明有，廚房卻說做不出來了。」', '「大老遠跑來，廚房說沒料了。」']],
     full: [2, ['「客滿了，只好換一家。」', '「一進門就沒有位子了，真可惜。」', '「生意這麼好，連張空桌都沒有。」']],
     close: [2, ['「排到打烊還是沒吃到。」', '「白跑一趟，明天早點來吧。」']],
   },
@@ -1160,7 +1165,7 @@ const Sim = {
     const ctx = this.eventCtx();
     // 最近出過的事件比較不容易再出（v52、v230 這兩批自己有記，不用再記一次）
     const own = (e) => e.v52 || e.v230;
-    const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight * (own(e) ? 1 : Explore.evRest('biz:' + e.id))]);
+    const pool = BUSINESS_EVENTS.filter(e => !e.cond || e.cond(ctx)).map(e => [e, e.weight * (own(e) ? 1 : Explore.evRest('biz:' + e.id))]).filter(p => p[1] > 0);
     if (!pool.length) return;
     const def = U.weighted(pool);
     if (!own(def)) Explore.evMark('biz:' + def.id);

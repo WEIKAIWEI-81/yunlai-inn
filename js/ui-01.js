@@ -134,14 +134,13 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     }
     return next();
   }, 'v32ui.js');
-  // 劇情頁：拿掉說明、評價表；專屬支線與共同支線併進「支線」
+  // 劇情頁：拿掉說明（評價表 v243 搬到經營手札）；專屬支線與共同支線併進「支線」
   if (UI.tabStory) {
     const ts0 = Layers.below('UI.tabStory', 'v32ui', UI);
     Layers.add('UI.tabStory', 'v32ui', function () {
       let h = ts0.apply(this, arguments);
       if (typeof h !== 'string') return h;
-      h = h.replace(/<details class="ranks-peek">[\s\S]*?<\/details>/, '')
-        .replace(/<div class="collect collect2 locked">[\s\S]*?<\/div>/, '')
+      h = h.replace(/<div class="collect collect2 locked">[\s\S]*?<\/div>/, '')
         .replace(/<h3>夥伴的專屬支線[\s\S]*?<\/h3>/, '').replace(/<h3>共同支線[\s\S]*?<\/h3>/, '');
       // 按鈕旁的小字：只留數字，放進按鈕裡
       h = h.replace(/(<button class="btn" data-act="bestiary">[^<]*)<\/button><small>已收集 (\d+)／(\d+)[^<]*<\/small>/, '$1 <small>$2/$3</small></button>')
@@ -467,11 +466,19 @@ const P33 = {
     });
     return out.length ? `<div class="p33-notes">${out.join('')}</div>` : '';
   },
+  // 要出門的人沒穿防具、庫房裡又有他能穿的：摘要用紅字提醒（跟「沒帶藥品」一樣）
+  bare() {
+    const free = [...new Set(Armor.list())].filter((k) => ARMORS[k] && Armor.free(k) > 0);
+    if (!free.length) return '';
+    const L = ['player', ...((Explore.sel && Explore.sel.ids) || [])].filter((id) => G.companions[id] && !Armor.of(id) && free.some((k) => Wear217.fits(id, 'armor', k)));
+    return !L.length ? '' : `${U.esc(State.name(L[0]))}${L.length > 1 ? `等 ${L.length} 人` : ''}沒穿防具`;
+  },
   sumText() {
     const potN = POTION_ORDER.reduce((s, k) => s + (G.potions[k] || 0), 0);
     const tac = TACTICS[G.tactic] ? G.tactic : 'balanced';
     const w = Explore.sel && Explore.sel.warp;
-    return `補血 ${Math.round((G.healAt || 0.5) * 100)}%・${TACTICS[tac].name}・藥品 ${potN}${w ? `・直達第 ${w + 1} 層` : ''}`;
+    const bare = P33.bare();
+    return `補血 ${Math.round((G.healAt || 0.5) * 100)}%・${TACTICS[tac].name}・藥品 ${potN}${bare ? `・<b class="red">${bare}</b>` : ''}${w ? `・直達第 ${w + 1} 層` : ''}`;
   },
   // 戰法那一行（「重新挑戰」的視窗也用）：按鈕一樣寬，說明寫在右邊；手機排成 2×2（2026-12-27 作者：手機上 3＋1 很不好看）。
   //   at(k)：按鈕上的 data-*。data-l 是最長的那一句，用看不見的字把高度先撐好，換戰法時下面的東西不會上下跳

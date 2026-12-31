@@ -794,7 +794,7 @@ const Shop39 = {
     const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';
     return `<div class="shop-item gr46">${Shop39.icon(kind, d)}<div class="gr46-m"${Armory.tip(d)}>
       <span class="gr46-h"><b>${o.pre || ''}${d.name}</b>${Tier.badge(d.tier)}${kind === 'weapon' && d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</span>
-      ${Shop39.rows(kind, d, o.own ? `<span>持有 ${o.own}</span>` : '')}
+      ${Shop39.rows(kind, d, (o.own ? `<span>持有 ${o.own}</span>` : '') + (o.note || ''))}
       ${kind === 'weapon' ? Gear211.usersHTML(d) : ''}</div>${o.btn}</div>`;
   },
   buyMerchant() {

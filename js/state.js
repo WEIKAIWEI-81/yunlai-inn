@@ -197,6 +197,7 @@ const MAX_LV = MAX_LVS[0];
 const LV_EXP = [[1, 0.68, 0.73], [100, 1.08, 1.2], [140, 0.68, 0.71], [180, 1.8, 1.9]];
 // 戰鬥公式用「強度」lvPow（Lv1 是 1、Lv99 是 20，等於很舊的版本的等級），等級 = 1 + (強度 − 1) × LV_K
 const LV_K = 98 / 19;
+const GATHER_XP = { day: 18, req: 0.3, hurt: 0.5 };   // v241：採集的經驗，一天 day ＋ 建議能力 × req（State.gatherXp）
 const LV_STEP = 8;                                   // 深入下一層：隊伍平均等級需達「建議等級 − 8」（v25：原本 − 10）
 const lvPow = (lv) => 1 + (lv - 1) / LV_K;
 
@@ -269,6 +270,7 @@ const State = {
 
   addCompanion(g, id) {
     const def = COMPANIONS[id];
+    if (typeof Mask !== 'undefined' && typeof G !== 'undefined' && G && g === G && !Mask.known(id)) Mask.fresh[id] = G.day;   // v243：加入以前還不知道名字的人，說出名字以前照樣寫「？？」
     g.companions[id] = {
       id, attr: { ...def.attr }, aff: id === 'player' ? 0 : 20, stamina: Math.round(100 + (lvPow(def.lv || 1) - 1) * 5), v7: 1,
       job: 'rest', bonds: 0, joinedDay: g.day, giftedToday: false, specExtra: [], lv: def.lv || 1, exp: 0,
@@ -945,7 +947,7 @@ const State = {
   // —— 開始新的一天 ——
   dayStart() {
     const s = State.season();
-    G.weather = U.weighted(WEATHER_TABLE[s]);
+    G.weather = Sky242.dawn(U.weighted(WEATHER_TABLE[s]));   // v242：節日和跨好幾天的大雪先定好（ui-08）
     State.rollMarket();
     G.nightAP = NIGHT_AP;
     G.nightMin = 0;
@@ -1042,6 +1044,8 @@ const State = {
     return notes;
   },
 
+  // v241（作者 2026-12-31「外出採集也會有經驗值」）：大約等於那幾天在店裡忙的份量，越難去的地方一天越多；受傷只拿一半
+  gatherXp(loc) { return Math.round((GATHER_XP.day + GATHER_XP.req * loc.req) * loc.days); },
   resolveExpedition(e) {
     const loc = LOCATIONS.find(l => l.id === e.loc);
     const c = G.companions[e.who];
@@ -1082,6 +1086,10 @@ const State = {
     let msg = `${name}從${loc.name}回來了！`;
     msg += got.length ? `帶回：${got.join('、')}。` : '可惜什麼也沒找到。';
     if (hurt) msg += `（${name}受了點傷，體力耗盡）`;
+    if (State.lv(e.who) < State.maxLv()) {
+      const xp = Math.round(State.gatherXp(loc) * (hurt ? GATHER_XP.hurt : 1)), lv0 = State.lv(e.who), ups = State.gainExp(e.who, xp);
+      msg += `經驗 +${xp}${ups.length ? `，升到了 Lv ${State.lv(e.who)}${Skills.newAt(e.who, lv0, State.lv(e.who)).map((s) => `，習得「${s.name}」`).join('')}` : ''}。`;
+    }
     return msg;
   },
 
@@ -1174,6 +1182,20 @@ const State = {
     G.curios.splice(i, 1);
     G.money += CURIOS[id].value;
     return CURIOS[id].value;
+  },
+  // 重複的古玩：每一種留一件，其他的算進來。獨一無二的不算。回傳 [[古玩, 多出來幾件], …]
+  curioDup() {
+    const n = {};
+    for (const id of G.curios) if (CURIOS[id] && !CURIOS[id].unique) n[id] = (n[id] || 0) + 1;
+    return Object.keys(n).filter(id => n[id] > 1).map(id => [id, n[id] - 1]);
+  },
+  // 把重複的一次賣掉。回傳 { n: 賣了幾件, v: 多少文 }
+  sellCurioDup() {
+    let n = 0, v = 0;
+    for (const [id, k] of State.curioDup()) for (let i = 0; i < k; i++) { G.curios.splice(G.curios.lastIndexOf(id), 1); n++; v += CURIOS[id].value; }
+    G.money += v;
+    if (n) Journal.add('💰', `賣掉 ${n} 件重複的古玩，得 ${U.n(v)} 文`);
+    return { n, v };
   },
   // 取得一件寶物道具（沒有就給古玩），回傳描述
   treasureTool() {

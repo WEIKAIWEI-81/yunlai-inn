@@ -299,13 +299,20 @@ const Ops = {
 
   // —— 自動安排的排序（需求 7）：能力 × 手腳快慢，體力高的優先；太累的先讓他休息 ——
   autoScore(id, attr) { const p = Ops.staPct(id); return (G.companions[id].attr[attr] || 0) * Ops.fatigue(id) * (p < 0.4 ? 0.6 : 1) + p * 12; },
+  // 包場那天，廚藝最好的那一位做滿五天也留在廚房（體力太低的除外）；沒有包場回傳 null
+  feastCook() {
+    if (!Banquet.today()) return null;
+    const v = (id) => (G.companions[id].attr.cook || 0) * Ops.fatigue(id);
+    return State.joined().filter(id => State.available(id) && Ops.staPct(id) >= 0.25).sort((a, b) => v(b) - v(a))[0] || null;
+  },
   autoPool(ids) {
     const R = Rest217.st();   // v217：今天選過誰要休息，就照玩家選的（體力太低的還是一定休息）
     let ok = ids.filter(id => Ops.staPct(id) >= 0.25 && !(R && R.includes(id)));
     if (R) return ok.sort((a, b) => Ops.staPct(b) - Ops.staPct(a));
     // 做滿五天的人先休息；人手不夠開店時，從連做天數少的開始留下來
-    const due = ok.filter(id => Tired115.due(id)).sort((a, b) => Tired115.run(a) - Tired115.run(b) || Ops.staPct(b) - Ops.staPct(a));
-    if (due.length) { ok = ok.filter(id => !Tired115.due(id)); while (due.length && ok.length < Math.max(3, State.staffNeed())) ok.push(due.shift()); }
+    const top = Ops.feastCook(), off = (id) => id !== top && Tired115.due(id);
+    const due = ok.filter(off).sort((a, b) => Tired115.run(a) - Tired115.run(b) || Ops.staPct(b) - Ops.staPct(a));
+    if (due.length) { ok = ok.filter(id => !off(id)); while (due.length && ok.length < Math.max(3, State.staffNeed())) ok.push(due.shift()); }
     return ok.sort((a, b) => Ops.staPct(b) - Ops.staPct(a));
   },
 
@@ -726,6 +733,7 @@ const Delve = {
     if (res === 'win' && AREA_CURIO[t.area] && Math.random() < 0.06) { const id = U.pick(AREA_CURIO[t.area]); got[`古玩「${State.addCurio(id)}」`] = 1; }
     // v164：帶著藏寶圖指的那一層，沒有被打回來就照圖挖出木箱（鎩羽而歸的話圖還留著）
     const dug = res !== 'fail' ? Oddity.dig(t.area, t.fi, false) : null;
+    exp = Math.round(exp * MON_EXP);
     // 體力、經驗
     const cost = Delve.cost(t.area, t.fi) + (res === 'fail' ? 25 : 0), ups = [];
     for (const id of ids) {
@@ -1444,12 +1452,6 @@ const isXian = (r) => !!r && (r.cuisine === '仙膳' || !!r.xian);
   }, 'v25cook.js');
 })();
 
-// ---------- 客棧評價：料理踢館變難了，門檻跟著調（12 → 11、10 → 8、7 → 5） ----------
-if (typeof INN_RANKS !== 'undefined') {
-  const set = (i, n) => { if (INN_RANKS[i] && INN_RANKS[i].req.duels != null) INN_RANKS[i].req.duels = n; };
-  set(0, 11); set(1, 8); set(2, 5);
-}
-
 // ============================================================
 //  打聽情報、臨場道具的來源
 // ============================================================
@@ -1473,6 +1475,40 @@ const DUEL_RUMOR133 = {
 const DUEL_OPEN175 = {
   first: ['對了掌櫃的，我在路上聽到一件事，跟你們客棧有關。', '掌櫃的，有件事我得跟你說一聲。', '說到這個，我來的路上聽人提起你們客棧。'],
   second: ['掌櫃的，我前幾天在別的地方吃飯，聽鄰桌的人聊到你們客棧。', '對了掌櫃的，有個消息不知道你聽過沒有。', '掌櫃的，我在渡口等船的時候，聽到一件跟你們有關的事。'],
+};
+// 比武前一天早上傳來的消息（2026-12-31）：鍵是當下那一位的 name（強弱兩版、二周目的替補都要有一列）。
+//   跟料理踢館一樣只說是什麼樣的人，不說名字，也不說招式。同一個人強弱兩版來意不同的，分成 low／mid／high
+const ARENA_EVE = {
+  '醉武公': '鎮上的人說，有位老人家背著酒葫蘆到處問客棧怎麼走，說明天要來找人過招。',
+  '石燧': '鎮上的人說，鄰鎮鐵匠鋪有個小學徒，明天要來客棧找人比武，因為師父說贏過一場才能出師。',
+  '辣妹子': '鎮上的人說，有個從炎嶺來的姑娘，手裡拿著一條鞭子，說明天要來客棧找人比武。',
+  '祝離': '鎮上的人說，有位從炎嶺來的白髮婦人在打聽客棧，說徒弟不敢來，明天她自己來比。',
+  '海老大': {
+    low: '渡口的人說，有艘東海來的大船靠岸了，船老大明天要帶弟兄上山買山貨，會經過客棧。聽說他一看到有人練武，就要找人比一場。',
+    mid: '渡口的人說，有艘東海來的大船靠岸了，船老大一下船就問哪裡有人能打，說明天要來客棧比武。',
+    high: '渡口的人說，有艘東海來的大船靠岸了。船老大半個月前寄過戰帖給客棧，明天就要來比武。',
+  },
+  '浪七娘': '渡口的人說，有艘東海來的船靠岸了。船主是位女子，一下船就問客棧在哪裡，說明天要來比武。',
+  '翩翩': '鎮上的人說，這幾天有個小姑娘一家一家店看過去，看到客棧的時候特別高興，說明天要來找人比武。',
+  '月下狐娘': '打更的人說，昨天半夜有個走路沒有聲音的女子跟他問路。她問的是客棧在哪裡，還說明天要來比武。',
+  '康伏延': '剛到鎮上的客商說，有個西域來的戲法師傅正往這邊走，一路都在問客棧裡誰最能打，明天就要來比武。',
+  '血手廚魔': {
+    low: '鎮上的人說，魔教有人明天要來採買，會經過客棧門口。帶頭的那一位看到能打的人，一定要停下來比一場。',
+    mid: '鎮上的人說，有個圍裙雪白、兩隻手通紅的人在打聽客棧，說明天要帶人來比武。',
+    high: '剛到鎮上的客商說，魔教有位護法閉關了四十九天，明天出關，頭一件事就是來客棧比武。',
+  },
+  '剔骨娘': '鎮上的人說，有位滿頭白髮的年輕女子在打聽客棧，說明天要來帶一個人回去，誰擋著她，她就跟誰動手。',
+};
+const ArenaEve = {
+  // 明天有人上門比武的話，回傳今天要說的話；沒有就是空的。聽到消息那天就把這個月的對手定下來，明天來的才會是同一位（跟 Kitchen.learn 一樣）
+  text() {
+    const d = G.day + 1, m = State.month(d);
+    if (d >= TOTAL_DAYS || !State.isDuelDay(d) || !Arena.is(m)) return '';
+    Duel31.fix(m);
+    const e = ARENA_EVE[CHALLENGERS[m - 1].name], n = '一二三'[Math.min(3, Arena.size(m)) - 1];
+    const who = typeof e === 'string' ? e : e ? e[Duel31.tier(m) || 'mid'] : '鎮上的人說，明天有人要來客棧比武。';
+    return `${who}這一場是${n}對${n}，能打的人明天要留在客棧。`;
+  },
 };
 const Kitchen = {
   // 這個月的料理踢館還沒比、也還沒過期嗎

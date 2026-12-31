@@ -1348,13 +1348,13 @@
       [/請娘明年中秋來看月亮/, [['stand', 'aniu'], ['jump', 'aniu']], 'with'],
       [/一口氣扛進了灶房/, [['seq', ['item', 'aniu', 'bundle', 3.4], go('aniu', 200, 160, 'R'), ['out', 'aniu', { to: 'kitchen' }]]], 'with']]),
     // story-03.js 的 mq:huiming:3：全鎮的粥在客棧門口分（以前接不上的步驟，2026-12-24 接回來）
-    E(/八斤米，外加四斤紅豆/, 'front', 330, {}, () => cast([['p:g4vat', 160, 156], ['huiming', 186, 154, 'L'], ['player', 136, 154, 'R']]), [
+    E(/八斤米，外加四斤紅豆/, 'front', 1200, {}, () => cast([['p:g4vat', 160, 156], ['huiming', 186, 154, 'L'], ['player', 136, 154, 'R']]), [
       [/肥水不流外人田/, [['emote', 'huiming', '汗', 1.8]], 'with'],
-      [/那鍋粥從清晨分到黃昏/, [['time', 420],
+      [/那鍋粥一直分到半夜/, [['time', 1290],
         ['show', 'o:挑夫', { x: 238, y: 164 }], ['face', 'o:挑夫', 'L'], ['item', 'o:挑夫', 'bowl', 6],
         ['seq', ['wait', 0.6], ['in', 'o:小乞丐', { x: 112, y: 160 }, { from: 'L', run: true, face: 'R' }], ['give', 'player', 'o:小乞丐', 'bowl'], ['jump', 'o:小乞丐'], ['out', 'o:小乞丐', { to: 'L' }]],
         ['seq', ['wait', 0.3], ['in', 'o:老婦人', { x: 210, y: 160 }, { from: 'R', face: 'L' }], ['give', 'huiming', 'o:老婦人', 'bowl'], ['item', 'o:老婦人', 'bowl', 1.6]]], 'with'],
-      [/多舀的那半勺/, [['time', 1080], ['face', 'huiming', 'player']], 'with'],
+      [/多舀的那半勺/, [['time', 1425], ['face', 'huiming', 'player']], 'with'],
       [/也要往別人碗裡多添一點/, [['droop', 'huiming', 2.4]], 'with']]),
     // story-03.js 的 mq:xueshou:3：食盒送出去，第七天空碗回來
     E(/六百文、四隻雞。本座會還/, 'f1', undefined, {}, () => cast([['xueshou', 162, 154, 'L'], ['player', 136, 156, 'R']]), [
@@ -2394,7 +2394,7 @@ const Choice163 = {
     let tag = '', kind = '';
     const m = /^([\s\S]*?\S)\s*（([^（）<>]{1,16})）\s*$/.exec(t);
     if (m) { t = m[1]; tag = m[2]; kind = /[-−]\s*\d|\d+\s*文/.test(tag) ? 'cost' : /[+＋]\s*\d/.test(tag) ? 'gain' : 'note'; }
-    return `<span class="ch163-n">${i + 1}</span><span class="ch163-t">${t}${why ? `<small>${why}</small>` : ''}</span>${tag ? `<span class="ch163-tag ${kind}">${tag}</span>` : ''}`;
+    return `<span class="ch163-n">${i + 1}</span><span class="ch163-t">${t}${why ? `<small>${why}</small>` : ''}</span>${tag ? `<span class="ch163-tag ${kind}${tag.length > 8 ? ' long' : ''}">${tag}</span>` : ''}`;
   },
   // 數字鍵：先看事件彈窗，再看對話框的選項
   key(e) {
@@ -2956,7 +2956,7 @@ const Open203 = {
   // 連一桌一份都不夠才提醒：[還剩幾份, 今天大概幾桌]。全部沒材料有另一句；按過「補食材」以後不再提
   short() {
     if (this.day === G.day) return null;
-    const t = State.estimateParties(), n = this.left(t);
+    const t = Banquet.parties(), n = this.left(t);
     return n && n < t ? [n, t] : null;
   },
 };
@@ -3662,7 +3662,7 @@ const Rest217 = {
   st() { const r = G.rest217; return r && r.d === G.day && Array.isArray(r.ids) ? r.ids : null; },
   tired(id) { return Ops.staPct(id) < 0.25; },
   // 今天不能排班的人：太累的一定休息；玩家選過就照玩家選的，還沒選過就讓做滿五天的人休息
-  no(id) { const r = Rest217.st(); return Rest217.tired(id) || (r ? r.includes(id) : Tired115.due(id)); },
+  no(id) { const r = Rest217.st(); return Rest217.tired(id) || (r ? r.includes(id) : Tired115.due(id) && Ops.feastCook() !== id); },
   here() { return State.joined().filter((id) => State.available(id)); },
   // back：排好或按返回以後回到哪裡
   open(back) {
@@ -3736,7 +3736,7 @@ const Daily217 = {
     if (k === 'gather') { const L = Gather217.ready(); return L.length ? L.map(([id, l]) => `${State.name(id)}可以再去${l.name}`).join('，') : G.expeditions.length ? `${G.expeditions.length} 個人在外面` : Object.keys(Auto217.st().loc).length ? '上次去的人還沒休息好' : '先在外出頁派一次，以後就會照樣派'; }
     if (k === 'staff') return `顧店 ${State.staffNow()}/${State.staffNeed()} 人，休息 ${Rest217.here().filter((id) => (G.companions[id].job || 'rest') === 'rest').length} 人`;
     if (k === 'menu') { const f = G.menu.filter((id) => Ms49.full(id)).length; return `${G.menu.length}/${State.level().menu} 道${f ? `，${f} 道練滿了` : ''}`; }
-    const A = MenuBuy128.auto(), p = MenuBuy128.autoPlan(A.n); return `每道補到 ${A.n} 份，${p.cost ? `要 ${U.n(p.cost)} 文` : p.miss.length ? '今天買不到' : p.poor ? '銀兩不夠' : '都夠了'}`;
+    const p = MenuBuy128.autoPlan(MenuBuy128.autoN()); return `每道${MenuBuy128.autoText()}，${p.cost ? `要 ${U.n(p.cost)} 文` : p.miss.length ? '今天買不到' : p.poor ? '銀兩不夠' : '都夠了'}`;
   },
   // 做一件；回傳做了什麼（沒有事情做就是空的）
   run(k) {
@@ -3753,7 +3753,7 @@ const Daily217 = {
       return a === sig() ? '' : `排好了${rest.length ? `，休息的有${Auto217.names(rest)}` : ''}`;
     }
     if (k === 'menu') { const t = Menu217.text(Menu217.run()), n = MenuBuy128.auto().on ? 0 : G.menu.filter((id) => !State.canMake(id)).length; return t && n ? `${t}，還缺 ${n} 道菜的材料` : t; }
-    const r = MenuBuy128.fill(MenuBuy128.auto().n); return r.paid ? `花了 ${U.n(r.paid)} 文` : r.p.poor ? '銀兩不夠' : '';
+    const r = MenuBuy128.fill(MenuBuy128.autoN()); return r.paid ? `花了 ${U.n(r.paid)} 文` : r.p.poor ? '銀兩不夠' : '';
   },
   did(k) { const t = Daily217.run(k) || '不用動'; if (!Daily217.out || Daily217.out.d !== G.day) Daily217.out = { d: G.day }; Daily217.out[k] = t; return t; },
   open() {

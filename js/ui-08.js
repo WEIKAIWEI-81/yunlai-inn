@@ -653,7 +653,7 @@ const Duel239 = {
   heads(g, S, dy = 0) {
     const M = Duel239.M, b = S.cheer || 0;
     M.low.forEach((f, i) => { const im = Draw64.backOf(f.look), up = b ? Math.abs(Math.sin(S.t * 7.4 + i * 1.7)) * b * 6 : Math.floor(S.t * 1.1 + i * 0.7) % 3 ? 0 : 1; g.drawImage(im, Math.round(f.x - (im.width - 12)), Math.round(113 - up + dy), im.width * 2, 36); });
-    g.globalAlpha = 0.28; Duel239.rr(g, 0, 112 + dy, 228, 20, '#1a0e08'); g.globalAlpha = 1;
+    g.globalAlpha = 0.28; Duel239.rr(g, 0, 112 + dy, 228, 20 - dy, '#1a0e08'); g.globalAlpha = 1;
   },
   // 評審席：S.J 主審在中間，副審在兩邊。p(i) 回傳那一位的姿勢
   seats(S) { const n = S.sides.length; return n === 2 ? [[S.J, 102], [S.sides[0], 77], [S.sides[1], 127]] : n === 1 ? [[S.J, 89], [S.sides[0], 116]] : [[S.J, 102]]; },
@@ -665,7 +665,7 @@ const Duel239 = {
   stage(g, S, st, pj, mid) {
     g.drawImage(Duel239.hall(), 0, 0); Duel239.crowd(g, S); Duel239.bench(g, S, pj); if (mid) mid();
     for (const q of S.q) Duel239.station(g, q, () => st(q));
-    Duel239.heads(g, S);
+    Duel239.heads(g, S, S.lean || 0);
   },
   // 一邊的灶台：在這裡面用 Cook228 的座標（人在 x 17、腳底 65、灶 45～82）。右邊整個左右翻過來
   station(g, q, f) { g.save(); try { if (q.me) g.translate(-7, 50); else { g.translate(235, 50); g.scale(-1, 1); } f(); Duel239.pdraw(g, q); } finally { g.restore(); } },
@@ -1609,7 +1609,7 @@ const Duel239 = {
       side: () => (v > 0.2 ? { mouth: ch ? R.chewing(u + 0.3) : null, eye: ch ? 'shut' : '' } : {}),
       chef: { eye: ch ? 'wide' : '', y: 97 - (ch ? Math.floor(u * 9) % 2 : 0) },
       dish: { n: v > 0.3 ? 0.88 : 1 },
-      front: (g) => { if (u < 0.75) R.dome(g, 114, 100 - up * 96, 2); if (ch) R.sweat(g, q.me ? 40 : 186, 46, S.t); },
+      front: (g) => { if (u < 0.75) R.dome(g, 114, 100 - up * 96, 2); Duel241.lid(g, S, q, u); if (ch) R.sweat(g, q.me ? 40 : 186, 46, S.t); },
     });
   },
   // ---------- 主審的反應 ----------
@@ -1663,7 +1663,7 @@ const Duel239 = {
   // 吃到最好吃的（r4）：先在桌邊愣住，再看見幻覺
   PRE: {
     stand: { act: '{J}的屁股都離開椅子了，眼睛還死盯著盤子！', snd: [[0.12, 'appear', 0.6], [0.5, 'clatter', 0.6]], draw: (g, S, q, u) => ({ main: { dy: -Duel239.eo(Duel239.sg(u, 0.1, 0.35)) * 15, l: [1, 14], r: [10, 14], eye: 'wide' }, dish: { n: 0.85 }, chef: { eye: 'wide' }, side: () => ({ eye: 'wide' }) }) },
-    snap: { act: '{J}手裡的筷子「啪」的一聲，斷成兩截！', snd: [[0.25, 'prop_wood', 1], [0.25, 'st_boom', 0.4]], at: [[0.25, (S) => { S.shake = 3; }]], draw: (g, S, q, u) => ({ main: { r: [11, 9], l: [2, 13], eye: u < 0.25 ? '' : 'wide', held: u < 0.25 ? Duel239.sticks(g, 4, 118, 62) : (cell, x, y, AX, AY) => { for (const o of [0, 3]) { const a = AX + x * 4 + o, b = AY + y * 4; Duel239.rr(g, a, b - 8, 1, 9, '#b05a30'); Duel239.rr(g, a + 1, b - 7, 1, 8, '#4c2210'); Duel239.rr(g, a, b - 9 - (o ? 1 : 0), 1, 2, '#f0d8a8'); } } }, dish: { n: 0.85 }, chef: { eye: 'wide' }, front: (g) => { if (u > 0.25) { const k = u - 0.25; for (const [a, b] of [[1, 0], [1.5, 6]]) { const x = 132 + k * 60 * a, y = 60 - k * 70 + k * k * 130 + b; const c = Math.cos(k * 20 + a), d = Math.sin(k * 20 + a); Duel239.thin(g, x, y + 1, x + c * 12, y + d * 12 + 1, '#4c2210', 1); Duel239.thin(g, x, y, x + c * 12, y + d * 12, '#b05a30', 1); Duel239.rr(g, x, y, 2, 2, '#f0d8a8'); } } } }) },
+    snap: { if: (S, q) => !q.way.sip, act: '{J}手裡的筷子「啪」的一聲，斷成兩截！', snd: [[0.25, 'prop_wood', 1], [0.25, 'st_boom', 0.4]], at: [[0.25, (S) => { S.shake = 3; }]], draw: (g, S, q, u) => ({ main: { r: [11, 9], l: [2, 13], eye: u < 0.25 ? '' : 'wide', held: u < 0.25 ? Duel239.sticks(g, 4, 118, 62) : (cell, x, y, AX, AY) => { for (const o of [0, 3]) { const a = AX + x * 4 + o, b = AY + y * 4; Duel239.rr(g, a, b - 8, 1, 9, '#b05a30'); Duel239.rr(g, a + 1, b - 7, 1, 8, '#4c2210'); Duel239.rr(g, a, b - 9 - (o ? 1 : 0), 1, 2, '#f0d8a8'); } } }, dish: { n: 0.85 }, chef: { eye: 'wide' }, front: (g) => { if (u > 0.25) { const k = u - 0.25; for (const [a, b] of [[1, 0], [1.5, 6]]) { const x = 132 + k * 60 * a, y = 60 - k * 70 + k * k * 130 + b; const c = Math.cos(k * 20 + a), d = Math.sin(k * 20 + a); Duel239.thin(g, x, y + 1, x + c * 12, y + d * 12 + 1, '#4c2210', 1); Duel239.thin(g, x, y, x + c * 12, y + d * 12, '#b05a30', 1); Duel239.rr(g, x, y, 2, 2, '#f0d8a8'); } } } }) },
     cry: { act: '{J}低著頭不說話，拿袖子去揉眼睛，還說是被灶煙熏的。', snd: [[0.2, 'st_sniff', 1], [0.8, 'st_sob', 0.6]], draw: (g, S, q, u) => ({ main: { eye: 'tear', l: u % 0.7 < 0.35 ? [4, 9] : [2, 11], r: [9, 13], dy: (Math.floor(u * 7) % 2) }, dish: { n: 0.85 }, chef: { eye: 'wide' }, side: () => ({ eye: 'side' }) }) },
     jump: { act: '才一口，{J}整個人就從椅子上彈了起來！', snd: [[0.12, 'fly_up', 0.8], [0.85, 'st_floorboom', 0.6]], at: [[0.85, (S) => { S.shake = 4; }]], draw: (g, S, q, u) => { const h = Duel239.hop(u, 0.1, 0.85); return { main: { dy: -h * 58, spin: h > 0 ? Math.round(Duel239.sg(u, 0.1, 0.85) * 4) * 90 : 0, l: [0, 8], r: [11, 8], eye: 'star' }, dish: { n: 0.85 }, chef: { eye: 'wide' }, side: () => ({ eye: 'wide' }) }; } },
   },
@@ -1997,7 +1997,7 @@ const Duel239 = {
   // ---------- 開場、做菜、端上去、結果 ----------
   // 還沒做、做完的時候灶上放什麼
   idle(g, q) {
-    const R = Duel239, k = q.way.c; R.tk = q.t; R.stove(g, q);
+    const R = Duel239, k = q.way.C.board ? '點心' : q.way.c; R.tk = q.t; R.stove(g, q);
     if (k === '炒菜') R.wok(g, 0); else if (['湯羹', '飯麵', '悶'].includes(k)) R.pot(g, '#8a8f98'); else if (k === '燒烤') R.grate(g, q.t); else if (k === '甜品') R.syrup(g, q.t);
     else if (k === '蒸燉') { R.wok(g, -3); for (let i = 0; i < 4; i++) R.tier(g, 49, 39.5 - i * 5.6); R.cap(g, 63, 24); } else { R.board(g); if (k === '茶酒') R.cup(g, 64, 46, '#e8ecf2', 0); }
   },
@@ -2104,7 +2104,7 @@ const Duel239 = {
     const M = Duel239.M, W = (S.segs[S.at] || {}).k === 'weigh', E = /drum|reveal/.test((S.segs[S.at] || {}).k), at = (f) => (W ? [(S.yl = !S.yl) ? 78 : 150, 125] : E ? [(S.yl = !S.yl) ? 104 : 124, S.yl ? 104 : 120] : [f.x + 6, f.y + 6]);   // 上秤的時候上面有分數和秤盤，喊的話放在下面的人群
     const F = M.up.filter((f) => f.id && Duel239.FAN[f.id] && !M.said.has(f.id + fan)), f = fan != null && F.length && Math.random() < 0.72 ? U.pick(F) : null;
     if (f) { M.said.add(f.id + fan); f.j = S.t + 1.4; Duel239.cry(S, ...at(f), Gender.tx(Duel239.FAN[f.id][fan], f.id), 'fan', 1900); return; }
-    const o = U.pick(M.up.filter((x) => !x.id)) || M.up[0]; o.j = S.t + 1; Duel239.cry(S, ...at(o), Duel239.pick(Duel239.TOWN[k], M.said), '', 1700);
+    const o = U.pick(M.up.filter((x) => !x.id)) || M.up[0]; o.j = S.t + 1; Duel239.cry(S, ...at(o), Duel239.pick(Duel239.TOWN[k].concat(Duel241.town(S, k)).filter((t) => t !== '就差那麼一點。' || S.D.close), M.said), '', 1700);
   },
   // 畫面上的小泡泡：(x,y) 是畫布上的點
   cry(S, x, y, text, cls = '', ms = 1700) {
@@ -2130,23 +2130,24 @@ const Duel239 = {
     // 兩段特寫，各自拍到最精彩的那一下（出糗的就拍出糗），所以兩邊的動作各自挪時間；出糗的那一邊排後面
     const [x, y] = m.bad && !o.bad ? [o, m] : [m, o]; S.cuts = [{ q: x, a: 1.3, b: 2.75 }, { q: y, a: 3.2, b: 4.65 }]; for (const c of S.cuts) c.q.z = [c.a, c.q.bad ? 2.15 : c.q.way.C.hi];
     const quiet = (q, ev) => ev.map((e, i) => [i ? R.when(q, e[0]) : Math.max(0.05, R.when(q, e[0])), ...(e[1] === 's' ? ['s', e[2], (e[3] == null ? 0.9 : e[3]) * (q.me ? 1 : 0.6)] : e.slice(1))]).filter((e) => e[0] >= 0);
-    L.push(R.seg('open', 1.7, R.open, [[0, 'do', () => R.say(S, '', S.i ? U.pick(['灶火又燒了起來。', '兩邊都換了人掌勺，灶火燒得更旺了。'].slice(0, new Set(S.D.rounds.slice(S.i - 1, S.i + 1).map((r) => r.chef)).size)) : '大堂坐滿了人，二樓的欄杆邊也擠滿了。')], [0.1, 's', 'prop_cloth', 0.8], [0.35, 'do', () => R.rib(S)], [0.35, 's', 'in_gong', 1], [0.75, 'f', () => R.yell(S, 'start')]]));
+    const O = Duel241.cue(S, 'open', R.M.used), V = Duel241.cue(S, 'serve', R.M.used);   // 開場和上菜演哪一種
+    L.push(R.seg('open', 1.7, O.draw, [[0, 'do', () => R.say(S, '', O.say(S))], ...(O.ev || []), [0.1, 's', 'prop_cloth', 0.8], [0.35, 'do', () => R.rib(S)], [0.35, 's', 'in_gong', 1], [0.75, 'f', () => R.yell(S, 'start')]]));
     L.push(R.seg('cook', 5, R.cooking, [
       ...S.q.flatMap((q) => quiet(q, q.way.C.ev(q))),
       ...S.cuts.flatMap((c) => [[c.a, 'do', () => R.say(S, c.q.name, say(c.q), c.q.me ? 'me' : 'opp')], [c.a, 's', 'flash_soft', 0.5]]),
       ...S.q.filter((q) => q.kit === 'tonic').map(() => [0.2, 's', 'ex_drink', 0.8]), ...S.q.filter((q) => q.kit === 'spice').flatMap(() => [[1.1, 's', 'st_spark', 0.6], [3.4, 's', 'st_spark', 0.6]]),
       [0.3, 'f', () => R.yell(S, 'cook', 0)], [2.1, 'f', () => R.yell(S, 'cook', 0)], [4.4, 'f', () => R.yell(S, 'cook', 0)], ...S.q.filter((q) => q.bad).slice(-1).flatMap((q) => [[R.when(q, 2.75), 'f', () => R.yell(S, 'bad')], [R.when(q, 3.0), 'f', () => { S.shake = 2; }]]),
     ]));
-    L.push(R.seg('serve', 1.75, R.serve, [[0, 'do', () => R.say(S, '', '兩邊同時起鍋，把菜端到評審面前。')], [0.05, 's', 'st_run', 0.7], [0.95, 's', 'inn_plate', 1], [1.0, 's', 'inn_plate', 0.7]]));
+    L.push(R.seg('serve', 1.75, V.draw, [[0, 'do', () => R.say(S, '', V.say(S))], ...V.ev, [0.95, 's', 'inn_plate', 1], [1.0, 's', 'inn_plate', 0.7]]));
     for (const q of S.i === 2 ? [o, m] : [m, o]) {   // 壓軸那一道，對手的先吃
       const T = R.react(S, q), hot = T.pre ? 1.25 : 0, big = q.cls === 'r4', low = q.cls === 'r0' || q.cls === 'r1';
-      L.push(R.seg('taste', 2.75, (g, S1, u) => R.taste(g, S, q, u), [[0, 'do', () => R.say(S, J, `掀開${q.name}的「${q.r.name}」，${{ cup: '喝', spoon: '舀' }[q.way.sip] || '夾'}了一口。`, 'act')], [0.25, 's', 'reveal', 0.8], [0.3, 'f', () => R.lower(0.45, 2300)], [1.45, 's', q.way.sip ? 'ex_drink' : 'ex_eat', 0.8], [1.95, 's', 'in_beat', 0.8], [2.3, 's', 'in_beat', 1]]));
+      L.push(R.seg('taste', 2.75, (g, S1, u) => R.taste(g, S, q, u), [[0, 'do', () => R.say(S, J, `掀開${q.name}的「${q.r.name}」，${{ cup: '喝', spoon: '舀' }[q.way.sip] || '夾'}了一口。`, 'act')], [0, 'do', () => { S.eat = q; }], [0.25, 's', 'reveal', 0.8], [0.3, 'f', () => R.lower(0.45, 2300)], [1.45, 's', q.way.sip ? 'ex_drink' : 'ex_eat', 0.8], [1.95, 's', 'in_beat', 0.8], [2.3, 's', 'in_beat', 1]]));
       if (T.pre) L.push(R.seg('pre', hot, (g, S1, u) => R.table(g, S, q, T.pre.draw(g, S, q, u)), [[0, 'do', () => R.say(S, '', T.pre.act.replace('{J}', J), 'act')], ...T.pre.snd.map(([t, n, v]) => [t, 's', n, v]), ...(T.pre.at || []).map(([t, f]) => [t, 'f', () => f(S)])]));
       const Q = T.main, end = big ? 4.0 : 3.5, talk = big ? 1.6 : 1.4;
       L.push(R.seg('react', end, big ? (g, S1, u) => Q.draw(g, S, q, u) : (g, S1, u) => R.table(g, S, q, Q.draw(g, S, q, u)), [[0, 'do', () => R.say(S, '', Q.act.replace('{J}', J), 'act')], ...(Q.snd || []).map(([t, n, v]) => [t, 's', n, v]), ...(Q.at || []).map(([t, f]) => [t, 'f', () => f(S)]),
         [talk, 'do', () => R.say(S, J, T.line, q.cls)], (big || low) && [0.9, 'f', () => R.yell(S, big ? 'hi' : 'lo')], big && [0.05, 's', 'in_applause', 0.8]]));
       const who = S.sides.filter((s) => R.sideOf(q, s));
-      if (who.length) L.push(R.seg('sides', 0.7 + who.length * 1.6, (g, S1, u) => R.sides(g, S, q, u), who.flatMap((s, n) => { const T2 = R.sideOf(q, s), i = S.sides.indexOf(s); return [[0.1 + n * 1.6, 'f', () => R.cry(S, R.spot(S, q, [146, 188][i]) + 18, 38, Gender.tx(R.pick(T2[0], R.M.said), 'narr'), 'sd', n < who.length - 1 ? 1500 : 2000)], [0.05 + n * 1.6, 's', T2[2], 0.8]]; })));
+      if (who.length) L.push(R.seg('sides', 0.7 + who.length * 1.6, (g, S1, u) => R.sides(g, S, q, u), who.flatMap((s, n) => { const T2 = R.sideOf(q, s), i = S.sides.indexOf(s); return [[0.1 + n * 1.6, 'f', () => R.cry(S, R.spot(S, q, [146, 188][i]) + 18, 38, Gender.tx(R.pick(T2[0].concat(Duel241.sideSay(q, s)), R.M.said), 'narr'), 'sd', n < who.length - 1 ? 1500 : 2000)], [0.05 + n * 1.6, 's', T2[2], 0.8]]; })));
     }
     // 上秤：照 S.ord 一項一項放
     const N = S.ord.length, gap = Math.max(0.15, Math.min(0.34, 4 / N)), t0 = 0.55, tH = t0 + N * gap + 0.2, tB = tH + 1.05; let was = 0, sw = 0;
@@ -2164,12 +2165,12 @@ const Duel239 = {
   react(S, q) {
     const R = Duel239, D = S.D, U0 = R.M.used, cls = q.cls, low = cls === 'r0' || cls === 'r1', self = D.emperor ? null : S.J.self !== undefined ? S.J.self : S.J.look === LOOKS.judge ? '老夫' : null;
     const rough = q.sc.parts.some(([k, v]) => v < 0 && /手藝不足|生疏|火候不足/.test(k)), com = D.comment(S.rd, q.me ? 'me' : 'opp');
-    const L = [...R.SAYS[cls], ...(cls === 'r4' && self ? [`${self}活了這把歲數，今天才算吃過飯！`] : []), ...(cls === 'r3' && !rough ? ['好！火候、刀工、滋味，樣樣到位！'] : [])];
+    const b = Duel241.band(q.r), L = [...R.SAYS[cls], ...Duel241.SAYS[b][cls], ...(cls === 'r4' && self ? [`${self}活了這把歲數，今天才算吃過飯！`] : []), ...(cls === 'r3' && !rough ? ['好！火候、刀工、滋味，樣樣到位！'] : [])];
     if (cls === 'r4') {
-      const want = (D.dm && D.dm.tags) || [], tags = q.r.tags.filter((t) => R.DREAM[t]), A = [...tags.filter((t) => want.includes(t)), ...tags.filter((t) => !want.includes(t)), ...(q.r.tier >= 5 || !tags.length ? ['fly'] : [])], k = A.find((x) => !U0.has(x)) || U.pick(A); U0.add(k);
-      return { pre: R.PRE[R.pick(Object.keys(R.PRE).filter((x) => x !== 'snap' || !q.way.sip), U0)], main: R.DREAM[k], line: `「${R.pick(L, U0)}」${com}` };
+      const want = (D.dm && D.dm.tags) || [], tags = q.r.tags.filter((t) => R.DREAM[t]), A = [...tags.filter((t) => want.includes(t)), ...tags.filter((t) => !want.includes(t)), ...(q.r.tier >= 5 || !tags.length ? ['fly'] : [])], own = Object.keys(R.DREAM).filter((x) => R.DREAM[x].star === b && !U0.has(x)), k = (own.length && Math.random() < 0.4 && U.pick(own)) || A.find((x) => !U0.has(x)) || U.pick(A); U0.add(k);
+      return { pre: R.PRE[R.pick(Object.keys(R.PRE).filter((x) => (!R.PRE[x].star || R.PRE[x].star === b) && (!R.PRE[x].if || R.PRE[x].if(S, q))), U0)], main: R.DREAM[k], line: `「${R.pick(L, U0)}」${com}` };
     }
-    const k = low && q.P['犯忌口'] ? 'taboo' : low && q.bad && !q.way.sip ? 'raw' : R.pick(Object.keys(R.REACT).filter((x) => R.REACT[x].c === cls && (!R.REACT[x].if || R.REACT[x].if(S, q))), U0), Q = R.REACT[k];
+    const k = low && q.P['犯忌口'] ? 'taboo' : low && q.bad && !q.way.sip ? 'raw' : Duel241.react(cls, S, q, U0), Q = R.REACT[k];
     return { main: Q, line: (Q.c === 'x' ? '' : `「${Q.say || R.pick(L, U0)}」`) + com };
   },
   // ---------- 畫面上的字 ----------
@@ -2209,7 +2210,7 @@ const Duel239 = {
   round(D) {
     const R = Duel239, i = D.round, rd = D.rounds[i], J = D.judge(), P = D.rounds.slice(0, i); if (!i || !R.M) R.M = R.match(D);
     const q = [R.quad(D, rd, true), R.quad(D, rd, false)], S = { D, i, rd, J, q, sides: ((D.dm && D.dm.side) || []).map((s) => ({ id: s.id, name: D.sideName(s), look: DUEL_JUDGES[s.id].look || LOOKS.judge })), a0: P.reduce((a, x) => a + x.mine, 0), b0: P.reduce((a, x) => a + x.theirs, 0), win: Math.sign(rd.mine - rd.theirs) };
-    S.ord = R.order(S); S.segs = R.segs(S); return R.play(S, R.html(S), q.map((x) => x.rid));
+    q.forEach((x) => Duel241.show(x, R.M.used)); S.ord = R.order(S); S.segs = R.segs(S); return R.play(S, R.html(S), q.map((x) => x.rid));
   },
   // ---------- 揭曉 ----------
   final(D) {
@@ -2281,3 +2282,749 @@ UI.onAct('duelFast', function () { Duel239.fast(); }, 'v239duel');
 // 鍵盤：Enter、空白鍵快轉（停在按鈕上就是按那顆按鈕），Esc 也是快轉
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', (e) => { if (!['Enter', ' ', 'Escape'].includes(e.key) || !Duel239.playing()) return; if (e.key !== 'Escape' && e.target.closest && e.target.closest('.du-ctrl .btn')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) Duel239.fast(); }, true);
 if (typeof window !== 'undefined') Object.assign(window, { Duel239 });
+
+// ===== [v241group] 第二輪起幾個人一起上門的走位 =====
+// 用途：作者 2026-12-31「一次站在門外，把台詞接順，一次三人直接加入」。台詞在 story-07.js 的 R52_SCENE
+//  ・每次來的人不一定齊（沒請過的、還沒遇到的不會來），所以站位照這一場真的有說話的人排：由右邊那扇門板旁邊往外站
+//  ・ITEM：一開場手上拿著的東西；cue：哪一句做什麼動作（寫法跟其他演出表一樣，不在場的人的動作自動拿掉）
+(function () {
+  const SPOTS = [{ x: 178, y: 146 }, { x: 201, y: 154 }, { x: 223, y: 146 }, { x: 245, y: 154 }];
+  const GROUPS = {
+    wood: { when: '誰也不認識誰', who: ['shan', 'aniu', 'sunpo'], item: { shan: 'bundle', aniu: 'pole', sunpo: 'pole' }, cue: [
+      [/俺還以為是到家了/, [['emote', 'shan', '?', 1.6]]],
+      [/怎麼一開口就叫你乖孫/, [['nod', 'sunpo']]],
+      [/俺是來找活做的/, [['jump', 'aniu']]],
+      [/有沒有東西要扛/, [['droop', 'aniu', 1.8]]],
+      [/分你一半，咱們一起扛/, [['give', 'shan', 'aniu', 'bundle']]],
+      [/這捆柴俺扛去後院放/, [['item', 'shan', 'bundle', 2]]],
+      [/哪個乖孫先借婆婆一隻手/, [['item', 'sunpo', 'pole', 2.2]]],
+      [/婆婆，俺揹妳進去/, [['go', 'aniu', ['near', 'sunpo', -13, 2], { d: 0.2 }]]],
+      [/婆婆，妳扶穩了/, [['go', 'shan', ['near', 'sunpo', -13, 2], { d: 0.2 }]]],
+      [/就在等你這句話了/, [['jump', 'shan']]],
+      [/那俺可以吃五碗嗎/, [['jump', 'aniu']]],
+    ] },
+    gate: { when: '客棧門口一下子站了', who: ['shenyan', 'jinling', 'ruyan'], item: { shenyan: 'book', ruyan: 'token' }, cue: [
+      [/例行巡查/, [['item', 'shenyan', 'book', 2.2]]],
+      [/我都聞到焦味/, [['headshake', 'jinling']]],
+      [/這一項，我也會記下來/, [['item', 'shenyan', 'brush', 2]]],
+      [/替那鍋好高湯抱不平/, [['emote', 'jinling', '怒', 1.4]]],
+      [/剛才在門口站一下就有了/, [['item', 'ruyan', 'token', 1.8], ['emote', 'ruyan', '♪', 1.8]]],
+      [/先說第一回/, [['jump', 'ruyan']]],
+      [/我順便抽查一下/, [['nod', 'shenyan']]],
+      [/^……巡查看到的/, [['emote', 'shenyan', '汗', 1.8]]],
+      [/算了，鍋在哪裡/, [['go', 'jinling', { x: 166, y: 146 }, { face: 'L' }]]],
+    ] },
+    sign: { when: '看的卻是書生的臉色', who: ['mo', 'baizhi'], face: { baizhi: 'L' }, cue: [
+      [0, [['back', 'mo']]],
+      [/在下不是來投宿的/, [['back', 'mo', false], ['face', 'mo', 'L']]],
+      [/青衫書生的肚子叫了一聲/, [['emote', 'mo', '汗', 2], ['droop', 'mo', 1.6]]],
+      [/先喝半碗，別急著吃飯/, [['item', 'baizhi', 'herb', 2], ['seq', ['wait', 0.9], ['go', 'baizhi', ['near', 'player', 14, 6]]]]],
+      [/我只是出來問要不要喝湯的/, [['emote', 'player', '!', 1.4]]],
+      [/得連喝幾副藥才見效/, [['headshake', 'baizhi']]],
+      [/在下會算帳/, [['bow', 'mo']]],
+    ] },
+    market: { when: '夜市遇到的', who: ['xiaoqi', 'aishan', 'hongxiao', 'tiangu'], item: { xiaoqi: 'plate', aishan: 'bundle', hongxiao: 'bundle', tiangu: 'bowl' }, cue: [
+      [/我就是欠你一場雜耍/, [['jump', 'xiaoqi']]],
+      [/牠在啃我們菜園的葉子/, [['emote', 'player', '!', 1.6]]],
+      [/別慌！牠肯啃/, [['jump', 'aishan']]],
+      [/我來看看你們這裡有沒有台子/, [['headshake', 'hongxiao']]],
+      [/我在那邊拋碗/, [['loop', 'xiaoqi', 'juggle']]],
+      [/肚子咕嚕響了一聲/, [['loop', 'xiaoqi', null], ['emote', 'hongxiao', '汗', 1.8]]],
+      [/又從門口走了過去/, [['go', 'tiangu', { x: 296, y: 162 }, { pass: true, face: 'L' }]]],
+      [/她一拐彎，直接站到了門口/, [['seq', ['go', 'tiangu', ['near', 'player', 15, 9]], ['give', 'tiangu', 'player', 'bowl']]]],
+      [/你們的灶房還缺一個煮甜湯的人/, [['jump', 'tiangu']]],
+      [/留下來多耍幾場/, [['jump', 'xiaoqi']]],
+    ] },
+    river: { when: '補網的那個姑娘提著兩簍活魚', who: ['qiushui', 'hailao'], item: { qiushui: 'bundle', hailao: 'wine' }, cue: [
+      [/我就送來了/, [['give', 'qiushui', 'player', 'bundle']]],
+      [/他就跟著我走到這裡了/, [['face', 'qiushui', 'R']]],
+      [/一定是有什麼要緊的東西忘了拿/, [['headshake', 'hailao']]],
+      [/魚會怕/, [['face', 'qiushui', 'R']]],
+      [/明天就叫他們挪/, [['jump', 'hailao']]],
+      [/一天哪賣得完啊/, [['face', 'qiushui', 'L'], ['emote', 'player', '汗', 1.6]]],
+      [/就給老子下酒/, [['item', 'hailao', 'wine', 2.2]]],
+    ] },
+    tomb: { when: '獵戶提著一隻山雞站在後面', who: ['xuan', 'moyu'], item: { xuan: 'talisman', moyu: 'bundle' }, cue: [
+      [/急缺一位.*鎮宅/, [['item', 'xuan', 'talisman', 2]]],
+      [/反過來貼，妖怪才看得懂/, [['emote', 'xuan', '汗', 1.8]]],
+      [/那是天機不可洩露/, [['emote', 'xuan', '汗', 1.4]]],
+      [/這隻山雞給你，換一頓飯/, [['give', 'moyu', 'player', 'bundle']]],
+      [/^……嗯。$/, [['nod', 'moyu']]],
+      [/貧道一張符，啪/, [['item', 'xuan', 'talisman', 2], ['glow', 'xuan', '#ffe080', 1.8]]],
+      [/我只射了一箭，牠就跑了/, [['item', 'moyu', 'arrow', 2.2]]],
+    ] },
+  };
+  const bare = (l) => (Array.isArray(l) && typeof l[1] === 'string' ? l[1] : '');
+  const LIST = Object.values(GROUPS).map((D) => {
+    const s = { scene: 'front', auto: false };
+    s.when = (lines) => {
+      if (!bare(lines[0]).includes(D.when)) return false;
+      const ids = D.who.filter((id) => lines.some((l) => l && l[0] === id)), on = (a) => (a[0] === 'seq' ? a.slice(1).every(on) : a.slice(1, 3).every((x) => typeof x !== 'string' || !D.who.includes(x) || ids.includes(x)));
+      s.start = [...ids.map((id, i) => ['put', id, SPOTS[i]]), ['face', ids, 'L'], ['put', 'player', 'door'], ['go', 'player', 'midL', { face: 'R' }]];
+      s.cue = [
+        [0, ids.filter((id) => D.item && D.item[id]).map((id) => ['item', id, D.item[id], 3.4]), 'with'],
+        ...D.cue.map(([rx, A]) => [rx, A.filter(on), 'with']),
+        [/加入了！$/, [['out', [...ids, 'player'], { to: 'door', gap: 0.4 }]], 'pre'],
+      ];
+      return true;
+    };
+    return s;
+  });
+  // 一月初一早上：阿蓮在灶房後門外看蘿蔔，搬進灶房以後換到大堂，蘇嵐從大門衝進來
+  LIST.push({ first: true, when: /蘿蔔剛搬進灶房，大門口就衝進來/, scene: 'kitchen', start: [['hide', 'qing'], ['put', 'lian', { x: 304, y: 178 }], ['face', 'lian', 'R'], ['kneel', 'lian']], cue: [
+    ['@lian', [['stand', 'lian'], ['face', 'lian', 'player']], 'pre'],
+    [/所以阿蓮想幫忙把蘿蔔搬進去/, [['item', 'lian', 'bundle', 2.4]], 'with'],
+    [/那阿蓮就進去看一下下/, [['go', 'lian', { x: 268, y: 150 }]], 'with'],
+    [/蘿蔔剛搬進灶房，大門口就衝進來/, [['seq', ['scene', 'f1', { player: 'mid', lian: 'midR' }], ['in', 'qing', { x: 112, y: 154 }, { run: true, face: 'R' }]]], 'with'],
+    [/我不是來吃飯的/, [['jump', 'qing']], 'with'],
+    [/也是路過的呀/, [['nod', 'lian']], 'with'],
+    [/自己倒。汗都滴到門檻上了/, [['item', 'qing', 'cup', 2.6]], 'with'],
+    [/好啦，三炷香/, [['emote', 'qing', '汗', 1.6]], 'with'],
+    [/這件事以前是不是發生過啊/, [['emote', 'qing', '?', 1.8]], 'with'],
+    [/已經想好要怎麼煮了/, [['bow', 'lian']], 'with'],
+    [/端菜是順便/, [['jump', 'qing']], 'with'],
+  ] });
+  Play140.S.unshift(...LIST);
+})();
+// ===== [v241duel] 料理比賽更多的表演：照菜的星等做菜和試吃，加上隨機的開場、上菜 =====
+// 用途：1～3 星演家常的手勢和反應，4～6 星演大菜的絕活和反應，其他的不分星等。畫面和播放都用上面的 Duel239，分數還是 Duel.evaluate 算好的
+//  SHOW 做菜（格式和 Duel239.COOK 一樣，多了 star、cats、if、board）、REACT／PRE／DREAM 主審的反應（多了 star）、OPEN 開場、SERVE 上菜
+const Duel241 = {
+  band(r) { return r.tier >= 4 ? 'hi' : 'lo'; },
+  // 從 L 挑一個：這一場演過的不要，前幾場剛看過的也盡量不要。k 是記在存檔裡的分類，n 記幾個；全都演過就回傳 null
+  fresh(L, used, k, n) {
+    const A = L.filter((x) => !used.has(k + x)); if (!A.length) return null;
+    const M = G.duel241 = G.duel241 || {}, old = M[k] = M[k] || [], B = A.filter((x) => !old.includes(x)), x = U.pick(B.length ? B : A);
+    used.add(k + x); old.push(x); if (old.length > n) old.splice(0, old.length - n); return x;
+  },
+  // 這道菜做菜的時候演哪一段：三成照種類原本的做法，其他的先挑照星等的
+  show(q, used) {
+    const T = Duel241.SHOW, b = Duel241.band(q.r), L = Object.keys(T).filter((k) => (!T[k].star || T[k].star === b) && (!T[k].cats || T[k].cats.split(' ').includes(q.way.c)) && (!T[k].if || T[k].if(q)));
+    if (Math.random() < 0.3) return; const k = (Math.random() < 0.65 && Duel241.fresh(L.filter((x) => T[x].star), used, 'cook', 9)) || Duel241.fresh(L, used, 'cook', 9); if (k) Duel241.use(q, k);
+  },
+  use(q, k) { const S = Duel241.SHOW[k], f = (v) => (typeof v === 'function' ? v(q) : v); q.way = Object.assign({}, q.way, { C: S, say: f(S.say), bad: f(S.bad) }); },
+  // 主審的反應：同一個等級裡，照星等的放兩份，比較常看到
+  react(cls, S, q, used) {
+    const T = Duel239.REACT, b = Duel241.band(q.r), L = Object.keys(T).filter((x) => T[x].c === cls && (!T[x].star || T[x].star === b) && (!T[x].if || T[x].if(S, q)));
+    return (Math.random() < 0.6 && Duel241.fresh(L.filter((x) => T[x].star), used, cls, 3)) || Duel241.fresh(L, used, cls, 3) || U.pick(L);
+  },
+  // ---------- 小東西 ----------
+  // 轉了角度的東西：at(u, v) 回傳那一點的顏色（細圖的一點，(0,0) 是轉軸），r 半徑；角度分成 48 格存起來。raw 是畫在評審桌上（不縮小）
+  turn(g, k, x, y, a, r, at, rim, raw) {
+    const R = Duel239, n = ((Math.round(a / Math.PI * 24) % 48) + 48) % 48, d = n * Math.PI / 24, C = Math.cos(d), S = Math.sin(d), im = R.spr(k + n, r * 2, r * 2, (G, c) => { for (let j = 0; j < r * 2; j++) for (let i = 0; i < r * 2; i++) { const X = i - r + 0.5, Y = j - r + 0.5, v = at(X * C + Y * S, Y * C - X * S); if (v) G.put(i, j, c(v)); } G.rim(c(rim)); });
+    if (raw) g.drawImage(im, Math.round(x) - r, Math.round(y) - r); else R.put(g, im, x - r / 2, y - r / 2);
+  },
+  // 菜刀：握把在 (x,y)，刀身往右、刀口朝下
+  knife(g, x, y, a) {
+    Duel241.turn(g, '菜刀', x, y, a, 34, (u, v) => {
+      if (u < 9) return u > -6 && Math.abs(v) < 2.7 ? (v < -1 ? '#d09a60' : v > 1 ? '#5c3418' : Math.abs(u) < 0.8 || Math.abs(u - 5) < 0.8 ? '#f0d080' : '#90582c') : null;
+      if (u > 32 || v < -4 || v > 13 - Math.max(0, u - 28) * 0.9) return null; const s = ((u * 0.8 - v) % 15 + 15) % 15;
+      return v < -2.6 ? '#59616e' : v > 10.6 ? '#ffffff' : v > 8.8 ? '#dfe7ee' : Math.hypot(u - 28, v + 0.4) < 1.5 ? '#3a404a' : s < 3 ? '#e8eef4' : s < 4.6 ? '#ccd5de' : '#a9b4c0';
+    }, '#2a2e38');
+  },
+  // 雕花的小刀
+  graver(g, x, y, a) { Duel241.turn(g, '小刀', x, y, a, 20, (u, v) => (u < 4 ? (u > -8 && Math.abs(v) < 1.9 ? (v < -0.6 ? '#e06c50' : v > 0.8 ? '#7c1c14' : '#b8382c') : null) : u < 6 && Math.abs(v) < 2.6 ? '#f0c850' : u < 18 && v < 1.6 && v > -1.8 + Math.max(0, u - 11) * 0.4 ? (v > 0.4 ? '#ffffff' : v < -0.6 ? '#7c8898' : '#c4d0dc') : null), '#2a2430'); },
+  // 調味罐：n 0 紅 1 藍 2 綠；z 大小；open 沒有塞子
+  jar(g, x, y, a, n = 0, z = 1, raw, open) {
+    const C = [['#7c2014', '#b83c28', '#e06c4c', '#ffbca0'], ['#1c4078', '#3060a4', '#6494d4', '#c4e0f8'], ['#285c34', '#408848', '#74b86c', '#ccf0b8']][n];
+    Duel241.turn(g, '罐' + n + z + (open ? 1 : 0), x, y, a, Math.ceil(17 * z), (u0, v0) => {
+      const u = u0 / z, v = v0 / z, w = v < -9 ? (v > -14 && !open ? 4.4 : 0) : v < -5.5 ? 5.4 : v < 11 ? 10.4 - Math.pow((v - 3) / 8.5, 2) * 2.6 : 0; if (Math.abs(u) > w) return null;
+      if (v < -9) return u < -1 ? '#e8c088' : u > 2 ? '#94602f' : '#c08c50'; if (v < -7.4) return u < 0 ? C[3] : C[2];
+      if (Math.abs(u) < 5.4 && v > -2 && v < 7.6) return (Math.abs(u) < 0.7 && v > -0.6 && v < 6) || (Math.abs(u) < 3 && (Math.abs(v - 1.4) < 0.7 || Math.abs(v - 4.4) < 0.7)) ? '#8c2c20' : u < -4.4 || v < -1 ? '#fffaf0' : '#f0e0c0';
+      const s = u / w; return s < -0.72 ? C[2] : s < -0.4 ? C[3] : s < 0.34 ? C[2] : s < 0.72 ? C[1] : C[0];
+    }, PX.shade(C[0], -0.45), raw);
+  },
+  // 一根大白蘿蔔：葉子在右邊；bare 沒有葉子
+  radish(g, x, y, a, bare, cut = 0) {
+    Duel241.turn(g, '蘿蔔' + (bare ? 1 : 0) + cut, x, y, a, 34, (u, v) => {
+      const k = (u + 21) / 39; if (k < cut) return null; if (k >= 0 && k <= 1) { const w = (1.4 + 8.8 * Math.pow(k, 0.5)) * (k > 0.86 ? Math.sqrt(1 - Math.pow((k - 0.86) / 0.17, 2) * 0.8) : 1); if (Math.abs(v) <= w) { const s = v / w, e = Math.abs(((u + s * s * 2 + 40) % 7.5) - 3) < 0.5 && s > -0.3; if (cut && k - cut < 0.07) return s < -0.5 ? '#ffffff' : '#f0ece0'; return k > 0.9 ? (s < 0 ? '#d8f0a8' : '#a8cc78') : s < -0.45 ? '#ffffff' : e ? '#d4c8b8' : s < 0.3 ? '#fbf7ee' : s < 0.72 ? '#e8dfd0' : '#cbbfae'; } }
+      if (u < -21 && u > -30 && Math.abs(v - (u + 21) * 0.12) < 0.9) return '#d8ccbc';
+      if (!bare && u > 16 && u < 32) { const h = 1.6 + (u - 16) * 0.72, q = v / h; if (Math.abs(q) <= 1) { const f = Math.abs(((q * 2.4 + 6) % 1) - 0.5); if (u > 25 && f > 0.36) return null; return f < 0.1 ? '#c8ec94' : (Math.floor(u) + Math.floor(q * 5) + 20) % 3 ? '#4ca03c' : '#2f7430'; } }
+      return null;
+    }, '#4c4434');
+  },
+  // 一根羽毛：從 (x,y) 往 a 的方向長 l、半寬 w，越往尖端越往 b 彎；p 由根到尖
+  quill(G, x, y, a, l, w, b, p) {
+    for (let i = 0; i <= l; i += 0.5) { const k = i / l, d = a + b * k, C = Math.cos(d), S = Math.sin(d), h = w * Math.pow(Math.sin(Math.min(1, k * 0.86 + 0.14) * Math.PI), 0.62); x += C * 0.5; y += S * 0.5; for (let j = -h; j <= h; j += 0.5) { const e = Math.abs(j) / (h || 1); G.put(x - S * j, y + C * j, p[Math.max(0, Math.min(p.length - 1, Math.floor((k * 0.82 + (e > 0.72 ? 0.2 : e < 0.2 ? -0.1 : 0.02)) * p.length)))]); } }
+  },
+  // 火鳳凰：f 翅膀 0 上 1 平 2 下
+  phoenix(f) {
+    return Duel239.spr('鳳凰' + f, 220, 150, (G, c) => {
+      const Q = Duel241.quill, B = Duel239.ball, p = ['#fffbe0', '#ffe890', '#ffc848', '#ff9a2c', '#f0601c', '#c8301c', '#8c1814'].map(c), q = p.slice(1), X = 110, Y = 74, H = Math.PI / 2;
+      for (const [s, l, w, b] of [[-0.62, 52, 3.4, 0.9], [0.62, 52, 3.4, -0.9], [-0.3, 60, 4, 0.5], [0.3, 60, 4, -0.5], [0, 64, 4.4, 0]]) { Q(G, X + s * 8, Y + 12, H - s * 0.7, l, w, b * 0.6, q); }
+      for (const s of [-1, 1]) for (const [n0, k, w] of [[9, 1, 4.6], [8, 0.66, 4], [6, 0.4, 3.4]]) for (let i = 0; i < n0; i++) { const z = i / (n0 - 1), up = [-1.18, -0.5, 0.28][f] + z * [1.0, 0.98, 0.9][f], a = s > 0 ? up : Math.PI - up; Q(G, X + s * (7 + z * 3), Y - 7 + z * 11, a, (96 - Math.pow(z - 0.22, 2) * 88) * k, w, s * (f === 2 ? -0.2 : 0.3), k < 0.5 ? p : k < 0.8 ? p.slice(0, 6) : q); }
+      B(G, X, Y + 2, 11, 16, [p[4], p[3], p[2], p[1], p[0]], { tex: (x, y) => ((x + Math.floor(y / 3) * 2) % 5 === 0 && y % 3 === 0 ? -0.22 : 0) });
+      for (let i = 0; i <= 26; i++) { const k = i / 26, w = 6.4 - k * 2.6; B(G, X + Math.sin(k * 3.1) * 3.4, Y - 10 - i, w, 3, [p[4], p[3], p[2], p[1], p[0]]); }
+      for (const [a, l] of [[-2.2, 17], [-1.75, 20], [-1.35, 17]]) Q(G, X - 1, Y - 43, a, l, 2, 0.5, [p[1], p[2], p[4], p[5]]);
+      B(G, X, Y - 39, 6.6, 6, [p[3], p[2], p[1], p[0]]); for (let i = 0; i < 6; i++) for (let j = 0; j <= 3 - i * 0.6; j++) { G.put(X + 6 + i, Y - 39 + j + i * 0.3, c('#fff4c0')); G.put(X + 6 + i, Y - 36 + j * 0.3, c('#d88420')); }
+      for (const [a, b, v] of [[1, -41, '#5c1008'], [2, -41, '#5c1008'], [3, -41, '#5c1008'], [2, -40, '#ffffff'], [1, -40, '#2c0804'], [3, -40, '#2c0804'], [4, -42, '#5c1008']]) G.put(X + a, Y + b, c(v)); G.rim(c('#6c100c'));
+    });
+  },
+  // 茶煙化成的白鶴（側面，頭朝右）：f 翅膀 0 上 1 平 2 下
+  crane(f) {
+    return Duel239.spr('白鶴' + f, 132, 96, (G, c) => {
+      const Q = Duel241.quill, B = Duel239.ball, w = ['#ffffff', '#ffffff', '#f0f6fb', '#dce8f2', '#bcd0e0'].map(c), k = ['#ffffff', '#f0f6fb', '#dce8f2', '#8c9cb0', '#343c50', '#20263a'].map(c), wing = (x, y, dim) => { for (const [n0, z, P] of [[8, 1, k], [7, 0.6, w]]) for (let i = 0; i < n0; i++) { const e = i / (n0 - 1), a = [-2.3, -2.75, 2.5][f] + e * [0.92, 0.9, -0.95][f]; Q(G, x - e * 7, y, a, (50 - Math.pow(e - 0.3, 2) * 40) * z * dim, 3.4, f === 2 ? 0.2 : -0.2, P); } };
+      wing(70, 50, 0.86); for (const y of [0, 3]) for (let i = 0; i < 30; i++) { G.put(48 - i, 57 + y + i * 0.12, c('#4c5468')); G.put(48 - i, 58 + y + i * 0.12, c('#2c3244')); }
+      for (let i = 0; i < 5; i++) Q(G, 50, 53 + i * 0.8, Math.PI - 0.25 + i * 0.16, 15, 2.2, 0, k); B(G, 63, 54, 18, 8, [w[4], w[3], w[2], w[0], w[0]], { a: -0.1 });
+      for (let i = 0; i <= 34; i++) { const z = i / 34; B(G, 78 + z * 24, 50 - Math.sin(z * 1.5) * 20 - z * 4, 4 - z * 1.6, 3.4 - z * 1.2, z > 0.35 && z < 0.8 ? [c('#20263a'), c('#343c50'), c('#5c6880')] : [w[4], w[2], w[0]]); }
+      B(G, 104, 26, 4, 3.4, [w[4], w[2], w[0]]); for (let i = -3; i < 3; i++) for (let j = 0; j < 2; j++) G.put(104 + i, 22 + j, c(j ? '#c82c20' : '#f0584c')); for (let i = 0; i < 13; i++) { G.put(108 + i, 26 + i * 0.12, c('#c8b478')); if (i < 8) G.put(108 + i, 27 + i * 0.12, c('#8c7848')); } G.put(105, 25, c('#141824')); G.put(106, 25, c('#141824'));
+      wing(66, 50, 1); G.rim(c('#7c94ac'));
+    });
+  },
+  // 蘿蔔雕的牡丹：f 開到第幾格（0～3）。(x,y) 是花的底下中間
+  PEONY: (f) => Duel239.spr('牡丹' + f, 84, 72, (G, c) => {
+    const o = [0.42, 0.62, 0.84, 1][f], p = ['#d08098', '#eca8b8', '#fbd0d6', '#fff0ee', '#ffffff'].map(c), w = ['#c8b8b4', '#e4d8d2', '#f8f0ea', '#ffffff', '#ffffff'].map(c), g0 = ['#1c4c20', '#2f7430', '#4ca03c', '#88cc60'].map(c), B = Duel239.ball;
+    for (const [a, l] of [[-0.35, 30], [Math.PI + 0.35, 30], [0.25, 24], [Math.PI - 0.25, 24]]) Duel241.quill(G, 42, 58, a, l * (0.6 + o * 0.4), 6, 0.3, [g0[3], g0[2], g0[2], g0[1], g0[0]]);
+    for (const [n, r, s, P, ph] of [[9, 25, 11, w, 0], [8, 18, 10, w, 0.4], [7, 12, 8.4, p, 0.1], [6, 6.4, 6.4, p, 0.6]]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + ph, x = 42 + Math.cos(a) * r * o, y = 36 + Math.sin(a) * r * 0.76 * o - (1 - o) * 6; B(G, x, y, s * (0.62 + o * 0.38), s * 0.78, P, { a: a + Math.PI / 2, k: -0.04 + (Math.sin(a) < 0 ? 0.06 : -0.06), tex: (X, Y) => (Math.hypot(X - x, Y - y) > s * 0.62 ? -0.16 : 0) }); }
+    B(G, 42, 35 - (1 - o) * 6, 4.4, 3.8, ['#c87818', '#f0b030', '#ffe070', '#fff8c0'].map(c)); G.rim(c('#6c4450'));
+  }),
+  peony(g, x, y, f, raw) { const im = Duel241.PEONY(f); if (raw) g.drawImage(im, Math.round(x) - 42, Math.round(y) - 62); else Duel239.put(g, im, x - 21, y - 31); },
+  // 音符：c 顏色。raw 是畫在評審桌上
+  note(g, x, y, c, raw) { const im = Duel239.spr('音符' + c, 18, 20, (G, k) => { const p = [PX.shade(c, -0.25), c, PX.shade(c, 0.45)].map(k); for (let j = 1; j < 15; j++) { G.put(10, j, p[1]); G.put(11, j, p[0]); } for (let i = 0; i < 6; i++) for (let j = 0; j < 4 - i * 0.3; j++) G.put(11 + i * 0.8, 1 + i * 0.9 + j, p[j ? 1 : 2]); Duel239.ball(G, 7.5, 15, 4.6, 3.2, p, { a: -0.4 }); G.rim(k(PX.shade(c, -0.7))); }); if (raw) g.drawImage(im, Math.round(x) - 9, Math.round(y) - 10); else Duel239.put(g, im, x - 4.5, y - 5); },
+  // 一閃一閃的十字光
+  gleam(g, x, y, s, c = '#fff8c8') { const R = Duel239, w = R.hi ? 0.5 : 1; if (s <= 0) return; for (let i = -s; i <= s; i += w) { const h = Math.max(w, (1 - Math.abs(i) / s) * s * 0.34); R.rr(g, x + i, y - h / 2, w, h, c); R.rr(g, x - h / 2, y + i, h, w, c); } R.rr(g, x - 1, y - 1, 2, 2, '#ffffff'); },
+  // 灶上本來的那一鍋（照菜的種類）：up 往上抬幾點，n 鍋裡剩幾塊
+  pan(g, q, up = 0, n = 20) {
+    const R = Duel239, k = q.way.c, t = q.t, L = R.bitsOf(q.r);
+    if (k === '炒菜') R.wok(g, up, 1, q, n);
+    else if (k === '燒烤') { R.grate(g, t); if (q.way.stick) for (let i = 0; i < 4; i++) R.stick(g, q.rid, 51 + i * 8, 22.5 - up, 1); else { const y = R.MEAT[q.rid] === 'strip' ? 13 : 26; for (const x of [43, 82]) { R.rr(g, x, y, 1.5, 46 - y, '#5c616c'); R.rr(g, x, y, 0.5, 46 - y, '#c8ccd4'); R.rr(g, x - 0.5, y - 1, 2.5, 2, '#8c929c'); } R.roast(g, q.rid, 63, 27 - up, t * 1.1); } }
+    else if (k === '蒸燉') { R.wok(g, -3); for (let i = 0; i < 3; i++) R.tier(g, 49, 39.5 - i * 5.6 - up * (i + 1) * 0.3, i === 2); for (let i = 0; i < 6; i++) R.bit(g, L[i % L.length], 53 + i * 4.2, 28.5 - up * 0.9 - (i % 2), i); R.mist(g, 63, 24 - up, t, 2, 8); }
+    else if (k === '甜品') { R.syrup(g, t); R.mist(g, 63, 36, t, 2, 3, '#fff0c8'); }
+    else if (k === '點心') { R.board(g); for (let i = 0; i < 4; i++) R.snack(g, q.rid, q.way.own ? q.fc : '#f8ecd0', 51 + i * 8, 43 - Math.max(0, up - (i % 2))); }
+    else if (k === '茶酒') { R.board(g); R.cup(g, 64, 46 - up, Duel241.tea(q), 1); if (!up) R.mist(g, 64, 34, t, 2, 3); }
+    else { R.pot(g, k === '飯麵' ? '#cfe8ee' : q.fc, -up); if (k === '悶') { R.heap(g, q.r, 63, 36 - up, 10, 18, 6); R.pot(g, q.fc, -up, t, 1); } R.mist(g, 63, 31 - up, t, 3, 6); }
+  },
+  tea(q) { return q.r.tags.includes('醇') ? '#f4ecd0' : '#e8b45c'; },
+  // 東西要落到多高：那一鍋的上緣
+  rim(q) { return { 炒菜: 35, 燒烤: 28, 蒸燉: 27, 甜品: 38, 點心: 38, 茶酒: 37 }[q.way.c] || 34; },
+  // ---------- 做菜 ----------
+  // 座標跟 Duel239.COOK 一樣：人在 x 17、腳底 65，灶 45～82。hi 是特寫從動作的哪裡開始拍；b 是手藝不足出糗過了幾秒（沒有就是 -1）
+  SHOW: {
+    // ----- 1～3 星：家常的手勢 -----
+    chop: {
+      star: 'lo', cats: '炒菜 飯麵 湯羹 蒸燉 燒烤 悶', board: 1, hi: 3.1, say: '菜刀剁得像下雨，蘿蔔片排著隊跳進碗裡！', bad: '刀剁得太快，蘿蔔整根彈起來，打中自己的額頭。',
+      ev: (q) => [...Array.from({ length: q.bad ? 7 : 12 }, (_, i) => [0.1 + i * 0.3, 's', 'st_woodfish', 0.4]), ...(q.bad ? [[2.4, 's', 'fly_up', 0.6], [2.68, 's', 'st_woodfish', 1]] : [[3.75, 's', 'fly_up', 0.6], [4.22, 's', 'in_spar', 0.7], [4.22, 'f', () => Forge217.spark(q, 14, 48, 38)]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, k = R.sg(u, 0.1, 3.7), cut = Math.floor(k * 8) / 10, ch = Math.abs(Math.sin(u * 16)), end = u > 3.75 && !q.bad, X = 50 - cut * 19.5;
+        R.stove(g, q); R.board(g); if (b < 0 && cut < 0.8) D.radish(g, X + 11, 40.5, 0, 0, cut);
+        R.cup(g, 80, 47, '#f4ecdc', 1); for (let i = 0, n = Math.floor(k * 13); i < n; i++) R.bit(g, i % 3 ? 'radish' : 'scallion', 80 + (BG43.hash(i, 1, 4) - 0.5) * 10 * (1 - i / 18), 37.5 - i * 0.55, i);
+        if (b < 0 && !end) for (let i = 0; i < 6; i++) { const z = (u * 1.5 + i / 6) % 1; R.bit(g, i % 3 ? 'radish' : 'scallion', 52 + z * 28, 37 - Math.sin(z * Math.PI) * 19 - z * 1, Math.floor(z * 8 + i)); }
+        if (b >= 0) {
+          const v = R.sg(b, 0, 0.32), w = R.sg(b, 0.32, 0.95), hx = 60 + (29 - 60) * v, hy = 38 - Math.sin(v * Math.PI) * 24 - v * 4;
+          R.me(g, q, { l: v < 1 ? [1, 10] : [1, 9], r: v < 1 ? [11, 10] : [10, 8], eye: v < 1 ? 'wide' : 'x', m: v < 1 ? 'idle' : 'wind', held: v < 1 ? (cell, x, y, AX, AY) => D.knife(g, AX + x * 2 + 1, AY + y * 2 + 1, 0.2) : null });
+          if (v < 1) D.radish(g, hx, hy, v * 9, 0, 0); else if (w < 1) D.radish(g, 29 - w * 20, 32 - Math.sin(w * Math.PI) * 14 + w * 30, 9 + w * 5, 0, 0); else D.radish(g, 11, 62, 3.4, 0, 0);
+          if (v === 1) { R.disc(g, 30, 34.5, 2.2, '#f0605c'); R.disc(g, 29.5, 34, 1, '#ffb0a8'); R.stars(g, 29, 28, q.t); } return;
+        }
+        if (!end) { R.me(g, q, { l: [2, 12], r: [12, 8 - ch * 2], eye: u > 2.4 ? 'happy' : '', y: 65 - (ch > 0.7 ? 1 : 0), held: (cell, x, y, AX, AY) => D.knife(g, 43, 40 - ch * 5, -0.22 - ch * 0.34) }); return; }
+        // 刀往上一拋，轉兩圈，接住以後往案板上一剁
+        const v = R.sg(u, 3.75, 4.12), z = R.sg(u, 4.12, 4.22);
+        R.me(g, q, z < 1 ? { l: [1, 9], r: [12, 8], eye: 'wide' } : { m: 'act', l: [0, 9], r: [12, 10], eye: 'happy', mouth: '#7a2a24' });
+        if (v < 1) D.knife(g, 43 + Math.sin(v * Math.PI) * 3, 42 - Math.sin(v * Math.PI) * 26, -v * Math.PI * 4); else { D.knife(g, 45, 30 + z * 8, 0.35 + z * 0.35); if (z === 1) D.gleam(g, 56, 40, 5 * (1 - R.sg(u, 4.25, 4.75)) + 1.5); }
+      },
+    },
+    bellow: {
+      star: 'lo', cats: '炒菜 飯麵 湯羹 蒸燉 燒烤 悶', hi: 3.05, say: '腮幫子一鼓，灶裡的火「轟」的一聲竄上來！', bad: '一口氣吹得太猛，灶裡的灰全撲到自己臉上。',
+      ev: (q) => [...[0.45, 1.35, 2.25].filter((t) => !q.bad || t < 2).map((t) => [t, 's', 'in_huff', 0.6]), ...(q.bad ? [[2.35, 's', 'in_huff', 1], [2.38, 'f', () => Forge217.smoke(q, 26, 42, 48, '#5a5450')], [3.0, 's', 'st_sniff', 0.8]] : [[3.1, 's', 'st_sniff', 0.9], [3.5, 's', 'in_huff', 1], [3.56, 's', 'ex_fire', 1], [3.6, 'f', () => Forge217.spark(q, 28, 63, 40)]])],
+      draw(g, q, u, b) {
+        const R = Duel239, c = u % 0.9, big = q.bad ? 0 : R.hop(u, 3.5, 5.2), last = !q.bad && u > 3.0, blow = last ? u > 3.5 && u < 4.35 : c > 0.42 && c < 0.85, up = last ? R.sg(u, 3.05, 3.4) * (1 - R.sg(u, 3.46, 3.52)) : c < 0.4 ? R.hop(c, 0, 0.42) : 0;
+        if (big > 0.05) { R.burn(g, 63, 48, 23, big * 45, q.t); for (const s of [-1, 1]) R.burn(g, 63 + s * 17, 48, 6, big * 26, q.t + s); }
+        R.stove(g, q); Duel241.pan(g, q, big * 5 + (big ? Math.sin(q.t * 30) * 0.6 : 0), 20); if (blow) R.burn(g, 63, 68, 13, 17, q.t * 1.4);
+        if (b >= 0) { const f = b < 0.25; R.me(g, q, { l: f ? [6, 11] : [0, 9], r: f ? [9, 11] : [11, 9], eye: 'wide', tint: b > 0.12 ? ['#4a4440', 0.72] : null, y: 65 - (b < 0.4 ? 2 : 0), over: b > 0.6 ? (cell) => { cell(5, 9, '#ffffff', 2, 1); } : null }); if (b < 1.4) R.mist(g, 40, 46, q.t * 1.6, 5, 9, '#8c8480'); if (b > 0.3) R.mist(g, 29, 27, q.t, 3, 3, '#8c8480'); return; }
+        // 竹子做的吹火筒：從嘴邊斜斜伸到灶口
+        const tube = (X, Y) => { const x0 = X + 15, y0 = Y + 19, x1 = X + 34, y1 = Y + 31; for (const [o, k] of [[-1.5, '#d8e88c'], [-0.5, '#a8c850'], [0.5, '#7ca038'], [1.5, '#54742c']]) R.thin(g, x0 - o * 0.4, y0 + o, x1 - o * 0.4, y1 + o, k, 1); for (const z of [0.3, 0.66]) { const x = x0 + (x1 - x0) * z, y = y0 + (y1 - y0) * z; R.thin(g, x + 1, y - 2, x - 1, y + 2, '#3c5420', 1); } if (blow) for (let i = 0; i < 7; i++) { const k = (q.t * 3 + i / 7) % 1; R.rr(g, x1 + k * 11, y1 + k * 7 + (i % 3 - 1) * k * 3, 2.5, 0.5, '#ffffff'); } };
+        if (last && u > 4.35) { R.me(g, q, { l: [0, 8], r: [11, 8], eye: 'happy', mouth: '#7a2a24', y: 65 - R.hop(u, 4.35, 4.7) * 5 }); return; }
+        R.me(g, q, { m: blow ? 'act' : up > 0.3 ? 'wind' : 'idle', l: [7, 11], r: [9, 12], eye: blow ? 'shut' : up > 0.5 ? 'wide' : '', y: 65 - up * (last ? 3 : 1), blush: blow ? 1 : 0, over: (cell, X, Y) => { tube(X + (blow ? 2 : 0), Y + (blow ? 0 : 0)); const r = blow ? 1.2 : 1 + up * (last ? 1.9 : 1.1); if (up > 0.2 || blow) for (const x of [6.5, 17.5]) { R.disc(g, X + x, Y + 19.5, r + 0.6, '#c87860'); R.disc(g, X + x, Y + 19.5, r, '#f8b8a0'); R.disc(g, X + x - 0.6, Y + 18.8, r * 0.4, '#ffe4d8'); } } });
+      },
+    },
+    salt: {
+      star: 'lo', cats: '炒菜 飯麵 湯羹 蒸燉 燒烤 悶 點心 甜品', hi: 3.05, say: (q) => `一撮${/點心|甜品/.test(q.way.c) ? '糖粉' : '鹽'}從頭頂撒下去，在半空中畫了一個圈！`, bad: (q) => `罐子的塞子掉了，整罐${/點心|甜品/.test(q.way.c) ? '糖' : '鹽'}都倒了進去。`,
+      ev: (q) => [...[0.4, 1.3, 2.2].filter((t) => !q.bad || t < 2).map((t) => [t, 's', 'st_leaf', 0.6]), ...(q.bad ? [[2.35, 's', 'prop_wood', 0.8], [2.4, 's', 'ex_sandfall', 0.8]] : [[3.1, 's', 'prop_cloth', 0.8], [3.5, 's', 'st_spark', 0.8], [4.45, 's', 'appear', 0.6]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, y1 = D.rim(q), last = !q.bad && u > 3.05, w = R.hi ? 0.5 : 1; R.stove(g, q); D.pan(g, q);
+        const grain = (x, y, i) => { R.rr(g, x, y, w * 2, w * 2, i % 4 ? '#ffffff' : '#ffe8a0'); if (i % 5 === 0) { R.rr(g, x - w, y + w * 0.5, w * 4, w, '#ffffff'); R.rr(g, x + w * 0.5, y - w, w, w * 4, '#ffffff'); } };
+        if (b >= 0) {   // 罐子倒過來，停不下來
+          const z = R.sg(b, 0, 0.2), n = R.sg(b, 0.15, 1.6); for (let i = 0; i < 70 * z && b < 1.7; i++) { const k = (q.t * 2.2 + i * 0.137) % 1; R.rr(g, 57 + (BG43.hash(i, 2, 3) - 0.5) * 4, 24 + k * k * (y1 - 24), w * 2, w * 3, i % 3 ? '#ffffff' : '#e4e8f0'); }
+          for (let i = -15; i <= 15; i += w) { const h = (1 - (i / 15.5) ** 2) * 11 * n; if (h > 0.4) { const e = y1 + 3 + Math.sqrt(1 - (i / 15.5) ** 2) * 3; R.rr(g, 61 + i, y1 + 3 - h, w, e - y1 - 3 + h, i < -4 ? '#ffffff' : i < 5 ? '#f4f6fa' : '#dde3ec'); R.rr(g, 61 + i, y1 + 3 - h, w, 0.5, '#c0c8d6'); R.rr(g, 61 + i, e - 0.5, w, 0.5, '#aab4c4'); if ((Math.round(i * 2) * 7 + 90) % 11 === 0) R.rr(g, 61 + i, y1 + 4 - h * 0.5, 1, 0.5, '#c8d0dc'); } }
+          D.jar(g, 58, 22, Math.PI * z, 1, 1, 0, 1); R.me(g, q, { m: 'act', r: [13, 8], l: b > 0.5 ? [0, 8] : [2, 11], eye: 'wide', mouth: b > 0.4 ? '#7a2a24' : null }); if (b > 0.2 && b < 0.8) R.rr(g, 66 + b * 12, 30 + b * b * 40, 2, 2, '#c08c50'); return;
+        }
+        if (!last) { const c = u % 0.9, go = c > 0.35; if (go) for (let i = 0; i < 16; i++) { const k = (c - 0.35) * 2.2 - i * 0.03; if (k > 0 && k < 1) grain(44 + k * 16 + Math.sin(i * 2.4) * 5 * k, 27 - Math.sin(k * 2.4) * 5 + k * k * (y1 - 22), i); } R.me(g, q, { m: go ? 'act' : 'idle', r: go ? [12, 7] : [4, 11], l: [1, 11], held: null, over: (cell, X, Y) => D.jar(g, X + 3 + (go ? 1 : 0), Y + 22, 0, 1, 0.7, 0, 1) }); return; }
+        // 轉一圈，手舉到最高，鹽從手裡繞成一個圈，再整圈落下去
+        const s = R.sg(u, 3.05, 3.4), k = R.sg(u, 3.4, 4.0), f = R.sg(u, 4.1, 4.5), ring = 24 + f * f * (y1 - 24);
+        R.me(g, q, s < 1 ? { flip: Math.floor(s * 4) % 2 === 1, back: s > 0.25 && s < 0.6, l: [0, 9], r: [11, 9] } : { m: 'act', r: [12, 7], l: [1, 12], eye: f < 1 ? 'shut' : 'happy', y: 65 - R.hop(u, 4.5, 4.8) * 3 });
+        if (k > 0 && f < 1) { for (let i = 0; i < 150 * k; i++) { const a = i / 150 * Math.PI * 2 + u * 3, d = 13.5 + Math.sin(i * 7) * 1.3, x = 63 + Math.cos(a) * d, y = ring + Math.sin(a) * d * 0.32 + Math.cos(i * 5) * 0.9; grain(x, y, i); } for (let i = 0; i < 10; i++) { const a = i * 0.63 + u * 3; if (k > i / 10) D.gleam(g, 63 + Math.cos(a) * 14, ring + Math.sin(a) * 4.5, 1.5 + Math.abs(Math.sin(u * 9 + i * 2)) * 1.6); } for (let i = 0; i < 12 && k < 1; i++) { const z = (q.t * 3 + i / 12) % 1; grain(43 + z * 6, 28 - z * 7 + z * z * 5, i); } }
+        if (f >= 1) { const z = R.sg(u, 4.5, 4.98); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; D.gleam(g, 63 + Math.cos(a) * (15 + z * 8), y1 - 3 + Math.sin(a) * 5 - z * 9, 2.4 * (1 - z)); } }
+      },
+    },
+    juggle: {
+      star: 'lo', hi: 3.0, say: '三個調味罐輪流拋上去，最後一個疊一個，全站在頭上！', bad: '三個罐子只接住兩個，第三個砸在頭上。',
+      ev: (q) => [...[0.1, 0.55, 1.0, 1.45, 1.9, 2.35, 2.8].filter((t) => !q.bad || t < 2.2).map((t) => [t, 's', 'prop_cup', 0.4]), ...(q.bad ? [[2.62, 's', 'st_woodfish', 1], [2.66, 'f', () => Duel239.bits(q, 16, 29, 30, ['#e06c4c', '#ffffff', '#ffbca0'], 34)]] : [[3.4, 's', 'prop_cup', 0.7], [3.66, 's', 'prop_cup', 0.8], [3.92, 's', 'prop_cup', 0.9], [4.0, 's', 'st_spark', 0.7]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, y1 = D.rim(q), P = [['#c8402c', '#ffb090'], ['#ffffff', '#c4e0f8'], ['#6ab04a', '#ccf0b8']]; R.stove(g, q); D.pan(g, q);
+        const Z = 0.72, fly = (i, t) => { const p = ((t * 0.75 + i / 3) % 1 + 1) % 1; return p < 0.72 ? [42 - p / 0.72 * 26, 42 - Math.sin(p / 0.72 * Math.PI) * 21, p] : [16 + (p - 0.72) / 0.28 * 26, 45 + Math.sin((p - 0.72) / 0.28 * Math.PI) * 2, p]; };
+        const dust = (i, p) => { if (p > 0.3) return; for (let n = 0; n < 9; n++) { const k = p / 0.3, h = BG43.hash(n, i, 6); R.rr(g, 48 + h * 24 * (0.4 + k), 24 + k * k * (y1 - 22) + h * 5, 1, 1, P[i][n % 2]); } };
+        if (b >= 0) {
+          const v = R.sg(b, 0, 0.26), w = R.sg(b, 0.26, 0.9); R.me(g, q, { l: [0, 9], r: [12, 9], eye: v < 1 ? 'wide' : 'x', m: v < 1 ? 'idle' : 'wind', over: (cell, X, Y) => { D.jar(g, X, Y + 13, 0, 1, Z); D.jar(g, X + 25, Y + 13, 0, 2, Z); } });
+          if (v < 1) D.jar(g, 29, 6 + v * v * 20, v * 3, 0, Z); else if (w < 1) { D.jar(g, 29 - w * 17, 26 - Math.sin(w * Math.PI) * 13 + w * 34, 3 + w * 8, 0, Z); } else D.jar(g, 12, 61, 1.6, 0, Z);
+          if (v === 1) { R.disc(g, 29, 34, 2.4, '#f0605c'); R.stars(g, 29, 28, q.t); } return;
+        }
+        if (u < 3.1) { const L = [0, 1, 2].map((i) => fly(i, u)); R.me(g, q, { l: [0, 9 + Math.round(Math.sin(u * 14))], r: [12, 9 - Math.round(Math.sin(u * 14))], eye: '' }); L.forEach(([x, y, p], i) => { dust(i, p); D.jar(g, x, y, p < 0.72 ? p * 8.7 : 0, i, Z); }); return; }
+        // 三個一起拋得高高的，一個一個落在頭上疊起來
+        const T = [3.4, 3.66, 3.92], n = T.filter((t) => u >= t).length, wob = u > 4 ? Math.sin(u * 9) * 0.8 * (1 - R.sg(u, 4, 4.8)) : 0, sq = T.some((t) => u >= t && u < t + 0.09) ? 1 : 0;
+        R.me(g, q, { l: n < 3 ? [0, 9] : [0, 8], r: n < 3 ? [11, 9] : [11, 8], eye: n < 3 ? 'wide' : 'happy', y: 65 + sq, over: (cell, X, Y) => { T.forEach((t, i) => { if (u >= t) D.jar(g, X + 12 + wob * (i + 1) * 0.7, Y - 0.6 - i * 7.6 + sq, 0, i, Z); else { const k = R.sg(u, 3.1, t); D.jar(g, X + 12 + (1 - k) * (i - 1) * 13, Y - 1 - i * 7.6 - Math.sin(k * Math.PI) * 9, k * 6.3, i, Z); } }); } });
+        if (n === 3) for (let i = 0; i < 5; i++) { const k = R.sg(u, 3.95 + i * 0.05, 4.5 + i * 0.05), a = -0.5 - i * 0.55; if (k > 0 && k < 1) D.gleam(g, 29 + Math.cos(a) * (13 + k * 10), 22 + Math.sin(a) * (10 + k * 8), 2.6 * (1 - k)); }
+      },
+    },
+    hum: {
+      star: 'lo', hi: 3.1, say: '筷子敲著鍋邊打拍子，一邊唱一邊做，連菜都跟著跳！', bad: '唱得太起勁，一筷子敲在自己的手指頭上。',
+      ev: (q) => [...Array.from({ length: q.bad ? 5 : 10 }, (_, i) => [0.1 + i * 0.45, 's', i % 2 ? 'prop_cup' : 'prop_wood', 0.6]), ...(q.bad ? [[2.38, 's', 'st_woodfish', 1]] : [[3.7, 's', 'st_joy', 0.5]])],
+      draw(g, q, u, b) {
+        const R = Duel239, L = R.bitsOf(q.r), bt = (u - 0.1) / 0.45, n = Math.floor(bt), f = bt - n, hit = Math.max(0, 1 - Math.abs(f < 0.5 ? f : 1 - f) * 5), sw = n % 2 ? 1 : -1, y1 = Duel241.rim(q), big = q.bad ? 0 : R.sg(u, 3.1, 3.5); R.stove(g, q); Duel241.pan(g, q, hit * 1.6, 18);
+        // 菜排成一排，照拍子高高低低地跳
+        const up = b >= 0 ? 0 : 0.35 + 0.65 * big, tea = q.way.c === '茶酒'; if (up) for (let i = 0; i < 9; i++) { const h = Math.abs(Math.sin(bt * Math.PI * 0.5 + i * 0.7)) * 14 * up, x = 47 + i * 4; if (tea) { R.disc(g, x, y1 - 2 - h, 1.4, '#c89440'); R.disc(g, x - 0.4, y1 - 2.4 - h, 0.6, '#ffe8b0'); } else R.bit(g, L[i % L.length], x, y1 - 2 - h, Math.floor(bt * 2 + i)); }
+        const C = ['#ff8a70', '#ffd848', '#7cd070', '#70b8f0', '#d890f0']; if (b < 0) for (let i = 0; i < 5; i++) { const k = (u * 0.45 + i / 5) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2); Duel241.note(g, 40 + i * 10 + Math.sin(k * 7 + i) * 4, 32 - k * 18, C[i]); g.globalAlpha = 1; }
+        const stick = (cell, x, y, X, Y, d) => { const a = X + x * 2 + 1, c = Y + y * 2 + 1; R.thin(g, a, c + 0.5, a + d * 11, c - 5 + hit * 6, '#4c2210', 1); R.thin(g, a, c, a + d * 11, c - 5.5 + hit * 6, '#d07c44', 1); };
+        if (b >= 0) { const j = b < 1.2 ? Math.abs(Math.sin(b * 12)) * 5 : 0; R.me(g, q, { y: 65 - j, l: [7, 9], r: [9, 8 + Math.floor(q.t * 8) % 2], eye: b < 0.35 ? 'wide' : 'tear', mouth: '#7a2a24', over: (cell, X, Y) => { const z = 1.6 + R.sg(b, 0.1, 0.6) * 2.2; R.disc(g, X + 20, Y + 18, z + 0.5, '#a02820'); R.disc(g, X + 20, Y + 18, z, '#f05848'); R.disc(g, X + 19, Y + 17, z * 0.4, '#ffc0b0'); if (b < 0.4) Duel241.gleam(g, X + 22, Y + 15, 5 * (1 - b * 2)); } }); return; }
+        const spin = u > 3.55 && u < 3.95; R.me(g, q, { x: 17 + sw * (1 - f) * 1.4, y: 65 - Math.sin(f * Math.PI) * (big ? 4 : 1.5), flip: spin && Math.floor(u * 12) % 2 === 1, l: n % 2 ? [1, 9] : [2, 11], r: n % 2 ? [12, 9] : [12, 8], eye: 'happy', mouth: f < 0.5 ? '#7a2a24' : null, held: (cell, x, y, X, Y) => stick(cell, x, y, X, Y, 1) });
+      },
+    },
+    // ----- 4～6 星：大菜的絕活 -----
+    phoenix: {
+      star: 'hi', cats: '炒菜 飯麵 燒烤 悶', hi: 2.95, say: '火從鍋邊張開翅膀，變成了一隻鳳凰！', bad: '火鳳凰才剛張開翅膀，就把自己的眉毛燒掉了。',
+      ev: (q) => [[0.05, 's', 'inn_fry'], [1.2, 's', 'ex_fire', 0.4], [2.1, 's', 'ex_fire', 0.5], ...(q.bad ? [[2.35, 's', 'ex_fire', 0.8], [2.75, 's', 'in_huff', 0.8], [2.7, 'f', () => Forge217.smoke(q, 14, 29, 34, '#3a3634')]] : [[3.05, 's', 'ex_fire', 1], [3.25, 's', 'st_skyrip', 0.5], [3.1, 'f', () => Forge217.spark(q, 26, 63, 38)], [4.6, 'f', () => Forge217.spark(q, 30, 63, 24)]])],
+      draw(g, q, u, b) {
+        const R = Duel239, a = q.bad ? R.sg(b, 0, 0.3) * (1 - R.sg(b, 0.4, 0.55)) : R.eo(R.sg(u, 3.0, 3.55)), z = q.bad ? 0 : R.sg(u, 4.55, 4.95), toss = a > 0.05 ? 0 : Math.max(0, Math.sin((u % 0.85) / 0.85 * Math.PI)) * 5, S = q.bad ? 0.45 * a : (0.32 + 0.56 * a) * (1 - z * 0.7);
+        const heat = q.bad ? 14 : 10 + R.sg(u, 0.5, 3) * 22; if (a > 0.05 && a * (1 - z) > 0.05) {
+          const f = [0, 1, 2, 1][Math.floor(q.t * 7) % 4], im = Duel241.phoenix(f), y = 42 - a * (q.bad ? 16 : 11) + z * 12 + Math.sin(q.t * 5) * 1.2; BGX.glow(g, 63, y, 46 * S, '#ff9030', 0.55);
+          g.save(); try { g.globalAlpha = 1 - z * 0.8; const s = (R.hi ? 0.5 : 1), w = (R.hi ? im : R.half(im)); g.translate(Math.round(63 / s) * s, Math.round(y / s) * s); g.scale(S, S); g.drawImage(w, -55, -37, 110, 75); } finally { g.restore(); }
+          for (let i = 0; i < 26; i++) { const k = (q.t * 1.2 + i / 26) % 1, h = BG43.hash(i, 3, 8); R.rr(g, 63 + (h - 0.5) * 104 * S + Math.sin(k * 6 + i) * 3, y + 14 - k * 40, k < 0.5 ? 1 : 0.5, k < 0.5 ? 1.5 : 1, i % 3 ? '#ffd060' : '#ff7a28'); }
+        } else R.burn(g, 63, 47, 18, toss * 3 + (u > 2 ? 6 : 0), q.t);
+        R.stove(g, q); Duel241.pan(g, q, toss + a * 3 * (1 - z), 20); for (const s of [-1, 1]) R.burn(g, 63 + s * 15, 48, 5, heat * 0.5 * (1 - z), q.t + s);
+        if (b >= 0) { const o = b > 0.4; R.me(g, q, { l: [0, 9], r: [11, 9], eye: b < 0.9 ? 'wide' : 'shut', tint: o ? ['#3a2c28', 0.38] : null, m: o ? 'wind' : 'idle', over: o ? (cell, X, Y) => { for (const x of [7, 15]) { R.mist(g, X + x, Y + 14, q.t + x, 2, 1, '#6a6260'); } } : null }); return; }
+        R.me(g, q, a > 0.05 ? { l: [0, 8], r: [12, 8], eye: a < 0.8 ? 'wide' : z > 0.3 ? 'happy' : 'star', mouth: a > 0.5 ? '#7a2a24' : null, y: 65 - R.hop(u, 3.0, 3.5) * 4 } : { m: toss > 1 ? 'act' : 'idle', r: [12, 10 - (toss > 1 ? 1 : 0)], l: [2, 12] });
+      },
+    },
+    slash: {
+      star: 'hi', cats: '炒菜 飯麵 湯羹 燒烤 蒸燉 悶', board: 1, hi: 2.75, say: '食材拋到半空中，刀光閃了十幾下，落下來開成一朵花！', bad: '刀光閃了十幾下，落下來還是一整根。',
+      ev: (q) => [[0.2, 's', 'prop_blade', 0.6], [1.0, 's', 'prop_blade', 0.5], [1.8, 's', 'prop_blade', 0.6], ...(q.bad ? [[2.3, 's', 'x_whistle', 0.4], [2.5, 's', 'prop_blade', 0.9], [2.65, 's', 'prop_blade', 0.9], [3.02, 's', 'st_woodfish', 1]] : [[2.7, 's', 'fly_up', 0.8], ...[3.02, 3.14, 3.26, 3.38].map((t) => [t, 's', 'prop_blade', 0.9]), [3.72, 's', 'in_spar', 0.8], [4.02, 's', 'inn_plate', 0.7], [4.05, 's', 'st_spark', 0.6]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, L = R.bitsOf(q.r), T = q.bad ? { a: 0, b: 0.12, c: 0.5, v: b } : { a: 2.7, b: 3.0, c: 3.5, v: u }, go = T.v >= T.a && (q.bad ? b >= 0 : 1), ox = 62, oy = 26;
+        R.stove(g, q); R.board(g); if (!q.bad) { R.rr(g, 48, 43.5, 30, 2, '#c8c4bc'); R.rr(g, 46, 42.5, 34, 1.5, '#ffffff'); R.rr(g, 50, 44, 26, 0.5, '#8c8a94'); }
+        const thing = (x, y, a) => D.radish(g, x, y, a, 0, 0);
+        const cuts = (k) => { for (let i = 0; i < 11; i++) { const z = (k - i / 13) * 7; if (z <= 0 || z >= 1.6) continue; const a = i * 2.4 + 0.4, C = Math.cos(a), S = Math.sin(a) * 0.8, l = 27 * Math.min(1, z * 2), m = Math.max(0.5, 2 * (1 - z / 1.6)); R.thin(g, ox - C * l, oy - S * l + 0.5, ox + C * l, oy + S * l + 0.5, '#7cc4f0', m + 0.5); R.thin(g, ox - C * l, oy - S * l, ox + C * l, oy + S * l, '#ffffff', m); } };
+        if (!go) { const w = u * 6, h = Math.sin(((u % 0.9) / 0.9) * Math.PI); R.me(g, q, { l: [0, 10 - h], r: [12, 9], held: (cell, x, y, X, Y) => D.knife(g, X + x * 2 + 1, Y + y * 2 + 1, -w) }); thing(16 + h * 2, 40 - h * 20, u * 5); return; }
+        const j = R.hop(T.v, T.b, T.c), k = R.sg(T.v, T.b, T.c), fl = k > 0 && k < 1; if (fl) { g.globalAlpha = 0.28; R.rr(g, 0, -20, 130, 90, '#0c1428'); g.globalAlpha = 1; }
+        if (q.bad) {
+          const f = R.sg(b, 0.5, 0.68), w = R.sg(b, 0.68, 1.3); R.me(g, q, f < 1 ? { x: 17, y: 65 - j * 11, r: fl ? [12, 8 + Math.floor(b * 24) % 4] : [11, 11], l: [0, 9], eye: 'shut', held: (cell, x, y, X, Y) => D.knife(g, X + x * 2 + 1, Y + y * 2 + 1, fl ? Math.sin(b * 34) * 1.3 : 0.6) } : { l: [1, 9], r: [10, 8], eye: 'x', m: 'wind' });
+          if (f < 1) thing(ox - f * 33, oy + f * f * 12 - Math.sin(f * Math.PI) * 6, 0.3 + f * 3); else if (w < 1) thing(29 - w * 18, 30 - Math.sin(w * Math.PI) * 13 + w * 32, 3.3 + w * 6); else thing(12, 62, 3.3); if (fl) cuts(k); if (f === 1) { R.disc(g, 29, 34.5, 2.2, '#f0605c'); R.stars(g, 29, 28, q.t); } return;
+        }
+        // 拋上去、人跟著跳起來、一陣刀光；落地以後過一會兒才散開
+        const up = R.sg(u, 2.7, 3.0), hang = u < 3.72, w = R.sg(u, 3.72, 4.04); R.me(g, q, u < 3.0 ? { l: [0, 8], r: [12, 9], eye: 'wide', held: (cell, x, y, X, Y) => D.knife(g, X + x * 2 + 1, Y + y * 2 + 1, -0.8) } : fl ? { x: 17 + k * 6, y: 65 - j * 13, m: 'act', l: [0, 10], r: [12, 8 + Math.floor(u * 24) % 4], eye: 'shut', held: (cell, x, y, X, Y) => D.knife(g, X + x * 2 + 1, Y + y * 2 + 1, Math.sin(u * 34) * 1.3) } : { x: 19, l: [0, 10], r: [11, 12], eye: w < 1 ? 'shut' : 'happy', flip: hang, held: (cell, x, y, X, Y) => D.knife(g, X + x * 2 + 1, Y + y * 2 + 1, 0.9) });
+        if (hang) thing(ox - (1 - up) * 44, oy + (1 - up) * 18 - Math.sin(up * Math.PI) * 8 + Math.sin(u * 40) * (u > 3.55 ? 0.6 : 0), up * 6.6); if (fl) cuts(k); if (u > 3.5 && hang) { const e = 24 * R.sg(u, 3.5, 3.66); R.thin(g, ox - e, oy, ox + e, oy, '#ffffff', 1); }
+        if (!hang) { for (let i = 0; i < 19; i++) { const r = i < 1 ? 0 : i < 7 ? 5 : 10.5, a = i < 7 ? i * Math.PI / 3 : (i - 7) * Math.PI / 6, X = 63 + Math.cos(a) * r, Y = 40.5 + Math.sin(a) * r * 0.24 - (i < 1 ? 3 : i < 7 ? 1.6 : 0), sx = ox + (i - 9) * 2, sy = oy + (i % 3 - 1) * 3; R.bit(g, i < 1 ? 'pepper' : i < 7 ? L[i % L.length] : 'radish', sx + (X - sx) * w, sy + (Y - sy) * w * w - Math.sin(w * Math.PI) * 5, w < 1 ? Math.floor(w * 8 + i) : i); } if (w === 1) for (let i = 0; i < 6; i++) { const z = R.sg(u, 4.02 + i * 0.05, 4.7); if (z > 0 && z < 1) D.gleam(g, 47 + i * 6.4, 35 - (i % 2) * 6 - z * 5, 3 * (1 - z)); } }
+      },
+    },
+    carve: {
+      star: 'hi', cats: '炒菜 飯麵 湯羹 燒烤 蒸燉 悶 點心 甜品', board: 1, hi: 3.0, say: '小刀轉了幾圈，蘿蔔皮紛紛落下，裡面開出一朵牡丹！', bad: '雕到最後一刀，花瓣整朵掉了下來。',
+      ev: (q) => [...[0.2, 0.9, 1.6, 2.3].map((t) => [t, 's', 'st_rub', 0.6]), ...(q.bad ? [[2.4, 's', 'ex_ting', 0.7], [2.95, 's', 'st_drop', 0.8]] : [[3.3, 's', 'st_leaf', 0.8], [3.55, 's', 'st_spark', 0.8], [3.95, 's', 'appear', 0.7]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, k = R.sg(u, 0.1, q.bad ? 2.2 : 3.2), done = q.bad ? b >= -0.1 && u > 2.25 : u > 3.25, a = u * 11, H = BG43.hash; R.stove(g, q); R.board(g);
+        const peel = (n, v) => { for (let i = 0; i < n; i++) { const z = (u * v + i / n) % 1, h = H(i, 4, 2), x = 63 + (h - 0.5) * 30 * (0.4 + z), y = 24 + z * z * 20 - (1 - z) * 4, s = Math.sin(z * 9 + i); g.globalAlpha = Math.min(1, (1 - z) * 3); R.rr(g, x, y, 1.5 + Math.abs(s) * 2, 1, '#ffffff'); R.rr(g, x + (s > 0 ? 1 : 0), y + 1, 1.5, 0.5, '#d8ccbc'); g.globalAlpha = 1; } };
+        if (!done) { D.radish(g, 63, 34.5, Math.PI / 2, 1, 0); for (let i = 0; i < 12 * k; i++) R.rr(g, 59 + H(i, 1, 9) * 7, 30 + H(i, 2, 9) * 11, 2, 0.5, i % 2 ? '#f4b8c4' : '#d8ccbc'); peel(14, 1.7); R.me(g, q, { m: 'act', l: [7, 11], r: [12, 9 + Math.round(Math.sin(a) * 1.2)], eye: Math.floor(u * 1.3) % 3 === 0 ? 'side' : '', held: null }); D.graver(g, 48 + Math.cos(a) * 2, 36 + Math.sin(a) * 5, Math.sin(a) * 0.5); return; }
+        if (b >= -0.1 && q.bad) {
+          const v = R.sg(b, 0.35, 0.62), w = R.sg(b, 0.62, 1.3); R.rr(g, 61.5, 36, 3, 8, '#4ca03c'); R.rr(g, 61.5, 36, 1, 8, '#88cc60'); const f = b < 0.12 ? 2 : 3;
+          if (v < 1) { g.save(); try { g.translate(63, 43); g.rotate(v * v * 1.3); D.peony(g, 0, 0, f); } finally { g.restore(); } } else { const y = 47 + w * w * 17 - Math.sin(w * Math.PI) * 4; g.save(); try { g.translate(84 + w * 8, y); g.rotate(1.3 + w * 2); g.scale(0.8, 0.8); D.peony(g, 0, 14, 3); } finally { g.restore(); } }
+          R.me(g, q, { l: b < 0.4 ? [0, 9] : [1, 9], r: b < 0.4 ? [12, 10] : [10, 8], eye: b < 0.3 ? 'happy' : b < 1.1 ? 'wide' : 'tear', m: b > 0.6 ? 'wind' : 'idle' }); return;
+        }
+        // 皮落光了，花一層一層打開
+        const f = u < 3.45 ? 0 : u < 3.6 ? 1 : u < 3.75 ? 2 : 3, z = R.sg(u, 3.75, 4.2); if (z > 0) R.rays(g, q.t, 63, 27, 0.4 * z, 44, '#ffe0a0'); D.peony(g, 63, 44 - R.hop(u, 3.72, 3.95) * 2, f); peel(10, 1.1); if (z > 0) for (let i = 0; i < 7; i++) { const e = (u * 0.8 + i / 7) % 1; D.gleam(g, 63 + Math.cos(i * 2.4) * (20 + e * 8), 27 + Math.sin(i * 2.4) * (15 + e * 6), 2.6 * Math.sin(e * Math.PI)); }
+        R.me(g, q, f < 3 ? { m: 'act', l: [1, 10], r: [12, 9], eye: 'shut', held: null } : { l: [0, 8], r: [12, 9], eye: 'happy', y: 65 - R.hop(u, 3.75, 4.1) * 4 }); if (f < 3) D.graver(g, 44, 38, -0.4);
+      },
+    },
+    float: {
+      star: 'hi', cats: '湯羹 悶 甜品 茶酒', hi: 2.95, say: (q) => (q.way.c === '茶酒' ? `雙掌一推，整碗${q.r.tags.includes('醇') ? '酒' : '茶'}離開桌面，在半空中轉成一顆珠子！` : `雙掌一推，整鍋${q.way.c === '甜品' ? '糖水' : '湯'}離開灶台，在半空中轉成一顆珠子！`), bad: (q) => `${q.way.c === '茶酒' ? (q.r.tags.includes('醇') ? '酒' : '茶') : q.way.c === '甜品' ? '糖水' : '湯'}才剛浮起來，就整團落在自己頭上。`,
+      ev: (q) => [[0.05, 's', 'inn_soup'], [1.3, 's', 'x_hum', 0.5], ...(q.bad ? [[2.75, 's', 'inn_spill'], [2.78, 'f', () => Duel239.bits(q, 24, 29, 34, [q.way.c === '茶酒' ? Duel241.tea(q) : q.fc, '#ffffff'], 44)]] : [[2.95, 's', 'appear', 0.8], [4.2, 's', 'x_splash', 0.8], [4.6, 's', 'ex_drink', 0.4]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, L = R.bitsOf(q.r), cup = q.way.c === '茶酒', c = cup ? D.tea(q) : q.way.c === '甜品' ? '#f0b040' : q.fc, y1 = D.rim(q), up = R.eo(R.sg(u, 1.0, 1.9)), hi = q.bad ? 0 : R.eo(R.sg(u, 2.9, 3.5)), f = q.bad ? 0 : R.sg(u, 3.95, 4.2), r = (cup ? 8 : 10) * (0.5 + 0.5 * up), cy = y1 + 2 - up * 8 - hi * 5 + f * f * 15 + Math.sin(q.t * 3) * 0.8, on = f < 1 && (q.bad ? b < 0.4 : 1);
+        const ball = (x, y, s, sx = 1, sy = 1) => { const G = R.grid('湯珠', 60, 60), p = [-0.5, -0.32, -0.14, 0.04, 0.26, 0.56].map((k) => R.c32(PX.shade(c, k))), V = BG43.vnoise, t = q.t; R.ball(G, 30, 30, 24, 24, p, { tex: (a, d) => { const e = Math.hypot(a - 30, d - 30) / 24; return (V(a * 0.11 + t * 2.4, d * 0.2 + Math.sin(a * 0.12 + t * 3) * 1.2, 5) - 0.5) * 0.42 + (e > 0.9 ? -0.16 : 0); } }); for (const [a, d, w] of [[-11, -12, 7], [-13, -10, 5], [-14, -8, 3], [9, 14, 5]]) for (let i = 0; i < w; i++) G.put(30 + a + i, 30 + d, R.c32('#ffffff')); G.rim(R.c32(PX.shade(c, -0.62))); const k = s / 24 * 2; R.put(g, G.done(), x - 15, y - 15, k * sx, k * sy); };
+        const ring = (z, n, o, front) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + q.t * 2.6 * (o ? -1 : 1), s = Math.sin(a); if ((s > 0) !== front) continue; const x = 63 + Math.cos(a) * z, y = cy + s * z * 0.28; if (o) { if (!cup) R.bit(g, L[i % L.length], x, y, Math.floor(q.t * 5 + i)); else { R.disc(g, x, y, 1.3, '#6c8c38'); R.disc(g, x, y - 0.5, 0.7, '#b8d870'); } } else R.rr(g, x, y, 1.5, 0.5, i % 6 ? '#ffe49a' : '#ffffff'); } };
+        R.stove(g, q); if (up < 0.05) D.pan(g, q); else if (cup) { R.board(g); R.cup(g, 64, 46, '#dce4ec', f >= 1 ? 1 : 0.1); if (f >= 1) R.cup(g, 64, 46, c, 1); } else if (q.way.c === '甜品') R.syrup(g, q.t); else R.pot(g, on ? '#3a3632' : c);
+        if (on && up >= 0.05) { BGX.glow(g, 63, cy, 26, '#ffe49a', 0.4 * up); if (hi > 0) R.rays(g, q.t, 63, cy, 0.32 * hi * (1 - f), 46, '#fff0b8'); }
+        if (b >= 0) {   // 往自己頭上飛過去，破了
+          const v = R.sg(b, 0, 0.4); if (v < 1) { ball(63 - v * 34, cy + v * 6 - Math.sin(v * Math.PI) * 14, r); R.me(g, q, { l: [0, 8], r: [11, 8], eye: 'wide', mouth: '#7a2a24' }); return; }
+          R.me(g, q, { l: [1, 12], r: [10, 12], eye: 'shut', m: 'wind', tint: [c, 0.22], over: (cell, X, Y) => { for (let i = -12; i <= 12; i += 0.5) { const h = 3 + Math.sqrt(1 - (i / 12.5) ** 2) * 3 + Math.max(0, Math.sin(i * 1.4) * 5); R.rr(g, X + 12 + i, Y + 5 - Math.sqrt(1 - (i / 12.5) ** 2) * 3, 0.5, h, i < -3 ? PX.shade(c, 0.4) : i > 7 ? PX.shade(c, -0.2) : c); } if (!cup) { R.bit(g, L[0], X + 7, Y + 4, 0); R.bit(g, L[1 % L.length], X + 16, Y + 5, 1); } else for (const x of [6, 15]) { R.disc(g, X + x, Y + 5, 1.6, '#6c8c38'); R.disc(g, X + x - 0.4, Y + 4.6, 0.8, '#b8d870'); } } }); for (let i = 0; i < 6; i++) { const k = (q.t * 1.5 + i / 6) % 1; R.rr(g, 19 + i * 4, 40 + k * 24, 1, 2, c); } return;
+        }
+        if (on && up >= 0.05) { ring(r + 9, 46, 0, false); ring(r + 4, 6, 1, false); if (up < 1) for (let i = 0; i < 9; i++) { const z = i / 9; R.rr(g, 63 - 1.5 + Math.sin(i + q.t * 9), cy + r + (y1 + 2 - cy - r) * z, 3, 2, c); } ball(63, cy, r, 1 + Math.sin(q.t * 7) * 0.05, 1 - Math.sin(q.t * 7) * 0.05); ring(r + 4, 6, 1, true); ring(r + 9, 46, 0, true); }
+        if (f >= 1) { R.crown(g, 63, y1 + 1, u - 4.2, 15, 18); for (let i = 0; i < 8; i++) R.drop(g, 63, y1, (i - 3.5) * 9, -46 - (i % 3) * 9, u - 4.2, 1, i % 2 ? c : '#ffffff'); }
+        R.me(g, q, up < 0.05 ? { r: [12, 10], l: [2, 12] } : f >= 1 ? { l: [2, 12], r: [9, 12], eye: 'happy', m: 'wind' } : { m: hi > 0 ? 'act' : 'idle', l: hi > 0 ? [9, 8] : [9, 11], r: hi > 0 ? [12, 7] : [12, 10], eye: 'shut', y: 65 - (hi > 0 ? 1 : 0) }); if (up > 0.05 && f < 1) for (let i = 0; i < 5; i++) { const k = (q.t * 1.4 + i / 5) % 1; g.globalAlpha = 1 - k; R.rr(g, 42 + k * (12 - r * 0.2), 42 - hi * 6 - k * (40 - cy) * 0.4 + (i % 3 - 1) * 3, 3, 0.5, '#ffe49a'); g.globalAlpha = 1; }
+      },
+    },
+    crane: {
+      star: 'hi', cats: '茶酒 點心 甜品 蒸燉', hi: 2.95, say: (q) => `${q.way.c === '茶酒' ? (q.r.tags.includes('醇') ? '酒氣' : '茶煙') : '熱氣'}往上一繞，變成一隻白鶴，拍著翅膀飛了一圈！`, bad: (q) => `${q.way.c === '茶酒' ? (q.r.tags.includes('醇') ? '酒氣' : '茶煙') : '熱氣'}才變出一隻鶴，低頭就啄了自己一口。`,
+      ev: (q) => [[0.05, 's', 'inn_tea'], [1.4, 's', 'st_blow', 0.5], ...(q.bad ? [[2.35, 's', 'fly_up', 0.6], [2.75, 's', 'st_woodfish', 0.9], [3.05, 's', 'st_woodfish', 0.9]] : [[3.0, 's', 'appear', 0.8], [3.2, 's', 'fly_up', 0.8], [3.9, 's', 'x_whistle', 0.35]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, y1 = D.rim(q), k = R.sg(u, 0.6, 2.9); R.stove(g, q); D.pan(g, q);
+        const fly = (x, y, s, f, face, al = 1, rot = 0) => { const im = D.crane(f), z = R.hi ? 1 : 2, w = R.hi ? im : R.half(im); g.save(); try { g.globalAlpha = al; g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); g.rotate(rot); g.scale(face * s, s); g.drawImage(w, -33, -27, 66, 48); } finally { g.restore(); } };
+        if (u < 2.95 && b < 0) { for (let s = 0; s < 2; s++) for (let i = 0; i < 26 * k; i++) { const z = i / 26, a = z * 9 - q.t * 4 + s * Math.PI; R.cloudlet(g, 63 + Math.cos(a) * (3 + z * 9), y1 - z * 26, 1 + z * 1.4, 0.8 * (1 - z * 0.5), ['#ffffff', '#eef4fa', '#c8d8e6']); } R.me(g, q, { m: Math.floor(u * 1.2) % 2 ? 'act' : 'idle', l: [7, 10], r: [12, 9 + Math.round(Math.sin(u * 5))], eye: u > 1.6 ? 'shut' : '' }); return; }
+        if (b >= 0) { const z = R.sg(b, 0, 0.35), pk = b > 0.35 && b < 1.0 ? Math.abs(Math.sin((b - 0.35) * 10)) : 0, o = R.sg(b, 1.05, 1.5); R.me(g, q, { l: z < 1 ? [0, 9] : [1, 9], r: z < 1 ? [11, 9] : [10, 8], eye: z < 1 ? 'wide' : 'x', m: z < 1 ? 'idle' : 'wind' }); if (o < 1) fly(63 - z * 8 - pk * 3, 30 - z * 5 + pk * 4, 0.7, Math.floor(b * 9) % 3, -1, 1 - o, -0.35 - pk * 0.35); if (pk > 0.7) D.gleam(g, 32, 33, 4); if (z === 1) { R.disc(g, 31, 34.5, 2, '#f0605c'); R.stars(g, 29, 28, q.t); } return; }
+        // 從熱氣裡出來，繞一圈，最後停在頭頂散掉
+        const v = R.sg(u, 2.95, 4.5), a = -0.4 - v * Math.PI * 2, x = 60 + Math.cos(a) * 25 * Math.min(1, v * 4), y = 31 + Math.sin(a) * 6, face = Math.sin(a) > 0 ? 1 : -1, gone = R.sg(u, 4.5, 4.95), back = Math.sin(a) < 0;
+        for (let i = 1; i < 9; i++) { const w = a + i * 0.16; if (v * 40 > i) R.cloudlet(g, 60 + Math.cos(w) * 25, 32 + Math.sin(w) * 6, 1.6 + i * 0.25, 0.6 * (1 - i / 9), ['#ffffff', '#eef4fa', '#c8d8e6']); }
+        const c = () => fly(x, y, 0.62 + 0.22 * Math.min(1, v * 5) + (back ? -0.08 : 0.06), [0, 1, 2, 1][Math.floor(q.t * 6) % 4], face, 1 - gone, Math.sin(a) * 0.12); if (back) c(); R.me(g, q, { l: [0, 8], r: [12, 8], eye: v < 0.3 ? 'wide' : 'happy', y: 65 - R.hop(u, 2.95, 3.3) * 3 }); if (!back) c();
+        for (let i = 0; i < 7; i++) { const e = (u * 0.7 + i / 7) % 1; R.rr(g, 40 + (i * 13) % 48 + Math.sin(e * 6 + i) * 4, 8 + e * 34, 1.5, 0.5, '#ffffff'); R.rr(g, 40.5 + (i * 13) % 48 + Math.sin(e * 6 + i) * 4, 8.5 + e * 34, 1, 0.5, '#d4e2ee'); }
+      },
+    },
+    // ----- 不分星等：隨機的小插曲 -----
+    cat: {
+      cats: '炒菜 湯羹 燒烤 蒸燉 悶', if: (q) => Duel239.bitsOf(q.r).some((k) => /meat|beef|chick|shrimp|fish/.test(k)), hi: 2.75, say: '貓剛跳上灶台，嘴裡就被塞了一塊，乖乖走掉了。', bad: '才轉個頭，貓就叼走了最大的一塊。',
+      ev: (q) => [[0.05, 's', 'inn_fry'], [2.0, 's', 'st_cat', 0.7], ...(q.bad ? [[2.75, 's', 'ex_eat', 0.7], [3.2, 's', 'st_cat', 0.7]] : [[3.3, 's', 'prop_wood', 0.4], [3.45, 's', 'ex_eat', 0.8], [3.9, 's', 'st_cat', 0.6]])],
+      draw(g, q, u, b) {
+        const R = Duel239, L = R.bitsOf(q.r), m = L.find((k) => /meat|beef|chick|shrimp|fish/.test(k)), f = Math.floor(q.t * 8) % 2, y1 = Duel241.rim(q), st = (q.bad ? 0 : 0.0); R.stove(g, q); Duel241.pan(g, q, u < 1.8 ? Math.max(0, Math.sin(u * 7)) * 3 : 0, 20);
+        // 貓：從右邊跳上灶台，得手以後往回跑
+        const a = R.eo(R.sg(u, 1.95, 2.45)), G1 = q.bad ? R.sg(b, 0.45, 1.1) : R.sg(u, 3.75, 4.5), cx = 108 - a * 21 + G1 * 40, cy = 65 - (G1 > 0 ? (1 - Math.min(1, G1 * 2)) * 17 : Math.min(1, a * 1.6) * 17) - (G1 > 0 ? Math.sin(Math.min(1, G1 * 2) * Math.PI) * 5 : Math.sin(a * Math.PI) * 9), got = q.bad ? b > 0.42 : u > 3.4, dir = G1 > 0 ? 1 : -1;
+        if (u > 1.95 && G1 < 1) { const reach = q.bad ? R.hop(b, 0.1, 0.8) * 8 : 0; Cook228.cat(g, Math.round(cx - reach), Math.round(cy + (reach ? -2 : 0)), dir, (a < 1 || G1 > 0) && f ? 1 : 0); if (got) { g.save(); try { const hx = cx - reach + dir * 13, hy = cy - 7; g.translate(hx, hy); g.scale(1.7, 1.7); R.bit(g, m, 0, 0, 1); } finally { g.restore(); } } }
+        if (b >= 0) { R.me(g, q, b < 0.45 ? { flip: true, r: [12, 9], l: [2, 12], eye: 'happy' } : { m: 'act', l: [0, 8], r: [12, 8 + f], eye: 'wide', mouth: '#7a2a24', y: 65 - Math.abs(Math.sin(b * 9)) * 2 }); if (b > 0.45 && b < 1.2) Cook228.mark(g, 34, 18, '!'); return; }
+        // 頭也不回，手一伸就塞過去
+        const h = R.sg(u, 3.05, 3.4); if (h > 0 && h < 1) R.bit(g, m, 60 + h * 15, y1 - 6 - Math.sin(h * Math.PI) * 9 + h * h * 14, Math.floor(h * 6)); R.me(g, q, u < 1.8 ? { m: Math.sin(u * 7) > 0 ? 'act' : 'idle', r: [12, 10], l: [2, 12] } : u < 3.05 ? { r: [12, 10], l: [2, 12], eye: 'side' } : u < 3.6 ? { m: 'act', r: [12, 8], l: [2, 12], eye: 'shut' } : { r: [12, 10], l: [0, 9], eye: 'happy', y: 65 - R.hop(u, 3.8, 4.1) * 3 }); if (u > 2.4 && u < 3.0) Cook228.mark(g, 93, 34, '…'); if (u > 3.5 && u < 4.3) R.heart(g, Math.round(cx - 2), Math.round(cy - 24 - (u - 3.5) * 6));
+      },
+    },
+    blind: {
+      hi: 2.95, say: '眼睛蒙了起來，只靠鼻子聞，手一點都沒有停！', bad: (q) => `眼睛蒙了起來，${/茶酒|點心/.test(q.way.c) ? '一伸手，端起來的是自己的鞋子。' : '一鏟子從鍋裡撈出自己的鞋子。'}`,
+      ev: (q) => [[0.2, 's', 'prop_cloth', 0.9], [1.0, 's', 'st_sniff', 0.8], [1.9, 's', 'st_sniff', 0.7], ...(q.bad ? [[2.4, 's', 'st_stir', 0.7], [2.9, 's', 'st_boom', 0.4]] : [[2.95, 's', 'prop_cloth', 0.7], ...[3.1, 3.35, 3.6, 3.85].map((t) => [t, 's', 'prop_wood', 0.6]), [4.15, 's', 'st_spark', 0.7]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, L = R.bitsOf(q.r), y1 = D.rim(q), on = R.sg(u, 0.1, 0.5); R.stove(g, q); D.pan(g, q, u > 3 && !q.bad ? Math.max(0, Math.sin(u * 12)) * 3 : 0);
+        const band = (cell, X, Y) => { const w = Math.round(on * 11); if (w < 1) return; R.rr(g, X + 1, Y + 12, w * 2, 5, '#7c1810'); R.rr(g, X + 1, Y + 12, w * 2, 4, '#c8342c'); R.rr(g, X + 1, Y + 12, w * 2, 1, '#f07860'); for (let i = 4; i < w * 2; i += 6) R.rr(g, X + i, Y + 14, 1, 1, '#ffd070'); if (on === 1) for (const s of [0, 1]) for (let i = 0; i < 13; i++) { const y = Y + 12 + s * 2 + Math.sin(q.t * 8 - i * 0.6 + s) * i * 0.24 + i * (0.12 + s * 0.24); R.rr(g, X - i, y, 1, 2, i % 5 === 4 ? '#7c1810' : s ? '#a82820' : '#d84838'); } };
+        // 一雙布鞋裡的一隻
+        const shoe = (x, y, a) => D.turn(g, '布鞋', x, y, a, 18, (p, v) => { const h = p < -3 ? -7 : -7 + (p + 3) * 0.55; if (p < -13 || p > 13 || v > 6 || v < h) return null; if (v > 4) return v > 5 ? '#b8b0a0' : '#f4efe4'; if (p < -3 && v < -4.6) return Math.abs(p + 8) < 4 ? '#1c1418' : '#f4efe4'; return p > 8 ? '#5a6c94' : (Math.floor(p) + Math.floor(v)) % 7 === 0 ? '#5a6c94' : v < h + 1.6 ? '#7c90b8' : '#3a4a70'; }, '#1c1c2c');
+        if (b >= 0) { const k = R.eo(R.sg(b, 0.05, 0.5)), sip = /茶酒|點心/.test(q.way.c), x = sip ? 47 : 46 + (1 - k) * 12, y = y1 + 4 - k * 13; R.me(g, q, { m: 'act', l: [1, 11], r: [12, 9 - k], mouth: b > 0.7 ? '#7a2a24' : null, held: sip ? null : (cell, a, c, X, Y) => { R.thin(g, X + a * 2 + 1, Y + c * 2 + 1.5, x + 1, y + 5, '#4c2c14', 1.5); R.thin(g, X + a * 2 + 1, Y + c * 2 + 1, x + 1, y + 4, '#c08c58', 1); }, over: band }); if (!sip) { R.rr(g, x - 5, y + 4, 11, 1.5, '#8c929c'); R.rr(g, x - 5, y + 3.5, 11, 0.5, '#e8ecf2'); } shoe(x, y, -0.1 + Math.sin(q.t * 3) * 0.06); if (k === 1) { for (let i = 0; i < 3; i++) { const z = (q.t * 1.4 + i / 3) % 1; R.rr(g, x - 4 + i * 4, y + 6 + z * 12, 1, 1.5, q.way.c === '炒菜' ? '#e8b060' : '#bfe0f0'); } R.mist(g, x, y - 5, q.t, 2, 3, '#b8c08c'); if (b > 0.5 && b < 1.6) Cook228.mark(g, 18, 22, '?'); } return; }
+        if (u < 2.95) { const sn = u > 0.8 && (u % 0.9) > 0.45; for (let i = 0; i < 18 && u > 0.7; i++) { const z = (q.t * 0.9 + i / 18) % 1, x = 60 - z * 25, y = y1 - 4 + (43 - y1) * z - Math.sin(z * Math.PI) * 11 + Math.sin(z * 9 + q.t * 4) * 1.6; g.globalAlpha = 0.85 * (1 - z * 0.5); R.rr(g, x, y, 2, 1, '#ffe49a'); g.globalAlpha = 1; } R.me(g, q, { m: sn ? 'act' : 'idle', l: on < 1 ? [2, 8] : [2, 12], r: on < 1 ? [9, 8] : [12, 10], y: 65 - (sn ? 1 : 0), over: band }); return; }
+        // 左右手輪流抓，一樣一樣丟進鍋裡，每一樣都進
+        const e = R.sg(u, 4.1, 4.4); for (let i = 0; i < 7; i++) { const z = R.sg(u, 2.95 + i * 0.16, 3.4 + i * 0.16); if (z > 0 && z < 1) R.bit(g, L[i % L.length], (i % 2 ? 18 : 41) + (63 - (i % 2 ? 18 : 41)) * z, 34 - Math.sin(z * Math.PI) * (11 + (i % 3) * 3) + (y1 - 34) * z * z, Math.floor(z * 7 + i)); }
+        R.me(g, q, e < 0.5 ? { l: Math.floor(u * 6) % 2 ? [0, 8] : [2, 11], r: Math.floor(u * 6) % 2 ? [11, 11] : [12, 8], over: band } : { m: 'act', l: [1, 11], r: [12, 8], over: (cell, X, Y) => { band(cell, X, Y); D.gleam(g, X + 17, Y + 14, 4 * R.hop(u, 4.25, 4.8)); }, mouth: '#7a2a24' });
+      },
+    },
+    sip: {
+      cats: '炒菜 飯麵 湯羹 蒸燉 悶 甜品 茶酒', hi: 2.9, say: '舀一點嚐了嚐，加一小撮，再嚐一次，成了！', bad: '自己先嚐了一口，舌頭伸出來就收不回去了。',
+      ev: (q) => [[0.3, 's', 'st_stir', 0.7], [1.3, 's', 'ex_drink', 0.6], [2.1, 's', 'st_leaf', 0.5], ...(q.bad ? [[2.4, 's', 'ex_drink', 0.7], [2.7, 's', 'st_floorboom', 0.4]] : [[3.25, 's', 'ex_drink', 0.8], [3.6, 's', 'appear', 0.7], [3.65, 's', 'st_spark', 0.7]])],
+      draw(g, q, u, b) {
+        const R = Duel239, D = Duel241, y1 = D.rim(q), c = q.way.c === '茶酒' ? D.tea(q) : q.way.c === '甜品' ? '#f0b040' : q.fc; R.stove(g, q); D.pan(g, q);
+        const at = (t) => { const k = R.eo(R.sg(t, 0, 0.35)); return [58 - k * 22, y1 + 1 + (45 - y1) * k - Math.sin(k * Math.PI) * 8]; }, spoon = (x, y, full) => (cell, a, d, X, Y) => { R.thin(g, X + a * 2 + 1, Y + d * 2 + 1.5, x, y + 0.5, '#8c8a94', 1); R.thin(g, X + a * 2 + 1, Y + d * 2 + 1, x, y, '#ffffff', 1); R.disc(g, x, y + 0.5, 2.6, '#8c8a94'); R.disc(g, x, y, 2.4, '#f4f2ec'); if (full) { R.disc(g, x, y - 0.4, 1.7, c); R.rr(g, x - 1, y - 1.4, 1, 0.5, '#ffffff'); } };
+        if (b >= 0) { const [x, y] = at(b), k = b > 0.35, w = b > 0.6; R.me(g, q, { r: k ? [11, 10] : [12, 9], l: w ? [0, 9] : [2, 12], eye: w ? 'x' : k ? 'wide' : 'shut', skin: w ? '#b8d08c' : null, m: w ? 'wind' : 'idle', y: 65 - (b > 0.5 && b < 0.9 ? 3 : 0), held: k ? null : spoon(x, y, 1), over: w ? (cell, X, Y) => { const h = 6 + Math.sin(q.t * 14) * 1.5; R.rr(g, X + 10, Y + 18, 5, h, '#a83040'); R.rr(g, X + 10.5, Y + 18, 4, h - 0.5, '#f07080'); R.rr(g, X + 12, Y + 18, 1, h - 2, '#d04c60'); } : null }); if (w) { R.sweat(g, 40, 30, q.t); R.sweat(g, 15, 32, q.t + 0.4); } return; }
+        if (u < 0.9) { const a = u * 7; R.me(g, q, { m: 'act', r: [12, 10], l: [2, 12], held: spoon(60 + Math.cos(a) * 5, y1 + 1, 0) }); return; }
+        if (u < 1.9) { const [x, y] = at(u - 0.95); R.me(g, q, { r: u < 1.35 ? [11, 10] : [10, 10], l: [2, 12], eye: u > 1.4 ? 'shut' : '', held: spoon(x, y, u < 1.4) }); if (u > 1.45) Cook228.mark(g, 34, 17, '…'); return; }
+        if (u < 2.7) { for (let i = 0; i < 12; i++) { const k = (u - 2.05) * 2.2 - i * 0.035; if (k > 0 && k < 1) R.rr(g, 46 + k * 15 + (i % 4) * k, 30 - Math.sin(k * 2.6) * 5 + k * k * (y1 - 24), 1, 1, i % 3 ? '#ffffff' : '#ffe49a'); } R.me(g, q, { m: u > 2.05 ? 'act' : 'idle', r: [12, 8], l: [2, 12] }); return; }
+        const [x, y] = at(u - 2.85), z = u > 3.3, k = R.sg(u, 3.55, 3.9), j = R.hop(u, 3.55, 4.0); if (k > 0) R.rays(g, q.t, 29, 38, 0.42 * k, 46, '#ffe49a');
+        R.me(g, q, k <= 0 ? { r: z ? [10, 10] : [11, 10], l: [2, 12], eye: 'shut', held: spoon(x, y, !z), blush: z ? 1 : 0 } : { l: [0, 8], r: [12, 8], y: 65 - j * 8, eye: 'star', mouth: '#7a2a24', blush: 1, held: spoon(43, 34 - j * 8, 0) }); if (k > 0) { for (let i = 0; i < 6; i++) { const e = (u * 0.9 + i / 6) % 1; D.gleam(g, 29 + Math.cos(i * 1.05) * (18 + e * 6), 36 + Math.sin(i * 1.05) * (17 + e * 5), 2.8 * Math.sin(e * Math.PI)); } R.love(g, 63, y1 - 8 - R.sg(u, 3.7, 4.6) * 9, R.sg(u, 3.7, 4.1), q.t); }
+      },
+    },
+    behind: {
+      cats: '炒菜 飯麵 湯羹 悶 燒烤 蒸燉', hi: 2.95, say: '背對著鍋子往後一拋，每一塊都落進鍋裡！', bad: '背對著鍋子往後一拋，全都掉在地上。',
+      ev: (q) => [[0.05, 's', 'inn_fry'], [1.0, 's', 'fly_up', 0.4], [1.9, 's', 'fly_up', 0.4], ...(q.bad ? [[2.35, 's', 'fly_up', 0.7], [2.85, 's', 'st_drop', 0.8], [3.0, 's', 'st_drop', 0.8], [3.15, 's', 'st_drop', 0.8]] : [[3.05, 's', 'fly_up', 0.8], ...[3.6, 3.72, 3.84, 3.96, 4.08].map((t) => [t, 's', 'st_drop', 0.6]), [4.2, 's', 'ex_fire', 0.6]])],
+      draw(g, q, u, b) {
+        const R = Duel239, L = R.bitsOf(q.r), y1 = Duel241.rim(q), fire = q.bad ? 0 : R.hop(u, 4.15, 5.1), n = 9; if (fire) R.burn(g, 63, 47, 18, fire * 30, q.t); R.stove(g, q); Duel241.pan(g, q, fire * 3, 16);
+        if (b >= 0) { for (let i = 0; i < n; i++) { const k = R.sg(b, i * 0.05, 0.6 + i * 0.05), x1 = i % 2 ? 91 + (i * 5) % 17 : 46 - (i * 3) % 5, bo = R.sg(b, 0.6 + i * 0.05, 0.85 + i * 0.05); if (k > 0) R.bit(g, L[i % L.length], 24 + (x1 - 24) * k, 38 - Math.sin(k * Math.PI) * 26 + 26 * k * k - Math.sin(bo * Math.PI) * 3, Math.floor(k * 9 + i)); } R.me(g, q, b < 0.9 ? { back: 1 } : b < 1.5 ? { flip: false, eye: 'wide', l: [1, 10], r: [10, 10] } : { l: [2, 12], r: [8, 9], eye: 'side' }); if (b > 0.95 && b < 1.6) Cook228.mark(g, 34, 17, '!'); return; }
+        if (u < 2.75) { const k = (u % 0.9) / 0.9, h = Math.sin(k * Math.PI); for (let i = 0; i < 3; i++) R.bit(g, L[i % L.length], 41 + i * 3 - k * 4, 38 - h * (15 + i * 2), Math.floor(k * 7 + i)); R.me(g, q, { l: [1, 10], r: [12, 10 - Math.round(h)], eye: 'happy' }); return; }
+        // 轉過身，往後一拋，一塊一塊落進鍋裡，一眼都沒有看
+        for (let i = 0; i < n; i++) { const k = R.sg(u, 3.02 + i * 0.05, 3.55 + i * 0.07); if (k > 0 && k < 1) R.bit(g, L[i % L.length], 24 + (54 + (i * 5) % 19 - 24) * k, 36 - Math.sin(k * Math.PI) * (14 + (i % 3) * 3) + (y1 - 36) * k * k, Math.floor(k * 9 + i)); }
+        R.me(g, q, u < 4.2 ? { back: 1, y: 65 - R.hop(u, 3.0, 3.25) * 3 } : { l: [0, 9], r: [12, 9], eye: 'happy', mouth: '#7a2a24', flip: true }); if (u > 3.0 && u < 3.3) for (const s of [0, 1]) R.thin(g, 22 + s * 10, 34, 26 + s * 12, 26, '#ffffff', 0.5);
+      },
+    },
+  },
+  // ---------- 評審桌上的東西（畫在桌上，不縮小） ----------
+  // 飯碗：full 1 堆得尖尖的白飯，0 吃光了；small 小一半
+  rice(g, x, y, full, small) {
+    const im = Duel239.spr('飯碗' + full, 30, 26, (G, c) => {
+      const p = ['#7c88a0', '#aab6ca', '#d4dce8', '#f0f4f8', '#ffffff'].map(c), blue = c('#3458ac'), sky = c('#8cace0');
+      if (full) Duel239.ball(G, 15, 10, 10.6, 7.6, ['#c8bca0', '#e4dcc8', '#f8f4e8', '#ffffff', '#ffffff'].map(c), { tex: (a, b) => ((a * 7 + b * 13) % 6 === 0 ? -0.32 : (a * 5 + b * 3) % 7 === 0 ? 0.2 : 0) });
+      else for (let i = -11; i <= 11; i++) for (let j = -2; j <= 2; j++) if (Math.hypot(i / 11.5, j / 2.6) <= 1) G.put(15 + i, 11 + j, p[j < 0 ? 0 : 1]);
+      for (let j = 0; j < 11; j++) { const w = j > 8 ? 5 : Math.round(12 - Math.pow(j / 9, 2.2) * 6.4); for (let i = -w; i <= w; i++) { const u = i / w, m = Math.abs(((i + 60) % 8) - 4) + Math.abs(j - 5); G.put(15 + i, 12 + j, j === 0 ? p[4] : j === 1 || j === 8 ? blue : m < 2.4 ? (m < 1 ? sky : blue) : p[u < -0.6 ? 3 : u < 0.1 ? 4 : u < 0.6 ? 2 : 1]); } }
+      G.rim(c('#3c4660'));
+    }); if (small) g.drawImage(Duel239.half(im), Math.round(x) - 7, Math.round(y) - 7); else g.drawImage(im, Math.round(x) - 15, Math.round(y) - 13);
+  },
+  // 饅頭：h 0 一整個、1 左半、2 右半（撕開的那一面毛毛的）
+  bun(g, x, y, h = 0) {
+    g.drawImage(Duel239.spr('饅頭' + h, 30, 22, (G, c) => {
+      const p = ['#b49c7c', '#d8c4a4', '#f0e4cc', '#fdf8ea', '#ffffff'].map(c), cut = (b) => 15 + Math.round(Math.sin(b * 1.7) * 1.3 + Math.sin(b * 0.7));
+      for (let b = -9; b <= 7; b++) for (let a = -12; a <= 12; a++) { const d = Math.hypot(a / 12.4, b < 0 ? b / 9.2 : b / 7.6); if (d > 1) continue; const X = 15 + a, e = X - cut(b); if ((h === 1 && e > 0) || (h === 2 && e < 0)) continue; const n = 0.62 - a / 12 * 0.3 - b / 9 * 0.42 - d * d * 0.16; G.put(X, 12 + b, h && Math.abs(e) < 2.4 ? p[(X + b) % 3 ? 2 : 3] : p[Math.max(0, Math.min(4, Math.floor(n * 5)))]); }
+      G.rim(c('#6c5438'));
+    }), Math.round(x) - 15, Math.round(y) - 12);
+  },
+  // 算盤：f 撥到哪一格
+  abacus(g, x, y, f) {
+    g.drawImage(Duel239.spr('算盤' + (f % 4), 54, 28, (G, c) => {
+      const w = ['#4c2814', '#7c4824', '#a4683a', '#cc9058'].map(c), b = ['#5c140c', '#a42c1c', '#e06048', '#ffb8a0'].map(c); for (let j = 1; j < 27; j++) for (let i = 1; i < 53; i++) { const o = i < 4 || i > 49 || j < 4 || j > 23, m = j === 10 || j === 11; if (o || m) G.put(i, j, w[j === 1 || i === 1 || j === 10 ? 3 : j === 3 || j === 23 || i === 3 ? 0 : (i + j * 3) % 11 ? 2 : 1]); else G.put(i, j, c('#2c1a10')); }
+      for (let n = 0; n < 7; n++) { const X = 8 + n * 6.3, on = Math.floor(BG43.hash(n, f % 4, 5) * 5); for (let j = 4; j < 24; j++) if (j < 10 || j > 11) G.put(X + 2, j, c('#d8b070')); for (const Y of [on > 2 ? 7 : 4, ...[0, 1, 2, 3].map((k) => 12 + k * 3 - (k < on ? 0 : 0) + (k >= on ? 0 : 0)).map((v, k) => (k < on ? v : Math.min(21, v + 0)))]) for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (!(j !== 1 && (i === 0 || i === 4))) G.put(X + i, Y + j, b[j === 0 ? 3 : i < 2 ? 2 : j === 2 ? 0 : 1]); if (on < 4) for (let i = 0; i < 5; i++) if (i !== 2) for (let j = 0; j < 2; j++) G.put(X + i, 12 + on * 3 + j, c('#2c1a10')); }
+      G.rim(c('#241008'));
+    }), Math.round(x) - 27, Math.round(y) - 14);
+  },
+  // 琉璃鏡的框：中間空的，裡面的東西另外畫
+  lens(g, x, y) {
+    g.drawImage(Duel239.spr('琉璃鏡', 46, 46, (G, c) => { const p = ['#6c4008', '#b87c1c', '#f0c040', '#fff0a8'].map(c); for (let j = -16; j <= 16; j++) for (let i = -16; i <= 16; i++) { const d = Math.hypot(i, j); if (d > 11.4 && d < 15) { const n = (-i - j) / d; G.put(18 + i, 18 + j, p[n > 0.7 ? 3 : n > -0.2 ? 2 : n > -0.9 ? 1 : 0]); } else if (d <= 11.4 && Math.abs(i + j + 9) < 1.6 && d > 5) G.put(18 + i, 18 + j, c('#ffffff')); } for (let i = 0; i < 17; i++) for (let k = 0; k < 4; k++) G.put(28 + i * 0.8 + k * 0.5, 28 + i * 0.8 - k * 0.5 + 1, k === 0 ? c('#8c5428') : k < 3 ? c(i < 3 ? '#f0c040' : '#c4824c') : c('#e4b080')); G.rim(c('#3c2008')); }), Math.round(x) - 18, Math.round(y) - 18);
+  },
+  // 麻雀：f 0 翅膀上、1 翅膀下、2 站著；s 面向哪邊
+  sparrow(g, x, y, f, s = 1) {
+    const im = Duel239.spr('麻雀' + f, 30, 26, (G, c) => {
+      const B = Duel239.ball, br = ['#4c2c18', '#7c4c28', '#a86c3c', '#cc9458'].map(c), lt = ['#a89478', '#d0c0a4', '#ece4d0', '#fffaf0'].map(c), dk = c('#2c1c14');
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) G.put(6 - i, 15 + j - i * 0.2 + (f === 2 ? i * 0.5 : 0), br[j ? 0 : 1]); B(G, 13, 15, 8, 5.4, lt); B(G, 12, 13.4, 7.4, 3.8, br); B(G, 20, 10, 4.8, 4.4, lt); B(G, 20, 8.4, 4.6, 2.8, br);
+      if (f === 2) { B(G, 11, 14, 6, 3, br, { a: 0.2, k: -0.12 }); for (let i = 0; i < 4; i++) G.put(7 + i * 2, 16, lt[1]); for (const a of [12, 15]) for (let j = 0; j < 4; j++) G.put(a, 20 + j, c('#c08850')); }
+      else for (let i = 0; i < 6; i++) Duel241.quill(G, 14 - i, 13, f ? 1.7 + i * 0.16 : -1.5 - i * 0.18, 11 - i * 0.8, 1.8, 0, [br[3], br[2], br[1], br[0]]);
+      G.put(21, 9, dk); G.put(22, 9, dk); G.put(21, 10, dk); G.put(22, 10, dk); G.put(21, 9, c('#ffffff')); for (const [a, b] of [[18, 12], [19, 13], [18, 13]]) G.put(a, b, dk); for (let i = 0; i < 4; i++) for (let j = 0; j < 3 - i * 0.7; j++) G.put(24 + i, 10 + j + i * 0.3, c(j ? '#a87830' : '#e8b850')); G.rim(dk);
+    }), X = Math.round(x), Y = Math.round(y); if (s > 0) g.drawImage(im, X - 15, Y - 23); else { g.save(); try { g.translate(X, 0); g.scale(-1, 1); g.drawImage(im, -15, Y - 23); } finally { g.restore(); } }
+  },
+  // 小香爐，插著三炷香；t 用來讓煙飄
+  burner(g, x, y, t) {
+    const R = Duel239; for (const [a, h] of [[-5, 19], [0, 23], [5, 18]]) { R.thin(g, x + a * 0.5, y - 9, x + a, y - 9 - h, '#a8643c', 1); R.rr(g, x + a, y - 10 - h, 1, 2, '#ff7030'); BGX.glow(g, x + a, y - 10 - h, 4, '#ff9048', 0.5); for (let i = 0; i < 7; i++) { const k = (t * 0.32 + i / 7) % 1; g.globalAlpha = 0.55 * (1 - k); R.rr(g, x + a + Math.sin(k * 7 + a) * 5 * k, y - 11 - h - k * 34, k < 0.4 ? 1 : 2, 3, '#f0f0f4'); } g.globalAlpha = 1; }
+    g.drawImage(R.spr('香爐', 28, 20, (G, c) => { const p = ['#3c2c14', '#6c5424', '#a4843c', '#dcbc68', '#fff0b0'].map(c); R.ball(G, 14, 10, 10, 6, p, { tex: (a, b) => (Math.abs(b - 10) < 1 && a % 3 ? -0.3 : 0) }); for (let i = -10; i <= 10; i++) { G.put(14 + i, 4, p[4]); G.put(14 + i, 5, p[i < 0 ? 3 : 2]); G.put(14 + i, 6, p[1]); } for (const s of [-1, 1]) for (const [a, b] of [[11, 7], [12, 6], [12, 5], [12, 4], [11, 3], [11, 8]]) G.put(14 + s * a, b, p[s < 0 ? 3 : 2]); for (const a of [-7, 0, 6]) for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) G.put(14 + a + i, 15 + j, p[i ? 1 : 2]); G.rim(c('#241808')); }), Math.round(x) - 14, Math.round(y) - 15);
+  },
+  // 說話的框，裡面是一朵雲和半個太陽；k 1 是裝著點點
+  chatbox(g, x, y, k) {
+    const r = (a, b, w, h, c) => Duel239.rr(g, x + a, y + b, w, h, c); r(-17, -12, 34, 23, '#2a1c14'); r(-18, -10, 36, 19, '#2a1c14'); r(-16, -11, 32, 21, '#fffaf0'); r(-17, -9, 34, 17, '#fffaf0'); r(-13, 10, 6, 1, '#fffaf0'); r(-13, 11, 5, 2, '#2a1c14'); r(-12, 10, 4, 2, '#fffaf0');
+    if (k) { for (const a of [-9, -1, 7]) r(a, -1, 3, 3, '#4a3a30'); return; } BGX.disc(g, x + 5, y - 3, 5, '#ffb838'); for (const [a, b, w, h] of [[4, -11, 2, 2], [12, -4, 2, 2], [10, -9, 2, 2]]) r(a, b, w, h, '#ffb838'); for (const [a, b, z, c] of [[-7, 3, 4, '#8cb4d8'], [0, 1, 6, '#8cb4d8'], [7, 3, 4, '#8cb4d8'], [-7, 2, 4, '#dceaf6'], [0, 0, 6, '#dceaf6'], [7, 2, 4, '#dceaf6'], [-1, -2, 3, '#ffffff']]) BGX.disc(g, x + a, y + b, z, c);
+  },
+  // 實心的多邊形，一格一格填（不會有糊掉的邊）
+  poly(g, P, c, a = 1) { const ys = P.map((p) => p[1]), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys)); g.globalAlpha = a; for (let y = y0; y <= y1; y++) { const X = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if ((p[1] <= y) !== (q[1] <= y)) X.push(p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }); X.sort((m, n) => m - n); for (let i = 0; i + 1 < X.length; i += 2) Duel239.rr(g, X[i], y, X[i + 1] - X[i], 1, c); } g.globalAlpha = 1; },
+  side(q) { return q.me ? 1 : -1; },
+  // ---------- 主審的反應：lo 是一到三星、hi 是四星以上，沒寫的都會出現 ----------
+  REACT: {
+    bowls: { c: 'r3', star: 'lo', if: (S, q) => !q.way.sip, act: '{J}就著這一道菜，一連扒了三碗白飯！', say: '飯還有沒有？再來一碗！', snd: [[0.05, 'ex_eat', 0.9], [0.68, 'inn_plate', 0.7], [0.8, 'ex_eat', 0.9], [1.43, 'inn_plate', 0.7], [1.55, 'ex_eat', 0.9], [2.18, 'inn_plate', 0.9]],
+      draw: (g, S, q, u) => { const R = Duel239, D = Duel241, X = (v) => (q.me ? v : 228 - v), n = Math.min(3, Math.floor((u + 0.07) / 0.75)), k = u % 0.75, eat = u < 2.18, sk = S.J.look.skin || '#f6d3b3'; return { main: eat ? { l: [3, 11], r: [8, 8 + (Math.floor(u * 14) % 2)], eye: 'shut', dy: -(Math.floor(u * 14) % 2), held: R.sticks(g, 4, 118, 64), over: (cell, x, y) => { D.rice(g, x + 24, y + 47, k < 0.4 ? 1 : 0); for (const a of [2, 9]) cell(a, 11, sk, 1, 2); } } : { l: [0, 8], r: [11, 8], eye: 'happy', mouth: '#7a2a24', blush: 1, over: (cell, x, y) => { for (const [a, b] of [[14, 38], [32, 40], [30, 33]]) { R.rr(g, x + a, y + b, 3, 2, '#ffffff'); R.rr(g, x + a, y + b + 1, 3, 1, '#d8ccb4'); } } }, dish: { n: 0.85 - n * 0.24, cold: u > 2 }, chef: { eye: eat ? 'wide' : 'happy' }, side: () => ({ eye: 'side' }), front: (g) => { for (let i = 0; i < n; i++) D.rice(g, X(68), 96 - i * 7 - (i === n - 1 ? R.hop(u, i * 0.75 + 0.68, i * 0.75 + 0.92) * 8 : 0), 0); } }; } },
+    tune: { c: 'r3', star: 'lo', act: '{J}往椅背上一靠，拍著肚子哼起小調來。', say: '這種味道，來一輩子都不會膩。', snd: [[0.2, 'x_whistle', 0.7], [1.7, 'x_whistle', 0.5]],
+      draw: (g, S, q, u) => { const f = Math.floor(u * 3.4) % 2, C = ['#ffe070', '#8cd8f8', '#f8a0c8', '#a8e890']; return { main: { eye: 'happy', blush: 1, dx: Math.round(Math.sin(u * 3.4) * 3), dy: 2, l: [4, 12 + f], r: [7, 13 - f], mouth: u % 0.9 < 0.5 ? '#7a2a24' : null }, dish: { n: 0.25, cold: 1 }, chef: { eye: 'happy' }, side: () => ({ dx: 0, eye: u > 1.6 ? 'happy' : 'side' }), front: (g) => { for (let i = 0; i < 4; i++) { const k = (u * 0.42 + i / 4) % 1; g.globalAlpha = Math.min(1, (1 - k) * 2.4); Duel241.note(g, 82 + i * 21 + Math.sin(k * 7 + i) * 5, 36 - k * 28, C[i], 1); } g.globalAlpha = 1; } }; } },
+    bun: { c: 'r2', star: 'lo', if: (S, q) => !q.way.sip, act: '{J}掰開一個饅頭，把盤子裡的湯汁擦得乾乾淨淨。', say: '家常菜就該這樣，一滴都別留。', snd: [[0.45, 'prop_cloth', 0.6], [0.9, 'inn_plate', 0.5], [1.5, 'inn_plate', 0.5], [2.35, 'ex_eat', 0.9]],
+      draw: (g, S, q, u) => { const R = Duel239, D = Duel241, z = R.sg(u, 0.45, 0.8), w = R.sg(u, 0.85, 2.2), on = u > 0.8 && u < 2.25, x = Math.sin(u * 8) * 13, e = u > 2.25; return { main: on ? { l: [3, 12], r: [8, 14], eye: '', dy: 3 } : { l: z < 1 ? [4 - z, 11] : [3, 12], r: e ? [7, 10] : [7 + z, 11], eye: e ? 'happy' : '', mouth: e ? R.chewing(u) : null, blush: e, over: (cell, X, Y) => { if (z <= 0) D.bun(g, X + 24, Y + 47); else if (z < 1) { D.bun(g, X + 24 - z * 7, Y + 47, 1); D.bun(g, X + 24 + z * 7, Y + 47, 2); } else D.bun(g, X + 22, Y + 40, 1); } }, dish: { n: 0.3 * (1 - w), cold: 1 }, chef: { eye: e ? 'happy' : 'wide' }, front: (g) => { if (on) D.bun(g, 114 + x, 95 + Math.abs(Math.cos(u * 8)) * 2, 2); if (u > 2.2) D.gleam(g, 126, 97, R.hop(u, 2.25, 2.9) * 7, '#ffffff'); } }; } },
+    pocket: { c: 'r2', star: 'lo', if: (S, q) => !q.way.sip, act: '{J}左看看、右看看，包了一塊悄悄塞進袖子裡。', say: '我……我帶回去給我家的狗。', snd: [[1.0, 'prop_cloth', 0.9], [1.75, 'prop_cloth', 0.7]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), k = R.eo(R.sg(u, 1.45, 1.9)), hid = u > 1.9; return { main: u < 0.95 ? { eye: 'side', flip: Math.floor(u / 0.48) % 2 ? q.me : !q.me, l: [3, 13], r: [8, 13] } : hid ? { eye: u > 2.1 && u < 2.8 ? 'shut' : 'side', l: [5, 12], r: [6, 12], blush: 1 } : { eye: 'side', l: [4, 13], r: [8, 13 - k * 2] }, dish: { n: u > 1 ? 0.62 : 0.88 }, chef: { eye: u > 1.4 ? 'happy' : '' }, side: () => ({ eye: 'side' }), front: (g) => { if (u > 1 && !hid) { g.save(); try { g.translate(114 + s * 26 * (1 - k) - s * k * 6, 90 - k * 18); const z = 1 - k * 0.5; g.scale(z, z); R.hanky(g, 0, 0, 1); } finally { g.restore(); } } if (hid) Duel241.note(g, 140, 30 - R.sg(u, 2, 3.4) * 14, '#ffe49a', 1); } }; } },
+    pickle: { c: 'r1', star: 'lo', if: (S, q) => !q.way.sip && !q.r.tags.includes('甜'), act: '{J}從懷裡掏出一小罐辣醬，往盤子裡倒了半罐。', say: '嗯，這樣就好多了。', snd: [[0.2, 'prop_cloth', 0.6], [0.7, 'prop_jar', 0.9], [1.05, 'st_pour', 0.6], [2.6, 'ex_eat', 0.8]],
+      draw: (g, S, q, u) => { const R = Duel239, D = Duel241, s = D.side(q), up = R.eo(R.sg(u, 0.05, 0.4)), t = R.eo(R.sg(u, 0.75, 1.05)) * (1 - R.eo(R.sg(u, 2.0, 2.25))), n = R.sg(u, 1.1, 2.0), jx = 114 + s * (24 - t * 10), jy = 92 - up * 24, L = u > 2.3; return { main: L ? R.bite(g, S, q, u - 2.3) : { l: [3, 13], r: [10, 10], eye: t > 0.5 ? '' : 'side', flip: !q.me }, dish: { n: 0.9 }, chef: { eye: 'wide' }, side: () => ({ eye: 'side' }), front: (g) => { if (n > 0) for (let i = 0; i < 26 * n; i++) { const a = i * 2.4, d = Math.sqrt(i / 26) * 14; R.disc(g, 114 + Math.cos(a) * d, 85 + Math.sin(a) * d * 0.34 + (d > 11 ? 3 : 0), 2.4, i % 3 ? '#c4281c' : '#e8543c'); if (i % 4 === 0) R.rr(g, 113 + Math.cos(a) * d, 84 + Math.sin(a) * d * 0.34, 2, 1, '#ffb090'); } if (t > 0.9) for (let i = 0; i < 7; i++) { const k = (u * 3 + i / 7) % 1; R.disc(g, 114 + s * 3 + Math.sin(i * 3 + u * 6) * 1.5, 76 + k * 9, 2, i % 2 ? '#c4281c' : '#e8543c'); } if (u < 2.35) D.jar(g, jx, jy, -s * t * 2.1, 0, 1, 1, u > 0.7); } }; } },
+    chat: { c: 'r1', star: 'lo', if: (S) => S.sides.length > 0, act: '{J}嘗了一口，轉過頭跟旁邊的人聊起天氣。', say: '今天雲有點多啊。……喔，這一道？還可以。', snd: [[0.3, 'st_laugh', 0.5]],
+      draw: (g, S, q, u) => { const f = Math.floor(u * 5) % 2, X = (v) => (q.me ? v : 228 - v), end = u > 2.4; return { main: { l: [2, 13], r: end ? [9, 13] : [11, 9 + f], mouth: !end && f ? '#7a3a30' : null, eye: end ? 'wide' : u % 1.6 > 1.45 ? 'shut' : '', flip: end ? q.me : !q.me }, dish: { n: 0.88 }, chef: { eye: 'side', m: end ? 'idle' : 'wind' }, side: (s, i) => (i ? { eye: 'side' } : { eye: end ? '' : 'happy', dy: 0, y: 95 + (end ? 0 : f), mouth: !end && !f ? '#7a3a30' : null }), front: (g) => { Duel241.chatbox(g, X(142), 22 - (Math.floor(u * 2) % 2), end ? 1 : 0); } }; } },
+    water: { c: 'r0', star: 'lo', if: (S, q) => q.way.sip !== 'cup' && !q.r.tags.includes('甜'), act: '{J}一連灌了三大杯水，舌頭還是收不回來。', say: '鹽……鹽不用錢嗎？', snd: [[0.05, 'ex_drink', 0.9], [0.72, 'prop_cup', 0.8], [0.8, 'ex_drink', 0.9], [1.47, 'prop_cup', 0.8], [1.55, 'ex_drink', 0.9], [2.2, 'prop_cup', 0.9]],
+      draw: (g, S, q, u) => { const R = Duel239, X = (v) => (q.me ? v : 228 - v), n = Math.min(3, Math.floor((u + 0.05) / 0.75)), k = u % 0.75, dr = u < 2.2; return { main: dr ? { l: [2, 10], r: [8, 9], eye: 'shut', dy: -Math.round(R.hop(k, 0, 0.6) * 4), over: (cell, x, y) => { R.mug(g, x + 26, y + 36, k < 0.45 ? '#bfe4f8' : ''); } } : { l: [3, 10], r: [8, 12], eye: 'x', skin: '#f0a890', over: (cell) => { cell(5, 9, '#7a2a24', 2, 1); cell(5, 10, '#f07888', 2, 2); cell(6, 10, '#c84860', 0.5, 2); } }, dish: { n: 0.9 }, chef: { eye: 'shut', m: 'wind', l: [2, 13], r: [9, 13] }, side: () => ({ eye: 'wide' }), front: (g) => { [[62, 99], [78, 99], [70, 91]].slice(0, n).forEach(([x, y]) => R.mug(g, X(x), y, '')); R.sweat(g, 137, 38, S.t); if (!dr) R.sweat(g, 90, 42, S.t + 0.5); } }; } },
+    stone: { c: 'r0', star: 'lo', if: (S, q) => !q.way.sip, act: '{J}拿筷子敲了敲，盤子裡傳出「叩、叩」兩聲。', say: '我家的磨刀石，也是這個聲音。', snd: [[0.4, 'st_woodfish', 1], [0.9, 'st_woodfish', 1]], at: [[0.4, (S) => Duel239.cry(S, 114, 30, '叩！', '', 700)], [0.9, (S) => Duel239.cry(S, 114, 30, '叩！', '', 900)]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), h = u < 0.4 ? 1 - R.sg(u, 0.22, 0.4) : u < 0.9 ? R.hop(u, 0.4, 0.9) : 0, off = u > 1.3; return { main: { l: [2, 13], r: off ? [8, 13] : [9, 12 - Math.round(h * 2)], eye: off ? 'side' : 'wide', dy: off ? 0 : 3 }, dish: { n: 0.95, cold: 1, y: R.hop(u, 0.4, 0.5) + R.hop(u, 0.9, 1) }, chef: { eye: off ? 'shut' : 'wide', m: off ? 'wind' : 'idle', l: [2, 13], r: [9, 13] }, side: () => ({ eye: 'side' }), front: (g) => { if (!off) for (const o of [0, 4]) { const y = 84 - h * 15 + o * 0.6; R.thin(g, 112 + s * 4 + o, y + 1, 112 + s * 24 + o, y - 15, '#4c2210', 1); R.thin(g, 112 + s * 4 + o, y, 112 + s * 24 + o, y - 16, '#b05a30', 1); } for (const t of [0.4, 0.9]) { const k = R.sg(u, t, t + 0.28); if (k > 0 && k < 1) for (const a of [-2.6, -2, -1.1, -0.5]) R.thin(g, 116 + Math.cos(a) * (7 + k * 9), 86 + Math.sin(a) * (7 + k * 9), 116 + Math.cos(a) * (11 + k * 12), 86 + Math.sin(a) * (11 + k * 12), '#fff0a0', 1); } if (off) R.pair(g, q.me ? 60 : 146, 99); } }; } },
+
+    bow: { c: 'r3', star: 'hi', act: '{J}站起來整了整衣領，朝著掌勺的人拱手行禮。', say: '這一道，我受教了。', snd: [[0.1, 'prop_cloth', 0.9], [0.85, 'in_beat', 0.8]],
+      draw: (g, S, q, u) => { const R = Duel239, up = R.eo(R.sg(u, 0, 0.3)), b = R.eo(R.sg(u, 0.8, 1.1)) * (1 - R.eo(R.sg(u, 2.1, 2.5))), fix = u < 0.75; return { dark: 0.12, back: (g) => R.rays(g, S.t, 114, 60, 0.2 * up, 150, '#ffe8a0'), main: { flip: q.me, dy: -up * 13 + b * 9, m: b > 0.4 ? 'wind' : 'idle', l: fix ? [4, 9 + (Math.floor(u * 9) % 2)] : [5, 11], r: fix ? [7, 9] : [6, 11], eye: b > 0.3 ? 'shut' : fix ? '' : 'happy' }, dish: { n: 0.8 }, chef: u > 1.1 ? { l: [5, 11], r: [6, 11], m: u < 2.5 ? 'wind' : 'idle', eye: u < 2.5 ? 'shut' : 'happy' } : { eye: 'wide' }, side: () => ({ eye: 'wide', y: 95 - R.hop(u, 0.3, 0.7) * 3 }) }; } },
+    glass: { c: 'r3', star: 'hi', if: (S, q) => !q.way.sip, act: '{J}掏出一片琉璃鏡，湊到盤子邊看了又看。', say: '這刀工，拿尺來量都挑不出毛病。', snd: [[0.15, 'prop_cloth', 0.6], [0.45, 'st_spark', 0.6], [2.1, 'st_spark', 0.7]],
+      draw: (g, S, q, u) => { const R = Duel239, D = Duel241, up = R.eo(R.sg(u, 0.05, 0.4)), eye = u > 2, m = R.sg(u, 1.95, 2.15), x = eye ? 114 - 12 + 0 : 114 + Math.sin((u - 0.4) * 3.6) * 14 * up, y = eye ? 58 : 118 - up * 36, X = m > 0 && m < 1 ? x : x, sk = S.J.look.skin || '#f6d3b3'; return { main: { dy: eye ? 0 : 8, l: [2, 13], r: eye ? [8, 13] : [10, 13], eye: 'wide', flip: !q.me }, dish: { n: 0.88, cold: 1 }, chef: { eye: eye ? 'happy' : 'wide' }, side: () => ({ eye: 'side' }), front: (g) => {
+        g.save(); try { g.beginPath(); g.arc(X, y, 12.5, 0, 7); g.clip(); if (eye) { R.rr(g, X - 13, y - 13, 26, 26, sk); R.rr(g, X - 11, y - 9, 22, 18, '#ffffff'); R.rr(g, X - 13, y - 13, 26, 5, PX.shade(sk, -0.12)); R.rr(g, X - 11, y - 9, 22, 2, '#3a241c'); const e = Math.round(Math.sin(u * 5) * 4); BGX.disc(g, X + e, y, 6, '#5a3420'); BGX.disc(g, X + e, y, 4, '#1a100c'); R.rr(g, X + e - 3, y - 4, 3, 3, '#ffffff'); }
+          else { R.rr(g, X - 13, y - 13, 26, 26, '#f4efe4'); const im = q.D && q.D.im; if (im) { const z = 5; g.drawImage(im, X - 8 * z - (X - 114) * 1.6, y - 8 * z - 4, 16 * z, 16 * z); } g.globalAlpha = 0.16; R.rr(g, X - 13, y - 13, 26, 26, '#a8e0f8'); g.globalAlpha = 1; } } finally { g.restore(); } D.lens(g, X, y); if (!eye) D.gleam(g, X - 9, y - 9, 3 + Math.sin(u * 8) * 2, '#ffffff'); else D.gleam(g, 128, 82, R.hop(u, 2.1, 3) * 8); } }; } },
+    cloud: { c: 'r3', star: 'hi', act: '{J}腳底下冒出一團雲，整個人浮高了半尺。', say: '我沒有飄。我坐得很穩。', snd: [[0.15, 'fly_up', 0.6], [2.4, 'in_huff', 0.3]],
+      draw: (g, S, q, u) => { const R = Duel239, f = R.eo(R.sg(u, 0.15, 0.9)), dy = -21 * f + Math.sin(u * 3) * 2 * f; return { back: (g) => BGX.glow(g, 114, 76 + dy, 40 * f, '#fff4c8', 0.4), main: { dy, dx: Math.round(Math.sin(u * 1.7) * 3 * f), l: [2, 13], r: [9, 13], eye: u < 0.4 ? 'wide' : 'shut', blush: 1, over: (cell, X, Y) => { for (const [a, b, z] of [[-20, 2, 7], [20, 2, 7], [-10, 4, 8], [11, 4, 8], [0, 5, 9]]) R.cloudlet(g, X + 24 + a + Math.sin(u * 3 + a) * 1.5, Y + 70 + b, z * f, 1, ['#ffffff', '#f0f6fc', '#b4cce4']); } }, dish: { n: 0.82 }, chef: { eye: 'wide' }, side: () => ({ eye: 'wide', y: 95 }), front: (g) => { for (let i = 0; i < 5; i++) { const k = (u * 0.6 + i / 5) % 1; Duel241.gleam(g, 84 + i * 15 + Math.sin(i * 4) * 4, 92 - k * 60, 3 * Math.sin(k * Math.PI) * f); } } }; } },
+    notes: { c: 'r2', star: 'hi', act: '{J}一邊回味一邊動筆，一下子就記滿了一張紙。', say: '料好，手藝也跟得上。就差那麼一點。', snd: [[0.2, 'prop_cloth', 0.5], [0.45, 'x_brush', 0.8], [1.2, 'x_brush', 0.8], [1.9, 'x_brush', 0.7]],
+      draw: (g, S, q, u) => { const R = Duel239, X = (v) => (q.me ? v : 228 - v), n = Math.floor(R.sg(u, 0.4, 2.5) * 15), sx = X(68), i = Math.min(14, n), tx = sx + 10 - Math.floor(i / 3) * 5, ty = 89 + (i % 3) * 3.4 + Math.sin(u * 24), on = u < 2.5; return { main: { flip: q.me, l: [2, 13], r: on ? [9, 13] : [7, 10], eye: on ? (u % 1.1 > 0.9 ? 'shut' : '') : 'shut', dy: on ? 3 : 0 }, dish: { n: 0.85, x: (q.me ? 1 : -1) * 6 }, chef: { eye: 'side' }, side: () => ({ eye: 'side' }), front: (g) => { R.sheet(g, sx, 86, n); const hx = on ? tx + (q.me ? 10 : -10) : X(94), hy = on ? ty - 14 : 74; if (on) { R.thin(g, tx, ty, tx + (hx - tx) * 0.24, ty - 3.4, '#1c1614', 2); R.thin(g, tx + (hx - tx) * 0.24, ty - 3.4, hx, hy, '#6c3c1c', 2); R.thin(g, tx + (hx - tx) * 0.24, ty - 4.4, hx, hy - 1, '#c88c50', 1); R.rr(g, hx - 1, hy - 1, 3, 2, '#e04a3a'); } } }; } },
+    sniff: { c: 'r2', star: 'hi', if: (S, q) => !q.way.sip, act: '{J}湊過去聞了三下，才捨得咬下去。', say: '這麼大的菜，做到這樣不容易。功夫還可以再深一點。', snd: [[0.1, 'st_sniff', 0.8], [0.55, 'st_sniff', 0.8], [1.0, 'st_sniff', 0.9], [2.0, 'ex_eat', 0.8]],
+      draw: (g, S, q, u) => { const R = Duel239, sm = u < 1.5, h = Math.sin((u % 0.45) / 0.45 * Math.PI); return { main: sm ? { l: [2, 14], r: [9, 14], eye: 'shut', dy: 5 + Math.round(h * 5), blush: 1 } : R.bite(g, S, q, u - 1.5), dish: { n: u > 1.9 ? 0.75 : 0.9 }, chef: { eye: u > 2.2 ? 'happy' : 'wide' }, front: (g) => { if (sm) for (let i = 0; i < 8; i++) { const k = (u * 1.5 + i / 8) % 1; R.cloudlet(g, 114 + Math.sin(i * 2.6 + k * 4) * 12 * (1 - k), 84 - k * 18, 1 + (1 - k) * 1.3, 0.7 * (1 - k * 0.6), ['#ffffff', '#fff4d8', '#ecd0a0']); } } }; } },
+    abacus: { c: 'r1', star: 'hi', act: '{J}從袖子裡拿出算盤，把這一盤的料錢算了一遍。', say: '這麼貴的料，做成這樣……唉。', snd: [[0.2, 'prop_cloth', 0.6], ...[0.6, 0.8, 1.0, 1.3, 1.5, 1.7, 1.9].map((t) => [t, 'prop_wood', 0.5]), [2.3, 'in_huff', 0.6]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), up = R.eo(R.sg(u, 0.05, 0.4)), on = u > 0.5 && u < 2.1, f = Math.floor(u * 9); return { main: { l: [2, 13], r: on ? [7 + (f % 3), 13] : [8, 13], eye: on ? '' : u > 2.1 ? 'shut' : 'side', dy: on ? 2 : 0, m: u > 2.2 ? 'wind' : 'idle' }, dish: { n: 0.88, x: -s * 36 }, chef: { eye: u > 2 ? 'shut' : 'wide', m: u > 2 ? 'wind' : 'idle', l: [2, 13], r: [9, 13] }, side: () => ({ eye: 'side' }), front: (g) => { Duel241.abacus(g, 114 + s * 7, 112 - up * 20, on ? f : 2); if (on) R.rr(g, 114 + s * 7 - 18 + (f * 13) % 34, 80, 5, 5, S.J.look.skin || '#f6d3b3'); for (let i = 0; i < 6; i++) { const k = R.sg(u, 0.7 + i * 0.24, 1.9 + i * 0.24); if (k > 0 && k < 1) { g.globalAlpha = Math.min(1, (1 - k) * 2); R.coin(g, 114 + s * 7 + (i - 2.5) * 12 + Math.sin(k * 6 + i) * 3, 74 - k * 58, Math.floor(u * 10 + i)); g.globalAlpha = 1; } } } }; } },
+    garnish: { c: 'r1', star: 'hi', if: (S, q) => !q.way.sip, act: '{J}把盤邊那朵蘿蔔花吃了，其他的沒有再動。', say: '這朵蘿蔔花不錯。', snd: [[0.75, 'ex_eat', 0.8], [1.6, 'inn_plate', 0.6]],
+      draw: (g, S, q, u) => { const R = Duel239, D = Duel241, s = D.side(q), k = R.eo(R.sg(u, 0.35, 0.7)), P = R.eo(R.sg(u, 1.6, 2.1)), im = R.half(D.PEONY(2)), fx = 114 + s * 25 * (1 - k), fy = 94 - k * 24; return { main: u < 0.75 ? { l: [2, 13], r: [9, 13 - k * 3], mouth: k > 0.8 ? '#6a2a24' : null } : { l: [2, 13], r: u > 1.5 && u < 2.3 ? [10, 14] : [9, 12], mouth: u < 1.7 ? R.chewing(u) : null, eye: u < 1.5 ? 'happy' : 'side' }, dish: { n: 0.95, x: -s * P * 20 }, chef: { eye: 'wide', m: u > 2.2 ? 'wind' : 'idle' }, side: () => ({ eye: 'side' }), front: (g) => { if (u < 0.78) { const z = 0.5 - k * 0.12; g.drawImage(im, Math.round(fx - im.width * z / 2), Math.round(fy - im.height * z * 0.7), Math.round(im.width * z), Math.round(im.height * z)); if (k > 0.05) for (const o of [0, 3]) { R.thin(g, fx + s * 3, fy - 2 + o, fx + s * 24, fy - 8 + o, '#4c2210', 1); R.thin(g, fx + s * 3, fy - 3 + o, fx + s * 24, fy - 9 + o, '#b05a30', 1); } } if (u > 2.2) Cook228.mark(g, 138, 22, '…'); } }; } },
+    pray: { c: 'r0', star: 'hi', act: '{J}點了三炷香，對著盤子裡的好材料拜了三拜。', say: '你們……一路好走。', snd: [[0.1, 'ex_incense', 0.8], [0.7, 'st_woodfish', 0.7], [1.3, 'st_woodfish', 0.7], [1.9, 'st_woodfish', 0.7]],
+      draw: (g, S, q, u) => { const R = Duel239, X = (v) => (q.me ? v : 228 - v), b = Math.max(R.hop(u, 0.6, 1.1), R.hop(u, 1.2, 1.7), R.hop(u, 1.8, 2.3)); return { dark: 0.3 * R.sg(u, 0, 0.5), main: { l: [5, 11], r: [6, 11], eye: 'shut', dy: Math.round(b * 9), m: b > 0.4 ? 'wind' : 'idle' }, dish: { n: 0.95, cold: 1 }, chef: { eye: 'tear', m: 'wind', l: [5, 11], r: [6, 11] }, side: () => ({ eye: 'shut', l: [5, 11], r: [6, 11], y: 95 + Math.round(b * 4) }), front: (g) => { Duel241.burner(g, X(72), 98, S.t); } }; } },
+    faint: { c: 'r0', star: 'hi', act: '{J}咚的一聲往後倒下去，桌子後面慢慢伸出一面小白旗。', say: '我……我看見河對岸有人在招手……', snd: [[0.3, 'fly_up', 0.3], [0.62, 'st_floorboom', 1], [0.65, 'clatter', 0.9], [1.5, 'prop_cloth', 0.7]], at: [[0.62, (S) => { S.shake = 5; }]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), k = R.sg(u, 0.25, 0.62), w = R.eo(R.sg(u, 1.4, 2.0)), sk = S.J.look.skin || '#f6d3b3'; return { main: k < 1 ? { eye: 'x', mouth: '#5a3040', l: [0, 9], r: [11, 9], spin: k > 0.45 ? -90 : 0, dy: k * k * 60, dx: -s * k * 8 + (u < 0.25 ? Math.floor(u * 24) % 2 * 3 : 0) } : { dy: 300 }, dish: { n: 0.92 }, chef: { eye: 'wide', l: [1, 9], r: [10, 9] }, side: () => ({ eye: 'wide', y: 95 - R.hop(u, 0.62, 0.9) * 6 }), back: (g) => {
+        if (w > 0) { const y = 86 - w * 42, x = 112 - s * 33 + Math.round(Math.sin(u * 4) * 2); R.rr(g, x, y, 2, 60, '#5c3418'); R.rr(g, x, y, 1, 60, '#b07840'); for (let i = 0; i < 24; i++) { const o = Math.round(Math.sin(i * 0.42 - u * 7) * 2 * Math.min(1, i / 8)); R.rr(g, x + 2 + i, y + 1 + o, 1, 15, i % 9 > 5 ? '#dcdce8' : '#ffffff'); R.rr(g, x + 2 + i, y + o, 1, 1, '#8c8ca4'); R.rr(g, x + 2 + i, y + 16 + o, 1, 1, '#8c8ca4'); } R.rr(g, x + 26, y + Math.round(Math.sin(23 * 0.42 - u * 7) * 2), 1, 17, '#8c8ca4'); R.rr(g, x - 5, 76 + (1 - w) * 30, 11, 14, PX.shade(sk, -0.5)); R.rr(g, x - 4, 77 + (1 - w) * 30, 9, 12, sk); for (const a of [2, 5, 8]) R.rr(g, x - 4, 77 + (1 - w) * 30 + a, 9, 1, PX.shade(sk, -0.18)); }
+        const p = R.sg(u, 0.62, 1.3); if (p > 0 && p < 1) for (let i = 0; i < 6; i++) R.smoke(g, 114 + (i - 2.5) * (12 + p * 9), 82 - p * 12, p, 0.8); } }; } },
+
+    fire: { c: 'r3', if: (S, q) => q.r.tags.includes('辣'), act: '{J}一張嘴就噴出一條火龍，旁邊的人趕快低頭！', say: '過癮！再來！', snd: [[0.3, 'ex_fire', 1], [1.65, 'ex_fire', 0.8]], at: [[0.3, (S) => { S.shake = 4; }], [1.65, (S) => { S.shake = 3; }]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), P = [[0.3, 1.25], [1.65, 2.35]], on = P.some(([a, b]) => u > a && u < b), C = ['#fffbe0', '#fff090', '#ffc83c', '#ff8c24', '#e84c18', '#a82c14']; return { main: { skin: '#f49878', flip: !q.me, l: on ? [1, 10] : [0, 8], r: on ? [8, 13] : [11, 8], eye: on ? 'shut' : 'star', dx: on ? -s * (2 + Math.floor(u * 20) % 2) : 0, over: (cell) => cell(6, 9, '#5a1410', 2, 1.5) }, dish: { n: 0.8 }, chef: { eye: on ? 'wide' : 'happy' }, side: () => ({ eye: on ? 'shut' : 'wide', y: 95 + (on ? 26 : 0), l: on ? [3, 8] : [2, 12], r: on ? [8, 8] : [9, 12] }), rival: on ? { y: 97 + 26, eye: 'shut' } : {}, front: (g) => { if (on) BGX.glow(g, 114 + s * 50, 60, 50, '#ff9838', 0.5); for (const [e, m, z0, h] of [[4, 0.99, 1.15, 0], [3, 0.94, 0.85, 1], [2, 0.86, 0.6, 1], [0, 0.72, 0.34, 1]]) for (const [a, b] of P) for (let i = 0; i < 72; i++) { const t = a + i / 72 * (b - a - 0.1), k = (u - t) / 0.46; if (k <= 0 || k >= m) continue; const w = R.eo(k), x = 114 + s * (9 + w * 106), y = 66 + h + Math.sin(i * 2.4) * w * 11 + Math.sin(u * 15 - w * 6) * w * 5 - k * k * 14, z = (2.4 + w * 8.5) * z0 * (1 - k * k * 0.75); BGX.disc(g, Math.round(x), Math.round(y), Math.round(z), C[Math.min(5, e + (k > 0.7 && e > 1 ? 1 : 0))]); if (e === 4 && i % 3 === 0) R.rr(g, x + s * z, y - z - 2 - (i % 5), 2, 2, '#ffb040'); } if (!on && u > 1.25) R.mist(g, 114 + s * 8, 60, S.t, 3, 3, '#a09890'); } }; } },
+    drum: { c: 'r3', act: '{J}拿筷子敲起碗來，敲一下喊一聲好！', say: '好！好！好！', snd: [0.3, 0.55, 0.8, 1.2, 1.45, 1.7, 2.1, 2.35, 2.6].map((t, i) => [t, i % 3 === 2 ? 'prop_cup' : 'st_woodfish', 0.8]), at: [[0.3, (S) => Duel239.cry(S, 60, 60, '好！', '', 700)], [0.55, (S) => Duel239.cry(S, 114, 30, '好！', '', 700)], [0.8, (S) => Duel239.cry(S, 168, 60, '好！', '', 900)]],
+      draw: (g, S, q, u) => { const R = Duel239, f = Math.floor((u + 0.2) / 0.25) % 2, h = Math.abs(Math.sin((u + 0.2) / 0.25 * Math.PI)); return { main: { l: [1, 12 - (f ? 0 : 1)], r: [10, 12 - (f ? 1 : 0)], eye: 'happy', mouth: h > 0.4 ? '#7a2a24' : null, dy: -Math.round(h * 3), blush: 1 }, dish: { n: 0.7, y: -Math.round(h * 2) }, chef: { eye: 'happy', y: 97 - h * 4 }, side: (s, i) => ({ eye: 'happy', y: 95 - Math.round((i ? 1 - h : h) * 3) }), front: (g) => { for (const [x, d, k] of [[82, 1, f ? 0 : h], [146, -1, f ? h : 0]]) { R.cup(g, x, 100, '#c8d2de', 0.1); for (const o of [0, 3]) { const y = 88 - k * 14 + o; R.thin(g, x + d * 3, y + 1, x + d * 19, 79 + o, '#4c2210', 1); R.thin(g, x + d * 3, y, x + d * 19, 78 + o, '#b05a30', 1); } if (k < 0.2) for (const a of [-6, 0, 6]) R.rr(g, x + a, 82 - Math.abs(a) * -0.3, 1, 3, '#fff0a0'); } } }; } },
+    cheeks: { c: 'r2', if: (S, q) => !q.way.sip, act: '{J}左邊嚼一嚼，又換到右邊嚼一嚼，想了很久才點頭。', say: '好吃是好吃，好像還少了一點什麼。', snd: [[0.1, 'ex_eat', 0.7], [1.0, 'ex_eat', 0.7]],
+      draw: (g, S, q, u) => { const R = Duel239, side = u < 0.95 ? 0 : u < 1.9 ? 1 : -1, sk = S.J.look.skin || '#f6d3b3', n = R.hop(u, 2.2, 2.6) + R.hop(u, 2.7, 3.1); return { main: { eye: side < 0 ? 'shut' : u % 0.95 < 0.5 ? '' : 'shut', l: [2, 13], r: side < 0 ? [6, 10] : [9, 13], dy: Math.round(n * 4), over: (cell, X, Y) => { if (side >= 0) { const x = X + (side ? 33 : 15), y = Y + 35 + (Math.floor(u * 7) % 2), z = 5; BGX.disc(g, x + (side ? 1 : -1), y, z, PX.shade(sk, -0.3)); BGX.disc(g, x, y, z, sk); BGX.disc(g, x - 1, y - 2, 2, PX.shade(sk, 0.4)); R.rr(g, x - 3, y + 3, 6, 1, PX.shade(sk, -0.16)); } } }, dish: { n: 0.86 }, chef: { eye: n > 0.1 ? 'happy' : '' }, front: (g) => { if (u > 1.9 && u < 2.7) Cook228.mark(g, 138, 22, '…'); } }; } },
+    bird: { c: 'r1', act: '一隻麻雀飛了進來，{J}的眼睛就一路跟著牠跑。', say: '嗯？有，我有在吃。', snd: [[0.1, 'prop_cloth', 0.4], [1.1, 'prop_cup', 0.4], [2.3, 'prop_cloth', 0.5]],
+      draw: (g, S, q, u) => { const R = Duel239, s = Duel241.side(q), a = R.sg(u, 0, 1.05), z = R.sg(u, 2.2, 3.1), sit = a >= 1 && z <= 0, f = Math.floor(u * 14) % 2, x = z > 0 ? 114 + s * 24 + s * z * 100 : 114 + s * (24 - (1 - a) * 150), y = z > 0 ? 97 - z * 92 : 97 - Math.sin(a * Math.PI * 0.5 + Math.PI / 2) * 70 - Math.sin(a * 9) * 6 * (1 - a), pk = sit && u % 0.4 < 0.2 ? 3 : 0; return { main: { eye: sit ? 'wide' : 'side', flip: x < 114, l: [2, 13], r: sit ? [10, 11] : [9, 12], dy: sit ? 4 : 0 }, dish: { n: sit || z > 0 ? 0.82 : 0.88 }, chef: { eye: 'side' }, side: () => ({ eye: x > 170 || x < 58 ? 'wide' : 'side' }), front: (g) => { Duel241.sparrow(g, x, y + pk, sit ? 2 : f, sit ? -s : s); if (z > 0 && z < 0.7) R.rr(g, x + s * 13, y - 11, 3, 2, q.fc); } }; } },
+    wall: { c: 'r0', act: '{J}慢慢轉過身去，背對著盤子坐了好一會兒。', say: '讓我靜一靜。', snd: [[0.5, 'prop_cloth', 0.7], [1.1, 'in_huff', 0.6]],
+      draw: (g, S, q, u) => { const R = Duel239, on = u > 0.55, k = R.sg(u, 0.55, 1); return { dark: 0.24 * k, main: on ? { back: 1, dy: 4 + Math.round(Math.sin(u * 2) * 1) } : { eye: 'shut', l: [2, 13], r: [9, 13], m: 'wind' }, dish: { n: 0.92 }, chef: { eye: on ? 'wide' : '', m: u > 1.6 ? 'wind' : 'idle', l: [2, 13], r: [9, 13] }, side: () => ({ eye: 'side' }), front: (g) => { if (on) { for (let i = 0; i < 9; i++) R.rr(g, 92 + i * 5.4, 10 + (i * 7) % 5, 1, (10 + (i * 11) % 9) * k, '#5c74a8'); Cook228.mark(g, 142, 26, '…'); } } }; } },
+  },
+  PRE: {
+    bury: { star: 'lo', act: '{J}把臉埋進碗裡，半天沒有抬起來！', snd: [[0.1, 'ex_slurp', 0.9], [0.6, 'ex_slurp', 0.9]], draw: (g, S, q, u) => { const R = Duel239, k = R.eo(R.sg(u, 0.02, 0.22)), f = Math.floor(u * 11) % 2; return { main: { dy: k * 15 + f, l: [2, 13], r: [9, 13], eye: 'happy' }, dish: { hide: 1 }, chef: { eye: 'wide' }, side: () => ({ eye: 'wide' }), front: (g) => { R.bigbowl(g, 114 + f, 98 - f, q.fc, 0.9); for (let i = 0; i < 8; i++) { const z = (u * 2 + i / 8) % 1; R.drop(g, 114 + (i % 2 ? 14 : -14), 82, (i % 2 ? 1 : -1) * (14 + i * 5), -46 - (i * 13) % 20, z * 0.7, 2, q.fc); } } }; } },
+    drop: { if: (S, q) => !q.way.sip, act: '{J}手裡的筷子掉了，自己一點都沒有發現！', snd: [[0.42, 'prop_wood', 0.9], [0.66, 'prop_wood', 0.6]], draw: (g, S, q, u) => { const R = Duel239, a = R.sg(u, 0.15, 0.42), h = R.hop(u, 0.42, 0.66) * 7, X = 132, y = 68 + a * a * 30 - h, w = a < 1 ? a * 1.4 : 1.4 - R.sg(u, 0.42, 0.66) * 1.3; return { main: { l: [2, 13], r: [10, 10], eye: 'star', mouth: '#7a2a24', blush: 1 }, dish: { n: 0.85 }, chef: { eye: 'wide' }, side: () => ({ eye: 'side' }), front: (g) => { for (const o of [0, 4]) { const c = Math.cos(w + o * 0.06) * 21, d = -Math.sin(w + o * 0.06) * 21; R.thin(g, X + o - c * 0.5, y - d * 0.5 + 1, X + o + c * 0.5, y + d * 0.5 + 1, '#4c2210', 1); R.thin(g, X + o - c * 0.5, y - d * 0.5, X + o + c * 0.5, y + d * 0.5, '#b05a30', 1); } } }; } },
+    gale: { star: 'hi', act: '一道金光從盤子裡衝出來，把{J}照得睜不開眼睛！', snd: [[0, 'reveal', 1], [0.1, 'fly_up', 0.7]], at: [[0.05, (S) => { S.shake = 4; }]], draw: (g, S, q, u) => { const R = Duel239, k = R.eo(R.sg(u, 0, 0.3)); return { dark: 0.42 * k, back: (g) => { R.rays(g, S.t, 114, 92, 0.6 * k, 170, '#ffe070'); BGX.glow(g, 114, 70, 60 * k, '#fff0a0', 0.6); }, main: { l: [0, 8 + Math.floor(u * 14) % 2], r: [11, 9 - Math.floor(u * 14) % 2], eye: u < 0.55 ? 'shut' : 'star', mouth: '#7a2a24', dy: -4 * k - Math.floor(u * 14) % 2 }, dish: { n: 0.85, cold: 1 }, chef: { eye: 'wide', l: [3, 8], r: [8, 8] }, side: () => ({ eye: 'wide', l: [3, 8], r: [8, 8] }), front: (g) => { g.globalAlpha = 0.5 * k; for (let i = 0; i < 9; i++) { const w = 3 - Math.abs(i - 4) * 0.5; R.rr(g, 96 + i * 4.4, 0, w, 88, '#fff6c0'); } g.globalAlpha = 1; for (let i = 0; i < 22; i++) { const z = (u * 1.6 + i * 0.37) % 1, a = (i * 0.61) % 1 * 2 - 1; R.rr(g, 114 + a * (16 + z * 90), 88 - z * 84, 2, 2 + z * 5, i % 3 ? '#ffe070' : '#ffffff'); } } }; } },
+  },
+  // ---------- 幻覺 ----------
+  DREAM: {
+    // 小時候的灶房
+    home: { star: 'lo', act: '{J}又變回五歲那年，坐在門檻上，等著灶房裡喊吃飯。', snd: [[0.6, 'st_growlbelly', 0.7], [1.75, 'inn_plate', 0.7], [2.7, 'ex_eat', 0.8], [3.4, 'ex_eat', 0.7]], at: [[0.6, (S) => Duel239.cry(S, 176, 62, '咕嚕……', '', 1000)], [1.75, (S) => Duel239.cry(S, 74, 34, '吃飯囉！', '', 1300)]],
+      bg: () => Duel239.back('家', 228, 128, (g, r, P) => {
+        const R = Duel239, q = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+        P.ditherGrad(g, 0, 96, ['#5c3a20', '#8c5c34', '#b07c48', '#a06c3c']); P.ditherGlow(g, 60, 78, 84, '#ffb860', 0.6);
+        for (let i = 0; i < 520; i++) { const x = r() * 228, y = r() * 94; g.globalAlpha = 0.35; q(Math.round(x), Math.round(y), 1 + Math.round(r() * 3), 1, r() < 0.5 ? '#6c4424' : '#d09c60'); } g.globalAlpha = 1;
+        for (let x = 0; x < 228; x++) { const h = 9 + (P.vnoise(x * 0.05, 3, 2) * 2 | 0); q(x, 0, 1, h, '#3c2414'); q(x, 2, 1, 1, '#6c4828'); q(x, h - 1, 1, 1, '#24140a'); } for (const x of [18, 118]) { q(x, 0, 9, 96, '#4c2c18'); q(x + 1, 0, 2, 96, '#7c5030'); q(x + 7, 0, 2, 96, '#2c180c'); }
+        for (const x of [36, 48, 60]) { q(x, 9, 1, 5, '#c8a870'); for (let j = 0; j < 6; j++) { R.disc(g, x - 2, 15 + j * 3, 2, j % 2 ? '#f4ecd8' : '#e0d0b4'); R.disc(g, x + 2, 16 + j * 3, 2, '#fffaf0'); } } for (const x of [84, 94]) { q(x, 9, 1, 4, '#c8a870'); for (let j = 0; j < 9; j++) { q(x - 3 + (j % 2) * 3, 13 + j * 2, 4, 1, '#e04028'); q(x - 3 + (j % 2) * 3, 14 + j * 2, 3, 1, '#a42818'); } }
+        // 門外：傍晚的天、山、一棵大樹、一群歸巢的鳥
+        const o = R.back('家外', 92, 96, (h, r2, P2) => { P2.ditherGrad(h, 0, 74, ['#7c5ca0', '#d87c8c', '#ffac6c', '#ffdc94']); P2.ditherGlow(h, 62, 56, 34, '#fff4c0', 0.9); BGX.disc(h, 62, 54, 9, '#fff0b0'); for (const [y, c, a] of [[58, '#a86c84', 0.05], [66, '#7c5470', 0.08]]) for (let x = 0; x < 92; x++) { const t = Math.round(P2.vnoise(x * a, y, 3) * 16); h.fillStyle = c; h.fillRect(x, y - t + 4, 1, 60); } P2.ditherGrad(h, 70, 96, ['#8c7848', '#a88c54', '#7c6438']); for (let i = 0; i < 70; i++) { h.fillStyle = i % 2 ? '#6c7838' : '#94a04c'; h.fillRect(Math.round(r2() * 92), 70 + Math.round(r2() * 24), 2, 1); } for (let y = 24; y < 74; y++) { h.fillStyle = '#3c2420'; h.fillRect(16 + Math.round(Math.sin(y * 0.1) * 1.4), y, 5 + (y > 66 ? y - 66 : 0), 1); h.fillStyle = '#6c4434'; h.fillRect(16 + Math.round(Math.sin(y * 0.1) * 1.4), y, 1, 1); } for (let i = 0; i < 150; i++) { const a = r2() * 6.3, d = Math.sqrt(r2()) * 20; BGX.disc(h, Math.round(19 + Math.cos(a) * d), Math.round(20 + Math.sin(a) * d * 0.72), 2, ['#3c4c2c', '#54682c', '#748438', '#c89c48'][Math.min(3, Math.floor(r2() * 2.4 + (Math.sin(a) < 0 ? 1.4 : 0)))]); } });
+        q(134, 12, 90, 88, '#2c180c'); q(136, 14, 86, 86, '#6c4426'); q(136, 14, 86, 1, '#a87444'); q(139, 17, 80, 82, '#1c1008'); g.drawImage(o, 0, 0, 78, 81, 140, 18, 78, 81);
+        P.ditherGrad(g, 96, 128, ['#8c6440', '#75502f', '#543620']); for (let i = 0; i < 90; i++) q(Math.round(r() * 228), 98 + Math.round(r() * 30), 2 + Math.round(r() * 5), 1, r() < 0.5 ? '#64422a' : '#a87c50'); for (let i = 0; i < 30; i++) { g.globalAlpha = 0.34 * (1 - i / 32); q(142 - i, 98 + i, 74, 1, '#ffd080'); } g.globalAlpha = 1;
+        // 土灶
+        g.drawImage(R.spr('土灶', 88, 46, (G, c) => { for (let y = 6; y < 45; y++) for (let x = 2; x < 86; x++) { const e = Math.min(x - 2, 85 - x), bx = (x + (Math.floor(y / 6) % 2) * 6) % 12, m = y < 11 ? 0 : (bx === 0 || y % 6 === 5 ? -0.24 : 0) + BG43.hash(Math.floor((x + (Math.floor(y / 6) % 2) * 6) / 12), Math.floor(y / 6), 4) * 0.16, l = 0.1 - (x / 86) * 0.26 - (e < 2 ? 0.14 : 0) + m; G.put(x, y, c(PX.shade(y < 11 ? '#c0a484' : '#a47450', Math.round(l * 14) / 14))); } for (let y = -12; y <= 0; y++) for (let x = -11; x <= 11; x++) if (Math.hypot(x / 11, y / 12) < 1) G.put(60 + x, 43 + y, c(Math.hypot(x / 9, y / 10) < 1 ? '#2c0f08' : '#5c3c28')); G.rim(c('#3c2010')); }), 26, 62);
+      }),
+      draw(g, S, q, u) {
+        const R = Duel239, D = Duel241, me = R.DREAM.home, r = (x, y, w, h, c) => R.rr(g, x, y, w, h, c), kid = S.kid241 = S.kid241 || Object.assign({}, DUEL_JUDGES.child.look, { cloth: S.J.look.cloth || '#8a5a3a', clothS: S.J.look.clothS || PX.shade(S.J.look.cloth || '#8a5a3a', -0.24), skin: S.J.look.skin || '#f6d3b3' }), ma = DUEL_JUDGES.folk.look, turn = u > 1.6, fly = R.sg(u, 2.15, 2.5), has = fly >= 1; g.drawImage(me.bg(), 0, 0);
+        R.burn(g, 86, 105, 14, 9, S.t); BGX.glow(g, 86, 99, 26, '#ff9c40', 0.4 + Math.sin(u * 13) * 0.06);
+        // 鍋子和蒸氣
+        g.drawImage(R.spr('家鍋', 56, 20, (G, c) => { const p = ['#14141c', '#2c2c38', '#4c4c5c', '#7c7c8c'].map(c); for (let y = 0; y < 15; y++) { const w = Math.round(24 * Math.sqrt(1 - Math.pow(y / 16, 2))); for (let x = -w; x <= w; x++) G.put(28 + x, 4 + y, p[x < -w * 0.6 ? 2 : x < -w * 0.4 ? 3 : x > w * 0.5 ? 0 : 1]); } for (let x = -24; x <= 24; x++) { const h = Math.sqrt(1 - Math.pow(x / 24.5, 2)) * 3; for (let y = -h; y <= h; y++) G.put(28 + x, 4 + y, c(Math.abs(y) > h - 1 ? '#7c7c8c' : (x * 3 + Math.round(y) * 7) % 9 ? '#d8a860' : '#f8dc9c')); } G.rim(c('#0c0c14')); }), 0, 0, 56, 14, 56, 56, 56, 14); r(58, 69, 52, 1, '#4c3020');
+        for (const x of [74, 85, 96]) R.mist(g, x, 54, S.t + x, 4, 6, '#fff4e0');
+        // 大娘：先背對著攪鍋子，再端著碗轉過來
+        const w = Math.sin(u * 6), bx = 28; R.who(g, null, ma, turn ? { x: bx, y: 112, k: 3, t: S.t, l: has ? [2, 12] : [5, 11], r: has ? [11, 9] : [8, 11], eye: 'happy', mouth: u < 2.1 || u % 0.8 < 0.3 ? '#7a2a24' : null } : { x: bx + Math.round(w), y: 112, k: 3, back: 1, t: S.t });
+        if (!turn) { R.thin(g, bx + 33 + w * 3, 84, 82 + w * 8, 60, '#5c3418', 2); R.thin(g, bx + 33 + w * 3, 83, 82 + w * 8, 59, '#c08850', 1); }
+        // 門檻上的小孩
+        const kx = 166, sw = Math.sin(u * 7) * 2, by = 105, eat = has && (u - 2.5) % 0.7 < 0.45; r(140, 97, 78, 3, '#a87444');
+        r(138, 101, 82, 7, '#7c5030'); r(138, 101, 82, 1, '#c89058'); r(138, 107, 82, 2, '#3c2414'); for (let i = 0; i < 7; i++) r(142 + i * 11, 103 + (i % 3), 7, 1, '#5c3820');
+        // 坐在門檻上，兩隻腳碰不到地，一前一後地晃。腿跟平常的小人一樣長（全身圖最下面那兩列），不另外拉長
+        g.globalAlpha = 0.3; r(kx + 3, 109, 18, 2, '#1c1008'); g.globalAlpha = 1; g.save(); try { g.beginPath(); g.rect(0, 0, 228, 103); g.clip(); R.who(g, null, kid, { x: kx, y: 107, k: 2, air: 1, flip: 1, t: S.t, l: has ? [3, 11] : [4, 10], r: has ? [8, 11] : [7, 10], eye: has ? 'happy' : u > 1.75 ? 'star' : u % 1.3 > 1.15 ? 'shut' : '', blush: has, mouth: eat ? '#7a3a30' : null }); } finally { g.restore(); }
+        for (const [x, s] of [[kx + 4, sw], [kx + 14, -sw]]) { const f = s > 0.7 ? 1 : 0, b = s < -0.7 ? 1 : 0; r(x, 103, 6, 3 + f, '#1c1210'); r(x + 2, 103, 2, 2 + f, kid.pants || '#5a3a6a'); r(x - f, 105 + f - b, 6, 3, '#1c1210'); r(x + 2 - f, 105 + f - b, 2, 2, '#5c3c30'); }
+        if (turn) { const X = has ? kx + 12 : bx + 20 + (kx + 12 - bx - 20) * fly, Y = has ? 96 - (eat ? 2 : 0) : 95 - Math.sin(fly * Math.PI) * 26 + fly; D.rice(g, X, Y, u < 3.5 ? 1 : 0, 1); if (u < 3.5) { r(X - 2, Y - 6, 4, 2, q.fc); r(X - 2, Y - 6, 2, 1, PX.shade(q.fc, 0.4)); } if (!has || !eat) R.mist(g, X, Y - 8, S.t, 2, 3); }
+        if (u > 2.7) for (let i = 0; i < 3; i++) { const k = ((u - 2.7) * 0.8 + i / 3) % 1; g.globalAlpha = 1 - k; R.heart(g, kx + 2 + i * 9 + Math.sin(k * 6 + i) * 3, 66 - k * 30); g.globalAlpha = 1; }
+        for (let i = 0; i < 12; i++) { const k = (u * 0.13 + i * 0.083) % 1; g.globalAlpha = 0.5 * Math.sin(k * Math.PI); r(140 + (i * 31) % 74 - k * 30, 96 - k * 60 + (i % 4) * 6, 1, 1, '#fff4c0'); } g.globalAlpha = 1;
+      } },
+    // 北斗七星從銀河裡舀湯
+    dipper: { star: 'hi', act: '北斗七星彎下腰，從銀河裡舀了一碗，端到{J}面前。', snd: [[0, 'st_spark', 0.8], [0.9, 'x_tide', 0.7], [1.3, 'x_splash', 0.5], [2.45, 'st_pour', 0.8], [3.1, 'st_spark', 1]],
+      STAR: [[0, 0], [34, 2], [31, 22], [5, 21], [-15, -7], [-31, -15], [-52, -14]],   // 斗口兩顆、斗底兩顆、斗柄三顆（(0,0) 是斗口接柄的那一顆）
+      bg: () => Duel239.back('銀河', 228, 128, (g, r, P) => {
+        P.ditherGrad(g, 0, 128, ['#060a24', '#101a48', '#24306c', '#3c4888']); P.stars(g, r, 190, 118); P.milkyWay(g, r, -20, 96, 180, 52, 34); P.milkyWay(g, r, -10, 108, 150, 74, 26);
+        for (let i = 0; i < 260; i++) { const x = r() * 160, y = 100 - x * 0.24 + (r() - 0.5) * 26; g.globalAlpha = 0.3 + r() * 0.6; g.fillStyle = ['#ffffff', '#c8dcff', '#ffe8c0', '#f0c8f8'][Math.floor(r() * 4)]; g.fillRect(Math.round(x), Math.round(y), 1, 1); } g.globalAlpha = 1;
+        for (const [x, y, w, h] of [[-20, 112, 90, 16], [44, 118, 90, 16], [116, 112, 80, 16], [176, 108, 74, 18]]) P.cloud(g, x, y, w, h, '#8c9cd4', '#6474b4', '#40508c');
+      }),
+      draw(g, S, q, u) {
+        const R = Duel239, D = Duel241, me = R.DREAM.dipper, E = (k) => k * k * (3 - 2 * k), a = E(R.sg(u, 0.35, 1.05)), b = E(R.sg(u, 1.3, 2.2)), c = E(R.sg(u, 2.3, 2.6)), z = E(R.sg(u, 3.2, 3.9)), M = (p, n, k) => p + (n - p) * k; g.drawImage(me.bg(), 0, 0);
+        const px = M(M(M(74, 46, a), 124, b), 92, z), py = M(M(M(26, 66, a), 26, b), 18, z), an = M(M(M(M(-0.15, 0.55, a), -0.05, b), 0.95, c), 0, z), C = Math.cos(an), N = Math.sin(an), P = me.STAR.map(([x, y]) => [px + x * C - y * N, py + x * N + y * C]);
+        for (let i = 0; i < 10; i++) if (Math.floor(u * 3 + i * 1.7) % 4 === 0) D.gleam(g, (i * 47 + 13) % 228, (i * 23 + 7) % 60, 2.4, '#dce8ff');
+        // 湯杓：淡淡的一層光，裝著一杓星星
+        D.poly(g, [P[0], P[1], P[2], P[3]], '#88b0ff', 0.22); const full = R.sg(u, 1.0, 1.3) * (1 - R.sg(u, 2.45, 3.05)); if (full > 0) { const lv = (p, n) => [M(n[0], p[0], full * 0.86), M(n[1], p[1], full * 0.86)]; D.poly(g, [lv(P[0], P[3]), lv(P[1], P[2]), P[2], P[3]], '#fff0b8', 0.75); for (let i = 0; i < 9; i++) { const s = (i * 0.37) % 1, t = ((i * 0.61) % 1) * full * 0.8, x = M(M(P[3][0], P[2][0], s), M(P[0][0], P[1][0], s), t), y = M(M(P[3][1], P[2][1], s), M(P[0][1], P[1][1], s), t); R.rr(g, x, y, 1 + (i % 2), 1 + (i % 2), i % 3 ? '#ffffff' : '#ffc860'); } }
+        for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 5], [5, 6]]) { R.thin(g, P[i][0], P[i][1] + 1, P[j][0], P[j][1] + 1, '#3c5cb0', 1); R.thin(g, P[i][0], P[i][1], P[j][0], P[j][1], '#c4d8ff', 1); }
+        P.forEach(([x, y], i) => { BGX.glow(g, x, y, 9, '#a8c8ff', 0.6); D.gleam(g, x, y, 5 + Math.sin(u * 7 + i * 1.4) * 1.4, '#ffffff'); });
+        const dip = R.sg(u, 0.95, 1.5); if (dip > 0 && dip < 1) for (let i = 0; i < 12; i++) R.drop(g, P[2][0] + (i - 6) * 3, P[2][1] - 2, (i - 6) * 7, -40 - (i * 17) % 26, dip * 0.62, 2, i % 3 ? '#dce8ff' : '#ffe8a0');
+        // 評審站在雲上，兩手捧著一個大碗
+        const jx = 152, jy = 106 + Math.round(Math.sin(u * 2) * 1.4), got = R.sg(u, 2.55, 3.1); R.boss(g, S, { x: jx, y: jy, l: [4, 12], r: [11, 12], eye: u < 0.7 ? 'wide' : got >= 1 ? 'star' : u < 2.3 ? '' : 'wide', mouth: u > 0.4 && u < 2.9 ? '#7a2a24' : null, blush: got > 0.5, flip: 1 });
+        const bx = jx - 5, byy = jy - 1; if (got > 0) BGX.glow(g, bx, byy - 18, 26 * got, '#fff0a8', 0.7);
+        if (u > 2.45 && u < 3.1) { const x0 = P[1][0], y0 = P[1][1]; for (let i = 0; i < 46; i++) { const k = i / 46, x = x0 + (bx + 2 - x0) * Math.min(1, k * 2.4), y = y0 + (byy - 20 - y0) * k * k; R.rr(g, x + Math.sin(i * 2 + u * 20), y, 2, 2, (i + Math.floor(u * 24)) % 5 ? '#fff0b8' : '#ffffff'); } }
+        g.save(); try { g.translate(bx, byy); R.bigbowl(g, 0, 0, '#ffe9a0', Math.max(0, got * 0.95)); } finally { g.restore(); } if (got > 0.3) for (let i = 0; i < 8; i++) { const k = (u * 0.8 + i / 8) % 1; D.gleam(g, bx + Math.sin(i * 2.6 + k * 3) * 17, byy - 24 - k * 30, 2.6 * Math.sin(k * Math.PI), i % 2 ? '#fff4c0' : '#dce8ff'); }
+        for (const [x, y, w] of [[-22, 3, 8], [22, 3, 8], [-10, 5, 10], [12, 5, 10], [0, 7, 11]]) R.cloudlet(g, jx + 18 + x + Math.sin(u * 2 + x) * 1.2, jy + y, w, 1, ['#ffffff', '#dce4fa', '#94a8dc']);
+      } },
+  },
+  // 照星等多幾句
+  SAYS: {
+    lo: { r4: ['誰說家常東西上不了台面？這一道就站得穩穩的！', '就這幾樣便宜的料，怎麼能好成這樣？'], r3: ['越簡單的越騙不了人。這一道，功夫是真的。', '明天我還想再來一份。'], r2: ['家常的味道，舒服。', '簡單歸簡單，該有的都有。'], r1: ['我自己在家也做得出來。', '就是……很平常。'], r0: ['這麼簡單的東西，也能弄成這樣？', '這一道應該很難失敗才對啊。'] },
+    hi: { r4: ['這樣的手藝，我還以為早就失傳了！', '開一間店只賣這一道，都夠吃三代了！'], r3: ['這麼難的一道，居然端得這麼穩！', '沒有十年功夫，做不出這一道。'], r2: ['敢端這一道出來，膽子不小。', '大菜就是大菜，架勢有了。'], r1: ['名字很響亮，味道沒有跟上。', '看起來很貴。嗯，看起來。'], r0: ['這一盤的料錢，夠我吃半個月了……', '好材料也救不回來啊。'] },
+  },
+  // 副審照星等多講一句（加分扣分的條件和 DUEL_JUDGES 對得上才寫）：[加分的時候, 扣分的時候]
+  SIDE: {
+    gourmet: { lo: ['小菜最看火候。這一道，過關！', '這麼簡單的菜，更要多練。'], hi: ['大菜也壓得住火，佩服！', '大菜急不得。再多練幾回吧。'] },
+    master: { lo: ['看起來簡單，其實難得很！', '這一道，我閉著眼睛都會做。'], hi: ['這一手，我只教給關門徒弟！', ''] },
+    poet: { lo: ['小小一盤，滿滿都是這個時節。', '小菜也該挑季節啊。'], hi: ['為了這一盤，我要寫滿一整卷！', '排場是有了，季節呢？'] },
+    rich: { lo: ['', '這一盤，夠付我一顆扣子嗎？'], hi: ['這才叫請客！菜單給我抄一份！', ''] },
+    folk: { lo: ['這道我天天做，做得比我好！', ''], hi: ['大菜也做得出家裡的味道，難得！', '這一盤端上來，我都不敢坐下了。'] },
+    monk: { lo: ['簡簡單單，這樣就很好。', '小小一口，怎麼這麼兇……'], hi: ['這麼大的菜，吃完身子還是輕的。', '這麼大一盤，貧僧得喝一桶水。'] },
+    escort: { lo: ['小菜也夠味！帶上路正好！', '我是來吃飯的，不是來喝白水的。'], hi: ['有份量又有味道！今天沒白來！', '這麼大一盤，味道跑哪去了？'] },
+    child: { lo: ['小小的也好好吃！再一個！', '小小一口，怎麼這麼痛！'], hi: ['好漂亮！我捨不得吃……吃掉了！', '好看的也會咬人！'] },
+    doctor: { lo: ['便宜的料也能養身子，好。', '小小一道，火氣倒不小。'], hi: ['這一盤的藥性，配得比我還穩。', '這一盤大菜，配三帖涼藥剛好。'] },
+    sailor: { lo: ['料簡單，鮮味一點都沒少！', '小菜也可以鮮一點啊。'], hi: ['好大的一個「鮮」字！', '用了這麼多料，偏偏少了鮮味。'] },
+    tea: { lo: ['便宜的一壺，也倒得出好味道。', ''], hi: ['這一壺，連我的茶館都拿不出來。', ''] },
+    homesick: { lo: ['我家巷口賣的，就是這個味！', ''], hi: ['我們那裡，過年才吃得到這一道！', ''] },
+  },
+  sideSay(q, s) { const T = Duel241.SIDE[s.id], t = T && T[Duel241.band(q.r)][(q.P[`〈${s.name}〉`] || 0) > 0 ? 0 : 1]; return t ? [t] : []; },
+  // 觀眾看到家常菜、大菜各有各的話
+  TOWN: {
+    lo: { cook: ['這道我娘也會做！', '聞起來就像回到家。', '簡單的菜最難做好。', '我家今天晚上也吃這個。'], hi: ['這種家常菜，我天天吃都行！', '我現在就想回家吃飯！'], lo: ['這個連我都會做啊……', '我娘看到會搖頭的。'] },
+    hi: { cook: ['這是什麼菜？我連名字都沒聽過！', '這一盤要多少銀子？', '我活到現在，頭一次看到這道菜。', '光是備料就要好幾天吧？'], hi: ['大菜就是不一樣！', '我一年的工錢夠吃這一盤嗎？'], lo: ['啊……那麼貴的料……', '我替那盤食材難過。'] },
+  },
+  town(S, k) { const T = Duel241.TOWN, L = S.eat ? [S.eat] : S.q || []; return [...new Set(L.map((q) => Duel241.band(q.r)))].flatMap((b) => T[b][k] || []); },
+  // 掀開蓋子：家常菜熱氣直往上冒，還帶著幾顆小小的心，大菜是一圈金光
+  lid(g, S, q, u) {
+    const R = Duel239, k = R.sg(u, 0.3, 1.3); if (k <= 0 || k >= 1) return; const f = Math.sin(k * Math.PI);
+    if (Duel241.band(q.r) === 'lo') { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = Math.max(0, Math.min(1, k * 1.5 - i * 0.14)); if (z > 0) R.cloudlet(g, 114 + s * (18 + Math.sin(z * 5 + i * 2) * 5 + i * 2), 88 - z * 58, 2 + z * 4, 0.85 * Math.sin(z * Math.PI), ['#ffffff', '#fff6e6', '#ecd8b8']); } for (const [x, t] of [[76, 0], [148, 0.16], [84, 0.34], [141, 0.46]]) { const z = (k - t) / 0.52; if (z > 0 && z < 1) { g.globalAlpha = Math.min(1, (1 - z) * 2.5); R.heart(g, x + Math.sin(z * 6 + x) * 2, 76 - z * 40); g.globalAlpha = 1; } } return; }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + u * 1.5, d = 18 + R.eo(k) * 52; Duel241.gleam(g, 114 + Math.cos(a) * d * 1.3, 82 + Math.sin(a) * d * 0.72, 6 * f * (i % 2 ? 1 : 0.6), i % 3 ? '#fff0a0' : '#ffffff'); }
+  },
+  // ---------- 開場：每一道開始之前的那一段 ----------
+  veil(g, u, b) { const R = Duel239, w = Math.round(116 * (1 - R.eo(R.sg(u, 0.05, b)))); if (w > 1) { const im = R.curtain(); g.drawImage(im, w - 116, 0); g.save(); try { g.translate(228, 0); g.scale(-1, 1); g.drawImage(im, w - 116, 0); } finally { g.restore(); } } },
+  OPEN: {
+    curtain: { draw: (g, S, u) => Duel239.open(g, S, u), say: (S) => (S.i ? U.pick(['灶火又燒了起來。', '兩邊都換了人掌勺，灶火燒得更旺了。'].slice(0, new Set(S.D.rounds.slice(S.i - 1, S.i + 1).map((r) => r.chef)).size)) : '大堂坐滿了人，二樓的欄杆邊也擠滿了。') },
+    // 兩邊對看，看到冒火花
+    glare: { say: () => '兩邊隔著評審桌對看，誰都不肯先眨眼。', ev: [[0.62, 's', 'in_spar', 0.7], [1.05, 's', 'st_spark', 0.8]],
+      draw(g, S, u) {
+        const R = Duel239, k = R.sg(u, 0.55, 0.95), f = Math.floor(u * 18), H = BG43.hash; R.stage(g, S, (q) => { R.idle(g, q); R.me(g, q, { x: 17 + R.eo(R.sg(u, 0.3, 0.6)) * 5 + (k >= 1 ? f % 2 * 0.5 : 0), l: [1, 11], r: [10, 11], m: 'act', eye: '', over: (cell) => { cell(2.5, 6.4, '#2c1a14', 1.4, 0.5); cell(3.9, 6.8, '#2c1a14', 0.8, 0.5); cell(8.1, 6.4, '#2c1a14', 1.4, 0.5); cell(7.3, 6.8, '#2c1a14', 0.8, 0.5); } }); }, (i) => ({ eye: 'side', flip: Math.floor(u * 3 + i) % 2 === 1 }));
+        if (k > 0) { for (const s of [1, -1]) { const C = s > 0 ? ['#3c78d8', '#a8d8ff'] : ['#d83c28', '#ffb0a0'], x0 = s > 0 ? 42 : 186, n = 12, P = []; for (let i = 0; i <= n * k; i++) P.push([x0 + (114 - x0) * i / n, 93 + (i && i < n ? (H(i, f, s + 2) - 0.5) * 13 : 0)]); for (const [w, c] of [[3, C[0]], [1, C[1]]]) for (let i = 1; i < P.length; i++) BGX.line(g, ...P[i - 1].map(Math.round), ...P[i].map(Math.round), c, w); }
+          if (k >= 1) { BGX.glow(g, 114, 93, 26, '#fff4c0', 0.7); Duel241.gleam(g, 114, 93, 9 + H(f, 1, 3) * 6, '#ffffff'); for (let i = 0; i < 12; i++) { const a = H(i, 2, 5) * 6.3, z = (u * 3 + H(i, 1, 5)) % 1; R.rr(g, 114 + Math.cos(a) * z * 24, 93 + Math.sin(a) * z * 18, 2, 2, i % 2 ? '#fff0a0' : '#ffb048'); } } }
+        Duel241.veil(g, u, 0.42);
+      } },
+    // 菜刀在手上轉
+    twirl: { say: () => '兩邊捲起袖子，菜刀在手上轉了三圈。', ev: [[0.4, 's', 'prop_cloth', 0.8], ...[0.75, 0.95, 1.15].map((t) => [t, 's', 'prop_blade', 0.7]), [1.4, 's', 'st_spark', 0.6]],
+      draw(g, S, u) { const R = Duel239, D = Duel241, on = u > 0.68, z = R.sg(u, 0.68, 1.4); R.stage(g, S, (q) => { R.idle(g, q); R.me(g, q, on ? { l: [1, 11], r: [12, z < 1 ? 8 : 9], eye: z < 1 ? 'shut' : 'happy', m: z < 1 ? 'idle' : 'act' } : { l: [Math.floor(u * 9) % 2 ? 4 : 5, 11], r: [7, 12], eye: '' }); if (on) { D.knife(g, 43, 49 - (z < 1 ? 3 : 0), -0.5 + z * Math.PI * 6); if (z >= 1) D.gleam(g, 55, 42, 5 * R.hop(u, 1.4, 1.7)); } }, (i) => ({ eye: on ? 'wide' : '' })); D.veil(g, u, 0.42); } },
+    // 燈一盞一盞亮起來
+    lamps: { say: () => '大堂的燈全暗了下來，又一盞一盞亮了起來。', ev: [0.45, 0.62, 0.79, 0.96].map((t) => [t, 's', 'st_spark', 0.5]), L: [[114, 40], [85, 28], [143, 28], [38, 60], [190, 60], [12, 60], [216, 60]],
+      draw(g, S, u) {
+        const R = Duel239, n = R.sg(u, 0.42, 1.1) * 7, all = R.sg(u, 1.15, 1.6); R.stage(g, S, (q) => { R.idle(g, q); R.me(g, q, { l: [2, 12], r: [9, 12], eye: all > 0.4 ? '' : 'shut' }); }, () => ({ eye: all > 0.4 ? '' : 'shut' }));
+        const q = R.dark(); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 228, 128); q.globalAlpha = 0.88 * (1 - all); q.fillStyle = '#08040a'; q.fillRect(0, 0, 228, 128); q.globalCompositeOperation = 'destination-out';
+        Duel241.OPEN.lamps.L.forEach(([x, y], i) => { const k = R.eo(Math.max(0, Math.min(1, n - i))); if (k > 0) for (const [r, a] of [[34, 0.3], [25, 0.4], [16, 0.6]]) { q.globalAlpha = a; BGX.disc(q, x, y, Math.round(r * k), '#000000'); } }); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; g.drawImage(q.canvas, 0, 0); Duel241.OPEN.lamps.L.forEach(([x, y], i) => { const k = Math.max(0, Math.min(1, n - i)); if (k > 0) BGX.glow(g, x, y, 22, '#ffb860', 0.4 * k * (1 - all * 0.8)); }); Duel241.veil(g, u, 0.36);
+      } },
+  },
+  // ---------- 上菜 ----------
+  SERVE: {
+    walk: { say: () => '兩邊同時起鍋，把菜端到評審面前。', ev: [[0.05, 's', 'st_run', 0.7]], draw: (g, S, u) => Duel239.serve(g, S, u) },
+    toss: { say: () => '兩邊同時起鍋，把盤子一拋，穩穩落在評審面前。', ev: [[0.25, 's', 'fly_up', 0.8]],
+      draw(g, S, u) { const R = Duel239, k = R.sg(u, 0.28, 0.95), put = k >= 1, up = u > 0.28; R.stage(g, S, (q) => { R.tk = q.t; R.stove(g, q); R.me(g, q, up ? { l: [1, 8], r: [12, 7], m: 'act', eye: put ? 'happy' : 'wide', y: 65 - R.hop(u, 0.26, 0.6) * 4 } : { l: [5, 13], r: [10, 13], m: 'wind', eye: 'shut', over: (cell, X, Y) => { R.dome(g, X + 22, Y + 26, 1); R.rr(g, X + 12, Y + 26, 20, 2, '#ffffff'); } }); }, () => ({ eye: 'wide' }), () => { if (put) for (const x of [98, 130]) R.dome(g, x, 82 - R.hop(u, 0.95, 1.12) * 4, 1); });
+        if (up && !put) for (const [a, b] of [[32, 98], [196, 130]]) { for (let i = 3; i >= 0; i--) { const z = Math.max(0, k - i * 0.06), x = a + (b - a) * z, y = 90 - 8 * z - Math.sin(z * Math.PI) * 58; g.globalAlpha = i ? 0.26 - i * 0.06 : 1; R.dome(g, x, y, 1); R.rr(g, x - 10, y, 20, 2, '#ffffff'); g.globalAlpha = 1; } } if (put) for (const x of [98, 130]) Duel241.gleam(g, x + 7, 74, 6 * R.hop(u, 0.95, 1.35)); } },
+    flip: { say: () => '兩個人端著盤子翻了一個跟頭，一滴湯汁都沒有灑出來。', ev: [[0.05, 's', 'st_run', 0.6], [0.38, 's', 'fly_up', 0.8], [0.82, 's', 'st_floorboom', 0.4]],
+      draw(g, S, u) { const R = Duel239, k = R.sg(u, 0.05, 0.85), j = R.sg(u, 0.36, 0.82), h = Math.sin(j * Math.PI) * 26, put = u > 0.95, f = Math.floor(u * 10) % 2; R.stage(g, S, (q) => { R.tk = q.t; R.stove(g, q); const x = 17 + 36 * k, air = j > 0 && j < 1; if (put) R.me(g, q, { x: 53, l: [0, 8], r: [11, 8], eye: 'happy', mouth: '#7a2a24' }); else { R.me(g, q, { x, y: 65 - h - (air ? 0 : f), walk: air ? 0 : 1 + f, l: [5, 12], r: [10, 12], air: air ? 1 : 0, spin: air ? Math.floor(j * 4) * 90 : 0, eye: air ? 'shut' : '' }); const X = x + 22, Y = air ? 50 - h - Math.sin(j * Math.PI) * 8 : 54 - f; R.dome(g, X, Y, 1); R.rr(g, X - 10, Y, 20, 2, '#ffffff'); } }, () => ({ eye: 'wide' }), () => { if (put) for (const x of [98, 130]) R.dome(g, x, 82 - R.hop(u, 0.95, 1.1) * 3, 1); }); } },
+    // 有四星以上的菜：蓋子縫裡透出光
+    glow: { if: (S) => S.q.some((q) => Duel241.band(q.r) === 'hi'), say: () => '蓋子還沒掀開，縫裡已經透出光來。', ev: [[0.05, 's', 'st_run', 0.7], [1.05, 's', 'reveal', 0.6]],
+      draw(g, S, u) { const R = Duel239, k = R.sg(u, 0.95, 1.3); Duel239.serve(g, S, u); if (k > 0) S.q.forEach((q, i) => { if (Duel241.band(q.r) !== 'hi') return; const x = i ? 130 : 98; R.rays(g, S.t, x, 82, 0.5 * k, 56, '#ffe890'); BGX.glow(g, x, 82, 20 * k, '#fff4b0', 0.6); R.dome(g, x, 82, 1); R.rr(g, x - 10, 81, 20, 1, '#fff8c0'); for (let j = 0; j < 4; j++) Duel241.gleam(g, x - 12 + j * 8, 78 - ((u * 30 + j * 9) % 24), 3 * k, '#fff8d0'); }); } },
+    // 三星以下的菜：熱氣先鑽出來，前排伸長了脖子
+    steam: { if: (S) => S.q.some((q) => Duel241.band(q.r) === 'lo'), say: () => '熱氣先從蓋子底下鑽出來，前排的人都伸長了脖子。', ev: [[0.05, 's', 'st_run', 0.7], [1.05, 's', 'st_sniff', 0.9], [1.3, 's', 'st_sniff', 0.7]],
+      draw(g, S, u) { const R = Duel239, k = R.sg(u, 0.95, 1.3); S.lean = -Math.round(R.eo(k) * 9); try { Duel239.serve(g, S, u); } finally { S.lean = 0; } if (k > 0) { S.q.forEach((q, i) => { if (Duel241.band(q.r) !== 'lo') return; const x = i ? 130 : 98; for (let j = 0; j < 7; j++) { const z = (u * 0.9 + j / 7) % 1; R.cloudlet(g, x + (j % 2 ? 1 : -1) * (10 + z * 7), 80 - z * 26, 1.4 + z * 2.6, 0.85 * (1 - z) * k, ['#ffffff', '#fff8ec', '#e4d4bc']); } }); } } },
+  },
+  // 挑開場和上菜：這一場演過的不要，上一場演過的盡量不要
+  cue(S, k, used) { const T = Duel241[k === 'open' ? 'OPEN' : 'SERVE'], L = Object.keys(T).filter((x) => !T[x].if || T[x].if(S)); return T[Duel241.fresh(L, used, k, 2) || U.pick(L)]; },
+};
+Object.assign(Duel239.REACT, Duel241.REACT); Object.assign(Duel239.PRE, Duel241.PRE); Object.assign(Duel239.DREAM, Duel241.DREAM);
+if (typeof window !== 'undefined') Object.assign(window, { Duel241 });
+
+// ===== [v242sky] 有圖、有寫天氣的劇情，當天的天氣跟著它走 =====
+// 用途：作者 2026-12-31「特殊事件的天氣要跟 CG 背景或故事設定一致」（白墨施粥那天下著雨，圖上卻是晴天）
+//  ・一段劇情開場以前先看它需要什麼天氣（need），跟當天不一樣就把當天的天氣換掉：狀態列、門口、後院、窗外、雨聲一起換，演完也不會變回去
+//  ・看的順序：TEXT 台詞裡寫明的 → 有 CG 的照圖（CG 沒寫的都是晴天，圖上不是藍天就是月亮星星）→ 旁白說到月亮、太陽的，至少不能下雨下雪
+//  ・節日那幾天一早就先定好（DAY）；「雪還要下兩天」這種會連著好幾天，記在 G.sky242
+//  ・演到一半自己換天氣的場面（Fest197.set({ wx })，像天門合起來才下雪），演完當天也跟著換（after）
+//  ・新的劇情寫到天氣：台詞特別的加進 TEXT，圖上不是晴天的加進 CG
+const Sky242 = {
+  DAY: { [SD(7, 7)]: 'sunny', [SD(8, 10)]: 'sunny', [SD(9, 9)]: 'sunny', [SD(12, 8)]: 'snow', [SD(12, 9)]: 'sunny', [SD(12, 10)]: 'snow' },
+  // [台詞裡有這一句, 天氣, 後面還要連幾天]
+  TEXT: [
+    [/傍晚下起了雨|七夕下起了雨|這幾天一直下雨，上游的船|連著下了三天的冷雨|下了三天大雨，桃溪漲水/, 'rain'],
+    [/夜裡下了今年第一場大雪/, 'snow', 2],
+    [/肩膀上都積了厚厚一層雪|雪片飄進熱氣裡/, 'snow'],
+    [/昨晚下了一夜的春雨|一夜春雨過後/, 'cloudy'],
+    [/山裡就起了大霧|溪上的霧漫到了門檻邊|一個起霧的早上|起霧的夜裡|外頭又起了霧/, 'cloudy'],
+    [/(^|\n)雪停了|夜裡下過一場雪，天亮才停/, 'sunny'],
+  ],
+  CG: { meet_yujian: 'rain', meet_haire: 'cloudy', meet_miao: 'cloudy' },
+  // 在地底下、書庫、雲海上面的圖：跟鎮上的天氣沒有關係
+  IN: new Set(['sd_gate', 'shiguang', 'out_tie', 'out_qiushui', 'out_xueshou', 'out_mohui', 'out_yaoguang', 'out_zhongwan', 'out_guqu', 'yaoguang', 'zhongwan']),
+  DRY: /月光|月亮|滿天的星|天上的星星|太陽|日頭|夕陽|晚霞|曬(東西|衣服|太陽)/,
+  NOT: /像(月光|晚霞|星星)|晚霞的顏色|白得像月光|去年|那年|那一年|以前|小時候|月亮躲|看不見月亮|太陽一樣/,
+  need(lines) {
+    const X = lines.map(Cg233.text), all = X.join('\n');
+    for (const [re, wx, n] of Sky242.TEXT) if (re.test(all)) return [wx, n || 0];
+    const c = Cg233.all(lines).find((m) => !Sky242.IN.has(m.k)); if (c) return [Sky242.CG[c.k] || 'sunny', 0];
+    return lines.some((l, i) => l[0] === 'narr' && Sky242.DRY.test(X[i]) && !Sky242.NOT.test(X[i])) ? ['dry', 0] : null;
+  },
+  // 現在能不能換：客人還在店裡的時候不換（人潮照開門那時候的天氣算），標題畫面和年底的結局有自己的天氣；祕境裡只管露天的地方
+  ok() {
+    if (typeof G === 'undefined' || !G || G.weather == null || /^(title|ending)$/.test(Game.phase || '') || (Sim.active && !Sim.finished)) return false;
+    const f = Game.phase === 'explore' && Explore.run && Explore.floorDef(); return !f || (WORLD_OUTDOOR[f.id] || '').includes('r');
+  },
+  set(wx) { if (G.weather === wx) return; G.weather = wx; try { UI.renderTop(); } catch (e) { Dbg.err(e, 'v242sky'); } },
+  // 一段劇情要開始了（ui-06 的 v140play 叫）
+  open(lines) {
+    if (!Array.isArray(lines) || !lines.length || !Sky242.ok()) return;
+    if (!Fest197.on('floor')) delete Fest197.fx.wx;   // 上一段自己定的天氣已經記到當天了
+    const n = Sky242.need(lines); if (!n) return;
+    if (n[0] === 'dry') { if (/rain|snow/.test(G.weather)) Sky242.set('sunny'); return; }
+    Sky242.set(n[0]); if (n[1]) G.sky242 = { wx: n[0], until: G.day + n[1] }; else if (G.sky242 && G.sky242.wx !== n[0]) delete G.sky242;
+  },
+  // 演完了：這一場自己換過天氣的，當天就是那個天氣
+  after() { const wx = !Fest197.on('floor') && Fest197.on('wx'); if (wx && WEATHERS[wx] && Sky242.ok()) Sky242.set(wx); },
+  // 新的一天（State.dayStart）：w 是照季節抽到的
+  dawn(w) { const s = G.sky242; if (s && s.until >= G.day) return s.wx; delete G.sky242; return Sky242.DAY[G.day] || w; },
+};
+if (typeof window !== 'undefined') window.Sky242 = Sky242;

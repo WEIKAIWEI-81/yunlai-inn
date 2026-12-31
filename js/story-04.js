@@ -1076,8 +1076,6 @@ const Final = {
   join() {
     if (!COMPANIONS[FINAL_MATE] || G.companions[FINAL_MATE]) return;
     State.addCompanion(G, FINAL_MATE);
-    // v53：至少 60；上一輪做過心意事件的話，v46bond 在加入時已經補到 90，不要蓋回 60
-    const c = G.companions[FINAL_MATE]; c.aff = Math.max(c.aff || 0, 60);
     Final.sync();
   },
   // ---------- 總結報告 ----------
@@ -1105,7 +1103,7 @@ const Final = {
       .map(id => `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}" alt=""><div><b>${COMPANIONS[id].name}</b> ${rel(id) ? `<span class="ep-tier">${rel(id)}</span>` : ''} ${UI.hearts(G.companions[id].aff, G.companions[id].affx || 0)}<br>${safe(() => (Story.epilogue(id) || {}).text, '') || ''}</div></li>`).join('');
     const hc = G.companions[FINAL_HR];
     const hr = hc ? `<li><img class="pt small" src="${safe(() => portraitURL(LOOKS[FINAL_HR], 3), '')}" alt=""><div><b>海若</b> <span class="ep-tier">${rel(FINAL_HR) || '守燈人'}</span> ${UI.hearts(hc.aff, hc.affx || 0)}<br>記了三百多年的守燈人，現在開始學著忘記了。門口的那盞燈她沒有熄掉，說往後要留給晚到的客人。</div></li>` : '';
-    const mains = safe(() => QUESTS.filter(q => q.kind === 'main').map(q => { const r = q.result() || 'fail'; return `<li><b>${q.name}</b> <span class="q-st done ${r}">${RESULT_NAME[r] || r}</span></li>`; }).join(''), '');
+    const mains = safe(() => QUESTS.filter(q => q.kind === 'main').map(q => { const r = q.result() || 'fail'; return `<li><b>${q.name}</b> <span class="q-st done ${resultCls(q, r)}">${resultName(q, r)}</span></li>`; }).join(''), '');
     return `<div class="fin-report">
       <div class="end-rank">真結局</div><div class="title-logo">${FINAL_NAME}</div>
       <div class="end-story">✦ 輪迴沙漏已碎 ✦</div>
@@ -2628,14 +2626,14 @@ const COUPLES = [
       ['narr', '兩個人對看了一眼。平常他們一說到天氣就吵架，今晚還是第一次意見相同。'],
       ['qiushui', '下游那幾戶人家的房子蓋得低。我撐船去叫他們。'],
       ['moyu', '我跟妳去。夜裡水這麼大，妳一個人要撐船，顧不到岸上的人。'],
-      ['narr', '你還來不及開口，兩個人已經衝進了雨裡。你在後門守著一盞燈，等到天快亮。'],
+      ['narr', '你還來不及開口，兩個人已經衝進了雨裡。你在後門守著一盞燈，燈油添了兩次，雨才慢慢小下來。'],
       ['narr', '秋水的船終於靠了岸。船上擠著三個老人、兩個孩子，還有一頭濕透的羊。墨羽抱著那頭羊，臉色比羊還難看。'],
       ['moyu', '……牠一路都在踢我。'],
       ['qiushui', '下游七戶人家，一個人都沒少。……他怕水，一路上都抓著船舷不放，可是他還是跟來了。'],
       ['moyu', '……我怕的是妳一個人去。'],
       ['narr', '秋水沒有回話。她把手裡的船槳遞給墨羽，沒有要收回去的意思。'],
       ['qiushui', '我爹說過，船槳只能交給自己人。……{你}撐得很爛，以後我教{你}。'],
-      ['narr', '隔天鎮上就傳開了，說打魚的秋水和山腳的墨羽成了一對。'],
+      ['narr', '對岸有人提著燈籠出來看。照桃溪鎮傳話的速度，明天一早，大家都會知道打魚的秋水和山腳的墨羽成了一對。'],
     ],
     tag: '墨羽與秋水',
     why: '兩人都話少，一個看風、一個看水；父兄都死在救人的路上，懂對方怕什麼。秋水六月初六必定加入。' },
@@ -2664,7 +2662,7 @@ const COUPLES = [
       ['hongxiao', '我娘教過我一支舞，叫我先收著。她說哪天遇上一個人，我肯跳一輩子給他看，才准跳這一支。'],
       ['hongxiao', '唱吧，唱{你}那首歌。慢的那一首。'],
       ['narr', '艾山唱了起來。紅綃就在灶房門口跳，那裡地方窄，她的袖子兩次掃到鍋蓋，哐噹哐噹地響，她也沒有停。'],
-      ['narr', '隔天一早，紅綃去回了班主的話。回來的時候，她順手搶走了艾山手上的辣椒罐。'],
+      ['narr', '跳完那一支，紅綃披上外衣，出門去回了班主的話。回來的時候，她順手搶走了艾山手上的辣椒罐。'],
       ['hongxiao', '我不去了。這裡有人替我留飯。少掌櫃，以後他的羊肉要放多少辣，都歸我管。'],
       ['aishan', '哈哈！聽見了吧？從今天起，我們家的辣要減三成了！'],
     ],

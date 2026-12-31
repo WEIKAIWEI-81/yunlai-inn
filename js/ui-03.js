@@ -362,6 +362,9 @@ const Stick43 = {
           const cook = State.jobCount('cook'), can = Open203.staff();
           if ((!cook || !State.jobCount('desk')) && UI.autoJobs && can >= (cook ? 3 : 1)) fixes.push({ text: '自動安排夥計', fn: () => { UI.autoJobs(); UI.renderTabBody && UI.renderTabBody(); setTimeout(() => Game.openBusiness(), 0); } });
           else if (!cook) fixes.unshift({ text: '今日公休', fn: () => setTimeout(() => UI.act('restDay', {}), 0) });
+          // 包場的菜單不合要求：附「去改菜單」，放在最前面
+          const bq = Banquet.today();
+          if (bq && Banquet.reqCheck(bq).some(r => !r.ok)) fixes.unshift({ text: '去改菜單', fn: () => { UI.tab = 'menu'; UI.renderPrep(); } });
           if (!fixes.length) return c0.apply(this, arguments);
           // v203：紅色放在補救的按鈕上，「照樣開門」用一般的樣子（位置都不變）。v217：有辦法補救就一律這樣，原本只缺一兩道菜的時候紅色還是在「照樣開門」
           const fix = fixes.find(f => !f.disabled);

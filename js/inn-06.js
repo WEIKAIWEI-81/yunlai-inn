@@ -2806,7 +2806,7 @@ const Word162 = {
   K: { free: 2, per: 0.015, max: 0.10 },
   // 打烊時記下今天沒吃到就走的客人（客滿掉頭、打烊時還在排的不算）
   record(s) {
-    const n = (s.lostQ || 0) + (s.lostF || 0) + (s.lostM || 0), K = Word162.K;
+    const n = (s.lostQ || 0) + (s.lostF || 0) + (s.lostM || 0) + (s.lostS || 0), K = Word162.K;
     const cut = Math.min(K.max, Math.max(0, n - K.free) * K.per);
     G.word162 = cut > 0 ? { d: G.day + 1, n, cut } : null;
     s.word162 = cut;
@@ -3059,8 +3059,8 @@ const Greet163 = {
   },
   // 吆喝一句：自己的說法、天氣、空房、今天的菜
   lines(S, w) {
-    const own = DOOR163[w.id];
-    if (own && own.length && Math.random() < 0.55) return { L: own };
+    const own = (DOOR163[w.id] || []).filter((x) => !(/星星/.test(x) && /rain|snow/.test(G.weather)));   // 下雨下雪的晚上看不到星星
+    if (own.length && Math.random() < 0.55) return { L: own };
     const L = GREET163.say.slice(), wx = G.weather;
     if (wx === 'rain') L.push(...GREET163.rain, ...GREET163.rain);
     if (wx === 'snow') L.push(...GREET163.snow, ...GREET163.snow);

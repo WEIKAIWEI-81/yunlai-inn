@@ -20,16 +20,16 @@ const MAP_RUMORS = {
 // ---------------- 隱藏地圖與解鎖條件 ----------------
 const SECRETS = {
   area: {
-    fox:   { rumor: 'r_fox',   conds: [{ text: '五月以後', ok: () => State.month() >= 5 }, { text: '名聲 1200', ok: () => G.rep >= 1200 }] },   // v159（作者 2026-12-20）：五月起、派人去赤焰谷採集帶回傳聞，名聲照舊要 1200
+    fox:   { rumor: 'r_fox',   conds: [{ text: '五月以後', ok: () => State.month() >= 5 }, { text: '名聲 1400', ok: () => G.rep >= 1400 }] },   // v159（作者 2026-12-20）：五月起、派人去赤焰谷採集帶回傳聞，名聲照舊要（v245：1200 → 1400）
     mech:  { rumor: 'r_mech',  conds: [{ text: '取得「偃師機關圖」（夜間探索・水晶石窟）', ok: () => !!G.dungeon.flags.mapMech }] },
-    sword: { rumor: 'r_sword', conds: [{ text: '取得「劍冢殘圖」（派夥伴到雲霧嶺採集）', ok: () => !!G.dungeon.flags.mapSword }, { text: '名聲 2600', ok: () => G.rep >= 2600 }] },
-    star:  { rumor: 'r_star',  conds: [{ text: '取得「星圖」（派夥伴到雪頂峰採集）', ok: () => !!G.dungeon.flags.mapStar }, { text: '名聲 3200', ok: () => G.rep >= 3200 }] },
-    hulao: { rumor: 'r_lubu',  conds: [{ text: '取得「虎牢關圖」（派夥伴到北原古道採集）', ok: () => !!G.dungeon.flags.mapHulao }, { text: '名聲 3800', ok: () => G.rep >= 3800 }] },
+    sword: { rumor: 'r_sword', conds: [{ text: '取得「劍冢殘圖」（派夥伴到雲霧嶺採集）', ok: () => !!G.dungeon.flags.mapSword }, { text: '名聲 2900', ok: () => G.rep >= 2900 }] },
+    star:  { rumor: 'r_star',  conds: [{ text: '取得「星圖」（派夥伴到雪頂峰採集）', ok: () => !!G.dungeon.flags.mapStar }, { text: '名聲 3500', ok: () => G.rep >= 3500 }] },
+    hulao: { rumor: 'r_lubu',  conds: [{ text: '取得「虎牢關圖」（派夥伴到北原古道採集）', ok: () => !!G.dungeon.flags.mapHulao }, { text: '名聲 4100', ok: () => G.rep >= 4100 }] },
   },
   loc: {
-    cave:  { rumor: 'r_cave',  conds: [{ text: '名聲 1200', ok: () => G.rep >= 1200 }] },
-    isle:  { rumor: 'r_isle',  conds: [{ text: '取得「舊海圖」（夜間探索・桃溪河畔）', ok: () => !!G.dungeon.flags.mapIsle }, { text: '名聲 1000', ok: () => G.rep >= 1000 }] },
-    north: { rumor: 'r_lubu',  conds: [{ text: '六月以後', ok: () => State.month() >= 6 }, { text: '名聲 1500', ok: () => G.rep >= 1500 }] },
+    cave:  { rumor: 'r_cave',  conds: [{ text: '名聲 1400', ok: () => G.rep >= 1400 }] },
+    isle:  { rumor: 'r_isle',  conds: [{ text: '取得「舊海圖」（夜間探索・桃溪河畔）', ok: () => !!G.dungeon.flags.mapIsle }, { text: '名聲 1300', ok: () => G.rep >= 1300 }] },
+    north: { rumor: 'r_lubu',  conds: [{ text: '六月以後', ok: () => State.month() >= 6 }, { text: '名聲 1700', ok: () => G.rep >= 1700 }] },
   },
 };
 // 白天外出可能帶回的地圖：{ 採集地: [{ 需要的傳聞, 旗標, 名稱, skip 已經用不到了 }] }
@@ -53,7 +53,9 @@ const Secrets = {
     const d = Secrets.def(kind, id);
     if (!d) return { ok: true };
     if (!Secrets.heard(d.rumor)) return { ok: false, hidden: true, why: '？？？' };
-    const miss = d.conds.find(c => !c.ok());
+    // v245：這一輪已經通知過「開放了」的地方，不會再因為名聲關上（門檻調高以後舊存檔照樣進得去，包場辦砸扣了名聲也一樣）
+    const opened = (G.story.mapOpen || {})[kind + ':' + id] != null;
+    const miss = d.conds.find(c => !c.ok() && !(opened && /^名聲/.test(c.text)));
     return miss ? { ok: false, why: Secrets.vague(miss) } : { ok: true };
   },
   // v23：還沒達成的條件只給隱晦的說法
@@ -545,7 +547,6 @@ const Legends = {
       const Y = Pair184.yes(id) || L.yes;   // v184：剛上門就被留下來的，還沒住過幾天
       G.visitors = (G.visitors || []).filter(v => v.id !== id);
       Story.join(id);
-      G.companions[id].aff = 40;
       return Y.map(l => [...l]);
     }
     return L.no.map(l => [...l]);
@@ -576,8 +577,8 @@ const legendQuest = (qid, id, rumor, mapFlag, mapText, mapHint, boss, area, reli
 });
 QUESTS.push(
   legendQuest('l_xiefu', 'xiefu', 'r_mech', 'mapMech', '偃師機關圖', '夜間探索・後山礦坑的「水晶石窟」', 'colossus', 'mech', '偃甲心核'),
-  legendQuest('l_yan', 'yan', 'r_sword', 'mapSword', '劍冢殘圖', '白天派夥伴到「雲霧嶺」採集（名聲 2600 才能進劍冢）', 'swordsoul', 'sword', '無名斷劍'),
-  legendQuest('l_yaoguang', 'yaoguang', 'r_star', 'mapStar', '星圖', '白天派夥伴到「雪頂峰」採集（名聲 3200 才能上摘星台）', 'skywolf', 'star', '瑤光星石'),
-  legendQuest('l_lubu', 'lubu', 'r_lubu', 'mapHulao', '虎牢關圖', '白天派夥伴到祕境採集地「北原古道」（名聲 3800 才能進古關）', 'halberdsoul', 'hulao', '方天畫戟'),
+  legendQuest('l_yan', 'yan', 'r_sword', 'mapSword', '劍冢殘圖', '白天派夥伴到「雲霧嶺」採集（名聲 2900 才能進劍冢）', 'swordsoul', 'sword', '無名斷劍'),
+  legendQuest('l_yaoguang', 'yaoguang', 'r_star', 'mapStar', '星圖', '白天派夥伴到「雪頂峰」採集（名聲 3500 才能上摘星台）', 'skywolf', 'star', '瑤光星石'),
+  legendQuest('l_lubu', 'lubu', 'r_lubu', 'mapHulao', '虎牢關圖', '白天派夥伴到祕境採集地「北原古道」（名聲 4100 才能進古關）', 'halberdsoul', 'hulao', '方天畫戟'),
 );
 QUESTS.forEach(q => { QUEST[q.id] = q; });

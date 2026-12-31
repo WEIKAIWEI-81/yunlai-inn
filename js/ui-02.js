@@ -477,6 +477,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
 //   原本用畫面最上方的小提示，一下就消失，常常沒看到。
 //   改成畫面下方的一張卷軸卡：寫著哪一條支線、走到第幾步，停留久一點，點一下就收起。
 //   有對話框的時候貼在對話框上面；好幾張一起來就一張接一張。
+//   v241（作者 2026-12-31「不要擋住文字，往上移動一點」）：平常貼在店面畫面的下緣，不壓在下面的字和右邊的面板上；
+//   對話框打開、換到比較長的一句或跳出選項時跟著往上讓（以前只在出現的那一刻量一次，後來才打開的對話框會被它蓋住）
 // ============================================================
 const Note42 = {
   q: [], cur: null, timer: 0,
@@ -492,9 +494,13 @@ const Note42 = {
     return `<div class="qn42-ic">📜</div><div class="qn42-b"><small>${o.head}</small><b>${o.title}</b>${pips}${o.sub ? `<span class="qn42-sub">${o.sub}</span>` : ''}</div>`;
   },
   place(d) {
-    const dlg = document.getElementById('dialog');
-    const open = dlg && getComputedStyle(dlg).display !== 'none' && dlg.offsetHeight > 0;
-    d.style.bottom = open ? (dlg.offsetHeight + 8) + 'px' : '';
+    const st = document.getElementById('scene'), s = st && st.getBoundingClientRect(), H = window.innerHeight;
+    let y = s && s.width > 200 && s.bottom > 160 ? Math.min(s.bottom - 10, H - 12) : 0;   // 畫面捲上去看不到時照樣式表的位置
+    for (const e of document.querySelectorAll('#dialog.show .dlg-box, #dialog.show .dlg-pt, #dialog.show .dlg-skip')) {
+      const r = e.getBoundingClientRect(); if (r.height) y = Math.min(y || H, r.top - 10);
+    }
+    d.style.bottom = y ? Math.round(Math.max(12, Math.min(H - y, H - d.offsetHeight - 60))) + 'px' : '';
+    d.style.left = s && s.width > 200 && d.offsetWidth <= s.width ? Math.round(s.left + s.width / 2) + 'px' : '';
   },
   next() {
     const o = Note42.q.shift();
@@ -503,8 +509,9 @@ const Note42 = {
     d.className = 'qn42' + (o.done ? ' done' : '');
     d.innerHTML = Note42.html(o);
     d.title = '點一下收起';
-    Note42.place(d);
     document.body.appendChild(d);
+    Note42.place(d);
+    const at = setInterval(() => { if (!d.isConnected) return clearInterval(at); try { Note42.place(d); } catch (e) { clearInterval(at); Dbg.err(e, 'v42note'); } }, 80);
     Note42.cur = d;
     if (typeof Sfx !== 'undefined' && Sfx.play) { try { Sfx.play(o.done ? 'levelup' : 'reveal'); } catch (e) { Dbg.err(e, 'v42note 音效'); } }
     let gone = false;
